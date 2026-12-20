@@ -21,10 +21,14 @@ public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 /-!
 # The integral-slope Stokes sheaf
 
-Over an open of the quotient of the punctured plane by powers of `q`, sections are
-holomorphic block unitriangular automorphisms of a fixed model upstairs.
-The equation `S(qz) B(z) = B(z) S(z)` is local on the quotient because each lifted
-open is invariant under multiplication by `q`.
+Over an open `U` of the quotient of the punctured plane by powers of `q`, a local gauge
+`StokesGaugeSection μ A B U` is a holomorphic block unitriangular matrix `G` on the lifted open
+with `G(qz) A(z) = B(z) G(z)`. Each lifted open is invariant under multiplication by `q`,
+so this equation is local on the quotient. The type-valued presheaf `stokesGaugePresheaf`
+glues local gauges uniquely (`stokesGaugePresheaf_isSheaf`).
+
+Stokes sections are gauges with `A = B`. They form the group sheaf `stokesSheaf`, whose sections
+are identified with the local gauge group by `stokesSheafObjMulEquiv`.
 
 For contracting `q`, the direction open `stokesOpen hq c` excludes the class of `-c`.
 Two pole-bounded gauges intertwining the same systems determine a transition section
@@ -203,11 +207,11 @@ def inv (G : StokesGaugeSection μ A B U) : StokesGaugeSection μ B A U :=
 @[simp] theorem comp_id (G : StokesGaugeSection μ A B U) : G.comp (id A U) = G :=
   ext fun _ _ ↦ by simp
 
-@[simp] theorem inv_comp (G : StokesGaugeSection μ A B U) : G.inv.comp G = id A U :=
+@[simp] theorem inv_comp_self (G : StokesGaugeSection μ A B U) : G.inv.comp G = id A U :=
   ext fun z hz ↦ by rw [val_comp, val_inv, val_id, Matrix.nonsing_inv_mul _
     (G.triangular z hz).isUnit_det]
 
-@[simp] theorem comp_inv (G : StokesGaugeSection μ A B U) : G.comp G.inv = id B U :=
+@[simp] theorem comp_inv_self (G : StokesGaugeSection μ A B U) : G.comp G.inv = id B U :=
   ext fun z hz ↦ by rw [val_comp, val_inv, val_id, Matrix.mul_nonsing_inv _
     (G.triangular z hz).isUnit_det]
 
@@ -215,7 +219,7 @@ def inv (G : StokesGaugeSection μ A B U) : StokesGaugeSection μ B A U :=
   ext fun z hz ↦ by rw [val_inv, val_inv, Matrix.nonsing_inv_nonsing_inv _
     (G.triangular z hz).isUnit_det]
 
-@[simp] theorem inv_comp_eq (G : StokesGaugeSection μ A₂ A₃ U)
+@[simp] theorem comp_inv_rev (G : StokesGaugeSection μ A₂ A₃ U)
     (H : StokesGaugeSection μ A₁ A₂ U) : (G.comp H).inv = H.inv.comp G.inv :=
   ext fun _ _ ↦ by simp only [val_inv, val_comp, Matrix.mul_inv_rev]
 
@@ -241,18 +245,20 @@ instance : Inv (StokesSection μ B U) := ⟨StokesGaugeSection.inv⟩
 @[simp] theorem val_inv (S : StokesSection μ B U) (z : ℂ) : (S⁻¹).val z = (S.val z)⁻¹ := (rfl)
 
 instance : Group (StokesSection μ B U) where
-  mul_assoc S T P := ext fun z _ ↦ by simp [mul_assoc]
-  one_mul S := ext fun z _ ↦ by simp
-  mul_one S := ext fun z _ ↦ by simp
-  inv_mul_cancel S := ext fun z hz ↦ by
-    rw [val_mul, val_inv, val_one]
-    exact Matrix.nonsing_inv_mul _ (S.triangular z hz).isUnit_det
+  mul_assoc := StokesGaugeSection.comp_assoc
+  one_mul := StokesGaugeSection.id_comp
+  mul_one := StokesGaugeSection.comp_id
+  inv_mul_cancel := StokesGaugeSection.inv_comp_self
 
 /-- Restrict horizontal sections to a smaller open of the quotient. -/
 def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V where
   toFun := StokesGaugeSection.restrict h
   map_one' := restrict_id h
   map_mul' := restrict_comp h
+
+/-- Bundled restriction acts by restriction of local gauges. -/
+theorem restrict_apply (h : V ≤ U) (S : StokesSection μ B U) :
+    restrict h S = StokesGaugeSection.restrict h S := (rfl)
 
 @[simp] theorem val_restrict (h : V ≤ U) (S : StokesSection μ B U) (hz : z ∈ stokesDomain V) :
     (restrict h S).val z = S.val z := StokesGaugeSection.val_restrict h S hz
@@ -315,7 +321,7 @@ that restriction maps have source and target the types of sections. -/
     (StokesGaugeSection.restrict_restrict f.unop.le g.unop.le G).symm
 
 /-- Objects of the gauge presheaf are types of local gauge sections. -/
-theorem stokesGaugePresheaf_obj (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ)
+@[simp] theorem stokesGaugePresheaf_obj (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ)
     (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
     (stokesGaugePresheaf q μ A B).obj U = StokesGaugeSection μ A B U.unop := (rfl)
 
@@ -368,7 +374,8 @@ end GaugePresheaf
 /-- Horizontal holomorphic block unitriangular sections glue uniquely over open covers. -/
 theorem stokesPresheaf_isSheaf (q : ℂˣ) (μ : ι → α) (B : ℂ → Matrix ι ι ℂ) :
     (stokesPresheaf q μ B).IsSheaf := by
-  classical
+  -- Forgetting the group structure gives the gauge presheaf for B to B definitionally:
+  -- its sections are StokesGaugeSection μ B B and its maps are gauge restrictions.
   refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun κ W sf hc ↦ ?_
   exact (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).1
     (stokesGaugePresheaf_isSheaf q μ B B) W (fun i ↦ sf i) (fun i j ↦ hc i j)

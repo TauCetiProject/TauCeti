@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.LinearAlgebra.Matrix.Resonance
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.Matrix
 
@@ -277,14 +278,16 @@ private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
   let invL : (p → r → ℂ) →L[ℂ] (p → r → ℂ) := ↑uL⁻¹
   let uR := (Matrix.isUnit_mulRightCLM hB p).unit
   let invR : (p → r → ℂ) →L[ℂ] (p → r → ℂ) := ↑uR⁻¹
-  have hinvL (v) : invL (A.mulLeftCLM r v) = v := congrArg (fun T : _ →L[ℂ] _ ↦ T v) uL.inv_mul
-  have hinvR (v) : invR (B.mulRightCLM p v) = v := congrArg (fun T : _ →L[ℂ] _ ↦ T v) uR.inv_mul
+  have hinvL (v) : invL (A.mulLeftCLM r v) = v :=
+    ContinuousLinearMap.units_inv_apply_apply uL v
+  have hinvR (v) : invR (B.mulRightCLM p v) = v :=
+    ContinuousLinearMap.units_inv_apply_apply uR v
   have hbd (c : ℝ) (hc : 0 ≤ c) (T₁ T₂ : (p → r → ℂ) →L[ℂ] (p → r → ℂ)) v :
       c * ‖T₁ (T₂ v)‖ ≤ (c * (‖T₁‖ * ‖T₂‖)) * ‖v‖ := by
     have h1 := (T₁.le_opNorm (T₂ v)).trans
       (mul_le_mul_of_nonneg_left (T₂.le_opNorm v) (norm_nonneg _))
     linarith [mul_le_mul_of_nonneg_left h1 hc]
-  have hpos := eq_zero_of_contracting_step hsum (norm_nonneg _) hq hd (by omega : (d : ℤ) ≠ 0)
+  have hpos := hsum.eq_zero_of_contracting_step (norm_nonneg _) hq (by omega : (d : ℤ) ≠ 0)
     (f := fun k : ℕ ↦ (k : ℤ)) (fun k ↦ by push_cast; ring)
     (C := ‖(q : ℂ)‖ ^ d * (‖invL‖ * ‖B.mulRightCLM p‖)) fun k ↦ by
       have he := congrArg invL (hrec ((k : ℤ) + d) (by omega))
@@ -292,7 +295,7 @@ private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
       rw [← he, norm_smul, norm_zpow, ← Nat.cast_add, zpow_natCast]
       simpa only [pow_add, mul_assoc] using
         hbd (‖(q : ℂ)‖ ^ (k + d)) (by positivity) invL (B.mulRightCLM p) _
-  have hneg := eq_zero_of_contracting_step hsum (norm_nonneg _) hq hd (by omega : -(d : ℤ) ≠ 0)
+  have hneg := hsum.eq_zero_of_contracting_step (norm_nonneg _) hq (by omega : -(d : ℤ) ≠ 0)
     (f := fun k : ℕ ↦ -((k : ℤ) + 1)) (fun k ↦ by push_cast; ring)
     (C := ‖(q : ℂ)‖ * (‖invR‖ * ‖A.mulLeftCLM r‖)) fun k ↦ by
       have he := congrArg (fun v ↦ (q : ℂ) ^ ((k : ℤ) + 1) • invR v)

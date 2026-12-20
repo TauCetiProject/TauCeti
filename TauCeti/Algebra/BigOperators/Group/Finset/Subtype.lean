@@ -30,21 +30,4 @@ theorem prod_mul_prod_subtype_notMem {ι M : Type*} [Fintype ι] [DecidableEq ι
   rw [prod_subtype s (p := (· ∈ s)) (fun _ => Iff.rfl)]
   exact Fintype.prod_subtype_mul_prod_subtype (· ∈ s) f
 
-/-- A sum supported on two distinct fibres splits into the two fibre sums. -/
-theorem sum_eq_add_sum_fiber_of_eq_zero {m α M : Type*} [AddCommMonoid M] [DecidableEq α]
-    [Fintype m] (μ : m → α) (f : m → M)
-    {a b : α} (hab : a ≠ b) (hvan : ∀ k : m, μ k ≠ a → μ k ≠ b → f k = 0) :
-    ∑ k : m, f k = (∑ k : {k // μ k = a}, f k.val) + (∑ k : {k // μ k = b}, f k.val) := by
-  classical
-  have hd : Disjoint (Finset.univ.filter fun k : m ↦ μ k = a)
-      (Finset.univ.filter fun k : m ↦ μ k = b) :=
-    Finset.disjoint_filter.mpr fun _ _ ha hb ↦ hab (ha.symm.trans hb)
-  have hsub (c : α) : (∑ k : {k // μ k = c}, f k.val) =
-      ∑ k ∈ Finset.univ.filter (fun k ↦ μ k = c), f k :=
-    (Finset.sum_subtype (Finset.univ.filter fun k ↦ μ k = c) (by simp) f).symm
-  rw [hsub a, hsub b, ← Finset.sum_union hd]; symm
-  refine Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ ?_
-  simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, not_or] at hk
-  exact hvan k hk.1 hk.2
-
 end Finset
