@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr
 import TauCeti.Algebra.HopfAlgebra.Antipode
-import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # The Umkehr map of a Morse–Smale map on the component at the maximum
@@ -63,13 +62,9 @@ constant map at almost every point is Morse–Smale (`isNullSet_setOf_not_isMors
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseDirectCocycle_ν_of_manifoldMorseIndex_eq_zero`: from a critical point of index `0`, the
-  continuation cocycle of the direct map is the track of the homotopy of collapse maps times the
-  continuation cocycle along `φ`.
-* `isUnit_loopChainToGroupAlgebra_morseDirectCocycle_ν_of_eq_single`: that entry is a unit of the
-  group ring when the chain of `T` is a unit multiple of a single configuration.
-* `isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single`: so is the class of the
-  corresponding entry of the cochain continuation cocycle.
+* `isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single`: the class of the entry
+  of the cochain continuation cocycle between the minima is a unit when the chain of `T` is a unit
+  multiple of a single configuration.
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single`: the Umkehr map
   then preserves exactly the classes with nonzero component at the maximum.
 * `IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: the same for a
@@ -99,7 +94,7 @@ namespace IsAdaptedPseudoGradient
 
 universe u v
 
-/-! ### The entries from a critical point of index zero -/
+/-! ### The entry between the minima along a single configuration -/
 
 section Entry
 
@@ -140,64 +135,6 @@ variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
       hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x y z)
     (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
-
-/-- **The continuation cocycle of the direct map from a critical point of index `0`.** Its entry
-from a critical point `p` of index `0` of `f₀`, a minimum, to `r` is the diagonal entry at `p` of
-the continuation cocycle of the homotopy of collapse maps times the entry from `p` to `r` of the
-continuation cocycle along `φ`: no trajectory of `f₀` leaves `p`, so the continuation cocycle of
-the homotopy of collapse maps has no other entry from `p`. -/
-theorem morseDirectCocycle_ν_of_manifoldMorseIndex_eq_zero {p : criticalPoints 𝓘(ℝ, E) f₀}
-    (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0) (r : criticalPoints 𝓘(ℝ, E') f₁) :
-    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T).ν p r =
-      (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ
-          hc₀ H Tm).ν p p *
-        (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
-          (fun _ ↦ rfl) T).ν p r := by
-  rw [morseDirectCocycle_ν]
-  refine Finset.sum_eq_single p (fun y _ hy ↦ ?_) (fun h ↦ absurd (Finset.mem_univ p) h)
-  rw [hX₀.barraudCorneaCollapseCocycle_ν_eq_zero_of_le hf₀ hdense₀ _ hθφ hc₀ H h₀ Tm
-    (by rw [hp]; exact Nat.zero_le _) (Ne.symm hy), zero_mul]
-
-/-- **The continuation cocycle of the direct map vanishes from a critical point of index `0` along
-a vanishing chain.** If the chain `T(p, r)` of the continuation chain system from a critical point
-`p` of index `0` of `f₀` to `r` vanishes, as when the continuation space `N(p, r)` is empty, so
-does the entry of the continuation cocycle of the direct map from `p` to `r`. -/
-theorem morseDirectCocycle_ν_eq_zero_of_chain_eq_zero
-    {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
-    {r : criticalPoints 𝓘(ℝ, E') f₁} (hT : T.chain p r = 0) :
-    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-      T).ν p r = 0 := by
-  rw [morseDirectCocycle_ν_of_manifoldMorseIndex_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T hp, morseContinuationCocycle_ν, hT, map_zero, mul_zero]
-
-/-- **The continuation cocycle of the direct map from a critical point of index `0` is a unit
-along a single configuration.** If the `0`-chain of `T` on the continuation space `N(p, r)` from a
-critical point `p` of index `0` of `f₀` is `c [u]`, supported at a single configuration `u` with a
-unit coefficient `c`, as for a fundamental chain of a point, then the entry of the continuation
-cocycle of the direct map from `p` to `r`, read in the group ring `R[π₁(Y, y₀)]`, is a unit: it is
-`c` times the product of the classes of two loops, the track of the homotopy of collapse maps at
-`p` and the loop of `u`. -/
-theorem isUnit_loopChainToGroupAlgebra_morseDirectCocycle_ν_of_eq_single
-    {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
-    {r : criticalPoints 𝓘(ℝ, E') f₁} {u : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r} {c : R}
-    (hu : NormalizedCubicalChain.zeroEquiv _ R (T.chain p r 0) = Finsupp.single u c)
-    (hc : IsUnit c) :
-    IsUnit (loopChainToGroupAlgebra Y y₀ R
-      ((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-        T).ν p r)) := by
-  rw [morseDirectCocycle_ν_of_manifoldMorseIndex_eq_zero hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-    hdense₁ hθ₀ hθφ hθ g hg H Tm T hp, map_mul]
-  refine IsUnit.mul ?_ ?_
-  · -- The diagonal entry of the collapse cocycle is the class of the track of the homotopy.
-    have e := hX₀.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self hf₀ hdense₀
-      (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H Tm p
-    exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
-  · -- The entry along `φ` is the monomial `c` times the class of the loop of `u`.
-    rw [morseContinuationCocycle_ν, loopChainToGroupAlgebra_cubicalChainSumMap, hu,
-      Finsupp.sum_single_index (by exact MonoidAlgebra.single_zero _)]
-    nontriviality R
-    exact (MonoidAlgebra.isUnit_single_iff _ _).2 ⟨Group.isUnit _, hc⟩
 
 variable [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
   (𝓕 : DGLocalSystem Y y₀ R)
