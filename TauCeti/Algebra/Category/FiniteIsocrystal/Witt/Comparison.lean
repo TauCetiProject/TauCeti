@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.HomCongr
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.Equiv
 
@@ -152,13 +151,20 @@ theorem ofWittHom_toWittHom (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') :
     ofWittHom σ hσ (toWittHom σ hσ g) = g := (rfl)
 
 /-- Morphisms of Witt isocrystals correspond to morphisms of finite isocrystals. -/
-@[expose, simps]
 noncomputable def ofWittHomEquiv :
     (V →ᶠⁱ[p, k] V') ≃ (ofWitt σ hσ V ⟶ ofWitt σ hσ V') where
   toFun := ofWittHom σ hσ
   invFun := toWittHom σ hσ
   left_inv := toWittHom_ofWittHom σ hσ
   right_inv := ofWittHom_toWittHom σ hσ
+
+@[simp]
+theorem ofWittHomEquiv_apply (f : V →ᶠⁱ[p, k] V') :
+    ofWittHomEquiv σ hσ f = ofWittHom σ hσ f := (rfl)
+
+@[simp]
+theorem ofWittHomEquiv_symm_apply (g : ofWitt σ hσ V ⟶ ofWitt σ hσ V') :
+    (ofWittHomEquiv σ hσ).symm g = toWittHom σ hσ g := (rfl)
 
 /-- The comparison from `WittVector.IsocrystalHom` to morphisms of finite isocrystals is a
 bijection. -/
@@ -210,13 +216,20 @@ theorem ofWittIso_toWittEquiv (i : ofWitt σ hσ V ≅ ofWitt σ hσ V') :
   Iso.ext (hom_ext (LinearMap.ext fun x => by simp [ofWittIso]))
 
 /-- Equivalences of Witt isocrystals correspond to isomorphisms of finite isocrystals. -/
-@[expose, simps]
 noncomputable def ofWittIsoEquiv :
     (V ≃ᶠⁱ[p, k] V') ≃ (ofWitt σ hσ V ≅ ofWitt σ hσ V') where
   toFun := ofWittIso σ hσ
   invFun := toWittEquiv σ hσ
   left_inv := toWittEquiv_ofWittIso σ hσ
   right_inv := ofWittIso_toWittEquiv σ hσ
+
+@[simp]
+theorem ofWittIsoEquiv_apply (f : V ≃ᶠⁱ[p, k] V') :
+    ofWittIsoEquiv σ hσ f = ofWittIso σ hσ f := (rfl)
+
+@[simp]
+theorem ofWittIsoEquiv_symm_apply (g : ofWitt σ hσ V ≅ ofWitt σ hσ V') :
+    (ofWittIsoEquiv σ hσ).symm g = toWittEquiv σ hσ g := (rfl)
 
 /-- Two finite-dimensional `WittVector.Isocrystal`s are isomorphic as `WittVector.Isocrystal`s
 iff the associated finite isocrystals are isomorphic. -/
@@ -246,5 +259,37 @@ noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
   letI : Module.Finite K(p, k) D' := D'.finite
   -- The round trip is definitionally the identity on both objects, as in ofWitt_toWitt.
   exact (ofWittIsoEquiv σ hσ (V := D) (V' := D')).symm
+
+section
+
+variable {D D' : FiniteIsocrystal.{u} σ}
+
+@[simp]
+theorem toLinearMap_toWittHomOfFinite (f : D ⟶ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    letI : Module.Finite K(p, k) D := D.finite
+    letI : Module.Finite K(p, k) D' := D'.finite
+    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := (rfl)
+
+@[simp]
+theorem isoEquivWittEquiv_apply (i : D ≅ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    letI : Module.Finite K(p, k) D := D.finite
+    letI : Module.Finite K(p, k) D' := D'.finite
+    isoEquivWittEquiv σ hσ D D' i = toWittEquiv σ hσ (V := D) (V' := D') i := (rfl)
+
+@[simp]
+theorem isoEquivWittEquiv_symm_apply :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    letI : Module.Finite K(p, k) D := D.finite
+    letI : Module.Finite K(p, k) D' := D'.finite
+    ∀ e : D ≃ᶠⁱ[p, k] D', (isoEquivWittEquiv σ hσ D D').symm e =
+      ofWittIso σ hσ (V := D) (V' := D') e :=
+  fun _ ↦ (rfl)
+
+end
 
 end TauCeti.FiniteIsocrystal
