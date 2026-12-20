@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Semigroups.CauchyProblem.InverseEvolution
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 

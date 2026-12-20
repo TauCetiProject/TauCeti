@@ -77,8 +77,9 @@ private theorem abs_inner_semidiscrete_sub_le [FiniteDimensional ℝ S]
     simpa [iteratedDeriv_one, div_eq_inv_mul] using
       (differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
         hTc hTp hxc hxd hxe 1 ht).2
-  have hdef := hp.abs_inner_defect_le T Th (u := deriv x t)
+  have hdef := hp.norm_inner_defect_le T Th (u := deriv x t)
     ⟨_, hUh.apply_mem _, ContinuousLinearMap.comp_apply _ _ _⟩
+  rw [Real.norm_eq_abs] at hdef
   have hxt : x t = -T (deriv x t) := eq_neg_of_add_eq_zero_right (hxe t ht)
   have hdef' : |⟪x t, y 0 - w⟫_ℝ| ≤ ‖T - Th‖ * (‖x 0‖ / t) * (2 * ‖w‖) := by
     rw [hxt, inner_neg_left, abs_neg]

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
 
 /-!

@@ -49,16 +49,17 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {P : CompactFormPair ℝ V H} {S : Submodule ℝ V} {U : H →L[ℝ] V} {u : ℝ → V} {f : ℝ → H}
 
-/-- On a time set with unique derivatives, the pivot curve `x = j ∘ u` of a strong solution
-satisfies `T x' + x = T f` at every time of the set, where `T` is the pivot composition of the
-solution map on the whole space and `x'` is the derivative within the set. -/
+/-- The pivot curve `x = j ∘ u` of a strong solution satisfies `T x' + x = T f` at every time of
+its time set, where `T` is the pivot composition of the solution map on the whole space and `x'`
+is the derivative within the set. -/
 theorem IsStrongSolution.apply_derivWithin_add_eq {I : Set ℝ}
-    (hu : IsStrongSolution P.inclusion P.form f I u) (hU : P.IsSolutionMap ⊤ U)
-    (hI : UniqueDiffOn ℝ I) {s : ℝ} (hs : s ∈ I) :
+    (hu : IsStrongSolution P.inclusion P.form f I u) (hU : P.IsSolutionMap ⊤ U) {s : ℝ}
+    (hs : s ∈ I) :
     P.inclusion.comp U (derivWithin (P.inclusion ∘ u) I s) + P.inclusion (u s) =
       P.inclusion.comp U (f s) := by
-  rw [(P.inclusion.hasFDerivAt.comp_hasDerivWithinAt s
-    (hu.differentiableOn s hs).hasDerivWithinAt).derivWithin (hI s hs)]
+  rw [fderivWithin_comp_derivWithin (t := univ) s
+    P.inclusion.differentiableAt.differentiableWithinAt (hu.differentiableOn s hs)
+    (mapsTo_univ _ _), fderivWithin_univ, P.inclusion.fderiv]
   exact hU.inclusion_comp_add_eq_of_equation Submodule.mem_top fun w _ ↦ hu.equation s hs w
 
 /-- The pivot curve `x = j ∘ u` of a semidiscrete solution satisfies `Tₕ x' + x = Tₕ f` at every
@@ -94,7 +95,7 @@ theorem IsStrongSolution.continuousOn_and_apply_deriv_add_eq {v : H}
   · rw [continuousOn_update_iff, Ici_sdiff_left]
     exact ⟨P.inclusion.continuous.comp_continuousOn hu.differentiableOn.continuousOn, fun _ ↦ hv⟩
   · rw [(hev s hs).deriv_eq, Function.update_of_ne hs.ne', ← derivWithin_of_isOpen isOpen_Ioi hs]
-    exact hu.apply_derivWithin_add_eq hU isOpen_Ioi.uniqueDiffOn hs
+    exact hu.apply_derivWithin_add_eq hU hs
 
 /-- The pivot curve of a semidiscrete solution with forcing `f` is continuous on nonnegative
 times and solves `Tₕ x' + x = Tₕ f` at positive times, where `Tₕ` is the pivot composition of the

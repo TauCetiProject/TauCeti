@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
 public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 public import TauCeti.Analysis.PDE.Spectrum.Basic
-import TauCeti.Analysis.Sobolev.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
@@ -175,8 +174,9 @@ theorem CompactFormPair.IsSolutionMap.valueL_comp_eq_dirichletSolutionOperator
     W1p0.valueL.comp U = dirichletSolutionOperator hcoeff hcoercive := by
   refine ContinuousLinearMap.ext fun f ↦ ?_
   rw [dirichletSolutionOperator_def, IsCoercive.formSolutionOperator_apply,
-    ContinuousLinearMap.comp_apply,
-    hU.unique ((dirichletLaplacianFormPair hΩ).isSolutionMap_top_formSolutionMap hcoercive)]
-  rfl
+    ContinuousLinearMap.comp_apply]
+  refine congrArg W1p0.valueL (hU.eq_apply_of_mem Submodule.mem_top fun v _ ↦ ?_).symm
+  rw [dirichletLaplacianFormPair_form, dirichletLaplacianFormPair_inclusion, dirichletFormH1L0_def]
+  exact hcoercive.apply_formSolutionMap W1p0.valueL f v
 
 end TauCeti
