@@ -18,6 +18,10 @@ product whose value on a tuple of vectors is the determinant of the matrix of pa
 Bundled as a continuous alternating map of the family of covectors, the construction has
 continuity, multilinearity and alternation in the covectors themselves. It applies over every
 nontrivially normed field.
+
+The determinant argument is adapted from HodgeConjecture's
+`HodgeConjecture/Mathlib/Analysis/NormedSpace/WedgeCovectors.lean`
+(<https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Mathlib/Analysis/NormedSpace/WedgeCovectors.lean>).
 -/
 
 public noncomputable section
