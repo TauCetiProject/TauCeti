@@ -118,23 +118,28 @@ theorem norm_cappedCutoff_smul_comp_sub (f : ℝ × ℝ → V) (y : ℝ → V) {
   have h := cappedCutoff_smul_comp_eventuallyEq f hg
   rw [h.eq_of_nhds, h.fderiv_eq]
 
-/-- Beyond the height `1` of the end at `0`, the reading of a map cut off at the capped point is
-the stationary cylinder over the constant loop `0`. -/
-theorem norm_cappedCutoff_smul_comp_positiveEndChart_zero (f : ℝ × ℝ → V) {s : ℝ}
-    (hs : 1 < s) (t : ℝ) :
-    ‖((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart zero) (s, t) - (fun _ ↦ (0 : V)) t‖ +
-        ‖fderiv ℝ ((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart zero) (s, t) -
-          (snd ℝ ℝ ℝ).smulRight (deriv (fun _ ↦ (0 : V)) t)‖ = 0 := by
-  have h := cappedCutoff_smul_comp_positiveEndChart_zero_eventuallyEq f (ζ := (s, t)) hs
-  rw [h.eq_of_nhds, h.fderiv_eq]
-  simp
-
 /-- The loops at the ends of the pair of pants of a configuration cut off at the capped point: the
-constant loop `0` at the end at `0`, `x` at the input end at `1` and `y` at the output end. -/
-@[expose] def cappedEndLoop (x y : ℝ → V) : Puncture → ℝ → V
+constant loop `0` at the end at `0`, `x` at the input end at `1` and `y` at the output end. The
+theorems on pre-gluing at one end never read the loop this family assigns to that end. -/
+def cappedEndLoop (x y : ℝ → V) : Puncture → ℝ → V
   | Puncture.zero => fun _ ↦ 0
   | Puncture.one => x
   | Puncture.inf => y
+
+omit [NormedSpace ℝ V] in
+/-- At the end at `0`, a cut-off configuration has the constant loop `0`. -/
+@[simp]
+theorem cappedEndLoop_zero (x y : ℝ → V) : cappedEndLoop x y zero = fun _ ↦ 0 := (rfl)
+
+omit [NormedSpace ℝ V] in
+/-- At the input end at `1`, the loop of the cut-off configuration is `x`. -/
+@[simp]
+theorem cappedEndLoop_one (x y : ℝ → V) : cappedEndLoop x y one = x := (rfl)
+
+omit [NormedSpace ℝ V] in
+/-- At the output end, the loop of the cut-off configuration is `y`. -/
+@[simp]
+theorem cappedEndLoop_inf (x y : ℝ → V) : cappedEndLoop x y inf = y := (rfl)
 
 /-- **The ends of a cut-off map.** Let `L` be loops at the ends of the pair of pants, the constant
 loop `0` at the end at `0` (for instance `TauCeti.Floer.cappedEndLoop x y`), and let `q` be the
@@ -155,8 +160,10 @@ theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub_le {L : Puncture → �
   have hT := le_max_left T 2
   have h2 := le_max_right T 2
   rcases hr with rfl | rfl
-  · rw [hL, norm_cappedCutoff_smul_comp_positiveEndChart_zero f (by linarith) t]
-    exact mul_nonneg (le_max_right _ _) (exp_pos _).le
+  · have h := cappedCutoff_smul_comp_positiveEndChart_zero_eventuallyEq f
+      (ζ := (s, t)) (by simp only; linarith)
+    rw [h.eq_of_nhds, h.fderiv_eq, hL]
+    simpa using mul_nonneg (le_max_right C 0) (exp_pos (-(κ * s))).le
   · rw [norm_cappedCutoff_smul_comp_sub f (L r) ?_]
     · exact (hf s (hT.trans hs) t ht).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)

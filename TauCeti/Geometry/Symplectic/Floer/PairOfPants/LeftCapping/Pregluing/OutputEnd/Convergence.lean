@@ -144,6 +144,7 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueAffi
     isOpen_thricePuncturedSphereReal contDiff_cappedCutoff.contDiffOn
     ((hu.mono hS).differentiableOn one_ne_zero)
     (.of_forall fun k ↦ ((hw k).mono hS).differentiableOn one_ne_zero)
+  rw [← cappedEndLoop_one y x] at huy hwy
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
   have hr (r : Puncture) (hr : r ≠ inf) : r = zero ∨ r = one := by cases r <;> simp_all
   -- Beyond the height `0` the recentred output end lies off the disc `‖w‖ < 1/2`.
@@ -158,7 +159,7 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueAffi
         fun ζ ↦ f (positiveEndChart inf ζ + (c, 0)) :=
     cappedCutoff_smul_comp_eventuallyEq f (hψ (by simp only [Prod.fst_add]; linarith))
   refine (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd
-    (y := cappedEndLoop y y) (C := max C 0) (T₁ := max T₁ 2) (u := fun z ↦ cappedCutoff z • u z)
+    (y := cappedEndLoop y x) (C := max C 0) (T₁ := max T₁ 2) (u := fun z ↦ cappedCutoff z • u z)
     (w := fun k z ↦ cappedCutoff z • w k z) hc₀ hc₁ hp hκ hR hx hxp
     (contDiff_cappedCutoff.contDiffOn.smul (hu.mono hS)) hv hvp
     (fun k ↦ contDiff_cappedCutoff.contDiffOn.smul ((hw k).mono hS)) hwu' hdwu'
@@ -167,12 +168,13 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueAffi
     (hdwv.congr_of_tendsto_atTop continuous_fst (hR.const_mul_atTop two_pos)
       fun k z hz ↦ (hend hz).fderiv_eq.symm) ?_
     (fun r hr' ↦ eventually_atTop.2 ⟨_, fun s hs ↦
-      norm_cappedCutoff_smul_comp_positiveEndChart_sub_le rfl (q := one) (by decide) hT r
+      norm_cappedCutoff_smul_comp_positiveEndChart_sub_le
+        (cappedEndLoop_zero y x) (q := one) (by decide) hT r
         (hr r hr') s hs⟩)
     (hvx.mono fun s hs t ht ↦ (hs t ht).trans (hC _))
     (hvxp.mono fun s hs t ht ↦ (hs t ht).trans (hC _)) ?_ ?_
-    fun r hr' ↦ hwy.mono fun k hk ↦ norm_cappedCutoff_smul_comp_positiveEndChart_sub_le rfl
-      (q := one) (by decide) hk r (hr r hr')).2
+    fun r hr' ↦ hwy.mono fun k hk ↦ norm_cappedCutoff_smul_comp_positiveEndChart_sub_le
+      (cappedEndLoop_zero y x) (q := one) (by decide) hk r (hr r hr')).2
   · filter_upwards [hux, eventually_gt_atTop 0] with s hs hs₀ t ht
     exact (norm_cappedCutoff_smul_comp_sub u x (hψ hs₀)).trans_le ((hs t ht).trans (hC _))
   · filter_upwards [hwx] with k hk s hs t ht
