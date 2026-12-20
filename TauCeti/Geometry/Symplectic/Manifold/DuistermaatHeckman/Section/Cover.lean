@@ -280,20 +280,15 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
   obtain ⟨hD, hDG⟩ := forall_and.1 fun i ↦
     measurableSet_disjointed_setOf_smul hU (fun i ↦ (hs i).continuousOn) hexp i
   have hunion : {x | ∃ i, ∃ g : G, ∃ p ∈ U i, g • s i p = x} = ⋃ i, D i := by
-    rw [iUnion_disjointed]
-    ext x
-    simp [Sat]
-  have hpiece (i : ℕ) := by
-    have hi := h.map_liouvilleMeasure_restrict_inter_eq_withDensity_lintegral B (hU i) (hs i)
-      (hμs i) (hfree i) (hinj i) hexp hRB hper hlat hN (hD i) (hDG i)
-    rwa [inter_eq_right.2 (disjointed_subset Sat i :
-      D i ⊆ {x | ∃ g : G, ∃ p ∈ U i, g • s i p = x})] at hi
+    simp [D, Sat, iUnion_disjointed, Set.ext_iff]
   -- Each `q_{i,c}` is injective on its slice domain, since `s_i` meets every orbit at most once.
   have hqinj (i : ℕ) (c : StrongDual ℝ E) (hc) : InjOn (q i c hc) {b | (c, b) ∈ U i} :=
     fun b hb b' hb' hbb' ↦ ((horbit i i c b b' hb hb').1 hbb').elim fun g hg ↦
       congrArg Prod.snd (hinj i _ hb _ hb' g hg)
   -- At each level the densities of the pieces add up to the volume of the union of slice images.
-  have hpoint (a : Fin n → ℝ) :=
+  have hpoint (a : Fin n → ℝ) : ∑' i, ∫⁻ b in {b | (L a, b) ∈ U i ∧ s i (L a, b) ∈ D i},
+      ENNReal.ofReal |σ.fiberVolumeDensity r (s i) (L a, b)| =
+        (τ (L a)).liouvilleMeasure r (⋃ i, ⋃ hc, q i (L a) hc '' {b | (L a, b) ∈ U i}) :=
     tsum_lintegral_fiberVolumeDensity_eq_of_exists (τ := τ (L a)) h hU hs hμs
       (fun i ↦ hq i (L a)) (fun i ↦ hqinj i (L a)) (fun i b hb ↦ hτ i (L a, b) hb)
       (fun i j ↦ horbit i j (L a)) hD (disjoint_disjointed Sat) hDG
@@ -310,7 +305,11 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_iUnion_
       ENNReal.ofReal (2 * Real.pi) ^ n * ∫⁻ a in L ⁻¹' T, ∫⁻ b in
         {b | (L a, b) ∈ U i ∧ s i (L a, b) ∈ D i},
           ENNReal.ofReal |σ.fiberVolumeDensity r (s i) (L a, b)| := by
-    rw [← Measure.map_apply hμ' hT, hpiece i, heval]
+    have hi := h.map_liouvilleMeasure_restrict_inter_eq_withDensity_lintegral B (hU i) (hs i)
+      (hμs i) (hfree i) (hinj i) hexp hRB hper hlat hN (hD i) (hDG i)
+    rw [inter_eq_right.2 (disjointed_subset Sat i :
+      D i ⊆ {x | ∃ g : G, ∃ p ∈ U i, g • s i p = x})] at hi
+    rw [← Measure.map_apply hμ' hT, hi, heval]
   -- The disjoint pieces add up, and so do their densities.
   rw [Measure.map_apply hμ' hT, hunion,
     Measure.restrict_iUnion_apply (disjoint_disjointed Sat) hD (hμ' hT), tsum_congr hterm,
