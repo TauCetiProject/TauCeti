@@ -82,7 +82,6 @@ missing from Mathlib.
 ### Annihilator, adjoint action, and Engel subalgebras
 * `TauCeti.mem_lieAnnihilator`, `TauCeti.lieAnnihilator_eq_top_iff`,
   `TauCeti.lieAnnihilator_eq_top`, `TauCeti.lieAnnihilator_zero`,
-  `TauCeti.apply_lie_eq_zero_of_mem_lieAnnihilator`,
   `TauCeti.apply_lie_eq_zero_of_lieAnnihilator_eq_top`, and `TauCeti.lieSpan_le_lieAnnihilator_iff`:
   characterization of the annihilator subalgebra of a vector.
 * `TauCeti.ad_pow_apply_eq_ad_pow_apply`, `TauCeti.ad_pow_succ_apply`, `TauCeti.ad_neg_pow`,
@@ -598,19 +597,12 @@ theorem lieAnnihilator_zero : lieAnnihilator R L (0 : M) = ⊤ :=
   (lieAnnihilator_eq_top_iff R L).2 lie_zero
 
 variable {R L} in
-/-- **An annihilator of a functional kills its brackets.** If `x` annihilates `ν` in the coadjoint
-module `Module.Dual R L`, then `ν ⁅x, y⁆ = 0` for every `y`. -/
-theorem apply_lie_eq_zero_of_mem_lieAnnihilator {ν : Module.Dual R L} {x : L}
-    (hx : x ∈ lieAnnihilator R L ν) (y : L) : ν ⁅x, y⁆ = 0 := by
-  have := LinearMap.congr_fun ((mem_lieAnnihilator R L).1 hx) y
-  rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at this
-
-variable {R L} in
 /-- **A coadjoint-fixed functional vanishes on brackets.** If every element of `L` annihilates
 `ν` in the coadjoint module `Module.Dual R L`, then `ν ⁅x, y⁆ = 0`. -/
 theorem apply_lie_eq_zero_of_lieAnnihilator_eq_top {ν : Module.Dual R L}
-    (hν : lieAnnihilator R L ν = ⊤) (x y : L) : ν ⁅x, y⁆ = 0 :=
-  apply_lie_eq_zero_of_mem_lieAnnihilator (hν ▸ LieSubalgebra.mem_top x) y
+    (hν : lieAnnihilator R L ν = ⊤) (x y : L) : ν ⁅x, y⁆ = 0 := by
+  have := LinearMap.congr_fun ((lieAnnihilator_eq_top_iff R L).1 hν x) y
+  rwa [Module.Dual.lie_apply, LinearMap.zero_apply, neg_eq_zero] at this
 
 variable {R L} in
 /-- **Annihilating a functional modulo a supplement of its annihilator.** Let `𝔮 ⊆ L` be a

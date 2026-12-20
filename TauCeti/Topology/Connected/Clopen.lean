@@ -13,7 +13,7 @@ public import Mathlib.Topology.Connected.Clopen
 A preconnected set `s` lies in a closed set `t` that it meets, as soon as `t` contains all points
 of `s` near each point of `s ∩ t` (`IsPreconnected.subset_of_mem_nhdsWithin`): then `s ∩ t` is
 open and closed in `s`. Applied to the connected component of a point in a set `s`
-(`TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin`), this turns a property that propagates to
+(`IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin`), this turns a property that propagates to
 nearby points of `s` into one that holds on the whole component.
 
 This is the form in which the frontier condition of a decomposition is globalized: if the closure
@@ -41,11 +41,9 @@ theorem IsPreconnected.subset_of_mem_nhdsWithin (hs : IsPreconnected s) (ht : Is
   · filter_upwards [nhdsWithin_le_nhds (ht.isOpen_compl.mem_nhds hat)] with b hb
       using ⟨fun h ↦ absurd h hat, fun h ↦ absurd h hb⟩
 
-namespace TauCeti
-
 /-- The connected component of a point `x ∈ t` in a set `s` lies in a closed set `t` if, at each
 point of `s ∩ t`, the set `t` contains all nearby points of `s`. -/
-theorem connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : IsClosed t)
+theorem IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : IsClosed t)
     (h : ∀ y ∈ s ∩ t, t ∈ 𝓝[s] y) (hx : x ∈ t) : connectedComponentIn s x ⊆ t := by
   by_cases hxs : x ∈ s
   · refine (isPreconnected_connectedComponentIn).subset_of_mem_nhdsWithin ht
@@ -54,5 +52,3 @@ theorem connectedComponentIn_subset_of_mem_nhdsWithin {x : α} (ht : IsClosed t)
       s x hy.1, hy.2⟩)
   · rw [connectedComponentIn_eq_empty hxs]
     exact empty_subset t
-
-end TauCeti

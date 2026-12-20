@@ -50,7 +50,7 @@ closure, with neighbourhood `U` as above. Since `z` lies in the closure of `P(x�
 of `P(x₀)` lies in `U`, and `P(x₁) = P(x₀)`. Every point `x` of `P(y)` in `U` has `G_x` conjugate to
 `G_z`, so it lies in the closure of `P(x₁)`. Hence the points of `P(y)` in the closure of `P(x₀)`
 form a subset of `P(y)` which is closed, and open in `P(y)`; it contains the whole connected
-component of `y` in `P(y)` (`TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin`).
+component of `y` in `P(y)` (`IsClosed.connectedComponentIn_subset_of_mem_nhdsWithin`).
 
 ## Main results
 
@@ -149,9 +149,10 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     (CotangentBundle.sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
     (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
     (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-    (fun m ↦ apply_lie_eq_zero_of_mem_lieAnnihilator (ν := μ p)
-      ((LieSubalgebra.mem_toSubmodule _).1
-        (h𝔪' ▸ Submodule.mem_sup_right (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property)))
+    (fun m ζ ↦ (Module.Dual.kirillovForm_apply _ _ _).symm.trans
+      ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
+        ((LieSubalgebra.mem_toSubmodule _).1
+          (h𝔪' ▸ Submodule.mem_sup_right (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property)) ζ))
     e he he𝔪 he𝔮 heK
 
 /-- **The frontier condition for the orbit-type pieces of a level.** Let `G` act smoothly and
@@ -171,7 +172,7 @@ theorem connectedComponentIn_subset_closure_setOf_stabilizer_eq_map_conj
         ∃ g : G, stabilizer G z = (stabilizer G y).map (MulAut.conj g).toMonoidHom} y ⊆
       closure {z | μ z = ν ∧
         ∃ g : G, stabilizer G z = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
-  refine TauCeti.connectedComponentIn_subset_of_mem_nhdsWithin isClosed_closure
+  refine isClosed_closure.connectedComponentIn_subset_of_mem_nhdsWithin
     (fun z ⟨⟨hzν, g₁, hg₁⟩, hz⟩ ↦ ?_) hy
   -- The frontier condition near the orbit of `z`.
   obtain ⟨U, hU, hzU, -, hUcl⟩ :=

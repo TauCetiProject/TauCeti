@@ -532,9 +532,10 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
       (sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
       (fun _ ↦ sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
       (isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (fun m ↦ apply_lie_eq_zero_of_mem_lieAnnihilator (ν := μ p)
-        ((LieSubalgebra.mem_toSubmodule _).1
-          (h𝔪' ▸ Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property)))
+      (fun m ζ ↦ (Module.Dual.kirillovForm_apply _ _ _).symm.trans
+        ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
+          ((LieSubalgebra.mem_toSubmodule _).1
+            (h𝔪' ▸ Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property)) ζ))
       e he he𝔪 he𝔮 heK
   exact ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩
 
