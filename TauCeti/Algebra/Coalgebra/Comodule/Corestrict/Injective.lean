@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
-public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+public import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 
 /-!
 # Restriction of injective comodules
@@ -64,25 +64,16 @@ variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 variable {W : Type z} [AddCommMonoid W] [Module k W] {g : C →ₗ[k] W}
 variable {D' : Type w} [AddCommMonoid D'] [Module k D'] [Coalgebra k D'] {f' : C →ₗc[k] D'}
 
--- Keep the universe of the module explicit when applying the cofree instance.
-private theorem injective_cofree [Module.Flat k D']
-    (N : ModuleCat.{max w y} k) [Injective N] : Injective (cofree k D' N) :=
-  inferInstance
-
 /-- Restriction preserves injective comodules over a semisimple base. -/
 theorem preservesInjectiveObjects_corestrict_of_bijective [IsSemisimpleRing k]
     (h : Function.Bijective (TensorProduct.map g (f' : C →ₗ[k] D') ∘ₗ Coalgebra.comul)) :
     (corestrict.{u, v, w, max v w y z} f').PreservesInjectiveObjects where
   injective_obj {V} _ := by
-    let : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
     let : AddCommGroup D' := Module.addCommMonoidToAddCommGroup k
-    have : Module.Injective k (V ⊗[k] W) := Module.injective_of_isSemisimpleRing k _
-    have : Injective (ModuleCat.of k (V ⊗[k] W)) :=
-      Module.injective_object_of_injective_module k _
     have : Module.Projective k D' := Module.projective_of_isSemisimpleRing k D'
     have : Module.Flat k D' := Module.Flat.of_projective
     have : Injective (cofree k D' (ModuleCat.of k (V ⊗[k] W))) :=
-      injective_cofree.{u, w, max v y z} (D' := D') (ModuleCat.of k (V ⊗[k] W))
+      instInjectiveCofreeCarrierOfModuleCat.{u, w, max v y z} k D' (ModuleCat.of k (V ⊗[k] W))
     exact (corestrictRetractCofree.{u, v, w, y, z} h V).injective
 
 end TauCeti.ComoduleCat

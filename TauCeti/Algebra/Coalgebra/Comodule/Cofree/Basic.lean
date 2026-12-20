@@ -569,18 +569,9 @@ theorem corestrictCofreeHom_apply (t : V ⊗[R] C) :
 theorem corestrictCofreeHom_bijective
     (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[R] D) ∘ₗ Coalgebra.comul)) :
     Function.Bijective (corestrictCofreeHom V f g) := by
-  have e : ⇑(corestrictCofreeHom V f g) =
-      ((LinearEquiv.ofBijective _ h).lTensor V ≪≫ₗ (TensorProduct.assoc R V W D).symm) :=
-    by
-      funext t
-      rw [corestrictCofreeHom_apply, LinearEquiv.trans_apply]
-      apply congrArg (TensorProduct.assoc R V W D).symm
-      induction t with
-      | add a b ha hb => simp only [map_add, ha, hb]
-      | tmul a b =>
-        rw [LinearMap.lTensor_tmul, LinearEquiv.lTensor_tmul, LinearEquiv.ofBijective_apply]
-  rw [e]
-  exact LinearEquiv.bijective _
+  rw [funext (corestrictCofreeHom_apply V f g)]
+  exact (TensorProduct.assoc R V W D).symm.bijective.comp
+    (TensorProduct.map_bijective (f := LinearMap.id (M := V)) Function.bijective_id h)
 
 end Comodule
 
