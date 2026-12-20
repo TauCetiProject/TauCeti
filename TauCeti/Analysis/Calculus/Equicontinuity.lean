@@ -54,6 +54,12 @@ of order `0` on every compact subset gives locally uniform convergence of the ma
 For `1`-periodic curves on `ℝ`, a bound on the velocities over one period suffices: such curves in
 a compact set are uniformly Lipschitz, so a subsequence converges uniformly on `ℝ` to a continuous
 `1`-periodic curve (`TauCeti.exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le`).
+
+For maps on a convex set parametrized by the plane through a Lipschitz map, such as a closed
+half-plane of `ℂ`, a bound on the derivatives on growing balls, with values in a compact set, gives
+a subsequence converging pointwise on the set
+(`TauCeti.exists_subseq_tendsto_of_norm_fderivWithin_le`, and on the whole space
+`TauCeti.exists_subseq_tendsto_of_norm_fderiv_le`).
 -/
 
 public section
@@ -314,5 +320,48 @@ theorem exists_strictMono_tendstoUniformly_of_periodic_of_norm_deriv_le {K : Set
   rw [dist_eq_norm]
   exact norm_image_sub_le_of_norm_deriv_le_segment' (fun t _ ↦ (hu n t).hasDerivWithinAt)
     (fun t ht ↦ hB n t ⟨ht₁.1.trans ht.1, ht.2.le.trans ht₂.2⟩) t₂ ⟨h₁₂, le_rfl⟩
+
+omit [ProperSpace E] in
+/-- **Arzelà–Ascoli from a derivative bound on a parametrized convex set.** Let `s` be a convex set,
+the range of a Lipschitz map `Q : ℝ × ℝ → E`. Maps that are eventually differentiable on the
+pieces `ball (Q 0) ρₙ ∩ s`, with values there in a compact set and derivatives within `s` of norm
+at most `M`, where `ρₙ → ∞`, have a subsequence converging pointwise on `s`. -/
+theorem exists_subseq_tendsto_of_norm_fderivWithin_le {K : Set F} (hK : IsCompact K) {s : Set E}
+    (hs : Convex ℝ s) {Q : ℝ × ℝ → E} {C : ℝ≥0} (hQ : LipschitzWith C Q) (hQs : range Q = s)
+    {v : ℕ → E → F} {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) {M : ℝ}
+    (h : ∀ᶠ n in atTop, DifferentiableOn ℝ (v n) (ball (Q 0) (ρ n) ∩ s) ∧
+      MapsTo (v n) (ball (Q 0) (ρ n) ∩ s) K ∧
+      ∀ y ∈ ball (Q 0) (ρ n) ∩ s, ‖fderivWithin ℝ (v n) s y‖ ≤ M) :
+    ∃ (φ : ℕ → ℕ) (g : E → F), StrictMono φ ∧
+      ∀ y ∈ s, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
+  refine exists_subseq_tendsto_of_lipschitzOnWith_inter_closedBall hK hQ hQs (L := M.toNNReal)
+    (tendsto_atTop_add_const_right _ (-1) hρ) (h.mono fun n ⟨hd, hnK, hbd⟩ ↦ ?_)
+  -- The maps are `M`-Lipschitz on the convex pieces `s ∩ closedBall (Q 0) (ρₙ - 1)`.
+  have hsub : s ∩ closedBall (Q 0) (ρ n + -1) ⊆ ball (Q 0) (ρ n) ∩ s :=
+    fun w hw ↦ ⟨closedBall_subset_ball (by linarith) hw.2, hw.1⟩
+  refine ⟨(hs.inter (convex_closedBall _ _)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
+      (f' := fderivWithin ℝ (v n) s) (fun w hw ↦ ?_) (fun w hw ↦ ?_), fun w hw ↦ hnK (hsub hw)⟩
+  · have hdw := hd w (hsub hw)
+    rw [inter_comm] at hdw
+    exact ((differentiableWithinAt_inter (isOpen_ball.mem_nhds (hsub hw).1)).1
+      hdw).hasFDerivWithinAt.mono inter_subset_left
+  · rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal']
+    exact le_max_of_le_left (hbd w (hsub hw))
+
+omit [ProperSpace E] in
+/-- **Arzelà–Ascoli from a derivative bound on growing balls.** Let `Q : ℝ × ℝ → E` be a
+Lipschitz surjection. Maps that are eventually differentiable on the balls `ball (Q 0) ρₙ`, with
+values there in a compact set and derivatives of norm at most `M`, where `ρₙ → ∞`, have a
+subsequence converging pointwise. This is the case `s = univ` of
+`TauCeti.exists_subseq_tendsto_of_norm_fderivWithin_le`. -/
+theorem exists_subseq_tendsto_of_norm_fderiv_le {K : Set F} (hK : IsCompact K) {Q : ℝ × ℝ → E}
+    {C : ℝ≥0} (hQ : LipschitzWith C Q) (hQs : Function.Surjective Q) {v : ℕ → E → F}
+    {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) {M : ℝ}
+    (h : ∀ᶠ n in atTop, DifferentiableOn ℝ (v n) (ball (Q 0) (ρ n)) ∧
+      MapsTo (v n) (ball (Q 0) (ρ n)) K ∧ ∀ y ∈ ball (Q 0) (ρ n), ‖fderiv ℝ (v n) y‖ ≤ M) :
+    ∃ (φ : ℕ → ℕ) (g : E → F), StrictMono φ ∧ ∀ y, Tendsto (fun n ↦ v (φ n) y) atTop (𝓝 (g y)) := by
+  obtain ⟨φ, g, hφ, hg⟩ := exists_subseq_tendsto_of_norm_fderivWithin_le hK convex_univ hQ
+    hQs.range_eq hρ (by simpa only [inter_univ, fderivWithin_univ] using h)
+  exact ⟨φ, g, hφ, fun y ↦ hg y (mem_univ y)⟩
 
 end TauCeti

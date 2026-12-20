@@ -329,6 +329,14 @@ theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
     ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
   rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
 
+/-- The `Lᵖ(ν)` distance from the class of a test function `φ` to `g` is `‖F - G‖_{Lᵖ(ν)}` for any
+representatives `F` of `φ` and `G` of `g`. -/
+theorem norm_ambientToLp_sub_of_ae_eq {φ : 𝓓^{n}(Ω, F)} {g : Lp F p ν} {F₀ G : E → F}
+    (hφ : ⇑φ =ᵐ[ν] F₀) (hg : g =ᵐ[ν] G) :
+    ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (F₀ - G) p ν).toReal := by
+  rw [norm_ambientToLp_sub]
+  exact congrArg ENNReal.toReal (eLpNorm_congr_ae (hφ.sub hg))
+
 /-- The `Lᵖ(ν)` norm of the class of a test function is the `Lᵖ(ν)` norm of the function. -/
 theorem norm_ambientToLp (φ : 𝓓^{n}(Ω, F)) :
     ‖ambientToLp 𝕜 p ν φ‖ = (eLpNorm φ p ν).toReal := by

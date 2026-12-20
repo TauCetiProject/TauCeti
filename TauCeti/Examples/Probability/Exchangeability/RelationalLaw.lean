@@ -38,7 +38,7 @@ open _root_.FirstOrder (Language)
 
 -- The level-`0` marginal is recovered. Only nullary symbols contribute atoms on the empty carrier,
 -- and their joint law there need not be deterministic.
-example {L : Language} [∀ n, Countable (L.Relations n)] (μ : ExchangeableRelationalLaw L) :
+example {L : Language} (μ : ExchangeableRelationalLaw L) :
     (exchangeableRelationalLawEquivInfinite L μ).law.map (restrict (Fin.val : Fin 0 → ℕ)) =
       μ.law 0 := by
   simp
@@ -57,12 +57,12 @@ example {L : Language} (μ : InfiniteExchangeableRelationalLaw L) {n : ℕ} (g :
 
 /-! ### Round trips and uniqueness -/
 
-example {L : Language} [∀ n, Countable (L.Relations n)] (μ : ExchangeableRelationalLaw L) :
+example {L : Language} (μ : ExchangeableRelationalLaw L) :
     (exchangeableRelationalLawEquivInfinite L).symm (exchangeableRelationalLawEquivInfinite L μ) =
       μ :=
   Equiv.symm_apply_apply _ μ
 
-example {L : Language} [∀ n, Countable (L.Relations n)] (μ : InfiniteExchangeableRelationalLaw L) :
+example {L : Language} (μ : InfiniteExchangeableRelationalLaw L) :
     exchangeableRelationalLawEquivInfinite L ((exchangeableRelationalLawEquivInfinite L).symm μ) =
       μ :=
   Equiv.apply_symm_apply _ μ

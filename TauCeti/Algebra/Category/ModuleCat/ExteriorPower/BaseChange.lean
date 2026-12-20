@@ -7,16 +7,22 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ExteriorPower
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.BaseChange
 
 /-!
-# Extension of scalars and exterior powers
+# Extension of scalars, exterior powers, and determinant lines
 
 Exterior powers commute with extension of scalars along an arbitrary map of commutative rings.
 This file packages Mathlib's `exteriorPower.baseChangeEquiv` as a natural isomorphism of module
 functors. Its forward map sends a scalar tensored with a wedge to the scalar multiple of the
 wedge of the base-changed vectors. This is the module calculation for pullback of exterior
 powers of quasicoherent sheaves on affine schemes.
+
+For finite projective modules, `projectiveDeterminant` also commutes with arbitrary extension
+of scalars, compatibly with `projectiveDeterminantOfExteriorPower` and
+`projectiveDeterminantComponent`. Neither flatness nor constant rank is required.
 
 ## References
 
@@ -57,6 +63,28 @@ theorem extendScalarsExteriorPowerIso_hom_tmul_mk (n : ℕ) (M : ModuleCat.{max 
   change _root_.exteriorPower.baseChangeEquiv R M S n
     (s ⊗ₜ[R] _root_.exteriorPower.ιMulti R n m) = _
   exact _root_.exteriorPower.baseChangeEquiv_tmul_ιMulti s m
+
+/-- The canonical semilinear map from an exterior power to its scalar extension. -/
+def exteriorPowerBaseChange (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R) :
+    M.exteriorPower n →ₛₗ[f] ((ModuleCat.extendScalars f).obj M).exteriorPower n :=
+  ModuleCat.extendScalarsHomEquivSemilinearMap.{u₁, u₂, max u₁ v} f _ _
+    (extendScalarsExteriorPowerIso.{u₁, u₂, max u₂ v} f n M).hom
+
+/-- Evaluation of the semilinear comparison on an exterior vector. -/
+theorem exteriorPowerBaseChange_apply (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
+    (x : M.exteriorPower n) :
+    exteriorPowerBaseChange.{u₁, u₂, v} f n M x =
+      (extendScalarsExteriorPowerIso.{u₁, u₂, max u₂ v} f n M).hom ((1 : S) ⊗ₜ[R,f] x) :=
+  ModuleCat.extendScalarsHomEquivSemilinearMap_apply f _ x
+
+/-- Scalar extension sends each factor of a decomposable wedge to its pure tensor. -/
+@[simp] theorem exteriorPowerBaseChange_mk (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
+    (m : Fin n → M) :
+    exteriorPowerBaseChange.{u₁, u₂, v} f n M (ModuleCat.exteriorPower.mk m) =
+      ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars f).obj M)
+        (fun i ↦ (1 : S) ⊗ₜ[R,f] m i) := by
+  rw [exteriorPowerBaseChange, ModuleCat.extendScalarsHomEquivSemilinearMap_apply,
+    extendScalarsExteriorPowerIso_hom_tmul_mk, one_smul]
 
 /-- The inverse comparison on a wedge of pure tensors. -/
 @[simp]
@@ -117,6 +145,95 @@ theorem extendScalarsExteriorPowerNatIso_inv_app (n : ℕ) (M : ModuleCat.{max u
     (extendScalarsExteriorPowerNatIso.{u₁, u₂, v} f n).inv.app M =
       (extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).inv :=
   (rfl)
+
+/-- Determinant lines of finite projective modules commute with extension of scalars along any
+ring homomorphism `f : R →+* S`, without flatness or constant rank. -/
+def extendScalarsProjectiveDeterminantIso (M : ModuleCat.{max u₁ v} R)
+    [Module.Finite R M] [Module.Projective R M] :
+    (ModuleCat.extendScalars f).obj (ModuleCat.of R (projectiveDeterminant R M)) ≅
+      ModuleCat.of S (projectiveDeterminant S ((ModuleCat.extendScalars f).obj M)) := by
+  let _ := f.toAlgebra
+  exact (projectiveDeterminantBaseChangeEquiv R M S).toModuleIso
+
+/-- On a pure tensor, `extendScalarsProjectiveDeterminantIso` acts by
+`ExteriorAlgebra.baseChangeEquiv` inside the exterior algebra. -/
+@[simp]
+theorem coe_extendScalarsProjectiveDeterminantIso_hom_tmul (M : ModuleCat.{max u₁ v} R)
+    [Module.Finite R M] [Module.Projective R M] (s : S) (x : projectiveDeterminant R M) :
+    letI := f.toAlgebra
+    ((extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f M).hom
+        (s ⊗ₜ[R, f] x) : ExteriorAlgebra S ((ModuleCat.extendScalars f).obj M)) =
+      ExteriorAlgebra.baseChangeEquiv R M S (s ⊗ₜ[R] (x : ExteriorAlgebra R M)) := by
+  let _ := f.toAlgebra
+  exact coe_projectiveDeterminantBaseChangeEquiv_tmul S s x
+
+/-- `extendScalarsProjectiveDeterminantIso` is natural in morphisms between finite projective
+modules of equal local rank. -/
+@[reassoc]
+theorem extendScalarsProjectiveDeterminantIso_hom_naturality
+    {M N : ModuleCat.{max u₁ v} R} [Module.Finite R M] [Module.Projective R M]
+    [Module.Finite R N] [Module.Projective R N] (g : M ⟶ N)
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    letI := f.toAlgebra
+    (ModuleCat.extendScalars f).map (ModuleCat.ofHom (g.hom.projectiveDeterminantMap h)) ≫
+        (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f N).hom =
+      (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f M).hom ≫
+        ModuleCat.ofHom (((ModuleCat.extendScalars f).map g).hom.projectiveDeterminantMap
+          (Module.rankAtStalk_extendScalars_obj_eq f M N h)) := by
+  let _ := f.toAlgebra
+  refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
+  have h1 := LinearMap.projectiveDeterminantMap_baseChange S g.hom h (1 ⊗ₜ[R] x)
+  exact (congrArg (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f N).hom
+    (ModuleCat.ExtendScalars.map_tmul f _ 1 x)).trans h1
+
+/-- On rank-`n` pieces, `extendScalarsProjectiveDeterminantIso` intertwines
+`projectiveDeterminantOfExteriorPower n` with `extendScalarsExteriorPowerIso f n M`. -/
+theorem extendScalarsProjectiveDeterminantIso_hom_tmul_ofExteriorPower (n : ℕ)
+    (M : ModuleCat.{max u₁ v} R) [Module.Finite R M] [Module.Projective R M]
+    (s : S) (x : ⋀[R]^n M) :
+    letI := f.toAlgebra
+    (extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f M).hom
+        (s ⊗ₜ[R, f] projectiveDeterminantOfExteriorPower n x) =
+      projectiveDeterminantOfExteriorPower n
+        ((extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).hom (s ⊗ₜ[R, f] x)) := by
+  let _ := f.toAlgebra
+  apply Subtype.ext
+  -- Both sides lie in `ExteriorAlgebra S ((extendScalars f).obj M)`, which equals
+  -- `ExteriorAlgebra S (S ⊗[R] M)` only after unfolding `extendScalars`.
+  change (projectiveDeterminantBaseChangeEquiv R M S
+      (s ⊗ₜ[R] projectiveDeterminantOfExteriorPower n x) : ExteriorAlgebra S (S ⊗[R] M)) =
+    (projectiveDeterminantOfExteriorPower n
+      (_root_.exteriorPower.baseChangeEquiv R M S n (s ⊗ₜ[R] x)) :
+      ExteriorAlgebra S (S ⊗[R] M))
+  rw [coe_projectiveDeterminantBaseChangeEquiv_tmul, coe_projectiveDeterminantOfExteriorPower,
+    coe_projectiveDeterminantOfExteriorPower, TensorProduct.tmul_smul,
+    ← algebraMap_smul S (rankIdempotent R M n) (s ⊗ₜ[R] (x : ExteriorAlgebra R M)),
+    map_smul, algebraMap_rankIdempotent (A := S) n,
+    TauCeti.exteriorPower.coe_baseChangeEquiv_tmul S n s x]
+
+/-- `extendScalarsProjectiveDeterminantIso` intertwines the degree-`n` component projection with
+`extendScalarsExteriorPowerIso f n M`. -/
+theorem projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom (n : ℕ)
+    (M : ModuleCat.{max u₁ v} R) [Module.Finite R M] [Module.Projective R M]
+    (s : S) (x : projectiveDeterminant R M) :
+    letI := f.toAlgebra
+    projectiveDeterminantComponent n
+        ((extendScalarsProjectiveDeterminantIso.{u₁, u₂, v} f M).hom (s ⊗ₜ[R, f] x)) =
+      (extendScalarsExteriorPowerIso.{u₁, u₂, v} f n M).hom
+        (s ⊗ₜ[R, f] projectiveDeterminantComponent n x) := by
+  let _ := f.toAlgebra
+  apply Subtype.ext
+  -- Both sides lie in `ExteriorAlgebra S ((extendScalars f).obj M)`, which equals
+  -- `ExteriorAlgebra S (S ⊗[R] M)` only after unfolding `extendScalars`.
+  change (projectiveDeterminantComponent n
+      (projectiveDeterminantBaseChangeEquiv R M S (s ⊗ₜ[R] x)) : ExteriorAlgebra S (S ⊗[R] M)) =
+    (_root_.exteriorPower.baseChangeEquiv R M S n
+      (s ⊗ₜ[R] projectiveDeterminantComponent n x) : ExteriorAlgebra S (S ⊗[R] M))
+  rw [coe_projectiveDeterminantComponent, coe_projectiveDeterminantBaseChangeEquiv_tmul,
+    TauCeti.exteriorPower.coe_baseChangeEquiv_tmul, coe_projectiveDeterminantComponent,
+    TensorProduct.tmul_smul,
+    ← algebraMap_smul S (rankIdempotent R M n) (s ⊗ₜ[R] (x : ExteriorAlgebra R M)),
+    map_smul, algebraMap_rankIdempotent (A := S) n]
 
 end
 

@@ -49,6 +49,8 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 * `MonoidHom.mem_ker_compl₂_subtype_iff`, `AddMonoidHom.mem_ker_compl₂_subtype_iff`:
   membership in the kernel of a pairing restricted on its second slot to a subgroup is pointwise
   triviality against that subgroup.
+* `MonoidHom.mem_ker_zpowGroupHom`, `AddMonoidHom.mem_ker_zsmulAddGroupHom`: membership in the
+  kernel of an integer power map or of the multiplication by an integer.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
@@ -400,3 +402,11 @@ theorem sup_hom_ext {G M : Type*} [Group G] [Monoid M] (H K : Subgroup G)
   exact hxy ▸ hy
 
 end Subgroup
+
+/-- An element is in the kernel of the power map with exponent `k` exactly when its `k`-th power is
+one. -/
+@[to_additive /-- An element is in the kernel of the multiplication by the integer `k` exactly when
+its `k`-th multiple is zero. -/]
+theorem MonoidHom.mem_ker_zpowGroupHom {M : Type*} [CommGroup M] {k : ℤ} {x : M} :
+    x ∈ (zpowGroupHom (α := M) k).ker ↔ x ^ k = 1 := by
+  rw [MonoidHom.mem_ker, zpowGroupHom_apply]
