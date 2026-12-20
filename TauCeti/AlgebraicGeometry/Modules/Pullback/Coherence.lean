@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 
 /-!
 # Transport of module morphisms along pullback comparisons
@@ -16,7 +17,7 @@ composites, pasted squares and squares with a section.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -32,17 +33,11 @@ theorem pullbackComp_conjugate_id {X : Scheme.{u}} :
         eqToHom (congrArg (fun k ↦ (pullback k).obj N) hu) = φ := by
   intro U₀ u j hj hu M N φ
   subst hj
-  have h1 : eqToHom (congrArg (fun k ↦ (pullback k).obj M) hu.symm) ≫
-      (pullbackComp (𝟙 U₀) u).inv.app M =
-      (pullbackId U₀).inv.app ((pullback u).obj M) := by
-    simpa [pullbackCongr] using congrArg (fun e ↦ e.inv.app M) (pullback_id_comp u)
-  have h2 : (pullbackComp (𝟙 U₀) u).hom.app N ≫
-      eqToHom (congrArg (fun k ↦ (pullback k).obj N) hu) =
-      (pullbackId U₀).hom.app ((pullback u).obj N) := by
-    simpa [pullbackCongr] using congrArg (fun e ↦ e.hom.app N) (pullback_id_comp u)
-  rw [reassoc_of% h1, h2, (pullbackId U₀).hom.naturality φ,
-    Iso.inv_hom_id_app_assoc]
-  rfl
+  have h := pullHom_id (F := modulesPseudofunctor) (M₁ := M) (M₂ := N)
+    (f₁ := u) (f₂ := u) φ
+  rw [modulesPseudofunctor_pullHom] at h
+  simp only [pullbackCongr, eqToIso.inv, eqToIso.hom, eqToHom_app] at h
+  exact h
 
 /-- Transport of a morphism along two successive maps agrees with direct transport. -/
 theorem pullbackComp_conjugate_comp {X : Scheme.{u}} :
@@ -64,16 +59,14 @@ theorem pullbackComp_conjugate_comp {X : Scheme.{u}} :
         (pullbackComp k u).hom.app N ≫
         eqToHom (congrArg (fun l ↦ (pullback l).obj N) h₁₂) := by
   intro U₀ U₁ U₂ u v w j₁ j₂ k hv hw hk h₁₂ M N φ
-  subst hv hw hk
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc]
-  rw [pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc j₂ j₁ u M,
-    pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app j₂ j₁ u N]
-  have hnat := (pullbackComp j₂ j₁).inv.naturality φ
-  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
-  rw [← reassoc_of% hnat]
-  simp only [Iso.inv_hom_id_app_assoc]
+  subst hk
+  have h := pullHom_pullHom (F := modulesPseudofunctor) (M₁ := M) (M₂ := N)
+    (f₁ := u) (f₂ := u) φ j₁ v v j₂ w w hv hv hw hw
+  simp only [modulesPseudofunctor_pullHom, pullbackCongr, eqToIso.inv, eqToIso.hom,
+    eqToHom_app] at h
+  exact h
 
-/-- Transport of a morphism commutes with pasting two pullback squares. -/
+/-- Transport of a morphism commutes with pasting two commutative squares of schemes. -/
 theorem pullbackCompIsoOfCommSq_conjugate_paste {X X' : Scheme.{u}} (h : X' ⟶ X) :
     ∀ {U₀ U₁ V₀ V₁ : Scheme.{u}} {u : U₀ ⟶ X} {u' : U₁ ⟶ X} {v : V₀ ⟶ X'} {v' : V₁ ⟶ X'}
       {j : U₁ ⟶ U₀} {j' : V₁ ⟶ V₀} {a₁ : V₀ ⟶ U₀} {a₀ : V₁ ⟶ U₁}
@@ -154,11 +147,10 @@ theorem pullbackCompIsoOfCommSq_conjugate_section {X : Scheme.{u}} :
       ← Functor.map_comp, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, ← hleft K]
     simp only [Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
       Iso.inv_hom_id_app, Functor.comp_obj, CategoryTheory.Functor.map_id, Category.id_comp]
-  have hnat := (pullbackCompIsoId hj₀).inv.naturality ψ
+  have hnat := NatIso.naturality_2 (pullbackCompIsoId hj₀) ψ
   dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj, Functor.id_map] at hnat
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id, Functor.map_comp, Category.assoc]
-  rw [← hleft M, ← hright N, Category.assoc, Category.assoc, reassoc_of% hnat,
-    Iso.hom_inv_id_app_assoc]
+  rw [← hleft M, ← hright N, Category.assoc, Category.assoc, reassoc_of% hnat]
 
 /-- The comparison for a square with identity sides is given by the unitors. -/
 theorem pullbackCompIsoOfCommSq_id_inv_app {X Y : Scheme.{u}} (σ : X ⟶ Y)

@@ -254,8 +254,8 @@ def enlargeComp {I'' I' I : X.IdealSheafData}
   exact isoMk_inv_hom_hom _ _
 
 /-- Ideal sheaves with the same open complement define equivalent categories of relative
-difference connections via enlargement in both directions. Exposed so `unitIso` and `counitIso`
-projection lemmas reduce cleanly. -/
+difference connections via enlargement in both directions. The unit and counit act on the
+underlying sheaves by transport along identity equalities. -/
 def enlargeEquivOfComplEq {I J : X.IdealSheafData} (h : I.support.compl = J.support.compl) :
     RelativeDifferenceConnection σ I ≌ RelativeDifferenceConnection σ J where
   functor := enlarge σ h.ge
@@ -609,16 +609,9 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
     rw [Scheme.IdealSheafData.comap_id]
   have hcore := pullbackId_core σ I E
   dsimp only at hcore
-  have hpid := (Scheme.Modules.pullbackId X).hom.naturality
+  have hcancel := NatIso.naturality_1 (Scheme.Modules.pullbackId X)
     (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf))
-  dsimp only [Functor.id_map] at hpid
-  have hcancel : (Scheme.Modules.pullbackId X).inv.app
-        ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj ≫
-      (Scheme.Modules.pullback (𝟙 X)).map
-        (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf)) ≫
-      (Scheme.Modules.pullbackId X).hom.app ((Scheme.Modules.pullback σ).obj E.sheaf.obj) =
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf) := by
-    rw [hpid, Iso.inv_hom_id_app_assoc]
+  dsimp only [Functor.id_map] at hcancel
   rw [enlarge_pullbackIso_hom_hom (𝟙 X) hcomm hle E, reassoc_of% hcore,
     Scheme.Modules.pullbackCompIsoOfCommSq_id_inv_app σ hcomm E.sheaf.obj]
   simp only [ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
@@ -664,6 +657,9 @@ def pullbackId {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
       dsimp only [Functor.comp_obj, enlarge, pullback, Functor.comp_map, enlarge_map_hom,
         pullback_map_hom, Functor.id_obj, Functor.id_map] at h ⊢
       simp only [Iso.trans_hom, Iso.app_hom, Category.assoc]
+      -- Both comparison morphisms transport along reflexive equalities of underlying sheaves.
+      change _ ≫ 𝟙 _ ≫ _ = 𝟙 _ ≫ _ ≫ _
+      rw [Category.id_comp, Category.id_comp]
       exact h))
 
 @[simp] lemma pullbackId_hom_app_hom_hom {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
