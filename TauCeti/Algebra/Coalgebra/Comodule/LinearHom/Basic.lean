@@ -272,20 +272,31 @@ theorem fixedLinearHomEquiv_symm_coe (f : Hom R H M N) :
     ((fixedLinearHomEquiv (R := R) (H := H)).symm f : M →ₗ[R] N) = f.toLinearMap :=
   (rfl)
 
+/-- A comodule morphism lifts through `f` precisely when its invariant vector belongs to
+the image of postcomposition on fixed vectors. -/
+theorem Hom.mem_range_fixedMap_iff_exists_comp_eq {P : Type*} [AddCommMonoid P] [Module R P]
+    [Comodule R H P] (f : Hom R H N P) (c : Hom R H M P) :
+    (fixedLinearHomEquiv (R := R) (H := H)).symm c ∈
+      Set.range (f.linearHomPostcomp (M := M)).fixedMap ↔ ∃ b : Hom R H M N, f.comp b = c := by
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨fixedLinearHomEquiv y, Hom.toLinearMap_injective ?_⟩
+    simpa only [Hom.fixedMap_apply, Hom.linearHomPostcomp_apply, Hom.comp_toLinearMap,
+      fixedLinearHomEquiv_toLinearMap, fixedLinearHomEquiv_symm_coe] using congrArg Subtype.val hy
+  · rintro ⟨b, rfl⟩
+    refine ⟨(fixedLinearHomEquiv (R := R) (H := H)).symm b, Subtype.ext ?_⟩
+    simp only [Hom.fixedMap_apply, Hom.linearHomPostcomp_apply, Hom.comp_toLinearMap,
+      fixedLinearHomEquiv_symm_coe]
+
 /-- Surjectivity on invariant vectors of postcomposition lifts the identity to an
 equivariant section. The codomain must be finite projective; the source may be arbitrary. -/
 theorem Hom.exists_rightInverse_of_linearHomPostcomp_fixedMap_surjective
     (f : Hom R H N M)
     (hfixed : Function.Surjective (f.linearHomPostcomp (M := M)).fixedMap) :
     ∃ s : Hom R H M N, f.comp s = Hom.id R H M := by
-  let e := fixedLinearHomEquiv (R := R) (H := H) (M := M) (N := M)
-  obtain ⟨s, hs⟩ := hfixed (e.symm (Hom.id R H M))
-  refine ⟨fixedLinearHomEquiv s, ?_⟩
-  apply Hom.toLinearMap_injective
-  have h := congrArg Subtype.val hs
-  simpa only [e, Hom.fixedMap_apply, Hom.linearHomPostcomp_apply,
-    Hom.comp_toLinearMap, fixedLinearHomEquiv_toLinearMap,
-    fixedLinearHomEquiv_symm_coe] using h
+  exact (f.mem_range_fixedMap_iff_exists_comp_eq (Hom.id R H M)).mp (by
+    rw [Set.mem_range]
+    exact hfixed _)
 
 end Fixed
 
