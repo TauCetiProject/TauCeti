@@ -189,10 +189,7 @@ theorem eq_qPolynomial_of_right_inverse {Q : W → W → ℤ[X]}
       incidenceSignTwist cs.length cs.pIncidenceAlgebra = 1 :=
     map_mul_eq_one (incidenceSignTwist cs.length) cs.pIncidenceInverse_mul_pIncidenceAlgebra
   have heq := left_inv_eq_right_inv hl hr
-  funext u v
-  rw [cs.qPolynomial_def]
-  simpa only [incidenceSignTwist_apply, f, coe_mk] using
-    (congrArg (fun g : IncidenceAlgebra ℤ[X] W => g u v) heq).symm
+  exact IncidenceAlgebra.coe_inj.mpr heq.symm
 
 /-- A Bruhat-supported left convolution inverse of the signed KL family is Q. -/
 theorem eq_qPolynomial_of_left_inverse {Q : W → W → ℤ[X]}
@@ -213,10 +210,7 @@ theorem eq_qPolynomial_of_left_inverse {Q : W → W → ℤ[X]}
       incidenceSignTwist cs.length cs.pIncidenceInverse = 1 :=
     map_mul_eq_one (incidenceSignTwist cs.length) cs.pIncidenceAlgebra_mul_pIncidenceInverse
   have heq := left_inv_eq_right_inv hl hr
-  funext u v
-  rw [cs.qPolynomial_def]
-  simpa only [incidenceSignTwist_apply, f, coe_mk] using
-    (congrArg (fun g : IncidenceAlgebra ℤ[X] W => g u v) heq)
+  exact IncidenceAlgebra.coe_inj.mpr heq
 
 end CoxeterSystem
 
