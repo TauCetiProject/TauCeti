@@ -68,7 +68,7 @@ theorem not_equivalent_reconstruct_heisenberg [Nontrivial R] :
 
 /-- The central exponential has a nontrivial wall precisely at orders at least two.
 See `PositiveDegrees.arrangementComplex_walls_nonnegIntegers` and
-`PositiveDegrees.reconstruct_label_int` for the label at order one. -/
+`PositiveDegrees.reconstruct_label_of_finrank_eq_one` for the label at order one. -/
 theorem exists_reconstruct_expToCompletion_heisenbergZ_label_ne_one_iff [Nontrivial R] (k : ℕ) :
     (∃ P : ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).complex k).walls,
         ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).level k).label P ≠ 1) ↔

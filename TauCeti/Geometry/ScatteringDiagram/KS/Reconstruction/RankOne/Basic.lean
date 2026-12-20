@@ -12,10 +12,8 @@ public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.Completion
 
 In one real dimension each finite reconstruction labels its wall by the entire group element.
 The completed label at cutoff `k` is therefore `CompletedGroup.projection k g`, and a nontrivial
-wall exists exactly when that projection is nontrivial. The integer lattice specialization
-`PositiveDegrees.reconstruct_label_int` combines with
-`PositiveDegrees.arrangementComplex_walls_nonnegIntegers` to identify the label at each
-positive cutoff.
+wall exists exactly when that projection is nontrivial. For the integer lattice, apply
+`PositiveDegrees.reconstruct_label_of_finrank_eq_one` with `h.finrank_eq_one_intDual`.
 
 ## References
 
@@ -36,7 +34,7 @@ open TauCeti.CompletedGroup (projection)
 
 namespace TauCeti
 
-/-! ### Sign factors at the origin and one-dimensional reconstruction -/
+/-! ### One-dimensional reconstruction -/
 
 section Reconstruction
 
@@ -90,37 +88,5 @@ theorem exists_reconstruct_label_ne_one_iff_of_finrank_eq_one (hdim : Module.fin
 end PositiveDegrees
 
 end Reconstruction
-
-/-! ### Rank-one integer lattices and the standard nonnegative grading -/
-
-namespace PositiveDegrees
-
-section RankOneIntReconstruction
-
-variable {V R L : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
-  [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
-  {i : (ℤ →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
-  (s : KSSpace h) (d : PositiveDegrees ℤ) (ℒ : ℤ → Submodule R L)
-  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
-
-/-- In rank one, every wall of a finite reconstruction carries the full truncated element. -/
-@[simp]
-theorem reconstructFinite_label_int {k : ℕ} (a : BCHGroup (d.truncatedLie ℒ k))
-    (P : (d.arrangementComplex h k).walls) : (d.reconstructFinite s ℒ a).label P = a :=
-  d.reconstructFinite_label_of_finrank_eq_one s ℒ
-    (h.finrank_eq_one_intDual) a P
-
-/-- In rank one, every wall at cutoff `k` of `reconstruct g` carries `projection k g`. -/
-@[simp↓]
-theorem reconstruct_label_int (g : d.completedBCHGroup ℒ) (k : ℕ)
-    (P : ((d.reconstruct s ℒ g).complex k).walls) :
-    ((d.reconstruct s ℒ g).level k).label P = projection k g :=
-  d.reconstruct_label_of_finrank_eq_one s ℒ
-    (h.finrank_eq_one_intDual) g k P
-
-end RankOneIntReconstruction
-
-end PositiveDegrees
 
 end TauCeti
