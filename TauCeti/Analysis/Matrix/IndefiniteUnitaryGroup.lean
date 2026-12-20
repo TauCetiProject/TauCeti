@@ -41,7 +41,7 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
   `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
-  `U(p, q)` locally compact and second countable, and makes `U(diag s)(ℂ)` locally compact for
+  `U(p, q)` locally compact and second countable, and makes `U(diag s)` locally compact for
   every sign vector `s`.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
@@ -82,8 +82,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
-* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: for a sign vector `s`, the unitary
-  group `U(diag s)(ℂ)` of the diagonal form is locally compact, so it carries Haar measures.
+* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
+  `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
+  measures.
 
 ## Provenance
 
@@ -275,10 +276,11 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
 
 end OperatorNorm
 
-/-- For a sign vector `s`, the unitary group `U(diag s)(ℂ)` of the diagonal form is locally
-compact, being a closed subset of the matrices (`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
-instance unitaryGroupOf.instLocallyCompactSpaceDiagonal (s : n → ℤˣ) :
-    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :=
+/-- Over `ℝ` or `ℂ`, for a sign vector `s`, the unitary group `U(diag s)` of the diagonal form is
+locally compact, being a closed subset of the matrices
+(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
+instance unitaryGroupOf.instLocallyCompactSpaceDiagonal {𝕜 : Type*} [RCLike 𝕜] (s : n → ℤˣ) :
+    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))) :=
   (unitaryGroupOf.isClosedEmbedding_val
     (TauCeti.isUnit_diagonal_intCast_units s)).locallyCompactSpace
 

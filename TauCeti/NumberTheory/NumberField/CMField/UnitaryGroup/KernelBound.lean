@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.MaxCom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.InfiniteSum.Real.Comparison
 
 /-!
 # Bounds for the kernel sums on adelic unitary groups
@@ -64,7 +65,7 @@ complex unitary groups with its product Haar measure; here the measure on `G_∞
 Haar measure transported along `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`
 (`TauCeti.infiniteAdelicUnitaryGroup.placeHaar`), and the integrality of
 `x⁻¹ γ x` enters through a common denominator for `K₀`
-(`TauCeti.FramedHermitianSpace.exists_nsmul_mem_lattice_of_mem_lattice_smul`).
+(`TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`).
 -/
 
 public section
@@ -158,26 +159,20 @@ theorem exists_eq_one_of_norm_archMatrixAt_sub_one_le :
         ‖archMatrixAt w (x⁻¹ * V.rationalEmbedding γ * x) - 1‖ ≤ (c * V.height x ^ 2)⁻¹) →
       γ = 1 := by
   -- a common denominator `N` for `K₀` and a bound `K ht_V(x)` for a short basis at `x`
-  obtain ⟨N, hN0, hN⟩ := exists_nsmul_mem_lattice_of_mem_lattice_smul
-    ((isCompact_integralAdelicUnitaryGroup E ι).image (continuous_ofFinite s))
+  obtain ⟨N, hN0, hN⟩ :=
+    exists_nsmul_mulVec_mem_lattice_smul (isCompact_integralAdelicUnitaryGroup E ι)
   obtain ⟨K, hK, h_basis⟩ := V.exists_basis_mem_lattice_vectorLength_le_mul_height
   refine ⟨N * K + 1, by nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)],
     fun x γ h_int h_close ↦ ?_⟩
   set V' := MulOpposite.op x • V
-  set t := x⁻¹ * V.rationalEmbedding γ * x
-  have ht : V'.rationalEmbedding γ = t := by
-    simpa only [V', t, MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
-      V.rationalEmbedding_smul (MulOpposite.op x) γ
+  have ht := V.rationalEmbedding_op_smul x γ
   have h_ht := V.height_pos x
   obtain ⟨b, hb⟩ := h_basis x
   -- `γ` fixes each short basis vector `b j`
   have h_fix (j : ι) : ((γ : GL ι E) : Matrix ι ι E) *ᵥ b j = b j := by
     set z := ((γ : GL ι E) : Matrix ι ι E) *ᵥ b j - b j
-    have h_γb : N • (((γ : GL ι E) : Matrix ι ι E) *ᵥ b j) ∈ V'.lattice := by
-      refine hN _ ⟨finitePart E s t, h_int, rfl⟩ V' _ ?_
-      simpa only [ht, mem_lattice_iff, frame_smul, MulOpposite.unop_op, Prod.snd_mul,
-        coe_ofFinite, coe_finitePart] using
-        (V'.mulVec_mem_lattice_smul_rationalEmbedding_iff γ).2 (hb j).1
+    have h_γb : N • (((γ : GL ι E) : Matrix ι ι E) *ᵥ b j) ∈ V'.lattice :=
+      hN V x γ (b j) h_int (hb j).1
     have h_mem : N • z ∈ V'.lattice := by
       simpa only [z, smul_sub] using V'.lattice.sub_mem h_γb (V'.lattice.toAddSubmonoid.nsmul_mem
         (hb j).1 N)
@@ -432,18 +427,6 @@ private theorem exists_tsum_majorant_le_of_isLocallyConstant [Nonempty ι] {A : 
     (mul_nonneg hC (pow_nonneg (V.height_pos x).le _))).1 ?_⟩
   rw [ENNReal.ofReal_tsum_of_nonneg h_nonneg h_summable]
   exact h_le g x
-
-/-- A nonnegative family dominated by `M` times a summable family with sum at most `b` is summable,
-with sum at most `M b`. -/
-private theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : ℝ}
-    (hf : ∀ a, 0 ≤ f a) (hle : ∀ a, f a ≤ M * g a) (hM : 0 ≤ M) (hg : Summable g)
-    (hsum : ∑' a, g a ≤ b) : Summable f ∧ ∑' a, f a ≤ M * b := by
-  have hMg := hg.mul_left M
-  have hfs : Summable f := .of_nonneg_of_le hf hle hMg
-  refine ⟨hfs, ?_⟩
-  calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
-    _ = M * ∑' a, g a := tsum_mul_left
-    _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
 
 /-- **The kernel sum of a majorant is bounded by a power of the height.** Let `φ` be a bounded
 compactly supported function on `G_f` and `A > 4 n²`. There is `C ≥ 0` such that for all
