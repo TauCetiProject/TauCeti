@@ -87,6 +87,21 @@ theorem coe_dlogProd {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
   rw [← exteriorPower.ι_oneEquiv]
 
 omit [Algebra A R] [IsScalarTower A R T] in
+/-- The empty logarithmic product is the unit in degree zero. -/
+@[simp] theorem dlogProd_fin_zero (v : Fin 0 ↪ ι) (hv : ∀ j, v j ∈ s) :
+    dlogProd A R T x s v hv = (exteriorPower.zeroEquiv T Ω[T⁄A]).symm 1 := by
+  apply Subtype.ext
+  rw [coe_dlogProd, exteriorPower.coe_eq_algebraMap_zeroEquiv, LinearEquiv.apply_symm_apply]
+  simp
+
+omit [Algebra A R] [IsScalarTower A R T] in
+/-- The product with one logarithmic factor is that logarithmic differential. -/
+@[simp] theorem dlogProd_fin_one (v : Fin 1 ↪ ι) (hv : ∀ j, v j ∈ s) :
+    dlogProd A R T x s v hv = dlogForm A T (branchUnit T x s (hv 0)) := by
+  apply Subtype.ext
+  simp only [coe_dlogProd, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
+
+omit [Algebra A R] [IsScalarTower A R T] in
 /-- Permuting the factors of `dlogProd` multiplies it by the sign of the permutation. -/
 theorem dlogProd_comp_perm {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) (σ : Equiv.Perm (Fin l)) :
     dlogProd A R T x s (σ.toEmbedding.trans v) (fun j ↦ by simpa using hv (σ j)) =
@@ -220,9 +235,14 @@ theorem prod_smul_dlogProd {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) 
     ((exteriorPower.ιMulti T l).map_smul_univ (fun j ↦ algebraMap R T (x (v j))) _).symm
   rw [h1, pullback_ιMulti]
   congr 1; funext j
-  rw [← coe_branchUnit T x s (hv j), ← map_smul, unit_smul_dlogForm,
-    exteriorPower.oneEquiv_ιMulti, Matrix.cons_val_zero, Function.comp_apply, mapSemilinear_D,
-    IsScalarTower.coe_toAlgHom', coe_branchUnit T x s (hv j)]
+  let u := branchUnit T x s (hv j)
+  calc
+    _ = exteriorPower.oneEquiv T Ω[T⁄A] ((u : T) • dlogForm A T u) := by
+      simp only [map_smul, u, coe_branchUnit]
+    _ = _ := by
+      rw [unit_smul_dlogForm]
+      simp only [exteriorPower.oneEquiv_ιMulti, Matrix.cons_val_zero, Function.comp_apply,
+        mapSemilinear_D, IsScalarTower.coe_toAlgHom', u, coe_branchUnit]
 
 variable (A R T x s) in
 /-- The form `α ∧ d(x_{v 0}) / x_{v 0} ∧ ⋯ ∧ d(x_{v (l - 1)}) / x_{v (l - 1)}` for a regular
@@ -305,9 +325,8 @@ theorem logWedgeDlog_mem_logForms {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ 
 @[simp] theorem logWedgeDlog_smul_left {k l : ℕ} (r : R) (α : Forms A R k) (v : Fin l ↪ ι)
     (hv : ∀ j, v j ∈ s) :
     logWedgeDlog A R T x s (r • α) v hv = r • logWedgeDlog A R T x s α v hv := Subtype.ext (by
-  rw [coe_logWedgeDlog, pullback_toAlgHom_smul, ← IsScalarTower.algebraMap_smul (R := R) (A := T),
-    Submodule.coe_smul_of_tower, smul_mul_assoc, ← coe_logWedgeDlog,
-    IsScalarTower.algebraMap_smul (R := R) (A := T), Submodule.coe_smul_of_tower])
+  simp only [coe_logWedgeDlog, pullback_toAlgHom_smul, Submodule.coe_smul_of_tower,
+    ← IsScalarTower.algebraMap_smul (R := R) (A := T), smul_mul_assoc])
 /-- `logWedgeDlog` vanishes when the regular coefficient is zero. -/
 @[simp] theorem logWedgeDlog_zero_left {k l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
     logWedgeDlog A R T x s (0 : Forms A R k) v hv = 0 := by simp [logWedgeDlog]
@@ -315,7 +334,9 @@ theorem logWedgeDlog_mem_logForms {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ 
 @[simp] theorem logWedgeDlog_fin_zero {k : ℕ} (α : Forms A R k) (v : Fin 0 ↪ ι)
     (hv : ∀ j, v j ∈ s) :
     logWedgeDlog A R T x s α v hv = pullback (IsScalarTower.toAlgHom A R T) k α :=
-  Subtype.ext (by rw [coe_logWedgeDlog, coe_dlogProd]; simp)
+  Subtype.ext (by
+    rw [coe_logWedgeDlog, dlogProd_fin_zero, exteriorPower.coe_eq_algebraMap_zeroEquiv,
+      LinearEquiv.apply_symm_apply, map_one, mul_one])
 /-- Permuting the logarithmic factors multiplies `logWedgeDlog` by the permutation sign. -/
 theorem logWedgeDlog_comp_perm {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s)
     (σ : Equiv.Perm (Fin l)) :
@@ -358,8 +379,8 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
       coe_pullback, exteriorPower.coe_wedge, map_mul, ← coe_pullback, ← coe_pullback]
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T),
     coe_logWedgeDlog, dlogProd_eq_sign_smul_cons v hv r, coe_logWedgeDlog,
-    hpull_eq, hpull_dxr, mul_smul_comm, smul_mul_assoc, mul_smul_comm, smul_mul_assoc,
-    mul_assoc]
+    hpull_eq, hpull_dxr]
+  simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
   exact smul_comm _ _ _
 
 end Generators
@@ -624,10 +645,11 @@ variable [Module.Free R Ω[R⁄A]] (x : ι → R) (s : Finset ι)
 /-- In normal crossings coordinates, `W_0 Ωⁿ(log D)` is canonically isomorphic to `Ωⁿ_(R/A)`. -/
 noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R) (n : ℕ) :
     weightFiltration A R T x s 0 n ≃ₗ[R] Forms A R n :=
-  let _ : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
+  let _ : Algebra.FormallyEtale R T :=
+    .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
   ((LinearEquiv.ofInjective (pullbackTowerLinear A R T n)
       (pullbackTowerLinear_injective (A := A)
-        (injective_algebraMap_of_regular T (Submonoid.prod_mem (nonZeroDivisors R) hreg)) n)).trans
+        (IsLocalization.injective T (Submonoid.powers_le.mpr (Submonoid.prod_mem _ hreg))) n)).trans
     (LinearEquiv.ofEq _ _ (weightFiltration_zero n).symm)).symm
 /-- The inverse of `weightFiltrationZeroEquiv` sends a regular form to its pullback in `T`. -/
 @[simp] theorem coe_weightFiltrationZeroEquiv_symm (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
@@ -682,6 +704,7 @@ private theorem exteriorPower_wedge_dlog_eq_basis [LinearOrder ι]
     congr 1; funext j
     rw [hs]
     simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply]
+    -- The underlying embedding of the order embedding has the same evaluation map.
     rfl
   have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R Ω[R⁄A]) * b.ExteriorAlgebra J.val =
       (ε : ℤ) • b.ExteriorAlgebra I.val := by
@@ -743,17 +766,15 @@ theorem weightFiltration_eq_logForms_of_le
     weightFiltration A R T x s m n = logForms A R T (∏ i ∈ s, x i) n := by
   refine le_antisymm (weightFiltration_le_logForms m n) fun η hη ↦ ?_
   let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  have hexp : η = ((logFormsBasis T b x s hs hreg hx n).repr ⟨η, hη⟩).sum
-      fun I c ↦ c • (logFormsBasis T b x s hs hreg hx n I : Forms A T n) := by
-    have := ((logFormsBasis T b x s hs hreg hx n).linearCombination_repr ⟨η, hη⟩).symm
-    rw [Finsupp.linearCombination_apply, Finsupp.sum] at this
-    rw [Finsupp.sum]
-    simpa [Submodule.coe_sum, Submodule.coe_smul_of_tower] using congrArg Subtype.val this
-  rw [hexp, Finsupp.sum]
-  refine Submodule.sum_mem _ fun I _ ↦ Submodule.smul_mem _ _ ?_
-  exact logFormsBasis_mem_weightFiltration b x s hs hreg hx I <|
-    (Finset.card_le_card Finset.inter_subset_left).trans
-      ((Set.powersetCard.card_eq (s := I)).symm ▸ hnm)
+  let B := logFormsBasis T b x s hs hreg hx n
+  have hspan : Submodule.span R (Set.range B) ≤
+      (weightFiltration A R T x s m n).comap (logForms A R T (∏ i ∈ s, x i) n).subtype :=
+    Submodule.span_le.mpr <| by
+      rintro _ ⟨I, rfl⟩
+      exact logFormsBasis_mem_weightFiltration b x s hs hreg hx I <|
+        (Finset.card_le_card Finset.inter_subset_left).trans
+          ((Set.powersetCard.card_eq (s := I)).symm ▸ hnm)
+  exact hspan (B.mem_span ⟨η, hη⟩)
 
 /-- In normal crossings coordinates, `W_n Ωⁿ(log D) = Ωⁿ(log D)`. -/
 theorem weightFiltration_self (hs : ∀ i, D A R (x i) = b i)
@@ -787,8 +808,9 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
         ⟨logWedgeDlog A R T x s α v hv, logWedgeDlog_mem_logForms α v hv⟩ I ∈
       Ideal.span (x '' ((I.val ∩ s : Finset ι) : Set ι)) := by
   classical
-  let _ : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
-  have hinj := injective_algebraMap_of_regular T (Submonoid.prod_mem (nonZeroDivisors R) hreg)
+  let _ : Algebra.FormallyEtale R T :=
+    .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
+  have hinj := IsLocalization.injective T (Submonoid.powers_le.mpr (Submonoid.prod_mem _ hreg))
   have himg_card : (Finset.univ.image v).card < (I.val ∩ s).card := by
     rw [Finset.card_image_of_injective _ v.injective, Finset.card_fin]; omega
   obtain ⟨i₀, hi₀I, hi₀v⟩ := Finset.exists_mem_notMem_of_card_lt_card himg_card

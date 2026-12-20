@@ -109,8 +109,8 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     smul_eq_mul, mul_one] at heq
   have h0 : exteriorPower.zeroEquiv (MvPolynomial Unit A) Ω[(MvPolynomial Unit A)⁄A] ω₀ *
       MvPolynomial.X () = 1 := by
-    apply injective_algebraMap_of_regular T
-      (MvPolynomial.isRegular_X (R := A) (n := ())).mem_nonZeroDivisors
+    apply IsLocalization.injective T (Submonoid.powers_le.mpr
+      (MvPolynomial.isRegular_X (R := A) (n := ())).mem_nonZeroDivisors)
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
@@ -220,22 +220,16 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
         congrArg Subtype.val (e.apply_symm_apply (I.val.orderIsoOfFin I.prop j))
       _ = _ := Finset.coe_orderIsoOfFin_apply I.val I.prop j
 
-private theorem dlogForm_X_eq_dlogProd {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
-    [Algebra (MvPolynomial Unit A) T]
-    [IsLocalization.Away (∏ i : Unit, (MvPolynomial.X i : MvPolynomial Unit A)) T] :
-    dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) =
-      dlogProd A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ
-        ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩ (fun _ ↦ Finset.mem_univ _) :=
-  Subtype.ext (by rw [coe_dlogProd, List.ofFn_succ, List.ofFn_zero, List.prod_cons,
-    List.prod_nil, mul_one])
-
 /-- On `𝔸¹`, `dX / X` belongs to `W_1 Ω¹(log X)`. -/
 theorem dlogForm_X_mem_weightFiltration_one {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
     [Algebra (MvPolynomial Unit A) T] [IsScalarTower A (MvPolynomial Unit A) T]
     [IsLocalization.Away (∏ i : Unit, (MvPolynomial.X i : MvPolynomial Unit A)) T] :
     dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) ∈
-      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 1 1 :=
-  dlogForm_X_eq_dlogProd (A := A) (T := T) ▸ dlogProd_mem_weightFiltration le_rfl _ _
+      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 1 1 := by
+  let v : Fin 1 ↪ Unit := ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩
+  simpa only [dlogProd_fin_one] using
+    (dlogProd_mem_weightFiltration (A := A) (T := T) (x := MvPolynomial.X (R := A))
+      (s := Finset.univ) (m := 1) le_rfl v (fun _ ↦ Finset.mem_univ _))
 
 /-- On `𝔸¹` over a nontrivial base ring `A`, `dX / X` does not belong to `W_0 Ω¹(log X)`. -/
 theorem dlogForm_X_notMem_weightFiltration_zero {A T : Type*} [CommRing A] [Nontrivial A]
@@ -243,9 +237,11 @@ theorem dlogForm_X_notMem_weightFiltration_zero {A T : Type*} [CommRing A] [Nont
     [IsScalarTower A (MvPolynomial Unit A) T]
     [IsLocalization.Away (∏ i : Unit, (MvPolynomial.X i : MvPolynomial Unit A)) T] :
     dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) ∉
-      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 0 1 :=
-  dlogForm_X_eq_dlogProd (A := A) (T := T) ▸
-    mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
+      weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 0 1 := by
+  let v : Fin 1 ↪ Unit := ⟨fun _ ↦ (), fun a b _ ↦ Subsingleton.elim a b⟩
+  simpa only [dlogProd_fin_one] using
+    (mvPolynomial_dlogProd_notMem_weightFiltration_of_lt (A := A) (T := T)
+      (m := 0) Finset.univ v (fun _ ↦ Finset.mem_univ _) (by omega))
 
 /-- On `𝔸²`, `dX₀ / X₀ ∧ dX₁ / X₁` belongs to `W_2 Ω²(log (X₀ X₁))`. -/
 theorem dlogProd_affinePlane_mem_weightFiltration_two {A T : Type*} [CommRing A] [CommRing T]
