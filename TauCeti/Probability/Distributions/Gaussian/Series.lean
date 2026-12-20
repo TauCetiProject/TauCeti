@@ -24,8 +24,8 @@ import TauCeti.Probability.Distributions.Gaussian.Limit
 
 Let `a k`, for `k` in a countable type, be independent real random variables with Gaussian laws.
 For coefficients `b k`, the series `∑ k, a k * b k` is a *Gaussian series*. Wherever it converges
-almost surely its sum is again Gaussian, and its second moments are the series of the second
-moments of its terms:
+almost surely its sum is again Gaussian, and its variances and covariances are the series of the
+variances and covariances of its terms:
 
 * `TauCeti.Probability.isGaussianProcess_tsum_mul`: if `∑ k, a k * b t k` converges almost surely
   for every index `t`, the sums form a Gaussian process indexed by `t`;
