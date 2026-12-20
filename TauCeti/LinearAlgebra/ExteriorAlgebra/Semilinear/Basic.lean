@@ -34,6 +34,8 @@ homomorphism `⋀[R] M →+* ⋀[R'] M'` extending `a` on scalars and `f` on deg
   `ExteriorAlgebra.algebraMapInv_semilinearMap`: semilinear functoriality of
   `ExteriorAlgebra` and its compatibility with `ExteriorAlgebra.map`, identity, composition,
   grade involution, and `algebraMapInv`.
+* `ExteriorAlgebra.semilinearMap_mem_exteriorPower`: `semilinearMap f` preserves the exterior
+  degree.
 
 ## Provenance
 
@@ -156,6 +158,19 @@ theorem algebraMapInv_semilinearMap (f : M →ₛₗ[a] M') (x : ExteriorAlgebra
       a.comp (ExteriorAlgebra.algebraMapInv (R := R) (M := M)).toRingHom :=
     ringHom_ext (fun _ ↦ by simp) (fun _ ↦ by simp [ExteriorAlgebra.algebraMapInv_ι])
   exact DFunLike.congr_fun h x
+
+/-- `semilinearMap f` preserves the exterior degree: it carries `⋀[R]^n M` into `⋀[R']^n M'`. -/
+theorem semilinearMap_mem_exteriorPower (f : M →ₛₗ[a] M') {n : ℕ} {x : ExteriorAlgebra R M}
+    (hx : x ∈ ⋀[R]^n M) : semilinearMap f x ∈ ⋀[R']^n M' := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    rw [semilinearMap_algebraMap, exteriorPower, pow_zero]
+    exact Submodule.algebraMap_mem _
+  | add x y i _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨v, rfl⟩ := hm
+    rw [map_mul, semilinearMap_ι, exteriorPower, pow_succ']
+    exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
 
 end Semilinear
 
