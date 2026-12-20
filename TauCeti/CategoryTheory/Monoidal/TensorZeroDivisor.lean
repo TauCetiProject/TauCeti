@@ -56,6 +56,16 @@ theorem isTensorZeroDivisorHom_iff [HasZeroMorphisms C] {X Y : C} {f : X ⟶ Y} 
     IsTensorZeroDivisorHom f ↔ f ≠ 0 ∧ ∃ (Z W : C) (g : Z ⟶ W), g ≠ 0 ∧ f ⊗ₘ g = 0 :=
   Iff.rfl
 
+/-- The category-level condition excludes every object witness. -/
+theorem noTensorZeroDivisors_def :
+    NoTensorZeroDivisors C ↔ ∀ X : C, ¬ IsTensorZeroDivisor X :=
+  Iff.rfl
+
+/-- The category-level condition excludes every morphism witness. -/
+theorem noTensorZeroDivisorsHom_def [HasZeroMorphisms C] :
+    NoTensorZeroDivisorsHom C ↔ ∀ ⦃X Y : C⦄ (f : X ⟶ Y), ¬ IsTensorZeroDivisorHom f :=
+  Iff.rfl
+
 /-- A zero tensor product of objects must have a zero factor precisely when there
 are no tensor zero-divisors on objects. -/
 theorem noTensorZeroDivisors_iff :
