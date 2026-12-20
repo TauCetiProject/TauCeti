@@ -244,8 +244,10 @@ theorem RingTheory.Sequence.isWeaklyRegular_append_iff_of_ker_eq_ofList {R S : T
   let e : (R ⧸ (Ideal.ofList us • ⊤ : Submodule R R)) ≃+ S :=
     (Submodule.quotEquivOfEq _ _ (by rw [Ideal.smul_eq_mul, Ideal.mul_top, hk])).toAddEquiv.trans
       (RingHom.quotientKerEquivOfSurjective hg).toAddEquiv
-  have he (x : R) : e (Submodule.Quotient.mk x) = g x :=
-    RingHom.quotientKerEquivOfSurjective_apply_mk hg x
+  have he (x : R) : e (Submodule.Quotient.mk x) = g x := by
+    simp only [e, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+      Ideal.Quotient.mk_eq_mk]
+    exact RingHom.quotientKerEquivOfSurjective_apply_mk hg x
   refine e.isWeaklyRegular_congr
     (List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr fun r _ x ↦ ?_))
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
