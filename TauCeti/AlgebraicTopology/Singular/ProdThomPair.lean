@@ -104,6 +104,8 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   isomorphism, first over a trivializing open set and then by Mayer–Vietoris).
 * J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
   Princeton (1974), §10.
+* The contractible-base normal-fibre comparison is adapted from
+  [Paul-Lez/HodgeConjecture, NormalSlicePurity.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean).
 -/
 
 public section
