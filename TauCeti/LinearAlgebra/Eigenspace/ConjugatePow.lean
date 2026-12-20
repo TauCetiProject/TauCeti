@@ -88,9 +88,10 @@ tame coinvariants, whose own coinvariants are the second Weil cohomology.
   if `F * T = T ^ q * F` with `F` surjective, then `F` maps the image of `1 - T` onto the image of
   `1 - T ^ q`.
 * `Module.End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul`: if `F * T = T ^ q * F` with
-  `F` surjective, then `1 - T ^ q` and `1 - T` have the same image.
-* `Module.End.map_range_one_sub_eq_self_of_mul_eq_pow_mul`: then `F` maps the image of `1 - T` onto
-  itself.
+  `F` surjective, on a finite module over a ring with `OrzechProperty`, then `1 - T ^ q` and `1 - T`
+  have the same image.
+* `Module.End.map_range_one_sub_eq_self_of_mul_eq_pow_mul`: under the same hypotheses on `F`, `T`,
+  the module and the ring, `F` maps the image of `1 - T` onto itself.
 * `Matrix.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`,
   `Matrix.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: the same for square matrices, with
   the eigenvalue given as a root of the characteristic polynomial.
@@ -146,8 +147,8 @@ theorem range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul [OrzechProperty R] 
       (((Submodule.Quotient.mk_eq_zero _).mpr hx).trans (map_zero g).symm)
   exact hmap ▸ Submodule.mem_map_of_mem ((Submodule.Quotient.mk_eq_zero _).mp hm)
 
-/-- If `F * T = T ^ q * F` with `F` surjective on a finite module, then `F` maps the image of
-`1 - T` onto itself. -/
+/-- If `F * T = T ^ q * F` with `F` surjective, on a finite module over a ring with
+`OrzechProperty`, then `F` maps the image of `1 - T` onto itself. -/
 theorem map_range_one_sub_eq_self_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R M]
     (hFT : F * T = T ^ q * F) (hF : Surjective F) :
     (LinearMap.range (1 - T)).map F = LinearMap.range (1 - T) :=
