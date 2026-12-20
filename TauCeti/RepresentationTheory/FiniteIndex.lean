@@ -227,6 +227,42 @@ theorem resIndAdjunction_unit_app_comp_indResAdjunction_counit_app (A : Rep.{u} 
 
 end TauCeti.Rep
 
+namespace Subgroup
+
+open Rep
+
+variable {k G : Type u} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
+
+open Classical in
+/-- The induction counit has a natural section when the subgroup index is a unit.
+It is the restriction–induction unit divided by the index. -/
+noncomputable def indResAdjunctionCounitSplitEpi (h : IsUnit (S.index : k)) :
+    SplitEpi (indResAdjunction.{u, u, u} k S.subtype).counit :=
+  ⟨(↑(h.unit⁻¹) : k) • (resIndAdjunction.{u, u, u} k S).unit, by
+    apply NatTrans.ext
+    funext A
+    change ((↑(h.unit⁻¹) : k) • (resIndAdjunction.{u, u, u} k S).unit.app A) ≫
+      (indResAdjunction k S.subtype).counit.app A = 𝟙 A
+    rw [Rep.smul_comp, TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
+      ← Nat.cast_smul_eq_nsmul k]
+    exact inv_smul_smul h.unit (𝟙 A)⟩
+
+open Classical in
+/-- At each representation the section is the normalized unit. -/
+@[simp]
+theorem indResAdjunctionCounitSplitEpi_section_app (h : IsUnit (S.index : k)) (A : Rep.{u} k G) :
+    (S.indResAdjunctionCounitSplitEpi h).section_.app A =
+      (↑(h.unit⁻¹) : k) • (resIndAdjunction.{u, u, u} k S).unit.app A := (rfl)
+
+open Classical in
+/-- Evaluating the natural section gives a split epimorphism at every representation. -/
+theorem isSplitEpi_indResAdjunction_counit_app (A : Rep.{u} k G)
+    (h : IsUnit (S.index : k)) : IsSplitEpi ((indResAdjunction k S.subtype).counit.app A) :=
+  IsSplitEpi.mk' ⟨(S.indResAdjunctionCounitSplitEpi h).section_.app A,
+    NatTrans.congr_app (S.indResAdjunctionCounitSplitEpi h).id A⟩
+
+end Subgroup
+
 /-! ### The unit of restriction–induction in coinvariants -/
 
 namespace Rep
