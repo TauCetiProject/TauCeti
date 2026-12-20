@@ -1,0 +1,143 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.TensorProduct.Finite
+public import TauCeti.Algebra.DirectSum.FiniteSupport
+
+/-!
+# Composable tensor squares and quadratic relations
+
+For the degree-one spaces `V i j` of a graded linear quiver, the square from `i` to `j`
+is the direct sum of `V x j ⊗ V i x` over the middle vertex `x`. We write the last
+arrow first, as in the composable words of a graded linear quiver. The construction
+also works for any family of modules, independently of identities or higher weights.
+
+Composition in degree two induces a map out of this sum. Quadratic relations form
+its kernel on the **whole** sum, allowing cancellation between different paths.
+-/
+
+public section
+
+open DirectSum TensorProduct
+
+namespace TauCeti.Quadratic
+
+noncomputable section
+
+variable (R : Type*) [CommSemiring R] {ι : Type*}
+  (V : ι → ι → Type*) [∀ i j, AddCommMonoid (V i j)] [∀ i j, Module R (V i j)]
+
+/-- Length-two tensors of arrows from `i` to `j`, through an arbitrary intermediate vertex. -/
+abbrev Square (i j : ι) := ⨁ x, V x j ⊗[R] V i x
+
+variable {V} {i j : ι}
+
+/-- Include a composable pair, with the later arrow on the left. -/
+def path (x : ι) (a : V x j) (b : V i x) : Square R V i j := by
+  classical
+  exact lof R ι (fun x => V x j ⊗[R] V i x) x (a ⊗ₜ[R] b)
+
+theorem path_eq_lof [d : DecidableEq ι] (x : ι) (a : V x j) (b : V i x) :
+    path R x a b = lof R ι (fun x => V x j ⊗[R] V i x) x (a ⊗ₜ[R] b) := by
+  rw [Subsingleton.elim d (Classical.typeDecidableEq ι)]
+  rfl
+
+variable {R} {P : Type*} [AddCommMonoid P] [Module R P]
+
+theorem path_ext {f g : Square R V i j →ₗ[R] P}
+    (h : ∀ x (a : V x j) (b : V i x), f (path R x a b) = g (path R x a b)) : f = g := by
+  classical
+  exact linearMap_ext R fun x => TensorProduct.ext' (h x)
+
+/-- The linear map induced by a family of bilinear operations on composable arrows. -/
+def lift (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Square R V i j →ₗ[R] P := by
+  classical
+  exact toModule R ι P fun x => TensorProduct.lift (m x)
+
+@[simp]
+theorem lift_path (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
+    (x : ι) (a : V x j) (b : V i x) :
+    lift m (path R x a b) = m x a b := by
+  rw [lift, path, toModule_lof, TensorProduct.lift.tmul]
+
+/-- Linear maps out of the square are families of bilinear maps, without a
+support condition on the family. -/
+def liftEquiv :
+    (∀ x, V x j →ₗ[R] V i x →ₗ[R] P) ≃ₗ[R] (Square R V i j →ₗ[R] P) := by
+  classical
+  refine
+    { toFun := lift
+      invFun := fun f x => TensorProduct.curry (f ∘ₗ lof R ι (fun x => V x j ⊗[R] V i x) x)
+      left_inv := ?_
+      right_inv := ?_
+      map_add' := ?_
+      map_smul' := ?_ }
+  · intro f g
+    apply path_ext
+    intros
+    simp
+  · intro c f
+    apply path_ext
+    intros
+    simp
+  · intro m
+    funext x
+    ext a b
+    exact lift_path m x a b
+  · intro f
+    apply path_ext
+    intro x a b
+    rw [lift_path]
+    rfl
+
+@[simp]
+theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
+    liftEquiv m = lift m := (rfl)
+
+@[simp]
+theorem liftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
+    (x : ι) (a : V x j) (b : V i x) :
+    liftEquiv.symm f x a b = f (path R x a b) := by
+  rw [← lift_path, ← liftEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- All quadratic relations for a multiplication with fixed endpoints. -/
+def relations (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Submodule R (Square R V i j) :=
+  LinearMap.ker (lift m)
+
+theorem relations_eq_ker (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
+    relations m = LinearMap.ker (lift m) := (rfl)
+
+theorem mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) (t : Square R V i j) :
+    t ∈ relations m ↔ lift m t = 0 := LinearMap.mem_ker
+
+@[simp]
+theorem path_mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
+    (x : ι) (a : V x j) (b : V i x) :
+    path R x a b ∈ relations m ↔ m x a b = 0 := by
+  rw [relations, LinearMap.mem_ker, lift_path]
+
+/-- Finite outgoing support at the source already bounds the possible middle vertices. -/
+theorem finite_middle_of_outgoing
+    (j : ι) (h : {x | Nontrivial (V i x)}.Finite) :
+    {x | Nontrivial (V x j ⊗[R] V i x)}.Finite := by
+  refine h.subset fun x hx => ?_
+  by_contra hn
+  have : Subsingleton (V i x) := not_nontrivial_iff_subsingleton.mp hn
+  exact (not_nontrivial_iff_subsingleton.mpr inferInstance) hx
+
+/-- Finiteness of the square is local to the two endpoints. -/
+theorem finite_square [∀ x, Module.Finite R (V x j)] [∀ x, Module.Finite R (V i x)]
+    (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
+    Module.Finite R (Square R V i j) := by
+  classical
+  apply DirectSum.finite_of_subsingleton_notMem (fun x => V x j ⊗[R] V i x) h.toFinset
+  intro x hx
+  exact not_nontrivial_iff_subsingleton.mp (by simpa using hx)
+
+end
+
+end TauCeti.Quadratic
