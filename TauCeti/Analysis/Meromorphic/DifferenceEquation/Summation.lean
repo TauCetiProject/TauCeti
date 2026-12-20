@@ -34,10 +34,6 @@ and proves uniqueness on `admissibleDomain q c`, also for `F₂ * F₁⁻¹` bet
 graded model (`summationGauge_mul_inv_rescale_mul`, `eqOn_summationGauge_mul_inv`). Specializations
 to Birkhoff–Guenther normal forms conclude the file.
 
-`birkhoffGuentherEval` evaluates the normal form on the punctured plane and recovers its germ.
-For Levi matrices, `finite_forbiddenDirections_of_mem_leviSubgroup` proves finiteness of
-the excluded classes.
-
 ## References
 
 * J. Sauloy, *Classification analytique locale des équations aux q-différences de pentes

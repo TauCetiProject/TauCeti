@@ -12,6 +12,7 @@ import Mathlib.Basic.Finite.Prod
 # Uniform bounds on finite families of integers
 
 A single natural number bounds the difference of any two values of a finite family.
+`sub_le_induction` gives induction on an upper bound for the difference `μ j - μ i`.
 -/
 
 namespace TauCeti

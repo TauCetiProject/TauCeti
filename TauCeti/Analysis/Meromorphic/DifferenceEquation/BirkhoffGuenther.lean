@@ -34,6 +34,10 @@ The Birkhoff–Guenther matrices with fixed graded part `C` are in canonical bij
 `birkhoffGuentherEquiv`) with `BirkhoffGuentherParam μ 𝕜`, a `𝕜`-vector space of dimension
 `∑_{m < n} r_m r_n (n - m)`, where `r_m` is the number of indices `i : ι` with `μ i = m`.
 
+`scaleRowsBySlopeEval` gives the pointwise graded model. The normal form
+`birkhoffGuentherEval` is holomorphic off zero and meromorphic at zero, where its germ
+is `meromorphicGerms.birkhoffGuentherMatrix`.
+
 ## References
 
 * J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference equations*,

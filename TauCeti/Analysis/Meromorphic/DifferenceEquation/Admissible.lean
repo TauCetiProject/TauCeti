@@ -22,6 +22,8 @@ shifted coefficient operator `-Matrix.sylvesterMap ((c : K)^(μ j - μ i) • C 
 (`TauCeti.isAdmissibleDirection_iff_forall_bijective_neg_sylvesterMap`). When `ι` is finite and
 every `C i` is invertible, the non-admissible classes form a finite subset `forbiddenDirections`
 of `Kˣ / q^ℤ` (`TauCeti.finite_forbiddenDirections`).
+The same finiteness result for a Levi matrix is
+`TauCeti.finite_forbiddenDirections_of_mem_leviSubgroup`.
 
 Over a normed field `𝕜`, `TauCeti.admissibleDomain q c` is `{z : 𝕜 | z ≠ 0 ∧ Θ_q(z / c) ≠ 0}`.
 When `𝕜` is complete, `‖q‖ < 1`, and `c ≠ 0`, this is `𝕜ˣ \ (-c * q^ℤ)`, equivalently the
@@ -270,7 +272,7 @@ theorem mul_mem_admissibleDomain_iff {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c �
 theorem ne_zero_of_mem_admissibleDomain {q c z : 𝕜} (hz : z ∈ admissibleDomain q c) : z ≠ 0 :=
   ((mem_admissibleDomain_iff q c z).mp hz).1
 
-/-- Dilation by a unit preserves the admissible domain of a unit direction. -/
+/-- Multiplication by `q` preserves `admissibleDomain q c` for units `q` and `c`. -/
 theorem mul_mem_admissibleDomain {q c : 𝕜ˣ} {z : 𝕜}
     (hz : z ∈ admissibleDomain (q : 𝕜) (c : 𝕜)) : (q : 𝕜) * z ∈ admissibleDomain (q : 𝕜) (c : 𝕜) :=
   (mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz
