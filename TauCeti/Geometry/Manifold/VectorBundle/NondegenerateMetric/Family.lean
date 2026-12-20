@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -328,9 +329,7 @@ theorem contMDiffAt_chartMetric (a : M) {q : P × E}
     (hq : q.2 ∈ (extChartAt I a).target) (hint : q.2 ∈ interior (range I)) :
     ContMDiffAt (IP.prod 𝓘(ℝ, E)) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞
       (fun q : P × E ↦ (g.metric q.1).chartMetric a q.2) q := by
-  have htarget : (extChartAt I a).target ∈ 𝓝 q.2 := by
-    rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-    exact extChartAt_target_mem_nhdsWithin_of_mem hq
+  have htarget := TauCeti.extChartAt_target_mem_nhds_of_mem_interior hq hint
   have hs := (contMDiffWithinAt_extChartAt_symm_target (n := ∞) a hq).contMDiffAt htarget
   simpa only [ContMDiffNondegenerateMetric.chartMetric_def,
     Function.comp_def] using (g.contMDiffAt_inCoordinates a

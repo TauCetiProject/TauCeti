@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Basic
+import Mathlib.LinearAlgebra.Multilinear.Basic
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # The bialgebra of noncommutative symmetric functions
@@ -27,6 +29,8 @@ is `1` on the empty composition and `0` otherwise.
 * `TauCeti.NoncommSymmetricFunction.counit_hsymm`: `ε(H_n)` is `1` for `n = 0` and `0` otherwise.
 * `TauCeti.NoncommSymmetricFunction.comul_hsymmComposition`: `Δ(H_α)` is the ordered product of
   the `Δ(H_(a_k))`.
+* `TauCeti.NoncommSymmetricFunction.comul_prod_ofFn_hsymm`: for an exponent vector `a`,
+  `Δ(∏ᵢ H_(aᵢ)) = ∑_{b + c = a} ∏ᵢ H_(bᵢ) ⊗ ∏ᵢ H_(cᵢ)`, with ordered products.
 * `TauCeti.NoncommSymmetricFunction.counit_hsymmComposition`: `ε(H_α)` is `1` for `α` a
   composition of `0` and `0` otherwise.
 * `TauCeti.NoncommSymmetricFunction.instIsCocomm`: the comultiplication is cocommutative.
@@ -44,7 +48,7 @@ is `1` on the empty composition and `0` otherwise.
 
 public section
 
-open Finset TensorProduct
+open Finset Finsupp TensorProduct
 
 namespace TauCeti
 
@@ -103,6 +107,27 @@ theorem comul_hsymmComposition {n : ℕ} (α : Composition n) :
       (α.blocks.map fun b => ∑ p ∈ antidiagonal b, hsymm R p.1 ⊗ₜ[R] hsymm R p.2).prod := by
   rw [hsymmComposition_def, ← Bialgebra.comulAlgHom_apply, map_list_prod, List.map_map]
   simp [Function.comp_def]
+
+/-- **The coproduct of `H_(a_0) ⋯ H_(a_(d-1))`** for an exponent vector `a` on `Fin d`: it is the
+sum over the splittings `a = b + c` into two exponent vectors of
+`H_(b_0) ⋯ H_(b_(d-1)) ⊗ H_(c_0) ⋯ H_(c_(d-1))`. -/
+theorem comul_prod_ofFn_hsymm {d : ℕ} (a : Fin d →₀ ℕ) :
+    Coalgebra.comul (R := R) (List.ofFn fun i => hsymm R (a i)).prod =
+      ∑ p ∈ antidiagonal a, (List.ofFn fun i => hsymm R (p.1 i)).prod ⊗ₜ[R]
+        (List.ofFn fun i => hsymm R (p.2 i)).prod := by
+  classical
+  -- Multilinearity expands the ordered product of the sums `Δ(H_(a_i))`.
+  have h := (MultilinearMap.mkPiAlgebraFin R d
+    (NoncommSymmetricFunction R ⊗[R] NoncommSymmetricFunction R)).map_sum_finset
+      (fun _ p => hsymm R p.1 ⊗ₜ[R] hsymm R p.2) (fun i => antidiagonal (a i))
+  simp only [MultilinearMap.mkPiAlgebraFin_apply, list_prod_ofFn_tmul] at h
+  rw [← Bialgebra.comulAlgHom_apply, map_list_prod, List.map_ofFn]
+  simp only [Function.comp_def, Bialgebra.comulAlgHom_apply, comul_hsymm]
+  rw [h]
+  -- A choice of splittings of all the `a_i` is a splitting of `a`.
+  exact sum_nbij' (fun p => (equivFunOnFinite.symm fun i => (p i).1,
+      equivFunOnFinite.symm fun i => (p i).2)) (fun p i => (p.1 i, p.2 i))
+    (by simp [Finsupp.ext_iff]) (by simp [Finsupp.ext_iff]) (by simp) (by simp) (by simp)
 
 /-- **The counit of `H_α`** is `1` for the composition of `0` and `0` otherwise. -/
 @[simp]

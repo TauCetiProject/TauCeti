@@ -89,6 +89,8 @@ simplicial set on these edges.
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
 * `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
   `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
+* `SSet.coslice.rlp_map_of_rlp_monomorphisms`: postcomposition with a trivial fibration
+  induces a trivial fibration of coslices.
 
 ## References
 
@@ -664,6 +666,20 @@ theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
     calc join.inl K B ≫ sq'.lift = join.inl K A ≫ join.map (𝟙 K) i ≫ sq'.lift := by
           rw [join.inl_map_assoc, Category.id_comp]
       _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
+
+open MorphismProperty in
+/-- Postcomposition with a trivial fibration induces a trivial fibration of coslices,
+for arbitrary simplicial sets and any fixed diagram shape. -/
+lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
+    (hf : (monomorphisms SSet.{u}).rlp f) {q : K ⟶ Y} (h : 𝟙 K ≫ p ≫ f = q) :
+    (monomorphisms SSet.{u}).rlp
+      (map (𝟙 K) f h : coslice p ⟶ coslice q) := by
+  rw [Category.id_comp] at h
+  subst q
+  intro A B i hi
+  have : Mono i := hi
+  exact (forall_hasLiftingProperty_map_id_iff i f).mpr
+    (hf _ (monomorphisms.infer_property _)) p
 
 end coslice
 

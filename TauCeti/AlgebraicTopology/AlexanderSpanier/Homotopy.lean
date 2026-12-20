@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!

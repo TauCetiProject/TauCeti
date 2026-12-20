@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.RepresentationTheory.CharacterTable.Completeness
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The Fourier transform of a finite group algebra
@@ -135,10 +136,9 @@ For a complete family of irreducibles this is the inverse of `TauCeti.fourierAlg
 (`TauCeti.fourierInv_fourierAlgHom`, `TauCeti.fourierAlgHom_fourierInv`). -/
 noncomputable def fourierInv [Finite ι] : (Π i, Module.End k (V i)) →ₗ[k] k[G] :=
   let _ := Fintype.ofFinite ι
-  (MonoidAlgebra.coeffLinearEquiv k).symm.toLinearMap ∘ₗ
-    (Finsupp.linearEquivFunOnFinite k k G).symm.toLinearMap ∘ₗ
-      LinearMap.pi fun g => (Nat.card G : k)⁻¹ • ∑ i, (finrank k (V i) : k) •
-        (LinearMap.trace k (V i) ∘ₗ LinearMap.mulLeft k (ρ i g⁻¹) ∘ₗ LinearMap.proj i)
+  (MonoidAlgebra.coeffFunLinearEquiv k).symm.toLinearMap ∘ₗ
+    LinearMap.pi fun g => (Nat.card G : k)⁻¹ • ∑ i, (finrank k (V i) : k) •
+      (LinearMap.trace k (V i) ∘ₗ LinearMap.mulLeft k (ρ i g⁻¹) ∘ₗ LinearMap.proj i)
 
 @[simp]
 theorem coeff_fourierInv [Fintype ι] (T : Π i, Module.End k (V i)) (g : G) :
@@ -146,10 +146,9 @@ theorem coeff_fourierInv [Fintype ι] (T : Π i, Module.End k (V i)) (g : G) :
       (Nat.card G : k)⁻¹ *
         ∑ i, (finrank k (V i) : k) * LinearMap.trace k (V i) (ρ i g⁻¹ * T i) := by
   simp only [fourierInv, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    MonoidAlgebra.coeffLinearEquiv_symm_apply, Finsupp.linearEquivFunOnFinite_symm_apply,
-    LinearMap.pi_apply, LinearMap.smul_apply, LinearMap.coe_sum, LinearMap.coe_smul,
-    LinearMap.coe_proj, Finset.sum_apply, Pi.smul_apply, Function.eval, LinearMap.mulLeft_apply,
-    smul_eq_mul]
+    MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply, LinearMap.pi_apply,
+    LinearMap.smul_apply, LinearMap.coe_sum, LinearMap.coe_smul, LinearMap.coe_proj,
+    Finset.sum_apply, Pi.smul_apply, Function.eval, LinearMap.mulLeft_apply, smul_eq_mul]
   congr!
 
 /-- The inversion formula on a single block: the coefficient at `g` of the inverse transform of
