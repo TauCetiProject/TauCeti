@@ -47,8 +47,11 @@ integrals, hence `0` at every frequency where the integrand is not integrable.
 * `TauCeti.fourierCos_comp_mul_left`, `TauCeti.fourierSin_comp_mul_left`: dilations.
 * `TauCeti.integrableOn_ofReal_cos_mul`, `TauCeti.integrableOn_ofReal_sin_mul`: for `f`
   integrable on `(0, ∞)` the integrands of the transforms are integrable there.
-* `TauCeti.fourierCos_zero_fun`, `TauCeti.fourierCos_add`, `TauCeti.fourierCos_sub`,
-  `TauCeti.fourierCos_neg_fun`, `TauCeti.fourierCos_const_mul` and their sine forms: linearity.
+* `TauCeti.fourierCos_apply_zero`, `TauCeti.fourierCos_apply_neg` and their sine forms: the value at
+  frequency `0` and the parity in the frequency.
+* `TauCeti.fourierCos_zero`, `TauCeti.fourierCos_fun_zero`, `TauCeti.fourierCos_add`,
+  `TauCeti.fourierCos_sub`, `TauCeti.fourierCos_neg`, `TauCeti.fourierCos_smul`,
+  `TauCeti.fourierCos_const_mul` and their sine forms: linearity.
 * `TauCeti.fourierCos_cosineConvolution`: **the cosine convolution theorem**, and
   `TauCeti.fourierCos_sineConvolution`, its form for a product of two sine transforms.
 * `TauCeti.fourierCos_exp_neg`, `TauCeti.fourierSin_exp_neg`: the transforms of `e^{-2πax}` for
@@ -101,35 +104,45 @@ theorem fourierSin_def (f : ℝ → ℂ) (ξ : ℝ) :
 
 /-- At frequency `0` the cosine transform is twice the integral over `(0, ∞)`. -/
 @[simp]
-theorem fourierCos_zero (f : ℝ → ℂ) : fourierCos f 0 = 2 * ∫ x in Ioi (0 : ℝ), f x := by
+theorem fourierCos_apply_zero (f : ℝ → ℂ) : fourierCos f 0 = 2 * ∫ x in Ioi (0 : ℝ), f x := by
   simp [fourierCos_def]
 
 /-- The sine transform vanishes at frequency `0`. -/
 @[simp]
-theorem fourierSin_zero (f : ℝ → ℂ) : fourierSin f 0 = 0 := by
+theorem fourierSin_apply_zero (f : ℝ → ℂ) : fourierSin f 0 = 0 := by
   simp [fourierSin_def]
 
 /-- The cosine transform is an even function of the frequency. -/
 @[simp]
-theorem fourierCos_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierCos f (-ξ) = fourierCos f ξ := by
+theorem fourierCos_apply_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierCos f (-ξ) = fourierCos f ξ := by
   simp [fourierCos_def]
 
 /-- The sine transform is an odd function of the frequency. -/
 @[simp]
-theorem fourierSin_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierSin f (-ξ) = -fourierSin f ξ := by
+theorem fourierSin_apply_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierSin f (-ξ) = -fourierSin f ξ := by
   simp [fourierSin_def, integral_neg]
 
 /-- The cosine transform of the zero function vanishes. -/
 @[simp]
-theorem fourierCos_zero_fun : fourierCos 0 = 0 := by
+theorem fourierCos_zero : fourierCos 0 = 0 := by
   ext ξ
   simp [fourierCos_def]
 
+/-- The cosine transform of the zero function, written as `fun _ ↦ 0`, vanishes. -/
+@[simp]
+theorem fourierCos_fun_zero : fourierCos (fun _ ↦ 0) = 0 :=
+  fourierCos_zero
+
 /-- The sine transform of the zero function vanishes. -/
 @[simp]
-theorem fourierSin_zero_fun : fourierSin 0 = 0 := by
+theorem fourierSin_zero : fourierSin 0 = 0 := by
   ext ξ
   simp [fourierSin_def]
+
+/-- The sine transform of the zero function, written as `fun _ ↦ 0`, vanishes. -/
+@[simp]
+theorem fourierSin_fun_zero : fourierSin (fun _ ↦ 0) = 0 :=
+  fourierSin_zero
 
 /-- The cosine transform depends only on the values of the function almost everywhere on
 `(0, ∞)`. -/
@@ -201,30 +214,48 @@ theorem fourierSin_add (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0
 
 /-- The cosine transform of `-f` is `-fourierCos f`. -/
 @[simp]
-theorem fourierCos_neg_fun (f : ℝ → ℂ) (ξ : ℝ) : fourierCos (-f) ξ = -fourierCos f ξ := by
+theorem fourierCos_neg (f : ℝ → ℂ) : fourierCos (-f) = -fourierCos f := by
+  ext ξ
   simp only [fourierCos_def, Pi.neg_apply, mul_neg, integral_neg]
 
 /-- The sine transform of `-f` is `-fourierSin f`. -/
 @[simp]
-theorem fourierSin_neg_fun (f : ℝ → ℂ) (ξ : ℝ) : fourierSin (-f) ξ = -fourierSin f ξ := by
+theorem fourierSin_neg (f : ℝ → ℂ) : fourierSin (-f) = -fourierSin f := by
+  ext ξ
   simp only [fourierSin_def, Pi.neg_apply, mul_neg, integral_neg]
 
 /-- The cosine transform is subtractive on functions integrable on `(0, ∞)`. -/
 theorem fourierCos_sub (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) (ξ : ℝ) :
     fourierCos (f - g) ξ = fourierCos f ξ - fourierCos g ξ := by
-  rw [sub_eq_add_neg, fourierCos_add hf hg.neg, fourierCos_neg_fun, sub_eq_add_neg]
+  rw [sub_eq_add_neg, fourierCos_add hf hg.neg, fourierCos_neg, Pi.neg_apply, sub_eq_add_neg]
 
 /-- The sine transform is subtractive on functions integrable on `(0, ∞)`. -/
 theorem fourierSin_sub (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) (ξ : ℝ) :
     fourierSin (f - g) ξ = fourierSin f ξ - fourierSin g ξ := by
-  rw [sub_eq_add_neg, fourierSin_add hf hg.neg, fourierSin_neg_fun, sub_eq_add_neg]
+  rw [sub_eq_add_neg, fourierSin_add hf hg.neg, fourierSin_neg, Pi.neg_apply, sub_eq_add_neg]
 
-/-- The cosine transform commutes with multiplication by a constant. -/
+/-- The cosine transform commutes with scalar multiplication. -/
+@[simp]
+theorem fourierCos_smul (c : ℂ) (f : ℝ → ℂ) : fourierCos (c • f) = c • fourierCos f := by
+  ext ξ
+  simp only [fourierCos_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
+/-- The cosine transform commutes with multiplication by a constant, written as a
+pointwise product. -/
+@[simp]
 theorem fourierCos_const_mul (c : ℂ) (f : ℝ → ℂ) (ξ : ℝ) :
     fourierCos (fun x ↦ c * f x) ξ = c * fourierCos f ξ := by
   simp only [fourierCos_def, mul_left_comm _ c, integral_const_mul]
 
-/-- The sine transform commutes with multiplication by a constant. -/
+/-- The sine transform commutes with scalar multiplication. -/
+@[simp]
+theorem fourierSin_smul (c : ℂ) (f : ℝ → ℂ) : fourierSin (c • f) = c • fourierSin f := by
+  ext ξ
+  simp only [fourierSin_def, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+
+/-- The sine transform commutes with multiplication by a constant, written as a
+pointwise product. -/
+@[simp]
 theorem fourierSin_const_mul (c : ℂ) (f : ℝ → ℂ) (ξ : ℝ) :
     fourierSin (fun x ↦ c * f x) ξ = c * fourierSin f ξ := by
   simp only [fourierSin_def, mul_left_comm _ c, integral_const_mul]
