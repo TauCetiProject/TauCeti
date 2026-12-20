@@ -290,6 +290,7 @@ lemma coe_zeroEquiv_pullback_sheafPullback (x : G.relativeH' i 0) :
   rw [cohomologyZeroSectionsEquiv_apply, cohomologyZeroSectionsEquiv_apply,
     ← toH'_pullback _ _ G i i' a b w] at h
   rw [← freeYonedaSheafSectionsEquiv_addEquiv₀_toH', ← freeYonedaSheafSectionsEquiv_addEquiv₀_toH']
+  -- The goal is `h` read through `H'AddEquivExt`, which is the identity.
   exact h
 
 end CategoryTheory.Sheaf.relativeH'

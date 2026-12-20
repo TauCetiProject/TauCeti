@@ -327,6 +327,8 @@ theorem cohomologyOnZeroEquiv_cohomologyWithSupportToCohomologyOn
   rw [coe_cohomologyWithSupportZeroLinearEquiv_apply, Sheaf.coe_supportedHZeroEquiv_apply,
     ← Sheaf.relativeH'.freeYonedaSheafSectionsEquiv_addEquiv₀_toH', cohomologyOnZeroEquiv_apply,
     cohomologyWithSupportToCohomologyOn_apply]
+  -- Closes by unfolding: `cohomologyOnZeroEquiv` uses `SheafOfModules.toSheaf X.ringCatSheaf`
+  -- where the site formula uses `toSheaf X`, and `H'AddEquivExt` is the identity.
   exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_apply _ ⊤ _
 
 /-- The connecting map `H^q(W ∖ Z, M) → H^{q+1}_Z(W, M)` of the long exact sequence of supports is
