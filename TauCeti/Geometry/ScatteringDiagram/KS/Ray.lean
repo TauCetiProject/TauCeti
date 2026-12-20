@@ -118,6 +118,18 @@ theorem rayLieSubalgebra_le_orthogonalLieSubalgebra
   rintro _ ⟨θ, hθ, rfl⟩
   exact s.evaluation_eq_zero_of_mem_rayDegrees hn hm (hσ θ hθ)
 
+private theorem orthogonalLieSubalgebra_le_of_forall_mem_monoid
+    [IsPositiveGrading d ℒ] {σ : Set V} {K : LieSubalgebra R L}
+    (H : ∀ m ∈ d.monoid, m ≠ 0 → (∀ θ ∈ σ, s.evaluation θ m = 0) → ℒ m ≤ K.toSubmodule) :
+    orthogonalLieSubalgebra ℒ (s.evaluation '' σ) ≤ K := by
+  rw [orthogonalLieSubalgebra_le_iff]
+  intro m hm
+  simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
+  by_cases hm0 : m ∉ d.monoid ∨ m = 0
+  · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
+  simp only [not_or, not_not] at hm0
+  exact H m hm0.1 hm0.2 hm
+
 /-- If the vector span of `σ` contains the kernel of the normal of a degree on a supported ray,
 the Lie algebra orthogonal to `σ` is the Lie algebra of that ray. -/
 theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
@@ -127,15 +139,10 @@ theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
     (hker : LinearMap.ker (s.normal n) ≤ vectorSpan ℝ σ) :
     orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = rayLieSubalgebra ℒ w := by
   refine le_antisymm ?_ (s.rayLieSubalgebra_le_orthogonalLieSubalgebra ℒ hn hσ)
-  rw [orthogonalLieSubalgebra_le_iff]
-  intro m hm
-  simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
-  by_cases hm0 : m ∉ d.monoid ∨ m = 0
-  · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
-  simp only [not_or, not_not] at hm0
+  refine s.orthogonalLieSubalgebra_le_of_forall_mem_monoid ℒ (d := d) fun m hmem hm0 hm => ?_
   obtain ⟨_, b, -, hb, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
-    (SupportedRay.mem_rayDegrees.mp hn).1 hm0.1 hm0.2 (hker.trans (s.vectorSpan_le_ker_normal hm))
-  exact le_rayLieSubalgebra ℒ (SupportedRay.mem_rayDegrees_of_nsmul_eq_nsmul hn hm0.1 hb hab)
+    (SupportedRay.mem_rayDegrees.mp hn).1 hmem hm0 (hker.trans (s.vectorSpan_le_ker_normal hm))
+  exact le_rayLieSubalgebra ℒ (SupportedRay.mem_rayDegrees_of_nsmul_eq_nsmul hn hmem hb hab)
 
 /-- With abelian rays, elements of a nilpotent BCH group whose logarithms lie in the Lie algebra
 orthogonal to `σ` commute whenever `vectorSpan ℝ σ` contains the kernel of some degree normal. -/
@@ -163,13 +170,9 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
     rw [s.orthogonalLieSubalgebra_eq_rayLieSubalgebra ℒ hw hσm (hkeq ▸ hker)] at hg hg'
     exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem hg hg')
   · have hbot : orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = ⊥ := by
-      rw [eq_bot_iff, orthogonalLieSubalgebra_le_iff]
-      intro m hm
-      simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
-      by_cases hm0 : m ∉ d.monoid ∨ m = 0
-      · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
-      · simp only [not_or, not_not] at hm0
-        exact (hex ⟨m, hm0.1, hm0.2, hm⟩).elim
+      rw [eq_bot_iff]
+      exact s.orthogonalLieSubalgebra_le_of_forall_mem_monoid ℒ (d := d)
+        fun m hmem hm0 hm => (hex ⟨m, hmem, hm0, hm⟩).elim
     rw [hbot, LieSubalgebra.mem_bot] at hg hg'
     exact BCHGroup.commute_of_lie_log_eq_zero (by rw [hg, hg', lie_zero])
 
@@ -239,13 +242,10 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
     0 < s.normal (D.degree P) v ↔ 0 < s.normal (E.degree Q) v := by
   have hlog : BCHGroup.log (D.label P) ≠ 0 := fun hz =>
     hne (BCHGroup.log.injective (hz.trans BCHGroup.log_one.symm))
-  have hex : ∃ m : N,
-      (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log (D.label P)) m :
-        d.truncatedLie ℒ k) ≠ 0 := by
-    by_contra! hzero
-    exact hlog ((DirectSum.decompose (d.truncatedGrading ℒ k)).injective
-      (DFinsupp.ext fun m => Subtype.ext (by simpa using hzero m)))
-  obtain ⟨m, hm⟩ := hex
+  classical
+  obtain ⟨m, hmem⟩ :=
+    (DirectSum.support_decompose_nonempty_iff (d.truncatedGrading ℒ k)).mpr hlog
+  have hm := (DirectSum.mem_support_decompose_iff _).mp hmem
   have hm_pos : m ∈ d.monoid ∧ m ≠ 0 := by
     by_contra hnot
     have hbot := IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) m

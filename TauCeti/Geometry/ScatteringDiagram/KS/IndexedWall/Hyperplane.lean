@@ -54,7 +54,7 @@ def hyperplane (w : SupportedRay d) (g : d.completedBCHGroup ℒ)
     (hg : g ∈ d.completedRaySubgroup ℒ w) : IndexedWall s d ℒ where
   ray := w
   support := LinearMap.ker (s.normal w.generator)
-  isCone := ⟨PointedCone.ofSubmodule (LinearMap.ker (s.normal w.generator)),
+  exists_pointedCone_coe_eq := ⟨PointedCone.ofSubmodule (LinearMap.ker (s.normal w.generator)),
     PointedCone.coe_ofSubmodule _⟩
   rational_support := s.isRationalNormalPolyhedron_ker_normal w.generator
   direction_support := by

@@ -68,7 +68,7 @@ structure IndexedWall where
   /-- The actual support, independent of an inequality presentation. -/
   support : Set V
   /-- The support is a cone with apex zero. -/
-  isCone : ∃ σ : PointedCone ℝ V, (σ : Set V) = support
+  exists_pointedCone_coe_eq : ∃ σ : PointedCone ℝ V, (σ : Set V) = support
   /-- The support has rational normals. -/
   rational_support : IsRationalNormalPolyhedron h support
   /-- The support spans the hyperplane of the ray. -/
@@ -86,7 +86,7 @@ variable {s d ℒ} (W : IndexedWall s d ℒ)
 /-- The apex of the cone lies in the support. -/
 @[simp]
 theorem zero_mem_support : (0 : V) ∈ W.support := by
-  obtain ⟨σ, hσ⟩ := W.isCone
+  obtain ⟨σ, hσ⟩ := W.exists_pointedCone_coe_eq
   exact hσ ▸ σ.zero_mem
 
 /-- The support is a closed convex polyhedron. -/
@@ -96,7 +96,7 @@ theorem isConvexPolyhedron : IsConvexPolyhedron W.support :=
 /-- The support has a presentation by linear inequalities with zero offsets. -/
 theorem exists_rationalAffinePolyhedron_offset_zero :
     ∃ P : RationalAffinePolyhedron h, P.carrier = W.support ∧ ∀ j, P.inequality j 0 = 0 := by
-  obtain ⟨σ, hσ⟩ := W.isCone
+  obtain ⟨σ, hσ⟩ := W.exists_pointedCone_coe_eq
   have hC : IsRationalNormalPolyhedron h (σ : Set V) := hσ ▸ W.rational_support
   obtain ⟨P, hP, h0⟩ := hC.isLatticeRational.exists_rationalAffinePolyhedron_offset_zero h
   exact ⟨P, hP.trans hσ, h0⟩
