@@ -11,10 +11,10 @@ public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 /-!
 # Smoothness at a point over a field
 
-For a scheme locally of finite presentation over a field, a point is smooth precisely when its
-local ring is formally smooth over the field. The local ring of the base is the base field
-itself, so this compares the stalk-map definition of the smooth locus with the canonical base
-algebra on the source stalk. At the generic point of an integral scheme it tests formal
+For a scheme locally of finite presentation over an affine base, a point is smooth precisely
+when its local ring is formally smooth over the base ring. This compares the stalk-map
+definition of the smooth locus with the canonical base algebra on the source stalk, using
+localization at the image point. Over a field, the generic-point criterion tests formal
 smoothness of the function field, allowing separable generation to detect generic smoothness.
 -/
 
@@ -26,31 +26,35 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 
 universe u
 
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  [LocallyOfFinitePresentation (X ↘ Spec (.of R))]
 
-/-- Over a field, smoothness at a point is formal smoothness of its local ring with the
+/-- Over an affine base, smoothness at a point is formal smoothness of its local ring with the
 canonical base algebra structure. -/
 theorem mem_smoothLocus_iff_formallySmooth_stalk (x : X) :
-    x ∈ (X ↘ Spec (.of k)).smoothLocus ↔ Algebra.FormallySmooth k (X.presheaf.stalk x) := by
-  let p : Spec (.of k) := (X ↘ Spec (.of k)) x
+    x ∈ (X ↘ Spec (.of R)).smoothLocus ↔ Algebra.FormallySmooth R (X.presheaf.stalk x) := by
+  let p : Spec (.of R) := (X ↘ Spec (.of R)) x
   have : p.asIdeal.IsPrime := p.isPrime
-  let e₀ : k ≃ₐ[k] Localization.AtPrime p.asIdeal :=
-    IsLocalization.atUnits k p.asIdeal.primeCompl
-      (fun r hr ↦ isUnit_iff_ne_zero.mpr fun h ↦ hr (h ▸ p.asIdeal.zero_mem))
-  let e : k ≃+* (Spec (.of k)).presheaf.stalk p :=
-    e₀.toRingEquiv.trans (Spec.stalkIso (.of k) p).symm.commRingCatIsoToRingEquiv
-  have he : (Hom.stalkMap (X ↘ Spec (.of k)) x).hom.comp e.toRingHom =
-      algebraMap k (X.presheaf.stalk x) := by
-    rw [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_eq_stalkMap_comp]
-    ext r
-    -- Unfolding `e`, `RingEquiv.trans` and `commRingCatIsoToRingEquiv` gives the composite
-    -- below; the self-algebra map in `e₀.commutes` is the identity.
-    exact congrArg ((Hom.stalkMap (X ↘ Spec (.of k)) x).hom ∘ (Spec.stalkIso (.of k) p).inv.hom)
-      (e₀.commutes r)
-  rw [Hom.mem_smoothLocus, ← RingHom.formallySmooth_algebraMap, ← he]
-  exact (RingHom.FormallySmooth.respectsIso.cancel_left_isIso e.toCommRingCatIso.hom
-    (Hom.stalkMap (X ↘ Spec (.of k)) x)).symm
+  let f := (Hom.stalkMap (X ↘ Spec (.of R)) x).hom.comp (Spec.stalkIso (.of R) p).inv.hom
+  let : Algebra (Localization.AtPrime p.asIdeal) (X.presheaf.stalk x) := f.toAlgebra
+  have : IsScalarTower R (Localization.AtPrime p.asIdeal) (X.presheaf.stalk x) := by
+    apply IsScalarTower.of_algebraMap_eq'
+    exact (algebraMap_stalk_eq_baseRingToStalk R X x).trans
+      (baseRingToStalk_eq_stalkMap_comp R x)
+  rw [Hom.mem_smoothLocus,
+    ← RingHom.FormallySmooth.respectsIso.cancel_left_isIso (Spec.stalkIso (.of R) p).inv
+      (Hom.stalkMap (X ↘ Spec (.of R)) x)]
+  -- The composite of scheme stalk maps has ring homomorphism `f`; its algebra is `f.toAlgebra`.
+  change f.FormallySmooth ↔ Algebra.FormallySmooth R (X.presheaf.stalk x)
+  rw [show f = algebraMap (Localization.AtPrime p.asIdeal) (X.presheaf.stalk x) from rfl,
+    RingHom.formallySmooth_algebraMap]
+  have := Algebra.FormallyEtale.of_isLocalization (Rₘ := Localization.AtPrime p.asIdeal)
+    p.asIdeal.primeCompl
+  exact (Algebra.FormallySmooth.iff_restrictScalars (R := R)
+    (A := Localization.AtPrime p.asIdeal) (B := X.presheaf.stalk x)).symm
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+  [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
 
 /-- An integral scheme is generically smooth over its base field if its function field is
 formally smooth over that field. -/
