@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Cl
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.ClassicalOperator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.ClassicalPower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.NegativePower
+import TauCeti.Analysis.InnerProductSpace.Positive.Relative
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.PrincipalSymbol
 import TauCeti.Topology.VectorBundle.Riemannian.Induced
@@ -86,8 +87,9 @@ real power `σ_d(P)(x, ξ) ^ (-σ)` of the continuous functional calculus of `E_
 The fractional negative powers determine the principal symbols of all real powers
 (`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`,
 `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one`). For a
-Hermitian, positive definite principal symbol, `σ_d(P)(x, ξ)` is positive and injective at every
-nonzero covector, so:
+Hermitian, positive definite principal symbol, `σ_d(P)(x, ξ)` is positive
+(`LinearMap.IsSymmetric.isPositive_of_re_inner_pos`) and injective
+(`TauCeti.isSectionClassicalElliptic_of_re_inner_apply_self_pos`) at every nonzero covector, so:
 
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos`:
   for every real `σ ≥ 0`, `A^{-σ}` has principal symbol `σ_d(P) ^ (-σ)`;
@@ -543,35 +545,16 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inne
 
 /-! ### Principal symbols of the powers -/
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContinuousFiberNorm V E] in
-/-- A principal symbol which is Hermitian, and positive definite at nonzero covectors, is a positive
-and injective endomorphism of `E_x` at every nonzero covector `ξ ∈ T*ₓM`. -/
-private theorem isPositive_and_injective_of_re_inner_pos
-    (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
-      ⟪sectionClassicalPrincipalSymbol d P x ξ v, w⟫_ℂ =
-        ⟪v, sectionClassicalPrincipalSymbol d P x ξ w⟫_ℂ)
-    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℂ)
-    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
-    (sectionClassicalPrincipalSymbol d P x ξ).IsPositive ∧
-      Function.Injective (sectionClassicalPrincipalSymbol d P x ξ) := by
-  refine ⟨⟨hsym x ξ, fun v ↦ ?_⟩, (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_⟩
-  · rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    · exact (hpos x ξ hξ v hv).le
-  · by_contra hv0
-    simpa [hv] using hpos x ξ hξ v hv0
-
 include hE hφ in
 /-- **The principal symbols of the negative powers of an operator on a bundle with a positive
 principal symbol.** Let `E`, `P`, `μ`, `A` and the atlas be as in
 `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos`: `P` has
 order `d > 0` and a Hermitian, positive definite principal symbol, and `A` is self-adjoint, strictly
 positive and has compact resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth
-sections which is `A^{-σ}` there has principal symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ` at every
-covector `ξ ∈ T*ₓM`: the real power of the positive endomorphism `σ_d(P)(x, ξ)` of `E_x`, in the
-continuous functional calculus (`TauCeti.sectionSymbolRpow`). -/
+sections which is `A^{-σ}` there has principal symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ`
+(`TauCeti.sectionSymbolRpow`). At every nonzero covector `ξ ∈ T*ₓM` this is the real power of the
+positive endomorphism `σ_d(P)(x, ξ)` of `E_x` in the continuous functional calculus; at `ξ = 0`
+both sides vanish, by the convention of `TauCeti.sectionSymbolRpow`. -/
 theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos
     [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
     (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
@@ -591,7 +574,9 @@ theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re
   · simp [sectionClassicalPrincipalSymbol_zero_covector]
   -- The fractional negative powers have the principal symbols `σ_d(P)(x, ξ) ^ (-τ)`, and these
   -- determine those of all negative powers.
-  obtain ⟨hPξ, hPinj⟩ := isPositive_and_injective_of_re_inner_pos hsym hpos x hξ
+  have hPξ := LinearMap.IsSymmetric.isPositive_of_re_inner_pos (hsym x ξ) (hpos x ξ hξ)
+  have hPinj := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1
+    (isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos) x) ξ hξ).1
   exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one hA h
     hApos hPξ (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ hP
       hsym hpos hm hA h hApos hker hτ hτ1).imp fun _ hS ↦ ⟨hS.1, hS.2.1, hS.2.2 x ξ hPξ hPinj⟩) hT
@@ -604,9 +589,10 @@ order `d > 0` and a Hermitian, positive definite principal symbol, and `A` is se
 positive and has compact resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth
 sections which is `A^σ` there, as in
 `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inner_pos`, has
-principal symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` at every covector `ξ ∈ T*ₓM`: the real power of
-the positive endomorphism `σ_d(P)(x, ξ)` of `E_x`, in the continuous functional calculus
-(`TauCeti.sectionSymbolRpow`). -/
+principal symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` (`TauCeti.sectionSymbolRpow`). At every
+nonzero covector `ξ ∈ T*ₓM` this is the real power of the positive endomorphism `σ_d(P)(x, ξ)` of
+`E_x` in the continuous functional calculus; at `ξ = 0` both sides vanish, by the convention of
+`TauCeti.sectionSymbolRpow`. -/
 theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos
     [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
     (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
@@ -626,7 +612,9 @@ theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inn
   · simp [sectionClassicalPrincipalSymbol_zero_covector]
   -- The fractional negative powers have the principal symbols `σ_d(P)(x, ξ) ^ (-τ)`, and these
   -- determine those of all positive powers.
-  obtain ⟨hPξ, hPinj⟩ := isPositive_and_injective_of_re_inner_pos hsym hpos x hξ
+  have hPξ := LinearMap.IsSymmetric.isPositive_of_re_inner_pos (hsym x ξ) (hpos x ξ hξ)
+  have hPinj := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1
+    (isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos) x) ξ hξ).1
   exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one hA h hApos
     hker hPξ hPinj (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ
       hP hsym hpos hm hA h hApos hker hτ hτ1).imp
