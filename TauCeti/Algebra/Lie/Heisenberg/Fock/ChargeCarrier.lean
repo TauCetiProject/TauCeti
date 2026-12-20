@@ -11,21 +11,17 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 /-!
 # Linear charge shifts on the canonical Fock tensor carrier
 
-The underlying charged vector space is the existing Heisenberg Fock space tensored with
-finitely supported charge coefficients. Translation of the charge index uses
-`Finsupp.mapDomain.linearEquiv`; its tensor lift uses `LinearEquiv.lTensor`.
+The charged carrier is the Heisenberg Fock space tensored with finitely supported charge
+coefficients. Translation of the charge index uses `Finsupp.mapDomain.linearEquiv`;
+its tensor lift uses `LinearEquiv.lTensor` and acts as the identity on the oscillator factor.
 
-This realizes the linear shift convention in E. Frenkel, *Vertex algebras and algebraic
-curves*, arXiv:math/0007054v4, Bourbaki exposé 875, §3.3, printed page 875-13:
-`S_λ : π_μ → π_(μ+λ)`, `S_λ 1_μ = 1_(μ+λ)` and commutation with nonzero modes.
-The source is complex and rank one. The linear construction below needs only a commutative
-ring and an additive commutative charge group; pure coefficient shifts only need a semiring.
-No integral pairing enters these identities.
+The shift sends charge `mu` to `mu + lam`, sends each charge vacuum to the corresponding
+shifted vacuum, and commutes with nonzero oscillator modes. This is the linear shift
+convention in E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
+Bourbaki exposé 875, §3.3, printed page 875-13, for complex rank-one Fock modules.
 
-The coefficient carrier has no new multiplication. Cocycle-weighted charge operators are
-separate: the existing `TauCeti.twistedTranslation` supplies that construction. This module
-neither replaces that supplier nor constructs charged zero modes, lattice fields or a
-lattice vertex algebra.
+Coefficient shifts are defined over a semiring with an additive commutative charge group.
+Their tensor lifts are defined over a commutative ring.
 -/
 
 public section
@@ -36,7 +32,7 @@ open scoped TensorProduct
 
 namespace TauCeti.HeisenbergFockSpace
 
-/-- The underlying linear carrier, with the oscillator and charge factors kept separate. -/
+/-- The tensor product of oscillator Fock space with finitely supported charge coefficients. -/
 abbrev ChargeCarrier (R H L : Type*) [CommRing R] [AddCommGroup H] [Module R H] :=
   HeisenbergFockSpace R H ⊗[R] (L →₀ R)
 
@@ -54,7 +50,7 @@ theorem chargeShift_single (lam mu : L) (r : R) :
   rw [Finsupp.mapDomain_single]
   rfl
 
-/-- Composition has the source's positive charge direction on every finitely supported state. -/
+/-- Composition of shifts by `kap` and `lam` is the shift by `kap + lam`. -/
 theorem chargeShift_add (lam kap : L) (c : L →₀ R) :
     chargeShift lam (chargeShift kap c) = chargeShift (kap + lam) c := by
   change Finsupp.mapDomain (fun mu ↦ mu + lam)
@@ -90,7 +86,7 @@ theorem carrierShift_tmul (lam : L) (p : HeisenbergFockSpace R H) (c : L →₀ 
   exact LinearEquiv.lTensor_tmul (HeisenbergFockSpace R H)
     (chargeShift lam) p c
 
-/-- All charge vacua shift, rather than just the uncharged vacuum. -/
+/-- The shift by `lam` sends the vacuum at charge `mu` to the vacuum at `mu + lam`. -/
 theorem carrierShift_vacuum (lam mu : L) :
     carrierShift (R := R) (H := H) lam (1 ⊗ₜ[R] Finsupp.single mu 1) =
       1 ⊗ₜ[R] Finsupp.single (mu + lam) 1 := by
@@ -122,8 +118,7 @@ theorem carrierShift_commutes (lam : L) (A : Module.End R (HeisenbergFockSpace R
     (A.rTensor _).comp ((chargeShift lam).toLinearMap.lTensor _)
   rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
 
-/-- The source's nonzero modes act on the oscillator factor and commute with charge shifts.
-No assertion about the charge-dependent zero mode is made. -/
+/-- Nonzero modes act on the oscillator factor and commute with charge shifts. -/
 theorem carrierShift_modeOperator (B : LinearMap.BilinForm R H) (lam : L)
     (n : {n : ℤ // n ≠ 0}) (h : H) (x : ChargeCarrier R H L) :
     carrierShift lam ((modeOperator B n h).rTensor (L →₀ R) x) =

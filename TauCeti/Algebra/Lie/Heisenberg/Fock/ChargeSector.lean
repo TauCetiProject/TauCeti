@@ -11,14 +11,14 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargedMode
 # Charge sectors of the canonical Fock tensor carrier
 
 Coefficient evaluation and the tensor unit identify each fixed charge sector with the
-existing oscillator Fock space. The inclusion is split injective over any commutative ring;
-no field, nontriviality or finite rank assumption is needed. Nonzero charged modes preserve
-these sectors using the existing canonical oscillator tensor action.
+oscillator Fock space. The inclusion is split injective over any commutative ring;
+no field, nontriviality or finite rank assumption is needed. The sector projectors are
+idempotent, and projectors onto distinct charges are orthogonal. Nonzero charged modes
+preserve the sectors and commute with the projectors.
 
 Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, Bourbaki exposé 875,
 §3.3, printed page 875-13 defines the complex rank-one modules `π_μ` by
-`b_n 1_μ = μ δ_(n,0) 1_μ` for `n ≥ 0`. The sector maps and projector identities below are
-algebraic constructions in this implementation, not formulas quoted from that page.
+`b_n 1_μ = μ δ_(n,0) 1_μ` for `n ≥ 0`.
 -/
 
 public section
@@ -113,7 +113,7 @@ theorem chargeComponent_rTensor (mu : L) (A : Module.End R (HeisenbergFockSpace 
   | tmul p c => simp only [LinearMap.rTensor_tmul, chargeComponent_tmul, map_smul]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- The existing nonzero charged mode acts inside each included sector. -/
+/-- Nonzero charged modes act inside each included sector. -/
 theorem chargedMode_sector_of_ne_zero (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) {n : ℤ} (hn : n ≠ 0) (h : H) (mu : L)
     (p : HeisenbergFockSpace R H) :
@@ -128,7 +128,7 @@ theorem chargeComponent_chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
     chargeComponent mu (chargedMode B q n h x) = modeOperator B n h (chargeComponent mu x) := by
   rw [chargedMode_of_ne_zero B q hn, chargeComponent_rTensor]
 
-/-- Nonzero charged modes commute with the actual sector projectors. -/
+/-- Nonzero charged modes commute with the sector projectors. -/
 theorem chargeProjector_chargedMode_of_ne_zero (B : LinearMap.BilinForm R H)
     (q : L →+ (H →ₗ[R] R)) {n : ℤ} (hn : n ≠ 0) (h : H) (mu : L)
     (x : ChargeCarrier R H L) :

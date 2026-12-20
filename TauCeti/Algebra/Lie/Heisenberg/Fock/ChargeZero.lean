@@ -11,18 +11,19 @@ public import TauCeti.Algebra.MonoidAlgebra.WeightDerivation
 /-!
 # Charge-dependent zero modes on the Fock tensor carrier
 
-The existing monoid-algebra weight derivation is transported through its coefficient
-linear equivalence and lifted to the Fock tensor carrier.
-An additive charge functional suffices: no finite rank or integral lattice assumption is needed.
-Its tensor lift acts only
-on the charge factor, whereas the nonzero modes retain the existing oscillator action.
+The monoid-algebra weight derivation is transported through its coefficient linear
+equivalence and lifted to the Fock tensor carrier. An additive charge functional suffices;
+no finite rank or integral lattice assumption is needed. The tensor lift acts only on the
+charge factor and commutes with operators acting on the oscillator factor.
+
+Every state of charge `mu` has zero-mode eigenvalue `q mu`. A shift by `lam` increases
+this eigenvalue by `q lam`, giving the commutator
+`chargeZeroMode q (carrierShift lam x) - carrierShift lam (chargeZeroMode q x) =
+q lam • carrierShift lam x` on every tensor state.
 
 Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, §3.3, printed
 page 875-13 defines the complex rank-one highest-weight condition `b₀ 1_μ = μ 1_μ`
-and the shift direction `S_λ : π_μ → π_(μ+λ)`. Together these give the positive
-commutator `b₀ S_λ - S_λ b₀ = λ S_λ`. The latter is derived here on all tensor states;
-it is not quoted as an explicit formula on that page. This is a zero-mode construction,
-not a full Heisenberg representation or a charged field or lattice cocycle construction.
+and the shift direction `S_λ : π_μ → π_(μ+λ)`.
 -/
 
 public section
@@ -38,7 +39,7 @@ variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 section
 variable [AddCommMonoid L]
 
-/-- The zero mode is the existing weight derivation in charge-coefficient coordinates,
+/-- The zero mode is the weight derivation in charge-coefficient coordinates,
 lifted to the Fock tensor carrier. -/
 def chargeZeroMode (q : L →+ R) : Module.End R (ChargeCarrier R H L) :=
   ((AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap.comp
@@ -65,7 +66,7 @@ theorem chargeZeroMode_charge (q : L →+ R) (mu : L) (p : HeisenbergFockSpace R
   change p ⊗ₜ[R] Finsupp.single mu (q mu * r) = _
   rw [← smul_eq_mul, ← Finsupp.smul_single, TensorProduct.tmul_smul]
 
-/-- The charge vacuum satisfies the source's zero-mode highest-weight condition. -/
+/-- The vacuum at charge `mu` has zero-mode eigenvalue `q mu`. -/
 theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :
     chargeZeroMode (H := H) q (1 ⊗ₜ[R] Finsupp.single mu 1) =
       q mu • (1 ⊗ₜ[R] Finsupp.single mu 1) :=

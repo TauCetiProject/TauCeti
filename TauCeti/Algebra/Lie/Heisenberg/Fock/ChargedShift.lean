@@ -12,11 +12,12 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargedMode
 
 The commutator holds at every integer mode on the entire tensor carrier. At zero it
 records the additive change of charge weight; nonzero modes commute with the shift.
-The positive sign agrees with Frenkel, *Vertex algebras and algebraic curves*,
-arXiv:math/0007054v4, §3.3, printed page 875-13: the shift sends charge `mu` to
-`mu + lam`. That page states nonzero-mode commutation; the zero-mode identity is
-derived from its highest-weight and shift conventions, rather than quoted there.
-This extends the existing carrier and charged-mode APIs without a new algebra or field.
+The shift sends charge `mu` to `mu + lam`, so the zero-mode commutator has coefficient
+`q lam h` with a positive sign.
+
+Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, §3.3,
+printed page 875-13 states this shift direction and nonzero-mode commutation for
+complex rank-one Fock modules.
 -/
 
 public section

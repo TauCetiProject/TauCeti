@@ -11,13 +11,13 @@ public import TauCeti.Algebra.Lie.Heisenberg.Fock.ChargeZero
 # Charged Heisenberg modes and their representation
 
 The weight of a charge is a linear functional on the oscillator space. Zero modes act on
-charge coefficients, while nonzero modes use the existing oscillator action. The Heisenberg
-relations hold on the whole tensor carrier, including arbitrary sums of charge sectors.
+charge coefficients, while nonzero modes act on the oscillator factor. For a symmetric
+bilinear form, the Heisenberg relations hold on the whole tensor carrier, including sums
+of charge sectors. The associated level-one representation has identity central action.
 
-Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, §3.3, printed
-page 875-13 gives the complex rank-one highest-weight condition. This construction extends
-that condition to additive linear weights; it does not construct charged fields, cocycles,
-locality, translation on charged sectors or a lattice vertex algebra.
+Every charge vacuum is annihilated by positive modes and has the prescribed zero-mode
+weight. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4, §3.3,
+printed page 875-13 gives the highest-weight condition for complex rank-one Fock modules.
 -/
 
 public section
@@ -70,7 +70,7 @@ def chargedZero (q : L →+ (H →ₗ[R] R)) :
 theorem chargedZero_apply (q : L →+ (H →ₗ[R] R)) (h : H) :
     chargedZero q h = chargeZeroMode (chargeWeightAt q h) := (rfl)
 
-/-- All integer modes, with a genuinely charge-dependent zero mode. -/
+/-- Integer modes with zero-mode weight `q mu h` on the sector of charge `mu`. -/
 def chargedMode (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (n : ℤ) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) :=
   if n = 0 then chargedZero q else
@@ -137,7 +137,7 @@ theorem chargedMode_zero_sector (B : LinearMap.BilinForm R H)
       q mu h • (p ⊗ₜ[R] Finsupp.single mu r) := by
   rw [chargedMode_zero, chargeZeroMode_charge, chargeWeightAt_apply]
 
-/-- The source's highest-weight condition holds for every charge vacuum. -/
+/-- Positive modes annihilate every charge vacuum; the zero mode acts by its charge weight. -/
 theorem chargedMode_vacuum (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R))
     (mu : L) {n : ℤ} (hn : 0 ≤ n) (h : H) :
     chargedMode B q n h (1 ⊗ₜ[R] Finsupp.single mu 1) =
@@ -182,7 +182,7 @@ theorem chargedAction_centralElement :
     chargedAction B hB q (centralElement (heisenbergCocycle B hB)) = 1 := by
   simp [chargedAction, ofTwoCocycle.proj_apply, coe_ofProdLinearEquiv_symm]
 
-/-- The charged action preserves brackets, by the existing mode-and-centre extension theorem. -/
+/-- The charged action preserves Lie brackets. -/
 theorem chargedAction_lie (x y : HeisenbergAlgebra B hB) :
     chargedAction B hB q ⁅x, y⁆ =
       chargedAction B hB q x * chargedAction B hB q y -
@@ -224,7 +224,7 @@ theorem chargedAction_lie (x y : HeisenbergAlgebra B hB) :
   have hz := congrArg (fun f ↦ f x y) hF
   exact sub_eq_zero.mp (by simpa only [F, LinearMap.mk₂_apply, LinearMap.zero_apply] using hz)
 
-/-- The level-one charged representation of the existing Heisenberg Lie algebra. -/
+/-- The level-one charged representation of the Heisenberg Lie algebra. -/
 def chargedRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆
     Module.End R (HeisenbergFockSpace.ChargeCarrier R H L) where
   __ := chargedAction B hB q
