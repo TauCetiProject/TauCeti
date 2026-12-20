@@ -371,18 +371,6 @@ private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m �
     (hc : c ≠ 0) {j : ℤ} (h : c • vec q m ε j ∈ N) : vec q m ε j ∈ N :=
   (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp h
 
-omit [Fact (q ≠ 0)] in
-/-- Every positive integer index bounded by a nonvanishing quantum factorial has a nonzero
-quantum integer. The integer-to-natural conversion is confined to this factor argument. -/
-private theorem quantumInteger_ne_zero_of_quantumFactorial_ne_zero
-    (hq : quantumFactorial q m ≠ 0) {k : ℤ} (h1 : 1 ≤ k) (hk : k ≤ m) :
-    quantumInteger q k ≠ 0 := by
-  intro hzero
-  apply hq
-  refine quantumFactorial_eq_zero_iff.mpr ⟨k.toNat - 1, by omega, ?_⟩
-  have hkcast : ((k.toNat - 1 : ℕ) : ℤ) + 1 = k := by omega
-  rwa [hkcast]
-
 /-- If `quantumFactorial q m ≠ 0`, every nonzero vector of `L_m^ε` generates it. -/
 private theorem span_singleton_eq_top
     (hq : quantumFactorial q m ≠ 0)
@@ -584,7 +572,10 @@ private theorem e_coordinate (x : LadderModule q m ε) (i : Fin (m + 1)) (hi : i
 theorem e_smul_eq_zero_iff
     (hq : quantumFactorial q m ≠ 0)
     (x : LadderModule q m ε) :
-    e q • x = 0 ↔ x = (basis q m ε).repr x 0 • basis q m ε 0 := by
+    e q • x = 0 ↔ x = (basis q m ε).repr x 0 • vec q m ε 0 := by
+  have hv : vec q m ε 0 = basis q m ε 0 := by
+    simpa only [Fin.val_zero, Nat.cast_zero] using vec_coe (q := q) (ε := ε) (0 : Fin (m + 1))
+  rw [hv]
   constructor
   · intro he
     have hz (i : Fin (m + 1)) (hi : i ≠ 0) : (basis q m ε).repr x i = 0 := by

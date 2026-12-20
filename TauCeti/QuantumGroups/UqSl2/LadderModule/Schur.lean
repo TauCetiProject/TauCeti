@@ -63,8 +63,7 @@ theorem apply_vec_zero_eq_schurScalar_smul
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
     f (vec q m ε 0) = schurScalar f • vec q n δ 0 := by
   have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
-  rw [← vec_coe (0 : Fin (n + 1))] at h0
-  simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
+  simpa only [schurScalar] using h0
 
 /-- The zero intertwiner has Schur scalar zero. -/
 @[simp] theorem schurScalar_zero :
