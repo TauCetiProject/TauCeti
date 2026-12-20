@@ -63,14 +63,6 @@ private abbrev Cochains (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bia
     (M : Type (max v w)) [AddCommGroup M] [Module R M] (n : ℕ) : Type (max v w) :=
   hochschildCochains.{u, v, max v w} R H M n
 
-/-- Induction on cochains of degree `n + 1`, which are tensors of cochains of degree `n` and
-elements of `H`. -/
-private theorem cochains_succ_induction {M : Type (max v w)} [AddCommGroup M]
-    [Module R M] {n : ℕ} {p : Cochains.{u, v, w} R H M (n + 1) → Prop}
-    (add : ∀ c c', p c → p c' → p (c + c'))
-    (tmul : ∀ (c : Cochains.{u, v, w} R H M n) (h : H), p (c ⊗ₜ[R] h)) (c) : p c :=
-  TensorProduct.inductionOn c tmul add
-
 /-- The module structure over `B` on the Hochschild cochains of `A`, through the factor `A`. The
 cochains are defined by recursion on the degree, so the structure is also recursive. The scalar
 tower in degree `n` is necessary for the module structure in degree `n + 1`; for this reason, one
@@ -107,7 +99,7 @@ private theorem smul_cochains (hB : ∀ b : B, algebraMap B A b ∈ coinvariants
     -- In degree zero the recursive module structure reduces to the one on `A`.
     exact Algebra.smul_def (A := A) b c
   | succ n ih =>
-    induction c using cochains_succ_induction with
+    induction c using TensorProduct.inductionOn with
     | add c c' h h' =>
       exact (smul_add b c c').trans ((congrArg₂ (· + ·) h h').trans (map_add _ c c').symm)
     | tmul c h =>
@@ -162,7 +154,7 @@ private theorem cochainsEquiv_tmul (hB : ∀ b : B, algebraMap B A b ∈ coinvar
     exact (cochainsEquiv_zero_tmul a c).trans <|
       (baseChangeMkHom_apply hB a c).symm.trans (cochainsMap_zero_apply _ _).symm
   | succ n ih =>
-    induction c using cochains_succ_induction with
+    induction c using TensorProduct.inductionOn with
     | add c c' h h' => rw [TensorProduct.tmul_add, map_add, map_add, h, h']
     | tmul c h => rw [cochainsEquiv_succ_tmul, ih, cochainsMap_succ_tmul]
 
@@ -182,26 +174,12 @@ private theorem cochainsEquiv_differential (hB : ∀ b : B, algebraMap B A b ∈
     exact (LinearMap.congr_fun
       (hochschildDifferential_comp_cochainsMap (baseChangeMkHom hB a) n) c).symm
 
-private theorem exactAt_iff_exact_differential (M : Type (max v w)) [AddCommGroup M]
-    [Module R M] [Comodule R H M] (n : ℕ) :
-    (hochschildComplex.{u, v, max v w} R H M).ExactAt (n + 1) ↔
-      Function.Exact (hochschildDifferential.{u, v, max v w} R H M n)
-        (hochschildDifferential.{u, v, max v w} R H M (n + 1)) := by
-  constructor
-  · intro h c
-    refine ⟨(exactAt_hochschildComplex_succ_iff R H M n).mp h c, ?_⟩
-    rintro ⟨b, rfl⟩
-    exact LinearMap.congr_fun
-      (hochschildDifferential_comp_hochschildDifferential R H M n) b
-  · intro h
-    exact (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ (h z).mp hz
-
 private theorem exactAt_iff_exact_differential_of_coinvariants
     (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A) (n : ℕ) :
     (hochschildComplex.{u, v, max v w} R H A).ExactAt (n + 1) ↔
       Function.Exact (differential hB n) (differential hB (n + 1)) :=
   -- The underlying function of `differential hB` is definitionally `hochschildDifferential`.
-  exactAt_iff_exact_differential (R := R) (H := H) A n
+  exactAt_hochschildComplex_succ_iff_exact R H A n
 
 private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [CommRing B']
     [Algebra R B'] [Algebra B B'] [IsScalarTower R B B']
@@ -217,7 +195,7 @@ private theorem exactAt_baseChange_iff_exact_lTensor (B' : Type (max v w)) [Comm
         (cochainsEquiv (B' := B') (H := H) (A := A) (i + 1)).toLinearMap ∘ₗ d i :=
     LinearMap.ext fun t ↦ (cochainsEquiv_differential hB i t).symm
   -- Restricting scalars in `d` leaves the underlying functions unchanged by definition.
-  exact (exactAt_iff_exact_differential (R := R) (H := H) (B' ⊗[B] A) n).trans
+  exact (exactAt_hochschildComplex_succ_iff_exact R H (B' ⊗[B] A) n).trans
     (Function.Exact.iff_of_ladder_linearEquiv (square n) (square (n + 1)))
 
 /-- Faithfully flat extension of the coinvariant algebra preserves and reflects exactness
