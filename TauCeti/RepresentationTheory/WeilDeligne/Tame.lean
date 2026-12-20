@@ -43,12 +43,12 @@ namespace TauCeti
 variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 
 /-- A quasi-unipotent inertia element and Frobenius satisfying the tame relation. -/
-def IsTamePair (q : ℕ) (z : Aˣ × Aˣ) : Prop :=
+def IsQuasiUnipotentTamePair (q : ℕ) (z : Aˣ × Aˣ) : Prop :=
   z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1
 
 omit [Algebra ℚ A] in
-theorem isTamePair_iff (z : Aˣ × Aˣ) :
-    IsTamePair q z ↔ z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1 :=
+theorem isQuasiUnipotentTamePair_iff (z : Aˣ × Aˣ) :
+    IsQuasiUnipotentTamePair q z ↔ z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1 :=
   (Iff.rfl)
 
 /-- Finite inertia, Frobenius and a compatible nilpotent operator. -/
@@ -70,7 +70,7 @@ and satisfies `F * N * F⁻¹ = q • N`. Here `F` is the image of the arithmeti
 `σ⁻¹`; for the geometric Frobenius element `σ`, the last relation is
 `φ(σ) * N * φ(σ)⁻¹ = q⁻¹ • N`. -/
 noncomputable def tamePairEquiv (q : ℕ) :
-    {z : Aˣ × Aˣ // IsTamePair q z} ≃
+    {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z} ≃
       {z : (Aˣ × Aˣ) × A // IsTameWDTriple q z} where
   toFun z := ⟨((finitePart z.val.1, z.val.2), monodromy z.val.1),
     ⟨conj_finitePart_of_conj_eq_pow z.property.1, isOfFinOrder_finitePart z.property.2⟩,
@@ -89,7 +89,7 @@ noncomputable def tamePairEquiv (q : ℕ) :
 /-- The Weil–Deligne data of a pair: the part of finite order, `F` and the monodromy operator. -/
 @[simp]
 theorem coe_tamePairEquiv_apply
-    (z : {z : Aˣ × Aˣ // IsTamePair q z}) :
+    (z : {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z}) :
     (tamePairEquiv q z : (Aˣ × Aˣ) × A) = ((finitePart z.val.1, z.val.2), monodromy z.val.1) :=
   (rfl)
 

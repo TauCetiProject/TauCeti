@@ -64,7 +64,7 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
   right.
 
-* `Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
+* `TauCeti.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
   of a unit and a commuting exponential under the corresponding hypotheses on the factors.
 
 ## References
@@ -489,7 +489,7 @@ theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Com
 
 /-- If conjugation raises `v` to its `q`-th power and scales a commuting nilpotent `x` by
 `q`, then it raises `v * exp x` to its `q`-th power as well. -/
-theorem _root_.Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
+theorem conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
     (hx : IsNilpotent x)
     (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
     (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
