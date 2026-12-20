@@ -62,27 +62,6 @@ open scoped AlgebraMonoidAlgebra
 
 namespace TauCeti.Toric
 
-/-! ### Chart rings -/
-
-section Ring
-
-variable (R : Type*) [CommSemiring R] {N N' V : Type*} [AddCommGroup N] [AddCommGroup N']
-  [AddCommGroup V] [Module ℝ V] {i : N →+ V} {i' : N' →+ V} (hi : IsIntegralLattice i)
-  (hi' : IsIntegralLattice i') {f : N' →+ N} (hf : ∀ n, i' n = i (f n))
-  {σ τ : PointedCone ℝ V}
-
-/-- Changing the lattice commutes with restriction to a face. -/
-theorem faceAffineChartRingMap_comp_coneChartRingMap (hτσ : τ.IsFaceOf σ) :
-    (faceAffineChartRingMap R hi' hτσ).comp
-      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V))) =
-      (coneChartRingMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V))).comp
-        (faceAffineChartRingMap R hi hτσ) := by
-  rw [faceAffineChartRingMap_eq_coneChartRingMap, faceAffineChartRingMap_eq_coneChartRingMap,
-    coneChartRingMap_comp, coneChartRingMap_comp]
-  simp only [AddMonoidHom.comp_id, AddMonoidHom.id_comp, LinearMap.comp_id]
-
-end Ring
-
 /-! ### Chart morphisms -/
 
 section Scheme
@@ -128,7 +107,8 @@ theorem isPushout_coneChartRingMap_faceAffineChartRingMap
       ((isLatticeRational_iff_of_comp hi hi' hf).2 hσ).fg m'
   exact CommRingCat.isPushout_of_isLocalization _ _
     (congrArg AlgHom.toRingHom
-      (faceAffineChartRingMap_comp_coneChartRingMap R hi hi' hf hτσ)).symm
+      (faceAffineChartRingMap_comp_coneChartRingMap R hi' hi hτσ hτσ f LinearMap.id hf
+        (Set.mapsTo_id (σ : Set V)) (Set.mapsTo_id (τ : Set V)))).symm
     (Submonoid.powers (single m₀ (1 : R)))
 
 /-- The chart morphism of a change of lattice is finite for a lattice-rational cone. -/
@@ -137,17 +117,6 @@ theorem isFinite_coneChartMap_of_isLatticeRational (hσ : IsLatticeRational i σ
   rw [coneChartMap_def, IsFinite.SpecMap_iff, CommRingCat.hom_ofHom,
     coneChartRingMap_toRingHom]
   exact finite_mapDomainRingHom_dualSemigroupMap hi hi' hf hσ R
-
-/-- Changing the lattice commutes with the face chart morphisms. -/
-@[reassoc]
-theorem faceAffineChartMap_comp_coneChartMap (hτσ : τ.IsFaceOf σ) :
-    faceAffineChartMap R hi' hτσ ≫
-        coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) =
-      coneChartMap R hi' hi f LinearMap.id hf (Set.mapsTo_id (τ : Set V)) ≫
-        faceAffineChartMap R hi hτσ := by
-  rw [faceAffineChartMap_eq_coneChartMap, faceAffineChartMap_eq_coneChartMap,
-    coneChartMap_comp, coneChartMap_comp]
-  simp only [AddMonoidHom.comp_id, AddMonoidHom.id_comp, LinearMap.comp_id]
 
 /-- For a face `τ` of a lattice-rational cone `σ`, the chart of `τ` for `N'` is the inverse
 image of the chart of `τ` for `N` under the chart morphism of `σ`: the face chart morphisms and
@@ -236,8 +205,9 @@ private noncomputable def changeLatticeRelativeGluingData :
     { app := fun (σ : Φ.cones) ↦
         coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V))
       naturality := fun (τ σ : Φ.cones) g ↦
-        faceAffineChartMap_comp_coneChartMap R Φ.lattice hi' hf
-          (Φ.isFaceOf_of_le σ.property τ.property (leOfHom g)) }
+        let h := Φ.isFaceOf_of_le σ.property τ.property (leOfHom g)
+        faceAffineChartMap_comp_coneChartMap R hi' Φ.lattice h h f LinearMap.id hf
+          (Set.mapsTo_id (σ : Set V)) (Set.mapsTo_id (τ : Set V)) }
   equifibered := fun (τ σ : Φ.cones) g ↦
     isPullback_faceAffineChartMap_coneChartMap R Φ.lattice hi' hf
       (Φ.isToricCone σ.property).rational (Φ.isFaceOf_of_le σ.property τ.property (leOfHom g))

@@ -535,24 +535,22 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
       (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) := by
   let hL := Φ.inf_isFaceOf_left σ.property τ.property
   let hR := Φ.inf_isFaceOf_right σ.property τ.property
-  let f := pullback.lift (faceAffineChartMap R Φ.lattice hL) (faceAffineChartMap R Φ.lattice hR)
-    (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)
-  have hcomp : f ≫ pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ) =
-      faceAffineChartMap R Φ.lattice hL := pullback.lift_fst _ _ _
-  have : IsOpenImmersion (faceAffineChartMap R Φ.lattice hL) :=
-    (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice hL
-  have : IsOpenImmersion f := by
-    have : IsOpenImmersion (f ≫ pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ)) := by
-      rw [hcomp]; infer_instance
-    exact IsOpenImmersion.of_comp f (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ))
-  have : Surjective f := ⟨fun p ↦ by
-    have hcond : Φ.affineChartι R σ (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ) p) =
-        Φ.affineChartι R τ (pullback.snd (Φ.affineChartι R σ) (Φ.affineChartι R τ) p) :=
-      congr($(pullback.condition (f := Φ.affineChartι R σ) (g := Φ.affineChartι R τ)) p)
-    obtain ⟨z, hzx, -⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hcond
-    refine ⟨z, (pullback.fst (Φ.affineChartι R σ) (Φ.affineChartι R τ)).isOpenEmbedding.injective
-      ?_⟩
-    simpa only [← Scheme.Hom.comp_apply, hcomp] using hzx⟩
-  exact (isIso_iff_isOpenImmersion_and_surjective f).mpr ⟨inferInstance, inferInstance⟩
+  let f := faceAffineChartMap R Φ.lattice hL
+  let g := faceAffineChartMap R Φ.lattice hR
+  have : IsOpenImmersion g :=
+    (Φ.isToricCone τ.property).rational.isOpenImmersion_faceAffineChartMap R Φ.lattice hR
+  have hw := Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ
+  have hpb : IsPullback f g (Φ.affineChartι R σ) (Φ.affineChartι R τ) :=
+    IsOpenImmersion.isPullback _ _ _ _ hw.symm (le_antisymm
+      (by
+        rintro y ⟨x, hxy⟩
+        obtain ⟨z, _, hzy⟩ := (Φ.affineChartι_apply_eq_affineChartι_apply_iff R _ _).mp hxy
+        exact ⟨z, hzy⟩)
+      (by
+        rintro _ ⟨z, rfl⟩
+        exact ⟨f z, by rw [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply]⟩))
+  have he : hpb.isoPullback.hom = pullback.lift f g hw := by
+    apply pullback.hom_ext <;> simp
+  exact he ▸ inferInstanceAs (IsIso hpb.isoPullback.hom)
 
 end TauCeti.Toric.Fan

@@ -77,7 +77,7 @@ Consequently, if `X'` is separated over `S`, an `S`-extension `φExt : V' ⟶ X`
 * `AlgebraicGeometry.IsClosedImmersion.pullbackLift_specMap`: a surjective coordinate-ring map
   from the tensor product makes the affine overlap comparison a closed immersion.
 * `AlgebraicGeometry.IsClosedImmersion.pullbackLift_iff_mapDesc`: a cartesian overlap is closed
-  over the base exactly when the diagonal comparison is a closed immersion.
+  in `X ×_S Y` exactly when the diagonal comparison is a closed immersion.
 * `AlgebraicGeometry.Scheme.Opens.isClosedImmersion_pullbackLift_inf`: the restricted graph of a
   universally closed morphism on an open of a separated scheme over the base is a closed immersion.
 * `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing

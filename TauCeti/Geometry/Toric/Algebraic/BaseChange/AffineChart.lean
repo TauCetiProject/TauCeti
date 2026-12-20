@@ -53,8 +53,9 @@ cartesian. Both facts follow from the affine base-change square
 * `TauCeti.Toric.faceAffineChartRingMap_eq_coneChartRingMap` and
   `TauCeti.Toric.faceAffineChartMap_eq_coneChartMap`: a face inclusion induces the corresponding
   cone chart map for the identity lattice map.
-* `TauCeti.Toric.surjective_tensorProduct_lift_faceAffineChartRingMap`: the chart ring of the
-  common face of two cones is a quotient of the tensor product of their chart rings.
+* `TauCeti.Toric.surjective_tensorProduct_lift_faceAffineChartRingMap`: for two lattice-rational
+  cones that meet along a common face, its chart ring is a quotient of the tensor product of
+  their chart rings.
 * `TauCeti.Toric.IsLatticeRational.range_faceAffineChartMap_inf`: the images of two faces meet in
   the image of their intersection.
 * `TauCeti.Toric.isPullback_faceAffineChartMap`: coefficient change and face maps form cartesian
@@ -506,6 +507,19 @@ theorem faceAffineChartRingMap_eq_coneChartRingMap (hi : IsIntegralLattice i)
       dualSemigroupMap hi hi (AddMonoidHom.id N) LinearMap.id (fun _ ↦ rfl) h from
     AddMonoidHom.ext fun m ↦ Subtype.ext (coe_dualSemigroupMap_id hi h m).symm)
 
+/-- Cone chart ring maps commute with the restrictions to compatible faces. -/
+theorem faceAffineChartRingMap_comp_coneChartRingMap (hi : IsIntegralLattice i)
+    (hi' : IsIntegralLattice i') {σ₀ : PointedCone ℝ V} {τ₀ : PointedCone ℝ V'}
+    (hσ₀ : σ₀.IsFaceOf σ) (hτ₀ : τ₀.IsFaceOf τ)
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V'))
+    (hσ₀τ₀ : Set.MapsTo g (σ₀ : Set V) (τ₀ : Set V')) :
+    (faceAffineChartRingMap R hi hσ₀).comp (coneChartRingMap R hi hi' f g hfg hστ) =
+      (coneChartRingMap R hi hi' f g hfg hσ₀τ₀).comp (faceAffineChartRingMap R hi' hτ₀) := by
+  rw [faceAffineChartRingMap_eq_coneChartRingMap, faceAffineChartRingMap_eq_coneChartRingMap,
+    coneChartRingMap_comp, coneChartRingMap_comp]
+  simp only [AddMonoidHom.comp_id, AddMonoidHom.id_comp, LinearMap.comp_id, LinearMap.id_comp]
+
 /-- Changing coefficients commutes with the cone chart ring map. -/
 theorem coneChartRingMap_comp_algebraMap (S : Type*) [CommSemiring S] [Algebra R S]
     (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
@@ -586,6 +600,21 @@ theorem faceAffineChartMap_eq_coneChartMap (hi : IsIntegralLattice i)
         (show Set.MapsTo (LinearMap.id : V →ₗ[ℝ] V) (τ : Set V) (σ : Set V) from
           fun _ hx ↦ hτσ.le hx) := by
   rw [faceAffineChartMap_def, coneChartMap, faceAffineChartRingMap_eq_coneChartRingMap]
+
+/-- Cone chart morphisms commute with the inclusions of compatible faces. -/
+@[reassoc]
+theorem faceAffineChartMap_comp_coneChartMap (hi : IsIntegralLattice i)
+    (hi' : IsIntegralLattice i') {σ₀ : PointedCone ℝ V} {τ₀ : PointedCone ℝ V'}
+    (hσ₀ : σ₀.IsFaceOf σ) (hτ₀ : τ₀.IsFaceOf τ)
+    (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
+    (hστ : Set.MapsTo g (σ : Set V) (τ : Set V'))
+    (hσ₀τ₀ : Set.MapsTo g (σ₀ : Set V) (τ₀ : Set V')) :
+    faceAffineChartMap R hi hσ₀ ≫ coneChartMap R hi hi' f g hfg hστ =
+      coneChartMap R hi hi' f g hfg hσ₀τ₀ ≫ faceAffineChartMap R hi' hτ₀ := by
+  rw [faceAffineChartMap_def, faceAffineChartMap_def, coneChartMap_def, coneChartMap_def,
+    ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  exact congrArg (fun k : _ →ₐ[R] _ ↦ Spec.map (CommRingCat.ofHom k.toRingHom))
+    (faceAffineChartRingMap_comp_coneChartRingMap R hi hi' hσ₀ hτ₀ f g hfg hστ hσ₀τ₀)
 
 /-- Changing coefficients commutes with the cone chart map. -/
 @[reassoc]

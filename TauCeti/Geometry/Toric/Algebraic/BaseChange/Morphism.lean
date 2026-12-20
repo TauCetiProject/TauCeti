@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
-public import TauCeti.Geometry.Toric.Algebraic.Fan.LeastCone
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
@@ -87,10 +86,10 @@ theorem faceAffineChartMap_comp_affineChartMap (f : FanHom Φ Ψ) (R : Type u) [
     faceAffineChartMap R Φ.lattice h ≫ f.affineChartMap R σ =
       f.affineChartMap R τ ≫ faceAffineChartMap R Ψ.lattice
         (f.leastCone_isFaceOf (τ := τ.val) (σ := σ.val) σ.property h) := by
-  unfold affineChartMap
-  rw [faceAffineChartMap_eq_coneChartMap, faceAffineChartMap_eq_coneChartMap,
-    coneChartMap_comp, coneChartMap_comp]
-  simp only [AddMonoidHom.comp_id, AddMonoidHom.id_comp, LinearMap.comp_id, LinearMap.id_comp]
+  exact faceAffineChartMap_comp_coneChartMap R Φ.lattice Ψ.lattice h
+    (f.leastCone_isFaceOf (τ := τ.val) (σ := σ.val) σ.property h)
+    f.latticeMap f.realMap f.map_lattice (f.mapsTo_leastCone σ.property)
+    (f.mapsTo_leastCone τ.property)
 
 private theorem schemeMap_compat (f : FanHom Φ Ψ) (R : Type u) [CommRing R]
     {τ σ : Φ.cones} (h : τ ≤ σ) :
