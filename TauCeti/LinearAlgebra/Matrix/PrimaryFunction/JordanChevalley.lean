@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
 # Generalized-eigenspace evaluation and the multiplicative Jordan decomposition
@@ -30,6 +31,26 @@ theorem semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace {K n : Type*}
   mem_eigenspace_iff.mp <| (isFinitelySemisimple_iff_isSemisimple.mpr
     (isSemisimple_semisimplePart C)).maxGenEigenspace_eq_eigenspace μ ▸
     ((maxGenEigenspace_semisimplePart C μ).symm ▸ hv)
+
+/-- Transposition preserves the agreement of generalized eigenspaces of an invertible
+matrix and its semisimple part. -/
+theorem maxGenEigenspace_transpose_semisimplePart {K n : Type*} [Field K] [PerfectField K]
+    [Fintype n] [DecidableEq n] (C : GL n K) (μ : K) :
+    maxGenEigenspace (C.semisimplePart : Matrix n n K)ᵀ.mulVecLin μ =
+      maxGenEigenspace (C : Matrix n n K)ᵀ.mulVecLin μ := by
+  have h1 : (C.semisimplePart : Matrix n n K)ᵀ =
+      ((((GeneralLinearGroup.inverseTranspose C).semisimplePart)⁻¹ : GL n K) : Matrix n n K) := by
+    rw [GeneralLinearGroup.semisimplePart_inverseTranspose,
+      GeneralLinearGroup.coe_inv_inverseTranspose]
+  have h2 : (C : Matrix n n K)ᵀ =
+      (((GeneralLinearGroup.inverseTranspose C)⁻¹ : GL n K) : Matrix n n K) :=
+    (GeneralLinearGroup.coe_inv_inverseTranspose C).symm
+  rw [h1, h2, maxGenEigenspace, maxGenEigenspace, ← GeneralLinearGroup.coe_toLin,
+    ← GeneralLinearGroup.coe_toLin, map_inv, map_inv, ← inv_inv μ,
+    LinearMap.GeneralLinearGroup.genEigenspace_inv,
+    LinearMap.GeneralLinearGroup.genEigenspace_inv,
+    GeneralLinearGroup.coe_toLin, GeneralLinearGroup.coe_toLin]
+  exact GeneralLinearGroup.maxGenEigenspace_semisimplePart _ _
 
 
 /-- Evaluating a function on the generalized eigenspaces of the semisimple part of an

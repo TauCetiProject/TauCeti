@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Multiplicati
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JordanChevalley
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -178,7 +177,7 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
       subst hv
       ext i
       simp
-    · simpa only [qCharOrZero, hμ, ↓reduceDIte, Units.mk0] using h (Units.mk0 μ hμ) v hv
+    · simpa only [← qCharOrZero_coe, Units.val_mk0] using h (Units.mk0 μ hμ) v hv
 
 /-- The semisimple factor for the identity matrix is the identity matrix. -/
 @[simp]
@@ -316,20 +315,20 @@ theorem constantFundamentalSolution_def (C : GL n ℂ) :
       constantSemisimpleSolution q hq C * constantUnipotentSolution q hq C :=
   (rfl)
 
+private theorem commute_scalarOn_constantUnipotentSolution (C : GL n ℂ) {A : Matrix n n ℂ}
+    (h : Commute (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)) A) (φ : ℂ → 𝓜) :
+    Commute (A.scalarOn φ) (constantUnipotentSolution q hq C : Matrix n n 𝓜) := by
+  rw [coe_constantUnipotentSolution]
+  exact (commute_smul_matrix (Matrix.commute_map_scalarOn h φ).symm
+    (qLogFun q hq)).nilpotentExp_right
+
 /-- The semisimple and unipotent factors of `constantFundamentalSolution` commute. -/
 theorem commute_constantSemisimpleSolution_constantUnipotentSolution (C : GL n ℂ) :
     Commute (constantSemisimpleSolution q hq C) (constantUnipotentSolution q hq C) := by
   apply Units.ext
-  have h1 : Commute ((constantSemisimpleSolution q hq C : Matrix n n 𝓜))
-      ((IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)) := by
-    rw [coe_constantSemisimpleSolution]
-    exact (Matrix.commute_map_scalarOn
-      (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm _).symm
-  have h2 : Commute ((constantSemisimpleSolution q hq C : Matrix n n 𝓜))
-      (qLogFun q hq • (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)) :=
-    commute_smul_matrix h1 (qLogFun q hq)
-  rw [Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
-  exact h2.nilpotentExp_right
+  rw [Units.val_mul, Units.val_mul, coe_constantSemisimpleSolution]
+  exact commute_scalarOn_constantUnipotentSolution q hq C
+    (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm _
 
 /-- `constantFundamentalSolution q hq C` solves `σ_q E_C = C E_C`. -/
 @[simp]
@@ -684,6 +683,14 @@ theorem kroneckerHom_constantFundamentalSolution (C : GL m ℂ) (D : GL n ℂ) :
           constantTensorEllipticFactor q hq C D := by
           rw [mul_assoc, hcomm_u.symm.eq, ← mul_assoc, constantFundamentalSolution_def]
 
+/-- A right comparison factor between solutions of the same system is elliptic. -/
+theorem map_rescale_eq_of_mul {A Y F : GL n 𝓜}
+    (hY : GeneralLinearGroup.map (rescale q) Y = A * Y)
+    (hF : GeneralLinearGroup.map (rescale q) (Y * F) = A * (Y * F)) :
+    GeneralLinearGroup.map (rescale q) F = F := by
+  rw [map_mul, hY, mul_assoc] at hF
+  exact mul_left_cancel (mul_left_cancel hF)
+
 /-- The tensor elliptic comparison factor is fixed by `rescale q`. -/
 @[simp]
 theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
@@ -703,8 +710,8 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
     congr 1
     rw [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_eq_unitsMap,
       GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
-  rw [kroneckerHom_constantFundamentalSolution, map_mul, h1, mul_assoc] at h2
-  exact mul_left_cancel (mul_left_cancel h2)
+  rw [kroneckerHom_constantFundamentalSolution] at h2
+  exact map_rescale_eq_of_mul q h1 h2
 
 /-- The tensor elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
@@ -761,21 +768,7 @@ theorem coe_constantDualEllipticFactor_mulVec_of_mem_maxGenEigenspace (C : GL n 
     {w : n → ℂ} (hw : w ∈ maxGenEigenspace (C : Matrix n n ℂ)ᵀ.mulVecLin (c : ℂ)) :
     (constantDualEllipticFactor q hq C : Matrix n n 𝓜) *ᵥ (algebraMap ℂ 𝓜 ∘ w) =
       qCharEllipticFactorFun q hq c c⁻¹ • (algebraMap ℂ 𝓜 ∘ w) := by
-  have hgen : maxGenEigenspace (C.semisimplePart : Matrix n n ℂ)ᵀ.mulVecLin (c : ℂ) =
-      maxGenEigenspace (C : Matrix n n ℂ)ᵀ.mulVecLin (c : ℂ) := by
-    have h1 : (C.semisimplePart : Matrix n n ℂ)ᵀ =
-        ((((GeneralLinearGroup.inverseTranspose C).semisimplePart)⁻¹ : GL n ℂ) : Matrix n n ℂ) := by
-      rw [GeneralLinearGroup.semisimplePart_inverseTranspose,
-        GeneralLinearGroup.coe_inv_inverseTranspose]
-    have h2 : (C : Matrix n n ℂ)ᵀ =
-        (((GeneralLinearGroup.inverseTranspose C)⁻¹ : GL n ℂ) : Matrix n n ℂ) :=
-      (GeneralLinearGroup.coe_inv_inverseTranspose C).symm
-    rw [h1, h2, maxGenEigenspace, maxGenEigenspace, ← GeneralLinearGroup.coe_toLin,
-      ← GeneralLinearGroup.coe_toLin, map_inv, map_inv, ← inv_inv (c : ℂ),
-      LinearMap.GeneralLinearGroup.genEigenspace_inv,
-      LinearMap.GeneralLinearGroup.genEigenspace_inv,
-      GeneralLinearGroup.coe_toLin, GeneralLinearGroup.coe_toLin]
-    exact GeneralLinearGroup.maxGenEigenspace_semisimplePart _ _
+  have hgen := C.maxGenEigenspace_transpose_semisimplePart (c : ℂ)
   rw [coe_constantDualEllipticFactor_eq_scalarOn,
     Matrix.scalarOn_mulVec_of_mem_maxGenEigenspace (iSup_maxGenEigenspace_eq_top _) _
       (hgen.symm ▸ hw)]
@@ -820,20 +813,8 @@ private theorem commute_unipotent_constantDualEllipticFactor (C : GL n ℂ) :
       Matrix.transpose_neg]
     exact (Matrix.commute_transpose_iff.mpr
       (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm).neg_left
-  have h1 : Commute
-      ((IsNilpotent.log ((GeneralLinearGroup.inverseTranspose C).unipotentPart : Matrix n n ℂ)).map
-        (algebraMap ℂ 𝓜))
-      (constantDualEllipticFactor q hq C : Matrix n n 𝓜) := by
-    rw [coe_constantDualEllipticFactor_eq_scalarOn]
-    exact Matrix.commute_map_scalarOn hcomm_log _
-  have h2 : Commute
-      (constantDualEllipticFactor q hq C : Matrix n n 𝓜)
-      (qLogFun q hq • (IsNilpotent.log
-        ((GeneralLinearGroup.inverseTranspose C).unipotentPart : Matrix n n ℂ)).map
-        (algebraMap ℂ 𝓜)) :=
-    commute_smul_matrix h1.symm (qLogFun q hq)
-  rw [Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
-  exact h2.nilpotentExp_right.symm
+  rw [Units.val_mul, Units.val_mul, coe_constantDualEllipticFactor_eq_scalarOn]
+  exact (commute_scalarOn_constantUnipotentSolution q hq _ hcomm_log _).symm
 
 /-- The dual elliptic comparison factor commutes with `E_{C⁻ᵀ}`. -/
 theorem commute_constantFundamentalSolution_inverseTranspose_constantDualEllipticFactor
@@ -887,8 +868,8 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       ← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution, map_mul,
       GeneralLinearGroup.map_eq_unitsMap, ← GeneralLinearGroup.map_inverseTranspose,
       ← GeneralLinearGroup.map_eq_unitsMap]
-  rw [constantFundamentalSolution_inverseTranspose, map_mul, h2, mul_assoc] at h1
-  exact mul_left_cancel (mul_left_cancel h1)
+  rw [constantFundamentalSolution_inverseTranspose] at h1
+  exact map_rescale_eq_of_mul q h2 h1
 
 /-- The dual elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
