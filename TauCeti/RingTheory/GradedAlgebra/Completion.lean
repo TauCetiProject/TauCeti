@@ -259,6 +259,13 @@ theorem coeff_toGradedCompletion (a : A) (n : ℕ) :
     coeff n (toGradedCompletion 𝒜 a : PowerSeries A) = (decompose 𝒜 a n : A) := by
   rw [coe_toGradedCompletion_apply, coeff_gradedComponentSeries]
 
+variable {𝒜} in
+/-- The image in the completion of an element homogeneous of degree `i` has no term of degree
+`n ≠ i`. -/
+theorem coeff_toGradedCompletion_of_mem_ne {a : A} {i n : ℕ} (ha : a ∈ 𝒜 i) (h : i ≠ n) :
+    coeff n (toGradedCompletion 𝒜 a : PowerSeries A) = 0 := by
+  rw [coeff_toGradedCompletion, decompose_of_mem_ne 𝒜 ha h]
+
 /-! ### Truncations -/
 
 variable {𝒜} in
