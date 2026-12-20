@@ -34,7 +34,9 @@ additive preprojective algebra of every orientation thereof.
 
 The functional is the signless necklace functional `TauCeti.signlessNecklaceFunctional` of this
 weight, which descends to the cyclic quotient once the weight satisfies the signless necklace
-relations (`TauCeti.IsSignlessNecklaceWeight`).
+relations (`TauCeti.IsSignlessNecklaceWeight`). The cycle-weight construction and the
+noncommutator proof follow the characteristic-five `E₈` formalization in
+`TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.TypeE.CharacteristicFive`.
 
 ## References
 
@@ -156,14 +158,11 @@ private theorem e6Weight_backtrack (v a b c : Fin 6)
   · exact e6Weight_backtrack_4 a b c ha hb hc hd
   · exact e6Weight_backtrack_5 a b c ha hb hc hd
 
-/-- The necklace weights of the closed walks `v, a, b, c, v, w` over the neighbours `w` of `v`
+/-- The necklace weights of the closed walks `v, w, v, a, b, c` over the neighbours `w` of `v`
 sum to zero. -/
 private theorem e6Weight_sum_neighborSet (v a b c : Fin 6) [Fintype ((G).neighborSet v)]
     (ha : (G).Adj v a) (hb : (G).Adj a b) (hc : (G).Adj b c) (hd : (G).Adj c v) :
-    ∑ w : (G).neighborSet v, e6Weight [v, a, b, c, v, (w : Fin 6)] = 0 := by
-  have hrot (w : Fin 6) : e6Weight [v, a, b, c, v, w] = e6Weight [v, w, v, a, b, c] :=
-    e6Weight_rotated (List.isRotated_append (l := [v, a, b, c]) (l' := [v, w]))
-  simp_rw [hrot]
+    ∑ w : (G).neighborSet v, e6Weight [v, (w : Fin 6), v, a, b, c] = 0 := by
   have h := e6Weight_backtrack v a b c ha hb hc hd
   rw [← Finset.sum_filter, Finset.sum_subtype _
     (p := (· ∈ (G).neighborSet v)) (fun w => by simp)] at h
@@ -201,10 +200,7 @@ private theorem isSignlessNecklaceWeight_e6W :
       simp only [List.cons_append, List.nil_append, List.isChain_cons_cons,
         List.isChain_singleton, and_true] at hL
       obtain ⟨ha, hb, hc, hd⟩ := hL
-      have hrot (w : Fin 6) : e6Weight [v', w, v', a, b, c] = e6Weight [v', a, b, c, v', w] :=
-        e6Weight_rotated (List.isRotated_append (l := [v', w]) (l' := [v', a, b, c]))
-      simp only [e6W_coe, ← map_sum, hrot, e6Weight_sum_neighborSet v' a b c ha hb hc hd,
-        map_zero]
+      simp only [e6W_coe, ← map_sum, e6Weight_sum_neighborSet v' a b c ha hb hc hd, map_zero]
   · have hzero (w : Fin 6) : e6Weight (v :: w :: L) = 0 :=
       e6Weight_eq_zero_of_length (by simp only [List.length_cons]; omega)
     simp [e6W_coe, hzero]
