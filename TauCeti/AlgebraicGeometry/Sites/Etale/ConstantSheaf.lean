@@ -586,9 +586,14 @@ theorem constantSheafAbIsoEtaleLocallyConstantGrpSheaf_hom_toSheafify
         ((toSheafify S.smallEtaleTopology ((Functor.const _).obj (AddCommGrpCat.of A))).app U
           a)))) =
       LocallyConstant.const U.unop.left (Multiplicative.ofAdd a) := by
-  simp [constantSheafAbIsoEtaleLocallyConstantGrpSheaf]
-  -- Mapping a constant function is definitionally constant at the mapped value.
-  rfl
+  simp only [constantSheafAbIsoEtaleLocallyConstantGrpSheaf, Iso.trans_hom, Functor.mapIso_hom,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, GrpCat.hom_comp, MonoidHom.coe_comp,
+    Function.comp_apply, abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv,
+    toAdd_ofAdd, constantSheafAbIsoEtaleLocallyConstantAbSheaf_hom_toSheafify,
+    etaleLocallyConstantAbSheafToGrpSheafIso_hom_app]
+  refine LocallyConstant.ext fun _ ↦ ?_
+  simp only [LocallyConstant.map_apply, Function.comp_apply, LocallyConstant.coe_const,
+    Function.const_apply]
 
 /-- The inverse comparison sends the constant function with value `ofAdd a` to the class
 of `a` in the underlying group sheaf. -/
