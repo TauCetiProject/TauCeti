@@ -46,7 +46,7 @@ instance instAddCommGroupSquareReverseDual {R : Type*} [CommRing R]
 
 /-- Pair the reversed square with the original square by matching middle vertices. -/
 def pairing (i j : ι) : Square R (reverseDual R V) j i →ₗ[R] Dual R (Square R V i j) :=
-  DirectSum.pairing (M := fun x => V x j ⊗[R] V i x)
+  TauCeti.DirectSum.pairing (M := fun x => V x j ⊗[R] V i x)
     (N := fun x => Dual R (V i x) ⊗[R] Dual R (V x j)) fun x =>
       dualDistrib R (V x j) (V i x) ∘ₗ (TensorProduct.comm R _ _).toLinearMap
 
@@ -57,7 +57,7 @@ theorem pairing_path (z : Square R (reverseDual R V) j i) (x : ι)
     pairing R V i j z (path R x a b) =
       dualDistrib R (V x j) (V i x) (TensorProduct.comm R _ _ (z x)) (a ⊗ₜ[R] b) := by
   classical
-  rw [pairing, path_eq_lof, DirectSum.pairing_lof, LinearMap.comp_apply,
+  rw [pairing, path_eq_lof, TauCeti.DirectSum.pairing_lof, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap]
 
 @[simp]
@@ -81,7 +81,7 @@ variable {R}
 in particular over a field without dimension or support assumptions. -/
 theorem pairing_injective [∀ x, Module.Free R (Dual R (V i x))] :
     Function.Injective (pairing R V i j) :=
-  DirectSum.pairing_injective _ fun _ =>
+  TauCeti.DirectSum.pairing_injective _ fun _ =>
     dualDistrib_injective.comp (TensorProduct.comm R _ _).injective
 
 variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
@@ -93,12 +93,12 @@ private theorem block_bijective (x : ι) :
 
 /-- Finite projectivity of the last arrows suffices for injectivity without a support bound. -/
 theorem pairing_injective_of_finite_projective : Function.Injective (pairing R V i j) :=
-  DirectSum.pairing_injective _ fun x => (block_bijective x).1
+  TauCeti.DirectSum.pairing_injective _ fun x => (block_bijective x).1
 
 /-- With finite projective last arrows, finite middle support makes the pairing surjective. -/
 theorem pairing_surjective (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
     Function.Surjective (pairing R V i j) :=
-  DirectSum.pairing_surjective _ (fun x => (block_bijective x).2) h
+  TauCeti.DirectSum.pairing_surjective _ (fun x => (block_bijective x).2) h
 
 /-- The order-reversing comparison for a locally finite square. -/
 def pairingEquiv (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :

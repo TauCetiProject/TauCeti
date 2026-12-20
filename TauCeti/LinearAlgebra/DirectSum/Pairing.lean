@@ -18,9 +18,9 @@ summand suffices when only finitely many target modules are nontrivial.
 
 public section
 
-open Module
+open DirectSum Module
 
-namespace DirectSum
+namespace TauCeti.DirectSum
 
 noncomputable section
 
@@ -99,4 +99,4 @@ theorem pairing_surjective (hp : ∀ i, Function.Surjective (p i))
 
 end
 
-end DirectSum
+end TauCeti.DirectSum
