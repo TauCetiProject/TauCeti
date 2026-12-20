@@ -93,8 +93,7 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hQ := posSemidef_inv_sub_coarse hG
   set A := H.A (ℓ + 1)
   set Q := A⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ
-  have hS : H.smoother (ℓ + 1) = 1 - (‖A‖⁻¹ : ℝ) • A := by
-    rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
+  have hS : H.smoother (ℓ + 1) = 1 - (‖A‖⁻¹ : ℝ) • A := H.smoother_eq_one_sub_smul hN
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
   have hRR : (CFC.sqrt Q)ᴴ * CFC.sqrt Q = Q := by
     rw [← star_eq_conjTranspose, (CFC.sqrt_nonneg Q).star_eq]

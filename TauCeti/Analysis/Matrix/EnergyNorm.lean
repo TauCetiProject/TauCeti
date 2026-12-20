@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The energy norm of a matrix
@@ -55,8 +56,11 @@ the minimiser.
   `‖A^{1/2} v‖`.
 * `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_eq_l2_opNorm`: for positive
   definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
-* `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
-  `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
+* `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`,
+  `Matrix.PosDef.energyOpNorm_pow_le`: for positive definite `A`, the energy operator norm is
+  submultiplicative, satisfies the triangle inequality and bounds powers.
+* `Matrix.PosDef.energyOpNorm_eq_l2_opNorm_of_commute`: for positive definite `A`, a matrix
+  commuting with `A` has energy operator norm equal to its spectral norm.
 -/
 
 public section
@@ -296,6 +300,24 @@ theorem PosDef.energyOpNorm_add_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M N 
   rw [add_mulVec, add_mul]
   exact (hA.posSemidef.energyNorm_add_le _ _).trans
     (add_le_add (hA.energyNorm_mulVec_le M v) (hA.energyNorm_mulVec_le N v))
+
+/-- The energy operator norm of a matrix power is at most the power of the energy operator norm,
+including for the zeroth power. -/
+theorem PosDef.energyOpNorm_pow_le {A : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (M : Matrix ι ι 𝕜) (k : ℕ) : energyOpNorm A (M ^ k) ≤ energyOpNorm A M ^ k := by
+  induction k with
+  | zero => simpa using energyOpNorm_one_le A
+  | succ k ih =>
+    rw [pow_succ, pow_succ]
+    exact (hA.energyOpNorm_mul_le _ _).trans
+      (mul_le_mul_of_nonneg_right ih (energyOpNorm_nonneg _ _))
+
+/-- For positive definite `A`, a matrix commuting with `A` has energy operator norm equal to its
+spectral norm. -/
+theorem PosDef.energyOpNorm_eq_l2_opNorm_of_commute {A M : Matrix ι ι 𝕜} (hA : A.PosDef)
+    (h : Commute A M) : energyOpNorm A M = ‖M‖ := by
+  rw [hA.energyOpNorm_eq_l2_opNorm, h.cfcSqrt.eq, Matrix.mul_assoc,
+    Matrix.mul_nonsing_inv _ hA.isUnit_det_sqrt, Matrix.mul_one]
 
 end EnergyOpNorm
 

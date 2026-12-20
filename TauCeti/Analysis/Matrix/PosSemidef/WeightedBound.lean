@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 
@@ -45,8 +44,7 @@ theorem PosDef.posSemidef_smul_inv_sub_of_norm_mul_le {W B : Matrix n n 𝕜}
   have hS := isHermitian_sqrt_mul_mul_sqrt W hB
   have hle : CFC.conjSqrt W B ≤ c • (1 : Matrix n n 𝕜) := by
     rw [CFC.conjSqrt_apply, Matrix.le_iff]
-    exact (hS.posSemidef_smul_one_sub_iff c).2 fun i =>
-      (Real.le_norm_self _).trans ((hS.norm_eigenvalues₀_le_l2_opNorm i).trans hnorm)
+    exact hS.posSemidef_smul_one_sub_of_l2_opNorm_le hnorm
   have hWi := hW.isStrictlyPositive.ringInverse
   have h := CFC.conjSqrt_le_conjSqrt (c := Ring.inverse W) hle
   rw [CFC.conjSqrt_ringInverse_conjSqrt W B hW.isStrictlyPositive, map_smul,

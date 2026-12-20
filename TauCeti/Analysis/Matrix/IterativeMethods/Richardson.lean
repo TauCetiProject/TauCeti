@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -254,8 +253,7 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*}
   have hX0 : X.PosSemidef := hA.smul (inv_nonneg.2 (norm_nonneg _))
   have hX1 : (1 - X).PosSemidef := by
     have hle : (‖A‖ • (1 : Matrix n n 𝕜) - A).PosSemidef :=
-      (hA.isHermitian.posSemidef_smul_one_sub_iff ‖A‖).2 fun i ↦
-        (Real.le_norm_self _).trans (hA.isHermitian.norm_eigenvalues₀_le_l2_opNorm i)
+      hA.isHermitian.posSemidef_smul_one_sub_of_l2_opNorm_le le_rfl
     have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix n n 𝕜) - A) := by
       rw [smul_sub, inv_smul_smul₀ h0]
     rw [h1X]
