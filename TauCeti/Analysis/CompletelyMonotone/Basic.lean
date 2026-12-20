@@ -69,7 +69,7 @@ point `0`); on the open half-line it agrees with the ordinary iterated derivativ
 * `TauCeti.IsCompletelyMonotoneOnIoi`: the open-half-line analogue, using ordinary iterated
   derivatives on `(0, ∞)`.
 * `TauCeti.IsCompletelyMonotoneOnIoi.convexOn`: a completely monotone function on `(0, ∞)` is
-  convex there.
+  convex there. `TauCeti.IsContinuousCompletelyMonotoneOnIoi.convexOn` is the version on `[0, ∞)`.
 * `TauCeti.isCompletelyMonotoneOnIoi_of_forall_comp_add_const`: complete monotonicity on
   `(0, ∞)` can be checked on the positive translates of a function, the converse of
   `TauCeti.IsCompletelyMonotoneOnIoi.isCompletelyMonotone_comp_add_const`.
@@ -547,6 +547,17 @@ lemma nonneg_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) : 0 ≤ f 0 :=
 lemma le_apply_zero (hf : IsContinuousCompletelyMonotoneOnIoi f) {t : ℝ} (ht : 0 ≤ t) : f t ≤ f 0 :=
   hf.antitoneOn (mem_Ici.mpr le_rfl) (mem_Ici.mpr ht) ht
 
+/-- A closed-half-line completely monotone function is convex on `[0, ∞)`, the end point
+included. -/
+lemma convexOn (hf : IsContinuousCompletelyMonotoneOnIoi f) : ConvexOn ℝ (Ici 0) f := by
+  have h := hf.isCompletelyMonotoneOnIoi
+  have hd : ContDiffOn ℝ ∞ (deriv f) (Ioi 0) :=
+    h.contDiffOn.deriv_of_isOpen isOpen_Ioi (by simp)
+  refine convexOn_of_deriv2_nonneg (convex_Ici 0) hf.continuousOn ?_ ?_ ?_ <;> rw [interior_Ici]
+  · exact h.contDiffOn.differentiableOn (by simp)
+  · exact hd.differentiableOn (by simp)
+  · intro x hx
+    simpa [iteratedDeriv_eq_iterate] using h.neg_one_pow_mul_iteratedDeriv_nonneg 2 hx
 
 /-- Closed-half-line complete monotonicity is determined by values on `[0, ∞)`. -/
 lemma congr (hf : IsContinuousCompletelyMonotoneOnIoi f) (h : EqOn g f (Ici 0)) :

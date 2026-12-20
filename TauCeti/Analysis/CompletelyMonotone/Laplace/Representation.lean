@@ -44,6 +44,8 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 * `TauCeti.isContinuousCompletelyMonotoneOnIoi_laplaceTransform`,
   `TauCeti.isCompletelyMonotone_laplaceTransform_of_moments`: the easy direction of the
   representation theorem, in the closed-half-line and all-moments forms.
+* `TauCeti.isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul`: the same for a mixture of
+  decaying exponentials with a random rate on any finite measure space.
 * `TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`: finite measures are determined
   by their Laplace transforms at the natural numbers.
 
@@ -487,6 +489,19 @@ theorem isContinuousCompletelyMonotoneOnIoi_laplaceTransform
   isContinuousCompletelyMonotoneOnIoi_iff.mpr
     ⟨continuousOn_Ici_laplaceTransform μ,
       isCompletelyMonotoneOnIoi_laplaceTransform μ fun _ ht => integrable_exp_neg_mul μ ht.le⟩
+
+/-- A mixture of the exponentials `t ↦ exp (-(t * r))` with a nonnegative random rate `r` is
+completely monotone on the closed half-line: it is the Laplace transform of the law of `r`. -/
+theorem isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul {α : Type*}
+    {mα : MeasurableSpace α} {μ : Measure α} [IsFiniteMeasure μ] {r : α → ℝ}
+    (hr : AEMeasurable r μ) (h0 : 0 ≤ᵐ[μ] r) :
+    IsContinuousCompletelyMonotoneOnIoi fun t ↦ ∫ x, Real.exp (-(t * r x)) ∂μ := by
+  refine (isContinuousCompletelyMonotoneOnIoi_laplaceTransform
+    (μ.map fun x ↦ (r x).toNNReal)).congr fun t _ ↦ ?_
+  rw [laplaceTransform_apply, integral_map hr.real_toNNReal
+    (by fun_prop : Continuous fun y : ℝ≥0 ↦ Real.exp (-(t * (y : ℝ)))).aestronglyMeasurable]
+  refine integral_congr_ae (h0.mono fun x hx ↦ ?_)
+  simp only [Real.coe_toNNReal _ hx]
 
 /-- Strong easy direction: with all moments finite, the Laplace transform satisfies the existing
 `IsCompletelyMonotone` predicate using derivatives within `[0, ∞)`. -/
