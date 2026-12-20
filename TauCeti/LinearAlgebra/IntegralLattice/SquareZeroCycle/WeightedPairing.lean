@@ -29,6 +29,7 @@ The kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar`. When `L` is nondegenerate,
 the image of `E` under `c` is `sℤ / nℤ`.
 `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)` of cardinality `n / s ^ 2`.
+The explicit cyclic quotient is given by `dualQuotRangeNegToDualEquivSpanQuot`.
 
 ## References
 
@@ -322,13 +323,16 @@ theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenera
 
 /-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
   is `(n / s)ℤ / nℤ`. -/
-theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultiples
+theorem map_isotropicQuotientSaturation_weightedPairing_eq_span
     [L.IsNondegenerate] :
-    (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup =
-      AddSubgroup.zmultiples ((n / C.saturationIndex : ℕ) : ZMod n) :=
-  AddSubgroup.eq_zmultiples_of_natCard_zmod
-    (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
-    C.natCard_map_isotropicQuotientSaturation_weightedPairing
+    C.isotropicQuotientSaturation.map C.weightedPairing =
+      ℤ ∙ ((n / C.saturationIndex : ℕ) : ZMod n) := by
+  apply Submodule.toAddSubgroup_injective
+  rw [Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
+  exact
+    AddSubgroup.eq_zmultiples_of_natCard_zmod
+      (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup
+      C.natCard_map_isotropicQuotientSaturation_weightedPairing
 
 /-- The weighted pairing factors through restriction of characters from the saturation. -/
 theorem weightedPairing_eq_comp_dualMap :
@@ -366,10 +370,11 @@ theorem natCard_range_weightedPairing [L.IsNondegenerate]
 
 /-- For nondegenerate `L` and surjective restriction to the dual of the saturation,
 the image is `sℤ / nℤ`. -/
-theorem range_weightedPairing_toAddSubgroup_eq_zmultiples [L.IsNondegenerate]
+theorem range_weightedPairing_eq_span [L.IsNondegenerate]
     (hE : Function.Surjective ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype)) :
-    (LinearMap.range C.weightedPairing).toAddSubgroup =
-      AddSubgroup.zmultiples ((C.saturationIndex : ℕ) : ZMod n) := by
+    LinearMap.range C.weightedPairing = ℤ ∙ (C.saturationIndex : ZMod n) := by
+  apply Submodule.toAddSubgroup_injective
+  rw [Submodule.span_singleton_toAddSubgroup_eq_zmultiples]
   have h := AddSubgroup.eq_zmultiples_of_natCard_zmod
     (LinearMap.range C.weightedPairing).toAddSubgroup
     (C.natCard_range_weightedPairing hE)
@@ -411,6 +416,22 @@ to the class of `c(w)`. -/
       (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by
   exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
+
+/-- For nondegenerate `L` and unimodular `E`, the discriminant group of the orthogonal
+complement is the quotient of the multiples of `s` by the multiples of `n / s` in `ZMod n`. -/
+noncomputable def dualQuotRangeNegToDualEquivSpanQuot [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) :
+    (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) ≃ₗ[ℤ]
+      ((ℤ ∙ (C.saturationIndex : ZMod n)) ⧸
+        (ℤ ∙ ((n / C.saturationIndex : ℕ) : ZMod n)).submoduleOf
+          (ℤ ∙ (C.saturationIndex : ZMod n))) := by
+  rw [← C.range_weightedPairing_eq_span
+    (C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE)]
+  exact (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
+    (C.negPairingOnOrthogonal_surjective hE)).trans
+      (Submodule.quotEquivOfEq _ _ (by
+        rw [C.map_isotropicQuotientSaturation_weightedPairing_eq_span]))
+
 
 /-- For nondegenerate `L` and unimodular `E`, `[R^* : b(R)] = n / s ^ 2`. -/
 theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]

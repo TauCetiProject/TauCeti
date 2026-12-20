@@ -301,9 +301,9 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
     E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj,
     ← Submodule.cardQuot_apply, Submodule.cardQuot, Submodule.map_toAddSubgroup,
     AddSubgroup.index_map, mul_comm]
-  have hrange : (E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range.index =
-      (E'.restrict S).discriminant := hdisc
-  rw [hrange]
+  rw [LinearMap.range_toAddSubgroup] at hdisc
+  -- AddSubgroup.index_map uses the coerced hom, whereas range_toAddSubgroup uses toAddMonoidHom.
+  erw [hdisc]
   by_cases hnd : (E'.restrict S).form.Nondegenerate
   · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
     rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
