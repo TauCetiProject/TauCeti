@@ -46,6 +46,8 @@ element of `A`, `Ω[X] = Ω` in `Λ̂_A`.
   are those of `x[g]`, for any symmetric function `x` with the same terms as `f` in these degrees.
 * `TauCeti.CompletedSymmetricFunction.plethysm_toGradedCompletion`: the plethysm of `Λ̂_R` extends
   the plethysm of symmetric functions.
+* `TauCeti.CompletedSymmetricFunction.coeff_plethysm_toGradedCompletion_of_mem_one`: for `a ∈ B`
+  homogeneous of degree `1`, the term of degree `d` of `f[a]` is `f_d[a]`.
 * `TauCeti.CompletedSymmetricFunction.coeff_plethysticExp`: the term of degree `d` of `Ω[g]` is
   the sum over `n ≤ d` of the terms of degree `d` of `hₙ[g]`.
 * `TauCeti.CompletedSymmetricFunction.plethysm_stablePsum_one`,
@@ -210,8 +212,7 @@ theorem coeff_plethysm_toGradedCompletion_of_mem_one {a : B} (ha : a ∈ ℬ 1)
     simpa using SymmetricFunction.plethysm_mem_graded ℬ (i := 1)
       (fun k hk => by simpa using hΛ k hk 1 a ha) ((mem_gradedCompletion_iff _).1 f.property n)
   rw [coeff_plethysm, SymmetricFunction.plethysm_gradedCompletion_toGradedCompletion,
-    coeff_toGradedCompletion, trunc_apply, map_sum, decompose_sum, DirectSum.sum_apply,
-    AddSubmonoidClass.coe_finsetSum,
+    coeff_toGradedCompletion, trunc_apply, map_sum, DirectSum.coe_decompose_sum,
     Finset.sum_eq_single_of_mem d (Finset.mem_range.2 d.lt_succ_self) fun n _ hn =>
       decompose_of_mem_ne ℬ (hmem n) hn]
   exact decompose_of_mem_same ℬ (hmem d)
