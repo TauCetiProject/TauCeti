@@ -110,11 +110,6 @@ private def dualElement [DecidableEq n] (q : ℝ≥0) (x : CStarMatrix n n ℂ) 
     ((CStarMatrix.ofMatrix.symm x)ᴴ * CStarMatrix.ofMatrix.symm x) *
       (CStarMatrix.ofMatrix.symm x)ᴴ)
 
-/-- The spectrum of a matrix is finite, so every function is continuous on it. -/
-private theorem continuousOn_spectrum [DecidableEq n] (f : ℝ → ℝ) (A : Matrix n n ℂ) :
-    ContinuousOn f (spectrum ℝ A) :=
-  A.finite_real_spectrum.continuousOn f
-
 /-- `‖g(x⋆x) x⋆‖ₚ ^ p = ‖x‖_q ^ q`: indeed `u u⋆ = g(x⋆x) x⋆x g(x⋆x) = (x⋆x) ^ (q - 1)`, and
 `(q - 1) p = q`. -/
 private theorem matrixLpGauge_dualElement_rpow [DecidableEq n] {p q : ℝ≥0}
@@ -134,12 +129,13 @@ private theorem matrixLpGauge_dualElement_rpow [DecidableEq n] {p q : ℝ≥0}
       cfc (fun t ↦ g t * t * g t) (Mᴴ * M) := by
     rw [star_star, CStarMatrix.ofMatrix_symm_mul, CStarMatrix.ofMatrix_symm_star, hu,
       Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, hG,
-      cfc_mul_id_mul g _ (continuousOn_spectrum _ _) hH, Matrix.mul_assoc, Matrix.mul_assoc,
-      Matrix.mul_assoc]
+      cfc_mul_id_mul g _ ((Mᴴ * M).finite_real_spectrum.continuousOn _) hH, Matrix.mul_assoc,
+      Matrix.mul_assoc, Matrix.mul_assoc]
   rw [← matrixLpGauge_star, matrixLpGauge_rpow_eq_re_trace_cfc hpq.pos,
     matrixLpGauge_rpow_eq_re_trace_cfc hpq.symm.pos, huu, CStarMatrix.ofMatrix_symm_mul,
     CStarMatrix.ofMatrix_symm_star, ← cfc_comp' _ _ _
-      (((Mᴴ * M).finite_real_spectrum.image _).continuousOn _) (continuousOn_spectrum _ _)]
+      (((Mᴴ * M).finite_real_spectrum.image _).continuousOn _)
+      ((Mᴴ * M).finite_real_spectrum.continuousOn _)]
   refine congrArg (fun A : Matrix n n ℂ ↦ A.trace.re)
     (cfc_congr_of_nonneg (Matrix.posSemidef_conjTranspose_mul_self M).nonneg ?_ fun t ht ↦ ?_)
   · simp [g, Real.zero_rpow (div_pos (NNReal.coe_pos.mpr hpq.pos) two_pos).ne',
@@ -157,7 +153,7 @@ private theorem re_trace_dualElement_mul [DecidableEq n] {q : ℝ≥0} (hq : 0 <
   set M := CStarMatrix.ofMatrix.symm x
   have hmul : cfc (fun t : ℝ ↦ t ^ (((q : ℝ) - 2) / 2)) (Mᴴ * M) * (Mᴴ * M) =
       cfc (fun t : ℝ ↦ t ^ (((q : ℝ) - 2) / 2) * t) (Mᴴ * M) :=
-    (cfc_mul_id _ _ (continuousOn_spectrum _ _)
+    (cfc_mul_id _ _ ((Mᴴ * M).finite_real_spectrum.continuousOn _)
       (Matrix.posSemidef_conjTranspose_mul_self M).isHermitian.isSelfAdjoint).symm
   rw [CStarMatrix.ofMatrix_symm_mul, dualElement, Equiv.symm_apply_apply, Matrix.mul_assoc, hmul,
     matrixLpGauge_rpow_eq_re_trace_cfc hq, CStarMatrix.ofMatrix_symm_mul,
