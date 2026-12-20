@@ -121,12 +121,6 @@ underlying object of `V`, being the inverse of `Action.res_μ_hom`. -/
 theorem res_δ_hom (X Y : Action V H) : (δ (res V f) X Y).hom = 𝟙 (X.V ⊗ Y.V) :=
   (rfl)
 
-omit [MonoidalCategory V] in
-/-- The underlying morphism of the component of `Action.resCongr` at `X` is the identity. -/
-theorem resCongr_hom_app_hom {f f' : G →* H} (h : f = f') (X : Action V H) :
-    ((resCongr V h).hom.app X).hom = 𝟙 X.V :=
-  (rfl)
-
 /-! The isomorphisms `Action.resId`, `Action.resComp` and `Action.resCongr` have identities as
 underlying morphisms, like the structure maps of restriction. So each compatibility below is an
 equation between composites of identities. As in `Action.resMonoidal`, the `exact` restates it with
