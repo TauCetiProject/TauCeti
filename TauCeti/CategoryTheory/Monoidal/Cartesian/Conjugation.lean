@@ -31,7 +31,7 @@ elements `g` with `g * x * g⁻¹ = x ^ q` for a given tame generator `x`.
   action is `g • x = g * x * g⁻¹`.
 * `TauCeti.ConjSpace.pow`: the power maps, which are equivariant, with
   `TauCeti.ConjSpace.pow_comp_pow` for their composites.
-* `TauCeti.ConjSpace.mem_stabilizerPoints_iff`: stabilizers are centralizers.
+* `TauCeti.ConjSpace.mem_stabilizerPoints_iff_commute`: stabilizers are centralizers.
 * `TauCeti.ConjSpace.exists_orbitFiber_lift_iff`: orbit fibers are transporters for conjugation.
 
 ## References
@@ -144,7 +144,7 @@ section Global
 
 /-- **Stabilizers for conjugation are centralizers.** A generalized point of `G` stabilizes the
 global point `x` exactly when it commutes with `x`. -/
-theorem mem_stabilizerPoints_iff (x : 𝟙_ C ⟶ ConjSpace G) {T : C} (g : T ⟶ G) :
+theorem mem_stabilizerPoints_iff_commute (x : 𝟙_ C ⟶ ConjSpace G) {T : C} (g : T ⟶ G) :
     g ∈ stabilizerPoints G x T ↔ Commute g (toUnit T ≫ x ≫ (iso G).hom) := by
   rw [MulAction.mem_stabilizer_iff, ← cancel_mono (iso G).hom, smul_comp_iso_hom,
     mul_inv_eq_iff_eq_mul, Category.assoc]
