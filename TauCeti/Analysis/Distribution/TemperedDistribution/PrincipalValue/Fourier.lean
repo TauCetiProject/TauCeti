@@ -272,11 +272,13 @@ theorem fourier_toLp_indicator_Ici :
       ((Ici (0 : ℝ)).indicator fun _ ↦ (1 : ℂ)) : 𝓢'(ℝ, ℂ)) =
       (2⁻¹ : ℂ) • delta 0 + (2 * π * I)⁻¹ • principalValueInv := by
   have h2πI : (-(2 * π * I) : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-  rw [← inv_smul_smul₀ h2πI (Lp.toTemperedDistribution _),
-    ← fourier_invAddI0_eq_smul_toLp_indicator_Ici, FourierTransform.fourier_smul, invAddI0_def,
-    FourierTransform.fourier_sub, FourierTransform.fourier_sub, FourierTransform.fourier_smul,
-    FourierTransform.fourier_smul, fourier_fourier_principalValueInv, fourier_delta_zero,
-    ← fourierInv_delta_zero, FourierTransform.fourier_fourierInv_eq]
+  have hone : 𝓕 (volume : Measure ℝ).toTemperedDistribution = delta 0 := by
+    rw [← fourierInv_delta_zero, FourierTransform.fourier_fourierInv_eq]
+  have h := congrArg 𝓕 fourier_invAddI0_eq_smul_toLp_indicator_Ici
+  simp only [invAddI0_def, FourierTransform.fourier_sub, FourierTransform.fourier_smul,
+    fourier_fourier_principalValueInv, fourier_delta_zero, hone] at h
+  rw [← inv_smul_eq_iff₀ h2πI] at h
+  rw [← h]
   match_scalars <;> field_simp
 
 end TemperedDistribution

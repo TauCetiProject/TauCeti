@@ -205,11 +205,8 @@ against the restriction of `μ` to `s`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_indicator_one
     [SecondCountableTopology E] {s : Set E} (hs : MemLp (s.indicator fun _ ↦ (1 : ℂ)) p μ) :
     ((hs.toLp _ : Lp ℂ p μ) : 𝓢'(E, ℂ)) = (μ.restrict s).toTemperedDistribution := by
-  have hs' : NullMeasurableSet s μ := by
-    convert hs.aestronglyMeasurable.aemeasurable.nullMeasurableSet_preimage
-      (measurableSet_singleton 1)
-    ext x
-    by_cases hx : x ∈ s <;> simp [hx]
+  have hs' : NullMeasurableSet s μ :=
+    (aemeasurable_indicator_const_iff (1 : ℂ)).1 hs.aestronglyMeasurable.aemeasurable
   ext φ
   simp only [hs.toTemperedDistribution_toLp_apply, Measure.toTemperedDistribution_apply,
     ← integral_indicator₀ hs']
