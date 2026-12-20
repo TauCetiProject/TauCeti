@@ -58,18 +58,18 @@ theorem mem_scalarTorsionIdeal {x : A} :
     x ∈ scalarTorsionIdeal R A ↔ ∃ r : R⁰, r • x = 0 :=
   Submodule.mem_torsion_iff x
 
-/-- The scalar-torsion ideal is two-sided. -/
-instance isTwoSided_scalarTorsionIdeal : (scalarTorsionIdeal R A).IsTwoSided where
-  mul_mem_of_left b ha := by
-    obtain ⟨r, hr⟩ := mem_scalarTorsionIdeal.mp ha
-    exact mem_scalarTorsionIdeal.mpr ⟨r, by rw [← smul_mul_assoc, hr, zero_mul]⟩
-
 /-- The scalar submodule underlying the scalar-torsion ideal is the torsion submodule. -/
 @[simp]
 theorem restrictScalars_scalarTorsionIdeal :
     (scalarTorsionIdeal R A).restrictScalars R = Submodule.torsion R A := by
   ext
   simp
+
+/-- The scalar-torsion ideal is two-sided. -/
+instance isTwoSided_scalarTorsionIdeal : (scalarTorsionIdeal R A).IsTwoSided where
+  mul_mem_of_left b ha := by
+    rw [← Submodule.restrictScalars_mem R, restrictScalars_scalarTorsionIdeal] at ha ⊢
+    exact (LinearMap.mulRight R b).le_comap_torsion ha
 
 end Semiring
 
