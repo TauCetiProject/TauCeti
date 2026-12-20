@@ -15,6 +15,11 @@ Every unconditionally summable family has uniformly bounded finite subsums
 (`CauchySeq.exists_norm_sum_le`), without a completeness assumption. This supplies pointwise
 boundedness when applying the uniform boundedness principle to finite projection sums.
 
+An absolutely summable integer-indexed sequence vanishes along an arithmetic progression
+if its norms there are nondecreasing (`TauCeti.eq_zero_of_norm_le_step`), or if each norm is
+bounded by a geometrically decaying multiple of the following norm
+(`TauCeti.eq_zero_of_contracting_step`).
+
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
 is either the whole sum or zero, so it differs from `∑' i, u i` by at most `‖∑' i, u i‖ₑ`
 (`Set.Subsingleton.enorm_sum_sub_tsum_le`). Such a uniform bound on the partial sums is what

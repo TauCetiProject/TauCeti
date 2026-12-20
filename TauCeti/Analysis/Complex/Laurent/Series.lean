@@ -122,7 +122,7 @@ theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c :
   exact hs.unique hasSum_zero
 
 /-- A polynomial has a Laurent expansion with zero coefficients outside its degree range. -/
-lemma hasLaurentSeries_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
+lemma hasLaurentSeriesOnAnnulus_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
     HasLaurentSeriesOnAnnulus (fun z : ℂ ↦ ∑ k : Fin d, z ^ (k : ℕ) • y k)
       (fun n : ℤ ↦ if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0) 0 0 ⊤ := by
   refine hasLaurentSeriesOnAnnulus_of_hasSum fun z _ ↦ ?_

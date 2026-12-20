@@ -58,6 +58,10 @@ private noncomputable abbrev blockCoeffCLM {m n : Type*} [Fintype m] [Fintype n]
     (m → n → ℂ) →L[ℂ] (m → n → ℂ) :=
   (q : ℂ) ^ k • B.mulRightCLM m - A.mulLeftCLM n
 
+private theorem blockCoeffCLM_apply {m n : Type*} [Fintype m] [Fintype n]
+    (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ) (k : ℤ) (x : m → n → ℂ) :
+    blockCoeffCLM q A B k x = (q : ℂ) ^ k • B.mulRightCLM m x - A.mulLeftCLM n x := rfl
+
 private theorem bddAbove_norm_inverse_blockCoeffCLM_nat {m n : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {A : Matrix m m ℂ} (hA : IsUnit A)
     (B : Matrix n n ℂ) :
@@ -139,7 +143,7 @@ private theorem hasLaurentSeries_tsum_ringInverse_blockCoeffCLM {m n : Type*} [F
 
 /-- Rescaling the argument multiplies the coefficient of order `n` by `q ^ n`.
 The factor `z ^ d` on the left multiplication shifts its input to order `n - d`. -/
-theorem hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft
+theorem hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft
     {p r : Type*} [Fintype p] [Fintype r] (q : ℂˣ) (d : ℕ) (A : Matrix p p ℂ) (B : Matrix r r ℂ)
     (Xf : ℂ → (p → r → ℂ)) (a : ℤ → (p → r → ℂ)) (hX : HasLaurentSeriesOnAnnulus Xf a 0 0 ⊤) :
     HasLaurentSeriesOnAnnulus
@@ -201,7 +205,7 @@ theorem eqOn_of_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m
   have hL : HasLaurentSeriesOnAnnulus
       (fun z i j ↦ (Matrix.of (Z ((q : ℂ) * z)) * B - A * Matrix.of (Z z)) i j)
       (fun k ↦ blockCoeffCLM q A B k (circleLaurentCoeff Z 0 1 k)) 0 0 ⊤ := by
-    have h := hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q 0 A B Z _ hZ
+    have h := hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q 0 A B Z _ hZ
     simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at h
     refine h.congr fun z _ ↦ ?_
     ext i j
@@ -249,7 +253,7 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
     simpa only [eball_top, closedBall_zero, ← compl_eq_univ_sdiff] using hXL.differentiableOn
   refine ⟨fun z ↦ Matrix.of (X z),
     fun a b ↦ differentiableOn_pi.mp (differentiableOn_pi.mp hXL_diff a) b, fun z hz ↦ ?_⟩
-  have hL := hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q 0 A B X x hXL
+  have hL := hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q 0 A B X x hXL
   simp only [pow_zero, one_smul, Nat.cast_zero, sub_zero] at hL
   have hop_eq (k : ℤ) : blockCoeffCLM q A B k (x k) = y k := by
     have hbij := bijective_blockCoeffCLM q A B k fun α hα β hβ ↦ hspec α hα β hβ k
@@ -257,8 +261,7 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
       (Ring.mul_inverse_cancel _ (ContinuousLinearMap.isUnit_iff_bijective.mpr hbij)) (y k)
   have h1 := hL.hasSum (by simpa using hz)
   have h2 := hYL.hasSum (by simpa using hz)
-  change HasSum (fun k ↦ (z - 0) ^ k • blockCoeffCLM q A B k (x k)) _ at h1
-  simp only [hop_eq] at h1
+  simp only [← blockCoeffCLM_apply, hop_eq] at h1
   ext i j
   simpa [Yf] using congr_fun₂ (h1.unique h2) i j
 
@@ -322,8 +325,9 @@ theorem eqOn_zero_and_coeff_eq_zero_of_differentiableOn_rescale_mul_sub_pow_mul
   have hsum : Summable fun k : ℤ ↦ ‖a k‖ := by
     simpa only [_root_.one_zpow, mul_one] using
       hXL.summable_norm_mul_zpow (ρ := 1) zero_lt_one (by simp)
-  have hcoeff := (hasLaurentSeries_rescale_mulRight_sub_pow_mulLeft q d A B Xf a hXL).coeff_unique
-    ((hasLaurentSeries_fin_sum_pow_smul yf).congr fun z hz ↦ Matrix.ext fun i j ↦ by
+  have hcoeff :=
+    (hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q d A B Xf a hXL).coeff_unique
+    ((hasLaurentSeriesOnAnnulus_fin_sum_pow_smul yf).congr fun z hz ↦ Matrix.ext fun i j ↦ by
       have hij := congrArg (fun M : Matrix p r ℂ ↦ M i j) (heq z (by simpa using hz))
       have hXeq (w : ℂ) : Matrix.of (Xf w) = X w := Matrix.ext fun _ _ ↦ rfl
       simpa [yf, hXeq, Matrix.sum_apply, Finset.sum_apply] using hij.symm)
