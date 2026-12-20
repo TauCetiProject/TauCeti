@@ -40,6 +40,13 @@ of a period basis gives restriction to the dual lattice, without a covolume fact
 The Lebesgue-point hypotheses are imposed in the original Euclidean coordinates; they
 are transported through the linear map rather than replaced by continuity assumptions.
 
+For trigonometric sums `∑ₖ 𝐞 ⟪b k, x⟫ • c k` with arbitrary frequencies `b k ∈ V`, not
+necessarily on a lattice, the same windowing compares pointwise bounds: if the input sum has norm
+at most `M` everywhere and the sum with the symbol values has norm at least `a` everywhere, then
+`a ≤ C M` (`TauCeti.FourierMultiplierBound.le_mul_of_forall_norm_sum_fourierChar_smul`). This
+applies to orbits of unitary groups, whose norm is constant, and transfers Fourier multipliers to
+spectral Schur multipliers.
+
 ## Implementation notes
 
 The multiplier is tested on the windowed polynomials `x ↦ φ x • P (R • x)`, where `φ` is a
@@ -198,47 +205,98 @@ private theorem exists_window_cutoff (hp : p ≠ 0) :
     rw [hφ, b.one_of_mem_closedBall (mem_closedBall_self zero_le_one)] at h00
     simp at h00
 
+/-- The packet estimate at the scale `R`, for the symbol dilated by `R⁻¹` and the trigonometric
+sums with frequencies `b k`, evaluated at `R • x`. -/
+private theorem lpNorm_smul_sum_comp_smul_le {n : V → X →L[ℂ] Y}
+    (h : FourierMultiplierBound p n C) (hp : 1 ≤ p) (ψ : 𝓢(V, ℂ)) {χ : V → ℂ}
+    (hχ : MemLp χ p volume) (hχ1 : ∀ x, ‖χ x‖ ≤ 1)
+    (hχψ : ∀ x, χ x * 𝓕⁻ (ψ : V → ℂ) x = 𝓕⁻ (ψ : V → ℂ) x)
+    {ι : Type*} (s : Finset ι) (b : ι → V) (c : ι → X) {R : ℝ} (hR : 0 < R) :
+    lpNorm (fun x ↦ 𝓕⁻ (ψ : V → ℂ) x • ∑ k ∈ s, (𝐞 ⟪b k, R • x⟫ : ℂ) • n (b k) (c k)) p
+        volume ≤
+      C * lpNorm (fun x ↦ 𝓕⁻ (ψ : V → ℂ) x • ∑ k ∈ s, (𝐞 ⟪b k, R • x⟫ : ℂ) • c k) p volume +
+      (∑ k ∈ s, ∫ η, ‖ψ η‖ * ‖n (b k + R⁻¹ • η) (c k) - n (b k) (c k)‖) *
+        lpNorm χ p volume := by
+  let A : V ≃L[ℝ] V := Units.mk0 R⁻¹ (inv_ne_zero hR.ne') • ContinuousLinearEquiv.refl ℝ _
+  have hb := lpNorm_smul_sum_le_of_fourierMultiplierBound (h.comp_affine A 0) hp ψ hχ hχ1 hχψ s
+    (fun k ↦ R • b k) c (fun k ↦ n (b k) (c k))
+  have hsym (k : ι) (η : V) : A (η + R • b k) + 0 = b k + R⁻¹ • η := by
+    simp [A, smul_add, inv_smul_smul₀ hR.ne', add_comm]
+  have hinner (k : ι) (x : V) : ⟪R • b k, x⟫ = ⟪b k, R • x⟫ := by
+    rw [real_inner_smul_left, real_inner_smul_right]
+  simpa only [hsym, hinner] using hb
+
+omit [CompleteSpace X] [CompleteSpace Y] in
+/-- At a Lebesgue point `k` of the orbit `ξ ↦ n ξ x` of a Fourier symbol, the weighted
+oscillation of the dilated symbol against a Schwartz weight tends to zero. -/
+private theorem tendsto_integral_norm_mul_norm_symbol_sub {n : V → X →L[ℂ] Y}
+    (h : IsFourierSymbol volume n) (ψ : 𝓢(V, ℂ)) {k : V} {x : X}
+    (hk : Tendsto (fun r ↦ ⨍ ξ in ball k r, ‖n ξ x - n k x‖) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun R : ℝ ↦ ∫ η, ‖ψ η‖ * ‖n (k + R⁻¹ • η) x - n k x‖) atTop (𝓝 0) :=
+  (SchwartzMap.tendsto_integral_norm_mul_norm_comp_add_smul_sub volume ψ le_top
+    (h.memLp_top_apply x) hk).comp tendsto_inv_atTop_nhdsGT_zero
+
+/-- **Transference to uniformly bounded trigonometric sums.** Let `n` satisfy a Fourier
+multiplier bound with constant `C` on Bochner `Lᵖ(V)`, `1 ≤ p ≤ ∞`, and let each of the finitely
+many frequencies `b k` be a Lebesgue point of the orbit `ξ ↦ n ξ (c k)`, with value
+`n (b k) (c k)`. If the trigonometric sum `∑ₖ 𝐞 ⟪b k, x⟫ • c k` has norm at most `M` everywhere,
+and the sum `∑ₖ 𝐞 ⟪b k, x⟫ • n (b k) (c k)` with the symbol values has norm at least `a`
+everywhere, then `a ≤ C M`. The frequencies are arbitrary: they need not lie on a lattice, and
+no periodicity is required. -/
+theorem FourierMultiplierBound.le_mul_of_forall_norm_sum_fourierChar_smul {n : V → X →L[ℂ] Y}
+    (h : FourierMultiplierBound p n C) (hp : 1 ≤ p) {ι : Type*} (s : Finset ι) (b : ι → V)
+    (c : ι → X)
+    (hc : ∀ k ∈ s, Tendsto (fun r ↦ ⨍ ξ in ball (b k) r, ‖n ξ (c k) - n (b k) (c k)‖)
+      (𝓝[>] 0) (𝓝 0))
+    {a M : ℝ} (ha : ∀ x, a ≤ ‖∑ k ∈ s, (𝐞 ⟪b k, x⟫ : ℂ) • n (b k) (c k)‖)
+    (hM : ∀ x, ‖∑ k ∈ s, (𝐞 ⟪b k, x⟫ : ℂ) • c k‖ ≤ M) :
+    a ≤ C * M := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  rcases le_or_gt a 0 with ha0 | ha0
+  · exact ha0.trans (by positivity)
+  obtain ⟨ψ, χ, hχ, hχ1, hχψ, hφ⟩ := exists_window_cutoff (V := V) (zero_lt_one.trans_le hp).ne'
+  have hφp : MemLp (𝓕⁻ (ψ : V → ℂ)) p volume := by
+    rw [← SchwartzMap.fourierInv_coe]
+    exact (𝓕⁻ ψ).memLp p (zero_lt_one.trans_le hp).ne' volume
+  set φ : V → ℂ := 𝓕⁻ (ψ : V → ℂ)
+  have hφm : AEStronglyMeasurable φ volume := hφp.aestronglyMeasurable
+  have hδ := tendsto_finsetSum s fun k hk ↦
+    tendsto_integral_norm_mul_norm_symbol_sub h.isFourierSymbol ψ (hc k hk)
+  rw [Finset.sum_const_zero] at hδ
+  -- At every scale both windowed sums are comparable to the window, by the pointwise bounds.
+  have hbound (R : ℝ) (hR : 0 < R) :
+      a * lpNorm φ p volume ≤ C * (M * lpNorm φ p volume) +
+        (∑ k ∈ s, ∫ η, ‖ψ η‖ * ‖n (b k + R⁻¹ • η) (c k) - n (b k) (c k)‖) *
+          lpNorm χ p volume := by
+    have hpk := lpNorm_smul_sum_comp_smul_le h hp ψ hχ hχ1 hχψ s b c hR
+    have hS : MemLp (fun x ↦ φ x • ∑ k ∈ s, (𝐞 ⟪b k, R • x⟫ : ℂ) • n (b k) (c k)) p volume :=
+      hφp.smul (memLp_top_of_bound (by fun_prop) (∑ k ∈ s, ‖n (b k) (c k)‖)
+        (.of_forall fun x ↦ (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
+          rw [norm_smul, Circle.norm_coe, one_mul])))
+    refine le_trans ?_ (hpk.trans (add_le_add (mul_le_mul_of_nonneg_left ?_ C.coe_nonneg) le_rfl))
+    · -- The output sum has norm at least `a` at every point `R • x`.
+      rw [← lpNorm_const_smul_of_nonneg ha0.le, ← lpNorm_norm hS.aestronglyMeasurable]
+      refine lpNorm_mono_real hS.norm fun x ↦ ?_
+      rw [Pi.smul_apply, norm_smul, norm_smul, Real.norm_of_nonneg ha0.le, mul_comm]
+      exact mul_le_mul_of_nonneg_left (ha (R • x)) (norm_nonneg _)
+    · -- The input sum has norm at most `M` at every point `R • x`.
+      rw [← lpNorm_norm hφm, ← lpNorm_const_smul_of_nonneg hM0]
+      refine lpNorm_mono_real (hφp.norm.const_smul M) fun x ↦ ?_
+      rw [Pi.smul_apply, smul_eq_mul, norm_smul, mul_comm]
+      exact mul_le_mul_of_nonneg_right (hM (R • x)) (norm_nonneg _)
+  have hlim := le_of_tendsto_of_tendsto tendsto_const_nhds
+    (tendsto_const_nhds.add (hδ.mul_const (lpNorm χ p volume)))
+    ((eventually_gt_atTop 0).mono hbound)
+  rw [zero_mul, add_zero, ← mul_assoc] at hlim
+  exact le_of_mul_le_mul_right hlim hφ
+
 variable {d : Type*} [Fintype d] {m : EuclideanSpace ℝ d → X →L[ℂ] Y}
 
 /-- The Fourier mode `eₖ` evaluated at the projection of `R • x` is the plane wave
-`𝐞 ⟪R • k, x⟫`. -/
+`𝐞 ⟪k, R • x⟫`. -/
 private theorem mFourier_smul_coe (R : ℝ) (x : EuclideanSpace ℝ d) (k : d → ℤ) :
-    mFourier k (fun i ↦ ((R • x) i : UnitAddCircle)) = (𝐞 ⟪R • latticePoint k, x⟫ : ℂ) := by
-  rw [← UnitAddTorus.proj_eq_coe, UnitAddTorus.mFourier_proj, real_inner_smul_left,
-    real_inner_smul_left, real_inner_comm]
-
-/-- The packet estimate at the scale `R`, for the symbol dilated by `R⁻¹` and the frequencies
-`R • k`, written on the dilated trigonometric polynomials. -/
-private theorem lpNorm_smul_sum_mFourier_le (h : FourierMultiplierBound p m C) (hp : 1 ≤ p)
-    (ψ : 𝓢(EuclideanSpace ℝ d, ℂ)) {χ : EuclideanSpace ℝ d → ℂ} (hχ : MemLp χ p volume)
-    (hχ1 : ∀ x, ‖χ x‖ ≤ 1)
-    (hχψ : ∀ x, χ x * 𝓕⁻ (ψ : EuclideanSpace ℝ d → ℂ) x = 𝓕⁻ (ψ : EuclideanSpace ℝ d → ℂ) x)
-    (s : Finset (d → ℤ)) (c : (d → ℤ) → X) {R : ℝ} (hR : 0 < R) :
-    lpNorm (fun x ↦ 𝓕⁻ (ψ : EuclideanSpace ℝ d → ℂ) x • ∑ k ∈ s,
-        mFourier k (fun i ↦ ((R • x) i : UnitAddCircle)) • m (latticePoint k) (c k)) p volume ≤
-      C * lpNorm (fun x ↦ 𝓕⁻ (ψ : EuclideanSpace ℝ d → ℂ) x • ∑ k ∈ s,
-        mFourier k (fun i ↦ ((R • x) i : UnitAddCircle)) • c k) p volume +
-      (∑ k ∈ s, ∫ η, ‖ψ η‖ *
-        ‖m (latticePoint k + R⁻¹ • η) (c k) - m (latticePoint k) (c k)‖) * lpNorm χ p volume := by
-  let A : EuclideanSpace ℝ d ≃L[ℝ] EuclideanSpace ℝ d :=
-    Units.mk0 R⁻¹ (inv_ne_zero hR.ne') • ContinuousLinearEquiv.refl ℝ _
-  have hb := lpNorm_smul_sum_le_of_fourierMultiplierBound (h.comp_affine A 0) hp ψ hχ hχ1 hχψ s
-    (fun k ↦ R • latticePoint k) c (fun k ↦ m (latticePoint k) (c k))
-  have hsym (k : d → ℤ) (η : EuclideanSpace ℝ d) :
-      A (η + R • latticePoint k) + 0 = latticePoint k + R⁻¹ • η := by
-    simp [A, smul_add, inv_smul_smul₀ hR.ne', add_comm]
-  simpa only [hsym, mFourier_smul_coe] using hb
-
-omit [CompleteSpace X] [CompleteSpace Y] in
-/-- At a Lebesgue point `k` of the orbit `ξ ↦ m ξ x` of a Fourier symbol, the weighted
-oscillation of the dilated symbol against a Schwartz weight tends to zero. -/
-private theorem tendsto_integral_norm_mul_norm_symbol_sub (h : IsFourierSymbol volume m)
-    (ψ : 𝓢(EuclideanSpace ℝ d, ℂ)) {k : EuclideanSpace ℝ d} {x : X}
-    (hk : Tendsto (fun r ↦ ⨍ ξ in ball k r, ‖m ξ x - m k x‖) (𝓝[>] 0) (𝓝 0)) :
-    Tendsto (fun R : ℝ ↦ ∫ η, ‖ψ η‖ * ‖m (k + R⁻¹ • η) x - m k x‖) atTop (𝓝 0) := by
-  exact (SchwartzMap.tendsto_integral_norm_mul_norm_comp_add_smul_sub volume ψ le_top
-    (h.memLp_top_apply x)
-    hk).comp tendsto_inv_atTop_nhdsGT_zero
+    mFourier k (fun i ↦ ((R • x) i : UnitAddCircle)) = (𝐞 ⟪latticePoint k, R • x⟫ : ℂ) := by
+  rw [← UnitAddTorus.proj_eq_coe, UnitAddTorus.mFourier_proj, real_inner_comm]
 
 /-- **Restriction of Euclidean multipliers to the torus.** Let `m` satisfy a Fourier multiplier
 bound with constant `C` on Bochner `Lᵖ(ℝᵈ)`, `1 ≤ p < ∞`. If each lattice point `k ∈ s` is a
@@ -270,7 +328,8 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le
   simp only [Q, P, ContinuousMap.coe_mk] at hQ hP
   have hlim := le_of_tendsto_of_tendsto hQ ((hP.const_mul (C : ℝ)).add
     (hδ.mul_const (lpNorm χ p volume))) ((eventually_gt_atTop 0).mono fun R hR ↦
-      lpNorm_smul_sum_mFourier_le h hp ψ hχ hχ1 hχψ s c hR)
+      by simpa only [mFourier_smul_coe] using
+        lpNorm_smul_sum_comp_smul_le h hp ψ hχ hχ1 hχψ s latticePoint c hR)
   simp only [zero_mul, add_zero] at hlim
   have : Fact (1 ≤ p) := ⟨hp⟩
   rw [← ofReal_lpNorm (by simpa only [Q, ContinuousMap.coe_mk] using Q.memLp volume ℂ),
