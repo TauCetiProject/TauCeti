@@ -14,12 +14,15 @@ public import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 # The obstruction to lifting a homomorphism along a square-zero ideal
 
 Let `H` be a Hopf algebra over a commutative semiring `k` and let `G(R)` be the group of
-`R`-points of `H`. If `H` is commutative, `G` is the affine group `Spec H`. Let `R` be a commutative
-`k`-algebra and let `I` be an ideal of `R` with `I * I = ⊥`. The kernel `K` of `G(R) → G(R ⧸ I)` is
-abelian: it is the group of `k`-linear maps from the cotangent space of `G` at the identity to `I`.
-So `G(R) ⧸ K` acts on `K` by conjugation. If `G` is formally smooth, then `G(R) ⧸ K = G(R ⧸ I)`.
-A homomorphism `φ : Γ →* G(R ⧸ I)` from an abstract group then makes `K` a `Γ`-module, and it has an
-obstruction class in `H²(Γ, K)` that vanishes exactly when `φ` lifts to `G(R)`.
+`R`-points of `H`. Let `R` be a commutative ring with a `k`-algebra structure and `I` an ideal
+of `R` with `I * I = ⊥`. The kernel `K` of `G(R) → G(R ⧸ I)` is abelian by
+`TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`. When `k` and `H` are commutative rings,
+`TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom` identifies `K` with the group of
+`k`-linear maps from the cotangent space of `Spec H` at the identity to `I`.
+
+The quotient `G(R) ⧸ K` acts on `K` by conjugation. Let `φ : Γ →* G(R ⧸ I)` be a homomorphism
+from an abstract group such that each `φ γ` lifts to `G(R)`. Then `φ` makes `K` a `Γ`-module.
+Its obstruction class in `H²(Γ, K)` vanishes exactly when `φ` lifts to a homomorphism into `G(R)`.
 
 The class is `GroupExtension.liftObstruction` for the extension of `G(R) ⧸ K` by `K`. The kernel `K`
 is not central in general, so the action of `Γ` on `K` is not trivial.
