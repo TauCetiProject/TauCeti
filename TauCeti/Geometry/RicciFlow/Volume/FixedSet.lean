@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.RicciFlow.Equation
 public import TauCeti.Geometry.RicciFlow.Volume.Density
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.CompactSupport
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 
 /-!
@@ -15,6 +17,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
 The volume derivative of a fixed measurable subset of a compact set is minus
 the integral of scalar curvature over that subset. On a compact manifold this
 gives the total-volume evolution equation.
+On a convex set of times, an upper bound on integrated scalar curvature bounds
+the loss of volume; nonnegative integrated scalar curvature makes volume nonincreasing.
 
 ## References
 
@@ -92,5 +96,43 @@ theorem IsRicciFlowOn.hasDerivAt_riemannianTotalVolume [CompactSpace M]
   simpa only [riemannianTotalVolume_def, preimage_univ, Measure.restrict_univ]
     using hflow.hasDerivAt_riemannianVolume_real (S := univ) ht MeasurableSet.univ
       isCompact_univ subset_rfl
+
+/-- An interior upper bound on integrated scalar curvature limits the loss of fixed-set
+volume between any two ordered times in a convex time set. -/
+theorem IsRicciFlowOn.riemannianVolume_real_sub_mul_le_of_setIntegral_scalarCurvature_le
+    (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J) {a b : ℝ}
+    (ha : a ∈ J) (hb : b ∈ J) (hab : a ≤ b)
+    (hS : MeasurableSet S) (hK : IsCompact K) (hSK : S ⊆ K) {P : ℝ}
+    (hP : ∀ t ∈ interior J, (∫ x in WithMetric.ofWithMetric ⁻¹' S,
+      (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) ≤ P) :
+    (riemannianVolume I (WithMetric (g a))).real (WithMetric.ofWithMetric ⁻¹' S) - P * (b - a) ≤
+      (riemannianVolume I (WithMetric (g b))).real (WithMetric.ofWithMetric ⁻¹' S) := by
+  have hcont := hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
+    hS hK hK.isClosed.measurableSet hSK
+  have hd (t : ℝ) (ht : t ∈ interior J) :=
+    hflow.hasDerivAt_riemannianVolume_real ht hS hK hSK
+  have h := hJ.mul_sub_le_image_sub_of_le_deriv (C := -P) hcont
+    (fun t ht ↦ (hd t ht).differentiableAt.differentiableWithinAt)
+    (fun t ht ↦ by rw [(hd t ht).deriv]; exact neg_le_neg (hP t ht)) a ha b hb hab
+  linarith only [h]
+
+/-- Nonnegative integrated scalar curvature at interior times makes fixed-set volume
+nonincreasing on a convex time set. -/
+theorem IsRicciFlowOn.antitoneOn_riemannianVolume_real_of_setIntegral_scalarCurvature_nonneg
+    (hflow : IsRicciFlowOn g J) (hJ : Convex ℝ J) (hS : MeasurableSet S)
+    (hK : IsCompact K) (hSK : S ⊆ K)
+    (hR : ∀ t ∈ interior J, 0 ≤ ∫ x in WithMetric.ofWithMetric ⁻¹' S,
+      (g t).scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric (g t))) :
+    AntitoneOn (fun t ↦ (riemannianVolume I (WithMetric (g t))).real
+      (WithMetric.ofWithMetric ⁻¹' S)) J := by
+  apply antitoneOn_of_deriv_nonpos hJ
+    (hflow.isSmoothMetricFamilyOn.continuousOn_riemannianVolume_real
+      hS hK hK.isClosed.measurableSet hSK)
+  · intro s hs
+    exact (hflow.hasDerivAt_riemannianVolume_real hs hS hK hSK).differentiableAt
+      |>.differentiableWithinAt
+  · intro s hs
+    rw [(hflow.hasDerivAt_riemannianVolume_real hs hS hK hSK).deriv]
+    exact neg_nonpos.mpr (hR s hs)
 
 end TauCeti

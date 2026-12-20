@@ -29,6 +29,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
 * `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
+* `Int.abs_ediv_add_one_sub_abs_neg_ediv_add_one`: for `0 < x` not divisible by `0 < n`,
+  `|x / n + 1| - |-x / n + 1| = 1`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
 * `Int.sq_mul_emod_four_eq_zero_or_one`: multiplying a residue `0` or `1` modulo `4`
   by a square preserves this property.
@@ -78,6 +80,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   have h₂ : (t + d) / N ≤ (t + N) / N := Int.ediv_le_ediv hN (by omega)
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
+
+/-- For `0 < x` not divisible by `0 < n`, negating `x` lowers the floor quotient `x / n + 1` from
+`x / n + 1 ≥ 1` to `-(x / n) ≤ 0`, so `|x / n + 1| - |-x / n + 1| = 1`. -/
+theorem abs_ediv_add_one_sub_abs_neg_ediv_add_one {x : ℤ} (hn : 0 < n) (hx : 0 < x)
+    (hdvd : ¬ n ∣ x) : |x / n + 1| - |-x / n + 1| = 1 := by
+  simp only [Int.neg_ediv, hdvd, ↓reduceIte, Int.sign_eq_one_of_pos hn]
+  have : 0 ≤ x / n := Int.ediv_nonneg hx.le hn.le
+  rw [abs_of_nonneg (by omega), abs_of_nonpos (by omega)]
+  ring
 
 /-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
 `ℕ` gives the integer residue `j * p % q`. -/

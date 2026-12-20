@@ -35,6 +35,7 @@ reindexes as `range (2 n + 1)` shifted by `-n`. In a ring, the partial sums
 `∑_{1 ≤ k ≤ n} (-1) ^ (k + 1)` of the alternating sequence `1, -1, 1, …` are `0` or `1`.
 The sum of squares `∑_{r < n} r ^ 2 = n (n - 1) (2 n - 1) / 6` holds in `ℕ`, and with the
 denominator cleared it holds in any ring, as does Gauss's sum `2 ∑_{r < n} r = n (n - 1)`.
+Shifted by one, `6 ∑_{j < n} (j + 1) ^ 2 = n (n + 1) (2 n + 1)` holds in any semiring.
 Read backwards, `∑_{j < n} (n - j) = n (n + 1) / 2` in `ℕ`.
 Counted with sign, the integers between `0` and any `k : ℤ` sum to `k (k - 1) / 2`, the signed
 form of Gauss's sum; more generally, the signed partial sums of a sequence indexed by `ℤ` form its
@@ -104,6 +105,8 @@ monoid.
   windows `[L, L + H)` inside `Fin D`.
 * `Finset.sum_range_natCast_mul_two`, `Finset.sum_range_id_sq_mul_six`, `Finset.sum_range_id_sq`,
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
+* `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
+  semiring.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
@@ -493,6 +496,15 @@ theorem sum_range_natCast_sq_mul_six {R : Type*} [Ring R] (n : ℕ) :
   have h := congrArg (Nat.cast : ℕ → R) (sum_range_id_sq_mul_six n)
   push_cast [Nat.cast_sub hn, Nat.cast_sub (by omega : 1 ≤ 2 * n)] at h
   exact h
+
+/-- The sum of the squares of `1, …, n`, cast into a semiring, is `n (n + 1) (2 n + 1)` after
+multiplying by `6`. -/
+theorem sum_range_natCast_add_one_sq_mul_six {R : Type*} [Semiring R] (n : ℕ) :
+    (∑ j ∈ range n, ((j : R) + 1) ^ 2) * 6 = (n : R) * (n + 1) * (2 * n + 1) := by
+  have h := sum_range_id_sq_mul_six (n + 1)
+  rw [sum_range_succ', Nat.add_sub_cancel, show 2 * (n + 1) - 1 = 2 * n + 1 by omega,
+    mul_comm (n + 1) n] at h
+  simpa using congrArg (Nat.cast : ℕ → R) h
 
 /-- Twice the number of pairs `(j, i)` with `j < e` and `i + j ≤ r`, that is, the sum of `r + 1 - j`
 over `j < e`, doubled. -/

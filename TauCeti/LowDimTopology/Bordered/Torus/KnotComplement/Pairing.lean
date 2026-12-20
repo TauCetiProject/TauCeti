@@ -30,12 +30,12 @@ framing `n`, with the two solid-torus modules of `TauCeti.LowDimTopology.Bordere
   whose pairing with the solid-torus chain of framing `-(p + 1)` gives `HF̂(L(p + 1, 1))`; filling
   the knot complement with it gives the surgery `S³_n(K)`.
 
-Both computations rest on `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`: the
-box tensor differential with such a module is the right action of `∑ₖ p * q ^ k * r` on row
-vectors, in the absence of idempotent coefficients. Here `p`, `q`, `r` are the matrices along the
-three chords the module reads. The differential then squares to zero once
-`p * q ^ K = 0`, without any boundedness hypothesis
-(`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self_eq_zero`).
+Both computations use `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`.
+Write `p`, `q`, `r` for the coordinate matrices along the three chords the module reads. When
+there are no idempotent coefficients and `p * q ^ K = 0`, the box differential acts on row
+vectors by right multiplication by `∑_{k < K} p * q ^ k * r`. The square-zero identity holds
+more generally because the algebra differential vanishes on the coefficients
+(`TauCeti.TypeDStructure.typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero`).
 
 **The filling with `M_∞`.** The generators of `M_∞ ⊠ N` are the basis `ξ` of the knot complex
 (`TauCeti.SimplifiedKnotComplex.mem_typeABoxTensor_torusRho₃Rho₂TypeA_typeD_iff`). The only
@@ -55,8 +55,8 @@ whatever the framing
 coefficient, so the only contributing paths are `ρ₂` followed by `ρ₁`: from the end of a horizontal
 chain, or of the unstable chain when `2τ < n`, through the knot complex to the start of a vertical
 chain, or of the unstable chain when `n < 2τ`
-(`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_apply`), and the
-differential squares to zero
+(`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_apply`).
+The raw differential squares to zero in every framing
 (`TauCeti.SimplifiedKnotComplex.typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero`).
 For the unknot with framing `n ≠ 0`, the differential vanishes and the homology has rank `|n|`, the
 rank of `HF̂` of the lens space `L(|n|, 1)`
@@ -78,8 +78,11 @@ a field of characteristic two. The staircase complexes of L-space knots, such as
 trefoil, are treated in `TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Staircase`.
 
 **The filling with `M₀` at the framing `2τ`.** At the framing `2τ` the unstable chain is the arrow
-`ξ₀ → ρ₁₂ ⊗ η₀`, a loop when `ξ₀ = η₀`, and then neither `M₀` nor `N` is bounded. The filling is
-computed with the bounded model `N' = TauCeti.SimplifiedKnotComplex.boundedTypeD` of
+`ξ₀ → ρ₁₂ ⊗ η₀`, a loop when `ξ₀ = η₀`, and then neither `M₀` nor `N` is bounded. Infinitely
+many of the maps corresponding to `p * q ^ k * r` can be nonzero for abstract arrow data. In
+that case the raw differential is zero by the convention for `finsum`. Its square-zero property
+does not justify using it for surgery. The filling is computed with the bounded model
+`N' = TauCeti.SimplifiedKnotComplex.boundedTypeD` of
 `TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Bounded`, homotopy equivalent to `N`, which
 replaces that arrow by `ξ₀ → ρ₁ ⊗ ν₁`, `ν₀ → ι₁ ⊗ ν₁` and `ν₀ → ρ₂ ⊗ η₀`. It has no coefficient
 along `ρ₁₂`, so the differential of `M₀ ⊠ N'` is the right action of `e + p r`, for the matrices
@@ -226,10 +229,6 @@ theorem surgeryMatrix_inr_inr (u u' : Unit) :
   (rfl)
 
 /-! ### Chain ends and starts away from the framing `2τ` -/
-
-/-- The generators of the chains: those of the type `D` structure at the idempotent `ι₁`. -/
-private abbrev ChainGen : Type _ :=
-  (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
 
 private theorem natAbs_sub_pos (hn : n ≠ 2 * C.tau) : 0 < (n - 2 * C.tau).natAbs :=
   Int.natAbs_pos.2 (sub_ne_zero.2 hn)
@@ -492,23 +491,22 @@ theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl (φ : C.Gen 
 /-- The box tensor differential of `M_∞ ⊠ N` vanishes at the generators of the chains. -/
 @[simp]
 theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inr (φ : C.Gen n → R)
-    (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) :
+    (x : C.ChainGen n) :
     (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) φ (.inr x) = 0 := by
   rw [typeABoxDifferential_torusRho₃Rho₂TypeA_typeD, Finset.sum_apply]
   simp [horizRow_vecMul_coeff_map_rho2_inr]
 
 /-- The box tensor differential of `M_∞ ⊠ N` squares to zero, in every framing. -/
+@[simp]
 theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero :
     (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) ∘ₗ
-      (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) = 0 := by
-  rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
-  exact typeABoxDifferential_threePointTypeA_comp_self_eq_zero
-    (fun x y p ↦ oneStrandIdemCoord_typeD_coeff C n p x y)
-    (by rw [typeD_coeff_map_rho23_pow_card_eq_zero, mul_zero])
+      (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) = 0 :=
+  (C.typeD n).typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero _
+    (Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl)
 
 open TypeDStructure in
 /-- The differential of the box tensor product `M_∞ ⊠ N` squares to zero, in every framing. -/
+@[simp]
 theorem typeABoxTensorDifferential_torusRho₃Rho₂TypeA_typeD_comp_self_eq_zero :
     (C.typeD n).typeABoxTensorDifferential (isStrictlyUnital_torusRho₃Rho₂TypeA R)
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) ∘ₗ
@@ -657,25 +655,27 @@ theorem typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_apply (hn : n ≠ 2 * 
     (by rw [pow_one, C.typeD_coeff_map_rho12_eq_zero_of_ne n hn, mul_zero]), hI, zero_add]
   simp
 
-/-- The box tensor differential of `M₀ ⊠ N` squares to zero away from the framing `2τ`. -/
-theorem typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero (hn : n ≠ 2 * C.tau) :
+/-- The raw box differential of `M₀` with the knot complement squares to zero in every
+framing. At `n = 2τ` this includes the case of infinite support, when the defining `finsum`
+is zero by convention. -/
+@[simp]
+theorem typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero :
     (C.typeD n).typeABoxDifferential (torusRho₂Rho₁TypeA R) ∘ₗ
-      (C.typeD n).typeABoxDifferential (torusRho₂Rho₁TypeA R) = 0 := by
-  rw [torusRho₂Rho₁TypeA_eq_threePointTypeA]
-  exact typeABoxDifferential_threePointTypeA_comp_self_eq_zero (K := 1)
-    (fun x y p ↦ oneStrandIdemCoord_typeD_coeff C n p x y)
-    (by rw [pow_one, C.typeD_coeff_map_rho12_eq_zero_of_ne n hn, mul_zero])
+      (C.typeD n).typeABoxDifferential (torusRho₂Rho₁TypeA R) = 0 :=
+  (C.typeD n).typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero _
+    (Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl)
 
 open TypeDStructure in
-/-- The differential of the box tensor product `M₀ ⊠ N` squares to zero away from the framing
-`2τ`. -/
-theorem typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero (hn : n ≠ 2 * C.tau) :
+/-- The raw differential restricted to `M₀ ⊠ N` squares to zero in every framing. At `n = 2τ`
+the surgery calculation uses the bounded model. -/
+@[simp]
+theorem typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero :
     (C.typeD n).typeABoxTensorDifferential (isStrictlyUnital_torusRho₂Rho₁TypeA R)
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) ∘ₗ
       (C.typeD n).typeABoxTensorDifferential (isStrictlyUnital_torusRho₂Rho₁TypeA R)
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) = 0 :=
   typeABoxTensorDifferential_comp_self_eq_zero_of_typeABoxDifferential_comp_self_eq_zero _ _
-    (typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)
+    (typeABoxDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n)
 
 /-- The box tensor product `M₀ ⊠ N` consists of the row vectors supported on the chains, whose
 generators lie at the idempotent `ι₁` of `M₀`. -/
@@ -780,16 +780,6 @@ private theorem boundedTypeD_coeff_map_rho12_eq_zero :
   ext ((a | ⟨v, k⟩ | ⟨h, k⟩ | j) | i) ((b | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i') <;>
     simp [apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
 
-/-- Nothing leaves `ν₁`. -/
-private theorem boundedTypeD_coeff_inr_one (y : C.BoundedGen) :
-    C.boundedTypeD.coeff (.inr 1) y = 0 := by
-  rcases y with y | j <;> simp
-
-/-- Nothing enters `ν₀`. -/
-private theorem boundedTypeD_coeff_inr_zero (x : C.BoundedGen) :
-    C.boundedTypeD.coeff x (.inr 0) = 0 := by
-  rcases x with x | j <;> simp
-
 /-- The only idempotent coordinate of the bounded model is that of `ν₀ → ι₁ ⊗ ν₁`: every other
 coefficient is a combination of chords. -/
 private theorem oneStrandIdemCoord_boundedTypeD_coeff (q : Set.range genusOne.pair)
@@ -797,29 +787,6 @@ private theorem oneStrandIdemCoord_boundedTypeD_coeff (q : Set.range genusOne.pa
     oneStrandIdemCoord R genusOne.pair q (C.boundedTypeD.coeff x y) = 0 := by
   rcases x with ((a | x) | j) <;> rcases y with ((b | y) | j') <;>
     simp_all [apply_ite (oneStrandIdemCoord _ _ _)]
-
-/-- The chord `ρ₁` is never followed by the chord `ρ₂` in the bounded model: `ρ₁` leads to the
-starts `κ₀` of the vertical chains and to `ν₁`, and `ρ₂` leaves the ends of the horizontal chains
-and `ν₀`. -/
-private theorem boundedTypeD_coeff_map_rho1_mul_coeff_map_rho2 :
-    C.boundedTypeD.coeff.map (oneStrandChordCoord R genusOne.pair (by decide : (0 : Fin 4) < 1)) *
-      C.boundedTypeD.coeff.map
-        (oneStrandChordCoord R genusOne.pair (by decide : (1 : Fin 4) < 2)) = 0 := by
-  ext x z
-  refine Finset.sum_eq_zero fun y _ ↦ ?_
-  -- Each term has a vanishing factor: no `ρ₁` leads into the basis `ξ`, the horizontal chains or
-  -- `ν₀`, and no `ρ₂` leaves the vertical chains or `ν₁`.
-  rcases y with ((b | ⟨v, k⟩ | ⟨h, k⟩ | j) | i)
-  · rcases x with ((a | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i') <;>
-      simp [apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
-  · rcases z with ((b | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i') <;>
-      simp [apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
-  · rcases x with ((a | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i') <;>
-      simp [apply_ite (oneStrandChordCoord _ _ _), oneStrandChordCoord_oneStrandChord]
-  · rcases x with ((a | ⟨v', k'⟩ | ⟨h', k'⟩ | j') | i') <;> simp
-  · fin_cases i
-    · simp [boundedTypeD_coeff_inr_zero]
-    · simp [boundedTypeD_coeff_inr_one]
 
 /-- The coefficients along `ρ₂` lead from the ends of the horizontal chains `η s → η t` to `η t`,
 and from `ν₀` to `η₀`, written in the basis `ξ`. -/
@@ -901,39 +868,19 @@ theorem typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_apply (φ : C.B
     (by rw [pow_one, boundedTypeD_coeff_map_rho12_eq_zero, mul_zero])]
   simp
 
-/-- **The box tensor differential of `M₀` with the bounded model squares to zero.** In
-`(e + p r) (e + p r)`, the idempotent coordinate `e` only joins `ν₀` to `ν₁`, which no coefficient
-leaves and none enters, and `r p = 0`. -/
+/-- The box differential of `M₀` with the bounded model squares to zero, including the
+idempotent contribution from `ν₀` to `ν₁`. -/
+@[simp]
 theorem typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero :
     C.boundedTypeD.typeABoxDifferential (torusRho₂Rho₁TypeA R) ∘ₗ
-      C.boundedTypeD.typeABoxDifferential (torusRho₂Rho₁TypeA R) = 0 := by
-  have he (q : Set.range genusOne.pair) (f : Module.Dual R (matchedSummand R genusOne.pair 1)) :
-      C.boundedTypeD.coeff.map (oneStrandIdemCoord R genusOne.pair q) *
-        C.boundedTypeD.coeff.map f = 0 := by
-    ext x z
-    refine Finset.sum_eq_zero fun y _ ↦ ?_
-    by_cases hy : y = .inr 1
-    · simp [hy, boundedTypeD_coeff_inr_one]
-    · simp [oneStrandIdemCoord_boundedTypeD_coeff C _ x y fun h ↦ hy h.2]
-  have he' (q : Set.range genusOne.pair) (f : Module.Dual R (matchedSummand R genusOne.pair 1)) :
-      C.boundedTypeD.coeff.map f *
-        C.boundedTypeD.coeff.map (oneStrandIdemCoord R genusOne.pair q) = 0 := by
-    ext x z
-    refine Finset.sum_eq_zero fun y _ ↦ ?_
-    by_cases hy : y = .inr 0
-    · simp [hy, boundedTypeD_coeff_inr_zero]
-    · simp [oneStrandIdemCoord_boundedTypeD_coeff C _ y z fun h ↦ hy h.1]
-  refine LinearMap.ext fun φ ↦ ?_
-  rw [LinearMap.comp_apply, typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_apply,
-    typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_apply, Matrix.vecMul_vecMul]
-  simp only [Matrix.add_mul, Matrix.mul_add, ← Matrix.mul_assoc, he, zero_add]
-  simp [Matrix.mul_assoc _ (C.boundedTypeD.coeff.map
-      (oneStrandChordCoord R genusOne.pair (by decide : (0 : Fin 4) < 1))),
-    boundedTypeD_coeff_map_rho1_mul_coeff_map_rho2, he']
+      C.boundedTypeD.typeABoxDifferential (torusRho₂Rho₁TypeA R) = 0 :=
+  C.boundedTypeD.typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero _
+    (Matrix.map_matchedSummandDifferential_of_le_one _ le_rfl)
 
 open TypeDStructure in
 /-- The differential of the box tensor product `M₀ ⊠ N'` with the bounded model squares to
 zero. -/
+@[simp]
 theorem typeABoxTensorDifferential_torusRho₂Rho₁TypeA_boundedTypeD_comp_self_eq_zero :
     C.boundedTypeD.typeABoxTensorDifferential (isStrictlyUnital_torusRho₂Rho₁TypeA R)
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) ∘ₗ
@@ -1126,11 +1073,11 @@ differential is `D` read from the chain ends to the chain starts. -/
 theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n ≠ 2 * C.tau)
     (hv : ∀ v, 0 < C.vertLength v) (hh : ∀ h, 0 < C.horizLength h) :
     Module.finrank R (LinearMap.homology _
-      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)) +
+      (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n)) +
         2 * (C.surgeryMatrix n).rank =
       ∑ v, C.vertLength v + ∑ h, C.horizLength h + (n - 2 * C.tau).natAbs := by
   have h := LinearMap.finrank_homology_add_two_mul_rank_of_extend_vecMul _
-    (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n hn)
+    (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero C n)
     (typeABoxTensorTorusRho₂Rho₁TypeAEquiv C n) (C.surgeryMatrix n)
     (chainEnd_injective C n hh hn) (chainStart_injective C n hv hn) fun ψ ↦ by
       simp [typeABoxTensorTorusRho₂Rho₁TypeAEquiv_apply,

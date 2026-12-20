@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Coherence
-public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.StableNullspace
 
 /-!
 # Basis pursuit under the coherence condition
@@ -20,9 +20,17 @@ solution for its measurements `y = A x`.
 The argument expands `⟪a_i, A v⟫ = 0` for `v` in the kernel and `i ∈ S`, which bounds
 `‖a_i‖² |v_i|` by a weighted sum of the other entries of `v`, and sums over `i ∈ S`: an entry
 `v_j` is counted with total weight at most `μ₁(s - 1)` if `j ∈ S`, and at most `μ₁(s)` if not.
+For unit columns this is the stable null space property with the explicit constant
+`μ₁(s) / (1 - μ₁(s - 1))`.
 
 ## Main results
 
+* `Matrix.sum_norm_designCol_sq_mul_abs_le_coherenceFunction`: for a kernel vector `v` and a set
+  `S` of at most `s` indices, `∑_{i ∈ S} ‖a_i‖² |v_i| ≤ μ₁(s - 1) ‖v_S‖₁ + μ₁(s) ‖v_{Sᶜ}‖₁`.
+* `Matrix.one_sub_coherenceFunction_mul_restrictedL1Norm_le`,
+  `Matrix.hasStableNullspace_of_coherenceFunction`: for unit columns,
+  `(1 - μ₁(s - 1)) ‖v_S‖₁ ≤ μ₁(s) ‖v_{Sᶜ}‖₁`, which is the stable null space property with
+  constant `μ₁(s) / (1 - μ₁(s - 1))` when `μ₁(s - 1) < 1`.
 * `Matrix.hasRestrictedNullspace_of_coherenceFunction`: the restricted nullspace property from the
   coherence condition, for columns of arbitrary norms.
 * `Matrix.isBasisPursuitSolution_iff_of_coherenceFunction`: exact recovery of `s`-sparse vectors
@@ -63,15 +71,14 @@ private theorem norm_designCol_sq_mul_abs_le {A : Matrix m ι ℝ} {v : Euclidea
     _ ≤ ∑ j ∈ univ.erase i, |⟪A.designCol j, A.designCol i⟫ * v j| := abs_sum_le_sum_abs _ _
     _ = _ := by simp only [abs_mul, Real.norm_eq_abs]
 
-/-- **The nullspace property from the coherence condition**: if `S` has at most `s` elements and
-`μ₁(s) + μ₁(s - 1) < ‖a_j‖²` for every `j ∈ S`, then `A` has the restricted nullspace property
-with respect to `S`. The columns are not required to be normalized. -/
-theorem hasRestrictedNullspace_of_coherenceFunction {A : Matrix m ι ℝ} {s : ℕ} {S : Finset ι}
-    (hS : S.card ≤ s)
-    (h : ∀ j ∈ S, A.coherenceFunction s + A.coherenceFunction (s - 1) < ‖A.designCol j‖ ^ 2) :
-    A.HasRestrictedNullspace S := by
-  rw [hasRestrictedNullspace_def]
-  intro v hv hcone
+/-- For `v` in the kernel of `A` and a set `S` of at most `s` indices, the entries of `v` on `S`
+weighted by the squared column norms satisfy
+`∑_{i ∈ S} ‖a_i‖² |v_i| ≤ μ₁(s - 1) ‖v_S‖₁ + μ₁(s) ‖v_{Sᶜ}‖₁`. -/
+theorem sum_norm_designCol_sq_mul_abs_le_coherenceFunction {A : Matrix m ι ℝ} {s : ℕ}
+    {S : Finset ι} (hS : S.card ≤ s) {v : EuclideanSpace ℝ ι} (hv : toEuclideanLin A v = 0) :
+    ∑ i ∈ S, ‖A.designCol i‖ ^ 2 * |v i| ≤
+      A.coherenceFunction (s - 1) * v.restrictedL1Norm S +
+        A.coherenceFunction s * v.restrictedL1Norm Sᶜ := by
   set w : ι → ι → ℝ := fun j i ↦ ‖⟪A.designCol j, A.designCol i⟫‖
   -- An entry outside `S` has total weight at most `μ₁(s)`, an entry in `S` at most `μ₁(s - 1)`.
   have hout : ∀ j ∈ Sᶜ, ∑ i ∈ S, w j i ≤ A.coherenceFunction s := fun j hj ↦
@@ -79,9 +86,7 @@ theorem hasRestrictedNullspace_of_coherenceFunction {A : Matrix m ι ℝ} {s : �
   have hin : ∀ j ∈ S, ∑ i ∈ S.erase j, w j i ≤ A.coherenceFunction (s - 1) := fun j hj ↦
     A.sum_norm_inner_designCol_le_coherenceFunction (notMem_erase j S)
       (by rw [card_erase_of_mem hj]; lia)
-  have hsum : ∑ i ∈ S, ‖A.designCol i‖ ^ 2 * |v i| ≤
-      A.coherenceFunction (s - 1) * v.restrictedL1Norm S +
-        A.coherenceFunction s * v.restrictedL1Norm Sᶜ := calc
+  calc
     _ ≤ ∑ i ∈ S, ∑ j ∈ univ.erase i, w j i * |v j| :=
         sum_le_sum fun i _ ↦ norm_designCol_sq_mul_abs_le hv i
     _ = ∑ j, ∑ i ∈ S.erase j, w j i * |v j| :=
@@ -95,6 +100,39 @@ theorem hasRestrictedNullspace_of_coherenceFunction {A : Matrix m ι ℝ} {s : �
         rw [restrictedL1Norm_def, restrictedL1Norm_def, mul_sum, mul_sum]
         gcongr with j hj j hj
         exacts [hin j hj, hout j hj]
+
+/-- For a kernel vector `v` of `A` and a set `S` of at most `s` unit columns,
+`(1 - μ₁(s - 1)) ‖v_S‖₁ ≤ μ₁(s) ‖v_{Sᶜ}‖₁`. -/
+theorem one_sub_coherenceFunction_mul_restrictedL1Norm_le {A : Matrix m ι ℝ} {s : ℕ}
+    {S : Finset ι} (hcol : ∀ j ∈ S, ‖A.designCol j‖ = 1) (hS : S.card ≤ s)
+    {v : EuclideanSpace ℝ ι} (hv : toEuclideanLin A v = 0) :
+    (1 - A.coherenceFunction (s - 1)) * v.restrictedL1Norm S ≤
+      A.coherenceFunction s * v.restrictedL1Norm Sᶜ := by
+  have h1 : ∑ i ∈ S, ‖A.designCol i‖ ^ 2 * |v i| = v.restrictedL1Norm S := by
+    rw [restrictedL1Norm_def]
+    exact sum_congr rfl fun i hi ↦ by rw [hcol i hi, one_pow, one_mul]
+  linarith [sum_norm_designCol_sq_mul_abs_le_coherenceFunction hS hv]
+
+/-- For a set `S` of at most `s` unit columns with `μ₁(s - 1) < 1`, `A` has the stable null
+space property for `S` with constant `μ₁(s) / (1 - μ₁(s - 1))`. -/
+theorem hasStableNullspace_of_coherenceFunction {A : Matrix m ι ℝ} {s : ℕ} {S : Finset ι}
+    (hcol : ∀ j ∈ S, ‖A.designCol j‖ = 1) (hS : S.card ≤ s)
+    (hμ : A.coherenceFunction (s - 1) < 1) :
+    A.HasStableNullspace S (A.coherenceFunction s / (1 - A.coherenceFunction (s - 1))) :=
+  (hasStableNullspace_def _ _ _).2 fun v hv ↦ by
+    rw [div_mul_eq_mul_div, le_div_iff₀ (sub_pos.2 hμ), mul_comm]
+    exact one_sub_coherenceFunction_mul_restrictedL1Norm_le hcol hS hv
+
+/-- **The nullspace property from the coherence condition**: if `S` has at most `s` elements and
+`μ₁(s) + μ₁(s - 1) < ‖a_j‖²` for every `j ∈ S`, then `A` has the restricted nullspace property
+with respect to `S`. The columns are not required to be normalized. -/
+theorem hasRestrictedNullspace_of_coherenceFunction {A : Matrix m ι ℝ} {s : ℕ} {S : Finset ι}
+    (hS : S.card ≤ s)
+    (h : ∀ j ∈ S, A.coherenceFunction s + A.coherenceFunction (s - 1) < ‖A.designCol j‖ ^ 2) :
+    A.HasRestrictedNullspace S := by
+  rw [hasRestrictedNullspace_def]
+  intro v hv hcone
+  have hsum := sum_norm_designCol_sq_mul_abs_le_coherenceFunction hS hv
   -- On the cone the two terms combine, and the strict inequality makes `v` vanish on `S`.
   have hle : ∑ i ∈ S, ‖A.designCol i‖ ^ 2 * |v i| ≤
       ∑ i ∈ S, (A.coherenceFunction s + A.coherenceFunction (s - 1)) * |v i| := by

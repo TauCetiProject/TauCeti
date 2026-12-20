@@ -21,6 +21,9 @@ to a generator of its image.
 * `MonoidHom.card_range_eq_orderOf` and `AddMonoidHom.card_range_eq_addOrderOf` identify
   the cardinality of a cyclic range with the order of the homomorphism when the target
   is commutative.
+* `MonoidHom.surjective_iff_orderOf_eq_natCard` and
+  `AddMonoidHom.surjective_iff_addOrderOf_eq_natCard` characterize surjections onto a finite
+  cyclic group by the order of the homomorphism.
 -/
 
 public section
@@ -42,5 +45,14 @@ Both sides are zero if the range is infinite. -/]
 theorem card_range_eq_orderOf {A B : Type*} [Group A] [CommGroup B]
     (f : A →* B) [IsCyclic f.range] : Nat.card f.range = orderOf f := by
   rw [← IsCyclic.exponent_eq_card, f.exponent_range_eq_orderOf]
+
+/-- A homomorphism into a finite cyclic group is surjective exactly when its order
+equals the cardinality of the target. -/
+@[to_additive /-- A homomorphism into a finite cyclic group is surjective exactly when its
+additive order equals the cardinality of the target. -/]
+theorem surjective_iff_orderOf_eq_natCard {A B : Type*} [Group A] [CommGroup B]
+    [IsCyclic B] [Finite B] (f : A →* B) :
+    Function.Surjective f ↔ orderOf f = Nat.card B := by
+  rw [← range_eq_top, ← Subgroup.card_eq_iff_eq_top, f.card_range_eq_orderOf]
 
 end MonoidHom

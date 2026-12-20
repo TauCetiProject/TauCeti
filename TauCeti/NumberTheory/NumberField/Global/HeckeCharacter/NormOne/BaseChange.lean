@@ -38,6 +38,8 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
   map `ofNormOneHom`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.norm_val_apply_normOneAutomorphicCharacters`:
   automorphic characters of `U(1)` are unitary.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
+  character of `U(1)` is unitary (`shift = 0`).
 
 ## Provenance
 
@@ -162,6 +164,17 @@ theorem norm_val_apply_normOneAutomorphicCharacters (ν : normOneAutomorphicChar
   have hsq := inv_mul_cancel₀ hpos.ne'
   rw [h] at hsq
   exact (mul_self_eq_one_iff.1 hsq).resolve_right (neg_one_lt_zero.trans hpos).ne'
+
+/-- **The base change of an automorphic character of `U(1)` is unitary**, so its shift vanishes. -/
+@[simp]
+theorem shift_ofNormOne {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) :
+    (ofNormOne χ hχ).shift = 0 := by
+  refine (shift_eq_zero_iff _).mpr fun c ↦ QuotientGroup.induction_on c fun y ↦ ?_
+  rw [ofNormOne_apply_mk]
+  exact norm_val_apply_normOneAutomorphicCharacters
+    ⟨χ, mem_normOneAutomorphicCharacters_iff.mpr hχ⟩ (ideleDivConj y)
 
 end HeckeCharacter
 

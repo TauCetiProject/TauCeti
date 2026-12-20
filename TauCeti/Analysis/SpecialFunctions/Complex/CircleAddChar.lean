@@ -33,6 +33,9 @@ logarithmic estimate, after summing over nonzero frequencies.
 
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
+* `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
+* `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
+  `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
 * `ZMod.prod_pow_mul_stdAddChar_eq_stdAddChar_add_ite`: absorbing a product of `{±1}` powers into
   a `ZMod (2n)` shift inside `stdAddChar`.
 * `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
@@ -60,6 +63,9 @@ logarithmic estimate, after summing over nonzero frequencies.
   `min (H, 1 / sin (π k / N))` for a sum of length `H`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_sum_min`: the summed geometric-sum bound
   `∑_{b=1}^{N-1} min (H, 1 / sin (π b / N))`.
+* `ZMod.norm_sum_stdAddChar_mul_two_mul_sin`: the partial sum `σ = ∑_{k < m} e(k / (d m))`
+  satisfies `‖σ‖ · 2 sin (π / (d m)) = 2 sin (π / d)`, so `‖σ‖ = sin (π / d) / sin (π / (d m))`
+  when `d m ≥ 2`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_harmonic`: the summed geometric-sum bound,
   in terms of the harmonic number `H_{N-1}`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le`: the summed geometric-sum bound, in terms of
@@ -87,6 +93,29 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
 theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
     stdAddChar ((n : ℕ) : ZMod (2 * n)) = -1 := by
   rw [stdAddChar_apply, coe_toCircle_natCast_self]
+
+/-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
+theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
+    stdAddChar ((r : ZMod N) ^ 2) = Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N) := by
+  have h := stdAddChar_coe (N := N) ((r : ℤ) ^ 2)
+  push_cast at h
+  exact h
+
+/-- The quadratic Gauss sum of the standard additive character of `ZMod N`, as a sum of complex
+exponentials over the representatives `r < N`. -/
+theorem sum_stdAddChar_sq (N : ℕ) [NeZero N] :
+    ∑ t : ZMod N, stdAddChar (t ^ 2) =
+      ∑ r ∈ range N, Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N) := by
+  rw [← sum_val_eq_sum_range fun r : ℕ ↦ Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N)]
+  simp only [← stdAddChar_natCast_sq, natCast_zmod_val]
+
+/-- The conjugate quadratic Gauss sum of the standard additive character of `ZMod N`, as a sum of
+complex exponentials over the representatives `r < N`. -/
+theorem sum_stdAddChar_neg_sq (N : ℕ) [NeZero N] :
+    ∑ t : ZMod N, stdAddChar (-t ^ 2) =
+      ∑ r ∈ range N, Complex.exp (-(2 * π * Complex.I * (r : ℂ) ^ 2 / N)) := by
+  rw [← sum_val_eq_sum_range fun r : ℕ ↦ Complex.exp (-(2 * π * Complex.I * (r : ℂ) ^ 2 / N))]
+  simp only [Complex.exp_neg, ← stdAddChar_natCast_sq, natCast_zmod_val, AddChar.map_neg_eq_inv]
 
 /-- Multiplying `stdAddChar x` on `ZMod (2 * n)` by a product of `{±1}` powers shifts `x` by `n`
 whenever the product is `-1`. -/
@@ -348,6 +377,41 @@ theorem sum_norm_sum_range_stdAddChar_mul_add_le_sum_min (a : ZMod N) (H : ℕ) 
       rw [← sum_erase_add _ _ (mem_univ (0 : ZMod N)), val_zero, hg, add_zero]
     _ = ∑ b ∈ range N, g b := sum_val_eq_sum_range g
     _ = _ := by rw [sum_range_eq_add_Ico _ (NeZero.pos N), hg, zero_add]
+
+/-- The sum `σ = ∑_{k < m} e(k / (d m))` of the first `m` powers of `e(1 / (d m))` satisfies
+`‖σ‖ · 2 sin (π / (d m)) = 2 sin (π / d)`. So `‖σ‖ = sin (π / d) / sin (π / (d m))` when
+`d m ≥ 2`; for `d = m = 1` that ratio is `0 / 0`, while `σ = 1`. -/
+theorem norm_sum_stdAddChar_mul_two_mul_sin {d m : ℕ} [NeZero d] [NeZero m] :
+    ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖ * (2 * Real.sin (π / (d * m))) =
+      2 * Real.sin (π / d) := by
+  have hd₀ : (d : ℂ) ≠ 0 := NeZero.ne _
+  have hm₀ : (m : ℂ) ≠ 0 := NeZero.ne _
+  have hd : (1 : ℝ) ≤ d := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne d)
+  have hm : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (NeZero.ne m)
+  -- the chord from `1` to `exp (2ix)` has length `2 sin x` for `0 ≤ x ≤ π`
+  have hchord {x : ℝ} (hx₀ : 0 ≤ x) (hx : x ≤ π) :
+      ‖Complex.exp (↑(2 * x) * Complex.I) - 1‖ = 2 * Real.sin x := by
+    rw [TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc ⟨by positivity, by linarith⟩,
+      mul_div_cancel_left₀ _ two_ne_zero]
+  set ζ : ℂ := Complex.exp (↑(2 * (π / (d * m))) * Complex.I) with hζ
+  have hk (k : ℕ) : stdAddChar ((k : ℕ) : ZMod (d * m)) = ζ ^ k := by
+    rw [stdAddChar_apply, toCircle_natCast, hζ, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  have hζm : ζ ^ m = Complex.exp (↑(2 * (π / d)) * Complex.I) := by
+    rw [hζ, ← Complex.exp_natCast_mul]
+    congr 1
+    push_cast
+    field_simp
+  have h₁ : ‖ζ ^ m - 1‖ = 2 * Real.sin (π / d) := by
+    rw [hζm]
+    exact hchord (by positivity) (div_le_self Real.pi_pos.le hd)
+  have h₂ : ‖ζ - 1‖ = 2 * Real.sin (π / (d * m)) :=
+    hchord (by positivity) (div_le_self Real.pi_pos.le (by nlinarith))
+  rw [Fin.sum_univ_eq_sum_range (fun k ↦ stdAddChar ((k : ℕ) : ZMod (d * m))) m]
+  simp_rw [hk]
+  rw [← h₁, ← h₂, ← norm_mul, geom_sum_mul]
 
 /-- Summing the norms of interval sums of the standard additive character over nonzero
 frequencies is bounded by the modulus times the harmonic number `H_{N-1}`. -/

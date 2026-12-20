@@ -76,6 +76,8 @@ Fourier transform of a Schwartz function lies in every `L^q` for any normed comp
   Schwartz function `u` is the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u`.
 * `SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier`: `⟨ξ⟩ ^ s 𝓕 u` lies in every `L^q`,
   `q ≠ 0`.
+* `SchwartzMap.toReal_eLpNorm_smul_fourier_postcompCLM_le`: postcomposing with a continuous
+  linear map `L` multiplies the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u` by at most `‖L‖`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_sq`: the square of the `H^s` norm of a Schwartz
   function is `∫ ⟨ξ⟩ ^ (2s) ‖𝓕 u ξ‖²`.
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_add_one_sq`: raising the order by one adds the
@@ -244,6 +246,27 @@ theorem memLp_one_add_norm_sq_rpow_smul_fourier (s : ℝ) (u : 𝓢(E, F)) (q : 
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   exact ((smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 u)).memLp q
     hq volume).ae_eq (.of_forall fun ξ ↦ smulLeftCLM_apply_apply hw _ ξ)
+
+/-- Postcomposing with a continuous linear map `L` multiplies the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u` by
+at most `‖L‖`. -/
+theorem toReal_eLpNorm_smul_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [CompleteSpace G] (s : ℝ) (L : F →L[ℂ] G) (u : 𝓢(E, F)) :
+    (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (u.postcompCLM L) ξ) 2
+        volume).toReal ≤
+      ‖L‖ * (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume).toReal := by
+  have h : eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (u.postcompCLM L) ξ) 2
+      volume ≤
+        ‖L‖₊ • eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume :=
+    eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
+      (memLp_one_add_norm_sq_rpow_smul_fourier s (u.postcompCLM L) 2
+        two_ne_zero).aestronglyMeasurable (.of_forall fun ξ ↦ by
+          rw [fourier_postcompCLM_apply, ← map_smul]
+          exact L.le_opNNNorm _) 2
+  have hne := (memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_ne_top
+  refine (ENNReal.toReal_mono ?_ h).trans_eq ?_
+  · rw [ENNReal.smul_def, smul_eq_mul]
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top hne
+  · rw [ENNReal.toReal_smul, NNReal.smul_def, coe_nnNorm, smul_eq_mul]
 
 /-- The `L²` Fourier transform of the `L²` part of a Schwartz function `u` in `H^s` is the weighted
 Fourier transform `⟨ξ⟩ ^ s 𝓕 u`. -/

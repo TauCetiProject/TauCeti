@@ -39,7 +39,9 @@ holomorphic on `U` are the restrictions of scalars of its complex iterated deriv
 open subset `U ⊆ ℂ` that agrees with `(g · : ℂ)` on a real subset restricts to a `C^n` real
 function `g` whose real iterated derivatives coerce to its complex iterated derivatives
 (`DifferentiableOn.contDiffOn_ofReal`, `DifferentiableOn.iteratedDeriv_comp_ofReal`,
-`DifferentiableOn.iteratedDeriv_ofReal`). For any real function `g`, the iterated
+`DifferentiableOn.iteratedDeriv_ofReal`). At a real point where `F` is analytic, the restriction
+`x ↦ F x` has first and second derivatives `F′`, `F′′`
+(`AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal`). For any real function `g`, the iterated
 derivatives within a set of `t ↦ (g t : ℂ)` are the coercions of those of `g`
 (`TauCeti.iteratedDerivWithin_ofReal_comp`). Weierstrass's theorem upgrades locally
 uniform convergence of holomorphic maps on `U` to locally uniform convergence of all iterated
@@ -204,6 +206,24 @@ theorem DifferentiableOn.iteratedDeriv_comp_ofReal {f : ℂ → E} {U : Set ℂ}
     ContinuousMultilinearMap.coe_restrictScalars, Complex.ofRealCLM_apply,
     Complex.ofReal_one] at h1
   simpa [ContinuousMultilinearMap.piFieldEquiv, Function.comp_def] using h1
+
+/-- **Restriction to the real axis.** If `F : ℂ → E` is analytic at a real point `u`, the real
+function `x ↦ F x` has derivative `F′(u)` at `u`, and its derivative has derivative `F′′(u)`
+there. -/
+theorem AnalyticAt.hasDerivAt_and_hasDerivAt_deriv_comp_ofReal {F : ℂ → E} {u : ℝ}
+    (hF : AnalyticAt ℂ F u) :
+    HasDerivAt (fun x : ℝ ↦ F x) (deriv F u) u ∧
+      HasDerivAt (deriv fun x : ℝ ↦ F x) (deriv (deriv F) u) u := by
+  have h₁ {x : ℝ} (hx : AnalyticAt ℂ F x) : HasDerivAt (fun x : ℝ ↦ F x) (deriv F x) x := by
+    simpa only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_smul, Function.comp_def] using
+      hx.differentiableAt.hasDerivAt.scomp x Complex.ofRealCLM.hasDerivAt
+  refine ⟨h₁ hF, ?_⟩
+  have he : (deriv fun x : ℝ ↦ F x) =ᶠ[𝓝 u] fun x : ℝ ↦ deriv F x :=
+    (Complex.continuous_ofReal.continuousAt.eventually hF.eventually_analyticAt).mono
+      fun x hx ↦ (h₁ hx).deriv
+  simpa only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_smul, Function.comp_def] using
+    (hF.deriv.differentiableAt.hasDerivAt.scomp u Complex.ofRealCLM.hasDerivAt
+      ).congr_of_eventuallyEq he
 
 /-- If `f : ℂ → ℂ` is holomorphic on an open set `U ⊆ ℂ` and agrees with `(g · : ℂ)` on an open
 real set `s` mapped into `U`, then every complex iterated derivative of `f` on `s` is the coercion

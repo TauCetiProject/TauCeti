@@ -48,6 +48,8 @@ Borel measurable structure on the scalar field.
 * `EuclideanSpace.equiv_apply`: `EuclideanSpace.equiv` reads a vector as its coordinates.
 * `EuclideanSpace.dotProduct_ofLp_self`: the coordinate dot product of a real Euclidean vector
   with itself is its squared norm.
+* `EuclideanSpace.ofLp_dotProduct_ofLp`: the coordinate dot product of two real Euclidean vectors
+  is their inner product.
 * `EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`: a family of coordinate vectors is
   orthonormal in Euclidean space exactly when `star (u a) ⬝ᵥ u b = δₐ_b`.
 * `EuclideanSpace.measurableSet_setOf_forall_pos`: the real positive orthant is measurable.
@@ -186,6 +188,12 @@ theorem dotProduct_ofLp_self {ι : Type*} [Fintype ι] (x : EuclideanSpace ℝ �
     WithLp.ofLp x ⬝ᵥ WithLp.ofLp x = ‖x‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, EuclideanSpace.inner_eq_star_dotProduct]
   simp
+
+open scoped InnerProductSpace in
+/-- The dot product of the coordinates of two real Euclidean vectors is their inner product. -/
+theorem ofLp_dotProduct_ofLp {ι : Type*} [Fintype ι] (x y : EuclideanSpace ℝ ι) :
+    WithLp.ofLp x ⬝ᵥ WithLp.ofLp y = ⟪x, y⟫_ℝ := by
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- A family of coordinate vectors is orthonormal in Euclidean space exactly when its
 coordinate Gram matrix is the identity, `star (u a) ⬝ᵥ u b = δₐ_b`. -/

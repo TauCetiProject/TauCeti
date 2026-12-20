@@ -33,8 +33,10 @@ their lengths (`TauCeti.volume_biUnion_uIoc_eq_ofReal_sum`). Intervals contained
 pairwise disjoint interiors have total length at most `v - u`
 (`TauCeti.sum_sub_le_of_pairwiseDisjoint_Ioo`).
 
-Lebesgue measure on `[0, 1]` is a probability measure
-(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`).
+Lebesgue measure on `[0, 1]`, on `(0, 1]` and on `(0, 1)` is a probability measure
+(`TauCeti.isProbabilityMeasure_restrict_Icc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioc_zero_one`,
+`TauCeti.isProbabilityMeasure_volume_restrict_Ioo_zero_one`).
 Every subset of the line with positive outer measure contains a non-Lebesgue-measurable
 subset (`TauCeti.exists_subset_not_nullMeasurableSet`).
 
@@ -106,6 +108,12 @@ instance isProbabilityMeasure_restrict_Icc_zero_one :
 instance isProbabilityMeasure_volume_restrict_Ioc_zero_one :
     IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) :=
   ⟨by simp [Real.volume_Ioc]⟩
+
+/-- Lebesgue measure on `(0, 1)`, the uniform law of inverse transform sampling, is a probability
+measure. -/
+instance isProbabilityMeasure_volume_restrict_Ioo_zero_one :
+    IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) :=
+  ⟨by simp⟩
 
 /-- Replacing two sets by open intervals of the same lengths about a common center can only
 decrease the length of their one-sided difference. -/

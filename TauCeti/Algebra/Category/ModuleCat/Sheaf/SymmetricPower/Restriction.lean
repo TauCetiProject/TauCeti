@@ -20,7 +20,7 @@ This file shows that the unit `M ⟶ ψ_* φ_* M` of this adjunction is compatib
 symmetric-power comparisons `Symⁿ (φ_* M) ⟶ φ_* (Symⁿ M)` and `Symⁿ (ψ_* N) ⟶ ψ_* (Symⁿ N)` of
 the two pushforwards: on sections both sides restrict symmetric tensors along the counit of
 `F ⊣ G`. This is the symmetric-power analogue of
-`TauCeti.SheafOfModules.pushforwardPushforwardAdj_unit_app_tensor`, and it is what identifies the
+`CategoryTheory.Adjunction.pushforwardPushforwardAdj_unit_app_tensor`, and it is what identifies the
 canonical symmetric-power comparison of a pullback along an open immersion with the inverse of
 the restriction isomorphism.
 

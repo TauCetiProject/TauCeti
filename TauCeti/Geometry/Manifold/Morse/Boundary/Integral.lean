@@ -71,12 +71,15 @@ the mod-two statement is
 * `TauCeti.IsAdaptedPseudoGradient.nonempty_morseOrientation`: orientation data exist.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_finsum_mem`: the boundary
   coefficient as a sum of trajectory signs over the trajectory slice.
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one`:
+  a single trajectory between critical points of consecutive index counts `±1`.
 * `TauCeti.IsAdaptedPseudoGradient.map_finsum_trajectorySign_smul`: an additive map commutes
   with a signed sum if the images of the unsigned terms vanish together. In particular one
   can evaluate a signed sum of linear equivalences pointwise or sum a constant family by
   multiplying by the signed boundary coefficient.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
-  the boundary lowers the index by one.
+  the boundary lowers the index by one. Its form for the coefficients of `signedMorseBoundary`
+  is `morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero`, in the same namespace.
 * `TauCeti.IsAdaptedPseudoGradient.value_lt_of_signedMorseBoundaryCoeff_ne_zero`: the boundary
   lowers the critical value.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signEquiv`: the boundary anticommutes
@@ -239,6 +242,22 @@ theorem signedMorseBoundaryCoeff_eq_finsum_mem {p q : criticalPoints 𝓘(ℝ, E
         else 0 := by
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def]
   exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpq]
+
+/-- **A single trajectory counts `±1`.** If `X` is Morse–Smale and exactly one trajectory joins
+critical points `p` and `q` of consecutive index, then the boundary coefficient of `q` in the
+boundary of `p` is `±1`, the sign of that trajectory. This is the situation of a pair of critical
+points about to die, or just born, in a generic one-parameter family. -/
+theorem signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one (hMS : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) {p q : criticalPoints 𝓘(ℝ, E) f}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (h1 : (hX.morseTrajectorySlice p q).ncard = 1) :
+    hX.signedMorseBoundaryCoeff 𝔬 p q = 1 ∨ hX.signedMorseBoundaryCoeff 𝔬 p q = -1 := by
+  obtain ⟨y, hy⟩ := ncard_eq_one.1 h1
+  have hmem := (mem_morseTrajectorySlice _).1 (hy.symm ▸ mem_singleton y)
+  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hy,
+    finsum_mem_singleton]
+  exact trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q)
+    hMS hf ⟨hmem.1, hmem.2.1⟩
 
 /-- The boundary coefficient vanishes between critical points whose indices do not differ by
 one. -/
@@ -414,6 +433,17 @@ theorem signedMorseBoundary_single_apply (p q : criticalPoints 𝓘(ℝ, E) f) (
       a * (hX.signedMorseBoundaryCoeff 𝔬 p q : R) :=
   haveI := hf.finite_criticalPoints.to_subtype
   Finsupp.intMatrixMap_single_apply _ p a q
+
+variable {hf} in
+/-- **The integral boundary lowers the index by one**: a nonzero coefficient of the boundary of a
+critical point joins critical points whose indices differ by one. -/
+theorem morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero
+    {p q : criticalPoints 𝓘(ℝ, E) f} {a : R}
+    (h : hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) q ≠ 0) :
+    manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
+  refine morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero (hX := hX) (𝔬 := 𝔬) fun h0 ↦
+    h ?_
+  rw [signedMorseBoundary_single_apply, h0, Int.cast_zero, mul_zero]
 
 /-- **`∂² = 0` on the boundary coefficients.** If the integral Morse boundary squares to zero, then
 for all critical points `r` and `q` the products of the boundary coefficients from `r` to `p` and

@@ -122,6 +122,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.isBigO_iteratedFDeriv_smulRight`: the same for `y ↦ (f y).smulRight (g y)`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left`: along any filter, if the order-`n`
   derivative of `f` is `O(ρ)`, then so is that of `y ↦ L (f y)`.
+* `ContDiff.isBigO_iteratedFDeriv_smul_const`: the same for `y ↦ f y • v` with `𝕜`-valued `f`
+  and a fixed vector `v`.
 * `ContDiff.isBigO_iteratedFDeriv_add`, `ContDiff.isBigO_iteratedFDeriv_sub`: if the order-`n`
   derivatives of `f` and `g` are `O(ρ)`, then so are those of `f + g` and `f - g`.
 * `ContDiff.isBigO_iteratedFDeriv_mul`: the bilinear bound for the product `y ↦ f y * g y` in a
@@ -137,8 +139,6 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   point of an open set on which both factors are smooth.
 * `TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le`: the Leibniz bound for `z ↦ c z • f z` at a
   point from bounds on the derivatives of both factors there.
-* `TauCeti.exists_bound_iteratedFDeriv_of_forall_exists_bound`: a bound on the derivative of each
-  order at most `m` gives one bound on the derivatives of all orders at most `m`.
 * `IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`: composing with a map that is `C^m` near
   a compact set `K` turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds
   `(A D)ʲ`, with one constant `A` for all of `K`;
@@ -156,6 +156,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   `TauCeti.nonneg_of_forall_pow_mul_norm_iteratedFDeriv_le` records that such a bound has `0 ≤ B`.
 * `ContDiff.pow_mul_norm_iteratedFDeriv_clm_apply_le_of_le_left`: the same for
   `y ↦ A y (f y)` with an operator-valued factor `A` obeying the bounds.
+* `TauCeti.isBigO_principal_norm_fst_le_exp_iff`: a family `X × Z → Y` is `O(exp (-κ ‖z‖))`
+  along the window `‖p‖ ≤ r` iff one constant `K` bounds it by `K exp (-κ ‖z‖)` there.
 * `TauCeti.exists_forall_norm_iteratedFDeriv_le_mul_exp_of_isBigO`: derivatives of a family
   `P × E → G` of order at most `n` that are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r` are bounded
   by one constant times `exp (-c ‖z‖)` there for `‖z‖` large.
@@ -745,6 +747,18 @@ theorem ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left {D : Type*} [NormedA
     L.norm_iteratedFDeriv_comp_left hf.contDiffAt hn)).trans hfn
 
 open Asymptotics in
+/-- **Asymptotic bounds on the derivatives of `y ↦ f y • v`.** Along any filter, if the derivative
+of order `n` of a `𝕜`-valued `Cⁿ` map `f` is `O(ρ)`, then so is that of `y ↦ f y • v` for a fixed
+vector `v`: this is `ContinuousLinearMap.isBigO_iteratedFDeriv_comp_left` for
+`ContinuousLinearMap.toSpanSingleton 𝕜 v`. -/
+theorem ContDiff.isBigO_iteratedFDeriv_smul_const {D : Type*} [NormedAddCommGroup D]
+    [NormedSpace 𝕜 D] {f : D → 𝕜} {N : WithTop ℕ∞} (hf : ContDiff 𝕜 N f) {n : ℕ} (hn : n ≤ N)
+    {l : Filter D} {R : Type*} [Norm R] {ρ : D → R} (hfn : iteratedFDeriv 𝕜 n f =O[l] ρ)
+    (v : E) : iteratedFDeriv 𝕜 n (fun y ↦ f y • v) =O[l] ρ := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+    (ContinuousLinearMap.toSpanSingleton 𝕜 v).isBigO_iteratedFDeriv_comp_left hf hn hfn
+
+open Asymptotics in
 /-- **Asymptotic bounds on the derivatives of a sum.** Along any filter, if the order-`n`
 derivatives of `Cⁿ` maps `f` and `g` are `O(ρ)`, then so is that of `y ↦ f y + g y`. -/
 theorem ContDiff.isBigO_iteratedFDeriv_add {D : Type*} [NormedAddCommGroup D] [NormedSpace 𝕜 D]
@@ -867,17 +881,6 @@ theorem norm_iteratedFDeriv_comp_le_factorial_mul_pow {N i : ℕ} {g : F → G} 
         (fun k hk ↦ hA k (hk.trans hi))
         (fun k hk hk' ↦ (hfD k hk (hk'.trans hi)).trans (le_self_pow₀ hD (Nat.ne_of_gt hk)))
     _ ≤ _ := by gcongr
-
-/-- A bound on the derivative of each order at most `m` gives one bound on the derivatives of all
-orders at most `m`. -/
-theorem exists_bound_iteratedFDeriv_of_forall_exists_bound {f : E → F} (m : ℕ)
-    (h : ∀ i ≤ m, ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
-    ∃ C, ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C := by
-  have h' (i : ℕ) : ∃ C, i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C :=
-    if hi : i ≤ m then (h i hi).imp fun _ hC _ ↦ hC else ⟨0, fun hi' ↦ absurd hi' hi⟩
-  choose C hC using h'
-  exact ⟨(Finset.range (m + 1)).sup' Finset.nonempty_range_add_one C, fun i hi x ↦
-    (hC i hi x).trans (Finset.le_sup' C (Finset.mem_range_succ_iff.2 hi))⟩
 
 /-- **Composition bounds over a compact window.** Let `g` be `C^m` on an open set `U` containing a
 compact set `K`. Then there is `A ≥ 1` such that, for every map `f` that is `C^m` at a point `x`
@@ -1209,6 +1212,18 @@ variable {P E G : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCo
   [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G]
 
 namespace TauCeti
+
+/-- **Exponential decay over a window as a big-`O` bound.** A family `f : X × Z → Y` is
+`O(exp (-κ ‖z‖))` along the window `‖p‖ ≤ r` if and only if one constant `K` gives
+`‖f (p, z)‖ ≤ K exp (-κ ‖z‖)` for all `‖p‖ ≤ r` and all `z`. -/
+theorem isBigO_principal_norm_fst_le_exp_iff {X Z Y : Type*} [Norm X] [Norm Z] [Norm Y]
+    {f : X × Z → Y} {r κ : ℝ} :
+    f =O[𝓟 {w | ‖w.1‖ ≤ r}] (fun w ↦ Real.exp (-(κ * ‖w.2‖))) ↔
+      ∃ K, ∀ p : X, ‖p‖ ≤ r → ∀ z : Z, ‖f (p, z)‖ ≤ K * Real.exp (-(κ * ‖z‖)) := by
+  rw [isBigO_principal]
+  refine exists_congr fun K ↦ ⟨fun h p hp z ↦ ?_, fun h w hw ↦ ?_⟩
+  · simpa [Real.abs_exp] using h (p, z) hp
+  · simpa [Real.abs_exp] using h w.1 hw w.2
 
 /-- **One constant for finitely many orders.** If the derivatives of `g'` of order at most `n`
 are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r`, and `g'` agrees with `g` near every point of the

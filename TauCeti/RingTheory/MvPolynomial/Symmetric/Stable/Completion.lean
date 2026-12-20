@@ -397,15 +397,8 @@ theorem homogeneousComponent_specialization (n d : ℕ) (f : CompletedSymmetricF
     MvPowerSeries.homogeneousComponent n (specialization R d f) =
       (SymmetricFunction.specialization R d (PowerSeries.coeff n (f : PowerSeries _)) :
         MvPowerSeries (Fin d) R) := by
-  -- Setting variables to zero commutes with taking homogeneous components, as it preserves the
-  -- degrees of the monomials it keeps.
   rw [← killCompl_toMvPowerSeries, ← SymmetricFunction.killCompl_toMvPowerSeries,
-    ← homogeneousComponent_toMvPowerSeries]
-  ext t
-  have ht : (t.embDomain Fin.valEmbedding).degree = t.degree := by
-    rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
-  rw [MvPowerSeries.coeff_homogeneousComponent, MvPowerSeries.coeff_killCompl,
-    MvPowerSeries.coeff_killCompl, MvPowerSeries.coeff_homogeneousComponent, ht]
+    ← homogeneousComponent_toMvPowerSeries, MvPowerSeries.killCompl_homogeneousComponent]
 
 /-- **The specialization to `d` variables, with the degree recorded by a variable `t`**: replacing
 every `xᵢ` by `xᵢ t` in the specialization of `f = Σₙ fₙ` gives the power series in `t` whose

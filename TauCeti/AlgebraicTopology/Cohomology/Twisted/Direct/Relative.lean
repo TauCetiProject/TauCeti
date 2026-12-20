@@ -52,6 +52,8 @@ cellular cochains with values in a local system
   exact.
 * `TopPair.directCohomology`, `TopPair.directCohomologyπ` and `TopPair.directCohomologyδ`: relative
   cohomology, the map to absolute cohomology and the connecting morphism of the pair.
+* `TopPair.directCochainComplexι_ofSubset_univ` and `TopPair.directCohomologyπ_ofSubset_univ`: the
+  relative cochains of `(X, X)` vanish, and so does the map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)`.
 
 ## References
 
@@ -107,6 +109,32 @@ lemma shortExact_directCochainComplexShortComplex :
     (P.directCochainComplexShortComplex L).ShortExact where
   exact := ShortComplex.exact_of_f_is_kernel _ (P.isLimitKernelForkDirectCochainComplexι L)
 
+/-- The inclusion of the relative cochains into the cochains of the ambient space is injective in
+every degree. -/
+theorem directCochainComplexι_f_injective (n : ℕ) :
+    Function.Injective ((P.directCochainComplexι L).f n).hom :=
+  (ModuleCat.mono_iff_injective _).1
+    ((HomologicalComplex.shortExact_iff_degreewise_shortExact _).1
+      (P.shortExact_directCochainComplexShortComplex L) n).mono_f
+
+/-- **Relative cochains are the cochains restricting to zero on the subspace**: a cochain of `X`
+with values in `L` comes from a relative cochain of `(X, A)` exactly when its restriction to `A` is
+zero. -/
+theorem exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback (n : ℕ)
+    (c : L.cochainComplex.X n) :
+    (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
+      (cochainComplexPullback P.map L).f n c = 0 := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨c', rfl⟩
+    rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+      directCochainComplexι_comp_cochainComplexPullback]
+    simp
+  · have h := (ShortComplex.moduleCat_exact_iff _).1
+      (((HomologicalComplex.exact_iff_degreewise_exact _).1
+        (P.shortExact_directCochainComplexShortComplex L).exact) n)
+    simp only [ShortComplex.map_f, ShortComplex.map_g, HomologicalComplex.eval_map] at h
+    exact h c hc
+
 /-- **Relative cochains are the cochains vanishing on the subspace**: a cochain of `X` with values
 in `L` comes from a relative cochain of `(X, A)` exactly when it vanishes on every simplex of
 `A`. -/
@@ -114,21 +142,12 @@ theorem exists_directCochainComplexι_f_apply_eq_iff (n : ℕ) (c : L.cochainCom
     (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
       ∀ σ : (TopCat.toSSet.obj P.snd) _⦋n⦌,
         cochainComplexEval L n ((TopCat.toSSet.map P.map).app _ σ) c = 0 := by
-  have h := (ShortComplex.moduleCat_exact_iff _).1
-    (((HomologicalComplex.exact_iff_degreewise_exact _).1
-      (P.shortExact_directCochainComplexShortComplex L).exact) n)
-  refine ⟨?_, fun hc ↦ h c ?_⟩
-  · rintro ⟨c', rfl⟩ σ
-    have h0 : (cochainComplexPullback P.map L).f n ((P.directCochainComplexι L).f n c') = 0 := by
-      rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
-        directCochainComplexι_comp_cochainComplexPullback]
-      simp
-    have := congrArg (cochainComplexEval (P.subspaceSystem L) n σ) h0
-    rwa [cochainComplexPullback_eval, map_zero] at this
-  · simp only [ShortComplex.map_g, HomologicalComplex.eval_map]
-    refine cochainComplex_ext _ fun σ ↦ ?_
-    rw [cochainComplexPullback_eval, hc σ]
-    exact (cochainComplexEval (P.subspaceSystem L) n σ).map_zero.symm
+  rw [P.exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback]
+  refine ⟨fun h σ ↦ ?_, fun hc ↦ cochainComplex_ext _ fun σ ↦ ?_⟩
+  · rw [← cochainComplexPullback_eval, h]
+    exact map_zero _
+  · rw [cochainComplexPullback_eval, hc σ]
+    exact (map_zero _).symm
 
 /-- The relative singular cohomology of a topological pair `(X, A)` in degree `n`, with values in
 a local coefficient system on `X`. -/
@@ -185,6 +204,20 @@ lemma directCohomology_exact_subspace (n m : ℕ) (h : n + 1 = m := by lia) :
   exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [cohomologyPullback_eq]) (by simp)
 
+/-- A cochain of `X` restricting to zero on `W` restricts to zero on the points of `S` lying in `W`,
+read as a subset of `S`. -/
+theorem cochainComplexPullback_f_cochainComplexPullback_f_eq_zero {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (S W : Set X) {n : ℕ}
+    (c : L.cochainComplex.X n) (hc : (cochainComplexPullback (ofSubset W).map L).f n c = 0) :
+    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' W : Set ↥S)))
+        ((ofSubset S).subspaceSystem L)).f n
+      ((cochainComplexPullback (ofSubset S).map L).f n c) = 0 := by
+  -- The inclusion of the points of `S` lying in `W` into `X` factors through `W`.
+  rw [← cochainComplexPullback_comp_f_apply, cochainComplexPullback_comp_f_eq_zero
+    (f := TopCat.ofHom (Y := TopCat.of ↥W)
+      ⟨fun x : (Subtype.val ⁻¹' W : Set ↥S) ↦ ⟨x.val.val, x.property⟩, by fun_prop⟩)
+    (by ext; rfl) L hc, map_zero]
+
 /-- The map from relative to absolute cohomology is a monomorphism in degree zero. -/
 instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   let _ : Mono ((P.directCochainComplexι L).f 0) :=
@@ -192,6 +225,36 @@ instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   exact HomologicalComplex.mono_homologyMap_of_mono_of_not_rel _ 0 fun i h ↦ by
     rw [ComplexShape.up_Rel] at h
     omega
+
+/-- **The relative cochains of `(X, X)` vanish**: a relative cochain of the pair of `X` and its
+subset `X` vanishes on every simplex of the subspace, which are all the simplices of `X`. -/
+@[simp]
+theorem directCochainComplexι_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) :
+    (ofSubset (Set.univ : Set X)).directCochainComplexι L = 0 := by
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  obtain ⟨τ, hτ⟩ :=
+    ((ofSubset (Set.univ : Set X)).isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff _ σ).2
+      (by rw [range_ofSubset_map]; exact Set.subset_univ _)
+  rw [← hτ, ((ofSubset (Set.univ : Set X)).exists_directCochainComplexι_f_apply_eq_iff L n _).1
+    ⟨c, rfl⟩ τ]
+  simp
+
+/-- The map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)` vanishes. -/
+@[simp]
+lemma directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (n : ℕ) :
+    (ofSubset (Set.univ : Set X)).directCohomologyπ L n = 0 := by
+  rw [directCohomologyπ, directCochainComplexι_ofSubset_univ, HomologicalComplex.homologyMap_zero]
+
+/-- A class of `Hⁿ(X; L)` coming from `Hⁿ(X, S; L)` with `S = X` vanishes. -/
+lemma eq_zero_of_mem_range_directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    {L : LocalCoefficientSystem.{u, v, max v w} R X} {S : Set X} (hS : S = Set.univ) {n : ℕ}
+    {x : L.cohomology n} (hx : x ∈ Set.range ((ofSubset S).directCohomologyπ L n).hom) : x = 0 := by
+  subst hS
+  obtain ⟨a, rfl⟩ := hx
+  simp
 
 section Coefficients
 
@@ -212,6 +275,14 @@ lemma directCochainComplexCoefficientMap_comp_directCochainComplexι (η : L ⟶
     P.directCochainComplexCoefficientMap η ≫ P.directCochainComplexι K =
       P.directCochainComplexι L ≫ LocalCoefficientSystem.cochainComplexCoefficientMap η :=
   kernel.lift_ι _ _ _
+
+/-- In each degree, inclusion into ambient cochains commutes with change of coefficients. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexCoefficientMap_f_comp_directCochainComplexι_f (η : L ⟶ K) (n : ℕ) :
+    (P.directCochainComplexCoefficientMap η).f n ≫ (P.directCochainComplexι K).f n =
+      (P.directCochainComplexι L).f n ≫
+        (LocalCoefficientSystem.cochainComplexCoefficientMap η).f n :=
+  HomologicalComplex.congr_hom (P.directCochainComplexCoefficientMap_comp_directCochainComplexι η) n
 
 @[simp]
 lemma directCochainComplexCoefficientMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) :
@@ -294,6 +365,20 @@ lemma directCohomologyCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) (n : ℕ
       P.directCohomologyCoefficientMap η n ≫ P.directCohomologyCoefficientMap θ n := by
   rw [directCohomologyCoefficientMap, directCochainComplexCoefficientMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- The relative cohomology maps of an isomorphism of local coefficient systems and of its inverse
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma directCohomologyCoefficientMap_hom_inv_id (e : L ≅ K) (n : ℕ) :
+    P.directCohomologyCoefficientMap e.hom n ≫ P.directCohomologyCoefficientMap e.inv n = 𝟙 _ := by
+  rw [← directCohomologyCoefficientMap_comp, e.hom_inv_id, directCohomologyCoefficientMap_id]
+
+/-- The relative cohomology maps of the inverse of an isomorphism of local coefficient systems and
+of the isomorphism compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma directCohomologyCoefficientMap_inv_hom_id (e : L ≅ K) (n : ℕ) :
+    P.directCohomologyCoefficientMap e.inv n ≫ P.directCohomologyCoefficientMap e.hom n = 𝟙 _ := by
+  rw [← directCohomologyCoefficientMap_comp, e.inv_hom_id, directCohomologyCoefficientMap_id]
 
 /-- The map from relative to absolute cohomology is natural in the local coefficient system. -/
 @[reassoc]

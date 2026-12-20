@@ -27,6 +27,11 @@ refinement, and a strict refinement of `Cbar` gives a compactification with the 
 Exchanging the two factors of the pair map transposes a compactified correspondence, and
 transposing twice gives it back.
 
+Two compactified correspondences have a common refinement: its `Xbar` is the common refinement
+of the two, and its `Cbar` is the closure of `C` in the fibre product over `S` of the two lifted
+`Cbar`. In it `X` and `C` are scheme-theoretically dense, so maps out of it are unique. Hence the
+compactifications of a correspondence form a cofiltered category, possibly empty.
+
 ## Main definitions
 
 * `TauCeti.CorrespondenceCompactification p₁ p₂ hp`: the compactifications of the
@@ -39,6 +44,12 @@ transposing twice gives it back.
   strict refinement of `Cbar`.
 * `TauCeti.CorrespondenceCompactification.transpose`: the transposed compactification of the
   transposed correspondence `(p₂, p₁)`.
+* `TauCeti.CorrespondenceCompactification.homMk`: a map out of a compactified correspondence in
+  which `C` is scheme-theoretically dense, from maps of `Xbar` and of `Cbar`.
+* `TauCeti.CorrespondenceCompactification.commonRefinement`,
+  `TauCeti.CorrespondenceCompactification.commonRefinementFst`,
+  `TauCeti.CorrespondenceCompactification.commonRefinementSnd`: the common refinement of two
+  compactified correspondences, with its maps to both.
 
 ## Main results
 
@@ -49,11 +60,15 @@ transposing twice gives it back.
 * `TauCeti.CorrespondenceCompactification.isPullback_refineSpaceHom`: the lifted `Cbar` is the
   pullback of `Cbar` along the square of the refinement of `Xbar`.
 * `TauCeti.CorrespondenceCompactification.transpose_transpose`: transposition is involutive.
+* `TauCeti.CorrespondenceCompactification.hom_unique`: maps out of a compactified correspondence
+  in which `X` and `C` are scheme-theoretically dense are unique.
+* The instance `IsCofilteredOrEmpty (TauCeti.CorrespondenceCompactification p₁ p₂ hp)`: the
+  compactifications of a correspondence form a cofiltered category, possibly empty.
 
 ## References
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.9 and
-  Lemma 2.1.12.
+  Lemmas 2.1.12–2.1.13.
 * The formalization in
   [TauCetiProject/TauCeti#55709](https://github.com/TauCetiProject/TauCeti/pull/55709)
   (commit `4c5550e`), which this file adapts.
@@ -333,6 +348,21 @@ theorem refineSourceHom_space : (A.refineSourceHom g hg).space = 𝟙 A.space :=
 theorem refineSourceHom_source_h : (A.refineSourceHom g hg).source.hom.h = g.hom.h :=
   (rfl)
 
+/-- The source of the source refinement along `g : D ⟶ A.source` is `D`, by the identity of the
+ambient scheme. -/
+noncomputable def refineSourceSourceIso : (A.refineSource g hg).source ≅ D :=
+  Compactification.isoMk (Iso.refl _) (Category.comp_id _) (by
+    rw [Iso.refl_hom, Category.id_comp, source_p, refineSource_fst, Category.assoc]
+    exact g.hom.h_π.symm)
+
+@[simp]
+theorem refineSourceSourceIso_hom_hom_h : (A.refineSourceSourceIso g hg).hom.hom.h = 𝟙 D.Xbar := by
+  simp [refineSourceSourceIso]
+
+@[simp]
+theorem refineSourceSourceIso_inv_hom_h : (A.refineSourceSourceIso g hg).inv.hom.h = 𝟙 D.Xbar := by
+  simp [refineSourceSourceIso]
+
 end RefineSource
 
 section RefineSpace
@@ -480,6 +510,193 @@ theorem transpose_transpose : A.transpose.transpose = A := by
   apply pullback.hom_ext <;> simp
 
 end Transpose
+
+section Dense
+
+variable {A B : CorrespondenceCompactification p₁ p₂ hp}
+
+instance [IsSchemeTheoreticallyDominant A.j] : IsSchemeTheoreticallyDominant A.source.j := by
+  rw [source_j]
+  infer_instance
+
+/-- When `C` is scheme-theoretically dense in the ambient scheme of `A`, a map of the spaces and a
+map of the sources form a map of compactified correspondences. -/
+noncomputable def homMk [IsSchemeTheoreticallyDominant A.j] (t : A.space ⟶ B.space)
+    (s : A.source ⟶ B.source) : A ⟶ B where
+  space := t
+  source := s
+  w := by
+    have hs : A.j ≫ s.hom.h = B.j := s.hom.ι_h
+    have hp' : s.hom.h ≫ B.fst ≫ B.space.p = A.fst ≫ A.space.p := s.hom.h_π
+    apply pullback.hom_ext <;>
+      refine ext_of_isSchemeTheoreticallyDominant A.j B.space.p ?_ ?_ <;>
+      simp only [Category.assoc, pairMap_fst, pairMap_snd, pairMap_fst_assoc, pairMap_snd_assoc,
+        Compactification.prodMap_fst, Compactification.prodMap_snd, snd_p, t.hom.h_π, hp',
+        reassoc_of% hs, j_fst, j_snd, j_fst_assoc, j_snd_assoc, t.hom.ι_h]
+
+@[simp]
+theorem homMk_space [IsSchemeTheoreticallyDominant A.j] (t : A.space ⟶ B.space)
+    (s : A.source ⟶ B.source) : (homMk t s).space = t :=
+  (rfl)
+
+@[simp]
+theorem homMk_source [IsSchemeTheoreticallyDominant A.j] (t : A.space ⟶ B.space)
+    (s : A.source ⟶ B.source) : (homMk t s).source = s :=
+  (rfl)
+
+/-- Maps out of a compactified correspondence are unique when the interiors of its space and of
+its ambient scheme are scheme-theoretically dense. -/
+theorem hom_unique [IsSchemeTheoreticallyDominant A.space.j] [IsSchemeTheoreticallyDominant A.j]
+    (g k : A ⟶ B) : g = k :=
+  hom_ext (Compactification.hom_unique _ _) (Compactification.hom_unique _ _)
+
+instance [IsSchemeTheoreticallyDominant A.space.j] [IsSchemeTheoreticallyDominant A.j] :
+    Subsingleton (A ⟶ B) :=
+  ⟨hom_unique⟩
+
+end Dense
+
+section CommonRefinement
+
+variable (A₁ A₂ : CorrespondenceCompactification p₁ p₂ hp)
+
+/-- The common refinement of two compactified correspondences. Its space is the common refinement
+of the two spaces, to which both compactified correspondences are lifted by `refineSpace`. Its
+ambient scheme is the common refinement of the sources of the two lifts, with the pair map of the
+first lift. -/
+-- The space and the ambient scheme must compute in the types of the maps below.
+@[expose, implicit_reducible]
+noncomputable def commonRefinement : CorrespondenceCompactification p₁ p₂ hp :=
+  (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).refineSource
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source)
+    (Compactification.strict_of_isDominant _)
+
+@[simp]
+theorem commonRefinement_space :
+    (A₁.commonRefinement A₂).space = (Compactification.commonRefinement A₁.space A₂.space).obj :=
+  rfl
+
+@[simp]
+theorem commonRefinement_ambient : (A₁.commonRefinement A₂).ambient =
+    (Compactification.commonRefinement
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).obj.Xbar :=
+  rfl
+
+@[simp]
+theorem commonRefinement_pairMap : (A₁.commonRefinement A₂).pairMap =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).pairMap :=
+  rfl
+
+@[simp]
+theorem commonRefinement_j : (A₁.commonRefinement A₂).j =
+    (Compactification.commonRefinement
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).obj.j :=
+  rfl
+
+@[simp]
+theorem commonRefinement_fst : (A₁.commonRefinement A₂).fst =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).fst :=
+  refineSource_fst _ _ _
+
+@[simp]
+theorem commonRefinement_snd : (A₁.commonRefinement A₂).snd =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).snd :=
+  refineSource_snd _ _ _
+
+instance : IsSchemeTheoreticallyDominant (A₁.commonRefinement A₂).space.j :=
+  inferInstanceAs
+    (IsSchemeTheoreticallyDominant (Compactification.commonRefinement A₁.space A₂.space).obj.j)
+
+instance : IsSchemeTheoreticallyDominant (A₁.commonRefinement A₂).j := by
+  rw [commonRefinement, refineSource_j]
+  infer_instance
+
+/-- The map from the common refinement to the first compactified correspondence. On the spaces it
+is the first projection of the common refinement of the spaces; on the ambient schemes it is the
+first projection of the common refinement of the sources of the two lifts, followed by the lift
+of `A₁`. -/
+noncomputable def commonRefinementFst : A₁.commonRefinement A₂ ⟶ A₁ :=
+  homMk (Compactification.commonRefinementFst A₁.space A₂.space)
+    ((refineSourceSourceIso _ _ _).hom ≫
+      Compactification.commonRefinementFst
+        (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+        (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source ≫
+      (A₁.refineSpaceHom (Compactification.commonRefinementFst A₁.space A₂.space)).source)
+
+/-- The map from the common refinement to the second compactified correspondence. On the spaces
+it is the second projection of the common refinement of the spaces; on the ambient schemes it is
+the second projection of the common refinement of the sources of the two lifts, followed by the
+lift of `A₂`. -/
+noncomputable def commonRefinementSnd : A₁.commonRefinement A₂ ⟶ A₂ :=
+  homMk (Compactification.commonRefinementSnd A₁.space A₂.space)
+    ((refineSourceSourceIso _ _ _).hom ≫
+      Compactification.commonRefinementSnd
+        (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+        (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source ≫
+      (A₂.refineSpaceHom (Compactification.commonRefinementSnd A₁.space A₂.space)).source)
+
+@[simp]
+theorem commonRefinementFst_space : (A₁.commonRefinementFst A₂).space =
+    Compactification.commonRefinementFst A₁.space A₂.space :=
+  (rfl)
+
+@[simp]
+theorem commonRefinementSnd_space : (A₁.commonRefinementSnd A₂).space =
+    Compactification.commonRefinementSnd A₁.space A₂.space :=
+  (rfl)
+
+@[simp]
+theorem commonRefinementFst_source_h : (A₁.commonRefinementFst A₂).source.hom.h =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpaceHom
+        (Compactification.commonRefinementFst A₁.space A₂.space)).source.hom.h := by
+  simp [commonRefinementFst]
+
+@[simp]
+theorem commonRefinementSnd_source_h : (A₁.commonRefinementSnd A₂).source.hom.h =
+    (Compactification.commonRefinementSnd
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₂.refineSpaceHom
+        (Compactification.commonRefinementSnd A₁.space A₂.space)).source.hom.h := by
+  simp [commonRefinementSnd]
+
+/-- The map from the common refinement to the first compactified correspondence is strict on the
+space. -/
+theorem strict_commonRefinementFst_space :
+    Compactification.strict f (A₁.commonRefinementFst A₂).space :=
+  Compactification.strict_of_isDominant _
+
+/-- The map from the common refinement to the second compactified correspondence is strict on the
+space. -/
+theorem strict_commonRefinementSnd_space :
+    Compactification.strict f (A₁.commonRefinementSnd A₂).space :=
+  Compactification.strict_of_isDominant _
+
+end CommonRefinement
+
+/-- The compactifications of a correspondence form a cofiltered category, possibly empty. -/
+instance : IsCofilteredOrEmpty (CorrespondenceCompactification p₁ p₂ hp) where
+  cone_objs A₁ A₂ := ⟨_, A₁.commonRefinementFst A₂, A₁.commonRefinementSnd A₂, trivial⟩
+  cone_maps A _ _ _ := ⟨_, A.commonRefinementFst A, hom_unique _ _⟩
+
+instance [Nonempty (CorrespondenceCompactification p₁ p₂ hp)] :
+    IsCofiltered (CorrespondenceCompactification p₁ p₂ hp) where
 
 end CorrespondenceCompactification
 

@@ -56,9 +56,9 @@ double coset operator `[K g K]` in the first variable:
 theorem sesqForm_doubleCosetOperator_left (hB : ρ.IsInvariantSesqForm B) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
     B (ρ.doubleCosetOperator K g x) y = (ConjAct.toConjAct g • K).relIndex K • B (ρ g x) y := by
-  refine map_doubleCosetOperator_apply (B.flip y).toAddMonoidHom (fun k hk w ↦ ?_) g hx
+  refine map_doubleCosetOperator_apply (B.flip y).toAddMonoidHom (fun k hk ↦ ?_) hx
   have hyk : ρ k y = y := by simpa using mem_weightSpace.1 hy ⟨k, hk⟩
-  simpa [hyk] using hB.apply k w y
+  simpa [hyk] using hB.apply k (ρ g x) y
 
 /-- For a `ρ`-invariant sesquilinear form `B` and `K`-invariant vectors `x`, `y`, pairing the
 double coset operator `[K g K]` in the second variable:
@@ -66,9 +66,9 @@ double coset operator `[K g K]` in the second variable:
 theorem sesqForm_doubleCosetOperator_right (hB : ρ.IsInvariantSesqForm B) {x y : W}
     (hx : x ∈ weightSpace (ρ.comp K.subtype) 1) (hy : y ∈ weightSpace (ρ.comp K.subtype) 1) :
     B x (ρ.doubleCosetOperator K g y) = (ConjAct.toConjAct g • K).relIndex K • B x (ρ g y) := by
-  refine map_doubleCosetOperator_apply (B x).toAddMonoidHom (fun k hk w ↦ ?_) g hy
+  refine map_doubleCosetOperator_apply (B x).toAddMonoidHom (fun k hk ↦ ?_) hy
   have hxk : ρ k x = x := by simpa using mem_weightSpace.1 hx ⟨k, hk⟩
-  simpa [hxk] using hB.apply k x w
+  simpa [hxk] using hB.apply k x (ρ g y)
 
 /-- **Adjointness of `[K g K]` and `[K g⁻¹ K]`.** If `[K : K ∩ g K g⁻¹]` and `[K : K ∩ g⁻¹ K g]` are
 equal, that is `K g K` and `K g⁻¹ K` are unions of the same finite number of left cosets of `K` or

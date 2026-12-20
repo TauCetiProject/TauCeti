@@ -42,6 +42,15 @@ outside one compact set, depend smoothly on a parameter as soon as their line in
 curves do. This is the compactly supported counterpart of
 `TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`, where loops alone suffice.
 
+Along a `C¹` loop the integral of a compactly supported exact form vanishes, as it does for every
+exact form, so the loop integral descends to a linear functional on `H¹_c(M)`
+(`TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`), defined over any manifold.
+
+## Main definitions
+
+* `TauCeti.compactlySupportedDeRhamCohomology.loopIntegral`: the integral along a `C¹` loop, as a
+  linear functional on `H¹_c(M)`.
+
 ## Main results
 
 * `TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_forall_pathIntegral_eq_zero`: a
@@ -68,6 +77,41 @@ open Set
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+section LineIntegral
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+namespace compactlySupportedDeRhamCohomology
+
+/-- **The integral along a loop, as a linear functional on `H¹_c(M)`.** For a `C¹` loop
+`γ : [0, 1] → M`, the line integral `∫_γ φ` of a compactly supported closed one-form only depends
+on the class `[φ] ∈ H¹_c(M)`, since compactly supported exact forms are exact, so integrate to zero
+along loops. -/
+def loopIntegral {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1) :
+    compactlySupportedDeRhamCohomology I M 1 →ₗ[ℝ] ℝ :=
+  LinearMap.liftOfSurjective (R := ℝ) (M := compactlySupportedClosedForms I M 1)
+    (M₂ := compactlySupportedDeRhamCohomology I M 1) (M₃ := ℝ) (f := mk I (M := M) 1)
+    (mk_surjective I 1)
+    ⟨pathIntegralₗ hγ 0 1 ∘ₗ (compactlySupportedClosedForms I M 1).subtype, fun φ hφ ↦ by
+      rw [LinearMap.mem_ker, mk_eq_zero_iff] at hφ
+      exact LinearMap.mem_ker.2 <| (pathIntegralₗ_apply _ _ _ _).trans
+        (pathIntegral_eq_zero_of_mem_exactForms
+          (exactCompactlySupportedForms_le_exactForms I 1 hφ) hγ hloop)⟩
+
+/-- The loop integral of the class of a compactly supported closed one-form is its line integral
+along the loop. -/
+@[simp]
+theorem loopIntegral_mk {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (hloop : γ 0 = γ 1)
+    (φ : compactlySupportedClosedForms I M 1) :
+    loopIntegral hγ hloop (mk I 1 φ) =
+      pathIntegral ((φ.val : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) γ 0 1 :=
+  (LinearMap.equivOfSurjective_apply _ _).trans (pathIntegralₗ_apply _ _ _ _)
+
+end compactlySupportedDeRhamCohomology
+
+end LineIntegral
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]

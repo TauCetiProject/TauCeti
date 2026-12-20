@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Endomorphism.Laplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Riemann
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Ricci
 
 /-!
 # Hamilton's two-tensor
@@ -15,6 +18,11 @@ import Mathlib.Tactic.Ring
 The rough Laplacian, scalar Hessian, curvature reaction and elapsed-time term
 define the bilinear part of Hamilton's matrix Harnack quadratic. The curvature
 reaction is the trace of a curvature endomorphism composed with raised Ricci.
+
+For unit arguments, the absolute value of the part independent of elapsed time is bounded by
+the rough Laplacian bound, half the scalar Hessian bound and three times the squared dimension
+times the squared curvature norm. These estimates control the vector term in the Harnack
+quadratic lower bound.
 
 ## References
 
@@ -94,6 +102,83 @@ theorem harnackM_def (τ : ℝ) (x : M) (u v : TangentSpace I x) :
     LinearMap.compr₂_apply, LinearMap.comp_apply, LinearMap.compRight_apply,
     LinearEquiv.coe_toLinearMap, LinearMap.lflip_apply, smul_eq_mul, div_eq_mul_inv]
   ring
+
+/-- The curvature–Ricci reaction is controlled by the squared
+full Riemann curvature norm. -/
+theorem abs_curvatureRicciTrace_le
+    (x : M) (u v : TangentSpace I x) :
+    |cov.curvatureRicciTrace x u v| ≤
+      (Module.finrank ℝ E : ℝ) ^ 2 * cov.riemannCurvatureNorm x ^ 2 * ‖u‖ * ‖v‖ := by
+  let ι := Fin (Module.finrank ℝ (TangentSpace I x))
+  let b : OrthonormalBasis ι ℝ (TangentSpace I x) := stdOrthonormalBasis ℝ (TangentSpace I x)
+  let K := cov.riemannCurvatureNorm x
+  have hR (j : ι) : ‖cov.curvatureTensor x (b j) u v‖ ≤ K * ‖u‖ * ‖v‖ := by
+    let z := cov.curvatureTensor x (b j) u v
+    -- Name the curvature vector used in both the norm and the testing slot below.
+    change ‖z‖ ≤ K * ‖u‖ * ‖v‖
+    by_cases hz : z = 0
+    · simpa only [hz, norm_zero] using
+        mul_nonneg (mul_nonneg (cov.riemannCurvatureNorm_nonneg x) (norm_nonneg u)) (norm_nonneg v)
+    have h := cov.abs_riemannCurvatureTensor_le x (b j) u v z
+    rw [cov.riemannCurvatureTensor_apply, show cov.curvatureTensor x (b j) u v = z from rfl,
+      real_inner_self_eq_norm_mul_norm,
+      abs_of_nonneg (mul_nonneg (norm_nonneg z) (norm_nonneg z)), b.orthonormal.1 j, mul_one] at h
+    exact le_of_mul_le_mul_right h (norm_pos_iff.mpr hz)
+  rw [cov.curvatureRicciTrace_eq_sum x b]
+  let B := (Module.finrank ℝ E : ℝ) * K * (K * ‖u‖ * ‖v‖)
+  refine (Finset.abs_sum_le_card_nsmul (B := B) fun j _ ↦ ?_).trans_eq ?_
+  · have h := cov.abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm x
+        (cov.curvatureTensor x (b j) u v) (b j)
+    rw [b.orthonormal.1 j, mul_one] at h
+    exact h.trans (mul_le_mul_of_nonneg_left (hR j)
+      (mul_nonneg (Nat.cast_nonneg _) (cov.riemannCurvatureNorm_nonneg x)))
+  · simp only [B, K, ι, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+      TauCeti.finrank_tangentSpace]
+    ring
+
+/-- The elapsed-time-independent part of Hamilton's two-tensor is bounded by the rough
+Laplacian and Hessian evaluations and the squared curvature norm. -/
+theorem abs_harnackM_sub_ricciTensor_div_le
+    (τ : ℝ) (x : M) (u v : TangentSpace I x) {K L : ℝ}
+    (hL : |⟪(cov.hom cov).roughLaplacian ∇ A x u, v⟫_ℝ| ≤ L)
+    (hH : |hessian I cov.scalarCurvature x u v| ≤ K) :
+    |cov.harnackM τ x u v - cov.ricciTensor x u v / (2 * τ)| ≤
+      L + K / 2 + 3 * (Module.finrank ℝ E : ℝ) ^ 2 *
+        cov.riemannCurvatureNorm x ^ 2 * ‖u‖ * ‖v‖ := by
+  let d := ⟪(cov.hom cov).roughLaplacian ∇ A x u, v⟫_ℝ
+  let h := hessian I cov.scalarCurvature x u v
+  have hR := cov.abs_curvatureRicciTrace_le x u v
+  have hA := cov.abs_inner_ricciEndomorphism_le x u v
+  rw [cov.harnackM_def, add_sub_cancel_right]
+  calc
+    _ ≤ |(-d) - h / 2 + 2 * cov.curvatureRicciTrace x u v| +
+        |⟪A x u, A x v⟫_ℝ| := abs_sub _ _
+    _ ≤ (|(-d) - h / 2| + |2 * cov.curvatureRicciTrace x u v|) +
+        |⟪A x u, A x v⟫_ℝ| := by gcongr; exact abs_add_le _ _
+    _ ≤ (|(-d)| + |h / 2| + |2 * cov.curvatureRicciTrace x u v|) +
+        |⟪A x u, A x v⟫_ℝ| := by gcongr; exact abs_sub _ _
+    _ ≤ _ := by
+      rw [abs_neg, abs_div, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+      dsimp only [d, h]
+      linarith only [hL, hH, hR, hA]
+
+/-- The two-tensor bound specialized to an orthonormal basis with one bound on curvature,
+rough Laplacian and Hessian. -/
+theorem abs_harnackM_sub_ricciTensor_div_le_of_bound
+    (τ : ℝ) (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (i j : ι) {K : ℝ} (hK : cov.riemannCurvatureNorm x ≤ K)
+    (hL : |⟪(cov.hom cov).roughLaplacian ∇ A x (b i), b j⟫_ℝ| ≤ K)
+    (hH : |hessian I cov.scalarCurvature x (b i) (b j)| ≤ K) :
+    |cov.harnackM τ x (b i) (b j) - cov.ricciTensor x (b i) (b j) / (2 * τ)| ≤
+      3 * K / 2 + 3 * (Fintype.card ι : ℝ) ^ 2 * K ^ 2 := by
+  have hn : Module.finrank ℝ E = Fintype.card ι :=
+    (TauCeti.finrank_tangentSpace x).symm.trans (Module.finrank_eq_card_basis b.toBasis)
+  refine (cov.abs_harnackM_sub_ricciTensor_div_le τ x (b i) (b j) hL hH).trans ?_
+  simp only [b.orthonormal.1, mul_one, hn]
+  have hsq : cov.riemannCurvatureNorm x ^ 2 ≤ K ^ 2 := by
+    gcongr; exact cov.riemannCurvatureNorm_nonneg x
+  have hdim : 0 ≤ 3 * (Fintype.card ι : ℝ) ^ 2 := by positivity
+  linarith only [mul_le_mul_of_nonneg_left hsq hdim]
 
 /-- The Ricci square in Hamilton's two-tensor is the squared fibre norm of raised Ricci
 after tracing in an orthonormal basis. -/

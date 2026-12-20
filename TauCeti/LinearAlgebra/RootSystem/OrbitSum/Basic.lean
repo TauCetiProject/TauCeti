@@ -58,6 +58,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
   constant along each `σ`-orbit; `RootPairing.smul_orbitSum_of_commute` says an automorphism
   commuting with `σ` carries orbit sums to orbit sums.
+* `RootPairing.reflectionPerm_self_mem_orbitIndices`: the opposites of the roots of an orbit lie
+  in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -111,6 +113,12 @@ theorem mem_orbitIndices_iff_exists_pow :
 theorem indexEquiv_mem_orbitIndices_iff :
     σ.indexEquiv j ∈ P.orbitIndices σ i ↔ j ∈ P.orbitIndices σ i := by
   simp only [mem_orbitIndices, Equiv.Perm.sameCycle_apply_right]
+
+/-- The opposites of the roots of one root orbit lie in the root orbit of the opposite root. -/
+theorem reflectionPerm_self_mem_orbitIndices (h : j ∈ P.orbitIndices σ i) :
+    P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) :=
+  mem_orbitIndices.mpr ((mem_orbitIndices.mp h).map (g := fun x ↦ P.reflectionPerm x x)
+    fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
 
 /-- Two indices in one root orbit have the same root orbit. -/
 theorem orbitIndices_eq_of_mem (h : j ∈ P.orbitIndices σ i) :
@@ -317,15 +325,11 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
 theorem orbitSum_reflectionPerm_self :
     P.orbitSum σ (P.reflectionPerm i i) = -P.orbitSum σ i := by
   have hneg := reflectionPerm_self_involutive P
-  have hmaps {i j : ι} (hj : j ∈ P.orbitIndices σ i) :
-      P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) := by
-    rw [mem_orbitIndices] at hj ⊢
-    exact hj.map (g := fun z ↦ P.reflectionPerm z z) fun z ↦
-      (σ.toHom.indexEquiv_reflectionPerm z z).symm
   rw [orbitSum, orbitSum, ← sum_neg_distrib]
   refine sum_nbij' (fun j ↦ P.reflectionPerm j j) (fun j ↦ P.reflectionPerm j j)
-    (fun j hj ↦ ?_) (fun j hj ↦ hmaps hj) (fun j _ ↦ hneg j) (fun j _ ↦ hneg j) fun j _ ↦ ?_
-  · simpa only [hneg i] using hmaps hj
+    (fun j hj ↦ ?_) (fun j hj ↦ reflectionPerm_self_mem_orbitIndices hj) (fun j _ ↦ hneg j)
+    (fun j _ ↦ hneg j) fun j _ ↦ ?_
+  · simpa only [hneg i] using reflectionPerm_self_mem_orbitIndices hj
   · rw [root_reflectionPerm, reflection_apply_self, neg_neg]
 
 /-! ### Orbit sums and a base -/

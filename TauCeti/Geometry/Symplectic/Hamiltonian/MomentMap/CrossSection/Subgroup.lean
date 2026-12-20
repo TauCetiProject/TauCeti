@@ -83,6 +83,7 @@ is in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
 * `isEquivariantMomentMap_crossSection`: the cross-section is a Hamiltonian `K`-space.
 * `isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is a local
   diffeomorphism.
+* `isOpenMap_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is an open map.
 
 ## References
 
@@ -325,6 +326,31 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad
     _ (h.coe_crossSectionSubtypeVal hK _ (h.smul_mem_kirillovOpens hK))
     (fun z ↦ (IsMomentMap.mem_kirillovOpens _).1 z.property.1)
     (finrank_add_finrank_range_ad hB hsep p d)
+
+include hσ in
+/-- **The cross-section at a point of `𝔤`: `G ×_{G_p} Y_p → M` is open.** Let `B` be an
+`Ad`-invariant form with trivial left radical and `p ∈ 𝔤`. The action map `[g, y] ↦ g • y` of the
+balanced product `G ×_{G_p} Y_p` of the symplectic cross-section `Y_p` along the image of `ad p` is
+an open map into `M`, being a local diffeomorphism
+(`isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`). -/
+theorem isOpenMap_liftRightTranslation_crossSection_range_ad
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (p : GroupLieAlgebra I G) :
+    letI := h.crossSectionMulAction (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)
+      (h.kirillovOpens _)
+      (h.smul_mem_kirillovOpens (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p))
+    IsOpenMap
+      (liftRightTranslation (h.crossSectionSubtypeVal
+        (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p) (h.kirillovOpens _)
+        (h.smul_mem_kirillovOpens
+          (forall_adjointContinuousLinearMap_mem_range_ad hB hsep p)))) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- The charts of the balanced product are not an instance: the local diffeomorphism supplies them.
+  apply +allowSynthFailures IsLocalDiffeomorph.isOpenMap
+  exact h.isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad hσ hB hsep p
+    (EmbeddedLieSubgroupData.ofIsClosed (I := I)
+      (isClosed_stabilizer_coadjointRepresentation I (B p))) rfl
 
 end RangeAd
 

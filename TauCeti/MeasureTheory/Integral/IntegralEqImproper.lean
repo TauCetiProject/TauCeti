@@ -71,7 +71,10 @@ with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫
 `[-n, n] × T` of a strip `ℝ × T` this is
 `TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`; a nonnegative
 function whose integrals over the truncations are eventually bounded is integrable on the strip
-(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`).
+(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`), and one whose integrals over the
+truncations `[a, n] × T` of a half-strip `[a, ∞) × T` are eventually at most `C` is integrable on
+the half-strip with integral at most `C`
+(`TauCeti.integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -499,6 +502,32 @@ theorem integrableOn_univ_prod_of_setIntegral_Icc_prod_le {T : Set ℝ} (hT : Me
   · rw [IntegrableOn, hres]
     exact hfi n
   · simpa only [hres] using hle
+
+/-- **Integrability over a half-strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and
+`f` nonnegative on the half-strip `[a, ∞) × T` and integrable on each truncation `[a, n] × T`. If
+the integrals of `f` over the truncations are eventually at most `C`, then `f` is integrable on the
+half-strip, with integral at most `C`. -/
+theorem integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le {a : ℝ} {T : Set ℝ}
+    (hT : MeasurableSet T) {f : ℝ × ℝ → ℝ} {C : ℝ} (hf : ∀ z ∈ Ici a ×ˢ T, 0 ≤ f z)
+    (hfi : ∀ n : ℕ, IntegrableOn f (Icc a n ×ˢ T))
+    (hle : ∀ᶠ n : ℕ in atTop, ∫ z in Icc a n ×ˢ T, f z ≤ C) :
+    IntegrableOn f (Ici a ×ˢ T) ∧ ∫ z in Ici a ×ˢ T, f z ≤ C := by
+  have hS : MeasurableSet (Ici a ×ˢ T) := measurableSet_Ici.prod hT
+  -- The truncations exhaust the half-strip.
+  have hφ : AECover (volume.restrict (Ici a ×ˢ T)) atTop fun n : ℕ ↦ Icc a n ×ˢ T :=
+    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
+      (tendsto_natCast_atTop_atTop.eventually_ge_atTop z.1).mono fun _ hn ↦ ⟨⟨hz.1, hn⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  have hres (n : ℕ) : (volume.restrict (Ici a ×ˢ T)).restrict (Icc a n ×ˢ T) =
+      volume.restrict (Icc a n ×ˢ T) := by
+    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+      inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+  have hfint : IntegrableOn f (Ici a ×ˢ T) :=
+    hφ.integrable_of_integral_bounded_of_nonneg_ae C
+      (fun n ↦ by rw [IntegrableOn, hres]; exact hfi n)
+      ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) (by simpa only [hres] using hle)
+  exact ⟨hfint, le_of_tendsto
+    (tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_natCast_atTop_atTop hT hfint) hle⟩
 
 /-- **Integral bounds over a strip from its truncations.** Let `T ⊆ ℝ` be measurable, and let `f`
 and `g` be nonnegative on the strip `ℝ × T`, with `g` integrable there and `f` integrable on each

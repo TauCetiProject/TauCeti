@@ -136,6 +136,15 @@ theorem cechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A
     ((TauCeti.Topology.toCechCohomology A n (fun i ↦ (Opens.map f).obj (U.opens i))
       (U.isOpenCover.comap f.hom)).naturality γ))
 
+/-- A morphism of presheaves on `Y` followed by pullback along `f` is pullback along `f` with the
+composite coefficient morphism. -/
+@[reassoc (attr := simp)]
+theorem cechCohomology_map_comp_cechCohomologyPullback {P' : Y.Presheaf A} (β : P' ⟶ P) :
+    (TauCeti.Topology.cechCohomology Y A n).map β ≫ cechCohomologyPullback f n α =
+      cechCohomologyPullback f n (β ≫ α) := by
+  rw [cechCohomologyPullback_naturality f n (β ≫ α) α β (𝟙 Q) (by simp),
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
 /-- **Pullback along an inducing surjection is onto.** If `f` is inducing and surjective, for
 instance a homeomorphism, and the coefficient morphism `P ⟶ f_* Q` is an isomorphism, then the
 pullback map on Čech cohomology is an epimorphism. In particular the Čech cohomology of `Q` on `X`
@@ -210,6 +219,17 @@ theorem cechCohomologyPullback_comp {Z : TopCat.{u}} [HasColimitsOfShape (PointO
   rw [cechComplexPullback_comp]
   -- the inverse-image covers of `U` under `f ≫ g` and under `g`, then `f`, agree up to unfolding
   exact (HomologicalComplex.homologyMap_comp _ _ n =≫ _).trans (Category.assoc _ _ _)
+
+/-- **Pullback along equal maps.** Pulling back along `f` agrees with pulling back along an equal
+map `f'`, once the coefficient morphism is transported along the identification
+`f_* Q ≅ f'_* Q`. -/
+theorem cechCohomologyPullback_congr {f' : X ⟶ Y} (h : f = f') :
+    cechCohomologyPullback f n α =
+      cechCohomologyPullback f' n (α ≫ (TopCat.Presheaf.pushforwardEq h Q).hom) := by
+  subst h
+  congr 1
+  ext U
+  simp [TopCat.Presheaf.pushforwardEq_hom_app]
 
 section ModuleCat
 

@@ -34,8 +34,9 @@ values that give the order of `GL_n` over a field with `Q` elements.
 For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
 parity of the number `n + 1` of nodes.
 Over a field a Lagrange basis polynomial vanishes exactly when another label names the same
-node. Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
-polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
+node, and adding its own label to the nodes does not change it. Mapping coefficients along a
+ring homomorphism maps the nodes of nodal and Lagrange basis polynomials, so interpolation at
+real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
 `(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
 
@@ -83,6 +84,7 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
   `|p'(x i) q(x i)|`.
 * `Lagrange.basis_eq_zero_iff`: over a field, `basis s v i = 0` exactly when some `j ∈ s`,
   `j ≠ i`, has `v j = v i`.
+* `Lagrange.basis_insert_self`: adding the label `i` to `s` leaves `basis s v i` unchanged.
 * `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
   maps the nodes.
 * `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
@@ -499,6 +501,12 @@ names the same point as `i`. -/
 theorem basis_eq_zero_iff : Lagrange.basis s v i = 0 ↔ ∃ j ∈ s, j ≠ i ∧ v j = v i := by
   simp only [Lagrange.basis, Finset.prod_eq_zero_iff, mem_erase, basisDivisor_eq_zero_iff]
   exact ⟨fun ⟨j, ⟨hji, hj⟩, h⟩ ↦ ⟨j, hj, hji, h.symm⟩, fun ⟨j, hj, hji, h⟩ ↦ ⟨j, ⟨hji, hj⟩, h.symm⟩⟩
+
+/-- Adding the label `i` to `s` does not change the Lagrange basis polynomial at `i`. -/
+@[simp]
+theorem basis_insert_self (s : Finset ι) (v : ι → F) (i : ι) :
+    Lagrange.basis (insert i s) v i = Lagrange.basis s v i := by
+  rw [Lagrange.basis, Lagrange.basis, erase_insert_eq_erase]
 
 end Basis
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.CoordTensor.BorderRank
 public import TauCeti.LinearAlgebra.CoordTensor.MatrixMultiplication
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -17,8 +16,9 @@ import TauCeti.Logic.Equiv.Fin.Rotate
 
 We combine a `k × n` outer product with an independent scalar product of length `m`.
 Schönhage chooses `m = (k - 1) * (n - 1)`, with subtraction in `ℕ`. For `k = n = 4`
-this gives `m = 9`. Over a field, 25 exact bilinear products are then necessary, yet
-17 approximate products suffice. This saving is an input to the application of
+this gives `m = 9`. Over a nontrivial commutative ring, the exact rank is then 25 and
+the border rank is 17. The summands have border ranks 16 and 9, so border rank fails
+to be additive. This saving is an input to the application of
 Schönhage's asymptotic sum inequality to matrix multiplication.
 
 ## Main results
@@ -29,6 +29,13 @@ Schönhage's asymptotic sum inequality to matrix multiplication.
   `m = (k - 1) * (n - 1)`, there is a degree-two approximation with `k * n + 1` terms
   over any commutative ring, including when either outer dimension is zero.
 * `TauCeti.CoordTensor.borderRank_mmRect_add_mmRect_le`: the resulting border rank bound.
+* `TauCeti.CoordTensor.le_borderRank_mmRect_add_mmRect`: the border rank is at least
+  `k * n + 1` for every `m > 0` over a nontrivial commutative semiring.
+* `TauCeti.CoordTensor.borderRank_mmRect_add_mmRect_eq`: over a nontrivial commutative ring,
+  the bound is sharp when `k, n ≥ 2`, giving border ranks `10` and `17` for `k = n = 3`
+  and `k = n = 4`, respectively.
+* `TauCeti.CoordTensor.borderRank_mmRect_add_mmRect_lt`: over the same rings, border rank
+  is strictly subadditive in this example whenever `(k - 1) * (n - 1) > 1`.
 
 ## References
 
@@ -81,7 +88,7 @@ private theorem mmRect_add_mmRect_eq_ofArray3 [AddZeroClass F] [One F] (k n m : 
   cases i <;> cases j <;> cases p <;>
     simp [entry, mmRectArray_apply, Fin.fin_one_eq_zero, Prod.swap, Prod.ext_iff, and_comm, eq_comm]
 
--- The three coordinates of each unit entry, shared by both rank bounds.
+-- The three coordinates of each unit entry in the two blocks.
 private def leftCoord (p : Fin k × Fin n ⊕ Fin m) := p.map Prod.fst id
 
 private def rightCoord (p : Fin k × Fin n ⊕ Fin m) := p.map Prod.snd id
@@ -90,24 +97,12 @@ private def outputCoord (p : Fin k × Fin n ⊕ Fin m) := p.map id (fun _ => (0 
 
 private theorem tensorRank_mmRect_add_mmRect_le [CommSemiring F] (k n m : ℕ) :
     (mmRect F k 1 n + mmRect F 1 m 1).tensorRank ≤ k * n + m := by
-  let A : (Fin k ⊕ Fin m) → (Fin k × Fin n ⊕ Fin m) → F :=
-    fun x t => if x = leftCoord t then 1 else 0
-  let B : (Fin n ⊕ Fin m) → (Fin k × Fin n ⊕ Fin m) → F :=
-    fun y t => if y = rightCoord t then 1 else 0
-  let D : (Fin k × Fin n ⊕ Fin 1) → (Fin k × Fin n ⊕ Fin m) → F :=
-    fun z t => if z = outputCoord t then 1 else 0
-  have h (x y z) : ∑ t, A x t * B y t * D z t = entry F x y z := by
-    have hpair (i : Fin k) (j : Fin n) (p : Fin k × Fin n) :
-        (if i = p.1 then (1 : F) else 0) * (if j = p.2 then 1 else 0) =
-          if (i, j) = p then 1 else 0 := by
-      simp only [ite_zero_mul_ite_zero, mul_one, Prod.ext_iff]
-    cases x <;> cases y <;> cases z <;>
-      simp [A, B, D, leftCoord, rightCoord, outputCoord, entry, Fintype.sum_sum_type,
-        Fin.fin_one_eq_zero, hpair, mul_ite]
-  rw [tensorRank_le_iff, mmRect_add_mmRect_eq_ofArray3]
-  simpa only [Fintype.card_sum, Fintype.card_prod, Fintype.card_fin] using
-    (hasDecomposition_ofArray3_equiv_iff (Fin k × Fin n ⊕ Fin m)
-      (leftIndex k m) (rightIndex n m) (outputIndex k n) (entry F)).mpr ⟨A, B, D, h⟩
+  have outer := hasBorderDecomposition_zero_iff.mpr (tensorRank_le_iff.mp
+    (tensorRank_mmRect_le F k 1 n))
+  have scalar := hasBorderDecomposition_zero_iff.mpr (tensorRank_le_iff.mp
+    (tensorRank_mmRect_le F 1 m 1))
+  simpa only [mul_one, one_mul] using
+    tensorRank_le_iff.mpr (hasBorderDecomposition_zero_iff.mp (outer.add scalar))
 
 -- If 1 has an additive inverse, pass to a residue field. Otherwise expand the
 -- product of all unit entries and choose a summand with no additive inverse.
@@ -355,5 +350,41 @@ with a scalar product of length `(k - 1) * (n - 1)`. -/
 public theorem borderRank_mmRect_add_mmRect_le (F : Type*) [CommRing F] (k n : ℕ) :
     (mmRect F k 1 n + mmRect F 1 ((k - 1) * (n - 1)) 1).borderRank ≤ k * n + 1 :=
   (hasBorderDecomposition_mmRect_add_mmRect F k n).borderRank_le
+
+/-- An outer product and an independent scalar product of positive length have border
+rank at least the number of outputs over a nontrivial commutative semiring. -/
+public theorem le_borderRank_mmRect_add_mmRect (F : Type*) [CommSemiring F] [Nontrivial F]
+    (k n m : ℕ) (hm : 0 < m) :
+    k * n + 1 ≤ (mmRect F k 1 n + mmRect F 1 m 1).borderRank := by
+  -- Choose the input pair belonging to each outer-product output, and the first
+  -- matching scalar-product pair for the last output.
+  let select (p : Fin k × Fin n ⊕ Fin 1) : Fin k × Fin n ⊕ Fin m :=
+    p.map id (fun _ => ⟨0, hm⟩)
+  rw [mmRect_add_mmRect_eq_ofArray3]
+  have hcard : Fintype.card (Fin k × Fin n ⊕ Fin 1) = k * n + 1 := by simp
+  refine hcard.symm.trans_le (card_le_borderRank_ofArray3_of_eq_ite _ 2
+    (fun p => leftIndex k m (leftCoord (select p)))
+    (fun p => rightIndex n m (rightCoord (select p))) (outputIndex k n) fun i j => ?_)
+  cases i <;> cases j <;>
+    simp [select, leftCoord, rightCoord, entry, Fin.fin_one_eq_zero, eq_comm]
+
+/-- Over a nontrivial commutative ring, Schönhage's upper bound is attained when both outer
+dimensions are at least two. -/
+@[simp↓]
+public theorem borderRank_mmRect_add_mmRect_eq (F : Type*) [CommRing F] [Nontrivial F]
+    (k n : ℕ) (hk : 2 ≤ k) (hn : 2 ≤ n) :
+    (mmRect F k 1 n + mmRect F 1 ((k - 1) * (n - 1)) 1).borderRank = k * n + 1 :=
+  le_antisymm (borderRank_mmRect_add_mmRect_le F k n)
+    (le_borderRank_mmRect_add_mmRect F k n _ (Nat.mul_pos (by omega) (by omega)))
+
+/-- Over a nontrivial commutative ring, border rank is strictly subadditive in Schönhage's
+example when the scalar product has length greater than one.
+In particular, at `k = n = 3` the comparison is `10 < 9 + 4`. -/
+public theorem borderRank_mmRect_add_mmRect_lt (F : Type*) [CommRing F] [Nontrivial F]
+    (k n : ℕ) (h : 1 < (k - 1) * (n - 1)) :
+    (mmRect F k 1 n + mmRect F 1 ((k - 1) * (n - 1)) 1).borderRank <
+      (mmRect F k 1 n).borderRank + (mmRect F 1 ((k - 1) * (n - 1)) 1).borderRank := by
+  rw [borderRank_mmRect_one_middle, borderRank_mmRect_one_left_one_right]
+  exact (borderRank_mmRect_add_mmRect_le F k n).trans_lt (Nat.add_lt_add_left h _)
 
 end TauCeti.CoordTensor

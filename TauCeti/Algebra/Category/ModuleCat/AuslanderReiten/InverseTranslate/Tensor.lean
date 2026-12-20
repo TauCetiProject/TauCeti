@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ExtTransposeTensor
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslate.Ext
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.RegularExtTensor
 import TauCeti.RingTheory.GlobalDimension.MulOpposite
 
 /-!
@@ -33,11 +34,21 @@ Over a hereditary Artin algebra, for instance the path algebra of a finite quive
 cycles over a field, both projective dimension bounds hold, so `τ⁻ M ≃ Tr (D A) ⊗_A M` for every
 finitely generated `M` (`ModuleCat` theorem
 `exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct_of_hereditary`).
-The equivalence is constructed for each
-`M` separately, as a step towards the description `τ⁻ ≅ Ext¹_A(D A, A) ⊗_A -` of the inverse
-translate as a functor, which underlies the identification of the preprojective algebra of a quiver
-with the tensor algebra of the bimodule `Ext¹_{kQ}(D(kQ), kQ)`. Neither its naturality in `M` nor
-the bimodule structure on `Ext¹_A(D A, A)` is treated here.
+
+The transpose depends on the chosen resolution. Replacing it by `Ext¹_A(D A, A)`, a right
+`A`-module through right multiplication on `A` (`ModuleCat.LeftRegularExt`), gives the canonical
+form
+
+`τ⁻ M ≃ Ext¹_A(D A, A) ⊗_A M`
+
+(`ModuleCat.nonempty_linearEquiv_arInverseTranslate_regularExtTensor`, and
+`ModuleCat.nonempty_linearEquiv_arInverseTranslate_regularExtTensor_of_hereditary` over a
+hereditary Artin algebra), through the comparison `Ext¹_A(D A, A) ⊗_A M ≃ Ext¹_A(D A, M)` of
+`TauCeti.regularExtTensorEquivExt`, which is natural in `M`. This is the hereditary description of
+the inverse translate by tensoring with `Ext¹_A(D A, A)`, which underlies the identification of the
+preprojective algebra of a quiver with the tensor algebra of `Ext¹_{kQ}(D(kQ), kQ)`. The
+equivalence with `τ⁻ M` is still constructed for each `M` separately, and only the right action of
+`A` on `Ext¹_A(D A, A)` is used.
 
 ## References
 
@@ -121,5 +132,43 @@ theorem exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProd
   have := hasProjectiveDimensionLE_mulOpposite_of_moduleFinite.{max a u w} R (n := 1)
     (fun _ ↦ inferInstance) (matlisDualObj R E M)
   exact nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct R E Q hQ M hE
+
+open scoped ModuleCat.LeftRegularExt in
+/-- **The inverse Auslander–Reiten translate is tensoring with `Ext¹_A(D A, A)`.** If the dual
+`D A` of the regular module and the right dual `D M` of a finitely generated left module `M` have
+projective dimension at most one, then `τ⁻ M` is `R`-linearly equivalent to
+`Ext¹_A(D A, A) ⊗_A M`, where `A` acts on the right of `Ext¹_A(D A, A)` through right
+multiplication on the regular module. -/
+theorem nonempty_linearEquiv_arInverseTranslate_regularExtTensor
+    [HasProjectiveDimensionLE (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A))) 1]
+    (M : ModuleCat.{max a u w} A) [Module.Finite A M]
+    [HasProjectiveDimensionLE (matlisDualObj R E M) 1]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Nonempty (arInverseTranslate.{w, a, u} R E M ≃ₗ[R]
+      BalancedTensorProduct R A
+        (Ext (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A)))
+          (ModuleCat.of A (ULift.{max u w} A)) 1) M) := by
+  obtain ⟨Q, hQ⟩ := exists_finiteProjectivePresentation_matlisDualOpObj_injective_p.{u, w, a} R E
+    (A := A)
+  obtain ⟨e⟩ := nonempty_baseLinearEquiv_arInverseTranslate_ext.{u, w, a} R E M hE
+  exact ⟨e.trans (regularExtTensorEquivExt R (Q.shortExact_shortComplex hQ) M).symm⟩
+
+open scoped ModuleCat.LeftRegularExt in
+/-- **The inverse Auslander–Reiten translate over a hereditary Artin algebra is tensoring with
+`Ext¹_A(D A, A)`.** If every left `A`-module has projective dimension at most one, then for every
+finitely generated left module `M` the inverse translate `τ⁻ M` is `R`-linearly equivalent to
+`Ext¹_A(D A, A) ⊗_A M`, where `A` acts on the right of `Ext¹_A(D A, A)` through right
+multiplication on the regular module. -/
+theorem nonempty_linearEquiv_arInverseTranslate_regularExtTensor_of_hereditary
+    [∀ N : ModuleCat.{max a u w} A, HasProjectiveDimensionLE N 1]
+    (M : ModuleCat.{max a u w} A) [Module.Finite A M]
+    (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
+    Nonempty (arInverseTranslate.{w, a, u} R E M ≃ₗ[R]
+      BalancedTensorProduct R A
+        (Ext (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A)))
+          (ModuleCat.of A (ULift.{max u w} A)) 1) M) := by
+  have := hasProjectiveDimensionLE_mulOpposite_of_moduleFinite.{max a u w} R (n := 1)
+    (fun _ ↦ inferInstance) (matlisDualObj R E M)
+  exact nonempty_linearEquiv_arInverseTranslate_regularExtTensor R E M hE
 
 end ModuleCat

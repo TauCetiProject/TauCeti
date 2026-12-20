@@ -129,7 +129,7 @@ end Valuation
 
 section Witt
 
-open WittVector
+open _root_.WittVector
 open scoped Isocrystal
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [IsDomain k] [CharP k p]

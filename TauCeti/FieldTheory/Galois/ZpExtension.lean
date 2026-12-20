@@ -67,13 +67,21 @@ multiplies that coordinate by `pⁿ` (`TauCeti.ZpExtension.toAdd_galEquiv_towerT
 the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 (`TauCeti.ZpExtension.restrictScalars_layer_towerTopOfFinite`).
 
+For `n ≤ m` the layer `Kₘ` is an algebra over `Kₙ` through the inclusion
+(`TauCeti.ZpExtension.layerAlgebra`). Along it `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`, and
+three layers form a scalar tower. This is the form in which the norms and extensions between the
+arithmetic of the layers are stated.
+
 ## Main definitions
 
 * `TauCeti.ZpExtension p K L`: a Galois extension `L / K` with a topological group isomorphism
   `Gal(L/K) ≃ₜ* Multiplicative ℤ_[p]`.
+* `TauCeti.ZpExtension.ofAlgEquiv E e`: the `ℤ_p`-extension structure transported along an
+  isomorphism `e : L ≃ₐ[K] L'`.
 * `TauCeti.ZpExtension.layerSubgroup E n`: the open normal subgroup `Γ ^ (pⁿ)` of `Gal(L/K)`.
 * `TauCeti.ZpExtension.layer E n`: the `n`-th layer `Kₙ`, the fixed field of `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.layerGaloisEquiv E n`: the isomorphism `Gal(Kₙ/K) ≃* ℤ / pⁿ ℤ`.
+* `TauCeti.ZpExtension.layerAlgebra E h`: the algebra `Kₘ` over `Kₙ` for `h : n ≤ m`.
 * `TauCeti.ZpExtension.conductorExponent E χ`: the conductor exponent of a character of `Γ`.
 * `TauCeti.ZpExtension.evenConductorCharacters E H`,
   `TauCeti.ZpExtension.oddConductorCharacters E H`: the characters factoring through some layer
@@ -103,6 +111,14 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
+* `TauCeti.ZpExtension.finrank_layerAlgebra`, `TauCeti.ZpExtension.isGalois_layerAlgebra`:
+  `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`.
+* `TauCeti.ZpExtension.restrictNormal_pow_mul_pow_apply`,
+  `TauCeti.ZpExtension.injOn_restrictNormal_pow_mul_pow`: the restrictions to `Kₘ` of the
+  `γ ^ (i pⁿ)` fix `Kₙ`, and for a topological generator `γ` they are pairwise distinct for
+  `i < p ^ (m - n)`.
+* `TauCeti.ZpExtension.image_restrictNormal_pow_mul_pow`: for a topological generator `γ`, these
+  restrictions are exactly `Gal(Kₘ / Kₙ)` inside `Gal(Kₘ / K)`.
 * `TauCeti.ZpExtension.conductorExponent_eq_succ_iff`: a nontrivial character has conductor
   exponent `n + 1` exactly when `n` is the least index with `χ` trivial on `Γ ^ (pⁿ)`.
 * `TauCeti.ZpExtension.exists_layerSubgroup_le_ker_iff_isOfFinOrder`,
@@ -162,6 +178,21 @@ include E in
 theorem isAbelianGalois : IsAbelianGalois K L :=
   have := E.isGalois
   { is_comm.comm σ τ := E.galEquiv.injective (by simp [mul_comm]) }
+
+/-- A `ℤ_p`-extension structure transported along an isomorphism `e : L ≃ₐ[K] L'` of extensions of
+`K`: an automorphism of `L'` is identified with the `p`-adic integer of its conjugate
+`e⁻¹ ∘ σ ∘ e` (`TauCeti.ZpExtension.galEquiv_ofAlgEquiv_apply`). -/
+noncomputable def ofAlgEquiv {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L') :
+    ZpExtension p K L' where
+  isGalois := have := E.isGalois; .of_algEquiv e
+  galEquiv := e.symm.autCongrContinuousMulEquiv.trans E.galEquiv
+
+/-- The `p`-adic integer of an automorphism `σ` of `L'` for the transported structure is that of
+its conjugate `e⁻¹ ∘ σ ∘ e` for the original one. -/
+@[simp]
+theorem galEquiv_ofAlgEquiv_apply {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃ₐ[K] L')
+    (σ : Gal(L'/K)) : (E.ofAlgEquiv e).galEquiv σ = E.galEquiv (e.symm.autCongr σ) := by
+  rw [ofAlgEquiv, ContinuousMulEquiv.trans_apply, AlgEquiv.autCongrContinuousMulEquiv_apply]
 
 /-! ### The subgroups `Γ ^ (pⁿ)` -/
 
@@ -524,6 +555,120 @@ theorem castHom_layerGaloisEquiv_restrictNormal {m n : ℕ} (hmn : m ≤ n) (σ 
       (E.layerGaloisEquiv m (σ.restrictNormal (E.layer m))).toAdd := by
   simp only [layerGaloisEquiv_restrictNormal, toAdd_ofAdd, ZMod.castHom_apply]
   exact PadicInt.cast_toZModPow m n hmn _
+
+/-! ### A layer as an extension of a lower layer -/
+
+/-- The `m`-th layer `Kₘ` as an algebra over the `n`-th layer `Kₙ` for `n ≤ m`, through the
+inclusion `Kₙ ⊆ Kₘ` of intermediate fields. It is not an instance, because it depends on the proof
+of `n ≤ m`; statements about `Kₘ / Kₙ` install it with `letI`. -/
+noncomputable abbrev layerAlgebra {n m : ℕ} (h : n ≤ m) : Algebra (E.layer n) (E.layer m) :=
+  (IntermediateField.inclusion (E.layer_mono h)).toRingHom.toAlgebra
+
+/-- Along `layerAlgebra`, an element of `Kₙ` maps to the same element of `L`. -/
+@[simp]
+theorem coe_algebraMap_layerAlgebra {n m : ℕ} (h : n ≤ m) (x : E.layer n) :
+    letI := E.layerAlgebra h
+    ((algebraMap (E.layer n) (E.layer m) x : E.layer m) : L) = x :=
+  (rfl)
+
+/-- The base field, `Kₙ` and `Kₘ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsScalarTower K (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- Three layers `Kₙ ⊆ Kₘ ⊆ Kₖ` form a scalar tower along `layerAlgebra`. -/
+theorem isScalarTower_layerAlgebra_layerAlgebra {n m k : ℕ} (hnm : n ≤ m) (hmk : m ≤ k) :
+    letI := E.layerAlgebra hnm
+    letI := E.layerAlgebra hmk
+    letI := E.layerAlgebra (hnm.trans hmk)
+    IsScalarTower (E.layer n) (E.layer m) (E.layer k) :=
+  letI := E.layerAlgebra hnm
+  letI := E.layerAlgebra hmk
+  letI := E.layerAlgebra (hnm.trans hmk)
+  .of_algebraMap_eq fun _ ↦ (rfl)
+
+/-- **`[Kₘ : Kₙ] = p ^ (m - n)`** for `n ≤ m`, along `layerAlgebra`. -/
+theorem finrank_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    Module.finrank (E.layer n) (E.layer m) = p ^ (m - n) :=
+  (relfinrank_eq_finrank_of_le (E.layer_mono h)).symm.trans (E.relfinrank_layer n m)
+
+/-- `Kₘ` is Galois over `Kₙ` for `n ≤ m`, along `layerAlgebra`. -/
+theorem isGalois_layerAlgebra {n m : ℕ} (h : n ≤ m) :
+    letI := E.layerAlgebra h
+    IsGalois (E.layer n) (E.layer m) :=
+  letI := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  IsGalois.tower_top_of_isGalois K (E.layer n) (E.layer m)
+
+/-- For `n ≤ m` and `γ ∈ Gal(L / K)`, the restriction of `γ ^ (i pⁿ)` to `Kₘ` fixes `Kₙ`. -/
+theorem restrictNormal_pow_mul_pow_apply {n m : ℕ} (h : n ≤ m) (γ : Gal(L/K)) (i : ℕ)
+    (x : E.layer n) :
+    letI := E.layerAlgebra h
+    (γ ^ (i * p ^ n)).restrictNormal (E.layer m) (algebraMap (E.layer n) (E.layer m) x) =
+      algebraMap (E.layer n) (E.layer m) x := by
+  let := E.layerAlgebra h
+  have := E.isGalois
+  apply Subtype.ext
+  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes,
+    IntermediateField.algebraMap_apply, coe_algebraMap_layerAlgebra]
+  refine E.mem_layer_iff.mp x.property _ ⟨i * (E.galEquiv γ).toAdd, ?_⟩
+  simp only [map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow]
+  ring
+
+/-- For a topological generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions of the
+`γ ^ (i pⁿ)` to `Kₘ` for `i < p ^ (m - n)` are pairwise distinct. -/
+theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K)}
+    (hγ : IsUnit (E.galEquiv γ).toAdd) :
+    Set.InjOn (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m))
+      (Finset.range (p ^ (m - n))) := by
+  intro i hi j hj hij
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  have hu := hγ.map (PadicInt.toZModPow (p := p) (n + k))
+  -- Compare the images of both sides in `ZMod (p ^ (n + k))` and cancel the unit.
+  have hcast : (i : ZMod (p ^ (n + k))) * p ^ n = j * p ^ n := by
+    have hσ := congrArg (fun σ ↦ (E.layerGaloisEquiv (n + k) σ).toAdd) hij
+    rw [layerGaloisEquiv_restrictNormal, layerGaloisEquiv_restrictNormal] at hσ
+    simp only [map_pow, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, map_mul, map_natCast] at hσ
+    rw [hu.mul_left_inj] at hσ
+    exact_mod_cast hσ
+  have hmod : i * p ^ n ≡ j * p ^ n [MOD p ^ k * p ^ n] := by
+    rw [← pow_add, add_comm, ← ZMod.natCast_eq_natCast_iff]
+    exact_mod_cast hcast
+  simp only [Finset.coe_range, Set.mem_Iio, Nat.add_sub_cancel_left] at hi hj
+  exact (Nat.ModEq.mul_right_cancel' (pow_ne_zero n (Fact.out : p.Prime).ne_zero) hmod)
+    |>.eq_of_lt_of_lt hi hj
+
+/-- **The restricted powers of a topological generator are `Gal(Kₘ / Kₙ)`**: for a topological
+generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions to `Kₘ` of the `γ ^ (i pⁿ)` for
+`i < p ^ (m - n)` are exactly the automorphisms of `Kₘ` fixing `Kₙ`, viewed in `Gal(Kₘ / K)`. -/
+theorem image_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) [DecidableEq Gal(E.layer m/K)]
+    {γ : Gal(L/K)} (hγ : IsUnit (E.galEquiv γ).toAdd) :
+    letI := E.layerAlgebra h
+    haveI := E.isScalarTower_layerAlgebra h
+    haveI : FiniteDimensional (E.layer n) (E.layer m) := .of_restrictScalars_finite K _ _
+    (Finset.range (p ^ (m - n))).image
+        (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)) =
+      Finset.univ.image (AlgEquiv.restrictScalarsHom K :
+        Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := by
+  let := E.layerAlgebra h
+  have := E.isScalarTower_layerAlgebra h
+  have := E.isGalois_layerAlgebra h
+  have : FiniteDimensional (E.layer n) (E.layer m) := .of_restrictScalars_finite K _ _
+  have hg := E.injOn_restrictNormal_pow_mul_pow h hγ
+  have hrs : Function.Injective (AlgEquiv.restrictScalarsHom K :
+      Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := AlgEquiv.restrictScalars_injective K
+  refine Finset.eq_of_subset_of_card_le ?_ ?_
+  -- Each restriction of `γ ^ (i pⁿ)` fixes `Kₙ`, so it comes from `Gal(Kₘ / Kₙ)`.
+  · simp only [Finset.image_subset_iff, Finset.mem_image, Finset.mem_univ, true_and]
+    exact fun i _ ↦ ⟨.ofCommutes ((γ ^ (i * p ^ n)).restrictNormal (E.layer m)).toRingEquiv
+      (E.restrictNormal_pow_mul_pow_apply h γ i), AlgEquiv.ext fun _ ↦ by simp⟩
+  -- Both images have `p ^ (m - n)` elements.
+  · rw [Finset.card_image_of_injective _ hrs, Finset.card_image_of_injOn hg, Finset.card_univ,
+      Finset.card_range, ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank,
+      E.finrank_layerAlgebra h]
 
 /-! ### Conductor exponents of characters
 

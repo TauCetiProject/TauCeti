@@ -14,17 +14,27 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 For an action `α : G →* MulAut H`, a crossed cocycle is a function `c` satisfying
 `c (g * h) = c g * α g (c h)`. For a free group, arbitrary generator values extend uniquely
 to a crossed cocycle through the semidirect product `H ⋊[α] G`. This extension lets callers
-evaluate the cocycle on a word from its generator values.
+evaluate the cocycle on a word from its generator values. The generator values also describe
+the pullback along a homomorphism from a free group, the gauge action and the change of
+coefficients.
 
 ## Main results
 
 * `TauCeti.CrossedCocycle.ofFreeGroup`: extends a family of generator values to a crossed cocycle.
 * `TauCeti.CrossedCocycle.ext_freeGroup`: generator values determine a free-group crossed cocycle.
 * `TauCeti.CrossedCocycle.freeGroupEquiv`: evaluation at the generators gives an equivalence.
+* `TauCeti.CrossedCocycle.comap_eq_ofFreeGroup`: the pullback along a homomorphism from a free group
+  is the extension of its generator values.
+* `TauCeti.CrossedCocycle.smul_ofFreeGroup`: gauge acts on the extension by acting on the
+  generator values.
+* `TauCeti.CrossedCocycle.ofFreeGroup_comp`: the extension commutes with a change of
+  coefficients.
 
 ## References
 
 * `Representation.freeCocycleEquiv` is the linear model for this construction.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459 (2021), Section VIII.3.
 -/
 
 public section
@@ -90,5 +100,42 @@ theorem ofFreeGroup_freeGroupEquiv (c : CrossedCocycle α) :
     ofFreeGroup (freeGroupEquiv c) = c := by
   rw [← freeGroupEquiv_symm_apply]
   exact Equiv.symm_apply_apply freeGroupEquiv c
+
+/-! ### Pullback along a homomorphism from a free group -/
+
+section Comap
+
+variable {G J : Type*} [Group G] {β : G →* MulAut H}
+
+/-- The pullback of a crossed cocycle along a homomorphism `v` from a free group is the extension of
+the values of the cocycle on the images of the generators. -/
+theorem comap_eq_ofFreeGroup (c : CrossedCocycle β) (v : FreeGroup J →* G) :
+    c.comap v = ofFreeGroup fun j ↦ c (v (FreeGroup.of j)) :=
+  ext_freeGroup fun j ↦ by simp
+
+end Comap
+
+/-! ### Gauge -/
+
+/-- Gauge by `h` sends the extension of the generator values `x` to the extension of the
+generator values `i ↦ h * x i * (α (of i) h)⁻¹`. -/
+theorem smul_ofFreeGroup (h : H) (x : I → H) :
+    h • ofFreeGroup (α := α) x = ofFreeGroup fun i ↦ h * x i * (α (FreeGroup.of i) h)⁻¹ :=
+  ext_freeGroup fun i ↦ by simp
+
+/-! ### Change of coefficients -/
+
+section Map
+
+variable {H' : Type*} [Group H'] {α' : FreeGroup I →* MulAut H'}
+  (f : H →* H') (hf : ∀ g x, f (α g x) = α' g (f x))
+
+/-- Extending the images under `f` of generator values is the change of coefficients of the
+extension. -/
+theorem ofFreeGroup_comp (x : I → H) :
+    ofFreeGroup (α := α') (f ∘ x) = (ofFreeGroup (α := α) x).map f hf :=
+  ext_freeGroup fun i ↦ by simp
+
+end Map
 
 end TauCeti.CrossedCocycle

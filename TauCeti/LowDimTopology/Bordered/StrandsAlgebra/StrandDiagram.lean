@@ -604,6 +604,23 @@ theorem inversions_eq_empty_of_card_source_le_one {φ : StrandDiagram α} (h : #
     Finset.card_le_one.1 h _ (fst_mem_source_of_mem_inversions hp) _
       (snd_mem_source_of_mem_inversions hp)
 
+/-- **The crossings of a diagram with two strands.** If `φ` has the two strands `x ↦ x'` and
+`y ↦ y'` and no others, it has one crossing when the strands cross and none otherwise. -/
+theorem inversionCount_eq_ite_of_source_eq_pair {φ : StrandDiagram α} {x y x' y' : α}
+    (hx : x' ∈ φ x) (hy : y' ∈ φ y) (hs : φ.source = {x, y}) :
+    φ.inversionCount = if x < y ∧ y' < x' ∨ y < x ∧ x' < y' then 1 else 0 := by
+  have hinv : φ.inversions =
+      if x < y ∧ y' < x' then {(x, y)} else if y < x ∧ x' < y' then {(y, x)} else ∅ := by
+    have hex : φ.endpoint x = x' := endpoint_eq_of_mem hx
+    have hey : φ.endpoint y = y' := endpoint_eq_of_mem hy
+    ext ⟨p, q⟩
+    rw [inversions_def, Finset.mem_inversions, hs]
+    simp only [mem_insert, mem_singleton]
+    split_ifs with h₁ h₂ <;> simp only [mem_singleton, Prod.mk.injEq, notMem_empty] <;>
+      grind
+  rw [inversionCount_def, hinv]
+  split_ifs <;> grind
+
 /-- A single strand has no crossing. -/
 @[simp]
 theorem inversionCount_single (i j : α) (h : i ≤ j) : (single i j h).inversionCount = 0 := by

@@ -203,6 +203,13 @@ theorem schattenOperatorGauge_apply (X : E →L[𝕜] F) :
 theorem schattenGauge_eq_zero_iff {X : E →L[𝕜] F} : schattenGauge p X = 0 ↔ X = 0 := by
   rw [← schattenOperatorGauge_apply, OperatorGauge.map_eq_zero_iff]
 
+/-- The extended Schatten gauge of a finite sum is at most the sum of the gauges. -/
+theorem schattenGauge_sum_le {ι : Type*} (s : Finset ι) (X : ι → E →L[𝕜] F) :
+    schattenGauge p (∑ i ∈ s, X i) ≤ ∑ i ∈ s, schattenGauge p (X i) := by
+  simpa only [schattenOperatorGauge_apply] using
+    Finset.le_sum_of_subadditive (schattenOperatorGauge p E F) (by simp)
+      (schattenGauge_add_le p) s X
+
 variable (E F) in
 /-- For a finite exponent, the extended Schatten operator gauge is the operator gauge of the
 Schatten family. -/

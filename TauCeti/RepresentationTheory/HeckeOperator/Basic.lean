@@ -56,7 +56,8 @@ system (`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`), 
 there are infinitely many of them
 (`Representation.doubleCosetOperator_eq_zero_of_relIndex_eq_zero`); when `K` is compact and open
 there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). So an additive map
-invariant under `K` sends `[K g K] v` to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
+that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
+to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
 (`Representation.map_doubleCosetOperator_apply`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
@@ -416,14 +417,17 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
 open Pointwise in
-/-- **A `K`-invariant additive map of a double coset operator.** For an additive map `φ` with
-`φ (ρ k w) = φ w` for `k ∈ K` and a `K`-invariant vector `v`,
+/-- **The image of a double coset operator under an additive map.** For a `K`-invariant vector `v`
+and an additive map `φ` that is constant on the `K`-orbit of `g v`,
 `φ ([K g K] v) = [K : K ∩ g K g⁻¹] • φ (g v)`: each of the translates `ρ(q g) v`, `q ∈ K`, making up
 `[K g K] v` has the same image `φ (g v)`, and when there are infinitely many both sides are `0`.
-For instance `φ` can be the pairing with a `K`-invariant vector under a `ρ`-invariant form, as in
-`TauCeti.RepresentationTheory.HeckeOperator.Adjoint`, or a projection onto coinvariants. -/
-theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+ M)
-    (hφ : ∀ k ∈ K, ∀ w, φ (ρ k w) = φ w) (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+For instance `φ` can be `K`-invariant, such as the pairing with a `K`-invariant vector under a
+`ρ`-invariant form, as in `TauCeti.RepresentationTheory.HeckeOperator.Adjoint`, or a projection onto
+coinvariants. It can also be equivariant under a subgroup `H` containing `g`, provided that
+`K ⊆ (H ∩ K) · g K g⁻¹` and that `H ∩ K` fixes `φ (g v)`, as in
+`TauCeti.RepresentationTheory.HeckeOperator.EquivariantMap`. -/
+theorem map_doubleCosetOperator_apply {M : Type*} [AddCommMonoid M] (φ : W →+ M) {g : G}
+    (hφ : ∀ k ∈ K, φ (ρ k (ρ g v)) = φ (ρ g v)) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
     φ (ρ.doubleCosetOperator K g v) = (ConjAct.toConjAct g • K).relIndex K • φ (ρ g v) := by
   by_cases hfin : (ConjAct.toConjAct g • K).relIndex K = 0
   · simp [ρ.doubleCosetOperator_eq_zero_of_relIndex_eq_zero hfin, hfin]

@@ -106,6 +106,13 @@ noncomputable section
 
 namespace TauCeti
 
+/-- The form `L` on the boundaries of the points `0, 1, 2, 3`, written out. -/
+theorem StrandGradingGroup.linking_fin_four (δ δ' : Fin 4 → ℤ) :
+    linking δ δ' = -((δ 0 : ℚ) * δ' 0 / 2) - δ 1 * (δ' 0 + δ' 1 / 2) -
+      δ 2 * (δ' 0 + δ' 1 + δ' 2 / 2) - δ 3 * (δ' 0 + δ' 1 + δ' 2 + δ' 3 / 2) := by
+  simp [linking_apply, pointMultiplicity_apply, Fin.sum_univ_four, Finset.sum_filter]
+  ring
+
 namespace StrandsAlgebra
 
 open StrandDiagram StrandGradingGroup PointedMatchedCircle
@@ -308,6 +315,18 @@ theorem isGraded_torusRho₃Rho₂TypeA {s₀ : S}
       (concentratedGradedPart R s₀) lambda⁻¹ := by
   rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
   exact isGraded_threePointTypeA hs₀
+
+/-- The powers of `c = λ gr(ρ₂) gr(ρ₁)`, the element whose fixed points grade the solid-torus
+module `torusRho₂Rho₁TypeA`: `cʲ` has Maslov component `-j / 2` and boundary `j ([2] - [0])`. -/
+theorem lambda_mul_grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
+      (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
+        StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
+  rw [grading_single (by decide), grading_single (by decide)]
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · fin_cases i <;> simp
 
 /-! ### The gradings of the pairings -/
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Process.ContinuousAE
 
@@ -32,7 +33,10 @@ no stochastic integral or bracket is assumed here.
 When B has almost surely continuous paths, the weights `g (B tᵢ)` for any continuous `g : ℝ → ℝ`
 need no moment bound (`tendstoInMeasure_sum_comp_mul_sq_sub`): the theorem is applied to the
 truncations of `g` to `[-R, R]`, and the sums localize to the events on which the path stays in
-`[-R, R]`.
+`[-R, R]`. In the same way the centered sums with weights `cᵢ g (B tᵢ)`, for uniformly bounded
+deterministic coefficients `cᵢ`, vanish in probability
+(`tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub`); alternating signs compare the weighted
+quadratic sums over the left and right halves of the cells of a grid.
 
 ## References
 
@@ -219,44 +223,64 @@ theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ
       (fun ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) := by
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hBm (u : ℝ≥0) : Measurable (B u) := (hB.adapted u).mono (ℱ.le _) le_rfl
-  -- Truncating the state at level `R` makes the weights bounded.
-  let gR (R : ℕ) (x : ℝ) : ℝ := g (max (-(R : ℝ)) (min R x))
-  have hgR (R : ℕ) : Continuous (gR R) :=
-    hg.comp (continuous_const.max (continuous_const.min continuous_id))
-  have hgR_eq (R : ℕ) {x : ℝ} (hx : |x| ≤ R) : gR R x = g x := by
-    simp only [gR, min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
-  have hbound (R : ℕ) : ∃ C, ∀ x, |gR R x| ≤ C := by
-    obtain ⟨C, hC⟩ := (isCompact_Icc (a := -(R : ℝ)) (b := R)).exists_bound_of_continuousOn
-      hg.continuousOn
-    refine ⟨C, fun x ↦ ?_⟩
-    simpa only [Real.norm_eq_abs] using hC _ ⟨le_max_left _ _,
-      max_le (by linarith [(R.cast_nonneg : (0 : ℝ) ≤ R)]) (min_le_left _ _)⟩
-  choose C hC using hbound
-  have hF (R : ℕ) := hB.tendstoInMeasure_sum_mul_sq_sub
-    (H := fun u ω ↦ gR R (B u ω)) (M := C R ^ 2)
-    (fun u _ ↦ (hgR R).measurable.comp (hB.adapted u))
-    (hcont.mono fun ω hω ↦ ((hgR R).comp hω).continuousOn)
-    (fun u _ ↦ MemLp.of_bound ((hgR R).measurable.comp (hBm u)).aestronglyMeasurable (C R)
-      (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using hC R _))
-    (fun u _ ↦ (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (integrable_const _)
-      (ae_of_all _ fun ω ↦ by
-        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (hC R (B u ω)) 2)).trans
-      (by simp))
-    ht ha hb hmesh hlim
-  -- Localize on the events that the path is continuous and bounded by `R` up to `max a b`.
-  set T := max a b
-  let A (R : ℕ) : Set Ω := {ω | Continuous (B · ω) ∧ ∀ s ∈ Iic T, |B s ω| ≤ R}
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic T := by
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic (max a b) := by
     have : t k i ≤ b := by simpa [hb k] using ht k hi self_mem_Iic hi
     exact this.trans (le_max_right a b)
-  refine tendstoInMeasure_of_eqOn_of_tendsto_measure_compl (L := atTop) (A := A) hF
-    (fun R k ω hω ↦ sum_congr rfl fun i hi ↦ by
-      rw [hgR_eq R (hω.2 _ (hmem k i (mem_range.mp hi).le))])
-    (fun R ω hω ↦ intervalIntegral.integral_congr fun u hu ↦ by
-      refine (hgR_eq R (hω.2 _ ?_)).symm
-      rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
-      exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
-        fun h ↦ h.2.trans (le_max_left _ _)) ?_
-  exact TauCeti.tendsto_measure_compl_setOf_continuous_and_abs_le hBm hcont T
+  refine TauCeti.tendstoInMeasure_of_forall_bounded_continuous
+    (f := fun g k ω ↦ ∑ i ∈ range (n k), g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2)
+    (f' := fun g ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) hBm hcont (max a b)
+    (fun g₁ g₂ ω hω ↦ ⟨fun k ↦ sum_congr rfl fun i hi ↦ by
+      rw [hω _ (hmem k i (mem_range.mp hi).le)],
+      intervalIntegral.integral_congr fun u hu ↦ hω _ (by
+        rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
+        exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
+          fun h ↦ h.2.trans (le_max_left _ _))⟩) (fun g' hg' ⟨C, hC⟩ ↦ ?_) hg
+  exact hB.tendstoInMeasure_sum_mul_sq_sub (H := fun u ω ↦ g' (B u ω)) (M := C ^ 2)
+    (fun u _ ↦ hg'.measurable.comp (hB.adapted u))
+    (hcont.mono fun ω hω ↦ (hg'.comp hω).continuousOn)
+    (fun u _ ↦ MemLp.of_bound (hg'.measurable.comp (hBm u)).aestronglyMeasurable C
+      (ae_of_all _ fun ω ↦ hC (B u ω)))
+    (fun u _ ↦ by
+      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ g' (B u ω))
+          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hC (B u ω)))
+    ht ha hb hmesh hlim
+
+/-- Centered Brownian quadratic sums weighted by `cᵢ g (B tᵢ)` vanish in probability along
+vanishing-mesh deterministic grids up to a fixed horizon, for every continuous `g : ℝ → ℝ` and
+uniformly bounded deterministic coefficients `cᵢ`, when `B` has almost surely continuous paths.
+No moment of `g ∘ B` is assumed. With alternating signs `cᵢ = (-1) ^ i` this compares the
+weighted quadratic sums over alternate cells of a grid. -/
+theorem tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ B P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (B · ω)) {g : ℝ → ℝ} (hg : Continuous g)
+    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0} {T : ℝ≥0}
+    (ht : ∀ k, MonotoneOn (t k) (Iic (n k))) (hT : ∀ k, t k (n k) ≤ T)
+    {δ : ι → ℝ} (hmesh : ∀ k i, i < n k → (t k (i + 1) : ℝ) - t k i ≤ δ k)
+    (hlim : Tendsto δ l (𝓝 0)) {c : ι → ℕ → ℝ} {C : ℝ}
+    (hc : ∀ k i, i < n k → |c k i| ≤ C) :
+    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ range (n k), c k i * g (B (t k i) ω) *
+      ((B (t k (i + 1)) ω - B (t k i) ω) ^ 2 - ((t k (i + 1) : ℝ) - t k i))) l (fun _ ↦ 0) := by
+  have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
+  have hBm (u : ℝ≥0) : Measurable (B u) := (hB.adapted u).mono (ℱ.le _) le_rfl
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic T := (ht k hi self_mem_Iic hi).trans (hT k)
+  refine TauCeti.tendstoInMeasure_of_forall_bounded_continuous
+    (f := fun g k ω ↦ ∑ i ∈ range (n k), c k i * g (B (t k i) ω) *
+      ((B (t k (i + 1)) ω - B (t k i) ω) ^ 2 - ((t k (i + 1) : ℝ) - t k i)))
+    (f' := fun _ _ ↦ 0) hBm hcont T
+    (fun g₁ g₂ ω hω ↦ ⟨fun k ↦ sum_congr rfl fun i hi ↦ by
+      rw [hω _ (hmem k i (mem_range.mp hi).le)], rfl⟩) (fun g' hg' ⟨D, hD⟩ ↦ ?_) hg
+  have hbound k i (hi : i < n k) (ω : Ω) : |c k i * g' (B (t k i) ω)| ≤ C * D := by
+    rw [abs_mul]
+    exact mul_le_mul (hc k i hi) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hc k i hi))
+  exact hB.tendstoInMeasure_sum_mul_sq_sub_sub ht (H := fun k i ω ↦ c k i * g' (B (t k i) ω))
+    (fun k i _ ↦ (hg'.measurable.comp (hB.adapted _)).const_mul _)
+    (fun k i hi ↦ MemLp.of_bound ((hg'.measurable.comp (hBm _)).const_mul _).aestronglyMeasurable
+      (C * D) (ae_of_all _ (hbound k i hi))) (M := (C * D) ^ 2)
+    (fun k i hi ↦ by
+      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
+        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ c k i * g' (B (t k i) ω))
+          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hbound k i hi ω))
+    (L := T) (fun k ↦ (sub_le_self _ (t k 0).coe_nonneg).trans (NNReal.coe_le_coe.2 (hT k)))
+    hmesh hlim
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

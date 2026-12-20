@@ -34,6 +34,8 @@ the likelihood-weighted loss on each line.
 * `TauCeti.locationLaw_apply` and `AEMeasurable.lintegral_locationLaw` evaluate sets and
   lower integrals under `TauCeti.locationLaw`.
 * `TauCeti.map_add_right_locationLaw` identifies the translate by `t` with the law at `θ + t`.
+* `TauCeti.measurePreserving_sub_left_locationLaw`: for an even density, the reflection
+  `x ↦ 2 * θ - x` preserves the law at `θ`.
 * `Filter.EventuallyLE.isProbabilityMeasure_locationLaw` gives a probability measure at
   every location for an a.e. nonnegative density of integral one.
 * `AEMeasurable.toReal_rnDeriv_locationLaw` recovers the translated density a.e., and
@@ -102,6 +104,23 @@ theorem locationLaw_zero (η : ℝ → ℝ) :
 theorem map_add_right_locationLaw (η : ℝ → ℝ) (θ t : ℝ) :
     (locationLaw η θ).map (· + t) = locationLaw η (θ + t) := by
   simp only [locationLaw_def, map_add_right_withDensity, sub_sub, add_comm t θ]
+
+/-- If the density `η` is symmetric about `0`, the reflection `x ↦ 2 * θ - x` about `θ` preserves
+the location law at `θ`.
+
+Adapted from B. Braams, `lean-CKSD`, `CKSD/Asymptotics/Semiparametric.lean`
+(`measurePreserving_reflect_locationLaw`). -/
+theorem measurePreserving_sub_left_locationLaw (hsymm : ∀ᵐ x, η (-x) = η x) (θ : ℝ) :
+    MeasurePreserving (2 * θ - ·) (locationLaw η θ) (locationLaw η θ) := by
+  have hρ : MeasurePreserving (fun x : ℝ ↦ 2 * θ - x) volume volume :=
+    measurePreserving_sub_left volume (2 * θ)
+  have hsub := (measurePreserving_sub_right volume θ).quasiMeasurePreserving
+  refine ⟨hρ.measurable, ext fun s hs ↦ ?_⟩
+  rw [map_apply hρ.measurable hs, locationLaw_apply, locationLaw_apply,
+    ← hρ.setLIntegral_comp_preimage_emb (MeasurableEquiv.subLeft (2 * θ)).measurableEmbedding
+      (fun x ↦ ENNReal.ofReal (η (x - θ))) s]
+  refine lintegral_congr_ae (ae_restrict_of_ae ((hsub.ae hsymm).mono fun x hx ↦ ?_))
+  simp only [show 2 * θ - x - θ = -(x - θ) by ring, hx]
 
 /-- Every translate of a probability density gives a probability measure. -/
 theorem _root_.Filter.EventuallyLE.isProbabilityMeasure_locationLaw

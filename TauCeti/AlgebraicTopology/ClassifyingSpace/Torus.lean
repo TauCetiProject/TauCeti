@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Uniqueness
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.FirstHomology
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Homology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Torus.Exterior
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.AlgebraicTopology.UniversalCover.Torus.EilenbergMacLane

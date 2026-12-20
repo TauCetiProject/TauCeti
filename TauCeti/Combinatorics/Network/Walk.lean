@@ -158,6 +158,27 @@ theorem arrows_cons {s t x : V} (p : ArrowWalk Q s t) (e : Q t x) :
     (p.cons e).arrows = p.arrows ++ [⟨_, _, e⟩] :=
   (rfl)
 
+/-- The ordered list of arrows determines a walk with given endpoints. -/
+theorem arrows_injective {s t : V} :
+    Function.Injective (arrows : ArrowWalk Q s t → List (Σ x y, Q x y)) := by
+  intro p q hpq
+  induction p with
+  | nil => cases q <;> simp_all
+  | cons p e ih =>
+    cases q with
+    | nil => simp at hpq
+    | cons q f =>
+      have h := congrArg List.reverse hpq
+      simp only [arrows_cons, List.reverse_append, List.reverse_singleton, List.singleton_append,
+        List.cons.injEq, List.reverse_inj] at h
+      obtain ⟨rfl, he⟩ := Sigma.mk.inj_iff.1 h.1
+      obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq he)).2
+      rw [ih h.2]
+
+@[simp]
+theorem arrows_inj {s t : V} {p q : ArrowWalk Q s t} : p.arrows = q.arrows ↔ p = q :=
+  arrows_injective.eq_iff
+
 @[simp]
 theorem vertices_nil (s : V) : (nil s : ArrowWalk Q s s).vertices = [s] :=
   (rfl)

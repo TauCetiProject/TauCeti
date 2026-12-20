@@ -372,7 +372,7 @@ of `o` is minus the integral of `η` over `C`:
 `⟨[η], [C]_o⟩ = -∫_C η`.
 
 The sign is that of the local orientations of `ℝ`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`), by which the positive
+(`TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom`), by which the positive
 orientation of a circle has fundamental class minus its circuit class
 (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`). For an arbitrary integral
 fundamental class of `C` the sign depends on the class

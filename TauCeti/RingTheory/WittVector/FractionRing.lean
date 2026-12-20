@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Frobenius on the fraction field of the Witt vectors
@@ -25,6 +27,10 @@ When `k` is a field, `W(k)` is a discrete valuation ring with uniformizer `p`, a
 preserves. These are the hypotheses under which the Newton slopes of a semilinear map are
 unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 
+An injective map `k → L` of domains of characteristic `p` induces a ring map
+`K(p, k) →+* K(p, L)` that extends the Witt vector map. For perfect rings, it commutes with the
+Frobenius.
+
 ## Main results
 
 * `WittVector.FractionRing.iterate_frobenius_algebraMap`: an iterate of the Frobenius of
@@ -35,6 +41,10 @@ unique and form a Newton vector (`TauCeti.RingTheory.Isocrystal.DecentBasis`).
 * `WittVector.FractionRing.valuation_frobenius`: for a perfect field `k`, the Frobenius
   preserves the valuation of `K(p, k)` attached to the discrete valuation ring `W(k)`.
 * `WittVector.FractionRing.isUniformizer_natCast`: `p` is a uniformizer of this valuation.
+* `TauCeti.WittVector.FractionRing.map`: the map `K(p, k) →+* K(p, L)` induced by an injective
+  map `k → L` of domains; `map_algebraMap` evaluates it on `W(k)`.
+* `TauCeti.WittVector.FractionRing.map_frobenius`: for perfect rings, `map` commutes with the
+  Frobenius.
 -/
 
 public section
@@ -147,3 +157,44 @@ theorem isUniformizer_natCast :
 end Valuation
 
 end WittVector.FractionRing
+
+/-! ### Maps of coefficient rings -/
+
+namespace TauCeti.WittVector.FractionRing
+
+open _root_.WittVector.FractionRing (frobenius_algebraMap)
+
+section Map
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [IsDomain k] [CharP k p]
+  {L : Type*} [CommRing L] [IsDomain L] [CharP L p]
+
+/-- An injective map of domains induces a map of their Witt vector fraction fields. -/
+noncomputable def map (i : k →+* L) (hi : Function.Injective i) : K(p, k) →+* K(p, L) :=
+  IsFractionRing.map (j := _root_.WittVector.map i)
+    (_root_.WittVector.map_injective (p := p) i hi)
+
+omit [IsDomain k] [CharP k p] in
+/-- The map of fraction fields agrees with the Witt vector map on integral inputs. -/
+@[simp]
+theorem map_algebraMap (i : k →+* L) (hi : Function.Injective i) {a : WittVector p k} :
+    map (p := p) i hi (algebraMap (WittVector p k) K(p, k) a) =
+      algebraMap (WittVector p L) K(p, L) (_root_.WittVector.map i a) := by
+  rw [map, TauCeti.IsFractionRing.map_algebraMap]
+
+omit [IsDomain k] in
+/-- The map of fraction fields commutes with Frobenius over perfect rings. -/
+@[simp]
+theorem map_frobenius [PerfectRing k p] [PerfectRing L p]
+    (i : k →+* L) (hi : Function.Injective i) (x : K(p, k)) :
+    map (p := p) i hi (φ(p, k) x) = φ(p, L) (map (p := p) i hi x) := by
+  have h : (map (p := p) i hi).comp φ(p, k) = φ(p, L).comp (map (p := p) i hi) := by
+    apply IsLocalization.ringHom_ext (nonZeroDivisors (WittVector p k))
+    refine RingHom.ext fun a ↦ ?_
+    simp only [RingHom.comp_apply, frobenius_algebraMap, map_algebraMap,
+      _root_.WittVector.map_frobenius]
+  exact DFunLike.congr_fun h x
+
+end Map
+
+end TauCeti.WittVector.FractionRing

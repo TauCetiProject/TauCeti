@@ -193,9 +193,11 @@ variable {X : Over (Spec (CommRingCat.of k))}
 
 /-- **Proper is containing a Borel subgroup, for any representing scheme.** Let `G` be a reduced
 finite-type affine group over an algebraically closed field and let `I` cut out a closed subgroup.
-Every scheme representing `G/I` is proper over the base field exactly when `I` lies in a Borel
-subgroup. Properness does not depend on the representing scheme, so this follows from the
-projective-orbit form `isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed`. -/
+Every scheme representing `G/I` is proper over the base field exactly when the closed subgroup
+cut out by `I` contains a Borel subgroup. In terms of Hopf ideals this is `I ≤ B` for the ideal `B`
+of a Borel subgroup, since inclusion of ideals reverses inclusion of subgroups. Properness does not
+depend on the representing scheme, so this follows from the projective-orbit form
+`isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed`. -/
 theorem isProper_overHom_iff_exists_le_isBorelOverAlgClosed [IsReduced G] (I : HopfIdeal k G)
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅ CommAlgCat.pointsSheaf X) :
     IsProper X.hom ↔ ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B := by

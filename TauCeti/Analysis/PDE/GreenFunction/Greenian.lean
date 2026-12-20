@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.GreenFunction.Ball
+public import TauCeti.Analysis.PDE.GreenFunction.Rescaled
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.RemovableSingularity
@@ -42,13 +42,16 @@ Every harmonic minorant on `Ω₂` restricts to one on `Ω₁ ⊆ Ω₂`, so the
 decreases and the Green function increases with the set (`TauCeti.greatestHarmonicMinorant_anti`,
 `TauCeti.greenFunction_mono`).
 
-On the unit ball, outside dimension two, the
-greatest harmonic minorant of `Φ(· - x)` is Tau Ceti's reflected-pole corrector
-`TauCeti.ballGreenCorrector n x` (`TauCeti.greatestHarmonicMinorant_unitBall`): the corrector is a
-minorant because the ball's Green kernel `TauCeti.ballGreenKernel n x` is positive, and every
-harmonic minorant `h` satisfies `h - (corrector) ≤ (kernel)`, which tends to `0` at the unit
-sphere, so `h ≤ (corrector)` by the comparison principle. Hence the Green function of the unit
-ball is `TauCeti.ballGreenKernel n` off the diagonal (`TauCeti.greenFunction_unitBall`).
+On a ball `B(c, R)`, outside dimension two, the greatest harmonic minorant of `Φ(· - x)` is the
+corrector `TauCeti.rescaledBallGreenCorrector n c R x` of the ball's Green kernel
+(`TauCeti.greatestHarmonicMinorant_ball`): the corrector is a minorant because the Green kernel
+`TauCeti.rescaledBallGreenKernel n c R x` is positive, and every harmonic minorant `h` satisfies
+`h - (corrector) ≤ (kernel)`, which tends to `0` at the sphere, so `h ≤ (corrector)` by the
+comparison principle. Hence the Green function of the ball is
+`TauCeti.rescaledBallGreenKernel n c R` off the diagonal (`TauCeti.greenFunction_ball`), and that
+of the unit ball is `TauCeti.ballGreenKernel n` (`TauCeti.greenFunction_unitBall`). On the whole
+ball, diagonal included, it is `Φ(x - y)` minus the corrector (`TauCeti.greenFunction_ball_eq`), so
+it is `⊤` on the diagonal (`TauCeti.greenFunction_ball_self`).
 
 ## Main definitions
 
@@ -65,10 +68,17 @@ ball is `TauCeti.ballGreenKernel n` off the diagonal (`TauCeti.greenFunction_uni
   `TauCeti.not_isGreenian_compl_singleton`: in the plane, an open set whose complement has at most
   one point is not Greenian.
 * `TauCeti.greenFunction_mono`: `Ω₁ ⊆ Ω₂` gives `G_{Ω₁} ≤ G_{Ω₂}`.
-* `TauCeti.greatestHarmonicMinorant_unitBall`: on the unit ball, for `n ≠ 0, 2`, the greatest
-  harmonic minorant of `Φ(· - x)` is the reflected-pole corrector.
-* `TauCeti.greenFunction_unitBall`: for `n ≠ 2` the Green function of the unit ball is the ball's
-  Green kernel off the diagonal.
+* `TauCeti.greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add`: on a bounded open set, a
+  harmonic `h` with `Φ(· - x) = K + h` off the pole, for some `K ≥ 0` vanishing at the frontier, is
+  the greatest harmonic minorant of `Φ(· - x)`.
+* `TauCeti.greatestHarmonicMinorant_ball`, `TauCeti.greatestHarmonicMinorant_unitBall`: on a ball,
+  for `n ≠ 0, 2`, the greatest harmonic minorant of `Φ(· - x)` is the corrector of the ball's Green
+  kernel.
+* `TauCeti.greenFunction_ball`, `TauCeti.greenFunction_unitBall`: for `n ≠ 2` the Green function
+  of a ball is the ball's Green kernel off the diagonal.
+* `TauCeti.greenFunction_ball_eq`, `TauCeti.greenFunction_ball_self`: for `n ≠ 0, 2` the Green
+  function of a ball is `Φ(x - y)` minus the corrector on the whole ball, and `⊤` on its diagonal.
+* `TauCeti.greenFunction_ball_comm`: for `n ≠ 2` the Green function of a ball is symmetric.
 
 ## References
 
@@ -248,7 +258,63 @@ theorem greenFunction_mono {Ω₁ Ω₂ : Set (EuclideanSpace ℝ (Fin n))} (h :
   exact EReal.toENNReal_le_toENNReal
     (EReal.sub_le_sub le_rfl (greatestHarmonicMinorant_anti h _ y))
 
-/-! ### The unit ball -/
+/-! ### Identifying the greatest harmonic minorant -/
+
+/-- **The greatest harmonic minorant from a Green kernel.** Let `Ω` be a bounded open set
+containing the pole `x`, and split `Φ(z - x) = K z + h z` off the pole, with `h` harmonic on `Ω`
+and `K ≥ 0` on `Ω` tending to `0` at every frontier point. Then `h` is the greatest harmonic
+minorant of `Φ(· - x)` on `Ω`: it is a minorant because `K ≥ 0`, and every harmonic minorant `g`
+satisfies `g - h ≤ K`, so `g ≤ h` by the comparison principle. -/
+theorem greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add [NeZero n]
+    {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω) (hΩb : Bornology.IsBounded Ω)
+    {x y : EuclideanSpace ℝ (Fin n)} (hx : x ∈ Ω) (hy : y ∈ Ω)
+    {K h : EuclideanSpace ℝ (Fin n) → ℝ} (hh : HarmonicOnNhd h Ω)
+    (hΦ : ∀ z ∈ Ω, z ≠ x → fundamentalSolution n (z - x) = ((K z + h z : ℝ) : EReal))
+    (hK : ∀ z ∈ Ω, z ≠ x → 0 ≤ K z) (hKt : ∀ ξ ∈ frontier Ω, Tendsto K (𝓝[Ω] ξ) (𝓝 0)) :
+    greatestHarmonicMinorant (fun z => fundamentalSolution n (z - x)) Ω y = h y := by
+  refine le_antisymm (greatestHarmonicMinorant_le fun g hg hle ↦ ?_)
+    (le_greatestHarmonicMinorant hh (fun z hz ↦ ?_) y)
+  · -- Comparison principle for `g` against `h`, with limsup boundary values.
+    refine EReal.coe_le_coe_iff.2 (hg.subharmonicOn.le_of_forall_frontier_eventually_le
+      hΩ hΩb (by simpa using hh.neg.subharmonicOn) (fun ξ hξ δ hδ ↦ ?_) y hy)
+    have hξx : ξ ≠ x := fun h ↦ (hΩ.inter_frontier_eq.subset ⟨hx, h ▸ hξ⟩).elim
+    filter_upwards [(hKt ξ hξ).eventually (gt_mem_nhds hδ),
+      nhdsWithin_le_nhds (eventually_ne_nhds hξx), self_mem_nhdsWithin]
+      with z hzδ hzx hz
+    have := hle z hz
+    rw [hΦ z hz hzx, EReal.coe_le_coe_iff] at this
+    linarith
+  · rcases eq_or_ne z x with rfl | hzx
+    · rw [sub_self, fundamentalSolution_zero]
+      exact le_top
+    · rw [hΦ z hz hzx, EReal.coe_le_coe_iff]
+      exact le_add_of_nonneg_left (hK z hz hzx)
+
+/-! ### Balls -/
+
+/-- **The greatest harmonic minorant on a ball**: outside dimensions zero and two, for a pole `x`
+in the ball `B(c, R)`, the greatest harmonic minorant of `Φ(· - x)` on the ball is the corrector
+`rescaledBallGreenCorrector n c R x` of its Green kernel, at every point of the ball. -/
+theorem greatestHarmonicMinorant_ball (hn : n ≠ 2) (hn0 : n ≠ 0)
+    {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greatestHarmonicMinorant (fun z => fundamentalSolution n (z - x)) (ball c R) y =
+      rescaledBallGreenCorrector n c R x y := by
+  have : NeZero n := ⟨hn0⟩
+  have hR : 0 < R := pos_of_mem_ball hx
+  have hx' : ‖x - c‖ < R := by rwa [mem_ball, dist_eq_norm] at hx
+  -- Off the pole, `Φ(z - x) = G(x, z) + φˣ(z)`, with `G(x, ·)` positive and zero at the sphere.
+  refine greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add
+    (K := rescaledBallGreenKernel n c R x) isOpen_ball isBounded_ball hx hy
+    (harmonicOnNhd_rescaledBallGreenCorrector hx'.le) (fun z _ hz ↦ ?_) (fun z hz hzx ↦ ?_)
+    (fun ξ hξ ↦ ?_)
+  · rw [fundamentalSolution_of_ne_zero hn (sub_ne_zero.2 hz), rescaledBallGreenKernel_def,
+      sub_add_cancel]
+  · refine (rescaledBallGreenKernel_pos hn hx' ?_ hzx).le
+    rwa [← dist_eq_norm]
+  · have hξ : ‖ξ - c‖ = R := by
+      simpa [dist_eq_norm] using frontier_ball_subset_sphere hξ
+    exact (tendsto_rescaledBallGreenKernel_of_norm_sub_eq_right hR x hξ).mono_left
+      nhdsWithin_le_nhds
 
 /-- **The greatest harmonic minorant on the unit ball**: outside dimensions zero and two, for a
 pole `x` in the unit ball, the greatest harmonic minorant of `Φ(· - x)` on the ball is the
@@ -258,35 +324,48 @@ theorem greatestHarmonicMinorant_unitBall (hn : n ≠ 2) (hn0 : n ≠ 0)
     (hy : y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1) :
     greatestHarmonicMinorant (fun z => fundamentalSolution n (z - x))
       (ball (0 : EuclideanSpace ℝ (Fin n)) 1) y = ballGreenCorrector n x y := by
-  -- The comparison principle needs a nontrivial space.
-  have : NeZero n := ⟨hn0⟩
-  rw [mem_ball_zero_iff] at hx
-  have hcorr : HarmonicOnNhd (ballGreenCorrector n x) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) :=
-    harmonicOnNhd_ballGreenCorrector hx.le
-  -- Off the pole, a minorant of `Φ(· - x)` is a real function below `Φ(z - x) = G(x, z) + φˣ(z)`.
-  have hΦ : ∀ z ≠ x, fundamentalSolution n (z - x) =
-      ((ballGreenKernel n x z + ballGreenCorrector n x z : ℝ) : EReal) := fun z hz ↦ by
-    rw [fundamentalSolution_of_ne_zero hn (sub_ne_zero.2 hz), ballGreenKernel_def, sub_add_cancel]
-  refine le_antisymm (greatestHarmonicMinorant_le fun h hh hle ↦ ?_)
-    (le_greatestHarmonicMinorant hcorr (fun z hz ↦ ?_) y)
-  · -- Comparison principle for `h` against the corrector, with limsup boundary values.
-    refine EReal.coe_le_coe_iff.2 (hh.subharmonicOn.le_of_forall_frontier_eventually_le
-      isOpen_ball isBounded_ball (by simpa using hcorr.neg.subharmonicOn) (fun ξ hξ δ hδ ↦ ?_)
-      y hy)
-    have hξ : ‖ξ‖ = 1 := by simpa using frontier_ball_subset_sphere hξ
-    have hξx : ξ ≠ x := fun h ↦ by rw [h] at hξ; exact hx.ne hξ
-    filter_upwards [nhdsWithin_le_nhds
-      ((tendsto_ballGreenKernel_of_norm_eq_one_right x hξ).eventually (gt_mem_nhds hδ)),
-      nhdsWithin_le_nhds (eventually_ne_nhds hξx), self_mem_nhdsWithin]
-      with z hzδ hzx hz
-    have := hle z hz
-    rw [hΦ z hzx, EReal.coe_le_coe_iff] at this
-    linarith
-  · rcases eq_or_ne z x with rfl | hzx
-    · rw [sub_self, fundamentalSolution_zero]
-      exact le_top
-    · rw [hΦ z hzx, EReal.coe_le_coe_iff]
-      exact le_add_of_nonneg_left (ballGreenKernel_pos hn hx (mem_ball_zero_iff.1 hz) hzx).le
+  rw [greatestHarmonicMinorant_ball hn hn0 hx hy, rescaledBallGreenCorrector_zero_one]
+
+/-- **The Green function of a ball**: outside dimension two, `G_{B(c,R)}(x, y)` is the Green kernel
+`rescaledBallGreenKernel n c R x y` of the ball, for distinct `x` and `y` in the ball. -/
+theorem greenFunction_ball (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : x ∈ ball c R) (hy : y ∈ ball c R) (hxy : x ≠ y) :
+    greenFunction (ball c R) x y = ENNReal.ofReal (rescaledBallGreenKernel n c R x y) := by
+  -- In dimension zero the ball is a single point, so `x = y`.
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    exact hxy (Subsingleton.elim x y)
+  rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy,
+    fundamentalSolution_of_ne_zero hn (sub_ne_zero.2 hxy), ← EReal.coe_sub,
+    EReal.real_coe_toENNReal, rescaledBallGreenKernel_def, newtonianKernel_sub_comm]
+
+/-- **The Green function of a ball through the corrector.** Outside dimensions zero and two, at
+points `x, y` of the ball `B(c, R)`, diagonal included, the Green function is
+`Φ(x - y) - φ(x, y)` with `Φ` the extended-real fundamental solution and `φ` the corrector
+`rescaledBallGreenCorrector n c R`. -/
+theorem greenFunction_ball_eq (hn : n ≠ 2) (hn0 : n ≠ 0) {c x y : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greenFunction (ball c R) x y =
+      (fundamentalSolution n (x - y) - rescaledBallGreenCorrector n c R x y).toENNReal := by
+  rw [greenFunction_def, greatestHarmonicMinorant_ball hn hn0 hx hy]
+
+/-- Outside dimensions zero and two, the Green function of a ball is `⊤` on the diagonal of the
+ball. -/
+@[simp]
+theorem greenFunction_ball_self (hn : n ≠ 2) (hn0 : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hx : x ∈ ball c R) : greenFunction (ball c R) x x = ⊤ := by
+  rw [greenFunction_ball_eq hn hn0 hx hx, sub_self, fundamentalSolution_zero, EReal.top_sub_coe,
+    EReal.toENNReal_top]
+
+/-- **The Green function of a ball is symmetric**: outside dimension two,
+`G_{B(c,R)}(x, y) = G_{B(c,R)}(y, x)` for `x` and `y` in the ball. -/
+theorem greenFunction_ball_comm (hn : n ≠ 2) {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : x ∈ ball c R) (hy : y ∈ ball c R) :
+    greenFunction (ball c R) x y = greenFunction (ball c R) y x := by
+  rcases eq_or_ne x y with rfl | hxy
+  · rfl
+  rw [greenFunction_ball hn hx hy hxy, greenFunction_ball hn hy hx hxy.symm,
+    rescaledBallGreenKernel_comm]
 
 /-- **The Green function of the unit ball**: outside dimension two, `G_{B(0,1)}(x, y)` is the Green
 kernel `ballGreenKernel n x y` of the unit ball, for distinct `x` and `y` in the ball. -/
@@ -295,12 +374,6 @@ theorem greenFunction_unitBall (hn : n ≠ 2) {x y : EuclideanSpace ℝ (Fin n)}
     (hy : y ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1) (hxy : x ≠ y) :
     greenFunction (ball (0 : EuclideanSpace ℝ (Fin n)) 1) x y =
       ENNReal.ofReal (ballGreenKernel n x y) := by
-  -- In dimension zero the ball is a single point, so `x = y`.
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact hxy (Subsingleton.elim x y)
-  rw [greenFunction_def, greatestHarmonicMinorant_unitBall hn hn0 hx hy,
-    fundamentalSolution_of_ne_zero hn (sub_ne_zero.2 hxy), ← EReal.coe_sub,
-    EReal.real_coe_toENNReal, ballGreenKernel_def, newtonianKernel_sub_comm]
+  rw [greenFunction_ball hn hx hy hxy, rescaledBallGreenKernel_zero_one]
 
 end TauCeti

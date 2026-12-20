@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Action.End
@@ -40,6 +41,8 @@ The construction reuses `PiTensorProduct.reindex`; the convention is
 * `Matrix.piTensorProductMap_tensorPowerBasis` and
   `Matrix.toMatrix_piTensorProductMap_tensorPowerBasis`: in the monomial basis, a matrix `A` acting
   in every tensor factor has the Kronecker power `Matrix.kroneckerPower (Fin d) A` as its matrix.
+* `TauCeti.toMatrix_permTensorAction`: in the monomial basis, a permutation of the tensor factors
+  has a factor-permutation matrix `Matrix.permMatrixHom` as its matrix.
 * `PiTensorProduct.map_reindex_range_reindexRepresentation_asAlgebraHom` transports the image of
   a group-algebra element along any equivalence of tensor-factor index types.
 -/
@@ -278,6 +281,21 @@ theorem permTensorAction_tensorPowerBasis (σ : Equiv.Perm (Fin d)) (f : Fin d �
     permTensorAction R n d σ (tensorPowerBasis R n d f) =
       tensorPowerBasis R n d fun i => f (σ.symm i) := by
   simp
+
+/-- **The matrix of a factor permutation in the monomial basis.** In the basis
+`TauCeti.tensorPowerBasis`, the permutation `σ` of the tensor factors of `(Rⁿ)^{⊗d}` has the
+factor-permutation matrix `Matrix.permMatrixHom (Equiv.piCongrLeft' _ σ)` as its matrix: the entry
+at `(i, j)` is `1` exactly when `i = j ∘ σ⁻¹`. -/
+theorem toMatrix_permTensorAction (σ : Equiv.Perm (Fin d)) :
+    LinearMap.toMatrix (tensorPowerBasis R n d) (tensorPowerBasis R n d)
+        (permTensorAction R n d σ) =
+      Matrix.permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ Fin n) σ) := by
+  ext i j
+  have key : (∀ x, i x = j (σ.symm x)) ↔ ∀ x, j x = i (σ x) :=
+    ⟨fun h x ↦ by simp [h], fun h x ↦ by simp [h]⟩
+  rw [LinearMap.toMatrix_apply, permTensorAction_tensorPowerBasis, Module.Basis.repr_self,
+    Finsupp.single_apply]
+  simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, funext_iff, eq_comm, key]
 
 /-- A group-algebra basis element acts on a monomial basis vector by precomposition and
 scaling. -/

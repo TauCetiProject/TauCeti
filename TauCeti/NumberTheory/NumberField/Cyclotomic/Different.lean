@@ -109,7 +109,7 @@ theorem _root_.PowerBasis.span_range_basis_eq_restrictScalars_one_of_isPrimitive
     Submodule.span (𝓞 K) (Set.range pb.basis) =
       (1 : Submodule (𝓞 E) E).restrictScalars (𝓞 K) := by
   have : IsCyclotomicExtension {n} K E := pb.isCyclotomicExtension_of_isPrimitiveRoot_gen hζ
-  exact pb.span_range_basis_eq_restrictScalars_one (hζ.isIntegral (NeZero.pos n)).tower_top
+  exact pb.span_range_basis_eq_restrictScalars_one (hζ.isIntegral (A := 𝓞 K) (NeZero.pos n))
     hζ.coe_toInteger (hζ.adjoin_toInteger_eq_top_of_coprime_discr hcop)
 
 /-- The relative different of a cyclotomic extension of level coprime to the base discriminant

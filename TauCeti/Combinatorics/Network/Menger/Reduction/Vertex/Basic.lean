@@ -128,6 +128,22 @@ theorem exists_arrowSum_vertexMengerCapacity_lt (c : V → ℕ) (hst : s ≠ t)
     (by simpa using not_reachableAvoiding_nonterminals hst hadj)
   exact ⟨S, hs, ht, h.trans_lt (sum_lt_vertexMengerBound c _)⟩
 
+/-- **Maximum flows give vertex separators.** For distinct nonadjacent terminals, the
+value of a maximum flow of the split network is the weight of a terminal-excluding vertex
+separator. This theorem does not state minimality of that separator; it follows from
+`exists_arrowSum_vertexMengerCapacity_le_of_vertexSeparator` and `Flow.val_le_arrowSum`. With
+`TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger`, a maximum flow thus gives
+a packing and a separator of equal size. -/
+theorem Flow.IsMaximum.exists_vertexSeparator_sum_eq_val (hst : s ≠ t) (hadj : IsEmpty (Q s t))
+    {f : Flow (vertexMengerCapacity (Q := Q) c s t) (s, true) (t, false)} (hf : f.IsMaximum) :
+    ∃ X : Finset V, s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧
+      ∑ v ∈ X, (c v : ℤ) = f.val := by
+  obtain ⟨S, hs, ht, hval⟩ := hf.exists_val_eq_arrowSum (by simp)
+  obtain ⟨S', hs', ht', hS'⟩ := exists_arrowSum_vertexMengerCapacity_lt (Q := Q) c hst hadj
+  have hlt := hval ▸ (f.val_le_arrowSum hs' ht').trans_lt hS'
+  obtain ⟨hsX, htX, hX, heq⟩ := vertexSeparator_of_arrowSum_vertexMengerCapacity_lt hst hs ht hlt
+  exact ⟨cutVertices S, hsX, htX, hX, heq.symm.trans hval.symm⟩
+
 /-! ### Flows and packings -/
 
 /-- Removing the cycles of an integral split flow and projecting its unit paths gives a packing

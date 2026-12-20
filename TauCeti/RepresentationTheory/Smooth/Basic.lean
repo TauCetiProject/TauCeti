@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -69,7 +70,8 @@ case.
   passes to subrepresentations and quotients, and equivalent representations are smooth together
   (`Representation.Equiv.isSmooth_iff`).
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
-  every stabilizer has finite index.
+  every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
+  normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -669,6 +671,16 @@ theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
     (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
     ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
   (rfl)
+
+variable (ρ) in
+/-- Every vector of a smooth representation of a compact group is fixed by an open normal
+subgroup, the normal core of its stabilizer. -/
+theorem exists_openNormalSubgroup_mem_invariants [CompactSpace G] [IsSmooth ρ] (v : V) :
+    ∃ N : OpenNormalSubgroup G, v ∈ invariants (ρ.comp N.toSubgroup.subtype) := by
+  let U : OpenSubgroup G := ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  have : U.toSubgroup.FiniteIndex := IsSmooth.finiteIndex_stabilizer v
+  obtain ⟨N, hN, -⟩ := U.exists_openNormalSubgroup_le
+  exact ⟨N, fun g ↦ mem_stabilizer.1 (hN g.property)⟩
 
 end TopologicalGroup
 

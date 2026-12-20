@@ -5,14 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Endomorphism
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.Analysis.Meromorphic.Derivation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Place
+import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 
 /-!
 # Isogenies of Weierstrass curves induced by lattice maps
@@ -30,11 +38,41 @@ uniformization with `(c⁻¹ Λ') / Λ`, which is `Λ' / Λ` for a lattice inclu
 By `PeriodPair.existsUnique_comp_scalarIsogeny_eq_iff`, an isogeny from `E_Λ` to a complex
 elliptic curve factors uniquely through the scalar isogeny exactly when it kills this subgroup.
 
+Conversely, every isogeny `ψ : E_Λ → E_{Λ'}` is a scalar isogeny, of a unique scalar. The kernel of
+`ψ` is `M / Λ` for a lattice `M ⊇ Λ`, so `ψ` differs from the quotient isogeny `E_Λ → E_M` by an
+isogeny of degree one `E_M → E_{Λ'}`. That is a change of variables between lattice curves, hence
+the rescaling by its scaling factor `u`, with `Λ' = u M`. Allowing the scalar `0`, the morphisms
+`E_Λ → E_{Λ'}` are therefore the maps `PeriodPair.scalarHom α` of the `α ∈ ℂ` with `α Λ ⊆ Λ'`,
+additively in `α` and compatibly with composition. For `Λ' = Λ` this identifies the endomorphism
+ring of `E_Λ` with the multiplier ring `L.lattice.leftOrder = {α ∈ ℂ | α Λ ⊆ Λ}`, the degree of the
+endomorphism of `α` being `|α|²`.
+
+## Main results
+
+* `PeriodPair.exists_mem_lattice_iff_toPointHom_eq_zero`: the kernel of an isogeny out of `E_Λ`
+  is `M / Λ` for a lattice `M`.
+* `PeriodPair.variableChangeIsogeny_eq_scalarIsogeny`: a change of variables between lattice
+  curves is the scalar isogeny of its scaling factor.
+* `PeriodPair.exists_ker_toPointHom_scalarIsogeny_one_eq`: every finite subgroup of the points
+  of `E_Λ` is the kernel of the isogeny induced by a lattice inclusion `Λ ⊆ M`.
+* `PeriodPair.exists_scalarIsogeny_eq`, `PeriodPair.scalarIsogeny_inj`,
+  `PeriodPair.existsUnique_scalarIsogeny`: every isogeny `E_Λ → E_{Λ'}` is a scalar isogeny, of a
+  unique scalar.
+* `PeriodPair.exists_scalarHom_eq`, `PeriodPair.scalarHom_inj`, `PeriodPair.scalarHom_add`,
+  `PeriodPair.scalarHom_comp`: the morphisms `E_Λ → E_{Λ'}` correspond to the `α` with
+  `α Λ ⊆ Λ'`.
+* `PeriodPair.leftOrderEquivHom`: the ring isomorphism from the multiplier ring of `Λ` onto the
+  endomorphism ring of `E_Λ`, with `PeriodPair.degree_leftOrderEquivHom`: the endomorphism of
+  `α` has degree `|α|²`.
+
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.10–11
   (the kernel and factorization of separable isogenies).
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.12
+  (comparison of quotients with the same kernel).
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4, in particular
+  Theorem VI.4.1 (isogenies of complex tori are scalar maps).
 -/
 
 public noncomputable section
@@ -204,5 +242,291 @@ theorem pullbackDifferential_scalarIsogeny_invariantDifferential :
   have hc := eval c h
   rw [← hb, mapSemilinear_smul, map_smul, h₁, smul_eq_mul, mul_one, ← ι.commutes] at hc
   rw [← hb, ι.injective hc, algebraMap_smul]
+
+/-! ### Every isogeny of complex tori is a scalar isogeny -/
+
+section Classification
+
+open WeierstrassCurve
+
+/-- **A change of variables between lattice curves is a scalar isogeny**: if `C` takes `E_Λ` to
+`E_{Λ'}`, then `Λ' = u Λ` for the scaling factor `u` of `C`, and the isogeny of `C` is the scalar
+isogeny of `u`. -/
+theorem variableChangeIsogeny_eq_scalarIsogeny {C : VariableChange ℂ}
+    (hC : C • L.weierstrassCurve = L'.weierstrassCurve) :
+    (variableChangeIsogeny C hC :
+        Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) =
+      scalarIsogeny C.u fun z hz ↦ by
+        rwa [lattice_eq_smul_of_variableChange_smul_eq hC, mul_mem_lattice_smul_iff] := by
+  have hL := lattice_eq_smul_of_variableChange_smul_eq hC
+  apply Hom.ofIsogeny_injective
+  refine Hom.ext_pointMap fun P ↦ ?_
+  obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+  rw [pointMap_ofIsogeny_scalarIsogeny, scalarPointHom_weierstrassPoint,
+    VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.cast_apply]
+  -- `C` is the scaling `(x, y) ↦ (u² x, u³ y)`, which carries `P'(u z)` to `P(z)`.
+  have key := smul_mk_weierstrassPoint hL z
+  rw [← variableChange_eq_mk_of_smul_eq hC, TauCeti.PointedWeierstrassCurve.smul_mk,
+    TauCeti.PointedWeierstrassCurve.mk.injEq] at key
+  rw [Point.coe_addEquivVariableChange_symm]
+  exact cast_eq_iff_heq.mpr key.2
+
+/-- **The kernel lattice of an isogeny.** For an isogeny `ψ` out of `E_Λ`, the `z ∈ ℂ` with
+`ψ(P(z)) = 0` form the lattice of a period pair `M`, so that the kernel of `ψ` is `M / Λ` under
+uniformization. -/
+theorem exists_mem_lattice_iff_toPointHom_eq_zero {W : Affine ℂ} [W.IsElliptic]
+    (ψ : Isogeny L.weierstrassCurve.toAffine W) :
+    ∃ M : PeriodPair, ∀ z, z ∈ M.lattice ↔ ψ.toPointHom (L.weierstrassPoint z) = 0 := by
+  let Λ : Submodule ℤ ℂ := (ψ.toPointHom.comp L.weierstrassPointHom).ker.toIntSubmodule
+  have hmem (z : ℂ) : z ∈ Λ ↔ ψ.toPointHom (L.weierstrassPoint z) = 0 := by
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule]
+    simp
+  -- `Λ` lies in the lattice `(deg ψ)⁻¹ Λ`, since the kernel of `ψ` is killed by `deg ψ`.
+  have hn : (ψ.degree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ψ.degree_ne_zero
+  let c : ℂˣ := Units.mk0 (ψ.degree : ℂ)⁻¹ (inv_ne_zero hn)
+  have hsub : (Λ : Set ℂ) ⊆ ((c • L).lattice : Set ℂ) := fun z hz ↦ by
+    have hdeg := ψ.nsmul_eq_zero_of_mem_ker_pointMapHom (P := L.weierstrassPoint z) (by
+      rw [AddMonoidHom.mem_ker, Hom.pointMapHom_apply, Hom.pointMap_ofIsogeny_eq_toPointHom]
+      exact (hmem z).mp hz)
+    rw [nsmul_weierstrassPoint, weierstrassPoint_eq_zero_iff] at hdeg
+    simpa [c, ← mul_assoc, hn] using (L.mul_mem_lattice_smul_iff c).mpr hdeg
+  have hle : L.lattice ≤ Λ := fun z hz ↦ (hmem z).mpr (by
+    rw [L.weierstrassPoint_of_mem hz, map_zero])
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_le_of_le hle hsub
+  exact ⟨M, fun z ↦ by rw [hM, hmem]⟩
+
+/-- **Every isogeny of complex tori is a scalar isogeny** (Silverman VI.4.1): for every isogeny
+`ψ : E_Λ → E_{Λ'}` there is `c ∈ ℂˣ` with `c Λ ⊆ Λ'` such that `ψ` is the isogeny induced by
+`z ↦ c z`. -/
+theorem exists_scalarIsogeny_eq
+    (ψ : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
+    ∃ (c : ℂˣ) (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice), scalarIsogeny c h = ψ := by
+  -- The kernel of `ψ` is `M / Λ` for a lattice `M ⊇ Λ`, the kernel of `E_Λ → E_M`.
+  obtain ⟨M, hM⟩ := exists_mem_lattice_iff_toPointHom_eq_zero ψ
+  have h₁ : ∀ z ∈ L.lattice, ((1 : ℂˣ) : ℂ) * z ∈ M.lattice := fun z hz ↦ by
+    rw [Units.val_one, one_mul, hM, L.weierstrassPoint_of_mem hz, map_zero]
+  have hker : (scalarIsogeny 1 h₁).ker = ψ.ker := by
+    ext P
+    obtain ⟨P, rfl⟩ := (Point.equivBaseChangeSelf L.weierstrassCurve.toAffine).surjective P
+    obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
+    rw [weierstrassPoint_mem_ker_scalarIsogeny_iff, ψ.mem_ker_iff_toPointHom_eq_zero,
+      Units.val_one, one_mul, hM]
+  -- Two isogenies with the same kernel differ by a change of variables, which is a rescaling.
+  obtain ⟨C, ⟨hC, hψ⟩, -⟩ := existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq
+    (scalarIsogeny 1 h₁).card_ker_eq_degree ψ.card_ker_eq_degree hker
+  rw [variableChangeIsogeny_eq_scalarIsogeny (L := M) hC, scalarIsogeny_comp] at hψ
+  exact ⟨_, _, hψ⟩
+
+/-- **The scalar of a scalar isogeny is determined by the isogeny**: it is the factor by which the
+isogeny pulls back the invariant differential. -/
+theorem scalarIsogeny_inj {c d : ℂˣ} (hc : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice)
+    (hd : ∀ z ∈ L.lattice, (d : ℂ) * z ∈ L'.lattice) :
+    scalarIsogeny c hc = scalarIsogeny d hd ↔ c = d := by
+  refine ⟨fun hcd ↦ ?_, fun hcd ↦ by subst hcd; rfl⟩
+  have hω := congrArg (fun φ : Isogeny _ _ ↦
+    φ.pullbackDifferential (invariantDifferential L'.weierstrassCurve.toAffine)) hcd
+  simp only [pullbackDifferential_scalarIsogeny_invariantDifferential] at hω
+  obtain ⟨b, -, hb⟩ := existsUnique_smul_invariantDifferential L.weierstrassCurve.toAffine
+    ((c : ℂ) • invariantDifferential L.weierstrassCurve.toAffine)
+  have hc' := hb (algebraMap ℂ _ c) (algebraMap_smul _ _ _)
+  have hd' := hb (algebraMap ℂ _ d) ((algebraMap_smul _ _ _).trans hω.symm)
+  exact Units.ext ((algebraMap ℂ _).injective (hc'.trans hd'.symm))
+
+variable (L) in
+/-- Every finite subgroup of the complex points of a lattice curve is the kernel on points
+of the isogeny induced by an inclusion of lattices. -/
+theorem exists_ker_toPointHom_scalarIsogeny_one_eq
+    (F : AddSubgroup L.weierstrassCurve.toAffine.Point) [Finite F] :
+    ∃ (M : PeriodPair) (h : L.lattice ≤ M.lattice),
+      (scalarIsogeny (L := L) (L' := M) 1 (fun _ hz ↦ by simpa using h hz)).toPointHom.ker = F := by
+  -- Lift the finite subgroup of the torus to a full lattice in ℂ.
+  let G := F.map L.weierstrassPointEquiv.symm.toAddMonoidHom
+  have : Finite G := Finite.of_equiv F (L.weierstrassPointEquiv.symm.addSubgroupMap F).toEquiv
+  -- The quotient takes an additive subgroup, but the lattice instance uses its ℤ-submodule.
+  have : IsZLattice ℝ L.lattice.toAddSubgroup.toIntSubmodule :=
+    inferInstanceAs (IsZLattice ℝ L.lattice)
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice
+    (G.comap (QuotientAddGroup.mk' L.lattice.toAddSubgroup)).toIntSubmodule
+  refine ⟨M, ?_, ?_⟩
+  · rw [hM, ← Submodule.toAddSubgroup_le, AddSubgroup.toIntSubmodule_toAddSubgroup]
+    exact QuotientAddGroup.le_comap_mk' _ G
+  refine AddSubgroup.ext (L.weierstrassPoint_surjective.forall.mpr fun z ↦ ?_)
+  rw [toPointHom_scalarIsogeny, weierstrassPoint_mem_ker_scalarPointHom_iff, Units.val_one, one_mul]
+  simp only [hM, AddSubgroup.mem_toIntSubmodule, AddSubgroup.mem_comap,
+    QuotientAddGroup.mk'_apply, G, AddSubgroup.mem_map_equiv, AddEquiv.symm_symm,
+    weierstrassPointEquiv_mk]
+
+variable (L) in
+/-- Every algebraic isogeny between complex lattice curves is induced by a unique nonzero
+complex scalar carrying the source lattice into the target lattice. -/
+theorem existsUnique_scalarIsogeny
+    (φ : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
+    ∃! u : ℂˣ, ∃ hu : ∀ z ∈ L.lattice, (u : ℂ) * z ∈ L'.lattice, scalarIsogeny u hu = φ := by
+  obtain ⟨c, h, rfl⟩ := exists_scalarIsogeny_eq φ
+  exact ⟨c, ⟨h, rfl⟩, fun d ⟨hd, hdc⟩ ↦ (scalarIsogeny_inj hd h).mp hdc⟩
+
+end Classification
+
+/-! ### Morphisms of complex tori -/
+
+section Hom
+
+/-- The morphism `E_Λ → E_{Λ'}` induced by `z ↦ α z` for `α Λ ⊆ Λ'`: the scalar isogeny of `α`
+when `α ≠ 0`, and the zero morphism when `α = 0`. -/
+def scalarHom (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice) :
+    Hom L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine :=
+  if hα : α = 0 then 0 else Hom.ofIsogeny (scalarIsogeny (Units.mk0 α hα) h)
+
+/-- The morphism of a nonzero scalar is its scalar isogeny. -/
+theorem scalarHom_of_ne_zero {α : ℂ} (hα : α ≠ 0) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice) :
+    scalarHom α h = Hom.ofIsogeny (scalarIsogeny (Units.mk0 α hα) h) := by
+  simp [scalarHom, hα]
+
+/-- The morphism of the scalar `0` is the zero morphism. -/
+@[simp]
+theorem scalarHom_zero : scalarHom (L := L) (L' := L') 0 (fun z _ ↦ by simp) = 0 := by
+  simp [scalarHom]
+
+/-- The morphism of `α` acts on points by the scalar map `P(z) ↦ P'(α z)`. -/
+@[simp]
+theorem pointMap_scalarHom (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice)
+    (P : L.weierstrassCurve.toAffine.Point) :
+    (scalarHom α h).pointMap P = scalarPointHom α h P := by
+  obtain rfl | hα := eq_or_ne α 0
+  · rw [scalarHom_zero, Hom.zero_pointMap, scalarPointHom_zero, AddMonoidHom.zero_apply]
+  · rw [scalarHom_of_ne_zero hα]
+    exact pointMap_ofIsogeny_scalarIsogeny (Units.mk0 α hα) h P
+
+/-- The degree of the morphism of a nonzero scalar `α` is the index of `α Λ` in `Λ'`. -/
+@[simp]
+theorem degree_scalarHom {α : ℂ} (hα : α ≠ 0) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice) :
+    (scalarHom α h).degree =
+      (Units.mk0 α hα • L).lattice.toAddSubgroup.relIndex L'.lattice.toAddSubgroup := by
+  rw [scalarHom_of_ne_zero hα, Hom.degree_ofIsogeny]
+  -- As in `PeriodPair.scalarHom`, `h` is the containment proof for `Units.mk0 α hα`, whose value
+  -- is `α` by definition (`Units.val_mk0`).
+  exact degree_scalarIsogeny _ _
+
+/-- The morphism of a unit `c` is the scalar isogeny of `c`. -/
+theorem scalarHom_coe_units (c : ℂˣ) (h : ∀ z ∈ L.lattice, (c : ℂ) * z ∈ L'.lattice) :
+    scalarHom (c : ℂ) h = Hom.ofIsogeny (scalarIsogeny c h) :=
+  Hom.ext_pointMap fun P ↦ by rw [pointMap_scalarHom, pointMap_ofIsogeny_scalarIsogeny]
+
+/-- The morphism of `α` sends `P(z)` to `P'(α z)`. -/
+theorem pointMap_scalarHom_weierstrassPoint (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice)
+    (z : ℂ) : (scalarHom α h).pointMap (L.weierstrassPoint z) = L'.weierstrassPoint (α * z) := by
+  rw [pointMap_scalarHom, scalarPointHom_weierstrassPoint]
+
+/-- Distinct scalars give distinct morphisms. -/
+theorem scalarHom_inj {α β : ℂ} (hα : ∀ z ∈ L.lattice, α * z ∈ L'.lattice)
+    (hβ : ∀ z ∈ L.lattice, β * z ∈ L'.lattice) : scalarHom α hα = scalarHom β hβ ↔ α = β := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  obtain rfl | hα₀ := eq_or_ne α 0 <;> obtain rfl | hβ₀ := eq_or_ne β 0
+  · rfl
+  · rw [scalarHom_zero, scalarHom_of_ne_zero hβ₀] at h
+    exact absurd h.symm (Hom.ofIsogeny_ne_zero _)
+  · rw [scalarHom_zero, scalarHom_of_ne_zero hα₀] at h
+    exact absurd h (Hom.ofIsogeny_ne_zero _)
+  · rw [scalarHom_of_ne_zero hα₀, scalarHom_of_ne_zero hβ₀] at h
+    exact congrArg Units.val ((scalarIsogeny_inj _ _).mp (Hom.ofIsogeny_injective h))
+
+/-- **Every morphism of complex tori is a scalar map**: every morphism `E_Λ → E_{Λ'}` is induced by
+`z ↦ α z` for some `α` with `α Λ ⊆ Λ'`, unique by `PeriodPair.scalarHom_inj`. -/
+theorem exists_scalarHom_eq (f : Hom L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
+    ∃ (α : ℂ) (h : ∀ z ∈ L.lattice, α * z ∈ L'.lattice), scalarHom α h = f := by
+  obtain rfl | ⟨ψ, rfl⟩ := Hom.eq_zero_or_exists_ofIsogeny f
+  · exact ⟨0, _, scalarHom_zero⟩
+  · obtain ⟨c, h, rfl⟩ := exists_scalarIsogeny_eq ψ
+    exact ⟨c, h, scalarHom_coe_units c h⟩
+
+/-- The morphism of a sum of scalars is the sum of their morphisms. -/
+@[simp]
+theorem scalarHom_add {α β : ℂ} (hα : ∀ z ∈ L.lattice, α * z ∈ L'.lattice)
+    (hβ : ∀ z ∈ L.lattice, β * z ∈ L'.lattice) :
+    scalarHom (α + β) (fun z hz ↦ by rw [add_mul]; exact add_mem (hα z hz) (hβ z hz)) =
+      scalarHom α hα + scalarHom β hβ :=
+  Hom.ext_pointMap fun P ↦ by
+    rw [Hom.add_pointMap, pointMap_scalarHom, pointMap_scalarHom, pointMap_scalarHom,
+      scalarPointHom_add hα hβ, AddMonoidHom.add_apply]
+
+/-- The morphism of a product of scalars is the composite of their morphisms. -/
+@[simp]
+theorem scalarHom_comp {L'' : PeriodPair} {α β : ℂ} (hα : ∀ z ∈ L.lattice, α * z ∈ L'.lattice)
+    (hβ : ∀ z ∈ L'.lattice, β * z ∈ L''.lattice) :
+    (scalarHom β hβ).comp (scalarHom α hα) =
+      scalarHom (β * α) (fun z hz ↦ by rw [mul_assoc]; exact hβ _ (hα z hz)) :=
+  Hom.ext_pointMap fun P ↦ by
+    rw [Hom.comp_pointMap, pointMap_scalarHom, pointMap_scalarHom, pointMap_scalarHom,
+      scalarPointHom_scalarPointHom]
+
+/-- The morphism of the scalar `1` is the identity. -/
+@[simp]
+theorem scalarHom_one :
+    scalarHom (L := L) (L' := L) 1 (fun z hz ↦ by rwa [one_mul]) = Hom.id _ :=
+  Hom.ext_pointMap fun P ↦ by
+    rw [pointMap_scalarHom, scalarPointHom_one, Hom.id_pointMap, AddMonoidHom.id_apply]
+
+variable (L) in
+/-- **The endomorphism ring of `E_Λ` is the multiplier ring of `Λ`**: the multiplier
+`α ∈ L.lattice.leftOrder = {α ∈ ℂ | α Λ ⊆ Λ}` corresponds to the endomorphism induced by
+`z ↦ α z`. -/
+def leftOrderEquivHom :
+    L.lattice.leftOrder ≃+* Hom L.weierstrassCurve.toAffine L.weierstrassCurve.toAffine :=
+  RingEquiv.ofBijective
+    ({ toFun α := scalarHom α (Submodule.mem_leftOrder_iff.mp α.property)
+       map_one' := scalarHom_one
+       map_mul' α β := (scalarHom_comp _ _).symm
+       map_zero' := scalarHom_zero
+       map_add' α β := scalarHom_add _ _ } :
+      L.lattice.leftOrder →+* Hom L.weierstrassCurve.toAffine L.weierstrassCurve.toAffine)
+    ⟨fun α β h ↦ Subtype.ext ((scalarHom_inj _ _).mp h), fun f ↦ by
+      obtain ⟨α, h, rfl⟩ := exists_scalarHom_eq f
+      exact ⟨⟨α, Submodule.mem_leftOrder_iff.mpr h⟩, rfl⟩⟩
+
+/-- The endomorphism of a multiplier `α` is the morphism induced by `z ↦ α z`. -/
+theorem leftOrderEquivHom_apply (α : L.lattice.leftOrder) :
+    L.leftOrderEquivHom α = scalarHom α (Submodule.mem_leftOrder_iff.mp α.property) :=
+  (rfl)
+
+/-- The endomorphism of a multiplier `α` sends `P(z)` to `P(α z)`. -/
+@[simp]
+theorem pointMap_leftOrderEquivHom_weierstrassPoint (α : L.lattice.leftOrder) (z : ℂ) :
+    (L.leftOrderEquivHom α).pointMap (L.weierstrassPoint z) = L.weierstrassPoint (α * z) :=
+  pointMap_scalarHom_weierstrassPoint _ _ z
+
+/-- On points, the endomorphism of a multiplier `α` is the analytic endomorphism
+`PeriodPair.endRingHom` of `α`. -/
+@[simp]
+theorem pointMapHom_leftOrderEquivHom (α : L.lattice.leftOrder) :
+    (L.leftOrderEquivHom α).pointMapHom = L.endRingHom α :=
+  L.pointHom_ext fun z ↦ by
+    rw [Hom.pointMapHom_apply, pointMap_leftOrderEquivHom_weierstrassPoint]
+    exact (L.endRingHom_weierstrassPoint α z).symm
+
+/-- The endomorphism associated to a lattice multiplier acts on the invariant differential
+by that complex multiplier. -/
+@[simp]
+theorem pullbackDifferential_leftOrderEquivHom_invariantDifferential (L : PeriodPair)
+    (α : L.lattice.leftOrder) :
+    (L.leftOrderEquivHom α).pullbackDifferential
+        (invariantDifferential L.weierstrassCurve.toAffine) =
+      (α : ℂ) • invariantDifferential L.weierstrassCurve.toAffine := by
+  obtain rfl | hα := eq_or_ne α 0
+  · simp
+  · have hα' : (α : ℂ) ≠ 0 := fun h ↦ hα (Subtype.ext h)
+    rw [leftOrderEquivHom_apply, scalarHom_of_ne_zero hα', Hom.pullbackDifferential_ofIsogeny]
+    exact pullbackDifferential_scalarIsogeny_invariantDifferential _ _
+
+/-- **The degree of an endomorphism is the norm**: the endomorphism of a multiplier `α` has degree
+`|α|²`. -/
+theorem degree_leftOrderEquivHom (α : L.lattice.leftOrder) :
+    ((L.leftOrderEquivHom α).degree : ℝ) = Complex.normSq α := by
+  obtain rfl | hα := eq_or_ne α 0
+  · simp
+  have hα' : (α : ℂ) ≠ 0 := fun h ↦ hα (Subtype.ext h)
+  rw [← natCard_ker_endRingHom, ← pointMapHom_leftOrderEquivHom, leftOrderEquivHom_apply,
+    scalarHom_of_ne_zero hα', Hom.degree_ofIsogeny, Isogeny.card_ker_pointMapHom_ofIsogeny]
+
+end Hom
 
 end PeriodPair

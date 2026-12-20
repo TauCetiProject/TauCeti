@@ -58,6 +58,9 @@ vectors over a matrix algebra is in
   length `n + 1`. For an arbitrary `β` the two combine into the curvature `d β + β * β`, and
   `∂^β ∘ ∂^β` is the sum of the operations with the curvature inserted once
   (`TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential_eq_sum`).
+  If `d β` and `β * β` vanish separately then the square is zero in every characteristic for
+  the given unsigned relations. This holds even for infinite support, where the `finsum`
+  defining the differential is zero by convention.
 * **Strict units.** A module is strictly unital for a family `ι` of elements of the algebra
   (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital`) when its operations `m_{n+1}`,
   `n ≥ 2`, vanish on every tuple containing some `ι s`. If moreover `d (ι s) = 0`, the relation
@@ -88,10 +91,14 @@ vectors over a matrix algebra is in
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential_add_sum_eq_zero`:
+  a finite formula for the square, assuming a cutoff only on constant tuples.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential_eq_sum`: the
   square of the twisted differential inserts the curvature once.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential`: the twisted
   differential of a Maurer–Cartan element squares to zero.
+* `twistedDifferential_twistedDifferential_of_d_eq_zero_of_mul_self_eq_zero` in the same namespace:
+  the twist by a square-zero cycle squares to zero without any bound on the operations.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`: a unit acting on the output
   of an operation multiplies its last input.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_twistedDifferential`: twisting
@@ -409,15 +416,14 @@ theorem twistedDifferential_eq_arrowCongr {A' M' : Type*} [Ring A'] [Algebra R A
   simp only [twistedDifferential_def, h]
   exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
 
-/-- The `A∞` relations of length at most `N` along a constant tuple `β`, over a ring of
-characteristic two, summed: the differential terms of length `n` and the product terms of length
-`n + 1` combine into insertions of the curvature `d β + β * β`, and the composite terms add up to
-these insertions together with the differential terms of length `N`. -/
-private theorem sum_sum_act_act_const [CharP R 2] (β : A) (N : ℕ) (m : M) :
-    ∑ n ∈ range (N + 1), ∑ k ∈ range (n + 1),
-        Mm.act (n - k) (fun _ => β) (Mm.act k (fun _ => β) m) =
-      ∑ n ∈ range N, ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β + β * β)) m +
-        ∑ l : Fin N, Mm.act N (Function.update (fun _ => β) l (d β)) m := by
+/-- In the sum of the relations of length at most `N`, the differential terms of length `n`
+and product terms of length `n + 1` combine into insertions of the curvature `d β + β * β`.
+Only the differential terms of length `N` remain unpaired. -/
+private theorem sum_sum_act_act_const (β : A) (N : ℕ) (m : M) :
+    (∑ n ∈ range (N + 1), ∑ k ∈ range (n + 1),
+        Mm.act (n - k) (fun _ => β) (Mm.act k (fun _ => β) m)) +
+      ((∑ n ∈ range N, ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β + β * β)) m) +
+        ∑ l : Fin N, Mm.act N (Function.update (fun _ => β) l (d β)) m) = 0 := by
   set D : ℕ → M := fun n => ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β)) m
     with hD
   set P : ℕ → M := fun n => ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (β * β)) m
@@ -441,10 +447,39 @@ private theorem sum_sum_act_act_const [CharP R 2] (β : A) (N : ℕ) (m : M) :
     refine sum_congr rfl fun n _ => ?_
     simp only [hD, hP, ← sum_add_distrib, MultilinearMap.map_update_add, LinearMap.add_apply]
   simp only [hcomp, hdiff, hmul, ungradedStasheffMul_zero_apply, add_zero] at h
-  rw [hDP]
-  refine (add_eq_zero_iff_eq_of_charTwo R).mp ?_
-  rw [← h]
+  rw [hDP, ← h]
   abel
+
+/-- Suppose `m_{n+1}(·, β, …, β)` vanishes for `n ≥ K`. Then the square of the twist, the
+curvature insertions at lengths below `2 K` and the insertions of `d β` at length `2 K` sum to
+zero in any characteristic. No cutoff on tuples containing a derivative or a product is
+required. -/
+theorem twistedDifferential_twistedDifferential_add_sum_eq_zero {β : A} {K : ℕ}
+    (hc : ∀ n, K ≤ n → (Mm.act n fun _ => β) = 0) (m : M) :
+    Mm.twistedDifferential β (Mm.twistedDifferential β m) +
+      ((∑ n ∈ range (2 * K), ∑ l : Fin n,
+        Mm.act n (Function.update (fun _ => β) l (d β + β * β)) m) +
+        ∑ l : Fin (2 * K), Mm.act (2 * K) (Function.update (fun _ => β) l (d β)) m) = 0 := by
+  let f (i j : ℕ) := Mm.act j (fun _ => β) (Mm.act i (fun _ => β) m)
+  have hfi (i j : ℕ) (hi : K ≤ i) : f i j = 0 := by simp [f, hc i hi]
+  have hfj (i j : ℕ) (hj : K ≤ j) : f i j = 0 := by simp [f, hc j hj]
+  have h := Mm.sum_sum_act_act_const β (2 * K) m
+  rw [sum_range_triangle_two_mul_add_one K f hfi hfj] at h
+  simpa only [Mm.twistedDifferential_eq_sum hc, LinearMap.sum_apply, map_sum, f] using h
+
+/-- If `d β = 0` and `β * β = 0`, then `∂^β ∘ ∂^β = 0` in any characteristic, with no arity
+bound. If infinitely many of the maps `m_{n+1}(·, β, …, β)` are nonzero, `twistedDifferential`
+is zero by the convention for `finsum`. -/
+theorem twistedDifferential_twistedDifferential_of_d_eq_zero_of_mul_self_eq_zero {β : A}
+    (hd : d β = 0) (hβ : β * β = 0) (m : M) :
+    Mm.twistedDifferential β (Mm.twistedDifferential β m) = 0 := by
+  by_cases hfin : (Function.support fun n => Mm.act n fun _ => β).Finite
+  · obtain ⟨K, hK⟩ := hfin.bddAbove
+    have hc (n : ℕ) (hn : K + 1 ≤ n) : (Mm.act n fun _ => β) = 0 := by
+      by_contra h
+      exact (Nat.not_le_of_lt hn) (hK (Function.mem_support.mpr h))
+    simpa [hd, hβ] using Mm.twistedDifferential_twistedDifferential_add_sum_eq_zero hc m
+  · rw [twistedDifferential_def, finsum_of_infinite_support hfin, LinearMap.zero_apply]
 
 /-- **The square of the twisted differential is the insertion of the curvature.** Over a ring of
 characteristic two, suppose that `m_{n+1}` vanishes for `n ≥ K` on every tuple of elements of a set
@@ -463,25 +498,15 @@ theorem twistedDifferential_twistedDifferential_eq_sum [CharP R 2] {β : A} {U :
     · subst ht; simpa using hc
     · simpa [Function.update_of_ne ht] using hβU
   have hc : ∀ n, K ≤ n → (Mm.act n fun _ => β) = 0 := fun n hn => hU n hn _ fun _ => hβU
-  set f : ℕ → ℕ → M := fun i j => Mm.act j (fun _ => β) (Mm.act i (fun _ => β) m) with hf
-  -- The relations of length at most `2 K` leave the curvature insertions of length less than
-  -- `K`, and the differential terms of length `2 K`, which vanish.
-  have hrel : ∑ n ∈ range (2 * K + 1), ∑ k ∈ range (n + 1), f k (n - k) =
-      ∑ n ∈ range K, ∑ l : Fin n, Mm.act n (Function.update (fun _ => β) l (d β + β * β)) m := by
-    have hlast : ∑ l : Fin (2 * K),
-        Mm.act (2 * K) (Function.update (fun _ => β) l (d β)) m = 0 :=
-      sum_eq_zero fun l _ => by rw [hU _ (by omega) _ (hupd l hdβU), LinearMap.zero_apply]
-    rw [Mm.sum_sum_act_act_const, hlast, add_zero]
-    refine (sum_subset (range_subset_range.mpr (by omega)) fun n _ hn => ?_).symm
-    exact sum_eq_zero fun l _ => by
-      rw [hU n (by simpa using hn) _ (hupd l hcU), LinearMap.zero_apply]
-  have hfi (i j : ℕ) (hi : K ≤ i) : f i j = 0 := by simp [hf, hc i hi]
-  have hfj (i j : ℕ) (hj : K ≤ j) : f i j = 0 := by simp [hf, hc j hj]
-  rw [Mm.twistedDifferential_eq_sum hc]
-  simp only [LinearMap.sum_apply, map_sum]
-  -- `∂^β ∘ ∂^β` is the sum of the composite terms of all lengths at most `2 K`.
-  calc _ = ∑ i ∈ range K, ∑ j ∈ range K, f i j := rfl
-    _ = _ := by rw [← sum_range_triangle_two_mul_add_one K f hfi hfj, hrel]
+  have hlast : ∑ l : Fin (2 * K),
+      Mm.act (2 * K) (Function.update (fun _ => β) l (d β)) m = 0 :=
+    sum_eq_zero fun l _ => by rw [hU _ (by omega) _ (hupd l hdβU), LinearMap.zero_apply]
+  have h := Mm.twistedDifferential_twistedDifferential_add_sum_eq_zero hc m
+  rw [hlast, add_zero] at h
+  refine ((add_eq_zero_iff_eq_of_charTwo R).mp h).trans ?_
+  refine (sum_subset (range_subset_range.mpr (by omega)) fun n _ hn => ?_).symm
+  exact sum_eq_zero fun l _ => by
+    rw [hU n (by simpa using hn) _ (hupd l hcU), LinearMap.zero_apply]
 
 /-- **The twisted differential squares to zero.** Let `β` be a Maurer–Cartan element,
 `d β + β * β = 0`, over a ring of characteristic two, and suppose that `m_{n+1}` vanishes for

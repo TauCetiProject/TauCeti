@@ -74,9 +74,8 @@ theorem besselZonal_finrank_eq_integral_uniformSphereMeasure (lam : ℂ) (a : E)
   set G : ℂ → ℂ := fun z ↦ Gamma (n / 2) * regularizedHGFun 0 {(n : ℂ) / 2} ((z * ‖a‖) ^ 2 / 4)
   have hG : AnalyticOnNhd ℂ G {z : ℂ | z.re ∈ univ} := fun z _ ↦
     analyticAt_const.mul ((analyticAt_regularizedHGFun_zero _).comp (by fun_prop))
-  have hsub : univ ⊆ integrableExpSet X (Probability.uniformSphereMeasure E) := fun t _ ↦ by
-    simpa only [X, integrableExpSet, mem_ofPred_eq, real_inner_smul_left] using
-      Probability.integrable_exp_inner_uniformSphereMeasure (t • a)
+  have hsub : univ ⊆ integrableExpSet X (Probability.uniformSphereMeasure E) :=
+    (Probability.integrableExpSet_inner_uniformSphereMeasure a).ge
   have hmgf : ∀ t ∈ (univ : Set ℝ), G t = mgf X (Probability.uniformSphereMeasure E) t := by
     intro t _
     have him := regularizedHGFun_zero_singleton_ofReal_im ((n : ℝ) / 2) (‖t • a‖ ^ 2 / 4)

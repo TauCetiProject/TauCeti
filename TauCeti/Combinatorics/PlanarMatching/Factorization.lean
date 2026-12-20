@@ -51,6 +51,7 @@ layers are indexed by the number of through strands.
 * `TauCeti.TLDiagram.surjFactor_comp_injFactor`: the factorization `D.surjFactor ≫ D.injFactor = D`.
 * `TauCeti.TLDiagram.comp_eq_comp_iff_of_through_eq`: uniqueness of the factorization.
 * `TauCeti.TLDiagram.comp_eq_comp_comp_middle`: the factorization of a composite.
+* `TauCeti.TLDiagram.eq_id_of_comp_eq_id`: a diagram `n → n` with a right inverse is the identity.
 * `TauCeti.TLDiagram.mk_glue_id_comp_mk_id_glue`: the diagram glued from two half-diagrams is
   the string-surjective diagram of the bottom one followed by the string-injective diagram of the
   top one.
@@ -443,6 +444,20 @@ theorem through_comp_le_left (D₁ : TLDiagram n m) (D₂ : TLDiagram m p) :
 theorem through_comp_le_right (D₁ : TLDiagram n m) (D₂ : TLDiagram m p) :
     (D₁.comp D₂).through ≤ D₂.through :=
   (through_comp D₁ D₂).trans_le (through_le_top _)
+
+/-- **A diagram with a right inverse is the identity**: if `f ≫ g` is the identity diagram on `n`
+points, then `f` is the identity diagram. -/
+theorem eq_id_of_comp_eq_id {f g : TLDiagram n n} (h : f.comp g = id n) : f = id n := by
+  have hf : f.through = n := by
+    refine le_antisymm (through_le_bottom f) ?_
+    have := through_comp_le_left f g
+    rw [h, through_id] at this
+    exact this
+  have hc := congrArg circles h
+  rw [circles_comp, circles_id] at hc
+  refine ext_halves ?_ ?_ (by rw [circles_id]; omega)
+  · rw [bottomHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
+  · rw [topHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
 
 /-! ### Diagrams glued from half-diagrams -/
 

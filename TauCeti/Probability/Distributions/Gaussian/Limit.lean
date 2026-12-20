@@ -157,8 +157,9 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
 almost surely to `Y t` at every index `t`, then `Y` is a Gaussian process. The processes need not be
 centred, and their laws may be degenerate. -/
 theorem isGaussianProcess_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {T E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] {X : ι → T → Ω → E} {Y : T → Ω → E}
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [SecondCountableTopology E]
+    {X : ι → T → Ω → E} {Y : T → Ω → E}
     (hX : ∀ n, IsGaussianProcess (X n) P)
     (hlim : ∀ t, ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n t ω) l (𝓝 (Y t ω))) :
     IsGaussianProcess Y P where

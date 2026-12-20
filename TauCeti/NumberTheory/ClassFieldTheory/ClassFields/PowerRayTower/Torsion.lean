@@ -51,9 +51,16 @@ that `(𝓞 K)ˣ` is finite is used only to find `m`.
   torsion-free.
 * `TauCeti.ClassFieldTheory.eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one`: the same for the
   kernel of restriction from `K(p^∞ 𝔣)` to `K(pᵐ 𝔣)`.
+* `TauCeti.ClassFieldTheory.isMulTorsionFree_ker_restrictNormalHom_rayTowerField`: the same,
+  stated as torsion-freeness of that kernel.
 * `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerClassGroupTower_lim` and
   `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerField`: when `(𝓞 K)ˣ` is finite, the
   torsion elements of `lim_n Cl_{pⁿ 𝔣}` and of `Gal(K(p^∞ 𝔣)/K)` form finite sets.
+* `TauCeti.ClassFieldTheory.finite_torsion_rayTowerField`,
+  `TauCeti.ClassFieldTheory.finite_torsion_rayTowerField_of_isTotallyComplex` and
+  `TauCeti.ClassFieldTheory.discreteTopology_torsion_rayTowerField`: if `𝓞 K` has finitely many
+  units, in particular for `K` imaginary quadratic, the torsion subgroup `Δ` of
+  `Gal(K(p^∞ 𝔣)/K)` is finite and discrete.
 
 ## References
 
@@ -67,7 +74,7 @@ that `(𝓞 K)ˣ` is finite is used only to find `m`.
 public section
 
 open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
-open scoped NumberField
+open scoped NumberField IsMulCommutative
 
 namespace TauCeti.ClassFieldTheory
 
@@ -250,6 +257,16 @@ theorem eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one {m : ℕ} (hm : 2 ≤
     ((rayTowerArtinEquiv p 𝔣).symm.toMonoidHom.isOfFinOrder hσ)
   rwa [MulEquiv.symm_apply_eq, map_one] at h
 
+/-- **The subgroups `Uₘ` are torsion-free** once `m ≥ 2` and no unit `u ≠ 1` of `𝓞 K` is congruent
+to one modulo `pᵐ 𝔣`. -/
+theorem isMulTorsionFree_ker_restrictNormalHom_rayTowerField {m : ℕ} (hm : 2 ≤ m)
+    (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) :
+    IsMulTorsionFree
+      (IntermediateField.inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :=
+  .of_not_isOfFinOrder fun σ hσ1 hσ ↦ hσ1 <| Subtype.ext <|
+    eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one hm hU σ.property
+      ((Subgroup.subtype _).isOfFinOrder hσ)
+
 variable (p 𝔣) in
 /-- **The torsion of `Gal(K(p^∞ 𝔣)/K)` is finite** when `𝓞 K` has finitely many units. -/
 theorem finite_setOf_isOfFinOrder_rayTowerField [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
@@ -268,5 +285,33 @@ theorem finite_setOf_isOfFinOrder_rayTowerField_of_isTotallyComplex [IsTotallyCo
     {σ : Gal(rayTowerField p 𝔣/K) | IsOfFinOrder σ}.Finite := by
   have := TauCeti.NumberField.Units.finite_units_of_isTotallyComplex hK
   exact finite_setOf_isOfFinOrder_rayTowerField p 𝔣 hp
+
+/-! ### The torsion subgroup `Δ` -/
+
+variable (p 𝔣) in
+/-- **The torsion subgroup of `Gal(K(p^∞ 𝔣)/K)` is finite** when `𝓞 K` has finitely many units:
+`finite_setOf_isOfFinOrder_rayTowerField` stated for the subgroup `CommGroup.torsion`. -/
+theorem finite_torsion_rayTowerField [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
+    Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) :=
+  (finite_setOf_isOfFinOrder_rayTowerField p 𝔣 hp).to_subtype
+
+variable (p 𝔣) in
+/-- **The torsion subgroup `Δ` of the CM ray group is finite**: for an imaginary quadratic field
+`K`, a natural number `p ≥ 2` (for instance a prime) and a modulus `𝔣`, the torsion subgroup of
+`Gal(K(p^∞ 𝔣)/K)` is finite. -/
+theorem finite_torsion_rayTowerField_of_isTotallyComplex [IsTotallyComplex K]
+    (hK : Module.finrank ℚ K = 2) (hp : p ≠ 1) :
+    Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) :=
+  (finite_setOf_isOfFinOrder_rayTowerField_of_isTotallyComplex p 𝔣 hK hp).to_subtype
+
+/-- **A finite torsion subgroup of `Gal(K(p^∞ 𝔣)/K)` is discrete**, since the Krull topology is
+Hausdorff (`krullTopology_t2`). With `finite_torsion_rayTowerField_of_isTotallyComplex` this makes
+the torsion subgroup `Δ` of the CM ray group a finite discrete group. -/
+theorem discreteTopology_torsion_rayTowerField
+    [Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K))] :
+    DiscreteTopology (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := by
+  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
+  have : T1Space (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := T2Space.t1Space
+  exact Finite.instDiscreteTopology
 
 end TauCeti.ClassFieldTheory

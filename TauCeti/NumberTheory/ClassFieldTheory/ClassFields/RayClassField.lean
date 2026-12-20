@@ -684,6 +684,12 @@ instance finiteDimensional_rayClassFieldOver :
   have := (algebraMap K L).charZero
   exact Module.Finite.of_restrictScalars_finite ℚ K (rayClassFieldOver K 𝔪)
 
+/-- `rayClassFieldOver K 𝔪` is the fraction field of its ring of integers. Instance search does
+not find this within its heartbeat budget, so it is stated directly. -/
+instance isFractionRing_rayClassFieldOver :
+    IsFractionRing (𝓞 (rayClassFieldOver K 𝔪)) (rayClassFieldOver K 𝔪) :=
+  NumberField.RingOfIntegers.instIsFractionRingOfIsAlgebraicRat
+
 /-- **The norm group of `rayClassFieldOver K 𝔪` over `L` is `raySubgroup 𝔪`.** -/
 @[simp]
 theorem range_ideleClassNormMap_rayClassFieldOver

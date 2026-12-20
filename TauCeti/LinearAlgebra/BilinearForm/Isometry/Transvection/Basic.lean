@@ -183,6 +183,13 @@ theorem symplecticTransvectionHom_apply (v : M) (r : Multiplicative R) :
     hω.symplecticTransvectionHom v r = hω.symplecticTransvection v r.toAdd :=
   (rfl)
 
+/-- An integral power multiplies the parameter by the exponent. -/
+@[simp]
+theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
+    hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
+  have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n
+  simpa only [symplecticTransvectionHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using h.symm
+
 /-- **Conjugating a symplectic transvection** by an isometry `g` of `ω` moves its vector by `g`:
 `g T_v^r g⁻¹ = T_{gv}^r`. -/
 theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R) :
@@ -196,6 +203,19 @@ theorem mul_symplecticTransvection_mul_inv (g : ω.isometryGroup) (v : M) (r : R
       one_apply_eq_self]
   simp only [Subgroup.coe_mul, mul_apply_eq_comp, hy, symplecticTransvection_apply, map_add,
     map_smul, LinearMap.isometryGroup_map_app]
+
+/-- Transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvection {v w : M} (h : ω v w = 0) (a c : R) :
+    Commute (hω.symplecticTransvection v a) (hω.symplecticTransvection w c) := by
+  rw [Commute, SemiconjBy, ← mul_inv_eq_iff_eq_mul, hω.mul_symplecticTransvection_mul_inv]
+  simp [h]
+
+/-- The one-parameter subgroups of transvections in orthogonal directions commute. -/
+theorem commute_symplecticTransvectionHom {v w : M} (h : ω v w = 0)
+    (a b : Multiplicative R) :
+    Commute (hω.symplecticTransvectionHom v a) (hω.symplecticTransvectionHom w b) := by
+  simp only [hω.symplecticTransvectionHom_apply]
+  exact hω.commute_symplecticTransvection h _ _
 
 /-- The symplectic transvection `T_v^r` is a transvection in the sense of
 `LinearEquiv.transvections`. -/

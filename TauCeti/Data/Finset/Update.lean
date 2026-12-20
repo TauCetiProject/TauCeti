@@ -36,6 +36,8 @@ onto those with value `d` at `i` (`Finset.prod_filter_apply_eq_update`).
 Updating a function at `i` to a nonzero value removes `i` from its zeros in a finset `s` and leaves
 the other zeros unchanged (`Finset.filter_update_eq_zero`), the finset form of Mathlib's
 `Function.support_update_of_ne_zero`.
+Updating `f` at a member `i` of `s` changes the multiset of its values on `s` by trading the old
+value at `i` for the new one (`Finset.val_map_update_of_mem`).
 Over a finite index type, a map on dependent functions that does not change under an update at
 one index is constant (`Function.apply_eq_apply_of_forall_update_eq`).
 -/
@@ -181,6 +183,16 @@ theorem filter_update_eq_zero {M : Type*} [DecidableEq ι] [Zero M] [DecidableEq
   · subst hj
     simp [ha]
   · simp [hj]
+
+/-- If `i ∈ s`, the multiset of values on `s` after updating `f` at `i` consists of the values
+on `s.erase i` together with one copy of the new value. -/
+theorem val_map_update_of_mem [DecidableEq ι] {s : Finset ι} {i : ι}
+    (hi : i ∈ s) (f : ι → α) (a : α) :
+    s.val.map (Function.update f i a) = (s.erase i).val.map f + {a} := by
+  rw [Multiset.add_comm, Multiset.singleton_add]
+  refine (Multiset.map_eq_cons _ _ _ _).mp ⟨i, mem_val.mpr hi, Function.update_self .., ?_⟩
+  exact Multiset.map_congr (erase_val _ _).symm fun j hj ↦
+    Function.update_of_ne (mem_erase.mp (mem_val.mp hj)).1 _ _
 
 variable [Finite α]
 

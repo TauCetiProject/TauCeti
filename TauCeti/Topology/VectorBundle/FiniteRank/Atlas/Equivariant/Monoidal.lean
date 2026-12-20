@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Basic
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Monoidal
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Transport

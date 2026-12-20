@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
-public import TauCeti.NumberTheory.LSeries.ComplexHurwitzSeries
+public import TauCeti.NumberTheory.LSeries.ComplexHurwitz.Series
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic

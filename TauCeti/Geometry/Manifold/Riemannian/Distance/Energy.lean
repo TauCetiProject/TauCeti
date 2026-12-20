@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Geometry.Manifold.Riemannian.EDistComparison
+import TauCeti.Geometry.Manifold.Riemannian.Distance.Length
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -20,6 +22,8 @@ with the Cauchy–Schwarz bound for length and energy, and applies on every comp
 contained in the curve's smoothness domain, and to piecewise `C¹` curves. A continuous curve on
 a closed interval which is `C¹` only in its interior also has a square-root modulus controlled by
 its total kinetic energy.
+For a weight `w` positive almost everywhere, if the weighted squared speed and `w⁻¹`
+are interval integrable, the squared distance is bounded by the product of their integrals.
 
 ## Main results
 
@@ -29,6 +33,9 @@ its total kinetic energy.
   piecewise `C¹` curve on `[a, b]`.
 * `TauCeti.IsRiemannianManifold.holderOnWith_of_two_mul_energy_le`: a
   square-root modulus on the closed interval for curves continuous there and `C¹` in its interior.
+* `edist_toReal_sq_le_integral_mul_sq_norm_curveVelocity_mul_integral_inv`: for a weight
+  positive almost everywhere, if `w * ‖γ'‖²` and `w⁻¹` are interval integrable, then the squared
+  real distance is at most `(∫ w * ‖γ'‖²) * (∫ w⁻¹)`.
 * `TauCeti.Manifold.energy_eq_of_norm_curveVelocity_eq_one`: a unit-speed curve has energy
   equal to half the parameter interval length.
 * `TauCeti.IsRiemannianManifold.dist_le_of_norm_curveVelocity_eq_one`: its endpoint distance
@@ -81,6 +88,29 @@ theorem edist_le_ofReal_sqrt_two_mul_energy {γ : ℝ → M} {s : Set ℝ}
     edist (γ a) (γ b) ≤ ENNReal.ofReal (Real.sqrt (2 * (b - a) * Manifold.energy I γ a b)) :=
   (edist_le_pathELength (hγ.mono hsub) hab).trans
     (hγ.pathELength_le_ofReal_sqrt_energy hsub)
+
+open _root_.TauCeti.Manifold in
+/-- Squared endpoint distance is bounded by the weighted kinetic integral times the integral of
+the reciprocal weight. The curve is continuous up to the endpoints and C¹ in the interior, the
+weight is positive almost everywhere, and both integrands must be interval integrable. -/
+theorem edist_toReal_sq_le_integral_mul_sq_norm_curveVelocity_mul_integral_inv
+    {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b)
+    (hγ : ContinuousOn γ (Icc a b)) (hreg : ContMDiffOn 𝓘(ℝ) I 1 γ (Ioo a b))
+    {w : ℝ → ℝ} (hpos : ∀ᵐ s ∂(volume.restrict (Ioo a b)), 0 < w s)
+    (hinv : IntervalIntegrable (fun s ↦ (w s)⁻¹) volume a b)
+    (hE : IntervalIntegrable (fun s ↦ w s * ‖curveVelocity I γ s‖ ^ 2) volume a b) :
+    (edist (γ a) (γ b)).toReal ^ 2 ≤
+      (∫ s in a..b, w s * ‖curveVelocity I γ s‖ ^ 2) * (∫ s in a..b, (w s)⁻¹) := by
+  obtain ⟨hV, hcs⟩ := TauCeti.intervalIntegrable_and_sq_integral_le_weighted hab
+    ((hreg.continuousOn_norm_curveVelocity isOpen_Ioo).aestronglyMeasurable measurableSet_Ioo)
+    hpos hE hinv
+  have hlen := edist_le_ofReal_integral_norm_curveVelocity hab hγ hreg hV
+  have hnonneg := intervalIntegral.integral_nonneg (μ := volume) hab
+    (fun s _ ↦ norm_nonneg (curveVelocity I γ s))
+  have hdist := ENNReal.toReal_mono ENNReal.ofReal_ne_top hlen
+  rw [ENNReal.toReal_ofReal hnonneg] at hdist
+  exact (pow_le_pow_left₀ ENNReal.toReal_nonneg hdist 2).trans hcs
+
 
 section Metric
 

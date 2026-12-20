@@ -99,6 +99,9 @@ classical `φ_{L/K}` is instead defined through a Galois closure.
   `G^{φ(u)} = G_u`, and `G^v = G_{i+1}` on `(φ(i), φ(i + 1)]`.
 * `TauCeti.LocalFieldsRamification.inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top`:
   `ψ(u) = u` when `G^u = Gal(L/K)`.
+* `lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top`, in the namespace
+  `TauCeti.LocalFieldsRamification`:
+  `G_{⌈u⌉₊} = Gal(L/K)` when `G^u = Gal(L/K)` and `u ≥ 0`.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_antitone`: the upper filtration
   decreases, and each `G^v` is normal.
 * `TauCeti.LocalFieldsRamification.exists_forall_upperRamificationGroup_natCast_eq_bot`:
@@ -367,6 +370,15 @@ theorem inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top {u : Ramificati
       htop 0 (ht.le.trans htu)]
   rw [herbrand_inverseHerbrand] at h
   exact h.symm
+
+/-- If the upper ramification group at a nonnegative index `u` is the whole Galois group, then
+so is the lower ramification group at `⌈u⌉₊`: the inverse Herbrand function fixes `u`. -/
+theorem lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top
+    {u : RamificationIndexDomain} (hu0 : 0 ≤ (u : ℝ)) (hu : upperRamificationGroup K L u = ⊤) :
+    lowerRamificationGroup K L ⌈(u : ℝ)⌉₊ = ⊤ := by
+  rw [upperRamificationGroup_def, inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
+    lowerRamificationGroupReal_def] at hu
+  rwa [Int.natCast_ceil_eq_ceil hu0]
 
 /-- On `[-1, 0]` the upper and lower numberings agree. -/
 @[simp]

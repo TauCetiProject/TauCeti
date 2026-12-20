@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Rescaling formal Laurent series
@@ -19,6 +20,13 @@ zero.
 
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
+
+Coefficient changes commute with rescaling by the image unit. After coefficient change,
+refinement by `d` and unit rescaling, the order is at least `d` times the original order.
+Equality holds when the coefficient map reflects zero. By `HahnSeries.le_orderTop_iff_forall`,
+a lower exponent bound `m` then corresponds to the refined bound `d * m`. Holomorphy and
+cuspidality of the original series correspond to `m = 0` and `m = 1`, respectively, with
+refined bounds `0` and `d`.
 
 Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series rescaled by
 `a ^ d`. Consequently, rescaling by a `d`-th root of unity fixes every expanded series.
@@ -43,6 +51,13 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   order.
 * `TauCeti.LaurentSeries.rescale_coe`: compatibility with rescaling power series.
 * `TauCeti.LaurentSeries.rescale_expand`: compatibility with exponent expansion `X ↦ X ^ d`.
+* `TauCeti.LaurentSeries.rescale_expand_mapRingHom_of_pow_eq`: rescaling commutes with
+  refinement and coefficient change when the refined unit raised to the `d`-th power is the
+  image of the original unit.
+* `TauCeti.LaurentSeries.orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom` gives the lower
+  bound on the refined order for any coefficient map.
+* `TauCeti.LaurentSeries.orderTop_rescale_expand_mapRingHom` gives equality when the
+  coefficient map reflects zero.
 * `TauCeti.LaurentSeries.rescale_expand_of_pow_eq_one`: rescaling by a `d`-th root of unity
   fixes the image of expansion by `d`.
 -/
@@ -154,6 +169,48 @@ theorem rescale_expand (a : Rˣ) (d : ℕ+) (f : R⸨X⸩) :
   · obtain ⟨k, rfl⟩ := hn
     rw [coeff_expand_mul, coeff_expand_mul, coeff_rescale, zpow_mul, zpow_natCast]
   · rw [coeff_expand_of_not_dvd d f hn, coeff_expand_of_not_dvd d _ hn, mul_zero]
+
+/-- A coefficient homomorphism transports a unit change of parameter to its image. -/
+@[simp]
+theorem mapRingHom_rescale {S : Type*} [CommSemiring S] (φ : R →+* S) (a : Rˣ) (f : R⸨X⸩) :
+    mapRingHom φ (rescale a f) = rescale (Units.map φ.toMonoidHom a) (mapRingHom φ f) := by
+  ext n
+  simp [← map_zpow]
+
+/-- A rescaling of a refined parameter is compatible with the original rescaling
+when its `d`-th power is the image of the original unit. -/
+theorem rescale_expand_mapRingHom_of_pow_eq {S : Type*} [CommSemiring S] (φ : R →+* S)
+    {a : Rˣ} {b : Sˣ} {d : ℕ+} (h : b ^ (d : ℕ) = Units.map φ.toMonoidHom a) (f : R⸨X⸩) :
+    rescale b (expand S d (mapRingHom φ f)) = mapRingHom φ (expand R d (rescale a f)) := by
+  simp [rescale_expand, h]
+
+section
+
+variable {A S : Type*} [NonAssocSemiring A] [CommSemiring S]
+
+/-- Refinement and a unit change of parameter preserve the constant coefficient
+up to the given map of coefficient rings. -/
+theorem coeff_zero_rescale_expand_mapRingHom (φ : A →+* S)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).coeff 0 = φ (f.coeff 0) := by
+  simpa using coeff_expand_mul d (mapRingHom φ f) 0
+
+/-- After coefficient change, refinement by `d` and rescaling, the order is at least
+`d` times the original order. It can increase further if the leading coefficient maps to zero. -/
+theorem orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom (φ : A →+* S)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (d : ℕ) • f.orderTop ≤ (rescale b (expand S d (mapRingHom φ f))).orderTop := by
+  rw [orderTop_rescale, orderTop_expand]
+  exact nsmul_le_nsmul_right (orderTop_le_orderTop_mapRingHom f φ) _
+
+/-- If the coefficient map reflects zero, refinement by `d` followed by unit rescaling
+multiplies the order by `d`, including for the zero series. -/
+theorem orderTop_rescale_expand_mapRingHom {φ : A →+* S} (hφ : ∀ x : A, φ x = 0 → x = 0)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).orderTop = (d : ℕ) • f.orderTop := by
+  rw [orderTop_rescale, orderTop_expand, mapRingHom_apply, orderTop_map_eq _ hφ]
+
+end
 
 /-- Rescaling by a `d`-th root of unity fixes every series expanded by `X ↦ X ^ d`. -/
 theorem rescale_expand_of_pow_eq_one {a : Rˣ} {d : ℕ+} (ha : a ^ (d : ℕ) = 1) (f : R⸨X⸩) :

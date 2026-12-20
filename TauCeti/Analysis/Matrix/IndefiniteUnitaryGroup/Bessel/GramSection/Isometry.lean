@@ -57,7 +57,7 @@ local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselInd
   (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
 
 private theorem isHermitian_J : (J).IsHermitian :=
-  isHermitian_splitGram (isHermitian_middleGram (by simp))
+  isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
 
 private theorem frame_mul_submatrix {m : Type*} (V : Matrix (BesselIndex r κ) m ℂ)
     (hV : ∀ i, (∀ a, besselFrame a ≠ i) → V i = 0) : E * V.submatrix besselFrame id = V := by

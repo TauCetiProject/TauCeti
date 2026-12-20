@@ -175,28 +175,6 @@ private theorem floerOperator_continuationNecks_preglueEnd_eq_zero_of_lt (ω : S
     (funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_of_le hle L y])]
   exact huF z hz
 
-/-- **Beyond the neck the pre-glued pair of pants solves the continuation equation.** At a point
-`ζ` of the end chart beyond the height `R + 1`, with `R ≥ 0`, the pre-glued pair of pants read in
-the end chart is the continuation cylinder translated by `2R`, so its Floer operator for the
-translated continuation datum, frozen at the height of `ζ`, vanishes. -/
-private theorem floerOperator_continuationEnd_preglueEnd_comp_eq_zero (ω : SymplecticForm V)
-    {x : ℝ → V} (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
-    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)) v z = 0)
-    {R : ℝ} (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
-        (ζ.1 - 2 * R, p.2)) (preglueEnd q x u v R ∘ positiveEndChart q) ζ = 0 := by
-  rw [ω.floerOperator_congr_of_eventuallyEq _ _ _
-      (preglueEnd_comp_positiveEndChart_eventuallyEq hxp hvp hR hζ),
-    ω.floerOperator_comp_sub (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap)
-      (fun t ↦ continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q)
-        (ζ.1 - 2 * R, t)) v (2 * R) ζ,
-    show ζ - (2 * R, 0) = (ζ.1 - 2 * R, ζ.2) by ext <;> simp, ← hvF (ζ.1 - 2 * R, ζ.2)]
-  -- At `(ζ.1 - 2R, ζ.2)` the frozen datum is the continuation datum.
-  exact ω.floerOperator_congr_data v rfl rfl rfl
-
 /-- **The pre-gluing error with a continuation neck, read in the end chart.** For
 `R ≥ max R₁ 2 + 2`, at every point `z` of `S` the Floer operator of the datum with its neck on `q`
 at `2R` along the pre-glued pair of pants `w_R` is `λ⁻¹ 1_N Φ` read in the band coordinates of the
@@ -270,7 +248,8 @@ private theorem floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator
   rw [indicator_of_notMem hζN, smul_zero]
   have hF0 : ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2)
       (w ∘ positiveEndChart q) ζ = 0 :=
-    floerOperator_continuationEnd_preglueEnd_comp_eq_zero ω hxp hvp hvF (by linarith) h'
+    ω.floerOperator_continuationHomotopy_eq_zero_of_eventuallyEq hvF
+      (preglueEnd_comp_positiveEndChart_eventuallyEq hxp hvp (by linarith) h')
   have h0 : positiveEndChartScale q ζ • ω.floerOperator
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
@@ -351,14 +330,11 @@ private theorem exists_eventually_floerOperator_continuationNecks_preglueEnd_ae_
           funext fun y ↦ by rw [pairOfPantsContinuationPerturbation_update_self_of_two_le h2]⟩)
       hu huF ((max_le le_rfl (le_max_right R₁ 2)).trans hζ.1.out.le)
   -- For `s ≤ 0` the continuation cylinder solves the Floer equation of `G'_q(t) dt`.
-  have hvF' : EqOn (ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ positiveEndHamiltonian G q p.2) v) 0 (Iic 0 ×ˢ Icc (0 : ℝ) 1) := fun ζ hζ ↦ by
-    rw [Pi.zero_apply, ← hvF ζ]
-    exact ω.floerOperator_congr_data v rfl rfl
-      (funext fun y ↦ (continuationHomotopy_of_nonpos hζ.1 y).symm)
   obtain ⟨c, hc⟩ := ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueEnd_le q hG'
     hJe hx hxp (fun ζ hζ ↦ (contDiffAt_positiveEndChart_of_contDiffOn hu hζ).comp ζ
-      (contDiff_positiveEndChart q 1).contDiffAt) hUF hv hvp hvF' hκ hux hdux hvx hdvx
+      (contDiff_positiveEndChart q 1).contDiffAt) hUF hv hvp
+    ((ω.eqOn_floerOperator_of_continuationHomotopy hvF).mono
+      (prod_mono subset_rfl (subset_univ _))) hκ hux hdux hvx hdvx
   refine ⟨c, ?_⟩
   filter_upwards [hc, eventually_ge_atTop (T + 2)] with R ⟨hcont, hbd⟩ hRT
   exact ⟨hcont, hbd, ae_restrict_of_forall_mem isOpen_thricePuncturedSphereReal.measurableSet

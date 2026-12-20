@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import TauCeti.Analysis.Complex.AnalyticTsum
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -27,9 +27,8 @@ is `1 − n` with `n ∈ ℕ`, the first `n` coefficients vanish and the series 
   with analytic maps.
 * `Complex.regularizedHGFun_one_pair_one_sub_natCast`: `𝐅₁₂(1 − n, c; x) = xⁿ ₀F₁(; c + n; x)`.
 
-The joint analyticity follows the proof for `₀F₁`
-(`Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`), through
-`TauCeti.analyticAt_tsum_of_norm_add_le`; the reduction is adapted from
+The joint analyticity is the case `p = 1`, `q = 2` of
+`Complex.analyticOnNhd_uncurry_regularizedHGFun`; the reduction is adapted from
 B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file `DLMF/Struve/Lommel.lean`
 (`differentiable_regularized1F2_params`, `regularized1F2_one_neg_nat`).
 -/
@@ -43,56 +42,16 @@ open scoped Nat Topology
 
 namespace Complex
 
-/-- Each term `xⁿ / (Γ(b₁ + n) Γ(b₂ + n))` of `𝐅₁₂(b₁, b₂; x)` is entire in `(b₁, b₂, x)`. -/
-private theorem differentiable_regularizedHGFunCoeff_one_pair_mul_pow (n : ℕ) :
-    Differentiable ℂ fun q : ℂ × ℂ × ℂ => regularizedHGFunCoeff {1} {q.1, q.2.1} n * q.2.2 ^ n := by
-  simp only [Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair]
-  have h₁ : Differentiable ℂ fun q : ℂ × ℂ × ℂ => (Gamma (q.1 + n))⁻¹ :=
-    differentiable_one_div_Gamma.comp (by fun_prop)
-  have h₂ : Differentiable ℂ fun q : ℂ × ℂ × ℂ => (Gamma (q.2.1 + n))⁻¹ :=
-    differentiable_one_div_Gamma.comp (by fun_prop)
-  fun_prop
-
 /-- `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x` is jointly analytic in the
 parameters `b₁`, `b₂` and the argument `x`, at every point of `ℂ × ℂ × ℂ`. -/
 theorem analyticAt_uncurry_regularizedHGFun_one_pair (p : ℂ × ℂ × ℂ) :
     AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => regularizedHGFun {1} {q.1, q.2.1} q.2.2) p := by
-  -- On the closed ball `K` of radius `1` about `p`, `1 / Γ(bᵢ + M)` is bounded, and from the index
-  -- `M` on the terms are dominated by the exponential series at `r = ‖p‖ + 1`.
-  let K : Set (ℂ × ℂ × ℂ) := Metric.closedBall p 1
-  have hK : IsCompact K := isCompact_closedBall p 1
-  obtain ⟨M, hM⟩ := exists_nat_gt (‖p‖ + 2)
-  obtain ⟨C₁, hC₁⟩ := hK.exists_bound_of_continuousOn
-    ((differentiable_one_div_Gamma.comp (by fun_prop : Differentiable ℂ
-      fun q : ℂ × ℂ × ℂ => q.1 + M)).continuous.continuousOn)
-  obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn
-    ((differentiable_one_div_Gamma.comp (by fun_prop : Differentiable ℂ
-      fun q : ℂ × ℂ × ℂ => q.2.1 + M)).continuous.continuousOn)
-  let r : ℝ := ‖p‖ + 1
-  refine (TauCeti.analyticAt_tsum_of_norm_add_le
-    differentiable_regularizedHGFunCoeff_one_pair_mul_pow one_pos (M := M)
-    ((Real.summable_pow_div_factorial r).mul_left (C₁ * C₂ * r ^ M)) fun k q hq => ?_).congr
-      (Eventually.of_forall fun q => (hasSum_regularizedHGFun (by simp) q.2.2).tsum_eq)
-  have hqK : q ∈ K := Metric.ball_subset_closedBall hq
-  have hq_norm : ‖q‖ ≤ r := (norm_lt_of_mem_ball hq).le
-  -- A shift beyond the parameter norms puts both Gamma factors in the factorial-decay region.
-  have h₁ := norm_inv_Gamma_add_natCast_le_of_norm_le
-    (by dsimp only [r] at hq_norm; linarith [(norm_fst_le q).trans hq_norm]) (hC₁ q hqK) k
-  have h₂ := norm_inv_Gamma_add_natCast_le_of_norm_le
-    (by dsimp only [r] at hq_norm
-        linarith [((norm_fst_le q.2).trans (norm_snd_le q)).trans hq_norm]) (hC₂ q hqK) k
-  have hC₂0 : 0 ≤ C₂ := (norm_nonneg _).trans (hC₂ q hqK)
-  have h₂' : C₂ / k ! ≤ C₂ := div_le_self hC₂0 (mod_cast k.factorial_pos)
-  have hx : ‖q.2.2‖ ≤ r := ((norm_snd_le q.2).trans (norm_snd_le q)).trans hq_norm
-  rw [Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair, norm_mul, norm_mul, norm_pow,
-    pow_add, Nat.cast_add, ← add_assoc, ← add_assoc]
-  calc ‖(Gamma (q.1 + M + k))⁻¹‖ * ‖(Gamma (q.2.1 + M + k))⁻¹‖ *
-        (‖q.2.2‖ ^ M * ‖q.2.2‖ ^ k)
-      ≤ C₁ / k ! * C₂ * (r ^ M * r ^ k) := by
-        have hC₁0 : 0 ≤ C₁ := (norm_nonneg _).trans (hC₁ q hqK)
-        gcongr
-        exact h₂.trans h₂'
-    _ = C₁ * C₂ * r ^ M * (r ^ k / k !) := by ring
+  -- The `p = 1`, `q = 2` case of the joint holomorphy of the generalized series.
+  refine (AnalyticAt.regularizedHGFun_map_univ (f := fun _ => ![1])
+    (g := fun q : ℂ × ℂ × ℂ => ![q.1, q.2.1]) (by omega) analyticAt_const
+    (.pi (Fin.forall_fin_two.2 ⟨analyticAt_fst, analyticAt_fst.comp analyticAt_snd⟩))
+    (analyticAt_snd.comp analyticAt_snd) (by simp)).congr
+    (Eventually.of_forall fun q => by simp [← Multiset.cons_coe])
 
 /-- `𝐅₁₂(b₁, b₂; x)` composed with three functions analytic at `y` is analytic at `y`. -/
 @[fun_prop]

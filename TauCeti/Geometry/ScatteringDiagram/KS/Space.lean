@@ -121,6 +121,17 @@ theorem normal_degreePoint_pos (d : PositiveDegrees N) {n : N}
   simpa only [normal_apply, evaluation_degreePoint] using
     (Int.cast_pos.mpr (d.degree_pos hn hn0) : (0 : ℝ) < d.degree n)
 
+/-- The degree point evaluates positively on every retained nonzero degree. -/
+theorem evaluation_degreePoint_pos (d : PositiveDegrees N) (k : ℕ) :
+    ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation (s.degreePoint d) n := fun n hn => by
+  simpa only [normal_apply] using s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
+
+/-- The negated degree point evaluates negatively on every retained nonzero degree. -/
+theorem evaluation_neg_degreePoint_neg (d : PositiveDegrees N) (k : ℕ) :
+    ∀ n ∈ d.cutoff k \ {0}, s.evaluation (-s.degreePoint d) n < 0 := fun n hn => by
+  simpa only [map_neg, AddMonoidHom.neg_apply, neg_lt_zero] using
+    s.evaluation_degreePoint_pos d k n hn
+
 /-- Every nonzero allowed degree defines a nonzero normal. -/
 theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
     (hn : n ∈ d.monoid) (hn0 : n ≠ 0) : s.normal n ≠ 0 := by

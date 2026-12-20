@@ -29,8 +29,9 @@ carried onto the tangent cone in that chart by the derivative of the transition 
 (`TauCeti.mtangentConeAt_inter_nhds`). The velocity of an integral curve that stays
 in `s` lies in it (`IsMIntegralCurveAt.mem_mtangentConeAt`). At an accumulation point of `s` it
 contains a nonzero vector when the model space is proper
-(`TauCeti.mtangentConeAt_nonempty_of_properSpace`). On a manifold without boundary, the tangent
-cone of a neighbourhood of `y` is the whole model space
+(`TauCeti.mtangentConeAt_nonempty_of_properSpace`), and at a point that is not an accumulation
+point of `s` it is contained in `{0}` (`TauCeti.mtangentConeAt_subset_zero`). On a manifold
+without boundary, the tangent cone of a neighbourhood of `y` is the whole model space
 (`TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`). The derivative of a map within `s` carries it
 into the tangent cone of the image of `s` (`HasMFDerivWithinAt.mapsTo_mtangentConeAt`), so a map
 with surjective derivative carries transverse sets to transverse sets
@@ -74,6 +75,8 @@ at `y`.
 * `TauCeti.mtangentConeAt_inter_nhds`: the tangent cone only depends on the set near the point.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
+* `TauCeti.mtangentConeAt_subset_zero`: at a point that is not an accumulation point of the set,
+  the tangent cone is contained in `{0}`.
 * `TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`, `TauCeti.span_mtangentConeAt_eq_top_of_mem_nhds`:
   the tangent cone of a neighbourhood is the whole model space.
 * `IsMIntegralCurveAt.mem_mtangentConeAt`: the velocity of an integral curve lies in the tangent
@@ -103,6 +106,8 @@ at `y`.
 * `TauCeti.mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top` and its span form
   `TauCeti.span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top`: the tangent cone of a
   transverse intersection is the intersection of the tangent spaces.
+* `TauCeti.exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq`: both, in a
+  finite-dimensional model, where no complement needs to be supplied.
 * `TauCeti.span_tangentConeAt_sup_eq_top_of_span_mtangentConeAt_sup_eq_top`: transversality read
   in a chart of the maximal atlas.
 * `TauCeti.exists_hasStrictFDerivAt_comp_eq_id_of_span_mtangentConeAt_sup_eq_top`: a flattened set
@@ -186,6 +191,26 @@ theorem mtangentConeAt_nonempty_of_properSpace [ProperSpace E] {s : Set M} {y : 
   exact ⟨fun h ↦ hwy ((extChartAt I y).injOn hwsrc (mem_extChartAt_source y) h),
     by rw [mem_preimage, (extChartAt I y).left_inv hwsrc]; exact hws,
     extChartAt_target_subset_range y ((extChartAt I y).map_source hwsrc)⟩
+
+/-- **At an isolated point the tangent cone contains no nonzero vector.** If `y` is not an
+accumulation point of `s`, then the tangent cone of `s` at `y` is contained in `{0}`, and it may
+be empty. This is the manifold form of `tangentConeAt_subset_zero`. For `s = {y}` the cone is
+exactly `{0}`: see `TauCeti.mtangentConeAt_singleton` in
+`TauCeti.Geometry.Manifold.TangentCone.Singleton`. -/
+theorem mtangentConeAt_subset_zero {s : Set M} {y : M} (hy : ¬AccPt y (𝓟 s)) :
+    mtangentConeAt I s y ⊆ {0} := by
+  rw [mtangentConeAt_def]
+  refine tangentConeAt_subset_zero fun hacc ↦ hy (accPt_iff_frequently.2 ?_)
+  -- Near the image of `y`, a point of the model range is in the target of the chart, where the
+  -- inverse chart is injective, so a point of the chart image of `s` other than the image of `y`
+  -- is sent to a point of `s` other than `y`.
+  have ht := (continuousAt_extChartAt_symm (I := I) y).tendsto
+  rw [extChartAt_to_inv] at ht
+  refine ht.frequently_map _ (fun w hw ↦ ?_) ((accPt_iff_frequently.1 hacc).and_eventually
+    (mem_nhdsWithin_iff_eventually.1 (extChartAt_target_mem_nhdsWithin (I := I) y)))
+  obtain ⟨⟨hwy, hws, hwI⟩, hwt⟩ := hw
+  refine ⟨fun hw ↦ hwy ?_, hws⟩
+  rw [← (extChartAt I y).right_inv (hwt hwI), hw]
 
 end Defs
 
@@ -646,6 +671,31 @@ theorem span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (hn : n ≠ 
     ((hcs₁ _ (OpenPartialHomeomorph.map_source _ hy₁')).differentiableAt hn)
     ((hcs₂ _ (OpenPartialHomeomorph.map_source _ hy₂')).differentiableAt hn) htr
     hL₁ hL₂ hI
+
+/-- **A transverse intersection in finite dimension.** In a finite-dimensional model, where every
+subspace is complemented, two sets flattened near `y` by charts of the maximal atlas, with tangent
+spaces spanning the model space, meet in a set flattened near `y` by a chart of the maximal atlas
+onto the intersection of their tangent spaces, which is its tangent space. -/
+theorem exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq [FiniteDimensional 𝕜 E]
+    (hn : n ≠ 0) (hq₁ : q₁ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (hq₂ : q₂ ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    (h₁ : IsSliceChart q₁ (L₁ : Set E) s₁) (h₂ : IsSliceChart q₂ (L₂ : Set E) s₂)
+    (hy₁ : y ∈ q₁.source) (hy₂ : y ∈ q₂.source)
+    (htr : Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊔
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) = ⊤) :
+    ∃ q : OpenPartialHomeomorph M E, y ∈ q.source ∧ q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M ∧
+      IsSliceChart q ((Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
+        Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) : Submodule 𝕜 E) : Set E) (s₁ ∩ s₂) ∧
+      Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) (s₁ ∩ s₂) y) =
+        Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₁ y) ⊓
+          Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s₂ y) := by
+  have hc (L : Submodule 𝕜 E) : L.ClosedComplemented :=
+    Submodule.ClosedComplemented.of_finiteDimensional_quotient
+      (Submodule.isClosed_of_finiteDimensional _)
+  obtain ⟨q, hyq, hq, hs⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂
+    h₁ h₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)
+  exact ⟨q, hyq, hq, hs, span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top hn hq₁ hq₂ h₁
+    h₂ hy₁ hy₂ htr (hc _) (hc _) (hc _)⟩
 
 end Transverse
 

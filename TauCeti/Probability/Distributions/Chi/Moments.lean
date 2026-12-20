@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Chi.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Moments of chi laws
@@ -15,7 +16,8 @@ degrees of freedom. In particular, all natural moments exist. This file computes
 the mean and variance, establishes the two-sided mean bounds
 `s * k / √(k + 1) ≤ ∫ x, x ∂chiMeasure k s ≤ s * √k`, the strict bounds
 `s * √(k - 1) < ∫ x, x ∂chiMeasure k s < s * √k` at positive degrees and positive scale,
-and proves finiteness of every exponential moment, without asserting a closed form for the
+the lower bound `s * √k - s ≤ ∫ x, x ∂chiMeasure k s` in every degree at nonnegative
+scale, and proves finiteness of every exponential moment, without asserting a closed form for the
 moment-generating function.
 Degree zero is handled by its Dirac law.
 
@@ -244,6 +246,23 @@ theorem mul_sqrt_sub_one_lt_integral_id_chiMeasure (hk : 0 < k) (hs : 0 < s) :
   rw [lt_div_iff₀ (by positivity), ← sqrt_mul (by linarith)]
   calc √((k - 1) * (k + 1)) < √(k ^ 2) := sqrt_lt_sqrt (by nlinarith) (by nlinarith)
     _ = k := sqrt_sq hk.le
+
+/-- For every degree `k` and nonnegative scale `s`, the chi mean is at least `s * √k - s`.
+Compare `mul_sqrt_sub_one_lt_integral_id_chiMeasure`, the strict bound by `s * √(k - 1)` at
+positive degrees and positive scale. -/
+theorem mul_sqrt_sub_le_integral_id_chiMeasure (hs : 0 ≤ s) :
+    s * √k - s ≤ ∫ x, x ∂chiMeasure k s := by
+  rw [← mul_sub_one]
+  rcases le_or_gt k 1 with hk1 | hk1
+  · refine (mul_nonpos_of_nonneg_of_nonpos hs ?_).trans (integral_id_chiMeasure_nonneg k s)
+    rw [sub_nonpos, sqrt_le_one]
+    exact hk1
+  rcases hs.eq_or_lt with rfl | hs
+  · rw [zero_mul]
+    exact integral_id_chiMeasure_nonneg k 0
+  refine (lt_of_le_of_lt ?_ (mul_sqrt_sub_one_lt_integral_id_chiMeasure (by linarith) hs)).le
+  gcongr
+  simpa [sub_le_iff_le_add] using sqrt_add_le_add_sqrt (k - 1) 1
 
 /-- For degrees `k ≥ 1` and nonnegative scale `s`, the chi mean is at least `s * √(k / 2)`. -/
 theorem mul_sqrt_div_two_le_integral_id_chiMeasure (hk : 1 ≤ k) (hs : 0 ≤ s) :

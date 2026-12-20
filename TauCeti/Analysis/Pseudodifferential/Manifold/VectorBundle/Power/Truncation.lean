@@ -173,16 +173,17 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
       Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
         ContMDiffSection.toLp 2 μ (Q s) =
           T (B.projection {k | lam k ≤ Λ} (ContMDiffSection.toLp 2 μ s)) := by
-  obtain ⟨S, hS, hsum⟩ := exists_finset_projection_setOf_le_apply_eq_sum h hB hlam hP Λ
+  obtain ⟨S, hS, -⟩ := exists_finset_projection_setOf_le_apply_eq_sum h hB hlam hP Λ
   choose! w hw using hT
-  -- The finite-rank operator `s ↦ ∑_{k ∈ S} ⟪uₖ, s⟫_{L²} wₖ` on smooth sections.
+  -- `Π_Λ` is the coordinate projection onto the finite set `S` of indices with `λₖ ≤ Λ`.
+  have hSΛ : {k | lam k ≤ Λ} = (S : Set ν) := Set.ext fun k ↦ (hS k).symm
+  rw [hSΛ]
   obtain ⟨Q, hQ, hQs⟩ :=
-    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul S u w
-      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
-  refine ⟨Q, hQ, fun s ↦ ?_⟩
-  rw [hsum, map_sum, hQs]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [map_smul, hw k ((hS k).1 hk)]
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE B S (.id ℂ _)
+      (fun k _ ↦ by rw [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply, (hB k).1]) T
+      fun k hk ↦ by rw [(hB k).1, hw k ((hS k).1 hk)]
+  exact ⟨Q, hQ, fun s ↦ by rw [hQs, ContinuousLinearMap.id_apply]⟩
 
 /-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`
 be a classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has

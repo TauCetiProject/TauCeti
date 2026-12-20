@@ -31,6 +31,8 @@ strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal
 
 ## Main declarations
 
+* `CategoryTheory.Functor.isMonoidal_essImage`: the essential image of a monoidal functor is a
+  monoidal property;
 * `CategoryTheory.ObjectProperty.monFullSubcategoryEquivalence`: monoid objects in the full
   monoidal subcategory of `P` are monoid objects of `C` whose underlying object satisfies `P`;
 * `CategoryTheory.ObjectProperty.monoidalLift` and `CategoryTheory.ObjectProperty.braidedLift`:
@@ -314,3 +316,19 @@ lemma congrFullSubcategory_μ_hom (X Y : P.FullSubcategory) :
 end congrFullSubcategory
 
 end CategoryTheory.Equivalence
+
+namespace CategoryTheory.Functor
+
+open MonoidalCategory
+
+/-- The essential image of a monoidal functor contains the unit and is closed under tensor
+products. -/
+instance isMonoidal_essImage {C D : Type*} [Category* C]
+    [Category* D] [MonoidalCategory C] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal] :
+    F.essImage.IsMonoidal where
+  prop_unit := ⟨𝟙_ C, ⟨(Functor.Monoidal.εIso F).symm⟩⟩
+  prop_tensor := by
+    rintro _ _ ⟨X, ⟨e⟩⟩ ⟨Y, ⟨e'⟩⟩
+    exact ⟨X ⊗ Y, ⟨(Functor.Monoidal.μIso F X Y).symm ≪≫ (e ⊗ᵢ e')⟩⟩
+
+end CategoryTheory.Functor

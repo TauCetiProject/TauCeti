@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Resolvent.Basic
 import TauCeti.Analysis.Matrix.Spectrum
@@ -38,7 +39,7 @@ theorem l2_opNorm_inv_le_of_le_eigenvalues₀ (hA : A.IsHermitian) {c : ℝ} (hc
   have hle (j : n) : c ≤ hA.eigenvalues j := by
     rw [← hA.eigenvalues₀_equivOfCardEq_symm]
     exact hmin _
-  have hpos := hA.posDef_iff_eigenvalues_pos.mpr fun j ↦ hc.trans_le (hle j)
+  have hpos := hA.posDef_of_le_eigenvalues hc hle
   have hz := (spectrum.zero_notMem_iff 𝕜).mpr hpos.isUnit
   have hnorm := hA.l2_opNorm_inv_sub_smul_one hz
   simp only [zero_smul, sub_zero] at hnorm

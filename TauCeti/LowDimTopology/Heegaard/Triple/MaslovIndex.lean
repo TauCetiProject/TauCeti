@@ -559,6 +559,13 @@ theorem maslovIndex_apply (χ : Region → ℤ) (x : T.alphaBeta.Generator)
       T.alphaGammaGeneratorPointMeasure w D + T.betaGammaIntersection D D - n / 2 :=
   (rfl)
 
+/-- The Maslov index of a triangle domain does not involve the basepoints. -/
+@[simp]
+theorem maslovIndex_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (x : T.alphaBeta.Generator) (w : T.alphaGamma.Generator) :
+    (T.withBasepoints b).maslovIndex χ x w = T.maslovIndex χ x w :=
+  (rfl)
+
 variable {T} {x x' : T.alphaBeta.Generator} {y y' : T.betaGamma.Generator}
   {w w' : T.alphaGamma.Generator} {D E : Region → ℤ}
 

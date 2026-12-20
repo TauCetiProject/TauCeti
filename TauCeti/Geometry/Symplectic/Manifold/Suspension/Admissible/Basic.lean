@@ -226,8 +226,8 @@ private theorem contMDiff_circleField :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞
       (fun q ↦ (⟨q, circleField φ q⟩ : TangentBundle (𝓘(ℝ).prod (𝓘(ℝ).prod I))
         (UnitAddCircle × SmoothMappingTorus φ))) :=
-  Manifold.contMDiff_prodVectorField (AddCircle.contMDiff_timeVectorField 1)
-    (contMDiff_zeroSection ℝ _)
+  (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero 1).congr fun q ↦ by
+    rw [circleField_eq]
 
 private theorem contMDiff_suspensionField :
     ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)).tangent ∞

@@ -53,9 +53,10 @@ along `I(i)`, `ρ_ij`, `ρ_kj` and `ρ_ki`. Along the paths of generators of `N`
 `m_{n+3}` adds up to the matrix product `p * q ^ n * r`, so once `p * q ^ K = 0` the box tensor
 differential is the right action of `e + ∑_{n < K} p * q ^ n * r` on row vectors
 (`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`), whether or not `N` is
-bounded. When the coefficients have no idempotent component, the structure equation of `N` gives
-`r * p = 0`, and this differential squares to zero
-(`TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self_eq_zero`).
+bounded. The one-strand algebra has zero differential, so the raw box differential squares to
+zero even without a truncation bound or a restriction on idempotent components
+(`TauCeti.TypeDStructure.typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero`).
+With infinitely many nonzero summands this uses the zero value of `finsum`.
 
 For the genus-one pointed matched circle, whose points `0, 1, 2, 3` are matched as `{0, 2}` and
 `{1, 3}`, the triples `(1, 2, 3)` and `(0, 1, 2)` give the operations
@@ -98,9 +99,8 @@ The proof runs by induction on the word, read as a list.
   rank of the homology of the box tensor product when its differential vanishes.
 * `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_apply`: the box tensor differential
   as the right action of `e + ∑_{n < K} p * q ^ n * r`.
-* `TauCeti.StrandsAlgebra.coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero`,
-  `TauCeti.StrandsAlgebra.typeABoxDifferential_threePointTypeA_comp_self_eq_zero`: without
-  idempotent components, `r * p = 0` and the box tensor differential squares to zero.
+* `TauCeti.StrandsAlgebra.coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero`:
+  without idempotent components, the structure equation of `N` implies `r * p = 0`.
 
 ## References
 
@@ -678,27 +678,6 @@ theorem coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero
   rw [Matrix.mul_apply, map_sum] at this
   simp only [chordCoord_kj_mul (hki := hki) (hij := hij) hM hbetween] at this
   simpa [Matrix.mul_apply, hI] using this
-
-/-- **The box tensor differential with the module of three points squares to zero** when the
-coefficients of `N` have no idempotent component and `p * q ^ K = 0` for the matrices `p` and `q` of
-coordinates of the coefficients along `ρ_ij` and `ρ_kj`, whether or not `N` is bounded. -/
-theorem typeABoxDifferential_threePointTypeA_comp_self_eq_zero {K : ℕ}
-    (hI : ∀ x y p, oneStrandIdemCoord R M p (N.coeff x y) = 0)
-    (hK : N.coeff.map (oneStrandChordCoord R M hij) *
-      N.coeff.map (oneStrandChordCoord R M (hki.trans hij)) ^ K = 0) :
-    N.typeABoxDifferential (threePointTypeA R M hki hij hM hbetween) ∘ₗ
-      N.typeABoxDifferential (threePointTypeA R M hki hij hM hbetween) = 0 := by
-  have he : N.coeff.map (oneStrandIdemCoord R M ⟨M i, i, rfl⟩) = 0 := by
-    ext x y
-    simp [hI]
-  have hrp := coeff_map_oneStrandChordCoord_mul_coeff_map_oneStrandChordCoord_eq_zero
-    (hki := hki) (hij := hij) hM hbetween hI
-  refine LinearMap.ext fun φ ↦ ?_
-  rw [LinearMap.comp_apply, typeABoxDifferential_threePointTypeA_apply hK,
-    typeABoxDifferential_threePointTypeA_apply hK, Matrix.vecMul_vecMul, he, zero_add,
-    Finset.sum_mul_sum]
-  -- Every term `p q^m r p q^n r` contains the vanishing factor `r * p`.
-  simp [← mul_assoc, Matrix.mul_assoc _ (N.coeff.map (oneStrandChordCoord R M hki)), hrp]
 
 end BoxTensor
 

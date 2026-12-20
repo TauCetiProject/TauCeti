@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Probability.Process.MarkovChain
 
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
+import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Kernel.IonescuTulcea.Maps
 
 /-!
@@ -18,10 +20,12 @@ state at time `n + 1`, `chainPath μ P T` is the law of the path through time `T
 `μ`. The construction uses Mathlib's `ProbabilityTheory.Kernel.partialTraj`, as does the
 Gaussian noising chain in `TauCeti.Probability.DenoisingDiffusion.ForwardChain`.
 
-The coordinate laws are the recursively defined `chainMarginal μ P t`. Restricting the path
-to a shorter horizon preserves its law, and the law of consecutive coordinates is the
-composition-product of the current marginal and the next transition kernel. Jointly with any
-earlier coordinate, the next state is still drawn from the transition kernel at the current state,
+For Markov transition kernels, the coordinate laws are the recursively defined
+`chainMarginal μ P t`. Restricting the path to a shorter horizon preserves its law.
+If the initial measure `μ` is s-finite, the law of consecutive coordinates is the
+composition-product of the current marginal and the next transition kernel. Reading the pair
+backwards swaps the coordinates of this measure. Jointly with any earlier coordinate, the
+next state is still drawn from the transition kernel at the current state,
 which is the one-step Markov property. These identities provide the forward joint laws needed for
 Bayes reversal. Constant transition families agree
 with the finite restrictions of `markovChainLaw`. The measurable involution `reverseIndex T`
@@ -35,20 +39,33 @@ the law of the chain started from `chainMarginal μ P T` with steps `R (T - 1 - 
 conditionally independent of the states after time `t + 1`, which is why `R t` reads the state at
 time `t + 1` only.
 
+For a Markov kernel with a finite invariant measure, reversal symmetry of the stationary
+path law at any one positive horizon characterizes detailed balance.
+
 ## Main results
+
+The joint laws below assume an s-finite initial measure `μ` and Markov transition kernels `P`.
 
 * `TauCeti.Probability.chainPath_map_pair_succ`: the consecutive states at times `t` and `t + 1`
   have joint law `chainMarginal μ P t ⊗ₘ P t`.
+* `TauCeti.Probability.chainPath_map_pair_succ_swap`: the joint law in the order `t + 1`, `t`
+  is the image of the same measure under `Prod.swap`.
 * `TauCeti.Probability.chainPath_map_pair_pair_succ`: jointly with the states at times `s ≤ t`,
   the state at time `t + 1` is drawn from `P t` at the state at time `t`.
 * `TauCeti.Probability.chainPath_congr`: the path law through time `T` depends only on the
   transitions out of the times `t < T`.
 * `TauCeti.Probability.chainPath_map_reverseIndex`: **the reversed chain is Markov**.
+* `ProbabilityTheory.Kernel.Invariant.chainMarginal_eq`: the marginal recursion stays at `π`
+  whenever the same kernel preserving `π` is used at every step.
+* `ProbabilityTheory.Kernel.isReversible_iff_chainPath_map_reverseIndex_eq`: for a finite
+  invariant measure, reversibility is equivalent to path symmetry at a single horizon `T ≥ 1`.
 
 ## References
 
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Theorem 1.9.1, for the time
   reversal of a homogeneous chain started from an invariant law.
+* D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, second edition, §1.6,
+  equations (1.29)–(1.31), for path symmetry under detailed balance on a finite state space.
 -/
 
 public section
@@ -277,6 +294,14 @@ theorem chainPath_map_pair_succ [SFinite μ] {T t : ℕ} (ht : t < T) :
     Preorder.frestrictLe₂_apply] at h hr ⊢
   exact hr.trans h
 
+/-- For an s-finite initial measure and Markov transitions, reading two consecutive states in
+reverse order swaps the coordinates of their forward joint law. -/
+theorem chainPath_map_pair_succ_swap [SFinite μ] {T t : ℕ} (ht : t < T) :
+    (chainPath μ P T).map (fun x ↦ (pathEval (t + 1) ht x, pathEval t ht.le x)) =
+      (chainMarginal μ P t ⊗ₘ P t).map Prod.swap := by
+  rw [← chainPath_map_pair_succ μ P ht, Measure.map_map measurable_swap (by fun_prop)]
+  simp only [Function.comp_def, Prod.swap_prod_mk]
+
 /-- **One step of the Markov property.** Jointly with the states at an earlier time `s` and at
 time `t`, the state at time `t + 1` is drawn from the transition kernel `P t` at the state at
 time `t`, whatever the state at time `s`. -/
@@ -349,11 +374,8 @@ private theorem chainPath_map_clampPath_prod_pathEval_self (R : Kernel E E) [IsS
     simp only [clampPath, hc_def, Function.comp_apply, pathEval_apply,
       max_eq_right (mem_Iic.1 i.property)]
   have hpair : (chainPath μ P (s + 1)).map (fun x ↦ (pathEval (s + 1) le_rfl x,
-      pathEval s (by lia) x)) = chainMarginal μ P (s + 1) ⊗ₘ R := by
-    rw [← hR, ← chainPath_map_pair_succ μ P (lt_add_one s),
-      Measure.map_map measurable_swap (by fun_prop)]
-    -- `Prod.swap` composed with the pair of states is the reversed pair, by definition.
-    rfl
+      pathEval s (by lia) x)) = chainMarginal μ P (s + 1) ⊗ₘ R :=
+    (chainPath_map_pair_succ_swap μ P (lt_add_one s)).trans hR
   have hR' : R = (R.comap (pathEval (X := fun _ ↦ E) (s + 1) le_rfl)
       (measurable_pathEval _ _)).comap c hc := by
     ext1 y
@@ -568,3 +590,50 @@ theorem chainPath_const (κ : Kernel E E) [IsMarkovKernel κ] (T : ℕ) :
   rw [chainPath_eq_map_trajMeasure, Measure.markovChainLaw_eq_trajMeasure]
 
 end TauCeti.Probability
+
+open TauCeti.Probability
+
+namespace ProbabilityTheory.Kernel
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If `κ` preserves `π`, the recursion `chainMarginal π (fun _ ↦ κ)` is constant at `π`.
+This holds for arbitrary kernels and measures on a measurable space. -/
+@[simp]
+theorem Invariant.chainMarginal_eq {κ : Kernel E E} {π : Measure E} (hκ : κ.Invariant π)
+    (t : ℕ) : chainMarginal π (fun _ ↦ κ) t = π := by
+  induction t with
+  | zero => exact chainMarginal_zero _ _
+  | succ t ih => rw [chainMarginal_succ, ih, hκ.def]
+
+/-- If a Markov kernel is reversible for a finite measure, reversing the path preserves
+its law at every horizon, including zero. -/
+@[simp]
+theorem IsReversible.chainPath_map_reverseIndex {κ : Kernel E E} [IsMarkovKernel κ]
+    {π : Measure E} [IsFiniteMeasure π] (h : κ.IsReversible π) (T : ℕ) :
+    (chainPath π (fun _ ↦ κ) T).map (reverseIndex T) = chainPath π (fun _ ↦ κ) T := by
+  rw [TauCeti.Probability.chainPath_map_reverseIndex π _ (fun _ ↦ κ) fun _ _ ↦ ?_,
+    h.invariant.chainMarginal_eq]
+  simpa only [h.invariant.chainMarginal_eq] using h.measurePreserving_swap.map_eq
+
+/-- For a Markov kernel with a finite invariant measure, detailed balance is equivalent
+to invariance of the stationary path law under time reversal at a single horizon `T ≥ 1`. -/
+theorem isReversible_iff_chainPath_map_reverseIndex_eq (κ : Kernel E E) [IsMarkovKernel κ]
+    (π : Measure E) [IsFiniteMeasure π] (hκ : κ.Invariant π) {T : ℕ} (hT : 1 ≤ T) :
+    κ.IsReversible π ↔
+      (chainPath π (fun _ ↦ κ) T).map (reverseIndex T) = chainPath π (fun _ ↦ κ) T := by
+  constructor
+  · exact fun h ↦ h.chainPath_map_reverseIndex T
+  · intro h
+    rw [Kernel.isReversible_iff_map_swap_compProd_eq]
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hT
+    -- The first two coordinates of the reversed path are the last two in opposite order.
+    have hpair := chainPath_map_pair_succ π (fun _ ↦ κ) (t := 0) (T := n + 1) hT
+    rw [← h, Measure.map_map (by fun_prop) (reverseIndex _).measurable] at hpair
+    have hlast := chainPath_map_pair_succ_swap π (fun _ ↦ κ) (Nat.lt_succ_self n)
+    rw [hκ.chainMarginal_eq] at hlast
+    refine hlast.symm.trans ?_
+    -- `using!` reduces the dependent indices `n + 1 - 0` and `n + 1 - (0 + 1)` to `n + 1` and `n`.
+    simpa only [Function.comp_def, pathEval_reverseIndex, chainMarginal_zero] using! hpair
+
+end ProbabilityTheory.Kernel

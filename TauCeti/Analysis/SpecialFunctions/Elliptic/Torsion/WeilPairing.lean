@@ -20,6 +20,13 @@ quasi-period map. In particular the ordered frame `(τ / N, 1 / N)` on the latti
 has pairing `exp(2π i / N)`. This fixes the root of unity for passing from a full level
 structure to a multiplicative marking.
 
+For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, `PeriodPair.weilPairing_coordinates_of_im_pos`
+gives the pairing `exp(-2π i (a d - b c) / N)` for integer coordinate rows `(a, b)`
+and `(c, d)`. For `Im(ω₂ / ω₁) < 0`, `PeriodPair.weilPairing_coordinates_of_im_neg`
+gives the inverse value. For `τ` in the upper half-plane, the frame `(τ / N, 1 / N)`
+has rows `(0, 1)` and `(1, 0)` in the basis `(1, τ)`. In the basis `(τ, 1)` the rows
+are reversed, so the determinant and the orientation both change sign.
+
 The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma represents
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
 analytic orders identifies the divisor even when the two fibres coincide. The comparison
@@ -110,6 +117,30 @@ theorem weilPairing_torsionEquivLatticeQuotient_symm_mk (m l : L.lattice) :
       cexp ((L.quasiPeriod l * m - L.quasiPeriod m * l) / N) :=
   L.weilPairing_eq_of_weilPairingFunction_add_div N m l _ (L.weilPairingFunction_add_div N l m)
 
+/-- For `N ≥ 1` and `Im(ω₂ / ω₁) > 0`, the points represented by `(a ω₁ + b ω₂) / N`
+and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(-2π i (a d - b c) / N)` for any
+integer lifts of their coordinates modulo `N`. -/
+theorem weilPairing_coordinates_of_im_pos (h : 0 < (L.ω₂ / L.ω₁).im) (a b c d : ℤ) :
+    (((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivCoordinates N).symm ![a, b])
+      ((L.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (-(2 * π * I * (a * d - b * c) / N)) := by
+  simp only [torsionEquivCoordinates_symm_intCast]
+  apply L.weilPairing_eq_of_weilPairingFunction_add_div
+  apply L.weilPairingFunction_add_div_of_im_pos h <;> simp [zsmul_eq_mul]
+
+/-- For `N ≥ 1` and `Im(ω₂ / ω₁) < 0`, the points represented by `(a ω₁ + b ω₂) / N`
+and `(c ω₁ + d ω₂) / N` have Weil pairing `exp(2π i (a d - b c) / N)` for any
+integer lifts of their coordinates modulo `N`. -/
+theorem weilPairing_coordinates_of_im_neg (h : (L.ω₂ / L.ω₁).im < 0) (a b c d : ℤ) :
+    (((weilPairing L.weierstrassCurve N (NeZero.ne _)
+      ((L.torsionEquivCoordinates N).symm ![a, b])
+      ((L.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
+      cexp (2 * π * I * (a * d - b * c) / N) := by
+  simp only [torsionEquivCoordinates_symm_intCast]
+  apply L.weilPairing_eq_of_weilPairingFunction_add_div
+  apply L.weilPairingFunction_add_div_of_im_neg h <;> simp [zsmul_eq_mul]
+
 end PeriodPair
 
 namespace UpperHalfPlane
@@ -122,11 +153,8 @@ theorem weilPairing_periodPair (a b c d : ℤ) :
     (((weilPairing τ.periodPair.weierstrassCurve N (NeZero.ne _)
       ((τ.periodPair.torsionEquivCoordinates N).symm ![a, b])
       ((τ.periodPair.torsionEquivCoordinates N).symm ![c, d])).toMul : ℂˣ) : ℂ) =
-      cexp (2 * π * I * (a * d - b * c) / N) := by
-  simp only [PeriodPair.torsionEquivCoordinates_symm_intCast]
-  apply PeriodPair.weilPairing_eq_of_weilPairingFunction_add_div
-  exact τ.weilPairingFunction_periodPair_add_div N _ _ (by simp [zsmul_eq_mul])
-    (by simp [zsmul_eq_mul])
+      cexp (2 * π * I * (a * d - b * c) / N) :=
+  τ.periodPair.weilPairing_coordinates_of_im_neg N τ.periodPair_im_div_neg a b c d
 
 /-- **The standard torsion frame** `(τ / N, 1 / N)` has Weil pairing `exp(2π i / N)`. -/
 @[simp]

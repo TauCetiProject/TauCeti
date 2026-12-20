@@ -89,6 +89,15 @@ translations (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and so does the 
 energy at the bubbling points. This single-end estimate is proved in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered`.
 
+The steps shared by the broken limits of such families are stated here once. At most `A / δ`
+points of `Z` carry mass at least `δ` when the energy of the limit off `Z` plus these masses is at
+most `A`, since the energy density of a solution for tame structures is nonnegative
+(`TauCeti.SmoothTwoForm.IsNondegenerate.card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le`).
+And far out on an output end recentred at converging centres `cₙ → c₀`, maps converging locally
+uniformly on an open set containing the points recentred at `c₀` converge at the points recentred
+at `cₙ` (`TauCeti.Floer.eventually_tendsto_endChart_inf_add`); their loops along that end are read
+through the end lift by `TauCeti.Floer.tendsto_ofReal_add_cylindricalEndLift_inf`.
+
 As in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed`, whose theorems on the core
 window and on the translated end windows replace those of a vector space, sizes in `M` are measured
 through an injective `C¹` map `e : M → F` into a normed space, such as the Whitney embedding. On
@@ -555,6 +564,39 @@ theorem eq_of_endChart_inf_add_zero {X : Type*} {Y : X → Type*} {J : ℝ × �
 
 end TauCeti.ThricePuncturedSphere.Puncture
 
+namespace TauCeti.Floer
+
+/-- **Limits at points of the output end recentred at moving centres.** Let maps `fₙ` converge to
+`g` locally uniformly on an open set `U`, with `g` continuous on `U`, let centres `cₙ` converge to
+`c₀`, and let the points `φ_∞(-s, 0) + (c₀, 0)` of the output end recentred at `c₀` lie in `U` for
+large `s`. Then, for large `s`, the values `fₙ(φ_∞(-s, 0) + (cₙ, 0))` at the points recentred at
+the moving centres converge to `g(φ_∞(-s, 0) + (c₀, 0))`. -/
+theorem eventually_tendsto_endChart_inf_add {β : Type*} [UniformSpace β]
+    {f : ℕ → ℝ × ℝ → β} {g : ℝ × ℝ → β} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hconv : TendstoLocallyUniformlyOn f g atTop U) (hg : ContinuousOn g U) {c : ℕ → ℝ}
+    {c₀ : ℝ} (hc : Tendsto c atTop (𝓝 c₀))
+    (hmem : ∀ᶠ s in atTop, endChart .inf (-(s, 0)) + (c₀, 0) ∈ U) :
+    ∀ᶠ s in atTop, Tendsto (fun n ↦ f n (endChart .inf (-(s, 0)) + (c n, 0))) atTop
+      (𝓝 (g (endChart .inf (-(s, 0)) + (c₀, 0)))) := by
+  filter_upwards [hmem] with s hs
+  refine hconv.tendsto_comp (hg _ hs) hs ?_
+  rw [hU.nhdsWithin_eq hs]
+  exact tendsto_const_nhds.add (hc.prodMk_nhds tendsto_const_nhds)
+
+/-- **Loops of the output end recentred at `a`, in complex coordinates.** If the loops
+`t ↦ u(φ_∞(-s, t) + (a, 0))` of the output end recentred at `a` converge pointwise to `x` as
+`s → ∞`, then so do the loops `t ↦ u(a + φ_∞(-s + i t))` read through the end lift, the form used
+by the energy theorems of the families recentred at `a`. -/
+theorem tendsto_ofReal_add_cylindricalEndLift_inf {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {a : ℝ} {x : ℝ → X}
+    (h : ∀ t, Tendsto (fun s ↦ u (endChart .inf (-s, t) + (a, 0))) atTop (𝓝 (x t))) (t : ℝ) :
+    Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (↑a + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * I)))) atTop (𝓝 (x t)) := by
+  refine (h t).congr fun R ↦ ?_
+  rw [endChart_mk, map_add, add_comm, equivRealProdCLM_apply (a : ℂ), ofReal_re, ofReal_im]
+
+end TauCeti.Floer
+
 /-! ### A closed manifold target -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -563,7 +605,7 @@ open Floer SymplecticForm
 
 variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
@@ -589,7 +631,7 @@ private theorem eq_smul_endAngularForm_of_add_endOffset {Q : Type*} {K : Q → �
   · rw [endOffset_of_ne hq, map_zero, add_zero]
     exact hKH p hp q hq w x hw
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- In a family whose output end is recentred at `a(p)`, the structures are `J_q(t)` beyond `T₀`
 in the end chart of every end `q` moved by the offset of `q`. -/
 private theorem eq_of_endChart_add_endOffset {Q : Type*}
@@ -816,34 +858,24 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
         (fun p : Puncture × Bool ↦ δe p.1 p.2) (Finset.mem_univ (q, b))))).trans hn, hbd, v, hv⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The Floer energy densities of solutions for tame structures are nonnegative on `S`, so a bound
-`E` on their energies over `S` is nonnegative and bounds their energy measures of `S`. -/
-theorem floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le (hω : ω.IsNondegenerate)
-    {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ}
-    {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {u : ℕ → ℝ × ℝ → M} {E : ℝ}
-    (hJt : ∀ k, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J k z x))
-    (hfl : ∀ k, ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
-        (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k)) thricePuncturedSphereReal)
-    (hE : ∀ k, ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤ E) :
-    (∀ k, ∀ z ∈ thricePuncturedSphereReal, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ∧ 0 ≤ E ∧
-      ∀ k, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E := by
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have h0 (k : ℕ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    floerEnergyDensity_nonneg hω (hJt k z hz _) (hfl k z hz)
-  refine ⟨h0, (setIntegral_nonneg hS (h0 0)).trans (hE 0), fun k ↦ ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal (hint k) (ae_restrict_of_forall_mem hS (h0 k))]
-  exact ENNReal.ofReal_le_ofReal (hE k)
+/-- **At most `A / δ` bubbling points.** Let `v` solve the Floer equation of `Ks ds + Kt dt` on
+`D \ Z`, for a measurable set `D` and a finite set `Z`, for structures tamed by `ω`, and let the
+points of `Z` carry masses `m z ≥ δ` whose sum with the energy of `v` on `D \ Z` is at most `A`.
+Then `#Z * δ ≤ A`, since the energy density of `v` is nonnegative. -/
+theorem card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le (hω : ω.IsNondegenerate)
+    {D : Set (ℝ × ℝ)} (hD : MeasurableSet D) {Ks Kt : ℝ × ℝ → M → ℝ} {Z : Finset (ℝ × ℝ)}
+    {v : ℝ × ℝ → M} {J : ∀ z, AlmostComplexStructure (TangentSpace I (v z))}
+    (hJt : ∀ z ∈ D \ ↑Z, (hω.symplecticFormAt (v z)).Tames (J z))
+    (hvfl : ∀ z ∈ D \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      (ω.perturbedMFDeriv Ks Kt v z).toLinearMap)
+    {m : ℝ × ℝ → ℝ} {δ A : ℝ} (hδm : ∀ z ∈ Z, δ ≤ m z)
+    (hmE : (∫ z in D \ ↑Z, ω.floerEnergyDensity Ks Kt v z) + ∑ z ∈ Z, m z ≤ A) :
+    Z.card * δ ≤ A := by
+  have h0 := setIntegral_nonneg (μ := volume) (hD.diff Z.finite_toSet.measurableSet)
+    fun z hz ↦ floerEnergyDensity_nonneg hω (hJt z hz) (hvfl z hz)
+  have hsum := Finset.card_nsmul_le_sum Z m δ hδm
+  rw [nsmul_eq_mul] at hsum
+  linarith
 
 /-- **Families of Floer pairs of pants in a closed manifold with a recentred output end converge
 off finitely many bubbling points on the whole domain.** Let `ω` be a nondegenerate two-form on a
@@ -939,7 +971,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   refine ⟨δ, hδ, fun p u E hpC hu hfl hint hE ↦ ?_⟩
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
   -- The energy is nonnegative, so it bounds the energy measure of `S` and the energy over parts.
-  obtain ⟨h0, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
+  obtain ⟨h0, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω hS
     (fun k ↦ hJt _ (hpC k)) hfl hint hE
   -- First make the parameters, and so the centres of the output end, converge.
   obtain ⟨p₀, hp₀, ψ, hψ, hpψ⟩ := hC.tendsto_subseq hpC

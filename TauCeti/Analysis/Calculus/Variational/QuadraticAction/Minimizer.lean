@@ -118,13 +118,9 @@ private theorem IsQuadraticActionMinimizerOn.isLocalMin_affine
     hν.continuousOn.memLp_restrict_of_subset_isCompact isCompact_Icc measurableSet_Icc Subset.rfl 2
   filter_upwards [Ioo_mem_nhds (neg_lt_zero.mpr hδ) hδ] with ε hε
   have hvel := hmin.memLp.add (hνLp.const_smul ε)
-  have hΓ : ContinuousOn (fun s ↦ (s, u s + ε • η s)) (Icc a b) :=
-    continuousOn_id.prodMk (hmin.continuousOn.add
-      (continuousOn_const.smul hη.continuous.continuousOn))
-  have hdom : MapsTo (fun s ↦ (s, u s + ε • η s)) (Icc a b) (Icc a b ×ˢ U) :=
-    fun s hs ↦ ⟨hs, hmem ε hε hs⟩
-  have hint := intervalIntegrable_quadraticDensity hmin.le (hG.comp hΓ hdom)
-    (hV.comp hΓ hdom) hvel
+  have hint := intervalIntegrable_quadraticDensity_of_mapsTo hmin.le hG hV
+    (hmin.continuousOn.add (continuousOn_const.smul hη.continuous.continuousOn))
+    (hmem ε hε) hvel
   have hvar := hmin.quadraticAction_le (z := fun s ↦ w s + ε • deriv η s)
     hvel (hmem ε hε) (by simp [hηa]) (by simp [hηb]) ?_ hint
   · simpa only [quadraticAction_def, zero_smul, add_zero] using hvar

@@ -282,6 +282,10 @@ section FiniteDimensional
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {s t : Set E}
 
+/-- Taking the closure of a set preserves its affine span in finite dimension. -/
+@[simp] theorem affineSpan_closure (s : Set E) : affineSpan ℝ (closure s) = affineSpan ℝ s := by
+  rw [← intrinsicClosure_eq_closure ℝ s, affineSpan_intrinsicClosure]
+
 /-- A nonempty convex subset `s` of `t` whose intrinsic interior is disjoint from that of `t`
 (for instance a nonempty convex subset of the intrinsic frontier of `t`) has strictly smaller
 dimension than `t`. -/

@@ -19,7 +19,8 @@ permutations `x_d`, `y_d`, `z_d`, `ν_f`, `τ` and `x_τ` of the triples of elem
 Seysen, for which he gives the structure `2 ^ 2 . 2 ^ 12 . 2 ^ 24 . (S₃ × M₂₄)`; its subgroup of
 index two is the group `N` from which Conway obtains the subgroup
 `N₀ = 2 ^ {2 + 11 + 22} . (M₂₄ × S₃)` of the Monster as a quotient by a four-group. The subgroup
-`N`, the four-group and the quotient are not constructed here.
+`N` and the four-group are the subject of
+`TauCeti.InformationTheory.Coding.Binary.CodeLoop.Triple.Even`.
 
 This file defines the group for an arbitrary code loop and an arbitrary subgroup `A` of
 automorphisms of the loop, and determines its elements. Suppose that `A` contains the diagonal

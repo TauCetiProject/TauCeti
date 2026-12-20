@@ -99,7 +99,7 @@ theorem IsUnitaryPosition.gram_last_eq_neg_one
   refine hP.gram_last.resolve_left fun h1 ↦ ?_
   let J₁ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜 :=
     splitGram ϱ (middleGram (κ := κ) (1 : 𝕜))
-  have hJ₁ : J₁.IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  have hJ₁ : J₁.IsHermitian := isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
   have hnonneg : ∀ c : κ ⊕ Fin (ϱ + 1) → 𝕜,
       0 ≤ RCLike.re (star (fromCols i₀ v *ᵥ c) ⬝ᵥ J₁ *ᵥ (fromCols i₀ v *ᵥ c)) := by
     intro c

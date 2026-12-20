@@ -29,7 +29,9 @@ The height to which the clamp moves the circle at the height `s` is the clamp he
 `TauCeti.ThricePuncturedSphere.Puncture.clampHeight q a b s`, a smooth function of `s`
 (`TauCeti.ThricePuncturedSphere.Puncture.contDiff_clampHeight`) lying between `h` and `s` when
 `a` is the radius of the circle at the height `h`
-(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_mem_uIcc`): the clamp sends the end lift at
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_mem_uIcc`), and at most `h` when the clamp is
+the identity outside a smaller circle
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_le`): the clamp sends the end lift at
 `z` to the end lift at `clampHeight q a b (Re z) + i Im z`
 (`TauCeti.ThricePuncturedSphere.Puncture.radialClamp_cylindricalEndLift_clampHeight`).
 
@@ -162,6 +164,16 @@ theorem clampHeight_eq_of_ge {h y s : ℝ} (hyh : y ≤ h) (hs : h ≤ s) :
     q.clampHeight (q.endRadius h) (q.endRadius y) s = h :=
   clampHeight_eq_of_smoothLowerTruncation_eq (q.endRadius_pos _) (smoothLowerTruncation_of_le_left
     ((q.endRadius_le_endRadius_iff).2 hyh) ((q.endRadius_le_endRadius_iff).2 hs))
+
+/-- A clamp onto the circle at the height `h` which is the identity outside the circle at a lower
+height `y` moves every height to a height at most `h`. -/
+theorem clampHeight_le {h y : ℝ} (hyh : y ≤ h) (s : ℝ) :
+    q.clampHeight (q.endRadius h) (q.endRadius y) s ≤ h := by
+  rcases le_total h s with hs | hs
+  · exact (clampHeight_eq_of_ge hyh hs).le
+  · have hm := clampHeight_mem_uIcc (q := q) (h := h) (b := q.endRadius y) s
+    rw [uIcc_of_ge hs] at hm
+    exact hm.2
 
 /-- A clamp onto the circle at the height `h` which is the identity inside the circle at a greater
 height `y` moves the heights up to `h` to `h`. -/

@@ -68,6 +68,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory TauCeti.MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -190,19 +191,15 @@ theorem _root_.ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add (hX :
       ← ENNReal.ofReal_add (integral_nonneg fun _ ↦ by positivity)
         (sub_nonneg.2 (integral_norm_noisyScore_sq_le hX hZ hXZ hXm hZm hs)),
       dsm_eq_esm_add hX hZ hXZ hXm hZm hs hf hfY]
-  -- Otherwise neither `f(Y) + s⁻¹ Z` nor `f(Y) - ∇ log p(Y)` is square integrable.
-  have h₁ : ¬ MemLp (fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) 2 P := fun h ↦ hfY <| by
-    convert h.sub hN using 1
-    funext ω
-    simp only [Pi.sub_apply, add_sub_cancel_right]
-  have h₂ : ¬ MemLp (fun ω ↦ f (c • X ω + s • Z ω) -
-      noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P := fun h ↦ hfY <| by
-    convert h.add hS using 1
-    funext ω
-    simp only [Pi.add_apply, sub_add_cancel]
-  rw [AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top (by fun_prop), not_lt,
-    top_le_iff] at h₁ h₂
-  rw [h₁, h₂, top_add]
+  -- Otherwise both objectives are infinite: adding a square integrable function to `f(Y)`
+  -- cannot make it square integrable.
+  have hfm : AEStronglyMeasurable (fun ω ↦ f (c • X ω + s • Z ω)) P :=
+    (hf.comp (by fun_prop)).aestronglyMeasurable
+  have hesm : ∫⁻ ω, ‖f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)‖ₑ ^ 2 ∂P =
+      ∞ := by
+    simpa only [sub_eq_add_neg] using lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY
+      (g := fun ω ↦ -noisyScore μ₀ c s (c • X ω + s • Z ω)) hS.neg
+  rw [lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY hN, hesm, top_add]
 
 /-- **The score minimizes the denoising objective, and only the score does.** Under the
 hypotheses of `TauCeti.Probability.dsm_eq_esm_add`, a measurable `f` with `f(Y)` square integrable

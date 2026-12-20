@@ -282,6 +282,13 @@ theorem maurerCartanLiftEquiv_inv :
   refine LieEquiv.ext fun v ↦ (ofProd cΦ).symm.injective ?_
   simp [LieEquiv.one_eq_refl]
 
+/-- The lift of a Maurer–Cartan pair depends only on the pair: equal pairs have equal lifts. -/
+theorem maurerCartanLiftEquiv_congr {φ' : C ≃ₗ⁅R⁆ C} {θ' : C} (h' : IsMaurerCartanPair Φ φ' θ')
+    (hφ : φ = φ') (hθ : θ = θ') :
+    maurerCartanLiftEquiv hΦ hΦs h = maurerCartanLiftEquiv hΦ hΦs h' := by
+  subst hφ hθ
+  rfl
+
 /-- **Spectral flow.** For a central element `z` of `L`, such as a cocharacter of a torus acting on
 its Cartan subalgebra, the current `z t⁻¹` is central, and the lift of the pair `(1, z t⁻¹)` shifts
 the constant current `1 ⊗ y` by `-Φ(z, y) K`. For the level `κ = -Φ` this is the action
