@@ -81,6 +81,18 @@ theorem tupleEval_tprod (x : Fin n → WithConv (C →ₐ[O] S)) (c : Fin n → 
     tupleEval x (tprod O c) = ∏ i, (x i).ofConv (c i) :=
   productMap_tprod _ _
 
+/-- The evaluation at a tuple restricts to the point `x i` on the factor `i`. -/
+@[simp]
+theorem tupleEval_comp_singleAlgHom (x : Fin n → WithConv (C →ₐ[O] S)) (i : Fin n) :
+    (tupleEval x).comp (singleAlgHom (R := O) (A := fun _ : Fin n ↦ C) i) = (x i).ofConv :=
+  productMap_comp_singleAlgHom _ _
+
+-- `simp↓` applies this lemma before `singleAlgHom` unfolds to a pure tensor.
+@[simp↓]
+theorem tupleEval_singleAlgHom (x : Fin n → WithConv (C →ₐ[O] S)) (i : Fin n) (c : C) :
+    tupleEval x (singleAlgHom (R := O) (A := fun _ : Fin n ↦ C) i c) = (x i).ofConv c :=
+  AlgHom.congr_fun (tupleEval_comp_singleAlgHom x i) c
+
 /-- A map of coefficient algebras takes the value at a tuple to the value at the image tuple. -/
 theorem comp_tupleEval (φ : S →ₐ[O] T) (x : Fin n → WithConv (C →ₐ[O] S)) :
     φ.comp (tupleEval x) = tupleEval fun i ↦ AlgHom.mapValue φ (x i) := by
@@ -95,6 +107,11 @@ variable (O C n) in
 def univTuple (i : Fin n) : WithConv (C →ₐ[O] ⨂[O] _ : Fin n, C) :=
   toConv (singleAlgHom (R := O) (A := fun _ : Fin n ↦ C) i)
 
+/-- The algebra map of the universal point `i` is the inclusion of the factor `i`. -/
+theorem univTuple_ofConv (i : Fin n) :
+    (univTuple O C n i).ofConv = singleAlgHom (R := O) (A := fun _ : Fin n ↦ C) i :=
+  (rfl)
+
 /-- Evaluation at the universal tuple is the identity. -/
 @[simp]
 theorem tupleEval_univTuple : tupleEval (univTuple O C n) = AlgHom.id O _ := by
@@ -105,7 +122,7 @@ theorem tupleEval_univTuple : tupleEval (univTuple O C n) = AlgHom.id O _ := by
 @[simp]
 theorem tupleEval_comp_univTuple (x : Fin n → WithConv (C →ₐ[O] S)) (i : Fin n) :
     (tupleEval x).comp (univTuple O C n i).ofConv = (x i).ofConv := by
-  rw [univTuple, WithConv.ofConv_toConv, tupleEval, productMap_comp_singleAlgHom]
+  rw [univTuple_ofConv, tupleEval_comp_singleAlgHom]
 
 /-- Each tuple is the image of the universal tuple. The `simp` form is
 `TauCeti.HopfAlgebra.tupleEval_comp_univTuple`. -/
@@ -148,17 +165,13 @@ theorem tupleEval_conj {f : ⨂[O] _ : Fin n, C} (hf : f ∈ tupleInvariants O C
     rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, Algebra.TensorProduct.productMap_right,
       WithConv.toConv_ofConv]
   have hg' : AlgHom.mapValue φ (toConv Algebra.TensorProduct.includeRight)⁻¹ = g⁻¹ :=
-    WithConv.ofConv_injective (AlgHom.ext fun c ↦ by
-      rw [← hg, AlgHom.mapValue_apply, WithConv.algHom_inv_def, WithConv.algHom_inv_def,
-        AlgHom.mapValue_apply]
-      simp only [AlgHom.comp_apply, AlgHom.antipodeComp_apply])
+    (map_inv _ _).trans (congrArg _ hg)
   have hx (i : Fin n) : AlgHom.mapValue φ
       (AlgHom.mapValue Algebra.TensorProduct.includeLeft (univTuple O C n i)) = x i := by
-    rw [← mapValue_tupleEval_univTuple x i, ← hleft]
-    simp [AlgHom.comp_assoc]
+    rw [AlgHom.mapValue_mapValue, hleft, mapValue_tupleEval_univTuple]
   have h := congrArg φ ((AlgHom.mem_equalizer _ _ _).mp hf)
   rw [map_tupleEval] at h
-  simp only [map_mul, hg, hg', hx] at h
+  simp only [map_mul, hg', hg, hx] at h
   exact h.trans (AlgHom.congr_fun hleft f)
 
 /-- **Invariance over each coefficient algebra.** A function on `Hⁿ` is in `O[Hⁿ]^H` exactly when
@@ -258,7 +271,7 @@ theorem ofHom_conj (ρ : Γ →* WithConv (C →ₐ[O] A)) (g : WithConv (C →�
 
 /-- Change of the coefficients of a pseudocharacter. -/
 def map (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ B where
-  toAlgHom n := AlgHom.pi fun γ ↦ φ.comp ((Pi.evalAlgHom O _ γ).comp (Θ.toAlgHom n))
+  toAlgHom n := (φ.compLeft (Fin n → Γ)).comp (Θ.toAlgHom n)
   toAlgHom_reindexInvariants ζ f γ := congrArg φ (Θ.toAlgHom_reindexInvariants ζ f γ)
   toAlgHom_mergeInvariants f γ := congrArg φ (Θ.toAlgHom_mergeInvariants f γ)
 

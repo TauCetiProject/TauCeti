@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Algebraic operations on appended tuples
@@ -94,8 +95,8 @@ theorem mergeLast_castSucc (γ : Fin (n + 2) → M) (i : Fin n) :
 /-- The last entry is the product of the last two entries. -/
 @[simp]
 theorem mergeLast_last (γ : Fin (n + 2) → M) :
-    mergeLast γ (last n) = γ (last n).castSucc * γ (last (n + 1)) := by
-  rw [mergeLast, contractNth_apply_of_eq _ _ _ _ rfl, succ_last]
+    mergeLast γ (last n) = γ (last n).castSucc * γ (last (n + 1)) :=
+  contractNth_castSucc_last_apply_last (· * ·) γ
 
 /-- A multiplicative map commutes with `Fin.mergeLast`. -/
 theorem map_mergeLast [Mul N] [FunLike F M N] [MulHomClass F M N] (φ : F) (γ : Fin (n + 2) → M)
