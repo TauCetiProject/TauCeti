@@ -19,8 +19,7 @@ Letting the upper cutoff `b = M + N + 1 / 2` tend to `∞` in the finite half-in
 `TauCeti.riemannZeta_eq_sum_add_integral_sawtooth_natCast_add_half`, bounds
 `ζ(s) - (∑_{1 ≤ n ≤ N} n^(-s) + a^(1 - s) / (s - 1) + dirichletCutoffCorrection s a)` by
 `a^(-σ - 1) * dirichletCutoffErrorConstant σ (Im s / (2πa))` for `σ = Re s > 0`, `s ≠ 1` and a
-half-integer `a = N + 1 / 2 > |Im s| / (2π)`. Continuity in `Re s` at fixed `Im s` extends the
-bound to `Re s = 0`.
+half-integer `a = N + 1 / 2 > |Im s| / (2π)`. Continuity at fixed `Im s` covers `σ = 0`.
 
 ## Main results
 
