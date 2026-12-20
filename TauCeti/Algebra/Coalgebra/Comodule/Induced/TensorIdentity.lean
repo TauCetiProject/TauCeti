@@ -32,6 +32,8 @@ of the same form. Flatness of `M` is used only to keep the equalizer exact after
 * `TauCeti.Comodule.tensorInducedHom`: the morphism of `C`-comodules
   `M ⊗ Ind_f V → Ind_f (M ⊗ V)`.
 * `TauCeti.Comodule.tensorInducedEquiv`: the tensor identity as a linear equivalence.
+* `TauCeti.Comodule.tensorInducedIso`: the tensor identity as an isomorphism in
+  `ComoduleCat R C` when `C` is a Hopf algebra and `M` is flat.
 
 ## Main results
 
@@ -190,8 +192,9 @@ variable (M V)
 
 /-- **The comparison map of the tensor identity.** For a morphism `f : C → D` of bialgebras,
 a `C`-comodule `M` and a `D`-comodule `V`, it is the morphism of `C`-comodules
-`M ⊗ Ind_f V → Ind_f (M ⊗ V)` that corresponds to `id ⊗ ε` under Frobenius reciprocity. The factor
-`M` on the right is the corestriction along `f`. -/
+`M ⊗ Ind_f V → Ind_f (M ⊗ V)` that corresponds to `id_M ⊗ inducedEval` under Frobenius
+reciprocity (`inducedEquiv`), as shown by `inducedEval_tensorInducedHom`. The factor `M` on the
+right is the corestriction along `f`. -/
 def tensorInducedHom :
     letI : Comodule R D M := Corestrict f.toCoalgHom
     letI : Comodule R D (M ⊗[R] V) := tensor R D M V
