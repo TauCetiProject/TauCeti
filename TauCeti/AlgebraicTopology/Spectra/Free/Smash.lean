@@ -133,6 +133,7 @@ private lemma freeTensorι_desc
     (fun στ ↦ f ≫ Z.functor.map (στ.1 ⊗ₘ στ.2)) (𝟙 _) (𝟙 _)
   simp only [CategoryTheory.Functor.map_id, Category.comp_id, id_tensorHom_id] at h
   refine h.trans ?_
+  -- The identity is on `mk n ⊗ mk m`, definitionally `mk (n + m)` by `tensorObj`.
   erw [Z.functor.map_id, Category.comp_id]
 
 private lemma pair_fac (α : ((free n).obj K ⊗ (free m).obj L) ⟶ Z)
