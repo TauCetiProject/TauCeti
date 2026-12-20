@@ -57,11 +57,6 @@ then passes to the correspondence. Its isolation
 from the open subset injective, hence bijective between tangent spaces of the same dimension
 (`bijective_mfderiv_of_eventually_eq_markedLinePoint`), and so passes as well.
 
-## Main definitions
-
-* `TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval`: the evaluation of the pointed line
-  incidence correspondence at its three points.
-
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.contMDiffAt_of_eventually_eq_markedLinePoint`,
@@ -178,34 +173,6 @@ end Point
 
 section Evaluation
 
-variable (n) in
-/-- **The evaluation of the pointed line incidence correspondence** at its three points: a point
-`(W, x)` goes to `(x 0, x 1, x 2)`, read in `ℙ ℂ (Fin (n + 2) → ℂ)` through the biholomorphism
-`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`
-(`TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`). On the three-pointed lines it is
-the evaluation `TauCeti.markedLineEval` at their marked points
-(`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval_markedLinePoint`). -/
-noncomputable def pointedLineIncidenceEval (y : pointedLineIncidence n (Fin 3)) :
-    ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) :=
-  (homeomorphProjectivization (n + 1) (y.val.2 0), homeomorphProjectivization (n + 1) (y.val.2 1),
-    homeomorphProjectivization (n + 1) (y.val.2 2))
-
-/-- The evaluation of a point `(W, x)` of the incidence correspondence is `(x 0, x 1, x 2)`. -/
-theorem pointedLineIncidenceEval_apply (y : pointedLineIncidence n (Fin 3)) :
-    pointedLineIncidenceEval n y =
-      (homeomorphProjectivization (n + 1) (y.val.2 0),
-        homeomorphProjectivization (n + 1) (y.val.2 1),
-        homeomorphProjectivization (n + 1) (y.val.2 2)) :=
-  (rfl)
-
-/-- On a three-pointed line, the evaluation of the incidence correspondence is the evaluation at
-its marked points. -/
-@[simp]
-theorem pointedLineIncidenceEval_markedLinePoint (x : markedLineSpace ℂ (n + 1)) :
-    pointedLineIncidenceEval n ⟨markedLinePoint x, markedLinePoint_mem_pointedLineIncidence x⟩ =
-      markedLineEval ℂ (n + 1) x := by
-  simp [pointedLineIncidenceEval_apply]
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace H]
   {I : ModelWithCorners ℂ E H} [ChartedSpace H (pointedLineIncidence n (Fin 3))] {k : ℕ∞ω}
 
@@ -221,7 +188,7 @@ theorem contMDiff_pointedLineIncidenceEval
       fun y : pointedLineIncidence n (Fin 3) ↦ homeomorphProjectivization (n + 1) (y.val.2 i) :=
     (contMDiff_homeomorphProjectivization k).comp ((contMDiff_apply (i := i)).comp
       (contMDiff_snd.comp hι))
-  exact (h 0).prodMk ((h 1).prodMk (h 2))
+  exact ((h 0).prodMk ((h 1).prodMk (h 2))).congr pointedLineIncidenceEval_apply
 
 variable {g : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ) → pointedLineIncidence n (Fin 3)}
   {x₀ : markedLineSpace ℂ (n + 1)}
@@ -316,6 +283,7 @@ private theorem exists_eq_markedLinePointExt (hpq : p ≠ q)
       (hx₀ : Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1)),
       y = markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) ∧
         map f hf x = (markedLineEval ℂ (n + 1) (Projectivization.mk ℂ v₀ hv₀)).1 := by
+  rw [pointedLineIncidenceEval_apply] at hy
   obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
     y.property hy.1 hy.2.1 hy.2.2
   obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=

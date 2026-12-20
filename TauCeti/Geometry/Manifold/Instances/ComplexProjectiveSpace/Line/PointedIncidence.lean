@@ -84,6 +84,8 @@ orientation are not treated here; only that of its open stratum of three-pointed
 * `TauCeti.ComplexProjectiveSpace.markedLinePlane`: the plane of a three-pointed line.
 * `TauCeti.ComplexProjectiveSpace.markedLinePoint`: the point of the incidence correspondence of a
   three-pointed line.
+* `TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval`: the evaluation of the pointed line
+  incidence correspondence at its three points.
 
 ## Main results
 
@@ -590,6 +592,36 @@ theorem isOpenEmbedding_codRestrict_markedLinePoint :
     exact and_iff_right y.property
   rw [range_codRestrict, range_markedLinePoint, h]
   exact TauCeti.isOpen_setOf_injective.preimage (continuous_snd.comp continuous_subtypeVal)
+
+/-! ### The evaluation of the incidence correspondence -/
+
+variable (n) in
+/-- **The evaluation of the pointed line incidence correspondence** at its three points: a point
+`(W, x)` goes to `(x 0, x 1, x 2)`, read in `ℙ ℂ (Fin (n + 2) → ℂ)` through the biholomorphism
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`
+(`TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`). On the three-pointed lines it is
+the evaluation `TauCeti.markedLineEval` at their marked points
+(`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEval_markedLinePoint`). -/
+noncomputable def pointedLineIncidenceEval (y : pointedLineIncidence n (Fin 3)) :
+    ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) :=
+  (homeomorphProjectivization (n + 1) (y.val.2 0), homeomorphProjectivization (n + 1) (y.val.2 1),
+    homeomorphProjectivization (n + 1) (y.val.2 2))
+
+/-- The evaluation of a point `(W, x)` of the incidence correspondence is `(x 0, x 1, x 2)`. -/
+theorem pointedLineIncidenceEval_apply (y : pointedLineIncidence n (Fin 3)) :
+    pointedLineIncidenceEval n y =
+      (homeomorphProjectivization (n + 1) (y.val.2 0),
+        homeomorphProjectivization (n + 1) (y.val.2 1),
+        homeomorphProjectivization (n + 1) (y.val.2 2)) :=
+  (rfl)
+
+/-- On a three-pointed line, the evaluation of the incidence correspondence is the evaluation at
+its marked points. -/
+@[simp]
+theorem pointedLineIncidenceEval_markedLinePoint (x : markedLineSpace ℂ (n + 1)) :
+    pointedLineIncidenceEval n ⟨markedLinePoint x, markedLinePoint_mem_pointedLineIncidence x⟩ =
+      markedLineEval ℂ (n + 1) x := by
+  simp [pointedLineIncidenceEval_apply]
 
 end MarkedLine
 
