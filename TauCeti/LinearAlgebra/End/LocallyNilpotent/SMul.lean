@@ -9,14 +9,14 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Module.Defs
 
 /-!
-# Vectors killed by a power of a ring element
+# Vectors killed by a power of an element
 
-For a semiring `A` acting on `M` and `z ∈ A`, this file records closure properties of the set of
-vectors killed by some power of `z`, the set on which `z` acts locally nilpotently. It is closed
-under addition (`exists_pow_smul_add_eq_zero`), and under every element commuting with `z`
-(`exists_pow_smul_smul_eq_zero_of_commute`), in particular under the scalars of an algebra
-structure on `A` (`exists_pow_smul_algebraMap_smul_eq_zero`). These are the elementwise versions,
-for the action of a single ring element, of the endomorphism statements in
+For a monoid `A` acting distributively on an additive monoid `M` and `z ∈ A`, this file records
+closure properties of the set of vectors killed by some power of `z`, the set on which `z` acts
+locally nilpotently. It is closed under addition (`exists_pow_smul_add_eq_zero`), and under every
+element commuting with `z` (`exists_pow_smul_smul_eq_zero_of_commute`), in particular under the
+scalars of an algebra structure on `A` (`exists_pow_smul_algebraMap_smul_eq_zero`). These are the
+elementwise versions, for the action of a single element, of the endomorphism statements in
 `TauCeti/LinearAlgebra/End/LocallyNilpotent.lean`.
 
 ## Main results
@@ -30,7 +30,7 @@ public section
 
 namespace TauCeti
 
-variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
+variable {A M : Type*} [Monoid A] [AddMonoid M] [DistribMulAction A M]
 
 /-- The vectors killed by a power of `z` are closed under addition. -/
 theorem exists_pow_smul_add_eq_zero {z : A} {x y : M} (hx : ∃ n : ℕ, z ^ n • x = 0)
@@ -49,7 +49,8 @@ theorem exists_pow_smul_smul_eq_zero_of_commute {z w : A} (h : Commute z w) {x :
   exact ⟨n, by rw [← mul_smul, (h.pow_left n).eq, mul_smul, hn, smul_zero]⟩
 
 /-- The vectors killed by a power of `z` are closed under the scalars `algebraMap R A c`. -/
-theorem exists_pow_smul_algebraMap_smul_eq_zero {R : Type*} [CommSemiring R] [Algebra R A]
+theorem exists_pow_smul_algebraMap_smul_eq_zero {A M : Type*} [Semiring A] [AddCommMonoid M]
+    [Module A M] {R : Type*} [CommSemiring R] [Algebra R A]
     {z : A} (c : R) {x : M} (hx : ∃ n : ℕ, z ^ n • x = 0) :
     ∃ n : ℕ, z ^ n • algebraMap R A c • x = 0 :=
   exists_pow_smul_smul_eq_zero_of_commute (Algebra.commutes c z).symm hx
