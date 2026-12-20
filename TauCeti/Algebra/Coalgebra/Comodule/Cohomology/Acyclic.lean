@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Injective
 import Mathlib.Algebra.Group.Ext
 
 /-!
@@ -16,13 +15,11 @@ import Mathlib.Algebra.Group.Ext
 
 Cofree comodules have no positive-degree Hochschild cohomology, by the counit contracting
 homotopy. An injective comodule is a retract of its cofree comodule, hence is acyclic too.
-The theorem `isZero_cohomology_succ_corestrict_of_bijective` proves that restriction of
-an injective along `f` is acyclic when `(g ⊗ f) ∘ Δ` is bijective.
 No flatness is required for these vanishing results.
 
 ## References
 
-* J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.7, 4.12, 4.14–4.16, 5.13.
+* J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.7, 4.14–4.16.
 -/
 
 public section
@@ -61,21 +58,5 @@ its coaction embeds it as a direct summand of the cofree comodule on its underly
 theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H) [Injective X]
     (n : ℕ) : IsZero (cohomology R H X (n + 1)) := by
   exact isZero_cohomology_succ_retract_cofree R H X X (ComoduleCat.retractCofree.{u, v, w} X) n
-
-universe y z
-open scoped TensorProduct
-
-/-- Let `(g ⊗ f) ∘ Δ : C → W ⊗ D` be bijective. An injective `C`-comodule has no Hochschild
-cohomology over `D` in positive degree. -/
-theorem isZero_cohomology_succ_corestrict_of_bijective {k : Type u} [CommRing k] {C : Type v}
-    [AddCommMonoid C] [Module k C] [Coalgebra k C] {D : Type w} [Semiring D] [Bialgebra k D]
-    {W : Type z} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
-    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
-    (V : ComoduleCat.{u, v, max v w y z} k C) [Injective V] (n : ℕ) :
-    IsZero (cohomology.{u, w, max v w y z} k D ((ComoduleCat.corestrict f).obj V) (n + 1)) := by
-  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
-  exact isZero_cohomology_succ_retract_cofree.{u, w, max v y z} k D
-    ((ComoduleCat.corestrict f).obj V) (V ⊗[k] W)
-    (ComoduleCat.corestrictRetractCofree.{u, v, w, y, z} h V) n
 
 end TauCeti.Comodule.Cohomology

@@ -12,6 +12,9 @@ public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 /-!
 # Enough injectives for comodules over a flat coalgebra
 
+Over a commutative semiring, `TauCeti.ComoduleCat.retractCofree` exhibits an injective
+comodule as a retract of its cofree comodule without a flatness assumption.
+
 Over a commutative ring, the category of comodules over a flat coalgebra has enough
 injectives. The exact faithful forgetful functor has the cofree functor as right adjoint.
 Consequently a cofree comodule on an injective module is injective, and an injective
