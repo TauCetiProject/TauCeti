@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Kernel
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.DetLine
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing.DetLine
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.BandChart.DetLine
 import TauCeti.Analysis.Fredholm.DeterminantLine.Surjective
 import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Normed.Operator.Prod

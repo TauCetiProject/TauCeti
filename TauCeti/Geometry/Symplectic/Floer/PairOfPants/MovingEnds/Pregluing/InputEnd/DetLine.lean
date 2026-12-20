@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd
-public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing.DetLine
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.BandChart.DetLine
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
