@@ -16,8 +16,8 @@ A power of any element acts centrally on the finite inertia image. If the degree
 that element generates the entire degree image, the same power centralizes the Weil action.
 The argument uses the conjugation action on the finite inertia image. Moreover, two elements of
 the same degree, such as two Frobenius lifts, act with a common nonzero power: by the pigeonhole
-principle on the finite inertia image. Hence, in characteristic zero, Frobenius semisimplicity can
-be tested on one element of nonzero degree
+principle on the finite inertia image. Hence, in characteristic zero, Frobenius semisimplicity of
+a finite-dimensional parameter can be tested on one element of nonzero degree
 (`TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_iff_isSemisimple_r`).
 
 ## References
@@ -115,7 +115,7 @@ theorem isFrobeniusSemisimple_iff_isSemisimple_r [CharZero E] [FiniteDimensional
   rw [isFrobeniusSemisimple_def]
   refine ⟨fun h ↦ ?_, fun h w hw ↦ ?_⟩
   · by_cases h0 : deg Φ = 1
-    · -- An inertia element has finite order.
+    · -- The image of an inertia element has finite order.
       obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI (h0.trans (map_one deg).symm)
       rw [map_one, one_pow] at hpow
       exact Module.End.isSemisimple_of_pow_eq_one (Nat.cast_ne_zero.2 hn) hpow
