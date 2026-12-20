@@ -23,7 +23,9 @@ from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
-2-morphisms.
+2-morphisms. When a 2-hom type is subsingleton, `PrelaxFunctor.map₂_comp_map₂` identifies the
+composite of two mapped 2-morphisms with the image of any 2-morphism sharing their source and
+target.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -83,6 +85,14 @@ theorem map₂_inv_eq_of_hom (F : PrelaxFunctor B C) {a b : B} {f g : a ⟶ b}
   subst hu hv
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hhom ⊢
   exact congrArg Iso.inv (Iso.ext hhom : F.map₂Iso i = j)
+
+/-- When `f ⟶ h` is subsingleton (for instance in a locally discrete bicategory), a prelax functor
+sends a composite of two `2`-morphisms `f ⟶ g ⟶ h` to the image of any `2`-morphism `f ⟶ h`. -/
+@[reassoc]
+lemma map₂_comp_map₂ (F : PrelaxFunctor B C) {a b : B} {f g h : a ⟶ b} [Subsingleton (f ⟶ h)]
+    (η : f ⟶ g) (θ : g ⟶ h) (ι : f ⟶ h) :
+    F.map₂ η ≫ F.map₂ θ = F.map₂ ι := by
+  rw [← F.map₂_comp, Subsingleton.elim (η ≫ θ) ι]
 
 section Strict
 
