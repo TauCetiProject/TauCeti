@@ -50,9 +50,6 @@ coefficients. In the coefficientwise topology, this factor also equals its multi
 
 ## Main results
 
-* `PowerSeries.coeff_expand_invOneSubPow_zpow_natCast`: for a positive weight `m`, the
-  coefficient of degree `n` in `expand m _ ↑(invOneSubPow R 1 ^ (d : ℤ))` is
-  `Nat.multichoose d (n / m)` when `m ∣ n`, and zero otherwise, over any commutative ring.
 * `PowerSeries.one_add_tsum_eq_expand_invOneSubPow_zpow_natCast`: the same factor equals
   its multichoose series in the coefficientwise topology, for a commutative ring with
   a Hausdorff topology.
@@ -120,19 +117,6 @@ theorem expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow (r : ℕ) (hr : r
     expand r hr (↑(invOneSubPow R 1 ^ (k : ℤ)) : R⟦X⟧) * (1 - X ^ r) ^ k = 1 := by
   rw [← expand_invOneSubPow_zpow_neg_natCast r hr k, ← map_mul, ← Units.val_mul, ← zpow_add,
     add_neg_cancel, zpow_zero, Units.val_one, map_one]
-
-/-- The coefficient of `expand m ((1 - X)^(-d))` is a multichoose coefficient at multiples
-of its positive weight, and zero at every other degree. -/
-theorem coeff_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R]
-    (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.expand m hm
-        (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) =
-      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
-  have hu : (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
-      ↑(PowerSeries.invOneSubPow R d) := by
-    simp only [zpow_natCast, PowerSeries.invOneSubPow_eq_inv_one_sub_pow, pow_one]
-  rw [hu, PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
-  simp only [PowerSeries.coeff_mk]
 
 /-- `(1 - X ^ r) ^ (-k)` is `1` modulo `X ^ r`. -/
 theorem X_pow_dvd_expand_invOneSubPow_zpow_sub_one (r : ℕ) (hr : r ≠ 0) (k : ℤ) :
@@ -520,10 +504,15 @@ theorem one_add_tsum_eq_expand_invOneSubPow_zpow_natCast (R : Type*) [CommRing R
       (PowerSeries.X : PowerSeries R) ^ (m * (j + 1))) :=
     Nat.Partition.summable_genFun_term'
       (fun _ l => (Nat.multichoose d l : R)) hm
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
   ext n
   rw [map_add,
     hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
+    PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
   split_ifs with hmn
   · rcases hmn with ⟨k, rfl⟩
     cases k with
@@ -554,9 +543,14 @@ theorem hasNaturalCoefficients_expand_invOneSubPow_zpow_natCast (R : Type*) [Com
     (d m : ℕ) (hm : m ≠ 0) :
     HasNaturalCoefficients (PowerSeries.expand m hm
       (↑(PowerSeries.invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R)) := by
+  have hu : (↑(invOneSubPow R 1 ^ (d : ℤ)) : PowerSeries R) =
+      ↑(invOneSubPow R d) := by
+    simp only [zpow_natCast, invOneSubPow_eq_inv_one_sub_pow, pow_one]
+  rw [hu]
   apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
   intro n
-  rw [PowerSeries.coeff_expand_invOneSubPow_zpow_natCast]
+  rw [PowerSeries.coeff_expand, ← PowerSeries.mk_multichoose_eq_invOneSubPow R d,
+    PowerSeries.coeff_mk]
   split_ifs
   · exact ⟨Nat.multichoose d (n / m), rfl⟩
   · exact ⟨0, by simp⟩
