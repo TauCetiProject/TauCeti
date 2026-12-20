@@ -43,7 +43,12 @@ attribute [local instance] Comodule.cofree
 with induction followed by the derived functors of invariants on `C`-comodules. -/
 noncomputable def rightDerivedInducedFixedIso
     [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms]
-    (n : ℕ) :=
+    (n : ℕ) :
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
+    (ComoduleCat.fixedFunctor.{u, w, max u v w y} R D).rightDerived n ≅
+      ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom ⋙
+        (ComoduleCat.fixedFunctor R C).rightDerived n :=
   -- Instance search cannot infer the remaining universe from a maximum.
   let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
   let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
@@ -114,7 +119,9 @@ theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
     (ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom)
     (ComoduleCat.fixedFunctor R C)
     (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm V
+  rw [cohomologyInducedIso_hom, Category.assoc, Category.assoc]
   exact CategoryTheory.CommSq.comp_eq_comp_of_epi
+    (p := (f.rightDerivedInducedFixedIso.{u, v, w, y} 0).app V)
     (e := (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V)
     ⟨hP⟩ _ _ _ _ hD hC
 

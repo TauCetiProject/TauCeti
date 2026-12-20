@@ -57,13 +57,12 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
 /-- If `t` is epi, the square commutes, and `z` and `z'` retract `t ≫ r.hom` and
-`t' ≫ r'.hom` respectively, then `(r'.symm ≪≫ p.symm ≪≫ r).hom ≫ z = z' ≫ e.hom`. -/
+`t' ≫ r'.hom` respectively, then `r'.inv ≫ p.inv ≫ r.hom ≫ z = z' ≫ e.hom`. -/
 theorem comp_eq_comp_of_epi {A : Type*} [Category* A]
     {X X' Y Y' Z Z' : A} {t : X ⟶ Y} [Epi t] {t' : X' ⟶ Y'} {p : Y ≅ Y'} {e : X' ≅ X}
     (hp : CommSq t e.inv p.hom t') (r : Y ≅ Z) (r' : Y' ≅ Z') (z : Z ⟶ X) (z' : Z' ⟶ X')
     (h : t ≫ r.hom ≫ z = 𝟙 X) (h' : t' ≫ r'.hom ≫ z' = 𝟙 X') :
-    (r'.symm ≪≫ p.symm ≪≫ r).hom ≫ z = z' ≫ e.hom := by
-  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
+    r'.inv ≫ p.inv ≫ r.hom ≫ z = z' ≫ e.hom := by
   rw [Iso.inv_comp_eq, Iso.inv_comp_eq, ← cancel_epi t, h, reassoc_of% hp.w, reassoc_of% h',
     Iso.inv_hom_id]
 
