@@ -56,8 +56,7 @@ section MulMap
 variable {A : Type*} [Group A] {χ : Γ →* MulAut A}
 
 /-- The crossed cocycle `γ ↦ u (τ γ) * c γ`, for a crossed cocycle `τ` with values in a group `A`
-and a homomorphism `u : A → H` that is equivariant for the action twisted by `c`. It is the inverse
-of division by `c` from `TauCeti.GroupTheory.CrossedCocycle.Twist`, applied to `u ∘ τ`. -/
+and a homomorphism `u : A → H` that is equivariant for the action twisted by `c`. -/
 def mulMap (c : CrossedCocycle α) (u : A →* H) (hu : ∀ γ a, u (χ γ a) = c.twistAction γ (u a))
     (τ : CrossedCocycle χ) : CrossedCocycle α :=
   c.divEquiv.symm (τ.map u hu)
@@ -65,8 +64,7 @@ def mulMap (c : CrossedCocycle α) (u : A →* H) (hu : ∀ γ a, u (χ γ a) = 
 variable (c : CrossedCocycle α) (u : A →* H) (hu : ∀ γ a, u (χ γ a) = c.twistAction γ (u a))
   (τ : CrossedCocycle χ)
 
-/-- The operation is the inverse of the bijection `TauCeti.CrossedCocycle.divEquiv`, applied to the
-image of `τ` under `u`. -/
+/-- The defining formula for multiplying the image of `τ` by `c`. -/
 theorem mulMap_def : c.mulMap u hu τ = c.divEquiv.symm (τ.map u hu) :=
   (rfl)
 
