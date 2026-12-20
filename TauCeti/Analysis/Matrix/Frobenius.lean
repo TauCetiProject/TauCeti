@@ -6,7 +6,6 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.Normed
-public import Mathlib.Data.Matrix.Composition
 public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
@@ -113,8 +112,6 @@ and the inner product together.
   of the squared norms of the rectangular blocks of a product-indexed matrix.
 * `Matrix.frobenius_norm_submatrix_equiv` — reindexing rows and columns along equivalences
   preserves the Frobenius norm.
-* `Matrix.frobenius_norm_sq_comp` — the squared Frobenius norm of a flattened block matrix
-  `Matrix.comp I J K L E M` is the sum of the squared Frobenius norms of its blocks.
 * `Matrix.frobenius_norm_sq_eq_sum_normSq` — the squared complex Frobenius norm is the sum of
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` and `Matrix.frobenius_norm_conj_unitary` — conjugation
@@ -279,13 +276,6 @@ theorem frobenius_norm_submatrix_equiv [SeminormedAddCommGroup E] {m' n' : Type*
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), frobenius_norm_sq_eq_sum_norm_sq,
     frobenius_norm_sq_eq_sum_norm_sq]
   exact Fintype.sum_equiv eₘ _ _ fun i ↦ Fintype.sum_equiv eₙ _ _ fun j ↦ rfl
-
-/-- The squared Frobenius norm of a flattened block matrix `Matrix.comp I J K L E M` is the sum
-of the squared Frobenius norms of its blocks `M i j`. -/
-theorem frobenius_norm_sq_comp [SeminormedAddCommGroup E] {K L : Type*} [Fintype K] [Fintype L]
-    (M : Matrix m n (Matrix K L E)) :
-    ‖comp m n K L E M‖ ^ 2 = ∑ i, ∑ j, ‖M i j‖ ^ 2 :=
-  frobenius_norm_sq_eq_sum_submatrix_prod _
 
 /-- **The bilinear form of a matrix is bounded by its Frobenius norm**:
 `|v* H w| ≤ ‖v‖ ‖H‖ ‖w‖`, for the Euclidean norms of `v` and `w`. -/

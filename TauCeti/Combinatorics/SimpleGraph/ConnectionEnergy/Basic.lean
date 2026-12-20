@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Basic
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.Composition
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.Analysis.Matrix.Frobenius
+public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Data.Matrix.Composition
 
 /-!
@@ -62,7 +64,7 @@ public section
 noncomputable section
 
 open Matrix
-open scoped Matrix Matrix.Norms.Frobenius
+open scoped Matrix Matrix.Norms.Frobenius TauCeti.SelfAdjointMatrix
 
 namespace TauCeti
 
@@ -113,18 +115,17 @@ theorem connectionMatrix_zero_right [AddZeroClass α] (D : V → Matrix n n α) 
 theorem connectionMatrix_add [AddCommMonoid α] (D D' : V → Matrix n n α)
     (A A' : Matrix V V (Matrix n n α)) :
     connectionMatrix (D + D') (A + A') = connectionMatrix D A + connectionMatrix D' A' := by
-  ext ⟨a, i⟩ ⟨b, j⟩
-  simp only [connectionMatrix_apply, Matrix.add_apply, Pi.add_apply]
-  split_ifs <;> abel
+  rw [connectionMatrix, connectionMatrix, connectionMatrix, blockDiagonal_add,
+    add_add_add_comm]
+  rfl
 
 /-- The connection matrix of the negated field and links is the negated connection matrix. -/
 @[simp]
 theorem connectionMatrix_neg [AddCommGroup α] (D : V → Matrix n n α)
     (A : Matrix V V (Matrix n n α)) :
     connectionMatrix (-D) (-A) = -connectionMatrix D A := by
-  ext ⟨a, i⟩ ⟨b, j⟩
-  simp only [connectionMatrix_apply, Matrix.neg_apply, Pi.neg_apply]
-  split_ifs <;> abel
+  rw [connectionMatrix, connectionMatrix, blockDiagonal_neg, neg_add]
+  rfl
 
 /-- The connection matrix is subtractive in the field and the links together. -/
 @[simp]
@@ -180,8 +181,8 @@ of its blocks. -/
 theorem frobenius_norm_sq_connectionMatrix [SeminormedAddCommGroup α] (D : V → Matrix n n α)
     (A : Matrix V V (Matrix n n α)) :
     ‖connectionMatrix D A‖ ^ 2 = ∑ i, ∑ j, ‖(diagonal D + A) i j‖ ^ 2 := by
-  rw [connectionMatrix_eq_reindex_comp, reindex_apply, frobenius_norm_submatrix_equiv,
-    frobenius_norm_sq_comp]
+  rw [connectionMatrix_eq_reindex_comp, reindex_apply, frobenius_norm_submatrix_equiv]
+  exact frobenius_norm_sq_eq_sum_submatrix_prod _
 
 end Assembly
 
@@ -288,32 +289,28 @@ theorem norm_mul_add_mul (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) (X Y 
   exact UnitaryGroup.frobenius_norm_mul_right ⟨A i j, hA.mem_unitaryGroup h⟩ _
 
 /-- Transport along the edge `i ~ j`, `X ↦ A i j * X * (A i j)ᴴ`, as a real-linear isometric
-equivalence of the Hermitian `n × n` matrices with the Frobenius norm. Its inverse is transport
-along `j ~ i` (`SimpleGraph.IsLinkFamily.transport_symm`). -/
+equivalence of the Hermitian `n × n` matrices with the Frobenius norm: the unitary conjugation
+`Matrix.UnitaryGroup.selfAdjointConj` by the link. Its inverse is transport along `j ~ i`
+(`SimpleGraph.IsLinkFamily.transport_symm`). -/
 def transport (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
-    selfAdjoint (Matrix n n 𝕜) ≃ₗᵢ[ℝ] selfAdjoint (Matrix n n 𝕜) where
-  toFun X := ⟨A i j * X * (A i j)ᴴ, IsSelfAdjoint.conjugate X.property _⟩
-  invFun X := ⟨A j i * X * (A j i)ᴴ, IsSelfAdjoint.conjugate X.property _⟩
-  map_add' X Y := Subtype.ext <| by
-    simp only [AddMemClass.coe_add, Matrix.mul_add, Matrix.add_mul]
-  map_smul' r X := Subtype.ext <| by
-    simp only [selfAdjoint.val_smul, Matrix.mul_smul, Matrix.smul_mul, RingHom.id_apply]
-  left_inv X := Subtype.ext <| hA.conj_swap_conj h X
-  right_inv X := Subtype.ext <| hA.conj_swap_conj h.symm X
-  norm_map' X := hA.norm_conj h X
+    selfAdjoint.submodule ℝ (Matrix n n 𝕜) ≃ₗᵢ[ℝ] selfAdjoint.submodule ℝ (Matrix n n 𝕜) :=
+  UnitaryGroup.selfAdjointConj ⟨A i j, hA.mem_unitaryGroup h⟩
 
 /-- Transport along an edge conjugates by the link. -/
 @[simp]
 theorem coe_transport_apply (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j)
-    (X : selfAdjoint (Matrix n n 𝕜)) :
+    (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
     (hA.transport h X : Matrix n n 𝕜) = A i j * X * (A i j)ᴴ :=
-  (rfl)
+  UnitaryGroup.coe_selfAdjointConj_apply _ X
 
 /-- The inverse of transport along `i ~ j` is transport along `j ~ i`. -/
 @[simp]
 theorem transport_symm (hA : G.IsLinkFamily A) {i j : V} (h : G.Adj i j) :
     (hA.transport h).symm = hA.transport h.symm :=
-  (rfl)
+  LinearIsometryEquiv.ext fun X ↦ Subtype.ext <| by
+    refine (UnitaryGroup.coe_selfAdjointConj_symm_apply _ X).trans ?_
+    rw [coe_transport_apply, hA.apply_swap i j, conjTranspose_neg, conjTranspose_conjTranspose,
+      neg_mul, neg_mul_neg]
 
 end IsLinkFamily
 
