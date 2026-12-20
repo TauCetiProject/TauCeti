@@ -23,13 +23,15 @@ quotient with the reduced zero locus of this prime.
 
 public section
 
-open AlgebraicGeometry CategoryTheory ProjectiveSpectrum
+open AlgebraicGeometry CategoryTheory ProjectiveSpectrum TauCeti.AlgebraicGeometry
 
 universe u
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+open _root_.MvPolynomial
+
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable {σ T : Type*}
 
@@ -78,11 +80,11 @@ variable (σ K : Type u) [CommRing K]
 subscheme by its homogeneous relations. -/
 theorem isIntegral_subscheme_ker_projι_homogeneousRelations {A : Type*}
     [CommSemiring A] [Algebra K A] [NoZeroDivisors A] {B : σ → A} (hB : B ≠ 0) :
-    AlgebraicGeometry.IsIntegral (homogeneousRelations K B).projι.ker.subscheme := by
+    _root_.AlgebraicGeometry.IsIntegral (homogeneousRelations K B).projι.ker.subscheme := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hB
   have : Nontrivial A := ⟨B i, 0, hi⟩
   rw [HomogeneousIdeal.ker_projι]
   exact isIntegral_subscheme_projectiveVanishingIdeal _ _
     (not_irrelevant_le_homogeneousRelations hB)
 
-end MvPolynomial
+end TauCeti.MvPolynomial

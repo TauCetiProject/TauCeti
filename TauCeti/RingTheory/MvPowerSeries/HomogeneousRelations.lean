@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Relations
 public import Mathlib.RingTheory.MvPowerSeries.Basic
-public import TauCeti.RingTheory.MvPolynomial.Relations
+public import TauCeti.RingTheory.MvPolynomial.Map
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -24,13 +24,16 @@ with projective scalar extension, including any extension of fields.
 
 public section
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+open _root_.MvPolynomial
+
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable {σ τ : Type*}
 
-variable {R : Type*} [CommRing R] (S : Type*) [CommRing S] [Algebra R S] (B : σ → MvPowerSeries τ R)
+variable {R : Type*} [CommRing R] (S : Type*) [CommRing S] [Algebra R S]
+  (B : σ → MvPowerSeries τ R)
 
 private noncomputable def relationCoeffs :
     MvPolynomial σ R →ₗ[R] (ℕ × (τ →₀ ℕ) → R) :=
@@ -74,4 +77,4 @@ theorem map_homogeneousRelations_mvPowerSeries [Module.Projective R S] :
   map_ideal_of_linear_equations _ _ (relationCoeffs_map S B)
     (mem_iff_relationCoeffs B) (mem_iff_relationCoeffs _)
 
-end MvPolynomial
+end TauCeti.MvPolynomial

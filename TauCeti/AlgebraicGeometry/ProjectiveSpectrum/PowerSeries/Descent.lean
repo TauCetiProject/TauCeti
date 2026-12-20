@@ -27,13 +27,14 @@ For finitely many coordinates this closure has the dimension of the ground-field
 public section
 
 open AlgebraicGeometry CategoryTheory MvPolynomial ProjectiveSpectrum Topology
+open TauCeti.MvPolynomial TauCeti.AlgebraicGeometry
 open AlgebraicGeometry.Scheme.IdealSheafData
 
 universe u
 
 namespace TauCeti.Huber
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable {σ K F : Type u} [Field K]
   [NontriviallyNormedField F] [CompleteSpace F] [Algebra K F]
@@ -63,7 +64,7 @@ include hU hs in
 over the ground field. -/
 theorem weightedEvalImageIdeal_eq_projectiveVanishingIdeal :
     weightedEvalImageIdeal B hn = projectiveVanishingIdeal (homogeneousSubmodule σ F)
-      ((homogeneousRelations K B).toIdeal.map (MvPolynomial.map (algebraMap K F))) := by
+      ((homogeneousRelations K B).toIdeal.map (_root_.MvPolynomial.map (algebraMap K F))) := by
   rw [weightedEvalImageIdeal_def, projectiveVanishingIdeal_def]
   refine congrArg Scheme.IdealSheafData.vanishingIdeal (TopologicalSpace.Closeds.ext ?_)
   rw [TopologicalSpace.Closeds.coe_closure, coe_projectiveZeroLocus]
@@ -72,7 +73,7 @@ theorem weightedEvalImageIdeal_eq_projectiveVanishingIdeal :
 include hU hs in
 /-- The projective closure of the convergent image is integral. -/
 theorem isIntegral_subscheme_weightedEvalImageIdeal :
-    AlgebraicGeometry.IsIntegral (weightedEvalImageIdeal B hn).subscheme :=
+    _root_.AlgebraicGeometry.IsIntegral (weightedEvalImageIdeal B hn).subscheme :=
   isIntegral_subscheme_vanishingIdeal
     (isIrreducible_range_projectivePoint_weightedEval hU B hs hn).closure
 
@@ -84,7 +85,7 @@ theorem comap_projectiveCoeffMap_ker_projι_homogeneousRelations :
       weightedEvalImageIdeal B hn := by
   let J := homogeneousRelations F (fun i ↦ MvPowerSeries.map (algebraMap K F) (B i))
   have hJ : J.toIdeal =
-      (homogeneousRelations K B).toIdeal.map (MvPolynomial.map (algebraMap K F)) :=
+      (homogeneousRelations K B).toIdeal.map (_root_.MvPolynomial.map (algebraMap K F)) :=
     (map_homogeneousRelations_mvPowerSeries F B).symm
   rw [comap_projectiveCoeffMap_ker_projι σ K F _ J hJ, HomogeneousIdeal.ker_projι,
     weightedEvalImageIdeal_eq_projectiveVanishingIdeal hU B hs hn, hJ]

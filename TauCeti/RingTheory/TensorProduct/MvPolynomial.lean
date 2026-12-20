@@ -9,13 +9,11 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.TensorProduct.IsIntegral
 
 /-!
@@ -44,8 +42,6 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 ## Main declarations
 
 * `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
-* `MvPolynomial.isBaseChange_quotientMap_mapAlgHom` identifies the quotient by extended equations
-  with the base change of the original quotient.
 * `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
   scalar extensions on arbitrary tensors.
 * `MvPolynomial.algebraTensorAlgEquiv_sum_tmul_pow_mul_pow`: the binomial expansion of
@@ -81,20 +77,6 @@ theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A
   rw [hmap]
   exact Algebra.IsPushout.out (R := R) (S := A) (R' := MvPolynomial σ R) (S' := MvPolynomial σ A)
 
-/-- The quotient of a multivariate polynomial ring by an extended ideal realizes base change
-of the original quotient along the coefficient homomorphism. -/
-theorem isBaseChange_quotientMap_mapAlgHom {R S σ : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] (I : Ideal (MvPolynomial σ R)) (J : Ideal (MvPolynomial σ S))
-    (hJ : J = I.map (map (algebraMap R S))) :
-    IsBaseChange S (Ideal.quotientMapₐ (I := I) J (mapAlgHom (Algebra.ofId R S))
-      (by rw [hJ]; exact Ideal.le_comap_map)).toLinearMap := by
-  subst J
-  refine IsBaseChange.of_equiv (I.tensorQuotientMvPolynomialEquiv (B := S)).toLinearEquiv
-    fun x ↦ ?_
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [AlgEquiv.toLinearEquiv_apply, Ideal.tensorQuotientMvPolynomialEquiv_tmul, one_smul,
-    AlgHom.toLinearMap_apply, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk,
-    mapAlgHom_apply, Algebra.toRingHom_ofId]
 
 section LinearMap
 

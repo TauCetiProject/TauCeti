@@ -49,7 +49,8 @@ theorem MvPowerSeries.eq_zero_of_weightedEval_eventuallyEq_zero
   have hc : Summable fun a ↦ ‖c a‖ * (‖x‖₊ : ℝ) ^ (∑ i, a i) := by
     simp only [coe_nnNorm]
     exact (summable_congr hterm).mp (e.symm.summable_iff.mpr (hball hxB))
-  have h0 : (fun z : Fin k → 𝕜 ↦ ∑' a : Fin k → ℕ, (∏ i, z i ^ a i) • c a) =ᶠ[𝓝 0] 0 := by
+  have h0 : (fun z : Fin k → 𝕜 ↦ ∑' a : Fin k → ℕ, (∏ i, z i ^ a i) • c a)
+      =ᶠ[𝓝 0] 0 := by
     filter_upwards [hz] with z h
     simpa only [weightedEval_eq_tsum_prod_pow_smul, RingHom.id_apply, c, e] using h
   apply MvPowerSeries.ext

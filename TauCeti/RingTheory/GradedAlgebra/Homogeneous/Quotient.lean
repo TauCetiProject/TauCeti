@@ -109,7 +109,8 @@ noncomputable instance (I : HomogeneousIdeal 𝒜) : GradedAlgebra I.quotientGra
 
 /-- The quotient homomorphism sends each graded piece to the corresponding
 piece of the grading on the quotient. -/
-noncomputable def quotientGradingMk (I : HomogeneousIdeal 𝒜) : 𝒜 →+*ᵍ I.quotientGrading where
+noncomputable def quotientGradingMk (I : HomogeneousIdeal 𝒜) :
+    𝒜 →+*ᵍ I.quotientGrading where
   toRingHom := Ideal.Quotient.mk I.toIdeal
   map_mem h := TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ h
 
@@ -158,7 +159,8 @@ theorem toRingHom_quotientGradingMap (I : HomogeneousIdeal 𝒜) (J : Homogeneou
 
 /-- The descended graded homomorphism commutes with the graded quotient homomorphisms. -/
 theorem quotientGradingMap_comp_quotientGradingMk (I : HomogeneousIdeal 𝒜)
-    (J : HomogeneousIdeal ℬ) (f : 𝒜 →+*ᵍ ℬ) (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) :
+    (J : HomogeneousIdeal ℬ) (f : 𝒜 →+*ᵍ ℬ)
+    (h : I.toIdeal ≤ J.toIdeal.comap f.toRingHom) :
     (I.quotientGradingMap J f h).comp I.quotientGradingMk = J.quotientGradingMk.comp f := by
   apply GradedRingHom.ext
   intro x

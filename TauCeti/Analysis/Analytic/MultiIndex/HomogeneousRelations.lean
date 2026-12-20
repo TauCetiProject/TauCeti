@@ -31,9 +31,11 @@ open Topology Filter TauCeti.Huber
 
 variable {k : ℕ} {σ 𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+open _root_.MvPolynomial
+
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable {U : Set (Fin k → 𝕜)} (hU : U ∈ 𝓝 0)
   (F : σ → MvPowerSeries (Fin k) 𝕜)
@@ -75,7 +77,8 @@ omit hf in
 extending the formal ideal of relations over the field of definition. -/
 theorem map_homogeneousRelations_weightedEval {K : Type*} [Field K] [Algebra K 𝕜]
     (B : σ → MvPowerSeries (Fin k) K)
-    (hs : ∀ z ∈ U, ∀ i, Summable fun d ↦ ‖weightedEvalTerm (algebraMap K 𝕜) z (B i) d‖) :
+    (hs : ∀ z ∈ U, ∀ i,
+      Summable fun d ↦ ‖weightedEvalTerm (algebraMap K 𝕜) z (B i) d‖) :
     (homogeneousRelations K B).toIdeal.map (map (algebraMap K 𝕜)) =
       (homogeneousRelations 𝕜
         (fun i (z : U) ↦ weightedEval (algebraMap K 𝕜) z.val (B i))).toIdeal := by
@@ -87,4 +90,4 @@ theorem map_homogeneousRelations_weightedEval {K : Type*} [Field K] [Algebra K �
   rw [← homogeneousRelations_weightedEval hU G hG]
   simp only [G, weightedEval_map, RingHom.id_comp]
 
-end MvPolynomial
+end TauCeti.MvPolynomial

@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.ZeroLocus
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ZeroLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Scalar extension of projective zero loci
@@ -29,29 +29,29 @@ open AlgebraicGeometry CategoryTheory ProjectiveSpectrum TauCeti.AlgebraicGeomet
 
 universe u
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+open _root_.MvPolynomial
+
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 section
 
 variable (σ K L : Type u) [CommRing K] [CommRing L] [Algebra K L]
-
-/-- The algebra homomorphism assembled from the graded map is the named coefficient map. -/
-private theorem gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom :
-    ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
-       commutes' := gradedCoeffMap_commutes σ K L } : MvPolynomial σ K →ₐ[K] MvPolynomial σ L) =
-      gradedCoeffMapAlgHom σ K L :=
-  AlgHom.ext fun p ↦ (gradedCoeffMapAlgHom_apply σ K L p).symm
 
 /-- The projection on projective spaces from scalar extension. -/
 noncomputable def projectiveCoeffMap :
     Proj (homogeneousSubmodule σ L) ⟶ Proj (homogeneousSubmodule σ K) :=
   Proj.map (gradedCoeffMap σ K L)
     (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange (homogeneousSubmodule σ K)
-      (gradedCoeffMap σ K L) (gradedCoeffMap_commutes σ K L) (by
-        rw [gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom]
-        exact isBaseChange_gradedCoeffMapAlgHom σ K L))
+      (gradedCoeffMap σ K L) (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L))
+
+/-- Coefficient extension on projective spaces is induced by the graded coefficient map. -/
+theorem projectiveCoeffMap_def :
+    projectiveCoeffMap σ K L = Proj.map (gradedCoeffMap σ K L)
+      (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange (homogeneousSubmodule σ K)
+        (gradedCoeffMap σ K L) (gradedCoeffMap_commutes σ K L)
+        (isBaseChange_gradedCoeffMap σ K L)) := (rfl)
 
 /-- The projection from scalar extension contracts the homogeneous prime of a point. -/
 @[simp]
@@ -60,7 +60,7 @@ theorem projectiveCoeffMap_asHomogeneousIdeal
     (projectiveCoeffMap σ K L x :
       ProjectiveSpectrum (homogeneousSubmodule σ K)).asHomogeneousIdeal =
       x.asHomogeneousIdeal.comap (gradedCoeffMap σ K L) := by
-  rw [projectiveCoeffMap, Proj.map_asHomogeneousIdeal]
+  rw [projectiveCoeffMap_def, Proj.map_asHomogeneousIdeal]
 
 /-- Polynomial projective space commutes with scalar extension. -/
 theorem isPullback_projectiveCoeffMap :
@@ -68,16 +68,14 @@ theorem isPullback_projectiveCoeffMap :
       (Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
   Proj.isPullback_map_of_isBaseChange (homogeneousSubmodule σ K) (gradedCoeffMap σ K L)
-    (gradedCoeffMap_commutes σ K L) (by
-      rw [gradedCoeffMap_mk_eq_gradedCoeffMapAlgHom]
-      exact isBaseChange_gradedCoeffMapAlgHom σ K L)
+    (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L)
 
 /-- The projective zero locus of the extended equations is the inverse image as a closed set. -/
 theorem preimage_projectiveCoeffMap_projectiveZeroLocus (I : Ideal (MvPolynomial σ K)) :
     (projectiveZeroLocus (homogeneousSubmodule σ K) I).preimage
       (projectiveCoeffMap σ K L).continuous =
       projectiveZeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
-  rw [projectiveCoeffMap]
+  rw [projectiveCoeffMap_def]
   simpa only [toRingHom_gradedCoeffMap] using
     Proj.preimage_map_projectiveZeroLocus (gradedCoeffMap σ K L) _ I
 
@@ -116,7 +114,7 @@ theorem comap_projectiveCoeffMap_ker_projι
     (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange I.quotientGrading q hqR hbc)
   have hsq : π ≫ I.projι = J.projι ≫ projectiveCoeffMap σ K L := by
     dsimp only [π]
-    rw [HomogeneousIdeal.projι_def, HomogeneousIdeal.projι_def, projectiveCoeffMap,
+    rw [HomogeneousIdeal.projι_def, HomogeneousIdeal.projι_def, projectiveCoeffMap_def,
       ← Proj.map_comp, ← Proj.map_comp]
     apply Proj.map_congr
     exact I.quotientGradingMap_comp_quotientGradingMk J (gradedCoeffMap σ K L) hle
@@ -151,4 +149,4 @@ theorem topologicalKrullDim_projectiveVanishingIdeal_map_algebraMap [Finite σ]
     ← topologicalKrullDim_range_of_isPreimmersion (J.comap π).subschemeι,
     Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.range_subschemeι, hs]
 
-end MvPolynomial
+end TauCeti.MvPolynomial

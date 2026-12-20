@@ -30,7 +30,8 @@ theorem summable_norm_weightedEvalTerm_mul
     Summable fun d ↦ ‖weightedEvalTerm φ z (f * g) d‖ := by
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) ?_
     (summable_sum_mul_antidiagonal_of_summable_mul
-      (f := fun d ↦ ‖weightedEvalTerm φ z f d‖) (g := fun d ↦ ‖weightedEvalTerm φ z g d‖)
+      (f := fun d ↦ ‖weightedEvalTerm φ z f d‖)
+      (g := fun d ↦ ‖weightedEvalTerm φ z g d‖)
       (hf.mul_of_nonneg hg (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)))
   intro d
   rw [weightedEvalTerm_def, MvPowerSeries.coeff_mul, map_sum, Finset.sum_mul]

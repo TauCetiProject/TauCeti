@@ -352,7 +352,7 @@ end MvPolynomial.IsHomogeneous
 
 namespace TauCeti
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 variable {σ R : Type*} [CommSemiring R]
 
@@ -366,13 +366,13 @@ theorem eval_coe_homogeneousSubmodule_eq_sum [Fintype σ] [DecidableEq σ] {n : 
 
 end TauCeti
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-variable {σ R : Type*}
+open _root_.MvPolynomial
 
 section CoefficientMap
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable (σ K L : Type*) [CommSemiring K] [CommSemiring L] [Algebra K L]
 
@@ -396,35 +396,29 @@ theorem gradedCoeffMap_commutes (r : K) :
     gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
   map_C (algebraMap K L) r
 
-/-- The algebra homomorphism underlying the graded coefficient-extension map. -/
-noncomputable def gradedCoeffMapAlgHom : MvPolynomial σ K →ₐ[K] MvPolynomial σ L where
-  toRingHom := (gradedCoeffMap σ K L).toRingHom
-  commutes' := gradedCoeffMap_commutes σ K L
-
-@[simp]
-theorem gradedCoeffMapAlgHom_apply (p : MvPolynomial σ K) :
-    gradedCoeffMapAlgHom σ K L p = gradedCoeffMap σ K L p := (rfl)
-
-/-- The algebra homomorphism and the graded map have the same underlying ring homomorphism. -/
-@[simp]
-theorem coe_gradedCoeffMapAlgHom :
-    (gradedCoeffMapAlgHom σ K L : MvPolynomial σ K →+* MvPolynomial σ L) =
-      (gradedCoeffMap σ K L).toRingHom := (rfl)
-
-/-- The algebra homomorphism underlying graded coefficient extension is the usual polynomial
-coefficient homomorphism. -/
-theorem gradedCoeffMapAlgHom_eq_mapAlgHom :
-    gradedCoeffMapAlgHom σ K L = mapAlgHom (Algebra.ofId K L) :=
-  AlgHom.ext fun p ↦ gradedCoeffMap_apply σ K L p
-
-/-- The algebra homomorphism underlying graded coefficient extension realizes base change of
-multivariate polynomials along the coefficient homomorphism. -/
-theorem isBaseChange_gradedCoeffMapAlgHom :
-    IsBaseChange L (gradedCoeffMapAlgHom σ K L).toLinearMap := by
-  rw [gradedCoeffMapAlgHom_eq_mapAlgHom]
-  exact isBaseChange_mapAlgHom σ K L
+/-- The graded coefficient extension, viewed as an algebra homomorphism, realizes base change. -/
+theorem isBaseChange_gradedCoeffMap :
+    IsBaseChange L ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
+      commutes' := gradedCoeffMap_commutes σ K L } :
+        MvPolynomial σ K →ₐ[K] MvPolynomial σ L).toLinearMap := by
+  have h : mapAlgHom (Algebra.ofId K L) =
+      ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
+        commutes' := gradedCoeffMap_commutes σ K L } :
+          MvPolynomial σ K →ₐ[K] MvPolynomial σ L) := by
+    apply AlgHom.ext
+    intro p
+    simpa only [mapAlgHom_apply, Algebra.toRingHom_ofId] using
+      (gradedCoeffMap_apply σ K L p).symm
+  rw [← h]
+  exact _root_.MvPolynomial.isBaseChange_mapAlgHom σ K L
 
 end CoefficientMap
+
+end TauCeti.MvPolynomial
+
+namespace MvPolynomial
+
+variable {σ R : Type*}
 
 section CommSemiring
 
@@ -822,7 +816,7 @@ end MvPolynomial
 
 namespace TauCeti
 
-open MvPolynomial
+open _root_.MvPolynomial
 
 /-- The `n`-th power of a linear form is homogeneous of degree `n`. -/
 theorem sum_smul_X_pow_mem_homogeneousSubmodule {σ R : Type*} [Fintype σ] [CommSemiring R]

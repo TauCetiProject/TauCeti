@@ -19,9 +19,11 @@ in a domain gives a relevant homogeneous prime.
 
 public section
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
-attribute [local instance] MvPolynomial.gradedAlgebra
+open _root_.MvPolynomial
+
+attribute [local instance] _root_.MvPolynomial.gradedAlgebra
 
 variable {σ A : Type*}
 
@@ -37,7 +39,8 @@ noncomputable def homogeneousRelations (B : σ → A) :
 variable {R}
 
 /-- For a homogeneous form the single evaluation equation suffices. -/
-theorem IsHomogeneous.mem_homogeneousRelations_iff {p : MvPolynomial σ R} {n : ℕ}
+theorem _root_.MvPolynomial.IsHomogeneous.mem_homogeneousRelations_iff
+    {p : MvPolynomial σ R} {n : ℕ}
     (hp : p.IsHomogeneous n) (B : σ → A) :
     p ∈ (homogeneousRelations R B).toIdeal ↔ MvPolynomial.aeval B p = 0 :=
   ⟨fun h ↦ Ideal.toIdeal_homogeneousCore_le _ _ h,
@@ -60,7 +63,8 @@ theorem homogeneousRelations_eq_span (B : σ → A) :
   · intro p hp
     rw [← sum_homogeneousComponent p]
     exact Ideal.sum_mem _ fun n _ ↦ Ideal.subset_span
-      ⟨⟨n, homogeneousComponent_isHomogeneous n p⟩, (mem_homogeneousRelations_iff B p).mp hp n⟩
+      ⟨⟨n, homogeneousComponent_isHomogeneous n p⟩,
+        (mem_homogeneousRelations_iff B p).mp hp n⟩
   · apply Ideal.span_le.mpr
     rintro p ⟨⟨n, hp⟩, h⟩
     exact (hp.mem_homogeneousRelations_iff B).mpr h
@@ -84,4 +88,4 @@ instance homogeneousRelations_isPrime (R : Type*) [CommRing R] [CommSemiring A]
     (homogeneousRelations R B).toIdeal.IsPrime :=
   (RingHom.ker_isPrime _).homogeneousCore
 
-end MvPolynomial
+end TauCeti.MvPolynomial

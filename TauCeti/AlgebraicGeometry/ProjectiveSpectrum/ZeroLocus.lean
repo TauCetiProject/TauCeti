@@ -38,7 +38,9 @@ theorem ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime {A σ : Type*}
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_singleton] at hc
   exact hc
 
-namespace AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
 
 variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
   (𝒜 : ℕ → σ) [GradedRing 𝒜]
@@ -77,7 +79,9 @@ theorem isIntegral_subscheme_projectiveVanishingIdeal
   rw [coe_projectiveZeroLocus]
   exact ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime I hI
 
-end AlgebraicGeometry
+end TauCeti.AlgebraicGeometry
+
+open TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Proj
 
