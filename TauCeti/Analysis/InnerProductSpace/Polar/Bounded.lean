@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -199,43 +198,27 @@ theorem polarFactor_comp_adjoint_polarFactor_of_denseRange (hT : DenseRange T) :
     Submodule.dense_iff_topologicalClosure_eq_top.mp (by rw [LinearMap.coe_range]; exact hT)
   simp [polarFactor_comp_adjoint_polarFactor, h, Submodule.starProjection_top']
 
-/-- The polar factor restricted to its initial and final spaces. -/
-private def polarFactorRestrict : T.kerᗮ →ₗᵢ[𝕜] T.range.topologicalClosure :=
+/-- The polar factor identifies the orthogonal complement of the kernel with the closure
+of the range, even when the operator is neither injective nor of dense range. -/
+def polarFactorEquiv : T.kerᗮ ≃ₗᵢ[𝕜] T.range.topologicalClosure :=
   let i : T.kerᗮ →ₗᵢ[𝕜] F :=
     ⟨T.polarFactor.toLinearMap.domRestrict T.kerᗮ, fun x ↦ by
       rw [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, ← Submodule.norm_coe x]
       exact T.norm_polarFactor_apply x.property⟩
-  i.codRestrict T.range.topologicalClosure fun x ↦ by
+  have h : i.toLinearMap.range = T.range.topologicalClosure := by
     rw [← T.range_polarFactor]
-    simp only [i, LinearIsometry.coe_mk, LinearMap.domRestrict_apply]
-    exact LinearMap.mem_range_self T.polarFactor.toLinearMap x
-
-@[simp]
-private theorem coe_polarFactorRestrict_apply (x : T.kerᗮ) :
-    (T.polarFactorRestrict x : F) = T.polarFactor x := by
-  simp only [polarFactorRestrict, LinearIsometry.coe_codRestrict_apply, LinearIsometry.coe_mk,
-    LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe]
-
-/-- On the final space the adjoint supplies a preimage in the initial space. -/
-private theorem surjective_polarFactorRestrict : Function.Surjective T.polarFactorRestrict := by
-  intro y
-  have h : (T.polarFactor†) y ∈ T.kerᗮ := by
-    rw [← T.ker_polarFactor]
-    exact T.polarFactor.adjoint_apply_mem_orthogonal_ker y
-  refine ⟨⟨(T.polarFactor†) y, h⟩, Subtype.ext ?_⟩
-  rw [coe_polarFactorRestrict_apply, Subtype.coe_mk, ← comp_apply,
-    polarFactor_comp_adjoint_polarFactor, Submodule.starProjection_eq_self_iff.mpr y.property]
-
-/-- The polar factor identifies the orthogonal complement of the kernel with the closure
-of the range, even when the operator is neither injective nor of dense range. -/
-def polarFactorEquiv : T.kerᗮ ≃ₗᵢ[𝕜] T.range.topologicalClosure :=
-  LinearIsometryEquiv.ofSurjective T.polarFactorRestrict T.surjective_polarFactorRestrict
+    simp only [i, LinearMap.range_domRestrict, Submodule.map_eq_range_iff, ker_polarFactor]
+    exact T.ker.isCompl_orthogonal.symm.codisjoint
+  i.equivRange.trans (LinearIsometryEquiv.ofEq _ _ h)
 
 /-- On the initial space the restricted equivalence acts by the polar factor. -/
 @[simp]
 theorem coe_polarFactorEquiv_apply (x : T.kerᗮ) :
     (T.polarFactorEquiv x : F) = T.polarFactor x := by
-  simp [polarFactorEquiv]
+  simp only [polarFactorEquiv, LinearIsometryEquiv.trans_apply,
+    LinearIsometryEquiv.coe_ofEq_apply]
+  rw [LinearIsometry.equivRange_apply_coe]
+  simp only [LinearIsometry.coe_mk, LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe]
 
 /-- On the final space the inverse acts by the adjoint of the polar factor. -/
 @[simp]
