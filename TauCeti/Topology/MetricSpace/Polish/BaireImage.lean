@@ -41,6 +41,7 @@ private noncomputable def fsScheme : List ℕ → {F : Set X // IsGδ Fᶜ}
       (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length)
     ⟨Classical.choose h a, (Classical.choose_spec h).1 a⟩
 
+omit [Nonempty X] in
 /-- The recursive scheme retains the complete partition specification at each node. -/
 private theorem fsScheme_spec (l : List ℕ) :
     (∀ a, closure (fsScheme (X := X) (a :: l)).val ⊆ (fsScheme l).val) ∧
