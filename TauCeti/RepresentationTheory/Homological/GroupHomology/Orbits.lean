@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectSums
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
-public import TauCeti.RepresentationTheory.Rep.PermutationCoproduct
+public import TauCeti.RepresentationTheory.Rep.Permutation.Coproduct
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.GroupTheory.GroupAction.Hom
 
