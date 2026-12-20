@@ -347,9 +347,7 @@ theorem toWeilDivisor_toCartierDivisor_vanishingIdeal_closure_singleton [IsNoeth
   have h : Scheme.CartierDivisor.ofEffectiveCartier hη = hη.toCartierDivisor :=
     hη.eq_toCartierDivisor fun V _ b hb hVb ↦
       Scheme.CartierDivisor.ofEffectiveCartier_restrict hη V
-        (Scheme.isSMulRegular_iff_germToFunctionField_ne_zero.mpr
-          ((map_ne_zero_iff _ (X.germToFunctionField_injective V.val)).mpr hb)) hVb
-        (Units.val_mk0 _).symm
+        (IsSMulRegular.of_ne_zero hb) hVb (Units.val_mk0 _).symm
   rw [← h,
     Scheme.CartierDivisor.toWeilDivisor_ofEffectiveCartier_vanishingIdeal_closure_singleton,
     WeilDivisor.single_eq_zsmul_ofPoint, one_smul]
