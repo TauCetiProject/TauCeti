@@ -14,9 +14,10 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Primitive
 For `d : PositiveDegrees N` and a positive grading `ℒ`, the Lie inclusion descends to finite cutoffs
 (`truncatedLieToU`) and extends to a Lie homomorphism `completedLieToU` landing in the completed
 primitives of the first completed ideal, whose range consists of the elements with finite-order Lie
-representatives (`mem_range_completedLieToU_iff`). Over a commutative rational algebra,
-`completedLieToU` is injective and identifies `d.completedLie ℒ` bijectively with the completed
-primitive elements of the first completed ideal (`completedPrimitiveEquiv`).
+representatives (`mem_range_completedLieToU_iff`). Both maps are injective whenever the canonical
+Lie inclusion is injective. Over a commutative rational algebra, `completedLieToU` identifies
+`d.completedLie ℒ` bijectively with the completed primitive elements of the first completed ideal
+(`completedPrimitiveEquiv`).
 
 ## Attribution
 
@@ -202,28 +203,29 @@ theorem mem_range_completedLieToU_iff (u : (F).completion) :
   exact sub_eq_zero.mpr (ι_component_eq_of_representatives d ℒ u a ha _ k n
     (Int.self_le_toNat _) (by omega))
 
-section Rational
-
-variable [Algebra ℚ R]
-
-/-- Over a commutative rational algebra, the finite canonical Lie map is injective, without a
-freeness hypothesis. -/
-theorem truncatedLieToU_injective (k : ℕ) : Function.Injective (truncatedLieToU d ℒ k) := by
+/-- The finite canonical Lie map is injective if the original Lie inclusion is injective. -/
+theorem truncatedLieToU_injective (hι : Function.Injective (ι R : L → U)) (k : ℕ) :
+    Function.Injective (truncatedLieToU d ℒ k) := by
   refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
   obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
   rw [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
   have ha : a ∈ DirectSum.degreeTail ℒ d.degree (k + 1) := by
-    rw [← comap_degreeFiltration_ι ℒ d.degree hneg (ι_injective_of_rat R L) (k + 1),
+    rw [← comap_degreeFiltration_ι ℒ d.degree hneg hι (k + 1),
       Submodule.mem_comap, Submodule.restrictScalars_mem]
     exact hx
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr ((d.mem_degreeIdeal_iff ℒ).mpr fun n hn =>
     (DirectSum.mem_degreeTail_iff ℒ d.degree).mp ha n (by omega))
 
-/-- Over a commutative rational algebra, the completed canonical Lie map is injective. -/
-theorem completedLieToU_injective : Function.Injective (completedLieToU d ℒ) := fun x y hxy =>
+/-- The completed canonical Lie map is injective if the original Lie inclusion is injective. -/
+theorem completedLieToU_injective (hι : Function.Injective (ι R : L → U)) :
+    Function.Injective (completedLieToU d ℒ) := fun x y hxy =>
   LieIdeal.completion_ext (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) fun k =>
-    truncatedLieToU_injective d ℒ k <| by
+    truncatedLieToU_injective d ℒ hι k <| by
       simpa only [projection_completedLieToU] using congrArg ((F).projection k) hxy
+
+section Rational
+
+variable [Algebra ℚ R]
 
 /-- Over a commutative rational algebra, the completed primitive elements of the degree-completed
 enveloping algebra are precisely the canonical images of completed Lie elements. -/
@@ -246,7 +248,7 @@ noncomputable def completedPrimitiveEquiv :
   Equiv.ofBijective
     (fun x => ⟨⟨completedLieToU d ℒ x, completedLieToU_mem_completionIdeal_one d ℒ x⟩,
       isCompletedPrimitive_completedLieToU d ℒ x⟩)
-    ⟨fun _ _ hxy => completedLieToU_injective d ℒ
+    ⟨fun _ _ hxy => completedLieToU_injective d ℒ (ι_injective_of_rat R L)
         (congrArg (fun p => (p.val : (F).completion)) hxy),
       fun p => by
         obtain ⟨x, hx⟩ := (mem_range_completedLieToU_iff_isCompletedPrimitive d ℒ p.val).mpr

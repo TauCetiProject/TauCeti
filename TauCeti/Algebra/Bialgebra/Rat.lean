@@ -19,7 +19,7 @@ namespace TauCeti
 
 /-- A rational algebra structure on a bialgebra induces one on its base by the counit. -/
 @[instance_reducible]
-noncomputable def Bialgebra.algebraRatOfCounit (R H : Type*) [CommRing R] [Ring H]
+noncomputable def Bialgebra.algebraRatOfCounit (R H : Type*) [CommSemiring R] [Semiring H]
     [Bialgebra R H] [Algebra ℚ H] : Algebra ℚ R :=
   ((Bialgebra.counitAlgHom R H : H →+* R).comp (algebraMap ℚ H)).toAlgebra
 

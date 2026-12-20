@@ -165,7 +165,7 @@ theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGr
   let _ : Algebra ℚ R := TauCeti.Bialgebra.algebraRatOfCounit R U
   intro g h hgh
   apply (d.completedBCHExp ℒ).symm.injective
-  apply completedLieToU_injective d ℒ
+  apply completedLieToU_injective d ℒ (ι_injective_of_rat R L)
   rw [← completedLog_completedBCHToGroupLike, ← completedLog_completedBCHToGroupLike, hgh]
 
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
