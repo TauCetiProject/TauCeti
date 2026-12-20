@@ -33,8 +33,8 @@ namespace Valuation
 
 variable {K Γ L Δ : Type*} [Field K] [Field L] [LinearOrderedCommGroupWithZero Γ]
   [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ) (w : Valuation L Δ)
-  [v.IsRankOneDiscrete] [w.IsRankOneDiscrete] [v.HasExtension w]
-  [Module.Finite v.valuationSubring w.valuationSubring] [CharZero K] [FiniteDimensional K L]
+  [v.IsRankOneDiscrete] [v.HasExtension w]
+  [Module.Finite v.valuationSubring w.valuationSubring] [CharZero K]
 
 local notation "d" => multiplicity (maximalIdeal w.valuationSubring)
   (differentIdeal v.valuationSubring w.valuationSubring)
@@ -43,22 +43,31 @@ local notation "e" => w.ramificationIdx K
 /-- The different and rounding bound for the trace, expressed as the sum of the normalized
 trace and extension-degree valuations. -/
 theorem normalizedRealAddVal_add_different_le_normalizedTrace_add (x : L) :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
     w.normalizedRealAddVal x + d ≤
       w.normalizedRealAddVal (algebraMap K L (Module.finrank K L : K)) +
         w.normalizedRealAddVal (algebraMap K L (Algebra.normalizedTrace K L x)) +
           (e - 1 : ℕ) := by
+  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   rw [← AddValuation.map_mul, ← map_mul,
     ← TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace]
   exact Valuation.normalizedRealAddVal_add_different_le_trace_add v w x
 
 /-- For nonzero normalized trace, the different and rounding bound is an inequality between
 discrete orders in `ℤ`. -/
-theorem ord_add_different_le_normalizedTrace_add {x : L}
-    (ht : Algebra.normalizedTrace K L x ≠ 0) :
-    Valuation.ord w.discreteNormalization x + (d : ℤ) ≤
-      Valuation.ord w.discreteNormalization (algebraMap K L (Module.finrank K L : K)) +
-        Valuation.ord w.discreteNormalization (algebraMap K L (Algebra.normalizedTrace K L x)) +
-          (e - 1 : ℕ) := by
+theorem ord_add_different_le_normalizedTrace_add {x : L} :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+    Algebra.normalizedTrace K L x ≠ 0 →
+      Valuation.ord w.discreteNormalization x + (d : ℤ) ≤
+        Valuation.ord w.discreteNormalization (algebraMap K L (Module.finrank K L : K)) +
+          Valuation.ord w.discreteNormalization (algebraMap K L (Algebra.normalizedTrace K L x)) +
+            (e - 1 : ℕ) := by
+  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  intro ht
   have hx : x ≠ 0 := fun h ↦ ht (h ▸ map_zero _)
   have hv := normalizedRealAddVal_add_different_le_normalizedTrace_add v w x
   have hD : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.mpr Module.finrank_pos.ne'
@@ -71,10 +80,15 @@ theorem ord_add_different_le_normalizedTrace_add {x : L}
 /-- If the valuation of a scalar absorbs the loss in the normalized trace, multiplying by that
 scalar makes the normalized trace nonexpanding. This uses the different and full rounding loss
 for discrete valuation extensions of characteristic zero. -/
-theorem mul_normalizedTrace_le_of_different_loss (c : K)
-    (h : w.normalizedRealAddVal (algebraMap K L (Module.finrank K L : K)) + (e - 1 : ℕ) ≤
-      (d : WithTop ℝ) + w.normalizedRealAddVal (algebraMap K L c)) (x : L) :
-    w (algebraMap K L (c * Algebra.normalizedTrace K L x)) ≤ w x := by
+theorem mul_normalizedTrace_le_of_different_loss (c : K) :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+    w.normalizedRealAddVal (algebraMap K L (Module.finrank K L : K)) + (e - 1 : ℕ) ≤
+      (d : WithTop ℝ) + w.normalizedRealAddVal (algebraMap K L c) →
+      ∀ x : L, w (algebraMap K L (c * Algebra.normalizedTrace K L x)) ≤ w x := by
+  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  intro h x
   have hv := normalizedRealAddVal_add_different_le_normalizedTrace_add v w x
   rw [← w.normalizedRealAddVal_le_normalizedRealAddVal_iff, map_mul, AddValuation.map_mul]
   apply (WithTop.add_le_add_iff_right (z := (d : WithTop ℝ)) (by simp)).mp

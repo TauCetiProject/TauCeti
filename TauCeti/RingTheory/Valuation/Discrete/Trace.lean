@@ -8,7 +8,8 @@ module
 public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 public import TauCeti.RingTheory.DedekindDomain.Different.FractionalTrace
 public import TauCeti.RingTheory.Valuation.ValuationSubring
-import TauCeti.RingTheory.Valuation.FractionalIdeal
+public import TauCeti.RingTheory.Valuation.FiniteExtension
+public import TauCeti.RingTheory.Valuation.Discrete.FractionalIdeal
 
 /-!
 # Trace preimages for rank-one discrete valuations
@@ -23,8 +24,6 @@ The additive estimate also holds for inseparable extensions because their trace 
 
 ## Main results
 
-* `Valuation.mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal`: membership in fractional
-  powers of the maximal ideal is equivalent to an integer-normalized valuation bound.
 * `Valuation.exists_trace_eq_iff_le_normalizedRealAddVal`: the exact valuation criterion for
   trace preimages in finite separable extensions.
 * `Valuation.normalizedRealAddVal_add_different_le_trace_add`: the additive trace bound with
@@ -45,25 +44,10 @@ namespace Valuation
 variable {K Γ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
   (v : Valuation K Γ) [v.IsRankOneDiscrete]
 
-/-- Membership in a fractional power of the maximal ideal is equivalent to a lower bound
-on the integer-normalized additive valuation, with zero allowed. -/
-theorem mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal {x : K} {n : ℤ} :
-    x ∈ (maximalIdeal v.valuationSubring : FractionalIdeal v.valuationSubring⁰ K) ^ n ↔
-      ((n : ℝ) : WithTop ℝ) ≤ v.normalizedRealAddVal x := by
-  obtain ⟨π, hπ⟩ := exists_isUniformizer_of_isCyclic_of_nontrivial v
-  have hP : (maximalIdeal v.valuationSubring : FractionalIdeal v.valuationSubring⁰ K) ^ n =
-      spanSingleton v.valuationSubring⁰ ((π : K) ^ n) := by
-    rw [hπ.is_generator, coeIdeal_span_singleton, ValuationSubring.algebraMap_apply,
-      map_zpow₀]
-  have hpow : v.normalizedRealAddVal ((π : K) ^ n) = ((n : ℝ) : WithTop ℝ) :=
-    v.normalizedRealAddVal_eq_intCast_iff.mpr (by rw [map_zpow₀, hπ.val])
-  rw [hP, ← hpow, v.normalizedRealAddVal_le_normalizedRealAddVal_iff,
-    ← FractionalIdeal.spanSingleton_le_iff_mem, v.spanSingleton_le_spanSingleton_iff_valuation_le]
-
 section Trace
 
 variable {L Δ : Type*} [Field L] [LinearOrderedCommGroupWithZero Δ]
-  [Algebra K L] (w : Valuation L Δ) [w.IsRankOneDiscrete] [v.HasExtension w]
+  [Algebra K L] (w : Valuation L Δ) [v.HasExtension w]
   [Module.Finite v.valuationSubring w.valuationSubring]
 
 local notation "d" => multiplicity (maximalIdeal w.valuationSubring)
@@ -73,9 +57,13 @@ local notation "e" => w.ramificationIdx K
 /-- An element of the base has an exact trace preimage with an assigned lower valuation
 bound if and only if its own valuation is at least the rounded trace-ideal exponent. -/
 theorem exists_trace_eq_iff_le_normalizedRealAddVal [Algebra.IsSeparable K L] (m : ℤ) (y : K) :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
     (∃ x : L, ((m : ℝ) : WithTop ℝ) ≤ w.normalizedRealAddVal x ∧
       Algebra.trace K L x = y) ↔
       (((((m + d) / e : ℤ) : ℝ) : WithTop ℝ)) ≤ v.normalizedRealAddVal y := by
+  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   simp only [← mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal]
   rw [← FractionalIdeal.mem_trace (A := v.valuationSubring),
     TauCeti.trace_maximalIdeal_zpow, ramificationIdx_eq_ideal_ramificationIdx v w]
@@ -83,8 +71,12 @@ theorem exists_trace_eq_iff_le_normalizedRealAddVal [Algebra.IsSeparable K L] (m
 /-- In the extension's integer normalization a trace gains at least the different exponent
 with a rounding loss of at most the ramification index minus one. -/
 theorem normalizedRealAddVal_add_different_le_trace_add (x : L) :
+    haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+    haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
     w.normalizedRealAddVal x + d ≤
       w.normalizedRealAddVal (algebraMap K L (Algebra.trace K L x)) + (e - 1 : ℕ) := by
+  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   rcases eq_or_ne (Algebra.trace K L x) 0 with ht | ht
   · simp [ht]
   have : Algebra.IsSeparable K L := by

@@ -176,9 +176,11 @@ private theorem le_one_of_spectralValuation_le_one {Γ₀ : Type*}
   have hc : (NormedField.valuation (K := K)).valuationSubring ≤
       w.valuationSubring.comap (algebraMap K L) := by
     intro c hc
+    rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff]
     -- The norm valuation subring and `Valued.integer K` have the same carrier.
     change c ∈ Valued.integer K at hc
     exact hw c (Valued.integer.mem_iff_norm_le_one.mp hc)
+  rw [← Valuation.mem_valuationSubring_iff]
   exact ((NormedField.valuation (K := K)).valuationSubring.isIntegral_iff_forall_comap_le.mp hi)
     w.valuationSubring hc
 
