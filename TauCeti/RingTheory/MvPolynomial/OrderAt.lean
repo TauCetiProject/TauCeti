@@ -59,6 +59,14 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   exactly at the zeros of `p`.
 * `MvPolynomial.orderAt_mul`: over a domain, the order of a product is the sum of the orders.
 * `MvPolynomial.orderAt_eq_of_associated`: associated polynomials have the same order.
+* `MvPolynomial.le_orderAt_pderiv`, `MvPolynomial.le_orderAt_iterate_pderiv`: a partial
+  derivative lowers the order at a point by at most one, over any commutative semiring.
+* `MvPolynomial.eval_iterate_pderiv_eq_zero_of_lt_orderAt`: an iterated partial derivative of
+  length less than the order of `p` at `a` vanishes at `a`.
+* `MvPolynomial.orderAt_eq_of_eval_iterate_pderiv_ne_zero`: if `p` has order at least `k` at
+  `a` and `∂ᵏp/∂Xᵢᵏ` does not vanish there, then `p` has order exactly `k`.
+* `MvPolynomial.orderAt_iterate_pderiv_eq_one`: if `p` has order at least `k + 1` at `a` and
+  `∂ᵏ⁺¹p/∂Xᵢᵏ⁺¹` does not vanish there, then `∂ᵏp/∂Xᵢᵏ` has order exactly one at `a`.
 * `MvPolynomial.succ_le_orderAt_iff`: `p` has order at least `n + 1` at `a` if and only if
   `p` vanishes at `a` and every partial derivative of `p` has order at least `n` there.
 * `MvPolynomial.le_orderAt_iff_eval_foldl_pderiv`: the order is at least `n` if and only if
@@ -729,6 +737,49 @@ theorem natCast_le_orderAt_elim_zero_iff (p : MvPolynomial (Option σ) R) (a : �
   by_cases hq : q < d
   · exact h hq
   · simp [Nat.sub_eq_zero_of_le (not_lt.mp hq)]
+
+/-- A partial derivative lowers the order at a point by at most one. -/
+theorem le_orderAt_pderiv {n : ℕ∞} (h : n + 1 ≤ p.orderAt a) (i : σ) :
+    n ≤ (pderiv i p).orderAt a := by
+  rw [orderAt_def] at h ⊢
+  rw [← pderiv_taylor, ← MvPowerSeries.pderiv_coe]
+  exact MvPowerSeries.le_order_pderiv h i
+
+/-- The `k`-th iterated partial derivative along `Xᵢ` lowers the order at a point by at most
+`k`. -/
+theorem le_orderAt_iterate_pderiv {n : ℕ∞} (i : σ) (k : ℕ) (h : n + k ≤ p.orderAt a) :
+    n ≤ ((pderiv i)^[k] p).orderAt a := by
+  induction k generalizing n with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    exact le_orderAt_pderiv (ih (by rwa [Nat.cast_succ, ← add_assoc, add_right_comm] at h)) i
+
+/-- An iterated partial derivative of length less than the order of `p` at `a` vanishes at `a`. -/
+theorem eval_iterate_pderiv_eq_zero_of_lt_orderAt (i : σ) {k : ℕ} (h : (k : ℕ∞) < p.orderAt a) :
+    eval a ((pderiv i)^[k] p) = 0 := by
+  refine orderAt_pos_iff.mp (Order.one_le_iff_pos.mp (le_orderAt_iterate_pderiv i k ?_))
+  rw [add_comm]
+  exact Order.add_one_le_of_lt h
+
+/-- If `p` has order at least `k` at `a` and its `k`-th partial derivative along `Xᵢ` does not
+vanish there, then `p` has order exactly `k` at `a`. -/
+theorem orderAt_eq_of_eval_iterate_pderiv_ne_zero {i : σ} {k : ℕ}
+    (h : (k : ℕ∞) ≤ p.orderAt a) (hi : eval a ((pderiv i)^[k] p) ≠ 0) :
+    p.orderAt a = k :=
+  le_antisymm (not_lt.mp fun hlt ↦ hi (eval_iterate_pderiv_eq_zero_of_lt_orderAt i hlt)) h
+
+/-- **Order one of the contact derivative.** If `p` has order at least `k + 1` at `a` and its
+`(k + 1)`-st partial derivative along `Xᵢ` does not vanish there, then the `k`-th partial
+derivative along `Xᵢ` has order exactly one at `a`: it vanishes at `a` and its derivative along
+`Xᵢ` does not. Over a field this is the condition for `∂ᵏp/∂Xᵢᵏ = 0` to define a smooth
+hypersurface at `a`. -/
+theorem orderAt_iterate_pderiv_eq_one {i : σ} {k : ℕ} (h : ((k + 1 : ℕ) : ℕ∞) ≤ p.orderAt a)
+    (hi : eval a ((pderiv i)^[k + 1] p) ≠ 0) : ((pderiv i)^[k] p).orderAt a = 1 := by
+  refine orderAt_eq_one_of_eval_pderiv_ne_zero
+    (eval_iterate_pderiv_eq_zero_of_lt_orderAt i (lt_of_lt_of_le ?_ h)) (i := i) ?_
+  · exact_mod_cast k.lt_succ_self
+  · rwa [← Function.iterate_succ_apply' (pderiv i)]
 
 end CommSemiring
 

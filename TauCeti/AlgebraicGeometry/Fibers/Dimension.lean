@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
+public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
@@ -42,9 +43,15 @@ algebraic cycles, `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `Scheme.Hom.isPureDimensional_fiber_iff_forall_isFiberGenericPoint`: the fibre of `f` over `y`
   is pure-dimensional of dimension `n` exactly when this holds for every generic point of the
   fibre over `y`.
-* `TauCeti.AlgebraicGeometry.height_eq_height_add_height_asFiber`: for a morphism `f` over a
+* `TauCeti.AlgebraicGeometry.height_fiberι_eq_height_add_height` and
+  `TauCeti.AlgebraicGeometry.height_eq_height_add_height_asFiber`: for a morphism `f` over a
   field `k` between schemes locally of finite type over `k`, every point `x` satisfies
-  `dim {x}⁻ = dim {f x}⁻ + dim {x}⁻_F`, the last closure taken in the fibre `F` of `f` over `f x`.
+  `dim {x}⁻ = dim {f x}⁻ + dim {x}⁻_F`, the last closure taken in the fibre `F` of `f` over `f x`;
+  the first form is stated for a point of the fibre `F` over a given point of `Y`.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_add_topologicalKrullDim_fiber_genericPoint`:
+  for a dominant morphism `f : X ⟶ Y` locally of finite type of integral schemes, with `Y` locally
+  of finite type over a field, `dim X = dim Y + dim X_η`, where `X_η` is the fibre over the generic
+  point of `Y`.
 * `TauCeti.AlgebraicGeometry.height_eq_height_add_of_isFiberGenericPoint`: if moreover `f` has
   pure relative dimension `n`, a generic point `x` of its fibre satisfies
   `dim {x}⁻ = dim {f x}⁻ + n`.
@@ -166,15 +173,13 @@ variable [LocallyOfFiniteType (X ↘ Spec (.of k))]
 variable [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
 /-- **Dimension of a point and of its fibre.** Let `f : X ⟶ Y` be a morphism over a field `k`
-between schemes locally of finite type over `k`. Then the closure of a point `x` has dimension
-that of the closure of `f x` plus that of the closure of `x` in the scheme-theoretic fibre of `f`
-over `f x`. -/
-theorem height_eq_height_add_height_asFiber (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
-    height x = height (f x) + height (f.asFiber x) := by
-  set y := f x
+between schemes locally of finite type over `k`, and `x` a point of the scheme-theoretic fibre `F`
+of `f` over `y`. Then the closure in `X` of the image of `x` has dimension that of the closure of
+`y` plus that of the closure of `x` in `F`. -/
+theorem height_fiberι_eq_height_add_height (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {y : Y}
+    (x : f.fiber y) : height (f.fiberι y x) = height y + height x := by
   let K : Type u := Y.residueField y
   let F := f.fiber y
-  let x' : F := f.asFiber x
   let p : F ⟶ Spec (.of K) := f.fiberToSpecResidueField y
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   -- The fibre lies over `k` through `X`, and over `κ(y)`.
@@ -191,16 +196,21 @@ theorem height_eq_height_add_height_asFiber (f : X ⟶ Y) [f.IsOver (Spec (.of k
     exact congrArg (· ≫ Y ↘ Spec (.of k)) (f.fiber_fac y).symm
   have : LocallyOfFiniteType (F ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType (pullback.snd f (Y.fromSpecResidueField y)))
-  have e1 : height x = (Algebra.trdeg k (X.residueField (f.fiberι y x'))).toNat := by
-    rw [← height_eq_toNat_trdeg_residueField k]
-    exact congrArg height (f.fiberι_asFiber x).symm
-  have e3 : height x' = (Algebra.trdeg K (F.residueField x')).toNat :=
-    height_eq_toNat_trdeg_residueField K x'
-  rw [e1, height_eq_toNat_trdeg_residueField k y, e3,
-    ← (f.fiberι y).trdeg_residueField_eq_of_isIso_residueFieldMap x',
-    trdeg_residueField_eq_add_of_over k K hF x',
-    Cardinal.toNat_add (trdeg_residueField_lt_aleph0 k y) (trdeg_residueField_lt_aleph0 K x')]
+  rw [height_eq_toNat_trdeg_residueField k, height_eq_toNat_trdeg_residueField k y,
+    height_eq_toNat_trdeg_residueField K x,
+    ← (f.fiberι y).trdeg_residueField_eq_of_isIso_residueFieldMap x,
+    trdeg_residueField_eq_add_of_over k K hF x,
+    Cardinal.toNat_add (trdeg_residueField_lt_aleph0 k y) (trdeg_residueField_lt_aleph0 K x)]
   norm_cast
+
+/-- **Dimension of a point and of its fibre.** Let `f : X ⟶ Y` be a morphism over a field `k`
+between schemes locally of finite type over `k`. Then the closure of a point `x` has dimension
+that of the closure of `f x` plus that of the closure of `x` in the scheme-theoretic fibre of `f`
+over `f x`. -/
+theorem height_eq_height_add_height_asFiber (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    height x = height (f x) + height (f.asFiber x) := by
+  conv_lhs => rw [← f.fiberι_asFiber x]
+  exact height_fiberι_eq_height_add_height k f (f.asFiber x)
 
 /-- **Dimension of a generic point of a fibre.** Let `f : X ⟶ Y` be a morphism over a field `k`,
 of pure relative dimension `n`, between schemes locally of finite type over `k`. If `x` is the
@@ -251,5 +261,33 @@ theorem PureRelativeDimension.comp_of_generalizingMap {Z : Scheme.{u}} [Z.Over (
 end GenericPointDimension
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}} (k : Type u) [Field k]
+  [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+
+variable [IsIntegral X] [IsIntegral Y]
+
+include k in
+/-- **Dimension of the generic fibre.** For a dominant morphism `f : X ⟶ Y` locally of finite type
+of integral schemes, with `Y` locally of finite type over a field, the dimension of `X` is that of
+`Y` plus that of the fibre of `f` over the generic point of `Y`. -/
+theorem topologicalKrullDim_eq_add_topologicalKrullDim_fiber_genericPoint (f : X ⟶ Y)
+    [LocallyOfFiniteType f] [IsDominant f] :
+    topologicalKrullDim X =
+      topologicalKrullDim Y + topologicalKrullDim (f.fiber (genericPoint Y)) := by
+  refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
+  -- The generic point of the fibre lies over the generic point of `X`.
+  have h := height_fiberι_eq_height_add_height k f (genericPoint (f.fiber (genericPoint Y)))
+  rw [genericPoint_eq_of_isDominant] at h
+  rw [← (genericPoint_spec X).height_eq_topologicalKrullDim,
+    ← (genericPoint_spec Y).height_eq_topologicalKrullDim,
+    ← (genericPoint_spec (f.fiber (genericPoint Y))).height_eq_topologicalKrullDim, h,
+    WithBot.coe_add]
+
+end AlgebraicGeometry.Scheme.Hom
 
 end

@@ -49,6 +49,7 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
   it, extends to a path on the closed unit interval;
 * `Real.sigmoid_mul_one_sub_sigmoid` — the derivative of the sigmoid is
   `sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2`;
+* `Real.isOpenEmbedding_sigmoid` — the sigmoid is an open embedding of `ℝ` into itself;
 * `Real.exists_iteratedDeriv_sigmoid_eq_eval` — every derivative of the sigmoid is a polynomial
   in the sigmoid;
 * `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
@@ -154,6 +155,11 @@ theorem sigmoid_mul_one_sub_sigmoid (y : ℝ) :
     sigmoid y * (1 - sigmoid y) = exp (-y) / (1 + exp (-y)) ^ 2 := by
   rw [← sigmoid_neg, ← sigmoid_mul_rexp_neg, sigmoid_def]
   field
+
+/-- The sigmoid is an open embedding of `ℝ` into itself, onto the open unit interval. -/
+theorem isOpenEmbedding_sigmoid : Topology.IsOpenEmbedding sigmoid :=
+  ⟨Topology.IsEmbedding.subtypeVal.comp Topology.isEmbedding_sigmoid,
+    range_sigmoid ▸ isOpen_Ioo⟩
 
 end Real
 

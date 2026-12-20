@@ -25,7 +25,8 @@ of every positively oriented orthonormal basis `(e₀, e₁)` to the second, `J 
 `J e₁ = -e₀`. So in any such basis `J` is the standard quarter turn,
 `J z = ⟪z, e₀⟫ e₁ - ⟪z, e₁⟫ e₀` (`Orientation.rightAngleRotation_eq_inner_smul_sub_inner_smul`).
 The area form `ω(x, y)` is nonzero exactly when `x` is nonzero and `y` is not a multiple of `x`
-(`Orientation.areaForm_ne_zero_iff`).
+(`Orientation.areaForm_ne_zero_iff`). A linear map `S` is symmetric exactly when `J S` is skew for
+`ω` (`Orientation.areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff`).
 
 For unit vectors `a`, `b` the inner product and the area form `ω` are the cosine and the sine of
 the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ ∈ (-1, 1)` whenever
@@ -208,6 +209,19 @@ theorem inner_mem_Ioo_of_areaForm_ne_zero {a b : E} (ha : ‖a‖ = 1) (hb : ‖
   rw [ha, hb, one_pow, one_mul] at hsq
   have hlt : inner ℝ a b ^ 2 < 1 := by nlinarith [sq_pos_of_ne_zero h]
   exact abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hlt)
+
+/-- **Symmetric maps are the skew maps for the area form, rotated.** A linear map `S` of an
+oriented Euclidean plane is symmetric exactly when `J S`, for the quarter turn `J`, is skew for the
+area form: `ω (J (S v)) w + ω v (J (S w)) = 0`. -/
+theorem areaForm_rightAngleRotation_add_areaForm_rightAngleRotation_eq_zero_iff
+    (S : E →ₗ[ℝ] E) :
+    (∀ v w, o.areaForm (o.rightAngleRotation (S v)) w +
+        o.areaForm v (o.rightAngleRotation (S w)) = 0) ↔ S.IsSymmetric := by
+  -- `ω (J x) y = -⟪x, y⟫` and `ω x (J y) = ⟪x, y⟫`.
+  have key (v w : E) : o.areaForm (o.rightAngleRotation (S v)) w +
+      o.areaForm v (o.rightAngleRotation (S w)) = inner ℝ v (S w) - inner ℝ (S v) w := by
+    rw [areaForm_rightAngleRotation_left, areaForm_rightAngleRotation_right, neg_add_eq_sub]
+  simp only [LinearMap.IsSymmetric, key, sub_eq_zero, eq_comm (a := inner ℝ _ (S _))]
 
 section Frame
 
