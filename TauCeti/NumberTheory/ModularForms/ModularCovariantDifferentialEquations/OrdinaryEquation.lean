@@ -48,7 +48,7 @@ theorem covariantOrdinaryCoeff_eq_zero (k : ℤ) {s m : ℕ} (b : Fin s → ℍ 
   rw [congrFun (serreOrdinaryCoeff_eq_zero k (lt_trans j.isLt h)) τ, Pi.zero_apply, mul_zero]
 
 /-- Lower covariant iterates cannot alter the leading ordinary derivative. -/
-theorem covariantOrdinaryCoeff_leading (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) :
+@[simp] theorem covariantOrdinaryCoeff_leading (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ) :
     covariantOrdinaryCoeff k s b s =
       fun _ ↦ ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ s := by
   funext τ
