@@ -10,11 +10,11 @@ public import Mathlib.Analysis.InnerProductSpace.Dual
 /-!
 # The evolution equation `∂ₜu + H(x, ∇u) = 0` as a first-order equation
 
-On a real inner product space `E`, the evolution equation `∂ₜu + H(x, ∇u) = 0` for
-`u : ℝ × E → ℝ` is the first-order equation `F(z, u(z), Du(z)) = 0` on `ℝ × E`, in the sense of
-`TauCeti.Analysis.PDE.Viscosity.Basic`, given by `F((t, x), r, P) = P(1, 0) + H(x, p)`, where `p`
-is the vector representing the spatial part `P ∘ (v ↦ (0, v))` of the covector `P`. Time comes
-first in `ℝ × E`.
+On a real Hilbert space (a complete real inner product space) `E`, the evolution equation
+`∂ₜu + H(x, ∇u) = 0` for `u : ℝ × E → ℝ` is the first-order equation `F(z, u(z), Du(z)) = 0` on
+`ℝ × E`, in the sense of `TauCeti.Analysis.PDE.Viscosity.Basic`, given by
+`F((t, x), r, P) = P(1, 0) + H(x, p)`, where `p` is the vector representing the spatial part
+`P ∘ (v ↦ (0, v))` of the covector `P`. Time comes first in `ℝ × E`.
 
 ## Main definitions
 
@@ -26,15 +26,15 @@ first in `ℝ × E`.
   spatial part is represented by a given vector.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 
-/-- The evolution equation `∂ₜu + H(x, ∇u) = 0` on `ℝ × E`, as the first-order operator
-`F((t, x), r, P) = P(1, 0) + H(x, p)` where `p` is the vector representing the spatial part of the
-covector `P`. -/
+/-- The evolution equation `∂ₜu + H(x, ∇u) = 0` on `ℝ × E` for a real Hilbert space (complete
+real inner product space) `E`, as the first-order operator `F((t, x), r, P) = P(1, 0) + H(x, p)`
+where `p` is the vector representing the spatial part of the covector `P`. -/
 noncomputable def evolutionEquation (H : E → E → ℝ) : ℝ × E → ℝ → (ℝ × E →L[ℝ] ℝ) → ℝ :=
   fun q _ P ↦ P (1, 0) +
     H q.2 ((InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E))
@@ -42,7 +42,7 @@ noncomputable def evolutionEquation (H : E → E → ℝ) : ℝ × E → ℝ →
 theorem evolutionEquation_apply (H : E → E → ℝ) (q : ℝ × E) (r : ℝ) (P : ℝ × E →L[ℝ] ℝ) :
     evolutionEquation H q r P = P (1, 0) +
       H q.2 ((InnerProductSpace.toDual ℝ E).symm (P ∘L ContinuousLinearMap.inr ℝ ℝ E)) :=
-  rfl
+  (rfl)
 
 /-- If the spatial part of the covector `P` is represented by the vector `p`, the operator of
 `∂ₜu + H(x, ∇u) = 0` takes the value `P(1, 0) + H(x, p)` at `P`. -/

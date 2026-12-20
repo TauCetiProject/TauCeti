@@ -15,23 +15,25 @@ import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.Analysis.PDE.Viscosity.Doubling
+import TauCeti.Topology.MetricSpace.QuadraticPenalty
 
 /-!
 # Comparison for `∂ₜu + H(∇u) = 0` with bounded uniformly continuous solutions
 
 Let `E` be a finite-dimensional real inner product space and `H : E → ℝ` continuous. If `u` is a
 viscosity subsolution and `v` a viscosity supersolution of `∂ₜu + H(∇u) = 0` in `(0, T) × E`, both
-bounded and uniformly continuous on `[0, T] × E`, and `u(0, ·) ≤ v(0, ·)`, then `u ≤ v` on
-`[0, T] × E`. Two such viscosity solutions with the same initial values therefore agree.
+uniformly continuous on `[0, T] × E`, with `u` bounded above and `v` bounded below on `[0, T] × E`,
+and `u(0, ·) ≤ v(0, ·)`, then `u ≤ v` on `[0, T] × E`. Two bounded, uniformly continuous viscosity
+solutions with the same initial values therefore agree.
 
 The Hamiltonian depends on the gradient alone and is only assumed continuous; it need not be
 convex or Lipschitz.
 
 ## Main statements
 
-* `TauCeti.le_of_isViscositySubsolution_evolutionEquation_of_uniformContinuousOn`: the comparison
+* `TauCeti.IsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn`: the comparison
   principle.
-* `TauCeti.eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn`: uniqueness for
+* `TauCeti.IsViscositySolution.eqOn_evolutionEquation_of_uniformContinuousOn`: uniqueness for
   the Cauchy problem in this class.
 
 ## Proof
@@ -59,10 +61,10 @@ at a terminal time and replace his time penalty `λ(t + s)`.
 
 Adapted from PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit `3109340`, files
 `PDE/Hyperbolic/HamiltonJacobi/Viscosity/`
-`{InitialComparison,LocalizedMaximum,QuadraticBarrier}.lean`,
-`PDE/Hyperbolic/HamiltonJacobi/Viscosity/FiniteHorizon/Autonomous.lean` and
-`PDE/Analysis/Metric/QuadraticPenalty.lean`, Apache-2.0, rewritten for the time-first space-time
-`ℝ × E` and the first-order viscosity predicates of `TauCeti.Analysis.PDE.Viscosity.Basic`.
+`{InitialComparison,LocalizedMaximum,QuadraticBarrier}.lean` and
+`PDE/Hyperbolic/HamiltonJacobi/Viscosity/FiniteHorizon/Autonomous.lean`, Apache-2.0, rewritten
+for the time-first space-time `ℝ × E` and the first-order viscosity predicates of
+`TauCeti.Analysis.PDE.Viscosity.Basic`.
 
 ## References
 
@@ -116,42 +118,11 @@ private theorem doublingPenalty_comm (ε α a T : ℝ) (z w : ℝ × E) :
 
 /-! ### An interior maximum of the penalized difference -/
 
-/-- A quadratic separation penalty transfers the initial ordering of uniformly continuous functions
-with bounded difference to pairs with one point at time `0`, up to any positive error, for all
-small doubling scales. -/
-private theorem exists_initial_penalty_le {T M : ℝ} {u v : ℝ × E → ℝ}
-    (hu : UniformContinuousOn u (Icc 0 T ×ˢ univ)) (hv : UniformContinuousOn v (Icc 0 T ×ˢ univ))
-    (hM : 0 < M) (hbound : ∀ z ∈ Icc 0 T ×ˢ (univ : Set E), ∀ w ∈ Icc 0 T ×ˢ (univ : Set E),
-      u z - v w < M)
-    (h₀ : ∀ x, u (0, x) ≤ v (0, x)) {η : ℝ} (hη : 0 < η) :
-    ∃ ε₀ > 0, ∀ ε ∈ Ioo 0 ε₀, ∀ z ∈ Icc 0 T ×ˢ (univ : Set E), ∀ w ∈ Icc 0 T ×ˢ (univ : Set E),
-      z.1 = 0 ∨ w.1 = 0 → u z - v w - dist z w ^ 2 / (2 * ε) ≤ η := by
-  obtain ⟨du, hdu, huclose⟩ := Metric.uniformContinuousOn_iff.mp hu η hη
-  obtain ⟨dv, hdv, hvclose⟩ := Metric.uniformContinuousOn_iff.mp hv η hη
-  have hd : 0 < min du dv := lt_min hdu hdv
-  refine ⟨min du dv ^ 2 / (2 * M), by positivity, fun ε hε z hz w hw h0 ↦ ?_⟩
-  have hε0 := hε.1
-  have hpen : 0 ≤ dist z w ^ 2 / (2 * ε) := by positivity
-  by_cases hclose : dist z w < min du dv
-  · rcases h0 with hz0 | hw0
-    · have hv' := (abs_lt.mp (hvclose z hz w hw (hclose.trans_le (min_le_right _ _)))).2
-      have hz := h₀ z.2
-      rw [← hz0] at hz
-      linarith
-    · have hu' := (abs_lt.mp (huclose z hz w hw (hclose.trans_le (min_le_left _ _)))).2
-      have hw := h₀ w.2
-      rw [← hw0] at hw
-      linarith
-  · have hsq : min du dv ^ 2 ≤ dist z w ^ 2 := pow_le_pow_left₀ hd.le (not_lt.mp hclose) 2
-    have hsmall := (lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * M)).mp hε.2
-    have hlarge : M ≤ dist z w ^ 2 / (2 * ε) := by
-      rw [le_div_iff₀ (by positivity)]; nlinarith
-    linarith [hbound z hz w hw]
-
 /-- A positive value of the penalized difference at a diagonal point of the compact set
 `K = [0, S] × E ∩ closedBall 0 R` forces its maximum over `K × K` into the interior of `K × K`,
-away from the initial time, when the reciprocal barrier and the localization exceed the bound `M`
-on `u - v` and the initial ordering holds up to the separation penalty. -/
+away from the initial time, when the reciprocal barrier and the localization exceed `M`, we have
+the uniform upper bound `u z - v w < M` for all `z, w ∈ [0, T] × E`, and the initial ordering holds
+up to the separation penalty. -/
 private theorem exists_isLocalMax_doublingPenalty [ProperSpace E] {u v : ℝ × E → ℝ}
     {ε α a T S R M η : ℝ} (hε : 0 < ε) (hα : 0 < α) (ha : 0 < a) (hST : S < T) (hη : 0 ≤ η)
     (hterminal : M ≤ a / (T - S)) (hR : M < α * R ^ 2)
@@ -206,14 +177,13 @@ private theorem exists_isLocalMax_doublingPenalty [ProperSpace E] {u v : ℝ × 
     by linarith, by linarith, by linarith, hmax.isLocalMax (prod_mem_nhds
       (hnhds hzK hz0 (by linarith) (by linarith)) (hnhds hwK hw0 (by linarith) (by linarith)))⟩
 
-/-- For uniformly continuous `u`, `v` with `u - v < M` on `[0, T] × E`, ordered at time `0`, a
-point `z₀` with `u(z₀) > v(z₀)` and `z₀.1 < T` gives a barrier `a`, an end time `S < T` and a
-doubling scale `ε₀` such that, for every positive tolerance `r`, some localization `α` that is
-small with respect to `r` puts a local maximum of the penalized difference in `(0, S] × E`, for
-every doubling scale below `ε₀`. -/
+/-- For uniformly continuous `u`, `v` satisfying the uniform upper bound `u z - v w < M` for all
+`z, w ∈ [0, T] × E`, ordered at time `0`, a point `z₀` with `u(z₀) > v(z₀)` and `z₀.1 < T` gives a
+barrier `a`, an end time `S < T` and a doubling scale `ε₀` such that, for every positive tolerance
+`r`, some localization `α` that is small with respect to `r` puts a local maximum of the penalized
+difference in `(0, S] × E`, for every doubling scale below `ε₀`. -/
 private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ} {T M : ℝ}
     (hu : UniformContinuousOn u (Icc 0 T ×ˢ univ)) (hv : UniformContinuousOn v (Icc 0 T ×ˢ univ))
-    (hM : 0 < M)
     (hbound : ∀ z ∈ Icc 0 T ×ˢ (univ : Set E), ∀ w ∈ Icc 0 T ×ˢ (univ : Set E), u z - v w < M)
     (h₀ : ∀ x, u (0, x) ≤ v (0, x)) {z₀ : ℝ × E} (hz₀ : 0 ≤ z₀.1) (hz₀T : z₀.1 < T)
     (hgap : 0 < u z₀ - v z₀) :
@@ -225,6 +195,7 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
   set d := u z₀ - v z₀
   have hz₀slab : z₀ ∈ Icc 0 T ×ˢ (univ : Set E) := ⟨⟨hz₀, hz₀T.le⟩, trivial⟩
   have hdM : d < M := hbound z₀ hz₀slab z₀ hz₀slab
+  have hM : 0 < M := hgap.trans hdM
   have htime : 0 < T - z₀.1 := sub_pos.mpr hz₀T
   set a := d * (T - z₀.1) / 16
   have ha : 0 < a := by positivity
@@ -232,12 +203,15 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
   have hST : S < T := sub_lt_self T (by positivity)
   have hz₀S : z₀.1 ≤ S := by
     have : a / (M + 1) ≤ T - z₀.1 := by
-      rw [div_le_iff₀ (by positivity), show a = d * (T - z₀.1) / 16 from rfl]
+      rw [div_le_iff₀ (by positivity)]
+      dsimp only [a]
       nlinarith [mul_lt_mul_of_pos_right hdM htime]
     linarith
   have hterminal : M ≤ a / (T - S) := by
     rw [show T - S = a / (M + 1) by ring, div_div_cancel₀ ha.ne']; linarith
-  obtain ⟨ε₀, hε₀, hinitial⟩ := exists_initial_penalty_le hu hv hM hbound h₀
+  obtain ⟨ε₀, hε₀, hinitial⟩ := hu.exists_sub_dist_sq_div_lt hv
+    (fun z hz w hw ↦ (hbound z hz w hw).le) (t := {z : ℝ × E | z.1 = 0})
+    (fun ⟨t, x⟩ h ↦ by simp only [mem_inter_iff, mem_ofPred_eq] at h; rw [h.2]; exact h₀ x)
     (show 0 < d / 4 by positivity)
   refine ⟨a, ha, S, hST, ε₀, hε₀, fun r hr ↦ ?_⟩
   obtain ⟨α, hα, hαs⟩ := exists_between (show (0 : ℝ) < min (r ^ 2 / (16 * (M + 1)))
@@ -254,7 +228,8 @@ private theorem exists_localized_maximum [ProperSpace E] {u v : ℝ × E → ℝ
   have hz₀R : ‖z₀‖ ≤ R := by linarith [le_max_left (‖z₀‖ + 1) ((M + 1) / α + 1)]
   refine ⟨α, hα, hαs.trans_le (min_le_left _ _), fun ε hε ↦ ?_⟩
   refine exists_isLocalMax_doublingPenalty hε.1 hα ha hST (by positivity) hterminal hR
-    hu.continuousOn hv.continuousOn hbound (hinitial ε hε)
+    hu.continuousOn hv.continuousOn hbound
+    (fun z hz w hw h0 ↦ (hinitial ε hε z hz w hw (by simpa only [mem_ofPred_eq] using h0)).le)
     ⟨⟨⟨hz₀, hz₀S⟩, trivial⟩, mem_closedBall_zero_iff.2 hz₀R⟩ ?_
   have hbar : a / (T - z₀.1) = d / 16 := by
     rw [div_eq_iff htime.ne']; ring
@@ -269,8 +244,9 @@ variable [InnerProductSpace ℝ E]
 
 /-- A localization that is small with respect to `r` moves the spatial momentum by less
 than `r / 2`. -/
-private theorem norm_smul_snd_lt {α M r : ℝ} {z : ℝ × E} (hα : 0 < α) (hM : 0 < M) (hr : 0 < r)
+private theorem norm_smul_snd_lt {α M r : ℝ} {z : ℝ × E} (hα : 0 < α) (hr : 0 < r)
     (hαr : α < r ^ 2 / (16 * (M + 1))) (hz : α * sqSize z < M) : ‖(2 * α) • z.2‖ < r / 2 := by
+  have hM : 0 < M := (mul_nonneg hα.le (sqSize_nonneg z)).trans_lt hz
   have hb : α * ‖z.2‖ ^ 2 < M :=
     (mul_le_mul_of_nonneg_left (norm_snd_sq_le_sqSize z) hα.le).trans_lt hz
   have hs := (lt_div_iff₀ (show 0 < 16 * (M + 1) by positivity)).mp hαr
@@ -337,22 +313,22 @@ private theorem hasFDerivAt_doublingPenalty {ε α a T : ℝ} {z w : ℝ × E} (
     · simp [div_eq_mul_inv]
   exact ((hsep.add hloc).add hbar).add_const _
 
-private theorem doublingPenaltyDeriv_time (ε α a T : ℝ) (z w : ℝ × E) (hε : ε ≠ 0) :
+private theorem doublingPenaltyDeriv_time (ε α a T : ℝ) (z w : ℝ × E) :
     doublingPenaltyDeriv ε α a T z w (1, 0) =
       (z.1 - w.1) / ε + 2 * α * z.1 + a / (T - z.1) ^ 2 := by
   simp only [doublingPenaltyDeriv, sqSizeDeriv]
-  simp
-  field_simp
+  simp [mul_inv_rev, div_eq_mul_inv]
+  ring
 
 variable [CompleteSpace E]
 
-private theorem doublingPenaltyDeriv_comp_inr (ε α a T : ℝ) (z w : ℝ × E) (hε : ε ≠ 0) :
+private theorem doublingPenaltyDeriv_comp_inr (ε α a T : ℝ) (z w : ℝ × E) :
     doublingPenaltyDeriv ε α a T z w ∘L ContinuousLinearMap.inr ℝ ℝ E =
       InnerProductSpace.toDual ℝ E (ε⁻¹ • (z.2 - w.2) + (2 * α) • z.2) := by
   ext h
   simp only [doublingPenaltyDeriv, sqSizeDeriv]
-  simp
-  field_simp
+  simp [mul_inv_rev]
+  ring
 
 /-- At a local maximum of the penalized difference, the viscosity inequalities of a subsolution
 and a supersolution of `∂ₜu + H(∇u) = 0` combine into a bound on the barrier terms by a difference
@@ -360,7 +336,7 @@ of values of `H`. -/
 private theorem doubling_contact {H : E → ℝ} {Ω : Set (ℝ × E)} {u v : ℝ × E → ℝ}
     (hu : IsViscositySubsolution (evolutionEquation fun _ p ↦ H p) Ω u)
     (hv : IsViscositySupersolution (evolutionEquation fun _ p ↦ H p) Ω v)
-    {ε α a T : ℝ} {z w : ℝ × E} (hz : z ∈ Ω) (hw : w ∈ Ω) (hε : ε ≠ 0) (hzT : T - z.1 ≠ 0)
+    {ε α a T : ℝ} {z w : ℝ × E} (hz : z ∈ Ω) (hw : w ∈ Ω) (hzT : T - z.1 ≠ 0)
     (hwT : T - w.1 ≠ 0)
     (hmax : IsLocalMax (fun q : (ℝ × E) × (ℝ × E) ↦
       u q.1 - v q.2 - doublingPenalty ε α a T q.1 q.2) (z, w)) :
@@ -374,18 +350,16 @@ private theorem doubling_contact {H : E → ℝ} {Ω : Set (ℝ × E)} {u v : �
     rw [hswap]; exact contDiffAt_doublingPenalty hwT
   obtain ⟨hsub, hsup⟩ := hu.doubling hv hz hw (contDiffAt_doublingPenalty hzT) hΨw hmax
   rw [hdz.fderiv, evolutionEquation_of_comp_inr_eq
-    (doublingPenaltyDeriv_comp_inr ε α a T z w hε), doublingPenaltyDeriv_time _ _ _ _ _ _ hε]
-    at hsub
+    (doublingPenaltyDeriv_comp_inr ε α a T z w), doublingPenaltyDeriv_time] at hsub
   have hD : (-doublingPenaltyDeriv ε α a T w z) ∘L ContinuousLinearMap.inr ℝ ℝ E =
       InnerProductSpace.toDual ℝ E (ε⁻¹ • (z.2 - w.2) - (2 * α) • w.2) := by
-    rw [ContinuousLinearMap.neg_comp, doublingPenaltyDeriv_comp_inr _ _ _ _ _ _ hε, ← map_neg]
+    rw [ContinuousLinearMap.neg_comp, doublingPenaltyDeriv_comp_inr, ← map_neg]
     congr 1
     module
   rw [hswap, hdw.fderiv, evolutionEquation_of_comp_inr_eq hD] at hsup
   have ht : (-doublingPenaltyDeriv ε α a T w z) (1, 0) =
       (z.1 - w.1) / ε - 2 * α * w.1 - a / (T - w.1) ^ 2 := by
-    change -doublingPenaltyDeriv ε α a T w z (1, 0) = _
-    rw [doublingPenaltyDeriv_time _ _ _ _ _ _ hε]
+    rw [neg_apply, doublingPenaltyDeriv_time]
     ring
   rw [ht] at hsup
   linarith
@@ -396,7 +370,7 @@ private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH :
     (hsub : IsViscositySubsolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T₀ ×ˢ univ) u)
     (hsup : IsViscositySupersolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T₀ ×ˢ univ) v)
     (hu : UniformContinuousOn u (Icc 0 T₀ ×ˢ univ))
-    (hv : UniformContinuousOn v (Icc 0 T₀ ×ˢ univ)) (hM : 0 < M)
+    (hv : UniformContinuousOn v (Icc 0 T₀ ×ˢ univ))
     (hbound : ∀ z ∈ Icc 0 T₀ ×ˢ (univ : Set E), ∀ w ∈ Icc 0 T₀ ×ˢ (univ : Set E), u z - v w < M)
     (h₀ : ∀ x, u (0, x) ≤ v (0, x)) {z₀ : ℝ × E} (hz₀ : 0 ≤ z₀.1) (hz₀T : z₀.1 < T₀) :
     u z₀ ≤ v z₀ := by
@@ -405,7 +379,7 @@ private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH :
   have hslab : Icc 0 T ×ˢ (univ : Set E) ⊆ Icc 0 T₀ ×ˢ univ :=
     prod_mono (Icc_subset_Icc_right hTT₀.le) subset_rfl
   obtain ⟨a, ha, S, hST, ε₀, hε₀, hloc⟩ := exists_localized_maximum (hu.mono hslab)
-    (hv.mono hslab) hM (fun z hz w hw ↦ hbound z (hslab hz) w (hslab hw)) h₀ hz₀ hz₀T'
+    (hv.mono hslab) (fun z hz w hw ↦ hbound z (hslab hz) w (hslab hw)) h₀ hz₀ hz₀T'
     (sub_pos.mpr hlt)
   have hT : 0 < T := hz₀.trans_lt hz₀T'
   set ε := ε₀ / 2
@@ -418,10 +392,10 @@ private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH :
   have hdz : 0 < T - z.1 := by linarith
   have hdw : 0 < T - w.1 := by linarith
   have hcontact := doubling_contact hsub hsup ⟨⟨hz0, by linarith⟩, trivial⟩
-    ⟨⟨hw0, by linarith⟩, trivial⟩ hε.1.ne' hdz.ne' hdw.ne' hlocal
+    ⟨⟨hw0, by linarith⟩, trivial⟩ hdz.ne' hdw.ne' hlocal
   have hp := norm_inv_smul_sub_lt hε.1 hzw
-  have hgz := norm_smul_snd_lt hα hM (lt_min hδ one_pos) hαr hz
-  have hgw := norm_smul_snd_lt hα hM (lt_min hδ one_pos) hαr hw
+  have hgz := norm_smul_snd_lt hα (lt_min hδ one_pos) hαr hz
+  have hgw := norm_smul_snd_lt hα (lt_min hδ one_pos) hαr hw
   have hδ1 := min_le_left δ 1
   have h1 := min_le_right δ 1
   set p := ε⁻¹ • (z.2 - w.2)
@@ -444,29 +418,29 @@ private theorem le_of_lt_horizon [FiniteDimensional ℝ E] {H : E → ℝ} (hH :
 /-- **Comparison for `∂ₜu + H(∇u) = 0`** (Evans, §10.2, Theorem 1, for a Hamiltonian of the
 gradient alone). Let `H : E → ℝ` be continuous on a finite-dimensional real inner product space. If
 `u` is a viscosity subsolution and `v` a viscosity supersolution of `∂ₜu + H(∇u) = 0` in
-`(0, T) × E`, both bounded and uniformly continuous on `[0, T] × E`, and `u(0, ·) ≤ v(0, ·)`, then
-`u ≤ v` on `[0, T] × E`. -/
-theorem le_of_isViscositySubsolution_evolutionEquation_of_uniformContinuousOn
-    [FiniteDimensional ℝ E] {H : E → ℝ} (hH : Continuous H) {T : ℝ} {u v : ℝ → E → ℝ}
-    (hu : UniformContinuousOn (uncurry u) (Icc 0 T ×ˢ univ))
-    (hv : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))
-    (hub : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |u t x| ≤ C) (hvb : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |v t x| ≤ C)
+`(0, T) × E`, both uniformly continuous on `[0, T] × E`, with `u` bounded above and `v` bounded
+below on `[0, T] × E`, and `u(0, ·) ≤ v(0, ·)`, then `u ≤ v` on `[0, T] × E`. -/
+theorem IsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+    [FiniteDimensional ℝ E] {H : E → ℝ} {T : ℝ} {u v : ℝ → E → ℝ}
     (hsub : IsViscositySubsolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ)
       (uncurry u))
     (hsup : IsViscositySupersolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ)
       (uncurry v))
+    (hH : Continuous H)
+    (hu : UniformContinuousOn (uncurry u) (Icc 0 T ×ˢ univ))
+    (hv : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))
+    (hub : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, u t x ≤ C)
+    (hvb : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, C ≤ v t x)
     (h₀ : ∀ x, u 0 x ≤ v 0 x) : ∀ t ∈ Icc 0 T, ∀ x, u t x ≤ v t x := by
   intro t ht x
   obtain ⟨Cu, hCu⟩ := hub
   obtain ⟨Cv, hCv⟩ := hvb
-  have hM : 0 < Cu + Cv + 1 := by
-    linarith [(abs_nonneg _).trans (hCu t ht x), (abs_nonneg _).trans (hCv t ht x)]
   have hbound : ∀ z ∈ Icc 0 T ×ˢ (univ : Set E), ∀ w ∈ Icc 0 T ×ˢ (univ : Set E),
-      uncurry u z - uncurry v w < Cu + Cv + 1 := fun z hz w hw ↦ by
-    change u z.1 z.2 - v w.1 w.2 < _
-    linarith [(abs_le.mp (hCu z.1 hz.1 z.2)).2, (abs_le.mp (hCv w.1 hw.1 w.2)).1]
+      uncurry u z - uncurry v w < Cu - Cv + 1 := fun z hz w hw ↦ by
+    simp only [uncurry_def]
+    linarith [hCu z.1 hz.1 z.2, hCv w.1 hw.1 w.2]
   have hlt : ∀ z ∈ Ico 0 T ×ˢ (univ : Set E), uncurry u z ≤ uncurry v z := fun z hz ↦
-    le_of_lt_horizon hH hsub hsup hu hv hM hbound h₀ hz.1.1 hz.1.2
+    le_of_lt_horizon hH hsub hsup hu hv hbound h₀ hz.1.1 hz.1.2
   rcases ht.2.lt_or_eq with htT | rfl
   · exact hlt (t, x) ⟨⟨ht.1, htT⟩, trivial⟩
   rcases ht.1.eq_or_lt with h0 | hpos
@@ -478,19 +452,28 @@ theorem le_of_isViscositySubsolution_evolutionEquation_of_uniformContinuousOn
 
 /-- **Uniqueness for the Cauchy problem for `∂ₜu + H(∇u) = 0`** among viscosity solutions that are
 bounded and uniformly continuous on `[0, T] × E`, for a continuous Hamiltonian `H : E → ℝ`. -/
-theorem eqOn_of_isViscositySolution_evolutionEquation_of_uniformContinuousOn
-    [FiniteDimensional ℝ E] {H : E → ℝ} (hH : Continuous H) {T : ℝ} {u v : ℝ → E → ℝ}
-    (hu : UniformContinuousOn (uncurry u) (Icc 0 T ×ˢ univ))
-    (hv : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))
-    (hub : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |u t x| ≤ C) (hvb : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |v t x| ≤ C)
+theorem IsViscositySolution.eqOn_evolutionEquation_of_uniformContinuousOn
+    [FiniteDimensional ℝ E] {H : E → ℝ} {T : ℝ} {u v : ℝ → E → ℝ}
     (husol : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry u))
     (hvsol : IsViscositySolution (evolutionEquation fun _ p ↦ H p) (Ioo 0 T ×ˢ univ) (uncurry v))
-    (h₀ : u 0 = v 0) : ∀ t ∈ Icc 0 T, u t = v t := fun t ht ↦ funext fun x ↦ le_antisymm
-  (le_of_isViscositySubsolution_evolutionEquation_of_uniformContinuousOn hH hu hv hub hvb
-    husol.toIsViscositySubsolution hvsol.toIsViscositySupersolution (fun x ↦ (congrFun h₀ x).le) t
-      ht x)
-  (le_of_isViscositySubsolution_evolutionEquation_of_uniformContinuousOn hH hv hu hvb hub
-    hvsol.toIsViscositySubsolution husol.toIsViscositySupersolution (fun x ↦ (congrFun h₀ x).ge) t
-      ht x)
+    (hH : Continuous H)
+    (hu : UniformContinuousOn (uncurry u) (Icc 0 T ×ˢ univ))
+    (hv : UniformContinuousOn (uncurry v) (Icc 0 T ×ˢ univ))
+    (hub : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |u t x| ≤ C)
+    (hvb : ∃ C, ∀ t ∈ Icc 0 T, ∀ x, |v t x| ≤ C)
+    (h₀ : u 0 = v 0) : ∀ t ∈ Icc 0 T, u t = v t := by
+  obtain ⟨Cu, hCu⟩ := hub
+  obtain ⟨Cv, hCv⟩ := hvb
+  exact fun t ht ↦ funext fun x ↦ le_antisymm
+    (husol.toIsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+      hvsol.toIsViscositySupersolution hH hu hv
+      ⟨Cu, fun s hs y ↦ (abs_le.mp (hCu s hs y)).2⟩
+      ⟨-Cv, fun s hs y ↦ (abs_le.mp (hCv s hs y)).1⟩
+      (fun y ↦ (congrFun h₀ y).le) t ht x)
+    (hvsol.toIsViscositySubsolution.le_evolutionEquation_of_uniformContinuousOn
+      husol.toIsViscositySupersolution hH hv hu
+      ⟨Cv, fun s hs y ↦ (abs_le.mp (hCv s hs y)).2⟩
+      ⟨-Cu, fun s hs y ↦ (abs_le.mp (hCu s hs y)).1⟩
+      (fun y ↦ (congrFun h₀ y).ge) t ht x)
 
 end TauCeti
