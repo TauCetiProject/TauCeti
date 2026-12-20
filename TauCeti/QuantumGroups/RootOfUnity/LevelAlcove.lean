@@ -34,8 +34,8 @@ alcove is cut out by the simple coroots and `d_θ ⟨y, θ^∨⟩ < ℓ`
 For a symmetrizer normalized so that `d_θ` is the lacing number `m`, `m` divides `ℓ` exactly in the
 second case, and these are the two conditions defining `RootPairing.Base.levelAlcove`. So
 `levelAlcove` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}`
-(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime`,
-`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`).
+(`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`,
+`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`).
 
 ## Main results
 
@@ -43,8 +43,8 @@ second case, and these are the two conditions defining `RootPairing.Base.levelAl
   of weights `y` with `0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`.
 * `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`,
   `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_dvd`: its walls in the two cases.
-* `RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime`,
-  `RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`:
+* `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`,
+  `RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`:
   **`C_ℓ` is the set of dominant integral weights `λ` with `λ + ρ` in the fundamental alcove of
   `P_ℓ`.**
 
@@ -128,8 +128,8 @@ private theorem coroot'_add_weylVector_pos_of_integral [Finite ι] {x : M}
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number does not divide
 `ℓ`**: if every `d_β` is prime to `ℓ`, a weight lies in `C_ℓ` exactly when it is dominant
 integral and `λ + ρ` lies in the fundamental alcove of `P_ℓ`. -/
-theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNumber ∣ (ℓ : ℤ))
-    (h : ∀ i, ℓ.Coprime (d i)) {x : M} :
+theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime
+    (hm : ¬b.lacingNumber ∣ (ℓ : ℤ)) (h : ∀ i, ℓ.Coprime (d i)) {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
@@ -141,8 +141,8 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNum
 if every `d_β` divides `ℓ`, `d_β β^∨` is the image of `β` under a linear map and `d_θ` is the
 lacing number, a weight lies in `C_ℓ` exactly when it is dominant integral and `λ + ρ` lies in the
 fundamental alcove of `P_ℓ`. -/
-theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N}
-    (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ)
+    {ψ : M →ₗ[K] N} (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
     (hθ : (d b.highestRoot : ℤ) = b.lacingNumber) {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by

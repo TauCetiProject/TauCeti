@@ -30,9 +30,9 @@ The conditions above are the explicit form of the condition that `λ + ρ` lie i
 fundamental alcove of the affine Weyl group `W_ℓ`. That identification is proved in
 `TauCeti.QuantumGroups.RootOfUnity.LevelAlcove`, phrased with the fundamental alcove of the
 level-`ℓ` pairing `P_ℓ` of a symmetrizer `d`: when `m ∤ ℓ` and every `d_β` is prime to `ℓ`
-(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime`), and when every `d_β`
-divides `ℓ`, `d_β β^∨ = ψ β` for a linear map `ψ` and `d_θ = m`, so that `m ∣ ℓ`
-(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`). The two cases
+(`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime`), and when
+every `d_β` divides `ℓ`, `d_β β^∨ = ψ β` for a linear map `ψ` and `d_θ = m`, so that `m ∣ ℓ`
+(`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`). The two cases
 reflect the structure of `W_ℓ`: its translation lattice is `ℓ` times the root lattice when `m ∤ ℓ`
 and `ℓ` times the coroot lattice, through the normalized invariant form, when `m ∣ ℓ` (Sawin,
 Lemma 1). For instance,
@@ -88,8 +88,8 @@ variable [Preorder R]
 otherwise, where `ρ` is the Weyl vector, `θ` the highest root and `θ_s` the highest short root.
 This is the explicit form of the condition that `λ + ρ` lie in the open fundamental alcove of the
 affine Weyl group at level `ℓ`; see
-`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime` and
-`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`. -/
+`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime` and
+`RootPairing.Base.mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd`. -/
 def levelAlcove (ℓ : ℕ) : Set M :=
   {x | (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
     if b.lacingNumber ∣ (ℓ : ℤ) then
