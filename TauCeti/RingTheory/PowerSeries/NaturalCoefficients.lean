@@ -16,7 +16,7 @@ public import Mathlib.Tactic.LinearCombination
 Power series whose coefficients are all natural-number casts form a subsemiring: the range
 of `PowerSeries.map (Nat.castRingHom R)`. This coefficientwise criterion is preserved by
 semiring operations and valid substitution. If `C * (1 - B) = A`, natural coefficients of
-`A` and `B` and zero constant coefficient of `B` give natural coefficients of `C`.
+`A` and `B` and a nilpotent constant coefficient of `B` give natural coefficients of `C`.
 Colored Euler factors and finite denominators are developed in `ColoredEuler.lean`.
 -/
 
@@ -148,15 +148,13 @@ namespace PowerSeries
 
 noncomputable section
 
-/-- If `C * (1 - B) = A`, natural coefficients of `A` and `B`, together with zero
+/-- If `C * (1 - B) = A`, natural coefficients of `A` and `B`, together with a nilpotent
 constant coefficient of `B`, imply natural coefficients of `C`. -/
 theorem hasNaturalCoefficients_of_mul_one_sub_eq {R : Type*} [CommRing R]
     {A B C : PowerSeries R} (hA : HasNaturalCoefficients A) (hB : HasNaturalCoefficients B)
-    (hB0 : PowerSeries.constantCoeff B = 0) (hC : C * (1 - B) = A) :
+    (hsubst : PowerSeries.HasSubst B) (hC : C * (1 - B) = A) :
     HasNaturalCoefficients C := by
   let G : PowerSeries R := (PowerSeries.mk (1 : ℕ → R)).subst B
-  have hsubst : PowerSeries.HasSubst B :=
-    PowerSeries.HasSubst.of_constantCoeff_zero' hB0
   have hgeom : G * (1 - B) = 1 := by
     dsimp [G]
     rw [← PowerSeries.coe_substAlgHom hsubst]
