@@ -61,33 +61,35 @@ variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [Injective V] :
     ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
-  let η : V ⟶ cofree k C (ModuleCat.of k V) := (cofreeAdjunction k C).unit.app V
-  have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
-    LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
-  have : Mono η := inferInstanceAs (Mono ((cofreeAdjunction k C).unit.app V))
-  let r := Injective.factorThru (𝟙 V) η
-  refine ⟨ComoduleCat.hom k C r, fun x ↦ ?_⟩
-  have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
-  rw [ComoduleCat.comp_apply, ComoduleCat.id_apply, hη] at h
+  let η : V ⟶ cofree k C (ModuleCat.of k V) :=
+    ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
+  have : Mono η := ConcreteCategory.mono_of_injective η
+    (Comodule.coact_injective (R := k) (C := C) (M := V))
+  let s : Retract V (cofree k C (ModuleCat.of k V)) :=
+    ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
+  refine ⟨ComoduleCat.hom k C s.r, fun x ↦ ?_⟩
+  have h := congrArg (fun g : V ⟶ V ↦ g x) s.retract
+  rw [ComoduleCat.comp_apply, ComoduleCat.id_apply] at h
   exact h
 
-/-- A retract of the cofree comodule on an injective module is injective for a flat coalgebra. -/
+/-- Over a flat coalgebra, a comodule whose underlying module is injective and whose
+coaction has a comodule retraction is injective. -/
 theorem injective_of_exists_retraction [Module.Flat k C]
     (V : ComoduleCat.{u, v, max v w} k C) [Injective (ModuleCat.of k V)]
     (h : ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) : Injective V := by
   obtain ⟨r, hr⟩ := h
-  let η : V ⟶ cofree k C (ModuleCat.of k V) := (cofreeAdjunction k C).unit.app V
-  have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
-    LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
+  let η : V ⟶ cofree k C (ModuleCat.of k V) :=
+    ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
   have : Injective (cofree k C (ModuleCat.of k V)) :=
-    (fun (N : ModuleCat.{max v w} k) (_ : Injective N) ↦
-      (inferInstance : Injective (cofree k C N))) (ModuleCat.of k V) inferInstance
+    Injective.injective_of_adjoint (cofreeAdjunction.{u, v, w} k C) (ModuleCat.of k V)
   exact Retract.injective
       { i := η
         r := ofHom (R := k) (C := C) r
         retract := ComoduleCat.hom_ext k C fun x ↦ by
-          rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, hη, hr, ComoduleCat.id_apply] }
+          dsimp only [η]
+          rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, ComoduleCat.ofHom_apply,
+            Comodule.Hom.cofreeUnit_apply, hr, ComoduleCat.id_apply] }
 
 end Retractions
 

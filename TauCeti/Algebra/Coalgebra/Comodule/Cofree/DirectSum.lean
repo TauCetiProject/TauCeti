@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
 public import TauCeti.LinearAlgebra.DirectSum.TensorProduct
 
 /-!
@@ -21,7 +22,7 @@ open scoped TensorProduct DirectSum
 
 namespace TauCeti
 
-attribute [local instance] Comodule.cofree
+attribute [local instance] Comodule.cofree Comodule.directSum
 
 namespace Comodule
 
@@ -31,35 +32,50 @@ variable (M : ι → Type*) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
 variable {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N]
 
-/-- A family of morphisms `Mᵢ ⊗ C → N` out of the cofree comodules gives a morphism
-`(⨁ Mᵢ) ⊗ C → N`. -/
-noncomputable def directSumCofreeDesc (r : ∀ i, Hom R C (M i ⊗[R] C) N) :
-    Hom R C ((⨁ i, M i) ⊗[R] C) N := by
-  let ρ := DirectSum.toModule R ι N (fun i ↦ (r i).toLinearMap) ∘ₗ
-    (TensorProduct.directSumLeft R R M C).toLinearMap
+/-- Distribute the cofree comodule over a direct sum. -/
+noncomputable def directSumCofreeToDirectSum :
+    Hom R C ((⨁ i, M i) ⊗[R] C) (⨁ i, M i ⊗[R] C) := by
+  let ρ := (TensorProduct.directSumLeft R R M C).toLinearMap
   have hρ (i : ι) : ρ ∘ₗ (DirectSum.lof R ι M i).rTensor C =
-      (r i).toLinearMap := by
+      DirectSum.lof R ι (fun j ↦ M j ⊗[R] C) i := by
     apply LinearMap.ext
     intro t
-    simp only [ρ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      TensorProduct.directSumLeft_rTensor_lof, DirectSum.toModule_lof]
+    exact TensorProduct.directSumLeft_rTensor_lof i t
   refine ⟨ρ, ?_⟩
   have h (i : ι) (t : M i ⊗[R] C) :
       ρ.rTensor C (coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t)) =
         coact (R := R) (C := C) (ρ ((DirectSum.lof R ι M i).rTensor C t)) := by
     have hc := (Hom.cofreeMap (C := C) (DirectSum.lof R ι M i)).map_coact_apply t
     rw [Hom.cofreeMap_toLinearMap, Hom.cofreeMap_apply, ← LinearMap.rTensor_def] at hc
-    have hri := (r i).map_coact_apply t
-    rw [← LinearMap.rTensor_def] at hri
+    have hri := (directSumLof (R := R) (C := C) (fun j ↦ M j ⊗[R] C) i).map_coact_apply t
+    rw [directSumLof_toLinearMap, directSumLof_apply, ← LinearMap.rTensor_def] at hri
     rw [← hc, ← LinearMap.rTensor_comp_apply, hρ, hri]
     have ht := LinearMap.congr_fun (hρ i) t
-    rw [LinearMap.comp_apply, Hom.coe_toLinearMap] at ht
+    rw [LinearMap.comp_apply] at ht
     rw [ht]
   refine TensorProduct.ext' fun x c ↦ ?_
   induction x using DirectSum.induction_on with
   | zero => simp only [TensorProduct.zero_tmul, map_zero]
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
   | of i m => exact h i (m ⊗ₜ c)
+
+/-- The linear map distributing the cofree comodule over a direct sum. -/
+@[simp]
+theorem directSumCofreeToDirectSum_toLinearMap :
+    (directSumCofreeToDirectSum (R := R) (C := C) M).toLinearMap =
+      (TensorProduct.directSumLeft R R M C).toLinearMap := (rfl)
+
+/-- Distributing over a direct sum acts by `TensorProduct.directSumLeft`. -/
+@[simp]
+theorem directSumCofreeToDirectSum_apply (t : (⨁ i, M i) ⊗[R] C) :
+    directSumCofreeToDirectSum (R := R) (C := C) M t =
+      TensorProduct.directSumLeft R R M C t := (rfl)
+
+/-- A family of morphisms `Mᵢ ⊗ C → N` out of the cofree comodules gives a morphism
+`(⨁ Mᵢ) ⊗ C → N`. -/
+noncomputable def directSumCofreeDesc (r : ∀ i, Hom R C (M i ⊗[R] C) N) :
+    Hom R C ((⨁ i, M i) ⊗[R] C) N :=
+  (directSumDesc (fun i ↦ M i ⊗[R] C) r).comp (directSumCofreeToDirectSum M)
 
 /-- Two morphisms from the cofree comodule on a direct sum agree if they agree on each
 cofree summand. -/
@@ -78,17 +94,17 @@ theorem directSumCofree_hom_ext {f g : Hom R C ((⨁ i, M i) ⊗[R] C) N}
 theorem directSumCofreeDesc_toLinearMap (r : ∀ i, Hom R C (M i ⊗[R] C) N) :
     (directSumCofreeDesc M r).toLinearMap =
       DirectSum.toModule R ι N (fun i ↦ (r i).toLinearMap) ∘ₗ
-      (TensorProduct.directSumLeft R R M C).toLinearMap := (rfl)
+      (TensorProduct.directSumLeft R R M C).toLinearMap := by
+  rw [directSumCofreeDesc, Hom.comp_toLinearMap, directSumDesc_toLinearMap,
+    directSumCofreeToDirectSum_toLinearMap]
 
 /-- The morphism `directSumCofreeDesc` on the summand `Mᵢ ⊗ C`. -/
 @[simp]
 theorem directSumCofreeDesc_rTensor_lof (r : ∀ i, Hom R C (M i ⊗[R] C) N) (i : ι)
     (t : M i ⊗[R] C) : directSumCofreeDesc M r ((DirectSum.lof R ι M i).rTensor C t) =
       r i t := by
-  rw [← Hom.coe_toLinearMap, directSumCofreeDesc_toLinearMap]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.directSumLeft_rTensor_lof, DirectSum.toModule_lof,
-    Hom.coe_toLinearMap]
+  rw [directSumCofreeDesc, Hom.comp_apply, directSumCofreeToDirectSum_apply,
+    TensorProduct.directSumLeft_rTensor_lof, directSumDesc_lof]
 
 /-- The cofree direct-sum morphism on a pure tensor in one summand. -/
 @[simp]

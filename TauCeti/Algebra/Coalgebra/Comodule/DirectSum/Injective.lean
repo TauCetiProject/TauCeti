@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
-public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.DirectSum
 
 /-!
