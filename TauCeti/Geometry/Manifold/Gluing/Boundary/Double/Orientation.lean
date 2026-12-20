@@ -41,12 +41,18 @@ constant.
   restriction commutes with reversing the orientation.
 * `TauCeti.SmoothCollar.doubleOrientation_ext`: an orientation of `D(M)` is determined by its two
   restrictions.
+* `TauCeti.SmoothCollar.isOrientationPreservingAt_orientedDouble_inl`,
+  `TauCeti.SmoothCollar.isOrientationPreservingAt_orientedDouble_inr`: the two inclusions preserve
+  orientations from `o` and `-o` to the oriented double at every point of `M`, boundary points
+  included.
 * `TauCeti.SmoothCollar.doubleOrientationInl_orientedDouble`,
   `TauCeti.SmoothCollar.doubleOrientationInr_orientedDouble`: the oriented double of `o`
   restricts to `o` and to `-o`.
 * `TauCeti.SmoothCollar.eq_orientedDouble_iff`: these restrictions characterize it.
-* `TauCeti.SmoothCollar.isOrientationReversingAt_doubleReflection`: the reflection reverses the
-  oriented double.
+* `TauCeti.SmoothCollar.orientedDouble_neg`: the oriented double of `-o` is the reverse of the
+  oriented double of `o`.
+* `TauCeti.SmoothCollar.isOrientationReversingAt_orientedDouble_doubleReflection`: the reflection
+  reverses the oriented double.
 
 ## References
 
@@ -185,36 +191,6 @@ theorem doubleOrientation_ext {O O' : letI := c.doubleChartedSpace
 
 /-! ### The oriented double -/
 
-omit [IsManifold (𝓡∂ (n + 1)) k M] in
-include c in
-/-- A map out of `M` that is `C¹` with invertible derivative everywhere preserves orientations at
-every point once it does at the interior points: a boundary point `x` is joined to interior points
-by the collar segment through `x`, along which orientation preservation is constant. -/
-private theorem isOrientationPreservingAt_of_interior [IsManifold (𝓡∂ (n + 1)) 1 M]
-    {X : Type*} [TopologicalSpace X] [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) X]
-    [IsManifold (𝓡 (n + 1)) 1 X] {f : M → X} (hf : ContMDiff (𝓡∂ (n + 1)) (𝓡 (n + 1)) 1 f)
-    (hd : ∀ x, (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) f x).IsInvertible)
-    {o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))}
-    {O : Manifold.Orientation (𝓡 (n + 1)) X (Fin (n + 1))}
-    (h : ∀ x ∈ (𝓡∂ (n + 1)).interior M, Manifold.Orientation.IsOrientationPreservingAt o O f x)
-    (x : M) : Manifold.Orientation.IsOrientationPreservingAt o O f x := by
-  by_cases hx : x ∈ (𝓡∂ (n + 1)).interior M
-  · exact h x hx
-  have hb : x ∈ (𝓡∂ (n + 1)).boundary M := by
-    rwa [← ModelWithCorners.compl_interior, mem_compl_iff]
-  let half : normalIioOpens 1 := (homeomorphNormalIioOpens 1).symm ⟨1 / 2, by norm_num, by norm_num⟩
-  have hhalf : c (⟨x, hb⟩, half) ∈ (𝓡∂ (n + 1)).interior M := by
-    rw [c.apply_mem_interior_iff, coe_homeomorphNormalIioOpens_symm,
-      normalRay_coe_apply_of_nonneg (by norm_num)]
-    norm_num
-  have hs := (isPreconnected_range (f := fun t : normalIioOpens 1 ↦ c (⟨x, hb⟩, t))
-    (c.contMDiff.continuous.comp (continuous_const.prodMk continuous_id))
-    ).isOrientationPreservingAt_iff (fun y _ ↦ hf.contMDiffAt) (fun y _ ↦ hd y) o O
-    ⟨half, rfl⟩ ⟨normalIioOpensZero one_pos, rfl⟩
-  have h0 := hs.1 (h _ hhalf)
-  simp only [c.apply_zero] at h0
-  exact h0
-
 private theorem isOrientationReversingAt_refl
     (o : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
     haveI : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
@@ -249,7 +225,7 @@ theorem isOrientationPreservingAt_orientedDouble_inl (x : M) :
   let := c.doubleChartedSpace
   have := c.isManifold_double.of_le hk
   have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
-  exact c.isOrientationPreservingAt_of_interior (c.contMDiff_double_inl.of_le hk)
+  exact c.isOrientationPreservingAt_of_forall_interior o (c.contMDiff_double_inl.of_le hk)
     (c.isInvertible_mfderiv_double_inl hk) (fun y hy ↦ by
       rw [BoundaryDouble.inl_eq_pushout_inl]
       exact BoundaryPushout.isOrientationPreservingAt_orientation_inl c c
@@ -266,7 +242,8 @@ theorem isOrientationPreservingAt_orientedDouble_inr (x : M) :
   let := c.doubleChartedSpace
   have := c.isManifold_double.of_le hk
   have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
-  exact c.isOrientationPreservingAt_of_interior (c.contMDiff_double_inr.of_le hk)
+  exact c.isOrientationPreservingAt_of_forall_interior (-o)
+    (c.contMDiff_double_inr.of_le hk)
     (c.isInvertible_mfderiv_double_inr hk) (fun y hy ↦ by
       rw [BoundaryDouble.inr_eq_pushout_inr]
       exact BoundaryPushout.isOrientationPreservingAt_orientation_inr c c
@@ -298,9 +275,16 @@ theorem eq_orientedDouble_iff {O : letI := c.doubleChartedSpace
   · rw [hl, doubleOrientationInl_orientedDouble]
   · rw [hr, doubleOrientationInr_orientedDouble]
 
+/-- Reversing the orientation of `M` reverses its oriented double. -/
+@[simp]
+theorem orientedDouble_neg : c.orientedDouble hk (-o) = -c.orientedDouble hk o :=
+  ((c.eq_orientedDouble_iff hk (-o)).2
+    ⟨by rw [doubleOrientationInl_neg, doubleOrientationInl_orientedDouble],
+      by rw [doubleOrientationInr_neg, doubleOrientationInr_orientedDouble]⟩).symm
+
 /-- **The reflection reverses the oriented double**: it exchanges the two copies of `M`, which
 carry `o` and `-o`. -/
-theorem isOrientationReversingAt_doubleReflection (y : BoundaryDouble n M) :
+theorem isOrientationReversingAt_orientedDouble_doubleReflection (y : BoundaryDouble n M) :
     letI := c.doubleChartedSpace
     haveI := c.isManifold_double.of_le hk
     Manifold.Orientation.IsOrientationReversingAt (c.orientedDouble hk o) (c.orientedDouble hk o)
