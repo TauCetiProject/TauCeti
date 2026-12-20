@@ -16,8 +16,9 @@ the resulting Gram fibre. Absolute summability in the original quotient supplies
 on the stabilizer quotient. The frequency may be an injective relabelling of the Gram matrix,
 allowing a change of character convention.
 
-This is the period calculation of ShortGRH, *Weil representations on Banach spaces of data*,
-§8.9(b), following the unfolding of Walls (2015), Proposition 2.1.1. The transformation law
+For the prior formalization see `New.Space.Splitting.centreCoeff_eq_integral_ratStabilizer`
+in lsernau/grh-lean, `grh/src/Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`.
+The unfolding follows Walls (2015), Proposition 2.1.1. The transformation law
 of the theta terms is an input to the calculation.
 -/
 
