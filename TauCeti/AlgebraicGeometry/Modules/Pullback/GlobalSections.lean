@@ -200,7 +200,8 @@ lemma moduleSpecΓPullbackIso_hom_one_tmul {A B : CommRingCat.{u}} (φ : A ⟶ B
       (Spec.map φ).pullbackSections M ⊤ m := by
   rw [CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
   exact (φ.moduleSpecΓPullback_app_one_tmul M m).trans
-    (Scheme.Hom.pullbackSections_apply (Spec.map φ) M ⊤ m).symm
+    ((AlgebraicGeometry.moduleSpecΓFunctor_map_apply _ _).trans
+      (Scheme.Hom.pullbackSections_apply (Spec.map φ) M ⊤ m).symm)
 
 /-- A morphism `e : φ^* N ⟶ N'` of modules on `Spec S`, read on global sections as an `R`-linear
 map `Γ(N) ⟶ Γ(N')`: the map adjoint to the base change `S ⊗_R Γ(N) ⟶ Γ(φ^* N)` followed by

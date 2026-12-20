@@ -32,4 +32,9 @@ lemma topComplIso_hom (X : Scheme.{u}) :
     (topComplIso X).hom = Scheme.Opens.ι (⊤ : X.IdealSheafData).support.compl := by
   rw [topComplIso, Iso.trans_hom, Scheme.topIso_hom, Scheme.isoOfEq_hom_ι]
 
+instance isIso_topCompl_ι (X : Scheme.{u}) :
+    IsIso (Scheme.Opens.ι (⊤ : X.IdealSheafData).support.compl) := by
+  rw [← topComplIso_hom]
+  infer_instance
+
 end AlgebraicGeometry.Scheme
