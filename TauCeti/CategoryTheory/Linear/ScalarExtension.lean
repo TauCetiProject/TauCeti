@@ -157,6 +157,36 @@ theorem tmul_add {X Y : C} (a : E) (f g : X ⟶ Y) :
   letI := φ.toAlgebra
   LinearTensor.tmul_add (X := SingleObj.star E) (X' := SingleObj.star E) a f g
 
+@[simp]
+theorem neg_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
+    tmul (φ := φ) (-a) f = -tmul a f := by
+  rw [eq_neg_iff_add_eq_zero, ← add_tmul, neg_add_cancel, zero_tmul]
+
+@[simp]
+theorem tmul_neg {X Y : C} (a : E) (f : X ⟶ Y) :
+    tmul (φ := φ) a (-f) = -tmul a f := by
+  rw [eq_neg_iff_add_eq_zero, ← tmul_add, neg_add_cancel, tmul_zero]
+
+@[simp]
+theorem sub_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
+    tmul (φ := φ) (a - b) f = tmul a f - tmul b f := by
+  rw [sub_eq_add_neg, add_tmul, neg_tmul, sub_eq_add_neg]
+
+@[simp]
+theorem tmul_sub {X Y : C} (a : E) (f g : X ⟶ Y) :
+    tmul (φ := φ) a (f - g) = tmul a f - tmul a g := by
+  rw [sub_eq_add_neg, tmul_add, tmul_neg, sub_eq_add_neg]
+
+theorem sum_tmul {X Y : C} {ι : Type*} (s : Finset ι) (a : ι → E) (f : X ⟶ Y) :
+    tmul (φ := φ) (∑ i ∈ s, a i) f = ∑ i ∈ s, tmul (a i) f :=
+  map_sum (⟨⟨fun b ↦ tmul b f, zero_tmul f⟩, fun b c ↦ add_tmul b c f⟩ :
+    E →+ ((mk X : LinearScalarExtension φ C) ⟶ mk Y)) a s
+
+theorem tmul_sum {X Y : C} {ι : Type*} (a : E) (s : Finset ι) (f : ι → (X ⟶ Y)) :
+    tmul (φ := φ) a (∑ i ∈ s, f i) = ∑ i ∈ s, tmul a (f i) :=
+  map_sum (⟨⟨fun g ↦ tmul a g, tmul_zero a⟩, fun g h ↦ tmul_add a g h⟩ :
+    (X ⟶ Y) →+ ((mk X : LinearScalarExtension φ C) ⟶ mk Y)) f s
+
 /-- Induction on morphisms of the extension of scalars: a property which holds for pure tensors and
 is stable under addition holds for all morphisms. -/
 @[elab_as_elim]
@@ -277,6 +307,9 @@ theorem incl_obj (X : C) : (incl φ C).obj X = mk X :=
 theorem incl_map {X Y : C} (f : X ⟶ Y) : (incl φ C).map f = tmul 1 f :=
   (rfl)
 
+instance : (incl φ C).EssSurj where
+  mem_essImage X := ⟨X.obj, ⟨Iso.refl X⟩⟩
+
 instance : (incl φ C).Additive where
   map_add := tmul_add _ _ _
 
@@ -363,6 +396,9 @@ instance : (lift F hF).Linear E where
   -- an object `X` is `mk X.obj` by definition, see `mk_obj`
   map_smul {X Y} t a := by exact lift_map_smul F hF (X := X.obj) (Y := Y.obj) t a
 
+instance [F.EssSurj] : (lift F hF).EssSurj where
+  mem_essImage Y := ⟨mk (F.objPreimage Y), ⟨F.objObjPreimageIso Y⟩⟩
+
 /-- The extension of `F` restricts to `F`. -/
 def inclCompLiftIso : incl φ C ⋙ lift F hF ≅ F :=
   NatIso.ofComponents (fun X ↦ Iso.refl (F.obj X)) fun f ↦ by
@@ -431,6 +467,17 @@ theorem natTransExt_whiskerLeft (β : G ⟶ G') :
     natTransExt (Functor.whiskerLeft (incl φ C) β) = β :=
   natTrans_ext (whiskerLeft_natTransExt _)
 
+@[simp]
+theorem natTransExt_id : natTransExt (𝟙 (incl φ C ⋙ G)) = 𝟙 G :=
+  natTrans_ext (by rw [whiskerLeft_natTransExt, Functor.whiskerLeft_id'])
+
+@[simp]
+theorem natTransExt_comp {G'' : LinearScalarExtension φ C ⥤ D} [G''.Additive] [G''.Linear E]
+    (α : incl φ C ⋙ G ⟶ incl φ C ⋙ G') (β : incl φ C ⋙ G' ⟶ incl φ C ⋙ G'') :
+    natTransExt (α ≫ β) = natTransExt α ≫ natTransExt β :=
+  natTrans_ext (by rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt,
+    whiskerLeft_natTransExt, whiskerLeft_natTransExt])
+
 /-- Two `E`-linear functors on the extension of scalars whose restrictions to `C` are isomorphic are
 isomorphic. By `natTrans_ext` this isomorphism is the only one with the given restriction. -/
 def ext (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : G ≅ G' where
@@ -456,6 +503,24 @@ theorem ext_inv (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : (ext α).inv = nat
 theorem isoWhiskerLeft_ext (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') :
     Functor.isoWhiskerLeft (incl φ C) (ext α) = α :=
   Iso.ext (whiskerLeft_natTransExt α.hom)
+
+@[simp]
+theorem ext_isoWhiskerLeft (e : G ≅ G') :
+    ext (Functor.isoWhiskerLeft (incl φ C) e) = e :=
+  Iso.ext (natTransExt_whiskerLeft e.hom)
+
+@[simp]
+theorem ext_refl : ext (Iso.refl (incl φ C ⋙ G)) = Iso.refl G :=
+  Iso.ext natTransExt_id
+
+@[simp]
+theorem ext_trans {G'' : LinearScalarExtension φ C ⥤ D} [G''.Additive] [G''.Linear E]
+    (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') (β : incl φ C ⋙ G' ≅ incl φ C ⋙ G'') :
+    ext (α ≪≫ β) = ext α ≪≫ ext β :=
+  Iso.ext (natTransExt_comp α.hom β.hom)
+
+theorem ext_symm (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : (ext α).symm = ext α.symm :=
+  Iso.ext (ext_inv α)
 
 omit [G.Additive] in
 variable (G) in
