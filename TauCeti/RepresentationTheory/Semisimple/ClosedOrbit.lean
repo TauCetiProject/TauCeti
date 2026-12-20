@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RingTheory.Semisimple.Criteria
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 
 /-!
@@ -179,9 +180,8 @@ theorem exists_of_mem_zeroLocus_vanishingIdeal_conjugationOrbit [FiniteDimension
   let σ : Representation k G V := ⟨⟨y, hone⟩, hmul⟩
   refine ⟨σ, rfl, fun a ha ↦ ?_, fun g ↦ ?_⟩
   · have h := key (∑ g ∈ a.coeff.support, a.coeff g • genericMatrix k ι g) fun e ↦ by
-      have hc : (c e).asAlgebraHom a = e.conjAlgEquiv k (ρ.asAlgebraHom a) := by
-        simp [c, asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum]
-      rw [mapMatrix_sum, hc, ha, map_zero, map_zero]
+      let E : ρ.Equiv (c e) := .mk e fun g ↦ LinearMap.ext fun v ↦ by simp [c]
+      rw [mapMatrix_sum, ← E.conjAlgEquiv_asAlgebraHom, ha, map_zero, map_zero]
     exact (LinearMap.toMatrix b b).injective
       ((mapMatrix_sum b σ a).symm.trans (h.trans (map_zero _).symm))
   · ext m
@@ -302,7 +302,8 @@ theorem isSemisimpleRepresentation_of_zeroLocus_vanishingIdeal_eq [Infinite k]
   refine nonempty_linearEquiv_prod_quotient U (p := E.symm.toLinearMap ∘ₗ p ∘ₗ E.toLinearMap)
     (fun v ↦ ?_) (fun v hv ↦ E.injective ?_) (E.trans (e.trans E.symm)) fun g v ↦ E.injective ?_
   · obtain ⟨w, hw, h⟩ := mem (E v)
-    exact (E.symm_apply_eq.mpr h.symm : E.symm (p (E v)) = w) ▸ hw
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← h, E.symm_apply_apply]
+    exact hw
   · simpa using fix (Submodule.mem_map_of_mem hv)
   · simp only [hs, map_add, map_sub, LinearEquiv.trans_apply, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, E.apply_symm_apply]
@@ -319,12 +320,8 @@ theorem zeroLocus_vanishingIdeal_conjugationOrbit_eq [ρ.IsSemisimpleRepresentat
     .of_restrictScalars_finite k _ _
   have : σ.IsSemisimpleRepresentation := by
     rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
-    refine .of_annihilator_le (M := ρ.asModule) fun a ha ↦ Module.mem_annihilator.mpr fun v ↦ ?_
-    have h : ρ.asAlgebraHom a = 0 := LinearMap.ext fun w ↦ by
-      have hw := congrArg ρ.asModuleEquiv (Module.mem_annihilator.mp ha (ρ.asModuleEquiv.symm w))
-      rwa [ρ.asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply, map_zero] at hw
-    refine σ.asModuleEquiv.injective ?_
-    rw [σ.asModuleEquiv_map_smul, hker a h, LinearMap.zero_apply, map_zero]
+    exact .of_annihilator_le (M := ρ.asModule) fun a ha ↦
+      σ.mem_annihilator_asModule_iff.mpr (hker a (ρ.mem_annihilator_asModule_iff.mp ha))
   exact (familyCoordinates_mem_conjugationOrbit_iff b).mpr
     (nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation ρ σ hchar)
 
