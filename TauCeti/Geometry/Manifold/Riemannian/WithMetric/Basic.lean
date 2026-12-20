@@ -392,6 +392,23 @@ theorem mfderiv_comp_ofWithMetric (u : M → M') (x : WithMetric g) :
   · rw [mfderiv_zero_of_not_mdifferentiableAt h, ContinuousLinearMap.zero_comp,
       mfderiv_zero_of_not_mdifferentiableAt (mdifferentiableAt_comp_ofWithMetric_iff.not.2 h)]
 
+/-- Viewing a map on the copies with specified metrics preserves its differential
+on model tangent vectors. -/
+theorem mfderiv_toWithMetric_comp_ofWithMetric_apply
+    {m : ℕ∞ω} [IsManifold I' 1 M']
+    (h : ContMDiffRiemannianMetric I' m E' (fun y : M' ↦ TangentSpace I' y))
+    {u : M → M'} (x : WithMetric g)
+    (v : TangentSpace I x) :
+    mfderiv I I' (toWithMetric h ∘ (u ∘ ofWithMetric)) x v = mfderiv I I' u x.ofWithMetric v := by
+  have hcomp := Diffeomorph.mfderiv_diffeomorph_comp (K := I) (diffeomorph h 1).symm
+    one_ne_zero (u ∘ ofWithMetric) x
+  rw [coe_diffeomorph_symm (g := h) 1] at hcomp
+  rw [hcomp]
+  simp only [ContinuousLinearMap.comp_apply, mfderiv_comp_ofWithMetric, mfderiv_ofWithMetric_apply,
+    mfderiv_toWithMetric_apply]
+  -- The tangent spaces over both metric copies are definitionally the model spaces.
+  rfl
+
 /-- The differential of a vector-valued function pulls back along `ofWithMetric`, without
 any differentiability hypothesis on the function. -/
 theorem mvfderiv_comp_ofWithMetric {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -531,6 +548,17 @@ theorem norm_mfderiv_ofWithMetric_le_mul {C : ℝ≥0} {x : WithMetric g}
   rw [← inner_def, real_inner_self_eq_norm_sq, ← mul_pow] at hg
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (mul_nonneg C.coe_nonneg (norm_nonneg _))
     two_ne_zero).1 hg
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- A pointwise upper bound on `g` by `C²` times the original squared tangent norm bounds the
+differential of `toWithMetric` by `C` times the original norm. -/
+theorem norm_mfderiv_toWithMetric_le_mul {C : ℝ≥0} {x : M} {v : TangentSpace I x}
+    (hg : g.inner x v v ≤ (C : ℝ) ^ 2 * ‖v‖ ^ 2) :
+    ‖mfderiv I I (toWithMetric g) x v‖ ≤ C * ‖v‖ := by
+  apply (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg C.coe_nonneg (norm_nonneg _)) two_ne_zero).1
+  rwa [← real_inner_self_eq_norm_sq, inner_def, mfderiv_ofWithMetric_mfderiv_toWithMetric,
+    mul_pow]
 
 /-- The chart frames of the copy of `M` are those of `M`. -/
 theorem mfderiv_ofWithMetric_chartLocalFrame (α x : WithMetric g)

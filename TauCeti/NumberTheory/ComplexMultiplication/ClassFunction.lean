@@ -66,7 +66,6 @@ theorem ofConjClasses_const_mem (r : k) :
     Function.const_def] using IsLocallyConstant.const (X := G) r
 
 /-- The constant function with value one belongs to CM⁰. -/
-@[simp]
 theorem ofConjClasses_one_mem : ClassFunction.ofConjClasses 1 ∈ CMClassFunction k c := by
   simpa only [Function.const_one] using ofConjClasses_const_mem (c := c) (1 : k)
 
