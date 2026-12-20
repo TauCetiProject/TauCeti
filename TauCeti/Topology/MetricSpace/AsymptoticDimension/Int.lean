@@ -13,7 +13,7 @@ public import TauCeti.Topology.MetricSpace.AsymptoticDimension.Basic
 
 The integers have asymptotic dimension `1`.
 
-* At a scale `r < 1` the singletons are `r`-disjoint, so `ℤ` has dimension zero at scale `r`; at
+* At a scale `r < 1` the integers are `r`-separated, so `ℤ` has dimension zero at scale `r`; at
   a scale `r ≥ 1` any two integers are joined by a chain of steps `1`, so by the
   characterization by chains `ℤ` does not have dimension zero at scale `r`
   (`Metric.hasDimZeroAtScale_univ_int_iff`). Hence `ℤ` does not have asymptotic dimension `0`.
@@ -30,11 +30,12 @@ The integers have asymptotic dimension `1`.
 public section
 
 open Set
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace Metric
 
 /-- The integers have dimension zero at scale `r` exactly when `r < 1`. -/
+@[simp]
 theorem hasDimZeroAtScale_univ_int_iff {r : ℝ≥0} :
     HasDimZeroAtScale (univ : Set ℤ) r ↔ r < 1 := by
   constructor
@@ -48,22 +49,19 @@ theorem hasDimZeroAtScale_univ_int_iff {r : ℝ≥0} :
       | zero => exact Relation.ReflTransGen.refl
       | succ n ih =>
         exact ih.tail ⟨trivial, trivial, by simpa [Int.dist_eq] using hr⟩
-    have hn := hD 0 trivial _ trivial (hchain (⌈(D : ℝ)⌉₊ + 1))
-    simp only [Int.dist_eq, Int.cast_zero, Int.cast_natCast, zero_sub, abs_neg] at hn
-    rw [abs_of_nonneg (by positivity)] at hn
-    push_cast at hn
-    linarith [Nat.le_ceil (D : ℝ)]
-  · -- For `r < 1`, the singletons are `r`-disjoint.
+    obtain ⟨n, hn⟩ := exists_nat_gt (D : ℝ)
+    have hD' := hD 0 trivial _ trivial (hchain n)
+    simp only [Int.dist_eq, Int.cast_zero, Int.cast_natCast, zero_sub, abs_neg, Nat.abs_cast] at hD'
+    exact hD'.not_gt hn
+  · -- For `r < 1`, the integers are `r`-separated.
     intro hr
-    refine hasDimZeroAtScale_iff.2 ⟨0, range fun m : ℤ ↦ {m},
-      fun m _ ↦ mem_sUnion.2 ⟨{m}, mem_range_self m, rfl⟩, ?_, ?_⟩
-    · rintro _ ⟨m, rfl⟩ x rfl y rfl
-      simp
-    · rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩ hmn x rfl y rfl
-      have hne : x ≠ y := fun h ↦ hmn (h ▸ rfl)
-      exact (NNReal.coe_lt_one.2 hr).trans_le (Int.pairwise_one_le_dist hne)
+    refine IsSeparated.hasDimZeroAtScale fun x _ y _ hne ↦ ?_
+    change (r : ℝ≥0∞) < edist x y
+    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
+    exact (NNReal.coe_lt_one.2 hr).trans_le (Int.pairwise_one_le_dist hne)
 
 /-- The integers do not have asymptotic dimension `0`. -/
+@[simp]
 theorem not_asdimLE_int_zero : ¬AsdimLE ℤ 0 := fun h ↦
   (hasDimZeroAtScale_univ_int_iff.1 (asdimLE_zero_iff.1 h 1)).false
 
@@ -106,16 +104,17 @@ private theorem hasDimZeroAtScale_setOf_ediv_emod_two {r : ℝ≥0} {R : ℕ} (h
 
 /-- The integers have asymptotic dimension at most `1`: at scale `r`, colour `m` by the parity
 of `m / R` for an integer `R > r`. -/
+@[simp]
 theorem asdimLE_int_one : AsdimLE ℤ 1 := by
   refine asdimLE_iff.2 fun r ↦ ?_
-  have hR : (r : ℝ) < (⌊(r : ℝ)⌋₊ + 1 : ℕ) := by
-    simpa using Nat.lt_floor_add_one (r : ℝ)
-  refine ⟨fun i ↦ {m : ℤ | m / (⌊(r : ℝ)⌋₊ + 1 : ℕ) % 2 = (i : ℕ)},
-    eq_univ_of_forall fun m ↦ ?_, fun i ↦ hasDimZeroAtScale_setOf_ediv_emod_two hR _⟩
-  rcases Int.emod_two_eq_zero_or_one (m / (⌊(r : ℝ)⌋₊ + 1 : ℕ)) with h | h
+  obtain ⟨R, hR⟩ := exists_nat_gt (r : ℝ)
+  refine ⟨fun i ↦ {m : ℤ | m / R % 2 = (i : ℕ)}, eq_univ_of_forall fun m ↦ ?_,
+    fun i ↦ hasDimZeroAtScale_setOf_ediv_emod_two hR _⟩
+  rcases Int.emod_two_eq_zero_or_one (m / R) with h | h
   exacts [mem_iUnion.2 ⟨0, h⟩, mem_iUnion.2 ⟨1, h⟩]
 
 /-- The integers have asymptotic dimension `1`. -/
+@[simp]
 theorem asdim_int : asdim ℤ = 1 :=
   le_antisymm (by exact_mod_cast asdimLE_int_one.asdim_le)
     (Order.one_le_iff_pos.2 <| by simpa using lt_asdim_iff.2 not_asdimLE_int_zero)

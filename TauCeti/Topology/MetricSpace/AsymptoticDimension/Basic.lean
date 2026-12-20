@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Lattice
-public import Mathlib.Logic.Relation
 public import Mathlib.Topology.MetricSpace.Bounded
+public import Mathlib.Topology.MetricSpace.MetricSeparated
 
 /-!
 # Asymptotic dimension
@@ -42,6 +42,9 @@ empty space has asymptotic dimension `0`.
 * `Metric.HasDimZeroAtScale.mono`: dimension zero at a scale passes to subsets and to smaller
   scales.
 * `Bornology.IsBounded.hasDimZeroAtScale`: a bounded set has dimension zero at every scale.
+* `Metric.IsSeparated.hasDimZeroAtScale`: an `r`-separated set has dimension zero at scale `r`;
+  in particular (`Metric.hasDimZeroAtScale_zero`) every subset of a metric space has dimension
+  zero at scale `0`.
 * `Metric.hasDimZeroAtScale_iff_exists_dist_le_of_reflTransGen`: the characterization by chains.
 * `Metric.AsdimLE.mono`: `Metric.AsdimLE X n` is monotone in `n`.
 * `Metric.asdim_le_iff`: `Metric.asdim X ≤ n` if and only if `Metric.AsdimLE X n`.
@@ -59,7 +62,7 @@ empty space has asymptotic dimension `0`.
 public section
 
 open Set Bornology
-open scoped NNReal
+open scoped NNReal ENNReal
 
 namespace Metric
 
@@ -102,6 +105,22 @@ theorem _root_.Bornology.IsBounded.hasDimZeroAtScale (hs : IsBounded s) (r : ℝ
   ⟨⟨diam s, diam_nonneg⟩, {s}, by simp, by
     rintro U rfl x hx y hy
     exact dist_le_diam_of_mem hs hx hy, pairwise_singleton _ _⟩
+
+/-- An `r`-separated set has dimension zero at scale `r`: it is covered by its singletons. -/
+theorem IsSeparated.hasDimZeroAtScale (h : IsSeparated r s) : HasDimZeroAtScale s r := by
+  refine ⟨0, (fun x ↦ {x}) '' s, fun x hx ↦ mem_sUnion.2 ⟨{x}, mem_image_of_mem _ hx, rfl⟩,
+    ?_, ?_⟩
+  · rintro _ ⟨z, -, rfl⟩ x rfl y rfl
+    simp
+  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne x' rfl y' rfl
+    have hxy : (r : ℝ≥0∞) < edist x' y' := h hx hy fun hxy ↦ hne (hxy ▸ rfl)
+    rwa [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at hxy
+
+/-- In a metric space, every set has dimension zero at scale `0`. -/
+@[simp]
+theorem hasDimZeroAtScale_zero {X : Type*} [MetricSpace X] (s : Set X) :
+    HasDimZeroAtScale s 0 :=
+  IsSeparated.hasDimZeroAtScale (by simp)
 
 @[simp]
 theorem hasDimZeroAtScale_empty (r : ℝ≥0) : HasDimZeroAtScale (∅ : Set X) r :=
@@ -160,17 +179,14 @@ theorem asdimLE_iff {n : ℕ} :
       ∀ r : ℝ≥0, ∃ s : Fin (n + 1) → Set X, (⋃ i, s i) = univ ∧ ∀ i, HasDimZeroAtScale (s i) r :=
   Iff.rfl
 
-/-- `Metric.AsdimLE X n` is monotone in `n`: pad the colouring with empty sets. -/
+/-- `Metric.AsdimLE X n` is monotone in `n`: reindex the colouring along a surjection
+`Fin (n + 1) → Fin (m + 1)`. -/
 theorem AsdimLE.mono {m n : ℕ} (h : AsdimLE X m) (hmn : m ≤ n) : AsdimLE X n := by
   intro r
   obtain ⟨s, hs, hr⟩ := h r
-  refine ⟨fun i ↦ if hi : (i : ℕ) < m + 1 then s ⟨i, hi⟩ else ∅, ?_, fun i ↦ ?_⟩
-  · refine eq_univ_of_forall fun x ↦ ?_
-    obtain ⟨i, hi⟩ := mem_iUnion.1 (hs ▸ mem_univ x)
-    exact mem_iUnion.2 ⟨Fin.castLE (by omega) i, by simpa [Nat.le_of_lt_succ i.is_lt] using hi⟩
-  · dsimp only
-    split_ifs
-    exacts [hr _, hasDimZeroAtScale_empty r]
+  have hf := Function.invFun_surjective (Fin.castLE_injective (Nat.succ_le_succ hmn))
+  exact ⟨s ∘ Function.invFun (Fin.castLE (Nat.succ_le_succ hmn)), (hf.iUnion_comp s).trans hs,
+    fun i ↦ hr _⟩
 
 variable (X) in
 theorem monotone_asdimLE : Monotone (AsdimLE X) :=
@@ -181,9 +197,7 @@ scale. -/
 theorem asdimLE_zero_iff : AsdimLE X 0 ↔ ∀ r : ℝ≥0, HasDimZeroAtScale (univ : Set X) r := by
   refine ⟨fun h r ↦ ?_, fun h r ↦ ⟨fun _ ↦ univ, iUnion_const _, fun _ ↦ h r⟩⟩
   obtain ⟨s, hs, hr⟩ := h r
-  refine (hr 0).subset fun x _ ↦ ?_
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hs ▸ mem_univ x)
-  rwa [Fin.fin_one_eq_zero i] at hi
+  exact ((iSup_unique (ι := Fin 1) (f := s)).symm.trans hs) ▸ hr _
 
 variable (X) in
 /-- The asymptotic dimension of a pseudometric space: the least `n` such that
