@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
+import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import TauCeti.Analysis.AbsoluteValue.Equivalence
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.ValuationSubring
@@ -312,8 +313,7 @@ theorem extension_apply_le_one_of_coeff_minpoly (y : L)
     (minpoly.monic (Algebra.IsIntegral.isIntegral y))
   have hint : IsIntegral R y := ⟨q, hqm, by
     rw [← Polynomial.aeval_def, ← Polynomial.aeval_map_algebraMap K, hq, minpoly.aeval]⟩
-  refine (extension hv P).apply_le_one_of_isIntegral (isNonarchimedean_extension hv P)
-    (fun r ↦ ?_) hint
+  refine (isNonarchimedean_extension hv P).apply_le_one_of_isIntegral (fun r ↦ ?_) hint
   rw [IsScalarTower.algebraMap_apply R K L, extension_algebraMap]
   exact (mem_valuationSubring_iff hv).mp r.property
 
