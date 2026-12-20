@@ -71,10 +71,6 @@ a down step `D`. -/
 def numPeaks (p : DyckWord) : ℕ :=
   (p.toList.zip p.toList.tail).count (DyckStep.U, DyckStep.D)
 
-/-- The defining formula of `DyckWord.numPeaks`. -/
-theorem numPeaks_def (p : DyckWord) :
-    p.numPeaks = (p.toList.zip p.toList.tail).count (DyckStep.U, DyckStep.D) := (rfl)
-
 /-- The peaks of a Dyck word are the occurrences of `(U, D)` among its consecutive pairs. -/
 theorem numPeaks_eq_count_consecutivePairs (p : DyckWord) :
     p.numPeaks = p.toList.consecutivePairs.count (DyckStep.U, DyckStep.D) :=
@@ -177,7 +173,8 @@ theorem sum_range_narayana (n : ℕ) : ∑ k ∈ range (n + 1), narayana n k = c
   simpa only [smul_eq_mul, mul_one, ← narayana_eq_card_parts] using h.symm
 
 /-- The symmetry `N(n, k) = N(n, n + 1 - k)` of the Narayana numbers for `n ≥ 1`. For `k = 0` and
-for `k > n` both sides are `0`; for `n = 0` it fails at `k = 0`. -/
+for `k > n` both sides are `0`. For `n = 0` it fails for every `k`: one side is `N(0, 0) = 1` and
+the other is `0`. -/
 theorem narayana_symm {n : ℕ} (hn : n ≠ 0) (k : ℕ) : narayana n (n + 1 - k) = narayana n k := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · rw [Nat.sub_zero, narayana_eq_zero_of_lt n.lt_succ_self, narayana_zero_right, ite_eq_right hn]
