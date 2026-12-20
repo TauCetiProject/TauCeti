@@ -237,7 +237,7 @@ def cokerDescendEquiv :
 
 /-- On quotient classes, `cokerDescendEquiv` takes the class of the underlying vector. -/
 @[simp]
-theorem cokerDescendEquiv_mk (v : (D.descend h).carrier) :
+theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
     (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := (rfl)
 
 /-- The inverse cokernel equivalence recovers the class of an invariant representative. -/
@@ -245,7 +245,7 @@ theorem cokerDescendEquiv_mk (v : (D.descend h).carrier) :
     (hv : Submodule.Quotient.mk v.val ∈ (D.cokerRep h).invariants) :
     (D.cokerDescendEquiv h).symm ⟨Submodule.Quotient.mk v.val, hv⟩ =
       Submodule.Quotient.mk v :=
-  (D.cokerDescendEquiv h).symm_apply_eq.mpr (Subtype.ext (D.cokerDescendEquiv_mk h v).symm)
+  (D.cokerDescendEquiv h).symm_apply_eq.mpr (Subtype.ext (D.cokerDescendEquiv_mk_val h v).symm)
 
 /-- When `#G` is invertible in `K^{σ = 1}`, surjectivity of `frobeniusSubOne` descends along
 Galois descent data. -/
@@ -317,14 +317,14 @@ def cokerExtendScalarsEquiv [Fintype G]
 
 /-- On quotient classes, `cokerExtendScalarsEquiv` takes the class of `1 ⊗ₜ m`. -/
 @[simp]
-theorem cokerExtendScalarsEquiv_mk [Fintype G]
+theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))] (m : M.carrier) :
     (cokerExtendScalarsEquiv G h M hτ (Submodule.Quotient.mk m)).val =
       Submodule.Quotient.mk (p := LinearMap.range
         ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne)
         ((1 : L) ⊗ₜ[K,algebraMap K L] m) := by
   rw [cokerExtendScalarsEquiv, LinearEquiv.trans_apply, cokerEquivOfIso_mk,
-    cokerDescendEquiv_mk, descendOfExtendScalarsIso_hom_val]
+    cokerDescendEquiv_mk_val, descendOfExtendScalarsIso_hom_val]
   rfl
 
 /-- The inverse sends the class of a base-changed vector back to its original class. -/
@@ -336,7 +336,7 @@ theorem cokerExtendScalarsEquiv_mk [Fintype G]
         ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne)
         ((1 : L) ⊗ₜ[K,algebraMap K L] m), hi⟩ = Submodule.Quotient.mk m :=
   (LinearEquiv.symm_apply_eq _).mpr
-    (Subtype.ext (cokerExtendScalarsEquiv_mk G h M hτ m).symm)
+    (Subtype.ext (cokerExtendScalarsEquiv_mk_val G h M hτ m).symm)
 
 include hτ in
 /-- Surjectivity of `frobeniusSubOne` descends from scalar extension along a finite Galois field

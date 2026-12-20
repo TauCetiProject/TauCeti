@@ -263,11 +263,8 @@ end Homology
 
 noncomputable section
 
-@[simp] theorem forget_mapIso_toLinearEquiv_apply {M N : FrobeniusModuleCat σ} (e : M ≅ N)
-    (x : M.carrier) : ((forget σ).mapIso e).toLinearEquiv x = e.hom.hom.f x := (rfl)
-
 /-- A horizontal isomorphism intertwines the difference operators over the fixed ring. -/
-theorem frobeniusSubOne_comp_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
+theorem iso_comp_frobeniusSubOne {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
     u.toLinearMap ∘ₗ M.frobeniusSubOne = N.frobeniusSubOne ∘ₗ u.toLinearMap :=
   LinearMap.ext fun x ↦ (map_sub e.hom.hom.f.hom (M.frobenius x) x).trans
@@ -279,14 +276,14 @@ def kerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     LinearMap.ker M.frobeniusSubOne ≃ₗ[σ.eqLocus (RingHom.id S)]
       LinearMap.ker N.frobeniusSubOne :=
   let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
-  LinearMap.kerEquivOfComp u u (frobeniusSubOne_comp_iso e)
+  LinearMap.kerEquivOfComp u u (iso_comp_frobeniusSubOne e)
 
 /-- Evaluating `kerEquivOfIso e` applies `e.hom.hom.f` to the underlying vector. -/
 @[simp]
 theorem kerEquivOfIso_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker M.frobeniusSubOne) :
     (kerEquivOfIso e x).val = e.hom.hom.f x.val := by
-  exact (LinearMap.coe_kerEquivOfComp_apply _ _ (frobeniusSubOne_comp_iso e) x).trans
+  exact (LinearMap.coe_kerEquivOfComp_apply _ _ (iso_comp_frobeniusSubOne e) x).trans
     (forget_mapIso_toLinearEquiv_apply e x.val)
 
 /-- A horizontal isomorphism induces a linear equivalence between the cokernels of
@@ -295,13 +292,13 @@ def cokerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[σ.eqLocus (RingHom.id S)]
       (N.carrier ⧸ LinearMap.range N.frobeniusSubOne) :=
   let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
-  LinearMap.cokerEquivOfComp u u (frobeniusSubOne_comp_iso e)
+  LinearMap.cokerEquivOfComp u u (iso_comp_frobeniusSubOne e)
 
 /-- On quotient classes, `cokerEquivOfIso e` applies `e.hom.hom.f` to a representative. -/
 @[simp]
 theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.carrier) :
     cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
-  exact (LinearMap.cokerEquivOfComp_mk _ _ (frobeniusSubOne_comp_iso e) x).trans
+  exact (LinearMap.cokerEquivOfComp_mk _ _ (iso_comp_frobeniusSubOne e) x).trans
     (congrArg Submodule.Quotient.mk (forget_mapIso_toLinearEquiv_apply e x))
 
 /-- The inverse on kernels applies the inverse bundle map. -/

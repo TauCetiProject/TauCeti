@@ -101,20 +101,37 @@ end TauCeti
 
 namespace RingHom
 
+variable {R S : Type*} [Ring R] [Ring S] {σ : R →+* R} {τ : S →+* S}
+
+/-- Restrict an intertwining homomorphism to the fixed subrings. -/
+-- The restricted scalar action on subquotients must reduce to the original action.
+@[expose]
+def restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f) :
+    σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
+  f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦
+    (RingHom.congr_fun h x).symm.trans (congrArg f hx)
+
+/-- Restriction to fixed subrings acts by the original homomorphism. -/
+@[simp] theorem coe_restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f)
+    (a : σ.eqLocus (RingHom.id R)) : (restrictEqLocusOfComm f h a : S) = f a.val := (rfl)
+
+end RingHom
+
+namespace RingHom
+
 /-- Restriction of a ring endomorphism `ρ` to the fixed subring `θ.eqLocus (RingHom.id R)` of a
 commuting endomorphism `θ`. -/
 def restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
     (h_comm : θ.comp ρ = ρ.comp θ) :
     θ.eqLocus (RingHom.id R) →+* θ.eqLocus (RingHom.id R) :=
-  ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R)) fun x (hx : θ x = x) ↦
-    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
+  restrictEqLocusOfComm ρ h_comm.symm
 
 /-- Coercion of `ρ.restrictEqLocus h_comm x` to `R` is `ρ x`. -/
 @[simp]
 theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
     (h_comm : θ.comp ρ = ρ.comp θ) (x : θ.eqLocus (RingHom.id R)) :
     (ρ.restrictEqLocus h_comm x : R) = ρ x :=
-  RingHom.coe_restrict_apply _ _ _ _ x
+  coe_restrictEqLocusOfComm ρ h_comm.symm x
 
 end RingHom
 
@@ -138,21 +155,3 @@ theorem coe_algebraMapEqLocus_apply (g : G) (c : k) :
   (rfl)
 
 end MulSemiringAction
-
-namespace RingHom
-
-variable {R S : Type*} [Ring R] [Ring S] {σ : R →+* R} {τ : S →+* S}
-
-/-- Restrict an intertwining homomorphism to the fixed subrings. -/
--- The restricted scalar action on subquotients must reduce to the original action.
-@[expose]
-def restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f) :
-    σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
-  f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦
-    (RingHom.congr_fun h x).symm.trans (congrArg f hx)
-
-/-- Restriction to fixed subrings acts by the original homomorphism. -/
-@[simp] theorem coe_restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f)
-    (a : σ.eqLocus (RingHom.id R)) : (restrictEqLocusOfComm f h a : S) = f a.val := (rfl)
-
-end RingHom

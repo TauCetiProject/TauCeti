@@ -932,9 +932,10 @@ noncomputable section
 
 /-- The canonical map into scalar extension is injective for a flat module and a
 faithful scalar action. -/
-theorem extendScalars_one_tmul_injective [Algebra R S] [FaithfulSMul R S] [Module.Flat R N] :
-    Function.Injective (fun m : N ↦ (1 : S) ⊗ₜ[R,algebraMap R S] m) := by
+theorem ExtendScalars.oneTmul_injective [Algebra R S] [FaithfulSMul R S] [Module.Flat R N] :
+    Function.Injective (ExtendScalars.oneTmul (algebraMap R S) N) := by
   intro x y he
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply] at he
   let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
   apply Module.Flat.tensorProduct_mk_injective R N S
   change (1 : S) ⊗ₜ[R] x = (1 : S) ⊗ₜ[R] y
@@ -945,7 +946,7 @@ theorem extendScalars_one_tmul_injective [Algebra R S] [FaithfulSMul R S] [Modul
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- For a ring isomorphism `e : R ≃+* S`, the carrier of
 `(extendScalars e).obj N` identifies `e`-semilinearly with `N`. -/
-def extendScalarsRingEquivCarrier :
+def extendScalarsSemilinearEquivOfRingEquiv :
     N ≃ₛₗ[(e : R →+* S)] (extendScalars (e : R →+* S)).obj N :=
   let _ := (e : R →+* S).toAlgebra
   let invMap : (S ⊗[R] N) →ₗ[R] N :=
@@ -975,15 +976,15 @@ def extendScalarsRingEquivCarrier :
         change (1 : S) ⊗ₜ[R,(e : R →+* S)] (invMap (x + y)) = x + y
         rw [map_add, TensorProduct.tmul_add]; exact congrArg₂ (· + ·) hx hy }
 
-/-- `extendScalarsRingEquivCarrier` sends `m` to `1 ⊗ₜ m`. -/
+/-- `extendScalarsSemilinearEquivOfRingEquiv` sends `m` to `1 ⊗ₜ m`. -/
 @[simp]
-theorem extendScalarsRingEquivCarrier_apply (m : N) :
-    extendScalarsRingEquivCarrier e N m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m :=
+theorem extendScalarsSemilinearEquivOfRingEquiv_apply (m : N) :
+    extendScalarsSemilinearEquivOfRingEquiv e N m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m :=
   ExtendScalars.oneTmul_apply _ _ _
 
 /-- The inverse sends a pure tensor to the vector scaled by the inverse image of its scalar. -/
-@[simp] theorem extendScalarsRingEquivCarrier_symm_tmul (s : S) (m : N) :
-    (extendScalarsRingEquivCarrier e N).symm (s ⊗ₜ[R,(e : R →+* S)] m) = e.symm s • m :=
+@[simp] theorem extendScalarsSemilinearEquivOfRingEquiv_symm_tmul (s : S) (m : N) :
+    (extendScalarsSemilinearEquivOfRingEquiv e N).symm (s ⊗ₜ[R,(e : R →+* S)] m) = e.symm s • m :=
   (rfl)
 
 end
@@ -992,7 +993,7 @@ end ModuleCat
 
 namespace ModuleCat
 
-open scoped TensorProduct
+open scoped ChangeOfRings TensorProduct
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
@@ -1020,7 +1021,7 @@ noncomputable def extendScalarsRepEnd (g : G) :
       exact (congrArg (fun z ↦ e.inv (f z)) h1).trans <|
         (congrArg e.inv (f.map_smul c _)).trans (h2 _) }
 
-@[simp] theorem extendScalarsRepEnd_apply (g : G)
+theorem extendScalarsRepEnd_apply (g : G)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRepEnd (L := L) G N g v =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
@@ -1028,7 +1029,7 @@ noncomputable def extendScalarsRepEnd (g : G) :
           ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v)) :=
   (rfl)
 
-theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : N) :
+@[simp] theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : N) :
     extendScalarsRepEnd (L := L) G N g
         ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)) =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv ((g • a) ⊗ₜ[K] m) := by
@@ -1037,14 +1038,14 @@ theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : N) :
     MulSemiringAction.toAlgHom_apply, LinearMap.id_apply]
 
 /-- Prove a predicate on a scalar extension by addition and pure tensors. -/
-theorem extendScalars_induction
-    (P : (ModuleCat.extendScalars (algebraMap K L)).obj N → Prop)
-    (hadd : ∀ x y, P x → P y → P (x + y))
+@[elab_as_elim] theorem extendScalars_induction
+    {motive : (ModuleCat.extendScalars (algebraMap K L)).obj N → Prop}
+    (hadd : ∀ x y, motive x → motive y → motive (x + y))
     (htmul : ∀ (a : L) (m : N),
-      P ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)))
-    (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) : P v := by
+      motive ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)))
+    (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) : motive v := by
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-  have ht : ∀ x : L ⊗[K] N, P (e.inv x) := fun x ↦ by
+  have ht : ∀ x : L ⊗[K] N, motive (e.inv x) := fun x ↦ by
     induction x using TensorProduct.inductionOn with
     | tmul a m => exact htmul a m
     | add x y hx hy => rw [map_add]; exact hadd _ _ hx hy
@@ -1056,7 +1057,7 @@ theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
     extendScalarsRepEnd (L := L) G N g (a • v) =
       (g • a) • extendScalarsRepEnd (L := L) G N g v :=
   extendScalars_induction N
-    (fun w ↦ extendScalarsRepEnd (L := L) G N g (a • w) =
+    (motive := fun w ↦ extendScalarsRepEnd (L := L) G N g (a • w) =
       (g • a) • extendScalarsRepEnd (L := L) G N g w)
     (fun x y hx hy ↦ by
       have hadd := map_add (extendScalarsRepEnd (L := L) G N g)
@@ -1079,5 +1080,75 @@ theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
       exact (congrArg (fun z ↦
         (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (z ⊗ₜ[K] m))
         (smul_mul' g a b)).trans (hsm (g • a) (g • b)).symm) v
+
+@[simp] theorem extendScalarsRepEnd_one :
+    extendScalarsRepEnd (L := L) G N 1 = 1 := by
+  apply LinearMap.ext
+  intro v
+  change extendScalarsRepEnd (L := L) G N 1 v = v
+  induction v using extendScalars_induction N with
+  | hadd x y hx hy => exact (map_add _ x y).trans (congrArg₂ (· + ·) hx hy)
+  | htmul a m => rw [extendScalarsRepEnd_inv_tmul, one_smul]
+
+theorem extendScalarsRepEnd_mul (g₁ g₂ : G) :
+    extendScalarsRepEnd (L := L) G N (g₁ * g₂) =
+      extendScalarsRepEnd (L := L) G N g₁ * extendScalarsRepEnd (L := L) G N g₂ := by
+  apply LinearMap.ext
+  intro v
+  change extendScalarsRepEnd (L := L) G N (g₁ * g₂) v =
+    extendScalarsRepEnd (L := L) G N g₁ (extendScalarsRepEnd (L := L) G N g₂ v)
+  induction v using extendScalars_induction N with
+  | hadd x y hx hy =>
+    have ha := map_add (extendScalarsRepEnd (L := L) G N (g₁ * g₂)) x y
+    have hb := map_add (extendScalarsRepEnd (L := L) G N g₂) x y
+    have hc := map_add (extendScalarsRepEnd (L := L) G N g₁)
+    exact ha.trans <| (congrArg₂ (· + ·) hx hy).trans <|
+      (hc _ _).symm.trans (congrArg (extendScalarsRepEnd (L := L) G N g₁) hb.symm)
+  | htmul a m => rw [extendScalarsRepEnd_inv_tmul, extendScalarsRepEnd_inv_tmul,
+      extendScalarsRepEnd_inv_tmul, mul_smul]
+
+@[simp] theorem extendScalarsRepEnd_tmul (g : G) (a : L) (m : N) :
+    extendScalarsRepEnd (L := L) G N g (a ⊗ₜ[K,algebraMap K L] m) =
+      (g • a) ⊗ₜ[K,algebraMap K L] m := by
+  have h1 : (a ⊗ₜ[K,algebraMap K L] m :
+      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m) :=
+    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul N a m).symm
+  have h2 : ((g • a) ⊗ₜ[K,algebraMap K L] m :
+      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
+        ((g • a) ⊗ₜ[K] m) :=
+    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul N (g • a) m).symm
+  exact (congrArg (extendScalarsRepEnd (L := L) G N g) h1).trans <|
+    (extendScalarsRepEnd_inv_tmul G N g a m).trans h2.symm
+
+/-- Scalar extension acts on each coordinate of the base-changed basis. -/
+theorem extendScalarsRepEnd_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
+    (g : G) (x : L ⊗[K] N) (i : ι) :
+    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+    (b.baseChange L).repr
+        (e.hom (extendScalarsRepEnd (L := L) G N g (e.inv x))) i =
+      g • ((b.baseChange L).repr x i) := by
+  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    dsimp only
+    have hstep : extendScalarsRepEnd (L := L) G N g (e.inv (a ⊗ₜ[K] m)) =
+        e.inv ((g • a) ⊗ₜ[K] m) :=
+      extendScalarsRepEnd_inv_tmul G N g a m
+    rw [hstep, ModuleCat.hom_inv_apply,
+      Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul]
+    exact (smul_comm g (b.repr m i) a).symm
+  | add x y hx hy =>
+    dsimp only
+    have hstep : e.hom (extendScalarsRepEnd (L := L) G N g (e.inv (x + y))) =
+        e.hom (extendScalarsRepEnd (L := L) G N g (e.inv x)) +
+          e.hom (extendScalarsRepEnd (L := L) G N g (e.inv y)) := by
+      have hi : e.inv (x + y) = e.inv x + e.inv y := e.inv.hom.map_add x y
+      have hr := map_add (extendScalarsRepEnd (L := L) G N g)
+      exact (congrArg (fun z ↦ e.hom (extendScalarsRepEnd (L := L) G N g z)) hi).trans <|
+        (congrArg e.hom (hr _ _)).trans (e.hom.hom.map_add _ _)
+    exact (congrArg (fun z ↦ (b.baseChange L).repr z i) hstep).trans <| by
+      rw [map_add, add_apply, map_add, add_apply, smul_add, hx, hy]
 
 end ModuleCat

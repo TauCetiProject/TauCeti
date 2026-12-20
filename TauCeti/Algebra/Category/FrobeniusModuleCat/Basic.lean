@@ -125,6 +125,10 @@ noncomputable def isoMk {M N : FrobeniusModuleCat σ} (e : M.carrier ≅ N.carri
 @[simp] theorem forget_map {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     (forget σ).map f = f.hom.f := (rfl)
 
+/-- The linear equivalence underlying a Frobenius isomorphism acts by its forward map. -/
+@[simp] theorem forget_mapIso_toLinearEquiv_apply {M N : FrobeniusModuleCat σ} (e : M ≅ N)
+    (x : M.carrier) : ((forget σ).mapIso e).toLinearEquiv x = e.hom.hom.f x := (rfl)
+
 @[simp] theorem homMk_hom_f {M N : FrobeniusModuleCat σ} (f : M.carrier ⟶ N.carrier) (h) :
     (homMk f h).hom.f = f := (rfl)
 

@@ -50,7 +50,7 @@ private theorem extendScalarsRepEnd_commute_frobenius
       ((extendScalars (algebraMap K L) h).obj M).frobenius
         (extendScalarsRepEnd (L := L) G M.carrier g v) :=
   extendScalars_induction M.carrier
-    (fun w ↦ extendScalarsRepEnd (L := L) G M.carrier g
+    (motive := fun w ↦ extendScalarsRepEnd (L := L) G M.carrier g
         (((extendScalars (algebraMap K L) h).obj M).frobenius w) =
       ((extendScalars (algebraMap K L) h).obj M).frobenius
         (extendScalarsRepEnd (L := L) G M.carrier g w))
@@ -85,24 +85,8 @@ def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     GaloisDescentData G K (MulEquiv.refl G) ((extendScalars (algebraMap K L) h).obj M) where
   representation :=
     { toFun := extendScalarsRepEnd (L := L) G M.carrier
-      map_one' := LinearMap.ext fun v ↦
-        extendScalars_induction M.carrier (fun w ↦ extendScalarsRepEnd (L := L) G M.carrier 1 w = w)
-          (fun x y hx hy ↦ (map_add _ x y).trans (congrArg₂ (· + ·) hx hy))
-          (fun a m ↦ (extendScalarsRepEnd_inv_tmul G M.carrier 1 a m).trans (by rw [one_smul])) v
-      map_mul' := fun g₁ g₂ ↦ LinearMap.ext fun v ↦
-        extendScalars_induction M.carrier
-          (fun w ↦ extendScalarsRepEnd (L := L) G M.carrier (g₁ * g₂) w =
-            extendScalarsRepEnd (L := L) G M.carrier g₁
-              (extendScalarsRepEnd (L := L) G M.carrier g₂ w))
-          (fun x y hx hy ↦ by
-            have hadd := map_add (extendScalarsRepEnd (L := L) G M.carrier (g₁ * g₂))
-            have hadd₁ := map_add (extendScalarsRepEnd (L := L) G M.carrier g₁)
-            have hadd₂ := map_add (extendScalarsRepEnd (L := L) G M.carrier g₂)
-            exact (hadd x y).trans <| (congrArg₂ (· + ·) hx hy).trans <|
-              (hadd₁ _ _).symm.trans (congrArg _ (hadd₂ x y).symm))
-          (fun a m ↦ (extendScalarsRepEnd_inv_tmul G M.carrier (g₁ * g₂) a m).trans <| by
-            rw [mul_smul, ← extendScalarsRepEnd_inv_tmul G M.carrier g₁,
-              ← extendScalarsRepEnd_inv_tmul G M.carrier g₂]) v }
+      map_one' := ModuleCat.extendScalarsRepEnd_one G M.carrier
+      map_mul' := ModuleCat.extendScalarsRepEnd_mul G M.carrier }
   map_smul := extendScalarsRepEnd_map_smul G M.carrier
   representation_frobenius := extendScalarsRepEnd_commute_frobenius G h M hτ
 
@@ -112,17 +96,7 @@ theorem ofExtendScalars_representation_tmul (hτ : ∀ (g : G) (a : L), g • τ
     (g : G) (a : L) (m : M.carrier) :
     (ofExtendScalars G h M hτ).representation g (a ⊗ₜ[K,algebraMap K L] m) =
       (g • a) ⊗ₜ[K,algebraMap K L] m := by
-  have h1 : (a ⊗ₜ[K,algebraMap K L] m :
-      ((ModuleCat.extendScalars (algebraMap K L)).obj M.carrier)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (a ⊗ₜ[K] m) :=
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul M.carrier a m).symm
-  have h2 : ((g • a) ⊗ₜ[K,algebraMap K L] m :
-      ((ModuleCat.extendScalars (algebraMap K L)).obj M.carrier)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-        ((g • a) ⊗ₜ[K] m) :=
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul M.carrier (g • a) m).symm
-  exact (congrArg ((ofExtendScalars G h M hτ).representation g) h1).trans <|
-    (extendScalarsRepEnd_inv_tmul G M.carrier g a m).trans h2.symm
+  exact ModuleCat.extendScalarsRepEnd_tmul G M.carrier g a m
 
 end CommRing
 
@@ -140,34 +114,6 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   (M : FrobeniusModuleCat (σ : K →+* K))
   (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
-
-private theorem baseChange_repr_ofExtendScalars {ι : Type*} (b : Module.Basis ι K M.carrier)
-    (g : G) (x : L ⊗[K] M.carrier) (i : ι) :
-    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-    (b.baseChange L).repr
-        (e.hom ((ofExtendScalars G h M hτ).representation g (e.inv x))) i =
-      g • ((b.baseChange L).repr x i) := by
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
-  induction x using TensorProduct.inductionOn with
-  | tmul a m =>
-    dsimp only
-    have hstep : (ofExtendScalars G h M hτ).representation g (e.inv (a ⊗ₜ[K] m)) =
-        e.inv ((g • a) ⊗ₜ[K] m) :=
-      extendScalarsRepEnd_inv_tmul G M.carrier g a m
-    rw [hstep, ModuleCat.hom_inv_apply,
-      Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul]
-    exact (smul_comm g (b.repr m i) a).symm
-  | add x y hx hy =>
-    dsimp only
-    have hstep : e.hom ((ofExtendScalars G h M hτ).representation g (e.inv (x + y))) =
-        e.hom ((ofExtendScalars G h M hτ).representation g (e.inv x)) +
-          e.hom ((ofExtendScalars G h M hτ).representation g (e.inv y)) := by
-      have hi : e.inv (x + y) = e.inv x + e.inv y := e.inv.hom.map_add x y
-      have hr := map_add ((ofExtendScalars G h M hτ).representation g)
-      exact (congrArg (fun z ↦ e.hom ((ofExtendScalars G h M hτ).representation g z)) hi).trans <|
-        (congrArg e.hom (hr _ _)).trans (e.hom.hom.map_add _ _)
-    exact (congrArg (fun z ↦ (b.baseChange L).repr z i) hstep).trans <| by
-      rw [map_add, add_apply, map_add, add_apply, smul_add, hx, hy]
 
 private def toDescendOfExtendScalarsLinear :
     M.carrier →ₗ[K] ((ofExtendScalars G h M hτ).descend h).carrier where
@@ -193,7 +139,8 @@ private def toDescendOfExtendScalarsLinear :
 private theorem toDescendOfExtendScalarsLinear_injective :
     Function.Injective (toDescendOfExtendScalarsLinear G h M hτ) := by
   intro x y he
-  apply ModuleCat.extendScalars_one_tmul_injective (S := L) M.carrier
+  apply ModuleCat.ExtendScalars.oneTmul_injective (S := L) M.carrier
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
   have heq := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ v.val) he
   simp only [toDescendOfExtendScalarsLinear_apply_val] at heq
   -- Match the descent subtype with the carrier of the restricted module.
@@ -209,10 +156,10 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
   rintro ⟨x, hx⟩
   let y : L ⊗[K] M.carrier := e.hom x
   have hinv (i : _) (g : G) : g • ((b.baseChange L).repr y i) = (b.baseChange L).repr y i := by
-    have h1 := baseChange_repr_ofExtendScalars G h M hτ b g y i
+    have h1 := ModuleCat.extendScalarsRepEnd_baseChange_repr G M.carrier b g y i
     dsimp only at h1
     have h2 : e.inv y = x := ModuleCat.inv_hom_apply e x
-    have h3 : (ofExtendScalars G h M hτ).representation g x = x := hx g
+    have h3 : ModuleCat.extendScalarsRepEnd (L := L) G M.carrier g x = x := hx g
     rw [h2, h3] at h1
     exact h1.symm
   have hmem (i : _) : (b.baseChange L).repr y i ∈ (⊥ : IntermediateField K L) := by
@@ -286,7 +233,7 @@ theorem descendOfExtendScalarsIso_hom_val (m : M.carrier) :
   rw [h1, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
 
 /-- The inverse descent map recovers a vector from its scalar extension. -/
-@[simp] theorem descendOfExtendScalarsIso_inv_hom_f
+@[simp] theorem descendOfExtendScalarsIso_inv_hom_f_one_tmul
     (m : M.carrier) (hi) :
     (descendOfExtendScalarsIso G h M hτ).inv.hom.f
       ⟨(1 : L) ⊗ₜ[K,algebraMap K L] m, hi⟩ = m := by

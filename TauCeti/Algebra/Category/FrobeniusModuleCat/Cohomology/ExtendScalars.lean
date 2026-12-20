@@ -47,7 +47,8 @@ theorem frobeniusSubOne_injective_of_extendScalars [Algebra R S] [FaithfulSMul R
     (hi : Function.Injective ((extendScalars (algebraMap R S) he).obj N).frobeniusSubOne) :
     Function.Injective N.frobeniusSubOne := by
   intro x y hxy
-  apply ModuleCat.extendScalars_one_tmul_injective (S := S) N.carrier
+  apply ModuleCat.ExtendScalars.oneTmul_injective (S := S) N.carrier
+  rw [ModuleCat.ExtendScalars.oneTmul_apply, ModuleCat.ExtendScalars.oneTmul_apply]
   apply hi
   exact (extendScalars_frobeniusSubOne_one_tmul _ he N x).trans <|
     (congrArg (fun m ↦ (1 : S) ⊗ₜ[R,algebraMap R S] m) hxy).trans
@@ -60,46 +61,45 @@ section RingEquiv
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
   (e : R ≃+* S) (h : (e : R →+* S).comp σ = τ.comp (e : R →+* S)) (M : FrobeniusModuleCat σ)
 
-/-- `extendScalarsRingEquivCarrier` intertwines `frobeniusSubOne`. -/
-theorem extendScalarsRingEquivCarrier_frobeniusSubOne (m : M.carrier) :
-    ModuleCat.extendScalarsRingEquivCarrier e M.carrier (M.frobeniusSubOne m) =
+/-- `extendScalarsSemilinearEquivOfRingEquiv` intertwines `frobeniusSubOne`. -/
+theorem extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne (m : M.carrier) :
+    ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier (M.frobeniusSubOne m) =
       ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne
-        (ModuleCat.extendScalarsRingEquivCarrier e M.carrier m) := by
-  rw [ModuleCat.extendScalarsRingEquivCarrier_apply,
-    ModuleCat.extendScalarsRingEquivCarrier_apply]
+        (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier m) := by
+  rw [ModuleCat.extendScalarsSemilinearEquivOfRingEquiv_apply,
+    ModuleCat.extendScalarsSemilinearEquivOfRingEquiv_apply]
   exact (extendScalars_frobeniusSubOne_one_tmul _ h M m).symm
+
+/-- The semilinear identification intertwines the two difference operators. -/
+theorem extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne :
+    ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier ∘ M.frobeniusSubOne =
+      ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ∘
+        ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier :=
+  funext (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M)
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects injectivity of
 `frobeniusSubOne`. -/
 theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
     Function.Injective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
       Function.Injective M.frobeniusSubOne := by
-  let φ := ModuleCat.extendScalarsRingEquivCarrier e M.carrier
-  refine ⟨fun hi x₁ x₂ hx ↦ φ.injective (hi ?_), fun hi x₁ x₂ hx ↦ ?_⟩
-  · rw [← extendScalarsRingEquivCarrier_frobeniusSubOne e h M,
-      ← extendScalarsRingEquivCarrier_frobeniusSubOne e h M]
-    exact congrArg φ hx
-  · obtain ⟨y₁, rfl⟩ := φ.surjective x₁; obtain ⟨y₂, rfl⟩ := φ.surjective x₂
-    exact congrArg φ (hi (φ.injective (by
-      rwa [extendScalarsRingEquivCarrier_frobeniusSubOne e h M,
-        extendScalarsRingEquivCarrier_frobeniusSubOne e h M])))
+  refine (EquivLike.injective_comp
+    (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier)
+    ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne).symm.trans ?_
+  refine (iff_of_eq (congrArg Function.Injective
+    (extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne e h M).symm)).trans ?_
+  exact EquivLike.comp_injective _ _
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects surjectivity of
 `frobeniusSubOne`. -/
 theorem frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv :
     Function.Surjective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
       Function.Surjective M.frobeniusSubOne := by
-  let φ := ModuleCat.extendScalarsRingEquivCarrier e M.carrier
-  refine ⟨fun hs y ↦ ?_, fun hs y ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := hs (φ y)
-    exact ⟨φ.symm x, φ.injective (by
-      rw [extendScalarsRingEquivCarrier_frobeniusSubOne e h M]
-      exact (congrArg ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne
-        (φ.apply_symm_apply x)).trans hx)⟩
-  · obtain ⟨x, hx⟩ := hs (φ.symm y)
-    exact ⟨φ x, by
-      rw [← extendScalarsRingEquivCarrier_frobeniusSubOne e h M, hx]
-      exact φ.apply_symm_apply y⟩
+  refine (EquivLike.surjective_comp
+    (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier)
+    ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne).symm.trans ?_
+  refine (iff_of_eq (congrArg Function.Surjective
+    (extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne e h M).symm)).trans ?_
+  exact EquivLike.comp_surjective _ _
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects bijectivity of
 `frobeniusSubOne`. -/
