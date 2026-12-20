@@ -42,7 +42,7 @@ see Basu, Pollack and Roy, *Algorithms in Real Algebraic Geometry*, 2nd ed., Pro
 
 The difference `Var(p(X)) - Var(p(-X))` of the two variation counts is
 `Matrix.charpolySignVariationsDiff`; for a symmetric matrix it is the signature over any ordered
-real closed extension.
+real closed extension (`Matrix.IsSymm.sigPos_sub_sigNeg_eq_charpolySignVariationsDiff`).
 -/
 
 public section
@@ -178,7 +178,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [CommRing K] [LinearOrder K]
 /-- For a square matrix `M` with characteristic polynomial `p`, the number of sign variations in
 the coefficients of `p(X)` minus that of `p(-X)`. For a symmetric matrix this is the positive
 minus the negative index over any ordered real closed extension
-(`Matrix.IsSymm.inertia_eq_signVariations_charpoly`). -/
+(`Matrix.IsSymm.sigPos_sub_sigNeg_eq_charpolySignVariationsDiff`). -/
 noncomputable def charpolySignVariationsDiff (M : Matrix n n K) : ℤ :=
   (M.charpoly.signVariations : ℤ) - (M.charpoly.comp (-X)).signVariations
 
@@ -195,3 +195,19 @@ theorem charpolySignVariationsDiff_zero : (0 : Matrix n n K).charpolySignVariati
     signVariations_monomial, sub_self]
 
 end Matrix
+
+namespace Matrix.IsSymm
+
+variable {n K R : Type*} [Fintype n] [DecidableEq n] [CommRing K] [LinearOrder K] [Field R]
+  [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] {H : Matrix n n K} {ι : K →+* R}
+
+/-- **Signature from the characteristic polynomial.** In any ordered real closed extension, the
+positive minus the negative index of a symmetric matrix is
+`Matrix.charpolySignVariationsDiff` of the matrix over the original ring. -/
+theorem sigPos_sub_sigNeg_eq_charpolySignVariationsDiff (hH : H.IsSymm) (hι : StrictMono ι) :
+    (sigPos (H.map ι).toQuadraticForm' : ℤ) - sigNeg (H.map ι).toQuadraticForm' =
+      H.charpolySignVariationsDiff := by
+  obtain ⟨hpos, hneg, -⟩ := hH.inertia_eq_signVariations_charpoly hι
+  rw [hpos, hneg, charpolySignVariationsDiff_def]
+
+end Matrix.IsSymm

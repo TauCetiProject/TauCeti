@@ -49,7 +49,9 @@ signed count of real points from data over `K`.
 The query is the signature over `R` of the weighted Hermite matrix mapped to `R`
 (`Module.Basis.weightedQuery_eq_sigPos_sub_sigNeg`). Over `R` the inertia of a symmetric matrix
 with entries in `K` is read off from the sign variations of its characteristic polynomial by
-Descartes' rule of signs (`Matrix.IsSymm.inertia_eq_signVariations_charpoly`).
+Descartes' rule of signs (`Matrix.IsSymm.inertia_eq_signVariations_charpoly`), so its signature
+is `Matrix.charpolySignVariationsDiff` of the matrix
+(`Matrix.IsSymm.sigPos_sub_sigNeg_eq_charpolySignVariationsDiff`).
 
 ## References
 
@@ -96,10 +98,8 @@ minus that of `p(-X)`, for `p` the characteristic polynomial of the weighted Her
 theorem weightedQuery_eq_weightedHermiteQuery (hKR : StrictMono (algebraMap K R))
     (b : Module.Basis ι K A) (h : A) :
     weightedQuery K R h = b.weightedHermiteQuery h := by
-  obtain ⟨hpos, hneg, -⟩ :=
-    (weightedHermiteMatrix_isSymm b h).inertia_eq_signVariations_charpoly (R := R) hKR
-  rw [b.weightedQuery_eq_sigPos_sub_sigNeg, hpos, hneg, b.weightedHermiteQuery_def,
-    Matrix.charpolySignVariationsDiff_def]
+  rw [b.weightedQuery_eq_sigPos_sub_sigNeg, b.weightedHermiteQuery_def,
+    (weightedHermiteMatrix_isSymm b h).sigPos_sub_sigNeg_eq_charpolySignVariationsDiff hKR]
 
 /-- The Tarski query does not depend on the real closed field: any two real closed fields with
 order embeddings of `K` give the same query on an algebra with a finite basis. -/
@@ -157,8 +157,7 @@ theorem tarskiQuery_def (t : MultiplicationTable K n) (v : Fin n → K) :
 /-- The table query of the zero coordinate vector is zero. -/
 @[simp]
 theorem tarskiQuery_zero (t : MultiplicationTable K n) : t.tarskiQuery 0 = 0 := by
-  have hzero : t.hermiteMatrix 0 = 0 := Matrix.ext fun i j => by simp [hermiteMatrix_apply]
-  rw [tarskiQuery_def, hzero, Matrix.charpolySignVariationsDiff_zero]
+  rw [tarskiQuery_def, hermiteMatrix_zero, Matrix.charpolySignVariationsDiff_zero]
 
 variable [CommRing A] [Algebra K A]
 
