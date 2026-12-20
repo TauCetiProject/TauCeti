@@ -399,13 +399,13 @@ theorem sum_filter_card_le_sq_walshCoeff_le {f : (ι → ZMod 2) → ℝ} (hf : 
     rw [h, sum_singleton, walshCoeff_empty, pow_zero, one_mul]
     exact sq_le_sq.2 (by rw [abs_of_nonneg hα0]; exact abs_expect_le univ f)
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk0
-  have hlog : 0 < log α⁻¹ := by linarith
-  have hα : 0 < α := hα0.lt_of_ne fun h ↦ by simp [← h] at hlog
+  have hden : 0 < 2 * log α⁻¹ := hk'.trans_le hk
+  have hα : 0 < α := hα0.lt_of_ne fun h ↦ by simp [← h] at hden
   have hα1 : α ≤ 1 := (expect_le_expect fun x _ ↦ hf x).trans_eq (by simp [expect_const])
   -- Compare with the noise stability at `ρ = k / (2 * log α⁻¹)`.
   set ρ := (k : ℝ) / (2 * log α⁻¹)
-  have hρ : 0 < ρ := div_pos hk' (by linarith)
-  have hρ₁ : ρ ≤ 1 := (div_le_one (by linarith)).2 hk
+  have hρ : 0 < ρ := div_pos hk' hden
+  have hρ₁ : ρ ≤ 1 := (div_le_one hden).2 hk
   have hstab : ρ ^ k * ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤ noiseStability ρ f := by
     rw [mul_sum, noiseStability_eq_sum]
     refine (sum_le_sum fun S hS ↦ mul_le_mul_of_nonneg_right
@@ -418,7 +418,7 @@ theorem sum_filter_card_le_sq_walshCoeff_le {f : (ι → ZMod 2) → ℝ} (hf : 
       nlinarith
     have hρk : 2 * ρ * log α⁻¹ = k := by
       rw [mul_comm 2 ρ, mul_assoc]
-      exact div_mul_cancel₀ _ (mul_pos two_pos hlog).ne'
+      exact div_mul_cancel₀ _ hden.ne'
     -- The choice of `ρ` makes `α ^ (-(2 * ρ))` equal to `exp k`.
     have hexp : α ^ (-(2 * ρ)) = exp k := by
       rw [rpow_def_of_pos hα, ← hρk, log_inv]
