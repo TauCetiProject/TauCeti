@@ -162,7 +162,7 @@ theorem completedLog_completedBCHToGroupLike (g : d.completedBCHGroup ℒ) :
 
 /-- `completedBCHToGroupLike` is injective without any freeness assumption on `L`. -/
 theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
+  let _ : Algebra ℚ R := TauCeti.Bialgebra.algebraRatOfCounit R U
   intro g h hgh
   apply (d.completedBCHExp ℒ).symm.injective
   apply completedLieToU_injective d ℒ
@@ -171,7 +171,7 @@ theorem completedBCHToGroupLike_injective : Function.Injective (completedBCHToGr
 /-- Every completed group-like unit lies in the image of `completedBCHToGroupLike`. -/
 theorem completedBCHToGroupLike_surjective :
     Function.Surjective (completedBCHToGroupLike d ℒ) := by
-  let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
+  let _ : Algebra ℚ R := TauCeti.Bialgebra.algebraRatOfCounit R U
   let e := (d.completedBCHExp ℒ).symm.trans ((completedPrimitiveEquiv d ℒ).trans
     ((F).completedExpPrimitiveEquiv R hΔ hε
       (fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d.degree hpos)))

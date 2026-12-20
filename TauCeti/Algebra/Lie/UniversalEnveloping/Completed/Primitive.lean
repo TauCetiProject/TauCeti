@@ -48,12 +48,9 @@ open scoped TensorProduct
 namespace TauCeti.UniversalEnvelopingAlgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-  (ℒ : ℕ → Submodule R L) [GradedLieAlgebra ℒ]
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 local notation "ι" => _root_.UniversalEnvelopingAlgebra.ι R
-local notation "𝓕" => degreeFiltration ℒ (Nat.castAddMonoidHom ℤ)
-  (fun _ hn => absurd hn (by simp))
 
 section Comul
 
@@ -99,67 +96,51 @@ theorem sub_one_mem_completionIdeal_one_of_mem_completedGroupLikeSubgroup
     (u.val : (Fd).completion) - 1 ∈ (Fd).completionIdeal 1 :=
   ((AlgFiltration.mem_completedGroupLikeSubgroup R (Fd) _ _).mp u.property).sub_one_mem
     fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d hpos
-
-end Comul
-
-section GroupLike
-
-omit [GradedLieAlgebra ℒ] in
-/-- A grading in strictly positive degrees vanishes in every degree of nonpositive cast. -/
-private theorem eq_bot_of_natCast_nonpos (hpos : ℒ 0 = ⊥) :
-    ∀ n, Nat.castAddMonoidHom ℤ n ≤ 0 → ℒ n = ⊥ := fun n hn => by
-  obtain rfl : n = 0 := by simpa using hn
-  exact hpos
-
-/-- For a strictly positive ℕ-grading, Lie elements have filtration order one. -/
-private theorem ι_mem_degreeFiltration_one_of_zero_eq_bot (hpos : ℒ 0 = ⊥) (y : L) :
-    ι y ∈ (𝓕).ideal 1 :=
-  ι_mem_degreeFiltration_one ℒ _ (eq_bot_of_natCast_nonpos ℒ hpos) y
-
-/-- For a strictly positive ℕ-grading, classes of Lie elements are nilpotent in every
+/-- For a strictly positive grading, classes of Lie elements are nilpotent in every
 finite-order quotient. -/
-private theorem isNilpotent_mk_ι_degreeFiltration (hpos : ℒ 0 = ⊥) (k : ℕ) (y : L) :
-    IsNilpotent (Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y)) := by
-  simpa using (𝓕).isNilpotent_projection (((𝓕).toCompletion_mem_completionIdeal_iff 1 _).mpr
-    (ι_mem_degreeFiltration_one_of_zero_eq_bot ℒ hpos y)) k
+private theorem isNilpotent_mk_ι_degreeFiltration
+    (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) (k : ℕ) (y : L) :
+    IsNilpotent (Ideal.Quotient.mk ((Fd).ideal (k + 1)) (ι y)) := by
+  simpa using (Fd).isNilpotent_projection (((Fd).toCompletion_mem_completionIdeal_iff 1 _).mpr
+    (ι_mem_degreeFiltration_one ℒ d hpos y)) k
 
 variable [Algebra ℚ (_root_.UniversalEnvelopingAlgebra R L)]
 
 /-- For a rational enveloping algebra and a grading in strictly positive degrees, an element
 of the completed enveloping algebra is completed group-like exactly when each of its finite-order
 components is the exponential of the class of a Lie element. -/
-theorem isCompletedGroupLike_iff_forall_exists_exp_ι (hpos : ℒ 0 = ⊥) {u : (𝓕).completion} :
-    (𝓕).IsCompletedGroupLike R (degreeFiltration_ideal_le_comap_comul ℒ)
-        (counit_eq_zero_of_mem_degreeFiltration_one ℒ _ _) u ↔
-      ∀ k, ∃ y : L, IsNilpotent.exp (Ideal.Quotient.mk ((𝓕).ideal (k + 1)) (ι y)) =
-        (𝓕).projection k u := by
+theorem isCompletedGroupLike_iff_forall_exists_exp_ι
+    (hpos : ∀ n, d n ≤ 0 → ℒ n = ⊥) {u : (Fd).completion} :
+    (Fd).IsCompletedGroupLike R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d hneg)
+        (counit_eq_zero_of_mem_degreeFiltration_one ℒ d hneg) u ↔
+      ∀ k, ∃ y : L, IsNilpotent.exp (Ideal.Quotient.mk ((Fd).ideal (k + 1)) (ι y)) =
+        (Fd).projection k u := by
   -- The counit makes `R` a rational algebra, as it is a ring retraction of `U`.
-  let _ : Algebra ℚ R := Bialgebra.algebraRatOfCounit R U
+  let _ : Algebra ℚ R := TauCeti.Bialgebra.algebraRatOfCounit R U
   constructor
   · intro hu k
-    have hsub := hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ _
-      (eq_bot_of_natCast_nonpos ℒ hpos)
+    have hsub := hu.sub_one_mem fun _ => mem_degreeFiltration_one_of_counit_eq_zero ℒ d hpos
     obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι_of_nonneg ℒ
-      (Nat.castAddMonoidHom ℤ) (fun _ hn => absurd hn (by simp))).mp
+      d hneg).mp
       ((AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mpr hu) k
     refine ⟨y, ?_⟩
-    rw [hy, ← AlgFiltration.projection_completedExp _ ⟨_, (𝓕).completedLog_mem ⟨u, hsub⟩⟩,
+    rw [hy, ← AlgFiltration.projection_completedExp _ ⟨_, (Fd).completedLog_mem ⟨u, hsub⟩⟩,
       AlgFiltration.completedExp_completedLog]
   · intro hu
     -- The order-zero component of `u` is `exp 0 = 1`, so `u` is congruent to one.
-    have hsub : u - 1 ∈ (𝓕).completionIdeal 1 := by
+    have hsub : u - 1 ∈ (Fd).completionIdeal 1 := by
       obtain ⟨y, hy⟩ := hu 0
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (ι_mem_degreeFiltration_one_of_zero_eq_bot ℒ hpos y),
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr (ι_mem_degreeFiltration_one ℒ d hpos y),
         IsNilpotent.exp_zero] at hy
       rw [AlgFiltration.completionIdeal_succ, RingHom.mem_ker, map_sub, ← hy, map_one, sub_self]
     -- Its logarithm has the Lie classes as components, hence is completed primitive.
     refine (AlgFiltration.isCompletedPrimitive_completedLog_iff R _ _ _ ⟨u, hsub⟩).mp
-      (isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ (Nat.castAddMonoidHom ℤ)
-        (fun _ hn => absurd hn (by simp)) fun k => ?_)
+      (isCompletedPrimitive_of_forall_exists_ι_of_nonneg ℒ d
+        hneg fun k => ?_)
     obtain ⟨y, hy⟩ := hu k
     exact ⟨y, by rw [AlgFiltration.projection_completedLog, ← hy,
-      IsNilpotent.log_exp (isNilpotent_mk_ι_degreeFiltration ℒ hpos k y)]⟩
+      IsNilpotent.log_exp (isNilpotent_mk_ι_degreeFiltration ℒ d hneg hpos k y)]⟩
 
-end GroupLike
+end Comul
 
 end TauCeti.UniversalEnvelopingAlgebra
