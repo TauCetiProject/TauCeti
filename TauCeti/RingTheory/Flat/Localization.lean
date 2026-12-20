@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.RingHom.Flat
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Flat.Tensor
-import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Localization.Module.TensorProduct
 
 /-!

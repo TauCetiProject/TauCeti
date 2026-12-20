@@ -12,6 +12,7 @@ import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import Mathlib.RingTheory.Localization.LocalizationLocalization
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Cohen–Macaulay local rings of complete intersections over fields
@@ -45,7 +46,6 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
     Module.IsCohenMacaulay (Localization.AtPrime m) (Localization.AtPrime m) := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
-  let : Fintype σ := Fintype.ofFinite σ
   have := P.finitePresentation_of_isFinite
   let q := m.comap (algebraMap P.Ring A)
   have : q.IsMaximal := Ideal.comap_isMaximal_of_surjective _ P.algebraMap_surjective
@@ -54,11 +54,11 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   let φ : Q →ₐ[k] B := Localization.localAlgHom q m (IsScalarTower.toAlgHom k P.Ring A) rfl
   let : Algebra Q B := φ.toRingHom.toAlgebra
   have hsurj : Function.Surjective (algebraMap Q B) := P.localAlgHom_surjective m
-  let rs : List Q := Finset.univ.toList.map (algebraMap P.Ring Q ∘ P.relation)
+  let rs : List Q :=
+    List.ofFn ((algebraMap P.Ring Q ∘ P.relation) ∘ (Finite.equivFin σ).symm)
   have hker : RingHom.ker (algebraMap Q B) = Ideal.ofList rs := by
-    refine (P.ker_localAlgHom m).trans (congrArg Ideal.span ?_)
-    ext x
-    simp [rs, Q, q]
+    simp only [rs, Ideal.ofList_ofFn, EquivLike.range_comp]
+    exact P.ker_localAlgHom m
   have hB : ringKrullDim B = P.dimension := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height m B]
     exact le_antisymm (Ideal.height_le_ringKrullDim_of_isPrime.trans hdim)
@@ -70,8 +70,7 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   apply Module.IsCohenMacaulay.of_surjective_of_ringKrullDim_add_length_eq
     TauCeti.IsRegularLocalRing.isCohenMacaulay hsurj rs hker
   rw [hB, hQ]
-  simp only [rs, List.length_map, Finset.length_toList, Finset.card_univ,
-    ← Nat.card_eq_fintype_card, dimension]
+  simp only [rs, List.length_ofFn, dimension]
   norm_cast
   omega
 

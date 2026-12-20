@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
-public import Mathlib.RingTheory.Flat.Basic
-public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Extension.Presentation.Core
@@ -19,6 +17,7 @@ import TauCeti.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Flatness from the number of equations and the dimension of the fibres
@@ -130,18 +129,17 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
     [m.IsPrime] [m.LiesOver p]
     (hM : M.comap (Algebra.TensorProduct.includeRight : A →ₐ[R] p.Fiber A) = m) :
     Module.Flat R (Localization.AtPrime m) := by
-  have : Fintype σ := Fintype.ofFinite σ
   let Q := m.under P.Ring
   let S := Localization.AtPrime Q
   let I := p.map (algebraMap R S)
   obtain ⟨_, hCM, hdim⟩ := P.isCohenMacaulay_localization_quotient_map p M m hM
   let φ : S →ₐ[R] Localization.AtPrime m :=
     Localization.localAlgHom Q m (IsScalarTower.toAlgHom R P.Ring A) rfl
-  let rs : List S := Finset.univ.toList.map (algebraMap P.Ring S ∘ P.relation)
+  let rs : List S :=
+    List.ofFn ((algebraMap P.Ring S ∘ P.relation) ∘ (Finite.equivFin σ).symm)
   have hker : RingHom.ker (φ : S →+* Localization.AtPrime m) = Ideal.ofList rs := by
-    refine (P.ker_localAlgHom m).trans (congrArg Ideal.span ?_)
-    ext x
-    simp [rs, S, Q]
+    simp only [rs, Ideal.ofList_ofFn, EquivLike.range_comp]
+    exact P.ker_localAlgHom m
   have hker_le : Ideal.ofList rs ≤ maximalIdeal S := le_maximalIdeal (by
     rw [← hker]
     exact RingHom.ker_ne_top _)
@@ -159,7 +157,7 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
   have hle := (Ideal.ringKrullDim_quotient_quotient_map_ker
     (P.localAlgHom_surjective m) I).trans_le hB
   have hlen : (rs.map (algebraMap S (S ⧸ I))).length = Nat.card σ := by
-    simp [rs, Nat.card_eq_fintype_card]
+    simp only [rs, List.length_map, List.length_ofFn]
   have hreg : IsRegular (S ⧸ I) (rs.map (algebraMap S (S ⧸ I))) := by
     refine hCM.isRegular_of_ringKrullDim_quotient_add_length_le _ hmem ?_
     rw [hdim, hP, hlen, ← Ideal.map_ofList, ← hker, Nat.cast_add]
