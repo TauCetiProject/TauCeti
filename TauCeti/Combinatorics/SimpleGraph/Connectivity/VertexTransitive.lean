@@ -279,17 +279,20 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
   ext y
-  simp only [φ.mem_finset_image_iff, mem_nbhd]
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  simp only [φ.injective.mem_finset_image, mem_nbhd]
   constructor
   · rintro ⟨h, x, hx, hxy⟩
-    exact ⟨h, φ.symm x, hx, φ.symm.map_adj_iff.2 hxy⟩
+    obtain ⟨x', hx', rfl⟩ := mem_image.1 hx
+    exact ⟨h, x', hx', φ.map_adj_iff.1 hxy⟩
   · rintro ⟨h, x, hx, hxy⟩
-    exact ⟨h, φ x, by simpa using hx, by simpa using φ.map_adj_iff.2 hxy⟩
+    exact ⟨h, φ x, mem_image_of_mem φ hx, φ.map_adj_iff.2 hxy⟩
 
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
   ext y
-  simp only [mem_far_iff, nbhd_image, φ.mem_finset_image_iff]
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  simp only [mem_far_iff, nbhd_image, φ.injective.mem_finset_image]
 
 /-- If every nonempty vertex set `F` with a nonempty far side has at least `κ` neighbours outside
 it, and there are more than `κ` vertices, then `G` is `κ`-vertex-connected. -/
