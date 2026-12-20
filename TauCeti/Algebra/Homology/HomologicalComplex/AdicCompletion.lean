@@ -236,24 +236,36 @@ theorem adicCompletionHomologyEquiv_of (hi : IsPrecomplete (Ideal.span {r}) (K.h
 include h hij in
 /-- **Integral control** (Pan, Lemma 4.4.4). Suppose `c.Rel i j` and each term of `K` is
 derived `(r)`-complete with `r` acting injectively. If the inverse limit of `H_i(K / rⁿ K)`
-has bounded `r`-power torsion, then `H_i(K)` is classically `(r)`-adically complete and
-maps bijectively to that limit. The torsion bound is only needed in degree `i`. -/
+has bounded `r`-power torsion, then `H_i(K)` is classically `(r)`-adically complete.
+The torsion bound is only needed in degree `i`. -/
 theorem isAdicComplete_homology_of_bounded_torsion
     (hc : ∀ a, IsDerivedComplete (Ideal.span {r}) (K.X a)) {k : ℕ}
     (ht : ∀ x : (K.homologyReductionTower r i).lim, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
-    IsAdicComplete (Ideal.span {r}) (K.homology i) ∧
-      Function.Bijective (K.homologyToLimReduction r i) := by
+    IsAdicComplete (Ideal.span {r}) (K.homology i) := by
   have hH (a : ι) : IsDerivedComplete (Ideal.span {r}) (K.homology a) :=
     (K.sc a).isDerivedComplete_homology (hc _) (hc _) (hc _)
   have hi := (hH i).isPrecomplete (Submodule.fg_span_singleton r)
   have hj := ((hH j).bijective (Ideal.mem_span_singleton_self r)).injective
   let e := K.adicCompletionHomologyEquiv h hij hi hj
-  have hcomplete := (hH i).isAdicComplete_of_bounded_torsion (k := k) fun x hx ↦ by
-    apply e.injective
-    rw [map_smul, map_zero]
-    apply ht
-    rw [← map_smul, hx, map_zero]
-  refine ⟨hcomplete, ?_⟩
+  refine (hH i).isAdicComplete_of_bounded_torsion (k := k) fun x hx ↦ ?_
+  apply e.injective
+  rw [map_smul, map_zero]
+  apply ht
+  rw [← map_smul, hx, map_zero]
+
+include h hij in
+/-- Suppose `c.Rel i j` and each term of `K` is derived `(r)`-complete with `r` acting
+injectively. If the inverse limit of `H_i(K / rⁿ K)` has bounded `r`-power torsion,
+reduction maps `H_i(K)` bijectively onto that limit (Pan, Lemma 4.4.4). -/
+theorem homologyToLimReduction_bijective_of_bounded_torsion
+    (hc : ∀ a, IsDerivedComplete (Ideal.span {r}) (K.X a)) {k : ℕ}
+    (ht : ∀ x : (K.homologyReductionTower r i).lim, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
+    Function.Bijective (K.homologyToLimReduction r i) := by
+  have hcomplete := K.isAdicComplete_homology_of_bounded_torsion h hij hc ht
+  have hi := hcomplete.toIsPrecomplete
+  have hHj := (K.sc j).isDerivedComplete_homology (hc _) (hc _) (hc _)
+  have hj := (hHj.bijective (Ideal.mem_span_singleton_self r)).injective
+  let e := K.adicCompletionHomologyEquiv h hij hi hj
   have he : K.homologyToLimReduction r i = e.toLinearMap ∘ₗ AdicCompletion.of _ _ :=
     LinearMap.ext fun x ↦ (K.adicCompletionHomologyEquiv_of h hij hi hj x).symm
   rw [he]
