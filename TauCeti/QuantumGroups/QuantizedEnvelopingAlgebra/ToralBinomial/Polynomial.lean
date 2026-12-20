@@ -470,29 +470,27 @@ theorem laurentEval_one_toralBinomialPolynomial_laurentParameter (c : ℤ) {m : 
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
     laurentEval (1 : Kˣ) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial c m) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_one_toralBinomialPolynomial
-    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) c hm
+  have h := laurentEval_one_toralBinomialPolynomial (laurentParameterUnit K) c (m := m)
+    (by rwa [val_laurentParameterUnit])
+  rwa [val_laurentParameterUnit, ← algebraMap_eq_laurentEval_laurentParameter] at h
 
 /-- The value of `[T; c choose m]` at `T = v^N` is the signed Gaussian `[N + c choose m]_v`,
 provided `[m]_v! ≠ 0`: on a vector of weight `v^N` for `K_y`, the toral binomial
 `[K_y; c choose m]` acts by this element of `ℤ[v, v⁻¹]`. -/
 theorem laurentEval_zpow_toralBinomialPolynomial_laurentParameter (N c : ℤ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N)
-        (toralBinomialPolynomial (laurentParameter K) c m) =
+    laurentEval (laurentParameterUnit K ^ N) (toralBinomialPolynomial (laurentParameter K) c m) =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) := by
-  rw [algebraMap_eq_laurentEval_laurentParameter]
-  exact laurentEval_zpow_toralBinomialPolynomial
-    (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K)) N c hm
+  have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K) N c (m := m)
+    (by rwa [val_laurentParameterUnit])
+  rwa [val_laurentParameterUnit, ← algebraMap_eq_laurentEval_laurentParameter] at h
 
 
 /-- The value of `[T; 0 choose m]` at `T = v^k`, `k ∈ ℕ`, is the Laurent quantum binomial
 `[k choose m]_v`, provided `[m]_v! ≠ 0`. -/
 theorem laurentEval_pow_toralBinomialPolynomial_zero_laurentParameter (k : ℕ) {m : ℕ}
     (hm : quantumFactorial (laurentParameter K) m ≠ 0) :
-    laurentEval (Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k)
-        (toralBinomialPolynomial (laurentParameter K) 0 m) =
+    laurentEval (laurentParameterUnit K ^ k) (toralBinomialPolynomial (laurentParameter K) 0 m) =
       algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial k m) := by
   have h := laurentEval_zpow_toralBinomialPolynomial_laurentParameter (k : ℤ) 0 hm
   rwa [zpow_natCast, add_zero, signedLaurentQuantumBinomial_natCast] at h
