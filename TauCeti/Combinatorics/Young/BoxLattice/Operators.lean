@@ -15,7 +15,7 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 We adapt Proctor's commutator calculation to weighted addition and unit removal.
 The coefficient of an addition depends only on the cell added.
 For any such weights, the commutator of weighted addition and unweighted removal is
-diagonal. Its eigenvalue on a diagram is the weight of the removable corners minus that
+diagonal. Its diagonal entry for a diagram is the weight of the removable corners minus that
 of the addable corners. This reduces the Proctor relations to a scalar identity.
 
 Rows are indexed from zero and columns from one, so that the last cell in a nonempty
@@ -232,7 +232,7 @@ section Commutator
 
 variable [Ring K] (w : Fin m → ℕ → K)
 
-/-- The weighted commutator is diagonal in the basis of diagrams. Its eigenvalue is
+/-- The weighted commutator is diagonal in the basis of diagrams. Each diagonal entry is
 the weight of removable cells minus the weight of addable cells. -/
 @[simp high]
 public theorem raising_mul_lowering_sub_lowering_mul_raising_single (x : YoungBox m n) :
