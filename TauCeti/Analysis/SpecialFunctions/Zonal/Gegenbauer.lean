@@ -6,20 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
+public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Gegenbauer
 
 /-!
 # The zonal polynomial as a Gegenbauer polynomial
 
-For `n ≥ 2` the zonal polynomial `ω_{n,l}` of `SO(n)` (`TauCeti.zonalPolynomial`) is the Gegenbauer
-polynomial `C_l^{(λ)}` with `λ = (n - 2)/2`, normalized by its value
-`C_l^{(λ)}(1) = (2λ)_l / l! = (n - 2)_l / l!` at `1`:
+For `n ≠ 1`, the zonal polynomial `ω_{n,l}` of `SO(n)` (`TauCeti.zonalPolynomial`) and the
+Gegenbauer polynomial `C_l^{(λ)}` with `λ = (n - 2)/2` satisfy
 
-`C_l^{((n-2)/2)} = ((n - 2)_l / l!) ω_{n,l}`
+`C_l^{((n-2)/2)} = ((n - 2)_l / l!) ω_{n,l}`,
 
-(Vilenkin–Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2, §9.3.2 (2)–(4),
-p. 47). For `n ≥ 3` the factor `(n - 2)_l / l!` is positive, so
-`ω_{n,l} = C_l^{(λ)} / C_l^{(λ)}(1)`; at `n = 2` both sides are `1` for `l = 0` and `0` for
-`l ≥ 1`, since `C_l^{(0)} = 0` for `l ≥ 1`. The identity also holds at `n = 0`, where `λ = -1`;
+where `(n - 2)_l / l! = C_l^{(λ)}(1)` (Vilenkin–Klimyk, *Representation of Lie Groups and Special
+Functions*, Vol. 2, §9.3.2 (2)–(4), p. 47). For `n ≥ 3` this factor is positive, so `ω_{n,l}` is
+the Gegenbauer polynomial normalized by its value at `1`: `ω_{n,l} = C_l^{(λ)} / C_l^{(λ)}(1)`. At
+`n = 2` there is no such normalization for `l ≥ 1`: both sides of the identity are `0`, since
+`C_l^{(0)} = 0`, and for `l = 0` both are `1`. The identity also holds at `n = 0`, where `λ = -1`;
 it fails at `n = 1`.
 
 It is the hypergeometric form of the Gegenbauer polynomial
