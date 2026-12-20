@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
 public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
+import TauCeti.Analysis.Convex.Cone.Extension
 
 /-!
 # Support functions
@@ -64,6 +65,11 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
   pair of points and of a segment is the larger of the two endpoint values
   (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`).
+* `Set.realSupportFunction_setOf_forall_inner_le`: in a real Hilbert space, a sublinear function
+  `N` that is bounded above near `0` is the support function of the set
+  `{x | ∀ u, ⟪x, u⟫ ≤ N u}`, which is nonempty (`Set.nonempty_setOf_forall_inner_le`), convex
+  (`Set.convex_setOf_forall_inner_le`), closed (`Set.isClosed_setOf_forall_inner_le`), and in
+  finite dimension compact (`Set.isCompact_setOf_forall_inner_le`).
 
 ## References
 
@@ -80,7 +86,7 @@ public section
 noncomputable section
 
 open Set
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -508,6 +514,75 @@ endpoints with the direction. -/
 @[simp] theorem realSupportFunction_segment (x y u : E) :
     realSupportFunction (segment ℝ x y) u = max ⟪x, u⟫ ⟪y, u⟫ := by
   rw [← convexHull_pair, realSupportFunction_convexHull, realSupportFunction_pair]
+
+/-! ### The set with a given sublinear support function -/
+
+/-- The set of points whose inner products are bounded by a function `N` is convex. -/
+theorem convex_setOf_forall_inner_le (N : E → ℝ) : Convex ℝ {x : E | ∀ u, ⟪x, u⟫ ≤ N u} := by
+  rw [ofPred_forall]
+  exact convex_iInter fun u ↦ convex_halfSpace_le
+    ⟨fun x y ↦ inner_add_left x y u, fun c x ↦ real_inner_smul_left x u c⟩ _
+
+/-- The set of points whose inner products are bounded by a function `N` is closed. -/
+theorem isClosed_setOf_forall_inner_le (N : E → ℝ) : IsClosed {x : E | ∀ u, ⟪x, u⟫ ≤ N u} := by
+  rw [ofPred_forall]
+  exact isClosed_iInter fun u ↦ isClosed_le (by fun_prop) continuous_const
+
+section Hilbert
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- In finite dimension the set of points whose inner products are bounded by a function `N` is
+compact: the coordinates in an orthonormal basis are bounded. -/
+theorem isCompact_setOf_forall_inner_le [FiniteDimensional ℝ H] (N : H → ℝ) :
+    IsCompact {x : H | ∀ u, ⟪x, u⟫ ≤ N u} := by
+  have : ProperSpace H := FiniteDimensional.proper_real H
+  refine Metric.isCompact_of_isClosed_isBounded (isClosed_setOf_forall_inner_le N) ?_
+  let b := stdOrthonormalBasis ℝ H
+  refine isBounded_iff_forall_norm_le.2 ⟨∑ i, max (N (b i)) (N (-b i)), fun x hx ↦ ?_⟩
+  calc ‖x‖ = ‖∑ i, ⟪b i, x⟫ • b i‖ := by rw [b.sum_repr' x]
+    _ ≤ ∑ i, ‖⟪b i, x⟫ • b i‖ := norm_sum_le _ _
+    _ ≤ ∑ i, max (N (b i)) (N (-b i)) := by
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      rw [norm_smul, b.norm_eq_one, mul_one, Real.norm_eq_abs, real_inner_comm, abs_le']
+      refine ⟨(hx _).trans (le_max_left _ _), le_trans ?_ (le_max_right _ _)⟩
+      simpa using hx (-b i)
+
+variable [CompleteSpace H] {N : H → ℝ}
+
+/-- A sublinear function `N` on a real Hilbert space that is bounded above near `0` attains its
+value at `u` as the inner product with a point whose inner products are all bounded by `N`. -/
+theorem exists_forall_inner_le_and_inner_eq (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
+    (N_add : ∀ x y, N (x + y) ≤ N x + N y) {C : ℝ} (hC : ∀ᶠ x in 𝓝 0, N x ≤ C) (u : H) :
+    ∃ x : H, (∀ v, ⟪x, v⟫ ≤ N v) ∧ ⟪x, u⟫ = N u := by
+  obtain ⟨g, hg, hgu⟩ :=
+    TauCeti.exists_continuousLinearMap_le_sublinear_apply_eq N N_hom N_add hC u
+  refine ⟨(InnerProductSpace.toDual ℝ H).symm g, fun v ↦ ?_, ?_⟩
+  · simpa using hg v
+  · simpa using hgu
+
+/-- For a sublinear function `N` on a real Hilbert space that is bounded above near `0`, some point
+has all its inner products bounded by `N`. -/
+theorem nonempty_setOf_forall_inner_le (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
+    (N_add : ∀ x y, N (x + y) ≤ N x + N y) {C : ℝ} (hC : ∀ᶠ x in 𝓝 0, N x ≤ C) :
+    {x : H | ∀ u, ⟪x, u⟫ ≤ N u}.Nonempty :=
+  (exists_forall_inner_le_and_inner_eq N_hom N_add hC 0).imp fun _ hx ↦ hx.1
+
+/-- **A sublinear function is a support function.** In a real Hilbert space, a subadditive and
+positively homogeneous function `N` that is bounded above near `0` is the support function of the
+closed convex set `{x | ∀ u, ⟪x, u⟫ ≤ N u}`. -/
+theorem realSupportFunction_setOf_forall_inner_le
+    (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
+    (N_add : ∀ x y, N (x + y) ≤ N x + N y) {C : ℝ} (hC : ∀ᶠ x in 𝓝 0, N x ≤ C) :
+    realSupportFunction {x : H | ∀ u, ⟪x, u⟫ ≤ N u} = N := by
+  funext u
+  have hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' {x : H | ∀ u, ⟪x, u⟫ ≤ N u}) :=
+    ⟨N u, forall_mem_image.2 fun _ hx ↦ hx u⟩
+  obtain ⟨x, hx, hxu⟩ := exists_forall_inner_le_and_inner_eq N_hom N_add hC u
+  exact le_antisymm ((realSupportFunction_le_iff ⟨x, hx⟩ hb).2 fun _ hy ↦ hy u)
+    (hxu.ge.trans (le_realSupportFunction hx hb))
+
+end Hilbert
 
 end Set
 
