@@ -72,6 +72,18 @@ open Filter
 
 namespace TauCeti
 
+open scoped Topology in
+/-- The sequence of scalar multiples tends to zero if the ratio has absolute value
+less than one or the initial value is zero. -/
+theorem tendsto_pow_mul_nhds_zero_iff (a x : ℝ) :
+    Tendsto (fun n : ℕ ↦ a ^ n * x) atTop (𝓝 0) ↔ (1 ≤ |a| → x = 0) := by
+  by_cases hx : x = 0
+  · simp [hx]
+  simpa only [smul_eq_mul, zero_mul, mul_comm x, tendsto_pow_atTop_nhds_zero_iff,
+    hx, imp_false, not_le] using
+    (tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ a ^ n) (l := atTop) (a := (0 : ℝ)) hx)
+
+
 /-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
 theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
     (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (nhds 1)) :

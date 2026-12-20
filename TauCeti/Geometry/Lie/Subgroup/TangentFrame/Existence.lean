@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
+import Mathlib.Analysis.Normed.Module.ContinuousInverse
 
 /-!
 # Tangent frames of closed subgroups
@@ -28,22 +29,17 @@ to a frame. -/
 theorem exists_projection_of_range_eq (hH : IsClosed (H : Set G))
     (hi : Function.Injective B) (hr : LinearMap.range B.toLinearMap = linearTangent ρ H) :
     ∃ P, IsTangentFrame ρ H B P := by
-  obtain ⟨P, hp⟩ := B.toLinearMap.exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hi)
-  exact ⟨P.toContinuousLinearMap, hH, hr, fun z ↦ LinearMap.congr_fun hp z⟩
+  obtain ⟨P, hp⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hi
+  exact ⟨P, hH, hr, hp⟩
 
 /-- Every closed subgroup has a tangent frame in its own dimension. -/
 theorem exists_tangentFrame (hH : IsClosed (H : Set G))
     (hk : Module.finrank ℝ (linearTangent ρ H) = k) :
     ∃ B : (Fin k → ℝ) →L[ℝ] R, ∃ P, IsTangentFrame ρ H B P := by
   let T := linearTangent ρ H
-  let e := LinearEquiv.ofFinrankEq (R := ℝ) (Fin k → ℝ) T
-    (by rw [Module.finrank_pi, Fintype.card_fin, hk])
-  let B := T.subtype ∘ₗ e.toLinearMap
-  refine ⟨B.toContinuousLinearMap, exists_projection_of_range_eq hH
-    (Subtype.val_injective.comp e.injective) ?_⟩
-  change LinearMap.range (T.subtype ∘ₗ e.toLinearMap) = T
-  rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective),
-    Submodule.range_subtype]
+  obtain ⟨π, hπ⟩ := T.subtype.exists_leftInverse_of_injective T.ker_subtype
+  obtain ⟨j, B, P, h, _⟩ := TauCeti.exists_isTangentFrame_of_projection hH π hπ
+  obtain rfl : j = k := h.finrank.symm.trans hk
+  exact ⟨B, P, h⟩
 
 end Subgroup

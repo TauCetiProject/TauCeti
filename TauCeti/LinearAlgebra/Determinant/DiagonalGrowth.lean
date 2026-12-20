@@ -52,42 +52,23 @@ section
 
 variable [Finite ι]
 
-/-- A finite linear coordinate system gives a topological embedding. -/
-theorem isEmbedding_e : Topology.IsEmbedding C.b.equivFun := by
-  have := Module.Finite.of_basis C.b
-  exact C.b.equivFun.toContinuousLinearEquiv.toHomeomorph.isEmbedding
-
 theorem iterate (x : V) (i : ι) (n : ℕ) :
     C.b.equivFun (F^[n] x) i = C.eigenvalue i ^ n * C.b.equivFun x i := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    simp only [Module.Basis.equivFun_apply] at ih ⊢
-    rw [Function.iterate_succ_apply', C.b.repr_apply_eq_mul_of_apply_eq_smul C.b C.apply_basis,
-      ih, pow_succ', mul_assoc]
+  have h : Function.Semiconj (fun y ↦ C.b.equivFun y i) F (C.eigenvalue i * ·) := by
+    intro y
+    simp only [Module.Basis.equivFun_apply]
+    exact C.b.repr_apply_eq_mul_of_apply_eq_smul C.b C.apply_basis y i
+  exact (h.iterate_right n x).trans (mul_left_iterate_apply _ _)
 
 /-- The contracting vectors lie in the sum of the weight spaces of scales below one. -/
 theorem tendsto_iff (x : V) :
     Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0) ↔
       ∀ i, ¬C.eigenvalue i < 1 → C.b.equivFun x i = 0 := by
-  rw [C.isEmbedding_e.tendsto_nhds_iff]
+  rw [C.b.equivFunL.toHomeomorph.isEmbedding.tendsto_nhds_iff]
   change Tendsto (fun n ↦ C.b.equivFun (F^[n] x)) atTop (𝓝 (C.b.equivFun 0)) ↔ _
   rw [map_zero, tendsto_pi_nhds]
-  constructor
-  · intro h i hi
-    have ht : Tendsto (fun n ↦ ‖C.b.equivFun (F^[n] x) i‖) atTop (𝓝 0) := by simpa using (h i).norm
-    apply norm_le_zero_iff.mp
-    apply ge_of_tendsto ht
-    exact Eventually.of_forall fun n ↦ by
-      rw [C.iterate, norm_mul, Real.norm_of_nonneg (pow_nonneg (C.eigenvalue_pos i).le _)]
-      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (le_of_not_gt hi))
-  · intro h i
-    simp only [Pi.zero_apply, C.iterate]
-    by_cases hi : C.eigenvalue i < 1
-    · simpa using
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (C.eigenvalue_pos i).le hi).mul_const
-          (C.b.equivFun x i)
-    · simp [h i hi]
+  simp only [Pi.zero_apply, C.iterate, tendsto_pow_mul_nhds_zero_iff,
+    abs_of_pos (C.eigenvalue_pos _), not_lt]
 
 /-- The inverse action has reciprocal scales. -/
 noncomputable def reversed {F' : Module.End ℝ V} (hi : F * F' = 1) :
@@ -134,7 +115,7 @@ noncomputable def splitCoordinates (hρ : Topology.IsClosedEmbedding ρ) :
   isEmbedding := by
     have := FiniteDimensional.completeSpace ℝ E
     exact Units.isOpenEmbedding_val.isEmbedding.comp hρ.isEmbedding
-  e := A.b.equivFun.toContinuousLinearEquiv
+  e := A.b.equivFunL
   scale i := if ∀ g, A.b.equivFun ((ρ g : E) - 1) i = 0 then 1 else A.eigenvalue i
   scale_ne_zero i := by
     split

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.DiagonalGrowth
 public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -35,20 +36,6 @@ noncomputable def matrixCoordinates (b : Basis ι ℝ (ι → ℝ)) :
 theorem matrixCoordinates_apply (b : Basis ι ℝ (ι → ℝ)) (X : Matrix ι ι ℝ) (i j : ι) :
     matrixCoordinates b X (i, j) = LinearMap.toMatrix b b (Matrix.mulVecLin X) i j := rfl
 
-private theorem toMatrix_mulVecLin_mul (b : Basis ι ℝ (ι → ℝ)) (X Y : Matrix ι ι ℝ) :
-    LinearMap.toMatrix b b (Matrix.mulVecLin (X * Y)) =
-      LinearMap.toMatrix b b (Matrix.mulVecLin X) *
-        LinearMap.toMatrix b b (Matrix.mulVecLin Y) := by
-  rw [Matrix.mulVecLin_mul, LinearMap.toMatrix_comp b b b]
-
-private theorem toMatrix_eigenbasis (b : Basis ι ℝ (ι → ℝ)) {X : Matrix ι ι ℝ}
-    {d : ι → ℝ} (he : ∀ i, X *ᵥ b i = d i • b i) :
-    LinearMap.toMatrix b b (Matrix.mulVecLin X) = Matrix.diagonal d := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, Matrix.mulVecLin_apply, he, map_smul, b.repr_self,
-    _root_.smul_apply, Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
-  by_cases h : i = j <;> simp [h]
-
 /-- Conjugation by a split matrix acts diagonally on the matrix algebra. -/
 noncomputable def _root_.Module.End.PositiveEigenbasis.ofMatrix {s : (Matrix ι ι ℝ)ˣ}
     (b : Basis ι ℝ (ι → ℝ)) {d : ι → ℝ} (hd : ∀ i, 0 < d i)
@@ -63,11 +50,15 @@ noncomputable def _root_.Module.End.PositiveEigenbasis.ofMatrix {s : (Matrix ι 
         e (Units.conjLinear ℝ s X) (i, j) = d i / d j * e X (i, j) := by
       have hm : Units.conjLinear ℝ s X * s.val = s.val * X := by
         rw [Units.conjLinear_apply, mul_assoc, Units.inv_val, mul_one]
-      have h := congrArg (fun Y ↦ LinearMap.toMatrix b b (Matrix.mulVecLin Y) i j) hm
-      rw [toMatrix_mulVecLin_mul, toMatrix_mulVecLin_mul, toMatrix_eigenbasis b he,
-        Matrix.mul_diagonal, Matrix.diagonal_mul] at h
+      let φ := Matrix.toLinAlgEquiv'.trans (LinearMap.toMatrixAlgEquiv b)
+      have hs : φ s.val = Matrix.diagonal d :=
+        (b.toMatrix_eq_diagonal_iff b (Matrix.mulVecLin s.val) d).2 he
+      have h := congrArg φ hm
+      rw [map_mul, map_mul, hs] at h
+      have hij := congrArg (fun Y ↦ Y i j) h
+      simp only [Matrix.mul_diagonal, Matrix.diagonal_mul] at hij
       rw [div_mul_eq_mul_div, eq_div_iff (hd j).ne']
-      exact h
+      exact hij
     apply e.injective
     ext ⟨i, j⟩
     rw [hdiag, map_smul, Pi.smul_apply, smul_eq_mul]

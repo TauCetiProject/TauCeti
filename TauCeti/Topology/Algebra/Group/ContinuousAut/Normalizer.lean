@@ -27,10 +27,9 @@ agree with the iterates in the ambient group. -/
     (s : Subgroup.normalizer (H : Set G))
     (n : ℕ) (v : H) : ((H.normalizerConj s)^[n] v : G) =
       (TauCeti.ContinuousAut.conj (s : G))^[n] v := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      Subgroup.coe_normalizerConj_apply, ih, TauCeti.ContinuousAut.conj_apply, Subgroup.coe_inv]
+  have h : Function.Semiconj (Subtype.val : H → G) (H.normalizerConj s)
+      (TauCeti.ContinuousAut.conj (s : G)) := fun x ↦ by
+    rw [Subgroup.coe_normalizerConj_apply, TauCeti.ContinuousAut.conj_apply, Subgroup.coe_inv]
+  exact h.iterate_right n v
 
 end Subgroup
