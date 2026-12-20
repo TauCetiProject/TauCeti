@@ -46,6 +46,8 @@ check ℓ-adic continuity in the finite submodule.
 ## Provenance
 
 The proof of `Representation.exists_forall_apply_eq_sum_character_of_nondegenerate` is
+extracted from the original Tau Ceti proof of
+`Representation.continuous_linearMap_apply_of_continuous_character_of_nondegenerate`,
 adapted from `New.IsTraceNondeg.continuous_of_trace` (file
 `src/Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
