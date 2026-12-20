@@ -161,10 +161,8 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
           (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e₁ μ))) =
         FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (f μ)) := by
   -- The comparison of the concatenation of the loops with their collared concatenation.
-  let K : ∀ μ, Path ((ℓ₀ μ).trans (ℓ₁ μ)) ((ℓ₀ μ).collaredTrans (ℓ₁ μ)) := fun μ ↦
-    (Path.reparamHomotopy Path.collaredTransReparam Path.continuous_collaredTransReparam
-      Path.collaredTransReparam_zero Path.collaredTransReparam_one).evalAt ((ℓ₀ μ).trans (ℓ₁ μ))
-  have hKc : Continuous ↿fun v : Λ × unitInterval ↦ K v.1 v.2 := by
+  have hKc :
+      Continuous ↿fun v : Λ × unitInterval ↦ Path.collaredTransPath (ℓ₀ v.1) (ℓ₁ v.1) v.2 := by
     refine (Path.reparamHomotopy_continuous_family
       (fun v : Λ × unitInterval ↦ (ℓ₀ v.1).trans (ℓ₁ v.1))
       (Path.trans_continuous_family _
@@ -175,25 +173,25 @@ theorem exists_continuous_pantsGlue_inv_collaredTransHom {Λ : Type*} [Topologic
     -- `simp` does not unfold the uncurried families, so both sides are named at the point.
     change ((Path.Homotopy.reparam ((ℓ₀ μ).trans (ℓ₁ μ)) Path.collaredTransReparam
       Path.continuous_collaredTransReparam Path.collaredTransReparam_zero
-      Path.collaredTransReparam_one).eval s) t = K μ s t
-    rw [show K μ s = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _, Path.reparamHomotopy_apply]
+      Path.collaredTransReparam_one).eval s) t = Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ) s t
+    rw [Path.collaredTransPath_apply]
   -- The reversed comparison followed by the caps placed side by side.
   let f : ∀ μ, Path ((ℓ₀ μ).collaredTrans (ℓ₁ μ)) (Path.refl (z μ)) := fun μ ↦
-    ((K μ).symm.trans (((e₀ μ).prod (e₁ μ)).map
+    ((Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm.trans (((e₀ μ).prod (e₁ μ)).map
       (HSpace.hmul (X := Ω X (z μ))).continuous)).cast rfl HSpace.hmul_e_e.symm
   have hfc : Continuous ↿fun v : Λ × unitInterval ↦ f v.1 v.2 :=
-    Path.trans_apply_continuous_family (fun μ ↦ (K μ).symm)
-      (Path.symm_apply_continuous_family K hKc)
+    Path.trans_apply_continuous_family (fun μ ↦ (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm)
+      (Path.symm_apply_continuous_family (fun μ ↦ Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)) hKc)
       (fun μ ↦ ((e₀ μ).prod (e₁ μ)).map (HSpace.hmul (X := Ω X (z μ))).continuous)
       (Path.trans_continuous_family (fun v : Λ × unitInterval ↦ e₀ v.1 v.2) he₀
         (fun v : Λ × unitInterval ↦ e₁ v.1 v.2) he₁)
   refine ⟨f, hfc.comp (f := fun q : Λ × unitInterval × unitInterval ↦ ((q.1, q.2.1), q.2.2))
     (by fun_prop), fun μ ↦ ?_⟩
-  have hK : Path.collaredTransHom (ℓ₀ μ) (ℓ₁ μ) =
-      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (K μ)) :=
+  have hK : Path.collaredTransHom (ℓ₀ μ) (ℓ₁ μ) = FundamentalGroupoid.fromPath
+      (Path.Homotopic.Quotient.mk (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ))) :=
     Path.collaredTransHom_def _ _
   rw [hK, Groupoid.inv_eq_inv, FundamentalGroupoid.inv_fromPath_mk]
-  exact pantsGlue_fromPath_mk (K μ).symm (e₀ μ) (e₁ μ)
+  exact pantsGlue_fromPath_mk (Path.collaredTransPath (ℓ₀ μ) (ℓ₁ μ)).symm (e₀ μ) (e₁ μ)
 
 /-- **Recapping the first input recaps the glued cap**: gluing a sphere at the centre of the first
 input cap glues the same sphere at the centre of the glued cap. -/

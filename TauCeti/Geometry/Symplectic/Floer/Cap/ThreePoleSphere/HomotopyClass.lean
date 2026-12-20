@@ -86,35 +86,47 @@ section DoubleLoop
 
 variable {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
 
+/-- The raw cap of a path of loops `d`, transported along a free homotopy of loops `F`, as one
+path of loops: the reparametrization `Path.conjLoopReflPath`, the reversed conjugated path of loops
+of `F`, `d` conjugated by the seam of `F`, and the contraction along the seam, as in
+`TauCeti.Floer.RawCap.transportAlong_fromPath_mk`. -/
+private def transportPath {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
+    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
+    (d : Path γ₀ (Path.refl x)) : Path γ₁ (Path.refl y) :=
+  (Path.conjLoopReflPath γ₁).trans (F.conjLoopPath.symm.trans
+    ((d.map F.basepointPath.conjLoop.continuous).trans F.basepointPath.conjLoopContraction))
+
+private theorem transportAlong_fromPath_mk_eq_transportPath {x y : X} {γ₀ : Path x x}
+    {γ₁ : Path y y}
+    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
+    (d : Path γ₀ (Path.refl x)) :
+    RawCap.transportAlong F (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d)) =
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (transportPath F d)) := by
+  rw [RawCap.transportAlong_fromPath_mk, FundamentalGroupoid.comp_eq,
+    ← Path.Homotopic.Quotient.mk_trans]
+  -- The concatenated path is `transportPath F d` by definition.
+  rfl
+
 /-- The trivial cap of the constant loop at the pole `q`, lifted along the input end `q` of `u`,
 as one path of loops from the input loop at height `0` to the constant loop. -/
 private def inputCapPath (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) {y' : X}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y' t))) :
     Path (pairOfPantsInputLoop hu hq) (Path.refl (u (1 / 2, 0))) :=
-  (Path.conjLoopReflPath _).trans ((pairOfPantsInputHomotopy hu hq hγ).conjLoopPath.symm.trans
-    (((Path.refl (Path.refl y')).map
-      (pairOfPantsInputHomotopy hu hq hγ).basepointPath.conjLoop.continuous).trans
-      (pairOfPantsInputHomotopy hu hq hγ).basepointPath.conjLoopContraction))
+  transportPath (pairOfPantsInputHomotopy hu hq hγ) (Path.refl (Path.refl y'))
 
 private theorem transportAlong_pairOfPantsInputHomotopy_id
     (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture} (hq : q ≠ .inf) {y' : X}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y' t))) :
     RawCap.transportAlong (pairOfPantsInputHomotopy hu hq hγ) (𝟙 _) =
       FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (inputCapPath hu hq hγ)) := by
+  -- `FundamentalGroupoid.id_eq_path_refl` states `𝟙 x = ⟦Path.refl x.as⟧`; the wrappers
+  -- `FundamentalGroupoid.fromPath` and `Path.Homotopic.Quotient.mk` are the identity and `⟦·⟧` by
+  -- definition, so it is used through `show`.
   rw [show (𝟙 _ : RawCap (Path.refl y')) = FundamentalGroupoid.fromPath
       (Path.Homotopic.Quotient.mk (Path.refl (Path.refl y'))) from
-    FundamentalGroupoid.id_eq_path_refl _, RawCap.transportAlong_fromPath_mk,
-    FundamentalGroupoid.comp_eq, ← Path.Homotopic.Quotient.mk_trans]
-  -- The concatenated path is `inputCapPath` by definition.
-  rfl
-
-/-- The comparison of the concatenation of two loops with their collared concatenation, as a path
-of loops. -/
-private def collaredTransPath {z : X} (ℓ₀ ℓ₁ : Path z z) :
-    Path (ℓ₀.trans ℓ₁) (ℓ₀.collaredTrans ℓ₁) :=
-  (Path.reparamHomotopy Path.collaredTransReparam Path.continuous_collaredTransReparam
-    Path.collaredTransReparam_zero Path.collaredTransReparam_one).evalAt (ℓ₀.trans ℓ₁)
+    FundamentalGroupoid.id_eq_path_refl _]
+  exact transportAlong_fromPath_mk_eq_transportPath _ _
 
 /-- The trivial caps of the two constant input loops, lifted along the input ends of `u` and
 glued side by side along the collared concatenation, as one path of loops. -/
@@ -123,7 +135,7 @@ private def gluedCapPath (hu : ContinuousOn u thricePuncturedSphereReal) {y₀ y
     (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y₁ t))) :
     Path ((pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
       (pairOfPantsInputLoop hu (q := .one) (by decide))) (Path.refl (u (1 / 2, 0))) :=
-  (((collaredTransPath _ _).symm.trans (((inputCapPath hu (by decide) hγ₀).prod
+  (((Path.collaredTransPath _ _).symm.trans (((inputCapPath hu (by decide) hγ₀).prod
     (inputCapPath hu (by decide) hγ₁)).map (HSpace.hmul (X := Path (u (1 / 2, 0))
       (u (1 / 2, 0)))).continuous)).cast rfl HSpace.hmul_e_e.symm)
 
@@ -137,7 +149,7 @@ private theorem pantsGlue_inv_collaredTransHom_inputCap
       FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (gluedCapPath hu hγ₀ hγ₁)) := by
   have hK : Path.collaredTransHom (pairOfPantsInputLoop hu (q := .zero) (by decide))
       (pairOfPantsInputLoop hu (q := .one) (by decide)) =
-        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (collaredTransPath _ _)) :=
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (Path.collaredTransPath _ _)) :=
     Path.collaredTransHom_def _ _
   rw [transportAlong_pairOfPantsInputHomotopy_id, transportAlong_pairOfPantsInputHomotopy_id, hK,
     Groupoid.inv_eq_inv, FundamentalGroupoid.inv_fromPath_mk]
@@ -148,15 +160,10 @@ loops, lifted along the input ends, glued side by side and lifted along the core
 as one loop of loops at the constant loop at the image `y` of `∞`. -/
 private def threePoleDoubleLoop {y : X} (hu : Continuous u)
     (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) : Path (Path.refl y) (Path.refl y) :=
-  (Path.conjLoopReflPath (Path.refl y)).trans
-    ((pairOfPantsOutputHomotopy hu.continuousOn
-      (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)).conjLoopPath.symm.trans
-    (((gluedCapPath hu.continuousOn (tendsto_comp_endChart_of_continuousAt hu.continuousAt)
-      (tendsto_comp_endChart_of_continuousAt hu.continuousAt)).map
-        (pairOfPantsOutputHomotopy hu.continuousOn (tendsto_comp_endChart_inf_of_tendsto_cocompact
-          hy)).basepointPath.conjLoop.continuous).trans
-      (pairOfPantsOutputHomotopy hu.continuousOn
-        (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)).basepointPath.conjLoopContraction))
+  transportPath (pairOfPantsOutputHomotopy hu.continuousOn
+      (tendsto_comp_endChart_inf_of_tendsto_cocompact hy))
+    (gluedCapPath hu.continuousOn (tendsto_comp_endChart_of_continuousAt hu.continuousAt)
+      (tendsto_comp_endChart_of_continuousAt hu.continuousAt))
 
 end DoubleLoop
 
@@ -165,14 +172,27 @@ section Naturality
 variable {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z] {u : ℝ × ℝ → X}
   {u' : ℝ × ℝ → Z} (v : C(Z, X))
 
-private theorem collaredTransPath_apply_of_apply {z : X} {z' : Z} {ℓ₀ ℓ₁ : Path z z}
-    {ℓ₀' ℓ₁' : Path z' z'} (h₀ : ∀ t, ℓ₀ t = v (ℓ₀' t)) (h₁ : ∀ t, ℓ₁ t = v (ℓ₁' t)) (r t : I) :
-    collaredTransPath ℓ₀ ℓ₁ r t = v (collaredTransPath ℓ₀' ℓ₁' r t) := by
-  -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
-  rw [show collaredTransPath ℓ₀ ℓ₁ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _,
-    show collaredTransPath ℓ₀' ℓ₁' r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _,
-    Path.reparamHomotopy_apply, Path.reparamHomotopy_apply]
-  exact Path.trans_apply_of_apply v h₀ h₁ _
+private theorem transportPath_apply_of_apply {x y : X} {x' y' : Z} {γ₀ : Path x x}
+    {γ₁ : Path y y} {γ₀' : Path x' x'} {γ₁' : Path y' y'}
+    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    {G : ContinuousMap.HomotopyWith γ₀'.toContinuousMap γ₁'.toContinuousMap fun g ↦ g 0 = g 1}
+    {d : Path γ₀ (Path.refl x)} {d' : Path γ₀' (Path.refl x')} (hF : ∀ q, F q = v (G q))
+    (hd : ∀ r t, d r t = v (d' r t)) (r t : I) :
+    transportPath F d r t = v (transportPath G d' r t) := by
+  have hγ₁ (t : I) : γ₁ t = v (γ₁' t) := by simpa using hF (1, t)
+  have hy : v y' = y := by simpa using (hγ₁ 0).symm
+  have hσ := F.basepointPath_apply_of_apply v hF
+  have hΦ {ℓ : Path y y} {ℓ' : Path y' y'} (hℓ : ∀ t, ℓ t = v (ℓ' t)) : ℓ = v.loopMap hy ℓ' :=
+    v.eq_loopMap_of_apply hy hℓ
+  have key (r : I) : transportPath F d r = v.loopMap hy (transportPath G d' r) :=
+    Path.trans_apply_of_apply _
+      (fun r ↦ hΦ (Path.conjLoopReflPath_apply_of_apply v hγ₁ r))
+      (Path.trans_apply_of_apply _
+        (Path.symm_apply_of_apply _ fun r ↦ hΦ (F.conjLoopPath_apply_of_apply v hF r))
+        (Path.trans_apply_of_apply _
+          (fun r ↦ hΦ (Path.conjLoop_apply_of_apply v hσ (hd r)))
+          (fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v hσ r)))) r
+  rw [key r, ContinuousMap.loopMap_apply]
 
 private theorem inputCapPath_apply_of_apply (h : ∀ z, u z = v (u' z))
     (hu : ContinuousOn u thricePuncturedSphereReal)
@@ -181,21 +201,10 @@ private theorem inputCapPath_apply_of_apply (h : ∀ z, u z = v (u' z))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y₀ t)))
     (hγ' : ∀ t : I, Tendsto (u' ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y₀' t)))
     (hy₀ : y₀ = v y₀') (r : I) :
-    inputCapPath hu hq hγ r = v.loopMap (h _).symm (inputCapPath hu' hq hγ' r) := by
-  have hH := pairOfPantsInputHomotopy_apply_of_apply v h hu hu' hq hγ hγ' fun _ ↦ hy₀
-  have hσ := (pairOfPantsInputHomotopy hu hq hγ).basepointPath_apply_of_apply v hH
-  have hΦ {ℓ : Path (u (1 / 2, 0)) (u (1 / 2, 0))} {ℓ' : Path (u' (1 / 2, 0)) (u' (1 / 2, 0))}
-      (hℓ : ∀ t, ℓ t = v (ℓ' t)) : ℓ = v.loopMap (h _).symm ℓ' :=
-    v.eq_loopMap_of_apply _ hℓ
-  exact Path.trans_apply_of_apply _
-    (fun r ↦ hΦ (Path.conjLoopReflPath_apply_of_apply v
-      (pairOfPantsInputLoop_apply_of_apply v h hu hu' hq) r))
-    (Path.trans_apply_of_apply _
-      (Path.symm_apply_of_apply _ fun r ↦ hΦ
-        ((pairOfPantsInputHomotopy hu hq hγ).conjLoopPath_apply_of_apply v hH r))
-      (Path.trans_apply_of_apply _
-        (fun _ ↦ hΦ (Path.conjLoop_apply_of_apply v hσ (fun _ ↦ hy₀)))
-        (fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v hσ r)))) r
+    inputCapPath hu hq hγ r = v.loopMap (h _).symm (inputCapPath hu' hq hγ' r) :=
+  v.eq_loopMap_of_apply _ fun t ↦ transportPath_apply_of_apply v
+    (pairOfPantsInputHomotopy_apply_of_apply v h hu hu' hq hγ hγ' fun _ ↦ hy₀)
+    (fun _ _ ↦ hy₀) r t
 
 private theorem gluedCapPath_apply_of_apply (h : ∀ z, u z = v (u' z))
     (hu : ContinuousOn u thricePuncturedSphereReal)
@@ -210,7 +219,7 @@ private theorem gluedCapPath_apply_of_apply (h : ∀ z, u z = v (u' z))
       (hℓ : ∀ t, ℓ t = v (ℓ' t)) : ℓ = v.loopMap (h _).symm ℓ' :=
     v.eq_loopMap_of_apply _ hℓ
   exact Path.trans_apply_of_apply _
-    (Path.symm_apply_of_apply _ fun r ↦ hΦ (collaredTransPath_apply_of_apply v
+    (Path.symm_apply_of_apply _ fun r ↦ hΦ (Path.collaredTransPath_apply_of_apply v
       (pairOfPantsInputLoop_apply_of_apply v h hu hu' _)
       (pairOfPantsInputLoop_apply_of_apply v h hu hu' _) r))
     (fun r ↦ by
@@ -224,38 +233,16 @@ private theorem threePoleDoubleLoop_apply_of_apply {y : X} {y' : Z} (h : ∀ z, 
     (hu : Continuous u) (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (hu' : Continuous u')
     (hy' : Tendsto u' (cocompact (ℝ × ℝ)) (𝓝 y')) (hv : v y' = y) (r t : I) :
     threePoleDoubleLoop hu hy r t = v (threePoleDoubleLoop hu' hy' r t) := by
-  have hH := pairOfPantsOutputHomotopy_apply_of_apply v h hu.continuousOn hu'.continuousOn
-    (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)
-    (tendsto_comp_endChart_inf_of_tendsto_cocompact hy') fun _ ↦ hv.symm
-  have hσ := (pairOfPantsOutputHomotopy hu.continuousOn
-    (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)).basepointPath_apply_of_apply v hH
   have hG := gluedCapPath_apply_of_apply v h hu.continuousOn hu'.continuousOn
     (tendsto_comp_endChart_of_continuousAt hu.continuousAt)
     (tendsto_comp_endChart_of_continuousAt hu.continuousAt)
     (tendsto_comp_endChart_of_continuousAt hu'.continuousAt)
     (tendsto_comp_endChart_of_continuousAt hu'.continuousAt) (h _) (h _)
-  have hG' (r t : I) : gluedCapPath hu.continuousOn
-      (tendsto_comp_endChart_of_continuousAt hu.continuousAt)
-      (tendsto_comp_endChart_of_continuousAt hu.continuousAt) r t =
-        v (gluedCapPath hu'.continuousOn (tendsto_comp_endChart_of_continuousAt hu'.continuousAt)
-          (tendsto_comp_endChart_of_continuousAt hu'.continuousAt) r t) := by
-    rw [hG r, ContinuousMap.loopMap_apply]
-  have hΦ {ℓ : Path y y} {ℓ' : Path y' y'} (hℓ : ∀ t, ℓ t = v (ℓ' t)) : ℓ = v.loopMap hv ℓ' :=
-    v.eq_loopMap_of_apply hv hℓ
-  have key (r : I) :
-      threePoleDoubleLoop hu hy r = v.loopMap hv (threePoleDoubleLoop hu' hy' r) := by
-    unfold threePoleDoubleLoop
-    exact Path.trans_apply_of_apply _
-      (fun r ↦ hΦ (Path.conjLoopReflPath_apply_of_apply v (fun _ ↦ hv.symm) r))
-      (Path.trans_apply_of_apply _
-        (Path.symm_apply_of_apply _ fun r ↦ hΦ
-          ((pairOfPantsOutputHomotopy hu.continuousOn
-            (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)).conjLoopPath_apply_of_apply v hH
-              r))
-        (Path.trans_apply_of_apply _
-          (fun r ↦ hΦ (Path.conjLoop_apply_of_apply v hσ (hG' r)))
-          (fun r ↦ hΦ (Path.conjLoopContraction_apply_of_apply v hσ r)))) r
-  rw [key r, ContinuousMap.loopMap_apply]
+  exact transportPath_apply_of_apply v
+    (pairOfPantsOutputHomotopy_apply_of_apply v h hu.continuousOn hu'.continuousOn
+      (tendsto_comp_endChart_inf_of_tendsto_cocompact hy)
+      (tendsto_comp_endChart_inf_of_tendsto_cocompact hy') fun _ ↦ hv.symm)
+    (fun r t ↦ by rw [hG r, ContinuousMap.loopMap_apply]) r t
 
 end Naturality
 
@@ -274,13 +261,13 @@ private theorem threePoleSphereClass_eq_ofHomotopyGroup_fromDoubleLoop (hu : Con
   rw [threePoleSphereClass_def, SphericalCapClass.pantsGlue_pairOfPantsHom,
     SphericalCapClass.transportAlong_mk, SphericalCapClass.transportAlong_mk,
     SphericalCapClass.pantsGlue_mk, SphericalCapClass.transportAlong_mk,
-    pantsGlue_inv_collaredTransHom_inputCap, RawCap.transportAlong_fromPath_mk,
+    pantsGlue_inv_collaredTransHom_inputCap, transportAlong_fromPath_mk_eq_transportPath,
     SphericalCapClass.mk_vsub_mk, RawCap.vsub_def]
   -- Dividing by the trivial cap of the constant loop is reading a raw cap of it as an element of
   -- the fundamental group of the loop space.
   have hsdiv (D : RawCap (Path.refl y)) : D /ₛ 𝟙 _ = End.of D :=
     congrArg End.of (by simp)
-  rw [FundamentalGroupoid.comp_eq, ← Path.Homotopic.Quotient.mk_trans, hsdiv]
+  rw [hsdiv]
   exact congrArg (fun a ↦ SphericalPeriodGroup.ofHomotopyGroup ω c y (Additive.ofMul a))
     (HomotopyGroup.fundamentalGroupLoopSpaceMulEquiv_fromPath_mk (threePoleDoubleLoop hu hy))
 

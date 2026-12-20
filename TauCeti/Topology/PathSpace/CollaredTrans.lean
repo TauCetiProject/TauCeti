@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.Topology.PathSpace.Prepend
 public import TauCeti.Topology.UnitInterval.SmoothTransition
 import TauCeti.Geometry.Manifold.ContMDiff.Curve
+import TauCeti.Topology.Path.Map
 
 /-!
 # Collared concatenation of paths
@@ -32,9 +33,10 @@ every map of the unit interval shaped like it, such as a frame along it
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
-path space. Its trace at `γ₁.trans γ₂` gives the isomorphism
-`Path.collaredTransHom γ₁ γ₂ : γ₁.trans γ₂ ⟶ γ₁.collaredTrans γ₂` in the fundamental groupoid of
-the path space, an identity for constant paths (`Path.collaredTransHom_refl`).
+path space. Its trace at `γ₁.trans γ₂` is the path of paths `Path.collaredTransPath γ₁ γ₂`, which
+commutes with pointwise images (`Path.collaredTransPath_apply_of_apply`). Its class is the
+isomorphism `Path.collaredTransHom γ₁ γ₂ : γ₁.trans γ₂ ⟶ γ₁.collaredTrans γ₂` in the fundamental
+groupoid of the path space, an identity for constant paths (`Path.collaredTransHom_refl`).
 
 ## Main definitions
 
@@ -43,6 +45,8 @@ the path space, an identity for constant paths (`Path.collaredTransHom_refl`).
   `Real.smoothTransition ∘ g`.
 * `Path.collaredTransReparam`: the reparametrization of the unit interval.
 * `Path.collaredTrans γ₁ γ₂`: the collared concatenation of two paths.
+* `Path.collaredTransPath γ₁ γ₂`: the path of paths from the concatenation to the collared
+  concatenation.
 * `Path.collaredTransHom γ₁ γ₂`: the class joining the concatenation to the collared
   concatenation in the fundamental groupoid of the path space.
 -/
@@ -315,19 +319,45 @@ theorem collaredTrans_apply_half_right (γ₁ : Path a b) (γ₂ : Path b c) {s 
 theorem collaredTrans_refl (a : X) : (refl a).collaredTrans (refl a) = refl a :=
   Path.ext <| funext fun t ↦ by simp [collaredTrans_def]
 
-/-- The class of the straight-line path, in the space of paths from `a` to `c`, from the
-concatenation of two paths to their collared concatenation, through the paths
-`t ↦ (γ₁.trans γ₂) ((1 - r) t + r f(t))` for the reparametrization `f` of `Path.collaredTrans`. It
-is an isomorphism in the fundamental groupoid of the path space. -/
+/-- The straight-line path, in the space of paths from `a` to `c`, from the concatenation of two
+paths to their collared concatenation, through the paths `t ↦ (γ₁.trans γ₂) ((1 - r) t + r f(t))`
+for the reparametrization `f` of `Path.collaredTrans`. -/
+@[expose]
+def collaredTransPath (γ₁ : Path a b) (γ₂ : Path b c) :
+    Path (γ₁.trans γ₂) (γ₁.collaredTrans γ₂) :=
+  (reparamHomotopy collaredTransReparam continuous_collaredTransReparam collaredTransReparam_zero
+    collaredTransReparam_one).evalAt (γ₁.trans γ₂)
+
+/-- At time `r`, the path `Path.collaredTransPath γ₁ γ₂` is the concatenation reparametrized by
+the straight-line homotopy from the identity to `Path.collaredTransReparam`, at time `r`. -/
+theorem collaredTransPath_apply (γ₁ : Path a b) (γ₂ : Path b c) (r : unitInterval) :
+    collaredTransPath γ₁ γ₂ r = (Homotopy.reparam (γ₁.trans γ₂) collaredTransReparam
+      continuous_collaredTransReparam collaredTransReparam_zero collaredTransReparam_one).eval r :=
+  -- `evalAt_apply` states its value through `ContinuousMap.id`, so it is used through `show`.
+  (show collaredTransPath γ₁ γ₂ r = _ from ContinuousMap.Homotopy.evalAt_apply _ _ _).trans
+    (reparamHomotopy_apply _ _ _ _ _ _)
+
+/-- If `γ₁` and `γ₂` are pointwise the images under `f` of `δ₁` and `δ₂`, then
+`Path.collaredTransPath γ₁ γ₂` is pointwise the image of `Path.collaredTransPath δ₁ δ₂`. -/
+theorem collaredTransPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X)
+    {a' b' c' : Z} {γ₁ : Path a b} {γ₂ : Path b c} {δ₁ : Path a' b'} {δ₂ : Path b' c'}
+    (h₁ : ∀ t, γ₁ t = f (δ₁ t)) (h₂ : ∀ t, γ₂ t = f (δ₂ t)) (r t : unitInterval) :
+    collaredTransPath γ₁ γ₂ r t = f (collaredTransPath δ₁ δ₂ r t) := by
+  rw [collaredTransPath_apply, collaredTransPath_apply, Homotopy.eval_apply, Homotopy.eval_apply,
+    ContinuousMap.Homotopy.curry_apply, ContinuousMap.Homotopy.curry_apply,
+    ContinuousMap.HomotopyWith.coe_toHomotopy, ContinuousMap.HomotopyWith.coe_toHomotopy,
+    Homotopy.reparam_apply, Homotopy.reparam_apply]
+  exact trans_apply_of_apply f h₁ h₂ _
+
+/-- The class of the straight-line path `Path.collaredTransPath γ₁ γ₂` from the concatenation of
+two paths to their collared concatenation. It is an isomorphism in the fundamental groupoid of the
+path space. -/
 def collaredTransHom (γ₁ : Path a b) (γ₂ : Path b c) :
     (⟨γ₁.trans γ₂⟩ : FundamentalGroupoid (Path a c)) ⟶ ⟨γ₁.collaredTrans γ₂⟩ :=
-  Homotopic.Quotient.mk <| (reparamHomotopy collaredTransReparam continuous_collaredTransReparam
-    collaredTransReparam_zero collaredTransReparam_one).evalAt (γ₁.trans γ₂)
+  Homotopic.Quotient.mk (collaredTransPath γ₁ γ₂)
 
 theorem collaredTransHom_def (γ₁ : Path a b) (γ₂ : Path b c) :
-    collaredTransHom γ₁ γ₂ = Homotopic.Quotient.mk ((reparamHomotopy collaredTransReparam
-      continuous_collaredTransReparam collaredTransReparam_zero collaredTransReparam_one).evalAt
-        (γ₁.trans γ₂)) :=
+    collaredTransHom γ₁ γ₂ = Homotopic.Quotient.mk (collaredTransPath γ₁ γ₂) :=
   (rfl)
 
 /-- For constant paths, the path from the concatenation to the collared concatenation is
@@ -336,11 +366,9 @@ theorem collaredTransHom_refl (a : X) :
     collaredTransHom (refl a) (refl a) = eqToHom (by rw [collaredTrans_refl, refl_trans_refl]) := by
   rw [collaredTransHom_def]
   -- Every path in this family is a reparametrization of a constant path, hence constant.
-  have h (r : unitInterval) : (reparamHomotopy collaredTransReparam continuous_collaredTransReparam
-      collaredTransReparam_zero collaredTransReparam_one).evalAt ((refl a).trans (refl a)) r =
-        (refl a).trans (refl a) :=
+  have h (r : unitInterval) : collaredTransPath (refl a) (refl a) r = (refl a).trans (refl a) :=
     Path.ext <| funext fun t ↦ by
-      rw [ContinuousMap.Homotopy.evalAt_apply, reparamHomotopy_apply, Homotopy.eval_apply,
+      rw [collaredTransPath_apply, Homotopy.eval_apply,
         ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy,
         Homotopy.reparam_apply]
       simp only [refl_trans_refl, refl_extend, ContinuousMap.const_apply, refl_apply]
