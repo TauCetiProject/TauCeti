@@ -46,8 +46,6 @@ taking `c = b⁻¹` gives invariance under conjugation by `b`.
   evaluation.
 * `TauCeti.Comodule.convMul_convMul_apply_matrixCoefficient`: a matrix coefficient takes the
   same value at `b * a * c` and at `a`, if `c` fixes `1 ⊗ m` and `b` preserves the functional.
-* `TauCeti.Comodule.convMul_convMul_inv_apply_matrixCoefficient`: the case `c = b⁻¹` over a
-  Hopf algebra.
 
 ## References
 
@@ -127,25 +125,6 @@ theorem convMul_convMul_apply_matrixCoefficient (a b c : WithConv (H →ₐ[R] A
   exact LinearMap.congr_fun hφ _
 
 end Bialgebra
-
-section Group
-
-variable {R : Type u} {H : Type v} {M : Type w} {A : Type x}
-variable [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-variable [AddCommMonoid M] [Module R M] [Comodule R H M]
-variable [CommSemiring A] [Algebra R A]
-
-/-- **Conjugation invariance of a matrix coefficient at points of a group.** If the inverse of
-`b` fixes `1 ⊗ m` and `b` preserves the scalar extension of `φ`, the matrix coefficient of `φ` and
-`m` takes the same value at `b * a * b⁻¹` and at `a`. -/
-theorem convMul_convMul_inv_apply_matrixCoefficient (a b : WithConv (H →ₐ[R] A))
-    (φ : Module.Dual R M) (m : M) (hm : endOfPoint M (b⁻¹).ofConv (1 ⊗ₜ[R] m) = 1 ⊗ₜ[R] m)
-    (hφ : Module.Dual.baseChange A φ ∘ₗ endOfPoint M b.ofConv = Module.Dual.baseChange A φ) :
-    (b * a * b⁻¹).ofConv (matrixCoefficient (R := R) (C := H) φ m) =
-      a.ofConv (matrixCoefficient (R := R) (C := H) φ m) :=
-  convMul_convMul_apply_matrixCoefficient a b b⁻¹ φ m hm hφ
-
-end Group
 
 section Hopf
 
