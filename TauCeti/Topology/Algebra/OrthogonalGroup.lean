@@ -250,13 +250,9 @@ private lemma refl_smul {u : ι → ℝ} (hu : u ≠ 0) {c : ℝ} (hc : c ≠ 0)
   field_simp
 
 private lemma refl_mul_refl_mem {u w : ι → ℝ} (hu : u ≠ 0) (hw : w ≠ 0) :
-    refl u * refl w ∈ specialOrthogonalGroup ι ℝ := by
-  rw [mem_specialOrthogonalGroup_iff]
-  refine ⟨mul_mem (TauCeti.reflectionMatrix_mem_orthogonalGroup (refl_hc hu))
-    (TauCeti.reflectionMatrix_mem_orthogonalGroup (refl_hc hw)), ?_⟩
-  rw [det_mul, refl, refl, TauCeti.det_reflectionMatrix (refl_hc hu),
-    TauCeti.det_reflectionMatrix (refl_hc hw)]
-  norm_num
+    refl u * refl w ∈ specialOrthogonalGroup ι ℝ :=
+  -- `refl u` unfolds to `TauCeti.reflectionMatrix u (2 / (u ⬝ᵥ u))`.
+  TauCeti.reflectionMatrix_mul_mem_specialOrthogonalGroup (refl_hc hu) (refl_hc hw)
 
 /-- The reflection matrix `u ↦ 1 - (2 / (u ⬝ᵥ u)) • vecMulVec u u` in the hyperplane orthogonal to
 `u` depends continuously on the nonzero vector `u`. -/
