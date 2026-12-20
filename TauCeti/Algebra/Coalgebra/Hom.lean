@@ -6,12 +6,17 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Coalgebra.Hom
+import TauCeti.Algebra.Coalgebra.Comodule.Basic
 
 /-!
 # Coalgebra homomorphisms from factorizations
 
 A linear map is a coalgebra homomorphism if its composite with a coalgebra homomorphism
 is one and the latter map has injective tensor square.
+
+For a coalgebra morphism `f` and a linear map `g`, `CoalgHom.mapComul` applies `f ⊗ g`
+after comultiplication. `CoalgHom.lTensor_mapComul` expresses its compatibility with
+the left coactions.
 -/
 
 public section
@@ -89,10 +94,12 @@ theorem lTensor_mapComul {C : Type*} [AddCommMonoid C] [Module R C] [Coalgebra R
     (mapComul f g).lTensor D ((f : C →ₗ[R] D).rTensor C (Coalgebra.comul c)) =
       TensorProduct.assoc R D D W
         ((Coalgebra.comul (R := R) (A := D)).rTensor W (mapComul f g c)) := by
-  rw [mapComul_apply, LinearMap.rTensor_map, ← CoalgHomClass.map_comp_comul,
-    ← LinearMap.map_rTensor, ← TensorProduct.map_map_assoc, Coalgebra.coassoc_apply]
-  rw [mapComul_def, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
-    LinearMap.map_lTensor]
+  have h := TauCeti.Comodule.lTensor_map_comp_comul_rTensor_coact
+    (C := C) (f : C →ₗ[R] D) (f : C →ₗ[R] D) g c
+  rw [TauCeti.Comodule.instSelf_coact, CoalgHomClass.map_comp_comul,
+    LinearMap.rTensor_comp_apply, ← LinearMap.comp_apply (g := g.lTensor C),
+    LinearMap.rTensor_comp_lTensor] at h
+  exact h
 
 end
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Section
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # Induction from the kernel of a quotient with a regular section
@@ -38,7 +39,8 @@ theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
   rw [sectionProductAlgHom_def, AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
     TensorProduct.AlgebraTensorModule.map_eq, Bialgebra.toLinearMap_comulAlgHom] at hb'
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
-  rw [CoalgHom.mapComul_def]
+  rw [AlgHom.toLinearMap_eq_coe i.hom.toAlgHom, BialgHom.toAlgHom_toLinearMap] at hb'
+  rw [CoalgHom.mapComul_def, BialgHom.toCoalgHom_toLinearMap]
   exact hb'
 
 end CommHopfAlgCat.IsShortExact
