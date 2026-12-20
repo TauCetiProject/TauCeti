@@ -102,7 +102,7 @@ private theorem serreOrdinaryCoeff_sum_step (k : ℤ) (j : ℕ) (τ : ℍ) (J : 
       rw [Finset.sum_range_succ']
       congr 1
       · apply Finset.sum_congr rfl
-        intro m hm
+        intro m _
         simp only [serreOrdinaryCoeff, Pi.add_apply, Pi.sub_apply]
         dsimp [A, B]
         ring

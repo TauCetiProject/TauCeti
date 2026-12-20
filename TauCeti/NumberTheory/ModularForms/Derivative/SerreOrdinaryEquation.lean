@@ -66,7 +66,7 @@ theorem serreIter_monic_sum_eq_sum_ordinary (k : ℤ) (s : ℕ) (b : Fin s → �
         serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ) := by
     rw [serreIter_eq_sum_ordinary k j f τ hf]
     apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hj))
-    intro m hm hnot
+    intro m _ hnot
     have hjm : j < m := by
       have hmj : j + 1 ≤ m := by simpa only [Finset.mem_range, not_lt] using hnot
       omega
@@ -78,9 +78,9 @@ theorem serreIter_monic_sum_eq_sum_ordinary (k : ℤ) (s : ℕ) (b : Fin s → �
   rw [Finset.sum_comm]
   congr 1
   apply Finset.sum_congr rfl
-  intro m hm
+  intro m _
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _
   ring
 
 /-- Holomorphic covariant coefficients produce holomorphic ordinary coefficients on any
@@ -126,7 +126,7 @@ theorem covariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
       ∏ j : Fin s, ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (j : ℕ) := by
   rw [Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le (fun i j hij ↦ ?_)]
   · apply Finset.prod_congr rfl
-    intro j hj
+    intro j _
     exact congrFun (serreOrdinaryCoeff_diagonal k j) τ
   · exact congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from lt_of_not_ge hij)) τ
 
@@ -135,7 +135,7 @@ theorem covariantJetMatrix_det_ne_zero (k : ℤ) (s : ℕ) (τ : ℍ) :
     (covariantJetMatrix k s τ).det ≠ 0 := by
   rw [covariantJetMatrix_det]
   apply Finset.prod_ne_zero_iff.mpr
-  intro j hj
+  intro j _
   apply pow_ne_zero
   apply inv_ne_zero
   exact mul_ne_zero (mul_ne_zero two_ne_zero (by exact_mod_cast Real.pi_ne_zero))
@@ -195,7 +195,7 @@ theorem covariantJetEquiv_apply_ordinaryJet (k : ℤ) (s : ℕ) (f : ℍ → ℂ
     serreIter_eq_sum_ordinary k j f τ hf]
   symm
   apply Finset.sum_subset (Finset.range_mono j.isLt)
-  intro m hm hnot
+  intro m _ hnot
   have hjm : (j : ℕ) < m := by
     have h : (j : ℕ) + 1 ≤ m := by simpa only [Finset.mem_range, not_lt] using hnot
     omega
