@@ -58,7 +58,7 @@ The following axioms carry over:
 * it is invariant under homotopies (`TauCeti.SymplecticForm.LagrangianPath.Homotopy`) whose
   endpoints move through pairs whose intersections keep the same dimension, in particular under
   homotopies with fixed endpoints, the homotopy axiom
-  (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_of_homotopy`,
+  (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_of_homotopy_of_finrank_eq`,
   `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_of_homotopy_rel`).
 
 These come from the same properties of the matrix pair index, read through continuous unitary
@@ -82,7 +82,8 @@ index.
   the unitary frames of the images under any symplectomorphism onto a coordinate space.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_trans`,
   `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_subpath_eq_add`: the catenation axiom.
-* `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_of_homotopy`: the homotopy axiom.
+* `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_eq_of_homotopy_of_finrank_eq`: the
+  homotopy axiom.
 
 ## References
 
@@ -367,13 +368,17 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     -- the frames `Φ₁` of `Λ₁` and `Φ₂ ∘ A` of `Λ₂` with the common Lagrangian `L₁` join up.
     let e := ω.equivOfMapEq (Φ₂ 0 : V →ₗ[ℝ] V) (hΦ₂ 0)
     let A : V →L[ℝ] V := LinearMap.toContinuousLinearMap (e.symm : V →ₗ[ℝ] V) ∘L Φ₁ 1
-    have hAu (u : V) : Φ₂ 0 (A u) = Φ₁ 1 u := e.apply_symm_apply _
+    have hAu (u : V) : Φ₂ 0 (A u) = Φ₁ 1 u := by
+      simp only [A, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap']
+      rw [← ContinuousLinearMap.coe_coe (Φ₂ 0), ← ω.equivOfMapEq_apply _ (hΦ₂ 0)]
+      exact e.apply_symm_apply _
     have hA : Φ₁ 1 = Φ₂ 0 ∘L A := ContinuousLinearMap.ext fun u ↦ (hAu u).symm
     have hωA (u v : V) : ω (A u) (A v) = ω u v := by
       rw [← hΦ₂ 0, hAu, hAu, hΦ₁]
     have hLA : L₁.map (A : V →ₗ[ℝ] V) = L₂ := by
-      have hid : (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₂ 0 : V →ₗ[ℝ] V) = LinearMap.id :=
-        LinearMap.ext e.symm_apply_apply
+      have hid : (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₂ 0 : V →ₗ[ℝ] V) = LinearMap.id := by
+        rw [← ω.coe_equivOfMapEq (Φ₂ 0 : V →ₗ[ℝ] V) (hΦ₂ 0)]
+        exact e.symm_comp
       have hAl : (A : V →ₗ[ℝ] V) = (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₁ 1 : V →ₗ[ℝ] V) := by
         simp only [A, ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap]
       rw [hAl, Submodule.map_comp, ← h₁, h, h₂, ← Submodule.map_comp, hid, Submodule.map_id]
@@ -705,7 +710,7 @@ private theorem Homotopy.exists_continuous_realImage_eq {Λ₀ Λ₁ : ω.Lagran
 `Λ₁'`, whose endpoints may move, such that the intersections `F (s, 0) ∩ G (s, 0)` keep the same
 dimension for every `s`, and so do the intersections `F (s, 1) ∩ G (s, 1)`. Then the pairs
 `(Λ₀, Λ₀')` and `(Λ₁, Λ₁')` have the same index. -/
-theorem pairMaslovIndex_eq_of_homotopy {Λ₀ Λ₁ Λ₀' Λ₁' : ω.LagrangianPath}
+theorem pairMaslovIndex_eq_of_homotopy_of_finrank_eq {Λ₀ Λ₁ Λ₀' Λ₁' : ω.LagrangianPath}
     (F : Λ₀.Homotopy Λ₁) (G : Λ₀'.Homotopy Λ₁') {k₀ k₁ : ℕ}
     (hk₀ : ∀ s, finrank ℝ (F (s, 0) ⊓ G (s, 0) : Submodule ℝ V) = k₀)
     (hk₁ : ∀ s, finrank ℝ (F (s, 1) ⊓ G (s, 1) : Submodule ℝ V) = k₁) :
@@ -737,7 +742,8 @@ theorem pairMaslovIndex_eq_of_homotopy_rel {Λ₀ Λ₁ Λ₀' Λ₁' : ω.Lagra
     (F : Λ₀.Homotopy Λ₁) (G : Λ₀'.Homotopy Λ₁') (hF₀ : ∀ s, F (s, 0) = Λ₀ 0)
     (hF₁ : ∀ s, F (s, 1) = Λ₀ 1) (hG₀ : ∀ s, G (s, 0) = Λ₀' 0) (hG₁ : ∀ s, G (s, 1) = Λ₀' 1) :
     Λ₀.pairMaslovIndex Λ₀' = Λ₁.pairMaslovIndex Λ₁' :=
-  pairMaslovIndex_eq_of_homotopy F G (k₀ := finrank ℝ (Λ₀ 0 ⊓ Λ₀' 0 : Submodule ℝ V))
+  pairMaslovIndex_eq_of_homotopy_of_finrank_eq F G
+    (k₀ := finrank ℝ (Λ₀ 0 ⊓ Λ₀' 0 : Submodule ℝ V))
     (k₁ := finrank ℝ (Λ₀ 1 ⊓ Λ₀' 1 : Submodule ℝ V)) (fun s ↦ by rw [hF₀, hG₀])
     fun s ↦ by rw [hF₁, hG₁]
 
