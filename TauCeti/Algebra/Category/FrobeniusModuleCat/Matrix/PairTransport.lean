@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.CodiscreteCategory
+public import TauCeti.Algebra.Group.Action.PairTransport
+public import TauCeti.CategoryTheory.Codiscrete
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.TimeTransport
 import TauCeti.Data.Matrix.Basic
 
@@ -18,7 +19,7 @@ and a trivialization `B : S → GL (Fin n) R` normalized at a base point `s₀` 
 functor from the pair groupoid `Codiscrete S` to `MatrixDifferenceSystem σ`
 (`IsPairTrivialized.toFunctor`).
 
-This file establishes the algebraic laws for `pairTransport` and the compatibility of
+This file establishes the compatibility of
 `IsPairTrivialized` and its functor with changing the base point, pulling back along a map of
 parameter types, time-dependent gauge transformations, and spatial reversal
 `A(s) ↦ σ⁻¹(A s)⁻¹`.
@@ -39,57 +40,6 @@ universe u
 namespace TauCeti.MatrixDifferenceSystem
 
 variable {R : Type u} [Semiring R]
-
-section PairTransport
-
-variable {S S' : Type*} {H : Type*} [Group H]
-
-/-- The pair-groupoid transport `B s' * (B s)⁻¹` associated with a group-valued family `B`. -/
-def pairTransport (B : S → H) (s' s : S) : H :=
-  B s' * (B s)⁻¹
-
-/-- Definition of `pairTransport`. -/
-theorem pairTransport_def (B : S → H) (s' s : S) :
-    pairTransport B s' s = B s' * (B s)⁻¹ :=
-  (rfl)
-
-/-- Transport from a point to itself is the identity. -/
-@[simp]
-theorem pairTransport_self (B : S → H) (s : S) :
-    pairTransport B s s = 1 := by
-  simp [pairTransport]
-
-/-- Transports satisfy the cocycle law along composable pairs. -/
-@[simp]
-theorem pairTransport_mul (B : S → H) (s'' s' s : S) :
-    pairTransport B s'' s' * pairTransport B s' s = pairTransport B s'' s := by
-  simp [pairTransport, mul_assoc]
-
-/-- Reversing the endpoints inverts the transport. -/
-@[simp]
-theorem pairTransport_inv (B : S → H) (s' s : S) :
-    (pairTransport B s' s)⁻¹ = pairTransport B s s' := by
-  simp [pairTransport, _root_.mul_inv_rev]
-
-/-- Right-multiplying the trivialization by a constant group element leaves `pairTransport`
-unchanged. -/
-@[simp]
-theorem pairTransport_mul_const (B : S → H) (C : H) (s' s : S) :
-    pairTransport (fun t ↦ B t * C) s' s = pairTransport B s' s := by
-  simp [pairTransport, mul_assoc]
-
-/-- Pulling back a trivialization commutes with forming `pairTransport`. -/
-@[simp] theorem pairTransport_comp (B : S → H) (φ : S' → S) (u' u : S') :
-    pairTransport (B ∘ φ) u' u = pairTransport B (φ u') (φ u) :=
-  (rfl)
-
-/-- Left-multiplying the trivialization by a time-dependent group-valued family conjugates
-`pairTransport`. -/
-theorem pairTransport_left_mul (G B : S → H) (s' s : S) :
-    pairTransport (fun t ↦ G t * B t) s' s = G s' * pairTransport B s' s * (G s)⁻¹ := by
-  simp [pairTransport, _root_.mul_inv_rev, mul_assoc]
-
-end PairTransport
 
 section Trivialized
 
@@ -167,10 +117,13 @@ theorem IsPairTrivialized.comp {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀
 `Codiscrete` groupoids. -/
 theorem IsPairTrivialized.toFunctor_comp {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (φ : S' → S) {u₀ : S'} (hφ : φ u₀ = s₀) :
-    Codiscrete.functor (fun x : Codiscrete S' ↦ φ x.as) ⋙ h.toFunctor = (h.comp φ hφ).toFunctor :=
-  CategoryTheory.Functor.hext (fun _ ↦ rfl) fun {_ _} _ ↦ heq_of_eq <| hom_ext <| by
-    simp only [Functor.comp_map, toFunctor_map_val]
-    rfl
+    Codiscrete.functorOfFun φ ⋙ h.toFunctor = (h.comp φ hφ).toFunctor := by
+  have hobj (a : Codiscrete S') :
+      (Codiscrete.functorOfFun φ ⋙ h.toFunctor).obj a = (h.comp φ hφ).toFunctor.obj a := by
+    simp only [Functor.comp_obj, Codiscrete.functorOfFun_obj, toFunctor_obj, Function.comp_apply]
+  refine CategoryTheory.Functor.hext hobj fun a b f ↦ hom_heq_of_val_heq (hobj a) (hobj b) ?_
+  simp only [Functor.comp_map, toFunctor_map_val, Codiscrete.functorOfFun_obj, pairTransport_comp]
+  rfl
 
 /-- A time-dependent gauge transformation `G` sends a trivialized family `(A, B)` to
 `(gaugeFamily σ G A, fun s ↦ G s * B s * (G s₀)⁻¹)`. -/
@@ -178,7 +131,8 @@ theorem IsPairTrivialized.gauge {σ : R →+* R} {A B : S → GL (Fin n) R} {s�
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     IsPairTrivialized σ (gaugeFamily σ G A) (fun s ↦ G s * B s * (G s₀)⁻¹) s₀ where
   init := by simp [h.init]
-  horizontal s := (gaugeFamily_horizontal σ G A (h.horizontal s).symm).symm
+  horizontal s := by
+    simpa only [Units.val_mul] using (gaugeFamily_horizontal σ G A (h.horizontal s).symm).symm
 
 /-- Natural isomorphism `h.toFunctor ≅ (h.gauge G).toFunctor` induced by a time-dependent gauge. -/
 def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}

@@ -292,14 +292,13 @@ def gaugeFamilyIso (t : τ) :
   gaugeIso_inv_val _ _
 
 /-- Changing frames at both endpoints preserves horizontality. -/
-theorem gaugeFamily_horizontal {s t : τ} {B : GL (Fin n) R}
-    (h : B.val.map σ * (A s).val = (A t).val * B.val) :
-    (γ t * B * (γ s)⁻¹).val.map σ * (gaugeFamily σ γ A s).val =
-      (gaugeFamily σ γ A t).val * (γ t * B * (γ s)⁻¹).val := by
-  let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B.val h
+theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
+    (h : B.map σ * (A s).val = (A t).val * B) :
+    ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
+      (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
+  let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
   have hc := ((gaugeFamilyIso σ γ A s).inv ≫ f ≫ (gaugeFamilyIso σ γ A t).hom).property
-  simpa only [f, comp_val, homMk_val, gaugeFamilyIso_inv_val, gaugeFamilyIso_hom_val,
-    Units.val_mul] using! hc
+  simpa only [f, comp_val, homMk_val, gaugeFamilyIso_inv_val, gaugeFamilyIso_hom_val] using! hc
 
 end GaugeFamily
 
@@ -309,7 +308,7 @@ theorem IsTimeTransport.gauge {G τ : Type*} [Monoid G] [MulAction G τ] {n : �
     (hB : IsTimeTransport σ A B) (γ : τ → GL (Fin n) R) :
     IsTimeTransport σ (gaugeFamily σ γ A) (B.changeFrame γ) where
   horizontal g t := by
-    simpa only [AutomorphyFactor.changeFrame_apply] using
+    simpa only [AutomorphyFactor.changeFrame_apply, Units.val_mul] using
       gaugeFamily_horizontal σ γ A (hB.horizontal g t)
 
 /-- Spatial reversal of a system family: `A(t) ↦ σ⁻¹(A t)⁻¹`. -/
