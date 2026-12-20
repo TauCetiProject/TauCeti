@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 public import TauCeti.Algebra.Homology.ModuleCat.Shift.Sequence
+public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -77,12 +78,6 @@ open CategoryTheory Limits Set HomologicalComplex Module
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- `smul_eq_zero_iff_eq` for signs, stated over an arbitrary additive group: applied directly to
-module cohomology, the search for its `DistribMulAction` instance exceeds the instance budget. -/
-private theorem units_smul_eq_zero_iff {N : Type*} [AddCommGroup N] (s : ℤˣ) (x : N) :
-    s • x = 0 ↔ x = 0 :=
-  smul_eq_zero_iff_eq s
 
 universe u v
 
