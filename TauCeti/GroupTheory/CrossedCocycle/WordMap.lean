@@ -16,7 +16,7 @@ The source action on coefficients is the pullback of the target action along `v`
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.wordMap_comp` proves contravariant functoriality.
+* `TauCeti.CrossedCocycle.wordMap_wordMap` proves contravariant functoriality.
 * `TauCeti.CrossedCocycle.wordMap_comp_left` proves compatibility with equivariant coefficient maps.
 
 ## References
@@ -58,17 +58,12 @@ theorem wordMap_id (x : I → H) : wordMap α (MonoidHom.id _) x = x := by
   funext i
   rw [wordMap_apply, MonoidHom.id_apply, ofFreeGroup_of]
 
-/-- Word substitution composes contravariantly on generator values. -/
-theorem wordMap_comp (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* FreeGroup J)
-    (x : I → H) : wordMap α (v.comp w) x = wordMap (α.comp v) w (wordMap α v x) := by
-  funext l
-  rw [wordMap_apply, wordMap_apply, ofFreeGroup_wordMap, comap_apply, MonoidHom.comp_apply]
-
 /-- Merge two successive substitutions into a single word map. -/
 @[simp]
 theorem wordMap_wordMap (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* FreeGroup J)
-    (x : I → H) : wordMap (α.comp v) w (wordMap α v x) = wordMap α (v.comp w) x :=
-  (wordMap_comp (α := α) v w x).symm
+    (x : I → H) : wordMap (α.comp v) w (wordMap α v x) = wordMap α (v.comp w) x := by
+  funext l
+  rw [wordMap_apply, wordMap_apply, ofFreeGroup_wordMap, comap_apply, MonoidHom.comp_apply]
 
 /-- Word substitution on generator values is pullback of crossed cocycles. -/
 @[simp]
