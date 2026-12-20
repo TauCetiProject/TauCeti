@@ -26,6 +26,9 @@ The restriction applies to the entire support, including the leading monomial.
   and `r` a remainder of `X^a`.
 * `MonomialOrder.existsUnique_isReducedGroebnerBasis`: over a field, every ideal has exactly
   one reduced monic Gröbner basis.
+* `MonomialOrder.IsReducedGroebnerBasis.eq_singleton_one_iff` and
+  `MonomialOrder.isReducedGroebnerBasis_singleton_one_iff`: over a nontrivial ring, the reduced
+  monic Gröbner basis `{1}` characterizes the unit ideal.
 * `MonomialOrder.IsReducedGroebnerBasis.finite`: in finitely many variables a reduced monic
   Gröbner basis is finite, by Dickson's lemma.
 
@@ -117,6 +120,13 @@ theorem isReducedGroebnerBasis_singleton_one [Nontrivial R] (m : MonomialOrder �
   refine ⟨(isGroebnerBasis_iff_forall_exists_degree_le_degree ?_).2
     ⟨by simp, fun _ _ _ ↦ ⟨1, rfl, one_ne_zero, by simp⟩⟩, by simp, by simp [monic_one], by simp⟩
   simp
+
+/-- Over a nontrivial ring, `{1}` is a reduced monic Gröbner basis of `I` exactly when `I` is the
+unit ideal. -/
+theorem isReducedGroebnerBasis_singleton_one_iff [Nontrivial R] (m : MonomialOrder σ)
+    {I : Ideal (MvPolynomial σ R)} : m.IsReducedGroebnerBasis {1} I ↔ I = ⊤ :=
+  ⟨fun h ↦ (Ideal.eq_top_iff_one I).mpr (h.isGroebnerBasis.subset rfl),
+    fun h ↦ h ▸ isReducedGroebnerBasis_singleton_one m⟩
 
 /-- **Finiteness of reduced Gröbner bases.** In finitely many variables a reduced monic
 Gröbner basis is finite. -/
