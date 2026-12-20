@@ -222,28 +222,28 @@ private theorem sum_assoc_tensorCombine {m : M} {S : Finset (M × C)}
   simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul] at hco
   induction y with
   | add y y' h h' =>
-  simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add,
-    Finset.sum_add_distrib, h, h']
+    simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add,
+      Finset.sum_add_distrib, h, h']
   | tmul v d =>
-  let G : M ⊗[R] (C ⊗[R] C) →ₗ[R] (M ⊗[R] V) ⊗[R] (D ⊗[R] C) :=
-    TensorProduct.map ((TensorProduct.mk R M V).flip v)
-      (TensorProduct.map (LinearMap.mulRight R d ∘ₗ f.toCoalgHom.toLinearMap)
-        (LinearMap.mulRight R c))
-  have hG := congrArg G hco
-  rw [map_sum, map_sum] at hG
-  rw [TensorProduct.assoc_tmul, shear_tmul, hS, map_sum]
-  refine (Finset.sum_congr rfl fun p _ ↦ ?_).trans
-    (hG.trans (Finset.sum_congr rfl fun p _ ↦ ?_))
-  · induction coact (R := R) (C := C) p.1 with
-    | add s s' hs hs' => simp only [map_add, TensorProduct.add_tmul, hs, hs']
-    | tmul m c' => simp [G]
-  · rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
-    refine congrArg _ ?_
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, comulLeft,
-      AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
-    induction Coalgebra.comul (R := R) p.2 with
-    | add s s' hs hs' => simp only [map_add, hs, hs']
-    | tmul a b => simp
+    let G : M ⊗[R] (C ⊗[R] C) →ₗ[R] (M ⊗[R] V) ⊗[R] (D ⊗[R] C) :=
+      TensorProduct.map ((TensorProduct.mk R M V).flip v)
+        (TensorProduct.map (LinearMap.mulRight R d ∘ₗ f.toCoalgHom.toLinearMap)
+          (LinearMap.mulRight R c))
+    have hG := congrArg G hco
+    rw [map_sum, map_sum] at hG
+    rw [TensorProduct.assoc_tmul, shear_tmul, hS, map_sum]
+    refine (Finset.sum_congr rfl fun p _ ↦ ?_).trans
+      (hG.trans (Finset.sum_congr rfl fun p _ ↦ ?_))
+    · induction coact (R := R) (C := C) p.1 with
+      | add s s' hs hs' => simp only [map_add, TensorProduct.add_tmul, hs, hs']
+      | tmul m c' => simp [G]
+    · rw [TensorProduct.map_tmul, TensorProduct.map_tmul]
+      refine congrArg _ ?_
+      simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, comulLeft,
+        AlgHom.comp_apply, Bialgebra.comulAlgHom_apply]
+      induction Coalgebra.comul (R := R) p.2 with
+      | add s s' hs hs' => simp only [map_add, hs, hs']
+      | tmul a b => simp
 
 omit [Module.Flat R C] in
 private theorem coactLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
