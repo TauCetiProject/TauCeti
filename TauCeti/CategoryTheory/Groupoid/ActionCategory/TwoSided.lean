@@ -47,15 +47,16 @@ namespace TauCeti
 
 section Group
 
-variable {H K G : Type*} [Group H] [Group K] [Group G]
+variable {K G : Type*} [Group K] [Group G]
 
 namespace TwoSidedAct
 
-variable {φ : H →* G} {ψ : K →* G}
+variable {ψ : K →* G}
 
-/-- There is an arrow from `x` to `y` in the action groupoid exactly when `y` is in the double
+/-- There is an arrow from `x` to `y` in the action category exactly when `y` is in the double
 coset of `x`. -/
-theorem nonempty_hom_iff {x y : ActionCategory (H × K) (TwoSidedAct φ ψ)} :
+theorem nonempty_hom_iff {H : Type*} [Monoid H] {φ : H →* G}
+    {x y : ActionCategory (H × K) (TwoSidedAct φ ψ)} :
     Nonempty (x ⟶ y) ↔
       y.back.val ∈ DoubleCoset.doubleCoset x.back.val (Set.range φ) (Set.range ψ) := by
   obtain ⟨x, rfl⟩ := (ActionCategory.objEquiv _ _).surjective x
@@ -64,6 +65,8 @@ theorem nonempty_hom_iff {x y : ActionCategory (H × K) (TwoSidedAct φ ψ)} :
       (ActionCategory.objEquiv (H × K) _ z).back = z := ActionCategory.coe_back z
   simpa only [ActionCategory.nonempty_hom_iff, ← MulAction.mem_orbit_iff, hback] using
     (mem_orbit_iff (x := x) (y := y))
+
+variable {H : Type*} [Group H] {φ : H →* G}
 
 /-- **The automorphisms of `1` are the diagonal pairs.** If `H` acts on the two sides through the
 same injective homomorphism, then the automorphism group of `1` in the action groupoid is `H`, and

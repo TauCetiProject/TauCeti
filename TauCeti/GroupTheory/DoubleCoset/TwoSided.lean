@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.DoubleCoset
 # Two-sided actions on a group
 
 Two homomorphisms into a group define an action by left and inverse right multiplication.
-The group `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
+The monoid `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
 
 ## Main definitions and results
 
@@ -27,11 +27,12 @@ public section
 
 namespace TauCeti
 
-section Group
+section Monoid
 
-variable {H K G H' K' G' : Type*} [Group H] [Group K] [Group G] [Group H'] [Group K'] [Group G']
+variable {H K G H' K' G' : Type*} [Monoid H] [Monoid K] [Group G]
+  [Monoid H'] [Monoid K'] [Group G']
 
-/-- A copy of the group `G`, on which the group `H × K` acts through the homomorphisms `φ : H →* G`
+/-- A copy of the group `G`, on which the monoid `H × K` acts through the homomorphisms `φ : H →* G`
 and `ψ : K →* G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`. -/
 @[ext]
 structure TwoSidedAct (φ : H →* G) (ψ : K →* G) where
@@ -57,6 +58,30 @@ instance : MulAction (H × K) (TwoSidedAct φ ψ) := by
   exact Function.Injective.mulAction val (fun _ _ h ↦ TwoSidedAct.ext h)
     (fun p g ↦ mul_assoc (φ p.1) g.val (ψ p.2)⁻¹)
 
+/-- A homomorphism `γ : G →* G'` that is compatible with `a : H →* H'` and `b : K →* K'` is
+equivariant for the two-sided actions. -/
+def map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h) = φ' (a h))
+    (hψ : ∀ k, γ (ψ k) = ψ' (b k)) : TwoSidedAct φ ψ →ₑ[a.prodMap b] TwoSidedAct φ' ψ' where
+  toFun g := ⟨γ g.val⟩
+  map_smul' p g := TwoSidedAct.ext (by simp [hφ, hψ])
+
+@[simp]
+theorem val_map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h) = φ' (a h))
+    (hψ : ∀ k, γ (ψ k) = ψ' (b k)) (g : TwoSidedAct φ ψ) : (map a b γ hφ hψ g).val = γ g.val :=
+  (rfl)
+
+end TwoSidedAct
+
+end Monoid
+
+section Group
+
+variable {H K G : Type*} [Monoid H] [Group K] [Group G]
+
+namespace TwoSidedAct
+
+variable {φ : H →* G} {ψ : K →* G}
+
 /-- The orbits of the two-sided action are the double cosets of the images of the two maps. -/
 @[simp]
 theorem mem_orbit_iff {x y : TwoSidedAct φ ψ} :
@@ -68,6 +93,18 @@ theorem mem_orbit_iff {x y : TwoSidedAct φ ψ} :
     exact ⟨φ h, ⟨h, rfl⟩, ψ k⁻¹, ⟨k⁻¹, rfl⟩, by rw [val_smul, map_inv]⟩
   · rintro ⟨_, ⟨h, rfl⟩, _, ⟨k, rfl⟩, he⟩
     exact ⟨(h, k⁻¹), TwoSidedAct.ext (by simpa only [val_smul, map_inv, inv_inv] using he.symm)⟩
+
+end TwoSidedAct
+
+end Group
+
+section Group
+
+variable {H K G : Type*} [Group H] [Group K] [Group G]
+
+namespace TwoSidedAct
+
+variable {φ : H →* G} {ψ : K →* G}
 
 /-- A pair `(h, k)` stabilizes `g` exactly when `φ h * g = g * ψ k`. -/
 theorem mem_stabilizer_iff {p : H × K} {g : TwoSidedAct φ ψ} :
@@ -95,18 +132,6 @@ theorem coe_stabilizerOneMulEquiv (hφ : Function.Injective φ) (h : H) :
 theorem stabilizerOneMulEquiv_symm_apply (hφ : Function.Injective φ)
     (p : MulAction.stabilizer (H × H) (⟨1⟩ : TwoSidedAct φ φ)) :
     (stabilizerOneMulEquiv hφ).symm p = (p : H × H).1 :=
-  (rfl)
-
-/-- A homomorphism `γ : G →* G'` that is compatible with `a : H →* H'` and `b : K →* K'` is
-equivariant for the two-sided actions. -/
-def map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h) = φ' (a h))
-    (hψ : ∀ k, γ (ψ k) = ψ' (b k)) : TwoSidedAct φ ψ →ₑ[a.prodMap b] TwoSidedAct φ' ψ' where
-  toFun g := ⟨γ g.val⟩
-  map_smul' p g := TwoSidedAct.ext (by simp [hφ, hψ])
-
-@[simp]
-theorem val_map (a : H →* H') (b : K →* K') (γ : G →* G') (hφ : ∀ h, γ (φ h) = φ' (a h))
-    (hψ : ∀ k, γ (ψ k) = ψ' (b k)) (g : TwoSidedAct φ ψ) : (map a b γ hφ hψ g).val = γ g.val :=
   (rfl)
 
 end TwoSidedAct
