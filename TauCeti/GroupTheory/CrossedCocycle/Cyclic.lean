@@ -23,8 +23,8 @@ comes from a unique crossed cocycle: the element `(h, g)` of `H ⋊ Γ` has an o
 so it defines a splitting of `H ⋊ Γ`. The proof also covers an infinite cyclic group. There
 `orderOf g` is `0`, and the condition on the twisted norm is empty.
 
-For a cyclic group of prime order that acts on an algebraic group, this identifies the space of
-constant tuples in the cyclic resolution of the fixed locus with the space of crossed cocycles.
+On points, this gives the description of the constant tuples of twisted norm `1` that is used in
+Fargues–Scholze, Lemma VIII.5.16.
 
 ## Main definitions
 
@@ -34,6 +34,8 @@ constant tuples in the cyclic resolution of the fixed locus with the space of cr
 ## Main results
 
 * `TauCeti.CrossedCocycle.apply_pow_eq_twistedNorm`: the values on the powers of an element.
+* `TauCeti.CrossedCocycle.mem_orbit_iff_of_forall_mem_zpowers`: the gauge equivalence of two crossed
+  cocycles is the twisted conjugacy of their values at the generator.
 * `TauCeti.CrossedCocycle.mem_orbit_one_iff_of_forall_mem_zpowers`: the crossed cocycles that are
   gauge equivalent to the unit crossed cocycle.
 
@@ -106,11 +108,19 @@ theorem cyclicEquiv_symm_apply_gen
   rw [← coe_cyclicEquiv hg, Equiv.apply_symm_apply]
 
 include hg in
-/-- An element of twisted norm `1` is a twisted coboundary if and only if its crossed cocycle is
-gauge equivalent to the unit crossed cocycle. -/
-theorem mem_orbit_one_iff_of_forall_mem_zpowers (c : CrossedCocycle α) :
-    c ∈ MulAction.orbit H (1 : CrossedCocycle α) ↔ ∃ y : H, c g = y * (α g y)⁻¹ := by
+/-- If each element of `Γ` is a power of `g`, then two crossed cocycles `c` and `c'` are gauge
+equivalent if and only if their values at `g` are twisted conjugate: `c' g = y * c g * (g y)⁻¹` for
+some `y : H`. -/
+theorem mem_orbit_iff_of_forall_mem_zpowers (c c' : CrossedCocycle α) :
+    c' ∈ MulAction.orbit H c ↔ ∃ y : H, c' g = y * c g * (α g y)⁻¹ := by
   refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy]⟩, fun ⟨y, hy⟩ ↦ ⟨y, (cyclicEquiv α hg).injective ?_⟩⟩
   exact Subtype.ext (by simp [hy])
+
+include hg in
+/-- If each element of `Γ` is a power of `g`, then a crossed cocycle `c` is gauge equivalent to the
+unit crossed cocycle if and only if `c g = y * (g y)⁻¹` for some `y : H`. -/
+theorem mem_orbit_one_iff_of_forall_mem_zpowers (c : CrossedCocycle α) :
+    c ∈ MulAction.orbit H (1 : CrossedCocycle α) ↔ ∃ y : H, c g = y * (α g y)⁻¹ := by
+  simpa using mem_orbit_iff_of_forall_mem_zpowers hg 1 c
 
 end TauCeti.CrossedCocycle
