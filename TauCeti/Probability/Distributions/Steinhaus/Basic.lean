@@ -15,7 +15,6 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 
 /-!
 # Independent unit-circle variables and the contraction principle
@@ -117,7 +116,7 @@ theorem independentPhases_addCircle [Fintype ι] :
       _ = ((volume : Measure (ι → AddCircle (1 : ℝ))).map (Function.eval i)).map
             AddCircle.toCircle := by
           rw [he, UnitAddCircle.volume_eq_haarAddCircle,
-            Probability.map_mul_toCircle_haarAddCircle]
+            UnitAddCircle.map_mul_toCircle_haarAddCircle]
       _ = (volume : Measure (ι → AddCircle (1 : ℝ))).map (fun ω => (ω i).toCircle) := by
           rw [Measure.map_map hm (measurable_pi_apply i), Function.comp_def]
 

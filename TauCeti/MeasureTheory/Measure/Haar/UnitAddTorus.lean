@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
@@ -55,6 +56,21 @@ instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   ⟨by simp [AddCircle.measure_univ]⟩
 
 namespace UnitAddCircle
+
+/-- Rotating the circle-valued variable `z ↦ z.toCircle` of Haar probability on `AddCircle 1` by
+a fixed point of the circle does not change its law. -/
+theorem map_mul_toCircle_haarAddCircle (a : Circle) :
+    (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map (fun z ↦ a * z.toCircle) =
+      (AddCircle.haarAddCircle : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
+  let θ : AddCircle (1 : ℝ) := (AddCircle.homeomorphCircle one_ne_zero).symm a
+  have hrot : (fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle) = AddCircle.toCircle ∘ (· + θ) := by
+    funext z
+    rw [Function.comp_apply, AddCircle.toCircle_add,
+      ← AddCircle.homeomorphCircle_apply one_ne_zero θ,
+      (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
+  have hm : Measurable (AddCircle.toCircle : AddCircle (1 : ℝ) → Circle) := by fun_prop
+  rw [hrot, ← Measure.map_map hm (measurable_add_const θ),
+    (measurePreserving_add_right AddCircle.haarAddCircle θ).map_eq]
 
 /-- On the unit circle `ℝ / ℤ`, of length one, the Haar probability measure is the volume. -/
 theorem haarAddCircle_eq_volume :
