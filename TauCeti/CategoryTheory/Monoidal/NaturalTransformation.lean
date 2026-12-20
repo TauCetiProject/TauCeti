@@ -211,6 +211,8 @@ theorem ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
       Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj.ofNatIsoRight e)]
     simp only [Adjunction.ofNatIsoRight_unit, Adjunction.ofNatIsoRight_counit,
       NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app, Category.assoc]
+    -- The transported adjunction has the same left functor. Its composites with H
+    -- must reduce on objects before the naturality equations match.
     erw [← Adjunction.unit_naturality_assoc, e.hom.naturality, e.hom.naturality_assoc,
       ← H.map_comp, ← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
     simp only [← Category.assoc, ← F.map_comp, Iso.hom_inv_id_app, F.map_id, Category.id_comp]

@@ -346,7 +346,7 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
       eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
         δ (Scheme.Modules.pullback f) E.obj F.obj ≫
         (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
+  rw [ObjectProperty.δ_hom_eq_inv]
   simp [pullback_μ_hom]
 
 /-- The inverse unit comparison of pullback of finite locally free sheaves is
@@ -355,7 +355,7 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_η_hom :
     (η (pullback f)).hom =
       eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
+  rw [ObjectProperty.η_hom_eq_inv]
   simp [pullback_ε_hom]
 
 end Monoidal

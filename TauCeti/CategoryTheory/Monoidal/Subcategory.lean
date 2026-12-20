@@ -267,6 +267,24 @@ instance isMonoidal_liftCompιIso_hom : NatTrans.IsMonoidal (P.liftCompιIso F h
 
 end lift
 
+section Comparisons
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  {P : ObjectProperty C} [P.IsMonoidal] (F : D ⥤ P.FullSubcategory) [F.Monoidal]
+
+/-- The underlying oplax unit comparison is inverse to the lax unit comparison. -/
+lemma η_hom_eq_inv : (Functor.OplaxMonoidal.η F).hom = inv (ε F).hom := by
+  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
+
+/-- The underlying oplax tensor comparison is inverse to the lax tensor comparison. -/
+lemma δ_hom_eq_inv (X Y : D) : (δ F X Y).hom =
+    inv (Functor.LaxMonoidal.μ F X Y).hom := by
+  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
+
+end Comparisons
+
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [MonoidalClosed C]
   (P : ObjectProperty C) [P.IsMonoidal] [P.IsMonoidalClosed]
 

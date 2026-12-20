@@ -138,27 +138,18 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     finiteProjectiveEquiv_functor_δ_hom]
   rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := (tilde.adjunction (R := R))),
     tilde_adjunction_unit]
+  -- The restricted tensor and counit have the ambient maps after unfolding the lifts.
   erw [ObjectProperty.tensorHom_hom,
     finiteProjectiveEquiv_counitIso_hom_app_hom, finiteProjectiveEquiv_counitIso_hom_app_hom]
   rfl
 
-@[simp] theorem finiteProjectiveEquiv_inverse_η_hom :
-    (η (finiteProjectiveEquiv R).inverse).hom =
-      inv (ε (finiteProjectiveEquiv R).inverse).hom := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
-
-@[simp] theorem finiteProjectiveEquiv_inverse_δ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
-    (δ (finiteProjectiveEquiv R).inverse E F).hom =
-      inv (μ (finiteProjectiveEquiv R).inverse E F).hom := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
-
-instance isMonoidal_affineInverseCompιIso_hom :
-    NatTrans.IsMonoidal (affineInverseCompιIso R).hom :=
+instance isMonoidal_finiteProjectiveEquivInverseCompιIso_hom :
+    NatTrans.IsMonoidal (finiteProjectiveEquivInverseCompιIso R).hom :=
   NatTrans.IsMonoidal.of_tensor _ fun E F ↦ by
     simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
       ObjectProperty.ι_obj, finiteProjectiveEquiv_inverse_μ_hom,
       CategoryTheory.Functor.map_id, Category.comp_id]
-    simp [affineInverseCompιIso_hom_app, finiteProjectiveEquiv]
+    simp [finiteProjectiveEquivInverseCompιIso_hom_app, finiteProjectiveEquiv]
 
 
 end

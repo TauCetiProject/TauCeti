@@ -26,16 +26,18 @@ import TauCeti.AlgebraicGeometry.Restrict
 # Pullback and restriction of modules on schemes
 
 This file gives the component equations for the pullback pseudofunctor
-`AlgebraicGeometry.Scheme.Modules.pseudofunctor`. Pullback preserves the structure sheaf,
-tensor products and symmetry compatibly with identities and composition. The comparisons
-for equal maps and commutative squares are monoidal.
+`AlgebraicGeometry.Scheme.Modules.pseudofunctor`. Pullback preserves the structure sheaf
+compatibly with identities and composition. The tensor comparison respects composition and
+symmetry. See `Pullback/Identity.lean` for the identity case. The comparisons for equal maps
+and commutative squares are monoidal.
 
 For `f : X ⟶ Y` and opens `V ⊆ Y`, `W ⊆ f⁻¹ V`, the restriction of `f^* M` to `W` is the pullback
 of `M|_V` along `f.resLE V W e`. Thus one can check isomorphisms on an open cover and pull
 local generators and presentations back to the preimage cover. Pullback preserves
 quasi-coherence, finite type, finite presentation and local freeness.
 
-Pullback along an isomorphism is equivalent to direct image along its inverse. It preserves
+Pullback along an isomorphism agrees with direct image along the inverse because both are
+left adjoint to direct image. It preserves
 free modules, as does identifying modules on the slice site at `U` with modules on the open
 subscheme `U`.
 

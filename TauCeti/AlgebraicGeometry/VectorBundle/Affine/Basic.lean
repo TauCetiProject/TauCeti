@@ -224,18 +224,18 @@ variable (R)
 
 /-- Forgetting projectivity after applying the inverse affine equivalence gives the
 global sections functor on finite locally free sheaves. -/
-def affineInverseCompιIso :
+def finiteProjectiveEquivInverseCompιIso :
     (finiteProjectiveEquiv R).inverse ⋙ (finiteProjectiveModules R).ι ≅
       (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor :=
   ObjectProperty.liftCompιIso (finiteProjectiveModules R)
     ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor)
     (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
 
-@[simp] lemma affineInverseCompιIso_hom_app (E : FiniteLocallyFreeSheaf (Spec R)) :
-    (affineInverseCompιIso R).hom.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_hom_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).hom.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
 
-@[simp] lemma affineInverseCompιIso_inv_app (E : FiniteLocallyFreeSheaf (Spec R)) :
-    (affineInverseCompιIso R).inv.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_inv_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).inv.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
 
 end
 

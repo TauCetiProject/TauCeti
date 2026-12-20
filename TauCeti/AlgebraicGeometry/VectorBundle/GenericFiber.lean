@@ -164,7 +164,7 @@ private def genericFiberCompιIso (Z : Scheme.{u}) [IsIntegral Z] :
         Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙ moduleSpecΓFunctor :=
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft (pullback (Z.fromSpecStalk (genericPoint Z)))
-      (affineInverseCompιIso Z.functionField) ≪≫
+      (finiteProjectiveEquivInverseCompιIso Z.functionField) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (pullbackCompιIso (Z.fromSpecStalk (genericPoint Z)))
       moduleSpecΓFunctor ≪≫
@@ -179,7 +179,10 @@ private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     NatTrans.comp_app, Functor.associator_hom_app, Functor.associator_inv_app,
     Functor.whiskerRight_app, pullbackCompιIso_hom_app, eqToHom_map, Category.comp_id,
     pullback_obj_obj, eqToHom_naturality, Category.id_comp]
-  erw [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, affineInverseCompιIso_hom_app,
+  -- Whiskering evaluates the inverse on the restricted pullback, whose underlying
+  -- object reduces to the ambient pullback after unfolding the full-subcategory lift.
+  erw [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    finiteProjectiveEquivInverseCompιIso_hom_app,
     Category.id_comp]
 
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
@@ -191,7 +194,10 @@ private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
     Category.assoc, NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
     pullbackCompιIso_inv_app, eqToHom_map, Functor.associator_hom_app, Category.comp_id,
     Category.id_comp, pullback_obj_obj, eqToHom_naturality_assoc]
-  erw [Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, affineInverseCompιIso_inv_app,
+  -- Whiskering evaluates the inverse on the restricted pullback, whose underlying
+  -- object reduces to the ambient pullback after unfolding the full-subcategory lift.
+  erw [Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
+    finiteProjectiveEquivInverseCompιIso_inv_app,
     Category.comp_id]
 
 private instance isIso_genericFiberBaseChange :
@@ -324,14 +330,6 @@ global-sections and pullback tensor maps. -/
     ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
     genericFiberCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl] at h ⊢
   exact h
-
-@[simp] theorem genericFiber_η_hom :
-    (η (genericFiber Z)).hom = inv (ε (genericFiber Z)).hom := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
-
-@[simp] theorem genericFiber_δ_hom (E F : FiniteLocallyFreeSheaf Z) :
-    (δ (genericFiber Z) E F).hom = inv (μ (genericFiber Z) E F).hom := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
 
 end Comparisons
 
