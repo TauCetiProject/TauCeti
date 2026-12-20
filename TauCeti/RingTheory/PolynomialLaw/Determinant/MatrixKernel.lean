@@ -50,6 +50,7 @@ theorem rangeRestrict_mem_jacobson_of_mem_ker_algHomDet {x : R}
     exact (algHomDet ρ).ker.mul_mem_left z x hx
   have h := (algHomDet ρ).charpoly_eq_of_sub_mem_ker hz
   rw [charpoly_algHomDet, charpoly_algHomDet, _root_.map_zero, Matrix.charpoly_zero] at h
+  rw [Subalgebra.val_apply, AlgHom.coe_codRestrict]
   exact ⟨_, Matrix.pow_eq_zero_of_charpoly_eq_X_pow h⟩
 
 /-- The determinant law detects the representation kernel if the radical of the image
@@ -59,7 +60,8 @@ theorem ker_algHomDet_of_jacobson_eq_bot (h : Ring.jacobson ρ.range = ⊥) :
   refine le_antisymm (fun x hx ↦ ?_) (ker_le_ker_algHomDet ρ)
   have he := rangeRestrict_mem_jacobson_of_mem_ker_algHomDet ρ hx
   rw [h, Ideal.mem_bot] at he
-  exact (TwoSidedIdeal.mem_ker ρ).mpr (congrArg Subtype.val he)
+  apply (TwoSidedIdeal.mem_ker ρ).mpr
+  simpa using congrArg Subtype.val he
 
 /-- **Kernel of a semisimple matrix realization.** The polynomial law `det ∘ ρ` has exactly
 the kernel of `ρ` when the image algebra is semisimple. -/
