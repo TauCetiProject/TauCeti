@@ -245,8 +245,8 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_quotientMk
     rintro _ ⟨z, ⟨b, hb, hbz⟩, rfl⟩
     exact ⟨b, hb, (hqs b (hSV hb)).trans (congrArg _ (Subtype.ext hbz))⟩
   rw [← himage]
-  exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV
-    (fun b hb ↦ (hs b hb).mdifferentiableAt (by simp)) hq (hqinj hinj) hqτ hS hSV
+  exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image hV hq (hqinj hinj)
+    hS hSV (fun b hb ↦ (hs b (hSV hb)).mdifferentiableAt (by simp)) fun b hb ↦ hqτ b (hSV hb)
 
 /-- **The reduced volume as a countable sum of slice volumes.** Let `τ` be a two-form on the
 reduced space `μ⁻¹(c) / G_c` with `π^* τ = i^* σ`, such as the reduced symplectic form, and let
@@ -301,8 +301,9 @@ theorem tsum_lintegral_fiberVolumeDensity_eq_liouvilleMeasure_univ {ι : Type*} 
   have hqS (i : ι) : MeasurableSet (q i '' S i) :=
     (hS i).image_of_continuousOn_injOn ((hq i).continuousOn.mono (hSV i)) ((hqinj i).mono (hSV i))
   rw [tsum_congr fun i ↦ SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
-    (hV i) (fun b hb ↦ (hs i b hb).mdifferentiableAt (by simp)) (hq i) (hqinj i) (hqτ i) (hS i)
-    (hSV i), ← measure_iUnion (fun i j hij ↦ disjoint_left.2 ?_) hqS]
+    (hV i) (hq i) (hqinj i) (hS i) (hSV i)
+    (fun b hb ↦ (hs i b (hSV i hb)).mdifferentiableAt (by simp))
+    (fun b hb ↦ hqτ i b (hSV i hb)), ← measure_iUnion (fun i j hij ↦ disjoint_left.2 ?_) hqS]
   · -- Every class of the level is that of a slice point.
     refine congrArg _ (eq_univ_of_forall fun y ↦ Quotient.inductionOn y fun z ↦ ?_)
     obtain ⟨i, b, hb, g, hgb⟩ := hcover z (h.mem_levelSubMulAction.1 z.property)
