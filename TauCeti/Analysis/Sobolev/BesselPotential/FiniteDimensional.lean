@@ -20,9 +20,10 @@ product, the two are still comparable: there are constants `C` such that
 (`SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_toReal_eLpNorm_smul_fourier`,
 `SchwartzMap.exists_toReal_eLpNorm_smul_fourier_le_norm_toBesselPotentialSpaceCLM`). Both follow by
 transporting `u` to a Euclidean space along a continuous linear equivalence, which commutes with
-the Fourier transform and acts boundedly on `H^s`. Estimates proved on the Fourier side, such as
-those for quantizations of symbols with values in operators between projective tensor products,
-can so be read in the `H^s` norms.
+the Fourier transform and acts boundedly on `H^s` and on the Fourier side
+(`SchwartzMap.toReal_eLpNorm_smul_fourier_postcompCLM_le`, for any complete values). Estimates
+proved on the Fourier side, such as those for quantizations of symbols with values in operators
+between projective tensor products, can so be read in the `H^s` norms.
 -/
 
 public section
@@ -40,8 +41,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 omit [FiniteDimensional ℂ F] in
 /-- Postcomposing with a continuous linear map `L` multiplies the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u` by
-at most `‖L‖`. -/
-private theorem toReal_eLpNorm_smul_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
+at most `‖L‖`. The values need not be finite-dimensional. -/
+theorem toReal_eLpNorm_smul_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℂ G] [CompleteSpace G] (s : ℝ) (L : F →L[ℂ] G) (u : 𝓢(E, F)) :
     (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (u.postcompCLM L) ξ) 2
         volume).toReal ≤
@@ -71,14 +72,11 @@ theorem exists_norm_toBesselPotentialSpaceCLM_le_toReal_eLpNorm_smul_fourier (s 
   let L : F ≃L[ℂ] EuclideanSpace ℂ (Fin (Module.finrank ℂ F)) :=
     ContinuousLinearEquiv.ofFinrankEq (finrank_euclideanSpace_fin).symm
   refine ⟨‖L.symm.toContinuousLinearMap‖ * ‖L.toContinuousLinearMap‖, by positivity, fun u ↦ ?_⟩
-  have hu : u = (u.postcompCLM L.toContinuousLinearMap).postcompCLM
-      L.symm.toContinuousLinearMap := by
-    ext x
-    simp
   calc ‖toBesselPotentialSpaceCLM s 2 u‖
       ≤ ‖L.symm.toContinuousLinearMap‖ *
           ‖toBesselPotentialSpaceCLM s 2 (u.postcompCLM L.toContinuousLinearMap)‖ := by
-        conv_lhs => rw [hu, toBesselPotentialSpaceCLM_postcompCLM]
+        conv_lhs => rw [← postcompCLM_id (𝕜 := ℂ) u, ← L.coe_symm_comp_coe,
+          ← postcompCLM_postcompCLM, toBesselPotentialSpaceCLM_postcompCLM]
         exact (BesselPotentialSpace.postcomp E s 2 _).le_of_opNorm_le
           (BesselPotentialSpace.norm_postcomp_le _) _
     _ ≤ ‖L.symm.toContinuousLinearMap‖ * (‖L.toContinuousLinearMap‖ *
@@ -99,14 +97,11 @@ theorem exists_toReal_eLpNorm_smul_fourier_le_norm_toBesselPotentialSpaceCLM (s 
   let L : F ≃L[ℂ] EuclideanSpace ℂ (Fin (Module.finrank ℂ F)) :=
     ContinuousLinearEquiv.ofFinrankEq (finrank_euclideanSpace_fin).symm
   refine ⟨‖L.symm.toContinuousLinearMap‖ * ‖L.toContinuousLinearMap‖, by positivity, fun u ↦ ?_⟩
-  have hu : u = (u.postcompCLM L.toContinuousLinearMap).postcompCLM
-      L.symm.toContinuousLinearMap := by
-    ext x
-    simp
   calc (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume).toReal
       ≤ ‖L.symm.toContinuousLinearMap‖ *
           ‖toBesselPotentialSpaceCLM s 2 (u.postcompCLM L.toContinuousLinearMap)‖ := by
-        conv_lhs => rw [hu]
+        conv_lhs => rw [← postcompCLM_id (𝕜 := ℂ) u, ← L.coe_symm_comp_coe,
+          ← postcompCLM_postcompCLM]
         rw [norm_toBesselPotentialSpaceCLM]
         exact toReal_eLpNorm_smul_fourier_postcompCLM_le s _ _
     _ ≤ ‖L.symm.toContinuousLinearMap‖ *

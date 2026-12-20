@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization.ProductChart
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-import TauCeti.Analysis.Sobolev.BesselPotential.FiniteDimensional
 import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Complex
 
@@ -23,8 +22,9 @@ smooth complex bundles over `M` and `F` one over `N`. A chart term `Op_e(a)` of 
 axis of the first factor
 (`TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rTensor_le`).
 This file carries that comparison to the Sobolev spaces `H^r(M × N; E₀ ⊠ F)` of any chart and frame
-data of `M × N` (`TauCeti.sectionChartReading`), and sums it over the charts of `P` and a partition
-of unity on `N`. The same is done for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`.
+data of `M × N` (`TauCeti.sectionChartReading`; on the source side, with cutoffs adding up to `1`
+and frame cutoffs equal to `1` over them), and sums it over the charts of `P` and a partition of
+unity on `N`. The same is done for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`.
 
 * **One chart term**
   (`TauCeti.exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_rTensor_le`).
@@ -41,25 +41,27 @@ of unity on `N`. The same is done for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{
   satisfies the same estimate against `(∑ᵢ Op_{eᵢ}(aᵢ)) s ⊠ u`. On a compact `M` every classical
   operator `P` is such a sum up to an operator of order `-∞`
   (`exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`),
-  with charts whose sources lie in the base sets of the frames, so this compares `P ⊗ 1` with a
-  classical operator on `M × N` up to the amplified smoothing remainder.
+  with charts whose sources lie in the base sets of the frames, so this compares `P ⊗ 1` on pure
+  tensors `s ⊠ u`, modulo the order `-∞` remainder of `P` (not treated here), with a classical
+  operator on `M × N`.
 * **The second factor**
   (`TauCeti.exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_lTensor_le`,
   `TauCeti.exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le`).
   The same two estimates hold for `θ s ⊠ Op_{e'}(b) u` and `s ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) u`, with the
   lifts of `1 ⊗ b` cut off near the axis of the second factor and a partition of unity on `M`.
 
-For `m = 1` and `r = 1` this is the bound `C ε` from `H¹(M × N)` to `L²(M × N)` by which the
-chart terms of operators of order `1`, amplified to `M × N`, are approximated by classical
-operators of order `1` on `M × N`.
+For `m = 1` and `r = 1` this is the bound `C ε ‖s ⊠ u‖_{H¹(M × N)}` on pure tensors `s ⊠ u` for
+the `L²(M × N)` norm of the difference between the chart terms of operators of order `1`, amplified
+to `M × N`, and classical operators of order `1` on `M × N`. Extending it from pure tensors to all
+of `H¹(M × N)` is not done here.
 
 Behind these is a transfer from one chart to the manifold
 (`TauCeti.exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le`): a section `D` that lives where
 a cutoff `Ξ` in a chart `c` is `1` is the chart cut-off section of its reading through `Ξ`
-(`TauCeti.eq_chartCutoffSection_sectionCutoffPushforwardSchwartz`), so a bound on the Fourier side
-of that reading by the reading of a section `σ` bounds the Sobolev norm of `D` on the manifold by
-that of `σ`. The comparisons in the chart are on the Fourier side, with values in projective tensor
-products, and are read in the `H^s` norms by
+(`OpenPartialHomeomorph.eq_chartCutoffSection_sectionCutoffPushforwardSchwartz`), so a bound on the
+Fourier side of that reading by the reading of a section `σ` bounds the Sobolev norm of `D` on the
+manifold by that of `σ`. The comparisons in the chart are on the Fourier side, with values in
+projective tensor products, and are read in the `H^s` norms by
 `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_toReal_eLpNorm_smul_fourier` and
 `SchwartzMap.exists_toReal_eLpNorm_smul_fourier_le_norm_toBesselPotentialSpaceCLM`.
 
@@ -79,210 +81,68 @@ open scoped ContDiff Manifold TensorProduct Distributions SchwartzMap FourierTra
 
 namespace TauCeti
 
-/-! ### Sections localized in a chart -/
+/-! ### Where a product-chart comparison lives -/
 
-section Localized
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  {t : Trivialization V (π V E)} [MemTrivializationAtlas t] (hE : c.source ⊆ t.baseSet)
-
-/-- **A section localized in a chart is the chart cut-off section of its reading.** Let `Ξ` be a
-cutoff in a chart `c` whose source lies in the base set of `t`. A smooth section `D` that vanishes
-wherever `Ξ`, read on `M` through `c`, is not `1` is the section `t⁻¹ ((Ξ w) ∘ c)` of its reading
-`w = Ξ · t(D ∘ c⁻¹)`. -/
-theorem eq_chartCutoffSection_sectionCutoffPushforwardSchwartz
-    (Ξ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-    (hD : ∀ x, D x ≠ 0 → c.cutoffPullback hc Ξ 1 x = 1) :
-    D = t.chartCutoffSection hc hE Ξ (c.sectionCutoffPushforwardSchwartz hc t Ξ
-      ((c.symm_image_tsupport_subset_source Ξ).trans hE) D) := by
-  ext x
-  by_cases hx : x ∈ c.source
-  · rw [t.chartCutoffSection_apply_of_mem hc hE _ _ hx,
-      OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply, c.left_inv hx]
-    by_cases hDx : D x = 0
-    · rw [hDx, map_zero, smul_zero, smul_zero, ← t.symmL_apply (R := ℂ) (hE hx), map_zero]
-    · have hΞ : Ξ (c x) = 1 := by
-        rw [← c.cutoffPullback_one_apply_of_mem hc _ hx]
-        exact hD x hDx
-      rw [hΞ, one_smul, one_smul, ← t.symmL_apply (R := ℂ) (hE hx),
-        t.symmL_continuousLinearMapAt (hE hx)]
-  · rw [t.chartCutoffSection_apply_of_notMem hc hE _ _ hx]
-    by_contra hDx
-    have h := hD x hDx
-    rw [c.cutoffPullback_apply_of_notMem hc _ _ hx] at h
-    exact zero_ne_one h
-
-/-- A chart quantization is nonzero only where its output cutoff, read on `M`, is nonzero. -/
-theorem cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero {W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W] {F : M → Type*}
-    [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)]
-    [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
-    [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] {m : ℝ}
-    {t' : Trivialization W (π W F)} [MemTrivializationAtlas t']
-    {φ ψ : 𝓓(⟨c.target, c.open_target⟩, ℝ)} (hφ : c.symm '' tsupport φ ⊆ t'.baseSet)
-    (hψ : c.symm '' tsupport ψ ⊆ t.baseSet) (a : ClassicalSymbol n V W m)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {x : M}
-    (hx : c.sectionChartQuantization hc t t' φ ψ hφ hψ a s x ≠ 0) :
-    c.cutoffPullback hc φ 1 x ≠ 0 := by
-  intro h0
-  exact hx (by rw [OpenPartialHomeomorph.sectionChartQuantization_apply, h0, zero_smul, map_zero])
-
-end Localized
-
-/-! ### Chart estimates on the Fourier side in the Sobolev norms of the manifold -/
-
-section ChartEstimate
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
-  [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
-  [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {t : ι → Trivialization V (π V E)}
-  [∀ i, MemTrivializationAtlas (t i)] {ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-  {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet} {b : Module.Basis κ ℂ V}
-  {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {ψ' : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)} {t' : ι' → Trivialization W (π W F)}
-  [∀ j, MemTrivializationAtlas (t' j)] {ρ' : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-  {hρ' : ∀ j, tsupport (ρ' j) ⊆ (t' j).baseSet} {b' : Module.Basis κ' ℂ W}
-  {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  {T : Trivialization V (π V E)} [MemTrivializationAtlas T]
-  {T' : Trivialization W (π W F)} [MemTrivializationAtlas T']
-  (hT' : c.source ⊆ T'.baseSet)
-
-/-- **A chart estimate on the Fourier side gives the estimate on the manifold.** Let `c` be a chart
-whose source lies in the base set of a frame `T'` of `F`, and `Ξ`, `Ξ'` cutoffs in it, with
-`c⁻¹(supp Ξ')` in the base set of a frame `T` of `E`. Read sections of `E` and of `F` with chart
-and frame data, those of `E` with cutoffs adding up to `1` and frame cutoffs equal to `1` over
-them. There is `K ≥ 0` such that, whenever a smooth
-section `D` of `F` vanishes wherever `Ξ`, read on `M`, is not `1`, and its reading through `Ξ` is
-bounded on the Fourier side by that of a smooth section `σ` of `E` through `Ξ'`,
-
-`‖⟨ξ⟩ ^ q 𝓕 (Ξ · T'(D ∘ c⁻¹))‖_{L²} ≤ A ‖⟨ξ⟩ ^ r 𝓕 (Ξ' · T(σ ∘ c⁻¹))‖_{L²}`,
-
-then `‖D‖_{H^q(M; F)} ≤ K A ‖σ‖_{H^r(M; E)}`. -/
-theorem exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-    (Ξ Ξ' : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (hΞ' : c.symm '' tsupport Ξ' ⊆ T.baseSet)
-    (r q : ℝ) :
-    ∃ K, 0 ≤ K ∧ ∀ (A : ℝ) (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯), 0 ≤ A →
-      (∀ x, D x ≠ 0 → c.cutoffPullback hc Ξ 1 x = 1) →
-      eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (q / 2) : ℝ) : ℂ) • 𝓕 (⇑(c.sectionCutoffPushforwardSchwartz
-          hc T' Ξ ((c.symm_image_tsupport_subset_source Ξ).trans hT') D)) ξ) 2 volume ≤
-        ENNReal.ofReal A * eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ) •
-          𝓕 (⇑(c.sectionCutoffPushforwardSchwartz hc T Ξ' hΞ' σ)) ξ) 2 volume →
-      ‖sectionChartReading he' ψ' t' ρ' hρ' b' q D‖ ≤
-        K * A * ‖sectionChartReading he ψ t ρ hρ b r σ‖ := by
-  -- The section `D` is read back from the chart, the `H^s` norms are compared with their Fourier
-  -- side, and the reading of `σ` in the chart is bounded by its norm on `M`.
-  obtain ⟨C₁, hC₁, hout⟩ := exists_norm_sectionChartReading_chartCutoffSection_le
-    (he := he') (ψ := ψ') (t := t') (ρ := ρ') (hρ := hρ') (b := b') hc hT' Ξ q
-  obtain ⟨C₂, hC₂, hB⟩ :=
-    SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_toReal_eLpNorm_smul_fourier
-      (CoordinateSpace n) W q
-  obtain ⟨C₄, hC₄, hF⟩ :=
-    SchwartzMap.exists_toReal_eLpNorm_smul_fourier_le_norm_toBesselPotentialSpaceCLM
-      (CoordinateSpace n) V r
-  obtain ⟨C₅, hin⟩ := exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_le
-    (he := he) (ψ := ψ) (t := t) (ρ := ρ) (hρ := hρ) (b := b) hψ hρψ hc T Ξ' hΞ' r
-  refine ⟨C₁ * C₂ * C₄ * max C₅ 0, by positivity, fun A σ D hA hD hest ↦ ?_⟩
-  let w := c.sectionCutoffPushforwardSchwartz hc T' Ξ ((c.symm_image_tsupport_subset_source Ξ).trans
-    hT') D
-  let w' := c.sectionCutoffPushforwardSchwartz hc T Ξ' hΞ' σ
-  have hW : (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (q / 2) : ℝ) : ℂ) • 𝓕 w ξ) 2 volume).toReal ≤
-      A * (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ) • 𝓕 w' ξ) 2 volume).toReal := by
-    simp only [SchwartzMap.fourier_coe] at hest ⊢
-    refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_) hest).trans_eq ?_
-    · simpa only [SchwartzMap.fourier_coe] using
-        (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier r w' 2 two_ne_zero).eLpNorm_ne_top
-    · rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hA]
-  have h₅ : ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 w'‖ ≤
-      max C₅ 0 * ‖sectionChartReading he ψ t ρ hρ b r σ‖ :=
-    (hin σ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  have h₁ : ‖sectionChartReading he' ψ' t' ρ' hρ' b' q D‖ ≤
-      C₁ * ‖SchwartzMap.toBesselPotentialSpaceCLM q 2 w‖ := by
-    rw [eq_chartCutoffSection_sectionCutoffPushforwardSchwartz hc hT' Ξ D hD]
-    exact hout w
-  calc ‖sectionChartReading he' ψ' t' ρ' hρ' b' q D‖
-      ≤ C₁ * (C₂ * (A * (C₄ * (max C₅ 0 * ‖sectionChartReading he ψ t ρ hρ b r σ‖)))) :=
-        h₁.trans (mul_le_mul_of_nonneg_left ((hB w).trans (mul_le_mul_of_nonneg_left
-          (hW.trans (mul_le_mul_of_nonneg_left ((hF w').trans
-            (mul_le_mul_of_nonneg_left h₅ hC₄)) hA)) hC₂)) hC₁)
-    _ = _ := by ring
-
-end ChartEstimate
-
-/-! ### Product cutoffs read on `M × N` -/
-
-section ProductCutoff
+section Support
 
 variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
   [T2Space M] [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N]
-  {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-  {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
-  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
 
 attribute [local instance] prodEuclideanChartedSpace
 
-omit [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N] [T2Space M]
-  [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N] in
-/-- For cutoffs `φ` and `θ` in charts `e` and `e'` there are cutoffs `Ξ₁` and `Ξ₂` equal to `1` on
-their supports, and the product cutoff `Ξ₁ ⊠ Ξ₂` is then `1` on the support of `φ ⊠ θ`. -/
-private theorem exists_prodEuclideanCutoff_eqOn_one (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (θ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
-    ∃ (Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)),
-      (∀ y ∈ tsupport φ, Ξ₁ y = 1) ∧ (∀ y ∈ tsupport θ, Ξ₂ y = 1) ∧
-        EqOn (e.prodEuclideanCutoff e' Ξ₁ Ξ₂) 1 (support (e.prodEuclideanCutoff e' φ θ)) := by
-  obtain ⟨Ξ₁, hΞ₁⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) fun _ : Unit ↦ φ
-  obtain ⟨Ξ₂, hΞ₂⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) fun _ : Unit ↦ θ
-  refine ⟨Ξ₁ (), Ξ₂ (), hΞ₁ (), hΞ₂ (), fun z hz ↦ ?_⟩
-  rw [mem_support, OpenPartialHomeomorph.prodEuclideanCutoff_apply] at hz
-  rw [OpenPartialHomeomorph.prodEuclideanCutoff_apply, Pi.one_apply,
-    hΞ₁ () _ (subset_tsupport _ (left_ne_zero_of_mul hz)),
-    hΞ₂ () _ (subset_tsupport _ (right_ne_zero_of_mul hz)), mul_one]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M × N → Type*} [TopologicalSpace (TotalSpace V E)] [∀ p, AddCommGroup (E p)]
+  [∀ p, Module ℝ (E p)] [∀ p, Module ℂ (E p)] [∀ p, TopologicalSpace (E p)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace (n + n'))]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M × N → Type*} [TopologicalSpace (TotalSpace W F)] [∀ p, AddCommGroup (F p)]
+  [∀ p, Module ℝ (F p)] [∀ p, Module ℂ (F p)] [∀ p, TopologicalSpace (F p)] [FiberBundle W F]
+  [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace (n + n'))]
+  {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+  {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
 
-/-- If cutoffs `Ξ₁` and `Ξ₂` equal `1` on the supports of `φ` and `θ`, then their product cutoff,
-read on `M × N`, equals `1` wherever those of `φ` and `θ`, read on `M` and `N`, do not vanish. -/
-private theorem cutoffPullback_prodEuclideanCutoff_eq_one {φ Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    {θ Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hΞ₁ : ∀ y ∈ tsupport φ, Ξ₁ y = 1)
-    (hΞ₂ : ∀ y ∈ tsupport θ, Ξ₂ y = 1) {p : M × N} (hφ : e.cutoffPullback he φ 1 p.1 ≠ 0)
-    (hθ : e'.cutoffPullback he' θ 1 p.2 ≠ 0) :
+/-- **A product-chart comparison lives where a larger product cutoff is `1`.** Let `Q` be a chart
+quantization in the product chart `e.prodEuclidean e'` with output cutoff `φ₁ ⊠ φ₂`, and let `Ξ₁`,
+`Ξ₂` be cutoffs equal to `1` on the supports of `φ₁` and `φ₂`. If a section `σ'` is nonzero only
+where the pullbacks of `φ₁` and `φ₂` to `M` and `N` are, then `σ' - Q σ` is nonzero only where the
+pullback of `Ξ₁ ⊠ Ξ₂` to `M × N` is `1`. -/
+theorem cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
+    {T : Trivialization V (π V E)} [MemTrivializationAtlas T]
+    {T' : Trivialization W (π W F)} [MemTrivializationAtlas T']
+    {φ₁ Ξ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {φ₂ Ξ₂ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    {Ψ : 𝓓(⟨(e.prodEuclidean e').target, (e.prodEuclidean e').open_target⟩, ℝ)}
+    {hφ : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' φ₁ φ₂) ⊆ T'.baseSet}
+    {hΨ : (e.prodEuclidean e').symm '' tsupport Ψ ⊆ T.baseSet} {m : ℝ}
+    (a : ClassicalSymbol (n + n') V W m) (hΞ₁ : ∀ y ∈ tsupport φ₁, Ξ₁ y = 1)
+    (hΞ₂ : ∀ y ∈ tsupport φ₂, Ξ₂ y = 1)
+    {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); V, E⟯}
+    {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); W, F⟯}
+    (hσ' : ∀ p, σ' p ≠ 0 → e.cutoffPullback he φ₁ 1 p.1 ≠ 0 ∧ e'.cutoffPullback he' φ₂ 1 p.2 ≠ 0)
+    (p : M × N)
+    (hp : (σ' - (e.prodEuclidean e').sectionChartQuantization
+      (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he') T T'
+      (e.prodEuclideanCutoff e' φ₁ φ₂) Ψ hφ hΨ a σ) p ≠ 0) :
     (e.prodEuclidean e').cutoffPullback
       (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
       (e.prodEuclideanCutoff e' Ξ₁ Ξ₂) 1 p = 1 := by
-  have h₁ : p.1 ∈ e.source := by
-    by_contra h
-    exact hφ (e.cutoffPullback_apply_of_notMem he _ _ h)
-  have h₂ : p.2 ∈ e'.source := by
-    by_contra h
-    exact hθ (e'.cutoffPullback_apply_of_notMem he' _ _ h)
-  rw [e.cutoffPullback_one_apply_of_mem he _ h₁] at hφ
-  rw [e'.cutoffPullback_one_apply_of_mem he' _ h₂] at hθ
-  rw [OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply he he',
-    e.cutoffPullback_one_apply_of_mem he _ h₁, e'.cutoffPullback_one_apply_of_mem he' _ h₂,
-    hΞ₁ _ (subset_tsupport _ hφ), hΞ₂ _ (subset_tsupport _ hθ), mul_one]
+  have h : e.cutoffPullback he φ₁ 1 p.1 ≠ 0 ∧ e'.cutoffPullback he' φ₂ 1 p.2 ≠ 0 := by
+    by_cases h : σ' p = 0
+    · rw [ContMDiffSection.coe_sub, Pi.sub_apply, h, zero_sub, neg_ne_zero] at hp
+      have h₀ :=
+        OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
+          _ _ _ _ _ _ _ _ _ hp
+      rw [OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply he he'] at h₀
+      exact ⟨left_ne_zero_of_mul h₀, right_ne_zero_of_mul h₀⟩
+    · exact hσ' p h
+  exact OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂ h.1 h.2
 
-end ProductCutoff
+end Support
 
 /-! ### Chart terms of `P ⊗ 1` in the Sobolev norms of `M × N` -/
 
@@ -332,23 +192,6 @@ variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E�
   [∀ k, MemTrivializationAtlas (T₁ k)]
   {ρ₁ : κ₁ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
   {hρ₁ : ∀ k, tsupport (ρ₁ k) ⊆ (T₁ k).baseSet} {b₁ : Module.Basis ι₁ ℂ (ProjectiveTensor ℂ V₁ G)}
-
-omit [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace n') N]
-  [∀ y, Module ℝ (F y)] [VectorBundle ℝ G F] [T2Space M] [T2Space N]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [IsManifold 𝓘(ℝ, CoordinateSpace n') ∞ N] in
-/-- The source of a product chart lies in the base set of the product of trivializations whose
-base sets contain the sources of the factor charts. -/
-theorem _root_.Bundle.Trivialization.prodEuclidean_source_subset_baseSet_externalTensor
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V] {E : M → Type*}
-    [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
-    [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℂ V E]
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
-    {t : Trivialization V (π V E)} [MemTrivializationAtlas t] {τ : Trivialization G (π G F)}
-    [MemTrivializationAtlas τ] (hE : e.source ⊆ t.baseSet) (hτ : e'.source ⊆ τ.baseSet) :
-    (e.prodEuclidean e').source ⊆ (t.externalTensor ℂ τ).baseSet := by
-  rw [OpenPartialHomeomorph.prodEuclidean_source, Trivialization.baseSet_externalTensor]
-  exact prod_mono hE hτ
 
 variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   {e' : OpenPartialHomeomorph N (CoordinateSpace n')}
@@ -412,8 +255,8 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_r
     (e := e) (e' := e')
   -- Cutoffs `Ξ = Ξ₁ ⊠ Ξ₂` equal to `1` on the support of `φ ⊠ θ` and `Ξ' = Ψ₁ ⊠ Θ₂` equal to `1`
   -- on that of `ψ ⊠ θ'`, through which the two sides are read in the product chart.
-  obtain ⟨Ξ₁, Ξ₂, hΞ₁, hΞ₂, hΞ1⟩ := exists_prodEuclideanCutoff_eqOn_one φ θ
-  obtain ⟨Ψ₁, Θ₂, -, -, hΞ'1⟩ := exists_prodEuclideanCutoff_eqOn_one ψ θ'
+  obtain ⟨Ξ₁, Ξ₂, hΞ₁, hΞ₂, hΞ1⟩ := OpenPartialHomeomorph.exists_prodEuclideanCutoff_eqOn_one φ θ
+  obtain ⟨Ψ₁, Θ₂, -, -, hΞ'1⟩ := OpenPartialHomeomorph.exists_prodEuclideanCutoff_eqOn_one ψ θ'
   let Ξ := e.prodEuclideanCutoff e' Ξ₁ Ξ₂
   let Ξ' := e.prodEuclideanCutoff e' Ψ₁ Θ₂
   have hΞE : (e.prodEuclidean e').symm '' tsupport Ξ ⊆ (t₁.externalTensor ℂ τ).baseSet :=
@@ -427,28 +270,18 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_r
     ((e.symm_image_tsupport_subset_source ψ).trans hE₀)
     ((e'.symm_image_tsupport_subset_source θ').trans hτ) hθθ' hΞE hΞ1 hΞ'E hΞ'1 a r
   obtain ⟨K, hK, hKest⟩ := exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le
-    (he := hc₀) (ψ := ψ₀) (t := T₀) (ρ := ρ₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (ψ' := ψ₁)
-    (t' := T₁) (ρ' := ρ₁) (hρ' := hρ₁) (b' := b₁) hc hc₁E hψ₀ hρψ₀ Ξ Ξ'
+    (t := T₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (φ := ψ₁) (t' := T₁) (χ := ρ₁) (hχ := hρ₁)
+    (b' := b₁) hψ₀ hρψ₀ hc hc₁E Ξ Ξ'
     (((e.prodEuclidean e').symm_image_tsupport_subset_source _).trans hc₀E) r (r - m)
   refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
-  refine (hKest _ σ _ (by positivity) (fun p hp ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq
-    (by ring)
   -- The difference lives where `Ξ`, read on `M × N`, is `1`.
-  rw [ContMDiffSection.coe_sub, Pi.sub_apply] at hp
-  by_cases h : σ' p = 0
-  · rw [h, zero_sub, neg_ne_zero, OpenPartialHomeomorph.sectionChartQuantization_apply] at hp
-    have h₀ : (e.prodEuclidean e').cutoffPullback hc (e.prodEuclideanCutoff e' φ θ) 1 p ≠ 0 :=
-      fun h₀ ↦ hp (by rw [h₀, zero_smul, map_zero])
-    rw [OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply he he'] at h₀
-    exact cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂
-      (left_ne_zero_of_mul h₀) (right_ne_zero_of_mul h₀)
-  · rw [hσ'] at h
-    have h₁ : e.sectionChartQuantization he t₀ t₁ φ ψ _ _ a s p.1 ≠ 0 := fun h₀ ↦
-      h (by rw [h₀]; exact ExternalTensor.zero_tmul _)
-    have h₂ : e'.cutoffPullback he' θ 1 p.2 ≠ 0 := fun h₀ ↦
-      h (by rw [h₀, zero_smul]; exact ExternalTensor.tmul_zero _)
-    exact cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂
-      (cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero he _ _ a s h₁) h₂
+  refine (hKest _ σ _ (by positivity)
+    (cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero he he'
+      _ hΞ₁ hΞ₂ fun p h ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq (by ring)
+  rw [hσ'] at h
+  exact ⟨OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
+      he _ _ _ _ _ _ a s fun h₀ ↦ h (by rw [h₀]; exact ExternalTensor.zero_tmul _),
+    fun h₀ ↦ h (by rw [h₀, zero_smul]; exact ExternalTensor.tmul_zero _)⟩
 
 /-- **The chart terms of `P ⊗ 1` summed, in the Sobolev norms of `M × N`.** Let `Op_{eᵢ}(aᵢ)` be
 finitely many chart quantizations of symbols `aᵢ` of order `m ≥ 0` in charts `eᵢ` of `M` and
@@ -665,8 +498,8 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_l
     (e := e) (e' := e')
   -- Cutoffs `Ξ = Ξ₁ ⊠ Ξ₂` equal to `1` on the support of `θ ⊠ φ` and `Ξ' = Θ₁ ⊠ Ψ₂` equal to `1`
   -- on that of `θ' ⊠ ψ`, through which the two sides are read in the product chart.
-  obtain ⟨Ξ₁, Ξ₂, hΞ₁, hΞ₂, hΞ1⟩ := exists_prodEuclideanCutoff_eqOn_one θ φ
-  obtain ⟨Θ₁, Ψ₂, -, -, hΞ'1⟩ := exists_prodEuclideanCutoff_eqOn_one θ' ψ
+  obtain ⟨Ξ₁, Ξ₂, hΞ₁, hΞ₂, hΞ1⟩ := OpenPartialHomeomorph.exists_prodEuclideanCutoff_eqOn_one θ φ
+  obtain ⟨Θ₁, Ψ₂, -, -, hΞ'1⟩ := OpenPartialHomeomorph.exists_prodEuclideanCutoff_eqOn_one θ' ψ
   let Ξ := e.prodEuclideanCutoff e' Ξ₁ Ξ₂
   let Ξ' := e.prodEuclideanCutoff e' Θ₁ Ψ₂
   -- The comparison in the product chart, read in the Sobolev norms of `M × N`.
@@ -678,28 +511,18 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_l
     (((e.prodEuclidean e').symm_image_tsupport_subset_source Ξ).trans hc₁E) hΞ1
     (((e.prodEuclidean e').symm_image_tsupport_subset_source Ξ').trans hc₀E) hΞ'1 b r
   obtain ⟨K, hK, hKest⟩ := exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le
-    (he := hc₀) (ψ := ψ₀) (t := T₀) (ρ := ρ₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (ψ' := ψ₁)
-    (t' := T₁) (ρ' := ρ₁) (hρ' := hρ₁) (b' := b₁) hc hc₁E hψ₀ hρψ₀ Ξ Ξ'
+    (t := T₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (φ := ψ₁) (t' := T₁) (χ := ρ₁) (hχ := hρ₁)
+    (b' := b₁) hψ₀ hρψ₀ hc hc₁E Ξ Ξ'
     (((e.prodEuclidean e').symm_image_tsupport_subset_source _).trans hc₀E) r (r - m)
   refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
-  refine (hKest _ σ _ (by positivity) (fun p hp ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq
-    (by ring)
   -- The difference lives where `Ξ`, read on `M × N`, is `1`.
-  rw [ContMDiffSection.coe_sub, Pi.sub_apply] at hp
-  by_cases h : σ' p = 0
-  · rw [h, zero_sub, neg_ne_zero, OpenPartialHomeomorph.sectionChartQuantization_apply] at hp
-    have h₀ : (e.prodEuclidean e').cutoffPullback hc (e.prodEuclideanCutoff e' θ φ) 1 p ≠ 0 :=
-      fun h₀ ↦ hp (by rw [h₀, zero_smul, map_zero])
-    rw [OpenPartialHomeomorph.cutoffPullback_prodEuclideanCutoff_one_apply he he'] at h₀
-    exact cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂
-      (left_ne_zero_of_mul h₀) (right_ne_zero_of_mul h₀)
-  · rw [hσ'] at h
-    have h₁ : e.cutoffPullback he θ 1 p.1 ≠ 0 := fun h₀ ↦
-      h (by rw [h₀, zero_smul]; exact ExternalTensor.zero_tmul _)
-    have h₂ : e'.sectionChartQuantization he' τ₀ τ₁ φ ψ _ _ b u p.2 ≠ 0 := fun h₀ ↦
-      h (by rw [h₀]; exact ExternalTensor.tmul_zero _)
-    exact cutoffPullback_prodEuclideanCutoff_eq_one he he' hΞ₁ hΞ₂ h₁
-      (cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero he' _ _ b u h₂)
+  refine (hKest _ σ _ (by positivity)
+    (cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero he he'
+      _ hΞ₁ hΞ₂ fun p h ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq (by ring)
+  rw [hσ'] at h
+  exact ⟨fun h₀ ↦ h (by rw [h₀, zero_smul]; exact ExternalTensor.zero_tmul _),
+    OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
+      he' _ _ _ _ _ _ b u fun h₀ ↦ h (by rw [h₀]; exact ExternalTensor.tmul_zero _)⟩
 
 /-- **The chart terms of `1 ⊗ Q` summed, in the Sobolev norms of `M × N`.** Let `Op_{e'ᵢ}(bᵢ)` be
 finitely many chart quantizations of symbols `bᵢ` of order `m ≥ 0` in charts `e'ᵢ` of `N` and
@@ -772,13 +595,13 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
         (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1)
         u)).prodEuclideanChartedSpace
   have hσ''p (ij : ι × ι') (p : M × N) : σ'' ij p =
-      ((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 p.1 • s p.1) ⊗ₜ[ℂ]
+      (((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 p.1 • s p.1) ⊗ₜ[ℂ]
         (e' ij.1).sectionChartQuantization (he' ij.1) (τ₀ ij.1) (τ₁ ij.1) (φ ij.1) (ψ ij.1)
         (((e' ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hτ₁ ij.1))
-        (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1) u p.2 :=
-    -- `rw` leaves the two sides equal up to unfolding the instances of the scalar actions.
-    by rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
-      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]; rfl
+        (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1) u p.2 :
+        ExternalTensor ℂ E F₁ p) := by
+    rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
+      ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
   -- Since the `θⱼ` add up to `1`, `σ'` is the sum of the pieces.
   have hsum : σ' = ∑ i, ∑ j, σ'' (i, j) := by
     ext p
@@ -788,7 +611,6 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
     rw [LinearMap.sum_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
       ExternalTensor.tmul_sum]
     simp_rw [ExternalTensor.sum_tmul]
-    rfl
   rw [hsum, ← Finset.sum_sub_distrib]
   simp_rw [← Finset.sum_sub_distrib]
   rw [map_sum]
