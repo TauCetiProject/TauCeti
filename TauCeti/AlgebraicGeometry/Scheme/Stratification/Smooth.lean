@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.Order.Iterate
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 
@@ -37,7 +38,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-  [IsLocallyNoetherian Y] [LocallyOfFiniteType f]
+  [IsLocallyNoetherian X] [LocallyOfFinitePresentation f]
 
 
 /-- The closed remainder after removing the smooth locus of the reduced induced closed
@@ -57,16 +58,40 @@ def smoothStratumι (S : Closeds X) : f.smoothStratum S ⟶ X :=
   ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
     (Scheme.IdealSheafData.vanishingIdeal S).subschemeι
 
+/-- The closed remainder is the image of the nonsmooth locus of the reduced support. -/
+theorem coe_reducedSingularRemainder (S : Closeds X) :
+    (f.reducedSingularRemainder S : Set X) =
+      (Scheme.IdealSheafData.vanishingIdeal S).subschemeι ''
+        (((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus :
+          Set (Scheme.IdealSheafData.vanishingIdeal S).subscheme)ᶜ := (rfl)
+
+/-- A point belongs to the remainder exactly when it comes from a nonsmooth point of the
+reduced induced closed subscheme. -/
+@[simp] theorem mem_reducedSingularRemainder (S : Closeds X) (x : X) :
+    x ∈ f.reducedSingularRemainder S ↔
+      ∃ y : (Scheme.IdealSheafData.vanishingIdeal S).subscheme,
+        y ∉ ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus ∧
+          (Scheme.IdealSheafData.vanishingIdeal S).subschemeι y = x := Iff.rfl
+
+/-- The smooth stratum is the native smooth-locus open subscheme of the reduced support. -/
+theorem smoothStratum_eq (S : Closeds X) :
+    f.smoothStratum S =
+      ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus := (rfl)
+
+/-- The stratum immersion is the smooth-locus inclusion followed by the support immersion. -/
+theorem smoothStratumι_eq (S : Closeds X) :
+    f.smoothStratumι S =
+      eqToHom (f.smoothStratum_eq S) ≫
+      ((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
+        (Scheme.IdealSheafData.vanishingIdeal S).subschemeι := (rfl)
+
 instance (S : Closeds X) : IsImmersion (f.smoothStratumι S) := by
-  change IsImmersion
-    (((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
-      (Scheme.IdealSheafData.vanishingIdeal S).subschemeι)
-  exact IsImmersion.comp _ _
+  rw [smoothStratumι_eq]
+  infer_instance
 
 instance (S : Closeds X) :
     Smooth (f.smoothStratumι S ≫ f) := by
-  change Smooth (((Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f).smoothLocus.ι ≫
-    (Scheme.IdealSheafData.vanishingIdeal S).subschemeι ≫ f)
+  rw [smoothStratumι_eq, Category.assoc, Category.assoc]
   infer_instance
 
 /-- Removing the smooth locus leaves a closed subset of the original support. -/
@@ -80,43 +105,34 @@ theorem range_smoothStratumι (S : Closeds X) :
   let I := Scheme.IdealSheafData.vanishingIdeal S
   have hr : Set.range I.subschemeι = (S : Set X) :=
     Scheme.IdealSheafData.range_subschemeι _
-  ext x
-  constructor
-  · rintro ⟨y, rfl⟩
-    refine ⟨hr.le ⟨y.val, rfl⟩, ?_⟩
-    rintro ⟨z, hz, he⟩
-    exact hz (I.subschemeι.isClosedEmbedding.injective he ▸ y.property)
-  · rintro ⟨hx, hnot⟩
-    obtain ⟨y, rfl⟩ := hr.ge hx
-    have hy : y ∈ (I.subschemeι ≫ f).smoothLocus := by
-      by_contra hn
-      exact hnot ⟨y, hn, rfl⟩
-    exact ⟨⟨y, hy⟩, rfl⟩
+  rw [coe_reducedSingularRemainder]
+  -- The smooth stratum scheme is definitionally the open smooth locus. Its immersion
+  -- therefore evaluates as the composition of the open and closed support inclusions.
+  change Set.range (I.subschemeι ∘ (I.subschemeι ≫ f).smoothLocus.ι) = _
+  rw [Set.range_comp, Scheme.Opens.range_ι, ← hr,
+    Set.range_sdiff_image I.subschemeι.isClosedEmbedding.injective, compl_compl]
 
 /-- The closed filtration obtained by successively removing the smooth reduced stratum. -/
-@[expose] def smoothClosedFiltration (S : Closeds X) : ℕ → Closeds X
-  | 0 => S
-  | n + 1 => f.reducedSingularRemainder (smoothClosedFiltration S n)
+def smoothClosedFiltration (S : Closeds X) (n : ℕ) : Closeds X :=
+  (f.reducedSingularRemainder)^[n] S
 
 @[simp] theorem smoothClosedFiltration_zero (S : Closeds X) :
-    f.smoothClosedFiltration S 0 = S := rfl
+    f.smoothClosedFiltration S 0 = S := (rfl)
 
 @[simp] theorem smoothClosedFiltration_succ (S : Closeds X) (n : ℕ) :
     f.smoothClosedFiltration S (n + 1) =
-      f.reducedSingularRemainder (f.smoothClosedFiltration S n) := rfl
+      f.reducedSingularRemainder (f.smoothClosedFiltration S n) := (rfl)
 
 /-- Removing the first stage shifts the filtration by one. -/
 theorem smoothClosedFiltration_succ_start (S : Closeds X) (n : ℕ) :
     f.smoothClosedFiltration S (n + 1) =
-      f.smoothClosedFiltration (f.reducedSingularRemainder S) n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [smoothClosedFiltration_succ, ih, smoothClosedFiltration_succ]
+      f.smoothClosedFiltration (f.reducedSingularRemainder S) n :=
+  Function.iterate_succ_apply _ _ _
 
 /-- Successive closed supports form a decreasing filtration. -/
 theorem smoothClosedFiltration_antitone (S : Closeds X) :
     Antitone (f.smoothClosedFiltration S) :=
-  antitone_nat_of_succ_le fun _ ↦ f.reducedSingularRemainder_le _
+  fun _ _ h ↦ Function.antitone_iterate_of_le_id (f.reducedSingularRemainder_le) h S
 
 /-- The successive layer is the range of the canonical smooth locally closed immersion. -/
 theorem smoothClosedFiltration_layer (S : Closeds X) (n : ℕ) :
@@ -124,11 +140,15 @@ theorem smoothClosedFiltration_layer (S : Closeds X) (n : ℕ) :
       (f.smoothClosedFiltration S n : Set X) \ (f.smoothClosedFiltration S (n + 1) : Set X) :=
   f.range_smoothStratumι _
 
+omit [IsLocallyNoetherian X]
+
 variable {K : Type u} [Field K] (g : X ⟶ Spec (.of K)) [LocallyOfFiniteType g]
 
 /-- Over a perfect field a nonempty reduced support has a nonempty smooth locus. -/
 theorem reducedSingularRemainder_lt [PerfectField K] (S : Closeds X) (hS : S ≠ ⊥) :
+    letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
     g.reducedSingularRemainder S < S := by
+  let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
   let I := Scheme.IdealSheafData.vanishingIdeal S
   have hr : Set.range I.subschemeι = (S : Set X) :=
     Scheme.IdealSheafData.range_subschemeι _
@@ -148,7 +168,10 @@ theorem reducedSingularRemainder_lt [PerfectField K] (S : Closeds X) (hS : S ≠
 /-- The smooth closed filtration is empty after finitely many steps on a Noetherian scheme
 locally of finite type over a perfect field. -/
 theorem exists_smoothClosedFiltration_eq_bot [PerfectField K] [NoetherianSpace X]
-    (S : Closeds X) : ∃ n, g.smoothClosedFiltration S n = ⊥ := by
+    (S : Closeds X) :
+    letI : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
+    ∃ n, g.smoothClosedFiltration S n = ⊥ := by
+  let : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian g
   induction S using (wellFounded_lt (α := Closeds X)).induction with
   | h S ih =>
     by_cases hS : S = ⊥
