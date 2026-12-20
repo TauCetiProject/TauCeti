@@ -212,15 +212,6 @@ theorem nonempty_equiv_iff_nonempty_iso :
   ⟨fun ⟨e⟩ => ⟨ofWittIso σ hσ e⟩, fun ⟨i⟩ => ⟨toWittEquiv σ hσ i⟩⟩
 
 @[simp]
-theorem toLinearMap_toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
-    letI := toWitt σ hσ D
-    letI := toWitt σ hσ D'
-    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := by
-  simp [toWittHomOfFinite, ofWittToWittIso]
-  -- The round-trip isomorphisms act by identity linear maps on the original carriers.
-  rfl
-
-@[simp]
 theorem hom_hom_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
     letI := toWitt σ hσ D
     letI : Module.Finite K(p, k) D := D.finite
@@ -231,6 +222,13 @@ theorem hom_inv_ofWittToWittIso (D : FiniteIsocrystal.{u} σ) :
     letI := toWitt σ hσ D
     letI : Module.Finite K(p, k) D := D.finite
     (ofWittToWittIso σ hσ D).inv.hom = LinearMap.id := (rfl)
+
+@[simp]
+theorem toLinearMap_toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    (toWittHomOfFinite σ hσ f).toLinearMap = f.hom := by
+  simp [toWittHomOfFinite]
 
 /-- Forgetting finiteness is fully faithful on arbitrary finite isocrystals. -/
 theorem toWittHomOfFinite_bijective (D D' : FiniteIsocrystal.{u} σ) :
@@ -267,9 +265,7 @@ theorem isoEquivWittEquiv_apply_hom {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ 
     letI := toWitt σ hσ D'
     (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := by
   ext x
-  simp [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso]
-  -- The round-trip isomorphisms act by identity linear maps on the original carriers.
-  rfl
+  simp [isoEquivWittEquiv, Iso.isoCongr]
 
 @[simp]
 theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
