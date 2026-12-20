@@ -38,6 +38,8 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `Polynomial.coeff_le_of_eventually_eval_add_le`: if `deg f ≤ r + 1` and
   `0 ≤ g(n)`, `g(n + c) + f(n) ≤ f(n + c)` for all large natural numbers `n`, then `deg g ≤ r` and
   `g_r ≤ c (r + 1) f_{r+1}`.
+* `Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le`: under the same bounds on `g`,
+  either `g = 0` or `deg g < deg f`.
 -/
 
 public section
@@ -150,10 +152,31 @@ theorem coeff_le_of_eventually_eval_add_le {f g : F[X]} {r c : ℕ} (hf : f.natD
     (eventually_eval_taylor_sub_sub_taylor_nonneg hfg)
   -- The coefficient of `X ^ r` in `f(X + c)` is `f_r + (r + 1) f_{r+1} c`.
   have htf : (taylor (c : F) f).coeff r = f.coeff r + (r + 1) * f.coeff (r + 1) * c := by
-    rw [taylor_coeff, eval_eq_sum_range' (n := 2)
-      ((natDegree_hasseDeriv_le f r).trans_lt (by omega))]
-    simp [Finset.sum_range_succ, hasseDeriv_coeff, add_comm 1 r, Nat.choose_succ_self_right]
+    rw [coeff_taylor_eq_sum (N := 2 + r) (by omega), Finset.sum_range_add,
+      Finset.sum_eq_zero (s := Finset.range r) fun k _ ↦ by
+        rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_mul, smul_zero]]
+    simp [Finset.sum_range_succ, add_comm 1 r, Nat.choose_succ_self_right, mul_assoc]
   rw [coeff_sub, coeff_sub, htf, coeff_taylor_eq_coeff_of_natDegree_le hgr] at h
   linarith
+
+/-- **Degree drop from forward differences.** If `g` is nonnegative and
+`g(n + c) + f(n) ≤ f(n + c)` at all large natural numbers `n`, then `g = 0` or
+`deg g < deg f`. -/
+theorem eq_zero_or_natDegree_lt_of_eventually_eval_add_le {f g : F[X]} {c : ℕ}
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
+    (hfg : ∀ᶠ n : ℕ in atTop,
+      g.eval ((n + c : ℕ) : F) + f.eval (n : F) ≤ f.eval ((n + c : ℕ) : F)) :
+    g = 0 ∨ g.natDegree < f.natDegree := by
+  rcases Nat.eq_zero_or_pos f.natDegree with hf | hf
+  · -- If `f` is constant, then `g` is a constant `g₀` with `0 ≤ g₀ ≤ c f₁ = 0`.
+    have hg₀ : g.natDegree ≤ 0 := natDegree_le_of_eventually_eval_add_le (by omega) hg hfg
+    have hle : g.coeff 0 ≤ 0 := by
+      simpa [coeff_eq_zero_of_natDegree_lt (show f.natDegree < 1 by omega)] using
+        coeff_le_of_eventually_eval_add_le (r := 0) (by omega) hg hfg
+    left
+    rw [eq_C_of_natDegree_le_zero hg₀,
+      le_antisymm hle (coeff_nonneg_of_eventually_eval_natCast_nonneg hg₀ hg), map_zero]
+  · exact .inr ((natDegree_le_of_eventually_eval_add_le (r := f.natDegree - 1) (by omega) hg
+      hfg).trans_lt (by omega))
 
 end Polynomial
