@@ -60,6 +60,8 @@ Cauchy–Riemann operator `D_u^N [ξ] = [D_u ξ]` of a curve with critical point
   smooth.
 * `TauCeti.exists_contMDiffOn_mk_eq_generalizedNormalPrebundle`: smooth sections of `N_u` lift
   locally.
+* `TauCeti.exists_contMDiffAt_linearMap_mk_eq_generalizedNormalPrebundle`: `N_u` has smooth
+  fibrewise linear local lifts to `u*TN`.
 * `TauCeti.contMDiffAt_totalSpace_generalizedNormalPrebundle_iff_exists_mk_eq`: a map into `N_u`
   is smooth exactly when it is locally the class of a smooth map into `u*TN`.
 * `TauCeti.contMDiff_generalizedNormalComplexStructure`: `J_N` is a smooth section of the
@@ -178,6 +180,25 @@ theorem exists_contMDiffOn_mk_eq_generalizedNormalPrebundle {W : Set S} (hW : Is
         ∀ x ∈ U, Submodule.Quotient.mk (σ x) = s x :=
   (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).exists_contMDiffOn_mk_eq
     (card_add_card_generalizedNormal hJu hne) hW hs hx₀
+
+/-- **Linear local lifts of `N_u`.** Near every point `x₀`, the generalized normal bundle has a
+fibrewise linear lift to `u*TN`: linear maps `L x : T_{u x} N ⧸ T_u(x) → T_{u x} N`, right inverse
+to the quotient map on an open neighbourhood `U` of `x₀`, whose map of total spaces
+`(x, w) ↦ (x, L x w)` is smooth at every point over `U`. -/
+theorem exists_contMDiffAt_linearMap_mk_eq_generalizedNormalPrebundle (x₀ : S) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    ∃ U : Set S, IsOpen U ∧ x₀ ∈ U ∧ ∃ L : Π x, (((u : S → N) *ᵖ (TangentSpace I)) x ⧸
+        generalizedTangentSpace I u x) →ₗ[ℝ] ((u : S → N) *ᵖ (TangentSpace I)) x,
+      (∀ x ∈ U, ∀ w, Submodule.Quotient.mk (L x w) = w) ∧
+      ∀ p : TotalSpace (Fin (finrank ℝ E - 2) → ℝ)
+          (fun x ↦ ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x),
+        p.proj ∈ U →
+        ContMDiffAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (finrank ℝ E - 2) → ℝ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+          (fun p ↦ (⟨p.proj, L p.proj p.snd⟩ :
+            TotalSpace E ((u : S → N) *ᵖ (TangentSpace I)))) p :=
+  (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
+    ).exists_contMDiffAt_linearMap_mk_eq (card_add_card_generalizedNormal hJu hne) x₀
 
 /-- **Smooth maps into `N_u`.** A map `f` from a manifold `M` into the generalized normal bundle is
 smooth at `q` exactly when, near `q`, it is the class of a map into `u*TN` over the same base
