@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
 import TauCeti.Probability.IndependentSeries.PartialSum
-import TauCeti.Probability.Martingale.Difference.Series
 
 /-!
 # Finite Petermichl Haar shifts
@@ -135,29 +134,9 @@ variable [CompleteSpace E]
 At time `N`, all children of the first `N` parent Haar functions have been revealed. -/
 theorem martingale_petermichlPartialSum (c : ℕ → E) :
     Martingale (petermichlPartialSum c) petermichlFiltration volume := by
-  have hd (n : ℕ) : LpDifferences volume petermichlFiltration 1
-      (fun i : Fin (n + 1) ↦ fun x ↦
-        (haarFun (2 * (i.val + 1)) x - haarFun (2 * (i.val + 1) + 1) x) • c i.val) := by
-    -- At depth one, the block filtration reveals the same two children at each step.
-    rw [petermichlFiltration]
-    simpa only [pow_one, haarBlockGenerator_one_neg_one_pow] using
-      lpDifferences_haarBlockGenerator_smul 1 (fun j ↦ (-1 : ℝ) ^ j)
-        (fun i : Fin (n + 1) ↦ c i.val) 1
-  -- The last index of each prefix has value `n`, for both the time and coefficient.
-  have hi (n : ℕ) : Integrable
-      (fun x ↦ (haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x) • c n) :=
-    memLp_one_iff_integrable.mp (lpDifferences_iff.mp (hd n) (Fin.last n)).2.1
   rw [funext (petermichlPartialSum_def c)]
-  apply TauCeti.MeasureTheory.martingale_sum_range
-  · intro n
-    rw [petermichlFiltration_apply]
-    have hm (k : ℕ) (hk : k + 1 ≤ 2 * (n + 1 + 1)) :
-        Measurable[dyadicFiltration (2 * (n + 1 + 1))] (haarFun k) :=
-      (measurable_haarFun_dyadicFiltration k).mono (dyadicFiltration.mono hk) le_rfl
-    exact ((hm (2 * (n + 1)) (by omega)).sub
-      (hm (2 * (n + 1) + 1) (by omega))).stronglyMeasurable.smul_const (c n)
-  · exact hi
-  · intro n
-    exact (((hd n).isRelativeCondExp (Fin.last n)).ae_eq_condExp (hi n)).symm
+  simpa only [petermichlFiltration, pow_one,
+    haarBlockGenerator_one_neg_one_pow] using
+    martingale_sum_range_haarBlockGenerator_smul 1 (fun j ↦ (-1 : ℝ) ^ j) c
 
 end TauCeti.unitInterval
