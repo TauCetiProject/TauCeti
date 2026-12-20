@@ -111,12 +111,16 @@ theorem coeff_plethysticExp_add_of_coeff_eq_zero {g δ : gradedCompletion ℬ}
       jet ℬ (n + 1) (plethysticExp hΛ g hg * (1 + δ)) := by
     rw [plethysticExp_add hΛ hg hδ, map_mul, map_mul,
       jet_plethysticExp_of_coeff_eq_zero hΛ hδ hδn]
+  -- As `δ` has order at least `n`, the term of degree `n` of `δ Ω[g]` is `δₙ Ω[g]₀ = δₙ`.
+  have hmul : coeff n ((δ : PowerSeries B) * (plethysticExp hΛ g hg : PowerSeries B)) =
+      coeff n (δ : PowerSeries B) := by
+    rw [coeff_def (R := B) (Finsupp.single_eq_same (a := ()) (b := n)),
+      MvPowerSeries.coeff_mul_eq_coeff_mul_constantCoeff_of_le_order
+        ((nat_le_order _ n hδn).trans_eq order_eq_order) _ (Finsupp.degree_single () n).le,
+      ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
+      ← coeff_def (R := B) (zero_apply (F := Unit →₀ ℕ) ()), coeff_zero_plethysticExp, mul_one]
   rw [jet_eq_jet_iff.1 h n n.lt_succ_self, mul_one_add, Subalgebra.coe_add, map_add,
-    Subalgebra.coe_mul, coeff_mul, Finset.sum_eq_single_of_mem (0, n)
-      (Finset.mem_antidiagonal.2 (zero_add n)) fun p hp hne => ?_,
-    coeff_zero_plethysticExp, one_mul]
-  -- The other terms `Ω[g]_i δ_j` of `(Ω[g] δ)_n` have `j < n`.
-  rw [hδn p.2 (by grind [Finset.mem_antidiagonal]), mul_zero]
+    Subalgebra.coe_mul, mul_comm, hmul]
 
 /-- If `Ω[g + δ]` and `Ω[g]` have the same terms of degree less than `N`, then `δ` has no terms of
 degree less than `N`. -/
@@ -200,25 +204,25 @@ theorem exists_plethysticExp_eq {f : gradedCompletion ℬ} (hf : coeff 0 (f : Po
     ∃ g : gradedCompletion ℬ, ∃ hg : coeff 0 (g : PowerSeries B) = 0,
       plethysticExp hΛ g hg = f := by
   choose G hG hGf using exists_jet_plethysticExp_eq hΛ hf
-  -- The solutions `G N` modulo degree `N` are compatible: `G N` and `G (m + 1)` agree in degree
-  -- `m < N`, by injectivity of `Ω[·]` modulo degree `m + 1`.
-  have hcompat {m N : ℕ} (hm : m < N) :
-      coeff m (G (m + 1) : PowerSeries B) = coeff m (G N : PowerSeries B) := by
-    refine jet_eq_jet_iff.1 ((jet_plethysticExp_eq_jet_plethysticExp_iff hΛ (hG _) (hG _)).1 ?_) m
-      m.lt_succ_self
-    rw [hGf, jet_eq_jet_iff]
-    exact fun k hk => (jet_eq_jet_iff.1 (hGf N) k (by omega)).symm
-  -- The limit `g` of the `G N` has the term of degree `m` of `G (m + 1)`.
-  obtain ⟨g, hgc⟩ : ∃ g : gradedCompletion ℬ,
-      ∀ m, coeff m (g : PowerSeries B) = coeff m (G (m + 1) : PowerSeries B) :=
-    ⟨⟨PowerSeries.mk fun m => coeff m (G (m + 1) : PowerSeries B),
-      (mem_gradedCompletion_iff _).2 fun m => by
-        rw [PowerSeries.coeff_mk]
-        exact (mem_gradedCompletion_iff _).1 (G (m + 1)).property m⟩,
-      fun m => PowerSeries.coeff_mk m fun m => coeff m (G (m + 1) : PowerSeries B)⟩
-  have hgG (N : ℕ) : jet ℬ N g = jet ℬ N (G N) :=
-    jet_eq_jet_iff.2 fun m hm => by rw [hgc, hcompat hm]
-  have hg : coeff 0 (g : PowerSeries B) = 0 := by rw [hgc, hG]
+  -- The solutions `G N` modulo degree `N` are compatible, by injectivity of `Ω[·]` modulo degree
+  -- `N`.
+  have hcompat (N : ℕ) : jet ℬ N (G (N + 1)) = jet ℬ N (G N) := by
+    refine (jet_plethysticExp_eq_jet_plethysticExp_iff hΛ (hG _) (hG _)).1 ?_
+    rw [hGf N, jet_eq_jet_iff]
+    exact fun k hk => jet_eq_jet_iff.1 (hGf (N + 1)) k (by omega)
+  -- So they are the jets of a power series `p`, whose terms are in the right degrees.
+  obtain ⟨p, hp⟩ := PowerSeries.exists_forall_jet_eq (fun N => jet ℬ N (G N)) fun N => by
+    rw [gradedCompletion.jet_apply, PowerSeries.algHomOfDvd_jet N.le_succ,
+      ← gradedCompletion.jet_apply, hcompat]
+  have hpG (N : ℕ) : ∀ m < N, coeff m p = coeff m (G N : PowerSeries B) :=
+    PowerSeries.jet_eq_jet_iff.1 ((hp N).trans (gradedCompletion.jet_apply N (G N)))
+  obtain ⟨g, hgp⟩ : ∃ g : gradedCompletion ℬ, (g : PowerSeries B) = p :=
+    ⟨⟨p, (mem_gradedCompletion_iff _).2 fun m => by
+      rw [hpG (m + 1) m m.lt_succ_self]
+      exact (mem_gradedCompletion_iff _).1 (G (m + 1)).property m⟩, rfl⟩
+  have hgG (N : ℕ) : jet ℬ N g = jet ℬ N (G N) := by
+    rw [gradedCompletion.jet_apply, hgp, hp]
+  have hg : coeff 0 (g : PowerSeries B) = 0 := by rw [hgp, hpG 1 0 zero_lt_one, hG]
   exact ⟨g, hg, eq_of_forall_jet_eq fun N =>
     ((jet_plethysticExp_eq_jet_plethysticExp_iff hΛ hg (hG N)).2 (hgG N)).trans (hGf N)⟩
 
