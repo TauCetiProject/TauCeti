@@ -163,7 +163,7 @@ private theorem prod_pCurvature_mem_of_shift (c : ModuleConnection (KaehlerDiffe
   | nil => simpa using hm
   | cons D l ih =>
     have hi1 : i + l.length < ν := by
-      have : (D :: l).length = l.length + 1 := rfl
+      simp only [List.length_cons] at hi
       omega
     have hres := hshift (i + l.length) hi1 D (Submodule.mem_map_of_mem (ih (le_of_lt hi1)))
     simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons,
@@ -182,7 +182,7 @@ theorem isNilpotentPCurvature_of_filtration (c : ModuleConnection (KaehlerDiffer
   have hm0 : m ∈ F 0 := by rw [h0]; trivial
   have hmν := prod_pCurvature_mem_of_shift c p F hshift l (by omega) hm0
   rw [zero_add, hl, hν] at hmν
-  exact hmν
+  simpa using hmν
 
 variable (c p)
 
@@ -258,7 +258,7 @@ theorem pCurvatureFiltration_eq_bot_iff (ν : ℕ) :
   constructor
   · intro h l hl
     ext m
-    exact h ⟨l, m, hl, rfl⟩
+    simpa using h ⟨l, m, hl, rfl⟩
   · rintro h _ ⟨l, m, hl, rfl⟩
     simp [h l hl]
 
