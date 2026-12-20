@@ -32,10 +32,6 @@ Galois extension be recognised over an algebraic closure.
 ## Main declarations
 
 * `TensorProduct.comulAlgHom_baseChange`: the comultiplication on a scalar extension.
-* `TensorProduct.counitAlgHom_baseChange`: the counit on a scalar extension.
-* `Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeLeft` and
-  `Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeRight`: distributing scalar
-  extension over `G ⊗[R] G` carries the base-changed tensor inclusions to the tensor inclusions.
 * `AlgHom.map_comp_comulAlgHom_baseChange_iff`: test preservation of comultiplication on the
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
@@ -81,16 +77,6 @@ theorem _root_.TensorProduct.comulAlgHom_baseChange (z : T ⊗[R] G) :
   | add z z' hz hz' => simp only [map_add, hz, hz']
   | tmul a x => simp
 
-/-- The counit on a scalar extension is the extended counit followed by cancelling the base:
-`T ⊗[R] G → T ⊗[R] R ≃ T`. -/
-theorem _root_.TensorProduct.counitAlgHom_baseChange (z : T ⊗[R] G) :
-    Bialgebra.counitAlgHom T (T ⊗[R] G) z =
-      Algebra.TensorProduct.rid R T T
-        (Algebra.TensorProduct.lTensor (S := T) T (Bialgebra.counitAlgHom R G) z) := by
-  induction z using TensorProduct.inductionOn with
-  | add z z' hz hz' => simp only [map_add, hz, hz']
-  | tmul a x => simp
-
 /-- An algebra homomorphism between scalar extensions preserves comultiplication if and only
 if its restriction to the original algebra does, after multiplying the scalar factors. -/
 theorem _root_.AlgHom.map_comp_comulAlgHom_baseChange_iff (F : T ⊗[R] H →ₐ[T] T ⊗[R] G) :
@@ -132,33 +118,6 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
   simp [Algebra.algebraMap_eq_smul_one]
 
 end ScalarExtension
-
-namespace Algebra.TensorProduct
-
-open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv
-  baseChangeTensorAlgEquiv_symm_comp_includeRight)
-
-variable {R T G : Type*} [CommSemiring R] [CommSemiring T] [Algebra R T] [Semiring G]
-  [Algebra R G]
-
-/-- Distributing scalar extension over `G ⊗[R] G` sends the base change of the first-factor
-inclusion `G → G ⊗[R] G` to the first-factor inclusion `z ↦ z ⊗ 1` over `T`. -/
-theorem baseChangeTensorAlgEquiv_lTensor_includeLeft (z : T ⊗[R] G) :
-    baseChangeTensorAlgEquiv R T G G (Algebra.TensorProduct.lTensor (S := T) T
-        (Algebra.TensorProduct.includeLeft : G →ₐ[R] G ⊗[R] G) z) = z ⊗ₜ[T] 1 := by
-  induction z using _root_.TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, _root_.TensorProduct.add_tmul, hx, hy]
-  | tmul t g => simp [Algebra.TensorProduct.one_def]
-
-/-- Distributing scalar extension over `G ⊗[R] G` sends the base change of the second-factor
-inclusion `G → G ⊗[R] G` to the second-factor inclusion `z ↦ 1 ⊗ z` over `T`. -/
-theorem baseChangeTensorAlgEquiv_lTensor_includeRight (z : T ⊗[R] G) :
-    baseChangeTensorAlgEquiv R T G G (Algebra.TensorProduct.lTensor (S := T) T
-        (Algebra.TensorProduct.includeRight : G →ₐ[R] G ⊗[R] G) z) = 1 ⊗ₜ[T] z := by
-  rw [← AlgEquiv.eq_symm_apply]
-  exact (DFunLike.congr_fun (baseChangeTensorAlgEquiv_symm_comp_includeRight R T G G) z).symm
-
-end Algebra.TensorProduct
 
 namespace BialgEquiv
 

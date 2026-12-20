@@ -389,7 +389,13 @@ private theorem counitAlgHom_comp_universalPoint :
     (Bialgebra.counitAlgHom B (B ⊗[A] WeilRestriction A B H)).comp (universalPoint A B H) =
       Bialgebra.counitAlgHom B H := by
   ext h
-  rw [AlgHom.comp_apply, TensorProduct.counitAlgHom_baseChange, counitAlgHom_eq,
+  -- `TauCeti.Coalgebra.baseChange_counit_eq_rid`, read through the algebra-map forms of the
+  -- counit, `rid` and `lTensor`, whose underlying functions are the linear-map forms
+  have hε : Bialgebra.counitAlgHom B (B ⊗[A] WeilRestriction A B H) (universalPoint A B H h) =
+      Algebra.TensorProduct.rid A B B (Algebra.TensorProduct.lTensor (S := B) B
+        (Bialgebra.counitAlgHom A (WeilRestriction A B H)) (universalPoint A B H h)) :=
+    TauCeti.Coalgebra.baseChange_counit_eq_rid B _
+  rw [AlgHom.comp_apply, hε, counitAlgHom_eq,
     ← AlgHom.comp_apply (Algebra.TensorProduct.lTensor B _),
     ← homEquiv_apply, homEquiv_counit, AlgHom.convOne_def, ofConv_toConv]
   simp
@@ -418,8 +424,12 @@ private theorem map_universalPoint_comp_comulAlgHom :
       rw [e.symm_apply_eq]
       simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lmul'_apply_tmul,
         map_mul, homEquiv_apply, AlgHom.comp_apply, e,
-        Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeLeft,
-        Algebra.TensorProduct.baseChangeTensorAlgEquiv_lTensor_includeRight,
+        ← DFunLike.congr_fun
+          (TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeLeft A B _ _),
+        ← DFunLike.congr_fun
+          (TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_comp_includeRight A B _ _),
+        AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply,
+        Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
         Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
   have hl : (Algebra.TensorProduct.lTensor (S := B) B (comul A B H)).restrictScalars A =
       Algebra.TensorProduct.map (AlgHom.id A B) (comul A B H) :=
