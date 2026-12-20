@@ -101,6 +101,20 @@ theorem pointsAction_symm_apply_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRi
   simpa only [pointsAction_apply_apply, Aut.inv_asIso, Iso.symm_hom,
     _root_.CommHopfAlgCat.inv_hom_apply] using hpt
 
+/-- The action on points is the map induced by the inverse coordinate automorphism. -/
+theorem pointsAction_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+    pointsAction ρ A θ x = BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom x := by
+  ext h
+  rw [pointsAction_apply_apply, BialgHom.mapDomain_apply_apply]
+
+/-- The inverse action on points is the map induced by the coordinate automorphism. -/
+theorem pointsAction_symm_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+    (pointsAction ρ A θ).symm x = BialgHom.mapDomain (ρ θ).asIso.hom.hom x := by
+  ext h
+  rw [pointsAction_symm_apply_apply, BialgHom.mapDomain_apply_apply]
+
 /-- The action on points is natural in the algebra of values. -/
 theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
     {B : Type w''} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) (θ : Θ) (x : WithConv (H →ₐ[R] A)) :

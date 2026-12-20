@@ -205,8 +205,7 @@ theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H �
     H.innerAut (pointsAction ρ R θ g) * ρ θ = ρ θ * H.innerAut g := by
   have hg : BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom g⁻¹ = (pointsAction ρ R θ g)⁻¹ := by
     rw [← map_inv (pointsAction ρ R θ)]
-    ext h
-    rw [pointsAction_apply_apply, BialgHom.mapDomain_apply_apply]
+    exact (pointsAction_apply ρ θ g⁻¹).symm
   have hpt := ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply ((ρ θ)⁻¹).asIso.hom
     (CommAlgCat.of R R) g⁻¹).trans (BialgHom.mapDomain_apply _ _).symm).trans hg
   have h' : (ρ θ)⁻¹ * H.innerAut (pointsAction ρ R θ g) = H.innerAut g * (ρ θ)⁻¹ := by
