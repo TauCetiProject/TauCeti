@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.CategoryO
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CharacterRing
-public import TauCeti.LinearAlgebra.Exact
+public import TauCeti.LinearAlgebra.Dimension.RankNullity
+
+import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Formal characters of Kac–Moody modules
@@ -61,7 +63,7 @@ theorem coeff_formalCharacter (hM : IsCategoryO R M) (μ : Dual K H) :
       (finrank K (weightSpace R M μ) : ℤ) := by
   simp [formalCharacter]
 
-/-- The support of the character is exactly the set of nonzero weight spaces. -/
+/-- The support of the character consists exactly of the weights whose weight spaces are nonzero. -/
 theorem mem_support_formalCharacter (hM : IsCategoryO R M) (μ : Dual K H) :
     toConeExponent μ ∈ (formalCharacter hM).support ↔ weightSpace R M μ ≠ ⊥ := by
   let := hM.finiteDimensional_weightSpace μ
@@ -74,8 +76,8 @@ variable {N P : Type*} [AddCommGroup N] [Module K N]
 
 /-- Isomorphic modules in `O` have equal formal characters. -/
 theorem _root_.LieModuleEquiv.formalCharacter_eq
-    (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) (hM : IsCategoryO R M) (hN : IsCategoryO R N) :
-    formalCharacter hM = formalCharacter hN := by
+    (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) (hM : IsCategoryO R M) :
+    formalCharacter hM = formalCharacter (e.isCategoryO_iff.mp hM) := by
   ext x
   rw [← toConeExponent_ofConeExponent x]
   generalize x.ofConeExponent = μ
@@ -86,51 +88,34 @@ theorem _root_.LieModuleEquiv.formalCharacter_eq
       hM.iSup_weightSpace_eq_top μ)).finrank_eq
 
 /-- Formal characters are additive on short exact sequences of modules in `O`. -/
-theorem formalCharacter_eq_add_of_exact (hM : IsCategoryO R M) (hN : IsCategoryO R N)
-    (hP : IsCategoryO R P) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+theorem formalCharacter_eq_add_of_exact (hN : IsCategoryO R N)
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
     (g : N →ₗ⁅K,PresentedLieAlgebra R⁆ P) (hf : Function.Injective f)
     (hg : Function.Surjective g) (hex : Function.Exact f g) :
-    formalCharacter hN = formalCharacter hM + formalCharacter hP := by
+    formalCharacter hN = formalCharacter (hN.of_injective hf) +
+      formalCharacter (hN.of_surjective hg) := by
   ext x
   rw [← toConeExponent_ofConeExponent x]
   generalize x.ofConeExponent = μ
   simp only [HahnSeries.coeff_add, coeff_formalCharacter, ← Nat.cast_add]
   congr 1
   let := hN.finiteDimensional_weightSpace μ
-  let fμ : weightSpace R M μ →ₗ[K] weightSpace R N μ :=
-    (f : M →ₗ[K] N).restrict (fun _ hm => f.apply_mem_kacMoodyWeightSpace hm)
-  let gμ : weightSpace R N μ →ₗ[K] weightSpace R P μ :=
-    (g : N →ₗ[K] P).restrict (fun _ hm => g.apply_mem_kacMoodyWeightSpace hm)
-  have hfμ : Function.Injective fμ := fun _ _ h => Subtype.ext (hf (congrArg Subtype.val h))
-  have hgμ : Function.Surjective gμ := by
-    intro p
-    have hp : (p : P) ∈ (weightSpace R N μ).map (g : N →ₗ[K] P) := by
-      rw [g.map_kacMoodyWeightSpace_of_surjective hg hN.iSup_weightSpace_eq_top]
-      exact p.property
-    obtain ⟨n, hn, heq⟩ := hp
-    exact ⟨⟨n, hn⟩, Subtype.ext heq⟩
-  have hexμ : Function.Exact fμ gμ := by
-    intro n
-    constructor
-    · intro hn
-      obtain ⟨m, hm⟩ := (hex (n : N)).mp (congrArg Subtype.val hn)
-      have hmem : m ∈ weightSpace R M μ :=
-        (f.apply_mem_kacMoodyWeightSpace_iff hf).mp (hm ▸ n.property)
-      exact ⟨⟨m, hmem⟩, Subtype.ext hm⟩
-    · rintro ⟨m, rfl⟩
-      apply Subtype.ext
-      exact (hex (f m)).mpr ⟨m, rfl⟩
-  exact hexμ.finrank_eq_add hfμ hgμ
+  have hr := (g : N →ₗ[K] P).finrank_map_add_finrank_inf_ker (weightSpace R N μ)
+  rw [g.map_kacMoodyWeightSpace_of_surjective hg hN.iSup_weightSpace_eq_top,
+    hex.linearMap_ker_eq, ← LieModuleHom.toSubmodule_range, inf_comm,
+    ← f.map_kacMoodyWeightSpace_of_injective hf,
+    ← (Submodule.equivMapOfInjective (f : M →ₗ[K] N) hf
+      (weightSpace R M μ)).finrank_eq] at hr
+  exact hr.symm.trans (Nat.add_comm _ _)
 
 /-- The character of a module is the sum of the characters of a submodule and its quotient. -/
 theorem formalCharacter_eq_submodule_add_quotient (hM : IsCategoryO R M)
     (N : LieSubmodule K (PresentedLieAlgebra R) M) :
     formalCharacter hM = formalCharacter (hM.lieSubmodule N) +
       formalCharacter (hM.quotient N) := by
-  apply formalCharacter_eq_add_of_exact (hM.lieSubmodule N) hM (hM.quotient N)
+  apply formalCharacter_eq_add_of_exact hM
     N.incl (LieSubmodule.Quotient.mk' N) N.injective_incl
     (LieSubmodule.Quotient.surjective_mk' N)
-  intro m
-  simp
+  exact LinearMap.exact_subtype_mkQ N.toSubmodule
 
 end TauCeti.KacMoody
