@@ -13,7 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
 
 The ratio of the moment norm of a standard real Gaussian to that of a standard
 circular complex Gaussian tends to `√2` as the exponent tends to infinity.
-Consequently, a comparison valid at every finite exponent at least one must have
+Consequently, a comparison valid at arbitrarily large finite exponents must have
 factor at least `√2`, already for a single scalar coefficient. This supplies the
 obstruction to improving the real-to-circular comparison uniformly in the exponent.
 It does not assert optimality at any one fixed exponent.
@@ -72,18 +72,18 @@ theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_properComplexGaussianScalar :
     rw [Real.airyChi_def, add_comm 1, add_div]
   rw [Pi.div_apply, toReal_eLpNorm_id_gaussianReal_div_properComplexGaussianScalar hp, hΓ]
 
-/-- Any real-to-circular Gaussian comparison factor valid at every finite exponent
-at least one is at least `√2`, even if only scalar Gaussian variables are tested. -/
-theorem sqrt_two_le_of_forall_toReal_eLpNorm_id_gaussianReal_le {C : ℝ}
-    (hC : ∀ p : ℝ, 1 ≤ p →
+/-- Any real-to-circular Gaussian comparison factor valid at arbitrarily large finite
+exponents is at least `√2`, even if only scalar Gaussian variables are tested. -/
+theorem sqrt_two_le_of_frequently_toReal_eLpNorm_id_gaussianReal_le {C : ℝ}
+    (hC : ∃ᶠ p : ℝ in atTop,
       (eLpNorm id (ENNReal.ofReal p) (gaussianReal 0 1)).toReal ≤
         C * (eLpNorm id (ENNReal.ofReal p) properComplexGaussianScalar).toReal) :
     Real.sqrt 2 ≤ C := by
-  apply le_of_tendsto tendsto_toReal_eLpNorm_id_gaussianReal_div_properComplexGaussianScalar
-  filter_upwards [eventually_ge_atTop (1 : ℝ)] with p hp
-  have hp₀ : 0 < p := zero_lt_one.trans_le hp
+  apply le_of_tendsto_of_frequently
+    tendsto_toReal_eLpNorm_id_gaussianReal_div_properComplexGaussianScalar
+  refine (hC.and_eventually (eventually_gt_atTop (0 : ℝ))).mono fun p ⟨hp, hp₀⟩ ↦ ?_
   have hpos := toReal_eLpNorm_id_properComplexGaussianScalar_pos
     (p := ENNReal.ofReal p) (ENNReal.ofReal_pos.mpr hp₀).ne' (by simp)
-  exact (div_le_iff₀ hpos).2 (hC p hp)
+  exact (div_le_iff₀ hpos).2 hp
 
 end TauCeti.Probability
