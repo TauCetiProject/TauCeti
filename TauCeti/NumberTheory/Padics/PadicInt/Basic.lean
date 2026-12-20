@@ -76,6 +76,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms.
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
+* `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
   (`PadicInt.isUnit_intCast_iff`, and `PadicInt.isUnit_natCast_iff` for natural numbers), `2` is
@@ -108,6 +109,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   valuation.
 * `Padic.valuation_p_pow_mul_intCast`: the valuation of `p ^ n m`, for an integer `m` prime to
   `p`, is `n`.
+* `Padic.valuation_eq_of_eq_zpow_mul`: the valuation of `p ^ k u`, for a unit `u` of `ℤ_[p]`,
+  is `k`.
 * `Padic.inv_natCast_le_norm_natCast`: the `p`-adic norm of a natural number `m` is at least
   `1 / m`.
 * `Padic.norm_natCast_eq_zpow`: the `p`-adic norm of a positive integer `m` is `p ^ (-v_p(m))`.
@@ -464,6 +467,12 @@ theorem exists_apply_eq_one_and_eq_smul {ι : Type*} [Nonempty ι] (v : ι → �
     IsDiscreteValuationRing.addVal_le_iff_dvd.mp (hi₀.trans_le (iInf_le _ i))
   exact ⟨i₀, v i₀, w, hw, hv⟩
 
+/-- A unit of `ℤ_[p]` has valuation `0`. -/
+theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation = 0 := by
+  have h := isUnit_iff.1 hx
+  rwa [norm_eq_zpow_neg_valuation hx.ne_zero, zpow_eq_one_iff_right₀ (Nat.cast_nonneg p)
+    (by exact_mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero, Nat.cast_eq_zero] at h
+
 /-- The unit of `ℤ_p` built from a `p`-adic number of norm one maps back to that number under
 `ℤ_p → ℚ_p`. -/
 @[simp]
@@ -563,6 +572,12 @@ theorem valuation_p_pow_mul_intCast (n : ℕ) {m : ℤ} (hm : ¬(p : ℤ) ∣ m)
     (Int.cast_ne_zero.mpr (by rintro rfl; exact hm (dvd_zero _)) : (m : ℚ_[p]) ≠ 0)
   rwa [Padic.valuation_intCast, padicValInt.eq_zero_of_not_dvd hm, Nat.cast_zero, add_zero,
     zpow_natCast] at h
+
+/-- **The valuation of `p ^ k u` is `k`**, for a unit `u` of `ℤ_p`. -/
+theorem valuation_eq_of_eq_zpow_mul {x : ℚ_[p]} {k : ℤ} {u : ℤ_[p]ˣ}
+    (hx : x = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : x.valuation = k := by
+  rw [hx, valuation_p_zpow_mul k (by simp), PadicInt.valuation_coe,
+    PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
 
 /-- The `p`-adic norm of a natural number `m` is at least `1 / m`. For `m = 0` both sides are `0`
 by the convention `0⁻¹ = 0`. -/

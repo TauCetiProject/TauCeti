@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Nat.ModEq
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.IntervalCases
 
@@ -21,6 +21,7 @@ integers is divisible by `3`. The proof checks every residue class modulo `24`. 
 `6` the factor `c` can be cancelled, so `24 ∣ c² - 1`; this is the congruence that makes the
 `c`-smoothing `c²[g] - [g_c]` of Siegel units kill twelfth roots of unity, and its form for
 natural numbers, `ℓ ^ 2 ≡ 1 [MOD 24]`, fixes the exponent of the eta quotient `η(ℓ² τ) / η(τ)`.
+Modulo eight, the square of an odd integer or natural number is `1`.
 An odd integer is also nonzero, hence either negative or positive.
 
 ## Main results
@@ -28,6 +29,8 @@ An odd integer is also nonzero, hence either negative or positive.
 * `Int.twentyFour_dvd_mul_sq_sub_one_of_odd`: for odd `c`, `24 ∣ c (c² - 1)`.
 * `Int.twentyFour_dvd_sq_sub_one_of_isCoprime`: for `c` prime to `6`, `24 ∣ c² - 1`.
 * `Nat.sq_modEq_one_of_coprime_six`: for `ℓ` prime to `6`, `ℓ ^ 2 ≡ 1 [MOD 24]`.
+* `ZMod.intCast_sq_eq_one_of_odd`, `ZMod.natCast_sq_eq_one_of_odd`: an odd square is `1` in
+  `ZMod 8`.
 * `Int.lt_or_gt_of_odd`: an odd integer is negative or positive.
 -/
 
@@ -55,6 +58,26 @@ theorem twentyFour_dvd_sq_sub_one_of_isCoprime {c : ℤ} (hc : IsCoprime c 6) :
   have h₀ : 0 ≤ c % 24 := Int.emod_nonneg c (by norm_num)
   have h₂₄ : c % 24 < 24 := Int.emod_lt_of_pos c (by norm_num)
   interval_cases h : c % 24 <;> omega
+
+end Int
+
+namespace ZMod
+
+/-- The square of an odd integer is `1` modulo eight. -/
+theorem intCast_sq_eq_one_of_odd {c : ℤ} (hc : Odd c) : (c : ZMod 8) ^ 2 = 1 := by
+  obtain ⟨u, rfl⟩ := hc
+  push_cast
+  generalize (u : ZMod 8) = U
+  revert U
+  decide
+
+/-- The square of an odd natural number is `1` modulo eight. -/
+theorem natCast_sq_eq_one_of_odd {n : ℕ} (hn : Odd n) : (n : ZMod 8) ^ 2 = 1 := by
+  exact_mod_cast intCast_sq_eq_one_of_odd (by exact_mod_cast hn : Odd (n : ℤ))
+
+end ZMod
+
+namespace Int
 
 /-- An odd integer is negative or positive. -/
 theorem lt_or_gt_of_odd {d : ℤ} (hd : Odd d) : d < 0 ∨ 0 < d :=

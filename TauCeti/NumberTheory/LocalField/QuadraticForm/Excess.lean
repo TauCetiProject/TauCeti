@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.Algebra.Ring.Int.Parity
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
 
@@ -97,7 +98,7 @@ theorem padicExcess_of_eq {a : ℚ_[p]ˣ} {α : ℤ} {u : ℤ_[p]ˣ}
     (ha : (a : ℚ_[p]) = (p : ℚ_[p]) ^ α * (u : ℤ_[p])) :
     padicExcess p a =
       if Odd α then (p : ZMod 8) - 1 + if IsSquare (u : ℤ_[p]) then 0 else 4 else 0 := by
-  rw [padicExcess, valuation_eq_of_eq_zpow_mul ha, padicUnitPart_apply_of_eq ha]
+  rw [padicExcess, Padic.valuation_eq_of_eq_zpow_mul ha, padicUnitPart_apply_of_eq ha]
 
 /-- The excess of a `p`-adic number of even valuation is zero; in particular units of `ℤ_p`
 have excess zero. -/
@@ -113,11 +114,8 @@ theorem padicExcess_of_eq_pow_mul (hp : p ≠ 2) {a : ℚ_[p]ˣ} (i : ℕ) {u : 
     (ha : (a : ℚ_[p]) = (p : ℚ_[p]) ^ i * (u : ℤ_[p])) :
     padicExcess p a = (p : ZMod 8) ^ i - 1 + if Odd i ∧ ¬IsSquare (u : ℤ_[p]) then 4 else 0 := by
   -- An odd square is `1` modulo eight, so only the parity of `i` matters.
-  have hsq : (p : ZMod 8) ^ 2 = 1 := by
-    have h := Int.eight_dvd_sq_sub_one_of_odd
-      (by exact_mod_cast (Fact.out : p.Prime).odd_of_ne_two hp : Odd (p : ℤ))
-    have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd ((p : ℤ) ^ 2 - 1) 8).mpr h
-    exact sub_eq_zero.mp (by simpa using hz)
+  have hsq : (p : ZMod 8) ^ 2 = 1 :=
+    ZMod.natCast_sq_eq_one_of_odd ((Fact.out : p.Prime).odd_of_ne_two hp)
   rw [padicExcess_of_eq (α := i) (by simpa using ha)]
   simp only [Int.odd_natCast]
   rcases Nat.even_or_odd' i with ⟨k, rfl | rfl⟩
@@ -210,7 +208,7 @@ theorem padicTwoOddity_of_eq {a : ℚ_[2]ˣ} {α : ℤ} {u : ℤ_[2]ˣ}
     padicTwoOddity a = (toZModPow 3 (u : ℤ_[2]) : ZMod 8) +
       if Odd α ∧ ZMod.χ₈ (toZModPow 3 (u : ℤ_[2])) = -1 then 4 else 0 := by
   have ha' : (a : ℚ_[2]) = ((2 : ℕ) : ℚ_[2]) ^ α * (u : ℤ_[2]) := by exact_mod_cast ha
-  rw [padicTwoOddity, valuation_eq_of_eq_zpow_mul ha', padicUnitPart_apply_of_eq ha']
+  rw [padicTwoOddity, Padic.valuation_eq_of_eq_zpow_mul ha', padicUnitPart_apply_of_eq ha']
 
 /-- **The oddity of `2 ^ i m`.** For an odd integer `m` and `i ≥ 0`, the oddity of `2 ^ i m` is
 `m`, plus four when `i` is odd and `χ₈(m) = -1`. This is the contribution of the rank-one
