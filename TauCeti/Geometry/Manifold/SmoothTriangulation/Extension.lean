@@ -15,26 +15,27 @@ public import TauCeti.Geometry.Manifold.SmoothTriangulation.Refinement
 Let `f : |K| → E` be an injective `Cⁿ` star immersion, `1 ≤ n`, of a complex on a finite vertex
 type into a finite-dimensional real normed space, for instance a smooth triangulation of part of a
 manifold read in a coordinate chart, and let `P` be a finite geometric complex in `E`, for instance
-a simplex of the chart still to be triangulated. This file shows that, after a small perturbation
-of `f` near `|P|`, the embedded complex and `|P|` together are again one embedded complex: there is
-a finite complex `K''` and an injective `Cⁿ` star immersion `H : |K''| → E` with image
-`f'(|K|) ∪ |P|`, where `f'` is the perturbation, which restricts to `f'` on a subdivision of `K`
-and to the inclusion on a geometric complex triangulating `|P|` together with the part of the
-image of `f'` that it meets. This is the step
-of Whitehead's and Munkres' construction of a smooth triangulation which enlarges the triangulated
-part of a manifold inside one coordinate chart.
+a simplex of the chart still to be triangulated. This file shows that, on every fine edgewise
+subdivision `K'` of `K`, after a small perturbation `f' : |K'| → E` of `f` near `|P|`, the embedded
+complex and `|P|` together are again one embedded complex: there is a finite complex `K''` and an
+injective `Cⁿ` star immersion `H : |K''| → E` with image `f'(|K'|) ∪ |P|`, which restricts to `f'`
+on a subdivision of the coordinate complex of `K'` and to the inclusion on a geometric complex `N`.
+The complex `N` triangulates `f'(|L|) ∪ |P|`, for a subcomplex `L` of `K'` containing every closed
+simplex whose image under `f'` meets `|P|`. This is the step of Whitehead's and Munkres'
+construction of a smooth triangulation which enlarges the triangulated part of a manifold inside
+one coordinate chart.
 
 It assembles three steps already available. The perturbation makes `f` linear on the closed
 simplices meeting `|P|`, and fits it together with `|P|` along a subcomplex `L` on which it is
 linear (`TauCeti.IsStarImmersion.eventually_exists_isStarImmersion_and_space_eq_union`). A finite
-subdivision `M` of the coordinate complex of `K` induces the triangulation of `f'(|L|)` chosen
+subdivision `M` of the coordinate complex of `K'` induces the triangulation of `f'(|L|)` chosen
 there (`AbstractSimplicialComplex.exists_isSubdivision_map_restrict_eq`), and `f'` read on `M` is
 again an injective star immersion
 (`Geometry.SimplicialComplex.IsSubdivision.isStarImmersion_comp_coordinateRealizationHomeomorph`).
 Finally the polyhedral gluing `TauCeti.exists_isStarImmersion_injective_range_eq_union` glues it to
 the triangulation of `f'(|L|) ∪ |P|`. What has to be checked for the gluing is that the faces of
 `M` over `|L|` are rectilinear, and that the closed star of a point of `M` sent into `|P|` lies over
-`|L|`: every closed simplex of `K` containing such a point meets `|P|`, so lies in `L`.
+`|L|`: every closed simplex of `K'` containing such a point meets `|P|`, so lies in `L`.
 
 ## Main results
 
