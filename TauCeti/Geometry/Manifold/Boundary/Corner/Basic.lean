@@ -125,6 +125,24 @@ theorem halfPlaneSqrt_apply (q : ℝ × ℝ) :
       (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2)) :=
   (rfl)
 
+/-- The first coordinate of `TauCeti.quadrantSq p` is `2 p₁ p₂`. -/
+@[simp]
+theorem quadrantSq_fst (p : ℝ × ℝ) : (quadrantSq p).1 = 2 * p.1 * p.2 :=
+  (rfl)
+
+/-- The second coordinate of `TauCeti.quadrantSq p` is `p₁² - p₂²`. -/
+@[simp]
+theorem quadrantSq_snd (p : ℝ × ℝ) : (quadrantSq p).2 = p.1 ^ 2 - p.2 ^ 2 :=
+  (rfl)
+
+/-- The first coordinate of `TauCeti.halfPlaneSqrt` is nonnegative. -/
+theorem halfPlaneSqrt_fst_nonneg (q : ℝ × ℝ) : 0 ≤ (halfPlaneSqrt q).1 :=
+  Real.sqrt_nonneg _
+
+/-- The second coordinate of `TauCeti.halfPlaneSqrt` is nonnegative. -/
+theorem halfPlaneSqrt_snd_nonneg (q : ℝ × ℝ) : 0 ≤ (halfPlaneSqrt q).2 :=
+  Real.sqrt_nonneg _
+
 /-- The inverse of complex squaring is continuous. -/
 theorem continuous_halfPlaneSqrt : Continuous halfPlaneSqrt := by
   unfold halfPlaneSqrt
@@ -135,8 +153,8 @@ complex squaring `z ↦ z²` for `z = a + bi`, with the imaginary part of `z²` 
 coordinate. Its inverse is `(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`. -/
 noncomputable def quadrantHomeomorphHalfPlane : ℝ≥0 × ℝ≥0 ≃ₜ ℝ≥0 × ℝ where
   toFun p := (2 * p.1 * p.2, (p.1 : ℝ) ^ 2 - (p.2 : ℝ) ^ 2)
-  invFun q := (⟨(halfPlaneSqrt (q.1, q.2)).1, Real.sqrt_nonneg _⟩,
-    ⟨(halfPlaneSqrt (q.1, q.2)).2, Real.sqrt_nonneg _⟩)
+  invFun q := (⟨(halfPlaneSqrt (q.1, q.2)).1, halfPlaneSqrt_fst_nonneg _⟩,
+    ⟨(halfPlaneSqrt (q.1, q.2)).2, halfPlaneSqrt_snd_nonneg _⟩)
   left_inv p := by
     have h := sqrt_corner_eq p.1.coe_nonneg p.2.coe_nonneg
     refine Prod.ext (NNReal.eq ?_) (NNReal.eq ?_)
@@ -198,7 +216,7 @@ theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq 
 @[simp]
 theorem quadrantSq_eq_zero_iff {p : ℝ × ℝ} : quadrantSq p = 0 ↔ p = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, quadrantSq_apply]⟩
-  rw [quadrantSq_apply, Prod.ext_iff] at h
+  rw [Prod.ext_iff, quadrantSq_fst, quadrantSq_snd] at h
   have ha : 2 * p.1 * p.2 = 0 := h.1
   have hb : p.1 ^ 2 - p.2 ^ 2 = 0 := h.2
   rcases mul_eq_zero.1 ha with h' | h'
@@ -417,14 +435,14 @@ theorem prodHalfSpaceAmbientInv_snd_apply_zero (v : EuclideanSpace ℝ (Fin (p +
 /-- The first normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
 theorem prodHalfSpaceAmbientInv_fst_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
     0 ≤ (prodHalfSpaceAmbientInv p q v).1 0 := by
-  rw [prodHalfSpaceAmbientInv_fst_apply_zero, halfPlaneSqrt_apply]
-  exact Real.sqrt_nonneg _
+  rw [prodHalfSpaceAmbientInv_fst_apply_zero]
+  exact halfPlaneSqrt_fst_nonneg _
 
 /-- The second normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
 theorem prodHalfSpaceAmbientInv_snd_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
     0 ≤ (prodHalfSpaceAmbientInv p q v).2 0 := by
-  rw [prodHalfSpaceAmbientInv_snd_apply_zero, halfPlaneSqrt_apply]
-  exact Real.sqrt_nonneg _
+  rw [prodHalfSpaceAmbientInv_snd_apply_zero]
+  exact halfPlaneSqrt_snd_nonneg _
 
 /-- `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is `TauCeti.prodHalfSpaceAmbient`
 in ambient coordinates. -/
@@ -445,7 +463,7 @@ half-space. -/
 theorem prodHalfSpaceAmbient_prodHalfSpaceAmbientInv {v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))}
     (hv : 0 ≤ v 0) : prodHalfSpaceAmbient p q (prodHalfSpaceAmbientInv p q v) = v := by
   have h := quadrantSq_halfPlaneSqrt (q := (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)) hv
-  rw [quadrantSq_apply, Prod.ext_iff] at h
+  rw [Prod.ext_iff, quadrantSq_fst, quadrantSq_snd] at h
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i
   · simpa [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv] using h.1

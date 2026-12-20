@@ -108,7 +108,7 @@ private theorem contDiffWithinAt_halfPlaneSqrt_of_pos {n : WithTop ℕ∞} {q : 
   refine hG.contDiffWithinAt.congr_of_eventuallyEq_of_mem ?_ hq
   filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h), self_mem_nhdsWithin] with q' h' hu
   have h2 : 2 * (halfPlaneSqrt q').1 * (halfPlaneSqrt q').2 = q'.1 := by
-    simpa only [quadrantSq_apply] using congrArg Prod.fst (quadrantSq_halfPlaneSqrt hu)
+    simpa only [quadrantSq_fst] using congrArg Prod.fst (quadrantSq_halfPlaneSqrt hu)
   have hA' : 0 < (halfPlaneSqrt q').1 := hAeq q' ▸ hApos q' h'
   rw [hAeq]
   refine Prod.ext rfl ?_
