@@ -103,4 +103,35 @@ theorem exists_face_support_subset_coordinateRealizationHomeomorph
     Finsupp.equivFunOnFinite_symm_coe] at hx
   exact (mem_standardSimplex_iff.mp hx).2.2
 
+/-- The geometric refinement homeomorphism preserves inclusions of carriers: if the carrier of
+`y` lies in the carrier of `x`, so does the carrier of its image. The ambient coordinates of
+the image of a point are a combination, with positive weights over its carrier, of vertices of
+the subdivision, which have nonnegative coordinates. -/
+theorem support_coordinateRealizationHomeomorph_subset
+    (h : J.IsSubdivision (K.imageComplex _ (injective_linearExtension_single K)))
+    (hJ : J.faces.Finite) {x y : Realization J.vertexScheme}
+    (hxy : y.val.support ⊆ x.val.support) :
+    (h.coordinateRealizationHomeomorph hJ y).val.support ⊆
+      (h.coordinateRealizationHomeomorph hJ x).val.support := by
+  set e := h.coordinateRealizationHomeomorph hJ
+  have hcoord (z : Realization J.vertexScheme) (i : ι) :
+      (e z).val i = ∑ v ∈ z.val.support, z.val v * (v : ι → ℝ) i := by
+    have := congrFun (coe_coordinateRealizationHomeomorph_apply h hJ z) i
+    rw [realizationToAmbient_apply, Finsupp.linearCombination_apply, Finsupp.sum,
+      Finset.sum_apply] at this
+    simpa only [smul_eq_mul, Pi.smul_apply] using this
+  -- The vertices of the subdivision are coordinate vectors of points of `|K|`.
+  have hvert (v : J.vertices) (i : ι) : 0 ≤ (v : ι → ℝ) i := by
+    have := congrFun (coe_coordinateRealizationHomeomorph_apply h hJ (vertex _ v)) i
+    rw [realizationToAmbient_vertex] at this
+    exact this ▸ Realization.nonneg K _ i
+  intro i hi
+  rw [Finsupp.mem_support_iff, hcoord] at hi ⊢
+  obtain ⟨v, hv, hvi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hi
+  have hpos : 0 < x.val v * (v : ι → ℝ) i :=
+    mul_pos ((Realization.nonneg _ x v).lt_of_ne (Finsupp.mem_support_iff.1 (hxy hv)).symm)
+      ((hvert v i).lt_of_ne (right_ne_zero_of_mul hvi).symm)
+  exact (hpos.trans_le (Finset.single_le_sum (fun w _ => mul_nonneg (Realization.nonneg _ x w)
+    (hvert w i)) (hxy hv))).ne'
+
 end Geometry.SimplicialComplex.IsSubdivision
