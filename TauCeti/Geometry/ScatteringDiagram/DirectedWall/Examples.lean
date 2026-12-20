@@ -111,6 +111,7 @@ def horizontalAxis :
     (horizontalAxis g).label = g := by simp [horizontalAxis]
 
 /-- The horizontal axis is the set of points with vanishing second coordinate. -/
+@[simp]
 theorem horizontalAxis_support : (horizontalAxis g).support = {x | x.2 = 0} := by
   simp [horizontalAxis, IsIntegralLattice.realCharacter_snd]
 
@@ -135,6 +136,7 @@ def horizontalHalfLine (a : ℝ) :
     (horizontalHalfLine g a).label = g := by simp [horizontalHalfLine]
 
 /-- The half-line wall is supported on `{(t, 0) | a ≤ t}`. -/
+@[simp]
 theorem horizontalHalfLine_support (a : ℝ) :
     (horizontalHalfLine g a).support = (fun t : ℝ => (t, (0 : ℝ))) '' Set.Ici a := by
   ext ⟨x, y⟩
@@ -210,11 +212,10 @@ def pointWall : DirectedWall (d := ℕ²) isIntegralLattice_castAddHom H :=
     (pointWall g c).label = g := by simp [pointWall]
 
 /-- The wall `pointWall` is supported on the single point `c`. -/
+@[simp]
 theorem pointWall_support : (pointWall g c).support = {c} := by
-  have hid : isIntegralLattice_castAddHom.realCharacter (AddMonoidHom.id ℤ) = LinearMap.id :=
-    (isIntegralLattice_castAddHom.eq_realCharacter fun n => by simp).symm
   ext x
-  simp [pointWall, hid]
+  simp [pointWall, realCharacter_castAddHom_id]
 
 /-- The point wall is incoming, because its degree `(0, 1)` has zero geometric direction. -/
 theorem incoming_pointWall : (pointWall g c).Incoming :=

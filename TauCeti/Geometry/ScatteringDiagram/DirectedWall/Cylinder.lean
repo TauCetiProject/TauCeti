@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.AffineSpace.Span
 
 A wall for projected geometric directions lifts to a wall on the product space: its support
 acquires an unrestricted second factor and its normal pulls back along the first projection
-(`TauCeti.DirectedWall.cylinder`). The degree ray, completed label and cutoff orders are retained.
+(`TauCeti.DirectedWall.cylinder`). The degree ray and completed label are retained, and the normal
+is pulled back along the first projection.
 Incomingness and outgoingness are equivalent before and after lifting, even when the projected
 degree direction vanishes (`TauCeti.DirectedWall.incoming_cylinder_iff`,
 `TauCeti.DirectedWall.outgoing_cylinder_iff`).
@@ -55,6 +56,8 @@ variable {Γ Λ K R V E L : Type*} [AddCommGroup Γ] [DecidableEq Γ]
   {H : DirectedWallSpaces ρ ℒ}
   (W : DirectedWall (d := d) h (H.mapTangent (AddMonoidHom.fst Λ K)))
   (h' : Toric.IsIntegralLattice j)
+private theorem coe_fst_toContinuousAffineMap :
+    ⇑(ContinuousLinearMap.fst ℝ V E).toContinuousAffineMap = Prod.fst := rfl
 
 /-- Lift a projected wall to the cylinder over its support, using the original wall spaces on the
 product tangent lattice. -/
@@ -77,14 +80,13 @@ def cylinder : DirectedWall (d := d) (h.prod h') H where
     apply isRationalNormalPolyhedron_iff.mpr
     refine ⟨P.preimage f hf, (P.carrier_preimage f hf).trans ?_⟩
     rw [hP, Set.prod_univ]
-    rfl
+    exact congrArg (· ⁻¹' W.support) coe_fst_toContinuousAffineMap
   direction_support := by
     rw [Set.prod_univ]
-    change (affineSpan ℝ ((LinearMap.fst ℝ V E) ⁻¹' W.support)).direction = _
+    rw [← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst)]
     rw [(LinearMap.fst ℝ V E).direction_affineSpan_preimage
         LinearMap.fst_surjective W.support_nonempty, W.direction_support,
-      (h.prod h').realCharacter_comp h (AddMonoidHom.fst Λ K)
-        (LinearMap.fst ℝ V E) (fun _ => rfl)]
+      h.realCharacter_comp_fst h']
     ext x
     simp
   label := W.label
@@ -113,8 +115,7 @@ theorem realCharacter_cylinder_normal :
     (h.prod h').realCharacter (W.cylinder h').normal =
       (h.realCharacter W.normal).comp (LinearMap.fst ℝ V E) := by
   rw [cylinder_normal]
-  exact (h.prod h').realCharacter_comp h (AddMonoidHom.fst Λ K)
-    (LinearMap.fst ℝ V E) (fun _ => rfl) W.normal
+  exact h.realCharacter_comp_fst h' W.normal
 
 /-- Projection of the lifted spatial velocity is the original velocity. -/
 @[simp]
@@ -135,6 +136,7 @@ theorem incoming_cylinder_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
 /-- Cylinder lifting also preserves and reflects outgoingness. -/
 @[simp]
 theorem outgoing_cylinder_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
+  -- Outgoing is opaque outside Basic, so rewrite through the public characterization.
   rw [outgoing_iff_not_incoming, outgoing_iff_not_incoming, incoming_cylinder_iff]
 
 end TauCeti.DirectedWall
