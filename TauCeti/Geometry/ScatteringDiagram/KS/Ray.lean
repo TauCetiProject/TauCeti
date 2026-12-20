@@ -79,7 +79,7 @@ theorem exists_normal_eq_smul_of_mem_rayDegrees {w : SupportedRay d} {n : N}
     (hn : n ∈ w.rayDegrees) : ∃ a : ℝ, 0 < a ∧ s.normal n = a • s.normal w.generator := by
   obtain ⟨-, a, ha, rfl⟩ := SupportedRay.mem_rayDegrees.mp hn
   refine ⟨a, Int.cast_pos.mpr ha, LinearMap.ext fun θ => ?_⟩
-  rw [s.normal_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
+  rw [map_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   (ℒ : N → Submodule R L) [SetLike.GradedBracket ℒ ℒ]

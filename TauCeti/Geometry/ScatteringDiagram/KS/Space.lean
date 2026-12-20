@@ -63,10 +63,13 @@ attribute [simp] evaluation_lattice
 variable {h : Toric.IsIntegralLattice i} (s : KSSpace h)
 
 /-- The real normal given by evaluation at a degree. -/
-def normal (n : N) : V →ₗ[ℝ] ℝ where
-  toFun x := s.evaluation x n
-  map_add' x y := by simp
-  map_smul' r x := by simp
+def normal (s : KSSpace h) : N →+ (V →ₗ[ℝ] ℝ) where
+  toFun n :=
+    { toFun := fun x ↦ s.evaluation x n
+      map_add' := fun x y ↦ by simp
+      map_smul' := fun r x ↦ by simp }
+  map_zero' := LinearMap.ext fun x ↦ map_zero (s.evaluation x)
+  map_add' := fun m n ↦ LinearMap.ext fun x ↦ map_add (s.evaluation x) m n
 
 /-- A degree normal evaluates the ambient character at that degree. -/
 @[simp]
@@ -150,25 +153,6 @@ theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
   intro he
   simpa only [he, LinearMap.zero_apply, lt_self_iff_false] using s.normal_degreePoint_pos d hn hn0
 
-/-- The zero degree has the zero normal. -/
-@[simp]
-theorem normal_zero : s.normal 0 = 0 := LinearMap.ext fun _ => by simp
-
-@[simp] theorem normal_add (m n : N) : s.normal (m + n) = s.normal m + s.normal n :=
-  LinearMap.ext fun _ => by simp
-
-@[simp] theorem normal_neg (n : N) : s.normal (-n) = -s.normal n :=
-  LinearMap.ext fun _ => by simp
-
-@[simp] theorem normal_sub (m n : N) : s.normal (m - n) = s.normal m - s.normal n :=
-  LinearMap.ext fun _ => by simp
-
-@[simp] theorem normal_nsmul (k : ℕ) (n : N) : s.normal (k • n) = k • s.normal n :=
-  LinearMap.ext fun _ => by simp
-
-@[simp] theorem normal_zsmul (k : ℤ) (n : N) : s.normal (k • n) = k • s.normal n :=
-  LinearMap.ext fun _ => by simp
-
 /-- A degree whose real normal vanishes is torsion in the degree group. -/
 theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0) :
     ∃ k : ℕ, 0 < k ∧ k • n = 0 := by
@@ -193,7 +177,7 @@ theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0)
 /-- In a degree group with unique division, a degree with zero normal is zero. -/
 @[simp]
 theorem normal_eq_zero_iff [HasUniqueDiv N] {n : N} : s.normal n = 0 ↔ n = 0 := by
-  refine ⟨fun hn => ?_, fun hn => hn ▸ s.normal_zero⟩
+  refine ⟨fun hn => ?_, fun hn => hn ▸ map_zero s.normal⟩
   obtain ⟨k, hk, hkn⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hn
   exact HasUniqueDiv.nsmul_right_injective hk.ne' (hkn.trans (smul_zero k).symm)
 
@@ -225,7 +209,7 @@ theorem exists_nsmul_eq_nsmul_of_ker_normal_le (d : PositiveDegrees N)
     ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ a • m = b • n := by
   have hn0 : n ≠ 0 := by
     rintro rfl
-    exact (s.normal_degreePoint_pos d hm hm0).ne' (hker (by simp [s.normal_zero]))
+    exact (s.normal_degreePoint_pos d hm hm0).ne' (hker (by simp))
   have hdn := d.degree_pos hn hn0
   have hdm := d.degree_pos hm hm0
   have hzero : s.normal ((d.degree n).toNat • m - (d.degree m).toNat • n) = 0 := by
@@ -233,7 +217,7 @@ theorem exists_nsmul_eq_nsmul_of_ker_normal_le (d : PositiveDegrees N)
     have hmul := Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker (s.degreePoint d) θ
     have hn' : ((d.degree n).toNat : ℝ) = d.degree n := by exact_mod_cast Int.toNat_of_nonneg hdn.le
     have hm' : ((d.degree m).toNat : ℝ) = d.degree m := by exact_mod_cast Int.toNat_of_nonneg hdm.le
-    simp only [normal_sub, normal_nsmul, LinearMap.sub_apply, LinearMap.smul_apply,
+    simp only [map_sub, map_nsmul, LinearMap.sub_apply, LinearMap.smul_apply,
       normal_apply, nsmul_eq_mul, hn', hm', LinearMap.zero_apply]
     simp only [normal_apply, evaluation_degreePoint] at hmul
     exact sub_eq_zero.mpr hmul
