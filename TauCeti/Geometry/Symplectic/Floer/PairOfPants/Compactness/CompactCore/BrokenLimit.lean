@@ -401,8 +401,13 @@ theorem
   refine ⟨c, hc, δ, hδ, δ', ℓ, κ, hpos, fun p u E x hpA hu hfl hx hux harea htop ↦ ?_⟩
   obtain ⟨hfl', hint, hE, hx', hux'⟩ :=
     hred hpA hu (fun k z hz ↦ hJt _ (hpA k) z hz _) hfl hx hux harea htop
+  have h := hlim hpA hu hfl' hint hE hx' hux'
   -- The heights lie above `max (max T₀ 2) 2 + 1`, which is `max T₀ 2 + 1`.
-  simpa only [hK1, hKI, max_assoc, max_self] using hlim hpA hu hfl' hint hE hx' hux'
+  simp only [hK1, hKI, max_assoc, max_self] at h
+  -- The masses at the bubbling points are not needed here.
+  obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, -, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, -, -, -,
+    hch⟩ := h
+  exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hv, hconv, hpt, hvfl, hint_v, hch⟩
 
 /-- **Pairs of pants with core perturbations converge to a broken configuration, with a bubble tree
 at every bubbling point.** Let `ω`, `H_q`, `B_q`, the core perturbations `δ_p` over the compact
