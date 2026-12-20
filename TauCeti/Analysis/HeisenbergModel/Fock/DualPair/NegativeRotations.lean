@@ -41,7 +41,9 @@ namespace TauCeti.Fock
 variable {R C : Type*} [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
-private theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
+/-- An element of `U(ε)` that agrees with the identity outside the negative block is a unitary
+matrix. -/
+theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix R R ℂ) i j) :
     g.val ∈ unitarySubgroup (GL R ℂ) := by
   apply mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2

@@ -57,16 +57,6 @@ namespace TauCeti.Fock
 variable {R C : Type*} [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
-/-- An element of `U(ε)` whose matrix is `1 + c • D`, for a matrix `D` supported on the negative
-block, lies in the maximal compact subgroup. -/
-private theorem mem_maxCompact_of_val_eq_one_add_smul {g : GL R ℂ} (hg : g ∈ unitaryGroup ε)
-    {D : Matrix R R ℂ} (hD : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → D i j = 0) {c : ℂ}
-    (hval : (g : Matrix R R ℂ) = 1 + c • D) : g ∈ maxCompact ε := by
-  refine (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε hg).2
-    (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_)
-  have hDij : D i j = 0 := hD i j (by by_contra! h; exact hij (h.1.trans h.2.symm))
-  simp [hval, one_apply_ne (ne_of_apply_ne ε hij), hDij]
-
 /-- Let `G` be a subgroup of `U(ε)`. Suppose that for every matrix `x` there is a matrix `D`,
 supported on the negative block and killing the negative columns of `x`, such that `G` contains
 `1 + (η - 1) • D` with determinant `η` for every `η` on the unit circle. If the row twist weight
@@ -87,7 +77,8 @@ theorem eq_zero_of_forall_pairWeil_left_apply_eq (γ γ' : ℤ)
       (∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → D i j = 0) ∧ (∀ i j, ε' j = -1 → (D * x) i j = 0) ∧
       ∀ η : Circle, ∃ g ∈ K, g.val.val = 1 + ((η : ℂ) - 1) • D ∧ g.val.val.det = (η : ℂ) := by
     exact (hrot x).imp fun D ⟨hD, hDx, h⟩ ↦ ⟨hD, hDx, fun η ↦ (h η).imp fun g ⟨hg, hval, hdet⟩ ↦
-      ⟨⟨hg, mem_maxCompact_of_val_eq_one_add_smul g.prop hD hval⟩, hval, hdet⟩⟩
+      ⟨⟨hg, (mem_maxCompact_iff ε).2 ⟨g.prop,
+        mem_unitarySubgroup_of_negRows g fun i j hij ↦ by simp [hval, hD i j hij]⟩⟩, hval, hdet⟩⟩
   -- Replace `K` by its closure `G'`, which lies in the maximal compact subgroup and is compact.
   set G' := K.topologicalClosure
   have hK' : (G' : Set (unitaryGroup ε)) ⊆ (↑) ⁻¹' (maxCompact ε : Set (GL R ℂ)) := by
@@ -100,11 +91,10 @@ theorem eq_zero_of_forall_pairWeil_left_apply_eq (γ γ' : ℤ)
     exact Set.EqOn.closure (fun g (hg : g ∈ K) ↦ hl g hg.1 v) (l.continuous.comp
       ((continuous_pairWeil ε ε' γ γ').comp
         ((continuous_id.prodMk continuous_const).prodMk continuous_const))) continuous_const hg
-  have hGc : IsCompact (G' : Set (unitaryGroup ε)) := by
+  have : CompactSpace G' := isCompact_iff_compactSpace.1 <| by
     rw [Subgroup.topologicalClosure_coe]
     exact ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.isCompact_preimage
       (isCompact_maxCompact ε)).closure_of_subset fun g (hg : g ∈ K) ↦ hg.2
-  have : CompactSpace G' := isCompact_iff_compactSpace.1 hGc
   borelize ↥G'
   let π : ContRepresentation ℂ G' (FockSpace (pairSigns ε ε')) :=
     .ofMonoidHom ((pairWeil ε ε' γ γ').comp ((MonoidHom.inl _ _).comp G'.subtype))
@@ -157,14 +147,18 @@ theorem exists_forall_pairWeil_left_apply_eq_imp_eq_zero {b : Type*} [Fintype b]
   refine ⟨u, fun l hl ↦ ?_⟩
   set Y : Matrix R b ℂ := ((u : GL R ℂ) : Matrix R R ℂ) * X
   -- The compact stabilizer of `u X`.
-  refine eq_zero_of_forall_pairWeil_left_apply_eq γ γ' hγ
-    (G := (maxCompact ε ⊓ MulAction.stabilizer (GL R ℂ) Y).subgroupOf (unitaryGroup ε))
-    (fun x ↦ ?_) fun g hg ↦ hl g hg.1 hg.2
+  set G := (maxCompact ε ⊓ MulAction.stabilizer (GL R ℂ) Y).subgroupOf (unitaryGroup ε)
+  have hG (g : unitaryGroup ε) :
+      g ∈ G ↔ (g : GL R ℂ) ∈ maxCompact ε ∧ ((g : GL R ℂ) : Matrix R R ℂ) * Y = Y := by
+    rw [Subgroup.mem_subgroupOf, Subgroup.mem_inf, MulAction.mem_stabilizer_iff,
+      GeneralLinearGroup.smul_def]
+  refine eq_zero_of_forall_pairWeil_left_apply_eq γ γ' hγ (G := G) (fun x ↦ ?_)
+    fun g hg ↦ hl g ((hG g).1 hg).1 ((hG g).1 hg).2
   -- The test matrix is the block of negative columns of `x`.
   obtain ⟨D, hsupp, hD, hrot⟩ := hu (x.submatrix id (Subtype.val : {j // ε' j = -1} → C))
   refine ⟨D, hsupp, fun i j hj ↦ ?_, fun η ↦ ?_⟩
   · simpa [Matrix.mul_apply] using congrFun (congrFun hD i) ⟨j, hj⟩
   · obtain ⟨g, hK, hval, hdet, hfix⟩ := hrot η
-    exact ⟨g, ⟨hK, hfix⟩, hval, hdet⟩
+    exact ⟨g, (hG g).2 ⟨hK, hfix⟩, hval, hdet⟩
 
 end TauCeti.Fock
