@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.RepresentationTheory.Continuous.CharProjector
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # Weight spaces of a circle subgroup
@@ -23,7 +23,7 @@ let `κ : Circle →* G` be a circle subgroup. The **weight space** of weight `j
 
 the eigenspace of the character `u ↦ u ^ j` of the restriction of `U` along `κ`
 (`Representation.charEigenspace`), hence a closed subspace
-(`ContRepresentation.isClosed_charEigenspace`).
+(`ContRepresentation.isClosed_weightSpace`).
 
 For a unitary representation the weight spaces of distinct weights are orthogonal. If moreover
 `H` is complete and the orbits `u ↦ U (κ u) v` are continuous, the weight spaces span a dense
@@ -91,6 +91,10 @@ theorem weightSpace_def (j : ℤ) :
         (Circle.toUnits.comp (zpowGroupHom j)) :=
   (rfl)
 
+/-- Each weight space of the circle subgroup is closed. -/
+theorem isClosed_weightSpace (j : ℤ) : IsClosed (U.weightSpace κ j : Set H) :=
+  U.isClosed_charEigenspace κ _
+
 variable {U κ}
 
 /-- A vector has weight `j` exactly when `U (κ u)` acts on it by `u ^ j` for every `u`. -/
@@ -104,12 +108,9 @@ theorem mem_weightSpace {j : ℤ} {v : H} :
 theorem IsUnitary.inner_apply_of_mem_weightSpace (hU : U.IsUnitary) {j : ℤ} {v : H}
     (hv : v ∈ U.weightSpace κ j) (u : Circle) (x : H) :
     ⟪v, U (κ u) x⟫_ℂ = (u : ℂ) ^ j * ⟪v, x⟫_ℂ := by
-  have hv' : v = U (κ u) (((u⁻¹ : Circle) : ℂ) ^ j • v) := by
-    rw [← mem_weightSpace.mp hv u⁻¹, ← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_inv_cancel,
-      map_one, map_one, one_apply_eq_self]
-  conv_lhs => rw [hv']
-  rw [hU.inner_map_map, inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj,
-    Complex.conj_conj]
+  change ⟪v, U.restrict κ u x⟫_ℂ = _
+  rw [(hU.restrict κ).inner_map_right, restrict_apply, mem_weightSpace.mp hv u⁻¹,
+    inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj, Complex.conj_conj]
 
 /-- For a unitary representation, weight spaces of distinct weights are orthogonal. -/
 theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
@@ -132,35 +133,25 @@ theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
     |>.resolve_left (sub_ne_zero.mpr hu.symm)
 
 /-- The `n`-th Fourier coefficient `∫ e_{-n}(t) • U (κ (toCircle t)) v dt` of an orbit of the
-circle subgroup, read on `AddCircle T`, is a weight vector of weight `n`. (When the integrand is not
-Bochner integrable, for instance when `H` is not complete, the coefficient is `0`.) -/
+circle subgroup, read on `AddCircle T`, is a weight vector of weight `n`.
+The Bochner integral is zero if `H` is incomplete or the integrand is not integrable. -/
 theorem fourierCoeff_orbit_mem_weightSpace {T : ℝ} [hT : Fact (0 < T)] (v : H) (n : ℤ) :
     AddCircle.fourierCoeff (fun t : AddCircle T ↦ U (κ (toCircle t)) v) n ∈ U.weightSpace κ n := by
   set F : AddCircle T → H := fun t ↦ U (κ (toCircle t)) v
   refine mem_weightSpace.mpr fun u ↦ ?_
-  obtain ⟨s, rfl⟩ : ∃ s : AddCircle T, toCircle s = u :=
-    ⟨(homeomorphCircle hT.out.ne').symm u, by rw [← homeomorphCircle_apply hT.out.ne',
-      Homeomorph.apply_symm_apply]⟩
-  -- Acting by `κ (toCircle s)` translates the orbit by `s`; the Haar measure absorbs the shift.
+  obtain ⟨s, rfl⟩ := surjective_toCircle hT.out.ne' u
+  -- Acting by `κ (toCircle s)` translates the orbit by `s`.
   calc U (κ (toCircle s)) (AddCircle.fourierCoeff F n)
-      = ∫ t, (fun t ↦ AddCircle.fourier (-n) (t - s) • F t) (s + t) ∂haarAddCircle := by
+      = AddCircle.fourierCoeff (fun t ↦ F (t + s)) n := by
         have h := (U.restrict κ).integral_comp_comm (toCircle s) (μ := haarAddCircle)
           fun t ↦ AddCircle.fourier (-n) t • F t
         simp only [restrict_apply] at h
-        rw [AddCircle.fourierCoeff, ← h]
+        rw [AddCircle.fourierCoeff, ← h, AddCircle.fourierCoeff]
         congr 1
-        ext t
-        simp only [F, map_smul, ← mul_apply_eq_comp, ← map_mul, ← toCircle_add,
-          add_sub_cancel_left]
-    _ = ∫ t, ((toCircle s : ℂ) ^ n * AddCircle.fourier (-n) t) • F t ∂haarAddCircle := by
-        rw [integral_add_left_eq_self (fun t ↦ AddCircle.fourier (-n) (t - s) • F t) s]
-        congr 1
-        ext t
-        simp only [TauCeti.fourier_apply_eq_coe_toCircle_zpow, sub_eq_add_neg, toCircle_add,
-          toCircle_neg, Circle.coe_mul, Circle.coe_inv, mul_zpow, inv_zpow', neg_neg]
-        rw [mul_comm]
+        funext t
+        simp only [F, map_smul, ← mul_apply_eq_comp, ← map_mul, ← toCircle_add, add_comm s]
     _ = (toCircle s : ℂ) ^ n • AddCircle.fourierCoeff F n := by
-        simp only [mul_smul, integral_smul, AddCircle.fourierCoeff]
+        rw [TauCeti.fourierCoeff_comp_add_right, TauCeti.fourier_apply_eq_coe_toCircle_zpow]
 
 /-- **Weight decomposition.** A unitary representation on a Hilbert space whose orbits
 `u ↦ U (κ u) v` on the circle subgroup are continuous is the Hilbert sum of its weight spaces. -/
@@ -168,7 +159,7 @@ theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : U.IsUnitary)
     (hκ : ∀ v, Continuous fun u ↦ U (κ u) v) :
     IsHilbertSum ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
   have (j : ℤ) : CompleteSpace (U.weightSpace κ j) :=
-    (U.isClosed_charEigenspace κ _).completeSpace_coe
+    (U.isClosed_weightSpace κ j).completeSpace_coe
   refine .mkInternal _ hU.orthogonalFamily_weightSpace ?_
   rw [top_le_iff, Submodule.topologicalClosure_eq_top_iff, Submodule.eq_bot_iff]
   intro v hv
@@ -183,12 +174,10 @@ theorem isHilbertSum_weightSpace [CompleteSpace H] (hU : U.IsUnitary)
       integral_inner ((hF.integrable_of_hasCompactSupport (.of_compactSpace _)).fourier_smul _)]
     exact Submodule.inner_left_of_mem_orthogonal
       (Submodule.mem_iSup_of_mem n (fourierCoeff_orbit_mem_weightSpace v n)) hv
-  have hint : Integrable (fun t ↦ ⟪v, F t⟫_ℂ) haarAddCircle :=
-    hf.integrable_of_hasCompactSupport (.of_compactSpace _)
-  have h0 := (hf.ae_eq_iff_eq haarAddCircle continuous_const).mp
-    (hint.ae_eq_zero_of_forall_fourierCoeff_eq_zero hcoeff)
-  have h00 := congrFun h0 0
-  simp only [F, toCircle_zero, map_one, one_apply_eq_self] at h00
+  have h0 := (ContinuousMap.eq_zero_iff_forall_fourierCoeff_eq_zero ⟨_, hf⟩).mpr hcoeff
+  have h00 := DFunLike.congr_fun h0 0
+  simp only [ContinuousMap.coe_mk, zero_apply, F, toCircle_zero, map_one,
+    one_apply_eq_self] at h00
   exact inner_self_eq_zero.mp h00
 
 /-- **Weight law of matrix elements.** If the basis vectors `e m` and `e n` are weight vectors of

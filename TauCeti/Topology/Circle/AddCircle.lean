@@ -108,6 +108,10 @@ theorem TauCeti.isQuotientMap_prodMap_id_circleExp {X : Type*} [TopologicalSpace
 
 namespace AddCircle
 
+/-- For a nonzero period, every point of the unit circle has an additive representative. -/
+theorem surjective_toCircle {T : ℝ} (hT : T ≠ 0) : Function.Surjective (@toCircle T) := by
+  simpa only [Function.Surjective, homeomorphCircle_apply] using (homeomorphCircle hT).surjective
+
 /-- The inverse homeomorphism `AddCircle.homeomorphCircle.symm` carries `1 : Circle` to `0`. -/
 @[simp]
 theorem homeomorphCircle_symm_one {T : ℝ} (hT : T ≠ 0) :

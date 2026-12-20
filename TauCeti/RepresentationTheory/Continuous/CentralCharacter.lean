@@ -18,8 +18,9 @@ import TauCeti.RepresentationTheory.Continuous.Coinduced
 Let `π` be a continuous representation of a topological group `G` on `V`, let `Z` be a central
 subgroup of `G` and `c : Z →* R` a character. The vectors on which `Z` acts through `c` form the
 weight space `(π.restrict Z.subtype).toRepresentation.weightSpace c`. It is closed when `V` is
-Hausdorff (`ContRepresentation.isClosed_weightSpace`), and, `Z` being central, it is stable under
-`G`. So `G` acts on it continuously: `ContRepresentation.centralWeightSubrepresentation`.
+Hausdorff (`ContRepresentation.isClosed_toRepresentation_weightSpace`), and, `Z` being central,
+it is stable under `G`.
+So `G` acts on it continuously: `ContRepresentation.centralWeightSubrepresentation`.
 
 The main example is the space of continuous functions with a fixed central character. For a
 compact open subgroup `H` of a `p`-adic reductive group with centre `Z_H = H ∩ Z`, and a
@@ -69,7 +70,7 @@ used in the source, are not formalized here.
 
 ## Main results
 
-* `ContRepresentation.isClosed_weightSpace`: weight spaces are closed.
+* `ContRepresentation.isClosed_toRepresentation_weightSpace`: weight spaces are closed.
 * `ContRepresentation.invariants_eq_weightSpace_one`: the invariants are the weight space of the
   trivial character.
 * `ContRepresentation.mem_weightSpace_restrict_coind₁_trivial_iff`: membership in `C_δ(G, V)`.
@@ -100,7 +101,7 @@ variable {G : Type*} [Monoid G]
 
 /-- The vectors on which a continuous representation acts through a character form a closed
 subspace. -/
-theorem isClosed_weightSpace [T2Space V] [ContinuousConstSMul R V]
+theorem isClosed_toRepresentation_weightSpace [T2Space V] [ContinuousConstSMul R V]
     (π : ContRepresentation R G V) (c : G →* R) :
     IsClosed (π.toRepresentation.weightSpace c : Set V) := by
   have : (π.toRepresentation.weightSpace c : Set V) = ⋂ g, {v | π g v = c g • v} := by
