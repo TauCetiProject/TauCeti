@@ -103,15 +103,25 @@ noncomputable def diagonalFusionIso :
     exact (Comodule.Hom.externalTensorMap_toLinearMap f.1.hom f.2.hom).trans
       (tensorMap_toLinearMap f.1 f.2).symm
 
-/-- The forward natural comparison is the identity on every tensor-product module. -/
+/-- The forward component is the corresponding map of the fusion isomorphism. -/
 @[simp]
+theorem diagonalFusionIso_hom_app (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
+    (diagonalFusionIso R H).hom.app P = (diagonalFusion R H P.1 P.2).hom :=
+  (rfl)
+
+/-- The forward natural comparison is the identity on every tensor-product module. -/
 theorem diagonalFusionIso_hom_app_toLinearMap
     (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
     ((diagonalFusionIso R H).hom.app P).hom.toLinearMap = LinearMap.id :=
   diagonalFusion_hom_toLinearMap R H P.1 P.2
 
-/-- The inverse natural comparison is also the identity on every tensor-product module. -/
+/-- The inverse component is the corresponding map of the fusion isomorphism. -/
 @[simp]
+theorem diagonalFusionIso_inv_app (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
+    (diagonalFusionIso R H).inv.app P = (diagonalFusion R H P.1 P.2).inv :=
+  (rfl)
+
+/-- The inverse natural comparison is also the identity on every tensor-product module. -/
 theorem diagonalFusionIso_inv_app_toLinearMap
     (P : FGComoduleCat.{u, v, x} R H × FGComoduleCat.{u, v, x} R H) :
     ((diagonalFusionIso R H).inv.app P).hom.toLinearMap = LinearMap.id :=

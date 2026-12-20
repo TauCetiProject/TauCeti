@@ -24,10 +24,10 @@ namespace TauCeti.Comodule
 
 open TensorProduct
 
-universe u v x
+universe u v x y
 
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [Bialgebra R H]
-  {M N : Type x} [AddCommMonoid M] [Module R M] [Comodule R H M]
+  {M : Type x} {N : Type y} [AddCommMonoid M] [Module R M] [Comodule R H M]
   [AddCommMonoid N] [Module R N] [Comodule R H N]
 
 /-- The diagonal tensor coaction is the external tensor coaction followed by multiplication
