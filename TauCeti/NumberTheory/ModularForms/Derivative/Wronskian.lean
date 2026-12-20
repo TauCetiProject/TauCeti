@@ -97,18 +97,6 @@ theorem modularWronskian_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) (
     modularWronskian k F τ = (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
   (rfl)
 
-/-- The modular Wronskian of the empty family is the constant `1`. -/
-@[simp]
-theorem modularWronskian_fin_zero (k : ℤ) (F : Fin 0 → ℍ → ℂ) : modularWronskian k F = 1 := by
-  ext τ
-  simp [modularWronskian_apply]
-
-/-- The modular Wronskian of a single function is the function itself. -/
-@[simp]
-theorem modularWronskian_fin_one (k : ℤ) (F : Fin 1 → ℍ → ℂ) : modularWronskian k F = F 0 := by
-  ext τ
-  simp [modularWronskian_apply]
-
 /-- A constant change of the holomorphic family `F` by the matrix `P` multiplies its modular
 Wronskian by `det P`. In particular, up to a nonzero constant the modular Wronskian of the
 coordinates of a vector-valued function does not depend on the chosen basis. -/

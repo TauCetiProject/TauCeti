@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # Ordinary derivative coefficients of Serre iterates
@@ -15,7 +17,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 The changing-weight Serre iterates of a holomorphic function on the upper half-plane
 are triangular combinations of its ordinary complex derivatives. The coefficients
 are holomorphic and independent of the function. Their diagonal is `(2πi)⁻ʲ`, so they
-give the jet coordinate change for a modular covariant equation.
+give the invertible coordinate change from ordinary derivative jets to Serre jets.
 -/
 
 public noncomputable section
@@ -94,7 +96,7 @@ theorem mdifferentiable_serreOrdinaryCoeff (k : ℤ) (j m : ℕ) :
           (hmul (m + 1))).add (mdifferentiable_const.mul (ih m))
 
 /-- The highest ordinary derivative has the nonzero constant normalized coefficient. -/
-@[simp] theorem serreOrdinaryCoeff_diagonal (k : ℤ) (j : ℕ) :
+@[simp] theorem serreOrdinaryCoeff_self (k : ℤ) (j : ℕ) :
     serreOrdinaryCoeff k j j = fun _ ↦ ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ j := by
   induction j with
   | zero => rfl
@@ -188,5 +190,54 @@ theorem serreIter_eq_sum_range_ordinary (k : ℤ) (j n : ℕ) (f : ℍ → ℂ) 
     have hmj : j + 1 ≤ m := by simpa only [Finset.mem_range, not_lt] using hnot
     omega
   rw [congrFun (serreOrdinaryCoeff_eq_zero k hjm) τ, Pi.zero_apply, zero_mul]
+
+/-- The change from ordinary initial jets to covariant initial jets. -/
+def covariantJetMatrix (k : ℤ) (s : ℕ) (τ : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
+  fun i j ↦ serreOrdinaryCoeff k i j τ
+
+/-- Entries of the ordinary-to-covariant jet matrix. -/
+@[simp] theorem covariantJetMatrix_apply (k : ℤ) (s : ℕ) (τ : ℍ) (i j : Fin s) :
+    covariantJetMatrix k s τ i j = serreOrdinaryCoeff k i j τ :=
+  (rfl)
+
+/-- The determinant of the jet matrix is `∏ j, (2πi)⁻ʲ`, the product of its diagonal entries. -/
+theorem covariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
+    (covariantJetMatrix k s τ).det =
+      ∏ j : Fin s, ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (j : ℕ) := by
+  calc
+    _ = ∏ j : Fin s, covariantJetMatrix k s τ j j :=
+      Matrix.det_of_isLowerTriangular _ (fun i j hij ↦
+        congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from hij)) τ)
+    _ = _ := Finset.prod_congr rfl fun j _ ↦ congrFun (serreOrdinaryCoeff_self k j) τ
+
+/-- Covariant initial jets and ordinary initial jets have an invertible coordinate change. -/
+theorem covariantJetMatrix_det_ne_zero (k : ℤ) (s : ℕ) (τ : ℍ) :
+    (covariantJetMatrix k s τ).det ≠ 0 := by
+  rw [covariantJetMatrix_det]
+  exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦
+    pow_ne_zero _ (inv_ne_zero Complex.two_pi_I_ne_zero)
+
+/-- The exact linear equivalence from ordinary to covariant initial jets. -/
+def covariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) : (Fin s → ℂ) ≃ₗ[ℂ] (Fin s → ℂ) :=
+  Matrix.toLinearEquiv (Pi.basisFun ℂ (Fin s)) (covariantJetMatrix k s τ)
+    (isUnit_iff_ne_zero.mpr (covariantJetMatrix_det_ne_zero k s τ))
+
+/-- Application of the ordinary-to-covariant jet equivalence. -/
+@[simp] theorem covariantJetEquiv_apply (k : ℤ) (s : ℕ) (τ : ℍ) (v : Fin s → ℂ) :
+    covariantJetEquiv k s τ v = (covariantJetMatrix k s τ).mulVec v := by
+  rw [covariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
+    Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+
+/-- The triangular coordinate equivalence gives exactly the covariant initial jets. -/
+theorem covariantJetEquiv_apply_ordinaryJet (k : ℤ) (s : ℕ) (f : ℍ → ℂ) (τ : ℍ)
+    (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
+    covariantJetEquiv k s τ (fun m ↦ iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) =
+      fun (j : Fin s) ↦ serreIter k j f τ := by
+  rw [covariantJetEquiv_apply]
+  ext j
+  simp only [Matrix.mulVec, dotProduct, covariantJetMatrix_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun m ↦
+    serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) s]
+  exact (serreIter_eq_sum_range_ordinary k j s f τ j.isLt hf).symm
 
 end TauCeti

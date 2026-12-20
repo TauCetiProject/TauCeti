@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
-public import Mathlib.LinearAlgebra.Matrix.Block
-public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
 # Ordinary equations for Serre iterates
@@ -16,9 +15,9 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 A positive-order monic equation in the changing-weight Serre iterates becomes an ordinary
 linear equation on an open subset of the upper half-plane. The recursively computed ordinary
 coefficients have constant leading term `(2πi)⁻ˢ`. This file provides the coefficient expansion,
-the normalized `LinearEquation`, its solution characterization, and the linear equivalence
-from ordinary initial jets to covariant initial jets. No holomorphic extension outside the
-chosen open subset is required.
+the normalized `LinearEquation`, its solution characterization, and pointwise transport
+for complex representatives. No holomorphic extension outside the chosen open subset
+is required.
 -/
 
 public noncomputable section
@@ -58,7 +57,7 @@ theorem covariantOrdinaryCoeff_leading (k : ℤ) (s : ℕ) (b : Fin s → ℍ �
     intro j _
     rw [congrFun (serreOrdinaryCoeff_eq_zero k j.isLt) τ, Pi.zero_apply, mul_zero]
   simpa only [covariantOrdinaryCoeff, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, hsum,
-    add_zero] using congrFun (serreOrdinaryCoeff_diagonal k s) τ
+    add_zero] using congrFun (serreOrdinaryCoeff_self k s) τ
 
 /-- The ordinary leading coefficient is nonzero at every point of `ℍ`. -/
 theorem covariantOrdinaryCoeff_leading_ne_zero (k : ℤ) (s : ℕ)
@@ -132,52 +131,6 @@ def covariantOrdinaryEquation {U : TopologicalSpace.Opens ℂ} {s : ℕ}
   simp only [Function.comp_apply, Fin.val_castSucc, Fin.val_last]
   rw [congrFun (covariantOrdinaryCoeff_leading k s b) (ofComplex z)]
 
-/-- The change from ordinary initial jets to covariant initial jets. -/
-def covariantJetMatrix (k : ℤ) (s : ℕ) (τ : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
-  fun i j ↦ serreOrdinaryCoeff k i j τ
-
-/-- Entries of the ordinary-to-covariant jet matrix. -/
-@[simp] theorem covariantJetMatrix_apply (k : ℤ) (s : ℕ) (τ : ℍ) (i j : Fin s) :
-    covariantJetMatrix k s τ i j = serreOrdinaryCoeff k i j τ :=
-  (rfl)
-
-/-- The determinant of the jet matrix is `∏ j, (2πi)⁻ʲ`, the product of its diagonal entries. -/
-theorem covariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
-    (covariantJetMatrix k s τ).det =
-      ∏ j : Fin s, ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (j : ℕ) := by
-  calc
-    _ = ∏ j : Fin s, covariantJetMatrix k s τ j j :=
-      Matrix.det_of_isLowerTriangular _ (fun i j hij ↦
-        congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from hij)) τ)
-    _ = _ := Finset.prod_congr rfl fun j _ ↦ congrFun (serreOrdinaryCoeff_diagonal k j) τ
-
-/-- Covariant initial jets and ordinary initial jets have an invertible coordinate change. -/
-theorem covariantJetMatrix_det_ne_zero (k : ℤ) (s : ℕ) (τ : ℍ) :
-    (covariantJetMatrix k s τ).det ≠ 0 := by
-  rw [covariantJetMatrix_det]
-  exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦
-    pow_ne_zero _ (inv_ne_zero Complex.two_pi_I_ne_zero)
-
-/-- The exact linear equivalence from ordinary to covariant initial jets. -/
-def covariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) : (Fin s → ℂ) ≃ₗ[ℂ] (Fin s → ℂ) :=
-  Matrix.toLinearEquiv (Pi.basisFun ℂ (Fin s)) (covariantJetMatrix k s τ)
-    (isUnit_iff_ne_zero.mpr (covariantJetMatrix_det_ne_zero k s τ))
-
-/-- Application of the ordinary-to-covariant jet equivalence. -/
-@[simp] theorem covariantJetEquiv_apply (k : ℤ) (s : ℕ) (τ : ℍ) (v : Fin s → ℂ) :
-    covariantJetEquiv k s τ v = (covariantJetMatrix k s τ).mulVec v := by
-  rw [covariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
-    Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-
-private theorem analyticAt_comp_ofComplex_of_im_pos (y : ℂ → ℂ) {z : ℂ}
-    (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
-    AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) (ofComplex z : ℂ) ∧
-      ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y := by
-  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
-    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
-  have hf : AnalyticAt ℂ ((fun τ : ℍ ↦ y τ) ∘ ofComplex) z := hy.congr he.symm
-  exact ⟨by simpa only [ofComplex_apply_of_im_pos hz] using hf, he⟩
-
 /-- At a point with positive imaginary part, the ordinary expansion applies to an analytic
 complex germ restricted to the upper half-plane. -/
 theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℤ) (s : ℕ) (b : Fin s → ℍ → ℂ)
@@ -186,7 +139,9 @@ theorem serreIter_monic_sum_ofComplex_eq_sum (k : ℤ) (s : ℕ) (b : Fin s → 
       (ofComplex z) =
       ∑ m : Fin (s + 1), covariantOrdinaryCoeff k s b m (ofComplex z) *
         iteratedDeriv m y z := by
-  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_im_pos y hz hy
+  have hf := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos y hz hy
+  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
+    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
   have h := serreIter_monic_sum_eq_sum_ordinary k s b (fun τ ↦ y τ) (ofComplex z) hf
   rw [Fin.sum_univ_eq_sum_range (fun m ↦
     covariantOrdinaryCoeff k s b m (ofComplex z) * iteratedDeriv m y z) (s + 1)]
@@ -207,25 +162,15 @@ theorem isSolution_covariantOrdinaryEquation_iff {U : TopologicalSpace.Opens ℂ
   rw [serreIter_monic_sum_ofComplex_eq_sum k s b y (hU hz) (hy z hz)]
   rfl
 
-/-- The triangular coordinate equivalence gives exactly the covariant initial jets. -/
-theorem covariantJetEquiv_apply_ordinaryJet (k : ℤ) (s : ℕ) (f : ℍ → ℂ) (τ : ℍ)
-    (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
-    covariantJetEquiv k s τ (fun m ↦ iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) =
-      fun (j : Fin s) ↦ serreIter k j f τ := by
-  rw [covariantJetEquiv_apply]
-  ext j
-  simp only [Matrix.mulVec, dotProduct, covariantJetMatrix_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun m ↦
-    serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ)) s]
-  exact (serreIter_eq_sum_range_ordinary k j s f τ j.isLt hf).symm
-
 /-- For an analytic complex germ at a point with positive imaginary part, the coordinate
  equivalence records the covariant jets at that point. -/
 theorem covariantJetEquiv_apply_ofComplex (k : ℤ) (s : ℕ) (y : ℂ → ℂ)
     {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
     covariantJetEquiv k s (ofComplex z) (fun m ↦ iteratedDeriv m y z) =
       fun (j : Fin s) ↦ serreIter k j (fun τ ↦ y τ) (ofComplex z) := by
-  obtain ⟨hf, he⟩ := analyticAt_comp_ofComplex_of_im_pos y hz hy
+  have hf := TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos y hz hy
+  have he : ((fun τ : ℍ ↦ y τ) ∘ ofComplex) =ᶠ[𝓝 z] y :=
+    (eventuallyEq_coe_comp_ofComplex hz).fun_comp y
   simpa only [ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using
     covariantJetEquiv_apply_ordinaryJet k s (fun τ ↦ y τ) (ofComplex z) hf
 

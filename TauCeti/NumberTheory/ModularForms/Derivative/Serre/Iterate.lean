@@ -37,7 +37,7 @@ is the transformation law of a vector-valued modular form `F(γτ) = (cτ + d)^k
 * `TauCeti.mdifferentiable_serreIter`: iterates of holomorphic functions are holomorphic.
 * `TauCeti.serreIter_add`, `TauCeti.serreIter_smul`, `TauCeti.serreIter_sum`: linearity on
   holomorphic functions; scalar multiplication needs no holomorphy
-  (`TauCeti.serreDerivative_smul'`).
+  (by `deriv_const_smul_field`).
 * `TauCeti.serreIter_slash`: `(∂_k^[j] f) ∣[k + 2j] γ = ∂_k^[j] (f ∣[k] γ)` for
   `γ ∈ SL(2, ℤ)`.
 * `TauCeti.serreIter_slash_eq_sum`: if `F i ∣[k] γ = ∑ₗ A i l • F l`, then
@@ -114,35 +114,21 @@ theorem serreIter_add (hf : MDiff f) (hg : MDiff g) (k : ℤ) (j : ℕ) :
       Derivative.serreDerivative_add _ (mdifferentiable_serreIter hf k j)
         (mdifferentiable_serreIter hg k j)]
 
-/-- The normalized derivative `D` commutes with scalar multiplication. Unlike
-`Derivative.normalizedDerivOfComplex_smul`, no holomorphy is needed, since the derivative of
-`c • F` is `c` times the derivative of `F` even where `F` is not differentiable. -/
-@[simp]
-theorem normalizedDerivOfComplex_smul' (c : ℂ) (F : ℍ → ℂ) :
-    Derivative.normalizedDerivOfComplex (c • F) = c • Derivative.normalizedDerivOfComplex F := by
-  ext τ
-  have h : (c • F) ∘ ofComplex = fun z ↦ c * (F ∘ ofComplex) z := rfl
-  simp only [Derivative.normalizedDerivOfComplex, h, deriv_const_mul_field, Pi.smul_apply,
-    smul_eq_mul]
-  ring
-
-/-- The Serre derivative commutes with scalar multiplication. Unlike
-`Derivative.serreDerivative_smul`, no holomorphy is needed. -/
-theorem serreDerivative_smul' (k c : ℂ) (F : ℍ → ℂ) :
-    Derivative.serreDerivative k (c • F) = c • Derivative.serreDerivative k F := by
-  ext τ
-  simp only [Derivative.serreDerivative_apply, normalizedDerivOfComplex_smul', Pi.smul_apply,
-    smul_eq_mul]
-  ring
-
-/-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed, by
-`TauCeti.serreDerivative_smul'`. -/
+/-- Iterated Serre derivatives commute with scalar multiplication. No holomorphy is needed:
+the raw derivative commutes with complex scalar multiplication by `deriv_const_smul_field`. -/
 @[simp]
 theorem serreIter_smul (c : ℂ) (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k j (c • f) = c • serreIter k j f := by
   induction j with
   | zero => simp
-  | succ j ih => rw [serreIter_succ, serreIter_succ, ih, serreDerivative_smul']
+  | succ j ih =>
+    rw [serreIter_succ, serreIter_succ, ih]
+    ext τ
+    have hc : (c • serreIter k j f) ∘ ofComplex =
+        c • (serreIter k j f ∘ ofComplex) := rfl
+    simp only [Derivative.serreDerivative_apply, Derivative.normalizedDerivOfComplex,
+      hc, deriv_const_smul_field, Pi.smul_apply, smul_eq_mul]
+    ring
 
 @[simp]
 theorem serreIter_zero_fun (k : ℤ) (j : ℕ) : serreIter k j (0 : ℍ → ℂ) = 0 := by

@@ -5,24 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryEquation
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
 public import TauCeti.NumberTheory.ModularForms.Derivative.NormalizedWronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
 
 /-!
 # Normalized initial jets and Serre initial jets
 
 The ordinary-to-covariant matrix has diagonal `(2πi)⁻ʲ`. Rescaling its columns by
-`(2πi)ʲ` gives a unit triangular coordinate change from normalized derivatives
-to Serre derivatives, as required by MCDE §2.1. For an actual analytic family, the
-functions-by-rows Wronskian has the same determinant as its normalized ordinary counterpart.
-The transpose in that proof records the direction of this initial-jet coordinate change.
+`(2πi)ʲ` gives a unit triangular coordinate change that sends normalized derivative
+jets to changing-weight Serre jets. For an analytic family, its modular Wronskian
+equals the determinant of its normalized derivative jets and is `(2πi)⁻ᵉ` times
+its ordinary Wronskian, where `e = s(s - 1) / 2`.
 
 The normalization and determinant convention match Terry Gannon, The theory of
 vector-valued modular forms for the modular group, arXiv:1310.4458v1, printed p.7,
-§2.4, equation (15) and Lemma 2.2(a). The identities here concern local analytic families;
-no finite-image, nonzero-Wronskian or cusp hypothesis is added. Cusp behaviour is not treated.
+§2.4, equation (15) and Lemma 2.2(a). The identities concern analytic germs on `ℍ`.
 
-This proof was aided by Muse Spark and Codex.
+This work was aided by Muse Spark, Codex, Claude.
 -/
 
 public noncomputable section
@@ -52,9 +52,9 @@ theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
   simp only [congrFun (serreOrdinaryCoeff_eq_zero k h) τ, Pi.zero_apply, zero_mul]
 
 /-- Every diagonal entry of the normalized coordinate change equals one. -/
-@[simp] theorem normalizedCovariantJetMatrix_diagonal (k : ℤ) (s : ℕ) (τ : ℍ)
+@[simp] theorem normalizedCovariantJetMatrix_apply_eq (k : ℤ) (s : ℕ) (τ : ℍ)
     (i : Fin s) : normalizedCovariantJetMatrix k s τ i i = 1 := by
-  rw [normalizedCovariantJetMatrix_apply, congrFun (serreOrdinaryCoeff_diagonal k i) τ,
+  rw [normalizedCovariantJetMatrix_apply, congrFun (serreOrdinaryCoeff_self k i) τ,
     inv_pow, inv_mul_cancel₀ (pow_ne_zero _ Complex.two_pi_I_ne_zero)]
 
 /-- The normalized jet coordinate change has determinant one. -/
@@ -62,7 +62,7 @@ theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
     (normalizedCovariantJetMatrix k s τ).det = 1 := by
   rw [Matrix.det_of_isLowerTriangular _
     (fun i j h ↦ normalizedCovariantJetMatrix_eq_zero k s τ i j h)]
-  simp only [normalizedCovariantJetMatrix_diagonal, Finset.prod_const_one]
+  simp only [normalizedCovariantJetMatrix_apply_eq, Finset.prod_const_one]
 
 /-- The normalized-to-covariant initial jet coordinate equivalence. -/
 def normalizedCovariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) :
@@ -77,7 +77,7 @@ def normalizedCovariantJetEquiv (k : ℤ) (s : ℕ) (τ : ℍ) :
   rw [normalizedCovariantJetEquiv, Matrix.toLinearEquiv_apply, Matrix.toLin_eq_toLin',
     Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
-/-- For an actual analytic function, the unit triangular coordinate change takes normalized
+/-- For an analytic function, the unit triangular coordinate change takes normalized
 derivative initial data to the changing-weight Serre initial data. -/
 theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℤ) (s : ℕ)
     (f : ℍ → ℂ) (τ : ℍ) (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
@@ -94,33 +94,34 @@ theorem normalizedCovariantJetEquiv_apply_normalizedJet (k : ℤ) (s : ℕ)
   rw [hv, ← covariantJetEquiv_apply]
   exact covariantJetEquiv_apply_ordinaryJet k s f τ hf
 
-/-- The actual Serre and normalized ordinary Wronskian matrices have equal determinant.
+/-- The modular Wronskian equals the determinant of the normalized derivative jets.
 Only analyticity of each function at the evaluation point is required. -/
-theorem det_serreIter_eq_det_normalizedDeriv (k : ℤ) (s : ℕ) (F : Fin s → ℍ → ℂ)
-    (τ : ℍ) (hF : ∀ j, AnalyticAt ℂ (F j ∘ ofComplex) (τ : ℂ)) :
-    (Matrix.of fun i j : Fin s ↦ serreIter k j (F i) τ).det =
+theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex (k : ℤ) (s : ℕ)
+    (F : Fin s → ℍ → ℂ) (τ : ℍ) (hF : ∀ j, AnalyticAt ℂ (F j ∘ ofComplex) (τ : ℂ)) :
+    modularWronskian k F τ =
       (Matrix.of fun i j : Fin s ↦
         (Derivative.normalizedDerivOfComplex^[(j : ℕ)] (F i)) τ).det := by
-  have hmatrix : (Matrix.of fun i j : Fin s ↦ serreIter k i (F j) τ) =
+  rw [modularWronskian_apply]
+  have hmatrix : (Matrix.of fun i j : Fin s ↦ serreIter k j (F i) τ).transpose =
       normalizedCovariantJetMatrix k s τ *
-        (Matrix.of fun i j : Fin s ↦ (Derivative.normalizedDerivOfComplex^[(i : ℕ)] (F j)) τ) := by
+        (Matrix.of fun i j : Fin s ↦
+          (Derivative.normalizedDerivOfComplex^[(j : ℕ)] (F i)) τ).transpose := by
+    simp only [Matrix.transpose_of]
     ext i j
     have h := normalizedCovariantJetEquiv_apply_normalizedJet k s (F j) τ (hF j)
     rw [normalizedCovariantJetEquiv_apply] at h
     exact (congrFun h i).symm
-  change ((Matrix.of fun i j : Fin s ↦ serreIter k i (F j) τ).transpose).det =
-    ((Matrix.of fun i j : Fin s ↦
-      (Derivative.normalizedDerivOfComplex^[(i : ℕ)] (F j)) τ).transpose).det
-  rw [Matrix.det_transpose, Matrix.det_transpose, hmatrix, Matrix.det_mul,
-    normalizedCovariantJetMatrix_det, one_mul]
+  rw [← Matrix.det_transpose (Matrix.of fun i j : Fin s ↦ serreIter k j (F i) τ),
+    hmatrix, Matrix.det_mul, normalizedCovariantJetMatrix_det, one_mul, Matrix.det_transpose]
 
-/-- The covariant Wronskian of an actual analytic family is the normalized ordinary one. -/
-theorem det_serreIter_eq_scaled_derivWronskian (k : ℤ) (s : ℕ) (F : Fin s → ℍ → ℂ)
+/-- The modular Wronskian of an analytic family is `(2πi)⁻ᵉ` times the ordinary Wronskian
+of the complex representatives `F i ∘ ofComplex`, where `e = s(s - 1) / 2`. -/
+theorem modularWronskian_eq_scaled_derivWronskian (k : ℤ) (s : ℕ) (F : Fin s → ℍ → ℂ)
     (τ : ℍ) (hF : ∀ j, AnalyticAt ℂ (F j ∘ ofComplex) (τ : ℂ)) :
-    (Matrix.of fun i j : Fin s ↦ serreIter k j (F i) τ).det =
+    modularWronskian k F τ =
       ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (s * (s - 1) / 2) *
         derivWronskian (fun i ↦ F i ∘ ofComplex) (τ : ℂ) := by
-  rw [det_serreIter_eq_det_normalizedDeriv k s F τ hF]
+  rw [modularWronskian_eq_det_iterate_normalizedDerivOfComplex k s F τ hF]
   exact det_iterate_normalizedDerivOfComplex F τ
 
 end TauCeti
