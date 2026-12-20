@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Group.End
 public import TauCeti.GroupTheory.GroupAction.PeripheralSurjection.Extension
 public import TauCeti.Topology.Algebra.Group.PeripheralSurjection.Basic
 public import TauCeti.Topology.LocallyConstant.Compact
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Extending the action on continuous peripheral surjections
@@ -48,14 +48,12 @@ variable {d : Set N} (hd : ∀ δ : Δ, Set.MapsTo (MulAut.conjNormal δ) d d)
 @[simp↓]
 theorem continuous_overgroupPerm_iff (δ : Δ) (ψ : PeripheralSurjection d G) :
     Continuous (overgroupPerm hd δ ψ).hom ↔ Continuous ψ.hom := by
-  have aux (a : Δ) (φ : PeripheralSurjection d G) (h : Continuous φ.hom) :
-      Continuous (overgroupPerm hd a φ).hom := by
-    have hi : Continuous (N.inverseConjugationHom a) := (N.inverseConjugationHom a).continuous
-    apply (h.comp hi).congr
-    intro n
-    rw [Function.comp_apply, Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv,
-      hom_overgroupPerm_apply]
-  exact ⟨fun h ↦ by simpa using aux δ⁻¹ _ h, aux δ ψ⟩
+  have h : ⇑(overgroupPerm hd δ ψ).hom = ψ.hom ∘ ContinuousAut.conjNormal (N := N) δ⁻¹ := by
+    funext n
+    rw [hom_overgroupPerm_apply, Function.comp_apply, ← ContinuousAut.toMulAut_conjNormal,
+      ContinuousAut.coe_toMulAut]
+  rw [h]
+  exact (ContinuousAut.conjNormal (N := N) δ⁻¹).toHomeomorph.comp_continuous_iff'
 
 variable [ContinuousConstSMul (ConjAct G) G]
 

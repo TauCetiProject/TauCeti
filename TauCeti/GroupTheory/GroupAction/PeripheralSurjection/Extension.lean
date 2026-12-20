@@ -44,27 +44,18 @@ variable {d : Set N} (hd : ∀ δ : Δ, Set.MapsTo (MulAut.conjNormal δ) d d)
 /-- The overgroup acts by precomposition with inverse conjugation on the normal subgroup.
 This action is defined even if the target has nontrivial centre. -/
 def overgroupPerm : Δ →* Equiv.Perm (PeripheralSurjection d G) :=
-  MonoidHom.toHomPerm
-    { toFun := fun δ φ ↦
-        { hom := (MulAut.conjNormal δ : MulAut N) • φ.hom
-          surjective := φ.surjective.comp (MulAut.conjNormal δ).symm.surjective
-          map_ne_one := fun x hx ↦ by
-            rw [MonoidHom.mulAut_smul_apply, ← MulAut.inv_apply, ← map_inv]
-            exact φ.map_ne_one _ (hd δ⁻¹ hx) }
-      map_one' := by
-        funext φ
-        apply PeripheralSurjection.ext
-        -- The identity endofunction evaluates to its argument.
-        change (MulAut.conjNormal (1 : Δ) : MulAut N) • φ.hom = φ.hom
-        simp
-      map_mul' := by
-        intro δ ε
-        funext φ
-        apply PeripheralSurjection.ext
-        -- Multiplication of endofunctions is composition.
-        change (MulAut.conjNormal (δ * ε) : MulAut N) • φ.hom =
-          (MulAut.conjNormal δ : MulAut N) • (MulAut.conjNormal ε : MulAut N) • φ.hom
-        rw [map_mul, mul_smul] }
+  letI := MulAction.compHom (N →* G) (MulAut.conjNormal : Δ →* MulAut N)
+  letI : SMul Δ (PeripheralSurjection d G) :=
+    ⟨fun δ φ ↦
+      { hom := δ • φ.hom
+        surjective := φ.surjective.comp (MulAut.conjNormal δ).symm.surjective
+        map_ne_one := fun x hx ↦ by
+          rw [MulAction.compHom_smul_def, MonoidHom.mulAut_smul_apply, ← MulAut.inv_apply,
+            ← map_inv]
+          exact φ.map_ne_one _ (hd δ⁻¹ hx) }⟩
+  letI : MulAction Δ (PeripheralSurjection d G) :=
+    Function.Injective.mulAction hom (fun _ _ ↦ PeripheralSurjection.ext) (fun _ _ ↦ rfl)
+  MulAction.toPermHom Δ _
 
 /-- The underlying homomorphism transforms by the source automorphism action. -/
 @[simp]
