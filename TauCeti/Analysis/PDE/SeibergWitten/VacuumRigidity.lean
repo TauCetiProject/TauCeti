@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.ChernIdentity
 public import TauCeti.Analysis.PDE.SeibergWitten.L2Bounds
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.ContinuousMap

@@ -108,27 +108,6 @@ private theorem mul_mul_le_div_mul_sq_add_div_mul_sq {b s : ℝ} (hr : 0 < r) :
     ring
   linarith
 
-/-- If `0 ≤ f`, `0 ≤ h` and `f + h ≤ G` almost everywhere with `G` integrable, then
-`∫ f + ∫ h ≤ ∫ G`; no integrability of `f` or `h` is needed, since a non-integrable one has
-integral zero. -/
-private theorem integral_add_integral_le_of_ae_add_le {f h G : X → ℝ} (hf : 0 ≤ᵐ[μ] f)
-    (hh : 0 ≤ᵐ[μ] h) (hG : Integrable G μ) (hle : ∀ᵐ x ∂μ, f x + h x ≤ G x) :
-    ∫ x, f x ∂μ + ∫ x, h x ∂μ ≤ ∫ x, G x ∂μ := by
-  by_cases hfi : Integrable f μ
-  · by_cases hhi : Integrable h μ
-    · rw [← integral_add hfi hhi]
-      exact integral_mono_ae (hfi.add hhi) hG hle
-    · rw [integral_undef hhi, add_zero]
-      refine integral_mono_of_nonneg hf hG ?_
-      filter_upwards [hh, hle] with x h₁ h₂
-      simp only [Pi.zero_apply] at h₁
-      linarith
-  · rw [integral_undef hfi, zero_add]
-    refine integral_mono_of_nonneg hh hG ?_
-    filter_upwards [hf, hle] with x h₁ h₂
-    simp only [Pi.zero_apply] at h₁
-    linarith
-
 /-- The pointwise form of the `β` bound: the cross term of the projected Weitzenböck inequality
 is split between the potential and the derivative of `α`. Here `a`, `b`, `da`, `db` stand for the
 values of `|α|`, `|β|`, `|∇_a α|`, `|∇β|`, and `g` for that of `Δ|β|²`. -/
