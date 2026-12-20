@@ -12,15 +12,16 @@ public import TauCeti.Algebra.Vertex.Transport
 /-! # Transport of every graded vertex mode
 
 The linear equivalence maps the internal weight spaces. The transported formal
-vertex algebra retains both the weight shift and vanishing of every integer mode.
+vertex algebra retains the prescribed weight shifts of integer modes; modes vanish
+when their resulting output weight is negative.
 No conformal state, finite-dimensionality or characteristic assumption is required.
 -/
 public section
 noncomputable section
 open scoped VertexOperator
 namespace TauCeti.GradedFormalVertexAxioms
-variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  [AddCommGroup W] [Module R W]
+variable {R V W X : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X]
 
 /-- Push all homogeneous spaces and the genuine vertex structure to an equivalent carrier. -/
 def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
@@ -56,4 +57,27 @@ def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
 @[simp] theorem transport_grading (A : GradedFormalVertexAxioms R V)
     (e : V ≃ₗ[R] W) (p : ℕ) :
     (A.transport e).grading p = (A.grading p).map e.toLinearMap := (rfl)
+
+/-- Identity coordinates preserve the complete graded formal vertex algebra. -/
+@[simp] theorem transport_refl (A : GradedFormalVertexAxioms R V) :
+    A.transport (LinearEquiv.refl R V) = A := by
+  apply GradedFormalVertexAxioms.ext
+  · exact A.toFormalVertexAxioms.transport_refl
+  · funext p
+    simp only [transport_grading, LinearEquiv.refl_toLinearMap, Submodule.map_id]
+
+/-- Consecutive coordinate changes compose on the full bundle and all weight spaces. -/
+theorem transport_trans (A : GradedFormalVertexAxioms R V)
+    (e : V ≃ₗ[R] W) (f : W ≃ₗ[R] X) :
+    (A.transport e).transport f = A.transport (e.trans f) := by
+  apply GradedFormalVertexAxioms.ext
+  · exact A.toFormalVertexAxioms.transport_trans e f
+  · funext p
+    simp only [transport_grading]
+    exact (Submodule.map_comp e.toLinearMap f.toLinearMap (A.grading p)).symm
+
+/-- A coordinate change followed by its inverse restores the entire graded bundle. -/
+@[simp] theorem transport_symm (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
+    (A.transport e).transport e.symm = A := by
+  rw [transport_trans, e.self_trans_symm, transport_refl]
 end TauCeti.GradedFormalVertexAxioms

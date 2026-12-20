@@ -295,38 +295,47 @@ theorem eq_of_ncoeff_apply_vacuum_eq
   have e := hl.ncoeff_apply_ncoeff_apply_eq_zero hz n (-1)
   rw [hc] at e
   simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
+end VertexOperator
 
+namespace LinearEquiv
 
-section Transport
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 variable {W : Type*} [AddCommGroup W] [Module R W]
 
 /-- Conjugate a field by a linear equivalence, preserving all integer modes.
 The existing Hahn-series map preserves the support bound coefficientwise. -/
-def transport (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] VertexOperator R W :=
+def conjVertexOperator (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] VertexOperator R W :=
   LinearMap.compRight R e.toLinearMap.hahnModuleMap.toLinearMap ∘ₗ
     LinearMap.lcomp R (HahnModule ℤ R V) e.symm.toLinearMap
 
 /-- Every normalized coefficient is the conjugate endomorphism. -/
-@[simp] theorem ncoeff_transport (e : V ≃ₗ[R] W) (A : VertexOperator R V) (n : ℤ) :
-    (transport e A)[[n]] = e.conjAlgEquiv R (A[[n]]) := by
+@[simp] theorem ncoeff_conjVertexOperator (e : V ≃ₗ[R] W) (A : VertexOperator R V) (n : ℤ) :
+    (conjVertexOperator e A)[[n]] = e.conjAlgEquiv R (A[[n]]) := by
   apply LinearMap.ext
   intro w
-  simp only [ncoeff_apply, HVertexOperator.coeff_apply_apply, transport,
+  simp only [ncoeff_apply, HVertexOperator.coeff_apply_apply, conjVertexOperator,
     LinearMap.comp_apply, LinearMap.compRight_apply, LinearMap.lcomp_apply,
     LinearEquiv.conjAlgEquiv_apply, LinearEquiv.coe_toLinearMap]
   exact LinearMap.coeff_hahnModuleMap e.toLinearMap (A (e.symm w)) (-n - 1)
 
-/-- Conjugation preserves the exact locality order for all integer coefficients. -/
+end LinearEquiv
+
+namespace VertexOperator
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W]
+
+/-- Conjugation preserves any supplied locality bound `N`. -/
 theorem IsLocalOfOrder.transport {A B : VertexOperator R V} {N : ℕ}
     (h : A.IsLocalOfOrder B N) (e : V ≃ₗ[R] W) :
-    (transport e A).IsLocalOfOrder (transport e B) N := by
+    (e.conjVertexOperator A).IsLocalOfOrder (e.conjVertexOperator B) N := by
   rw [VertexOperator.isLocalOfOrder_iff]
   intro m n
   have hmap := congrArg (e.conjAlgEquiv R) ((VertexOperator.isLocalOfOrder_iff.mp h) m n)
-  simpa only [ncoeff_transport, map_sum, map_nsmul, map_zsmul, map_sub,
+  simpa only [LinearEquiv.ncoeff_conjVertexOperator, map_sum, map_nsmul, map_zsmul, map_sub,
     map_mul, map_zero] using hmap
-
-end Transport
 
 end VertexOperator

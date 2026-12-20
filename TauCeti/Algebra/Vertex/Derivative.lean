@@ -198,18 +198,21 @@ theorem iterate_derivative (h : A.IsLocalOfOrder B N) (k l : ℕ) :
   exact ((h.iterate_derivative_left k).symm.iterate_derivative_left l).symm
 
 end IsLocalOfOrder
+end VertexOperator
 
-section Transport
+namespace LinearEquiv
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 variable {W : Type*} [AddCommGroup W] [Module R W]
 
 /-- Field transport commutes with formal differentiation. -/
-@[simp] theorem transport_derivative (e : V ≃ₗ[R] W) (A : VertexOperator R V) :
-    transport e (derivative A) = derivative (transport e A) := by
+@[simp] theorem conjVertexOperator_derivative (e : V ≃ₗ[R] W) (A : VertexOperator R V) :
+    conjVertexOperator e (derivative A) = derivative (conjVertexOperator e A) := by
   apply ext_ncoeff
   intro n
-  simp only [ncoeff_transport, ncoeff_derivative, map_zsmul]
+  simp only [ncoeff_conjVertexOperator, ncoeff_derivative, map_zsmul]
 
-end Transport
-
-end VertexOperator
+end LinearEquiv

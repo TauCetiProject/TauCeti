@@ -24,7 +24,7 @@ namespace TauCeti.FormalVertexAxioms
 /-- Push a formal vertex algebra to a linearly equivalent module. -/
 def transport (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
     TauCeti.FormalVertexAxioms R W where
-  field := VertexOperator.transport e ∘ₗ A.field ∘ₗ e.symm.toLinearMap
+  field := e.conjVertexOperator ∘ₗ A.field ∘ₗ e.symm.toLinearMap
   vacuum := e A.vacuum
   translation := e.conjAlgEquiv R A.translation
   translation_vacuum := by
@@ -32,24 +32,24 @@ def transport (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
       LinearEquiv.coe_toLinearMap, e.symm_apply_apply, A.translation_vacuum, map_zero]
   ncoeff_field_vacuum n := by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      e.symm_apply_apply, VertexOperator.ncoeff_transport, A.ncoeff_field_vacuum]
+      e.symm_apply_apply, LinearEquiv.ncoeff_conjVertexOperator, A.ncoeff_field_vacuum]
     split_ifs <;> simp only [map_one, map_zero]
   ncoeff_field_apply_vacuum_of_nonneg a n hn := by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      VertexOperator.ncoeff_transport, LinearEquiv.conjAlgEquiv_apply,
+      LinearEquiv.ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply,
       e.symm_apply_apply, A.ncoeff_field_apply_vacuum_of_nonneg _ n hn, map_zero]
   ncoeff_neg_one_field_apply_vacuum a := by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      VertexOperator.ncoeff_transport, LinearEquiv.conjAlgEquiv_apply,
+      LinearEquiv.ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply,
       e.symm_apply_apply, A.ncoeff_neg_one_field_apply_vacuum, e.apply_symm_apply]
   field_translation a := by
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.conjAlgEquiv_apply, e.symm_apply_apply,
-      A.field_translation, VertexOperator.transport_derivative]
+      A.field_translation, LinearEquiv.conjVertexOperator_derivative]
   lie_translation_ncoeff a n := by
     have h := congrArg (e.conjAlgEquiv R) (A.lie_translation_ncoeff (e.symm a) n)
     simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      VertexOperator.ncoeff_transport, Ring.lie_def, map_sub, map_mul,
+      LinearEquiv.ncoeff_conjVertexOperator, Ring.lie_def, map_sub, map_mul,
       VertexOperator.ncoeff_derivative, map_zsmul] using h
   exists_isLocalOfOrder a b := by
     obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder (e.symm a) (e.symm b)
@@ -57,7 +57,7 @@ def transport (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
 
 /-- The complete transported state-field map is conjugated by the supplied equivalence. -/
 @[simp] theorem transport_field (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
-    (A.transport e).field = VertexOperator.transport e ∘ₗ A.field ∘ₗ e.symm.toLinearMap := (rfl)
+    (A.transport e).field = e.conjVertexOperator ∘ₗ A.field ∘ₗ e.symm.toLinearMap := (rfl)
 
 /-- The transported vacuum is the image of the genuine original vacuum. -/
 @[simp] theorem transport_vacuum (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
@@ -75,16 +75,20 @@ theorem ncoeff_transport_field_apply (A : TauCeti.FormalVertexAxioms R V)
     (((A.transport e).field a)[[n]]) b =
       e (((A.field (e.symm a))[[n]]) (e.symm b)) := by
   simp only [transport_field, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    VertexOperator.ncoeff_transport, LinearEquiv.conjAlgEquiv_apply]
+    LinearEquiv.ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply]
 
 /-- The original linear equivalence becomes an equivalence of formal vertex algebras. -/
 def transportEquiv (A : TauCeti.FormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
     A.Equiv (A.transport e) where
   toLinearEquiv := e
-  map_vacuum' := rfl
+  map_vacuum' := (transport_vacuum A e).symm
   map_ncoeff_field_apply' a b n := by
     simpa only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, e.symm_apply_apply] using
       (ncoeff_transport_field_apply A e (e a) (e b) n).symm
+
+/-- The transported equivalence acts by the supplied change of coordinates. -/
+@[simp] theorem transportEquiv_apply (A : TauCeti.FormalVertexAxioms R V)
+    (e : V ≃ₗ[R] W) (v : V) : A.transportEquiv e v = e v := (rfl)
 
 /-- The transported equivalence has exactly the supplied underlying linear equivalence. -/
 @[simp] theorem toLinearEquiv_transportEquiv (A : TauCeti.FormalVertexAxioms R V)
@@ -116,4 +120,9 @@ theorem transport_trans (A : TauCeti.FormalVertexAxioms R V)
   intro b
   simp only [TauCeti.FormalVertexAxioms.ncoeff_transport_field_apply,
     LinearEquiv.symm_trans_apply, LinearEquiv.trans_apply]
+
+/-- Changing coordinates and then returning preserves the entire formal vertex algebra. -/
+@[simp] theorem transport_symm (A : TauCeti.FormalVertexAxioms R V)
+    (e : V ≃ₗ[R] W) : (A.transport e).transport e.symm = A := by
+  rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
 end TauCeti.FormalVertexAxioms

@@ -280,11 +280,8 @@ theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : 
       (univ ×ˢ (extChartAt I α).target)) :
     ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (q.endSign * z.2))
       (univ ×ˢ (extChartAt I α).target) :=
-  (hJ.comp (((contDiff_fst.comp contDiff_fst).prodMk
-    (contDiff_const.mul (contDiff_snd.comp contDiff_fst))).prodMk contDiff_snd).contDiffOn
-    (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
-      almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2)
-        (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
+  contDiffOn_almostComplexInChartAt_comp (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) hJ
+    (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
 namespace IsNondegenerate
 

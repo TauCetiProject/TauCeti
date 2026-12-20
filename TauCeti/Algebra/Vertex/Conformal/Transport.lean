@@ -28,7 +28,7 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
   isInternal_grading := A.isInternal_grading.map_linearEquiv e
   finiteDimensional_grading d := by
     let := A.finiteDimensional_grading d
-    exact (Submodule.equivMapOfInjective e.toLinearMap e.injective (A.grading d)).finiteDimensional
+    infer_instance
   vacuum_mem_grading_zero :=
     ⟨A.vacuum, A.vacuum_mem_grading_zero,
       (FormalVertexAxioms.transport_vacuum A.toFormalVertexAxioms e).symm⟩
@@ -45,13 +45,12 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
   conformalVector_mem_grading_two := ⟨_, A.conformalVector_mem_grading_two, rfl⟩
   centralCharge := A.centralCharge
   centralCharge_eq_zero_of_subsingleton hW := by
-    apply A.centralCharge_eq_zero_of_subsingleton
-    exact ⟨fun x y ↦ e.injective (@Subsingleton.elim W hW (e x) (e y))⟩
+    exact A.centralCharge_eq_zero_of_subsingleton (e.toEquiv.subsingleton_congr.mpr hW)
   virasoro m n := by
     have h := congrArg (e.conjAlgEquiv K) (A.virasoro m n)
     simpa only [FormalVertexAxioms.ncoeff_transport_field_apply,
       FormalVertexAxioms.transport_field, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      e.symm_apply_apply, VertexOperator.ncoeff_transport, Ring.lie_def,
+      e.symm_apply_apply, LinearEquiv.ncoeff_conjVertexOperator, Ring.lie_def,
       map_sub, map_mul, map_add, map_smul, map_one, map_zero, apply_ite] using h
   ncoeff_one_field_conformalVector_apply := by
     intro d v hv
@@ -60,12 +59,12 @@ def transport (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
       LinearEquiv.coe_toLinearMap, e.symm_apply_apply,
       A.ncoeff_one_field_conformalVector_apply ha, map_smul]
   field_ncoeff_zero_field_conformalVector_apply v := by
-    have h := congrArg (VertexOperator.transport e)
+    have h := congrArg (e.conjVertexOperator)
       (A.field_ncoeff_zero_field_conformalVector_apply (e.symm v))
     simpa only [FormalVertexAxioms.transport_field, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, VertexOperator.ncoeff_transport,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.ncoeff_conjVertexOperator,
       LinearEquiv.conjAlgEquiv_apply, e.symm_apply_apply,
-      VertexOperator.transport_derivative] using h
+      LinearEquiv.conjVertexOperator_derivative] using h
   grading_bounded_below := by
     obtain ⟨N, hN⟩ := A.grading_bounded_below
     exact ⟨N, fun d hd ↦ by rw [hN d hd, Submodule.map_bot]⟩
