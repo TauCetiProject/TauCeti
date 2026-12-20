@@ -96,8 +96,8 @@ theorem pseudocharacterMonoidAlgebraEquiv_symm_apply {d : ℕ}
 /-- **Change of coefficients.** If the linear extension of `τ` to `A[Γ]` is a pseudocharacter, then
 the linear extension of `f ∘ τ` to `B[Γ]` is a pseudocharacter, for a ring homomorphism
 `f : A → B`. -/
-theorem IsPseudocharacter.basis_constr_comp {B : Type*} [CommRing B] (f : A →+* B) {τ : Γ → A}
-    {d : ℕ} (h : IsPseudocharacter ((basis Γ A).constr A τ) d) :
+theorem IsPseudocharacter.basis_constr_comp {B : Type*} [CommRing B] {τ : Γ → A} {d : ℕ}
+    (h : IsPseudocharacter ((basis Γ A).constr A τ) d) (f : A →+* B) :
     IsPseudocharacter ((basis Γ B).constr B (f ∘ τ)) d := by
   rw [LinearMap.isPseudocharacter_monoidAlgebra_iff] at h ⊢
   simp only [← basis_apply, Module.Basis.constr_basis] at h ⊢

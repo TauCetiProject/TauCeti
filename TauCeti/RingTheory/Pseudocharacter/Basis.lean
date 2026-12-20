@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Multilinear.Basis
 public import TauCeti.RingTheory.Pseudocharacter.Basic
 import Mathlib.LinearAlgebra.BilinearForm.Properties
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # The identities of a pseudocharacter on a basis
@@ -43,14 +44,13 @@ variable {A R : Type*} [CommRing A] [Semiring R] [Algebra A R]
 private theorem isLinearMap_map_cycleProduct_update (T : R →ₗ[A] A) {n : ℕ} {σ : Perm (Fin n)}
     (x : Fin n → R) {c i : Fin n} (h : σ.SameCycle c i) :
     IsLinearMap A fun a ↦ T (σ.cycleProduct (update x i a) c) := by
+  let e := σ.cycleIterateEquiv c
+    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts c))
   let g : Fin (minimalPeriod σ c) → Fin n := fun k ↦ (σ ^ (k : ℕ)) c
-  have hg : Injective g := fun j k hjk ↦ Fin.ext <|
-    iterate_injOn_Iio_minimalPeriod j.isLt k.isLt (by simpa [g, Perm.iterate_eq_pow] using hjk)
-  obtain ⟨k, rfl⟩ : ∃ k, g k = i := by
-    obtain ⟨m, -, rfl⟩ := h.exists_pow_eq'
-    refine ⟨⟨m % minimalPeriod σ c,
-      Nat.mod_lt _ (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts c))⟩, ?_⟩
-    simp only [g, ← Perm.iterate_eq_pow, iterate_mod_minimalPeriod_eq]
+  have hge (k) : g k = (e k).val := by rw [Perm.cycleIterateEquiv_apply_val, Perm.iterate_eq_pow]
+  have hg : Injective g := fun j k hjk ↦
+    e.injective (Subtype.ext ((hge j).symm.trans (hjk.trans (hge k))))
+  obtain ⟨k, rfl⟩ : ∃ k, g k = i := ⟨e.symm ⟨i, h⟩, by rw [hge, e.apply_symm_apply]⟩
   convert (T.comp ((MultilinearMap.mkPiAlgebraFin A (minimalPeriod σ c) R).toLinearMap
     (x ∘ g) k)).isLinear using 2 with a
   rw [LinearMap.comp_apply, MultilinearMap.toLinearMap_apply, MultilinearMap.mkPiAlgebraFin_apply,
