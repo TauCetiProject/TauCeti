@@ -133,7 +133,7 @@ noncomputable def typeABoxTensorAssoc :
 
 /-- `(M ⊠_I P) ⊠_I N ≃ M ⊠_I (P ⊠_I N)` restricts a row vector to the generators of `P ⊠_I N`. -/
 @[simp]
-theorem coe_typeABoxTensorAssoc (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hM)) :
+theorem coe_typeABoxTensorAssoc_apply (φ : N.typeABoxTensor (P.typeABoxTensorModule hMm hιB hM)) :
     (typeABoxTensorAssoc hMm hιB hM hPu hP hιA hdB h φ :
         {p : Y × X // idemA p.1 = N.idem p.2} → M) =
       fun p => ((φ : X → P.typeABoxTensor Mm) p.val.2 : Y → M) p.val.1 :=
@@ -189,8 +189,8 @@ theorem typeABoxTensorAssoc_typeABoxTensorDifferential (hιA' : ∀ t, dA (ιA t
       simp only [Submodule.subtype_apply, coe_typeABoxTensorModule_act_apply, typeABoxModule_act])
     (fun n hn => (hK n hn).2) (fun n hn => (hK n hn).1) φ z
   simp only [Submodule.subtype_apply] at hc
-  rw [coe_typeABoxTensorAssoc, TypeDStructure.coe_typeABoxTensorDifferential_apply,
-    TypeDStructure.coe_typeABoxTensorDifferential_apply, coe_typeABoxTensorAssoc]
+  rw [coe_typeABoxTensorAssoc_apply, TypeDStructure.coe_typeABoxTensorDifferential_apply,
+    TypeDStructure.coe_typeABoxTensorDifferential_apply, coe_typeABoxTensorAssoc_apply]
   dsimp only
   rw [← hc, P.typeABoxDifferential_typeABoxModule N Mm hdB hM h, boxTensorTypeD_eq_restrict]
   -- On the right, `P ⊠_I N` is the restriction of `P ⊠ N` to the matching generators, and the row
