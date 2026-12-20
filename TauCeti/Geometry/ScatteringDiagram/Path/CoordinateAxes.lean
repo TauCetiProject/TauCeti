@@ -166,7 +166,7 @@ theorem admissibleSegment_coordinateAxesComplex_of_mul_pos
     (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)
   rw [singularSupport_coordinateAxesComplex, disjoint_singleton_right, segment_eq_image_lineMap]
   rintro ⟨t, ht, h0⟩
-  exact (axisRow j).toLinearMap.toAffineMap.lineMap_ne_zero_of_mul_pos hxy ht
+  exact (axisRow j).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hxy ht
     (by rw [h0]; exact map_zero (axisRow j))
 
 /-- The top edge of the counterclockwise square. -/

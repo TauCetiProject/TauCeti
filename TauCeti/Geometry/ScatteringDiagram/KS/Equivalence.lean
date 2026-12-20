@@ -121,6 +121,6 @@ theorem IsConsistent.equivalent_iff_transport_eq (hD : D.IsConsistent) (hD' : D'
         x.val = x'.val → y.val = y'.val → hD.transport x y = hD'.transport x' y' := by
   have h := FiniteWallDiagram.IsConsistent.equivalent_iff_transport_eq
     (D.isConsistent_iff_toFiniteWallDiagram.mp hD) (D'.isConsistent_iff_toFiniteWallDiagram.mp hD')
-  simpa only [Equivalent, IsConsistent.transport_eq] using h
+  simpa only [Equivalent, IsConsistent.transport_def] using h
 
 end TauCeti.KSComplex

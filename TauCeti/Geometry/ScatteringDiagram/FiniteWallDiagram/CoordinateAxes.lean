@@ -96,7 +96,7 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     have hjQ : coordinateAxesWallAxis h Q = j := by
       by_contra hne; have hz' := coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
       rw [Bool.eq_not.mpr hne] at hz'
-      exact (axisRow (!j)).toLinearMap.toAffineMap.lineMap_ne_zero_of_mul_pos hxy
+      exact (axisRow (!j)).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hxy
         ((mem_crossings _ _ _ _).mp hs).1 hz'
     have hzs := hjQ ▸ coordinateAxesWallAxis_spec h Q ((mem_crossings _ _ _ _).mp hs).2
     have hne : axisRow j x.val ≠ axisRow j y.val := by
@@ -159,7 +159,7 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
     have hopp : axisRow j u.val * axisRow j v.val < 0 :=
       (lt_or_gt_of_ne (mul_ne_zero (axisRow_val_ne_zero h u j)
         (axisRow_val_ne_zero h v j))).resolve_right fun hpos =>
-        (axisRow j).toLinearMap.toAffineMap.lineMap_ne_zero_of_mul_pos hpos
+        (axisRow j).toLinearMap.toAffineMap.apply_lineMap_ne_zero_of_mul_pos hpos
           ((mem_crossings _ _ _ _).mp ht).1
           (hj ▸ coordinateAxesWallAxis_spec h P ((mem_crossings _ _ _ _).mp ht).2)
     have hsame := axisFactor_eq_of_mul_pos a b hkeep

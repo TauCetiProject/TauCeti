@@ -185,7 +185,7 @@ def IsConsistent.transport (x y : WallComplement (fun P : C.walls => (P : Set V)
     BCHGroup (d.truncatedLie ℒ k) :=
   FiniteWallDiagram.IsConsistent.transport (D := D.toFiniteWallDiagram) hD x y
 
-theorem IsConsistent.transport_eq (x y : WallComplement (fun P : C.walls => (P : Set V))) :
+theorem IsConsistent.transport_def (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     hD.transport x y = (D.isConsistent_iff_toFiniteWallDiagram.mp hD).transport x y := (rfl)
 
 /-- Every admissible path computes transport between its endpoints. -/
@@ -214,9 +214,8 @@ theorem IsConsistent.transport_symm : hD.transport y x = (hD.transport x y)⁻¹
     (hφ : ∀ S, (s.labelSubgroup d ℒ S k).map φ ≤ s.labelSubgroup d ℳ S l)
     (x y : WallComplement (fun P : C.walls => (P : Set V))) :
     (hD.mapLabels φ hφ).transport x y = φ (hD.transport x y) := by
-  obtain ⟨p⟩ := C.nonempty_admissiblePLPath x y
-  rw [← (hD.mapLabels φ hφ).pathProduct_eq_transport p, ← hD.pathProduct_eq_transport p,
-    pathProduct_mapLabels]
+  simp only [IsConsistent.transport_def, toFiniteWallDiagram_mapLabels]
+  exact FiniteWallDiagram.IsConsistent.transport_mapLabels (D := D.toFiniteWallDiagram) hD φ x y
 
 /-- Truncating a consistent complex projects transport by the BCH transition homomorphism. -/
 @[simp]

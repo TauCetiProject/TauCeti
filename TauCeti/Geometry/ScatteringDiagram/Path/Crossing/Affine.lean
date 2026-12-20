@@ -79,7 +79,7 @@ theorem crossingWord_mapPath_imagePrefunctor {x y : WallComplement (fun P : C.wa
       obtain ⟨P, rfl⟩ := (C.wallImageEquiv e).surjective Q
       have hcr : (C.wallImageEquiv e P, t) ∈ WallComplement.crossings ((C.imagePrefunctor e).obj u)
           ((C.imagePrefunctor e).obj v) ↔ (P, t) ∈ WallComplement.crossings u v := by
-        simp only [WallComplement.mem_crossings, imagePrefunctor_obj_val, wallImageEquiv_coe]
+        simp only [WallComplement.mem_crossings, imagePrefunctor_obj_val, wallImageEquiv_apply_coe]
         rw [← e.toAffineEquiv.apply_lineMap u.val v.val t, e.toAffineEquiv.injective.mem_set_image]
       exact hcr.trans ((List.mem_map_of_injective ((C.wallImageEquiv e).injective.prodMap
         Function.injective_id) (a := (P, t))).trans (C.mem_orderedCrossings a _)).symm |>.symm

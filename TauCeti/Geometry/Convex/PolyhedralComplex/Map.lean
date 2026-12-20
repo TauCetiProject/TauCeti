@@ -213,18 +213,18 @@ def wallImageEquiv : C.walls ≃ (C.image e).walls where
   left_inv P := Subtype.ext (e.symm_image_image _)
   right_inv Q := Subtype.ext (e.image_symm_image _)
 
-@[simp] theorem wallImageEquiv_coe (P : C.walls) :
+@[simp] theorem wallImageEquiv_apply_coe (P : C.walls) :
     ((C.wallImageEquiv e P : (C.image e).walls) : Set V') = e '' (P : Set V) := (rfl)
 
 /-- The inverse wall correspondence takes the preimage under the affine equivalence. -/
-@[simp] theorem wallImageEquiv_symm_coe (Q : (C.image e).walls) :
+@[simp] theorem wallImageEquiv_symm_apply_coe (Q : (C.image e).walls) :
     (((C.wallImageEquiv e).symm Q : C.walls) : Set V) = e.symm '' (Q : Set V') := (rfl)
 
 /-- The direction of a transported wall is the linear image of its original direction. -/
 theorem direction_affineSpan_wallImageEquiv (P : C.walls) :
     (affineSpan ℝ (C.wallImageEquiv e P : Set V')).direction =
       (affineSpan ℝ (P : Set V)).direction.map e.toAffineEquiv.linear.toLinearMap := by
-  rw [C.wallImageEquiv_coe]
+  rw [C.wallImageEquiv_apply_coe]
   have hmap := (affineSpan ℝ (P : Set V)).map_direction e.toAffineEquiv.toAffineMap
   rw [AffineSubspace.map_span] at hmap
   simpa only [AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap] using hmap

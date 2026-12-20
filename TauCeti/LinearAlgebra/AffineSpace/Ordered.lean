@@ -210,7 +210,7 @@ theorem sign_lineMap_eq_sign_right {a b t : k}
 
 /-- An affine function with the same strict sign at both endpoints stays nonzero
 throughout the closed segment. -/
-theorem lineMap_ne_zero_of_mul_pos {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
+theorem apply_lineMap_ne_zero_of_mul_pos {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
     (f : P →ᵃ[k] k) {v w : P} {t : k} (hvw : 0 < f v * f w) (ht : t ∈ Icc 0 1) :
     f (lineMap v w t) ≠ 0 := by
   rw [f.apply_lineMap, lineMap_apply_ring']
