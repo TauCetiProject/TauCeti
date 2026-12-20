@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 
@@ -16,7 +17,8 @@ counterpart of Mathlib's `Matrix.cons_eq_zero_iff` and `Matrix.cons_ne_zero_iff`
 (negating) a tuple `Fin.snoc p x` entrywise inverts (negates) both the initial tuple `p` and the
 appended last entry `x`. Prepending `1` (`0`) to the tuple `Pi.mulSingle i x` (`Pi.single i x`)
 gives `Pi.mulSingle i.succ x` (`Pi.single i.succ x`), the `Pi` counterpart of Mathlib's
-`Finsupp.cons_zero_single_eq_single_succ`.
+`Finsupp.cons_zero_single_eq_single_succ`. The map `Fin.mergeLast` multiplies the last two entries
+of a tuple.
 
 ## Main results
 
@@ -26,6 +28,8 @@ gives `Pi.mulSingle i.succ x` (`Pi.single i.succ x`), the `Pi` counterpart of Ma
 * `Fin.cons_one_mulSingle_eq_mulSingle_succ`, `Fin.cons_zero_single_eq_single_succ`: prepending
   `1` (`0`) to `Pi.mulSingle i x` (`Pi.single i x`) gives `Pi.mulSingle i.succ x`
   (`Pi.single i.succ x`).
+* `Fin.mergeLast`: the tuple with the product of the last two entries. `Fin.map_mergeLast`: a
+  multiplicative map commutes with it.
 -/
 
 public section
@@ -71,5 +75,33 @@ theorem cons_one_mulSingle_eq_mulSingle_succ [∀ j, One (α j)] (i : Fin n) (x 
   · obtain rfl | hki := eq_or_ne k i
     · simp
     · simp [Pi.mulSingle_eq_of_ne hki, Pi.mulSingle_eq_of_ne ((succ_injective n).ne hki)]
+
+section MergeLast
+
+variable {M N F : Type*} [Mul M]
+
+/-- The product of the last two entries of a tuple of `n + 2` elements, with the order
+`(γ₀, …, γₙ, γₙ₊₁) ↦ (γ₀, …, γₙ γₙ₊₁)`. -/
+def mergeLast (γ : Fin (n + 2) → M) : Fin (n + 1) → M :=
+  contractNth (last n).castSucc (· * ·) γ
+
+/-- The entries before the last one do not change. -/
+@[simp]
+theorem mergeLast_castSucc (γ : Fin (n + 2) → M) (i : Fin n) :
+    mergeLast γ i.castSucc = γ i.castSucc.castSucc :=
+  contractNth_apply_of_lt _ _ _ _ i.isLt
+
+/-- The last entry is the product of the last two entries. -/
+@[simp]
+theorem mergeLast_last (γ : Fin (n + 2) → M) :
+    mergeLast γ (last n) = γ (last n).castSucc * γ (last (n + 1)) := by
+  rw [mergeLast, contractNth_apply_of_eq _ _ _ _ rfl, succ_last]
+
+/-- A multiplicative map commutes with `Fin.mergeLast`. -/
+theorem map_mergeLast [Mul N] [FunLike F M N] [MulHomClass F M N] (φ : F) (γ : Fin (n + 2) → M)
+    (i : Fin (n + 1)) : φ (mergeLast γ i) = mergeLast (fun j ↦ φ (γ j)) i :=
+  congrFun (comp_contractNth (· * ·) (· * ·) (map_mul φ) _ γ) i
+
+end MergeLast
 
 end Fin
