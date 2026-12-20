@@ -574,7 +574,11 @@ theorem corestrictCofreeHom_bijective
     by
       funext t
       rw [corestrictCofreeHom_apply, LinearEquiv.trans_apply]
-      rfl
+      apply congrArg (TensorProduct.assoc R V W D).symm
+      induction t with
+      | add a b ha hb => simp only [map_add, ha, hb]
+      | tmul a b =>
+        rw [LinearMap.lTensor_tmul, LinearEquiv.lTensor_tmul, LinearEquiv.ofBijective_apply]
   rw [e]
   exact LinearEquiv.bijective _
 

@@ -25,27 +25,31 @@ attribute [local instance] TauCeti.Comodule.cofree
 
 namespace TauCeti.ComoduleCat
 
-universe u v w y
+universe u v w y z
 
 section
 
 variable {k : Type u} [CommSemiring k]
 variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 variable {D : Type w} [AddCommMonoid D] [Module k D] [Coalgebra k D]
-variable {W : Type v} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
+variable {W : Type z} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
 
-/-- The restriction of an injective is a retract of the target cofree comodule. -/
-noncomputable def corestrictRetractCofree
-    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
-    (V : ComoduleCat.{u, v, max v w y} k C) [Injective V] :
-    Retract ((corestrict f).obj V) (cofree k D (V ⊗[k] W)) := by
+/-- The coaction of an injective comodule splits over any commutative semiring. -/
+noncomputable def retractCofree (V : ComoduleCat.{u, v, max v y} k C) [Injective V] :
+    Retract V (cofree k C V) := by
   let η : V ⟶ cofree k C V :=
     ofHom (R := k) (C := C) (Comodule.Hom.cofreeUnit (R := k) (C := C) V)
   have : Mono η := ConcreteCategory.mono_of_injective η
     (Comodule.coact_injective (R := k) (C := C) (M := V))
-  let r : Retract V (cofree k C V) :=
-    ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
-  let F := corestrict.{u, v, w, max v w y} f
+  exact ⟨η, Injective.factorThru (𝟙 V) η, Injective.comp_factorThru _ _⟩
+
+/-- The restriction of an injective is a retract of the target cofree comodule. -/
+noncomputable def corestrictRetractCofree
+    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
+    (V : ComoduleCat.{u, v, max v w y z} k C) [Injective V] :
+    Retract ((corestrict f).obj V) (cofree k D (V ⊗[k] W)) := by
+  let r := retractCofree.{u, v, max w y z} V
+  let F := corestrict.{u, v, w, max v w y z} f
   letI := Comodule.Corestrict (M := V ⊗[k] C) f
   let φ : F.obj (cofree k C V) ⟶ cofree k D (V ⊗[k] W) :=
     ofHom (R := k) (C := D) (Comodule.corestrictCofreeHom V f g)
@@ -57,13 +61,18 @@ end
 
 variable {k : Type u} [CommRing k]
 variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
-variable {W : Type v} [AddCommMonoid W] [Module k W] {g : C →ₗ[k] W}
+variable {W : Type z} [AddCommMonoid W] [Module k W] {g : C →ₗ[k] W}
 variable {D' : Type w} [AddCommMonoid D'] [Module k D'] [Coalgebra k D'] {f' : C →ₗc[k] D'}
+
+-- Keep the universe of the module explicit when applying the cofree instance.
+private theorem injective_cofree [Module.Flat k D']
+    (N : ModuleCat.{max w y} k) [Injective N] : Injective (cofree k D' N) :=
+  inferInstance
 
 /-- Restriction preserves injective comodules over a semisimple base. -/
 theorem preservesInjectiveObjects_corestrict_of_bijective [IsSemisimpleRing k]
     (h : Function.Bijective (TensorProduct.map g (f' : C →ₗ[k] D') ∘ₗ Coalgebra.comul)) :
-    (corestrict.{u, v, w, max v w y} f').PreservesInjectiveObjects where
+    (corestrict.{u, v, w, max v w y z} f').PreservesInjectiveObjects where
   injective_obj {V} _ := by
     let : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
     let : AddCommGroup D' := Module.addCommMonoidToAddCommGroup k
@@ -72,10 +81,8 @@ theorem preservesInjectiveObjects_corestrict_of_bijective [IsSemisimpleRing k]
       Module.injective_object_of_injective_module k _
     have : Module.Projective k D' := Module.projective_of_isSemisimpleRing k D'
     have : Module.Flat k D' := Module.Flat.of_projective
-    -- Specify the universe of the adjunction: the carrier has size max v w y.
     have : Injective (cofree k D' (ModuleCat.of k (V ⊗[k] W))) :=
-      Injective.injective_of_adjoint (cofreeAdjunction.{u, w, max v y} k D')
-        (ModuleCat.of k (V ⊗[k] W))
-    exact (corestrictRetractCofree h V).injective
+      injective_cofree.{u, w, max v y z} (D' := D') (ModuleCat.of k (V ⊗[k] W))
+    exact (corestrictRetractCofree.{u, v, w, y, z} h V).injective
 
 end TauCeti.ComoduleCat
