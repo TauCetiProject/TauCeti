@@ -521,8 +521,8 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (qBundleInvIso q hq B hB).hom.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
   unfold qBundleInvIso
-  simp only [qBundle_def] at v i ⊢
-  simp only [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
+  -- The equality is between the underlying automorphy cores defining `qBundle`.
+  erw [eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
   exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
 
 /-- The inverse fibre map of the generator reversal comparison transports the coordinate index. -/
@@ -533,8 +533,8 @@ noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     (qBundleInvIso q hq B hB).inv.toHom.fiberMap x v i =
       v (Fin.cast (by simp) i) := by
   unfold qBundleInvIso
-  simp only [qBundle_def] at v i ⊢
-  simp only [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
+  -- The equality is between the underlying automorphy cores defining `qBundle`.
+  erw [eqToIso.inv, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
   exact FiniteRankBundleCore.fiberMap_eqToHom_apply _ x v i
 
 end TauCeti.RiemannSurface.EllipticQuotient
