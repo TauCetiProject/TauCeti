@@ -314,6 +314,7 @@ theorem minpoly_compatibleCyclotomicRoot_succ (m : ℕ) :
     minpoly.algebraMap_eq (algebraMap (padicCyclotomicField p Ω (m + 1)) Ω).injective,
     minpoly_root_succ]
 
+open IntermediateField in
 /-- Every element of `ℚ_p(ρ (m + 1))` is a combination `∑_{i < p} bᵢ ρ (m + 1) ^ i` with
 coefficients `bᵢ` in `ℚ_p(ρ m)`. -/
 theorem exists_sum_mul_compatibleCyclotomicRoot_succ_pow_eq (m : ℕ) {x : Ω}

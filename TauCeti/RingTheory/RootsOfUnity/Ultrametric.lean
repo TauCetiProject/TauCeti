@@ -116,8 +116,9 @@ theorem norm'_sub_one_pow_sub_one {p n : ℕ} [Fact p.Prime]
 
 /-- A root of unity has distance at most one from one in an ultrametric normed field. -/
 theorem norm'_sub_one_le_one (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) : ‖ζ - 1‖ ≤ 1 := by
-  refine (IsUltrametricDist.norm_sub_le_max _ _).trans ?_
-  rw [(hζ.isOfFinOrder hk).norm_eq_one, norm_one, max_self]
+  rw [sub_eq_add_neg]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans ?_
+  rw [(hζ.isOfFinOrder hk).norm_eq_one, _root_.norm_neg, norm_one, max_self]
 
 /-- In an ultrametric normed field, if `ζ` is a primitive `p ^ (h + 1)`-th root of unity (`p` prime)
 and `j ≠ 0` has `j.factorization p ≤ h`, then `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)`. -/
