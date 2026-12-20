@@ -41,14 +41,14 @@ whole chain of them, at both free ends at once, with no bound on the neck length
 Only the ends of the solutions enter, and the part `S = ℂ ∖ {0, 1}` of the capped cylinder contains
 them, so the chain along a free end is the chain of levels along an end of the pair of pants
 (`exists_pos_forall_exists_strictMono_levels_positiveEndChart`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the restrictions of the solutions to `S`. The
-end structures of the capping family are given in the end chart `φ_q`, so in the positive end
-chart they are read with the time `±t` of the end. A chain along one end persists along every
-further subsequence, with its heights read along it, so the two free ends are extracted in turn
-(`TauCeti.extraction_forall_mem_finset`). The constants of each chain depend only on the data of
-its end, not on the neck lengths, the solutions or the height beyond which the structures are
-cylindrical. The bubbles at the bubbling points of the levels, the limit of the solutions on the
-capped cylinder and the long-neck end `L → ∞` are not treated here.
+`TauCeti.SmoothTwoForm.IsNondegenerate`), and the solutions are only assumed to be solutions on `S`,
+with energy over `S` bounded. The end structures of the capping family are given in the end chart
+`φ_q`, so in the positive end chart they are read with the time `±t` of the end. A chain along one
+end persists along every further subsequence, with its heights read along it, so the two free ends
+are extracted in turn (`TauCeti.extraction_forall_mem_finset`). The constants of each chain depend
+only on the data of its end, not on the neck lengths, the solutions or the height beyond which the
+structures are cylindrical. The bubbles at the bubbling points of the levels, the limit of the
+solutions on the capped cylinder and the long-neck end `L → ∞` are not treated here.
 
 ## References
 
@@ -87,9 +87,10 @@ tamed by `ω` and `C³` in the charts of `M`. Let `e : M → F` be an injective 
 injective differential into a finite-dimensional normed space. Then there are `δ > 0`, `ℓ > 0` and
 `κ > 0` with the following property.
 
-Let `uₖ` be smooth maps on `S₀` solving the Floer equation of `K_{Lₖ}` there for structures `Jₖ`,
-with `Lₖ ≥ 0`, where beyond the height `T₀` of the end `q` the structures `Jₖ` are the end
-structures `J_q(t)` in the end chart `φ_q`, with energy over `S₀` at most `E₀ ≥ 0`, and let every
+Let `uₖ` be maps smooth on the pair of pants `S = ℂ ∖ {0, 1}` inside `S₀`, solving the Floer
+equation of `K_{Lₖ}` there for structures `Jₖ`, with `Lₖ ≥ 0`, where beyond the height `T₀` of the
+end `q` the structures `Jₖ` are the end structures `J_q(t)` in the end chart `φ_q`, with energy over
+`S` at most `E₀ ≥ 0`, and let every
 `e(uₖ(φ'_q(s, 0)))` converge to `e(x₁(0))` as `s → ∞`, for a one-periodic orbit `x₁` of `H'_q`.
 Write `T₁ = max T₀ 2 + 1`. Then along a subsequence `φ` there are heights `σ i n`, `i < m`, such
 that:
@@ -133,11 +134,8 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
       ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
       (∀ k, 0 ≤ L k) →
       (∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq t x) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
-        {z | equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) →
-      (∀ k z, equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
@@ -145,8 +143,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1},
+      (∀ k, ∫⁻ z in thricePuncturedSphereReal,
         ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
             (equivRealProdCLM.symm z) x 1)
@@ -205,11 +202,6 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
         (contDiff_const.mul contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
       (fun t x ↦ hJqt _ x) (periodic_comp_endSign_mul hJqp) he he_inj hde hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ L u J E₀ hL hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
-  -- The pair of pants `S` lies in the capped cylinder `S₀`, so the restrictions of the solutions
-  -- to `S` are solutions there, with energy at most `E₀`.
-  have hS : thricePuncturedSphereReal ⊆ {z : ℝ × ℝ | equivRealProdCLM.symm z = p.endCenter ∨
-      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1} :=
-    fun z hz ↦ Or.inr (mem_thricePuncturedSphereReal_iff.1 hz)
   -- Beyond the height `max T₀ 2` of the end `q ≠ p`, the capping datum is `Hb q (t) dt` and the
   -- structures are `J_q(±t)` in the positive end chart.
   have h := hlevels (T₀ := max T₀ 2)
@@ -219,8 +211,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
     (fun k s t x hs ↦ by
       rw [positiveEndChart_mk]
       exact hJe k s _ x ((le_max_left T₀ 2).trans hs))
-    (fun k ↦ (hu k).mono hS) (fun k z hz ↦ hfl k z (hS hz)) hE0
-    (fun k ↦ (lintegral_mono_set hS).trans (hE k)) hx₁ hux₁
+    hu hfl hE0 hE hx₁ hux₁
   rwa [max_eq_left (le_max_right T₀ 2)] at h
 
 /-- The chain of levels along the end `q` of the solutions `u` along the extraction `φ`, with the
@@ -297,9 +288,10 @@ the tangent spaces of `M` are of period one, tamed by `ω` and `C³` in the char
 space. Then there are constants `δ q > 0`, `ℓ q > 0` and `κ q > 0`, depending only on the data of
 the end `q` (and equal to `1` at `p`), with the following property.
 
-Let `uₖ` be smooth maps on `S₀` solving the Floer equation of `K_{Lₖ}` there for structures `Jₖ`,
-with `Lₖ ≥ 0`, where beyond the height `T₀` of each free end `q ≠ p` the structures `Jₖ` are the end
-structures `J_q(t)` in the end chart `φ_q`, with energy over `S₀` at most `E₀ ≥ 0`, and let every
+Let `uₖ` be maps smooth on the pair of pants `S = ℂ ∖ {0, 1}` inside `S₀`, solving the Floer
+equation of `K_{Lₖ}` there for structures `Jₖ`, with `Lₖ ≥ 0`, where beyond the height `T₀` of each
+free end `q ≠ p` the structures `Jₖ` are the end structures `J_q(t)` in the end chart `φ_q`, with
+energy over `S` at most `E₀ ≥ 0`, and let every
 `e(uₖ(φ'_q(s, 0)))` converge to `e(x₁ q (0))` as `s → ∞`, for a one-periodic orbit `x₁ q` of
 `H'_q`, at each free end `q ≠ p`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every
 further subsequence `ψ`, the readings of the solutions in the positive end chart of each end
@@ -324,11 +316,8 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_cappi
       ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
       (∀ k, 0 ≤ L k) →
       (∀ q, q ≠ p → ∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq q t x) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
-        {z | equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) →
-      (∀ k z, equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
@@ -336,8 +325,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_cappi
             (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z = p.endCenter ∨
-          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1},
+      (∀ k, ∫⁻ z in thricePuncturedSphereReal,
         ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
             (equivRealProdCLM.symm z) x 1)

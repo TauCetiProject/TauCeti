@@ -272,15 +272,13 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   have hux₁ q (hq : q ≠ one) k : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
       (𝓝 (e (x q (q.endSign * 0)))) := by
     simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
-  -- The capped cylinder of the plumbing at `1` is `S₀`.
-  have hS₀' : {z : ℝ × ℝ | equivRealProdCLM.symm z = one.endCenter ∨
-      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1} ⊆
-      {z | equivRealProdCLM.symm z ≠ 0} :=
-    fun z hz ↦ hz.elim (fun h ↦ ne_of_eq_of_ne (h.trans endCenter_one) one_ne_zero) And.left
+  -- The pair of pants `S` lies in `S₀`.
+  have hS : thricePuncturedSphereReal ⊆ {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0} :=
+    fun z hz ↦ (mem_thricePuncturedSphereReal_iff.1 hz).1
   obtain ⟨φ, hφ, hch⟩ := hlev (J := fun k ↦ J (L k)) (x₁ := fun q t ↦ x q (q.endSign * t))
     (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q)
-    (fun k ↦ (hu k).mono hS₀') (fun k z hz ↦ hfl k z (hS₀' hz)) hE0
-    (fun k ↦ (lintegral_mono_set hS₀').trans (hEl k))
+    (fun k ↦ (hu k).mono hS) (fun k z hz ↦ hfl k z (hS hz)) hE0
+    (fun k ↦ (lintegral_mono_set hS).trans (hEl k))
     (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
       (by simpa only [endSign_mul_endSign_mul] using hx q hq)) hux₁
   -- Along `φ`, a further subsequence `ψ` converges on `S₀` off the bubbling points.

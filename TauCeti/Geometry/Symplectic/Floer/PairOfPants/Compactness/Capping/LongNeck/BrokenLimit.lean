@@ -600,15 +600,15 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_tendsto_capping_lo
     hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping hq
       (fun r _ ↦ hHb r) (fun r _ ↦ hHbs r) (fun r _ ↦
         contDiffOn_almostComplexInChartAt_almostComplexStructureAt fun _ _ _ ↦ (hJqs r).contMDiffAt)
-      (fun r _ t ↦ hω.tames_iff.1 (hJq r t)) (fun r _ ↦ (hJqp r).comp
-        SmoothAlmostComplexStructure.almostComplexStructureAt) he he_inj hde hnd'
+      (fun r _ t ↦ hω.tames_iff.1 (hJq r t)) (fun r _ ↦ (hJqp r).comp _) he he_inj hde hnd'
   refine ⟨δ, hδ, δP, hδP, δ', hδ', ℓ, hℓ, κ, hκ, δr, ℓr, κr, fun r _ ↦ ⟨hδr r, hℓr r, hκr r⟩,
     fun T₀ L u x Jk E₀ hL4 hL hu hfl hJΩ hJneck hJpl hE hJk hx ↦ ?_⟩
   -- First the chains along the free ends, along `φ₁`, then the broken configuration at the
-  -- long-neck end along a further subsequence `φ₂`.
+  -- long-neck end along a further subsequence `φ₂`. The chains need the solutions only on `S`.
   obtain ⟨φ₁, hφ₁, hch⟩ := hends (fun k ↦ by linarith [hL4 k]) (fun r hr k s t x hs ↦ by
-      simpa [positiveEndChart_mk] using congrFun (hJk k r hr s (r.endSign * t) hs) x) hu hfl
-    E₀.coe_nonneg (fun k ↦ (setLIntegral_le_lintegral _ _).trans (by simpa using hE k))
+      simpa [positiveEndChart_mk] using congrFun (hJk k r hr s (r.endSign * t) hs) x)
+    (fun k ↦ (hu k).mono fun _ ↦ .inr) (fun k z hz ↦ hfl k z (.inr hz)) E₀.coe_nonneg
+    (fun k ↦ (setLIntegral_le_lintegral _ _).trans (by simpa using hE k))
     (fun r hr ↦ (hx r hr).1) fun r hr k ↦ (hx r hr).2 k
   obtain ⟨φ₂, hφ₂, Z, v, y, hZ, hcard, hconc, hv, hloc, hpt, hvfl, hvint, hvE, hend, hrest⟩ :=
     hLN (fun k ↦ hL4 (φ₁ k)) (hL.comp hφ₁.tendsto_atTop) (fun k ↦ hu (φ₁ k)) (fun k ↦ hfl (φ₁ k))
