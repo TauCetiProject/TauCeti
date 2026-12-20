@@ -29,6 +29,7 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 
 ## Main results
 
+* `MonoidHom.mul_inv_section_mem_ker`: division by the lift of the image lies in the kernel.
 * `MonoidHom.mem_eqLocus`: membership in the equality locus is pointwise equality.
 * `MonoidHom.range_comp_of_surjective`: precomposition with a surjection preserves the range.
 * `MonoidHom.range_le_comap_range_of_comp_eq`: in a commutative square, the range of one side is
@@ -75,6 +76,13 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 public section
 
 namespace MonoidHom
+
+/-- Division of an element by the lift of its image gives an element of the kernel. The section `s`
+is not assumed to be a homomorphism. -/
+theorem mul_inv_section_mem_ker {G H : Type*} [Group G] [MulOneClass H] (f : G →* H) {s : H → G}
+    (hs : Function.RightInverse s f) (g : G) : g * (s (f g))⁻¹ ∈ f.ker := by
+  rw [← div_eq_mul_inv, f.div_mem_ker_iff]
+  exact (hs (f g)).symm
 
 variable {G M : Type*} [Group G] [Monoid M]
 
