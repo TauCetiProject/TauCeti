@@ -45,6 +45,7 @@ lemma pullbackObjFreeIso_hom_val_app_unit_ιFree {I : Type u} (i : I) (U : Cᵒ�
       (ιFree (R := R) i).val.app (F.op.obj U) (φ.hom.app U r) := by
   have h := (pullbackPushforwardAdjunction φ).unit.naturality (ιFree (R := S) i)
   rw [Functor.id_map, Functor.comp_map] at h
+  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
   let a : (unit S).val.obj U := r
   have e := congrArg (fun g ↦ g.val.app U a) h
   let x : ((pullback φ).obj (unit S)).val.obj (F.op.obj U) :=
@@ -66,8 +67,10 @@ lemma pullbackObjFreeIso_hom_val_app_unit_freeSection {I : Type u} (i : I) (U : 
         ((freeSection (R := S) i).eval U)) =
       (freeSection (R := R) i).eval (F.op.obj U) := by
   have h := pullbackObjFreeIso_hom_val_app_unit_ιFree φ i U 1
-  rw [map_one] at h
-  exact h
+  rw [ιFree_val_app_eq_smul_freeSection, one_smul, map_one] at h
+  -- The pushforward ring at U is R at F.op.obj U, so specify the target ring explicitly.
+  exact h.trans ((ιFree_val_app_eq_smul_freeSection (R := R) i (F.op.obj U) 1).trans
+    (one_smul _ _))
 
 end SheafOfModules
 

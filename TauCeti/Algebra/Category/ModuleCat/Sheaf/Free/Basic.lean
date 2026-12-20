@@ -295,6 +295,7 @@ lemma freePUnitIsoUnit_hom_val_app {S : Sheaf J CommRingCat.{u}} (U : Cᵒᵖ)
   have h := (freeBasis (R := S) PUnit U).sum_repr t
   rw [Fintype.sum_unique, ← ιFree_val_app_eq_smul_freeBasis, ← freePUnitIsoUnit_inv] at h
   conv_lhs => rw [← h]
+  -- By definition, evaluation at U sends each morphism f to f.val.app U.
   exact ((_root_.SheafOfModules.evaluation _ U).mapIso
     (freePUnitIsoUnit (ringCatSheaf S))).inv_hom_id_apply _
 
