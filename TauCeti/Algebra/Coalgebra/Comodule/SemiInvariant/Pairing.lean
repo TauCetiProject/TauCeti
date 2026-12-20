@@ -129,11 +129,7 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   have hχ : χ ∈ f.semiInvariantFunctionals h VW := by
     have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-    have hsum : φ.val ∘ₗ (prodFst : Hom R C VW V).toLinearMap +
-        ψ.val ∘ₗ (prodSnd : Hom R C VW W).toLinearMap = χ := by
-      rw [prodFst_toLinearMap, prodSnd_toLinearMap]
-      exact LinearMap.ext fun x ↦ (LinearMap.coprod_apply φ.val ψ.val x).symm
-    exact hsum ▸ hadd
+    simpa only [χ, LinearMap.coprod, prodFst_toLinearMap, prodSnd_toLinearMap] using hadd
   let E := Hom.range (matrixCoefficientHom (C := C) χ)
   let r : Hom R C VW E := (matrixCoefficientHom (C := C) χ).codRestrict _ (Hom.mem_range_self _)
   have hr (v : VW) : (r v : C) = matrixCoefficient (R := R) (C := C) χ v :=
@@ -150,11 +146,10 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   let ε : f.semiInvariantFunctionals h U :=
     ⟨_, Hom.comp_mem_semiInvariantFunctionals (transportInvHom (R := R) (C := C) e)
       (counit_comp_subtype_mem_semiInvariantFunctionals hχ)⟩
-  have hε : ε.val ∘ₗ q.toLinearMap = χ := LinearMap.ext fun v ↦ by
-    have he : transportInvHom (R := R) (C := C) e (q v) = r v := by simp [q]
-    have hp := LinearMap.congr_fun
-      (LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) χ) v
-    exact (congrArg (fun x : E ↦ Coalgebra.counit (R := R) (A := C) (E.subtype x)) he).trans hp
+  have hε : ε.val ∘ₗ q.toLinearMap = χ := by
+    simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
+      LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
+    exact LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) χ
   have hqi : ε.val ∘ₗ (q.comp i).toLinearMap = φ.val := by
     rw [Hom.comp_toLinearMap, ← LinearMap.comp_assoc, hε, hχi]
   have hqj : ε.val ∘ₗ (q.comp j).toLinearMap = ψ.val := by
