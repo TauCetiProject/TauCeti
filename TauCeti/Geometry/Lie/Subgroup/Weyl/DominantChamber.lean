@@ -103,7 +103,7 @@ open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
-/-! ### The same-side chamber of a strictly dominant element -/
+/-! ### The closed Weyl chamber of a strictly dominant element -/
 
 namespace IsRootPlaneDecomposition
 
