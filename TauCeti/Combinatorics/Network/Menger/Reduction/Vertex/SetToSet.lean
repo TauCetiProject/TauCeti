@@ -132,17 +132,6 @@ theorem arrowSum_setVertexMengerCapacity (c : V → ℕ) (hσ : inr false ∈ S)
   simp only [sum_const, add_nsmul]
   abel
 
-omit [DecidableEq V] [∀ x y, Fintype (Q x y)] in
-/-- A nonnegative weight plus a multiple of the large capacity stays below the large capacity
-only for the zero multiple. -/
-private theorem eq_zero_of_add_nsmul_lt_vertexMengerBound (c : V → ℕ) {x : ℤ} (hx : 0 ≤ x)
-    {n : ℕ} (h : x + n • vertexMengerBound c < vertexMengerBound c) : n = 0 := by
-  by_contra hn
-  have hle : 1 • vertexMengerBound c ≤ n • vertexMengerBound c :=
-    nsmul_le_nsmul_left (vertexMengerBound_pos c).le (Nat.one_le_iff_ne_zero.2 hn)
-  rw [one_nsmul] at hle
-  exact h.not_ge (le_add_of_nonneg_of_le hx hle)
-
 /-- **Cheap cuts give separators.** A cut between the fresh terminals cheaper than the large
 capacity crosses only split arrows. The vertices whose split arrows it crosses meet every walk from
 a vertex of `A` to a vertex of `B`, and their weight is the capacity of the cut. -/
@@ -153,8 +142,8 @@ theorem setSeparator_of_arrowSum_setVertexMengerCapacity_lt (hσ : inr false ∈
       arrowSum (setVertexMengerCapacity (Q := Q) c A B) S Sᶜ =
         ∑ v ∈ cutVertices S.toLeft, (c v : ℤ) := by
   rw [arrowSum_setVertexMengerCapacity c hσ hτ] at h ⊢
-  have hn := eq_zero_of_add_nsmul_lt_vertexMengerBound c
-    (sum_nonneg fun _ _ ↦ Int.natCast_nonneg _) h
+  have hn := range_eq_empty_iff.1 ((sum_add_sum_lt_vertexMengerBound_iff c (cutVertices S.toLeft)
+    (range _)).1 (by rwa [sum_const, card_range]))
   simp only [Nat.add_eq_zero_iff, card_eq_zero, sdiff_eq_empty_iff_subset] at hn
   obtain ⟨⟨hA, hB⟩, hF⟩ := hn
   refine ⟨fun a ha b hb hab ↦ ?_, by simp [hA, hB, hF]⟩
@@ -252,21 +241,6 @@ end Cut
 section Packing
 
 variable {ι : Type*} [Fintype ι] {a b : ι → V}
-
-/-- Traffic through a split arrow. For a family of combined lifts of directed paths, each with
-weight `w`, the traffic on the split arrow of `x` is `w` times the number of paths through `x`. -/
-theorem SplitAuxTerminalHom.sum_walkAssignment_lift_split {K : Type*} [AddCommMonoid K]
-    [DecidableEq V] (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B) {P : ∀ i, ArrowWalk Q (a i) (b i)}
-    (hP : ∀ i, (P i).IsPath) (w : K) (x : V) :
-    (∑ i, walkAssignment (lift (ha i) (hb i) (P i)) w)
-        (AuxTerminalHom.original (SplitHom.split x)) =
-      #{i | x ∈ (P i).vertices} • w := by
-  simp only [Fintype.sum_apply, ← sum_const, sum_filter]
-  refine sum_congr rfl fun i _ ↦ ?_
-  have hnodup := ((isPath_lift (ha i) (hb i) (P i)).2 (hP i)).nodup_arrows
-  split_ifs with hx
-  · exact walkAssignment_eq_of_mem hnodup w ((split_mem_arrows_lift (ha i) (hb i) (P i)).2 hx)
-  · exact walkAssignment_eq_zero_of_notMem _ w (mt (split_mem_arrows_lift _ _ _).1 hx)
 
 variable [Fintype V] [DecidableEq V] [∀ x y, Fintype (Q x y)] {c : V → ℕ}
 
