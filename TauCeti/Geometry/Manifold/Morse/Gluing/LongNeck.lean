@@ -206,7 +206,7 @@ private theorem exists_tendsto_and_eventually_eq
   -- The indices of `p`, `q` and `r` agree, which gives the dimension conditions.
   have hqp := h₀₁.manifoldMorseIndex_le hf₀ ⟨x, hx⟩
   have hrq := h₁₂.manifoldMorseIndex_le hf₁ ⟨b, hb⟩
-  obtain ⟨w, hwx, hwb, hw⟩ := hX₁.exists_tendsto_eventually_flow_mem_of_isSliceChart hf₁ hx.2
+  obtain ⟨w, hwx, hwb, hw, -⟩ := hX₁.exists_tendsto_eventually_flow_mem_of_isSliceChart hf₁ hx.2
     hb.1 hφA hA hxφA hx.1 htrA hφZ hZ hbφZ hb.2 htrZ
   obtain ⟨Na, hNa, Nb, hNb, huniq⟩ := hX₁.eventually_eq_of_flow_mem_of_isSliceChart hf₁ hx.2
     hb.1 hφA hA hxφA hx.1 htrA hφZ hZ hbφZ hb.2 htrZ (by omega) (by omega)
