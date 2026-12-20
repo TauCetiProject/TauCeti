@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Laws
 
-import Mathlib.Probability.Kernel.Composition.MeasureComp
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.Probability.Distributions.Bernoulli.Basic
