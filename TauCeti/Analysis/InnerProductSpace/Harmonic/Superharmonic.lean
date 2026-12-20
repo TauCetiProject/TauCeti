@@ -238,10 +238,10 @@ theorem IsSuperharmonicOn.comp_add_smul (hs : IsSuperharmonicOn s Ω μ) (c : E)
   ballMean_le x r hr hsub := by
     rw [ballMean_comp_add_smul s c ht x r]
     refine hs.ballMean_le (mul_pos (norm_pos_iff.2 ht) hr) fun z hz ↦ ?_
-    have hz' : z = c + t • (t⁻¹ • (z - c)) := by rw [smul_inv_smul₀ ht, add_sub_cancel]
-    rw [hz', mem_closedBall, dist_add_left, dist_smul₀] at hz
-    rw [hz']
-    exact hsub (mem_closedBall.2 (le_of_mul_le_mul_left hz (norm_pos_iff.2 ht)))
+    have hz' : c + t • (t⁻¹ • (z - c)) = z := by rw [smul_inv_smul₀ ht, add_sub_cancel]
+    rw [← hz']
+    exact hsub (by
+      rwa [← preimage_add_smul_closedBall_add_smul_norm c x (norm_pos_iff.2 ht), mem_preimage, hz'])
   exists_ne_top x hx := by
     obtain ⟨z, hz, hzt⟩ := hs.exists_ne_top _ hx
     -- The inverse homothety maps the component of `c + t • x` in `Ω` into that of `x`.

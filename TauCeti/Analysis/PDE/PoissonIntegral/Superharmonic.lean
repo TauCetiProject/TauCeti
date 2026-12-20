@@ -60,10 +60,11 @@ parametrized by the unit sphere: superharmonicity is invariant under the homothe
 * `TauCeti.IsSuperharmonicOn.average_sphere_toReal_le`: its case at the centre, the
   super-mean-value inequality over the unit sphere.
 * `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le_of_continuousOn`,
-  `TauCeti.IsSuperharmonicOn.ae_ne_top_toSphere`,
-  `TauCeti.IsSuperharmonicOn.integrable_toReal_toSphere`,
+  `TauCeti.IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul`,
+  `TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`,
   `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le` and
-  `TauCeti.IsSuperharmonicOn.average_toSphere_toReal_le`: the same statements on `ball c R`.
+  `TauCeti.IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le`: the same statements on
+  `ball c R`.
 
 ## References
 
@@ -327,25 +328,25 @@ theorem IsSuperharmonicOn.rescaledBallPoissonIntegral_le_of_continuousOn (hn : n
   rw [rescaledBallPoissonIntegral_def]
   exact h
 
-/-- **A superharmonic function is finite almost everywhere on every sphere.** If `s` is
+/-- **A superharmonic function is finite almost everywhere on `sphere c R`.** If `s` is
 superharmonic on a set containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, and finite at some point of
 `ball c R`, then `s (c + R • θ)` is finite for almost every `θ` in the unit sphere. -/
-theorem IsSuperharmonicOn.ae_ne_top_toSphere (hn : n ≠ 0) (hs : IsSuperharmonicOn s Ω)
-    (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : x₀ ∈ ball c R)
-    (hfin : s x₀ ≠ ⊤) :
+theorem IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)}
+    (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
     ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere, s (c + R • (θ : _)) ≠ ⊤ := by
   have hR : 0 < R := pos_of_mem_ball hx₀
   obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
   exact ht.ae_ne_top_sphere hn hΩ' (inv_smul_sub_mem_ball_zero_one hx₀)
     (by rwa [smul_inv_smul₀ hR.ne', add_sub_cancel])
 
-/-- **A superharmonic function is integrable on every sphere.** If `s` is superharmonic on a set
+/-- **A superharmonic function is integrable on `sphere c R`.** If `s` is superharmonic on a set
 containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, and finite at some point of `ball c R`, then
 `θ ↦ s (c + R • θ)` is integrable on the unit sphere. These are the boundary data of the Poisson
 integral `TauCeti.rescaledBallPoissonIntegral c R`. -/
-theorem IsSuperharmonicOn.integrable_toReal_toSphere (hn : n ≠ 0) (hs : IsSuperharmonicOn s Ω)
-    (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)} (hx₀ : x₀ ∈ ball c R)
-    (hfin : s x₀ ≠ ⊤) :
+theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)}
+    (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
     Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (s (c + R • (θ : _))).toReal)
       volume.toSphere := by
   have hR : 0 < R := pos_of_mem_ball hx₀
@@ -356,8 +357,8 @@ theorem IsSuperharmonicOn.integrable_toReal_toSphere (hn : n ≠ 0) (hs : IsSupe
 /-- **The Poisson inequality on `ball c R`.** A function `s` superharmonic on a set containing
 `closedBall c R` in `ℝⁿ`, `n ≠ 0`, dominates in `ball c R` the Poisson integral of its values on
 `sphere c R`. Where `s` is finite these values are integrable on the sphere
-(`TauCeti.IsSuperharmonicOn.integrable_toReal_toSphere`); where `s` is `⊤` the inequality is
-trivial. -/
+(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`); where `s` is `⊤` the
+inequality is trivial. -/
 theorem IsSuperharmonicOn.rescaledBallPoissonIntegral_le (hn : n ≠ 0)
     (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x : EuclideanSpace ℝ (Fin n)}
     (hx : x ∈ ball c R) :
@@ -369,11 +370,11 @@ theorem IsSuperharmonicOn.rescaledBallPoissonIntegral_le (hn : n ≠ 0)
   rw [rescaledBallPoissonIntegral_def]
   exact h
 
-/-- **The super-mean-value inequality on every sphere.** A function `s` superharmonic on a set
+/-- **The super-mean-value inequality on `sphere c R`.** A function `s` superharmonic on a set
 containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, `0 < R`, is at the centre at least its average over
 `sphere c R`, parametrized by the unit sphere. This is the Poisson inequality at the centre. -/
-theorem IsSuperharmonicOn.average_toSphere_toReal_le (hn : n ≠ 0) (hs : IsSuperharmonicOn s Ω)
-    (hR : 0 < R) (hΩ : closedBall c R ⊆ Ω) :
+theorem IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hR : 0 < R) (hΩ : closedBall c R ⊆ Ω) :
     ((⨍ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (s (c + R • (θ : _))).toReal
         ∂volume.toSphere : ℝ) : EReal) ≤ s c := by
   obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ

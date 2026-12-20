@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Topology.Semicontinuity.Basic
 import Mathlib.Topology.TietzeExtension
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Integral.Average.Comparison
@@ -622,13 +623,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 
 /-- **Ball means under a homothety.** For an additive Haar measure and `t ≠ 0`, the mean of
 `y ↦ s (c + t • y)` over the ball of radius `r` about `x` is the mean of `s` over the image ball,
-of radius `‖t‖ * r` about `c + t • x`. Continuous minorants correspond under the homothety, and
-their averages agree (`TauCeti.ballAverage_comp_add_smul`). -/
+of radius `‖t‖ * r` about `c + t • x`. -/
 theorem ballMean_comp_add_smul (s : E → EReal) (c : E) {t : ℝ} (ht : t ≠ 0) (x : E) (r : ℝ) :
     ballMean (fun y ↦ s (c + t • y)) x r μ = ballMean s (c + t • x) (‖t‖ * r) μ := by
-  have ht' : 0 < ‖t‖ := norm_pos_iff.2 ht
-  have hdist (y : E) : dist (c + t • y) (c + t • x) = ‖t‖ * dist y x := by
-    rw [dist_add_left, dist_smul₀]
+  -- Continuous minorants correspond under the homothety, and their averages agree.
+  have hpre := preimage_add_smul_closedBall_add_smul_norm c x (norm_pos_iff.2 ht) r
   have havg (φ : C(E, ℝ)) : ⨍ y in ball x r, φ (c + t • y) ∂μ =
       ⨍ z in ball (c + t • x) (‖t‖ * r), φ z ∂μ := by
     simpa only [ballAverage_apply] using ballAverage_comp_add_smul (mu := μ) φ c ht r x
@@ -639,17 +638,15 @@ theorem ballMean_comp_add_smul (s : E → EReal) (c : E) {t : ℝ} (ht : t ≠ 0
       simp [ψ, inv_smul_smul₀ ht]
     have hψ : ∀ z ∈ closedBall (c + t • x) (‖t‖ * r), (ψ z : EReal) ≤ s z := by
       intro z hz
-      have hz' : z = c + t • (t⁻¹ • (z - c)) := by rw [smul_inv_smul₀ ht, add_sub_cancel]
-      rw [hz', mem_closedBall, hdist] at hz
-      rw [hz', hψφ]
-      exact hφ _ (mem_closedBall.2 (le_of_mul_le_mul_left hz ht'))
+      have hz' : c + t • (t⁻¹ • (z - c)) = z := by rw [smul_inv_smul₀ ht, add_sub_cancel]
+      rw [← hz', hψφ]
+      exact hφ _ (by rwa [← hpre, mem_preimage, hz'])
     have := ψ.setAverage_le_ballMean (μ := μ) hψ
     rwa [← havg, funext hψφ] at this
   · -- A minorant `ψ` on the image ball gives the minorant `ψ (c + t • ·)` on the small ball.
     let φ : C(E, ℝ) := ψ.comp ⟨fun y ↦ c + t • y, by fun_prop⟩
     have hφ : ∀ y ∈ closedBall x r, (φ y : EReal) ≤ s (c + t • y) := fun y hy ↦
-      hψ _ (mem_closedBall.2 ((hdist y).trans_le
-        (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) ht'.le)))
+      hψ _ (by rwa [← hpre] at hy)
     have := φ.setAverage_le_ballMean (μ := μ) hφ
     simp only [φ, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at this
     rwa [havg] at this
