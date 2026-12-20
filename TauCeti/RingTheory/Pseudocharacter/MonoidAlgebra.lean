@@ -28,8 +28,8 @@ pseudocharacters: if the linear extension of `τ` is a pseudocharacter, so is th
 * `LinearMap.isPseudocharacter_monoidAlgebra_iff`: the pseudocharacter identities on `A[Γ]` can be
   checked on `Γ`.
 * `TauCeti.pseudocharacterMonoidAlgebraEquiv`: pseudocharacters on `A[Γ]` are functions on `Γ`.
-* `TauCeti.IsPseudocharacter.basis_constr_comp`: the linear extension is compatible with a change of
-  the coefficient ring.
+* `TauCeti.IsPseudocharacter.monoidAlgebraBasis_constr_comp`: the linear extension is compatible
+  with a change of the coefficient ring.
 
 ## References
 
@@ -96,7 +96,8 @@ theorem pseudocharacterMonoidAlgebraEquiv_symm_apply {d : ℕ}
 /-- **Change of coefficients.** If the linear extension of `τ` to `A[Γ]` is a pseudocharacter, then
 the linear extension of `f ∘ τ` to `B[Γ]` is a pseudocharacter, for a ring homomorphism
 `f : A → B`. -/
-theorem IsPseudocharacter.basis_constr_comp {B : Type*} [CommRing B] {τ : Γ → A} {d : ℕ}
+theorem IsPseudocharacter.monoidAlgebraBasis_constr_comp {B : Type*} [CommRing B] {τ : Γ → A}
+    {d : ℕ}
     (h : IsPseudocharacter ((basis Γ A).constr A τ) d) (f : A →+* B) :
     IsPseudocharacter ((basis Γ B).constr B (f ∘ τ)) d := by
   rw [LinearMap.isPseudocharacter_monoidAlgebra_iff] at h ⊢
