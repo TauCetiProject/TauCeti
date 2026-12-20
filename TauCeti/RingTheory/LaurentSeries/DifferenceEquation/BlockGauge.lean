@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Mathlib.Basic.Finite.Prod
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
-public import TauCeti.RingTheory.LaurentSeries.Matrix
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -83,15 +83,12 @@ theorem toSquareBlock_scaleRowsBySlope [CommSemiring R] (μ : ι → ℤ) (C : M
 /-- Scaling rows by powers of `X` preserves invertibility of a constant invertible matrix. -/
 theorem isUnit_scaleRowsBySlope [CommRing R] [Fintype ι] [DecidableEq ι] (μ : ι → ℤ)
     (C : GL ι R) : IsUnit (scaleRowsBySlope μ C.val) := by
-  let z : ι → R⸨X⸩ˣ := fun i ↦
-    { val := HahnSeries.single (-μ i) (1 : R)
-      inv := HahnSeries.single (μ i) (1 : R)
-      val_inv := by simp [HahnSeries.single_mul_single]
-      inv_val := by simp [HahnSeries.single_mul_single] }
+  let z : ι → R⸨X⸩ˣ := fun i ↦ unitX ^ (-μ i)
   have heq : scaleRowsBySlope μ C.val =
       (Matrix.GeneralLinearGroup.diagonal z).val * C.val.map HahnSeries.C := by
     refine Matrix.ext fun i j ↦ ?_
-    simp only [z, scaleRowsBySlope_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
+    simp only [z, val_unitX_zpow, scaleRowsBySlope_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
       Matrix.diagonal_mul, Matrix.map_apply, HahnSeries.C_apply, HahnSeries.single_mul_single,
       add_zero, one_mul]
   have hCmap : IsUnit (C.val.map (HahnSeries.C (Γ := ℤ) (R := R))) := by
@@ -247,8 +244,7 @@ theorem blockDiffOp_bijective [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
       fun X : Matrix α β K⸨X⸩ ↦ X.map (rescale q) - A' * X * B' := by
     funext X
     have hcancel : (X.map (rescale q) * B.val.map HahnSeries.C) * B' = X.map (rescale q) := by
-      rw [Matrix.mul_assoc, ← Matrix.map_mul, B.mul_inv,
-        Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_one]
+      rw [Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ HahnSeries.C B.mul_inv, Matrix.mul_one]
     have hLapp : L (blockDiffOp q m n A B.val X) =
         (HahnSeries.single n (1 : K) • blockDiffOp q m n A B.val X) * B' := by
       have hB'_eq : B⁻¹.val.map (algebraMap K K⸨X⸩) = B' :=
@@ -515,7 +511,7 @@ theorem formalGauge_inv_map_rescale_mul (q : Kˣ) {μ : ι → ℤ} {C : GL ι K
   let F := formalGauge q hC hA_tri hA_diag
   have hdet : IsUnit F.det := (blockUnitriangular_formalGauge q hC hA_tri hA_diag).isUnit_det
   have hcancel : F⁻¹.map (rescale q) * F.map (rescale q) = 1 := by
-    rw [← Matrix.map_mul, Matrix.nonsing_inv_mul F hdet, Matrix.map_one _ (map_zero _) (map_one _)]
+    exact Matrix.map_mul_map_eq_one _ _ (Matrix.nonsing_inv_mul F hdet)
   calc
     F⁻¹.map (rescale q) * A
         = F⁻¹.map (rescale q) * (A * F) * F⁻¹ := by
@@ -590,12 +586,21 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
       (blockUnitriangular_formalGauge q hC hA_tri hA_diag)
   have hDiD : Di' * D' = 1 := by
     dsimp only [D', Di']
-    rw [← Matrix.map_mul, D.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+    exact Matrix.map_mul_map_eq_one _ _ D.inv_mul
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
+    -- The Laurent algebra here factors through power series.
+    let ψ : K⸨X⸩ →ₐ[K] K⸨X⸩ :=
+      { (rescale q).toRingEquiv.toRingHom with
+        commutes' := fun x ↦ by
+          change rescale q _ = _
+          simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+            HahnSeries.C_apply, rescale_single, zpow_zero, Units.val_one, one_mul] }
+    have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' :=
+      Matrix.map_map_algebraMap_mul_mul_map_algebraMap
+        ψ D.val F D⁻¹.val
     rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
-      Matrix.map_mul, Matrix.map_mul, map_rescale_map_algebraMap,
-      map_rescale_map_algebraMap]
+      hmap]
     calc
       D' * F.map (rescale q) * Di' * (D' * scaleRowsBySlope μ C.val * Di')
           = D' * (F.map (rescale q) * (Di' * D') * scaleRowsBySlope μ C.val) * Di' := by

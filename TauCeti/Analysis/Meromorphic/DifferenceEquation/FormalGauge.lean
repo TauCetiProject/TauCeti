@@ -146,7 +146,7 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   have he := (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri
     hA₂_diag hG₁ heq₁).trans
     (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag hG₂ heq₂).symm
-  exact Matrix.ext fun i j ↦ laurentSeries_injective (a := 0) (congrFun (congrFun he i) j)
+  exact Matrix.map_injective (laurentSeries_injective (a := 0)) he
 
 /-- The formal trivialization of the Birkhoff–Guenther normal form of `A` factors as the
 Laurent expansion of `birkhoffGuentherGauge` times the formal trivialization of `A`. -/
@@ -207,8 +207,7 @@ theorem exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenthe
       rw [Matrix.map_mul, map_laurentSeries_map_rescale, Matrix.map_mul, hG]
       exact LaurentSeries.formalGauge_mul_inv_map_rescale_mul q hC_tri _ _ _ _
     have hG_eq : G.map (rescale q) * A₁ = A₂ * G :=
-      Matrix.ext fun i j ↦ laurentSeries_injective (a := 0) <| by
-        simpa only [Matrix.map_apply] using congrFun (congrFun hmap i) j
+      Matrix.map_injective (laurentSeries_injective (a := 0)) hmap
     exact (eq_one_and_eq_of_isBirkhoffGuenther q hq hC hA₁ hA₂ hG_uni hG_eq).2
   · rintro rfl
     refine ⟨1, ?_⟩
