@@ -54,8 +54,6 @@ gives Poisson's formula `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`,
   formula along the line**, `∑_ξ θ₀(λ₊(ξ) f) = ∑_ξ θ₀(λ₋(ξ) f)`.
 * `TauCeti.IsotropicSplitting.lineTerm_eq_zeroTerm_comp_homSlice`: `λ₊(α)` is the matrix slice
   at `x_{T′}⁻¹ k_X α` followed by the zero term of the splitting induced by `X`.
-* `TauCeti.IsotropicSplitting.onHom_adelicLevi_smul_homTarget_lVec`: the Levi elements
-  `(m_A(u, g), m_X(v, h))` move the translation of `λ₋(v* Z (u⁻¹)*)` to that of `λ₋(Z)`.
 * `TauCeti.IsotropicSplitting.lineTerm_pairWeilRep_adelicLevi`,
   `TauCeti.IsotropicSplitting.dualLineTerm_pairWeilRep_adelicLevi`: **Levi equivariance**. For the
   adelic Levi elements `m_A(u, g)` and `m_X(v, h)`, applying them in `ω_{a υ_1^{|p|}, b υ_1^{|q|}}`
@@ -86,7 +84,8 @@ The Levi equivariance is ported from `New.Exchange.lineTerm_pairWeil_levi`,
 and the two zero term laws `New.Exchange.homTarget_zeroTerm_pairWeil_lineLevi` and
 `New.Exchange.homSource_zeroTerm_pairWeil_levi` in the same file. The source acts by ideles `u`
 and `c⁻¹` on the two lines, takes `a = b`, and, assuming `u = 1` or that `S` and `T` have equal
-rank, combines the scalars into one factor in `x = c u`; here the Levi elements act by any
+rank, combines the scalars into `|u|^{r+1}` times a function of `x = c u`, for both families, where
+`r` is the rank of `T`; here the Levi elements act by any
 `u ∈ GL_p(𝔸)` and `v ∈ GL_q(𝔸)` on the frames, the characters `a`, `b` are independent, and the
 scalar is kept as the product of the factors of `u` and of `v`, which needs no condition on the
 ranks.
@@ -393,60 +392,6 @@ open GlobalNumberFields HeckeCharacter _root_.NumberField.IsCMField
 variable {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (a b : normOneAutomorphicCharacters E)
 
-/-- **The Levi elements move the translations of the dual terms**: the pair
-`(m_A(u, g), m_X(v, h))`, acting by `x ↦ m_X(v, h) x m_A(u, g)⁻¹`, maps the vector `x⁻¹ l Z'` of
-the splitting of `Hom(S′, T′)` induced by `X`, at `Z' = v* Z (u⁻¹)* lCoord_A`, to its vector at
-`Z lCoord_A`, for every adelic `q × p` matrix `Z`. -/
-theorem onHom_adelicLevi_smul_homTarget_lVec (u : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
-    (g : adelicUnitaryGroup E s) (v : GL q (InfiniteAdeleRing E) × GL q 𝔸ᶠ[E])
-    (h : adelicUnitaryGroup E t) (Z : Matrix q p (InfiniteAdeleRing E) × Matrix q p 𝔸ᶠ[E]) :
-    adelicUnitaryGroup.onHom E s' t' (A.adelicLevi (u, g), X.adelicLevi (v, h)) •
-        (X.homTarget S').lVec (adelicUncurry E q n'
-          ((v.1 : Matrix q q _)ᴴ * Z.1 * ((u.1⁻¹ : GL p _) : Matrix p p _)ᴴ *
-              A.lCoord.map (algebraMap E _),
-            (v.2 : Matrix q q _)ᴴ * Z.2 * ((u.2⁻¹ : GL p _) : Matrix p p _)ᴴ *
-              A.lCoord.map (algebraMap E _))) =
-      (X.homTarget S').lVec (adelicUncurry E q n'
-        (Z.1 * A.lCoord.map (algebraMap E _), Z.2 * A.lCoord.map (algebraMap E _))) := by
-  -- `m_A(u, g)⁻¹ = m_A(u⁻¹, g⁻¹)`.
-  have hinv : ((A.adelicLevi (u, g) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]))⁻¹ =
-      (A.adelicLevi (u⁻¹, g⁻¹) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]) := by
-    rw [← InvMemClass.coe_inv, ← map_inv, Prod.inv_mk]
-  -- In each component, `m_X(v, h) l_X = l_X (v⁻¹)*` and `lCoord_A x m_A(u, g)⁻¹ = u* lCoord_A x`.
-  have hl₁ (Z : Matrix q n' (InfiniteAdeleRing E)) :
-      ((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).1 :
-        Matrix m' m' _) * (X.infiniteSplitting.l * Z) =
-        X.infiniteSplitting.l * ((v.1 : Matrix q q _)⁻¹ᴴ * Z) := by
-    rw [← Matrix.mul_assoc, adelicLevi_fst, levi_mul_l, Matrix.mul_assoc]
-  have hl₂ (Z : Matrix q n' 𝔸ᶠ[E]) :
-      ((X.adelicLevi (v, h) : GL m' (InfiniteAdeleRing E) × GL m' 𝔸ᶠ[E]).2 :
-        Matrix m' m' _) * (X.finiteSplitting.l * Z) =
-        X.finiteSplitting.l * ((v.2 : Matrix q q _)⁻¹ᴴ * Z) := by
-    rw [← Matrix.mul_assoc, adelicLevi_snd, levi_mul_l, Matrix.mul_assoc]
-  have hc₁ : A.lCoord.map (algebraMap E _) * ((S'.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) *
-      (((A.adelicLevi (u, g) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' _) :
-        Matrix n' n' _)) =
-      ((u.1⁻¹ : GL p _) : Matrix p p _)⁻¹ᴴ *
-        (A.lCoord.map (algebraMap E _) * (S'.frame.1 : Matrix n' n' _)) := by
-    rw [← Prod.fst_inv, hinv, ← Matrix.mul_assoc, ← infiniteSplitting_lCoord, adelicLevi_fst,
-      lCoord_mul_levi, infiniteSplitting_lCoord, Prod.fst_inv]
-  have hc₂ : A.lCoord.map (algebraMap E _) * ((S'.frame.2 : Matrix n' n' 𝔸ᶠ[E]) *
-      (((A.adelicLevi (u, g) : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) :
-        Matrix n' n' _)) =
-      ((u.2⁻¹ : GL p _) : Matrix p p _)⁻¹ᴴ *
-        (A.lCoord.map (algebraMap E _) * (S'.frame.2 : Matrix n' n' _)) := by
-    rw [← Prod.snd_inv, hinv, ← Matrix.mul_assoc, ← finiteSplitting_lCoord, adelicLevi_snd,
-      lCoord_mul_levi, finiteSplitting_lCoord, Prod.snd_inv]
-  rw [homTarget_lVec, homTarget_lVec, adelicUnitaryGroup.onHom_smul_adelicUncurry]
-  congr 1
-  -- `(v⁻¹)* v* = 1` and `(u⁻¹)* u* = 1` in each component.
-  refine Prod.ext ?_ ?_ <;>
-    simp only [Matrix.mul_assoc, hl₁, hl₂, hc₁, hc₂] <;>
-    rw [← Matrix.mul_assoc (_⁻¹ᴴ), ← conjTranspose_mul, Matrix.mul_nonsing_inv _
-        (isUnits_det_units _), conjTranspose_one, Matrix.one_mul, ← Matrix.mul_assoc (_ᴴ),
-      ← conjTranspose_mul, Matrix.nonsing_inv_mul _ (isUnits_det_units _), conjTranspose_one,
-      Matrix.one_mul]
-
 section Positive
 
 variable (μ : Measure (((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) ⧸
@@ -596,8 +541,7 @@ theorem dualLineTerm_pairWeilRep_adelicLevi (u : GL p (InfiniteAdeleRing E) × G
     exact ofNormOneHom_mul_normOneAutomorphicRestriction_pow_mul_inv_pow_add_two_mul
       W.isSplitting.apply_conj a _ _
   rw [dualLineTerm_def, ContinuousLinearMap.comp_apply, slice_apply,
-    ← onHom_adelicLevi_smul_homTarget_lVec A X u g v h α, pairWeilRep_apply,
-    map_smul, ← dataWeilRep_dataHeisenbergRep, ← pairWeilRep_apply,
+    ← onHom_adelicLevi_smul_homTarget_lVec A X u g v h α, ← pairWeilRep_dataHeisenbergRep,
     zeroTerm_homTarget_pairWeilRep_of_smul_kVec X S' W μ hθ h₄ h₇ hθ₂ _ b (m := v) (g₀ := h)
       (fun x ↦ X.adelicLevi_smul_kVec (v, h) x)
       (fun w ↦ ⟨0, by rw [adelicLevi_smul_coreVec, map_zero, add_zero]⟩),

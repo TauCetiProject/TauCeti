@@ -113,10 +113,7 @@ The determinant identity `TauCeti.IsotropicSplitting.det_eq_of_mul_k` is
 `New.Space.Splitting.det_eq_divStar_mul` (file `src/Lib/Weil/DualPair/MixedModel.lean`) of the
 community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), where it is
-stated for adelic frames; here it is stated over a commutative ring with involution. The Levi
-law of the coordinate along `l`, `TauCeti.IsotropicSplitting.lCoord_mul_levi`, is the case of a
-Levi element of `New.Space.Splitting.lCoord_mul_adeleMatrix` (file
-`src/Lib/Weil/MixedModel/IsotropicSplitting.lean`) of the same repository.
+stated for adelic frames; here it is stated over a commutative ring with involution.
 
 ## References
 
@@ -603,13 +600,6 @@ theorem levi_mul_l :
 @[simp]
 theorem kCoord_mul_levi :
     D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
-  simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
-
-/-- The Levi element of `(a, g₀)` acts on the coordinate along `l` by `(a⁻¹)ᴴ`:
-`lCoord m(a, g₀) = (a⁻¹)ᴴ lCoord`. -/
-@[simp]
-theorem lCoord_mul_levi :
-    D.lCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R)⁻¹ᴴ * D.lCoord := by
   simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
 
 end LeviAction
