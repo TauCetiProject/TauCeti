@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.RingTheory.DeRham.FormallyEtale
 
@@ -138,15 +139,13 @@ theorem dlogProd_eq_sign_smul_cons {m : ℕ} (v : Fin (m + 1) ↪ ι) (hv : ∀ 
             (fun j ↦ by simpa using hv (r.succAbove j)) : ExteriorAlgebra T Ω[T⁄A])) := by
   let f (j : Fin (m + 1)) :=
     exteriorPower.oneEquiv T Ω[T⁄A] (dlogForm A T (branchUnit T x s (hv j)))
-  have h := (_root_.ExteriorAlgebra.ιMulti T (m + 1)).map_insertNth r (f r) (r.removeNth f)
-  rw [Fin.insertNth_self_removeNth, Matrix.vecCons, ← _root_.ExteriorAlgebra.ι_mul_ιMulti] at h
-  have hrest : r.removeNth f = fun j ↦ f (r.succAbove j) :=
-    funext fun j ↦ Fin.removeNth_apply r f j
-  rw [hrest] at h
+  rw [← Units.smul_def, ← inv_smul_eq_iff, Int.units_inv_eq_self, Units.smul_def]
   simpa only [dlogProd_def, exteriorPower.ιMulti_apply_coe, Equiv.Perm.sign_symm,
     Fin.sign_cycleRange, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
     ← Int.cast_smul_eq_zsmul T, Int.cast_pow, Int.cast_neg, Int.cast_one,
-    Function.Embedding.trans_apply, Fin.succAboveEmb_apply, f, exteriorPower.ι_oneEquiv] using h
+    Function.Embedding.trans_apply, Fin.succAboveEmb_apply, f, Function.comp_def,
+    exteriorPower.ι_oneEquiv] using
+    (_root_.ExteriorAlgebra.ι_mul_ιMulti_comp_succAbove (R := T) f r).symm
 
 omit [Algebra A R] [IsScalarTower A R T] in
 private theorem coe_dlogProd_mul {l₁ l₂ : ℕ} (v₁ : Fin l₁ ↪ ι) (hv₁ : ∀ j, v₁ j ∈ s)
@@ -548,18 +547,14 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
 theorem wedge_mem_weightFiltration {m₁ m₂ p q : ℕ} {η : Forms A T p} {ξ : Forms A T q}
     (hη : η ∈ weightFiltration A R T x s m₁ p) (hξ : ξ ∈ weightFiltration A R T x s m₂ q) :
     exteriorPower.wedge T Ω[T⁄A] p q η ξ ∈ weightFiltration A R T x s (m₁ + m₂) (p + q) := by
-  refine weightFiltration_induction
-    (P := fun a ↦ exteriorPower.wedge T Ω[T⁄A] p q a ξ ∈
-      weightFiltration A R T x s (m₁ + m₂) (p + q))
-    (fun {k₁ l₁} hkl₁ hl₁ α₁ v₁ hv₁ a ha ↦ ?_) (by simp)
-    (fun _ _ h₁ h₂ ↦ by rw [map_add, LinearMap.add_apply]; exact add_mem h₁ h₂) hη
-  exact weightFiltration_induction
-    (P := fun b ↦ exteriorPower.wedge T Ω[T⁄A] p q a b ∈
-      weightFiltration A R T x s (m₁ + m₂) (p + q))
-    (fun {k₂ l₂} hkl₂ hl₂ α₂ v₂ hv₂ b hb ↦
-      wedge_gen_mem_weightFiltration hkl₁ hl₁ α₁ v₁ hv₁ hkl₂ hl₂ α₂ v₂ hv₂ a b ha hb)
-    (by simp [LinearMap.map_zero])
-    (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact add_mem h₁ h₂) hξ
+  let wedge := (exteriorPower.wedge T Ω[T⁄A] p q).restrictScalars₁₂ R R
+  have hle : Submodule.map₂ wedge (weightFiltration A R T x s m₁ p)
+      (weightFiltration A R T x s m₂ q) ≤ weightFiltration A R T x s (m₁ + m₂) (p + q) := by
+    rw [weightFiltration, weightFiltration, Submodule.map₂_span_span, Submodule.span_le,
+      Set.image2_subset_iff]
+    rintro a ⟨k₁, l₁, hkl₁, hl₁, α₁, v₁, hv₁, ha⟩ b ⟨k₂, l₂, hkl₂, hl₂, α₂, v₂, hv₂, hb⟩
+    exact wedge_gen_mem_weightFiltration hkl₁ hl₁ α₁ v₁ hv₁ hkl₂ hl₂ α₂ v₂ hv₂ a b ha hb
+  exact hle (Submodule.apply_mem_map₂ wedge hη hξ)
 
 variable (A R T x s) in
 /-- The de Rham differential restricted to the `m`-th step of the weight filtration. -/
@@ -789,17 +784,14 @@ theorem weightFiltration_eq_logForms_of_le
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {m n : ℕ} (hnm : n ≤ m) :
     weightFiltration A R T x s m n = logForms A R T (∏ i ∈ s, x i) n := by
-  refine le_antisymm (weightFiltration_le_logForms m n) fun η hη ↦ ?_
+  refine le_antisymm (weightFiltration_le_logForms m n) ?_
   let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
   let B := logFormsBasis T b x s hs hreg hx n
-  have hspan : Submodule.span R (Set.range B) ≤
-      (weightFiltration A R T x s m n).comap (logForms A R T (∏ i ∈ s, x i) n).subtype :=
-    Submodule.span_le.mpr <| by
-      rintro _ ⟨I, rfl⟩
-      exact logFormsBasis_mem_weightFiltration b x s hs hreg hx I <|
-        (Finset.card_le_card Finset.inter_subset_left).trans
-          ((Set.powersetCard.card_eq (s := I)).symm ▸ hnm)
-  exact hspan (B.mem_span ⟨η, hη⟩)
+  rw [← Submodule.comap_subtype_eq_top, Submodule.eq_top_iff_forall_basis_mem B]
+  intro I
+  exact logFormsBasis_mem_weightFiltration b x s hs hreg hx I <|
+    (Finset.card_le_card Finset.inter_subset_left).trans
+      ((Set.powersetCard.card_eq (s := I)).symm ▸ hnm)
 
 /-- In normal crossings coordinates, `W_n Ωⁿ(log D) = Ωⁿ(log D)`. -/
 theorem weightFiltration_self (hs : ∀ i, D A R (x i) = b i)
