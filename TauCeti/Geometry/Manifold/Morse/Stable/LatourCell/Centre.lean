@@ -172,7 +172,7 @@ private theorem tendsto_upperLevelPoint_morseLatourCell {x z a₀ y₁ : M}
   choose s hs using fun ρ : ↥(hX.morseLatourCellBoundary c x)ᶜ ↦ hX.exists_flow_upperLevelPoint_eq
     (c j₀) ((ρ : hX.morseLatourCell c x) : M × (c ⁻¹' Iio (f x) → M)).1
   refine hX.tendsto_upperLevelPoint_of_tendsto_flow ha₀ hzy hyx hyx ht rfl
-    (fun ρ ↦ (hrec ρ).1) (s := fun ρ ↦ -s ρ) ?_ ?_
+    (.of_forall fun ρ ↦ (hrec ρ).1) (s := fun ρ ↦ -s ρ) ?_ ?_
   · have h₂ := ((continuous_apply j₀).comp continuous_snd).continuousAt.tendsto.comp hlim
     simp only [Function.comp_def, hwj] at h₂
     refine h₂.congr fun ρ ↦ ?_
@@ -214,7 +214,7 @@ private theorem tendsto_morseUnstableRecords_morseLatourCellComp_base
     rw [concatUnstableRecords_of_lt _ _ _ hzi]
     obtain ⟨hfa, t, ht⟩ := hap ⟨i, hzi, i.property⟩
     refine hX.tendsto_upperLevelPoint_of_tendsto_flow hy₁ hzi i.property i.property
-      (t := t - T₁) ?_ hfa he heT (hfe.eventually (gt_mem_nhds hzi))
+      (t := t - T₁) ?_ hfa (.of_forall he) heT (hfe.eventually (gt_mem_nhds hzi))
     rw [← ht, ← Flow.map_add, sub_add_cancel]
 
 include hc in

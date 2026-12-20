@@ -45,6 +45,7 @@ for `g` at `y` combine to a Morse chart for the separated sum at `(x, y)`.
 
 ## Main declarations
 
+* `TauCeti.comp_fst_add_comp_snd_neg_apply`: the value of the separated sum of `f` and `-g`.
 * `TauCeti.isManifoldNondegenerateCriticalPoint_comp_fst_add_comp_snd_iff` and
   `TauCeti.IsManifoldNondegenerateCriticalPoint.comp_fst_add_comp_snd`: nondegenerate critical
   points of the separated sum are the pairs of nondegenerate critical points.
@@ -94,6 +95,12 @@ variable {E E' H H' M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ E' H'} {f : M → ℝ} {g : N → ℝ}
   {x : M} {y : N}
+
+/-- The value of `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the separated sum of `f` and `-g`. -/
+theorem comp_fst_add_comp_snd_neg_apply {α β : Type*} {f : α → ℝ} {g : β → ℝ} (d : α × β) :
+    (f ∘ Prod.fst + (-g) ∘ Prod.snd : α × β → ℝ) d = f d.1 - g d.2 := by
+  simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
+  ring
 
 /-- In the preferred chart of the product at `(x, y)`, the coordinate expression of a separated
 sum is the separated sum of the coordinate expressions of the summands in the preferred charts at

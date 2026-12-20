@@ -88,26 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
   [CompactSpace M'] [T2Space M'] {ι : Type*}
 
-/-! ### Level points of unbroken half-trajectories -/
-
-section Levels
-
-variable {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {c₁ : ι → ℝ} {r : M'}
-
-/-- On an unbroken half-trajectory of `X₁` arriving at `r`, the point on the level `c₁ j₁` is the
-point of the `X₁`-orbit of its end on that level. -/
-theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
-    {j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)} {v : M' × ((-c₁) ⁻¹' Iio ((-f₁) r) → M')}
-    (hv : v ∈ (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))) :
-    hX₁.lowerLevelPoint (c₁ j₁) v.1 = v.2 j₁ := by
-  obtain ⟨hy, hv⟩ := (hX₁.neg hf₁).mem_morseUnstableRecords.1 hv
-  rw [hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁
-    ((hX₁.stableSet_eq_unstableSet_neg hf₁ r).symm ▸ hy) (neg_lt_neg_iff.1 j₁.property), hv j₁]
-  simp only [Set.domRestrict_apply, Pi.neg_apply]
-
-end Levels
-
 variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x}
   {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}

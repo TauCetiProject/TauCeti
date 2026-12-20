@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Morse.Gluing.Pair
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
@@ -47,11 +46,17 @@ form a copy of `S`, hence a one-manifold. Their limits break at most once: at th
 trajectory of `X₀` from `p` to a critical point `a`, whose point on the level `c₀` is the limit of
 the first components; or at the target, along a trajectory of `X₁` from a critical point `b` to
 `r`, whose point on the level `c₁` is the limit of the third components. The records of the broken
-configurations are in bijection with the configurations themselves. The records, their limits,
-the local models at the records of broken configurations and the collar are those of the
-compactified intersection along a Morse–Smale map, for the identity of `M`, which is a Morse–Smale
-map for the pair (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`); they are derived here
-from `TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`.
+configurations are in bijection with the configurations themselves. The records and the records
+of broken configurations are those along the identity of `M`
+(`TauCeti.IsAdaptedPseudoGradient.mapRecord_id`,
+`TauCeti.IsAdaptedPseudoGradient.sourceBrokenMapRecords_id`,
+`TauCeti.IsAdaptedPseudoGradient.targetBrokenMapRecords_id`), which is a Morse–Smale map for the
+pair (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_id_iff`). So the limits of the records and
+the local models at the records of broken configurations are derived here from those of the
+compactified intersection along a Morse–Smale map, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`, whose collar
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap.isCollared_closure_diff_mapRecords`) also
+applies.
 
 ## Main definitions
 
@@ -60,8 +65,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `pairRecord`: the record of a point of the intersection.
 * `sourceBrokenRecords`, `targetBrokenRecords`: the records of the configurations broken at the
   source and at the target.
-* `disjoint_pairRecords_brokenRecords`: no record of a point of the intersection is the record of a
-  broken configuration.
+* `mapRecord_id`, `sourceBrokenMapRecords_id`, `targetBrokenMapRecords_id`: these are the records
+  along the identity of `M`.
 
 ## Main results
 
@@ -75,8 +80,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
   intersection, with the records of broken configurations as its endpoints. The oriented count of
   these endpoints, which gives the integral chain map, is in
   `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
-* `isCollared_closure_diff_pairRecords`: the records of broken configurations are a collared
-  boundary of the compactified intersection.
 * `even_ncard_morseSourceBrokenPairSet_add_ncard_morseTargetBrokenPairSet`: between any two
   critical points, the configurations broken at the source and at the target are evenly many in
   total.
@@ -116,7 +119,7 @@ variable {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ,
 /-- The record of a point `x` of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`: the point of its `X₀`-orbit on the
 level `max (f₀ x) c₀`, the point itself, and the point of its `X₁`-orbit on the level
 `min (f₁ x) c₁`. -/
-@[expose] noncomputable def pairRecord (c₀ c₁ : ℝ) (x : M) : M × M × M :=
+noncomputable def pairRecord (c₀ c₁ : ℝ) (x : M) : M × M × M :=
   (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x)
 
 /-- The record of a point is the triple of its upper level point, itself and its lower level
@@ -146,38 +149,35 @@ def targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) :=
     w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
     w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁}
 
+/-! The records along the identity of `M` are the records of the pair. -/
+
+/-- The record of a point along the identity is its record for the pair. -/
+theorem mapRecord_id (c₀ c₁ : ℝ) : hX₀.mapRecord id hX₁ c₀ c₁ = hX₀.pairRecord hX₁ c₀ c₁ :=
+  funext fun x ↦ by rw [mapRecord_apply, pairRecord_apply, id]
+
+/-- The records of the configurations along the identity broken at the source are those of the
+pair. -/
+theorem sourceBrokenMapRecords_id (p r : M) (c₀ c₁ : ℝ) :
+    hX₀.sourceBrokenMapRecords id hX₁ p r c₀ c₁ = hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ := by
+  ext w
+  rw [mem_sourceBrokenMapRecords_iff]
+  rfl
+
+/-- The records of the configurations along the identity broken at the target are those of the
+pair. -/
+theorem targetBrokenMapRecords_id (p r : M) (c₀ c₁ : ℝ) :
+    hX₀.targetBrokenMapRecords id hX₁ p r c₀ c₁ = hX₀.targetBrokenRecords hX₁ p r c₀ c₁ := by
+  ext w
+  rw [mem_targetBrokenMapRecords_iff]
+  rfl
+
 /-- No configuration breaks both at the source and at the target. -/
 theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) :
-    Disjoint (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁) (hX₀.targetBrokenRecords hX₁ p r c₀ c₁) :=
-  hX₀.disjoint_sourceBrokenMapRecords_targetBrokenMapRecords id hX₁ p r c₀ c₁
+    Disjoint (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁) (hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
+  rw [← sourceBrokenMapRecords_id, ← targetBrokenMapRecords_id]
+  exact hX₀.disjoint_sourceBrokenMapRecords_targetBrokenMapRecords id hX₁ p r c₀ c₁
 
 variable {p r : M} {c₀ c₁ : ℝ}
-
-/-- Membership in the records of the configurations broken at the source, unfolded. -/
-theorem mem_sourceBrokenRecords_iff {w : M × M × M} :
-    w ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ↔
-      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r ∧
-        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
-        w.2.1 ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r ∧
-        w.2.2 = hX₁.lowerLevelPoint c₁ w.2.1 :=
-  Iff.rfl
-
-/-- Membership in the records of the configurations broken at the target, unfolded. -/
-theorem mem_targetBrokenRecords_iff {w : M × M × M} :
-    w ∈ hX₀.targetBrokenRecords hX₁ p r c₀ c₁ ↔
-      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
-        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∧
-        w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b ∧
-        w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
-        w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
-  Iff.rfl
-
-/-- No record of a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` is the record of a broken configuration. -/
-theorem disjoint_pairRecords_brokenRecords :
-    Disjoint (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))
-      (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) :=
-  hX₀.disjoint_mapRecords_brokenMapRecords id hX₁
 
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/
@@ -264,15 +264,17 @@ of its points or of configurations broken at the source or at the target. -/
 theorem closure_pairRecords_subset :
     closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) ⊆
       hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) ∪
-        (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) :=
-  (isMorseSmaleMap_id_iff.2 h).closure_mapRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
-    continuous_id
+        (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
+  have := (isMorseSmaleMap_id_iff.2 h).closure_mapRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁
+    hgap₁ continuous_id
+  rwa [mapRecord_id, sourceBrokenMapRecords_id, targetBrokenMapRecords_id, preimage_id] at this
 
 omit hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- There are finitely many records of broken configurations. -/
 theorem finite_brokenRecords :
-    (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁).Finite :=
-  (isMorseSmaleMap_id_iff.2 h).finite_brokenMapRecords h₀ h₁ hf₀ hf₁ contMDiff_id
+    (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁).Finite := by
+  rw [← sourceBrokenMapRecords_id, ← targetBrokenMapRecords_id]
+  exact (isMorseSmaleMap_id_iff.2 h).finite_brokenMapRecords h₀ h₁ hf₀ hf₁ contMDiff_id
 
 /-- **The compactified intersection is one-dimensional at unbroken records.** Every record of a
 point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` has a neighbourhood in the closure of the records
@@ -283,9 +285,11 @@ theorem exists_nhds_homeomorph_of_mem_pairRecords {q : M × M × M}
     (hqP : q ∈ hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) :
     ∃ N ∈ 𝓝 (⟨q, hq⟩ : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
         (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))),
-      ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) :=
-  (isMorseSmaleMap_id_iff.2 h).exists_nhds_homeomorph_of_mem_mapRecords h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀
-    hc₁ hgap₁ contMDiff_id hq hqP
+      ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+  have := (isMorseSmaleMap_id_iff.2 h).exists_nhds_homeomorph_of_mem_mapRecords h₀ h₁ hf₀ hf₁
+    hind hc₀ hgap₀ hc₁ hgap₁ contMDiff_id (q := q)
+  rw [mapRecord_id, preimage_id] at this
+  exact this hq hqP
 
 /-- **A configuration broken at the source is an endpoint.** The record of a configuration broken
 at the source lies in the closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and has a
@@ -299,9 +303,11 @@ theorem exists_homeomorph_Ico_of_mem_sourceBrokenRecords {w : M × M × M}
           (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))),
         ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
           (e ⟨0, left_mem_Ico.2 hδ⟩ : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
-            (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) = ⟨w, hb⟩ :=
-  (isMorseSmaleMap_id_iff.2 h).exists_homeomorph_Ico_of_mem_sourceBrokenMapRecords h₀ h₁ hf₀ hf₁
-    hind hc₀ hgap₀ hc₁ hgap₁ contMDiff_id hw
+            (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) = ⟨w, hb⟩ := by
+  have := (isMorseSmaleMap_id_iff.2 h).exists_homeomorph_Ico_of_mem_sourceBrokenMapRecords h₀ h₁
+    hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ contMDiff_id (w := w)
+  rw [mapRecord_id, sourceBrokenMapRecords_id, preimage_id] at this
+  exact this hw
 
 /-- **A configuration broken at the target is an endpoint.** The record of a configuration broken
 at the target lies in the closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and has a
@@ -315,25 +321,11 @@ theorem exists_homeomorph_Ico_of_mem_targetBrokenRecords {w : M × M × M}
           (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))),
         ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
           (e ⟨0, left_mem_Ico.2 hδ⟩ : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
-            (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) = ⟨w, hb⟩ :=
-  (isMorseSmaleMap_id_iff.2 h).exists_homeomorph_Ico_of_mem_targetBrokenMapRecords h₀ h₁ hf₀ hf₁
-    hind hc₀ hgap₀ hc₁ hgap₁ contMDiff_id hw
-
-/-- **The boundary of the compactified one-dimensional intersection is collared.** For a
-Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, with
-`ind p = ind r + 1` and levels `c₀` just below `f₀ p` and `c₁` just above `f₁ r`, the points of the
-closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` that are not such records, the records of
-the broken configurations, have a collar: an open embedding of their set times `[0, 1)` into the
-closure which is the inclusion at depth `0`. The closure is a compact space modelled on the
-half-line whose boundary is that set, so this boundary is collared
-(`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`). -/
-theorem isCollared_closure_diff_pairRecords :
-    IsCollared (Subtype.val : {x : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
-        (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) | (x : M × M × M) ∉
-          hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)} →
-      closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) :=
-  (isMorseSmaleMap_id_iff.2 h).isCollared_closure_diff_mapRecords h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁
-    hgap₁ contMDiff_id
+            (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) = ⟨w, hb⟩ := by
+  have := (isMorseSmaleMap_id_iff.2 h).exists_homeomorph_Ico_of_mem_targetBrokenMapRecords h₀ h₁
+    hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁ contMDiff_id (w := w)
+  rw [mapRecord_id, targetBrokenMapRecords_id, preimage_id] at this
+  exact this hw
 
 end IsMorseSmalePair
 

@@ -102,13 +102,6 @@ theorem MorseChart.forall_coord_mfderiv_prod [IsManifold 𝓘(ℝ, E) ∞ M] [Is
   rw [MorseChart.toMorseBottChart_prod]
   exact φ.toMorseBottChart.forall_coord_mfderiv_prod ψ.toMorseBottChart hφ hψ
 
-/-- The value of `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the function to which the product field
-`(X, -Y)` is adapted. -/
-theorem comp_fst_add_comp_snd_neg_apply {α β : Type*} {f : α → ℝ} {g : β → ℝ} (d : α × β) :
-    (f ∘ Prod.fst + (-g) ∘ Prod.snd : α × β → ℝ) d = f d.1 - g d.2 := by
-  simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
-  ring
-
 /-! ### Products of adapted pseudo-gradients -/
 
 namespace IsAdaptedPseudoGradient

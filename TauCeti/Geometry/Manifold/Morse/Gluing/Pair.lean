@@ -46,7 +46,8 @@ broken at both ends at once are the case `φ = id` of the gluing along a Morse�
 
 When `ind p = ind r + 1`, the intersection is one-dimensional and these configurations are the
 two kinds of ends that pair up in the proof that a continuation map is a chain map
-(`IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`). Each of them, including those
+(`IsMorseSmaleMap.closure_unstableSet_inter_preimage_stableSet_subset` for `φ = id`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`). Each of them, including those
 with `y` the critical point where it breaks, is then an endpoint: recording a point `x` of the
 intersection by
 `x` together with the point of its `X₀`-orbit on the level of a point `a₁` of the trajectory from

@@ -66,9 +66,9 @@ of broken configurations
 a compact space modelled on the half-line whose boundary is the set of records of broken
 configurations, by the gluing of broken configurations of a Morse–Smale pair
 (`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap`), so this boundary is collared
-(`IsMorseSmalePair.isCollared_closure_diff_pairRecords`). Injectivity rests on a fact about a
-single Latour cell: two half-trajectories broken once at the same critical point, with the same
-end and the same point on one level above the break, are equal
+(`IsMorseSmaleMap.isCollared_closure_diff_mapRecords` for the identity of `M`). Injectivity
+rests on a fact about a single Latour cell: two half-trajectories broken once at the same critical
+point, with the same end and the same point on one level above the break, are equal
 (`IsMorseSmale.eq_of_apply_eq_of_notMem_morseUnstableRecords`). The identity of `M` is a
 Morse–Smale map for the pair, and these results are derived from those along a Morse–Smale map, in
 `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.MapCollar`.
@@ -257,9 +257,10 @@ theorem exists_homeomorph_morseContinuationSpace_closure_pairRecords [Countable 
       (∀ uv, (Ψ uv : M × M × M) = (uv.val.1.val.2 j₀, uv.val.1.val.1, uv.val.2.val.2 j₁)) ∧
       ∀ uv, uv ∈ hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r ↔
         (Ψ uv : M × M × M) ∉ hX₀.pairRecord hX₁ (c₀ j₀) (c₁ j₁) ''
-          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) :=
-  (isMorseSmaleMap_coe_id h).exists_homeomorph_morseContinuationSpace_closure_mapRecords h₀ h₁ hf₀
-    contMDiff_id hc₀ hc₁ hind hgap₀ hgap₁
+          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) := by
+  have := (isMorseSmaleMap_coe_id h).exists_homeomorph_morseContinuationSpace_closure_mapRecords h₀
+    h₁ hf₀ contMDiff_id hc₀ hc₁ hind hgap₀ hgap₁ (hf₁ := hf₁)
+  rwa [ContinuousMap.coe_id, mapRecord_id, preimage_id] at this
 
 /-- **The boundary of a one-dimensional continuation space is collared.** Let `(X₀, X₁)` be a
 Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, and record the
