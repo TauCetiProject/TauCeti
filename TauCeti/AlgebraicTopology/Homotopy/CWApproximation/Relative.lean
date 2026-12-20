@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
-public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Step
+public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Delayed
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 
 /-!
@@ -27,6 +27,9 @@ of `f`. The tower of stages is:
   `n`: it attaches `(n + 1)`-cells killing the kernel of the map on `πₙ`, and `(n + 1)`-spheres sent
   onto representatives of every class of `πₙ₊₁(X, f z)`.
 
+Thus `TopCat.Hom.cwApproximationCircleMap` gives the initial map for
+`TopCat.Hom.delayedCWStage` starting in degree one.
+
 Let `k ≥ 1`. The stage carrying the cells of dimension at most `k + 1` maps onto `πₖ` of the
 colimit (Hatcher, Corollary 4.12), and its map to `X` is bijective on `πₖ` by the inductive step.
 So the extension of `f` is bijective on `πₖ` at the image of `z`
@@ -41,6 +44,7 @@ subspace followed by its inclusion.
 
 ## Main definitions
 
+* `TopCat.Hom.cwApproximationCircleMap f z`: the extension of `f` across the circles at `z`.
 * `TauCeti.relCWApproximationStage f z m`: stage `m + 1` of the tower, with its base point and its
   map to `X`.
 * `TauCeti.relCWApproximationTower f z`: the tower, as a functor `ℕ ⥤ TopCat`, starting with `Z`
@@ -88,6 +92,12 @@ for every loop of `X` at the image of `y` under `g`. -/
 
 variable {Z X : TopCat.{u}} (f : Z ⟶ X) (z : Z)
 
+/-- Extend `f` over the circles attached at `z`, sending each circle along its indexing loop. -/
+abbrev _root_.TopCat.Hom.cwApproximationCircleMap :
+    cellAttachment (cwApproximationCircleAttachingMap X f z) ⟶ X :=
+  cellAttachmentLift _ f GenLoop.diskMap
+    fun γ ↦ (GenLoop.diskBoundaryInclusion_comp_diskMap γ).symm
+
 /-- The stages of the tower of the relative CW approximation of `f : Z ⟶ X` built from `z`, each
 with a base point and a map to `X`. `relCWApproximationStage f z m` is stage `m + 1` of the
 tower, which starts with `Z`:
@@ -96,15 +106,8 @@ tower, which starts with `Z`:
 * stage `n + 1` is `TauCeti.cwApproximationStep` applied to stage `n`, for `n ≥ 1`.
 
 The body is exposed so that each stage is a cell attachment to the previous one by definition. -/
-@[expose] def relCWApproximationStage : ℕ → Σ Y : TopCat.{u}, Y × (Y ⟶ X)
-  | 0 => ⟨cellAttachment (cwApproximationCircleAttachingMap X f z),
-      cellAttachmentIncl _ z,
-      cellAttachmentLift _ f GenLoop.diskMap
-        fun γ ↦ (GenLoop.diskBoundaryInclusion_comp_diskMap γ).symm⟩
-  | k + 1 =>
-    let s := relCWApproximationStage k
-    ⟨cwApproximationStep s.2.2 s.2.1 (k + 1), cwApproximationStepIncl _ _ _ s.2.1,
-      cwApproximationStepMap _ _ _⟩
+@[expose] def relCWApproximationStage : ℕ → Σ Y : TopCat.{u}, Y × (Y ⟶ X) :=
+  (f.cwApproximationCircleMap z).delayedCWStage (cellAttachmentIncl _ z) 1
 
 /-- The inclusion of `Z` into the first stage of the tower, which attaches circles. -/
 abbrev relCWApproximationStageZeroIncl : Z ⟶ (relCWApproximationStage f z 0).1 :=
@@ -113,7 +116,7 @@ abbrev relCWApproximationStageZeroIncl : Z ⟶ (relCWApproximationStage f z 0).1
 /-- The inclusion of each stage of the tower into the next. -/
 abbrev relCWApproximationStageIncl (m : ℕ) :
     (relCWApproximationStage f z m).1 ⟶ (relCWApproximationStage f z (m + 1)).1 :=
-  cwApproximationStepIncl _ _ _
+  (f.cwApproximationCircleMap z).delayedCWStageIncl (relCWApproximationStageZeroIncl f z z) 1 m
 
 /-- The base point of the first stage is the image of `z`. -/
 @[simp]
@@ -126,7 +129,7 @@ lemma relCWApproximationStageZeroIncl_apply :
 lemma relCWApproximationStageIncl_basepoint (m : ℕ) :
     relCWApproximationStageIncl f z m (relCWApproximationStage f z m).2.1 =
       (relCWApproximationStage f z (m + 1)).2.1 :=
-  (rfl)
+  (f.cwApproximationCircleMap z).delayedCWStageIncl_basepoint _ 1 m
 
 /-- The map of the first stage to `X` extends `f`. -/
 @[reassoc (attr := simp)]
@@ -139,24 +142,19 @@ lemma relCWApproximationStageZeroIncl_comp :
 lemma relCWApproximationStageIncl_comp (m : ℕ) :
     relCWApproximationStageIncl f z m ≫ (relCWApproximationStage f z (m + 1)).2.2 =
       (relCWApproximationStage f z m).2.2 :=
-  cwApproximationStepIncl_comp_cwApproximationStepMap _ _ _
+  (f.cwApproximationCircleMap z).delayedCWStageIncl_comp _ 1 m
 
 /-- The map of each stage to `X` sends the base point of the stage to `f z`. -/
 @[simp]
 lemma relCWApproximationStage_map_basepoint (m : ℕ) :
-    (relCWApproximationStage f z m).2.2 (relCWApproximationStage f z m).2.1 = f z := by
-  induction m with
-  | zero => exact ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp f z) z
-  | succ m ih =>
-    rw [← relCWApproximationStageIncl_basepoint, ← ConcreteCategory.comp_apply,
-      relCWApproximationStageIncl_comp, ih]
+    (relCWApproximationStage f z m).2.2 (relCWApproximationStage f z m).2.1 = f z :=
+  ((f.cwApproximationCircleMap z).delayedCWStage_map_basepoint _ 1 m).trans
+    (ConcreteCategory.congr_hom (relCWApproximationStageZeroIncl_comp f z) z)
 
 /-- Every stage of the tower over a Hausdorff space is Hausdorff. -/
 instance instT2SpaceRelCWApproximationStage [T2Space Z] (m : ℕ) :
-    T2Space (relCWApproximationStage f z m).1 := by
-  induction m with
-  | zero => exact instT2SpaceCellAttachment _
-  | succ m ih => exact instT2SpaceCellAttachment (X := (relCWApproximationStage f z m).1) _
+    T2Space (relCWApproximationStage f z m).1 :=
+  (f.cwApproximationCircleMap z).instT2SpaceDelayedCWStage _ 1 m
 
 /-- The tower of the relative CW approximation of `f` built from `z`, as a functor `ℕ ⥤ TopCat`:
 `Z` twice, followed by the stages `TauCeti.relCWApproximationStage f z` and their inclusions.
@@ -337,14 +335,15 @@ theorem surjective_homotopyGroupMap_relCWApproximationStage (k : ℕ) {b : X}
     (h : (relCWApproximationStage f z k).2.2 (relCWApproximationStage f z k).2.1 = b) :
     Function.Surjective
       (HomotopyGroup.map (N := Fin (k + 1)) (relCWApproximationStage f z k).2.2.hom h) := by
-  cases k with
-  | zero =>
-    obtain rfl := h.symm.trans (relCWApproximationStage_map_basepoint f z 0)
-    exact Quotient.ind fun γ ↦ mk_mem_range_homotopyGroupMap_of_cellAttachmentCell_comp _ rfl _ _ γ
-      (cellAttachmentCell_lift _ _ _ _ γ)
-  | succ k =>
-    obtain rfl := h.symm.trans (cwApproximationStepMap_cwApproximationStepIncl_apply _ _ _ _)
-    exact surjective_homotopyGroupMap_cwApproximationStepMap_succ _ _ _
+  rw [Nat.add_comm k 1]
+  refine (HomotopyGroup.surjective_map_congr rfl rfl h).1
+    ((f.cwApproximationCircleMap z).surjective_homotopyGroupMap_delayedCWStage
+      (relCWApproximationStageZeroIncl f z z) 1 k fun _ ↦ ?_)
+  -- Each loop of `X` lifts to its circle at the first stage.
+  refine (HomotopyGroup.surjective_map_congr rfl
+    (relCWApproximationStage_map_basepoint f z 0) rfl).1 ?_
+  exact Quotient.ind fun γ ↦ mk_mem_range_homotopyGroupMap_of_cellAttachmentCell_comp _ rfl _ _ γ
+    (cellAttachmentCell_lift _ _ _ _ γ)
 
 /-- Stage `k + 2` of the tower still maps onto `πₖ₊₁(X)`, since its map extends that of stage
 `k + 1`. -/
@@ -370,8 +369,11 @@ theorem injective_homotopyGroupMap_relCWApproximationStage [T2Space Z] (k : ℕ)
     (h : (relCWApproximationStage f z (k + 1)).2.2 (relCWApproximationStage f z (k + 1)).2.1 = b) :
     Function.Injective
       (HomotopyGroup.map (N := Fin (k + 1)) (relCWApproximationStage f z (k + 1)).2.2.hom h) := by
-  obtain rfl := h.symm.trans (cwApproximationStepMap_cwApproximationStepIncl_apply _ _ _ _)
-  exact injective_homotopyGroupMap_cwApproximationStepMap _ _ _
+  refine (HomotopyGroup.injective_map_congr rfl rfl h).1
+    ((f.cwApproximationCircleMap z).bijective_homotopyGroupMap_delayedCWStage_of_lt
+      (relCWApproximationStageZeroIncl f z z) 1 (k + 1) (k + 1) (by omega)
+      (by intros; omega) fun _ ↦ ?_).injective
+  exact surjective_homotopyGroupMap_relCWApproximationStage f z 0 rfl
 
 /-- **The relative CW approximation is bijective on `πₖ₊₁`** at the image of `z`, for a map out of
 a Hausdorff space. -/
