@@ -20,8 +20,6 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Stalk
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 import TauCeti.RingTheory.Kaehler.Conormal
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 
 /-!
 # Algebraic normal crossings charts of absolute and relative normal crossings divisors

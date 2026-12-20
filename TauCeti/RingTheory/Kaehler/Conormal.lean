@@ -60,10 +60,6 @@ minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] �
   formal smoothness of `κ`, if elements `t_j` lie in an ideal `J ≤ 𝔪_A` with `A ⧸ J` formally
   smooth over `k` and have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
   `1 ⊗ d t_j` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
-* `Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`:
-  for a local ring `L` obtained by localizing `A` at a submonoid, essentially of finite type
-  over the base, elements with independent differentials extend to a family
-  whose differentials form a basis of `κ ⊗[L] Ω[L⁄k]`.
 * `KaehlerDifferential.span_D_image_sup_eq_top`: if `P ⧸ I` is formally unramified over `R`, the
   `da` for `a ∈ I` generate `Ω[P⁄R]` modulo `I • Ω[P⁄R]`.
 * `KaehlerDifferential.exists_mem_and_mk_D_eq`: if `P ⧸ J` is formally unramified over `R`, every

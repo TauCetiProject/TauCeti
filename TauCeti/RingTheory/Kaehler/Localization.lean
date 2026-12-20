@@ -41,9 +41,13 @@ its maximal ideal to `A` while preserving linear independence of its differentia
 cotangent fibre over the residue field and each equation up to a unit of `L`.
 
 ## Main results
+
 * `Submonoid.exists_lift_linearIndependent_tmul_D`: lift a family with independent
   differentials from a local ring to the original ring.
-
+* `Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent`: for a local ring
+  `L` obtained by localizing `A`, if `κ ⊗[L] Ω[L⁄R]` is finite over the residue field `κ`,
+  a family of elements of `A` with independent differentials extends to a family whose
+  differentials form a basis of that fibre.
 * `TauCeti.KaehlerDifferential.range_map_eq_localized₀_range`: localization of differentials
   localizes their image in the target differential module.
 * `TauCeti.KaehlerDifferential.mem_range_map_iff_forall_isMaximal`: membership in the global
