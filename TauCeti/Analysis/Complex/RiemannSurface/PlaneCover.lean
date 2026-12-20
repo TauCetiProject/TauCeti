@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Instances.Quotient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 import TauCeti.Topology.Algebra.Module.Quotient
 
@@ -72,22 +73,22 @@ theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
   have hf := (hlocal.comp_contMDiff_iff f.continuous).1 (by
     rw [hpf]
     exact hlocal.contMDiff)
-  obtain ⟨a, b, -, hab⟩ :=
+  obtain ⟨a, b, ha0, hab⟩ :=
     ((contMDiff_iff_contDiff.mp hf).differentiable one_ne_zero).exists_eq_mul_add_of_injective
       f.injective
   have ha1 : a = 1 := by
     by_contra hne
-    -- An affine lift with linear coefficient different from one has a fixed point.
-    let q := b / (1 - a)
-    have hq : f q = q := by
-      rw [hab]
-      dsimp only [q]
-      field_simp [sub_ne_zero.mpr (Ne.symm hne)]
-      ring
+    let g : TauCeti.AffineGroup ℂ := ⟨Multiplicative.ofAdd b, Units.mk0 a ha0⟩
+    have hg : g.right ≠ 1 := ne_of_apply_ne (fun u : ℂˣ ↦ (u : ℂ)) hne
+    have hgf (u : ℂ) : g • u = f u := by
+      rw [TauCeti.AffineGroup.smul_def, hab, add_comm]
+      rfl
+    obtain ⟨q, hq, -⟩ := TauCeti.AffineGroup.existsUnique_smul_eq_self hg
     have hid : (f : ℂ → ℂ) = id := hp.eq_of_comp_eq f.continuous continuous_id
-      (by rwa [Function.comp_id]) q hq
-    have hb : b = 0 := by simpa [hab] using congrFun hid 0
-    exact hne (by simpa [hab, hb] using congrFun hid 1)
+      (by rwa [Function.comp_id]) q ((hgf q).symm.trans hq)
+    have hg1 : g = 1 := eq_of_smul_eq_smul (α := ℂ) fun u ↦ by
+      rw [hgf, hid, id_eq, one_smul]
+    exact hg (by simpa only [SemidirectProduct.one_right] using congrArg (·.right) hg1)
   have hform (u : ℂ) : f u = u + b := by simp [hab, ha1]
   have hb : b = z - w := eq_sub_iff_add_eq.mpr (by simpa [add_comm, ← hform] using hfw)
   intro u
@@ -105,10 +106,8 @@ theorem exists_biholomorph_periods (hp : IsCoveringMap p)
   -- Each period lies in the discrete fiber over `p 0`.
   have hsub : (L : Set ℂ) ⊆ p ⁻¹' {p 0} := by
     rw [AddSubgroup.coe_toIntSubmodule]
-    intro b hb
-    simpa only [mem_preimage, mem_singleton_iff, zero_add] using (Function.mem_periods.mp hb) 0
-  let : DiscreteTopology L := isDiscrete_iff_discreteTopology.mp
-    ((isDiscrete_iff_discreteTopology.mpr (hp (p 0)).discreteTopology_fiber).mono hsub)
+    exact fun _ hb ↦ (Function.mem_periods.mp hb).eq
+  let : DiscreteTopology L := DiscreteTopology.of_subset (hp (p 0)).discreteTopology_fiber hsub
   let q : ℂ → AddAction.orbitRel.Quotient L ℂ := Quotient.mk _
   have hfiber (z w : ℂ) : q z = q w ↔ p z = p w :=
     (L.orbitRelQuotient_mk_eq_mk_iff).trans (hp.apply_eq_iff_sub_mem_periods ha).symm
