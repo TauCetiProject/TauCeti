@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RamificationInertia.Basic
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Frobenius
+public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Invariant.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
@@ -34,6 +37,11 @@ one acting by `x ↦ x ^ q` modulo `Q`: correct the restriction of the given aut
 element of the inertia group, which surjects onto the inertia group below
 (`Ideal.map_inertia_of_surjective`).
 
+Restriction of finite places to a normal intermediate field `M` is equivariant too. So the
+ramification index and the residue degree over `M` are invariant under the automorphisms of `L`
+over `K`, also under those that move `M`. This allows to reindex sums of local degrees over the
+places of `L` above a place of `M`.
+
 ## Main results
 
 * `IsArithFrobAt.restrictNormal`: restriction to a normal intermediate extension preserves the
@@ -43,6 +51,11 @@ element of the inertia group, which surjects onto the inertia group below
 * `NumberField.restrictNormal_smul_under`, `NumberField.restrictNormal_mem_stabilizer_under`:
   restriction to a normal intermediate extension commutes with contracting ideals, so it maps
   the stabilizer of a prime into the stabilizer of the contracted prime.
+* `AlgEquiv.restrictNormal_smul_under`: for a finite place `w`, the restriction of `σ` moves the
+  place below `w` to the place below `σ • w`.
+* `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the ramification index and the
+  residue degree over a normal intermediate extension are invariant under the automorphisms of the
+  top field.
 * `NumberField.map_inertia_restrictNormalHom`: over a Galois extension of number fields,
   restriction to a normal intermediate extension maps the inertia group of a prime onto the
   inertia group of the contracted prime.
@@ -178,3 +191,50 @@ theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Intermedi
   · simp only [← hr, map_mul, hδeq, inv_mul_cancel_right]
 
 end NumberField
+
+namespace AlgEquiv
+
+open IsDedekindDomain
+
+variable {K M L : Type*} [Field K] [Field M] [Field L] [Algebra K M] [Algebra M L]
+  [Algebra K L] [IsScalarTower K M L] [Normal K M]
+
+/-- Restriction of finite places to a normal intermediate extension commutes with automorphisms:
+the restriction of `σ` moves the place below `w` to the place below `σ • w`. -/
+@[simp]
+theorem restrictNormal_smul_under (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝓞 L)) :
+    σ.restrictNormal M • w.under (𝓞 M) = (σ • w).under (𝓞 M) :=
+  HeightOneSpectrum.ext <| by
+    rw [HeightOneSpectrum.under_asIdeal, HeightOneSpectrum.asIdeal_smul,
+      HeightOneSpectrum.asIdeal_smul, HeightOneSpectrum.under_asIdeal,
+      NumberField.restrictNormal_smul_under]
+
+variable [NumberField M]
+
+/-- The ramification index over an intermediate extension `M` that is normal over `K` is invariant
+under the automorphisms of `L` over `K`, which need not fix `M`. -/
+@[simp]
+theorem ramificationIdx_smul (σ : L ≃ₐ[K] L) (P : Ideal (𝓞 L)) :
+    (σ • P).ramificationIdx (𝓞 M) = P.ramificationIdx (𝓞 M) := by
+  by_cases hP : P.IsPrime; swap
+  · rw [Ideal.ramificationIdx_of_not_isPrime, Ideal.ramificationIdx_of_not_isPrime] <;> simpa
+  -- Compare the two towers over `ℤ`, where the ramification indices are invariant.
+  have h := Ideal.ramificationIdx_tower (R := ℤ) ((σ • P).under (𝓞 M)) (σ • P)
+  rw [← NumberField.restrictNormal_smul_under, Ideal.ramificationIdx_smul,
+    Ideal.ramificationIdx_smul, Ideal.ramificationIdx_tower (P.under (𝓞 M)) P] at h
+  exact (Nat.eq_of_mul_eq_mul_left ((P.under (𝓞 M)).ramificationIdx_pos ℤ) h).symm
+
+/-- The residue degree over an intermediate extension `M` that is normal over `K` is invariant under
+the automorphisms of `L` over `K`, which need not fix `M`. -/
+@[simp]
+theorem inertiaDeg_smul (σ : L ≃ₐ[K] L) (P : Ideal (𝓞 L)) :
+    (σ • P).inertiaDeg (𝓞 M) = P.inertiaDeg (𝓞 M) := by
+  by_cases hP : P.IsPrime; swap
+  · rw [Ideal.inertiaDeg_of_not_isPrime, Ideal.inertiaDeg_of_not_isPrime] <;> simpa
+  -- Compare the two towers over `ℤ`, where the residue degrees are invariant.
+  have h := Ideal.inertiaDeg_tower (R := ℤ) ((σ • P).under (𝓞 M)) (σ • P)
+  rw [← NumberField.restrictNormal_smul_under, Ideal.inertiaDeg_smul, Ideal.inertiaDeg_smul,
+    Ideal.inertiaDeg_tower (P.under (𝓞 M)) P] at h
+  exact (Nat.eq_of_mul_eq_mul_left ((P.under (𝓞 M)).inertiaDeg_pos ℤ) h).symm
+
+end AlgEquiv

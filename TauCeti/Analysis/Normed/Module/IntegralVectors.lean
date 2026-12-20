@@ -28,6 +28,12 @@ variable {ι : Type*}
 def IsIntegralVector (v : ι → ℝ) : Prop :=
   v ∈ Submodule.integralVectors ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
 
+/-- Integrality is membership in the submodule of integral vectors for the projections. -/
+theorem isIntegralVector_def {v : ι → ℝ} :
+    IsIntegralVector v ↔
+      v ∈ Submodule.integralVectors ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ)) :=
+  Iff.rfl
+
 /-- Test integrality one coordinate at a time. -/
 @[simp] theorem isIntegralVector_iff {v : ι → ℝ} :
     IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i :=

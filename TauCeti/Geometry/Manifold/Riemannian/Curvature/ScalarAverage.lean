@@ -50,6 +50,13 @@ theorem averageScalarCurvature_def (g : Metric) :
 
 variable [Nonempty M]
 
+/-- On a nonempty compact manifold, the total scalar curvature is the average scalar curvature
+times the volume. -/
+theorem integral_scalarCurvature_eq_averageScalarCurvature_mul (g : Metric) :
+    ∫ x : WithMetric g, g.scalarCurvature x.ofWithMetric ∂riemannianVolume I (WithMetric g) =
+      g.averageScalarCurvature * Vol g := by
+  rw [averageScalarCurvature_def, div_mul_cancel₀ _ riemannianTotalVolume_pos.ne']
+
 /-- If the scalar curvature is constant, its mean is that constant. -/
 theorem averageScalarCurvature_eq_const (g : Metric) {c : ℝ}
     (h : ∀ x, g.scalarCurvature x = c) : g.averageScalarCurvature = c := by

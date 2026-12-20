@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.UnmarkedTimes
 public import TauCeti.MeasureTheory.Polynomial.Sublevel
-public import TauCeti.Analysis.Polynomial.Norm
+public import TauCeti.Analysis.Polynomial.VectorPathNorm
 
 /-!
 # Sublevel set bounds for polynomial norms

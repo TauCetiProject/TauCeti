@@ -36,6 +36,8 @@ moment map of the whole group.
   (`TauCeti.IsConvexChart.isPreconnected`), being the preimage of its convex image.
 * **Embeddings.** A convexity chart contained in the image of an embedding `e` pulls back to a
   convexity chart of `f ∘ e` (`TauCeti.IsConvexChart.comp_isEmbedding`).
+* **Open maps.** A convexity chart `U` of `f ∘ π` pushes forward to the convexity chart `π '' U`
+  of `f` along a continuous open map `π` (`TauCeti.IsConvexChart.image_of_isOpenMap`).
 * **Saturation.** Let a preconnected group `G` act continuously on `X`, let `f` be invariant, and
   let `ι : S → X` be continuous. If `V` is a convexity chart of `f ∘ ι` whose saturation
   `G • ι(V)` is open, then that saturation is a convexity chart of `f`
@@ -169,6 +171,33 @@ theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : Is
     rw [preimage_comp, ← preimage_inter, ← he.isInducing.isPreconnected_image,
       image_preimage_eq_of_subset (inter_subset_left.trans hUe)]
     exact hU.isPreconnected_inter_preimage_singleton v
+
+/-- **Pushing forward along an open map.** If `π : Y → X` is continuous and open and `U` is a
+convexity chart of `f ∘ π`, then `π '' U` is a convexity chart of `f`: it has the same image, and
+its fibres are the images of those of `f ∘ π` in `U`. This carries convexity charts from a space of
+representatives to a quotient, such as a balanced product. -/
+theorem image_of_isOpenMap {Y : Type*} [TopologicalSpace Y] {π : Y → X} (hπc : Continuous π)
+    (hπ : IsOpenMap π) {U : Set Y} (hU : IsConvexChart (f ∘ π) U) : IsConvexChart f (π '' U) where
+  isOpen := hπ U hU.isOpen
+  convex_image := by
+    rw [← image_comp]
+    exact hU.convex_image
+  image_mem_nhdsWithin W hW hWo x hx := by
+    -- `f` maps `W` onto the image under `f ∘ π` of the open set `U ∩ π⁻¹(W)`.
+    have himage : f '' W = (f ∘ π) '' (U ∩ π ⁻¹' W) := by
+      refine subset_antisymm ?_ ?_
+      · rintro _ ⟨y, hy, rfl⟩
+        obtain ⟨u, hu, rfl⟩ := hW hy
+        exact ⟨u, ⟨hu, hy⟩, rfl⟩
+      · rintro _ ⟨u, ⟨-, hu⟩, rfl⟩
+        exact ⟨π u, hu, rfl⟩
+    obtain ⟨u, hu, rfl⟩ := hW hx
+    rw [himage, ← image_comp]
+    exact hU.image_mem_nhdsWithin _ inter_subset_left (hU.isOpen.inter (hWo.preimage hπc)) u
+      ⟨hu, hx⟩
+  isPreconnected_inter_preimage_singleton v := by
+    rw [← image_inter_preimage, ← preimage_comp]
+    exact (hU.isPreconnected_inter_preimage_singleton v).image _ hπc.continuousOn
 
 section Saturation
 

@@ -13,6 +13,9 @@ public import TauCeti.FieldTheory.AlgebraicClosure
 public import TauCeti.FieldTheory.FunctionField.ConstantField
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.IsDomain
+public import TauCeti.RingTheory.TensorProduct.Reduced
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
+import TauCeti.FieldTheory.Separable.Regular
 
 /-!
 # The function field of a geometrically integral scheme
@@ -30,6 +33,12 @@ For the first statement, choose a nonempty affine open `U` of `X`. The base chan
 `X ×_k Spec L`, so `Γ(X, U) ⊗[k] L` is a domain, and `k(X) ⊗[k] L` is a localization of it because
 `k(X)` is the fraction field of `Γ(X, U)`. The second statement follows by taking for `L` an
 algebraic closure of `k` (`TauCeti.algebraicClosure_eq_bot_of_isDomain_tensorProduct`).
+
+The analogous affine-chart argument shows that geometric reducedness passes to the function
+field. Conversely, if an integral scheme is geometrically reduced and its function field has
+exact constants, it is geometrically integral: the generic point stays irreducible after
+base change, and geometric irreducibility descends along its dominant map to the scheme.
+Neither assertion requires properness.
 
 The same chart describes the function field of the base change `Y = X ×_k Spec K` to an algebraic
 extension `K / k`. The function field of `Y` is the fraction field of `Γ(X, U) ⊗[k] K`, and so is
@@ -52,6 +61,10 @@ which supplies the integrality of the base change `X ×_k Spec L`.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.isGeometricallyReduced_functionField`: the function field of an
+  integral geometrically reduced scheme is geometrically reduced;
+* `AlgebraicGeometry.Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField`:
+  geometric reducedness and exact constants imply geometric integrality;
 * `TauCeti.AlgebraicGeometry.isDomain_functionField_tensorProduct_of_geometricallyIntegral`:
   `k(X) ⊗[k] L` is a domain for every field extension `L / k`;
 * `TauCeti.AlgebraicGeometry.isIntegrallyClosedIn_functionField_of_geometricallyIntegral`:
@@ -88,6 +101,50 @@ universe u
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [GeometricallyIntegral (X ↘ Spec (.of k))]
+
+omit [GeometricallyIntegral (X ↘ Spec (.of k))] in
+/-- The function field of an integral scheme geometrically reduced over `k` is a
+geometrically reduced `k`-algebra. -/
+theorem _root_.AlgebraicGeometry.Scheme.isGeometricallyReduced_functionField
+    (X : Scheme.{u}) [X.Over (Spec (.of k))] [IsIntegral X]
+    [GeometricallyReduced (X ↘ Spec (.of k))] :
+    Algebra.IsGeometricallyReduced k X.functionField := by
+  obtain ⟨U, _, _, _, _, _, hw⟩ := exists_affineOpen_isFractionRing (k := k) (X := X)
+  let L := AlgebraicClosure k
+  let s := Spec.map (CommRingCat.ofHom (algebraMap k L))
+  have : IsReduced (pullback (X ↘ Spec (.of k)) s) :=
+    pullback_of_geometrically GeometricallyReduced.geometrically_isReduced L s
+  obtain ⟨ι, _, -⟩ := exists_isOpenImmersion_tensorProduct_of_isPullback hw
+    (IsPullback.of_hasPullback (X ↘ Spec (.of k)) s)
+  have : IsReduced (Γ(X, U) ⊗[k] L) :=
+    (affine_isReduced_iff _).mp (isReduced_of_isOpenImmersion ι)
+  have : Algebra.IsGeometricallyReduced k Γ(X, U) :=
+    Algebra.IsGeometricallyReduced.of_isReduced_tensorProduct' L
+  exact isGeometricallyReduced_of_isLocalization (nonZeroDivisors Γ(X, U)) X.functionField
+
+omit [GeometricallyIntegral (X ↘ Spec (.of k))] in
+/-- An integral geometrically reduced scheme over a field is geometrically integral if the
+field is integrally closed in its function field. No properness assumption is needed. -/
+theorem _root_.AlgebraicGeometry.Scheme.geometricallyIntegral_of_isIntegrallyClosedIn_functionField
+    (X : Scheme.{u}) [X.Over (Spec (.of k))] [IsIntegral X]
+    [GeometricallyReduced (X ↘ Spec (.of k))]
+    (hk : IsIntegrallyClosedIn k X.functionField) :
+    GeometricallyIntegral (X ↘ Spec (.of k)) := by
+  have := X.isGeometricallyReduced_functionField (k := k)
+  have hgeneric : GeometricallyIrreducible
+      (Spec.map (CommRingCat.ofHom (algebraMap k X.functionField))) := by
+    rw [geometricallyIrreducible_iff,
+      geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+    intro L _ _
+    have := isDomain_tensorProduct_of_isGeometricallyReduced hk L
+    exact (pullbackSpecIso k X.functionField L).inv.homeomorph.irreducibleSpace_iff.mp
+      inferInstance
+  have : GeometricallyIrreducible
+      (X.fromSpecStalk (genericPoint X) ≫ (X ↘ Spec (.of k))) := by
+    rwa [X.fromSpecStalk_genericPoint_comp_over (k := k)]
+  have := GeometricallyIrreducible.of_comp_isDominant
+    (X.fromSpecStalk (genericPoint X)) (X ↘ Spec (.of k))
+  exact GeometricallyIntegral.of_geometricallyReduced_of_geometricallyIrreducible _
 
 /-- The function field of a geometrically integral scheme over `k` stays a domain after extending
 scalars to any field extension `L` of `k`. -/
