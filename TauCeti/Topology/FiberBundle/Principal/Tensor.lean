@@ -55,9 +55,8 @@ along the second projection, the second being `TauCeti.PrincipalBundle.FiberProd
 
 * `TauCeti.PrincipalBundle.Tensor.mk_smul`: `[(p • g, q • h), 1] = [(p, q), 1] • (g h)`.
 * `Continuous.totalSpaceMk_tensorMk`: `Tensor.mk` is continuous on total spaces.
-* `TauCeti.PrincipalBundle.Inverse.baseSet_trivializationAt`,
-  `TauCeti.PrincipalBundle.Tensor.baseSet_trivializationAt`: the base sets of the preferred
-  trivializations of `P⁻¹` and `P ⊗ Q`.
+* `TauCeti.PrincipalBundle.Tensor.baseSet_trivializationAt`: the base sets of the preferred
+  trivializations of `P ⊗ Q`.
 * `TauCeti.PrincipalBundle.Extend.mulPrincipalEquivTensor_toEquiv_inl`: the equivalence
   `P ×_{χ ψ} G ≃ (P ×_χ G) ⊗ (P ×_ψ G)` sends `[p, 1]` to `[p, 1] ⊗ [p, 1]`.
 * `TauCeti.PrincipalBundle.tensorInverseTensorInverseEquiv_toEquiv_tensorMk`,
@@ -106,12 +105,6 @@ variable {P Q : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, Topolog
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q]
   [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
-
-/-- The base set of the preferred trivialization of `P⁻¹` at `b` is that of `P`. Not `@[simp]`:
-`TauCeti.PrincipalBundle.Extend.baseSet_trivializationAt` already rewrites the left side. -/
-theorem Inverse.baseSet_trivializationAt (b : B) :
-    (trivializationAt G (Inverse G P) b).baseSet = (trivializationAt G P b).baseSet :=
-  Extend.baseSet_trivializationAt _ _ b
 
 /-- The base set of the preferred trivialization of `P ⊗ Q` at `b` is the intersection of the
 base sets of the preferred trivializations of `P` and `Q` at `b`. Not `@[simp]`: `simp` proves it

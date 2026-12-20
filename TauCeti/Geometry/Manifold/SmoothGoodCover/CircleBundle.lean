@@ -611,7 +611,7 @@ theorem transitionClass_mk_coordChange_inverse
         (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u a)).coordChange
           (trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u b)) x 1)
         (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (hP a).trans
-          (PrincipalBundle.Inverse.baseSet_trivializationAt Circle (u a)).ge)) =
+          (PrincipalBundle.Extend.baseSet_trivializationAt _ _ (u a)).ge)) =
       -C.transitionClass (NonabelianCechH1.mk
           (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
             (trivializationAt Circle P (u b)) x 1)

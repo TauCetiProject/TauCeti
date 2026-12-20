@@ -85,7 +85,7 @@ theorem mk_coordChange_inverse (hP : ∀ i, U i ⊆ (trivializationAt A P (u i))
     mk (fun i j x ↦ (trivializationAt A (Inverse A P) (u i)).coordChange
           (trivializationAt A (Inverse A P) (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _
-          fun i ↦ (hP i).trans (Inverse.baseSet_trivializationAt A (u i)).ge) =
+          fun i ↦ (hP i).trans (Extend.baseSet_trivializationAt _ _ (u i)).ge) =
       (mk (fun i j x ↦ (trivializationAt A P (u i)).coordChange (trivializationAt A P (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _ hP))⁻¹ := by
   rw [mk_coordChange_extend u hP _ _ (contMDiff_inv IA n)]

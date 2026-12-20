@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Coherence
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 public import TauCeti.Topology.FiberBundle.Trivialization
-import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Topology.FiberBundle.Pullback.Atlas
 
 /-!
 # Pullbacks of smooth principal-bundle isomorphisms
