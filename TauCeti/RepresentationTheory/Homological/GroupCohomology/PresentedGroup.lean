@@ -205,7 +205,7 @@ theorem _root_.MulEquiv.exists_cocycles₁_apply_eq {X : Type*} {rels : Set (Fre
     ∃ c : cocycles₁ A, ∀ x, c (e (PresentedGroup.of x)) = v x := by
   set σ := A.ρ.comp (e.toMonoidHom.comp (PresentedGroup.mk rels))
   have hlift : FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) = freeAffineHom σ v :=
-    FreeGroup.lift.apply_symm_apply (freeAffineHom σ v)
+    FreeGroup.ext_hom _ _ fun x ↦ FreeGroup.lift_apply_of
   -- The relators act trivially: their linear part is `A.ρ 1` and their translation part vanishes.
   have hrels (r) (hr : r ∈ rels) :
       FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) r = 1 := by
@@ -215,8 +215,7 @@ theorem _root_.MulEquiv.exists_cocycles₁_apply_eq {X : Type*} {rels : Set (Fre
     simp [σ, PresentedGroup.one_of_mem hr]
   set φ := PresentedGroup.toGroup hrels
   have hφ (w : FreeGroup X) : φ (PresentedGroup.mk rels w) 0 = freeCocycle σ v w := by
-    rw [show φ = PresentedGroup.toGroup hrels from rfl, PresentedGroup.toGroup_mk, hlift,
-      freeCocycle]
+    simp only [φ, PresentedGroup.toGroup_mk, hlift, freeCocycle]
   refine ⟨⟨fun g ↦ φ (e.symm g) 0, (mem_cocycles₁_iff _).2 fun g h ↦ ?_⟩, fun x ↦ ?_⟩
   · obtain ⟨g, rfl⟩ := e.surjective g
     obtain ⟨h, rfl⟩ := e.surjective h
@@ -288,11 +287,8 @@ theorem range_cocyclesEvalOf : LinearMap.range (cocyclesEvalOf ρ) =
   · rintro ⟨f, rfl⟩ r hr
     exact foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f hr
   · intro hv
-    have hv' : ∀ r ∈ rels, freeCocycle ((Rep.of ρ).ρ.comp
-        ((MulEquiv.refl _).toMonoidHom.comp (PresentedGroup.mk rels))) v r = 0 := fun r hr ↦ by
-      rw [Rep.of_ρ, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, MonoidHom.id_comp,
-        ← foxMap_apply, hv r hr]
-    obtain ⟨c, hc⟩ := (MulEquiv.refl _).exists_cocycles₁_apply_eq (Rep.of ρ) v hv'
+    obtain ⟨c, hc⟩ := (MulEquiv.refl _).exists_cocycles₁_apply_eq (Rep.of ρ) v
+      (fun r hr ↦ by simpa [Rep.of_ρ, foxMap_apply] using hv r hr)
     exact ⟨c, funext fun x ↦ by
       rw [cocyclesEvalOf_apply, ← hc x, MulEquiv.refl_apply]⟩
 
