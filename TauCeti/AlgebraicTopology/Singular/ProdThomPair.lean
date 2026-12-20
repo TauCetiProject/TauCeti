@@ -281,6 +281,25 @@ def prodThomPairSndCompFiberMapHomotopy (b : B) :
   · exact TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext <;> rfl)
   · exact (prodThomPairMap_id F).symm
 
+/-- The normal coordinate stays fixed throughout the product Thom pair homotopy. -/
+@[simp]
+theorem prodThomPairSndCompFiberMapHomotopy_fst_apply_snd (b : B)
+    (t : unitInterval) (p : B × F) :
+    ((prodThomPairSndCompFiberMapHomotopy F b).fst (t, p)).2 = p.2 := by
+  have transport {f g f' g' : prodThomPair B F ⟶ prodThomPair B F}
+      (h₀ : f = f') (h₁ : g = g') (H : TopPair.Homotopy f' g') :
+      ((Eq.mpr (show TopPair.Homotopy f g = TopPair.Homotopy f' g' by rw [h₀, h₁]) H).fst
+        (t, p)).2 = (H.fst (t, p)).2 := by
+    subst f'
+    subst g'
+    rfl
+  unfold prodThomPairSndCompFiberMapHomotopy
+  dsimp only
+  erw [transport (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _
+    (by ext <;> rfl)) (prodThomPairMap_id F).symm]
+  erw [TopPair.ofSubsetHomotopy_fst_apply]
+  rfl
+
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 
 /-- Projection and inclusion of a fibre over a contractible base induce a homotopy equivalence
