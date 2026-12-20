@@ -154,8 +154,8 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_pssPlanePerturba
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) v y) +
             ∑ z ∈ Z, m z ≤ A + B ∧
         ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
-          ∃ η > 0, IsBubbleTree ω (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ)
+          ∃ η > 0, IsBubbleTree ω (fun _ z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+            (fun _ z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ)
             (fun _ ↦ 0) (fun _ ↦ 1) z (m z) :=
   -- The name of the compactness theorem with masses fills a whole line.
   have hacc :=

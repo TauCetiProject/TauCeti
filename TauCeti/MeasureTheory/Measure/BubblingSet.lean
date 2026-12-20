@@ -560,6 +560,21 @@ theorem eventually_tendsto_of_forall_fract_snd_notMem {X ι : Type*} [Topologica
   filter_upwards [(Finset.eventually_all Z).2 fun z _ ↦ hl' z.1] with s hs
   exact h _ fun hz ↦ hs _ hz rfl
 
+/-- Two limits `v` and `v'` in a Hausdorff space of the same maps `wₙ`, at every point off the
+translates `Z + (0, n)` and `Z' + (0, n)` of two finite sets, agree on every circle `{s} × ℝ`,
+eventually along any filter `l'` on `ℝ` that eventually avoids each point, such as `atTop` or
+`atBot`. -/
+theorem eventually_forall_eq_of_forall_fract_snd_notMem {X ι : Type*} [TopologicalSpace X]
+    [T2Space X] {l : Filter ι} [l.NeBot] {w : ι → ℝ × ℝ → X} {v v' : ℝ × ℝ → X}
+    {Z Z' : Finset (ℝ × ℝ)}
+    (h : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    (h' : ∀ z ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'}, Tendsto (fun n ↦ w n z) l (𝓝 (v' z)))
+    {l' : Filter ℝ} (hl' : ∀ a, ∀ᶠ s in l', s ≠ a) :
+    ∀ᶠ s in l', ∀ t, v' (s, t) = v (s, t) := by
+  filter_upwards [(Finset.eventually_all (Z ∪ Z')).2 fun z _ ↦ hl' z.1] with s hs t
+  exact tendsto_nhds_unique (h' _ fun hz ↦ hs _ (Finset.mem_union_right _ hz) rfl)
+    (h _ fun hz ↦ hs _ (Finset.mem_union_left _ hz) rfl)
+
 /-- A band `ℝ × (a, a + 1)` with `a ∈ (-1, 0)`, and a translate `τ z = z + (0, n)` of every point
 `z` of a finite set `Z` in the strip `ℝ × [0, 1)` into it, such that the translates of `Z` in the
 band are the points `τ z`. -/
