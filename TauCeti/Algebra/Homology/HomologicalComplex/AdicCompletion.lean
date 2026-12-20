@@ -164,8 +164,9 @@ theorem limπ_homologyToLimReduction_eq_iff_smodEq (i : ι) (n : ℕ) (u v : K.h
 
 variable {i j : ι} (hij : c.Rel i j)
 
-/-- The connecting maps of a compatible family vanish: they form a compatible sequence
-of roots in the next homology module. -/
+/-- If `r` acts injectively on each term of `K` and `telescope (K.homology j) r` is injective,
+the Bockstein connecting map at each level sends the corresponding class of any compatible
+family in the homology of the reductions to zero. -/
 theorem δ_limπ_homologyReductionTower_eq_zero (hj : Function.Injective (telescope (K.homology j) r))
     (x : (K.homologyReductionTower r i).lim) (n : ℕ) :
     ((K.shortExact_smul_id_cokernel fun a ↦ (h a).pow n).δ i j hij).hom
