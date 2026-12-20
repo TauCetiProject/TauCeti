@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Adjunction
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Cosyzygy
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
-public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Dimension shifting for the cohomology of comodules
@@ -25,13 +23,10 @@ degrees `m ≥ n + 1`. Thus the cohomological dimension of `G` is at most `n` if
 
 ## Main definitions
 
-* `TauCeti.ComoduleCat.cosyzygy`: the cokernel of the coaction `V → V ⊗ H`.
 * `TauCeti.ComoduleCat.cohomologyCosyzygyIso`: the dimension shifting isomorphism.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.shortExact_cosyzygySequence`: the sequence `0 → V → V ⊗ H → cosyzygy V → 0`
-  is exact.
 * `TauCeti.ComoduleCat.isZero_cohomology_of_le`: vanishing in one positive degree for all comodules
   gives vanishing in all higher degrees.
 
@@ -52,32 +47,18 @@ open Comodule Comodule.Cohomology
 
 attribute [local instance] Comodule.cofree
 
-variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H] [Module.Flat R H]
+variable {R : Type u} [CommRing R] {H : Type v} [Semiring H] [Bialgebra R H] [Module.Flat R H]
 variable (V : ComoduleCat.{u, v, max v w} R H)
-
-/-- The cokernel `(V ⊗ H) / V` of the coaction `V → V ⊗ H`. -/
--- Expose the definition, because `cosyzygySequence` uses the projection to the cokernel.
-@[expose]
-noncomputable def cosyzygy : ComoduleCat.{u, v, max v w} R H :=
-  cokernel ((cofreeAdjunction R H).unit.app V)
-
-/-- The sequence `0 → V → V ⊗ H → cosyzygy V → 0`. -/
-noncomputable abbrev cosyzygySequence : ShortComplex (ComoduleCat.{u, v, max v w} R H) :=
-  ShortComplex.cokernelSequence ((cofreeAdjunction R H).unit.app V)
-
-/-- The sequence `0 → V → V ⊗ H → cosyzygy V → 0` is exact. -/
-theorem shortExact_cosyzygySequence : (cosyzygySequence V).ShortExact :=
-  cokernelSequence_shortExact ((cofreeAdjunction R H).unit.app V)
 
 /-- **Dimension shifting**: the connecting map `Hⁿ⁺¹(H, cosyzygy V) ≅ Hⁿ⁺²(H, V)` of the sequence
 `0 → V → V ⊗ H → cosyzygy V → 0` is an isomorphism. -/
 noncomputable def cohomologyCosyzygyIso (n : ℕ) :
     cohomology.{u, v, max v w} R H (cosyzygy V) (n + 1) ≅
       cohomology.{u, v, max v w} R H V (n + 2) :=
-  @asIso _ _ _ _ (δ.{u, v, w} (shortExact_cosyzygySequence V) (n + 1) (n + 2) rfl)
-    (isIso_δ_of_isZero.{u, v, w} (shortExact_cosyzygySequence V) (n + 1)
-      (isZero_cohomology_succ_cofree.{u, v, w} R H V n)
-      (isZero_cohomology_succ_cofree.{u, v, w} R H V (n + 1)))
+  (map_cochainComplexFunctor_shortExact (shortExact_cosyzygySequence V)).δIso
+    (n + 1) (n + 2) rfl
+    (isZero_cohomology_succ_cofree.{u, v, w} R H V n)
+    (isZero_cohomology_succ_cofree.{u, v, w} R H V (n + 1))
 
 /-- The forward map of `cohomologyCosyzygyIso` is the connecting map. -/
 @[simp]
