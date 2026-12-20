@@ -130,6 +130,15 @@ theorem map_refl [DecidableEq P] (f : DGAlgHom hA hB) (m : TwistingCocycle 𝒜 
   simp only [map_ν, refl_ν, Matrix.one_apply]
   split_ifs <;> simp
 
+/-- The image of a continuation cocycle whose matrix is the identity, such as a Kronecker
+continuation cocycle `TauCeti.ContinuationCocycle.refl`, has the identity matrix. -/
+theorem map_ν_eq_one [DecidableEq P] {m : TwistingCocycle 𝒜 dA P ind}
+    {ν : ContinuationCocycle mP m} (f : DGAlgHom hA hB) (h : ν.ν = (1 : Matrix P P A)) :
+    (ν.map f).ν = (1 : Matrix P P B) := by
+  funext x y
+  simp only [map_ν, h, Matrix.one_apply]
+  split_ifs <;> simp
+
 /-- The image of the zero continuation cocycle is zero. -/
 @[simp]
 theorem map_zero (f : DGAlgHom hA hB) : (0 : ContinuationCocycle mP mQ).map f = 0 := by

@@ -129,64 +129,6 @@ private theorem exists_rowFiniteParametrizedCocycle_comp_of_cocycle_eq
 
 end BrownModel
 
-section Shift
-
-/-- **Conjugating a homotopy by isomorphisms into shifted complexes.** Let `Dᵢ : Nᵢ ≅ Cᵢ⟦dᵢ⟧` be
-isomorphisms, `P : C₂ → C₀` and `c : C₀ → C₀'` with a homotopy from `P ≫ c` to `Pψ ≫ Pφ` through
-`C₁`, and `n : N₀ → N₀'` matching `c` under `D₀` and `D₀'`. Then the conjugate
-`D₀⁻¹ ∘ P ∘ D₂` followed by `n` is homotopic to the composite of the conjugates `D₁⁻¹ ∘ Pψ ∘ D₂` and
-`D₀'⁻¹ ∘ Pφ ∘ D₁`, all read through the identifications `X⟦a⟧⟦b⟧ ≅ X⟦a + b⟧` of the shifts. This is
-the form in which the Umkehr maps are conjugates of the cochain pullbacks by Poincaré duality. -/
-private theorem nonempty_homotopy_comp_shiftFunctorAdd'_inv_app {V : Type*} [Category V]
-    [Preadditive V] (d₀ d₁ d₂ : ℤ)
-    {N₂ N₁ N₀ N₀' C₂ C₁ C₀ C₀' : CochainComplex V ℤ}
-    (D₂ : N₂ ≅ C₂⟦d₂⟧) (D₁ : N₁ ≅ C₁⟦d₁⟧) (D₀ : N₀ ≅ C₀⟦d₀⟧) (D₀' : N₀' ≅ C₀'⟦d₀⟧)
-    (P : C₂ ⟶ C₀) (c : C₀ ⟶ C₀') (Pψ : C₂ ⟶ C₁) (Pφ : C₁ ⟶ C₀') (n : N₀ ⟶ N₀')
-    (hn : n ≫ D₀'.hom = D₀.hom ≫ c⟦d₀⟧') (hP : Homotopy (P ≫ c) (Pψ ≫ Pφ)) :
-    Nonempty (Homotopy
-      ((D₂.hom ≫ P⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
-          (add_sub_cancel _ _)).hom.app C₀ ≫ D₀.inv⟦d₂ - d₀⟧') ≫ n⟦d₂ - d₀⟧')
-      ((D₂.hom ≫ Pψ⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
-          (add_sub_cancel _ _)).hom.app C₁ ≫ D₁.inv⟦d₂ - d₁⟧') ≫
-        (D₁.hom ≫ Pφ⟦d₁⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₁ - d₀) d₁
-          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₁ - d₀⟧')⟦d₂ - d₁⟧' ≫
-        (shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
-          (sub_add_sub_cancel' _ _ _)).inv.app N₀')) := by
-  have hn' : D₀.inv ≫ n = c⟦d₀⟧' ≫ D₀'.inv := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, ← hn, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  have eL : (D₂.hom ≫ P⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
-          (add_sub_cancel _ _)).hom.app C₀ ≫ D₀.inv⟦d₂ - d₀⟧') ≫ n⟦d₂ - d₀⟧' =
-      D₂.hom ≫ (P ≫ c)⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
-          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₂ - d₀⟧' := by
-    have hnat := (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
-      (add_sub_cancel _ _)).hom.naturality c
-    simp only [Functor.comp_map] at hnat
-    rw [Category.assoc, Category.assoc, Category.assoc, ← Functor.map_comp, hn', Functor.map_comp,
-      ← reassoc_of% hnat, Functor.map_comp, Category.assoc]
-  have eR : (D₂.hom ≫ Pψ⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
-          (add_sub_cancel _ _)).hom.app C₁ ≫ D₁.inv⟦d₂ - d₁⟧') ≫
-        (D₁.hom ≫ Pφ⟦d₁⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₁ - d₀) d₁
-          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₁ - d₀⟧')⟦d₂ - d₁⟧' ≫
-        (shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
-          (sub_add_sub_cancel' _ _ _)).inv.app N₀' =
-      D₂.hom ≫ (Pψ ≫ Pφ)⟦d₂⟧' ≫ (shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
-          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₂ - d₀⟧' := by
-    have hnat₁ := (shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
-      (add_sub_cancel _ _)).hom.naturality Pφ
-    have hnat₂ := (shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
-      (sub_add_sub_cancel' _ _ _)).inv.naturality D₀'.inv
-    simp only [Functor.comp_map] at hnat₁ hnat₂
-    simp only [Functor.map_comp, Category.assoc]
-    rw [← Functor.map_comp_assoc (shiftFunctor (CochainComplex V ℤ) (d₂ - d₁)) D₁.inv D₁.hom,
-      Iso.inv_hom_id, CategoryTheory.Functor.map_id, Category.id_comp, ← reassoc_of% hnat₁, hnat₂,
-      reassoc_of% (shiftFunctorAdd'_assoc_hom_app d₀ (d₁ - d₀) (d₂ - d₁) d₁ (d₂ - d₀) d₂
-        (add_sub_cancel _ _) (sub_add_sub_cancel' _ _ _) (by abel) C₀'),
-      Iso.hom_inv_id_app_assoc]
-  exact ⟨(Homotopy.ofEq eL).trans ((((hP.shift d₂).compRight _).compLeft _).trans
-    (Homotopy.ofEq eR.symm))⟩
-
-end Shift
-
 namespace IsMorseSmale
 
 section Comp
@@ -428,32 +370,12 @@ private theorem nonempty_parametrizedCocycle_morseDirectCocycle_comp [Subsinglet
   · rw [hμ]
     rw [RowFiniteContinuationCocycle.comp_ν, Finsupp.linearCombination_apply,
       Finsupp.sum_fintype _ _ (by simp)]
-    -- The matrices of the Kronecker cocycles are read as matrices, not through `Matrix.of`.
-    have hof {m n α : Type} (A : Matrix m n α) : Matrix.of A = A := rfl
     simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
       RowFiniteContinuationCocycle.map_ν_apply, rowFiniteMorseDirectCocycle_ν,
-      morseDirectCocycleComp, ContinuationCocycle.comp_ν, ContinuationCocycle.ofEq_ν, hof,
-      Matrix.mul_apply, Matrix.of_apply, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+      morseDirectCocycleComp, ContinuationCocycle.comp_ν_apply, ContinuationCocycle.ofEq_ν,
+      Matrix.one_apply, ite_mul, one_mul, zero_mul,
       Finset.sum_ite_eq, Finset.mem_univ, ite_true, ContinuationCocycle.map_ν]
 
-
-/-- The transpose of a Kronecker continuation cocycle between equal cocycles, carried back by the
-reversal of loops, is the identity matrix. -/
-private theorem loopChainOpReversal_transpose_ofEq_ν {Z : Type} [TopologicalSpace Z] {w₀ : Z}
-    {P : Type} [Fintype P] [DecidableEq P] {ind : P → ℤ}
-    {m m' : TwistingCocycle (R := R) (A := loopChainAlgebra Z w₀ R)
-      (cubicalChainGrading (MooreLoopSpace Z w₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Z w₀) R) P ind} (hm : m = m') :
-    (((ContinuationCocycle.ofEq (loopChain_isDGAlgebra Z w₀ R).map_one_eq_zero hm).transpose
-      (G := cubicalChainInternalGrading (MooreLoopSpace Z w₀) R)).map
-        (loopChainOpReversal Z w₀ R)).ν = (1 : Matrix P P (loopChainAlgebra Z w₀ R)) := by
-  funext y x
-  rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, ContinuationCocycle.ofEq_ν,
-    map_zsmul_unit, loopChainOpReversal_op, Matrix.one_apply]
-  by_cases hxy : x = y
-  · subst hxy
-    simp
-  · simp [hxy, Matrix.one_apply_ne' hxy]
 
 /-- The composite of the cochain continuation cocycles of the direct maps along `ψ`, `g'` and along
 `φ`, `g`, from the Barraud–Cornea cochain cocycle of `S₂` for `θ₂` to the image of that of `S₀` for
@@ -480,7 +402,16 @@ private theorem morseDirectCocycleComp_transpose_map_ν :
           (loopChainOpReversal Y₂ z₀ R)).ν =
       (morseDirectCochainCocycleComp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ
         hθ₂ hθφ hθψ g hg g' hg' H H' Tm₀ Tm₁ T T').ν := by
-  -- The entries of the transposed direct cocycle along `φ`, pushed forward along `C_*(Ωg')`.
+  -- The entries of the transposed direct cocycles along `ψ` and along `φ`, the latter pushed
+  -- forward along `C_*(Ωg')`.
+  have hψ : (((hX₁.morseDirectCocycle ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg'
+      H' Tm₁ T').transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
+        (loopChainOpReversal Y₂ z₀ R)).ν =
+      (hX₁.morseDirectCochainCocycle ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg'
+        H' Tm₁ T').ν := by
+    funext y x
+    rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
+      loopChainOpReversal_op, morseDirectCochainCocycle_ν]
   have hφ : ((((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
       H Tm₀ T).map (loopChainMap R g' hg')).transpose
         (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
@@ -491,21 +422,15 @@ private theorem morseDirectCocycleComp_transpose_map_ν :
     rw [ContinuationCocycle.map_ν, ContinuationCocycle.map_ν, morseDirectCochainCocycle_ν,
       ContinuationCocycle.transpose_ν, ContinuationCocycle.map_ν, map_zsmul_unit, map_zsmul_unit,
       loopChainOpReversal_op, loopChainReversal_loopChainMap, GradedOpposite.unop_op]
-  rw [morseDirectCocycleComp, ContinuationCocycle.transpose_comp,
-    ContinuationCocycle.transpose_comp, ContinuationCocycle.transpose_comp,
-    ContinuationCocycle.map_comp, ContinuationCocycle.map_comp, ContinuationCocycle.map_comp,
-    ContinuationCocycle.comp_ν, ContinuationCocycle.comp_ν, ContinuationCocycle.comp_ν,
-    loopChainOpReversal_transpose_ofEq_ν, loopChainOpReversal_transpose_ofEq_ν, hφ,
-    morseDirectCochainCocycleComp, ContinuationCocycle.comp_ν, ContinuationCocycle.comp_ν,
-    ContinuationCocycle.ofEq_ν]
-  -- The matrices are read as matrices, not through `Matrix.of`.
-  have hof {m n α : Type} (A : Matrix m n α) : Matrix.of A = A := rfl
-  simp only [hof, Matrix.mul_one]
-  congr 1
-  ext z y
-  rw [Matrix.of_apply, Matrix.of_apply, ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν,
-    map_zsmul_unit,
-    loopChainOpReversal_op, morseDirectCochainCocycle_ν]
+  -- The transposed Kronecker cocycles, carried back by the reversal of loops, are identities.
+  funext z y
+  simp only [morseDirectCocycleComp, morseDirectCochainCocycleComp,
+    ContinuationCocycle.transpose_comp, ContinuationCocycle.map_comp,
+    ContinuationCocycle.comp_ν_apply, hψ, hφ,
+    ContinuationCocycle.map_ν_eq_one _
+      (ContinuationCocycle.transpose_ν_eq_one (ContinuationCocycle.ofEq_ν _ _)),
+    ContinuationCocycle.ofEq_ν, Matrix.one_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+    Finset.mem_univ, ite_true]
 
 
 /-- A parametrized cocycle from the direct cocycle of `ψ ∘ φ` to the composite of the direct
@@ -777,7 +702,7 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
     hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁
     Γ₂ hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
   rw [dgMorseComplexUmkehrHom_def, dgMorseComplexUmkehrHom_def, dgMorseComplexUmkehrHom_def]
-  exact nonempty_homotopy_comp_shiftFunctorAdd'_inv_app _ _ _ _ _ _ _ _ _ _ _ _
+  exact CochainComplex.nonempty_homotopy_comp_shiftFunctorAdd'_inv_app _ _ _ _ _ _ _ _ _ _ _ _
     (hX₀.dgMorsePoincareDualityIso_hom_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
       ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) hP
 

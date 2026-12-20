@@ -321,6 +321,18 @@ theorem transpose_refl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle G.pie
     simp [op_one]
   · simp [hxy, Ne.symm hxy, op_zero]
 
+/-- The transpose of a continuation cocycle whose matrix is the identity, such as a Kronecker
+continuation cocycle `TauCeti.ContinuationCocycle.refl`, has the identity matrix. -/
+theorem transpose_ν_eq_one [DecidableEq P] {m : TwistingCocycle G.piece d P ind}
+    {ν : ContinuationCocycle mP m} (h : ν.ν = (1 : Matrix P P A)) :
+    ν.transpose.ν = (1 : Matrix P P (GradedOpposite G)) := by
+  funext y x
+  rw [transpose_ν, h, Matrix.one_apply, Matrix.one_apply]
+  by_cases hxy : x = y
+  · subst hxy
+    simp [op_one]
+  · simp [hxy, Ne.symm hxy, op_zero]
+
 /-- **Transposition reverses composition**: the transpose of the composite of `ν₁ : mP → mQ` and
 `ν₂ : mQ → mS` is the composite of `ν₂ᵀ : mSᵀ → mQᵀ` and `ν₁ᵀ : mQᵀ → mPᵀ`. -/
 @[simp]

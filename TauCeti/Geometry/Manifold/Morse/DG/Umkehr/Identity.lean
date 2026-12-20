@@ -223,12 +223,9 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
             (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
               (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).ν z x) =
           (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        rw [ContinuationCocycle.transpose_ν, ContinuationCocycle.refl_ν, map_zsmul_unit,
-          loopChainOpReversal_op, Matrix.one_apply, Matrix.one_apply]
-        by_cases hxz : x = z
-        · subst hxz
-          simp
-        · simp [hxz, Ne.symm hxz]
+        rw [← ContinuationCocycle.map_ν]
+        exact congrFun₂ (ContinuationCocycle.map_ν_eq_one _
+          (ContinuationCocycle.transpose_ν_eq_one (ContinuationCocycle.refl_ν _ _))) z x
       rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
         hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
         loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def, ← hκ]
