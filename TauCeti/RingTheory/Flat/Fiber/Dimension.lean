@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Flat.QuotSMulTop
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
+public import TauCeti.RingTheory.Syntomic.StandardSyntomic
 
 /-!
 # Flatness from the number of equations and the dimension of the fibres
@@ -45,6 +46,9 @@ at each prime that lies under a prime of `A`. At the other primes `A₀` need no
 * `Algebra.Presentation.flat_localization_atPrime_of_ringKrullDim_fiber_le`: the statement at one
   prime of `A`.
 * `Algebra.Presentation.flat_of_ringKrullDim_fiber_le`: `A` is flat over `R`.
+* `Algebra.Presentation.isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le`: a finite
+  presentation with `n + c` generators and `c` relations, whose nontrivial fibres have dimension at
+  most `n`, gives a standard syntomic algebra. Flatness is a conclusion.
 
 ## References
 
@@ -235,5 +239,24 @@ theorem flat_of_ringKrullDim_fiber_le (P : Presentation R A ι σ) (hP : Nat.car
   Module.flat_of_isLocalized_maximal A A (fun m _ ↦ Localization.AtPrime m)
     (fun m _ ↦ Algebra.linearMap A (Localization.AtPrime m)) fun m _ ↦
       P.flat_localization_atPrime_of_ringKrullDim_fiber_le hP m (hfib _)
+
+omit [IsNoetherianRing R] in
+/-- **A complete intersection with fibres of the expected dimension is syntomic.** A finite
+presentation with `n + c` generators and `c` relations, all of whose nontrivial fibres have Krull
+dimension at most `n`, exhibits the algebra as standard syntomic of relative dimension `n`. Flatness
+is a conclusion (`Algebra.Presentation.flat_of_ringKrullDim_fiber_le`), and by Krull's height
+theorem the nontrivial fibres have dimension at least `n`. -/
+theorem isStandardSyntomicOfRelativeDimension_of_ringKrullDim_fiber_le
+    (P : Presentation R A ι σ)
+    (hP : Nat.card ι = n + Nat.card σ)
+    (hfib : ∀ (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber A)], ringKrullDim (p.Fiber A) ≤ n) :
+    TauCeti.Algebra.IsStandardSyntomicOfRelativeDimension n R A := by
+  have : Module.Flat R A := P.flat_of_ringKrullDim_fiber_le hP fun p _ ↦ by
+    cases subsingleton_or_nontrivial (p.Fiber A)
+    · rw [ringKrullDim_eq_bot_of_subsingleton]
+      exact bot_le
+    · exact hfib p
+  exact P.isStandardSyntomicOfRelativeDimension hP fun p _ _ ↦
+    le_antisymm (hfib p) (P.le_ringKrullDim_fiber hP p)
 
 end Algebra.Presentation

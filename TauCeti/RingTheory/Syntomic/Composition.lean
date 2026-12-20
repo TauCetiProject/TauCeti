@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
+import TauCeti.RingTheory.Flat.Fiber.Dimension
 import TauCeti.RingTheory.KrullDimension.Fiber
 
 /-!
