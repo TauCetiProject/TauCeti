@@ -351,7 +351,7 @@ theorem linearDisjoint_of_isGeometricallyReduced_right_ratFunc
   linearDisjoint_of_isDomain_ratFunc hX
 
 /-- **A regular function field over `k(t)` keeps its degree under any constant extension.** -/
-theorem finrank_ratFunc_eq_of_isGeometricallyReduced [FiniteDimensional (RatFunc k) F]
+theorem finrank_ratFunc_eq_of_isGeometricallyReduced [Algebra.IsAlgebraic (RatFunc k) F]
     (hex : IsIntegrallyClosedIn k F) [Algebra.IsGeometricallyReduced k F]
     (h : constantCompositum F k' F' = ⊤)
     (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
