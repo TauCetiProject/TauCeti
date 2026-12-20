@@ -70,7 +70,9 @@ theorem wordMap_freeGroupEquiv (v : FreeGroup J →* FreeGroup I) (c : CrossedCo
     wordMap α v (freeGroupEquiv c) = freeGroupEquiv (c.comap v) := by
   rw [wordMap, ofFreeGroup_freeGroupEquiv]
 
-/-- An equivariant change of coefficient group commutes with every word substitution. -/
+/-- An equivariant change of coefficient group commutes with every word substitution.
+The coefficient law `ofFreeGroup_comp` comes from `TauCeti.GroupTheory.CrossedCocycle.FreeGroup`.
+The remaining step is naturality of pullback (`comap_map`). -/
 theorem wordMap_comp_left {K : Type*} [Group K] {β : FreeGroup I →* MulAut K}
     (v : FreeGroup J →* FreeGroup I) (f : H →* K) (hf : ∀ g h, f (α g h) = β g (f h))
     (x : I → H) : wordMap β v (f ∘ x) = f ∘ wordMap α v x := by
