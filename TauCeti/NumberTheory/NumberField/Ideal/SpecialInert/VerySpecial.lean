@@ -132,7 +132,7 @@ theorem isVerySpecialInert_iff_isSpecialInert_of_reflexiveClosure_eq_fieldRange
       (algebraMap (𝓞 (maximalRealSubfield F)) (𝓞 (maximalRealSubfield (reflexiveClosure F τ)))) :=
     fun z ↦
     (RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range z).mpr
-      (surjective_algebraMap_maximalRealSubfield_reflexiveClosure hτ z)
+      (algebraMap_maximalRealSubfield_reflexiveClosure_surjective hτ z)
   exact ⟨(ramificationIdx_eq_of_surjective hsurj P).symm.trans (ramificationIdx_eq_one P _),
     inertiaDeg_eq_one_of_surjective hsurj P⟩
 
@@ -177,8 +177,9 @@ topological `ℚ`-algebras. -/
 theorem nonempty_continuousAlgEquiv_padic {p : ℕ} [Fact p.Prime] (hp : absNorm v.asIdeal = p) :
     Nonempty (w.adicCompletion (maximalRealSubfield (reflexiveClosure F τ)) ≃A[ℚ] ℚ_[p]) := by
   let u := (Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm ⟨p, Fact.out⟩
+  have : v.asIdeal.LiesOver (span {(p : ℤ)}) := hp ▸ h.liesOver
   have : v.asIdeal.LiesOver u.asIdeal :=
-    Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := ℤ) ⟨p, Fact.out⟩ ▸ hp ▸ h.liesOver
+    Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm (R := ℤ) ⟨p, Fact.out⟩ ▸ inferInstance
   have : w.asIdeal.LiesOver u.asIdeal := .trans w.asIdeal v.asIdeal u.asIdeal
   exact ⟨HeightOneSpectrum.adicCompletionEquivPadic w p (h.finrank_adicCompletion_rat w u)⟩
 
