@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Stirling
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
+import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -42,14 +43,17 @@ Writing `X = √2 x`, the Hermite function is a Gaussian Fourier integral of `(b
 horizontal line, indexed by a real `b` (`TauCeti.hermiteFunction_div_sqrt_two_eq_integral`), with
 phase `n log(b + i s) - s² / 2 + i (b - X) s`. When `X = 2√n` this phase has a double saddle at
 `s = 0` on the line `b = √n`. At the edge `X = 2√n + σ n^{-1/6}` we take `b = X / 2 + 2 n^{1/6}`,
-slightly past it, and substitute `s = n^{1/6} τ`. Then the integrand converges to
-`exp(-i τ³/3 - 2τ² + i (4 - σ) τ)` and is dominated by a Gaussian in `τ`, Stirling's formula gives
-the limit of the prefactor, and dominated convergence produces the Airy integral along the line
-`Im t = 2` (`TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`).
+slightly past it, and substitute `s = n^{1/6} τ`. This integrand equals `bⁿ` at `τ = 0`, so we
+move `bⁿ` and the Jacobian `n^{1/6}` out of the integral into the prefactor, which leaves the
+normalized integrand `(1 + i n^{1/6} τ / b)ⁿ exp(-n^{1/3} τ² / 2 + i (b - X) n^{1/6} τ)`. This
+normalized integrand converges to `exp(-i τ³/3 - 2τ² + i (4 - σ) τ)` and is dominated by a
+Gaussian in `τ`. Stirling's formula gives the limit of the prefactor, and dominated convergence
+produces the Airy integral along the line `Im t = 2`
+(`TauCeti.integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I`).
 
 For the uniform bound fix `s`. Because `b - X/2` does not depend on `σ`, for `σ ≥ s` and `n` large
-enough depending on `s`, the prefactor is at most `C(s) exp(-σ)` and the integrand is dominated by
-`exp(-τ²/2)`.
+enough depending on `s`, the prefactor (which carries `bⁿ`) is at most `C(s) exp(-σ)` and the
+normalized integrand is dominated by `exp(-τ²/2)`.
 
 ## Main results
 
@@ -126,13 +130,13 @@ private theorem one_le_edgeD_zero (ε : ℝ) : 1 ≤ edgeD ε 0 := by
   simp only [edgeD, edgeM]
   nlinarith [sq_nonneg ε]
 
-/-- The prefactor of the rescaled representation. -/
+/-- The prefactor of the rescaled representation; it carries `bⁿ` and the Jacobian `r`. -/
 private def edgePref (n : ℕ) (r σ : ℝ) : ℝ :=
   2 ^ (-(1 / 4 : ℝ)) * √r * r * edgeB r σ ^ n *
     Real.exp (edgeX r σ ^ 2 / 4 + edgeB r σ ^ 2 / 2 - edgeX r σ * edgeB r σ) /
       (√(2 * π) * √(n ! * √π))
 
-/-- The rescaled integrand, in the variable `τ = s / r`. -/
+/-- The normalized integrand, in the variable `τ = s / r`, after `bⁿ` moves into the prefactor. -/
 private def edgeG (n : ℕ) (r σ τ : ℝ) : ℂ :=
   (1 + ((r * τ / edgeB r σ : ℝ) : ℂ) * I) ^ n *
     cexp (-((r * τ : ℝ) : ℂ) ^ 2 / 2 + ((edgeB r σ - edgeX r σ) * (r * τ) : ℝ) * I)
@@ -424,10 +428,9 @@ private theorem norm_edgeG_le {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n)
       Real.exp (-(τ ^ 2 / 2 * ((edgeD r⁻¹ σ + 1) * edgeM r⁻¹ σ / edgeD r⁻¹ σ ^ 2))) := by
   set t := r * τ / edgeB r σ with ht
   have hnorm : ‖(1 : ℂ) + (t : ℂ) * I‖ ≤ Real.exp (t ^ 2 / 2) := by
-    rw [show (1 : ℂ) = ((1 : ℝ) : ℂ) by norm_num, Complex.norm_add_mul_I, one_pow,
-      Real.sqrt_le_left (Real.exp_pos _).le, sq (Real.exp (t ^ 2 / 2)), ← Real.exp_add,
-      add_halves]
-    linarith [Real.add_one_le_exp (t ^ 2)]
+    have h := norm_one_add_ofReal_mul_I_mul_exp_le_one t
+    rwa [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg,
+      ← div_eq_mul_inv, div_le_one (Real.exp_pos _)] at h
   have hre : (-((r * τ : ℝ) : ℂ) ^ 2 / 2 + (((edgeB r σ - edgeX r σ) * (r * τ) : ℝ) : ℂ) * I).re =
       -((r * τ) ^ 2 / 2) := by
     simp only [Complex.add_re, Complex.neg_re, Complex.div_ofNat_re, Complex.re_ofReal_mul,
