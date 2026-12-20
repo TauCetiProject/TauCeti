@@ -416,12 +416,8 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_mul_norm_le_o
   obtain ⟨C, hC0, hC⟩ := exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball
     (n := n) hp hp_top one_pos K
   refine ⟨C, hC0, fun {lam} hlam A hA hAK x₀ R hR Omega hΩ f => ?_⟩
-  have hA' (ξ : EuclideanSpace ℝ (Fin (n + 1))) :
-      1 * ‖ξ‖ ^ 2 ≤ (lam⁻¹ • A).toQuadraticForm' ξ := by
-    rw [Matrix.toQuadraticForm'_smul, smul_apply, smul_eq_mul, one_mul,
-      le_inv_mul_iff₀ hlam]
-    exact hA ξ
-  obtain ⟨u, hu0, hu, hnorm⟩ := hC (lam⁻¹ • A) hA'
+  obtain ⟨u, hu0, hu, hnorm⟩ := hC (lam⁻¹ • A)
+    (one_mul_norm_sq_le_toQuadraticForm'_inv_smul hlam hA)
     (norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam hAK) x₀ R hR Omega hΩ (lam⁻¹ • f)
   refine ⟨u, hu0, ?_, ?_⟩
   · filter_upwards [hu, Lp.coeFn_smul lam⁻¹ f] with x hx hfx
