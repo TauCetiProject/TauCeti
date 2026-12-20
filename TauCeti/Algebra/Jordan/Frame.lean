@@ -8,6 +8,7 @@ module
 -- Supply the torsion-free instance to callers over fields.
 public import Mathlib.Algebra.Module.Torsion.Field
 public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
@@ -49,24 +50,13 @@ structure IsPrimitive {J : Type*} [CommMagma J] [Zero J] (p : J) : Prop where
   /-- An idempotent fixed by multiplication by `p` is either `0` or `p`. -/
   eq_zero_or_eq ⦃q : J⦄ : IsIdempotentElem q → p * q = q → q = 0 ∨ q = p
 
-/-- A nonzero idempotent is primitive if and only if every decomposition into two
-orthogonal idempotents has a zero summand. -/
+/-- In a commutative ring, Jordan primitivity agrees with the criterion by
+orthogonal decomposition in `TauCeti.IsPrimitiveIdempotent`. -/
 theorem isPrimitive_iff {J : Type*} [NonUnitalNonAssocCommRing J] {p : J} :
-    IsPrimitive p ↔ p ≠ 0 ∧ IsIdempotentElem p ∧
-      ∀ a b, IsIdempotentElem a → IsIdempotentElem b → a * b = 0 → p = a + b →
-        a = 0 ∨ b = 0 := by
-  constructor
-  · intro hp
-    refine ⟨hp.ne_zero, hp.isIdempotentElem, fun a b ha _ hab hsum ↦ ?_⟩
-    have hpa : p * a = a := by rw [mul_comm, hsum, mul_add, ha.eq, hab, add_zero]
-    exact (hp.eq_zero_or_eq ha hpa).imp_right fun h ↦ add_eq_left.mp (h.trans hsum).symm
-  · rintro ⟨hp₀, hp, h⟩
-    refine ⟨hp₀, hp, fun q hq hpq ↦ ?_⟩
-    have hqp := (mul_comm q p).trans hpq
-    have hsub := hq.sub hp hqp hpq
-    exact (h q (p - q) hq hsub (hq.mul_sub_eq_zero_of_mul_eq_self hqp)
-      (add_sub_cancel q p).symm).imp_right
-      fun he ↦ (sub_eq_zero.mp he).symm
+    IsPrimitive p ↔ IsPrimitiveIdempotent p := by
+  rw [isPrimitiveIdempotent_iff_eq_zero_or_eq]
+  exact ⟨fun h ↦ ⟨h.isIdempotentElem, h.ne_zero, fun _ hq hpq _ ↦ h.eq_zero_or_eq hq hpq⟩,
+    fun ⟨hp, hp₀, h⟩ ↦ ⟨hp₀, hp, fun q hq hpq ↦ h q hq hpq ((mul_comm q p).trans hpq)⟩⟩
 
 /-- A Jordan frame is a complete system whose members are primitive. -/
 structure IsJordanFrame {ι J : Type*} [Fintype ι] [NonAssocCommSemiring J] (p : ι → J) : Prop
