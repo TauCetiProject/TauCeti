@@ -453,12 +453,6 @@ lemma restrictEquiv_restrict (i : ι) {Z Z' : Over (X i)} (a : Z' ⟶ Z)
   rw [restrictEquiv_apply, restrictEquiv_apply, restrict_val]
   exact (s.val_congr (by simp) _).trans (s.map_val a (𝟙 _) (by simp)).symm
 
-/-- Evaluation of glued sections commutes with morphisms of descent data. -/
-lemma restrictEquiv_map (φ : D ⟶ D') (i : ι) (Z : Over (X i))
-    (s : GlueSection D ((Over.map (f i)).obj Z)) :
-    restrictEquiv D' i Z (s.map φ) = (φ.hom i).hom.app (op Z) (restrictEquiv D i Z s) := by
-  simp
-
 end GlueSection
 
 variable (J f) in
@@ -685,7 +679,8 @@ def glueCompToDescentDataIso :
     ext i : 1
     apply ObjectProperty.hom_ext
     ext Z s
-    exact GlueSection.restrictEquiv_map φ i Z.unop s)
+    -- Both sides evaluate the mapped section at the identity.
+    rfl)
 
 @[simp]
 lemma glueCompToDescentDataIso_hom_app

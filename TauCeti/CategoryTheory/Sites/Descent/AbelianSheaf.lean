@@ -328,18 +328,6 @@ section Unit
 
 variable (M : Sheaf (J.over S) AddCommGrpCat.{max t u v w})
 
-private lemma map_toGlueSection_val (T : Over S) (m : M.obj.obj (op T)) (i : ι)
-    (Z : Over (X i)) (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
-    ((toGlueSection (f := f) (T := T)
-      ((sheafCompose _ (forget AddCommGrpCat.{max t u v w})).obj M) m).map
-        ((toDescentDataCompSheafComposeDescentDataIso
-          (forget AddCommGrpCat.{max t u v w}) f).inv.app M)).val i Z g hg =
-      M.obj.map (Over.homMk g (by simpa using hg) : (Over.map (f i)).obj Z ⟶ T).op m := by
-  simp only [GlueSection.val_map, toGlueSection_val,
-    toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
-  -- Forgetting the group structure leaves the restriction map of M unchanged.
-  rfl
-
 /-- The glued section of the descent datum of `M` determined by a section of `M`, as an additive
 map: its value at `(i, Z, g)` is the restriction of the section along `g`
 (`toGlueSectionAddMonoidHom_apply_val`). It is `toGlueSection` for the underlying sheaf of types,
@@ -352,7 +340,8 @@ def toGlueSectionAddMonoidHom (T : Over S) :
       m).map ((toDescentDataCompSheafComposeDescentDataIso
         (forget AddCommGrpCat.{max t u v w}) f).inv.app M)) fun m m' ↦ by
     ext i Z g hg
-    simp only [GlueSection.add_val, map_toGlueSection_val]
+    simp only [GlueSection.add_val, GlueSection.val_map, toGlueSection_val,
+      toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
     -- Addition in the forgotten slice sheaf is inherited from M over the image of Z.
     exact map_add (M.obj.map _).hom _ _
 
@@ -361,8 +350,12 @@ def toGlueSectionAddMonoidHom (T : Over S) :
 lemma toGlueSectionAddMonoidHom_apply_val (T : Over S) (m : M.obj.obj (op T)) (i : ι)
     (Z : Over (X i)) (g : Z.left ⟶ T.left) (hg : g ≫ T.hom = Z.hom ≫ f i) :
     (toGlueSectionAddMonoidHom M T m).val i Z g hg =
-      M.obj.map (Over.homMk g (by simpa using hg) : (Over.map (f i)).obj Z ⟶ T).op m :=
-  map_toGlueSection_val M T m i Z g hg
+      M.obj.map (Over.homMk g (by simpa using hg) : (Over.map (f i)).obj Z ⟶ T).op m := by
+  simp only [toGlueSectionAddMonoidHom, AddMonoidHom.mk'_apply,
+    GlueSection.val_map, toGlueSection_val,
+    toDescentDataCompSheafComposeDescentDataIso_inv_app_hom (J := J) (forget _) f M i]
+  -- Forgetting the group structure leaves the restriction map of M unchanged.
+  rfl
 
 variable {M} in
 /-- For a covering family, a section of `M` is determined by its glued section, and every glued
@@ -419,8 +412,13 @@ def glueAddCommGrpCompToDescentDataIso :
     apply ObjectProperty.hom_ext
     ext Z : 2
     -- Forgetting the additive maps gives the section map and evaluation by definition.
-    exact AddCommGrpCat.ext fun s ↦ GlueSection.restrictEquiv_map
-      ((sheafComposeDescentData (forget _) f).map φ) i Z.unop s)
+    refine AddCommGrpCat.ext fun s ↦ ?_
+    let ψ := (sheafComposeDescentData (forget _) f).map φ
+    change restrictEquiv _ i Z.unop (GlueSection.map ψ s) =
+      (ψ.hom i).hom.app Z (restrictEquiv _ i Z.unop s)
+    -- The source of s is still a section of the composite functor, so simp cannot match
+    -- val_map until the glued sheaf and the slice restriction unfold.
+    erw [restrictEquiv_apply, GlueSection.val_map, restrictEquiv_apply])
 
 @[simp]
 lemma glueAddCommGrpCompToDescentDataIso_hom_app :
