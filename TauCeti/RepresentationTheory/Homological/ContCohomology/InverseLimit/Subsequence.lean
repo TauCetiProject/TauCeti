@@ -40,23 +40,24 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 
 local notation "P" => φ.monotone.functor.op
 local notation "U" => forget₂ (TopModuleCat R) (ModuleCat R)
-local notation "C" => continuousCochainsFunctor R G ⋙
+local notation "C" => ContinuousCohomology.homogeneousCochainsFunctor R G ⋙
   Functor.mapHomologicalComplex U (ComplexShape.up ℕ)
 
 /-- The projection of Tate's sequence commutes with restriction to a cofinal
 subsequence, without any conditions on the coefficient transitions. -/
 theorem cohomologyToLim_subsequence (n : ℕ) :
-    cohomologyToLim (P ⋙ X) n ∘ₗ (coeffMap (limit.pre X P) n).hom.toLinearMap =
+    cohomologyToLim (P ⋙ X) n ∘ₗ
+        ((continuousCohomologyFunctor _ _ n).map (limit.pre X P)).hom.toLinearMap =
       ((cohomologyTower X n).limSubsequenceEquiv φ hφ).toLinearMap ∘ₗ
         cohomologyToLim X n := by
-  apply LinearMap.ext
-  intro x
+  refine LinearMap.ext fun (x : continuousCohomology n (limit X)) ↦ ?_
   apply Subtype.ext
   funext i
-  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, cohomologyToLim_apply,
+  simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
     LinearEquiv.coe_toLinearMap, ModuleTower.coe_limSubsequenceEquiv_apply]
-  have h := congrArg (fun g ↦ coeffMap g n) (limit.pre_π X P (op i))
-  rw [coeffMap_comp] at h
+  rw [cohomologyToLim_apply, cohomologyToLim_apply]
+  have h := congrArg (fun g ↦ (continuousCohomologyFunctor _ _ n).map g) (limit.pre_π X P (op i))
+  rw [CategoryTheory.Functor.map_comp] at h
   exact congrArg (fun g ↦ g.hom x) h
 
 /-- The comparison between cochains of the limit and the limit of cochains
@@ -86,7 +87,7 @@ theorem cochainLimitIso_hom_subsequence :
 
 /-- The limit-cohomology comparison commutes with cofinal restriction. -/
 theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (limit X)) :
-    limitCohomologyEquiv (P ⋙ X) n (coeffMap (limit.pre X P) n x) =
+    limitCohomologyEquiv (P ⋙ X) n ((continuousCohomologyFunctor _ _ n).map (limit.pre X P) x) =
       HomologicalComplex.homologyMap ((cochainTower X).limComplexSubsequenceIso φ hφ).hom n
         (limitCohomologyEquiv X n x) := by
   let H := HomologicalComplex.homologyFunctor (ModuleCat R) (.up ℕ) n
@@ -122,7 +123,8 @@ local instance (i : ℕᵒᵖ) : DiscreteTopology ((P ⋙ X).obj i).V :=
 /-- The injection in Tate's sequence commutes with the cofinal equivalence on
 `lim¹` of continuous cohomology, including for towers with repeated levels. -/
 theorem limOneToCohomology_subsequence (n : ℕ) :
-    (coeffMap (limit.pre X P) (n + 1)).hom.toLinearMap ∘ₗ limOneToCohomology X hX hπ n =
+    ((continuousCohomologyFunctor _ _ (n + 1)).map (limit.pre X P)).hom.toLinearMap ∘ₗ
+        limOneToCohomology X hX hπ n =
       limOneToCohomology (P ⋙ X) (fun i ↦ hX ((P).obj i))
         (subsequence_transition_surjective X φ hπ) n ∘ₗ
         ((cohomologyTower X n).limOneSubsequenceEquiv φ hφ).toLinearMap := by

@@ -161,9 +161,10 @@ omit [CompactSpace G] in
 /-- The coefficient inclusion in the integral sequence acts on canonical cohomology as
 multiplication by `n`. -/
 theorem coeffMap_integralBocksteinShortExact_incl (n : ℕ) [NeZero n] (i : ℕ) :
-    coeffMap (ofDiscreteModuleMap (integralBocksteinShortExact G n).incl.toIntLinearMap
-      (integralBocksteinShortExact G n).incl_equivariant) i =
-      n • 𝟙 (continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} ℤ))) := by
+    (continuousCohomologyFunctor _ _ i).map
+        (ofDiscreteModuleMap (integralBocksteinShortExact G n).incl.toIntLinearMap
+            (integralBocksteinShortExact G n).incl_equivariant) =
+      n • 𝟙 _ := by
   simpa only [integralBocksteinShortExact_incl] using
     (coeffMap_nsmulAddMonoidHom (G := G) (M := ULift.{u} ℤ) n i)
 
@@ -237,8 +238,8 @@ theorem mem_primaryComponent_iff_exists_integralBockstein (p : ℕ) [NeZero p]
 /-- **Vanishing of the `p`-primary part of integral cohomology.** Let `G` be a compact, locally
 compact group, all coefficients carrying the trivial action. If `Hⁱ⁺¹(G, ℤ/pᵐ)` vanishes and `pᵐ`
 kills `Hⁱ(G, ℤ/pᵏ)` for every `k`, then the `p`-primary component of `Hⁱ⁺¹(G, ℤ)` vanishes. -/
-theorem primaryComponent_continuousCohomology_int_eq_bot [LocallyCompactSpace G] (p : ℕ) [NeZero p]
-    (m i : ℕ)
+theorem primaryComponent_continuousCohomology_int_eq_bot [LocallyCompactSpace G] (p : ℕ)
+    [NeZero p] (m i : ℕ)
     [Subsingleton (continuousCohomology (i + 1)
       (ofDiscreteModule ℤ G (ULift.{u} (ZMod (p ^ m)))))]
     (h : ∀ (k : ℕ) (y : continuousCohomology i (ofDiscreteModule ℤ G (ULift.{u} (ZMod (p ^ k))))),
@@ -281,11 +282,12 @@ theorem integralBockstein_zero (n : ℕ) [NeZero n] : integralBockstein G n 0 = 
 /-- Increasing the modulus from `n` to `m = n * k` by multiplication by `k` on cyclic coefficients
 preserves the integral connecting class. In particular, the character descriptions of the
 `p`-primary part are compatible as the exponent increases. -/
-theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m] (h : n * k = m)
-    (i : ℕ) :
-    coeffMap (ofDiscreteModuleMap
-      (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
-        AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)) i ≫
+theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
+    (h : n * k = m) (i : ℕ) :
+    (continuousCohomologyFunctor _ _ i).map
+        (ofDiscreteModuleMap
+            (((AddEquiv.ulift.symm.toAddMonoidHom.comp (ZMod.mulCastHom k h)).comp
+                AddEquiv.ulift.toAddMonoidHom).toIntLinearMap) (fun _ _ ↦ rfl)) ≫
       integralBockstein G m i = integralBockstein G n i := by
   subst h
   let fA : ULift.{u} ℤ →+[G] ULift.{u} ℤ :=
@@ -315,8 +317,8 @@ theorem integralBockstein_mulCastHom (n k : ℕ) {m : ℕ} [NeZero n] [NeZero m]
       (fun g a ↦ _root_.map_smul fA g a) = 𝟙 (ofDiscreteModule ℤ G (ULift.{u} ℤ)) := by
     ext a
     rfl
-  rw [hid, coeffMap_id, Category.comp_id] at h
-  exact h.symm
+  rw [hid, CategoryTheory.Functor.map_id] at h
+  exact (Category.comp_id _).symm.trans h.symm
 
 /-- Pullback along a continuous homomorphism of compact groups commutes with the integral
 Bockstein, the coefficients being trivial on both sides and the coefficient maps the identity. -/

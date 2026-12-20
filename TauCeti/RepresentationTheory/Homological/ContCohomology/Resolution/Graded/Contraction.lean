@@ -156,8 +156,8 @@ theorem ofGraded_ι :
 /-- The retraction of `ofGraded` is `π` on the degree-zero term. -/
 @[simp]
 theorem ofGraded_proj_apply (v : ((M.gradedCochainComplex ℳ hρ d hd hdd).X 0).V) :
-    (ofGraded (hρ := hρ) (hd := hd) (hdd := hdd) X ι hι π h hh hπι hπ hh₀ hdh hπc hhc).proj v =
-      π v.val :=
+    (ofGraded (hρ := hρ) (hd := hd) (hdd := hdd) X ι hι π h hh hπι hπ hh₀ hdh hπc
+        hhc).proj v = π v.val :=
   congrArg π (gradedCochainComplexι_apply M ℳ hρ d hd hdd 0 v)
 
 /-- The contracting homotopy of `ofGraded` is `h` on each term. -/
@@ -216,7 +216,7 @@ theorem coeffMap_gradedCohomologyClass [LocallyCompactSpace G] {Y : TopRep.{max 
     (F : M ⟶ M') (hF : LinearMap.IsHomogeneous F.hom.toLinearMap ℳ ℳ' 0) (hFd : d ≫ F = F ≫ d')
     (hι : ∀ x, F.hom (c.ι.hom x).val = (c'.ι.hom (b.hom x)).val)
     {n : ℕ} {z : M.V} (hz : z ∈ ℳ n) (hinv : ∀ g, M.ρ g z = z) (hdz : d.hom z = 0) :
-    TauCeti.ContinuousCohomology.coeffMap b n (c.gradedCohomologyClass z hz hinv hdz) =
+    (continuousCohomologyFunctor _ _ n).map b (c.gradedCohomologyClass z hz hinv hdz) =
       c'.gradedCohomologyClass (F.hom z)
         (by have h := hF.map_mem hz; rw [add_zero] at h; exact h)
         (fun g ↦ by rw [← hom_comm_apply, hinv])
@@ -251,7 +251,7 @@ theorem gradedCohomologyClass_map [LocallyCompactSpace G] {M' : TopRep.{max v w}
         (fun g ↦ by rw [← hom_comm_apply, hinv])
         (by rw [← comp_apply, ← hFd, comp_apply, hdz, map_zero]) =
       c.gradedCohomologyClass z hz hinv hdz := by
-  simpa [TauCeti.ContinuousCohomology.coeffMap_id] using
+  simpa [CategoryTheory.Functor.map_id] using
     (c.coeffMap_gradedCohomologyClass c' (𝟙 X) F hF hFd hι hz hinv hdz).symm
 
 /-- The class of a sum of homogeneous cocycles is the sum of their classes. -/
@@ -271,8 +271,8 @@ theorem gradedCohomologyClass_add {n : ℕ} {z z' : M.V} (hz : z ∈ ℳ n) (hz'
 /-- The class of the zero cocycle is zero. -/
 @[simp]
 theorem gradedCohomologyClass_zero {n : ℕ} :
-    c.gradedCohomologyClass (0 : M.V) (zero_mem (ℳ n)) (fun g ↦ map_zero (M.ρ g)) (map_zero _) =
-      0 := by
+    c.gradedCohomologyClass (0 : M.V) (zero_mem (ℳ n)) (fun g ↦ map_zero (M.ρ g))
+        (map_zero _) = 0 := by
   rw [gradedCohomologyClass_def, ← c.cohomologyClass_zero]
   congr 1
   refine Subtype.ext (gradedCochainComplexι_injective M ℳ hρ d hd hdd n ?_)
@@ -320,9 +320,9 @@ theorem coeffMap_gradedCohomologyClass_degreeCast {Y : TopRep.{max v w} k G} (b 
     {n n' : ℕ} (h : n = n') {z z' : M.V} (hzz : z' = z) (hz : z ∈ ℳ n) (hz' : z' ∈ ℳ n')
     (hinv : ∀ g, M.ρ g z = z) (hinv' : ∀ g, M.ρ g z' = z') (hdz : d.hom z = 0)
     (hdz' : d.hom z' = 0) :
-    TauCeti.ContinuousCohomology.coeffMap b n' (c.gradedCohomologyClass z' hz' hinv' hdz') =
+    (continuousCohomologyFunctor _ _ n').map b (c.gradedCohomologyClass z' hz' hinv' hdz') =
       (TauCeti.ContinuousCohomology.degreeCast Y h).hom
-        (TauCeti.ContinuousCohomology.coeffMap b n (c.gradedCohomologyClass z hz hinv hdz)) := by
+        ((continuousCohomologyFunctor _ _ n).map b (c.gradedCohomologyClass z hz hinv hdz)) := by
   subst h hzz
   simp
 

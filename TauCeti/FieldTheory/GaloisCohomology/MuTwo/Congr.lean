@@ -37,8 +37,8 @@ the identification of separable closures sends `-1` to `-1`: both send the nontr
 
 ## References
 
-* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (6.2.1) and
-  Ch. I, §5.
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+    (6.2.1) and Ch. I, §5.
 -/
 
 public noncomputable section
@@ -99,8 +99,8 @@ private theorem h2MuToUnits_eqToHom
   rw [continuousCohomologyMap2_eq_map, ← ConcreteCategory.comp_apply, h2MuToUnits_def,
     h2KummerToUnits_def, ← TauCeti.ContinuousCohomology.coeffMap_eqToHom
       (ofDiscreteModule_trivialF2 (AbsoluteGaloisGroup K)),
-    ← TauCeti.ContinuousCohomology.coeffMap_comp, ← TauCeti.ContinuousCohomology.coeffMap_comp,
-    TauCeti.ContinuousCohomology.coeffMap_def, hpair]
+    ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
+    continuousCohomologyFunctor_map, hpair]
 
 end Field
 

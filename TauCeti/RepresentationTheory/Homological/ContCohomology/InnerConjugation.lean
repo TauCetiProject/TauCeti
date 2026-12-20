@@ -326,8 +326,8 @@ theorem map_eq_id_of_inner (n : ℕ) :
       resolutionMap_hom_apply_eq_resolutionTranslate g φ hφ f hf,
       (ContRepresentation.mem_invariants _).1 v.property g]
     have hh (j : ℕ) (w : K.X (j + 1)) :
-        (h (j + 1) j (ComplexShape.up_mk _ _ rfl) w).val = translateHomotopy X g (j + 1) w.val
-            := rfl
+        (h (j + 1) j (ComplexShape.up_mk _ _ rfl) w).val = translateHomotopy X g
+            (j + 1) w.val := rfl
     have hd (j : ℕ) (w : K.X j) :
         (K.d j (j + 1) w).val = (d X (j + 1)).hom w.val :=
       homogeneousCochains.d_apply X j w
@@ -383,8 +383,8 @@ theorem exists_map_eq_id_conj_smul (g : G) (n : ℕ) :
     ofDiscreteModulePair (c : G →* G) (DistribSMul.toAddMonoidHom N g).toIntLinearMap
       fun x m => by
         have hx : (c : G →* G) x = g⁻¹ * x * g := hc x
-        simp only [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply, hx,
-          smul_smul]
+        simp only
+            [AddMonoidHom.coe_toIntLinearMap, DistribSMul.toAddMonoidHom_apply, hx, smul_smul]
         congr 1
         group
   have hBm (m : N) : B.hom m = g • m := ofDiscreteModulePair_hom_apply _ _ _ m
@@ -456,7 +456,8 @@ isomorphism `resConjHom`: if `ψ x = a⁻¹ * φ x * a` for every `x`, then the 
 along `φ`. This is NSW's conjugation `a_*` (Chapter I, §5) acting trivially on `Hⁿ(G, X)`. -/
 @[reassoc]
 theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a⁻¹ * φ x * a) (n : ℕ) :
-    _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫ coeffMap (resConjHom X a h) n =
+    _root_.ContinuousCohomology.resMap ψ (𝟙 _) n ≫ (continuousCohomologyFunctor _ _ n).map
+        (resConjHom X a h) =
       _root_.ContinuousCohomology.resMap φ (𝟙 _) n := by
   let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj a⁻¹)
   have hc (x : G) : c x = a⁻¹ * x * a := by simp [c]
@@ -465,7 +466,8 @@ theorem map_comp_coeffMap_resConjHom (φ ψ : H →ₜ* G) (h : ∀ x, ψ x = a�
     ContinuousMonoidHom.ext fun x ↦ (h x).trans (hc _).symm
   -- `resMap c f` is the identity, and composing it with the restriction along `φ` gives that
   -- along `c ∘ φ = ψ`, with coefficient map the action of `a`.
-  rw [coeffMap_def, ← _root_.ContinuousCohomology.resMap_comp ψ (ContinuousMonoidHom.id H) (𝟙 _)
+  rw [continuousCohomologyFunctor_map, ← _root_.ContinuousCohomology.resMap_comp ψ
+      (ContinuousMonoidHom.id H) (𝟙 _)
       (resConjHom X a h) n,
     ← Category.id_comp (_root_.ContinuousCohomology.resMap φ _ n),
     ← map_eq_id_of_inner a c hc f (fun _ ↦ rfl) n,
@@ -477,10 +479,11 @@ theorem map_hom_apply_eq_zero_iff_of_conj (φ ψ : H →ₜ* G) (h : ∀ x, ψ x
     {n : ℕ} (x : continuousCohomology n X) :
     (_root_.ContinuousCohomology.resMap ψ (𝟙 _) n).hom x = 0 ↔
       (_root_.ContinuousCohomology.resMap φ (𝟙 _) n).hom x = 0 := by
-  have : IsIso (coeffMap (resConjHom X a h) n) :=
+  have : IsIso ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h)) :=
     (continuousCohomologyFunctor k H n).map_isIso (resConjIso X a h).hom
   rw [← map_comp_coeffMap_resConjHom X a φ ψ h n, ConcreteCategory.comp_apply,
-    (ConcreteCategory.bijective_of_isIso (coeffMap (resConjHom X a h) n)).1.eq_iff' (map_zero _)]
+    (ConcreteCategory.bijective_of_isIso
+        ((continuousCohomologyFunctor _ _ n).map (resConjHom X a h))).1.eq_iff' (map_zero _)]
 
 end Conjugate
 

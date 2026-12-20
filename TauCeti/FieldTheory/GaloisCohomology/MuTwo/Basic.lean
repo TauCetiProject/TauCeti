@@ -64,8 +64,8 @@ the class of `a` to `(a)`.
 
 * `TauCeti.toMul_eq_one_or_neg_one` and `TauCeti.eq_zero_or_eq_mu2NegOne`: the `2`nd roots of
   unity of a separable closure are `1` and `-1`, so an element of `μ₂` is `0` or `mu2NegOne`.
-* `TauCeti.mu2NegOne_ne_zero`: the two elements of `μ₂` are distinct, because `2` is invertible
-  in `K`.
+* `TauCeti.mu2NegOne_ne_zero`: the two elements of `μ₂` are distinct, because `2` is
+    invertible in `K`.
 * `TauCeti.mu2EquivZMod2_apply_mu2NegOne`, `TauCeti.mu2EquivZMod2_eq_one_iff`: the value
   dictionary on the nontrivial element of `μ₂`.
 * `TauCeti.mu2_smul_eq_self`: the Galois action on `μ₂` is trivial.
@@ -361,11 +361,11 @@ theorem toMul_kummerCoeffIncl_trivialF2ToMu2 (b : (trivialF2 (AbsoluteGaloisGrou
 
 /-- The degree-one map on continuous cohomology induced by the coefficient isomorphism
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism the continuous-cohomology functor
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to it. -/
+`continuousCohomologyFunctor` assigns to it. -/
 noncomputable def kummerCohomMap :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ⟶
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.hom
 
 /-- **`TauCeti.kummerCohomMap` factors through the coefficient map of the dictionary**: it is
@@ -373,22 +373,22 @@ the coefficient map of `TauCeti.kummerCoeffToTrivialF2` followed by the transpor
 `TauCeti.ofDiscreteModule_trivialF2` on degree-one continuous cohomology. -/
 private theorem kummerCohomMap_eq_coeffMap_comp :
     kummerCohomMap K =
-      ContinuousCohomology.coeffMap (kummerCoeffToTrivialF2 K) 1 ≫
+      (continuousCohomologyFunctor _ _ 1).map (kummerCoeffToTrivialF2 K) ≫
         eqToHom (congrArg (continuousCohomology 1)
           (ofDiscreteModule_trivialF2 (AbsoluteGaloisGroup K))) := by
   rw [kummerCohomMap, Functor.mapIso_hom,
-    ContinuousCohomology.continuousCohomologyFunctor_map, kummerCoeffIsoTrivialF2_hom,
-    ContinuousCohomology.coeffMap_comp, ContinuousCohomology.coeffMap_eqToHom]
+    kummerCoeffIsoTrivialF2_hom,
+    CategoryTheory.Functor.map_comp, ContinuousCohomology.coeffMap_eqToHom]
 
 /-- **The coefficient isomorphism read on degree-one continuous cohomology, as an equivalence of
 additive groups**: the equivalence of additive groups that
-`TauCeti.ContinuousCohomology.continuousCohomologyFunctor` assigns to
+`continuousCohomologyFunctor` assigns to
 `TauCeti.kummerCoeffIsoTrivialF2`, read off the image isomorphism's own equivalence API rather
 than reassembled from the bijectivity of the morphism `TauCeti.kummerCohomMap`. -/
 private noncomputable def kummerCohomAddEquiv :
     continuousCohomology 1 (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) (KummerCoeff K 2)) ≃+
       continuousCohomology 1 (trivialF2 (AbsoluteGaloisGroup K)) :=
-  (ContinuousCohomology.continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
+  (continuousCohomologyFunctor ℤ (AbsoluteGaloisGroup K) 1).mapIso
     (kummerCoeffIsoTrivialF2 K) |>.toContinuousLinearEquiv.toAddEquiv
 
 /-- The degree-one coefficient isomorphism applies as the degree-one map it is read off. -/
@@ -558,8 +558,8 @@ theorem kummerClass_eq_zero_iff_square {a : Kˣ} :
     have hzero : (kummerCohomMap K).hom
         (Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)) = 0 :=
       by simpa only [kummerClass] using hz
-    have hz' : Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)
-        = 0 :=
+    have hz' : Multiplicative.toAdd
+        (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a) = 0 :=
       (kummerCohomAddEquiv K).injective <|
         by simpa only [kummerCohomAddEquiv_apply, map_zero] using hzero
     have hz'' : Multiplicative.toAdd (kummerMap K 2 (isUnit_of_invertible (2 : K)) a) = 0 := by
@@ -579,8 +579,8 @@ theorem kummerClass_eq_zero_iff_square {a : Kˣ} :
     have hone : kummerMap K 2 (isUnit_of_invertible (2 : K)) a = 1 :=
       (kummerMap_eq_one_iff (isUnit_of_invertible (2 : K)) a).mpr
         ⟨r, by rw [hr, pow_two]⟩
-    have hzero : Multiplicative.toAdd (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a)
-        = 0 := by
+    have hzero : Multiplicative.toAdd
+        (kummerMapCanonical K 2 (isUnit_of_invertible (2 : K)) a) = 0 := by
       rw [explicitIso_kummerMap K 2 (isUnit_of_invertible (2 : K)) a, hone]
       simp
     rw [kummerClass, hzero]
@@ -608,7 +608,7 @@ theorem kummerCohomMap_explicitH1 (x : H1 (AbsoluteGaloisGroup K) (KummerCoeff K
       (kummerCoeffEquiv K).toAddMonoidHom.toIntLinearMap
         (fun g m ↦ kummerCoeffEquiv_equivariant K g m) = kummerCoeffToTrivialF2 K :=
     ofDiscreteModulePair_eq_of_hom_apply _ _ _ _ fun _ ↦ rfl
-  rw [ContinuousCohomology.coeffMap_def, ← hpair,
+  rw [continuousCohomologyFunctor_map, ← hpair,
     explicitH1AddEquivContinuousCohomology_map (AbsoluteGaloisGroup K) (KummerCoeff K 2)
       (AbsoluteGaloisGroup K) (trivialF2 (AbsoluteGaloisGroup K)).V
       (ContinuousMonoidHom.id _) (kummerCoeffEquiv K).toAddMonoidHom

@@ -98,10 +98,11 @@ theorem localization_def (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) 
 @[reassoc]
 theorem localization_comp_coeffMap {X Y : TopRep k (galoisGroupS K (SeparableClosure K) S)}
     (f : X ⟶ Y) (n : ℕ) :
-    localization S v τ X n ≫ coeffMap ((TopRep.resFunctor (localToGaloisGroupS K S v τ :
-        AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S)).map f)
-        n =
-      coeffMap f n ≫ localization S v τ Y n :=
+    localization S v τ X n ≫ (continuousCohomologyFunctor _ _ n).map
+        ((TopRep.resFunctor
+            (localToGaloisGroupS K S v τ : AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS
+                K (SeparableClosure K) S)).map f) =
+      (continuousCohomologyFunctor _ _ n).map f ≫ localization S v τ Y n :=
   map_comp_coeffMap _ (𝟙 _) (𝟙 _) f _ (by simp) n
 
 /-- **Changing the embedding.** Replacing `τ` by `τ ∘ g` for `g ∈ G_K` conjugates the
@@ -112,8 +113,9 @@ map along `τ`. -/
 theorem localization_comp_coeffMap_resConjHom
     (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (g : AbsoluteGaloisGroup K) (n : ℕ) :
     localization S v (τ.comp (g : SeparableClosure K →ₐ[K] SeparableClosure K)) X n ≫
-        coeffMap (resConjHom X (restrictionS K (SeparableClosure K) S g)
-          (localToGaloisGroupS_comp K S v τ g)) n =
+        (continuousCohomologyFunctor _ _ n).map
+            (resConjHom X (restrictionS K (SeparableClosure K) S g)
+                (localToGaloisGroupS_comp K S v τ g)) =
       localization S v τ X n :=
   map_comp_coeffMap_resConjHom X _ _ _ _ n
 
@@ -140,7 +142,7 @@ theorem localization_hom_apply_mem_range_infl (hv : v ∉ S)
         (TopRep.res (localToGaloisGroupS K S v τ :
           AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S) X)
           n).hom.toLinearMap :=
-  range_map_le_range_infl _ _ (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X n
-    ⟨x, rfl⟩
+  range_map_le_range_infl _ _
+      (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X n ⟨x, rfl⟩
 
 end TauCeti.RestrictedRamification

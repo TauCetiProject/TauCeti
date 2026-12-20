@@ -36,7 +36,7 @@ When the coefficients are discrete, a surjective coefficient map induces surject
 inhomogeneous cochains in every degree
 (`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`). This is the inhomogeneous
 counterpart of
-`TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_discrete`.
+`TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_map_f_surjective_of_discrete`.
 
 ## Main definitions
 
@@ -163,8 +163,8 @@ theorem continuousInhomogeneousCochainsMap_f_surjective_of_discrete {X Y : TopRe
   intro (b : C(Fin n → G, Y.V))
   obtain ⟨e, he, hfe⟩ := TauCeti.exists_continuous_lift hf b.continuous
   exact ⟨(⟨e, he⟩ : C(Fin n → G, X.V)), ContinuousMap.ext fun g ↦
-    (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) f hX hY n _ g).trans
-      (hfe g)⟩
+    (continuousInhomogeneousCochainsMap_f_apply (ContinuousMonoidHom.id G) f hX hY n _
+        g).trans (hfe g)⟩
 
 /-! ### Naturality of the comparison with homogeneous cochains -/
 

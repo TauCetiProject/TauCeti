@@ -45,8 +45,8 @@ Corollary 6.5.6(a).
 * `TauCeti.ContCohomology.continuousFiniteQuotientSystem`: the resulting system on
   `(OpenNormalSubgroup G)ᵒᵖ`.
 * `TauCeti.ContCohomology.continuousFiniteQuotientComparison`: the inflation-and-inclusion legs.
-* `TauCeti.ContCohomology.continuousFiniteQuotientCocone`: those legs as a cocone with apex
-  `Hⁿ(G, M)`.
+* `TauCeti.ContCohomology.continuousFiniteQuotientCocone`: those legs as a cocone with
+    apex `Hⁿ(G, M)`.
 
 ## Main statements
 
@@ -257,7 +257,7 @@ noncomputable def continuousFiniteQuotientComparisonApp (U : OpenNormalSubgroup 
     continuousCohomology n
         (ofDiscreteModule ℤ (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)) ⟶
       continuousCohomology n (ofDiscreteModule ℤ G M) :=
-  TauCeti.ContinuousCohomology.coeffMap (ofDiscreteModuleQuotient G M U.toSubgroup) n ≫
+  (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleQuotient G M U.toSubgroup) ≫
     TauCeti.ContinuousCohomology.infl U.toSubgroup (ofDiscreteModule ℤ G M) n
 
 /-- **The characteristic equation of the comparison map**: in every degree it is the

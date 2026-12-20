@@ -47,14 +47,16 @@ variable {R : Type u} [Ring R] [TopologicalSpace R]
 sequence is short exact in the category of cochain complexes of topological modules, for a
 locally compact group. -/
 theorem cochains_shortExact [LocallyCompactSpace G] (hS : S.TopShortExact) :
-    (S.map (continuousCochainsFunctor R G)).ShortExact := by
+    (S.map (ContinuousCohomology.homogeneousCochainsFunctor R G)).ShortExact := by
   have : (forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).Additive :=
     Functor.additive_of_preserves_binary_products _
   let F := (forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex
     (ComplexShape.up ℕ)
   have h := hS.cochains_shortExact_moduleCat
   exact
-    { exact := ((S.map (continuousCochainsFunctor R G)).exact_map_iff_of_faithful F).mp h.exact
+    { exact :=
+        ((S.map (ContinuousCohomology.homogeneousCochainsFunctor R G)).exact_map_iff_of_faithful
+            F).mp h.exact
       mono_f := Functor.mono_of_mono_map F h.mono_f
       epi_g := Functor.epi_of_epi_map F h.epi_g }
 

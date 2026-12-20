@@ -73,8 +73,8 @@ theorem subsingleton_continuousCohomology_of_divisible_of_forall_isAddTorsion (n
       exact := fun m ↦ by
         simp only [← AddMonoidHom.mem_ker, Set.mem_range]
         exact ⟨fun hm ↦ ⟨⟨m, hm⟩, rfl⟩, fun ⟨a, ha⟩ ↦ ha ▸ a.property⟩ }
-  have hmap : coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) (n + 1) =
-      k • 𝟙 (continuousCohomology (n + 1) (ofDiscreteModule ℤ G M)) :=
+  have hmap : (continuousCohomologyFunctor ℤ G (n + 1)).map
+      (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) = k • 𝟙 _ :=
     coeffMap_nsmulAddMonoidHom (G := G) k (n + 1)
   apply S.coeffMap_proj_injective (n := n + 1)
   simpa only [hmap, TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,

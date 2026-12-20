@@ -35,8 +35,8 @@ intermediate open subgroups without depending on how the inclusion is factored.
 ## Main results
 
 * `TauCeti.ContinuousCohomology.shapiroMap_trans`: transitivity of the Shapiro map.
-* `TauCeti.ContinuousCohomology.corestriction_trans`: transitivity of corestriction in every
-  degree.
+* `TauCeti.ContinuousCohomology.corestriction_trans`: transitivity of corestriction
+    in every degree.
 -/
 
 public section
@@ -196,9 +196,9 @@ private theorem coeffMap_transIso_inv_eq_map (n : ℕ) :
       (Subgroup.map_subgroupOf_eq_of_le hVU) (Subgroup.subgroupOf_smul_eq U V M)
       isClosed_closure.isCompact
     _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M) n =
-      coeffMap c.inv n := by
+      (continuousCohomologyFunctor _ _ n).map c.inv := by
   intro c
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   apply map_congr rfl
   apply ofDiscreteModulePair_heq_of_hom_apply rfl
   intro φ
@@ -355,7 +355,8 @@ theorem shapiroMap_trans (n : ℕ) :
     let c := DiscreteCoind.transIso (A := M) (U := U) (V := V.subgroupOf U) (W := V)
       (Subgroup.map_subgroupOf_eq_of_le hVU) (Subgroup.subgroupOf_smul_eq U V M)
       isClosed_closure.isCompact
-    coeffMap c.inv n ≫ shapiroMap U (DiscreteCoind U (V.subgroupOf U) M) n ≫
+    (continuousCohomologyFunctor _ _ n).map c.inv ≫ shapiroMap U
+        (DiscreteCoind U (V.subgroupOf U) M) n ≫
         shapiroMap (V.subgroupOf U) M n =
       shapiroMap V M n ≫ subgroupOfMap U V hVU M n := by
   dsimp only
@@ -364,8 +365,8 @@ theorem shapiroMap_trans (n : ℕ) :
   -- Both routes are maps of compatible pairs whose underlying coefficient map evaluates an
   -- element of `Coind_V^G M` at `1`; functoriality reduces the comparison to that observation.
   -- Expose the compatible-pair maps hidden by the Shapiro and coefficient-map wrappers.
-  change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M)
-        n ≫
+  change _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G)
+      (shapiroTransPair U V hVU M) n ≫
         _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
           (shapiroTransPairU U V M) n ≫
           _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype (V.subgroupOf U))
@@ -461,12 +462,17 @@ theorem corestriction_trans (hU : IsOpen (U : Set G)) (hV : IsOpen (V : Set G))
   simp only [← Category.assoc]
   rw [← shapiroMap_trans U V hVU M n]
   simp only [Category.assoc, shapiroMap_comp_corestriction]
-  rw [← shapiroMap_naturality_assoc U (DiscreteCoind U (V.subgroupOf U) M)
+  have hnat := shapiroMap_naturality U (DiscreteCoind U (V.subgroupOf U) M)
     (DiscreteCoind.trace U (V.subgroupOf U) M).toAddMonoidHom
-    (fun u φ => _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) M) u φ) n]
-  simp only [shapiroMap_comp_corestriction]
-  rw [← coeffMap_comp, ← coeffMap_comp]
-  rw [transIso_inv_comp_trace U V hVU M]
+    (fun u φ => _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) M) u φ) n
+  -- Moved through the Shapiro map term by term: its target is `continuousCohomology` and the
+  -- source of the next coefficient map is the object of `continuousCohomologyFunctor`, which stops
+  -- `rw` from matching `Category.assoc`.
+  refine Eq.symm ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ _) hnat.symm).trans ((Category.assoc _ _ _).trans
+      (congrArg (_ ≫ ·) (shapiroMap_comp_corestriction U M hU n)))))).trans ?_)
+  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
+    transIso_inv_comp_trace U V hVU M]
 
 end CorestrictionTrans
 

@@ -72,7 +72,7 @@ public section
 namespace TauCeti
 
 open CategoryTheory TopRep TauCeti.ContCohomology _root_.ContinuousCohomology
-open TauCeti.ContinuousCohomology (coeffMap coeffMap_eqToHom)
+open TauCeti.ContinuousCohomology (coeffMap_eqToHom)
 
 universe u v w
 
@@ -331,8 +331,8 @@ theorem cup_one_one_explicitH1AddEquivContinuousCohomologyOfDiscrete (x : H1 G X
     P.cup 1 1 (X.explicitH1AddEquivContinuousCohomologyOfDiscrete x)
         (Y.explicitH1AddEquivContinuousCohomologyOfDiscrete y) =
       Z.explicitH2AddEquivContinuousCohomologyOfDiscrete
-        (explicitCup11 G X.V Y.V Z.V μ continuous_of_discreteTopology (P.equivariant_of_eq μ hμ)
-          x y) :=
+        (explicitCup11 G X.V Y.V Z.V μ continuous_of_discreteTopology
+            (P.equivariant_of_eq μ hμ) x y) :=
   -- Assembled as a term: rewriting with the evaluation lemmas of the comparisons makes `rw` try
   -- to unify the two comparisons, which unfolds the cohomology groups.
   (congrArg₂ (fun a b ↦ P.cup 1 1 a b)

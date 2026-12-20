@@ -141,24 +141,24 @@ theorem evensNormCharTwo_eq_evensNorm {n : ℕ}
   have hdw : X.gradedResolutionDifferential w = 0 := by
     rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution, hz, map_zero]
   rw [evensNormCharTwo_cochainClass U _ _ default, ← ConcreteCategory.comp_apply,
-    ← ContinuousCohomology.coeffMap_comp, mulHom_comp_f2CoeffIso]
+    ← CategoryTheory.Functor.map_comp, mulHom_comp_f2CoeffIso]
   -- Tensor induction has two sealed dictionary presentations of the same coefficient object.
-  erw [ContinuousCohomology.coeffMap_comp, ConcreteCategory.comp_apply]
+  erw [CategoryTheory.Functor.map_comp, ConcreteCategory.comp_apply]
   refine (congrArg _ (Subgroup.coeffMap_smoothTensorInducedDiagonalClass
     U.toSubgroup U.isOpen' default (f2CoeffIso U).hom (trivialF2_add_self G)
     (trivialF2_add_self U.toSubgroup) hw hinv hdw)).trans ?_
   refine (evensNorm_gradedCohomologyClass U default _ _ _).symm.trans
     (congrArg U.evensNorm ?_)
   rw [← f2CoeffIso_hom]
-  rw [ContinuousCohomology.coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   refine (TopRep.map_gradedResolutionContraction_gradedCohomologyClass
     (ContinuousMonoidHom.id U.toSubgroup)
     (ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup (trivialF2 G).V)
     (isSmoothDiscrete_trivialF2 U.toSubgroup) (f2CoeffIso U).hom.hom hw hinv
     ((TopRep.gradedResolutionTopRepDifferential_apply X w).trans hdw)).symm.trans ?_
   congr 1
-  exact (TopRep.gradedCohomologyClass_eq_degreeCast_cochainClass _ rfl z hz _ rfl _ _ _).trans
-    (by simp)
+  exact (TopRep.gradedCohomologyClass_eq_degreeCast_cochainClass _ rfl z hz _ rfl _ _
+      _).trans (by simp)
 
 /-- At index two, the characteristic-two norm on trivial `𝔽₂` coefficients is the norm
 of the two-point graph cocycle, after the canonical coefficient and degree transports. -/

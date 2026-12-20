@@ -269,8 +269,8 @@ private theorem transitivityHom_differential (A : SmoothDiscreteTopRep.{0, v, v}
     refine Eq.trans ?_ (Subgroup.tensorInducedTransitivityLinearEquiv_slotSum hVU s _ _).symm
     rw [LinearEquiv.apply_symm_apply]
   refine (transitivityHom_apply hVU s t hU hV A hA _).trans ?_
-  refine Eq.trans ?_ (smoothTensorInducedGradedResolutionDifferential_apply.{0, v, v} U hU s
-    _ _).symm
+  refine Eq.trans ?_
+      (smoothTensorInducedGradedResolutionDifferential_apply.{0, v, v} U hU s _ _).symm
   refine Eq.trans ?_ (congrArg _ (transitivityHom_apply hVU s t hU hV A hA x).symm)
   refine (congrArg (PiTensorProduct.map fun _ : G ⧸ U ↦ κ) (congrArg (PiTensorProduct.map
     fun _ : G ⧸ U ↦ PiTensorProduct.map fun _ : U ⧸ V.subgroupOf U ↦ ρ)
@@ -311,11 +311,10 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
             (smoothGradedResolutionResMap (Subgroup.subgroupOfEquivOfLe hVU : V.subgroupOf U →* V)
               (Subgroup.continuous_subgroupOfEquivOfLe hVU) A).hom.hom z)) :
     letI : V.FiniteIndex := Subgroup.finiteIndex_of_finiteIndex_subgroupOf V U
-    TauCeti.ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ V) * n)).map
         (smoothTensorInducedTransitivityIso hVU s t hU hV A).inv.hom
-        (Fintype.card (G ⧸ V) * n)
-        (smoothTensorInducedDiagonalClass V hV (Subgroup.compositeLeftTransversal hVU s t) A hA z hz
-          hinv hdz) =
+        (smoothTensorInducedDiagonalClass V hV (Subgroup.compositeLeftTransversal hVU s t) A hA
+            z hz hinv hdz) =
       (TauCeti.ContinuousCohomology.degreeCast _ (by
         rw [Fintype.card_congr (Subgroup.quotientEquivProdOfLE hVU), Fintype.card_prod,
           mul_assoc])).hom
@@ -331,10 +330,10 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
     (isCompact_iff_compactSpace.2 ‹CompactSpace V›).locallyCompactSpace_of_mem_nhds_of_group
       (hV.mem_nhds V.one_mem)
   rw [smoothTensorInducedDiagonalClass_eq, smoothTensorInducedDiagonalClass_eq,
-    TauCeti.ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass (ContinuousMonoidHom.id G)
-    (smoothTensorInducedGradedResolutionContraction V hV (Subgroup.compositeLeftTransversal hVU s t)
-      A hA)
+    (smoothTensorInducedGradedResolutionContraction V hV
+        (Subgroup.compositeLeftTransversal hVU s t) A hA)
     (smoothTensorInducedGradedResolutionContraction.{0, v, v} U hU s
       (smoothTensorInducedSubgroupOf hVU t hV A)
       (smoothTensorInducedSubgroupOf_add_self hVU t hV A hA))
