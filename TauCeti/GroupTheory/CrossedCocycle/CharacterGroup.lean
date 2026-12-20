@@ -9,18 +9,21 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.PresentedGroup
 
 /-!
 # Crossed cocycles with values in a diagonalizable group
 
-Let a group `Γ` act on a commutative group `M`, and let `D(M)` be the diagonalizable group with
-character group `M`, whose points in a commutative algebra `R` are the homomorphisms `M →* Rˣ`. The
-group `Γ` acts on these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`. This file shows that the functor of
-crossed cocycles of `Γ` with values in `D(M)` is corepresented by the group algebra `k[X]` of an
-explicit commutative group `X`. So its scheme is the underlying scheme of `D(X)`. The statement is a
-natural bijection of sets: this file defines no group structure on the crossed cocycles.
+Let a monoid `Γ` act by automorphisms on a commutative group `M`, and let `D(M)` be the
+diagonalizable group with character group `M`, whose points in a commutative algebra `R` are the
+homomorphisms `M →* Rˣ`. The monoid `Γ` acts on these points by `(γ • χ)(m) = χ(γ⁻¹ • m)`, where
+`γ⁻¹ •` is the inverse of the automorphism `γ •` (`MulAut.dualAction`). This file shows that the
+functor of crossed cocycles of `Γ` with values in `D(M)` is corepresented by the group algebra
+`k[X]` of an explicit commutative group `X`. So its scheme is the underlying scheme of `D(X)`. The
+statement is a natural bijection of sets: this file defines no group structure on the crossed
+cocycles.
 
 A crossed cocycle `c` is a family of values `c(γ)(m)` that is multiplicative in `m` and satisfies
 `c(γδ)(m) = c(γ)(m) * c(δ)(γ⁻¹ • m)`. These conditions are linear, so they present a commutative
@@ -36,11 +39,10 @@ comparison with continuous `ℓ`-adic parameters is a separate statement with fu
 After this comparison, `k[X]` describes only the piece of the parameters that are trivial on the
 chosen open subgroup, and not the full scheme of Langlands parameters. This file does not prove it.
 
-For the trivial action on `M = ℤ`, the group `X` is the abelianization of `Γ`.
+For a group `Γ` and the trivial action on `M = ℤ`, the group `X` is the abelianization of `Γ`.
 
 ## Main declarations
 
-* `TauCeti.CrossedCocycle.dualAction`: the action on `M →* A`.
 * `TauCeti.CrossedCocycle.CharacterGroup`: the character group `X`.
 * `TauCeti.CrossedCocycle.CharacterGroup.universal`: the universal crossed cocycle.
 * `TauCeti.CrossedCocycle.CharacterGroup.homEquiv`: the universal property of `X`.
@@ -58,19 +60,7 @@ public section
 
 namespace TauCeti.CrossedCocycle
 
-variable {Γ M A B : Type*} [Group Γ] [CommGroup M] [CommGroup A] [CommGroup B]
-
-/-- The action of `Γ` on the homomorphisms `M →* A` that is dual to an action on `M`: the element
-`γ` sends `χ` to `m ↦ χ (γ⁻¹ • m)`. -/
-def dualAction (β : Γ →* MulAut M) (A : Type*) [CommGroup A] : Γ →* MulAut (M →* A) where
-  toFun γ := (β γ).monoidHomCongrLeft
-  map_one' := by ext χ m; simp [MulAut.one_def]
-  map_mul' γ δ := by ext χ m; simp [MulAut.mul_def]
-
-@[simp]
-theorem dualAction_apply (β : Γ →* MulAut M) (γ : Γ) (χ : M →* A) (m : M) :
-    dualAction β A γ χ m = χ (β γ⁻¹ m) := by
-  simp [dualAction, MulAut.inv_def]
+variable {Γ M A B : Type*} [Monoid Γ] [CommGroup M] [CommGroup A] [CommGroup B]
 
 variable (β : Γ →* MulAut M)
 
@@ -80,7 +70,7 @@ private inductive CharacterRel : FreeGroup (Γ × M) → Prop
   | mul (γ : Γ) (m n : M) : CharacterRel
       (FreeGroup.of (γ, m * n) * (FreeGroup.of (γ, m) * FreeGroup.of (γ, n))⁻¹)
   | cocycle (γ δ : Γ) (m : M) : CharacterRel
-      (FreeGroup.of (γ * δ, m) * (FreeGroup.of (γ, m) * FreeGroup.of (δ, β γ⁻¹ m))⁻¹)
+      (FreeGroup.of (γ * δ, m) * (FreeGroup.of (γ, m) * FreeGroup.of (δ, (β γ).symm m))⁻¹)
 
 /-- **The character group of the crossed cocycles with values in a diagonalizable group.** It is the
 commutative group with generators `(γ, m)`, which are multiplicative in `m` and satisfy the crossed
@@ -113,7 +103,7 @@ private theorem mk_apply (γ : Γ) (m : M) : mk β γ m = of β (PresentedGroup.
   rfl
 
 /-- The crossed cocycle identity between the generators. -/
-theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ (β γ⁻¹ m) :=
+theorem mk_mul (γ δ : Γ) (m : M) : mk β (γ * δ) m = mk β γ m * mk β δ ((β γ).symm m) :=
   (of_eq β (.cocycle γ δ m)).trans <| by
     rw [map_mul, map_mul, ← PresentedGroup.of_eq_mk_of, ← PresentedGroup.of_eq_mk_of, mk_apply,
       mk_apply]
@@ -126,11 +116,11 @@ theorem hom_ext {f g : CharacterGroup β →* A} (h : ∀ γ, f.comp (mk β γ) 
   exact DFunLike.congr_fun (h γ) m
 
 /-- The generators form a crossed cocycle, the universal one. -/
-def universal : CrossedCocycle (dualAction β (CharacterGroup β)) where
+def universal : CrossedCocycle (MulAut.dualAction β (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    rw [MonoidHom.mul_apply, dualAction_apply, mk_mul]
+    rw [MonoidHom.mul_apply, MulAut.dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
@@ -139,21 +129,21 @@ theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
 variable {β}
 
 /-- The homomorphism from the character group that belongs to a crossed cocycle. -/
-def lift (c : CrossedCocycle (dualAction β A)) : CharacterGroup β →* A :=
+def lift (c : CrossedCocycle (MulAut.dualAction β A)) : CharacterGroup β →* A :=
   Group.Abelianization.lift (PresentedGroup.toGroup (f := fun x : Γ × M ↦ c x.1 x.2) (by
     rintro _ (⟨γ, m, n⟩ | ⟨γ, δ, m⟩)
     · simp
     · simp [c.apply_mul]))
 
 @[simp]
-theorem lift_mk (c : CrossedCocycle (dualAction β A)) (γ : Γ) (m : M) :
+theorem lift_mk (c : CrossedCocycle (MulAut.dualAction β A)) (γ : Γ) (m : M) :
     lift c (mk β γ m) = c γ m :=
   (Group.Abelianization.lift_apply_of _ _).trans (PresentedGroup.toGroup.of _)
 
 variable (A β) in
 /-- **The crossed cocycles with values in `Hom(M, A)` are the homomorphisms from the character group
 to `A`.** -/
-def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (dualAction β A) where
+def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (MulAut.dualAction β A) where
   toFun f :=
     { toFun γ := f.comp (mk β γ)
       map_mul' γ δ := by ext m; simp [mk_mul] }
@@ -171,7 +161,7 @@ theorem homEquiv_apply (f : CharacterGroup β →* A) (γ : Γ) :
   (rfl)
 
 @[simp]
-theorem homEquiv_symm_apply (c : CrossedCocycle (dualAction β A)) :
+theorem homEquiv_symm_apply (c : CrossedCocycle (MulAut.dualAction β A)) :
     (homEquiv A β).symm c = lift c :=
   (rfl)
 
@@ -190,7 +180,7 @@ variable (k R β) in
 diagonalizable group.** The points of the diagonalizable group with character group `M` are the
 homomorphisms `M →* Rˣ`. The bijection is a bijection of sets. -/
 noncomputable def algHomEquiv :
-    (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (dualAction β Rˣ) :=
+    (MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) ≃ CrossedCocycle (MulAut.dualAction β Rˣ) :=
   DiagonalizableGroup.pointEquiv.trans (homEquiv Rˣ β)
 
 /-- The crossed cocycle of an algebra map has the values of the map at the generators. -/
@@ -201,8 +191,8 @@ theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[
 
 /-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/
 @[simp]
-theorem algHomEquiv_symm_apply_single (c : CrossedCocycle (dualAction β Rˣ)) (γ : Γ) (m : M) :
-    (algHomEquiv β k R).symm c (MonoidAlgebra.single (mk β γ m) 1) = c γ m := by
+theorem algHomEquiv_symm_apply_single (c : CrossedCocycle (MulAut.dualAction β Rˣ)) (γ : Γ)
+    (m : M) : (algHomEquiv β k R).symm c (MonoidAlgebra.single (mk β γ m) 1) = c γ m := by
   rw [← algHomEquiv_apply_apply, Equiv.apply_symm_apply]
 
 /-- The corepresentation is natural in the coefficient algebra. -/
@@ -215,16 +205,18 @@ end Algebra
 
 section Trivial
 
+variable {Γ : Type*} [Group Γ]
+
 /-- For the trivial action on the character group `ℤ`, the crossed cocycles are the characters of
 `Γ`, and their character group is the abelianization of `Γ`. -/
 def abelianizationEquiv :
     Group.Abelianization Γ ≃* CharacterGroup (1 : Γ →* MulAut (Multiplicative ℤ)) :=
   MonoidHom.toMulEquiv
     (Group.Abelianization.lift (MonoidHom.mk' (fun γ ↦ mk 1 γ (Multiplicative.ofAdd 1)) fun γ δ ↦ by
-      simp [mk_mul]))
+      simp [mk_mul, ← MulAut.inv_def]))
     (lift
       { toFun γ := zpowersHom _ (Group.Abelianization.of γ)
-        map_mul' γ δ := by ext; simp })
+        map_mul' γ δ := by ext; simp [← MulAut.inv_def] })
     (by ext γ; simp)
     (by ext γ; simp)
 
