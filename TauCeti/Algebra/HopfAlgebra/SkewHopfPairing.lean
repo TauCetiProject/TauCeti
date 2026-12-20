@@ -127,6 +127,10 @@ instance : FunLike (SkewHopfPairing R A B) A (B →ₗ[R] R) where
     congr
     exact LinearMap.ext fun a ↦ congrFun h a
 
+instance : LinearMapClass (SkewHopfPairing R A B) R A (B →ₗ[R] R) where
+  map_add φ := φ.toLinearMap.map_add
+  map_smulₛₗ φ := φ.toLinearMap.map_smul
+
 @[simp]
 theorem coe_mk (f : A →ₗ[R] B →ₗ[R] R) (h₁ h₂ h₃ h₄) :
     ⇑(⟨f, h₁, h₂, h₃, h₄⟩ : SkewHopfPairing R A B) = ⇑f :=
@@ -181,17 +185,18 @@ private theorem contractRightₗ_apply {a : A} {ι : Type*} (r : Repr R a ι) (b
     φ.contractRightₗ b a = ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
   simp [contractRightₗ, ← r.eq, map_sum]
 
+private theorem comul_contractRightₗ (b : B) (a : A) :
+    comul (R := R) (φ.contractRightₗ b a) = (φ.contractRightₗ b).lTensor A (comul a) :=
+  LinearMap.congr_fun (LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
+    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip b)) a
+
 private theorem contractRightₗ_mul (b b' : B) :
     φ.contractRightₗ (b * b') = φ.contractRightₗ b * φ.contractRightₗ b' := by
-  have hco := LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
-    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip b')
   have hcomp : φ.toLinearMap.flip b ∘ₗ φ.contractRightₗ b' = φ.toLinearMap.flip (b * b') := by
     ext a
     simp [φ.contractRightₗ_apply (ℛ R a), φ.apply_mul_right (ℛ R a), map_sum, mul_comm]
   ext a
-  have hca : comul (R := R) (φ.contractRightₗ b' a) =
-      (φ.contractRightₗ b').lTensor A (comul a) := LinearMap.congr_fun hco a
-  rw [mul_apply_eq_comp, contractRightₗ_def, contractRightₗ_def, hca,
+  rw [mul_apply_eq_comp, contractRightₗ_def, contractRightₗ_def, comul_contractRightₗ,
     ← LinearMap.lTensor_comp_apply, hcomp]
 
 private theorem contractRightₗ_one : φ.contractRightₗ 1 = 1 := by
@@ -219,6 +224,17 @@ noncomputable def contractRight : LeftModuleAlgebra R (Coop B) A where
 theorem contractRight_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
     φ.contractRight.action (Coop.mk b) a = ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
   simp [contractRight, φ.contractRightₗ_apply r]
+
+private theorem contractRight_action_mk (b : B) :
+    φ.contractRight.action (Coop.mk b) = φ.contractRightₗ b := by
+  ext a
+  simp [contractRight]
+
+/-- `Δ(b ⇀ a) = a₁ ⊗ (b ⇀ a₂)`. -/
+theorem comul_contractRight_action (b : B) (a : A) :
+    comul (R := R) (φ.contractRight.action (Coop.mk b) a) =
+      (φ.contractRight.action (Coop.mk b)).lTensor A (comul a) := by
+  rw [contractRight_action_mk, comul_contractRightₗ]
 
 end Bialgebra
 
@@ -272,19 +288,20 @@ private theorem contractLeftₗ_apply {a : A} {ι : Type*} (r : Repr R a ι) (b 
     φ.contractLeftₗ b a = ∑ i ∈ r.index, φ (r.left i) (HopfAlgebra.antipode R b) • r.right i := by
   simp [contractLeftₗ, ← r.eq, map_sum]
 
+private theorem comul_contractLeftₗ (b : B) (a : A) :
+    comul (R := R) (φ.contractLeftₗ b a) = (φ.contractLeftₗ b).rTensor A (comul a) :=
+  LinearMap.congr_fun (LinearMap.comp_lid_rTensor_of_coassoc (comul (R := R) (A := A))
+    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip (HopfAlgebra.antipode R b))) a
+
 private theorem contractLeftₗ_mul (b b' : B) :
     φ.contractLeftₗ (b * b') = φ.contractLeftₗ b * φ.contractLeftₗ b' := by
-  have hco := LinearMap.comp_lid_rTensor_of_coassoc (comul (R := R) (A := A))
-    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip (HopfAlgebra.antipode R b'))
   have hcomp : φ.toLinearMap.flip (HopfAlgebra.antipode R b) ∘ₗ φ.contractLeftₗ b' =
       φ.toLinearMap.flip (HopfAlgebra.antipode R (b * b')) := by
     ext a
     simp [φ.contractLeftₗ_apply (ℛ R a), HopfAlgebra.antipode_mul_antidistrib,
       φ.apply_mul_right (ℛ R a), map_sum]
   ext a
-  have hca : comul (R := R) (φ.contractLeftₗ b' a) =
-      (φ.contractLeftₗ b').rTensor A (comul a) := LinearMap.congr_fun hco a
-  rw [mul_apply_eq_comp, contractLeftₗ_def, contractLeftₗ_def, hca,
+  rw [mul_apply_eq_comp, contractLeftₗ_def, contractLeftₗ_def, comul_contractLeftₗ,
     ← LinearMap.rTensor_comp_apply, hcomp]
 
 private theorem contractLeftₗ_one : φ.contractLeftₗ 1 = 1 := by
@@ -312,18 +329,20 @@ theorem contractLeft_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
       ∑ i ∈ r.index, φ (r.left i) (HopfAlgebra.antipode R b) • r.right i := by
   simp [contractLeft, φ.contractLeftₗ_apply r]
 
+/-- `Δ(b · a) = (b · a₁) ⊗ a₂`. -/
+theorem comul_contractLeft_action (b : B) (a : A) :
+    comul (R := R) (φ.contractLeft.action b a) =
+      (φ.contractLeft.action b).rTensor A (comul a) :=
+  φ.comul_contractLeftₗ b a
+
 /-- The two contractions commute. -/
 theorem commute_contractLeft_contractRight (x : B) (z : Coop B) :
     Commute (φ.contractLeft.action x) (φ.contractRight.action z) := by
   induction z with | mk z =>
-  have hco := LinearMap.comp_rid_lTensor_of_coassoc (comul (R := R) (A := A))
-    (Coalgebra.coassoc_apply (R := R)) (φ.toLinearMap.flip z)
   refine LinearMap.ext fun a ↦ ?_
-  have hca : comul (R := R) (φ.contractRightₗ z a) =
-      (φ.contractRightₗ z).lTensor A (comul a) := LinearMap.congr_fun hco a
   simp only [mul_apply_eq_comp, contractLeft, contractRight, AlgHom.ofLinearMap_apply,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coop.linearEquiv_apply]
-  rw [contractLeftₗ_def, contractLeftₗ_def, hca, ← LinearMap.lTensor_rTensor_comm,
+  rw [contractLeftₗ_def, contractLeftₗ_def, comul_contractRightₗ, ← LinearMap.lTensor_rTensor_comm,
     LinearMap.lid_lTensor_apply]
 
 /-- The module algebra structure on `A` over `B ⊗ Bᶜᵒᵖ` combining the two contractions:
