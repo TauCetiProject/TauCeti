@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.Topology.TietzeExtension
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Superharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
@@ -95,6 +96,13 @@ centre, so they tend to the value there.
   component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
 * `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
   strong and weak maximum principles.
+* `TauCeti.ESubharmonicOn.locallyIntegrableOn_toReal` and `TauCeti.ESubharmonicOn.ae_ne_bot`: on an
+  open `U` the real part of `u` is locally integrable, and if `u` is finite somewhere on each
+  connected component of `U`, then `u ≠ -∞` almost everywhere there.
+* `TauCeti.ESubharmonicOn.monotoneOn_setAverage_toReal_ball` and
+  `TauCeti.ESubharmonicOn.tendsto_setAverage_toReal_ball`: the averages of `u` over the balls about
+  `x` are nondecreasing in the radius and, if `u` is finite somewhere on the component of `x`,
+  tend to `u x`.
 
 ## References
 
@@ -588,6 +596,93 @@ theorem ESubharmonicOn.tendsto_erealIntegral_toSphere (hu : ESubharmonicOn u U) 
         erealIntegral_mono fun θ ↦ (hsub (by
           simp [dist_eq_norm, norm_smul_of_mem_sphere (le_of_lt hr) θ])).le
     _ = (σ : EReal) * c := erealIntegral_const _
+
+/-- On the connected component of `U` through `x`, a subharmonic function `u` is either
+identically `-∞`, or its negative is superharmonic in the sense of `TauCeti.IsSuperharmonicOn`. -/
+private theorem ESubharmonicOn.eqOn_bot_or_isSuperharmonicOn_neg (hu : ESubharmonicOn u U)
+    (x : E) :
+    EqOn u ⊥ (connectedComponentIn U x) ∨ IsSuperharmonicOn (-u) (connectedComponentIn U x) := by
+  by_cases h : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥
+  · refine .inr ((hu.mono (connectedComponentIn_subset U x)).isSuperharmonicOn_neg fun z hz ↦ ?_)
+    rwa [isPreconnected_connectedComponentIn.connectedComponentIn hz]
+  · push Not at h
+    exact .inl h
+
+/-- Where `-u` is superharmonic, the ball mean of `-u` is minus the average of the real part of
+`u` over the open ball. -/
+private theorem ballMean_neg_eq_of_isSuperharmonicOn_neg (hs : IsSuperharmonicOn (-u) V)
+    (hV : IsOpen V) (hxr : closedBall x r ⊆ V) :
+    ballMean (-u) x r = -((⨍ y in ball x r, (u y).toReal : ℝ) : EReal) := by
+  rw [hs.ballMean_eq_setAverage_toReal hV hxr, ← EReal.coe_neg, ← average_neg]
+  simp only [Pi.neg_apply, EReal.toReal_neg_eq]
+
+/-- **Local integrability.** If `u` is subharmonic on an open set `U`, then the real part of `u` is
+locally integrable on `U`. Together with `TauCeti.ESubharmonicOn.ae_ne_bot` this says that `u` is
+locally integrable on a connected `U` where it is not identically `-∞`. -/
+theorem ESubharmonicOn.locallyIntegrableOn_toReal (hu : ESubharmonicOn u U) (hU : IsOpen U) :
+    LocallyIntegrableOn (fun y ↦ (u y).toReal) U := by
+  intro x hx
+  have hC : IsOpen (connectedComponentIn U x) := hU.connectedComponentIn
+  have hxC : connectedComponentIn U x ∈ 𝓝 x := hC.mem_nhds (mem_connectedComponentIn hx)
+  rw [hU.nhdsWithin_eq hx]
+  rcases hu.eqOn_bot_or_isSuperharmonicOn_neg x with h | hs
+  · -- On a component where `u = -∞`, its real part vanishes.
+    refine ⟨_, hxC, integrableOn_zero.congr_fun (fun y hy ↦ ?_) hC.measurableSet⟩
+    simp [h hy]
+  · obtain ⟨V, hV, hint⟩ := hs.locallyIntegrableOn hC x (mem_connectedComponentIn hx)
+    rw [hC.nhdsWithin_eq (mem_connectedComponentIn hx)] at hV
+    exact ⟨V, hV, by simpa only [Pi.neg_def, EReal.toReal_neg_eq, neg_neg] using hint.neg⟩
+
+/-- **The value `-∞` is negligible.** If `u` is subharmonic on an open set `U` and finite somewhere
+on each connected component of `U`, then `u ≠ -∞` almost everywhere on `U`. -/
+theorem ESubharmonicOn.ae_ne_bot (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) : ∀ᵐ y, y ∈ U → u y ≠ ⊥ := by
+  filter_upwards [(ae_restrict_iff' hU.measurableSet).1
+    ((hu.isSuperharmonicOn_neg hfin).ae_ne_top hU)] with y hy hyU
+  simpa only [Pi.neg_apply, ne_eq, EReal.neg_eq_top_iff] using hy hyU
+
+/-- **Monotonicity of the ball means.** If `u` is subharmonic on an open set `U` and
+`closedBall x R ⊆ U`, then the averages of the real part of `u` over the balls `ball x r` are
+nondecreasing in `r ∈ (0, R]`. -/
+theorem ESubharmonicOn.monotoneOn_setAverage_toReal_ball (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    {R : ℝ} (hxR : closedBall x R ⊆ U) :
+    MonotoneOn (fun r ↦ ⨍ y in ball x r, (u y).toReal) (Ioc 0 R) := by
+  intro r hr R' hR' hrR'
+  -- The closed ball is connected, so it lies in the component of `U` through `x`.
+  have hxRC : closedBall x R ⊆ connectedComponentIn U x :=
+    (convex_closedBall x R).isPreconnected.subset_connectedComponentIn
+      (mem_closedBall_self (hr.1.trans_le hr.2).le) hxR
+  have hsub {ρ : ℝ} (hρ : ρ ∈ Ioc 0 R) : closedBall x ρ ⊆ connectedComponentIn U x :=
+    (closedBall_subset_closedBall hρ.2).trans hxRC
+  dsimp only
+  rcases hu.eqOn_bot_or_isSuperharmonicOn_neg x with h | hs
+  · -- Where `u = -∞` its real part vanishes, and so do all the averages.
+    have h0 {ρ : ℝ} (hρ : ρ ∈ Ioc 0 R) : ⨍ y in ball x ρ, (u y).toReal = 0 := by
+      rw [setAverage_congr_fun (g := fun _ ↦ (0 : ℝ)) measurableSet_ball (ae_of_all _ fun y hy ↦ by
+        simp [h (hsub hρ (ball_subset_closedBall hy))]), average_zero]
+    rw [h0 hr, h0 hR']
+  · have h := hs.antitoneOn_ballMean hU.connectedComponentIn hxRC hr hR' hrR'
+    dsimp only at h
+    rwa [ballMean_neg_eq_of_isSuperharmonicOn_neg hs hU.connectedComponentIn (hsub hr),
+      ballMean_neg_eq_of_isSuperharmonicOn_neg hs hU.connectedComponentIn (hsub hR'),
+      EReal.neg_le_neg_iff, EReal.coe_le_coe_iff] at h
+
+/-- **The ball means tend to the value at the centre.** If `u` is subharmonic on an open set `U`,
+`x ∈ U`, and `u` is finite somewhere on the connected component of `U` through `x`, then the
+averages of the real part of `u` over `ball x r` tend to `u x` in `EReal` as `r → 0⁺`, also when
+`u x = -∞`. -/
+theorem ESubharmonicOn.tendsto_setAverage_toReal_ball (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hx : x ∈ U) (hfin : ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
+    Tendsto (fun r ↦ ((⨍ y in ball x r, (u y).toReal : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (u x)) := by
+  have hC : IsOpen (connectedComponentIn U x) := hU.connectedComponentIn
+  have hxC : connectedComponentIn U x ∈ 𝓝 x := hC.mem_nhds (mem_connectedComponentIn hx)
+  have hs := (hu.eqOn_bot_or_isSuperharmonicOn_neg x).resolve_left fun h ↦
+    hfin.elim fun y hy ↦ hy.2 (h hy.1)
+  have h := (hs.tendsto_ballMean hxC).neg
+  rw [Pi.neg_apply, neg_neg] at h
+  refine h.congr' ?_
+  filter_upwards [nhdsWithin_le_nhds (eventually_closedBall_subset hxC)] with r hr
+  rw [ballMean_neg_eq_of_isSuperharmonicOn_neg hs hC hr, neg_neg]
 
 end MeanValue
 

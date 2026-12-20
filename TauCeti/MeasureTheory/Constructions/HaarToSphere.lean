@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -56,6 +57,8 @@ Public formalization references:
   the radial variable outermost.
 * `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
   transport to the product of the unit sphere and the positive half-line is integrable.
+* `MeasureTheory.Integrable.ae_integrable_toSphere_smul`: an integrable function is integrable on
+  almost every sphere about the origin.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
@@ -80,6 +83,8 @@ Public formalization references:
   the sphere integrals at every smaller radius gives the same bound on the ball integral.
 * `TauCeti.setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo`: integration over a spherical
   shell about the origin in polar coordinates.
+* `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_integral_toSphere_le`: comparing the sphere
+  integrals at proportional radii compares the averages over two balls with a common centre.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
 * `TauCeti.setIntegral_ball_fun_norm_addHaar`: the integral of a radial function over a ball about
@@ -96,6 +101,9 @@ Public formalization references:
   `MeasureTheory.Measure.integral_inner_coe_toSphere`: the sphere measure is antipodally
   invariant and has barycentre zero.
 * `MeasureTheory.Measure.toSphere_singleton`: points are null in dimension at least two.
+* `MeasureTheory.Measure.ae_toSphere_ae_Ioi_of_ae`,
+  `MeasureTheory.Measure.ae_Ioi_ae_toSphere_of_ae`: a Haar almost-everywhere predicate holds along
+  almost every ray, and on almost every sphere.
 * `ContinuousOn.hasDerivAt_setIntegral_ball`: the derivative in the radius of the integral of a
   continuous function over a ball is its integral over the sphere of that radius.
 * `ContDiff.hasDerivAt_integral_toSphere_add_smul`: the derivative in the radius of the integral
@@ -313,6 +321,17 @@ theorem integral_eq_integral_Ioi_integral_toSphere (f : E → F) (hf : Integrabl
   exact integral_volumeIoiPow (Module.finrank ℝ E - 1)
     fun r ↦ ∫ u : sphere (0 : E) 1, f (r • (u : E)) ∂μ.toSphere
 
+omit [NormedSpace ℝ F] [Nontrivial E] in
+/-- **Integrable slices on spheres.** If `f` is integrable on a finite-dimensional real normed
+space, then for almost every radius `r > 0` its restriction to the sphere of radius `r`,
+parametrized by the unit sphere, is integrable for the surface measure `μ.toSphere`. -/
+theorem _root_.MeasureTheory.Integrable.ae_integrable_toSphere_smul {f : E → F}
+    (hf : Integrable f μ) :
+    ∀ᵐ r : ℝ, 0 < r → Integrable (fun θ : sphere (0 : E) 1 ↦ f (r • (θ : E))) μ.toSphere :=
+  (ae_volumeIoiPow_iff _ fun r ↦
+    Integrable (fun θ : sphere (0 : E) 1 ↦ f (r • (θ : E))) μ.toSphere).1
+    ((integrable_iff_integrable_prod_toSphere f).1 hf).prod_left_ae
+
 omit [Nontrivial E] in
 /-- The integral over the sphere of radius `r` about the origin, parametrized by the unit sphere,
 of a function `g (r • u) u` of the point and of the direction depends continuously on
@@ -417,6 +436,84 @@ theorem setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo {f : E → F} {r 
       simp
   rw [setIntegral_congr_fun measurableSet_Ioo hinner, setIntegral_indicator measurableSet_Ioi,
     Ioo_inter_Ioi, max_eq_right hr]
+
+open scoped Pointwise in
+/-- The ball comparison of `setAverage_ball_le_setAverage_ball_of_ae_integral_toSphere_le` for
+balls about the origin. -/
+private theorem setAverage_ball_zero_le_of_ae_integral_toSphere_le {f g : E → ℝ} {r R : ℝ}
+    (hr : 0 < r) (hR : 0 < R) (hf : IntegrableOn f (ball (0 : E) r) μ)
+    (hg : IntegrableOn g (ball (0 : E) R) μ)
+    (h : ∀ᵐ t, t ∈ Ioo 0 r → Integrable (fun θ : sphere (0 : E) 1 ↦ f (t • (θ : E))) μ.toSphere →
+      ∫ θ : sphere (0 : E) 1, g ((R / r * t) • (θ : E)) ∂μ.toSphere ≤
+        ∫ θ : sphere (0 : E) 1, f (t • (θ : E)) ∂μ.toSphere) :
+    ⨍ y in ball (0 : E) R, g y ∂μ ≤ ⨍ y in ball (0 : E) r, f y ∂μ := by
+  set c := R / r with hc
+  have hc0 : 0 < c := div_pos hR hr
+  have hmem {t : ℝ} (ht : t ∈ Ioo 0 r) (θ : sphere (0 : E) 1) : t • (θ : E) ∈ ball (0 : E) r := by
+    rw [mem_ball_zero_iff, norm_smul_of_mem_sphere ht.1.le θ]
+    exact ht.2
+  have hball : c • ball (0 : E) r = ball 0 R := by
+    rw [smul_ball hc0.ne', smul_zero, Real.norm_of_nonneg hc0.le, hc, div_mul_cancel₀ _ hr.ne']
+  -- The dilate `y ↦ g (c • y)` is integrable on `ball 0 r`, with integral `c⁻ᵈ ∫_{B(0, R)} g`.
+  have hgc : IntegrableOn (fun y ↦ g (c • y)) (ball (0 : E) r) μ := by
+    have h := (hg.integrable_indicator measurableSet_ball).comp_smul hc0.ne'
+    rw [← hball] at h
+    refine (integrable_indicator_iff measurableSet_ball).1 (h.congr (ae_of_all _ fun y ↦ ?_))
+    have hmem' := smul_mem_smul_set_iff₀ hc0.ne' (ball (0 : E) r) y
+    by_cases hy : y ∈ ball (0 : E) r
+    · simp [indicator_of_mem hy, indicator_of_mem (hmem'.2 hy)]
+    · simp [indicator_of_notMem hy, indicator_of_notMem (mt hmem'.1 hy)]
+  have hint : ∫ y in ball (0 : E) r, g (c • y) ∂μ =
+      (c ^ Module.finrank ℝ E)⁻¹ * ∫ y in ball (0 : E) R, g y ∂μ := by
+    rw [Measure.setIntegral_comp_smul_of_pos _ _ _ hc0, hball, smul_eq_mul]
+  -- In polar coordinates, `f - g (c • ·)` has nonnegative integral over almost every sphere.
+  have hnonneg : 0 ≤ ∫ y in ball (0 : E) r, (f y - g (c • y)) ∂μ := by
+    rw [setIntegral_ball_zero_eq_integral_Ioo (f := fun y ↦ f y - g (c • y)) (hf.sub hgc)]
+    refine setIntegral_nonneg_ae measurableSet_Ioo ?_
+    filter_upwards [h, (hf.integrable_indicator measurableSet_ball).ae_integrable_toSphere_smul,
+      (hgc.integrable_indicator measurableSet_ball).ae_integrable_toSphere_smul]
+      with t ht hft hgt htI
+    have hf' := (hft htI.1).congr (ae_of_all _ fun θ ↦ indicator_of_mem (hmem htI θ) f)
+    have hg' := (hgt htI.1).congr (ae_of_all _ fun θ ↦ indicator_of_mem (hmem htI θ) _)
+    refine smul_nonneg (pow_nonneg htI.1.le _) ?_
+    rw [integral_sub hf' hg', sub_nonneg]
+    simpa only [smul_smul] using ht htI hf'
+  rw [integral_sub hf hgc, hint, sub_nonneg] at hnonneg
+  -- The measure of `ball 0 R` is `cᵈ` times that of `ball 0 r`.
+  have hmeas : μ.real (ball (0 : E) R) = c ^ Module.finrank ℝ E * μ.real (ball (0 : E) r) := by
+    have h := μ.addHaar_ball_mul_of_pos (0 : E) hc0 r
+    rw [hc, div_mul_cancel₀ _ hr.ne'] at h
+    rw [measureReal_def, h, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+      measureReal_def, hc]
+  have hpos : 0 < μ.real (ball (0 : E) r) :=
+    ENNReal.toReal_pos (measure_ball_pos μ 0 hr).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, hmeas, mul_inv, mul_assoc,
+    mul_left_comm]
+  exact mul_le_mul_of_nonneg_left hnonneg (inv_nonneg.2 hpos.le)
+
+/-- **Comparing ball averages through sphere integrals.** Let `0 < r` and `0 < R`, let `f` be
+integrable on `ball x r` and `g` integrable on `ball x R`. If for almost every radius `t ∈ (0, r)`
+at which `θ ↦ f (x + t • θ)` is integrable on the unit sphere, the integral of `g` over the
+sphere of radius `(R / r) t` about `x` is at most the integral of `f` over the sphere of radius
+`t`, then the average of `g` over `ball x R` is at most the average of `f` over `ball x r`. The
+spheres are parametrized by the unit sphere, with the surface measure `μ.toSphere`. -/
+theorem setAverage_ball_le_setAverage_ball_of_ae_integral_toSphere_le {f g : E → ℝ} {x : E}
+    {r R : ℝ} (hr : 0 < r) (hR : 0 < R) (hf : IntegrableOn f (ball x r) μ)
+    (hg : IntegrableOn g (ball x R) μ)
+    (h : ∀ᵐ t, t ∈ Ioo 0 r →
+      Integrable (fun θ : sphere (0 : E) 1 ↦ f (x + t • (θ : E))) μ.toSphere →
+      ∫ θ : sphere (0 : E) 1, g (x + (R / r * t) • (θ : E)) ∂μ.toSphere ≤
+        ∫ θ : sphere (0 : E) 1, f (x + t • (θ : E)) ∂μ.toSphere) :
+    ⨍ y in ball x R, g y ∂μ ≤ ⨍ y in ball x r, f y ∂μ := by
+  -- Translate both balls to the origin.
+  have htr {k : E → ℝ} {ρ : ℝ} (hk : IntegrableOn k (ball x ρ) μ) :
+      IntegrableOn (fun e ↦ k (x + e)) (ball (0 : E) ρ) μ := by
+    have := (integrableOn_map_equiv (MeasurableEquiv.addLeft x) (μ := μ)).1
+      (by rwa [MeasurableEquiv.coe_addLeft, map_add_left_eq_self])
+    simpa [Function.comp_def] using this
+  rw [← ballAverage_apply μ R g x, ← ballAverage_apply μ r f x,
+    ballAverage_eq_setAverage_ball_zero, ballAverage_eq_setAverage_ball_zero]
+  exact setAverage_ball_zero_le_of_ae_integral_toSphere_le hr hR (htr hf) (htr hg) h
 
 /-- The radial Jacobian integrates against the total surface measure to the measure of the ball:
 `(∫ s in (0, R), s ^ (d - 1)) * μ.toSphere(S) = μ (ball 0 R)`. -/
@@ -787,6 +884,18 @@ theorem _root_.MeasureTheory.Measure.ae_toSphere_ae_Ioi_of_ae (μ : Measure E) [
   have hp := Measure.ae_ae_of_ae_prod (μ.ae_toSphere_prod_volumeIoiPow_of_ae hP)
   filter_upwards [hp] with θ hθ
   exact (ae_volumeIoiPow_iff _ (fun t ↦ P (t • (θ : E)))).mp hθ
+
+/-- Almost every positive radius and almost every unit direction inherit an arbitrary Haar
+almost-everywhere predicate: for almost every `t > 0`, the predicate holds on the sphere of radius
+`t` for almost every direction. -/
+theorem _root_.MeasureTheory.Measure.ae_Ioi_ae_toSphere_of_ae (μ : Measure E) [μ.IsAddHaarMeasure]
+    {P : E → Prop} (hP : ∀ᵐ x ∂μ, P x) :
+    ∀ᵐ t : ℝ, 0 < t → ∀ᵐ θ : Metric.sphere (0 : E) 1 ∂μ.toSphere, P (t • (θ : E)) := by
+  have hp := Measure.ae_ae_of_ae_prod
+    (Measure.measurePreserving_swap.quasiMeasurePreserving.ae
+      (μ.ae_toSphere_prod_volumeIoiPow_of_ae hP))
+  exact (ae_volumeIoiPow_iff _ fun t ↦
+    ∀ᵐ θ : Metric.sphere (0 : E) 1 ∂μ.toSphere, P (t • (θ : E))).1 hp
 
 /-! ### The radial derivative of ball integrals -/
 
