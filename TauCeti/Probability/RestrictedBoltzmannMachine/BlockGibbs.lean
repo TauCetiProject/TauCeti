@@ -48,8 +48,9 @@ symmetric in `v` and `v'`, and all its transition probabilities are positive.
   alternating update is not reversible for the joint law as soon as some weight is nonzero.
 * `TauCeti.RestrictedBoltzmannMachine.isReversible_visibleUpdate_comp_hiddenUpdate_iff`: it is
   reversible exactly when all weights vanish.
-* `visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero`: with all weights zero it
-  draws every new pair from the joint law.
+* `visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero`, in the namespace
+  `TauCeti.RestrictedBoltzmannMachine`: with all weights zero it draws every new pair from the
+  joint law.
 * `TauCeti.RestrictedBoltzmannMachine.fst_visibleUpdate_comp_hiddenUpdate`: read on the visible
   layer, the alternating update is the visible chain.
 * `TauCeti.RestrictedBoltzmannMachine.isReversible_visibleChain`: the visible chain is reversible
@@ -299,12 +300,14 @@ theorem visibleUpdate_comp_hiddenUpdate_eq_const_of_forall_weight_eq_zero {θ : 
     jointLaw_singleton_eq_mul_visibleKernel, hiddenKernel_eq_const_of_forall_weight_eq_zero hθ,
     visibleKernel_eq_const_of_forall_weight_eq_zero hθ, Kernel.const_apply, Kernel.const_apply]
 
-/-- **The alternating update is reversible exactly when all weights vanish.** With all weights
-zero it draws every new pair from the joint law, whatever the current pair, and such a kernel is
-reversible; otherwise `not_isReversible_visibleUpdate_comp_hiddenUpdate` applies. -/
+/-- **The alternating update is reversible exactly when all weights vanish**: it satisfies
+detailed balance for the joint law if and only if every weight is zero. -/
 theorem isReversible_visibleUpdate_comp_hiddenUpdate_iff {θ : Params ι κ} :
     (visibleUpdate θ ∘ₖ hiddenUpdate θ).IsReversible (jointLaw θ) ↔
       ∀ i j, θ (Sum.inl (i, j)) = 0 := by
+  -- A nonzero weight rules out reversibility by
+  -- `not_isReversible_visibleUpdate_comp_hiddenUpdate`; with all weights zero the update draws
+  -- every new pair from the joint law, whatever the current pair, and such a kernel is reversible.
   refine ⟨fun hrev i j ↦ by_contra fun hW ↦
     not_isReversible_visibleUpdate_comp_hiddenUpdate hW hrev, fun hθ ↦ ?_⟩
   refine Kernel.isReversible_iff_singleton.2 fun s t ↦ ?_

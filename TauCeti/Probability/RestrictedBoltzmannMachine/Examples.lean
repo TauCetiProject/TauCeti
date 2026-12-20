@@ -23,11 +23,11 @@ import TauCeti.Probability.RestrictedBoltzmannMachine.Approximation
 # Restricted Boltzmann machines: examples
 
 The laws, the gradient, the visible chain and contrastive divergence of the smallest
-nontrivial restricted Boltzmann machine, computed exactly, and three examples of machines with a
-single visible unit and no hidden unit for the theorems on representational power. They test the
-conventions of the general theory: the `{0, 1}` values of the units, the sign of the energy, the
-order in which the alternating update resamples the layers, and the normalisation of total
-variation.
+nontrivial restricted Boltzmann machine, computed exactly, and three examples on a single visible
+unit, starting from machines with no hidden unit, for the theorems on representational power. They
+test the conventions of the general theory: the `{0, 1}` values of the units, the sign of the
+energy, the order in which the alternating update resamples the layers, and the normalisation of
+total variation.
 
 The *standard example* `standardExample` has one visible and one hidden unit joined by the weight
 `log 3`, and zero biases. The Boltzmann weights `exp (-E(v, h))` of
@@ -386,9 +386,8 @@ theorem klDiv_dirac_visibleLaw_of_isEmpty {κ : Type*} [Fintype κ] [IsEmpty κ]
     (absolutelyContinuous_of_forall_singleton_ne_zero fun v ↦ (visibleLaw_singleton_pos θ v).ne')]
   simp [Fintype.sum_fun_of_unique, visibleLaw_real_singleton_of_isEmpty, funext_iff]
 
-/-- **No hidden unit is needed on one visible unit**: the point mass at `v = 1` is the limit in
-relative entropy of the visible laws of machines with one visible unit, no hidden unit and
-visible bias `b → ∞`. -/
+/-- **The point mass at `v = 1` needs no hidden unit**: it is the limit in relative entropy of
+the visible laws of machines with one visible unit, no hidden unit and visible bias `b → ∞`. -/
 theorem tendsto_klDiv_dirac_visibleLaw_single {κ : Type*} [Fintype κ] [IsEmpty κ] :
     Tendsto (fun b : ℝ ↦ klDiv (Measure.dirac fun _ ↦ true)
       (visibleLaw (EuclideanSpace.single (Sum.inr (Sum.inl ())) b : Params Unit κ)))
@@ -418,34 +417,28 @@ theorem klDiv_visibleLaw_addHidden_lt_of_measureReal_eq {q : Measure (Unit → B
   have hq0 : q.real {fun _ ↦ false} = 1 / 4 := by
     rw [probReal_singleton_const_false_eq_one_sub, hq]
     norm_num
-  -- The two relative entropies are `(log (5/8) + 3 log (5/4)) / 4` and
-  -- `(log (1/2) + 3 log (3/2)) / 4`.
-  have hnew : ∑ v, q.real {v} * log (q.real {v} /
-      (visibleLaw (addHidden (0 : Params Unit Empty) (fun _ ↦ log 2) 0)).real {v}) =
-        log (625 / 512) / 4 := by
-    rw [show (625 / 512 : ℝ) = 5 / 8 * (5 / 4) ^ 3 by norm_num,
-      log_mul (by norm_num) (by norm_num), log_pow]
-    simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool, hq, hq0,
-      visibleLaw_addHidden_log_two_real_singleton, Bool.false_eq_true, ↓reduceIte]
-    rw [show (3 / 4 : ℝ) / (3 / 5) = 5 / 4 by norm_num,
-      show (1 / 4 : ℝ) / (2 / 5) = 5 / 8 by norm_num]
+  -- The sum in the relative entropy from `q` to a law `p`, through `p {0}` and `p {1}`.
+  have hsum (p : Measure (Unit → Bool)) : ∑ v, q.real {v} * log (q.real {v} / p.real {v}) =
+      (log (1 / 4 / p.real {fun _ ↦ false}) + 3 * log (3 / 4 / p.real {fun _ ↦ true})) / 4 := by
+    simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool, hq, hq0]
     ring
-  have hold : ∑ v, q.real {v} * log (q.real {v} / (visibleLaw (0 : Params Unit Empty)).real {v}) =
-      log (27 / 16) / 4 := by
-    rw [show (27 / 16 : ℝ) = 1 / 2 * (3 / 2) ^ 3 by norm_num,
-      log_mul (by norm_num) (by norm_num), log_pow]
-    simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool, hq, hq0,
-      visibleLaw_real_singleton_of_isEmpty, Bool.false_eq_true, ↓reduceIte, PiLp.zero_apply,
-      neg_zero, sigmoid_zero]
-    rw [show (3 / 4 : ℝ) / 2⁻¹ = 3 / 2 by norm_num, show (1 / 4 : ℝ) / 2⁻¹ = 1 / 2 by norm_num]
-    ring
-  have hpos : 0 < log (27 / 16) / 4 := div_pos (log_pos (by norm_num)) four_pos
+  -- Such sums are compared by comparing `x * y ^ 3` for `x = 1/4 / p {0}` and `y = 3/4 / p {1}`.
+  have hlog {a b c d : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
+      (h : a * b ^ 3 < c * d ^ 3) : (log a + 3 * log b) / 4 < (log c + 3 * log d) / 4 := by
+    have h' := log_lt_log (by positivity) h
+    rw [log_mul ha.ne' (by positivity), log_mul hc.ne' (by positivity), log_pow, log_pow,
+      Nat.cast_ofNat] at h'
+    linarith
   rw [klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
       fun v ↦ (visibleLaw_singleton_pos _ v).ne'),
     klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
-      fun v ↦ (visibleLaw_singleton_pos _ v).ne'), hnew, hold]
-  simp only [probReal_univ, add_sub_cancel_right]
-  rw [ENNReal.ofReal_lt_ofReal_iff hpos]
-  exact div_lt_div_of_pos_right (log_lt_log (by norm_num) (by norm_num)) four_pos
+      fun v ↦ (visibleLaw_singleton_pos _ v).ne'), hsum, hsum]
+  simp only [probReal_univ, add_sub_cancel_right, visibleLaw_addHidden_log_two_real_singleton,
+    visibleLaw_real_singleton_of_isEmpty, Bool.false_eq_true, ↓reduceIte, PiLp.zero_apply,
+    neg_zero, sigmoid_zero]
+  -- The relative entropies are `log (625/512) / 4` and `log (27/16) / 4`, and `625/512 < 27/16`.
+  exact ENNReal.ofReal_lt_ofReal_iff'.2
+    ⟨hlog (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      (hlog one_pos one_pos (by norm_num) (by norm_num) (by norm_num)).trans_eq' (by simp)⟩
 
 end TauCeti.RestrictedBoltzmannMachine
