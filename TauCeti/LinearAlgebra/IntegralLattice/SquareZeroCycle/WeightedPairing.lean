@@ -368,7 +368,7 @@ noncomputable def dualModNegToDualEquiv
 
 /-- For `w ∈ E`, `dualModNegToDualEquiv` sends the class of `-(w · -)|_R` to the class of
 `c(w)`. -/
-theorem dualModNegToDualEquiv_mk
+@[simp] theorem dualModNegToDualEquiv_mk
     (hs : Function.Surjective C.negPairingOnOrthogonal) (w : E) :
     C.dualModNegToDualEquiv hs (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by

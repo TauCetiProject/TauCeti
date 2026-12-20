@@ -38,7 +38,7 @@ variable {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
   (B : LinearMap.BilinForm R A) {M S : Submodule R A}
 
 /-- Restriction of the character of a vector agrees with the smaller pairing. -/
-theorem dualMap_inclusion_restrict (hMS : M ≤ S) (u : M) :
+@[simp↓] theorem dualMap_inclusion_restrict (hMS : M ≤ S) (u : M) :
     (Submodule.inclusion hMS).dualMap (B.restrict S (Submodule.inclusion hMS u)) =
       B.restrict M u := (rfl)
 
@@ -46,10 +46,10 @@ theorem dualMap_inclusion_restrict (hMS : M ≤ S) (u : M) :
 theorem natCard_range_restrict_quotient_comap
     (hMS : M ≤ S) (hinj : Function.Injective (Submodule.inclusion hMS).dualMap)
     (hB : Function.Injective (B.restrict S)) :
-    Nat.card (_root_.Quotient (Submodule.quotientRel (R := R) (M := ↥(B.restrict S).range)
-      (((LinearMap.range (B.restrict M)).comap
-        (Submodule.inclusion hMS).dualMap).submoduleOf
-        (LinearMap.range (B.restrict S))))) =
+    let X : Submodule R (Module.Dual R S) := (B.restrict S).range
+    letI : HasQuotient ↥X (Submodule R ↥X) := Submodule.hasQuotient (R := R) (M := ↥X)
+    Nat.card (X ⧸
+      (((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf X)) =
       Nat.card (S ⧸ M.submoduleOf S) := by
   let g := (B.restrict S).rangeRestrict
   have hginj : Function.Injective g := fun _ _ hxy ↦
