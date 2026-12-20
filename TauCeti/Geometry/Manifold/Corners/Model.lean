@@ -28,9 +28,6 @@ the boundary hyperplane of the half-space model `𝓡∂ (n + 1)`.
 * `TauCeti.euclideanQuadrantFaceRetract i`: the retraction of the quadrant of dimension `m + 1`
   onto its face `z i = 0`, read in the quadrant of dimension `m`; it inverts
   `TauCeti.euclideanQuadrantFaceInclusion i` on that face.
-
-In dimension `0` the quadrant is the point `ℝ⁰`, and its model is boundaryless
-(`TauCeti.modelWithCornersEuclideanQuadrant_zero_boundaryless`).
 -/
 
 public section
@@ -181,12 +178,5 @@ theorem modelWithCornersEuclideanQuadrant_mem_frontier_range_iff (z : EuclideanQ
   rw [frontier_range_modelWithCornersEuclideanQuadrant, modelWithCornersEuclideanQuadrant_apply]
   simp only [mem_ofPred_eq, eq_comm (a := (0 : ℝ))]
   exact and_iff_right z.property
-
-/-- The quadrant `[0, ∞)⁰` is a point, the whole of `ℝ⁰`, so its model has no boundary, and neither
-has a manifold modelled on it (`ModelWithCorners.Boundaryless.boundary_eq_empty`). -/
-instance modelWithCornersEuclideanQuadrant_zero_boundaryless : (𝓡c 0).Boundaryless where
-  range_eq_univ := by
-    rw [range_modelWithCornersEuclideanQuadrant]
-    exact eq_univ_of_forall fun _ i ↦ i.elim0
 
 end TauCeti

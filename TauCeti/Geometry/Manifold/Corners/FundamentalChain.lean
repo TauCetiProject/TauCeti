@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Corners.Boundary
 import TauCeti.Geometry.Manifold.Boundary.Interior
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.Corners.Collar
+import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 
 /-!
 # Fundamental chains of compact manifolds with corners
