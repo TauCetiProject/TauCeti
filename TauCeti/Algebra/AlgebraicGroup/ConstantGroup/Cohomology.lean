@@ -33,8 +33,8 @@ in a nontrivial ring where the order of the group is zero does not vanish in any
 ## Main definitions
 
 * `TauCeti.ConstantGroup.evalCochains`: the Hochschild cochains as functions on `Gⁿ`.
-* `TauCeti.ConstantGroup.hochschildComplexIso`: the isomorphism of complexes.
-* `TauCeti.ConstantGroup.cohomologyIsoGroupCohomology`: the isomorphism of the cohomology.
+* `Rep.hochschildComplexIso`: the isomorphism of complexes.
+* `Rep.cohomologyIsoGroupCohomology`: the isomorphism of the cohomology.
 
 ## Main results
 
@@ -55,11 +55,11 @@ public section
 open scoped TensorProduct
 open CategoryTheory TauCeti.Comodule TauCeti.Comodule.Cohomology
 
-namespace TauCeti.ConstantGroup
-
 universe u v w
 
 noncomputable section
+
+namespace TauCeti.ConstantGroup
 
 section Cochains
 
@@ -252,6 +252,16 @@ private def comparisonIso [s : Comodule R (coordinateRing R G) A.V]
       exact ((evalCochains_hochschildDifferential R A.ρ i c g).trans
         (_root_.inhomogeneousCochains.d_hom_apply A i _ g).symm).symm)
 
+end Comparison
+
+end TauCeti.ConstantGroup
+
+namespace Rep
+
+open TauCeti.ConstantGroup
+
+variable {R G : Type u} [CommRing R] [Group G] [Fintype G] (A : Rep.{u} R G)
+
 /-- The Hochschild complex of a representation of a finite group `G`, as a comodule over the
 coordinate ring of the constant group, is the complex of inhomogeneous cochains of `G`. -/
 def hochschildComplexIso :
@@ -288,7 +298,9 @@ theorem cohomologyIsoGroupCohomology_inv (n : ℕ) :
     (cohomologyIsoGroupCohomology A n).inv =
       HomologicalComplex.homologyMap (hochschildComplexIso A).inv n := (rfl)
 
-end Comparison
+end Rep
+
+namespace TauCeti.ConstantGroup
 
 section ComoduleComparison
 
@@ -429,6 +441,6 @@ theorem not_isZero_cohomology_of_isCyclic [Nontrivial R] (hG : (Nat.card G : R) 
 
 end Cyclic
 
-end
-
 end TauCeti.ConstantGroup
+
+end
