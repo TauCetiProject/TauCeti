@@ -66,7 +66,7 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
-* `TauCeti.IsSplitSimpleFamily.ofIso`: transport the family along pointwise isomorphisms,
+* `TauCeti.IsSplitSimpleFamily.of_iso`: transport the family along pointwise isomorphisms,
   with arbitrary label type and no additional categorical equivalence;
 * `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
   transports the family to its image `fun i ↦ H.obj (S i)`;
@@ -242,7 +242,7 @@ include hS
 
 /-- A pointwise isomorphism of families preserves scalar endomorphisms, hom orthogonality,
 and the finite biproduct decompositions of every object. -/
-theorem ofIso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T where
+theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T where
   bijective_algebraMap i := by
     let l := (End.linearEquiv (R := R) (X := S i)).trans
       ((Linear.homCongr R (e i) (e i)).trans
