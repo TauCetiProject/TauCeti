@@ -26,6 +26,8 @@ integration-by-parts arguments:
 * `MeasureTheory.eLpNorm_clm_apply_le`: Hölder's inequality
   `‖x ↦ f x (g x)‖_{Lᶜ} ≤ ‖f‖_{Lᵃ} ‖g‖_{Lᵇ}` for evaluation, and
   `MeasureTheory.eLpNorm_clm_apply_const_le`, evaluation at a fixed vector.
+* `MeasureTheory.MemLp.integrable_smul`: a scalar `L^p` function times a vector-valued `L^q`
+  function is integrable when the exponents are Hölder conjugate.
 * `MeasureTheory.MemLp.clm_comp`: the pointwise composition of fields of continuous linear maps in
   `Lᵖ` and `L^q` lies in `L^r` for a Hölder triple `(p, q, r)`; in particular two `L^∞` fields
   compose to an `L^∞` field.
@@ -178,6 +180,13 @@ theorem integrable_bilinear_apply (hB : MemLp B ⊤ μ) (hf : MemLp f p μ) (hg 
   exact hBf.integrable_apply hg
 
 end Bilinear
+
+/-- A scalar `L^p` function times a vector-valued `L^q` function is integrable when the exponents
+are Hölder conjugate. -/
+theorem integrable_smul {R E : Type*} [NormedRing R] [NormedAddCommGroup E]
+    [MulActionWithZero R E] [IsBoundedSMul R E] {f : α → R} {g : α → E} (hf : MemLp f p μ)
+    (hg : MemLp g q μ) : Integrable (fun x ↦ f x • g x) μ :=
+  memLp_one_iff_integrable.1 (hf.smul hg)
 
 end MeasureTheory.MemLp
 

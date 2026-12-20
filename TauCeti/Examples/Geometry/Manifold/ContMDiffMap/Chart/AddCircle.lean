@@ -75,7 +75,7 @@ theorem chartDerivativeSeminorm_sinCircle_le_one (x : AddCircle (2 * π))
 
 /-- A lift `t` of the point `π/2` of the circle has `|sin t| = 1`, and a lift of `0` has
 `|cos t| = 1`; so every derivative of `sin` has absolute value `1` at a lift of one of them. -/
-private theorem abs_iteratedDeriv_sin_eq_one (m : ℕ) {t : ℝ}
+theorem abs_iteratedDeriv_sin_eq_one (m : ℕ) {t : ℝ}
     (ht : (t : AddCircle (2 * π)) = if Even m then ((π / 2 : ℝ) : AddCircle (2 * π)) else 0) :
     |iteratedDeriv m sin t| = 1 := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' m
