@@ -87,6 +87,8 @@ path does not depend on the regularity level at which the operators are realized
   orientation on regular elements is the unique orientation carried to the canonical orientation.
 * `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_eq_of_comp`: it does not
   depend on the regularity level.
+* `TauCeti.IsComplexLinearMap.canonicalDetLineOrientationOfRegularity_congr`: it depends only on
+  the maps of the regularity square.
 
 ## References
 
@@ -510,6 +512,24 @@ theorem eq_canonicalDetLineOrientationOfRegularity_iff
   rw [← hA.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity hAF hK hBF hcomm
     hi hj hjd hreg]
   exact (Module.Ray.map _).injective.eq_iff.symm
+
+/-- **The canonical orientation of `T'` depends only on the maps of the regularity square**, not
+on how they are written: two regularity squares `B (i x) = j (T' x)` and `B (i' x) = j' (T' x)`
+with `i = i'` and `j = j'` read the canonical orientation of `B` as the same orientation of the
+determinant line of `T'`. -/
+theorem canonicalDetLineOrientationOfRegularity_congr
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) {i' : E' →ₗ[ℝ] E} {j' : F' →ₗ[ℝ] F}
+    (hcomm : ∀ x, B (i x) = j (T' x)) (hi : Function.Injective i) (hj : Function.Injective j)
+    (hjd : DenseRange j) (hreg : ∀ x y, B x = j y → ∃ x', i x' = x)
+    (hcomm' : ∀ x, B (i' x) = j' (T' x)) (hi' : Function.Injective i')
+    (hj' : Function.Injective j') (hjd' : DenseRange j')
+    (hreg' : ∀ x y, B x = j' y → ∃ x', i' x' = x)
+    (hii' : i = i') (hjj' : j = j') :
+    hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm hi hj hjd hreg =
+      hA.canonicalDetLineOrientationOfRegularity hAF hK hcomm' hi' hj' hjd' hreg' := by
+  subst hii' hjj'
+  rfl
 
 /-- **The canonical orientation of `T'` does not depend on the regularity level.** Let `A`, `B` and
 `A₂`, `B₂` be the data of the canonical orientation at two levels of regularity, related by a
