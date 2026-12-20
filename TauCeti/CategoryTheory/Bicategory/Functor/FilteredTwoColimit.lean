@@ -170,7 +170,7 @@ def Rel (r s : HomRep X Y) : Prop :=
     pushHom r.φ c ac bc hr hr' = pushHom s.φ d ac bc hs hs'
 
 /-- The composite of two representatives at a common later stage. -/
-abbrev compAt (r : HomRep X Y) (s : HomRep Y Z) {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l)
+private abbrev compAt (r : HomRep X Y) (s : HomRep Y Z) {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l)
     (w : r.b ≫ c = s.a ≫ d) : HomRep X Z :=
   ⟨l, r.a ≫ c, s.b ≫ d,
     pushHom r.φ c _ (r.b ≫ c) rfl rfl ≫ pushHom s.φ d (r.b ≫ c) _ w.symm rfl⟩
@@ -178,6 +178,10 @@ abbrev compAt (r : HomRep X Y) (s : HomRep Y Z) {l : J} (c : r.k ⟶ l) (d : s.k
 /-- Equivalence of representatives is reflexive. -/
 lemma Rel.refl (r : HomRep X Y) : Rel r r :=
   ⟨r.k, 𝟙 _, 𝟙 _, _, _, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Equal representatives are equivalent. -/
+lemma Rel.of_eq {r s : HomRep X Y} (h : r = s) : Rel r s :=
+  h ▸ .refl r
 
 /-- Equivalence of representatives is symmetric. -/
 lemma Rel.symm {r s : HomRep X Y} : Rel r s → Rel s r :=
@@ -204,19 +208,80 @@ lemma Rel.trans {r s t : HomRep X Y} : Rel r s → Rel s t → Rel r t := by
 abbrev setoid (X Y : FilteredTwoColimit F) : Setoid (HomRep X Y) :=
   ⟨Rel, Rel.refl, Rel.symm, Rel.trans⟩
 
+omit [IsFilteredOrEmpty J] in
+/-- The composite at a stage, with free names for the arrows to the stage. -/
+private lemma compAt_eq (r : HomRep X Y) (s : HomRep Y Z) {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l)
+    (w : r.b ≫ c = s.a ≫ d) {a : X.stage ⟶ l} (b : Y.stage ⟶ l) {z : Z.stage ⟶ l}
+    (ha : r.a ≫ c = a) (hb : r.b ≫ c = b) (hz : s.b ≫ d = z) :
+    r.compAt s c d w =
+      ⟨l, a, z, pushHom r.φ c a b ha hb ≫ pushHom s.φ d b z (w.symm.trans hb) hz⟩ := by
+  subst ha hb hz
+  rfl
+
+omit [IsFilteredOrEmpty J] in
+/-- The transport of a composite is the composite of the transports. -/
+private lemma pushHom_compAt (r : HomRep X Y) (s : HomRep Y Z) {l m : J} (c : r.k ⟶ l)
+    (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (e : l ⟶ m) {a : X.stage ⟶ m} (b : Y.stage ⟶ m)
+    {z : Z.stage ⟶ m} (ha : (r.a ≫ c) ≫ e = a) (hb : r.b ≫ c ≫ e = b) (hz : (s.b ≫ d) ≫ e = z) :
+    pushHom (r.compAt s c d w).φ e a z ha hz =
+      pushHom r.φ (c ≫ e) a b (by rw [← ha, Category.assoc]) hb ≫
+        pushHom s.φ (d ≫ e) b z (by rw [← hb, reassoc_of% w]) (by rw [← hz, Category.assoc]) := by
+  rw [pushHom_comp _ _ _ _ b _ _ (by rw [← hb, Category.assoc])]
+  simp only [pushHom_pushHom]
+
+omit [IsFilteredOrEmpty J] in
+/-- The identity is a left unit for the composition at a stage. -/
+private lemma id_compAt (r : HomRep X Y) (w : 𝟙 X.stage ≫ r.a = r.a ≫ 𝟙 r.k) :
+    compAt ⟨X.stage, 𝟙 _, 𝟙 _, 𝟙 _⟩ r r.a (𝟙 r.k) w = r := by
+  refine (compAt_eq ⟨X.stage, 𝟙 _, 𝟙 _, 𝟙 _⟩ r r.a (𝟙 r.k) w (a := r.a) r.a (z := r.b)
+    (Category.id_comp _) (Category.id_comp _) (Category.comp_id _)).trans
+      (congrArg (HomRep.mk r.k r.a r.b) ?_)
+  rw [pushHom_id_hom, pushHom_id, Category.id_comp]
+
+omit [IsFilteredOrEmpty J] in
+/-- The identity is a right unit for the composition at a stage. -/
+private lemma compAt_id (r : HomRep X Y) (w : r.b ≫ 𝟙 r.k = 𝟙 Y.stage ≫ r.b) :
+    compAt r ⟨Y.stage, 𝟙 _, 𝟙 _, 𝟙 _⟩ (𝟙 r.k) r.b w = r := by
+  refine (compAt_eq r ⟨Y.stage, 𝟙 _, 𝟙 _, 𝟙 _⟩ (𝟙 r.k) r.b w (a := r.a) r.b (z := r.b)
+    (Category.comp_id _) (Category.comp_id _) (Category.id_comp _)).trans
+      (congrArg (HomRep.mk r.k r.a r.b) ?_)
+  rw [pushHom_id_hom, pushHom_id, Category.comp_id]
+
+omit [IsFilteredOrEmpty J] in
+/-- The composition at a stage is associative. -/
+private lemma compAt_assoc (r : HomRep X Y) (s : HomRep Y Z) (t : HomRep Z W) {l m : J}
+    (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (e : l ⟶ m) (f : t.k ⟶ m)
+    (w₁ : (s.b ≫ d) ≫ e = t.a ≫ f) (w₂ : s.b ≫ d ≫ e = t.a ≫ f)
+    (w₃ : r.b ≫ c ≫ e = (s.a ≫ d ≫ e) ≫ 𝟙 m) :
+    (r.compAt s c d w).compAt t e f w₁ = r.compAt (s.compAt t (d ≫ e) f w₂) (c ≫ e) (𝟙 m) w₃ := by
+  rw [compAt_eq (r.compAt s c d w) t e f w₁ (a := r.a ≫ c ≫ e) (s.b ≫ d ≫ e) (z := t.b ≫ f)
+      (Category.assoc _ _ _) (Category.assoc _ _ _) rfl,
+    compAt_eq r (s.compAt t (d ≫ e) f w₂) (c ≫ e) (𝟙 m) w₃ (a := r.a ≫ c ≫ e) (r.b ≫ c ≫ e)
+      (z := t.b ≫ f) rfl rfl (Category.comp_id _),
+    pushHom_compAt r s c d w e (r.b ≫ c ≫ e) _ rfl,
+    pushHom_compAt s t (d ≫ e) f w₂ (𝟙 m) (s.b ≫ d ≫ e) _ (by simp)]
+  simp only [Category.comp_id, Category.assoc]
+
+omit [IsFilteredOrEmpty J] in
+/-- A composite does not change under transport to a later stage. -/
+private lemma compAt_rel_compAt_comp (r : HomRep X Y) (s : HomRep Y Z) {l m : J} (c : r.k ⟶ l)
+    (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (e : l ⟶ m) :
+    Rel (r.compAt s c d w) (r.compAt s (c ≫ e) (d ≫ e) (by rw [reassoc_of% w])) :=
+  ⟨m, e, 𝟙 m, _, _, Category.assoc _ _ _, Category.assoc _ _ _, Category.comp_id _,
+    Category.comp_id _, (pushHom_compAt r s c d w e _ _ rfl _).trans (pushHom_id _).symm⟩
+
 /-- The class of a composite does not depend on the stage at which the representatives are
 composed. -/
-lemma compAt_rel_compAt (r : HomRep X Y) (s : HomRep Y Z) {l l' : J}
+private lemma compAt_rel_compAt (r : HomRep X Y) (s : HomRep Y Z) {l l' : J}
     (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r.k ⟶ l') (d' : s.k ⟶ l')
     (w' : r.b ≫ c' = s.a ≫ d') : Rel (r.compAt s c d w) (r.compAt s c' d' w') := by
   obtain ⟨m, x, x', hc, hd⟩ := IsFiltered.bowtie c c' d d'
-  refine ⟨m, x, x', r.a ≫ c ≫ x, s.b ≫ d ≫ x, by simp, by simp, by simp [hc], by simp [hd], ?_⟩
-  rw [pushHom_comp _ _ _ _ (r.b ≫ c ≫ x) _ _ (by simp),
-    pushHom_comp _ _ _ _ (r.b ≫ c ≫ x) _ _ (by simp [hc])]
-  simp only [pushHom_pushHom, hc, hd]
+  have h := compAt_rel_compAt_comp r s c d w x
+  simp only [hc, hd] at h
+  exact h.trans (compAt_rel_compAt_comp r s c' d' w' x').symm
 
 /-- The class of a composite does not depend on the representative of the first morphism. -/
-lemma Rel.compAt_left {r r' : HomRep X Y} (h : Rel r r') (s : HomRep Y Z) {l l' : J}
+private lemma Rel.compAt_left {r r' : HomRep X Y} (h : Rel r r') (s : HomRep Y Z) {l l' : J}
     (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r'.k ⟶ l') (d' : s.k ⟶ l')
     (w' : r'.b ≫ c' = s.a ≫ d') : Rel (r.compAt s c d w) (r'.compAt s c' d' w') := by
   obtain ⟨m, e, e', ae, be, hr, hr', hs, hs', h⟩ := h
@@ -225,13 +290,14 @@ lemma Rel.compAt_left {r r' : HomRep X Y} (h : Rel r r') (s : HomRep Y Z) {l l' 
   simp only [pushHom_pushHom] at H
   refine (compAt_rel_compAt r s c d w (e ≫ x) y (by rw [← hxy, ← hr', Category.assoc])).trans
     (.trans ?_ (compAt_rel_compAt r' s (e' ≫ x) y (by rw [← hxy, ← hs', Category.assoc]) c' d' w'))
-  refine ⟨n, 𝟙 n, 𝟙 n, ae ≫ x, s.b ≫ y, by simp [← hr], by simp, by simp [← hs], by simp, ?_⟩
-  rw [pushHom_comp _ _ _ _ (be ≫ x) _ _ (by simp [← hr']),
-    pushHom_comp _ _ _ _ (be ≫ x) _ _ (by simp [← hs'])]
-  simp only [pushHom_pushHom, Category.comp_id, H]
+  rw [compAt_eq r s _ _ _ (a := ae ≫ x) (be ≫ x) (by rw [← hr, Category.assoc])
+      (by rw [← hr', Category.assoc]) rfl,
+    compAt_eq r' s _ _ _ (a := ae ≫ x) (be ≫ x) (by rw [← hs, Category.assoc])
+      (by rw [← hs', Category.assoc]) rfl, H]
+  exact .refl _
 
 /-- The class of a composite does not depend on the representative of the second morphism. -/
-lemma Rel.compAt_right (r : HomRep X Y) {s s' : HomRep Y Z} (h : Rel s s') {l l' : J}
+private lemma Rel.compAt_right (r : HomRep X Y) {s s' : HomRep Y Z} (h : Rel s s') {l l' : J}
     (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) (c' : r.k ⟶ l') (d' : s'.k ⟶ l')
     (w' : r.b ≫ c' = s'.a ≫ d') : Rel (r.compAt s c d w) (r.compAt s' c' d' w') := by
   obtain ⟨m, e, e', ae, be, hr, hr', hs, hs', h⟩ := h
@@ -240,27 +306,27 @@ lemma Rel.compAt_right (r : HomRep X Y) {s s' : HomRep Y Z} (h : Rel s s') {l l'
   simp only [pushHom_pushHom] at H
   refine (compAt_rel_compAt r s c d w x (e ≫ y) (by rw [hxy, ← hr, Category.assoc])).trans
     (.trans ?_ (compAt_rel_compAt r s' x (e' ≫ y) (by rw [hxy, ← hs, Category.assoc]) c' d' w'))
-  refine ⟨n, 𝟙 n, 𝟙 n, r.a ≫ x, be ≫ y, by simp, by simp [← hr'], by simp, by simp [← hs'], ?_⟩
-  rw [pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by simp [hxy]),
-    pushHom_comp _ _ _ _ (ae ≫ y) _ _ (by simp [hxy])]
-  simp only [pushHom_pushHom, Category.comp_id, H]
+  rw [compAt_eq r s _ _ _ (ae ≫ y) (z := be ≫ y) rfl hxy (by rw [← hr', Category.assoc]),
+    compAt_eq r s' _ _ _ (ae ≫ y) (z := be ≫ y) rfl hxy (by rw [← hs', Category.assoc]), H]
+  exact .refl _
 
 section Comp
 
 variable (r : HomRep X Y) (s : HomRep Y Z)
 
 /-- A chosen stage at which two representatives can be composed. -/
-noncomputable def compStage : J := (IsFiltered.span r.b s.a).choose
+private noncomputable def compStage : J := (IsFiltered.span r.b s.a).choose
 
 /-- The arrow from the stage of the first representative to the chosen stage. -/
-noncomputable def compLeft : r.k ⟶ compStage r s := (IsFiltered.span r.b s.a).choose_spec.choose
+private noncomputable def compLeft : r.k ⟶ compStage r s :=
+  (IsFiltered.span r.b s.a).choose_spec.choose
 
 /-- The arrow from the stage of the second representative to the chosen stage. -/
-noncomputable def compRight : s.k ⟶ compStage r s :=
+private noncomputable def compRight : s.k ⟶ compStage r s :=
   (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose
 
 /-- The two arrows to the chosen stage agree on the stage of the middle object. -/
-lemma compLeft_w : r.b ≫ compLeft r s = s.a ≫ compRight r s :=
+private lemma compLeft_w : r.b ≫ compLeft r s = s.a ≫ compRight r s :=
   (IsFiltered.span r.b s.a).choose_spec.choose_spec.choose_spec
 
 /-- The composite of two representatives, at a chosen common later stage. -/
@@ -268,7 +334,7 @@ noncomputable def comp : HomRep X Z :=
   r.compAt s (compLeft r s) (compRight r s) (compLeft_w r s)
 
 /-- The chosen composite is equivalent to the composite at any common later stage. -/
-lemma comp_rel_compAt {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) :
+private lemma comp_rel_compAt {l : J} (c : r.k ⟶ l) (d : s.k ⟶ l) (w : r.b ≫ c = s.a ≫ d) :
     Rel (r.comp s) (r.compAt s c d w) :=
   compAt_rel_compAt r s _ _ (compLeft_w r s) c d w
 
@@ -291,31 +357,23 @@ noncomputable instance instCategory : Category (FilteredTwoColimit F) where
   comp := Quotient.map₂ HomRep.comp fun _ _ hr _ _ hs ↦ HomRep.Rel.comp hr hs
   id_comp := by
     rintro X Y ⟨r⟩
-    refine Quotient.sound ((HomRep.comp_rel_compAt _ r r.a (𝟙 _) (by simp)).trans
-      ⟨r.k, 𝟙 _, 𝟙 _, r.a, r.b, by simp, by simp, by simp, by simp, ?_⟩)
-    rw [pushHom_comp _ _ _ _ r.a _ _ (by simp)]
-    simp only [pushHom_pushHom, pushHom_id_hom, pushHom_id, Category.id_comp]
+    exact Quotient.sound ((HomRep.comp_rel_compAt _ r r.a (𝟙 _) (by simp)).trans
+      (.of_eq (r.id_compAt _)))
   comp_id := by
     rintro X Y ⟨r⟩
-    refine Quotient.sound ((HomRep.comp_rel_compAt r _ (𝟙 _) r.b (by simp)).trans
-      ⟨r.k, 𝟙 _, 𝟙 _, r.a, r.b, by simp, by simp, by simp, by simp, ?_⟩)
-    rw [pushHom_comp _ _ _ _ r.b _ _ (by simp)]
-    simp only [pushHom_pushHom, pushHom_id_hom, pushHom_id, Category.comp_id]
+    exact Quotient.sound ((HomRep.comp_rel_compAt r _ (𝟙 _) r.b (by simp)).trans
+      (.of_eq (r.compAt_id _)))
   assoc := by
     rintro X Y Z W ⟨r⟩ ⟨s⟩ ⟨t⟩
     obtain ⟨l, c, d, w⟩ := IsFiltered.span r.b s.a
     obtain ⟨m, e, f, w'⟩ := IsFiltered.span (s.b ≫ d) t.a
-    refine Quotient.sound ((((HomRep.comp_rel_compAt r s c d w).comp (.refl t)).trans
-      (HomRep.comp_rel_compAt _ t e f w')).trans (.trans ?_ (.symm
-        (((HomRep.Rel.refl r).comp (HomRep.comp_rel_compAt s t (d ≫ e) f (by simpa using w'))).trans
-          (HomRep.comp_rel_compAt r _ (c ≫ e) (𝟙 _) (by simp [reassoc_of% w]))))))
-    refine ⟨m, 𝟙 _, 𝟙 _, r.a ≫ c ≫ e, t.b ≫ f, by simp, by simp, by simp, by simp, ?_⟩
-    rw [pushHom_comp _ _ _ _ (r.b ≫ c ≫ e) _ _ (by simp),
-      pushHom_comp _ _ _ _ (s.b ≫ d ≫ e) _ _ (by simp)]
-    simp only [pushHom_pushHom, Category.comp_id]
-    rw [pushHom_comp _ _ _ _ (r.b ≫ c ≫ e) _ _ (by simp),
-      pushHom_comp _ _ _ _ (s.b ≫ d ≫ e) _ _ (by simp)]
-    simp only [pushHom_pushHom, Category.comp_id, Category.assoc]
+    have w₂ : s.b ≫ d ≫ e = t.a ≫ f := by rw [← w', Category.assoc]
+    have w₃ : r.b ≫ c ≫ e = (s.a ≫ d ≫ e) ≫ 𝟙 m := by simp [reassoc_of% w]
+    exact Quotient.sound ((((HomRep.comp_rel_compAt r s c d w).comp (.refl t)).trans
+      (HomRep.comp_rel_compAt _ t e f w')).trans
+        ((HomRep.Rel.of_eq (HomRep.compAt_assoc r s t c d w e f w' w₂ w₃)).trans
+          (((HomRep.Rel.refl r).comp (HomRep.comp_rel_compAt s t (d ≫ e) f w₂)).trans
+            (HomRep.comp_rel_compAt r _ (c ≫ e) (𝟙 m) w₃)).symm))
 
 variable {X Y Z : FilteredTwoColimit F} {k l : J}
 
@@ -400,9 +458,11 @@ theorem homMk_comp_homMk (a : X.stage ⟶ k) (b : Y.stage ⟶ k) (c : Z.stage �
     (ψ : (F.map b.toLoc).toFunctor.obj Y.obj ⟶ (F.map c.toLoc).toFunctor.obj Z.obj) :
     homMk a b φ ≫ homMk b c ψ = homMk a c (φ ≫ ψ) := by
   refine (Quotient.sound (HomRep.comp_rel_compAt ⟨k, a, b, φ⟩ ⟨k, b, c, ψ⟩ (𝟙 k) (𝟙 k) rfl)).trans
-    (Quotient.sound ⟨k, 𝟙 k, 𝟙 k, a, c, by simp, by simp, by simp, by simp, ?_⟩)
-  rw [pushHom_comp _ _ _ _ b _ _ (by simp)]
-  simp
+    (congrArg (Quotient.mk _) ?_)
+  refine (HomRep.compAt_eq ⟨k, a, b, φ⟩ ⟨k, b, c, ψ⟩ (𝟙 k) (𝟙 k) rfl (a := a) b (z := c)
+    (Category.comp_id a) (Category.comp_id b) (Category.comp_id c)).trans
+      (congrArg (HomRep.mk k a c) ?_)
+  rw [pushHom_id, pushHom_id]
 
 /-- A morphism given by an isomorphism at a stage is an isomorphism. -/
 def isoMk (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
@@ -517,8 +577,7 @@ theorem ιCompIso_hom_app_eq_homMk (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h
 /-- The isomorphism for an identity is given by the coherence isomorphism `F (𝟙 i) ≅ 𝟭` of `F`. -/
 theorem ιCompIso_id_hom_app (X : F.obj (.mk i)) :
     (ιCompIso (𝟙 i)).hom.app X = (ι F i).map (F.idIso X).hom := by
-  rw [ιCompIso_hom_app, compIso_id_comp_inv]
-  rfl
+  rw [ιCompIso_hom_app, compIso_id_comp_inv, ι_map_eq_homMk _ (𝟙 i)]
 
 /-- The isomorphism for a composite `a ≫ b` is the composite of the isomorphisms for `b` and for
 `a`, up to the coherence isomorphism `F (a ≫ b) ≅ F a ⋙ F b` of `F`. -/
