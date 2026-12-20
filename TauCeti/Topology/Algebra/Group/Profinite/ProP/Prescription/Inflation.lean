@@ -150,18 +150,19 @@ theorem explicitInfl1ZModTwist_eq_explicitMap1 :
         continuous_of_discreteTopology
         (fun g x =>
           ZModTwist.compEquiv_smul (QuotientTopGroup.mk N) χ i g x) := by
-  ext c
-  simp only [AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply, explicitInfl1ZModTwist,
-    AddEquiv.coe_toAddMonoidHom, explicitCoeff1Equiv_mk, explicitInfl1_mk]
-  refine Eq.trans ?_ (explicitMap1_mk _ _ _ _ _ _ _ _ c).symm
-  congr 1
-  refine Subtype.ext (funext fun g => ZModTwist.ext ?_)
-  -- `erw`: the continuity arguments of `cocyclesMap1_apply` are stated for the coerced additive
-  -- homomorphisms, which `rw` and `simp` cannot match against the bundled ones here.
-  erw [cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply]
-  simp only [ContinuousMonoidHom.coe_id, id_eq, QuotientTopGroup.mk_apply]
-  exact (ZModTwist.compEquiv_apply (QuotientTopGroup.mk N) χ i
-    ((c : G ⧸ N → ZModTwist χ i) g)).symm
+  apply AddMonoidHom.ext
+  intro x
+  -- `erw` matches continuity across the coercion to an equivariant homomorphism.
+  erw [explicitInfl1ZModTwist, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    explicitCoeff1Equiv_apply, explicitCoeff1_eq_explicitMap1, explicitInfl1_eq_explicitMap1,
+    ← AddMonoidHom.comp_apply,
+    ← explicitMap1_comp (G ⧸ N) _ (G ⧸ N) _ _ _ _ _ G _ _ _ _ _]
+  refine DFunLike.congr_fun (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_) x
+  · ext g
+    simp
+  · refine AddMonoidHom.ext fun y ↦ ZModTwist.ext ?_
+    exact (ZModTwist.val_coe_fixedPointsEquiv_symm N χ i y).trans
+      (ZModTwist.compEquiv_apply (QuotientTopGroup.mk N) χ i y).symm
 
 /-- Twisted inflation is injective. -/
 theorem explicitInfl1ZModTwist_injective : Function.Injective (explicitInfl1ZModTwist N χ i) :=
@@ -176,19 +177,14 @@ theorem explicitCoeff1_reduce_comp_explicitInfl1ZModTwist {j : ℕ} (hij : j ≤
       (explicitInfl1ZModTwist N χ j).comp
         (explicitCoeff1 (G ⧸ N) (ZModTwist χ i) (ZModTwist.reduce χ hij)
           continuous_of_discreteTopology) := by
-  ext c
-  simp only [AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply, explicitInfl1ZModTwist,
-    AddEquiv.coe_toAddMonoidHom, explicitCoeff1Equiv_mk, explicitInfl1_mk, explicitCoeff1_mk]
-  congr 1
-  refine Subtype.ext (funext fun g => ZModTwist.ext ?_)
-  -- `erw`: the continuity arguments of `cocyclesMap1_apply` are stated for the coerced additive
-  -- homomorphisms, which `rw` and `simp` cannot match against the bundled equivariant ones here.
-  erw [cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply, cocyclesMap1_apply,
-    cocyclesMap1_apply, cocyclesMap1_apply]
-  simp only [ContinuousMonoidHom.coe_id, id_eq, QuotientTopGroup.mk_apply]
-  exact (ZModTwist.val_reduce (χ.comp (QuotientTopGroup.mk N)) hij
-    ⟨((c : G ⧸ N → ZModTwist χ i) g).val⟩).trans
-      (ZModTwist.val_reduce χ hij ((c : G ⧸ N → ZModTwist χ i) g)).symm
+  simp only [explicitInfl1ZModTwist_eq_explicitMap1, explicitCoeff1_eq_explicitMap1]
+  apply AddMonoidHom.ext
+  intro x
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply]
+  apply explicitMap1_explicitMap1_of_comp_eq
+  · ext g
+    simp
+  · exact AddMonoidHom.ext fun y ↦ (ZModTwist.compEquiv_reduce (QuotientTopGroup.mk N) χ hij y).symm
 
 /-- **Twisted inflation is bijective** when `N` has no nontrivial continuous `p`-group quotient.
 Its image is the kernel of restriction to `N` (`TauCeti.ContCohomology.explicitInfRes_exact`), and

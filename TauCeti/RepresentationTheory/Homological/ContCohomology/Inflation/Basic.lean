@@ -276,7 +276,7 @@ theorem explicitInfl1_injective : Function.Injective (explicitInfl1 G M N) := by
     induction q using QuotientGroup.induction_on with
     | H g =>
       have h := hm g
-      rw [cocyclesMap1_apply] at h
+      rw [cocyclesMap1_apply, QuotientTopGroup.mk_apply] at h
       refine Subtype.ext ?_
       rw [AddSubgroup.coe_sub, coe_quotient_smul_fixedPoints_addSubgroup,
         coe_smul_fixedPoints_addSubgroup]

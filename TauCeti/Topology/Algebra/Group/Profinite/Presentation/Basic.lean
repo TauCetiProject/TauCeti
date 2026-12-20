@@ -111,7 +111,7 @@ noncomputable def mk {X : Type u} (rels : Set (freeProfiniteGroup X)) :
 This is a rewrite lemma; `mk_of` keeps the named generators as the simp normal form. -/
 theorem mk_apply {X : Type u} (rels : Set (freeProfiniteGroup X)) (x : freeProfiniteGroup X) :
     mk rels x = (x : presentedProfiniteGroup X rels) :=
-  (rfl)
+  QuotientTopGroup.mk_apply _ x
 
 /-- The canonical quotient map onto a presented profinite group is surjective. -/
 theorem mk_surjective {X : Type u} (rels : Set (freeProfiniteGroup X)) :
@@ -493,7 +493,7 @@ noncomputable def mk (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) :
 This is a rewrite lemma; `mk_of` keeps the named generators as the simp normal form. -/
 theorem mk_apply (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) (x : freeProP p X) :
     mk p rels x = (x : presentedProP p X rels) :=
-  (rfl)
+  QuotientTopGroup.mk_apply _ x
 
 /-- The canonical quotient map onto a presented pro-`p` group is surjective. -/
 theorem mk_surjective (p : ℕ) {X : Type u} (rels : Set (freeProP p X)) :

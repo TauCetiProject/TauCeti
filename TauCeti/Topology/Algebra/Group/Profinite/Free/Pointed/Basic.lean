@@ -167,7 +167,7 @@ noncomputable def mk : freeProC C X →ₜ* freeProCPointed C x₀ :=
 
 /-- The canonical quotient map sends an element to its class. -/
 theorem mk_apply (y : freeProC C X) : mk C x₀ y = (y : freeProCPointed C x₀) :=
-  (rfl)
+  QuotientTopGroup.mk_apply (kernel C x₀) y
 
 /-- The canonical quotient map, as a monoid homomorphism, is the quotient projection. -/
 @[simp]

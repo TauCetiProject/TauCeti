@@ -404,31 +404,18 @@ private theorem abelianizationProPInfl1_injective_and_range (hp : p.Prime)
   let j := explicitMap1Equiv (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
     (FixedPoints.addSubgroup N M) (quotientQuotientContinuousMulEquiv V W hVW) e he.1 he.2
     (transferLeFixedPointsEquiv_smul p hVW hV hp h)
-  -- `i` is inflation after `j`: the two pulled-back cocycles agree at every `g : G`.
   have key (x) : abelianizationProPInfl1 p hVW hV x = explicitInfl1 (G ⧸ V) M N (j x) := by
-    induction x using QuotientAddGroup.induction_on with
-    | _ c =>
-      -- `explicitMap1_mk` is applied as a term: the continuity argument of `j`'s pullback is
-      -- stated at the `AddEquiv` coercion, so the rewrite would produce an ill-typed motive.
-      rw [explicitMap1Equiv_apply]
-      refine (explicitMap1_mk _ _ _ _ _ _ _ _ c).trans (Eq.trans ?_
-        (congrArg (explicitInfl1 (G ⧸ V) M N) (explicitMap1_mk _ _ _ _ _ _ _ _ c).symm))
-      rw [explicitInfl1_mk]
-      congr 1
-      apply Subtype.ext
-      funext γ
-      induction γ using QuotientGroup.induction_on with
-      | H g =>
-        rw [cocyclesMap1_apply, cocyclesMap1_apply]
-        refine Eq.trans ?_ (congrArg (FixedPoints.addSubgroup N M).subtype
-          (cocyclesMap1_apply (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
-            (FixedPoints.addSubgroup N M) _ e.toAddMonoidHom he.1
-              (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _)).symm
-        rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, coe_transferLeFixedPointsEquiv]
-        simpa only [QuotientTopGroup.mk_apply,
-          ContinuousMonoidHom.coe_mk, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
-          congrArg _ (congrArg _ ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
-            (QuotientGroup.mapOfLE_mk hVW g).symm).symm)
+    -- `erw` matches continuity of the additive equivalence with that of its homomorphism.
+    erw [explicitMap1Equiv_apply, explicitInfl1_eq_explicitMap1, ← AddMonoidHom.comp_apply,
+      ← explicitMap1_comp (G ⧸ W) _ ((G ⧸ V) ⧸ N) _ _ _ _ _ (G ⧸ V) M _ _ _ _]
+    refine DFunLike.congr_fun (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_) x
+    · ext γ
+      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+      simp only [ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.comp_toFun,
+        QuotientTopGroup.mk_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+        QuotientGroup.mapOfLE_mk]
+      exact (quotientQuotientContinuousMulEquiv_mk V W hVW g).symm
+    · exact AddMonoidHom.ext fun y ↦ (coe_transferLeFixedPointsEquiv p hVW hV hp h y).symm
   -- Inflation is injective with image the kernel of restriction, and `j` is bijective.
   refine ⟨fun x y hxy ↦ j.injective (explicitInfl1_injective _ _ _ (by rw [← key, ← key, hxy])),
     ?_⟩
@@ -475,34 +462,18 @@ private theorem abelianizationProPInfl2_injective_and_range (hp : p.Prime)
   let j := explicitMap2Equiv (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
     (FixedPoints.addSubgroup N M) (quotientQuotientContinuousMulEquiv V W hVW) e he.1 he.2
     (transferLeFixedPointsEquiv_smul p hVW hV hp h)
-  -- `i` is inflation after `j`: the two pulled-back cocycles agree at every pair from `G`.
   have key (x) : abelianizationProPInfl2 p hVW hV x = explicitInfl2 (G ⧸ V) M N (j x) := by
-    induction x using QuotientAddGroup.induction_on with
-    | _ c =>
-      -- `explicitMap2_mk` is applied as a term: the continuity argument of `j`'s pullback is
-      -- stated at the `AddEquiv` coercion, so the rewrite would produce an ill-typed motive.
-      rw [explicitMap2Equiv_apply]
-      refine (explicitMap2_mk _ _ _ _ _ _ _ _ c).trans (Eq.trans ?_
-        (congrArg (explicitInfl2 (G ⧸ V) M N) (explicitMap2_mk _ _ _ _ _ _ _ _ c).symm))
-      rw [explicitInfl2_mk]
-      congr 1
-      apply Subtype.ext
-      funext ⟨γ, δ⟩
+    -- `erw` matches continuity of the additive equivalence with that of its homomorphism.
+    erw [explicitMap2Equiv_apply, explicitInfl2_eq_explicitMap2, ← AddMonoidHom.comp_apply,
+      ← explicitMap2_comp (G ⧸ W) _ ((G ⧸ V) ⧸ N) _ _ _ _ _ (G ⧸ V) M _ _ _ _]
+    refine DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_) x
+    · ext γ
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
-      obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective δ
-      rw [cocyclesMap2_apply, cocyclesMap2_apply]
-      refine Eq.trans ?_ (congrArg (FixedPoints.addSubgroup N M).subtype
-        (cocyclesMap2_apply (G ⧸ W) (Additive (abelianizationProP p G W)) ((G ⧸ V) ⧸ N)
-          (FixedPoints.addSubgroup N M) _ e.toAddMonoidHom he.1
-            (transferLeFixedPointsEquiv_smul p hVW hV hp h) c _ _)).symm
-      rw [AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, coe_transferLeFixedPointsEquiv]
-      simpa only [QuotientTopGroup.mk_apply,
-        ContinuousMulEquiv.coe_toContinuousMonoidHom] using
-        congrArg _ (congrArg _ (Prod.ext
-          ((quotientQuotientContinuousMulEquiv_mk V W hVW g).trans
-            (QuotientGroup.mapOfLE_mk hVW g).symm).symm
-          ((quotientQuotientContinuousMulEquiv_mk V W hVW g').trans
-            (QuotientGroup.mapOfLE_mk hVW g').symm).symm))
+      simp only [ContinuousMonoidHom.coe_mk, ContinuousMonoidHom.comp_toFun,
+        QuotientTopGroup.mk_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+        QuotientGroup.mapOfLE_mk]
+      exact (quotientQuotientContinuousMulEquiv_mk V W hVW g).symm
+    · exact AddMonoidHom.ext fun y ↦ (coe_transferLeFixedPointsEquiv p hVW hV hp h y).symm
   -- Transport inflation-restriction along the bijection `j`.
   refine ⟨fun x y hxy ↦ j.injective (explicitInfl2_injective _ _ _ (by rw [← key, ← key, hxy])),
     ?_⟩

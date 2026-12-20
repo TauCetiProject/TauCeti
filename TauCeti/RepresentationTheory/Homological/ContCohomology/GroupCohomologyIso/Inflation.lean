@@ -135,7 +135,7 @@ theorem explicitH1IsoGroupCohomology_explicitInfl1
       H1π_comp_map_apply, explicitInfl1_mk, explicitH1IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₁_ext fun g ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₁_apply, Z1AddEquivCocycles₁_coe, cocyclesMap1_apply]
-    simp only [AddSubgroup.subtype_apply,
+    simp only [QuotientTopGroup.mk_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
     exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm
@@ -157,7 +157,7 @@ theorem explicitH2IsoGroupCohomology_explicitInfl2
       H2π_comp_map_apply, explicitInfl2_mk, explicitH2IsoGroupCohomology_mk]
     refine congrArg _ (cocycles₂_ext fun g h ↦ ?_)
     rw [TauCeti.groupCohomology.mapCocycles₂_apply, Z2AddEquivCocycles₂_coe, cocyclesMap2_apply]
-    simp only [AddSubgroup.subtype_apply,
+    simp only [QuotientTopGroup.mk_apply, AddSubgroup.subtype_apply,
       Rep.res_obj_ρ, ConcreteCategory.hom_ofHom, QuotientGroup.mk'_apply]
     -- `quotientToInvariants_lift` is the abbreviation `Submodule.subtype`.
     exact (fixedPointsAddEquivQuotientToInvariants_apply_coe M N _).symm
