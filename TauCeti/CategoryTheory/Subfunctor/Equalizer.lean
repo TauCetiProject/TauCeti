@@ -44,6 +44,7 @@ variable {C : Type*} [Category* C] {F G : C ⥤ Type t} {u v : F ⟶ G}
 
 /-- An element of `F` lies in the equalizer subfunctor of `u` and `v` if and only if `u` and `v`
 agree on it. -/
+@[simp]
 theorem mem_equalizer_top_iff {A : C} (x : F.obj A) :
     x ∈ (Subfunctor.equalizer ((⊤ : Subfunctor F).ι ≫ u) ((⊤ : Subfunctor F).ι ≫ v)).obj A ↔
       u.app A x = v.app A x := by
