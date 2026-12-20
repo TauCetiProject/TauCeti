@@ -99,21 +99,6 @@ variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 
 section Corner
 
-/-- No arc of the new diagram has the tip of the finger on its left. -/
-private theorem fingerMoveAlphaLeft_ne_inr_one (y : Point ⊕ Fin 2) :
-    H.fingerMoveAlphaLeft P y ≠ Sum.inr 1 := by
-  rcases y with q | k
-  · by_cases hq : q ∈ P.alphaLeftCut <;> simp [hq]
-  · fin_cases k <;> simp
-
-/-- The only arc of the new diagram having the tip of the finger on its right is the arc around
-the tip. -/
-private theorem fingerMoveAlphaRight_eq_inr_one_iff (y : Point ⊕ Fin 2) :
-    H.fingerMoveAlphaRight P y = Sum.inr 1 ↔ y = Sum.inr 0 := by
-  rcases y with q | k
-  · by_cases hq : q ∈ P.alphaRightCut <;> simp [hq]
-  · fin_cases k <;> simp
-
 variable [Fintype Point] [DecidableEq Region]
 
 /-- The tip of the finger is a bigon, with its corners at the two new points. -/
