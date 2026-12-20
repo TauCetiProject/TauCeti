@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rpow
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart.Frequency
@@ -52,8 +53,9 @@ leading part reads `σ_d(P)` comes from the description of the principal symbol 
 symbols (`TauCeti.coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol`), since `qᵢ` has
 lower order and `pᵢ` is homogeneous at large frequencies.
 
-This is the general-order form of the principal symbol of Seeley's chart description of the powers
-of an operator of Laplace type
+This is the counterpart, for a positive non-scalar principal symbol and the fractional exponents
+`-σ`, `0 < σ < 1`, of the principal symbol of Seeley's chart description of the powers of an
+operator of Laplace type
 (`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`), whose
 principal symbol is a scalar. It supplies, for each `0 < σ < 1`, the principal symbol of the
 operator describing `A^{-σ}` once `A^{-σ}` agrees with such a sum modulo smoothing operators, which
@@ -180,10 +182,8 @@ private theorem smul_symm_coefficient_principal_apply_eq_sectionSymbolRpow
     simp at hη
   -- `σ_d(P)(x, ξ)` is a strictly positive operator `A` on `E_x`, and `p(e x, η) = tₓ A tₓ⁻¹`.
   set A := LinearMap.toContinuousLinearMap (sectionClassicalPrincipalSymbol d P x ξ)
-  have hA : IsStrictlyPositive A := by
-    refine IsUnit.isStrictlyPositive (ContinuousLinearMap.isUnit_iff_bijective.2 ?_)
-      ((LinearMap.isPositive_toContinuousLinearMap_iff _).2 hPξ).nonneg
-    exact ⟨hPinj, LinearMap.injective_iff_surjective.1 hPinj⟩
+  have hA : IsStrictlyPositive A :=
+    LinearMap.isStrictlyPositive_toContinuousLinearMap_iff.mpr ⟨hPξ, hPinj⟩
   set T := t.continuousLinearEquivAt ℂ x hxt
   have hpA : p.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
       (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)) = T.conjContinuousAlgEquiv A := by
@@ -216,9 +216,9 @@ norm at least `ϱᵢ`, are the Balakrishnan integral of the normalized resolvent
 Then at every covector `ξ ∈ T*ₓM` at which `σ_d(P)(x, ξ)` is a positive and injective endomorphism
 of `E_x`, the sum `∑ᵢ θᵢ Op(cᵢ) φᵢ` of the chart quantizations of the `cᵢ` has principal symbol
 `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ`, the real power of the continuous functional calculus of the
-fibre `E_x`. This is the general-order form of
-`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`, for
-operators of Laplace type. -/
+fibre `E_x`. This is the counterpart, for a positive non-scalar principal symbol and fractional
+exponents `-σ`, of the Laplace-type theorem
+`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_neg_rpow_smul`. -/
 theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg
     (hP : P ∈ sectionClassicalPseudodifferentialOperators d) {ι : Type*} [Fintype ι]
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
