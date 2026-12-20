@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
 public import TauCeti.LinearAlgebra.IntegralLattice.Ideals
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
@@ -424,6 +425,27 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   -- Unfold only the comparison constructor to use its carrier-extension characterization.
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
+
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  have hnd := (nondegenerate_integralForm_iff (E'.restrict S)).mpr
+      (E'.restrict S).form_nondegenerate
+  apply (E'.restrictCarrierEquiv S).injective; apply sub_eq_zero.mp; apply hnd.1; intro z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [map_sub, LinearMap.sub_apply, integralForm_restrictCarrierEquiv,
+      integralForm_restrictCarrierEquiv]
+  exact sub_eq_zero.mpr (LinearMap.congr_fun hxy t)
+
+/-- Restricting the character of a vector from the larger lattice gives its character
+on the smaller lattice. -/
+theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
+    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
+    (Submodule.inclusion hMS).dualMap
+      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
+        E'.integralForm.restrict M u := (rfl)
 
 end IntegralLattice
 end TauCeti

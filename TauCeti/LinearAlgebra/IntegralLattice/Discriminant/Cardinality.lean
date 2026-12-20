@@ -276,14 +276,6 @@ theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGr
   rw [Nat.card_congr (Submodule.Quotient.equiv _ _ eD hmap).toEquiv,
     (E'.restrict S).natCard_discriminantGroup]
 
-/-- Restricting the character of a vector from the larger lattice gives its character
-on the smaller lattice. -/
-theorem dualMap_inclusion_integralForm_restrict {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'} (hMS : M ≤ S) (u : M) :
-    (Submodule.inclusion hMS).dualMap
-      (E'.integralForm.restrict S (Submodule.inclusion hMS u)) =
-        E'.integralForm.restrict M u := (rfl)
-
 /-- The pairing identifies a sublattice index with the corresponding dual image index. -/
 theorem natCard_range_integralForm_quotient_comap {W : Type*} [AddCommGroup W]
     [Module ℚ W] (E' : IntegralLattice W) {M S : Submodule ℤ E'}

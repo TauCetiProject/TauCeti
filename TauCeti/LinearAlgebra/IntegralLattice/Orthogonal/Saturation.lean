@@ -145,17 +145,4 @@ theorem orthogonal_orthogonal_eq_saturation (L : IntegralLattice V) [L.IsNondege
   simp only [mem_orthogonal_orthogonal_iff, Submodule.mem_saturation_iff,
     mem_nonZeroDivisors_iff_ne_zero]
 
-/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
-theorem integralForm_restrict_injective
-    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
-    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
-  intro x y hxy
-  have hnd := (nondegenerate_integralForm_iff (E'.restrict S)).mpr
-      (E'.restrict S).form_nondegenerate
-  apply (E'.restrictCarrierEquiv S).injective; apply sub_eq_zero.mp; apply hnd.1; intro z
-  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
-  rw [map_sub, LinearMap.sub_apply, integralForm_restrictCarrierEquiv,
-      integralForm_restrictCarrierEquiv]
-  exact sub_eq_zero.mpr (LinearMap.congr_fun hxy t)
-
 end TauCeti.IntegralLattice
