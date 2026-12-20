@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
+import TauCeti.MeasureTheory.Measure.BubblingSet
+import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -45,13 +48,24 @@ tree add up to `m z`, is not proved here. All names below are in the namespace
   whole cylinder, such as continuation cylinders.
 * `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_cylindrical`: Floer
   cylinders, for the data `H_t dt` and `J_t`.
+* `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical`: solutions of the
+  data `H_t dt` and `J_t` on a half-cylinder `s ≥ a`, read at heights `σₖ → ∞`, as the levels
+  breaking off the positive end of a continuation cylinder are.
+* `exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical`: a chain of
+  levels read at heights along such a half-cylinder, extracted again with a bubble tree at every
+  bubbling point of every level, along one subsequence and between the same orbits.
+
+The convergence, the masses and the trees all pass to a further subsequence
+(`tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp`).
 
 The trees are those of `exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the
 same namespace (in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`), built on a bounded open set
 about `Z` of height two in `t`. The solutions on the bands are solutions there from some index on,
 and their energy densities, of period one in `t`, are integrable there because they are over one
-period. The attachment of the trees to the limit and the assembly of the levels and their trees
-into one stable limit configuration are not treated here.
+period. Chains of levels are extracted here with their trees along one subsequence; they are
+attached, with the trees of the limit, to a continuation cylinder in
+`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Tree`, and their assembly into one
+stable limit configuration for the other Floer operations is not treated here.
 
 The proof follows the one for Floer pairs of pants,
 `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical` (in the same namespace, in
@@ -243,6 +257,33 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_en
   exact h1 (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) tendsto_natCast_atTop_atTop
     hu hper (fun k z _ ↦ hfl k z) (fun k ↦ (hband k).1) fun k ↦ (hband k).2
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
+/-- The convergence off the translates of a finite set `Z`, the masses at the points of `Z` and
+the bubble trees there, as in
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends`, all pass to a
+further subsequence `w ∘ ψ`. -/
+theorem tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp
+    {w : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)} {μ : ℝ × ℝ → ℝ}
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ w n) (e ∘ v) atTop
+      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z})
+    (hball : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+        ω.floerEnergyDensity Ks Kt (w n) y) atTop
+      (𝓝 (μ z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y)))
+    (htree : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+      ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η w (fun _ ↦ 0) (fun _ ↦ 1) z (μ z))
+    {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (ψ n)) (e ∘ v) atTop
+      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+    (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+        ω.floerEnergyDensity Ks Kt (w (ψ n)) y) atTop
+      (𝓝 (μ z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y))) ∧
+    ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z x v = J₀ x v) ∧
+      ∃ η > 0, IsBubbleTree ω (fun _ ↦ Ks) (fun _ ↦ Kt) J₀ e η (w ∘ ψ) (fun _ ↦ 0) (fun _ ↦ 1) z
+        (μ z) :=
+  ⟨hconv.comp_tendsto hψ.tendsto_atTop,
+    fun z hz ↦ (hball z hz).mono fun _ h ↦ h.comp hψ.tendsto_atTop,
+    fun z hz ↦ (htree z hz).imp fun _ h ↦ ⟨h.1, h.2.imp fun _ h ↦ ⟨h.1, h.2.comp_strictMono hψ⟩⟩⟩
+
 end OfEnds
 
 section Cylindrical
@@ -307,6 +348,190 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_cylin
       (n := 2) hH hJ α).1) (fun z ↦ hJt z.2) (fun z ↦ hJ₀ z.2) (fun _ _ ↦ rfl)
     (fun _ t ↦ hHper t) (fun _ t ↦ hJper t) (a := 0) (b := 0) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
     (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) he he_inj
+
+/-- **Floer solutions on a half-cylinder, read at heights escaping along it, converge with a bubble
+tree at every bubbling point.** Let `ω`, `H`, `J` and `e` be as in
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_cylindrical`. There is a
+threshold `δ > 0` with the following property. Let `uₖ : ℝ × ℝ → M` be smooth maps of period one in
+`t` which solve the Floer equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` on the half-cylinder
+`s ≥ a`, with integrable Floer energy density over `[a, ∞) × [0, 1)` and Floer energy over it at
+most `E₀`, such as the positive ends of continuation cylinders, and let `σₖ → ∞`. Then the
+translates `wₖ(z) = uₖ(z + (σₖ, 0))` satisfy the conclusions of that theorem: along a subsequence
+`φ` they converge off the translates of a finite set `Z` of bubbling points in the strip, with
+`#Z * δ ≤ E₀`, to a Floer cylinder `v` of `H_t dt` and `J_t`, every `z ∈ Z` carries a mass
+`m z ≥ δ`, with `∫_{ℝ × [0, 1)} ρ(v) + ∑ m z ≤ E₀`, and every `z = (s, t) ∈ Z` carries a bubble tree
+of mass `m z` along `w ∘ φ`, for the smooth structure `J_t` frozen at `z`. -/
+theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > 0, ∀ ⦃a : ℝ⦄ ⦃σ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E₀ : ℝ⦄, Tendsto σ atTop atTop →
+      (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k s t, u k (s, t + 1) = u k (s, t)) →
+      (∀ k z, a ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
+        (Ici a ×ˢ Ico 0 1)) →
+      (∀ k, ∫ z in Ici a ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
+        (Z : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z.card * δ ≤ E₀ ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ s t, v (s, t + 1) = v (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (σ (φ n), 0))) (e ∘ v) atTop
+          {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∧
+        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z},
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v y))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v)
+          (univ ×ˢ Ico 0 1) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2)
+              (fun w ↦ u (φ n) (w + (σ (φ n), 0))) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z},
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y))) ∧
+        (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) +
+          ∑ z ∈ Z, m z ≤ E₀ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
+          ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ z ↦ H z.2) J₀ e η
+            ((fun k w ↦ u k (w + (σ k, 0))) ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+  obtain ⟨δ, hδ, h⟩ :=
+    hω.exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends_Icc
+      (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J := fun z ↦ J z.2) contMDiff_const
+      (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
+      (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+        (n := 2) hH hJ α).1) (fun z ↦ hJt z.2) (fun z ↦ hJ₀ z.2) (fun _ _ ↦ rfl)
+      (fun _ t ↦ hHper t) (fun _ t ↦ hJper t) (a := 0) (b := 0) (fun _ _ _ ↦ rfl)
+      (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ rfl)
+      he he_inj
+  refine ⟨δ, hδ, fun a σ u E₀ hσ hu hper hfl hint hE ↦ ?_⟩
+  -- The translate `wₖ` solves the Floer equation on `s ≥ a - σₖ`, with energy at most `E₀` there,
+  -- so on the bands `a - σₖ ≤ s ≤ k`.
+  have htr (k : ℕ) := ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right
+    (U := {z | a ≤ z.1}) (c := σ k) (fun z hz ↦ hfl k z hz) (hint k) (hE k)
+  have hpre (k : ℕ) : (· + ((σ k, 0) : ℝ × ℝ)) ⁻¹' (Ici a ×ˢ Ico 0 1) =
+      Ici (a - σ k) ×ˢ Ico 0 1 := by
+    ext z
+    simp
+  have hfl' (k : ℕ) (z : ℝ × ℝ) (hz : z.1 ∈ Ici (a - σ k)) :=
+    (htr k).1 z (by simp only [mem_preimage, mem_ofPred_eq, Prod.fst_add]; linarith [mem_Ici.1 hz])
+  have hband (k : ℕ) := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ J z.2)
+    (S := Icc (a - σ k) k) (T := Ici (a - σ k)) (fun z ↦ hJt z.2) measurableSet_Ici
+    Icc_subset_Ici_self (hfl' k)
+    (by simpa only [hpre] using (htr k).2.1) (by simpa only [hpre] using (htr k).2.2)
+  exact h (σ := fun k ↦ a - σ k) (τ := fun k ↦ (k : ℝ)) (u := fun k w ↦ u k (w + (σ k, 0)))
+    (by simpa only [sub_eq_add_neg, comp_def] using
+      tendsto_atBot_add_const_left atTop a (tendsto_neg_atTop_atBot.comp hσ))
+    tendsto_natCast_atTop_atTop
+    (fun k ↦ (hu k).comp (contDiff_id.add contDiff_const).contMDiff)
+    (fun k s t ↦ by simpa only [Prod.mk_add_mk, add_zero] using hper k (s + σ k) t)
+    (fun k z hz ↦ hfl' k z hz.1) (fun k ↦ (hband k).1) fun k ↦ (hband k).2
+
+/-- **A chain of levels read at heights along a half-cylinder, with a bubble tree at every
+bubbling point of every level.** Let `ω`, `H`, `J` and `e` be as in
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical`. There is a
+threshold `δ > 0` with the following property. Let `uₖ` be smooth maps of period one in `t` solving
+the Floer equation of `H_t dt` and `J_t` on the half-cylinder `s ≥ a`, with energy at most `E₀`
+there, and let levels `v i`, running from orbits `γ i` to `γ (i + 1)`, be the limits of the
+cylinders read at heights `σ i k → ∞`, off the translates of finite sets `Z i`, as the levels
+breaking off the positive end of a continuation cylinder are. Then along one subsequence `ψ`, the
+cylinders read at the heights of every level, `z ↦ u_(ψ n)(z + (σ i (ψ n), 0))`, converge, off the
+translates of a finite set `Z' i`, to a Floer cylinder `v' i` of finite energy running between the
+same orbits `γ i` and `γ (i + 1)`. Every point of `Z' i` carries a mass at least `δ` and a bubble
+tree of that mass along the cylinders read at the heights, and the energy of `v' i` and the masses
+at `Z' i` together are at most `E₀`. -/
+theorem exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
+    (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJper : Periodic J 1) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x))
+    (hJ₀ : ∀ t, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J t x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ δ > 0, ∀ ⦃a E₀ : ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) →
+      (∀ k s t, u k (s, t + 1) = u k (s, t)) →
+      (∀ k z, a ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap) →
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
+        (Ici a ×ˢ Ico 0 1)) →
+      (∀ k, ∫ z in Ici a ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) →
+      ∀ ⦃m : ℕ⦄ ⦃σ : Fin m → ℕ → ℝ⦄ ⦃γ : Fin (m + 1) → ℝ → M⦄ ⦃Z : Fin m → Finset (ℝ × ℝ)⦄
+        ⦃v : Fin m → ℝ × ℝ → M⦄, (∀ i, Tendsto (σ i) atTop atTop) →
+      (∀ i, TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u n (z + (σ i n, 0))) (e ∘ v i)
+        atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i}) →
+      (∀ i, TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+        (∀ t, Tendsto (fun s ↦ v i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+        TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))) →
+      ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ i, ∃ (Z' : Finset (ℝ × ℝ)) (v' : ℝ × ℝ → M)
+        (μ : ℝ × ℝ → ℝ),
+        (Z' : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ Z'.card * δ ≤ E₀ ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v' {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+        (∀ s t, v' (s, t + 1) = v' (s, t)) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ u (ψ n) (z + (σ i (ψ n), 0))) (e ∘ v')
+          atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'} ∧
+        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z'},
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y.2 (v' y))
+            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) v' y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v')
+          (univ ×ˢ Ico 0 1) ∧
+        (∀ z ∈ Z', δ ≤ μ z) ∧
+        (∀ z ∈ Z', ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2)
+              (fun w ↦ u (ψ n) (w + (σ i (ψ n), 0))) y) atTop
+          (𝓝 (μ z + ∫ y in ball z ε \ {z},
+            ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v' y))) ∧
+        (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v' y) +
+          ∑ z ∈ Z', μ z ≤ E₀ ∧
+        (∀ z ∈ Z', ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J z.2 x v = J₀ x v) ∧
+          ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ z ↦ H z.2) J₀ e η
+            ((fun k w ↦ u k (w + (σ i k, 0))) ∘ ψ) (fun _ ↦ 0) (fun _ ↦ 1) z (μ z)) ∧
+        TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.castSucc) atBot ∧
+        (∀ t, Tendsto (fun s ↦ v' (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+        TendstoUniformly (fun s t ↦ e (v' (s, t))) (e ∘ γ i.succ) atTop ∧
+        ∀ t, Tendsto (fun s ↦ v' (s, t)) atTop (𝓝 (γ i.succ t)) := by
+  classical
+  obtain ⟨δ, hδ, h⟩ :=
+    hω.exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical hH hHper hJ
+      hJper hJt hJ₀ he he_inj
+  refine ⟨δ, hδ, fun a E₀ u hu hper hfl hint hE m σ γ Z v hσ hconv hends ↦
+    (extraction_forall_mem_finset (s := Finset.univ) (fun i _ ψ hψ ↦ ?_)
+      fun i _ ψ ψ' hψ' hP ↦ ?_).imp fun _ hψ ↦ ⟨hψ.1, fun i ↦ hψ.2 i (Finset.mem_univ i)⟩⟩
+  · -- The cylinders read at the heights of the level `i`, along `ψ`, converge with bubble trees.
+    obtain ⟨φ, Z', v', μ, hφ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum,
+      htree⟩ := h (a := a) (σ := σ i ∘ ψ) (u := fun k ↦ u (ψ k)) ((hσ i).comp hψ.tendsto_atTop)
+        (fun _ ↦ hu _) (fun _ ↦ hper _) (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _
+    -- Off the translates of `Z i` and `Z'` both are limits of the same cylinders, so they agree,
+    -- and the new limit runs between the orbits of the level.
+    have hagree {l : Filter ℝ} (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :
+        ∀ᶠ s in l, ∀ t, v' (s, t) = v i (s, t) :=
+      (eventually_forall_eq_of_forall_fract_snd_notMem
+        (fun _ hz ↦ ((hconv i).tendsto_at hz).comp (hψ.comp hφ).tendsto_atTop)
+        (fun _ hz ↦ hconv'.tendsto_at hz) hl).mono fun _ h t ↦ he_inj (h t)
+    have htop := hagree fun a ↦ eventually_ne_atTop a
+    have hbot := hagree fun a ↦ eventually_ne_atBot a
+    obtain ⟨hbotu, hbotp, htopu, htopp⟩ := hends i
+    exact ⟨φ, hφ, Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
+      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 hbotu).congr
+        (hbot.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
+      fun t ↦ (hbotp t).congr' (hbot.mono fun s hs ↦ (hs t).symm),
+      tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 htopu).congr
+        (htop.mono fun s hs t _ ↦ congrArg e (hs t).symm)),
+      fun t ↦ (htopp t).congr' (htop.mono fun s hs ↦ (hs t).symm)⟩
+  · -- Everything passes to a further subsequence.
+    obtain ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv', hfl', hint', hμ, hball, hsum, htree,
+      hends'⟩ := hP
+    obtain ⟨hconv'', hball', htree'⟩ :=
+      tendstoLocallyUniformlyOn_and_forall_tendsto_and_forall_isBubbleTree_comp hconv' hball htree
+        hψ'
+    exact ⟨Z', v', μ, hZ', hcard, hv', hv'per, hconv'', hfl', hint', hμ, hball', hsum, htree',
+      hends'⟩
 
 end Cylindrical
 
