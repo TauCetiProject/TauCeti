@@ -68,7 +68,7 @@ class, for the trivial action of `G` on `μ_D`, of the pullback of the central e
 `TauCeti.detSubgroupExtension ι D` along `q`. -/
 noncomputable def detLiftObstruction : H2 (Rep.ofMulDistribMulAction G (detSubgroupKernel ι D)) :=
   (detSubgroupExtension ι D).liftObstruction q
-    ((detSubgroupExtension ι D).inducesAction_pullback
+    ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
       (range_detSubgroupExtension_inl_le_center ι D) q)
 
 /-- `TauCeti.detLiftObstruction` is the lifting obstruction of the extension
@@ -76,7 +76,7 @@ noncomputable def detLiftObstruction : H2 (Rep.ofMulDistribMulAction G (detSubgr
 theorem detLiftObstruction_def :
     detLiftObstruction ι D q =
       (detSubgroupExtension ι D).liftObstruction q
-        ((detSubgroupExtension ι D).inducesAction_pullback
+        ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
           (range_detSubgroupExtension_inl_le_center ι D) q) :=
   (rfl)
 

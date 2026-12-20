@@ -34,7 +34,7 @@ need not be central, and the action of `Γ` on `K` need not be trivial.
 
 ## Main results
 
-* `Ideal.quotientConjugationAction_compHom_codLift_smul`: `γ` acts on `K` by
+* `Ideal.squareZeroAction_smul`: `γ` acts on `K` by
   conjugation with
   each point of `G(R)` over `φ γ`.
 * `Ideal.squareZeroObstruction_eq_zero_iff`: the class vanishes exactly when `φ` lifts to
@@ -69,7 +69,7 @@ noncomputable abbrev squareZeroAction
 
 /-- Let `φ : Γ →* G(R ⧸ I)` be a homomorphism whose values lift to `G(R)`. If the point `x` of
 `G(R)` lies over `φ γ`, then `γ` acts on the kernel `K` of reduction by conjugation with `x`. -/
-theorem quotientConjugationAction_compHom_codLift_smul
+theorem squareZeroAction_smul
     {k H R Γ : Type*} [CommSemiring k]
     [Semiring H] [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] [Monoid Γ] (I : Ideal R)
     [IsMulCommutative (congruenceSubgroup k H I)] (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
@@ -99,7 +99,7 @@ theorem squareZeroRep_ρ_apply {γ : Γ} {x : WithConv (H →ₐ[k] R)}
     (I.squareZeroRep φ hφ).ρ γ (Additive.ofMul n) = Additive.ofMul (MulAut.conjNormal x n) := by
   let _ := I.squareZeroAction φ hφ
   exact (Rep.ofMulDistribMulAction_ρ_apply_apply γ (Additive.ofMul n)).trans
-    (congrArg Additive.ofMul (I.quotientConjugationAction_compHom_codLift_smul φ hφ h n))
+    (congrArg Additive.ofMul (I.squareZeroAction_smul φ hφ h n))
 
 /-- **The obstruction to lifting `φ : Γ →* G(R ⧸ I)` to `G(R)`**, if each value `φ γ` lifts: a class
 in `H²(Γ, K)`, where the kernel `K` of `G(R) → G(R ⧸ I)` is abelian and `Γ` acts on it through `φ`

@@ -240,7 +240,9 @@ theorem congruenceCotangentHom_bijective (hI : I * I ≤ ⊥) :
     Function.Bijective (congruenceCotangentHom k H hI) := by
   refine ⟨(MonoidHom.ker_eq_bot_iff _).1 ?_, congruenceCotangentHom_surjective hI bot_le ?_⟩
   · rw [ker_congruenceCotangentHom, congruenceSubgroup_bot, Subgroup.bot_subgroupOf]
-  · exact (AlgEquiv.arrowCongr (.refl : H ≃ₐ[k] H) (AlgEquiv.quotientBot k R).symm).surjective
+  · -- Here arrowCongr precomposes with the identity and postcomposes with the quotient map,
+    -- since the inverse of quotientBot is definitionally the map to the quotient by zero.
+    exact (AlgEquiv.arrowCongr (.refl : H ≃ₐ[k] H) (AlgEquiv.quotientBot k R).symm).surjective
 
 variable (k H) in
 /-- **The kernel of reduction modulo an ideal of square zero.** For `I * I = ⊥`, the points of

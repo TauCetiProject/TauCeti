@@ -23,7 +23,8 @@ action of `G` on `M`. It vanishes exactly when the pullback splits, that is, exa
 to a homomorphism `G →* E` (`GroupExtension.liftObstruction_eq_zero_iff`).
 
 If `S` induces an action of `Q` on `M`, then `hact` is `GroupExtension.InducesAction.pullback`. For
-a central extension the action of `G` is trivial (`GroupExtension.inducesAction_pullback`). Two
+a central extension the action of `G` is trivial
+(`GroupExtension.inducesAction_pullback_of_le_center`). Two
 lifts then differ by a unique homomorphism `G →* M`
 (`GroupExtension.existsUnique_monoidHom_of_lifts`).
 
@@ -58,7 +59,7 @@ variable {M E Q G : Type*} [Group M] [Group E] [Group Q] [Group G]
 include hS
 
 /-- The pullback of a central extension induces the trivial action of `G` on the kernel. -/
-theorem inducesAction_pullback :
+theorem inducesAction_pullback_of_le_center :
     InducesAction (S.pullback q) :=
   (inducesAction_iff_smul_eq_self (S.range_pullback_inl_le_center q hS)).2 fun _ _ => rfl
 
