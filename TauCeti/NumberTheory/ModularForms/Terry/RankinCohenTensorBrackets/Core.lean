@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Data.Nat.Choose.Cast
 public import Mathlib.Data.Nat.Choose.Sum
@@ -311,210 +310,6 @@ theorem norm_jet_le_completion [NormedAddCommGroup V] [NormedSpace ℂ V] {F : �
     exact hn.le.trans (norm_nonneg _)
   · simpa using (congrArg norm h).le
 
-private theorem norm_deriv_comp_le_exp_on_unit_sphere
-    [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    {C' c A : ℝ} (hC' : 0 ≤ C') (hc : 0 < c)
-    (hA : ∀ u : ℍ, A ≤ u.im → ‖F u‖ ≤ c * Real.exp (C' * u.im))
-    (τ : ℍ) (hτA : A + 1 ≤ τ.im) (hτtwo : 2 ≤ τ.im) :
-    ‖deriv (F ∘ ofComplex) (τ : ℂ)‖ ≤ c * Real.exp (C' * τ.im + C') := by
-  have hball : Metric.closedBall (τ : ℂ) 1 ⊆ upperHalfPlaneSet := by
-    intro z hz
-    have hnorm : ‖z - (τ : ℂ)‖ ≤ 1 := by
-      rw [← Complex.dist_eq]
-      simpa [dist_comm] using hz
-    have him : |z.im - τ.im| ≤ 1 :=
-      (Complex.abs_im_le_norm (z - (τ : ℂ))).trans hnorm
-    change 0 < z.im
-    linarith [(abs_le.mp him).1]
-  have hboundary : ∀ z ∈ Metric.sphere (τ : ℂ) 1,
-      ‖(F ∘ ofComplex) z‖ ≤ c * Real.exp (C' * τ.im + C') := by
-    intro z hz
-    have hnorm : ‖z - (τ : ℂ)‖ ≤ 1 := le_of_eq (by simpa using hz)
-    have him : |z.im - τ.im| ≤ 1 :=
-      (Complex.abs_im_le_norm (z - (τ : ℂ))).trans hnorm
-    have hz_pos : 0 < z.im := by linarith [(abs_le.mp him).1]
-    have huA : A ≤ (ofComplex z).im := by
-      rw [ofComplex_apply_of_im_pos hz_pos]
-      change A ≤ z.im
-      linarith [(abs_le.mp him).1]
-    have him_le : C' * (ofComplex z).im ≤ C' * τ.im + C' := by
-      rw [ofComplex_apply_of_im_pos hz_pos]
-      change C' * z.im ≤ C' * τ.im + C'
-      nlinarith [le_of_abs_le him]
-    simpa only [Function.comp_apply] using
-      ((hA (ofComplex z) huA).trans
-        (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr him_le) hc.le))
-  simpa using Complex.norm_deriv_le_of_forall_mem_sphere_norm_le
-    (c := (τ : ℂ)) (R := 1) (C := c * Real.exp (C' * τ.im + C'))
-    zero_lt_one (hF.diffContOnCl_ball hball) hboundary
-
-/-- Cauchy's estimate on unit discs sufficiently high in the upper half-plane shows that
-exponential growth is preserved by one ordinary normalized derivative. -/
-theorem normalizedDeriv_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {C : ℝ}
-    (hC : (fun τ ↦ ‖F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    ∃ C' : ℝ, (fun τ ↦ ‖normalizedDeriv F τ‖) =O[atImInfty]
-      fun τ ↦ Real.exp (C' * τ.im) := by
-  let C' := max C 0
-  have hCC' : C ≤ C' := le_max_left _ _
-  have hC' := UpperHalfPlane.isBigO_exp_mul_im_of_le hCC' hC
-  obtain ⟨c, hc_pos, hc⟩ := isBigO_iff'.mp hC'
-  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp hc
-  refine ⟨C', IsBigO.of_bound
-    (‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * c * Real.exp C') ?_⟩
-  apply (atImInfty_mem _).mpr
-  refine ⟨max (A + 1) 2, fun τ hτ ↦ ?_⟩
-  have hτA : A + 1 ≤ τ.im := (le_max_left _ _).trans hτ
-  have hτtwo : 2 ≤ τ.im := (le_max_right _ _).trans hτ
-  have hA' : ∀ u : ℍ, A ≤ u.im → ‖F u‖ ≤ c * Real.exp (C' * u.im) := by
-    intro u hu
-    have hbound := hA u hu
-    simp only [Set.mem_ofPred_eq, Real.norm_eq_abs, Real.abs_exp] at hbound
-    simpa only [abs_of_nonneg (norm_nonneg _)] using hbound
-  have hderiv' := norm_deriv_comp_le_exp_on_unit_sphere hF (le_max_right C 0)
-    hc_pos hA' τ hτA hτtwo
-  change ‖‖normalizedDeriv F τ‖‖ ≤
-    (‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * c * Real.exp C') *
-      ‖Real.exp (C' * τ.im)‖
-  rw [Real.norm_of_nonneg (norm_nonneg _)]
-  simp only [normalizedDeriv, fderiv_apply_one_eq_deriv, norm_smul]
-  calc
-    ‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * ‖deriv (F ∘ ofComplex) (τ : ℂ)‖ ≤
-        ‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * (c * Real.exp (C' * τ.im + C')) :=
-      mul_le_mul_of_nonneg_left hderiv' (norm_nonneg _)
-    _ = (‖(2 * (Real.pi : ℂ) * I)⁻¹‖ * c * Real.exp C') *
-        ‖Real.exp (C' * τ.im)‖ := by
-      rw [Real.exp_add, Real.norm_eq_abs, Real.abs_exp]
-      ring
-
-/-- Every ordinary jet of a holomorphic Banach-valued function with exponential growth again
-has exponential growth.  No finite-image or periodicity hypothesis is used. -/
-private theorem jet_exists_isBigO_exp_of_complete
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-    {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {C : ℝ}
-    (hC : (fun τ ↦ ‖F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im))
-    (r : ℕ) : ∃ C' : ℝ, (fun τ ↦ ‖jet r F τ‖) =O[atImInfty]
-      fun τ ↦ Real.exp (C' * τ.im) := by
-  induction r with
-  | zero => exact ⟨C, by simpa only [jet_zero] using hC⟩
-  | succ r ih =>
-      obtain ⟨C', hC'⟩ := ih
-      simpa only [jet_succ] using
-        normalizedDeriv_isBigO_exp (jet_differentiableOn hF r) hC'
-
-/-- Exponential jet growth does not require completeness of the original target. -/
-theorem jet_exists_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {C : ℝ}
-    (hC : (fun τ ↦ ‖F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im))
-    (r : ℕ) : ∃ C' : ℝ, (fun τ ↦ ‖jet r F τ‖) =O[atImInfty]
-      fun τ ↦ Real.exp (C' * τ.im) := by
-  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
-  have hG := e.comp_differentiableOn hF
-  have hCG : (fun τ ↦ ‖e (F τ)‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    simpa only [e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hC
-  obtain ⟨C', hC'⟩ := jet_exists_isBigO_exp_of_complete hG hCG r
-  refine ⟨C', ?_⟩
-  have hj : (fun τ ↦ ‖jet r F τ‖) =O[atImInfty] fun τ ↦ ‖jet r (e ∘ F) τ‖ :=
-    IsBigO.of_bound' (Eventually.of_forall fun τ ↦ by
-      simpa only [norm_norm, e, Function.comp_def, UniformSpace.Completion.coe_toComplL]
-        using norm_jet_le_completion hF r τ)
-  exact hj.trans hC'
-
-/-- Banach-valued Cauchy estimate for the ordinary normalized derivative. -/
-private theorem norm_normalizedDeriv_le [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet) {z : ℍ} {M : ℝ}
-    (hM : ∀ w : ℍ, z.im / 2 ≤ w.im → ‖F w‖ ≤ M) :
-    ‖normalizedDeriv F z‖ ≤ M / (Real.pi * z.im) := by
-  have h2 : 0 < z.im / 2 := half_pos z.im_pos
-  have him : ∀ w ∈ Metric.closedBall (z : ℂ) (z.im / 2), z.im / 2 ≤ w.im :=
-    fun w hw ↦ by
-      have h := (Complex.abs_im_le_norm (w - (z : ℂ))).trans
-        (mem_closedBall_iff_norm.mp hw)
-      rw [Complex.sub_im, UpperHalfPlane.coe_im, abs_le] at h
-      linarith [h.1]
-  have hbd (w) (hw : w ∈ Metric.sphere (z : ℂ) (z.im / 2)) :
-      ‖(F ∘ ofComplex) w‖ ≤ M := by
-    have hwim := him w (Metric.sphere_subset_closedBall hw)
-    rw [Function.comp_apply, ofComplex_apply_of_im_pos (h2.trans_le hwim)]
-    exact hM _ hwim
-  have hd : ‖deriv (F ∘ ofComplex) (z : ℂ)‖ ≤ M / (z.im / 2) :=
-    Complex.norm_deriv_le_of_forall_mem_sphere_norm_le h2
-      (hF.diffContOnCl_ball fun w hw ↦ h2.trans_le (him w hw)) hbd
-  have hnorm : ‖(2 * (Real.pi : ℂ) * I)⁻¹‖ = (2 * Real.pi)⁻¹ := by
-    simp [norm_inv, abs_of_pos Real.pi_pos]
-  calc
-    ‖normalizedDeriv F z‖ = (2 * Real.pi)⁻¹ * ‖deriv (F ∘ ofComplex) (z : ℂ)‖ := by
-      rw [normalizedDeriv, fderiv_apply_one_eq_deriv, norm_smul, hnorm]
-    _ ≤ (2 * Real.pi)⁻¹ * (M / (z.im / 2)) := by gcongr
-    _ = M / (Real.pi * z.im) := by ring
-
-/-- The ordinary normalized derivative of a bounded Banach-valued holomorphic function tends to
-zero at `i∞`. -/
-theorem isZeroAtImInfty_normalizedDeriv [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hb : IsBoundedAtImInfty F) : IsZeroAtImInfty (normalizedDeriv F) := by
-  rw [isBoundedAtImInfty_iff] at hb
-  obtain ⟨M, A, hMA⟩ := hb
-  rw [isZeroAtImInfty_iff]
-  intro ε hε
-  refine ⟨max (2 * A) (M / (Real.pi * ε)), fun z hz ↦ ?_⟩
-  obtain ⟨hzA, hzε⟩ := max_le_iff.mp hz
-  have _hM : 0 ≤ M := (norm_nonneg _).trans (hMA z (by linarith [z.im_pos]))
-  refine (norm_normalizedDeriv_le hF fun w hw ↦ hMA w (by linarith)).trans ?_
-  rw [div_le_iff₀ (by positivity)]
-  nlinarith [(div_le_iff₀ (show (0 : ℝ) < Real.pi * ε by positivity)).mp hzε]
-
-/-- Every ordinary jet of a bounded holomorphic Banach-valued function is bounded. -/
-private theorem isBoundedAtImInfty_jet_of_complete
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-    {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsBoundedAtImInfty (jet r F) := by
-  induction r with
-  | zero => simpa only [jet_zero] using hb
-  | succ r ih =>
-      rw [jet_succ]
-      exact (isZeroAtImInfty_normalizedDeriv (jet_differentiableOn hF r) ih).isBoundedAtImInfty
-
-/-- Bounded jet growth does not require completeness of the original target. -/
-theorem isBoundedAtImInfty_jet [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsBoundedAtImInfty (jet r F) := by
-  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
-  have hG := e.comp_differentiableOn hF
-  have hBG : IsBoundedAtImInfty (e ∘ F) := by
-    simpa only [isBoundedAtImInfty_iff, Function.comp_apply,
-      e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hb
-  obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp (isBoundedAtImInfty_jet_of_complete hG hBG r)
-  exact isBoundedAtImInfty_iff.mpr ⟨M, A,
-    fun τ hτ ↦ (norm_jet_le_completion hF r τ).trans (hMA τ hτ)⟩
-
-/-- Every positive ordinary jet of a bounded holomorphic Banach-valued function vanishes at
-`i∞`. -/
-private theorem isZeroAtImInfty_jet_succ_of_complete
-    [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
-    {F : ℍ → V} (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsZeroAtImInfty (jet (r + 1) F) := by
-  rw [jet_succ]
-  exact isZeroAtImInfty_normalizedDeriv (jet_differentiableOn hF r)
-    (isBoundedAtImInfty_jet_of_complete hF hb r)
-
-/-- Every positive jet of bounded holomorphic input vanishes even in an incomplete target. -/
-theorem isZeroAtImInfty_jet_succ [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
-    (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
-    (hb : IsBoundedAtImInfty F) (r : ℕ) : IsZeroAtImInfty (jet (r + 1) F) := by
-  let e : V →L[ℂ] UniformSpace.Completion V := UniformSpace.Completion.toComplL
-  have hG := e.comp_differentiableOn hF
-  have hBG : IsBoundedAtImInfty (e ∘ F) := by
-    simpa only [isBoundedAtImInfty_iff, Function.comp_apply,
-      e, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe] using hb
-  have hz := isZeroAtImInfty_iff.mp (isZeroAtImInfty_jet_succ_of_complete hG hBG r)
-  refine isZeroAtImInfty_iff.mpr fun ε hε ↦ ?_
-  obtain ⟨A, hA⟩ := hz ε hε
-  exact ⟨A, fun τ hτ ↦ (norm_jet_le_completion hF (r + 1) τ).trans (hA τ hτ)⟩
-
 /-- Every ordinary jet commutes with a continuous complex-linear map. -/
 theorem jet_comp_continuousLinearMap
     [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
@@ -598,7 +393,11 @@ theorem slash_jet_succ_complex (k r : ℕ) (γ : SL(2, ℤ)) (F : ℍ → ℂ) (
   push_cast at hτ hslash ⊢
   linear_combination hslash - hτ
 
-/-- An actual vector-valued weak form.  Its growth condition is uniform for every chosen cusp
+/-- The cusp filter restricted to a bounded interval of real parts. -/
+def atImInftyOnStrip (a b : ℝ) : Filter ℍ :=
+  atImInfty ⊓ Filter.principal {τ | a ≤ τ.re ∧ τ.re ≤ b}
+
+/-- An actual vector-valued weak form. Its growth is uniform on bounded real strips at each cusp
 translate, and does not assume that the image of the representation is finite. -/
 structure IsVectorValuedWeakForm [NormedAddCommGroup V] [NormedSpace ℂ V]
     (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (F : ℍ → V)
@@ -608,8 +407,8 @@ structure IsVectorValuedWeakForm [NormedAddCommGroup V] [NormedSpace ℂ V]
   /-- The vector-valued transformation law. -/
   slash_eq : ∀ γ : Γ, slash k γ F = fun τ ↦ ρ γ (F τ)
   /-- Exponential growth at every cusp, with no finite-image hypothesis. -/
-  exists_isBigO_exp : ∀ g : SL(2, ℤ), ∃ C : ℝ,
-    (fun τ ↦ ‖slash k g F τ‖) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)
+  exists_isBigO_exp : ∀ (g : SL(2, ℤ)) (a b : ℝ), ∃ C : ℝ,
+    (fun τ ↦ ‖slash k g F τ‖) =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)
 
 /-! ## The all-order bracket -/
 
