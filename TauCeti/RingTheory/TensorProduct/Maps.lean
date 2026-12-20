@@ -63,8 +63,9 @@ ones, so the public `LinearMap.baseChange` API applies.
   composite.
 * `AlgHom.lTensor_rTensor_comm`: scalar extension of an algebra map commutes with changing the
   coefficient algebra.
-* `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: evaluation of `A ⊗ (H ⊗ H)` after
-  `c ⊗ H`, for an algebra map `c : A → A ⊗ H`.
+* `Algebra.TensorProduct.lift_comp_assoc_comp_rTensor`: for `c : A →ₐ[R] B ⊗[R] C`, evaluation
+  on `B ⊗ (C ⊗ D)` at `p`, `g` and `h` after `c ⊗ D` and the associator is evaluation
+  at the point `(p, g) ∘ c` of `A` and at `h`.
 * `AlgHom.productMap_comp_lTensor`: precomposition of a product map along its second factor.
 * `AlgHom.productMap_comp_lTensor_of_comp_eq`: naturality of a product map under a compatible
   map of coefficient algebras.
@@ -687,8 +688,8 @@ namespace Algebra.TensorProduct
 variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Algebra R H] [Semiring A] [Algebra R A]
   [CommSemiring S] [Algebra R S]
 
-/-- For an algebra map `c : A → B ⊗ C`, evaluation at `p`, `g` and `h` after `c ⊗ D` is evaluation
-at `h` and at the point `(p, g) ∘ c` of `A`. -/
+/-- For `c : A →ₐ[R] B ⊗[R] C`, evaluation at `p`, `g` and `h` after `c ⊗ D` and the associator
+is evaluation at the point `(p, g) ∘ c` of `A` and at `h`. -/
 theorem lift_comp_assoc_comp_rTensor {B C D : Type*} [Semiring B] [Semiring C] [Semiring D]
     [Algebra R B] [Algebra R C] [Algebra R D] (p : B →ₐ[R] S) (g : C →ₐ[R] S) (h : D →ₐ[R] S)
     (c : A →ₐ[R] B ⊗[R] C) :

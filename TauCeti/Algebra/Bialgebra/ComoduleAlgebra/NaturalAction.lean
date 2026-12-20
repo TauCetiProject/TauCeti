@@ -114,9 +114,11 @@ theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ
   have hc := congrArg (Algebra.TensorProduct.lift p
     (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _)
     (Comodule.coassoc_apply (R := R) (C := H) a)
-  rw [toLinearMap_coactAlgHom] at h2
+  rw [toLinearMap_coactAlgHom, ← AlgHom.pointAct_def p g] at h2
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] at h1 h2
   rw [AlgHom.pointAct_apply, AlgHom.pointAct_apply]
-  exact h1.symm.trans (hc.symm.trans h2)
+  rw [← h1, ← hc]
+  exact h2
 
 end PointAct
 
@@ -206,7 +208,9 @@ private theorem lTensor_counit_coactAlgHom :
     TensorProduct.ext' fun a r ↦ by
       simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, ← TensorProduct.tmul_smul]
   have h3 := LinearMap.congr_fun h2 (Coalgebra.counit.lTensor A (α.coactAlgHom a))
-  exact h3.symm.trans ((congrArg (Coalgebra.counit.lTensor A) (h1.trans h)).trans (by simp))
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply] at h1 h3 ⊢
+  rw [← h3, h1, h]
+  simp
 
 private theorem coassoc_coactAlgHom :
     TensorProduct.assoc R A H H ∘ₗ α.coactAlgHom.toLinearMap.rTensor H ∘ₗ
@@ -226,8 +230,10 @@ private theorem coassoc_coactAlgHom :
   have hid : Algebra.TensorProduct.lift p (Algebra.TensorProduct.lift g g' fun _ _ ↦ .all _ _)
       (fun _ _ ↦ .all _ _) = AlgHom.id R _ := by
     ext <;> simp [p, g, g']
-  have h3 := h2.trans (h.symm.trans h1.symm)
-  exact (AlgHom.congr_fun hid _).symm.trans (h3.trans (AlgHom.congr_fun hid _))
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hid,
+    AlgHom.id_apply] at h1 h2 ⊢
+  simp only [AlgHom.comp_apply] at h
+  rw [h2, ← h, ← h1]
 
 /-- The comodule algebra of a natural right action on points. -/
 @[instance_reducible]
