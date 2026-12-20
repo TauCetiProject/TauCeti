@@ -177,9 +177,9 @@ theorem mdifferentiable_iff :
     MDifferentiable I' I f ↔ Continuous f ∧ MDifferentiable I' I (proj ∘ f) :=
   (isCoveringMap x₀).isLocalHomeomorph.mdifferentiable_chartedSpaceComap_iff
 
-/-- A differentiable map from a simply connected, locally path-connected charted space lifts uniquely
-through the universal cover after prescribing the lift of one point (holomorphically for complex
-models). -/
+/-- A differentiable map from a simply connected, locally path-connected charted space lifts
+uniquely through the universal cover after prescribing the lift of one point (holomorphically for
+complex models). -/
 theorem existsUnique_mdifferentiable_lifts [SimplyConnectedSpace N]
     [LocallyPathConnectedSpace N] {f : N → X} (hf : MDifferentiable I' I f) (a₀ : N)
     (e₀ : UniversalCover x₀) (he : proj e₀ = f a₀) :
