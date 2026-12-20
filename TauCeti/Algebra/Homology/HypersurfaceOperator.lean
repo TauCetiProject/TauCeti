@@ -11,26 +11,29 @@ public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 /-!
 # The degree two operator of a hypersurface
 
-Let `f` be an element of a commutative ring `R` and let `K` be a complex of modules over `R ⧸ f`.
-Lift the terms and the differentials of `K` to `R`. The lifted differential `d` need not have
-square zero, but `d² = f • t` for maps `t` of degree two. If `f` is a nonzerodivisor on the
-morphisms between the terms, `t` commutes with `d`. The reduction of `t` is then a morphism of
-complexes `K ⟶ K⟦2⟧`, the **degree two operator** of the hypersurface `f = 0`. These operators give
-the action of `Sym H¹(L^∨)` on the self-extensions of a complex on a complete intersection, which
-defines its singular support.
+Let `f` be an element of a commutative ring `R` and let `K` be a complex of modules over `R ⧸ f`
+whose terms lift to projective modules over `R`. Lift also the differentials of `K`. The lifted
+differential `d` need not have square zero, but `d² = f • t` for maps `t` of degree two. If `f` is a
+nonzerodivisor on the morphisms between the terms, `t` commutes with `d`. The reduction of `t` is
+then a morphism of complexes `K ⟶ K⟦2⟧`, the **degree two operator** of the hypersurface `f = 0`.
+These operators give the action of `Sym H¹(L^∨)` on the self-extensions of a complex on a complete
+intersection, which defines its singular support.
 
 This file constructs the operator for a functor `F : C ⥤ D` that kills the multiples of `f`; the
-case of interest is `F = (R ⧸ f) ⊗[R] -` on projective modules. If each morphism between reductions
-lifts, and each morphism with reduction zero is a multiple of `f`, the operator is natural up to
-homotopy. In particular, two lifts with isomorphic reductions have the same operator up to homotopy,
-after the identification of the reductions by the isomorphism.
+case of interest is `F = (R ⧸ f) ⊗[R] -` on projective modules. Let `F` be additive, and let `f` be
+a nonzerodivisor on the morphisms between the terms. If each morphism between reductions lifts, and
+each morphism with reduction zero is a multiple of `f`, the operator is natural up to homotopy. In
+particular, two lifts with isomorphic reductions have the same operator up to homotopy, after the
+identification of the reductions by the isomorphism.
 
 ## Main definitions
 
 * `TauCeti.HypersurfaceLift`: graded objects with maps `d` and `t` such that `d² = f • t`.
 * `TauCeti.HypersurfaceLift.reduce`: the complex with differential `F d`.
 * `TauCeti.HypersurfaceLift.operator`: the operator `F t` from the reduction to its shift by `2`.
-* `TauCeti.HypersurfaceLift.ofReduced`: the lift of a complex whose terms are in the image of `F`.
+* `TauCeti.HypersurfaceLift.ofReduced`: the lift of a complex whose terms are in the image of `F`,
+  if the morphisms of degree one lift and those of degree two with reduction zero are multiples of
+  `f`.
 * `TauCeti.HypersurfaceLift.reduceOfReducedIso`: the reduction of `ofReduced` is the given complex.
 
 ## Main results
@@ -55,8 +58,8 @@ namespace TauCeti
 
 open CategoryTheory
 
-variable {R : Type*} [CommRing R] {C D : Type*} [Category* C] [Preadditive C] [Linear R C]
-  [Category* D] [Preadditive D]
+variable {R : Type*} [Semiring R] {C D : Type*} [Category* C] [Preadditive C] [Linear R C]
+  [Category* D]
 
 /-- A sequence of objects with maps `d` of degree one and `t` of degree two such that
 `d ≫ d = f • t`. The maps `d i j` and `t i j` are zero except for `i + 1 = j` and for
@@ -80,28 +83,27 @@ namespace HypersurfaceLift
 
 variable {f : R} (L L' : HypersurfaceLift C f)
 
-/-- If `f` is a nonzerodivisor on the morphisms between the terms, `t` commutes with `d`. -/
-theorem t_comp_d (hf : ∀ i j (g : L.X i ⟶ L.X j), f • g = 0 → g = 0) {i j k l : ℤ}
+/-- If `f` is a nonzerodivisor on the morphisms of degree three `L.X i ⟶ L.X l`, `t` commutes with
+`d` there. -/
+theorem t_comp_d {i j k l : ℤ} (hf : ∀ g : L.X i ⟶ L.X l, f • g = 0 → g = 0)
     (hij : i + 1 = j) (hjk : j + 1 = k) (hkl : k + 1 = l) :
     L.t i k ≫ L.d k l = L.d i j ≫ L.t j l := by
-  refine sub_eq_zero.mp (hf _ _ _ ?_)
+  refine sub_eq_zero.mp (hf _ ?_)
   rw [smul_sub, ← Linear.smul_comp, ← Linear.comp_smul, ← L.d_comp_d i j k hij hjk,
     ← L.d_comp_d j k l hjk hkl, Category.assoc, sub_self]
 
 section Reduce
 
-variable (F : C ⥤ D) (hF : ∀ {X Y : C} (g : X ⟶ Y), F.map (f • g) = 0)
+section Complex
+
+variable [Limits.HasZeroMorphisms D] (F : C ⥤ D)
+  (hF : ∀ {X Y : C} (g : X ⟶ Y), F.map (f • g) = 0)
 
 /-- The reduction of a lift: the complex with terms `F (X i)` and differential `F d`. -/
 @[expose]
-def reduce : CochainComplex D ℤ where
-  X i := F.obj (L.X i)
-  d i j := if i + 1 = j then F.map (L.d i j) else 0
-  shape i j hij := ite_eq_right hij
-  d_comp_d' i j k hij hjk := by
-    have hij : i + 1 = j := hij
-    have hjk : j + 1 = k := hjk
-    rw [ite_eq_left hij, ite_eq_left hjk, ← F.map_comp, L.d_comp_d i j k hij hjk, hF]
+def reduce : CochainComplex D ℤ :=
+  CochainComplex.of (fun i ↦ F.obj (L.X i)) (fun i ↦ F.map (L.d i (i + 1))) fun i ↦ by
+    rw [← F.map_comp, L.d_comp_d i (i + 1) (i + 1 + 1) rfl rfl, hF]
 
 /-- The terms of the reduction. -/
 @[simp]
@@ -110,44 +112,57 @@ theorem reduce_X (i : ℤ) : (L.reduce F hF).X i = F.obj (L.X i) :=
 
 /-- The differential of the reduction. -/
 @[simp]
-theorem reduce_d {i j : ℤ} (hij : i + 1 = j) : (L.reduce F hF).d i j = F.map (L.d i j) :=
-  ite_eq_left hij
+theorem reduce_d (i j : ℤ) : (L.reduce F hF).d i j = F.map (L.d i j) := by
+  by_cases hij : i + 1 = j
+  · subst hij
+    exact CochainComplex.of_d (fun i ↦ F.obj (L.X i)) (fun i ↦ F.map (L.d i (i + 1))) i
+  · have h : F.map (0 : L.X i ⟶ L.X j) = 0 := by simpa using hF (0 : L.X i ⟶ L.X j)
+    rw [L.d_shape i j hij, h]
+    exact CochainComplex.of_d_ne (fun i ↦ F.obj (L.X i)) (fun i ↦ F.map (L.d i (i + 1))) hij
+
+end Complex
+
+variable [Preadditive D] (F : C ⥤ D) (hF : ∀ {X Y : C} (g : X ⟶ Y), F.map (f • g) = 0)
 
 /-- The differential of the shift by two has no sign. This is not a simp lemma, because the general
 lemma on the differential of a shift simplifies the left side. -/
-theorem reduce_shift_d {i j : ℤ} (hij : i + 1 = j) :
+theorem reduce_shift_d (i j : ℤ) :
     ((L.reduce F hF)⟦(2 : ℤ)⟧).d i j = F.map (L.d (i + 2) (j + 2)) := by
   rw [CochainComplex.shiftFunctor_obj_d', Int.negOnePow_even 2 even_two]
-  exact (one_smul _ _).trans (L.reduce_d F hF (by lia))
+  exact (one_smul _ _).trans (L.reduce_d F hF _ _)
 
 /-- The **degree two operator** `F t` from the reduction of a lift to its shift by two. -/
-def operator (hf : ∀ i j (g : L.X i ⟶ L.X j), f • g = 0 → g = 0) :
+def operator (hf : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0) :
     L.reduce F hF ⟶ (L.reduce F hF)⟦(2 : ℤ)⟧ where
   f i := F.map (L.t i (i + 2))
   comm' i j hij := by
-    have hij' : i + 1 = j := hij
-    rw [L.reduce_shift_d F hF hij', L.reduce_d F hF hij']
-    have h := congrArg F.map (L.t_comp_d hf hij' (show j + 1 = i + 2 by lia)
-      (show i + 2 + 1 = j + 2 by lia))
+    simp only [ComplexShape.up_Rel] at hij
+    subst hij
+    have hf' : ∀ g : L.X i ⟶ L.X (i + 1 + 2), f • g = 0 → g = 0 := by
+      rw [show i + 1 + 2 = i + 3 by lia]
+      exact hf i
+    rw [L.reduce_shift_d F hF, L.reduce_d F hF]
+    have h := congrArg F.map (L.t_comp_d hf' rfl (show i + 1 + 1 = i + 2 by lia)
+      (show i + 2 + 1 = i + 1 + 2 by lia))
     simp only [F.map_comp] at h
     -- The terms of the reduction are `F.obj (L.X _)` by definition (`reduce_X`).
     exact h
 
 @[simp]
-theorem operator_f (hf : ∀ i j (g : L.X i ⟶ L.X j), f • g = 0 → g = 0) (i : ℤ) :
+theorem operator_f (hf : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0) (i : ℤ) :
     (L.operator F hF hf).f i = F.map (L.t i (i + 2)) :=
   (rfl)
 
 variable {L L'}
 
-/-- If `φ ≫ d = d ≫ φ + f • h` and `f` is a nonzerodivisor on the morphisms `L.X i ⟶ L'.X j`, then
+/-- If `φ ≫ d = d ≫ φ + f • h` and `f` is a nonzerodivisor on the morphisms `L.X i ⟶ L'.X k`, then
 `φ ≫ t = d ≫ h + h ≫ d + t ≫ φ`. -/
-theorem comp_t_eq (hf : ∀ i j (g : L.X i ⟶ L'.X j), f • g = 0 → g = 0)
+theorem comp_t_eq {i j k : ℤ} (hf : ∀ g : L.X i ⟶ L'.X k, f • g = 0 → g = 0)
     (φ : ∀ i, L.X i ⟶ L'.X i) (h : ∀ i j, L.X i ⟶ L'.X j)
-    (hφ : ∀ i j, i + 1 = j → φ i ≫ L'.d i j = L.d i j ≫ φ j + f • h i j) {i j k : ℤ}
+    (hφ : ∀ i j, i + 1 = j → φ i ≫ L'.d i j = L.d i j ≫ φ j + f • h i j)
     (hij : i + 1 = j) (hjk : j + 1 = k) :
     φ i ≫ L'.t i k = L.d i j ≫ h j k + h i j ≫ L'.d j k + L.t i k ≫ φ k := by
-  refine sub_eq_zero.mp (hf _ _ _ ?_)
+  refine sub_eq_zero.mp (hf _ ?_)
   have h1 : f • (φ i ≫ L'.t i k) = (φ i ≫ L'.d i j) ≫ L'.d j k := by
     rw [← Linear.comp_smul, ← L'.d_comp_d i j k hij hjk, Category.assoc]
   have h2 : f • (L.t i k ≫ φ k) = L.d i j ≫ L.d j k ≫ φ k := by
@@ -156,17 +171,17 @@ theorem comp_t_eq (hf : ∀ i j (g : L.X i ⟶ L'.X j), f • g = 0 → g = 0)
     Preadditive.comp_add, Category.assoc, Linear.comp_smul, Linear.smul_comp]
   abel
 
-/-- **The degree two operator is natural up to homotopy.** Suppose that `f` is a
-nonzerodivisor on the morphisms between the terms of `L`, between the terms of `L'` and from the
-terms of `L` to the terms of `L'`. Suppose also that each morphism between the reductions of the
-terms lifts, and that each morphism of degree one with reduction zero is a multiple of `f`. Then the
-operators commute with each morphism of reductions up to homotopy. For an isomorphism of reductions,
-this says that the operator does not depend on the lift, up to homotopy and after the identification
-of the reductions. -/
+/-- **The degree two operator is natural up to homotopy.** Let `F` be additive. Suppose that `f` is
+a nonzerodivisor on the morphisms of degree three between the terms of `L` and between the terms of
+`L'`, and on the morphisms of degree two from the terms of `L` to the terms of `L'`. Suppose also
+that each morphism of degree zero between the reductions of the terms lifts, and that each morphism
+of degree one with reduction zero is a multiple of `f`. Then the operators commute with each
+morphism of reductions up to homotopy. For an isomorphism of reductions, this says that the operator
+does not depend on the lift, up to homotopy and after the identification of the reductions. -/
 theorem nonempty_homotopy_comp_operator [F.Additive]
-    (hL : ∀ i j (g : L.X i ⟶ L.X j), f • g = 0 → g = 0)
-    (hL' : ∀ i j (g : L'.X i ⟶ L'.X j), f • g = 0 → g = 0)
-    (hf : ∀ i j (g : L.X i ⟶ L'.X j), f • g = 0 → g = 0)
+    (hL : ∀ i (g : L.X i ⟶ L.X (i + 3)), f • g = 0 → g = 0)
+    (hL' : ∀ i (g : L'.X i ⟶ L'.X (i + 3)), f • g = 0 → g = 0)
+    (hf : ∀ i (g : L.X i ⟶ L'.X (i + 2)), f • g = 0 → g = 0)
     (hsurj : ∀ i (g : F.obj (L.X i) ⟶ F.obj (L'.X i)), ∃ g', F.map g' = g)
     (hker : ∀ i (g : L.X i ⟶ L'.X (i + 1)), F.map g = 0 → ∃ h, g = f • h)
     (α : L.reduce F hF ⟶ L'.reduce F hF) :
@@ -178,26 +193,25 @@ theorem nonempty_homotopy_comp_operator [F.Additive]
     · subst hij
       obtain ⟨h, hh⟩ := hker i (φ i ≫ L'.d i (i + 1) - L.d i (i + 1) ≫ φ (i + 1)) (by
         have := α.comm i (i + 1)
-        rw [L.reduce_d F hF rfl, L'.reduce_d F hF rfl] at this
+        rw [L.reduce_d F hF, L'.reduce_d F hF] at this
         rw [F.map_sub, F.map_comp, F.map_comp, hφ, hφ, sub_eq_zero]
         exact this)
       exact ⟨h, fun _ ↦ by rw [← hh]; abel⟩
     · exact ⟨0, fun h ↦ absurd h hij⟩
   choose h hh using key
-  obtain ⟨H, hH0, hH1⟩ : ∃ H : ∀ i j, (L.reduce F hF).X i ⟶ ((L'.reduce F hF)⟦(2 : ℤ)⟧).X j,
-      (∀ i j, ¬ j + 1 = i → H i j = 0) ∧ ∀ i j, j + 1 = i → H i j = F.map (h i (j + 2)) :=
-    ⟨fun i j ↦ if j + 1 = i then F.map (h i (j + 2)) else 0, fun _ _ hij ↦ ite_eq_right hij,
-      fun _ _ hij ↦ ite_eq_left hij⟩
-  refine ⟨{ hom := H, zero := hH0, comm := fun i ↦ ?_ }⟩
-  rw [dNext_eq _ (show (ComplexShape.up ℤ).Rel i (i + 1) from rfl),
-    prevD_eq _ (show (ComplexShape.up ℤ).Rel (i - 1) i from sub_add_cancel i 1),
-    hH1 _ _ rfl, hH1 _ _ (sub_add_cancel i 1), L.reduce_d F hF rfl,
-    L'.reduce_shift_d F hF (sub_add_cancel i 1)]
+  let H (i j : ℤ) (_ : (ComplexShape.up ℤ).Rel j i) :
+      (L.reduce F hF).X i ⟶ ((L'.reduce F hF)⟦(2 : ℤ)⟧).X j := F.map (h i (j + 2))
+  refine ⟨Homotopy.equivSubZero.symm ((Homotopy.ofEq ?_).trans (Homotopy.nullHomotopy' H))⟩
+  ext i
+  rw [Homotopy.nullHomotopicMap'_f (ComplexShape.up_mk (i - 1) i (sub_add_cancel i 1))
+      (ComplexShape.up_mk i (i + 1) rfl), L.reduce_d F hF, L'.reduce_shift_d F hF,
+    HomologicalComplex.sub_f_apply, sub_eq_iff_eq_add, HomologicalComplex.comp_f,
+    HomologicalComplex.comp_f, operator_f, operator_f, CochainComplex.shiftFunctor_map_f']
   -- The homotopy formula has the index `i - 1 + 2` in place of `i + 1`. It occurs in the types of
   -- the maps, so the equality of the two composites is stated for a variable index `j`.
   have hj (j : ℤ) (hj : j = i + 1) :
       h i j ≫ L'.d j (i + 2) = h i (i + 1) ≫ L'.d (i + 1) (i + 2) := by rw [hj]
-  have h1 := comp_t_eq hf φ h hh (rfl : i + 1 = i + 1) (show i + 1 + 1 = i + 2 by lia)
+  have h1 := comp_t_eq (hf i) φ h hh (rfl : i + 1 = i + 1) (show i + 1 + 1 = i + 2 by lia)
   rw [← hj (i - 1 + 2) (by lia)] at h1
   have h2 := congrArg F.map h1
   simp only [F.map_add, F.map_comp, hφ] at h2
@@ -208,11 +222,13 @@ end Reduce
 
 section OfReduced
 
-variable (F : C ⥤ D) (K : CochainComplex D ℤ) (X : ℤ → C) (e : ∀ i, K.X i ≅ F.obj (X i))
+variable [Limits.HasZeroMorphisms D] (F : C ⥤ D) (K : CochainComplex D ℤ) (X : ℤ → C)
+  (e : ∀ i, K.X i ≅ F.obj (X i))
   (hsurj : ∀ i (g : F.obj (X i) ⟶ F.obj (X (i + 1))), ∃ g', F.map g' = g)
   (hker : ∀ i (g : X i ⟶ X (i + 2)), F.map g = 0 → ∃ h, g = f • h)
 
-/-- The lift of a complex `K` with terms `F (X i)`. Its reduction is `K`: see
+/-- The lift of a complex `K` with terms `F (X i)`, if the morphisms of degree one lift and each
+morphism of degree two with reduction zero is a multiple of `f`. Its reduction is `K`: see
 `TauCeti.HypersurfaceLift.reduceOfReducedIso`. -/
 @[expose]
 noncomputable def ofReduced : HypersurfaceLift C f :=
@@ -246,6 +262,7 @@ theorem ofReduced_X (i : ℤ) : (ofReduced F K X e hsurj hker).X i = X i :=
   (rfl)
 
 /-- The maps of degree one of `ofReduced` lift the differential of the complex. -/
+@[simp]
 theorem map_ofReduced_d {i j : ℤ} (hij : i + 1 = j) :
     F.map ((ofReduced F K X e hsurj hker).d i j) = (e i).inv ≫ K.d i j ≫ (e j).hom :=
   -- The map `(ofReduced F K X e hsurj hker).d i j` is chosen with this property.
@@ -253,18 +270,23 @@ theorem map_ofReduced_d {i j : ℤ} (hij : i + 1 = j) :
     (i + 1 = j → F.map d = (e i).inv ≫ K.d i j ≫ (e j).hom) ∧ (i + 1 ≠ j → d = 0)) _).1 hij
 
 /-- **Recovery of the complex.** The reduction of `ofReduced` is the given complex. -/
-@[expose]
 noncomputable def reduceOfReducedIso (hF : ∀ {Y Z : C} (g : Y ⟶ Z), F.map (f • g) = 0) :
     (ofReduced F K X e hsurj hker).reduce F hF ≅ K :=
   HomologicalComplex.Hom.isoOfComponents (fun i ↦ (e i).symm) fun i j hij ↦ by
     have h : (e i).inv ≫ K.d i j = ((e i).inv ≫ K.d i j ≫ (e j).hom) ≫ (e j).inv := by simp
-    rw [reduce_d _ F hF hij, map_ofReduced_d F K X e hsurj hker hij]
+    simp only [ComplexShape.up_Rel] at hij
+    rw [reduce_d _ F hF, map_ofReduced_d F K X e hsurj hker hij]
     -- The terms of the reduction are `F.obj (X _)` by definition (`reduce_X`, `ofReduced_X`).
     exact h
 
 @[simp]
 theorem reduceOfReducedIso_hom_f (hF : ∀ {Y Z : C} (g : Y ⟶ Z), F.map (f • g) = 0) (i : ℤ) :
     (reduceOfReducedIso F K X e hsurj hker hF).hom.f i = (e i).inv :=
+  (rfl)
+
+@[simp]
+theorem reduceOfReducedIso_inv_f (hF : ∀ {Y Z : C} (g : Y ⟶ Z), F.map (f • g) = 0) (i : ℤ) :
+    (reduceOfReducedIso F K X e hsurj hker hF).inv.f i = (e i).hom :=
   (rfl)
 
 end OfReduced
@@ -275,12 +297,13 @@ universe u v
 
 variable {S : Type u} [CommRing S] {r : S} {L L' : HypersurfaceLift (ModuleCat.{v} S) r}
 
-/-- **The case of projective modules.** For lifts with projective terms, the degree two operators on
-the reductions modulo `r` are natural up to homotopy. -/
+/-- **The case of projective modules.** Let the terms of `L` be projective, and let `r` be a
+nonzerodivisor on the morphisms of degree three in `L` and in `L'` and of degree two from `L` to
+`L'`. Then the degree two operators on the reductions modulo `r` are natural up to homotopy. -/
 theorem nonempty_homotopy_comp_operator_extendScalars [∀ i, Module.Projective S (L.X i)]
-    (hL : ∀ i j (g : L.X i ⟶ L.X j), r • g = 0 → g = 0)
-    (hL' : ∀ i j (g : L'.X i ⟶ L'.X j), r • g = 0 → g = 0)
-    (hf : ∀ i j (g : L.X i ⟶ L'.X j), r • g = 0 → g = 0)
+    (hL : ∀ i (g : L.X i ⟶ L.X (i + 3)), r • g = 0 → g = 0)
+    (hL' : ∀ i (g : L'.X i ⟶ L'.X (i + 3)), r • g = 0 → g = 0)
+    (hf : ∀ i (g : L.X i ⟶ L'.X (i + 2)), r • g = 0 → g = 0)
     (α : L.reduce (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r})))
         (Ideal.extendScalars_mk_map_smul_eq_zero (Ideal.mem_span_singleton_self r)) ⟶
       L'.reduce (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r})))

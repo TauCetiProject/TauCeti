@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -167,20 +168,20 @@ theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projectiv
       (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj P) :
     ∃ g' : N ⟶ P, (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map g' = g := by
   let v : N →ₗ[R] P ⧸ (J • ⊤ : Submodule R P) :=
-    { toFun := fun n ↦
-        extendScalarsMkEquivQuotSMul J P (g.hom (ModuleCat.ExtendScalars.oneTmul _ N n))
-      map_add' := fun n n' ↦ by rw [map_add, map_add, map_add]
-      map_smul' := fun r n ↦ by
-        rw [map_smulₛₗ, map_smul, map_smul]
-        -- The structure map `algebraMap R (R ⧸ J)` is `Ideal.Quotient.mk J` by definition.
-        exact algebraMap_smul (R ⧸ J) r _ }
-  obtain ⟨g', hg'⟩ := Module.projective_lifting_property (Submodule.mkQ _) v
-    (Submodule.mkQ_surjective _)
+    LinearMap.toLinearMapOfCompHom (σ := Ideal.Quotient.mk J)
+      ((extendScalarsMkEquivQuotSMul J P).toLinearMap.comp
+        (g.hom.comp (ModuleCat.ExtendScalars.oneTmul _ N)))
+      fun r x ↦ (algebraMap_smul (R ⧸ J) r x).symm
+  obtain ⟨g', hg'⟩ := TauCeti.compRight_mkQ_surjective (R := R) (P := N)
+    (J • ⊤ : Submodule R P) v
+  have hv (n : N) : v n =
+      extendScalarsMkEquivQuotSMul J P (g.hom (ModuleCat.ExtendScalars.oneTmul _ N n)) :=
+    congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) n
   have key (n : N) : ((ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (ModuleCat.ofHom g')).hom
       (ModuleCat.ExtendScalars.oneTmul _ N n) = g.hom (ModuleCat.ExtendScalars.oneTmul _ N n) := by
     refine (extendScalarsMkEquivQuotSMul J P).injective ?_
     rw [ModuleCat.ExtendScalars.map_oneTmul, extendScalarsMkEquivQuotSMul_oneTmul]
-    exact LinearMap.congr_fun hg' n
+    exact (LinearMap.congr_fun hg' n).trans (hv n)
   have hone (n : N) := ModuleCat.ExtendScalars.oneTmul_apply (Ideal.Quotient.mk J) N n
   exact ⟨ModuleCat.ofHom g', ModuleCat.ExtendScalars.hom_ext fun n ↦
     (congrArg _ (hone n).symm).trans ((key n).trans (congrArg _ (hone n)))⟩
@@ -190,15 +191,13 @@ theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.
     [Module.Projective R N] (g : N ⟶ P)
     (hg : (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {r}))).map g = 0) :
     ∃ h : N ⟶ P, g = r • h := by
-  let m : P →ₗ[R] P := LinearMap.lsmul R P r
-  have hm (n : N) : g.hom n ∈ LinearMap.range m := by
-    have h := (extendScalars_mk_map_eq_zero_iff g).mp hg ⟨n, rfl⟩
-    rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists] at h
-    obtain ⟨y, -, hy⟩ := h
-    exact ⟨y, hy⟩
-  obtain ⟨h, hh⟩ := Module.projective_lifting_property m.rangeRestrict
-    (g.hom.codRestrict (LinearMap.range m) hm) m.surjective_rangeRestrict
-  refine ⟨ModuleCat.ofHom h, ModuleCat.hom_ext (LinearMap.ext fun n ↦ ?_)⟩
-  exact (congrArg Subtype.val (LinearMap.congr_fun hh n)).symm
+  have h : g.hom ∈ LinearMap.ker (LinearMap.compRight (M := N) R
+      (Ideal.span {algebraMap R R r} • (⊤ : Submodule R P)).mkQ) := by
+    rw [LinearMap.mem_ker, LinearMap.compRight_apply, ← LinearMap.range_le_ker_iff,
+      Submodule.ker_mkQ]
+    exact (extendScalars_mk_map_eq_zero_iff g).mp hg
+  rw [TauCeti.ker_compRight_mkQ_eq_smul_top_of_projective] at h
+  obtain ⟨h, -, hh⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
+  exact ⟨ModuleCat.ofHom h, ModuleCat.hom_ext hh.symm⟩
 
 end Ideal
