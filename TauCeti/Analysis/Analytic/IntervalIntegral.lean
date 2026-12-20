@@ -27,8 +27,10 @@ Let `f` have the power series `p` on the ball of radius `r` about `c`, and let `
 almost everywhere strongly measurable family of continuous linear maps, of norm at most one for
 almost every `t` between `a` and `b`. Then `z ↦ ∫ t in a..b, f (c + L t (z - c))` has a power
 series on the same ball, whose `n`-th coefficient is the integral of `p n` precomposed with `L t`
-in every slot (`HasFPowerSeriesOnBall.intervalIntegral_comp`). In particular this integral is
-analytic at `c` (`AnalyticAt.intervalIntegral_comp`).
+in every slot (`HasFPowerSeriesOnBall.intervalIntegral_comp`). For local analyticity at `c` only,
+a uniform bound on the operator norms of the maps suffices
+(`AnalyticAt.intervalIntegral_comp` and its weighted version): rescaling by a field scalar reduces
+to the contraction case.
 
 The scalar field `𝕜` may be any nontrivially normed field. The target space has normed-space
 structures over `𝕜` and `ℝ` with commuting scalar actions; `𝕜` need not be an algebra over `ℝ`.
@@ -148,28 +150,48 @@ theorem HasFPowerSeriesOnBall.intervalIntegral_comp {f : E → F}
     (intervalIntegrable_const (c := (1 : ℝ)) : IntervalIntegrable (fun _ ↦ (1 : ℝ)) volume a b)
 
 omit [SMulCommClass 𝕜 ℝ F] [CompleteSpace F] in
-/-- A weighted integral of an analytic function along a family of linear contractions
+/-- A weighted integral of an analytic function along a uniformly bounded family of linear maps
 is analytic at the centre. The real weight need only be interval integrable. -/
 theorem AnalyticAt.intervalIntegral_smul_comp {f : E → F} {c : E} (hf : AnalyticAt 𝕜 f c)
-    {L : ℝ → E →L[𝕜] E} {a b : ℝ} (hL : AEStronglyMeasurable L (volume.restrict (Ι a b)))
-    (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ 1) {g : ℝ → ℝ}
+    {L : ℝ → E →L[𝕜] E} {a b C : ℝ} (hL : AEStronglyMeasurable L (volume.restrict (Ι a b)))
+    (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ C) {g : ℝ → ℝ}
     (hg : IntervalIntegrable g volume a b) :
     AnalyticAt 𝕜 (fun z ↦ ∫ t in a..b, g t • f (c + L t (z - c))) c := by
   by_cases hF : CompleteSpace F
   · have : SMulCommClass 𝕜 ℝ F :=
       ⟨fun s r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F s)
         (continuous_const_smul s) r x⟩
+    obtain ⟨k, hk⟩ := NormedField.exists_lt_norm 𝕜 (max C 1)
+    have hk₀ : 0 < ‖k‖ := (zero_lt_one.trans_le (le_max_right C 1)).trans hk
+    have hkne : k ≠ 0 := norm_pos_iff.mp hk₀
+    let L' : ℝ → E →L[𝕜] E := fun t ↦ k⁻¹ • L t
+    have hL' : AEStronglyMeasurable L' (volume.restrict (Ι a b)) :=
+      show AEStronglyMeasurable (k⁻¹ • L) _ from hL.const_smul _
+    have hL'1 : ∀ᵐ t, t ∈ Ι a b → ‖L' t‖ ≤ 1 := by
+      filter_upwards [hL1] with t ht hmem
+      simp only [L', norm_smul, norm_inv]
+      rw [inv_mul_le_iff₀ hk₀, mul_one]
+      exact (ht hmem).trans ((le_max_left C 1).trans hk.le)
     obtain ⟨p, r, hp⟩ := hf
-    exact (hp.intervalIntegral_smul_comp hL hL1 hg).analyticAt
+    have ha := (hp.intervalIntegral_smul_comp hL' hL'1 hg).analyticAt
+    have hscale : AnalyticAt 𝕜 (fun z : E ↦ c + k • (z - c)) c :=
+      analyticAt_const.add ((analyticAt_id.sub (analyticAt_const (v := c))).const_smul (c := k))
+    have hc : c + k • (c - c) = c := by simp
+    have ha' : AnalyticAt 𝕜
+        (fun z ↦ ∫ t in a..b, g t • f (c + L' t (z - c))) (c + k • (c - c)) := by
+      rw [hc]
+      exact ha
+    have hcomp := ha'.comp (f := fun z : E ↦ c + k • (z - c)) (x := c) hscale
+    simpa [Function.comp_def, L', smul_smul, hkne] using hcomp
   · simpa [intervalIntegral, integral_of_not_completeSpace hF] using analyticAt_const
 
 omit [SMulCommClass 𝕜 ℝ F] [CompleteSpace F] in
-/-- If `f` is analytic at `c`, and `L t` is an a.e.-strongly measurable family of continuous
-linear maps of norm at most one for almost every `t` between `a` and `b`, then
+/-- If `f` is analytic at `c`, and `L t` is an a.e.-strongly measurable uniformly bounded family
+of continuous linear maps between `a` and `b`, then
 `z ↦ ∫ t in a..b, f (c + L t (z - c))` is analytic at `c`. -/
 theorem AnalyticAt.intervalIntegral_comp {f : E → F} {c : E} (hf : AnalyticAt 𝕜 f c)
-    {L : ℝ → E →L[𝕜] E} {a b : ℝ} (hL : AEStronglyMeasurable L (volume.restrict (Ι a b)))
-    (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ 1) :
+    {L : ℝ → E →L[𝕜] E} {a b C : ℝ} (hL : AEStronglyMeasurable L (volume.restrict (Ι a b)))
+    (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ C) :
     AnalyticAt 𝕜 (fun z ↦ ∫ t in a..b, f (c + L t (z - c))) c := by
   simpa only [one_smul] using hf.intervalIntegral_smul_comp hL hL1
     (intervalIntegrable_const (c := (1 : ℝ)) : IntervalIntegrable (fun _ ↦ (1 : ℝ)) volume a b)
