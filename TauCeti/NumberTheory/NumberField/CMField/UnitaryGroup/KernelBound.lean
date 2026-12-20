@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PartialKernel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
-import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -49,7 +48,7 @@ basis of short vectors of the lattice of `V · x`, so `γ = 1`
 box is at least a constant times `δ ^ (2 f n²)`, that is `ht_V(x) ^ (-4 f n²)`
 (`Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`, at each place). The
 majorant of a locally constant `φ` changes by a bounded factor on the box, and it is integrable
-(`Matrix.unitaryGroupOf.integrable_norm_rpow_neg`, at each place, for `A > 4 n²`). A bounded
+(`TauCeti.infiniteAdelicUnitaryGroup.integrable_inv_size_pow`, for `A > 4 n²`). A bounded
 compactly supported `φ` is dominated by a multiple of the indicator of a finite union of cosets of
 `K₀`.
 
@@ -61,8 +60,9 @@ Ported from `src/Lib/Adelic/TraceFormula/KernelBound.lean` (`New.levelBox`,
 `src/Lib/Adelic/TraceFormula/Convergence.lean` (`New.Space.exists_tsum_enorm_kernelTerm_le_height`,
 `New.Space.summable_kernelTerm`) of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (Apache 2.0, descended from https://github.com/lsernau/grh-lean). There `G_∞(s)` is a product of
-complex unitary groups with its product Haar measure; here the measure is the product Haar measure
-transported along `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`, and the integrality of
+complex unitary groups with its product Haar measure; here the measure on `G_∞(s)` is that product
+Haar measure transported along `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`
+(`TauCeti.infiniteAdelicUnitaryGroup.placeHaar`), and the integrality of
 `x⁻¹ γ x` enters through a common denominator for `K₀`
 (`TauCeti.FramedHermitianSpace.exists_nsmul_mem_lattice_of_mem_lattice_smul`).
 -/
@@ -238,38 +238,6 @@ theorem exists_levelBox_disjoint {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
 
 section Measure
 
-variable (E s) in
-/-- The Haar measure on `G_∞(s)` that is the product of Haar measures of `U(diag s)(ℂ)` over the
-infinite places, transported along `placeEquiv`. -/
-private def placeHaar : Measure (infiniteAdelicUnitaryGroup E s) :=
-  (Measure.pi fun _ : InfinitePlace E ↦
-    (Measure.haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))).map
-    (placeEquiv E s).symm
-
-private instance : (placeHaar E s).IsHaarMeasure :=
-  have := Measure.pi.isHaarMeasure fun _ : InfinitePlace E ↦
-    (Measure.haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
-  (placeEquiv E s).symm.isHaarMeasure_map _
-
-/-- The inverse powers `‖z‖ ^ (-A)` of the size are integrable on `G_∞(s)` for `A > 4 n²`. -/
-private theorem integrable_inv_size_pow {A : ℕ}
-    (hA : 4 * Fintype.card ι ^ 2 < A) :
-    Integrable (fun z ↦ (size z ^ A)⁻¹) (placeHaar E s) := by
-  -- `placeHaar` is the image of the product measure under the measurable equivalence underlying
-  -- `(placeEquiv E s).symm`, whose coercion is that of `(placeEquiv E s).symm`
-  refine (integrable_map_equiv (placeEquiv E s).symm.toHomeomorph.toMeasurableEquiv _).2 ?_
-  have h_place : Integrable (fun u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) ↦
-      (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹) Measure.haar := by
-    have h := unitaryGroupOf.integrable_norm_rpow_neg (Measure.haar)
-      (diagonal_intCast_units_mem_unitary s) (A := A)
-      (by rw [finrank_real_matrix_complex]; exact_mod_cast (by omega : 2 * (2 * _) < A))
-    simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using h
-  refine (Integrable.fintype_prod
-    (f := fun _ (u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) ↦
-      (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹)
-    fun _ ↦ h_place).congr (.of_forall fun p ↦ ?_)
-  simp [size_def, Finset.prod_pow, Finset.prod_inv_distrib]
-
 /-- For an open subgroup `J` of `G_f` there is `v ≠ 0` such that, for `D ≥ 1`, the box
 `levelBox s D⁻¹ J` has measure at least `v (9 D) ^ (-2 n² f)`. -/
 private theorem exists_le_mul_measure_levelBox
@@ -296,7 +264,7 @@ private theorem exists_le_mul_measure_levelBox
       have hB : MeasurableSet B :=
         (isClosed_le ((Units.continuous_val.comp continuous_subtypeVal).sub
           continuous_const).norm continuous_const).measurableSet
-      rw [placeHaar, Measure.map_apply (map_continuous (placeEquiv E s).symm).measurable
+      rw [placeHaar_def, Measure.map_apply (map_continuous (placeEquiv E s).symm).measurable
         ((MeasurableSet.univ_pi fun _ ↦ hB).preimage (map_continuous (placeEquiv E s)).measurable)]
       simp only [Set.preimage_preimage, ContinuousMulEquiv.apply_symm_apply, Set.preimage_id']
       rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ]
@@ -400,23 +368,11 @@ private theorem exists_tsum_ofReal_le [Nonempty ι] {A : ℕ} (hA : 4 * Fintype.
         simp only [cover, d]
         ring
 
-/-- In dimension zero the rational points form a single point. -/
-private theorem subsingleton_unitaryGroupOf [IsEmpty ι] :
-    Subsingleton (unitaryGroupOf V.gram) :=
-  ⟨fun _ _ ↦ Subtype.ext (Units.ext (Matrix.ext fun i ↦ isEmptyElim i))⟩
-
-/-- In dimension zero the adelic unitary group is trivial. -/
-private theorem subsingleton_adelicUnitaryGroup [IsEmpty ι] :
-    Subsingleton (adelicUnitaryGroup E s) :=
-  ⟨fun _ _ ↦ Subtype.ext (Prod.ext (Units.ext (Matrix.ext fun i ↦ isEmptyElim i))
-    (Units.ext (Matrix.ext fun i ↦ isEmptyElim i)))⟩
-
 /-- In dimension zero a family indexed by the rational points has the single term of `γ = 1`, so
 it is summable with sum at most that term times any power of the height. -/
 private theorem summable_and_tsum_le_of_isEmpty [IsEmpty ι] {F : unitaryGroupOf V.gram → ℝ}
     (hF : 0 ≤ F 1) (x : adelicUnitaryGroup E s) (m : ℕ) :
     Summable F ∧ ∑' γ, F γ ≤ F 1 * V.height x ^ m := by
-  have := V.subsingleton_unitaryGroupOf
   refine ⟨.of_finite, ?_⟩
   rw [tsum_eq_single 1 fun γ hγ ↦ (hγ (Subsingleton.elim γ 1)).elim]
   exact le_mul_of_one_le_right hF (one_le_pow₀ (V.one_le_height x))
@@ -506,7 +462,6 @@ theorem exists_tsum_majorant_le {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A)
         C * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · -- the only term is that of `γ = 1` at the identity
-    have := subsingleton_adelicUnitaryGroup (E := E) (s := s)
     refine ⟨majorant φ A (1 : adelicUnitaryGroup E s), majorant_nonneg _ _ _, fun g x ↦ ?_⟩
     simpa only [Subsingleton.elim (g⁻¹ * V.rationalEmbedding 1 * x) 1] using
       V.summable_and_tsum_le_of_isEmpty
@@ -538,7 +493,6 @@ theorem exists_tsum_norm_kernelTerm_le {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 <
     (norm_indicator_le_norm_self _ γ).trans_eq (by simp)
   rcases isEmpty_or_nonempty ι with hι | hι
   · -- the only term is that of `γ = 1` at the identity
-    have := subsingleton_adelicUnitaryGroup (E := E) (s := s)
     refine ⟨‖k (infinitePart E s 1)‖ * ‖φ (finitePart E s 1)‖, by positivity, fun Z g x ↦ ?_⟩
     obtain ⟨h_summable, h_le⟩ := V.summable_and_tsum_le_of_isEmpty
       (F := fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) (norm_nonneg _) x

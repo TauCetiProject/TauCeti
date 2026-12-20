@@ -35,6 +35,8 @@ with an adelic frame.
   at `w` in the frame `x` are the matrix of `h` at `w` applied to those in the frame `x h`.
 * `TauCeti.FramedHermitianSpace.vectorLength_smul_of_mem_maxCompact`: moving by `k` with
   `k_∞ ∈ K_∞(s)` preserves the length of every rational vector.
+* `TauCeti.FramedHermitianSpace.vectorLength_le_mul_of_forall_norm_archCoordsAt_le`: lengths
+  compare as the local archimedean coordinates do at every infinite place.
 * `TauCeti.FramedHermitianSpace.vectorLength_le_mul_vectorLength_smul`: moving by `h` changes
   lengths by at most the operator norm of the archimedean matrices of `h`.
 * `TauCeti.FramedHermitianSpace.vectorLength_mulVec_sub_le`: a rational point whose archimedean
@@ -102,25 +104,40 @@ theorem vectorLength_smul_of_mem_maxCompact {k : adelicUnitaryGroup E s}
   simp only [vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
     V.norm_archCoordsAt_smul_of_mem_maxCompact hk]
 
+/-- **Comparing lengths place by place.** If at every infinite place the local archimedean
+coordinates of `a` in `V` have norm at most `r` times those of `b` in `V'`, then
+`‖a‖_V ≤ r ‖b‖_{V'}`. -/
+theorem vectorLength_le_mul_of_forall_norm_archCoordsAt_le {V' : FramedHermitianSpace E s}
+    {a b : ι → E} {r : ℝ}
+    (h : ∀ w : InfinitePlace E, ‖V.archCoordsAt w a‖ ≤ r * ‖V'.archCoordsAt w b‖) :
+    V.vectorLength a ≤ r * V'.vectorLength b := by
+  rcases le_or_gt 0 r with hr | hr
+  · refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg a)
+      (mul_nonneg hr (V'.vectorLength_nonneg b)) two_ne_zero).1 ?_
+    rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
+      vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
+    gcongr with w
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (h w) 2
+  · -- for `r < 0` all coordinates of `a` and `b` vanish
+    have hb (w : InfinitePlace E) : ‖V'.archCoordsAt w b‖ = 0 :=
+      le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h w)) hr) (norm_nonneg _)
+    have ha (w : InfinitePlace E) : ‖V.archCoordsAt w a‖ = 0 :=
+      le_antisymm ((h w).trans_eq (by rw [hb w, mul_zero])) (norm_nonneg _)
+    have h_zero {W : FramedHermitianSpace E s} {y : ι → E}
+        (hy : ∀ w : InfinitePlace E, ‖W.archCoordsAt w y‖ = 0) : W.vectorLength y = 0 :=
+      pow_eq_zero_iff two_ne_zero |>.1 (by simp [vectorLength_sq_eq_sum_norm_archCoordsAt_sq, hy])
+    rw [h_zero ha, h_zero hb, mul_zero]
+
 open scoped Matrix.Norms.L2Operator in
 /-- **Lengths under an archimedean move.** If the complex matrix of `h ∈ G(s)` has operator norm at
 most `C` at every infinite place, then `‖y‖_V ≤ C ‖y‖_{V·h}` for every rational vector `y`. -/
 theorem vectorLength_le_mul_vectorLength_smul (h : adelicUnitaryGroup E s) {C : ℝ}
     (hC : ∀ w, ‖adelicUnitaryGroup.archMatrixAt w h‖ ≤ C) (y : ι → E) :
     V.vectorLength y ≤ C * (MulOpposite.op h • V).vectorLength y := by
-  obtain ⟨w₀⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC w₀)
-  have hplace (w : InfinitePlace E) :
-      ‖V.archCoordsAt w y‖ ≤ C * ‖(MulOpposite.op h • V).archCoordsAt w y‖ := by
-    rw [V.archCoordsAt_eq_archMatrixAt_mulVec h w y]
-    exact (Matrix.l2_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC w) (norm_nonneg _))
-  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg y)
-    (mul_nonneg hC₀ (vectorLength_nonneg _ y)) two_ne_zero).1 ?_
-  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
-    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
-  refine Finset.sum_le_sum fun w _ ↦ ?_
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (hplace w) 2
+  refine V.vectorLength_le_mul_of_forall_norm_archCoordsAt_le fun w ↦ ?_
+  rw [V.archCoordsAt_eq_archMatrixAt_mulVec h w y]
+  exact (Matrix.l2_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC w) (norm_nonneg _))
 
 /-- At an infinite place `w`, the local archimedean coordinates of `γ y` are those of `y` multiplied
 by the complex matrix of `V.rationalEmbedding γ` at `w`. -/
@@ -140,23 +157,14 @@ theorem vectorLength_mulVec_sub_le (γ : unitaryGroupOf V.gram) {r : ℝ}
     (hr : ∀ w : InfinitePlace E,
       ‖adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) - 1‖ ≤ r) (y : ι → E) :
     V.vectorLength (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) ≤ r * V.vectorLength y := by
-  have hr0 : 0 ≤ r := (norm_nonneg _).trans (hr (Classical.arbitrary _))
-  have h_place (w : InfinitePlace E) :
-      ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y)‖ ≤ r * ‖V.archCoordsAt w y‖ := by
-    have h_eq : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) =
-        WithLp.toLp 2 ((adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) - 1) *ᵥ
-          (V.archCoordsAt w y).ofLp) := by
-      rw [archCoordsAt_sub, archCoordsAt_mulVec, sub_mulVec, one_mulVec, WithLp.toLp_sub,
-        WithLp.toLp_ofLp]
-    rw [h_eq]
-    exact (Matrix.l2_opNorm_mulVec _ _).trans (by gcongr; exact hr w)
-  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg _)
-    (mul_nonneg hr0 (V.vectorLength_nonneg y)) two_ne_zero).1 ?_
-  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
-    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
-  gcongr with w
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h_place w) 2
+  refine V.vectorLength_le_mul_of_forall_norm_archCoordsAt_le fun w ↦ ?_
+  have h_eq : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) =
+      WithLp.toLp 2 ((adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) - 1) *ᵥ
+        (V.archCoordsAt w y).ofLp) := by
+    rw [archCoordsAt_sub, archCoordsAt_mulVec, sub_mulVec, one_mulVec, WithLp.toLp_sub,
+      WithLp.toLp_ofLp]
+  rw [h_eq]
+  exact (Matrix.l2_opNorm_mulVec _ _).trans (by gcongr; exact hr w)
 
 /-- **The standard compact subgroup preserves the first minimum**: `λ(V·k) = λ(V)` for `k` in
 `K_∞(s) × K₀`. -/
