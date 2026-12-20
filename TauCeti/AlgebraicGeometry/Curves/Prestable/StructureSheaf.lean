@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Curves.Prestable
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
-import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 
 /-!
@@ -16,8 +14,9 @@ import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
 
 A prestable family `f : X ⟶ S` is proper, at worst nodal of relative dimension one and has
 geometrically connected fibres (`TauCeti.AlgebraicGeometry.PrestableFamily`). Its fibres are
-geometrically reduced, as every nodal curve is, so over a locally Noetherian base the structure
-sheaf satisfies `f_* 𝒪_X = 𝒪_S`
+geometrically reduced, as every nodal curve is
+(`TauCeti.AlgebraicGeometry.PrestableFamily.geometricallyReduced`), so over a locally Noetherian
+base the structure sheaf satisfies `f_* 𝒪_X = 𝒪_S`
 (`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`).
 
 Conversely, a proper nodal relative curve `f` with `𝒪_{S'} = f'_* 𝒪_{X'}` for its base change
@@ -28,10 +27,6 @@ characterize prestable families among proper nodal relative curves through the s
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.PrestableFamily.geometricallyReduced`: a prestable family has
-  geometrically reduced fibres, so that
-  `Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`
-  applies to it.
 * `TauCeti.AlgebraicGeometry.prestableFamily_iff_forall_isIso_app_pullback_snd`: a proper nodal
   relative curve is prestable exactly when `𝒪_{S'} ⟶ f'_* 𝒪_{X'}` is an isomorphism for its base
   change `f'` along every morphism from a locally Noetherian scheme.
@@ -51,13 +46,6 @@ universe u
 
 variable {X S : Scheme.{u}}
 
-/-- A prestable family has geometrically reduced fibres, as every nodal relative curve does. With
-`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`
-this gives `f_* 𝒪_X = 𝒪_S` for a prestable family over a locally Noetherian base. -/
-instance PrestableFamily.geometricallyReduced (f : X ⟶ S) [PrestableFamily f] :
-    GeometricallyReduced f := by
-  exact PrestableFamily.atWorstNodalOfRelativeDimensionOne.geometricallyReduced
-
 /-- **The structure-sheaf characterization of prestable families.** A proper morphism
 `f : X ⟶ S` that is at worst nodal of relative dimension one is a prestable family exactly when,
 for its base change `f' : X ×_S S' ⟶ S'` along every morphism `g : S' ⟶ S` from a locally
@@ -76,10 +64,7 @@ theorem prestableFamily_iff_forall_isIso_app_pullback_snd (f : X ⟶ S) [IsPrope
   have : IsIso (pullback.snd f y).appTop := H y ⊤
   let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=
     (Scheme.ΓSpecIso (.of K)).symm ≪≫ asIso (pullback.snd f y).appTop
-  have : Nontrivial Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.symm.surjective.nontrivial
-  have : IsLocalRing Γ(pullback f y, ⊤) :=
-    .of_surjective' e.commRingCatIsoToRingEquiv.toRingHom
-      e.commRingCatIsoToRingEquiv.surjective
+  have : IsLocalRing Γ(pullback f y, ⊤) := e.commRingCatIsoToRingEquiv.isLocalRing
   exact Scheme.connectedSpace_of_isLocalRing_Γ _
 
 end TauCeti.AlgebraicGeometry
