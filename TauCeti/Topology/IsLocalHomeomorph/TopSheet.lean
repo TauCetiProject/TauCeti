@@ -19,8 +19,8 @@ linearly ordered space with closed order relation. Suppose `(g, h)` is injective
 separates points in each fiber. The *top sheet* consists of points highest in their fiber.
 It is open and closed. A preconnected subset meeting it lies in it and projects injectively.
 If all fibers over a region are nonempty and lie in one preconnected core, the projection
-over that region is bijective. A proper local homeomorphism from a nonempty domain into a preconnected
-base supplies the coverage hypothesis via its clopen range.
+over that region is bijective. A proper local homeomorphism from a nonempty domain into a
+preconnected base supplies the coverage hypothesis via its clopen range.
 
 These results apply to a projection defined only on a region `S` over a base region `B` by
 using the subtype spaces `X := S` and `Y := B`. Openness of the top sheet in `S` gives

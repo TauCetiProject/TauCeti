@@ -12,9 +12,10 @@ public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.SeparatedMap
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Sequences
+import TauCeti.Data.Set.Prod
 
 /-!
-# Proper maps: compact domains, composition with homeomorphisms, products and pullbacks
+# Proper maps: compact domains, homeomorphisms, products, pullbacks and fiber maxima
 
 Composing with a homeomorphism on either side neither creates nor destroys properness, in the
 pattern of Mathlib's `Homeomorph.comp_isOpenMap_iff`.
@@ -30,6 +31,9 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 ## Main declarations
 
+* `IsProperMap.isOpen_setOf_isMaxOn_fiber`: for a proper, locally injective map and a continuous
+  height into a linear order with closed order relation that separates points in each fiber,
+  the points highest in their fiber form an open set.
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
 * `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
@@ -120,14 +124,8 @@ theorem IsProperMap.isOpen_setOf_isMaxOn_fiber (hproper : IsProperMap f)
     (isClosedMap_iff_kernImage.mp (hproper.universally_closed X) hF.isOpen_compl).preimage
       (hproper.continuous.prodMk continuous_id)
   have memW (z : X) : z ∈ W ↔ ∀ y, f y = f z → y ∉ N → ¬ h z ≤ h y := by
-    simp only [W, mem_preimage, kernImage, mem_ofPred_eq, mem_compl_iff, F]
-    constructor
-    · intro hz y hy hyN hle
-      exact @hz (y, z) (Prod.ext hy rfl) ⟨hyN, hle⟩
-    · rintro hz ⟨y, z'⟩ hp hbad
-      have hy : f y = f z := congrArg Prod.fst hp
-      have hz' : z' = z := congrArg Prod.snd hp
-      exact hz y hy hbad.1 (hz' ▸ hbad.2)
+    simp only [W, mem_preimage, mk_mem_kernImage_prodMap_id, mem_compl_iff, F,
+      mem_ofPred_eq, not_and]
   have hxW : x ∈ W := (memW x).mpr fun y hy hyN hxy ↦ by
     have hyx : h y ≤ h x := isMaxOn_iff.mp hx y (mem_preimage.mpr (mem_singleton_iff.mpr hy))
     have heq : y = x := hfh (Prod.ext hy (le_antisymm hyx hxy))
