@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.Modulus.Refinement
 import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
 
 /-!
@@ -16,13 +14,15 @@ import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
 
 For a width parameter `c`, `DirichletCharacter.IsExceptionalPair χ c β` records a real zero `β` of
 a nonprincipal quadratic character `χ` of level `N` lying in `(1 - c / log N, 1)`. A natural
-number `N` is a `c`-exceptional conductor (`TauCeti.IsExceptionalConductor c N`) when `N` is
-nonzero and some primitive character of conductor `N` forms a `c`-exceptional pair `(χ, β)`.
+number `N` is a `c`-exceptional conductor (`TauCeti.LFunctions.IsExceptionalConductor c N`) when `N`
+is nonzero and some primitive character of conductor `N` forms a `c`-exceptional pair `(χ, β)`.
 
-Exceptional conductors are characterized by `TauCeti.isExceptionalConductor_iff`, are monotone in
-`c`, require `3 ≤ N` and `0 < c`, and are unconditionally empty for `c ≤ c_LS`, because
-`DirichletCharacter.IsExceptionalPair` is empty at every nonzero level there
-(`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalPair`).
+The predicate is monotone in `c` (`TauCeti.LFunctions.IsExceptionalConductor.mono_width`).
+It implies `3 ≤ N` (`TauCeti.LFunctions.IsExceptionalConductor.three_le`) and
+`0 < c` (`TauCeti.LFunctions.IsExceptionalConductor.width_pos`).
+The absence of exceptional pairs at widths `c ≤ c_LS`
+(`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalPair`) rules out exceptional conductors
+at those widths (`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalConductor`).
 
 From the Landau–Page two-real-zero inequality
 (`TauCeti.LFunctions.exists_min_lt_one_sub_div_log_of_real_zeros`), any two `c`-exceptional
@@ -30,12 +30,12 @@ conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
 
 ## Main results
 
-* `TauCeti.IsExceptionalConductor`, `TauCeti.isExceptionalConductor_iff`, and
+* `TauCeti.LFunctions.IsExceptionalConductor`, `TauCeti.LFunctions.isExceptionalConductor_iff`, and
   `DirichletCharacter.IsExceptionalPair.isExceptionalConductor`: the `c`-exceptional conductor
   predicate and its introduction/characterization API.
-* `TauCeti.exists_pos_forall_not_isExceptionalConductor`: unconditional emptiness of exceptional
-  conductors below the Landau–Siegel exclusion constant.
-* `TauCeti.sq_lt_of_isExceptionalConductor_of_two_real_zero`: for a given Landau–Page
+* `TauCeti.LFunctions.exists_pos_forall_not_isExceptionalConductor`: unconditional emptiness of
+  exceptional conductors below the Landau–Siegel exclusion constant.
+* `TauCeti.LFunctions.sq_lt_of_isExceptionalConductor_of_two_real_zero`: for a given Landau–Page
   constant `c₀`, exceptional conductors at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂` if `N₁ < N₂`.
 
 ## References
@@ -49,9 +49,9 @@ conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
 
 public section
 
-namespace TauCeti
+namespace TauCeti.LFunctions
 
-open _root_.DirichletCharacter LFunctions
+open _root_.DirichletCharacter
 
 /-! ### Exceptional conductors -/
 
@@ -115,45 +115,35 @@ theorem exists_pos_forall_not_isExceptionalConductor :
 
 /-! ### Repulsion of exceptional conductors -/
 
-/-- **Landau–Page repulsion of exceptional conductors (parametric form).** If `htwo` is the
-Landau–Page two-real-zero inequality with constant `c₀` and `c ≤ c₀ / 3`, then any two
-`c`-exceptional conductors `N₁ < N₂` satisfy `N₁ ^ 2 < N₂`. -/
+/-- **Landau–Page repulsion of exceptional conductors (parametric form).** At width
+`c ≤ c₀ / 3`, the square of the smaller conductor is less than the larger one, provided the
+two-real-zero bound with constant `c₀` holds for the exceptional pairs at these two levels. -/
 theorem sq_lt_of_isExceptionalConductor_of_two_real_zero {c₀ c : ℝ} {N₁ N₂ : ℕ}
-    (htwo : ∀ {χ ψ : PrimitiveDirichletCharacter}, χ ≠ ψ →
-      ψ.character.IsQuadratic → ∀ {β γ : ℝ},
-        0 < meromorphicOrderAt χ.character.LFunction (β : ℂ) →
-        0 < meromorphicOrderAt ψ.character.LFunction (γ : ℂ) →
-        min β γ < 1 - c₀ / Real.log ((χ.level : ℝ) * (ψ.level : ℝ)))
-    (hc : c ≤ c₀ / 3) (h₁ : IsExceptionalConductor c N₁) (h₂ : IsExceptionalConductor c N₂)
-    (hN : N₁ < N₂) : N₁ ^ 2 < N₂ := by
+    (htwo : ∀ [NeZero N₁] [NeZero N₂] {χ : DirichletCharacter ℂ N₁}
+        {ψ : DirichletCharacter ℂ N₂} {β γ : ℝ}, χ.IsPrimitive → ψ.IsPrimitive →
+        χ.IsExceptionalPair c β → ψ.IsExceptionalPair c γ →
+        min β γ ≤ 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)))
+    (hc : c ≤ c₀ / 3) (h₁ : IsExceptionalConductor c N₁) (h₂ : IsExceptionalConductor c N₂) :
+    min N₁ N₂ ^ 2 < max N₁ N₂ := by
+  have h1 : (3 : ℝ) ≤ N₁ := by exact_mod_cast h₁.three_le
+  have h2 : (3 : ℝ) ≤ N₂ := by exact_mod_cast h₂.three_le
   obtain ⟨hN₁, χ₁, β₁, hprim₁, hβ₁⟩ := h₁
   obtain ⟨hN₂, χ₂, β₂, hprim₂, hβ₂⟩ := h₂
   by_contra! hle
-  let p₁ : PrimitiveDirichletCharacter := ⟨⟨N₁, NeZero.pos N₁⟩, χ₁, hprim₁⟩
-  let p₂ : PrimitiveDirichletCharacter := ⟨⟨N₂, NeZero.pos N₂⟩, χ₂, hprim₂⟩
-  have hp_ne : p₁ ≠ p₂ := fun he ↦
-    hN.ne (congrArg (fun p : PrimitiveDirichletCharacter ↦ (p.level : ℕ)) he)
-  have hord₁ : 0 < meromorphicOrderAt χ₁.LFunction (β₁ : ℂ) :=
-    χ₁.meromorphicOrderAt_LFunction_pos_iff.mpr ⟨hβ₁.LFunction_eq_zero, .inr hβ₁.ne_one⟩
-  have hord₂ : 0 < meromorphicOrderAt χ₂.LFunction (β₂ : ℂ) :=
-    χ₂.meromorphicOrderAt_LFunction_pos_iff.mpr ⟨hβ₂.LFunction_eq_zero, .inr hβ₂.ne_one⟩
-  have hmin := htwo hp_ne (MulChar.isQuadratic_iff_sq_eq_one.mpr hβ₂.sq_eq_one) hord₁ hord₂
-  have h1 : (3 : ℝ) ≤ N₁ := by exact_mod_cast three_le_level_of_ne_one hβ₁.ne_one
-  have h2 : (3 : ℝ) ≤ N₂ := by exact_mod_cast three_le_level_of_ne_one hβ₂.ne_one
-  have h12 : (N₁ : ℝ) < N₂ := by exact_mod_cast hN
-  have hle' : (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 2 := by exact_mod_cast hle
   have hprod : 1 < (N₁ : ℝ) * (N₂ : ℝ) := by nlinarith
-  have hcube₁ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 3 := by
+  have hcube {m n : ℕ} (h : n ≤ m ^ 2) : (m : ℝ) * (n : ℝ) ≤ (m : ℝ) ^ 3 := by
     rw [pow_succ' _ 2]
-    exact mul_le_mul_of_nonneg_left hle' (Nat.cast_nonneg _)
-  have hcube₂ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₂ : ℝ) ^ 3 :=
-    hcube₁.trans (pow_le_pow_left₀ (Nat.cast_nonneg _) h12.le _)
+    exact mul_le_mul_of_nonneg_left (by exact_mod_cast h) (Nat.cast_nonneg _)
+  have hcube₁ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₁ : ℝ) ^ 3 :=
+    hcube ((le_max_right _ _).trans (hle.trans (Nat.pow_le_pow_left (min_le_left _ _) 2)))
+  have hcube₂ : (N₁ : ℝ) * (N₂ : ℝ) ≤ (N₂ : ℝ) ^ 3 := by
+    rw [mul_comm]
+    exact hcube ((le_max_left _ _).trans (hle.trans (Nat.pow_le_pow_left (min_le_right _ _) 2)))
   have hc' : c ≤ c₀ / (↑(3 : ℕ) : ℝ) := by exact_mod_cast hc
   have hcut₁ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₁ :=
     hβ₁.cutoff_lt_of_le_pow (k := 3) hc' hprod hcube₁
   have hcut₂ : 1 - c₀ / Real.log ((N₁ : ℝ) * (N₂ : ℝ)) < β₂ :=
     hβ₂.cutoff_lt_of_le_pow (k := 3) hc' hprod hcube₂
-  simp only [p₁, p₂, PNat.mk_coe] at hmin
-  exact not_lt_of_ge (lt_min hcut₁ hcut₂).le hmin
+  exact not_le_of_gt (lt_min hcut₁ hcut₂) (htwo hprim₁ hprim₂ hβ₁ hβ₂)
 
-end TauCeti
+end TauCeti.LFunctions
