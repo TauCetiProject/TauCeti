@@ -189,6 +189,11 @@ noncomputable def hatHomologySummand (c : H.EpsilonClass) :
     Submodule (ZMod 2) (H.hatHomology χ hd) :=
   LinearMap.range (H.hatHomologyProjection hd c)
 
+/-- The summand `\widetilde{HF}(H, c)` is the range of the projection onto it. -/
+theorem hatHomologySummand_def (c : H.EpsilonClass) :
+    H.hatHomologySummand hd c = LinearMap.range (H.hatHomologyProjection hd c) :=
+  (rfl)
+
 /-- The projection of `\widetilde{HF}(H)` onto the summand of `c` lands in
 `\widetilde{HF}(H, c)`. -/
 theorem hatHomologyProjection_mem_hatHomologySummand (c : H.EpsilonClass)
@@ -249,7 +254,7 @@ theorem finrank_hatHomologySummand_of_hatDifferential_eq_zero (h : H.hatDifferen
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ a
     simp [e, LinearMap.homologyEquivOfEqZero_mk]
   have hmap : (H.hatHomologySummand hd c).map e.toLinearMap = H.epsilonSummand (ZMod 2) c := by
-    rw [hatHomologySummand, LinearMap.map_range_eq_range_of_comp_eq _ e.surjective he.symm,
+    rw [hatHomologySummand_def, LinearMap.map_range_eq_range_of_comp_eq _ e.surjective he.symm,
       range_epsilonProjection]
   rw [(e.ofSubmodules _ _ hmap).finrank_eq, epsilonSummand_eq_supported,
     (Finsupp.supportedEquivFinsupp _).finrank_eq, finrank_finsupp_self, ← Nat.card_eq_fintype_card,
@@ -289,8 +294,8 @@ theorem map_hatHomologyStabilizeEquiv_hatHomologySummand (c : H.EpsilonClass) :
           (H.stabilizeEpsilonClassEquiv r₀ c) ∘ₗ
         (H.hatHomologyStabilizeEquiv r₀ hd).toLinearMap :=
     LinearMap.ext (H.hatHomologyStabilizeEquiv_hatHomologyProjection r₀ hd c)
-  rw [hatHomologySummand, LinearMap.map_range_eq_range_of_comp_eq _ (LinearEquiv.surjective _)
-    h.symm, hatHomologySummand]
+  rw [hatHomologySummand_def, LinearMap.map_range_eq_range_of_comp_eq _
+    (LinearEquiv.surjective _) h.symm, hatHomologySummand_def]
 
 /-- **Stabilization does not change the summands of the hat homology**: the identification
 `TauCeti.HeegaardRegionSystem.hatHomologyStabilizeEquiv` restricts to an identification of the
@@ -344,7 +349,7 @@ theorem addBasepointProdEquiv_comp_epsilonProjection (c : H.EpsilonClass) :
     map_add, LinearMap.rTensor_tmul]
   congr 2 <;> ext x <;>
     simp [addBasepointChainProdEquiv_apply_fst, addBasepointChainProdEquiv_apply_snd,
-      Finsupp.filter_apply, epsilonClass_addBasepointGenerator_eq_addBasepointEpsilonClassEquiv_iff]
+      Finsupp.filter_apply]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] (hr₀ : r₀ ∈ Set.range H.basepoint)
   (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
@@ -394,8 +399,8 @@ theorem map_hatHomologyAddBasepointEquiv_hatHomologySummand (c : H.EpsilonClass)
       (H.hatHomologyProjection hd c).rTensor (ZMod 2 × ZMod 2) ∘ₗ
         (H.hatHomologyAddBasepointEquiv hr₀ hd).toLinearMap :=
     LinearMap.ext (H.hatHomologyAddBasepointEquiv_hatHomologyProjection hr₀ hd c)
-  rw [hatHomologySummand, LinearMap.map_range_eq_range_of_comp_eq _ (LinearEquiv.surjective _)
-    h.symm, LinearMap.rTensor_range]
+  rw [hatHomologySummand_def, LinearMap.map_range_eq_range_of_comp_eq _
+    (LinearEquiv.surjective _) h.symm, LinearMap.rTensor_range]
   rfl
 
 /-- **Adding a basepoint tensors each summand of the hat homology with `W`.** For a basepoint added

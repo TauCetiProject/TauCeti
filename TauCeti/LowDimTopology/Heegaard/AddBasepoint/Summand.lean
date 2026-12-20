@@ -304,6 +304,7 @@ theorem addBasepointEpsilonClassEquiv_epsilonClass_zero (x : H.Generator) :
 
 /-- The generator `(x, k)` of the diagram with an added basepoint lies in the class corresponding
 to `c` exactly when `x` lies in `c`. -/
+@[simp]
 theorem epsilonClass_addBasepointGenerator_eq_addBasepointEpsilonClassEquiv_iff {x : H.Generator}
     {k : Fin 2} {c : H.EpsilonClass} :
     (H.addBasepoint r₀).epsilonClass (H.addBasepointGenerator r₀ x k) =
