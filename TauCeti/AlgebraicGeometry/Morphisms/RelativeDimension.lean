@@ -71,9 +71,8 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.of_isPullback`: stability under base change of
   morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_subsingleton`: over a base with at most one
-  point, the condition bounds the Krull dimension of the source. Over a field
-  (`TauCeti.AlgebraicGeometry.relativeDimensionLE_iff_of_field`) it hence bounds
-  the coheight of every point
+  point, the condition bounds the Krull dimension of the source. Over a field it hence bounds the
+  coheight of every point
   (`TauCeti.AlgebraicGeometry.coheight_le_of_relativeDimensionLE_of_field`).
 * `TauCeti.AlgebraicGeometry.relativeDimensionLE_SpecMap_iff`: for `Spec S ⟶ Spec R`, the
   condition bounds the Krull dimensions of the fibre rings `κ(p) ⊗[R] S`.
@@ -427,19 +426,12 @@ theorem relativeDimensionLE_iff_of_subsingleton {S : Scheme.{u}} [Subsingleton S
   · exact (topologicalKrullDim_eq_bot_iff.mpr hX).trans_le bot_le
   · exact topologicalKrullDim_fiber_of_subsingleton f (f x) ▸ h.topologicalKrullDim_fiber_le (f x)
 
-/-- A scheme over a field has relative dimension at most `d` over it if and only if its Krull
-dimension is at most `d`. This is the case `S = Spec K` of
-`relativeDimensionLE_iff_of_subsingleton`. -/
-theorem relativeDimensionLE_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
-    RelativeDimensionLE d f ↔ topologicalKrullDim X ≤ d :=
-  relativeDimensionLE_iff_of_subsingleton f
-
 /-- Every point of a scheme of relative dimension at most `d` over a field has coheight at most
 `d`. -/
 theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
     (f : X ⟶ Spec (.of K)) [RelativeDimensionLE d f] (x : X) : Order.coheight x ≤ d := by
   exact_mod_cast (coheight_le_topologicalKrullDim x).trans
-    ((relativeDimensionLE_iff_of_field f).mp inferInstance)
+    ((relativeDimensionLE_iff_of_subsingleton f).mp inferInstance)
 
 /-- A codimension-one point of a scheme of dimension at most one over a field is closed. -/
 theorem CodimensionOnePoint.isClosed_singleton_of_relativeDimensionLE {K : Type u} [Field K]

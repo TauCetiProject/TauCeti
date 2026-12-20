@@ -256,7 +256,7 @@ theorem IsGloballyGenerated.isNef {a : LineBundleClass X} (h : a.IsGloballyGener
   have hL := isGloballyGenerated_mk_iff.mp h
   refine (isNef_iff k x _).mpr fun C _ _ _ i _ _ hdim ↦ ?_
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim.le
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hdim.le
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
     hdim.le
   obtain ⟨s, hs⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp (hL.pullback i) (genericPoint C)

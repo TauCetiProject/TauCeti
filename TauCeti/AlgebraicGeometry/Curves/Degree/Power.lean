@@ -53,7 +53,7 @@ namespace LineBundleClass
 theorem eulerDegree_pow_of_isIntegral (a : LineBundleClass X) (n : ℕ) :
     eulerDegree k (a ^ n) = n * eulerDegree k a := by
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+    ((relativeDimensionLE_iff_of_subsingleton (X ↘ Spec (.of k))).mp inferInstance)
   induction n with
   | zero => simp
   | succ n ih =>
@@ -67,7 +67,7 @@ curve over `k`. -/
 theorem eulerDegree_zpow_of_isIntegral (a : LineBundleClass X) (n : ℤ) :
     eulerDegree k (a ^ n) = n * eulerDegree k a := by
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+    ((relativeDimensionLE_iff_of_subsingleton (X ↘ Spec (.of k))).mp inferInstance)
   cases n with
   | ofNat n => simp
   | negSucc n =>

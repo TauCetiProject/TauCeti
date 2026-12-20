@@ -127,7 +127,7 @@ theorem finite_compl_regularLocus [IsNormalScheme M.total]
   have := isLocallyNoetherian_of_isOpenImmersion M.genericι
   have := IsNormalScheme.of_isOpenImmersion M.genericι
   have : IsRegular C := .of_isNormalScheme_of_topologicalKrullDim_le_one
-    ((AlgebraicGeometry.relativeDimensionLE_iff_of_field toK).mp inferInstance)
+    ((AlgebraicGeometry.relativeDimensionLE_iff_of_subsingleton toK).mp inferInstance)
   have : CompactSpace M.total := QuasiCompact.compactSpace_of_compactSpace M.toBase
   -- Cover the quasi-compact total space by finitely many affine opens.
   let 𝒰 := M.total.affineCover.finiteSubcover

@@ -95,7 +95,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf [IsIntegral I.subscheme
     classIntersectionNumber k X (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a =
       LineBundleClass.intersectionNumber k I.subschemeι a := by
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hdim
   have hinv := LineBundleClass.intersectionNumber_inv_of_isIntegral k I.subschemeι a
   simpa only [inv_inv, hinv, neg_neg] using
     classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k I hI hdim a⁻¹

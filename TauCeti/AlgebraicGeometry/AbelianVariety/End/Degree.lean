@@ -54,7 +54,7 @@ private theorem eulerDegree_pullback_mulBy (A : AbelianVariety K)
   have : RelativeDimensionLE 1 (A.toScheme ↘ Spec (.of K)) :=
     inferInstanceAs (RelativeDimensionLE 1 A.toOver.hom)
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one K
-    ((relativeDimensionLE_iff_of_field (A.toScheme ↘ Spec (.of K))).mp inferInstance)
+    ((relativeDimensionLE_iff_of_subsingleton (A.toScheme ↘ Spec (.of K))).mp inferInstance)
   have hu : pullback η[A.toOver].left c = 1 :=
     Subsingleton.elim (α := LineBundleClass (Spec (.of K))) _ _
   have : IsIso ι[A.toOver].left :=
@@ -82,7 +82,7 @@ theorem deg_mulBy_of_dim_eq_one_of_isAmple (A : AbelianVariety K) (hA : A.dim = 
   let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
   have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
   have : RelativeDimensionLE 1 A.toOver.hom :=
-    (relativeDimensionLE_iff_of_field A.toOver.hom).2 hA.le
+    (relativeDimensionLE_iff_of_subsingleton A.toOver.hom).2 hA.le
   have : RelativeDimensionLE 1 (A.toScheme ↘ Spec (.of K)) :=
     inferInstanceAs (RelativeDimensionLE 1 A.toOver.hom)
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one

@@ -148,7 +148,8 @@ theorem intersectionNumber_subschemeι_mul_of_isIntegral [IsIntegral I.subscheme
   -- On a proper integral scheme of dimension at most one, the structure sheaf has
   -- finite-dimensional cohomology and no `H²`, hence so do line bundles.
   have hdim : topologicalKrullDim I.subscheme ≤ 1 := by
-    exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) (I.subscheme ↘ Spec (.of k))).mp
+    exact_mod_cast
+      (relativeDimensionLE_iff_of_subsingleton (d := 1) (I.subscheme ↘ Spec (.of k))).mp
       inferInstance
   have (n : ℕ) :=
     Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hdim n

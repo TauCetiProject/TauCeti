@@ -94,7 +94,7 @@ private theorem classIntersectionNumber_eq_intersectionNumber
       LineBundleClass.intersectionNumber k J.subschemeι
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJdim
   have h := (classIntersectionNumber_comm _ _).trans
     (classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k J hJ hJdim
       (LineBundleClass.mk hI.toInvertibleSheaf))
@@ -115,7 +115,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finrank_comap_subsch
         (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ =
       ((I.comap J.subschemeι).subscheme ↘ Spec (.of k)).finrank s := by
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJdim
   rw [classIntersectionNumber_eq_intersectionNumber k hI hJ hJdim hIJ, over_eq_subschemeι_comp]
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf k _ hI hIJ s
 
@@ -134,7 +134,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_residueDegree
         (Module.length (X.presheaf.stalk x)
           (X.presheaf.stalk x ⧸ (I.stalkIdeal x ⊔ J.stalkIdeal x))).toNat := by
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJdim
   have hf (y : J.subscheme) : (J.subscheme ↘ Spec (.of k)).residueDegree y =
       (X ↘ Spec (.of k)).residueDegree (J.subschemeι y) := by
     rw [over_eq_subschemeι_comp, Scheme.Hom.residueDegree_comp,
@@ -213,7 +213,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pos_iff_support_inter_n
       (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ ↔
         ((I.support : Set X) ∩ (J.support : Set X)).Nonempty := by
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJdim
   rw [classIntersectionNumber_eq_intersectionNumber k hI hJ hJdim hIJ,
     LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_pos_iff k _ hI hIJ]
   exact Set.nonempty_preimage_iff.trans (by rw [J.range_subschemeι])

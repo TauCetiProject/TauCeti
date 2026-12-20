@@ -115,7 +115,7 @@ theorem classIntersectionNumber_pointBlowup
   have : E[p].subscheme.IsProjectiveOver k :=
     Scheme.IsProjectiveOver.of_isClosedImmersion k E[p].subschemeι
   have : RelativeDimensionLE 1 (E[p].subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdimE
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hdimE
   have hΓ := isIso_app_blowupToBase_vanishingIdeal_closure_singleton hp hdim
   have hR := isZero_higherDirectImage_blowupToBase_vanishingIdeal_closure_singleton hp hdim
   have hi : I[p] = vanishingIdeal ⟨closure {p}, isClosed_closure⟩ := by

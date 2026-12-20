@@ -236,7 +236,7 @@ theorem IsEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf_of_smooth
   have hdim := hcurve.topologicalKrullDim_eq_one
   have := finiteDimensional_cohomology_one_trivial_of_isProper k hdim
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (by exact_mod_cast hdim.le)
+    (relativeDimensionLE_iff_of_subsingleton _).mpr (by exact_mod_cast hdim.le)
   -- Over a field every effective Cartier divisor is relative, hence finite over `k`.
   have : IsFinite (I.subschemeι ≫ X ↘ Spec (.of k)) := hI.isFinite_subschemeι_comp
   have := InvertibleSheaf.finiteDimensional_cohomology_zero k

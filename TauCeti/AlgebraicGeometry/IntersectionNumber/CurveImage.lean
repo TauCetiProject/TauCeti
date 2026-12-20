@@ -67,7 +67,8 @@ theorem intersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsCurveOv
       comp_over]⟩
   have : IsFinite i.toImage := i.toImage.isFinite_of_isDominant_of_isCurveOver (k := k)
   have : RelativeDimensionLE 1 (i.image ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+    (relativeDimensionLE_iff_of_subsingleton _).mpr
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
   simpa only [intersectionNumber_pullback, Category.id_comp] using
     intersectionNumber_pullback_of_isDominant k i.toImage i.imageι i
       (ι' := 𝟙 C) (by simp) a
@@ -138,7 +139,7 @@ theorem intersectionNumber_pullback_eq_residueDegree_mul (f : Y ⟶ X) [f.IsOver
   have : J.subscheme.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hJ⟩
   have : IsFinite g := g.isFinite_of_isDominant_of_isCurveOver (k := k)
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJ.le
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJ.le
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
     (X := I.subscheme) hI.le
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k

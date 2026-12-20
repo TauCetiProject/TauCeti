@@ -106,7 +106,8 @@ theorem numericallyTrivial_iff_intersectionNumber_eq_zero [IsProper y] :
     ⟨fun C _ _ i hi ↦ (h C i hi).ge, fun C _ _ i hi ↦ ?_⟩⟩
   -- in both directions, `(a⁻¹ · C) = -(a · C)` on the proper integral curve `C`
   all_goals have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+    (relativeDimensionLE_iff_of_subsingleton _).mpr
+      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
   · have h'' := h' C i hi
     rw [intersectionNumber_inv_of_isIntegral] at h''
     exact le_antisymm (neg_nonneg.mp h'') (h C i hi)
@@ -140,7 +141,7 @@ theorem isNef_pullback_iff_of_surjective [IsSeparated y] [LocallyOfFiniteType y]
   let p := I.subschemeι ≫ r
   have : IsFinite p := p.isFinite_of_isDominant_of_isCurveOver (k := k)
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hdim.le
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hdim.le
   have hdeg : 0 < p.toRationalMap.topologicalDegree :=
     (Scheme.RationalMap.topologicalDegree_pos_iff k p.toRationalMap).2
       ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans hdim.symm)

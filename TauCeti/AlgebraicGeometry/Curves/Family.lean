@@ -132,7 +132,7 @@ end FamilyOfCurves
 Krull dimension at most one. -/
 theorem familyOfCurves_iff_of_field {K : Type u} [Field K] (f : X ⟶ Spec (.of K)) :
     FamilyOfCurves f ↔ IsProper f ∧ topologicalKrullDim X ≤ 1 := by
-  have hdim := relativeDimensionLE_iff_of_field (d := 1) f
+  have hdim := relativeDimensionLE_iff_of_subsingleton (d := 1) f
   rw [Nat.cast_one] at hdim
   rw [familyOfCurves_iff, ← hdim, LocallyOfFinitePresentation.iff_locallyOfFiniteType]
   refine ⟨fun h ↦ ⟨h.1, h.2.2.2⟩, fun h ↦ ⟨h.1, inferInstance, h.1.toLocallyOfFiniteType, h.2⟩⟩

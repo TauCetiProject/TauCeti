@@ -36,7 +36,8 @@ theorem finrank_eq_weight_multiplicities {I : X.IdealSheafData} (hI : I.IsEffect
       Finsupp.weight (fun x : CodimensionOnePoint X ↦ f.residueDegree x) (multiplicities f hI) := by
   have : IsFinite (I.subschemeι ≫ f) :=
     hI.isFinite_subschemeι_comp_of_relativeDimensionLE_one f
-  have hdim := (relativeDimensionLE_iff_of_field f).mp (inferInstance : RelativeDimensionLE 1 f)
+  have hdim :=
+    (relativeDimensionLE_iff_of_subsingleton f).mp (inferInstance : RelativeDimensionLE 1 f)
   rw [Scheme.Hom.finrank_comp_eq_finsum_of_isClosedImmersion, Scheme.IdealSheafData.ker_subschemeι]
   rw [← TauCeti.finsum_comp_eq_of_injective (g := Subtype.val (p := fun x : X ↦ coheight x = 1))
     Subtype.val_injective _ (fun x hx ↦ by

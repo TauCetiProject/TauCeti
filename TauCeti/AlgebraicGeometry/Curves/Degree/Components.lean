@@ -63,7 +63,7 @@ theorem isAmple_iff_intersectionNumber_pos_of_topologicalKrullDim_le_one [X.IsPr
     have : IsIntegral J.subscheme :=
       Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal Z.property.1
     have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-      (relativeDimensionLE_iff_of_field _).mpr hdim
+      (relativeDimensionLE_iff_of_subsingleton _).mpr hdim
     refine isAmple_of_eulerDegree_pos k ?_
     rw [← intersectionNumber_def]
     exact ha J.subscheme J.subschemeι (J.over_eq_subschemeι_comp (S := Spec (.of k)))

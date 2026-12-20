@@ -220,7 +220,7 @@ instance relativeDimensionLE_toBase {d : ℕ} (M : Model R K C toK)
   rw [AlgebraicGeometry.relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le,
     ← M.range_genericι_eq_preimage_genericPoint,
     AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion]
-  exact (AlgebraicGeometry.relativeDimensionLE_iff_of_field toK).mp inferInstance
+  exact (AlgebraicGeometry.relativeDimensionLE_iff_of_subsingleton toK).mp inferInstance
 
 /-- Over an open `U` of the total space of a model, the fibre of `Γ(U)` over the closed point of
 `Spec R` is the special fibre `Γ(U) ⧸ π Γ(U)`, for a uniformizer `π` of `R`. -/

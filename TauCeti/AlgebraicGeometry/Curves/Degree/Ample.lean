@@ -69,7 +69,7 @@ may be singular, and `k` is arbitrary. -/
 theorem IsAmple.eulerDegree_pos [Nontrivial X] {a : LineBundleClass X} (ha : a.IsAmple) :
     0 < eulerDegree k a := by
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
+    ((relativeDimensionLE_iff_of_subsingleton (X ↘ Spec (.of k))).mp inferInstance)
   obtain ⟨x⟩ := (inferInstance : Nonempty X)
   obtain ⟨n, -, L, hL, s, hx, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
   have hs₀ : s ≠ 0 := by

@@ -58,7 +58,7 @@ theorem relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton {d : ℕ}
     TauCeti.AlgebraicGeometry.RelativeDimensionLE d
       ((vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subscheme ↘
         Spec (.of (ResidueField R))) := by
-  rw [relativeDimensionLE_iff_of_field,
+  rw [relativeDimensionLE_iff_of_subsingleton,
     ← topologicalKrullDim_range_of_isPreimmersion
       (vanishingIdeal ⟨closure {η}, isClosed_closure⟩).subschemeι,
     IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]

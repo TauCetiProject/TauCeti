@@ -102,7 +102,7 @@ theorem classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of
   -- The intersection `C ∩ D`, cut out by `K` on `D`, is finite over `k`.
   let K := I.comap J.subschemeι
   have : RelativeDimensionLE 1 (J.subscheme ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr hJdim
+    (relativeDimensionLE_iff_of_subsingleton _).mpr hJdim
   have : IsFinite (K.subschemeι ≫ J.subscheme ↘ Spec (.of k)) := hIJ.isFinite_subschemeι_comp
   -- The inverse images of `C` and `D` meet properly in `f⁻¹ (C ∩ D)`, cut out by `K.comap g`, and
   -- `f⁻¹ D` has dimension at most one.
