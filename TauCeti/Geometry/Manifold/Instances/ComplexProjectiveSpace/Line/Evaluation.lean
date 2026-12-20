@@ -160,18 +160,6 @@ theorem existsUnique_pointedLineEval_mem {φ : Dual ℂ (Fin (n + 1 + 1) → ℂ
 
 /-! ### Three-pointed lines in the compact manifold -/
 
-/-- There are three-pointed lines: the linear map `ℂ² → ℂⁿ⁺²` onto the first two coordinates is
-injective. -/
-private theorem nonempty_markedLineSpace : (markedLineSpace ℂ (n + 1)).Nonempty := by
-  set A := Fintype.linearCombination ℂ fun i : Fin 2 ↦
-    Pi.basisFun ℂ (Fin (n + 2)) (Fin.castLE (by omega) i)
-  have hA : Injective A :=
-    ((Pi.basisFun ℂ (Fin (n + 2))).linearIndependent.comp _
-      (Fin.castLE_injective _)).fintypeLinearCombination_injective
-  have hv : (markedLineCoords ℂ (n + 1)).symm A ≠ 0 :=
-    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.ne_zero_of_injective hA)
-  exact ⟨_, (mk_mem_markedLineSpace_iff hv).2 (by rwa [LinearEquiv.apply_symm_apply])⟩
-
 open scoped Classical in
 variable (n) in
 /-- **A point of `ℙ²ⁿ⁺³` read in the compact manifold of pointed lines.** A three-pointed line goes
@@ -343,32 +331,23 @@ theorem comap_mfderiv_pointedLineEval_eq_bot (hpq : p ≠ q)
           (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
           (pointedLineEval n) x).toLinearMap = ⊥ := by
   obtain ⟨v₀, hv₀, h₀, -, -⟩ := exists_eq_markedLineLift hpq hp hq hx
-  have hquot := (LinearMap.quotientComapProdBotEquivOfSupEqTop _
-    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
-      (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
-      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-        (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
-        (pointedLineEval n) x))
-    (range_mfderiv_pointedLineEval_sup_eq_top hpq hp hq hx)).finrank_eq
+  have hsup := range_mfderiv_pointedLineEval_sup_eq_top hpq hp hq hx
   rw [mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
   -- The normal space has the dimension `2 n + 3` of the space of marked lines, which is also the
-  -- dimension of the compact manifold, so the quotient is by the zero subspace.
+  -- dimension of the compact manifold, so only zero is sent into `T_h H × 0 × 0`.
   have hnormal := (markedLineEvalNormalEquiv (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀
     h₀).finrank_eq
-  have hsum := Submodule.finrank_quotient_add_finrank ((((LinearMap.ker φ).map
-    (mfderivMk (markedLine φ p.rep q.rep (Pi.single 1 1))).toLinearMap).prod ⊥).comap
-    (ContinuousLinearMap.toLinearMap (R := ℂ) (S := ℂ)
-      (M := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-      (M₂ := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ))
-      (mfderiv 𝓘(ℂ, Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
-        (𝓘(ℂ, Fin (n + 1) → ℂ).prod (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ)))
-        (pointedLineEval n) x)))
-  rw [hquot, ← hnormal, finrank_fin_fun, finrank_fin_fun] at hsum
-  have hbot (S : Submodule ℂ (Fin (2 * n + Fintype.card (Fin 3)) → ℂ))
-      (hS : 2 * (n + 1) + 1 + finrank ℂ S = 2 * n + Fintype.card (Fin 3)) : S = ⊥ :=
-    Submodule.finrank_eq_zero.1 (by simp only [Fintype.card_fin] at hS; omega)
-  exact hbot _ hsum
+  rw [Module.finrank_prod] at hnormal
+  refine eq_bot_iff.2 fun X hX ↦ (Submodule.mem_bot ℂ).2
+    (Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (K := ℂ)
+      (V := Fin (2 * n + Fintype.card (Fin 3)) → ℂ)
+      (N := (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ) × (Fin (n + 1) → ℂ)) (W := ⊤) ?_ ?_
+      Submodule.mem_top (Submodule.mem_comap.1 hX))
+  · rw [LinearMap.range_eq_map] at hsup
+    exact hsup
+  rw [finrank_top, Submodule.finrank_quotient_prod, (quotEquivOfEqBot ⊥ rfl).finrank_eq, ← hnormal,
+    finrank_fin_fun, finrank_fin_fun, Fintype.card_fin]
+  ring
 
 /-- **The normal derivative of the evaluation of the compact manifold of pointed lines.** At the
 point `x` of the compact manifold that the evaluation sends to `H × {p} × {q}`, for a hyperplane

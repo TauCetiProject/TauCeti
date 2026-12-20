@@ -70,6 +70,7 @@ constructed here, and orientations are not treated.
 ## Main declarations
 
 * `TauCeti.markedLineSpace`: the space of lines with three distinct marked points.
+* `TauCeti.nonempty_markedLineSpace`: there are such lines in `ℙⁿ⁺¹`.
 * `TauCeti.markedLineEval`: the evaluation at the three marked points.
 * `TauCeti.injOn_markedLineEval`: the evaluation is injective on the space of marked lines.
 * `TauCeti.contMDiffOn_markedLineEval`, `TauCeti.mfderiv_markedLineEval_mfderivMk`: its smoothness
@@ -123,6 +124,18 @@ theorem mk_mem_markedLineSpace_iff {v : Fin (2 * n + 1 + 1) → 𝕜} (hv : v �
   rw [mem_markedLineSpace_iff, ← ha, Units.smul_def, map_smul]
   exact ⟨fun h x y hxy ↦ h (by simp [hxy]),
     fun h x y hxy ↦ h (smul_right_injective _ a.ne_zero (by simpa using hxy))⟩
+
+/-- **There are three-pointed lines** of `ℙⁿ⁺¹`: the linear map `𝕜² → 𝕜ⁿ⁺²` onto the first two
+coordinates is injective. -/
+theorem nonempty_markedLineSpace : (markedLineSpace 𝕜 (n + 1)).Nonempty := by
+  set A := Fintype.linearCombination 𝕜 fun i : Fin 2 ↦
+    Pi.basisFun 𝕜 (Fin (n + 2)) (Fin.castLE (by omega) i)
+  have hA : Injective A :=
+    ((Pi.basisFun 𝕜 (Fin (n + 2))).linearIndependent.comp _
+      (Fin.castLE_injective _)).fintypeLinearCombination_injective
+  have hv : (markedLineCoords 𝕜 (n + 1)).symm A ≠ 0 :=
+    (LinearEquiv.map_ne_zero_iff _).2 (LinearMap.ne_zero_of_injective hA)
+  exact ⟨_, (mk_mem_markedLineSpace_iff hv).2 (by rwa [LinearEquiv.apply_symm_apply])⟩
 
 /-- Over a complete field, **the space of three-pointed lines is open** in `ℙ²ⁿ⁺¹`, so it is a
 manifold of dimension `2 n + 1`. -/
