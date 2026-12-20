@@ -56,6 +56,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `ConvexOn.map_average_le_of_monotoneOn_Ici`: for `g` almost everywhere at least `a` over a
   finite nonzero measure, `Φ (⨍ g) ≤ ⨍ Φ ∘ g` when `Φ` is convex and monotone on `[a, ∞)` and
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
+* `TauCeti.enorm_inv_measureReal`: `‖(μ.real s)⁻¹‖ₑ = (μ s)⁻¹` for `μ s ≠ 0`, the normalizing
+  factor of an average in extended norm.
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
 * `TauCeti.measure_mul_enorm_setAverage_rpow_le`: the measure form of Hölder's bound,
@@ -230,6 +232,11 @@ section Holder
 variable {α F : Type*} [MeasurableSpace α] {mu : Measure α} [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : α → F} {p : ℝ≥0∞} {s : Set α}
 
+/-- The extended norm of the reciprocal real measure of a set of nonzero measure is the reciprocal
+of its measure. This also holds for a set of infinite measure, where both sides vanish. -/
+theorem enorm_inv_measureReal (hs : mu s ≠ 0) : ‖(mu.real s)⁻¹‖ₑ = (mu s)⁻¹ := by
+  rw [measureReal_def, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 hs)]
+
 /-- **Hölder's bound on an average**, in `∫⁻` form: the `q`-th power of the average of `f` over a
 set `s` is at most `(μ s)⁻¹` times the integral of `‖f‖ ^ q` over `s`.
 The single factor `(μ s)⁻¹` is what survives after the `q`-th power of the normalization
@@ -246,13 +253,11 @@ theorem enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
   -- Jensen's inequality for the integral over `s`, normalized by `μ s`.
   have hJ := enorm_integral_rpow_le_measure_univ_rpow_mul (μ := mu.restrict s) f hq
   rw [Measure.restrict_apply_univ] at hJ
-  have hnorm : ‖(mu.real s)⁻¹‖ₑ = (mu s)⁻¹ := by
-    rw [eNorm_inv (by simp [measureReal_def, ENNReal.toReal_eq_zero_iff, hs0, hs]),
-      Real.eNorm_of_nonneg measureReal_nonneg, measureReal_def, ENNReal.ofReal_toReal hs]
   have hexp : -q + (q - 1) = (-1 : ℝ) := by ring
   calc ‖⨍ y in s, f y ∂mu‖ₑ ^ q
       = (mu s)⁻¹ ^ q * ‖∫ y in s, f y ∂mu‖ₑ ^ q := by
-        rw [setAverage_eq, eNorm_smul, hnorm, ENNReal.mul_rpow_of_nonneg _ _ hq0.le]
+        rw [setAverage_eq, eNorm_smul, enorm_inv_measureReal hs0,
+          ENNReal.mul_rpow_of_nonneg _ _ hq0.le]
     _ ≤ (mu s)⁻¹ ^ q * (mu s ^ (q - 1) * ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu) := mul_le_mul' le_rfl hJ
     _ = (mu s)⁻¹ * ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
         rw [← mul_assoc, ENNReal.inv_rpow, ← ENNReal.rpow_neg, ← ENNReal.rpow_add _ _ hs0 hs,
