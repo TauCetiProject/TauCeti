@@ -49,6 +49,24 @@ instance (σ : ℝ) : IsMarkovKernel (gaussianLocationKernel E σ) := by
   rw [gaussianLocationKernel]
   exact Kernel.IsMarkovKernel.map _ (by fun_prop)
 
+/-- The sign of the noise level does not matter, since the standard Gaussian law is symmetric. -/
+@[simp]
+theorem gaussianLocationKernel_neg (σ : ℝ) :
+    gaussianLocationKernel E (-σ) = gaussianLocationKernel E σ := by
+  refine Kernel.ext fun θ ↦ ?_
+  rw [gaussianLocationKernel_apply, gaussianLocationKernel_apply]
+  conv_lhs => rw [← stdGaussian_map (LinearIsometryEquiv.neg ℝ (E := E)),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  ext z
+  simp
+
+/-- The Gaussian location experiment depends on the noise level only through its absolute value. -/
+@[simp]
+theorem gaussianLocationKernel_abs (σ : ℝ) :
+    gaussianLocationKernel E |σ| = gaussianLocationKernel E σ := by
+  rcases abs_choice σ with h | h <;> simp [h]
+
 /-- On `EuclideanSpace ℝ ι`, the Gaussian location experiment at `θ` is the multivariate Gaussian
 law with mean `θ` and covariance matrix `σ² I`. -/
 theorem gaussianLocationKernel_eq_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]

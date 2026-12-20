@@ -29,6 +29,7 @@ are imported from `TauCeti.Statistics.HighDimensional.Toolkit.SparseVectors`.
 
 ## Main results
 
+* `TauCeti.integrable_norm_softThresholdVec_sub_sq`: the squared error is integrable.
 * `TauCeti.integral_norm_softThresholdVec_sub_sq`: the coordinatewise risk identity.
 * `TauCeti.softThreshold_vec_risk_le`: the identity together with the bound
   `σ² ∑ⱼ (e^{-λ²/2} + min (1 + λ², θⱼ² / σ²))`.
@@ -75,6 +76,34 @@ theorem continuous_softThresholdVec {l : ℝ} (hl : 0 ≤ l) :
 
 variable [Fintype ι]
 
+/-- The coordinate `j` of `Y ~ N(θ, σ² I)` has the law `N(θⱼ, σ²)`. -/
+private theorem map_apply_gaussianLocationKernel (σ : ℝ) (θ : EuclideanSpace ℝ ι) (j : ι) :
+    (gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ).map (fun y ↦ y j) =
+      gaussianReal (θ j) (σ ^ 2).toNNReal := by
+  classical
+  rw [gaussianLocationKernel_eq_multivariateGaussian,
+    (measurePreserving_eval_multivariateGaussian
+      (Matrix.PosSemidef.one.smul (sq_nonneg σ))).map_eq]
+  simp
+
+/-- The squared error of soft thresholding in one coordinate is integrable. -/
+private theorem integrable_softThreshold_apply_sub_sq (σ l : ℝ) (θ : EuclideanSpace ℝ ι) (j : ι) :
+    Integrable (fun y : EuclideanSpace ℝ ι ↦ (softThreshold l (y j) - θ j) ^ 2)
+      (gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ) := by
+  have h : Integrable (fun x ↦ (softThreshold l x - θ j) ^ 2)
+      ((gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ).map (fun y ↦ y j)) := by
+    rw [map_apply_gaussianLocationKernel]
+    simpa using integrable_softThreshold_add_sub_sq l 0 (θ j) (θ j) _
+  exact h.comp_measurable (by fun_prop)
+
+/-- The squared error of vector soft thresholding is integrable under `N(θ, σ² I)`, at every
+threshold. -/
+theorem integrable_norm_softThresholdVec_sub_sq (σ l : ℝ) (θ : EuclideanSpace ℝ ι) :
+    Integrable (fun y ↦ ‖softThresholdVec l y - θ‖ ^ 2)
+      (gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ) := by
+  simp_rw [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, softThresholdVec_apply]
+  exact integrable_finsetSum _ fun j _ ↦ integrable_softThreshold_apply_sub_sq σ l θ j
+
 /-- **The risk of vector soft thresholding**: for `σ ≥ 0`, thresholding `Y ~ N(θ, σ² I)` at level
 `σ l` has mean squared error `σ² ∑ⱼ r(l, θⱼ / σ)`, by the scaling of the one-coordinate risk. -/
 theorem integral_norm_softThresholdVec_sub_sq {σ : ℝ} (hσ : 0 ≤ σ) (l : ℝ)
@@ -82,25 +111,10 @@ theorem integral_norm_softThresholdVec_sub_sq {σ : ℝ} (hσ : 0 ≤ σ) (l : �
     ∫ y, ‖softThresholdVec (σ * l) y - θ‖ ^ 2
         ∂(gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ) =
       σ ^ 2 * ∑ j, softThresholdRisk l (θ j / σ) := by
-  classical
-  set μ := gaussianLocationKernel (EuclideanSpace ℝ ι) σ θ
-  have hμ : μ = multivariateGaussian θ (σ ^ 2 • 1) :=
-    gaussianLocationKernel_eq_multivariateGaussian σ θ
-  have hcoord (j : ι) : μ.map (fun y ↦ y j) = gaussianReal (θ j) (σ ^ 2).toNNReal := by
-    rw [hμ,
-      (measurePreserving_eval_multivariateGaussian
-        (Matrix.PosSemidef.one.smul (sq_nonneg σ))).map_eq]
-    simp
-  have hint (j : ι) :
-      Integrable (fun y : EuclideanSpace ℝ ι ↦ (softThreshold (σ * l) (y j) - θ j) ^ 2) μ := by
-    have h : Integrable (fun x ↦ (softThreshold (σ * l) x - θ j) ^ 2) (μ.map (fun y ↦ y j)) := by
-      rw [hcoord]
-      simpa using integrable_softThreshold_add_sub_sq (σ * l) 0 (θ j) (θ j) _
-    exact h.comp_measurable (by fun_prop)
   simp_rw [EuclideanSpace.real_norm_sq_eq, PiLp.sub_apply, softThresholdVec_apply]
-  rw [integral_finsetSum _ fun j _ ↦ hint j, Finset.mul_sum]
+  rw [integral_finsetSum _ fun j _ ↦ integrable_softThreshold_apply_sub_sq σ _ θ j, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← integral_softThreshold_sub_sq_gaussianReal hσ, ← hcoord j,
+  rw [← integral_softThreshold_sub_sq_gaussianReal hσ, ← map_apply_gaussianLocationKernel σ θ j,
     integral_map (by fun_prop) (by fun_prop)]
 
 /-- **The risk of vector soft thresholding, scaled vector form**: for `σ ≥ 0` and `l ≥ 0`, the
