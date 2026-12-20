@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 
 /-!
@@ -77,7 +78,7 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 * `TauCeti.PadicAlgCl.exists_residue_smul_eq_pow_and_geometricArtinMapAt_eq_inv`,
   `TauCeti.PadicAlgCl.exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq`: `Art_A` sends a
   uniformizer to the class of an inverse Frobenius element at `A`, and a unit of the valuation
-  ring of `K_v` (that is, `v(u) = 1`) into `I_A`.
+  ring of `K_v` (that is, `v(u) = 1`) to the class of an element of `I_A`.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
 
@@ -85,7 +86,10 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 The construction is the counterpart, for the decomposition groups of `Mathlib`'s valuation subrings
 and Tau Ceti's geometric local Artin map, of `New.artinAt` and
-`New.IsPlaceOver.denseRange_localArtin` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
+`New.IsPlaceOver.denseRange_localArtin`, and the Frobenius and inertia results are those of
+`New.IsPlaceOver.exists_isFrob_localArtin_eq_inv` and
+`New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, in
+`grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
 `TauCeti.PadicAlgCl.decompositionSubgroupEquiv` and `AlgEquiv.restrictScalarsAutCongr`; the proofs
@@ -223,10 +227,9 @@ private theorem isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup K
   refine isFrob_of_smul_rootOfUnity (inertiaDegree_pos (K := ℚ_[p]) (L := Kᵥ)).ne' hn
     fun m ζ hm hζ ↦ ?_
   rw [← hq] at hζ
-  have h1 : 1 ≤ Nat.card 𝓀[Kᵥ] ^ m := Nat.one_le_pow _ _ Nat.card_pos
   have hx : (algebraicClosureEquiv K e).symm ζ ^ Nat.card 𝓀[Kᵥ] ^ m =
       (algebraicClosureEquiv K e).symm ζ := by
-    rw [← map_pow, ← Nat.sub_add_cancel h1, pow_succ, hζ, one_mul]
+    rw [← map_pow, TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m Nat.card_pos.ne') hζ]
   rw [AlgEquiv.smul_def]
   refine (AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ ζ).trans ?_
   rw [hτ _ m hm hx, map_pow, AlgEquiv.apply_symm_apply]
