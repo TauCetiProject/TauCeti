@@ -570,12 +570,12 @@ theorem coneChartMap_comp (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i'
 
 /-- A cone chart map lies over `Spec R`. -/
 @[reassoc (attr := simp)]
-theorem coneChartMap_comp_specMap_algebraMap (hi : IsIntegralLattice i)
+theorem coneChartMap_comp_specAlgebraMap (hi : IsIntegralLattice i)
     (hi' : IsIntegralLattice i') (f : N →+ N') (g : V →ₗ[ℝ] V')
     (hfg : ∀ n, g (i n) = i' (f n)) (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
     coneChartMap R hi hi' f g hfg hστ ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi' τ))) =
-      Spec.map (CommRingCat.ofHom (algebraMap R (affineChartRing R hi σ))) := by
+        Spec.algebraMap R (affineChartRing R hi' τ) =
+      Spec.algebraMap R (affineChartRing R hi σ) := by
   exact Spec.map_algHom_comp_map_algebraMap (coneChartRingMap R hi hi' f g hfg hστ)
 
 /-- Face chart morphisms are the special case of `coneChartMap` for the identity lattice map. -/
@@ -593,12 +593,10 @@ theorem specAlgebraMap_affineChartRing_comp_coneChartMap (S : Type u) [CommRing 
     (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i')
     (f : N →+ N') (g : V →ₗ[ℝ] V') (hfg : ∀ n, g (i n) = i' (f n))
     (hστ : Set.MapsTo g (σ : Set V) (τ : Set V')) :
-    Spec.map (CommRingCat.ofHom
-        (algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ))) ≫
+    Spec.algebraMap (affineChartRing R hi σ) (affineChartRing S hi σ) ≫
         coneChartMap R hi hi' f g hfg hστ =
       coneChartMap S hi hi' f g hfg hστ ≫
-        Spec.map (CommRingCat.ofHom
-          (algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ))) := by
+        Spec.algebraMap (affineChartRing R hi' τ) (affineChartRing S hi' τ) := by
   rw [coneChartMap, coneChartMap, ← Spec.map_comp, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
   exact congrArg (fun h ↦ Spec.map (CommRingCat.ofHom h))

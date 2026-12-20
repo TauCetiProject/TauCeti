@@ -151,7 +151,7 @@ theorem schemeMap_comp_finiteFanSchemeToSpec (f : FanHom Φ Ψ) (R : Type u) [Co
   refine Φ.finiteFanScheme_hom_ext R fun σ ↦ ?_
   rw [f.affineChartι_comp_schemeMap_assoc R σ,
     Ψ.affineChartι_finiteFanSchemeToSpec R, Φ.affineChartι_finiteFanSchemeToSpec R,
-    affineChartMap, coneChartMap_comp_specMap_algebraMap]
+    affineChartMap, coneChartMap_comp_specAlgebraMap]
 
 /-- `f.schemeMap R` is a morphism over `Spec R`. -/
 instance isOver_schemeMap (f : FanHom Φ Ψ) (R : Type u) [CommRing R] :

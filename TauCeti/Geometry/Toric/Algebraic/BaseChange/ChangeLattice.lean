@@ -41,10 +41,10 @@ fan, by contrast, gives a proper morphism that need not be finite; it is not of 
   `N'` is the inverse image of its chart for `N` in the chart of the cone for `N'`.
 * `TauCeti.Toric.Fan.changeLattice`: the same finite fan, for the lattice `N'`.
 * `TauCeti.Toric.Fan.changeLatticeHom`: the fan morphism induced by a change of lattice.
-* `TauCeti.Toric.Fan.changeLatticeMap`: the glued morphism `X(Φ.changeLattice)_R ⟶ X(Φ)_R`.
-* `TauCeti.Toric.Fan.isPullback_affineChartι_changeLatticeMap`: the chart of a cone for `N'`
+* `TauCeti.Toric.Fan.affineChartι_comp_schemeMap_changeLatticeHom`: the induced map on charts.
+* `TauCeti.Toric.Fan.isPullback_affineChartι_schemeMap_changeLatticeHom`: the chart for `N'`
   is the inverse image of its chart for `N`.
-* `TauCeti.Toric.Fan.isFinite_changeLatticeMap`: the glued morphism is finite over every `R`.
+* `TauCeti.Toric.Fan.isFinite_schemeMap_changeLatticeHom`: the induced morphism is finite.
 
 ## References
 
@@ -203,24 +203,28 @@ def changeLatticeHom : FanHom (Φ.changeLattice hi' hf) Φ where
   map_lattice := hf
   map_cone σ hσ := ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 hσ, (PointedCone.map_id σ).le⟩
 
-variable (R : Type u) [CommRing R]
+/-- The lattice map of the fan morphism is the given compatible map. -/
+@[simp] theorem changeLatticeHom_latticeMap : (Φ.changeLatticeHom hi' hf).latticeMap = f := (rfl)
 
-/-- The morphism of toric schemes `X(Φ.changeLattice)_R ⟶ X(Φ)_R` of a change of lattice: on the
-affine chart of each cone, it is the chart morphism `Spec R[σ^∨ ∩ M'] ⟶ Spec R[σ^∨ ∩ M]` induced
-by restricting characters. -/
-noncomputable abbrev changeLatticeMap :
-    (Φ.changeLattice hi' hf).finiteFanScheme R ⟶ Φ.finiteFanScheme R :=
-  (Φ.changeLatticeHom hi' hf).schemeMap R
+/-- The real-linear map of the fan morphism is the identity. -/
+@[simp] theorem changeLatticeHom_realMap :
+    (Φ.changeLatticeHom hi' hf).realMap = LinearMap.id := (rfl)
+
+variable (R : Type u) [CommRing R]
 
 /-- On each affine chart, the morphism of a change of lattice is the chart morphism followed by
 the inclusion of the chart. -/
 @[reassoc]
-theorem affineChartι_changeLatticeMap (σ : (Φ.changeLattice hi' hf).cones) :
-    (Φ.changeLattice hi' hf).affineChartι R σ ≫ Φ.changeLatticeMap hi' hf R =
+theorem affineChartι_comp_schemeMap_changeLatticeHom (σ : (Φ.changeLattice hi' hf).cones) :
+    (Φ.changeLattice hi' hf).affineChartι R σ ≫ (Φ.changeLatticeHom hi' hf).schemeMap R =
       coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)) ≫
-        Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩ :=
-  (Φ.changeLatticeHom hi' hf).affineChartι_comp_schemeMap_of_mapsTo R σ
-    ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩ (Set.mapsTo_id _)
+        Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩ := by
+  have hσ : Set.MapsTo (Φ.changeLatticeHom hi' hf).realMap (σ : Set V) (σ : Set V) := by
+    rw [changeLatticeHom_realMap]
+    exact Set.mapsTo_id _
+  simpa only [changeLatticeHom_latticeMap, changeLatticeHom_realMap] using
+    (Φ.changeLatticeHom hi' hf).affineChartι_comp_schemeMap_of_mapsTo R σ
+      ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩ hσ
 
 /-- The toric scheme for `N'` is glued relative to the affine chart cover of the toric scheme
 for `N`: its charts map to the charts for `N` by the chart morphisms of the change of lattice,
@@ -238,29 +242,31 @@ private noncomputable def changeLatticeRelativeGluingData :
     isPullback_faceAffineChartMap_coneChartMap R Φ.lattice hi' hf
       (Φ.isToricCone σ.property).rational (Φ.isFaceOf_of_le σ.property τ.property (leOfHom g))
 
-private theorem changeLatticeMap_eq_toBase :
-    Φ.changeLatticeMap hi' hf R = (Φ.changeLatticeRelativeGluingData hi' hf R).toBase := by
+private theorem schemeMap_changeLatticeHom_eq_toBase :
+    (Φ.changeLatticeHom hi' hf).schemeMap R =
+      (Φ.changeLatticeRelativeGluingData hi' hf R).toBase := by
   ext σ : 1
-  rw [affineChartι_changeLatticeMap]
+  rw [affineChartι_comp_schemeMap_changeLatticeHom]
   exact ((Φ.changeLatticeRelativeGluingData hi' hf R).ι_toBase σ).symm
 
 /-- The affine chart of a cone for `N'` is the inverse image of its affine chart for `N` under
 the morphism of a change of lattice. -/
-theorem isPullback_affineChartι_changeLatticeMap (σ : (Φ.changeLattice hi' hf).cones) :
+theorem isPullback_affineChartι_schemeMap_changeLatticeHom (σ : (Φ.changeLattice hi' hf).cones) :
     IsPullback (coneChartMap R hi' Φ.lattice f LinearMap.id hf (Set.mapsTo_id (σ : Set V)))
       ((Φ.changeLattice hi' hf).affineChartι R σ)
       (Φ.affineChartι R ⟨σ, (Φ.mem_changeLattice_cones hi' hf).1 σ.property⟩)
-      (Φ.changeLatticeMap hi' hf R) := by
-  rw [changeLatticeMap_eq_toBase]
+      ((Φ.changeLatticeHom hi' hf).schemeMap R) := by
+  rw [schemeMap_changeLatticeHom_eq_toBase]
   exact (Φ.changeLatticeRelativeGluingData hi' hf R).isPullback_natTrans_ι_toBase σ
 
 /-- **Finite toric morphism of a change of lattice.** For a finite fan `Φ` for `N` and a
 compatible map `N' →+ N` of integral lattices in the same real vector space, the morphism of
 toric schemes `X(Φ.changeLattice)_R ⟶ X(Φ)_R` is finite over every commutative ring `R`. -/
-instance isFinite_changeLatticeMap : IsFinite (Φ.changeLatticeMap hi' hf R) := by
+instance isFinite_schemeMap_changeLatticeHom :
+    IsFinite ((Φ.changeLatticeHom hi' hf).schemeMap R) := by
   exact Scheme.OpenCover.of_forall_isPullback (Φ.affineChartOpenCover R) @IsFinite
     fun (σ : Φ.cones) ↦ ⟨_, _, _,
-      (Φ.isPullback_affineChartι_changeLatticeMap hi' hf R ⟨σ, σ.property⟩).flip,
+      (Φ.isPullback_affineChartι_schemeMap_changeLatticeHom hi' hf R ⟨σ, σ.property⟩).flip,
       isFinite_coneChartMap_of_isLatticeRational R Φ.lattice hi' hf
         (Φ.isToricCone σ.property).rational⟩
 

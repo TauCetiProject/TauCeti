@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 
 
 /-!
-# Separatedness and quasi-compactness of toric schemes over arbitrary rings
+# Separatedness of toric schemes over arbitrary rings
 
 For any finite fan `Φ` and any commutative ring `R`, the toric scheme `Φ.finiteFanScheme R` is
-separated and quasi-compact over `Spec R`.
+separated over `Spec R`.
 
 Separatedness is checked on the canonical affine open cover by the cone charts `U_σ = Spec R[P_σ]`
 (`AlgebraicGeometry.IsSeparated.of_openCover`). Each chart is affine, hence separated over `Spec R`,
