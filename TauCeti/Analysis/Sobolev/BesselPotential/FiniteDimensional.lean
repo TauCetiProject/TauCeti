@@ -21,9 +21,9 @@ product, the two are still comparable: there are constants `C` such that
 `SchwartzMap.exists_toReal_eLpNorm_smul_fourier_le_norm_toBesselPotentialSpaceCLM`). Both follow by
 transporting `u` to a Euclidean space along a continuous linear equivalence, which commutes with
 the Fourier transform and acts boundedly on `H^s` and on the Fourier side
-(`SchwartzMap.toReal_eLpNorm_smul_fourier_postcompCLM_le`, for any complete values). Estimates
-proved on the Fourier side, such as those for quantizations of symbols with values in operators
-between projective tensor products, can so be read in the `H^s` norms.
+(`SchwartzMap.toReal_eLpNorm_smul_fourier_postcompCLM_le`). Estimates proved on the Fourier side,
+such as those for quantizations of symbols with values in operators between projective tensor
+products, can so be read in the `H^s` norms.
 -/
 
 public section
@@ -38,28 +38,6 @@ namespace SchwartzMap
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F] [CompleteSpace F]
-
-omit [FiniteDimensional ℂ F] in
-/-- Postcomposing with a continuous linear map `L` multiplies the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u` by
-at most `‖L‖`. The values need not be finite-dimensional. -/
-theorem toReal_eLpNorm_smul_fourier_postcompCLM_le {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℂ G] [CompleteSpace G] (s : ℝ) (L : F →L[ℂ] G) (u : 𝓢(E, F)) :
-    (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (u.postcompCLM L) ξ) 2
-        volume).toReal ≤
-      ‖L‖ * (eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume).toReal := by
-  have h : eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 (u.postcompCLM L) ξ) 2
-      volume ≤
-        ‖L‖₊ • eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume :=
-    eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
-      (memLp_one_add_norm_sq_rpow_smul_fourier s (u.postcompCLM L) 2
-        two_ne_zero).aestronglyMeasurable (.of_forall fun ξ ↦ by
-          rw [fourier_postcompCLM_apply, ← map_smul]
-          exact L.le_opNNNorm _) 2
-  have hne := (memLp_one_add_norm_sq_rpow_smul_fourier s u 2 two_ne_zero).eLpNorm_ne_top
-  refine (ENNReal.toReal_mono ?_ h).trans_eq ?_
-  · rw [ENNReal.smul_def, smul_eq_mul]
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top hne
-  · rw [ENNReal.toReal_smul, NNReal.smul_def, coe_nnNorm, smul_eq_mul]
 
 variable (E F) in
 /-- **The `H^s` norm is bounded on the Fourier side.** For a finite-dimensional complex normed
