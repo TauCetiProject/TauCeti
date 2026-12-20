@@ -16,8 +16,8 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 /-!
 # Dimension vectors of the vertex objects
 
-The regular module at the sink gives an indecomposable object for any local
-coefficient ring. Over division rings, the dimension vector detects the zero
+The regular module at either vertex gives an indecomposable object over
+any local coefficient ring. Over division rings, the dimension vector detects the zero
 object and identifies the sink simple up to isomorphism. The effect of kernel
 and cokernel reflection on dimensions follows from rank-nullity.
 -/
@@ -45,6 +45,36 @@ theorem CategoryTheory.Comma.indecomposable_atSink {A : Type*} [Category* A] [Pr
     let g : E →ₗ[E] E := f.right.hom.hom
     rw [Comma.comp_right, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
     simpa using g.map_smul (g 1) (1 : E)
+
+/-- A map from the regular module over a local ring is indecomposable as a
+comma object when the composites with mapped endomorphisms
+determine the original endomorphisms of the other vertex. -/
+theorem CategoryTheory.Comma.indecomposable_of_comp_map_injective
+    {A : Type*} [Category* A] [Preadditive A]
+    {E : Type u} [Ring E] [IsLocalRing E] {F : A ⥤ FGModuleCat.{u} E} [F.Additive]
+    [HasBinaryBiproducts (Comma (𝟭 _) F)] {X : A} (i : of E E ⟶ F.obj X)
+    (hi : Function.Injective fun f : X ⟶ X ↦ i ≫ F.map f) :
+    Indecomposable (⟨of E E, X, i⟩ : Comma (𝟭 _) F) := by
+  let Y : Comma (𝟭 _) F := ⟨of E E, X, i⟩
+  refine TauCeti.indecomposable_of_injective_of_isLocalRing
+    (X := Y) (R := E) (fun f ↦ f.left.hom.hom (1 : E)) ?_ rfl rfl ?_
+  · intro f g h
+    have hl : f.left = g.left := FGModuleCat.hom_ext (LinearMap.ext_ring h)
+    refine Comma.hom_ext _ _ hl (hi ?_)
+    exact f.w.symm.trans ((congrArg (fun a ↦ (𝟭 _).map a ≫ Y.hom) hl).trans g.w)
+  · intro f
+    let g : E →ₗ[E] E := f.left.hom.hom
+    rw [Comma.comp_left, FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+    simpa using g.map_smul (g 1) (1 : E)
+
+/-- The regular module at the source is indecomposable over a local ring. -/
+theorem CategoryTheory.Comma.indecomposable_atSource {A : Type*} [Category* A] [Preadditive A]
+    [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
+    {F : A ⥤ FGModuleCat.{u} E} [F.Additive]
+    [HasBinaryBiproducts (Comma (𝟭 _) F)] :
+    Indecomposable (Comma.atSource F (of E E)) :=
+  Comma.indecomposable_of_comp_map_injective (F := F) (X := 0) 0
+    fun _ _ _ ↦ (isZero_zero _).eq_of_src _ _
 
 section
 
