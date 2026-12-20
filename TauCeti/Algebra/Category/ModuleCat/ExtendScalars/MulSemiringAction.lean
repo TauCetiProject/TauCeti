@@ -63,12 +63,6 @@ theorem extendScalarsRepEnd_apply (g : G)
     restrictScalarsAlgebraMapIso_hom_apply]
   rfl
 
-@[simp] theorem extendScalarsRepEnd_inv_tmul (g : G) (a : L) (m : N) :
-    extendScalarsRepEnd (L := L) G N g
-        ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv ((g • a) ⊗ₜ[K] m) := by
-  rw [extendScalarsRepEnd_apply, ModuleCat.hom_inv_apply, TensorProduct.smul_tmul']
-
 theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
     (v : (ModuleCat.extendScalars (algebraMap K L)).obj N) :
     extendScalarsRepEnd (L := L) G N g (a • v) =
@@ -81,17 +75,8 @@ theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
 @[simp] theorem extendScalarsRepEnd_tmul (g : G) (a : L) (m : N) :
     extendScalarsRepEnd (L := L) G N g (a ⊗ₜ[K,algebraMap K L] m) =
       (g • a) ⊗ₜ[K,algebraMap K L] m := by
-  have h1 : (a ⊗ₜ[K,algebraMap K L] m :
-      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv (a ⊗ₜ[K] m) :=
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul N a m).symm
-  have h2 : ((g • a) ⊗ₜ[K,algebraMap K L] m :
-      ((ModuleCat.extendScalars (algebraMap K L)).obj N)) =
-      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
-        ((g • a) ⊗ₜ[K] m) :=
-    (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul N (g • a) m).symm
-  exact (congrArg (extendScalarsRepEnd (L := L) G N g) h1).trans <|
-    (extendScalarsRepEnd_inv_tmul G N g a m).trans h2.symm
+  erw [extendScalarsRepEnd_apply, ModuleCat.extendScalarsAlgebraMapIso_hom_tmul,
+    TensorProduct.smul_tmul', ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
 
 /-- Scalar extension acts on each coordinate of the base-changed basis. -/
 theorem extendScalarsRepEnd_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)

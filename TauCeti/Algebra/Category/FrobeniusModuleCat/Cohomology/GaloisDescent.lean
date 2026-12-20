@@ -163,14 +163,10 @@ section Average
 
 private def descendInvariants :
     (D.descend h).carrier ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]
-      (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))).invariants where
-  toFun x := ⟨x.val, fun g ↦ (Representation.restrictScalars_apply _ _ g _).trans (x.property g)⟩
-  invFun x := ⟨x.val, fun g ↦
-    (Representation.restrictScalars_apply _ _ g _).symm.trans (x.property g)⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+      (D.representation.restrictScalars ((σ : K →+* K).eqLocus (RingHom.id K))).invariants :=
+  let C := (σ : K →+* K).eqLocus (RingHom.id K)
+  LinearEquiv.ofEq (D.representation.invariants.restrictScalars C)
+    (D.representation.restrictScalars C).invariants (by ext; simp)
 
 private def cokerDescendMap :
     (D.descend h).carrier →ₗ[(σ : K →+* K).eqLocus (RingHom.id K)] (D.cokerRep h).invariants :=

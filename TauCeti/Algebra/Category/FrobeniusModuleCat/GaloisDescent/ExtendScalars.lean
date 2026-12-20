@@ -88,7 +88,6 @@ end CommRing
 end GaloisDescentData
 
 open GaloisDescentData
-open _root_.ModuleCat (extendScalarsRepEnd_inv_tmul)
 
 section Field
 
