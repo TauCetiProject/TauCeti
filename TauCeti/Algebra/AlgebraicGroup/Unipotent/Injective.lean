@@ -177,7 +177,9 @@ theorem algebraMap_bijective_of_isZero_cohomology_one
     Function.Bijective (algebraMap k H) := by
   let V := ComoduleCat.trivial k H
   refine (exists_iso_cofree_of_isZero_cohomology_one.{u, u, u} hH (V := V) ?_).elim ?_
-  · -- The bundled comodule and the field have the same addition, hence the same group structure.
+  · -- The hypothesis uses the field's additive group on k. The cofree criterion uses
+    -- the group reconstructed from the bundled comodule's module over k. Their additions
+    -- agree definitionally, so AddCommGroup.ext identifies the two structures.
     convert h using 3
     exact AddCommGroup.ext rfl
   intro e he
@@ -185,6 +187,9 @@ theorem algebraMap_bijective_of_isZero_cohomology_one
   refine ⟨Bialgebra.algebraMap_injective H, fun z ↦ ?_⟩
   obtain ⟨x, hx⟩ := (ConcreteCategory.bijective_of_isIso e.hom).surjective (m ⊗ₜ[k] z)
   let n : fixedSubcomodule k H V := ⟨x, mem_fixedSubcomodule.mpr (by simp [V])⟩
+  -- The carrier of V is k with the trivial coaction. Thus n and m lie in the same
+  -- submodule of k, with m represented by 1. The cofree carrier on ModuleCat.of k S
+  -- is S ⊗[k] H by definition, so he and hx give the required tensor equality.
   exact ⟨x, scalar_eq_of_tmul_one (S := (fixedSubcomodule k H k).toSubmodule)
     (n := n) (m := m) rfl ((he n).symm.trans hx)⟩
 
