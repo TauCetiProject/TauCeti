@@ -36,14 +36,19 @@ interval `[0, δ)`, with `(a₁, x)` corresponding to `0`
 
 **Trees as a parametrized intersection.** For a map `G : ℝ × M → M` carrying the root vertex to the
 inner vertex, here `(t, v) ↦ Φ_{Y'}^t(v)` for trees of positive length and `(t, v) ↦ Φ_Y^{-t}(v)`
-for trees of negative length, the trees of lengths `t = ε s + c` near `x.1` are the parametrized
-intersection, over `s ∈ [0, 1]`, of `W^u_{X₀}(p)` with the preimages of the stable manifold
-`W^s(q) × W^s(r) × W^s(s)` of the product field on `M × M × M` under the family
+for trees of negative length, the trees of lengths `t = ε s + t₀` near `x.1` are the parametrized
+intersection, over `s ∈ [0, 1]`, of `W^u_{X₀}(p)` with the preimages of a product
+`W^s_{Z₁}(b) × W^s_{Z₂}(c) × W^s_{Z₃}(d)` of stable manifolds of the leaf fields `Z₁`, `Z₂` and
+`Z₃`, the stable manifold of their product field on `M × M × M`, under the family
 
-`s ↦ (v ↦ (v, G (ε s + c, v), G (ε s + c, v)))`
+`s ↦ (v ↦ (v, G (ε s + t₀, v), G (ε s + t₀, v)))`
 
-(`TauCeti.IsAdaptedPseudoGradient.parametrizedPairSlice`). Transversality of the tree map with a
-moving length (`TauCeti.IsTreeTransverseAt`) makes this family Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.parametrizedPairSlice`). For trees of positive length the root
+vertex lies in `W^s_{X₁}(q)` and the inner vertex in `W^s_{X₂}(r) ∩ W^s_{X₃}(s)`, so the product is
+`W^s_{X₁}(q) × W^s_{X₂}(r) × W^s_{X₃}(s)`; for trees of negative length the root vertex lies in
+`W^s_{X₃}(s)` and the inner vertex in `W^s_{X₁}(q) ∩ W^s_{X₂}(r)`, so the product is
+`W^s_{X₃}(s) × W^s_{X₁}(q) × W^s_{X₂}(r)`. Transversality of the tree map with a moving length
+(`TauCeti.IsTreeTransverseAt`) makes this family Morse–Smale
 (`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`): a vector of `E × E × E` is reached
 by the derivative of the tree map on `ℝ × T W^u_{X₀}(p)` modulo the tangent spaces of the three
 stable manifolds, since the first component of the tree map is the root vertex itself. A rigid tree
@@ -207,8 +212,7 @@ private theorem mem_parametrizedPairSlice_treeFamily_iff (hZ₁ : IsAdaptedPseud
       s ∈ Icc (0 : ℝ) 1 ∧ v ∈ hZ₀.flow.unstableSet p ∧ v ∈ hZ₁.flow.stableSet b ∧
         G (ε * s + t₀, v) ∈ hZ₂.flow.stableSet c ∧ G (ε * s + t₀, v) ∈ hZ₃.flow.stableSet d := by
   refine mem_parametrizedPairSlice.trans ?_
-  rw [stableSet_prod_prod hZ₁ hZ₂ hZ₃]
-  exact Iff.rfl
+  simp only [treeFamily, stableSet_prod_prod hZ₁ hZ₂ hZ₃, mem_prod]
 
 /-- **The family of tree maps is Morse–Smale.** If the tree map of a smooth `G` is transverse with
 a moving length at every tree whose length lies in `S`, and `ε s + t₀ ∈ S` for `s ∈ [0, 1]`, then
@@ -302,7 +306,8 @@ private theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_Icc
   -- Carry the records of the family to the records of the trees by `s ↦ ε s + (x.1 - ε / 2)`.
   set κ := (Homeomorph.refl M).prodCongr
     ((affineHomeomorph ε (x.1 - ε / 2) hε.ne').prodCongr (Homeomorph.refl M))
-  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (ε * u.2.1 + (x.1 - ε / 2), u.2.2)) := rfl
+  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (ε * u.2.1 + (x.1 - ε / 2), u.2.2)) := by
+    simp [κ, Prod.map, affineHomeomorph_apply]
   have hκ₀ : κ (a₁, ((1 : ℝ) / 2, x.2)) = (a₁, x) := by rw [hκ, hx₀]
   have hset : insert (a₁, ((1 : ℝ) / 2, x.2)) {w : M × (ℝ × M) |
       w.2 ∈ hZ₀.parametrizedPairSlice (hZ₁.prod (hZ₂.prod hZ₃)) (treeFamily G ε (x.1 - ε / 2))
