@@ -195,8 +195,7 @@ theorem exists_root_eq_sum_nat_of_pairingIn_nonneg [P.IsReduced] [P.IsIrreducibl
     have hgz : P.root (-i) = ∑ k ∈ b.support, (g k : ℤ) • P.root k := by simpa using hg
     have h2 := pairingIn_eq_sum_of_root_eq_sum hgz i
     have hneg : P.pairingIn ℤ (-i) i = -2 := by
-      change P.pairingIn ℤ (P.reflectionPerm i i) i = -2
-      rw [pairingIn_reflectionPerm_self_left, pairingIn_same]
+      rw [indexNeg_neg, pairingIn_reflectionPerm_self_left, pairingIn_same]
     have hnn : 0 ≤ ∑ k ∈ b.support, (g k : ℤ) * P.pairingIn ℤ k i :=
       Finset.sum_nonneg fun k hk ↦ mul_nonneg (by positivity)
         (not_lt.mp fun hlt ↦ (h k hk).not_gt ((P.pairingIn_lt_zero_iff ℤ).mp hlt))
