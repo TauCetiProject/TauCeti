@@ -78,24 +78,20 @@ theorem coordinateRingTensorAlgEquiv_coaction (ρ : Γ →* Aut H) (h : H) (γ :
 /-- The action of a point of the constant group on a point of an affine group. -/
 private def pointAct (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
     H →ₐ[R] A :=
-  (Algebra.TensorProduct.lift g n fun _ _ ↦ .all _ _).comp (coaction ρ)
+  (Algebra.TensorProduct.productMap g n).comp (coaction ρ)
 
 private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (ρ : Γ →* Aut H) (g : coordinateRing R Γ →ₐ[R] A) (n : H →ₐ[R] A) :
     φ.comp (pointAct ρ g n) = pointAct ρ (φ.comp g) (φ.comp n) := by
-  rw [pointAct, pointAct, ← AlgHom.comp_assoc]
-  congr 1
-  -- For a commutative target, productMap is the lift with the canonical commutation proof.
-  change φ.comp (Algebra.TensorProduct.productMap g n) =
-    Algebra.TensorProduct.productMap (φ.comp g) (φ.comp n)
-  exact Algebra.TensorProduct.comp_productMap g n φ
+  rw [pointAct, pointAct, ← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap]
 
 /-- A constant point acts by composition with an automorphism. -/
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
     pointAct ρ ((Algebra.ofId R A).comp (eval R Γ γ)) n =
       n.comp ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) := by
   ext h
-  rw [pointAct, lift_ofId_comp_eval_left]
+  rw [pointAct, Algebra.TensorProduct.productMap, Algebra.TensorProduct.productLeftAlgHom,
+    lift_ofId_comp_eval_left]
   simp
 
 private theorem ofId_comp_eval_one :
@@ -154,7 +150,7 @@ private theorem unop_hom_lift_comp (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)�
     (CartesianMonoidalCategory.lift g n ≫ (CommAlgCat.ofHom (coaction ρ)).op :
       X ⟶ CommHopfAlgCat.grpObj H).unop.hom = pointAct ρ g.unop.hom n.unop.hom := by
   rw [unop_comp, CommAlgCat.hom_comp, CommAlgCat.lift_unop_hom, pointAct]
-  simp
+  simp [Algebra.TensorProduct.productMap, Algebra.TensorProduct.productLeftAlgHom]
 
 /-- **The action of a finite constant group scheme.** An action of a finite group `Γ` on a
 commutative Hopf algebra `H` gives an action of the constant group scheme of `Γ` on the affine group
@@ -200,10 +196,7 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
     GrpObj.Action.act_def, action_hom, unop_hom_lift_comp,
     CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
     CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, ofConv_toConv]
-  -- The inverse of opEquiv sends each algebra morphism to its opposite.
-  change toConv (pointAct ρ
-    (CommAlgCat.ofHom ((Algebra.ofId R A).comp (eval R Γ γ))).op.unop.hom
-    (CommAlgCat.ofHom n.ofConv).op.unop.hom) = _
+  rw [opEquiv_symm_apply, opEquiv_symm_apply]
   rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
     pointAct_eval]
 
