@@ -24,7 +24,7 @@ point of one is at distance more than `r` from every point of the other. Equival
 (`Metric.hasDimZeroAtScale_iff_exists_dist_le_of_reflTransGen`), the points of `s` joined to one
 another by chains in `s` with steps at most `r` are uniformly close together: the patches can be
 taken to be these chain components. The property only becomes harder as `r` grows: at scale `0`
-every subset of a metric space has it, through its singletons.
+every subset of `X` has it.
 
 `Metric.AsdimLE X n` says that for every `r` the space is the union of `n + 1` sets of dimension
 zero at scale `r`, and `Metric.asdim X : ℕ∞` is the least such `n`, or `⊤` if there is none. The
@@ -42,9 +42,8 @@ empty space has asymptotic dimension `0`.
 * `Metric.HasDimZeroAtScale.mono`: dimension zero at a scale passes to subsets and to smaller
   scales.
 * `Bornology.IsBounded.hasDimZeroAtScale`: a bounded set has dimension zero at every scale.
-* `Metric.IsSeparated.hasDimZeroAtScale`: an `r`-separated set has dimension zero at scale `r`;
-  in particular (`Metric.hasDimZeroAtScale_zero`) every subset of a metric space has dimension
-  zero at scale `0`.
+* `Metric.IsSeparated.hasDimZeroAtScale`: an `r`-separated set has dimension zero at scale `r`.
+* `Metric.hasDimZeroAtScale_zero`: every set has dimension zero at scale `0`.
 * `Metric.hasDimZeroAtScale_iff_exists_dist_le_of_reflTransGen`: the characterization by chains.
 * `Metric.AsdimLE.mono`: `Metric.AsdimLE X n` is monotone in `n`.
 * `Metric.asdim_le_iff`: `Metric.asdim X ≤ n` if and only if `Metric.AsdimLE X n`.
@@ -116,12 +115,6 @@ theorem IsSeparated.hasDimZeroAtScale (h : IsSeparated r s) : HasDimZeroAtScale 
     have hxy : (r : ℝ≥0∞) < edist x' y' := h hx hy fun hxy ↦ hne (hxy ▸ rfl)
     rwa [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at hxy
 
-/-- In a metric space, every set has dimension zero at scale `0`. -/
-@[simp]
-theorem hasDimZeroAtScale_zero {X : Type*} [MetricSpace X] (s : Set X) :
-    HasDimZeroAtScale s 0 :=
-  IsSeparated.hasDimZeroAtScale (by simp)
-
 @[simp]
 theorem hasDimZeroAtScale_empty (r : ℝ≥0) : HasDimZeroAtScale (∅ : Set X) r :=
   isBounded_empty.hasDimZeroAtScale r
@@ -165,6 +158,19 @@ theorem hasDimZeroAtScale_iff_exists_dist_le_of_reflTransGen :
       have hzw : Relation.ReflTransGen R z w :=
         (hx.tail ⟨hmem hz hx, hmem hw hy, hxy⟩).trans (hsymm hy)
       exact hne (ext fun u ↦ ⟨fun hu ↦ (hsymm hzw).trans hu, fun hu ↦ hzw.trans hu⟩)
+
+/-- Every set has dimension zero at scale `0`: points joined by a chain of steps of length `0`
+are at distance `0` from each other. -/
+@[simp]
+theorem hasDimZeroAtScale_zero (s : Set X) : HasDimZeroAtScale s 0 :=
+  hasDimZeroAtScale_iff_exists_dist_le_of_reflTransGen.2 ⟨0, fun x _ y _ hxy ↦ by
+    induction hxy with
+    | refl => simp
+    | tail _ hbc ih =>
+      have hbc' := hbc.2.2
+      have ih := ih hbc.1
+      push_cast at ih hbc' ⊢
+      exact (dist_triangle _ _ _).trans (add_nonpos ih hbc')⟩
 
 /-! ### Asymptotic dimension -/
 
