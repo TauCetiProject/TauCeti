@@ -87,6 +87,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
 * `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
   for `ε` are the matrices `diag(a, b)`, with blocks on the indices of sign `1` and `-1`.
+* `TauCeti.Fock.mem_unitarySubgroup_of_signBlocks`: an element of `U(ε)` that does not mix the
+  signs of `ε` is a unitary matrix.
 * `Matrix.compactPart_mem_blockDiagonalSubalgebra`,
   `Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra`: the `ε`-compact part of any matrix
   lies in `blockDiagonalSubalgebra ε`, and a matrix equals its own `ε`-compact part iff it lies
@@ -322,15 +324,20 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
 
+/-- An element of `U(ε)` that does not mix the signs of `ε` is a unitary matrix. -/
+theorem mem_unitarySubgroup_of_signBlocks (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0) :
+    (g : GL ι ℂ) ∈ unitarySubgroup (GL ι ℂ) :=
+  mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 <|
+    (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2 <|
+      mem_blockDiagonalSubalgebra.1 (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hg)
+
 /-- An element of `U(ε)` that agrees with the identity outside the negative block is a unitary
 matrix. -/
 theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix ι ι ℂ) i j) :
     g.val ∈ unitarySubgroup (GL ι ℂ) := by
-  apply mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2
-  apply (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2
-  apply mem_blockDiagonalSubalgebra.1
-  refine mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦ ?_
+  refine mem_unitarySubgroup_of_signBlocks g fun i j hij ↦ ?_
   have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
     by_cases hi : ε i = -1
     · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
