@@ -43,14 +43,16 @@ namespace TauCeti
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} {C : ℝ≥0}
 
+private noncomputable abbrev hilbertTorusSymbol (ξ : EuclideanSpace ℝ Unit) : ℂ :=
+  rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm ξ)
+
 private theorem hilbertSymbol_lattice (n : Unit → ℤ) :
-    rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm
-      (latticePoint n)) = periodicHilbertSymbol (n ()) := by
+    hilbertTorusSymbol (latticePoint n) = periodicHilbertSymbol (n default) := by
   have he : (OrthonormalBasis.singleton Unit ℝ).repr.symm (latticePoint n) = (n () : ℝ) := by
     apply (OrthonormalBasis.singleton Unit ℝ).repr.injective
     ext i
     simp
-  rw [he]
+  rw [hilbertTorusSymbol, he]
   rcases lt_trichotomy (n ()) 0 with hn | hn | hn
   · have hn' : (n () : ℝ) < 0 := by exact_mod_cast hn
     simp [Int.periodicHilbertSymbol_of_neg hn, Real.sign_of_neg hn']
@@ -59,8 +61,7 @@ private theorem hilbertSymbol_lattice (n : Unit → ℤ) :
 
 omit [CompleteSpace X] in
 private theorem hilbertSymbol_continuous (x : X) :
-    ContinuousOn (fun ξ : EuclideanSpace ℝ Unit ↦
-      rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm ξ) • x) {0}ᶜ := by
+    ContinuousOn (fun ξ ↦ hilbertTorusSymbol ξ • x) {0}ᶜ := by
   refine ContinuousOn.smul (ContinuousOn.comp
     (contDiffOn_rieszSymbol (1 : ℝ)).continuousOn
     (OrthonormalBasis.singleton Unit ℝ).repr.symm.continuous.continuousOn ?_) continuousOn_const
@@ -70,29 +71,24 @@ private theorem hilbertSymbol_continuous (x : X) :
 omit [CompleteSpace X] in
 private theorem hilbertSymbol_zero_mem (x : X) :
     (0 : X) ∈ closedConvexHull ℝ
-      ((fun ξ : EuclideanSpace ℝ Unit ↦
-        rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm ξ) • x) '' {0}ᶜ) := by
+      ((fun ξ ↦ hilbertTorusSymbol ξ • x) '' {0}ᶜ) := by
   have hpos : -Complex.I • x ∈ closedConvexHull ℝ
-      ((fun ξ : EuclideanSpace ℝ Unit ↦
-        rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm ξ) • x) '' {0}ᶜ) := by
+      ((fun ξ ↦ hilbertTorusSymbol ξ • x) '' {0}ᶜ) := by
     apply subset_closedConvexHull
     refine ⟨(OrthonormalBasis.singleton Unit ℝ).repr 1, by simp, ?_⟩
-    simp
+    simp [hilbertTorusSymbol]
   have hneg : Complex.I • x ∈ closedConvexHull ℝ
-      ((fun ξ : EuclideanSpace ℝ Unit ↦
-        rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm ξ) • x) '' {0}ᶜ) := by
+      ((fun ξ ↦ hilbertTorusSymbol ξ • x) '' {0}ᶜ) := by
     apply subset_closedConvexHull
     refine ⟨(OrthonormalBasis.singleton Unit ℝ).repr (-1), by simp, ?_⟩
-    simp
+    simp [hilbertTorusSymbol]
   simpa only [neg_smul, midpoint_neg_self] using
     (convex_closedConvexHull (𝕜 := ℝ)).midpoint_mem hpos hneg
 
 omit [CompleteSpace X] in
 private theorem eLpNorm_hilbert_torus (s : Finset (Unit → ℤ)) (c : (Unit → ℤ) → X) :
     eLpNorm (fun t : _root_.UnitAddTorus Unit ↦ ∑ n ∈ s,
-      _root_.UnitAddTorus.mFourier n t •
-        rieszSymbol (1 : ℝ) ((OrthonormalBasis.singleton Unit ℝ).repr.symm
-          (latticePoint n)) • c n) p volume =
+      _root_.UnitAddTorus.mFourier n t • hilbertTorusSymbol (latticePoint n) • c n) p volume =
       eLpNorm (periodicHilbertSum (T := (1 : ℝ))
         (s.map (Equiv.funUnique Unit ℤ).toEmbedding)
         (c ∘ (Equiv.funUnique Unit ℤ).symm)) p AddCircle.haarAddCircle := by
@@ -100,8 +96,36 @@ private theorem eLpNorm_hilbert_torus (s : Finset (Unit → ℤ)) (c : (Unit →
   congr 1
   funext t
   simp only [Finset.periodicHilbertSum_def, Finset.sum_map, Function.comp_apply,
-    Equiv.coe_toEmbedding, Equiv.symm_apply_apply, hilbertSymbol_lattice]
-  rfl
+    Equiv.coe_toEmbedding, hilbertSymbol_lattice, Equiv.funUnique_apply,
+    Equiv.funUnique_symm_apply, uniqueElim_const]
+
+omit [CompleteSpace X] in
+private theorem hilbert_torus_tests_iff (omitZero : Prop) :
+    (∀ (s : Finset (Unit → ℤ)), (omitZero → 0 ∉ s) → ∀ c : (Unit → ℤ) → X,
+      eLpNorm (fun t : _root_.UnitAddTorus Unit ↦ ∑ n ∈ s,
+        _root_.UnitAddTorus.mFourier n t • hilbertTorusSymbol (latticePoint n) • c n) p volume ≤
+        C * eLpNorm (fun t : _root_.UnitAddTorus Unit ↦
+          ∑ n ∈ s, _root_.UnitAddTorus.mFourier n t • c n) p volume) ↔
+    ∀ (s : Finset ℤ), (omitZero → 0 ∉ s) → ∀ c : ℤ → X,
+      eLpNorm (periodicHilbertSum (T := (1 : ℝ)) s c) p AddCircle.haarAddCircle ≤
+        C * eLpNorm (fun t : AddCircle (1 : ℝ) ↦
+          ∑ n ∈ s, AddCircle.fourier n t • c n) p AddCircle.haarAddCircle := by
+  classical
+  simp_rw [eLpNorm_hilbert_torus, UnitAddTorus.eLpNorm_sum_mFourier_smul_unique]
+  constructor
+  · intro h s hs c
+    have hs' : omitZero → 0 ∉ s.map (Equiv.funUnique Unit ℤ).symm.toEmbedding := by
+      intro hz
+      simpa [Equiv.funUnique_apply, Equiv.funUnique_symm_apply] using hs hz
+    simpa only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
+      Finset.map_refl, Function.comp_def, Equiv.apply_symm_apply] using
+      h (s.map (Equiv.funUnique Unit ℤ).symm.toEmbedding) hs' (c ∘ (Equiv.funUnique Unit ℤ))
+  · intro h s hs c
+    have h0 : (Equiv.funUnique Unit ℤ).symm 0 = (0 : Unit → ℤ) := by
+      ext
+      simp [Equiv.funUnique_symm_apply]
+    apply h _ (fun hz ↦ ?_)
+    simpa only [Finset.mem_map_equiv, h0] using hs hz
 
 /-- The line Hilbert multiplier and its periodic polynomial realization have exactly the
 same admissible bounds, including the zero constant mode. -/
@@ -123,16 +147,9 @@ theorem fourierMultiplierBound_hilbert_iff_periodicHilbertSum (hp1 : 1 < p) (hp 
     (fun x ↦ by simpa [m, A] using hilbertSymbol_zero_mem x)
   rw [fourierMultiplierBound_comp_linearIsometryEquiv_iff] at ht
   rw [ht]
-  simp only [m, A, Function.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.id_apply]
-  simp_rw [eLpNorm_hilbert_torus, UnitAddTorus.eLpNorm_sum_mFourier_smul_unique]
-  constructor
-  · intro h s c
-    simpa only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-      Finset.map_refl, Function.comp_def, Equiv.apply_symm_apply] using
-      h (s.map (Equiv.funUnique Unit ℤ).symm.toEmbedding) (c ∘ (Equiv.funUnique Unit ℤ))
-  · intro h s c
-    exact h _ _
+  simpa only [m, A, hilbertTorusSymbol, Function.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.id_apply, false_implies, forall_true_left] using
+    hilbert_torus_tests_iff (X := X) (p := p) (C := C) False
 
 /-- The same line Hilbert bound can be tested using only periodic polynomials without a
 constant frequency. The constant is unchanged. -/
@@ -154,19 +171,9 @@ theorem fourierMultiplierBound_hilbert_iff_mean_zero_periodicHilbertSum
     (fun x ↦ hilbertSymbol_continuous x)
   rw [fourierMultiplierBound_comp_linearIsometryEquiv_iff] at ht
   rw [ht]
-  simp only [m, A, Function.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.id_apply]
-  simp_rw [eLpNorm_hilbert_torus, UnitAddTorus.eLpNorm_sum_mFourier_smul_unique]
-  constructor
-  · intro h s hs c
-    have hs' : 0 ∉ s.map (Equiv.funUnique Unit ℤ).symm.toEmbedding := by
-      simpa [Equiv.funUnique_apply, Equiv.funUnique_symm_apply] using hs
-    simpa only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-      Finset.map_refl, Function.comp_def, Equiv.apply_symm_apply] using
-      h (s.map (Equiv.funUnique Unit ℤ).symm.toEmbedding) hs' (c ∘ (Equiv.funUnique Unit ℤ))
-  · intro h s hs c
-    have h0 : (Equiv.funUnique Unit ℤ).symm 0 = (0 : Unit → ℤ) := by ext; rfl
-    apply h _ (by simpa only [Finset.mem_map_equiv, h0] using hs)
+  simpa only [m, A, hilbertTorusSymbol, Function.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.id_apply, true_implies] using
+    hilbert_torus_tests_iff (X := X) (p := p) (C := C) True
 
 end TauCeti
 
