@@ -21,7 +21,7 @@ The main use is `R = ℚ`: a Lie algebra over a commutative `ℚ`-algebra is a r
 and the Baker–Campbell–Hausdorff groups, their completions and the wall groups of
 `TauCeti.DirectedWallSpaces.wallGroup` are formed from the rational structure. Membership in the
 rational wall group is tested on finite-order logarithms over `S`
-(`symm_completedBCHRestrictScalarsEquiv_mem_wallGroup_iff`), and the scalar-tower comparison
+(`completedBCHRestrictScalarsEquiv_symm_mem_wallGroup_iff`), and the scalar-tower comparison
 identifies iterated and direct rational wall groups. Adapted from
 `Mei/Geometry/ScatteringDiagram/WallSpace/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -100,7 +100,7 @@ variable [SMul ℚ S] [LieAlgebra ℚ L] [IsScalarTower ℚ S L]
 
 /-- Membership of the rational restriction of an element of the completed BCH group over `S` in
 the rational wall group is checked by testing its finite-order logarithms over `S`. -/
-theorem symm_completedBCHRestrictScalarsEquiv_mem_wallGroup_iff
+theorem completedBCHRestrictScalarsEquiv_symm_mem_wallGroup_iff
     (w : SupportedRay d) (m : Λ →+ ℤ) (θ : d.completedBCHGroup ℒ) :
     (d.completedBCHRestrictScalarsEquiv (R := ℚ) ℒ).symm θ ∈
         (H.restrictScalars ℚ).wallGroup d w m ↔
@@ -124,12 +124,12 @@ theorem completedBCHRestrictScalarsTransEquiv_mem_wallGroup_iff
         (H.restrictScalars ℚ).wallGroup d w m ↔
       θ ∈ ((H.restrictScalars T).restrictScalars ℚ).wallGroup d w m := by
   rw [PositiveDegrees.completedBCHRestrictScalarsTransEquiv_apply,
-    H.symm_completedBCHRestrictScalarsEquiv_mem_wallGroup_iff]
+    H.completedBCHRestrictScalarsEquiv_symm_mem_wallGroup_iff]
   refine (forall_congr' fun k => (congrArg (· ∈ (H.truncated d k).raySubmodule w m)
     (d.log_projection_completedBCHRestrictScalarsEquiv (R := T) ℒ k _)).to_iff.trans
     (H.truncatedRestrictScalarsEquiv_mem_truncated_raySubmodule_iff (R := T) d w m k _)).trans ?_
   simpa only [MulEquiv.symm_apply_apply] using
-    ((H.restrictScalars T).symm_completedBCHRestrictScalarsEquiv_mem_wallGroup_iff d w m
+    ((H.restrictScalars T).completedBCHRestrictScalarsEquiv_symm_mem_wallGroup_iff d w m
       (d.completedBCHRestrictScalarsEquiv (R := ℚ) (fun n => (ℒ n).restrictScalars T) θ)).symm
 
 end WallGroup
