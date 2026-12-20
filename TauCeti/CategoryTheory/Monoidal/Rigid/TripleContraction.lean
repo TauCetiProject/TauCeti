@@ -26,7 +26,7 @@ and so gives the relation between excursion operators for products and inverses 
 
 * `TauCeti.tripleContraction`: the contraction of three morphisms.
 * `TauCeti.tripleContraction_eq`: the value of the contraction.
-* `TauCeti.tripleContraction_monoidHom`: the case of a group action.
+* `TauCeti.tripleContraction_asHom_eq_asHom_mul_inv_mul`: the case of a group action.
 
 The same identity for an action of `G × G × G` on one object, which needs no monoidal category, is
 `TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal` in `CategoryTheory/Endomorphism.lean`.
@@ -65,17 +65,15 @@ theorem tripleContraction_eq (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) :
   have key : (gᘁ ⊗ₘ h) ≫ ε_ Y Yᘁ = (𝟙 Xᘁ ⊗ₘ (h ≫ g)) ≫ ε_ X Xᘁ := by
     rw [tensorHom_def', Category.assoc, rightAdjointMate_comp_evaluation, id_tensorHom,
       whiskerLeft_comp_assoc]
-  have hf {V : C} (m : Xᘁ ⊗ Z ⟶ V) (e : V ⟶ 𝟙_ C) : (f ⊗ₘ m) ≫ W ◁ e = f ⊗ₘ (m ≫ e) := by
-    rw [← id_tensorHom, tensorHom_comp_tensorHom, Category.comp_id]
   have hz := TauCeti.evaluation_coevaluation_tensorHom (Y := Xᘁ) f (h ≫ g)
-  rw [hf, ← key, ← hf] at hz
+  rw [tensorHom_comp_whiskerLeft, ← key, ← tensorHom_comp_whiskerLeft] at hz
   rw [tripleContraction_def, reassoc_of% hz]
   simp
 
 /-- **The contraction of a group action**: let `G` act on `X` by `ρ` and on the dual by the mates of
 the inverses. Then the action of `(a, b, c)` on `X ⊗ Xᘁ ⊗ X` contracts to the action of
 `a * b⁻¹ * c`. -/
-theorem tripleContraction_monoidHom (ρ : G →* End X) (a b c : G) :
+theorem tripleContraction_asHom_eq_asHom_mul_inv_mul (ρ : G →* End X) (a b c : G) :
     tripleContraction (ρ a).asHom (ρ b⁻¹).asHom (ρ c).asHom = (ρ (a * b⁻¹ * c)).asHom := by
   rw [tripleContraction_eq, map_mul, map_mul, End.mul_asHom, End.mul_asHom]
 
