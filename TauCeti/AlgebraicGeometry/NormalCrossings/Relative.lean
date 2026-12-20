@@ -329,31 +329,6 @@ theorem IsRelativeTransverse.baseChange {S' : Scheme.{u}} {C : X.SNCData} {f : X
     exact hpb_res.flip.paste_vert (f.isPullback_pullback_fst_preimage U g)
   exact MorphismProperty.of_isPullback hpb_Z hm
 
-/-- Relative codimension descends through a commuting square with an étale map of
-ambient schemes and a surjective étale map of closed subschemes. -/
-theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.isSmoothOfRelativeCodimension_of_etale
-    {Y : Scheme.{u}} (I : X.IdealSheafData) {J : Y.IdealSheafData} {f : X ⟶ S} [Smooth f]
-    {n : ℕ} (u : Y ⟶ X) [Etale u] (v : J.subscheme ⟶ I.subscheme) [Etale v] [Surjective v]
-    (hw : J.subschemeι ≫ u = v ≫ I.subschemeι)
-    (hI : J.IsSmoothOfRelativeCodimension (u ≫ f) n) :
-    I.IsSmoothOfRelativeCodimension f n := by
-  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp hI
-  have hcomp : v ≫ I.subschemeι ≫ f = J.subschemeι ≫ u ≫ f := by
-    rw [← Category.assoc, ← hw, Category.assoc]
-  have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
-  have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
-    LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
-  have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
-  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
-    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
-  obtain ⟨y', rfl⟩ := v.surjective y
-  obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
-  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
-    rwa [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply])
-  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
-    hm₁ (hcomp ▸ hm₂) ((J.subschemeι.mem_preimage).mpr hyW₂) hyV₁
-  omega
-
 /-- **Étale descent of relative transversality.** If `u : Y ⟶ X` is étale and surjective,
 `f : X ⟶ S` is smooth, and `C.comap u` is relatively transverse over `S`, then `C` is relatively
 transverse over `S`. -/
@@ -459,8 +434,6 @@ theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
   rcases stratum_sigmaSNCData_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
   · have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
     refine (isSmoothOfRelativeCodimension_iff _ _ _).mpr ⟨?_, fun y ↦ IsEmpty.elim this y⟩
-    have : SmoothOfRelativeDimension 0 (((sigmaSNCData X C).stratum J).subschemeι ≫ f) :=
-      IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ IsEmpty.elim this y
     infer_instance
   · let I := (sigmaSNCData X C).stratum J
     let I' := (C i).stratum J'

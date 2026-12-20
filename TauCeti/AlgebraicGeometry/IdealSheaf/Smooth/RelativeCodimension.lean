@@ -7,9 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 
 /-!
 # Smooth relative codimension of closed subschemes
@@ -68,5 +72,30 @@ theorem isSmoothOfRelativeCodimension_of_local_dimensions {X S : Scheme.{u}}
   · exact IsZariskiLocalAtSource.ι_comp_of_le hn inf_le_left
   · have hle : I.subschemeι ⁻¹ᵁ (U₁ ⊓ U₂) ≤ V₁ := fun z hz ↦ (Set.ext_iff.mp hU₂pre z).mp hz.right
     exact IsZariskiLocalAtSource.ι_comp_of_le hm hle
+
+/-- Relative codimension descends through a commuting square with an étale map of
+ambient schemes and a surjective étale map of closed subschemes. -/
+theorem isSmoothOfRelativeCodimension_of_etale
+    {Y : Scheme.{u}} (I : X.IdealSheafData) {J : Y.IdealSheafData} {f : X ⟶ S} [Smooth f]
+    {n : ℕ} (u : Y ⟶ X) [Etale u] (v : J.subscheme ⟶ I.subscheme) [Etale v] [Surjective v]
+    (hw : J.subschemeι ≫ u = v ≫ I.subschemeι)
+    (hI : J.IsSmoothOfRelativeCodimension (u ≫ f) n) :
+    I.IsSmoothOfRelativeCodimension f n := by
+  obtain ⟨hs, hdim⟩ := (IdealSheafData.isSmoothOfRelativeCodimension_iff _ _ _).mp hI
+  have hcomp : v ≫ I.subschemeι ≫ f = J.subschemeι ≫ u ≫ f := by
+    rw [← Category.assoc, ← hw, Category.assoc]
+  have hcomp_sm : Smooth (v ≫ I.subschemeι ≫ f) := hcomp ▸ hs
+  have : LocallyOfFinitePresentation (I.subschemeι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective v (I.subschemeι ≫ f)
+  have : Smooth (I.subschemeι ≫ f) := Smooth.of_comp_surjective v (I.subschemeι ≫ f)
+  refine I.isSmoothOfRelativeCodimension_of_local_dimensions f
+    fun y U₁ V₁ n₁ m₁ hyU₁ hyV₁ hn₁ hm₁ ↦ ?_
+  obtain ⟨y', rfl⟩ := v.surjective y
+  obtain ⟨W₂, n₂, m₂, hyW₂, hn₂, hm₂, hnm₂⟩ := hdim y'
+  have hn : n₁ = n₂ := u.relativeDimension_eq_of_etale f hn₁ hn₂ hyW₂ (by
+    rwa [← Scheme.Hom.comp_apply, hw, Scheme.Hom.comp_apply])
+  have hm : m₁ = m₂ := v.relativeDimension_eq_of_etale (I.subschemeι ≫ f)
+    hm₁ (hcomp ▸ hm₂) ((J.subschemeι.mem_preimage).mpr hyW₂) hyV₁
+  omega
 
 end AlgebraicGeometry.Scheme.IdealSheafData

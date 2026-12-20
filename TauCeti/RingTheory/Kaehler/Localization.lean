@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integer
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Localization of Kähler differentials
@@ -237,3 +238,44 @@ end Lift
 end KaehlerDifferential
 
 end TauCeti
+
+open KaehlerDifferential IsLocalRing Submodule TensorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- **Completing elements with independent differentials to coordinates.** Let `L` be a
+localization of an `R`-algebra `A` which is a local ring, with finite cotangent fibre.
+Elements `f₀, …, f_{r-1}` of `A` whose differentials `1 ⊗ d(fᵢ)` are `κ`-linearly independent
+in `κ ⊗[L] Ω[L⁄R]` extend to elements `a₀, …, a_{n-1}` of `A`, the first `r` being the `fᵢ`,
+whose differentials `1 ⊗ d aⱼ` form a basis of `κ ⊗[L] Ω[L⁄R]`. -/
+theorem _root_.Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent {A L : Type*}
+    [CommRing A]
+    [Algebra R A] [CommRing L] [Algebra A L] [Algebra R L] [IsScalarTower R A L] [IsLocalRing L]
+    (M : Submonoid A) [IsLocalization M L]
+    [Module.Finite (ResidueField L) (ResidueField L ⊗[L] Ω[L⁄R])] {r : ℕ} (f : Fin r → A)
+    (hli : LinearIndependent (ResidueField L)
+      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (f i))) :
+    ∃ (n : ℕ) (h : r ≤ n) (a : Fin n → A), (∀ i, a (Fin.castLE h i) = f i) ∧
+      LinearIndependent (ResidueField L)
+        (fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) ∧
+      span (ResidueField L)
+        (Set.range fun j ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a j))) = ⊤ := by
+  set κ := ResidueField L
+  let δ : A → κ ⊗[L] Ω[L⁄R] := fun x ↦ (1 : κ) ⊗ₜ[L] D R L (algebraMap A L x)
+  -- The differentials of elements of `A` span the fibre of `Ω[L⁄R]`.
+  have hspan : span κ (Set.range δ) = ⊤ := by
+    have h := congrArg (Submodule.baseChange κ)
+      (span_range_map_derivation_of_isLocalization R A L M)
+    rw [baseChange_span, baseChange_top, ← Set.range_comp] at h
+    convert h using 3
+    ext x
+    simp [δ, map_D]
+  obtain ⟨n', z, hz, hli', hsp', -⟩ := hli.exists_sumElim_mem_of_span_eq_top hspan
+  -- Choose preimages in `A` of the vectors added to the `fᵢ`.
+  choose g hg using hz
+  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = Sum.elim (δ ∘ f) z := by
+    ext (i | j) <;> simp [hg]
+  refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
+    (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
+  refine (congrArg (span κ) ?_).trans hsp'
+  exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)

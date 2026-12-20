@@ -89,7 +89,7 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
         ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
 
 /-- In characteristic `p`, `d(X^p - a) = 0` in `Ω¹_{k[X]/k}`. -/
-theorem D_X_pow_sub_C_eq_zero {p : ℕ} [CharP k p] (a : k) :
+theorem D_X_pow_sub_C_eq_zero {k : Type u} [CommRing k] {p : ℕ} [CharP k p] (a : k) :
     KaehlerDifferential.D k (Polynomial k) (Polynomial.X ^ p - Polynomial.C a) = 0 := by
   rw [map_sub, Derivation.leibniz_pow, ← Polynomial.algebraMap_eq, Derivation.map_algebraMap,
     sub_zero, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]

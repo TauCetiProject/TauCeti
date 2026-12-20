@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.Sites.Etale.MorphismProperty
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
@@ -157,15 +158,10 @@ theorem IsRelativeStrictNormalCrossings.isReduced {D : X.IdealSheafData}
     (hD : D.IsRelativeStrictNormalCrossings f) : IsReduced D.subscheme := by
   let : X.Over (Spec (.of k)) := ⟨f⟩
   have hD' : D.IsRelativeStrictNormalCrossings (X ↘ Spec (.of k)) := hD
-  have (y : D.subscheme) : _root_.IsReduced (D.subscheme.presheaf.stalk y) := by
-    obtain ⟨U, hxU, ⟨c⟩⟩ := hD'.exists_algebraicChart (D.subschemeι y)
-    have hrad : (D.stalkIdeal (D.subschemeι y)).IsRadical := by
-      rw [← Ideal.radical_eq_iff, D.stalkIdeal_eq_map U _ hxU,
-        ← D.map_radical_ideal_germ U _ hxU, Ideal.radical_eq_iff.mpr c.isRadical]
-    have := (Ideal.isRadical_iff_quotient_reduced _).mp hrad
-    exact isReduced_of_injective (D.stalkQuotientStalkIdealEquiv y).symm.toRingHom
-      (D.stalkQuotientStalkIdealEquiv y).symm.injective
-  exact isReduced_of_isReduced_stalk D.subscheme
+  choose U hx hc using hD'.exists_algebraicChart
+  rw [D.isReduced_subscheme_iff_radical_eq]
+  refine ext_of_iSup_eq_top U ?_ fun x ↦ Ideal.radical_eq_iff.mpr (hc x).some.isRadical
+  exact top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hx x⟩
 
 /-- **Relative normal crossings divisors over any field are reduced.** -/
 theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
@@ -221,21 +217,14 @@ theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart
   refine ⟨fun hD x ↦ hD.exists_etale_algebraicChart x, fun h ↦ ?_⟩
   have : Smooth f := by
     choose R u σ I hu hx hσ _ hc using h
-    have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-    have : Etale (Sigma.desc u) := IsZariskiLocalAtSource.sigmaDesc hu
-    have : Surjective (Sigma.desc u) := Surjective.sigmaDesc_of_union_range_eq_univ <|
-      Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨x, hx x⟩
-    have : Smooth (Sigma.desc u ≫ f) := by
-      rw [show Sigma.desc u ≫ f = Sigma.desc (fun x ↦ u x ≫ f) by
-        apply Sigma.hom_ext
-        intro x
-        rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]]
-      have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-      refine IsZariskiLocalAtSource.sigmaDesc fun x ↦ ?_
-      rw [← hσ x]
-      exact (hc x).some.isRelativeStrictNormalCrossings.smooth
-    have := LocallyOfFinitePresentation.of_comp_surjective (Sigma.desc u) f
-    exact Smooth.of_comp_surjective (Sigma.desc u) f
+    have hm : CategoryTheory.Presieve.ofArrows (fun x ↦ Spec (R x)) u ∈
+        Scheme.etalePrecoverage X := by
+      rw [Scheme.etalePrecoverage.eq_def]
+      exact (Scheme.ofArrows_mem_precoverage_iff (P := @Etale)).mpr ⟨fun x ↦ ⟨x, hx x⟩, hu⟩
+    refine MorphismProperty.IsLocalAtSource.of_forall_comp (P := @Smooth) hm ?_
+    rintro _ _ ⟨x⟩
+    rw [← hσ x]
+    exact (hc x).some.isRelativeStrictNormalCrossings.smooth
   refine isRelativeNormalCrossings_of_forall_exists_etale hcomp fun x ↦ ?_
   obtain ⟨R, u, σ, I, huE, hxu, hσ, hDu, ⟨c⟩⟩ := h x.val
   refine ⟨Spec R, u, huE, hxu, ?_⟩
