@@ -48,12 +48,13 @@ sequence API follows Mathlib's group-cohomology version,
 
 ## Main results
 
-* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_exact`: extensions.
 * `TauCeti.Comodule.Cohomology.cochainsMap_exact`,
   `TauCeti.Comodule.Cohomology.cochainsMap_surjective`,
   `TauCeti.Comodule.Cohomology.cochainsMap_injective`: degreewise exactness of the cochain maps.
 * `TauCeti.Comodule.Cohomology.map_cochainComplexFunctor_shortExact`: a short exact sequence of
   comodules gives a short exact sequence of Hochschild complexes.
+* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_exact`: vanishing of cohomology in
+  a positive degree passes to extensions.
 * `TauCeti.Comodule.Cohomology.mapShortComplex₁_exact`,
   `TauCeti.Comodule.Cohomology.mapShortComplex₂_exact`,
   `TauCeti.Comodule.Cohomology.mapShortComplex₃_exact`: exactness of the long exact sequence at
