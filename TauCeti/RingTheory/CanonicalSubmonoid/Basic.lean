@@ -42,7 +42,7 @@ multiplication by `g`.
   is the statement that `S` does not depend on replacing `H` by `H'`.
 * `TauCeti.mem_canonicalSubmonoid_of_span_sup_eq_top`: `f` is canonical once finitely many
   elements together with `A f` span `A` over `B`.
-* `TauCeti.map_mem_canonicalSubmonoid`: a surjective ring homomorphism compatible with a map of
+* `RingHom.map_mem_canonicalSubmonoid`: a surjective ring homomorphism compatible with a map of
   the scalar rings sends canonical elements to canonical elements.
 
 ## References
@@ -132,8 +132,8 @@ theorem mem_canonicalSubmonoid_of_span_sup_eq_top {f : A} {s : Set A} (hs : s.Fi
 homomorphism, compatible with a map `σ : B → B'` of the scalar rings in the sense that
 `ψ (b • x) = σ b • ψ x`. If `A ⧸ A f` is finite over `B`, then `A' ⧸ A' ψ(f)` is finite over
 `B'`: it is a quotient of `A ⧸ A f`, and generators over `B` map to generators over `B'`. -/
-theorem map_mem_canonicalSubmonoid {B' A' : Type*} [Ring B'] [Ring A'] [Module B' A']
-    [IsScalarTower B' A' A'] (ψ : A →+* A') (hψ : Function.Surjective ψ) (σ : B → B')
+theorem _root_.RingHom.map_mem_canonicalSubmonoid {B' A' : Type*} [Ring B'] [Ring A']
+    [Module B' A'] [IsScalarTower B' A' A'] (ψ : A →+* A') (hψ : Function.Surjective ψ) (σ : B → B')
     (h : ∀ (b : B) (x : A), ψ (b • x) = σ b • ψ x) {f : A} (hf : f ∈ canonicalSubmonoid B A) :
     ψ f ∈ canonicalSubmonoid B' A' := by
   rw [mem_canonicalSubmonoid] at hf ⊢

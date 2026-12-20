@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.RingTheory.Filtration
 import Mathlib.Topology.Algebra.Field
 import Mathlib.Topology.Algebra.Module.Compact
-import Mathlib.Topology.Algebra.Ring.Ideal
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Ring.Ideal
 

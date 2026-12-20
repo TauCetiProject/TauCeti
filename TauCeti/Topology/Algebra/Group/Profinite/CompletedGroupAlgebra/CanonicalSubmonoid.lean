@@ -181,7 +181,7 @@ theorem mapRingHom_mem_canonicalSubmonoid [TopologicalSpace R] [IsTopologicalAdd
     {x : completedGroupAlgebra R Γ}
     (hx : x ∈ TauCeti.canonicalSubmonoid R (completedGroupAlgebra R Γ)) :
     mapRingHom Γ f x ∈ TauCeti.canonicalSubmonoid S (completedGroupAlgebra S Γ) :=
-  TauCeti.map_mem_canonicalSubmonoid (mapRingHom Γ f) (mapRingHom_surjective hf hker) f
+  (mapRingHom Γ f).map_mem_canonicalSubmonoid (mapRingHom_surjective hf hker) f
     (fun r y ↦ by simp [Algebra.smul_def]) hx
 
 variable [TopologicalSpace R] [CharP k p] {G : Type*} [Group G] [TopologicalSpace G]
@@ -276,13 +276,14 @@ variable [IsTopologicalRing R] [CompactSpace R] [T2Space R] [CompactSpace G]
 subgroup `J` of `G` and `R[[G]] ⧸ R[[G]] f` is finitely generated over `R[[K]]`, then
 `R[[G ⧸ J]] ⧸ R[[G ⧸ J]] φ_J(f)` is finitely generated over `R`: `R[[K]]` acts on it through the
 augmentation. -/
-private theorem map_mem_canonicalSubmonoid_of_mem (ι : K →* G) (hι : Continuous ι)
-    (hιJ : ι.range ≤ J) {f : completedGroupAlgebra R G} (hf : f ∈ canonicalSubmonoid R ι hι) :
+private theorem _root_.MonoidHom.map_mem_canonicalSubmonoid_of_mem (ι : K →* G)
+    (hι : Continuous ι) (hιJ : ι.range ≤ J) {f : completedGroupAlgebra R G}
+    (hf : f ∈ canonicalSubmonoid R ι hι) :
     map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f ∈
       TauCeti.canonicalSubmonoid R (completedGroupAlgebra R (G ⧸ J)) := by
   let := (map R ι hι).toRingHom.toModule
   have := isScalarTower_map R ι hι
-  refine TauCeti.map_mem_canonicalSubmonoid
+  refine RingHom.map_mem_canonicalSubmonoid
     (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk).toRingHom
     (map_surjective R _ QuotientGroup.continuous_mk (QuotientGroup.mk'_surjective J))
     (augmentation R K) (fun a x ↦ ?_) hf
@@ -377,7 +378,7 @@ theorem mem_canonicalSubmonoid_iff_finite_quotient_of_isProP (hφ : Function.Sur
         {mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)}) :=
   ⟨fun hf ↦ by
     have := mapRingHom_mem_canonicalSubmonoid hφ hφc
-      (map_mem_canonicalSubmonoid_of_mem ι hι hιJ.le hf)
+      (ι.map_mem_canonicalSubmonoid_of_mem hι hιJ.le hf)
     rw [TauCeti.mem_canonicalSubmonoid] at this
     have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
     exact Module.finite_of_finite k,
@@ -441,7 +442,7 @@ theorem mem_canonicalSubmonoid_iff_module_finite_quotient (hφ : Function.Surjec
   refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
   · obtain ⟨_, hrange, hS⟩ := canonicalSubmonoid_subgroupOf (R := R) hH hJH hJ
     rw [← hS] at hf
-    exact map_mem_canonicalSubmonoid_of_mem _ _ hrange.le hf
+    exact MonoidHom.map_mem_canonicalSubmonoid_of_mem _ _ hrange.le hf
   · have := mapRingHom_mem_canonicalSubmonoid hφ hφc hf
     rw [TauCeti.mem_canonicalSubmonoid] at this
     have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc

@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.Topology.Algebra.LinearTopology
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.Compact
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
