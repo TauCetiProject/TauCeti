@@ -28,10 +28,12 @@ The projections use the native range, orthogonal complement and `Submodule.starP
 They are taken separately over each source point, so the results apply to immersions with
 self-intersections, not only to embeddings. The proof orthogonalizes the image of a local
 source frame. More generally, the projections onto any family of subspaces spanned by a regular
-local frame along a map are regular (`ContMDiffAt.starProjection_of_eventually_span_eq`). No
-source metric is required. The statements allow models with corners and finite differentiability:
-`C^(n+1)` regularity of the map and `C^n` regularity of the ambient metric suffice, with only `C^1`
-manifold structure on the source and target.
+local frame along a map are regular (`ContMDiffAt.starProjection_of_eventually_span_eq`), and
+regularity of the projections onto a family of subspaces passes to the projections onto their
+orthogonal complements (`ContMDiffAt.starProjection_orthogonal`). No source metric is required.
+The statements allow models with corners and finite differentiability: `C^(n+1)` regularity of the
+map and `C^n` regularity of the ambient metric suffice, with only `C^1` manifold structure on the
+source and target.
 
 ## References
 
@@ -96,6 +98,28 @@ theorem ContMDiffAt.starProjection_of_eventually_span_eq
   apply congrArg (TotalSpace.mk' (F →L[ℝ] F) (f y))
   rw [InnerProductSpace.starProjection_eq_sum_rankOne_gramSchmidtNormed (fun i ↦ v i y) hy]
 
+omit [FiniteDimensional ℝ E] [IsManifold I 1 M]
+  [IsContMDiffRiemannianBundle J n F (fun y : N ↦ TangentSpace J y)] in
+/-- **Projections onto orthogonal complements.** If the orthogonal projections onto subspaces
+`K y` of the tangent spaces along `f` form a `C^n` endomorphism field along `f` at `x`, then so do
+the orthogonal projections onto the `(K y)ᗮ`, which are `id - (K y).starProjection`. -/
+theorem ContMDiffAt.starProjection_orthogonal
+    {K : (y : M) → Submodule ℝ (TangentSpace J (f y))} [∀ y, (K y).HasOrthogonalProjection]
+    (hK : ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
+        (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
+        (f y) (K y).starProjection) x)
+    (hf : ContMDiffAt I J n f x) :
+    ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
+        (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
+        (f y) (K y)ᗮ.starProjection) x := by
+  have hid := TauCeti.contMDiff_id_endomorphism
+    (I := J) (M := N) (F₁ := F) (V := TangentSpace J) (n := n)
+  refine (((hid (f x)).comp x hf).sub_sectionAlong hK).congr_of_eventuallyEq
+    (Eventually.of_forall fun y ↦ ?_)
+  simp [Submodule.starProjection_orthogonal]
+
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] in
 /-- **Projections onto orthogonal complements of subspaces spanned by a regular frame.** If the
 subspaces `K y` of the tangent spaces along `f` are spanned near `x` by finitely many tangent
@@ -111,13 +135,8 @@ theorem ContMDiffAt.starProjection_orthogonal_of_eventually_span_eq
     ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
-        (f y) (K y)ᗮ.starProjection) x := by
-  have hid := TauCeti.contMDiff_id_endomorphism
-    (I := J) (M := N) (F₁ := F) (V := TangentSpace J) (n := n)
-  refine (((hid (f x)).comp x hf).sub_sectionAlong
-    (hf.starProjection_of_eventually_span_eq hv hli hspan)).congr_of_eventuallyEq
-      (Eventually.of_forall fun y ↦ ?_)
-  simp [Submodule.starProjection_orthogonal]
+        (f y) (K y)ᗮ.starProjection) x :=
+  (hf.starProjection_of_eventually_span_eq hv hli hspan).starProjection_orthogonal hf
 
 /-- Tangential projections form a `C^n` endomorphism field at a point where the differential
 is injective. Only the ambient manifold needs a metric; its model need not be finite-dimensional. -/
@@ -168,13 +187,9 @@ theorem ContMDiffAt.starProjection_orthogonal_range_mfderiv
     ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
-        (f y) (mfderiv I J f y).rangeᗮ.starProjection) x := by
-  have hid := TauCeti.contMDiff_id_endomorphism
-    (I := J) (M := N) (F₁ := F) (V := TangentSpace J) (n := n)
-  refine (((hid (f x)).comp x (hf.of_le (le_self_add.trans hnm))).sub_sectionAlong
-    (hf.starProjection_range_mfderiv hnm hinj)).congr_of_eventuallyEq
-      (Eventually.of_forall fun y ↦ ?_)
-  simp [Submodule.starProjection_orthogonal]
+        (f y) (mfderiv I J f y).rangeᗮ.starProjection) x :=
+  (hf.starProjection_range_mfderiv hnm hinj).starProjection_orthogonal
+    (hf.of_le (le_self_add.trans hnm))
 
 /-- Tangential projection preserves regularity within a set for a field along a map
 regular at the point, with injective differential there. -/

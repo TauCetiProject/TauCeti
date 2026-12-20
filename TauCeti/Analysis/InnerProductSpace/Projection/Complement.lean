@@ -50,21 +50,9 @@ projection of `v` onto `Kᗮ`. -/
 theorem prodQuotientEquivOfOrthogonal_apply_mk (K : Submodule 𝕜 E) [K.HasOrthogonalProjection]
     (a : K) (v : E) :
     K.prodQuotientEquivOfOrthogonal (a, Submodule.Quotient.mk v) = a + Kᗮ.starProjection v := by
-  have h := K.isCompl_orthogonal
-  -- The components of `v` in `K ⊕ Kᗮ` are its two orthogonal projections.
-  have hv : (K.prodEquivOfIsCompl Kᗮ h).symm v =
-      (⟨K.starProjection v, K.starProjection_apply_mem v⟩,
-        ⟨Kᗮ.starProjection v, Kᗮ.starProjection_apply_mem v⟩) := by
-    rw [LinearEquiv.symm_apply_eq, Submodule.coe_prodEquivOfIsCompl',
-      K.starProjection_add_starProjection_orthogonal]
-  have hq : (K.quotientEquivOfIsCompl Kᗮ h (Submodule.Quotient.mk v) : E) =
-      Kᗮ.starProjection v := by
-    rw [Submodule.quotientEquivOfIsCompl_apply_mk]
-    have h2 := congrArg (fun p : K × Kᗮ ↦ (p.2 : E)) hv
-    rwa [Submodule.prodEquivOfIsCompl_symm_apply] at h2
-  rw [← hq]
-  -- The splitting is `(a, ν) ↦ a + q(ν)` for the isomorphism `q : E ⧸ K ≃ Kᗮ`, by the
-  -- definitions of `LinearEquiv.prodCongr` and `Submodule.prodEquivOfIsCompl`.
-  rfl
+  rw [prodQuotientEquivOfOrthogonal, LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
+    LinearEquiv.refl_apply, coe_prodEquivOfIsCompl', quotientEquivOfIsCompl_apply_mk,
+    ← coe_projectionOntoL K.isTopCompl_orthogonal.symm,
+    Kᗮ.coe_projectionOntoL_apply_eq_starProjection _ K.le_orthogonal_orthogonal]
 
 end Submodule

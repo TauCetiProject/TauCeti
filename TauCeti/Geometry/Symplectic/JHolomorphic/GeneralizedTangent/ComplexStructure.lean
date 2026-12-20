@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.EulerN
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Subbundle
 public import TauCeti.Topology.VectorBundle.Complex.Orientation
+public import TauCeti.Topology.VectorBundle.Complex.EulerClass
 
 /-!
 # The complex line bundle `(T_u, J)`
@@ -20,7 +21,8 @@ continuous complex structure on the subbundle `T_u` (`TauCeti.generalizedTangent
 which acts by `J` (`TauCeti.coe_generalizedTangentComplexStructure_apply`). Its complex orientation
 is the orientation of `T_u` in which the Euler number `e(T_u)[S] = χ(S) + Z(du)` is computed
 (`TauCeti.orientation_generalizedTangentComplexStructure`), so this Euler number is also the first
-Chern number of the complex line bundle `(T_u, J)`.
+Chern number of the complex line bundle `(T_u, J)`: `c₁(T_u, J)[S] = χ(S) + Z(du)`
+(`TauCeti.evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure`).
 
 ## Main definitions
 
@@ -30,6 +32,8 @@ Chern number of the complex line bundle `(T_u, J)`.
 
 * `TauCeti.orientation_generalizedTangentComplexStructure`: the complex orientation of `(T_u, J)`
   is the orientation `TauCeti.generalizedTangentOrientation`.
+* `TauCeti.evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure`: the first
+  Chern number of `(T_u, J)` on a compact surface is `c₁(T_u, J)[S] = χ(S) + Z(du)`.
 
 ## References
 
@@ -123,6 +127,30 @@ theorem orientation_generalizedTangentComplexStructure :
   rw [Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply]
   exact (coe_generalizedTangentComplexStructure_apply hJu hne x v).trans
     (coe_generalizedTangentAlmostComplexStructure_apply hJu hne x v).symm
+
+variable [T2Space S] [CompactSpace S]
+  (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G)]
+
+/-- **The first Chern number of the generalized tangent bundle.** For a nonconstant smooth
+pseudoholomorphic curve `u : S → N` on a compact connected Riemann surface, the first Chern class
+of the complex line bundle `(T_u, J)`, evaluated on the fundamental class of `S`, is the Euler
+characteristic of `S` plus the total order `Z(du)` of the critical points of `u`:
+`c₁(T_u, J)[S] = χ(S) + Z(du)`, for any complex model fibre. -/
+theorem evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure :
+    letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+    letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+        (firstChernClass G (generalizedTangentComplexStructure hJu hne).Fiber)).down =
+      eulerChar S + totalCriticalPointOrder I u := by
+  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+  let := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+  rw [(generalizedTangentComplexStructure hJu hne).firstChernClass_fiber_eq_eulerClass G (by simp),
+    orientation_generalizedTangentComplexStructure hJu hne,
+    evalFundamentalClass_eulerClass_generalizedTangentOrientation hJu hne]
 
 end Orientation
 

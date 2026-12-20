@@ -12,10 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.InnerProductSpace.Projection.Complement
 public import TauCeti.Topology.VectorBundle.Complex.Structure.Prod
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
-import TauCeti.Topology.VectorBundle.Complex.EulerClass
 
 /-!
 # The first Chern class of the generalized normal bundle
@@ -53,7 +51,8 @@ with critical points are exceptional for a generic `J`. For an embedding,
 **The complex line bundle `T_u`.** Since `J` preserves `T_u`, its restrictions form a continuous
 complex structure on the subbundle `T_u` (`TauCeti.generalizedTangentComplexStructure`), whose
 complex orientation is the orientation of `T_u` in which `e(T_u)[S]` is computed
-(`TauCeti.orientation_generalizedTangentComplexStructure`), so `c₁(T_u, J)[S] = e(T_u)[S]`.
+(`TauCeti.orientation_generalizedTangentComplexStructure`), so `c₁(T_u, J)[S] = e(T_u)[S]`
+(`TauCeti.evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure`).
 
 **The splitting.** Choose a metric on `TN` for which `J` is orthogonal
 (`TauCeti.SmoothAlmostComplexStructure.exists_contMDiffRiemannianMetric_compatible`). The orthogonal
@@ -65,7 +64,7 @@ with `v^⊥` the orthogonal projection of `v` onto `T_u(x)ᗮ`, is a linear isom
 `T_u(x) × N_u(x) ≃ T_{u x} N` (`TauCeti.generalizedTangentProdNormalEquiv`,
 `TauCeti.generalizedTangentProdNormalEquiv_apply_mk`), the case `K = T_u(x)` of
 `Submodule.prodQuotientEquivOfOrthogonal`. It is complex linear
-(`TauCeti.generalizedTangentProdNormalEquiv_apply_complexStructure`): `J` is orthogonal and squares
+(`TauCeti.generalizedTangentProdNormalEquiv_apply_commute`): `J` is orthogonal and squares
 to `-1`, so it preserves `T_u(x)ᗮ` along with `T_u(x)`
 (`Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map`), and the orthogonal projection onto
 `T_u(x)ᗮ` commutes with it (`Submodule.isReducing_iff_commute_starProjection`). It is continuous on
@@ -88,7 +87,7 @@ the generalized tangent bundle `T_u` in place of the tangent bundle of the embed
 
 ## Main results
 
-* `TauCeti.generalizedTangentProdNormalEquiv_apply_complexStructure`: the splitting is complex
+* `TauCeti.generalizedTangentProdNormalEquiv_apply_commute`: the splitting is complex
   linear for a metric for which `J` is orthogonal.
 * `TauCeti.continuous_generalizedTangentProdNormalEquiv`: the splitting is continuous on total
   spaces.
@@ -180,7 +179,7 @@ theorem generalizedTangentProdNormalEquiv_apply_mk (x : S)
 
 /-- **The splitting is complex linear** when `J` is orthogonal: it intertwines the complex
 structures of `T_u` and `N_u` with `J (u x)`. -/
-theorem generalizedTangentProdNormalEquiv_apply_complexStructure (x : S)
+theorem generalizedTangentProdNormalEquiv_apply_commute (x : S)
     (hJg : ∀ v w : TangentSpace I (u x),
       inner ℝ (J.toEndomorphism (u x) v) (J.toEndomorphism (u x) w) = inner ℝ v w)
     (a : generalizedTangentSubbundle I u x)
@@ -367,7 +366,7 @@ theorem firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap :
     ((generalizedTangentComplexStructure hJu hne).continuous_prodFiberEquivOfIntertwines
       (generalizedNormalComplexStructure hJu hne) (J.toContMDiff ⊤).toContinuousComplexStructure
       (generalizedTangentProdNormalEquiv hJu hne)
-      (fun x a ν ↦ (generalizedTangentProdNormalEquiv_apply_complexStructure hJu hne x (hg (u x))
+      (fun x a ν ↦ (generalizedTangentProdNormalEquiv_apply_commute hJu hne x (hg (u x))
         a ν).trans (by rw [toContMDiff_toContinuousComplexStructure_apply]))
       ℂ G G' (continuous_generalizedTangentProdNormalEquiv hJu hne))
 
@@ -425,9 +424,7 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
   rw [← HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap,
     ← firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomologyMap hJu hne G G',
     map_add, ULift.add_down,
-    (generalizedTangentComplexStructure hJu hne).firstChernClass_fiber_eq_eulerClass ℂ (by simp),
-    orientation_generalizedTangentComplexStructure hJu hne,
-    evalFundamentalClass_eulerClass_generalizedTangentOrientation hJu hne]
+    evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure hJu hne ℂ]
 
 end FirstChernClass
 
