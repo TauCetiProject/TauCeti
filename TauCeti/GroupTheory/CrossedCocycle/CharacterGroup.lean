@@ -156,15 +156,10 @@ variable (A β) in
 /-- **The crossed cocycles with values in `Hom(M, A)` are the homomorphisms from the character group
 to `A`.** -/
 def homEquiv : (CharacterGroup β →* A) ≃ CrossedCocycle (β.dualAction A) where
-  toFun f := (universal β).map (MonoidHom.compHom f) fun _ _ ↦ rfl
+  toFun f := (universal β).map (MonoidHom.compHom f) fun _ _ ↦ by ext; simp
   invFun := lift
-  left_inv f := by
-    ext γ m
-    exact (lift_mk (A := A) _ γ m).trans
-      (DFunLike.congr_fun (CrossedCocycle.map_apply _ _ _ γ) m)
-  right_inv c := by
-    ext γ m
-    exact (DFunLike.congr_fun (CrossedCocycle.map_apply _ _ _ γ) m).trans (lift_mk c γ m)
+  left_inv f := by ext γ m; simp
+  right_inv c := by ext γ m; simp
 
 @[simp]
 theorem homEquiv_apply (f : CharacterGroup β →* A) (γ : Γ) :
