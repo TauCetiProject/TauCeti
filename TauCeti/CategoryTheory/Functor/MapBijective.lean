@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import Mathlib.CategoryTheory.Retract
@@ -28,6 +30,19 @@ Bijectivity of `F` on `X ⟶ Y` also only depends on `X` and `Y` up to isomorphi
 retracts of the target, and, for a functor commuting with shifts, is unchanged by shifting both
 `X` and `Y`.
 
+For a class `Q` of objects, `F.leftMapBijective Q` is the class of the objects `X` such that `F` is
+bijective on the morphisms from `X` to the objects of `Q`, and `F.rightMapBijective Q` is the class
+of the objects `Y` such that `F` is bijective on the morphisms from the objects of `Q` to `Y`. Both
+classes are closed under isomorphisms and retracts. The first class is closed under the colimits
+that `F` preserves.
+
+## Main definitions
+
+* `CategoryTheory.Functor.leftMapBijective`: the objects from which `F` is bijective on
+  morphisms to a given class.
+* `CategoryTheory.Functor.rightMapBijective`: the objects to which `F` is bijective on morphisms
+  from a given class.
+
 ## Main results
 
 * `CategoryTheory.Functor.map_bijective_iff_of_iso`: bijectivity on morphisms `X ⟶ Y` only
@@ -42,6 +57,8 @@ retracts of the target, and, for a functor commuting with shifts, is unchanged b
   morphisms out of each summand implies bijectivity on morphisms out of a finite biproduct.
 * `CategoryTheory.Functor.map_bijective_op_biproduct`: the same for an additive functor out of
   `Cᵒᵖ` and morphisms into a finite biproduct of `C`.
+* `CategoryTheory.Functor.leftMapBijective_isClosedUnderColimitsOfShape`: the closure of
+  `F.leftMapBijective Q` under the colimits that `F` preserves.
 -/
 
 public section
@@ -143,5 +160,65 @@ theorem map_bijective_op_biproduct [Preadditive C] [Preadditive D] (F : Cᵒᵖ 
       _ = φ := by
           rw [← Preadditive.sum_comp, ← F.map_sum, ← op_sum, biproduct.total]
           simp
+
+/-! ### The classes of objects on which a functor is bijective -/
+
+/-- The objects `X` such that `F` is bijective on morphisms from `X` to every object of `Q`. -/
+def leftMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
+  fun X ↦ ∀ Y, Q Y → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))
+
+/-- The objects `Y` such that `F` is bijective on morphisms from every object of `Q` to `Y`. -/
+def rightMapBijective (Q : ObjectProperty C) : ObjectProperty C :=
+  fun Y ↦ ∀ X, Q X → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y))
+
+variable {F} in
+/-- An object lies in `F.leftMapBijective Q` when `F` is bijective on morphisms from it to every
+object of `Q`. -/
+theorem leftMapBijective_iff {Q : ObjectProperty C} {X : C} :
+    F.leftMapBijective Q X ↔
+      ∀ Y, Q Y → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) :=
+  Iff.rfl
+
+variable {F} in
+/-- An object lies in `F.rightMapBijective Q` when `F` is bijective on morphisms from every object
+of `Q` to it. -/
+theorem rightMapBijective_iff {Q : ObjectProperty C} {Y : C} :
+    F.rightMapBijective Q Y ↔
+      ∀ X, Q X → Function.Bijective (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)) :=
+  Iff.rfl
+
+variable (Q : ObjectProperty C)
+
+instance : (F.leftMapBijective Q).IsClosedUnderIsomorphisms where
+  of_iso e hX Y hY := (F.map_bijective_iff_of_iso e (Iso.refl Y)).2 (hX Y hY)
+
+instance : (F.rightMapBijective Q).IsClosedUnderIsomorphisms where
+  of_iso e hY X hX := (F.map_bijective_iff_of_iso (Iso.refl X) e).2 (hY X hX)
+
+instance : (F.leftMapBijective Q).IsStableUnderRetracts where
+  of_retract r hX' Y hY := F.map_bijective_of_retract r (hX' Y hY)
+
+instance : (F.rightMapBijective Q).IsStableUnderRetracts where
+  of_retract r hY' X hX := F.map_bijective_of_retract_target r (hY' X hX)
+
+/-- If `F` preserves the colimits of shape `J`, then the objects `X` such that `F` is bijective on
+the morphisms from `X` to the objects of `Q` are closed under the colimits of shape `J`. -/
+theorem leftMapBijective_isClosedUnderColimitsOfShape (J : Type*)
+    [Category* J] [PreservesColimitsOfShape J F] :
+    (F.leftMapBijective Q).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := by
+    rintro X ⟨h⟩
+    rw [leftMapBijective_iff]
+    intro Y hY
+    have hb (j : J) := leftMapBijective_iff.mp (h.prop_diag_obj j) Y hY
+    refine ⟨fun f g hfg ↦ h.isColimit.hom_ext fun j ↦ (hb j).1 ?_, fun φ ↦ ?_⟩
+    · exact (F.map_comp _ _).trans ((congrArg _ hfg).trans (F.map_comp _ _).symm)
+    · choose f hf using fun j ↦ (hb j).2 (F.map (h.ι.app j) ≫ φ)
+      let s : Cocone h.diag := ⟨Y, { app := f, naturality := fun i j a ↦ (hb i).1 (by
+        have hι := h.ι.naturality a
+        simp only [const_obj_obj, const_obj_map, Category.comp_id] at hι ⊢
+        rw [F.map_comp, hf, hf, ← Category.assoc, ← F.map_comp, hι]) }⟩
+      refine ⟨h.isColimit.desc s, (isColimitOfPreserves F h.isColimit).hom_ext fun j ↦ ?_⟩
+      exact (F.map_comp _ _).symm.trans ((congrArg F.map (h.isColimit.fac s j)).trans (hf j))
 
 end CategoryTheory.Functor

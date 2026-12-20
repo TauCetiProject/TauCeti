@@ -9,9 +9,12 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
+public import TauCeti.CategoryTheory.Functor.MapBijective
 
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Objects compact for coproducts
@@ -33,6 +36,12 @@ the coproduct. Moreover, let `N` be an object and `s` the shift of the countable
 If `𝟙 - f • s` is an isomorphism, then every map from a compact object to `N` is killed by a power
 of `f`: the inverse sends the copy of a map `φ` in the first summand to the family of the
 `f ^ n • φ`, which has finite support.
+
+For an additive functor `G`, the objects `Y` such that `G` is bijective on the morphisms from the
+objects of a class `Q` to `Y` are closed under the colimits that the functors `Hom(X, -)` and `Hom(G
+X, G -)` preserve for all `X` in `Q`
+(`CategoryTheory.Functor.rightMapBijective_isClosedUnderColimitsOfShape`). For coproducts and
+compact objects `X` this is a step in proofs of full faithfulness.
 
 ## References
 
@@ -353,6 +362,65 @@ theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproduc
   hG.map_equivalence (shiftEquiv C a)
 
 end TauCeti.IsCompactForCoproducts
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v} D]
+  [Preadditive D] (G : C ⥤ D) [G.Additive]
+
+/-- An additive functor is compatible with the comparison from the direct sum of the Hom groups to
+the Hom group into the coproduct. -/
+theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoproduct Y]
+    [HasCoproduct fun j ↦ G.obj (Y j)] (a : DirectSum J fun j ↦ (X ⟶ Y j)) :
+    G.map (sigmaComparisonAddHom X Y a) =
+      sigmaComparisonAddHom (G.obj X) (fun j ↦ G.obj (Y j))
+        (DirectSum.map (fun j ↦ (G.mapAddHom : (X ⟶ Y j) →+ _)) a) ≫ sigmaComparison G Y := by
+  classical
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of j f => simp
+  | add a b ha hb =>
+    rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+/-- **Colimits in the second variable.** If the additive Hom functor of `X` and the composite of `G`
+with the additive Hom functor of `G.obj X` preserve a colimit, and `G` is bijective on the morphisms
+from `X` to the objects of the diagram, then `G` is bijective on the morphisms from `X` to the
+colimit. -/
+theorem map_bijective_of_isColimit {J : Type*} [Category* J] {X : C} {K : J ⥤ C} {c : Cocone K}
+    (hc : IsColimit c) [PreservesColimit K (preadditiveCoyoneda.obj (op X))]
+    [PreservesColimit K (G ⋙ preadditiveCoyoneda.obj (op (G.obj X)))]
+    (h : ∀ j, Function.Bijective (G.map : (X ⟶ K.obj j) → (G.obj X ⟶ G.obj (K.obj j)))) :
+    Function.Bijective (G.map : (X ⟶ c.pt) → (G.obj X ⟶ G.obj c.pt)) := by
+  let α : preadditiveCoyoneda.obj (op X) ⟶ G ⋙ preadditiveCoyoneda.obj (op (G.obj X)) :=
+    { app Y := AddCommGrpCat.ofHom (G.mapAddHom : (X ⟶ Y) →+ (G.obj X ⟶ G.obj Y))
+      naturality _ _ f := by ext g; exact G.map_comp g f }
+  -- The component of `α` at `Y` is the map `G.map` on the morphisms `X ⟶ Y`.
+  have hα (Y : C) : IsIso (α.app Y) ↔
+      Function.Bijective (G.map : (X ⟶ Y) → (G.obj X ⟶ G.obj Y)) :=
+    ConcreteCategory.isIso_iff_bijective (α.app Y)
+  exact (hα _).1 (isIso_app_coconePt_of_forall_isIso_app α hc fun j ↦ (hα _).2 (h j))
+
+/-- Let `Q` be a class of objects `X` such that the additive Hom functor of `X` and the composite of
+`G` with the additive Hom functor of `G.obj X` preserve the colimits of shape `J`. Then the objects
+`Y` such that `G` is bijective on the morphisms from the objects of `Q` to `Y` are closed under the
+colimits of shape `J`. -/
+theorem rightMapBijective_isClosedUnderColimitsOfShape {Q : ObjectProperty C} (J : Type*)
+    [Category* J]
+    (hQ : ∀ X, Q X → PreservesColimitsOfShape J (preadditiveCoyoneda.obj (op X)))
+    (hGQ : ∀ X, Q X →
+      PreservesColimitsOfShape J (G ⋙ preadditiveCoyoneda.obj (op (G.obj X)))) :
+    (G.rightMapBijective Q).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := by
+    rintro Y ⟨h⟩
+    refine rightMapBijective_iff.mpr fun X hX ↦ ?_
+    have := hQ X hX
+    have := hGQ X hX
+    exact G.map_bijective_of_isColimit h.isColimit fun j ↦
+      rightMapBijective_iff.mp (h.prop_diag_obj j) X hX
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Equivalence
 
