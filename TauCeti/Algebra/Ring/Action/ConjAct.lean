@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Action.ConjAct
+public import Mathlib.Algebra.Ring.Action.Group
 
 /-!
-# Ring homomorphisms induced by conjugation
+# Ring automorphisms induced by conjugation
 
-Conjugation by a unit of a semiring is an injective semiring endomorphism. Its action on units
+Conjugation by a unit of a semiring is a semiring automorphism. Its action on units
 is ordinary group conjugation, and its application to any element is multiplication on both sides.
 -/
 
@@ -20,26 +21,21 @@ namespace Units
 
 variable {A : Type*} [Semiring A]
 
-/-- Conjugation by a unit as an endomorphism of the underlying semiring. -/
-def conjRingHom (v : Aˣ) : A →+* A :=
-  MulSemiringAction.toRingHom (ConjAct Aˣ) A (ConjAct.toConjAct v)
+/-- Conjugation by a unit as an automorphism of the underlying semiring. -/
+def conjRingEquiv (v : Aˣ) : RingEquiv A A :=
+  MulSemiringAction.toRingEquiv (ConjAct Aˣ) A (ConjAct.toConjAct v)
 
 /-- Conjugation on an element is multiplication by the unit and its inverse. -/
 @[simp]
-theorem conjRingHom_apply (v : Aˣ) (a : A) :
-    conjRingHom v a = v * a * (v⁻¹ : Aˣ) := by
-  exact ConjAct.units_smul_def (ConjAct.toConjAct v) a
-
-/-- Conjugation is injective since it is an action of a group. -/
-theorem conjRingHom_injective (v : Aˣ) : Function.Injective (conjRingHom v) := by
-  intro a b hab
-  apply MulAction.injective (ConjAct.toConjAct v)
-  simpa only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, conjRingHom_apply] using hab
+theorem conjRingEquiv_apply (v : Aˣ) (a : A) :
+    conjRingEquiv v a = v * a * (v⁻¹ : Aˣ) := by
+  rw [conjRingEquiv, MulSemiringAction.toRingEquiv_apply_apply, ConjAct.units_smul_def,
+    ConjAct.ofConjAct_toConjAct]
 
 /-- The induced homomorphism on units is conjugation. -/
 @[simp]
-theorem map_conjRingHom (u v : Aˣ) :
-    Units.map (conjRingHom v : A →* A) u = v * u * v⁻¹ :=
-  Units.ext (conjRingHom_apply v (u : A))
+theorem map_conjRingEquiv (u v : Aˣ) :
+    Units.map ((conjRingEquiv v : A →+* A) : A →* A) u = v * u * v⁻¹ :=
+  Units.ext (by simp)
 
 end Units

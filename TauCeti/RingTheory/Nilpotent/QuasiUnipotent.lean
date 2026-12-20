@@ -34,7 +34,7 @@ semisimple.
 ## Main declarations
 
 * `Units.IsQuasiUnipotent`: a nonzero power is unipotent.
-* `Units.monodromy` and `Units.monodromy_eq`: the monodromy operator, for each exponent.
+* `Units.monodromy` and `Units.monodromy_eq_inv_smul_log_pow`: the exponent formula.
 * `Units.monodromy_eq_log` and `Units.monodromy_eq_zero_of_isOfFinOrder`: the monodromy operator of
   a unipotent unit and of a unit of finite order.
 * `Units.finitePart`: the part of finite order.
@@ -124,7 +124,7 @@ theorem isQuasiUnipotent_map_iff_of_injective {B : Type*} [Ring B] {f : A →+* 
 @[simp]
 theorem isQuasiUnipotent_conj_iff {u : Aˣ} (v : Aˣ) :
     IsQuasiUnipotent (v * u * v⁻¹) ↔ IsQuasiUnipotent u := by
-  rw [← map_conjRingHom, isQuasiUnipotent_map_iff_of_injective (conjRingHom_injective v)]
+  rw [← map_conjRingEquiv, isQuasiUnipotent_map_iff_of_injective (conjRingEquiv v).injective]
 
 section UnipotentProduct
 
@@ -172,19 +172,22 @@ private theorem inv_smul_log_pow_mul {u : Aˣ} {m k : ℕ} (hk : k ≠ 0)
   rw [pow_mul, log_pow _ h, Nat.mul_comm m k, inv_natCast_mul_smul_nsmul hk]
 
 /-- **The monodromy operator does not depend on the exponent.** -/
-theorem monodromy_eq {u : Aˣ} {m : ℕ} (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
+theorem monodromy_eq_inv_smul_log_pow {u : Aˣ} {m : ℕ}
+    (hm : m ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
     monodromy u = (m : ℚ)⁻¹ • log ((u ^ m : Aˣ) : A) := by
   have hu : IsQuasiUnipotent u := ⟨m, hm, h⟩
   rw [monodromy, dite_eq_left hu, ← inv_smul_log_pow_mul hm hu.choose_spec.2,
-    ← inv_smul_log_pow_mul hu.choose_spec.1 h, mul_comm]
+    ← inv_smul_log_pow_mul hu.choose_spec.1 h, mul_comm hu.choose m]
 
 /-- The monodromy operator of a unipotent unit is its logarithm. -/
 theorem monodromy_eq_log {u : Aˣ} (h : IsNilpotent ((u : A) - 1)) : monodromy u = log (u : A) := by
-  rw [monodromy_eq one_ne_zero (by rwa [pow_one]), pow_one, Nat.cast_one, inv_one, _root_.one_smul]
+  rw [monodromy_eq_inv_smul_log_pow one_ne_zero (by rwa [pow_one]), pow_one, Nat.cast_one,
+    inv_one, _root_.one_smul]
 
 /-- The monodromy operator of a unit of finite order is zero. -/
 theorem monodromy_eq_zero_of_isOfFinOrder {u : Aˣ} (hu : IsOfFinOrder u) : monodromy u = 0 := by
-  rw [monodromy_eq hu.orderOf_pos.ne' (by simp [pow_orderOf_eq_one]), pow_orderOf_eq_one]
+  rw [monodromy_eq_inv_smul_log_pow hu.orderOf_pos.ne' (by simp [pow_orderOf_eq_one]),
+    pow_orderOf_eq_one]
   simp
 
 /-- The monodromy operator of the unit `1` is zero. -/
@@ -208,8 +211,8 @@ theorem monodromy_pow (u : Aˣ) (q : ℕ) : monodromy (u ^ q) = q • monodromy 
     have hq : IsNilpotent ((((u ^ q) ^ m : Aˣ) : A) - 1) := by
       rw [pow_right_comm u q m]
       exact h.isNilpotent_pow_sub_one q
-    rw [monodromy_eq hm hq, monodromy_eq hm h,
-      pow_right_comm, log_pow _ h, smul_comm]
+    rw [monodromy_eq_inv_smul_log_pow hm hq, monodromy_eq_inv_smul_log_pow hm h,
+      pow_right_comm u q m, log_pow _ h, smul_comm ((m : ℚ)⁻¹) q]
   rcases eq_or_ne q 0 with rfl | hq
   · rw [pow_zero, monodromy_one, zero_smul]
   · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt (isQuasiUnipotent_pow_iff hq).mp hu),
@@ -226,7 +229,8 @@ theorem monodromy_inv (u : Aˣ) : monodromy u⁻¹ = -monodromy u := by
   · obtain ⟨m, hm, h⟩ := hu
     have h' : IsNilpotent (((u⁻¹ ^ m : Aˣ) : A) - 1) := by
       rwa [_root_.inv_pow, isNilpotent_inv_sub_one_iff]
-    rw [monodromy_eq hm h', monodromy_eq hm h, _root_.inv_pow, log_inv (u ^ m) h, smul_neg]
+    rw [monodromy_eq_inv_smul_log_pow hm h', monodromy_eq_inv_smul_log_pow hm h,
+      _root_.inv_pow, log_inv (u ^ m) h, smul_neg]
   · rw [monodromy_eq_zero hu, monodromy_eq_zero (mt isQuasiUnipotent_inv_iff.mp hu), neg_zero]
 
 /-- The monodromy operator of a quasi-unipotent unit is compatible with ring homomorphisms. -/
@@ -237,7 +241,8 @@ theorem monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQua
   have h' : IsNilpotent (((Units.map (f : A →* B) u ^ m : Bˣ) : B) - 1) := by
     rw [e, ← map_one f, ← map_sub]
     exact h.map f
-  rw [monodromy_eq hm h', monodromy_eq hm h, e, ← map_log h f, map_rat_smul]
+  rw [monodromy_eq_inv_smul_log_pow hm h', monodromy_eq_inv_smul_log_pow hm h, e,
+    ← map_log h f, map_rat_smul]
 
 /-- Monodromy commutes with injective ring maps, including outside the quasi-unipotent locus. -/
 theorem monodromy_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A →+* B}
@@ -252,8 +257,8 @@ theorem monodromy_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A �
 @[simp]
 theorem monodromy_conj (u v : Aˣ) :
     monodromy (v * u * v⁻¹) = v * monodromy u * (v⁻¹ : Aˣ) := by
-  rw [← map_conjRingHom, monodromy_map_of_injective (conjRingHom_injective v)]
-  exact conjRingHom_apply v _
+  rw [← map_conjRingEquiv, monodromy_map_of_injective (conjRingEquiv v).injective]
+  exact conjRingEquiv_apply v _
 
 /-- **The tame relation scales the monodromy operator.** -/
 theorem conj_monodromy_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
@@ -353,7 +358,8 @@ include hv hc
 /-- **Uniqueness of the monodromy operator.** -/
 @[simp]
 theorem monodromy_mul_nilpotentExpUnit : monodromy (v * nilpotentExpUnit hx) = x := by
-  rw [monodromy_eq hv.orderOf_pos.ne' (isNilpotent_mul_nilpotentExpUnit_pow_orderOf hx hc),
+  rw [monodromy_eq_inv_smul_log_pow hv.orderOf_pos.ne'
+    (isNilpotent_mul_nilpotentExpUnit_pow_orderOf hx hc),
     mul_nilpotentExpUnit_pow_orderOf hx hc, nilpotentExpUnit_pow]
   rw [coe_nilpotentExpUnit, log_exp (hx.smul _), inv_natCast_smul_nsmul hv.orderOf_pos.ne']
 
@@ -402,7 +408,8 @@ theorem finitePart_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A 
 /-- The part of finite order of a conjugate. -/
 @[simp]
 theorem finitePart_conj (u v : Aˣ) : finitePart (v * u * v⁻¹) = v * finitePart u * v⁻¹ := by
-  rw [← map_conjRingHom, finitePart_map_of_injective (conjRingHom_injective v), map_conjRingHom]
+  rw [← map_conjRingEquiv, finitePart_map_of_injective (conjRingEquiv v).injective,
+    map_conjRingEquiv]
 
 /-- The part of finite order satisfies the tame relation. -/
 theorem conj_finitePart_of_conj_eq_pow {u F : Aˣ} {q : ℕ} (h : F * u * F⁻¹ = u ^ q) :
