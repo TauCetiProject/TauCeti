@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Structure
@@ -18,22 +17,24 @@ public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Basis
 public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Bialgebra
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Finsupp.Defs
+import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
-# Grading, homogeneous subcoalgebras, and base change of `O_q(ι)`
+# Grading and homogeneous subcoalgebras of `O_q(ι)`
 
 For a commutative ring `R`, a unit `q : Rˣ`, and a finite linearly ordered type `ι`, this file
 equips Manin's quantized coordinate algebra `TauCeti.QuantizedCoordinateAlgebra q ι` with its
-bidegree grading and total-degree grading, constructs its finite-rank homogeneous subcoalgebras
-`O_q(ι, r)`, and proves compatibility of the algebra and its normally ordered monomial basis with
-base change.
+bidegree grading and total-degree grading, and constructs its finite-rank homogeneous subcoalgebras
+`O_q(ι, r)`. Base change compatibility is in
+`TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.BaseChange`.
 
 To each exponent matrix `M : Matrix ι ι ℕ` we attach its row-and-column sum pair
-`TauCeti.QuantizedCoordinateAlgebra.matrixBidegree M` and its total degree
-`TauCeti.QuantizedCoordinateAlgebra.matrixDegree M`. The spans of the normally ordered monomials
-in each bidegree fiber and each total-degree fiber define the submodules `bidegreeSubmodule q d`
-and `homogeneousSubmodule q ι r`.
+`Matrix.bidegree M` and its total degree `Matrix.degree M`. The spans of the normally ordered
+monomials in each bidegree fiber and each total-degree fiber define the submodules
+`bidegreeSubmodule q d` and `homogeneousSubmodule q ι r`.
 
 To prove that multiplication adds bidegrees without straightening words, we construct a bidegree
 scaling algebra map `O_q(ι) →ₐ[R] MvPolynomial (ι ⊕ ι) R ⊗[R] O_q(ι)` sending
@@ -47,16 +48,11 @@ Comultiplication carries `bidegreeSubmodule q (λ, ν)` into
 and hence carries `homogeneousSubmodule q ι r` into its tensor square, producing the finite-rank
 free subcoalgebra `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubcoalgebra q ι r` of rank
 `(Fintype.card ι * Fintype.card ι).multichoose r` together with its internal direct-sum
-decomposition into bidegree pieces. Finally, for any commutative `R`-algebra `S`, scalar extension
-gives an `S`-algebra equivalence `baseChangeEquiv q S : S ⊗[R] O_q(ι) ≃ₐ[S] O_{q'}(ι)` taking the
-base-changed normally ordered monomial basis to the normally ordered monomial basis over `S`,
-restricting to `homogeneousBaseChangeEquiv q S ι r` in each degree.
+decomposition into bidegree pieces.
 
 ## Main definitions
 
-* `TauCeti.QuantizedCoordinateAlgebra.matrixBidegree`,
-  `TauCeti.QuantizedCoordinateAlgebra.matrixDegree`: row/column sums and total degree of an
-  exponent matrix.
+* `Matrix.bidegree`, `Matrix.degree`: row/column sums and total degree of an exponent matrix.
 * `TauCeti.QuantizedCoordinateAlgebra.bidegreeSubmodule`,
   `TauCeti.QuantizedCoordinateAlgebra.bidegreeBasis`: the bidegree-`(λ, μ)` submodule `O_q[λ, μ]`
   and its basis of normally ordered monomials.
@@ -65,9 +61,6 @@ restricting to `homogeneousBaseChangeEquiv q S ι r` in each degree.
   its finite basis of normally ordered monomials.
 * `TauCeti.QuantizedCoordinateAlgebra.homogeneousSubcoalgebra`: `O_q(ι, r)` as a finite-rank free
   subcoalgebra of `O_q(ι)`.
-* `TauCeti.QuantizedCoordinateAlgebra.baseChangeEquiv`,
-  `TauCeti.QuantizedCoordinateAlgebra.homogeneousBaseChangeEquiv`: compatibility of `O_q(ι)`,
-  `O_q(ι, r)`, and their normally ordered monomial bases with arbitrary commutative base change.
 
 ## Main results
 
@@ -81,8 +74,6 @@ restricting to `homogeneousBaseChangeEquiv q S ι r` in each degree.
   `O_q(ι, r) = ⨁_{λ, μ} O_q[λ, μ]`.
 * `TauCeti.QuantizedCoordinateAlgebra.finrank_homogeneousSubmodule`:
   `Module.finrank R (homogeneousSubmodule q ι r) = (Fintype.card ι * Fintype.card ι).multichoose r`.
-* `TauCeti.QuantizedCoordinateAlgebra.baseChangeEquiv_tmul_normalMonomial`: base change sends
-  `s ⊗ₜ x_M` to `s • x_M`.
 
 ## References
 
@@ -94,95 +85,106 @@ public section
 
 open scoped DirectSum TensorProduct
 
-namespace TauCeti.QuantizedCoordinateAlgebra
-
-section MatrixDegree
+namespace Matrix
 
 variable {ι : Type*} [Fintype ι]
 
 /-- The bidegree `(rowSums, colSums)` of an exponent matrix `M : Matrix ι ι ℕ`. -/
-def matrixBidegree (M : Matrix ι ι ℕ) : (ι → ℕ) × (ι → ℕ) :=
+def bidegree (M : Matrix ι ι ℕ) : (ι → ℕ) × (ι → ℕ) :=
   (fun i => ∑ j, M i j, fun j => ∑ i, M i j)
 
 /-- The total degree (sum of all entries) of an exponent matrix `M : Matrix ι ι ℕ`. -/
-def matrixDegree (M : Matrix ι ι ℕ) : ℕ :=
+def degree (M : Matrix ι ι ℕ) : ℕ :=
   ∑ i, ∑ j, M i j
+
+/-- The `i`-th entry of the first component of `M.bidegree` is the `i`-th row sum of `M`. -/
+@[simp]
+theorem bidegree_fst_apply (M : Matrix ι ι ℕ) (i : ι) : M.bidegree.1 i = ∑ j, M i j := (rfl)
+
+/-- The `j`-th entry of the second component of `M.bidegree` is the `j`-th column sum of `M`. -/
+@[simp]
+theorem bidegree_snd_apply (M : Matrix ι ι ℕ) (j : ι) : M.bidegree.2 j = ∑ i, M i j := (rfl)
+
+/-- Unfolding formula for `Matrix.degree`. -/
+theorem degree_def (M : Matrix ι ι ℕ) : M.degree = ∑ i, ∑ j, M i j := (rfl)
 
 /-- The zero matrix has bidegree `0`. -/
 @[simp]
-theorem matrixBidegree_zero : matrixBidegree (0 : Matrix ι ι ℕ) = 0 := by
-  ext <;> simp [matrixBidegree]
+theorem bidegree_zero : (0 : Matrix ι ι ℕ).bidegree = 0 := by
+  ext <;> simp
 
 /-- Matrix bidegree is additive. -/
 @[simp]
-theorem matrixBidegree_add (M N : Matrix ι ι ℕ) :
-    matrixBidegree (M + N) = matrixBidegree M + matrixBidegree N := by
-  ext <;> simp [matrixBidegree, Finset.sum_add_distrib]
+theorem bidegree_add (M N : Matrix ι ι ℕ) :
+    (M + N).bidegree = M.bidegree + N.bidegree := by
+  ext <;> simp [Finset.sum_add_distrib]
 
 /-- The bidegree of `Matrix.single i j k` is `(Pi.single i k, Pi.single j k)`. -/
 @[simp]
-theorem matrixBidegree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
-    matrixBidegree (Matrix.single i j k) = (Pi.single i k, Pi.single j k) := by
+theorem bidegree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
+    (Matrix.single i j k).bidegree = (Pi.single i k, Pi.single j k) := by
   ext a
-  · by_cases ha : i = a <;> simp [matrixBidegree, Matrix.single_apply, ha, eq_comm]
-  · by_cases ha : j = a <;> simp [matrixBidegree, Matrix.single_apply, ha, eq_comm]
+  · by_cases ha : i = a <;> simp [Matrix.single_apply, ha, eq_comm]
+  · by_cases ha : j = a <;> simp [Matrix.single_apply, ha, eq_comm]
 
 /-- The zero matrix has total degree `0`. -/
 @[simp]
-theorem matrixDegree_zero : matrixDegree (0 : Matrix ι ι ℕ) = 0 := by
-  simp [matrixDegree]
+theorem degree_zero : (0 : Matrix ι ι ℕ).degree = 0 := by
+  simp [degree_def]
 
 /-- Matrix total degree is additive. -/
 @[simp]
-theorem matrixDegree_add (M N : Matrix ι ι ℕ) :
-    matrixDegree (M + N) = matrixDegree M + matrixDegree N := by
-  simp [matrixDegree, Finset.sum_add_distrib]
+theorem degree_add (M N : Matrix ι ι ℕ) :
+    (M + N).degree = M.degree + N.degree := by
+  simp [degree_def, Finset.sum_add_distrib]
 
 /-- The total degree of `Matrix.single i j k` is `k`. -/
 @[simp]
-theorem matrixDegree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
-    matrixDegree (Matrix.single i j k) = k := by
-  simp [matrixDegree, Matrix.single_apply, ite_and]
+theorem degree_single [DecidableEq ι] (i j : ι) (k : ℕ) :
+    (Matrix.single i j k).degree = k := by
+  simp [degree_def, Matrix.single_apply, ite_and]
 
 /-- The sum of the row sums of `M` equals its total degree. -/
-theorem sum_matrixBidegree_fst (M : Matrix ι ι ℕ) :
-    ∑ i, (matrixBidegree M).1 i = matrixDegree M := (rfl)
+theorem sum_bidegree_fst (M : Matrix ι ι ℕ) :
+    ∑ i, M.bidegree.1 i = M.degree := (rfl)
 
 /-- The sum of the column sums of `M` equals its total degree. -/
-theorem sum_matrixBidegree_snd (M : Matrix ι ι ℕ) :
-    ∑ j, (matrixBidegree M).2 j = matrixDegree M :=
+theorem sum_bidegree_snd (M : Matrix ι ι ℕ) :
+    ∑ j, M.bidegree.2 j = M.degree :=
   Finset.sum_comm
 
 /-- Exponent matrices of total degree `r` correspond to degree-`r` finitely supported functions on
 `ι × ι`. -/
-noncomputable def matrixDegreeEquivFinsupp (r : ℕ) :
-    {M : Matrix ι ι ℕ // matrixDegree M = r} ≃ {d : (ι × ι) →₀ ℕ // d.degree = r} where
+noncomputable def degreeEquivFinsupp (r : ℕ) :
+    {M : Matrix ι ι ℕ // M.degree = r} ≃ {d : (ι × ι) →₀ ℕ // d.degree = r} where
   toFun M := ⟨Finsupp.equivFunOnFinite.symm (Function.uncurry M.val), by
     rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type]
     exact M.property⟩
   invFun d := ⟨Matrix.of fun i j => d.val (i, j), by
     have hd := d.property
     rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type] at hd
-    simpa [matrixDegree] using hd⟩
+    simpa [degree_def] using hd⟩
   left_inv M := Subtype.ext (Matrix.ext fun _ _ => rfl)
   right_inv d := Subtype.ext (Finsupp.ext fun ⟨_, _⟩ => rfl)
 
 noncomputable instance [DecidableEq ι] (r : ℕ) :
-    Fintype {M : Matrix ι ι ℕ // matrixDegree M = r} :=
-  Fintype.ofEquiv {d : (ι × ι) →₀ ℕ // d.degree = r} (matrixDegreeEquivFinsupp r).symm
+    Fintype {M : Matrix ι ι ℕ // M.degree = r} :=
+  Fintype.ofEquiv {d : (ι × ι) →₀ ℕ // d.degree = r} (degreeEquivFinsupp r).symm
 
-instance (r : ℕ) : Finite {M : Matrix ι ι ℕ // matrixDegree M = r} := by
+instance (r : ℕ) : Finite {M : Matrix ι ι ℕ // M.degree = r} := by
   classical exact inferInstance
 
-instance (d : (ι → ℕ) × (ι → ℕ)) : Finite {M : Matrix ι ι ℕ // matrixBidegree M = d} :=
+instance (d : (ι → ℕ) × (ι → ℕ)) : Finite {M : Matrix ι ι ℕ // M.bidegree = d} :=
   Finite.of_injective
-    (fun M : {M : Matrix ι ι ℕ // matrixBidegree M = d} =>
-      (⟨M.val, by rw [← sum_matrixBidegree_fst, M.property]⟩ :
-        {M : Matrix ι ι ℕ // matrixDegree M = ∑ i, d.1 i}))
+    (fun M : {M : Matrix ι ι ℕ // M.bidegree = d} =>
+      (⟨M.val, by rw [← sum_bidegree_fst, M.property]⟩ :
+        {M : Matrix ι ι ℕ // M.degree = ∑ i, d.1 i}))
     fun _ _ h => Subtype.ext
-      (congrArg (Subtype.val : {M : Matrix ι ι ℕ // matrixDegree M = ∑ i, d.1 i} → _) h)
+      (congrArg (Subtype.val : {M : Matrix ι ι ℕ // M.degree = ∑ i, d.1 i} → _) h)
 
-end MatrixDegree
+end Matrix
+
+namespace TauCeti.QuantizedCoordinateAlgebra
 
 section Bidegree
 
@@ -192,52 +194,50 @@ variable {R : Type*} [CommRing R] (q : Rˣ) {ι : Type*} [LinearOrder ι] [Finty
 whose exponent matrix has bidegree `d = (λ, μ)`. -/
 noncomputable def bidegreeSubmodule (d : (ι → ℕ) × (ι → ℕ)) :
     Submodule R (QuantizedCoordinateAlgebra q ι) :=
-  Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | matrixBidegree M = d})
+  Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.bidegree = d})
 
 private theorem bidegreeSubmodule_eq_span_basis (d : (ι → ℕ) × (ι → ℕ)) :
     bidegreeSubmodule q d =
-      Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | matrixBidegree M = d}) := by
-  have h : (normalMonomial q (ι := ι)) = ⇑(normalMonomialBasis q (ι := ι)) :=
-    funext fun M => (normalMonomialBasis_apply q M).symm
-  rw [bidegreeSubmodule, h]
+      Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.bidegree = d}) := by
+  rw [bidegreeSubmodule, coe_normalMonomialBasis]
 
 /-- Membership in `bidegreeSubmodule q d` means that every nonzero monomial coordinate has
 bidegree `d`. -/
 theorem mem_bidegreeSubmodule_iff (d : (ι → ℕ) × (ι → ℕ))
     (a : QuantizedCoordinateAlgebra q ι) :
     a ∈ bidegreeSubmodule q d ↔
-      ∀ M, (normalMonomialBasis q).repr a M ≠ 0 → matrixBidegree M = d := by
+      ∀ M, (normalMonomialBasis q).repr a M ≠ 0 → M.bidegree = d := by
   rw [bidegreeSubmodule_eq_span_basis, Module.Basis.mem_span_image]
   simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_ofPred_eq]
 
 /-- Every normally ordered monomial lies in its bidegree component. -/
 theorem normalMonomial_mem_bidegreeSubmodule (M : Matrix ι ι ℕ) :
-    normalMonomial q M ∈ bidegreeSubmodule q (matrixBidegree M) :=
+    normalMonomial q M ∈ bidegreeSubmodule q M.bidegree :=
   Submodule.subset_span ⟨M, rfl, rfl⟩
 
 /-- The generator `x_(i, j)` has bidegree `(Pi.single i 1, Pi.single j 1)`. -/
 theorem fundamentalMatrix_mem_bidegreeSubmodule (i j : ι) :
     fundamentalMatrix q i j ∈ bidegreeSubmodule q (Pi.single i 1, Pi.single j 1) := by
   have h := normalMonomial_mem_bidegreeSubmodule q (Matrix.single i j 1)
-  simpa only [normalMonomial_single, pow_one, matrixBidegree_single] using h
+  simpa only [normalMonomial_single, pow_one, Matrix.bidegree_single] using h
 
 /-- The normally ordered monomial basis of the bidegree component `O_q[λ, μ]`. -/
 noncomputable def bidegreeBasis (d : (ι → ℕ) × (ι → ℕ)) :
-    Module.Basis {M : Matrix ι ι ℕ // matrixBidegree M = d} R (bidegreeSubmodule q d) :=
-  ((normalMonomialBasis q).spanImageFiber matrixBidegree d).map
+    Module.Basis {M : Matrix ι ι ℕ // M.bidegree = d} R (bidegreeSubmodule q d) :=
+  ((normalMonomialBasis q).spanImageFiber Matrix.bidegree d).map
     (LinearEquiv.ofEq _ _ (bidegreeSubmodule_eq_span_basis q d).symm)
 
 /-- The basis vector of `bidegreeBasis` indexed by `M` is `normalMonomial q M`. -/
 @[simp]
 theorem coe_bidegreeBasis (d : (ι → ℕ) × (ι → ℕ))
-    (M : {M : Matrix ι ι ℕ // matrixBidegree M = d}) :
+    (M : {M : Matrix ι ι ℕ // M.bidegree = d}) :
     (bidegreeBasis q d M : QuantizedCoordinateAlgebra q ι) = normalMonomial q M.val := by
   simp [bidegreeBasis]
 
 /-- Coordinates in `bidegreeBasis` agree with coordinates in `normalMonomialBasis`. -/
 @[simp]
 theorem bidegreeBasis_repr_apply (d : (ι → ℕ) × (ι → ℕ)) (a : bidegreeSubmodule q d)
-    (M : {M : Matrix ι ι ℕ // matrixBidegree M = d}) :
+    (M : {M : Matrix ι ι ℕ // M.bidegree = d}) :
     (bidegreeBasis q d).repr a M = (normalMonomialBasis q).repr (a : QuantizedCoordinateAlgebra q ι)
       M.val := by
   simp [bidegreeBasis]
@@ -253,26 +253,31 @@ theorem isInternal_bidegreeSubmodule :
     DirectSum.IsInternal (bidegreeSubmodule q (ι := ι)) := by
   have h : bidegreeSubmodule q (ι := ι) =
       fun d => Submodule.span R
-        (normalMonomialBasis q '' {M : Matrix ι ι ℕ | matrixBidegree M = d}) :=
+        (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.bidegree = d}) :=
     funext (bidegreeSubmodule_eq_span_basis q)
   rw [h]
-  exact (normalMonomialBasis q).isInternal_span_image_fiber matrixBidegree
+  exact (normalMonomialBasis q).isInternal_span_image_fiber Matrix.bidegree
 
-private noncomputable def pairFinsupp {ι : Type*} [Fintype ι] (d : (ι → ℕ) × (ι → ℕ)) :
-    (ι ⊕ ι) →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm (Sum.elim d.1 d.2)
+private noncomputable def pairFinsupp {ι : Type*} [Fintype ι] :
+    ((ι → ℕ) × (ι → ℕ)) ≃ₗ[ℕ] ((ι ⊕ ι) →₀ ℕ) :=
+  (LinearEquiv.sumArrowLequivProdArrow ι ι ℕ ℕ).symm.trans
+    (Finsupp.linearEquivFunOnFinite ℕ ℕ (ι ⊕ ι)).symm
 
-private theorem pairFinsupp_injective {ι : Type*} [Fintype ι] :
-    Function.Injective (pairFinsupp (ι := ι)) := by
-  intro d₁ d₂ h
-  have hfun := Finsupp.equivFunOnFinite.symm.injective h
-  ext i
-  · exact congrFun hfun (Sum.inl i)
-  · exact congrFun hfun (Sum.inr i)
-
-private theorem pairFinsupp_add {ι : Type*} [Fintype ι] (d₁ d₂ : (ι → ℕ) × (ι → ℕ)) :
-    pairFinsupp (d₁ + d₂) = pairFinsupp d₁ + pairFinsupp d₂ := by
-  ext x; cases x <;> simp [pairFinsupp]
+@[to_additive]
+private theorem prod_map_normalOrderList {M : Type*} [CommMonoid M] {ι : Type*} [LinearOrder ι]
+    [Fintype ι] (g : ι × ι → M) :
+    (((Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
+      (Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i => (i, j)).map g).prod =
+      ∏ j : ι, ∏ i : ι, g (i, j) := by
+  rw [List.map_flatMap, List.flatMap, List.prod_flatten, List.map_map]
+  simp only [Function.comp_def, List.map_map]
+  have hsort (h : ι → M) :
+      ((Finset.univ.sort (· ≤ ·) : List ι).map h).prod = ∏ x, h x := by
+    rw [← List.prod_toFinset h (Finset.sort_nodup _ _), Finset.sort_toFinset]
+  have hrev (h : ι → M) :
+      ((Finset.univ.sort (· ≤ ·) : List ι).reverse.map h).prod = ∏ x, h x := by
+    rw [List.map_reverse, List.prod_reverse]; exact hsort h
+  simp_rw [hrev, hsort]
 
 private noncomputable def bidegreeScale :
     QuantizedCoordinateAlgebra q ι →ₐ[R]
@@ -307,56 +312,37 @@ private noncomputable def bidegreeScale :
           (isQuantum_fundamentalMatrix q).mul_eq_smul_mul_of_lt hik, TensorProduct.tmul_smul]
         congr 2; ring }
 
-private theorem list_prod_tmul {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-    {α : Type*} (l : List α) (f : α → A) (g : α → B) :
-    (l.map fun a => f a ⊗ₜ[R] g a).prod = (l.map f).prod ⊗ₜ[R] (l.map g).prod := by
-  induction l with
-  | nil => simp [Algebra.TensorProduct.one_def]
-  | cons a t ih => simp [ih, Algebra.TensorProduct.tmul_mul_tmul]
-
 private theorem bidegreeScale_normalMonomial (M : Matrix ι ι ℕ) :
     bidegreeScale q (normalMonomial q M) =
-      MvPolynomial.monomial (pairFinsupp (matrixBidegree M)) (1 : R) ⊗ₜ[R]
+      MvPolynomial.monomial (pairFinsupp M.bidegree) (1 : R) ⊗ₜ[R]
         normalMonomial q M := by
-  rw [normalMonomial_def, map_list_prod, List.map_flatMap]
-  have hmap :
-      ((Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
-        ((Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i =>
-          fundamentalMatrix q i j ^ M i j).map (bidegreeScale q)) =
-      ((Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
-        (Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i => (i, j)).map fun p =>
-          ((MvPolynomial.X (R := R) (Sum.inl p.1) * MvPolynomial.X (Sum.inr p.2)) ^ M p.1 p.2) ⊗ₜ[R]
-            (fundamentalMatrix q p.1 p.2 ^ M p.1 p.2) := by
-    rw [List.map_flatMap]
-    congr 1; funext j
-    simp only [List.map_map, Function.comp_def, map_pow, bidegreeScale, lift_fundamentalMatrix,
-      Matrix.of_apply, Algebra.TensorProduct.tmul_pow]
-  rw [hmap, list_prod_tmul]
+  rw [normalMonomial_eq_prod_map, map_list_prod, List.map_map]
+  have hstep :
+      (fun p : ι × ι => bidegreeScale q (fundamentalMatrix q p.1 p.2 ^ M p.1 p.2)) =
+      fun p : ι × ι =>
+        ((MvPolynomial.X (R := R) (Sum.inl p.1) * MvPolynomial.X (Sum.inr p.2)) ^ M p.1 p.2) ⊗ₜ[R]
+          (fundamentalMatrix q p.1 p.2 ^ M p.1 p.2) := by
+    funext p
+    simp only [map_pow, bidegreeScale, lift_fundamentalMatrix, Matrix.of_apply,
+      Algebra.TensorProduct.tmul_pow]
+  simp only [Function.comp_def] at *
+  rw [hstep, List.prod_map_tmul]
   congr 1
-  · rw [List.map_flatMap, List.flatMap, List.prod_flatten, List.map_map]
-    simp only [Function.comp_def, List.map_map]
-    have hsort : ∀ g : ι → MvPolynomial (ι ⊕ ι) R,
-        ((Finset.univ.sort (· ≤ ·) : List ι).map g).prod = ∏ x, g x := fun g => by
-      rw [← List.prod_toFinset g (Finset.sort_nodup _ _), Finset.sort_toFinset]
-    have hrev : ∀ g : ι → MvPolynomial (ι ⊕ ι) R,
-        ((Finset.univ.sort (· ≤ ·) : List ι).reverse.map g).prod = ∏ x, g x := fun g => by
-      rw [List.map_reverse, List.prod_reverse]; exact hsort g
-    simp_rw [hrev, hsort, mul_pow, Finset.prod_mul_distrib]
-    have h1 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ M i j) =
-        ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ (matrixBidegree M).1 i := by
-      rw [Finset.prod_comm]
-      exact Finset.prod_congr rfl fun i _ =>
-        Finset.prod_pow_eq_pow_sum Finset.univ (fun j => M i j) _
-    have h2 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ M i j) =
-        ∏ j : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ (matrixBidegree M).2 j :=
-      Finset.prod_congr rfl fun j _ =>
-        Finset.prod_pow_eq_pow_sum Finset.univ (fun i => M i j) _
-    rw [h1, h2, MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (by simp),
-      Fintype.prod_sum_type]
-    rfl
-  · rw [List.map_flatMap]
-    congr 2; funext j
-    simp only [List.map_map, Function.comp_def]
+  rw [prod_map_normalOrderList]
+  simp_rw [mul_pow, Finset.prod_mul_distrib]
+  have h1 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ M i j) =
+      ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inl i : ι ⊕ ι)) ^ M.bidegree.1 i := by
+    rw [Finset.prod_comm]
+    exact Finset.prod_congr rfl fun i _ =>
+      Finset.prod_pow_eq_pow_sum Finset.univ (fun j => M i j) _
+  have h2 : (∏ j : ι, ∏ i : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ M i j) =
+      ∏ j : ι, (MvPolynomial.X (R := R) (Sum.inr j : ι ⊕ ι)) ^ M.bidegree.2 j :=
+    Finset.prod_congr rfl fun j _ =>
+      Finset.prod_pow_eq_pow_sum Finset.univ (fun i => M i j) _
+  rw [h1, h2, MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod_fintype _ _ (by simp),
+    Fintype.prod_sum_type]
+  simp only [pairFinsupp, LinearEquiv.trans_apply, Finsupp.linearEquivFunOnFinite_symm_apply]
+  congr 1
 
 private theorem bidegreeScale_eq_of_mem {d : (ι → ℕ) × (ι → ℕ)}
     {a : QuantizedCoordinateAlgebra q ι} (ha : a ∈ bidegreeSubmodule q d) :
@@ -377,30 +363,30 @@ private theorem mem_bidegreeSubmodule_of_bidegreeScale_eq {d : (ι → ℕ) × (
   let proj : MvPolynomial (ι ⊕ ι) R ⊗[R] QuantizedCoordinateAlgebra q ι →ₗ[R]
       QuantizedCoordinateAlgebra q ι :=
     (TensorProduct.lid R (QuantizedCoordinateAlgebra q ι)).toLinearMap ∘ₗ
-      (MvPolynomial.lcoeff R (pairFinsupp (matrixBidegree M₀))).rTensor _
+      (MvPolynomial.lcoeff R (pairFinsupp M₀.bidegree)).rTensor _
   have hproj_tmul (p : MvPolynomial (ι ⊕ ι) R) (x : QuantizedCoordinateAlgebra q ι) :
-      proj (p ⊗ₜ[R] x) = p.coeff (pairFinsupp (matrixBidegree M₀)) • x := by
+      proj (p ⊗ₜ[R] x) = p.coeff (pairFinsupp M₀.bidegree) • x := by
     simp [proj]
   have hL : proj (bidegreeScale q a) =
       ∑ M ∈ ((normalMonomialBasis q).repr a).support,
         ((normalMonomialBasis q).repr a M *
-          (MvPolynomial.monomial (pairFinsupp (matrixBidegree M)) (1 : R)).coeff
-            (pairFinsupp (matrixBidegree M₀))) • normalMonomial q M := by
+          (MvPolynomial.monomial (pairFinsupp M.bidegree) (1 : R)).coeff
+            (pairFinsupp M₀.bidegree)) • normalMonomial q M := by
     conv_lhs =>
       rw [← (normalMonomialBasis q).linearCombination_repr a, Finsupp.linearCombination_apply]
     simp only [Finsupp.sum, map_sum, map_smul, normalMonomialBasis_apply,
       bidegreeScale_normalMonomial, hproj_tmul, smul_smul]
   have hR : proj (MvPolynomial.monomial (pairFinsupp d) (1 : R) ⊗ₜ[R] a) = 0 := by
     rw [hproj_tmul, MvPolynomial.coeff_monomial]
-    have hne' : pairFinsupp (matrixBidegree M₀) ≠ pairFinsupp d :=
-      fun heq => hne (pairFinsupp_injective heq)
+    have hne' : pairFinsupp M₀.bidegree ≠ pairFinsupp d :=
+      fun heq => hne (pairFinsupp.injective heq)
     simp [hne']
   let evalM₀ : QuantizedCoordinateAlgebra q ι →ₗ[R] R :=
     FunLike.evalLinearMap R (Matrix ι ι ℕ →₀ R) M₀ ∘ₗ (normalMonomialBasis q).repr.toLinearMap
   have hcoord := congrArg evalM₀ (hL.symm.trans (h.symm ▸ hR))
   simp only [map_sum, map_smul, map_zero, evalM₀, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply, ← normalMonomialBasis_apply,
-    Module.Basis.repr_self, Finsupp.single_apply] at hcoord
+    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
+    normalMonomialBasis_repr_normalMonomial, Finsupp.single_apply] at hcoord
   rw [Finset.sum_eq_single M₀ (fun M _ hM => by simp [hM.symm])
     (fun hnot => absurd (Finsupp.mem_support_iff.mpr hM₀) hnot)] at hcoord
   simp only [MvPolynomial.coeff_monomial, ite_true, smul_eq_mul, mul_one] at hcoord
@@ -414,13 +400,13 @@ theorem mul_mem_bidegreeSubmodule {d₁ d₂ : (ι → ℕ) × (ι → ℕ)}
   refine mem_bidegreeSubmodule_of_bidegreeScale_eq q ?_
   rw [map_mul, bidegreeScale_eq_of_mem q ha, bidegreeScale_eq_of_mem q hb,
     Algebra.TensorProduct.tmul_mul_tmul, MvPolynomial.monomial_mul_monomial, mul_one,
-    ← pairFinsupp_add]
+    ← map_add pairFinsupp]
 
 /-- The bidegree grading on Manin's quantized coordinate algebra `O_q(ι)`. -/
 noncomputable instance instGradedAlgebraBidegree : GradedAlgebra (bidegreeSubmodule q (ι := ι))
     where
   one_mem := by
-    simpa only [normalMonomial_zero, matrixBidegree_zero] using
+    simpa only [normalMonomial_zero, Matrix.bidegree_zero] using
       normalMonomial_mem_bidegreeSubmodule q (0 : Matrix ι ι ℕ)
   mul_mem _ _ _ _ ha hb := mul_mem_bidegreeSubmodule q ha hb
   toDecomposition := (isInternal_bidegreeSubmodule q).chooseDecomposition
@@ -429,7 +415,7 @@ noncomputable instance instGradedAlgebraBidegree : GradedAlgebra (bidegreeSubmod
 @[simp]
 theorem decompose_bidegree_normalMonomial (M : Matrix ι ι ℕ) :
     DirectSum.decompose (bidegreeSubmodule q) (normalMonomial q M) =
-      DirectSum.of (fun d => bidegreeSubmodule q d) (matrixBidegree M)
+      DirectSum.of (fun d => bidegreeSubmodule q d) M.bidegree
         ⟨normalMonomial q M, normalMonomial_mem_bidegreeSubmodule q M⟩ :=
   DirectSum.decompose_of_mem _ (normalMonomial_mem_bidegreeSubmodule q M)
 
@@ -442,27 +428,25 @@ variable {R : Type*} [CommRing R] (q : Rˣ) (ι : Type*) [LinearOrder ι] [Finty
 /-- The homogeneous component `O_q(ι, r)` of total degree `r` in `O_q(ι)`, spanned by the normally
 ordered monomials of total degree `r`. -/
 noncomputable def homogeneousSubmodule (r : ℕ) : Submodule R (QuantizedCoordinateAlgebra q ι) :=
-  Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | matrixDegree M = r})
+  Submodule.span R (normalMonomial q '' {M : Matrix ι ι ℕ | M.degree = r})
 
 private theorem homogeneousSubmodule_eq_span_basis (r : ℕ) :
     homogeneousSubmodule q ι r =
-      Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | matrixDegree M = r}) := by
-  have h : (normalMonomial q (ι := ι)) = ⇑(normalMonomialBasis q (ι := ι)) :=
-    funext fun M => (normalMonomialBasis_apply q M).symm
-  rw [homogeneousSubmodule, h]
+      Submodule.span R (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.degree = r}) := by
+  rw [homogeneousSubmodule, coe_normalMonomialBasis]
 
 /-- Membership in `homogeneousSubmodule q ι r` means that every nonzero monomial coordinate has
 total degree `r`. -/
 theorem mem_homogeneousSubmodule_iff (r : ℕ) (a : QuantizedCoordinateAlgebra q ι) :
     a ∈ homogeneousSubmodule q ι r ↔
-      ∀ M, (normalMonomialBasis q).repr a M ≠ 0 → matrixDegree M = r := by
+      ∀ M, (normalMonomialBasis q).repr a M ≠ 0 → M.degree = r := by
   rw [homogeneousSubmodule_eq_span_basis, Module.Basis.mem_span_image]
   simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_ofPred_eq]
 
 /-- Every normally ordered monomial lies in the homogeneous component of its total degree. -/
 theorem normalMonomial_mem_homogeneousSubmodule {ι : Type*} [LinearOrder ι] [Fintype ι]
     (M : Matrix ι ι ℕ) :
-    normalMonomial q M ∈ homogeneousSubmodule q ι (matrixDegree M) :=
+    normalMonomial q M ∈ homogeneousSubmodule q ι M.degree :=
   Submodule.subset_span ⟨M, rfl, rfl⟩
 
 /-- Every generator `x_(i, j)` is homogeneous of degree `1`. -/
@@ -470,7 +454,7 @@ theorem fundamentalMatrix_mem_homogeneousSubmodule {ι : Type*} [LinearOrder ι]
     (i j : ι) :
     fundamentalMatrix q i j ∈ homogeneousSubmodule q ι 1 := by
   have h := normalMonomial_mem_homogeneousSubmodule q (Matrix.single i j 1)
-  simpa only [normalMonomial_single, pow_one, matrixDegree_single] using h
+  simpa only [normalMonomial_single, pow_one, Matrix.degree_single] using h
 
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ i, λ i`. -/
 theorem bidegreeSubmodule_le_homogeneousSubmodule_fst {ι : Type*} [LinearOrder ι] [Fintype ι]
@@ -478,7 +462,7 @@ theorem bidegreeSubmodule_le_homogeneousSubmodule_fst {ι : Type*} [LinearOrder 
     bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ i, d.1 i) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨M, hM, rfl⟩
-  have hdeg : matrixDegree M = ∑ i, d.1 i := by rw [← sum_matrixBidegree_fst, hM]
+  have hdeg : M.degree = ∑ i, d.1 i := by rw [← Matrix.sum_bidegree_fst, hM]
   exact hdeg ▸ normalMonomial_mem_homogeneousSubmodule q M
 
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ j, μ j`. -/
@@ -487,7 +471,7 @@ theorem bidegreeSubmodule_le_homogeneousSubmodule_snd {ι : Type*} [LinearOrder 
     bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ j, d.2 j) := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨M, hM, rfl⟩
-  have hdeg : matrixDegree M = ∑ j, d.2 j := by rw [← sum_matrixBidegree_snd, hM]
+  have hdeg : M.degree = ∑ j, d.2 j := by rw [← Matrix.sum_bidegree_snd, hM]
   exact hdeg ▸ normalMonomial_mem_homogeneousSubmodule q M
 
 /-- Multiplication adds total degrees in `O_q(ι)`. -/
@@ -501,8 +485,8 @@ theorem mul_mem_homogeneousSubmodule {ι : Type*} [LinearOrder ι] [Fintype ι]
     rintro _ ⟨_, ⟨M, hM, rfl⟩, _, ⟨N, hN, rfl⟩, rfl⟩
     have hprod := mul_mem_bidegreeSubmodule q (normalMonomial_mem_bidegreeSubmodule q M)
       (normalMonomial_mem_bidegreeSubmodule q N)
-    have hdeg : ∑ i, (matrixBidegree M + matrixBidegree N).1 i = r + s := by
-      simp only [Prod.fst_add, Pi.add_apply, Finset.sum_add_distrib, sum_matrixBidegree_fst]
+    have hdeg : ∑ i, (M.bidegree + N.bidegree).1 i = r + s := by
+      simp only [Prod.fst_add, Pi.add_apply, Finset.sum_add_distrib, Matrix.sum_bidegree_fst]
       exact congrArg₂ (· + ·) hM hN
     exact hdeg ▸ bidegreeSubmodule_le_homogeneousSubmodule_fst q _ hprod
   exact hmul (Submodule.mul_mem_mul ha hb)
@@ -512,16 +496,16 @@ theorem isInternal_homogeneousSubmodule :
     DirectSum.IsInternal (homogeneousSubmodule q ι) := by
   have h : homogeneousSubmodule q ι =
       fun r => Submodule.span R
-        (normalMonomialBasis q '' {M : Matrix ι ι ℕ | matrixDegree M = r}) :=
+        (normalMonomialBasis q '' {M : Matrix ι ι ℕ | M.degree = r}) :=
     funext (homogeneousSubmodule_eq_span_basis q ι)
   rw [h]
-  exact (normalMonomialBasis q).isInternal_span_image_fiber matrixDegree
+  exact (normalMonomialBasis q).isInternal_span_image_fiber Matrix.degree
 
 /-- The total-degree grading on Manin's quantized coordinate algebra `O_q(ι)`. -/
 noncomputable instance instGradedAlgebraHomogeneous :
     GradedAlgebra (homogeneousSubmodule q ι) where
   one_mem := by
-    simpa only [normalMonomial_zero, matrixDegree_zero] using
+    simpa only [normalMonomial_zero, Matrix.degree_zero] using
       normalMonomial_mem_homogeneousSubmodule q (0 : Matrix ι ι ℕ)
   mul_mem _ _ _ _ ha hb := mul_mem_homogeneousSubmodule q ha hb
   toDecomposition := (isInternal_homogeneousSubmodule q ι).chooseDecomposition
@@ -531,26 +515,26 @@ noncomputable instance instGradedAlgebraHomogeneous :
 theorem decompose_homogeneous_normalMonomial {ι : Type*} [LinearOrder ι] [Fintype ι]
     (M : Matrix ι ι ℕ) :
     DirectSum.decompose (homogeneousSubmodule q ι) (normalMonomial q M) =
-      DirectSum.of (fun r => homogeneousSubmodule q ι r) (matrixDegree M)
+      DirectSum.of (fun r => homogeneousSubmodule q ι r) M.degree
         ⟨normalMonomial q M, normalMonomial_mem_homogeneousSubmodule q M⟩ :=
   DirectSum.decompose_of_mem _ (normalMonomial_mem_homogeneousSubmodule q M)
 
 /-- The normally ordered monomial basis of the degree-`r` homogeneous component `O_q(ι, r)`. -/
 noncomputable def homogeneousBasis (r : ℕ) :
-    Module.Basis {M : Matrix ι ι ℕ // matrixDegree M = r} R (homogeneousSubmodule q ι r) :=
-  ((normalMonomialBasis q).spanImageFiber matrixDegree r).map
+    Module.Basis {M : Matrix ι ι ℕ // M.degree = r} R (homogeneousSubmodule q ι r) :=
+  ((normalMonomialBasis q).spanImageFiber Matrix.degree r).map
     (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_span_basis q ι r).symm)
 
 /-- The basis vector of `homogeneousBasis` indexed by `M` is `normalMonomial q M`. -/
 @[simp]
-theorem coe_homogeneousBasis (r : ℕ) (M : {M : Matrix ι ι ℕ // matrixDegree M = r}) :
+theorem coe_homogeneousBasis (r : ℕ) (M : {M : Matrix ι ι ℕ // M.degree = r}) :
     (homogeneousBasis q ι r M : QuantizedCoordinateAlgebra q ι) = normalMonomial q M.val := by
   simp [homogeneousBasis]
 
 /-- Coordinates in `homogeneousBasis` agree with coordinates in `normalMonomialBasis`. -/
 @[simp]
 theorem homogeneousBasis_repr_apply (r : ℕ) (a : homogeneousSubmodule q ι r)
-    (M : {M : Matrix ι ι ℕ // matrixDegree M = r}) :
+    (M : {M : Matrix ι ι ℕ // M.degree = r}) :
     (homogeneousBasis q ι r).repr a M =
       (normalMonomialBasis q).repr (a : QuantizedCoordinateAlgebra q ι) M.val := by
   simp [homogeneousBasis]
@@ -567,11 +551,11 @@ theorem isInternal_bidegree_homogeneousSubmodule (r : ℕ) :
     DirectSum.IsInternal
       (fun d : {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r} =>
         (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype) := by
-  let w : {M : Matrix ι ι ℕ // matrixDegree M = r} →
+  let w : {M : Matrix ι ι ℕ // M.degree = r} →
       {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r} :=
-    fun M => ⟨matrixBidegree M.val,
-      ⟨(sum_matrixBidegree_fst M.val).trans M.property,
-        (sum_matrixBidegree_snd M.val).trans M.property⟩⟩
+    fun M => ⟨M.val.bidegree,
+      ⟨(Matrix.sum_bidegree_fst M.val).trans M.property,
+        (Matrix.sum_bidegree_snd M.val).trans M.property⟩⟩
   have hfib (d : {d : (ι → ℕ) × (ι → ℕ) // ∑ i, d.1 i = r ∧ ∑ j, d.2 j = r}) :
       Submodule.span R (homogeneousBasis q ι r '' {M | w M = d}) =
         (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype := by
@@ -580,9 +564,9 @@ theorem isInternal_bidegree_homogeneousSubmodule (r : ℕ) :
       mem_bidegreeSubmodule_iff]
     constructor
     · intro ha M hM
-      have hdeg : matrixDegree M = r :=
+      have hdeg : M.degree = r :=
         (mem_homogeneousSubmodule_iff q ι r a.val).mp a.property M hM
-      have hmem : (⟨M, hdeg⟩ : {M : Matrix ι ι ℕ // matrixDegree M = r}) ∈
+      have hmem : (⟨M, hdeg⟩ : {M : Matrix ι ι ℕ // M.degree = r}) ∈
           ((homogeneousBasis q ι r).repr a).support := by
         simpa [Finsupp.mem_support_iff] using hM
       exact congrArg Subtype.val (ha hmem)
@@ -598,7 +582,7 @@ theorem finrank_homogeneousSubmodule [StrongRankCondition R] (r : ℕ) :
     Module.finrank R (homogeneousSubmodule q ι r) =
       (Fintype.card ι * Fintype.card ι).multichoose r := by
   rw [Module.finrank_eq_nat_card_basis (homogeneousBasis q ι r),
-    Nat.card_congr (matrixDegreeEquivFinsupp r)]
+    Nat.card_congr (Matrix.degreeEquivFinsupp r)]
   -- Identify the subtype `{d // d.degree = r}` with the set coercion `↥{d | d.degree = r}`.
   change Nat.card ↥{d : (ι × ι) →₀ ℕ | d.degree = r} = _
   rw [Nat.card_coe_set_eq, Finsupp.ncard_setOf_degree_eq, Fintype.card_prod]
@@ -648,7 +632,7 @@ private theorem comul_one_mem_bidegreeTensorTarget :
   have hone :
       (1 : QuantizedCoordinateAlgebra q ι) ∈ bidegreeSubmodule q ((0 : ι → ℕ), (0 : ι → ℕ)) := by
     have h0 := normalMonomial_mem_bidegreeSubmodule q (0 : Matrix ι ι ℕ)
-    rw [normalMonomial_zero, matrixBidegree_zero] at h0
+    rw [normalMonomial_zero, Matrix.bidegree_zero] at h0
     exact h0
   exact Submodule.mem_iSup_of_mem 0 (Submodule.apply_mem_map₂ _ hone hone)
 
@@ -700,31 +684,17 @@ theorem comul_mem_iSup_bidegree_tensor {lam nu : ι → ℕ} {a : QuantizedCoord
   rintro _ ⟨M, hM, rfl⟩
   let L : List (ι × ι) := (Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
     (Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i => (i, j)
-  have hprod : normalMonomial q M = (L.map fun p => fundamentalMatrix q p.1 p.2 ^ M p.1 p.2).prod :=
-    by
-    rw [normalMonomial_def, List.map_flatMap]
-    congr 2; funext j; simp [List.map_map, Function.comp_def]
-  have hsumL (g : ι × ι → ι → ℕ) : (L.map g).sum = ∑ j, ∑ i, g (i, j) := by
-    rw [List.map_flatMap, List.flatMap, List.sum_flatten, List.map_map]
-    simp only [Function.comp_def, List.map_map]
-    have hsort : ∀ h : ι → ι → ℕ,
-        ((Finset.univ.sort (· ≤ ·) : List ι).map h).sum = ∑ x, h x := fun h => by
-      rw [← List.sum_toFinset h (Finset.sort_nodup _ _), Finset.sort_toFinset]
-    have hrev : ∀ h : ι → ι → ℕ,
-        ((Finset.univ.sort (· ≤ ·) : List ι).reverse.map h).sum = ∑ x, h x := fun h => by
-      rw [List.map_reverse, List.sum_reverse]; exact hsort h
-    simp_rw [hrev, hsort]
   have hlam : (L.map fun p => Pi.single p.1 (M p.1 p.2)).sum = lam := by
-    rw [hsumL]
+    rw [sum_map_normalOrderList]
     ext i
-    have h1 : ∑ j, M i j = lam i := congrFun (congrArg Prod.fst hM) i
+    have h1 : ∑ j, M i j = lam i := by rw [← Matrix.bidegree_fst_apply, hM]
     simp [Finset.sum_apply, Pi.single_apply, h1]
   have hnu : (L.map fun p => Pi.single p.2 (M p.1 p.2)).sum = nu := by
-    rw [hsumL]
+    rw [sum_map_normalOrderList]
     ext j
-    have h2 : ∑ i, M i j = nu j := congrFun (congrArg Prod.snd hM) j
+    have h2 : ∑ i, M i j = nu j := by rw [← Matrix.bidegree_snd_apply, hM]
     simp [Finset.sum_apply, Pi.single_apply, h2]
-  rw [hprod, ← hlam, ← hnu]
+  rw [normalMonomial_eq_prod_map, ← hlam, ← hnu]
   exact comul_list_prod_mem q L (fun p => fundamentalMatrix q p.1 p.2 ^ M p.1 p.2)
     (fun p => Pi.single p.1 (M p.1 p.2)) (fun p => Pi.single p.2 (M p.1 p.2))
     fun p _ => comul_pow_fundamentalMatrix_mem q p.1 p.2 (M p.1 p.2)
@@ -742,15 +712,15 @@ theorem comul_mem_homogeneous_tensorSquare {r : ℕ} {a : QuantizedCoordinateAlg
   rintro _ ⟨M, hM, rfl⟩
   have hbi := comul_mem_iSup_bidegree_tensor q (normalMonomial_mem_bidegreeSubmodule q M)
   have hle : (⨆ mu : ι → ℕ, Submodule.map₂ (TensorProduct.mk R _ _)
-      (bidegreeSubmodule q ((matrixBidegree M).1, mu))
-      (bidegreeSubmodule q (mu, (matrixBidegree M).2))) ≤
+      (bidegreeSubmodule q (M.bidegree.1, mu))
+      (bidegreeSubmodule q (mu, M.bidegree.2))) ≤
       Submodule.map₂ (TensorProduct.mk R _ _) (homogeneousSubmodule q ι r)
         (homogeneousSubmodule q ι r) := by
     refine iSup_le fun mu => Submodule.map₂_le_map₂ ?_ ?_
-    · have h1 : ∑ i, (matrixBidegree M).1 i = r := (sum_matrixBidegree_fst M).trans hM
-      exact h1 ▸ bidegreeSubmodule_le_homogeneousSubmodule_fst q ((matrixBidegree M).1, mu)
-    · have h2 : ∑ j, (matrixBidegree M).2 j = r := (sum_matrixBidegree_snd M).trans hM
-      exact h2 ▸ bidegreeSubmodule_le_homogeneousSubmodule_snd q (mu, (matrixBidegree M).2)
+    · have h1 : ∑ i, M.bidegree.1 i = r := (Matrix.sum_bidegree_fst M).trans hM
+      exact h1 ▸ bidegreeSubmodule_le_homogeneousSubmodule_fst q (M.bidegree.1, mu)
+    · have h2 : ∑ j, M.bidegree.2 j = r := (Matrix.sum_bidegree_snd M).trans hM
+      exact h2 ▸ bidegreeSubmodule_le_homogeneousSubmodule_snd q (mu, M.bidegree.2)
   exact hle hbi
 
 end Comul
@@ -794,202 +764,6 @@ theorem finrank_homogeneousSubcoalgebra [StrongRankCondition R] (r : ℕ) :
     finrank_homogeneousSubmodule]
 
 end Homogeneous
-
-section BaseChange
-
-variable {R : Type*} [CommRing R] (q : Rˣ) (S : Type*) [CommRing S] [Algebra R S]
-variable {ι : Type*} [LinearOrder ι]
-
-private theorem isQuantum_fundamentalMatrix_restrictScalars :
-    let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
-    letI : Algebra R (QuantizedCoordinateAlgebra q' ι) :=
-      Algebra.compHom (QuantizedCoordinateAlgebra q' ι) (algebraMap R S)
-    (fundamentalMatrix q' (ι := ι)).IsQuantum q := by
-  let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
-  let : Algebra R (QuantizedCoordinateAlgebra q' ι) :=
-    Algebra.compHom (QuantizedCoordinateAlgebra q' ι) (algebraMap R S)
-  have : IsScalarTower R S (QuantizedCoordinateAlgebra q' ι) :=
-    IsScalarTower.of_algebraMap_eq fun _ => rfl
-  have hsmul (r : R) (x : QuantizedCoordinateAlgebra q' ι) :
-      r • x = (algebraMap R S r) • x := (algebraMap_smul S r x).symm
-  exact
-    { commute_of_lt_of_lt := fun i j k l hik hlj =>
-        (isQuantum_fundamentalMatrix q').commute_of_lt_of_lt hik hlj
-      mul_eq_mul_sub_of_lt_of_lt := fun i j k l hki hlj => by
-        rw [hsmul, map_sub]
-        exact (isQuantum_fundamentalMatrix q').mul_eq_mul_sub_of_lt_of_lt hki hlj
-      mul_eq_inv_smul_mul_of_lt := fun i j l hlj => by
-        rw [hsmul]
-        exact (isQuantum_fundamentalMatrix q').mul_eq_inv_smul_mul_of_lt (i := i) hlj
-      mul_eq_smul_mul_of_lt := fun i k j hik => by
-        rw [hsmul]
-        exact (isQuantum_fundamentalMatrix q').mul_eq_smul_mul_of_lt (j := j) hik }
-
-private theorem isQuantum_fundamentalMatrix_includeRight :
-    ((fundamentalMatrix q (ι := ι)).map
-      (Algebra.TensorProduct.includeRight (R := R) (A := S))).IsQuantum
-        (Units.map (algebraMap R S : R →* S) q) := by
-  have hsmulS (r : R) (x : QuantizedCoordinateAlgebra q ι) :
-      (algebraMap R S r) • ((1 : S) ⊗ₜ[R] x) = (1 : S) ⊗ₜ[R] (r • x) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, Algebra.algebraMap_eq_smul_one,
-      TensorProduct.smul_tmul]
-  exact
-    { commute_of_lt_of_lt := fun i j k l hik hlj =>
-        ((isQuantum_fundamentalMatrix q).commute_of_lt_of_lt hik hlj).map
-          (Algebra.TensorProduct.includeRight (R := R) (A := S))
-      mul_eq_mul_sub_of_lt_of_lt := fun i j k l hki hlj => by
-        have h := congrArg (Algebra.TensorProduct.includeRight (R := R) (A := S))
-          ((isQuantum_fundamentalMatrix q).mul_eq_mul_sub_of_lt_of_lt hki hlj)
-        simp only [Matrix.map_apply, map_mul, map_sub,
-          Algebra.TensorProduct.includeRight_apply] at h ⊢
-        rw [h, ← hsmulS, map_sub]
-        simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-        rfl
-      mul_eq_inv_smul_mul_of_lt := fun i j l hlj => by
-        have h := congrArg (Algebra.TensorProduct.includeRight (R := R) (A := S))
-          ((isQuantum_fundamentalMatrix q).mul_eq_inv_smul_mul_of_lt (i := i) hlj)
-        simp only [Matrix.map_apply, map_mul,
-          Algebra.TensorProduct.includeRight_apply] at h ⊢
-        rw [h, ← hsmulS]
-        simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-        rfl
-      mul_eq_smul_mul_of_lt := fun i k j hik => by
-        have h := congrArg (Algebra.TensorProduct.includeRight (R := R) (A := S))
-          ((isQuantum_fundamentalMatrix q).mul_eq_smul_mul_of_lt (j := j) hik)
-        simp only [Matrix.map_apply, map_mul,
-          Algebra.TensorProduct.includeRight_apply] at h ⊢
-        rw [h, ← hsmulS]
-        simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-        rfl }
-
-/-- Base change of `O_q(ι)` along any commutative `R`-algebra `S`:
-`S ⊗[R] O_q(ι) ≃ₐ[S] O_{q'}(ι)` where `q'` is the image of `q` in `Sˣ`. -/
-noncomputable def baseChangeEquiv :
-    S ⊗[R] QuantizedCoordinateAlgebra q ι ≃ₐ[S]
-      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι := by
-  let q' : Sˣ := Units.map (algebraMap R S : R →* S) q
-  let : Algebra R (QuantizedCoordinateAlgebra q' ι) :=
-    Algebra.compHom (QuantizedCoordinateAlgebra q' ι) (algebraMap R S)
-  have : IsScalarTower R S (QuantizedCoordinateAlgebra q' ι) :=
-    IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let toFun : S ⊗[R] QuantizedCoordinateAlgebra q ι →ₐ[S] QuantizedCoordinateAlgebra q' ι :=
-    AlgHom.liftEquiv R S _ _
-      (lift (fundamentalMatrix q') (isQuantum_fundamentalMatrix_restrictScalars q S))
-  let invFun : QuantizedCoordinateAlgebra q' ι →ₐ[S] S ⊗[R] QuantizedCoordinateAlgebra q ι :=
-    lift _ (isQuantum_fundamentalMatrix_includeRight q S)
-  exact AlgEquiv.ofAlgHom toFun invFun
-    (hom_ext fun i j => by
-      simp [toFun, invFun, q', Algebra.TensorProduct.includeRight_apply])
-    (Algebra.TensorProduct.ext_ring <| hom_ext fun i j => by
-      simp [toFun, invFun, q'])
-
-/-- `baseChangeEquiv` sends `s ⊗ₜ x_(i, j)` to `s • x_(i, j)`. -/
-@[simp]
-theorem baseChangeEquiv_tmul_fundamentalMatrix (s : S) (i j : ι) :
-    baseChangeEquiv q S (s ⊗ₜ[R] fundamentalMatrix q i j) =
-      s • fundamentalMatrix (Units.map (algebraMap R S : R →* S) q) i j := by
-  simp [baseChangeEquiv]
-
-/-- The inverse of `baseChangeEquiv` sends `x_(i, j)` to `1 ⊗ₜ x_(i, j)`. -/
-@[simp]
-theorem baseChangeEquiv_symm_fundamentalMatrix (i j : ι) :
-    (baseChangeEquiv q S).symm
-        (fundamentalMatrix (Units.map (algebraMap R S : R →* S) q) i j) =
-      1 ⊗ₜ[R] fundamentalMatrix q i j := by
-  simp [baseChangeEquiv]
-
-variable [Fintype ι]
-
-/-- Base change sends a normally ordered monomial `s ⊗ₜ x_M` to `s • x_M`. -/
-@[simp]
-theorem baseChangeEquiv_tmul_normalMonomial (s : S) (M : Matrix ι ι ℕ) :
-    baseChangeEquiv q S (s ⊗ₜ[R] normalMonomial q M) =
-      s • normalMonomial (Units.map (algebraMap R S : R →* S) q) M := by
-  have h1 : baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) =
-      normalMonomial (Units.map (algebraMap R S : R →* S) q) M := by
-    have hcomp : baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) =
-        baseChangeEquiv q S
-          (Algebra.TensorProduct.includeRight (R := R) (A := S) (normalMonomial q M)) := rfl
-    rw [hcomp, normalMonomial_def, normalMonomial_def, map_list_prod, map_list_prod,
-      List.map_flatMap, List.map_flatMap]
-    congr 2; funext j
-    simp only [List.map_map, Function.comp_def, map_pow,
-      Algebra.TensorProduct.includeRight_apply, baseChangeEquiv_tmul_fundamentalMatrix, one_smul]
-  have hs : s ⊗ₜ[R] normalMonomial q M = s • (1 ⊗ₜ[R] normalMonomial q M) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [hs, map_smul, h1]
-
-/-- The inverse of `baseChangeEquiv` sends a normally ordered monomial `x_M` to `1 ⊗ₜ x_M`. -/
-@[simp]
-theorem baseChangeEquiv_symm_normalMonomial (M : Matrix ι ι ℕ) :
-    (baseChangeEquiv q S).symm (normalMonomial (Units.map (algebraMap R S : R →* S) q) M) =
-      1 ⊗ₜ[R] normalMonomial q M := by
-  apply (baseChangeEquiv q S).injective
-  rw [AlgEquiv.apply_symm_apply, baseChangeEquiv_tmul_normalMonomial, one_smul]
-
-/-- Base change maps the base-changed normally ordered monomial basis of `O_q(ι)` to the normally
-ordered monomial basis over `S`. -/
-theorem map_baseChange_normalMonomialBasis :
-    ((normalMonomialBasis q (ι := ι)).baseChange S).map (baseChangeEquiv q S).toLinearEquiv =
-      normalMonomialBasis (Units.map (algebraMap R S : R →* S) q) := by
-  ext M
-  simp only [Module.Basis.map_apply, Module.Basis.baseChange_apply, AlgEquiv.toLinearEquiv_apply,
-    normalMonomialBasis_apply]
-  rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
-
-/-- Base change of the degree-`r` homogeneous component `O_q(ι, r)`:
-`S ⊗[R] O_q(ι, r) ≃ₗ[S] O_{q'}(ι, r)`. -/
-noncomputable def homogeneousBaseChangeEquiv (ι : Type*) [LinearOrder ι] [Fintype ι] (r : ℕ) :
-    S ⊗[R] homogeneousSubmodule q ι r ≃ₗ[S]
-      homogeneousSubmodule (Units.map (algebraMap R S : R →* S) q) ι r :=
-  ((homogeneousBasis q ι r).baseChange S).equiv
-    (homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r) (Equiv.refl _)
-
-/-- `homogeneousBaseChangeEquiv` agrees with `baseChangeEquiv` on the ambient algebras. -/
-@[simp]
-theorem coe_homogeneousBaseChangeEquiv_tmul (r : ℕ) (s : S)
-    (a : homogeneousSubmodule q ι r) :
-    (homogeneousBaseChangeEquiv q S ι r (s ⊗ₜ[R] a) :
-        QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι) =
-      baseChangeEquiv q S (s ⊗ₜ[R] (a : QuantizedCoordinateAlgebra q ι)) := by
-  let f₁ : S ⊗[R] homogeneousSubmodule q ι r →ₗ[S]
-      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι :=
-    (homogeneousSubmodule _ ι r).subtype ∘ₗ (homogeneousBaseChangeEquiv q S ι r).toLinearMap
-  let f₂ : S ⊗[R] homogeneousSubmodule q ι r →ₗ[S]
-      QuantizedCoordinateAlgebra (Units.map (algebraMap R S : R →* S) q) ι :=
-    (baseChangeEquiv q S).toLinearMap ∘ₗ
-      (homogeneousSubmodule q ι r).subtype.baseChange S
-  suffices h : f₁ = f₂ from LinearMap.congr_fun h (s ⊗ₜ[R] a)
-  refine ((homogeneousBasis q ι r).baseChange S).ext fun M => ?_
-  simp only [f₁, f₂, homogeneousBaseChangeEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Module.Basis.equiv_apply, Equiv.refl_apply, Submodule.coe_subtype, coe_homogeneousBasis]
-  simp only [Module.Basis.baseChange_apply, LinearMap.baseChange_tmul, Submodule.coe_subtype,
-    coe_homogeneousBasis]
-  -- Coerce `(baseChangeEquiv q S).toLinearMap` to `baseChangeEquiv q S` on the pure tensor.
-  change normalMonomial (Units.map (algebraMap R S : R →* S) q) M.val =
-    baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M.val)
-  rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
-
-/-- `homogeneousBaseChangeEquiv` sends `1 ⊗ₜ x_M` to `x_M` in the degree-`r` basis. -/
-@[simp]
-theorem homogeneousBaseChangeEquiv_one_tmul_basis (r : ℕ)
-    (M : {M : Matrix ι ι ℕ // matrixDegree M = r}) :
-    homogeneousBaseChangeEquiv q S ι r (1 ⊗ₜ[R] homogeneousBasis q ι r M) =
-      homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r M := by
-  rw [← Module.Basis.baseChange_apply (S := S) (homogeneousBasis q ι r) M,
-    homogeneousBaseChangeEquiv, Module.Basis.equiv_apply, Equiv.refl_apply]
-
-/-- The inverse of `homogeneousBaseChangeEquiv` sends `x_M` to `1 ⊗ₜ x_M`. -/
-@[simp]
-theorem homogeneousBaseChangeEquiv_symm_basis (r : ℕ)
-    (M : {M : Matrix ι ι ℕ // matrixDegree M = r}) :
-    (homogeneousBaseChangeEquiv q S ι r).symm
-        (homogeneousBasis (Units.map (algebraMap R S : R →* S) q) ι r M) =
-      1 ⊗ₜ[R] homogeneousBasis q ι r M := by
-  apply (homogeneousBaseChangeEquiv q S ι r).injective
-  rw [LinearEquiv.apply_symm_apply, homogeneousBaseChangeEquiv_one_tmul_basis]
-
-end BaseChange
 
 end TauCeti.QuantizedCoordinateAlgebra
 

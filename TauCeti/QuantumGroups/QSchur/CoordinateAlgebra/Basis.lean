@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.Basic
 import Mathlib.LinearAlgebra.Basis.SMul
+import Mathlib.Logic.Equiv.Set
 import Mathlib.RingTheory.AlgebraTower
 import TauCeti.QuantumGroups.QSchur.CoordinateAlgebra.IteratedOre
 
@@ -30,12 +31,13 @@ products over `i = n - 1, …, 0` of `x_(i, j) ^ M i j`.
 To prove that these monomials form a basis over an arbitrary commutative ring `R` and unit `q`,
 we first realize `O_q(ι)` as an iterated Ore extension (`TauCeti.OreExtension`) by adjoining the
 generators `x_(i, j)` in column-lexicographic order (increasing `j`, then increasing `i`). At
-each step `(i, j)`, the defining relations express `x_(i, j) * x_(a, b)` for earlier pairs `(a, b)`
-as `σ(x_(a, b)) * x_(i, j) + δ(x_(a, b))`, where `σ` is a row-and-column scaling automorphism and
-`δ` is a `σ`-derivation constructed via an upper-triangular `2 × 2` matrix representation. Iterating
-`OreExtension.monomialBasis` yields the column-lexicographic monomial basis; within each column,
-reversing the row order rescales every monomial by an explicit power of `q` (a unit), giving
-`TauCeti.QuantizedCoordinateAlgebra.normalMonomialBasis`.
+each step `p = (i, j)`, the defining relations express `x_p * x_u` for earlier pairs `u` as
+`σ(x_u) * x_p + δ(x_u)`, where `σ` is the scaling endomorphism multiplying `x_u` by `q⁻¹` for each
+of the row and column that `u` shares with `p`, and `δ` is the `σ`-derivation sending `x_u` to
+`-(q - q⁻¹) • (x_(p.1, u.2) * x_(u.1, p.2))` when `u.1 < p.1` and `u.2 < p.2`, and to `0`
+otherwise. Iterating `OreExtension.monomialBasis` yields the column-lexicographic monomial basis;
+within each column, reversing the row order rescales every monomial by an explicit power of `q`
+(a unit), giving `TauCeti.QuantizedCoordinateAlgebra.normalMonomialBasis`.
 
 ## Main definitions
 
@@ -60,8 +62,11 @@ reversing the row order rescales every monomial by an explicit power of `q` (a u
   Pacific J. Math. 336 (2025), 63–112, §3, (3-10) and (3-14).
 * J. Brundan, *Dual canonical bases and Kazhdan–Lusztig polynomials*, J. Algebra 306 (2006),
   17–46, §6.
-* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter IV, for the iterated
-  Ore extension structure of quantum matrices.
+* K. A. Brown and K. R. Goodearl, *Lectures on Algebraic Quantum Groups*, Advanced Courses in
+  Mathematics — CRM Barcelona, Birkhäuser, 2002, Chapter I.2, for the iterated Ore extension
+  structure and PBW basis of `O_q(M_n)` for general `n`.
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Chapter IV, for the `2 × 2`
+  case `M_q(2)`.
 -/
 
 public section
@@ -85,6 +90,17 @@ theorem normalMonomial_def (M : Matrix ι ι ℕ) :
       ((Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
         (Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i =>
           fundamentalMatrix q i j ^ M i j).prod := (rfl)
+
+/-- `normalMonomial q M` is the product of `x_(p.1, p.2) ^ M p.1 p.2` along the normal-order
+list of pairs `(i, j)`. -/
+theorem normalMonomial_eq_prod_map (M : Matrix ι ι ℕ) :
+    normalMonomial q M =
+      (((Finset.univ.sort (· ≤ ·) : List ι).flatMap fun j =>
+        (Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i => (i, j)).map fun p =>
+          fundamentalMatrix q p.1 p.2 ^ M p.1 p.2).prod := by
+  rw [normalMonomial_def, List.map_flatMap]
+  congr 2; funext j
+  simp only [List.map_map, Function.comp_def]
 
 /-- The normally ordered monomial of the zero matrix is `1`. -/
 @[simp]
@@ -203,38 +219,22 @@ private def colLexList (ι : Type*) [LinearOrder ι] [Fintype ι] : List (ι × 
 private theorem mem_colLexList (p : ι × ι) : p ∈ colLexList ι := by
   simp [colLexList, Finset.mem_sort]
 
-private theorem pairwise_colLexList : (colLexList ι).Pairwise ColLexLt := by
+private theorem pairwise_colLexList :
+    (colLexList ι).Pairwise fun p₁ p₂ => toLex p₁.swap < toLex p₂.swap := by
   unfold colLexList
   rw [List.pairwise_flatMap]
   refine ⟨fun j _ => ?_, ?_⟩
   · rw [List.pairwise_map]
     exact (Finset.sortedLT_sort (Finset.univ : Finset ι)).pairwise.imp fun {a b} h =>
-      colLexLt_iff (p₁ := (a, j)) (p₂ := (b, j)).mpr (Or.inr ⟨rfl, h⟩)
+      show toLex (a, j).swap < toLex (b, j).swap from Prod.Lex.toLex_lt_toLex.mpr (Or.inr ⟨rfl, h⟩)
   · exact (Finset.sortedLT_sort (Finset.univ : Finset ι)).pairwise.imp fun hj _ hu _ hv => by
       rcases List.mem_map.mp hu with ⟨i₁, _, rfl⟩
       rcases List.mem_map.mp hv with ⟨i₂, _, rfl⟩
-      exact colLexLt_iff.mpr (Or.inl hj)
-
-private theorem take_colLexList_downward (k : ℕ) {u v : ι × ι} (huv : ColLexLt u v)
-    (hv : v ∈ (colLexList ι).take k) : u ∈ (colLexList ι).take k := by
-  obtain ⟨iu, hiu, rfl⟩ := List.getElem_of_mem (mem_colLexList u)
-  obtain ⟨iv, hiv, hveq⟩ := List.getElem_of_mem hv
-  rw [List.getElem_take] at hveq
-  have hlt : iu < iv := by
-    by_contra hge
-    rcases lt_or_eq_of_le (not_lt.mp hge) with hgt | rfl
-    · have hpair := List.pairwise_iff_getElem.mp (pairwise_colLexList (ι := ι)) iv iu
-        (lt_of_lt_of_le hiv (List.length_take_le' k _)) hiu hgt
-      rw [hveq] at hpair
-      exact colLexLt_asymm huv hpair
-    · exact colLexLt_irrefl _ (hveq ▸ huv)
-  have hiu' : iu < ((colLexList ι).take k).length := lt_trans hlt hiv
-  have hget : ((colLexList ι).take k)[iu]'hiu' = (colLexList ι)[iu]'hiu := List.getElem_take
-  rw [← hget]
-  exact List.getElem_mem hiu'
+      exact Prod.Lex.toLex_lt_toLex.mpr (Or.inl hj)
 
 private theorem take_colLexList_lt {k : ℕ} (hk : k < (colLexList ι).length) {u : ι × ι}
-    (hu : u ∈ (colLexList ι).take k) : ColLexLt u ((colLexList ι)[k]'hk) := by
+    (hu : u ∈ (colLexList ι).take k) :
+    toLex u.swap < toLex ((colLexList ι)[k]'hk).swap := by
   obtain ⟨iu, hiu, rfl⟩ := List.getElem_of_mem hu
   have hiu_k : iu < k := lt_of_lt_of_le hiu (List.length_take_le k _)
   rw [List.getElem_take]
@@ -242,14 +242,14 @@ private theorem take_colLexList_lt {k : ℕ} (hk : k < (colLexList ι).length) {
     (lt_trans hiu_k hk) hk hiu_k
 
 private theorem mem_take_of_colLexLt {k : ℕ} (hk : k < (colLexList ι).length) {u : ι × ι}
-    (hu : ColLexLt u ((colLexList ι)[k]'hk)) : u ∈ (colLexList ι).take k := by
+    (hu : toLex u.swap < toLex ((colLexList ι)[k]'hk).swap) : u ∈ (colLexList ι).take k := by
   obtain ⟨iu, hiu, rfl⟩ := List.getElem_of_mem (mem_colLexList u)
   have hlt : iu < k := by
     by_contra hge
     rcases lt_or_eq_of_le (not_lt.mp hge) with hgt | rfl
-    · exact colLexLt_asymm hu
+    · exact lt_asymm hu
         (List.pairwise_iff_getElem.mp (pairwise_colLexList (ι := ι)) k iu hk hiu hgt)
-    · exact colLexLt_irrefl _ hu
+    · exact lt_irrefl _ hu
   have hiu' : iu < ((colLexList ι).take k).length := by
     rw [List.length_take]
     exact lt_min hlt (lt_trans hlt hk)
@@ -321,28 +321,33 @@ private theorem partialColLexBasis_step_apply (q : Rˣ) {k : ℕ} (hk' : k < (co
 
 private noncomputable def stepIdxEquiv {k : ℕ} (hk' : k < (colLexList ι).length) :
     ((↥{u : ι × ι | u ∈ (colLexList ι).take k} → ℕ) × ℕ) ≃
-      (↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} → ℕ) :=
-  let p := (colLexList ι)[k]'hk'
-  let eqSet := set_take_succ hk'
-  { toFun := fun ⟨f, d⟩ u =>
-      letI := Classical.dec
-      if h : u.val = p then d
-      else f ⟨u.val, ((Set.ext_iff.mp eqSet u.val).mp u.property).resolve_left h⟩
-    invFun := fun g =>
-      (fun u => g ⟨u.val, (Set.ext_iff.mp eqSet u.val).mpr (Or.inr u.property)⟩,
-        g ⟨p, (Set.ext_iff.mp eqSet p).mpr (Or.inl rfl)⟩)
-    left_inv := fun ⟨f, d⟩ => by
-      classical
-      ext u
-      · have hne : u.val ≠ p := fun h =>
-          colLexLt_irrefl p (by have h' := take_colLexList_lt hk' u.property; rwa [h] at h')
-        simp [hne]
-      · simp
-    right_inv := fun g => by
-      classical
-      ext u; dsimp only; split_ifs with h
-      · congr 1; exact Subtype.ext h.symm
-      · rfl }
+      (↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} → ℕ) := by
+  classical
+  have hp_not_mem : (colLexList ι)[k]'hk' ∉ {u : ι × ι | u ∈ (colLexList ι).take k} :=
+    fun h => lt_irrefl _ (take_colLexList_lt hk' h)
+  let eSet : ↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} ≃
+      ↥{u : ι × ι | u ∈ (colLexList ι).take k} ⊕ PUnit :=
+    (Set.equivOfEq (set_take_succ hk')).trans (Equiv.Set.insert hp_not_mem)
+  exact ((Equiv.arrowCongr eSet (Equiv.refl ℕ)).trans
+    ((Equiv.sumArrowEquivProdArrow _ _ ℕ).trans
+      (Equiv.prodCongr (Equiv.refl _) (Equiv.punitArrowEquiv ℕ)))).symm
+
+private theorem stepIdxEquiv_symm_fst {k : ℕ} (hk' : k < (colLexList ι).length)
+    (g : ↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} → ℕ)
+    (u : ↥{u : ι × ι | u ∈ (colLexList ι).take k}) :
+    ((stepIdxEquiv hk').symm g).1 u =
+      g ⟨u.val, (Set.ext_iff.mp (set_take_succ hk') u.val).mpr (Or.inr u.property)⟩ := by
+  classical simp [stepIdxEquiv, Set.equivOfEq]; rfl
+
+private theorem stepIdxEquiv_symm_snd {k : ℕ} (hk' : k < (colLexList ι).length)
+    (g : ↥{u : ι × ι | u ∈ (colLexList ι).take (k + 1)} → ℕ) :
+    ((stepIdxEquiv hk').symm g).2 =
+      g ⟨(colLexList ι)[k]'hk',
+        (Set.ext_iff.mp (set_take_succ hk') ((colLexList ι)[k]'hk')).mpr (Or.inl rfl)⟩ := by
+  classical
+  simp [stepIdxEquiv, Equiv.punitArrowEquiv, Equiv.sumArrowEquivProdArrow, Equiv.arrowCongr,
+    Set.equivOfEq]
+  rfl
 
 private noncomputable def partialColLexBasisSucc (q : Rˣ) {k : ℕ} (hk' : k < (colLexList ι).length)
     (bk : Module.Basis (↥{u : ι × ι | u ∈ (colLexList ι).take k} → ℕ) R
@@ -354,12 +359,10 @@ private noncomputable def partialColLexBasisSucc (q : Rˣ) {k : ℕ} (hk' : k < 
   let p := (colLexList ι)[k]'hk'
   let Sk := {u : ι × ι | u ∈ (colLexList ι).take k}
   let Sk1 := {u : ι × ι | u ∈ (colLexList ι).take (k + 1)}
-  have hp : ∀ u ∈ Sk, ColLexLt u p := fun _ hu => take_colLexList_lt hk' hu
-  have hdown : ∀ {u v}, ColLexLt u v → v ∈ Sk → u ∈ Sk :=
-    fun huv hv => take_colLexList_downward k huv hv
-  have hmem : ∀ {u}, ColLexLt u p → u ∈ Sk := fun hu => mem_take_of_colLexLt hk' hu
+  have hp : ∀ u ∈ Sk, toLex u.swap < toLex p.swap := fun _ hu => take_colLexList_lt hk' hu
+  have hmem : ∀ {u}, toLex u.swap < toLex p.swap → u ∈ Sk := fun hu => mem_take_of_colLexLt hk' hu
   have eqSet : Sk1 = insert p Sk := set_take_succ hk'
-  let oreEq := stepOreEquiv (q := q) hp hdown hmem
+  let oreEq := stepOreEquiv (q := q) hp hmem
   let bOre := bk.smulTower (OreExtension.monomialBasis (σ := stepSigma q Sk p)
     (δ := stepDelta hp hmem))
   let castEquiv := partialSetCongr q eqSet.symm
@@ -375,7 +378,10 @@ private noncomputable def partialColLexBasisSucc (q : Rˣ) {k : ℕ} (hk' : k < 
       ← OreExtension.X_pow_eq_monomial, AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply,
       map_mul, map_pow]
     rw [stepOreEquiv_symm_C, stepOreEquiv_symm_X, partialSetCongr_gen]
-  rw [hval]
+  have hf : ((stepIdxEquiv hk').symm g).1 =
+      fun u => g ⟨u.val, (Set.ext_iff.mp eqSet u.val).mpr (Or.inr u.property)⟩ :=
+    funext (stepIdxEquiv_symm_fst hk' g)
+  rw [hval, hf, stepIdxEquiv_symm_snd hk' g]
   exact partialColLexBasis_step_apply q hk' bk hbk g
 
 private noncomputable def partialColLexBasis (q : Rˣ) :
@@ -391,7 +397,9 @@ private noncomputable def partialColLexBasis (q : Rˣ) :
     let eEq := (partialSetCongr (R := R) (ι := ι) q hempty).trans (partialEmptyEquiv q)
     refine ⟨(Module.Basis.singleton _ R).map eEq.symm.toLinearEquiv, fun _ => ?_⟩
     rw [Module.Basis.map_apply, Module.Basis.singleton_apply, AlgEquiv.toLinearEquiv_apply, map_one]
-    rfl
+    unfold partialColLexMonomial
+    exact (List.prod_eq_one fun _ h => by
+      rcases List.mem_map.mp h with ⟨⟨_, hu⟩, _, _⟩; simp at hu).symm
   | k + 1, hk =>
     let ⟨bk, hbk⟩ := partialColLexBasis q k (le_of_lt hk)
     partialColLexBasisSucc q hk bk hbk
@@ -400,19 +408,25 @@ private noncomputable def colLexMonomial (q : Rˣ) (M : Matrix ι ι ℕ) :
     QuantizedCoordinateAlgebra q ι :=
   ((colLexList ι).map fun p => fundamentalMatrix q p.1 p.2 ^ M p.1 p.2).prod
 
+private theorem colLexTakeUniv (ι : Type*) [LinearOrder ι] [Fintype ι] :
+    {u : ι × ι | u ∈ (colLexList ι).take (colLexList ι).length} = Set.univ := by
+  ext u; simp [mem_colLexList]
+
+private def colLexIdxEquiv (ι : Type*) [LinearOrder ι] [Fintype ι] :
+    (↥{u : ι × ι | u ∈ (colLexList ι).take (colLexList ι).length} → ℕ) ≃ Matrix ι ι ℕ :=
+  (Equiv.arrowCongr ((Set.equivOfEq (colLexTakeUniv ι)).trans (Equiv.Set.univ _)) (Equiv.refl ℕ))
+    |>.trans (Equiv.curry ι ι ℕ)
+
+private theorem colLexIdxEquiv_symm_apply (M : Matrix ι ι ℕ)
+    (u : ↥{u : ι × ι | u ∈ (colLexList ι).take (colLexList ι).length}) :
+    (colLexIdxEquiv ι).symm M u = M u.val.1 u.val.2 := (rfl)
+
 private noncomputable def colLexBasis (q : Rˣ) :
-    Module.Basis (Matrix ι ι ℕ) R (QuantizedCoordinateAlgebra q ι) := by
+    Module.Basis (Matrix ι ι ℕ) R (QuantizedCoordinateAlgebra q ι) :=
   let N := (colLexList ι).length
-  obtain ⟨bN, _⟩ := partialColLexBasis (R := R) (ι := ι) q N le_rfl
-  have huniv : {u : ι × ι | u ∈ (colLexList ι).take N} = Set.univ := by
-    ext u; simp [N, mem_colLexList]
-  let castUniv := partialSetCongr (R := R) (ι := ι) q huniv
-  let idxEquiv : (↥{u : ι × ι | u ∈ (colLexList ι).take N} → ℕ) ≃ Matrix ι ι ℕ :=
-    { toFun := fun f => Matrix.of fun i j => f ⟨(i, j), huniv.symm ▸ trivial⟩
-      invFun := fun M u => M u.val.1 u.val.2
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  exact (bN.map (castUniv.trans (partialUnivEquiv q)).toLinearEquiv).reindex idxEquiv
+  let castUniv := partialSetCongr (R := R) (ι := ι) q (colLexTakeUniv ι)
+  ((partialColLexBasis (R := R) (ι := ι) q N le_rfl).val.map
+    (castUniv.trans (partialUnivEquiv q)).toLinearEquiv).reindex (colLexIdxEquiv ι)
 
 private theorem colLexBasis_apply (q : Rˣ) (M : Matrix ι ι ℕ) :
     colLexBasis q M = colLexMonomial q M := by
@@ -426,9 +440,7 @@ private theorem colLexBasis_apply (q : Rˣ) (M : Matrix ι ι ℕ) :
   apply List.ext_getElem (by simp)
   intro m hm₁ hm₂
   simp only [List.getElem_map, List.getElem_attach, Function.comp_apply, map_pow,
-    partialSetCongr_gen, partialUnivEquiv_gen,
-    List.getElem_take]
-  rfl
+    partialSetCongr_gen, partialUnivEquiv_gen, colLexIdxEquiv_symm_apply, List.getElem_take]
 
 private def totalInv (M : Matrix ι ι ℕ) : ℕ :=
   ((Finset.univ.sort (· ≤ ·) : List ι).map fun j =>
@@ -448,7 +460,7 @@ private theorem colLexMonomial_eq_smul_normalMonomial (q : Rˣ) (M : Matrix ι �
         ((Finset.univ.sort (· ≤ ·) : List ι).reverse.map fun i =>
           fundamentalMatrix q i j ^ M i j).prod).prod := by
     rw [normalMonomial, List.flatMap, List.prod_flatten, List.map_map]
-    rfl
+    simp only [Function.comp_def]
   rw [hcolLex, hnorm, totalInv]
   suffices hstep : ∀ L : List ι,
       (L.map fun j => ((Finset.univ.sort (· ≤ ·) : List ι).map fun i =>
@@ -486,25 +498,32 @@ noncomputable def normalMonomialBasis :
   (colLexBasis q).unitsSMul fun M => (q ^ totalInv M)⁻¹
 
 /-- The `M`-th basis vector of `normalMonomialBasis` is `normalMonomial q M`. -/
-@[simp]
 theorem normalMonomialBasis_apply (M : Matrix ι ι ℕ) :
     normalMonomialBasis q M = normalMonomial q M := by
   simp only [normalMonomialBasis, Module.Basis.unitsSMul_apply, colLexBasis_apply]
   exact (normalMonomial_eq_inv_smul_colLexMonomial q M).symm
 
+/-- Coercing `normalMonomialBasis q` to a function yields `normalMonomial q`. -/
+@[simp]
+theorem coe_normalMonomialBasis :
+    ⇑(normalMonomialBasis q (ι := ι)) = normalMonomial q :=
+  funext (normalMonomialBasis_apply q)
+
+/-- The coordinates of `normalMonomial q M` in `normalMonomialBasis q` are `Finsupp.single M 1`. -/
+@[simp]
+theorem normalMonomialBasis_repr_normalMonomial (M : Matrix ι ι ℕ) :
+    (normalMonomialBasis q).repr (normalMonomial q M) = Finsupp.single M 1 := by
+  rw [← normalMonomialBasis_apply, Module.Basis.repr_self]
+
 /-- The normally ordered monomials are linearly independent over `R`. -/
 theorem linearIndependent_normalMonomial :
     LinearIndependent R (normalMonomial q (ι := ι)) := by
-  have h : normalMonomial q (ι := ι) = ⇑(normalMonomialBasis q (ι := ι)) :=
-    funext fun M => (normalMonomialBasis_apply q M).symm
-  rw [h]; exact (normalMonomialBasis q).linearIndependent
+  rw [← coe_normalMonomialBasis]; exact (normalMonomialBasis q).linearIndependent
 
 /-- The normally ordered monomials span `O_q(ι)` over `R`. -/
 theorem span_range_normalMonomial :
     Submodule.span R (Set.range (normalMonomial q (ι := ι))) = ⊤ := by
-  have h : normalMonomial q (ι := ι) = ⇑(normalMonomialBasis q (ι := ι)) :=
-    funext fun M => (normalMonomialBasis_apply q M).symm
-  rw [h]; exact (normalMonomialBasis q).span_eq
+  rw [← coe_normalMonomialBasis]; exact (normalMonomialBasis q).span_eq
 
 instance {R : Type*} [CommRing R] (q : Rˣ) {ι : Type*} [LinearOrder ι] [Finite ι] :
     Module.Free R (QuantizedCoordinateAlgebra q ι) := by

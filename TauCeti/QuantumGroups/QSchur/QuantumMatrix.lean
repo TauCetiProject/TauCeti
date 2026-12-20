@@ -50,6 +50,7 @@ the product by associativity.
   is a quantum matrix.
 * `Matrix.IsQuantum.one`: the identity matrix is a quantum matrix.
 * `Matrix.IsQuantum.map`: algebra maps send quantum matrices to quantum matrices.
+* `Matrix.isQuantum_unitsMap_iff`: invariance of `IsQuantum` under scalar-tower unit mapping.
 
 ## References
 
@@ -255,5 +256,39 @@ theorem map {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q) (f : B →ₐ[R]
     simpa only [map_apply, map_mul, map_smul] using congrArg f (ht.mul_eq_smul_mul_of_lt hik)
 
 end Matrix.IsQuantum
+
+namespace Matrix
+
+/-- Along a scalar tower `R → S → B`, a matrix in `B` is quantum for
+`Units.map (algebraMap R S) q` over `S` if and only if it is quantum for `q` over `R`. -/
+theorem isQuantum_unitsMap_iff {R S B : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Ring B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+    {ι : Type*} [LinearOrder ι] {t : Matrix ι ι B} {q : Rˣ} :
+    t.IsQuantum (Units.map (algebraMap R S : R →* S) q) ↔ t.IsQuantum q := by
+  have hq : ((Units.map (algebraMap R S : R →* S) q : Sˣ) : S) = algebraMap R S (q : R) := rfl
+  have hqi : (((Units.map (algebraMap R S : R →* S) q)⁻¹ : Sˣ) : S) =
+      algebraMap R S ((q⁻¹ : Rˣ) : R) := by
+    rw [← map_inv]; rfl
+  refine ⟨fun ht => ?_, fun ht => ?_⟩
+  · exact
+      { commute_of_lt_of_lt := ht.commute_of_lt_of_lt
+        mul_eq_mul_sub_of_lt_of_lt := fun _ _ _ _ hki hlj => by
+          simpa only [hq, hqi, ← map_sub, algebraMap_smul] using
+            ht.mul_eq_mul_sub_of_lt_of_lt hki hlj
+        mul_eq_inv_smul_mul_of_lt := fun _ _ _ hlj => by
+          simpa only [hqi, algebraMap_smul] using ht.mul_eq_inv_smul_mul_of_lt hlj
+        mul_eq_smul_mul_of_lt := fun _ _ _ hik => by
+          simpa only [hq, algebraMap_smul] using ht.mul_eq_smul_mul_of_lt hik }
+  · exact
+      { commute_of_lt_of_lt := ht.commute_of_lt_of_lt
+        mul_eq_mul_sub_of_lt_of_lt := fun _ _ _ _ hki hlj => by
+          simpa only [hq, hqi, ← map_sub, algebraMap_smul] using
+            ht.mul_eq_mul_sub_of_lt_of_lt hki hlj
+        mul_eq_inv_smul_mul_of_lt := fun _ _ _ hlj => by
+          simpa only [hqi, algebraMap_smul] using ht.mul_eq_inv_smul_mul_of_lt hlj
+        mul_eq_smul_mul_of_lt := fun _ _ _ hik => by
+          simpa only [hq, algebraMap_smul] using ht.mul_eq_smul_mul_of_lt hik }
+
+end Matrix
 
 end
