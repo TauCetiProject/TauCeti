@@ -16,13 +16,14 @@ import TauCeti.FieldTheory.FunctionField.RiemannRoch.SectionRing
 Let `F / k` be a function field of genus `g` with exact constants. A divisor `D` is *normally
 generated* when every section of `nD` is a sum of products of `n` sections of `D`, that is,
 `L(nD) ⊆ L(D)ⁿ` for every `n`; equivalently, the section ring `⨁ₙ L(nD)` is generated in degree one.
-This is the condition under which the complete linear system of `D` embeds the curve of `F` as a
-closed subscheme of the projective space of `L(D)`
+For a divisor of positive degree this is the condition under which the complete linear system of
+`D` embeds the curve of `F` as a closed subscheme of the projective space of `L(D)`
 (`TauCeti.AlgebraicGeometry.twoChartModel.isClosedImmersion_toProjSymmetricAlgebra`, for pole
-divisors). This file proves that, over an infinite field `k` and when `F` has at least `g` rational
-places (for instance over an algebraically closed `k`), **every divisor of degree at least `3g`
-is normally generated** (`TauCeti.riemannRochSpace_nsmul_le_pow`). In genus at least two this
-applies to the tricanonical divisor `3W`, of degree `6g - 6 ≥ 3g`.
+divisors of transcendental functions); the zero divisor is normally generated, but its linear
+system maps the curve to a point. This file proves that, over an infinite field `k` and when `F`
+has at least `g` rational places (for instance over an algebraically closed `k`), **every divisor
+of degree at least `3g` is normally generated** (`TauCeti.riemannRochSpace_nsmul_le_pow`). In genus
+at least two this applies to the tricanonical divisor `3W`, of degree `6g - 6 ≥ 3g`.
 
 Castelnuovo and Mumford proved normal generation in degree at least `2g + 1`, the optimal bound,
 by an argument that needs more than Riemann–Roch. The range `deg D ≥ 3g` follows from Riemann–Roch
@@ -34,9 +35,9 @@ and the base-point-free pencil calculation alone:
 * **The base-point-free pencil trick.** If `s₀, s₁ ∈ L(A)` have no common zero, which reads
   `div s₀ ⊓ div s₁ = -A`, and `E - A` is nonspecial, then
   `L(A + E) = s₀ L(E) + s₁ L(E)` (`TauCeti.riemannRochSpace_add_eq_sup_of_principal_inf_eq_neg`).
-  For the pencil `1, z` of a pole divisor `A = (z)_∞` this is
+  For the sections `1, z` of a pole divisor `A = (z)_∞` this is
   `TauCeti.riemannRochSpace_add_poles_eq_sup`, there with a degree bound in place of
-  nonspeciality. Over an infinite field every base-point-free divisor carries such a pencil
+  nonspeciality. Over an infinite field every base-point-free divisor carries two such sections
   (`TauCeti.Divisor.IsBasePointFree.exists_principal_inf_principal_eq_neg`), so the products
   `L(A) L(E)` span `L(A + E)`.
 * **Adding back rational places.** Choose an effective nonspecial divisor `G` of degree `g`
@@ -48,7 +49,7 @@ and the base-point-free pencil calculation alone:
 
 In degrees `n ≥ 2` the pencil trick applies directly, since `(n - 1) D` is nonspecial.
 
-A base-point-free pencil `s₀, s₁` also rewrites `D` as the pole divisor of the function
+Two sections `s₀, s₁` with no common zero also rewrite `D` as the pole divisor of the function
 `s₁ / s₀`, up to a principal divisor
 (`TauCeti.Divisor.IsBasePointFree.exists_poles_eq_add_principal`).
 So in genus at least two, over an algebraically closed field, the tricanonical class contains the
@@ -69,7 +70,7 @@ divisor.
   base-point-free linear system has a section attaining its pole order at finitely many given
   places.
 * `TauCeti.Divisor.IsBasePointFree.exists_principal_inf_principal_eq_neg`: a base-point-free
-  divisor carries a base-point-free pencil over an infinite field, and
+  divisor has two sections with no common zero over an infinite field, and
   `TauCeti.Divisor.IsBasePointFree.exists_poles_eq_add_principal`: it is linearly equivalent to a
   pole divisor.
 * `TauCeti.riemannRochSpace_add_le_mul`: `L(D + E) ⊆ L(D) L(E)` from a nonspecial divisor on
@@ -236,8 +237,11 @@ theorem IsBasePointFree.exists_forall_ord_eq [Infinite k] (hF : IsFunctionField 
   refine ⟨f, hfD, fun h ↦ hf none (by simp [p, h]), fun P hP ↦ ?_⟩
   exact ord_eq_neg_coeff_of_not_mem_sub_ofPoint hfD fun h ↦ hf (some ⟨P, hP⟩) (by simpa [p] using h)
 
-/-- **A base-point-free divisor carries a base-point-free pencil** over an infinite field: there
-are two sections `s₀, s₁` of `L(D)` with no common zero, `div s₀ ⊓ div s₁ = -D`. -/
+/-- **A base-point-free divisor has two sections with no common zero** over an infinite field:
+there are `s₀, s₁` in `L(D)` with `div s₀ ⊓ div s₁ = -D`. They need not be linearly independent:
+for `D = 0` they are constants. When `D` has positive degree they are independent, since
+proportional sections would have `div s₀ = div s₁ = -D` of degree zero, so they span a
+base-point-free pencil. -/
 theorem IsBasePointFree.exists_principal_inf_principal_eq_neg [Infinite k]
     (hF : IsFunctionField k F) {D : Divisor k F} (hD : IsBasePointFree D) :
     ∃ s₀ s₁ : Fˣ, principal hF s₀ ⊓ principal hF s₁ = -D := by
@@ -262,7 +266,7 @@ theorem IsBasePointFree.exists_principal_inf_principal_eq_neg [Infinite k]
   · omega
 
 /-- **A base-point-free divisor is linearly equivalent to a pole divisor** over an infinite field:
-for a base-point-free pencil `s₀, s₁` of `D`, the function `z = s₁ / s₀` has pole divisor
+for sections `s₀, s₁` of `D` with no common zero, the function `z = s₁ / s₀` has pole divisor
 `D + div s₀`. -/
 theorem IsBasePointFree.exists_poles_eq_add_principal [Infinite k] (hF : IsFunctionField k F)
     {D : Divisor k F} (hD : IsBasePointFree D) :
