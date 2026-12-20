@@ -238,17 +238,6 @@ theorem apply_mfderiv_toChart_mfderiv_euclideanChart (y : φ.euclideanChartDomai
   rw [φ.mfderiv_euclideanChart_apply, euclideanChart_apply, h]
   exact L.apply_symm_apply v
 
-/-- The coordinates of the differential of the chart invert the differential of the Euclidean
-chart in the Euclidean coordinates. -/
-theorem coord_mfderiv_toChart_mfderiv_euclideanChart
-    (y : φ.euclideanChartDomain φ.euclideanCoord)
-    (v : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) y) :
-    φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (φ.euclideanChart φ.euclideanCoord y)
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ _) 𝓘(ℝ, E) (φ.euclideanChart φ.euclideanCoord) y v)) =
-      (v : EuclideanSpace ℝ _).ofLp :=
-  (φ.ofLp_euclideanCoord _).symm.trans
-    (congrArg WithLp.ofLp (φ.apply_mfderiv_toChart_mfderiv_euclideanChart _ y v))
-
 /-- The differential of the Euclidean chart is invertible at every point. -/
 theorem isInvertible_mfderiv_euclideanChart (y : φ.euclideanChartDomain L) :
     (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 𝓘(ℝ, E)
