@@ -132,7 +132,12 @@ theorem _root_.ContDiff.exists_contDiff_bdd_deriv_eventuallyEq {G : Type*} [Norm
 /-- **Even bump functions in an open set.** In a nontrivial finite-dimensional real normed space,
 every nonempty open set `U` carries a smooth, compactly supported, even real function `ψ` that
 vanishes at `0` but not identically, and that vanishes at every `w` with neither `w` nor `-w` in
-`U`. It is `b + b ∘ neg` for a bump function `b` supported in a ball inside `U` that avoids `0`. -/
+`U`.
+
+Adapted from B. Braams, `lean-CKSD`,
+`CKSD/Geometry/Kernels/Spectral.lean`
+(`exists_even_smooth_bump_of_spectral_gap`),
+<https://github.com/bjbraams/lean-CKSD>. -/
 theorem exists_contDiff_hasCompactSupport_even_of_isOpen {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] {U : Set E} (hU : IsOpen U)
     (hne : U.Nonempty) :

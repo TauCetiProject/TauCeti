@@ -103,8 +103,7 @@ theorem eq_withDensity_re_fourierInv_charFun {μ : Measure V} [IsFiniteMeasure �
 
 /-- **Even smooth bumps are Fourier transforms of real functions.** A smooth, compactly supported,
 even real function `ψ` on a finite-dimensional real inner-product space is the Fourier transform
-`ξ ↦ ∫ x, g x • exp (-2πi⟪x, ξ⟫)` of a continuous integrable real function `g`, namely the real
-inverse Fourier transform of `ψ`. -/
+`ξ ↦ ∫ x, g x • exp (-2πi⟪x, ξ⟫)` of a continuous integrable real function `g`. -/
 theorem _root_.TauCeti.exists_integral_smul_fourierAtom_eq_of_even {ψ : V → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (heven : ∀ v, ψ (-v) = ψ v) :
     ∃ g : V → ℝ, Integrable g ∧ Continuous g ∧
@@ -136,10 +135,14 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Measurabl
 /-- **Even smooth bumps vanishing at `0` are differences of characteristic functions.** For a
 smooth, compactly supported, even real function `ψ` on a real inner-product space with `ψ 0 = 0`,
 there are probability measures `P`, `Q` and a constant `Z > 0` such that
-`charFun P ((2π) • q) - charFun Q ((2π) • q) = ψ q / Z` for every `q`. On a finite-dimensional
-space, with `g` the real inverse Fourier transform of `ψ`, which is integrable with integral
-`ψ 0 = 0`, the measures have densities `(|g| + g) / Z` and `|g| / Z` for `Z = ∫ |g|`. If `ψ = 0`,
-which is the case on an infinite-dimensional space, then `P = Q`. -/
+`charFun P ((2π) • q) - charFun Q ((2π) • q) = ψ q / Z` for every `q`.
+
+The construction follows Sriperumbudur–Gretton–Fukumizu–Schölkopf–Lanckriet,
+*Hilbert space embeddings and metrics on probability measures* (2010).
+Adapted from B. Braams, `lean-CKSD`,
+`CKSD/Geometry/Kernels/Spectral.lean`
+(`exists_probabilityMeasures_charFun_sub_eq_of_even_bump`),
+<https://github.com/bjbraams/lean-CKSD>. -/
 theorem _root_.TauCeti.exists_isProbabilityMeasure_charFun_sub_eq {ψ : V → ℝ}
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (heven : ∀ v, ψ (-v) = ψ v)
     (h0 : ψ 0 = 0) :

@@ -27,8 +27,6 @@ on `ℝ` and the power kernels `‖x - y‖ ^ α` on `E`.
 
 ## Main results
 
-* `TauCeti.charFun_map_sqrt_smul_stdGaussian`: the image of the standard Gaussian measure under
-  scaling by `√(2c)` has characteristic function `exp (-c ‖a‖²)`.
 * `TauCeti.integrable_exp_neg_mul_sq_norm_sub`: the Gaussian kernel is integrable against a
   finite measure on `E × E`.
 * `TauCeti.integral_exp_neg_mul_sq_norm_sub_prod`: the Gaussian kernel integrated against
@@ -58,12 +56,6 @@ theorem integrable_exp_neg_mul_sq_norm_sub {E : Type*} [NormedAddCommGroup E] [M
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
-
-/-- The image of the standard Gaussian measure under scaling by `√(2c)`, `c ≥ 0`, has
-characteristic function `a ↦ exp (-c ‖a‖²)`. -/
-theorem charFun_map_sqrt_smul_stdGaussian {c : ℝ} (hc : 0 ≤ c) (a : E) :
-    charFun ((stdGaussian E).map (√(2 * c) • ·)) a = (Real.exp (-(c * ‖a‖ ^ 2)) : ℂ) := by
-  rw [charFun_map_smul, charFun_stdGaussian_sqrt_smul hc, Complex.ofReal_exp, Complex.ofReal_neg]
 
 /-- The Gaussian kernel `exp (-c ‖x - y‖²)`, `c ≥ 0`, integrated against `μ ⊗ ν` is the average
 of `φ_μ · conj φ_ν` at `√(2c) • ξ` against the standard Gaussian measure, since the kernel is the

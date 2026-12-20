@@ -294,7 +294,12 @@ theorem integrable_charFun_sub (Λ : Measure E) (ρ : Measure (E × E)) [IsFinit
 
 /-- **The characteristic-function kernel against a product measure.** For finite measures `Λ`,
 `μ` and `ν`, the kernel `charFun Λ (x - y)` integrated against `μ ⊗ ν` is the `Λ`-integral of
-`φ_μ · conj φ_ν`, where `φ_μ` and `φ_ν` are the characteristic functions of `μ` and `ν`. -/
+`φ_μ · conj φ_ν`, where `φ_μ` and `φ_ν` are the characteristic functions of `μ` and `ν`.
+
+This identity and the energy formula below are adapted from B. Braams, `lean-CKSD`,
+`CKSD/Geometry/Kernels/Spectral.lean`
+(`integral_spectralKernel_prod`),
+<https://github.com/bjbraams/lean-CKSD>. -/
 theorem integral_charFun_sub_prod (Λ μ ν : Measure E) [IsFiniteMeasure Λ] [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] :
     ∫ z, charFun Λ (z.1 - z.2) ∂μ.prod ν = ∫ ξ, charFun μ ξ * conj (charFun ν ξ) ∂Λ := by

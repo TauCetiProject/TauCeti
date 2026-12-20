@@ -38,6 +38,8 @@ form then follows on that same generality through
 
 * `TauCeti.charFun_stdGaussian_sqrt_smul`: on a finite-dimensional space,
   `charFun (stdGaussian V) (√(2c) • a) = exp (-c‖a‖²)`.
+* `TauCeti.charFun_map_sqrt_smul_stdGaussian`: the image of the standard Gaussian measure under
+  scaling by `√(2c)` has characteristic function `exp (-c ‖a‖²)`.
 * `TauCeti.isPositiveDefinite_cexp_neg_mul_sq_norm`: on any real inner-product space,
   `a ↦ exp (-c‖a‖²)` is positive definite for `c ≥ 0` under the negation involution.
 * `TauCeti.posSemidef_cexp_neg_mul_sq_norm`: the involution-free kernel form,
@@ -114,6 +116,12 @@ theorem charFun_stdGaussian_sqrt_smul {c : ℝ} (hc : 0 ≤ c) (a : V) :
   congr 1
   push_cast
   ring
+
+/-- The image of the standard Gaussian measure under scaling by `√(2c)`, `c ≥ 0`, has
+characteristic function `a ↦ exp (-c ‖a‖²)`. -/
+theorem charFun_map_sqrt_smul_stdGaussian {c : ℝ} (hc : 0 ≤ c) (a : V) :
+    charFun ((stdGaussian V).map (Real.sqrt (2 * c) • ·)) a = (Real.exp (-(c * ‖a‖ ^ 2)) : ℂ) := by
+  rw [charFun_map_smul, charFun_stdGaussian_sqrt_smul hc, Complex.ofReal_exp, Complex.ofReal_neg]
 
 /-- The Gaussian kernel `(a, b) ↦ exp (-c‖a - b‖²)` is positive definite on a finite-dimensional
 space: it is the pullback of the characteristic function of the standard Gaussian measure along
