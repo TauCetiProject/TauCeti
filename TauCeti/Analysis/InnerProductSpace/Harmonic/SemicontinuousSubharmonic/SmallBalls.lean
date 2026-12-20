@@ -263,21 +263,13 @@ theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharm
   refine Eventually.frequently ?_
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds (eventually_closedBall_subset (hU.mem_nhds hx))] with r hr hsub
-  -- On the ball, `-s` is almost everywhere the coercion of the integrable function `-s.toReal`.
-  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) :=
-    ((hs.locallyIntegrableOn hU).integrableOn_compact_subset hsub
-      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
-  have hae : (-s) =ᵐ[(volume : Measure E).restrict (ball x r)]
-      fun y ↦ ((-(s y).toReal : ℝ) : EReal) := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
-      (hs.ae_ne_top hU), ae_restrict_mem measurableSet_ball] with y hy hyB
-    rw [Pi.neg_apply, EReal.coe_neg,
-      EReal.coe_toReal hy (hs.ne_bot y (hsub (ball_subset_closedBall hyB)))]
-  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal) hint.neg,
-    integral_neg,
-    ← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul, ← mul_neg, EReal.coe_mul]
-  refine mul_le_mul_of_nonneg_left ?_ (EReal.coe_nonneg.2 measureReal_nonneg)
-  rw [Pi.neg_apply, EReal.coe_neg, EReal.neg_le_neg_iff]
-  exact hs.setAverage_toReal_le hU hr hsub
+  -- The integral of `s` over the ball is the finite integral of its real part, so the integral of
+  -- `-s` is its negative, and the inequality is the super-mean-value inequality for `s`.
+  have h := hs.erealIntegral_ball_eq_setIntegral_toReal hU hsub
+  rw [erealIntegral_neg (h ▸ EReal.coe_ne_bot _), h, Pi.neg_apply, mul_neg, EReal.neg_le_neg_iff]
+  -- Write the integral as the measure of the ball times the average.
+  rw [← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul, EReal.coe_mul]
+  exact mul_le_mul_of_nonneg_left (hs.setAverage_toReal_le hU hr hsub)
+    (EReal.coe_nonneg.2 measureReal_nonneg)
 
 end TauCeti
