@@ -131,7 +131,7 @@ that `r > 0` and `a` is bijective, or that `s > 0` and `b` is bijective. Then fo
 the values of the linear block `[[a ⊗ 1, -(1 ⊗ b†)], [1 ⊗ b, a† ⊗ 1]]` and of the block
 `[[r a ⊗ 1, -s (1 ⊗ b†)], [s (1 ⊗ b), r a† ⊗ 1]]` at `w` have an orthogonal sum of inner products
 with positive real part. In finite dimensions the scalar that is positive only needs to sit on a
-bijective factor; the other factor and its scalar are arbitrary. -/
+bijective factor; the other factor is arbitrary, and its scalar need only be nonnegative. -/
 theorem re_inner_prod_coprod_rTensor_lTensor_smul_pos {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
     (h : 0 < r ∧ Bijective a ∨ 0 < s ∧ Bijective b) {w : (V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)}
     (hw : w ≠ 0) :
