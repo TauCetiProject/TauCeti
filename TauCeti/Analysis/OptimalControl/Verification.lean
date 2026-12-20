@@ -13,7 +13,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Analysis.OptimalControl.Trajectory
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # The verification theorem
