@@ -302,6 +302,27 @@ theorem bijective_mfderiv_of_eventually_eq_markedLinePoint
 variable {φ : Dual ℂ (Fin (n + 2) → ℂ)} {p q : ℙ ℂ (Fin (n + 2) → ℂ)} {m : ℕ}
   {f : (Fin (m + 1) → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} {x : ℙ ℂ (Fin (m + 1) → ℂ)}
 
+/-- The setup shared by the transversality and isolation theorems: the point `y` of the
+correspondence sent into `H × {p} × {q}` is the point of the three-pointed line `mk ℂ v₀ hv₀` with
+coordinates `markedLine φ p.rep q.rep`, and `x` is sent to its first marked point. -/
+private theorem exists_eq_markedLinePointExt (hpq : p ≠ q)
+    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
+    {y : pointedLineIncidence n (Fin 3)}
+    (hy : pointedLineIncidenceEval n y ∈
+      ((LinearMap.ker φ).projectivization : Set _) ×ˢ {p} ×ˢ {q})
+    (hf : Injective f) (hx : map f hf x = (pointedLineIncidenceEval n y).1) :
+    ∃ (v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ) (hv₀ : v₀ ≠ 0)
+      (_ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ p.rep q.rep)
+      (hx₀ : Projectivization.mk ℂ v₀ hv₀ ∈ markedLineSpace ℂ (n + 1)),
+      y = markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) ∧
+        map f hf x = (markedLineEval ℂ (n + 1) (Projectivization.mk ℂ v₀ hv₀)).1 := by
+  obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
+    y.property hy.1 hy.2.1 hy.2.2
+  obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=
+    Subtype.ext ((markedLinePointExt_of_mem _ hx₀).trans hy₀.symm)
+  rw [pointedLineIncidenceEval_apply, markedLinePointExt_of_mem _ hx₀] at hx
+  exact ⟨v₀, hv₀, h₀, hx₀, rfl, by simpa using hx⟩
+
 /-- **The evaluation of the incidence manifold is transverse to `H × {p} × {q}`.** Let
 `H = ℙ(ker φ)` be a hyperplane, `p ≠ q` two points off `H`, and `y` the point of the pointed line
 incidence correspondence which the evaluation sends into `H × {p} × {q}`
@@ -328,16 +349,12 @@ theorem range_mfderiv_pointedLineIncidenceEval_sup_range_mfderiv_map_eq_top
         y).toLinearMap ⊔
       (LinearMap.range
         (mfderiv 𝓘(ℂ, Fin m → ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) (map f hf) x).toLinearMap).prod ⊥ = ⊤ := by
-  obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
-    y.property hy.1 hy.2.1 hy.2.2
-  obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=
-    Subtype.ext ((markedLinePointExt_of_mem _ hx₀).trans hy₀.symm)
+  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePointExt hpq hp hq hy hf hx
   have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
     (eventually_markedLinePointExt ⟨_, hx₀⟩)
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  rw [pointedLineIncidenceEval_apply, markedLinePointExt_of_mem _ hx₀] at hx
   refine top_le_iff.1 ((range_mfderiv_markedLineEval_sup_range_mfderiv_map_eq_top
-    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ (by simpa using hx)).ge.trans
+    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ hx').ge.trans
     (sup_le_sup_right ?_ _))
   rintro _ ⟨X, rfl⟩
   exact ⟨_, hDA X⟩
@@ -363,16 +380,12 @@ theorem comap_mfderiv_pointedLineIncidenceEval_range_mfderiv_map_eq_bot
       (mfderiv I (𝓘(ℂ, Fin (n + 1) → ℂ).prod
         (𝓘(ℂ, Fin (n + 1) → ℂ).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineIncidenceEval n)
         y).toLinearMap = ⊥ := by
-  obtain ⟨v₀, hv₀, h₀, hx₀, hy₀⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence hpq hp hq
-    y.property hy.1 hy.2.1 hy.2.2
-  obtain rfl : markedLinePointExt ⟨_, hx₀⟩ (Projectivization.mk ℂ v₀ hv₀) = y :=
-    Subtype.ext ((markedLinePointExt_of_mem _ hx₀).trans hy₀.symm)
+  obtain ⟨v₀, hv₀, h₀, hx₀, rfl, hx'⟩ := exists_eq_markedLinePointExt hpq hp hq hy hf hx
   have hDA := mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint hι hk
     (eventually_markedLinePointExt ⟨_, hx₀⟩)
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
-  rw [pointedLineIncidenceEval_apply, markedLinePointExt_of_mem _ hx₀] at hx
   have hD := comap_mfderiv_markedLineEval_range_mfderiv_map_eq_bot
-    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ (by simpa using hx)
+    (linearIndependent_pair_iff_ne.2 hpq) hp hq hv₀ h₀ hf hfφ hx'
   -- The derivative of the evaluation of marked lines is injective, so the derivative `A` of the
   -- map into the correspondence is onto, and the comap along `A` of the goal is `hD`.
   obtain ⟨-, hA⟩ := bijective_mfderiv_of_eventually_eq_markedLinePoint hι hk hE
