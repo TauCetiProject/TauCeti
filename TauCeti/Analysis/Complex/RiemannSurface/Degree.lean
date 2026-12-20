@@ -32,10 +32,10 @@ Over a connected `Y` the fibre sum is therefore the same at every point, and thi
 the **degree** `TauCeti.RiemannSurface.degree f`. Proper maps with noncompact source occur over
 the open strip as restrictions of branched covers of a strip by a punctured surface, the setting of
 the cylindrical formulation of Heegaard Floer homology. The degree of a proper map to a connected
-surface is multiplicative under composition with any holomorphic map, it is one exactly when the
-map is injective, and the map is then a biholomorphism. For a compact source, the degree dominates
-every local multiplicity even over a disconnected target; when `X` is nonempty (so that some fibre
-sum is nonzero) it is positive.
+surface is multiplicative under composition with any holomorphic map; when the source is nonempty,
+it is one exactly when the map is injective, and the map is then a biholomorphism. For a compact
+source, the degree dominates every local multiplicity even over a disconnected target; when `X` is
+nonempty (so that some fibre sum is nonzero) it is positive.
 Surjectivity of a proper map onto a connected target, and nonconstancy of the composite of two
 maps, come from the open mapping theorem for Riemann surfaces:
 `TauCeti.RiemannSurface.surjective_of_isProperMap` and
@@ -508,24 +508,14 @@ theorem degree_eq_one_iff_injective_of_finite_fiber [Nonempty X]
     (localMultiplicity_pos_iff (.of_forall fun z ↦ hf z)).2
       (not_eventuallyConst_of_finite_preimage_singleton hfin x)
   refine ⟨fun hd x x' hxx' ↦ ?_, fun hinj ↦ ?_⟩
-  · classical
-    have hbdd : BddAbove (range (fiberMultiplicitySum f)) := by
+  · have hbdd : BddAbove (range (fiberMultiplicitySum f)) := by
       by_contra h
       rw [degree_def, Nat.iSup_of_not_bddAbove h] at hd
       exact zero_ne_one hd
     have hle : fiberMultiplicitySum f (f x) ≤ 1 := hd ▸ le_ciSup hbdd (f x)
-    by_contra hne'
     rw [fiberMultiplicitySum_eq_sum (hfin (f x))] at hle
-    -- The fibre of `f x` contains the two distinct points `x` and `x'`.
-    have hpair : ({x, x'} : Finset X) ⊆ (hfin (f x)).toFinset := by
-      intro z hz
-      rw [Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl <;> simp [hxx']
-    have hsub := Finset.sum_le_sum_of_subset (f := localMultiplicity f) hpair
-    rw [Finset.sum_pair hne'] at hsub
-    have := hpos x
-    have := hpos x'
-    omega
+    exact (Finset.sum_le_one_iff.mp hle x x' (by simp) (by simp [hxx']) (hpos x).ne'
+      (hpos x').ne').1
   · have hone (x : X) : localMultiplicity f x = 1 :=
       (localMultiplicity_eq_one_iff (.of_forall fun z ↦ hf z)).2 ⟨univ, univ_mem, hinj.injOn⟩
     have hfib (x : X) : f ⁻¹' {f x} = {x} := ext fun x' ↦ ⟨fun h ↦ hinj h, fun h ↦ h ▸ rfl⟩
