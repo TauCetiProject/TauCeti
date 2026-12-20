@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
-import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.RandomSums.Norm.Endpoints
 
 /-!
@@ -53,45 +52,22 @@ theorem lawNorm_smul_of_forall_norm_eq_one [SigmaFinite ν]
   have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) (Measure.pi fun _ : ι ↦ ν) :=
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
   have := eLpNorm_comp_measurePreserving (p := s) hm
-    (hν.measurePreserving_mul_pi ha)
-  simpa [lawNorm_def, Function.comp_def, Pi.smul_apply', mul_smul, smul_comm (a _)] using this
+    (hν.measurePreserving_smul_pi ha)
+  simpa [lawNorm_def, Function.comp_def, Pi.smul_apply', smul_eq_mul, mul_smul,
+    smul_comm (a _)] using this
 
 /-- For a symmetric coefficient law, freezing the coefficients `ξ` the random norm of `ξ • x`
 depends only on the moduli of the coordinates of `ξ`. -/
 theorem lawNorm_ofReal_norm_smul [SigmaFinite ν]
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) (ξ : ι → 𝕜) (x : ι → E) :
     lawNorm ν s (fun i ↦ (‖ξ i‖ : 𝕜) • x i) = lawNorm ν s (ξ • x) := by
-  classical
-  let a : ι → 𝕜 := fun i ↦ if ξ i = 0 then 1 else (‖ξ i‖ : 𝕜) / ξ i
-  have ha (i : ι) : ‖a i‖ = 1 := by
-    by_cases h : ξ i = 0 <;> simp [a, h, norm_ne_zero_iff.mpr]
+  choose a ha heq using fun i ↦ RCLike.exists_norm_eq_mul_self (ξ i)
   have hax : a • (ξ • x) = fun i ↦ (‖ξ i‖ : 𝕜) • x i := by
     funext i
-    by_cases h : ξ i = 0
-    · simp [a, h]
-    · simp [a, h, smul_smul]
+    simp only [Pi.smul_apply', smul_smul, ← heq]
   rw [← hax, lawNorm_smul_of_forall_norm_eq_one hν ha]
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-
-/-- Jensen's inequality in the coefficients: replacing the moduli of independent coefficients of
-law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`. -/
-private theorem eNorm_sum_mul_integral_smul_le (hν₁ : Integrable id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (u : ι → 𝕜) (x : ι → E) :
-    ‖∑ i, (u i * ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜)) • x i‖ₑ ≤
-      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, (u i * (‖z i‖ : 𝕜)) • x i) p (Measure.pi fun _ : ι ↦ ν) := by
-  have hw (i : ι) : Integrable (fun z : ι → 𝕜 ↦ ‖z i‖) (Measure.pi fun _ : ι ↦ ν) :=
-    integrable_comp_eval (μ := fun _ : ι ↦ ν) (i := i) (f := fun z : 𝕜 ↦ ‖z‖) hν₁.norm
-  have hF : Integrable (fun z : ι → 𝕜 ↦ ∑ i, (u i * (‖z i‖ : 𝕜)) • x i)
-      (Measure.pi fun _ : ι ↦ ν) :=
-    integrable_finsetSum _ fun i _ ↦ ((hw i).ofReal.const_mul (u i)).smul_const (x i)
-  have hmarg (i : ι) : ∫ z, ‖z i‖ ∂Measure.pi (fun _ : ι ↦ ν) = ∫ z, ‖z‖ ∂ν :=
-    integral_comp_eval (μ := fun _ : ι ↦ ν) (i := i) (f := fun z : 𝕜 ↦ ‖z‖) (by fun_prop)
-  have h := norm_sum_integral_smul_le_integral_norm (𝕜 := 𝕜) hw (fun i ↦ u i • x i)
-  simp_rw [hmarg, smul_smul, mul_comm (RCLike.ofReal _)] at h
-  refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
-  rw [hF.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal h
 
 /-- A symmetric coefficient law with infinite first moment gives every nonzero tuple an infinite
 random norm at every moment `1 ≤ p`. -/
@@ -101,7 +77,7 @@ private theorem lawNorm_eq_top_of_eLpNorm_one_eq_top (hμ : IsUnitLaw μ)
     (hx : x j ≠ 0) : lawNorm ν p x = ∞ := by
   have : μ.IsNegInvariant := ⟨by
     simpa [Measure.neg_def, Function.comp_def] using
-      (TauCeti.symmetricLaw_iff.1 hμ.symmetricLaw (-1) (by simp)).map_eq⟩
+      hμ.map_const_mul (a := -1) (by simp)⟩
   have hp_top : eLpNorm id p ν = ∞ := top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)
   have hj : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z j) (Measure.pi fun _ : ι ↦ ν) :=
     (measurable_pi_apply j).aestronglyMeasurable
@@ -144,7 +120,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
           (Measure.pi fun _ : ι ↦ ν)) p (Measure.pi fun _ : ι ↦ μ) :=
         eLpNorm_mono_eNorm (by fun_prop : Continuous fun u : ι → 𝕜 ↦
           ∑ i, (u i * (c : 𝕜)) • x i).aestronglyMeasurable fun u ↦ by
-          simpa using eNorm_sum_mul_integral_smul_le hν₁ hp u x
+          simpa using TauCeti.eNorm_sum_mul_integral_smul_le hν₁ hp u x
     _ = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ : ι ↦ ν) := by
         rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hG,
           TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hG]

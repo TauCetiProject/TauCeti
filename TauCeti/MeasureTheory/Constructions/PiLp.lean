@@ -8,9 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -36,9 +37,9 @@ for every exponent `p`.
   factor is null for every additive Haar measure.
 * `PiLp.measurePreserving_apply_map_toLp_pi`: the `i`-th coordinate pushes a product of
   probability measures, transported to `PiLp p β`, to its `i`-th factor.
-* `MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul`: for independent scalar coordinates `ξ i`
-  of one law `ν`, the `Lᵖ` norm of the `ℓᵖ` norm of `(ξ i • x i)` is `‖ξ‖ₚ ‖x‖ₚ`, for every
-  exponent including the essential supremum;
+* `MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul`: for scalar coordinates `ξ i`
+  with one marginal law `ν`, the `Lᵖ` norm of the `ℓᵖ` norm of `(ξ i • x i)` is `‖ξ‖ₚ ‖x‖ₚ`,
+  for every exponent including the essential supremum;
   `MeasureTheory.Measure.lintegral_ofReal_norm_toLp_smul_rpow` is the `p`-th moment form.
 -/
 
@@ -118,22 +119,17 @@ end PiLp
 
 namespace MeasureTheory.Measure
 
-variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
-  {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+variable {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+  {ν : Measure 𝕜} {ρ : Measure (ι → 𝕜)} [IsProbabilityMeasure ρ]
 
-/-- The finite `ℓᵖ` norm of `(z i • x i)` is measurable in the scalars `z`, for every exponent,
-including `0 < p < 1` where it is not a norm. -/
-theorem measurable_ofReal_norm_toLp_smul (p : ℝ≥0∞) (x : ι → E) :
-    Measurable fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖ :=
-  ENNReal.measurable_ofReal.comp (PiLp.measurable_norm_toLp fun i ↦ by
-    simpa only [Pi.smul_apply', norm_smul] using (measurable_pi_apply i).norm.mul_const ‖x i‖)
-
-/-- The `p`-th moment of the finite `ℓᵖ` norm of `(ξ i • x i)`, for independent coordinates `ξ i`
-of an arbitrary law `ν`, is the `p`-th moment of `ν` times the `p`-th power of the `ℓᵖ` norm of
+/-- The `p`-th moment of the finite `ℓᵖ` norm of `(ξ i • x i)`, for coordinates `ξ i`
+with common marginal law `ν`, is the `p`-th moment of `ν` times the `p`-th power of the `ℓᵖ` norm of
 `x`. The identity is informative for `0 < p < ∞`; for `p = 0` and `p = ∞` both sides are one,
 since `p.toReal = 0`. -/
-theorem lintegral_ofReal_norm_toLp_smul_rpow (p : ℝ≥0∞) (x : ι → E) :
-    ∫⁻ z, ENNReal.ofReal ‖WithLp.toLp p (z • x)‖ ^ p.toReal ∂Measure.pi (fun _ : ι ↦ ν) =
+theorem lintegral_ofReal_norm_toLp_smul_rpow
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (p : ℝ≥0∞) (x : ι → E) :
+    ∫⁻ z, ENNReal.ofReal ‖WithLp.toLp p (z • x)‖ ^ p.toReal ∂ρ =
       eLpNorm id p ν ^ p.toReal * ENNReal.ofReal ‖WithLp.toLp p x‖ ^ p.toReal := by
   rcases eq_or_ne p.toReal 0 with h | h
   · simp [h]
@@ -150,65 +146,49 @@ theorem lintegral_ofReal_norm_toLp_smul_rpow (p : ℝ≥0∞) (x : ι → E) :
     Finset.mul_sum]
   rw [lintegral_finsetSum _ fun i _ ↦ by fun_prop]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [lintegral_mul_const _ (by fun_prop), (measurePreserving_eval (fun _ : ι ↦ ν) i).lintegral_comp
+  rw [lintegral_mul_const _ (by fun_prop), (hρ i).lintegral_comp
       (f := fun c : 𝕜 ↦ ‖c‖ₑ ^ p.toReal) (by fun_prop)]
   exact congrArg (· * ‖x i‖ₑ ^ p.toReal)
     (lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp aestronglyMeasurable_id)
 
-/-- The essential-supremum case of the product-moment identity, obtained by bounding each
-coordinate and recovering each marginal from the product measure. -/
-private theorem eLpNorm_ofReal_norm_toLp_smul_top (x : ι → E) :
-    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp ∞ (z • x)‖) ∞
-        (Measure.pi fun _ : ι ↦ ν) =
+omit [IsProbabilityMeasure ρ] in
+/-- The essential-supremum case of the common-marginal moment identity, using the
+finite-sum `Lᵖ` identity at the essential-supremum endpoint. -/
+private theorem eLpNorm_ofReal_norm_toLp_smul_top
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp ∞ (z • x)‖) ∞ ρ =
       eLpNorm id ∞ ν * ENNReal.ofReal ‖WithLp.toLp ∞ x‖ := by
-  -- The `ℓ^∞` norm is the largest coordinate norm, and almost every coordinate of the product
-  -- is bounded by the essential supremum of `ν`.
-  have hsup (y : ι → E) : ENNReal.ofReal ‖WithLp.toLp ∞ y‖ = ⨆ i, ‖y i‖ₑ := by
-    rw [ofReal_norm, eNorm_eq_nnNorm, PiLp.nnNorm_eq_ciSup,
-      ENNReal.coe_iSup (Set.finite_range _).bddAbove]
-    simp [eNorm_eq_nnNorm]
-  have hcoord (i : ι) : Measurable fun z : ι → 𝕜 ↦ ‖z i‖ₑ := (measurable_pi_apply i).eNorm
-  simp only [hsup, Pi.smul_apply', eNorm_smul, ENNReal.mul_iSup]
-  refine le_antisymm ?_ (iSup_le fun i ↦ ?_)
-  · rw [eLpNorm_exponent_top
-      (Measurable.iSup fun i ↦ (hcoord i).mul_const _).aestronglyMeasurable]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    have hae : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∀ i, ‖z i‖ₑ ≤ eLpNorm id ∞ ν := by
-      rw [eLpNorm_exponent_top aestronglyMeasurable_id]
-      exact ae_all_iff.2 fun i ↦
-        (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving.ae
-          (ae_le_eLpNormEssSup (f := id))
-    filter_upwards [hae] with z hz
-    rw [eNorm_eq_self]
-    exact iSup_mono fun i ↦ by gcongr; exact hz i
-  · have heval : eLpNorm (fun z : ι → 𝕜 ↦ ‖z i‖ₑ) ∞ (Measure.pi fun _ : ι ↦ ν) =
-        eLpNorm id ∞ ν := by
-      rw [eLpNorm_eNorm _ (measurable_pi_apply i).aestronglyMeasurable]
-      exact eLpNorm_comp_measurePreserving aestronglyMeasurable_id
-        (measurePreserving_eval (fun _ : ι ↦ ν) i)
-    rw [mul_comm, ← heval, ← eLpNorm_const_mul_ennreal (hcoord i).aestronglyMeasurable]
-    refine eLpNorm_mono_eNorm ((hcoord i).const_mul _).aestronglyMeasurable fun z ↦ ?_
-    simp only [eNorm_eq_self]
-    exact (mul_comm _ _).trans_le (le_iSup (fun j ↦ ‖z j‖ₑ * ‖x j‖ₑ) i)
+  let : MeasurableSpace ι := ⊤
+  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i • x i) ∞ ρ =
+      eLpNorm id ∞ ν * ‖x i‖ₑ := by
+    rw [((measurable_pi_apply i).aestronglyMeasurable).eLpNorm_smul_const]
+    exact congrArg (· * ‖x i‖ₑ)
+      (eLpNorm_comp_measurePreserving aestronglyMeasurable_id (hρ i))
+  simp_rw [ofReal_norm]
+  rw [eLpNorm_eNorm _ (by fun_prop),
+    ← eLpNorm_count_eLpNorm_eval_piLp (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z • x))]
+  simp only [Pi.smul_apply', hcoord]
+  rw [eLpNorm_const_mul_ennreal (.of_discrete : AEStronglyMeasurable (fun i ↦ ‖x i‖ₑ) _),
+    eLpNorm_eNorm _ .of_discrete, eLpNorm_count_eq_enorm_toLp]
 
-/-- The `Lᵖ` norm of the finite `ℓᵖ` norm of `(ξ i • x i)`, for independent coordinates `ξ i` of
-an arbitrary law `ν`, is the `Lᵖ` norm of `ν` times the `ℓᵖ` norm of `x`. This holds for every
+/-- The `Lᵖ` norm of the finite `ℓᵖ` norm of `(ξ i • x i)`, for coordinates `ξ i` of
+a common marginal law `ν`, is the `Lᵖ` norm of `ν` times the `ℓᵖ` norm of `x`. This holds for every
 exponent, including `p = ∞`, where both sides are essential suprema. -/
-theorem eLpNorm_ofReal_norm_toLp_smul (p : ℝ≥0∞) (x : ι → E) :
-    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p
-        (Measure.pi fun _ : ι ↦ ν) =
+theorem eLpNorm_ofReal_norm_toLp_smul
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (p : ℝ≥0∞) (x : ι → E) :
+    eLpNorm (fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p ρ =
       eLpNorm id p ν * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
   have hm := measurable_ofReal_norm_toLp_smul (𝕜 := 𝕜) p x
   rcases eq_or_ne p 0 with rfl | hp₀
   · rw [eLpNorm_exponent_zero hm.aestronglyMeasurable,
       eLpNorm_exponent_zero aestronglyMeasurable_id, zero_mul]
   rcases eq_or_ne p ∞ with rfl | hp
-  · exact eLpNorm_ofReal_norm_toLp_smul_top x
+  · exact eLpNorm_ofReal_norm_toLp_smul_top hρ x
   have hpr : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   refine ENNReal.rpow_left_injective hpr.ne' ?_
   simp only
   rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hm.aestronglyMeasurable,
-    ENNReal.mul_rpow_of_nonneg _ _ hpr.le, ← lintegral_ofReal_norm_toLp_smul_rpow]
+    ENNReal.mul_rpow_of_nonneg _ _ hpr.le, ← lintegral_ofReal_norm_toLp_smul_rpow hρ]
   simp only [eNorm_eq_self]
 
 end MeasureTheory.Measure

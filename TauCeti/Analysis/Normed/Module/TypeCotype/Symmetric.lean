@@ -59,13 +59,14 @@ theorem typeAt_le_eLpNorm_mul_typeAt (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : 
   calc lawNorm ν p x
       = eLpNorm (fun z : Fin n → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ ↦ ν) :=
         lawNorm_eq_eLpNorm_lawNorm_smul hν hμ x
-    _ ≤ eLpNorm (fun z : Fin n → 𝕜 ↦
-          typeAt E μ p p n * ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p (Measure.pi fun _ ↦ ν) :=
-        eLpNorm_mono_eNorm (measurable_lawNorm_smul x).aestronglyMeasurable fun z ↦ by
-          simpa only [eNorm_eq_self] using lawNorm_le_typeAt_mul (z • x)
+    _ ≤ typeAt E μ p p n * eLpNorm
+          (fun z : Fin n → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p
+          (Measure.pi fun _ ↦ ν) :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
+          (measurable_lawNorm_smul x).aestronglyMeasurable (.of_forall fun z ↦ by
+            simpa only [eNorm_eq_self] using lawNorm_le_typeAt_mul (z • x))
     _ = eLpNorm id p ν * typeAt E μ p p n * ENNReal.ofReal ‖WithLp.toLp p x‖ := by
-        rw [eLpNorm_const_mul_ennreal (measurable_ofReal_norm_toLp_smul p x).aestronglyMeasurable,
-          eLpNorm_ofReal_norm_toLp_smul]
+        rw [eLpNorm_ofReal_norm_toLp_smul (measurePreserving_eval _)]
         ring
 
 /-- **Type for a symmetric law.** For a symmetric coefficient law `ν` and a law `μ` of unimodular
@@ -111,12 +112,13 @@ theorem eLpNorm_mul_cotypeAt_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : Symme
   -- Freeze the coefficients, apply the `μ`-cotype estimate, and take the `Lᵠ(ν)` norm.
   calc eLpNorm id q ν * ENNReal.ofReal ‖WithLp.toLp q x‖
       = eLpNorm (fun z : Fin n → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp q (z • x)‖) q
-          (Measure.pi fun _ ↦ ν) := (eLpNorm_ofReal_norm_toLp_smul q x).symm
-    _ ≤ eLpNorm (fun z : Fin n → 𝕜 ↦ C * lawNorm μ q (z • x)) q (Measure.pi fun _ ↦ ν) :=
-        eLpNorm_mono_eNorm (measurable_ofReal_norm_toLp_smul q x).aestronglyMeasurable fun z ↦ by
-          simpa only [eNorm_eq_self] using hμq.ofReal_norm_toLp_le_cotypeAt_mul hC (z • x)
+          (Measure.pi fun _ ↦ ν) :=
+        (eLpNorm_ofReal_norm_toLp_smul (measurePreserving_eval _) q x).symm
+    _ ≤ C * eLpNorm (fun z : Fin n → 𝕜 ↦ lawNorm μ q (z • x)) q (Measure.pi fun _ ↦ ν) :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q
+          (measurable_ofReal_norm_toLp_smul q x).aestronglyMeasurable (.of_forall fun z ↦ by
+            simpa only [eNorm_eq_self] using hμq.ofReal_norm_toLp_le_cotypeAt_mul hC (z • x))
     _ = C * lawNorm ν q x := by
-        rw [eLpNorm_const_mul_ennreal (measurable_lawNorm_smul x).aestronglyMeasurable]
         exact congrArg (C * ·) (lawNorm_eq_eLpNorm_lawNorm_smul hν hμ x).symm
 
 /-- **Cotype for a symmetric law.** For a symmetric coefficient law `ν` and a law `μ` of

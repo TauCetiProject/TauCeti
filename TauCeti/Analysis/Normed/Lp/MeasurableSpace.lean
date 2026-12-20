@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
@@ -141,3 +143,16 @@ theorem measurable_norm_toLp {p : ℝ≥0∞} {ι α : Type*} [Fintype ι] [Meas
     exact (Finset.measurable_sum _ fun i _ ↦ (hf i).pow_const _).pow_const _
 
 end PiLp
+
+namespace MeasureTheory.Measure
+
+/-- The finite `ℓᵖ` norm of `(z i • x i)` is measurable in the scalars `z`, for every exponent,
+including `0 < p < 1` where it is not a norm. -/
+theorem measurable_ofReal_norm_toLp_smul {𝕜 E ι : Type*} [NormedField 𝕜]
+    [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] (p : ℝ≥0∞) (x : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ ENNReal.ofReal ‖WithLp.toLp p (z • x)‖ :=
+  ENNReal.measurable_ofReal.comp (PiLp.measurable_norm_toLp fun i ↦ by
+    simpa only [Pi.smul_apply', norm_smul] using (measurable_pi_apply i).norm.mul_const ‖x i‖)
+
+end MeasureTheory.Measure

@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
@@ -193,7 +194,6 @@ theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [Measurab
         refine integral_mono (integrable_finsetSum _ fun i _ ↦ (hw i).mul_const _) hF.norm
           fun ω ↦ ?_
         rw [hre]
-        exact (RCLike.re_le_norm _).trans ((g.le_opNorm _).trans
-          (mul_le_of_le_one_left (norm_nonneg _) hg))
+        exact StrongDual.re_apply_le_norm_of_norm_le_one hg _
 
 end MeasureTheory
