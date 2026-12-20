@@ -78,8 +78,8 @@ private theorem isGhostNilpotent_obj {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R)
 private theorem IsGhostNilpotent.of_retract {R : D ⥤ C} {n : ℕ} {X Y : D}
     (hY : IsGhostNilpotent R n Y) (r : Retract X Y) : IsGhostNilpotent R n X := by
   intro K hK i j hij h
-  rw [← Category.id_comp h, ← r.retract, Category.assoc, Category.assoc, ← Category.assoc r.r,
-    hY K hK i j hij, comp_zero]
+  rw [← cancel_epi r.r, comp_zero, ← Category.assoc]
+  exact hY K hK i j hij (r.r ≫ h)
 
 private theorem IsGhostNilpotent.ext₂ [HasZeroObject D] [HasShift D ℤ]
     [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] {R : D ⥤ C} {n m : ℕ}
@@ -99,9 +99,9 @@ private theorem IsGhostNilpotent.shift [HasShift C ℤ] [HasShift D ℤ] {R : D 
   apply (shiftFunctor D (-a)).map_injective
   rw [← cancel_epi ((shiftFunctorCompIsoId D a (-a) (by simp)).inv.app X)]
   have := hX (K ⋙ shiftFunctor D (-a)) (fun i ↦ by
-    have e := (R.commShiftIso (-a)).hom.naturality (K.map (homOfLE (i.le_add_right 1)))
-    rw [Functor.comp_map, Functor.comp_map, hK, Functor.map_zero, comp_zero] at e
-    exact (cancel_mono _).mp (e.trans zero_comp.symm)) i j hij
+    have e := R.commShiftIso_hom_naturality (K.map (homOfLE (i.le_add_right 1))) (-a)
+    rw [hK, Functor.map_zero, comp_zero] at e
+    exact zero_of_comp_mono _ e) i j hij
     ((shiftFunctorCompIsoId D a (-a) (by simp)).inv.app X ≫ h⟦-a⟧')
   rw [Functor.map_comp, Functor.map_zero, comp_zero, ← this, Category.assoc]
   rfl
@@ -128,14 +128,17 @@ theorem exists_distTriang_toCounitCone (X : D) :
     Triangle.mk (adj.counit.app X) (adj.toCounitCone X) δ ∈ distTriang D :=
   (distinguished_cocone_triangle (adj.counit.app X)).choose_spec.choose_spec
 
+/-- The counit, followed by the morphism to its cone, is zero. -/
+@[reassoc (attr := simp)]
+theorem counit_app_comp_toCounitCone (X : D) : adj.counit.app X ≫ adj.toCounitCone X = 0 :=
+  comp_distTriang_mor_zero₁₂ _ (adj.exists_distTriang_toCounitCone X).choose_spec
+
 /-- The right adjoint sends the morphism to the cone of the counit to zero. -/
 @[simp]
 theorem map_toCounitCone [HasZeroMorphisms C] (X : D) : R.map (adj.toCounitCone X) = 0 := by
   have := adj.isRightAdjoint
-  obtain ⟨δ, hδ⟩ := adj.exists_distTriang_toCounitCone X
-  have h : adj.counit.app X ≫ adj.toCounitCone X = 0 := comp_distTriang_mor_zero₁₂ _ hδ
   rw [← Category.id_comp (R.map _), ← adj.right_triangle_components X, Category.assoc,
-    ← R.map_comp, h, R.map_zero, comp_zero]
+    ← R.map_comp, counit_app_comp_toCounitCone, R.map_zero, comp_zero]
 
 /-- The counit resolution `X = K₀ ⟶ K₁ ⟶ ⋯`, where `Kₙ₊₁` is the cone of the counit at `Kₙ`. -/
 noncomputable def counitTower (X : D) : ℕ ⥤ D :=
@@ -186,7 +189,7 @@ of `L`. -/
 theorem trW_counitTower_map (hP : ∀ c, P (L.obj c)) (X : D) (n : ℕ) :
     P.trW ((adj.counitTower X).map (homOfLE n.zero_le)) := by
   refine Functor.map_homOfLE_op_mem (F := (adj.counitTower X).op) P.trW.op n.zero_le fun m _ _ ↦ ?_
-  change P.trW ((adj.counitTower X).map (homOfLE (m.le_add_right 1)))
+  simp only [MorphismProperty.op, Functor.op_map, Quiver.Hom.unop_op]
   rw [counitTower_map_succ, P.trW.cancel_right_of_respectsIso]
   exact adj.trW_toCounitCone hP _
 
@@ -235,7 +238,7 @@ theorem triangEnvelope_essImage_iff [IsTriangulated D] (X : D) :
     obtain ⟨n, hn⟩ := adj.exists_comp_map_eq_zero_of_triangEnvelope hX
     have h := hn (adj.counitTower X) (adj.map_counitTower_map_succ X)
       (eqToHom (adj.counitTower_obj_zero X).symm)
-    exact ⟨n, (cancel_epi _).mp (h.trans comp_zero.symm)⟩
+    exact ⟨n, zero_of_epi_comp _ h⟩
   · rintro ⟨n, hn⟩
     have : L.essImage.Nonempty := ⟨_, L.obj_mem_essImage (R.obj X)⟩
     exact adj.prop_of_counitTower_map_eq_zero
