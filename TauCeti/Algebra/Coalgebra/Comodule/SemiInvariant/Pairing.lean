@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.RangeCounit
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
