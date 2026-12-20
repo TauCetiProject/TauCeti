@@ -126,6 +126,7 @@ variable (R : Type*) (H : Type v) (A : Type w) [CommSemiring R] [CommSemiring H]
 variable {R H A} in
 /-- The coaction is the action of the universal point of `Spec H` on the universal point of
 `Spec A`. -/
+@[simp]
 theorem pointAct_includeLeft_includeRight [ComoduleAlgebra R H A] :
     (includeLeft : A →ₐ[R] A ⊗[R] H).pointAct (toConv includeRight) = coactAlgHom R H A := by
   simp only [AlgHom.pointAct_def, Algebra.TensorProduct.lift_includeLeft_includeRight,
@@ -145,7 +146,6 @@ theorem mem_coinvariants_iff_forall_pointAct [ComoduleAlgebra R H A] {a : A} :
 monoid of `S`-points of `Spec H` on the set of `S`-points of `Spec A`, natural in the commutative
 `R`-algebra `S`. The algebras `S` are in `Type (max v w)`, because the universal pair of points has
 values in `A ⊗[R] H`. -/
-@[ext]
 structure NaturalAction where
   /-- The action `p · g` on points with values in `S`. -/
   act {S : Type max v w} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
@@ -185,10 +185,14 @@ theorem act_eq_lift_comp_coactAlgHom {S : Type max v w} [CommSemiring S] [Algebr
 
 /-- Two natural actions with the same coaction are equal. -/
 @[ext]
-theorem ext_coactAlgHom {α β : NaturalAction R H A} (h : α.coactAlgHom = β.coactAlgHom) : α = β :=
-  NaturalAction.ext <| by
+theorem ext_coactAlgHom {α β : NaturalAction R H A}
+    (h : α.coactAlgHom = β.coactAlgHom) : α = β := by
+  have he : @α.act = @β.act := by
     funext S _ _ p g
     rw [act_eq_lift_comp_coactAlgHom, act_eq_lift_comp_coactAlgHom, h]
+  cases α
+  cases β
+  congr
 
 private theorem lTensor_counit_coactAlgHom :
     Coalgebra.counit.lTensor A ∘ₗ α.coactAlgHom.toLinearMap = (TensorProduct.mk R A R).flip 1 := by

@@ -687,18 +687,19 @@ namespace Algebra.TensorProduct
 variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Algebra R H] [Semiring A] [Algebra R A]
   [CommSemiring S] [Algebra R S]
 
-/-- For an algebra map `c : A → A ⊗ H`, evaluation at `p`, `g` and `h` after `c ⊗ H` is evaluation
+/-- For an algebra map `c : A → B ⊗ C`, evaluation at `p`, `g` and `h` after `c ⊗ D` is evaluation
 at `h` and at the point `(p, g) ∘ c` of `A`. -/
-theorem lift_comp_assoc_comp_rTensor (p : A →ₐ[R] S) (g h : H →ₐ[R] S)
-    (c : A →ₐ[R] A ⊗[R] H) :
+theorem lift_comp_assoc_comp_rTensor {B C D : Type*} [Semiring B] [Semiring C] [Semiring D]
+    [Algebra R B] [Algebra R C] [Algebra R D] (p : B →ₐ[R] S) (g : C →ₐ[R] S) (h : D →ₐ[R] S)
+    (c : A →ₐ[R] B ⊗[R] C) :
     (lift p
         (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        (_root_.TensorProduct.assoc R A H H).toLinearMap ∘ₗ c.toLinearMap.rTensor H =
+        (_root_.TensorProduct.assoc R B C D).toLinearMap ∘ₗ c.toLinearMap.rTensor D =
       (lift ((lift p g fun _ _ ↦ .all _ _).comp c) h
         fun _ _ ↦ .all _ _).toLinearMap := by
   have h1 : (lift p
       (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        (_root_.TensorProduct.assoc R A H H).toLinearMap =
+        (_root_.TensorProduct.assoc R B C D).toLinearMap =
       (lift (lift p g fun _ _ ↦ .all _ _) h
         fun _ _ ↦ .all _ _).toLinearMap :=
     _root_.TensorProduct.ext_threefold fun a x y ↦ by simp [mul_assoc]
