@@ -63,8 +63,10 @@ def restrictScalars (D : DirectedDiagram (d := d) h H ι) :
     DirectedDiagram (d := d) h (H.restrictScalars K) ι where
   wall j := (D.wall j).restrictScalars K
   finite_active k := (D.finite_active k).subset fun j hj => by
-    simpa only [Function.mem_mulSupport, ne_eq,
-      DirectedWall.projection_restrictScalars_label_eq_one_iff] using hj
+    simp only [Function.mem_mulSupport, ne_eq, DirectedWall.restrictScalars_label] at hj ⊢
+    erw [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm,
+      EmbeddingLike.map_eq_one_iff] at hj
+    exact hj
 
 /-- Undo the restriction of scalars of every wall of a directed diagram. -/
 def ofRestrictScalars (D : DirectedDiagram (d := d) h (H.restrictScalars K) ι) :
@@ -72,7 +74,9 @@ def ofRestrictScalars (D : DirectedDiagram (d := d) h (H.restrictScalars K) ι) 
   wall j := (D.wall j).ofRestrictScalars
   finite_active k := (D.finite_active k).subset fun j hj => by
     simp only [Function.mem_mulSupport, ne_eq, DirectedWall.ofRestrictScalars_label] at hj ⊢
-    rwa [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_eq_one_iff] at hj
+    erw [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv,
+      EmbeddingLike.map_eq_one_iff] at hj
+    exact hj
 
 variable (D : DirectedDiagram (d := d) h H ι)
   (D' : DirectedDiagram (d := d) h (H.restrictScalars K) ι)
@@ -87,8 +91,10 @@ variable (D : DirectedDiagram (d := d) h H ι)
   DirectedDiagram.ext (funext fun _ => by simp)
 @[simp] theorem active_restrictScalars (k : ℕ) : (D.restrictScalars K).active k = D.active k := by
   ext j
-  rw [mem_active, mem_active, restrictScalars_wall, ne_eq,
-    DirectedWall.projection_restrictScalars_label_eq_one_iff]
+  rw [mem_active, mem_active, restrictScalars_wall, DirectedWall.restrictScalars_label, ne_eq]
+  erw [PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm,
+    EmbeddingLike.map_eq_one_iff]
+  exact Iff.rfl
 
 /-- Undoing scalar restriction leaves the active walls at each cutoff unchanged. -/
 @[simp] theorem active_ofRestrictScalars (k : ℕ) : D'.ofRestrictScalars.active k = D'.active k := by

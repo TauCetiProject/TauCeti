@@ -146,14 +146,6 @@ theorem completedBCHRestrictScalarsEquiv_mem_degreeFiltration_iff (a : ℕ)
       MonoidHom.mem_ker, MonoidHom.mem_ker, projection_completedBCHRestrictScalarsEquiv]
     exact (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).injective.eq_iff' (map_one _)
 
-/-- The completed comparison preserves and reflects triviality at every finite cutoff. -/
-@[simp↓]
-theorem projection_completedBCHRestrictScalarsEquiv_eq_one_iff (k : ℕ)
-    (x : d.completedBCHGroup ℒᵣ) :
-    projection k (d.completedBCHRestrictScalarsEquiv ℒ x) = 1 ↔ projection k x = 1 := by
-  rw [projection_completedBCHRestrictScalarsEquiv]
-  exact (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).injective.eq_iff' (map_one _)
-
 /-- Scalar restriction preserves families with finite support at every cutoff. -/
 theorem hasFiniteSupport_completedBCHRestrictScalarsEquiv {ι : Type*}
     (x : ι → d.completedBCHGroup ℒᵣ) (hx : CompletedGroup.HasFiniteSupport x) :
@@ -263,16 +255,6 @@ theorem projection_completedBCHRestrictScalarsTransEquiv_symm (k : ℕ)
     projection_completedBCHRestrictScalarsEquiv_symm,
     projection_completedBCHRestrictScalarsEquiv_symm, projection_completedBCHRestrictScalarsEquiv,
     d.truncatedBCHRestrictScalarsTransEquiv_symm_apply (R := R) (T := T) ℒ k (projection k x)]
-
-/-- The completed tower comparison preserves and reflects triviality at every finite cutoff. -/
-@[simp↓]
-theorem projection_completedBCHRestrictScalarsTransEquiv_eq_one_iff (k : ℕ)
-    (x : d.completedBCHGroup ℒₜᵣ) :
-    projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) = 1 ↔
-      projection k x = 1 := by
-  rw [projection_completedBCHRestrictScalarsTransEquiv]
-  exact (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).injective.eq_iff'
-    (map_one _)
 
 end Trans
 
