@@ -7,9 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
-import Mathlib.Data.Int.GCD
-import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
@@ -54,11 +53,9 @@ theorem pPowerRootsOfUnity_ratPadic_eq_bot (hp : p ≠ 2) : pPowerRootsOfUnity p
     rw [zero_add, pow_one] at hζ
     have hirr := irreducible_cyclotomic_prime_pow_ratPadic p 1
     rw [pow_one] at hirr
-    have hdeg := degree_eq_one_of_irreducible_of_root hirr
+    refine hirr.not_isRoot_of_natDegree_ne_one ?_
       (hζ.isRoot_cyclotomic (Fact.out : p.Prime).pos)
-    have h1 : (cyclotomic p ℚ_[p]).natDegree = 1 :=
-      natDegree_eq_of_degree_eq_some (by simpa using hdeg)
-    rw [natDegree_cyclotomic, Nat.totient_prime (Fact.out : p.Prime)] at h1
+    rw [natDegree_cyclotomic, Nat.totient_prime (Fact.out : p.Prime)]
     have h2 := (Fact.out : p.Prime).two_le
     omega
   refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
@@ -79,14 +76,8 @@ to a monoid `H` in which every element has `p`-th power `1`**, namely the trivia
 has order `p - 1`, which is prime to `p`. -/
 theorem subsingleton_monoidHom_torsion_units_ratPadic {H : Type*} [Monoid H] (hp : p ≠ 2)
     (hH : ∀ h : H, h ^ p = 1) : Subsingleton (CommGroup.torsion ℚ_[p]ˣ →* H) := by
-  have hc : p.Coprime (Nat.card (CommGroup.torsion ℚ_[p]ˣ)) := by
-    rw [natCard_torsion_units_ratPadic hp]
-    exact (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le).2 (Nat.coprime_one_right p)
-  have key (φ : CommGroup.torsion ℚ_[p]ˣ →* H) : φ = 1 := by
-    ext g
-    rw [MonoidHom.one_apply]
-    refine (pow_eq_one_iff_of_coprime hc).1 ⟨hH _, ?_⟩
-    rw [← map_pow, pow_card_eq_one', map_one]
-  exact ⟨fun φ ψ ↦ (key φ).trans (key ψ).symm⟩
+  refine Nat.Coprime.subsingleton_monoidHom ?_ hH
+  rw [natCard_torsion_units_ratPadic hp]
+  exact (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le).2 (Nat.coprime_one_right p)
 
 end TauCeti
