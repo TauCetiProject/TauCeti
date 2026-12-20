@@ -45,9 +45,12 @@ algebra of functions on a set on which the invertible rational matrices act.
 * `TauCeti.mem_adjoin_trace_freeGroup_of_smul_eq`: the invariants of a tuple of invertible matrices
   and their inverses are polynomials in the traces of words.
 
-The last four theorems are about any matrices `Y h`, which need not form a multiplicative family.
-Their products are such a family, indexed by the free monoid. So each invariant polynomial in the
-entries of the `Y h` is a polynomial in the traces of their products.
+In `mem_adjoin_trace_of_map_eq` and `mem_adjoin_trace_of_smul_eq`, the matrices `Y h` need
+not form a multiplicative family. Their products form one indexed by the free monoid, so each
+invariant polynomial in the entries is a polynomial in traces of products.
+
+For a monoid homomorphism `ρ`, these products are already values of `ρ`. In the free-group
+case they are the images of words in the generators and their inverses.
 
 ## Implementation notes
 
