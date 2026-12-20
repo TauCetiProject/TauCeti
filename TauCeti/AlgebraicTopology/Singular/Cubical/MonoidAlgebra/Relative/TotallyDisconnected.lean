@@ -32,8 +32,6 @@ points outside `B`.
 * `TauCeti.IsRepresentingChain.isFundamentalClassRel_iff`: a class of `H₀(X, B)` is a fundamental
   class relative to `B` exactly when a chain representing it gives every point outside `B` a unit
   coefficient.
-* `TauCeti.IsRepresentingChain.isUnit_zeroEquiv_apply_of_isFundamentalClassRel`: a chain
-  representing a fundamental class of `H₀(X, B)` gives every point outside `B` a unit coefficient.
 * `TauCeti.IsRepresentingChain.isUnit_augment_of_isFundamentalClassRel`: on a space with at most
   one point, such a chain has unit augmentation as soon as some point lies outside `B`.
 * `TauCeti.exists_isFundamentalClassRel_forall_isRepresentingChain_zeroEquiv_eq`: when `B` has
@@ -86,15 +84,6 @@ theorem isFundamentalClassRel_iff [TotallyDisconnectedSpace X] (ha : IsRepresent
   rw [TauCeti.isFundamentalClassRel_iff]
   exact forall₂_congr fun r hr ↦
     TopPair.span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply hr hc
-
-/-- **A fundamental chain of degree `0` gives every point outside the boundary a unit
-coefficient.** Let `X` be a totally disconnected space and `B ⊆ X`. If `a` represents a
-fundamental class of `H₀(X, B; k)` relative to `B`, then its `0`-dimensional part gives every point
-`r ∉ B` a unit coefficient. -/
-theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel [TotallyDisconnectedSpace X]
-    (ha : IsRepresentingChain a μ) (hμ : IsFundamentalClassRel μ) {r : X} (hr : r ∉ B) :
-    IsUnit (zeroEquiv X k (a 0) r) :=
-  ha.isFundamentalClassRel_iff.1 hμ r hr
 
 /-- **A fundamental chain of a point has unit augmentation.** Let `X` be a space with at most one
 point and `B ⊆ X` a subset missing some point `r`, so that `B` is empty and `X = {r}`. If `a`

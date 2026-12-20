@@ -638,7 +638,7 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
     manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = n at μ ha hμ
   obtain rfl : n = 0 := by omega
-  exact ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hμ hw
+  exact ha.isFundamentalClassRel_iff.1 hμ w hw
 
 /-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain

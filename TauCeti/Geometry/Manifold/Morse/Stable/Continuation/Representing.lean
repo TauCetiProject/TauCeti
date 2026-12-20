@@ -201,7 +201,7 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting (h : IsMorseSmaleMap hX�
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
     manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat = n at μ ha hν
   obtain rfl : n = 0 := by omega
-  exact isUnit_iff_eq_one.1 (ha.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hν hw)
+  exact isUnit_iff_eq_one.1 (ha.isFundamentalClassRel_iff.1 hν w hw)
 
 variable [Countable ι] (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale)
   (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
