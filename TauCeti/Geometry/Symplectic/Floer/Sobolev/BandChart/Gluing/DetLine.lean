@@ -159,10 +159,10 @@ with the structures `J_t`, both onto with finite-dimensional kernels, as for reg
 `w`, such that the pregluing of the kernels at the gluing parameter `R` along the transfer `Tr`
 followed by the projection `p ↦ p - Q (D_w p)` is a bijection `ker D_u × ker D_v → ker D_w`. Here
 `D_v` is read in the band chart `B` through the rotation of `J_t(v)` by a continuous field `c` of
-unit vectors. For the input end `i` of a sphere with moving input ends, `c` is the unit tangent
-`TauCeti.Floer.movingEndsInputUnitTangent (a i)`, `B = movingEndBandChart c a (some i)` and
-`Tr = movingEndFarTransfer ha hsep hout (some i)`, and along
-`w_R = preglueAffineEnd (c i) (a i) 0 x u v R` the hypothesis holds for long necks and right
+unit vectors. For the input end `i` of a sphere with moving input ends with centers `c'` and
+scales `a`, the field `c` is the unit tangent `TauCeti.Floer.movingEndsInputUnitTangent (a i)`,
+`B = movingEndBandChart c' a (some i)` and `Tr = movingEndFarTransfer ha hsep hout (some i)`, and
+along `w_R = preglueAffineEnd (c' i) (a i) 0 x u v R` the hypothesis holds for long necks and right
 inverses of bounded norm
 (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds`).
 This is the ordered isomorphism
