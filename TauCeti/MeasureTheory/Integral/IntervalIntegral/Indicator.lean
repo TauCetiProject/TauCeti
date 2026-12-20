@@ -21,7 +21,7 @@ For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is th
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
 Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
 are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
-For measures vanishing on singletons and `a ≤ n`,
+For `a ≤ n` and `μ {n} = 0`,
 `TauCeti.intervalIntegral.integral_indicator_Ici_of_le` evaluates
 `∫ t in a..x, (Ici n).indicator f t ∂μ` as `∫ t in n..x, f t ∂μ` or `0`. For Lebesgue measure,
 `TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le` and
@@ -90,19 +90,22 @@ theorem integral_indicator_Ici_eq_integral_max {E : Type*} [NormedAddCommGroup E
       Filter.EventuallyEqSet.rfl.inter (Ioi_ae_eq_Ici' hp).symm
     rw [setIntegral_congr_set hset, Ioc_inter_Ioi]
 
-/-- For `a ≤ n` and a measure vanishing on singletons, integrating `(Ici n).indicator f`
+/-- For `a ≤ n` and `μ {n} = 0`, integrating `(Ici n).indicator f`
 from `a` to `x` gives `∫ t in n..x, f t ∂μ` when `n ≤ x` and `0` when `x < n`. -/
 theorem integral_indicator_Ici_of_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NullSingletonClass μ] {f : ℝ → E} {a n : ℝ} (han : a ≤ n) (x : ℝ) :
+    {f : ℝ → E} {a n : ℝ} (han : a ≤ n) (hn : μ {n} = 0) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator f t ∂μ) =
       (Ici n).indicator (fun y ↦ ∫ t in n..y, f t ∂μ) x := by
   by_cases hx : n ≤ x
   · rw [indicator_of_mem hx, integral_indicator_Ici_eq_integral_max (han.trans hx) hx
-      (.inr (measure_singleton _)), max_eq_right han]
-  · -- Every point strictly between `a` and `x` lies below the cutoff `n`.
-    rw [indicator_of_notMem hx, ← _root_.intervalIntegral.integral_zero]
-    refine _root_.intervalIntegral.integral_congr_uIoo fun t ht ↦ ?_
-    exact indicator_of_notMem (not_le_of_gt (ht.2.trans_le (max_le han (le_of_not_ge hx)))) _
+      (.inr hn), max_eq_right han]
+  · -- The reversed interval may include the cutoff itself when `a = n`.
+    rw [indicator_of_notMem hx]
+    refine _root_.intervalIntegral.integral_zero_ae ?_
+    have hne : ∀ᵐ t ∂μ, t ≠ n := by simpa only [ae_iff, ne_eq, not_not] using! hn
+    filter_upwards [hne] with t htn ht
+    have hlt : t < n := lt_of_le_of_ne (ht.2.trans (max_le han (le_of_not_ge hx))) htn
+    exact indicator_of_notMem (not_le_of_gt hlt) _
 
 /-- Integrating the truncated monomial `(t - n)^j / j!` from `a ≤ n` raises its order
 by one, with the same cutoff `n`. -/
@@ -110,7 +113,7 @@ theorem integral_indicator_Ici_sub_pow_div_factorial_of_le
     {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  rw [integral_indicator_Ici_of_le (μ := volume) han]
+  rw [integral_indicator_Ici_of_le (μ := volume) han (measure_singleton _)]
   refine indicator_eq_indicator Iff.rfl ?_
   -- Shift `t ↦ t - n` so the integral runs from `0` to `x - n`.
   rw [_root_.intervalIntegral.integral_comp_sub_right
@@ -122,7 +125,7 @@ theorem integral_indicator_Ici_const_sub_pow_div_factorial_of_le
     {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  rw [integral_indicator_Ici_of_le (μ := volume) han]
+  rw [integral_indicator_Ici_of_le (μ := volume) han (measure_singleton _)]
   refine indicator_eq_indicator Iff.rfl ?_
   -- Reflect `t ↦ x - t` so the integral runs from `0` to `x - n`.
   rw [_root_.intervalIntegral.integral_comp_sub_left
