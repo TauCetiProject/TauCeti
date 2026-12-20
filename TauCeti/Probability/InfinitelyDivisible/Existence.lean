@@ -84,22 +84,10 @@ theorem LevyTriplet.tendsto_integral_restrict_levyMeasure {E : Type*} [NormedAdd
     Tendsto (fun k : ℕ => ∫ x, f x ∂(T.restrict {x | ((k : ℝ) + 1)⁻¹ ≤ |x|}).levyMeasure)
       atTop (𝓝 (∫ x, f x ∂T.levyMeasure)) := by
   simp only [LevyTriplet.restrict_levyMeasure]
-  have hmono : Monotone fun k : ℕ => {x : ℝ | ((k : ℝ) + 1)⁻¹ ≤ |x|} :=
-    fun k l hkl x hx => by
-      rw [mem_ofPred_eq] at hx ⊢
-      exact le_trans (by gcongr) hx
-  have hU : ⋃ k : ℕ, {x : ℝ | ((k : ℝ) + 1)⁻¹ ≤ |x|} = {0}ᶜ := by
-    ext x
-    simp only [mem_iUnion, mem_ofPred_eq, mem_compl_iff, mem_singleton_iff]
-    refine ⟨fun ⟨k, hk⟩ hx => ?_, fun hx => ?_⟩
-    · subst hx
-      simp only [abs_zero] at hk
-      exact (inv_pos.2 (Nat.cast_add_one_pos k)).not_ge hk
-    · obtain ⟨k, hk⟩ := exists_nat_one_div_lt (abs_pos.2 hx)
-      exact ⟨k, by simpa [one_div] using hk.le⟩
   have h := tendsto_setIntegral_of_monotone (μ := T.levyMeasure) (f := f)
-    (fun k => measurableSet_le measurable_const continuous_abs.measurable) hmono hf.integrableOn
-  rwa [hU, Measure.restrict_eq_self_of_ae_mem
+    (fun k => measurableSet_le measurable_const continuous_abs.measurable)
+    monotone_setOf_inv_add_one_le_abs hf.integrableOn
+  rwa [iUnion_setOf_inv_add_one_le_abs, Measure.restrict_eq_self_of_ae_mem
     (measure_eq_zero_iff_ae_notMem.1 T.measure_zero)] at h
 
 /-- The exponents of the triplets `(b, σ², ν|_{|x| ≥ 1 / (k + 1)})` converge to the exponent of

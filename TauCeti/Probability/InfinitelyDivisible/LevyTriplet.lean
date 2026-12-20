@@ -58,6 +58,22 @@ structure LevyTriplet where
 integers has no atom at `0` but violates this bound. -/
   lintegral_min_lt_top : ∫⁻ x, ENNReal.ofReal (min 1 (x ^ 2)) ∂levyMeasure < ∞
 
+/-- The truncation sets for Lévy measures increase as the cutoff decreases. -/
+theorem monotone_setOf_inv_add_one_le_abs :
+    Monotone fun n : ℕ ↦ {x : ℝ | ((n : ℝ) + 1)⁻¹ ≤ |x|} :=
+  fun m n hmn x hx ↦ le_trans (by gcongr) (Set.mem_ofPred_eq ▸ hx)
+
+/-- The truncation sets for Lévy measures exhaust the punctured real line. -/
+theorem iUnion_setOf_inv_add_one_le_abs :
+    ⋃ n : ℕ, {x : ℝ | ((n : ℝ) + 1)⁻¹ ≤ |x|} = {0}ᶜ := by
+  ext x
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_compl_iff, Set.mem_singleton_iff]
+  refine ⟨fun ⟨n, hn⟩ h₀ ↦ ?_, fun hx ↦ ?_⟩
+  · rw [h₀, abs_zero] at hn
+    exact hn.not_gt (by positivity)
+  · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (abs_pos.2 hx)
+    exact ⟨n, by simpa using hn.le⟩
+
 namespace LevyTriplet
 
 /-- The triplet `c • T = (c b, c σ², c ν)` of a nonnegative multiple. -/

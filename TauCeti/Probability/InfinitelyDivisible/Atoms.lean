@@ -202,19 +202,10 @@ end HasLevyTriplet
 private theorem LevyTriplet.tendsto_measureReal_setOf_le_abs {T : LevyTriplet}
     (hν : T.levyMeasure univ = ∞) :
     Tendsto (fun n : ℕ ↦ T.levyMeasure.real {x | ((n : ℝ) + 1)⁻¹ ≤ |x|}) atTop atTop := by
-  have hmono : Monotone fun n : ℕ ↦ {x : ℝ | ((n : ℝ) + 1)⁻¹ ≤ |x|} := fun m n hmn x hx ↦
-    le_trans (by gcongr) (mem_ofPred_eq ▸ hx)
-  have hUnion : ⋃ n : ℕ, {x : ℝ | ((n : ℝ) + 1)⁻¹ ≤ |x|} = {0}ᶜ := by
-    ext x
-    simp only [mem_iUnion, mem_ofPred_eq, mem_compl_iff, mem_singleton_iff]
-    refine ⟨fun ⟨n, hn⟩ h₀ ↦ ?_, fun hx ↦ ?_⟩
-    · rw [h₀, abs_zero] at hn
-      exact hn.not_gt (by positivity)
-    · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (abs_pos.2 hx)
-      exact ⟨n, by simpa using hn.le⟩
-  have hlim := tendsto_measure_iUnion_atTop (μ := T.levyMeasure) hmono
-  rw [hUnion, measure_compl (measurableSet_singleton 0) (by simp [T.measure_zero]), hν,
-    T.measure_zero, tsub_zero] at hlim
+  have hlim := tendsto_measure_iUnion_atTop (μ := T.levyMeasure)
+    monotone_setOf_inv_add_one_le_abs
+  rw [iUnion_setOf_inv_add_one_le_abs, measure_compl (measurableSet_singleton 0)
+    (by simp [T.measure_zero]), hν, T.measure_zero, tsub_zero] at hlim
   refine tendsto_atTop.2 fun r ↦ ?_
   filter_upwards [hlim.eventually (lt_mem_nhds (ENNReal.ofReal_lt_top (r := r)))] with n hn
   exact (ENNReal.ofReal_le_iff_le_toReal (T.measure_abs_ge_lt_top (by positivity)).ne).1 hn.le
