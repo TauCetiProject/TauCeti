@@ -18,7 +18,7 @@ The source action on coefficients is the pullback of the target action along `v`
 
 * `TauCeti.CrossedCocycle.wordMap_comp` proves contravariant functoriality.
 * `TauCeti.CrossedCocycle.wordMap_smul` proves compatibility with gauge transformations.
-* `TauCeti.CrossedCocycle.wordMap_map` proves compatibility with equivariant coefficient maps.
+* `TauCeti.CrossedCocycle.wordMap_comp_left` proves compatibility with equivariant coefficient maps.
 
 ## References
 
@@ -65,14 +65,19 @@ theorem wordMap_comp (v : FreeGroup J →* FreeGroup I) (w : FreeGroup L →* Fr
   funext l
   rw [wordMap_apply, wordMap_apply, ofFreeGroup_wordMap, comap_apply, MonoidHom.comp_apply]
 
-/-- Word substitution intertwines the twisted conjugation actions on generator values. -/
-theorem wordMap_smul (v : FreeGroup J →* FreeGroup I) (h : H) (x : I → H) :
-    wordMap α v (freeGroupEquiv (h • ofFreeGroup (α := α) x)) =
-      freeGroupEquiv (h • ofFreeGroup (α := α.comp v) (wordMap α v x)) := by
-  rw [ofFreeGroup_wordMap, wordMap, ofFreeGroup_freeGroupEquiv, comap_smul]
+/-- Word substitution on generator values is pullback of crossed cocycles. -/
+@[simp]
+theorem wordMap_freeGroupEquiv (v : FreeGroup J →* FreeGroup I) (c : CrossedCocycle α) :
+    wordMap α v (freeGroupEquiv c) = freeGroupEquiv (c.comap v) := by
+  rw [wordMap, ofFreeGroup_freeGroupEquiv]
+
+/-- Word substitution intertwines the gauge actions. -/
+theorem wordMap_smul (v : FreeGroup J →* FreeGroup I) (h : H) (c : CrossedCocycle α) :
+    wordMap α v (freeGroupEquiv (h • c)) = freeGroupEquiv (h • c.comap v) := by
+  rw [wordMap_freeGroupEquiv, comap_smul]
 
 /-- An equivariant change of coefficient group commutes with every word substitution. -/
-theorem wordMap_map {K : Type*} [Group K] {β : FreeGroup I →* MulAut K}
+theorem wordMap_comp_left {K : Type*} [Group K] {β : FreeGroup I →* MulAut K}
     (v : FreeGroup J →* FreeGroup I) (f : H →* K) (hf : ∀ g h, f (α g h) = β g (f h))
     (x : I → H) : wordMap β v (f ∘ x) = f ∘ wordMap α v x := by
   rw [wordMap, ofFreeGroup_comp f hf, comap_map]
