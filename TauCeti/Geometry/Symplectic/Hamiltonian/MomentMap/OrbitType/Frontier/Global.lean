@@ -149,10 +149,7 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     (CotangentBundle.sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
     (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
     (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-    (fun m ζ ↦ (Module.Dual.kirillovForm_apply _ _ _).symm.trans
-      ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
-        ((LieSubalgebra.mem_toSubmodule _).1
-          (h𝔪' ▸ Submodule.mem_sup_right (Lie.modelSubmoduleEquiv 𝔪.toSubmodule m).property)) ζ))
+    (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪')
     e he he𝔪 he𝔮 heK
 
 /-- **The frontier condition for the orbit-type pieces of a level.** Let `G` act smoothly and

@@ -202,6 +202,20 @@ theorem sliceComplementProjection_modelSubmoduleEquiv
   Subtype.ext ((sliceComplementProjection_apply_of_mem h𝔪 h𝔪' h𝔮
     (modelSubmoduleEquiv 𝔪.toSubmodule m).property).trans (coe_modelSubmoduleEquiv_apply _ m))
 
+omit h𝔪 h𝔮 in
+/-- `𝔪` lies in the coadjoint stabilizer of `μ(p)`: `μ(p) ⁅m, ζ⁆ = 0` for every vector `m` of
+`modelSubmodule 𝔪`, read in `𝔤`. -/
+theorem apply_lie_modelSubmoduleEquiv_eq_zero (m : modelSubmodule (I := I) 𝔪.toSubmodule)
+    (ζ : GroupLieAlgebra I G) :
+    μ p ⁅(modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G), ζ⁆ = 0 := by
+  have hm : (modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G) ∈
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule := by
+    rw [← h𝔪']
+    exact Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property
+  exact (Module.Dual.kirillovForm_apply _ _ _).symm.trans
+    ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
+      ((LieSubalgebra.mem_toSubmodule _).1 hm) ζ)
+
 /-- **`P` is equivariant** for the adjoint action of the stabilizer of `p`: the summands `𝔪` and
 `𝔤_p ⊕ 𝔮` are invariant. -/
 theorem sliceComplementProjection_adjointContinuousLinearMap (k : stabilizer G p)
@@ -532,10 +546,7 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
       (sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
       (fun _ ↦ sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
       (isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (fun m ζ ↦ (Module.Dual.kirillovForm_apply _ _ _).symm.trans
-        ((μ p).kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left
-          ((LieSubalgebra.mem_toSubmodule _).1
-            (h𝔪' ▸ Submodule.mem_sup_right (modelSubmoduleEquiv 𝔪.toSubmodule m).property)) ζ))
+      (apply_lie_modelSubmoduleEquiv_eq_zero h𝔪')
       e he he𝔪 he𝔮 heK
   exact ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩
 
