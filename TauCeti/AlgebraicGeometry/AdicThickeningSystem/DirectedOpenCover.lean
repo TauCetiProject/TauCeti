@@ -145,6 +145,18 @@ noncomputable instance (n : ℕ) : (𝒰.levelCover n).LocallyDirected where
     exact ⟨k, homOfLE hki, homOfLE hkj, y, hy⟩
   property_trans h := 𝒰.isOpenImmersion_trans_app h.le n
 
+/-- The transition maps of the level cover are the levels of the transition morphisms. -/
+@[simp]
+theorem levelCover_trans (n : ℕ) {i j : (𝒰.levelCover n).I₀} (h : i ⟶ j) :
+    (𝒰.levelCover n).trans h = (𝒰.trans h.le).app n :=
+  (rfl)
+
+/-- At every level, the images of the members of a locally directed open cover cover the level of
+`𝔛`. -/
+theorem isOpenCover_opensRange_f_app (n : ℕ) :
+    TopologicalSpace.IsOpenCover fun i ↦ ((𝒰.f i).app n).opensRange :=
+  Scheme.OpenCover.isOpenCover_opensRange (𝒰.levelCover n)
+
 /-- The diagram of the `n`-th levels of the members of a locally directed open cover. -/
 -- This is definitionally `(𝒰.levelCover n).functorOfLocallyDirected`, but stated on `𝒰.I₀` with
 -- objects `(𝒰.X i).X n`: Mathlib's diagram has objects `(𝒰.levelCover n).X i`, which instance
