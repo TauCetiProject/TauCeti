@@ -7,11 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.Logic.Equiv.Fin.Rotate
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.BigOperators.Finset.Pairs
-public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
-import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Ordered bilinear forms for finite sequences of vectors
@@ -425,23 +423,6 @@ end Monotone
 
 /-! ### Concrete checks -/
 
-/-! ## The standard determinant form on `ℤ²` -/
-
-/-- The standard alternating determinant bilinear form on `ℤ²`, sending `(a, b)` to
-`a₀ b₁ - a₁ b₀`. -/
-def planeDetForm : LinearMap.BilinForm ℤ (Fin 2 → ℤ) :=
-  (Matrix.detRowAlternating (R := ℤ) (n := Fin 2)).toMultilinearMap.toBilinMap
-
-/-- Evaluation formula for the standard determinant form on `ℤ²`. -/
-@[simp]
-theorem planeDetForm_apply (a b : Fin 2 → ℤ) :
-    planeDetForm a b = a 0 * b 1 - a 1 * b 0 := by
-  exact (MultilinearMap.toBilinMap_apply _ a b).trans (Matrix.detRowAlternating_fin_two a b)
-
-/-- The standard determinant form on `ℤ²` is alternating. -/
-theorem isAlt_planeDetForm : planeDetForm.IsAlt :=
-  Matrix.detRowAlternating.isAlt_toBilinMap
-
 section Checks
 
 -- For two copies of a vector `u` and an alternating form `ω`, `ω.orderedForm ![u, u]` takes
@@ -456,10 +437,11 @@ example {R N : Type*} [CommRing R] [AddCommGroup N] [Module R N]
 -- On the triangle of `ℙ²`, `![1, 1, 1]` has `orderedForm` value `2` in clockwise order and `4`
 -- in counterclockwise order.
 example :
-    planeDetForm.orderedForm ![![-1, -1], ![0, 1], ![1, 0]] ![1, 1, 1] ![1, 1, 1] = 2 ∧
-      planeDetForm.orderedForm ![![1, 0], ![0, 1], ![-1, -1]] ![1, 1, 1] ![1, 1, 1] = 4 := by
-  constructor <;> simp [orderedForm_apply, planeDetForm_apply, Finset.sum_filter,
-    Fin.sum_univ_three]
+    (TauCeti.planeDetForm (R := ℤ)).orderedForm ![![-1, -1], ![0, 1], ![1, 0]]
+      ![1, 1, 1] ![1, 1, 1] = 2 ∧
+      (TauCeti.planeDetForm (R := ℤ)).orderedForm ![![1, 0], ![0, 1], ![-1, -1]]
+        ![1, 1, 1] ![1, 1, 1] = 4 := by
+  constructor <;> simp [orderedForm_apply, Finset.sum_filter, Fin.sum_univ_three]
 
 end Checks
 
