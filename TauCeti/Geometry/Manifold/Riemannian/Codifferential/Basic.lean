@@ -59,6 +59,10 @@ formal adjointness, positivity, and the characterization of harmonic forms are i
 * `TauCeti.SmoothForm.codifferential_codifferential`: `d* d* = 0`.
 * `TauCeti.SmoothForm.codifferential_hodgeStar_ofFunction_const`: `d* (c vol) = 0`.
 * `TauCeti.SmoothForm.hodgeStar_mextDeriv`: `⋆dα = (-1) ^ (k + 1) d*⋆α`.
+* `TauCeti.SmoothForm.codifferential_hodgeStar_of_mextDerivₗ_eq_zero`: `d*⋆α = 0` for a closed
+  form `α`.
+* `TauCeti.SmoothForm.codifferential_eq_of_add_hodgeStar_eq`: in the middle degree, a closed form
+  `F` with `F + ⋆F = G` has `d*F = d*G`.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_divergence_metricDual`: on one-forms,
   `d*σ = -div σ♯`.
 * `TauCeti.SmoothForm.laplacian_add_smul`: the Laplacian of `(D + t D', δ + t δ')` is a quadratic
@@ -216,6 +220,25 @@ theorem hodgeStar_mextDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + (l
     tauto
   rw [codifferential_apply o hlk hkl', hodgeStar_hodgeStar, map_smul, map_smul, smul_smul,
     smul_smul, hsign, one_smul]
+
+/-- **The Hodge star of a closed form is coclosed**: `d*⋆α = 0` for a `k`-form `α` with `dα = 0`,
+since `⋆dα = (-1) ^ (k + 1) d*⋆α`. -/
+theorem codifferential_hodgeStar_of_mextDerivₗ_eq_zero (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + (l + 1) = m) (hlk : l + 1 + k = m) {α : SmoothForm I M ℝ k}
+    (hα : mextDerivₗ I k α = 0) : codifferential o hlk (hodgeStar o hkl α) = 0 := by
+  have h := hodgeStar_mextDeriv o hkl hlk (by omega) α
+  rw [hα, map_zero, eq_comm, smul_eq_zero] at h
+  exact h.resolve_left (pow_ne_zero _ (by norm_num))
+
+/-- **Prescribing `F + ⋆F` prescribes the codifferential**: on an oriented Riemannian manifold of
+dimension `2 (k + 1)`, a closed `(k + 1)`-form `F` with `F + ⋆F = G` has `d*F = d*G`, since `⋆F`
+is coclosed. For the curvature `F` of a connection on a line bundle over a four-manifold, the
+Seiberg–Witten curvature equation prescribes `F + ⋆F`, and with it `d*F`. -/
+theorem codifferential_eq_of_add_hodgeStar_eq (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + (k + 1) = m) {F G : SmoothForm I M ℝ (k + 1)}
+    (hF : mextDerivₗ I (k + 1) F = 0) (hG : F + hodgeStar o hkl F = G) :
+    codifferential o hkl F = codifferential o hkl G := by
+  rw [← hG, map_add, codifferential_hodgeStar_of_mextDerivₗ_eq_zero o hkl hkl hF, add_zero]
 
 /-- **The codifferential of a one-form is minus the divergence of its metric dual**: on an
 oriented Riemannian manifold of dimension `l + 1`, `d*σ = -div σ♯` for a smooth one-form `σ`. -/

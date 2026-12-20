@@ -52,6 +52,8 @@ cellular cochains with values in a local system
   exact.
 * `TopPair.directCohomology`, `TopPair.directCohomologyπ` and `TopPair.directCohomologyδ`: relative
   cohomology, the map to absolute cohomology and the connecting morphism of the pair.
+* `TopPair.directCochainComplexι_ofSubset_univ` and `TopPair.directCohomologyπ_ofSubset_univ`: the
+  relative cochains of `(X, X)` vanish, and so does the map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)`.
 
 ## References
 
@@ -202,6 +204,20 @@ lemma directCohomology_exact_subspace (n m : ℕ) (h : n + 1 = m := by lia) :
   exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [cohomologyPullback_eq]) (by simp)
 
+/-- A cochain of `X` restricting to zero on `W` restricts to zero on the points of `S` lying in `W`,
+read as a subset of `S`. -/
+theorem cochainComplexPullback_f_cochainComplexPullback_f_eq_zero {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (S W : Set X) {n : ℕ}
+    (c : L.cochainComplex.X n) (hc : (cochainComplexPullback (ofSubset W).map L).f n c = 0) :
+    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' W : Set ↥S)))
+        ((ofSubset S).subspaceSystem L)).f n
+      ((cochainComplexPullback (ofSubset S).map L).f n c) = 0 := by
+  -- The inclusion of the points of `S` lying in `W` into `X` factors through `W`.
+  rw [← cochainComplexPullback_comp_f_apply, cochainComplexPullback_comp_f_eq_zero
+    (f := TopCat.ofHom (Y := TopCat.of ↥W)
+      ⟨fun x : (Subtype.val ⁻¹' W : Set ↥S) ↦ ⟨x.val.val, x.property⟩, by fun_prop⟩)
+    (by ext; rfl) L hc, map_zero]
+
 /-- The map from relative to absolute cohomology is a monomorphism in degree zero. -/
 instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   let _ : Mono ((P.directCochainComplexι L).f 0) :=
@@ -209,6 +225,36 @@ instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   exact HomologicalComplex.mono_homologyMap_of_mono_of_not_rel _ 0 fun i h ↦ by
     rw [ComplexShape.up_Rel] at h
     omega
+
+/-- **The relative cochains of `(X, X)` vanish**: a relative cochain of the pair of `X` and its
+subset `X` vanishes on every simplex of the subspace, which are all the simplices of `X`. -/
+@[simp]
+theorem directCochainComplexι_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) :
+    (ofSubset (Set.univ : Set X)).directCochainComplexι L = 0 := by
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  obtain ⟨τ, hτ⟩ :=
+    ((ofSubset (Set.univ : Set X)).isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff _ σ).2
+      (by rw [range_ofSubset_map]; exact Set.subset_univ _)
+  rw [← hτ, ((ofSubset (Set.univ : Set X)).exists_directCochainComplexι_f_apply_eq_iff L n _).1
+    ⟨c, rfl⟩ τ]
+  simp
+
+/-- The map `Hⁿ(X, X; L) ⟶ Hⁿ(X; L)` vanishes. -/
+@[simp]
+lemma directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (n : ℕ) :
+    (ofSubset (Set.univ : Set X)).directCohomologyπ L n = 0 := by
+  rw [directCohomologyπ, directCochainComplexι_ofSubset_univ, HomologicalComplex.homologyMap_zero]
+
+/-- A class of `Hⁿ(X; L)` coming from `Hⁿ(X, S; L)` with `S = X` vanishes. -/
+lemma eq_zero_of_mem_range_directCohomologyπ_ofSubset_univ {X : TopCat.{v}}
+    {L : LocalCoefficientSystem.{u, v, max v w} R X} {S : Set X} (hS : S = Set.univ) {n : ℕ}
+    {x : L.cohomology n} (hx : x ∈ Set.range ((ofSubset S).directCohomologyπ L n).hom) : x = 0 := by
+  subst hS
+  obtain ⟨a, rfl⟩ := hx
+  simp
 
 section Coefficients
 

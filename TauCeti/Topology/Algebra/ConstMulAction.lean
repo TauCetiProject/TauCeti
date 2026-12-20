@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Constructions
@@ -163,6 +164,13 @@ theorem isCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpa
     [CompactSpace G] [TopologicalSpace X] [ContinuousSMul G X] (x : X) :
     IsCompact (MulAction.orbit G x) :=
   isCompact_range (continuous_id.smul continuous_const)
+
+/-- An orbit of a σ-compact monoid is σ-compact if the orbit map is continuous. -/
+theorem isSigmaCompact_orbit {G X : Type*} [Monoid G] [MulAction G X] [TopologicalSpace G]
+    [SigmaCompactSpace G] [TopologicalSpace X] {x : X} (hx : Continuous fun g : G ↦ g • x) :
+    IsSigmaCompact (MulAction.orbit G x) := by
+  rw [MulAction.orbit]
+  exact isSigmaCompact_range hx
 
 /-- If every orbit of a group action is open, then every orbit is also closed: its complement is
 the union of the other orbits. -/

@@ -17,7 +17,12 @@ relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound b
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 Two polynomials over a field that are not coprime have a monic irreducible common factor
-(`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`).
+(`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`). Conversely, for coprime `p` and `q`
+whose larger degree is `d`, Bézout's identity holds with degree bounds: every polynomial of degree
+at most `2 d` is `a q - p b` with `deg a ≤ d` and `deg b ≤ d`
+(`Polynomial.exists_mul_sub_mul_eq_of_isCoprime`). In other words the linear map
+`(a, b) ↦ a q - p b` from pairs of polynomials of degree at most `d` onto the polynomials of degree
+at most `2 d` is surjective.
 
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
 `q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
@@ -102,5 +107,56 @@ theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
   obtain ⟨u, rfl⟩ := h
   obtain ⟨a, ha, hu⟩ := isUnit_iff.mp u.isUnit
   rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
+
+omit [DecidableEq K] in
+/-- The core of `Polynomial.exists_mul_sub_mul_eq_of_isCoprime`, when `p ≠ 0` has the larger
+degree `d`. -/
+private theorem exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq {p q N : K[X]}
+    (hpq : IsCoprime p q) (hp : p ≠ 0) {d : ℕ} (hpd : p.natDegree = d) (hqd : q.natDegree ≤ d)
+    (hN : N.natDegree ≤ 2 * d) :
+    ∃ a b : K[X], a.natDegree ≤ d ∧ b.natDegree ≤ d ∧ a * q - p * b = N := by
+  obtain ⟨u, v, huv⟩ := hpq
+  -- Divide `N v` by `p`; with `u p + v q = 1`, the remainder `a` and `b = -(N u + (N v / p) q)`
+  -- satisfy `a q - p b = N`.
+  have hdiv := EuclideanDomain.div_add_mod (N * v) p
+  set a := N * v % p
+  set b := -(N * u + N * v / p * q)
+  have hab : a * q - p * b = N := by linear_combination q * hdiv + N * huv
+  have ha : a.natDegree ≤ d :=
+    natDegree_le_of_degree_le ((degree_mod_lt _ hp).le.trans (hpd ▸ degree_le_natDegree))
+  refine ⟨a, b, ha, ?_, hab⟩
+  rcases eq_or_ne b 0 with hb | hb
+  · simp [hb]
+  have hpb : (p * b).natDegree ≤ 2 * d := by
+    rw [show p * b = a * q - N by linear_combination -hab]
+    exact (natDegree_sub_le _ _).trans (max_le (natDegree_mul_le.trans (by omega)) hN)
+  rw [natDegree_mul hp hb] at hpb
+  omega
+
+omit [DecidableEq K] in
+/-- **Bézout's identity with degree bounds.** If `p` and `q` are coprime and `d` is the larger of
+their degrees, every polynomial of degree at most `2 d` is `a q - p b` for polynomials `a` and `b`
+of degree at most `d`. -/
+theorem exists_mul_sub_mul_eq_of_isCoprime {p q N : K[X]} (hpq : IsCoprime p q)
+    (hN : N.natDegree ≤ 2 * max p.natDegree q.natDegree) :
+    ∃ a b : K[X], a.natDegree ≤ max p.natDegree q.natDegree ∧
+      b.natDegree ≤ max p.natDegree q.natDegree ∧ a * q - p * b = N := by
+  -- One of `p` and `q` is nonzero of degree `d`: if `p = 0`, then `q` is a unit.
+  have key : (p ≠ 0 ∧ p.natDegree = max p.natDegree q.natDegree) ∨
+      (q ≠ 0 ∧ q.natDegree = max p.natDegree q.natDegree) := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · have hq := isCoprime_zero_left.1 hpq
+      exact .inr ⟨hq.ne_zero, by simp [natDegree_eq_zero_of_isUnit hq]⟩
+    · rcases le_total q.natDegree p.natDegree with h | h
+      · exact .inl ⟨hp, (max_eq_left h).symm⟩
+      · rcases eq_or_ne q 0 with rfl | hq
+        · exact .inl ⟨hp, by simp⟩
+        · exact .inr ⟨hq, (max_eq_right h).symm⟩
+  rcases key with ⟨hp, hpd⟩ | ⟨hq, hqd⟩
+  · exact exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq hp hpd (le_max_right _ _) hN
+  · -- Exchange the roles of `p` and `q`, and replace `N` by `-N`.
+    obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime_of_natDegree_eq hpq.symm hq
+      hqd (le_max_left _ _) (by rwa [natDegree_neg])
+    exact ⟨b, a, hb, ha, by linear_combination -hab⟩
 
 end Polynomial
