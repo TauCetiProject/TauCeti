@@ -108,14 +108,15 @@ theorem ContMDiffAt.starProjection_orthogonal
     (hK : ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
-        (f y) (K y).starProjection) x)
-    (hf : ContMDiffAt I J n f x) :
+        (f y) (K y).starProjection) x) :
     ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
         (f y) (K y)ᗮ.starProjection) x := by
   have hid := TauCeti.contMDiff_id_endomorphism
     (I := J) (M := N) (F₁ := F) (V := TangentSpace J) (n := n)
+  -- The base map of the projection field is `f`.
+  have hf : ContMDiffAt I J n f x := (contMDiffAt_totalSpace_iff.1 hK).1
   refine (((hid (f x)).comp x hf).sub_sectionAlong hK).congr_of_eventuallyEq
     (Eventually.of_forall fun y ↦ ?_)
   simp [Submodule.starProjection_orthogonal]
@@ -136,7 +137,7 @@ theorem ContMDiffAt.starProjection_orthogonal_of_eventually_span_eq
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
         (f y) (K y)ᗮ.starProjection) x :=
-  (hf.starProjection_of_eventually_span_eq hv hli hspan).starProjection_orthogonal hf
+  (hf.starProjection_of_eventually_span_eq hv hli hspan).starProjection_orthogonal
 
 /-- Tangential projections form a `C^n` endomorphism field at a point where the differential
 is injective. Only the ambient manifold needs a metric; its model need not be finite-dimensional. -/
@@ -189,7 +190,6 @@ theorem ContMDiffAt.starProjection_orthogonal_range_mfderiv
         (E := fun z ↦ TangentSpace J z →L[ℝ] TangentSpace J z)
         (f y) (mfderiv I J f y).rangeᗮ.starProjection) x :=
   (hf.starProjection_range_mfderiv hnm hinj).starProjection_orthogonal
-    (hf.of_le (le_self_add.trans hnm))
 
 /-- Tangential projection preserves regularity within a set for a field along a map
 regular at the point, with injective differential there. -/
