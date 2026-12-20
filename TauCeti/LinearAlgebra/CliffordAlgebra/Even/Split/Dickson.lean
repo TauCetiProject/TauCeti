@@ -40,7 +40,7 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 
 * `TauCeti.splitEvenDickson`: the Dickson invariant of an orthogonal automorphism of `q`.
 * `TauCeti.splitEvenDicksonKernel`: the subgroup of orthogonal automorphisms with Dickson
-  invariant `0`.
+  invariant `0`, a normal subgroup (`TauCeti.normal_splitEvenDicksonKernel`).
 
 ## Main results
 
@@ -230,6 +230,17 @@ Dickson invariant is `0`. -/
 theorem mem_splitEvenDicksonKernel {g : QuadraticMap.orthogonalGroup q} :
     g ∈ splitEvenDicksonKernel R n ↔ splitEvenDickson g = 0 :=
   Iff.rfl
+
+variable (R n) in
+/-- The kernel of the Dickson invariant is a normal subgroup: since the Dickson invariant is a
+homomorphism to `ℤ/2ℤ`, a conjugate `g h g⁻¹` has the Dickson invariant of `g g⁻¹ = 1` when `h` has
+Dickson invariant `0`. -/
+instance normal_splitEvenDicksonKernel : (splitEvenDicksonKernel R n).Normal where
+  conj_mem h (hh : splitEvenDickson h = 0) g := by
+    have h1 := splitEvenDickson_mul g g⁻¹
+    rw [mul_inv_cancel, splitEvenDickson_one] at h1
+    rw [mem_splitEvenDicksonKernel, splitEvenDickson_mul, splitEvenDickson_mul, hh]
+    linear_combination -h1
 
 /-! ### Base change, swaps and mixtures -/
 

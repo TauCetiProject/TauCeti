@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.ZModTwo
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Determinant
 public import TauCeti.LinearAlgebra.QuadraticForm.Split
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange
 
 /-!
 # The Dickson invariant of the split orthogonal group scheme
@@ -51,6 +53,10 @@ on points with values in every `R`-algebra.
 
 ## Main results
 
+* `TauCeti.QuadraticOrthogonal.splitPointsMulEquiv_baseChangePointsMulEquiv`: the orthogonal
+  automorphism of a point does not change under base change of the coefficient ring.
+* `TauCeti.QuadraticOrthogonal.splitPointsMulEquiv_eq_splitEvenSwap`: a point of `O(q₂)` whose
+  matrix is the swap of the two coordinates is the swap `TauCeti.splitEvenSwap`.
 * `TauCeti.QuadraticOrthogonal.splitDicksonMap_delta`: on a point `g` of `O(q_{2n})`, the indicator
   function of the nontrivial element of `ℤ/2ℤ` pulls back to the Dickson invariant of `g`.
 * `TauCeti.QuadraticOrthogonal.mapDomain_splitDicksonMap_surjective`: `D_q` is surjective on points
@@ -72,13 +78,13 @@ on points with values in every `R`-algebra.
 public section
 
 open CategoryTheory Matrix WithConv
-open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm)
+open TauCeti.QuadraticForm (splitForm baseChangeForm_splitForm coefficientMatrix_splitForm_map)
 
 namespace TauCeti
 
 namespace QuadraticOrthogonal
 
-universe u w
+universe u v w
 
 /-! ### Points of the split orthogonal group scheme -/
 
@@ -113,6 +119,38 @@ theorem splitPointsMulEquiv_apply
   rw [splitPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
     QuadraticMap.IsometryEquiv.coe_orthogonalGroupCongr_apply, MulEquiv.subgroupCongr_apply,
     pointsMulEquivOrthogonalGroup_apply]
+
+/-- A point of `O(q₂)` whose matrix is the swap of the two coordinates acts on the split even
+space as the swap `TauCeti.splitEvenSwap` of `(δ₁*, 0)` and `(0, δ₁)`. -/
+theorem splitPointsMulEquiv_eq_splitEvenSwap
+    (s : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * 1) (splitForm R (2 * 1)))
+      (CommAlgCat.of R A))
+    (hs : ((pointsMulEquiv R (2 * 1) (splitForm R (2 * 1)) A s : GL (Fin (2 * 1)) A) :
+      Matrix (Fin (2 * 1)) (Fin (2 * 1)) A) = !![0, 1; 1, 0]) :
+    splitPointsMulEquiv R 1 A s = splitEvenSwap A 0 := by
+  -- The coordinate isometry sends the two standard basis vectors to `(δ₁*, 0)` and `(0, δ₁)`.
+  have hc0 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)) = 0 := by decide
+  have hc1 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)).rev = 1 := by decide
+  have e0 : splitFormIsometryEquiv A 1 (Pi.single 0 1) = (LinearMap.proj 0, 0) := by
+    rw [← hc0, splitFormIsometryEquiv_single_castLE]
+  have e1 : splitFormIsometryEquiv A 1 (Pi.single 1 1) = (0, Pi.single 0 1) := by
+    rw [← hc1, splitFormIsometryEquiv_single_rev_castLE]
+  -- In these coordinates `s` acts by its matrix, which swaps the two standard basis vectors.
+  have hs' (x : Fin (2 * 1) → A) :
+      (splitPointsMulEquiv R 1 A s : SplitEvenSpace A 1 ≃ₗ[A] SplitEvenSpace A 1)
+        (splitFormIsometryEquiv A 1 x) = splitFormIsometryEquiv A 1 (!![0, 1; 1, 0] *ᵥ x) := by
+    rw [splitPointsMulEquiv_apply, QuadraticMap.IsometryEquiv.symm_apply_apply, hs]
+  have m0 : !![(0 : A), 1; 1, 0] *ᵥ Pi.single 0 1 = Pi.single 1 1 := by
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+  have m1 : !![(0 : A), 1; 1, 0] *ᵥ Pi.single 1 1 = Pi.single 0 1 := by
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+  refine Subtype.ext (LinearEquiv.toLinearMap_injective (((Pi.basisFun A (Fin (2 * 1))).map
+    (splitFormIsometryEquiv A 1).toLinearEquiv).ext fun k ↦ ?_))
+  simp only [Module.Basis.map_apply, Pi.basisFun_apply, LinearEquiv.coe_toLinearMap,
+    QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hs']
+  fin_cases k <;> simp [m0, m1, e0, e1]
 
 /-- The determinant of a point of `O(q_{2n})` is the determinant of its orthogonal automorphism of
 the split even space. -/
@@ -162,6 +200,50 @@ theorem splitEvenSpaceBaseChange_splitPointsMulEquiv {B : Type*} [CommRing B] [A
   exact RingHom.map_mulVec (algebraMap A B) _ y i
 
 end Points
+
+/-! ### Base change of the coefficient ring -/
+
+section BaseChange
+
+variable (R : Type u) (S : Type max u v) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
+
+/-- **The orthogonal automorphism of a point is unchanged by base change of the coefficient
+ring.** A point of `O(q_{2n})` over `S` and the point over `R` it restricts to along the
+base-change isomorphism of `O(q_{2n})`
+(`TauCeti.QuadraticOrthogonal.coordinateHopfAlgebraBaseChangeIso`) have the same orthogonal
+automorphism of the split even space. -/
+theorem splitPointsMulEquiv_baseChangePointsMulEquiv (A : CommAlgCat.{w} S)
+    (p : HopfAlgebra.points (R := S) (H := coordinateHopfAlgebra S (2 * n) (splitForm S (2 * n)))
+      A) :
+    splitPointsMulEquiv R n (CommAlgCat.restrictScalarsObj (algebraMap R S) A)
+        (CommHopfAlgCat.baseChangePointsMulEquiv (K := S) A
+          (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+          ((CommHopfAlgCat.Hom.mapPointsFunctor
+            (coordinateHopfAlgebraBaseChangeIso
+              (coefficientMatrix_splitForm_map R (2 * n) S)).hom).app A p)) =
+      splitPointsMulEquiv S n A p := by
+  set e := coordinateHopfAlgebraBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S)
+  -- The restricted point is the point of the presented base change along `e⁻¹`.
+  have hp : CommHopfAlgCat.baseChangePointsMulEquiv (K := S) A
+      (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+      ((CommHopfAlgCat.Hom.mapPointsFunctor e.hom).app A p) =
+      CommHopfAlgCat.baseChangeIsoPointsMulEquiv e.symm A p :=
+    WithConv.ofConv_injective (AlgHom.ext fun h ↦
+      ((CommHopfAlgCat.baseChangePointsMulEquiv_apply_apply _ _ _ h).trans
+        (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ _)).trans
+        (CommHopfAlgCat.baseChangeIsoPointsMulEquiv_apply_apply e.symm A p h).symm)
+  -- Both points have the same matrix.
+  have h := GeneralLinear.pointsMulEquiv_quotientPointsHom_baseChangeIsoPointsMulEquiv (2 * n)
+    (definingHopfIdeal R (2 * n) (splitForm R (2 * n)))
+    (definingHopfIdeal S (2 * n) (splitForm S (2 * n))) e.symm
+    (mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_inv _) A p
+  rw [pointsMulEquiv_coe, pointsMulEquiv_coe] at h
+  refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
+  rw [hp, splitPointsMulEquiv_apply, splitPointsMulEquiv_apply]
+  exact congrArg (fun (M : GL (Fin (2 * n)) A) ↦ splitFormIsometryEquiv A n
+    ((M : Matrix (Fin (2 * n)) (Fin (2 * n)) A).mulVec ((splitFormIsometryEquiv A n).symm v))) h
+
+end BaseChange
 
 /-! ### The Dickson invariant as a morphism of group schemes -/
 

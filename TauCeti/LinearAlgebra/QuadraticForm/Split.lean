@@ -25,6 +25,7 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
   `R`-algebra `A` is `q_l` over `A`.
 * `TauCeti.QuadraticForm.coefficientMatrix_splitForm_map`: the coefficients of `q_l` over `R` map to
   those of `q_l` over `A`, the hypothesis of the base-change results for orthogonal group schemes.
+* `TauCeti.QuadraticForm.splitForm_two`: `q₂ = xy`.
 -/
 
 public section
@@ -59,5 +60,12 @@ theorem coefficientMatrix_splitForm_map (A : Type*) [CommRing A] [Algebra R A] :
     (QuadraticForm.coefficientMatrix (splitForm R l) (Pi.basisFun R (Fin l))).map (algebraMap R A) =
       QuadraticForm.coefficientMatrix (splitForm A l) (Pi.basisFun A (Fin l)) := by
   rw [← QuadraticForm.coefficientMatrix_baseChangeForm, baseChangeForm_splitForm]
+
+/-- **The split form of rank two** is `q₂ = xy`, the product of the two coordinates. -/
+theorem splitForm_two : splitForm R 2 = QuadraticMap.proj 0 1 := by
+  ext x
+  rw [splitForm_apply, Fin.sum_univ_two]
+  have h0 : (Fin.rev 0 : Fin 2) = 1 := by decide
+  simp [h0]
 
 end TauCeti.QuadraticForm

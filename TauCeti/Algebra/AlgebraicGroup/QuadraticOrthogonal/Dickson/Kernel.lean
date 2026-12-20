@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 
 /-!
 # The special orthogonal group scheme of the split form of even rank
@@ -61,6 +60,9 @@ automorphism of the split even space and the same Dickson invariant.
 * `TauCeti.QuadraticOrthogonal.map_baseChangeHopfIdeal_splitDicksonKernelHopfIdeal`: the
   base-change isomorphism of `O(q_{2n})` carries the base change of the Hopf ideal of `SO(q_{2n})`
   over `R` onto the Hopf ideal of `SO(q_{2n})` over `S`.
+* `TauCeti.QuadraticOrthogonal.map_splitDicksonKernelInclusion_comp_groupSchemeBaseChangeIso_hom`:
+  along the base-change isomorphisms, the base change of the inclusion of `SO(q_{2n})` into
+  `O(q_{2n})` is the inclusion over `S`.
 
 ## References
 
@@ -75,7 +77,7 @@ open TauCeti.QuadraticForm (splitForm coefficientMatrix_splitForm_map)
 
 namespace TauCeti.QuadraticOrthogonal
 
-universe u w
+universe u v w
 
 /-! ### The group scheme -/
 
@@ -105,6 +107,12 @@ noncomputable def splitDicksonKernelInclusion :
     splitDicksonKernelGroupScheme R n ⟶ groupScheme R (2 * n) (splitForm R (2 * n)) :=
   CommHopfAlgCat.kernelSpecι (splitDicksonMap R n)
 
+/-- The inclusion of `SO(q_{2n})` into `O(q_{2n})` is the inclusion of the kernel of the Dickson
+invariant, so the API of `TauCeti.CommHopfAlgCat.kernelSpecι` applies to it. -/
+theorem splitDicksonKernelInclusion_def :
+    splitDicksonKernelInclusion R n = CommHopfAlgCat.kernelSpecι (splitDicksonMap R n) :=
+  (rfl)
+
 /-- The inclusion of `SO(q_{2n})` into `O(q_{2n})` is a closed immersion. -/
 instance isClosedImmersion_splitDicksonKernelInclusion :
     AlgebraicGeometry.IsClosedImmersion (splitDicksonKernelInclusion R n).hom.hom.left := by
@@ -122,6 +130,7 @@ variable {R : Type u} [CommRing R] {n : ℕ} [NeZero n] {A : Type w} [CommRing A
 /-- **The points of `SO(q_{2n})` among those of `O(q_{2n})`**: a point of `O(q_{2n})` with values in
 an `R`-algebra lies in the subgroup cut out by the Hopf ideal of `SO(q_{2n})` exactly when the
 Dickson invariant of its orthogonal automorphism of the split even space is `0`. -/
+@[simp]
 theorem mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
       (CommAlgCat.of R A)) :
@@ -156,6 +165,7 @@ noncomputable def splitDicksonKernelPointsMulEquiv :
 
 /-- Under the points identifications, the inclusion of `SO(q_{2n})` into `O(q_{2n})` is the
 inclusion of the kernel of the Dickson invariant into the orthogonal group. -/
+@[simp]
 theorem coe_splitDicksonKernelPointsMulEquiv
     (p : HopfAlgebra.points (R := R) (H := splitDicksonKernelCoordinateHopfAlgebra R n)
       (CommAlgCat.of R A)) :
@@ -174,44 +184,10 @@ end Points
 
 /-! ### Base change -/
 
-section BaseChange
+section BaseChangeCoordinate
 
-variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
-
-/-- A point of `O(q_{2n})` over `S` and the point over `R` it restricts to along the base-change
-isomorphism have the same orthogonal automorphism of the split even space. -/
-private theorem splitPointsMulEquiv_baseChangePointsMulEquiv (A : CommAlgCat.{u} S)
-    (p : HopfAlgebra.points (R := S) (H := coordinateHopfAlgebra S (2 * n) (splitForm S (2 * n)))
-      A) :
-    splitPointsMulEquiv R n (CommAlgCat.restrictScalarsObj (algebraMap R S) A)
-        (CommHopfAlgCat.baseChangePointsMulEquiv (K := S) A
-          (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
-          ((CommHopfAlgCat.Hom.mapPointsFunctor
-            (coordinateHopfAlgebraBaseChangeIso
-              (coefficientMatrix_splitForm_map R (2 * n) S)).hom).app A p)) =
-      splitPointsMulEquiv S n A p := by
-  set e := coordinateHopfAlgebraBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S)
-  -- The restricted point is the point of the presented base change along `e⁻¹`.
-  have hp : CommHopfAlgCat.baseChangePointsMulEquiv (K := S) A
-      (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
-      ((CommHopfAlgCat.Hom.mapPointsFunctor e.hom).app A p) =
-      CommHopfAlgCat.baseChangeIsoPointsMulEquiv e.symm A p :=
-    WithConv.ofConv_injective (AlgHom.ext fun h ↦
-      ((CommHopfAlgCat.baseChangePointsMulEquiv_apply_apply _ _ _ h).trans
-        (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ _)).trans
-        (CommHopfAlgCat.baseChangeIsoPointsMulEquiv_apply_apply e.symm A p h).symm)
-  -- Both points have the same matrix.
-  have h := GeneralLinear.pointsMulEquiv_quotientPointsHom_baseChangeIsoPointsMulEquiv (2 * n)
-    (definingHopfIdeal R (2 * n) (splitForm R (2 * n)))
-    (definingHopfIdeal S (2 * n) (splitForm S (2 * n))) e.symm
-    (mkQuotient_comp_coordinateHopfAlgebraBaseChangeIso_inv _) A p
-  rw [pointsMulEquiv_coe, pointsMulEquiv_coe] at h
-  refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
-  rw [hp, splitPointsMulEquiv_apply, splitPointsMulEquiv_apply]
-  exact congrArg (fun (M : GL (Fin (2 * n)) A) ↦ splitFormIsometryEquiv A n
-    ((M : Matrix (Fin (2 * n)) (Fin (2 * n)) A).mulVec ((splitFormIsometryEquiv A n).symm v))) h
-
-variable [NeZero n]
+variable (R : Type u) (S : Type max u v) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
+  [NeZero n]
 
 /-- **Base change of the Hopf ideal of `SO(q_{2n})`**: the base-change isomorphism of `O(q_{2n})`
 carries the base change of the Hopf ideal of `SO(q_{2n})` over `R` onto the Hopf ideal of
@@ -239,16 +215,83 @@ noncomputable def splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso :
     (coordinateHopfAlgebraBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S))
     (map_baseChangeHopfIdeal_splitDicksonKernelHopfIdeal R S n)
 
+/-- The base-change isomorphism of the coordinate Hopf algebra of `SO(q_{2n})` is compatible with
+the quotient morphisms from the coordinate Hopf algebras of `O(q_{2n})`. -/
+@[simp]
+theorem baseChangeMap_mkQuotient_comp_splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom :
+    CommHopfAlgCat.baseChangeMap (K := S)
+        (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+          (splitDicksonKernelHopfIdeal R n)) ≫
+        (splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R S n).hom =
+      (coordinateHopfAlgebraBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S)).hom ≫
+        CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra S (2 * n) (splitForm S (2 * n)))
+          (splitDicksonKernelHopfIdeal S n) :=
+  CommHopfAlgCat.baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom _ _ _
+    (map_baseChangeHopfIdeal_splitDicksonKernelHopfIdeal R S n)
+
+/-- The inverse base-change isomorphism of the coordinate Hopf algebra of `SO(q_{2n})` is
+compatible with the quotient morphisms from the coordinate Hopf algebras of `O(q_{2n})`. -/
+@[reassoc]
+theorem mkQuotient_comp_splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_inv :
+    CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra S (2 * n) (splitForm S (2 * n)))
+          (splitDicksonKernelHopfIdeal S n) ≫
+        (splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R S n).inv =
+      (coordinateHopfAlgebraBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S)).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := S)
+          (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+            (splitDicksonKernelHopfIdeal R n)) :=
+  CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIsoOfMapEq_inv _ _ _
+    (map_baseChangeHopfIdeal_splitDicksonKernelHopfIdeal R S n)
+
+end BaseChangeCoordinate
+
+section BaseChangeGroupScheme
+
+/- The coordinate results above are stated for `S : Type (max u v)`. Below `S : Type u`, and they
+are applied with `v = u` written out (`.{u, u}`): left implicit, the level constraint
+`max u ?v = u` makes elaboration compare the coordinate isomorphisms by unfolding them. -/
+
+variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (n : ℕ) [NeZero n]
+
 /-- **Base change of `SO(q_{2n})`**: the base change of `SO(q_{2n})` along `R → S` is
 `SO(q_{2n})` over `S`. -/
 noncomputable def splitDicksonKernelGroupSchemeBaseChangeIso :
     (Over.pullback (AlgebraicGeometry.Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.obj
         (splitDicksonKernelGroupScheme R n) ≅
       splitDicksonKernelGroupScheme S n :=
-  AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (splitDicksonKernelCoordinateHopfAlgebra R n) ≪≫
+  AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := S)
+      (splitDicksonKernelCoordinateHopfAlgebra R n) ≪≫
     (AlgebraicGeometry.hopfSpec (CommRingCat.of S)).mapIso
-      (splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R S n).symm.op
+      (splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} R S n).symm.op
 
-end BaseChange
+/-- The base-change isomorphism of `SO(q_{2n})` is the comparison of Hopf spectra followed by the
+spectrum of the inverse base-change isomorphism of coordinate Hopf algebras. -/
+theorem splitDicksonKernelGroupSchemeBaseChangeIso_def :
+    splitDicksonKernelGroupSchemeBaseChangeIso R S n =
+      AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := S)
+          (splitDicksonKernelCoordinateHopfAlgebra R n) ≪≫
+        (AlgebraicGeometry.hopfSpec (CommRingCat.of S)).mapIso
+          (splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso.{u, u} R S n).symm.op :=
+  (rfl)
+
+/-- **Base change of `SO(q_{2n})` is compatible with the inclusions.** Along the base-change
+isomorphisms of `SO(q_{2n})` and `O(q_{2n})`, the base change of the inclusion of `SO(q_{2n})` into
+`O(q_{2n})` over `R` is the inclusion over `S`. -/
+@[reassoc]
+theorem map_splitDicksonKernelInclusion_comp_groupSchemeBaseChangeIso_hom :
+    (Over.pullback (AlgebraicGeometry.Spec.map (CommRingCat.ofHom (algebraMap R S)))).mapGrp.map
+          (splitDicksonKernelInclusion R n) ≫
+        (groupSchemeBaseChangeIso (coefficientMatrix_splitForm_map R (2 * n) S)).hom =
+      (splitDicksonKernelGroupSchemeBaseChangeIso R S n).hom ≫ splitDicksonKernelInclusion S n := by
+  rw [splitDicksonKernelInclusion_def, splitDicksonKernelInclusion_def,
+    CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.kernelSpecι_def,
+    CommHopfAlgCat.quotientSpecι_def, CommHopfAlgCat.quotientSpecι_def,
+    groupSchemeBaseChangeIso_def, GeneralLinear.hopfIdealBaseChangeIso_def,
+    splitDicksonKernelGroupSchemeBaseChangeIso_def]
+  exact AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _
+    (baseChangeMap_mkQuotient_comp_splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom.{u, u}
+      R S n)
+
+end BaseChangeGroupScheme
 
 end TauCeti.QuadraticOrthogonal
