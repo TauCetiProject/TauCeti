@@ -116,6 +116,13 @@ theorem Measure.sum_singleton_eq_one {κ : Type*} [Fintype κ] [MeasurableSpace 
     ∑ k, ν {k} = 1 := by
   rw [sum_measure_singleton, Finset.coe_univ, measure_univ]
 
+/-- On a finite measurable space with measurable singletons, the measure of `{k | p k}` is the sum
+of the point masses at the points satisfying `p`. -/
+theorem Measure.measure_setOf_eq_sum_ite {κ : Type*} [Fintype κ] [MeasurableSpace κ]
+    [MeasurableSingletonClass κ] (ν : Measure κ) (p : κ → Prop) [DecidablePred p] :
+    ν {k | p k} = ∑ k, if p k then ν {k} else 0 := by
+  rw [← Finset.sum_filter, sum_measure_singleton, Finset.coe_filter_univ]
+
 /-- A finite measure vanishes on a finite set if it vanishes on every point of that set. -/
 theorem Measure.measureReal_finset_eq_zero (μ : Measure α) [IsFiniteMeasure μ]
     [MeasurableSingletonClass α] (s : Finset α) (hzero : ∀ i ∈ s, μ.real {i} = 0) :

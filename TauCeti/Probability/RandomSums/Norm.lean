@@ -146,4 +146,20 @@ theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
   rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
   exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
 
+
+/-- For a finite moment, the random norm of `(aᵢ xᵢ)ᵢ` is a measurable function of the scalar
+coefficients `a`. -/
+theorem measurable_lawNorm_smul [SigmaFinite ν] (hs : s ≠ ∞) (x : ι → E) :
+    Measurable fun a : ι → 𝕜 ↦ lawNorm ν s (fun i ↦ a i • x i) := by
+  have hm (a : ι → 𝕜) : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • a i • x i)
+      (Measure.pi fun _ : ι ↦ ν) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (measurable_pi_apply i).aestronglyMeasurable.smul_const _
+  rcases eq_or_ne s 0 with rfl | hs0
+  · simp_rw [lawNorm_def, eLpNorm_exponent_zero (hm _)]
+    exact measurable_const
+  simp_rw [lawNorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hs0 hs (hm _)]
+  refine (Measurable.lintegral_prod_right ?_).pow_const _
+  exact (continuous_eNorm.comp (by fun_prop)).measurable.pow_const _
+
 end MeasureTheory.Measure
