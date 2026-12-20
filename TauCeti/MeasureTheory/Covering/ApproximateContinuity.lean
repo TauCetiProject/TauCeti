@@ -30,9 +30,9 @@ accumulates at `x` is approximately continuous and discontinuous there.
   into a second-countable metric space is almost everywhere measurable iff it is approximately
   continuous almost everywhere, for a locally finite measure on a second-countable metric space
   with the Besicovitch covering property (Lebesgue measure on `ℝ`, for instance);
-* `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: an almost everywhere bounded,
-  almost everywhere strongly measurable `f : ℝ → E` is the derivative of `u ↦ ∫ t in a..u, f t`
-  at every point where it is approximately continuous.
+* `TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`: if `f` is integrable from `a` to `x`,
+  almost everywhere strongly measurable and essentially bounded near `x`, and approximately
+  continuous at `x`, then `u ↦ ∫ t in a..u, f t` has derivative `f x` at `x`.
 
 The definitions, `TauCeti.ApproximatelyContinuousAt.congr_ae` and the forward half of Denjoy's
 theorem are adapted from `CKMA.ApproximatelyContinuousAt`,
@@ -76,11 +76,21 @@ theorem isDensityPoint_iff_mem_essentialExterior :
     IsDensityPoint s x μ ↔ x ∈ essentialExterior μ sᶜ :=
   mem_essentialExterior.symm
 
-/-- A density point of `s` is a density point of every superset of `s`. -/
-theorem IsDensityPoint.mono {t : Set α} (h : IsDensityPoint s x μ) (hst : s ⊆ t) :
+/-- Density zero passes to subsets up to null sets. -/
+theorem HasDensityZeroAt.mono {t : Set α} (h : HasDensityZeroAt t x μ) (hst : s ≤ᵐ[μ] t) :
+    HasDensityZeroAt s x μ :=
+  mem_essentialExterior.1 (essentialExterior_anti_ae hst (mem_essentialExterior.2 h))
+
+/-- A density point of `s` is a density point of any set containing `s` up to a null set. -/
+theorem IsDensityPoint.mono {t : Set α} (h : IsDensityPoint s x μ) (hst : s ≤ᵐ[μ] t) :
     IsDensityPoint t x μ :=
-  isDensityPoint_iff_mem_essentialExterior.2 (essentialExterior_anti (compl_subset_compl.2 hst)
-    (isDensityPoint_iff_mem_essentialExterior.1 h))
+  HasDensityZeroAt.mono h hst.compl
+
+/-- Passing to a measurable hull preserves density for an s-finite measure. -/
+theorem HasDensityAt.toMeasurable [OpensMeasurableSpace α] [SFinite μ] {d : ENNReal}
+    (h : HasDensityAt μ s x d) : HasDensityAt μ (toMeasurable μ s) x d := by
+  simpa only [hasDensityAt_iff, Measure.measure_toMeasurable_inter_of_sfinite
+    measurableSet_closedBall] using h
 
 /-- `f` is **approximately continuous** at `x` with respect to `μ` (by default the volume): for
 every `ε > 0` the set `{y | ε ≤ dist (f y) (f x)}` has density `0` at `x`. Where the small
@@ -124,31 +134,21 @@ theorem _root_.MeasureTheory.NullMeasurableSet.ae_isDensityPoint (hs : NullMeasu
   filter_upwards [ae_hasDensityAt_indicator hs.compl] with x hx hxs
   rwa [indicator_of_notMem (not_not.2 hxs)] at hx
 
-/-- A set almost every point of which is a density point of it is null-measurable. Its
-complement may be replaced by a measurable hull `G`, with the same densities; by Lebesgue's
-density theorem `G` has density `1` at almost every point of `G`, so `s ∩ G` is null, and `s` is
-the measurable set `Gᶜ` up to it. -/
+/-- A set is null-measurable if almost every point of it is a density point of it. -/
 theorem nullMeasurableSet_of_ae_isDensityPoint (h : ∀ᵐ x ∂μ, x ∈ s → IsDensityPoint s x μ) :
     NullMeasurableSet s μ := by
   set G := toMeasurable μ sᶜ
-  have hG (x : α) (hx : IsDensityPoint s x μ) : HasDensityAt μ G x 0 := by
-    rw [isDensityPoint_iff, hasDensityAt_iff] at hx
-    rw [hasDensityAt_iff]
-    simpa only [G, Measure.measure_toMeasurable_inter_of_sfinite measurableSet_closedBall] using hx
+  have hG (x : α) (hx : IsDensityPoint s x μ) : HasDensityAt μ G x 0 :=
+    (isDensityPoint_iff.1 hx).toMeasurable
   have hnull : μ (s ∩ G) = 0 := by
     refine measure_eq_zero_iff_ae_notMem.2 ?_
     filter_upwards [h, ae_hasDensityAt_indicator
       (measurableSet_toMeasurable μ sᶜ).nullMeasurableSet] with x hx hd hxG
     rw [indicator_of_mem hxG.2, Pi.one_apply] at hd
     exact zero_ne_one ((hG x (hx hxG.1)).unique hd)
+  have hGs : Gᶜ ⊆ s := compl_subset_comm.1 (subset_toMeasurable μ sᶜ)
   have hs : s = Gᶜ ∪ (s ∩ G) := by
-    ext y
-    by_cases hy : y ∈ G
-    · simp only [mem_union, mem_compl_iff, hy, not_true_eq_false, mem_inter_iff, and_true,
-        false_or]
-    · simp only [mem_union, mem_compl_iff, hy, not_false_eq_true, mem_inter_iff, and_false,
-        or_false, iff_true]
-      exact not_not.1 fun hys ↦ hy (subset_toMeasurable μ sᶜ hys)
+    rw [union_comm, ← inter_eq_self_of_subset_right hGs, inter_union_compl]
   rw [hs]
   exact (measurableSet_toMeasurable μ sᶜ).compl.nullMeasurableSet.union (.of_null hnull)
 
@@ -173,8 +173,7 @@ theorem _root_.AEMeasurable.ae_approximatelyContinuousAt [SecondCountableTopolog
       (TopologicalSpace.isBasis_countableBasis Y).mem_nhds_iff.1 (ball_mem_nhds (g x) hε)
     have hsub : {y | ε ≤ dist (g y) (g x)} ⊆ (g ⁻¹' U)ᶜ := fun y hy hyU ↦
       not_lt.2 hy (mem_ball.1 (hUball hyU))
-    exact mem_essentialExterior.1 (essentialExterior_anti hsub
-      (mem_essentialExterior.2 (hx U hU hxU)))
+    exact HasDensityZeroAt.mono (hx U hU hxU) hsub.eventuallySubset
   filter_upwards [key _ hf.measurable_mk, hf.ae_eq_mk] with x hx hfx
   exact hx.congr_ae hf.ae_eq_mk hfx
 
@@ -191,8 +190,7 @@ theorem aemeasurable_of_ae_approximatelyContinuousAt [SecondCountableTopology Y]
       obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU _ hxU
       have hsub : (f ⁻¹' U)ᶜ ⊆ {y | ε ≤ dist (f y) (f x)} := fun y hy ↦
         not_lt.1 fun hlt ↦ hy (hball (mem_ball.2 hlt))
-      exact mem_essentialExterior.1 (essentialExterior_anti hsub
-        (mem_essentialExterior.2 (hx ε hε))))
+      exact HasDensityZeroAt.mono (hx ε hε) hsub.eventuallySubset)
   exact hU'
 
 /-- **Denjoy's theorem** (Bruckner, Chapter II, Theorem 5.2): a function into a second-countable
@@ -211,43 +209,49 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {C x : ℝ}
 
 /-- **Approximately continuous functions are derivatives** (Bruckner, Chapter II, Theorem 5.5(a)):
-if `f : ℝ → E` is almost everywhere strongly measurable and almost everywhere bounded, then at
-every point `x` of approximate continuity of `f` the indefinite integral `u ↦ ∫ t in a..u, f t`
-has derivative `f x`. -/
-theorem hasDerivAt_integral_of_approximatelyContinuousAt (hf : AEStronglyMeasurable f)
-    (hC : ∀ᵐ y, ‖f y‖ ≤ C) (a : ℝ) (hx : ApproximatelyContinuousAt f x) :
+if `f` is interval integrable from `a` to `x`, a.e. strongly measurable and essentially bounded
+on a neighbourhood of `x`, and approximately continuous at `x`, then the indefinite integral
+`u ↦ ∫ t in a..u, f t` has derivative `f x` at `x`. -/
+theorem hasDerivAt_integral_of_approximatelyContinuousAt {a : ℝ} {U : Set ℝ}
+    (hf : IntervalIntegrable f volume a x) (hU : U ∈ 𝓝 x)
+    (hmeas : AEStronglyMeasurable f (volume.restrict U)) (hC : ∀ᵐ y ∂volume.restrict U, ‖f y‖ ≤ C)
+    (hx : ApproximatelyContinuousAt f x) :
     HasDerivAt (fun u ↦ ∫ t in a..u, f t) (f x) x := by
-  have hint (u v : ℝ) : IntervalIntegrable f volume u v :=
-    intervalIntegrable_iff.2 (Measure.integrableOn_of_bounded ((measure_mono
-      uIoc_subset_uIcc).trans_lt isCompact_uIcc.measure_lt_top).ne hf
-      (ae_restrict_of_ae hC))
+  have ht : Tendsto (fun h : ℝ ↦ x + h) (𝓝 0) (𝓝 x) := by
+    simpa using (show Continuous (fun h : ℝ ↦ x + h) by fun_prop).tendsto 0
   rw [hasDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
   intro c hc
-  -- the set `A` where `f` is at least `c / 2` away from `f x` has density `0` at `x`
-  set A := {y | c / 2 ≤ ‖f y - f x‖}
-  have hA : NullMeasurableSet A :=
-    nullMeasurableSet_le aemeasurable_const (hf.sub aestronglyMeasurable_const).norm.aemeasurable
-  have hxA : HasDensityAt volume A x 0 := by
-    simpa only [dist_eq_norm] using hx (c / 2) (half_pos hc)
-  have hD := Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero hA x hxA
+  -- A measurable hull lets us integrate the indicator using only local measurability of f.
+  set A := toMeasurable volume {y | c / 2 ≤ dist (f y) (f x)}
+  have hA : NullMeasurableSet A := (measurableSet_toMeasurable _ _).nullMeasurableSet
+  have hD := Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero hA x
+    (hx (c / 2) (half_pos hc)).toMeasurable
   rw [hasDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff] at hD
   set K := |C| + ‖f x‖
   have hK : 0 ≤ K := by positivity
-  filter_upwards [hD (show 0 < c / (2 * (K + 1)) by positivity)] with h hh
+  filter_upwards [hD (show 0 < c / (2 * (K + 1)) by positivity),
+    tendsto_smallSets_iff.mp (tendsto_const_nhds.uIcc ht) U hU] with h hh hsub
+  have hI := uIoc_subset_uIcc.trans hsub
+  have hb := ae_restrict_of_ae_restrict_of_subset hI hC
+  have hint : IntervalIntegrable f volume x (x + h) :=
+    intervalIntegrable_iff.2 ⟨hmeas.mono_measure (Measure.restrict_mono hI le_rfl),
+      .restrict_of_bounded C ((measure_mono uIoc_subset_uIcc).trans_lt
+        isCompact_uIcc.measure_lt_top) hb⟩
   simp only [intervalIntegral.integral_same, sub_zero, smul_zero, Real.norm_eq_abs] at hh
   have hconst : h • f x = ∫ _ in x..x + h, f x := by
     rw [intervalIntegral.integral_const, add_sub_cancel_left]
-  rw [intervalIntegral.integral_interval_sub_left (hint a (x + h)) (hint a x), hconst,
-    ← intervalIntegral.integral_sub (hint _ _) intervalIntegrable_const]
+  rw [intervalIntegral.integral_interval_sub_left (hf.trans hint) hf, hconst,
+    ← intervalIntegral.integral_sub hint intervalIntegrable_const]
   have hgi : IntervalIntegrable (fun t ↦ c / 2 + K * A.indicator 1 t) volume x (x + h) :=
     intervalIntegrable_const.add ((intervalIntegrable_indicator_one hA _ _).const_mul K)
   refine (intervalIntegral.norm_integral_le_abs_of_norm_le ?_ hgi).trans ?_
-  · filter_upwards [ae_restrict_of_ae hC] with t ht
+  · filter_upwards [hb] with t ht
     by_cases htA : t ∈ A
     · rw [indicator_of_mem htA, Pi.one_apply, mul_one]
       linarith [norm_sub_le (f t) (f x), le_abs_self C, half_pos hc]
     · rw [indicator_of_notMem htA, mul_zero, add_zero]
-      exact (not_le.1 htA).le
+      rw [← dist_eq_norm]
+      exact le_of_not_ge fun ht' ↦ htA (subset_toMeasurable volume _ ht')
   rw [intervalIntegral.integral_add intervalIntegrable_const
       ((intervalIntegrable_indicator_one hA _ _).const_mul K), intervalIntegral.integral_const,
     intervalIntegral.integral_const_mul, smul_eq_mul, add_sub_cancel_left, Real.norm_eq_abs]
