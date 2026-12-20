@@ -43,8 +43,8 @@ of these statements on small examples.
   perturbed flow and its derivative in the parameter need `C²`.
 * **Infinite dimensions.** On an infinite-dimensional normed space a continuous compactly supported
   function vanishes (`HasCompactSupport.eq_zero_or_finiteDimensional`), so every admissible
-  perturbation is `0` there and the genericity theorems have no content: their finite-dimensional
-  hypothesis is essential.
+  perturbation is `0` there, so the perturbation method behind the genericity theorems has nothing
+  to work with.
 
 ## References
 

@@ -309,6 +309,7 @@ theorem unstableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
 
 /-- **A positive time change keeps the stable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has the
 same stable set as `φ` at every point. -/
+@[simp]
 theorem stableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
     stableSet (φ.timeChange c) x = stableSet φ x := by
   ext y
@@ -319,6 +320,7 @@ theorem stableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x
 
 /-- **A positive time change keeps the unstable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has
 the same unstable set as `φ` at every point. -/
+@[simp]
 theorem unstableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
     unstableSet (φ.timeChange c) x = unstableSet φ x := by
   rw [← stableSet_reverse, ← stableSet_reverse, _root_.Flow.reverse_timeChange,
@@ -326,6 +328,7 @@ theorem unstableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) 
 
 /-- **A negative time change exchanges the stable and unstable sets.** For `c < 0` the stable set
 of the flow `t ↦ φ (c * t)` at a point is the unstable set of `φ` there. -/
+@[simp]
 theorem stableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
     stableSet (φ.timeChange c) x = unstableSet φ x := by
   rw [← neg_neg c, _root_.Flow.timeChange_neg, stableSet_timeChange _ (neg_pos.2 hc),
@@ -333,6 +336,7 @@ theorem stableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c 
 
 /-- **A negative time change exchanges the unstable and stable sets.** For `c < 0` the unstable set
 of the flow `t ↦ φ (c * t)` at a point is the stable set of `φ` there. -/
+@[simp]
 theorem unstableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
     unstableSet (φ.timeChange c) x = stableSet φ x := by
   rw [← neg_neg c, _root_.Flow.timeChange_neg, unstableSet_timeChange _ (neg_pos.2 hc),
