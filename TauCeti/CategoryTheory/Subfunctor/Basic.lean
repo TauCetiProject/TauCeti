@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.Tactic.DSimpPercent
 
 /-!
@@ -121,8 +122,6 @@ lemma mem_graph_obj {E L : C ⥤ Type w} (q : L ⟶ E) {B : C} (p : E.obj B × L
     p ∈ (graph q).obj B ↔ q.app B p.snd = p.fst :=
   Iff.rfl
 
-end Graph
-
 /-- A commuting square `v₁ ≫ φ.whiskerLeft q = q' ≫ v` sends sections of `Subfunctor.graph q'`
 into `Subfunctor.graph q`. -/
 lemma mem_graph_of_comm {C' : Type*} [Category* C'] (φ : C' ⥤ C)
@@ -134,5 +133,35 @@ lemma mem_graph_of_comm {C' : Type*} [Category* C'] (φ : C' ⥤ C)
   (mem_graph_obj q _).mpr <|
     (ConcreteCategory.congr_hom (NatTrans.congr_app hw D) l').trans
       (congrArg (v.app D) ((mem_graph_obj q' _).mp hl'))
+
+/-- A commuting square `v₁ ≫ q = q' ≫ v` sends `Subfunctor.graph q'` into the preimage of
+`Subfunctor.graph q` along `v ⊗ₘ v₁`. -/
+theorem graph_le_preimage_tensorHom {E L E' L' : C ⥤ Type w}
+    {v : E' ⟶ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ L}
+    (hw : v₁ ≫ q = q' ≫ v) :
+    graph q' ≤ (graph q).preimage (v ⊗ₘ v₁) := fun B p hp ↦ by
+  rw [preimage_obj, Set.mem_preimage, Monoidal.tensorHom_app, tensor_apply]
+  exact mem_graph_of_comm (𝟭 C) hw B p.1 p.2 hp
+
+/-- For a commuting square `v₁ ≫ q = q' ≫ v` with `v` a monomorphism, the preimage of
+`Subfunctor.graph q` along `v ⊗ₘ v₁` is `Subfunctor.graph q'`. -/
+theorem preimage_tensorHom_graph {E L E' L' : C ⥤ Type w}
+    {v : E' ⟶ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ L}
+    (hw : v₁ ≫ q = q' ≫ v) [Mono v] :
+    (graph q).preimage (v ⊗ₘ v₁) = graph q' := by
+  refine le_antisymm (fun B p hp ↦ ?_) (graph_le_preimage_tensorHom hw)
+  rw [preimage_obj, Set.mem_preimage, Monoidal.tensorHom_app, tensor_apply, mem_graph_obj] at hp
+  have hcomm : q.app B (v₁.app B p.2) = v.app B (q'.app B p.2) :=
+    ConcreteCategory.congr_hom (NatTrans.congr_app hw B) p.2
+  exact ((mono_iff_injective (v.app B)).1 inferInstance) (hcomm.symm.trans hp)
+
+/-- The preimage of the diagonal `Subfunctor.graph (𝟙 G)` along `f ⊗ₘ f` for a monomorphism `f`
+is `Subfunctor.graph (𝟙 F)`. -/
+@[simp]
+theorem preimage_tensorHom_graph_id {F G : C ⥤ Type w} (f : F ⟶ G) [Mono f] :
+    (graph (𝟙 G)).preimage (f ⊗ₘ f) = graph (𝟙 F) :=
+  preimage_tensorHom_graph (by simp)
+
+end Graph
 
 end CategoryTheory.Subfunctor
