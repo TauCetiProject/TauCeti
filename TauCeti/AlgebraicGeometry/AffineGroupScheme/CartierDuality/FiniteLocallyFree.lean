@@ -342,9 +342,9 @@ theorem cartierDual_eq (R : Type u) [CommRing R]
 open TauCeti renaming
   finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat → E in
 /-- The Cartier dual of a morphism is the Hopf spectrum of the dual coordinate map. -/
+@[simp]
 theorem cartierDualFunctor_map {R : Type u} [CommRing R]
-    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))
-    {H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
     (cartierDualFunctor R).map f.op =
       (E R).functor.map
         (FiniteLocallyFreeBicommutativeHopfAlgCat.dualMap ((E R).inverse.map f).unop).op := by

@@ -38,8 +38,8 @@ provided by
   directions. Its unit and counit are computed by the generic
   `CategoryTheory.Functor.dualityEquivalence_unitIso_hom_app` and its three companions; the
   specializations to `evalIso` hold by `rfl`.
-  In particular, `cartierDuality_counitIso_inv_app` identifies the inverse counit with
-  the map from a Hopf algebra to its double finite dual given by evaluation.
+  In particular, `cartierDuality_counitIso_hom_app` and `cartierDuality_counitIso_inv_app`
+  identify the counit and its inverse with the two directions of `evalIso`.
 
 ## References
 
@@ -183,8 +183,10 @@ noncomputable def dualFunctor :
     simp only [unop_comp, toBialgHom_dualMap, toBialgHom_comp,
       ConvolutionDual.map_comp]
 
+-- Mark this and both functor projections of cartierDuality as definitional so that simp
+-- also reduces the implicit objects in composites of the counit and its inverse.
 /-- The object part of `dualFunctor` is the finite convolution dual. -/
-@[simp]
+@[defeq, simp]
 theorem dualFunctor_obj (H : (FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k)ᵒᵖ) :
     (dualFunctor (k := k)).obj H = dual H.unop :=
   (rfl)
@@ -309,15 +311,22 @@ noncomputable def cartierDuality :
   (dualFunctor (k := k)).dualityEquivalence evalNatIso isInvolutiveDual_dualFunctor
 
 /-- The forward functor of `cartierDuality` is finite dualization. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_functor : (cartierDuality (k := k)).functor = dualFunctor :=
   (rfl)
 
 /-- The inverse functor of `cartierDuality` is finite dualization again. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_inverse :
     (cartierDuality (k := k)).inverse = (dualFunctor (k := k)).rightOp :=
   (rfl)
+
+/-- The counit of Cartier duality is the inverse of evaluation into the double finite dual. -/
+@[simp]
+theorem cartierDuality_counitIso_hom_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.hom.app H = (evalIso H).inv :=
+  (Functor.dualityEquivalence_counitIso_hom_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_inv_app H)
 
 /-- The inverse counit of Cartier duality sends each element of `H` to evaluation at that
 element on the finite dual of `H`. -/
