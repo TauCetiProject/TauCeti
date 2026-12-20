@@ -37,9 +37,12 @@ spectrum of `ℤ_p[x] / (x ^ p - 1)`, which is connected.
 
 The same holds for the common identity locus of finitely many torsion points of invertible orders.
 For a group `P` of invertible order, this gives the locus where a homomorphism from `P` to the
-points is trivial. In the moduli of Langlands parameters, `P` is a finite quotient of the
-wild inertia group, whose order is a power of the residue characteristic, and this locus is the
-piece of the parameters that are trivial on `P`.
+points is trivial. In the moduli of Langlands parameters, let `P' ⊆ P` be two open subgroups of
+wild inertia that are normal in the Weil group and lie in the kernel of the prescribed action on the
+dual group. A parameter is a crossed cocycle, so its restriction to `P` is a homomorphism. If the
+parameter is trivial on `P'`, then this homomorphism factors through the finite group `P / P'`,
+whose order is a power of the residue characteristic. The trivial locus of the homomorphism on
+`P / P'` is the piece for `P` inside the piece for `P'`.
 
 ## Main declarations
 
