@@ -9,6 +9,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.StopIndicator
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -117,10 +118,10 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   refine ⟨_, hτ.piecewise_bot hA hmono hexhaust, fun n ↦ ?_⟩
   convert hp n using 1
   ext t ω
-  simp only [stoppedProcess_indicator_pos_apply]
+  simp only [← stopIndicator_def, stopIndicator_apply]
   by_cases hω : ω ∈ A n
   · simp only [Set.piecewise, hω, ↓reduceIte, Set.indicator_of_mem hω]
-    simp only [stoppedProcess_indicator_pos_apply]
+    simp only [stopIndicator_apply]
   · simp [hω]
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence

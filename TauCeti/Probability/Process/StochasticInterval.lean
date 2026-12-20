@@ -45,6 +45,15 @@ by the fallback value of a Bochner integral.
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter 3.
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Chapter 1, §2 and Chapter 3, §2.
+
+## Provenance
+
+The definitions of the stochastic intervals `MeasureTheory.stochIcc`, `MeasureTheory.stochIco`,
+`MeasureTheory.stochIoc`, `MeasureTheory.stochIoo` and of the graph `MeasureTheory.stochGraph`
+follow brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/StochasticIntegral/StochasticInterval.lean` by Raphael Coelho. No code was copied;
+the statements and proofs are written from the mathematics.
 -/
 public section
 
@@ -156,22 +165,21 @@ theorem stochGraph_eq_stochIcc [PartialOrder ι] (σ : Ω → WithTop ι) :
 /-- The projection on `Ω` of the part of the graph of `τ` lying in `B` is the event that `τ` is
 finite and `(τ ω, ω) ∈ B`. -/
 theorem snd_image_stochGraph_inter (τ : Ω → WithTop ι) (B : Set (ι × Ω)) :
-    Prod.snd '' (stochGraph τ ∩ B) = {ω | ∃ t : ι, τ ω = t ∧ (t, ω) ∈ B} := by
+    Prod.snd '' (stochGraph τ ∩ B) = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   ext ω
   simp only [mem_image, mem_inter_iff, mem_stochGraph, Prod.exists, exists_eq_right,
     mem_ofPred_eq]
-  exact exists_congr fun t ↦ by rw [eq_comm]
 
 /-- The projection on `Ω` of the graph of a random time is the event that the time is finite. -/
 @[simp]
 theorem snd_image_stochGraph (τ : Ω → WithTop ι) :
     Prod.snd '' stochGraph τ = {ω | τ ω ≠ ⊤} := by
-  simpa [WithTop.ne_top_iff_exists, eq_comm] using snd_image_stochGraph_inter τ univ
+  simpa [WithTop.ne_top_iff_exists] using snd_image_stochGraph_inter τ univ
 
 /-- The projection on `Ω` of a set contained in the graph of `τ` is the event that `τ` is finite
 and `(τ ω, ω)` lies in the set. -/
 theorem snd_image_of_subset_stochGraph {B : Set (ι × Ω)} (hB : B ⊆ stochGraph τ) :
-    Prod.snd '' B = {ω | ∃ t : ι, τ ω = t ∧ (t, ω) ∈ B} := by
+    Prod.snd '' B = {ω | ∃ t : ι, (t : WithTop ι) = τ ω ∧ (t, ω) ∈ B} := by
   rw [← snd_image_stochGraph_inter, inter_eq_right.mpr hB]
 
 /-- Two graphs meet over the event that the two random times are equal and finite. -/
@@ -182,9 +190,9 @@ theorem snd_image_stochGraph_inter_stochGraph (σ τ : Ω → WithTop ι) :
   simp only [mem_ofPred_eq, mem_stochGraph, WithTop.ne_top_iff_exists]
   constructor
   · rintro ⟨t, h₁, h₂⟩
-    exact ⟨h₁.trans h₂, t, h₂⟩
+    exact ⟨h₁.symm.trans h₂, t, h₂⟩
   · rintro ⟨hστ, t, ht⟩
-    exact ⟨t, hστ.trans ht.symm, ht⟩
+    exact ⟨t, ht.trans hστ.symm, ht⟩
 
 /-- The graph of the restriction `τ_A` of `τ` to an event `A` (equal to `τ` on `A` and to `⊤`
 elsewhere) is the part of the graph of `τ` over `A`. -/
@@ -291,23 +299,22 @@ theorem IsStoppingTime.measurableSet_predictable_ge (hτ : IsStoppingTime ℱ τ
     MeasurableSet[ℱ.predictable] {p : ι × Ω | (p.1 : WithTop ι) ≤ τ p.2} := by
   simpa only [compl_ofPred, not_lt] using hτ.measurableSet_predictable_lt.compl
 
-/-- The stochastic interval `(σ,τ]` is predictable. No ordering between the two times
+/-- The stochastic interval `]]σ, τ]]` is predictable. No ordering between the two times
 is assumed; the interval is empty on paths where `τ ≤ σ`. -/
-theorem IsStoppingTime.measurableSet_predictable_Ioc (hσ : IsStoppingTime ℱ σ)
+theorem IsStoppingTime.measurableSet_predictable_stochIoc (hσ : IsStoppingTime ℱ σ)
     (hτ : IsStoppingTime ℱ τ) :
-    MeasurableSet[ℱ.predictable] {p : ι × Ω | σ p.2 < p.1 ∧ (p.1 : WithTop ι) ≤ τ p.2} :=
+    MeasurableSet[ℱ.predictable] (stochIoc σ τ) :=
   hσ.measurableSet_predictable_lt.inter hτ.measurableSet_predictable_ge
 
-/-- An event known at the left stopping time can be imposed on `(σ,τ]` while retaining
+/-- An event known at the left stopping time can be imposed on `]]σ, τ]]` while retaining
 predictable measurability. -/
-theorem IsStoppingTime.measurableSet_predictable_Ioc_inter (hσ : IsStoppingTime ℱ σ)
+theorem IsStoppingTime.measurableSet_predictable_stochIoc_inter (hσ : IsStoppingTime ℱ σ)
     (hτ : IsStoppingTime ℱ τ) {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
-    MeasurableSet[ℱ.predictable]
-      {p : ι × Ω | σ p.2 < p.1 ∧ (p.1 : WithTop ι) ≤ τ p.2 ∧ p.2 ∈ A} := by
+    MeasurableSet[ℱ.predictable] (stochIoc σ τ ∩ univ ×ˢ A) := by
   convert (hσ.measurableSet_predictable_lt_inter hA).inter
     hτ.measurableSet_predictable_ge using 1
   ext p
-  simp only [mem_inter_iff, mem_ofPred_eq]
+  simp only [mem_inter_iff, mem_stochIoc, mem_prod, mem_univ, true_and, mem_ofPred_eq]
   tauto
 
 variable {E : Type*} [TopologicalSpace E] [Zero E] {H : ι → Ω → E}
@@ -327,7 +334,7 @@ theorem IsStronglyPredictable.ite_Ioc (hH : IsStronglyPredictable ℱ H)
     IsStronglyPredictable ℱ
       (fun t ω ↦ if σ ω < t ∧ (t : WithTop ι) ≤ τ ω then H t ω else 0) := by
   classical
-  exact StronglyMeasurable.ite (hσ.measurableSet_predictable_Ioc hτ) hH
+  exact StronglyMeasurable.ite (hσ.measurableSet_predictable_stochIoc hτ) hH
     stronglyMeasurable_const
 
 end MeasureTheory

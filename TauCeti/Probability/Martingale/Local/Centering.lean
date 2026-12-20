@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Probability.Process.StopIndicator
 
 /-!
 # Centering local martingales at their initial values
@@ -54,8 +55,8 @@ theorem martingale_sub_initialValue [SigmaFiniteFiltration P ℱ]
   ext t ω
   have hbot : Z ⊥ = {ω | ⊥ < hX.localSeq n ω}.indicator (X ⊥) :=
     stoppedProcess_bot _ _
-  simp only [Pi.sub_apply, hbot, Z, stoppedProcess_indicator_pos_apply, Set.indicator_apply,
-    Set.mem_ofPred_eq]
+  simp only [Pi.sub_apply, hbot]
+  simp only [Z, ← stopIndicator_def, stopIndicator_apply, Set.indicator_apply, Set.mem_ofPred_eq]
   split_ifs <;> simp only [sub_self]
 
 /-- Under a sigma-finite filtration, adding a random variable strongly measurable at the initial
@@ -99,7 +100,7 @@ theorem martingale_add_initial [SigmaFiniteFiltration P ℱ]
     (fun t ↦ ℱ.mono bot_le _ hpos)
   convert (hZ.indicator (fun t ↦ ℱ.mono bot_le _ (hA n))).add hinit using 1
   ext t ω
-  simp only [Pi.add_apply, Z, stoppedProcess_indicator_pos_apply, Set.indicator_apply,
+  simp only [Pi.add_apply, Z, ← stopIndicator_def, stopIndicator_apply, Set.indicator_apply,
     Set.mem_ofPred_eq]
   by_cases hω : ω ∈ A n
   · simp only [hω, ↓reduceIte]

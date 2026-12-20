@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -73,9 +74,9 @@ theorem martingale_smul_initial (hX : Locally (fun Y ↦ Martingale Y ℱ P) ℱ
     · simp only [c, Set.indicator_of_notMem hω, norm_zero, Nat.cast_nonneg]
   convert hZ.bdd_smul hc (n : ℝ) (ae_of_all P hbound) using 1
   ext t ω
-  simp only [Z, stoppedProcess_indicator_pos_apply]
+  simp only [Z, ← stopIndicator_def, stopIndicator_apply]
   by_cases hω : ω ∈ A n
-  · simp only [c, Set.indicator_of_mem hω, stoppedProcess_indicator_pos_apply]
+  · simp only [c, Set.indicator_of_mem hω, stopIndicator_apply]
     split_ifs <;> simp
   · simp [hω, c]
 

@@ -21,7 +21,9 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
-path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time,
+path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
+agreement with `X^τ` when `τ` is everywhere positive
+(`MeasureTheory.stopIndicator_eq_stoppedProcess`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), and the bound of its extended norm by the supremum of the extended
@@ -31,6 +33,15 @@ norm of the path before `τ`.
 
 * C. Dellacherie and P.-A. Meyer, *Probabilities and Potential B*, Chapter VI.
 * S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, Chapter 7.
+
+## Provenance
+
+The definition of `stopIndicator` and the statement of `stopIndicator_stopIndicator` follow
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: files
+`BrownianMotion/Auxiliary/StoppedProcess.lean` by Rémy Degenne and Etienne Marion, and
+`BrownianMotion/Auxiliary/StoppedValue.lean` by Etienne Marion. No code was copied; the proofs
+are written from the mathematics.
 -/
 
 public section
@@ -64,8 +75,9 @@ theorem stopIndicator_eq_indicator (τ : Ω → WithTop ι) (X : ι → Ω → E
 /-- The value of `stopIndicator τ X` at `(t, ω)`: the value of `X` at `min t (τ ω)` if
 `⊥ < τ ω`, and `0` otherwise. -/
 theorem stopIndicator_apply (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
-    stopIndicator τ X t ω = if ⊥ < τ ω then X (min (t : WithTop ι) (τ ω)).untopA ω else 0 :=
-  stoppedProcess_indicator_pos_apply τ t ω
+    stopIndicator τ X t ω = if ⊥ < τ ω then X (min (t : WithTop ι) (τ ω)).untopA ω else 0 := by
+  rw [stopIndicator_eq_indicator]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
 
 /-- The value of `stopIndicator τ X` at `(t, ω)` depends only on `τ ω` and on the path `X · ω`
 up to time `t`. -/
@@ -77,7 +89,7 @@ theorem stopIndicator_apply_congr {Y : ι → Ω → E} {ω' : Ω} (hτ : τ ω 
   · cases hσ : σ ω' with
     | top => simp [hX t le_rfl]
     | coe u =>
-      rw [← WithTop.coe_min]
+      rw [← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
       exact hX _ (min_le_left t u)
   · rfl
 
@@ -90,6 +102,13 @@ theorem stopIndicator_apply_of_lt (h : (t : WithTop ι) < τ ω) :
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
+
+/-- When `τ` is everywhere strictly positive, `stopIndicator τ X` is the stopped process `X^τ`. -/
+theorem stopIndicator_eq_stoppedProcess (hτ : ∀ ω, ⊥ < τ ω) :
+    stopIndicator τ X = stoppedProcess X τ := by
+  ext t ω
+  rw [stopIndicator_eq_indicator]
+  exact Set.indicator_of_mem (hτ ω) _
 
 /-- At the initial time, `stopIndicator τ X` is `X ⊥` restricted to the event `{⊥ < τ}`. -/
 @[simp]
@@ -128,9 +147,8 @@ theorem stopIndicator_indicator (τ : Ω → WithTop ι) (X : ι → Ω → E) (
 /-- A process constant in time, equal to `Y`, is stopped into `Y` restricted to `{⊥ < τ}`. -/
 @[simp]
 theorem stopIndicator_const (τ : Ω → WithTop ι) (Y : Ω → E) :
-    stopIndicator τ (fun _ ↦ Y) = fun _ ↦ {ω | ⊥ < τ ω}.indicator Y := by
-  ext t ω
-  simp [stopIndicator_apply, Set.indicator_apply]
+    stopIndicator τ (fun _ ↦ Y) = fun _ ↦ {ω | ⊥ < τ ω}.indicator Y :=
+  stoppedProcess_const
 
 /-- `stopIndicator τ` commutes with a pointwise map sending `0` to `0`. -/
 theorem stopIndicator_comp [Zero F] (τ : Ω → WithTop ι) (X : ι → Ω → E) (g : E → F)

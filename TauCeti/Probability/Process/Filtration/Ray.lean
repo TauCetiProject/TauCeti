@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Stopping
-import TauCeti.Probability.Process.StochasticInterval
+public import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -66,22 +66,14 @@ theorem rayMeasurableSpace_eq_generateFrom_Ico [LinearOrder ι] (F : Filtration 
     F.rayMeasurableSpace =
       MeasurableSpace.generateFrom
         {s : Set (ι × Ω) | ∃ σ τ : Ω → WithTop ι, IsStoppingTime F σ ∧ IsStoppingTime F τ ∧
-          s = {p | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2}} := by
+          s = stochIco σ τ} := by
   apply le_antisymm
   · refine F.rayMeasurableSpace_le_iff.mpr fun σ hσ ↦ ?_
-    have heq : {p : ι × Ω | σ p.2 ≤ p.1} =
-        {p | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < (fun _ : Ω ↦ (⊤ : WithTop ι)) p.2} := by
-      ext p
-      simp only [Set.mem_ofPred_eq, iff_self_and]
-      exact fun _ ↦ WithTop.coe_lt_top p.1
-    rw [heq]
+    rw [← stochIco_top_eq]
     exact MeasurableSpace.measurableSet_generateFrom ⟨σ, _, hσ, isStoppingTime_top F, rfl⟩
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨σ, τ, hσ, hτ, rfl⟩
-    have he : {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2} = stochIco σ τ := by
-      ext p
-      simp
-    rw [he, stochIco_eq_diff, stochIco_top_eq, stochIco_top_eq]
+    rw [stochIco_eq_diff, stochIco_top_eq, stochIco_top_eq]
     exact (F.measurableSet_rayMeasurableSpace hσ).diff (F.measurableSet_rayMeasurableSpace hτ)
 
 /-- A process on a linearly ordered time index that agrees with `Y n` on each half-open

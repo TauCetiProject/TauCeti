@@ -150,23 +150,23 @@ theorem measurableSet_optional_le (hτ : IsStoppingTime F τ) :
 /-- The half-open stochastic interval `[σ, τ)` over an event known at the left stopping time `σ` is
 optional. No ordering between `σ` and `τ` is assumed; the interval is empty on paths where `τ ≤ σ`
 or `σ = ⊤`. -/
-theorem measurableSet_optional_Ico_inter {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
+theorem measurableSet_optional_stochIco_inter {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
     (hτ : IsStoppingTime F τ) {A : Set Ω} (hA : MeasurableSet[hσ.measurableSpace] A) :
-    MeasurableSet[F.optional]
-      {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2 ∧ p.2 ∈ A} := by
-  have he : {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2 ∧ p.2 ∈ A} =
+    MeasurableSet[F.optional] (stochIco σ τ ∩ univ ×ˢ A) := by
+  have he : stochIco σ τ ∩ univ ×ˢ A =
       {p : ι × Ω | σ p.2 ≤ p.1 ∧ p.2 ∈ A} \ {p : ι × Ω | τ p.2 ≤ p.1} := by
     ext p
-    simp only [mem_ofPred_eq, mem_sdiff, not_le]
+    simp only [mem_inter_iff, mem_stochIco, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+      mem_sdiff, not_le]
     tauto
   rw [he]
   exact (hσ.measurableSet_optional_le_inter hA).diff hτ.measurableSet_optional_le
 
 /-- The half-open stochastic interval `[σ, τ)` is optional for any pair of stopping times. -/
-theorem measurableSet_optional_Ico {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
+theorem measurableSet_optional_stochIco {σ : Ω → WithTop ι} (hσ : IsStoppingTime F σ)
     (hτ : IsStoppingTime F τ) :
-    MeasurableSet[F.optional] {p : ι × Ω | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2} := by
-  simpa using hσ.measurableSet_optional_Ico_inter hτ (A := univ) MeasurableSet.univ
+    MeasurableSet[F.optional] (stochIco σ τ) := by
+  simpa using hσ.measurableSet_optional_stochIco_inter hτ (A := univ) MeasurableSet.univ
 
 end MeasureTheory.IsStoppingTime
 
@@ -231,22 +231,23 @@ variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
 
 /-- The finite graph of a stopping time, restricted to an event known at that time, is optional.
 There is no graph point at infinity on the time-first carrier `ι × Ω`. -/
-theorem measurableSet_optional_graph_inter (hτ : IsStoppingTime F τ) {A : Set Ω}
+theorem measurableSet_optional_stochGraph_inter (hτ : IsStoppingTime F τ) {A : Set Ω}
     (hA : MeasurableSet[hτ.measurableSpace] A) :
-    MeasurableSet[F.optional] {p : ι × Ω | τ p.2 = p.1 ∧ p.2 ∈ A} := by
-  have he : {p : ι × Ω | τ p.2 = p.1 ∧ p.2 ∈ A} =
+    MeasurableSet[F.optional] (stochGraph τ ∩ univ ×ˢ A) := by
+  have he : stochGraph τ ∩ univ ×ˢ A =
       {p : ι × Ω | τ p.2 ≤ p.1 ∧ p.2 ∈ A} \ {p : ι × Ω | τ p.2 < p.1} := by
     ext p
-    simp only [mem_ofPred_eq, mem_sdiff]
+    simp only [mem_inter_iff, mem_stochGraph, mem_prod, mem_univ, true_and, mem_ofPred_eq,
+      mem_sdiff]
     grind
   rw [he]
   exact (hτ.measurableSet_optional_le_inter hA).diff
     (F.predictable_le_optional _ hτ.measurableSet_predictable_lt)
 
 /-- The finite graph of every stopping time is optional. -/
-theorem measurableSet_optional_graph (hτ : IsStoppingTime F τ) :
-    MeasurableSet[F.optional] {p : ι × Ω | τ p.2 = p.1} := by
-  simpa using hτ.measurableSet_optional_graph_inter (A := univ) MeasurableSet.univ
+theorem measurableSet_optional_stochGraph (hτ : IsStoppingTime F τ) :
+    MeasurableSet[F.optional] (stochGraph τ) := by
+  simpa using hτ.measurableSet_optional_stochGraph_inter (A := univ) MeasurableSet.univ
 
 end MeasureTheory.IsStoppingTime
 
@@ -301,7 +302,7 @@ theorem optional_eq_generateFrom_Ico {ι Ω : Type*} [ConditionallyCompleteLinea
     {m : MeasurableSpace Ω} (F : Filtration ι m) :
     F.optional = MeasurableSpace.generateFrom
       {s : Set (ι × Ω) | ∃ σ τ : Ω → WithTop ι, IsStoppingTime F σ ∧ IsStoppingTime F τ ∧
-        s = {p | σ p.2 ≤ p.1 ∧ (p.1 : WithTop ι) < τ p.2}} := by
+        s = stochIco σ τ} := by
   rw [F.optional_eq_rayMeasurableSpace, F.rayMeasurableSpace_eq_generateFrom_Ico]
 
 end Filtration

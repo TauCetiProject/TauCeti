@@ -253,25 +253,6 @@ theorem stoppedProcess_mem {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
     exact hX _ (by cases τ ω <;> simp)
 
-/-- Evaluate the stopped process restricted to the event that its random time is positive.
-No measurability or stopping-time assumption is needed. -/
-theorem stoppedProcess_indicator_pos_apply {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [Zero E] {X : ι → Ω → E} (τ : Ω → WithTop ι) (t : ι) (ω : Ω) :
-    stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ t ω =
-      if ⊥ < τ ω then X (min (t : WithTop ι) (τ ω)).untopA ω else 0 := by
-  rw [stoppedProcess_indicator_comm]
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, stoppedProcess]
-
-/-- Stopping the `{⊥ < τ}`-indicator restriction of a process agrees with stopping the process
-itself when `τ` is everywhere strictly positive. -/
-theorem stoppedProcess_indicator_pos {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
-    [Zero E] (X : ι → Ω → E) {τ : Ω → WithTop ι} (hτ : ∀ ω, (⊥ : WithTop ι) < τ ω) :
-    stoppedProcess (fun t ↦ {ω | (⊥ : WithTop ι) < τ ω}.indicator (X t)) τ =
-      stoppedProcess X τ := by
-  ext t ω
-  simp only [stoppedProcess_indicator_comm']
-  exact Set.indicator_of_mem (hτ ω) _
-
 /-- Pointwise evaluation of a stopped process. -/
 theorem stoppedProcess_apply {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (i : ι) (ω : Ω) :
