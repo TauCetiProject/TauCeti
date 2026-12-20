@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
-public import Mathlib.Algebra.BigOperators.Module
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
+public import Mathlib.CategoryTheory.Limits.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.HasLimits
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
@@ -19,7 +17,7 @@ For an `R`-linear category `C`, the functor category `J ⥤ C` is `R`-linear wit
 scalar action (`CategoryTheory.functorCategoryLinear`). This file records four consequences, the
 scalar counterparts of the additivity of evaluation, of `colim` and of `Functor.flip`:
 
-* `CategoryTheory.Limits.biproductFunctor_linear`: a finite biproduct of linear functors is linear;
+* `CategoryTheory.Limits.biproductFunctor_linear`: a biproduct of linear functors is linear;
 * `CategoryTheory.evaluation_obj_linear`: evaluation at an object is an `R`-linear functor;
 * `CategoryTheory.Limits.colim_linear`: taking colimits of shape `J` is an `R`-linear functor
   `(J ⥤ C) ⥤ C`, since a map out of a colimit is determined by its composites with the
@@ -58,16 +56,31 @@ instance Functor.flip_linear {C D E : Type*} [Category* C] [Category* D] [Catego
     ext X
     exact Functor.map_smul (F.obj X) r f
 
-/-- A finite biproduct of scalar-linear functors is scalar-linear. -/
-instance Limits.biproductFunctor_linear {J C D : Type*} [Finite J]
+/-- A biproduct of scalar-linear functors is scalar-linear. -/
+instance Limits.biproductFunctor_linear {J C D : Type*}
     [Category* C] [Category* D] [Preadditive C] [Preadditive D]
     [CategoryTheory.Linear R C] [CategoryTheory.Linear R D]
     (P : J → C ⥤ D) [HasBiproduct P] [∀ j, (P j).Linear R] :
-    (⨁ P).Linear R where
-  map_smul := by
-    let := Fintype.ofFinite J
-    intro X Y f a
-    simp only [biproduct_functor_map_eq_sum, Functor.map_smul, Linear.comp_smul,
-      Linear.smul_comp, Finset.smul_sum]
+    (⨁ P).Linear R := by
+  apply (Functor.linear_iff R _).2
+  intro X r
+  -- Scalar identities form a natural transformation even before linearity is known.
+  let α : (⨁ P) ⟶ (⨁ P) :=
+    { app := fun Y ↦ (⨁ P).map (r • 𝟙 Y)
+      naturality := by
+        intro Y Z f
+        simp only [← Functor.map_comp, Linear.smul_comp, Linear.comp_smul,
+          Category.id_comp, Category.comp_id] }
+  have h : α = r • 𝟙 (⨁ P) := by
+    apply biproduct.hom_ext'
+    intro j
+    apply NatTrans.ext
+    funext Y
+    change (biproduct.ι P j).app Y ≫ (⨁ P).map (r • 𝟙 Y) =
+      (biproduct.ι P j).app Y ≫ (r • 𝟙 ((⨁ P).obj Y))
+    rw [← (biproduct.ι P j).naturality, Functor.map_smul, Functor.map_id,
+      Linear.smul_comp, Category.id_comp, Linear.comp_smul, Category.comp_id]
+  simpa only [NatTrans.app_smul, NatTrans.id_app] using
+    congrArg (fun β : (⨁ P) ⟶ (⨁ P) ↦ β.app X) h
 
 end CategoryTheory
