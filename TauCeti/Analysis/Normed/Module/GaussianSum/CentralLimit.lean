@@ -199,50 +199,26 @@ theorem tendsto_ofReal_rademacherMoment_inv_sqrt_smul [DecidableEq ι] (x : ι �
     Tendsto (fun n : ℕ ↦
         ENNReal.ofReal (rademacherMoment p fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1)) atTop
       (𝓝 (eLpNorm (gaussianSumCLM x) (.ofReal p) (stdGaussian (EuclideanSpace ℝ ι)))) := by
-  set R : ℝ → ℕ → ℝ := fun q n ↦
-    rademacherMoment q fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1
-  have hG : Continuous fun v ↦ ‖gaussianSumCLM x v‖ₑ := (gaussianSumCLM x).continuous.eNorm
   have hrow (n : ℕ) : Measurable (rowSum (ι := ι) n) := by fun_prop
-  -- The `q`-th moments of the Gaussian sum under the laws of the row sums are Rademacher moments.
-  have hlint (n : ℕ) {q : ℝ} (hq : 0 < q) :
-      ∫⁻ v, ‖gaussianSumCLM x v‖ₑ ^ q ∂(signArray ι).map (rowSum n) =
-        ENNReal.ofReal (R q n) ^ q := by
-    have hmeas : Measurable fun v ↦ ‖gaussianSumCLM x v‖ₑ ^ q :=
-      (ENNReal.continuous_rpow_const.comp hG).measurable
-    rw [lintegral_map hmeas (hrow n), ← eLpNorm_rowSum x n hq,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top
-        ((gaussianSumCLM x).continuous.comp_aestronglyMeasurable (hrow n).aestronglyMeasurable),
-      ENNReal.toReal_ofReal hq.le, ← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
-  let g : EuclideanSpace ℝ ι → ℝ≥0 := fun v ↦ ‖gaussianSumCLM x v‖₊ ^ p
-  have hg : Continuous g :=
-    (NNReal.continuous_rpow_const hp.le).comp (gaussianSumCLM x).continuous.nnNorm
-  have hgp (v : EuclideanSpace ℝ ι) : (g v : ℝ≥0∞) = ‖gaussianSumCLM x v‖ₑ ^ p := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ← eNorm_eq_nnNorm]
-  -- The laws of the row sums converge weakly to the standard Gaussian measure.
   have hlaw := (ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1
     (by simpa only [Measure.map_id] using (tendstoInDistribution_rowSum (ι := ι)).tendsto)
-  -- The moments of order `2 p` are bounded uniformly, by Kahane's inequality.
   set M : ℝ≥0 := kahaneConst 2 (2 * p) * (‖gaussianSumCLM x‖₊ * NNReal.sqrt (Fintype.card ι))
-  have hbound (n : ℕ) :
-      ∫⁻ v, (g v : ℝ≥0∞) ^ (2 : ℝ) ∂(signArray ι).map (rowSum n) ≤ (M : ℝ≥0∞) ^ (2 * p) := by
-    simp_rw [hgp, ← ENNReal.rpow_mul, mul_comm p 2]
-    rw [hlint n (by positivity)]
-    refine ENNReal.rpow_le_rpow (ENNReal.ofReal_le_of_le_toReal ?_) (by positivity)
-    simpa [M, R] using rademacherMoment_block_le x n (q := 2 * p) (by positivity)
-  have key := tendsto_lintegral_of_rpow_bound hg hlaw one_lt_two (C := M ^ (2 * p))
-    (Eventually.of_forall fun n ↦ by
-      simpa [ENNReal.coe_rpow_of_nonneg _ (by positivity : (0 : ℝ) ≤ 2 * p)] using hbound n)
-  have hconv : Tendsto (fun n ↦ ENNReal.ofReal (R p n) ^ p) atTop
-      (𝓝 (∫⁻ v, ‖gaussianSumCLM x v‖ₑ ^ p ∂stdGaussian (EuclideanSpace ℝ ι))) := by
-    convert key using 2 with n
-    · rw [← hlint n hp]
-      exact lintegral_congr fun v ↦ (hgp v).symm
-    · exact lintegral_congr fun v ↦ (hgp v).symm
-  -- Take `p`-th roots.
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    (gaussianSumCLM x).continuous.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, one_div]
-  refine ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto _ |>.comp hconv).congr fun n ↦ ?_
-  exact ENNReal.rpow_rpow_inv hp.ne' _
+  have hlim := tendsto_eLpNorm_of_two_mul_bound (gaussianSumCLM x).continuous hlaw hp
+    (M := M) (Eventually.of_forall fun n ↦ by
+      simp only [Function.comp_apply,
+        ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure]
+      rw [eLpNorm_map_measure (gaussianSumCLM x).continuous.aestronglyMeasurable
+        (hrow n).aemeasurable]
+      simp only [Function.comp_def]
+      rw [eLpNorm_rowSum x n (by positivity)]
+      refine ENNReal.ofReal_le_of_le_toReal ?_
+      simpa [M] using rademacherMoment_block_le x n (q := 2 * p) (by positivity))
+  simpa only [Function.comp_apply,
+    ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure,
+    eLpNorm_map_measure (gaussianSumCLM x).continuous.aestronglyMeasurable
+    (hrow _).aemeasurable, Function.comp_def, eLpNorm_rowSum x _ hp] using hlim
 
 /-! ### Transfer of moment comparisons -/
 

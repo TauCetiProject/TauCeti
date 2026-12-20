@@ -92,6 +92,11 @@ private def coordIndex : ι ⊕ ι → ι :=
 private def realify (u : ι → Circle) : EuclideanSpace ℝ (ι ⊕ ι) :=
   WithLp.toLp 2 fun a ↦ realCoord a (u (coordIndex a))
 
+@[simp]
+private theorem realify_apply (u : ι → Circle) (a : ι ⊕ ι) :
+    realify u a = realCoord a (u (coordIndex a)) :=
+  PiLp.toLp_apply _ _ _ _
+
 private theorem continuous_realCoord (a : ι ⊕ ι) : Continuous (realCoord a) := by
   rcases a with i | i <;> simp only [realCoord, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
 
@@ -109,9 +114,9 @@ private theorem gaussianSumCLM_circularRealFamily_realify [Fintype ι] {E : Type
   have hz (z : ℂ) (v : E) : z • v = z.re • v + z.im • (Complex.I • v) := by
     conv_lhs => rw [← Complex.re_add_im z]
     rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
-  simp only [gaussianSumCLM_apply, realify, Fintype.sum_sum_type, circularRealFamily_apply_inl,
-    circularRealFamily_apply_inr, realCoord, coordIndex, Sum.elim_inl, Sum.elim_inr, id, hs,
-    ← Finset.sum_add_distrib]
+  simp only [gaussianSumCLM_apply, Fintype.sum_sum_type, realify_apply,
+    circularRealFamily_apply_inl, circularRealFamily_apply_inr, realCoord, coordIndex,
+    Sum.elim_inl, Sum.elim_inr, id, hs, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ ↦ (hz _ _).symm
 
 /-- Real coordinates of independent phases are in every `Lᵖ`. -/
@@ -249,11 +254,16 @@ private theorem independentPhases_phaseArray :
           Measure.map_map (g := AddCircle.toCircle)
             (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)
 
+/-- Restrict an independent phase array to a finite block of its second index. -/
+private theorem IndependentPhases.block {r : ι × ℕ → Ω → Circle}
+    (hr : IndependentPhases μ r) (n : ℕ) :
+    IndependentPhases μ (fun j : ι × Fin n ↦ r (j.1, j.2)) :=
+  hr.precomp (Function.Injective.prodMap Function.injective_id Fin.val_injective)
+
 /-- The finite blocks of the array are independent phases. -/
 private theorem independentPhases_phaseArray_block (n : ℕ) :
     IndependentPhases (phaseArray ι) (fun (j : ι × Fin n) ω ↦ (ω j.2 j.1).toCircle) :=
-  independentPhases_phaseArray.precomp
-    (Function.Injective.prodMap Function.injective_id Fin.val_injective)
+  independentPhases_phaseArray.block n
 
 /-- Row `l` of the array, in real coordinates. -/
 private abbrev row (l : ℕ) (ω : ℕ → ι → AddCircle (1 : ℝ)) : EuclideanSpace ℝ (ι ⊕ ι) :=
@@ -284,16 +294,19 @@ private theorem independentPhases_row_zero :
   independentPhases_phaseArray.precomp (g := fun i ↦ (i, 0)) fun _ _ h ↦ (Prod.mk.inj h).1
 
 private theorem covariance_row [DecidableEq ι] (a b : ι ⊕ ι) :
-    cov[(row 0 · a), (row 0 · b); phaseArray ι] = (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) a b :=
-  independentPhases_row_zero.covariance_realCoord a b
+    cov[(row 0 · a), (row 0 · b); phaseArray ι] = (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) a b := by
+  simpa only [row, realify_apply] using independentPhases_row_zero.covariance_realCoord a b
 
 variable [Fintype ι]
 
 private theorem integral_row : (phaseArray ι)[row 0] = 0 := by
   ext a
-  rw [eval_integral_piLp (fun b ↦ (independentPhases_row_zero.memLp_realCoord b 1).integrable
-    le_rfl) a]
-  exact independentPhases_row_zero.integral_realCoord a
+  have hint (b : ι ⊕ ι) : Integrable (row 0 · b) (phaseArray ι) := by
+    simpa only [row, realify_apply] using
+      (independentPhases_row_zero.memLp_realCoord b 1).integrable le_rfl
+  rw [eval_integral_piLp hint a]
+  simpa only [row, realify_apply, PiLp.zero_apply] using
+    independentPhases_row_zero.integral_realCoord a
 
 /-- The central limit theorem for the normalized row sums of the array. -/
 private theorem tendstoInDistribution_rowSum :
@@ -319,20 +332,6 @@ private theorem gaussianSumCLM_rowSum (x : ι → E) (n : ℕ) (ω : ℕ → ι 
   rw [← Fin.sum_univ_eq_sum_range (fun l ↦ (√(n : ℝ))⁻¹ • ((ω l i).toCircle : ℂ) • x i) n]
   exact Finset.sum_congr rfl fun l _ ↦ smul_comm _ _ _
 
-/-- The `q`-th moment of the real Gaussian sum of `circularRealFamily x` under the law of a
-normalized row sum is the `q`-th power of its `Lq` norm along the row sum. -/
-private theorem lintegral_map_rowSum (x : ι → E) (n : ℕ) {q : ℝ} (hq : 0 < q) :
-    ∫⁻ v, ‖gaussianSumCLM (circularRealFamily x) v‖ₑ ^ q ∂(phaseArray ι).map (rowSum n) =
-      eLpNorm (fun ω ↦ gaussianSumCLM (circularRealFamily x) (rowSum n ω)) (.ofReal q)
-        (phaseArray ι) ^ q := by
-  set G := gaussianSumCLM (circularRealFamily x)
-  have hmeas : Measurable fun v ↦ ‖G v‖ₑ ^ q :=
-    (ENNReal.continuous_rpow_const.comp G.continuous.eNorm).measurable
-  rw [lintegral_map hmeas (measurable_rowSum n), eLpNorm_eq_lintegral_rpow_eNorm_toReal
-    (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top
-    (G.continuous.comp_aestronglyMeasurable (measurable_rowSum n).aestronglyMeasurable),
-    ENNReal.toReal_ofReal hq.le, ← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
-
 /-- The moments of the phase block sums on the array are bounded uniformly in the block length,
 by Kahane's inequality for phases. -/
 private theorem eLpNorm_rowSum_le (x : ι → E) (n : ℕ) (q : ℝ) :
@@ -354,36 +353,20 @@ private theorem tendsto_eLpNorm_rowSum (x : ι → E) {p : ℝ} (hp : 0 < p) :
       (𝓝 (eLpNorm (gaussianSumCLM (circularRealFamily x)) (.ofReal p)
         (stdGaussian (EuclideanSpace ℝ (ι ⊕ ι))))) := by
   set G := gaussianSumCLM (circularRealFamily x)
-  let g : EuclideanSpace ℝ (ι ⊕ ι) → ℝ≥0 := fun v ↦ ‖G v‖₊ ^ p
-  have hg : Continuous g := (NNReal.continuous_rpow_const hp.le).comp G.continuous.nnNorm
-  have hgp (v : EuclideanSpace ℝ (ι ⊕ ι)) : (g v : ℝ≥0∞) = ‖G v‖ₑ ^ p := by
-    rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ← eNorm_eq_nnNorm]
-  -- The laws of the row sums converge weakly to the standard Gaussian measure.
   have hlaw := (ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1
     (by simpa only [Measure.map_id] using (tendstoInDistribution_rowSum (ι := ι)).tendsto)
-  -- The moments of order `2 p` are bounded uniformly.
-  set M : ℝ≥0 := 4 * kahaneConst 1 (2 * p) * kahaneConst 2 1 *
-    (‖(EuclideanSpace.basisFun ι ℂ).toBasis.constrL x‖₊ * NNReal.sqrt (Fintype.card ι))
-  have hbound (n : ℕ) :
-      ∫⁻ v, (g v : ℝ≥0∞) ^ (2 : ℝ) ∂(phaseArray ι).map (rowSum n) ≤ (M : ℝ≥0∞) ^ (2 * p) := by
-    simp_rw [hgp, ← ENNReal.rpow_mul, mul_comm p 2]
-    rw [lintegral_map_rowSum x n (by positivity)]
-    exact ENNReal.rpow_le_rpow (eLpNorm_rowSum_le x n (2 * p)) (by positivity)
-  have key := tendsto_lintegral_of_rpow_bound hg hlaw one_lt_two (C := M ^ (2 * p))
+  have hlim := tendsto_eLpNorm_of_two_mul_bound G.continuous hlaw hp
     (Eventually.of_forall fun n ↦ by
-      simpa [ENNReal.coe_rpow_of_nonneg _ (by positivity : (0 : ℝ) ≤ 2 * p)] using hbound n)
-  have hconv : Tendsto
-      (fun n ↦ eLpNorm (fun ω ↦ G (rowSum n ω)) (.ofReal p) (phaseArray ι) ^ p) atTop
-      (𝓝 (∫⁻ v, ‖G v‖ₑ ^ p ∂stdGaussian (EuclideanSpace ℝ (ι ⊕ ι)))) := by
-    convert key using 2 with n
-    · rw [← lintegral_map_rowSum x n hp]
-      exact lintegral_congr fun v ↦ (hgp v).symm
-    · exact lintegral_congr fun v ↦ (hgp v).symm
-  -- Take `p`-th roots.
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    G.continuous.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, one_div]
-  refine ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto _ |>.comp hconv).congr fun n ↦ ?_
-  exact ENNReal.rpow_rpow_inv hp.ne' _
+      simp only [Function.comp_apply,
+        ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure]
+      rw [eLpNorm_map_measure G.continuous.aestronglyMeasurable
+        (measurable_rowSum n).aemeasurable]
+      exact eLpNorm_rowSum_le x n (2 * p))
+  simpa only [Function.comp_apply,
+    ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure, eLpNorm_map_measure G.continuous.aestronglyMeasurable
+    (measurable_rowSum _).aemeasurable, Function.comp_def] using hlim
 
 end Array
 
@@ -405,12 +388,10 @@ theorem IndependentPhases.tendsto_eLpNorm_sum_smul_inv_sqrt_smul {r : ι × ℕ 
   borelize E
   rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq]
   refine (tendsto_eLpNorm_rowSum x hp).congr fun n ↦ ?_
-  have hcast : Function.Injective fun j : ι × Fin n ↦ (j.1, (j.2 : ℕ)) :=
-    Function.Injective.prodMap Function.injective_id Fin.val_injective
   let e := Fintype.equivFin (ι × Fin n)
   simp_rw [gaussianSumCLM_rowSum]
   rw [(independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e,
-    (hr.precomp hcast).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e]
+    (hr.block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e]
 
 /-- **Phase moment comparisons transfer to circular Gaussian sums.** Let `0 < p`. If
 `U_q(y) ≤ C U_p(y)` for every finite family `y` in `E`, then the `q`-th moment of every finite

@@ -13,6 +13,7 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.QuarterTurn
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -171,12 +172,6 @@ section OnePhase
 
 variable {κ : Type*} {μ : Measure Ω} {r : κ → Ω → Circle}
 
-/-- The quarter turn of the circle. -/
-private theorem coe_quarterTurn_mul (z : Circle) :
-    ((Circle.exp (Real.pi / 2) * z : Circle) : ℂ) = Complex.I * z := by
-  rw [Circle.coe_mul, Circle.coe_exp, Complex.ofReal_div, Complex.ofReal_ofNat,
-    Complex.exp_pi_div_two_mul_I]
-
 /-- A continuous real function of one phase is in every `Lᵖ`. -/
 theorem IndependentPhases.memLp_comp (hr : IndependentPhases μ r) (k : κ)
     {f : Circle → ℝ} (hf : Continuous f) (q : ℝ≥0∞) : MemLp (fun ω ↦ f (r k ω)) q μ := by
@@ -187,7 +182,7 @@ theorem IndependentPhases.memLp_comp (hr : IndependentPhases μ r) (k : κ)
 
 /-- Rotating one phase by the quarter turn does not change the integral of a continuous real
 function of it. -/
-theorem IndependentPhases.integral_comp_quarterTurn_mul (hr : IndependentPhases μ r)
+private theorem IndependentPhases.integral_comp_quarterTurn_mul (hr : IndependentPhases μ r)
     (k : κ) {f : Circle → ℝ} (hf : Continuous f) :
     ∫ ω, f (Circle.exp (Real.pi / 2) * r k ω) ∂μ = ∫ ω, f (r k ω) ∂μ := by
   have hk := hr.measurable k
@@ -201,16 +196,16 @@ theorem IndependentPhases.integral_re_eq_zero (hr : IndependentPhases μ r) (k :
     ∫ ω, (r k ω : ℂ).re ∂μ = 0 := by
   have h₁ := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re) (by fun_prop)
   have h₂ := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-    zero_mul, one_mul, zero_sub, zero_add, integral_neg] at h₁ h₂
+  simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, zero_mul, one_mul, zero_sub, zero_add, integral_neg] at h₁ h₂
   linarith
 
 /-- The imaginary part of a uniform phase has mean zero. -/
 theorem IndependentPhases.integral_im_eq_zero (hr : IndependentPhases μ r) (k : κ) :
     ∫ ω, (r k ω : ℂ).im ∂μ = 0 := by
   have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_add] at h
+  simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_im, Complex.I_re, Complex.I_im,
+    zero_mul, one_mul, zero_add] at h
   rw [← h, hr.integral_re_eq_zero k]
 
 /-- The real and imaginary parts of a uniform phase have zero mixed second moment. -/
@@ -218,8 +213,8 @@ theorem IndependentPhases.integral_re_mul_im_eq_zero (hr : IndependentPhases μ 
     (k : κ) : ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ = 0 := by
   have h := hr.integral_comp_quarterTurn_mul k
     (f := fun z : Circle ↦ (z : ℂ).re * (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-    zero_mul, one_mul, zero_sub, zero_add, neg_mul, integral_neg] at h
+  simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_re, Complex.mul_im, Complex.I_re,
+    Complex.I_im, zero_mul, one_mul, zero_sub, zero_add, neg_mul, integral_neg] at h
   have hc : ∫ ω, (r k ω : ℂ).im * (r k ω : ℂ).re ∂μ = ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ :=
     integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _)
   linarith
@@ -230,8 +225,8 @@ theorem IndependentPhases.integral_re_sq (hr : IndependentPhases μ r) (k : κ) 
   have := hr.independent.isProbabilityMeasure
   have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re ^ 2)
     (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_sub, neg_sq] at h
+  simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_re, Complex.I_re, Complex.I_im,
+    zero_mul, one_mul, zero_sub, neg_sq] at h
   have hsum : ∫ ω, ((r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2) ∂μ = 1 := by
     have h1 (ω : Ω) : (r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2 = 1 := by
       have := Circle.normSq_coe (r k ω)
@@ -248,8 +243,8 @@ theorem IndependentPhases.integral_im_sq (hr : IndependentPhases μ r) (k : κ) 
     ∫ ω, (r k ω : ℂ).im ^ 2 ∂μ = 1 / 2 := by
   have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re ^ 2)
     (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_sub, neg_sq] at h
+  simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_re, Complex.I_re, Complex.I_im,
+    zero_mul, one_mul, zero_sub, neg_sq] at h
   rw [h, hr.integral_re_sq k]
 
 end OnePhase
