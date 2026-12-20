@@ -144,17 +144,9 @@ theorem exists_eq_sum_smul_freeSection {Y : Cᵒᵖ}
     _ = _ := by
       rw [map_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      -- The tautological section is the image of `1` under the basis inclusion.
-      have h1 : (_root_.SheafOfModules.freeSection (R := R) k).eval Y =
-          (_root_.SheafOfModules.ιFree k).val.app Y (1 : R.obj.obj Y) := rfl
-      have h2 : ev (p k ≫ _root_.SheafOfModules.ιFree k) =
-          (_root_.SheafOfModules.ιFree k).val.app Y ((p k).val.app Y c) := rfl
-      rw [h1, h2]
-      -- The unit module has `R.obj.obj Y` itself as carrier, so `r = r • 1` there.
-      exact (congrArg ((_root_.SheafOfModules.ιFree k).val.app Y)
-        (@mul_one (R.obj.obj Y) _ ((p k).val.app Y c)).symm).trans
-          (((_root_.SheafOfModules.ιFree k).val.app Y).hom.map_smul ((p k).val.app Y c)
-            (1 : R.obj.obj Y))
+      -- Evaluating the composite applies the inclusion to the projected coefficient.
+      exact _root_.SheafOfModules.ιFree_val_app_eq_smul_freeSection (R := R) k Y
+        ((p k).val.app Y c)
 
 /-- The morphism out of a finite free sheaf determined by a family of sections `s` sends a
 linear combination of the tautological sections to the same linear combination of the `s k`. -/
