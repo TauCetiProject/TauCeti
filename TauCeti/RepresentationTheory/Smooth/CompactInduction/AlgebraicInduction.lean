@@ -38,6 +38,8 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
 * `Representation.compactInductionToInd_compactInductionOfSmooth`,
   `Representation.compactInductionToInd_compactInductionUnit`: the value of
   `compactInductionToInd` on an identity-coset vector.
+* `Representation.compactInductionToInd_eq_sum`: the explicit formula for `compactInductionToInd`
+  as a finite sum over cosets.
 * `Representation.compactInductionToInd_natural`: `compactInductionToInd` is natural in `σ`.
 * `Representation.indToCompactInduction_comp_compactInductionToInd`,
   `Representation.compactInductionToInd_comp_indToCompactInduction`: the two comparison maps are
@@ -121,6 +123,20 @@ theorem compactInductionToInd_compactInductionUnit (hH : IsOpen (H : Set G)) (w 
     compactInductionToInd hH (compactInductionUnit hH w) = IndV.mk H.subtype σ 1 w := by
   rw [compactInductionUnit_apply hH w (IsSmooth.isOpen_stabilizer w),
     compactInductionToInd_compactInductionOfSmooth]
+
+omit [IsSmooth σ] in
+/-- **The explicit formula.** The comparison map from compact induction sends a function `v` to the
+finite sum `∑ ⟦x⁻¹ ⊗ v (x⁻¹)⟧` over representatives `x` of the cosets `x H` with `v (x⁻¹) ≠ 0`. In
+Mathlib's convention `⟦x⁻¹ ⊗ w⟧` is the class that is written `x ⊗ w` in `A[G] ⊗_{A[H]} σ`. -/
+theorem compactInductionToInd_eq_sum (hH : IsOpen (H : Set G))
+    (v : σ.compactInduction.toSubmodule) :
+    compactInductionToInd hH v = ∑ q ∈ (finite_coindSupport_of_isOpen hH v).toFinset,
+      IndV.mk H.subtype σ q.out⁻¹ (v.val.val q.out⁻¹) := by
+  conv_lhs => rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [IntertwiningMap.isIntertwining, compactInductionToInd_compactInductionOfSmooth, ind_mk,
+    one_mul]
 
 /-- The comparison map to algebraic induction followed by the comparison map back is the identity of
 compact induction. -/
