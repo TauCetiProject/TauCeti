@@ -933,6 +933,22 @@ theorem grading_reverse (φ : StrandDiagram α) :
     simp [pointMultiplicity_toDual, hsum, hST]
   · simp
 
+/-- The boundary of the product of the gradings of the diagrams of a sequence on `{1, …, n}`,
+each rotated by half a turn and relabelled by `Fin.rev`, is the reversal of minus the sum of the
+boundaries of their classes. -/
+theorem boundary_prod_grading_reverse_map {n : ℕ} (ρ : List (StrandDiagram (Fin n)))
+    (i : Fin n) :
+    (ρ.map fun φ : StrandDiagram (Fin n) ↦
+        (φ.reverse.map Fin.revOrderIso).grading).prod.boundary i =
+      -(ρ.map boundary).sum i.rev := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.prod_cons, StrandGradingGroup.mul_boundary, Pi.add_apply, ih,
+      List.sum_cons, grading_boundary, boundary_map, Fin.revOrderIso_symm_apply, boundary_reverse,
+      OrderDual.ofDual_toDual]
+    ring
+
 end StrandDiagram
 
 namespace StrandsAlgebra

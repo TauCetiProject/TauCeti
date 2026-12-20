@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.TopComplement
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
 import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
@@ -147,20 +148,28 @@ lemma iso_eq_mapIso_globalIso (E : RelativeDifferenceConnection σ (⊤ : X.Idea
 def pullbackTop {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hcomm : h ≫ σ = σ' ≫ h) :
     RelativeDifferenceConnection σ (⊤ : X.IdealSheafData) ⥤
-      RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData) where
-  obj E := ofGlobalIso ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf)
-    ((FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hcomm)).app E.sheaf)
-  map {E F} f := homMkOfGlobalIso ((FiniteLocallyFreeSheaf.pullback h).map f.hom.hom) <| by
-    simp only [globalIso_ofGlobalIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-      Category.assoc]
-    have hnat := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-      (CommSq.mk hcomm)).hom.naturality f.hom.hom
-    dsimp only [Functor.comp_map] at hnat
-    rw [← hnat, ← Category.assoc, ← Functor.map_comp, comm_globalIso f, Functor.map_comp,
-      Category.assoc]
-  map_id _ := hom_ext ((FiniteLocallyFreeSheaf.pullback h).map_id _)
-  map_comp _ _ := hom_ext ((FiniteLocallyFreeSheaf.pullback h).map_comp _ _)
+      RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData) :=
+  pullback h hcomm ⊤ ⋙ enlarge σ' (by rw [Scheme.IdealSheafData.comap_top])
+
+private lemma pullback_top_iso_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
+    (hc : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullback h hc ⊤).obj E).iso.hom =
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι
+        ((⊤ : X.IdealSheafData).comap h).support.compl)).map
+        ((FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
+          (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hc)).app E.sheaf).hom := by
+  let I : X.IdealSheafData := ⊤
+  let c := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
+    ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
+  have hn := c.hom.naturality E.globalIso.hom
+  dsimp only [Functor.comp_map] at hn
+  rw [pullback_obj_iso, pullbackIso_hom, E.iso_eq_mapIso_globalIso, Functor.mapIso_hom,
+    Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    pullbackCompIsoOfCommSq_inv_eq_flip]
+  refine Eq.trans ?_ ((FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι
+    (I.comap h).support.compl)).map_comp _ _).symm
+  rw [← Category.assoc, ← hn, Category.assoc, Iso.hom_inv_id_app_assoc]
+  rfl
 
 @[simp]
 lemma pullbackTop_obj_sheaf {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
@@ -172,8 +181,28 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
     (hcomm : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
     ((pullbackTop h hcomm).obj E).globalIso =
       (FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
-        (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hcomm)).app E.sheaf :=
-  globalIso_ofGlobalIso _ _
+        (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hcomm)).app E.sheaf := by
+  let I := (⊤ : X.IdealSheafData).comap h
+  have hl : (⊤ : X'.IdealSheafData).support.compl ≤ I.support.compl := by
+    rw [show I = ⊤ from Scheme.IdealSheafData.comap_top h]
+  let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
+    (X'.homOfLE_ι hl))).symm ≪≫
+    (FiniteLocallyFreeSheaf.pullbackComp (X'.homOfLE hl) (Scheme.Opens.ι I.support.compl)).symm
+  let j := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (⊤ : X'.IdealSheafData).support.compl)
+  have : j.Faithful := Functor.Faithful.of_comp_iso (pullbackTopComplCompInv X')
+  have hn := c.hom.naturality ((FiniteLocallyFreeSheaf.pullback h).mapIso E.globalIso ≪≫
+    (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hcomm)).app E.sheaf).hom
+  dsimp only [Functor.comp_map] at hn
+  apply Iso.ext
+  apply j.map_injective
+  change (j.mapIso ((pullbackTop h hcomm).obj E).globalIso).hom = _
+  unfold j
+  rw [← iso_eq_mapIso_globalIso]
+  dsimp only [pullbackTop, Functor.comp_obj]
+  rw [enlarge_obj_iso, enlargeIso_hom, pullback_top_iso_hom, ← Category.assoc]
+  -- The restricted maps have the same source by enlarge_obj_sheaf and pullback_obj_sheaf.
+  erw [← hn, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+  rfl
 
 @[simp]
 lemma pullbackTop_map_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
@@ -193,20 +222,11 @@ def pullbackTopId {X : Scheme.{u}} (σ : X ⟶ X) :
       have hnat := (Scheme.Modules.pullbackId X).hom.naturality
         (E.globalIso.hom.hom ≫ eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf))
       simp only [Functor.id_map, Functor.map_comp, eqToHom_map, Category.assoc] at hnat
-      have hmid :
-          (Scheme.Modules.pullbackCompIsoOfCommSq
-            (CommSq.mk (by simp : 𝟙 X ≫ σ = σ ≫ 𝟙 X))).hom.app E.sheaf.obj ≫
-            (Scheme.Modules.pullback σ).map ((Scheme.Modules.pullbackId X).hom.app E.sheaf.obj) =
-          (Scheme.Modules.pullbackId X).hom.app ((Scheme.Modules.pullback σ).obj E.sheaf.obj) := by
-        rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
-        apply (cancel_epi ((Scheme.Modules.pullbackComp (𝟙 X) σ).inv.app E.sheaf.obj)).mp
-        have h1 := Scheme.Modules.pseudofunctor_right_unitality_app σ E.sheaf.obj
-        have h2 := Scheme.Modules.pullbackComp_id_hom σ E.sheaf.obj
-        simp only [Scheme.Modules.pullbackCongr, eqToIso.hom, Category.assoc,
-          Iso.inv_hom_id_app_assoc, h1, ← h2]
-        simp
-      dsimp only [pullbackTop, Functor.id_obj]
-      simp only [globalIso_ofGlobalIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+      have hmid := Scheme.Modules.pullbackCompIsoOfCommSq_id_hom_app_comp_pullbackId σ E.sheaf.obj
+      dsimp only [Functor.id_obj]
+      simp only [pullbackTop_obj_globalIso]
+      dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
+      simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
         ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
         pullbackCompIsoOfCommSq_hom_app_hom, pullbackId_app_hom_hom, Functor.map_comp, eqToHom_map,
         Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
@@ -229,33 +249,18 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
   NatIso.ofComponents
     (fun E ↦ isoMkOfGlobalIso ((FiniteLocallyFreeSheaf.pullbackComp h₁ h₂).app E.sheaf) <| by
       apply ObjectProperty.hom_ext
-      have hh := Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app
+      have hmid := Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp
         (CommSq.mk hc₁) (CommSq.mk hc₂) E.sheaf.obj
-      have hmid :
-          (Scheme.Modules.pullback h₁).map
-              ((Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₂)).hom.app E.sheaf.obj) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₁)).hom.app
-              ((Scheme.Modules.pullback h₂).obj E.sheaf.obj) ≫
-            (Scheme.Modules.pullback σ₁).map
-              ((Scheme.Modules.pullbackComp h₁ h₂).hom.app E.sheaf.obj) =
-          (Scheme.Modules.pullbackComp h₁ h₂).hom.app
-              ((Scheme.Modules.pullback σ₃).obj E.sheaf.obj) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq
-              (CommSq.mk (by
-                rw [Category.assoc, hc₂, ← Category.assoc, hc₁, Category.assoc]))).hom.app
-                E.sheaf.obj := by
-        apply (cancel_epi ((Scheme.Modules.pullbackComp h₁ h₂).inv.app
-          ((Scheme.Modules.pullback σ₃).obj E.sheaf.obj))).mp
-        rw [Iso.inv_hom_id_app_assoc, ← reassoc_of% hh, ← (Scheme.Modules.pullback σ₁).map_comp,
-          Iso.inv_hom_id_app, (Scheme.Modules.pullback σ₁).map_id, Category.comp_id]
       have hnat := (Scheme.Modules.pullbackComp h₁ h₂).hom.naturality
         (E.globalIso.hom.hom ≫ eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ₃ E.sheaf))
       simp only [Functor.comp_map, Functor.map_comp, eqToHom_map, Category.assoc] at hnat
       have he1 := (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₁)).hom.naturality
         (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h₂ E.sheaf).symm)
       simp only [Functor.comp_map, eqToHom_map] at he1
-      dsimp only [Functor.comp_obj, pullbackTop]
-      simp only [globalIso_ofGlobalIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+      dsimp only [Functor.comp_obj]
+      simp only [pullbackTop_obj_globalIso]
+      dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
+      simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
         ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp,
         FiniteLocallyFreeSheaf.pullback_map_hom, pullbackComp_app_hom_hom,
         pullbackCompIsoOfCommSq_hom_app_hom, eqToHom_map, Category.assoc, eqToHom_trans_assoc,
@@ -266,20 +271,30 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
       simp only [eqToHom_trans])
     fun f ↦ hom_ext ((FiniteLocallyFreeSheaf.pullbackComp h₁ h₂).hom.naturality f.hom.hom)
 
+private def pullbackTopOfEqId {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k) (h : k = 𝟙 X) :
+    pullbackTop k hk ≅ 𝟭 _ := by
+  subst k
+  exact pullbackTopId σ
+
+/-- The composite pullback along a section and its retraction is the identity. -/
+def pullbackTopCompIsoId {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ X}
+    (hf : f ≫ τ = σ ≫ f) (hg : g ≫ σ = τ ≫ g) (h : f ≫ g = 𝟙 X) :
+    pullbackTop g hg ⋙ pullbackTop f hf ≅ 𝟭 _ :=
+  pullbackTopComp f g hf hg ≪≫
+    pullbackTopOfEqId ((CommSq.mk hf).horiz_comp (CommSq.mk hg)).w h
+
 /-- Transport of pole-free relative difference connections along an equivariant scheme
 isomorphism `e : X' ≅ X`. -/
+-- Reduce the source and target sheaves of the unit and counit components.
+@[expose]
 def equivOfIsoTop {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (e : X' ≅ X)
     (hcomm : e.hom ≫ σ = σ' ≫ e.hom) :
     RelativeDifferenceConnection σ (⊤ : X.IdealSheafData) ≌
       RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData) :=
   let hcomm_inv : e.inv ≫ σ' = σ ≫ e.inv := (CommSq.mk hcomm).horiz_inv.w
   CategoryTheory.Equivalence.mk (pullbackTop e.hom hcomm) (pullbackTop e.inv hcomm_inv)
-    ((pullbackTopId σ).symm ≪≫
-      eqToIso (by congr 1; exact e.inv_hom_id.symm) ≪≫
-      (pullbackTopComp e.inv e.hom hcomm_inv hcomm).symm)
-    (pullbackTopComp e.hom e.inv hcomm hcomm_inv ≪≫
-      eqToIso (by congr 1; exact e.hom_inv_id) ≪≫
-      pullbackTopId σ')
+    (pullbackTopCompIsoId hcomm_inv hcomm e.inv_hom_id).symm
+    (pullbackTopCompIsoId hcomm hcomm_inv e.hom_inv_id)
 
 @[simp]
 lemma pullbackTopId_hom_app_hom_hom {X : Scheme.{u}} (σ : X ⟶ X)
@@ -321,69 +336,77 @@ lemma equivOfIsoTop_inverse {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
       rw [← cancel_mono e.hom, Category.assoc, Category.assoc, e.inv_hom_id, Category.comp_id,
         ← hcomm, e.inv_hom_id_assoc]) := (rfl)
 
-private lemma pullback_top_iso_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
-    (hc : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
-    ((pullback h hc ⊤).obj E).iso.hom =
-      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι
-        ((⊤ : X.IdealSheafData).comap h).support.compl)).map
-        ((pullbackTop h hc).obj E).globalIso.hom := by
-  let I : X.IdealSheafData := ⊤
-  let c := (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq
-    ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).symm
-  have hn := c.hom.naturality E.globalIso.hom
-  dsimp only [Functor.comp_map] at hn
-  have hs : (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hc.symm)).inv =
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (CommSq.mk hc)).hom := by
-    ext1
-    funext F
-    apply ObjectProperty.hom_ext
-    rw [pullbackCompIsoOfCommSq_inv_app_hom, pullbackCompIsoOfCommSq_hom_app_hom,
-      Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip]
-  rw [pullback_obj_iso, pullbackIso_hom, E.iso_eq_mapIso_globalIso, Functor.mapIso_hom,
-    pullbackTop_obj_globalIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-    hs]
-  refine Eq.trans ?_ ((FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι
-    (I.comap h).support.compl)).map_comp _ _).symm
-  rw [← Category.assoc, ← hn, Category.assoc, Iso.hom_inv_id_app_assoc]
+
+private lemma pullbackTopOfEqId_hom_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k) (h : k = 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopOfEqId hk h).hom.app E).hom.hom =
+      (eqToHom (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) h)).app E.sheaf ≫
+        (pullbackId X).hom.app E.sheaf := by
+  subst k
+  rw [eqToHom_refl, NatTrans.id_app, Category.id_comp]
+  exact pullbackTopId_hom_app_hom_hom σ E
+
+private lemma pullbackTopOfEqId_inv_app {k : X ⟶ X} (hk : k ≫ σ = σ ≫ k) (h : k = 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopOfEqId hk h).inv.app E).hom.hom =
+      (pullbackId X).inv.app E.sheaf ≫
+        (eqToHom (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) h).symm).app E.sheaf := by
+  subst k
+  rw [eqToHom_refl, NatTrans.id_app, Category.comp_id]
+  exact pullbackTopId_inv_app_hom_hom σ E
+
+@[simp]
+lemma pullbackTopCompIsoId_hom_app_hom_hom {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ X}
+    (hf : f ≫ τ = σ ≫ f) (hg : g ≫ σ = τ ≫ g) (h : f ≫ g = 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopCompIsoId hf hg h).hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId h).hom.app E.sheaf := by
+  exact (congrArg₂ (· ≫ ·) (pullbackTopComp_hom_app_hom_hom f g hf hg E)
+    (pullbackTopOfEqId_hom_app ((CommSq.mk hf).horiz_comp (CommSq.mk hg)).w h E)).trans
+    (pullbackCompIsoId_hom_app h E.sheaf).symm
+
+@[simp]
+lemma pullbackTopCompIsoId_inv_app_hom_hom {Y : Scheme.{u}} {τ : Y ⟶ Y} {f : X ⟶ Y} {g : Y ⟶ X}
+    (hf : f ≫ τ = σ ≫ f) (hg : g ≫ σ = τ ≫ g) (h : f ≫ g = 𝟙 X)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTopCompIsoId hf hg h).inv.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId h).inv.app E.sheaf := by
+  exact (congrArg₂ (· ≫ ·)
+    (pullbackTopOfEqId_inv_app ((CommSq.mk hf).horiz_comp (CommSq.mk hg)).w h E)
+    (pullbackTopComp_inv_app_hom_hom f g hf hg E)).trans
+    (pullbackCompIsoId_inv_app h E.sheaf).symm
+
+@[simp]
+lemma equivOfIsoTop_counitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+    (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
+    (E : RelativeDifferenceConnection σ' (⊤ : X'.IdealSheafData)) :
+    ((equivOfIsoTop e hcomm).counitIso.hom.app E).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId e.hom_inv_id).hom.app E.sheaf := by
+  exact pullbackTopCompIsoId_hom_app_hom_hom hcomm (CommSq.mk hcomm).horiz_inv.w
+    e.hom_inv_id E
+
+private lemma adjointifyη_hom_app {A B : Type*} [Category* A] [Category* B]
+    {F : A ⥤ B} {G : B ⥤ A} (η : 𝟭 A ≅ F ⋙ G) (ε : G ⋙ F ≅ 𝟭 B) (a : A) :
+    (CategoryTheory.Equivalence.adjointifyη η ε).hom.app a =
+      η.hom.app a ≫ G.map (ε.inv.app (F.obj a)) ≫ G.map (F.map (η.inv.app a)) := by
+  dsimp [CategoryTheory.Equivalence.adjointifyη, Trans.trans]
+  simp only [Category.comp_id, Category.assoc]
+
+/-- The unit includes the adjointification used by `Equivalence.mk`. -/
+@[simp]
+lemma equivOfIsoTop_unitIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (e : X' ≅ X)
+    (hcomm : e.hom ≫ σ = σ' ≫ e.hom)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((equivOfIsoTop e hcomm).unitIso.hom.app E).hom.hom =
+      (CategoryTheory.Equivalence.adjointifyη
+        (FiniteLocallyFreeSheaf.pullbackCompIsoId e.inv_hom_id).symm
+        (FiniteLocallyFreeSheaf.pullbackCompIsoId e.hom_inv_id)).hom.app E.sheaf := by
+  dsimp only [equivOfIsoTop, CategoryTheory.Equivalence.mk]
+  rw [adjointifyη_hom_app, adjointifyη_hom_app]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, pullbackTop_map_hom,
+    Iso.symm_hom, Iso.symm_inv, pullbackTopCompIsoId_hom_app_hom_hom,
+    pullbackTopCompIsoId_inv_app_hom_hom]
   rfl
-
-/-- The pole-free pullback agrees with the general pullback after identifying the inverse
-image of the unit ideal with the unit ideal on the source. -/
-def pullbackTopIso {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
-    (hc : h ≫ σ = σ' ≫ h) :
-    pullbackTop h hc ≅ pullback h hc ⊤ ⋙ enlarge σ' (by rw [Scheme.IdealSheafData.comap_top]) :=
-  NatIso.ofComponents (fun E ↦ ObjectProperty.isoMk _ (Inserter.mkIso (Iso.refl _) <| by
-    let I := (⊤ : X.IdealSheafData).comap h
-    have hl : (⊤ : X'.IdealSheafData).support.compl ≤ I.support.compl := by
-      rw [show I = ⊤ from Scheme.IdealSheafData.comap_top h]
-    let c := (eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-      (X'.homOfLE_ι hl))).symm ≪≫
-      (FiniteLocallyFreeSheaf.pullbackComp (X'.homOfLE hl) (Scheme.Opens.ι I.support.compl)).symm
-    have hn := c.hom.naturality ((pullbackTop h hc).obj E).globalIso.hom
-    dsimp only [Functor.comp_map] at hn
-    simp only [← iso_hom, Functor.comp_obj, Iso.refl_hom]
-    -- The inserter identity is on the underlying sheaf of the pole-free pullback.
-    erw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
-      Category.id_comp, Category.comp_id]
-    rw [enlarge_obj_iso, enlargeIso_hom, pullback_top_iso_hom, ← Category.assoc]
-    -- Both pullbacks have the same underlying sheaf by definition.
-    erw [← hn,
-      Category.assoc, Iso.hom_inv_id_app, Category.comp_id, iso_eq_mapIso_globalIso,
-      Functor.mapIso_hom]
-    )) fun f ↦ hom_ext <| by
-      simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
-        ObjectProperty.isoMk, ObjectProperty.homMk_hom, Inserter.mkIso, Iso.refl_hom,
-        Functor.comp_map, enlarge_map_hom, pullback_map_hom, pullbackTop_map_hom]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
-
-
-@[simp] lemma pullbackTopIso_hom_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
-    (hc : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
-    ((pullbackTopIso h hc).hom.app E).hom.hom = 𝟙 ((pullbackTop h hc).obj E).sheaf := (rfl)
-
-@[simp] lemma pullbackTopIso_inv_app_hom_hom {X' : Scheme.{u}} {σ' : X' ⟶ X'} (h : X' ⟶ X)
-    (hc : h ≫ σ = σ' ≫ h) (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
-    ((pullbackTopIso h hc).inv.app E).hom.hom = 𝟙 ((pullbackTop h hc).obj E).sheaf := (rfl)
 
 end Top
 

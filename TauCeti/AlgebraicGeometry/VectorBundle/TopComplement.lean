@@ -18,15 +18,6 @@ open CategoryTheory AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
-/-- Two successive pullbacks recover the original sheaf when the maps compose to the identity. -/
-def pullbackCompIsoId {X Y : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 X) :
-    pullback g ⋙ pullback f ≅ 𝟭 _ :=
-  pullbackComp f g ≪≫ eqToIso (congrArg (fun k ↦ pullback k) h) ≪≫ pullbackId X
-
-end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
 namespace AlgebraicGeometry.Scheme
 
 open TauCeti.AlgebraicGeometry
