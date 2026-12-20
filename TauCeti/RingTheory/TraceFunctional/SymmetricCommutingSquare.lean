@@ -122,10 +122,12 @@ include h₀ h₁ hB hτ hA in
 a tracial `τ` with nondegenerate trace pairing on `A` and on the members of the square, with `A₀`
 semisimple, `A` is spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁` exactly when it is
 spanned by the products `a * b`. -/
-theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm [FiniteDimensional K A₀]
-    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ) :
-    toSubmodule B₀ * toSubmodule A₁ = ⊤ ↔ toSubmodule A₁ * toSubmodule B₀ = ⊤ :=
-  ⟨h.toSubmodule_mul_toSubmodule_eq_top h₀ h₁ hB hτ hA hAB,
+theorem IsCommutingSquare.toSubmodule_mul_toSubmodule_eq_top_comm (hAB : A₀ ≤ B₀)
+    (h : IsCommutingSquare A₀ A₁ B₀ τ) :
+    toSubmodule B₀ * toSubmodule A₁ = ⊤ ↔ toSubmodule A₁ * toSubmodule B₀ = ⊤ := by
+  have : FiniteDimensional K A₀ :=
+    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  exact ⟨h.toSubmodule_mul_toSubmodule_eq_top h₀ h₁ hB hτ hA hAB,
     (h.symm h₀ h₁ hB hτ hAB).toSubmodule_mul_toSubmodule_eq_top h₀ hB h₁ hτ hA (h.le h₀)⟩
 
 include h₀ h₁ hB hτ hA in
@@ -156,11 +158,12 @@ include h₀ h₁ hB hτ hA in
 semisimple and `A` spanned by the products `b * a` with `b ∈ B₀` and `a ∈ A₁`, the restriction of
 `τ` to `A₁` is a Markov trace with parameter `c` for `A₀ ⊆ A₁` exactly when `τ` is a Markov trace
 with parameter `c` for `B₀ ⊆ A`. -/
-theorem IsCommutingSquare.isMarkovTrace_horizontal_iff [FiniteDimensional K A₀]
-    (hAB : A₀ ≤ B₀) (h : IsCommutingSquare A₀ A₁ B₀ τ)
-    (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
-    (A₀.comap A₁.val).IsMarkovTrace (τ ∘ₗ A₁.val.toLinearMap) c ↔ B₀.IsMarkovTrace τ c :=
-  (h.symm h₀ h₁ hB hτ hAB).isMarkovTrace_vertical_iff h₀ hB h₁ hτ hA (h.le h₀)
+theorem IsCommutingSquare.isMarkovTrace_horizontal_iff (hAB : A₀ ≤ B₀)
+    (h : IsCommutingSquare A₀ A₁ B₀ τ) (hspan : toSubmodule B₀ * toSubmodule A₁ = ⊤) {c : K} :
+    (A₀.comap A₁.val).IsMarkovTrace (τ ∘ₗ A₁.val.toLinearMap) c ↔ B₀.IsMarkovTrace τ c := by
+  have : FiniteDimensional K A₀ :=
+    Submodule.finiteDimensional_of_le (S₁ := toSubmodule A₀) (S₂ := toSubmodule B₀) hAB
+  exact (h.symm h₀ h₁ hB hτ hAB).isMarkovTrace_vertical_iff h₀ hB h₁ hτ hA (h.le h₀)
     ((h.toSubmodule_mul_toSubmodule_eq_top_comm h₀ h₁ hB hτ hA hAB).mp hspan)
 
 end Subalgebra
