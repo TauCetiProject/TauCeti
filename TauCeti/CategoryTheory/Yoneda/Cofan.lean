@@ -11,18 +11,18 @@ public import Mathlib.CategoryTheory.Yoneda
 /-!
 # Products of corepresentable functors
 
-For a family of functors `F i : C ⥤ Type w` indexed by a type `I`, the functor `piTypes F` sends
-an object `A` to the type `∀ i, (F i).obj A` of tuples of values. If each `F i` is corepresented
-by `X i`, then a tuple of values on `A` is a tuple of morphisms `X i ⟶ A`. A colimit cofan of the
-family `X` therefore corepresents `piTypes F`. The coproduct `∐ X` is the special case of the
-coproduct cofan. For a constant family, `piTypes` is the functor of `I`-indexed tuples of values
-of one functor.
+For a family of functors `F i : C ⥤ Type w` indexed by a type `I`, the functor `FunctorToTypes.pi F`
+sends an object `A` to the type `∀ i, (F i).obj A` of tuples of values. If each `F i` is
+corepresented by `X i`, then a tuple of values on `A` is a tuple of morphisms `X i ⟶ A`. A colimit
+cofan of the family `X` therefore corepresents `FunctorToTypes.pi F`. The coproduct `∐ X` is the
+special case of the coproduct cofan. For a constant family, `FunctorToTypes.pi` is the functor of
+`I`-indexed tuples of values of one functor.
 
 ## Main results
 
-* `CategoryTheory.Functor.piTypes`: the functor of tuples of values of a family of functors.
+* `CategoryTheory.FunctorToTypes.pi`: the functor of tuples of values of a family of functors.
 * `CategoryTheory.Functor.CorepresentableBy.cofan`: if each `F i` is corepresented by `X i` and
-  `c` is a colimit cofan of `X`, then `piTypes F` is corepresented by `c.pt`.
+  `c` is a colimit cofan of `X`, then `FunctorToTypes.pi F` is corepresented by `c.pt`.
 * `CategoryTheory.Functor.CorepresentableBy.cofan_homEquiv_apply`: the `i`-th entry of the tuple
   of a morphism `f : c.pt ⟶ A` is the value of `F i` classified by `c.inj i ≫ f`.
 * `CategoryTheory.Functor.CorepresentableBy.cofan_homEquiv_symm_apply`: the inverse is the
@@ -37,31 +37,31 @@ open CategoryTheory CategoryTheory.Limits
 
 universe w w' v u
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {I : Type w'}
 
 /-- The functor of tuples of values of a family of functors `F i`. -/
 -- Exposed so that later lemmas see the objects `∀ i, (F i).obj A` and the entrywise maps.
 @[expose, simps]
-def piTypes (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
+def FunctorToTypes.pi (F : I → C ⥤ Type w) : C ⥤ Type (max w w') where
   obj A := ∀ i, (F i).obj A
   map g := ↾fun x i => (F i).map g (x i)
 
-namespace CorepresentableBy
+namespace Functor.CorepresentableBy
 
 variable {F : I → C ⥤ Type w} {X : I → C} (e : ∀ i, (F i).CorepresentableBy (X i))
   (c : Cofan X) (hc : IsColimit c)
 
 /-- If each `F i` is corepresented by `X i` and `c` is a colimit cofan of `X`, then the functor
 of tuples of values of the `F i` is corepresented by the point of `c`. -/
-def cofan : (piTypes F).CorepresentableBy c.pt where
+def cofan : (FunctorToTypes.pi F).CorepresentableBy c.pt where
   homEquiv {A} :=
     { toFun f i := (e i).homEquiv (c.inj i ≫ f)
       invFun x := Cofan.IsColimit.desc hc fun i => (e i).homEquiv.symm (x i)
       left_inv f := Cofan.IsColimit.hom_ext hc _ _ fun i => by simp
       right_inv x := funext fun i => by simp }
-  -- The tuple `piTypes F` maps entrywise, and Lean unfolds this definitionally.
+  -- The tuple `FunctorToTypes.pi F` maps entrywise, and Lean unfolds this definitionally.
   homEquiv_comp g f := funext fun i =>
     (congrArg (e i).homEquiv (Category.assoc _ _ _).symm).trans
       ((e i).homEquiv_comp g (c.inj i ≫ f))
@@ -83,7 +83,7 @@ theorem cofan_homEquiv_symm_apply {A : C} (x : ∀ i, (F i).obj A) :
 
 /-- If each `F i` is corepresented by `X i` and `∐ X` exists, then the functor of tuples of
 values of the `F i` is corepresented by `∐ X`. -/
-noncomputable def coproduct [HasCoproduct X] : (piTypes F).CorepresentableBy (∐ X) :=
+noncomputable def coproduct [HasCoproduct X] : (FunctorToTypes.pi F).CorepresentableBy (∐ X) :=
   cofan e _ (coproductIsCoproduct X)
 
 /-- The `i`-th entry of the tuple of a morphism `f : ∐ X ⟶ A` is the value of `F i` that
@@ -106,6 +106,6 @@ theorem coproduct_homEquiv_symm_apply [HasCoproduct X] {A : C} (x : ∀ i, (F i)
   -- `Cofan.IsColimit.desc`. So the goal is the factorization of the `i`-th injection.
   exact Cofan.IsColimit.fac (coproductIsCoproduct X) _ i
 
-end CorepresentableBy
+end Functor.CorepresentableBy
 
-end CategoryTheory.Functor
+end CategoryTheory
