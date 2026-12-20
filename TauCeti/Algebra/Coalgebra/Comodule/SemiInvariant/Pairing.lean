@@ -93,12 +93,8 @@ theorem pairing_eq_pairing_range [Module.Flat R C]
     {P : FGComoduleCat.{u, v, v} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
     {V : FGComoduleCat.{u, v, v} R C} (hV : P V)
     (m : f.semiInvariants g V) (φ : f.semiInvariantFunctionals h V)
-    (hE : letI : Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ.val)) :=
-        Hom.range_finite _
-      P (FGComoduleCat.of (R := R) (C := C)
+    (hE : P (FGComoduleCat.of (R := R) (C := C)
       (Hom.range (matrixCoefficientHom (C := C) φ.val)))) :
-    letI : Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ.val)) :=
-      Hom.range_finite _
     Φ.pairing V hV m φ =
       Φ.pairing (FGComoduleCat.of (R := R) (C := C)
           (Hom.range (matrixCoefficientHom (C := C) φ.val)))
@@ -107,7 +103,51 @@ theorem pairing_eq_pairing_range [Module.Flat R C]
           Hom.map_mem_semiInvariants _ m.property⟩
         ⟨_, counit_comp_subtype_mem_semiInvariantFunctionals φ.property⟩ := by
   refine Eq.symm ((Φ.naturality hV _ _ m _).trans (congrArg _ (Subtype.ext ?_)))
-  exact LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom φ.val
+  exact counit_comp_subtype_comp_codRestrict_matrixCoefficientHom φ.val
+
+/-- A semi-invariant functional of a finite comodule gives a finite range in the universe of the
+source. Every pairing reached through that functional is computed on this common range. -/
+theorem exists_pairing_eq_pairing_shrink_range [Module.Flat R C]
+    {P : FGComoduleCat.{u, v, w} R C → Prop} (Φ : f.SemiInvariantPairing g h M P)
+    (hC : ∀ (U : FGComoduleCat.{u, v, w} R C) (i : Hom R C U C), Function.Injective i → P U)
+    (T : FGComoduleCat.{u, v, w} R C) (χ : f.semiInvariantFunctionals h T) :
+    ∃ (U : FGComoduleCat.{u, v, w} R C) (hU : P U) (q : Hom R C T U)
+      (ε : f.semiInvariantFunctionals h U),
+      (∀ x y : T, matrixCoefficient (R := R) (C := C) χ.val x =
+        matrixCoefficient (R := R) (C := C) χ.val y → q x = q y) ∧
+      ∀ (V : FGComoduleCat.{u, v, w} R C) (hV : P V) (i : Hom R C V T)
+        (m : f.semiInvariants g V) (φ : f.semiInvariantFunctionals h V),
+        χ.val ∘ₗ i.toLinearMap = φ.val →
+        Φ.pairing V hV m φ = Φ.pairing U hU
+          ⟨(q.comp i) m, Hom.map_mem_semiInvariants _ m.property⟩ ε := by
+  let E := Hom.range (matrixCoefficientHom (C := C) χ.val)
+  let r : Hom R C T E := (matrixCoefficientHom (C := C) χ.val).codRestrict _ (Hom.mem_range_self _)
+  have hr (v : T) : (r v : C) = matrixCoefficient (R := R) (C := C) χ.val v :=
+    (Hom.codRestrict_apply _ _ _ v).trans (matrixCoefficientHom_apply _ v)
+  have : Small.{w} E := small_subset (s := Set.range (matrixCoefficientHom (C := C) χ.val))
+    fun _ hx ↦ Hom.mem_range.mp hx
+  let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
+  let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
+  let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
+  have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
+    ((Subcomodule.subtype_injective E).comp (transportInvHom_injective (R := R) (C := C) e))
+  let q : Hom R C T U := (transportToHom (R := R) (C := C) e).comp r
+  let ε : f.semiInvariantFunctionals h U :=
+    ⟨_, Hom.comp_mem_semiInvariantFunctionals (transportInvHom (R := R) (C := C) e)
+      (counit_comp_subtype_mem_semiInvariantFunctionals χ.property)⟩
+  have hε : ε.val ∘ₗ q.toLinearMap = χ.val := by
+    simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
+      LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
+    exact counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) χ.val
+  refine ⟨U, hU, q, ε, ?_, ?_⟩
+  · intro x y hxy
+    have heq : r x = r y := Subtype.ext (by rw [hr, hr, hxy])
+    exact congrArg (transportToHom (R := R) (C := C) e) heq
+  · intro V hV i m φ hφ
+    have hpull : ε.val ∘ₗ (q.comp i).toLinearMap = φ.val := by
+      rw [Hom.comp_toLinearMap, ← LinearMap.comp_assoc, hε, hφ]
+    have hi := Φ.naturality hV hU (q.comp i) m ε
+    simpa only [hpull, Subtype.coe_eta] using hi.symm
 
 -- The product comodule on `M × N` is not a global instance, as in `Comodule.Product`.
 attribute [local instance] TauCeti.Comodule.Prod
@@ -133,39 +173,22 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   have hχ : χ ∈ f.semiInvariantFunctionals h VW := by
     have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-    simpa only [χ, LinearMap.coprod, prodFst_toLinearMap, prodSnd_toLinearMap] using hadd
-  let E := Hom.range (matrixCoefficientHom (C := C) χ)
-  let r : Hom R C VW E := (matrixCoefficientHom (C := C) χ).codRestrict _ (Hom.mem_range_self _)
-  have hr (v : VW) : (r v : C) = matrixCoefficient (R := R) (C := C) χ v :=
-    (Hom.codRestrict_apply _ _ _ v).trans (matrixCoefficientHom_apply _ v)
-  have : Small.{w} E := small_subset (s := Set.range (matrixCoefficientHom (C := C) χ))
-    fun _ hx ↦ Hom.mem_range.mp hx
-  let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
-  let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
-  have : Module.Finite R E := Hom.range_finite (matrixCoefficientHom (C := C) χ)
-  let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
-  have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
-    ((Subcomodule.subtype_injective E).comp (transportInvHom_injective (R := R) (C := C) e))
-  let q : Hom R C VW U := (transportToHom (R := R) (C := C) e).comp r
-  let ε : f.semiInvariantFunctionals h U :=
-    ⟨_, Hom.comp_mem_semiInvariantFunctionals (transportInvHom (R := R) (C := C) e)
-      (counit_comp_subtype_mem_semiInvariantFunctionals hχ)⟩
-  have hε : ε.val ∘ₗ q.toLinearMap = χ := by
-    simp only [ε, q, Hom.comp_toLinearMap, transportInvHom_toLinearMap, transportToHom_toLinearMap,
-      LinearMap.comp_assoc, LinearEquiv.symm_comp_assoc]
-    exact LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom (C := C) χ
-  have hqi : ε.val ∘ₗ (q.comp i).toLinearMap = φ.val := by
-    rw [Hom.comp_toLinearMap, ← LinearMap.comp_assoc, hε, hχi]
-  have hqj : ε.val ∘ₗ (q.comp j).toLinearMap = ψ.val := by
-    rw [Hom.comp_toLinearMap, ← LinearMap.comp_assoc, hε, hχj]
-  have hrij : r (i m) = r (j n) := Subtype.ext (by
-    rw [hr, hr, matrixCoefficient_map, matrixCoefficient_map, hχi, hχj, hc])
-  have hqij : (q.comp i) m = (q.comp j) n :=
-    congrArg (transportToHom (R := R) (C := C) e) hrij
-  have hi := Φ.naturality hV hU (q.comp i) m ε
-  have hj := Φ.naturality hW hU (q.comp j) n ε
-  simp only [hqi, hqj, Subtype.coe_eta] at hi hj
-  exact hi.symm.trans ((congrArg (fun x ↦ Φ.pairing U hU x ε) (Subtype.ext hqij)).trans hj)
+    have hsum : χ = φ.val ∘ₗ (prodFst : Hom R C VW V).toLinearMap +
+        ψ.val ∘ₗ (prodSnd : Hom R C VW W).toLinearMap := by
+      apply LinearMap.ext
+      rintro ⟨x, y⟩
+      simp only [χ, prodFst_toLinearMap, prodSnd_toLinearMap, LinearMap.add_apply,
+        LinearMap.comp_apply]
+      exact LinearMap.coprod_apply φ.val ψ.val (x, y)
+    rw [hsum]
+    exact hadd
+  obtain ⟨U, hU, q, ε, hq, hp⟩ := Φ.exists_pairing_eq_pairing_shrink_range hC VW ⟨χ, hχ⟩
+  have hqij : (q.comp i) m = (q.comp j) n := by
+    apply hq
+    simp only [Hom.coe_toLinearMap]
+    rw [matrixCoefficient_map, matrixCoefficient_map, hχi, hχj, hc]
+  rw [hp V hV i m φ hχi, hp W hW j n ψ hχj]
+  exact congrArg (fun x ↦ Φ.pairing U hU x ε) (Subtype.ext hqij)
 
 /-- **A natural pairing vanishes when the matrix coefficient is zero**, for flat `C`. -/
 theorem pairing_eq_zero_of_matrixCoefficient_eq_zero [Module.Flat R C]

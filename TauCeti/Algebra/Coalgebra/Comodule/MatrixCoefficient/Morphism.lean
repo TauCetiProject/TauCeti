@@ -91,22 +91,22 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
   (rfl)
 
 /-- The counit recovers the functional from its matrix coefficient morphism. -/
-theorem counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V] [Module R V]
+theorem _root_.LinearMap.counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V] [Module R V]
     [Comodule R C V] (φ : Module.Dual R V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
   ext m
-  change Coalgebra.counit (R := R) (A := C) (matrixCoefficientHom (C := C) φ m) = φ m
-  rw [matrixCoefficientHom_apply, counit_matrixCoefficient]
+  rw [LinearMap.comp_apply, Hom.coe_toLinearMap, matrixCoefficientHom_apply,
+    counit_matrixCoefficient]
 
 /-- The counit on the range of a matrix coefficient morphism pulls back to its functional. -/
-theorem _root_.LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
+theorem counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
     [AddCommMonoid V] [Module R V] [Comodule R C V] [Module.Flat R C] (φ : Module.Dual R V) :
     Coalgebra.counit (R := R) (A := C) ∘ₗ
         (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∘ₗ
           ((matrixCoefficientHom (C := C) φ).codRestrict _ (Hom.mem_range_self _)).toLinearMap =
       φ := by
   rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict]
-  exact counit_comp_matrixCoefficientHom φ
+  exact LinearMap.counit_comp_matrixCoefficientHom φ
 
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]
@@ -184,7 +184,7 @@ theorem counit_baseChange_matrixCoefficientHom (φ : Module.Dual R M)
           (matrixCoefficientHom (C := C) φ).toLinearMap).baseChange A) z) := by
       simp only [LinearMap.baseChange_comp, LinearMap.coe_comp, Function.comp_apply]
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
-        (LinearMap.baseChange A φ z) := by rw [counit_comp_matrixCoefficientHom]
+        (LinearMap.baseChange A φ z) := by rw [LinearMap.counit_comp_matrixCoefficientHom]
     _ = φ.baseChange A z := by
       simp only [Module.Dual.baseChange, LinearMap.compRight_apply,
         LinearMap.baseChangeHom_apply, LinearMap.coe_comp, Function.comp_apply,
