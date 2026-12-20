@@ -17,8 +17,8 @@ The algebraic normalized trace to cyclotomic level `n` satisfies Tate's uniform 
 so it extends to the completed tower as `padicCyclotomicField.normalizedTraceCompletionToLevel`.
 The normalized trace fixes the finite level, and the algebraic trace-zero subspace embeds
 isometrically and densely into its completed kernel. These maps specialize the general
-bounded normalized trace between intermediate fields and its kernel embedding. The completed trace is invariant under
-cyclotomic automorphisms fixing the compatible root at level `n`.
+bounded normalized trace between intermediate fields and its kernel embedding. The completed trace
+is invariant under cyclotomic automorphisms fixing the compatible root at level `n`.
 
 ## References
 
