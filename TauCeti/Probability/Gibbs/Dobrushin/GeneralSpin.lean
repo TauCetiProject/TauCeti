@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dobrushin.Basic
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Dobrushin's uniqueness theorem over a general spin space
@@ -38,11 +35,6 @@ measures `μ, ν`, so that they agree on cylinder events.
 * `Specification.siteOscillation_integral_kernel_singleton_le_of_measurable`: integrating a
   bounded measurable `h` against `γ_{{i}}` gives oscillations `δ_j ≤ δ_j(h) + c_{ij} δ_i(h)`, and
   `0` at `i`.
-* `Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`: for a uniformly
-  quasilocal specification, integrating a bounded measurable quasilocal function against a kernel
-  gives a quasilocal function of the boundary condition.
-* `IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation`: for quasilocal `h`,
-  `|h ω - h ω'| ≤ ∑_j δ_j(h)`.
 * `Specification.gibbsSet_subsingleton_of_dobrushin`: Dobrushin's uniqueness theorem.
 
 ## References
@@ -72,50 +64,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Γ I S : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace S]
-
-section Oscillation
-
-/-- **Oscillation bound for quasilocal functions.** For a function `h` on the full shift that is
-quasilocal, `|h ω - h ω'| ≤ ∑_j δ_j(h)`: up to `ε`, `h ω'` is the value of `h` at the
-configuration equal to `ω'` on a large finite set and to `ω` elsewhere. -/
-theorem IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation
-    {h : (⊤ : Subshift Γ I S) → ℝ} (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
-    (ω ω' : (⊤ : Subshift Γ I S)) :
-    ENNReal.ofReal |h ω - h ω'| ≤ ∑' j, siteOscillation h j := by
-  classical
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hh ε hε
-  set z : (⊤ : Subshift Γ I S) := ⟨Δ.piecewise ω'.val ω.val, Subshift.mem_top _⟩
-  have hz : |h z - h ω'| ≤ ε := hΔ z.val ω'.val fun i hi ↦ Δ.piecewise_eq_of_mem _ _ hi
-  calc ENNReal.ofReal |h ω - h ω'|
-      ≤ ENNReal.ofReal |h ω - h z| + ENNReal.ofReal |h z - h ω'| := by
-        rw [← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
-        exact ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
-    _ ≤ (∑' j, siteOscillation h j) + ε := by
-        refine add_le_add ((ofReal_abs_sub_piecewise_le_sum_siteOscillation h ω ω' Δ).trans
-          (sum_le_tsum Δ)) ?_
-        simpa using ENNReal.ofReal_le_ofReal hz
-
-/-- **Comparison of two laws.** For probability measures `μ, ν` on the full shift and a
-measurable quasilocal function `h`, `|∫ h dμ - ∫ h dν| ≤ ∑_j δ_j(h)`. -/
-theorem IsQuasilocalFun.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation
-    [MeasurableSpace S] {h : (⊤ : Subshift Γ I S) → ℝ}
-    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
-    (μ ν : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hm : Measurable h) :
-    ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ∑' j, siteOscillation h j := by
-  set T := ∑' j, siteOscillation h j
-  rcases eq_or_ne T ⊤ with hT | hT
-  · simp [hT]
-  have hle (ω ω' : (⊤ : Subshift Γ I S)) : h ω - h ω' ≤ T.toReal :=
-    (le_abs_self _).trans <| (ENNReal.ofReal_le_iff_le_toReal hT).1 <|
-      hh.ofReal_abs_sub_le_tsum_siteOscillation ω ω'
-  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le
-    (μ := μ) (ν := ν) (by simp) hm hle
-  refine (ENNReal.ofReal_le_iff_le_toReal hT).2 (hb.trans ?_)
-  exact mul_le_of_le_one_right ENNReal.toReal_nonneg tvDist_div_two_le_one
-
-end Oscillation
 
 variable [MeasurableSpace S]
 
@@ -176,62 +124,6 @@ theorem siteOscillation_integral_kernel_singleton_le_of_measurable [DecidableEq 
       (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [v, Function.update_of_ne hk]))
 
 variable {γ}
-
-/-- **Quasilocality is preserved by the kernels.** For a uniformly quasilocal specification on
-the full shift, integrating a bounded measurable quasilocal function against `γ_Λ` gives a
-quasilocal function of the boundary condition: up to `ε`, the function is a combination of
-indicators of cylinder events, whose masses are quasilocal. -/
-theorem IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel (hγ : γ.IsUniformlyQuasilocal)
-    (Λ : Finset I) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) {C : ℝ}
-    (hC : ∀ ω, |h ω| ≤ C) (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
-    IsQuasilocalFun fun ω : I → S ↦ ∫ η, h η ∂γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ := by
-  rcases isEmpty_or_nonempty (I → S) with hI | ⟨⟨ζ⟩⟩
-  · exact isQuasilocalFun_iff.2 fun ε _ ↦ ⟨∅, fun ω ↦ isEmptyElim ω⟩
-  classical
-  have hC' (ω : (⊤ : Subshift Γ I S)) : ‖h ω‖ ≤ C := (Real.norm_eq_abs _).trans_le (hC ω)
-  refine IsQuasilocalFun.of_forall_exists_abs_sub_le fun ε hε ↦ ?_
-  -- `h` is within `ε / 2` of `G` of the spins in a finite set `Δ`, and `G` of a simple `a`.
-  obtain ⟨Δ, hΔ⟩ := hh.exists_abs_sub_updateFinset_le ζ (half_pos hε)
-  set G : (Δ → S) → ℝ := fun x ↦ h ⟨Function.updateFinset ζ Δ x, Subshift.mem_top _⟩
-  have hG : Measurable G := hm.comp measurable_updateFinset.subtype_mk
-  set C' := max C 0
-  have h0 : (0 : ℝ) ∈ Icc (-C') C' := ⟨by simp [C'], le_max_right C 0⟩
-  have hGC (x : Δ → S) : G x ∈ closure (Icc (-C') C') :=
-    subset_closure (abs_le.1 ((hC _).trans (le_max_left C 0)))
-  obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 (SimpleFunc.tendstoUniformly_approxOn hG h0
-    isCompact_Icc.totallyBounded hGC) (ε / 2) (half_pos hε)).exists
-  set a := SimpleFunc.approxOn G hG (Icc (-C') C') 0 h0 n
-  have hr : Measurable fun η : (⊤ : Subshift Γ I S) ↦ Δ.restrict η.val :=
-    (Finset.measurable_restrict Δ).comp measurable_subtypeVal
-  refine ⟨fun ω ↦ ∑ x ∈ a.range, x * (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩
-      ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) Δ (a ⁻¹' {x}))).toReal,
-    isQuasilocalFun_finsetSum _ fun x _ ↦
-      (isUniformlyQuasilocal_iff.1 hγ Λ Δ _ (a.measurableSet_fiber x)).const_mul x,
-    fun ω ↦ ?_⟩
-  -- The combination is the integral of `a` of the spins in `Δ`.
-  have hsum : ∫ η, a (Δ.restrict η.val) ∂γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ =
-      ∑ x ∈ a.range, x * (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩
-        ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) Δ (a ⁻¹' {x}))).toReal := by
-    rw [← integral_map hr.aemeasurable a.measurable.aestronglyMeasurable,
-      ← a.integral_eq_integral (a.integrable_of_isFiniteMeasure), SimpleFunc.integral_eq]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    rw [smul_eq_mul, mul_comm, measureReal_def, Measure.map_apply hr (a.measurableSet_fiber x)]
-    -- A cylinder is the preimage under restriction, composed here with subtype inclusion.
-    rfl
-  have hclose (η : (⊤ : Subshift Γ I S)) : ‖h η - a (Δ.restrict η.val)‖ ≤ ε := by
-    have h₁ := hΔ η.val
-    have h₂ := (hn (Δ.restrict η.val)).le
-    rw [Real.dist_eq] at h₂
-    rw [Real.norm_eq_abs]
-    exact (abs_sub_le _ (G (Δ.restrict η.val)) _).trans (by linarith)
-  have ha : Integrable (fun η : (⊤ : Subshift Γ I S) ↦ a (Δ.restrict η.val))
-      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩) :=
-    a.integrable_of_isFiniteMeasure.comp_measurable hr
-  beta_reduce
-  rw [← hsum, ← integral_sub (.of_bound hm.aestronglyMeasurable C (ae_of_all _ hC')) ha,
-    ← Real.norm_eq_abs]
-  simpa using norm_integral_le_of_norm_le_const
-    (μ := γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩) (ae_of_all _ hclose)
 
 /-- **One sweep of single-site kernels.** Let `α` bound every row sum `∑_j c_{ij}`. For a uniformly
 quasilocal specification on the full shift, a measurable quasilocal `h` bounded by `C`, weights
@@ -341,7 +233,8 @@ private theorem IsUniformlyQuasilocal.integral_eq_of_dobrushin (hγ : γ.IsUnifo
     induction n with
     | zero =>
       intro h hm _ hh _
-      simpa using hh.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν hm
+      simpa using hh.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation μ ν
+        hm.aestronglyMeasurable hm.aestronglyMeasurable
     | succ n ih =>
       intro h hm hC hh hT
       set T := ∑' j, siteOscillation h j

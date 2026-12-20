@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Data.Finset.Update
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.MarkovRandomField.Brook
 import Mathlib.MeasureTheory.Function.FactorsThrough
@@ -74,6 +75,10 @@ spin space a uniformly quasilocal specification is quasilocal
 space the two notions agree (`TauCeti.Specification.isUniformlyQuasilocal_iff_isQuasilocal`), by
 compactness of the configuration space. This is Georgii's quasilocality of a specification,
 Definition (2.23), read on cylinder events.
+Uniformly quasilocal kernels preserve bounded measurable quasilocal functions
+(`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`), adapting
+`isUniformlyLocal_siteMean` from B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+`MSSS/Lattice/Gibbs/Dobrushin.lean`.
 Reweighting a Gibbs measure by a density measurable for every exterior σ-algebra, such as a
 tail-measurable density, gives a Gibbs measure (`TauCeti.Specification.IsGibbs.withDensity`);
 this is the step of the face property of invariant Gibbs measures that involves the
@@ -743,6 +748,62 @@ theorem isUniformlyQuasilocal_iff :
       IsQuasilocalFun fun ω : I → S ↦
         (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t)).toReal :=
   Iff.rfl
+
+/-- **Quasilocality is preserved by the kernels.** For a uniformly quasilocal specification on
+the full shift, integrating a bounded measurable quasilocal function against `γ_Λ` gives a
+quasilocal function of the boundary condition: up to `ε`, the function is a combination of
+indicators of cylinder events, whose masses are quasilocal. -/
+theorem IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel (hγ : γ.IsUniformlyQuasilocal)
+    (Λ : Finset I) {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) {C : ℝ}
+    (hC : ∀ ω, |h ω| ≤ C) (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩) :
+    IsQuasilocalFun fun ω : I → S ↦ ∫ η, h η ∂γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ := by
+  rcases isEmpty_or_nonempty (I → S) with hI | ⟨⟨ζ⟩⟩
+  · exact isQuasilocalFun_iff.2 fun ε _ ↦ ⟨∅, fun ω ↦ isEmptyElim ω⟩
+  classical
+  have hC' (ω : (⊤ : Subshift Γ I S)) : ‖h ω‖ ≤ C := (Real.norm_eq_abs _).trans_le (hC ω)
+  refine IsQuasilocalFun.of_forall_exists_abs_sub_le fun ε hε ↦ ?_
+  -- `h` is within `ε / 2` of `G` of the spins in a finite set `Δ`, and `G` of a simple `a`.
+  obtain ⟨Δ, hΔ⟩ := hh.exists_abs_sub_updateFinset_le ζ (half_pos hε)
+  set G : (Δ → S) → ℝ := fun x ↦ h ⟨Function.updateFinset ζ Δ x, Subshift.mem_top _⟩
+  have hG : Measurable G := hm.comp measurable_updateFinset.subtype_mk
+  set C' := max C 0
+  have h0 : (0 : ℝ) ∈ Icc (-C') C' := ⟨by simp [C'], le_max_right C 0⟩
+  have hGC (x : Δ → S) : G x ∈ closure (Icc (-C') C') :=
+    subset_closure (abs_le.1 ((hC _).trans (le_max_left C 0)))
+  obtain ⟨n, hn⟩ := (Metric.tendstoUniformly_iff.1 (SimpleFunc.tendstoUniformly_approxOn hG h0
+    isCompact_Icc.totallyBounded hGC) (ε / 2) (half_pos hε)).exists
+  set a := SimpleFunc.approxOn G hG (Icc (-C') C') 0 h0 n
+  have hr : Measurable fun η : (⊤ : Subshift Γ I S) ↦ Δ.restrict η.val :=
+    (Finset.measurable_restrict Δ).comp measurable_subtypeVal
+  refine ⟨fun ω ↦ ∑ x ∈ a.range, x * (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩
+      ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) Δ (a ⁻¹' {x}))).toReal,
+    isQuasilocalFun_finsetSum _ fun x _ ↦
+      (isUniformlyQuasilocal_iff.1 hγ Λ Δ _ (a.measurableSet_fiber x)).const_mul x,
+    fun ω ↦ ?_⟩
+  -- The combination is the integral of `a` of the spins in `Δ`.
+  have hsum : ∫ η, a (Δ.restrict η.val) ∂γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩ =
+      ∑ x ∈ a.range, x * (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩
+        ((↑) ⁻¹' cylinder (α := fun _ : I ↦ S) Δ (a ⁻¹' {x}))).toReal := by
+    rw [← integral_map hr.aemeasurable a.measurable.aestronglyMeasurable,
+      ← a.integral_eq_integral (a.integrable_of_isFiniteMeasure), SimpleFunc.integral_eq]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [smul_eq_mul, mul_comm, measureReal_def, Measure.map_apply hr (a.measurableSet_fiber x)]
+    -- A cylinder is the preimage under restriction, composed here with subtype inclusion.
+    rfl
+  have hclose (η : (⊤ : Subshift Γ I S)) : ‖h η - a (Δ.restrict η.val)‖ ≤ ε := by
+    have h₁ := hΔ η.val
+    have h₂ := (hn (Δ.restrict η.val)).le
+    rw [Real.dist_eq] at h₂
+    rw [Real.norm_eq_abs]
+    exact (abs_sub_le _ (G (Δ.restrict η.val)) _).trans (by linarith)
+  have ha : Integrable (fun η : (⊤ : Subshift Γ I S) ↦ a (Δ.restrict η.val))
+      (γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩) :=
+    a.integrable_of_isFiniteMeasure.comp_measurable hr
+  beta_reduce
+  rw [← hsum, ← integral_sub (.of_bound hm.aestronglyMeasurable C (ae_of_all _ hC')) ha,
+    ← Real.norm_eq_abs]
+  simpa using norm_integral_le_of_norm_le_const
+    (μ := γ.kernel Λ ⟨ω, Subshift.mem_top ω⟩) (ae_of_all _ hclose)
 
 /-- Over a discrete spin space, a uniformly quasilocal specification on the full shift is
 quasilocal: each quasilocal mass `γ_Λ(C | ω)` is continuous in `ω`. -/

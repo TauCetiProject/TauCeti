@@ -33,12 +33,19 @@ only at `j`. These estimates are used in `TauCeti.Probability.Gibbs.Dobrushin.Ge
   `F` changes `h` by at most `∑_{j ∈ F} δ_j(h)`.
 * `ofReal_abs_sub_le_tsum_siteOscillation`: for continuous `h`, the total oscillation bounds
   `|h ω - h ω'|`.
+* `IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation` and
+  `IsQuasilocalFun.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation`: for quasilocal
+  functions, total oscillation bounds differences of values and of expectations.
 
 ## References
 
 * S. Friedli and Y. Velenik, *Statistical Mechanics of Lattice Systems*, Cambridge University
   Press, 2017, Theorem 6.31.
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, de Gruyter, 2nd ed., 2011, Theorem 8.7.
+
+The quasilocal oscillation estimate is adapted from B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
+(`abs_sub_le_tsum_siteOscillation`).
 -/
 
 public section
@@ -146,6 +153,47 @@ theorem tsum_siteOscillation_indicator_preimage_cylinder_le (s : Finset I) (t : 
     (Set.indicator_of_mem (s := (s : Set I)) hj _)).trans_eq ?_
   simp
 
+/-- **Oscillation bound for quasilocal functions.** For a function `h` on the full shift that is
+quasilocal, `|h ω - h ω'| ≤ ∑_j δ_j(h)`: up to `ε`, `h ω'` is the value of `h` at the
+configuration equal to `ω'` on a large finite set and to `ω` elsewhere. -/
+theorem IsQuasilocalFun.ofReal_abs_sub_le_tsum_siteOscillation
+    {h : (⊤ : Subshift Γ I S) → ℝ} (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
+    (ω ω' : (⊤ : Subshift Γ I S)) :
+    ENNReal.ofReal |h ω - h ω'| ≤ ∑' j, siteOscillation h j := by
+  classical
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  obtain ⟨Δ, hΔ⟩ := isQuasilocalFun_iff.1 hh ε hε
+  set z : (⊤ : Subshift Γ I S) := ⟨Δ.piecewise ω'.val ω.val, Subshift.mem_top _⟩
+  have hz : |h z - h ω'| ≤ ε := hΔ z.val ω'.val fun i hi ↦ Δ.piecewise_eq_of_mem _ _ hi
+  calc ENNReal.ofReal |h ω - h ω'|
+      ≤ ENNReal.ofReal |h ω - h z| + ENNReal.ofReal |h z - h ω'| := by
+        rw [← ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal (abs_sub_le _ _ _)
+    _ ≤ (∑' j, siteOscillation h j) + ε := by
+        refine add_le_add ((ofReal_abs_sub_piecewise_le_sum_siteOscillation h ω ω' Δ).trans
+          (sum_le_tsum Δ)) ?_
+        simpa using ENNReal.ofReal_le_ofReal hz
+
+/-- **Comparison of two laws.** For probability measures `μ, ν` on the full shift and a
+quasilocal function `h` almost everywhere strongly measurable for both laws,
+`|∫ h dμ - ∫ h dν| ≤ ∑_j δ_j(h)`. -/
+theorem IsQuasilocalFun.ofReal_abs_integral_sub_integral_le_tsum_siteOscillation
+    [MeasurableSpace S] {h : (⊤ : Subshift Γ I S) → ℝ}
+    (hh : IsQuasilocalFun fun ω ↦ h ⟨ω, Subshift.mem_top ω⟩)
+    (μ ν : Measure (⊤ : Subshift Γ I S)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hmμ : AEStronglyMeasurable h μ) (hmν : AEStronglyMeasurable h ν) :
+    ENNReal.ofReal |∫ ω, h ω ∂μ - ∫ ω, h ω ∂ν| ≤ ∑' j, siteOscillation h j := by
+  set T := ∑' j, siteOscillation h j
+  rcases eq_or_ne T ⊤ with hT | hT
+  · simp [hT]
+  have hle (ω ω' : (⊤ : Subshift Γ I S)) : h ω - h ω' ≤ T.toReal :=
+    (le_abs_self _).trans <| (ENNReal.ofReal_le_iff_le_toReal hT).1 <|
+      hh.ofReal_abs_sub_le_tsum_siteOscillation ω ω'
+  have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le
+    (μ := μ) (ν := ν) (by simp) hmμ hmν hle
+  refine (ENNReal.ofReal_le_iff_le_toReal hT).2 (hb.trans ?_)
+  exact mul_le_of_le_one_right ENNReal.toReal_nonneg tvDist_div_two_le_one
+
 end Oscillation
 
 variable [MeasurableSpace S]
@@ -238,7 +286,8 @@ theorem ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul {X : Subshift Γ 
       (γ.kernel {i} ω' {x | x.val i ∈ A}).toReal)]
   have hD0 : 0 ≤ D := by simpa using hD (ω.val i) (ω.val i)
   have hb := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le (μ := p) (ν := q)
-    (by simp [p, q, Measure.map_apply hev .univ]) hg hD
+    (by simp [p, q, Measure.map_apply hev .univ])
+    hg.aestronglyMeasurable hg.aestronglyMeasurable hD
   rw [integral_map hev.aemeasurable hg.aestronglyMeasurable,
     integral_map hev.aemeasurable hg.aestronglyMeasurable] at hb
   calc ENNReal.ofReal |∫ η, g (η.val i) ∂γ.kernel {i} ω - ∫ η, g (η.val i) ∂γ.kernel {i} ω'|

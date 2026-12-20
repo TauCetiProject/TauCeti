@@ -116,10 +116,12 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb
     _ = (b - a) * (tvDist μ ν / 2) := by ring
 
-/-- For a measurable function whose values differ by at most `c`, the integrals against
-measures of equal finite mass differ by at most `c` times half their total variation distance. -/
+/-- If a function is almost everywhere strongly measurable for both measures and its values
+differ by at most `c`, its integrals against measures of equal finite mass differ by at most
+`c` times half their total variation distance. -/
 theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasure μ]
-    (h : μ univ = ν univ) {g : α → ℝ} (hg : Measurable g) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
+    (h : μ univ = ν univ) {g : α → ℝ} (hgμ : AEStronglyMeasurable g μ)
+    (hgν : AEStronglyMeasurable g ν) {c : ℝ} (hc : ∀ x y, g x - g y ≤ c) :
     |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
   rcases isEmpty_or_nonempty α with hα | hα
   · simp [Subsingleton.elim μ 0, Subsingleton.elim ν 0]
@@ -129,7 +131,7 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le [IsFiniteMeasu
   have hmem (x : α) : g x ∈ Icc (⨅ y, g y) ((⨅ y, g y) + c) :=
     ⟨ciInf_le hbdd x, sub_le_iff_le_add.mp (le_ciInf fun y ↦ by linarith [hc x y])⟩
   simpa only [add_sub_cancel_left] using abs_integral_sub_integral_le_mul_tvDist_div_two h
-    hg.aestronglyMeasurable hg.aestronglyMeasurable (.of_forall hmem) (.of_forall hmem)
+    hgμ hgν (.of_forall hmem) (.of_forall hmem)
 
 /-- **Total variation controls means of functions of bounded oscillation.** On a finite space
 with measurable singletons, if `|g x - g y| ≤ c` for all points, the integrals of `g` against a
@@ -138,7 +140,8 @@ by at most `c * (tvDist μ ν / 2)`. -/
 theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le [Finite α]
     [MeasurableSingletonClass α] [IsFiniteMeasure μ] (h : μ univ = ν univ) {g : α → ℝ} {c : ℝ}
     (hg : ∀ x y, |g x - g y| ≤ c) : |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) :=
-  abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le h Measurable.of_discrete
+  abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le h
+    Measurable.of_discrete.aestronglyMeasurable Measurable.of_discrete.aestronglyMeasurable
     fun x y ↦ (le_abs_self _).trans (hg x y)
 
 end MeasureTheory
