@@ -190,6 +190,11 @@ theorem subpath_zero (Λ : ω.LagrangianPath) (p q : I) : Λ.subpath p q 0 = Λ 
 theorem subpath_one (Λ : ω.LagrangianPath) (p q : I) : Λ.subpath p q 1 = Λ q :=
   congrArg Λ (Set.Icc.convexComb_one p q)
 
+/-- The restriction of a path to the whole interval is the path itself. -/
+@[simp]
+theorem subpath_zero_one (Λ : ω.LagrangianPath) : Λ.subpath 0 1 = Λ :=
+  ext fun t ↦ by simp [subpath_apply]
+
 /-- A **homotopy of paths of Lagrangian subspaces** from `Λ₀` to `Λ₁`, whose endpoints may move:
 a family `(s, t) ↦ F (s, t)` of the form `F (s, t) = Φ (s, t) L`, for a Lagrangian subspace `L`
 and a continuous family `Φ` of linear maps preserving `ω`, with `F (0, t) = Λ₀ t` and
@@ -263,6 +268,25 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensi
 
 namespace LagrangianPath
 
+omit [FiniteDimensional ℝ W] in
+/-- Conjugating a continuous family `Φ` of linear maps preserving `ω`, over any parameter space, by
+a symplectomorphism `e` gives a continuous family `Ψ = e ∘ Φ ∘ e⁻¹` of linear maps preserving `ω'`,
+which moves `e L` onto the images under `e` of the subspaces `Φ x L`. -/
+private theorem exists_conj_frame (L : Submodule ℝ V) {X : Type*} [TopologicalSpace X]
+    {Φ : X → V →L[ℝ] V} (hc : Continuous Φ) (hΦ : ∀ x u v, ω (Φ x u) (Φ x v) = ω u v)
+    (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism ω ω' e) :
+    ∃ Ψ : X → W →L[ℝ] W, Continuous Ψ ∧ (∀ x u v, ω' (Ψ x u) (Ψ x v) = ω' u v) ∧
+      ∀ x, (L.map (Φ x : V →ₗ[ℝ] V)).map (e : V →ₗ[ℝ] W) =
+        (L.map (e : V →ₗ[ℝ] W)).map (Ψ x : W →ₗ[ℝ] W) := by
+  let eC := e.toContinuousLinearEquiv
+  refine ⟨fun x ↦ (eC : V →L[ℝ] W).comp ((Φ x).comp (eC.symm : W →L[ℝ] V)),
+    continuous_const.clm_comp (hc.clm_comp continuous_const), fun x u v ↦ ?_, fun x ↦ ?_⟩
+  · simpa [eC, he.apply, hΦ] using he.symm.apply u v
+  · rw [← Submodule.map_comp, ← Submodule.map_comp]
+    congr 1
+    ext u
+    simp [eC]
+
 /-- The image of a path of Lagrangian subspaces under a linear symplectomorphism. -/
 def map (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism ω ω' e) :
     ω'.LagrangianPath where
@@ -270,15 +294,8 @@ def map (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism
   exists_frame := by
     obtain ⟨L, hL, Φ, hc, hΦ, h⟩ := Λ.exists_frame
     -- Conjugate the frame by `e`.
-    let eC := e.toContinuousLinearEquiv
-    refine ⟨L.map (e : V →ₗ[ℝ] W), he.isLagrangian_map_iff.2 hL,
-      fun t ↦ (eC : V →L[ℝ] W).comp ((Φ t).comp (eC.symm : W →L[ℝ] V)),
-      continuous_const.clm_comp (hc.clm_comp continuous_const), fun t u v ↦ ?_, fun t ↦ ?_⟩
-    · simpa [eC, he.apply, hΦ] using he.symm.apply u v
-    · rw [h t, ← Submodule.map_comp, ← Submodule.map_comp]
-      congr 1
-      ext u
-      simp [eC]
+    obtain ⟨Ψ, hΨc, hΨ, hmap⟩ := exists_conj_frame L hc hΦ e he
+    exact ⟨_, he.isLagrangian_map_iff.2 hL, Ψ, hΨc, hΨ, fun t ↦ by rw [h t, hmap]⟩
 
 omit [FiniteDimensional ℝ W] in
 @[simp]
@@ -299,16 +316,42 @@ theorem map_symm (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplect
     Λ.symm.map e he = (Λ.map e he).symm :=
   ext fun t ↦ by simp
 
+/-- A linear map of `V` preserving `ω` is injective, hence a linear automorphism of `V`. -/
+private def equivOfMapEq (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) : V ≃ₗ[ℝ] V :=
+  LinearEquiv.ofInjectiveEndo f
+    (ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hf u v).trans (one_mul _).symm)
+
+private theorem equivOfMapEq_apply (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) (u : V) :
+    equivOfMapEq f hf u = f u :=
+  (rfl)
+
+private theorem coe_equivOfMapEq (f : V →ₗ[ℝ] V) (hf : ∀ u v, ω (f u) (f v) = ω u v) :
+    (equivOfMapEq f hf : V →ₗ[ℝ] V) = f :=
+  LinearMap.ext (equivOfMapEq_apply f hf)
+
+/-- A linear map of `V` preserving `ω` is a linear symplectomorphism of `V`. -/
+private theorem isSymplectomorphism_equivOfMapEq (f : V →ₗ[ℝ] V)
+    (hf : ∀ u v, ω (f u) (f v) = ω u v) : IsSymplectomorphism ω ω (equivOfMapEq f hf) :=
+  isSymplectomorphism_iff.2 hf
+
 /-- Each subspace of a path of Lagrangian subspaces is Lagrangian. -/
 theorem isLagrangian (Λ : ω.LagrangianPath) (t : I) : ω.IsLagrangian (Λ t) := by
   obtain ⟨L, hL, Φ, -, hΦ, h⟩ := Λ.exists_frame
-  -- A linear map preserving `ω` is injective, hence a symplectomorphism of `V`.
-  have hinj : Function.Injective (Φ t) :=
-    ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hΦ t u v).trans (one_mul _).symm
-  let e := LinearEquiv.ofInjectiveEndo (Φ t : V →ₗ[ℝ] V) hinj
-  have he : IsSymplectomorphism ω ω e := isSymplectomorphism_iff.2 fun u v ↦ hΦ t u v
-  rw [h t]
-  exact he.isLagrangian_map_iff.2 hL
+  rw [h t, ← coe_equivOfMapEq (Φ t : V →ₗ[ℝ] V) (hΦ t)]
+  exact (isSymplectomorphism_equivOfMapEq _ (hΦ t)).isLagrangian_map_iff.2 hL
+
+/-- The restriction of a path to a single point is constant. -/
+@[simp]
+theorem subpath_self (Λ : ω.LagrangianPath) (p : I) :
+    Λ.subpath p p = const ω (Λ.isLagrangian p) :=
+  ext fun t ↦ by simp [subpath_apply]
+
+omit [FiniteDimensional ℝ W] in
+/-- Restricting commutes with moving a path by a linear symplectomorphism. -/
+@[simp]
+theorem map_subpath (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism ω ω' e)
+    (p q : I) : (Λ.subpath p q).map e he = (Λ.map e he).subpath p q :=
+  ext fun t ↦ by simp [subpath_apply]
 
 end LagrangianPath
 
@@ -316,8 +359,9 @@ end Map
 
 section Catenation
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V}
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ω : SymplecticForm V} {ω' : SymplecticForm W}
 
 namespace LagrangianPath
 
@@ -333,8 +377,7 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     obtain ⟨L₂, -, Φ₂, hc₂, hΦ₂, h₂⟩ := Λ₂.exists_frame
     -- `Φ₂ 0` is invertible, and `A = (Φ₂ 0)⁻¹ ∘ Φ₁ 1` preserves `ω` and maps `L₁` onto `L₂`, so
     -- the frames `Φ₁` of `Λ₁` and `Φ₂ ∘ A` of `Λ₂` with the common Lagrangian `L₁` join up.
-    let e := LinearEquiv.ofInjectiveEndo (Φ₂ 0 : V →ₗ[ℝ] V)
-      (ω.injective_of_map_eq_mul one_ne_zero fun u v ↦ (hΦ₂ 0 u v).trans (one_mul _).symm)
+    let e := equivOfMapEq (Φ₂ 0 : V →ₗ[ℝ] V) (hΦ₂ 0)
     let A : V →L[ℝ] V := LinearMap.toContinuousLinearMap (e.symm : V →ₗ[ℝ] V) ∘L Φ₁ 1
     have hAu (u : V) : Φ₂ 0 (A u) = Φ₁ 1 u := e.apply_symm_apply _
     have hA : Φ₁ 1 = Φ₂ 0 ∘L A := ContinuousLinearMap.ext fun u ↦ (hAu u).symm
@@ -343,7 +386,8 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     have hLA : L₁.map (A : V →ₗ[ℝ] V) = L₂ := by
       have hid : (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₂ 0 : V →ₗ[ℝ] V) = LinearMap.id :=
         LinearMap.ext e.symm_apply_apply
-      have hAl : (A : V →ₗ[ℝ] V) = (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₁ 1 : V →ₗ[ℝ] V) := rfl
+      have hAl : (A : V →ₗ[ℝ] V) = (e.symm : V →ₗ[ℝ] V) ∘ₗ (Φ₁ 1 : V →ₗ[ℝ] V) := by
+        simp only [A, ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap]
       rw [hAl, Submodule.map_comp, ← h₁, h, h₂, ← Submodule.map_comp, hid, Submodule.map_id]
     let P₁ : Path (Φ₁ 0) (Φ₁ 1) := ⟨⟨Φ₁, hc₁⟩, rfl, rfl⟩
     let P₂ : Path (Φ₂ 0 ∘L A) (Φ₂ 1 ∘L A) :=
@@ -354,9 +398,7 @@ def trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) : ω.Lagrang
     · exact (hΦ₂ _ (A u) (A v)).trans (hωA u v)
     · exact h₁ _
     · simp only [Path.cast_coe, P₂, Path.coe_mk_mk]
-      rw [h₂, ← hLA, ← Submodule.map_comp]
-      -- The linear map underlying `Φ₂ s ∘L A` is `Φ₂ s ∘ₗ A` (`ContinuousLinearMap.coe_comp`).
-      rfl
+      rw [h₂, ← hLA, ← Submodule.map_comp, ← ContinuousLinearMap.toLinearMap_comp]
 
 /-- The catenation is `Λ₁` at double speed on `[0, 1/2]` and `Λ₂` at double speed after. -/
 theorem trans_apply (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) (t : I) :
@@ -386,6 +428,35 @@ theorem trans_one (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) :
   · norm_num at ht
   · congr
     norm_num
+
+/-- Reversing a catenation catenates the reversed paths in the opposite order. -/
+@[simp]
+theorem trans_symm (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) :
+    (Λ₁.trans Λ₂ h).symm = Λ₂.symm.trans Λ₁.symm (by simp [h]) := by
+  refine ext fun t ↦ ?_
+  simp only [symm_apply, trans_apply]
+  split_ifs with h₁ h₂ h₂ <;> rw [unitInterval.coe_symm_eq] at h₁
+  · -- At `t = 1/2` both sides are the common point `Λ₁ 1 = Λ₂ 0`.
+    have ht : (t : ℝ) = 1 / 2 := by linarith
+    refine (congrArg Λ₁ (Subtype.ext ?_)).trans (h.trans (congrArg Λ₂ (Subtype.ext ?_))) <;>
+      norm_num [ht]
+  · refine congrArg Λ₁ (Subtype.ext ?_)
+    simp only [unitInterval.coe_symm_eq]
+    ring
+  · refine congrArg Λ₂ (Subtype.ext ?_)
+    simp only [unitInterval.coe_symm_eq]
+    ring
+  · exfalso
+    linarith
+
+/-- Catenating commutes with moving paths by a linear symplectomorphism. -/
+@[simp]
+theorem map_trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) (e : V ≃ₗ[ℝ] W)
+    (he : IsSymplectomorphism ω ω' e) :
+    (Λ₁.trans Λ₂ h).map e he = (Λ₁.map e he).trans (Λ₂.map e he) (by simp [h]) :=
+  ext fun t ↦ by
+    simp only [map_apply, trans_apply]
+    split_ifs <;> rfl
 
 end LagrangianPath
 
@@ -437,16 +508,10 @@ private theorem exists_continuous_realImage_eq_map {X : Type*} [TopologicalSpace
     ∃ γ : C(X, unitaryGroup n ℂ), ∀ x, (γ x : Matrix n n ℂ).realImage =
       (L.map (Φ x : V →ₗ[ℝ] V)).map (e : V →ₗ[ℝ] EuclideanSpace ℂ n) := by
   -- Conjugate the family by `e`.
-  let eC := e.toContinuousLinearEquiv
-  obtain ⟨γ, hγ⟩ := exists_continuous_realImage_eq_map_of_euclideanSpace
-    (he.isLagrangian_map_iff.2 hL)
-    (Φ := fun x ↦ (eC : V →L[ℝ] EuclideanSpace ℂ n).comp ((Φ x).comp (eC.symm : _ →L[ℝ] V)))
-    (by fun_prop) fun x u v ↦ by simpa [eC, he.apply, hΦ] using he.symm.apply u v
-  refine ⟨γ, fun x ↦ (hγ x).trans ?_⟩
-  rw [← Submodule.map_comp, ← Submodule.map_comp]
-  congr 1
-  ext u
-  simp [eC]
+  obtain ⟨Ψ, hΨc, hΨ, hmap⟩ := exists_conj_frame L hc hΦ e he
+  obtain ⟨γ, hγ⟩ :=
+    exists_continuous_realImage_eq_map_of_euclideanSpace (he.isLagrangian_map_iff.2 hL) hΨc hΨ
+  exact ⟨γ, fun x ↦ (hγ x).trans (hmap x).symm⟩
 
 /-- The images of the subspaces `Λ t` under a symplectomorphism `e` onto `ℂⁿ` are the images
 `γ t ℝⁿ` of `ℝⁿ` under a continuous family `γ` of unitary matrices. -/
