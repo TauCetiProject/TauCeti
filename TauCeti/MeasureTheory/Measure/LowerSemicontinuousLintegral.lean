@@ -35,6 +35,8 @@ the value `∞` is allowed on both sides.
 * `TauCeti.isClosed_setOfPred_lintegral_le_finiteMeasure` and
   `TauCeti.isClosed_setOfPred_lintegral_le_probabilityMeasure`: the sublevel sets of the pairing
   are closed.
+* `TauCeti.le_liminf_lintegral_of_tendsto_of_tendsto`: the `liminf` inequality when the integrand
+  is lower semicontinuous on a product and its parameter converges together with the measures.
 * `TauCeti.lintegral_le_of_tendsto_finiteMeasure`: an eventual upper bound on the integrals along
   a weakly convergent family bounds the integral against the limit.
 * `TauCeti.lowerSemicontinuousOn_lintegral_comp`: for `h` lower semicontinuous and `Φ` arbitrary,
@@ -252,5 +254,91 @@ theorem lowerSemicontinuousOn_lintegral_comp {W : Type*} [TopologicalSpace W] {h
     simpa only [ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using hCS μ hμ
 
 end Lusin
+
+end TauCeti
+
+namespace TauCeti
+
+/-- On a product, the `n`-th approximation `TauCeti.lscApprox` is `n`-Lipschitz in the first
+variable, uniformly in the second. -/
+theorem dist_lscApprox_prodMk_le {X Ω : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Ω]
+    (F : X × Ω → ℝ≥0∞) (n : ℕ) (x z : X) (y : Ω) :
+    dist (lscApprox F n (x, y)) (lscApprox F n (z, y)) ≤ n * dist x z := by
+  rw [lscApprox_apply, lscApprox_apply]
+  calc
+    _ ≤ dist (lscApproxAux F n (x, y)) (lscApproxAux F n (z, y)) := by
+      simpa using Real.lipschitzWith_toNNReal.dist_le_mul
+        (lscApproxAux F n (x, y)) (lscApproxAux F n (z, y))
+    _ ≤ n * dist (x, y) (z, y) := (lipschitzWith_lscApproxAux F n).dist_le_mul _ _
+    _ = _ := by simp
+
+/-- Monotone convergence for the sections of a lower semicontinuous function on a product: the
+integral of `F (x, ·)` is the supremum of the integrals of the sections of its approximations
+`TauCeti.lscApprox F n`. -/
+theorem lintegral_prodMk_eq_iSup_lintegral_lscApprox {X Ω : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {F : X × Ω → ℝ≥0∞}
+    (hF : LowerSemicontinuous F) (x : X) (μ : Measure Ω) :
+    ∫⁻ y, F (x, y) ∂μ = ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (x, y) : ℝ≥0∞) ∂μ := by
+  calc
+    _ = ∫⁻ y, ⨆ n : ℕ, (lscApprox F n (x, y) : ℝ≥0∞) ∂μ :=
+      lintegral_congr fun y ↦ (iSup_coe_lscApprox (hF (x, y))).symm
+    _ = _ := lintegral_iSup (fun n ↦ ((lscApprox F n).continuous.comp
+      (continuous_const.prodMk continuous_id)).measurable.coe_nnreal_ennreal)
+      (fun _ _ h y ↦ monotone_coe_lscApprox F h (x, y))
+
+/-- **Fatou's lemma with a varying parameter and varying finite measures.** If `νs` converges
+weakly to `ν`, `xs` converges to `x`, and `F` is lower semicontinuous on the product, then the
+integral of `F (x, ·)` against `ν` is at most the lower limit of the integrals of `F (xs i, ·)`
+against `νs i`. -/
+theorem le_liminf_lintegral_of_tendsto_of_tendsto {X Ω ι : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+    {l : Filter ι} {νs : ι → FiniteMeasure Ω} {ν : FiniteMeasure Ω}
+    {F : X × Ω → ℝ≥0∞} (hF : LowerSemicontinuous F) (hν : Tendsto νs l (𝓝 ν))
+    {xs : ι → X} {x : X} (hx : Tendsto xs l (𝓝 x)) :
+    ∫⁻ y, F (x, y) ∂(ν : Measure Ω) ≤
+      liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂(νs i : Measure Ω)) l := by
+  by_cases hl : l.NeBot
+  swap
+  · rw [not_neBot.1 hl, liminf_bot]
+    exact le_top
+  let _ := hl
+  -- First approximate the lower semicontinuous integrand monotonically from below.
+  rw [lintegral_prodMk_eq_iSup_lintegral_lscApprox hF x]
+  refine iSup_le fun n ↦ ?_
+  -- Each approximation is Lipschitz, so its integrals differ by a mass-times-distance error.
+  let g : X → (Ω →ᵇ ℝ≥0) := fun z ↦ (lscApprox F n).compContinuous
+    ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩
+  have hgdist (z : X) : nnDist (g x) (g z) ≤ n * nnDist x z := by
+    rw [← NNReal.coe_le_coe]
+    simp only [coe_nnDist, NNReal.coe_mul]
+    refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
+    -- Keep both product points explicit: their product distance simplifies to `dist x z`.
+    exact dist_lscApprox_prodMk_le F n x z y
+  have hdist : Tendsto (fun i ↦ nnDist x (xs i)) l (𝓝 0) := by
+    simpa using (tendsto_const_nhds (x := x)).nnDist hx
+  have he : Tendsto (fun i ↦ ((nnDist (g x) (g (xs i)) * (νs i).mass : ℝ≥0) : ℝ≥0∞))
+      l (𝓝 0) := by
+    apply (ENNReal.continuous_coe.tendsto 0).comp
+    have hupper : Tendsto (fun i ↦ ((n : ℝ≥0) * nnDist x (xs i)) * (νs i).mass) l (𝓝 0) := by
+      simpa using (hdist.const_mul (n : ℝ≥0)).mul hν.mass
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper
+      (fun _ ↦ zero_le) (fun i ↦ by gcongr; exact hgdist (xs i))
+  -- Weak convergence controls the fixed-parameter integrals, and `he` removes the error term.
+  calc
+    ∫⁻ y, (lscApprox F n (x, y) : ℝ≥0∞) ∂(ν : Measure Ω)
+        = liminf (fun i ↦ ∫⁻ y, (g x y : ℝ≥0∞) ∂(νs i : Measure Ω)) l :=
+      (FiniteMeasure.tendsto_iff_forall_lintegral_tendsto.1 hν (g x)).liminf_eq.symm
+    _ ≤ liminf (fun i ↦ ∫⁻ y, (g (xs i) y : ℝ≥0∞) ∂(νs i : Measure Ω) +
+        ((nnDist (g x) (g (xs i)) * (νs i).mass : ℝ≥0) : ℝ≥0∞)) l := by
+      refine liminf_le_liminf (.of_forall fun i ↦ ?_)
+      simpa only [← FiniteMeasure.testAgainstNN_coe_eq, ENNReal.coe_add, ENNReal.coe_mul] using
+        ENNReal.coe_le_coe.2 ((νs i).testAgainstNN_lipschitz_estimate (g x) (g (xs i)))
+    _ = liminf (fun i ↦ ∫⁻ y, (g (xs i) y : ℝ≥0∞) ∂(νs i : Measure Ω)) l :=
+      ENNReal.liminf_add_of_right_tendsto_zero he _
+    _ ≤ liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂(νs i : Measure Ω)) l := by
+      refine liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun y ↦ ?_)
+      simpa only [g, BoundedContinuousFunction.compContinuous_apply, coe_lscApprox_apply,
+        ContinuousMap.coe_mk] using
+        ofReal_lscApproxAux_le F n (xs i, y)
 
 end TauCeti
