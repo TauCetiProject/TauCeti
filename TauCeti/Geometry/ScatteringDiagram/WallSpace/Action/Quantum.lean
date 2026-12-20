@@ -115,8 +115,7 @@ theorem completedConjugationAction_toCompletion_eq_self_of_normal_apply_eq_zero 
     (ha : a ∈ positiveGrading d.monoid u β p) (hm : m p = 0) :
     completedConjugationAction d u β g ((positiveFiltration d u β).toCompletion a) =
       (positiveFiltration d u β).toCompletion a := by
-  -- Unfold the exposed quantum action to apply the general filtered BCH action theorem.
-  unfold completedConjugationAction
+  rw [completedConjugationAction_eq_completedBCHAction]
   exact
     (wallSpaces (R := R) d u β hβ).completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
       (positiveGrading d.monoid u β) (positiveFiltration d u β) hg ha hm
