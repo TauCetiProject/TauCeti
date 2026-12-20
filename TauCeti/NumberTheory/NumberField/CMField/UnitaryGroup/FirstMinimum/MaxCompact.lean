@@ -35,8 +35,6 @@ with an adelic frame.
   at `w` in the frame `x` are the matrix of `h` at `w` applied to those in the frame `x h`.
 * `TauCeti.FramedHermitianSpace.vectorLength_smul_of_mem_maxCompact`: moving by `k` with
   `k_∞ ∈ K_∞(s)` preserves the length of every rational vector.
-* `TauCeti.FramedHermitianSpace.vectorLength_le_mul_of_forall_norm_archCoordsAt_le`: lengths
-  compare as the local archimedean coordinates do at every infinite place.
 * `TauCeti.FramedHermitianSpace.vectorLength_le_mul_vectorLength_smul`: moving by `h` changes
   lengths by at most the operator norm of the archimedean matrices of `h`.
 * `TauCeti.FramedHermitianSpace.vectorLength_mulVec_sub_le`: a rational point whose archimedean
@@ -103,31 +101,6 @@ theorem vectorLength_smul_of_mem_maxCompact {k : adelicUnitaryGroup E s}
   refine (sq_eq_sq₀ (vectorLength_nonneg _ y) (V.vectorLength_nonneg y)).1 ?_
   simp only [vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
     V.norm_archCoordsAt_smul_of_mem_maxCompact hk]
-
-/-- **Comparing lengths place by place.** If at every infinite place the local archimedean
-coordinates of `a` in `V` have norm at most `r` times those of `b` in `V'`, then
-`‖a‖_V ≤ r ‖b‖_{V'}`. -/
-theorem vectorLength_le_mul_of_forall_norm_archCoordsAt_le {V' : FramedHermitianSpace E s}
-    {a b : ι → E} {r : ℝ}
-    (h : ∀ w : InfinitePlace E, ‖V.archCoordsAt w a‖ ≤ r * ‖V'.archCoordsAt w b‖) :
-    V.vectorLength a ≤ r * V'.vectorLength b := by
-  rcases le_or_gt 0 r with hr | hr
-  · refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg a)
-      (mul_nonneg hr (V'.vectorLength_nonneg b)) two_ne_zero).1 ?_
-    rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
-      vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
-    gcongr with w
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (h w) 2
-  · -- for `r < 0` all coordinates of `a` and `b` vanish
-    have hb (w : InfinitePlace E) : ‖V'.archCoordsAt w b‖ = 0 :=
-      le_antisymm (nonpos_of_mul_nonneg_right ((norm_nonneg _).trans (h w)) hr) (norm_nonneg _)
-    have ha (w : InfinitePlace E) : ‖V.archCoordsAt w a‖ = 0 :=
-      le_antisymm ((h w).trans_eq (by rw [hb w, mul_zero])) (norm_nonneg _)
-    have h_zero {W : FramedHermitianSpace E s} {y : ι → E}
-        (hy : ∀ w : InfinitePlace E, ‖W.archCoordsAt w y‖ = 0) : W.vectorLength y = 0 :=
-      pow_eq_zero_iff two_ne_zero |>.1 (by simp [vectorLength_sq_eq_sum_norm_archCoordsAt_sq, hy])
-    rw [h_zero ha, h_zero hb, mul_zero]
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Lengths under an archimedean move.** If the complex matrix of `h ∈ G(s)` has operator norm at
