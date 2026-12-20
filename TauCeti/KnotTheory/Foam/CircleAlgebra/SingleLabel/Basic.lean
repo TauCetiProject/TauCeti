@@ -186,15 +186,6 @@ theorem map_singleLabelPolynomial_eq {S : Type*} [CommRing S]
     · subst hkn; rw [singleLabelPolynomial_coeff_self, map_one, h1]
     · rw [singleLabelPolynomial_coeff_of_gt R N (by omega), map_zero, h0 k (by omega)]
 
-/-- The universal circle polynomial as a `Polynomial.MonicDegreeEq`. -/
-def singleLabelMonic : Polynomial.MonicDegreeEq (MvPolynomial (Fin N) R) N :=
-  ⟨singleLabelPolynomial R N, singleLabelPolynomial_coeff_self R N,
-    fun _ hi ↦ singleLabelPolynomial_coeff_of_gt R N hi⟩
-
-/-- The underlying polynomial of `singleLabelMonic` is `singleLabelPolynomial`. -/
-@[simp] theorem singleLabelMonic_val :
-    (singleLabelMonic R N).val = singleLabelPolynomial R N := (rfl)
-
 /-- The explicit sum presentation `X^N + ∑ i : Fin N, (-1)^(i+1) e_{i+1} X^(N-(i+1))` of the
 universal circle polynomial `singleLabelPolynomial R N`. -/
 theorem singleLabelPolynomial_eq_sum :

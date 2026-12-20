@@ -127,9 +127,11 @@ private def freeToEquiv : MvPolynomial (Fin N) R ≃ₐ[R] MvPolynomial (Fin N) 
       simp)
 
 private theorem map_freeMonic_freeToEquiv :
-    (Polynomial.freeMonic R N).map (freeToEquiv R N).toAlgHom.toRingHom =
+    (Polynomial.freeMonic R N).map
+      ((freeToEquiv R N).toAlgHom : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       singleLabelPolynomial R N := by
-  have hsymm : (singleLabelPolynomial R N).map (freeToEquiv R N).symm.toAlgHom.toRingHom =
+  have hsymm : (singleLabelPolynomial R N).map
+      ((freeToEquiv R N).symm.toAlgHom : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       Polynomial.freeMonic R N := by
     refine map_singleLabelPolynomial_eq R N _ ?_ ?_ fun i ↦ ?_
     · simp [Polynomial.coeff_freeMonic]
@@ -139,8 +141,10 @@ private theorem map_freeMonic_freeToEquiv :
       have hrev : i.rev = ⟨N - (i.val + 1), hlt⟩ := Fin.ext (by rw [Fin.val_rev])
       simp [freeToEquiv, Polynomial.coeff_freeMonic, hlt, hrev]
   rw [← hsymm, Polynomial.map_map]
-  have hid : (freeToEquiv R N).toAlgHom.toRingHom.comp
-      (freeToEquiv R N).symm.toAlgHom.toRingHom = RingHom.id _ :=
+  have hid :
+      ((freeToEquiv R N).toAlgHom : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R).comp
+        ((freeToEquiv R N).symm.toAlgHom : MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
+      RingHom.id _ :=
     RingHom.ext fun x ↦ (freeToEquiv R N).apply_symm_apply x
   rw [hid, Polynomial.map_id]
 
@@ -163,6 +167,10 @@ coefficient of `P`. -/
 def specialization (N : ℕ) {R : Type*} [CommRing R] (P : R[X]) :
     MvPolynomial (Fin N) ℤ →+* R :=
   (specializationAlgHom ℤ N P).toRingHom
+
+/-- `specialization` is the underlying ring homomorphism of `specializationAlgHom ℤ`. -/
+theorem specialization_def (N : ℕ) {R : Type*} [CommRing R] (P : R[X]) :
+    specialization N P = (specializationAlgHom ℤ N P).toRingHom := (rfl)
 
 /-- The integral specialization sends `e_{i+1}` to `(-1)^(i+1)` times the degree-`(N - (i + 1))`
 coefficient of `P`. -/
@@ -206,9 +214,8 @@ def algHomEquivMonic (S : Type*) [CommRing S] [Algebra R S] :
     (algHomEquivMonic R N S φ).val = (singleLabelPolynomial R N).map φ.toRingHom := by
   simp only [algHomEquivMonic, Equiv.trans_apply, Equiv.coe_fn_mk,
     MvPolynomial.mapEquivMonic, Polynomial.MonicDegreeEq.map_coe,
-    Polynomial.MonicDegreeEq.freeMonic_coe]
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, ← Polynomial.map_map,
-    ← AlgHom.toRingHom_eq_coe, ← AlgHom.toRingHom_eq_coe, map_freeMonic_freeToEquiv]
+    Polynomial.MonicDegreeEq.freeMonic_coe, AlgHom.toRingHom_eq_coe,
+    AlgHom.comp_toRingHom, ← Polynomial.map_map, map_freeMonic_freeToEquiv]
 
 /-- The inverse of `algHomEquivMonic` is `specializationAlgHom`. -/
 @[simp] theorem algHomEquivMonic_symm_apply {S : Type*} [CommRing S] [Algebra R S]
@@ -335,17 +342,8 @@ theorem map_singleLabelPolynomial_u1EquivariantMap :
   · rw [MvPolynomial.prod_X_sub_C_coeff R (Fin N) (k := N) (by simp)]
     simp
   · intro k hk
-    refine Polynomial.coeff_eq_zero_of_natDegree_lt ?_
-    calc (∏ j : Fin N, (Polynomial.X - Polynomial.C (MvPolynomial.X j :
-          MvPolynomial (Fin N) R))).natDegree
-        ≤ ∑ j : Fin N, (Polynomial.X - Polynomial.C (MvPolynomial.X j :
-          MvPolynomial (Fin N) R)).natDegree := Polynomial.natDegree_prod_le _ _
-      _ ≤ ∑ _ : Fin N, 1 := Finset.sum_le_sum
-          (f := fun j : Fin N ↦ (Polynomial.X - Polynomial.C
-            (MvPolynomial.X j : MvPolynomial (Fin N) R)).natDegree)
-          fun j _ ↦ Polynomial.natDegree_X_sub_C_le _
-      _ = N := by simp
-      _ < k := hk
+    nontriviality MvPolynomial (Fin N) R
+    exact Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hk)
   · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, u1EquivariantMap_X,
       MvPolynomial.prod_X_sub_C_coeff R (Fin N) (k := N - (i.val + 1)) (by simp)]
     have hpow : N - (N - (i.val + 1)) = i.val + 1 := by omega
@@ -360,28 +358,28 @@ theorem specializationAlgHom_prod_X_sub_C :
   rw [← map_singleLabelPolynomial_u1EquivariantMap R N, AlgHom.toRingHom_eq_coe,
     specializationAlgHom_map_singleLabelPolynomial]
 
-/-- Under the quantum grading on `ℤ[X₁, …, X_N]` with every `X j` in degree `-2`, the
+/-- Under the quantum grading on `R[X₁, …, X_N]` with every `X j` in degree `-2`, the
 `U(1)^N`-equivariant map sends foam degree `d` into quantum degree `-d`. -/
-theorem u1EquivariantMap_mem_quantum {d : ℤ} {p : MvPolynomial (Fin N) ℤ}
-    (hp : p ∈ coefficientGrading ℤ N d) :
-    u1EquivariantMap ℤ N p ∈
-      MvPolynomial.weightedHomogeneousSubmodule ℤ (fun _ : Fin N ↦ (-2 : ℤ)) (-d) := by
-  have : SetLike.GradedMonoid
-      (MvPolynomial.weightedHomogeneousSubmodule ℤ (fun _ : Fin N ↦ (-2 : ℤ))) :=
-    MvPolynomial.WeightedHomogeneousSubmodule.gradedMonoid
-  let w : ℕ →+ ℤ := (-2 : ℤ) • Nat.castAddMonoidHom ℤ
-  refine (MvPolynomial.WeightedHomogeneousSubmodule.map_mem_iff
-    (fun i : Fin N ↦ 2 * (i.val + 1 : ℤ))
-    (MvPolynomial.weightedHomogeneousSubmodule ℤ (fun _ : Fin N ↦ (-2 : ℤ)))
-    (-AddMonoidHom.id ℤ) (u1EquivariantMap ℤ N).toRingHom).mpr (fun i ↦ ?_) hp
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, u1EquivariantMap_X,
-    AddMonoidHom.neg_apply, AddMonoidHom.id_apply]
-  have hes := (MvPolynomial.isHomogeneous_esymm (σ := Fin N) (R := ℤ) (i.val + 1)).comp_weight w
-  have hw : w ∘ (1 : Fin N → ℕ) = fun _ : Fin N ↦ (-2 : ℤ) := by
-    funext j; simp [w]
-  have hd : w (i.val + 1) = -(2 * (i.val + 1 : ℤ)) := by
-    simp [w]
-  rwa [hw, hd] at hes
+theorem u1EquivariantMap_mem_quantum {d : ℤ} {p : MvPolynomial (Fin N) R}
+    (hp : p ∈ coefficientGrading R N d) :
+    u1EquivariantMap R N p ∈
+      MvPolynomial.weightedHomogeneousSubmodule R (fun _ : Fin N ↦ (-2 : ℤ)) (-d) := by
+  have haeval : u1EquivariantMap R N =
+      MvPolynomial.aeval (fun i : Fin N ↦ MvPolynomial.esymm (Fin N) R (i.val + 1)) := by
+    ext i
+    simp
+  rw [haeval, MvPolynomial.mem_weightedHomogeneousSubmodule]
+  have hp' := ((MvPolynomial.mem_weightedHomogeneousSubmodule ..).mp hp).comp_weight
+    (-AddMonoidHom.id ℤ)
+  refine hp'.aeval fun i ↦ ?_
+  have hes := (MvPolynomial.isHomogeneous_esymm (σ := Fin N) (R := R)
+    (i.val + 1)).isWeightedHomogeneous_const (-2 : ℤ)
+  have hdeg : (i.val + 1 : ℕ) • (-2 : ℤ) = -(2 * (i.val + 1 : ℤ)) := by
+    rw [nsmul_eq_mul]
+    push_cast
+    ring
+  rw [hdeg] at hes
+  simpa only [Function.comp_apply, AddMonoidHom.neg_apply, AddMonoidHom.id_apply] using hes
 
 /-- Coordinate map transporting `artinMonomialBasis` from the symmetric subalgebra to
 `R[e₁, …, e_N]` along `esymmAlgEquiv`. -/
@@ -394,20 +392,17 @@ private def u1EquivariantRepr :
 private theorem u1EquivariantRepr_mul (p q : MvPolynomial (Fin N) R) :
     u1EquivariantRepr R N ((u1EquivariantMap R N).toRingHom p * q) =
       p • u1EquivariantRepr R N q := by
-  let e := MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)
+  set e := MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)
   have hmul : (u1EquivariantMap R N).toRingHom p * q = e p • q := by
     simp [u1EquivariantMap, e, Subalgebra.smul_def, MvPolynomial.esymmAlgEquiv_apply]
-  have hrep : ∀ a, (TauCeti.artinMonomialBasis R N).repr (e p • q) a =
-      e p * (TauCeti.artinMonomialBasis R N).repr q a := fun a ↦ by
-    rw [map_smul, smul_apply, smul_eq_mul]
   apply Finsupp.ext
   intro a
-  simp only [u1EquivariantRepr, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, hmul,
-    Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_apply, smul_apply, smul_eq_mul,
-    RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv, AlgEquiv.coe_toRingEquiv]
-  change e.symm ((TauCeti.artinMonomialBasis R N).repr (e p • q) a) =
-    p * e.symm ((TauCeti.artinMonomialBasis R N).repr q a)
-  rw [hrep a, map_mul, AlgEquiv.symm_apply_apply]
+  simp only [u1EquivariantRepr, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, hmul, Finsupp.mapRange.addEquiv_apply,
+    Finsupp.mapRange_apply, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv_symm,
+    RingEquiv.coe_coe_toAddEquiv_symm, AlgEquiv.symm_toRingEquiv,
+    map_smul, smul_apply, smul_eq_mul]
+  rw [AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv, map_mul, AlgEquiv.symm_apply_apply]
 
 /-- The Artin monomial basis exhibiting `R[X₁, …, X_N]` as a free module of rank `N!` over
 `R[e₁, …, e_N]` along `u1EquivariantMap R N`. -/
@@ -512,7 +507,7 @@ theorem specializationAlgHom_X_pow_sub_one_X (N : ℕ) {S : Type*} [CommRing S] 
 
 /-- For the graded Gornik polynomial `X^N - β^N` over `R[β]`, where `β` has quantum degree `-2`,
 the specialization `ℤ[e₁, …, e_N] →+* R[β]` is homogeneous for quantum degrees. -/
-theorem specialization_gradedGornik_mem_quantum (N : ℕ) {d : ℤ} {p : MvPolynomial (Fin N) ℤ}
+theorem specialization_X_pow_sub_C_X_pow_mem_quantum (N : ℕ) {d : ℤ} {p : MvPolynomial (Fin N) ℤ}
     (hp : p ∈ coefficientGrading ℤ N d) :
     specialization N (Polynomial.X ^ N - Polynomial.C (Polynomial.X ^ N : R[X])) p ∈
       (MvPolynomial.weightedHomogeneousSubmodule R (fun _ : Unit ↦ (-2 : ℤ)) (-d)).map
@@ -601,10 +596,10 @@ def krasnerAlgHomEquivTraceless {N : ℕ} (hN : 1 ≤ N) (S : Type*) [CommRing S
         {φ : MvPolynomial (Fin N) R →ₐ[R] S // φ (MvPolynomial.X ⟨N - 1, by omega⟩) = 0}).trans
     ((MvPolynomial.mapEquivMonic R S N).subtypeEquiv fun φ ↦ by
       have hlt : N - 1 < N := by omega
-      change φ (MvPolynomial.X ⟨N - 1, hlt⟩) = 0 ↔
-        ((Polynomial.freeMonic R N).map φ.toRingHom).coeff (N - 1) = 0
-      rw [Polynomial.coeff_map, Polynomial.coeff_freeMonic, dite_eq_left hlt,
-        AlgHom.toRingHom_eq_coe, RingHom.coe_coe])
+      simp only [MvPolynomial.mapEquivMonic, Equiv.coe_fn_mk, Polynomial.MonicDegreeEq.map_coe,
+        Polynomial.MonicDegreeEq.freeMonic_coe, Polynomial.coeff_map,
+        Polynomial.coeff_freeMonic, dite_eq_left hlt, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe])
 
 /-- The forward direction of `krasnerAlgHomEquivTraceless` maps `krasnerPolynomial` along `ψ`. -/
 @[simp] theorem krasnerAlgHomEquivTraceless_apply_val {N : ℕ} (hN : 1 ≤ N) {S : Type*}
@@ -613,9 +608,8 @@ def krasnerAlgHomEquivTraceless {N : ℕ} (hN : 1 ≤ N) (S : Type*) [CommRing S
       (krasnerPolynomial R N).map ψ.toRingHom := by
   simp only [krasnerAlgHomEquivTraceless, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
     Equiv.coe_fn_mk, MvPolynomial.mapEquivMonic, Polynomial.MonicDegreeEq.map_coe,
-    Polynomial.MonicDegreeEq.freeMonic_coe, krasnerPolynomial]
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, Polynomial.map_map,
-    ← AlgHom.toRingHom_eq_coe, ← AlgHom.toRingHom_eq_coe]
+    Polynomial.MonicDegreeEq.freeMonic_coe, krasnerPolynomial, AlgHom.toRingHom_eq_coe,
+    AlgHom.comp_toRingHom, Polynomial.map_map]
 
 /-- The inverse direction of `krasnerAlgHomEquivTraceless` sends `a_i` to the `i`-th coefficient
 of the traceless polynomial. -/
@@ -672,14 +666,14 @@ The rank-two specialization `X^2 - h X - t` is Khovanov's universal rank-two Fro
 arXiv:math/0411447). -/
 
 /-- At rank `N = 2`, the specialization attached to `X^2 - h X - t` sends `e₁ ↦ h`. -/
-theorem specializationAlgHom_rankTwo_X_zero {S : Type*} [CommRing S] [Algebra R S]
+theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_X_zero {S : Type*} [CommRing S] [Algebra R S]
     (h t : S) :
     specializationAlgHom R 2 (Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t)
         (MvPolynomial.X 0) = h := by
   simp [Polynomial.coeff_X_pow, Polynomial.coeff_C]
 
 /-- At rank `N = 2`, the specialization attached to `X^2 - h X - t` sends `e₂ ↦ -t`. -/
-theorem specializationAlgHom_rankTwo_X_one {S : Type*} [CommRing S] [Algebra R S]
+theorem specializationAlgHom_X_sq_sub_C_mul_X_sub_C_X_one {S : Type*} [CommRing S] [Algebra R S]
     (h t : S) :
     specializationAlgHom R 2 (Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t)
         (MvPolynomial.X 1) = -t := by
@@ -687,7 +681,8 @@ theorem specializationAlgHom_rankTwo_X_one {S : Type*} [CommRing S] [Algebra R S
 
 /-- Mapping the universal rank-two circle polynomial along the specialization attached to
 `X^2 - h X - t` recovers `X^2 - h X - t`. -/
-theorem map_singleLabelPolynomial_rankTwo {S : Type*} [CommRing S] [Algebra R S] (h t : S) :
+theorem map_singleLabelPolynomial_X_sq_sub_C_mul_X_sub_C {S : Type*} [CommRing S] [Algebra R S]
+    (h t : S) :
     (singleLabelPolynomial R 2).map
         (specializationAlgHom R 2
           (Polynomial.X ^ 2 - Polynomial.C h * Polynomial.X - Polynomial.C t)).toRingHom =
