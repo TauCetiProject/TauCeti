@@ -43,6 +43,12 @@ theorem poissonKernel_inv_mul_sub {c a z q : ℂ} (hq : q ≠ 0) :
     norm_inv]
   field_simp
 
+/-- The Herglotz–Riesz kernel centered at zero is homogeneous of degree zero: multiplying the pole
+and the evaluation point by the same nonzero complex number does not change its value. -/
+theorem herglotzRieszKernel_mul_mul {q : ℂ} (hq : q ≠ 0) (w z : ℂ) :
+    herglotzRieszKernel 0 (q * w) (q * z) = herglotzRieszKernel 0 w z := by
+  simp only [herglotzRieszKernel_def, sub_zero, ← mul_add, ← mul_sub, mul_div_mul_left _ _ hq]
+
 /-- The Poisson kernel is nonnegative when its pole `w` is no farther from the center `c` than
 the evaluation point `z`; in particular for a pole in the closed disk and `z` on its boundary
 circle. -/
