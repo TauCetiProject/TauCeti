@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Foelner.Tempered
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
-import Mathlib.Topology.Baire.LocallyCompactRegular
+public import TauCeti.MeasureTheory.Measure.Haar.Iterate
+import TauCeti.Topology.Algebra.Group.Contraction
 
 /-!
 # Compact windows under expanding automorphisms
@@ -33,60 +33,7 @@ namespace ContinuousMulEquiv
 variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [LocallyCompactSpace H] {e : ℕ → H ≃ₜ* H}
 
-private theorem eventually_mapsTo_nhds_one
-    (he : ∀ x, Tendsto (fun n ↦ e n x) atTop (𝓝 1)) {U : Set H} (hU : U ∈ 𝓝 1) :
-    ∃ W ∈ 𝓝 (1 : H), ∀ᶠ n in atTop, MapsTo (e n) W U := by
-  obtain ⟨V, hV, hc, hi, hmul⟩ := exists_closed_nhds_one_inv_eq_mul_subset hU
-  let A := fun j : ℕ ↦ ⋂ n ≥ j, e n ⁻¹' V
-  have hclosed (j) : IsClosed (A j) := isClosed_iInter fun n ↦ isClosed_iInter fun _ ↦
-    hc.preimage (e n).continuous
-  have hall : ⋃ j, A j = univ := by
-    apply eq_univ_of_forall
-    intro x
-    obtain ⟨j, hj⟩ := eventually_atTop.mp ((he x).eventually (eventually_mem_set.mpr hV))
-    exact mem_iUnion.mpr ⟨j, mem_iInter₂.mpr hj⟩
-  obtain ⟨j, y, hy⟩ := nonempty_interior_of_iUnion_of_closed hclosed hall
-  refine ⟨(y * ·) ⁻¹' A j, (continuous_const.mul continuous_id).continuousAt ?_, ?_⟩
-  · simpa only [Pi.mul_apply, id_eq, mul_one] using mem_interior_iff_mem_nhds.mp hy
-  filter_upwards [eventually_ge_atTop j] with n hn x hx
-  have hy' : e n y ∈ V := mem_iInter₂.mp (interior_subset hy : y ∈ A j) n hn
-  have hx' : e n (y * x) ∈ V := mem_iInter₂.mp hx n hn
-  have hinv : (e n y)⁻¹ ∈ V := by rw [← hi]; exact inv_mem_inv.mpr hy'
-  simpa only [map_mul, inv_mul_cancel_left] using hmul (mul_mem_mul hinv hx')
-
-/-- Pointwise contraction by automorphisms of a locally compact group is uniform
-on each compact set. -/
-theorem eventually_mapsTo_of_tendsto_one
-    (he : ∀ x, Tendsto (fun n ↦ e n x) atTop (𝓝 1))
-    {K U : Set H} (hk : IsCompact K) (hu : U ∈ 𝓝 1) :
-    ∀ᶠ n in atTop, MapsTo (e n) K U := by
-  obtain ⟨V, hv, h1, hmul⟩ := exists_open_nhds_one_mul_subset hu
-  obtain ⟨W, hw, hW⟩ := eventually_mapsTo_nhds_one he (hv.mem_nhds h1)
-  let B := fun x : H ↦ (x⁻¹ * ·) ⁻¹' interior W
-  have ho (x) : IsOpen (B x) := isOpen_interior.preimage (continuous_const.mul continuous_id)
-  have hc : K ⊆ ⋃ x, B x := by
-    intro x _
-    exact mem_iUnion.mpr ⟨x, by simpa [B, mem_interior_iff_mem_nhds] using hw⟩
-  obtain ⟨s, hs⟩ := hk.elim_finite_subcover B ho hc
-  have ht : ∀ᶠ n in atTop, ∀ x ∈ s, e n x ∈ V :=
-    (eventually_all_finite s.finite_toSet).mpr fun x _ ↦
-      (he x).eventually (hv.eventually_mem h1)
-  filter_upwards [hW, ht] with n hn hnv y hy
-  obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.mp (hs hy)
-  have hz := hn (interior_subset (show x⁻¹ * y ∈ interior W from hxy))
-  simpa only [map_mul, map_inv, mul_inv_cancel_left] using hmul (mul_mem_mul (hnv x hx) hz)
-
 variable [MeasurableSpace H] [BorelSpace H] (m : Measure H) [m.IsHaarMeasure] [m.Regular]
-
-/-- An automorphism scales the Haar measures of all sets by the same factor. -/
-theorem measure_image_div_measure_image (d : H ≃ₜ* H) (S B : Set H) :
-    m (d '' S) / m (d '' B) = m S / m B := by
-  have h (A : Set H) : m (d '' A) = (mulEquivHaarChar d : ℝ≥0∞) * m A := by
-    have hme : MeasurableEmbedding d := d.toHomeomorph.toMeasurableEquiv.measurableEmbedding
-    rw [← hme.comap_apply, ← mulEquivHaarChar_smul_eq_comap m d,
-      smul_apply, ENNReal.smul_def, smul_eq_mul]
-  rw [h, h, ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr
-    (mulEquivHaarChar_pos d).ne') ENNReal.coe_ne_top]
 
 variable [T2Space H]
 
@@ -109,7 +56,7 @@ theorem tendsto_measure_mul_symmDiff_image
     (hU (mem_singleton 1)))] with n hn
   have hlt : m (O \ B) / m B < ε :=
     (ENNReal.div_lt_iff (Or.inl hp.ne') (Or.inl hb.measure_lt_top.ne)).mpr hsmall
-  have hle : e n '' B ⊆ K * (e n '' B) := fun x hx ↦ ⟨1, h1, x, hx, one_mul x⟩
+  have hle : e n '' B ⊆ K * (e n '' B) := Set.subset_mul_right _ h1
   rw [symmDiff_of_ge hle]
   refine le_trans ?_ hlt.le
   rw [← measure_image_div_measure_image m (e n) (O \ B) B]
@@ -129,10 +76,7 @@ theorem isTemperedFoelner_image_of_subset
     TauCeti.MeasureTheory.IsTemperedFoelner m (fun n ↦ e n '' B) (m (L * B) / m B) := by
   have hc (n) := hb.image (e n).continuous
   have hpos (n) : 0 < m (e n '' B) := by
-    have hme : MeasurableEmbedding (e n) :=
-      (e n).toHomeomorph.toMeasurableEquiv.measurableEmbedding
-    rw [← hme.comap_apply, ← mulEquivHaarChar_smul_eq_comap m (e n),
-      smul_apply, ENNReal.smul_def, smul_eq_mul]
+    rw [measure_image_eq_mulEquivHaarChar_mul]
     exact ENNReal.mul_pos (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos _).ne') hp.ne'
   refine ⟨hc, fun j ↦ (hc j).measurableSet, hpos, fun j ↦ (hc j).measure_lt_top,
     ENNReal.div_ne_top (hl.mul hb).measure_lt_top.ne hp.ne', ?_,

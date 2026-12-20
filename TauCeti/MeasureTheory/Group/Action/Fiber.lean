@@ -25,6 +25,24 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+section
+
+variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
+  [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
+  {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
+
+/-- Integrating the orbit integral over an invariant measure gives the integral of the
+function times the measure of the window. -/
+theorem lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞} (hf : Measurable f) (B : Set H) :
+    (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
+  have hm : Measurable (fun p : X × H ↦ f (p.2 • p.1)) :=
+    hf.comp (measurable_snd.smul measurable_fst)
+  rw [lintegral_lintegral_swap hm.aemeasurable]
+  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp hf]
+  rw [setLIntegral_const, mul_comm]
+
+end
+
 /-- The measure of the parameters in D that send a point into S is a measurable
 function of the point. -/
 theorem measurable_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
@@ -80,7 +98,7 @@ theorem ae_ae_smul_of_ae {H X : Type*} [Group H] [MeasurableSpace H] [Measurable
   rw [h0, mul_zero, lintegral_eq_zero_iff (measurable_measure_inter_preimage_smul
     m hs MeasurableSet.univ)] at hl
   filter_upwards [hl] with x hx
-  have hx' : m (univ ∩ (· • x) ⁻¹' S) = 0 := hx
+  have hx' : m (univ ∩ (· • x) ⁻¹' S) = 0 := by simpa using hx
   refine ae_iff.mpr (measure_mono_null ?_ hx')
   exact fun u hu ↦ ⟨mem_univ u, subset_toMeasurable μ _ hu⟩
 

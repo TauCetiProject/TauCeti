@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 # A maximal inequality for a measure preserving group action
 
 We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
-a measure-preserving action. The bound is uniform in the positive index.
+a measure-preserving action. The bound is uniform in the index.
 The transfer cost depends on the choice of the test window.
 The proof uses the Calderón transference principle.
 
@@ -35,14 +35,6 @@ variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
   [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H}
   {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
 
-private theorem lintegral_orbit [SFinite m] {f : X → ℝ≥0∞} (hf : Measurable f) (B : Set H) :
-    (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
-  have hm : Measurable (fun p : X × H ↦ f (p.2 • p.1)) :=
-    hf.comp (measurable_snd.smul measurable_fst)
-  rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp hf]
-  rw [setLIntegral_const, mul_comm]
-
 variable [TopologicalSpace H] [IsTopologicalGroup H] [T2Space H] [BorelSpace H]
   [SigmaCompactSpace H] [m.IsMulRightInvariant]
   [IsFiniteMeasureOnCompacts m]
@@ -51,8 +43,8 @@ variable [TopologicalSpace H] [IsTopologicalGroup H] [T2Space H] [BorelSpace H]
 include h
 
 private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞)
-    {N : ℕ} (hN : 0 < N) {S : Set X} (hs : MeasurableSet S)
-    (hS : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ r * m (F n) ≤ ∫⁻ u in F n, f (u • x) ∂m)
+    {N : ℕ} {S : Set X} (hs : MeasurableSet S)
+    (hS : ∀ x ∈ S, ∃ n, n ≤ N ∧ r * m (F n) ≤ ∫⁻ u in F n, f (u • x) ∂m)
     {K : Set H} (hk : IsCompact K) (hk0 : 0 < m K) {c : ℝ≥0∞}
     (hc : m (F N * K) ≤ c * m K) :
     r * μ S ≤ D * c * ∫⁻ x, f x ∂μ := by
@@ -61,10 +53,10 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
       D * ∫⁻ u in F N * K, f (u • x) ∂m := by
     apply h.maximal_ineq_translate_of_le (N := N)
     intro u hu
-    obtain ⟨n, hn, hle, hme⟩ := hS (u • x) hu.2
-    refine ⟨n, hn, hle, ?_, hme.trans_eq ?_⟩
+    obtain ⟨n, hle, hme⟩ := hS (u • x) hu.2
+    refine ⟨n, hle, ?_, hme.trans_eq ?_⟩
     · rintro _ ⟨v, hv, rfl⟩
-      exact mul_mem_mul (h.mono hn hN hle hv) hu.1
+      exact mul_mem_mul (h.mono hle hv) hu.1
     · simpa only [mul_smul] using (measurePreserving_mul_right m u).setLIntegral_comp_emb
         (measurableEmbedding_mulRight u) (fun g ↦ f (g • x)) (F n)
   have hm : Measurable fun x : X ↦ ∫⁻ u in F N * K, f (u • x) ∂m :=
@@ -72,7 +64,7 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
   have hi := lintegral_mono (μ := μ) hp
   rw [lintegral_const_mul _ (measurable_measure_inter_preimage_smul m hs hk.measurableSet),
     lintegral_const_mul _ hm, lintegral_measure_inter_preimage_smul m μ hs hk.measurableSet,
-    lintegral_orbit hf] at hi
+    lintegral_setLIntegral_smul hf] at hi
   apply (ENNReal.mul_le_mul_iff_right hk0.ne' hk.measure_lt_top.ne).mp
   calc
     m K * (r * μ S) = r * (m K * μ S) := mul_left_comm _ _ _
@@ -84,23 +76,20 @@ private theorem finite_bound {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ
 volume ratio for a compact test set K that can depend on the last index N. -/
 theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) {c : ℝ≥0∞}
-    (hc : ∀ N, 0 < N → ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ c * m K) :
-    r * μ {x | ∃ n, 0 < n ∧ r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤
+    (hc : ∀ N, ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ c * m K) :
+    r * μ {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤
       D * c * ∫⁻ x, f x ∂μ := by
   have := h.locallyCompactSpace
   rw [ofPred_exists, measure_iUnion_eq_iSup_accumulate, ENNReal.mul_iSup]
   refine iSup_le fun N ↦ ?_
-  obtain ⟨K, hk, hk0, hb⟩ := hc (N + 1) (Nat.succ_pos N)
-  refine h.finite_bound hf r (Nat.succ_pos N) ?_ ?_ hk hk0 hb
+  obtain ⟨K, hk, hk0, hb⟩ := hc N
+  refine h.finite_bound hf r (N := N) ?_ ?_ hk hk0 hb
   · rw [Set.accumulate_def]
     apply MeasurableSet.biUnion (Set.to_countable _)
     intro n _
-    by_cases hn : 0 < n
-    · simp only [hn, true_and]
-      exact measurableSet_lt measurable_const (hf.comp measurable_smul).lintegral_prod_left'
-    · simp [hn]
+    exact measurableSet_lt measurable_const (hf.comp measurable_smul).lintegral_prod_left'
   · intro x hx
-    obtain ⟨n, hle, hn, hh⟩ := Set.mem_accumulate.mp hx
-    exact ⟨n, hn, hle.trans (Nat.le_succ N), hh.le⟩
+    obtain ⟨n, hle, hh⟩ := Set.mem_accumulate.mp hx
+    exact ⟨n, hle, hh.le⟩
 
 end MeasureTheory.DoublingFamily

@@ -47,7 +47,7 @@ private theorem exists_mul_le_two (h : IsTemperedFoelner m F C)
     ∃ j, m (K * F j) ≤ 2 * m (F j) := by
   obtain ⟨j, hj⟩ := ((h.tendsto_measure_mul_symmDiff K hk h1).eventually_lt_const
     zero_lt_one).exists
-  have hs : F j ⊆ K * F j := fun x hx ↦ ⟨1, h1, x, hx, one_mul x⟩
+  have hs : F j ⊆ K * F j := Set.subset_mul_right _ h1
   rw [symmDiff_of_ge hs, ENNReal.div_lt_iff (Or.inl (h.measure_pos j).ne')
     (Or.inl (h.measure_lt_top j).ne), one_mul] at hj
   refine ⟨j, ?_⟩
@@ -58,21 +58,19 @@ private theorem exists_mul_le_two (h : IsTemperedFoelner m F C)
 variable [IsFiniteMeasureOnCompacts m]
 
 /-- For tempered Følner windows with doubling constant D, the maximal bound has
-constant 2D. The positive index n in a doubling family corresponds to window n − 1. -/
+constant 2D. -/
 theorem maximal_ineq_of_doubling (h : IsTemperedFoelner m F C) {D : ℝ≥0∞}
-    (hd : DoublingFamily m (fun n ↦ F (n - 1)) D)
+    (hd : DoublingFamily m F D)
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
       2 * D * ∫⁻ x, f x ∂μ := by
-  have ht (N) (hn : 0 < N) :
-      ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F (N - 1) * K) ≤ 2 * m K := by
-    obtain ⟨j, hj⟩ := h.exists_mul_le_two (h.isCompact (N - 1)) (mem_of_mem_nhds (hd.nhds N hn))
+  have ht (N) :
+      ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ 2 * m K := by
+    obtain ⟨j, hj⟩ := h.exists_mul_le_two (h.isCompact N) (mem_of_mem_nhds (hd.nhds N))
     exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
   rw [mul_comm 2 D]
-  refine le_trans (mul_le_mul_right (measure_mono ?_) r) (hd.maximal_ineq_lintegral μ hf r ht)
-  rintro x ⟨j, hj⟩
-  exact ⟨j + 1, Nat.succ_pos j, hj⟩
+  exact hd.maximal_ineq_lintegral μ hf r ht
 
 end TauCeti.MeasureTheory.IsTemperedFoelner
 
@@ -91,11 +89,10 @@ theorem doublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
   have hnh (n) : e n '' B ∈ 𝓝 1 := by
     have ho : IsOpenMap (e n) := (e n).toHomeomorph.isOpenMap
     simpa only [map_one] using ho.image_mem_nhds h1
-  refine ⟨hmono.monotoneOn _, fun n _ ↦ hb.image (e n).continuous, fun n _ ↦ hnh n, ?_, ?_,
-    ENNReal.div_ne_top (hb.mul hb).measure_lt_top.ne (m.measure_pos_of_mem_nhds h1).ne'⟩
-  · rintro n _ _ ⟨b, h, rfl⟩
+  refine ⟨hmono, fun n ↦ hb.image (e n).continuous, hnh, ?_, ?_⟩
+  · rintro n _ ⟨b, h, rfl⟩
     exact ⟨_, hs b h, map_inv _ _⟩
-  intro n _
+  intro n
   rw [← measure_image_div_measure_image m (e n) (B * B) B,
     ENNReal.div_mul_cancel (m.measure_pos_of_mem_nhds (hnh n)).ne'
       (hb.image (e n).continuous).measure_lt_top.ne]
@@ -119,8 +116,7 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
       intro x hx
       obtain ⟨b, hy, heq⟩ := mem_inv.mp hx
       exact hmono hkj.le ⟨_, hs b hy, by rw [map_inv, heq, inv_inv]⟩)
-  have hd := doublingFamily_image (e := fun n ↦ e (n - 1)) m hb h1 hs
-    (hmono.comp (fun _ _ h ↦ Nat.sub_le_sub_right h 1))
+  have hd := doublingFamily_image m hb h1 hs hmono
   exact ht.maximal_ineq_of_doubling hd μ hf r
 
 /-- The weak maximal inequality for the norm of window averages. For an L¹ observable

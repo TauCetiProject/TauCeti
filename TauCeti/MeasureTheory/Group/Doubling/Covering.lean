@@ -14,8 +14,8 @@ import TauCeti.Algebra.Group.Pointwise.Set.Intersection
 /-!
 # Covering by translates in a group
 
-`DoublingFamily` consists of increasing symmetric compact neighborhoods of the identity
-at positive indices. The measure of each square is at most a fixed finite multiple of
+`DoublingFamily` consists of increasing symmetric compact neighborhoods of the identity.
+The measure of each square is at most a fixed multiple of
 the measure of the neighborhood. We use the Vitali covering argument for right translates.
 If a smaller translate meets a larger one, the center of the smaller translate lies
 in the translate of the square of the larger neighborhood.
@@ -36,15 +36,13 @@ namespace MeasureTheory
 
 variable {H : Type*} [Group H] [TopologicalSpace H] [MeasurableSpace H]
 
-/-- An increasing family of symmetric compact neighborhoods with a uniform doubling bound.
-All assumptions on `F`, including monotonicity, apply only to positive indices. -/
+/-- An increasing family of symmetric compact neighborhoods with a uniform doubling bound. -/
 structure DoublingFamily (m : Measure H) (F : ℕ → Set H) (D : ℝ≥0∞) : Prop where
-  mono : MonotoneOn F (Ioi 0)
-  compact : ∀ n, 0 < n → IsCompact (F n)
-  nhds : ∀ n, 0 < n → F n ∈ 𝓝 1
-  symm : ∀ n, 0 < n → ∀ x ∈ F n, x⁻¹ ∈ F n
-  bound : ∀ n, 0 < n → m (F n * F n) ≤ D * m (F n)
-  finite : D ≠ ∞
+  mono : Monotone F
+  compact : ∀ n, IsCompact (F n)
+  nhds : ∀ n, F n ∈ 𝓝 1
+  symm : ∀ n, ∀ x ∈ F n, x⁻¹ ∈ F n
+  bound : ∀ n, m (F n * F n) ≤ D * m (F n)
 
 namespace DoublingFamily
 
@@ -62,50 +60,50 @@ private theorem radius_le {n k : ℕ} (h : (3 : ℝ) ^ n ≤ 2 * 3 ^ k) : n ≤ 
 include h
 
 omit [BorelSpace H] [T2Space H] in
-private theorem interior_translate {n : ℕ} (hn : 0 < n) (x : H) :
+private theorem interior_translate {n : ℕ} (x : H) :
     (interior ((· * x) '' F n)).Nonempty := by
   rw [image_mul_right]
   exact ⟨x, mem_interior_iff_mem_nhds.mpr
-    ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.nhds n hn))⟩
+    ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.nhds n))⟩
 
 omit [BorelSpace H] [T2Space H] in
 /-- A topological group with a doubling family is locally compact. -/
 theorem locallyCompactSpace : LocallyCompactSpace H :=
-  (h.compact 1 (by decide)).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 1 (by decide))
+  (h.compact 0).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 0)
 
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 
 /-- A finite Vitali bound. Each center has a translate inside the test set A
 on which the integral of f is at least r times the volume of the window. -/
 theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f : H → ℝ≥0∞)
-    (hs : ∀ x ∈ S, ∃ n, 0 < n ∧ n ≤ N ∧ (· * x) '' F n ⊆ A ∧
+    (hs : ∀ x ∈ S, ∃ n, n ≤ N ∧ (· * x) '' F n ⊆ A ∧
       r * m (F n) ≤ ∫⁻ u in (· * x) '' F n, f u ∂m) :
     r * m S ≤ D * ∫⁻ u in A, f u ∂m := by
   let B : H × ℕ → Set H := fun p ↦ (· * p.1) '' F p.2
   let E : H × ℕ → Set H := fun p ↦ (· * p.1) '' (F p.2 * F p.2)
   let t : Set (H × ℕ) :=
-    {p | 0 < p.2 ∧ p.2 ≤ N ∧ B p ⊆ A ∧ r * m (F p.2) ≤ ∫⁻ u in B p, f u ∂m}
+    {p | p.2 ≤ N ∧ B p ⊆ A ∧ r * m (F p.2) ≤ ∫⁻ u in B p, f u ∂m}
   obtain ⟨s, hst, hd, hc⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement B t
     (fun p ↦ (3 : ℝ) ^ p.2) 2 (by norm_num) (fun _ _ ↦ by positivity) (3 ^ N)
-    (fun _ hp ↦ pow_le_pow_right₀ (by norm_num) hp.2.1)
-    (fun p hp ↦ (h.interior_translate hp.1 p.1).mono interior_subset)
+    (fun _ hp ↦ pow_le_pow_right₀ (by norm_num) hp.1)
+    (fun p _ ↦ (h.interior_translate (n := p.2) p.1).mono interior_subset)
   have := h.locallyCompactSpace
   have hB (p : s) : MeasurableSet (B p) :=
-    ((h.compact _ (hst p.property).1).image (continuous_mul_const _)).measurableSet
+    ((h.compact p.val.2).image (continuous_mul_const _)).measurableSet
   -- Haar measure counts the disjoint translates even if the given measure vanishes.
   have : Countable s := by
     rw [← countable_univ_iff]
     refine (Measure.countable_meas_pos_of_disjoint_iUnion (μ := Measure.haar) hB hd.subtype).mono ?_
     exact fun p _ ↦ Measure.measure_pos_of_nonempty_interior _
-      (h.interior_translate (hst p.property).1 p.val.1)
+      (h.interior_translate (n := p.val.2) p.val.1)
   have hcover : S ⊆ ⋃ p : s, E p := by
     intro x hx
-    obtain ⟨n, hn, hn', hh⟩ := hs x hx
-    obtain ⟨p, hp, hi, hle⟩ := hc (x, n) ⟨hn, hn', hh⟩
+    obtain ⟨n, hn, hh⟩ := hs x hx
+    obtain ⟨p, hp, hi, hle⟩ := hc (x, n) ⟨hn, hh⟩
     refine mem_iUnion.mpr ⟨⟨p, hp⟩, x * p.1⁻¹, ?_, inv_mul_cancel_right x p.1⟩
     refine Set.mul_subset_mul ?_ Subset.rfl (Set.mul_inv_mem_inv_mul_of_inter_nonempty hi)
     intro u hu
-    exact h.mono hn (hst hp).1 (radius_le hle) (by simpa using h.symm _ hn u⁻¹ hu)
+    exact h.mono (radius_le hle) (by simpa using h.symm n u⁻¹ hu)
   calc
     r * m S ≤ r * ∑' p : s, m (E p) :=
       mul_le_mul_right ((measure_mono hcover).trans (measure_iUnion_le _)) _
@@ -113,14 +111,14 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
     _ ≤ ∑' p : s, D * ∫⁻ u in B p, f u ∂m := by
       apply tsum_le_tsum
       intro p
-      obtain ⟨hpos, _, _, hle⟩ := hst p.property
+      obtain ⟨_, _, hle⟩ := hst p.property
       simp only [E, image_mul_right, measure_preimage_mul_right]
-      exact (mul_le_mul_right (h.bound _ hpos) r).trans
+      exact (mul_le_mul_right (h.bound p.val.2) r).trans
         (by rw [mul_left_comm]; exact mul_le_mul_right hle _)
     _ = D * ∫⁻ u in ⋃ p : s, B p, f u ∂m := by
       rw [ENNReal.tsum_mul_left, lintegral_iUnion hB hd.subtype]
     _ ≤ D * ∫⁻ u in A, f u ∂m :=
-      mul_le_mul_right (lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.2.1)) _
+      mul_le_mul_right (lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.1)) _
 
 end DoublingFamily
 
