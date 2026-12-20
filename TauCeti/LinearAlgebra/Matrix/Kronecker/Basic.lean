@@ -25,7 +25,10 @@ A Kronecker product `Matrix.single i j 1 ⊗ₖ X` is the block matrix carrying 
 the single block of the product of the `X t`. Over a commutative semiring, `A ⊗ₖ B` acts
 factorwise on pure coordinate tensors `p ↦ a p.fst * b p.snd`, and the corresponding bilinear
 pairing factors as the product of the two factor pairings. Over a commutative semiring, the
-matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B`.
+matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B`. Writing an `m × n`
+matrix `x` as a vector on `m × n`, the action `x ↦ g x h'` is `g ⊗ₖ h'ᵀ` acting by `mulVec`, and
+a weighted conjugate transpose `x ↦ ε xᴴ δ` carries it to the action `y ↦ h y g'` whenever
+`δ' g' = gᴴ δ` and `ε h'ᴴ = h ε'` entrywise.
 
 ## Main results
 
@@ -58,6 +61,9 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   is upper triangular for the lexicographic order.
 * `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
   triangular matrices is upper triangular for the lexicographic order.
+* `Matrix.mul_star_kronecker_mulVec_swap`: in the coordinates of pairs of indices, a weighted
+  conjugate transpose `x ↦ ε xᴴ δ` carries `x ↦ g x h'` to `y ↦ h y g'` when `δ' g' = gᴴ δ` and
+  `ε h'ᴴ = h ε'`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -291,6 +297,29 @@ theorem kronecker_transpose_mul_map_kronecker (P : Matrix d a S) (X : Matrix a b
   rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
 
 end
+
+/-- **The weighted conjugate transpose intertwines the actions on maps.** Over a commutative star
+semiring, let `δ : m → R`, `δ' : m' → R`, `ε : n → R` and `ε' : n' → R` be weights and
+`g : Matrix m m' R`, `g' : Matrix m' m R`, `h : Matrix n n' R`, `h' : Matrix n' n R` matrices with
+`δ' g' = gᴴ δ` and `ε h'ᴴ = h ε'` entrywise. Then the weighted conjugate transposes
+`F x = ε xᴴ δ` and `F' x = ε' xᴴ δ'` satisfy `F (g x h') = h F'(x) g'`, in the coordinates of
+pairs of indices. For square matrices with `g' = g⁻¹` and `h' = h⁻¹`, the weighted conjugate
+transpose carries `x ↦ g x h⁻¹` to `y ↦ h y g⁻¹`. -/
+theorem mul_star_kronecker_mulVec_swap {R m m' n n' : Type*} [CommSemiring R] [StarRing R]
+    [Fintype m'] [Fintype n'] (g : Matrix m m' R) {g' : Matrix m' m R} {h : Matrix n n' R}
+    {h' : Matrix n' n R} {δ : m → R} {δ' : m' → R} {ε : n → R} {ε' : n' → R}
+    (hg : ∀ k b, g' k b * δ' k = star (g b k) * δ b)
+    (hh : ∀ a l, ε a * star (h' l a) = h a l * ε' l) (x : m' × n' → R) :
+    (fun p : n × m ↦ ε p.1 * δ p.2 * star (((g ⊗ₖ h'ᵀ) *ᵥ x) p.swap)) =
+      (h ⊗ₖ g'ᵀ) *ᵥ fun p : n' × m' ↦ ε' p.1 * δ' p.2 * star (x p.swap) := by
+  funext ⟨a, b⟩
+  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kronecker_apply, transpose_apply,
+    Prod.swap_prod_mk, star_sum, star_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  calc _ = (ε a * star (h' l a)) * (star (g b k) * δ b) * star (x (k, l)) := by ring
+    _ = (h a l * ε' l) * (g' k b * δ' k) * star (x (k, l)) := by rw [hh, hg]
+    _ = h a l * g' k b * (ε' l * δ' k * star (x (k, l))) := by ring
 
 end Matrix
 

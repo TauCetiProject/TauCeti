@@ -74,7 +74,11 @@ functionals, stated for spaces and spaces of maps; here the theta functionals ar
 uniqueness gives a constant `c`. The transport along a change of coordinates,
 `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_coordChange_map`, generalises
 `New.exists_theta_flipCoords_map_eq_mul` in `src/Lib/Weil/DualPair/Flip.lean` of the same
-repository at `bc0e48a9c6` from the flip to an arbitrary change of coordinates.
+repository at `bc0e48a9c6` from the flip to an arbitrary change of coordinates. It follows
+`New.CoordChange.exists_theta_omega_map` in `src/Lib/Weil/Construction/CanonicalTheta.lean` of the
+same repository at `bc0e48a9c6`, the transport of the canonical theta functional along a change of
+coordinates composed with the Weil action of a group element; here the group element is the
+identity and the theta functionals are arbitrary normalized ones.
 -/
 
 public section
