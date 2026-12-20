@@ -22,19 +22,21 @@ Duistermaat and Heckman that over `C` the Duistermaat–Heckman measure `μ_* |�
 has density `(2π)ⁿ` times the volume of any model of the reduced space, with respect to Lebesgue
 measure normalized by the weight lattice
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_map_liouvilleMeasure_restrict_eq_withDensity`):
-there is a density `v` on `𝔤*`, vanishing off `C`, with
+there is a density `v` on `𝔤*`, vanishing off `C` and at values not attained by `μ`, with
 
 `μ_* (|σ^(r + n) / (r + n)!| restricted to μ⁻¹(C)) = (2π)ⁿ v(c) dc`,
 
 and `v(c)` is the total Liouville volume `|τ^r / r!|(X)` of every *model* `(X, τ, π)` of the
-reduced space at `c ∈ C`: a manifold `X` of dimension `2 r` with a two-form `τ` and a map
-`π : M → X` that is onto from the level `μ⁻¹(c)`, identifies two points of the level exactly when
-they lie in one orbit, is open on the level, and pulls `τ` back to `σ` along every smooth map into
-the level (`TauCeti.SmoothTwoForm.IsReducedSpaceModel`). The reduced space `μ⁻¹(c) / G` with
-its reduced form and the orbit projection is the intended model, and the density is then
-`(2π)ⁿ vol(μ⁻¹(c) / G)`; verifying that the reduced space satisfies the model hypotheses is not
-done in this file. If no model exists at some `c ∈ C`, the
-theorem does not constrain `v(c)`.
+reduced space at `c ∈ C`: a manifold `X` (of dimension `2 r` in the main theorem) with a two-form
+`τ` and a map `π : M → X` that is onto from the level `μ⁻¹(c)`, identifies two points of the level
+exactly when they lie in one orbit, is open on the level, and pulls `τ` back to `σ` along every
+smooth map into the level (`TauCeti.SmoothTwoForm.IsReducedSpaceModel`). The reduced space
+`μ⁻¹(c) / G` with its reduced form and the orbit projection is the intended model, and the density
+is then `(2π)ⁿ vol(μ⁻¹(c) / G)`; verifying that the reduced space satisfies the model hypotheses is
+not done in this file. If no model exists at some `c ∈ C`, the model clause does not constrain
+`v(c)`. This happens in particular at a value `c` with empty level when `M` is nonempty, since a
+model needs a map `π` on all of `M` whose image of the level is `X`; there the theorem gives
+`v(c) = 0` directly, the volume of the empty reduced space.
 
 **The proof.** Countably many smooth families of sections `s_y` of `μ` over open sets
 `U_y ⊆ C × ℝ^{2r}`, landing in free orbits and meeting each orbit at most once, have open
@@ -101,12 +103,13 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 omit [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [FiniteDimensional ℝ E']
   [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] in
-/-- A **model of the reduced space** of `(σ, μ)` at the value `c`, of dimension `2 r`: a manifold
+/-- A **model of the reduced space** of `(σ, μ)` at the value `c`: a manifold
 `X` with a two-form `τ` and a map `π : M → X` that identifies two points of the level `μ⁻¹(c)`
 exactly when they lie in one orbit, maps the level onto `X`, maps the part of the level in every
 open set to an open set, and along every smooth map `t` into the level is differentiable and pulls
-`τ` back to `σ`. The reduced space `μ⁻¹(c) / G` with its reduced form and the orbit projection is
-the intended model. -/
+`τ` back to `σ`. Here `r` only fixes the parameter space `ℝ^{2r}` of the test maps `t`; the
+dimension `2 r` of `X` is assumed separately where the predicate is used. The reduced space
+`μ⁻¹(c) / G` with its reduced form and the orbit projection is the intended model. -/
 structure SmoothTwoForm.IsReducedSpaceModel (σ : SmoothTwoForm 𝓘(ℝ, E') M)
     (μ : M → Module.Dual ℝ (GroupLieAlgebra I G)) (r : ℕ) (c : StrongDual ℝ E) {X : Type*}
     [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] (τ : SmoothTwoForm J X)
@@ -307,7 +310,7 @@ smoothly and properly on a second-countable Hausdorff manifold `M` of dimension 
 `N = r + n`, with Hamiltonian torus data `(σ, μ)` and `σ` nondegenerate. Let the `Rᵢ` be a basis of
 the period lattice `{ξ | exp (2π ξ) = 1}`, `B` the dual basis of `𝔤*`, and let `C ⊆ 𝔤*` be an
 open set of values over which the action is free. Then there is a function `v` on `𝔤*`, vanishing
-off `C`, such that
+off `C` and at the values not attained by `μ`, such that
 
 * the pushforward along `μ` of the Liouville measure `|σ^N / N!|` of `μ⁻¹(C)` is the image under
   `a ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure with density `(2π)ⁿ v(∑ⱼ aⱼ Bⱼ)`;
@@ -334,6 +337,7 @@ theorem exists_map_liouvilleMeasure_restrict_eq_withDensity [ProperSMul G M]
           (volume.withDensity fun a : Fin n → ℝ ↦ v (∑ j, a j • B j)).map
             (fun a ↦ ∑ j, a j • B j) ∧
       (∀ c ∉ C, v c = 0) ∧
+      (∀ c, (∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ≠ c) → v c = 0) ∧
       ∀ c ∈ C, ∀ (X : Type u) [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X]
         [T2Space X] [MeasurableSpace X] [BorelSpace X] [LindelofSpace X]
         (τ : SmoothTwoForm J X) (π : M → X), σ.IsReducedSpaceModel μ r c τ π →
@@ -365,9 +369,14 @@ theorem exists_map_liouvilleMeasure_restrict_eq_withDensity [ProperSMul G M]
     have hx' : x ∈ ⋃ y ∈ T, {z | ∃ g : G, ∃ p ∈ U y, g • s y p = z} := mem_biUnion y.property hx
     rw [hcover] at hx'
     exact hx'.2
-  refine ⟨fun c ↦ ∑' y : T, ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈
-    disjointed O' (Encodable.encode y)}, ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)|, ?_,
-    fun c hc ↦ ?_, fun c hc X _ _ _ _ _ _ _ τ π hπ ↦ ?_⟩
+  set v : StrongDual ℝ E → ENNReal := fun c ↦ ∑' y : T, ∫⁻ b in {b | (c, b) ∈ U y ∧ s y (c, b) ∈
+    disjointed O' (Encodable.encode y)}, ENNReal.ofReal |σ.fiberVolumeDensity r (s y) (c, b)|
+  -- At a value through which no family of sections passes, the slices are empty.
+  have hv0 (c : StrongDual ℝ E) (hc : ∀ (y : T) b, (c, b) ∉ U y) : v c = 0 :=
+    tsum_eq_zero_iff.2 fun y ↦ setLIntegral_measure_zero _ _ <|
+      measure_mono_null (fun b hb ↦ (hc y b hb.1).elim) measure_empty
+  refine ⟨v, ?_, fun c hc ↦ hv0 c fun y b hb ↦ hc (hUC y hb).1,
+    fun c hc ↦ hv0 c fun y b hb ↦ hc _ (hμs y _ hb), fun c hc X _ _ _ _ _ _ _ τ π hπ ↦ ?_⟩
   · rw [← hDU]
     exact map_liouvilleMeasure_restrict_iUnion_eq_withDensity h B hexp hRB hper hlat hN
       (U := fun y : T ↦ U y) (s := fun y : T ↦ s y)
@@ -377,11 +386,6 @@ theorem exists_map_liouvilleMeasure_restrict_eq_withDensity [ProperSMul G M]
       (fun y g x ↦ by simp only [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter,
         mem_compl_iff, O', S, mem_iUnion, smul_mem_setOf_exists_smul_iff])
       hDO fun y y' hyy' ↦ disjoint_disjointed O' (Encodable.encode_injective.ne hyy')
-  · -- Off `C` the families of sections have empty slices.
-    refine tsum_eq_zero_iff.2 fun y ↦ ?_
-    have hempty : {b | (c, b) ∈ U y ∧ s y (c, b) ∈ disjointed O' (Encodable.encode y)} = ∅ :=
-      eq_empty_of_forall_notMem fun b hb ↦ hc (hUC y hb.1).1
-    rw [hempty, Measure.restrict_empty, lintegral_zero_measure]
   · exact tsum_lintegral_eq_liouvilleMeasure_univ h.apply_smul_eq
       (U := fun y : T ↦ U y) (s := fun y : T ↦ s y) hUo hs hμs hinj hO
       (fun x hx ↦ hsat x (hx ▸ hc)) hπ

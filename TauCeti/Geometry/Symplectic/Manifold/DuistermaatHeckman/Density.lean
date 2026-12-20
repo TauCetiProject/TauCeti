@@ -54,11 +54,8 @@ full reduced volume.
 
 * `TauCeti.SmoothTwoForm.fiberVolumeDensity_eq_volumeForm_mfderiv`: the fibre volume density is
   the reduced volume density.
-* `TauCeti.SmoothTwoForm.map_withDensity_fiberVolumeDensity_eq_liouvilleMeasure_restrict_image`:
-  the slice reading carries the weighted Lebesgue measure on a level to the reduced Liouville
-  measure of the slice image.
-* `TauCeti.SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image`: its integral over
-  a level is the reduced Liouville volume of the slice.
+* `TauCeti.SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image`: the integral of
+  the fibre volume density over a level is the reduced Liouville volume of the slice.
 * `TauCeti.SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_inter`:
   the same for the part of a level read in a measurable set of the reduced space.
 * `TauCeti.SmoothTwoForm.aemeasurable_lintegral_fiberVolumeDensity`: the integrals over the levels
@@ -132,29 +129,6 @@ theorem fiberVolumeDensity_eq_volumeForm_mfderiv {X : Type*} [TopologicalSpace X
 
 variable [FiniteDimensional ℝ E''] [Fact (finrank ℝ E'' = 2 * r)]
 
-/-- **The fibre volume density is carried to the reduced Liouville measure.** Let `V` be an open
-set of parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on
-`V`, pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to.
-Then `q` carries Lebesgue measure on `V`, weighted by the absolute value of the fibre volume density
-of `s`, to the Liouville measure `|τ^r / r!|` restricted to the slice image `q(V)`. -/
-theorem map_withDensity_fiberVolumeDensity_eq_liouvilleMeasure_restrict_image {X : Type*}
-    [TopologicalSpace X] [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X] [MeasurableSpace X]
-    [BorelSpace X] [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M} {τ : SmoothTwoForm J X}
-    {s : F × (Fin (2 * r) → ℝ) → M} {q : (Fin (2 * r) → ℝ) → X} {c : F}
-    {V : Set (Fin (2 * r) → ℝ)} (hV : IsOpen V)
-    (hs : ∀ b ∈ V, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
-    (hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J q V) (hinj : InjOn q V)
-    (hτ : ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
-      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) :
-    ((volume.restrict V).withDensity fun b ↦
-        ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)|).map q =
-      (τ.liouvilleMeasure r).restrict (q '' V) := by
-  rw [liouvilleMeasure_def, ← RoughForm.map_withDensity_restrict_eq_restrict_image _
-    (Pi.basisFun ℝ (Fin (2 * r))) hV hq hinj, Basis.addHaar_basisFun]
-  refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' hV.measurableSet).2
-    (Filter.Eventually.of_forall fun b hb ↦ ?_)))
-  simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b hb) (hτ b hb)]
-
 /-- **The fibre volume density integrates to the reduced volume over a measurable part.** Let `V`
 be an open set of parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and
 injective on `V`, pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls
@@ -172,14 +146,11 @@ theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image_inter {X : Type*}
       TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) {Q : Set X} (hQ : MeasurableSet Q) :
     ∫⁻ b in V ∩ q ⁻¹' Q, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
       τ.liouvilleMeasure r (q '' V ∩ Q) := by
-  have hΦ : AEMeasurable q ((volume.restrict V).withDensity fun b ↦
-      ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)|) :=
-    (hq.continuousOn.aemeasurable hV.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
-  have h := congrArg (fun ν : Measure X ↦ ν Q)
-    (map_withDensity_fiberVolumeDensity_eq_liouvilleMeasure_restrict_image hV hs hq hinj hτ)
-  rw [Measure.map_apply_of_aemeasurable hΦ hQ, withDensity_apply' _ _,
-    Measure.restrict_restrict' hV.measurableSet, Measure.restrict_apply hQ] at h
-  simpa only [inter_comm] using h
+  rw [liouvilleMeasure_def, ← RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image_inter _
+    (Pi.basisFun ℝ (Fin (2 * r))) hV hq hinj hQ, Basis.addHaar_basisFun]
+  refine setLIntegral_congr_fun (by simpa only [inter_comm] using
+    hq.continuousOn.measurableSet_preimage_inter hV.measurableSet hQ) fun b hb ↦ ?_
+  simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b hb.1) (hτ b hb.1)]
 
 /-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
 parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
