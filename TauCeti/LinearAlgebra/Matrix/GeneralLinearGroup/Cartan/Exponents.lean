@@ -63,6 +63,11 @@ private theorem algebraMap_ne_zero_of_irreducible (hϖ : Irreducible ϖ) :
     algebraMap R K ϖ ≠ 0 :=
   (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
 
+private theorem exists_irreducible_unit_image (R K : Type*) [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] :
+    ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ algebraMap R K ϖ = π := by
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  exact ⟨ϖ, Units.mk0 _ (algebraMap_ne_zero_of_irreducible hϖ), hϖ, rfl⟩
 omit [IsFractionRing R K] in
 private theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ}
     (hϖ₁ : Irreducible ϖ₁) (hϖ₂ : Irreducible ϖ₂)
@@ -134,9 +139,7 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
       g.cartanExponents R := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let π : Kˣ := Units.mk0 (algebraMap R K ϖ) (algebraMap_ne_zero_of_irreducible hϖ)
-  have hπ : algebraMap R K ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -163,10 +166,8 @@ theorem cartanExponents_diagonal_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let π : Kˣ := Units.mk0 (algebraMap R K ϖ) (algebraMap_ne_zero_of_irreducible hϖ)
-  simpa [map_one] using cartanExponents_diagonal_zpow (n := n) (π := π) hϖ
-    (Units.val_mk0 _).symm (a := 0) monotone_const
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
+  simpa [map_one] using cartanExponents_diagonal_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
 theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
@@ -188,9 +189,7 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
 /-- The Cartan exponents of `g` are all zero if and only if `g` lies in the image of `GLₙ(R)`. -/
 theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
     g.cartanExponents R = 0 ↔ g ∈ (map (n := Fin n) (algebraMap R K)).range := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let π : Kˣ := Units.mk0 (algebraMap R K ϖ) (algebraMap_ne_zero_of_irreducible hϖ)
-  have hπ : algebraMap R K ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
   rw [cartanExponents_eq_iff hϖ hπ]
   have h1 : (GeneralLinearGroup.diagonal fun _ : Fin n ↦ (1 : Kˣ)) = 1 := map_one _
   simp only [Pi.zero_apply, zpow_zero, h1]
@@ -246,9 +245,7 @@ image of `R`. -/
 theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (∀ i, 0 ≤ g.cartanExponents R i) ↔
       ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let π : Kˣ := Units.mk0 (algebraMap R K ϖ) (algebraMap_ne_zero_of_irreducible hϖ)
-  have hπ : algebraMap R K ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -267,9 +264,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
 /-- Inversion negates and reverses the Cartan exponents. -/
 theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  let π : Kˣ := Units.mk0 (algebraMap R K ϖ) (algebraMap_ne_zero_of_irreducible hϖ)
-  have hπ : algebraMap R K ϖ = π := (Units.val_mk0 _).symm
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := exists_irreducible_unit_image R K
   set a := g.cartanExponents R with ha_def
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a (Fin.rev j) := by
     obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp

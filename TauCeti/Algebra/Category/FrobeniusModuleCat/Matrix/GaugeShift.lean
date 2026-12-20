@@ -39,6 +39,8 @@ theorem gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m)
   have hinv : (((rightFactorGaugeGL B)⁻¹ : GL (Fin m) (RatFunc K)) :
       Matrix (Fin m) (Fin m) (RatFunc K)) = (rightFactorGaugeRat B)⁻¹ :=
     (coe_inv_rightFactorGaugeGL B).trans (inv_rightFactorGaugeRat B).symm
+  -- The twisted map uses Units.map on mapMatrix and the matrix size projects from mk.
+  -- Matching Units.val_mul and val_map_apply needs both definitional reductions.
   erw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,
     Matrix.GeneralLinearGroup.val_map_apply, coe_rightFactorGaugeGL, hinv, hA]
   exact rightFactorGaugeRat_gauge_eq q M B

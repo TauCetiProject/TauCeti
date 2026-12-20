@@ -31,6 +31,11 @@ open Polynomial TauCeti
 
 namespace Matrix
 
+/-- A homomorphism preserving zero and one preserves each entry of the identity matrix. -/
+theorem map_one_apply_entry {R S F n : Type*} [Zero R] [One R] [Zero S] [One S]
+    [DecidableEq n] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
+    (f : F) (i j : n) : f ((1 : Matrix n n R) i j) = (1 : Matrix n n S) i j := by
+  simp only [Matrix.one_apply, apply_ite f, map_one, map_zero]
 section Pointwise
 
 variable {K n : Type*} [Field K] [DecidableEq n]
@@ -118,12 +123,7 @@ theorem map_rescale_rightFactorGaugeRat [Fintype n] (q : Kˣ) (B : Matrix n n K)
   simp only [Matrix.map_apply, rightFactorGaugeRat_def, Matrix.sub_apply, Matrix.smul_apply,
     smul_eq_mul, map_sub, map_mul, map_inv₀, TauCeti.RatFunc.rescale_X, TauCeti.RatFunc.rescale_C,
     mul_inv]
-  have h1 : TauCeti.RatFunc.rescale q ((1 : Matrix n n (RatFunc K)) i j) =
-      (1 : Matrix n n (RatFunc K)) i j := by
-    by_cases hij : i = j
-    · subst hij; rw [Matrix.one_apply_eq, map_one]
-    · rw [Matrix.one_apply_ne hij, map_zero]
-  rw [h1]; ring
+  rw [map_one_apply_entry]; ring
 
 /-- The determinant of `I - X⁻¹ B` is `X^(-n) * B.charpoly`. -/
 theorem det_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
@@ -131,8 +131,7 @@ theorem det_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
       (RatFunc.X : RatFunc K)⁻¹ ^ Fintype.card n *
         algebraMap K[X] (RatFunc K) B.charpoly := by
   rw [rightFactorGaugeRat_eq_inv_X_smul_charmatrix, det_smul, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det]
-  rfl
+    ← RingHom.map_det, ← Matrix.charpoly]
 
 /-- The rational gauge `I - X⁻¹ B` has nonzero determinant. -/
 theorem det_rightFactorGaugeRat_ne_zero [Fintype n] (B : Matrix n n K) :

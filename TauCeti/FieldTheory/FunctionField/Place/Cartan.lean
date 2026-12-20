@@ -24,24 +24,29 @@ namespace Matrix.GeneralLinearGroup
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
 
+/-- A uniformizer yields an irreducible integer and a compatible unit of the field. -/
+theorem exists_irreducible_unit_of_isUniformizer (P : Place K F) {t : F}
+    (ht : P.valuation.IsUniformizer t) :
+    ∃ (ϖ : P.integers) (π : Fˣ), Irreducible ϖ ∧ algebraMap P.integers F ϖ = π ∧ (π : F) = t := by
+  have ht1 := P.isUniformizer_iff_ord_eq_one.mp ht
+  have ht0 : t ≠ 0 := fun h ↦ by simp [h] at ht1
+  exact ⟨⟨t, P.mem_integers_iff_ord_nonneg.mpr (by omega)⟩, Units.mk0 t ht0,
+    P.irreducible_of_isUniformizer ht, rfl, rfl⟩
 /-- The sum of the Cartan exponents at a place is the order of the determinant. -/
-theorem sum_cartanExponents_place (P : Place K F) (g : GL (Fin n) F) :
+theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
     ∑ i, g.cartanExponents P.integers i = P.ord (g : Matrix (Fin n) (Fin n) F).det := by
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   have ht1 : P.ord t = 1 := P.isUniformizer_iff_ord_eq_one.mp ht
   have ht0 : t ≠ 0 := fun h ↦ by simp [h] at ht1
-  have ht_mem : t ∈ P.integers := P.mem_integers_iff_ord_nonneg.mpr (by omega)
-  let ϖ : P.integers := ⟨t, ht_mem⟩
-  let π : Fˣ := Units.mk0 t ht0
-  have hπ : algebraMap P.integers F ϖ = π := (Units.val_mk0 ht0).symm
+  obtain ⟨ϖ, π, hϖ, hπ, htπ⟩ := exists_irreducible_unit_of_isUniformizer P ht
   obtain ⟨u, hu⟩ :=
     Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
-      (ϖ := ϖ) (π := π) (P.irreducible_of_isUniformizer ht) hπ g
+      (ϖ := ϖ) (π := π) hϖ hπ g
   have hu_ne : ((u : P.integers) : F) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
   have hu0 : P.ord ((u : P.integers) : F) = 0 :=
     (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit
   have hu_eq : algebraMap P.integers F u = ((u : P.integers) : F) := rfl
-  rw [hu, hu_eq, Units.val_mk0, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
+  rw [hu, hu_eq, htπ, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
     ht1, mul_one]
 
 /-- An integral matrix with unit determinant has trivial Cartan exponents at the place. -/
