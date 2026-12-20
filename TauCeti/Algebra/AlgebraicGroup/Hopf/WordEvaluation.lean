@@ -30,6 +30,7 @@ of values `(w_j (g))`. In general it is not a map of Hopf algebras.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.wordEvalAlgHom_tprod`: the value of `wordEvalAlgHom` on a pure tensor.
 * `TauCeti.HopfAlgebra.wordEvalAlgHom_comp_singleAlgHom`: the restriction of `wordEvalAlgHom`
   to the `j`-th factor is the evaluation of the `j`-th word.
 * `TauCeti.HopfAlgebra.comp_wordEvalAlgHom_comp_singleAlgHom`: after an algebra map `g` out
@@ -104,6 +105,13 @@ points. -/
 noncomputable def wordEvalAlgHom [Fintype J] (w : J → FreeGroup I) :
     (⨂[R] _j : J, B) →ₐ[R] (⨂[R] _i : I, B) :=
   productMap fun j ↦ (universalWordPoint R B (w j)).ofConv
+
+/-- The value of `wordEvalAlgHom` on a pure tensor is the product of the values of the words on the
+factors. -/
+@[simp]
+theorem wordEvalAlgHom_tprod [Fintype J] (w : J → FreeGroup I) (b : J → B) :
+    wordEvalAlgHom R B w (tprod R b) = ∏ j, (universalWordPoint R B (w j)).ofConv (b j) :=
+  productMap_tprod _ _
 
 section Eval
 
