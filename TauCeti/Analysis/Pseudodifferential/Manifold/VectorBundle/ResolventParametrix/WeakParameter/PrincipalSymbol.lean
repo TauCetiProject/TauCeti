@@ -27,10 +27,11 @@ the operators on the model fibre `V`, is parameter-elliptic on a set `Rᵢ` of r
 containing the open negative real axis and homogeneous of degree `d` above a radius `ϱᵢ`. The
 Balakrishnan integrals of the chart parametrices are then chart quantizations of classical symbols
 `cᵢ` of order `-d σ` whose principal symbols are, at large frequencies, `ψ₁ᵢ(x)` times the
-Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`
-(`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`),
-and `A^{-σ}` is the sum `∑ᵢ θᵢ Op(cᵢ) φᵢ` of their chart quantizations up to remainders gaining
-every order.
+Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`; this existence statement is
+`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`.
+In Seeley's construction (Seeley 1967; Shubin, Chapter II, §10), `A^{-σ}` is the sum
+`∑ᵢ θᵢ Op(cᵢ) φᵢ` of their chart quantizations up to remainders gaining every order; that
+identification is not used, or proved, here.
 
 This file computes the principal symbol of `∑ᵢ θᵢ Op(cᵢ) φᵢ`: at every covector `ξ ∈ T*ₓM` at which
 `σ_d(P)(x, ξ)` is a positive and injective endomorphism of the Hermitian space `E_x`, it is the real
@@ -196,7 +197,7 @@ private theorem smul_symm_coefficient_principal_apply_eq_rpow_neg
       hη v, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply,
       Trivialization.continuousLinearEquivAt_symm_apply,
       ← Trivialization.coe_continuousLinearEquivAt_eq (t i) hxt]
-    rfl
+    simp only [T, A, LinearMap.coe_toContinuousLinearMap']
   -- The Balakrishnan integral of its normalized resolvent is `T A ^ (-σ) T⁻¹`.
   rw [hcp i _ _ hϱ hη, hφψ₁ i _ hxφ, hφθ i _ hxφ,
     coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow (hRneg i)
@@ -217,9 +218,10 @@ that the symbol `aᵢ` of the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((�
 open negative real axis and homogeneous of degree `d` above a radius `ϱᵢ`. Let `0 < σ < 1`, and let
 `cᵢ` be classical symbols of order `-d σ` whose principal symbol at nonzero frequencies of norm at
 least `ϱᵢ` is `ψ₁ᵢ(x)` times the Balakrishnan integral of the normalized resolvent `(1 - r pᵢ)⁻¹`,
-with `ψ₁ᵢ = 1` on the support of `φᵢ`; these are the chart symbols of `A^{-σ}` in Seeley's
-construction
-(`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`).
+with `ψ₁ᵢ = 1` on the support of `φᵢ`. Such classical symbols exist
+(`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`);
+in Seeley's construction (Seeley 1967; Shubin, Chapter II, §10) they are the chart symbols of
+`A^{-σ}`, an identification this theorem does not use.
 
 Then at every covector `ξ ∈ T*ₓM` at which `σ_d(P)(x, ξ)` is a positive and injective endomorphism
 of `E_x`, the sum `∑ᵢ θᵢ Op(cᵢ) φᵢ` of the chart quantizations of the `cᵢ` has principal symbol
@@ -267,7 +269,7 @@ theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionS
         smul_symm_coefficient_principal_apply_eq_rpow_neg he hE hφψ₁ hφθ ha hRneg hp hpd hpa hP
           hσ0 hσ1 hcp i hx hφx (τ • ξ) ((le_abs_self _).trans hϱR.le)
           (norm_pos_iff.1 ((abs_nonneg _).trans_lt hϱR)) hA u]
-      rfl
+      simp only [ContinuousLinearMap.coe_coe]
   rw [sectionClassicalPrincipalSymbol_smul_covector x ξ hτ,
     sectionSymbolRpow_smul_covector
       sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols _ x ξ hτ, mul_neg] at h
