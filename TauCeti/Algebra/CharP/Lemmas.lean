@@ -256,6 +256,10 @@ theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {
   rw [hx]
   exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
 
+end TauCeti
+
+namespace Nat
+
 /-- In characteristic a prime `p`, a binomial sum `∑ j ≤ p, (p choose j) • f j` in a `B`-module
 collapses to `f 0 + f p`. -/
 theorem sum_range_choose_nsmul_eq_add {B M : Type*} [Semiring B] [AddCommMonoid M] [Module B M]
@@ -270,4 +274,4 @@ theorem sum_range_choose_nsmul_eq_add {B M : Type*} [Semiring B] [AddCommMonoid 
   · simp
   · simp
 
-end TauCeti
+end Nat

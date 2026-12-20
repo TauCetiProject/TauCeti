@@ -12,15 +12,16 @@ public import TauCeti.RingTheory.Connection.Flat
 
 For a derivation `d : Derivation R A Ω` and a connection `c : ModuleConnection d M` on a finite
 projective `A`-module `M`, the **dual connection** `c.dual : ModuleConnection d (Module.Dual A M)`
-is constructed via `dualTensorHomEquiv A M Ω : Module.Dual A M ⊗[A] Ω ≃ₗ[A] (M →ₗ[A] Ω)` from the
-`A`-linear map `f ↦ (m ↦ d (f m) - (lid A Ω) (rTensor Ω f (c m)))`.
+is constructed via `dualTensorHomEquiv A M Ω : Module.Dual A M ⊗[A] Ω ≃ₗ[A] (M →ₗ[A] Ω)` using,
+for each fixed `f`, the `A`-linear map `m ↦ d (f m) - (lid A Ω) (rTensor Ω f (c m))`.
 
 For any `φ : Ω →ₗ[A] A`, contraction satisfies
 `c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m)`.
 Specializing to `d = KaehlerDifferential.D R A` and `φ = D.liftKaehlerDifferential` yields Katz's
 duality identity ([Kat72, (6.0.0.2)]):
 `f (c.evalDerivation D m) + c.dual.evalDerivation D f m = D (f m)`,
-its iterated Leibniz formula `iterate_apply_dual`, and flatness of the dual connection.
+its iterated Leibniz formula `iterate_apply_dual`, and flatness of the dual connection when `c` is
+flat.
 
 ## Main definitions
 
@@ -54,9 +55,9 @@ namespace TauCeti.ModuleConnection
 
 section DualDef
 
-variable {R A Ω M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A Ω M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommGroup Ω] [Module A Ω] [Module R Ω]
-  [AddCommGroup M] [Module A M]
+  [AddCommMonoid M] [Module A M]
 
 private def dualHom {d : Derivation R A Ω} (c : ModuleConnection d M) (f : Module.Dual A M) :
     M →ₗ[A] Ω where
@@ -74,28 +75,21 @@ characterized by
 `dualTensorHomEquiv A M Ω (c.dual f) m = d (f m) - (lid A Ω) (rTensor Ω f (c m))`. -/
 noncomputable def dual [Module.Projective A M] [Module.Finite A M] {d : Derivation R A Ω}
     (c : ModuleConnection d M) : ModuleConnection d (Module.Dual A M) where
-  toFun f := (dualTensorHomEquiv A M Ω).symm (dualHom c f)
-  map_zero' := by
-    have h0 : dualHom c (0 : Module.Dual A M) = 0 := by
-      ext m
-      simp [dualHom]
-    rw [h0, map_zero]
-  map_add' f₁ f₂ := by
-    rw [← map_add]
-    congr 1
-    ext m
-    simp only [dualHom, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add,
-      LinearMap.rTensor_add]
-    abel
+  toAddMonoidHom :=
+    (dualTensorHomEquiv A M Ω).symm.toLinearMap.toAddMonoidHom.comp
+      (AddMonoidHom.mk' (dualHom c) fun f₁ f₂ ↦ by
+        ext m
+        simp only [dualHom, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, map_add,
+          LinearMap.rTensor_add]
+        abel)
   leibniz' a f := by
     apply (dualTensorHomEquiv A M Ω).injective
-    simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, LinearEquiv.apply_symm_apply, map_add,
-      map_smul]
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
+      AddMonoidHom.mk'_apply, LinearEquiv.apply_symm_apply, map_add, map_smul]
     ext m
-    have hdt : dualTensorHomEquiv A M Ω (f ⊗ₜ[A] d a) m = f m • d a := by simp
     simp only [dualHom, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply,
-      LinearMap.smul_apply, hdt, smul_eq_mul, d.leibniz, LinearMap.rTensor_smul, map_smul,
-      smul_sub]
+      LinearMap.smul_apply, dualTensorHomEquiv_tmul, smul_eq_mul, d.leibniz,
+      LinearMap.rTensor_smul, map_smul, smul_sub]
     abel
 
 /-- Characterization of `c.dual` under `dualTensorHomEquiv A M Ω`. -/
@@ -109,28 +103,34 @@ theorem dualTensorHomEquiv_dual [Module.Projective A M] [Module.Finite A M] {d :
   rw [hdef, LinearEquiv.apply_symm_apply]
   rfl
 
+end DualDef
+
+section DualContract
+
+variable {R A Ω M : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [AddCommGroup Ω] [Module A Ω] [Module R Ω]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+
 /-- Contraction of the dual connection with any `φ : Ω →ₗ[A] A`:
 `c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m)`. -/
 @[simp]
 theorem contract_dual_apply [Module.Projective A M] [Module.Finite A M]
-    [Module R M] [IsScalarTower R A M] {d : Derivation R A Ω}
-    (c : ModuleConnection d M) (φ : Ω →ₗ[A] A) (f : Module.Dual A M) (m : M) :
+    {d : Derivation R A Ω} (c : ModuleConnection d M) (φ : Ω →ₗ[A] A) (f : Module.Dual A M)
+    (m : M) :
     c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m) := by
   have hright : ∀ u : M ⊗[A] Ω,
-      φ (TensorProduct.lid A Ω (LinearMap.rTensor Ω f u)) = f (LinearMap.tensorComponent φ u) := by
-    intro u
-    induction u using TensorProduct.inductionOn with
-    | tmul m' ω => simp [smul_eq_mul, mul_comm]
-    | add u₁ u₂ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-  rw [contract_apply, contract_apply, LinearMap.tensorComponent_dual_apply, dualTensorHomEquiv_dual,
-    map_sub, hright]
+      φ (TensorProduct.lid A Ω (LinearMap.rTensor Ω f u)) = f (LinearMap.tensorComponent φ u) :=
+    fun u ↦ (LinearMap.congr_fun (LinearMap.comp_tensorComponent f φ) u).symm
+  rw [contract_apply, contract_apply, LinearMap.tensorComponent_dual_apply,
+    show dualTensorHom A M Ω (c.dual f) = dualTensorHomEquiv A M Ω (c.dual f) from rfl,
+    dualTensorHomEquiv_dual, map_sub, hright]
 
-end DualDef
+end DualContract
 
 section DualEval
 
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
 
 /-- Explicit evaluation of the dual covariant derivative:
 `(c.dual.evalDerivation D f) m = D (f m) - f (c.evalDerivation D m)`. -/
@@ -150,7 +150,8 @@ theorem add_evalDerivation_dual_apply [Module.Projective A M] [Module.Finite A M
   rw [evalDerivation_dual_apply, add_sub_cancel]
 
 /-- The dual of a flat connection is flat. -/
-theorem IsFlat.dual [Module.Projective A M] [Module.Finite A M]
+theorem IsFlat.dual {M : Type*} [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
+    [Module.Projective A M] [Module.Finite A M]
     {c : ModuleConnection (KaehlerDifferential.D R A) M} (hc : c.IsFlat) :
     c.dual.IsFlat := by
   rw [isFlat_iff]

@@ -48,7 +48,7 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
   · simp
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
     have hpow := iterate_apply_dual c D p f m
-    rw [TauCeti.sum_range_choose_nsmul_eq_add (B := A) p hp (fun j ↦
+    rw [p.sum_range_choose_nsmul_eq_add (B := A) hp (fun j ↦
       (c.dual.evalDerivation D ^ j) f ((c.evalDerivation D ^ (p - j)) m))] at hpow
     have hDpow : (D.pPow p) (f m) =
         f ((c.evalDerivation D ^ p) m) + (c.dual.evalDerivation D ^ p) f m := by
@@ -63,6 +63,7 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
 
 /-- The `p`-curvature of the dual connection is the negative transpose of the `p`-curvature:
 `(c.dual.pCurvature p D f) m = - f (c.pCurvature p D m)`. -/
+@[simp↓]
 theorem pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
     (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) (f : Module.Dual A M) (m : M) :

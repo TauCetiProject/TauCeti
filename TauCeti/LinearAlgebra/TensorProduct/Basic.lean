@@ -860,14 +860,13 @@ theorem lTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [Add
   simp only [← coe_lTensorHom, map_sum]
 
 /-- Contracting a tensor `t : Module.Dual R M ⊗[R] N` with `φ : N →ₗ[R] R` and evaluating at `m`
-agrees with applying `φ` to `dualTensorHomEquiv R M N t m`. -/
-theorem tensorComponent_dual_apply {R M N : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [Module.Projective R M] [Module.Finite R M]
-    [AddCommGroup N] [Module R N]
+agrees with applying `φ` to `dualTensorHom R M N t m`. -/
+theorem tensorComponent_dual_apply {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     (φ : N →ₗ[R] R) (t : Module.Dual R M ⊗[R] N) (m : M) :
-    tensorComponent φ t m = φ (dualTensorHomEquiv R M N t m) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul g ω => simp [smul_eq_mul, mul_comm]
-  | add u v ihu ihv => simp only [map_add, LinearMap.add_apply, ihu, ihv]
+    tensorComponent φ t m = φ (dualTensorHom R M N t m) := by
+  have h := LinearMap.congr_fun (dualTensorHom_comp_lTensor (M := M) φ) t
+  rw [dualTensorHom_self_right] at h
+  exact LinearMap.congr_fun h m
 
 end LinearMap
