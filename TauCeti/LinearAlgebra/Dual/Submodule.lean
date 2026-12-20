@@ -200,15 +200,15 @@ end FractionRing
 /-- A functional on a submodule is determined by restriction to a submodule containing
 a regular multiple of each of its elements. -/
 theorem dualMap_inclusion_injective_of_forall_exists_smul_mem
-    {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+    {R A : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
     {M S : Submodule R A} (hMS : M ≤ S)
-    (hsat : ∀ s ∈ S, ∃ k ∈ nonZeroDivisors R, k • s ∈ M) :
+    (hsat : ∀ s ∈ S, ∃ k : R, IsLeftRegular k ∧ k • s ∈ M) :
     Function.Injective (Submodule.inclusion hMS).dualMap := by
   intro f g h
   ext s
   obtain ⟨k, hk, hks⟩ := hsat s.val s.property
   have he : f (k • s) = g (k • s) := LinearMap.congr_fun h ⟨k • s.val, hks⟩
   rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul] at he
-  exact (isRegular_iff_mem_nonZeroDivisors.mpr hk).left he
+  exact hk he
 
 end Submodule

@@ -294,7 +294,7 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   have hinj := Submodule.dualMap_inclusion_injective_of_forall_exists_smul_mem hMS
     (fun s hs ↦ by
       obtain ⟨k, hk, hks⟩ := hsat s hs
-      exact ⟨k, mem_nonZeroDivisors_of_ne_zero hk, hks⟩)
+      exact ⟨k, mul_right_injective₀ hk, hks⟩)
   have hQ0_le : Q0 ≤ Qsat := by
     intro f hf
     obtain ⟨⟨u, huM⟩, hu⟩ := hf
