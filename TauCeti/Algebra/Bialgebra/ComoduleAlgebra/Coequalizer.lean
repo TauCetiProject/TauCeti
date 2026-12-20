@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
+import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -72,16 +73,16 @@ difference of the two values at an invariant. -/
 theorem exists_mem_coinvariants_sub_eq (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) {d : D}
     (hd : α d - β d ∈ coinvariants k H A) :
     ∃ e ∈ coinvariants k H D, α e - β e = α d - β d := by
-  let f : Comodule.Hom k H D A :=
-    { toLinearMap := (toComoduleHom α hα).toLinearMap - (toComoduleHom β hβ).toLinearMap
-      map_coact := by
-        rw [TensorProduct.map_sub_left, LinearMap.sub_comp, LinearMap.comp_sub,
-          (toComoduleHom α hα).map_coact, (toComoduleHom β hβ).map_coact] }
-  have hf (x : D) : f x = α x - β x :=
-    congrArg₂ (· - ·) (toComoduleHom_apply α hα x) (toComoduleHom_apply β hβ x)
+  let f := toComoduleHom α hα - toComoduleHom β hβ
+  -- The subtraction of `f` uses the additive group of the `k`-module `A`, not the one of the ring
+  -- `A`. So the value is computed from `f + β = α`.
+  have hf (x : D) : f x = α x - β x := by
+    have h := DFunLike.congr_fun (sub_add_cancel (toComoduleHom α hα) (toComoduleHom β hβ)) x
+    rw [Comodule.Hom.add_apply, toComoduleHom_apply, toComoduleHom_apply] at h
+    exact eq_sub_of_add_eq h
   obtain ⟨e, he, hfe⟩ := f.exists_fixed_preimage_of_isLinearlyReductive hH
-    (Comodule.mem_fixedSubcomodule.mpr (mem_coinvariants.mp hd)) ⟨d, hf d⟩
-  exact ⟨e, mem_coinvariants.mpr (Comodule.mem_fixedSubcomodule.mp he), (hf e).symm.trans hfe⟩
+    (mem_coinvariants_iff_mem_fixedSubcomodule.mp hd) ⟨d, hf d⟩
+  exact ⟨e, mem_coinvariants_iff_mem_fixedSubcomodule.mpr he, (hf e).symm.trans hfe⟩
 
 variable {π : A →ₐ[k] C}
   (hπ : ∀ a : A, Comodule.coact (R := k) (C := H) (π a) =

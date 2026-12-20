@@ -207,6 +207,11 @@ theorem coe_coinvariants :
   ext a
   simp
 
+/-- An element is a coinvariant exactly when it lies in the subcomodule of fixed vectors. -/
+theorem mem_coinvariants_iff_mem_fixedSubcomodule {a : A} :
+    a ∈ coinvariants R H A ↔ a ∈ Comodule.fixedSubcomodule R H A := by
+  rw [mem_coinvariants, Comodule.mem_fixedSubcomodule]
+
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/
 noncomputable def mulLeftHom (a : A) (ha : a ∈ coinvariants R H A) :

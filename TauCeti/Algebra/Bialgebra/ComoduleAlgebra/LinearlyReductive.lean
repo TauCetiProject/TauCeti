@@ -95,8 +95,8 @@ theorem coinvariantsMap_surjective (hH : Coalgebra.IsLinearlyReductive.{u, v, u}
   have hs' : Function.Surjective (toComoduleHom π hπ) := fun x ↦
     (hs x).imp fun a ha ↦ (toComoduleHom_apply π hπ a).trans ha
   obtain ⟨a, ha⟩ := (toComoduleHom π hπ).fixedMap_surjective_of_isLinearlyReductive hH hs'
-    ⟨c, Comodule.mem_fixedSubcomodule.mpr (mem_coinvariants.mp c.property)⟩
-  refine ⟨⟨a, mem_coinvariants.mpr (Comodule.mem_fixedSubcomodule.mp a.property)⟩, Subtype.ext ?_⟩
+    ⟨c, mem_coinvariants_iff_mem_fixedSubcomodule.mp c.property⟩
+  refine ⟨⟨a, mem_coinvariants_iff_mem_fixedSubcomodule.mpr a.property⟩, Subtype.ext ?_⟩
   simpa using congrArg Subtype.val ha
 
 end Surjective
