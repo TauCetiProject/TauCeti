@@ -113,7 +113,7 @@ private theorem isClosed_matrixCoefficientHull [TopologicalSpace k] [T1Space k]
   exact closure_minimal (s := (matrixCoefficientHull ρ J : Set G))
     (fun _ hb ↦ mem_matrixCoefficientHull.mp hb v L h) he ha
 
-variable [ContinuousMul G]
+variable [SeparatelyContinuousMul G]
 
 /-- Let `G` be preconnected and suppose all matrix coefficients of `ρ` are continuous.
 If polynomial identities in these coefficients extend from `W` to `G`, a coefficient
@@ -133,10 +133,13 @@ theorem matrixCoefficient_eq_of_finiteIndex [IsDomain k] [TopologicalSpace k] [T
   have hr (a : W) : ∃ i, (r i)⁻¹ * a ∈ J := by
     refine ⟨e (a : W ⧸ J), QuotientGroup.eq.mp ?_⟩
     exact (QuotientGroup.out_eq' _).trans (e.symm_apply_apply _)
+  have hp (i : Fin n) : ∃ m : ℕ, 0 < m ∧ (r i).val ^ m ∈ matrixCoefficientHull ρ J := by
+    obtain ⟨m, hm, _, hj⟩ :=
+      Subgroup.exists_pow_mem_of_index_ne_zero (Subgroup.index_ne_zero (H := J)) (r i)
+    exact ⟨m, hm, mem_matrixCoefficientHull.mpr fun _ _ h ↦ h _ hj⟩
   have he : matrixCoefficientHull ρ J = ⊤ :=
-    Submonoid.eq_top_of_isClosed_of_finiteIndex_cover (J := J) (r := r)
-      (isClosed_matrixCoefficientHull (J := J) hc)
-      (fun _ ha ↦ mem_matrixCoefficientHull.mpr fun _ _ h ↦ h _ ha)
+    Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem (r := fun i ↦ (r i).val)
+      (isClosed_matrixCoefficientHull (J := J) hc) hp
       (matrixCoefficientHull_cover (ρ := ρ) (J := J) r hr (hd n))
   intro v L h a
   have hm : a ∈ matrixCoefficientHull ρ J := by

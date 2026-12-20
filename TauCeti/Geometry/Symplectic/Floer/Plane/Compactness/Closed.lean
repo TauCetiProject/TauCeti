@@ -186,32 +186,21 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
-  -- Each component `z ↦ K_z(w)` of the perturbation is `C³` jointly in `z` and the target point,
-  -- so its Hamiltonian vector field is `C²` in every chart.
-  have hK (w : ℂ) := contMDiff_uncurry_perturbation (p := p) hH hHs w
+  -- The Hamiltonian vector field of each component `z ↦ K_z(w)` is `C²` in every chart.
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs w α).mono
+      (prod_mono (subset_univ U) subset_rfl)
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset
-    he he_inj hU hD hDU hJ
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK 1).contMDiffAt)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) fun _ _ _ ↦ (hK Complex.I).contMDiffAt)
+    he he_inj hU hD hDU hJ (hX 1) (hX Complex.I)
     (fun z _ ↦ hJt z) hc hJc hLs hLt
   refine ⟨δ, hδ, fun Ω u a A hΩ hΩD hu hfl ha hA ↦ ?_⟩
-  -- The energy over the plane is at most `ε aₖ + B ≤ A + B`, and `-B ≤ ε a₀` makes `A + B ≥ 0`.
-  have hE0 : 0 ≤ A + B := by
-    linarith [hA 0, hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH
-      hHs₁ hB ((hu 0).of_le (by norm_num)) (fun z ↦ hJt z _) (hfl 0) (ha 0)]
-  -- The Hamiltonian vector fields of the two components are continuous, so the energy densities
-  -- are integrable over `Ω`, with integral at most `A + B`.
-  have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
-  have h (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn
-    (hX 1).continuousOn (hX Complex.I).continuousOn
-    (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hE0
-    ((setLIntegral_univ _).trans_le
-      ((hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs₁ hB
-        ((hu k).of_le (by norm_num)) (fun z ↦ hJt z _) (hfl k) (ha k)).trans
-        (ENNReal.ofReal_le_ofReal (by linarith [hA k]))))
-  exact hconv hΩ hΩD (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z) (fun k ↦ (h k).1)
-    fun k ↦ (h k).2
+  -- By the energy identity of a PSS plane, the energy density of each solution is integrable over
+  -- the plane, with integral at most `A + B`, and it is nonnegative.
+  have h (k : ℕ) := hω.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le p hH
+    hHs₁ hB hJt ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
+  exact hconv hΩ hΩD (fun k ↦ (hu k).contMDiffOn) (fun k z _ ↦ hfl k z)
+    (fun k ↦ (h k).1.integrableOn) fun k ↦ (setIntegral_le_integral (h k).1
+      (ae_of_all _ fun z ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z))).trans (h k).2
 
 /-- **The translated ends of PSS planes in a closed manifold converge off finitely many bubbling
 points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `p` be a PSS plane with

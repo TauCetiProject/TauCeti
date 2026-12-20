@@ -40,6 +40,8 @@ many elements at a time pass to direct limits.
 * `TauCeti.DirectLimit.Algebra.of_comp_f`: the canonical maps into a direct limit of algebras are
   compatible with the transition maps. This is the algebra version of
   `TauCeti.Ring.DirectLimit.of_comp_f` in `TauCeti/Algebra/Colimit/Ring/Basic.lean`.
+* `TauCeti.DirectLimit.Algebra.toLinearMap_of`: the canonical maps into a direct limit of algebras
+  and into the direct limit of the underlying modules agree.
 * `TauCeti.DirectLimit.Algebra.of_eq_zero_iff`, `TauCeti.DirectLimit.Algebra.of_injective`: an
   element of a stage vanishes in the direct limit of algebras if and only if it vanishes at a later
   stage, and the canonical maps are injective when the transition maps are.
@@ -136,6 +138,16 @@ maps. -/
 @[simp]
 theorem of_comp_f {i j : ι} (hij : i ≤ j) : (of B f j).comp (f i j hij) = of B f i :=
   AlgHom.ext fun _ ↦ of_f _ _
+
+/-- The linear map underlying the canonical map into a direct limit of algebras is the canonical map
+into the direct limit of the underlying modules. The transition maps can be bundled algebra
+homomorphisms of any kind, for example bialgebra homomorphisms. -/
+theorem toLinearMap_of {T : ∀ ⦃i j : ι⦄, i ≤ j → Type*} {g : ∀ i j (h : i ≤ j), T h}
+    [∀ i j (h : i ≤ j), FunLike (T h) (B i) (B j)] [DirectedSystem B (g · · ·)]
+    [∀ i j (h : i ≤ j), AlgHomClass (T h) A (B i) (B j)] (i : ι) :
+    (of B g i).toLinearMap = _root_.DirectLimit.Module.of A ι B g i :=
+  LinearMap.ext fun x ↦ by
+    rw [AlgHom.toLinearMap_apply, of_apply, _root_.DirectLimit.Module.of_apply]
 
 /-- An element of a stage vanishes in a direct limit of algebras if and only if it vanishes at
 some later stage. -/

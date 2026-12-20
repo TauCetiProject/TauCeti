@@ -13,8 +13,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 Pulling back a finite locally free sheaf along the identity is naturally isomorphic to the
 original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
 pullback of the structure sheaf is the structure sheaf. These comparisons are the restrictions of
-the corresponding comparisons for all modules on a scheme.
-They are comparison data needed for base-change naturality of the vector-bundle equivalence.
+the corresponding comparisons for all modules on a scheme. The same restriction gives the
+comparison of composite pullbacks around a commutative square. These comparisons are the data needed
+for base-change naturality of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
 `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`; finite local freeness replaces
@@ -23,7 +24,7 @@ invertibility throughout.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory Limits MonoidalCategory
 
 namespace TauCeti
 
@@ -37,7 +38,7 @@ noncomputable section
 
 namespace FiniteLocallyFreeSheaf
 
-variable {X Y Z : Scheme.{u}}
+variable {X Y Z W : Scheme.{u}}
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
@@ -128,6 +129,34 @@ theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
   simp only [pullbackComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv,
     Category.assoc]
+
+/-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
+lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
+def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) : pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
+  pullbackComp t r ≪≫ eqToIso (congrArg (fun k ↦ pullback k) sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- On underlying modules the forward comparison around a square is the module comparison,
+with the object transports for the two composite pullbacks. -/
+@[simp]
+lemma pullbackCompIsoOfCommSq_hom_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfCommSq sq).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app E.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
+
+/-- On underlying modules the inverse comparison around a square is the inverse module
+comparison, with the object transports for the two composite pullbacks. -/
+@[simp]
+lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+    (sq : CommSq t l r b) (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfCommSq sq).inv.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app E.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr]
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of

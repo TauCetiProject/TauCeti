@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Group.Subgroup
@@ -76,8 +75,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
   neighbourhood of `1`.
 * `Submonoid.eq_top_of_mem_nhds_one`: in a preconnected topological group a submonoid that is a
   neighbourhood of `1` is the whole group.
-* `Submonoid.eq_top_of_isClosed_of_finiteIndex_cover` gives a criterion for a closed submonoid
-  in terms of a finite cover by translates. It requires only continuity of multiplication.
+* `Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem` gives a criterion for a closed submonoid
+  in terms of a finite cover by translates. It uses only continuous left translations.
 * `Joined.inv_mul_mem_connectedComponentOfOne`: elements joined by a path differ by an element of
   the identity component.
 * `Subgroup.mem_connectedComponentOfOne_iff_joined`: in a locally path-connected group, the
@@ -430,34 +429,28 @@ theorem _root_.Submonoid.eq_top_of_mem_nhds_one [PreconnectedSpace G] {S : Submo
   · simpa using hx.2
 
 open Filter in
-/-- Let `M` be a closed submonoid of a preconnected group. Suppose `M` contains
-a subgroup of finite index in `W`. If finitely many left translates of `M`
-by elements of `W` cover the group, then `M` is the whole group. -/
-theorem _root_.Submonoid.eq_top_of_isClosed_of_finiteIndex_cover {K : Type*} [Group K]
-    [TopologicalSpace K] [ContinuousMul K] [PreconnectedSpace K]
-    {W : Subgroup K} {J : Subgroup W} [J.FiniteIndex]
-    {M : Submonoid K} (hc : IsClosed (M : Set K)) (hJ : ∀ a ∈ J, a.val ∈ M)
-    {n : ℕ} {r : Fin n → W} (hcov : ∀ b : K, ∃ i, (r i).val⁻¹ * b ∈ M) :
-    M = ⊤ := by
-  have hleft (a : K) : Continuous (fun b : K ↦ a⁻¹ * b) := continuous_const.mul continuous_id
-  have hpow (a : W) (ha : a.val⁻¹ ∈ M) : a.val ∈ M := by
-    obtain ⟨n, hn, _, hj⟩ :=
-      Subgroup.exists_pow_mem_of_index_ne_zero (Subgroup.index_ne_zero (H := J)) a
-    cases n with
-    | zero => exact (lt_irrefl _ hn).elim
-    | succ n =>
-      have hp := M.mul_mem (M.pow_mem ha n) (hJ _ hj)
-      simpa [pow_succ] using hp
-  have hnear : ∀ᶠ b in 𝓝 (1 : K), ∀ i, (r i).val⁻¹ * b ∈ M → (r i).val ∈ M := by
+/-- Let finitely many left translates of a closed submonoid cover a preconnected group.
+If each translating element has a positive power in the submonoid, it is the whole group. -/
+theorem _root_.Submonoid.eq_top_of_isClosed_of_finite_cover_of_pow_mem {K ι : Type*}
+    [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [PreconnectedSpace K]
+    {M : Submonoid K} (hc : IsClosed (M : Set K)) [Finite ι] {r : ι → K}
+    (hpow : ∀ i, ∃ m : ℕ, 0 < m ∧ r i ^ m ∈ M)
+    (hcov : ∀ b : K, ∃ i, (r i)⁻¹ * b ∈ M) : M = ⊤ := by
+  have hleft (a : K) : Continuous (fun b : K ↦ a⁻¹ * b) := continuous_const_mul _
+  have hmem (i : ι) (ha : (r i)⁻¹ ∈ M) : r i ∈ M := by
+    obtain ⟨_ | n, hn, hp⟩ := hpow i
+    · exact (lt_irrefl _ hn).elim
+    simpa [pow_succ] using M.mul_mem (M.pow_mem ha n) hp
+  have hnear : ∀ᶠ b in 𝓝 (1 : K), ∀ i, (r i)⁻¹ * b ∈ M → (r i) ∈ M := by
     apply eventually_all.mpr
     intro i
-    by_cases hi : (r i).val ∈ M
+    by_cases hi : (r i) ∈ M
     · exact Eventually.of_forall fun _ _ ↦ hi
-    have h₁ : (r i).val⁻¹ * 1 ∈ (M : Set K)ᶜ := by
+    have h₁ : (r i)⁻¹ * 1 ∈ (M : Set K)ᶜ := by
       rw [mul_one]
-      exact fun h ↦ hi (hpow _ h)
-    have he : ∀ᶠ b in 𝓝 (1 : K), (r i).val⁻¹ * b ∉ M :=
-      ((hleft (r i).val).tendsto 1) (hc.isOpen_compl.mem_nhds h₁)
+      exact fun h ↦ hi (hmem _ h)
+    have he : ∀ᶠ b in 𝓝 (1 : K), (r i)⁻¹ * b ∉ M :=
+      ((hleft (r i)).tendsto 1) (hc.isOpen_compl.mem_nhds h₁)
     exact he.mono fun _ hb h ↦ (hb h).elim
   have h₁ : ∀ᶠ b in 𝓝 (1 : K), b ∈ M := by
     filter_upwards [hnear] with b hb

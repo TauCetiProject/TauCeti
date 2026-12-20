@@ -82,6 +82,9 @@ The invariant tensor identity `mul_tmul_eq_tmul_mul` also allows a noncommutativ
   `n = ∑ i, xᵢ • ∑ g, g • (yᵢ • n)` for a module with semilinear action.
 * `TauCeti.MulSemiringAction.exists_sum_smul_eq_one`: for a free action on a commutative ring,
   some element has trace `∑ g, g • c = 1`.
+* `TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul`,
+  `TauCeti.MulSemiringAction.exists_sum_smul_eq_one_of_faithfulSMul`: a faithful action on a field
+  is free, so for a finite group some element has trace `1`.
 * `RingHom.sum_mul_sum_smul`: pairing a dual basis of `tensorToPi` with traces, after a map
   equivariant along `π : G' → G`, sums the translates by the kernel of `π`.
 * `TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_iff`: on a finite-type algebra over a
@@ -467,6 +470,22 @@ theorem exists_sum_smul_eq_one [Fintype G]
   have h1 : (1 : R) ∈ I := by simp [hI]
   obtain ⟨c, hc⟩ := h1
   exact ⟨c, by simpa [t] using hc⟩
+
+/-- A faithful action of a group on a field is free: for `g ≠ 1` the elements `g • a - a` generate
+the unit ideal. -/
+theorem span_range_smul_sub_eq_top_of_faithfulSMul {G K : Type*} [Group G] [Field K]
+    [MulSemiringAction G K] [FaithfulSMul G K] {g : G} (hg : g ≠ 1) :
+    Ideal.span (Set.range fun a : K ↦ g • a - a) = ⊤ := by
+  obtain ⟨a, ha⟩ : ∃ a : K, g • a ≠ a := by
+    by_contra! h
+    exact hg (eq_of_smul_eq_smul fun a : K ↦ by rw [h, one_smul])
+  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨a, rfl⟩) (sub_ne_zero.2 ha).isUnit
+
+/-- For a faithful action of a finite group on a field, some element has trace `∑ g, g • c` equal to
+`1`. -/
+theorem exists_sum_smul_eq_one_of_faithfulSMul (G K : Type*) [Group G] [Fintype G] [Field K]
+    [MulSemiringAction G K] [FaithfulSMul G K] : ∃ c : K, ∑ g : G, g • c = 1 :=
+  exists_sum_smul_eq_one fun _ ↦ span_range_smul_sub_eq_top_of_faithfulSMul
 
 /-- Let `(xᵢ, yᵢ)` be a finite family with `∑ i, xᵢ * g • yᵢ` equal to `1` at `g = 1` and `0`
 elsewhere, as for a preimage of the indicator function of `1` under `tensorToPi`. After a ring map
