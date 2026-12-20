@@ -51,8 +51,7 @@ theorem le_one_and_sq_mul_sub_le_of_cubeNorm_norm_cubeNoise_le
   have hn : cubeNoise ρ (fun ε ↦ x + walsh {i} ε • y) =
       fun ε ↦ x + walsh {i} ε • (ρ • y) := by
     funext ε
-    rw [show (fun ε ↦ x + walsh {i} ε • y) =
-      (fun _ : ι → ZMod 2 ↦ x) + fun ε ↦ walsh {i} ε • y from rfl, map_add]
+    rw [← Pi.add_def, map_add]
     simp
   simpa only [hn, cubeNorm_norm_add_walsh_singleton_smul] using
     h (fun ε ↦ x + walsh {i} ε • y)
