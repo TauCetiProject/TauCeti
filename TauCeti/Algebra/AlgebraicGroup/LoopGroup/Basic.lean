@@ -162,9 +162,13 @@ theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
       ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g :=
     MonoidHom.mem_range.trans <| exists_congr fun p ↦
       iff_of_eq (congrArg (· = g) (DFunLike.congr_fun (positiveLoopToLoop_app_hom k H R) p))
+  have h2 : Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) := by
+    rw [HahnSeries.coe_ofPowerSeriesAlg]
+    exact HahnSeries.ofPowerSeries_injective
   exact h1.trans <| MonoidHom.mem_mrange.symm.trans <|
-    (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).trans <|
-      forall_congr' fun h ↦ LaurentSeries.mem_range_ofPowerSeries_iff
+    (AlgHom.mem_mrange_mapValue_iff h2).trans <| forall_congr' fun h ↦ by
+      rw [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+        LaurentSeries.mem_range_ofPowerSeries_iff]
 
 /-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to each coefficient of the Laurent
 series `g(h)`. This is not a `simp` lemma, because `simp` unfolds `loopGroup` first. -/
