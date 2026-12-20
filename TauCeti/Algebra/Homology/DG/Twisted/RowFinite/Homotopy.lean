@@ -491,6 +491,36 @@ def toRowFinite (η : ParametrizedCocycle ν₀ ν₁) :
 theorem toRowFinite_h (η : ParametrizedCocycle ν₀ ν₁) (x : P) (y : Q) :
     η.toRowFinite.h x y = η.h x y := (rfl)
 
+/-- **A row-finite parametrized cocycle on finite bases, as a parametrized cocycle.** The homotopy
+rows of a row-finite parametrized cocycle `η` between `ν₀'` and `ν₁'` are the entries of a
+parametrized cocycle between the finite continuation cocycles `ν₀` and `ν₁`, whenever the twisting
+cocycles and the continuation cocycles have the same entries as their row-finite counterparts.
+This is the converse of `toRowFinite`, stated entrywise so that it applies to row-finite cocycles
+that agree with row-finite forms only up to equations, such as those of Brown models. -/
+def ofRowFinite {mP' : RowFiniteTwistingCocycle 𝒜 d P indP}
+    {mQ' : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀' ν₁' : RowFiniteContinuationCocycle mP' mQ'}
+    (η : RowFiniteParametrizedCocycle ν₀' ν₁') (hP : ∀ x y, mP'.m x y = mP.m x y)
+    (hQ : ∀ x y, mQ'.m x y = mQ.m x y) (h₀ : ∀ x y, ν₀'.ν x y = ν₀.ν x y)
+    (h₁ : ∀ x y, ν₁'.ν x y = ν₁.ν x y) : ParametrizedCocycle ν₀ ν₁ where
+  h x y := η.h x y
+  mem_graded := η.mem_graded
+  parametrized x y := by
+    have h := congrArg (· y)
+      ((RowFiniteParametrizedCocycle.parametrized_iff _ η.mem_graded x).mp (η.parametrized x))
+    simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, _root_.add_apply,
+      _root_.sub_apply, Finsupp.sum_apply, _root_.smul_apply, smul_eq_mul] at h
+    rw [Finsupp.sum_fintype _ _ (by intro z; simp),
+      Finsupp.sum_fintype _ _ (by intro z; simp)] at h
+    simpa only [hP, hQ, h₀, h₁] using h
+
+@[simp]
+theorem ofRowFinite_h {mP' : RowFiniteTwistingCocycle 𝒜 d P indP}
+    {mQ' : RowFiniteTwistingCocycle 𝒜 d Q indQ} {ν₀' ν₁' : RowFiniteContinuationCocycle mP' mQ'}
+    (η : RowFiniteParametrizedCocycle ν₀' ν₁') (hP : ∀ x y, mP'.m x y = mP.m x y)
+    (hQ : ∀ x y, mQ'.m x y = mQ.m x y) (h₀ : ∀ x y, ν₀'.ν x y = ν₀.ν x y)
+    (h₁ : ∀ x y, ν₁'.ν x y = ν₁.ν x y) (x : P) (y : Q) :
+    (ofRowFinite η hP hQ h₀ h₁).h x y = η.h x y := (rfl)
+
 end ParametrizedCocycle
 
 end TauCeti
