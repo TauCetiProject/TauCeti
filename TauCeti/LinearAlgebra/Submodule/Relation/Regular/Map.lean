@@ -71,6 +71,15 @@ theorem relRegularMap_apply_mk (x : C.relSharp) :
   exact Subquotient.map_mk (p := C.relSharp) (q := C.relFlat) (p' := D.relSharp)
     (q' := D.relFlat) f (fun _ hx ↦ h.mem_relSharp hx) (fun _ hx ↦ h.mem_relFlat hx) x
 
+/-- The identification of the section factor with the regular quotient is natural
+in maps of relations. -/
+theorem relRegularSectionFactorEquiv_factorMap (z : C.relRegularSection.Factor) :
+    D.relRegularSectionFactorEquiv (h.relRegularSection.factorMap z) =
+      C.relRegularMap D f h (C.relRegularSectionFactorEquiv z) := by
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  simp only [Section.MapsTo.factorMap_mk, relRegularSectionFactorEquiv_apply_mk,
+    relRegularMap_apply_mk]
+
 /-- Identity maps induce identity maps on regular quotients. -/
 @[simp]
 theorem relRegularMap_id : C.relRegularMap C LinearMap.id (RelMapsTo.id C) = LinearMap.id := by

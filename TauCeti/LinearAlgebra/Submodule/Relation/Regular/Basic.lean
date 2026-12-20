@@ -215,6 +215,25 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
 /-- The regular quotient C♯/C♭ of a linear relation, the factor of `relRegularSection`. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
+/-- The factor of the regular section identifies canonically with the regular quotient. -/
+noncomputable def relRegularSectionFactorEquiv :
+    C.relRegularSection.Factor ≃ₗ[R] C.RelRegular :=
+  subquotientEquivOfEq _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd
+
+/-- Passing to the regular quotient preserves the ambient representative. -/
+@[simp]
+theorem relRegularSectionFactorEquiv_apply_mk (x : C.relRegularSection.snd) :
+    C.relRegularSectionFactorEquiv (Quotient.mk x) =
+      Quotient.mk (⟨x.val, C.relRegularSection_snd.le x.property⟩ : C.relSharp) := by
+  exact subquotientEquivOfEq_mk _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd x
+
+/-- Passing back to the section factor preserves the ambient representative. -/
+@[simp]
+theorem relRegularSectionFactorEquiv_symm_apply_mk (x : C.relSharp) :
+    C.relRegularSectionFactorEquiv.symm (Quotient.mk x) =
+      Quotient.mk (⟨x.val, C.relRegularSection_snd.ge x.property⟩ : C.relRegularSection.snd) := by
+  exact subquotientEquivOfEq_symm_mk _ _ _ _ C.relRegularSection_fst C.relRegularSection_snd x
+
 /-- Transport regular quotients along equality of relations, for example when
 reassociating a composite. Representatives keep the same ambient value. -/
 noncomputable def relRegularCongr {C D : Submodule R (M × M)} (h : C = D) :
