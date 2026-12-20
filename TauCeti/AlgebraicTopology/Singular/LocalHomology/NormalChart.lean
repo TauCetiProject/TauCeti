@@ -14,8 +14,10 @@ public import TauCeti.Topology.OpenPartialHomeomorph.Ball
 # The product Thom pair in a normal chart
 
 A chart flattening a support onto the zero-normal plane identifies its chart ball,
-relative to the complement of the support, with the product Thom pair. The
-identification uses radial compression into the ball and the inverse chart.
+relative to the complement of the support, with the product Thom pair when the
+coordinate ball has positive radius, lies in the chart target, and is centred on the
+zero-normal plane. The identification uses radial compression into the coordinate ball
+and the inverse chart.
 
 ## References
 

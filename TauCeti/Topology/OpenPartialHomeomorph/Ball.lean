@@ -101,11 +101,12 @@ end SeminormedAddCommGroup
 
 section RadialHomeomorph
 
-variable {M V : Type*} [TopologicalSpace M] [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-  (e : OpenPartialHomeomorph M V) {b : M} {r : ℝ}
+variable {M V P : Type*} [TopologicalSpace M] [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [PseudoMetricSpace P] [NormedAddTorsor V P] (e : OpenPartialHomeomorph M P) {b : M} {r : ℝ}
   (hr : 0 < r) (hball : ball (e b) r ⊆ e.target)
 
-/-- Radial compression onto a positive-radius chart ball, followed by the inverse chart.
+/-- Radial compression onto the positive-radius coordinate ball `ball (e b) r`, followed by
+the inverse chart onto `e.chartBall b r`.
 
 Adapted from [HodgeConjecture, FlattenedSupport](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/FlattenedSupport.lean). -/
 noncomputable def chartBallRadialHomeomorph : V ≃ₜ e.chartBall b r :=
