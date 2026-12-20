@@ -22,8 +22,10 @@ the nonlinear term therefore factors through ordinary space-time Lebesgue spaces
 
 `L^q L^r ⊆ L^r → L^{r'} ⊆ L^{q'} L^{r'}`,
 
-where the middle arrow is `g(z) = μ|z|^α z`. The two inclusions together cost a factor
-of the interval length to the power `1 - dα/4`. At the mass-critical power both are isometries.
+where the middle arrow is `g(z) = μ|z|^α z`. On an interval of length `T`, each inclusion
+contributes a factor `T^δ` with `δ = 1/r - 1/q`. Since `g` is homogeneous of degree `α + 1`,
+the input factor is raised to that power, giving a total factor `T^((α + 2)δ) = T^(1 - dα/4)`.
+At the mass-critical power both inclusions are isometries.
 
 We obtain a jointly measurable representative of the `L²` curve from
 `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq` and use
