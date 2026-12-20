@@ -9,7 +9,7 @@ public import TauCeti.Probability.LargeDeviations.Weak
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.LowerBound
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
-import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
+import TauCeti.MeasureTheory.Integral.LogMax
 import TauCeti.Probability.Distributions.BetaGas.Dilation
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
