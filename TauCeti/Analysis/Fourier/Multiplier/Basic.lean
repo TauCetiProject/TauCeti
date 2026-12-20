@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Bounded Fourier multiplier tests on Banach-valued functions
@@ -85,6 +86,17 @@ theorem IsFourierSymbol.smul_id [Nontrivial X] {m : V → ℂ}
       exact mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)
     _ ≤ B := by simpa only [mul_one] using hξ
 
+/-- The scalar operator field `ξ ↦ m ξ • id_X` of an essentially bounded function `m` is a
+Fourier symbol. -/
+theorem _root_.MeasureTheory.Lp.isFourierSymbol_smul_id (m : Lp ℂ ∞ μ) :
+    IsFourierSymbol μ (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) := by
+  refine isFourierSymbol_iff.2 ⟨⟨‖m‖, ?_⟩, fun x ↦ ?_⟩
+  · filter_upwards [Lp.ae_norm_le_norm_top m] with ξ hξ
+    rw [norm_smul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le).trans hξ
+  · simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply] using
+      (Lp.aestronglyMeasurable m).smul_const x
+
 /-- Precomposition by a quasi-measure-preserving map preserves the essential bound and
 almost-everywhere strongly measurable fixed-vector orbits of a Fourier symbol. -/
 theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace W]
@@ -93,6 +105,13 @@ theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace
   obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
   exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
     ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
+
+/-- Every fixed-vector orbit of a Fourier symbol is essentially bounded. -/
+theorem IsFourierSymbol.memLp_top_apply (hm : IsFourierSymbol μ m) (x : X) :
+    MemLp (fun ξ ↦ m ξ x) ∞ μ := by
+  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp hm
+  exact memLp_top_of_bound (hmeas x) (B * ‖x‖)
+    (hB.mono fun ξ hξ ↦ (m ξ).le_of_opNorm_le hξ x)
 
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
 theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
@@ -354,5 +373,20 @@ theorem fourierMultiplierBound_zero : FourierMultiplierBound p (0 : V → X →L
     simpa only [zero_smul, Pi.zero_def] using
       (Real.fourierInv_const_smul (0 : ℂ) (0 : V → Y))
   simp [hz]
+
+/-- The sum rule for finitely many Fourier multiplier estimates when `1 ≤ p`: a finite sum of
+symbols has the sum of their bounds. -/
+theorem fourierMultiplierBound_finsetSum {ι : Type*} {s : Finset ι} {m : ι → V → X →L[ℂ] Y}
+    {C : ι → ℝ≥0} (hp : 1 ≤ p) (h : ∀ i ∈ s, FourierMultiplierBound p (m i) (C i)) :
+    FourierMultiplierBound p (fun ξ ↦ ∑ i ∈ s, m i ξ) (∑ i ∈ s, C i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact fourierMultiplierBound_zero
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (h i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj)) hp
 
 end TauCeti

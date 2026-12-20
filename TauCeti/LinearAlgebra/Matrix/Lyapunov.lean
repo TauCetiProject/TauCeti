@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 public import TauCeti.LinearAlgebra.Matrix.OfReal
-public import TauCeti.LinearAlgebra.Matrix.SylvesterMap
 import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 

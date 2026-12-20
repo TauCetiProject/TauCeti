@@ -172,7 +172,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 omit [InnerProductSpace ℝ E] in
 /-- On the interior `{‖x‖ < t}` of the future cone, `γ(t, x) = t² - ‖x‖²` is positive. -/
-private theorem sq_sub_sq_norm_pos {p : ℝ × E} (hp : ‖p.2‖ < p.1) : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
+theorem sq_sub_sq_norm_pos {p : ℝ × E} (hp : ‖p.2‖ < p.1) : 0 < p.1 ^ 2 - ‖p.2‖ ^ 2 := by
   have : ‖p.2‖ ^ 2 < p.1 ^ 2 := by gcongr
   linarith
 
