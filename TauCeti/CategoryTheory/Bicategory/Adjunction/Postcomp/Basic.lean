@@ -31,14 +31,14 @@ variable {B : Type u} [Bicategory.{w, v} B] {a b : B}
 
 /-- Transposition along `adj` is natural in its source: precomposing with a 2-morphism before
 transposing is the same as whiskering by the left adjoint afterwards. -/
-theorem homEquiv₂_symm_comp (adj : f ⊣ g) {c : B} {X' X : c ⟶ a} {Y : c ⟶ b}
+theorem homEquiv₂_naturality_left_symm (adj : f ⊣ g) {c : B} {X' X : c ⟶ a} {Y : c ⟶ b}
     (α : X' ⟶ X) (β : X ⟶ Y ≫ g) :
     adj.homEquiv₂.symm (α ≫ β) = α ▷ f ≫ adj.homEquiv₂.symm β := by
   simp [homEquiv₂_symm_apply]
 
 /-- Transposition along `adj` is natural in its target: postcomposing with a 2-morphism before
 transposing is the same as whiskering by the right adjoint afterwards. -/
-theorem homEquiv₂_comp (adj : f ⊣ g) {c : B} {X : c ⟶ a} {Y Y' : c ⟶ b}
+theorem homEquiv₂_naturality_right (adj : f ⊣ g) {c : B} {X : c ⟶ a} {Y Y' : c ⟶ b}
     (α : X ≫ f ⟶ Y) (β : Y ⟶ Y') :
     adj.homEquiv₂ (α ≫ β) = adj.homEquiv₂ α ≫ β ▷ g := by
   simp [homEquiv₂_apply]
@@ -49,8 +49,8 @@ def postcomp (adj : f ⊣ g) (c : B) :
     CategoryTheory.Adjunction (Bicategory.postcomp c f) (Bicategory.postcomp c g) :=
   CategoryTheory.Adjunction.mkOfHomEquiv {
     homEquiv _ _ := adj.homEquiv₂
-    homEquiv_naturality_left_symm α β := adj.homEquiv₂_symm_comp α β
-    homEquiv_naturality_right α β := adj.homEquiv₂_comp α β }
+    homEquiv_naturality_left_symm α β := adj.homEquiv₂_naturality_left_symm α β
+    homEquiv_naturality_right α β := adj.homEquiv₂_naturality_right α β }
 
 /-- The hom-category adjunction uses the original bicategorical transpose. -/
 @[simp]
