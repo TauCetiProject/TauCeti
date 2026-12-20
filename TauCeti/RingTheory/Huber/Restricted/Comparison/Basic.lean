@@ -404,21 +404,6 @@ theorem restrictedReduction_restrictedMvPowerSeriesGaussEquiv_symm {J : Ideal R}
       J.isRestrictedSubringReduction hJ f := by
   rw [restrictedReduction_eq_isRestrictedSubringReduction, RingEquiv.apply_symm_apply]
 
-section CompleteReduction
-
-variable [CompleteSpace R]
-
-/-- Applying `restrictedCompletionReduction` after the inverse completed Gauss comparison agrees
-with `isRestrictedSubringReduction`. -/
-theorem restrictedCompletionReduction_restrictedMvPowerSeriesCompletionGaussEquiv_symm
-    {J : Ideal R} (hJ : IsOpen (J : Set R))
-    (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) :
-    J.restrictedCompletionReduction hJ (restrictedMvPowerSeriesCompletionGaussEquiv.symm f) =
-      J.isRestrictedSubringReduction hJ f := by
-  simp
-
-end CompleteReduction
-
 section LinearTopologyEvaluation
 
 variable {T : Type*} [CommRing T] [UniformSpace T] [IsUniformAddGroup T] [CompleteSpace T]
@@ -521,12 +506,13 @@ theorem
       quotientRestrictedEquivMvPolynomialQuotient hI hfg q := by
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective q; simp
 
-/-- Over an `I`-adically separated ultrametric normed ring whose norm topology is `I`-adic, a
-series in `R⟨X₁, …, Xₖ⟩` is uniquely determined by its reductions modulo `I ^ (m + 1)`. -/
-theorem isRestrictedSubringReduction_pow_succ_injective (hI : IsAdic I) [IsHausdorff I R] :
+/-- Over an ultrametric normed ring whose norm topology is `I`-adic, a series in `R⟨X₁, …, Xₖ⟩`
+is uniquely determined by its reductions modulo `I ^ (m + 1)`. -/
+theorem isRestrictedSubringReduction_pow_succ_injective (hI : IsAdic I) :
     Function.Injective (fun (f : IsRestricted.subring (R := R) (fun _ : Fin k ↦ 1)) (m : ℕ) ↦
-      (I ^ (m + 1)).isRestrictedSubringReduction (hI.isOpen_pow (m + 1)) f) := fun _ _ hfg ↦
-  (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).symm.injective <|
+      (I ^ (m + 1)).isRestrictedSubringReduction (hI.isOpen_pow (m + 1)) f) := by
+  have : IsHausdorff I R := hI.isHausdorff_iff.mpr inferInstance
+  exact fun _ _ hfg ↦ (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)).symm.injective <|
     restrictedReduction_pow_succ_injective hI (funext fun m ↦ by simpa using congrFun hfg m)
 
 /-- **Inverse-limit characterisation on the Gauss-normed carrier** (EGA I, Ch. 0, §7.5.1), over an
