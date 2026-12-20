@@ -78,8 +78,8 @@ In the namespace `TauCeti.Floer.PSSPlane`:
 * `exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq_continuation`: near
   `w_R` the solutions form a graph over a ball in `ker D_{w_R}`, uniformly in `R`.
 * `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_continuation`:
-  planes with a continuation neck converging to the broken configuration in `W^{1,p}` are
-  eventually glued solutions.
+  planes with a continuation neck whose differences from `w_(R_k)` have orthonormal jets tending to
+  zero in `Lᵖ` are eventually glued solutions.
 
 ## References
 
@@ -107,14 +107,37 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {G H : ℝ → V → ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ}
 
-/-- The regularity of the data that the Newton iteration along the pre-glued planes takes as
-hypotheses, for the data `K_R` with the continuation neck at `2R`: for jointly `C²` Hamiltonians `G`
-and `H` and `C¹` structures `J`, the derivatives `J'` and `G'_R` of `J` and of the zeroth-order
-term `ρ^(-1/2) G_R` in the target point are continuous, the zeroth-order term itself is continuous,
-and the Hamiltonian vector fields of `K_R` are differentiable in the target point. -/
-private theorem continuousOn_and_differentiableAt_continuationPerturbation (ω : SymplecticForm V)
-    (hG : Periodic G 1) (hH : Periodic H 1)
+/-- The inputs of the Newton iteration along the pre-glued planes `w_R = preglueEnd x u v R` for the
+data `K_R` with the continuation neck at `2R`, uniformly in `R`. There are constants `B'` and `CF`
+such that for every large `R` the map `w_R` is continuous, `ρ^(-1/2) ∂t w_R` is bounded by `B'` and
+the defect of `w_R` lies in `Lᵖ` with norm at most `CF e^{-κ R}`. For jointly `C²` Hamiltonians `G`
+and `H` and `C¹` structures `J`, moreover the derivatives `J'` and `G'_R` of `J` and of the
+zeroth-order term `ρ^(-1/2) G_R` in the target point are continuous, the zeroth-order term itself is
+continuous, and the Hamiltonian vector fields of `K_R` are differentiable in the target point. -/
+private theorem exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation
+    (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
+    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (G t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
+    (huF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation G (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (continuationHomotopy G H) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (G t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (G t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {p : ℝ≥0∞} (hp : 2 ≤ p) (hpt : p ≠ ∞)
     {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → ℝ × ℝ → V → V →L[ℝ] V}
     (hJ1 : ContDiff ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
     (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
@@ -124,29 +147,57 @@ private theorem continuousOn_and_differentiableAt_continuationPerturbation (ω :
         (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ positive.continuationPerturbation G H (2 * R)
         (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y) :
-    ContinuousOn (uncurry J') (univ ×ˢ univ) ∧ ∀ R,
-      ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
+    ∃ B' CF : ℝ, (∀ᶠ R in atTop, ContinuousOn (preglueEnd x u v R) univ) ∧
+      (∀ᶠ R in atTop, ∀ z ∈ univ,
+        ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd x u v R) z (0, 1)‖ ≤ B') ∧
+      (∀ᶠ R in atTop,
+        MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+                (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+                (Complex.equivRealProdCLM.symm z) y Complex.I) (preglueEnd x u v R) z) p
+            (areaMeasure univ cylindricalWeight) ∧
+          (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
+            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+                (Complex.equivRealProdCLM.symm z) y 1)
+              (fun z y ↦ positive.continuationPerturbation G H (2 * R)
+                (Complex.equivRealProdCLM.symm z) y Complex.I) (preglueEnd x u v R) z) p
+            (areaMeasure univ cylindricalWeight)).toReal ≤ CF * exp (-(κ * R))) ∧
+      (∀ R, ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
         (fun z y ↦ positive.continuationPerturbation G H (2 * R)
           (Complex.equivRealProdCLM.symm z) y 1)
         (fun z y ↦ positive.continuationPerturbation G H (2 * R)
-          (Complex.equivRealProdCLM.symm z) y Complex.I))) (univ ×ˢ univ) ∧
-      ContinuousOn (uncurry (G' R)) (univ ×ˢ univ) ∧
-      (∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+          (Complex.equivRealProdCLM.symm z) y Complex.I))) (univ ×ˢ univ)) ∧
+      ContinuousOn (uncurry J') (univ ×ˢ univ) ∧
+      (∀ R, ContinuousOn (uncurry (G' R)) (univ ×ˢ univ)) ∧
+      (∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
         (fun y ↦ positive.continuationPerturbation G H (2 * R)
           (Complex.equivRealProdCLM.symm z) y 1)) y) ∧
-      ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
+      ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
         (fun y ↦ positive.continuationPerturbation G H (2 * R)
           (Complex.equivRealProdCLM.symm z) y Complex.I)) y := by
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
+    hxp (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
+    hvx
+  obtain ⟨CF, hCF⟩ :=
+    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_continuation ω hG
+      hH hGs hHs hJeq (contDiff_uncurry_endStructure_of_eq hJeq hJ1).continuous hx hxp
+      hu huF hv hvp hvF hκ hux hdux hvx hdvx hp hpt
   -- For every position of the neck the datum is `C²` on the whole plane.
   have hK (R : ℝ) (e : ℂ) :=
     contDiff_uncurry_continuationPerturbation (p := positive) hG hH hGs hHs (2 * R) e
   have hc (R : ℝ) := ω.continuous_fderiv_structure_and_floerConformalZerothOrder
     continuous_cylindricalWeight (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ _)) hJ1
     (hK R 1) (hK R Complex.I) hJ (hG' R)
-  refine ⟨(hc 0).1.continuousOn, fun R ↦ ⟨?_, (hc R).2.continuousOn,
-    fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R 1) z y,
-    fun z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R Complex.I) z y⟩⟩
+  refine ⟨B', CF, (eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
+      ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx).of_le one_le_two) hxp hu hv
+      hvp hR).continuous.continuousOn, hB'.mono fun R hR z _ ↦ hR z, hCF, fun R ↦ ?_,
+    (hc 0).1.continuousOn, fun R ↦ (hc R).2.continuousOn,
+    fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R 1) z y,
+    fun R z y ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry (hK R Complex.I) z y⟩
   exact ω.continuousOn_floerConformalZerothOrder isWeight_cylindricalWeight.continuousOn
     isWeight_cylindricalWeight.pos
     (ω.contDiff_uncurry_floerZerothOrder hJ1 (hK R 1) (hK R Complex.I)).continuous.continuousOn
@@ -240,25 +291,12 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_c
                 (Complex.equivRealProdCLM.symm z) y Complex.I) z
               (preglueEnd x u v R z +
                 continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
-  -- Uniformly in `R`: a bound `B'` on the `t`-derivative of `w_R` in the cylindrical metric, and
-  -- a defect `O(e^{-κ R})` in `Lᵖ`.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
-    hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_continuation ω hG
-      hH hGs hHs hJeq (contDiff_uncurry_endStructure_of_eq hJeq hJ1).continuous hx hxp
-      hu huF hv hvp hvF hκ hux hdux hvx hdvx hp.le hpt
-  obtain ⟨hJ'c, hc⟩ :=
-    continuousOn_and_differentiableAt_continuationPerturbation ω hG hH hGs hHs hJ1 hJ hG'
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+    exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
+      hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection
-    hasBoundedGeometry_cylindricalWeight (by simp) hκ
-    ((eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
-      ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx).of_le one_le_two) hxp hu hv
-      hvp hR).continuous.continuousOn)
-    (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJ1.continuous.continuousOn (fun R ↦ (hc R).1) hJ'c
-    (fun R ↦ (hc R).2.1) hJC hJ hJ'K hJ'L hG' hG'K hG'L (fun R ↦ (hc R).2.2.1)
-    (fun R ↦ (hc R).2.2.2) hQ
+    hasBoundedGeometry_cylindricalWeight (by simp) hκ hwc hB' hp hpt hCF
+    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
 
 /-- **Near the PSS plane pre-glued to a continuation cylinder, the solutions form a graph over the
 kernel.** Under the hypotheses of
@@ -409,28 +447,15 @@ theorem exists_pos_eventually_exists_rightInverse_ae_preglueEnd_add_sub_apply_eq
               (fun z y ↦ positive.continuationPerturbation G H (2 * R)
                 (Complex.equivRealProdCLM.symm z) y Complex.I)
               (preglueEnd x u v R) ξ) = k := by
-  -- Uniformly in `R`: a bound `B'` on the `t`-derivative of `w_R` in the cylindrical metric, and
-  -- a defect `O(e^{-κ R})` in `Lᵖ`.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiable one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
-    hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_continuation ω hG
-      hH hGs hHs hJeq (contDiff_uncurry_endStructure_of_eq hJeq hJ1).continuous hx hxp
-      hu huF hv hvp hvF hκ hux hdux hvx hdvx hp.le hpt
-  obtain ⟨hJ'c, hc⟩ :=
-    continuousOn_and_differentiableAt_continuationPerturbation ω hG hH hGs hHs hJ1 hJ hG'
+  obtain ⟨B', CF, hwc, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+    exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
+      hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt hJ1 hJ hG'
   exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq
-    hasBoundedGeometry_cylindricalWeight (by simp) hκ
-    ((eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
-      ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx).of_le one_le_two) hxp hu hv
-      hvp hR).continuous.continuousOn)
-    (hB'.mono fun R hR z _ ↦ hR z) hp hpt hCF hJ1.continuous.continuousOn (fun R ↦ (hc R).1) hJ'c
-    (fun R ↦ (hc R).2.1) hJC hJ hJ'K hJ'L hG' hG'K hG'L (fun R ↦ (hc R).2.2.1)
-    (fun R ↦ (hc R).2.2.2) hQ
+    hasBoundedGeometry_cylindricalWeight (by simp) hκ hwc hB' hp hpt hCF
+    hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ
 
-/-- **PSS planes with a continuation neck converging to a broken configuration are glued
-solutions.** Let `2 < p < ∞`. Under the hypotheses of
+/-- **PSS planes with a continuation neck whose jets converge in `Lᵖ` to the pre-glued planes are
+glued solutions.** Let `2 < p < ∞`. Under the hypotheses of
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_floerOperator_eq_zero_preglueEnd_continuation`
 with `ℓ = 1`, and with `u` and `v` of class `C²`, let `w_k` be maps of class `C²` on the plane and
 `R_k → ∞` gluing parameters such that `w_k` solves the Floer equation of the datum `K_(R_k)` with
@@ -573,25 +598,17 @@ theorem
                   (Complex.equivRealProdCLM.symm z) y Complex.I)
                 (preglueEnd x u v (R k)) ξ) →
             η = ξ := by
-  -- Uniformly in `R`: a bound `B'` on the `t`-derivative of `w_R` in the cylindrical metric, and
-  -- a defect `O(e^{-κ R})` in `Lᵖ`.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx
-    hxp (hu.differentiable two_ne_zero) (hv.differentiable two_ne_zero) hvp hκ.le huB hvB hux hdux
-    hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_continuation ω hG
-      hH hGs hHs hJeq (contDiff_uncurry_endStructure_of_eq hJeq hJ1).continuous hx hxp
-      (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux hvx hdvx hp.le hpt
-  obtain ⟨hJ'c, hc⟩ :=
-    continuousOn_and_differentiableAt_continuationPerturbation ω hG hH hGs hHs hJ1 hJ hG'
+  obtain ⟨B', CF, -, hB', hCF, hGc, hJ'c, hG'c, hKs, hKt⟩ :=
+    exists_eventually_norm_le_and_continuousOn_preglueEnd_continuation ω hG hH hGs hHs hJeq hx hxp
+      (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ hux hdux hvx hdvx huB hvB hp.le hpt
+      hJ1 hJ hG'
   exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub
     hasBoundedGeometry_cylindricalWeight (by simp) hp hpt
     (fun ξ hξ hj ↦ toLp_orthonormalJet_mem_W1p hpt (contDiffOn_univ.1 hξ) hj) hκ
     ((eventually_ge_atTop 1).mono fun R hR ↦ (contDiff_preglueEnd
       (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) hGs hx) hxp hu hv hvp
       hR).contDiffOn)
-    (hB'.mono fun R hR z _ ↦ hR z) hCF hJ1.continuous.continuousOn (fun R ↦ (hc R).1) hJ'c
-    (fun R ↦ (hc R).2.1) hJC hJ hJ'K hJ'L hG' hG'K hG'L (fun R ↦ (hc R).2.2.1)
-    (fun R ↦ (hc R).2.2.2) hQ hR (fun k ↦ (hw k).contDiffOn) (fun k z _ ↦ hwF k z) hwj hwlim
+    hB' hCF hJ1.continuous.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L hKs hKt hQ hR
+    (fun k ↦ (hw k).contDiffOn) (fun k z _ ↦ hwF k z) hwj hwlim
 
 end TauCeti.Floer.PSSPlane
