@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Comma
+public import TauCeti.Algebra.Category.FGModuleCat.Vertex
 public import TauCeti.RepresentationTheory.Species.Tensor
-import TauCeti.Algebra.Category.FGModuleCat.Finrank
-import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Reflection for a single species arrow
@@ -38,7 +35,7 @@ representation type*, LNM 832 (1980), §1, pp. 233–234. We use left modules.
 
 public section
 
-open CategoryTheory Limits ZeroObject
+open CategoryTheory Limits
 
 universe u
 
@@ -54,29 +51,16 @@ theorem dimensionVector_kernelFunctor_obj (X : Comma (M.tensorFunctor h) (𝟭 _
     dimensionVector ((kernelFunctor (M.tensorFunctor h)).obj X) =
       (Module.finrank M.left M.carrier * X.dimensionVector.1 - X.dimensionVector.2,
         X.dimensionVector.1) := by
-  have he := (AbelianK0.AdditiveInvariant.finrank M.left).map_shortExact
-    (kernelSequence_shortExact X.hom)
-  simp only [Prod.ext_iff, dimensionVector_fst, dimensionVector_snd, kernelFunctor_obj_left,
-    kernelFunctor_obj_right, and_true]
-  simp only [AbelianK0.AdditiveInvariant.finrank_obj, ShortComplex.kernelSequence_X₁,
-    ShortComplex.kernelSequence_X₂, ShortComplex.kernelSequence_X₃, finrank_tensorFunctor_obj,
-    Nat.cast_mul] at he
-  exact eq_sub_of_add_eq he.symm
+  rw [X.dimensionVector_kernelFunctor_obj (M.tensorFunctor h),
+    finrank_tensorFunctor_obj, Nat.cast_mul, dimensionVector_fst]
 
 /-- Cokernel reflection recovers the original dimension vector from a monic outgoing map. -/
 theorem dimensionVector_cokernelFunctor_obj (Y : Comma (𝟭 _) (M.tensorFunctor h)) [Mono Y.hom] :
     dimensionVector ((cokernelFunctor (M.tensorFunctor h)).obj Y) =
       (Y.dimensionVector.2,
         Module.finrank M.left M.carrier * Y.dimensionVector.2 - Y.dimensionVector.1) := by
-  have he := (AbelianK0.AdditiveInvariant.finrank M.left).map_shortExact
-    (cokernelSequence_shortExact Y.hom)
-  simp only [Prod.ext_iff, dimensionVector_fst, dimensionVector_snd, cokernelFunctor_obj_left,
-    cokernelFunctor_obj_right, true_and]
-  simp only [AbelianK0.AdditiveInvariant.finrank_obj, ShortComplex.cokernelSequence_X₁,
-    ShortComplex.cokernelSequence_X₂, ShortComplex.cokernelSequence_X₃, finrank_tensorFunctor_obj,
-    Nat.cast_mul] at he
-  rw [add_comm] at he
-  exact eq_sub_of_add_eq he.symm
+  rw [Y.dimensionVector_cokernelFunctor_obj (M.tensorFunctor h),
+    finrank_tensorFunctor_obj, Nat.cast_mul, dimensionVector_snd]
 
 /-- On indecomposables, the formally transformed coordinate is nonnegative exactly
 when the representation survives kernel reflection as an indecomposable. -/
@@ -91,10 +75,7 @@ theorem indecomposable_kernelFunctor_obj_iff_le {X : Comma (M.tensorFunctor h) (
     have he := congrArg Prod.fst (M.dimensionVector_kernelFunctor_obj h X)
     exact sub_nonneg.mp (le_trans (by simp) he.le)
   · rintro hle ⟨e⟩
-    rw [dimensionVector_eq_of_iso e] at hle
-    have : Subsingleton (0 : FGModuleCat.{u} M.right) :=
-      FGModuleCat.isZero_iff_subsingleton.mp (isZero_zero _)
-    simp [Module.finrank_zero_of_subsingleton] at hle
+    simp [dimensionVector_eq_of_iso e] at hle
 
 /-- Dually, the integral inverse reflection detects the exceptional source simple. -/
 theorem indecomposable_cokernelFunctor_obj_iff_le {Y : Comma (𝟭 _) (M.tensorFunctor h)}
@@ -108,9 +89,6 @@ theorem indecomposable_cokernelFunctor_obj_iff_le {Y : Comma (𝟭 _) (M.tensorF
     have he := congrArg Prod.snd (M.dimensionVector_cokernelFunctor_obj h Y)
     exact sub_nonneg.mp (le_trans (by simp) he.le)
   · rintro hle ⟨e⟩
-    rw [dimensionVector_eq_of_iso e] at hle
-    have : Subsingleton (0 : FGModuleCat.{u} M.right) :=
-      FGModuleCat.isZero_iff_subsingleton.mp (isZero_zero _)
-    simp [Module.finrank_zero_of_subsingleton] at hle
+    simp [dimensionVector_eq_of_iso e] at hle
 
 end TauCeti.Species.Arrow

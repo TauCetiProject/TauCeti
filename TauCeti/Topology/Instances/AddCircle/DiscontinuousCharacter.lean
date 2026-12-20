@@ -52,14 +52,15 @@ theorem exists_monoidHom_circle_not_continuous :
     { toFun x := Real.pi * ((f x / f a : ℚ) : ℝ)
       map_zero' := by simp
       map_add' x y := by simp [add_div, mul_add] }
-  have hg : AddSubgroup.zmultiples T ≤ (Circle.expHom.comp g).ker := by
+  have hg : AddSubgroup.zmultiples T ≤ (Real.probChar.toAddMonoidHom.comp g).ker := by
     rintro _ ⟨n, rfl⟩
     have : f ((n : ℝ) * T) = 0 := by simpa using hf0 n
     simp [g, this]
   let χ : Multiplicative (AddCircle T) →* Circle :=
-    AddMonoidHom.toMultiplicativeLeft (QuotientAddGroup.lift _ (Circle.expHom.comp g) hg)
+    AddMonoidHom.toMultiplicativeLeft
+      (QuotientAddGroup.lift _ (Real.probChar.toAddMonoidHom.comp g) hg)
   have hχ (x : ℝ) : χ (Multiplicative.ofAdd (x : AddCircle T)) = Circle.exp (g x) := by
-    simp [χ]
+    simp [χ, Real.probChar_apply']
   refine ⟨χ, fun hc ↦ Circle.exp_pi_ne_one ?_⟩
   -- The continuous function `x ↦ χ x` on `ℝ` is `1` on the dense set `ℚ T`, so it is `1` at `a`.
   have hd : DenseRange fun q : ℚ ↦ (q : ℝ) * T :=
