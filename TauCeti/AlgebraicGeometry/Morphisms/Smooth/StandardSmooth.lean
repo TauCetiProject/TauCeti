@@ -317,14 +317,14 @@ variable {k : Type u} [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 at the corresponding prime is the stalk. This also witnesses formal smoothness of the stalk. -/
 theorem exists_smooth_affine_localization [Smooth (X ↘ Spec (.of k))] (x : X) :
     ∃ (U : X.affineOpens) (hx : x ∈ U.val),
-      letI : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
+      letI : Algebra k Γ(X, U) := X.algebraOfOver k U.val
       letI : Algebra Γ(X, U) (X.presheaf.stalk x) := X.presheaf.algebra_section_stalk ⟨x, hx⟩
       Algebra.Smooth k Γ(X, U) ∧ IsScalarTower k Γ(X, U) (X.presheaf.stalk x) ∧
         IsLocalization.AtPrime (X.presheaf.stalk x) (U.property.primeIdealOf ⟨x, hx⟩).asIdeal ∧
         Algebra.FormallySmooth k (X.presheaf.stalk x) := by
   obtain ⟨U₀, hU₀, hxU₀, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
   let U : X.affineOpens := ⟨U₀, hU₀⟩; let L := X.presheaf.stalk x
-  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
+  let : Algebra k Γ(X, U) := X.algebraOfOver k U.val
   let : Algebra Γ(X, U) L := X.presheaf.algebra_section_stalk ⟨x, hxU₀⟩
   have := isScalarTower_base_section_stalk k X ⟨x, hxU₀⟩
   let q := (U.property.primeIdealOf ⟨x, hxU₀⟩).asIdeal

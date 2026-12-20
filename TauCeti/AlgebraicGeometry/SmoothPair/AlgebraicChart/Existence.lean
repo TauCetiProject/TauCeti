@@ -98,15 +98,12 @@ theorem _root_.Ideal.exists_algebraicChart_of_linearIndependent_tmul_D [Algebra.
     rw [map_mul, Ideal.span_singleton_mul_left_unit hs₀L, hIg]
   obtain ⟨t, ht, htI⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le (P := q) L
     (IsNoetherian.noetherian I) hIs₀g
-  have hts : t * s₀ ∉ q := fun h ↦ (‹q.IsPrime›.mem_or_mem h).elim ht hs₀
-  refine ⟨d * (t * s₀), fun h ↦ (‹q.IsPrime›.mem_or_mem h).elim hd hts, fun S _ _ _ ↦ ?_⟩
-  have hunit : IsUnit (algebraMap A S (t * s₀)) :=
-    isUnit_of_mul_isUnit_right (x := algebraMap A S d)
-      (by simpa using IsLocalization.Away.algebraMap_isUnit (S := S) (d * (t * s₀)))
+  have hts : t * s₀ ∉ q := ‹q.IsPrime›.mul_notMem ht hs₀
+  refine ⟨d * (t * s₀), ‹q.IsPrime›.mul_notMem hd hts, fun S _ _ _ ↦ ?_⟩
   have hsu : IsUnit (algebraMap A S s₀) :=
-    isUnit_of_mul_isUnit_right (x := algebraMap A S t) (by simpa using hunit)
+    IsLocalization.Away.isUnit_of_dvd (d * (t * s₀)) (dvd_mul_of_dvd_right (dvd_mul_left s₀ t) d)
   have htu : IsUnit (algebraMap A S t) :=
-    isUnit_of_mul_isUnit_left (y := algebraMap A S s₀) (by simpa using hunit)
+    IsLocalization.Away.isUnit_of_dvd (d * (t * s₀)) (dvd_mul_of_dvd_right (dvd_mul_right t s₀) d)
   have hIS : I.map (algebraMap A S) = Ideal.span {algebraMap A S g} := by
     rw [Ideal.map_eq_span_singleton_of_isUnit (algebraMap A S) hs₀g htI htu, map_mul,
       Ideal.span_singleton_mul_left_unit hsu]

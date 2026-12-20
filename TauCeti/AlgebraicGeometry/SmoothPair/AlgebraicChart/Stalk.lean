@@ -44,7 +44,7 @@ theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
   obtain ⟨U, hxU₀, hsm, htower, hloc, hstalk⟩ :=
     exists_smooth_affine_localization (k := k) x
   let L := X.presheaf.stalk x
-  let : Algebra k Γ(X, U) := ((X.baseRingToStructurePresheaf k).app (op U.val)).hom.toAlgebra
+  let : Algebra k Γ(X, U) := X.algebraOfOver k U.val
   let : Algebra Γ(X, U) L := X.presheaf.algebra_section_stalk ⟨x, hxU₀⟩
   let q := (U.property.primeIdealOf ⟨x, hxU₀⟩).asIdeal
   obtain ⟨r, f, hli, hDx⟩ := hgen
@@ -59,8 +59,7 @@ theorem exists_algebraicChart_of_exists_stalkIdeal_eq_span_prod
   obtain ⟨c, -⟩ := hchart Γ(X, X.basicOpen h)
   have hσ : (algebraMap Γ(X, U.val) Γ(X, X.basicOpen h)).comp (algebraMap k Γ(X, U.val)) =
       ((X.baseRingToStructurePresheaf k).app (op (X.basicOpen h))).hom := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp,
-      ← NatTrans.naturality]; simp
+    exact RingHom.ext fun c ↦ Scheme.presheaf_map_algebraMap (homOfLE (X.basicOpen_le h)) c
   rw [hσ, Scheme.algebraMap_section_basicOpen h, D.map_ideal_basicOpen U h] at c
   exact ⟨c⟩
 

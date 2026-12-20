@@ -215,12 +215,11 @@ theorem isRelativeNormalCrossings_iff_forall_exists_etale_algebraicChart
   refine ⟨fun hD x ↦ hD.exists_etale_algebraicChart x, fun h ↦ ?_⟩
   have : Smooth f := by
     choose R u σ I hu hx hσ _ hc using h
-    have hm : CategoryTheory.Presieve.ofArrows (fun x ↦ Spec (R x)) u ∈
-        Scheme.etalePrecoverage X := by
-      rw [Scheme.etalePrecoverage.eq_def]
-      exact (Scheme.ofArrows_mem_precoverage_iff (P := @Etale)).mpr ⟨fun x ↦ ⟨x, hx x⟩, hu⟩
-    refine MorphismProperty.IsLocalAtSource.of_forall_comp (P := @Smooth) hm ?_
-    rintro _ _ ⟨x⟩
+    let 𝒰 := Scheme.Cover.mkOfCovers (P := @Etale) X (fun x ↦ Spec (R x)) u
+      (fun x ↦ ⟨x, hx x⟩) hu
+    refine MorphismProperty.IsLocalAtSource.of_zeroHypercover (P := @Smooth)
+      (K := Scheme.etalePrecoverage) 𝒰 fun x ↦ ?_
+    change Smooth (u x ≫ f)
     rw [← hσ x]
     exact (hc x).some.isRelativeStrictNormalCrossings.smooth
   refine isRelativeNormalCrossings_of_forall_exists_etale hcomp fun x ↦ ?_
