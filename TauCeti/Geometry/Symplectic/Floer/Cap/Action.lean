@@ -89,9 +89,9 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
 * **The seamed action of a based cap.** The action `TauCeti.cylinderAction` of a loop `γ`
   measured against a smooth based cap `u`, which is the action of the Floer theory of the identity
   read through reference cylinders, is minus the capped action of the raw cap of `u`
-  (`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_rawCapAction`) and of its cap class
-  (`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_sphericalCapClassAction`): the area terms
-  measure `u` with opposite orientations, and the Hamiltonian terms have opposite signs.
+  (`TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_rawCapAction`), and so of its cap class
+  by `TauCeti.Floer.SphericalCapClass.action_mk`: the area terms measure `u` with opposite
+  orientations, and the Hamiltonian terms have opposite signs.
 * **Reflection.** For the reflected Hamiltonian `Ham' t = -Ham (1 - t)`, which is
   `H∨_t = -H_{-t}` for a Hamiltonian of period one, the action of the reflected cap of the
   reversed loop is minus the action of the cap, `A(H∨, reflected cap) = -A(H, cap)`
@@ -132,9 +132,8 @@ since the integral over spheres factors through their Hurewicz classes in `H₂(
 * `TauCeti.IsSmoothDisc.rawCapAction_rawCap`, `TauCeti.IsSmoothDisc.rawCapAction_vadd`,
   `TauCeti.IsSmoothDisc.rawCapAction_eq_rawCapAction`: the descended action and its recapping law.
 * `TauCeti.Floer.RawCap.action_homotopyClass`: the action of a smooth cap is the capped action.
-* `TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_rawCapAction`,
-  `TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_sphericalCapClassAction`: the action of a
-  loop measured against a smooth based cap is minus the capped action of its raw cap and cap class.
+* `TauCeti.Floer.IsSmoothBasedCap.cylinderAction_eq_neg_rawCapAction`: the action of a loop
+  measured against a smooth based cap is minus the capped action of its raw cap.
 * `TauCeti.Floer.RawCap.action_vadd`, `TauCeti.Floer.SphericalCapClass.action_vadd`: the
   recapping laws.
 * `TauCeti.Floer.SphericalCapClass.action_sub_action`: two cap classes have actions differing by
@@ -561,35 +560,6 @@ theorem action_injective
   simpa using hB
 
 end SphericalCapClass
-
-namespace IsSmoothBasedCap
-
-open AlgebraicTopology
-
--- `ω` names the area homomorphism here, so the `ContDiff` scope, whose notation includes `ω`, is
--- not opened, and smoothness `∞` is written out.
-variable {M : Type} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M] {x : M} {γ : Ω M x}
-  {σ : RoughForm I M ℝ 2}
-  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℤ}
-
-/-- **The seamed action of a smooth based cap is minus the capped action of its cap class.** For
-a closed `C¹` two-form `σ` whose integral over spheres is read by `ω` (`hω`) and a time-dependent
-Hamiltonian `Ham`, the action `A_H(γ, u) = ∫_u σ - ∫₀¹ Ham(t, γ(t)) dt` of a smooth based cap `u`
-(`TauCeti.cylinderAction`) is minus the capped action of the cap class of `u`. -/
-theorem cylinderAction_eq_neg_sphericalCapClassAction (hσ : IsSmoothForm I 1 σ)
-    (hdσ : mextDeriv σ = 0)
-    (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a) (Ham : ℝ → M → ℝ)
-    {u : ℝ × ℝ → M} (hu : IsSmoothBasedCap I γ u) :
-    cylinderAction σ Ham u =
-      -SphericalCapClass.action hσ hdσ hω Ham ⟨u, hu⟩
-        (SphericalCapClass.mk ω c hu.homotopyClass) := by
-  rw [SphericalCapClass.action_mk, cylinderAction_eq_neg_rawCapAction hσ hdσ Ham hu]
-
-end IsSmoothBasedCap
 
 end TauCeti.Floer
 
