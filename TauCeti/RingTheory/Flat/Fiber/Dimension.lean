@@ -39,7 +39,7 @@ at each prime that lies under a prime of `A`. At the other primes `A₀` need no
 ## Main results
 
 * `Algebra.Presentation.flat_localization_atPrime_of_ringKrullDim_fiber_le`: the statement at one
-  prime of `A`, over a Noetherian ring.
+  prime of `A`.
 * `Algebra.Presentation.flat_of_ringKrullDim_fiber_le`: `A` is flat over `R`.
 
 ## References
@@ -202,10 +202,8 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
       (Ideal.quotientKerAlgEquivOfSurjective hφ).toLinearEquiv
   exact .of_linearEquiv E.symm
 
-/-- **Flatness at a prime from the dimension of the fibre.** Let `R` be a Noetherian ring, and let
-`A` be presented over `R` by `n + c` generators and `c` relations. Let `q` be a prime of `A` such
-that the fibre of `A` over `q ∩ R` has dimension at most `n`. Then `A_q` is flat over `R`. -/
-theorem flat_localization_atPrime_of_ringKrullDim_fiber_le (P : Presentation R A ι σ)
+/-- `flat_localization_atPrime_of_ringKrullDim_fiber_le` over a Noetherian ring. -/
+private theorem flat_localization_atPrime_of_isNoetherianRing (P : Presentation R A ι σ)
     (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsPrime]
     (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) : Module.Flat R (Localization.AtPrime q) := by
   let p := q.under R
@@ -224,30 +222,62 @@ theorem flat_localization_atPrime_of_ringKrullDim_fiber_le (P : Presentation R A
   exact .localization_atPrime_of_le (hQ ▸ Ideal.comap_mono hM)
 
 omit [IsNoetherianRing R] in
+/-- The criterion for flatness at a prime from the dimension of the fibre is invariant under an
+isomorphism of `R`-algebras. -/
+private theorem flat_localization_atPrime_of_algEquiv {B : Type*} [CommRing B] [Algebra R B]
+    (e : B ≃ₐ[R] A) {d : WithBot ℕ∞}
+    (h : ∀ (q : Ideal B) [q.IsPrime], ringKrullDim ((q.under R).Fiber B) ≤ d →
+      Module.Flat R (Localization.AtPrime q))
+    (q : Ideal A) [q.IsPrime] (hfib : ringKrullDim ((q.under R).Fiber A) ≤ d) :
+    Module.Flat R (Localization.AtPrime q) := by
+  let q' := q.comap e.toAlgHom.toRingHom
+  have hq : q'.under R = q.under R := by
+    rw [Ideal.under_def, Ideal.under_def, Ideal.comap_comap]
+    exact congrArg q.comap e.toAlgHom.comp_algebraMap
+  have hdim (p : Ideal R) [p.IsPrime] (hp : p = q.under R) : ringKrullDim (p.Fiber B) ≤ d := by
+    subst hp
+    exact (RingEquiv.ringKrullDim (Algebra.TensorProduct.congr
+      (.refl : (q.under R).ResidueField ≃ₐ[R] _) e).toRingEquiv).trans_le hfib
+  have : Module.Flat R (Localization.AtPrime q') := h q' (hdim _ hq)
+  have he : q'.primeCompl.map e = q.primeCompl :=
+    Ideal.map_primeCompl_comap_of_surjective e.toAlgHom.toRingHom e.surjective q
+  exact .of_linearEquiv (IsLocalization.algEquivOfAlgEquiv (Localization.AtPrime q')
+    (Localization.AtPrime q) e he).symm.toLinearEquiv
+
+omit [IsNoetherianRing R] in
+/-- **Flatness at a prime from the dimension of the fibre.** Let `A` be presented over a commutative
+ring `R` by `n + c` generators and `c` relations. Let `q` be a prime of `A` such that the fibre of
+`A` over `q ∩ R` has dimension at most `n`. Then `A_q` is flat over `R`. -/
+theorem flat_localization_atPrime_of_ringKrullDim_fiber_le (P : Presentation R A ι σ)
+    (hP : Nat.card ι = n + Nat.card σ) (q : Ideal A) [q.IsPrime]
+    (hfib : ringKrullDim ((q.under R).Fiber A) ≤ n) : Module.Flat R (Localization.AtPrime q) := by
+  -- Descend the presentation to the finitely generated ring `P.Core` of its coefficients.
+  let A₀ := P.ModelOfHasCoeffs P.Core
+  have : IsNoetherianRing P.Core := Algebra.FiniteType.isNoetherianRing ℤ _
+  refine flat_localization_atPrime_of_algEquiv (B := R ⊗[P.Core] A₀)
+    (P.tensorModelOfHasCoeffsEquiv P.Core) (fun q' _ hfib ↦ ?_) q hfib
+  let q₀ := q'.comap (Algebra.TensorProduct.includeRight : A₀ →ₐ[P.Core] R ⊗[P.Core] A₀).toRingHom
+  have hq : q₀.under P.Core = (q'.under R).under P.Core := by
+    rw [Ideal.under_under, Ideal.under_def, Ideal.under_def, Ideal.comap_comap]
+    exact congrArg q'.comap (Algebra.TensorProduct.includeRight.comp_algebraMap)
+  -- The fibre of `A₀` below `q'` has the dimension of the fibre of `R ⊗ A₀` at `q'`.
+  have hdim (p : Ideal P.Core) [p.IsPrime] (hp : p = (q'.under R).under P.Core) :
+      ringKrullDim (p.Fiber A₀) ≤ n := by
+    subst hp
+    rwa [← Ideal.ringKrullDim_fiber_tensorProduct (q'.under R)]
+  have := (naive : Presentation P.Core A₀ ι σ).flat_localization_atPrime_of_isNoetherianRing
+    hP q₀ (hdim _ hq)
+  exact .localization_atPrime_tensorProduct q'
+
+omit [IsNoetherianRing R] in
 /-- **Flatness from the dimension of the fibres.** Let `A` be presented over a commutative ring `R`
 by `n + c` generators and `c` relations. If every fibre of `A` over `R` has dimension at most `n`,
 then `A` is flat over `R`. -/
 @[stacks 00SV]
 theorem flat_of_ringKrullDim_fiber_le (P : Presentation R A ι σ) (hP : Nat.card ι = n + Nat.card σ)
-    (hfib : ∀ (p : Ideal R) [p.IsPrime], ringKrullDim (p.Fiber A) ≤ n) : Module.Flat R A := by
-  -- Descend the presentation to the finitely generated ring `P.Core` of its coefficients.
-  let A₀ := P.ModelOfHasCoeffs P.Core
-  let e : R ⊗[P.Core] A₀ ≃ₐ[R] A := P.tensorModelOfHasCoeffsEquiv P.Core
-  have : IsNoetherianRing P.Core := Algebra.FiniteType.isNoetherianRing ℤ _
-  refine .of_algEquiv_of_localization_atPrime (S := R ⊗[P.Core] A₀) e fun q _ ↦ ?_
-  let q₀ := q.comap (Algebra.TensorProduct.includeRight : A₀ →ₐ[P.Core] R ⊗[P.Core] A₀).toRingHom
-  have hq : q₀.under P.Core = (q.under R).under P.Core := by
-    rw [Ideal.under_under, Ideal.under_def, Ideal.under_def, Ideal.comap_comap]
-    exact congrArg q.comap (Algebra.TensorProduct.includeRight.comp_algebraMap)
-  -- The fibre of `A₀` below `q` has the dimension of a fibre of `A`.
-  have hdim (p : Ideal P.Core) [p.IsPrime] (hp : p = (q.under R).under P.Core) :
-      ringKrullDim (p.Fiber A₀) ≤ n := by
-    subst hp
-    rw [← Ideal.ringKrullDim_fiber_tensorProduct (q.under R)]
-    exact (RingEquiv.ringKrullDim (Algebra.TensorProduct.congr
-      (.refl : (q.under R).ResidueField ≃ₐ[R] _) e).toRingEquiv).trans_le (hfib _)
-  have := (naive : Presentation P.Core A₀ ι σ).flat_localization_atPrime_of_ringKrullDim_fiber_le
-    hP q₀ (hdim _ hq)
-  exact .localization_atPrime_tensorProduct q
+    (hfib : ∀ (p : Ideal R) [p.IsPrime], ringKrullDim (p.Fiber A) ≤ n) : Module.Flat R A :=
+  Module.flat_of_isLocalized_maximal A A (fun m _ ↦ Localization.AtPrime m)
+    (fun m _ ↦ Algebra.linearMap A (Localization.AtPrime m)) fun m _ ↦
+      P.flat_localization_atPrime_of_ringKrullDim_fiber_le hP m (hfib _)
 
 end Algebra.Presentation

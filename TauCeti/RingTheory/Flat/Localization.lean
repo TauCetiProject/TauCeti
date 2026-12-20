@@ -38,12 +38,12 @@ condition on that quotient.
   prime `q` of `S` over `p`, an element of `R` lies in `I S_q` iff it lies in `I R_p`.
 * `Module.Flat.baseChange_localizedModule_of_flat_comap`: flatness at the contracted prime
   implies flatness of the localized base change.
+* `Module.Flat.of_isLocalization_of_le`: for submonoids `M ≤ N` of `S`, if the localization at `M`
+  is flat over `R`, then the localization at `N` is flat over `R`.
 * `Module.Flat.localization_atPrime_of_le`: if `S_m` is flat over `R`, then `S_q` is flat over `R`
   for each prime `q ≤ m`.
 * `Module.Flat.localization_atPrime_tensorProduct`: for a prime `q` of `R' ⊗[R] S` over `q₀` in `S`
   with `S_{q₀}` flat over `R`, the local ring at `q` is flat over `R'`.
-* `Module.Flat.of_algEquiv_of_localization_atPrime`: an algebra is flat if it is isomorphic to an
-  algebra whose local rings at the maximal ideals are flat.
 -/
 
 public section
@@ -146,28 +146,32 @@ namespace Module.Flat
 
 open TensorProduct
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+
+/-- Let `M ≤ N` be submonoids of an `R`-algebra `S`. If the localization `B` of `S` at `M` is flat
+over `R`, then the localization `C` of `S` at `N` is flat over `R`, as a localization of `B`. -/
+theorem of_isLocalization_of_le {M N : Submonoid S} (h : M ≤ N) (B C : Type*) [CommSemiring B]
+    [CommSemiring C] [Algebra S B] [Algebra S C] [Algebra R B] [Algebra R C] [IsScalarTower R S B]
+    [IsScalarTower R S C] [IsLocalization M B] [IsLocalization N C] [Module.Flat R B] :
+    Module.Flat R C := by
+  let := IsLocalization.localizationAlgebraOfSubmonoidLe B C M N h
+  have := IsLocalization.localization_isScalarTower_of_submonoid_le B C M N h
+  have := IsLocalization.isLocalization_of_submonoid_le B C M N h
+  have : Module.Flat B C := IsLocalization.flat _ (N.map (algebraMap S B))
+  have : IsScalarTower R B C := .to₁₃₄ _ S _ _
+  exact .trans R B C
 
 /-- Let `q ≤ m` be primes of an `R`-algebra `S`. If `S_m` is flat over `R`, then its localization
 `S_q` is flat over `R`. -/
 theorem localization_atPrime_of_le {q m : Ideal S} [q.IsPrime] [m.IsPrime] (h : q ≤ m)
-    [Module.Flat R (Localization.AtPrime m)] : Module.Flat R (Localization.AtPrime q) := by
+    [Module.Flat R (Localization.AtPrime m)] : Module.Flat R (Localization.AtPrime q) :=
   have hle : m.primeCompl ≤ q.primeCompl := fun _ hx hq ↦ hx (h hq)
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (Localization.AtPrime m)
-    (Localization.AtPrime q) _ _ hle
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le (Localization.AtPrime m)
-    (Localization.AtPrime q) _ _ hle
-  have := IsLocalization.isLocalization_of_submonoid_le (Localization.AtPrime m)
-    (Localization.AtPrime q) _ _ hle
-  have : Module.Flat (Localization.AtPrime m) (Localization.AtPrime q) := IsLocalization.flat _
-    (q.primeCompl.map (algebraMap S (Localization.AtPrime m)))
-  have : IsScalarTower R (Localization.AtPrime m) (Localization.AtPrime q) := .to₁₃₄ _ S _ _
-  exact .trans R (Localization.AtPrime m) _
+  of_isLocalization_of_le hle (Localization.AtPrime m) (Localization.AtPrime q)
 
 /-- Let `q` be a prime of the base change `R' ⊗[R] S`, and `q₀` its preimage in `S`. If `S_{q₀}` is
 flat over `R`, then the local ring of `R' ⊗[R] S` at `q` is flat over `R'`, as a localization of
 `R' ⊗[R] S_{q₀}`. -/
-theorem localization_atPrime_tensorProduct {R' : Type*} [CommRing R'] [Algebra R R']
+theorem localization_atPrime_tensorProduct {R' : Type*} [CommSemiring R'] [Algebra R R']
     (q : Ideal (R' ⊗[R] S)) [q.IsPrime]
     [Module.Flat R (Localization.AtPrime
       (q.comap (Algebra.TensorProduct.includeRight : S →ₐ[R] R' ⊗[R] S).toRingHom))] :
@@ -187,25 +191,6 @@ theorem localization_atPrime_tensorProduct {R' : Type*} [CommRing R'] [Algebra R
       q.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  let := IsLocalization.localizationAlgebraOfSubmonoidLe (R' ⊗[R] L)
-    (Localization.AtPrime q) _ _ hle
-  have := IsLocalization.localization_isScalarTower_of_submonoid_le (R' ⊗[R] L)
-    (Localization.AtPrime q) _ _ hle
-  have := IsLocalization.isLocalization_of_submonoid_le (R' ⊗[R] L)
-    (Localization.AtPrime q) _ _ hle
-  have : Module.Flat (R' ⊗[R] L) (Localization.AtPrime q) := IsLocalization.flat _
-    (q.primeCompl.map (algebraMap (R' ⊗[R] S) (R' ⊗[R] L)))
-  have : IsScalarTower R' (R' ⊗[R] L) (Localization.AtPrime q) := .to₁₃₄ _ (R' ⊗[R] S) _ _
-  exact .trans R' (R' ⊗[R] L) _
-
-/-- Let `e : S ≃ₐ[R] S'` be an isomorphism of `R`-algebras. If the local rings of `S` at its maximal
-ideals are flat over `R`, then `S'` is flat over `R`. -/
-theorem of_algEquiv_of_localization_atPrime {S' : Type*} [CommRing S'] [Algebra R S']
-    (e : S ≃ₐ[R] S')
-    (h : ∀ (m : Ideal S) [m.IsMaximal], Module.Flat R (Localization.AtPrime m)) :
-    Module.Flat R S' :=
-  have := Module.flat_of_isLocalized_maximal S S (fun m _ ↦ Localization.AtPrime m)
-    (fun m _ ↦ Algebra.linearMap S (Localization.AtPrime m)) h
-  .of_linearEquiv e.symm.toLinearEquiv
+  exact of_isLocalization_of_le hle (R' ⊗[R] L) (Localization.AtPrime q)
 
 end Module.Flat
