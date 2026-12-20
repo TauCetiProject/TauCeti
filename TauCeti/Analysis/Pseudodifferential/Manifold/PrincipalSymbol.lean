@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
@@ -85,6 +86,9 @@ depends on the cutoffs only through their values at the point.
   `TauCeti.classicalPrincipalSymbolLinearMap` is the principal symbol as a linear map from the
   operators of order `m` to it, with kernel the operators of order `m - 1`
   (`TauCeti.ker_classicalPrincipalSymbolLinearMap`).
+* `TauCeti.apply_smul_of_mem_homogeneousCotangentSymbols`: the homogeneity law
+  `q(x, t ξ) = t ^ m q(x, ξ)` of a real-valued member `q` of
+  `TauCeti.homogeneousCotangentSymbols m`, for `t > 0`.
 * `TauCeti.mul_inv_mem_homogeneousCotangentSymbols`, `TauCeti.inv_mem_homogeneousCotangentSymbols`:
   the inverse of a smooth homogeneous function of degree `m` on the cotangent bundle, where it
   vanishes at no nonzero covector, is smooth and homogeneous of degree `-m`; outside that set it
@@ -94,6 +98,16 @@ depends on the cutoffs only through their values at the point.
   covectors is smooth and homogeneous of degree `m * r`.
 * `TauCeti.mul_mem_homogeneousCotangentSymbols`: the product of smooth homogeneous functions of
   degrees `m` and `m'` is smooth and homogeneous of degree `m + m'`.
+* `TauCeti.chartCotangentSymbol_eq_chartCotangentSymbol_trans`: the readings of a function on
+  the cotangent bundle in two charts differ by the change of variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)`
+  for the transition `τ`, which is smooth for charts of the smooth maximal atlas
+  (`TauCeti.chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans`,
+  `TauCeti.contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv`), so smoothness in one chart
+  of the maximal atlas around each point suffices for membership in
+  `TauCeti.homogeneousCotangentSymbols`
+  (`TauCeti.mem_homogeneousCotangentSymbols_of_forall_exists`).
+* `TauCeti.continuousOn_chartCotangentSymbol_of_pos`: a smooth homogeneous function of positive
+  degree is continuous in every chart up to the zero covector.
 * `TauCeti.classicalPrincipalSymbol_complexifyLinearMap`: the principal symbol of the
   complexification of a differential operator `D` of order at most `m` is `i ^ m` times its
   geometric principal symbol (`TauCeti.smoothPrincipalSymbol`) at nonzero covectors, the
@@ -329,6 +343,17 @@ theorem mem_homogeneousCotangentSymbols_iff
   Iff.rfl
 
 omit [T2Space M] in
+/-- A real-valued homogeneous function `q` of degree `m`, as a member of
+`TauCeti.homogeneousCotangentSymbols`, satisfies `q(x, t ξ) = t ^ m q(x, ξ)` for `t > 0`. -/
+theorem apply_smul_of_mem_homogeneousCotangentSymbols
+    {q : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n M m) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {t : ℝ} (ht : 0 < t) :
+    q x (t • ξ) = t ^ m * q x ξ :=
+  Complex.ofReal_injective (((mem_homogeneousCotangentSymbols_iff.1 hq).2.1 x ξ t ht).trans
+    (Complex.ofReal_mul _ _).symm)
+
+omit [T2Space M] in
 /-- **The cut-off inverse of a homogeneous symbol.** Let `s` be a smooth positively homogeneous
 function of degree `m` on the cotangent bundle and `σ` a smooth real function on `M` such that `s`
 vanishes at no nonzero covector over the support of `σ`. Then `(x, ξ) ↦ σ(x) s(x, ξ)⁻¹` is a smooth
@@ -413,6 +438,147 @@ theorem mul_mem_homogeneousCotangentSymbols {m' : ℝ}
   rw [hhom x ξ t ht, hhom' x ξ t ht, Real.rpow_add ht, Complex.ofReal_mul]
   ring
 
+omit [T2Space M] in
+/-- **Changing the chart in which a function on the cotangent bundle is read.** For charts `e`,
+`e'` of the `C¹` maximal atlas and `z` in the source of the transition `τ = e' ∘ e⁻¹`, the reading
+of `s` in `e` at `(z, η)` is its reading in `e'` at `(τ z, (dτ_z⁻¹)† η)`. -/
+theorem chartCotangentSymbol_eq_chartCotangentSymbol_trans
+    (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ)
+    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    {z : CoordinateSpace n} (hz : z ∈ (e.symm.trans e').source) (η : CoordinateSpace n) :
+    chartCotangentSymbol s e (z, η) = chartCotangentSymbol s e' ((e.symm.trans e') z,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') z)) η) := by
+  have hx : e.symm z ∈ e'.source := hz.2
+  rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, OpenPartialHomeomorph.trans_apply,
+    e'.left_inv hx, innerSL_adjoint_ringInverse_comp_mvfderiv he he' hz]
+
+omit [T2Space M] in
+/-- **Changing the chart near a point.** For charts `e`, `e'` of the `C¹` maximal atlas and `p`
+with `p.1` in the source of the transition `τ = e' ∘ e⁻¹`, near `p` the reading of `s` in `e` is
+its reading in `e'` after the change of variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)`. For charts of
+the smooth maximal atlas this change of variables is smooth at `p`
+(`TauCeti.contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv`). -/
+theorem chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans
+    (s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ)
+    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hz : p.1 ∈ (e.symm.trans e').source) :
+    chartCotangentSymbol s e =ᶠ[𝓝 p] fun q ↦ chartCotangentSymbol s e' ((e.symm.trans e') q.1,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2) := by
+  filter_upwards [((e.symm.trans e').open_source.prod isOpen_univ).mem_nhds
+    (mk_mem_prod hz (mem_univ p.2))] with q hq
+  exact chartCotangentSymbol_eq_chartCotangentSymbol_trans s he he' hq.1 q.2
+
+omit [T2Space M] in
+/-- **The change of variables between two chart readings is smooth.** For charts `e`, `e'` of the
+maximal atlas and `p` with `p.1` in the source of the transition `τ = e' ∘ e⁻¹`, the change of
+variables `(z, η) ↦ (τ z, (dτ_z⁻¹)† η)` relating the readings of a function on the cotangent bundle
+in `e` and `e'` (`TauCeti.chartCotangentSymbol_eq_chartCotangentSymbol_trans`) is smooth at
+`p`. -/
+theorem contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv
+    {e e' : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hz : p.1 ∈ (e.symm.trans e').source) :
+    ContDiffAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ ((e.symm.trans e') q.1,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e.symm.trans e') q.1)) q.2)) p :=
+  ((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
+    (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
+      contDiffAt_fst).clm_apply contDiffAt_snd)
+
+omit [T2Space M] in
+/-- **Smoothness in one chart around each point suffices.** A function `s` on the cotangent bundle
+which vanishes at the zero covectors and is positively homogeneous of degree `m` is a smooth
+positively homogeneous function of degree `m` as soon as every point lies in the source of a chart
+of the maximal atlas in which the reading of `s` is smooth at the nonzero frequencies. -/
+theorem mem_homogeneousCotangentSymbols_of_forall_exists
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (h0 : ∀ x, s x 0 = 0) (hhom : ∀ x ξ (t : ℝ), 0 < t → s x (t • ξ) = (t ^ m : ℝ) * s x ξ)
+    (hloc : ∀ x, ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M, x ∈ e.source ∧
+      ContDiffOn ℝ ∞ (chartCotangentSymbol s e) (e.target ×ˢ {η | η ≠ 0})) :
+    s ∈ homogeneousCotangentSymbols n M m := by
+  refine mem_homogeneousCotangentSymbols_iff.2 ⟨h0, hhom, fun e he p hp ↦ ?_⟩
+  obtain ⟨e', he', hx, hs'⟩ := hloc (e.symm p.1)
+  set τ := e.symm.trans e'
+  have hz : p.1 ∈ τ.source := by simp [τ, hp.1, hx]
+  have he₁ : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
+    IsManifold.maximalAtlas_subset_of_le (by simp) he
+  have he₁' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
+    IsManifold.maximalAtlas_subset_of_le (by simp) he'
+  -- Near `p` the reading in `e` is the reading in `e'` after the change of variables `Φ`.
+  set Φ : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n × CoordinateSpace n :=
+    fun q ↦ (τ q.1, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ τ q.1)) q.2)
+  have hΦ : ContDiffAt ℝ ∞ Φ p := contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv he he' hz
+  -- `Φ p` is a nonzero frequency over the target of `e'`.
+  have hΦp : Φ p ∈ e'.target ×ˢ {η | η ≠ 0} := by
+    refine ⟨(τ.map_source hz).1, fun h ↦ hp.2 ?_⟩
+    have hc := innerSL_adjoint_ringInverse_comp_mvfderiv he₁ he₁' hz p.2
+    dsimp only [Φ] at h
+    rw [h, map_zero, ContinuousLinearMap.zero_comp] at hc
+    exact (innerSL_comp_mvfderiv_eq_zero_iff he₁ (e.map_target hp.1)).1 hc.symm
+  have hev : chartCotangentSymbol s e =ᶠ[𝓝 p] chartCotangentSymbol s e' ∘ Φ :=
+    chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans s he₁ he₁' hz
+  exact (((hs'.contDiffAt ((e'.open_target.prod isOpen_ne).mem_nhds hΦp)).comp p
+    hΦ).congr_of_eventuallyEq hev).contDiffWithinAt
+
+omit [T2Space M] in
+/-- **Continuity up to the zero covector.** A smooth positively homogeneous function `s` of
+positive degree on the cotangent bundle is continuous in every chart of the maximal atlas,
+including at the zero covectors: near a point of the zero section, `|s(z, η)| ≤ C ‖η‖ ^ k` for a
+bound `C` of `s` on the unit frequencies. -/
+theorem continuousOn_chartCotangentSymbol_of_pos {k : ℝ} (hk : 0 < k)
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℂ}
+    (hs : s ∈ homogeneousCotangentSymbols n M k) {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
+    ContinuousOn (chartCotangentSymbol s e) (e.target ×ˢ univ) := by
+  obtain ⟨h0, hhom, hsmooth⟩ := mem_homogeneousCotangentSymbols_iff.1 hs
+  intro p hp
+  rcases eq_or_ne p.2 0 with hp0 | hp0
+  swap
+  · exact ((hsmooth e he).continuousOn.continuousAt ((e.open_target.prod isOpen_ne).mem_nhds
+      ⟨hp.1, hp0⟩)).continuousWithinAt
+  -- At the zero covector, `|s| ≤ C ‖η‖ ^ k` near `p`, where `C` bounds `s` on the unit sphere.
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_target p.1 hp.1
+  have hK : IsCompact (Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1) :=
+    (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
+  have hKsub : Metric.closedBall p.1 (r / 2) ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆
+      e.target ×ˢ {η | η ≠ 0} := fun q hq ↦
+    ⟨hball (Metric.closedBall_subset_ball (by linarith) hq.1),
+      ne_zero_of_mem_unit_sphere ⟨q.2, hq.2⟩⟩
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn ((hsmooth e he).continuousOn.mono hKsub)
+  have hbound : ∀ q ∈ Metric.closedBall p.1 (r / 2) ×ˢ (univ : Set (CoordinateSpace n)),
+      ‖chartCotangentSymbol s e q‖ ≤ C * ‖q.2‖ ^ k := by
+    rintro ⟨z, η⟩ ⟨hz, -⟩
+    rcases eq_or_ne η 0 with rfl | hη
+    · simp [chartCotangentSymbol_apply, h0, Real.zero_rpow hk.ne']
+    have hη' : 0 < ‖η‖ := norm_pos_iff.2 hη
+    have hunit : ‖η‖⁻¹ • η ∈ Metric.sphere (0 : CoordinateSpace n) 1 := by
+      simp [norm_smul, hη'.ne']
+    have heq : chartCotangentSymbol s e (z, η) =
+        ((‖η‖ ^ k : ℝ) : ℂ) * chartCotangentSymbol s e (z, ‖η‖⁻¹ • η) := by
+      rw [chartCotangentSymbol_apply, chartCotangentSymbol_apply, ← hhom _ _ _ hη']
+      congr 2
+      rw [map_smul, ContinuousLinearMap.smul_comp, smul_smul, mul_inv_cancel₀ hη'.ne', one_smul]
+    rw [heq, norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity), mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC _ ⟨hz, hunit⟩) (by positivity)
+  have hval : chartCotangentSymbol s e p = 0 := by
+    simp [chartCotangentSymbol_apply, hp0, h0]
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [ContinuousAt, hval]
+  have hlim : Tendsto (fun q : CoordinateSpace n × CoordinateSpace n ↦ C * ‖q.2‖ ^ k) (𝓝 p)
+      (𝓝 0) := by
+    have hc : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ C * ‖q.2‖ ^ k :=
+      continuous_const.mul ((continuous_norm.comp continuous_snd).rpow_const
+        fun _ ↦ Or.inr hk.le)
+    simpa [hp0, Real.zero_rpow hk.ne'] using hc.tendsto p
+  refine squeeze_zero_norm' ?_ hlim
+  filter_upwards [prod_mem_nhds (Metric.closedBall_mem_nhds p.1 (half_pos hr)) univ_mem]
+    with q hq
+  exact hbound q hq
+
 /-! ### The principal symbol on the cotangent bundle -/
 
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -484,7 +650,7 @@ theorem coefficient_principal_eq_classicalPrincipalSymbol
   have hW : IsOpen W := κ.continuousOn.isOpen_inter_preimage κ.open_source hN
   have hyW : e x ∈ W := ⟨hyκ, by simpa [κ, e.left_inv hx] using hxN⟩
   obtain ⟨θ, hθW, hθy⟩ := TestFunction.exists_tsupport_subset_apply_eq
-    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (hW.mem_nhds hyW) (fun z hz ↦ hz.1.1) (1 : ℝ)
+    (Ω := ⟨e.target, e.open_target⟩) (n := ⊤) (hW.mem_nhds hyW) (e.map_source hx) (1 : ℝ)
   -- A cutoff `χ'` in `e`, equal to `1` on the supports of `φ`, `ψ` and `θ`.
   obtain ⟨χ', hχ', -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
     (n := ⊤) ((φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).union
@@ -813,7 +979,7 @@ theorem classicalPrincipalSymbol_eq_of_eventually_apply_eq
     e.continuousOn_symm.isOpen_inter_preimage e.open_target htO
   obtain ⟨φ, hφt, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (Ω := ⟨e.target, e.open_target⟩) (n := ⊤)
-    (hW.mem_nhds ⟨e.map_source hx, by rwa [mem_preimage, e.left_inv hx]⟩) (fun z hz ↦ hz.1)
+    (hW.mem_nhds ⟨e.map_source hx, by rwa [mem_preimage, e.left_inv hx]⟩) (e.map_source hx)
     (1 : ℝ)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he φ φ
   -- The compressions of `P` and `Q` by `φ` agree, so `a` is a chart symbol of `Q` too.
@@ -1067,7 +1233,8 @@ theorem classicalPrincipalSymbol_complexifyLinearMap {m : ℕ}
   have hmv : (innerSL ℝ η).comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) e x) =
       (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) := by
     ext v
-    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+    exact congrArg (innerSL ℝ η) ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm
   rw [e.left_inv hx, hmv] at h₂
   rw [h₁, hηξ, hχ] at h₂
   have h := congrArg (fun L : ℂ →L[ℂ] ℂ ↦ L 1) h₂

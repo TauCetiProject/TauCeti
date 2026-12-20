@@ -57,6 +57,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`: for an isomorphism over
+  `Spec R`, that square is cartesian.
 * `AlgebraicGeometry.Scheme.Hom.isOver_left`: the underlying morphism of a morphism
   `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` is a morphism over `S`.
 * `AlgebraicGeometry.Scheme.isOver_spec`: the structure morphism `X ↘ Spec R` is a morphism over
@@ -219,6 +221,20 @@ theorem commSq_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Typ
   rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
   exact hf.comp_over
 
+/-- **An isomorphism over `Spec R` is a base change along the identity.** For an isomorphism
+`f : X ⟶ Y` of schemes over `Spec R`, the square with sides `f`, the structure morphisms and
+`Spec.map (CommRingCat.ofHom (algebraMap R R))` is cartesian. -/
+theorem isPullback_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Type u)
+    [CommRing R] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [f.IsOver (Spec (.of R))]
+    [IsIso f] :
+    IsPullback f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  -- The bottom side is the identity of `Spec R`, so both horizontal sides are isomorphisms.
+  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    infer_instance
+  exact IsPullback.of_horiz_isIso (f.commSq_specMap_algebraMap_self R)
+
 /-- The underlying morphism of a morphism `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` of schemes over `S`
 is a morphism over `S`, for the given structure morphisms of `X` and `Y`. Mathlib's instance for
 `g.left` uses the structure morphisms `OverClass.fromOver`, which instance search does not
@@ -294,7 +310,7 @@ theorem specOverPointEquivPrimeSpectrum_apply
     specOverPointEquivPrimeSpectrum k A Ω f = f.val (⊥ : PrimeSpectrum Ω) := by
   obtain ⟨φ, rfl⟩ := specOverHomEquivAlgHom.symm.surjective f
   ext1
-  simp [specOverPointEquivPrimeSpectrum, RingHom.ker_eq_comap_bot, Ideal.comap_coe,
+  simp [specOverPointEquivPrimeSpectrum, RingHom.ker_eq_comap_bot,
     Spec.map_apply (CommRingCat.ofHom (φ : A →+* Ω)) (⊥ : PrimeSpectrum Ω)]
 
 /-- The morphism assigned to a prime is `Spec.map` of the corresponding point of the algebra. -/
@@ -474,6 +490,11 @@ end algSpec
 end TauCeti.AlgebraicGeometry
 
 namespace CategoryTheory.Over
+
+/-- The source of a slice object constructed from a spectrum is affine. -/
+instance isAffine_overMk_spec {B : CommRingCat.{u}} {S : Scheme.{u}} (f : Spec B ⟶ S) :
+    IsAffine (Over.mk f).left :=
+  isAffine_Spec B
 
 variable {R L : Type u} [CommRing R] [Field L] [Algebra R L] (X : Over (Spec (.of R)))
 

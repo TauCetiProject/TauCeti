@@ -120,7 +120,7 @@ theorem exists_apply_normOne_ne_one_iff (χ : HeckeCharacter K) {w : InfinitePla
   -- Splitting `c` at `w`, both factors contribute `1`.
   have hc := congrArg χ (coe_normOneProdEquiv_fst_mul_ideleClassNormSection w c)
   rw [map_mul, h₁, hχ, one_mul] at hc
-  rw [← hc, ContinuousMonoidHom.coe_one, Pi.one_apply]
+  rw [← hc, one_apply]
 
 /-- A nonzero complex angular frequency survives restriction to the norm-one idele class
 subgroup for every positive power of a Hecke character. -/

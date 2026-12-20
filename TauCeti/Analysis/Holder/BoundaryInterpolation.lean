@@ -37,6 +37,9 @@ Schauder estimate to the supremum of the function.
   inequalities on the closure of a bounded domain with Lipschitz graph boundary.
 * `TauCeti.exists_norm_fderiv_le_and_norm_iteratedFDeriv_two_le_mul_add_of_isBounded`: the same at
   a fixed scale, `‖Du‖, ‖D²u‖ ≤ C (M + H)`.
+* `HolderOnWith.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace`: the interpolation
+  inequalities up to a flat boundary, at a point of a closed half-space `{z | c ≤ ⟪z, ν⟫}` whose
+  `4 ε`-neighbourhood in the half-space lies in `s`.
 
 ## References
 
@@ -174,3 +177,39 @@ theorem exists_norm_fderiv_le_and_norm_iteratedFDeriv_two_le_mul_add_of_isBounde
     nlinarith [mul_le_mul_of_nonneg_left this hC₂]
 
 end TauCeti
+
+namespace HolderOnWith
+
+/-- **Interpolation up to a flat boundary.** Let `ν ≠ 0`, and let `u` be `C²` on an open set
+`U ⊇ s`, with `D²u` `α`-Hölder with constant `H` on `s`, `α ≤ 1`, and `‖u‖ ≤ M` on `s`. If `x`
+lies in the closed half-space `{z | c ≤ ⟪z, ν⟫}` and the part of the closed ball of radius `4 ε`
+about `x` in that half-space lies in `s`, then `‖Du(x)‖ ≤ 5 M / ε + 11 H ε^(1 + α)` and
+`‖D²u(x)‖ ≤ 2 M / ε² + 5 H ε^α`, since the closed ball of radius `2 ε` about `x + (2 ε / ‖ν‖) ν`
+lies in that part. -/
+theorem norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_halfSpace [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {U s : Set E} {u : E → F} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U)
+    (hsU : s ⊆ U) {H α : ℝ≥0} (hα1 : α ≤ 1) (hH : HolderOnWith H α (iteratedFDeriv ℝ 2 u) s)
+    {M : ℝ} (hM : ∀ y ∈ s, ‖u y‖ ≤ M) {ν x : E} {c ε : ℝ} (hν : ν ≠ 0) (hxν : c ≤ ⟪x, ν⟫_ℝ)
+    (hε : 0 < ε) (hs : Metric.closedBall x (4 * ε) ∩ {z | c ≤ ⟪z, ν⟫_ℝ} ⊆ s) :
+    ‖fderiv ℝ u x‖ ≤ 5 * M / ε + 11 * H * ε ^ (1 + (α : ℝ)) ∧
+      ‖iteratedFDeriv ℝ 2 u x‖ ≤ 2 * M / ε ^ 2 + 5 * H * ε ^ (α : ℝ) := by
+  have hνn : 0 < ‖ν‖ := norm_pos_iff.2 hν
+  set y : E := x + (2 * ε / ‖ν‖) • ν
+  have hxy : dist x y = 2 * ε := by
+    rw [dist_eq_norm, show x - y = -((2 * ε / ‖ν‖) • ν) by simp [y], norm_neg, norm_smul,
+      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ hνn.ne']
+  have hyν : ⟪y, ν⟫_ℝ = ⟪x, ν⟫_ℝ + 2 * ε * ‖ν‖ := by
+    rw [inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+    field_simp
+  refine hH.norm_fderiv_le_and_norm_iteratedFDeriv_two_le_of_closedBall_subset hU hu hsU hα1 hM
+    hε (fun w hw => hs ⟨?_, ?_⟩) hxy.le
+  · have hw' : dist w y ≤ 2 * ε := Metric.mem_closedBall.1 hw
+    rw [Metric.mem_closedBall]
+    linarith [dist_triangle w y x, dist_comm x y]
+  · have h := real_inner_le_norm (y - w) ν
+    rw [inner_sub_left, ← dist_eq_norm, dist_comm] at h
+    have h' : dist w y * ‖ν‖ ≤ 2 * ε * ‖ν‖ :=
+      mul_le_mul_of_nonneg_right (Metric.mem_closedBall.1 hw) hνn.le
+    exact mem_ofPred.2 (by linarith)
+
+end HolderOnWith

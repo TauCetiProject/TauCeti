@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tilted
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Analysis.Fourier.ExpCos
 public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -305,17 +305,17 @@ at zero concentration and for the zero law at negative concentration. -/
 theorem HasLaw.hasPDF_vonMisesMeasure (hX : HasLaw X (vonMisesMeasure m κ) P) :
     HasPDF X P haarAddCircle := by
   by_cases hκ : 0 ≤ κ
-  · exact hasPDF_of_hasLaw_withDensity (measurable_vonMisesPDF m κ).aemeasurable
-      (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
-  · apply hasPDF_of_hasLaw_withDensity (f := fun _ ↦ 0) aemeasurable_const
+  · exact HasLaw.hasPDF (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
+      (measurable_vonMisesPDF m κ).aemeasurable
+  · refine HasLaw.hasPDF (f := fun _ ↦ 0) ?_ aemeasurable_const
     simpa [vonMisesMeasure_of_neg (not_le.mp hκ)] using hX
 
 /-- At nonnegative concentration, the canonical Haar density of a von Mises random angle is
 `vonMisesPDF`, also at the Haar-uniform boundary `κ = 0`. -/
 theorem HasLaw.pdf_eq_vonMisesPDF (hX : HasLaw X (vonMisesMeasure m κ) P) (hκ : 0 ≤ κ) :
     pdf X P haarAddCircle =ᵐ[haarAddCircle] vonMisesPDF m κ :=
-  pdf_eq_of_hasLaw_withDensity (measurable_vonMisesPDF m κ).aemeasurable
-    (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
+  HasLaw.pdf_eq (by rwa [vonMisesMeasure_of_nonneg hκ] at hX)
+    (measurable_vonMisesPDF m κ).aemeasurable
 
 /-- Rotating a von Mises random angle by `a` gives a von Mises angle with location `m + a`. -/
 theorem HasLaw.add_const_vonMisesMeasure (hX : HasLaw X (vonMisesMeasure m κ) P)

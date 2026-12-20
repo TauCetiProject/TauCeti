@@ -109,7 +109,7 @@ theorem ι_algebraMap_smul (a : A) (m : M) : E.ι (algebraMap A B a • m) = a �
   rw [Algebra.smul_def, mul_ι, AlgHom.commutes]
 
 /-- The kernel of the projection of a square-zero extension is an ideal of square zero. -/
-theorem sq_ker_π : RingHom.ker E.π ^ 2 = ⊥ := by
+theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   rw [pow_two, eq_bot_iff, Ideal.mul_le]
   intro x hx y hy
   obtain ⟨m, rfl⟩ := (E.exact x).1 hx

@@ -217,7 +217,8 @@ theorem tendsto_eLpNorm_rotationAverage_sub_integral [CompleteSpace E] {u : ℝ 
   obtain ⟨g, hgp, hgc, hug⟩ :=
     hu.exists_periodic_continuous_eLpNorm_sub_le hp (ENNReal.coe_ne_zero.2 hη.ne')
   have hgm : AEStronglyMeasurable g ν := hgc.aestronglyMeasurable
-  have hugL : MemLp (u - g) p ν := hug.trans_lt ENNReal.coe_lt_top
+  have hugL : MemLp (u - g) p ν :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp1)).2 (hug.trans_lt ENNReal.coe_lt_top)
   have hgL : MemLp g p ν := by simpa using hu.sub hugL
   -- The constant term: the means of `u` and `g` differ by at most `‖u - g‖₁ ≤ ‖u - g‖ₚ`.
   have hmean : ‖(∫ x in Ico (0 : ℝ) 1, g x) - ∫ x in Ico (0 : ℝ) 1, u x‖ₑ ≤ η := by

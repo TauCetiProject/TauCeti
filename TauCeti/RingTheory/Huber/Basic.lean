@@ -680,11 +680,13 @@ noncomputable def comap {B : Type*} [CommRing B] [TopologicalSpace B]
     (hf.isInducing.comp IsInducing.subtypeVal).codRestrict fun b ↦ b.property
   { ringOfDefinition := P.ringOfDefinition.comap f
     isOpen_ringOfDefinition := P.isOpen_ringOfDefinition.preimage hf.continuous
-    idealOfDefinition := P.idealOfDefinition.comap e
+    idealOfDefinition := P.idealOfDefinition.comap (e : P.ringOfDefinition.comap f →+* _)
     fg_idealOfDefinition := by
       rw [← Ideal.map_symm]
-      exact P.fg_idealOfDefinition.map e.symm.toRingHom
-    isAdic_idealOfDefinition := P.isAdic_idealOfDefinition.comap e he }
+      exact P.fg_idealOfDefinition.map (RingHomClass.toRingHom e.symm)
+    -- Elaborating this field as a tactic block, once the ideal above is fixed, avoids a costly
+    -- unification of the bundled coercion of `e` against the structure's own field.
+    isAdic_idealOfDefinition := by exact P.isAdic_idealOfDefinition.comap e he }
 
 /-- The ring of definition of the pullback pair of definition is the preimage of the original
 one. -/
@@ -730,7 +732,7 @@ theorem comap_idealImage {B : Type*} [CommRing B] [TopologicalSpace B]
     have hx : f x ∈ P.ringOfDefinition := hzx ▸ z.property
     have hez : e ⟨x, hx⟩ = z := Subtype.ext <|
       (P.coe_comapRingOfDefinitionEquiv_apply f hf.injective hP ⟨x, hx⟩).trans hzx.symm
-    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, hez], rfl⟩
+    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, RingHom.coe_coe, hez], rfl⟩
 
 
 end PairOfDefinition
@@ -1039,22 +1041,9 @@ contains, not just for the ideal originally specified by its pair of definition.
 theorem PairOfDefinition.isAdicComplete_span_singleton {A : Type*} [CommRing A]
     [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
     (P : PairOfDefinition A) (ϖ : P.ringOfDefinition) (hϖ : IsPseudoUniformizer (ϖ : A)) :
-    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition := by
-  let Q := PairOfDefinition.ofIsPseudoUniformizer P.ringOfDefinition P.isOpen_ringOfDefinition
-    P.isBounded_ringOfDefinition hϖ ϖ.property
-  -- Use the public projection equality rather than unfolding the pair's hidden definition.
-  let e : Q.ringOfDefinition ≃+* P.ringOfDefinition :=
-    RingEquiv.subringCongr (PairOfDefinition.ofIsPseudoUniformizer_ringOfDefinition
-      P.ringOfDefinition P.isOpen_ringOfDefinition P.isBounded_ringOfDefinition hϖ ϖ.property)
-  have hI : Q.idealOfDefinition.map e = Ideal.span {ϖ} := by
-    ext x
-    rw [← Ideal.comap_symm, Ideal.mem_comap,
-      PairOfDefinition.mem_ofIsPseudoUniformizer_idealOfDefinition,
-      SubsemiringClass.mem_span_singleton_iff _ ϖ.property]
-    simp only [e, RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply]
-  rw [← hI]
-  exact (IsAdicComplete.congr_ringEquiv Q.idealOfDefinition e).mpr
-    Q.isAdicComplete_idealOfDefinition
+    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition :=
+  P.ringOfDefinition.isAdicComplete_span_singleton P.isOpen_ringOfDefinition
+    P.isBounded_ringOfDefinition ϖ hϖ
 
 /-- **A topological ring with an open bounded subring and a pseudouniformiser is a Tate ring.** The
 pseudouniformiser need not lie in the subring: a high enough power of it does, and that power is

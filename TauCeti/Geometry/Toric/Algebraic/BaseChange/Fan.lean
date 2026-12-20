@@ -38,7 +38,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
-* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone.
+* `TauCeti.Toric.Fan.affineChartι`: the open immersion of the affine chart of a cone, which is
+  dominant (`TauCeti.Toric.Fan.isDominant_affineChartι`).
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
@@ -103,6 +104,14 @@ noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
   CommRingCat.ofHom
     (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
 
+/-- The face map on chart functions is evaluation of the chart restriction ring homomorphism. -/
+theorem faceAffineChartRingMap_apply {σ δ : Φ.cones} (h : δ ≤ σ)
+    (x : affineChartRing R Φ.lattice σ.val) :
+    faceAffineChartRingMap R Φ.lattice (Φ.isFaceOf_of_le σ.property δ.property h) x =
+      (chartRestrictRingHom R h).hom x :=
+  DFunLike.congr_fun (faceAffineChartRingMap_toRingHom R Φ.lattice
+    (Φ.isFaceOf_of_le σ.property δ.property h)) x
+
 /-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
 theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
     Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
@@ -113,6 +122,12 @@ instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ �
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
   rw [affineChartDiagram_map]
   exact (Φ.isToricCone σ.property).rational.isOpenImmersion_faceAffineChartMap R _ _
+
+/-- The spectrum map of a face restriction is an open immersion. -/
+instance isOpenImmersion_specMap_chartRestrictRingHom {τ σ : Φ.cones} (h : τ ≤ σ) :
+    IsOpenImmersion (Spec.map (chartRestrictRingHom R h)) := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact isOpenImmersion_affineChartDiagram_map R (homOfLE h)
 
 /-- The diagram of affine charts of a fan is locally directed: if points of the charts of two
 faces `τ` and `υ` of a cone `σ` have the same image in the chart of `σ`, they come from a common
@@ -184,6 +199,13 @@ theorem faceAffineChartMap_comp_affineChartι {τ σ : Φ.cones} (h : τ.val.IsF
     faceAffineChartMap R Φ.lattice h ≫ Φ.affineChartι R σ = Φ.affineChartι R τ :=
   colimit.w (Φ.affineChartDiagram R) (homOfLE h.le)
 
+/-- The spectrum map of a face restriction commutes with the chart inclusions. -/
+@[reassoc (attr := simp)]
+theorem specMap_chartRestrictRingHom_comp_affineChartι {τ σ : Φ.cones} (h : τ ≤ σ) :
+    Spec.map (chartRestrictRingHom R h) ≫ Φ.affineChartι R σ = Φ.affineChartι R τ := by
+  rw [spec_map_chartRestrictRingHom R (homOfLE h)]
+  exact colimit.w (Φ.affineChartDiagram R) (homOfLE h)
+
 variable (Φ)
 
 /-- The colimit cocone from the affine charts of a fan to its toric scheme. -/
@@ -241,6 +263,16 @@ theorem denseRange_affineChartι_bot (h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.co
       congrArg (fun f : affineChart R Φ.lattice ⊥ ⟶ Φ.finiteFanScheme R ↦ f z)
         (Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface)
   rwa [← Set.range_comp, hcomp] at hy
+
+/-- Every affine chart of a finite fan is a dominant open subscheme of the toric scheme, since it
+contains the dense zero-cone chart. -/
+instance isDominant_affineChartι (σ : Φ.cones) : IsDominant (Φ.affineChartι R σ) := by
+  have h₀ : (⊥ : PointedCone ℝ V) ∈ Φ.cones := Φ.bot_mem σ.property
+  have hface := (Φ.isToricCone σ.property).salient.bot_isFaceOf
+  have : IsDominant (faceAffineChartMap R Φ.lattice hface ≫ Φ.affineChartι R σ) := by
+    rw [Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) (σ := σ) hface]
+    exact ⟨Φ.denseRange_affineChartι_bot R h₀⟩
+  exact IsDominant.of_comp (faceAffineChartMap R Φ.lattice hface) _
 
 /-- The canonical affine open cover of the toric scheme of a finite fan, indexed by its cones. -/
 -- Expose the cover so that its index type is the cone type in importing modules.

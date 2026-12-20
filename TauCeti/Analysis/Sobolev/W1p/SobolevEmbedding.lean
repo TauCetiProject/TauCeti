@@ -249,7 +249,8 @@ theorem W1p.exists_lpEmbeddingL_of_eLpNorm_value_le {r : ℝ≥0∞} [Fact (1 �
       ∀ u, S u =ᵐ[mu.restrict V] W1p.value u := by
   obtain ⟨C, hC⟩ := hbound
   have hm (u : W1p mu Omega p) : MemLp (W1p.value u) r (mu.restrict V) :=
-    (hC u).trans_lt (by finiteness)
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((hC u).trans_lt (by finiteness))
   let L : W1p mu Omega p →ₗ[ℝ] Lp ℝ r (mu.restrict V) :=
     { toFun u := (hm u).toLp (W1p.value u)
       map_add' u v := by
@@ -344,7 +345,9 @@ theorem W1p.memLp_value_of_isCompact_closure (hpstar : pstar ≠ ∞)
   obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_isCompact_closure (mu := mu) hpstar hexp
     hVc hVO hq
   have hfin : C * ‖u‖ₑ < ∞ := by finiteness
-  exact (hC u).trans_lt hfin
+  have : IsFiniteMeasure (mu.restrict V) :=
+    isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hVc.measure_lt_top.ne)
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.2 ((hC u).trans_lt hfin)
 
 end TauCeti
 
@@ -531,7 +534,8 @@ theorem W1p.memLp_value_of_isCompact_closure_of_finrank_le (hp : (finrank ℝ E 
     linarith [inv_pos.2 hm]
   obtain ⟨C, hC⟩ := W1p.exists_eLpNorm_value_le_of_subcritical_gain (μ := μ) (le_max_left p r)
     hgap hVc hVΩ
-  exact (memLp_iff.2 ((hC u).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
+  exact (memLp_iff_eLpNorm_of_isFiniteMeasure.2
+    ((hC u).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top))
     : MemLp _ m _).mono_exponent (by exact_mod_cast le_max_right p r)
 
 end FinrankLE

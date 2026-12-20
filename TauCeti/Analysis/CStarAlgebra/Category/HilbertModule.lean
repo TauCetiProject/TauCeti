@@ -72,7 +72,7 @@ instance instCStarModule (X Y : C) : CStarModule (End X)ᵐᵒᵖ (X ⟶ Y) wher
   inner_self {f} := by
     rw [MulOpposite.op_eq_zero_iff, End.ext_iff, End.zero_asHom]
     exact self_comp_dagger_eq_zero
-  inner_op_smul_right {a f g} := by
+  inner_smul_right {a f g} := by
     rw [← MulOpposite.op_unop a, ← MulOpposite.op_mul]
     congr 1
     ext
@@ -99,6 +99,12 @@ theorem inner_def (f g : X ⟶ Y) :
 `g ≫ dagger f`. -/
 @[simp] theorem unop_inner (f g : X ⟶ Y) :
     MulOpposite.unop (inner (End X)ᵐᵒᵖ f g) = .of (g ≫ dagger f) := (rfl)
+
+/-- Composition with `g : Y ⟶ Z`, from the Hilbert module `X ⟶ Y` to `X ⟶ Z`, has adjoint
+composition with `dagger g`: `⟨f ≫ g, h⟩ = ⟨f, h ≫ dagger g⟩`. -/
+theorem inner_comp_left {Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z) :
+    inner (End X)ᵐᵒᵖ (f ≫ g) h = inner (End X)ᵐᵒᵖ f (h ≫ dagger g) := by
+  simp [inner_def]
 
 /-- Norm recovery: `‖f‖` is the largest value of `‖g†f‖`, that is `‖f ≫ dagger g‖`, over arrows
 `g : X ⟶ Y` of norm at most one. -/

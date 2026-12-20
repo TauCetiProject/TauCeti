@@ -139,14 +139,14 @@ theorem evalₐ_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) {k N : ℕ} (hN 
     AdicCompletion.evalₐ (Ideal.span {(p : D)}) k (logOneAdd p A ξ x) =
       Ideal.Quotient.mk _ (∑ n ∈ range N,
         (-1 : D) ^ n * (n.factorial : D) * (γ).dpow (n + 1) x) := by
-  have hker : RingHom.ker (AdicCompletion.evalₐ (Ideal.span {(p : D)}) k) =
-      (Ideal.span {(p : Dhat)}) ^ k := by
+  have hker : RingHom.ker (AdicCompletion.evalₐ (Ideal.span {(p : D)}) k :
+      Dhat →+* D ⧸ Ideal.span {(p : D)} ^ k) = (Ideal.span {(p : Dhat)}) ^ k := by
     simpa only [Ideal.map_pow, Ideal.map_span_natCast] using
       AdicCompletion.ker_evalₐ_eq_map_pow
         (I := Ideal.span {(p : D)}) (Submodule.fg_span_singleton _) k
   have h := logOneAdd_sub_sum_mem p A ξ x hN
   rw [← hker, RingHom.mem_ker, map_sub, sub_eq_zero] at h
-  simpa only [AlgHom.commutes, Ideal.Quotient.algebraMap_eq] using h
+  simpa only [RingHom.coe_coe, AlgHom.commutes, Ideal.Quotient.algebraMap_eq] using h
 
 /-! ### The functional equation -/
 

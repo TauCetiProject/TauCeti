@@ -38,7 +38,7 @@ quantities attached to a single cell in finite element analysis:
   `Affine.Simplex.cellMap_image_closedInterior_faceOpposite`). Integrals over a face of `K`
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
-  `LipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le` and
+  `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
   `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`; this is the scaling step of
   discrete trace inequalities.
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.

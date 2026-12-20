@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 
 /-!
 # Green's formula for bilinear pairings on rectangles, annuli, half-annuli and discs

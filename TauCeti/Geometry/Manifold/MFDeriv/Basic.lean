@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Basic facts about manifold derivatives
@@ -26,6 +27,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
+* `MDifferentiableOn.eventually_mdifferentiableAt`: a map differentiable on a neighbourhood of
+  `x` is differentiable at every point near `x`.
 * `TauCeti.mfderiv_injective_of_leftInverse`: a map with a left inverse differentiable along its
   image has injective derivative.
 * `TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp`: if `Φ ∘ Ψ = κ` near `x`, then `dΦ` takes
@@ -44,6 +47,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.injective_mfderiv_of_injective_mfderiv_comp`: if `d(g ∘ f)_x` is injective and `f`, `g`
   are differentiable at `x`, `f x`, then `df_x` is injective.
 * `TauCeti.injective_mfderiv_comp`: if `df_x` and `dg_(f x)` are injective, so is `d(g ∘ f)_x`.
+* `TauCeti.surjective_mfderiv_comp`: if `f` and `g` are differentiable at `x` and `f x` with
+  surjective differentials, then `d(g ∘ f)_x` is surjective.
 * `TauCeti.range_mfderiv_comp`: the range of `d(g ∘ f)_x` is the image under `dg_(f x)` of the
   range of `df_x`.
 * `TauCeti.mfderiv_comp_eq_zero_iff_of_injective`: if `dg_(f x)` is injective, `d(g ∘ f)_x`
@@ -117,6 +122,14 @@ theorem mdifferentiableAt_iterate {f : M → M} {n : ℕ}
 theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := by
   rw [mfderiv_id]
   exact Function.surjective_id
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
+/-- A map differentiable on a neighbourhood `s` of `x` is differentiable at every point near `x`.
+This is the manifold version of `DifferentiableOn.eventually_differentiableAt`. -/
+theorem _root_.MDifferentiableOn.eventually_mdifferentiableAt {f : M → N} {s : Set M}
+    (h : MDifferentiableOn I J f s) (hs : s ∈ 𝓝 x) : ∀ᶠ y in 𝓝 x, MDifferentiableAt I J f y :=
+  (eventually_eventually_nhds.2 hs).mono fun _ => h.mdifferentiableAt
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in
@@ -215,7 +228,7 @@ theorem mfderiv_comp_const_add_smul_apply (u : F → M) (c w : F) (ε : 𝕜) (v
     exact (zero_smul 𝕜 (mfderiv 𝓘(𝕜, F) I u (c + (0 : 𝕜) • w) v)).symm
   have hφ : HasMFDerivAt 𝓘(𝕜, F) 𝓘(𝕜, F) (fun w ↦ c + ε • w) w
       (ε • ContinuousLinearMap.id 𝕜 F) :=
-    (((hasFDerivAt_id w).const_smul ε).const_add c).hasMFDerivAt
+    (((hasFDerivAt_id (𝕜 := 𝕜) w).const_smul ε).const_add c).hasMFDerivAt
   by_cases hu : MDifferentiableAt 𝓘(𝕜, F) I u (c + ε • w)
   · have h := (hu.hasMFDerivAt.comp w hφ).mfderiv
     rw [Function.comp_def] at h
@@ -270,6 +283,17 @@ theorem injective_mfderiv_comp {f : M → N} {g : N → P}
     (mdifferentiableAt_of_mfderiv_injective hf), ContinuousLinearMap.coe_comp]
   exact hg.comp hf
 
+/-- If `f` is differentiable at `x` with surjective differential and `g` is differentiable at `f x`
+with surjective differential, then `g ∘ f` has surjective differential at `x`: by the chain rule
+`d(g ∘ f)_x = dg_(f x) ∘ df_x`. -/
+theorem surjective_mfderiv_comp {f : M → N} {g : N → P}
+    (hg : MDifferentiableAt J K g (f x)) (hf : MDifferentiableAt I J f x)
+    (hgs : Function.Surjective (mfderiv J K g (f x)))
+    (hfs : Function.Surjective (mfderiv I J f x)) :
+    Function.Surjective (mfderiv I K (g ∘ f) x) := by
+  rw [mfderiv_comp x hg hf, ContinuousLinearMap.coe_comp]
+  exact hgs.comp hfs
+
 /-- The range of the differential of `g ∘ f` at `x`, where `f` is differentiable at `x` and `g`
 at `f x`, is the image under `dg_(f x)` of the range of `df_x`. -/
 theorem range_mfderiv_comp {f : M → N} {g : N → P}
@@ -301,8 +325,7 @@ theorem mfderiv_ne_zero_of_injective [Nontrivial E] {f : M → N}
     (hinj : Function.Injective (mfderiv I J f x)) : mfderiv I J f x ≠ 0 := by
   -- The tangent space at `x` is the nontrivial model space, so the zero map is not injective.
   have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
-  exact fun h0 ↦ LinearMap.ne_zero_of_injective hinj
-    (by rw [h0, ContinuousLinearMap.toLinearMap_zero])
+  exact ContinuousLinearMap.ne_zero_of_injective hinj
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
   {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N] in

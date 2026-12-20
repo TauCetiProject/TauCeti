@@ -262,7 +262,7 @@ omit [DecidableEq κ] in
 private theorem simplexCornerChopGeneratorHom_X (o : Option (Option κ)) :
     simplexCornerChopGeneratorHom R (X o) =
       Ideal.Quotient.mk _ (simplexCornerChopGenerator R o) := by
-  simp [simplexCornerChopGeneratorHom, Ideal.Quotient.mkₐ_eq_mk]
+  simp [simplexCornerChopGeneratorHom]
 
 /-- The relations of the facet ring of the chopped simplex hold in
 `R[x, y] ⧸ (x y, (x - y) ^ #κ)`. -/
@@ -270,13 +270,15 @@ private theorem facetIdeal_simplex_cornerChop_le_ker (hε : 0 < ε) (hεa : ε <
     facetIdeal ((Int.castAddHom ℝ).compLeft κ)
         (cornerChopNormal (simplexNormal κ) (Finset.univ.map .some))
         (cornerChopSupport (simplexSupport a) (Finset.univ.map .some) ε) R ≤
-      RingHom.ker (simplexCornerChopGeneratorHom (κ := κ) R) := by
+      RingHom.ker (simplexCornerChopGeneratorHom (κ := κ) R :
+        MvPolynomial (Option (Option κ)) R →+*
+          MvPolynomial (Fin 2) R ⧸ simplexCornerChopIdeal R (Fintype.card κ)) := by
   rw [facetIdeal_le_iff, stanleyReisnerIdeal_simplex_cornerChop R hε hεa,
     linearRelationIdeal_simplex_cornerChop, Ideal.span_le, Ideal.span_le]
   constructor
   · -- `E H` goes to `y x` and `∏ k, D k` to `(x - y) ^ #κ`.
     rintro _ (rfl | rfl) <;>
-      simp only [SetLike.mem_coe, RingHom.mem_ker, simplexCornerChopGeneratorHom,
+      simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, simplexCornerChopGeneratorHom,
         AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem,
         simplexCornerChopIdeal_def]
     · exact Ideal.subset_span (Or.inl (by simp [simplexCornerChopGenerator, mul_comm]))
@@ -369,12 +371,12 @@ def facetRingSimplexCornerChopEquiv (hε : 0 < ε) (hεa : ε < a) :
     (simplexCornerChopFacetRingHom R hε hεa)
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun i ↦ by
       fin_cases i <;>
-        simp [Ideal.Quotient.mkₐ_eq_mk, simplexCornerChopFacetRingHom_mk,
+        simp [simplexCornerChopFacetRingHom_mk,
           facetRingSimplexCornerChopHom_mk, simplexCornerChopGeneratorHom_X,
           simplexCornerChopGenerator]))
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun o ↦ by
       rcases o with _ | _ | k <;>
-        simp [Ideal.Quotient.mkₐ_eq_mk, simplexCornerChopFacetRingHom_mk,
+        simp [simplexCornerChopFacetRingHom_mk,
           facetRingSimplexCornerChopHom_mk, simplexCornerChopGeneratorHom_X,
           simplexCornerChopGenerator, mk_X_some_some_simplex_cornerChop]))
 

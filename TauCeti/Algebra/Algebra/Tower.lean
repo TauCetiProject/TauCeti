@@ -29,6 +29,13 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 
 ## Main results
 
+* `LinearMap.restrictScalars_extendScalarsOfSurjective` and
+  `LinearMap.extendScalarsOfSurjectiveEquiv_symm_apply` identify restriction of scalars
+  as the inverse of extension along a surjective algebra map.
+* `AlgEquiv.restrictScalars_smul` and `AlgEquiv.restrictScalarsHom_smul`: restricting the base
+  ring preserves the action of an automorphism on the algebra.
+* `AlgHom.restrictScalars_self` identifies `f.restrictScalars S` with `f` for an
+  `S`-algebra homomorphism restricted along the identity.
 * `AlgHom.restrictScalars_comp`: `(f.comp g).restrictScalars R = (f.restrictScalars R).comp
   (g.restrictScalars R)`.
 * `TauCeti.IsScalarTower.toAlgHom_self`: the structure map from an algebra to itself is the
@@ -60,6 +67,31 @@ operators over an `RCLike` field, with the structure an instance provides in a c
 
 public section
 
+namespace LinearMap
+
+variable {R S M N : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+  (h : Function.Surjective (algebraMap R S))
+
+/-- Restricting scalars after extension along a surjective algebra map recovers the
+original linear map. -/
+@[simp]
+theorem restrictScalars_extendScalarsOfSurjective (f : M →ₗ[R] N) :
+    (f.extendScalarsOfSurjective h).restrictScalars R = f := by
+  ext x
+  rw [restrictScalars_apply, extendScalarsOfSurjective_apply]
+
+/-- The inverse of extension along a surjective algebra map is restriction of scalars. -/
+@[simp]
+theorem extendScalarsOfSurjectiveEquiv_symm_apply (f : M →ₗ[S] N) :
+    (extendScalarsOfSurjectiveEquiv h).symm f = f.restrictScalars R := by
+  apply (extendScalarsOfSurjectiveEquiv (M := M) (N := N) h).symm_apply_eq.mpr
+  exact restrictScalars_injective R
+    (restrictScalars_extendScalarsOfSurjective h (f.restrictScalars R)).symm
+
+end LinearMap
+
 /-- The structure map of an algebra to itself is the identity as a homomorphism over the base. -/
 @[simp]
 theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [CommSemiring S]
@@ -69,6 +101,23 @@ theorem TauCeti.IsScalarTower.toAlgHom_self (R S : Type*) [CommSemiring R] [Comm
 variable {R S A B C : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
   [Semiring C] [Algebra R S] [Algebra S A] [Algebra S B] [Algebra S C] [Algebra R A] [Algebra R B]
   [Algebra R C] [IsScalarTower R S A] [IsScalarTower R S B] [IsScalarTower R S C]
+
+/-- Restricting the scalar ring preserves the action of an algebra automorphism. -/
+@[simp]
+theorem AlgEquiv.restrictScalars_smul (g : A ≃ₐ[S] A) (x : A) :
+    g.restrictScalars R • x = g • x :=
+  AlgEquiv.restrictScalars_apply R g x
+
+/-- The restriction homomorphism acts on elements by the original automorphism. -/
+-- `simp` already uses `restrictScalarsHom_apply` followed by `restrictScalars_smul`.
+theorem AlgEquiv.restrictScalarsHom_smul (g : A ≃ₐ[S] A) (x : A) :
+    AlgEquiv.restrictScalarsHom R g • x = g • x := by
+  rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_smul]
+
+/-- Restricting an `S`-algebra homomorphism along the identity of `S` leaves it unchanged. -/
+@[simp]
+theorem AlgHom.restrictScalars_self (f : A →ₐ[S] B) : f.restrictScalars S = f :=
+  AlgHom.ext (AlgHom.restrictScalars_apply S f)
 
 /-- Restricting scalars of a composite algebra homomorphism gives the composite of the restricted
 algebra homomorphisms. -/

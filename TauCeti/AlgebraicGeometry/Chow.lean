@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Products
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.GraphClosure
 public import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
 public import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Chow's lemma over an affine base
@@ -114,11 +115,7 @@ private theorem exists_chowModification_of_target
         pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule τ R))) := by
       simpa only [pullback.lift_snd] using hi
     exact IsImmersion.of_comp _ (pullback.snd f (Proj.toSpecCoeff (homogeneousSubmodule τ R)))
-  have hgraphProper : IsProper (pullback.lift p i h) := by
-    have : IsProper (pullback.lift p i h ≫
-        pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule τ R))) := by
-      simpa only [pullback.lift_fst] using (inferInstance : IsProper p)
-    exact IsProper.of_comp _ (pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule τ R)))
+  have hgraphProper : IsProper (pullback.lift p i h) := IsProper.pullback_lift h
   exact ⟨Y, p, i, h, hp, hsurj, hi,
     IsClosedImmersion.of_isPreimmersion _
       (pullback.lift p i h).isClosedMap.isClosed_range⟩

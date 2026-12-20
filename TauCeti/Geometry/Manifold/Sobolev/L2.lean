@@ -242,7 +242,7 @@ theorem exists_norm_toLp_le_norm_chartReading_zero
     ext x
     simp
   have hw (i : ι) : eLpNorm ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u) 2 volume ≠ ⊤ :=
-    ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u).memLp 2 volume |>.eLpNorm_ne_top
+    ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u).memLp 2 two_ne_zero volume |>.eLpNorm_ne_top
   have hle : eLpNorm u 2 μ ≤
       ∑ i, C i * eLpNorm ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u) 2 volume := by
     calc eLpNorm u 2 μ
@@ -322,6 +322,15 @@ theorem chartSobolevToLp_apply {s : ℝ} (hs : 0 ≤ s) (x : chartSobolevSpace h
       chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ (chartSobolevInclusion he ψ hs x) :=
   (rfl)
 
+/-- The isomorphism `L²(M, μ) ≃ H⁰(M)` sends the image in `L²(M, μ)` of an element of `H^s(M)`,
+`s ≥ 0`, to its inclusion in `H⁰(M)`. -/
+@[simp]
+theorem chartSobolevSpaceZeroEquivLp_symm_chartSobolevToLp {s : ℝ} (hs : 0 ≤ s)
+    (x : chartSobolevSpace he ψ s) :
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm (chartSobolevToLp μ he ψ hμ hψ hs x) =
+      chartSobolevInclusion he ψ hs x := by
+  rw [chartSobolevToLp_apply, ContinuousLinearEquiv.symm_apply_apply]
+
 /-- `TauCeti.chartSobolevToLp` sends the chart readings of a smooth function to its class in `L²`.
 -/
 @[simp]
@@ -354,6 +363,26 @@ theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (chartSobolevToLp μ he ψ hμ hψ hs) :=
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
+
+/-- For `r ≤ 0 ≤ s`, the image in `L²(M, μ)` of `H^s(M)`, read in `H^r(M)` through the isomorphism
+`L²(M, μ) ≃ H⁰(M)` and the inclusion `H⁰(M) ⊆ H^r(M)`, is the inclusion `H^s(M) ⊆ H^r(M)`. -/
+theorem chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_comp_chartSobolevToLp
+    {r s : ℝ} (hr : r ≤ 0) (hs : 0 ≤ s) :
+    (chartSobolevInclusion he ψ hr ∘L
+        ((chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm :
+          Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he ψ 0)) ∘L chartSobolevToLp μ he ψ hμ hψ hs =
+      chartSobolevInclusion he ψ (hr.trans hs) :=
+  ContinuousLinearMap.ext fun x ↦ by simp
+
+/-- For `r ≤ 0`, reading `L²(M, μ)` in `H^r(M)` through the isomorphism `L²(M, μ) ≃ H⁰(M)` and the
+inclusion `H⁰(M) ⊆ H^r(M)` is injective. -/
+theorem chartSobolevInclusion_comp_chartSobolevSpaceZeroEquivLp_symm_injective {r : ℝ}
+    (hr : r ≤ 0) :
+    Function.Injective (chartSobolevInclusion he ψ hr ∘L
+      ((chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm :
+        Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he ψ 0)) :=
+  (chartSobolevInclusion_injective he ψ hr).comp
+    (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).symm.injective
 
 /-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ t`, the image of `H^t(M)` in
 `L²(M, μ)` is contained in that of `H^s(M)`. -/

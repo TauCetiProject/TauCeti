@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Ring.Cast
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Absolute values of products in linearly ordered rings
@@ -32,16 +33,29 @@ Two integers whose casts into a strictly ordered ring are closer than
 base point cannot land on distinct integers (`TauCeti.eq_of_add_eq_intCast_of_abs_sub_lt_one`).
 
 Bounds `|a| ≤ Ma`, `|c| ≤ Mc` and `|d| ≤ Md` give `|a + c d| ≤ Ma + Mc Md`
-(`TauCeti.abs_add_mul_le`). In a commutative ring, a symmetric `2 × 2` matrix with diagonal
-entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
+(`TauCeti.abs_add_mul_le`). Every element `c` has a sign `ε` with `ε² = 1` and `ε c = |c|`
+(`TauCeti.exists_sq_eq_one_mul_eq_abs`). In a commutative ring, a symmetric `2 × 2` matrix with
+diagonal entries bounded by `m` and off-diagonal entry bounded by `M` satisfies
 `(a u + b v)² + (b u + d v)² ≤ (m + M)² (u² + v²)` (`TauCeti.mul_add_mul_sq_add_mul_add_mul_sq_le`),
-since it is its diagonal part plus `b` times the swap of the two coordinates. Everything else is
-stated for any linearly ordered ring, commutative or not.
+since it is its diagonal part plus `b` times the swap of the two coordinates. For any two elements
+`a, b` of a commutative strictly ordered ring,
+`(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²` (`TauCeti.sq_mul_abs_add_mul_abs_le`). Also in a
+commutative ring, a comparison bound `|x - y| ≤ δ (|a| + |b|) E` with `δ ≥ 0` survives scaling `x`,
+`y`, `a` and `b` by `c ≥ 0` and enlarging `E` (`TauCeti.abs_mul_sub_mul_le_of_abs_sub_le`).
+Everything else is stated for any linearly ordered ring, commutative or not.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- Every element of a linearly ordered ring has a sign whose product with it is its
+absolute value, including at zero. -/
+theorem exists_sq_eq_one_mul_eq_abs {R : Type*} [Ring R] [LinearOrder R] (c : R) :
+    ∃ ε : R, ε ^ 2 = 1 ∧ ε * c = |c| := by
+  rcases abs_choice c with h | h
+  · exact ⟨1, by simp, by simpa using h.symm⟩
+  · exact ⟨-1, by simp, by simpa using h.symm⟩
 
 variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
@@ -192,5 +206,33 @@ theorem mul_add_mul_sq_add_mul_add_mul_sq_le {α : Type*} [CommRing α] [LinearO
   nlinarith [mul_le_mul_of_nonneg_right ha2 (sq_nonneg u),
     mul_le_mul_of_nonneg_right hd2 (sq_nonneg v),
     mul_le_mul_of_nonneg_right hb2 (add_nonneg (sq_nonneg u) (sq_nonneg v))]
+
+
+/-- For any two elements `a` and `b` of a commutative strictly ordered ring,
+`(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²`, with equality when `a` and `b` have opposite signs. -/
+theorem sq_mul_abs_add_mul_abs_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (a b : R) : (a * |a| + b * |b|) ^ 2 ≤ (a + b) ^ 2 * (|a| + |b|) ^ 2 := by
+  rcases le_total 0 a with ha | ha <;> rcases le_total 0 b with hb | hb
+  · rw [abs_of_nonneg ha, abs_of_nonneg hb]
+    nlinarith [mul_nonneg ha hb, mul_nonneg (mul_nonneg ha hb) (add_nonneg (sq_nonneg a)
+      (sq_nonneg b))]
+  · rw [abs_of_nonneg ha, abs_of_nonpos hb]
+    nlinarith
+  · rw [abs_of_nonpos ha, abs_of_nonneg hb]
+    nlinarith
+  · rw [abs_of_nonpos ha, abs_of_nonpos hb]
+    nlinarith [mul_nonneg_of_nonpos_of_nonpos ha hb, mul_nonneg
+      (mul_nonneg_of_nonpos_of_nonpos ha hb) (add_nonneg (sq_nonneg a) (sq_nonneg b))]
+
+/-- A comparison bound `|x - y| ≤ δ (|a| + |b|) E` survives scaling `x`, `y`, `a` and `b` by
+`c ≥ 0` and enlarging `E`: `|c x - c y| ≤ δ (|c a| + |c b|) E'` whenever `E ≤ E'`. -/
+theorem abs_mul_sub_mul_le_of_abs_sub_le {α : Type*} [CommRing α] [LinearOrder α]
+    [IsOrderedRing α] {c x y δ a b E E' : α} (hc : 0 ≤ c) (hδ : 0 ≤ δ) (hE : E ≤ E')
+    (h : |x - y| ≤ δ * (|a| + |b|) * E) : |c * x - c * y| ≤ δ * (|c * a| + |c * b|) * E' := by
+  rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_of_nonneg hc]
+  calc c * |x - y| ≤ c * (δ * (|a| + |b|) * E') := by
+        gcongr
+        exact h.trans (by gcongr)
+    _ = δ * (c * |a| + c * |b|) * E' := by ring
 
 end TauCeti

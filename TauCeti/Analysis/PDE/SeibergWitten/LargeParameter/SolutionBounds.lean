@@ -713,7 +713,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
             (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M) +
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
-  · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
+  · simp [integral_of_isEmpty]
   obtain ⟨hC0, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]

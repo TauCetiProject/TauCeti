@@ -399,7 +399,7 @@ private theorem mlieBracket_prodVectorField_mulInvariantVectorField (ξ η : Gro
   rw [mlieBracket_prodVectorField (mdifferentiable_mulInvariantVectorField ξ _)
     (mdifferentiable_mulInvariantVectorField η _) (mdifferentiable_constVectorField α _)
     (mdifferentiable_constVectorField β _), mlieBracket_constVectorField,
-    ← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def]
+    ← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def]
 
 /-- **The canonical symplectic form in the left trivialization.** At `(g, a)` it pairs the tangent
 vectors `(v, α)` and `(w, β)` to `β (θ v) - α (θ w) + a ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`

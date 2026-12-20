@@ -90,6 +90,7 @@ theorem exists_prev_ae_eq_scalarGreenIntegral_and_trajectoryOperator_ae_eq [Comp
   have hgc : Continuous g := continuous_iff_continuousAt.2 fun s ↦ (hg s).continuousAt
   have hfp : MemLp f p volume := hf.memLp_of_hasCompactSupport hfc
   have hvp : MemLp (scalarGreenIntegral g f) p volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
     (eLpNorm_scalarGreenIntegral_le hgc.aemeasurable hpos hK hα hf.aestronglyMeasurable
       Fact.out).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top)
   obtain ⟨u, hu, hux⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt hAL

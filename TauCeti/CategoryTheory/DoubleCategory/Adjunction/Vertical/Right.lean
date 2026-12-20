@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Pseudofunctor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Biequivalence
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Reduction
 
 /-!
@@ -46,7 +45,7 @@ namespace TauCeti.Bicategory.rightAdjointDoubleCategory
 
 open CategoryTheory StrictDoubleCategory
 open CategoryTheory.Bicategory (Adj)
-open scoped Bicategory
+open scoped Bicategory Pseudofunctor.StrongTrans
 
 variable (B : Type u) [Bicategory.{w, v} B]
 
@@ -158,6 +157,15 @@ theorem mates_verticalGeneratorEvaluation :
     exact heq_of_eq (congrArg (leftAdjointDoubleCategory.verticalGeneratorEvaluation B).map₂
       (eq_of_heq h))
 
+/-- The underlying vertical path functor of the represented mates isomorphism. -/
+theorem representedMatesDoubleIso_hom_toStrictDoubleFunctor_transpose :
+    (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.transpose.toStrictDoubleFunctor =
+      (matesDoubleIso B).hom.transpose := by
+  rw [ImplicitDoubleFunctor.transpose_toStrictDoubleFunctor]
+  exact congrArg StrictDoubleFunctor.transpose
+    ((representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
+      (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B)))
+
 /-- Reducing vertical paths in `L(B)` and evaluating into `Co (Adj B)` equals taking
 mates on vertical globular paths followed by reducing and evaluating in `R(B)`, as an
 equality of complete pseudofunctors. -/
@@ -167,16 +175,47 @@ theorem mates_vertical_repPseudofunctor_comp_verticalGeneratorEvaluation :
       (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
         ((verticalRepresentation B).repPseudofunctor.comp
           (verticalGeneratorEvaluation B).toPseudofunctor) := by
-  have hhom :
-      (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.transpose.toStrictDoubleFunctor =
-        (matesDoubleIso B).hom.transpose := by
-    rw [ImplicitDoubleFunctor.transpose_toStrictDoubleFunctor]
-    exact congrArg StrictDoubleFunctor.transpose
-      ((representedMatesDoubleIso B).toStrictDoubleIso_hom.symm.trans
-        (congrArg StrictDoubleIso.hom (representedMatesDoubleIso_toStrictDoubleIso B)))
   have h := (representedMatesDoubleIso B).hom.vertical.repPseudofunctor_comp_of_comp_eq
     (congrArg (·.toPseudofunctor) (mates_verticalGeneratorEvaluation B))
-  rw [hhom] at h
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor_transpose] at h
+  exact h
+
+/-- Taking mates on vertical globular paths intertwines the recursive comparison strong
+transformations `repComparisonStrongTrans` of `L(B)` and `R(B)`. -/
+theorem mates_vertical_whiskerRight_repComparisonStrongTrans_heq_whiskerLeft :
+    HEq ((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.whiskerRight
+          (leftAdjointDoubleCategory.verticalRepresentation B).repComparisonStrongTrans)
+      ((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.whiskerLeft
+        (verticalRepresentation B).repComparisonStrongTrans) := by
+  have h := (representedMatesDoubleIso B).hom.vertical
+    |>.whiskerRight_repComparisonStrongTrans_heq_whiskerLeft
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor_transpose] at h
+  exact h
+
+/-- Taking mates intertwines the vertical generator-level unit adjoint equivalences
+`pathBiequivalence.unitEquiv` of `L(B)` and `R(B)`. -/
+theorem mates_vertical_pathBiequivalence_unitEquiv_naturality :
+    HEq (((representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.toPseudofunctor
+            |>.postcomposition
+            (leftAdjointDoubleCategory.verticalRepresentation B).GeneratorBicategory).mapEquivalence
+          (leftAdjointDoubleCategory.verticalRepresentation B).pathBiequivalence.unitEquiv)
+      (((representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.toPseudofunctor
+            |>.precomposition
+          (verticalRepresentation B).GeneratorBicategory).mapEquivalence
+        (verticalRepresentation B).pathBiequivalence.unitEquiv) :=
+  (representedMatesDoubleIso B).hom.vertical.pathBiequivalence_unitEquiv_naturality
+
+/-- Taking mates intertwines the vertical path-level counit adjoint equivalences
+`pathBiequivalence.counitEquiv` of `L(B)` and `R(B)`. -/
+theorem mates_vertical_pathBiequivalence_counitEquiv_naturality :
+    HEq (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.postcomposition
+          (leftAdjointDoubleCategory B).transpose.HorizontalBicategory).mapEquivalence
+          (leftAdjointDoubleCategory.verticalRepresentation B).pathBiequivalence.counitEquiv)
+      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.precomposition
+        (rightAdjointDoubleCategory B).transpose.HorizontalBicategory).mapEquivalence
+        (verticalRepresentation B).pathBiequivalence.counitEquiv) := by
+  have h := (representedMatesDoubleIso B).hom.vertical.pathBiequivalence_counitEquiv_naturality
+  rw [representedMatesDoubleIso_hom_toStrictDoubleFunctor_transpose] at h
   exact h
 
 /-- Inserting a reversed conjugate pair into `rightAdjointDoubleCategory` wraps its right

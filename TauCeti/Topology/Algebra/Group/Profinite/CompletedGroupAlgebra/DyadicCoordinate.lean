@@ -184,11 +184,13 @@ theorem proj_dyadicCoordinate_eq_zero_iff
 /-- **The kernel of a finite level of `ℤ₂[C₂]⟦X⟧ ≃ ℤ₂[[Γ]] → ℤ₂[Γ ⧸ U_m]`** is the principal ideal
 `((1 + X) ^ (2 ^ m) - 1)` of `ℤ₂[C₂]⟦X⟧`; at `m = 0` it is `(X)`. -/
 theorem ker_proj_comp_dyadicCoordinate :
-    RingHom.ker ((proj ℤ_[2] Γ (dyadicLevel e m)).comp (dyadicCoordinate e).toAlgHom) =
+    RingHom.ker ((proj ℤ_[2] Γ (dyadicLevel e m)).comp (dyadicCoordinate e).toAlgHom :
+        PowerSeries (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))) →+*
+          MonoidAlgebra ℤ_[2] (Γ ⧸ (dyadicLevel e m).toOpenSubgroup.toSubgroup)) =
       Ideal.span {((1 + PowerSeries.X) ^ 2 ^ m - 1 :
         PowerSeries (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2))))} :=
   Ideal.ext fun ψ ↦ by
-    rw [RingHom.mem_ker, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
       proj_dyadicCoordinate_eq_zero_iff, Ideal.mem_span_singleton]
 
 /-- **The levels `U_m` are cofinal.** Every open normal subgroup of `Γ ≅ C₂ × ℤ₂` contains some

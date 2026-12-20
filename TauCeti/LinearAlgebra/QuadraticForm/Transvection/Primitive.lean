@@ -95,7 +95,7 @@ theorem mem_orbit_stabilizer_singularPointsSubMulAction (hQ : (polarBilin Q).Non
   -- of that of `y`.
   obtain ⟨g, hg, c, -, hga, hgx⟩ :=
     exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul hQ hV
-      (map_rep_eq_zero a) (map_rep_eq_zero x) (map_rep_eq_zero y) (a : ℙ K V).rep_ne_zero
+      (map_rep_eq_zero a) (map_rep_eq_zero x) (map_rep_eq_zero y)
       (rep_notMem_span_rep_of_ne hxa) (rep_notMem_span_rep_of_ne hya) h
   have hga' : (⟨g, hEH hg⟩ : H) • a = a :=
     Subtype.ext (TauCeti.Projectivization.smul_eq_of_smul_rep_eq_smul (c := 1)

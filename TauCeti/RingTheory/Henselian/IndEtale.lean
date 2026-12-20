@@ -102,17 +102,17 @@ theorem comp_bijective_of_surjective {L : Type w} [Field L] [Algebra R L] (χ : 
     Function.Bijective (χ.comp : (A →ₐ[R] S) → A →ₐ[R] L) := by
   -- The kernel of `χ` is the maximal ideal of `S`, so `S ⧸ ker χ ≃ₐ[R] L` reduces this to
   -- `HenselianRing.comp_bijective_of_indEtale`.
-  have hker : RingHom.ker χ = maximalIdeal S := ker_eq_maximalIdeal χ.toRingHom hχ
-  have : HenselianRing S (RingHom.ker χ) := hker.symm ▸ inferInstance
-  let e : (S ⧸ RingHom.ker χ) ≃ₐ[R] L := Ideal.quotientKerAlgEquivOfSurjective hχ
+  have hker : RingHom.ker (χ : S →+* L) = maximalIdeal S := ker_eq_maximalIdeal χ.toRingHom hχ
+  have : HenselianRing S (RingHom.ker (χ : S →+* L)) := hker.symm ▸ inferInstance
+  let e : (S ⧸ RingHom.ker (χ : S →+* L)) ≃ₐ[R] L := Ideal.quotientKerAlgEquivOfSurjective hχ
   have hcomp : (χ.comp : (A →ₐ[R] S) → A →ₐ[R] L) =
-      (e.toAlgHom.comp : (A →ₐ[R] S ⧸ RingHom.ker χ) → A →ₐ[R] L) ∘
-        (Ideal.Quotient.mkₐ R (RingHom.ker χ)).comp := by
+      (e.toAlgHom.comp : (A →ₐ[R] S ⧸ RingHom.ker (χ : S →+* L)) → A →ₐ[R] L) ∘
+        (Ideal.Quotient.mkₐ R (RingHom.ker (χ : S →+* L))).comp := by
     ext f a
     exact (Ideal.quotientKerAlgEquivOfSurjective_mk hχ (f a)).symm
   rw [hcomp]
   refine Function.Bijective.comp ⟨fun g₁ g₂ hg ↦ ?_, fun ψ ↦ ⟨e.symm.toAlgHom.comp ψ, ?_⟩⟩
-    (HenselianRing.comp_bijective_of_indEtale (RingHom.ker χ))
+    (HenselianRing.comp_bijective_of_indEtale (RingHom.ker (χ : S →+* L)))
   · ext a
     exact e.injective (DFunLike.congr_fun hg a)
   · ext a

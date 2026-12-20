@@ -38,6 +38,15 @@ section Semiring
 
 variable [Semiring R]
 
+/-- If `p` has natural degree at most `k`, dropping its constant term and dividing by `X`
+gives a polynomial of degree strictly less than `k`, even when `k = 0`. -/
+theorem degree_divX_lt_of_natDegree_le {p : R[X]} {k : ℕ} (hp : p.natDegree ≤ k) :
+    p.divX.degree < k := by
+  rw [degree_lt_iff_coeff_zero]
+  intro m hm
+  rw [coeff_divX]
+  exact coeff_eq_zero_of_natDegree_lt (hp.trans_lt (Nat.lt_succ_of_le hm))
+
 /-- The `m`-th iterate of `divX` lowers the indices of the coefficients by `m`. -/
 @[simp]
 theorem coeff_iterate_divX (m : ℕ) (p : R[X]) (n : ℕ) :
@@ -45,6 +54,15 @@ theorem coeff_iterate_divX (m : ℕ) (p : R[X]) (n : ℕ) :
   induction m generalizing n with
   | zero => simp
   | succ m ih => rw [Function.iterate_succ_apply', coeff_divX, ih, add_right_comm, add_assoc]
+
+/-- The `m`-th iterate of `divX` lowers the natural degree by at least `m`, with
+truncated subtraction for polynomials of degree less than `m`. -/
+theorem natDegree_iterate_divX_le (m : ℕ) (p : R[X]) :
+    (divX^[m] p).natDegree ≤ p.natDegree - m := by
+  apply natDegree_le_iff_coeff_eq_zero.2
+  intro n hn
+  rw [coeff_iterate_divX]
+  exact coeff_eq_zero_of_natDegree_lt (by omega)
 
 /-- The iterates of `divX` are additive. -/
 @[simp]
@@ -144,6 +162,12 @@ theorem derivative_eq_sum_X_pow_mul_iterate_divX (p : R[X]) (n : ℕ)
     simp only [← mul_assoc, ← pow_succ', Function.iterate_succ_apply]
 
 end Semiring
+
+/-- For a polynomial normalized by `p(0) = 1`, the correction `-p.divX` satisfies
+`1 - (-p.divX) * X = p`. -/
+theorem one_sub_neg_divX_mul_X [Ring R] {p : R[X]} (hp : p.eval 0 = 1) :
+    1 - (-p.divX) * X = p := by
+  simpa [coeff_zero_eq_eval_zero, hp, add_comm] using p.divX_mul_X_add
 
 /-- Dropping the constant coefficient of `p * (X - C r)` commutes with multiplication by
 `X - C r` up to the constant term of `p`. -/

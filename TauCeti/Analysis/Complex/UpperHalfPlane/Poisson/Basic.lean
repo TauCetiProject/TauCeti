@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Analysis.Complex.Pick.Herglotz.Basic
-public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
+public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -681,7 +681,7 @@ theorem eLpNorm_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
 /-- Off the real axis, the Cauchy kernel `x ↦ 1 / (x - w)` lies in `L²(ℝ)`. -/
 theorem memLp_inv_ofReal_sub {w : ℂ} (hw : w.im ≠ 0) :
     MemLp (fun x : ℝ ↦ ((x : ℂ) - w)⁻¹) 2 volume := by
-  rw [memLp_iff, eLpNorm_inv_ofReal_sub hw]
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_inv_ofReal_sub hw]
   exact ENNReal.ofReal_lt_top
 
 /-! ### The Poisson integral -/
