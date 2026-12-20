@@ -21,8 +21,10 @@ on the fibres by the `φ`-semilinear map
 
 This file constructs the map and proves that it respects identities, composition and the morphisms
 of relative Hopf modules. If `H` is a Hopf algebra and `φ` is bijective, then the map is
-bijective. For `S = T` it is the semilinear action of the stabilizer of a point on the fibre at
-this point. The universal arrow `A → A ⊗[R] H` gives back the coaction of `N`
+bijective. For `S = T` with the same point `q` and `φ = id`, it is the linear action of the
+stabilizer of `q` on the fibre at `q`. For a general endomorphism `φ` of `T` it is the
+`φ`-semilinear action of a point `g` that moves `q` to `φ ∘ q`. The universal arrow `A → A ⊗[R] H`
+gives back the coaction of `N`
 (`TauCeti.IsRelativeHopfModule.fiberMap_universal_one_tmul`).
 
 For `A = R` and `φ = id` this is the action `TauCeti.Comodule.endOfPoint` of the points of a
