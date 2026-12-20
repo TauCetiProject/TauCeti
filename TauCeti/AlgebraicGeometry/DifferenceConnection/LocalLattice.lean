@@ -184,9 +184,11 @@ theorem connectionIso_map_localLattice_eq_iff_frobenius
     refine ⟨fun h w hw ↦ ?_, fun h w hw ↦ ⟨E.connectionIso.inv.hom w, h w hw,
       genericFiber_inv_hom_id_apply E.connectionIso w⟩⟩
     obtain ⟨v, hv, hv_eq⟩ := h hw
-    exact (show E.connectionIso.inv.hom w = v by
+    have hinv : E.connectionIso.inv.hom w = v := by
       rw [← hv_eq]
-      exact genericFiber_hom_inv_id_apply E.connectionIso v) ▸ hv
+      -- Restricting scalars leaves the underlying generic-fiber map unchanged.
+      exact genericFiber_hom_inv_id_apply E.connectionIso v
+    exact hinv ▸ hv
   rw [le_antisymm_iff, Set.Subset.antisymm_iff]
   exact (and_congr hle1 hle2).trans and_comm
 
