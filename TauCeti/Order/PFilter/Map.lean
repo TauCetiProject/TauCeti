@@ -24,8 +24,10 @@ antisymmetrization is also such a map.
   image of `G` (`Order.PFilter.map_le_iff`). The image itself need not be a filter, since it need
   not be upward closed. The filter `G.map f` meets a test `D ⊆ Q` exactly when `G` meets the
   conditions whose image lies below a member of `D`, so `G.map f` is generic for a family of tests
-  exactly when `G` is generic for the pulled-back tests (`Order.PFilter.isGeneric_map_iff`).
-  Forward transport is functorial (`Order.PFilter.map_id`, `Order.PFilter.map_map`).
+  exactly when `G` is generic for the pulled-back tests (`Order.PFilter.isGeneric_map_iff`). Along
+  an order isomorphism the pulled-back tests are just the preimages of the tests
+  (`Order.PFilter.isGeneric_map_orderIso_iff`). Forward transport is functorial
+  (`Order.PFilter.map_id`, `Order.PFilter.map_map`).
 * **Reverse transport.** Along an order-reflecting monotone map `f`, the preimage of a filter `H`
   of `Q` is a filter as soon as `H` satisfies the *local range condition*: every member of `H` lies
   above the image of a condition whose image is in `H`. This filter is `H.comap f hf h`. Under
@@ -193,6 +195,16 @@ member of the test. -/
 theorem isGeneric_map_iff :
     (G.map f).IsGeneric 𝒟 ↔ G.IsGeneric ((fun D ↦ f ⁻¹' lowerClosure D) '' 𝒟) := by
   simp only [isGeneric_iff, forall_mem_image, exists_mem_map_iff, mem_preimage, SetLike.mem_coe]
+
+/-- **Transport of genericity along an order isomorphism**: the transported filter meets every
+test of a family exactly when `G` meets the preimage of every test. -/
+theorem isGeneric_map_orderIso_iff (e : P ≃o Q) :
+    (G.map e).IsGeneric 𝒟 ↔ G.IsGeneric ((e ⁻¹' ·) '' 𝒟) := by
+  simp only [isGeneric_iff, forall_mem_image, mem_preimage]
+  refine forall₂_congr fun D _ ↦
+    ⟨fun ⟨q, hq, hqD⟩ ↦ ?_, fun ⟨p, hp, hpD⟩ ↦ ⟨e p, apply_mem_map e hp, hpD⟩⟩
+  obtain ⟨p, hp, hpq⟩ := (mem_map e).1 hq
+  exact ⟨e.symm q, G.mem_of_le (e.le_symm_apply.2 hpq) hp, by rwa [e.apply_symm_apply]⟩
 
 end Map
 
