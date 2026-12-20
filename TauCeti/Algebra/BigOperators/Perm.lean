@@ -86,16 +86,18 @@ theorem eq_of_forall_apply_mul_eq [Finite α] [Nonempty α] [HasUniqueRoots M] {
 
 omit [CommMonoid M] in
 /-- Weighting each permutation of `α` by `x ≥ 0` to the number of points it moves, the total
-weight is at most `(1 + n x) ^ n`, where `n = |α|`. Each permutation is a function `α → α`, and
-summing the weight `∏ᵢ (if f i = i then 1 else x)` over all functions gives `(1 + (n - 1) x) ^ n`.
--/
+weight is at most `(1 + n x) ^ n`, where `n = |α|`. -/
 theorem sum_pow_card_supportFinset_le {R : Type*} [CommSemiring R] [PartialOrder R]
     [IsOrderedRing R] {x : R} (hx : 0 ≤ x) :
     ∑ σ : Perm α, x ^ σ.supportFinset.card ≤ (1 + Fintype.card α * x) ^ Fintype.card α := by
   have hw (i j : α) : 0 ≤ (if j = i then 1 else x : R) := by split_ifs <;> simp [hx]
   have hσ (σ : Perm α) : x ^ σ.supportFinset.card = ∏ i, (if σ i = i then 1 else x) := by
-    rw [Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
-    congr 2
+    have hs : σ.supportFinset = ({i | ¬σ i = i} : Finset α) := by
+      ext i
+      simp [Perm.mem_supportFinset_iff]
+    rw [hs, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
+  -- Each permutation is a function `α → α`, and the sum of the weights
+  -- `∏ i, (if f i = i then 1 else x)` over all functions `f` is a product of sums.
   calc ∑ σ : Perm α, x ^ σ.supportFinset.card
       = ∑ f ∈ Finset.univ.map ⟨fun σ : Perm α ↦ ⇑σ, DFunLike.coe_injective⟩,
           ∏ i, (if f i = i then 1 else x) := by

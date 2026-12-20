@@ -29,7 +29,7 @@ automorphism by `(1 + n x) ^ n - 1` with `x = 2 ^ (-(n - 3) / 6)`, which tends t
 
 ## Main results
 
-* `SimpleGraph.card_filter_forall_adj_perm_iff_le`: the number of graphs invariant under a
+* `SimpleGraph.card_filter_forall_adj_apply_le`: the number of graphs invariant under a
   permutation `σ` is at most `|SimpleGraph V| 2 ^ (-#σ.supportFinset (n - 3) / 6)`.
 * `SimpleGraph.card_filter_exists_iso_ne_one_le`: the number of graphs on `V` with a nontrivial
   automorphism is at most `|SimpleGraph V| ((1 + n x) ^ n - 1)`, `x = 2 ^ (-(n - 3) / 6)`.
@@ -178,7 +178,7 @@ open scoped Classical in
 /-- The graphs for which a permutation `σ` moving `m` of the `n` vertices is an automorphism make
 up at most a fraction `2 ^ (-m (n - 3) / 6)` of all graphs on `V`. For `n ≤ 3` the bound is the
 trivial one. -/
-theorem card_filter_forall_adj_perm_iff_le (σ : Perm V) :
+theorem card_filter_forall_adj_apply_le (σ : Perm V) :
     (#{G : SimpleGraph V | ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y} : ℝ) ≤
       Fintype.card (SimpleGraph V) *
         ((2 : ℝ) ^ (-(6 : ℝ)⁻¹)) ^ (#σ.supportFinset * (Fintype.card V - 3)) := by
@@ -222,7 +222,7 @@ theorem card_filter_exists_iso_ne_one_le :
           (#{G : SimpleGraph V | ∀ x y, G.Adj (σ x) (σ y) ↔ G.Adj x y} : ℝ) := by
         exact_mod_cast (card_le_card hsub).trans card_biUnion_le
     _ ≤ ∑ σ ∈ univ.erase (1 : Perm V), Fintype.card (SimpleGraph V) * x ^ #σ.supportFinset := by
-        refine sum_le_sum fun σ _ ↦ (card_filter_forall_adj_perm_iff_le σ).trans_eq ?_
+        refine sum_le_sum fun σ _ ↦ (card_filter_forall_adj_apply_le σ).trans_eq ?_
         rw [mul_comm (#σ.supportFinset), pow_mul]
     _ ≤ _ := by
         rw [← mul_sum, sum_erase_eq_sub (mem_univ _), Perm.supportFinset_one, card_empty,
