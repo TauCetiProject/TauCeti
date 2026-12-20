@@ -184,25 +184,6 @@ end ExactPairing
 
 section Naturality
 
-/-- Moving a tensor product of morphisms past the inverse associator: the two middle factors
-compose. -/
-@[reassoc]
-theorem _root_.Quiver.Hom.whiskerLeft_tensorHom_associator_inv_tensorHom_whiskerRight
-    {Z Z' A B X Y D : C} (a : A ⟶ X) (b : B ⟶ Y) (c : Z ⟶ Z') (d : X ⟶ D) :
-    Z ◁ (a ⊗ₘ b) ≫ (α_ Z X Y).inv ≫ (c ⊗ₘ d) ▷ Y =
-      (α_ Z A B).inv ≫ ((c ⊗ₘ (a ≫ d)) ⊗ₘ b) := by
-  rw [← id_tensorHom, associator_inv_naturality_assoc, ← tensorHom_id, tensorHom_comp_tensorHom,
-    tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
-
-/-- Moving a tensor product of morphisms past the associator: the two middle factors compose. -/
-@[reassoc]
-theorem _root_.Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom
-    {Z Z' A B X Y D : C} (a : A ⟶ X) (b : B ⟶ Y) (c : Y ⟶ D) (d : Z ⟶ Z') :
-    (a ⊗ₘ b) ▷ Z ≫ (α_ X Y Z).hom ≫ X ◁ (c ⊗ₘ d) =
-      (α_ A B Z).hom ≫ (a ⊗ₘ ((b ≫ c) ⊗ₘ d)) := by
-  rw [← tensorHom_id, associator_naturality_assoc, ← id_tensorHom, tensorHom_comp_tensorHom,
-    tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
-
 /-- The first zigzag identity of an exact pairing, with morphisms `c` and `b` inserted on the outer
 factors. -/
 theorem _root_.Quiver.Hom.coevaluation_evaluation_tensorHom {Z X Y W : C} [ExactPairing X Y]

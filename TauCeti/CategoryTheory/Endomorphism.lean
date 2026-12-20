@@ -159,14 +159,14 @@ theorem nontrivial_end_of_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms
 
 /-- **Contraction of three legs.** Let `σ` be an action of `G × G × G` on `Y` and `ρ` an action of
 `G` on `X`. Let `i : X ⟶ Y` satisfy `i ≫ σ (b, b, c) = ρ c ≫ i`, so the diagonal pair `(b, b)` acts
-trivially on `i`. Let `p : Y ⟶ X` satisfy `σ (a, b, b) ≫ p = p ≫ ρ a`. If `i ≫ p` is the identity,
+trivially on `i`. Let `p : Y ⟶ X` satisfy `σ (a, 1, 1) ≫ p = p ≫ ρ a`. If `i ≫ p` is the identity,
 then `(a, b, c)` contracts to `a * b⁻¹ * c`. For example, `i` inserts a coevaluation and `p`
 contracts with an evaluation. -/
 theorem comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal {C : Type*} [Category* C]
     {G : Type*} [Group G] {X Y : C} {ρ : G →* End X}
     {σ : G × G × G →* End Y} {i : X ⟶ Y} {p : Y ⟶ X}
     (hi : ∀ b c, i ≫ (σ (b, b, c)).asHom = (ρ c).asHom ≫ i)
-    (hp : ∀ a b, (σ (a, b, b)).asHom ≫ p = p ≫ (ρ a).asHom) (h : i ≫ p = 𝟙 X) (a b c : G) :
+    (hp : ∀ a, (σ (a, 1, 1)).asHom ≫ p = p ≫ (ρ a).asHom) (h : i ≫ p = 𝟙 X) (a b c : G) :
     i ≫ (σ (a, b, c)).asHom ≫ p = (ρ (a * b⁻¹ * c)).asHom := by
   have hσ : (σ (a, b, c)).asHom = (σ (b, b, c)).asHom ≫ (σ (a * b⁻¹, 1, 1)).asHom := by
     rw [← End.mul_asHom, ← map_mul]
