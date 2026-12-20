@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
 import TauCeti.CategoryTheory.Subobject.Cokernel
-import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Harder–Narasimhan filtrations in abelian categories
