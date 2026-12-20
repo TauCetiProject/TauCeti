@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -30,7 +31,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Set Topology
+open Filter MeasureTheory Metric Module Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -46,24 +47,25 @@ theorem MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le (hf : MemLpLoc p U f
     (hp : 1 ≤ p) (hp' : p ≠ ∞) (hU : IsOpen U) (hS : IsCompact S) (hSU : S ⊆ U) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, eLpNorm f p (μ.restrict (ball x r)) ≤ ε := by
-  -- `f` is `Lᵖ` on a compact thickening `T` of `S` inside `U`, so uniformly integrable there.
-  obtain ⟨δ, hδ, hδU⟩ := hS.exists_cthickening_subset_open hU hSU
+  -- `f` is `Lᵖ` on a neighbourhood `V` of `S` with compact closure in `U`, so uniformly integrable
+  -- there, and `V` contains the closed balls of radius at most `δ` about the points of `S`.
+  obtain ⟨V, -, δ, hδ, hVc, hVU, hδV⟩ := hS.exists_isOpen_closedBall_subset hU hSU
   obtain ⟨η, hη, hηf⟩ :=
-    (memLpLoc_iff.1 hf _ hδU hS.cthickening).eLpNorm_indicator_le hp hp' hε
-  -- Balls of small radius have measure at most `η`.
+    (hf.memLp_restrict_of_isCompact_closure hVc hVU).eLpNorm_indicator_le hp hp' hε
+  -- Balls of small radius have measure at most `η`, as `μ (closedBall 0 r) = r ^ d μ (ball 0 1)`.
   obtain ⟨r₁, hr₁, hr₁η⟩ : ∃ r₁ > 0, μ (closedBall (0 : E) r₁) ≤ η := by
-    have h := tendsto_measure_cthickening_of_isCompact (μ := μ) (isCompact_singleton (x := 0))
-    rw [measure_singleton] at h
-    obtain ⟨t, ht, hts⟩ := Metric.eventually_nhds_iff.1 (h.eventually (gt_mem_nhds hη))
-    refine ⟨t / 2, half_pos ht, ?_⟩
-    rw [← cthickening_singleton _ (half_pos ht).le]
-    exact (hts (by rw [Real.dist_0_eq_abs, abs_of_pos (half_pos ht)]; linarith)).le
+    have h : Tendsto (fun r : ℝ => ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball (0 : E) 1)) (𝓝 0)
+        (𝓝 0) := by
+      simpa [zero_pow finrank_pos.ne'] using ENNReal.Tendsto.mul_const
+        ((ENNReal.continuous_ofReal.comp (continuous_pow (finrank ℝ E))).tendsto 0)
+        (.inr (measure_ball_lt_top (μ := μ) (x := 0) (r := 1)).ne)
+    obtain ⟨r₁, hr₁η, hr₁⟩ := ((h.mono_left (nhdsWithin_le_nhds (s := Ioi 0))).eventually
+      (ge_mem_nhds hη) |>.and self_mem_nhdsWithin).exists
+    exact ⟨r₁, hr₁, by rwa [Measure.addHaar_closedBall μ 0 (le_of_lt hr₁)]⟩
   refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hr => ?_⟩
-  have hBT : ball x r ⊆ cthickening δ S :=
-    ball_subset_closedBall.trans (closedBall_subset_cthickening hx δ |>.trans' <|
-      closedBall_subset_closedBall (hr.trans (min_le_left _ _)))
-  have hBη : μ.restrict (cthickening δ S) (ball x r) ≤ η :=
-    calc μ.restrict (cthickening δ S) (ball x r) ≤ μ (ball x r) := Measure.restrict_apply_le _ _
+  have hBV : ball x r ⊆ V := ball_subset_closedBall.trans (hδV x hx r (hr.trans (min_le_left _ _)))
+  have hBη : μ.restrict V (ball x r) ≤ η :=
+    calc μ.restrict V (ball x r) ≤ μ (ball x r) := Measure.restrict_apply_le _ _
       _ = μ (ball (0 : E) r) := Measure.addHaar_ball_center μ x r
       _ ≤ μ (closedBall (0 : E) r₁) :=
           measure_mono (ball_subset_closedBall.trans
@@ -72,6 +74,6 @@ theorem MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le (hf : MemLpLoc p U f
   have hB : MeasurableSet (ball x r) := measurableSet_ball
   have h := hηf _ hB.nullMeasurableSet hBη
   rwa [eLpNorm_indicator_eq_eLpNorm_restrict hB.nullMeasurableSet, Measure.restrict_restrict hB,
-    inter_eq_left.2 hBT] at h
+    inter_eq_left.2 hBV] at h
 
 end TauCeti

@@ -98,40 +98,30 @@ theorem enorm_integral_smul_sub_setAverage_le (hs : MeasurableSet s) (hρs : ∀
   swap
   · simp [a, integral_of_not_completeSpace hF, average_of_not_completeSpace hF]
   have hρint : Integrable ρ μ := Integrable.of_integral_ne_zero (by simp [hρ1])
-  -- The weight is bounded by `c / μ(s)` on `s` and vanishes off `s`.
-  have hρle : ∀ y, ‖ρ y‖ ≤ s.indicator (fun _ => (c : ℝ) / μ.real s) y := fun y => by
-    by_cases hy : y ∈ s
-    · simpa [indicator_of_mem hy] using hρc y hy
-    · simp [indicator_of_notMem hy, hρs y hy]
   have hm : ∫ y, ρ y • u y ∂μ - a = ∫ y, ρ y • (u y - a) ∂μ := by
     by_cases hu : IntegrableOn u s μ
-    · -- Off `s` the weight vanishes, so `ρ u = ρ 1_s u`, which is integrable.
-      have hρu : Integrable (fun y => ρ y • u y) μ := by
-        refine ((hu.integrable_indicator hs).bdd_smul (c / μ.real s)
-          hρint.aestronglyMeasurable (ae_of_all _ fun y => (hρle y).trans
-            (indicator_le_self' (fun _ _ => by positivity) y))).congr (ae_of_all _ fun y => ?_)
-        by_cases hy : y ∈ s
-        · simp [indicator_of_mem hy]
-        · simp [indicator_of_notMem hy, hρs y hy]
+    · -- On `s` the weight is bounded, and off `s` it vanishes, so `ρ u` is integrable.
+      have hρu : Integrable (fun y => ρ y • u y) μ :=
+        IntegrableOn.integrable_of_forall_notMem_eq_zero
+          (hu.bdd_smul _ hρint.aestronglyMeasurable.restrict ((ae_restrict_mem hs).mono hρc))
+          fun y hy => by simp [hρs y hy]
       simp_rw [smul_sub]
       rw [integral_sub hρu (hρint.smul_const a), integral_smul_const, hρ1, one_smul]
     · simp [a, average_undef hu]
+  -- The bound `c / μ(s)` on the weight, in `ℝ≥0∞`.
+  have hcs : ENNReal.ofReal (c / μ.real s) = c / μ s := by
+    rw [ENNReal.ofReal_div_of_pos (y := μ.real s) (ENNReal.toReal_pos hs₀ hsT),
+      ENNReal.ofReal_coe_nnreal, ofReal_measureReal hsT]
   calc ‖∫ y, ρ y • u y ∂μ - a‖ₑ ≤ ∫⁻ y, ‖ρ y • (u y - a)‖ₑ ∂μ :=
         hm ▸ eNorm_integral_le_lintegral_eNorm _
-    _ ≤ ∫⁻ y, s.indicator (fun _ => (c : ℝ≥0∞) / μ s) y * ‖u y - a‖ₑ ∂μ := by
-        refine lintegral_mono fun y => ?_
-        rw [eNorm_smul]
-        gcongr
-        by_cases hy : y ∈ s
-        · rw [indicator_of_mem hy, ← ofReal_norm, ← ENNReal.ofReal_toReal hsT,
-            ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hs₀ hsT)]
-          exact ENNReal.ofReal_le_ofReal (hρc y hy)
-        · simp [indicator_of_notMem hy, hρs y hy]
-    _ = ∫⁻ y in s, (c : ℝ≥0∞) / μ s * ‖u y - a‖ₑ ∂μ := by
+    _ ≤ ∫⁻ y in s, (c : ℝ≥0∞) / μ s * ‖u y - a‖ₑ ∂μ := by
         rw [← lintegral_indicator hs]
-        congr 1
-        funext y
-        by_cases hy : y ∈ s <;> simp [hy]
+        refine lintegral_mono fun y => ?_
+        by_cases hy : y ∈ s
+        · rw [indicator_of_mem hy, eNorm_smul, ← hcs, ← ofReal_norm]
+          gcongr
+          exact hρc y hy
+        · simp [indicator_of_notMem hy, hρs y hy]
     _ = c * ⨍⁻ y in s, ‖u y - a‖ₑ ∂μ := by
         rw [lintegral_const_mul' _ _ (ENNReal.div_ne_top ENNReal.coe_ne_top hs₀), setLAverage_eq,
           ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul]
