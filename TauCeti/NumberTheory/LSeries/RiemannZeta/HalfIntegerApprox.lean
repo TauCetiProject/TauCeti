@@ -9,8 +9,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.DirichletCutoff
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
-import TauCeti.Analysis.MellinTransform.Sawtooth
-import TauCeti.NumberTheory.LSeries.RiemannZeta.EulerMaclaurin
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 
 /-!
 # Approximation of the Riemann zeta function at a half-integer cutoff
@@ -24,7 +23,7 @@ at fixed imaginary part on the boundary. The correction vanishes on the real axi
 
 * Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*,
   [`proposition_dadaro` and its limit lemmas][PNT-half-integer]. We adapt the argument
-  to Tau Ceti's Euler–Maclaurin formula and finite cutoff estimate.
+  to Tau Ceti's half-integer tail bound and finite cutoff estimate.
 
 [PNT-half-integer]: https://github.com/AxiomMath/PrimeNumberTheoremAnd/blob/d71f7b41560c1487cc6b9fbbe6914b55fd8aac13/PrimeNumberTheoremAnd/IEANTN/ZetaAppendix.lean#L5130-L5790
 -/
@@ -33,7 +32,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Real
+open Complex Filter Real
 open scoped Topology
 
 namespace TauCeti
@@ -49,37 +48,36 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0
         dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / ((N : ℝ) + 1 / 2)) +
       ‖dirichletCutoffCorrection s (((M + N : ℕ) : ℝ) + 1 / 2)‖ +
       ‖s‖ * ((((M + N : ℕ) : ℝ) + 1 / 2) ^ (-s.re) / (2 * s.re)) := by
-  have hζ := riemannZeta_eq_sum_add_integral_sawtooth_natCast_add_half (M + N) hσ hs₁
   set a : ℝ := (N : ℝ) + 1 / 2 with ha_def
   set b : ℝ := ((M + N : ℕ) : ℝ) + 1 / 2
   have hab : a ≤ b := by simp only [a, b, Nat.cast_add]; linarith [M.cast_nonneg (α := ℝ)]
   have hfin := norm_dirichletSum_sub_cutoffApprox_le hσ.le hs₁ hab ⟨N, by simp [a]⟩
     ⟨M + N, by simp [b]⟩ (by rwa [abs_div, abs_of_pos Real.two_pi_pos])
-  have hint := norm_integral_sawtooth_mul_cpow_le (by positivity : 0 < b) hσ
   have hfl (k : ℕ) : ⌊(k : ℝ) + 1 / 2⌋₊ = k := by
     rw [one_div, natFloor_natCast_add_inv_two]
   -- `a` and `b` unfold to `N + 1 / 2` and `M + N + 1 / 2`, whose floors are `N` and `M + N`
   rw [show ⌊a⌋₊ = N from hfl N, show ⌊b⌋₊ = M + N from hfl (M + N)] at hfin
-  -- Euler–Maclaurin at `b` minus the approximation at `a`, split at the two cutoffs
+  -- Split the error into the finite interval, the correction at `b`, and the tail beyond `b`.
   have heq : riemannZeta s - halfIntegerApprox s N =
       ((∑ n ∈ Finset.Ioc N (M + N), (n : ℂ) ^ (-s)) -
         (((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) +
           (dirichletCutoffCorrection s a - dirichletCutoffCorrection s b))) -
-        dirichletCutoffCorrection s b -
-        s * ∫ x in Set.Ioi b, (bernoulliFun 1 (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + 1)) := by
+        dirichletCutoffCorrection s b +
+        (riemannZeta s - (∑ n ∈ Finset.Icc 1 (M + N), (n : ℂ) ^ (-s) +
+          (((M + N : ℕ) : ℂ) + 1 / 2) ^ (1 - s) / (s - 1))) := by
     have hIcc (n : ℕ) : Finset.Icc 1 n = Finset.Ioc 0 n := Finset.Icc_add_one_left_eq_Ioc 0 n
     have hb : ((M + N : ℕ) : ℂ) + 1 / 2 = (b : ℂ) := by simp [b]
     -- unfold `halfIntegerApprox` by its equation, naming its cutoff `a` so `ring` sees one atom
     rw [halfIntegerApprox.eq_1, ← ha_def]
-    rw [hζ, hb, hIcc (M + N),
+    rw [hb, hIcc (M + N),
       ← Finset.sum_Ioc_consecutive _ (Nat.zero_le N) (Nat.le_add_left N M), ← hIcc N]
     field_simp [sub_ne_zero.mpr hs₁, sub_ne_zero.mpr hs₁.symm]
     ring
   rw [heq]
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_mul]
-  gcongr
-  exact (norm_sub_le _ _).trans (by gcongr)
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact (norm_sub_le _ _).trans (add_le_add hfin le_rfl)
+  · simpa only [mul_div_assoc] using
+      norm_riemannZeta_sub_sum_sawtooth_natCast_add_half_le (M + N) hσ hs₁
 
 -- proof-specific: the case `0 < Re s`, letting the upper cutoff `M + N + 1 / 2` tend to `∞`
 private theorem norm_riemannZeta_sub_halfIntegerApprox_le_of_re_pos {s : ℂ} (hσ : 0 < s.re)
@@ -114,9 +112,10 @@ private theorem tendsto_norm_riemannZeta_sub_halfIntegerApprox {α : Type*} {l :
       (hf.sub tendsto_const_nhds) (sub_ne_zero.mpr hs₁)
   · exact ((continuousAt_const_cpow ha0).tendsto.comp hf.neg).const_mul _
 
-/-- At `a = N + 1 / 2`, the zeta partial sum has a pole term, a cosecant correction at
-`ϑ = Im s / (2πa)`, and an error bounded by `C / a ^ (Re s + 1)`. The formula for `C`,
-including the value at `ϑ = 0`, is `TauCeti.dirichletCutoffErrorConstant_def`. -/
+/-- For `0 ≤ Re s`, `s ≠ 1` and `a = N + 1/2 > |Im s|/(2π)`, put `ϑ = Im s/(2πa)`.
+Then `ζ(s) = ∑_{1 ≤ n ≤ N} n^(-s) + a^(1-s)/(s-1) − c_ϑ a^(-s) + E`, where
+`c_ϑ = (i/2)(1/sin(πϑ) − 1/(πϑ))` and `‖E‖ ≤ C / a^(Re s + 1)`. For `C`, including its
+value at `ϑ = 0`, see `TauCeti.dirichletCutoffErrorConstant_def`. -/
 theorem riemannZeta_eq_partialSum_halfInteger {s : ℂ} (hσ : 0 ≤ s.re) (hs₁ : s ≠ 1) (N : ℕ)
     (ha : |s.im| / (2 * Real.pi) < (N : ℝ) + 1 / 2) :
     ∃ E : ℂ, riemannZeta s = ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) +
