@@ -52,6 +52,9 @@ extend sections of `M~` across `V(I)` (Stacks, Lemma 31.5.11 (0E9I)).
 * `List.Perm.ideal_ofList_eq`: permuting a list does not change the ideal it generates.
 * `RingTheory.Sequence.isWeaklyRegular_iff_mul_mem_map`: weak regularity on an algebra is
   equivalent to cancellation modulo the extended ideals of the preceding terms.
+* `RingTheory.Sequence.IsWeaklyRegular.of_comap_map_eq`: weak regularity on an algebra descends to
+  the base ring along a map under which every ideal of the base ring is contracted, for instance
+  a pure one.
 * `RingTheory.Sequence.isWeaklyRegular_of_forall_isUnit`: any finite list of units of `R` is
   weakly regular on every `R`-module `M`.
 * `RingTheory.Sequence.IsRegular.map_of_bijective`: a bijective ring homomorphism maps regular
@@ -265,6 +268,24 @@ theorem isWeaklyRegular_iff_mul_mem_map {D : Type*} [CommRing D] [Algebra R D]
   refine forall_congr' fun k ↦ forall_congr' fun hk ↦ ?_
   rw [Ideal.smul_top_eq_map, isSMulRegular_quotient_iff_mem_of_smul_mem]
   simp only [Submodule.restrictScalars_mem, Algebra.smul_def]
+
+/-- **Weak regularity descends along cyclically pure maps.** Let `S` be an `R`-algebra on which
+`xs` is weakly regular, and `g : S →+* T` a ring homomorphism such that every ideal of `R` is
+the contraction of its extension along the composite `R → S → T`; this holds for instance when
+the composite is pure (`RingHom.IsPure.comap_map_eq_self`). Then `xs` is weakly regular on `R`.
+Neither `S` nor `T` needs to be finite or Noetherian over `R`. -/
+theorem IsWeaklyRegular.of_comap_map_eq {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
+    {xs : List R} (h : IsWeaklyRegular S xs) (g : S →+* T)
+    (hg : ∀ I : Ideal R, (I.map (g.comp (algebraMap R S))).comap (g.comp (algebraMap R S)) = I) :
+    IsWeaklyRegular R xs := by
+  rw [isWeaklyRegular_iff_mul_mem_map] at h ⊢
+  intro k hk y hy
+  rw [Algebra.algebraMap_self, Ideal.map_id] at hy ⊢
+  rw [← hg (Ideal.ofList (xs.take k)), Ideal.mem_comap, RingHom.comp_apply, ← Ideal.map_map]
+  -- Cancel `xs[k]` in `S`, then push the membership forward along `g`.
+  refine Ideal.mem_map_of_mem g (h k hk _ ?_)
+  rw [← map_mul]
+  exact Ideal.mem_map_of_mem _ hy
 
 /-- Concatenating two sequences gives an `M`-regular sequence if and only if the prefix is
 `M`-regular and the suffix is regular on `M ⧸ (rs)M`. -/
