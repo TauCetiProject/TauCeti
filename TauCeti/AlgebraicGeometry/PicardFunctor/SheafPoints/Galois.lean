@@ -198,55 +198,83 @@ variable {Y : Scheme.{u}} (p : Y ⟶ Spec (.of k)) [Finite G] [IsGaloisGroup G k
   (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L) p)
   (hs : s ≫ pullback.fst (Spec.algebraMap k L) p = 𝟙 _)
 
+/-! The fibre of `p` over `Spec L ⟶ Spec k ⟶ Spec k` is `pullback (Spec.algebraMap k L ≫ 𝟙 _) p`.
+The following local instances transport the hypotheses on `Y_L = pullback (Spec.algebraMap k L) p`
+to it along `Category.comp_id`. -/
+
+/-- `Y_L` is integral, read on the fibre over `Spec.algebraMap k L ≫ 𝟙 _`. -/
+local instance isIntegral_pullback_algebraMap_comp_id :
+    IsIntegral (pullback (Spec.algebraMap k L ≫ 𝟙 _) p) := by
+  rw [Category.comp_id]
+  infer_instance
+
+/-- `Y_L` is universally closed over `L`, read on the fibre over `Spec.algebraMap k L ≫ 𝟙 _`. -/
+local instance universallyClosed_fst_algebraMap_comp_id :
+    UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) := by
+  rw [Category.comp_id]
+  infer_instance
+
+/-- `Y_L` is quasi-separated over `L`, read on the fibre over `Spec.algebraMap k L ≫ 𝟙 _`. -/
+local instance quasiSeparated_fst_algebraMap_comp_id :
+    QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) := by
+  rw [Category.comp_id]
+  infer_instance
+
 /-- **The `k`-points of the relative Picard sheaf as Galois-invariant classes.** Let
 `p : Y ⟶ Spec k` and `L/k` a finite Galois extension with Galois group `G`. If
 `Y_L = Spec L ×_k Y` is integral, universally closed and quasi-separated over `L` and has an
 `L`-rational point `s`, then the `k`-points `picardSheafPoints p = Pic_{Y/k}(k)`, the `k`-rational
 divisor classes, written multiplicatively, form the group `Pic(Y_L)^G` of `G`-invariant
 line-bundle classes on `Y_L`, although `Y` need not have a `k`-rational point. This is
-`relativePicardFppfSheafObjMulEquivGaloisInvariants` at `g = 𝟙 (Spec k)`, whose fibre over
-`Spec L ⟶ Spec k ⟶ Spec k` is `Y_L` by definition. -/
+`relativePicardFppfSheafObjMulEquivGaloisInvariants` at `g = 𝟙 (Spec k)`: the points
+`picardSheafPoints p` are the sections over `𝟙 (Spec k)` (`picardSheafPoints_eq`), and the rational
+point `s` of `Y_L` is one of the fibre over `Spec.algebraMap k L ≫ 𝟙 _`, which is `Y_L` since
+composing scheme morphisms with an identity is the identity on underlying data. -/
 def picardSheafPointsMulEquivGaloisInvariants :
     Multiplicative (picardSheafPoints p) ≃* lineBundleClassGaloisInvariants p L G (𝟙 _) :=
-  -- `Spec.algebraMap k L ≫ 𝟙 _` is `Spec.algebraMap k L` by definition.
-  have : IsIntegral (pullback (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (IsIntegral (pullback (Spec.algebraMap k L) p))
-  have : UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (UniversallyClosed (pullback.fst (Spec.algebraMap k L) p))
-  have : QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (QuasiSeparated (pullback.fst (Spec.algebraMap k L) p))
   relativePicardFppfSheafObjMulEquivGaloisInvariants p L G (𝟙 _) s hs
+
+/-- `picardSheafPointsMulEquivGaloisInvariants` sends a `k`-point of the relative Picard sheaf to
+the line-bundle class on `Y_L` representing its restriction to `Spec L`. -/
+@[simp]
+lemma coe_picardSheafPointsMulEquivGaloisInvariants_apply
+    (x : Multiplicative (picardSheafPoints p)) :
+    (picardSheafPointsMulEquivGaloisInvariants L G p s hs x :
+        LineBundleClass (pullback (Spec.algebraMap k L ≫ 𝟙 _) p)) =
+      relativePicardFppfSheafObjMulEquivOfSection p (Spec.algebraMap k L ≫ 𝟙 (Spec (.of k))) s hs
+        (Multiplicative.ofAdd ((relativePicardFppfSheaf p).obj.map
+          (Over.homMk (Spec.algebraMap k L) :
+            Over.mk (Spec.algebraMap k L ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) :=
+  coe_relativePicardFppfSheafObjMulEquivGaloisInvariants_apply p L G (𝟙 _) s hs x
+
+/-- The `k`-point of the relative Picard sheaf corresponding to a `G`-invariant line-bundle class
+`a` on `Y_L` restricts over `Spec L` to the section represented by `a`. -/
+@[simp]
+lemma map_picardSheafPointsMulEquivGaloisInvariants_symm_apply
+    (a : lineBundleClassGaloisInvariants p L G (𝟙 _)) :
+    (relativePicardFppfSheaf p).obj.map
+        (Over.homMk (Spec.algebraMap k L) :
+          Over.mk (Spec.algebraMap k L ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op
+        ((picardSheafPointsMulEquivGaloisInvariants L G p s hs).symm a).toAdd =
+      (relativePicardToFppfSheaf p).app (op (Over.mk (Spec.algebraMap k L ≫ 𝟙 _)))
+        (relativePicardAddPresheafMk p _ a.val) :=
+  map_relativePicardFppfSheafObjMulEquivGaloisInvariants_symm_apply p L G (𝟙 _) s hs a
 
 /-- **Line bundles on `Y` go to their pullbacks.** For `p : Y ⟶ Spec k`, the `k`-point of the
 relative Picard sheaf given by a line-bundle class `a` on `Y` corresponds, under
 `picardSheafPointsMulEquivGaloisInvariants`, to the pullback of `a` to `Y_L`. So the inclusion
-`Pic(Y) ⊆ Pic_{Y/k}(k)` becomes pullback `Pic(Y) → Pic(Y_L)^G`. -/
-@[simp]
+`Pic(Y) ⊆ Pic_{Y/k}(k)` becomes pullback `Pic(Y) → Pic(Y_L)^G`. Not `@[simp]`: its left-hand side
+is rewritten by `coe_picardSheafPointsMulEquivGaloisInvariants_apply`. -/
 lemma coe_picardSheafPointsMulEquivGaloisInvariants_ofLineBundleClass (a : LineBundleClass Y) :
     (picardSheafPointsMulEquivGaloisInvariants L G p s hs
         (.ofAdd (picardSheafPoints.ofLineBundleClass p (.ofMul a))) :
         LineBundleClass (pullback (Spec.algebraMap k L ≫ 𝟙 _) p)) =
       LineBundleClass.pullback (pullback.snd (Spec.algebraMap k L ≫ 𝟙 _) p) a := by
-  have : IsIntegral (pullback (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (IsIntegral (pullback (Spec.algebraMap k L) p))
-  have : UniversallyClosed (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (UniversallyClosed (pullback.fst (Spec.algebraMap k L) p))
-  have : QuasiSeparated (pullback.fst (Spec.algebraMap k L ≫ 𝟙 _) p) :=
-    inferInstanceAs (QuasiSeparated (pullback.fst (Spec.algebraMap k L) p))
-  have h := picardSheafPoints.map_ofLineBundleClass p (Over.homMk (Spec.algebraMap k L) :
-    Over.mk (Spec.algebraMap k L ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op (.ofMul a)
-  rw [toMul_ofMul] at h
-  -- By definition the equivalence is the general one at `g = 𝟙 (Spec k)`.
-  refine (coe_relativePicardFppfSheafObjMulEquivGaloisInvariants_apply p L G (𝟙 _) s hs _).trans ?_
-  -- `picardSheafPoints p` is by definition the group of sections over `𝟙 (Spec k)`, so `h` applies
-  -- to the restricted section after `Multiplicative.toAdd (Multiplicative.ofAdd _)` reduces.
-  refine (congrArg (fun y ↦ relativePicardFppfSheafObjMulEquivOfSection p
-    (Spec.algebraMap k L ≫ 𝟙 _) s hs (Multiplicative.ofAdd y)) h).trans ?_
-  rw [← relativePicardFppfSheafObjMulEquivOfSection_symm_apply p (Spec.algebraMap k L ≫ 𝟙 _) s hs,
+  rw [coe_picardSheafPointsMulEquivGaloisInvariants_apply, toAdd_ofAdd,
+    picardSheafPoints.map_ofLineBundleClass, toMul_ofMul,
+    ← relativePicardFppfSheafObjMulEquivOfSection_symm_apply p (Spec.algebraMap k L ≫ 𝟙 _) s hs,
     MulEquiv.apply_symm_apply]
-  -- The base change in `h` is along the structure morphism of the object over `Spec k` given by
-  -- `Spec.algebraMap k L ≫ 𝟙 _`, which is that composite by definition.
-  rfl
+  dsimp only [unop_op, Over.mk_hom]
 
 end GroundField
 

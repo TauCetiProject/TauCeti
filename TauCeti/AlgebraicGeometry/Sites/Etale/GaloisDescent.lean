@@ -73,12 +73,9 @@ namespace AlgebraicGeometry.Scheme
 /-- A single étale surjective morphism is a cover in the big étale site of `S`. -/
 theorem generate_singleton_mem_etaleTopology_over {S : Scheme.{u}} {U V : Over S} (d : U ⟶ V)
     [Etale d.left] [Surjective d.left] :
-    Sieve.generate (Presieve.singleton d) ∈ (etaleTopology.over S) V := by
-  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_generate,
-    ← Sieve.arrows_generate_map_eq_functorPushforward, Sieve.generate_sieve,
-    Presieve.map_singleton]
-  exact Precoverage.generate_mem_toGrothendieck
-    ((singleton_mem_precoverage_iff @Etale _).2 ⟨d.left.surjective, ‹Etale d.left›⟩)
+    Sieve.generate (Presieve.singleton d) ∈ (etaleTopology.over S) V :=
+  (etaleTopology.generate_singleton_mem_over_iff d).2 (Precoverage.generate_mem_toGrothendieck
+    ((singleton_mem_precoverage_iff @Etale _).2 ⟨d.left.surjective, ‹Etale d.left›⟩))
 
 variable {S : Scheme.{u}} {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
   {G : Type v} [Group G] [MulSemiringAction G B] [SMulCommClass G A B] (a : Spec (.of A) ⟶ S)
