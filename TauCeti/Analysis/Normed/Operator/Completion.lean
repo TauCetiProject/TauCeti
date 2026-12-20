@@ -17,8 +17,10 @@ public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
+import Mathlib.Analysis.LocallyConvex.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Topology.DenseEmbedding
 
 /-!
 # Operator norms, finite rank, coercivity, and linear isometries on completions
@@ -218,29 +220,21 @@ omit [RingHomIsometric σ₁₂] in
 theorem _root_.IsCompactOperator.exists_coe_eq_completion_apply {f : E →SL[σ₁₂] F}
     (hf : IsCompactOperator f) (z : Completion E) :
     ∃ y : F, (y : Completion F) = f.completion z := by
-  -- The compact set containing the image of a neighborhood of zero stays closed in Completion F.
   obtain ⟨K, hK, hKf⟩ := hf
-  have hcl : IsClosed ((fun y : F ↦ (y : Completion F)) '' K) :=
-    (hK.image (Completion.continuous_coe F)).isClosed
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hKf
-  -- The extension maps the ball of radius `ε` into the image of `K`.
-  have hsub (w : Completion E) (hw : ‖w‖ < ε) :
-      f.completion w ∈ (fun y : F ↦ (y : Completion F)) '' K := by
-    have hcs := Completion.denseRange_coe.open_subset_closure_inter
-      (Metric.isOpen_ball (x := (0 : Completion E)) (ε := ε)) (mem_ball_zero_iff.2 hw)
-    refine closure_minimal ?_ (hcl.preimage f.completion.continuous) hcs
-    rintro _ ⟨hx, x, rfl⟩
-    exact ⟨f x, hball (by simpa using hx), (f.completion_apply_coe x).symm⟩
-  obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt 𝕜 (div_pos hε (by positivity : 0 < ‖z‖ + 1))
-  have hcz : ‖c • z‖ < ε := by
-    rw [norm_smul]
-    calc ‖c‖ * ‖z‖ ≤ ‖c‖ * (‖z‖ + 1) := by gcongr; linarith
-      _ < ε := (lt_div_iff₀ (by positivity)).1 hc
-  obtain ⟨y, -, hy⟩ := hsub (c • z) hcz
-  refine ⟨(σ₁₂ c)⁻¹ • y, ?_⟩
-  rw [Completion.coe_smul]
-  exact (congrArg _ (hy.trans (f.completion.map_smulₛₗ c z))).trans
-    (inv_smul_smul₀ ((map_ne_zero σ₁₂).2 (norm_pos_iff.1 hc0)) _)
+  -- The image of `K` in the completion is compact, hence closed, so the extension maps a
+  -- neighborhood of zero into it.
+  have hU : f.completion ⁻¹' ((↑) '' K) ∈ nhds ((0 : E) : Completion E) := by
+    refine Completion.isDenseInducing_coe.preimage_mem_nhds_of_isClosed f.completion.continuous
+      (hK.image (Completion.continuous_coe F)).isClosed (Filter.mem_of_superset hKf fun x hx ↦ ?_)
+    exact ⟨f x, hx, (f.completion_apply_coe x).symm⟩
+  rw [Completion.coe_zero] at hU
+  -- The vectors mapped into `F` form a submodule, which is absorbent and hence the whole space.
+  have hV := ((absorbent_nhds_zero (𝕜 := 𝕜) hU).mono (t := ((LinearMap.range
+    (Completion.toComplL : F →L[𝕜₂] Completion F).toLinearMap).comap
+      f.completion.toLinearMap : Set (Completion E))) fun w hw ↦ by
+        obtain ⟨y, -, hy⟩ := hw
+        exact ⟨y, hy⟩).submodule_eq_top
+  exact (Submodule.eq_top_iff'.1 hV z : _)
 
 end Semilinear
 

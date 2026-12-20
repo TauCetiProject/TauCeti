@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Decreasing rearrangements of nonnegative null families
@@ -27,8 +28,6 @@ and bounds every finite product, and every finite sum, by the product or sum of 
 of initial terms. This supplies ordered bounds for determinants with arbitrarily indexed rows, and
 bounds the sum of a family by the sum of its rearrangement.
 
-The positive superlevel sets of a null family are finite
-(`TauCeti.finite_setOf_le_of_tendsto_cofinite_zero`).
 A nonnegative family whose positive superlevel sets are finite attains its maximum off every
 finite set with nonempty complement (`TauCeti.exists_notMem_forall_le_of_finite_superlevel`), so a
 positive such family has a decreasing enumeration, padded by zeros
@@ -43,13 +42,6 @@ adapted from B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>),
 public section
 
 open Filter Finset Topology
-
-/-- A family converging along the cofinite filter exceeds any level above its limit
-at only finitely many indices. -/
-theorem Filter.Tendsto.finite_setOf_lt {ι α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [ClosedIciTopology α] {r : ι → α} {l a : α} (hr : Tendsto r cofinite (𝓝 l)) (ha : l < a) :
-    {i | a < r i}.Finite := by
-  simpa only [Filter.eventually_cofinite, not_le] using hr.eventually_le_const ha
 
 namespace TauCeti
 
@@ -264,17 +256,12 @@ theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
   · exact h
   · exact absurd ((key _ h₁).mp h) (lt_irrefl _)
 
-/-- A null family, for instance a summable one, has finite positive superlevel sets. -/
-theorem finite_setOf_le_of_tendsto_cofinite_zero (hr : Tendsto r cofinite (𝓝 0)) {t : ℝ}
-    (ht : 0 < t) : {i | t ≤ r i}.Finite := by
-  simpa only [Filter.eventually_cofinite, not_lt] using hr.eventually_lt_const ht
-
 /-- Every positive term of the rearrangement of a null family is an original entry. -/
 theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n : ℕ}
     (hn : 0 < decreasingRearrangement r n) : ∃ i, r i = decreasingRearrangement r n := by
   classical
   set x := decreasingRearrangement r n
-  have hfin := hr.finite_setOf_lt (half_pos hn)
+  have hfin := hr.finite_setOf_le (half_pos hn)
   let t := (hfin.toFinset.filter (fun i ↦ r i < x)).image r
   let s := insert (x / 2) t
   have hs : s.Nonempty := ⟨_, mem_insert_self _ _⟩
@@ -287,13 +274,13 @@ theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n 
     · exact half_lt_self hn
     · obtain ⟨i, hi, rfl⟩ := mem_image.mp ha
       exact (mem_filter.mp hi).2
-  -- Only finitely many entries exceed x / 2. If x is not attained, the maximum b
+  -- Only finitely many entries are at least x / 2. If x is not attained, the maximum b
   -- leaves a gap (b, x) with no entries. The superlevels at b and x then force x < x.
   by_contra! hne
   have hstep (i : ι) (hi : b < r i) : x < r i := by
     by_contra! hix
     have hlt : r i < x := hix.lt_of_ne (hne i)
-    have hit : i ∈ hfin.toFinset := hfin.mem_toFinset.mpr (hhalf.trans_lt hi)
+    have hit : i ∈ hfin.toFinset := hfin.mem_toFinset.mpr (hhalf.trans hi.le)
     have him : r i ∈ s := mem_insert_of_mem (mem_image.mpr ⟨i, mem_filter.mpr ⟨hit, hlt⟩, rfl⟩)
     exact hi.not_ge (le_max' s _ him)
   obtain ⟨u, hu, hur⟩ := (lt_decreasingRearrangement_iff hr.bddAbove_range_of_cofinite
@@ -307,7 +294,7 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
   classical
   refine tendsto_order.mpr ⟨fun a ha ↦ Eventually.of_forall fun n ↦
     ha.trans_le (decreasingRearrangement_nonneg n), fun ε hε ↦ ?_⟩
-  have hfin := finite_setOf_le_of_tendsto_cofinite_zero hr (half_pos hε)
+  have hfin := hr.finite_setOf_le (half_pos hε)
   filter_upwards [eventually_ge_atTop hfin.toFinset.card] with n hn
   exact (decreasingRearrangement_le_of_card_le (half_pos hε).le hn
     (fun i hi ↦ le_of_lt (lt_of_not_ge (by simpa using hi)))).trans_lt (half_lt_self hε)
@@ -316,7 +303,8 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
 multiplicity as the family. -/
 theorem ncard_setOf_decreasingRearrangement_eq (hr : Tendsto r cofinite (𝓝 0)) {c : ℝ}
     (hc : 0 < c) : {n | decreasingRearrangement r n = c}.ncard = {i | r i = c}.ncard := by
-  have hfin {a : ℝ} (ha : 0 < a) := hr.finite_setOf_lt ha
+  have hfin {a : ℝ} (ha : 0 < a) : {i | a < r i}.Finite :=
+    (hr.finite_setOf_le ha).subset fun _ hi ↦ le_of_lt hi
   -- A threshold `a < c` without entries of the family in between.
   obtain ⟨a, ha, hac, hgap⟩ : ∃ a, 0 < a ∧ a < c ∧ ∀ i, a < r i → c ≤ r i := by
     have h1 : ∀ᶠ a in 𝓝[<] c, ∀ i ∈ {i | c / 2 < r i}, a < r i → c ≤ r i := by
@@ -356,11 +344,11 @@ theorem exists_equiv_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0
       exact ⟨Equiv.equivOfIsEmpty _ _⟩
     · have h := ncard_setOf_decreasingRearrangement_eq hr hc
       have h1 : {i | r i = c}.Finite :=
-        (hr.finite_setOf_lt (half_pos hc)).subset fun i hi ↦ (half_lt_self hc).trans_eq (Eq.symm hi)
+        (hr.finite_setOf_le hc).subset fun i hi ↦ ge_of_eq hi
       have ht := tendsto_decreasingRearrangement hr
       rw [← Nat.cofinite_eq_atTop] at ht
       have h2 : {n | decreasingRearrangement r n = c}.Finite :=
-        (ht.finite_setOf_lt (half_pos hc)).subset fun n hn ↦ (half_lt_self hc).trans_eq (Eq.symm hn)
+        (ht.finite_setOf_le hc).subset fun n hn ↦ ge_of_eq hn
       have := h1.to_subtype
       have := h2.to_subtype
       obtain ⟨e⟩ := Finite.card_eq.1 h
