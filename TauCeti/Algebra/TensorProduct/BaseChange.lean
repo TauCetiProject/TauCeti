@@ -20,6 +20,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Maps
 -- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
@@ -157,19 +158,6 @@ theorem _root_.Subalgebra.coe_lTensor_val_eq_lTensor_subtype {R A S R' : Type*}
   rw [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor,
     Subalgebra.toSubmodule_subtype, AlgHom.toLinearMap_eq_coe]
 
-/-- The submodule underlying the image of the scalar extension of a subalgebra inclusion is the
-scalar extension of the underlying submodule. -/
-theorem _root_.Subalgebra.toSubmodule_range_tensorProduct_map_val {R A : Type*}
-    [CommSemiring R] [Semiring A] [Algebra R A] (P : Subalgebra R A) (S : Type*)
-    [CommSemiring S] [Algebra R S] :
-    (Algebra.TensorProduct.map (AlgHom.id S S) P.val).range.toSubmodule =
-      P.toSubmodule.baseChange S := by
-  apply SetLike.coe_injective
-  rw [Subalgebra.coe_toSubmodule, Submodule.baseChange, LinearMap.coe_range,
-    LinearMap.baseChange_eq_lTensor]
-  ext z
-  rw [SetLike.mem_coe, AlgHom.mem_range', Subalgebra.coe_lTensor_val_eq_lTensor_subtype]
-
 namespace Algebra.TensorProduct
 
 variable (K L A B : Type*) [CommSemiring K] [CommSemiring L] [Algebra K L]
@@ -234,9 +222,10 @@ theorem baseChangeTensorAlgEquiv_map_includeLeft (z : L ⊗[K] A) :
     baseChangeTensorAlgEquiv K L A B
       (Algebra.TensorProduct.map (AlgHom.id L L)
         (Algebra.TensorProduct.includeLeft : A →ₐ[K] A ⊗[K] B) z) = z ⊗ₜ[L] 1 := by
-  induction z with
-  | tmul s a => simp [Algebra.TensorProduct.one_def]
-  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
+  rw [AlgHom.coe_tensorProduct_map_id, Algebra.TensorProduct.toLinearMap_includeLeft,
+    TensorProduct.AlgebraTensorModule.mk_eq, ← AlgEquiv.coe_toLinearEquiv,
+    baseChangeTensorAlgEquiv_toLinearEquiv]
+  exact TensorProduct.AlgebraTensorModule.distribBaseChange_baseChange_mk_flip (1 : B) z
 
 /-- Scalar extension carries the right inclusion to the right inclusion. -/
 @[simp]
@@ -244,11 +233,8 @@ theorem baseChangeTensorAlgEquiv_map_includeRight (z : L ⊗[K] B) :
     baseChangeTensorAlgEquiv K L A B
       (Algebra.TensorProduct.map (AlgHom.id L L)
         (Algebra.TensorProduct.includeRight : B →ₐ[K] A ⊗[K] B) z) = 1 ⊗ₜ[L] z := by
-  induction z with
-  | tmul s b =>
-    apply (baseChangeTensorAlgEquiv K L A B).symm.injective
-    simp [Algebra.TensorProduct.one_def]
-  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.tmul_add]
+  rw [← baseChangeTensorAlgEquiv_symm_comp_includeRight, AlgHom.comp_apply]
+  simp
 
 end Algebra.TensorProduct
 

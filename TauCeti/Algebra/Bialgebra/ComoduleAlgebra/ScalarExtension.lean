@@ -84,15 +84,8 @@ theorem coact_scalarExtension (z : S ⊗[R] A) :
   rw [Comodule.baseChange_coact]
   exact baseChangeCoact_eq (H := H) S z
 
-end Semiring
-
-section Ring
-
-variable {R : Type u} {H : Type v} {A : Type w} (S : Type x)
-  [CommRing R] [CommRing S] [Algebra R S]
-  [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
-
-private theorem scalarExtension_coinvariants_eq_equalizer :
+/-- Coinvariants of the extended algebra form the equalizer of the two extended maps. -/
+theorem scalarExtension_coinvariants_eq_equalizer :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     coinvariants S (S ⊗[R] H) (S ⊗[R] A) =
       AlgHom.equalizer
@@ -104,6 +97,14 @@ private theorem scalarExtension_coinvariants_eq_equalizer :
   rw [mem_coinvariants, AlgHom.mem_equalizer, coact_scalarExtension]
   rw [← baseChangeTensorAlgEquiv_map_includeLeft]
   exact (baseChangeTensorAlgEquiv R S A H).injective.eq_iff
+
+end Semiring
+
+section Ring
+
+variable {R : Type u} {H : Type v} {A : Type w} (S : Type x)
+  [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing H] [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
 variable (R H A) in
 /-- Coinvariants of an arbitrary commutative comodule algebra commute with flat scalar

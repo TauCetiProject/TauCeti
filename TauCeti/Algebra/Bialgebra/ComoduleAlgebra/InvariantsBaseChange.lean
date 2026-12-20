@@ -11,6 +11,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Invariants that commute with every change of coefficients
@@ -85,15 +88,12 @@ theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
     (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val) := by
   let d := coactSubInclude R H A
   -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
-  have h := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
-    d.surjective_rangeRestrict (coinvariants R H A).val.toLinearMap Subtype.val_injective
-    (LinearMap.exact_iff.mpr (by
-      rw [LinearMap.ker_rangeRestrict, ker_coactSubInclude]
-      ext a
-      simp)) S
-  intro x y hxy
-  exact h (by simpa only [AlgHom.coe_tensorProduct_map_id, LinearMap.baseChange_eq_lTensor]
-    using hxy)
+  rw [Subalgebra.coe_lTensor_val_eq_lTensor_subtype]
+  have hinj := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
+    d.surjective_rangeRestrict _ (LinearMap.ker d).subtype_injective
+    d.exact_subtype_rangeRestrict S
+  rw [show LinearMap.ker d = _ from ker_coactSubInclude R H A] at hinj
+  exact hinj
 
 variable (S : Type x) [CommRing S] [Algebra R S]
 
@@ -104,11 +104,8 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
       (coactSubInclude R H A).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  rw [mem_coinvariants, coact_scalarExtension,
-    ← Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft,
-    (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff,
-    coactSubInclude, LinearMap.baseChange_sub,
-    LinearMap.sub_apply, sub_eq_zero]
+  rw [scalarExtension_coinvariants_eq_equalizer, AlgHom.mem_equalizer, coactSubInclude,
+    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
   simp only [AlgHom.coe_tensorProduct_map_id]
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
@@ -123,8 +120,8 @@ theorem range_map_val_coinvariants_eq
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
     LinearMap.ker_baseChange_of_flat_quotient_range,
-    ker_coactSubInclude, ← Subalgebra.toSubmodule_range_tensorProduct_map_val,
-    Subalgebra.mem_toSubmodule]
+    ker_coactSubInclude, ← Subalgebra.toSubmodule_baseChange,
+    Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
 
 end Difference
 
@@ -162,8 +159,8 @@ noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   letI := scalarExtension (R := R) (H := H) (A := A) S
-  (AlgEquiv.ofInjective _ (map_val_coinvariants_injective R H A S)).trans
-    (Subalgebra.equivOfEq _ _ (range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S))
+  AlgHom.equivOfRangeEq _ (map_val_coinvariants_injective R H A S)
+    (range_map_val_coinvariants_eq_of_isTorsionFree.{u, v, w} R H A S)
 
 /-- The isomorphism is the canonical map induced by the inclusion of the invariants. -/
 @[simp]
@@ -171,7 +168,7 @@ theorem coe_coinvariantsScalarExtensionEquivOfIsTorsionFree (z : S ⊗[R] coinva
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z : S ⊗[R] A) =
       Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
-  (rfl)
+  AlgHom.coe_equivOfRangeEq_apply _ _ _ z
 
 end Dedekind
 
