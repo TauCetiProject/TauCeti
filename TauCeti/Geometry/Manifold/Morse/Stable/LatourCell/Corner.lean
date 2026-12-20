@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Quadrant
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Basic
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Maps.IsInducing
 
@@ -228,7 +229,7 @@ private theorem exists_mem_morseTrajectoryRecords_apply_eq {p r : criticalPoints
     ∃ ρ : hX.morseBrokenTrajectorySpace c p r, (ρ : c ⁻¹' Ioo (f r) (f p) → M) ∈
         hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) ∧
       (ρ : c ⁻¹' Ioo (f r) (f p) → M) j = q := by
-  have hpr : (p : M) ≠ r := ne_of_apply_ne f (j.property.1.trans j.property.2).ne'
+  have hpr : (p : M) ≠ r := ne_of_mem_preimage_Ioo j
   obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords hpr
     (c := (c ⁻¹' Ioo (f r) (f p)).domRestrict c) (fun i ↦ i.property) j
   set ρ := Φ.symm ⟨q, hq, hqj⟩
@@ -293,7 +294,7 @@ private theorem exists_morseStopRecord_eq_of_mem_morseUnstableRecords
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r,
       f r ≤ f w.1 ∧ hX.morseStopRecord c x r ρ (f w.1) = w := by
   obtain ⟨hyU, hrec⟩ := hX.mem_morseUnstableRecords.1 hw
-  have hxr : (x : M) ≠ r := ne_of_apply_ne f (j₂.property.1.trans j₂.property.2).ne'
+  have hxr : (x : M) ≠ r := ne_of_mem_preimage_Ioo j₂
   -- The end lies on the trajectory through its reading on `c j₂`, which runs into `r`.
   have hyS : w.1 ∈ hX.flow.stableSet r :=
     (hX.upperLevelPoint_mem_stableSet_iff _ _).1 ((hrec ⟨j₂, j₂.property.2⟩) ▸ hwS)
@@ -897,9 +898,12 @@ theorem exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorse
           ⟨hτ.1.le, hτ.2⟩).2 ⟨hs.ne', hτ.1.ne'⟩))) (hw.trans (by rw [Function.comp_apply, hg0]))
   have : CompactSpace (hX.morseLatourCell c x) :=
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
+  -- A closed, hence compact, neighbourhood of `w` inside `O`.
+  obtain ⟨N, hNw, hNcl, hNO⟩ := exists_mem_nhds_isClosed_subset (hO.mem_nhds hwO)
   refine exists_isCollar_of_injOn_quadrant (B := hX.morseLatourCellBoundary c x)
-    (w := ⟨w, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩) hO hwO hcont
-    hinj (fun v hv ↦ ⟨cornerReading_fst_nonneg _, hnonneg v hv⟩) hB hΛ ?_
+    (w := ⟨w, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩) hNw
+    hNcl.isCompact (hcont.mono hNO) (hinj.mono hNO)
+    (fun v hv ↦ ⟨cornerReading_fst_nonneg _, hnonneg v (hNO hv)⟩) (fun v hv ↦ hB v (hNO hv)) hΛ ?_
   filter_upwards [hΛev] with p ⟨s, hs, hτ, he⟩
   rw [he]
   refine (hread s _ ⟨hτ.1.le, hτ.2⟩).trans ?_

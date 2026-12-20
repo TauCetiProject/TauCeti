@@ -231,8 +231,11 @@ marked by `-i / 5`, to `E_{w₅ i} = E_{i / 5}` (`coe_frickeGL_smul_I`) with the
 theorem smul_quotientPointedWeierstrassCurve_I :
     (⟨Units.mk0 Complex.I I_ne_zero, 0, 0, 0⟩ : VariableChange ℂ) •
         UpperHalfPlane.I.quotientPointedWeierstrassCurve 5 =
-      (frickeGL ℝ 5 • UpperHalfPlane.I).pointedWeierstrassCurve 5 :=
-  smul_quotientPointedWeierstrassCurve 5 _ (by simp [Complex.inv_I])
+      (frickeGL ℝ 5 • UpperHalfPlane.I).pointedWeierstrassCurve 5 := by
+  have h : (⟨Units.mk0 Complex.I I_ne_zero, 0, 0, 0⟩ : VariableChange ℂ) =
+      UpperHalfPlane.I.frickeVariableChange := by
+    ext <;> simp [Complex.inv_I]
+  rw [h, frickeVariableChange_smul_quotientPointedWeierstrassCurve]
 
 /-! ### Diamond operators at `N = 7` -/
 
@@ -266,27 +269,19 @@ def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
 theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
   refine ⟨?_, ?_⟩ <;> norm_num [twoI, Complex.normSq_apply, UpperHalfPlane.re]
 
-/-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`. For lifts `γ₂, γ₄ ∈ Γ₀(7)` of
-`2` and `4`, if `γ₄ (2 i)` were in the `Γ₁(7)`-orbit of `γ₂ (2 i)`, an element of `Γ₀(7)` with
-lower-right entry `4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
+/-- **`⟨4⟩ ≠ ⟨2⟩` on `Γ₁(7) \ ℍ`**, already at the class of `2 i`.
+If the diamonds agreed there, `⟨4⁻¹ · 2⟩` would fix the class. By
+`TauCeti.units_smul_gamma1Quotient_mk_eq_self_iff`, a lift in `Γ₀(7)` with lower-right entry
+`4⁻¹ · 2 ≡ 4` would fix `2 i`. Only `±1` fix `2 i` (`twoI_mem_fdo`), and
 `4 ≢ ±1` modulo `7` (`val_unitFour_inv_mul_unitTwo_ne`): equivalently, `4 ≢ ±2`. -/
 theorem unitFour_smul_ne_unitTwo_smul :
     unitFour • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 7) ℍ) ≠ unitTwo • ⟦twoI⟧ := by
-  obtain ⟨γ₄, hγ₄⟩ := Gamma0Map_toHomUnits_surjective (N := 7) unitFour
-  obtain ⟨γ₂, hγ₂⟩ := Gamma0Map_toHomUnits_surjective (N := 7) unitTwo
-  rw [← hγ₄, ← hγ₂, units_smul_gamma1Quotient_mk, units_smul_gamma1Quotient_mk]
   intro h
-  obtain ⟨δ, hδ⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp (Quotient.exact h))
-  set δ' : Gamma0 7 := Subgroup.inclusion (Gamma1_le_Gamma0 7) δ with hδ'
-  have hfix : ((γ₄⁻¹ * δ' * γ₂ : Gamma0 7) : SL(2, ℤ)) • twoI = twoI := by
-    rw [Subgroup.smul_def] at hδ
-    rw [Subgroup.coe_mul, Subgroup.coe_mul, mul_smul, mul_smul, hδ', Subgroup.coe_inclusion, hδ,
-      Subgroup.coe_inv, inv_smul_smul]
-  -- The lower-right entry of `γ₄⁻¹ δ' γ₂` is `4⁻¹ · 2` modulo `7`.
-  have hval : ((((γ₄⁻¹ * δ' * γ₂ : Gamma0 7) : SL(2, ℤ)) 1 1 : ℤ) : ZMod 7) =
+  obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_self_iff 7
+    (unitFour⁻¹ * unitTwo) twoI).mp (by rw [mul_smul, ← h, inv_smul_smul])
+  have hval : (((γ : SL(2, ℤ)) 1 1 : ℤ) : ZMod 7) =
       ((unitFour⁻¹ * unitTwo : (ZMod 7)ˣ) : ZMod 7) := by
-    rw [← Gamma0Map_apply, ← MonoidHom.coe_toHomUnits, map_mul, map_mul, map_inv,
-      (mem_Gamma1_iff_toHomUnits_eq_one δ').mp δ.property, mul_one, hγ₂, hγ₄]
+    rw [← Gamma0Map_apply, ← MonoidHom.coe_toHomUnits, hγ]
   rcases ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo twoI_mem_fdo
     (hfix.symm ▸ twoI_mem_fdo) with h1 | h1 <;>
     simp only [h1, Matrix.SpecialLinearGroup.coe_one, Matrix.SpecialLinearGroup.coe_neg,

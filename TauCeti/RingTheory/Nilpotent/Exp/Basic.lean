@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Associative
 public import Mathlib.RingTheory.Nilpotent.Exp
+import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
 # Nilpotent exponentials and their integral forms
@@ -36,6 +37,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
 
 ## Main results
 
+* `IsNilpotent.exp_prodMk` computes the exponential of a nilpotent pair componentwise.
+
 * `IsNilpotent.exp_eq_zero_of_not_isNilpotent`: a non-nilpotent element has exponential `0`.
 * `IsNilpotent.unop_exp_op`: the exponential commutes with passage to the opposite ring.
 * `IsNilpotent.exp_mulLeft_apply`, `IsNilpotent.exp_mulRight_apply`: exponentiating multiplication
@@ -56,6 +59,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
   preserved by the divided powers of `x`.
+* `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
+  right.
 
 ## References
 
@@ -111,6 +116,13 @@ theorem exp_mulRight_apply {x : A} (hx : IsNilpotent x) (a : A) :
   have hk_right : LinearMap.mulRight R x ^ k = 0 := by
     simp [LinearMap.pow_mulRight, hk]
   simp [exp_eq_sum hk_right, exp_eq_sum hk, mul_sum, mul_smul_comm]
+
+/-- The finite exponential of a pair of nilpotent elements is computed componentwise. -/
+theorem exp_prodMk {B : Type*} [Ring B] [Module ℚ B] {a : A} {b : B}
+    (ha : IsNilpotent a) (hb : IsNilpotent b) :
+    exp (a, b) = (exp a, exp b) := by
+  have h : IsNilpotent (a, b) := Prod.isNilpotent_iff.2 ⟨ha, hb⟩
+  exact Prod.ext (map_exp h (RingHom.fst A B)) (map_exp h (RingHom.snd A B))
 
 end IsNilpotent
 
@@ -411,3 +423,9 @@ theorem coe_expZSMulAddAut {x : A} (hx : IsNilpotent x)
     Units.smul_def, coe_expSMulHom]
 
 end TauCeti
+
+/-- Commutation is preserved by taking the finite exponential on the right. -/
+theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
+    (h : Commute a b) : Commute a (IsNilpotent.exp b) := by
+  rw [IsNilpotent.exp]
+  exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _

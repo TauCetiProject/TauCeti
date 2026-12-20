@@ -51,6 +51,11 @@ Both halves are elementary, but neither is formal:
   continuously on it, over any topological semiring.
 * `Sym.continuous_sum_map_mul_esymm_erase`: so does the weighted sum
   `∑_{w ∈ s} f(w) e_k(s ∖ w)`, for a continuous weight `f`, over any topological ring.
+* `Sym.continuous_eval_toMonic`, `Sym.continuous_eval_toMonic_const`: the monic polynomial
+  `∏_{a ∈ s} (X - a)` of a tuple, evaluated at a point, is jointly continuous in the point and the
+  tuple, over any topological ring.
+* `Sym.tendstoLocallyUniformlyOn_eval_toMonic`: along a continuous family of tuples, these values
+  converge locally uniformly as the point converges.
 * `Sym.norm_le_norm_coeffEquiv_ofFn_add_one`: Cauchy's bound on the symmetric power, that
   an ordered tuple is bounded by one more than the norm of its coefficient tuple.
 * `Sym.isProperMap_coeffEquiv_comp_ofFn`: consequently the coefficient map
@@ -209,6 +214,48 @@ theorem continuous_sum_map_mul_esymm_erase {R : Type*} [CommRing R] [DecidableEq
   simp_rw [Multiset.sum_map_mul_esymm_erase]
   exact continuous_finsetSum _ fun i _ => (continuous_const.mul (continuous_esymm _)).mul
     (continuous_sum_map ((continuous_pow i).mul hf))
+
+/-- The monic polynomial `∏_{a ∈ s} (X - a)` of an unordered tuple `s`, evaluated at `q`, depends
+jointly continuously on `q` and `s`: by Vieta's formulas it is
+`∑ i ≤ n, (-1) ^ (n - i) e_{n - i}(s) q ^ i`. -/
+theorem continuous_eval_toMonic {R : Type*} [CommRing R] [Nontrivial R] [TopologicalSpace R]
+    [IsTopologicalRing R] {n : ℕ} :
+    Continuous fun p : R × Sym R n => (toMonic p.2 : R[X]).eval p.1 := by
+  have h (p : R × Sym R n) : (toMonic p.2 : R[X]).eval p.1 =
+      ∑ i ∈ Finset.range (n + 1), (-1) ^ (n - i) * (p.2 : Multiset R).esymm (n - i) * p.1 ^ i := by
+    rw [eval_eq_sum_range, natDegree_toMonic]
+    exact Finset.sum_congr rfl fun i hi => by
+      rw [coeff_toMonic _ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
+  simp_rw [h]
+  exact continuous_finsetSum _ fun i _ =>
+    (continuous_const.mul ((continuous_esymm _).comp continuous_snd)).mul (continuous_fst.pow i)
+
+/-- For a fixed point `q`, the value `∏_{a ∈ s} (q - a)` of the monic polynomial of an unordered
+tuple `s` depends continuously on `s`. -/
+theorem continuous_eval_toMonic_const {R : Type*} [CommRing R] [Nontrivial R] [TopologicalSpace R]
+    [IsTopologicalRing R] {n : ℕ} (q : R) :
+    Continuous fun s : Sym R n => (toMonic s : R[X]).eval q :=
+  continuous_eval_toMonic.comp (Continuous.prodMk_right q)
+
+/-- Along a continuous family `v` of unordered tuples on an open subset `T` of a locally compact
+space, the functions `z ↦ ∏_{a ∈ v z} (q - a)` converge locally uniformly on `T` to
+`z ↦ ∏_{a ∈ v z} (p₀ - a)` as `q` tends to `p₀`, along any filter finer than `𝓝 p₀`. -/
+theorem tendstoLocallyUniformlyOn_eval_toMonic {R X : Type*} [CommRing R] [Nontrivial R]
+    [UniformSpace R] [IsTopologicalRing R] [TopologicalSpace X] [LocallyCompactSpace X] {n : ℕ}
+    {v : X → Sym R n} {T : Set X} (hT : IsOpen T) (hv : ContinuousOn v T) {p₀ : R}
+    {l : Filter R} (hl : l ≤ 𝓝 p₀) :
+    TendstoLocallyUniformlyOn (fun q z => (toMonic (v z) : R[X]).eval q)
+      (fun z => (toMonic (v z) : R[X]).eval p₀) l T := by
+  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact hT).2 fun L hLT hL u hu => ?_
+  -- Elaborated without an expected type: unifying the composite with the uncurried family
+  -- below is slow.
+  have hH := (continuous_eval_toMonic (R := R) (n := n)).comp_continuousOn
+    (continuousOn_fst.prodMk
+      (hv.comp continuousOn_snd fun p (hp : p ∈ Set.univ ×ˢ L) => hLT hp.2))
+  obtain ⟨N, hN, hNu⟩ := hL.mem_uniformity_of_prod
+    (f := fun q z => (toMonic (v z) : R[X]).eval q) hH (Set.mem_univ p₀) (symm_le_uniformity hu)
+  rw [nhdsWithin_univ] at hN
+  exact mem_of_superset (hl hN) fun q hq z hz => hNu q hq z hz
 
 section Chart
 

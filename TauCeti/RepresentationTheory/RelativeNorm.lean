@@ -52,6 +52,8 @@ subgroup in the two degrees where Tate cohomology is not ordinary group cohomolo
   intertwining maps commute with the relative norm, also of restricted representations.
 * `Representation.relNorm_apply_eq_self`: the relative norm carries `H`-fixed vectors to `G`-fixed
   vectors, over any semiring.
+* `Representation.relNorm_apply_eq_sum_of_bijective`: on `H`-fixed vectors the relative norm is
+  the sum over any transversal of `H`.
 * `Representation.relNorm_apply_of_forall_apply_eq`: on `G`-fixed vectors the relative norm is
   `[G : H] • ·`, over any semiring.
 * `Representation.relNorm_apply_eq_relIndex_nsmul_relNorm_apply`,
@@ -219,6 +221,16 @@ theorem relNorm_apply_eq_self {x : V} (hx : ∀ h : H, ρ h x = x) (g : G) :
   refine Fintype.sum_bijective (g • ·) (MulAction.bijective g) _ _ fun q => ?_
   rw [← _root_.mul_apply_eq_comp, ← map_mul]
   exact ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.mk_out_smul g q).symm
+
+/-- **The relative norm of an `H`-fixed vector is computed by any transversal.** For a family `f`
+whose classes exhaust `G ⧸ H` bijectively, the relative norm of an `H`-fixed vector `x` is
+`∑ i, ρ (f i) x`. -/
+theorem relNorm_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (f : ι → G)
+    (hf : Function.Bijective fun i ↦ ((f i : G) : G ⧸ H)) {x : V} (hx : ∀ h : H, ρ h x = x) :
+    relNorm ρ H x = ∑ i, ρ (f i) x := by
+  rw [relNorm_apply]
+  exact (Fintype.sum_equiv (Equiv.ofBijective _ hf) _ _ fun i ↦
+    ρ.apply_eq_apply_of_quotientGroup_mk_eq hx (QuotientGroup.out_eq' _).symm).symm
 
 /-- On `G`-fixed vectors the relative norm is multiplication by the index. -/
 theorem relNorm_apply_of_forall_apply_eq {x : V} (hx : ∀ g : G, ρ g x = x) :

@@ -40,7 +40,7 @@ def mulL (r : ℝ≥0∞) [Fact (1 ≤ r)] [p.HolderTriple q r] :
 @[simp] theorem mulL_apply_apply (r : ℝ≥0∞) [Fact (1 ≤ r)] [p.HolderTriple q r]
     (a : lp (fun _ : ι ↦ R) p) (b : lp (fun _ : ι ↦ R) q) (i : ι) :
     mulL 𝕜 R r a b i = a i * b i := by
-  rw [mulL, holderL, LinearMap.mkContinuous₂_apply, holderₗ_apply_apply_coe,
+  rw [mulL, holderL, LinearMap.mkContinuous₂_apply, coe_holderₗ_apply_apply,
     ContinuousLinearMap.mul_apply']
 
 /-- Operator norm bound `‖lp.mulL 𝕜 R r‖ ≤ 1`. -/

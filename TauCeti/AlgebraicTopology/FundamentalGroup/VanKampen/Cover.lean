@@ -353,7 +353,7 @@ theorem existsUnique_vanKampenDesc {X : Type v} [TopologicalSpace X]
       (FundamentalGroupoid.map_subtypeVal_comp_glue hCover G hGcompat i) g.asHom
     simp only [Functor.comp_map, eqToHom_refl, Category.id_comp, Category.comp_id] at h
     exact congrArg Units.val (h.trans ((hGbase i g).trans (hFbase i g)))
-  exact ⟨d, hd, fun d' hd' ↦ vanKampenWide_hom_ext hCover hx hDouble
+  exact ⟨d, hd, fun d' hd' ↦ vanKampenWide_hom_ext hCover hx (fun i j _ ↦ hDouble i j)
     (fun i ↦ (hd' i).trans (hd i).symm)⟩
 
 end TauCeti

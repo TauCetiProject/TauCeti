@@ -485,6 +485,36 @@ theorem psi_mul_self_mul_e_of_cartan_eq_zero (r : Fin (n - 1)) (i : Fin n → I)
     psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
   rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
 
+/-- The crossing and its unit-normalized reverse are equivalence witnesses for the
+idempotents of sequences differing by a swap of disconnected colours. -/
+theorem psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero (P : Parameters A k)
+    (r : Fin (n - 1)) (i : Fin n → I)
+    (ha : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    (psi (P := P) r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) *
+        ((↑(P.t _ _ (A.ne_of_cartan_eq_zero ha))⁻¹ : k) • (psi r * e i)) = e i := by
+  rw [mul_smul_comm, mul_assoc, e_mul_psi_mul_e, ← mul_assoc,
+    psi_mul_self_mul_e_of_cartan_eq_zero r i (A.ne_of_cartan_eq_zero ha) ha,
+    ← Algebra.smul_def, smul_smul]
+  simp
+
+/-- The reverse composite of the disconnected-colour crossing witnesses is the
+idempotent of the swapped sequence. -/
+theorem smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero (P : Parameters A k)
+    (r : Fin (n - 1)) (i : Fin n → I)
+    (ha : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    ((↑(P.t _ _ (A.ne_of_cartan_eq_zero ha))⁻¹ : k) • (psi (P := P) r * e i)) *
+        (psi r * e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) =
+      e (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  let s := Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩
+  have hswap : (i ∘ s) ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ := by simp [s]
+  have hswap' : (i ∘ s) ⟨r + 1, by omega⟩ = i ⟨r, by omega⟩ := by simp [s]
+  have h := psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r (i ∘ s)
+    (by simpa only [hswap, hswap'] using (A.isGeneralizedCartan.zero_comm _ _).mp ha)
+  have hi : (i ∘ s) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ = i :=
+    funext fun a => by simp [s]
+  simpa only [hi, hswap, hswap', ← P.t_symm _ _ (A.ne_of_cartan_eq_zero ha) ha,
+    smul_mul_assoc, mul_smul_comm] using h
+
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
 theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
     (psi (P := P) s * psi (P := P) r * psi (P := P) s -

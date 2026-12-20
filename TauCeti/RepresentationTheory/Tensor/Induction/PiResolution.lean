@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Tensor.Induction.Resolution
+public import TauCeti.RepresentationTheory.Tensor.Pi.Prepend
 public import TauCeti.RepresentationTheory.Tensor.Pi.Resolution
 
 /-!
@@ -29,6 +30,12 @@ a subgroup `V`, the tensor-induced resolution of `A` decomposes over the double 
 `V \ G / U`, and each orbit factor is compared with the tensor-induced resolution of the
 restriction of `A` to the corresponding Mackey subgroup.
 
+Over `Fin (k + 1)`, the class of the tensor of the diagonal tensor `z ⊗ ⋯ ⊗ z` of a cocycle `z` of
+the first factor with a cocycle `y` of the remaining factors is the cup product of the norm class
+of `z` (`TauCeti.smoothTensorInducedDiagonalClass`) with the class of `y`
+(`TauCeti.gradedCohomologyClass_smoothTensorInducedPiResolutionContraction_consPairing`). Repeated,
+this writes the class of a tensor of diagonal tensors as an iterated cup product of norms.
+
 ## Main definitions
 
 * `TauCeti.smoothTensorInducedPiResolutionContraction`: the contraction of the tensor product of
@@ -38,6 +45,9 @@ restriction of `A` to the corresponding Mackey subgroup.
 
 * `TauCeti.smoothTensorInducedPiResolutionContraction_ι_apply`: its augmentation applies the
   tensor-induced augmentation in every factor.
+* `TauCeti.gradedCohomologyClass_smoothTensorInducedPiResolutionContraction_consPairing`: the class
+  of the diagonal tensor of the first factor, tensored with a cocycle of the remaining factors, is
+  the cup product of its norm class with the class of that cocycle.
 
 ## References
 
@@ -120,5 +130,76 @@ theorem smoothTensorInducedPiResolutionContraction_ι_apply
   smoothPiTensorProductContraction_ι_apply ..
 
 end Family
+
+section Prepend
+
+variable {k : ℕ} (U : Fin (k + 1) → Subgroup G) (hU : ∀ i, IsOpen (U i : Set G))
+  (s : ∀ i, (U i).LeftTransversal) [∀ i, (U i).FiniteIndex] [∀ i, CompactSpace (U i)]
+  [∀ i, Fintype (G ⧸ U i)] (A : ∀ i, SmoothDiscreteTopRep.{u, v, max v w} R (U i))
+  (hA : ∀ i (a : (A i).obj.V), a + a = 0) [∀ i, LinearOrder (G ⧸ U i)]
+
+/-- The tensor-induced resolution of the `i`-th factor, as a discrete representation of `G`. It is
+`(ofSmoothDiscrete R G).obj ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj
+(A i))`, written with the projections applied as functions so that the notation can be checked. -/
+local notation "𝓡[" i "]" => Functor.obj (ofSmoothDiscrete R G)
+  (Functor.obj (smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)) (A i))
+
+/-- **The first factor of a tensor of norm cocycles.** In the tensor product over `Fin (k + 1)` of
+tensor-induced resolutions, the class of the tensor of the diagonal tensor `z ⊗ ⋯ ⊗ z` of a
+cocycle `z` of the first factor with a cocycle `y` of the remaining factors is the cup product of
+the norm class `TauCeti.smoothTensorInducedDiagonalClass` of `z` with the class of `y`. -/
+theorem gradedCohomologyClass_smoothTensorInducedPiResolutionContraction_consPairing {n q : ℕ}
+    {z : (A 0).obj.gradedResolutionModule} (hz : z ∈ (A 0).obj.gradedResolutionPiece n)
+    (hinv : ∀ u, (A 0).obj.gradedResolutionTopRep.ρ u z = z)
+    (hdz : (A 0).obj.gradedResolutionDifferential z = 0)
+    {y : ((toSmoothDiscrete R G).obj
+      (DiscreteRep.piTensorProduct fun j : Fin k ↦ 𝓡[j.succ])).obj.V}
+    (hy : y ∈ PiTensorProduct.totalDegreePiece (Fin k)
+      (fun j ↦ smoothTensorInducedGradedResolutionPiece (U j.succ) (hU j.succ) (s j.succ)
+        (A j.succ)) q)
+    (hyinv : ∀ g, ((toSmoothDiscrete R G).obj
+      (DiscreteRep.piTensorProduct fun j : Fin k ↦ 𝓡[j.succ])).obj.ρ g y = y)
+    (hdy : (smoothPiTensorProductDifferential.{u, v, max u w, 0} (fun j : Fin k ↦ 𝓡[j.succ])
+      fun j : Fin k ↦ (ofSmoothDiscrete R G).map
+        (smoothTensorInducedGradedResolutionDifferential (U j.succ) (hU j.succ) (s j.succ)
+          (A j.succ))).hom.hom y = 0) :
+    (smoothTensorInducedPiResolutionContraction U hU s A hA).gradedCohomologyClass
+        ((smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).bil
+          (PiTensorProduct.tprod R fun _ : G ⧸ U 0 ↦ z) y)
+        (by
+          exact smoothPiTensorProductConsPairing_bil_mem_totalDegreePiece _
+            (tprod_const_mem_smoothTensorInducedGradedResolutionPiece _ _ _ _ hz) hy)
+        (fun g ↦ ((smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).equivariant g _
+          y).symm.trans <|
+            congrArg₂ (fun a b ↦ (smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).bil a b)
+              (smoothTensorInducedGradedResolutionFunctor_obj_ρ_tprod_const (U 0) (hU 0) (s 0)
+                (A 0) hinv g)
+              (hyinv g))
+        (by
+          exact smoothPiTensorProductDifferential_consPairing_eq_zero _ _
+            ((ofSmoothDiscrete_map_toLinearMap_apply R G _ _).trans
+              (smoothTensorInducedGradedResolutionDifferential_tprod_const_eq_zero (U 0) (hU 0)
+                (s 0) (A 0) hdz))
+            hdy) =
+      (smoothPiTensorProductConsPairing.{u, v, w}
+        (fun i ↦ DiscreteRep.tensorInduced (U i) (hU i) (s i)
+          ((ofSmoothDiscrete R (U i)).obj (A i)))).cup _ q
+        (smoothTensorInducedDiagonalClass (U 0) (hU 0) (s 0) (A 0) (hA 0) z hz hinv hdz)
+        ((smoothTensorInducedPiResolutionContraction (fun j : Fin k ↦ U j.succ)
+          (fun j ↦ hU j.succ) (fun j ↦ s j.succ) (fun j ↦ A j.succ)
+          (fun j ↦ hA j.succ)).gradedCohomologyClass y hy hyinv hdy) := by
+  -- A compact open subgroup makes `G` locally compact.
+  have : LocallyCompactSpace G :=
+    (isCompact_iff_compactSpace.2 (inferInstanceAs (CompactSpace (U 0)))
+      ).locallyCompactSpace_of_mem_nhds_of_group ((hU 0).mem_nhds (U 0).one_mem)
+  rw [smoothTensorInducedDiagonalClass_eq]
+  -- The first factor is contracted by the contraction of the tensor-induced resolution, whose
+  -- augmentation is the tensor-induced augmentation.
+  refine gradedCohomologyClass_smoothPiTensorProductConsPairing.{u, v, w} (hc := ?_) ..
+  exact fun v ↦ (smoothTensorInducedGradedResolutionContraction_ι_apply (U 0) (hU 0) (s 0) (A 0)
+    (hA 0) v).trans
+      (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply (U 0) (hU 0) (s 0) (A 0) v).symm
+
+end Prepend
 
 end TauCeti

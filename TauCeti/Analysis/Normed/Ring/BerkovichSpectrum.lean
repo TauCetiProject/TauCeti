@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Ring.IsBounded
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm
 public import Mathlib.Topology.ContinuousMap.Basic
+-- Supplies metrizability of the second countable spectrum of a separable ring.
+public import Mathlib.Topology.Metrizable.Urysohn
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.Analysis.Normed.Ring.Completion
 
@@ -49,6 +51,9 @@ it directly.
   `∏ₐ [0, ‖a‖]`. No completeness or nontriviality is assumed; the spectrum of a ring with
   `‖1‖ < 1`, the zero ring for instance, is empty.
 * `TauCeti.Spectrum.instT2Space`: `M(A)` is Hausdorff.
+* `TauCeti.Spectrum.isClosedEmbedding_eval_of_denseRange`: evaluation on any dense family
+  embeds `M(A)` as a closed subspace of a product of real lines. For separable `A`, the
+  spectrum is second countable and hence metrizable.
 * `TauCeti.Spectrum.comap`: a bounded ring homomorphism `f : A →+* B` induces the
   continuous map `M(B) → M(A)`, `x ↦ x ∘ f`, contravariantly functorially.
 * `TauCeti.Spectrum.completionHomeomorph`: restriction from the completion `Â` of `A`
@@ -69,6 +74,8 @@ it directly.
   Mathematical Surveys and Monographs 33, AMS, 1990, §1.2.
 * M. Temkin, *Introduction to Berkovich analytic spaces*, Definition/Exercise 2.1.2.1(i),
   Definition 2.2.2.1(i), Fact 2.2.2.3(i) and Exercise 2.2.2.4(i).
+* J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
+  *Analytic de Rham stacks of Fargues–Fontaine curves*, arXiv:2510.15196v2, Remark 3.1.6.
 -/
 
 public section
@@ -279,6 +286,17 @@ theorem uniformContinuous (x : Spectrum A) : UniformContinuous x :=
 /-- A point of the Berkovich spectrum is continuous. -/
 protected theorem continuous (x : Spectrum A) : Continuous x :=
   x.lipschitzWith_one.continuous
+
+/-- Evaluation on a dense family is a closed embedding of the spectrum. -/
+theorem isClosedEmbedding_eval_of_denseRange {ι : Type*} {u : ι → A} (hu : DenseRange u) :
+    IsClosedEmbedding (fun x : Spectrum A ↦ fun i ↦ x (u i)) :=
+  (continuous_pi fun i ↦ continuous_eval (u i)).isClosedEmbedding fun x y h ↦
+    DFunLike.coe_injective (hu.equalizer x.continuous y.continuous h)
+
+/-- The spectrum of a separable ring is second countable. -/
+instance [TopologicalSpace.SeparableSpace A] : SecondCountableTopology (Spectrum A) := by
+  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq A
+  exact (isClosedEmbedding_eval_of_denseRange hu).isEmbedding.secondCountableTopology
 
 /-- The extension by continuity of a point of `M(A)` to the completion of `A`, a point of the
 Berkovich spectrum of the completion. -/

@@ -158,6 +158,22 @@ theorem inclusion_injective : Injective (inclusion I G C) :=
 theorem ext {a b : FixedSupport I G C} (h : inclusion I G C a = inclusion I G C b) : a = b :=
   inclusion_injective h
 
+/-- Test functions supported in a finite set form a finite-dimensional space. -/
+theorem finiteDimensional (hC : C.Finite) :
+    FiniteDimensional ℂ (FixedSupport I G C) := by
+  let := hC.fintype
+  let r : FixedSupport I G C →ₗ[ℂ] C → ℂ :=
+    LinearMap.pi fun x ↦ (LinearMap.proj x.val).comp
+      ((toFunction I G).comp (inclusion I G C))
+  apply FiniteDimensional.of_injective r
+  refine (injective_iff_map_eq_zero r).2 fun a ha ↦ inclusion_injective ?_
+  rw [map_zero]
+  ext x
+  by_cases hx : x ∈ C
+  · simpa [r] using congrFun ha ⟨x, hx⟩
+  · simpa using image_eq_zero_of_notMem_tsupport (f := inclusion I G C a)
+      (fun h ↦ hx (tsupport_inclusion_subset a h))
+
 end FixedSupport
 
 variable (I G) in

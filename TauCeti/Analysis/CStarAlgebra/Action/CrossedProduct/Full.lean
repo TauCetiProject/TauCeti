@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.FullSeminorm
 public import TauCeti.Analysis.CStarAlgebra.Completion
 import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Nondegenerate
+import TauCeti.Analysis.Normed.Group.NearbyNorm
 
 /-!
 # The full crossed product of a C⋆-dynamical system
@@ -434,23 +435,18 @@ theorem norm_le_iff {x : FullCrossedProduct α μ} {c : ℝ} :
       ∀ (H : Type (max u v)) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
         (P : CovariantRepresentation α H), ‖P.integratedFull μ x‖ ≤ c := by
   refine ⟨fun h _ _ _ _ P => (NonUnitalStarAlgHom.norm_apply_le _ x).trans h, fun h => ?_⟩
-  -- Approximate `x` by `of f` within `ε`: every integrated form is then within `ε` at `f`, so the
-  -- full seminorm of `f` is at most `c + ε`.
-  refine le_of_forall_pos_lt_add fun ε hε => ?_
-  obtain ⟨f, hf⟩ := (denseRange_of (α := α) (μ := μ)).exists_dist_lt x (half_pos hε)
-  have hf' : ‖x - of α μ f‖ < ε / 2 := by rwa [← dist_eq_norm]
-  have hfc : ‖of α μ f‖ ≤ c + ε / 2 := by
+  refine denseRange_of.norm_le_of_bound (B := fun a r => ∀ (H : Type (max u v))
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+    (P : CovariantRepresentation α H), ‖P.integratedFull μ a‖ ≤ r) ?_ ?_ h
+  · -- Moving `a` to `b` moves each integrated form by at most `‖b - a‖`.
+    intro a b r ha H _ _ _ P
+    exact (NonUnitalStarAlgHom.norm_apply_le_add_norm_sub (P.integratedFull μ) a b).trans
+      (add_le_add (ha H P) le_rfl)
+  · intro f r hf
     rw [norm_of, ConvolutionAlgebra.fullSeminorm_le_iff]
     intro H _ _ _ P
     rw [← P.integratedFull_of]
-    calc ‖P.integratedFull μ (of α μ f)‖
-        ≤ ‖P.integratedFull μ x‖ + ‖P.integratedFull μ (x - of α μ f)‖ := by
-          rw [map_sub, norm_sub_rev]
-          exact norm_le_insert' _ _
-      _ ≤ c + ε / 2 :=
-          add_le_add (h H P) ((NonUnitalStarAlgHom.norm_apply_le _ _).trans hf'.le)
-  calc ‖x‖ ≤ ‖of α μ f‖ + ‖x - of α μ f‖ := norm_le_insert' x (of α μ f)
-    _ < c + ε := by linarith
+    exact hf H P
 
 /-- Two elements of the twisted convolution algebra have the same image in the full crossed
 product exactly when their integrated forms agree for every covariant representation on a

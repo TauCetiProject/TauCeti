@@ -147,7 +147,7 @@ def endpointOfProdMapFst : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N 
 theorem endpointOfProdMapFst_apply
     (p : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) :
     A.endpointOfProdMapFst p = (A p).2.2 := by
-  simp [endpointOfProdMapFst]
+  simp [endpointOfProdMapFst, -ker_fst]
 
 /-- A vector of the kernel of the `L × N`-component of `A` is sent by `A` to `(0, 0, τ p)`, where
 `τ` is the endpoint map. -/
@@ -171,7 +171,7 @@ theorem exact_inclusion_endpointOfProdMapFst :
   have h : Function.Injective (snd K N T ∘ₗ (ker (fst K N T)).subtype) := fun x y hxy ↦
     Subtype.ext (Prod.ext ((mem_ker.1 x.property).trans (mem_ker.1 y.property).symm) hxy)
   exact (exact_inclusion_kerCompToKer A _).comp_injective _
-    (h.comp (kerEquivKerIdProdMap L (fst K N T)).symm.injective) (by simp)
+    (h.comp (kerEquivKerIdProdMap L (fst K N T)).symm.injective) (by simp [-ker_fst])
 
 /-- If `A` is onto, so is its endpoint map. -/
 theorem surjective_endpointOfProdMapFst (hA : Function.Surjective A) :
@@ -198,7 +198,7 @@ theorem finrank_ker_prodMap_fst_comp {K P L N T : Type*} [DivisionRing K] [AddCo
     finrank K (ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) =
       finrank K (ker A) + finrank K T := by
   rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap L (fst K N T)).finrank_eq,
-    ker_fst, finrank_range_of_inj inr_injective]
+    ker_fst, ← range_inr, finrank_range_of_inj inr_injective]
 
 /-- If `A : P → L × N × T` is onto, `dim (ker A) = k` and `dim T = e`, the kernel of its
 `L × N`-component has dimension `k + e`. -/

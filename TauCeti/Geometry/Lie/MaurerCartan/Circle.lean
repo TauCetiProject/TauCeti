@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
@@ -30,6 +31,9 @@ gauge transformations with values in the circle, or in a central circle of a lar
 ## Main results
 
 * `ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`: `θ (dw (v)) = d(exp)_0 (λ_w (v))`.
+* `ContMDiffMap.mpullback_leftMaurerCartanForm_circle`: as forms, `w^* θ = λ_w ξ` for the
+  generator `ξ = d(exp)_0 (1)`, that is `λ_w` read in the Lie algebra through
+  `TauCeti.circleGroupLieAlgebraEquiv`.
 
 ## References
 
@@ -89,6 +93,19 @@ theorem leftMaurerCartanForm_apply_mfderiv_circle (w : C^∞⟮IM, M; 𝓡 1, Ci
   refine h₂.trans ?_
   refine ((congrArg L h₃.symm).trans h₄).trans ?_
   exact (mvfderiv_coe_mfderiv_circleExp_apply _).symm
+
+/-- **The pullback of the Maurer–Cartan form of the circle along a circle-valued map** is
+`w^* θ = λ_w ξ`: the real logarithmic derivative `λ_w` of the smooth map `w : M → U(1)`, where
+`w⁻¹ dw = i λ_w`, times the generator `ξ` of `t ↦ exp (i t)`. -/
+theorem mpullback_leftMaurerCartanForm_circle (w : C^∞⟮IM, M; 𝓡 1, Circle⟯) :
+    SmoothForm.mpullback w w.contMDiff (leftMaurerCartanForm (𝓡 1) Circle) =
+      SmoothForm.mapCoeff
+        (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
+        w.circleLogDeriv := by
+  refine SmoothBundleForm.ext_eval₁ fun y v ↦ ?_
+  simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rw [SmoothForm.mpullback_apply_one, w.leftMaurerCartanForm_apply_mfderiv_circle,
+    ContinuousLinearEquiv.coe_coe, TauCeti.circleGroupLieAlgebraEquiv_symm_apply]
 
 end ContMDiffMap
 

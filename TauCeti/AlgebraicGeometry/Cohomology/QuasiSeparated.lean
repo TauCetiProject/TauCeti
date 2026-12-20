@@ -12,6 +12,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import Mathlib.AlgebraicGeometry.Modules.Tilde
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -54,6 +56,9 @@ makes the higher direct images vanish.
   its case `g = 1`, `Scheme.Modules.exists_subsingleton_cohomologyOn_of_isCompact`;
 * `Scheme.Modules.exists_subsingleton_cohomology`: a uniform vanishing bound on a quasi-compact
   quasi-separated scheme;
+* `Scheme.Modules.exists_subsingleton_cohomology_of_isAffineHom`: the same bound works on every
+  scheme affine over a fixed quasi-compact quasi-separated scheme, with arbitrary quasi-coherent
+  coefficients;
 * `Scheme.Hom.exists_subsingleton_cohomology_of_isAffine`: the bound for the source of a
   quasi-compact quasi-separated morphism to an affine scheme;
 * `Scheme.Hom.exists_isZero_higherDirectImage`: the higher direct images along a quasi-compact
@@ -175,6 +180,18 @@ theorem exists_subsingleton_cohomology (X : Scheme.{u}) [CompactSpace X] [QuasiS
     isCompact_univ (.of_quasiSeparatedSpace _)
   exact ⟨N, fun M _ n hn ↦ have := hN M n hn
     (cohomologyOnTopIso M n).symm.addCommGroupIsoToAddEquiv.toEquiv.subsingleton⟩
+
+/-- A quasi-compact quasi-separated scheme `X` gives a single bound on quasi-coherent
+cohomology for all schemes affine over `X`. The bound applies, in particular, to every
+scalar extension of `X` over an affine base. -/
+theorem exists_subsingleton_cohomology_of_isAffineHom (X : Scheme.{u})
+    [CompactSpace X] [QuasiSeparatedSpace X] :
+    ∃ b : ℕ, ∀ {Y : Scheme.{u}} (g : Y ⟶ X) [IsAffineHom g]
+      (N : Y.Modules) [N.IsQuasicoherent] (n : ℕ), b ≤ n → Subsingleton (Cohomology N n) := by
+  obtain ⟨b, hb⟩ := exists_subsingleton_cohomology X
+  refine ⟨b, fun g _ N _ n hn ↦ ?_⟩
+  let e := (g.cohomologyPushforwardIsoOfIsAffineHom N n).addCommGroupIsoToAddEquiv
+  exact e.toEquiv.subsingleton_congr.mp (hb ((pushforward g).obj N) n hn)
 
 end AlgebraicGeometry.Scheme.Modules
 
