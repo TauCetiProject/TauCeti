@@ -12,6 +12,7 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 -- Expose `DirectedWall.image.support` privately so transported level supports compute.
 import all TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
 import TauCeti.Combinatorics.Network.Walk
+import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Uniqueness
 import TauCeti.Geometry.ScatteringDiagram.Path.Restriction.Consistency
 import TauCeti.LinearAlgebra.Determinant.Prod
@@ -111,13 +112,6 @@ private theorem isConsistent_affineMap [Finite ι] [Group G] {W : ι → Set V} 
       (fun i => (hl i).symm) r).symm
   rw [hmap p, hmap q]; exact h'.wallPathProduct_eq _ _
 
-private def castCommonPath {J : Type*} {κ : J → Type*} {W : ∀ j, κ j → Set V}
-    {u₁ v₁ u₂ v₂ : CommonWallComplement W} (hu : u₁ = u₂) (hv : v₁ = v₂)
-    (p : Quiver.Path u₁ v₁) : Quiver.Path u₂ v₂ := hu ▸ hv ▸ p
-private theorem vertices_castCommonPath {J : Type*} {κ : J → Type*} {W : ∀ j, κ j → Set V}
-    {u₁ v₁ u₂ v₂ : CommonWallComplement W} (hu : u₁ = u₂) (hv : v₁ = v₂) (p : Quiver.Path u₁ v₁) :
-    (castCommonPath hu hv p).vertices.map CommonWallComplement.val =
-      p.vertices.map CommonWallComplement.val := by subst hu hv; rfl
 private theorem commonPath_ext_vertices {J : Type*} {κ : J → Type*} {W : ∀ j, κ j → Set V}
     {u v : CommonWallComplement W} {p q : Quiver.Path u v}
     (h : p.vertices.map CommonWallComplement.val = q.vertices.map CommonWallComplement.val) :
@@ -353,10 +347,10 @@ private theorem invImagePath_imagePath_obj (z : D.Point) :
 def imagePathEquiv (x y : D.Point) :
     Quiver.Path x y ≃ Quiver.Path ((D.imagePath e E hE).obj x) ((D.imagePath e E hE).obj y) where
   toFun := (D.imagePath e E hE).mapPath
-  invFun q := castCommonPath (D.invImagePath_imagePath_obj e E hE x)
+  invFun q := Quiver.Path.cast (D.invImagePath_imagePath_obj e E hE x)
     (D.invImagePath_imagePath_obj e E hE y) ((D.invImagePath e E hE).mapPath q)
   left_inv p := commonPath_ext_vertices <| by
-    dsimp only; rw [vertices_castCommonPath, Prefunctor.vertices_mapPath,
+    dsimp only; rw [Quiver.Path.vertices_cast, Prefunctor.vertices_mapPath,
       Prefunctor.vertices_mapPath, List.map_map, List.map_map]
     exact List.map_congr_left fun u _ => by
       simp [Function.comp_def, invImagePath_obj_val, Toric.IntegralAffineEquiv.symm_toAffineEquiv]
@@ -366,7 +360,7 @@ def imagePathEquiv (x y : D.Point) :
         ((D.imagePath e E hE).mapPath r).vertices.map CommonWallComplement.val =
           (r.vertices.map CommonWallComplement.val).map e := fun r => by
       rw [Prefunctor.vertices_mapPath, List.map_map, List.map_map]; rfl
-    rw [hmap, vertices_castCommonPath, Prefunctor.vertices_mapPath, List.map_map, List.map_map]
+    rw [hmap, Quiver.Path.vertices_cast, Prefunctor.vertices_mapPath, List.map_map, List.map_map]
     exact List.map_congr_left fun u _ => by
       simp [Function.comp_def, invImagePath_obj_val, Toric.IntegralAffineEquiv.symm_toAffineEquiv]
 
