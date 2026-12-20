@@ -20,7 +20,8 @@ sign itself is bounded by one in absolute value (`Real.abs_sign_le_one`), as are
 (`Real.abs_sign_pow_le_one`), with absolute value one away from zero (`Real.abs_sign_of_ne_zero`),
 and `|r| sign r = r` (`Real.abs_mul_sign`), while `r sign r = |r|` (`Real.self_mul_sign`).
 Multiplying or dividing by a positive number does not change the sign (`Real.sign_mul_of_pos`,
-`Real.sign_div_of_pos`).
+`Real.sign_div_of_pos`), and neither does a perturbation smaller than the absolute value: every
+`x` with `|x - y| < |y|` has the sign of `y` (`Real.sign_eq_of_abs_sub_lt`).
 For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
 the number of negative ones
 (`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
@@ -78,6 +79,15 @@ theorem sign_mul_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (c * r) = sign r
 /-- Dividing by a positive number does not change the real sign. -/
 theorem sign_div_of_pos {c : ℝ} (hc : 0 < c) (r : ℝ) : sign (r / c) = sign r := by
   rw [div_eq_inv_mul, sign_mul_of_pos (inv_pos.2 hc)]
+
+/-- A real number `x` with `|x - y| < |y|` has the sign of `y`. -/
+theorem sign_eq_of_abs_sub_lt {x y : ℝ} (h : |x - y| < |y|) : sign x = sign y := by
+  rcases lt_trichotomy y 0 with hy | rfl | hy
+  · rw [abs_of_neg hy] at h
+    rw [sign_of_neg hy, sign_of_neg (by linarith [le_abs_self (x - y)])]
+  · exact absurd h (by simp)
+  · rw [abs_of_pos hy] at h
+    rw [sign_of_pos hy, sign_of_pos (by linarith [neg_abs_le (x - y)])]
 
 /-- For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
 the number of negative ones. -/

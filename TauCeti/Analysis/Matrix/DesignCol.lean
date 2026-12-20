@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -33,6 +34,16 @@ its inner products, and the span of the columns indexed by a finite set.
   `β` vanishing outside `s`.
 * `Matrix.columnSpan_le_iff`: the universal property of the column span.
 * `Matrix.finrank_columnSpan_le`: `dim (columnSpan X s) ≤ |s|`.
+* `Matrix.range_toEuclideanLin_submatrix`: the column span of `s` is the range of `X_s`, the
+  restriction of `X` to the columns in `s`.
+* `Matrix.toEuclideanLin_submatrix_apply`, `Matrix.toEuclideanLin_eq_toEuclideanLin_submatrix`:
+  the coordinates of a product with a matrix of selected rows, and `Xb = X_s b_s` for `b`
+  vanishing outside `s`.
+* `Matrix.isUnit_det_submatrix_conjTranspose_mul_self`: the Gram matrix `X_sᴴX_s` is invertible
+  when `X_s` is injective, for instance under the eigenvalue bound of
+  `Matrix.mulVec_injective_of_mul_sum_norm_sq_le`.
+* `Matrix.starProjection_columnSpan_apply`: the orthogonal projection onto the column span of `s`
+  is `X_s (X_sᴴX_s)⁻¹X_sᴴ` when `X_sᴴX_s` is invertible.
 -/
 
 public section
@@ -174,5 +185,93 @@ theorem toEuclideanLin_mem_columnSpan [Fintype ι] [DecidableEq ι] (X : Matrix 
     (β : EuclideanSpace 𝕜 ι) {s : Finset ι} (hs : ∀ j ∉ s, β j = 0) :
     toEuclideanLin X β ∈ X.columnSpan s :=
   mem_columnSpan_iff.2 ⟨β, hs, rfl⟩
+
+/-! ### The design restricted to a set of columns -/
+
+/-- The `k`-th coordinate of the product with a matrix of selected rows `f k` of `A` is the
+`f k`-th coordinate of the product with `A`. -/
+theorem toEuclideanLin_submatrix_apply {κ : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix m ι 𝕜)
+    (f : κ → m) (v : EuclideanSpace 𝕜 ι) (k : κ) :
+    toEuclideanLin (A.submatrix f id) v k = toEuclideanLin A v (f k) := by
+  simp [toLpLin_apply, mulVec, dotProduct]
+
+/-- For `b` vanishing outside `s`, `Xb = X_s b_s`, with `X_s` the restriction of `X` to the columns
+in `s` and `b_s` the restriction of `b` to `s`. -/
+theorem toEuclideanLin_eq_toEuclideanLin_submatrix [Fintype ι] [DecidableEq ι] (X : Matrix m ι 𝕜)
+    {s : Finset ι} {b : EuclideanSpace 𝕜 ι} (hb : ∀ j ∉ s, b j = 0) :
+    toEuclideanLin X b =
+      toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (WithLp.toLp 2 fun k : s ↦ b k) := by
+  ext i
+  simp only [toLpLin_apply, WithLp.ofLp_toLp, mulVec, dotProduct, submatrix_apply, id_eq]
+  rw [Finset.sum_coe_sort s fun j ↦ X i j * b j]
+  exact (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by rw [hb j hj, mul_zero]).symm
+
+/-- The range of the restriction of `X` to the columns in `s` is the column span of `s`. -/
+theorem range_toEuclideanLin_submatrix [DecidableEq ι] (X : Matrix m ι 𝕜) (s : Finset ι) :
+    LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : s → ι))) = X.columnSpan s := by
+  have h (k : s) : toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (PiLp.basisFun 2 𝕜 s k) =
+      X.designCol k := by
+    rw [PiLp.basisFun_apply, toEuclideanLin_apply_single]
+    ext i
+    simp
+  rw [LinearMap.range_eq_map, ← (PiLp.basisFun 2 𝕜 s).span_eq, Submodule.map_span, ← Set.range_comp,
+    columnSpan_def, Set.image_eq_range]
+  exact congrArg (fun g : s → EuclideanSpace 𝕜 m ↦ Submodule.span 𝕜 (Set.range g)) (funext h)
+
+/-- A matrix `A` with `c ‖v‖² ≤ a ‖Av‖²` for every `v`, where `c > 0`, is injective. For `a = 1`
+this is a lower bound on the smallest eigenvalue of `AᴴA`. -/
+theorem mulVec_injective_of_mul_sum_norm_sq_le [Fintype m] [Fintype ι] {A : Matrix m ι 𝕜}
+    {a c : ℝ} (hc : 0 < c) (h : ∀ v : ι → 𝕜, c * ∑ k, ‖v k‖ ^ 2 ≤ a * ∑ i, ‖(A *ᵥ v) i‖ ^ 2) :
+    Function.Injective A.mulVec := by
+  intro v w hvw
+  have h0 := h (v - w)
+  rw [mulVec_sub, sub_eq_zero.2 hvw] at h0
+  simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    Finset.sum_const_zero, mul_zero] at h0
+  have hsum : ∑ k, ‖(v - w) k‖ ^ 2 = 0 :=
+    le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (Finset.sum_nonneg fun k _ ↦ sq_nonneg _)
+  funext k
+  have hk := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg _).1 hsum k (Finset.mem_univ k)
+  rwa [sq_eq_zero_iff, norm_eq_zero, Pi.sub_apply, sub_eq_zero] at hk
+
+variable [Fintype m] [DecidableEq ι]
+
+open scoped ComplexOrder in
+/-- If the restriction of `X` to the columns in `s` is injective, then the Gram matrix of these
+columns, a principal submatrix of `XᴴX`, is invertible. -/
+theorem isUnit_det_submatrix_conjTranspose_mul_self {X : Matrix m ι 𝕜} {s : Finset ι}
+    (h : Function.Injective (X.submatrix id (Subtype.val : s → ι)).mulVec) :
+    IsUnit ((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι)).det := by
+  rw [submatrix_mul _ _ _ _ _ Function.bijective_id, ← conjTranspose_submatrix,
+    ← isUnit_iff_isUnit_det]
+  exact (PosDef.conjTranspose_mul_self _ h).isUnit
+
+/-- **The projection onto a column span.** If the Gram matrix `G` of the columns of `X` in `s`, a
+principal submatrix of `XᴴX`, is invertible, then the orthogonal projection of `v` onto the span
+of these columns is `X_s G⁻¹ X_sᴴ v`. -/
+theorem starProjection_columnSpan_apply {X : Matrix m ι 𝕜} {s : Finset ι}
+    (hG : IsUnit ((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι)).det)
+    (v : EuclideanSpace 𝕜 m) :
+    (X.columnSpan s).starProjection v =
+      toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (WithLp.toLp 2
+        (((Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι))⁻¹ *ᵥ
+          fun k : s ↦ (Xᴴ *ᵥ v.ofLp) k)) := by
+  classical
+  set XS := X.submatrix id (Subtype.val : s → ι) with hXS
+  set G := (Xᴴ * X).submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) with hG_def
+  have hGXS : XSᴴ * XS = G := by
+    rw [hXS, hG_def, conjTranspose_submatrix, submatrix_mul _ _ _ _ _ Function.bijective_id]
+  rw [← range_toEuclideanLin_submatrix]
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (LinearMap.mem_range_self _ _) ?_
+  rintro _ ⟨d, rfl⟩
+  rw [← LinearMap.adjoint_inner_left, ← toEuclideanLin_conjTranspose_eq_adjoint, map_sub,
+    sub_eq_zero.2, inner_zero_left]
+  -- both sides are `X_sᴴ v`, on the right because `G G⁻¹ = 1`
+  have hGG (w : s → 𝕜) : XSᴴ *ᵥ (XS *ᵥ (G⁻¹ *ᵥ w)) = w := by
+    rw [mulVec_mulVec (G⁻¹ *ᵥ w) XSᴴ XS, hGXS, mulVec_mulVec, mul_nonsing_inv _ hG, one_mulVec]
+  ext k
+  simp only [toLpLin_apply, WithLp.ofLp_toLp]
+  rw [hGG]
+  simp [mulVec, dotProduct]
 
 end Matrix

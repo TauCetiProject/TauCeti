@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Statistics.HighDimensional.Lasso.Basic
 import TauCeti.Basic.Real.Sign
-import TauCeti.Topology.Instances.Real.Sign
 
 /-!
 # Support recovery by the primal–dual witness
@@ -65,72 +64,25 @@ variable {n : ℕ} {ι : Type*} [DecidableEq ι] {X : Matrix (Fin n) ι ℝ}
   {S : Finset ι}
 
 omit [DecidableEq ι] in
-/-- The `k`-th coordinate of `X_Sᵀ r` is the `k`-th coordinate of `Xᵀ r`. -/
-private theorem toEuclideanLin_transpose_submatrix_apply (r : EuclideanSpace ℝ (Fin n))
-    (k : S) :
-    toEuclideanLin (X.submatrix id (Subtype.val : S → ι))ᵀ r k = toEuclideanLin Xᵀ r k := by
-  simp [toLpLin_apply, mulVec, dotProduct]
-
-omit [DecidableEq ι] in
-/-- The Gram matrix of the columns in `S` is the principal submatrix of `XᵀX`. -/
-private theorem submatrix_transpose_mul_self :
-    (Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι) =
-      (X.submatrix id (Subtype.val : S → ι))ᵀ * X.submatrix id (Subtype.val : S → ι) := by
-  ext k l
-  simp [Matrix.mul_apply]
-
-omit [DecidableEq ι] in
-/-- Under the quadratic-form eigenvalue bound, `X_S v = 0` only for `v = 0`. -/
-private theorem eq_zero_of_mulVec_submatrix_eq_zero {cmin : ℝ} (hcmin : 0 < cmin)
-    (hmin : ∀ v : S → ℝ, cmin * ∑ k, v k ^ 2 ≤ (n : ℝ)⁻¹ * ∑ i, (∑ k : S, X i k * v k) ^ 2)
-    {v : S → ℝ} (hv : X.submatrix id (Subtype.val : S → ι) *ᵥ v = 0) : v = 0 := by
-  have h := hmin v
-  have hv' (i : Fin n) : ∑ k : S, X i k * v k = 0 := congrFun hv i
-  simp only [hv', ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sum_const_zero,
-    mul_zero] at h
-  have hsum : ∑ k, v k ^ 2 = 0 :=
-    le_antisymm (nonpos_of_mul_nonpos_right h hcmin) (sum_nonneg fun k _ ↦ sq_nonneg _)
-  funext k
-  exact pow_eq_zero_iff two_ne_zero |>.1 <|
-    (sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg (v k)).1 hsum k (mem_univ k)
-
-/-- Under the quadratic-form eigenvalue bound, the Gram matrix of the columns in `S` is
-invertible. -/
-private theorem isUnit_det_gram {cmin : ℝ} (hcmin : 0 < cmin)
+/-- Under the quadratic-form eigenvalue bound, the design restricted to the columns in `S` is
+injective. -/
+private theorem injective_mulVec_submatrix {cmin : ℝ} (hcmin : 0 < cmin)
     (hmin : ∀ v : S → ℝ, cmin * ∑ k, v k ^ 2 ≤ (n : ℝ)⁻¹ * ∑ i, (∑ k : S, X i k * v k) ^ 2) :
-    IsUnit ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)).det := by
-  rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit, submatrix_transpose_mul_self]
-  set XS := X.submatrix id (Subtype.val : S → ι)
-  intro v w hvw
-  have hv : (XSᵀ * XS) *ᵥ (v - w) = 0 := by rw [mulVec_sub, hvw, sub_self]
-  have h0 : (XS *ᵥ (v - w)) ⬝ᵥ (XS *ᵥ (v - w)) = 0 := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, hv, zero_dotProduct]
-  exact sub_eq_zero.1
-    (eq_zero_of_mulVec_submatrix_eq_zero hcmin hmin (dotProduct_self_eq_zero.1 h0))
+    Function.Injective (X.submatrix id (Subtype.val : S → ι)).mulVec :=
+  mulVec_injective_of_mul_sum_norm_sq_le (a := (n : ℝ)⁻¹) hcmin fun v ↦ by
+    simpa only [Real.norm_eq_abs, sq_abs, mulVec, dotProduct, submatrix_apply, id_eq] using hmin v
 
-/-- If the Gram matrix of the columns in `S` is invertible, the orthogonal projection of a column
-`X_j` onto the column span of `X_S` is `X_S u_j` with `u_j = (X_SᵀX_S)⁻¹X_SᵀX_j`. -/
-private theorem starProjection_designCol
-    (hA : IsUnit ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)).det) (j : ι) :
-    (LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : S → ι)))).starProjection
-        (X.designCol j) =
-      toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) (WithLp.toLp 2
-        (((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *ᵥ
-          fun l : S ↦ ∑ i, X i l * X i j)) := by
-  set XS := X.submatrix id (Subtype.val : S → ι)
-  set u := ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *ᵥ
-    fun l : S ↦ ∑ i, X i l * X i j
-  have hAu : (XSᵀ * XS) *ᵥ u = fun l : S ↦ ∑ i, X i l * X i j := by
-    rw [← submatrix_transpose_mul_self, mulVec_mulVec, mul_nonsing_inv _ hA, one_mulVec]
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (LinearMap.mem_range_self _ _) ?_
-  rintro _ ⟨d, rfl⟩
-  rw [inner_toEuclideanLin_eq_sum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  have h1 : toEuclideanLin XSᵀ (X.designCol j) k = ∑ i, X i k * X i j := by
-    simp [XS, toLpLin_apply, mulVec, dotProduct]
-  have h2 : toEuclideanLin XSᵀ (toEuclideanLin XS (WithLp.toLp 2 u)) k = ((XSᵀ * XS) *ᵥ u) k := by
-    simp [toLpLin_apply, mulVec_mulVec]
-  rw [map_sub, PiLp.sub_apply, h1, h2, hAu, sub_self, zero_mul]
+omit [DecidableEq ι] in
+/-- The quadratic-form eigenvalue bound for a nonempty set of columns needs at least one
+observation. -/
+private theorem natCast_pos_of_mul_sum_sq_le (hS : S.Nonempty) {cmin : ℝ} (hcmin : 0 < cmin)
+    (hmin : ∀ v : S → ℝ, cmin * ∑ k, v k ^ 2 ≤ (n : ℝ)⁻¹ * ∑ i, (∑ k : S, X i k * v k) ^ 2) :
+    (0 : ℝ) < n := by
+  refine n.cast_nonneg.lt_of_ne' fun hn ↦ ?_
+  have h := hmin fun _ ↦ 1
+  simp only [one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one, hn, _root_.inv_zero,
+    zero_mul] at h
+  exact h.not_gt (mul_pos hcmin (Nat.cast_pos.2 (Fintype.card_pos_iff.2 hS.coe_sort)))
 
 /-- The dual bound off the support: if `r - ε` lies in the column span `K` of `X_S`, the Gram
 matrix of the columns in `S` is invertible, and `|⟪X_k, r⟫| ≤ c` for `k ∈ S`, then for `j ∉ S`,
@@ -142,25 +94,26 @@ private theorem abs_inner_designCol_le
     (hinc : ∑ k : S, |(((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *ᵥ
       (fun l : S ↦ ∑ i, X i l * X i j)) k| ≤ α)
     {ε r : EuclideanSpace ℝ (Fin n)}
-    (hr : r - ε ∈ LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : S → ι))))
+    (hr : r - ε ∈ X.columnSpan S)
     (hg : ∀ k : S, |⟪X.designCol k, r⟫| ≤ c) :
-    |⟪X.designCol j, r⟫| ≤ |⟪X.designCol j,
-      (LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : S → ι))))ᗮ.starProjection
-        ε⟫| + α * c := by
-  set XS := X.submatrix id (Subtype.val : S → ι)
-  set K := LinearMap.range (toEuclideanLin XS)
+    |⟪X.designCol j, r⟫| ≤ |⟪X.designCol j, (X.columnSpan S)ᗮ.starProjection ε⟫| + α * c := by
+  set K := X.columnSpan S
   set u := ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ *ᵥ
-    fun l : S ↦ ∑ i, X i l * X i j
+    (fun l : S ↦ ∑ i, X i l * X i j) with hu
   have hε : Kᗮ.starProjection r = Kᗮ.starProjection ε := by
     have h := K.starProjection_add_starProjection_orthogonal (r - ε)
     rw [K.starProjection_eq_self_iff.2 hr, add_eq_left, map_sub, sub_eq_zero] at h
     exact h
   have hspan : ⟪X.designCol j, K.starProjection r⟫ = ∑ k : S, ⟪X.designCol k, r⟫ * u k := by
-    rw [← Submodule.inner_starProjection_left_eq_right, starProjection_designCol hA j,
-      real_inner_comm, inner_toEuclideanLin_eq_sum]
-    simp only [toEuclideanLin_transpose_submatrix_apply, inner_designCol]
-    -- `u` is the local abbreviation of the coefficient vector
-    rfl
+    have hP : K.starProjection (X.designCol j) =
+        toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) (WithLp.toLp 2 u) := by
+      rw [starProjection_columnSpan_apply
+        (by simpa only [conjTranspose_eq_transpose_of_trivial] using hA), hu]
+      simp only [conjTranspose_eq_transpose_of_trivial, mulVec, dotProduct, transpose_apply,
+        designCol_apply]
+    rw [← Submodule.inner_starProjection_left_eq_right, hP, real_inner_comm,
+      inner_toEuclideanLin_eq_sum]
+    simp only [transpose_submatrix, toEuclideanLin_submatrix_apply, inner_designCol]
   rw [← K.starProjection_add_starProjection_orthogonal r, inner_add_right, hε, hspan, add_comm]
   refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
   calc |∑ k : S, ⟪X.designCol k, r⟫ * u k| ≤ ∑ k : S, c * |u k| :=
@@ -171,21 +124,12 @@ private theorem abs_inner_designCol_le
 
 variable [Fintype ι]
 
-/-- For `b` vanishing outside `S`, `Xb = X_S b_S`. -/
-private theorem toEuclideanLin_eq_submatrix {b : EuclideanSpace ℝ ι} (hb : ∀ j ∉ S, b j = 0) :
-    toEuclideanLin X b =
-      toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) (WithLp.toLp 2 fun k : S ↦ b k) := by
-  ext i
-  simp only [toLpLin_apply, WithLp.ofLp_toLp, mulVec, dotProduct, submatrix_apply, id_eq]
-  rw [Finset.sum_coe_sort S fun j ↦ X i j * b j]
-  exact (Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ by rw [hb j hj, mul_zero]).symm
-
 /-- The error bound on the support: if `β̂` and `β` vanish outside `S`, the Gram matrix of the
-columns in `S` is invertible, `n ≠ 0`, and the residual `r = ε - X(β̂ - β)` has
-`|⟪X_k, r⟫| / n ≤ λ` for `k ∈ S`, then `|β̂ⱼ - βⱼ| ≤ |(G⁻¹X_Sᵀε / n)ⱼ| + λ ∑ₖ |(G⁻¹)ⱼₖ|` with
+columns in `S` is invertible, and the residual `r = ε - X(β̂ - β)` has `|⟪X_k, r⟫| / n ≤ λ`
+for `k ∈ S`, then `|β̂ⱼ - βⱼ| ≤ |(G⁻¹X_Sᵀε / n)ⱼ| + λ ∑ₖ |(G⁻¹)ⱼₖ|` with
 `G = X_SᵀX_S / n`. -/
 private theorem abs_sub_le_of_isUnit_det_gram {βh β : EuclideanSpace ℝ ι}
-    (hβh : ∀ j ∉ S, βh j = 0) (hβ : ∀ j ∉ S, β j = 0) (hn : (n : ℝ) ≠ 0)
+    (hβh : ∀ j ∉ S, βh j = 0) (hβ : ∀ j ∉ S, β j = 0)
     (hA : IsUnit ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)).det)
     (ε : EuclideanSpace ℝ (Fin n)) {lam : ℝ}
     (hg : ∀ k : S, |⟪X.designCol k, ε - toEuclideanLin X (βh - β)⟫| / n ≤ lam) (j : S) :
@@ -194,7 +138,12 @@ private theorem abs_sub_le_of_isUnit_det_gram {βh β : EuclideanSpace ℝ ι}
           fun l : S ↦ ⟪X.designCol l, ε⟫ / n) j| +
         lam * ∑ k,
           |((n : ℝ)⁻¹ • (Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι))⁻¹ j k| := by
-  set A := (Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)
+  have hn : (n : ℝ) ≠ 0 := by
+    intro hn
+    obtain rfl : n = 0 := Nat.cast_eq_zero.1 hn
+    have : Nonempty S := ⟨j⟩
+    exact hA.ne_zero (by simp [Subsingleton.elim X 0])
+  set A := (Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι) with hA_def
   set G := (n : ℝ)⁻¹ • A
   set d : S → ℝ := fun k ↦ βh k - β k
   set e : S → ℝ := fun l ↦ ⟪X.designCol l, ε⟫ / n
@@ -204,12 +153,12 @@ private theorem abs_sub_le_of_isUnit_det_gram {βh β : EuclideanSpace ℝ ι}
     exact (isUnit_iff_ne_zero.2 (pow_ne_zero _ (inv_ne_zero hn))).mul hA
   have hfit : toEuclideanLin X (βh - β) =
       toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) (WithLp.toLp 2 d) :=
-    toEuclideanLin_eq_submatrix fun j hj ↦ by simp [hβh j hj, hβ j hj]
+    X.toEuclideanLin_eq_toEuclideanLin_submatrix fun j hj ↦ by simp [hβh j hj, hβ j hj]
   have hGd : G *ᵥ d = e - g := by
     ext k
     have hk : ⟪X.designCol k, toEuclideanLin X (βh - β)⟫ = (A *ᵥ d) k := by
-      rw [hfit, inner_designCol, ← toEuclideanLin_transpose_submatrix_apply,
-        show A = _ from submatrix_transpose_mul_self, ← mulVec_mulVec]
+      rw [hfit, inner_designCol, ← toEuclideanLin_submatrix_apply, hA_def,
+        submatrix_mul _ _ _ _ _ Function.bijective_id, ← mulVec_mulVec]
       simp [toLpLin_apply]
     simp only [G, smul_mulVec, Pi.smul_apply, smul_eq_mul, Pi.sub_apply, e, g, inner_sub_right,
       hk]
@@ -241,15 +190,12 @@ private theorem eq_of_isLassoSolution {y : EuclideanSpace ℝ (Fin n)} {lam cmin
     rw [← hfit, ((isLassoSolution_iff X y hlam.le b).1 hb j).1 hne, abs_mul, abs_of_pos hlam,
       Real.abs_sign_of_ne_zero hne, mul_one] at h
     exact lt_irrefl _ h
-  have h := toEuclideanLin_eq_submatrix (X := X) (S := S) (b := b - βh) fun j hj ↦ by
-    simp [hb0 j hj, hβh j hj]
-  rw [map_sub, hfit, sub_self] at h
-  have hd := eq_zero_of_mulVec_submatrix_eq_zero hcmin hmin (v := fun k : S ↦ b k - βh k) <| by
-    ext i
-    simpa [toLpLin_apply] using congrArg (fun v ↦ v i) h.symm
+  rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hb0,
+    X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh] at hfit
+  have hd := (injective_toEuclideanLin_iff _).2 (injective_mulVec_submatrix hcmin hmin) hfit
   ext j
   by_cases hj : j ∈ S
-  · exact sub_eq_zero.1 (congrFun hd ⟨j, hj⟩)
+  · simpa using congrArg (fun v ↦ v ⟨j, hj⟩) hd
   · rw [hb0 j hj, hβh j hj]
 
 /-- The restricted solution: a solution of the lasso for the design `X_S`, extended by zero
@@ -264,13 +210,13 @@ private theorem exists_restricted_isLassoSolution (X : Matrix (Fin n) ι ℝ) (S
   have hβh0 (j : ι) (hj : j ∉ S) : βh j = 0 := by simp [βh, hj]
   have hβhS (k : S) : βh k = βc k := by simp [βh]
   have hfit : toEuclideanLin X βh = toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) βc := by
-    rw [toEuclideanLin_eq_submatrix hβh0]
+    rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh0]
     congr 1
     ext k
     exact hβhS k
   refine ⟨βh, hβh0, fun j hj ↦ ?_⟩
   have h := (isLassoSolution_iff _ y hlam βc).1 hβc ⟨j, hj⟩
-  rw [← hfit, toEuclideanLin_transpose_submatrix_apply, ← hβhS ⟨j, hj⟩] at h
+  rw [← hfit, transpose_submatrix, toEuclideanLin_submatrix_apply, ← hβhS ⟨j, hj⟩] at h
   refine ⟨h.1, ?_⟩
   by_cases h0 : βh j = 0
   · exact h.2 h0
@@ -294,8 +240,7 @@ theorem lasso_support_recovery (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (hS :
     (hinc : ∀ j ∉ S, ∑ k : S, |(((Xᵀ * X).submatrix (Subtype.val : S → ι) Subtype.val)⁻¹ *ᵥ
       (fun l : S ↦ ∑ i, X i l * X i j)) k| ≤ α)
     (Pr : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-    (hPr : Pr = (LinearMap.range (toEuclideanLin
-      (X.submatrix id (Subtype.val : S → ι))))ᗮ.starProjection)
+    (hPr : Pr = (X.columnSpan S)ᗮ.starProjection)
     (hlam : ∀ j ∉ S, 2 / (1 - α) * (|⟪designCol X j, Pr ε⟫| / n) ≤ lam) (hlam0 : 0 < lam) :
     let G : Matrix S S ℝ := (n : ℝ)⁻¹ • (Xᵀ * X).submatrix Subtype.val Subtype.val
     let B : ℝ := Finset.univ.sup' (Finset.univ_nonempty_iff.2 hS.coe_sort)
@@ -306,15 +251,11 @@ theorem lasso_support_recovery (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (hS :
       (∀ j ∈ S, B < |β j| → Real.sign (βh j) = Real.sign (β j)) := by
   intro G B
   subst hPr
-  have hn : (n : ℝ) ≠ 0 := by
-    intro hn0
-    have h := hmin fun _ ↦ 1
-    simp only [one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one, hn0, _root_.inv_zero,
-      zero_mul] at h
-    exact h.not_gt (mul_pos hcmin (Nat.cast_pos.2 (Fintype.card_pos_iff.2 hS.coe_sort)))
-  have hn0 : (0 : ℝ) < n := lt_of_le_of_ne n.cast_nonneg (Ne.symm hn)
+  have hn0 : (0 : ℝ) < n := natCast_pos_of_mul_sum_sq_le hS hcmin hmin
   have hnl : 0 < n * lam := mul_pos hn0 hlam0
-  have hA := isUnit_det_gram hcmin hmin
+  have hA : IsUnit ((Xᵀ * X).submatrix (Subtype.val : S → ι) (Subtype.val : S → ι)).det := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      isUnit_det_submatrix_conjTranspose_mul_self (injective_mulVec_submatrix hcmin hmin)
   obtain ⟨βh, hβh0, hkkt⟩ := exists_restricted_isLassoSolution X S (toEuclideanLin X β + ε)
     hlam0.le
   set r := toEuclideanLin X β + ε - toEuclideanLin X βh
@@ -324,9 +265,8 @@ theorem lasso_support_recovery (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (hS :
   have hr : r - ε = toEuclideanLin X (β - βh) := by
     simp only [r, map_sub]
     abel
-  have hrS : r - ε ∈ LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : S → ι))) := by
-    rw [hr, toEuclideanLin_eq_submatrix fun j hj ↦ by simp [hβ j hj, hβh0 j hj]]
-    exact LinearMap.mem_range_self _ _
+  have hrS : r - ε ∈ X.columnSpan S :=
+    hr ▸ X.toEuclideanLin_mem_columnSpan _ fun j hj ↦ by simp [hβ j hj, hβh0 j hj]
   have hoff (j : ι) (hj : j ∉ S) : |toEuclideanLin Xᵀ r j / n| < lam := by
     have h := abs_inner_designCol_le hA hnl.le (hinc j hj) hrS hg
     have hl := hlam j hj
@@ -339,7 +279,8 @@ theorem lasso_support_recovery (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (hS :
       · exact ⟨(hkkt j hj).1, fun _ ↦ (hkkt j hj).2⟩
       · exact ⟨fun hne ↦ absurd (hβh0 j hj) hne, fun _ ↦ (hoff j hj).le⟩
   have herr (j : ι) (hj : j ∈ S) : |βh j - β j| ≤ B := by
-    refine (abs_sub_le_of_isUnit_det_gram hβh0 hβ hn hA ε (lam := lam) (fun k ↦ ?_) ⟨j, hj⟩).trans
+    refine (abs_sub_le_of_isUnit_det_gram hβh0 hβ hA ε (lam := lam) (fun k ↦ ?_)
+      ⟨j, hj⟩).trans
       (Finset.le_sup' (f := fun j : S ↦ |(G⁻¹ *ᵥ fun l : S ↦ ⟪X.designCol l, ε⟫ / n) j| +
         lam * ∑ k, |G⁻¹ j k|) (mem_univ (⟨j, hj⟩ : S)))
     have hεr : ε - toEuclideanLin X (βh - β) = r := by
