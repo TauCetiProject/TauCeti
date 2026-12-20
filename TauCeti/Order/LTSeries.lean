@@ -26,7 +26,7 @@ terms of homological perturbation along a triangular perturbation, are computed.
 * `RelSeries.take_apply`: evaluating `p.take i` at index `k` gives `p k`.
 * `RelSeries.drop_apply`: evaluating `p.drop i` at index `k` gives `p (i + k)`.
 * `RelSeries.apply_eq_of_eq`: equal series agree at every common index.
-* `RelSeries.finite_covBy`: a finite preorder has finitely many saturated chains.
+* `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
 -/
 
@@ -71,7 +71,7 @@ theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.len
 
 /-- A finite preorder has only finitely many saturated chains: forgetting that the steps
 are covers embeds them into the finite type `LTSeries α`. -/
-theorem finite_covBy {α : Type*} [Preorder α] [Finite α] :
+instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
     Finite (RelSeries {(a, b) : α × α | a ⋖ b}) := by
   classical
   have := Fintype.ofFinite α

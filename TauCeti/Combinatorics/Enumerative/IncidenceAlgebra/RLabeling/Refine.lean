@@ -973,7 +973,6 @@ private theorem card_image_descentSet_subset_eq_sum_numChainsWithDescents [Finit
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} : Set _) =
       ∑ U ∈ T.powerset, numChainsWithDescents P lab U := by
   classical
-  have := RelSeries.finite_covBy (α := P)
   have : Fintype (RelSeries {(a, b) : P × P | a ⋖ b}) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [card_eq_sum_card_fiberwise
