@@ -47,74 +47,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
-/-- The normalized comparison followed by the inverse mate of the dual comparison. -/
-noncomputable def traceBalancedFourthDualIso (X : C) [Simple X] :
-    X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
-  normalizedDoubleDualIso k X ≪≫
-    (normalizedDoubleDualIso k (Xᘁ : C)).symm.rightAdjointMate
-
-/-- The forward fourth-dual comparison is a composite of two normalized comparisons. -/
-@[simp] theorem traceBalancedFourthDualIso_hom (X : C) [Simple X] :
-    (traceBalancedFourthDualIso k X).hom =
-      (normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k (Xᘁ : C)).invᘁ := by
-  simp [traceBalancedFourthDualIso, Iso.rightAdjointMate_hom]
-
-/-- The inverse fourth-dual comparison is the opposite composite of their inverses. -/
-@[simp] theorem traceBalancedFourthDualIso_inv (X : C) [Simple X] :
-    (traceBalancedFourthDualIso k X).inv =
-      (normalizedDoubleDualIso k (Xᘁ : C)).homᘁ ≫ (normalizedDoubleDualIso k X).inv := by
-  simp [traceBalancedFourthDualIso, Iso.rightAdjointMate_inv]
-
-/-- The fourth-dual comparison divides the square of the normalized comparison by its trace. -/
-theorem traceBalancedFourthDualIso_hom_of_trace (X : C) [Simple X] (γ : k)
-    (hγ : doubleDualTrace (normalizedDoubleDualIso k X).hom = γ • 𝟙 (𝟙_ C)) :
-    (traceBalancedFourthDualIso k X).hom =
-      γ⁻¹ • ((normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k X).homᘁᘁ) := by
-  rw [traceBalancedFourthDualIso_hom,
-    normalizedDoubleDualIso_rightDual_inv_of_trace k X _ γ hγ,
-    rightAdjointMate_smul, Linear.comp_smul]
-
-/-- The inverse fourth-dual comparison multiplies the inverse square by the trace. -/
-theorem traceBalancedFourthDualIso_inv_of_trace (X : C) [Simple X] (γ : k)
-    (hγ : doubleDualTrace (normalizedDoubleDualIso k X).hom = γ • 𝟙 (𝟙_ C)) :
-    (traceBalancedFourthDualIso k X).inv =
-      γ • ((normalizedDoubleDualIso k X).invᘁᘁ ≫ (normalizedDoubleDualIso k X).inv) := by
-  rw [traceBalancedFourthDualIso_inv,
-    normalizedDoubleDualIso_rightDual_hom_of_trace k X _ γ hγ,
-    rightAdjointMate_smul, Linear.smul_comp]
-
-/-- Transporting the double dual of any comparison back along the fourth-dual inverse
-balances its trace with the trace of its right adjoint mate. -/
-theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualIso_inv
-    (X : C) [Simple X] (f : X ⟶ (Xᘁ : C)ᘁ) :
-    doubleDualTrace ((fᘁᘁ ≫ (traceBalancedFourthDualIso k X).inv)ᘁ) =
-      doubleDualTrace f := by
-  let a := normalizedDoubleDualIso k X
-  obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
-  obtain ⟨r, hf⟩ := exists_eq_smul_hom_of_simple k a f
-  rw [hf, traceBalancedFourthDualIso_inv_of_trace k X γ hγ.symm]
-  simp [rightAdjointMate_smul, ← Category.assoc, ← comp_rightAdjointMate,
-    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv, hγ.symm, a,
-    smul_smul, mul_comm]
-
-/-- The trace equation for all comparisons determines the fourth-dual isomorphism uniquely. -/
-theorem eq_traceBalancedFourthDualIso (X : C) [Simple X]
-    (e : X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ)
-    (he : ∀ f : X ⟶ (Xᘁ : C)ᘁ,
-      doubleDualTrace ((fᘁᘁ ≫ e.inv)ᘁ) = doubleDualTrace f) :
-    e = traceBalancedFourthDualIso k X := by
-  let b := traceBalancedFourthDualIso k X
-  obtain ⟨s, hinv⟩ := exists_eq_smul_inv_of_simple k b e.inv
-  have h := he (normalizedDoubleDualIso k X).hom
-  have hb : doubleDualTrace (((normalizedDoubleDualIso k X).homᘁᘁ ≫ b.inv)ᘁ) =
-      doubleDualTrace (normalizedDoubleDualIso k X).hom :=
-    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualIso_inv k X _
-  rw [hinv, Linear.comp_smul, rightAdjointMate_smul, doubleDualTrace_smul, hb] at h
-  have htrace : doubleDualTrace (normalizedDoubleDualIso k X).hom ≠ 0 :=
-    (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k _)
-  rw [smul_left_injective k htrace (h.trans (one_smul k _).symm), one_smul] at hinv
-  exact Iso.ext ((Iso.inv_eq_inv _ _).mp hinv)
-
 /-- The trace-balanced comparisons arise from a natural isomorphism on the whole category. -/
 noncomputable def traceBalancedFourthDualNatIso :
     𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C :=
@@ -126,36 +58,74 @@ theorem traceBalancedFourthDualNatIso_def :
       fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k) := by
   rw [traceBalancedFourthDualNatIso]
 
-/-- On every simple object the natural comparison is the trace-balanced comparison. -/
-theorem traceBalancedFourthDualNatIso_app_simple (X : C) [Simple X] :
-    (traceBalancedFourthDualNatIso k (C := C)).app X = traceBalancedFourthDualIso k X := by
-  apply Iso.ext
-  simp only [Iso.app_hom, traceBalancedFourthDualNatIso_def,
-    fourthDualNatIsoOfDoubleDual_hom_app,
-    normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualNatIso_inv_app_simple,
-    traceBalancedFourthDualIso_hom]
-  -- The remaining equality identifies functor-composite objects with the fourth right dual.
-  rfl
-
-/-- The forward natural component on a simple object is the trace-balanced comparison. -/
+/-- The forward fourth-dual comparison is a composite of two normalized comparisons. -/
 @[simp] theorem traceBalancedFourthDualNatIso_hom_app_simple (X : C) [Simple X] :
     (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
-      (traceBalancedFourthDualIso k X).hom :=
-  congrArg Iso.hom (traceBalancedFourthDualNatIso_app_simple k X)
+      (normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k (Xᘁ : C)).invᘁ := by
+  simp only [traceBalancedFourthDualNatIso_def, fourthDualNatIsoOfDoubleDual_hom_app,
+    normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualNatIso_inv_app_simple]
+  -- Composite functor objects identify definitionally with iterated right duals.
+  rfl
 
-/-- The inverse natural component on a simple object is the trace-balanced inverse. -/
+/-- The inverse fourth-dual comparison is the opposite composite of their inverses. -/
 @[simp] theorem traceBalancedFourthDualNatIso_inv_app_simple (X : C) [Simple X] :
     (traceBalancedFourthDualNatIso k (C := C)).inv.app X =
-      (traceBalancedFourthDualIso k X).inv :=
-  congrArg Iso.inv (traceBalancedFourthDualNatIso_app_simple k X)
+      (normalizedDoubleDualIso k (Xᘁ : C)).homᘁ ≫ (normalizedDoubleDualIso k X).inv := by
+  simp only [traceBalancedFourthDualNatIso_def, fourthDualNatIsoOfDoubleDual_inv_app,
+    normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualNatIso_inv_app_simple]
+  -- Composite functor objects identify definitionally with iterated right duals.
+  rfl
 
-/-- The natural fourth-dual comparison satisfies the trace equation on every simple object. -/
-private theorem simple_fourthDual_trace
+/-- The fourth-dual comparison divides the square of the normalized comparison by its trace. -/
+theorem traceBalancedFourthDualNatIso_hom_app_of_trace (X : C) [Simple X] (γ : k)
+    (hγ : doubleDualTrace (normalizedDoubleDualIso k X).hom = γ • 𝟙 (𝟙_ C)) :
+    (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
+      γ⁻¹ • ((normalizedDoubleDualIso k X).hom ≫ (normalizedDoubleDualIso k X).homᘁᘁ) := by
+  rw [traceBalancedFourthDualNatIso_hom_app_simple,
+    normalizedDoubleDualIso_rightDual_inv_of_trace k X _ γ hγ,
+    rightAdjointMate_smul, Linear.comp_smul]
+
+/-- The inverse fourth-dual comparison multiplies the inverse square by the trace. -/
+theorem traceBalancedFourthDualNatIso_inv_app_of_trace (X : C) [Simple X] (γ : k)
+    (hγ : doubleDualTrace (normalizedDoubleDualIso k X).hom = γ • 𝟙 (𝟙_ C)) :
+    (traceBalancedFourthDualNatIso k (C := C)).inv.app X =
+      γ • ((normalizedDoubleDualIso k X).invᘁᘁ ≫ (normalizedDoubleDualIso k X).inv) := by
+  rw [traceBalancedFourthDualNatIso_inv_app_simple,
+    normalizedDoubleDualIso_rightDual_hom_of_trace k X _ γ hγ,
+    rightAdjointMate_smul, Linear.smul_comp]
+
+/-- Transporting the double dual of any comparison back along the fourth-dual inverse
+balances its trace with the trace of its right adjoint mate. -/
+theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple
     (X : C) [Simple X] (f : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace ((fᘁᘁ ≫ (traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ) =
       doubleDualTrace f := by
-  rw [traceBalancedFourthDualNatIso_inv_app_simple]
-  exact doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualIso_inv k X f
+  let a := normalizedDoubleDualIso k X
+  obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
+  obtain ⟨r, hf⟩ := exists_eq_smul_hom_of_simple k a f
+  rw [hf, traceBalancedFourthDualNatIso_inv_app_of_trace k X γ hγ.symm]
+  simp [rightAdjointMate_smul, ← Category.assoc, ← comp_rightAdjointMate,
+    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv, hγ.symm, a,
+    smul_smul, mul_comm]
+
+/-- The trace equation for all comparisons determines the fourth-dual isomorphism uniquely. -/
+theorem eq_traceBalancedFourthDualNatIso_app (X : C) [Simple X]
+    (e : X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ)
+    (he : ∀ f : X ⟶ (Xᘁ : C)ᘁ,
+      doubleDualTrace ((fᘁᘁ ≫ e.inv)ᘁ) = doubleDualTrace f) :
+    e = (traceBalancedFourthDualNatIso k (C := C)).app X := by
+  let b : X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
+    (traceBalancedFourthDualNatIso k (C := C)).app X
+  obtain ⟨s, hinv⟩ := exists_eq_smul_inv_of_simple k b e.inv
+  have h := he (normalizedDoubleDualIso k X).hom
+  have hb : doubleDualTrace (((normalizedDoubleDualIso k X).homᘁᘁ ≫ b.inv)ᘁ) =
+      doubleDualTrace (normalizedDoubleDualIso k X).hom :=
+    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple k X _
+  rw [hinv, Linear.comp_smul, rightAdjointMate_smul, doubleDualTrace_smul, hb] at h
+  have htrace : doubleDualTrace (normalizedDoubleDualIso k X).hom ≠ 0 :=
+    (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k _)
+  rw [smul_left_injective k htrace (h.trans (one_smul k _).symm), one_smul] at hinv
+  exact Iso.ext ((Iso.inv_eq_inv _ _).mp hinv)
 
 private theorem fourthDual_trace_of_projection {X S : C} [Simple S]
     (p : X ⟶ S) (s : S ⟶ X) (f : X ⟶ (Xᘁ : C)ᘁ) :
@@ -186,7 +156,7 @@ private theorem fourthDual_trace_of_projection {X S : C} [Simple S]
       simpa only [comp_rightAdjointMate, Category.assoc] using
         (doubleDualTrace_comm (rightAdjointMate p)
           (rightAdjointMate (sᘁᘁ ≫ b))).symm
-    _ = doubleDualTrace (s ≫ f ≫ pᘁᘁ) := simple_fourthDual_trace k S _
+    _ = doubleDualTrace (s ≫ f ≫ pᘁᘁ) := doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app_simple k S _
     _ = doubleDualTrace (p ≫ s ≫ f) :=
       by simpa only [Category.assoc] using (doubleDualTrace_comm p (s ≫ f)).symm
 
@@ -223,18 +193,17 @@ theorem eq_traceBalancedFourthDualNatIso
   let S := SimpleClasses.classOf X
   let e := SimpleClasses.classOfReprIso X
   have hS : a.hom.app S.repr = (traceBalancedFourthDualNatIso k).hom.app S.repr := by
-    rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
-    exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
+    exact congrArg Iso.hom (eq_traceBalancedFourthDualNatIso_app k S.repr (a.app S.repr) (ha S))
   apply (cancel_epi ((𝟭 C).map e.hom)).1
   rw [a.hom.naturality, hS, ← (traceBalancedFourthDualNatIso k).hom.naturality]
 
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
-theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
+theorem traceBalancedFourthDualNatIso_hom_app_of_comparison_trace (X : C) [Simple X]
     (a : X ≅ (Xᘁ : C)ᘁ) (γ δ : k)
     (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C))
     (hδ : doubleDualTrace (rightAdjointMate a.inv) = δ • 𝟙 (𝟙_ C)) :
-    γ • (traceBalancedFourthDualIso k X).hom =
+    γ • (traceBalancedFourthDualNatIso k (C := C)).hom.app X =
       δ • (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
   let b := normalizedDoubleDualIso k X
   obtain ⟨r, hhom⟩ := exists_eq_smul_hom_of_simple k b a.hom
@@ -259,7 +228,13 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
     change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
     rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
     simp [b]
-  rw [hγ', hδ', traceBalancedFourthDualIso_hom_of_trace k X β hβ.symm, hhom]
+  let c : X ⟶ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
+    (traceBalancedFourthDualNatIso k (C := C)).hom.app X
+  -- Use concrete fourth-dual carriers for the scalar composition laws.
+  change γ • c = δ • (a.hom ≫ a.homᘁᘁ)
+  have hc : c = β⁻¹ • (b.hom ≫ b.homᘁᘁ) :=
+    traceBalancedFourthDualNatIso_hom_app_of_trace k X β hβ.symm
+  rw [hγ', hδ', hc, hhom]
   simp only [rightAdjointMate_smul, Linear.smul_comp, Linear.comp_smul, smul_smul]
   congr 1
   calc
@@ -277,24 +252,15 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
         (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
   obtain ⟨γ, hγ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace a.hom)
   obtain ⟨δ, hδ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace (rightAdjointMate a.inv))
-  have h := traceBalancedFourthDualIso_hom_of_comparison_trace k X a γ δ hγ.symm hδ.symm
-  rw [traceBalancedFourthDualNatIso_hom_app_simple]
-  -- The natural component has a functor-composite codomain, whereas the trace formula
-  -- uses an iterated right dual. Give the scaled equation that concrete codomain first.
-  have hscaled :
-      (λ_ X).inv ≫ (doubleDualTrace a.hom ▷ X) ≫ (λ_ X).hom ≫
-          (traceBalancedFourthDualIso k X).hom =
-        (λ_ X).inv ≫ (doubleDualTrace (rightAdjointMate a.inv) ▷ X) ≫ (λ_ X).hom ≫
-          (a.hom ≫ rightAdjointMate (rightAdjointMate a.hom)) := by
-    simpa [hγ.symm, hδ.symm, Linear.comp_smul, Linear.smul_comp] using h
-  exact hscaled
+  have h := traceBalancedFourthDualNatIso_hom_app_of_comparison_trace k X a γ δ hγ.symm hδ.symm
+  simpa [hγ.symm, hδ.symm, Linear.comp_smul, Linear.smul_comp] using h
 
 /-- At the unit, the trace-balanced comparison is the fourth-dual unit isomorphism. -/
-@[simp] theorem traceBalancedFourthDualIso_unit :
-    traceBalancedFourthDualIso k (𝟙_ C) =
+@[simp] theorem traceBalancedFourthDualNatIso_app_unit :
+    (traceBalancedFourthDualNatIso k (C := C)).app (𝟙_ C) =
       Functor.Monoidal.εIso (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
   symm
-  apply eq_traceBalancedFourthDualIso k (𝟙_ C)
+  apply eq_traceBalancedFourthDualNatIso_app k (𝟙_ C)
   intro f
   let : HasRightDual (𝟙_ C) := RightRigidCategory.rightDual (𝟙_ C)
   let e : 𝟙_ C ⟶ ((𝟙_ C)ᘁ : C)ᘁ := ε (doubleRightDualFunctor C)
@@ -328,7 +294,7 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
 theorem traceBalancedFourthDualNatIso_hom_app_unit :
     (traceBalancedFourthDualNatIso k (C := C)).hom.app (𝟙_ C) =
       ε (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
-  rw [traceBalancedFourthDualNatIso_hom_app_simple, traceBalancedFourthDualIso_unit,
+  rw [← Iso.app_hom, traceBalancedFourthDualNatIso_app_unit,
     Functor.Monoidal.εIso_hom]
 
 /-- The inverse trace equation determines the fourth-dual inverse component on every

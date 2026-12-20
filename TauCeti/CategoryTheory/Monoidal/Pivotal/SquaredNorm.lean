@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -405,6 +406,16 @@ squared norm of a simple object with finite-dimensional endomorphisms is nonzero
 theorem squaredNorm_ne_zero [RigidCategory C] (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a ≠ 0 :=
   (isIso_iff_ne_zero _).mp (isIso_squaredNorm k a)
 
+/-- The trace scalar of an isomorphism out of a simple object is nonzero. -/
+theorem doubleDualTrace_scalar_ne_zero (X : C) [Simple X] [RightRigidCategory C]
+    [FiniteDimensional k (X ⟶ X)]
+    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
+    γ ≠ 0 := by
+  intro h
+  have hiso := isIso_doubleDualTrace k a.hom
+  rw [h, zero_smul] at hγ
+  exact (isIso_iff_ne_zero _).mp hiso hγ
+
 end Simple
 
 section Normalized
@@ -505,6 +516,79 @@ theorem coevaluation_comp_normalizedExactPairing_evaluation (X : C) [Simple X]
   rw [normalizedExactPairing_evaluation, squaredNorm_def,
     doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv, Category.comp_id,
     doubleDualTrace_def]
+
+include k in
+omit [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+  [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)] in
+/-- Every double-dual comparison on a simple right dual has the same squared norm as
+any comparison on the original simple object. -/
+theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
+    [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
+    squaredNorm b = squaredNorm a := by
+  calc
+    squaredNorm b = squaredNorm a.symm.rightAdjointMate :=
+      squaredNorm_congr k (bijective_algebraMap_end_of_simple k (Xᘁ : C)).2 _ _
+    _ = squaredNorm a := squaredNorm_rightAdjointMate_symm a
+
+/-- Normalized comparisons on a simple object and its right dual have the same squared norm. -/
+@[simp] theorem squaredNorm_normalizedDoubleDualIso_rightDual (X : C) [Simple X]
+    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))] :
+    squaredNorm (normalizedDoubleDualIso k (Xᘁ : C)) =
+      squaredNorm (normalizedDoubleDualIso k X) :=
+  squaredNorm_rightDual_comparison k X _ _
+
+/-- The forward traces of normalized comparisons agree on a simple object and its right dual. -/
+@[simp] theorem doubleDualTrace_normalizedDoubleDualIso_rightDual (X : C) [Simple X]
+    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))] :
+    doubleDualTrace (normalizedDoubleDualIso k (Xᘁ : C)).hom =
+      doubleDualTrace (normalizedDoubleDualIso k X).hom := by
+  have h := squaredNorm_normalizedDoubleDualIso_rightDual k X
+  rw [squaredNorm_def, squaredNorm_def,
+    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv,
+    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv,
+    Category.comp_id, Category.comp_id] at h
+  exact h
+
+/-- The trace scalar of a comparison rescales its inverse mate to the normalized comparison
+on the right dual. -/
+theorem normalizedDoubleDualIso_rightDual_hom_of_trace (X : C) [Simple X]
+    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
+    (normalizedDoubleDualIso k (Xᘁ : C)).hom = γ • a.invᘁ := by
+  have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
+  let b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ :=
+    { hom := γ • a.invᘁ
+      inv := γ⁻¹ • a.homᘁ
+      hom_inv_id := by
+        simp [← comp_rightAdjointMate, smul_smul, hγ0]
+      inv_hom_id := by
+        simp [← comp_rightAdjointMate, smul_smul, hγ0] }
+  have hb : b = normalizedDoubleDualIso k (Xᘁ : C) := by
+    apply eq_normalizedDoubleDualIso k
+    -- The local isomorphism has explicitly chosen scalar-rescaled inverse data.
+    change doubleDualTrace ((γ⁻¹ • a.homᘁ)ᘁ) = _
+    simp [rightAdjointMate_smul, doubleDualTrace_rightAdjointMate_rightAdjointMate, hγ,
+      smul_smul, hγ0]
+  exact (congrArg Iso.hom hb).symm
+
+/-- The inverse normalized comparison on the right dual has the reciprocal trace scalar. -/
+theorem normalizedDoubleDualIso_rightDual_inv_of_trace (X : C) [Simple X]
+    [FiniteDimensional k (X ⟶ X)] [FiniteDimensional k ((Xᘁ : C) ⟶ (Xᘁ : C))]
+    (a : X ≅ (Xᘁ : C)ᘁ) (γ : k) (hγ : doubleDualTrace a.hom = γ • 𝟙 (𝟙_ C)) :
+    (normalizedDoubleDualIso k (Xᘁ : C)).inv = γ⁻¹ • a.homᘁ := by
+  have hγ0 := doubleDualTrace_scalar_ne_zero k X a γ hγ
+  apply (cancel_mono (normalizedDoubleDualIso k (Xᘁ : C)).hom).1
+  rw [Iso.inv_hom_id, normalizedDoubleDualIso_rightDual_hom_of_trace k X a γ hγ]
+  simp [← comp_rightAdjointMate, smul_smul, hγ0]
+
+/-- At the unit, the normalized comparison is the double-dual unit isomorphism. -/
+@[simp] theorem normalizedDoubleDualIso_unit :
+    normalizedDoubleDualIso k (𝟙_ C) = Functor.Monoidal.εIso (doubleRightDualFunctor C) := by
+  symm
+  apply eq_normalizedDoubleDualIso k
+  simpa only [Functor.Monoidal.εIso_inv] using
+    doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η (C := C)
 
 end Normalized
 
