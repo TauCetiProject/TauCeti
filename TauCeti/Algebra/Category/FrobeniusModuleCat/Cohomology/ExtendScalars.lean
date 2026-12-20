@@ -42,7 +42,7 @@ theorem extendScalars_frobeniusSubOne_one_tmul (m : M.carrier) :
     ((extendScalars f h).obj M).frobeniusSubOne ((1 : S) ⊗ₜ[R,f] m) =
       (1 : S) ⊗ₜ[R,f] M.frobeniusSubOne m := by
   let _ := f.toAlgebra
-  rw [frobeniusSubOne_apply, frobeniusSubOne_apply, extendScalars_frobenius_one_tmul]
+  erw [frobeniusSubOne_apply, frobeniusSubOne_apply, extendScalars_frobenius_one_tmul]
   exact (TensorProduct.tmul_sub (R := R) (1 : S) (M.frobenius m) m).symm
 
 /-- Injectivity descends when the canonical map to scalar extension is injective. -/
@@ -54,7 +54,9 @@ theorem frobeniusSubOne_injective_of_extendScalars [Algebra R S] [FaithfulSMul R
   intro x y hxy
   apply ModuleCat.extendScalars_one_tmul_injective (S := S) N.carrier
   apply hi
-  rw [extendScalars_frobeniusSubOne_one_tmul, extendScalars_frobeniusSubOne_one_tmul, hxy]
+  exact (extendScalars_frobeniusSubOne_one_tmul _ he N x).trans <|
+    (congrArg (fun m ↦ (1 : S) ⊗ₜ[R,algebraMap R S] m) hxy).trans
+      (extendScalars_frobeniusSubOne_one_tmul _ he N y).symm
 
 end BaseChange
 
@@ -69,7 +71,8 @@ theorem extendScalarsRingEquivCarrier_frobeniusSubOne (m : M.carrier) :
       ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne
         (ModuleCat.extendScalarsRingEquivCarrier e M.carrier m) := by
   rw [ModuleCat.extendScalarsRingEquivCarrier_apply,
-    ModuleCat.extendScalarsRingEquivCarrier_apply, extendScalars_frobeniusSubOne_one_tmul]
+    ModuleCat.extendScalarsRingEquivCarrier_apply]
+  exact (extendScalars_frobeniusSubOne_one_tmul _ h M m).symm
 
 /-- Scalar extension along an intertwining ring isomorphism preserves and reflects injectivity of
 `frobeniusSubOne`. -/

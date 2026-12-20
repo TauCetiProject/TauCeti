@@ -16,8 +16,9 @@ import TauCeti.RepresentationTheory.Invariants
 # Galois descent of difference cohomology
 
 Let `M` be an invertible difference module over `(L, τ)` with Galois descent data
-`D : GaloisDescentData G K M` relative to a ring extension `K → L` and a compatible automorphism
-`σ` of `K`. The group `G` acts on the kernel and cokernel of `M.frobeniusSubOne` linearly over the
+`D : GaloisDescentData G K (MulEquiv.refl G) M` relative to a ring extension `K → L`
+and a compatible automorphism `σ` of `K`. The group acts on the kernel and cokernel of
+`M.frobeniusSubOne` linearly over the
 fixed subring `K^{σ = 1}` (`kerRep`, `cokerRep`).
 
 * The kernel of `(D.descend h).frobeniusSubOne` identifies with `(D.kerRep h).invariants`
@@ -26,7 +27,8 @@ fixed subring `K^{σ = 1}` (`kerRep`, `cokerRep`).
   cokernel of `(D.descend h).frobeniusSubOne` with `(D.cokerRep h).invariants`
   (`cokerDescendEquiv`).
 * Injectivity of `frobeniusSubOne` descends along any Galois descent data and along scalar
-  extension to any field extension with compatible automorphisms; when `G` is finite and `#G` is invertible in
+  extension to any field extension with compatible automorphisms;
+  when `G` is finite and `#G` is invertible in
   `K^{σ = 1}`, surjectivity and bijectivity descend as well, and `kerExtendScalarsEquiv` and
   `cokerExtendScalarsEquiv` identify the kernel and cokernel of `M.frobeniusSubOne` with the
   `G`-invariants upstairs.
@@ -42,72 +44,6 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-section RingEquiv
-
-variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
-  (e : R ≃+* S) (h : (e : R →+* S).comp σ = τ.comp (e : R →+* S)) (M : FrobeniusModuleCat σ)
-
-/-- `extendScalarsRingEquivCarrier` intertwines `frobeniusSubOne`. -/
-theorem extendScalarsRingEquivCarrier_frobeniusSubOne (m : M.carrier) :
-    ModuleCat.extendScalarsRingEquivCarrier e M.carrier (M.frobeniusSubOne m) =
-      ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne
-        (ModuleCat.extendScalarsRingEquivCarrier e M.carrier m) := by
-  let _ := (e : R →+* S).toAlgebra
-  let tm : ((extendScalars (e : R →+* S) h).obj M).carrier := (1 : S) ⊗ₜ[R,(e : R →+* S)] m
-  have h1 : M.frobeniusSubOne m = M.frobenius m - m := frobeniusSubOne_apply M m
-  have h2 : ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne tm =
-      ((extendScalars (e : R →+* S) h).obj M).frobenius tm - tm :=
-    frobeniusSubOne_apply ((extendScalars (e : R →+* S) h).obj M) tm
-  rw [ModuleCat.extendScalarsRingEquivCarrier_apply,
-    ModuleCat.extendScalarsRingEquivCarrier_apply, h1]
-  -- Scalar extension has the tensor product as its underlying module.
-  change (1 : S) ⊗ₜ[R,(e : R →+* S)] (M.frobenius m - m) =
-    ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne tm
-  rw [h2, TensorProduct.tmul_sub]
-  exact congrArg (· - tm)
-    ((extendScalars_frobenius_tmul (e : R →+* S) h M 1 m).trans (by rw [map_one])).symm
-
-/-- Scalar extension along an intertwining ring isomorphism preserves and reflects injectivity of
-`frobeniusSubOne`. -/
-theorem frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv :
-    Function.Injective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
-      Function.Injective M.frobeniusSubOne := by
-  let φ := ModuleCat.extendScalarsRingEquivCarrier e M.carrier
-  refine ⟨fun hi x₁ x₂ hx ↦ φ.injective (hi ?_), fun hi x₁ x₂ hx ↦ ?_⟩
-  · rw [← extendScalarsRingEquivCarrier_frobeniusSubOne e h M,
-      ← extendScalarsRingEquivCarrier_frobeniusSubOne e h M]
-    exact congrArg φ hx
-  · obtain ⟨y₁, rfl⟩ := φ.surjective x₁; obtain ⟨y₂, rfl⟩ := φ.surjective x₂
-    exact congrArg φ (hi (φ.injective (by
-      rwa [extendScalarsRingEquivCarrier_frobeniusSubOne e h M,
-        extendScalarsRingEquivCarrier_frobeniusSubOne e h M])))
-
-/-- Scalar extension along an intertwining ring isomorphism preserves and reflects surjectivity of
-`frobeniusSubOne`. -/
-theorem frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv :
-    Function.Surjective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
-      Function.Surjective M.frobeniusSubOne := by
-  let φ := ModuleCat.extendScalarsRingEquivCarrier e M.carrier
-  refine ⟨fun hs y ↦ ?_, fun hs y ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := hs (φ y)
-    exact ⟨φ.symm x, φ.injective (by
-      rw [extendScalarsRingEquivCarrier_frobeniusSubOne e h M]
-      exact (congrArg ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne
-        (φ.apply_symm_apply x)).trans hx)⟩
-  · obtain ⟨x, hx⟩ := hs (φ.symm y)
-    exact ⟨φ x, by
-      rw [← extendScalarsRingEquivCarrier_frobeniusSubOne e h M, hx]
-      exact φ.apply_symm_apply y⟩
-
-/-- Scalar extension along an intertwining ring isomorphism preserves and reflects bijectivity of
-`frobeniusSubOne`. -/
-theorem frobeniusSubOne_bijective_extendScalars_iff_of_ringEquiv :
-    Function.Bijective ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne ↔
-      Function.Bijective M.frobeniusSubOne :=
-  and_congr (frobeniusSubOne_injective_extendScalars_iff_of_ringEquiv e h M)
-    (frobeniusSubOne_surjective_extendScalars_iff_of_ringEquiv e h M)
-
-end RingEquiv
 
 namespace GaloisDescentData
 
@@ -115,7 +51,7 @@ section CommRing
 
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
-  {M : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K M)
+  {M : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K (MulEquiv.refl G) M)
   {σ : K ≃+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
@@ -138,19 +74,35 @@ theorem representation_frobeniusSubOne (g : G) (v : M.carrier) :
   rw [h1, frobeniusSubOne_apply M (D.representation g v)]
   exact ((D.representation g).map_sub _ _).trans
     (congrArg (fun x : M.carrier ↦ x - (show M.carrier from D.representation g v))
-      (D.commute_frobenius g v))
+      (D.representation_frobenius g v))
+
+/-- Use the same scalar action on the ambient module as in `fixedRingRep`. -/
+private def restrictFixedSubmodule
+    (he : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+    (P : Submodule ((τ : L →+* L).eqLocus (RingHom.id L)) M.carrier) :
+    Submodule ((σ : K →+* K).eqLocus (RingHom.id K))
+      ((ModuleCat.restrictScalars ((algebraMap K L).comp
+        ((σ : K →+* K).eqLocus (RingHom.id K)).subtype)).obj M.carrier) := by
+  let f := RingHom.restrictEqLocusOfComm (algebraMap K L) he
+  letI := f.toAlgebra
+  letI : Module ((σ : K →+* K).eqLocus (RingHom.id K)) M.carrier :=
+    ((ModuleCat.restrictScalars ((algebraMap K L).comp
+      ((σ : K →+* K).eqLocus (RingHom.id K)).subtype)).obj M.carrier).isModule
+  letI : IsScalarTower ((σ : K →+* K).eqLocus (RingHom.id K))
+      ((τ : L →+* L).eqLocus (RingHom.id L)) M.carrier :=
+    ⟨fun a b x ↦ mul_smul (f a) b x⟩
+  exact P.restrictScalars _
 
 /-- The induced `K^{σ = 1}`-linear action of `G` on `ker M.frobeniusSubOne`. -/
 def kerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
         (ModuleCat.of _ (LinearMap.ker M.frobeniusSubOne))) := by
-  let _ := (RingHom.restrictEqLocusOfComm (algebraMap K L) h).toAlgebra
-  exact
-  (D.fixedRingRep σ).subrepresentation
-    ((LinearMap.ker M.frobeniusSubOne).restrictScalars _) fun g v hv ↦ by
-      exact LinearMap.mem_ker.mpr ((D.representation_frobeniusSubOne g v).symm.trans
-        ((congrArg (D.representation g) (LinearMap.mem_ker.mp hv)).trans (map_zero _)))
+  exact (D.fixedRingRep σ).subrepresentation
+    (restrictFixedSubmodule (M := M) h (LinearMap.ker M.frobeniusSubOne)) fun g v hv ↦ by
+      have hz : M.frobeniusSubOne (show M.carrier from v) = 0 := hv
+      exact (D.representation_frobeniusSubOne g v).symm.trans
+        ((congrArg (D.representation g) hz).trans (map_zero _))
 
 /-- On elements, `kerRep` applies `D.representation`. -/
 @[simp]
@@ -162,10 +114,9 @@ def cokerRep :
     Representation ((σ : K →+* K).eqLocus (RingHom.id K)) G
       ((ModuleCat.restrictScalars (RingHom.restrictEqLocusOfComm (algebraMap K L) h)).obj
         (ModuleCat.of _ (M.carrier ⧸ LinearMap.range M.frobeniusSubOne))) := by
-  let _ := (RingHom.restrictEqLocusOfComm (algebraMap K L) h).toAlgebra
-  exact
-  (D.fixedRingRep σ).quotient
-    ((LinearMap.range M.frobeniusSubOne).restrictScalars _) fun g _ ⟨x, hx⟩ ↦
+  exact (D.fixedRingRep σ).quotient
+    (restrictFixedSubmodule (M := M) h (LinearMap.range M.frobeniusSubOne))
+    fun g _ ⟨x, hx⟩ ↦
       ⟨D.representation g x, (D.representation_frobeniusSubOne g x).symm.trans
         (congrArg (D.representation g) hx)⟩
 

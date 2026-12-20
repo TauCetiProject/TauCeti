@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Order.Monotone.Monovary
 
 import Mathlib.Algebra.Order.Rearrangement
@@ -39,6 +40,8 @@ value on the doubly stochastic matrices at permutation matrices, where it is the
 
 * `Matrix.sum_smul_permMatrix_mem_doublyStochastic`: a convex combination of permutation matrices
   is doubly stochastic.
+* `Matrix.kronecker_mem_doublyStochastic`: a Kronecker product of doubly stochastic matrices is
+  doubly stochastic.
 * `ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`: for a doubly stochastic `M` and a convex
   `φ`, `∑ i, φ ((M *ᵥ x) i) ≤ ∑ i, φ (x i)`.
 * `Matrix.mulVec_dotProduct_mulVec_le_of_mem_doublyStochastic`,
@@ -79,6 +82,19 @@ theorem sum_smul_permMatrix_mem_doublyStochastic {R n : Type*} [Fintype n] [Deci
   · rw [Finset.sum_comm]
     simp_rw [← Finset.mul_sum, sum_col_of_mem_doublyStochastic
       (permMatrix_mem_doublyStochastic (R := R)), mul_one, hw₁]
+
+open scoped Kronecker in
+/-- The Kronecker product of two doubly stochastic matrices is doubly stochastic. -/
+theorem kronecker_mem_doublyStochastic {R m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [Semiring R] [PartialOrder R] [IsOrderedRing R] {A : Matrix m m R}
+    {B : Matrix n n R} (hA : A ∈ doublyStochastic R m) (hB : B ∈ doublyStochastic R n) :
+    A ⊗ₖ B ∈ doublyStochastic R (m × n) := by
+  refine mem_doublyStochastic_iff_sum.2 ⟨fun _ _ ↦ mul_nonneg (nonneg_of_mem_doublyStochastic hA)
+    (nonneg_of_mem_doublyStochastic hB), fun ⟨_, _⟩ ↦ ?_, fun ⟨_, _⟩ ↦ ?_⟩
+  · simp only [Fintype.sum_prod_type, kroneckerMap_apply, ← Finset.mul_sum,
+      sum_row_of_mem_doublyStochastic hB, mul_one, sum_row_of_mem_doublyStochastic hA]
+  · simp only [Fintype.sum_prod_type, kroneckerMap_apply, ← Finset.mul_sum,
+      sum_col_of_mem_doublyStochastic hB, mul_one, sum_col_of_mem_doublyStochastic hA]
 
 end Matrix
 

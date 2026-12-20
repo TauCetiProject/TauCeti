@@ -156,7 +156,7 @@ private theorem extendScalarsRepEnd_commute_frobenius
 `(extendScalars (algebraMap K L) h).obj M`, acting on the left factor by `g • (a ⊗ₜ m) =
 (g • a) ⊗ₜ m`. -/
 def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
-    GaloisDescentData G K ((extendScalars (algebraMap K L) h).obj M) where
+    GaloisDescentData G K (MulEquiv.refl G) ((extendScalars (algebraMap K L) h).obj M) where
   representation :=
     { toFun := extendScalarsRepEnd (L := L) G M
       map_one' := LinearMap.ext fun v ↦
@@ -177,7 +177,7 @@ def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
             rw [mul_smul, ← extendScalarsRepEnd_inv_tmul G M g₁,
               ← extendScalarsRepEnd_inv_tmul G M g₂]) v }
   map_smul := extendScalarsRepEnd_map_smul G M
-  commute_frobenius := extendScalarsRepEnd_commute_frobenius G h M hτ
+  representation_frobenius := extendScalarsRepEnd_commute_frobenius G h M hτ
 
 /-- On pure tensors, `ofExtendScalars` acts on the scalar factor. -/
 @[simp]
@@ -266,8 +266,10 @@ private theorem toDescendOfExtendScalarsLinear_injective :
   intro x y he
   apply ModuleCat.extendScalars_one_tmul_injective (S := L) M.carrier
   have heq := congrArg (fun v : ((ofExtendScalars G h M hτ).descend h).carrier ↦ v.val) he
-  simpa only [toDescendOfExtendScalarsLinear_apply_val,
-    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul] using heq
+  simp only [toDescendOfExtendScalarsLinear_apply_val] at heq
+  erw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
+    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul] at heq
+  exact heq
 
 private theorem toDescendOfExtendScalarsLinear_surjective :
     Function.Surjective (toDescendOfExtendScalarsLinear G h M hτ) := by

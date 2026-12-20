@@ -144,6 +144,8 @@ namespace RingHom
 variable {R S : Type*} [Ring R] [Ring S] {σ : R →+* R} {τ : S →+* S}
 
 /-- Restrict an intertwining homomorphism to the fixed subrings. -/
+-- The restricted scalar action on subquotients must reduce to the original action.
+@[expose]
 def restrictEqLocusOfComm (f : R →+* S) (h : f.comp σ = τ.comp f) :
     σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S) :=
   f.restrict (σ.eqLocus (RingHom.id R)) (τ.eqLocus (RingHom.id S)) fun x (hx : σ x = x) ↦

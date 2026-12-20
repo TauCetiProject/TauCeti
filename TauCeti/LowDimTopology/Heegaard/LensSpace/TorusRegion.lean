@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.StraightDiagram
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Topology.Algebra.Order.Ring
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import TauCeti.Topology.Maps.IsOpenMap
@@ -212,15 +213,10 @@ theorem pairwise_disjoint_lensSpaceTorusRegion [NeZero p] :
   simp only [Pi.add_apply] at hw₀ hw₁ hw₂ hw₃
   have hn₁ : n 1 = 0 := eq_zero_of_intCast_mem_Ioo (by linarith) (by linarith)
   rw [hn₁, Int.cast_zero, add_zero] at hw₂ hw₃
-  -- Now `k.val - j.val - p n₀` is an integer strictly between `-1` and `1`, so it is `0`, and
-  -- `k.val - j.val` is a multiple of `p` strictly between `-p` and `p`.
-  have hd : (k.val : ℤ) - j.val - p * n 0 = 0 :=
-    eq_zero_of_intCast_mem_Ioo (by push_cast; linarith) (by push_cast; linarith)
-  have hj' : (j.val : ℤ) < p := by exact_mod_cast ZMod.val_lt j
-  have hk' : (k.val : ℤ) < p := by exact_mod_cast ZMod.val_lt k
-  have hjk' : (k.val : ℤ) - j.val = 0 :=
-    Int.eq_zero_of_abs_lt_dvd (m := p) ⟨n 0, by linarith⟩ (abs_lt.2 ⟨by omega, by omega⟩)
-  exact ZMod.val_injective p (by omega)
+  -- Now `p v₀ - m v₁` lies between `j.val` and `j.val + 1`, and its translate by `p n₀` between
+  -- `k.val` and `k.val + 1`.
+  exact ZMod.val_injective p <| Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo (ZMod.val_lt j)
+    (ZMod.val_lt k) (n 0) ⟨hv₂, hv₃⟩ ⟨by linarith, by linarith⟩
 
 /-- A point `[v]` of the torus lies on `α`, the straight circle of direction `(1, 0)`, exactly when
 `v₁` is an integer. -/

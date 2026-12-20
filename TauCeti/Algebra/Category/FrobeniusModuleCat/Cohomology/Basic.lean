@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Basic
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.Algebra.Homology.Endomorphism.SubOneComplex
@@ -267,43 +268,53 @@ noncomputable section
 def kerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     LinearMap.ker M.frobeniusSubOne ≃ₗ[σ.eqLocus (RingHom.id S)]
       LinearMap.ker N.frobeniusSubOne :=
-  (((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))).ofSubmodules
-    _ _ <| le_antisymm
-      (Submodule.map_le_iff_le_comap.mpr (ker_frobeniusSubOne_le_comap e.hom))
-      fun y hy ↦ ⟨e.inv.hom.f y, ker_frobeniusSubOne_le_comap e.inv hy,
-        congrArg (fun f : N ⟶ N ↦ f.hom.f y) e.inv_hom_id⟩
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
+  LinearMap.kerEquivOfComp u u (LinearMap.ext fun x ↦ by
+    exact (map_sub e.hom.hom.f.hom (M.frobenius x) x).trans
+      (congrArg (· - e.hom.hom.f x) (map_frobenius e.hom x)))
 
 /-- Evaluating `kerEquivOfIso e` applies `e.hom.hom.f` to the underlying vector. -/
 @[simp]
 theorem kerEquivOfIso_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker M.frobeniusSubOne) :
-    (kerEquivOfIso e x).val = e.hom.hom.f x.val := (rfl)
+    (kerEquivOfIso e x).val = e.hom.hom.f x.val := by
+  erw [kerEquivOfIso, LinearMap.coe_kerEquivOfComp_apply]
+  rfl
 
 /-- A horizontal isomorphism induces a linear equivalence between the cokernels of
 `frobeniusSubOne`. -/
 def cokerEquivOfIso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[σ.eqLocus (RingHom.id S)]
       (N.carrier ⧸ LinearMap.range N.frobeniusSubOne) :=
-  Submodule.Quotient.equiv _ _
-    (((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))) <|
-      le_antisymm (Submodule.map_le_iff_le_comap.mpr (range_frobeniusSubOne_le_comap e.hom))
-        fun y hy ↦ ⟨e.inv.hom.f y, range_frobeniusSubOne_le_comap e.inv hy,
-          congrArg (fun f : N ⟶ N ↦ f.hom.f y) e.inv_hom_id⟩
+  let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
+  LinearMap.cokerEquivOfComp u u (LinearMap.ext fun x ↦ by
+    exact (map_sub e.hom.hom.f.hom (M.frobenius x) x).trans
+      (congrArg (· - e.hom.hom.f x) (map_frobenius e.hom x)))
 
 /-- On quotient classes, `cokerEquivOfIso e` applies `e.hom.hom.f` to a representative. -/
 @[simp]
 theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.carrier) :
-    cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := (rfl)
+    cokerEquivOfIso e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e.hom.hom.f x) := by
+  erw [cokerEquivOfIso, LinearMap.cokerEquivOfComp_mk]
+  rfl
 
 /-- The inverse on kernels applies the inverse bundle map. -/
 @[simp] theorem kerEquivOfIso_symm_apply_val {M N : FrobeniusModuleCat σ} (e : M ≅ N)
     (x : LinearMap.ker N.frobeniusSubOne) :
-    ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val := (rfl)
+    ((kerEquivOfIso e).symm x).val = e.inv.hom.f x.val := by
+  have he := kerEquivOfIso_apply_val e ((kerEquivOfIso e).symm x)
+  rw [LinearEquiv.apply_symm_apply] at he
+  exact (congrArg (fun f : M ⟶ M ↦ f.hom.f ((kerEquivOfIso e).symm x).val)
+    e.hom_inv_id).symm.trans (congrArg e.inv.hom.f he.symm)
 
 /-- The inverse on cokernels applies the inverse map to a representative. -/
 @[simp] theorem cokerEquivOfIso_symm_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : N.carrier) :
     (cokerEquivOfIso e).symm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (e.inv.hom.f x) := (rfl)
+      Submodule.Quotient.mk (e.inv.hom.f x) := by
+  apply (cokerEquivOfIso e).injective
+  rw [LinearEquiv.apply_symm_apply, cokerEquivOfIso_mk]
+  exact congrArg Submodule.Quotient.mk
+    (congrArg (fun f : N ⟶ N ↦ f.hom.f x) e.inv_hom_id).symm
 
 /-- Injectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
 theorem frobeniusSubOne_injective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :

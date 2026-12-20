@@ -250,6 +250,14 @@ theorem IsReducedGroebnerBasis.map (hφ : Function.Injective φ)
     rw [m.degree_map_of_injective hφ]
     exact h.not_degree_le g hg c hc g' hg' fun heq ↦ hne (by rw [heq])
 
+/-- Injective coefficient extension preserves the leading exponents of reduced bases. -/
+theorem IsReducedGroebnerBasis.image_degree_eq_of_map (hφ : Function.Injective φ)
+    (h : m.IsReducedGroebnerBasis G I)
+    (h' : m.IsReducedGroebnerBasis H (I.map (MvPolynomial.map φ))) :
+    m.degree '' H = m.degree '' G := by
+  rw [h'.eq (h.map hφ)]
+  simp only [Set.image_image, m.degree_map_of_injective hφ]
+
 /-- Let `φ` be an injective coefficient map. A subset `G ⊆ I` is a reduced monic Gröbner basis of
 `I` if and only if its image is a reduced monic Gröbner basis of the extended ideal
 `I.map (map φ)`. -/
