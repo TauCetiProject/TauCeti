@@ -123,6 +123,10 @@ theorem _root_.ConvexOn.schurConvexOn [AddCommGroup β] [PartialOrder β] [IsOrd
     _ = ∑ k, w k • φ y := Finset.sum_congr rfl fun k _ ↦ by rw [← hτ k, hsym y hy]
     _ = φ y := by rw [← Finset.sum_smul, hw₁, one_smul]
 
+private lemma comp_mem_univ_pi_const {α β γ : Type*} {s : Set γ} {x : α → γ}
+    (hx : x ∈ univ.pi fun _ ↦ s) (f : β → α) : x ∘ f ∈ univ.pi fun _ ↦ s :=
+  mem_univ_pi.2 fun k ↦ mem_univ_pi.1 hx (f k)
+
 section SchurOstrowski
 
 variable [DecidableEq ι] {I : Set ℝ} {φ : (ι → ℝ) → ℝ}
@@ -142,7 +146,7 @@ theorem SchurConvexOn.mul_fderivWithin_sub_nonneg (hI : I.OrdConnected)
   · simp [fderivWithin_zero_of_not_differentiableWithinAt hd]
   -- Along the segment from `x` to `x ∘ swap i j`, inside `S` and majorized by `x`, `φ` is
   -- maximal at `x`.
-  have hx' : x ∘ Equiv.swap i j ∈ S := mem_univ_pi.2 fun k ↦ mem_univ_pi.1 hx _
+  have hx' : x ∘ Equiv.swap i j ∈ S := comp_mem_univ_pi_const hx _
   have hseg : segment ℝ x (x ∘ Equiv.swap i j) ⊆ S :=
     (convex_pi fun _ _ ↦ hI.convex).segment_subset hx hx'
   have hmaj : segment ℝ x (x ∘ Equiv.swap i j) ⊆ {z | Majorizes z x} :=
@@ -152,10 +156,8 @@ theorem SchurConvexOn.mul_fderivWithin_sub_nonneg (hI : I.OrdConnected)
     (isMaxOn_iff.2 fun z hz ↦ h z (hseg hz) x hx (hmaj hz)).isLocalMaxOn
   have hle := hmax.hasFDerivWithinAt_nonpos (hd.hasFDerivWithinAt.mono hseg)
     (sub_mem_posTangentConeAt_of_segment_subset subset_rfl)
-  rw [← robinHood_sub_eq_comp_swap, robinHood_eq_add_smul, add_sub_cancel_left, map_smul,
-    map_sub, smul_eq_mul] at hle
-  linarith [neg_mul_eq_mul_neg (x i - x j)
-    (fderivWithin ℝ φ S x (Pi.single i 1) - fderivWithin ℝ φ S x (Pi.single j 1))]
+  simpa only [← robinHood_sub_eq_comp_swap, robinHood_eq_add_smul, add_sub_cancel_left,
+    map_smul, map_sub, smul_eq_mul, ← mul_neg, neg_sub] using neg_nonneg.mpr hle
 
 omit [Fintype ι] in
 /-- Under the hypotheses of the Schur–Ostrowski criterion, a Robin Hood transfer of `δ` from
@@ -190,7 +192,7 @@ private theorem apply_robinHood_le [Finite ι] (hI : I.OrdConnected)
       exact HasFDerivWithinAt.comp_hasDerivWithinAt t
         (hφ _ (hmaps (Ioo_subset_Icc_self ht))).hasFDerivWithinAt
         (((hasDerivAt_id t).smul_const v).const_add z).hasDerivWithinAt
-        (hmaps.mono_left (interior_subset.trans subset_rfl))
+        (hmaps.mono_left interior_subset)
     · rw [interior_Icc] at ht
       have hw := hsign _ (hmaps (Ioo_subset_Icc_self ht)) i j
       have hpos : 0 < (z + t • v) i - (z + t • v) j := by
@@ -229,7 +231,7 @@ theorem schurConvexOn_pi_iff_fderivWithin (hI : I.OrdConnected)
         ∀ x ∈ univ.pi (fun _ ↦ I), ∀ i j, 0 ≤ (x i - x j) *
           (fderivWithin ℝ φ (univ.pi fun _ ↦ I) x (Pi.single i 1) -
             fderivWithin ℝ φ (univ.pi fun _ ↦ I) x (Pi.single j 1)) :=
-  ⟨fun h ↦ ⟨fun _ hx σ ↦ h.apply_comp_perm hx σ (mem_univ_pi.2 fun _ ↦ mem_univ_pi.1 hx _),
+  ⟨fun h ↦ ⟨fun _ hx σ ↦ h.apply_comp_perm hx σ (comp_mem_univ_pi_const hx σ),
     fun _ hx i j ↦ h.mul_fderivWithin_sub_nonneg hI hx i j⟩,
     fun h ↦ schurConvexOn_pi_of_mul_fderivWithin_sub_nonneg hI hφ h.1 h.2⟩
 

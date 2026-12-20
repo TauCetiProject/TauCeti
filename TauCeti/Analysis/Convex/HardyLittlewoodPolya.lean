@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.Convex.Majorization
 import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
@@ -26,9 +27,9 @@ For real vectors `x y : ι → ℝ` on a finite index type, majorization `x ≺ 
 The set of vectors majorized by `y` is convex, since every largest subset sum
 `TauCeti.maxSubsetSum i` is subadditive and positively homogeneous, and it contains every
 rearrangement of `y`; so it contains the convex hull of the rearrangements, over every linearly
-ordered semiring. Conversely, Rado's theorem for decreasing tuples on `Fin n`
-(`TauCeti.mem_convexHull_range_comp_perm_iff_of_antitone`) transports to an arbitrary finite index
-type along an enumeration that sorts both vectors. By Birkhoff's theorem the convex hull of the
+ordered semiring. Conversely, this convex hull is closed under Robin Hood transfers by
+permutation invariance and convexity, so `TauCeti.Majorizes.mem_of_forall_robinHood_mem`
+gives the reverse inclusion. By Birkhoff's theorem the convex hull of the
 rearrangements of `y` is the set of images of `y` under doubly stochastic matrices
 (`Matrix.image_mulVec_doublyStochastic`), which gives the Hardy–Littlewood–Pólya theorem.
 
@@ -125,20 +126,11 @@ of `y` exactly when `x` is majorized by `y`. -/
 theorem mem_convexHull_range_comp_perm_iff_majorizes (x y : ι → ℝ) :
     x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm ι ↦ y ∘ σ) ↔ Majorizes x y := by
   refine ⟨majorizes_of_mem_convexHull_range_comp_perm, fun h ↦ ?_⟩
-  -- Enumerate `ι` by `Fin n` and sort both vectors decreasingly there, where Rado's theorem for
-  -- antitone tuples applies; then undo the sorting and the enumeration.
-  set e := (Fintype.equivFin ι).symm
-  set σ := Tuple.sortDesc (x ∘ e)
-  set τ := Tuple.sortDesc (y ∘ e)
-  have hsort : Majorizes ((x ∘ e) ∘ σ) ((y ∘ e) ∘ τ) := by
-    simpa only [majorizes_comp_perm_left_iff, majorizes_comp_perm_right_iff] using
-      (majorizes_comp_equiv_iff e).2 h
-  have hmem := (mem_convexHull_range_comp_perm_iff_of_antitone (Tuple.antitone_sortDesc _)
-    (Tuple.antitone_sortDesc _)).2 ((majorizes_iff_prefixSum_of_antitone
-      (Tuple.antitone_sortDesc _) (Tuple.antitone_sortDesc _)).1 hsort)
-  rwa [σ.comp_perm_mem_convexHull_range_comp_perm_iff,
-    ← τ.comp_perm_mem_convexHull_range_comp_perm_iff, Equiv.comp_mem_convexHull_range_comp_perm_iff,
-    Equiv.comp_mem_convexHull_range_comp_perm_iff] at hmem
+  classical
+  refine h.mem_of_forall_robinHood_mem (fun z hz i j δ h₀ h₁ ↦ ?_)
+    (subset_convexHull ℝ _ ⟨1, rfl⟩)
+  exact (convex_convexHull ℝ _).robinHood_mem hz
+    ((Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff _).2 hz) h₀ h₁
 
 /-- **The Hardy–Littlewood–Pólya theorem.** A real vector `x` is majorized by `y` exactly when
 `x = D *ᵥ y` for a doubly stochastic matrix `D`. -/
