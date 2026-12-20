@@ -144,29 +144,31 @@ private theorem harmonicOnNhd_rescaledBallGreenCorrector_left (hy : ‖y - c‖ 
   exact harmonicOnNhd_rescaledBallGreenCorrector hy
 
 private theorem integrableOn_ball_rescaledBallGreenCorrector (hxr : closedBall x r ⊆ ball c R)
-    (hy : y ∈ ball c R) :
+    (hy : ‖y - c‖ ≤ R) :
     IntegrableOn (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball x r) :=
-  (((harmonicOnNhd_rescaledBallGreenCorrector_left (mem_ball_iff_norm.1 hy).le).mono
+  (((harmonicOnNhd_rescaledBallGreenCorrector_left hy).mono
     hxr).continuousOn.integrableOn_compact (isCompact_closedBall x r)).mono_set
     ball_subset_closedBall
 
-/-- **The Green kernel of a ball has the super-mean-value property in its pole.** Outside dimension
-two, for a pole `y` of the ball `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)` of positive
-radius not centred at `y`, the average of `G_{c,R}(·, y)` over `B(x, r)` is at most
-`G_{c,R}(x, y)`. -/
-theorem setAverage_ball_rescaledBallGreenKernel_le (hn : n ≠ 2) (hr : 0 < r)
-    (hxr : closedBall x r ⊆ ball c R) (hy : y ∈ ball c R) (hxy : x ≠ y) :
+/-- **The Green kernel of a ball has the super-mean-value property in its pole.** For a pole `y`
+of the closed ball `‖y - c‖ ≤ R` and a closed ball `closedBall x r ⊆ B(c, R)` of positive radius
+not centred at `y`, the average of `G_{c,R}(·, y)` over `B(x, r)` is at most `G_{c,R}(x, y)`. In
+dimension two the Newtonian part `TauCeti.newtonianKernel 2` vanishes and this is the mean-value
+property of the corrector. -/
+theorem setAverage_ball_rescaledBallGreenKernel_le (hr : 0 < r)
+    (hxr : closedBall x r ⊆ ball c R) (hy : ‖y - c‖ ≤ R) (hxy : x ≠ y) :
     ⨍ z in ball x r, rescaledBallGreenKernel n c R z y ≤ rescaledBallGreenKernel n c R x y := by
   -- Newton's computation for the Newtonian part, the mean-value property for the corrector.
   have hΦ : ⨍ z in ball x r, newtonianKernel n (y - z) ≤ newtonianKernel n (y - x) := by
+    rcases eq_or_ne n 2 with rfl | hn
+    · simp [newtonianKernel_two]
     have h := setAverage_ball_fundamentalSolutionKernel_sub_le hxy hr
     simp_rw [fundamentalSolutionKernel_of_ne_two hn, newtonianKernel_sub_comm n _ y] at h
     exact h
   simp_rw [rescaledBallGreenKernel_def]
   rw [setAverage_fun_sub (integrableOn_ball_newtonianKernel_sub y x r)
       (integrableOn_ball_rescaledBallGreenCorrector hxr hy),
-    ((harmonicOnNhd_rescaledBallGreenCorrector_left (mem_ball_iff_norm.1 hy).le).mono
-      hxr).setAverage_ball_eq hr]
+    ((harmonicOnNhd_rescaledBallGreenCorrector_left hy).mono hxr).setAverage_ball_eq hr]
   exact sub_le_sub_right hΦ _
 
 /-- **The super-mean-value inequality of the Green function in its pole.** For `n ≠ 0, 2`, a
@@ -197,14 +199,15 @@ theorem setLIntegral_ball_greenFunction_ball_le (hn2 : n ≠ 2) (hn0 : n ≠ 0)
   have hint : IntegrableOn (fun z ↦ rescaledBallGreenKernel n c R z y) (ball x r) := by
     simp_rw [rescaledBallGreenKernel_def]
     exact (integrableOn_ball_newtonianKernel_sub y x r).sub
-      (integrableOn_ball_rescaledBallGreenCorrector hxr hy)
+      (integrableOn_ball_rescaledBallGreenCorrector hxr (mem_ball_iff_norm.1 hy).le)
   rw [lintegral_congr_ae (hae.mono fun _ h ↦ h.1),
     ← ofReal_integral_eq_lintegral_ofReal hint (hae.mono fun _ h ↦ h.2),
     greenFunction_ball hn2 hx hy hxy, ← ENNReal.ofReal_toReal measure_ball_lt_top.ne,
     ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, ← measureReal_def]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [← measure_smul_setAverage _ measure_ball_lt_top.ne, smul_eq_mul]
-  exact mul_le_mul_of_nonneg_left (setAverage_ball_rescaledBallGreenKernel_le hn2 hr hxr hy hxy)
+  exact mul_le_mul_of_nonneg_left
+    (setAverage_ball_rescaledBallGreenKernel_le hr hxr (mem_ball_iff_norm.1 hy).le hxy)
     measureReal_nonneg
 
 /-! ### Green potentials -/
