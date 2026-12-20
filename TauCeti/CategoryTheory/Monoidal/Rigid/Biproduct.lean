@@ -52,51 +52,6 @@ universe v u w
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-section Naturality
-
-/-- Moving a tensor product of morphisms past the inverse associator: the two middle factors
-compose. -/
-@[reassoc]
-theorem whiskerLeft_tensorHom_associator_inv_tensorHom_whiskerRight {Z Z' A B X Y D : C}
-    (a : A ⟶ X) (b : B ⟶ Y) (c : Z ⟶ Z') (d : X ⟶ D) :
-    Z ◁ (a ⊗ₘ b) ≫ (α_ Z X Y).inv ≫ (c ⊗ₘ d) ▷ Y =
-      (α_ Z A B).inv ≫ ((c ⊗ₘ (a ≫ d)) ⊗ₘ b) := by
-  rw [← id_tensorHom, associator_inv_naturality_assoc, ← tensorHom_id, tensorHom_comp_tensorHom,
-    tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
-
-/-- Moving a tensor product of morphisms past the associator: the two middle factors compose. -/
-@[reassoc]
-theorem tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom {Z Z' A B X Y D : C}
-    (a : A ⟶ X) (b : B ⟶ Y) (c : Y ⟶ D) (d : Z ⟶ Z') :
-    (a ⊗ₘ b) ▷ Z ≫ (α_ X Y Z).hom ≫ X ◁ (c ⊗ₘ d) =
-      (α_ A B Z).hom ≫ (a ⊗ₘ ((b ≫ c) ⊗ₘ d)) := by
-  rw [← tensorHom_id, associator_naturality_assoc, ← id_tensorHom, tensorHom_comp_tensorHom,
-    tensorHom_comp_tensorHom, Category.id_comp, Category.comp_id]
-
-/-- The first zigzag identity of an exact pairing, with morphisms `c` and `b` inserted on the outer
-factors. -/
-theorem coevaluation_evaluation_tensorHom {Z X Y W : C} [ExactPairing X Y] (c : Z ⟶ Y)
-    (b : Y ⟶ W) :
-    Z ◁ η_ X Y ≫ (α_ Z X Y).inv ≫ ((c ⊗ₘ 𝟙 X) ⊗ₘ b) ≫ ε_ X Y ▷ W =
-      (ρ_ Z).hom ≫ c ≫ b ≫ (λ_ W).inv := by
-  rw [tensorHom_id, tensorHom_def, Category.assoc, whisker_exchange,
-    ← associator_inv_naturality_left_assoc, whisker_exchange_assoc,
-    ExactPairing.coevaluation_evaluation_assoc, rightUnitor_naturality_assoc,
-    leftUnitor_inv_naturality]
-
-/-- The second zigzag identity of an exact pairing, with morphisms `d` and `a` inserted on the
-outer factors. -/
-theorem evaluation_coevaluation_tensorHom {Z X Y W : C} [ExactPairing X Y] (a : X ⟶ W)
-    (d : Z ⟶ X) :
-    η_ X Y ▷ Z ≫ (α_ X Y Z).hom ≫ (a ⊗ₘ (𝟙 Y ⊗ₘ d)) ≫ W ◁ ε_ X Y =
-      (λ_ Z).hom ≫ d ≫ a ≫ (ρ_ W).inv := by
-  rw [id_tensorHom, tensorHom_def', Category.assoc, ← whisker_exchange,
-    ← associator_naturality_right_assoc, ← whisker_exchange_assoc,
-    ExactPairing.evaluation_coevaluation_assoc, leftUnitor_naturality_assoc,
-    rightUnitor_inv_naturality]
-
-end Naturality
-
 section BinaryBiproduct
 
 variable [Preadditive C] [MonoidalPreadditive C] (X Y : C) [HasBinaryBiproduct X Y]
