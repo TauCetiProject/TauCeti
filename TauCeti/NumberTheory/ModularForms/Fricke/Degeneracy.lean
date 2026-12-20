@@ -34,7 +34,15 @@ noncomputable def gamma1QuotientScale (q : orbitRel.Quotient (Gamma1 (N * M)) �
     (MulAction.orbitRel_le_of_subgroup_le (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N M)))
     (gamma1QuotientFricke (N * M) q))
 
+/-- Scaling is the forgetful map conjugated by the two Fricke involutions. -/
+theorem gamma1QuotientScale_def (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) :
+    gamma1QuotientScale N M q =
+      gamma1QuotientFricke N (Setoid.map_of_le
+        (MulAction.orbitRel_le_of_subgroup_le (Gamma1_le_Gamma1_of_dvd (dvd_mul_right N M)))
+        (gamma1QuotientFricke (N * M) q)) := (rfl)
+
 /-- The second degeneracy map sends the class of `z` to the class of `M z`. -/
+@[simp]
 theorem gamma1QuotientScale_mk (z : ℍ) :
     gamma1QuotientScale N M ⟦z⟧ = ⟦scaleGL M • z⟧ := by
   have h : frickeGL ℝ (N * M) • z = frickeGL ℝ N • (scaleGL M • z) := by
@@ -52,6 +60,7 @@ theorem gamma1QuotientScale_fricke (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) 
   rw [gamma1QuotientScale, gamma1QuotientFricke_gamma1QuotientFricke]
 
 /-- Scaling intertwines the diamonds via reduction of the index modulo `N`. -/
+@[simp↓]
 theorem gamma1QuotientScale_smul (d : (ZMod (N * M))ˣ)
     (q : orbitRel.Quotient (Gamma1 (N * M)) ℍ) :
     gamma1QuotientScale N M (d • q) =
