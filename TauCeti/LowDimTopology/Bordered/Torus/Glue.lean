@@ -61,7 +61,7 @@ provincially admissible piece to an admissible one gives a weakly admissible dia
 `TauCeti.BorderedHeegaardRegionSystem`), but neither piece is admissible: in each, the region `1`
 is a nonnegative periodic domain
 (`TauCeti.BorderedHeegaardRegionSystem.not_admissible_solidTorus`,
-`TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_mirrorSolidTorus_iff`). The algebraic
+`TauCeti.BorderedHeegaardRegionSystem.not_admissible_mirrorSolidTorus`). The algebraic
 counterpart is the bounded model of `δ¹ x = ρ₁₂ ⊗ x` needed for the pairing of rank two in
 `TauCeti.LowDimTopology.Bordered.Torus.Pairing`.
 
@@ -181,6 +181,7 @@ instance : Unique glueDualSolidTorus.Generator :=
 
 /-- **The glued diagram has no nonzero periodic domain**: a periodic domain vanishes on the region
 of the basepoint, which is the only region. -/
+@[simp]
 theorem periodicDomains_glueDualSolidTorus : glueDualSolidTorus.periodicDomains = ⊥ := by
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ funext fun r ↦ ?_
   rw [Subsingleton.elim r (glueDualSolidTorus.basepoint ())]
@@ -202,7 +203,7 @@ theorem hatDifferential_glueDualSolidTorus (χ : GlueRegion dualSolidTorus solid
     exact weaklyAdmissible_glueDualSolidTorus.hatCoefficient_self χ x
 
 /-- The hat differential of the glued diagram squares to zero, since it vanishes. -/
-theorem hatDifferential_glueDualSolidTorus_comp_self
+theorem hatDifferential_glueDualSolidTorus_comp_self_eq_zero
     (χ : GlueRegion dualSolidTorus solidTorus → ℤ) :
     glueDualSolidTorus.hatDifferential χ ∘ₗ glueDualSolidTorus.hatDifferential χ = 0 := by
   rw [hatDifferential_glueDualSolidTorus, LinearMap.zero_comp]
@@ -211,7 +212,8 @@ theorem hatDifferential_glueDualSolidTorus_comp_self
 differential vanishes, so the homology is spanned by the single generator. -/
 theorem finrank_hatHomology_glueDualSolidTorus (χ : GlueRegion dualSolidTorus solidTorus → ℤ) :
     Module.finrank (ZMod 2)
-      (glueDualSolidTorus.hatHomology χ (hatDifferential_glueDualSolidTorus_comp_self χ)) = 1 := by
+      (glueDualSolidTorus.hatHomology χ
+        (hatDifferential_glueDualSolidTorus_comp_self_eq_zero χ)) = 1 := by
   rw [((glueDualSolidTorus.hatDifferential χ).homologyEquivOfEqZero _
       (hatDifferential_glueDualSolidTorus χ)).finrank_eq, Module.finrank_finsupp_self,
     Fintype.card_unique]
@@ -262,8 +264,7 @@ instance : IsEmpty glueMirrorSolidTorus.Generator := by
 
 /-- **The diagram glued from the mirror solid torus is not weakly admissible**: the regions `1` of
 the two solid tori, which meet the boundary in the same two intervals, glue to a nonzero periodic
-domain with no negative coefficient, bounded by the two `β`-circles and parts of the `α`-circle
-`0`. -/
+domain with no negative coefficient, bounded by the two `β`-circles and the `α`-circle `1`. -/
 theorem not_weaklyAdmissible_glueMirrorSolidTorus : ¬glueMirrorSolidTorus.WeaklyAdmissible := by
   have h (i : Fin 5) : (Pi.single 1 1 : Fin 2 → ℤ) (mirrorSolidTorus.borderRegion i) =
       (Pi.single 1 1 : Fin 2 → ℤ) (solidTorus.borderRegion i.rev) := by
@@ -291,7 +292,7 @@ theorem hatDifferential_glueMirrorSolidTorus (χ : GlueRegion mirrorSolidTorus s
 
 /-- The hat differential of the diagram glued from the mirror solid torus squares to zero, since it
 vanishes. -/
-theorem hatDifferential_glueMirrorSolidTorus_comp_self
+theorem hatDifferential_glueMirrorSolidTorus_comp_self_eq_zero
     (χ : GlueRegion mirrorSolidTorus solidTorus → ℤ) :
     glueMirrorSolidTorus.hatDifferential χ ∘ₗ glueMirrorSolidTorus.hatDifferential χ = 0 := by
   rw [hatDifferential_glueMirrorSolidTorus, LinearMap.zero_comp]
@@ -304,8 +305,8 @@ diagrams must first be made admissible, for instance by an isotopy of a `β`-cir
 `α`-circle. -/
 theorem finrank_hatHomology_glueMirrorSolidTorus (χ : GlueRegion mirrorSolidTorus solidTorus → ℤ) :
     Module.finrank (ZMod 2)
-      (glueMirrorSolidTorus.hatHomology χ (hatDifferential_glueMirrorSolidTorus_comp_self χ)) =
-        0 := by
+      (glueMirrorSolidTorus.hatHomology χ
+        (hatDifferential_glueMirrorSolidTorus_comp_self_eq_zero χ)) = 0 := by
   rw [((glueMirrorSolidTorus.hatDifferential χ).homologyEquivOfEqZero _
       (hatDifferential_glueMirrorSolidTorus χ)).finrank_eq, Module.finrank_finsupp_self,
     Fintype.card_eq_zero]

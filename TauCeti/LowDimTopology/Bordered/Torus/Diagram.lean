@@ -67,9 +67,11 @@ continue those of `solidTorus` across the boundary circle. With the same vertica
 crossing the arc `1`, this is the dual solid torus
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`, whose generator occupies the arc `1`; with a
 horizontal `β`-circle crossing the arc `0`, it is the mirror image of the solid torus,
-`TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorus`, whose generator occupies the arc `0`, and
-whose periodic domains are again the multiples of its region `1`
-(`TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_mirrorSolidTorus_iff`). Glued to
+`TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorus`, whose generator occupies the arc `0`. In
+both, the periodic domains are again the multiples of the region `1`
+(`TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_dualSolidTorus_iff`,
+`TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_mirrorSolidTorus_iff`), and the region
+`1` meets the boundary, so each diagram is provincially admissible but not admissible. Glued to
 `solidTorus`, they give closed diagrams of the three-sphere and of `S¹ × S²`, in
 `TauCeti.LowDimTopology.Bordered.Torus.Glue`.
 
@@ -91,6 +93,13 @@ whose periodic domains are again the multiples of its region `1`
   the provincial periodic domains.
 * `TauCeti.BorderedHeegaardRegionSystem.provinciallyAdmissible_solidTorus`,
   `TauCeti.BorderedHeegaardRegionSystem.not_admissible_solidTorus`: admissibility.
+* `TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_dualSolidTorus_iff`,
+  `TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_mirrorSolidTorus_iff`,
+  `TauCeti.BorderedHeegaardRegionSystem.provinciallyAdmissible_dualSolidTorus`,
+  `TauCeti.BorderedHeegaardRegionSystem.provinciallyAdmissible_mirrorSolidTorus`,
+  `TauCeti.BorderedHeegaardRegionSystem.not_admissible_dualSolidTorus`,
+  `TauCeti.BorderedHeegaardRegionSystem.not_admissible_mirrorSolidTorus`: the same for the dual
+  and the mirror solid tori.
 * `TauCeti.BorderedHeegaardRegionSystem.embeddedIndex_solidTorus_single_one`: the region `1` with
   the chord `ρ₂₃` has embedded index one.
 * `TauCeti.BorderedHeegaardRegionSystem.typeDCoefficients_solidTorus`: the type `D` coefficients
@@ -580,6 +589,43 @@ theorem occupied_dualSolidTorus (x : dualSolidTorus.Generator) :
   ext a
   simp [eq_comm]
 
+/-- **The periodic domains of the dual solid-torus diagram** are the multiples of the region `1`:
+the domains with multiplicity zero at the region of the basepoint. -/
+theorem mem_periodicDomains_dualSolidTorus_iff {P : Fin 2 → ℤ} :
+    P ∈ dualSolidTorus.periodicDomains ↔ P 0 = 0 := by
+  rw [mem_periodicDomains_iff, dualSolidTorus_borderRegion_zero, and_iff_left_iff_imp]
+  refine fun _ ↦ ⟨funext fun v ↦ ?_, funext fun q ↦ by simp⟩
+  rcases v with _ | a
+  · simp [dualSolidTorus_alphaNext, dualSolidTorus_alphaLeft, dualSolidTorus_alphaRight]
+  · fin_cases a <;>
+      simp [dualSolidTorus_alphaNext, dualSolidTorus_alphaLeft, dualSolidTorus_alphaRight,
+        Equiv.swap_apply_def]
+
+/-- **The dual solid-torus diagram has no nonzero provincial periodic domain**: both regions meet
+the boundary circle. -/
+@[simp]
+theorem provincialPeriodicDomains_dualSolidTorus :
+    dualSolidTorus.provincialPeriodicDomains = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
+  have h := ((mem_provincialPeriodicDomains_iff_forall_borderRegion _).1 hP).1
+  ext r
+  fin_cases r
+  exacts [h 0, h 2]
+
+/-- The dual solid-torus diagram is provincially admissible. -/
+theorem provinciallyAdmissible_dualSolidTorus : dualSolidTorus.ProvinciallyAdmissible := by
+  rw [provinciallyAdmissible_iff, provincialPeriodicDomains_dualSolidTorus]
+  exact fun P hP _ ↦ hP
+
+/-- **The dual solid-torus diagram is not admissible**: the region `1` is a nonzero periodic domain
+with no negative coefficient. -/
+theorem not_admissible_dualSolidTorus : ¬dualSolidTorus.Admissible := by
+  rw [admissible_iff]
+  intro h
+  have := congrFun (h (Pi.single 1 1) (mem_periodicDomains_dualSolidTorus_iff.2 (by simp))
+    (Pi.single_nonneg.2 zero_le_one)) 1
+  simp at this
+
 /-- **The bordered Heegaard diagram of the mirror solid torus**: the mirror image of
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus`, with the arcs of
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`. In the punctured square, the arc `1` is the
@@ -700,6 +746,31 @@ theorem mem_periodicDomains_mirrorSolidTorus_iff {P : Fin 2 → ℤ} :
   · fin_cases a <;>
       simp [mirrorSolidTorus_alphaNext, mirrorSolidTorus_alphaLeft, mirrorSolidTorus_alphaRight,
         Equiv.swap_apply_def]
+
+/-- **The mirror solid-torus diagram has no nonzero provincial periodic domain**: both regions meet
+the boundary circle. -/
+@[simp]
+theorem provincialPeriodicDomains_mirrorSolidTorus :
+    mirrorSolidTorus.provincialPeriodicDomains = ⊥ := by
+  refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
+  have h := ((mem_provincialPeriodicDomains_iff_forall_borderRegion _).1 hP).1
+  ext r
+  fin_cases r
+  exacts [h 0, h 1]
+
+/-- The mirror solid-torus diagram is provincially admissible. -/
+theorem provinciallyAdmissible_mirrorSolidTorus : mirrorSolidTorus.ProvinciallyAdmissible := by
+  rw [provinciallyAdmissible_iff, provincialPeriodicDomains_mirrorSolidTorus]
+  exact fun P hP _ ↦ hP
+
+/-- **The mirror solid-torus diagram is not admissible**: the region `1` is a nonzero periodic
+domain with no negative coefficient. -/
+theorem not_admissible_mirrorSolidTorus : ¬mirrorSolidTorus.Admissible := by
+  rw [admissible_iff]
+  intro h
+  have := congrFun (h (Pi.single 1 1) (mem_periodicDomains_mirrorSolidTorus_iff.2 (by simp))
+    (Pi.single_nonneg.2 zero_le_one)) 1
+  simp at this
 
 end BorderedHeegaardRegionSystem
 
