@@ -31,7 +31,7 @@ and on the two-torus `T²` let
 * `g(x₀) dx₀ ∧ dx₁` be the two-form `TauCeti.FlatTorus.funVolumeForm g`, and
 * `g(x₀) dx₁` the one-form `TauCeti.FlatTorus.funDxOne g`,
 
-the descents of the corresponding translation-invariant forms of `ℝⁿ`
+the descents of the corresponding `ℤⁿ`-invariant forms of `ℝⁿ`
 (`TauCeti.FlatTorus.mpullback_mk_funCoord_apply`, `TauCeti.FlatTorus.mpullback_mk_funDx_apply`,
 `TauCeti.FlatTorus.mpullback_mk_funVolumeForm_apply`,
 `TauCeti.FlatTorus.mpullback_mk_funDxOne_apply`). All of them are linear in `g`. Their exterior
@@ -143,8 +143,8 @@ private theorem mpullback_vadd_euclideanFunSmul (i : Fin n) (hg : ContDiff ℝ �
       (congrArg (· * α v) (apply_vadd_apply hp i l x)).trans
         (euclideanFunSmul_apply i hg α x v).symm
 
-/-- The form `g(xᵢ) α` on the flat torus, the descent of the translation-invariant form
-`g(xᵢ) α` of `ℝⁿ`. -/
+/-- The form `g(xᵢ) α` on the flat torus, the descent of the `ℤⁿ`-invariant form `g(xᵢ) α` of
+`ℝⁿ`. -/
 private def funSmul (i : Fin n) (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (hp : ∀ t, g (t + 1) = g t)
     (α : (ℝ^n) [⋀^Fin k]→L[ℝ] ℝ) : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k :=
   SmoothForm.addDescend (euclideanFunSmul i g hg α) (mpullback_vadd_euclideanFunSmul i hg hp α)
@@ -240,7 +240,7 @@ def funCoord (i : Fin n) (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (hp : ∀ t
   funSmul i g hg hp euclideanOne
 
 /-- The one-form `g(xᵢ) dxᵢ` on the flat torus `ℝⁿ / ℤⁿ`, for a smooth `1`-periodic function `g`:
-the descent of the translation-invariant one-form `g(xᵢ) dxᵢ` of `ℝⁿ`
+the descent of the `ℤⁿ`-invariant one-form `g(xᵢ) dxᵢ` of `ℝⁿ`
 (`TauCeti.FlatTorus.mpullback_mk_funDx_apply`). -/
 def funDx (i : Fin n) (g : ℝ → ℝ) (hg : ContDiff ℝ ∞ g) (hp : ∀ t, g (t + 1) = g t) :
     SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ 1 :=
@@ -422,14 +422,14 @@ private theorem codifferential_smul_volumeFormL (hg : Differentiable ℝ g) (x :
 variable (g)
 
 /-- The two-form `g(x₀) dx₀ ∧ dx₁` on the flat torus `ℝ² / ℤ²`, for a smooth `1`-periodic function
-`g`: the descent of the translation-invariant two-form `g(x₀) dx₀ ∧ dx₁` of `ℝ²`
+`g`: the descent of the `ℤ²`-invariant two-form `g(x₀) dx₀ ∧ dx₁` of `ℝ²`
 (`TauCeti.FlatTorus.mpullback_mk_funVolumeForm_apply`). -/
 def funVolumeForm (hg : ContDiff ℝ ∞ g) (hp : ∀ t, g (t + 1) = g t) :
     SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 2 :=
   funSmul 0 g hg hp planeOrientation.volumeFormL
 
 /-- The one-form `g(x₀) dx₁` on the flat torus `ℝ² / ℤ²`, for a smooth `1`-periodic function `g`:
-the descent of the translation-invariant one-form `g(x₀) dx₁` of `ℝ²`
+the descent of the `ℤ²`-invariant one-form `g(x₀) dx₁` of `ℝ²`
 (`TauCeti.FlatTorus.mpullback_mk_funDxOne_apply`). -/
 def funDxOne (hg : ContDiff ℝ ∞ g) (hp : ∀ t, g (t + 1) = g t) :
     SmoothForm 𝓘(ℝ, ℝ^2) (FlatTorus 2) ℝ 1 :=

@@ -51,9 +51,10 @@ Laplacian for distinct eigenvalues `4π²j²`, so the exact one-forms form an in
 space (`TauCeti.FlatTorus.not_finiteDimensional_exactForms_one`). On the flat circle `ℝ / ℤ` every
 one-form is closed (`TauCeti.mem_closedForms_top`) and `d*(g dx) = -g'`
 (`TauCeti.FlatTorus.codifferential_funDx`); the closed and coclosed one-forms are the constant
-multiples of `dx` (`TauCeti.FlatTorus.harmonicForms_eq_range_constForm`), a line, as `b₁(S¹) = 1`
-predicts. Without the coclosed condition every de Rham class of one-forms on the circle has an
-infinite-dimensional affine space of representatives.
+forms (`TauCeti.FlatTorus.harmonicForms_eq_range_constForm`), that is the constant multiples
+`c dx` (`TauCeti.FlatTorus.funDx_const`), a line, as `b₁(S¹) = 1` predicts. Without the coclosed
+condition every de Rham class of one-forms on the circle has an infinite-dimensional affine space
+of representatives.
 
 ## Main definitions
 
