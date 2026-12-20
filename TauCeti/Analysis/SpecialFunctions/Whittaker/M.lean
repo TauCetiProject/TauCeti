@@ -64,6 +64,10 @@ forms and of non-holomorphic Poincaré series on the upper half-plane.
   [§13.16](https://dlmf.nist.gov/13.16).
 * W. Duke, Ö. Imamoglu and Á. Tóth, *Cycle integrals of the j-function and mock modular forms*,
   Ann. of Math. 173 (2011), Appendix A.
+
+`Complex.whittakerM_sq_eq_integral` is adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/TriangularKernels.lean`
+(`integral_scaled_whittakerM`).
 -/
 
 public section

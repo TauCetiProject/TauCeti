@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -42,15 +41,14 @@ p. 213).
 
 ## Main results
 
-* `TauCeti.triangularKernel_one`: the kernels of the identity vanish.
 * `TauCeti.triangularKernel_one_one_equalTranslationModulation`,
   `TauCeti.triangularKernel_neg_one_one_equalTranslationModulation`,
   `TauCeti.triangularKernel_one_neg_one_equalTranslationModulation`: the kernels of `g_1(t)`.
 * `TauCeti.triangularKernel_one_one_oppositeTranslationModulation`,
   `TauCeti.triangularKernel_one_neg_one_oppositeTranslationModulation`,
   `TauCeti.triangularKernel_neg_one_one_oppositeTranslationModulation`: the kernels of `g_2(t)`.
-* `TauCeti.triangularKernel_reflect`, `TauCeti.triangularKernel_equalTranslationModulation_neg`,
-  `TauCeti.triangularKernel_oppositeTranslationModulation_neg`: the reflection.
+* `TauCeti.triangularKernel_equalTranslationModulation_neg`,
+  `TauCeti.triangularKernel_oppositeTranslationModulation_neg`: the reflection `t ↦ -t`.
 
 ## References
 
@@ -63,9 +61,12 @@ p. 213).
 
 The statements and the route through the Whittaker integrals follow B. Braams, `lean-SFVK`,
 <https://github.com/bjbraams/lean-SFVK>, `SFVK/AffineHeisenberg/TriangularKernels.lean`
-(`triangularKernel_equalTranslationModulation`, `triangularKernel_oppositeTranslationModulation`,
-`triangularKernel_reflect`); here the conjunctions are split into separate theorems, and the
-integrals are those of Tau Ceti's `Complex.whittakerW` and `Complex.whittakerM`.
+(`triangularKernel_equalTranslationModulation`, `triangularKernel_oppositeTranslationModulation`);
+here the conjunctions are split into separate theorems, and the integrals are those of Tau Ceti's
+`Complex.whittakerW` and `Complex.whittakerM`. The helper integrals `integral_scaled_whittakerW`
+and `integral_scaled_whittakerM` of that file are adapted as `Complex.whittakerW_sq_eq_integral`
+and `Complex.whittakerM_sq_eq_integral`, and `triangularKernel_reflect` as
+`TauCeti.triangularKernel_reflect`.
 -/
 
 public section
@@ -79,27 +80,6 @@ namespace TauCeti
 
 open TriangularGroup
 
-/-- The kernels of the identity vanish: `K_{εη}(w, z; 1) = 0`. For `η = -ε` the domain of
-integration is empty, and for `η = ε` the integrand is `x^{w - z - 1}`, which is integrable on
-`(0, ∞)` for no exponent, so the integral takes the junk value `0`. -/
-theorem triangularKernel_one (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) :
-    triangularKernel σ ω ε η w z 1 = 0 := by
-  by_cases h : η = ε
-  · subst h
-    have hS : {x : ℝ | 0 < x ∧ 0 < η * (Real.exp (1 : TriangularGroup).τ * (η * x) +
-        (1 : TriangularGroup).a)} = Ioi 0 := by
-      ext x
-      rcases Int.units_eq_one_or η with rfl | rfl <;> simp
-    rw [triangularKernel_def, hS, setIntegral_congr_fun measurableSet_Ioi
-      (g := fun x : ℝ ↦ (x : ℂ) ^ (w - 1 + -z)), setIntegral_Ioi_zero_cpow, zero_div]
-    intro x (hx : 0 < x)
-    dsimp only
-    rw [cpow_add _ _ (ofReal_ne_zero.mpr hx.ne')]
-    rcases Int.units_eq_one_or η with rfl | rfl <;>
-      simp [triangularCocycle_def, abs_of_pos hx]
-  · rw [Int.units_ne_iff_eq_neg.mp h]
-    exact triangularKernel_neg_eq_zero σ ω ε w z (by simp)
-
 /-- **Whittaker kernel `K_{++}` of `g_1(t)`**: at `σ = -1`, for `t ≥ 0` and `Re w > 0`,
 `K_{++}(w, z; g_1(t)) = Γ(w) W_{(1 - w - z)/2, (w - z)/2}(t²) / (2πi t)`. At `t = 0` both sides
 are `0` (the right side through division by `0`). -/
@@ -108,7 +88,7 @@ theorem triangularKernel_one_one_equalTranslationModulation (ω : ℂ) {w : ℂ}
     triangularKernel (-1) ω 1 1 w z (equalTranslationModulation t) =
       Gamma w * whittakerW ((1 - w - z) / 2) ((w - z) / 2) ((t : ℂ) ^ 2) / (2 * π * I * t) := by
   rcases ht.eq_or_lt with rfl | ht
-  · simp [triangularKernel_one]
+  · simp
   have hκ : 1 / 2 + (w - z) / 2 - (1 - w - z) / 2 = w := by ring
   have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation t).τ *
       ((1 : ℤˣ) * x) + (equalTranslationModulation t).a)} = Ioi 0 := by
@@ -145,7 +125,7 @@ theorem triangularKernel_neg_one_one_equalTranslationModulation (ω : ℂ) {w z 
       Gamma w * Gamma (1 - z) * whittakerM ((1 - w - z) / 2) ((w - z) / 2) ((t : ℂ) ^ 2) /
         (2 * π * I * t * Gamma (w - z + 1)) := by
   rcases ht.eq_or_lt with rfl | ht
-  · simp [triangularKernel_one]
+  · simp
   have hκ : 1 / 2 + (w - z) / 2 - (1 - w - z) / 2 = w := by ring
   have hκ' : 1 / 2 + (w - z) / 2 + (1 - w - z) / 2 = 1 - z := by ring
   have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation t).τ *
@@ -183,7 +163,7 @@ theorem triangularKernel_one_one_oppositeTranslationModulation (ω w : ℂ) {z :
       Gamma (1 - z) * whittakerW ((w + z - 1) / 2) ((w - z) / 2) ((t : ℂ) ^ 2) /
         (2 * π * I * t) := by
   rcases ht.eq_or_lt with rfl | ht
-  · simp [triangularKernel_one]
+  · simp
   have hκ : 1 / 2 + (w - z) / 2 - (w + z - 1) / 2 = 1 - z := by ring
   have hS : {x : ℝ | 0 < x ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (oppositeTranslationModulation t).τ *
       ((1 : ℤˣ) * x) + (oppositeTranslationModulation t).a)} = Ioi (0 + t) := by
@@ -219,7 +199,7 @@ theorem triangularKernel_one_neg_one_oppositeTranslationModulation (ω : ℂ) {w
       Gamma w * Gamma (1 - z) * whittakerM ((w + z - 1) / 2) ((w - z) / 2) ((t : ℂ) ^ 2) /
         (2 * π * I * t * Gamma (w - z + 1)) := by
   rcases ht.eq_or_lt with rfl | ht
-  · simp [triangularKernel_one]
+  · simp
   have hκ : 1 / 2 + (w - z) / 2 - (w + z - 1) / 2 = 1 - z := by ring
   have hκ' : 1 / 2 + (w - z) / 2 + (w + z - 1) / 2 = w := by ring
   have hS : {x : ℝ | 0 < x ∧ 0 < ((-1 : ℤˣ) : ℝ) * (Real.exp (oppositeTranslationModulation t).τ *
@@ -263,15 +243,6 @@ theorem triangularKernel_neg_one_one_oppositeTranslationModulation (σ ω w z : 
     (ht : 0 ≤ t) : triangularKernel σ ω (-1) 1 w z (oppositeTranslationModulation t) = 0 := by
   simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := oppositeTranslationModulation t)
     (by simpa using ht)
-
-/-- **Reflection**: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices,
-`K_{εη}(w, z; (-a, b, -d, τ)) = K_{-ε,-η}(w, z; (a, b, d, τ))`. -/
-theorem triangularKernel_reflect (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (g : TriangularGroup) :
-    triangularKernel σ ω ε η w z ⟨-g.a, g.b, -g.d, g.τ⟩ =
-      triangularKernel σ ω (-ε) (-η) w z g := by
-  have h (x : ℝ) : Real.exp g.τ * (ε * x) + -g.a = -(Real.exp g.τ * (-ε * x) + g.a) := by ring
-  simp only [triangularKernel_def, triangularCocycle_def, Units.val_neg, Int.cast_neg, h,
-    abs_neg, mul_neg, neg_mul, ofReal_neg]
 
 /-- The reflection `t ↦ -t` of `g_1(t)` exchanges the sign indices:
 `K_{εη}(w, z; g_1(-t)) = K_{-ε,-η}(w, z; g_1(t))`. -/

@@ -60,6 +60,10 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
 * NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>, and
   13.18.2, <https://dlmf.nist.gov/13.18.E2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, §11.1.
+
+`Complex.whittakerW_sq_eq_integral` is adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/TriangularKernels.lean`
+(`integral_scaled_whittakerW`).
 -/
 
 public section
