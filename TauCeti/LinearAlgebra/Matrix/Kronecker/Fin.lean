@@ -123,19 +123,26 @@ theorem reindex_finProdFinEquiv_kronecker_comm {α : Type*} [CommMagma α] {m n 
 
 variable {K : Type*} [MulZeroOneClass K]
 
+/-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
+theorem toPEquiv_toMatrix_kronecker {m n p q : Type*} [DecidableEq n] [DecidableEq q]
+    (e : m ≃ n) (f : p ≃ q) :
+    (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
+      (e.prodCongr f).toPEquiv.toMatrix := by
+  ext ⟨i, j⟩ ⟨a, b⟩
+  simp only [PEquiv.toMatrix_toPEquiv_eq, Matrix.kroneckerMap_apply, Matrix.submatrix_apply,
+    id_eq, Matrix.one_apply, Equiv.prodCongr_apply]
+  split_ifs <;> simp_all
+
 /-- Flatten the Kronecker product of two equivalence matrices. -/
-theorem reindex_toPEquiv_toMatrix_kronecker {m₁ m₂ n₁ n₂ : ℕ}
+theorem reindex_finProdFinEquiv_toPEquiv_toMatrix_kronecker {m₁ m₂ n₁ n₂ : ℕ}
     (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     Matrix.reindex finProdFinEquiv finProdFinEquiv
       ((e₁.symm.toPEquiv.toMatrix : Matrix _ _ K) ⊗ₖ e₂.symm.toPEquiv.toMatrix) =
       (e₁.finProdFinCongr e₂).symm.toPEquiv.toMatrix := by
-  simp only [PEquiv.toMatrix_toPEquiv_eq]
+  rw [toPEquiv_toMatrix_kronecker]
   ext i j
   obtain ⟨⟨a, b⟩, rfl⟩ := finProdFinEquiv.surjective i
   obtain ⟨⟨c, d⟩, rfl⟩ := finProdFinEquiv.surjective j
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Equiv.symm_apply_apply,
-    Matrix.kroneckerMap_apply, id_eq, Matrix.one_apply, Equiv.finProdFinCongr_symm,
-    Equiv.finProdFinCongr_finProdFinEquiv, finProdFinEquiv.injective.eq_iff, Prod.mk.injEq]
-  split_ifs <;> simp_all
+  simp [PEquiv.toMatrix_toPEquiv_eq, Matrix.reindex_apply, Matrix.one_apply]
 
 end Matrix

@@ -121,10 +121,12 @@ open Matrix
 variable {K m n l : Type*}
 
 /-- The Laurent family with the matrix of the equivalence in degree zero. -/
-@[expose]
 def laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
     ℤ →₀ Matrix n m K :=
   Finsupp.single 0 e.symm.toPEquiv.toMatrix
+
+theorem laurentPEquivMatrix_eq_single [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
+    e.laurentPEquivMatrix (K := K) = Finsupp.single 0 e.symm.toPEquiv.toMatrix := (rfl)
 
 /-- The degree-zero coefficient is the matrix of the equivalence. -/
 @[simp] theorem laurentPEquivMatrix_apply_zero [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
@@ -142,7 +144,7 @@ def laurentPEquivMatrix [Zero K] [One K] [DecidableEq m] (e : m ≃ n) :
   simp [laurentPEquivMatrix, Equiv.toPEquiv_refl]
 
 /-- Composition of Laurent families of equivalence matrices follows composition of equivalences. -/
-theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [NonAssocSemiring K]
+@[simp] theorem laurentPEquivMatrix_laurentMatrixMul_laurentPEquivMatrix [NonAssocSemiring K]
     [Fintype n] [DecidableEq m] [DecidableEq n] (e₁ : m ≃ n) (e₂ : n ≃ l) :
     (laurentPEquivMatrix (K := K) e₂).laurentMatrixMul (laurentPEquivMatrix e₁) =
       laurentPEquivMatrix (e₁.trans e₂) := by

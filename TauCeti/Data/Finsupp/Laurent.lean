@@ -54,6 +54,21 @@ theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →�
   · rfl
   · rw [Finsupp.notMem_support_iff.mp h, map_zero]
 
+/-- Applying an additive map coefficientwise postcomposes the convolution pairing. -/
+theorem mapRange_laurentConv {Q : Type*} [AddCommMonoid Q]
+    (φ : P →+ Q) (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    (laurentConv f F G).mapRange φ (map_zero φ) =
+      laurentConv ((AddMonoidHom.compHom φ).comp f) F G := by
+  ext k
+  rw [mapRange_apply, laurentConv_apply, laurentConv_apply, map_sum]
+  rfl
+
+/-- Interchanging the two arguments of a Laurent convolution flips its pairing. -/
+theorem laurentConv_flip (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    laurentConv f.flip G F = laurentConv f F G := by
+  rw [laurentConv_def, laurentConv_def, Finsupp.sum_comm]
+  simp only [AddMonoidHom.flip_apply, add_comm]
+
 /-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
 @[simp] theorem laurentConv_single_single (f : M →+ N →+ P) (i j : ℤ) (a : M) (b : N) :
     laurentConv f (single i a) (single j b) = single (i + j) (f a b) := by

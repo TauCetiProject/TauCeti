@@ -63,7 +63,8 @@ theorem laurentMatrixMul_mem_horizontalLaurentSubmodule [Fintype a] [Fintype b] 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   calc ((q ^ k : Kˣ) : K) • (G i * F (k - i) * A)
       = ((q ^ i : Kˣ) : K) • (G i * (((q ^ (k - i) : Kˣ) : K) • (F (k - i) * A))) := by
-        rw [Units.coe_zpow_eq_mul_zpow_sub q k i, mul_smul, Matrix.mul_smul, Matrix.mul_assoc]
+        rw [Units.val_zpow_eq_val_zpow_mul_val_zpow_sub q k i, mul_smul, Matrix.mul_smul,
+          Matrix.mul_assoc]
     _ = ((q ^ i : Kˣ) : K) • (G i * B * F (k - i)) := by rw [hF, Matrix.mul_assoc]
     _ = C * (G i * F (k - i)) := by rw [← Matrix.smul_mul, hG, Matrix.mul_assoc]
 
@@ -78,7 +79,7 @@ theorem laurentKronecker_mem_horizontalLaurentSubmodule
   intro k
   simp only [Finsupp.laurentKronecker_apply, Matrix.sum_mul, Matrix.mul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Units.coe_zpow_eq_mul_zpow_sub q k i, mul_smul, ← Matrix.mul_kronecker_mul,
+  rw [Units.val_zpow_eq_val_zpow_mul_val_zpow_sub q k i, mul_smul, ← Matrix.mul_kronecker_mul,
     ← Matrix.mul_kronecker_mul, ← Matrix.kronecker_smul, ← Matrix.smul_kronecker, hF, hG]
 
 /-- Reindexing the coefficients and the constant matrices together preserves horizontality. -/

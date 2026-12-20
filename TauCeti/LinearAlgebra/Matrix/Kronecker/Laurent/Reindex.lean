@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Laurent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Fin
 import TauCeti.Logic.Equiv.Fin.Basic
+import Mathlib.LinearAlgebra.Matrix.Reindex
 
 /-!
 # Reindexing finite Laurent matrix products
@@ -28,17 +29,20 @@ open Matrix
 variable {K : Type*}
 
 /-- Flatten the row and column pairs of each coefficient. -/
-@[expose]
 def laurentFlatten [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
     (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
     ℤ →₀ Matrix (Fin (n₁ * n₂)) (Fin (m₁ * m₂)) K :=
   F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by rfl)
 
+theorem laurentFlatten_eq_mapRange [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
+    (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) :
+    F.laurentFlatten = F.mapRange (Matrix.reindex finProdFinEquiv finProdFinEquiv) (by rfl) := (rfl)
+
 /-- The coefficient of a flattened family is the corresponding reindexed coefficient. -/
 @[simp] theorem laurentFlatten_apply [Zero K] {m₁ m₂ n₁ n₂ : ℕ}
     (F : ℤ →₀ Matrix (Fin n₁ × Fin n₂) (Fin m₁ × Fin m₂) K) (k : ℤ) :
     F.laurentFlatten k = Matrix.reindex finProdFinEquiv finProdFinEquiv (F k) := by
-  rw [laurentFlatten, mapRange_apply]
+  rw [laurentFlatten_eq_mapRange, mapRange_apply]
 
 /-- Flattening preserves zero. -/
 @[simp] theorem laurentFlatten_zero [Zero K] {m₁ m₂ n₁ n₂ : ℕ} :
@@ -79,7 +83,7 @@ theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommS
     (F₂.laurentKronecker G₂).laurentFlatten.laurentMatrixMul
       (F₁.laurentKronecker G₁).laurentFlatten =
       ((F₂.laurentMatrixMul F₁).laurentKronecker (G₂.laurentMatrixMul G₁)).laurentFlatten := by
-  unfold laurentFlatten
+  simp only [laurentFlatten_eq_mapRange]
   rw [← mapRange_reindex_laurentMatrixMul, laurentMatrixMul_laurentKronecker_laurentMatrixMul]
 
 theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSemiring K]
@@ -87,9 +91,22 @@ theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSem
     (A : Matrix (Fin m₁) (Fin n₁) K) (B : Matrix (Fin m₂) (Fin n₂) K) :
     ((Finsupp.single k A).laurentKronecker (Finsupp.single 0 B)).laurentFlatten =
       Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ B)) := by
-  rw [laurentFlatten, Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
+  rw [laurentFlatten_eq_mapRange, Finsupp.laurentKronecker_single_single, add_zero,
+    Finsupp.mapRange_single]
 
-theorem reindex_laurentFlatten_laurentKronecker_assoc [NonUnitalSemiring K]
+private theorem compHom_apply {M N P : Type*} [AddCommMonoid M] [AddCommMonoid N]
+    [AddCommMonoid P] (g : N →+ P) (f : M →+ N) (x : M) :
+    AddMonoidHom.compHom g f x = g (f x) := rfl
+
+private theorem reindex_conv [AddCommMonoid K] {M N m n p q : Type*}
+    [AddCommMonoid M] [AddCommMonoid N] (e : m ≃ p) (e' : n ≃ q)
+    (f : M →+ N →+ Matrix m n K) (F : ℤ →₀ M) (G : ℤ →₀ N) :
+    (laurentConv f F G).mapRange (Matrix.reindex e e') (by rfl) =
+      laurentConv ((AddMonoidHom.compHom
+        (Matrix.reindexAddEquiv K e e').toAddMonoidHom).comp f) F G :=
+  mapRange_laurentConv (Matrix.reindexAddEquiv K e e').toAddMonoidHom f F G
+
+theorem mapRange_reindex_laurentFlatten_laurentKronecker_assoc [NonUnitalSemiring K]
     {m₁ m₂ m₃ n₁ n₂ n₃ : ℕ}
     (F₁ : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (F₂ : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K)
     (F₃ : ℤ →₀ Matrix (Fin n₃) (Fin m₃) K) :
@@ -97,85 +114,58 @@ theorem reindex_laurentFlatten_laurentKronecker_assoc [NonUnitalSemiring K]
       (Matrix.reindex (finCongr (Nat.mul_assoc n₁ n₂ n₃)) (finCongr (Nat.mul_assoc m₁ m₂ m₃)))
         (by rfl) =
       laurentFlatten (F₁.laurentKronecker (laurentFlatten (F₂.laurentKronecker F₃))) := by
-  unfold laurentFlatten
-  induction F₁ using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.add_laurentKronecker,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-  | single _ _ =>
-    induction F₂ using Finsupp.induction_linear with
-    | zero => simp [Finsupp.mapRange_zero]
-    | add _ _ ha hb =>
-      simp only [Finsupp.laurentKronecker_add, Finsupp.add_laurentKronecker,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-    | single _ _ =>
-      induction F₃ using Finsupp.induction_linear with
-      | zero => simp [Finsupp.mapRange_zero]
-      | add _ _ ha hb => simp only [Finsupp.laurentKronecker_add,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-      | single _ _ =>
-        simp only [Finsupp.laurentKronecker_single_single, Finsupp.mapRange_single, add_assoc]
-        exact congrArg (Finsupp.single _)
-          (Matrix.reindex_finProdFinEquiv_kronecker_assoc _ _ _).symm
+  simp only [laurentFlatten_eq_mapRange, laurentKronecker_eq_laurentConv, reindex_conv]
+  refine laurentConv_assoc _ _ _ _ ?_ F₁ F₂ F₃
+  intro a b c
+  simp only [AddMonoidHom.comp_apply, compHom_apply, kroneckerAddMonoidHom_apply]
+  exact (Matrix.reindex_finProdFinEquiv_kronecker_assoc a b c).symm
 
-theorem reindex_laurentFlatten_single_one_laurentKronecker [NonAssocSemiring K]
+theorem mapRange_reindex_laurentFlatten_single_one_laurentKronecker [NonAssocSemiring K]
     {m n : ℕ}
     (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
     (laurentFlatten ((Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)).laurentKronecker F)).mapRange
       (Matrix.reindex (finCongr (Nat.one_mul n)) (finCongr (Nat.one_mul m)))
         (by rfl) = F := by
-  unfold laurentFlatten
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.laurentKronecker_add,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-  | single k M =>
-    simp only [Finsupp.laurentKronecker_single_single, zero_add, Finsupp.mapRange_single]
-    exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_one_kronecker M)
+  simp only [laurentFlatten_eq_mapRange, laurentKronecker_eq_laurentConv, reindex_conv]
+  refine single_zero_laurentConv _ 1 ?_ F
+  intro M
+  simp only [AddMonoidHom.comp_apply, compHom_apply, kroneckerAddMonoidHom_apply]
+  exact Matrix.reindex_finProdFinEquiv_one_kronecker M
 
-theorem reindex_laurentFlatten_laurentKronecker_single_one [NonAssocSemiring K]
+theorem mapRange_reindex_laurentFlatten_laurentKronecker_single_one [NonAssocSemiring K]
     {m n : ℕ}
     (F : ℤ →₀ Matrix (Fin n) (Fin m) K) :
     (laurentFlatten (F.laurentKronecker (Finsupp.single 0 (1 : Matrix (Fin 1) (Fin 1) K)))).mapRange
       (Matrix.reindex (finCongr (Nat.mul_one n)) (finCongr (Nat.mul_one m)))
         (by rfl) = F := by
-  unfold laurentFlatten
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb => simp only [Finsupp.add_laurentKronecker,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-  | single k M =>
-    simp only [Finsupp.laurentKronecker_single_single, add_zero, Finsupp.mapRange_single]
-    exact congrArg (Finsupp.single k) (Matrix.reindex_finProdFinEquiv_kronecker_one M)
+  simp only [laurentFlatten_eq_mapRange, laurentKronecker_eq_laurentConv, reindex_conv]
+  refine laurentConv_single_zero_right _ 1 ?_ F
+  intro M
+  simp only [AddMonoidHom.comp_apply, compHom_apply, kroneckerAddMonoidHom_apply]
+  exact Matrix.reindex_finProdFinEquiv_kronecker_one M
 
-theorem reindex_laurentFlatten_laurentKronecker_comm [NonUnitalNonAssocCommSemiring K]
+theorem mapRange_reindex_laurentFlatten_laurentKronecker_comm [NonUnitalNonAssocCommSemiring K]
     {m₁ m₂ n₁ n₂ : ℕ}
     (F : ℤ →₀ Matrix (Fin n₁) (Fin m₁) K) (G : ℤ →₀ Matrix (Fin n₂) (Fin m₂) K) :
     (laurentFlatten (F.laurentKronecker G)).mapRange
       (Matrix.reindex finMulCommEquiv finMulCommEquiv) (by rfl) =
       laurentFlatten (G.laurentKronecker F) := by
-  unfold laurentFlatten
-  induction F using Finsupp.induction_linear with
-  | zero => simp [Finsupp.mapRange_zero]
-  | add _ _ ha hb =>
-    simp only [Finsupp.add_laurentKronecker, Finsupp.laurentKronecker_add,
-      Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-  | single _ _ =>
-    induction G using Finsupp.induction_linear with
-    | zero => simp [Finsupp.mapRange_zero]
-    | add _ _ ha hb =>
-      simp only [Finsupp.laurentKronecker_add, Finsupp.add_laurentKronecker,
-        Finsupp.mapRange_add (f := Matrix.reindex (α := K) _ _) (fun _ _ ↦ rfl), ha, hb]
-    | single _ _ =>
-      simp only [Finsupp.laurentKronecker_single_single, Finsupp.mapRange_single, add_comm]
-      exact congrArg (Finsupp.single _) (Matrix.reindex_finProdFinEquiv_kronecker_comm _ _)
+  simp only [laurentFlatten_eq_mapRange, laurentKronecker_eq_laurentConv, reindex_conv]
+  rw [← laurentConv_flip _ G F]
+  congr 1
+  ext A B : 2
+  simp only [AddMonoidHom.flip_apply, AddMonoidHom.comp_apply, compHom_apply,
+    kroneckerAddMonoidHom_apply]
+  exact Matrix.reindex_finProdFinEquiv_kronecker_comm A B
 
 theorem laurentFlatten_laurentPEquivMatrix_laurentKronecker [NonAssocSemiring K] {m₁ m₂ n₁ n₂ : ℕ}
     (e₁ : Fin m₁ ≃ Fin n₁) (e₂ : Fin m₂ ≃ Fin n₂) :
     ((laurentPEquivMatrix (K := K) e₁).laurentKronecker (laurentPEquivMatrix e₂)).laurentFlatten =
       laurentPEquivMatrix (finProdFinCongr e₁ e₂) := by
-  rw [laurentPEquivMatrix, laurentPEquivMatrix, laurentPEquivMatrix,
-    laurentFlatten_single_laurentKronecker_single_zero, Matrix.reindex_toPEquiv_toMatrix_kronecker]
+  rw [laurentPEquivMatrix_eq_single, laurentPEquivMatrix_eq_single,
+    laurentPEquivMatrix_eq_single,
+    laurentFlatten_single_laurentKronecker_single_zero,
+    Matrix.reindex_finProdFinEquiv_toPEquiv_toMatrix_kronecker]
 
 theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring K] (m n : ℕ) :
     laurentFlatten ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
@@ -184,9 +174,23 @@ theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring 
   rw [laurentFlatten_single_laurentKronecker_single_zero, Matrix.one_kronecker_one,
     Matrix.reindex_apply, Matrix.submatrix_one_equiv]
 
+theorem whiskerLeft_perm [NonAssocSemiring K] (a : ℕ) {b c : ℕ} (e : Fin b ≃ Fin c) :
+    ((single 0 (1 : Matrix (Fin a) (Fin a) K)).laurentKronecker
+      (laurentPEquivMatrix e)).laurentFlatten =
+      laurentPEquivMatrix (finProdFinCongr (Equiv.refl (Fin a)) e) := by
+  simpa only [laurentPEquivMatrix_refl] using
+    laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K) (Equiv.refl (Fin a)) e
+
+theorem whiskerRight_perm [NonAssocSemiring K] {a b : ℕ} (e : Fin a ≃ Fin b) (c : ℕ) :
+    ((laurentPEquivMatrix e).laurentKronecker
+      (single 0 (1 : Matrix (Fin c) (Fin c) K))).laurentFlatten =
+      laurentPEquivMatrix (finProdFinCongr e (Equiv.refl (Fin c))) := by
+  simpa only [laurentPEquivMatrix_refl] using
+    laurentFlatten_laurentPEquivMatrix_laurentKronecker (K := K) e (Equiv.refl (Fin c))
+
 end Finsupp
 
-namespace Equiv
+namespace TauCeti
 
 open Finsupp
 
@@ -269,4 +273,4 @@ theorem laurentPEquivMatrix_hexagon_reverse (x y z : ℕ) :
   simp [c1, c2, Equiv.trans_apply, finCongr_apply,
     Fin.cast_mul_assoc_symm_finProdFinEquiv, Fin.finMulCommEquiv_finProdFinEquiv]
 
-end Equiv
+end TauCeti
