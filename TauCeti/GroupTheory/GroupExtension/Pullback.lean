@@ -137,8 +137,9 @@ theorem InducesAction.pullback {S : GroupExtension N E Q} [MulDistribMulAction Q
   rw [inducesAction_iff]
   intro x n
   -- The element `g` of `G` acts as `q g`, by the definition of `MulDistribMulAction.compHom`.
-  have h : (S.pullback q).rightHom x • n = S.conjAct x.val.2 n :=
-    (congrArg (· • n) ((S.mem_pullbackSubgroup q).1 x.property)).trans
+  have h : (S.pullback q).rightHom x • n = S.conjAct x.val.2 n := by
+    rw [pullback_rightHom_apply]
+    exact (congrArg (· • n) ((S.mem_pullbackSubgroup q).1 x.property)).trans
       (S.inducesAction_iff.1 hact _ n).symm
   apply (S.pullback q).inl_injective
   rw [inl_conjAct_comm, h]
@@ -238,5 +239,27 @@ theorem range_pullback_inl_le_center (hS : S.inl.range ≤ Subgroup.center E) :
   refine Subgroup.mem_center_iff.2 fun x => Subtype.ext (Prod.ext ?_ ?_)
   · simp
   · exact Subgroup.mem_center_iff.1 (hS ⟨n, rfl⟩) (x : G × E).2
+
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+variable [MulDistribMulAction G M] [MulDistribMulAction G' M]
+
+/-- If the pullbacks of an extension along `q` and along `q.comp f` induce the actions of `G` and of
+`G'` on the kernel, then `G'` acts through `f`. -/
+theorem smul_eq_smul_of_inducesAction_pullback (hact : (S.pullback q).InducesAction)
+    (hact' : (S.pullback (q.comp f)).InducesAction) (g : G') (m : M) : g • m = f g • m := by
+  let σ := (S.pullback q).surjInvRightHom
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    ((S.pullbackSectionComap q f σ).inl_smul hact' g m)
+  have h₂ := congrArg (S.pullbackSnd q) (σ.inl_smul hact (f g) m)
+  simp only [map_mul, map_inv, ← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
 
 end GroupExtension

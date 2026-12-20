@@ -492,25 +492,23 @@ end Ideal.Quotient
 
 /-- An ideal `I` of a `k`-algebra `R` is isomorphic, as a module over `k`, to its image in the
 quotient of `R` by the zero ideal. -/
-noncomputable def Ideal.mapMkBotEquiv (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+noncomputable def Ideal.mapMkBotEquiv (k : Type*) {R : Type*} [CommSemiring k] [Ring R]
     [Algebra k R] (I : Ideal R) : I ≃ₗ[k] I.map (Ideal.Quotient.mk (⊥ : Ideal R)) :=
   (AlgEquiv.quotientBot k R).symm.toLinearEquiv.ofSubmodules (I.restrictScalars k)
-    ((I.map (Ideal.Quotient.mk (⊥ : Ideal R))).restrictScalars k) <| by
-      ext y
-      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
-      simp [Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective, Ideal.Quotient.eq,
-        sub_eq_zero]
+    ((I.map (Ideal.Quotient.mk (⊥ : Ideal R))).restrictScalars k) <|
+      SetLike.coe_injective (Ideal.map_eq_image_of_surjective (I := I) (Ideal.Quotient.mk ⊥)
+        Ideal.Quotient.mk_surjective).symm
 
 /-- The isomorphism `Ideal.mapMkBotEquiv` sends an element of the ideal to its residue class. -/
 @[simp]
-theorem Ideal.coe_mapMkBotEquiv_apply (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+theorem Ideal.coe_mapMkBotEquiv_apply (k : Type*) {R : Type*} [CommSemiring k] [Ring R]
     [Algebra k R] (I : Ideal R) (r : I) :
     (I.mapMkBotEquiv k r : R ⧸ (⊥ : Ideal R)) = Ideal.Quotient.mk ⊥ (r : R) :=
   (rfl)
 
 /-- The inverse of `Ideal.mapMkBotEquiv` is the isomorphism `AlgEquiv.quotientBot`. -/
 @[simp]
-theorem Ideal.coe_mapMkBotEquiv_symm_apply (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+theorem Ideal.coe_mapMkBotEquiv_symm_apply (k : Type*) {R : Type*} [CommSemiring k] [Ring R]
     [Algebra k R] (I : Ideal R) (y : I.map (Ideal.Quotient.mk (⊥ : Ideal R))) :
     ((I.mapMkBotEquiv k).symm y : R) = AlgEquiv.quotientBot k R y :=
   (rfl)

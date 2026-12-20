@@ -133,11 +133,9 @@ theorem quotientCongruenceSubgroupHom_injective (I : Ideal R) :
 theorem quotientCongruenceSubgroupHom_surjective {I : Ideal R}
     (hlift : Function.Surjective
       ((Ideal.Quotient.mkₐ k I).comp : (H →ₐ[k] R) → H →ₐ[k] R ⧸ I)) :
-    Function.Surjective (quotientCongruenceSubgroupHom k H I) := by
-  intro y
-  obtain ⟨x, hx⟩ := hlift y.ofConv
-  refine ⟨toConv x, ?_⟩
-  rw [quotientCongruenceSubgroupHom_mk, AlgHom.mapValue_apply, ofConv_toConv, hx, toConv_ofConv]
+    Function.Surjective (quotientCongruenceSubgroupHom k H I) := fun y ↦ by
+  obtain ⟨x, hx⟩ := AlgHom.mapValue_surjective hlift y
+  exact ⟨x, (quotientCongruenceSubgroupHom_mk I x).trans hx⟩
 
 variable (k H) in
 /-- **The quotient by a congruence subgroup.** If every point of `G(R ⧸ I)` lifts to `G(R)`, for
@@ -166,10 +164,8 @@ to `R`. -/
 theorem range_mapValue_mkₐ_eq_top {I : Ideal R}
     (hlift : Function.Surjective
       ((Ideal.Quotient.mkₐ k I).comp : (H →ₐ[k] R) → H →ₐ[k] R ⧸ I)) :
-    (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range = ⊤ := by
-  refine (Subgroup.eq_top_iff' _).2 fun y ↦ ?_
-  obtain ⟨x, hx⟩ := hlift y.ofConv
-  exact ⟨toConv x, by rw [AlgHom.mapValue_apply, ofConv_toConv, hx, toConv_ofConv]⟩
+    (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range = ⊤ :=
+  MonoidHom.range_eq_top.mpr (AlgHom.mapValue_surjective hlift)
 
 section Lift
 

@@ -70,8 +70,10 @@ namespace TauCeti
 
 namespace HopfAlgebra
 
-variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
-  [CommRing R] [Algebra k R] {I J : Ideal R}
+section MulApply
+
+variable {k H R : Type*} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
+  [CommRing R] [Algebra k R] {I : Ideal R}
 
 /-- Convolving two points of `G(R)_I` adds their displacements from the identity, up to an error
 in `I * I`. -/
@@ -100,6 +102,20 @@ private theorem mul_apply_sub_mem {x y : WithConv (H →ₐ[k] R)}
   convert hmem using 1
   rw [hval, hDh, hD'h]
   ring
+
+/-- For `I * I = ⊥`, the kernel of `G(R) → G(R ⧸ I)` is abelian. -/
+theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
+    IsMulCommutative (congruenceSubgroup k H I) := by
+  refine ⟨⟨fun x y ↦ Subtype.ext (WithConv.ofConv_injective (AlgHom.ext fun h ↦ ?_))⟩⟩
+  have hxy := hI (mul_apply_sub_mem x.property y.property h)
+  have hyx := hI (mul_apply_sub_mem y.property x.property h)
+  rw [Ideal.mem_bot, sub_eq_zero] at hxy hyx
+  exact hxy.trans ((congrArg (· - _) (add_comm _ _)).trans hyx.symm)
+
+end MulApply
+
+variable {k H R : Type*} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
+  [CommRing R] [Algebra k R] {I J : Ideal R}
 
 /-- A point of `G(R)_I` takes values in `I` on the augmentation ideal. -/
 private theorem apply_mem_of_mem_augmentationIdeal {x : WithConv (H →ₐ[k] R)}
@@ -290,11 +306,6 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
   -- The argument is the value of `congruenceCotangentHom`, by the definition of the isomorphism.
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
-
-/-- For `I * I = ⊥`, the kernel of `G(R) → G(R ⧸ I)` is abelian. -/
-theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
-    IsMulCommutative (congruenceSubgroup k H I) :=
-  (congruenceSubgroupEquivCotangentHom k H hI).isMulCommutative.2 inferInstance
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points
