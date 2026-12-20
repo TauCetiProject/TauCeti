@@ -57,8 +57,8 @@ The main declarations are:
   `e′ = −c⁻¹ T̂ʲ L(vʲ)`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.monotoneOn_of_norm_sub_le`: acoustical
   functions are nondecreasing along future causal curves;
-* `TauCeti.CompressibleEuler.IsAcousticalFunction.exists_null_curve_of_mem_slab`: on a slab, the
-  generator through each point reaches the initial slice;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.exists_null_curve_of_mem_slab`: on a slab,
+  every point is the endpoint of a null curve from the initial slice along which `u` is constant;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.le_of_mem_slab` and
   `TauCeti.CompressibleEuler.IsAcousticalFunction.eqOn_slab`: comparison and uniqueness of
   acoustical functions on a slab with given values on the initial slice;
@@ -299,8 +299,8 @@ variable [FiniteDimensional ℝ E]
 acoustical function on the slab `[t₀, t₁) × E` of a `C¹` field `(c, v)` with `c ≥ 0`, such that
 `c` and `‖v‖` are bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Through every point `p` of the
 slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, which is null for the acoustical
-metric (`‖x′ − v‖ = c`) and along which `u` is constant. It is the integral curve of the generator
-`L = B − c T̂` of the level sets of `u`, run back from `p` to the initial slice. -/
+metric (`‖x′ − v‖ = c`) and along which `u` is constant. The proof takes the integral curve of the
+generator `L = B − c T̂` of the level sets of `u`, run back from `p` to the initial slice. -/
 theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E}
     {t₀ t₁ : ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
     (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ)) (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ))
@@ -325,9 +325,7 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
   have hw : ContDiffOn ℝ 1 w S :=
     hv.sub ((hc.mul ((hg.norm ℝ hg₀).inv fun q hq ↦ norm_ne_zero_iff.2 (hg₀ q hq))).smul hg)
   have hnorm (q : ℝ × E) (hq : q ∈ S) : ‖w q - v q‖ = c q := by
-    rw [sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_eq_abs, abs_mul, abs_inv, abs_norm,
-      abs_of_nonneg (hc₀ q hq), mul_assoc, inv_mul_cancel₀ (norm_ne_zero_iff.2 (hg₀ q hq)),
-      mul_one]
+    simp [w, norm_smul, abs_of_nonneg (hc₀ q hq), norm_ne_zero_iff.2 (hg₀ q hq)]
   -- `w` is bounded on `[t₀, p.1] × E`, so its integral curve through `p` reaches `t₀`.
   obtain ⟨M, hM⟩ := hbdd p.1 hp₁
   have hwM (t : ℝ) (ht : t ∈ Icc t₀ p.1) (y : E) : ‖w (t, y)‖ ≤ (2 * M).toNNReal := by
@@ -348,7 +346,9 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
     have h := (hu.contDiffOn.differentiableOn one_ne_zero _ hxt).hasFDerivWithinAt
       |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t _).prodMk
         (hx t (Ico_subset_Icc_self ht))) hxS
-    rw [hu.fderivWithin_apply_generator_eq_zero hxt] at h
+    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 :=
+      hu.fderivWithin_apply_generator_eq_zero hxt
+    rw [hL] at h
     exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
   have hconst := constant_of_has_deriv_right_zero
     (fun t ht ↦ ContinuousWithinAt.comp (f := fun s ↦ (s, x s))
