@@ -334,11 +334,7 @@ theorem IsStrictlyUnital.boxTypeDAHom_id_coeff_apply (hPu : P.IsStrictlyUnital �
       rw [Fin.fin_one_eq_zero t]
       simp only [x₀, w₀, Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
         Matrix.cons_val_one]
-      rw [TypeDAHom.blockMatrix_cone_inl_inr, dite_eq_left (by simp), TypeDAHom.id_coeff_apply]
-      by_cases hn : n = 0
-      · subst hn
-        simp [Matrix.diagonal_apply]
-      · simp [hn]
+      exact TypeDAHom.blockMatrix_cone_id_inl_inr_zero_last Q hι hdι c z z'
     rw [hstep]
     by_cases h : n = 0 ∧ z = z'
     · obtain ⟨rfl, rfl⟩ := h

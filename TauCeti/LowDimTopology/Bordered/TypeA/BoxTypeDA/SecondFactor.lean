@@ -330,41 +330,32 @@ theorem typeABoxMap_id_apply (hMu : Mm.IsStrictlyUnital ιB) (hM : ∃ K, ∀ k,
     Finset.sum_eq_single_of_mem 1 (by simp)]
   · -- Paths of length one: the single step reads the block of all the inputs, from a generator
     -- of the source to one of the target, which is `ιB (idem y)` from `y` to `y` if `n = 0`.
-    rw [Fintype.sum_eq_single ![0, Fin.last n], ite_eq_left ⟨rfl, rfl⟩,
-      Fintype.sum_eq_single ![.inl y, .inr y], ite_eq_left (by simp)]
-    · have he : (id P hι hdι).cone.blockMatrix a 0 (Fin.last n) (.inl y) (.inr y) =
-          if n = 0 then ιB (P.idem y) else 0 := by
-        rw [blockMatrix_cone_inl_inr, dite_eq_left (by simp), id_coeff_apply]
-        split_ifs <;> simp_all
-      split_ifs with hn
-      · simp only [Matrix.cons_val_zero, Sum.elim_inl]
-        congr 2
-        funext t
-        rw [Fin.fin_one_eq_zero t]
-        simpa [hn] using he
-      · rw [(Mm.act 1).map_coord_zero 0 (by simpa [hn] using he), LinearMap.zero_apply]
-    · intro w hw
-      split_ifs with hw₁
-      · rcases hw₀ : w 0 with z | z
-        · have hzy : z ≠ y := fun h => hw (funext fun i => by
-            fin_cases i
-            · simp [hw₀, h]
-            · simpa using hw₁)
-          rw [(Mm.act 1).map_coord_zero 0 (by
-            simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, hw₀]
-            rw [show w 1 = .inr y from hw₁, blockMatrix_cone_inl_inr]
-            split_ifs
-            · exact id_coeff_apply_eq_zero_of_ne P hι hdι _ _ hzy
-            · rfl), LinearMap.zero_apply]
-        · simp
-      · rfl
-    · intro x hx
-      refine ite_eq_right_iff.mpr fun h => absurd h ?_
-      rintro ⟨h₀, h₁⟩
-      exact hx (funext fun i => by
-        fin_cases i
-        · simpa using h₀
-        · simpa using h₁)
+    set x₀ : Fin 2 → Fin (n + 1) := ![0, Fin.last n]
+    have hstep (w : Fin 2 → Y ⊕ Y) {z : Y} (h₀ : w 0 = .inl z) (h₁ : w (Fin.last 1) = .inr y) :
+        (fun t : Fin 1 => (id P hι hdι).cone.blockMatrix a (x₀ t.castSucc) (x₀ t.succ)
+          (w t.castSucc) (w t.succ)) = fun _ => if n = 0 ∧ z = y then ιB (P.idem z) else 0 := by
+      funext t
+      rw [Fin.fin_one_eq_zero t]
+      simp only [x₀, Fin.castSucc_zero, Fin.succ_zero_eq_one, Matrix.cons_val_zero,
+        Matrix.cons_val_one, h₀]
+      rw [(by simpa using h₁ : w 1 = .inr y), blockMatrix_cone_id_inl_inr_zero_last]
+    rw [Fintype.sum_eq_single x₀ fun x hx => ite_eq_right_iff.mpr
+        fun h => absurd (funext fun t => by fin_cases t; exacts [h.1, h.2]) hx,
+      ite_eq_left ⟨rfl, rfl⟩,
+      Fintype.sum_eq_single ![.inl y, .inr y] fun w hw => ite_eq_right_iff.mpr fun hw₁ => ?_,
+      ite_eq_left (by simp), hstep _ rfl (by simp)]
+    · by_cases hn : n = 0
+      · simp [hn]
+      · rw [ite_eq_right hn, (Mm.act 1).map_coord_zero 0 (ite_eq_right fun h => hn h.1),
+          LinearMap.zero_apply]
+    · -- Any other step from the source to `y` starts at a generator `z ≠ y`.
+      rcases hw₀ : w 0 with z | z
+      · rw [hstep w hw₀ hw₁, (Mm.act 1).map_coord_zero 0 (ite_eq_right fun h =>
+          hw (funext fun t => by
+            fin_cases t
+            · simp [hw₀, h.2]
+            · simpa using hw₁)), LinearMap.zero_apply]
+      · simp
   · -- Paths of other lengths contribute nothing.
     intro k _ hk
     refine sum_eq_zero fun x _ => ?_
@@ -391,7 +382,7 @@ theorem exists_forall_ge_typeABoxHom_map_eq_zero [CharP R 2] (f : TypeDAHom P P'
   refine ⟨K * L + 1, fun k hk => MultilinearMap.ext fun a => LinearMap.ext fun φ => ?_⟩
   ext y
   rw [typeABoxHom_map, typeABoxMap_apply, f.cone.typeABoxAct_eq_zero_of_mul_lt Mm hK hL (by omega)]
-  rfl
+  simp
 
 end TypeDAHom
 

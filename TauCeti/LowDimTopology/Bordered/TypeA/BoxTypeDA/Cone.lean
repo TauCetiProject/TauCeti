@@ -33,6 +33,8 @@ homomorphism (`TauCeti.TypeDAHom.map_blockMatrix_cone_add`). This gives the addi
   the entries of the block matrix of a mapping cone are additive in the homomorphism.
 * `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_eq_zero_or`: the corner of the block matrix of the
   mapping cone of the identity has entries `0` or an idempotent.
+* `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_zero_last`: on the whole tuple of inputs, that
+  corner is the diagonal of idempotents when there are no inputs, and `0` otherwise.
 * `TauCeti.TypeDAHom.map_blockMatrix_cone_id_eq_zero`: along a path from the source to the target
   of length other than one, multilinear maps vanishing on idempotent inputs vanish on the entries
   of the block matrix of the mapping cone of the identity.
@@ -185,6 +187,19 @@ theorem blockMatrix_cone_id_inl_inr_eq_zero_or {n : ℕ} (c : Fin n → C)
       exacts [Or.inr ⟨_, rfl⟩, Or.inl rfl]
     · exact Or.inl rfl
   · exact Or.inl rfl
+
+/-- The block matrix of the mapping cone of the identity on the whole tuple of inputs, from a
+generator `z` of the source to a generator `z'` of the target, is `ιA (idem z)` when there are no
+inputs and `z = z'`, and `0` otherwise: the identity has only the diagonal coefficient of length
+zero. -/
+theorem blockMatrix_cone_id_inl_inr_zero_last {n : ℕ} (c : Fin n → C) (z z' : Z) :
+    (id Q hι hdι).cone.blockMatrix c 0 (Fin.last n) (.inl z) (.inr z') =
+      if n = 0 ∧ z = z' then ιA (Q.idem z) else 0 := by
+  rw [blockMatrix_cone_inl_inr, dite_eq_left (by simp), id_coeff_apply]
+  by_cases hn : n = 0
+  · subst hn
+    simp [Matrix.diagonal_apply]
+  · simp [hn]
 
 /-- **Along a path from the source to the target of length `k ≠ 1`, a multilinear map of the
 entries of the block matrix of the mapping cone of the identity vanishes**, if it vanishes on
