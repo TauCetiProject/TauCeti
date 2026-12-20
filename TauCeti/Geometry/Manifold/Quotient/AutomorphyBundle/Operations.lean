@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Manifold.GroupAction.AutomorphyFactor
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Geometry.Manifold.Quotient.AutomorphyBundle.Picard
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Dual
@@ -183,7 +184,8 @@ noncomputable def automorphyContMDiffCoreTensorIso {r s : ℕ}
         rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_tensorObj]
         simp only [toCore_automorphyContMDiffCore, hp.automorphyFiniteRankCore_baseSet, inter_self])
       (FiniteRankBundleCore.rankCongr 𝕜 (by simp [A, toCore_automorphyContMDiffCore]))
-      fun i j x _ _ ↦ FiniteRankBundleCore.rankCongr_eq_comp _ _ _ (by
+      fun i j x _ _ ↦
+        FiniteRankBundleCore.rankCongr_comp_eq_comp_rankCongr_of_heq _ _ _ (by
         simp only [A, toCore_automorphyContMDiffCore, FiniteRankBundleCore.coordChange_tensorObj,
           hp.automorphyFiniteRankCore_coordChange, AutomorphyFactor.tensor_val]; rfl)
 
@@ -204,7 +206,8 @@ noncomputable def automorphyContMDiffCoreDualIso [CompleteSpace 𝕜] {r : ℕ}
         rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_dual]
         simp only [toCore_automorphyContMDiffCore, hp.automorphyFiniteRankCore_baseSet])
       (FiniteRankBundleCore.rankCongr 𝕜 (by simp [A, toCore_automorphyContMDiffCore]))
-      fun i j x hi hj ↦ FiniteRankBundleCore.rankCongr_eq_comp _ _ _ (by
+      fun i j x hi hj ↦
+        FiniteRankBundleCore.rankCongr_comp_eq_comp_rankCongr_of_heq _ _ _ (by
         let e := Function.surjInv hp.surjective
         rw [VectorBundleCore.baseSet_at, FiniteRankBundleCore.localTriv_baseSet_dual,
           hp.automorphyFiniteRankCore_baseSet] at hi hj

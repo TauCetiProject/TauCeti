@@ -94,7 +94,8 @@ theorem rankCongr_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ
   simp [rankCongr, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
 
 /-- Rank transport intertwines heterogeneously equal endomorphisms. -/
-theorem rankCongr_eq_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m n : ℕ}
+theorem rankCongr_comp_eq_comp_rankCongr_of_heq
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m n : ℕ}
     (h : m = n) (f : (Fin m → 𝕜) →L[𝕜] Fin m → 𝕜) (g : (Fin n → 𝕜) →L[𝕜] Fin n → 𝕜)
     (hfg : HEq f g) :
     (rankCongr 𝕜 h : (Fin m → 𝕜) →L[𝕜] Fin n → 𝕜).comp f =

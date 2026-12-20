@@ -34,14 +34,6 @@ variable {r s t : ℕ}
   (L : AutomorphyFactor G E ((Fin t → 𝕜) →L[𝕜] Fin t → 𝕜)ˣ)
   (hL : ∀ g, Continuous fun y ↦ (L g y).val)
 
-private theorem deckChange_unit_inv (y : E) :
-    K (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y =
-      (K (hp.deckChange (Function.surjInv hp.surjective (p y)) y (p y))
-        (Function.surjInv hp.surjective (p y)))⁻¹ := by
-  have h := K.map_inv_smul (hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)) y
-  rw [hp.deckChange_surjInv_right_smul_self y, ← hp.deckChange_symm] at h
-  rw [h, inv_inv]
-
 /-- A morphism of automorphy bundles is fibrewise injective iff its equivariant operator family is
 pointwise injective. -/
 theorem injective_fiberMap_iff_automorphyHomEquiv
@@ -86,7 +78,8 @@ theorem range_fiberMap_eq_ker_iff_automorphyHomEquiv
     (Function.surjInv hp.surjective (p y))
   ext v
   simp only [LinearMap.mem_range, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    hp.automorphyHomEquiv_apply, ContinuousLinearMap.comp_apply, hp.deckChange_unit_inv K y]
+    hp.automorphyHomEquiv_apply, ContinuousLinearMap.comp_apply,
+    ((congrArg Inv.inv (hp.automorphy_surjInv_eq_inv K y)).trans (inv_inv _)).symm]
   constructor
   · rintro ⟨w, hw⟩
     have hm : b.fiberMap (p y) (a.fiberMap (p y) (uJ.val w)) = 0 := by
