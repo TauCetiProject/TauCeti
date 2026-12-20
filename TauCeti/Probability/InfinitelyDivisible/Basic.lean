@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Constructions.Pi.SigmaFinite
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
@@ -56,6 +57,8 @@ from convolution-power algebra.
 
 * `TauCeti.isInfinitelyDivisible_of_forall_iidSumLaw_eq`: a law with a probability `n`-th root
   for every `n ≥ 1` is infinitely divisible.
+* `TauCeti.isProbabilityMeasure_of_iidSumLaw`: a measure, not assumed finite, is a probability law
+  if its sum law of `n ≥ 1` draws is one.
 * `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
@@ -140,6 +143,15 @@ instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure 
     IsProbabilityMeasure (iidSumLaw μ n) := by
   rw [iidSumLaw_def]
   infer_instance
+
+/-- If the sum law of `n ≥ 1` draws from a measure `ν` is a probability law, then so is `ν`. No
+finiteness of `ν` is assumed. -/
+theorem isProbabilityMeasure_of_iidSumLaw [MeasurableAdd₂ α] {ν : Measure α} {n : ℕ} (hn : 0 < n)
+    (h : IsProbabilityMeasure (iidSumLaw ν n)) : IsProbabilityMeasure ν := by
+  have := Fin.pos_iff_nonempty.1 hn
+  rw [iidSumLaw_def] at h
+  exact Measure.isProbabilityMeasure_of_pi ((Measure.isProbabilityMeasure_map_iff
+    (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable).1 h)
 
 /-- A law is **infinitely divisible** when it is a probability law and, for every `n ≥ 1`, it is
 the law of the sum of `n` independent identically distributed summands with values in the same

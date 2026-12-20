@@ -56,6 +56,8 @@ level `1`: the truncated second moment `truncVar` needs convergence of the Lévy
 * `TauCeti.LevyTriplet.tendsto_sincFiniteMeasure_iff`: when `ν₀ {|x| = 1} = 0`, weak convergence
   of the sinc measures is convergence of the Lévy measures away from the origin together with
   convergence of the truncated second moments.
+* `TauCeti.tendstoAwayFromZero_of_tendsto`: weak convergence of infinitely divisible laws gives
+  convergence of the Lévy measures away from the origin, without a condition on `{|x| = 1}`.
 * `TauCeti.tendsto_iff_levyTriplet`: weak convergence of infinitely divisible laws through their
   triplets.
 
@@ -595,13 +597,36 @@ end Sequence
 
 end LevyTriplet
 
+section Laws
+
+variable {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : ProbabilityMeasure ℝ} {T : ℕ → LevyTriplet}
+  {T₀ : LevyTriplet}
+
+/-- If laws with triplets converge weakly, their exponents, the distinguished logarithms of the
+characteristic functions, converge locally uniformly. -/
+private theorem tendstoLocallyUniformly_exponent_of_tendsto (hT : ∀ n, HasLevyTriplet (μ n) (T n))
+    (hT₀ : HasLevyTriplet μ₀ T₀) (h : Tendsto μ atTop (𝓝 μ₀)) :
+    TendstoLocallyUniformly (fun n ↦ (T n).exponent) T₀.exponent atTop := by
+  have := tendstoLocallyUniformly_distLog (fun n ↦ continuous_charFun_of_opensMeasurableSpace)
+    (fun n ↦ by simp) (fun n t ↦ by simp [(hT n).charFun_eq t])
+    (fun t ↦ by simp [hT₀.charFun_eq t]) (tendstoLocallyUniformly_charFun h)
+  simpa only [(hT _).distLog_charFun, hT₀.distLog_charFun] using this
+
+/-- If laws with triplets converge weakly, then their Lévy measures converge away from the origin.
+Unlike in `TauCeti.tendsto_iff_levyTriplet`, the limiting Lévy measure may charge `{|x| = 1}`. -/
+theorem tendstoAwayFromZero_of_tendsto (hT : ∀ n, HasLevyTriplet (μ n) (T n))
+    (hT₀ : HasLevyTriplet μ₀ T₀) (h : Tendsto μ atTop (𝓝 μ₀)) :
+    TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure :=
+  LevyTriplet.tendstoAwayFromZero_of_tendsto_sincFiniteMeasure
+    (LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly
+      (tendstoLocallyUniformly_exponent_of_tendsto hT hT₀ h))
+
 /-- **Convergence of infinitely divisible laws.** Let the laws `μ n` and `μ₀` on `ℝ` have triplets
 `T n` and `T₀`, where the Lévy measure of `T₀` does not charge `{|x| = 1}`. Then `μ n → μ₀` weakly
 if and only if the Lévy measures converge away from the origin, the truncated second moments
 converge and the drifts converge (Kallenberg, *Foundations of Modern Probability*,
 Theorem 7.7(ii)). -/
-theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : ProbabilityMeasure ℝ}
-    {T : ℕ → LevyTriplet} {T₀ : LevyTriplet} (hT : ∀ n, HasLevyTriplet (μ n) (T n))
+theorem tendsto_iff_levyTriplet (hT : ∀ n, HasLevyTriplet (μ n) (T n))
     (hT₀ : HasLevyTriplet μ₀ T₀) (h1 : T₀.levyMeasure {x | |x| = 1} = 0) :
     Tendsto μ atTop (𝓝 μ₀) ↔
       TendstoAwayFromZero (fun n ↦ (T n).levyMeasure) T₀.levyMeasure ∧
@@ -609,13 +634,7 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
         Tendsto (fun n ↦ (T n).drift) atTop (𝓝 T₀.drift) := by
   constructor
   · intro h
-    -- The exponents, the distinguished logarithms of the characteristic functions, converge
-    -- locally uniformly.
-    have hψ : TendstoLocallyUniformly (fun n ↦ (T n).exponent) T₀.exponent atTop := by
-      have := tendstoLocallyUniformly_distLog (fun n ↦ continuous_charFun_of_opensMeasurableSpace)
-        (fun n ↦ by simp) (fun n t ↦ by simp [(hT n).charFun_eq t])
-        (fun t ↦ by simp [hT₀.charFun_eq t]) (tendstoLocallyUniformly_charFun h)
-      simpa only [(hT _).distLog_charFun, hT₀.distLog_charFun] using this
+    have hψ := tendstoLocallyUniformly_exponent_of_tendsto hT hT₀ h
     have hκ := LevyTriplet.tendsto_sincFiniteMeasure_of_tendstoLocallyUniformly hψ
     obtain ⟨hν, hv⟩ := (LevyTriplet.tendsto_sincFiniteMeasure_iff h1).1 hκ
     refine ⟨hν, hv, ?_⟩
@@ -632,5 +651,7 @@ theorem tendsto_iff_levyTriplet {μ : ℕ → ProbabilityMeasure ℝ} {μ₀ : P
       LevyTriplet.exponent_eq_integral_sincLevyKernel] using
       LevyTriplet.tendsto_exponent_of_tendsto_sincFiniteMeasure hκ
         (hb.add (LevyTriplet.tendsto_integral_max_neg_min_sub_truncate_one hν h1)) t
+
+end Laws
 
 end TauCeti
