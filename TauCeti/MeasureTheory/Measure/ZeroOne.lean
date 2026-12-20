@@ -22,12 +22,13 @@ ergodicity.
 A zero-one measure gives every measurable set mass `0` or `1`. Mathlib's
 `MeasureTheory.IsZeroOneMeasure.exists_eq_dirac` identifies such a measure with a Dirac mass, but
 only when the carrier is standard Borel. This file records the form that survives on an arbitrary
-carrier: a measurable map *into* a standard Borel space is almost surely constant, because its
-pushforward is again a zero-one probability measure and is therefore Dirac.
+carrier: a measurable map *into* a countably separated space, in particular into a standard Borel
+space, is almost surely constant, because countably many sets separate its values and its preimage
+of each of them has mass `0` or `1`.
 
 The carrier itself needs no Borel structure, so this applies to a space that carries a measurable
-map into a standard Borel space without being one — for instance `ProbabilityMeasure α` for a
-countably generated `α`, which
+map into a countably separated space without being standard Borel — for instance
+`ProbabilityMeasure α` for a countably generated `α`, which
 `TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_probabilityMeasure` evaluates into a
 countable power of `ℝ≥0∞`.
 
@@ -37,8 +38,8 @@ countable power of `ℝ≥0∞`.
   arbitrarily close factoring approximants force a zero-one set.
 
 * `TauCeti.MeasureTheory.IsZeroOneMeasure.exists_ae_eq_const`: under a zero-one measure, an
-  almost-everywhere measurable map into a standard Borel space agrees almost everywhere with a
-  single value.
+  almost-everywhere measurable map into a countably separated space agrees almost everywhere with
+  a single value.
 
 ## References
 
@@ -132,28 +133,25 @@ theorem measure_eq_zero_or_one_of_forall_exists_symmDiff_lt_inter_eq_mul {Ω : T
   · exact Or.inl (((ENNReal.toReal_eq_zero_iff (μ s)).mp h0).resolve_right hfin)
   · exact Or.inr ((ENNReal.toReal_eq_one_iff (μ s)).mp h1)
 
-/-- **A zero-one law is almost surely constant along a measurable map.** The pushforward of a
-nonzero zero-one measure along `f` is again a zero-one probability measure; on a standard Borel
-space it is therefore a Dirac mass at some `q`, and `f` equals `q` almost everywhere.
+/-- **A zero-one law is almost surely constant along a measurable map.** If `π` is a nonzero
+zero-one measure and `f` takes values in a countably separated space, such as a standard Borel
+space, then `f` equals a single value `q` almost everywhere.
 
 The carrier `Ω` needs no topological or Borel structure of its own, and `f` need only be
 almost-everywhere measurable. -/
 theorem IsZeroOneMeasure.exists_ae_eq_const {Ω β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
-    [StandardBorelSpace β] {π : Measure Ω} [NeZero π] [_root_.MeasureTheory.IsZeroOneMeasure π]
-    {f : Ω → β} (hf : AEMeasurable f π) :
+    [MeasurableSpace.CountablySeparated β] {π : Measure Ω} [NeZero π]
+    [_root_.MeasureTheory.IsZeroOneMeasure π] {f : Ω → β} (hf : AEMeasurable f π) :
     ∃ q : β, ∀ᵐ ω ∂π, f ω = q := by
   have : IsProbabilityMeasure π := by
     rcases IsZeroOrProbabilityMeasure.measure_univ (μ := π) with (h | h)
     · simp_all
     · exact ⟨h⟩
-  have : _root_.MeasureTheory.IsZeroOneMeasure (π.map f) := {
-    zero_one₀ := fun s hs => by
-      rw [Measure.map_apply_of_aemeasurable hf hs]
-      exact _root_.MeasureTheory.Measure.zero_one π (f ⁻¹' s) }
-  obtain ⟨q, hq⟩ := _root_.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac (μ := π.map f)
-  refine ⟨q, ae_of_ae_map (p := fun y => y = q) hf ?_⟩
-  rw [hq]
-  simp
+  have : Nonempty β := (nonempty_of_isProbabilityMeasure π).map f
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU ↦ ?_
+  rcases _root_.MeasureTheory.Measure.zero_one π (f ⁻¹' U) with h | h
+  · exact Or.inr (measure_eq_zero_iff_ae_notMem.1 h)
+  · exact Or.inl ((mem_ae_iff_prob_eq_one₀ (hf.nullMeasurableSet_preimage hU)).2 h)
 
 end MeasureTheory
 

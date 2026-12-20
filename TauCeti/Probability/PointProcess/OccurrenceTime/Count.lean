@@ -56,6 +56,20 @@ theorem IsIntegerValued.apply_Iio_toNNReal_occurrenceTime_le (hμ : μ.IsInteger
       exact hkt
     exact hlt.not_ge hnk
 
+/-- The location of a finite occurrence has mass at least one. -/
+theorem IsIntegerValued.one_le_apply_singleton_toNNReal_occurrenceTime (hμ : μ.IsIntegerValued)
+    (hn : μ.occurrenceTime n ≠ ∞) : 1 ≤ μ {(μ.occurrenceTime n).toNNReal} := by
+  have hle : (n + 1 : ℝ≥0∞) ≤ n + μ {(μ.occurrenceTime n).toNNReal} :=
+    calc (n + 1 : ℝ≥0∞) ≤ μ (Iic (μ.occurrenceTime n).toNNReal) :=
+          (μ.occurrenceTime_le_iff n _).1 (ENNReal.coe_toNNReal hn).ge
+      _ ≤ μ (Iio (μ.occurrenceTime n).toNNReal) + μ {(μ.occurrenceTime n).toNNReal} := by
+          rw [← Iio_union_right]
+          exact measure_union_le _ _
+      _ ≤ n + μ {(μ.occurrenceTime n).toNNReal} := by
+          gcongr
+          exact hμ.apply_Iio_toNNReal_occurrenceTime_le hn
+  exact (ENNReal.add_le_add_iff_left (ENNReal.natCast_ne_top n)).1 hle
+
 /-- At a finite occurrence of multiplicity at most one, the cumulative count is
 exactly its index plus one. Other locations need not be simple. -/
 theorem IsIntegerValued.apply_Iic_toNNReal_occurrenceTime (hμ : μ.IsIntegerValued)
