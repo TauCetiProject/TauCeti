@@ -305,8 +305,7 @@ noncomputable def qBundleTensorIso (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val) :
     qBundle q hq B hB ⊗ qBundle q hq C hC ≅
-      qBundle q hq (fun z ↦ Units.map ContinuousLinearMap.kroneckerHom
-          (MulEquiv.prodUnits.symm (B z, C z)))
+      qBundle q hq (fun z ↦ ContinuousLinearMap.unitsKroneckerHom (B z, C z))
         (by simpa only [AutomorphyFactor.tensor_apply, AutomorphyFactor.ofZPowers_gen] using
           (AutomorphyFactor.contMDiff_tensor _ _ (contMDiff_ofZPowers hq B hB)
             (contMDiff_ofZPowers hq C hC)) ⟨q, Subgroup.mem_zpowers q⟩) :=

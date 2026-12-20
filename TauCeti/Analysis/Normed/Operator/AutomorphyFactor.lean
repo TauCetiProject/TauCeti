@@ -62,8 +62,7 @@ noncomputable def tensor {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) :
     AutomorphyFactor G E ((Fin (r * s) → 𝕜) →L[𝕜] Fin (r * s) → 𝕜)ˣ :=
-  let φ := (Units.map ContinuousLinearMap.kroneckerHom).comp
-    MulEquiv.prodUnits.symm.toMonoidHom
+  let φ := ContinuousLinearMap.unitsKroneckerHom (R := 𝕜) (r := r) (s := s)
   { toFun := fun g y ↦ φ (J g y, K g y)
     map_one' := fun y ↦ by rw [J.map_one, K.map_one]; exact map_one φ
     map_mul' := fun g h y ↦ by
@@ -73,16 +72,13 @@ noncomputable def tensor {r s : ℕ}
 theorem tensor_apply {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) (g : G) (y : E) :
-    J.tensor K g y =
-      Units.map ContinuousLinearMap.kroneckerHom (MulEquiv.prodUnits.symm (J g y, K g y)) := (rfl)
+    J.tensor K g y = ContinuousLinearMap.unitsKroneckerHom (J g y, K g y) := (rfl)
 
 @[simp] theorem tensor_val {r s : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (K : AutomorphyFactor G E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ) (g : G) (y : E) :
     (J.tensor K g y).val = (J g y).val.kronecker (K g y).val := by
-  rw [tensor_apply, Units.coe_map]
-  -- The inverse product equivalence pairs the underlying maps definitionally.
-  exact ContinuousLinearMap.kroneckerHom_apply _
+  rw [tensor_apply, ContinuousLinearMap.coe_unitsKroneckerHom]
 
 /-- Contragredient (inverse-transpose) of a matrix automorphy factor. -/
 noncomputable def dual [CompleteSpace 𝕜] {r : ℕ}

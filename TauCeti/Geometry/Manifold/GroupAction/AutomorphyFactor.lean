@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
-public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
+public import TauCeti.Analysis.Normed.Operator.AutomorphyFactor
 import TauCeti.Analysis.Normed.Operator.ExteriorPowerCoords
 import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
 public import Mathlib.Geometry.Manifold.Algebra.SMul

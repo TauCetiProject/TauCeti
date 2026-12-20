@@ -181,6 +181,18 @@ def kroneckerHom {r s : ℕ} :
     (u : ((Fin r → R) →L[R] Fin r → R) × ((Fin s → R) →L[R] Fin s → R)) :
     kroneckerHom u = u.1.kronecker u.2 := (rfl)
 
+/-- The Kronecker product as a group homomorphism on pairs of invertible endomorphisms. -/
+def unitsKroneckerHom {r s : ℕ} :
+    ((Fin r → R) →L[R] Fin r → R)ˣ × ((Fin s → R) →L[R] Fin s → R)ˣ →*
+      ((Fin (r * s) → R) →L[R] Fin (r * s) → R)ˣ :=
+  (Units.map kroneckerHom).comp MulEquiv.prodUnits.symm.toMonoidHom
+
+/-- The underlying operator of the product is the Kronecker product of the underlying operators. -/
+@[simp] theorem coe_unitsKroneckerHom {r s : ℕ}
+    (u : ((Fin r → R) →L[R] Fin r → R)ˣ × ((Fin s → R) →L[R] Fin s → R)ˣ) :
+    (unitsKroneckerHom u : (Fin (r * s) → R) →L[R] Fin (r * s) → R) =
+      u.1.val.kronecker u.2.val := (rfl)
+
 @[simp] theorem zero_kronecker (g : (Fin n → R) →L[R] (Fin n' → R)) :
     (0 : (Fin m → R) →L[R] (Fin m' → R)).kronecker g = 0 := by
   refine ContinuousLinearMap.ext fun v ↦ funext fun k ↦ ?_
