@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.LocalCoefficient
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+
+/-!
+# Pullback of local systems is exact
+
+Pulling back local coefficient systems along a continuous map `f : X → Y` precomposes with the
+induced functor of fundamental groupoids. Precomposition is computed objectwise, so it is additive
+(`TauCeti.LocalCoefficientSystem.pullback_additive`) and preserves finite limits and colimits
+(`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
+`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`). Hence Mathlib's
+`CategoryTheory.ShortComplex.ShortExact.map_of_exact` applies to it, so it preserves short exact
+sequences. This lets one compare the coefficient long exact sequence of a short exact sequence of
+local systems on `Y` with that of its pullback to `X`.
+
+## Main results
+
+* `TauCeti.LocalCoefficientSystem.pullback_additive`: pullback of local systems is additive.
+* `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
+  `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`: pullback of local systems is
+  exact.
+-/
+
+public section
+
+open CategoryTheory
+
+universe u w v₁ v₂
+
+namespace TauCeti.LocalCoefficientSystem
+
+variable {R : Type u} [Ring R] {X : TopCat.{v₁}} {Y : TopCat.{v₂}}
+
+/-- Pulling back local systems along a continuous map is additive: it precomposes with the induced
+functor of fundamental groupoids. -/
+instance pullback_additive (f : C(Y, X)) :
+    (pullback.{u, w} (R := R) f).Additive :=
+  inferInstanceAs
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f)).Additive
+
+/-- Pulling back local systems along a continuous map preserves finite limits: it precomposes
+with the induced functor of fundamental groupoids, and limits of functors are computed
+objectwise. -/
+instance pullback_preservesFiniteLimits (f : C(Y, X)) :
+    Limits.PreservesFiniteLimits (pullback.{u, w} (R := R) f) :=
+  inferInstanceAs <| Limits.PreservesFiniteLimits
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f))
+
+/-- Pulling back local systems along a continuous map preserves finite colimits: it precomposes
+with the induced functor of fundamental groupoids, and colimits of functors are computed
+objectwise. -/
+instance pullback_preservesFiniteColimits (f : C(Y, X)) :
+    Limits.PreservesFiniteColimits (pullback.{u, w} (R := R) f) :=
+  inferInstanceAs <| Limits.PreservesFiniteColimits
+    ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f))
+
+end TauCeti.LocalCoefficientSystem
