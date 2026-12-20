@@ -130,8 +130,8 @@ private theorem dlogForm_branchUnit_congr {i j : ι} (hi : i ∈ s) (hj : j ∈ 
 omit [Algebra A R] [IsScalarTower A R T] in
 /-- Moving a chosen factor to the front of a logarithmic product introduces the sign of the
 corresponding permutation. -/
-theorem dlogProd_eq_sign_smul_cons {m : ℕ} (v : Fin (m + 1) ↪ ι) (hv : ∀ j, v j ∈ s)
-    (r : Fin (m + 1)) :
+theorem coe_dlogProd_eq_sign_smul_dlogForm_mul_succAbove {m : ℕ}
+    (v : Fin (m + 1) ↪ ι) (hv : ∀ j, v j ∈ s) (r : Fin (m + 1)) :
     (dlogProd A R T x s v hv : ExteriorAlgebra T Ω[T⁄A]) =
       (Equiv.Perm.sign (Fin.cycleRange r).symm : ℤ) •
         ((dlogForm A T (branchUnit T x s (hv r)) : ExteriorAlgebra T Ω[T⁄A]) *
@@ -162,7 +162,7 @@ private theorem coe_dlogProd_mul {l₁ l₂ : ℕ} (v₁ : Fin l₁ ↪ ι) (hv�
 
 omit [Algebra A R] [IsScalarTower A R T] in
 /-- Two logarithmic products with a common branch have zero product. -/
-theorem dlogProd_mul_eq_zero_of_not_disjoint {l₁ l₂ : ℕ}
+theorem coe_dlogProd_mul_eq_zero_of_not_disjoint {l₁ l₂ : ℕ}
     {v₁ : Fin l₁ ↪ ι} {hv₁ : ∀ j, v₁ j ∈ s} {v₂ : Fin l₂ ↪ ι} {hv₂ : ∀ j, v₂ j ∈ s}
     (h : ∃ a b, v₁ a = v₂ b) :
     (dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]) *
@@ -184,7 +184,7 @@ theorem dlogProd_mul_eq_zero_of_not_disjoint {l₁ l₂ : ℕ}
 omit [Algebra A R] [IsScalarTower A R T] in
 /-- The product of logarithmic products on disjoint branch lists is the logarithmic product
 on their concatenation. -/
-theorem dlogProd_mul_of_disjoint {l₁ l₂ : ℕ}
+theorem coe_dlogProd_mul_of_disjoint {l₁ l₂ : ℕ}
     (v₁ : Fin l₁ ↪ ι) (hv₁ : ∀ j, v₁ j ∈ s) (v₂ : Fin l₂ ↪ ι) (hv₂ : ∀ j, v₂ j ∈ s)
     (w : Fin (l₁ + l₂) ↪ ι) (hw : ∀ j, w j ∈ s) (hweq : ⇑w = Fin.append v₁ v₂) :
     (dlogProd A R T x s v₁ hv₁ : ExteriorAlgebra T Ω[T⁄A]) *
@@ -372,8 +372,8 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
       ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_intCast, Int.cast_smul_eq_zsmul,
       pullback_toAlgHom_wedge, exteriorPower.coe_wedge]
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T),
-    coe_logWedgeDlog, dlogProd_eq_sign_smul_cons v hv r, coe_logWedgeDlog,
-    hpull_eq, hpull_dxr]
+    coe_logWedgeDlog, coe_dlogProd_eq_sign_smul_dlogForm_mul_succAbove v hv r,
+    coe_logWedgeDlog, hpull_eq, hpull_dxr]
   simp only [smul_mul_assoc, mul_smul_comm, mul_assoc]
   exact smul_comm _ _ _
 
@@ -529,7 +529,7 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
     let α : Forms A R (k₁ + k₂) :=
       ((-1 : ℤ) ^ (k₂ * l₁)) • exteriorPower.wedge R Ω[R⁄A] k₁ k₂ α₁ α₂
     refine Submodule.subset_span ⟨k₁ + k₂, l₁ + l₂, by omega, by omega, α, w, hw, ?_⟩
-    rw [hwedge, dlogProd_mul_of_disjoint v₁ hv₁ v₂ hv₂ w hw rfl, coe_logWedgeDlog]
+    rw [hwedge, coe_dlogProd_mul_of_disjoint v₁ hv₁ v₂ hv₂ w hw rfl, coe_logWedgeDlog]
     rw [show (pullback (IsScalarTower.toAlgHom A R T) (k₁ + k₂) α : ExteriorAlgebra T Ω[T⁄A]) =
         (-1 : T) ^ (k₂ * l₁) •
           ((pullback (IsScalarTower.toAlgHom A R T) k₁ α₁ : ExteriorAlgebra T Ω[T⁄A]) *
@@ -539,7 +539,7 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
     rw [smul_mul_assoc]
   · push Not at hdisj
     have hz : exteriorPower.wedge T Ω[T⁄A] p q a b = 0 := Subtype.ext (by
-      rw [hwedge, dlogProd_mul_eq_zero_of_not_disjoint hdisj, mul_zero, smul_zero,
+      rw [hwedge, coe_dlogProd_mul_eq_zero_of_not_disjoint hdisj, mul_zero, smul_zero,
         ZeroMemClass.coe_zero])
     exact hz ▸ zero_mem _
 

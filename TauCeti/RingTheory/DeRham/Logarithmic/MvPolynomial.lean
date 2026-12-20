@@ -115,37 +115,6 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
-/-- The zeroth weight piece for a coordinate divisor consists of regular forms. -/
-noncomputable def mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*} [CommRing A]
-    [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T] (n : ℕ) :
-    weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s 0 n ≃ₗ[MvPolynomial ι A]
-      Forms A (MvPolynomial ι A) n :=
-  letI := Module.Free.of_basis (KaehlerDifferential.mvPolynomialBasis A ι)
-  weightFiltrationZeroEquiv (T := T) (A := A) (R := MvPolynomial ι A)
-    MvPolynomial.X s (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) n
-
-/-- The inverse of the zeroth weight equivalence for a coordinate divisor is pullback. -/
-@[simp] theorem coe_mvPolynomialWeightFiltrationZeroEquiv_symm {A T ι : Type*}
-    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    (n : ℕ) (ω : Forms A (MvPolynomial ι A) n) :
-    ((mvPolynomialWeightFiltrationZeroEquiv (T := T) s n).symm ω : Forms A T n) =
-      pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n ω := by
-  simp only [mvPolynomialWeightFiltrationZeroEquiv, coe_weightFiltrationZeroEquiv_symm]
-
-/-- The regular form recovered from the zeroth weight piece pulls back to the original form. -/
-@[simp] theorem pullback_mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*}
-    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    (n : ℕ) (η : weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s 0 n) :
-    pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n
-      (mvPolynomialWeightFiltrationZeroEquiv (T := T) s n η) = η.val := by
-  simp only [mvPolynomialWeightFiltrationZeroEquiv, pullback_weightFiltrationZeroEquiv]
-
 /-- For the empty divisor `s = ∅`, `W_0 Ω⁰(log ∅)` is linearly equivalent to `MvPolynomial ι A`. -/
 noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [CommRing A]
     [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
@@ -153,7 +122,9 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
     [IsLocalization.Away (∏ i ∈ (∅ : Finset ι), (MvPolynomial.X i : MvPolynomial ι A)) T] :
     weightFiltration A (MvPolynomial ι A) T MvPolynomial.X ∅ 0 0 ≃ₗ[MvPolynomial ι A]
       MvPolynomial ι A :=
-  (mvPolynomialWeightFiltrationZeroEquiv (A := A) (T := T) (∅ : Finset ι) 0).trans
+  (weightFiltrationZeroEquiv (A := A) (R := MvPolynomial ι A) (T := T)
+    MvPolynomial.X (∅ : Finset ι)
+    (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) 0).trans
     (exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A])
 
 @[simp] theorem coe_mvPolynomialWeightFiltrationEmptyZeroEquiv_symm {A T ι : Type*}
@@ -165,7 +136,7 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
       pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) 0
         ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm p) := by
   simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.symm_trans_apply,
-    coe_mvPolynomialWeightFiltrationZeroEquiv_symm]
+    coe_weightFiltrationZeroEquiv_symm]
 
 /-- The polynomial recovered for the empty divisor pulls back to the original zero-form. -/
 @[simp] theorem pullback_mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*}
@@ -177,7 +148,7 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
       ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm
         (mvPolynomialWeightFiltrationEmptyZeroEquiv (T := T) η)) = η.val := by
   simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_apply, pullback_mvPolynomialWeightFiltrationZeroEquiv]
+    LinearEquiv.symm_apply_apply, pullback_weightFiltrationZeroEquiv]
 
 private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
     [CommRing A] [Nontrivial A] [CommRing T] [LinearOrder ι] [Algebra A T]
