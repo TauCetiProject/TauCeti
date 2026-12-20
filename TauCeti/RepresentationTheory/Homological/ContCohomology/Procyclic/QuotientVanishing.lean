@@ -14,9 +14,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic.
 For a surjective equivariant quotient of two coefficient groups, invertibility of a
 generator-minus-identity on the kernel and quotient implies invertibility on the full
 coefficient group. For a scalar on the quotient whose difference with one is a unit, the existing
-`TauCeti.bijective_smul_sub_of_smul_eq` gives the quotient invertibility. In a topologically cyclic group the resulting invertibility on
-the full coefficients gives simultaneous vanishing of degree-zero and first continuous
-cohomology.
+`TauCeti.bijective_smul_sub_of_smul_eq` gives the quotient invertibility. In a topologically
+cyclic group the resulting invertibility on the full coefficients gives simultaneous vanishing
+of degree-zero and first continuous cohomology.
 
 This is the nontrivial-twist half of the split normalized-trace reduction in Tate's cyclotomic
 Banach calculation. The statements also apply to equivariant quotient maps without a chosen
