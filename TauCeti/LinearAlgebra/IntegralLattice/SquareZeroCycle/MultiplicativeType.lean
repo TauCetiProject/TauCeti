@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Roots
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -125,14 +126,9 @@ inductive MultiplicativeBoundaryType where
   | a7Prime
   /-- `A₈⁽¹⁾` (`n = 9`, saturation index `s = 3`, zero orthogonal lattice). -/
   | a8
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 namespace MultiplicativeBoundaryType
-
-/-- Explicit `Fintype` enumeration of the ten multiplicative affine boundary types. -/
-instance instFintype : Fintype MultiplicativeBoundaryType where
-  elems := {.a0Star, .a1, .a2, .a3, .a4, .a5, .a6, .a7, .a7Prime, .a8}
-  complete t := by cases t <;> simp
 
 /-- Number of boundary components `n` after corner contractions. -/
 abbrev componentCount : MultiplicativeBoundaryType → ℕ
@@ -165,9 +161,11 @@ abbrev rank : MultiplicativeBoundaryType → ℕ
   | .a0Star => 8 | .a1 => 7 | .a2 => 6 | .a3 => 5 | .a4 => 4
   | .a5 => 3 | .a6 => 2 | .a7 | .a7Prime => 1 | .a8 => 0
 
+/-- The number of interior blow-up centres is `12 - n` for a cycle with `n` components. -/
 theorem centerCount_add_componentCount (t : MultiplicativeBoundaryType) :
     t.centerCount + t.componentCount = 12 := by cases t <;> decide
 
+/-- The reduced quotient lattice has rank `9 - n` for a cycle with `n` components. -/
 theorem rank_add_componentCount (t : MultiplicativeBoundaryType) :
     t.rank + t.componentCount = 9 := by cases t <;> decide
 
@@ -393,6 +391,7 @@ private theorem orderedForm_raySeq_eq_list_sum (t : MultiplicativeBoundaryType)
 private theorem nullWeight_zero (t : MultiplicativeBoundaryType) : t.nullWeight 0 = 1 := by
   cases t <;> decide
 
+/-- The null weight vector gives a vanishing integral combination of the boundary rays. -/
 theorem nullWeight_mem_ker (t : MultiplicativeBoundaryType) :
     t.nullWeight ∈ LinearMap.ker (Fintype.linearCombination ℤ t.raySeq) := by
   rw [LinearMap.mem_ker]
@@ -404,6 +403,7 @@ private theorem kernelBasisVec_zero (t : MultiplicativeBoundaryType) (k : Fin t.
     t.kernelBasisVec k 0 = 0 := by
   cases t <;> fin_cases k <;> decide
 
+/-- Each tabulated kernel basis vector gives a vanishing integral combination of the rays. -/
 theorem kernelBasisVec_mem_ker (t : MultiplicativeBoundaryType) (k : Fin t.rank) :
     t.kernelBasisVec k ∈ LinearMap.ker (Fintype.linearCombination ℤ t.raySeq) := by
   rw [LinearMap.mem_ker]
@@ -460,20 +460,6 @@ private theorem targetGram_isSymm (t : MultiplicativeBoundaryType) : t.targetGra
   exact LinearMap.BilinForm.orderedForm_comm_of_mem_ker_left isAlt_planeDetForm _
     (t.kernelBasisVec_mem_ker j) _
 
-private theorem posDef_targetGram_a6 :
-    (a6.targetGram.map (Int.cast : ℤ → ℚ)).PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨by ext i j; fin_cases i <;> fin_cases j <;> norm_num [targetGram], fun x hx ↦ ?_⟩
-  have hval : star x ⬝ᵥ (a6.targetGram.map (Int.cast : ℤ → ℚ) *ᵥ x) =
-      (x 0 - x 1) ^ 2 + x 0 ^ 2 + 3 * x 1 ^ 2 := by
-    simp [targetGram, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    ring
-  rw [hval]
-  by_contra hle; push Not at hle
-  have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0 - x 1), sq_nonneg (x 1)]
-  have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0 - x 1), sq_nonneg (x 0)]
-  exact hx (funext fun i ↦ by fin_cases i <;> assumption)
-
 private theorem targetGram_posDef (t : MultiplicativeBoundaryType) :
     (t.targetGram.map (Int.cast : ℤ → ℚ)).PosDef := by
   cases t with
@@ -500,7 +486,9 @@ private theorem targetGram_posDef (t : MultiplicativeBoundaryType) :
         (DynkinType.isSimplyLaced_A 2).posDef_map_intCast_cartanMatrix
     · simpa only [DynkinType.cartanMatrix_A, DynkinType.rank_A] using
         (DynkinType.isSimplyLaced_A 1).posDef_map_intCast_cartanMatrix
-  | a6 => exact posDef_targetGram_a6
+  | a6 =>
+    exact TauCeti.Matrix.posDef_map_intCast_iff.mpr
+      (a6.targetGram_isSymm.posDef_of_card_le_two (by simp) (by decide) (by decide))
   | a7 | a7Prime => rw [targetGram, Matrix.posDef_fin_one_iff]; decide
   | a8 => exact Matrix.PosDef.of_isEmpty _
 
@@ -637,13 +625,13 @@ private theorem nullKernelVec_mem_radical (t : MultiplicativeBoundaryType) :
     simp only [Submodule.coe_add, Submodule.coe_sum, SetLike.val_smul, map_add, map_sum,
       map_zsmul, nullKernelVec, basisKernelVec, t.orderedForm_nullWeight_self,
       t.orderedForm_nullWeight_kernelBasisVec, smul_zero, Finset.sum_const_zero, add_zero]
-  rw [t.orderedLattice.mem_radical_iff]
+  let e := planeDetForm.orderedFormLatticeCarrierEquiv isAlt_planeDetForm t.raySeq
+  rw [← planeDetForm.coe_orderedFormLatticeCarrierEquiv_apply isAlt_planeDetForm t.raySeq]
+  refine (t.orderedLattice.mem_radical_iff_forall_integralForm (e t.nullKernelVec)).mpr ?_
   intro w
-  induction w using TensorProduct.inductionOn with
-  | tmul q y =>
-    rw [orderedLattice_form, LinearMap.BilinForm.baseChange_tmul]
-    simp [nullKernelVec, hpair y]
-  | add u v hu hv => rw [map_add, hu, hv, add_zero]
+  obtain ⟨y, rfl⟩ := e.surjective w
+  exact (planeDetForm.integralForm_orderedFormLatticeCarrierEquiv
+    isAlt_planeDetForm t.raySeq t.nullKernelVec y).trans (hpair y)
 
 private theorem exists_decomp_tensor_ker (t : MultiplicativeBoundaryType)
     (z : ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ t.raySeq)) :
