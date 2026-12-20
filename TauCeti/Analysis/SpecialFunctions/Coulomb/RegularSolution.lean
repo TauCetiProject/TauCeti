@@ -273,6 +273,11 @@ theorem re_coulombKappa_nonneg (ε : ℝ) {r : ℝ} (hr : 0 < r) : 0 ≤ (coulom
     positivity
   · simp
 
+/-- `κ(ε, r)` depends on `r` only through the sign condition `0 < r`. -/
+theorem coulombKappa_eq_of_pos_iff (ε : ℝ) {r s : ℝ} (h : 0 < r ↔ 0 < s) :
+    coulombKappa ε r = coulombKappa ε s := by
+  simp only [coulombKappa_def, h]
+
 /-! ### The reduced function `ψ(z) = ∑ α_k z^k` -/
 
 /-- The entire function `ψ(z) = ∑_k α_k z^k`, so that `f(ε, ℓ; r) = r^{ℓ+1} ψ(r)`

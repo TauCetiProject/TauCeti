@@ -106,11 +106,6 @@ theorem coulombStokesFactor_eq_of_pos_iff (ε : ℝ) {r s : ℝ} (h : 0 < r ↔ 
     coulombStokesFactor ε r = coulombStokesFactor ε s := by
   simp only [coulombStokesFactor_def, h]
 
-/-- `κ(ε, r)` depends on `r` only through the sign condition `0 < r`. -/
-theorem coulombKappa_eq_of_pos_iff (ε : ℝ) {r s : ℝ} (h : 0 < r ↔ 0 < s) :
-    coulombKappa ε r = coulombKappa ε s := by
-  simp only [coulombKappa_def, h]
-
 /-! ### The irregular Coulomb function -/
 
 /-- The irregular Coulomb function `h(ε, ℓ; r)` (DLMF 33.14.7): the real part of
@@ -140,22 +135,20 @@ in the slit plane: it is positive for `ε < 0`, and nonzero imaginary for `ε > 
 theorem two_mul_div_coulombKappa_mem_slitPlane {ε r : ℝ} (hε : ε ≠ 0) (hr : r ≠ 0) :
     2 * (r : ℂ) / coulombKappa ε r ∈ slitPlane := by
   rcases lt_or_gt_of_ne hε with hε | hε
-  · rcases lt_or_gt_of_ne hr with hr | hr
-    · rw [coulombKappa_of_neg_of_nonpos hε hr.le, ← ofReal_inv, ← ofReal_neg, ← ofReal_ofNat,
-        ← ofReal_mul, ← ofReal_div]
-      have : 0 < (Real.sqrt (-ε))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (neg_pos.2 hε))
-      exact ofReal_mem_slitPlane.2 (div_pos_of_neg_of_neg (by linarith) (by linarith))
-    · rw [coulombKappa_of_neg_of_pos hε hr, ← ofReal_inv, ← ofReal_ofNat, ← ofReal_mul,
-        ← ofReal_div]
-      have : 0 < (Real.sqrt (-ε))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (neg_pos.2 hε))
-      exact ofReal_mem_slitPlane.2 (by positivity)
+  · have hs : 0 < (Real.sqrt (-ε))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (neg_pos.2 hε))
+    rcases lt_or_gt_of_ne hr with hr | hr
+    · rw [coulombKappa_of_neg_of_nonpos hε hr.le]
+      simpa using ofReal_mem_slitPlane.2
+        (div_pos_of_neg_of_neg (mul_neg_of_pos_of_neg zero_lt_two hr) (neg_neg_of_pos hs))
+    · rw [coulombKappa_of_neg_of_pos hε hr]
+      simpa using ofReal_mem_slitPlane.2 (div_pos (mul_pos zero_lt_two hr) hs)
   · rw [coulombKappa_of_nonneg hε.le, mem_slitPlane_iff]
     right
     have hs : Real.sqrt ε ≠ 0 := by positivity
     field_simp
     simp [hs, hr]
 
-/-- For `ε ≠ 0`, `Γ(ℓ + 1 - κ) ≠ 0` except at its poles, which occur exactly for `r > 0` and
+/-- `Γ(ℓ + 1 - κ) ≠ 0` except at its poles, which occur exactly for `r > 0` and
 `ε = -1/n²` with `n > ℓ`. -/
 theorem Gamma_natCast_add_one_sub_coulombKappa_ne_zero {ε : ℝ} (ℓ : ℕ) {r : ℝ}
     (hεn : ∀ n : ℕ, ℓ < n → 0 < r → ε ≠ -1 / (n : ℝ) ^ 2) :
@@ -164,24 +157,20 @@ theorem Gamma_natCast_add_one_sub_coulombKappa_ne_zero {ε : ℝ} (ℓ : ℕ) {r
   have hκ : coulombKappa ε r = ((ℓ + 1 + m : ℕ) : ℂ) := by
     push_cast
     linear_combination -hm
+  have hre : 0 < (coulombKappa ε r).re := by
+    rw [hκ, natCast_re]
+    positivity
   rcases lt_or_ge ε 0 with hε | hε
   · rcases le_or_gt r 0 with hr | hr
-    · rw [coulombKappa_of_neg_of_nonpos hε hr, ← ofReal_inv, ← ofReal_neg, ← ofReal_natCast,
-        ofReal_inj] at hκ
-      have : 0 < (Real.sqrt (-ε))⁻¹ := inv_pos.2 (Real.sqrt_pos.2 (neg_pos.2 hε))
-      have : (0 : ℝ) ≤ ((ℓ + 1 + m : ℕ) : ℝ) := Nat.cast_nonneg _
-      linarith
-    · rw [coulombKappa_of_neg_of_pos hε hr, ← ofReal_inv, ← ofReal_natCast, ofReal_inj,
-        inv_eq_iff_eq_inv] at hκ
+    · exact hre.not_ge (by simp [coulombKappa_of_neg_of_nonpos hε hr])
+    · rw [coulombKappa_of_neg_of_pos hε hr] at hκ
+      have hinv : (Real.sqrt (-ε))⁻¹ = ((ℓ + 1 + m : ℕ) : ℝ) := by exact_mod_cast hκ
       refine hεn (ℓ + 1 + m) (by omega) hr ?_
       have hs := Real.sq_sqrt (neg_nonneg.2 hε.le)
-      rw [hκ, inv_pow] at hs
+      rw [inv_eq_iff_eq_inv.mp hinv, inv_pow] at hs
       rw [div_eq_mul_inv, hs]
       ring
-  · have h := congrArg re hκ
-    rw [coulombKappa_of_nonneg hε, ← ofReal_inv, I_mul_re, ofReal_im, natCast_re] at h
-    have : (0 : ℝ) < ((ℓ + 1 + m : ℕ) : ℝ) := by positivity
-    linarith
+  · simp [coulombKappa_of_nonneg hε] at hre
 
 /-- Near a point `r ≠ 0`, the parameters `κ` and `S` of `h(ε, ℓ; ·)` are constant, so `h` is the
 real part of `x ↦ C (W_{κ,ℓ+1/2}(2x/κ) + D M_{κ,ℓ+1/2}(2x/κ))` with the values `κ`, `C`, `D`
