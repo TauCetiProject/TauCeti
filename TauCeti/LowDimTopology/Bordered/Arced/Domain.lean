@@ -169,6 +169,14 @@ theorem rightBorderClass_apply (D : Region → ℤ) (i : Fin r) :
     H.rightBorderClass D i = H.borderClass D (Fin.natAdd l i) :=
   (rfl)
 
+theorem leftBorderClass_eq_comp (D : Region → ℤ) :
+    H.leftBorderClass D = H.borderClass D ∘ Fin.castAdd r :=
+  (rfl)
+
+theorem rightBorderClass_eq_comp (D : Region → ℤ) :
+    H.rightBorderClass D = H.borderClass D ∘ Fin.natAdd l :=
+  (rfl)
+
 /-- The border class vanishes exactly when its left and right parts do. -/
 theorem borderClass_eq_zero_iff (D : Region → ℤ) :
     H.borderClass D = 0 ↔ H.leftBorderClass D = 0 ∧ H.rightBorderClass D = 0 := by
@@ -503,6 +511,7 @@ theorem IsSideCompatible.pushBoundary_leftBorderClass_apply [DecidableEq ArcL] [
     (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcL) :
     StrandGradingGroup.pushBoundary hH.leftMatching (H.leftBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inl a) := by
+  rw [leftBorderClass_eq_comp]
   refine StrandGradingGroup.pushBoundary_comp_apply (Fin.castAdd_injective l r) Sum.inl_injective
     (fun i => (hH.inl_leftMatching i).symm) _ fun j hj => ?_
   exact ⟨⟨j, (H.isSideCompatible_iff.mp hH j).mp (by simp [hj])⟩, rfl⟩
@@ -513,6 +522,7 @@ theorem IsSideCompatible.pushBoundary_rightBorderClass_apply [DecidableEq ArcL] 
     (hH : H.IsSideCompatible) (D : Region → ℤ) (a : ArcR) :
     StrandGradingGroup.pushBoundary hH.rightMatching (H.rightBorderClass D) a =
       StrandGradingGroup.pushBoundary H.matching (H.borderClass D) (.inr a) := by
+  rw [rightBorderClass_eq_comp]
   refine StrandGradingGroup.pushBoundary_comp_apply (Fin.natAdd_injective r l) Sum.inr_injective
     (fun i => (hH.inr_rightMatching i).symm) _ fun j hj => ?_
   induction j using Fin.addCases with
