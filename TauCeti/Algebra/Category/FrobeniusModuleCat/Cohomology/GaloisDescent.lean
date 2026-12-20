@@ -385,16 +385,16 @@ theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
   (LinearEquiv.symm_apply_eq _).mpr
     (Subtype.ext (cokerExtendScalarsEquiv_mk_val G h M hτ m).symm)
 
-include hτ in
 /-- Surjectivity of `frobeniusSubOne` descends from scalar extension to `L` when `K` is the fixed
-field of a finite group `G` acting on `L` compatibly with Frobenius and `#G` is invertible in
-`K^{σ = 1}`. -/
+field of a finite group `G`, Frobenius intertwines the action on `L` through the group automorphism
+`γ`, and `#G` is invertible in `K^{σ = 1}`. -/
 theorem frobeniusSubOne_surjective_of_extendScalars [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
+    (γ : G ≃* G) (hτγ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a))
     (hs : Function.Surjective ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne) :
     Function.Surjective M.frobeniusSubOne :=
-  (frobeniusSubOne_surjective_iff_of_iso (descendOfExtendScalarsIso G (MulEquiv.refl G) h M hτ)).mpr
-    ((ofExtendScalars G (MulEquiv.refl G) h M hτ).descend_frobeniusSubOne_surjective h hs)
+  (frobeniusSubOne_surjective_iff_of_iso (descendOfExtendScalarsIso G γ h M hτγ)).mpr
+    ((ofExtendScalars G γ h M hτγ).descend_frobeniusSubOne_surjective h hs)
 
 end Field
 
