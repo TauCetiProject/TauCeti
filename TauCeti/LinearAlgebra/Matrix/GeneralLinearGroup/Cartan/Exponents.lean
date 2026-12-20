@@ -40,7 +40,7 @@ independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.
 * `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
   `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
   `Matrix.GeneralLinearGroup.cartanExponents_one`,
-  `Matrix.GeneralLinearGroup.cartanExponents_diagonal_zpow`, and
+  `Matrix.GeneralLinearGroup.cartanExponents_diagGL_zpow`, and
   `Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul`: invariance and normalization rules.
 * `Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff` and
   `Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff`: vanishing iff `g ∈ GLₙ(R)`, and
@@ -106,7 +106,7 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
       (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
 
 /-- A Cartan factorization using the canonical ordered exponents of `g`. -/
-theorem exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
+theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
     ∃ x y : GL (Fin n) R, g = map (algebraMap R K) x *
       GeneralLinearGroup.diagonal (fun i ↦ π ^ g.cartanExponents R i) * map (algebraMap R K) y := by
@@ -133,7 +133,7 @@ private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL 
   simpa [map_one] using cartanExponents_mul_map_left_right 1 v g
 
 /-- The Cartan exponents of a diagonal matrix `diag(π^a)` with monotone `a` are `a`. -/
-theorem cartanExponents_diagonal_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {a : Fin n → ℤ} (ha : Monotone a) :
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
@@ -141,7 +141,7 @@ theorem cartanExponents_diagonal_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
-  simpa [map_one] using cartanExponents_diagonal_zpow (n := n) hϖ hπ (a := 0) monotone_const
+  simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
 theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
@@ -178,10 +178,10 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
       ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
-  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨fun hnn i j ↦ ?_,
-    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map hent hϖ hπ hg i⟩
+    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map hent hϖ hπ hg i⟩
   let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
   have hD : D.map (algebraMap R K) =
       ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
@@ -227,7 +227,7 @@ theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
     ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det =
       algebraMap R K u * (π : K) ^ (∑ i, g.cartanExponents R i) := by
   set a := g.cartanExponents R with ha_def
-  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagonal_zpow_cartanExponents_mul_map hϖ hπ g
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
   rw [← ha_def] at hg
   refine ⟨det x * det y, ?_⟩
   have hprod := Finset.prod_zpow_eq_zpow_sum_of_isUnit Finset.univ π.isUnit a

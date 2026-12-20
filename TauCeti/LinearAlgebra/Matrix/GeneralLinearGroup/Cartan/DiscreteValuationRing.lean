@@ -234,7 +234,7 @@ theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
 open Matrix.GeneralLinearGroup in
 /-- If integral changes of basis carry a diagonal of uniformizer powers to an integral
 matrix, every exponent is nonnegative. -/
-theorem nonneg_of_mem_range_of_eq_map_mul_diagonal_zpow_mul_map
+theorem nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map
     {R K ι : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
     (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
