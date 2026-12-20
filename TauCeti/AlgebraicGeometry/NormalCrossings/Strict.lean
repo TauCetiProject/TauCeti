@@ -9,12 +9,16 @@ public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import TauCeti.AlgebraicGeometry.AffineSpace.Line
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
@@ -520,6 +524,42 @@ theorem isStrictNormalCrossings_of_isRegular {D : X.IdealSheafData}
   rw [SNCData.stratum_singleton, Finset.card_singleton, Nat.cast_one]
   exact ⟨‹_›, hdim⟩
 
+open scoped Polynomial in
+/-- Each closed point of the affine line over a field is an absolute strict normal crossings
+divisor. -/
+theorem isStrictNormalCrossings_ofIdealSpec_polynomial {k : Type u} [Field k]
+    (I : Ideal (Polynomial k)) [I.IsMaximal] :
+    (ofIdealSpec (R := .of (Polynomial k)) I).IsStrictNormalCrossings := by
+  let D := ofIdealSpec (R := .of (Polynomial k)) I
+  let pt : Spec (.of (Polynomial k)) :=
+    (⟨I, (‹I.IsMaximal›).isPrime⟩ : PrimeSpectrum (Polynomial k))
+  have hD : D =
+      vanishingIdeal (X := Spec (.of (Polynomial k))) ⟨closure {pt}, isClosed_closure⟩ :=
+    (vanishingIdeal_closure_singleton_eq_ofIdealTop (R := .of (Polynomial k)) pt).symm
+  have hclosed : IsClosed ({pt} : Set (Spec (.of (Polynomial k)))) :=
+    (PrimeSpectrum.isClosed_singleton_iff_isMaximal pt).mpr inferInstance
+  have hpt : ∀ x ∈ D.support, x = pt := fun x hx ↦ by
+    rw [← SetLike.mem_coe, hD, coe_support_vanishingIdeal, TopologicalSpace.Closeds.coe_mk,
+      hclosed.closure_eq] at hx
+    exact Set.mem_singleton_iff.mp hx
+  have hstalk : D.stalkIdeal pt =
+      IsLocalRing.maximalIdeal ((Spec (.of (Polynomial k))).presheaf.stalk pt) := by
+    rw [hD, stalkIdeal_vanishingIdeal_closure_singleton_self]
+  have hsub_pt (y : D.subscheme) : D.subschemeι y = pt :=
+    hpt _ (by rw [← SetLike.mem_coe, ← D.range_subschemeι]; exact ⟨y, rfl⟩)
+  have hsub_field (y : D.subscheme) :
+      IsField (D.subscheme.presheaf.stalk y) := by
+    have hst := D.stalkQuotientStalkIdealEquiv y
+    rw [hsub_pt y, hstalk] at hst
+    exact MulEquiv.isField (Ideal.Quotient.field _).toIsField hst.symm.toMulEquiv
+  have := LocallyOfFiniteType.isLocallyNoetherian D.subschemeι
+  have : TauCeti.AlgebraicGeometry.IsRegular D.subscheme :=
+    ⟨fun y ↦ by let := (hsub_field y).toField; infer_instance⟩
+  have hdim := ((TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_ringKrullDim_stalk_eq
+    (Spec.algebraMap k k[X]) 1).mp inferInstance).2 pt hclosed
+  exact isStrictNormalCrossings_of_isRegular (fun _ _ ↦ inferInstance) fun y ↦ by
+    rw [hsub_pt y, hdim, Nat.cast_one, ringKrullDim_eq_zero_of_isField (hsub_field y), zero_add]
+
 /-- A strict normal crossings divisor is the divisor of a transverse datum whose components
 are regular effective Cartier divisors. -/
 theorem IsStrictNormalCrossings.exists_isEffectiveCartier_comp [IsLocallyNoetherian X]
@@ -773,7 +813,7 @@ theorem isStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Schem
     {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsStrictNormalCrossings) :
     D.IsStrictNormalCrossings := by
-  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_iso_reindex X
+  obtain ⟨κ, _, e, iso, hι⟩ := Sigma.exists_fintype_sigma_iso_reindex X
   let X' := X ∘ e
   let D' := D.comap iso.hom
   have hD' : ∀ j, (D'.comap (Sigma.ι X' j)).IsStrictNormalCrossings := fun j ↦ by

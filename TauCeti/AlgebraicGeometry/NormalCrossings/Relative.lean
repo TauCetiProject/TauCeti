@@ -8,6 +8,7 @@ module
 import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Cover.Etale
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Smooth.RelativeCodimension
@@ -458,7 +459,7 @@ theorem isRelativeStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι �
     {f : (∐ X) ⟶ S} {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsRelativeStrictNormalCrossings (Sigma.ι X i ≫ f)) :
     D.IsRelativeStrictNormalCrossings f := by
-  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_iso_reindex X
+  obtain ⟨κ, _, e, iso, hι⟩ := Sigma.exists_fintype_sigma_iso_reindex X
   let X' := X ∘ e
   have hD' : ∀ j, ((D.comap iso.hom).comap (Sigma.ι X' j)).IsRelativeStrictNormalCrossings
       (Sigma.ι X' j ≫ iso.hom ≫ f) := fun j ↦ by
