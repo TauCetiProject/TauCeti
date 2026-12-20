@@ -464,7 +464,8 @@ theorem ker_mapRingHom_comp_mapDomainRingHom_eq_closure {S : Type*} [Semiring S]
     -- What remains is supported on the chosen points, with coefficients in `ker φ`.
     set w := mapDomain π z
     have hw (q : Q') : w.coeff q ∈ RingHom.ker φ := by
-      have hz : mapRingHom Q' φ w = 0 := hz
+      have hz : mapRingHom Q' φ w = 0 := by
+        simpa [RingHom.mem_ker, w] using hz
       simpa using congrArg (fun y ↦ y.coeff q) hz
     have hrest : mapDomain s w ∈ T := by
       rw [← w.sum_coeff_single, Finsupp.sum]

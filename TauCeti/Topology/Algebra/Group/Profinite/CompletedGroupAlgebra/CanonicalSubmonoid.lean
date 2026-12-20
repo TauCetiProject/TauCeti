@@ -217,14 +217,8 @@ private theorem exists_le_ker_mapOfLE (U : OpenNormalSubgroup G) :
       (QuotientGroup.mk' J) (V.toSubgroup_comap _ QuotientGroup.continuous_mk).le) :=
     (QuotientGroup.map_injective_iff _ _ _ _).2 (V.toSubgroup_comap _ _).ge
   refine MonoidAlgebra.mapDomain_injective hq ?_
-  have h := congrArg (proj k (G ⧸ J) V) hx
-  rw [proj_mapRingHom, map_zero] at h
-  rw [proj_map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk V x] at h
-  rw [← MonoidAlgebra.mapDomainRingHom_apply,
-    ← RingHom.comp_apply, MonoidAlgebra.mapRingHom_comp_mapDomainRingHom, RingHom.comp_apply,
-    MonoidAlgebra.mapDomainRingHom_apply] at h
-  rw [MonoidAlgebra.mapDomain_zero]
-  exact h
+  simpa [proj_mapRingHom, proj_map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk V x,
+    MonoidAlgebra.mapRingHom_mapDomain] using congrArg (proj k (G ⧸ J) V) hx
 
 /-- **The kernel of `ψ` lies in the closure of the radical of `R[[K]]` times `R[[G]]`.** Let a
 compact pro-`p` group `K` map onto the normal subgroup `J` of `G`. An element of `R[[G]]` killed by
@@ -385,7 +379,7 @@ theorem mem_canonicalSubmonoid_iff_finite_quotient_of_isProP (hφ : Function.Sur
     have := mapRingHom_mem_canonicalSubmonoid hφ hφc
       (map_mem_canonicalSubmonoid_of_mem ι hι hιJ.le hf)
     rw [TauCeti.mem_canonicalSubmonoid] at this
-    have := φ.finite_of_surjective_of_isClosed_ker hφ hφc
+    have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
     exact Module.finite_of_finite k,
     mem_canonicalSubmonoid_of_finite_quotient hφ hφJ hφc hK ι hι hιJ⟩
 
@@ -450,7 +444,7 @@ theorem mem_canonicalSubmonoid_iff_module_finite_quotient (hφ : Function.Surjec
     exact map_mem_canonicalSubmonoid_of_mem _ _ hrange.le hf
   · have := mapRingHom_mem_canonicalSubmonoid hφ hφc hf
     rw [TauCeti.mem_canonicalSubmonoid] at this
-    have := φ.finite_of_surjective_of_isClosed_ker hφ hφc
+    have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
     exact (mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp f).2
       (Module.finite_of_finite k)
 
@@ -471,7 +465,7 @@ theorem mem_canonicalSubmonoid_iff_isRightRegular [TotallyDisconnectedSpace G]
         (mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)) := by
   have : T2Space (G ⧸ H) := e.toHomeomorph.isEmbedding.t2Space
   have hH : IsClosed (H : Set G) := QuotientGroup.t1Space_iff.mp inferInstance
-  have := φ.finite_of_surjective_of_isClosed_ker hφ hφc
+  have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
   rw [mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
     isRightRegular_iff_finite_quotient_span_quotient e hJH hJ]
 
