@@ -1,0 +1,310 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Algebra.Group.Fin.Tuple
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.RingTheory.PiTensorProduct.Map
+
+/-!
+# Pseudocharacters with values in an affine group
+
+Let `C` be a commutative Hopf algebra over a commutative ring `O`. It represents an affine group
+`H`, and the points of `H` over a commutative `O`-algebra `S` are the algebra maps `C → S` with the
+convolution product. The tensor power `⨂ⁿ C` is the coordinate algebra of `Hⁿ`.
+
+This file defines the algebra `O[Hⁿ]^H` of functions on `Hⁿ` that are invariant under simultaneous
+conjugation by `H`. The invariance is an equation over the universal tuple, so it holds for the
+points over each coefficient algebra, also a nonreduced one. A reindexing of the coordinates and
+the multiplication of the last two coordinates give maps between these algebras.
+
+An `H`-*pseudocharacter* of `Γ` with values in `A` is a family of algebra maps
+`Θₙ : O[Hⁿ]^H → Map(Γⁿ, A)` that is compatible with these two operations. This is the definition of
+V. Lafforgue. A homomorphism `ρ : Γ → H(A)` gives the pseudocharacter `Θₙ(f)(γ) = f(ρ(γ))`, and
+conjugate homomorphisms give the same one. The algebra `⨂⁰ C` is `O`, so `Θ₀` is the coefficient map
+and contains no data.
+
+## Main declarations
+
+* `TauCeti.HopfAlgebra.tupleEval`: evaluation of a function on `Hⁿ` at a tuple of points.
+* `TauCeti.HopfAlgebra.tupleInvariants`: the algebra `O[Hⁿ]^H`.
+* `TauCeti.HopfAlgebra.mem_tupleInvariants_iff`: invariance over each coefficient algebra.
+* `TauCeti.HopfAlgebra.reindexInvariants`, `TauCeti.HopfAlgebra.mergeInvariants`: the two pullbacks.
+* `TauCeti.HopfAlgebra.Pseudocharacter`: pseudocharacters with values in an affine group.
+* `TauCeti.HopfAlgebra.Pseudocharacter.ofHom`: the pseudocharacter of a homomorphism.
+* `TauCeti.HopfAlgebra.Pseudocharacter.map`, `TauCeti.HopfAlgebra.Pseudocharacter.comap`: change of
+  the coefficients and of the group.
+
+## References
+
+* V. Lafforgue, *Chtoucas pour les groupes réductifs et paramétrisation de Langlands globale*,
+  J. Amer. Math. Soc. 31 (2018), Proposition 11.7.
+* G. Böckle, M. Harris, C. Khare, J. A. Thorne, *`Ĝ`-local systems on smooth projective curves are
+  potentially automorphic*, Acta Math. 223 (2019), Definition 4.1 and Lemma 4.3.
+* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Proposition VIII.3.7](https://arxiv.org/abs/2102.13459)
+-/
+
+public section
+
+noncomputable section
+
+open Function PiTensorProduct TensorProduct WithConv
+
+namespace TauCeti.HopfAlgebra
+
+universe u v
+
+variable {O : Type u} {C : Type v} [CommRing O] [CommRing C] [HopfAlgebra O C]
+  {S T : Type*} [CommRing S] [Algebra O S] [CommRing T] [Algebra O T] {m n : ℕ}
+
+section Evaluation
+
+/-- Evaluation of a function on `Hⁿ` at a tuple of `n` points of the affine group `H`. -/
+def tupleEval (x : Fin n → WithConv (C →ₐ[O] S)) : (⨂[O] _ : Fin n, C) →ₐ[O] S :=
+  productMap fun i ↦ (x i).ofConv
+
+@[simp]
+theorem tupleEval_tprod (x : Fin n → WithConv (C →ₐ[O] S)) (c : Fin n → C) :
+    tupleEval x (tprod O c) = ∏ i, (x i).ofConv (c i) :=
+  productMap_tprod _ _
+
+/-- A map of coefficient algebras takes the value at a tuple to the value at the image tuple. -/
+theorem comp_tupleEval (φ : S →ₐ[O] T) (x : Fin n → WithConv (C →ₐ[O] S)) :
+    φ.comp (tupleEval x) = tupleEval fun i ↦ AlgHom.mapValue φ (x i) :=
+  algHom_ext fun i ↦ by
+    rw [AlgHom.comp_assoc, tupleEval, tupleEval, productMap_comp_singleAlgHom,
+      productMap_comp_singleAlgHom, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
+
+theorem map_tupleEval (φ : S →ₐ[O] T) (x : Fin n → WithConv (C →ₐ[O] S)) (f : ⨂[O] _ : Fin n, C) :
+    φ (tupleEval x f) = tupleEval (fun i ↦ AlgHom.mapValue φ (x i)) f :=
+  AlgHom.congr_fun (comp_tupleEval φ x) f
+
+variable (O C n) in
+/-- The universal `n`-tuple of points of `H`, with values in the coordinate algebra of `Hⁿ`. -/
+def univTuple (i : Fin n) : WithConv (C →ₐ[O] ⨂[O] _ : Fin n, C) :=
+  toConv (singleAlgHom (R := O) (A := fun _ : Fin n ↦ C) i)
+
+/-- Evaluation at the universal tuple is the identity. -/
+@[simp]
+theorem tupleEval_univTuple : tupleEval (univTuple O C n) = AlgHom.id O _ :=
+  algHom_ext fun i ↦ by
+    rw [tupleEval, productMap_comp_singleAlgHom, AlgHom.id_comp]
+    rfl
+
+/-- Each tuple is the image of the universal tuple. -/
+theorem mapValue_tupleEval_univTuple (x : Fin n → WithConv (C →ₐ[O] S)) (i : Fin n) :
+    AlgHom.mapValue (tupleEval x) (univTuple O C n i) = x i := by
+  rw [AlgHom.mapValue_apply, univTuple, WithConv.ofConv_toConv, tupleEval,
+    productMap_comp_singleAlgHom, WithConv.toConv_ofConv]
+
+end Evaluation
+
+section Invariants
+
+variable (O C n) in
+/-- The algebra `O[Hⁿ]^H` of the functions on `Hⁿ` that are invariant under simultaneous conjugation
+by `H`: the conjugate of the universal tuple by the universal point has the same value as the
+universal tuple. -/
+def tupleInvariants : Subalgebra O (⨂[O] _ : Fin n, C) :=
+  AlgHom.equalizer
+    (tupleEval fun i ↦
+      toConv (Algebra.TensorProduct.includeRight : C →ₐ[O] (⨂[O] _ : Fin n, C) ⊗[O] C) *
+        AlgHom.mapValue Algebra.TensorProduct.includeLeft (univTuple O C n i) *
+          (toConv (Algebra.TensorProduct.includeRight : C →ₐ[O] (⨂[O] _ : Fin n, C) ⊗[O] C))⁻¹)
+    Algebra.TensorProduct.includeLeft
+
+/-- The value of an invariant function does not change when the tuple is conjugated by a point. -/
+theorem tupleEval_conj {f : ⨂[O] _ : Fin n, C} (hf : f ∈ tupleInvariants O C n)
+    (g : WithConv (C →ₐ[O] S)) (x : Fin n → WithConv (C →ₐ[O] S)) :
+    tupleEval (fun i ↦ g * x i * g⁻¹) f = tupleEval x f := by
+  let φ : (⨂[O] _ : Fin n, C) ⊗[O] C →ₐ[O] S :=
+    Algebra.TensorProduct.productMap (tupleEval x) g.ofConv
+  have hleft : φ.comp Algebra.TensorProduct.includeLeft = tupleEval x :=
+    Algebra.TensorProduct.productMap_left _ _
+  have hg : AlgHom.mapValue φ (toConv Algebra.TensorProduct.includeRight) = g := by
+    rw [AlgHom.mapValue_apply, WithConv.ofConv_toConv, Algebra.TensorProduct.productMap_right,
+      WithConv.toConv_ofConv]
+  have hg' : AlgHom.mapValue φ (toConv Algebra.TensorProduct.includeRight)⁻¹ = g⁻¹ :=
+    WithConv.ofConv_injective (AlgHom.ext fun c ↦ by
+      rw [← hg, AlgHom.mapValue_apply, WithConv.algHom_inv_def, WithConv.algHom_inv_def,
+        AlgHom.mapValue_apply]
+      simp only [AlgHom.comp_apply, AlgHom.antipodeComp_apply])
+  have hx (i : Fin n) : AlgHom.mapValue φ
+      (AlgHom.mapValue Algebra.TensorProduct.includeLeft (univTuple O C n i)) = x i := by
+    rw [← mapValue_tupleEval_univTuple x i, ← hleft]
+    simp [AlgHom.comp_assoc]
+  have h := congrArg φ ((AlgHom.mem_equalizer _ _ _).mp hf)
+  rw [map_tupleEval] at h
+  simp only [map_mul, hg, hg', hx] at h
+  exact h.trans (AlgHom.congr_fun hleft f)
+
+/-- **Invariance over each coefficient algebra.** A function on `Hⁿ` is in `O[Hⁿ]^H` exactly when
+its values at tuples over each commutative `O`-algebra do not change under conjugation. -/
+theorem mem_tupleInvariants_iff {f : ⨂[O] _ : Fin n, C} :
+    f ∈ tupleInvariants O C n ↔
+      ∀ (S : Type (max u v)) [CommRing S] [Algebra O S] (g : WithConv (C →ₐ[O] S))
+        (x : Fin n → WithConv (C →ₐ[O] S)),
+        tupleEval (fun i ↦ g * x i * g⁻¹) f = tupleEval x f := by
+  refine ⟨fun hf S _ _ g x ↦ tupleEval_conj hf g x, fun h ↦ ?_⟩
+  refine (AlgHom.mem_equalizer _ _ _).mpr ((h _ _ _).trans ?_)
+  rw [← map_tupleEval, tupleEval_univTuple, AlgHom.id_apply]
+
+/-- The product of the last two entries of a tuple of `n + 2` elements, with the order
+`(γ₀, …, γₙ, γₙ₊₁) ↦ (γ₀, …, γₙ γₙ₊₁)`. -/
+abbrev mergeLast {M : Type*} [Mul M] (γ : Fin (n + 2) → M) : Fin (n + 1) → M :=
+  Fin.contractNth (Fin.last n).castSucc (· * ·) γ
+
+/-- A multiplicative map commutes with `mergeLast`. -/
+theorem map_mergeLast {M N F : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M N]
+    (φ : F) (γ : Fin (n + 2) → M) (i : Fin (n + 1)) :
+    φ (mergeLast γ i) = mergeLast (fun j ↦ φ (γ j)) i := by
+  simp only [mergeLast, Fin.contractNth]
+  split_ifs <;> simp
+
+/-- The pullback `O[Hᵐ]^H → O[Hⁿ]^H` along the map `Hⁿ → Hᵐ` that selects the coordinates `ζ`. -/
+def reindexInvariants (ζ : Fin m → Fin n) : tupleInvariants O C m →ₐ[O] tupleInvariants O C n :=
+  ((tupleEval (univTuple O C n ∘ ζ)).comp (tupleInvariants O C m).val).codRestrict _ fun f ↦
+    mem_tupleInvariants_iff.mpr fun S _ _ g x ↦ by
+      simp only [AlgHom.comp_apply, map_tupleEval, comp_apply, mapValue_tupleEval_univTuple]
+      exact tupleEval_conj f.property g (x ∘ ζ)
+
+/-- The value of a reindexed function is the value at the reindexed tuple. -/
+@[simp]
+theorem tupleEval_reindexInvariants (ζ : Fin m → Fin n) (f : tupleInvariants O C m)
+    (x : Fin n → WithConv (C →ₐ[O] S)) :
+    tupleEval x (reindexInvariants ζ f : ⨂[O] _ : Fin n, C) = tupleEval (x ∘ ζ) f.val := by
+  refine (map_tupleEval (tupleEval x) (univTuple O C n ∘ ζ) f.val).trans ?_
+  simp only [comp_apply, mapValue_tupleEval_univTuple]
+  rfl
+
+/-- The pullback `O[Hⁿ⁺¹]^H → O[Hⁿ⁺²]^H` along the multiplication of the last two coordinates. -/
+def mergeInvariants : tupleInvariants O C (n + 1) →ₐ[O] tupleInvariants O C (n + 2) :=
+  ((tupleEval (mergeLast (univTuple O C (n + 2)))).comp
+    (tupleInvariants O C (n + 1)).val).codRestrict _ fun f ↦
+      mem_tupleInvariants_iff.mpr fun S _ _ g x ↦ by
+        simp only [AlgHom.comp_apply, map_tupleEval, map_mergeLast, mapValue_tupleEval_univTuple]
+        refine Eq.trans ?_ (tupleEval_conj f.property g (mergeLast x))
+        congr 2
+        funext i
+        exact (map_mergeLast (MulAut.conj g) x i).symm
+
+/-- The value of a merged function is the value at the tuple with merged last entries. -/
+@[simp]
+theorem tupleEval_mergeInvariants (f : tupleInvariants O C (n + 1))
+    (x : Fin (n + 2) → WithConv (C →ₐ[O] S)) :
+    tupleEval x (mergeInvariants f : ⨂[O] _ : Fin (n + 2), C) = tupleEval (mergeLast x) f.val := by
+  refine (map_tupleEval (tupleEval x) (mergeLast (univTuple O C (n + 2))) f.val).trans ?_
+  simp only [map_mergeLast, mapValue_tupleEval_univTuple]
+
+end Invariants
+
+variable (O C) in
+/-- A pseudocharacter of `Γ` with values in the `A`-points of the affine group `H` that `C`
+represents: algebra maps `O[Hⁿ]^H → Map(Γⁿ, A)` for all `n`, compatible with the reindexing of
+coordinates and with the multiplication of the last two coordinates. -/
+@[ext]
+structure Pseudocharacter (Γ A : Type*) [Monoid Γ] [CommRing A] [Algebra O A] where
+  /-- The function on `Γⁿ` of an invariant function on `Hⁿ`. -/
+  toAlgHom (n : ℕ) : tupleInvariants O C n →ₐ[O] ((Fin n → Γ) → A)
+  /-- Compatibility with the reindexing of coordinates. -/
+  toAlgHom_reindexInvariants {m n : ℕ} (ζ : Fin m → Fin n) (f : tupleInvariants O C m)
+    (γ : Fin n → Γ) : toAlgHom n (reindexInvariants ζ f) γ = toAlgHom m f (γ ∘ ζ)
+  /-- Compatibility with the multiplication of the last two coordinates. -/
+  toAlgHom_mergeInvariants {n : ℕ} (f : tupleInvariants O C (n + 1)) (γ : Fin (n + 2) → Γ) :
+    toAlgHom (n + 2) (mergeInvariants f) γ = toAlgHom (n + 1) f (mergeLast γ)
+
+namespace Pseudocharacter
+
+attribute [simp] toAlgHom_reindexInvariants toAlgHom_mergeInvariants
+
+variable {Γ Γ' Γ'' A B D : Type*} [Monoid Γ] [Monoid Γ'] [Monoid Γ''] [CommRing A] [Algebra O A]
+  [CommRing B] [Algebra O B] [CommRing D] [Algebra O D]
+
+/-- Two pseudocharacters are equal when all their values are equal. -/
+theorem ext_apply {Θ Θ' : Pseudocharacter O C Γ A}
+    (h : ∀ n (f : tupleInvariants O C n) (γ : Fin n → Γ), Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) :
+    Θ = Θ' :=
+  Pseudocharacter.ext (funext fun n ↦ AlgHom.ext fun f ↦ funext (h n f))
+
+/-- The pseudocharacter `Θₙ(f)(γ) = f(ρ(γ))` of a homomorphism `ρ` into the points of `H`. -/
+def ofHom (ρ : Γ →* WithConv (C →ₐ[O] A)) : Pseudocharacter O C Γ A where
+  toAlgHom n := AlgHom.pi fun γ ↦ (tupleEval (ρ ∘ γ)).comp (tupleInvariants O C n).val
+  toAlgHom_reindexInvariants ζ f γ := tupleEval_reindexInvariants ζ f (ρ ∘ γ)
+  toAlgHom_mergeInvariants f γ := (tupleEval_mergeInvariants f (ρ ∘ γ)).trans
+    (congrArg (fun x ↦ tupleEval x f.val) (funext (map_mergeLast ρ γ)).symm)
+
+@[simp]
+theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A)) (f : tupleInvariants O C n) (γ : Fin n → Γ) :
+    (ofHom ρ).toAlgHom n f γ = tupleEval (ρ ∘ γ) f.val :=
+  (rfl)
+
+/-- Conjugate homomorphisms have the same pseudocharacter. -/
+theorem ofHom_conj (ρ : Γ →* WithConv (C →ₐ[O] A)) (g : WithConv (C →ₐ[O] A)) :
+    ofHom ((MulAut.conj g).toMonoidHom.comp ρ) = ofHom ρ :=
+  ext_apply fun _ f γ ↦ tupleEval_conj f.property g (ρ ∘ γ)
+
+/-- Change of the coefficients of a pseudocharacter. -/
+def map (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ B where
+  toAlgHom n := AlgHom.pi fun γ ↦ φ.comp ((Pi.evalAlgHom O _ γ).comp (Θ.toAlgHom n))
+  toAlgHom_reindexInvariants ζ f γ := congrArg φ (Θ.toAlgHom_reindexInvariants ζ f γ)
+  toAlgHom_mergeInvariants f γ := congrArg φ (Θ.toAlgHom_mergeInvariants f γ)
+
+@[simp]
+theorem map_apply (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C n)
+    (γ : Fin n → Γ) : (Θ.map φ).toAlgHom n f γ = φ (Θ.toAlgHom n f γ) :=
+  (rfl)
+
+@[simp]
+theorem map_id (Θ : Pseudocharacter O C Γ A) : Θ.map (AlgHom.id O A) = Θ :=
+  (rfl)
+
+theorem map_map (ψ : B →ₐ[O] D) (φ : A →ₐ[O] B) (Θ : Pseudocharacter O C Γ A) :
+    (Θ.map φ).map ψ = Θ.map (ψ.comp φ) :=
+  (rfl)
+
+/-- Change of coefficients of the pseudocharacter of a homomorphism. -/
+@[simp]
+theorem map_ofHom (φ : A →ₐ[O] B) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
+    (ofHom ρ).map φ = ofHom ((AlgHom.mapValue φ).comp ρ) :=
+  ext_apply fun _ f γ ↦ map_tupleEval φ (ρ ∘ γ) f.val
+
+/-- Restriction of a pseudocharacter along a homomorphism `Γ' → Γ`. -/
+def comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ' A where
+  toAlgHom n := AlgHom.pi fun γ ↦ (Pi.evalAlgHom O _ (h ∘ γ)).comp (Θ.toAlgHom n)
+  toAlgHom_reindexInvariants ζ f γ := Θ.toAlgHom_reindexInvariants ζ f (h ∘ γ)
+  toAlgHom_mergeInvariants f γ := (Θ.toAlgHom_mergeInvariants f (h ∘ γ)).trans
+    (congrArg (Θ.toAlgHom _ f) (funext (map_mergeLast h γ)).symm)
+
+@[simp]
+theorem comap_apply (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C n)
+    (γ : Fin n → Γ') : (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) :=
+  (rfl)
+
+@[simp]
+theorem comap_id (Θ : Pseudocharacter O C Γ A) : Θ.comap (MonoidHom.id Γ) = Θ :=
+  (rfl)
+
+theorem comap_comap (h' : Γ'' →* Γ') (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
+    (Θ.comap h).comap h' = Θ.comap (h.comp h') :=
+  (rfl)
+
+/-- Restriction of the pseudocharacter of a homomorphism. -/
+@[simp]
+theorem comap_ofHom (h : Γ' →* Γ) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
+    (ofHom ρ).comap h = ofHom (ρ.comp h) :=
+  (rfl)
+
+/-- Restriction commutes with the change of coefficients. -/
+theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
+    (Θ.comap h).map φ = (Θ.map φ).comap h :=
+  (rfl)
+
+end Pseudocharacter
+
+end TauCeti.HopfAlgebra
