@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import TauCeti.LinearAlgebra.Matrix.BlockDiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
 
 /-!
@@ -67,7 +68,11 @@ variable {n α R : Type*} [DecidableEq α]
 
 /-- The **compact part** of `A` for `ε : n → α`: entries `(i, j)` with `ε i = ε j`. -/
 def compactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
-  Matrix.of fun i j ↦ if ε i = ε j then A i j else 0
+  A.blockDiagonalPart ε
+
+/-- The compact part is the block-diagonal projection for the sign assignment. -/
+theorem compactPart_eq_blockDiagonalPart [Zero R] (ε : n → α) (A : Matrix n n R) :
+    compactPart ε A = A.blockDiagonalPart ε := (rfl)
 
 /-- The **noncompact part** of `A` for `ε : n → α`: entries `(i, j)` with `ε i ≠ ε j`. -/
 def noncompactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
@@ -75,7 +80,8 @@ def noncompactPart [Zero R] (ε : n → α) (A : Matrix n n R) : Matrix n n R :=
 
 /-- Entry formula for `compactPart`. -/
 @[simp] theorem compactPart_apply [Zero R] (ε : n → α) (A : Matrix n n R) (i j : n) :
-    compactPart ε A i j = if ε i = ε j then A i j else 0 := by rfl
+    compactPart ε A i j = if ε i = ε j then A i j else 0 :=
+  blockDiagonalPart_apply A ε i j
 
 /-- Entry formula for `noncompactPart`. -/
 @[simp] theorem noncompactPart_apply [Zero R] (ε : n → α) (A : Matrix n n R) (i j : n) :
@@ -160,19 +166,8 @@ theorem noncompactPart_smul {S : Type*} [Zero R] [SMulZeroClass S R] (ε : n →
 theorem compactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssocSemiring R]
     {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
     compactPart ε (K * A) = K * compactPart ε A := by
-  ext i j
-  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
-  by_cases hij : ε i = ε j
-  · simp only [hij, ↓reduceIte]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hik : ε i = ε k
-    · simp [← hik, hij]
-    · simp [hik]
-  · simp only [hij, ↓reduceIte]
-    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    by_cases hik : ε i = ε k
-    · simp [← hik, hij]
-    · simp [hik]
+  simp only [compactPart_eq_blockDiagonalPart] at hK ⊢
+  exact blockDiagonalPart_mul_of_blockDiagonalPart_eq_left hK A
 
 /-- Left multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
 `noncompactPart ε`. -/
@@ -198,15 +193,8 @@ theorem noncompactPart_mul_of_compactPart_eq_left [Fintype n] [NonUnitalNonAssoc
 theorem compactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAssocSemiring R]
     {ε : n → α} {K : Matrix n n R} (hK : compactPart ε K = K) (A : Matrix n n R) :
     compactPart ε (A * K) = compactPart ε A * K := by
-  ext i j
-  rw [compactPart_apply, ← hK, Matrix.mul_apply, Matrix.mul_apply]
-  by_cases hij : ε i = ε j
-  · simp only [hij, ↓reduceIte]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
-  · simp only [hij, ↓reduceIte]
-    refine (Finset.sum_eq_zero fun k _ ↦ ?_).symm
-    by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+  simp only [compactPart_eq_blockDiagonalPart] at hK ⊢
+  exact blockDiagonalPart_mul_of_blockDiagonalPart_eq_right hK A
 
 /-- Right multiplication by a block-diagonal matrix (`compactPart ε K = K`) commutes with
 `noncompactPart ε`. -/

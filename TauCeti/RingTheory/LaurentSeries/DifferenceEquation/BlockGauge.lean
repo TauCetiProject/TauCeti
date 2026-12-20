@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.RowScaling
+public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.RowScaling
 import TauCeti.Data.Int.Bounds
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
@@ -112,7 +112,7 @@ theorem conj_scaleRowsBySlope_of_mem_leviSubgroup
     D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
         D⁻¹.val.map (algebraMap R R⸨X⸩) =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) := by
-  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+  rw [algebraMap_eq_C]
   have hcomm : Commute (Matrix.diagonal (fun i ↦ HahnSeries.single (-μ i) (1 : R)))
       (D.val.map HahnSeries.C) := by
     apply TauCeti.commute_diagonal_of_apply_eq_zero
@@ -133,7 +133,7 @@ theorem conj_apply_eq_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C 
     (i j : ι) (h : μ i = μ j) :
     (D.val.map (algebraMap R R⸨X⸩) * A * D⁻¹.val.map (algebraMap R R⸨X⸩)) i j =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) i j := by
-  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+  rw [algebraMap_eq_C]
   simp only [scaleRowsBySlope_eq_scaleRowsByWeight] at hA ⊢
   exact RingHom.map_mul_mul_map_apply_eq_scaleRowsByWeight _ _ ((mem_leviSubgroup μ).mp hD)
     ((mem_leviSubgroup μ).mp ((leviSubgroup μ R).inv_mem hD)) hA i j h
@@ -142,9 +142,14 @@ end
 
 end Model
 
-section BlockDiffOp
+section BlockDiff
 
+-- Rescaling is linear for the coefficientwise Hahn-series module. Use its algebra instance
+-- for the weighted difference operator and its inverse construction. In this section,
+-- `HahnSeries.C_eq_algebraMap` describes that instance's coefficient map.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+section BlockDiffOp
 
 variable {R α β : Type*} [CommRing R] [Fintype α] [Fintype β]
 
@@ -203,8 +208,6 @@ theorem coeff_blockDiffOp_apply (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : 
 end BlockDiffOp
 
 section BlockDiffEquiv
-
-attribute [local instance 1100] HahnSeries.instAlgebra
 
 variable {K α β : Type*} [Field K] [Fintype β] [DecidableEq β]
 
@@ -265,6 +268,8 @@ theorem blockDiffEquiv_apply [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n) (A
   (blockDiffEquiv q hmn A B).symm_apply_apply X
 
 end BlockDiffEquiv
+
+end BlockDiff
 
 section FormalGauge
 
@@ -558,12 +563,10 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
       (D' * A * Di') * (D' * F * Di') := by
     have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' := by
       dsimp only [D', Di']
-      rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+      rw [algebraMap_eq_C, HahnSeries.C_eq_algebraMap]
+      -- The matrix transport lemma needs the coefficientwise algebra for the linear rescaling map.
       let _ : Algebra K K⸨X⸩ := HahnSeries.instAlgebra
-      have hrescale : ((rescale q).toLinearMap : K⸨X⸩ → K⸨X⸩) = ⇑(rescale q) :=
-        funext (rescale q).toLinearMap_apply
-      simpa only [← HahnSeries.C_eq_algebraMap, hrescale] using
-        Matrix.map_map_algebraMap_mul_mul_map_algebraMap (rescale q).toLinearMap D.val F D⁻¹.val
+      exact Matrix.map_map_algebraMap_mul_mul_map_algebraMap (rescale q) D.val F D⁻¹.val
     have hmodel := conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD
     rw [← hD', ← hDi'] at hmodel
     rw [Units.val_mul, Units.val_mul,

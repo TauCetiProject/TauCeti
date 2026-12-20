@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.LinearAlgebra.Matrix.BlockDiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Order.Extension.Linear
@@ -18,7 +19,6 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
@@ -514,46 +514,6 @@ end Nilpotence
 section BlockDiagonalPart
 
 variable {S α : Type*} {b : m → α}
-
-/-- The block-diagonal part of a matrix for a ranking `b` of its indices: the entries between
-indices of equal rank, with all other entries replaced by zero. -/
-def blockDiagonalPart [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) : Matrix m m S :=
-  of fun i j ↦ if b i = b j then M i j else 0
-
-@[simp]
-theorem blockDiagonalPart_apply [Zero S] [DecidableEq α] (M : Matrix m m S) (b : m → α) (i j : m) :
-    M.blockDiagonalPart b i j = if b i = b j then M i j else 0 :=
-  (rfl)
-
-/-- Taking the block diagonal part fixes a matrix whose off-block entries vanish. -/
-theorem blockDiagonalPart_eq_self [Zero S] [DecidableEq α] {M : Matrix m m S} {b : m → α}
-    (h : ∀ i j, b i ≠ b j → M i j = 0) : M.blockDiagonalPart b = M := by
-  ext i j
-  by_cases hij : b i = b j
-  · simp [hij]
-  · simp [hij, h i j hij]
-
-@[simp]
-theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M : Matrix m m S)
-    (b : m → α) {f : S → T} (hf : f 0 = 0) :
-    (M.map f).blockDiagonalPart b = (M.blockDiagonalPart b).map f := by
-  ext i j
-  by_cases h : b i = b j <;> simp [h, hf]
-
-/-- Diagonal block projection commutes with multiplication on both sides by matrices
-supported on the diagonal blocks. -/
-theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι]
-    [NonUnitalNonAssocSemiring S] [DecidableEq α] {μ : ι → α} {D E : Matrix ι ι S}
-    (A : Matrix ι ι S)
-    (hD : ∀ i j, μ i ≠ μ j → D i j = 0) (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
-    (D * A * E).blockDiagonalPart μ = D * A.blockDiagonalPart μ * E := by
-  have hpart (M : Matrix ι ι S) : M.blockDiagonalPart μ = compactPart μ M := by
-    ext i j
-    simp only [blockDiagonalPart_apply, compactPart_apply]
-  have hD' : compactPart μ D = D := (hpart D).symm.trans (blockDiagonalPart_eq_self hD)
-  have hE' : compactPart μ E = E := (hpart E).symm.trans (blockDiagonalPart_eq_self hE)
-  rw [hpart, hpart, compactPart_mul_of_compactPart_eq_right hE',
-    compactPart_mul_of_compactPart_eq_left hD']
 
 variable [LinearOrder α]
 
