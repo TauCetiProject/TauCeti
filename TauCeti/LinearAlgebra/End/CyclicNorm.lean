@@ -20,8 +20,8 @@ the fixed submodule. For a commuting family the simultaneous norm kernels are th
 exactly the image of the product of the differences.
 
 The quotient of the module by the image of `1 - f` is the module of coinvariants of `f`. On it the
-norm is multiplication by `n`, for every `n`. If the module is torsion free and `n ≠ 0`, the norm of
-`x` vanishes exactly when the class of `x` in the coinvariants is a torsion class
+norm is multiplication by `n`, for every `n`. If the module is torsion free, `f ^ n = 1` and `n ≠
+0`, the norm of `x` vanishes exactly when the class of `x` in the coinvariants is a torsion class
 (`Module.End.sum_pow_apply_eq_zero_iff_isOfFinAddOrder_mk`). No invertibility of `n` is needed.
 
 This is the cyclic averaging argument used to identify ramified vectors in
