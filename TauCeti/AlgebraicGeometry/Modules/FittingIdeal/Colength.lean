@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 public import TauCeti.RingTheory.FittingIdeal.Length
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 /-!
 # Stalk lengths from square locally free presentations
