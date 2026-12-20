@@ -44,7 +44,7 @@ public section
 
 namespace CategoryTheory.CatCenter
 
-variable {R C : Type*} [CommRing R] [Category* C] [Preadditive C] [Linear R C]
+variable {R C : Type*} [CommSemiring R] [Category* C] [Preadditive C] [Linear R C]
 
 /-- **The character of the centre on an object with scalar endomorphisms.** -/
 def character {X : C} (e : End X ≃ₐ[R] R) : CatCenter C →ₐ[R] R :=
@@ -89,8 +89,9 @@ theorem character_eq_of_smul_left_injective {X Y : C} (e : End X ≃ₐ[R] R) (e
 
 /-- **A nonzero morphism between two objects with scalar endomorphisms identifies the characters**,
 if the morphisms between them have no torsion over `R`. This holds over a field. -/
-theorem character_eq_of_ne_zero [IsCancelMulZero R] {X Y : C} (e : End X ≃ₐ[R] R)
-    (e' : End Y ≃ₐ[R] R) [Module.IsTorsionFree R (X ⟶ Y)] {f : X ⟶ Y} (hf : f ≠ 0) :
+theorem character_eq_of_ne_zero {R : Type*} [CommRing R] [IsCancelMulZero R] [Linear R C] {X Y : C}
+    (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R) [Module.IsTorsionFree R (X ⟶ Y)] {f : X ⟶ Y}
+    (hf : f ≠ 0) :
     character e = character e' :=
   character_eq_of_smul_left_injective e e' (smul_left_injective R hf)
 
