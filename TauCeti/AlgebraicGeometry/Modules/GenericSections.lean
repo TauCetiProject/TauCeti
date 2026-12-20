@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Gluing sections with a common generic value
@@ -23,10 +23,10 @@ namespace TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- On an irreducible scheme a generic value comes from a section exactly when it comes
+/-- On any scheme a common value comes from a section exactly when it comes
 from a germ at every point. The maps to the common target need no additive structure. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.mem_range_sections_iff_forall_mem_range_stalk
-    {X : Scheme.{u}} [IrreducibleSpace X] (F : Scheme.Modules X) {A : Type*}
+    {X : Scheme.{u}} (F : Scheme.Modules X) {A : Type*}
     (ev : ∀ V : X.Opens, [Nonempty V] → Γ(F, V) → A)
     (st : ∀ x : X, F.presheaf.stalk x → A)
     (hinj : ∀ V : X.Opens, [Nonempty V] → Function.Injective (ev V))
@@ -51,8 +51,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.mem_range_sections_iff_forall_me
     exact ⟨V, hne, hxV, hVU, t, (hg x V hxV t).symm.trans hm⟩
   choose V hneV hxV hVU t ht using localLift
   have hcompat : TopCat.Presheaf.IsCompatible F.presheaf V t := fun x y ↦ by
-    have : Nonempty (V x ⊓ V y : X.Opens) :=
-      ⟨⟨genericPoint X, Scheme.genericPoint_mem _, Scheme.genericPoint_mem _⟩⟩
+    rcases isEmpty_or_nonempty (V x ⊓ V y : X.Opens) with h | h
+    · exact Scheme.Modules.section_ext_of_isEmpty (U := V x ⊓ V y) _ _
     exact hinj (V x ⊓ V y) (by
       rw [res (Opens.infLELeft _ _), res (Opens.infLERight _ _), ht x, ht y])
   obtain ⟨tU, htU, -⟩ := TopCat.Sheaf.existsUnique_gluing'

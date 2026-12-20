@@ -128,12 +128,15 @@ def localLattice (E : FiniteLocallyFreeSheaf X) (x : X) :
     Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj :=
   LinearMap.range (stalkToGenericFiber E x)
 
+theorem localLattice_def (E : FiniteLocallyFreeSheaf X) (x : X) :
+    localLattice E x = LinearMap.range (stalkToGenericFiber E x) := (rfl)
+
 /-- A vector lies in `localLattice E x` iff it is in the range of `stalkToGenericFiber E x`. -/
 @[simp]
 theorem mem_localLattice_iff (E : FiniteLocallyFreeSheaf X) (x : X)
     (v : ((genericFiber X).obj E).obj) :
     v ∈ localLattice E x ↔ ∃ m : E.obj.presheaf.stalk x, stalkToGenericFiber E x m = v :=
-  LinearMap.mem_range
+  by rw [localLattice_def, LinearMap.mem_range]
 
 /-- Every regular section on `U ∋ x` lies in `localLattice E x`. -/
 theorem sectionsToGenericFiber_mem_localLattice (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
@@ -188,7 +191,7 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
   have := E.obj.isLocalizedModule_germₗ y hU
   have h := span_eq_top_of_isLocalizedModule (X.presheaf.stalk x)
     (hU.primeIdealOf y).asIdeal.primeCompl (E.obj.germₗ y) he
-  rw [localLattice, LinearMap.range_eq_map, ← h, Submodule.map_span,
+  rw [localLattice_def, LinearMap.range_eq_map, ← h, Submodule.map_span,
     ← Set.range_comp, ← Set.range_comp]
   congr 2
   funext i
@@ -203,7 +206,7 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
   have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
     fun a ↦ ⟨⟨a, ht ▸ trivial⟩, rfl⟩
   rw [← Submodule.span_eq (localLattice E x)]
-  rw [localLattice, LinearMap.coe_range]
+  rw [localLattice_def, LinearMap.coe_range]
   rw [← Submodule.restrictScalars_span _ _ hsur, span_range_stalkToGenericFiber_eq_top,
     Submodule.restrictScalars_top]
 
