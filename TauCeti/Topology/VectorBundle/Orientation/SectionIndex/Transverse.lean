@@ -25,22 +25,23 @@ orientations. The trivialization reads the orientation of the fibres near `z` as
 `ω` of `F` (`TauCeti.VectorBundleOrientation.exists_isolating_nhds_of_hasFDerivAt`), and the
 centred chart `x ↦ φ x - φ z` carries the local orientation `oM z` to the local orientation of `F`
 at the origin selected by `ω` or by `-ω`
-(`OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation`), since it is an open
-embedding of the source of `φ`. In the first case the local index is the sign of the determinant;
-in the second it is the sign of the determinant for the opposite orientation `-oM` of `M`, whose
-local index is the negative.
+(`OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation`, in the library of local
+orientations of vector spaces), since it is an open embedding of the source of `φ`. In the first
+case the local index is the sign of the determinant; in the second it is the sign of the
+determinant for the opposite orientation `-oM` of `M`, whose local index is the negative.
 
 This is the form in which transversality enters an Euler number computed as a count of zeros: on
 a compact manifold whose Euler class evaluates to the sum of the local indices
 (`TauCeti.VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex`), a
-section with a single zero, transverse in some chart, has Euler number `±1`.
+section with a single zero, transverse in some chart, has Euler number `±1`
+(`TauCeti.VectorBundleOrientation.isUnit_evalFundamentalClass_eulerClass_of_hasFDerivAt`).
 
 ## Main results
 
-* `OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation`: a centred chart carries
-  every local orientation to the local orientation selected by some orientation of the model.
 * `TauCeti.VectorBundleOrientation.isUnit_sectionIndex_of_hasFDerivAt`: the local index at a
   transverse zero is a unit of `ℤ`.
+* `TauCeti.VectorBundleOrientation.isUnit_evalFundamentalClass_eulerClass_of_hasFDerivAt`: a
+  section with a single zero, transverse in some chart, has Euler number `±1`.
 * `TauCeti.isUnit_evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass`: the product of
   the first Chern classes of complex lines with sections having a single common zero, transverse
   in some chart, takes the value `±1` on the fundamental class.
@@ -53,48 +54,6 @@ noncomputable section
 open Bundle CategoryTheory Module Set
 
 namespace TauCeti
-
-section ChartCentring
-
-variable {M F : Type} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {n : ℕ}
-
-/-- **A centred chart carries local orientations to oriented ones.** Let `φ` be a chart of `M` with
-values in a real vector space `F` of dimension `n + 1`, and `o` a local orientation of `M` at a
-point `z` of its source. The centred chart `x ↦ φ x - φ z` on the source of `φ`, an open embedding
-into `F`, carries `o`, read in the source through excision, to the local orientation of `F` at the
-origin selected by some orientation `ω` of `F`. -/
-theorem _root_.OpenPartialHomeomorph.exists_localHomologyMap_eq_localOrientation
-    (φ : OpenPartialHomeomorph M F) {z : M} (hz : z ∈ φ.source)
-    (o : LocalOrientation M z (n + 1)) (hF : finrank ℝ F = n + 1) :
-    ∃ ω : Orientation ℝ F (Fin (n + 1)),
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-          (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-            C(φ.source, F)) (S := {⟨z, hz⟩}) (T := {0})
-          (φ.preimage_sub_zero_subset hz) (n + 1)
-          ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
-            (n + 1)).symm o).val =
-        (ω.localOrientation hF).val := by
-  set g : C(φ.source, F) :=
-    ⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩
-  -- The centred chart is an open embedding of the source of `φ` whose image contains `0`.
-  have hg : Topology.IsOpenEmbedding g :=
-    (Homeomorph.subRight (φ z)).isOpenEmbedding.comp φ.isOpenEmbedding_restrict
-  have hpre : g ⁻¹' {0} = {⟨z, hz⟩} :=
-    Subset.antisymm (φ.preimage_sub_zero_subset hz) (singleton_subset_iff.2 (sub_self (φ z)))
-  have hrange : ({0} : Set F) ⊆ range g :=
-    singleton_subset_iff.2 ⟨⟨z, hz⟩, sub_self (φ z)⟩
-  have := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg hpre isClosed_singleton
-    hrange (n + 1)
-  -- So it carries a local orientation to a local orientation, which an orientation selects.
-  obtain ⟨ω, hω⟩ := Orientation.localOrientation_surjective hF
-    (⟨_, ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
-      (n + 1)).symm o).property.map
-      (asIso (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hpre.subset (n + 1)))⟩ :
-      LocalOrientation F (0 : F) (n + 1))
-  exact ⟨ω, (congrArg Subtype.val hω).symm⟩
-
-end ChartCentring
 
 namespace VectorBundleOrientation
 
@@ -148,6 +107,27 @@ theorem isUnit_sectionIndex_of_hasFDerivAt (φ : OpenPartialHomeomorph M F) {z :
     rw [← neg_neg (o.sectionIndex hF oM hs z), h]
     exact hsign.neg
 
+include hs in
+/-- **A section with one transverse zero has Euler number `±1`.** Let `M` be a compact manifold of
+dimension `n + 1` with a homological orientation, and `s` a continuous section whose only zero is
+`z`. If, in a chart `φ` of `M` with values in the model fibre `F` and a linear trivialization `e` of
+`E` at `z`, the section read as `y ↦ (e (s (φ⁻¹ y))).2` is differentiable at `φ z` with derivative
+of nonzero determinant, then the Euler class of `E` takes the value `1` or `-1` on the fundamental
+class of `M`. -/
+theorem isUnit_evalFundamentalClass_eulerClass_of_hasFDerivAt [CompactSpace M]
+    (hE : finrank ℝ E' = n + 1) {z : M} (hZ : ∀ x, s x = 0 ↔ x = z)
+    (φ : OpenPartialHomeomorph M F) (hze : z ∈ e.baseSet) (hzφ : z ∈ φ.source) {A : F →L[ℝ] F}
+    (hA : HasFDerivAt (fun y ↦ (e (TotalSpace.mk' F (φ.symm y) (s (φ.symm y)))).2) A (φ z))
+    (hdet : A.det ≠ 0) :
+    IsUnit (oM.evalFundamentalClass hE (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
+      (o.eulerClass hF)).down := by
+  have hzero : {x | s x = 0} = {z} := Set.ext hZ
+  have hfin : {x | s x = 0}.Finite := hzero ▸ Set.finite_singleton z
+  -- The Euler number is the local index of the section at its only zero.
+  rw [o.evalFundamentalClass_eulerClass_eq_sum_sectionIndex hF oM hs hE hfin,
+    show hfin.toFinset = {z} by simp [hzero], Finset.sum_singleton]
+  exact o.isUnit_sectionIndex_of_hasFDerivAt hF oM hs e φ hze hzφ ((hZ z).2 rfl) hA hdet
+
 end VectorBundleOrientation
 
 section LineSum
@@ -192,23 +172,13 @@ theorem isUnit_evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass
   have hs : Continuous fun x ↦ TotalSpace.mk' (∀ k, F k) (E := fun x ↦ ∀ k, L k x) x
       (fun k ↦ σ k x) :=
     FiberBundle.Pi.continuous_iff.2 ⟨continuous_id, hσ⟩
-  have hzero : {x | (fun k ↦ σ k x) = 0} = {z} :=
-    Set.ext fun x ↦ (funext_iff.trans (hZ x))
-  have hfin : {x | (fun k ↦ σ k x) = 0}.Finite := hzero ▸ Set.finite_singleton z
-  set o := VectorBundleOrientation.reindex (finCongr (by rw [h]))
-    (VectorBundleOrientation.complex (∀ k, F k) fun x ↦ ∀ k, L k x)
-  -- The product of the first Chern classes is the Euler class of the direct sum, whose value on
-  -- the fundamental class is the local index of the section at its only zero.
-  rw [← complexEulerClass_pi_of_finrank_eq_one hF h, complexEulerClass_def,
-    VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex o hR oM hs hE hfin]
-  have hfs : hfin.toFinset = {z} := by
-    ext x
-    simp [funext_iff, hZ x]
-  rw [hfs, Finset.sum_singleton]
-  -- In the trivialization `(eₖ)ₖ` of the direct sum, the section reads as the given map.
+  -- The product of the first Chern classes is the Euler class of the direct sum, read in the
+  -- trivialization `(eₖ)ₖ` of the direct sum as the given map.
+  rw [← complexEulerClass_pi_of_finrank_eq_one hF h, complexEulerClass_def]
   have (k : Fin (r + 1)) : (e k).IsLinear ℝ := Trivialization.isLinear_restrictScalars ℝ ℂ (e k)
-  exact o.isUnit_sectionIndex_of_hasFDerivAt hR oM hs (Trivialization.pi e) φ
-    ((Trivialization.mem_pi_baseSet e).2 hze) hzφ (funext fun k ↦ (hZ z).2 rfl k) hA hdet
+  exact VectorBundleOrientation.isUnit_evalFundamentalClass_eulerClass_of_hasFDerivAt _ hR oM hs
+    (Trivialization.pi e) hE (fun x ↦ funext_iff.trans (hZ x)) φ
+    ((Trivialization.mem_pi_baseSet e).2 hze) hzφ hA hdet
 
 end LineSum
 

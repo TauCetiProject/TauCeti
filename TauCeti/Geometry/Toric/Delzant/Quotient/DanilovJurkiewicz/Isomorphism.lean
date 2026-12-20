@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.FundamentalClass
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Transverse
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
 
 /-!
@@ -141,23 +141,10 @@ enumerating `A` once each. -/
 private def listCoordinates {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A) (hnd : l.Nodup) :
     EuclideanSpace ℂ A ≃ₗ[ℂ] ∀ k : Fin l.length, CharacterLine (facetCharacter i u (l.get k)) :=
   letI := Classical.decEq ι
-  let eA : Fin l.length ≃ A := (List.Nodup.getEquiv l hnd).trans (Equiv.subtypeEquivRight hl)
-  { toFun ζ k := (CharacterLine.toComplex _).symm (ζ (eA k))
-    invFun y := WithLp.toLp 2 fun a ↦ CharacterLine.toComplex _ (y (eA.symm a))
-    map_add' _ _ := by
-      funext k
-      simp
-    map_smul' _ _ := by
-      funext k
-      exact map_smul (CharacterLine.toComplex (facetCharacter i u (l.get k))).symm _ _
-    left_inv ζ := by
-      ext a
-      simp
-    right_inv y := by
-      funext k
-      have h := congrArg (fun m ↦ CharacterLine.toComplex (facetCharacter i u (l.get m)) (y m))
-        (eA.symm_apply_apply k)
-      exact (CharacterLine.toComplex _).symm_apply_eq.2 h }
+  (WithLp.linearEquiv 2 ℂ (A → ℂ)).trans ((LinearEquiv.funCongrLeft ℂ ℂ
+    ((List.Nodup.getEquiv l hnd).trans (Equiv.subtypeEquivRight hl))).trans
+    (LinearEquiv.piCongrRight fun k ↦
+      (CharacterLine.toComplex (facetCharacter i u (l.get k))).symm.toLinearEquiv))
 
 omit [FiniteDimensional ℝ V] in
 private theorem listCoordinates_apply {A : Set ι} {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ A)
@@ -165,31 +152,6 @@ private theorem listCoordinates_apply {A : Set ι} {l : List ι} (hl : ∀ j, j 
     listCoordinates (i := i) (u := u) hl hnd ζ k =
       (CharacterLine.toComplex _).symm (ζ ⟨l.get k, (hl _).1 (List.get_mem l k)⟩) :=
   (rfl)
-
-/-- Multiplying each coordinate of a sum of complex lines by a factor continuous at the origin
-and nonzero there has, at the origin, an invertible real derivative. -/
-private theorem exists_hasFDerivAt_pi_smul {κ : Type} [Finite κ] {F : κ → Type}
-    [∀ k, NormedAddCommGroup (F k)] [∀ k, NormedSpace ℂ (F k)] [∀ k, NormedSpace ℝ (F k)]
-    [∀ k, IsScalarTower ℝ ℂ (F k)] [∀ k, FiniteDimensional ℝ (F k)] {g : κ → (∀ k, F k) → ℂ}
-    (hg : ∀ k, ContinuousAt (g k) 0) (hg0 : ∀ k, g k 0 ≠ 0) :
-    ∃ A : (∀ k, F k) →L[ℝ] ∀ k, F k,
-      HasFDerivAt (fun y k ↦ g k y • y k) A 0 ∧ A.det ≠ 0 := by
-  have := Fintype.ofFinite κ
-  refine ⟨ContinuousLinearMap.pi fun k ↦
-    (ContinuousLinearMap.lsmul ℝ ℂ (g k 0)).comp (ContinuousLinearMap.proj k), ?_, ?_⟩
-  · refine hasFDerivAt_pi'' fun k ↦ ?_
-    rw [ContinuousLinearMap.proj_pi]
-    exact hasFDerivWithinAt_univ.1 (HasFDerivWithinAt.clm_apply_of_eq_zero
-      ((ContinuousLinearMap.lsmul ℝ ℂ).continuous.continuousAt.comp (hg k)).continuousWithinAt
-      (hasFDerivAt_apply k _).hasFDerivWithinAt rfl)
-  · -- The derivative multiplies the coordinates by nonzero scalars, so it is injective.
-    refine ((LinearMap.isUnit_iff_isUnit_det _).1 ((LinearMap.isUnit_iff_ker_eq_bot _).2
-      (LinearMap.ker_eq_bot'.2 fun y hy ↦ funext fun k ↦ ?_))).ne_zero
-    have h := congrFun hy k
-    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.pi_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
-      ContinuousLinearMap.lsmul_apply, Pi.zero_apply] at h
-    exact (smul_eq_zero.1 h).resolve_left (hg0 k)
 
 include hΔ hi
 
@@ -295,12 +257,12 @@ private theorem exists_hasFDerivAt_facetSection {v : StrongDual ℝ V}
   obtain ⟨g, hg, hgw⟩ := hΔ.exists_continuousAt_trivializationAt_vertexLift hi hsv hvP (e₀ p)
     (hmk 0 h0T ▸ mem_baseSet_trivializationAt _ _ _)
   -- The facet section of `l k` reads as `y_k` times the facet character of `g`.
-  obtain ⟨A, hA, hdet⟩ := exists_hasFDerivAt_pi_smul
+  have hA := hasFDerivAt_pi_smul_apply (𝕜 := ℝ)
     (g := fun k y ↦ (facetCharacter i u (l.get k) (g (Ψ.symm y)) : ℂ))
     (fun k ↦ (continuous_subtypeVal.comp (facetCharacter i u (l.get k)).continuous)
       |>.continuousAt.comp (ContinuousAt.comp (by rwa [map_zero]) Ψ.symm.continuous.continuousAt))
-    (fun _ ↦ Circle.coe_ne_zero _)
-  refine ⟨A, hφp ▸ hA.congr_of_eventuallyEq ?_, hdet⟩
+  refine ⟨_, hφp ▸ hA.congr_of_eventuallyEq ?_,
+    det_pi_lsmul_comp_proj_ne_zero fun _ ↦ Circle.coe_ne_zero _⟩
   have hpsrc : p ∈ φ.source := χ.map_target h0T
   -- Near the centre, `Ψ⁻¹ y` lies in the target of the chart and over the base set of `eP`.
   filter_upwards [Ψ.symm.continuous.continuousAt.eventually_mem (by
@@ -377,20 +339,6 @@ theorem isUnit_evalFundamentalClass_facetMonomial_cons {v : StrongDual ℝ V}
       (DelzantQuotient.zero_mem_vertexChart_target hsv hi hvP)) hA hdet
   exact (inducing_pullbackTotalSpaceEmbedding _ _ _).continuous_iff.2
     (continuous_id.prodMk ((hΔ.continuous_facetSection hi _).comp e₀.continuous))
-
-omit [Fintype ι] [FiniteDimensional ℝ V] in
-/-- A list enumerating the facets through a vertex of `Δ` once each has length the dimension of
-`V`. -/
-theorem length_eq_finrank_of_forall_mem_iff {v : StrongDual ℝ V}
-    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ)
-    {l : List ι} (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v) (hnd : l.Nodup) :
-    l.length = finrank ℝ V := by
-  classical
-  rw [← hi.finrank_eq, ← (hΔ.isSmoothVertex v hv).ncard_activeSet,
-    ← List.toFinset_card_of_nodup hnd, ← Set.ncard_coe_finset]
-  congr 1
-  ext j
-  simp [hl]
 
 /-- **The facet monomial of a vertex generates the top cohomology.** For a vertex `v` of `Δ` and a
 list `l` enumerating the facets through `v` once each, the facet monomial `D_{j₁} ⌣ ⋯ ⌣ D_{jₙ}`

@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.FacetLine
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
-import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 
 /-!
 # The Stanley–Reisner relations among the facet classes of a Delzant toric manifold
@@ -218,26 +218,10 @@ theorem facetMonomial_cons_eq_degreeTwoCupMultilinear (j : ι) (l : List ι) :
   induction l generalizing j with
   | nil =>
     -- The unit class is a right unit for the cup product along the multiplication of `ULift ℤ`.
-    have h := TopCat.singularCup_constSingularCocycle_right (TopCat.of (DelzantQuotient i u c)) ℤ
-      (u := (ModuleCat.uliftTensorSelfIso ℤ).inv) (μ := (ModuleCat.uliftTensorSelfIso ℤ).hom)
-      (e := 𝟙 _) (η := integralCoeffIso.inv) ?_ ?_ (p := 2) rfl (hΔ.facetClass hi j)
-    · rw [facetMonomial_cons, facetMonomial_nil]
-      exact h.trans (TopCat.degreeTwoCupMultilinear_zero_apply (TopCat.of (DelzantQuotient i u c))
-        (fun k ↦ hΔ.facetClass hi ([j].get k))).symm
-    · rw [MonoidalCategory.whiskerLeft_id, Category.comp_id]
-      ext a
-      rw [ModuleCat.uliftTensorSelfIso_inv_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-        ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
-        ModuleCat.MonoidalCategory.whiskerLeft_apply, integralCoeffIso_inv_apply]
-      -- `ULift ℤ` is free of rank one on `1`, so `1 ⊗ a = a ⊗ 1`.
-      have ha : a = a.down • (ULift.up 1 : ULift.{0} ℤ) := by ext; simp
-      rw [ha, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
-    · refine ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ ?_
-      simp only [ConcreteCategory.comp_apply]
-      rw [ModuleCat.MonoidalCategory.whiskerLeft_apply, integralCoeffIso_inv_apply,
-        ModuleCat.uliftTensorSelfIso_hom_tmul, ModuleCat.MonoidalCategory.rightUnitor_hom_apply]
-      ext
-      simp [mul_comm]
+    rw [facetMonomial_cons, facetMonomial_nil]
+    exact ((TopCat.of (DelzantQuotient i u c)).singularCup_homologyπ_constSingularCocycle_right 2
+      (hΔ.facetClass hi j)).trans (TopCat.degreeTwoCupMultilinear_zero_apply
+        (TopCat.of (DelzantQuotient i u c)) (fun k ↦ hΔ.facetClass hi ([j].get k))).symm
   | cons j' l ih =>
     rw [facetMonomial_cons, ih]
     exact (TopCat.degreeTwoCupMultilinear_succ_apply (TopCat.of (DelzantQuotient i u c)) l.length
