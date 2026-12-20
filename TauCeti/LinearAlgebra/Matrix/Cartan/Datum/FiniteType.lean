@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
+public import TauCeti.LinearAlgebra.RootSystem.FiniteType.FiniteCartan
 
 /-!
 # Cartan data of finite type and their root pairings
