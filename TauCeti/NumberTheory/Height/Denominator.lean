@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Height.House
 public import TauCeti.RingTheory.Algebraic.Denominator
 public import TauCeti.Analysis.Polynomial.CoeffBound
 
+import TauCeti.FieldTheory.Minpoly
+
 /-!
 # Denominators and the size of an algebraic number
 
@@ -113,7 +115,7 @@ theorem zpow_natDenominator_mul_zpow_house_le_norm {z : K} {w : ℂ} (hz0 : z �
     (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     (Algebra.natDenominator z : ℝ) ^ (-((minpoly ℚ z).natDegree : ℤ)) *
       house z ^ (1 - ((minpoly ℚ z).natDegree : ℤ)) ≤ ‖w‖ := by
-  have hw0 := minpoly.ne_zero_of_mem_rootSet hz0 hw
+  have hw0 := minpoly.ne_zero_of_mem_rootSet (mem_nonZeroDivisors_of_ne_zero hz0) hw
   have hint : IsIntegral ℚ z := minpoly.ne_zero_iff.1 (ne_zero_of_mem_rootSet hw)
   have h := inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw
   set d := (minpoly ℚ z).natDegree
@@ -131,7 +133,7 @@ of `z`: its denominator is `1`. -/
 theorem one_le_house_pow_mul_norm_of_mem_rootSet {z : K} {w : ℂ} (hz : IsIntegral ℤ z)
     (hz0 : z ≠ 0) (hw : w ∈ (minpoly ℚ z).rootSet ℂ) :
     1 ≤ house z ^ ((minpoly ℚ z).natDegree - 1) * ‖w‖ := by
-  have hw0 := minpoly.ne_zero_of_mem_rootSet hz0 hw
+  have hw0 := minpoly.ne_zero_of_mem_rootSet (mem_nonZeroDivisors_of_ne_zero hz0) hw
   have h := (inv_le_iff_one_le_mul₀ (norm_pos_iff.2 hw0)).1
     (inv_norm_le_natDenominator_pow_mul_house_pow_of_mem_rootSet hz0 hw)
   have hD : Algebra.natDenominator z = 1 := Algebra.natDenominator_eq_one_iff.mpr hz

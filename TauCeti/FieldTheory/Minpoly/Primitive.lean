@@ -18,7 +18,6 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Algebra.Polynomial.Normalize
-import TauCeti.FieldTheory.Minpoly
 import TauCeti.RingTheory.Polynomial.Primitive
 
 /-!
@@ -62,9 +61,6 @@ clears the denominator of `x` when `F` is a field.
 * `TauCeti.primitiveMinpoly_map`, `TauCeti.primitiveMinpoly_eq_of_minpoly_eq`: `F_x` depends only
   on `minpoly ℚ x`, so it is preserved by ring homomorphisms between division rings of
   characteristic zero (such as field embeddings) and shared by conjugates.
-* `minpoly.ne_zero_of_mem_rootSet`: a root of the minimal polynomial of a nonzero element of a
-  ring without zero divisors, in any domain that is a faithful algebra over the commutative
-  base ring, is nonzero.
 * `TauCeti.coeff_zero_primitiveMinpoly_ne_zero`: for nonzero `x`, the constant
   coefficient of `F_x` is nonzero.
 * `TauCeti.isIntegral_leadingCoeff_primitiveMinpoly_smul`,
@@ -182,20 +178,6 @@ theorem aeval_primitiveMinpoly {x : F} (hx : IsAlgebraic ℚ x) :
     aeval x (primitiveMinpoly x) = 0 := by
   rw [← aeval_map_algebraMap ℚ, algebraMap_int_eq, map_primitiveMinpoly hx, aeval_mul,
     minpoly.aeval, mul_zero]
-
-/-- A root, in a domain `L` that is a faithful `k`-algebra, of the minimal polynomial over a
-commutative ring `k` of a nonzero element `x` of a ring `A` without zero divisors is nonzero:
-the constant coefficient of `minpoly k x` is nonzero. -/
-theorem _root_.minpoly.ne_zero_of_mem_rootSet {k A L : Type*} [CommRing k] [Ring A]
-    [NoZeroDivisors A] [Algebra k A] [CommRing L] [IsDomain L] [Algebra k L] [FaithfulSMul k L]
-    {x : A} (hx0 : x ≠ 0) {w : L} (hw : w ∈ (minpoly k x).rootSet L) : w ≠ 0 := by
-  have : Nontrivial k := (algebraMap k L).domain_nontrivial
-  have hx : IsIntegral k x := minpoly.ne_zero_iff.1 (Polynomial.ne_zero_of_mem_rootSet hw)
-  rintro rfl
-  have h := Polynomial.aeval_eq_zero_of_mem_rootSet hw
-  rw [← coeff_zero_eq_aeval_zero'] at h
-  exact minpoly.coeff_zero_ne_zero_of_mem_nonZeroDivisors hx (mem_nonZeroDivisors_of_ne_zero hx0)
-    ((FaithfulSMul.algebraMap_eq_zero_iff k L).1 h)
 
 /-- For nonzero `x`, the constant coefficient of the primitive minimal polynomial is nonzero.
 For transcendental `x` the primitive minimal polynomial is the junk value `1`. -/
