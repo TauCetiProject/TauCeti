@@ -141,7 +141,7 @@ theorem ker_restrictIsotropicQuotientMap
     exact (L.restrictRadicalQuotientMap_eq_zero_iff_forall S x).mpr
       fun y ↦ hx (Submodule.inclusion hSP y)
   · intro hx y
-    have hx' : x ∈ LinearMap.ker (L.restrictRadicalQuotientMap S) := hx
+    have hx' : x ∈ LinearMap.ker (L.restrictRadicalQuotientMap S) := LinearMap.mem_ker.mpr hx
     rw [hker] at hx'
     exact (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) x.val hx'
 
@@ -162,7 +162,8 @@ noncomputable def radicalQuotientIsometryIsotropicQuotientRestrict
       obtain ⟨y, rfl⟩ := L.restrictRadicalQuotientMap_surjective S b
       rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
         LinearMap.equivOfSurjectiveOfKerEq_apply, LinearMap.equivOfSurjectiveOfKerEq_apply,
-        integralForm_restrictCarrierEquiv]
+        integralForm_restrictCarrierEquiv, restrictIsotropicQuotientMap_apply,
+        restrictIsotropicQuotientMap_apply]
       exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
         (L.integralForm_restrictRadicalQuotientMap S x y).symm
 

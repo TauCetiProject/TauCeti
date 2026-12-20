@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 

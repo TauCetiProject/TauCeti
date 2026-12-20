@@ -305,6 +305,14 @@ theorem weightedPairing_eq_comp_dualMap :
   -- is definitionally the cycle subtype. Thus both characters evaluate on the same vector.
   exact LinearMap.ext fun x ↦ congrArg C.dualWeightedPairing (LinearMap.ext fun _ ↦ rfl)
 
+/-- Unimodularity gives every integral character of the saturated projected cycle. -/
+theorem integralForm_compl₂_isotropicQuotientSaturation_surjective [L.IsNondegenerate]
+    (hE : (E).IsUnimodular) :
+    Function.Surjective ((E).integralForm.compl₂ C.isotropicQuotientSaturation.subtype) :=
+  hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation (by
+    rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
+    infer_instance)
+
 /-- For nondegenerate `L` and surjective restriction to the dual of the saturation,
 the image has cardinality `n / s`. -/
 theorem natCard_range_weightedPairing [L.IsNondegenerate]
@@ -391,9 +399,7 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
   have hmul : Nat.card (LinearMap.range C.weightedPairing ⧸
         (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
           (LinearMap.range C.weightedPairing)) * C.saturationIndex = n / C.saturationIndex := by
-    have hs := hE.integralForm_compl₂_surjective C.isotropicQuotientSaturation (by
-      rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
-      infer_instance)
+    have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE
     rw [C.natCard_range_weightedPairing hs, hsub_card, mul_comm] at hcard_mul
     exact hcard_mul.symm
   rw [sq, ← Nat.div_div_eq_div_mul, ← hmul, Nat.mul_div_cancel _ C.saturationIndex_pos]
