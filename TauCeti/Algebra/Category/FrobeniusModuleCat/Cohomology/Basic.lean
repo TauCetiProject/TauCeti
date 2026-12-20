@@ -265,8 +265,10 @@ noncomputable section
 
 /-- A horizontal isomorphism intertwines the difference operators over the fixed ring. -/
 theorem iso_comp_frobeniusSubOne {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
-    let u := ((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))
-    u.toLinearMap ∘ₗ M.frobeniusSubOne = N.frobeniusSubOne ∘ₗ u.toLinearMap :=
+    (((forget σ).mapIso e).toLinearEquiv.restrictScalars (σ.eqLocus (RingHom.id S))).toLinearMap ∘ₗ
+      M.frobeniusSubOne = N.frobeniusSubOne ∘ₗ
+        (((forget σ).mapIso e).toLinearEquiv.restrictScalars
+          (σ.eqLocus (RingHom.id S))).toLinearMap :=
   LinearMap.ext fun x ↦ (map_sub e.hom.hom.f.hom (M.frobenius x) x).trans
     (congrArg (· - e.hom.hom.f x) (map_frobenius e.hom x))
 

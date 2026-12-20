@@ -39,7 +39,7 @@ fixed by `θ`, and `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` spl
 `ξ ≡ 1 [mod m]` with `ξ * ρ ξ = 1` as `ξ * ρ g = g` with `g ≡ 1 [mod m]` fixed by `θ`: both apply
 to the restriction of `ρ` to the fixed subring of `θ`, which is profinite
 (`TauCeti.isProfiniteRing_eqLocus`) and tame
-(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocus`).
+(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocusOfComm`).
 
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
@@ -267,7 +267,7 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   let ξF : F := ⟨ξ, hθξ⟩
   have hrξ : RingHom.restrictEqLocusOfComm ρ h_comm.symm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
   have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 (ξF - 1) :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
   obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
   obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
     (by rw [hξu, hrξ]) (by rw [hξu])
@@ -294,7 +294,7 @@ theorem exists_fixed_unit_mul_map_eq_self {θ ρ : R →+* R} (hθ : θ ^ p = 1)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let mF : F := ⟨m, hθm⟩
   have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 mF :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit hρm
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit hρm
   obtain ⟨ξF, hξF⟩ := IsUnit.of_map F.subtype (⟨(ξ : R), hθξ⟩ : F) ξ.isUnit
   have hξ_sub : mF ∣ (ξF : F) - 1 :=
     dvd_eqLocus_of_coe_dvd hθ he (m := mF) (x := (ξF : F) - 1)

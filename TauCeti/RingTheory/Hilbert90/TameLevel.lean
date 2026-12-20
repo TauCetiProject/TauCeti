@@ -143,7 +143,7 @@ theorem IsTameAtLevel.of_sq_eq_one_of_isUnit_sub {σ : R →+* R} {m x : R}
 /-- If `θ` and `ρ` are commuting endomorphisms of `R`, `ρ` is an involution, and `γ` is `θ`-fixed
 with `γ - ρ γ` a unit, then `RingHom.restrictEqLocusOfComm ρ h_comm.symm` is tame of exponent `2`
 at any `ρ`-fixed level `mF`. -/
-theorem isTameAtLevel_restrictEqLocus {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
+theorem isTameAtLevel_restrictEqLocusOfComm {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
     (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ) (hγ_unit : IsUnit (γ - ρ γ))
     {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
     IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 mF := by

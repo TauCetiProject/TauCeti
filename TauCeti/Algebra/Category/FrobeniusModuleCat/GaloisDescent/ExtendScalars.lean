@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Basic
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.MulSemiringAction
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -40,6 +41,15 @@ variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
 open _root_.ModuleCat (extendScalarsRepEnd extendScalarsRepEnd_inv_tmul
   extendScalarsRepEnd_map_smul extendScalars_induction)
 
+private theorem extendScalars_frobenius_inv_tmul (c : L) (m : M.carrier) :
+    ((extendScalars (algebraMap K L) h).obj M).frobenius
+      ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (c ⊗ₜ[K] m)) =
+      (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
+        (τ c ⊗ₜ[K] M.frobenius m) := by
+  rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
+    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+  exact extendScalars_frobenius_tmul (algebraMap K L) h M c m
+
 private theorem extendScalarsRepEnd_commute_frobenius
     (G : Type*) [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) (g : G)
@@ -54,29 +64,12 @@ private theorem extendScalarsRepEnd_commute_frobenius
       ((extendScalars (algebraMap K L) h).obj M).frobenius
         (extendScalarsRepEnd (L := L) G M.carrier g w))
     (fun x y hx hy ↦ by
-      let F := ((extendScalars (algebraMap K L) h).obj M).frobenius
-      have hF : F (x + y) = F x + F y := map_add F x y
-      have hadd := map_add (extendScalarsRepEnd (L := L) G M.carrier g)
-      exact (congrArg (extendScalarsRepEnd (L := L) G M.carrier g) hF).trans <|
-        (hadd _ _).trans <| (congrArg₂ (· + ·) hx hy).trans <|
-          (map_add F _ _).symm.trans (congrArg F (hadd x y).symm))
+      erw [map_add, map_add, hx, hy, map_add, map_add]
+      -- Restricting scalars preserves the underlying addition.
+      rfl)
     (fun a m ↦ by
-      have hF (c : L) : ((extendScalars (algebraMap K L) h).obj M).frobenius
-          ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (c ⊗ₜ[K] m)) =
-          (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-            (τ c ⊗ₜ[K] M.frobenius m) := by
-        rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
-          ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-        exact extendScalars_frobenius_tmul (algebraMap K L) h M c m
-      -- Expose the induction motive at the image of the pure tensor.
-      change extendScalarsRepEnd (L := L) G M.carrier g
-          (((extendScalars (algebraMap K L) h).obj M).frobenius
-            ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
-              (a ⊗ₜ[K] m))) =
-        ((extendScalars (algebraMap K L) h).obj M).frobenius
-          (extendScalarsRepEnd (L := L) G M.carrier g
-            ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv (a ⊗ₜ[K] m)))
-      rw [hF, extendScalarsRepEnd_inv_tmul, extendScalarsRepEnd_inv_tmul, hF, hτ]) v
+      rw [extendScalars_frobenius_inv_tmul, extendScalarsRepEnd_inv_tmul,
+        extendScalarsRepEnd_inv_tmul, extendScalars_frobenius_inv_tmul, hτ]) v
 
 /-- The canonical Galois descent data on the scalar extension
 `(extendScalars (algebraMap K L) h).obj M`, acting on the left factor by `g • (a ⊗ₜ m) =
@@ -204,7 +197,7 @@ def descendOfExtendScalarsIso : M ≅ (ofExtendScalars G h M hτ).descend h :=
           ((1 : L) ⊗ₜ[K] m))
     rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
       ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-    exact (extendScalars_frobenius_tmul (algebraMap K L) h M 1 m).trans (by rw [map_one]) |>.symm
+    exact (extendScalars_frobenius_one_tmul (algebraMap K L) h M m).symm
 
 /-- The canonical isomorphism `M ≅ (ofExtendScalars ... M).descend h` sends `m` to `1 ⊗ₜ m`. -/
 @[simp]

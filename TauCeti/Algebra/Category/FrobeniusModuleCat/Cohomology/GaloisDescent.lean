@@ -330,6 +330,7 @@ theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
         ((1 : L) ⊗ₜ[K,algebraMap K L] m) := by
   rw [cokerExtendScalarsEquiv, LinearEquiv.trans_apply, cokerEquivOfIso_mk,
     cokerDescendEquiv_mk_val, descendOfExtendScalarsIso_hom_val]
+  -- The invariant subtype projects to the same quotient class of the pure tensor.
   rfl
 
 /-- The inverse sends the class of a base-changed vector back to its original class. -/
