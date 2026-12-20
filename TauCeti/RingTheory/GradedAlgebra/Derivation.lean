@@ -55,7 +55,7 @@ private theorem gradingLinearMap_apply (φ : ι →+ S) {i : ι} {a : A}
 variable [IsScalarTower S A A]
 
 /-- The derivation multiplying degree `i` by the additive weight `φ i`. -/
-def gradingDerivation (φ : ι →+ S) : Derivation R A A where
+def degreeDerivation (φ : ι →+ S) : Derivation R A A where
   __ := gradingLinearMap 𝒜 φ
   map_one_eq_zero' := by
     rw [gradingLinearMap_apply 𝒜 φ SetLike.GradedOne.one_mem]
@@ -75,29 +75,29 @@ def gradingDerivation (φ : ι →+ S) : Derivation R A A where
     | add a b ha hb => simp only [add_mul, map_add, ha, hb, smul_eq_mul]; ring
 
 /-- On a homogeneous element the grading derivation is scalar multiplication by its weight. -/
-theorem gradingDerivation_apply_of_mem (φ : ι →+ S) {i : ι} {a : A}
-    (ha : a ∈ 𝒜 i) : gradingDerivation 𝒜 φ a = φ i • a :=
+theorem degreeDerivation_apply_of_mem (φ : ι →+ S) {i : ι} {a : A}
+    (ha : a ∈ 𝒜 i) : degreeDerivation 𝒜 φ a = φ i • a :=
   gradingLinearMap_apply 𝒜 φ ha
 
 /-- The grading derivation on a homogeneous element with degree in its type. -/
 @[simp]
-theorem gradingDerivation_apply (φ : ι →+ S) {i : ι} (a : 𝒜 i) :
-    gradingDerivation 𝒜 φ a = φ i • (a : A) :=
-  gradingDerivation_apply_of_mem 𝒜 φ a.property
+theorem degreeDerivation_apply (φ : ι →+ S) {i : ι} (a : 𝒜 i) :
+    degreeDerivation 𝒜 φ a = φ i • (a : A) :=
+  degreeDerivation_apply_of_mem 𝒜 φ a.property
 
 /-- The grading derivation preserves each homogeneous component. -/
-theorem gradingDerivation_mem [SMul S R] [IsScalarTower S R A]
-    (φ : ι →+ S) {i : ι} {a : A} (ha : a ∈ 𝒜 i) : gradingDerivation 𝒜 φ a ∈ 𝒜 i := by
-  rw [gradingDerivation_apply_of_mem 𝒜 φ ha]
+theorem degreeDerivation_mem [SMul S R] [IsScalarTower S R A]
+    (φ : ι →+ S) {i : ι} {a : A} (ha : a ∈ 𝒜 i) : degreeDerivation 𝒜 φ a ∈ 𝒜 i := by
+  rw [degreeDerivation_apply_of_mem 𝒜 φ ha]
   exact (𝒜 i).smul_of_tower_mem _ ha
 
 /-- If the weights act through the coefficient ring, the grading derivation multiplies each
 component by its own weight. -/
-@[simp] theorem decompose_gradingDerivation [SMul S R] [IsScalarTower S R A]
+@[simp] theorem decompose_degreeDerivation [SMul S R] [IsScalarTower S R A]
     (φ : ι →+ S) (a : A) (i : ι) :
-    (decompose 𝒜 (gradingDerivation 𝒜 φ a) i : A) = φ i • (decompose 𝒜 a i : A) := by
-  exact (TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 (gradingDerivation 𝒜 φ)
-    (fun _ _ ↦ gradingDerivation_mem 𝒜 φ) i a).symm.trans
-    (gradingDerivation_apply 𝒜 φ _)
+    (decompose 𝒜 (degreeDerivation 𝒜 φ a) i : A) = φ i • (decompose 𝒜 a i : A) := by
+  exact (TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 (degreeDerivation 𝒜 φ)
+    (fun _ _ ↦ degreeDerivation_mem 𝒜 φ) i a).symm.trans
+    (degreeDerivation_apply 𝒜 φ _)
 
 end TauCeti.GradedAlgebra

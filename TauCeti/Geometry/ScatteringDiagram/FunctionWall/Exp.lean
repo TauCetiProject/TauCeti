@@ -48,14 +48,14 @@ variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Module ℚ A
 derivation. Its exponential is meaningful when `f - 1` is nilpotent. -/
 def functionWallDerivation (f : (𝒜 0)ˣ) : Derivation R A A :=
   IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0)) •
-    gradingDerivation 𝒜 (AddMonoidHom.id ℤ)
+    degreeDerivation 𝒜 (AddMonoidHom.id ℤ)
 
 /-- The logarithmic wall derivation is the scalar multiple of the integer weight derivation by the
 logarithm of the wall function. -/
 theorem functionWallDerivation_def (f : (𝒜 0)ˣ) :
     functionWallDerivation 𝒜 f =
       IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0)) •
-        gradingDerivation 𝒜 (AddMonoidHom.id ℤ) := (rfl)
+        degreeDerivation 𝒜 (AddMonoidHom.id ℤ) := (rfl)
 
 /-- The logarithmic wall derivation multiplies a homogeneous element by its weight times the
 logarithm of the wall function. -/
@@ -63,7 +63,7 @@ theorem functionWallDerivation_apply_of_mem (f : (𝒜 0)ˣ) {i : ℤ} {a : A}
     (ha : a ∈ 𝒜 i) : functionWallDerivation 𝒜 f a =
       IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0)) * (i • a) := by
   simp only [functionWallDerivation, smul_apply,
-    gradingDerivation_apply_of_mem 𝒜 _ ha, AddMonoidHom.id_apply, smul_eq_mul]
+    degreeDerivation_apply_of_mem 𝒜 _ ha, AddMonoidHom.id_apply, smul_eq_mul]
 
 /-- Evaluation on a homogeneous element with its weight in its type. -/
 @[simp]
@@ -72,8 +72,8 @@ theorem functionWallDerivation_apply (f : (𝒜 0)ˣ) {i : ℤ} (a : 𝒜 i) :
       IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0)) * (i • (a : A)) :=
   functionWallDerivation_apply_of_mem 𝒜 f a.property
 
-private theorem gradingDerivation_log (f : (𝒜 0)ˣ) :
-    gradingDerivation 𝒜 (AddMonoidHom.id ℤ)
+private theorem degreeDerivation_log (f : (𝒜 0)ˣ) :
+    degreeDerivation 𝒜 (AddMonoidHom.id ℤ)
       (IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0))) = 0 := by
   rw [IsNilpotent.log_def]
   simp [map_rat_smul, Derivation.leibniz_pow]
@@ -83,8 +83,8 @@ derivation. Thus no finite-rank assumption on the algebra is needed. -/
 theorem functionWallDerivation_pow_eq_zero (f : (𝒜 0)ˣ) {k : ℕ}
     (hf : (algebraMap (𝒜 0) A (f : 𝒜 0) - 1) ^ k = 0) :
     (functionWallDerivation 𝒜 f).toLinearMap ^ k = 0 :=
-  (gradingDerivation 𝒜 (AddMonoidHom.id ℤ)).smul_toLinearMap_pow_eq_zero
-    (gradingDerivation_log 𝒜 f) (IsNilpotent.pow_log_eq_zero hf)
+  (degreeDerivation 𝒜 (AddMonoidHom.id ℤ)).smul_toLinearMap_pow_eq_zero
+    (degreeDerivation_log 𝒜 f) (IsNilpotent.pow_log_eq_zero hf)
 
 private theorem algebraMap_zpow_eq_exp (f : (𝒜 0)ˣ)
     (hf : IsNilpotent (algebraMap (𝒜 0) A (f : 𝒜 0) - 1)) (i : ℤ) :
@@ -107,11 +107,11 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
   induction a using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
   | @homogeneous i a =>
-    have hci : gradingDerivation 𝒜 (AddMonoidHom.id ℤ) (i : A) = 0 := by
+    have hci : degreeDerivation 𝒜 (AddMonoidHom.id ℤ) (i : A) = 0 := by
       rw [← zsmul_one, map_zsmul, Derivation.map_one_eq_zero, smul_zero]
     rw [AlgEquiv.toLinearMap_apply, functionWallAction_apply, functionWallDerivation,
-      (gradingDerivation 𝒜 (AddMonoidHom.id ℤ)).exp_smul_toLinearMap_apply_of_mul
-        (gradingDerivation_log 𝒜 f) (IsNilpotent.isNilpotent_log hf) hci
+      (degreeDerivation 𝒜 (AddMonoidHom.id ℤ)).exp_smul_toLinearMap_apply_of_mul
+        (degreeDerivation_log 𝒜 f) (IsNilpotent.isNilpotent_log hf) hci
         (by simp [zsmul_eq_mul])]
     rw [← zsmul_eq_mul]
     rw [algebraMap_zpow_eq_exp 𝒜 f hf, mul_comm]
