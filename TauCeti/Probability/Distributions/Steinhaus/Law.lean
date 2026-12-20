@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-import Mathlib.MeasureTheory.Measure.Map
 
 /-!
 # The scalar law of a uniform complex phase
