@@ -46,7 +46,7 @@ theorem norm_pow_sq_add_mul_div_qPochhammer_le {q : 𝕜} {r : ℝ}
     ‖q ^ (n ^ 2 + l * n) / qPochhammer q q n‖ ≤ r ^ n / qPochhammer r r n := by
   have hr₀ : 0 ≤ r := (norm_nonneg q).trans hq
   have hden := qPochhammer_le_norm_of_norm_le hq hr.le hq hr.le n
-  have hpos := qPochhammer_pos hr₀ hr hr₀ hr.le n
+  have hpos := qPochhammer_pos hr hr₀ hr.le n
   rw [norm_div, norm_pow]
   apply div_le_div₀ (by positivity) ?_ hpos hden
   exact (pow_le_pow_left₀ (norm_nonneg q) hq _).trans

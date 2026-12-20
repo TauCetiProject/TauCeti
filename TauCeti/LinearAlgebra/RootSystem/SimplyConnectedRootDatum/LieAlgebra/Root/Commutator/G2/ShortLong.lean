@@ -205,7 +205,7 @@ private theorem mul_structureConstant_three_step_eq {α β γ δ ε ζ : Fin t.n
   have hc' : 3 * (a * N β ε) = 3 * b := by exact_mod_cast hc
   exact mul_left_cancel₀ (by decide : (3 : ℤ) ≠ 0) hc'
 
-/-- Seven vanishing brackets among the root vectors of α and the G₂ string
+/-- Three vanishing brackets among the root vectors of α and the G₂ string
 β, α + β, 2α + β, 3α + β, 3α + 2β, used when collecting root-subgroup factors.
 The brackets of β with 2α + β and 3α + 2β are given separately by
 `lie_chevalleySystem_three_step_eq_zero`, for every valid Dynkin type. -/
@@ -219,14 +219,13 @@ private theorem lie_chevalleySystem_g2_three_step_eq_zero (ht : G2.Valid)
       (G2.simplyConnectedRootDatum ht).root α + (G2.simplyConnectedRootDatum ht).root δ)
     (hζ : (G2.simplyConnectedRootDatum ht).root ζ =
       (G2.simplyConnectedRootDatum ht).root δ + (G2.simplyConnectedRootDatum ht).root γ) :
-    let e := G2.chevalleySystem ht
-    ⁅e α, e ε⁆ = 0 ∧ ⁅e α, e ζ⁆ = 0 ∧ ⁅e β, e γ⁆ = 0 ∧
-      ⁅e δ, e ε⁆ = 0 ∧ ⁅e γ, e ζ⁆ = 0 ∧ ⁅e δ, e ζ⁆ = 0 ∧ ⁅e ε, e ζ⁆ = 0 := by
+    ⁅G2.chevalleySystem ht α, G2.chevalleySystem ht ε⁆ = 0 ∧
+      ⁅G2.chevalleySystem ht β, G2.chevalleySystem ht γ⁆ = 0 ∧
+      ⁅G2.chevalleySystem ht ε, G2.chevalleySystem ht ζ⁆ = 0 := by
   have hlie {p q : Fin G2.numRoots} := lie_chevalleySystem_eq_zero (ht := ht) (α := p) (β := q)
-  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+  obtain ⟨hαε, _, hβγ, _, _, _, hεζ⟩ :=
     RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
-  exact ⟨hlie h₁.1 h₁.2, hlie h₂.1 h₂.2, hlie h₃.1 h₃.2, hlie h₄.1 h₄.2, hlie h₅.1 h₅.2,
-    hlie h₆.1 h₆.2, hlie h₇.1 h₇.2⟩
+  exact ⟨hlie hαε.1 hαε.2, hlie hβγ.1 hβγ.2, hlie hεζ.1 hεζ.2⟩
 
 section Lattice
 
@@ -269,13 +268,12 @@ theorem chevalleyRootSubgroup_mul_of_g2_short_long {α β γ δ ε ζ : Fin G2.n
         x α A (Multiplicative.ofAdd u) := by
   obtain ⟨hik, hil, hlk⟩ := lie_chevalleySystem_three_step hγ hδ hε hζ
   have hij := lie_chevalleySystem_eq_structureConstant_zsmul hγ
-  obtain ⟨him, hio, hjk, hlm, hko, hlo, hmo⟩ :=
-    lie_chevalleySystem_g2_three_step_eq_zero ht hγ hδ hε hζ
+  obtain ⟨him, hjk, _⟩ := lie_chevalleySystem_g2_three_step_eq_zero ht hγ hδ hε hζ
   let hroot := isNilpotent_apply_ι_chevalleySystem ρ hnil
   have hcollection := kostantRootSubgroupPoints_mul_of_lie_eq_three_nsmul'
     (G2.chevalleySystem ht) (G2.lieBasis ht).h ρ M
     (kostantForm_chevalleySystem_smul_mem ρ M hM hnil) hij hik hil hlk
-    him hio hjk hlm hko hlo hmo (hroot α) (hroot β) (hroot γ) (hroot δ) (hroot ε) (hroot ζ)
+    him hjk (hroot α) (hroot β) (hroot γ) (hroot δ) (hroot ε) (hroot ζ)
     ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).symm (Multiplicative.ofAdd u))
     ((AdditiveGroup.gaPointsMulEquiv (R := ℤ) (A := A)).symm (Multiplicative.ofAdd v))
   simpa only [chevalleyRootSubgroup_eq_kostantRootSubgroupPoints,
@@ -305,19 +303,9 @@ theorem commutatorElement_chevalleyRootSubgroup_of_g2_short_long {α β γ δ ε
     ⁅x α u, x β v⁆ =
       x γ ((c : A) * (u * v)) * x δ ((d : A) * (u ^ 2 * v)) *
         x ε ((a : A) * (u ^ 3 * v)) * x ζ ((2 * b : ℤ) * (u ^ 3 * v ^ 2)) := by
-  let N := G2.structureConstant ht
-  let c := N α β
-  let d := c * (N α γ / 2)
-  let a := d * (N α δ / 3)
-  let b := d * c * (N δ γ / 3)
-  let x := fun i (w : A) => chevalleyRootSubgroup ρ M hM hnil i A (Multiplicative.ofAdd w)
-  -- Keep the local coefficients opaque to group associativity simplification below, which
-  -- would otherwise also reassociate the products inside their integer definitions.
-  change ⁅x α u, x β v⁆ = x γ ((c : A) * (u * v)) * x δ ((d : A) * (u ^ 2 * v)) *
-    x ε ((a : A) * (u ^ 3 * v)) * x ζ ((2 * b : ℤ) * (u ^ 3 * v ^ 2))
+  intro N c d a b x
   -- Conjugation by the long-root factor fixes three factors and corrects the fourth.
-  obtain ⟨_, _, hβγ, _, _, _, hεζ⟩ :=
-    lie_chevalleySystem_g2_three_step_eq_zero ht hγ hδ hε hζ
+  obtain ⟨_, hβγ, hεζ⟩ := lie_chevalleySystem_g2_three_step_eq_zero ht hγ hδ hε hζ
   obtain ⟨hβδ, hβζ⟩ := lie_chevalleySystem_three_step_eq_zero hγ hδ hζ
   have hconj (i : Fin G2.numRoots)
       (hβi : ⁅G2.chevalleySystem ht β, G2.chevalleySystem ht i⁆ = 0) (s : A) :

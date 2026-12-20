@@ -18,7 +18,9 @@ allowed point is the negative factor of the positive-to-negative chamber product
 respect to evaluation at that point. The path product between two allowed points is
 therefore the target factor times the inverse source factor. This calculation holds in
 each truncation and in the completed BCH group. At a relative-interior point of a wall,
-the corresponding middle factor gives the wall label.
+the corresponding middle factor gives the wall label. Two consistent complexes, or two
+consistent completed diagrams, are therefore equivalent exactly when their chamber transports
+agree.
 
 ## References
 
@@ -142,7 +144,7 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
   · apply D.pathProduct_toPath_mem_signSubgroup e
     intro P t ht n hn hz
     have he := (hvσ n hn).symm.trans (sign_evaluation_right_of_crossing ht (hx n hn) hz)
-    cases σ <;> simp_all
+    cases σ <;> simp at hσ he
 
 variable {D : KSComplex s d ℒ C k} {a b x y : WallComplement (fun P : C.walls => (P : Set V))}
 
@@ -186,6 +188,21 @@ theorem IsConsistent.transport_eq_negative_sign_factors
         G)⁻¹ := by
   rw [← hD.transport_eq_negative_sign_factor ha hb, ← hD.transport_eq_negative_sign_factor ha hb]
   rw [← hD.transport_symm (x := a), hD.transport_mul_transport]
+
+/-- Two consistent complexes at the same cutoff are equivalent exactly when their transports
+from the positive to the negative degree point agree. -/
+theorem IsConsistent.equivalent_iff_transport_degreePoint_eq {E : FinitePolyhedralComplex h}
+    {D' : KSComplex s d ℒ E k} (hD : D.IsConsistent) (hD' : D'.IsConsistent) :
+    D.Equivalent D' ↔ hD.transport D.degreePoint D.negDegreePoint =
+      hD'.transport D'.degreePoint D'.negDegreePoint := by
+  rw [hD.equivalent_iff_transport_eq hD']
+  refine ⟨fun he => he (by simp) (by simp), fun he x y x' y' hx hy => ?_⟩
+  rw [hD.transport_eq_negative_sign_factors (a := D.degreePoint) (b := D.negDegreePoint)
+      (D.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
+      (D.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k),
+    hD'.transport_eq_negative_sign_factors (a := D'.degreePoint) (b := D'.negDegreePoint)
+      (D'.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
+      (D'.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k), he, hx, hy]
 
 private theorem exists_transport_eq_label_with_signs (hD : D.IsConsistent)
     {P : C.walls} {p : V} (hp : p ∈ (P : Set V))
@@ -305,6 +322,14 @@ theorem IsConsistent.chamber_transport_eq_iff (hE : E.IsConsistent) :
     intro k
     rw [hD.projection_transport_eq_transport, hE.projection_transport_eq_transport]
     exact he k _ _ _ _ (by simp) (by simp)
+
+/-- Two consistent completed diagrams are equivalent exactly when their transports from the
+positive to the negative degree point agree. -/
+theorem IsConsistent.equivalent_iff_transport_degreePoint_eq (hE : E.IsConsistent) :
+    D.Equivalent E ↔ g = hE.transport E.degreePoint E.negDegreePoint := by
+  rw [hD.chamber_transport_eq_iff hE, equivalent_iff]
+  refine forall_congr' fun k => ?_
+  rw [(D.isConsistent_iff.mp hD k).equivalent_iff_transport_eq (E.isConsistent_iff.mp hE k)]
 
 end CompletedDiagram
 

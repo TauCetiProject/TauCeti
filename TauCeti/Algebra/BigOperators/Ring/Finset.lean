@@ -59,6 +59,13 @@ written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤
 `Finset.sum_filter_mem_mul_eq`: when the weight `w` vanishes outside a set `U`, the weighted sum
 `∑ s ∈ S, w s * r s` only sees the points of `S` lying in `U`.
 
+## Detecting singletons by a polynomial
+
+`Finset.sum_ite_mem_mul_prod_erase_one_sub_ite_mem`: at the indicator vector of a finset `s`, the
+polynomial `∑ᵢ xᵢ ∏_{j ≠ i} (1 - xⱼ)` is `1` if `s` is a singleton and `0` otherwise. Products of
+such factors over the rows and columns of a `0`/`1` matrix detect permutation matrices, as in the
+witnesses of Valiant's class `VNP` that sum over permutations.
+
 ## Pairing antisymmetric kernels
 
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
@@ -243,6 +250,32 @@ theorem sum_mul_ite_eq_of_subsum_eq_zero {ι R : Type*} [Fintype ι] [DecidableE
       simp only [mul_ite, mul_one, sum_ite, filter_mem_eq_inter, univ_inter,
         filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff, ← sum_mul, hI, zero_mul, zero_add]
     _ = ∑ i, f i := by rw [← sum_add_sum_compl I, hI, zero_add]
+
+/-- At the indicator vector of a finset `s`, the polynomial `∑ᵢ xᵢ ∏_{j ≠ i} (1 - xⱼ)` takes the
+value `1` if `s` is a singleton and `0` otherwise: its `i`-th term is `1` exactly when `s = {i}`. -/
+theorem sum_ite_mem_mul_prod_erase_one_sub_ite_mem {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommRing R] (s : Finset ι) :
+    ∑ i, (if i ∈ s then (1 : R) else 0) * ∏ j ∈ univ.erase i, (1 - if j ∈ s then (1 : R) else 0) =
+      if #s = 1 then 1 else 0 := by
+  have hterm : ∀ i, (if i ∈ s then (1 : R) else 0) *
+      ∏ j ∈ univ.erase i, (1 - if j ∈ s then (1 : R) else 0) = if s = {i} then 1 else 0 := by
+    intro i
+    have hsub : ∀ j, (1 - if j ∈ s then (1 : R) else 0) = if j ∉ s then 1 else 0 := by
+      intro j
+      split_ifs <;> simp_all
+    simp only [hsub, prod_boole, ite_zero_mul_ite_zero, mul_one, eq_singleton_iff_unique_mem]
+    refine if_congr ⟨fun ⟨hi, h⟩ ↦ ⟨hi, fun j hj ↦ ?_⟩, fun ⟨hi, h⟩ ↦ ⟨hi, fun j hj hjs ↦ ?_⟩⟩
+      rfl rfl
+    · by_contra hji
+      exact h j (mem_erase.2 ⟨hji, mem_univ j⟩) hj
+    · exact (mem_erase.1 hj).1 (h j hjs)
+  simp only [hterm]
+  split_ifs with h
+  · obtain ⟨a, rfl⟩ := card_eq_one.1 h
+    simp [singleton_inj]
+  · refine sum_eq_zero fun i _ ↦ ite_eq_right_iff.2 ?_
+    rintro rfl
+    exact absurd (card_singleton i) h
 
 /-- If every factor is `1` modulo `r`, its product is `1 + ∑ (u i - 1)` modulo `r²`. -/
 theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Finset ι)

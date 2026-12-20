@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -179,23 +180,15 @@ theorem christoffelNumber_eq (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (i : Fi
       (zeros μ (n + 1) i))⁻¹ := by
   have hp := isOrthogonal_monic hμ.integrable_pow
   set y := zeros μ (n + 1) i
-  set K := ∑ ℓ ∈ range (n + 1), C ((monic μ ℓ).eval y / normSq μ (monic μ) ℓ) * monic μ ℓ
-  have hK : ∀ t, K.eval t = cdKernel μ (monic μ) n t y := fun t => by
-    simp only [K, eval_finsetSum, eval_mul, eval_C, sum_eval_div_normSq_mul_eval]
-  have hdeg : K.natDegree < 2 * (n + 1) := by
-    refine (natDegree_sum_le_of_forall_le _ _ (n := n) fun ℓ hℓ => ?_).trans_lt (by omega)
-    refine (natDegree_C_mul_le _ _).trans ?_
-    rw [natDegree_monic]
-    exact Nat.lt_succ_iff.1 (mem_range.1 hℓ)
+  have hdeg : (kernelPolynomial μ (monic μ) y n).natDegree < 2 * (n + 1) :=
+    (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) y).trans_lt (by omega)
   -- `∫ K(·, y) dμ = 1` by the reproducing property, and `K(x_j, y) = 0` for `j ≠ i`
-  have h1 : ∫ t, K.eval t ∂μ = 1 := by
-    have := integral_mul_cdKernel_of_natDegree_le hμ hp (n := n) (q := 1) (by simp) y
-    simp only [eval_one, one_mul] at this
-    simpa only [hK, cdKernel_comm μ (monic μ) n _ y] using this
+  have h1 := pairing_kernelPolynomial_of_natDegree_le hμ hp (n := n) (q := 1) (by simp) y
+  simp only [pairing_def, eval_one, one_mul] at h1
   rw [hμ.integral_eq_sum_christoffelNumber hdeg, sum_eq_single i (fun j _ hji => by
-    rw [hK, cdKernel_eq hμ hp n ((hμ.zeros_injective _).ne hji), hμ.eval_monic_zeros,
-      hμ.eval_monic_zeros]
-    simp) (by simp), hK] at h1
+    rw [eval_kernelPolynomial, cdKernel_eq hμ hp n ((hμ.zeros_injective _).ne hji),
+      hμ.eval_monic_zeros, hμ.eval_monic_zeros]
+    simp) (by simp), eval_kernelPolynomial] at h1
   exact eq_inv_of_mul_eq_one_left h1
 
 /-- The Christoffel numbers sum to the total mass: `Σ_i w_i = μ(ℝ)` for `n ≥ 1`. -/

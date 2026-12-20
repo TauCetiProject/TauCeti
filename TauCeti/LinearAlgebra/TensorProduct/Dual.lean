@@ -16,9 +16,10 @@ of their tensor product. This applies to grading operators as well as algebra ac
 Dually to a map `Δ : M → N₁ ⊗ N₂`, tensor duality gives the bilinear cup product
 `a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`), natural in
 maps intertwining the diagonals (`LinearMap.cupProduct_comp_comp`).
-For finite projective modules the map is Mathlib's equivalence `TensorProduct.dualDistribEquiv`,
-and for linear isomorphisms `α` and `β` naturality reads: pairing with dual factors transported
-by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
+Without any finiteness, the map is injective as soon as `F*` is free, in particular over a field
+(`TensorProduct.dualDistrib_injective`). For finite projective modules it is Mathlib's equivalence
+`TensorProduct.dualDistribEquiv`, and for linear isomorphisms `α` and `β` naturality reads:
+pairing with dual factors transported by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
 (`TensorProduct.dualDistribEquiv_map_symm_dualMap_apply`).
 
 For finite projective modules `L` and `M`, swapping the factors and identifying `L` with its
@@ -131,6 +132,35 @@ theorem dualDistribEquiv_map_symm_dualMap_apply (α : E ≃ₗ[R] E') (β : F �
     congr($(LinearMap.dualDistrib_comp_map_dualMap α.symm.toLinearMap β.symm.toLinearMap) ψ t)
 
 end Naturality
+
+section Injectivity
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N]
+
+/-- Tensor duality `M^* ⊗ N^* → (M ⊗ N)^*` is injective when `N^*` is free, for instance over a
+field, with no finiteness assumption on `M` or `N`. -/
+theorem dualDistrib_injective [Module.Free R (Dual R N)] :
+    Function.Injective (dualDistrib R M N) := by
+  classical
+  let 𝒞 := Module.Free.chooseBasis R (Dual R N)
+  -- The coordinates of `t` in the basis `𝒞` of the right factor are read off from the
+  -- functionals `n ↦ dualDistrib t (m ⊗ n)`.
+  have key (t : Dual R M ⊗[R] Dual R N) (m : M) (j) :
+      𝒞.repr (dualDistrib R M N t ∘ₗ TensorProduct.mk R M N m) j =
+        equivFinsuppOfBasisRight 𝒞 t j m := by
+    induction t using TensorProduct.inductionOn with
+    | tmul f g =>
+      have : dualDistrib R M N (f ⊗ₜ g) ∘ₗ TensorProduct.mk R M N m = f m • g := by
+        ext n; simp
+      simp [this, mul_comm]
+    | add s t hs ht => simp [LinearMap.add_comp, hs, ht]
+  intro s t h
+  apply (equivFinsuppOfBasisRight 𝒞).injective
+  ext j m
+  rw [← key, ← key, h]
+
+end Injectivity
 
 section DualFlip
 
