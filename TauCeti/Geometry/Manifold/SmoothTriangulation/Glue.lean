@@ -17,9 +17,10 @@ together with it along a common subcomplex
 the step after that: the embedded complex and the polyhedron together are again one embedded
 complex, a single injective star immersion of one complex.
 
-Star immersions (`TauCeti.IsStarImmersion`) are the embeddings of complexes used there: an
-immersion on every closed simplex whose differential at every point is injective on the closed
-star of that point. Being an immersion on every closed simplex is a condition on one simplex at a
+Injective star immersions represent the embedded complexes used here. A star immersion
+(`TauCeti.IsStarImmersion`) is an immersion on every closed simplex whose differential at every
+point is injective on the closed star of that point; global injectivity is a separate requirement.
+Being an immersion on every closed simplex is a condition on one simplex at a
 time and glues freely; injectivity on stars does not. Two edges leaving a common vertex, embedded
 in the plane as `t ↦ (t, t ^ 2)` and `t ↦ (t, -t ^ 2)`, are each star immersions and meet only at
 the vertex, but the glued map is not a star immersion: its differential identifies the two edges.
