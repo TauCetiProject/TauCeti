@@ -103,56 +103,6 @@ theorem steinhausMoment_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
         ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume).toReal := by
   rw [steinhausMoment]
 
-/-- Two finite families of independent phases, possibly defined on different probability spaces,
-have the same joint law, namely the normalized Haar measure of the torus `ι → Circle`. -/
-private theorem IndependentPhases.map_eq_map {Ω Ω' ι : Type*} [Finite ι] [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] {μ : Measure Ω} {μ' : Measure Ω'} {r : ι → Ω → Circle}
-    {s : ι → Ω' → Circle}
-    (hr : IndependentPhases μ r) (hs : IndependentPhases μ' s) :
-    μ.map (fun ω i => r i ω) = μ'.map (fun ω i => s i ω) := by
-  have := hr.independent.isProbabilityMeasure
-  have := hs.independent.isProbabilityMeasure
-  have hrm : Measurable fun ω i => r i ω := Measurable.of_eval hr.measurable
-  have hsm : Measurable fun ω i => s i ω := Measurable.of_eval hs.measurable
-  -- Both laws are invariant probability measures on the compact group `ι → Circle`; the
-  -- composite `(a * ·) ∘ _` is the coordinatewise rotation of `map_mul_eq`.
-  have : (μ.map fun ω i => r i ω).IsMulLeftInvariant :=
-    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hrm]; exact hr.map_mul_eq a⟩
-  have : (μ'.map fun ω i => s i ω).IsMulLeftInvariant :=
-    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hsm]; exact hs.map_mul_eq a⟩
-  exact Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
-
-/-- **Moments of independent phase sums.** On every realization of a finite family of
-independent phases, the `Lᵖ` norm of a phase sum is the Steinhaus moment of its coefficients,
-listed along any enumeration `e` of the index type. -/
-theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [MeasurableSpace Ω] [Fintype ι] {μ : Measure Ω} {r : ι → Ω → Circle}
-    (hr : IndependentPhases μ r) {n : ℕ} (e : ι ≃ Fin n) (x : ι → X) (p : ℝ) :
-    eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal p) μ =
-      ENNReal.ofReal (steinhausMoment p (x ∘ e.symm)) := by
-  -- The torus coordinates, listed along `e`, form a second realization of the same phases.
-  have ht := (independentPhases_addCircle (ι := Fin n)).precomp e.injective
-  have hc : Continuous fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i := by fun_prop
-  have hlaw := hr.map_eq_map ht
-  rw [← Function.comp_def (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) (fun ω i ↦ r i ω),
-    ← eLpNorm_map_measure hc.aestronglyMeasurable (Measurable.of_eval hr.measurable).aemeasurable,
-    hlaw, eLpNorm_map_measure hc.aestronglyMeasurable
-      (Measurable.of_eval ht.measurable).aemeasurable]
-  have hsum : ((fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) ∘
-      fun (ω : Fin n → AddCircle (1 : ℝ)) i ↦ (ω (e i)).toCircle) =
-      fun ω ↦ ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x ∘ e.symm) j := by
-    funext ω
-    rw [Function.comp_apply, ← e.symm.sum_comp]
-    simp
-  have hm : MemLp (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x ∘ e.symm) j) (ENNReal.ofReal p) volume :=
-    MemLp.of_bound (by fun_prop : Continuous (fun ω : Fin n → AddCircle (1 : ℝ) ↦
-      ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x ∘ e.symm) j)).aestronglyMeasurable
-      (∑ j, ‖(x ∘ e.symm) j‖) (.of_forall fun ω ↦
-        (norm_sum_le _ _).trans_eq (by simp [norm_smul]))
-  rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal hm.eLpNorm_lt_top.ne]
-
 /-- Finite Rademacher `p`-bound for a family of complex continuous linear maps, tested with
 independent uniform unit-circle phases. -/
 def RadBound (p : ℝ) {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
@@ -200,6 +150,50 @@ private lemma eLpNorm_steinhausSum_ne_top {p : ℝ} {n : ℕ} (x : Fin n → E) 
 theorem steinhausMoment_nonneg {p : ℝ} {n : ℕ} (x : Fin n → E) :
     0 ≤ steinhausMoment p x :=
   ENNReal.toReal_nonneg
+
+/-- Two finite families of independent phases, possibly defined on different probability spaces,
+have the same joint law, namely the normalized Haar measure of the torus `ι → Circle`. -/
+private theorem IndependentPhases.map_eq_map {Ω Ω' ι : Type*} [Finite ι] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {μ : Measure Ω} {μ' : Measure Ω'} {r : ι → Ω → Circle}
+    {s : ι → Ω' → Circle}
+    (hr : IndependentPhases μ r) (hs : IndependentPhases μ' s) :
+    μ.map (fun ω i => r i ω) = μ'.map (fun ω i => s i ω) := by
+  have := hr.independent.isProbabilityMeasure
+  have := hs.independent.isProbabilityMeasure
+  have hrm : Measurable fun ω i => r i ω := Measurable.of_eval hr.measurable
+  have hsm : Measurable fun ω i => s i ω := Measurable.of_eval hs.measurable
+  -- Both laws are invariant probability measures on the compact group `ι → Circle`; the
+  -- composite `(a * ·) ∘ _` is the coordinatewise rotation of `map_mul_eq`.
+  have : (μ.map fun ω i => r i ω).IsMulLeftInvariant :=
+    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hrm]; exact hr.map_mul_eq a⟩
+  have : (μ'.map fun ω i => s i ω).IsMulLeftInvariant :=
+    ⟨fun a => by rw [Measure.map_map (measurable_const_mul a) hsm]; exact hs.map_mul_eq a⟩
+  exact Measure.isMulLeftInvariant_eq_of_isProbabilityMeasure _ _
+
+/-- **Moments of independent phase sums.** On every realization of a finite family of
+independent phases, the `Lᵖ` norm of a phase sum is the Steinhaus moment of its coefficients,
+listed along any enumeration `e` of the index type. -/
+theorem IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment {Ω ι X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X]
+    [MeasurableSpace Ω] [Fintype ι] {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) {n : ℕ} (e : ι ≃ Fin n) (x : ι → X) (p : ℝ) :
+    eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) (ENNReal.ofReal p) μ =
+      ENNReal.ofReal (steinhausMoment p (x ∘ e.symm)) := by
+  -- The torus coordinates, listed along `e`, form a second realization of the same phases.
+  have ht := (independentPhases_addCircle (ι := Fin n)).precomp e.injective
+  have hc : Continuous fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i := by fun_prop
+  have hlaw := hr.map_eq_map ht
+  rw [← Function.comp_def (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) (fun ω i ↦ r i ω),
+    ← eLpNorm_map_measure hc.aestronglyMeasurable (Measurable.of_eval hr.measurable).aemeasurable,
+    hlaw, eLpNorm_map_measure hc.aestronglyMeasurable
+      (Measurable.of_eval ht.measurable).aemeasurable]
+  have hsum : ((fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) ∘
+      fun (ω : Fin n → AddCircle (1 : ℝ)) i ↦ (ω (e i)).toCircle) =
+      fun ω ↦ ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x ∘ e.symm) j := by
+    funext ω
+    rw [Function.comp_apply, ← e.symm.sum_comp]
+    simp
+  rw [hsum, steinhausMoment_def, ENNReal.ofReal_toReal (eLpNorm_steinhausSum_ne_top _)]
 
 /-- The Steinhaus moment of the zero family vanishes. -/
 @[simp]

@@ -192,6 +192,7 @@ private theorem IndependentPhases.integral_comp_quarterTurn_mul (hr : Independen
     integral_map hk.aemeasurable hf.aestronglyMeasurable] at h
 
 /-- The real part of a uniform phase has mean zero. -/
+@[simp]
 theorem IndependentPhases.integral_re_eq_zero (hr : IndependentPhases μ r) (k : κ) :
     ∫ ω, (r k ω : ℂ).re ∂μ = 0 := by
   have h₁ := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re) (by fun_prop)
@@ -201,6 +202,7 @@ theorem IndependentPhases.integral_re_eq_zero (hr : IndependentPhases μ r) (k :
   linarith
 
 /-- The imaginary part of a uniform phase has mean zero. -/
+@[simp]
 theorem IndependentPhases.integral_im_eq_zero (hr : IndependentPhases μ r) (k : κ) :
     ∫ ω, (r k ω : ℂ).im ∂μ = 0 := by
   have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).im) (by fun_prop)
@@ -209,6 +211,7 @@ theorem IndependentPhases.integral_im_eq_zero (hr : IndependentPhases μ r) (k :
   rw [← h, hr.integral_re_eq_zero k]
 
 /-- The real and imaginary parts of a uniform phase have zero mixed second moment. -/
+@[simp]
 theorem IndependentPhases.integral_re_mul_im_eq_zero (hr : IndependentPhases μ r)
     (k : κ) : ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ = 0 := by
   have h := hr.integral_comp_quarterTurn_mul k
@@ -220,6 +223,7 @@ theorem IndependentPhases.integral_re_mul_im_eq_zero (hr : IndependentPhases μ 
   linarith
 
 /-- The real part of a uniform phase has second moment `1 / 2`. -/
+@[simp]
 theorem IndependentPhases.integral_re_sq (hr : IndependentPhases μ r) (k : κ) :
     ∫ ω, (r k ω : ℂ).re ^ 2 ∂μ = 1 / 2 := by
   have := hr.independent.isProbabilityMeasure
@@ -228,17 +232,14 @@ theorem IndependentPhases.integral_re_sq (hr : IndependentPhases μ r) (k : κ) 
   simp only [Circle.coe_exp_pi_div_two_mul, Complex.mul_re, Complex.I_re, Complex.I_im,
     zero_mul, one_mul, zero_sub, neg_sq] at h
   have hsum : ∫ ω, ((r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2) ∂μ = 1 := by
-    have h1 (ω : Ω) : (r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2 = 1 := by
-      have := Circle.normSq_coe (r k ω)
-      rw [Complex.normSq_apply] at this
-      nlinarith
-    simp [h1]
+    simp [Circle.re_sq_add_im_sq]
   rw [integral_add ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).re ^ 2) (by fun_prop) 1)
     |>.integrable le_rfl) ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).im ^ 2)
     (by fun_prop) 1).integrable le_rfl)] at hsum
   linarith
 
 /-- The imaginary part of a uniform phase has second moment `1 / 2`. -/
+@[simp]
 theorem IndependentPhases.integral_im_sq (hr : IndependentPhases μ r) (k : κ) :
     ∫ ω, (r k ω : ℂ).im ^ 2 ∂μ = 1 / 2 := by
   have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re ^ 2)

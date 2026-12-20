@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 import Mathlib.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 
 /-!
@@ -39,6 +41,8 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   `p > 1`, such as a second-moment bound, gives convergence of the integrals;
 * `TauCeti.tendsto_eLpNorm_of_two_mul_bound` — an eventual uniform bound on the `2p`-th
   moment of a continuous function gives convergence of its `Lᵖ` seminorms;
+  `MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound` is the same
+  statement for a continuous function of random variables converging in distribution;
 * `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
@@ -232,9 +236,8 @@ theorem tendsto_eLpNorm_of_two_mul_bound {E : Type*} [NormedAddCommGroup E]
     rw [ENNReal.coe_rpow_of_nonneg _ hp.le, ← eNorm_eq_nnNorm]
   have hlint (ν : Measure Ω) {q : ℝ} (hq : 0 < q) :
       ∫⁻ v, ‖G v‖ₑ ^ q ∂ν = eLpNorm G (.ofReal q) ν ^ q := by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq).ne'
-      ENNReal.ofReal_ne_top hG.aestronglyMeasurable, ENNReal.toReal_ofReal hq.le,
-      ← ENNReal.rpow_mul, one_div_mul_cancel hq.ne', ENNReal.rpow_one]
+    simpa only [ENNReal.toReal_ofReal hq.le] using lintegral_rpow_enorm_eq_eLpNorm_rpow
+      (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hG.aestronglyMeasurable (μ := ν)
   have key := tendsto_lintegral_of_rpow_bound hg h one_lt_two (C := M ^ (2 * p))
     (hM.mono fun i hi ↦ by
       simp_rw [hgp, ← ENNReal.rpow_mul, mul_comm p 2]
@@ -247,6 +250,29 @@ theorem tendsto_eLpNorm_of_two_mul_bound {E : Type*} [NormedAddCommGroup E]
     ENNReal.ofReal_ne_top hG.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, one_div]
   refine ((ENNReal.continuous_rpow_const (y := p⁻¹)).tendsto _ |>.comp hconv).congr fun i ↦ ?_
   exact ENNReal.rpow_rpow_inv hp.ne' _
+
+/-- Along random variables `X i` converging in distribution to `Z`, an eventual uniform bound on
+the `2p`-th moment of `G ∘ X i`, for a continuous `G`, gives convergence of the `Lᵖ` seminorms of
+`G ∘ X i` to that of `G ∘ Z`, for `0 < p`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound
+    {ι Ω' E : Type*} {S : ι → Type*} {mS : ∀ i, MeasurableSpace (S i)} {P : ∀ i, Measure (S i)}
+    [∀ i, IsProbabilityMeasure (P i)] {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
+    [IsProbabilityMeasure P'] {l : Filter ι} {X : ∀ i, S i → Ω} {Z : Ω' → Ω}
+    (h : TendstoInDistribution X l Z P P') [NormedAddCommGroup E]
+    [SecondCountableTopologyEither Ω E] {G : Ω → E} (hG : Continuous G) {p : ℝ} (hp : 0 < p)
+    {M : ℝ≥0} (hM : ∀ᶠ i in l, eLpNorm (G ∘ X i) (.ofReal (2 * p)) (P i) ≤ M) :
+    Tendsto (fun i ↦ eLpNorm (G ∘ X i) (.ofReal p) (P i)) l
+      (𝓝 (eLpNorm (G ∘ Z) (.ofReal p) P')) := by
+  have hlim := tendsto_eLpNorm_of_two_mul_bound hG
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1 h.tendsto) hp (M := M)
+    (hM.mono fun i hi ↦ by
+      rwa [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+        Measure.coe_toProbabilityMeasure,
+        eLpNorm_map_measure hG.aestronglyMeasurable (h.forall_aemeasurable i)])
+  simpa only [Function.comp_apply, ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
+    Measure.coe_toProbabilityMeasure, eLpNorm_map_measure hG.aestronglyMeasurable
+      (h.forall_aemeasurable _), eLpNorm_map_measure hG.aestronglyMeasurable h.aemeasurable_limit]
+    using hlim
 
 /-- **Convergence of exponential moments.** Along weakly convergent finite measures on `ℝ`, an
 eventual uniform bound on the exponential moments `∫⁻ e^{2 t x} dμᵢ` gives convergence of the

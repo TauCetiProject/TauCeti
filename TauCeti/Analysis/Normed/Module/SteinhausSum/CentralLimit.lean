@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Probability.Distributions.Steinhaus.Moment
@@ -35,6 +38,8 @@ normed space holds with the same constant for all finite circular Gaussian sums 
   independent phases `r (i, l)`, the `p`-th moment of the block sum
   `∑ (i, l) : ι × Fin n, r (i, l) • n ^ (-1/2) • x i` tends to the `p`-th moment of the circular
   Gaussian sum of `x`, for every `0 < p < ∞`.
+* `TauCeti.tendsto_ofReal_steinhausMoment_inv_sqrt_smul`: the same limit stated without a
+  realization, for the Steinhaus moments of the block families `(i, l) ↦ n ^ (-1/2) • x i`.
 * `TauCeti.eLpNorm_complexGaussianSum_le_mul_of_steinhausMoment_le`: a comparison
   `U_q(y) ≤ C U_p(y)` of Steinhaus moments for all finite families in `E` gives the same
   comparison for all finite circular Gaussian sums in `E`.
@@ -51,10 +56,10 @@ identity `TauCeti.identDistrib_complexGaussianSum_real` identifies the limit wit
 Gaussian sum. Kahane's inequality for phases
 `TauCeti.IndependentPhases.eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul`, together with the exact
 second moment of phase sums in a Hilbert space, gives the uniform moment bound needed by
-`TauCeti.tendsto_lintegral_of_rpow_bound`. The realization identity
-`TauCeti.IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment` transfers the result to
-every other realization of the phases. The argument follows the real-sign version in
-`TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit`.
+`MeasureTheory.TendstoInDistribution.tendsto_eLpNorm_comp_of_two_mul_bound`. The realization
+identity `TauCeti.IndependentPhases.eLpNorm_sum_smul_eq_ofReal_steinhausMoment` transfers the
+result to Steinhaus moments and to every other realization of the phases. The argument follows
+the real-sign version in `TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit`.
 
 ## References
 
@@ -111,13 +116,10 @@ private theorem gaussianSumCLM_circularRealFamily_realify [Fintype ι] {E : Type
     gaussianSumCLM (circularRealFamily x) (realify u) = ∑ i, (u i : ℂ) • x i := by
   have hs (t : ℝ) (v : E) : (√2 * t) • ((√2)⁻¹ • v) = t • v := by
     rw [smul_smul, mul_comm √2, mul_assoc, mul_inv_cancel₀ (by positivity), mul_one]
-  have hz (z : ℂ) (v : E) : z • v = z.re • v + z.im • (Complex.I • v) := by
-    conv_lhs => rw [← Complex.re_add_im z]
-    rw [add_smul, mul_smul, Complex.coe_smul, Complex.coe_smul]
   simp only [gaussianSumCLM_apply, Fintype.sum_sum_type, realify_apply,
     circularRealFamily_apply_inl, circularRealFamily_apply_inr, realCoord, coordIndex,
     Sum.elim_inl, Sum.elim_inr, id, hs, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ (hz _ _).symm
+  exact Finset.sum_congr rfl fun i _ ↦ Complex.re_smul_add_im_smul _ _
 
 /-- Real coordinates of independent phases are in every `Lᵖ`. -/
 private theorem IndependentPhases.memLp_realCoord {r : ι → Ω → Circle}
@@ -186,14 +188,8 @@ private theorem IndependentPhases.eLpNorm_block_le {n : ℕ}
       Module.Basis.constrL_basis]
     simp only [Complex.coe_smul]
   have hw : ∑ j, ‖w j‖ ^ 2 ≤ Fintype.card ι := by
-    simp only [w, norm_smul, (EuclideanSpace.basisFun ι ℂ).orthonormal.1, mul_one,
-      Complex.norm_real, norm_inv, Real.norm_eq_abs,
-      abs_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (Nat.cast_nonneg n),
-      Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul,
-      Nat.cast_mul]
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    · rw [mul_assoc, mul_inv_cancel₀ (by positivity), mul_one]
+    simp only [w, Complex.coe_smul]
+    exact (sum_norm_inv_sqrt_smul_sq_le _ n).trans_eq (by simp)
   calc eLpNorm (fun ω ↦ ∑ j, (r j ω : ℂ) • ((√(n : ℝ))⁻¹ • x j.1)) (.ofReal q) μ
       ≤ ENNReal.ofReal (4 * kahaneConst 1 q * kahaneConst 2 1) *
           eLpNorm (fun ω ↦ ∑ j, (r j ω : ℂ) • ((√(n : ℝ))⁻¹ • x j.1)) (.ofReal 2) μ :=
@@ -201,11 +197,8 @@ private theorem IndependentPhases.eLpNorm_block_le {n : ℕ}
     _ ≤ ENNReal.ofReal (4 * kahaneConst 1 q * kahaneConst 2 1) *
           (ENNReal.ofReal ‖T‖ * eLpNorm (fun ω ↦ ∑ j, (r j ω : ℂ) • w j) 2 μ) := by
         gcongr
-        rw [ENNReal.ofReal_ofNat]
-        refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_
-          (.of_forall fun ω ↦ (hsum ω).symm ▸ T.le_opNorm _) 2
-        exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
-          ((Circle.measurable_coe.comp (hr.measurable j)).aestronglyMeasurable).smul_const _
+        simp_rw [ENNReal.ofReal_ofNat, hsum, ofReal_norm]
+        exact T.eLpNorm_comp_le
     _ ≤ ENNReal.ofReal (4 * kahaneConst 1 q * kahaneConst 2 1) *
           (ENNReal.ofReal ‖T‖ * ENNReal.ofReal √(Fintype.card ι)) := by
         rw [hr.eLpNorm_sum_smul_two_eq w]
@@ -282,12 +275,6 @@ private theorem iIndepFun_row [Finite ι] : iIndepFun (row (ι := ι)) (phaseArr
     (X := fun _ (u : ι → AddCircle (1 : ℝ)) ↦ realify fun i ↦ (u i).toCircle) fun _ ↦
       measurable_realify_toCircle
 
-private theorem measurable_rowSum [Finite ι] (n : ℕ) : Measurable (rowSum (ι := ι) n) := by
-  have := Fintype.ofFinite ι
-  have (l : ℕ) : Measurable (row (ι := ι) l) :=
-    measurable_realify_toCircle.comp (measurable_pi_apply l)
-  fun_prop
-
 /-- Row `0` of the array is read off the independent phases `ω 0 i`. -/
 private theorem independentPhases_row_zero :
     IndependentPhases (phaseArray ι) (fun i ω ↦ (ω 0 i).toCircle) :=
@@ -352,21 +339,10 @@ private theorem tendsto_eLpNorm_rowSum (x : ι → E) {p : ℝ} (hp : 0 < p) :
         (.ofReal p) (phaseArray ι)) atTop
       (𝓝 (eLpNorm (gaussianSumCLM (circularRealFamily x)) (.ofReal p)
         (stdGaussian (EuclideanSpace ℝ (ι ⊕ ι))))) := by
-  set G := gaussianSumCLM (circularRealFamily x)
-  have hlaw := (ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds _).1
-    (by simpa only [Measure.map_id] using (tendstoInDistribution_rowSum (ι := ι)).tendsto)
-  have hlim := tendsto_eLpNorm_of_two_mul_bound G.continuous hlaw hp
-    (Eventually.of_forall fun n ↦ by
-      simp only [Function.comp_apply,
-        ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-        Measure.coe_toProbabilityMeasure]
-      rw [eLpNorm_map_measure G.continuous.aestronglyMeasurable
-        (measurable_rowSum n).aemeasurable]
-      exact eLpNorm_rowSum_le x n (2 * p))
-  simpa only [Function.comp_apply,
-    ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure,
-    Measure.coe_toProbabilityMeasure, eLpNorm_map_measure G.continuous.aestronglyMeasurable
-    (measurable_rowSum _).aemeasurable, Function.comp_def] using hlim
+  simpa only [Function.comp_def, id] using
+    tendstoInDistribution_rowSum.tendsto_eLpNorm_comp_of_two_mul_bound
+      (gaussianSumCLM (circularRealFamily x)).continuous hp
+      (Eventually.of_forall fun n ↦ eLpNorm_rowSum_le x n (2 * p))
 
 end Array
 
@@ -393,6 +369,18 @@ theorem IndependentPhases.tendsto_eLpNorm_sum_smul_inv_sqrt_smul {r : ι × ℕ 
   rw [(independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e,
     (hr.block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e]
 
+/-- **Circular Gaussian sums as limits of Steinhaus block moments.** Replacing each coefficient of
+a finite family `x` by `n` independent phases divided by `√n`, the `p`-th Steinhaus moment of the
+block family `(i, l) ↦ n ^ (-1/2) • x i`, listed along `Fintype.equivFin`, tends to the `p`-th
+moment of the circular Gaussian sum of `x`, for every `0 < p < ∞`. -/
+theorem tendsto_ofReal_steinhausMoment_inv_sqrt_smul (x : ι → E) {p : ℝ} (hp : 0 < p) :
+    Tendsto (fun n : ℕ ↦ ENNReal.ofReal (steinhausMoment p
+        ((fun j : ι × Fin n ↦ (√(n : ℝ))⁻¹ • x j.1) ∘ (Fintype.equivFin (ι × Fin n)).symm)))
+      atTop (𝓝 (eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) (.ofReal p)
+        (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar))) :=
+  (independentPhases_phaseArray.tendsto_eLpNorm_sum_smul_inv_sqrt_smul x hp).congr fun n ↦
+    (independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment _ _ _
+
 /-- **Phase moment comparisons transfer to circular Gaussian sums.** Let `0 < p`. If
 `U_q(y) ≤ C U_p(y)` for every finite family `y` in `E`, then the `q`-th moment of every finite
 circular Gaussian sum in `E` is at most `C` times its `p`-th moment. Here `U_r` is the `r`-th
@@ -408,20 +396,10 @@ theorem eLpNorm_complexGaussianSum_le_mul_of_steinhausMoment_le {p q : ℝ} (hp 
   · rw [ENNReal.ofReal_of_nonpos hq, eLpNorm_exponent_zero
       (by fun_prop : Continuous fun z : ι → ℂ ↦ ∑ i, z i • x i).aestronglyMeasurable]
     exact zero_le
-  have hA := independentPhases_phaseArray (ι := ι)
-  refine le_of_tendsto_of_tendsto' (hA.tendsto_eLpNorm_sum_smul_inv_sqrt_smul x hq)
-    (ENNReal.Tendsto.const_mul (hA.tendsto_eLpNorm_sum_smul_inv_sqrt_smul x hp)
+  refine le_of_tendsto_of_tendsto' (tendsto_ofReal_steinhausMoment_inv_sqrt_smul x hq)
+    (ENNReal.Tendsto.const_mul (tendsto_ofReal_steinhausMoment_inv_sqrt_smul x hp)
       (Or.inr ENNReal.ofReal_ne_top)) fun n ↦ ?_
-  let e := Fintype.equivFin (ι × Fin n)
-  set y : ι × Fin n → E := fun j ↦ (√(n : ℝ))⁻¹ • x j.1
-  have hn := (independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e y
-  rw [hn, hn]
-  have hy := h _ (y ∘ e.symm)
-  rcases le_or_gt 0 C with hC | hC
-  · rw [← ENNReal.ofReal_mul hC]
-    exact ENNReal.ofReal_le_ofReal hy
-  · rw [ENNReal.ofReal_of_nonpos (hy.trans
-      (mul_nonpos_of_nonpos_of_nonneg hC.le (steinhausMoment_nonneg _)))]
-    exact zero_le
+  rw [← ENNReal.ofReal_mul' (steinhausMoment_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (h _ _)
 
 end TauCeti
