@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul
@@ -47,8 +48,17 @@ gauge action is a left action and curvature transforms by `Ad(O)`.
   `O·(O'·A) = (OO')·A`.
 * `TauCeti.gaugeAction_const_of_commute`: a constant unit commuting with the values of `A` acts
   trivially.
-* `TauCeti.rightMaurerCartan_mul`, `TauCeti.rightMaurerCartan_ringInverse`:
-  `(OO');x = O;x + Ad(O)(O';x)` and `(O⁻¹);x = -Ad(O⁻¹)(O;x)`.
+* `TauCeti.rightMaurerCartan_mul`, `TauCeti.rightMaurerCartan_mul_const`,
+  `TauCeti.rightMaurerCartan_comp`, `TauCeti.rightMaurerCartan_ringInverse`:
+  `(OO');x = O;x + Ad(O)(O';x)`, `(Oc);x = O;x`, `(O ∘ φ);y = (O;φ y) ∘ dφ(y)`, and
+  `(O⁻¹);x = -Ad(O⁻¹)(O;x)`.
+* `TauCeti.connectionCurvature_neg_rightMaurerCartan`,
+  `TauCeti.fderiv_rightMaurerCartan_sub_swap`,
+  `TauCeti.fderiv_rightMaurerCartan_apply_sub_swap`: the Maurer–Cartan flatness equation
+  `∂ᵥ(O;w) - ∂_w(O;v) = [O;v, O;w]`.
+* `TauCeti.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq`,
+  `TauCeti.eqOn_of_isOpen_isPreconnected_rightMaurerCartan_eq`: two maps with equal right
+  Maurer–Cartan forms and equal value at a point agree on a connected open set.
 * `TauCeti.fderiv_mul_mul_ringInverse_apply`: `∂ᵥ(Ad(O)B) = Ad(O)∂ᵥB + [O;v, Ad(O)B]`.
 * `TauCeti.connectionCovariantDerivative_gaugeAction`: `D(O·A)(Ad(O)B) = Ad(O)(D(A)B)`.
 * `TauCeti.connectionCurvature_gaugeAction`: `F[O·A] = Ad(O) F[A]`.
@@ -198,6 +208,22 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
     Ring.mul_inverse_cancel_left _ _ hO'x]
   abel
 
+/-- Right multiplication by a constant unit leaves the right Maurer–Cartan form unchanged:
+`(Oc);x = O;x`. -/
+theorem rightMaurerCartan_mul_const (hO : DifferentiableAt 𝕜 O x) {c : 𝔸} (hc : IsUnit c) :
+    rightMaurerCartan 𝕜 (fun y ↦ O y * c) x = rightMaurerCartan 𝕜 O x := by
+  rw [rightMaurerCartan_mul hO (differentiableAt_const c) hc, rightMaurerCartan_const]
+  ext v
+  simp
+
+/-- Pullback of the right Maurer–Cartan form along a differentiable map:
+`(O ∘ φ);y = (O;φ y) ∘ dφ(y)`. -/
+theorem rightMaurerCartan_comp {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {φ : E' → E} {y : E'} (hO : DifferentiableAt 𝕜 O (φ y)) (hφ : DifferentiableAt 𝕜 φ y) :
+    rightMaurerCartan 𝕜 (O ∘ φ) y = rightMaurerCartan 𝕜 O (φ y) ∘L fderiv 𝕜 φ y := by
+  ext v
+  simp [rightMaurerCartan_apply, fderiv_comp y hO hφ]
+
 /-- **The gauge action is a left action**: `O·(O'·A) = (OO')·A`. Only the first derivatives of
 `O` and `O'` at `x` enter; the one-form `A` is not differentiated. -/
 theorem gaugeAction_gaugeAction (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
@@ -274,6 +300,89 @@ theorem connectionCurvature_gaugeAction {n : ℕ∞ω} {A : E → E →L[𝕜] �
   simp [hO.isSymmSndFDerivAt hn w v, Ring.lie_def, mul_sub, sub_mul, mul_add, add_mul, mul_assoc,
     Ring.inverse_mul_cancel_left _ _ hOx]
   abel
+
+/-- The negative right Maurer–Cartan form `-O;x = O·0` has zero curvature. -/
+theorem connectionCurvature_neg_rightMaurerCartan {n : ℕ∞ω} (hO : ContDiffAt 𝕜 n O x)
+    (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (v w : E) :
+    connectionCurvature 𝕜 (-rightMaurerCartan 𝕜 O) x v w = 0 := by
+  have hzero : gaugeAction 𝕜 O (fun _ ↦ 0) = -rightMaurerCartan 𝕜 O := by ext y u; simp
+  rw [← hzero,
+    connectionCurvature_gaugeAction hO hn hOx (differentiableAt_const (0 : E →L[𝕜] 𝔸)) v w]
+  simp [connectionCurvature_apply, Ring.lie_def]
+
+/-- **Maurer–Cartan flatness equation**: for a `C²` map with invertible value at `x`,
+`∂ᵥ(O;)(w) - ∂_w(O;)(v) = [O;v, O;w]`. -/
+theorem fderiv_rightMaurerCartan_sub_swap {n : ℕ∞ω} (hO : ContDiffAt 𝕜 n O x)
+    (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (v w : E) :
+    fderiv 𝕜 (rightMaurerCartan 𝕜 O) x v w - fderiv 𝕜 (rightMaurerCartan 𝕜 O) x w v =
+      ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
+  have h := connectionCurvature_neg_rightMaurerCartan hO hn hOx v w
+  rw [connectionCurvature_apply, fderiv_neg] at h
+  simp only [Pi.neg_apply, neg_apply, Ring.lie_def, neg_mul, mul_neg, neg_neg] at h ⊢
+  linear_combination (norm := abel) -h
+
+/-- **Maurer–Cartan flatness equation (applied form)**: for a `C²` map with invertible value at
+`x`, `∂ᵥ(y ↦ O;y w) - ∂_w(y ↦ O;y v) = [O;x v, O;x w]`. -/
+theorem fderiv_rightMaurerCartan_apply_sub_swap {n : ℕ∞ω} (hO : ContDiffAt 𝕜 n O x)
+    (hn : minSmoothness 𝕜 2 ≤ n) (hOx : IsUnit (O x)) (v w : E) :
+    fderiv 𝕜 (fun y ↦ rightMaurerCartan 𝕜 O y w) x v -
+      fderiv 𝕜 (fun y ↦ rightMaurerCartan 𝕜 O y v) x w =
+      ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
+  have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
+  have hO1 : DifferentiableAt 𝕜 O x := hO.differentiableAt (zero_lt_two.trans_le hn2).ne'
+  have hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x := (hO.hasFDerivAt_fderiv hn2).differentiableAt
+  have hω : DifferentiableAt 𝕜 (rightMaurerCartan 𝕜 O) x := by
+    unfold rightMaurerCartan
+    fun_prop (disch := assumption)
+  rw [fderiv_clm_apply_const_apply hω w v, fderiv_clm_apply_const_apply hω v w]
+  exact fderiv_rightMaurerCartan_sub_swap hO hn hOx v w
+
+/-- If two differentiable maps with invertible values at `x` share the same right Maurer–Cartan
+form at `x`, then the derivative of `y ↦ (O' y)⁻¹ * O y` vanishes at `x`. -/
+theorem fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
+    (hO : DifferentiableAt 𝕜 O x) (hO' : DifferentiableAt 𝕜 O' x)
+    (hOx : IsUnit (O x)) (hO'x : IsUnit (O' x))
+    (h : rightMaurerCartan 𝕜 O x = rightMaurerCartan 𝕜 O' x) :
+    fderiv 𝕜 (fun y ↦ (O' y)⁻¹ʳ * O y) x = 0 := by
+  have hderiv := (hO'.hasFDerivAt.ringInverse hO'x).fun_mul' hO.hasFDerivAt
+  rw [hderiv.fderiv]
+  ext v
+  have hv := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) h
+  simp only [rightMaurerCartan_apply] at hv
+  have hfv : fderiv 𝕜 O x v = fderiv 𝕜 O' x v * (O' x)⁻¹ʳ * O x := by
+    calc fderiv 𝕜 O x v = fderiv 𝕜 O x v * (O x)⁻¹ʳ * O x := by
+          rw [mul_assoc, Ring.inverse_mul_cancel _ hOx, mul_one]
+      _ = fderiv 𝕜 O' x v * (O' x)⁻¹ʳ * O x := by rw [hv]
+  simp only [add_apply, smul_apply, comp_apply, neg_apply, mulLeftRight_apply,
+    zero_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, hfv, mul_assoc,
+    neg_mul, add_neg_cancel]
+
+/-- **Uniqueness from the right Maurer–Cartan form**: two differentiable unit-valued maps on a
+connected open set with the same right Maurer–Cartan form and the same value at a point agree on
+that set. -/
+theorem eqOn_of_isOpen_isPreconnected_rightMaurerCartan_eq [IsRCLikeNormedField 𝕜]
+    {U : Set E} (hU : IsOpen U) (hUc : IsPreconnected U)
+    (hO : DifferentiableOn 𝕜 O U) (hO' : DifferentiableOn 𝕜 O' U)
+    (hO_unit : ∀ y ∈ U, IsUnit (O y)) (hO'_unit : ∀ y ∈ U, IsUnit (O' y))
+    (h : ∀ y ∈ U, rightMaurerCartan 𝕜 O y = rightMaurerCartan 𝕜 O' y)
+    {x₀ : E} (hx₀ : x₀ ∈ U) (hinit : O x₀ = O' x₀) :
+    Set.EqOn O O' U := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have hdiff : DifferentiableOn 𝕜 (fun y ↦ (O' y)⁻¹ʳ * O y) U := fun y hy ↦
+    ((hO'.differentiableAt (hU.mem_nhds hy)).inverse (hO'_unit y hy)).mul
+      (hO.differentiableAt (hU.mem_nhds hy)) |>.differentiableWithinAt
+  have hconst : ∀ y ∈ U, (O' y)⁻¹ʳ * O y = (O' x₀)⁻¹ʳ * O x₀ := fun y hy ↦
+    hU.is_const_of_fderiv_eq_zero hUc hdiff
+      (fun z hz ↦ fderiv_ringInverse_mul_eq_zero_of_rightMaurerCartan_eq
+        (hO.differentiableAt (hU.mem_nhds hz)) (hO'.differentiableAt (hU.mem_nhds hz))
+        (hO_unit z hz) (hO'_unit z hz) (h z hz)) hy hx₀
+  intro y hy
+  have hy' := hconst y hy
+  rw [hinit, Ring.inverse_mul_cancel _ (hO'_unit x₀ hx₀)] at hy'
+  calc O y = O' y * ((O' y)⁻¹ʳ * O y) := by
+        rw [← mul_assoc, Ring.mul_inverse_cancel _ (hO'_unit y hy), one_mul]
+    _ = O' y := by rw [hy', mul_one]
 
 /-! ### The Ricci and Bianchi identities -/
 
