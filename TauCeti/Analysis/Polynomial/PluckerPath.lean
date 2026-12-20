@@ -35,6 +35,6 @@ theorem isPolynomialPath_plucker {v : ℝ → Fin k → ι → ℝ}
   rw [← coe_evalRingHom, RingHom.map_det, plucker_apply]
   congr 1
   ext i j
-  exact he i j t
+  simpa [M] using he i j t
 
 end TauCeti.Polynomial

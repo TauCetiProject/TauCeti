@@ -95,7 +95,7 @@ theorem norm_plucker_comp_le_of_le {v w : Fin k → ι → ℝ}
     ‖plucker (T ∘ v)‖ ≤ ‖plucker (T ∘ w)‖ := by
   by_cases hv : LinearIndependent ℝ v
   · obtain ⟨c, hc⟩ := exists_plucker_eq_smul h
-    have he : plucker w = c • plucker v := hc LinearMap.id
+    have he : plucker w = c • plucker v := by simpa using hc LinearMap.id
     rw [he, norm_smul] at hle
     have h1 := one_le_of_le_mul_right₀ (norm_pos_iff.mpr ((plucker_ne_zero_iff v).mpr hv)) hle
     rw [hc, norm_smul]

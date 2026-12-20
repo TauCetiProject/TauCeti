@@ -36,9 +36,8 @@ theorem isIntegralVector_def {v : ι → ℝ} :
 
 /-- Test integrality one coordinate at a time. -/
 @[simp] theorem isIntegralVector_iff {v : ι → ℝ} :
-    IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i :=
-  Submodule.mem_integralVectors_iff ℤ (fun i : ι ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℤ] ℝ))
-    (v := v)
+    IsIntegralVector v ↔ ∀ i, ∃ z : ℤ, (z : ℝ) = v i := by
+  simp [isIntegralVector_def, Submodule.mem_integralVectors_iff]
 
 /-- The maximum norm of an integral vector is a natural number. -/
 theorem IsIntegralVector.exists_nat_norm [Fintype ι] {v : ι → ℝ} (h : IsIntegralVector v) :
