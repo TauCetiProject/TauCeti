@@ -12,11 +12,9 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Volume
 public import TauCeti.NumberTheory.Height.Subspace.Basic
 
 import TauCeti.Analysis.AbsoluteValue.LinearForms
-import TauCeti.Analysis.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.ExteriorPower.Hyperplane
 import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Height
 import TauCeti.NumberTheory.Height.FundamentalInequality
-import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.Height.WedgeForms
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
@@ -474,10 +472,7 @@ private theorem exists_one_le_forall_one_le_mul_mulHeight_plucker_pow {p : ℕ}
   calc (1 : ℝ)
       ≤ mulHeight w := one_le_mulHeight w
     _ ≤ (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v ∈ S₀, ⨆ s, v (w s) :=
-        NumberField.mulHeight_le_prod_of_forall_le_one S₀ ((plucker_ne_zero_iff x).mpr hx_li)
-          fun v hv s ↦ (v.val.plucker_le_prod_iSup v.add_le x s).trans <|
-            Finset.prod_le_one₀ (fun _ _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) fun r _ ↦
-              Real.iSup_le (fun j ↦ (mem_approxDomain.mp (hxr r)).2.2 v hv j) zero_le_one
+        mulHeight_plucker_le_prod_of_mem_approxDomain hx_li hxr
     _ = (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v : S₀, ⨆ s, v.val (w s) := by
         rw [← S₀.prod_coe_sort]
     _ ≤ (∏ v : InfinitePlace K, Ainf v * mulHeight w *
