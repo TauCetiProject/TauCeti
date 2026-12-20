@@ -75,17 +75,16 @@ theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d �
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
   let g := ConjAct.toConjAct (Matrix.GeneralLinearGroup.map C G)
-  rw [show (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C =
-      g • charmatrixProd X by
-    have hmap (U : (Matrix n n R)ˣ) :
-        (Matrix.GeneralLinearGroup.map C U).val = (U : Matrix n n R).map C := by
-      ext i j
-      rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply]
-    simp only [g, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv, hmap]]
+  have hsmul (M : Matrix n n R[X]) :
+      g • M = (G : Matrix n n R).map C * M * (↑G⁻¹ : Matrix n n R).map C := by
+    simp only [g, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, ← map_inv,
+      Matrix.GeneralLinearGroup.val_map_apply]
+  rw [← hsmul]
   unfold charmatrixProd
   rw [List.smul_prod', List.map_ofFn]
   congr 2
   funext i
+  rw [Function.comp_apply, hsmul]
   exact charmatrix_units_conj G (X i)
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
@@ -115,6 +114,7 @@ theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
   rw [map_list_prod, List.map_ofFn, charmatrixProd]
   congr 2
   funext i
+  rw [Function.comp_apply, Matrix.diagonalRingHom_apply]
   exact charmatrix_diagonal (a i)
 
 /-- Replacing an adjacent pair with one having the same product preserves `charmatrixProd`. -/

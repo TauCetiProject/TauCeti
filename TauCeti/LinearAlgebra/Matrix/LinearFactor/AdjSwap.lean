@@ -286,20 +286,16 @@ theorem eval_adjSwapPresentation (i : Fin (d - 1)) {X : Fin d → Matrix n n K}
     eval_adjSwapPresentation_denom i X]
   rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
   · subst h₁
-    simp only [adjSwapPresentation, ite_true, Matrix.add_apply, Matrix.smul_apply, map_add, map_mul,
-      smul_eq_mul, eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
-      eval_coordMatrix_apply, eval_adjSwapPresentation_adjugate,
-      eval_adjSwapPresentation_corr i h, ← mul_add, mul_div_cancel_left₀ _ hden_ne, adjSwap_strand,
-      factorSwap_fst]
+    simp [adjSwapPresentation, map_eval_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
+      eval_coordMatrix_apply, eval_adjSwapPresentation_adjugate, eval_adjSwapPresentation_corr i h,
+      ← mul_add, mul_div_cancel_left₀ _ hden_ne, adjSwap_strand, factorSwap_fst]
   · subst h₂
-    simp only [adjSwapPresentation, (strand_ne_strandSucc i).symm, ite_false, ite_true,
-      Matrix.sub_apply, Matrix.smul_apply, map_sub, map_mul, smul_eq_mul,
-      eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix, eval_coordMatrix_apply,
-      eval_adjSwapPresentation_adjugate, eval_adjSwapPresentation_corr i h, ← mul_sub,
-      mul_div_cancel_left₀ _ hden_ne, adjSwap_strandSucc, factorSwap_snd]
-  · simp only [adjSwapPresentation, h₁, h₂, ite_false, map_mul, MvPolynomial.eval_X,
-      eval_sylvesterDet_coordMatrix, eval_det_sylvesterAdj_coordMatrix,
-      matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
+    simp [adjSwapPresentation, (strand_ne_strandSucc i).symm, map_eval_coordMatrix,
+      eval_det_sylvesterAdj_coordMatrix, eval_coordMatrix_apply, eval_adjSwapPresentation_adjugate,
+      eval_adjSwapPresentation_corr i h, ← mul_sub, mul_div_cancel_left₀ _ hden_ne,
+      adjSwap_strandSucc, factorSwap_snd]
+  · simp [adjSwapPresentation, h₁, h₂, map_eval_coordMatrix,
+      eval_det_sylvesterAdj_coordMatrix, matrixTupleCoords_apply, mul_div_cancel_left₀ _ hden_ne,
       adjSwap_of_ne i X h₁ h₂]
 
 end Presentation
