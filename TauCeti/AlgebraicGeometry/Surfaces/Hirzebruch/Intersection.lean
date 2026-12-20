@@ -9,11 +9,13 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
 public import TauCeti.AlgebraicGeometry.Surfaces.Hirzebruch.Basic
 
-import TauCeti.AlgebraicGeometry.LineBundle.Affine.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Sections
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
+import TauCeti.AlgebraicGeometry.RelativeProj.Affine
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
@@ -53,9 +55,6 @@ section Fibres
 variable (k : Type u) [Field k] (n : ℕ)
 
 local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)
-local notation "ℒ" => fun m : ℤ ↦
-  (ObjectProperty.FullSubcategory.mk (Proj.twistingSheaf 𝒜 m) inferInstance :
-    InvertibleSheaf (projectiveLine k))
 
 private abbrev hirzebruchQC : QuasicoherentSheaf (projectiveLine k) :=
   ⟨(hirzebruchBundle k n).obj.obj, inferInstance⟩
@@ -63,134 +62,39 @@ private abbrev hirzebruchQC : QuasicoherentSheaf (projectiveLine k) :=
 private abbrev hirzebruchSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
   (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
 
-private def hirzebruchPullbackSummandIso (p : Spec (.of k) ⟶ projectiveLine k) (m : ℤ) :
-    (Scheme.Modules.pullback p).obj (ℒ m).obj ≅
-      (InvertibleSheaf.trivial (Spec (.of k))).obj :=
-  let L : InvertibleSheaf (Spec (.of k)) := (InvertibleSheaf.pullback p).obj (ℒ m)
-  eqToIso (InvertibleSheaf.pullback_obj_obj p (ℒ m)).symm ≪≫
-    ((SheafOfModules.isInvertible (Spec (.of k))).ι.mapIso
-      ((InvertibleSheaf.nonempty_iso_trivial_iff_free L).2 inferInstance).some)
-
-private def hirzebruchPullbackTrivIso (p : Spec (.of k) ⟶ projectiveLine k) :
-    ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj ≅
-      SheafOfModules.unit (Spec (.of k)).ringCatSheaf ⊞
-        SheafOfModules.unit (Spec (.of k)).ringCatSheaf := by
-  let F := Scheme.Modules.pullback p
-  let A : (projectiveLine k).Modules := Proj.twistingSheaf 𝒜 0
-  let B : (projectiveLine k).Modules := Proj.twistingSheaf 𝒜 (n : ℤ)
-  let e : ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj ≅ F.obj (A ⊞ B) :=
-    eqToIso (QuasicoherentSheaf.pullback_obj_obj p (hirzebruchQC k n)) ≪≫
-      F.mapIso (hirzebruchBundleObjIso k n)
-  let U : (Spec (.of k)).Modules := SheafOfModules.unit (Spec (.of k)).ringCatSheaf
-  let t0 : F.obj A ≅ U :=
-    hirzebruchPullbackSummandIso k p 0 ≪≫ InvertibleSheaf.trivialObjIsoUnit (Spec (.of k))
-  let tn : F.obj B ≅ U :=
-    hirzebruchPullbackSummandIso k p (n : ℤ) ≪≫ InvertibleSheaf.trivialObjIsoUnit (Spec (.of k))
-  let f : F.obj (A ⊞ B) ⟶ U ⊞ U :=
-    biprod.lift (F.map (biprod.fst : A ⊞ B ⟶ A) ≫ t0.hom)
-      (F.map (biprod.snd : A ⊞ B ⟶ B) ≫ tn.hom)
-  let g : U ⊞ U ⟶ F.obj (A ⊞ B) :=
-    biprod.desc (t0.inv ≫ F.map (biprod.inl : A ⟶ A ⊞ B))
-      (tn.inv ≫ F.map (biprod.inr : B ⟶ A ⊞ B))
-  have hfg : f ≫ g = 𝟙 (F.obj (A ⊞ B)) := by
-    calc f ≫ g
-        = (F.map (biprod.fst : A ⊞ B ⟶ A) ≫ t0.hom) ≫ (t0.inv ≫ F.map (biprod.inl : A ⟶ A ⊞ B)) +
-          (F.map (biprod.snd : A ⊞ B ⟶ B) ≫ tn.hom) ≫ (tn.inv ≫ F.map (biprod.inr : B ⟶ A ⊞ B)) :=
-          biprod.lift_desc
-      _ = F.map (biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr) := by
-          simp only [Category.assoc, t0.hom_inv_id_assoc, tn.hom_inv_id_assoc, ← F.map_comp,
-            F.map_add]
-      _ = 𝟙 _ := by rw [biprod.total, F.map_id]
-  have hgf : g ≫ f = 𝟙 (U ⊞ U) := by
-    apply biprod.hom_ext'
-    · apply biprod.hom_ext
-      · simp [f, g, ← F.map_comp_assoc]
-      · simp [f, g, ← F.map_comp_assoc]
-    · apply biprod.hom_ext
-      · simp [f, g, ← F.map_comp_assoc]
-      · simp [f, g, ← F.map_comp_assoc]
-  exact e ≪≫ { hom := f, inv := g, hom_inv_id := hfg, inv_hom_id := hgf }
-
 private lemma hirzebruchPullbackSectionsEquiv_pair (p : Spec (.of k) ⟶ projectiveLine k) :
     Nonempty (((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
       ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj) ≃ₗ[Γ(Spec (.of k), ⊤)]
       (Fin 2 → Γ(Spec (.of k), ⊤))) := by
-  let S := Spec (.of k)
-  let T : S.Opens := ⊤
-  let U : S.Modules := SheafOfModules.unit S.ringCatSheaf
-  let e := hirzebruchPullbackTrivIso k n p
-  let F := Scheme.Modules.sectionsFunctor T
-  let fst := (F.map (biprod.fst : U ⊞ U ⟶ U)).hom
-  let snd := (F.map (biprod.snd : U ⊞ U ⟶ U)).hom
-  let inl := (F.map (biprod.inl : U ⟶ U ⊞ U)).hom
-  let inr := (F.map (biprod.inr : U ⟶ U ⊞ U)).hom
-  have htot : ∀ s, inl (fst s) + inr (snd s) = s := fun s ↦ by
-    have h := congrArg (fun φ ↦ (F.map φ).hom s) (biprod.total (X := U) (Y := U))
-    rw [F.map_add, F.map_comp, F.map_comp, F.map_id, ModuleCat.hom_add, ModuleCat.hom_comp,
-      ModuleCat.hom_comp, ModuleCat.hom_id] at h
-    exact h
-  have hif : ∀ x, fst (inl x) = x := fun x ↦ by
-    have h := congrArg (fun (φ : U ⟶ U) ↦ (F.map φ).hom x) (biprod.inl_fst (X := U) (Y := U))
-    rw [F.map_comp, F.map_id, ModuleCat.hom_comp, ModuleCat.hom_id] at h
-    exact h
-  have hrf : ∀ x, fst (inr x) = 0 := fun x ↦ by
-    have h := congrArg (fun (φ : U ⟶ U) ↦ (F.map φ).hom x) (biprod.inr_fst (X := U) (Y := U))
-    rw [F.map_comp, F.map_zero, ModuleCat.hom_comp, ModuleCat.hom_zero] at h
-    exact h
-  have his : ∀ x, snd (inl x) = 0 := fun x ↦ by
-    have h := congrArg (fun (φ : U ⟶ U) ↦ (F.map φ).hom x) (biprod.inl_snd (X := U) (Y := U))
-    rw [F.map_comp, F.map_zero, ModuleCat.hom_comp, ModuleCat.hom_zero] at h
-    exact h
-  have hrs : ∀ x, snd (inr x) = x := fun x ↦ by
-    have h := congrArg (fun (φ : U ⟶ U) ↦ (F.map φ).hom x) (biprod.inr_snd (X := U) (Y := U))
-    rw [F.map_comp, F.map_id, ModuleCat.hom_comp, ModuleCat.hom_id] at h
-    exact h
-  let pairEquiv : F.obj (U ⊞ U) ≃ₗ[Γ(S, T)] (Fin 2 → F.obj U) :=
-    { toFun := fun s ↦ ![fst s, snd s]
-      invFun := fun v ↦ inl (v 0) + inr (v 1)
-      map_add' := fun s₁ s₂ ↦ funext fun i ↦ by fin_cases i <;> exact map_add _ _ _
-      map_smul' := fun r s ↦ funext fun i ↦ by fin_cases i <;> exact map_smul _ _ _
-      left_inv := htot
-      right_inv := fun v ↦ funext fun i ↦ by
-        fin_cases i
-        · change fst (inl (v 0) + inr (v 1)) = v 0; rw [map_add, hif, hrf, add_zero]
-        · change snd (inl (v 0) + inr (v 1)) = v 1; rw [map_add, his, hrs, zero_add] }
-  exact ⟨(F.mapIso e).toLinearEquiv.trans pairEquiv⟩
+  let F := (FiniteLocallyFreeSheaf.FixedRank.pullback p).obj (hirzebruchBundle k n)
+  let x : Spec (.of k) := default
+  obtain ⟨U, _, hxU, _, ⟨b⟩⟩ :=
+    F.exists_isAffineOpen_basis_sections (W := ⊤) (x := x) trivial
+  have hU : U = ⊤ := top_unique fun y _ ↦ Subsingleton.elim x y ▸ hxU
+  subst U
+  have hF : F.obj.obj = ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj := by
+    dsimp only [F]
+    rw [FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj,
+      FiniteLocallyFreeSheaf.pullback_obj_obj, QuasicoherentSheaf.pullback_obj_obj]
+  rw [← hF]
+  exact ⟨b.equivFun⟩
 
-private def hirzebruchPullbackSectionsMap (p : Spec (.of k) ⟶ projectiveLine k) :
+private local instance :
+    RingHomInvPair (hirzebruchSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
+      ((hirzebruchSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤)) :=
+  RingHomInvPair.of_ringEquiv (hirzebruchSpecRingEquiv k)
+
+private local instance :
+    RingHomInvPair ((hirzebruchSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤))
+      (hirzebruchSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) :=
+  RingHomInvPair.of_ringEquiv_symm (hirzebruchSpecRingEquiv k)
+
+private def hirzebruchPullbackSectionsEquiv (p : Spec (.of k) ⟶ projectiveLine k) :
     ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-      ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj) →ₛₗ[
-        (hirzebruchSpecRingEquiv k).toRingHom] (Fin 2 → k) :=
-  { toFun := fun s i ↦
-      hirzebruchSpecRingEquiv k ((hirzebruchPullbackSectionsEquiv_pair k n p).some s i)
-    map_add' := fun s₁ s₂ ↦ funext fun i ↦ by simp [map_add]
-    map_smul' := fun r s ↦ funext fun i ↦ by simp [map_smul, map_mul] }
-
-private def hirzebruchPullbackSectionsMapInv (p : Spec (.of k) ⟶ projectiveLine k) :
-    (Fin 2 → k) →ₛₗ[(hirzebruchSpecRingEquiv k).symm.toRingHom]
-      ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
-        ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj) :=
-  { toFun := fun w ↦ (hirzebruchPullbackSectionsEquiv_pair k n p).some.symm
-      (fun i ↦ (hirzebruchSpecRingEquiv k).symm (w i))
-    map_add' := fun w₁ w₂ ↦ by
-      rw [← map_add]
-      congr 1; funext i; exact map_add _ _ _
-    map_smul' := fun r w ↦ by
-      rw [← map_smul]
-      congr 1; funext i; exact map_mul _ _ _ }
-
-private lemma hirzebruchPullbackSectionsMap_inv (p : Spec (.of k) ⟶ projectiveLine k) (w) :
-    hirzebruchPullbackSectionsMap k n p (hirzebruchPullbackSectionsMapInv k n p w) = w :=
-  funext fun i ↦ by
-    dsimp only [hirzebruchPullbackSectionsMap, hirzebruchPullbackSectionsMapInv,
-      LinearMap.coe_mk, AddHom.coe_mk]
-    simp
-
-private lemma hirzebruchPullbackSectionsMapInv_map (p : Spec (.of k) ⟶ projectiveLine k) (s) :
-    hirzebruchPullbackSectionsMapInv k n p (hirzebruchPullbackSectionsMap k n p s) = s := by
-  dsimp only [hirzebruchPullbackSectionsMap, hirzebruchPullbackSectionsMapInv,
-    LinearMap.coe_mk, AddHom.coe_mk]
-  simp
+      ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj) ≃ₛₗ[
+        (hirzebruchSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin 2 → k) :=
+  (hirzebruchPullbackSectionsEquiv_pair k n p).some.trans
+    (LinearEquiv.piCongrRightₛₗ fun _ : Fin 2 ↦ (hirzebruchSpecRingEquiv k).toSemilinearEquiv)
 
 private abbrev hirzebruchFibreAlg (p : Spec (.of k) ⟶ projectiveLine k) :=
   ((gradedSymmetricAlgebra (Spec (.of k))).obj
@@ -198,7 +102,7 @@ private abbrev hirzebruchFibreAlg (p : Spec (.of k) ⟶ projectiveLine k) :=
 
 private def hirzebruchFibreGradedHom (p : Spec (.of k) ⟶ projectiveLine k) :
     (hirzebruchFibreAlg k n p).gradedSectionsGrading ⊤ →+*ᵍ 𝒜 where
-  toRingHom := (SymmetricAlgebra.mapₛₗ (hirzebruchPullbackSectionsMap k n p)).comp
+  toRingHom := (SymmetricAlgebra.mapₛₗ ((hirzebruchPullbackSectionsEquiv k n p).toLinearMap)).comp
     (gradedSymmetricAlgebraSectionsGradedHomInv
       ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n))
       (isAffineOpen_top (Spec (.of k)))).toRingHom
@@ -211,23 +115,22 @@ private def hirzebruchFibreGradedHomInv (p : Spec (.of k) ⟶ projectiveLine k) 
   toRingHom := (gradedSymmetricAlgebraSectionsGradedHom
       ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n))
       (isAffineOpen_top (Spec (.of k)))).toRingHom.comp
-    (SymmetricAlgebra.mapₛₗ (hirzebruchPullbackSectionsMapInv k n p))
+    (SymmetricAlgebra.mapₛₗ (hirzebruchPullbackSectionsEquiv k n p).symm.toLinearMap)
   map_mem hx :=
     (gradedSymmetricAlgebraSectionsGradedHom _ (isAffineOpen_top _)).map_mem
       (SymmetricAlgebra.mapₛₗ_mem_homogeneousSubmodule _ hx)
 
 private lemma hirzebruchFibreGradedHom_comp_inv (p : Spec (.of k) ⟶ projectiveLine k) (x) :
     hirzebruchFibreGradedHom k n p (hirzebruchFibreGradedHomInv k n p x) = x := by
-  let f := hirzebruchPullbackSectionsMap k n p
-  let f' := hirzebruchPullbackSectionsMapInv k n p
+  let f := (hirzebruchPullbackSectionsEquiv k n p).toLinearMap
+  let f' := (hirzebruchPullbackSectionsEquiv k n p).symm.toLinearMap
   let g := gradedSymmetricAlgebraSectionsEquiv
     ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)) (isAffineOpen_top (Spec (.of k)))
   have hcomp : (SymmetricAlgebra.mapₛₗ f).comp (SymmetricAlgebra.mapₛₗ f') = RingHom.id _ :=
     (SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f' f LinearMap.id
       (fun r ↦ (hirzebruchSpecRingEquiv k).apply_symm_apply r)
-      (hirzebruchPullbackSectionsMap_inv k n p)).trans <|
-      SymmetricAlgebra.ringHom_ext (RingHom.ext fun r ↦ by simp [SymmetricAlgebra.mapₛₗ_algebraMap])
-        (fun m ↦ by simp [SymmetricAlgebra.mapₛₗ_ι])
+      ((hirzebruchPullbackSectionsEquiv k n p).apply_symm_apply)).trans
+      (SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
   dsimp only [hirzebruchFibreGradedHom, hirzebruchFibreGradedHomInv, GradedRingHom.coe_mk,
     RingHom.comp_apply]
   rw [show (gradedSymmetricAlgebraSectionsGradedHom
@@ -245,16 +148,15 @@ private lemma hirzebruchFibreGradedHom_comp_inv (p : Spec (.of k) ⟶ projective
 
 private lemma hirzebruchFibreGradedHomInv_comp (p : Spec (.of k) ⟶ projectiveLine k) (x) :
     hirzebruchFibreGradedHomInv k n p (hirzebruchFibreGradedHom k n p x) = x := by
-  let f := hirzebruchPullbackSectionsMap k n p
-  let f' := hirzebruchPullbackSectionsMapInv k n p
+  let f := (hirzebruchPullbackSectionsEquiv k n p).toLinearMap
+  let f' := (hirzebruchPullbackSectionsEquiv k n p).symm.toLinearMap
   let g := gradedSymmetricAlgebraSectionsEquiv
     ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)) (isAffineOpen_top (Spec (.of k)))
   have hcomp : (SymmetricAlgebra.mapₛₗ f').comp (SymmetricAlgebra.mapₛₗ f) = RingHom.id _ :=
     (SymmetricAlgebra.mapₛₗ_comp_mapₛₗ f f' LinearMap.id
       (fun r ↦ (hirzebruchSpecRingEquiv k).symm_apply_apply r)
-      (hirzebruchPullbackSectionsMapInv_map k n p)).trans <|
-      SymmetricAlgebra.ringHom_ext (RingHom.ext fun r ↦ by simp [SymmetricAlgebra.mapₛₗ_algebraMap])
-        (fun m ↦ by simp [SymmetricAlgebra.mapₛₗ_ι])
+      ((hirzebruchPullbackSectionsEquiv k n p).symm_apply_apply)).trans
+      (SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
   dsimp only [hirzebruchFibreGradedHom, hirzebruchFibreGradedHomInv, GradedRingHom.coe_mk,
     RingHom.comp_apply]
   rw [show (gradedSymmetricAlgebraSectionsGradedHomInv
@@ -275,17 +177,6 @@ private def hirzebruchFibreChartIso (p : Spec (.of k) ⟶ projectiveLine k) :
   Proj.mapIso (hirzebruchFibreGradedHom k n p) (hirzebruchFibreGradedHomInv k n p)
     (hirzebruchFibreGradedHom_comp_inv k n p) (hirzebruchFibreGradedHomInv_comp k n p)
 
-private lemma isIso_hirzebruchFibreCover (p : Spec (.of k) ⟶ projectiveLine k) :
-    IsIso ((hirzebruchFibreAlg k n p).relativeProjCover.f
-      ⟨⊤, isAffineOpen_top (Spec (.of k))⟩) := by
-  let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  refine (isIso_iff_isOpenImmersion_and_surjective _).2
-    ⟨(hirzebruchFibreAlg k n p).isOpenImmersion_relativeProjCover_f U, ⟨fun x ↦ ?_⟩⟩
-  have hx : x ∈ ((hirzebruchFibreAlg k n p).relativeProjCover.f U).opensRange := by
-    rw [← (hirzebruchFibreAlg k n p).relativeProjToBase_preimage U]
-    trivial
-  exact hx
-
 /-- A chosen, noncanonical isomorphism identifying the fibre over the rational point
 `p : Spec k ⟶ ℙ¹_k` (presented as the projective bundle of `p^*(𝒪 ⊕ 𝒪(n))` over `Spec k`) with
 the projective line `ℙ¹_k`. -/
@@ -294,15 +185,15 @@ def hirzebruchFibreIso (p : Spec (.of k) ⟶ projectiveLine k) :
       projectiveBundle (Spec (.of k))
         ((QuasicoherentSheaf.pullback p).obj
           ⟨(hirzebruchBundle k n).obj.obj, inferInstance⟩).obj :=
-  hirzebruchFibreChartIso k n p ≪≫
-    @asIso _ _ _ _ ((hirzebruchFibreAlg k n p).relativeProjCover.f
-      ⟨⊤, isAffineOpen_top (Spec (.of k))⟩) (isIso_hirzebruchFibreCover k n p)
+  hirzebruchFibreChartIso k n p ≪≫ (hirzebruchFibreAlg k n p).relativeProjIsoProj.symm
 
 private lemma hirzebruchFibreIso_hom (p : Spec (.of k) ⟶ projectiveLine k) :
     (hirzebruchFibreIso k n p).hom =
       (hirzebruchFibreChartIso k n p).hom ≫
-        (hirzebruchFibreAlg k n p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ :=
-  rfl
+        (hirzebruchFibreAlg k n p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ := by
+  change ((hirzebruchFibreChartIso k n p) ≪≫
+    (hirzebruchFibreAlg k n p).relativeProjIsoProj.symm).hom = _
+  rw [Iso.trans_hom, Iso.symm_hom, CommMon.relativeProjIsoProj_inv]
 
 /-- The fibre inclusion over `p`, parametrized by the choice of `hirzebruchFibreIso`. -/
 def hirzebruchFibreInclusion (p : Spec (.of k) ⟶ projectiveLine k) :
@@ -341,22 +232,17 @@ theorem hirzebruchFibreInclusion_projection (p : Spec (.of k) ⟶ projectiveLine
   rw [hirzebruchFibreInclusion, Category.assoc, hirzebruchProjection_def,
     projectiveBundle.pullbackHom_projection, ← Category.assoc]
   congr 1
-  let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
-  have hhom := hirzebruchFibreIso_hom k n p
-  calc (hirzebruchFibreIso k n p).hom ≫ projectiveBundle.projection (Spec (.of k))
-        ((QuasicoherentSheaf.pullback p).obj (hirzebruchQC k n)).obj
-      = ((hirzebruchFibreChartIso k n p).hom ≫
-          (hirzebruchFibreAlg k n p).relativeProjCover.f U) ≫
-            (hirzebruchFibreAlg k n p).relativeProjToBase := by
-        rw [hhom]; rfl
+  change (hirzebruchFibreIso k n p).hom ≫ (hirzebruchFibreAlg k n p).relativeProjToBase = _
+  rw [hirzebruchFibreIso_hom, ← CommMon.relativeProjIsoProj_inv]
+  calc
     _ = (hirzebruchFibreChartIso k n p).hom ≫
-          ((hirzebruchFibreAlg k n p).relativeProjCover.f U ≫
+          ((hirzebruchFibreAlg k n p).relativeProjIsoProj.inv ≫
             (hirzebruchFibreAlg k n p).relativeProjToBase) := Category.assoc _ _ _
     _ = (hirzebruchFibreChartIso k n p).hom ≫
           Proj.toSpecCoeff ((hirzebruchFibreAlg k n p).gradedSectionsGrading ⊤) ≫
-            U.property.fromSpec :=
+            (Spec (.of k)).isoSpec.inv :=
         congrArg ((hirzebruchFibreChartIso k n p).hom ≫ ·)
-          (CommMon.relativeProjCover_f_relativeProjToBase (hirzebruchFibreAlg k n p) U)
+          (hirzebruchFibreAlg k n p).relativeProjIsoProj_inv_relativeProjToBase
     _ = projectiveLine k ↘ Spec (.of k) := ?_
   rw [← Category.assoc, hirzebruchFibreChartIso, Proj.mapIso_hom,
     Proj.toSpecCoeff_def, Proj.map_toSpecZero_assoc, SymmetricAlgebra.over_eq_projToSpec,
@@ -368,16 +254,10 @@ theorem hirzebruchFibreInclusion_projection (p : Spec (.of k) ⟶ projectiveLine
     RingHom.ext (hirzebruchFibreGradedHom_comp_algebraMap k n p)
   rw [hcomp, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
   have hfrom : Spec.map (CommRingCat.ofHom (hirzebruchSpecRingEquiv k).toRingHom) ≫
-      U.property.fromSpec = 𝟙 (Spec (.of k)) := by
-    have hspec : U.property.fromSpec =
-        Spec.map (CommRingCat.ofHom (hirzebruchSpecRingEquiv k).symm.toRingHom) := by
-      simp [U, IsAffineOpen.fromSpec_top, hirzebruchSpecRingEquiv]
-      rfl
-    rw [hspec, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    have hid : (hirzebruchSpecRingEquiv k).toRingHom.comp
-        (hirzebruchSpecRingEquiv k).symm.toRingHom = RingHom.id _ :=
-      RingHom.ext fun r ↦ (hirzebruchSpecRingEquiv k).apply_symm_apply r
-    rw [hid, CommRingCat.ofHom_id, Spec.map_id]
+      (Spec (.of k)).isoSpec.inv = 𝟙 (Spec (.of k)) := by
+    have hspec : Spec.map (CommRingCat.ofHom (hirzebruchSpecRingEquiv k).toRingHom) =
+        (Spec (.of k)).isoSpec.hom := (Scheme.isoSpec_Spec_hom (.of k)).symm
+    rw [hspec, Iso.hom_inv_id]
   rw [hfrom, Category.comp_id]
 
 /-- For a `k`-rational point `p`, the fibre inclusion `ℙ¹_k ⟶ F_n` is a morphism over `Spec k`. -/
@@ -402,16 +282,9 @@ private lemma hirzebruchFibreChartCover (p : Spec (.of k) ⟶ projectiveLine k) 
     ⨆ i : ULift.{u} (Fin 2), Proj.basicOpen
       ((hirzebruchFibreAlg k n p).gradedSectionsGrading ⊤)
       (hirzebruchFibreGradedHomInv k n p (projectiveLine.coord k i.down)) = ⊤ := by
-  refine top_unique fun x _ ↦ ?_
-  have hpx : (hirzebruchFibreChartIso k n p).inv x ∈
-      ⨆ i : Fin 2, Proj.basicOpen 𝒜 (projectiveLine.coord k i) := by
-    rw [projectiveLine.iSup_basicOpen_coord_eq_top]
-    trivial
-  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1 hpx
-  have hi' : x ∈ (hirzebruchFibreChartIso k n p).inv ⁻¹ᵁ
-      Proj.basicOpen 𝒜 (projectiveLine.coord k i) := hi
-  rw [hirzebruchFibreChartIso, Proj.mapIso_inv, Proj.map_preimage_basicOpen] at hi'
-  exact TopologicalSpace.Opens.mem_iSup.2 ⟨⟨i⟩, hi'⟩
+  simpa only [iSup_ulift, hirzebruchFibreChartIso, Proj.mapIso_inv, Proj.map_preimage_basicOpen]
+    using (hirzebruchFibreChartIso k n p).inv.iSup_preimage_eq_top
+      (projectiveLine.iSup_basicOpen_coord_eq_top k)
 
 /-- Pulling back `𝒪(1)` along any `k`-rational fibre inclusion gives `𝒪_{ℙ¹}(1)`. -/
 theorem pullback_hirzebruchFibreInclusion_twistingSheaf_one
@@ -605,35 +478,18 @@ section PicardSplitInjection
 
 /-- The homomorphism `ℤ × ℤ →+ Additive (Pic(F_n))` sending `(a, b)` to `a s + b f`. -/
 def hirzebruchPicardIncl (R : Type u) [CommRing R] (n : ℕ) :
-    ℤ × ℤ →+ Additive (LineBundleClass (hirzebruchSurface R n)) where
-  toFun p := Additive.ofMul
-    (hirzebruchNegativeSectionClass R n ^ p.1 * hirzebruchFibreClass R n ^ p.2)
-  map_zero' := by simp
-  map_add' p q := by
-    change Additive.ofMul
-      (hirzebruchNegativeSectionClass R n ^ (p.1 + q.1) *
-        hirzebruchFibreClass R n ^ (p.2 + q.2)) =
-      Additive.ofMul
-        ((hirzebruchNegativeSectionClass R n ^ p.1 * hirzebruchFibreClass R n ^ p.2) *
-          (hirzebruchNegativeSectionClass R n ^ q.1 * hirzebruchFibreClass R n ^ q.2))
-    congr 1
-    simp only [zpow_add]
-    exact mul_mul_mul_comm _ _ _ _
+    ℤ × ℤ →+ Additive (LineBundleClass (hirzebruchSurface R n)) :=
+  (zmultiplesHom _ (Additive.ofMul (hirzebruchNegativeSectionClass R n))).coprod
+    (zmultiplesHom _ (Additive.ofMul (hirzebruchFibreClass R n)))
 
 /-- Recover coordinates as `(a, d + n a)`, where `a` and `d` are the degrees of the restrictions
 to the fibre over infinity and to the zero section, respectively. -/
 def hirzebruchPicardRetract (k : Type u) [Field k] (n : ℕ) :
-    Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ where
-  toFun L :=
-    let a := LineBundleClass.intersectionNumberHom k
-      (hirzebruchFibreInclusion k n (projectiveLine.infinitySection k)) L
-    let b := LineBundleClass.intersectionNumberHom k (hirzebruchSectionZero k n) L
-    (a, b + (n : ℤ) * a)
-  map_zero' := by simp
-  map_add' L₁ L₂ := by
-    ext
-    · simp [map_add]
-    · simp [map_add]; ring
+    Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ :=
+  let a := LineBundleClass.intersectionNumberHom k
+    (hirzebruchFibreInclusion k n (projectiveLine.infinitySection k))
+  let b := LineBundleClass.intersectionNumberHom k (hirzebruchSectionZero k n)
+  a.prod (b + n • a)
 
 /-- The retraction `hirzebruchPicardRetract` is a left inverse to `hirzebruchPicardIncl`. -/
 @[simp]
@@ -641,12 +497,14 @@ theorem hirzebruchPicardRetract_comp_incl (k : Type u) [Field k] (n : ℕ) :
     (hirzebruchPicardRetract k n).comp (hirzebruchPicardIncl k n) = AddMonoidHom.id (ℤ × ℤ) := by
   ext ⟨a, b⟩
   · simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, hirzebruchPicardRetract,
-      hirzebruchPicardIncl, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      LineBundleClass.intersectionNumberHom_apply, toMul_ofMul,
+      hirzebruchPicardIncl, AddMonoidHom.prod_apply, AddMonoidHom.coprod_apply, zmultiplesHom_apply,
+      AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, nsmul_eq_mul,
+      LineBundleClass.intersectionNumberHom_apply, toMul_add, toMul_zsmul, toMul_ofMul,
       intersectionNumber_hirzebruchFibreInclusion_zpow_mul]
   · simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply, hirzebruchPicardRetract,
-      hirzebruchPicardIncl, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      LineBundleClass.intersectionNumberHom_apply, toMul_ofMul,
+      hirzebruchPicardIncl, AddMonoidHom.prod_apply, AddMonoidHom.coprod_apply, zmultiplesHom_apply,
+      AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, nsmul_eq_mul,
+      LineBundleClass.intersectionNumberHom_apply, toMul_add, toMul_zsmul, toMul_ofMul,
       intersectionNumber_hirzebruchFibreInclusion_zpow_mul,
       intersectionNumber_hirzebruchSectionZero_zpow_mul]
     ring

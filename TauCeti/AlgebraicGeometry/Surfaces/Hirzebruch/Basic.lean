@@ -189,14 +189,10 @@ def hirzebruchQuotientInf :
 
 instance epi_hirzebruchQuotientZero : Epi (hirzebruchQuotientZero R n) := by
   unfold hirzebruchQuotientZero
-  have : SplitEpi (biprod.fst : Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) ⟶ _) :=
-    SplitEpi.mk biprod.inl biprod.inl_fst
   exact epi_comp _ _
 
 instance epi_hirzebruchQuotientInf : Epi (hirzebruchQuotientInf R n) := by
   unfold hirzebruchQuotientInf
-  have : SplitEpi (biprod.snd : Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) ⟶ _) :=
-    SplitEpi.mk biprod.inr biprod.inr_snd
   exact epi_comp _ _
 
 /-- The canonical section `σ₀ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)`. -/
@@ -224,22 +220,14 @@ theorem hirzebruchSectionInf_projection :
     (ℒ (n : ℤ)) (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)
 
 instance isClosedImmersion_hirzebruchSectionZero :
-    IsClosedImmersion (hirzebruchSectionZero R n) := by
-  have h := @projectiveBundle.sectionOfQuotient_def (projectiveLine R) (hirzebruchQC R n)
-    (ℒ 0) (hirzebruchQuotientZero R n) (epi_hirzebruchQuotientZero R n)
-  rw [hirzebruchSectionZero, h]
-  have := @projectiveBundle.isClosedImmersion_mapOfEpi (projectiveLine R) (hirzebruchQC R n)
-    ⟨(ℒ 0).obj, inferInstance⟩ (hirzebruchQuotientZero R n) (epi_hirzebruchQuotientZero R n)
-  infer_instance
+    IsClosedImmersion (hirzebruchSectionZero R n) :=
+  (hirzebruchSectionZero R n).isClosedImmersion_of_comp_eq_id
+    (hirzebruchSectionZero_projection R n)
 
 instance isClosedImmersion_hirzebruchSectionInf :
-    IsClosedImmersion (hirzebruchSectionInf R n) := by
-  have h := @projectiveBundle.sectionOfQuotient_def (projectiveLine R) (hirzebruchQC R n)
-    (ℒ (n : ℤ)) (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)
-  rw [hirzebruchSectionInf, h]
-  have := @projectiveBundle.isClosedImmersion_mapOfEpi (projectiveLine R) (hirzebruchQC R n)
-    ⟨(ℒ (n : ℤ)).obj, inferInstance⟩ (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)
-  infer_instance
+    IsClosedImmersion (hirzebruchSectionInf R n) :=
+  (hirzebruchSectionInf R n).isClosedImmersion_of_comp_eq_id
+    (hirzebruchSectionInf_projection R n)
 
 /-- Pulling back `𝒪(1)` along `σ₀` gives `𝒪_{ℙ¹}(0)`. -/
 theorem pullback_hirzebruchSectionZero_twistingSheaf_one :
