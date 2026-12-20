@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Marginal
+import TauCeti.Probability.Distributions.Dirichlet.Aggregation
 import TauCeti.Probability.Distributions.Dirichlet.Factorization
 
 /-!
@@ -17,6 +18,10 @@ law with every concentration parameter equal to one half. Consequently, the sum 
 over any nonempty proper block of coordinates has a Beta law, with parameters half the sizes
 of the block and its complement. In particular, an individual squared coordinate has shapes
 `1 / 2` and `(d - 1) / 2` in dimension `d ≥ 2`.
+
+On the unit sphere of `ℂ ^ n`, which is a real sphere of dimension `2 n - 1`, the squared absolute
+values of the coordinates are sums of two squared real coordinates, so their joint law is Dirichlet
+with every concentration parameter equal to one, the uniform law on the simplex.
 
 These measure identities describe the magnitudes of sphere coordinates and supply their
 integrability and moments through the Dirichlet and Beta APIs. They do not identify the signs
@@ -84,6 +89,34 @@ theorem map_sq_uniformSphereMeasure :
     _ = _ := by
       rw [← Measure.map_map measurable_dirichletNormalize (by fun_prop), hsq]
       exact map_dirichletNormalize_pi_gammaMeasure (fun _ ↦ by norm_num) (by norm_num)
+
+/-- The joint law of the squared absolute values of the coordinates of a uniform point of the unit
+sphere of `ℂ ^ n` is Dirichlet with all concentrations equal to one, the uniform law on the
+simplex. In dimension zero both measures are zero. -/
+@[simp]
+theorem map_norm_sq_uniformSphereMeasure :
+    (uniformSphereMeasure (EuclideanSpace ℂ ι)).map
+        (fun u ↦ WithLp.toLp 2 (fun i ↦ ‖u.val i‖ ^ 2)) =
+      dirichletMeasure (fun _ : ι ↦ 1) := by
+  classical
+  -- Pass to real and imaginary parts, and add up the squares of the two over each coordinate.
+  let e : EuclideanSpace ℂ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Σ _ : ι, Fin 2) :=
+    (Pi.orthonormalBasis fun _ : ι ↦ Complex.orthonormalBasisOneI).repr
+  have hsum : (fun _ : ι ↦ (1 : ℝ)) =
+      fun j ↦ ∑ p : (Σ _ : ι, Fin 2) with p.1 = j, 1 / 2 := by
+    ext j
+    rw [Finset.sum_filter, Fintype.sum_sigma]
+    simp
+  rw [hsum, ← map_euclideanFiberSum_dirichletMeasure
+      (fun j ↦ ⟨⟨j, 0⟩, rfl⟩ : Function.Surjective (Sigma.fst : (Σ _ : ι, Fin 2) → ι))
+      (fun _ ↦ by norm_num), ← map_sq_uniformSphereMeasure, ← e.map_uniformSphereMeasure,
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1 with u j
+  have h (p : Σ _ : ι, Fin 2) : e u p = Complex.orthonormalBasisOneI.repr (u.val p.1) p.2 :=
+    Pi.orthonormalBasis_repr _ u.val.ofLp p
+  simp [euclideanFiberSum_apply, Finset.sum_filter, Fintype.sum_sigma, h, Complex.sq_norm,
+    Complex.normSq_apply]
+  ring
 
 /-- The squared norm of a nonempty proper coordinate block of a uniform sphere point has a
 Beta law whose shapes are half the dimensions of the block and its complement. -/
