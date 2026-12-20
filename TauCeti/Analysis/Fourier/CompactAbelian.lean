@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import TauCeti.Topology.Algebra.AddChar
 
 import Mathlib.Analysis.Normed.Module.Dual
