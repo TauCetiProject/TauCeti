@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Hermitian
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum
 
 /-!
 # The equivariant index of a quantization of the cut-off external product
