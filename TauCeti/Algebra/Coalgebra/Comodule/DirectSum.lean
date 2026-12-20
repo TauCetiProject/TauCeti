@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.Algebra.Coalgebra.Comodule.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 
 /-!
 # Direct sums of comodules
@@ -181,6 +181,40 @@ theorem directSum_hom_ext {f g : letI := directSum (R := R) (C := C) M; Hom R C 
     f = g :=
   letI := directSum (R := R) (C := C) M
   Hom.toLinearMap_injective <| DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun m ↦ h i m
+
+/-- The projection of a direct sum of comodules onto one summand. -/
+def directSumComponent (i : ι) :
+    letI := directSum (R := R) (C := C) M
+    Hom R C (⨁ j, M j) (M i) :=
+  directSumDesc M fun j ↦ if h : j = i then h ▸ Hom.id R C (M j) else 0
+
+@[simp]
+theorem directSumComponent_lof_self (i : ι) (m : M i) :
+    letI := directSum (R := R) (C := C) M
+    directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M i m) = m := by
+  let := directSum (R := R) (C := C) M
+  rw [directSumComponent, directSumDesc_lof, dite_eq_left rfl, Hom.id_apply]
+
+@[simp]
+theorem directSumComponent_lof_of_ne {i j : ι} (h : j ≠ i) (m : M j) :
+    letI := directSum (R := R) (C := C) M
+    directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M j m) = 0 := by
+  let := directSum (R := R) (C := C) M
+  rw [directSumComponent, directSumDesc_lof, dite_eq_right h, Hom.zero_apply]
+
+@[simp]
+theorem directSumComponent_toLinearMap (i : ι) :
+    letI := directSum (R := R) (C := C) M
+    (directSumComponent (R := R) (C := C) M i).toLinearMap = DirectSum.component R ι M i := by
+  let := directSum (R := R) (C := C) M
+  refine DirectSum.linearMap_ext R fun j ↦ LinearMap.ext fun m ↦ ?_
+  change directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M j m) =
+    DirectSum.component R ι M i (DirectSum.lof R ι M j m)
+  rw [DirectSum.component.of]
+  by_cases h : j = i
+  · subst j
+    rw [directSumComponent_lof_self, dite_eq_left rfl]
+  · rw [directSumComponent_lof_of_ne M h, dite_eq_right h]
 
 end
 

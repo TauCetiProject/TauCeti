@@ -29,7 +29,6 @@ representation with a good filtration has no higher rational cohomology, as soon
 ## Main results
 
 * `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_directSum`: direct sums.
-* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_exact`: extensions.
 * `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_directed`: directed unions.
 * `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_filtration`: exhaustive filtrations.
 
@@ -84,30 +83,22 @@ private theorem exists_sum_cochainsMap_eq (j : ∀ i, Hom R H (N i) M) (p : ∀ 
       refine ⟨s, fun t ht ↦ ?_⟩
       exact (TensorProduct.sum_tmul t _ x).symm.trans (congrArg (· ⊗ₜ[R] x) (hs t ht))
 
-/-- The projections and inclusions of a direct sum reconstruct each element by a finite sum. -/
-private theorem exists_directSum_projections [DecidableEq ι] :
+/-- The summands reconstruct an element once the finite sum includes its support. -/
+private theorem exists_sum_directSumComponent [DecidableEq ι] :
     letI := directSum (R := R) (C := H) N
-    ∃ p : ∀ i, Hom R H (⨁ i, N i) (N i), ∀ m : ⨁ i, N i,
-      ∃ s : Finset ι, ∀ t, s ⊆ t →
-        ∑ i ∈ t, directSumLof (R := R) (C := H) N i (p i m) = m := by
-  classical
+    ∀ m : ⨁ i, N i, ∃ s : Finset ι, ∀ t, s ⊆ t →
+      ∑ i ∈ t, directSumLof (R := R) (C := H) N i
+        (directSumComponent (R := R) (C := H) N i m) = m := by
   let := directSum (R := R) (C := H) N
-  let p (i : ι) : Hom R H (⨁ i, N i) (N i) := directSumDesc N fun k ↦
-    if hk : k = i then hk ▸ Hom.id R H (N k) else 0
-  refine ⟨p, fun m ↦ ?_⟩
+  intro m
   induction m using DirectSum.induction_on with
   | zero => exact ⟨∅, fun t _ ↦ by simp only [map_zero, Finset.sum_const_zero]⟩
   | of k x =>
     refine ⟨{k}, fun t ht ↦ ?_⟩
-    have hk (i : ι) : p i (DirectSum.lof R ι N k x) =
-        (if hk : k = i then hk ▸ Hom.id R H (N k) else 0 : Hom R H (N k) (N i)) x :=
-      directSumDesc_lof N _ k x
     rw [← DirectSum.lof_eq_of R, Finset.sum_eq_single k]
-    · rw [hk, dite_eq_left rfl, directSumLof_apply]
-      exact congrArg (DirectSum.lof R ι N k) (Hom.id_apply R H (N k) x)
+    · rw [directSumComponent_lof_self, directSumLof_apply]
     · intro i _ hi
-      rw [hk, dite_eq_right hi.symm]
-      rw [Hom.zero_apply, map_zero]
+      rw [directSumComponent_lof_of_ne N hi.symm, map_zero]
     · exact fun hk ↦ absurd (ht (Finset.mem_singleton_self k)) hk
   | add m m' hm hm' =>
     obtain ⟨s, hs⟩ := hm
@@ -123,51 +114,25 @@ theorem isZero_cohomology_succ_directSum [DecidableEq ι] (n : ℕ)
     letI := directSum (R := R) (C := H) N
     Limits.IsZero (cohomology.{u, v, w} R H (⨁ i, N i) (n + 1)) := by
   let := directSum (R := R) (C := H) N
-  obtain ⟨p, hp⟩ := exists_directSum_projections (R := R) (H := H) N
+  let p := directSumComponent (R := R) (C := H) N
+  have hp := exists_sum_directSumComponent (R := R) (H := H) N
   refine (isZero_cohomology_succ_iff n).mpr fun z hz ↦ ?_
   obtain ⟨s, hs⟩ := exists_sum_cochainsMap_eq (directSumLof (R := R) (C := H) N) p hp (n + 1) z
   have hc (i : ι) : ∃ c : hochschildCochains.{u, v, max v w} R H (N i) n,
       hochschildDifferential R H (N i) n c = cochainsMap.{u, v, w} (p i) (n + 1) z := by
     refine (isZero_cohomology_succ_iff n).mp (h i) _ ?_
-    rw [← LinearMap.comp_apply, hochschildDifferential_comp_cochainsMap, LinearMap.comp_apply, hz,
-      map_zero]
+    rw [hochschildDifferential_cochainsMap_apply, hz, map_zero]
   choose c hc using hc
   refine ⟨∑ i ∈ s, cochainsMap.{u, v, w} (directSumLof (R := R) (C := H) N i) n (c i), ?_⟩
   rw [map_sum, ← hs s subset_rfl]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← LinearMap.comp_apply, hochschildDifferential_comp_cochainsMap, LinearMap.comp_apply, hc]
+  rw [hochschildDifferential_cochainsMap_apply, hc]
 
 end DirectSum
 
 section Flat
 
 variable [Semiring H] [Bialgebra R H] [Module.Flat R H]
-
-/-- **An extension of two comodules without cohomology in degree `n + 1` has no cohomology in this
-degree.** The statement is for unbundled morphisms, so that it applies to subcomodules with their
-own additive group structure. -/
-theorem isZero_cohomology_succ_of_exact {M₁ M₂ M₃ : Type (max v w)}
-    [AddCommGroup M₁] [Module R M₁] [Comodule R H M₁] [AddCommGroup M₂] [Module R M₂]
-    [Comodule R H M₂] [AddCommGroup M₃] [Module R M₃] [Comodule R H M₃]
-    {f : Hom R H M₁ M₂} {g : Hom R H M₂ M₃} (hf : Function.Injective f)
-    (hfg : Function.Exact f g) (hg : Function.Surjective g) (n : ℕ)
-    (h₁ : Limits.IsZero (cohomology.{u, v, w} R H M₁ (n + 1)))
-    (h₃ : Limits.IsZero (cohomology.{u, v, w} R H M₃ (n + 1))) :
-    Limits.IsZero (cohomology.{u, v, w} R H M₂ (n + 1)) := by
-  have hdf (k : ℕ) := LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap.{u, v, w} f k)
-  have hdg (k : ℕ) := LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap.{u, v, w} g k)
-  simp only [LinearMap.comp_apply] at hdf hdg
-  refine (isZero_cohomology_succ_iff n).mpr fun z hz ↦ ?_
-  obtain ⟨w₃, hw₃⟩ := (isZero_cohomology_succ_iff n).mp h₃ (cochainsMap.{u, v, w} g (n + 1) z)
-    ((hdg (n + 1) z).trans ((congrArg _ hz).trans (map_zero _)))
-  obtain ⟨w, rfl⟩ := cochainsMap_surjective hg n w₃
-  obtain ⟨x, hx⟩ := (cochainsMap_exact hfg hg (n + 1)
-    (z - hochschildDifferential R H M₂ n w)).mp (by rw [map_sub, ← hdg, hw₃, sub_self])
-  obtain ⟨y, rfl⟩ := (isZero_cohomology_succ_iff n).mp h₁ x (by
-    refine cochainsMap_injective hf (n + 2) ?_
-    rw [← hdf, hx, map_sub, hz, hochschildDifferential_hochschildDifferential, sub_self, map_zero])
-  refine ⟨w + cochainsMap.{u, v, w} f n y, ?_⟩
-  rw [map_add, hdf, hx, add_sub_cancel]
 
 variable {M : Type (max v w)} [AddCommGroup M] [Module R M] [Comodule R H M]
 
@@ -214,11 +179,10 @@ theorem isZero_cohomology_succ_of_directed {ι : Type*} (F : ι → Subcomodule 
   obtain ⟨i, z', rfl⟩ := exists_cochainsMap_subtype_eq F hF hM (n + 1) z
   have hz' : hochschildDifferential.{u, v, max v w} R H (F i) (n + 1) z' = 0 := by
     refine cochainsMap_injective (F i).subtype_injective (n + 2) ?_
-    rw [map_zero, ← hz, ← LinearMap.comp_apply, ← hochschildDifferential_comp_cochainsMap,
-      LinearMap.comp_apply]
+    rw [map_zero, ← hz, hochschildDifferential_cochainsMap_apply]
   obtain ⟨c, rfl⟩ := (isZero_cohomology_succ_iff n).mp (h i) z' hz'
   exact ⟨cochainsMap.{u, v, w} (F i).subtype n c,
-    LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap (F i).subtype n) c⟩
+    hochschildDifferential_cochainsMap_apply (F i).subtype n c⟩
 
 /-- **A comodule with an exhaustive filtration has no cohomology in degree `n + 1` if the graded
 pieces have none.** The filtration is `0 = F 0 ≤ F 1 ≤ ⋯`, and the comodule `Q i` is the quotient
@@ -234,12 +198,9 @@ theorem isZero_cohomology_succ_of_filtration (F : ℕ → Subcomodule R H M) (hF
   induction i with
   | zero =>
     refine (isZero_cohomology_succ_iff n).mpr fun z _ ↦ ⟨0, ?_⟩
-    have hs (k : ℕ) : Subsingleton (hochschildCochains.{u, v, max v w} R H (F 0) k) := by
-      induction k with
-      | zero => exact ⟨fun a b ↦ Subtype.ext ((h0 _ a.property).trans (h0 _ b.property).symm)⟩
-      | succ k ih => exact inferInstanceAs
-          (Subsingleton (hochschildCochains.{u, v, max v w} R H (F 0) k ⊗[R] H))
-    exact (hs (n + 1)).elim _ _
+    have : Subsingleton (F 0) :=
+      ⟨fun a b ↦ Subtype.ext ((h0 _ a.property).trans (h0 _ b.property).symm)⟩
+    exact Subsingleton.elim _ _
   | succ i ih =>
     let f : Hom R H (F i) (F (i + 1)) := Subcomodule.inclusion (hF i.le_succ)
     have hf (m : F i) : (f m : M) = m := Subcomodule.coe_inclusion_apply _ m

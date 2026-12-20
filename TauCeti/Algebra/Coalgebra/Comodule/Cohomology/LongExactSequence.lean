@@ -48,6 +48,7 @@ sequence API follows Mathlib's group-cohomology version,
 
 ## Main results
 
+* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_of_exact`: extensions.
 * `TauCeti.Comodule.Cohomology.cochainsMap_exact`,
   `TauCeti.Comodule.Cohomology.cochainsMap_surjective`,
   `TauCeti.Comodule.Cohomology.cochainsMap_injective`: degreewise exactness of the cochain maps.
@@ -126,9 +127,8 @@ theorem hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential 
     (hx : cochainsMap f (i + 1) x = hochschildDifferential.{u, v, max v w} R H M₂ i y) :
     hochschildDifferential.{u, v, max v w} R H M₁ (i + 1) x = 0 := by
   apply cochainsMap_injective hf (i + 2)
-  have h := LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap f (i + 1)) x
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hx,
-    hochschildDifferential_hochschildDifferential] at h
+  have h := hochschildDifferential_cochainsMap_apply f (i + 1) x
+  rw [hx, hochschildDifferential_hochschildDifferential] at h
   rw [map_zero]
   exact h.symm
 
@@ -141,6 +141,32 @@ theorem cochainsMap_one_eq_hochschildDifferential_zero_iff {f : Hom R H M₁ M�
   rw [hochschildDifferential_zero_apply, cochainsMap_succ, cochainsMap_zero]
 
 end Degreewise
+
+/-- **An extension of two comodules without cohomology in degree `n + 1` has no cohomology in this
+degree.** The statement is for unbundled morphisms, so that it applies to subcomodules with their
+own additive group structure. -/
+theorem isZero_cohomology_succ_of_exact [Module.Flat R H] {M₁ M₂ M₃ : Type (max v w)}
+    [AddCommGroup M₁] [Module R M₁] [Comodule R H M₁] [AddCommGroup M₂] [Module R M₂]
+    [Comodule R H M₂] [AddCommGroup M₃] [Module R M₃] [Comodule R H M₃]
+    {f : Hom R H M₁ M₂} {g : Hom R H M₂ M₃} (hf : Function.Injective f)
+    (hfg : Function.Exact f g) (hg : Function.Surjective g) (n : ℕ)
+    (h₁ : Limits.IsZero (cohomology.{u, v, w} R H M₁ (n + 1)))
+    (h₃ : Limits.IsZero (cohomology.{u, v, w} R H M₃ (n + 1))) :
+    Limits.IsZero (cohomology.{u, v, w} R H M₂ (n + 1)) := by
+  refine (isZero_cohomology_succ_iff n).mpr fun z hz ↦ ?_
+  obtain ⟨w₃, hw₃⟩ := (isZero_cohomology_succ_iff n).mp h₃ (cochainsMap.{u, v, w} g (n + 1) z)
+    ((hochschildDifferential_cochainsMap_apply g (n + 1) z).trans
+      ((congrArg _ hz).trans (map_zero _)))
+  obtain ⟨w, rfl⟩ := cochainsMap_surjective hg n w₃
+  obtain ⟨x, hx⟩ := (cochainsMap_exact hfg hg (n + 1)
+    (z - hochschildDifferential R H M₂ n w)).mp (by
+      rw [map_sub, ← hochschildDifferential_cochainsMap_apply, hw₃, sub_self])
+  obtain ⟨y, rfl⟩ := (isZero_cohomology_succ_iff n).mp h₁ x (by
+    refine cochainsMap_injective hf (n + 2) ?_
+    rw [← hochschildDifferential_cochainsMap_apply, hx, map_sub, hz,
+      hochschildDifferential_hochschildDifferential, sub_self, map_zero])
+  refine ⟨w + cochainsMap.{u, v, w} f n y, ?_⟩
+  rw [map_add, hochschildDifferential_cochainsMap_apply, hx, add_sub_cancel]
 
 /-! ### The Hochschild complex as a functor on comodules -/
 
