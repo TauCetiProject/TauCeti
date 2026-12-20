@@ -995,14 +995,14 @@ public theorem reindex_fromBlocks_submatrix_finAddFlip_finAddFlip {R : Type*} {m
 
 section BlockDiagonal
 
-variable {κ R : Type*} [Fintype κ] [DecidableEq κ] {r s t : κ → Type*}
+variable {κ R m l : Type*} [Fintype κ] [DecidableEq κ] {r s t : κ → Type*}
   [∀ i, Fintype (r i)] [NonUnitalNonAssocSemiring R]
 
 /-- Right multiplication by a block diagonal matrix acts on each block column. -/
-public theorem submatrix_mul_blockDiagonal' (X : Matrix (Σ i, s i) (Σ i, r i) R)
-    (D : ∀ i, Matrix (r i) (t i) R) (i j : κ) :
-    (X * blockDiagonal' D).submatrix (Sigma.mk i) (Sigma.mk j) =
-      X.submatrix (Sigma.mk i) (Sigma.mk j) * D j := by
+public theorem submatrix_mul_blockDiagonal' (X : Matrix m (Σ i, r i) R)
+    (D : ∀ i, Matrix (r i) (t i) R) (f : l → m) (j : κ) :
+    (X * blockDiagonal' D).submatrix f (Sigma.mk j) =
+      X.submatrix f (Sigma.mk j) * D j := by
   ext a b
   rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
     Finset.sum_eq_single_of_mem j (Finset.mem_univ _)
@@ -1011,9 +1011,9 @@ public theorem submatrix_mul_blockDiagonal' (X : Matrix (Σ i, s i) (Σ i, r i) 
 
 /-- Left multiplication by a block diagonal matrix acts on each block row. -/
 public theorem submatrix_blockDiagonal'_mul (D : ∀ i, Matrix (s i) (r i) R)
-    (X : Matrix (Σ i, r i) (Σ i, t i) R) (i j : κ) :
-    (blockDiagonal' D * X).submatrix (Sigma.mk i) (Sigma.mk j) =
-      D i * X.submatrix (Sigma.mk i) (Sigma.mk j) := by
+    (X : Matrix (Σ i, r i) m R) (i : κ) (g : l → m) :
+    (blockDiagonal' D * X).submatrix (Sigma.mk i) g =
+      D i * X.submatrix (Sigma.mk i) g := by
   ext a b
   rw [submatrix_apply, Matrix.mul_apply, Fintype.sum_sigma,
     Finset.sum_eq_single_of_mem i (Finset.mem_univ _)
