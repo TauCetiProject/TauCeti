@@ -66,10 +66,11 @@ behaviour as the polynomials `H(I; C + t • D)` from which W00 §8.2.2 reads of
 multidegree `𝓗(I; D)`.
 
 This polynomial is unique, and is named `TauCeti.MvPolynomial.multiWeightHilbertPolynomial`
-(`0` by convention when it does not exist). Comparing leading terms in the exact-sequence bound
-gives the upper bound for the intersection with a hypersurface. Let `P` have multidegree at most
-`c • D` and be a nonzerodivisor modulo `I`, and let `f` and `g` be the Hilbert–Samuel polynomials of
-`I` and `I + (P)` along `t • D`. Taking `T = n • D` in the exact-sequence bound gives
+(`0` by convention when it does not exist). The comparisons of leading terms in the exact-sequence
+bound below are the leading-term step of W00, Lemma 5.4; the bound for the intersection with a
+hypersurface itself is not obtained here. Let `P` have multidegree at most `c • D` and be a
+nonzerodivisor modulo `I`, and let `f` and `g` be the Hilbert–Samuel polynomials of `I` and
+`I + (P)` along `t • D`. Taking `T = n • D` in the exact-sequence bound gives
 `g(n + c) + f(n) ≤ f(n + c)` for all large `n`, so `g` is eventually at most a forward difference of
 `f`. Hence, if `f` has degree at most `r + 1`, then `g` has degree at most `r`, and
 `r! g_r ≤ c (r + 1)! f_{r+1}`. In particular `g = 0` or `deg g < deg f`: cutting by a
@@ -428,10 +429,11 @@ of `I + (P)` satisfies
 
 `r! g_r ≤ c (r + 1)! f_{r+1}`.
 
-When `f` has degree `r + 1`, the left side is the normalized leading coefficient `r! g_r` of `g`,
-since `g` has degree at most `r`
-(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le`), and the
-right side is `c` times the normalized leading coefficient `(r + 1)! f_{r+1}` of `f`. This is the
+Since `g` has degree at most `r`
+(`TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le`), the left
+side is `r!` times the coefficient of `t^r` in `g`, which is its normalized leading coefficient
+when `deg g = r` and `0` otherwise. When `f` has degree `r + 1`, the right side is `c` times the
+normalized leading coefficient `(r + 1)! f_{r+1}` of `f`. This is the
 comparison of leading terms used in W00 (proof of Lemma 5.4), for `c = 1`. -/
 theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le
     (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
