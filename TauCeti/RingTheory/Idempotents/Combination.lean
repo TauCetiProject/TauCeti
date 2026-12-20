@@ -20,18 +20,17 @@ powers of such a combination are computed coefficientwise. This is how powers ar
 element with a known decomposition along idempotents, such as a locally constant function on a
 disconnected spectrum.
 
-In an algebra `A` over a commutative semiring `R`, a complete orthogonal family `e` maps the
-algebra of `R`-valued functions on its index type into `A`: the map `f ↦ ∑ i, f i • e i` is a
-unital algebra homomorphism
-(`CompleteOrthogonalIdempotents.linearCombinationAlgHom`). Conversely, every `R`-algebra map out of
-`ι → R` arises in this way from its values on the standard basis vectors, so such maps are the same
-as complete orthogonal families of idempotents
+In an algebra `A` over a commutative semiring `R`, a complete orthogonal family `e` maps the algebra
+of `R`-valued functions on its index type into `A`: the map `f ↦ ∑ i, f i • e i` is a unital algebra
+homomorphism (`CompleteOrthogonalIdempotents.linearCombinationAlgHom`). For an operator with a
+finite spectral decomposition `T = ∑ i, c i • e i` this is the functional calculus on its finitely
+many spectral values, and it computes polynomials in `T` coefficientwise. Conversely, every
+`R`-algebra map out of `ι → R` arises in this way from its values on the standard basis vectors, so
+such maps are the same as complete orthogonal families of idempotents
 (`TauCeti.algHomPiEquivCompleteOrthogonalIdempotents`). For example, a point of a finite constant
-group scheme over an algebra `A` is such a family of `A`. For an operator with a finite spectral
-decomposition `T = ∑ i, c i • e i` this is the functional calculus on its finitely many spectral
-values, and it computes polynomials in `T` coefficientwise. Grouping the members of the family
-along the fibres of a map, or multiplying two commuting families pairwise, again gives complete
-orthogonal families; the latter puts two commuting decompositions over a common refinement.
+group scheme over an algebra `A` is such a family of `A`. Grouping the members of the family along
+the fibres of a map, or multiplying two commuting families pairwise, again gives complete orthogonal
+families; the latter puts two commuting decompositions over a common refinement.
 
 ## Main results
 
@@ -230,14 +229,12 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
   toFun f := ⟨fun i => f (Pi.single i 1),
     (CompleteOrthogonalIdempotents.single fun _ : ι => R).map f.toRingHom⟩
   invFun e := e.property.linearCombinationAlgHom
-  left_inv f := by
-    refine AlgHom.ext fun a => ?_
+  left_inv f := AlgHom.ext fun a => by
     rw [linearCombinationAlgHom_apply]
-    conv_rhs => rw [← Finset.univ_sum_single a, map_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have h : (Pi.single i (a i) : ι → R) = a i • Pi.single i 1 := by
-      rw [← Pi.single_smul', smul_eq_mul, mul_one]
-    rw [h, map_smul]
+    have h (i : ι) : a i • f (Pi.single i 1) = f (Pi.single i (a i)) := by
+      rw [← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
+    exact (Finset.sum_congr rfl fun i _ => h i).trans
+      ((map_sum f _ _).symm.trans (congrArg f (Finset.univ_sum_single a)))
   right_inv e := by
     refine Subtype.ext (funext fun i => ?_)
     simp [linearCombinationAlgHom_apply, Pi.single_apply]
@@ -245,7 +242,7 @@ noncomputable def _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents :
 /-- The idempotent of `algHomPiEquivCompleteOrthogonalIdempotents` at `i` is the image of
 `Pi.single i 1`. -/
 @[simp]
-theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
+theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_apply_coe [DecidableEq ι]
     (f : (ι → R) →ₐ[R] A) (i : ι) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val i = f (Pi.single i 1) :=
   (rfl)
@@ -260,7 +257,7 @@ theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_symm_apply [De
 
 /-- Naturality of `algHomPiEquivCompleteOrthogonalIdempotents`: composing with an algebra map
 `g : A →ₐ[R] B` applies `g` to each idempotent. -/
-theorem _root_.AlgHom.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
+theorem _root_.TauCeti.algHomPiEquivCompleteOrthogonalIdempotents_comp_coe [DecidableEq ι]
     {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
     (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι B (g.comp f)).val =
       g ∘ (TauCeti.algHomPiEquivCompleteOrthogonalIdempotents R ι A f).val :=
