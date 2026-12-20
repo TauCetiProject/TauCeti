@@ -23,10 +23,11 @@ a Noetherian domain of dimension at most one. This transports the algebraic comp
 `LinearMap.length_quotient_range_exteriorPower_top` along the stalk descriptions of cokernels and
 exterior powers. This works at singular points as well as regular ones.
 
-For a monomorphism on a scheme of dimension at most one over a field whose local rings are
-domains and whose cokernel has finite support, the two cokernels have the same Euler
-characteristic. This is the local-to-global comparison used to identify the degree of a vector
-bundle with that of its determinant.
+For a monomorphism between vector bundles of the same constant rank on a scheme locally of
+finite type over a field, of dimension at most one, whose local rings are domains and whose
+cokernel has finite support, the two cokernels have the same Euler characteristic. This is the
+local-to-global comparison used to identify the degree of a vector bundle with that of its
+determinant.
 
 ## References
 
