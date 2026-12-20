@@ -25,8 +25,9 @@ The function `PeriodPair.weilPairingFunction` constructed from Weierstrass sigma
 a rational function of divisor `[N]^*(P(l / N)) - [N]^*(O)`. The comparison of places with
 analytic orders identifies the divisor even when the two fibres coincide. The comparison
 of translations then computes `TauCeti.Isogeny.algebraMap_weilPairing` in the field of
-meromorphic functions on the torus. The same comparison applied to the theta product
-gives an independent calibration without quasi-periods.
+meromorphic functions on the torus. For the theta product,
+`UpperHalfPlane.exists_torsionTheta_functionField` constructs a rational lift with the Weil
+pairing divisor and shows that its translation quotients give the determinant character.
 
 ## References
 
