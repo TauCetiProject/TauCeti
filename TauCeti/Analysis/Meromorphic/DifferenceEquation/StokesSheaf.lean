@@ -316,6 +316,31 @@ structure StokesGauge (q : ℂˣ) (μ : ι → ℤ) (A B : ℂ → Matrix ι ι 
   /-- The gauge intertwines the model and the target. -/
   intertwines : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), val ((q : ℂ) * z) * B z = A z * val z
 
+attribute [simp] StokesGauge.outside StokesSection.outside
+
+namespace StokesGauge
+
+variable {c : ℂˣ} {F : ℂ → Matrix ι ι ℂ}
+  (hF : HasSlopePoleBound q μ c F)
+  (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z)
+
+open scoped Classical in
+/-- Normalize a local intertwiner by extending it by the identity off its direction open. -/
+def ofLocal (hF : HasSlopePoleBound q μ c F)
+    (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), F ((q : ℂ) * z) * B z = A z * F z) :
+    StokesGauge q μ A B c where
+  val z := if z ∈ admissibleDomain (q : ℂ) (c : ℂ) then F z else 1
+  outside _ hz := ite_eq_right hz
+  bound := hF.congr fun _ hz ↦ (ite_eq_left hz).symm
+  intertwines z hz := by
+    rw [ite_eq_left hz, ite_eq_left ((mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz)]
+    exact h z hz
+
+@[simp] theorem val_ofLocal (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
+    (ofLocal hF h).val z = F z := ite_eq_left hz
+
+end StokesGauge
+
 @[ext] theorem StokesGauge.ext {c : ℂˣ} {S T : StokesGauge q μ A B c}
     (h : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ), S.val z = T.val z) : S = T := by
   have he : S.val = T.val := funext fun z ↦ by
