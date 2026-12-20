@@ -298,7 +298,7 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of
   have hρ₁t (i : ι) : tsupport (ρ₁ i) ⊆ (t i).baseSet := (hρ₁s i).trans (hE i)
   have hsupp (i : ι) {χ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} :
       (e i).symm '' tsupport χ ⊆ (t i).baseSet :=
-    (image_mono χ.tsupport_subset).trans ((e i).symm_image_target_eq_source.subset.trans (hE i))
+    ((e i).symm_image_tsupport_subset_source χ).trans (hE i)
   -- The chart quantization `Op(c)` describing `A^{-σ}`, and its remainders gaining every order.
   obtain ⟨c', hc', -, -, H⟩ := exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub
     hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hPe hm.le ρ₁ ρ₁ hρ₁t hρ₁t
@@ -361,61 +361,6 @@ end IsSectionClassicalElliptic
 
 /-! ### Positive principal symbols -/
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [Fintype ι] in
-include hE hψψ₁ hψ₁θ in
-/-- **The chart symbols of an operator with a positive principal symbol are expansions.** If the
-principal symbol of `P` is Hermitian and positive definite at every nonzero covector, then in each
-chart `eᵢ` and frame `tᵢ` the symbol `aᵢ` of the compression of `P` by `θᵢ` is, over the support of
-`ψᵢ` and for every `K ≥ 1`, `pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2` plus a symbol of order `d - K`, with `pᵢ`
-parameter-elliptic on the open left half-plane of reciprocal parameters and `pᵢ`, `bᵢₗ` homogeneous
-above the radius `2`. These are the expansions of
-`TauCeti.exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub`; the symmetry and
-positivity are read in the real parts of the fibre inner products
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`). -/
-private theorem exists_expansion_of_re_inner_pos
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
-    (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
-      ⟪sectionClassicalPrincipalSymbol d P x ξ v, w⟫_ℂ =
-        ⟪v, sectionClassicalPrincipalSymbol d P x ξ w⟫_ℂ)
-    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℂ) :
-    ∃ (a p : ι → Symbol n V V d) (b : ι → (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))),
-      (∀ i (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
-        quantizeSchwartzValue (a i).coefficient u y = θ i y • (t i).continuousLinearMapAt ℂ
-          ((e i).symm y) (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y))) ∧
-      (∀ i, (p i).IsParameterElliptic
-        (⟨{r : ℂ | r.re < 0}, isOpen_lt Complex.continuous_re continuous_const⟩ : Opens ℂ)) ∧
-      (∀ i, (p i).IsHomogeneousAbove d 2) ∧
-      (∀ i l, (b i l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
-      ∀ K : ℕ, K ≠ 0 → ∃ q : ι → Symbol n V V (d - K), ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ,
-        (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
-          (q i).coefficient (y, ξ) = (a i).coefficient (y, ξ) := by
-  let _ : ∀ x, InnerProductSpace ℝ (E x) := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  -- The fibre norms vary continuously, hence so do the real parts of the inner products.
-  have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
-  -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
-  -- positivity of the principal symbol are read in them.
-  have hI x (u w : E x) := real_inner_smul_smul_of_norm_eq_one Complex.norm_I u w
-  have hsym' x ξ := LinearMap.IsSymmetric.restrictScalars (hsym x ξ)
-  have hpos' x ξ (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
-      0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
-    rw [real_inner_eq_re_inner ℂ]
-    exact hpos x ξ hξ v hv
-  choose a ha using fun i ↦
-    exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i) (hE i) hP (t i) (hE i)
-      (θ i) (θ i)
-  choose p hpd hp _ b hbd _ hq using fun i ↦
-    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection hI hP
-      (he i) (hE i) (hψψ₁ i) (hψ₁θ i) (fun y _ ξ ↦ hsym' _ ξ) (fun y _ ξ hξ ↦ hpos' _ ξ hξ) (ha i)
-  -- The open left half-plane lies in the sector `Re r ≤ 0 · ‖r‖`.
-  refine ⟨fun i ↦ (a i).toSymbol, p, b, ha, fun i ↦ hp i (c := 0) zero_lt_one fun r hr ↦ ?_, hpd,
-    hbd, fun K hK ↦ ?_⟩
-  · rw [zero_mul]
-    exact (Opens.mem_mk.1 hr).le
-  · choose q _ hapq using fun i ↦ hq i K hK
-    exact ⟨q, fun i y hy ξ ↦ ((hapq i).self_of_nhdsSet y hy ξ).symm⟩
-
 include hE hφ in
 /-- The fractional negative powers `A^{-σ}`, `0 < σ < 1`, of an operator on a bundle with a
 Hermitian, positive definite principal symbol are classical pseudodifferential operators of order
@@ -453,15 +398,34 @@ private theorem exists_mem_negPow_of_re_inner_pos_of_lt_one
     (ψ₁ i).tsupport_subset
   have hψ₁θ' (i : ι) : ∀ y ∈ tsupport (ψ₁ i), θ i y = 1 := fun y hy ↦
     (hψ₁θ i).self_of_nhdsSet y hy
+  let _ : ∀ x, InnerProductSpace ℝ (E x) := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+  -- The fibre norms vary continuously, hence so do the real parts of the inner products.
+  have : IsContinuousRiemannianBundle V E := ContinuousFiberNorm.isContinuousRiemannianBundle
+  -- The real parts of the Hermitian inner products are invariant under `i`, and the symmetry and
+  -- positivity of the principal symbol are read in them.
+  have hI x (u w : E x) := real_inner_smul_smul_of_norm_eq_one Complex.norm_I u w
+  have hpos' x ξ (hξ : ξ ≠ 0) (v : E x) (hv : v ≠ 0) :
+      0 < ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℝ := by
+    rw [real_inner_eq_re_inner ℂ]
+    exact hpos x ξ hξ v hv
   -- The chart symbols expand around positive models, parameter-elliptic on the open left
-  -- half-plane, which contains the open negative real axis.
-  obtain ⟨a, p, b, ha, hp, hpd, hbd, hpa⟩ :=
-    exists_expansion_of_re_inner_pos he hE hψψ₁ hψ₁θ' hP hsym hpos
+  -- half-plane, which lies in the sector `Re r ≤ 0 · ‖r‖` and contains the open negative real
+  -- axis.
+  obtain ⟨p, hp, b, hdat, -⟩ :=
+    exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos hI hP
+      (fun x ξ ↦ LinearMap.IsSymmetric.restrictScalars (hsym x ξ)) hpos' hc Φ s₀ ρ₀ hρ₀ b₀ hΦ hρΦ
+      he hE hφ hφψ hψψ₁ hψ₁θ' zero_lt_one
+      (R := ⟨{r : ℂ | r.re < 0}, isOpen_lt Complex.continuous_re continuous_const⟩)
+      (fun r hr ↦ by simpa using (Opens.mem_mk.1 hr).le)
+  choose hpd hbd a ha _ _ hq using hdat
   -- A positive definite principal symbol is invertible at nonzero covectors.
   have hPe := isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos
-  exact hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one
-    hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ' ha (fun _ τ hτ ↦ Opens.mem_mk.2 (by simpa using hτ)) hp
-    hpd hbd hpa hP hm hA h hApos hker hσ hσ1
+  refine hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one
+    hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ' (a := fun i ↦ (a i).toSymbol) ha
+    (fun _ τ hτ ↦ Opens.mem_mk.2 (by simpa using hτ)) hp hpd hbd (fun K hK ↦ ?_) hP hm hA h
+    hApos hker hσ hσ1
+  choose q _ hapq using fun i ↦ hq i K hK
+  exact ⟨q, fun i y hy ξ ↦ ((hapq i).self_of_nhdsSet y hy ξ).symm⟩
 
 include hE hφ in
 /-- **The negative powers of an operator on a bundle with a positive principal symbol are
