@@ -5,22 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Semigroups.CauchyProblem.InverseEvolution
 public import TauCeti.Analysis.Semigroups.Multiplication.Lp.Derivatives
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
 import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Smoothing for equations with a compact positive inverse
 
 A continuous pivot-space curve solving `T x' + x = 0` at positive times, for a symmetric
 positive semidefinite compact operator `T`, has positive-time derivatives bounded by
-`n! t⁻ⁿ ‖x(0)‖`. The evolution acts on the coefficients in a Hilbert eigenbasis by the
-multiplication semigroup with multiplier `1 / μ`, where `μ` is the eigenvalue of `T`.
-The initial datum of such a curve has zero coefficients in the kernel of `T`.
+`n! t⁻ⁿ ‖x(0)‖`. The compact spectral theorem supplies a Hilbert eigenbasis of `T`, in which
+the evolution acts on the coefficients by the multiplication semigroup with multiplier `1 / μ`,
+where `μ` is the eigenvalue of `T` (`HilbertBasis.repr_eq_ofLpMultiplication`).
 
 ## References
 
@@ -33,27 +31,6 @@ public section
 open Filter Module.End Set TauCeti TauCeti.Semigroups
 open scoped InnerProductSpace NNReal Topology
 
-namespace HilbertBasis
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-  {T : H →L[ℝ] H} {x : ℝ → H}
-
-/-- If `T` is diagonal in the supplied Hilbert basis, each coefficient of a solution of
-`T x' + x = 0` satisfies the scalar equation with the corresponding eigenvalue. -/
-theorem repr_apply_deriv_add_eq_zero {ι : Type*} (b : HilbertBasis ι ℝ H) {μ : ι → ℝ}
-    (hb : ∀ i, T (b i) = μ i • b i)
-    (hx : ∀ s > 0, DifferentiableAt ℝ x s)
-    (he : ∀ s > 0, T (deriv x s) + x s = 0) (i : ι) :
-    ∀ s > 0, μ i * deriv (fun r ↦ b.repr (x r) i) s + b.repr (x s) i = 0 := by
-  intro s hs
-  have hd := ((innerSL ℝ (b i)).hasFDerivAt.comp_hasDerivAt s (hx s hs).hasDerivAt).deriv
-  simp only [Function.comp_def, innerSL_apply_apply] at hd
-  simp only [HilbertBasis.repr_apply_apply, hd]
-  have h := congrArg (fun z ↦ ⟪b i, z⟫_ℝ) (he s hs)
-  simpa only [inner_add_right, inner_zero_right, b.inner_apply_of_apply_eq_smul hb] using h
-
-end HilbertBasis
-
 namespace ContinuousLinearMap
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -61,8 +38,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- The coefficients of a continuous curve on nonnegative times satisfying `T x' + x = 0`
 at positive times evolve by the ℓ² multiplication semigroup in a Hilbert eigenbasis of a
-symmetric positive semidefinite compact `T`. -/
-theorem exists_hilbertBasis_eq_multiplication_of_apply_deriv_add_eq_zero [CompleteSpace H]
+symmetric positive semidefinite compact `T`. For a prescribed eigenbasis, use
+`HilbertBasis.repr_eq_ofLpMultiplication`. -/
+theorem exists_hilbertBasis_repr_eq_ofLpMultiplication [CompleteSpace H]
     (hTc : IsCompactOperator T) (hT : T.IsPositive) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0) :
     ∃ (s : Set H) (b : HilbertBasis s ℝ H) (m : s → ℝ≥0),
@@ -70,24 +48,13 @@ theorem exists_hilbertBasis_eq_multiplication_of_apply_deriv_add_eq_zero [Comple
       ∀ t > 0, b.repr (x t) = (ContractionSemigroup.ofLpMultiplication
         (p := 2) (by norm_num) m).toStronglyContinuousSemigroup.realOperator t (b.repr (x 0)) := by
   obtain ⟨s, b, μ, hb, hev⟩ := T.exists_hilbertBasis_forall_hasEigenvector hTc hT.isSymmetric
-  have hTμ (i : s) : T (b i) = μ i • b i := by
-    have hi := mem_eigenspace_iff.mp (hev i).1
-    simpa only [hb, ContinuousLinearMap.coe_coe] using hi
   have hμ (i : s) : 0 ≤ μ i :=
     eigenvalue_nonneg_of_nonneg (hasEigenvalue_of_hasEigenvector (hev i)) hT.re_inner_nonneg_right
   let m : s → ℝ≥0 := fun i ↦ NNReal.mk (μ i)⁻¹ (inv_nonneg.mpr (hμ i))
-  refine ⟨s, b, m, fun i ↦ ?_, fun t ht ↦ ?_⟩
-  · simpa only [m, NNReal.coe_mk, inv_inv] using hTμ i
-  · ext i
-    rw [ContractionSemigroup.ofLpMultiplication_realOperator_apply (by norm_num) m ht.le]
-    have hd (r : ℝ) (hr : 0 < r) : DifferentiableAt ℝ (fun a ↦ b.repr (x a) i) r := by
-      simpa only [HilbertBasis.repr_apply_apply, Function.comp_def, innerSL_apply_apply] using
-        ((innerSL ℝ (b i)).differentiableAt.comp r (hx r hr))
-    have hco : ContinuousOn (fun a ↦ b.repr (x a) i) (Ici 0) := by
-      simpa only [HilbertBasis.repr_apply_apply, Function.comp_def, innerSL_apply_apply] using
-        (innerSL ℝ (b i)).continuous.comp_continuousOn hc
-    simpa only [m, NNReal.coe_mk, smul_eq_mul] using eq_exp_smul_of_smul_deriv_add_eq_zero hco hd ht
-      (by simpa only [smul_eq_mul] using b.repr_apply_deriv_add_eq_zero hTμ hx he i)
+  have hTm (i : s) : T (b i) = ((m i : ℝ)⁻¹) • b i := by
+    have hi := mem_eigenspace_iff.mp (hev i).1
+    simpa only [m, NNReal.coe_mk, inv_inv, hb, ContinuousLinearMap.coe_coe] using hi
+  exact ⟨s, b, m, hTm, fun t ht ↦ b.repr_eq_ofLpMultiplication m hTm hc hx he ht⟩
 
 /-- Positive-time smoothing for a continuous curve on nonnegative times solving
 `T x' + x = 0` with symmetric positive semidefinite compact `T`. At every positive time
@@ -99,8 +66,7 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
     (n : ℕ) {t : ℝ} (ht : 0 < t) :
     DifferentiableAt ℝ (iteratedDeriv n x) t ∧
       ‖iteratedDeriv n x t‖ ≤ n.factorial / t ^ n * ‖x 0‖ := by
-  obtain ⟨s, b, m, -, h⟩ := exists_hilbertBasis_eq_multiplication_of_apply_deriv_add_eq_zero
-    hTc hT hc hx he
+  obtain ⟨s, b, m, -, h⟩ := exists_hilbertBasis_repr_eq_ofLpMultiplication hTc hT hc hx he
   have hp : (2 : ENNReal) ≠ ⊤ := by norm_num
   let M := (ContractionSemigroup.ofLpMultiplication hp m).toStronglyContinuousSemigroup
   let f := fun r ↦ M.realOperator r (b.repr (x 0))
@@ -117,8 +83,7 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
     rw [← h r hr, LinearIsometryEquiv.symm_apply_apply]
   have htransfer : EqOn (iteratedDeriv n x) (L ∘ iteratedDeriv n f) (Ioi 0) := by
     intro r hr
-    have heq := horbit.eventuallyEq_of_mem (isOpen_Ioi.mem_nhds hr)
-    rw [(heq.iteratedDeriv n).eq_of_nhds]
+    rw [horbit.iteratedDeriv_of_isOpen isOpen_Ioi n hr]
     simp only [Function.comp_apply, iteratedDeriv_eq_iteratedFDeriv, L.iteratedFDeriv_comp_left,
       ContinuousLinearMap.compContinuousMultilinearMap_coe, ContinuousLinearEquiv.coe_coe]
   have hc' := (hderiv ht).congr_of_eventuallyEq
@@ -128,25 +93,5 @@ theorem differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero [C
   simpa only [L, f, M, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using
     ContractionSemigroup.norm_ofLpMultiplication_iteratedDeriv_le hp m (b.repr (x 0)) n ht
-
-/-- A continuous solution of `T x' + x = 0` for an accretive operator `T`, that is
-`0 ≤ ⟪T z, z⟫` for all `z`, is bounded in norm at nonnegative times by its initial norm. -/
-theorem norm_le_of_apply_deriv_add_eq_zero
-    (hT : ∀ z, 0 ≤ ⟪T z, z⟫_ℝ) (hc : ContinuousOn x (Ici 0))
-    (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)
-    {t : ℝ} (ht : 0 ≤ t) : ‖x t‖ ≤ ‖x 0‖ := by
-  have hanti : AntitoneOn (fun s ↦ ‖x s‖ ^ 2) (Ici 0) := by
-    apply antitoneOn_of_deriv_nonpos (convex_Ici _)
-      (by simpa only [Pi.pow_def] using hc.norm.pow 2)
-    · intro s hs
-      rw [interior_Ici] at hs
-      exact ((hx s hs).hasDerivAt.norm_sq.differentiableAt).differentiableWithinAt
-    · intro s hs
-      rw [interior_Ici] at hs
-      rw [(hx s hs).hasDerivAt.norm_sq.deriv, eq_neg_of_add_eq_zero_right (he s hs),
-        inner_neg_left]
-      exact mul_nonpos_of_nonneg_of_nonpos (by norm_num)
-        (neg_nonpos.mpr (hT _))
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (hanti le_rfl ht ht)
 
 end ContinuousLinearMap

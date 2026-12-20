@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.SolutionMap
+public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
 public import TauCeti.NumericalAnalysis.Parabolic.RitzError
-import TauCeti.Analysis.PDE.DirichletProblem.Poincare
-import TauCeti.Analysis.Sobolev.RellichKondrachov
 
 /-!
 # Elliptic inverse approximation for the heat equation
 
-On a bounded open set of positive dimension, the Dirichlet form and the value inclusion
-form a compact form pair. Write `T` for the inverse of the weak Dirichlet Laplacian on
-`L²(Ω)` and `Tₕ` for the operator obtained by solving the Dirichlet problem on a trial
-subspace of `H¹₀(Ω)` and taking its value. Under adjoint `H²` regularity and approximation
-order two, `‖Tₕ - T‖ ≤ K h²` for `0 < h < 1`. This operator norm controls the forcing in
-the semidiscrete heat error equation.
+On a bounded open set, the Dirichlet form and the value inclusion form the compact form pair
+`TauCeti.dirichletLaplacianFormPair`. Given a variational solution map `U` of this pair on
+`H¹₀(Ω)` and a solution map `Uₕ` on a trial subspace, write `T` and `Tₕ` for their compositions
+with the value map into `L²(Ω)`; `T` is the inverse of the weak Dirichlet Laplacian. Under adjoint
+`H²` regularity and approximation order two, `‖Tₕ - T‖ ≤ K h²` for `0 < h < 1`. The bound is
+stated for given solution maps; on a closed trial subspace, in particular a finite-dimensional
+one, a coercive form supplies one (`TauCeti.CompactFormPair.existsUnique_isSolutionMap`). This
+operator norm controls the forcing in the semidiscrete heat error equation.
 
 ## References
 
@@ -39,51 +39,11 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 
 variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
-/-- The Dirichlet form of the Laplacian is coercive on a bounded open set of positive dimension. -/
-theorem isCoercive_dirichletFormH1L0 [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    IsCoercive (dirichletFormH1L0 Ω) := by
-  cases d with
-  | zero => exact (NeZero.ne 0 rfl).elim
-  | succ n =>
-    obtain ⟨_, h⟩ := exists_isCoercive_laplacian_of_isBounded hΩ
-    rwa [dirichletFormH1L0_def]
-
-/-- The compact form pair of the Dirichlet Laplacian on a bounded open set in positive dimension,
-with form domain `H¹₀(Ω)` and pivot `L²(Ω)`. -/
-noncomputable def dirichletLaplacianFormPair [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    CompactFormPair ℝ (W1p0 volume Ω 2)
-      (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) where
-  inclusion := W1p0.valueL
-  injective := W1p0.valueL_injective
-  denseRange := W1p0.denseRange_valueL_two
-  isCompactOperator := W1p0.isCompactOperator_valueL (by simp) hΩ
-  form := dirichletFormH1L0 Ω
-  hermitian u v := by simpa only [star_trivial] using dirichletFormH1L0_comm u v
-  exists_shifted_coercive := by
-    obtain ⟨α, hα, h⟩ := isCoercive_dirichletFormH1L0 hΩ
-    refine ⟨α, hα, 0, fun u ↦ ?_⟩
-    simpa only [RCLike.re_to_real, zero_mul, add_zero, pow_two, mul_assoc] using h u
-
-/-- The inclusion of the Dirichlet Laplacian form pair sends a Sobolev jet to its value. -/
-@[simp]
-theorem dirichletLaplacianFormPair_inclusion [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    (dirichletLaplacianFormPair hΩ).inclusion = W1p0.valueL :=
-  (rfl)
-
-/-- The form of the Dirichlet Laplacian form pair is the Dirichlet form. -/
-@[simp]
-theorem dirichletLaplacianFormPair_form [NeZero d]
-    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
-    (dirichletLaplacianFormPair hΩ).form = dirichletFormH1L0 Ω :=
-  (rfl)
-
-/-- Under adjoint `H²` regularity and approximation order two, the weak Dirichlet inverse
-and the Galerkin inverses on the trial spaces differ by at most `K h²` in the `L²` operator norm
-for `0 < h < 1`. Here `Ω` is bounded and the ambient dimension is positive. -/
-theorem exists_norm_sub_ellipticInverse_le [NeZero d]
+/-- Under adjoint `H²` regularity and approximation order two, the value compositions of any
+variational solution maps `U` on `H¹₀(Ω)` and `Uₕ` on the trial space `S h` differ by at most
+`K h²` in the `L²` operator norm for `0 < h < 1`. Here `Ω` is bounded; the solution maps are
+hypotheses, and exist for instance on closed trial spaces when the form is coercive. -/
+theorem exists_norm_sub_ellipticInverse_le
     (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) {C Creg : ℝ}
     (hreg : HasAdjointH2Regularity volume Ω (fun _ ↦ (1 : Matrix (Fin d) (Fin d) ℝ)) Creg)
     {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω 2 C S) :

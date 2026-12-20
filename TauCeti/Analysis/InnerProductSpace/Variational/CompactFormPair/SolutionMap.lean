@@ -149,6 +149,8 @@ theorem IsSolutionMap.unique {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
   ext f
   exact h₂.eq_apply_of_mem (h₁.apply_mem f) (fun _ hv ↦ h₁.form_apply f hv)
 
+grind_pattern IsSolutionMap.unique => P.IsSolutionMap L S₁, P.IsSolutionMap L S₂
+
 /-- On the zero subspace, the only solution map is `0`. -/
 @[simp]
 theorem isSolutionMap_bot_iff (P : CompactFormPair ℝ V H) (S : H →L[ℝ] V) :

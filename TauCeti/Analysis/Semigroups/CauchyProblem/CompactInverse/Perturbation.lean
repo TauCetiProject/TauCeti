@@ -121,6 +121,23 @@ private theorem abs_inner_sub_inner_midpoint_le (hU : (U : H →ₗ[ℝ] H).IsSy
       · exact hsignal 0 ⟨le_rfl, ha.le⟩
     _ = _ := by dsimp [a, D]; field_simp; ring
 
+-- Smoothing of the second factor supplies the derivative bounds of the midpoint estimate.
+private theorem abs_inner_sub_inner_midpoint_le_of_isCompactOperator [CompleteSpace H]
+    (hT : T.IsPositive) (hUc : IsCompactOperator U) (hU : U.IsPositive) {t : ℝ} (ht : 0 < t)
+    (hxc : ContinuousOn x (Ici 0)) (hxd : ∀ s > 0, DifferentiableAt ℝ x s)
+    (hex : ∀ s > 0, T (deriv x s) + x s = 0)
+    (hyc : ContinuousOn y (Ici 0)) (hyd : ∀ s > 0, DifferentiableAt ℝ y s)
+    (hey : ∀ s > 0, U (deriv y s) + y s = 0) :
+    |⟪x (t / 2), y (t / 2)⟫_ℝ - ⟪x 0, y t⟫_ℝ| ≤ 8 * ‖T - U‖ * ‖x 0‖ * ‖y 0‖ / t := by
+  have hsy := differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
+    hUc hU hyc hyd hey
+  exact abs_inner_sub_inner_midpoint_le hU.isSymmetric ht hxc hxd hyd
+    (fun s hs ↦ by simpa only [iteratedDeriv_one] using (hsy 1 hs).1) hex hey
+    (fun _ hs ↦ TauCeti.norm_le_of_apply_deriv_add_eq_zero hT.inner_nonneg_left hxc hxd hex hs)
+    (fun s hs ↦ by simpa [iteratedDeriv_one, div_eq_inv_mul] using (hsy 1 hs).2)
+    (fun s hs ↦ by
+      simpa [iteratedDeriv_succ, div_mul_eq_mul_div, mul_comm ‖y 0‖] using (hsy 2 hs).2)
+
 /-- For continuous homogeneous evolutions with symmetric positive semidefinite compact inverse
 operators, the crossed endpoint pairing at positive time is controlled by the norm of the
 difference of the inverses and the product of the initial norms, divided by elapsed time. -/
@@ -132,22 +149,10 @@ theorem abs_inner_sub_inner_endpoints_le_of_apply_deriv_add_eq_zero [CompleteSpa
     (hyc : ContinuousOn y (Ici 0)) (hyd : ∀ s > 0, DifferentiableAt ℝ y s)
     (hey : ∀ s > 0, U (deriv y s) + y s = 0) {t : ℝ} (ht : 0 < t) :
     |⟪x t, y 0⟫_ℝ - ⟪x 0, y t⟫_ℝ| ≤ 16 * ‖T - U‖ * ‖x 0‖ * ‖y 0‖ / t := by
-  have hsx := differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
-    hTc hT hxc hxd hex
-  have hsy := differentiableAt_iteratedDeriv_and_norm_le_of_apply_deriv_add_eq_zero
-    hUc hU hyc hyd hey
-  have hleft := abs_inner_sub_inner_midpoint_le hU.isSymmetric ht hxc hxd hyd
-    (fun s hs ↦ by simpa only [iteratedDeriv_one] using (hsy 1 hs).1) hex hey
-    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hT.inner_nonneg_left hxc hxd hex hs)
-    (fun s hs ↦ by simpa [iteratedDeriv_one, div_eq_inv_mul] using (hsy 1 hs).2)
-    (fun s hs ↦ by
-      simpa [iteratedDeriv_succ, div_mul_eq_mul_div, mul_comm ‖y 0‖] using (hsy 2 hs).2)
-  have hright := abs_inner_sub_inner_midpoint_le hT.isSymmetric ht hyc hyd hxd
-    (fun s hs ↦ by simpa only [iteratedDeriv_one] using (hsx 1 hs).1) hey hex
-    (fun _ hs ↦ norm_le_of_apply_deriv_add_eq_zero hU.inner_nonneg_left hyc hyd hey hs)
-    (fun s hs ↦ by simpa [iteratedDeriv_one, div_eq_inv_mul] using (hsx 1 hs).2)
-    (fun s hs ↦ by
-      simpa [iteratedDeriv_succ, div_mul_eq_mul_div, mul_comm ‖x 0‖] using (hsx 2 hs).2)
+  have hleft := abs_inner_sub_inner_midpoint_le_of_isCompactOperator hT hUc hU ht
+    hxc hxd hex hyc hyd hey
+  have hright := abs_inner_sub_inner_midpoint_le_of_isCompactOperator hU hTc hT ht
+    hyc hyd hey hxc hxd hex
   rw [norm_sub_rev U T, real_inner_comm (x t) (y 0),
     real_inner_comm (x (t / 2)) (y (t / 2)), abs_sub_comm] at hright
   calc

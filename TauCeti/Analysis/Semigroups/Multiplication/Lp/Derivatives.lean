@@ -47,7 +47,7 @@ theorem exists_hasDerivAt_ofLpMultiplication_iteratedDeriv (hp : p ≠ ∞) (m :
     induction n generalizing t with
     | zero =>
       exact h 0 (fun r hr i ↦ by simpa only [iteratedDeriv_zero, pow_zero, one_mul] using
-        ofLpMultiplication_realOperator_apply hp m hr.le x i) t ht
+        ofLpMultiplication_realOperator_apply_apply hp m hr.le x i) t ht
     | succ n ih =>
       refine h (n + 1) (fun r hr i ↦ ?_) t ht
       obtain ⟨y, hd, hy⟩ := ih hr
@@ -59,7 +59,7 @@ theorem exists_hasDerivAt_ofLpMultiplication_iteratedDeriv (hp : p ≠ ∞) (m :
   have hat : a < t := half_lt_self ht
   have horbit (r : ℝ) (hr : a < r) (i : ι) :
       S.realOperator (r - a) y i = (-(m i : ℝ)) ^ k * Real.exp (-(r * m i)) * x i := by
-    rw [ofLpMultiplication_realOperator_apply hp m (sub_nonneg.mpr hr.le)]
+    rw [ofLpMultiplication_realOperator_apply_apply hp m (sub_nonneg.mpr hr.le)]
     simp only [y, hcoords a ha i]
     have hexp : Real.exp (-((r - a) * m i)) * Real.exp (-(a * m i)) =
         Real.exp (-(r * m i)) := by
@@ -92,7 +92,7 @@ theorem ofLpMultiplication_iteratedDeriv_apply (hp : p ≠ ∞) (m : ι → ℝ�
       s x) t i = (-(m i : ℝ)) ^ n * Real.exp (-(t * m i)) * x i := by
   cases n with
   | zero => simpa only [iteratedDeriv_zero, pow_zero, one_mul] using
-      ofLpMultiplication_realOperator_apply hp m ht.le x i
+      ofLpMultiplication_realOperator_apply_apply hp m ht.le x i
   | succ n =>
     obtain ⟨_, hd, h⟩ := exists_hasDerivAt_ofLpMultiplication_iteratedDeriv hp m x n ht
     rw [iteratedDeriv_succ, hd.deriv, h]
