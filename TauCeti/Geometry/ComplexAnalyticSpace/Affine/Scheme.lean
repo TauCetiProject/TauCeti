@@ -451,19 +451,22 @@ open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 attribute [local instance] ULift.algebra'
 
 private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
-    ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ where
-  toRingHom := ULift.ringEquiv.symm.toRingHom.comp (evalAtPoint I x)
-  commutes' r := by
-    apply ULift.down_injective
-    -- The lifted algebra map sends a scalar to its constant polynomial class.
-    change evalAtPoint I x (ULift.up (Ideal.Quotient.mk I (MvPolynomial.C r.down))) = _
-    rw [evalAtPoint_up_mk, MvPolynomial.eval_C, Algebra.algebraMap_self, RingHom.id_apply]
+    ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ :=
+  (Ideal.Quotient.liftₐ I
+    (MvPolynomial.aeval (toComplexAnalyticSpaceHomeomorph I x).down.val.val)
+    (by
+      intro p hp
+      simpa only [MvPolynomial.aeval_eq_eval] using
+        mem_zeroLocus_toHolomorphic_iff.mp
+          (toComplexAnalyticSpaceHomeomorph I x).down.property p hp)).ulift
 
 private theorem evalAtPointAlgHom_apply_mk (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
     (evalAtPointAlgHom I x (ULift.up (Ideal.Quotient.mk I p))).down =
-      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p :=
-  evalAtPoint_up_mk I x p
+      MvPolynomial.eval (toComplexAnalyticSpaceHomeomorph I x).down.val.val p := by
+  -- The lifted self-algebra instance reduces to the canonical identity algebra.
+  erw [evalAtPointAlgHom, AlgHom.down_ulift_apply, Ideal.Quotient.liftₐ_apply,
+    Ideal.Quotient.lift_mk, MvPolynomial.coe_aeval_eq_eval]
 
 private theorem evalAtPointAlgHom_continuous (I : Ideal 𝒫) :
     Continuous (evalAtPointAlgHom.{u} I) := by
@@ -589,7 +592,7 @@ theorem toSpecQuotient_base_toComplexAnalyticSpacePointHomeomorph_symm (I : Idea
 /-- The algebra homomorphism corresponding to an analytic point evaluates polynomial classes
 at its coordinates. -/
 @[simp]
-theorem toComplexAnalyticSpacePointHomeomorph_apply_mk (I : Ideal 𝒫)
+theorem homEquivAlgHom_toComplexAnalyticSpacePointHomeomorph_apply_mk (I : Ideal 𝒫)
     (x : (toComplexAnalyticSpace.{u} I).obj.left) (p : 𝒫) :
     (Spec.homEquivAlgHom (toComplexAnalyticSpacePointHomeomorph I x)
       (ULift.up (Ideal.Quotient.mk I p))).down =
