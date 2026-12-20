@@ -54,7 +54,8 @@ variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C
 variable {P} in
 /-- Let `P` be closed under fibres, and let `f : X ⟶ Y` be a
 morphism with cone in `P`. If `g ≫ f` factors through an object of `P`, then so does `g`. The
-octahedral axiom is not necessary. -/
+octahedral axiom is not necessary. The lift and correction follow the surjectivity proof of
+`CategoryTheory.Pretriangulated.isIso₂_of_isIso₁₃`. -/
 theorem FactorsThrough.of_comp_of_trW {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y}
     (h : P.FactorsThrough (g ≫ f)) (hf : P.trW f) :
     P.FactorsThrough g := by
