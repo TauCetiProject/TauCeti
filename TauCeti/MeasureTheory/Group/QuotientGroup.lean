@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Covering.Quotient
@@ -108,7 +109,6 @@ theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup
     {E : Type*} [TopologicalSpace E] {σ : Measure G} {g : G ⧸ s → E}
     (hg : AEStronglyMeasurable (g ∘ (mk : G → G ⧸ s)) σ) :
     AEStronglyMeasurable g (σ.map (mk : G → G ⧸ s)) := by
-  classical
   set π : G → G ⧸ s := mk
   have hπ_meas : Measurable π := continuous_mk.measurable
   obtain ⟨sec, hsec_meas, hsec_ri⟩ :=
@@ -125,19 +125,10 @@ theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup
     simp only [S₀, mem_iInter, mem_preimage]
     exact ⟨fun hx δ ↦ by simpa [mul_assoc] using hx (γ⁻¹ * δ),
       fun hx δ ↦ by simpa [mul_assoc] using hx (γ * δ)⟩
-  obtain ⟨e, he⟩ := exists_surjective_nat s
-  have hP (x : G) : ∃ n : ℕ, x ∈ S₀ ∨ x * (e n : G) ∉ S := by
-    by_cases hx : x ∈ S₀
-    · exact ⟨0, Or.inl hx⟩
-    · simp only [S₀, mem_iInter, mem_preimage, not_forall] at hx
-      obtain ⟨γ, hγ⟩ := hx
-      obtain ⟨n, rfl⟩ := he γ
-      exact ⟨n, Or.inr hγ⟩
-  -- Measurably pick the first `γ ∈ s` in the enumeration `e` translating `x` out of `S`.
-  let f : G → G := fun x ↦ x * (e (Nat.find (hP x)) : G)
-  have hf_meas : Measurable f :=
-    Measurable.find (fun n ↦ measurable_mul_const (e n : G))
-      (fun n ↦ hS₀_meas.union (hS_meas.preimage (measurable_mul_const (e n : G))).compl) hP
+  obtain ⟨f, hf_meas, hf⟩ := TauCeti.exists_measurable_eq_of_mem_iUnion (ι := s)
+    (S := fun γ ↦ (fun x : G ↦ x * (γ : G)) ⁻¹' Sᶜ) (f := fun γ x ↦ x * (γ : G))
+    (fun γ ↦ (hS_meas.preimage (measurable_mul_const (γ : G))).compl)
+    (fun γ ↦ measurable_mul_const (γ : G))
   refine ⟨h ∘ f ∘ sec, hh_meas.comp_measurable (hf_meas.comp hsec_meas), ?_⟩
   have hpre : π ⁻¹' (sec ⁻¹' S₀) ⊆ S₀ := fun x hx ↦ by
     have hmem : x⁻¹ * sec (π x) ∈ s := QuotientGroup.eq.mp (hsec_ri (π x)).symm
@@ -148,10 +139,13 @@ theorem aestronglyMeasurable_of_comp_mk [TopologicalSpace G] [IsTopologicalGroup
     exact measure_mono_null hpre
       (measure_mono_null (iInter_subset_of_subset 1 (by simp)) hS_null)
   filter_upwards [compl_mem_ae_iff.mpr hnull] with q hq
-  have hf_notS : f (sec q) ∉ S := (Nat.find_spec (hP (sec q))).resolve_left hq
-  have hfg : g (π (f (sec q))) = h (f (sec q)) := by_contra fun hne ↦ hf_notS (hSN hne)
+  have hmemU : sec q ∈ ⋃ γ : s, (fun x : G ↦ x * (γ : G)) ⁻¹' Sᶜ := by
+    simpa [S₀, mem_iInter, mem_iUnion] using hq
+  obtain ⟨γ, hγS, hfq⟩ := hf (sec q) hmemU
+  have hfg : g (π (f (sec q))) = h (f (sec q)) :=
+    by_contra fun hne ↦ hγS (by simpa [hfq] using hSN hne)
   have hπf : π (f (sec q)) = q :=
-    (QuotientGroup.eq.mpr (by simp [f, mul_assoc])).trans (hsec_ri q)
+    (QuotientGroup.eq.mpr (by simp [hfq, mul_assoc])).trans (hsec_ri q)
   simpa [Function.comp_apply, hπf] using hfg
 
 variable (N : Subgroup G) [N.Normal] (μ : Measure G)
