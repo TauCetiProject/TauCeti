@@ -164,7 +164,7 @@ theorem exists_bijective_homologyPeriods :
     refine eq_bot_iff.mpr fun x hx ↦
       homologyPeriods_injective (I := I) (c := id) (by simp) (funext fun c ↦ ?_)
     simpa using (Submodule.mem_iInf _).mp hx c
-  obtain ⟨c, hc⟩ := Dual.exists_bijective_pi_of_iInf_ker_eq_bot _ h
+  obtain ⟨c, -, hc⟩ := Dual.exists_bijective_pi_of_iInf_ker_eq_bot _ h
   exact ⟨c, by convert hc using 2; ext; simp⟩
 
 variable (I M) in

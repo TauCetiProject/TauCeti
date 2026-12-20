@@ -16,8 +16,8 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 /-!
 # Finite coefficient reconstruction for vector-valued modular functions
 
-A finite-dimensional family of holomorphic vector-valued functions with fixed periodic
-meromorphic gauges is determined by finitely many Laurent coefficients.  The selected
+A finite-dimensional family with finitely many coordinates and fixed periodic meromorphic
+gauges is determined by finitely many Laurent coefficients. The selected
 coefficients may be chosen as a nonsingular square minor, and hence recover every member of the
 family exactly. The period `w` is a positive cusp width, not the modular weight.
 The hypotheses require holomorphy on the upper half-plane, periodicity after removing each
@@ -125,12 +125,13 @@ theorem allFamilyCoefficients_apply (H : IsShiftedMeromorphicFamily w r E)
     allFamilyCoefficients H F p = familyCoefficient w r F p.1 p.2 := by
   simp [allFamilyCoefficients]
 
-private theorem mdifferentiable_shiftedGauge (H : IsShiftedMeromorphicFamily w r E)
-    (F : E) (i : I) : MDiff (shiftedGauge w r F.val i) := by
+/-- A shifted coordinate gauge is holomorphic whenever the original coordinate is holomorphic. -/
+theorem mdifferentiable_shiftedGauge (F : ℍ → I → ℂ) (i : I)
+    (hF : MDiff fun τ ↦ F τ i) : MDiff (shiftedGauge w r F i) := by
   have hlin : Differentiable ℂ
       (fun z : ℂ ↦ (-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * z) :=
     differentiable_id.const_mul _
-  exact (hlin.cexp.mdifferentiable.comp mdifferentiable_coe).mul (H.holomorphic F i)
+  exact (hlin.cexp.mdifferentiable.comp mdifferentiable_coe).mul hF
 
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
@@ -144,7 +145,8 @@ theorem eq_zero_of_forall_familyCoefficient_eq_zero
     simpa [familyCoefficient] using hF i n
   have hg := eq_of_laurentQExpansion_eq H.width_pos (H.periodic F i)
     (by intro z; rfl) (H.meromorphic F i) (meromorphicAt_cuspFunction_const (h := w) 0)
-    (mdifferentiable_shiftedGauge H F i) mdifferentiable_const (by simpa using hseries)
+    (mdifferentiable_shiftedGauge F.val i (H.holomorphic F i)) mdifferentiable_const
+    (by simpa using hseries)
   have hvalue := congrFun hg τ
   simp only [shiftedGauge] at hvalue
   exact (mul_eq_zero.mp hvalue).resolve_left (Complex.exp_ne_zero _)
@@ -168,8 +170,8 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℂ E]
 
-/-- A finite-dimensional family has a common integral lower bound for all coordinate Laurent
-coefficients. -/
+/-- A finite-dimensional family with finitely many coordinates has a common integral lower
+bound for all coordinate Laurent coefficients. -/
 theorem exists_common_familyCoefficient_lowerBound [Finite I]
     (H : IsShiftedMeromorphicFamily w r E) :
     ∃ L : ℤ, L ≤ 0 ∧
@@ -233,27 +235,15 @@ theorem exists_injective_familyCoefficient_positions
       Function.Injective p ∧ (∀ j, L ≤ (p j).2) ∧
         Function.Injective (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2) := by
   classical
-  obtain ⟨c, hc⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot
+  obtain ⟨c, hcinj, hc⟩ := Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot
     (familyCoefficientDualOfLE H L) (iInf_ker_familyCoefficientDualOfLE H L hL)
-  refine ⟨fun j ↦ (c j).val, ?_, fun j ↦ (c j).property, ?_⟩
-  · intro a b hab
-    by_contra hne
-    obtain ⟨F, hF⟩ := hc.surjective ((Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ))
-    have ha : familyCoefficientDualOfLE H L (c a) F =
-        (Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ) a := by
-      simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hF a
-    have hb : familyCoefficientDualOfLE H L (c b) F =
-        (Pi.single a (1 : ℂ) : Fin (Module.finrank ℂ E) → ℂ) b := by
-      simpa only [LinearMap.pi_apply, Function.comp_apply] using congrFun hF b
-    have heq := congrArg (fun p ↦ familyCoefficientDualOfLE H L p F) (Subtype.ext hab)
-    rw [ha, hb] at heq
-    simp [Ne.symm hne] at heq
-  · intro F G hFG
-    apply hc.injective
-    ext j
-    change familyCoefficientLinearMap H (c j).val.1 (c j).val.2 F =
-      familyCoefficientLinearMap H (c j).val.1 (c j).val.2 G
-    exact congrFun hFG j
+  refine ⟨fun j ↦ (c j).val, Subtype.val_injective.comp hcinj,
+    fun j ↦ (c j).property, ?_⟩
+  intro F G hFG
+  apply hc.injective
+  ext j
+  simpa only [LinearMap.pi_apply, Function.comp_apply, familyCoefficientDualOfLE_apply,
+    familyCoefficientLinearMap_apply] using congrFun hFG j
 
 end FiniteDimensional
 
@@ -267,21 +257,6 @@ def familyCoefficientLinearEquiv (H : IsShiftedMeromorphicFamily w r E)
   let _ : FiniteDimensional ℂ E := FiniteDimensional.of_injective φ hp
   φ.linearEquivOfInjective hp (by simp)
 
-/-- The underlying linear map of the selected coefficient equivalence. -/
-@[simp]
-theorem familyCoefficientLinearEquiv_toLinearMap
-    (H : IsShiftedMeromorphicFamily w r E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ)
-    (hp : Function.Injective
-      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) :
-    (familyCoefficientLinearEquiv H p hp).toLinearMap =
-      LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2 := by
-  apply LinearMap.ext
-  intro F
-  change familyCoefficientLinearEquiv H p hp F =
-    (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2) F
-  simp only [familyCoefficientLinearEquiv, LinearMap.linearEquivOfInjective_apply]
-
 /-- Evaluation of the selected coefficient equivalence. -/
 @[simp]
 theorem familyCoefficientLinearEquiv_apply (H : IsShiftedMeromorphicFamily w r E)
@@ -292,6 +267,19 @@ theorem familyCoefficientLinearEquiv_apply (H : IsShiftedMeromorphicFamily w r E
       fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
   ext j
   simp only [familyCoefficientLinearEquiv, LinearMap.linearEquivOfInjective_apply,
+    LinearMap.pi_apply, familyCoefficientLinearMap_apply]
+
+/-- The underlying linear map of the selected coefficient equivalence. -/
+@[simp]
+theorem familyCoefficientLinearEquiv_toLinearMap
+    (H : IsShiftedMeromorphicFamily w r E)
+    (p : Fin (Module.finrank ℂ E) → I × ℤ)
+    (hp : Function.Injective
+      (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2)) :
+    (familyCoefficientLinearEquiv H p hp).toLinearMap =
+      LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2 := by
+  ext F j
+  simp only [LinearEquiv.coe_toLinearMap, familyCoefficientLinearEquiv_apply,
     LinearMap.pi_apply, familyCoefficientLinearMap_apply]
 
 /-- The representing matrix of the selected coefficient linear map in a family basis. -/
@@ -342,6 +330,7 @@ theorem reconstructFamilyMember_def (H : IsShiftedMeromorphicFamily w r E)
   simp only [reconstructFamilyMember]
 
 /-- Reconstruction from selected coefficients recovers the whole family member. -/
+@[simp]
 theorem reconstructFamilyMember_familyCoefficient (H : IsShiftedMeromorphicFamily w r E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective
@@ -350,15 +339,17 @@ theorem reconstructFamilyMember_familyCoefficient (H : IsShiftedMeromorphicFamil
   rw [reconstructFamilyMember_def, ← familyCoefficientLinearEquiv_apply H p hp F]
   exact (familyCoefficientLinearEquiv H p hp).symm_apply_apply F
 
-/-- Reconstructing any selected coefficient vector returns exactly those coefficients. -/
+/-- Reconstructing a selected coefficient vector returns each of its coordinates. -/
+@[simp]
 theorem familyCoefficient_reconstructFamilyMember (H : IsShiftedMeromorphicFamily w r E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective
       (LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2))
-    (v : Fin (Module.finrank ℂ E) → ℂ) :
-    (fun j ↦ familyCoefficient w r (reconstructFamilyMember H p hp v) (p j).1 (p j).2) = v := by
-  rw [← familyCoefficientLinearEquiv_apply, reconstructFamilyMember_def]
-  exact (familyCoefficientLinearEquiv H p hp).apply_symm_apply v
+    (v : Fin (Module.finrank ℂ E) → ℂ) (j : Fin (Module.finrank ℂ E)) :
+    familyCoefficient w r (reconstructFamilyMember H p hp v) (p j).1 (p j).2 = v j := by
+  have h := (familyCoefficientLinearEquiv H p hp).apply_symm_apply v
+  rw [familyCoefficientLinearEquiv_apply, ← reconstructFamilyMember_def] at h
+  exact congrFun h j
 
 /-- The inverse-equivalence reconstruction is also the inverse-matrix formula in every basis. -/
 theorem reconstructFamilyMember_eq_sum (H : IsShiftedMeromorphicFamily w r E)
@@ -374,12 +365,13 @@ theorem reconstructFamilyMember_eq_sum (H : IsShiftedMeromorphicFamily w r E)
   have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr (familyCoefficientMatrix_det_ne_zero H b p hp)
   have hmatrix : A.mulVec (b.repr F) = v := by
     let φ := LinearMap.pi fun j ↦ familyCoefficientLinearMap H (p j).1 (p j).2
-    have h := φ.toMatrix_mulVec_repr b (Pi.basisFun ℂ _) F
-    change A.mulVec (b.repr F) =
-      (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) at h
-    exact h.trans (familyCoefficient_reconstructFamilyMember H p hp v)
+    ext j
+    have h := congrFun (φ.toMatrix_mulVec_repr b (Pi.basisFun ℂ _) F) j
+    rw [Pi.basisFun_repr, LinearMap.pi_apply, familyCoefficientLinearMap_apply] at h
+    exact h.trans (familyCoefficient_reconstructFamilyMember H p hp v j)
   have hcoords : b.repr F = (A⁻¹).mulVec v := by
     rw [← hmatrix, Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec]
+  -- Restate the goal using the local abbreviations for the matrix and reconstructed member.
   change F = ∑ k, (A⁻¹).mulVec v k • b k
   rw [← hcoords]
   exact (b.sum_repr F).symm
@@ -436,6 +428,7 @@ theorem reconstructFamilyMemberFromWindow_def (H : IsShiftedMeromorphicFamily w 
   simp only [reconstructFamilyMemberFromWindow]
 
 /-- Reconstruction from the complete coefficient key recovers the family member. -/
+@[simp]
 theorem reconstructFamilyMemberFromWindow_familyCoefficientWindowLinearMap
     (H : IsShiftedMeromorphicFamily w r E)
     (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
@@ -461,8 +454,8 @@ theorem familyCoefficientWindowLinearMap_reconstructFamilyMemberFromWindow_of_me
   obtain ⟨F, rfl⟩ := hv
   rw [reconstructFamilyMemberFromWindow_familyCoefficientWindowLinearMap H L U p hpBounds hp F]
 
-/-- Every finite-dimensional family admits a finite coefficient window and exact reconstruction,
-including dimension zero and empty coordinate types. -/
+/-- Every finite-dimensional family with finitely many coordinates admits a finite coefficient
+window and exact reconstruction, including dimension zero and empty coordinate types. -/
 theorem exists_finite_familyCoefficient_reconstruction [Finite I]
     (H : IsShiftedMeromorphicFamily w r E)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E) :
@@ -490,7 +483,7 @@ theorem exists_finite_familyCoefficient_reconstruction [Finite I]
     familyCoefficientWindowLinearMap_injective H L U p hpBounds hpinj,
     familyCoefficientMatrix_det_ne_zero H b p hpinj,
     fun F ↦ reconstructFamilyMember_familyCoefficient H p hpinj F,
-    fun v ↦ familyCoefficient_reconstructFamilyMember H p hpinj v⟩
+    fun v ↦ funext (familyCoefficient_reconstructFamilyMember H p hpinj v)⟩
 
 end TauCeti.UpperHalfPlane
 

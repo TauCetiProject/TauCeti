@@ -716,17 +716,20 @@ namespace Module.Dual
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- **Coordinates from separating functionals.** On a finite-dimensional space, a family of
-functionals with no common zero but `0` contains `finrank K V` members that assemble into a
-linear isomorphism `V ≃ K^(finrank K V)`. -/
+functionals with no common zero but `0` contains `finrank K V` distinctly indexed members that
+assemble into a linear isomorphism `V ≃ K^(finrank K V)`. -/
 theorem exists_bijective_pi_of_iInf_ker_eq_bot [FiniteDimensional K V] (L : ι → Dual K V)
     (h : ⨅ i, LinearMap.ker (L i) = ⊥) :
-    ∃ c : Fin (finrank K V) → ι, Function.Bijective (LinearMap.pi (L ∘ c)) := by
+    ∃ c : Fin (finrank K V) → ι,
+      Function.Injective c ∧ Function.Bijective (LinearMap.pi (L ∘ c)) := by
   have hspan : Submodule.span K (Set.range L) = ⊤ := Submodule.eq_top_iff'.mpr fun f ↦
     FiniteDimensional.mem_span_of_iInf_ker_le_ker (by simp [h])
   obtain ⟨κ, a, -, hspan', hli⟩ := exists_linearIndependent' K L
   rw [hspan] at hspan'
   let e : κ ≃ Fin (finrank K V) := (Basis.mk hli hspan'.ge).indexEquiv (finBasis K V).dualBasis
-  refine ⟨a ∘ e.symm, ?_⟩
+  refine ⟨a ∘ e.symm, ?_, ?_⟩
+  · intro i j hij
+    exact (hli.comp _ e.symm.injective).injective (congrArg L hij)
   have hinj : Function.Injective (LinearMap.pi (L ∘ a ∘ e.symm)) :=
     (injective_iff_map_eq_zero _).mpr fun x hx ↦
       (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp) fun i ↦
@@ -750,7 +753,7 @@ theorem exists_finset_forall_eq_of_separating_ker {U : Type*} [AddCommGroup U] [
     rw [Submodule.mem_bot]
     refine Subtype.ext (hsep x x.property fun i ↦ ?_)
     exact LinearMap.mem_ker.mp ((Submodule.mem_iInf _).mp hx i)
-  obtain ⟨c, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
+  obtain ⟨c, -, hc⟩ := exists_bijective_pi_of_iInf_ker_eq_bot restrict hker
   refine ⟨Finset.image c Finset.univ, fun F G hP hL ↦ ?_⟩
   have hmem : F - G ∈ W := by simp [hW, hP]
   have hpi : LinearMap.pi (restrict ∘ c) ⟨F - G, hmem⟩ = 0 := by
