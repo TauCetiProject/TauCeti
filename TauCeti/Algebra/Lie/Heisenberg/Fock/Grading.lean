@@ -6,7 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
-public import Mathlib.RingTheory.Finiteness.Cardinality
 public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
