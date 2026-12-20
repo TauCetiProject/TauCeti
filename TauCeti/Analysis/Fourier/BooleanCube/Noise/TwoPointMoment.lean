@@ -32,6 +32,8 @@ one-coordinate case of hypercontractivity of vector-valued noise on the Boolean 
 
 ## Main results
 
+* `TauCeti.cubeNorm_norm_add_walsh_singleton_smul`: the moment on the whole cube of a function
+  of a single sign `x + walsh {i} • y` is `twoPointMoment p x y`.
 * `TauCeti.twoPointMoment_smul_le_twoPointNorm`: pointwise domination of vector-valued noise by
   scalar noise of the norms.
 * `TauCeti.twoPointMoment_smul_le_iff`: for `1 ≤ p ≤ q`, `0 ≤ ρ` and a nonzero real normed space
@@ -103,6 +105,19 @@ lemma twoPointMoment_eq_twoPointNorm (p : ℝ) (x y : E) :
   have hadd : (‖x + y‖ + ‖x - y‖) / 2 + (‖x + y‖ - ‖x - y‖) / 2 = ‖x + y‖ := by ring
   have hsub : (‖x + y‖ + ‖x - y‖) / 2 - (‖x + y‖ - ‖x - y‖) / 2 = ‖x - y‖ := by ring
   rw [twoPointMoment_def, twoPointNorm_def, hadd, hsub, abs_norm, abs_norm]
+
+/-- A vector-valued function of a single sign has the same moment on the whole cube as
+on the two-point probability space. -/
+theorem cubeNorm_norm_add_walsh_singleton_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Module ℝ E] (p : ℝ) (x y : E) (i : ι) :
+    cubeNorm p (fun ε ↦ ‖x + walsh {i} ε • y‖) = twoPointMoment p x y := by
+  have h (ε : ι → ZMod 2) : ‖x + walsh {i} ε • y‖ =
+      (‖x + y‖ + ‖x - y‖) / 2 +
+        (‖x + y‖ - ‖x - y‖) / 2 * walsh {i} ε := by
+    rcases walsh_eq_one_or_eq_neg_one {i} ε with hε | hε <;>
+      simp only [hε, one_smul, neg_one_smul, ← sub_eq_add_neg] <;> ring
+  simp_rw [h]
+  rw [cubeNorm_add_mul_walsh_singleton, twoPointMoment_eq_twoPointNorm]
 
 /-- The two-point moment is absolutely homogeneous. -/
 lemma twoPointMoment_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] {p : ℝ} (hp : p ≠ 0)
