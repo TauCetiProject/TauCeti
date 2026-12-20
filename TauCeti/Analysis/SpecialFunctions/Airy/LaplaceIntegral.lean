@@ -207,9 +207,6 @@ theorem airyAi_eq_integral_one_add_mul {z : ℂ} (hz : z ≠ 0)
   set ζ := (2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) with hζ
   have hmem : arg z * (3 / 2 : ℝ) ∈ Ioc (-π) π := by
     constructor <;> linarith [abs_lt.1 harg]
-  have hζ0 : ζ ≠ 0 := by
-    rw [hζ]
-    exact mul_ne_zero (by norm_num) ((cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 hz)
   -- `ζ^{-1/6} = (2/3)^{-1/6} z^{-1/4}` in the sector
   have hζpow : ζ ^ (-(1 / 6) : ℂ) = ((2 / 3 : ℝ) : ℂ) ^ (-(1 / 6) : ℂ) * (z ^ (1 / 4 : ℂ))⁻¹ := by
     have h := ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc (a := 2 / 3) (by norm_num) hmem
@@ -218,20 +215,13 @@ theorem airyAi_eq_integral_one_add_mul {z : ℂ} (hz : z ≠ 0)
     push_cast at h ⊢
     rw [hζ, h]
     norm_num
-  -- `2 + t/ζ = 2 (1 + t/(2ζ))`, and `2` is a positive real
-  have hker (t : ℝ) : (2 + t / ζ) ^ (-(1 / 6) : ℂ) =
-      (2 : ℂ) ^ (-(1 / 6) : ℂ) * (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ) := by
-    have h := ofReal_mul_cpow (a := 2) (by norm_num) (1 + (2 * ζ)⁻¹ * t) (-(1 / 6) : ℂ)
-    push_cast at h
-    rw [← h]
-    congr 1
-    field_simp
-  rw [airyAi_laplace_integral hz harg, ← hζ, show (5 / 6 : ℂ) - 1 = -(1 / 6) by norm_num]
-  simp_rw [hker, ← mul_assoc]
-  rw [show (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) * (2 : ℂ) ^ (-(1 / 6) : ℂ) *
-      (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ)) = fun t : ℝ ↦ (2 : ℂ) ^ (-(1 / 6) : ℂ) *
-      ((Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) * (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ)) by
-    ext t; ring, integral_const_mul, hζpow]
+  -- the kernel of `integral_two_add_div_cpow`, with `t/(2ζ)` written `(2ζ)⁻¹ t`
+  have hker : (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (-(1 / 6) : ℂ) *
+      (1 + (t : ℂ) / (2 * ζ)) ^ (-(1 / 6) : ℂ)) = fun t : ℝ ↦ (Real.exp (-t) : ℂ) *
+      (t : ℂ) ^ (-(1 / 6) : ℂ) * (1 + (2 * ζ)⁻¹ * t) ^ (-(1 / 6) : ℂ) := by
+    simp_rw [div_eq_inv_mul]
+  rw [airyAi_laplace_integral hz harg, ← hζ, show (5 / 6 : ℂ) - 1 = -(1 / 6) by norm_num,
+    integral_two_add_div_cpow, hker, hζpow]
   have hc := two_thirds_cpow_mul_two_cpow_div_cpow
   have h48 : (48 : ℂ) ^ (1 / 6 : ℂ) ≠ 0 := by simp
   have hΓ : Complex.Gamma (5 / 6) ≠ 0 := Complex.Gamma_ne_zero_of_re_pos (by norm_num)
