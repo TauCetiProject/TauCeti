@@ -35,7 +35,8 @@ point rules out entire components of poles.
   superharmonic function has locally integrable real part and its poles form a null set.
   Consequently its ball means are ordinary Lebesgue averages
   (`IsSuperharmonicOn.ballMean_eq_setAverage_toReal`), so it satisfies the super-mean-value
-  inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`).
+  inequality for those averages (`IsSuperharmonicOn.setAverage_toReal_le`), and its real part
+  satisfies it at almost every point (`IsSuperharmonicOn.ae_setAverage_toReal_le`).
 * `IsOpen.not_isSuperharmonicOn_indicator_top` shows that the function equal to `⊤` on an open
   set and to `0` off it is not superharmonic near the frontier of that set, because ball means do
   not discard poles.
@@ -351,6 +352,17 @@ theorem IsSuperharmonicOn.setAverage_toReal_le (hs : IsSuperharmonicOn s Ω μ) 
     (hr : 0 < r) (hsub : closedBall x r ⊆ Ω) :
     ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) ≤ s x :=
   (hs.ballMean_eq_setAverage_toReal hΩ hsub).symm.trans_le (hs.ballMean_le hr hsub)
+
+/-- **The real part has the super-mean-value property almost everywhere.** For a superharmonic
+function on an open set, at almost every point `x` of the set, which is not a pole, the real part
+dominates its average over every open ball `ball x r` whose closed ball lies in the set. -/
+theorem IsSuperharmonicOn.ae_setAverage_toReal_le (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : IsOpen Ω) :
+    ∀ᵐ x ∂μ, x ∈ Ω → ∀ r, 0 < r → closedBall x r ⊆ Ω →
+      ⨍ y in ball x r, (s y).toReal ∂μ ≤ (s x).toReal := by
+  filter_upwards [ae_imp_of_ae_restrict (hs.ae_ne_top hΩ)] with x hx hxΩ r hr hsub
+  rw [← EReal.coe_le_coe_iff, EReal.coe_toReal (hx hxΩ) (hs.ne_bot x hxΩ)]
+  exact hs.setAverage_toReal_le hΩ hr hsub
 
 end Integrability
 

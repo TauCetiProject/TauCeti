@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # The Newtonian kernel is a fundamental solution of `-Δ`
@@ -59,6 +60,8 @@ the two steps above.
 * `TauCeti.integral_laplacian_mul_neg_newtonianKernel_sub`: for `n = 1` or `n ≥ 3` the Riesz
   measure of `-Gₙ(· - a)` is the Dirac mass at `a`. In dimension one `-G₁ = |·| / 2`, so the
   Riesz measure of `|·|` is twice the Dirac mass at the origin.
+* `TauCeti.rieszMeasure_neg_newtonianKernel_sub`: the same identity for the Riesz measure
+  `TauCeti.rieszMeasure` of `-Gₙ(· - a)`.
 -/
 
 public section
@@ -255,6 +258,15 @@ theorem weaklySubharmonicOn_neg_newtonianKernel_sub (a : EuclideanSpace ℝ (Fin
     exact hi
   · rw [integral_laplacian_mul_neg_newtonianKernel_sub h.2 h.1]
     exact integral_nonneg fun x ↦ hφ x
+
+/-- **The Riesz measure of the negated Newtonian kernel is the Dirac mass at its pole.** For
+`n = 1` or `n ≥ 3` and every `a ∈ ℝⁿ`, the Riesz measure of `x ↦ -Gₙ(x - a)` on `ℝⁿ` is `δₐ`. -/
+theorem rieszMeasure_neg_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0)
+    (a : EuclideanSpace ℝ (Fin n)) :
+    rieszMeasure volume ⊤ (fun x ↦ -newtonianKernel n (x - a)) =
+      Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin n)))) :=
+  (weaklySubharmonicOn_neg_newtonianKernel_sub a).rieszMeasure_eq
+    (integral_laplacian_mul_neg_newtonianKernel_sub hn hn0 a)
 
 /-- **The distributional Laplacian of `|x - a|` on the line is `2δₐ`.** For every `C²` function
 `f` with compact support on `ℝ`, `∫ f''(x) |x - a| dx = 2 f(a)`; this is the case `n = 1` of
