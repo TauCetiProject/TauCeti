@@ -253,9 +253,11 @@ theorem exists_isFractionalCover_ratCast_sum_mul_le (S : ι → Finset α) {c : 
     ext (e | i | i) <;> simp [coverBound]
   -- The rational optimum is optimal among the real points, by extension of scalars.
   have hle := (Matrix.forall_dotProduct_le_map_iff (Rat.castHom ℝ) Rat.cast_mono (coverMatrix S ℚ)
-    (coverBound S ℚ) (-c) (-c ⬝ᵥ x)).2 (isMaxOn_iff.1 hmax) (fun i ↦ min (y i) 1)
+    (coverBound S ℚ) (0 : Matrix (Fin 0) ι ℚ) 0 (-c) (-c ⬝ᵥ x)).2
+      (fun u hu _ ↦ isMaxOn_iff.1 hmax u hu) (fun i ↦ min (y i) 1)
       (hM ▸ hb ▸ (coverMatrix_mulVec_le_iff S).2
         ⟨hy.min_one.one_le_sum, hy.min_one.nonneg, fun i ↦ min_le_right _ _⟩)
+      (Subsingleton.elim _ _)
   have hle' : ∑ i, (c i * x i : ℝ) ≤ ∑ i, c i * min (y i) 1 := by
     simpa [dotProduct] using hle
   exact hle'.trans (sum_le_sum fun i _ ↦
