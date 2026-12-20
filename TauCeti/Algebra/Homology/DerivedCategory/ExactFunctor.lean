@@ -159,6 +159,38 @@ noncomputable def mapDerivedCategoryPlusFactorsh :
   ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
     (isoWhiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh)
 
+/-- Inclusion identifies the hom component of the bounded below localization comparison. -/
+@[simp]
+lemma ι_map_mapDerivedCategoryPlusFactorsh_hom_app (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.hom.app K).hom =
+      F.mapDerivedCategoryFactorsh.hom.app ((HomotopyCategory.Plus.ι C₁).obj K) := by
+  have h : whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.hom := by
+    unfold mapDerivedCategoryPlusFactorsh
+    change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
+      (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
+      (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
+        _) = _
+    rw [Functor.FullyFaithful.map_preimage]
+    rfl
+  exact NatTrans.congr_app h K
+
+/-- Inclusion identifies the inv component of the bounded below localization comparison. -/
+@[simp]
+lemma ι_map_mapDerivedCategoryPlusFactorsh_inv_app (K : HomotopyCategory.Plus C₁) :
+    (F.mapDerivedCategoryPlusFactorsh.inv.app K).hom =
+      F.mapDerivedCategoryFactorsh.inv.app ((HomotopyCategory.Plus.ι C₁).obj K) := by
+  have h : whiskerRight F.mapDerivedCategoryPlusFactorsh.inv DerivedCategory.Plus.ι =
+      whiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh.inv := by
+    unfold mapDerivedCategoryPlusFactorsh
+    change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
+      (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
+      (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
+        _) = _
+    rw [Functor.FullyFaithful.map_preimage]
+    rfl
+  exact NatTrans.congr_app h K
+
 /-- The bounded below localization comparison is the original comparison after inclusion. -/
 @[reassoc]
 lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
