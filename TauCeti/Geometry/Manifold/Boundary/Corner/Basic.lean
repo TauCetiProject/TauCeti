@@ -10,13 +10,18 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
-# Smoothing the corner of a product of half-spaces
+# The corner of a product of half-spaces, topologically
 
 The closed quadrant `[0, ∞)²` is homeomorphic to the closed half-plane `[0, ∞) × ℝ` by
 `(a, b) ↦ (2ab, a² - b²)`, which is complex squaring `z ↦ z²` for `z = a + bi`, with the two
 coordinates of `z²` exchanged (`TauCeti.quadrantHomeomorphHalfPlane`). It carries the two edges
 `a = 0` and `b = 0` of the quadrant onto the boundary line `{0} × ℝ` of the half-plane. Its inverse
 is given by square roots: `(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`.
+
+In real coordinates, the squaring and its inverse are the plain maps `TauCeti.quadrantSq` and
+`TauCeti.halfPlaneSqrt` on `ℝ × ℝ`, inverse to each other on the quadrant and on the half-plane
+(`TauCeti.halfPlaneSqrt_quadrantSq`, `TauCeti.quadrantSq_halfPlaneSqrt`); the squaring vanishes
+only at the origin (`TauCeti.quadrantSq_eq_zero_iff`).
 
 Splitting off the normal coordinate of a half-space by the collar identification,
 `EuclideanHalfSpace (n + 1) ≃ₜ ℝⁿ × ℝ≥0` (`TauCeti.euclideanHalfSpaceHomeomorphProd`), a product of
@@ -45,6 +50,9 @@ the union `∂M₁ × M₂ ∪ M₁ × ∂M₂`: the product is again a topologi
 homeomorphism of the quadrant is not a diffeomorphism, since its derivative vanishes at the corner,
 so for smooth manifolds the product is a manifold with corners, and the corner structure is extra
 data, recorded for instance by a stratification by faces.
+
+Smoothness of these maps away from the corner is proved in
+`TauCeti.Geometry.Manifold.Boundary.Corner.Smooth`.
 
 ## References
 
