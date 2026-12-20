@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Subquotients of a free module by rescaled basis vectors
@@ -264,10 +265,10 @@ theorem range_eq_span_range_smul_of_toMatrix_eq [Finite ι] (b' : Basis ι' R M'
   have hsel (j : κ) : f (b' (e' j)) = a j • b (e j) := by
     classical
     refine b.ext_elem fun i ↦ ?_
-    simp [hrepr, Finsupp.single_apply, e'.injective.eq_iff, and_comm, ite_and]
+    simp [hrepr, Finsupp.single_apply, e'.injective.eq_iff, and_comm, ite_and, @eq_comm _ i]
   have hoff (l : ι') (hl : l ∉ Set.range e') : f (b' l) = 0 := by
     refine b.ext_elem fun i ↦ ?_
-    rw [hrepr, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [hrepr, map_zero, FunLike.coe_zero, Pi.zero_apply]
     exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right_iff.2 fun h ↦ absurd ⟨j, h.2⟩ hl
   rw [LinearMap.range_eq_map, ← b'.span_eq, Submodule.map_span, ← Set.range_comp,
     span_range_eq_span_range_comp_of_eq_zero (w := f ∘ b') e' hoff]
@@ -354,6 +355,15 @@ noncomputable def quotientEquiv (snf : Basis.SmithNormalForm N ι n) :
   (Quotient.equiv N _ topEquiv.symm snf.map_topEquiv_symm_eq).trans <|
     (snf.bM.quotientSpanSMulEquivOfMem snf.f (Z := ⊤) (fun _ ↦ mem_top) snf.a).trans <|
       (LinearEquiv.refl R _).prodCongr (LinearEquiv.ofEq _ _ (top_inf_eq _))
+
+/-- The finrank of the free component of a Smith quotient over a nontrivial commutative ring
+is the natural cardinality of the unselected basis vectors (zero for an infinite ambient basis). -/
+theorem finrank_span_compl [Nontrivial R] (snf : Basis.SmithNormalForm N ι n) :
+    Module.finrank R (span R (snf.bM '' (Set.range snf.f)ᶜ)) = Nat.card ι - n := by
+  classical
+  rw [snf.bM.linearIndependent.finrank_span_image,
+    Set.ncard_compl _ (Set.finite_range snf.f),
+    Set.ncard_range_of_injective snf.f.injective, Nat.card_fin]
 
 /-- The cyclic coordinates of the class of `x` under `quotientEquiv` are the classes of the
 coordinates of `x` along the selected basis vectors. -/
@@ -448,6 +458,24 @@ theorem torsionQuotientEquiv_apply (snf : Basis.SmithNormalForm N ι n) (q : tor
   obtain ⟨c, rfl⟩ := snf.torsionQuotientEquiv.symm.surjective q
   rw [LinearEquiv.apply_symm_apply, coe_torsionQuotientEquiv_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-- A Smith quotient over a domain is torsion-free exactly when all diagonal coefficients
+are units. -/
+theorem isTorsionFree_quotient_iff (snf : Basis.SmithNormalForm N ι n) :
+    IsTorsionFree R (M ⧸ N) ↔ ∀ j, IsUnit (snf.a j) := by
+  rw [Submodule.isTorsionFree_iff_torsion_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+    snf.torsionQuotientEquiv.toEquiv.subsingleton_congr]
+  simp only [← Ideal.span_singleton_eq_top, ← Ideal.Quotient.subsingleton_iff]
+  refine ⟨fun h j ↦ ?_, fun h ↦ inferInstance⟩
+  exact (Function.surjective_eval (β := fun i ↦ R ⧸ Ideal.span {snf.a i}) j).subsingleton
+
+/-- When Smith coefficients are powers of a nonunit, the quotient is torsion-free exactly
+when all exponents vanish. -/
+theorem isTorsionFree_quotient_iff_forall_exponent_eq_zero (snf : Basis.SmithNormalForm N ι n)
+    {ϖ : R} (hϖ : ¬ IsUnit ϖ) (a : Fin n → ℕ) (ha : ∀ i, snf.a i = ϖ ^ a i) :
+    IsTorsionFree R (M ⧸ N) ↔ ∀ i, a i = 0 := by
+  simp only [snf.isTorsionFree_quotient_iff, ha, isUnit_pow_iff_of_not_isUnit hϖ]
+
 
 /-- **The order of the torsion of a cokernel.** If `N` has a Smith normal form with diagonal
 coefficients `a j`, the torsion submodule of `M ⧸ N` has as many elements as `∏ j, R ⧸ (a j)`.

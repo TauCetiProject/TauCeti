@@ -45,7 +45,8 @@ vector bounds the average degree, and hence the minimum degree, by
 that bound is strict for a graph that is not regular
 (`SimpleGraph.two_mul_card_edgeFinset_lt_card_mul_largestEigenvalue`). The complete graph on `n`
 vertices has the sorted spectrum `n - 1, -1, …, -1` (`SimpleGraph.largestEigenvalue_top`,
-`SimpleGraph.adjEigenvalues_top_of_ne_zero`). A cycle on at least three vertices has largest
+`SimpleGraph.adjEigenvalues_top_of_ne_zero`), so for `n ≥ 2` its nontrivial spectral radius is `1`
+(`SimpleGraph.nontrivialSpectralRadius_top`). A cycle on at least three vertices has largest
 eigenvalue `2` (`SimpleGraph.largestEigenvalue_cycleGraph`). Gershgorin’s theorem
 bounds the absolute value of every adjacency eigenvalue by the maximum degree
 (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`). The two Rayleigh bounds together give
@@ -55,7 +56,9 @@ all-ones vector this is Hofmeister's bound `θ₁ ≥ √(∑ d(x)² / n)`
 The upper Rayleigh bound applied to the entrywise absolute value of an eigenvector yields
 `SimpleGraph.abs_adjEigenvalues_le` and monotonicity under graph inclusion
 (`SimpleGraph.largestEigenvalue_mono`).
-For a `d`-regular graph,
+For a `d`-regular graph, every eigenvalue after the first entry of the sorted list has an
+eigenvector of coordinate sum zero
+(`SimpleGraph.IsRegularOfDegree.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul`), and
 `SimpleGraph.card_adjEigenvalues_eq_degree` counts the occurrences of `d` by matching them with
 the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
@@ -379,6 +382,14 @@ theorem dotProduct_mulVec_adjMatrix_le [Nonempty V] (x : V → ℝ) :
   simpa only [G.largestEigenvalue_def, G.adjEigenvalues_def, star_trivial, RCLike.re_to_real]
     using ((G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
+/-- Some unit vector `x` attains the upper Rayleigh bound: the adjacency quadratic form at `x`
+equals the largest eigenvalue. -/
+theorem exists_dotProduct_self_eq_one_and_dotProduct_mulVec_eq_largestEigenvalue [Nonempty V] :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x) = G.largestEigenvalue := by
+  obtain ⟨x, hx1, hx⟩ :=
+    G.exists_dotProduct_self_eq_one_and_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
+  exact ⟨x, hx1, by rw [hx, dotProduct_smul, hx1, smul_eq_mul, mul_one, largestEigenvalue_def]⟩
+
 /-- If `G ≤ H` on a nonempty finite vertex type, the absolute value of each adjacency eigenvalue
 of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
 theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
@@ -568,6 +579,50 @@ theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.Is
   rw [← hsum] at h
   exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
 
+variable {G} in
+/-- In a `d`-regular graph, every adjacency eigenvalue after the first entry of the sorted list has
+an eigenvector of coordinate sum zero. This lets the nontrivial spectral radius of a regular
+graph be computed from the adjacency form on vectors orthogonal to the constants. -/
+theorem IsRegularOfDegree.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul {d : ℕ}
+    (hd : G.IsRegularOfDegree d) {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
+    ∃ y : V → ℝ, y ≠ 0 ∧ ∑ v, y v = 0 ∧ G.adjMatrix ℝ *ᵥ y = G.adjEigenvalues i • y := by
+  -- Take an orthonormal eigenbasis `u₀, …, uₙ₋₁` ordered as the sorted eigenvalues. Either `uᵢ`
+  -- has coordinate sum zero, or its eigenvalue is the degree `d = θ₁`, and then the combination
+  -- `s(uᵢ) u₀ - s(u₀) uᵢ` of coordinate sums `s` is such an eigenvector.
+  have : Nonempty V := Fintype.card_pos_iff.1 i.pos
+  obtain ⟨u, hu'⟩ :=
+    (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  have hu (j : Fin (Fintype.card V)) :
+      G.adjMatrix ℝ *ᵥ (u j).ofLp = G.adjEigenvalues j • (u j).ofLp := by
+    simpa [adjEigenvalues_def] using hu' j
+  have hinner (j k : Fin (Fintype.card V)) :
+      (u j).ofLp ⬝ᵥ (u k).ofLp = if j = k then 1 else 0 := by
+    rw [← orthonormal_iff_ite.1 u.orthonormal j k, EuclideanSpace.inner_eq_star_dotProduct,
+      star_trivial, dotProduct_comm]
+  by_cases hs : ∑ v, (u i).ofLp v = 0
+  · refine ⟨(u i).ofLp, fun h0 ↦ ?_, hs, hu i⟩
+    simpa [h0] using hinner i i
+  -- Otherwise `uᵢ` is not orthogonal to the constants, so its eigenvalue is the degree.
+  have hθ : G.adjEigenvalues i = d := by
+    have h₁ : 1 ⬝ᵥ (G.adjMatrix ℝ *ᵥ (u i).ofLp) = G.adjEigenvalues i * ∑ v, (u i).ofLp v := by
+      rw [hu i, dotProduct_smul, smul_eq_mul, one_dotProduct]
+    rw [(G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_comm, hd.adjMatrix_mulVec_one,
+      dotProduct_smul, smul_eq_mul, dotProduct_one] at h₁
+    exact (mul_right_cancel₀ hs h₁).symm
+  set i₀ : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
+  have hθ₀ : G.adjEigenvalues i₀ = d := by
+    rw [← largestEigenvalue_def, hd.largestEigenvalue_eq]
+  have hi₀ : i ≠ i₀ := fun h ↦ hi (by rw [h])
+  set y := (∑ v, (u i).ofLp v) • (u i₀).ofLp - (∑ v, (u i₀).ofLp v) • (u i).ofLp
+  have hy : y ⬝ᵥ (u i₀).ofLp = ∑ v, (u i).ofLp v := by
+    simp [y, sub_dotProduct, smul_dotProduct, hinner, hi₀]
+  refine ⟨y, fun h0 ↦ hs (by rw [← hy, h0, zero_dotProduct]), ?_, ?_⟩
+  · simp only [y, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_sub_distrib,
+      ← Finset.mul_sum]
+    ring
+  · simp only [y, mulVec_sub, mulVec_smul, hu, hθ, hθ₀]
+    module
+
 /-- **A cycle has index `2`.** The cycle graph on `n ≥ 3` vertices is `2`-regular, so its largest
 adjacency eigenvalue is `2`. -/
 theorem largestEigenvalue_cycleGraph {n : ℕ} (hn : 3 ≤ n) [Nonempty (Fin n)] :
@@ -600,6 +655,17 @@ theorem adjEigenvalues_top_of_ne_zero [DecidableRel (⊤ : SimpleGraph V).Adj]
   have h0 := (sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _).1 (by linear_combination hsum) i
     (mem_erase.2 ⟨Fin.ne_of_val_ne hi, mem_univ _⟩)
   simpa [add_eq_zero_iff_eq_neg] using h0
+
+/-- The complete graph on at least two vertices has nontrivial spectral radius `1`: every adjacency
+eigenvalue after the first entry of the sorted list is `-1`. -/
+@[simp]
+theorem nontrivialSpectralRadius_top [Nontrivial V] [DecidableRel (⊤ : SimpleGraph V).Adj] :
+    (⊤ : SimpleGraph V).nontrivialSpectralRadius = 1 := by
+  refine le_antisymm (((⊤ : SimpleGraph V).nontrivialSpectralRadius_le_iff zero_le_one).2
+    fun i hi ↦ by rw [adjEigenvalues_top_of_ne_zero hi, abs_neg, abs_one]) ?_
+  have := (⊤ : SimpleGraph V).abs_adjEigenvalues_le_nontrivialSpectralRadius
+    (i := ⟨1, Fintype.one_lt_card⟩) one_ne_zero
+  rwa [adjEigenvalues_top_of_ne_zero one_ne_zero, abs_neg, abs_one] at this
 
 /-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
     the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/

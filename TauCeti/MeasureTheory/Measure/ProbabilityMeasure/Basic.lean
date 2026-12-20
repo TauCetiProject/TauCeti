@@ -43,7 +43,7 @@ theorem isInducing_integral_boundedContinuousFunction
   apply isInducing_iff_nhds.2
   intro ν
   apply le_antisymm
-  · exact (continuous_pi continuous_integral_boundedContinuousFunction).continuousAt.le_comap
+  · exact (continuous_pi continuous_integral).continuousAt.le_comap
   · exact tendsto_iff_forall_integral_tendsto.2 fun f ↦
       ((continuous_apply f).tendsto (fun g : X →ᵇ ℝ ↦ ∫ x, g x ∂(ν : Measure X))).comp
         tendsto_comap

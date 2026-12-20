@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Connected.Basic
 public import TauCeti.Geometry.RealAlgebraic.Nash.Basic
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
-import TauCeti.Analysis.Analytic.Polynomial
+import TauCeti.Analysis.Analytic.Polynomial.Basic
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Connected
 
 /-!

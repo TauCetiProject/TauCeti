@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
 import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
-import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Projection
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.ReducedForm
@@ -39,7 +39,11 @@ here are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   `W_O ≅ G ×_{G_c} Z` (`orbitFiberProductDiffeomorph`), is smooth and invariant, and `μ⁻¹(O)` is a
   closed embedded submanifold of `M` because `O` is compact
   (`isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace`); averaging a smooth extension of it
-  over `G` gives `f`.
+  over `G` gives `f`. For a proper action of a group `G` that need not be compact, the same holds
+  at every value `c` fixed by the coadjoint action
+  (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk_of_forall`): the level is then a
+  closed `G`-invariant submanifold, and the average over `G` is weighted by a Bruhat function of
+  the proper action (`Manifold.IsSmoothEmbedding.exists_contMDiff_smul_invariant_comp_eq`).
 * For a `G`-invariant differentiable function `f`, every Hamiltonian vector field `X` of `f` is
   tangent to the level (**Noether's theorem**,
   `mem_range_mfderiv_coe_levelSubMulAction_of_smul_invariant`), and for a `C¹` function `f` with
@@ -174,7 +178,6 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryl
   let := h.orbitRelQuotientChartedSpace c hreg hn d
   intro hf'
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
   -- The preimage `μ⁻¹(O)` of the coadjoint orbit `O` of `c`, parametrized by the orbit fibre
   -- product `W_O`, is a closed invariant submanifold of `M`, on which `f'` lifts to `f' ∘ q_W` for
@@ -205,6 +208,40 @@ theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [I.Boundaryl
   refine (congrFun hfi ⟨((z : M), _), hz⟩).trans ?_
   rw [Function.comp_apply, h.orbitFiberProductProj_eq b _ rfl]
   simp
+
+/-- **Every smooth function on the reduced space is a reduced function, for proper actions of
+noncompact groups.** Let `M` be σ-compact, and let `c` be fixed by the coadjoint action of `G`, as
+is every value for a commutative group, so that `G_c = G` preserves the level `μ⁻¹(c)`. The group
+`G` need not be compact: its action is only assumed proper. Then every `C^k` map `f'` on the
+reduced space `μ⁻¹(c) / G`, with values in a Banach space, is the reduced function of a
+`G`-invariant `C^k` map `f` on `M`: `f ∘ i = f' ∘ π`. -/
+theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk_of_forall [T2Space G]
+    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {k : ℕ∞}
+    {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+      (h.levelSubMulAction c) → V} :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)) 𝓘(ℝ, V) k f' →
+      ∃ f : M → V, ContMDiff I' 𝓘(ℝ, V) k f ∧ (∀ (g : G) (x : M), f (g • x) = f x) ∧
+        f ∘ Subtype.val = f' ∘ Quotient.mk
+          (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+            (h.levelSubMulAction c)) := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  intro hf'
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
+  -- The level is a closed submanifold, invariant under `G = G_c`, on which `f' ∘ π` is invariant.
+  refine ((h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).of_le hk
+    |>.exists_contMDiff_smul_invariant_comp_eq I ?_ (fun g z ↦ ?_)
+    (hf'.comp ((h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff.of_le hk))
+    fun g z z' hzz' ↦ ?_)
+  · rw [Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq, coe_levelSubMulAction]
+    exact h.toIsMomentMap.isClosed_preimage_singleton c
+  · refine ⟨⟨g • (z : M), ?_⟩, rfl⟩
+    rw [mem_levelSubMulAction]
+    exact h.apply_smul_eq_of_mem_stabilizer (hc g) ((h.mem_levelSubMulAction).1 z.property)
+  · exact congrArg f' ((h.quotientMk_eq_quotientMk_iff_levelSubMulAction z' z).2 ⟨g, hzz'.symm⟩)
 
 end Descent
 
@@ -372,11 +409,9 @@ theorem exists_isMIntegralCurve_quotientMk_comp {f : M → ℝ} (hf : ContMDiff 
       (hγ.isMIntegralCurveOn _) (fun u _ ↦ (hf (γ u)).mdifferentiableAt one_ne_zero)
       (Set.mem_univ t₀) (Set.mem_univ t)).trans hγt₀
   let γ' : ℝ → h.levelSubMulAction c := fun t ↦ ⟨γ t, h.mem_levelSubMulAction.2 (hμ t)⟩
-  have hγ'cont : Continuous γ' := hγ.continuous.subtype_mk _
-  -- The curve `γ'` in the level is differentiable, since the inclusion is an immersion.
+  -- The inclusion of the level is a smooth embedding.
   have hγ'diff (t : ℝ) : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, Fin n → ℝ) γ' t :=
-    ((hemb.isImmersion.isDiffImmersionAt (by simp) (γ' t)).mdifferentiableAt_iff_comp).2
-      ⟨hγ'cont.continuousAt, (hγ t).mdifferentiableAt⟩
+    (hemb.mdifferentiableAt_iff_comp (by simp)).2 (hγ t).mdifferentiableAt
   refine ⟨γ', rfl, ?_⟩
   exact hη.isMIntegralCurve_comp_of_mpullback_eq _ _ hpi hX hff' hγ'diff hγ
     (fun t ↦ hsub.surjective_mfderiv (by simp) (γ' t))

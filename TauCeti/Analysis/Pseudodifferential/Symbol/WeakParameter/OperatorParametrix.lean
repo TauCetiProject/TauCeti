@@ -132,6 +132,9 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
 * `hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp`, in the namespace
   `TauCeti.WeakParameterSymbol`: a weakly parameter-dependent symbol cut off on the output by a
   compactly supported `ψ` has compact spatial support at every parameter.
+* `HasParameterDecay.exists_quantizeSchwartzValue_eq_smul`, in the namespace
+  `TauCeti.WeakParameterSymbol`: a decaying symbol `a` has a decay witness `b` of frequency order
+  lowered by `d` with `Op(b(r)) = r Op(a(r))`.
 
 ## References
 
@@ -168,8 +171,9 @@ theorem coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : WeakParameterSymbol n R V W d m)
     {r : ℂ} (hr : r ∈ R) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
     (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
-      (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 := by
-  simp [toSymbol_comp, toSymbol_ofSymbol, image_eq_zero_of_notMem_tsupport hx]
+      (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 :=
+  (coefficient_toSymbol _ hr _).trans
+    (coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r)
 
 /-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` cut off by a compactly supported `ψ` has
 compact spatial support at every parameter. -/
@@ -182,6 +186,36 @@ theorem hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
     coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hr hx ξ⟩
 
 end OutputSupport
+
+/-! ### Absorbing the parameter -/
+
+section Decay
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] {d m : ℝ}
+
+/-- **A decaying symbol absorbs the parameter.** If `a` decays in the parameter, a decay witness
+`b`, a weakly parametric symbol of frequency order `m - d`, is `b(r) = r a(r)` at every `r ∈ R`. So
+`b(r)` vanishes at the positions outside any set `K` outside which `a(r)` vanishes, and
+`Op(b(r)) = r Op(a(r))`. -/
+theorem HasParameterDecay.exists_quantizeSchwartzValue_eq_smul
+    {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay) {K : Set (CoordinateSpace n)}
+    (haK : ∀ (r : R) (x : CoordinateSpace n), x ∉ K → ∀ ξ,
+      (a.toSymbol r.property).coefficient (x, ξ) = 0) :
+    ∃ b : WeakParameterSymbol n R V W d (m - d),
+      (∀ (r : R) (x : CoordinateSpace n), x ∉ K → ∀ ξ,
+        (b.toSymbol r.property).coefficient (x, ξ) = 0) ∧
+      ∀ (r : R) (u : 𝓢(CoordinateSpace n, V)),
+        quantizeSchwartzValue (b.toSymbol r.property).coefficient u =
+          (r : ℂ) • quantizeSchwartzValue (a.toSymbol r.property).coefficient u := by
+  obtain ⟨b, hb⟩ := hasParameterDecay_iff.1 ha
+  have hba (r : R) :
+      (b.toSymbol r.property).coefficient = (r : ℂ) • (a.toSymbol r.property).coefficient :=
+    funext fun z ↦ by simpa only [coefficient_toSymbol, Pi.smul_apply] using hb z r
+  exact ⟨b, fun r x hx ξ ↦ by rw [hba, Pi.smul_apply, haK r x hx ξ, smul_zero],
+    fun r u ↦ funext fun y ↦ by rw [hba, quantizeSchwartzValue_smul_left, Pi.smul_apply]⟩
+
+end Decay
 
 section Parametrix
 

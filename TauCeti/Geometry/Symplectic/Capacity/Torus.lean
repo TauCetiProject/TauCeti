@@ -135,7 +135,7 @@ theorem contractibleHZCapacity_eq_top_of_preimage_torusActions_subset [Nonempty 
   -- The bump `φ` is `1` on the ball of radius `R / 4` and vanishes outside that of radius `R / 2`.
   let φ : ContDiffBump I₀ := ⟨R / 4, R / 2, by positivity, by linarith⟩
   refine ENNReal.eq_top_of_forall_nnreal_le fun N ↦ ?_
-  have hN : (0 : ℝ) ≤ N := N.property
+  have hN : (0 : ℝ) ≤ N := N.val_nonneg
   let h : (ι → ℝ) → ℝ := fun I ↦ N * φ I
   have hφB : tsupport h ⊆ B := (tsupport_smul_subset_right (fun _ ↦ (N : ℝ)) φ).trans <| by
     rw [ContDiffBump.tsupport_eq]

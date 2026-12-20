@@ -17,7 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 The decreasing eigenvalues of the row and column Gram matrices of a rectangular matrix are
 the squares of its singular values, up to the dimension of the corresponding Gram matrix.
 This includes zero eigenvalues when the two Gram matrices have different sizes or the
-rectangular matrix is rank deficient.
+rectangular matrix is rank deficient. Equivalently, the characteristic polynomials of the Gram
+matrices are the products of the factors `X - σᵢ²`.
 -/
 
 public section
@@ -50,6 +51,25 @@ theorem eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues
   simpa only [conjTranspose_conjTranspose, toEuclideanLin_conjTranspose_eq_adjoint,
     LinearMap.singularValues_adjoint] using
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues Aᴴ i
+
+open Polynomial in
+/-- The characteristic polynomial of the row Gram matrix `A Aᴴ` is `∏ (X - σᵢ²)` over the
+singular values `σᵢ` of `A` with `i < card m`. -/
+theorem charpoly_mul_conjTranspose_self (A : Matrix m n 𝕜) :
+    (A * Aᴴ).charpoly =
+      ∏ i : Fin (Fintype.card m), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
+  rw [(isHermitian_mul_conjTranspose_self A).charpoly_eq_prod_eigenvalues₀]
+  simp [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+
+open Polynomial in
+omit [DecidableEq m] in
+/-- The characteristic polynomial of the column Gram matrix `Aᴴ A` is `∏ (X - σᵢ²)` over the
+singular values `σᵢ` of `A` with `i < card n`. -/
+theorem charpoly_conjTranspose_mul_self (A : Matrix m n 𝕜) :
+    (Aᴴ * A).charpoly =
+      ∏ i : Fin (Fintype.card n), (X - C (((toEuclideanLin A).singularValues i : 𝕜) ^ 2)) := by
+  rw [(isHermitian_conjTranspose_mul_self A).charpoly_eq_prod_eigenvalues₀]
+  simp [eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues]
 
 /-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
 `Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the

@@ -56,8 +56,8 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   under `z ↦ (v - ν - μ_α(z), z)`
   (`TauCeti.isPreconnected_prod_inter_preimage_add_weightMomentMap`).
 * **Transport through a chart.** A map `f` reading as this model in a chart
-  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart around every point
-  of the source of `e` on the zero section `z = 0`, that is, on the orbit
+  `e : X → P × (A × ℂ^ι)` has, when `P` is locally connected, a convexity chart inside the source
+  of `e` around every point of the source on the zero section `z = 0`, that is, on the orbit
   (`TauCeti.exists_isConvexChart_of_eqOn_add_weightMomentMap`), and the germ of the image of `f`
   at every point of the source is that of the local cone `ν + A + cone{-αₖ}`
   (`TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`). At a point `x` of the zero
@@ -499,14 +499,15 @@ variable {X P : Type*} [TopologicalSpace X]
 /-- **Convexity charts of a map reading as the slice model.** Let `A` be a subspace of `𝔱*`
 meeting the span of the weights `αₖ` trivially. If, in a chart `e : X → P × (A × ℂ^ι)`, a map `f`
 reads `(θ, a, z) ↦ ν + a - ½ Σₖ |zₖ|² αₖ` with `P` locally connected, then every point of the
-source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f`. -/
+source of `e` sent to the zero section `z = 0` lies in a convexity chart of `f` contained in the
+source of `e`. -/
 theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
     [LocallyConnectedSpace P]
     {e : OpenPartialHomeomorph X (P × (A × (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)))}
     {f : X → StrongDual ℝ 𝔱} {ν : StrongDual ℝ 𝔱} (hA : Disjoint A (Submodule.span ℝ (range α)))
     (hf : EqOn f ((fun y ↦ ν + ((y.2.1 : StrongDual ℝ 𝔱) + weightMomentMap α y.2.2)) ∘ e)
       e.source) {x : X} (hx : x ∈ e.source) (hx0 : (e x).2.2 = 0) :
-    ∃ U, x ∈ U ∧ IsConvexChart f U := by
+    ∃ U ⊆ e.source, x ∈ U ∧ IsConvexChart f U := by
   -- A product of a connected open set of `P`, a ball of `A` and a ball `‖q‖² + ‖p‖² < ε²` inside
   -- the target of `e`.
   have hex : e x = ((e x).1, ((e x).2.1, 0)) := Prod.ext rfl (Prod.ext rfl hx0)
@@ -537,7 +538,7 @@ theorem exists_isConvexChart_of_eqOn_add_weightMomentMap [TopologicalSpace P]
   have hηa' : ((↑) : A → StrongDual ℝ 𝔱) ⁻¹' ball ((e x).2.1 : StrongDual ℝ 𝔱) η ⊆ a :=
     fun b hb ↦ hηa (by rwa [mem_preimage, mem_ball, ← Subtype.dist_eq] at hb)
   have hDt : D ⊆ e.target := (prod_mono hBu ((prod_mono hηa' hRw).trans haw)).trans huw
-  refine ⟨e.source ∩ e ⁻¹' D, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
+  refine ⟨e.source ∩ e ⁻¹' D, inter_subset_left, ⟨hx, ?_⟩, hD.source_inter_preimage hDt hf⟩
   rw [mem_preimage, hex]
   exact ⟨hxB, mem_ball_self hη, by simpa using pow_pos hε 2⟩
 
@@ -649,19 +650,16 @@ theorem coe_ker_precomp_add_range_weightMomentMap_comp {i : 𝔥 →L[ℝ] 𝔱}
     ((ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker :
         Set (StrongDual ℝ 𝔱)) + range (weightMomentMap α) =
       {ν | ν.comp i ∈ range (weightMomentMap fun k ↦ (α k).comp i)} := by
-  -- Composing the weight model of the `αₖ` with `i` gives the weight model of the `αₖ ∘ i`.
-  have hw (z) : (weightMomentMap α z).comp i = weightMomentMap (fun k ↦ (α k).comp i) z := by
-    ext η
-    simp [weightMomentMap_apply]
   ext ν
   constructor
   · rintro ⟨a, ha, _, ⟨z, rfl⟩, rfl⟩
     have ha' : a.comp i = 0 := by simpa using ha
-    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, hw]⟩
+    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, weightMomentMap_comp]⟩
   · rintro ⟨z, hz⟩
     -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
-    refine ⟨ν - weightMomentMap α z, by simp [ContinuousLinearMap.sub_comp, hw, hz], _,
-      ⟨z, rfl⟩, sub_add_cancel _ _⟩
+    refine ⟨ν - weightMomentMap α z,
+      by simp [ContinuousLinearMap.sub_comp, hz], _, ⟨z, rfl⟩,
+      sub_add_cancel _ _⟩
 
 omit [FiniteDimensional ℝ 𝔱] in
 /-- **Covectors restricting into a weight cone, through a left inverse.** Let `r` be a left
@@ -763,7 +761,8 @@ theorem exists_isConvexChart_of_comp_eq_weightMomentMap
   classical
   obtain ⟨r, -, C, e, hA, hfe, hxe, hx0⟩ := exists_eqOn_add_weightMomentMap_of_comp_eq hx hψx hi
     (s := Finset.univ.filter fun k ↦ β k ≠ 0) (by simp) hf hD hrange hvan
-  exact exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  obtain ⟨U, -, hxU, hU⟩ := exists_isConvexChart_of_eqOn_add_weightMomentMap hA hfe hxe hx0
+  exact ⟨U, hxU, hU⟩
 
 /-- **The local cone from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
 injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which

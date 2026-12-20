@@ -310,7 +310,7 @@ theorem extendedElementarySubgroup_eq_elementarySubgroup_of_surjective
   exact D.range_torusPoints_le_elementarySubgroup_of_surjective A hs
 
 /-- If the units are divisible, the actual torus lies in the elementary subgroup. -/
-theorem range_torusPoints_le_elementarySubgroup [RootableBy Aˣ ℕ] :
+theorem range_torusPoints_le_elementarySubgroup [IsRootableBy Aˣ ℕ] :
     (D.torusPoints A).range ≤ D.elementarySubgroup A :=
   D.range_torusPoints_le_elementarySubgroup_of_surjective A
     (D.fullWeightTorusRestriction_surjective A)
@@ -318,7 +318,7 @@ theorem range_torusPoints_le_elementarySubgroup [RootableBy Aˣ ℕ] :
 /-- With divisible units, adjoining the actual torus does not enlarge the elementary subgroup.
 This applies in particular over algebraically closed fields. -/
 @[simp]
-theorem extendedElementarySubgroup_eq_elementarySubgroup [RootableBy Aˣ ℕ] :
+theorem extendedElementarySubgroup_eq_elementarySubgroup [IsRootableBy Aˣ ℕ] :
     D.extendedElementarySubgroup A = D.elementarySubgroup A :=
   D.extendedElementarySubgroup_eq_elementarySubgroup_of_surjective A
     (D.fullWeightTorusRestriction_surjective A)

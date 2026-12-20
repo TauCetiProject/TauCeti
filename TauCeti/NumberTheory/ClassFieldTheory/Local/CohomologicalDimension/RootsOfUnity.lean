@@ -148,15 +148,15 @@ theorem surjective_coeffMap_unitsCoeffPow_two (hn : IsUnit (n : K))
   obtain ⟨x, rfl⟩ := (explicitH2AddEquivContinuousCohomology V (UnitsCoeff K)).surjective y
   -- divide the invariant of `x` by `n`
   let e := subgroupInvMap K V hV
-  refine ⟨explicitH2AddEquivContinuousCohomology V (UnitsCoeff K)
-    (e.symm (DivisibleBy.div (e x) (n : ℤ))), ?_⟩
+  obtain ⟨q, hq⟩ := IsDivisibleBy.exists_div (e x) hn0
+  refine ⟨explicitH2AddEquivContinuousCohomology V (UnitsCoeff K) (e.symm q), ?_⟩
   rw [explicitH2AddEquivContinuousCohomology_coeffMap,
     explicitCoeff2_eq_nsmul V (UnitsCoeff K) _ continuous_of_discreteTopology fun m => by
       rw [DiscreteShortExact.projDistribMulActionHom_apply, DiscreteShortExact.restrict_proj,
         kummerShortExact_proj, unitsCoeffPow_eq_nsmul]]
   congr 1
   apply e.injective
-  rw [map_nsmul, AddEquiv.apply_symm_apply, ← natCast_zsmul, DivisibleBy.div_cancel _ hn0]
+  rw [map_nsmul, AddEquiv.apply_symm_apply, ← natCast_zsmul, hq]
 
 /-- **`H³(V, μₙ) = 0` for an open subgroup `V` of `G_K`**, for `n` invertible in `K`: by the Kummer
 sequence, `H³(V, μₙ)` sits between the cokernel of `n` on `H²(V, (Kˢ)ˣ)`, which vanishes, and

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Over
@@ -233,6 +233,15 @@ theorem toTwistingSheaf_eq_chartGenerator_one :
   apply Localization.mk_eq_mk_iff.mpr
   apply Localization.r_of_eq
   simp
+
+/-- On the chart of a degree-one element, its section multiplied by a normalized fraction is
+the section of the numerator. -/
+theorem awayMk_smul_toTwistingSheaf_one (i j : 𝒜 1) :
+    awayToSection 𝒜 (i : A) (Away.mk 𝒜 i.property 1 j (by simp)) •
+      toTwistingSheaf 𝒜 Nat.cast_one (basicOpen 𝒜 (i : A)) i =
+        toTwistingSheaf 𝒜 Nat.cast_one (basicOpen 𝒜 (i : A)) j := by
+  rw [toTwistingSheaf_eq_chartGenerator_one (hU := le_rfl)]
+  exact (toTwistingSheaf_eq_smul_chartGenerator 1 j i.property).symm
 
 /-- The forward chart coordinate map is multiplication by `fⁿ` in each localization. -/
 @[simp]

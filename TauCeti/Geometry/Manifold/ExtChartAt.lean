@@ -41,7 +41,9 @@ source `TauCeti.chartSource` at a point is an open subset of the manifold; a pro
 sources lies in the source of the extended product chart. On a product `M × E'` with a normed
 space `E'`, the extended chart is the chart of `M` on the first factor and the identity on `E'`
 (`TauCeti.extChartAt_prod_modelSpace_apply`, `TauCeti.extChartAt_prod_modelSpace_symm_apply`),
-with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`).
+with target the chart target of `M` times `E'` (`TauCeti.extChartAt_prod_modelSpace_target`);
+on a product `E' × M` a function reads `(s, y) ↦ f (s, φ⁻¹ y)` in the extended chart, with `φ` the
+extended chart of `M` (`TauCeti.comp_extChartAt_modelSpace_prod_symm`).
 Consequently, the slices of a coordinate expression of a function on `M × E'` are the slices of the
 function itself, read in the chart of `M` (`TauCeti.comp_extChartAt_symm_prodMk_left`,
 `TauCeti.comp_extChartAt_symm_prodMk_right`), and local independence of the `E'` component
@@ -68,6 +70,8 @@ applies even when the manifold has boundary.
 
 * `TauCeti.extChartAt_prod_modelSpace_apply` and `TauCeti.extChartAt_prod_modelSpace_symm_apply`:
   the extended chart of `M × E'` for a normed space `E'` is the identity on `E'`.
+* `TauCeti.comp_extChartAt_modelSpace_prod_symm`: coordinate expressions on `E' × M` for a normed
+  space `E'`.
 * `TauCeti.comp_extChartAt_symm_prodMk_left`, `TauCeti.comp_extChartAt_symm_prodMk_right` and
   `TauCeti.eventually_comp_extChartAt_symm_eq`: slices of coordinate expressions on `M × E'`.
 * `TauCeti.extChartAt_model_symm_eq_chartAt_symm`,
@@ -154,6 +158,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- At a chart target point in the interior of the model range, the target is a neighborhood. -/
+theorem extChartAt_target_mem_nhds_of_mem_interior {x : M} {z : E}
+    (hz : z ∈ (extChartAt I x).target) (hi : z ∈ interior (Set.range I)) :
+    (extChartAt I x).target ∈ 𝓝 z := by
+  rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hi)]
+  exact extChartAt_target_mem_nhdsWithin_of_mem hz
 
 /-- A local minimum remains a local minimum in the preferred extended chart. -/
 theorem _root_.IsLocalMin.comp_extChartAt_symm {α : Type*} [Preorder α] {f : M → α} {x : M}
@@ -251,6 +262,17 @@ theorem extChartAt_prod_modelSpace_symm_apply {E' : Type*} [NormedAddCommGroup E
     [NormedSpace 𝕜 E'] (x : M × E') (u : E × E') :
     (extChartAt (I.prod 𝓘(𝕜, E')) x).symm u = ((extChartAt I x.1).symm u.1, u.2) := by
   simp only [extChartAt_prod, PartialEquiv.prod_coe_symm, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
+
+/-- On a product `E' × M` with a normed space `E'` as first factor, a function `f` on `E' × M` reads
+`(s, y) ↦ f (s, φ⁻¹ y)` in the extended chart at `x`, where `φ` is the extended chart of `M` at
+`x.2`. -/
+theorem comp_extChartAt_modelSpace_prod_symm {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {α : Type*} (f : E' × M → α) (x : E' × M) :
+    f ∘ (extChartAt (𝓘(𝕜, E').prod I) x).symm =
+      fun u ↦ f (u.1, (extChartAt I x.2).symm u.2) := by
+  funext u
+  simp only [Function.comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
     PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
 
 /-- The slice of the coordinate expression of `f : M × E' → α` in the preferred chart at `z`

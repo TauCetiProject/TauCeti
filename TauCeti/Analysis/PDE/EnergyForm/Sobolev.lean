@@ -66,6 +66,15 @@ is used anywhere.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
   and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
   `f - div G` by a scalar preserves its weak solutions.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq_add`: the same for the right-hand side
+  `f + h - div G` with two scalar data.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_integral_inner_of_eq`: the same for a weak
+  equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
+  equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
+* `TauCeti.PDE.energyFormIntegral_smul_coefficients_eq_of_eq`,
+  `TauCeti.PDE.integral_matrixBilinearForm_smul_eq_of_eq`: the same for the weak equation with
+  right-hand side `div F`, written with the integrated energy form or with its principal part.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
@@ -519,6 +528,23 @@ theorem energyFormH1_smul_coefficients (a : EuclideanSpace ℝ ι → Matrix ι 
   energyFormIntegral_smul _ _ _ _ _ _ r
 
 open scoped Gradient in
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `h`, `G` of the weak equation for
+the energy form `energyFormH1 a b c` with right-hand side `f + h - div G` by the same scalar `t`
+preserves its weak solutions. -/
+theorem energyFormH1_smul_coefficients_eq_of_eq_add {u : W1p mu Omega 2}
+    {b G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f h : EuclideanSpace ℝ ι → ℝ}
+    {φ : 𝓓(Omega, ℝ)} (t : ℝ)
+    (hu : energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        (∫ x in Omega, f x * φ x ∂mu) + ∫ x in Omega, h x * φ x ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
+        (∫ x in Omega, (t • f) x * φ x ∂mu) + ∫ x in Omega, (t • h) x * φ x ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
+    mul_add]
+
+open scoped Gradient in
 /-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `G` of the weak equation for the
 energy form `energyFormH1 a b c` with right-hand side `f - div G` by the same scalar `t` preserves
 its weak solutions. -/
@@ -531,9 +557,59 @@ theorem energyFormH1_smul_coefficients_eq_of_eq {u : W1p mu Omega 2}
     energyFormH1 (t • a) (t • b) (t • c) u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
       (∫ x in Omega, ⟪(t • G) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) +
         ∫ x in Omega, (t • f) x * φ x ∂mu := by
+  simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
+    energyFormH1_smul_coefficients_eq_of_eq_add (h := 0) t (by simpa only [Pi.zero_apply,
+      zero_mul, integral_zero, add_zero] using hu)
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `F` of the weak equation for the
+integrated energy form with right-hand side `div F`, tested against `v`, by the same scalar `t`
+preserves it. -/
+theorem energyFormIntegral_smul_coefficients_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] {u : W1p mu Omega p} {v : W1p mu Omega q}
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (t : ℝ)
+    (hu : energyFormIntegral (mu.restrict Omega) a b c (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormIntegral (mu.restrict Omega) (t • a) (t • b) (t • c) (jetField u) (jetField v) =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  refine (energyFormIntegral_smul (mu.restrict Omega) a b c (jetField u) (jetField v) t).trans ?_
+  simp only [hu, Pi.smul_apply, real_inner_smul_left, integral_const_mul, mul_neg]
+
+/-- Multiplying the principal coefficients `a` and the datum `F` of the weak equation
+`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` by the same scalar `t` preserves it. -/
+theorem integral_matrixBilinearForm_smul_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    {u : W1p mu Omega p} {v : W1p mu Omega q} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (t : ℝ)
+    (hu : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    ∫ x in Omega, matrixBilinearForm ((t • a) x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+      -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
+    integral_const_mul, hu, mul_neg]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
+`energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` by the same scalar `t` preserves it, for any field `F` and
+measure `ν` in the pairing on the right. -/
+theorem energyFormH1_smul_coefficients_eq_integral_inner_of_eq {u v : W1p mu Omega 2}
+    {G F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {ν : Measure (EuclideanSpace ℝ ι)} (t : ℝ)
+    (h : energyFormH1 a b c u v = ∫ x, ⟪G x, F x⟫_ℝ ∂ν) :
+    energyFormH1 (t • a) (t • b) (t • c) u v = ∫ x, ⟪(t • G) x, F x⟫_ℝ ∂ν := by
+  rw [energyFormH1_smul_coefficients, h]
+  simp only [Pi.smul_apply, real_inner_smul_left, integral_const_mul]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `F` of the weak equation
+`a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` for the energy form `energyFormH1 a b c`, tested against a fixed
+`v ∈ H¹(Ω)`, by the same scalar `t` preserves it. -/
+theorem energyFormH1_smul_coefficients_eq_sub_of_eq {u v : W1p mu Omega 2}
+    {b F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hu : energyFormH1 a b c u v =
+      (∫ x in Omega, f x * W1p.value v x ∂mu) -
+        ∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u v =
+      (∫ x in Omega, (t • f) x * W1p.value v x ∂mu) -
+        ∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
   rw [energyFormH1_smul_coefficients, hu]
   simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-    mul_add]
+    mul_sub]
 
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for

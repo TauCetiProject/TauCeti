@@ -59,10 +59,10 @@ theorem randomBound_lp_iff (hp : p ≠ ∞) :
     let plain : Fin N → lp E p := fun ω ↦ ∑ j, d j ω
     let rand : (Fin n → ℤˣ) × Fin N → lp E p := fun z ↦ ∑ j, z.1 j • d j z.2
     have hplain (i : ι) : (fun ω ↦ plain ω i) = fun ω ↦ ∑ j, d j ω i := by
-      simp only [plain, lp.coeFn_sum, Finset.sum_apply]
+      simp only [plain, FunLike.coe_sum, Finset.sum_apply]
     have hrand (i : ι) : (fun z ↦ rand z i) = fun z ↦ ∑ j, z.1 j • d j z.2 i := by
-      simp only [rand, lp.coeFn_sum, Finset.sum_apply, Units.smul_def,
-        ← Int.cast_smul_eq_zsmul ℝ, lp.coeFn_smul, Pi.smul_apply]
+      simp only [rand, FunLike.coe_sum, Finset.sum_apply, Units.smul_def,
+        ← Int.cast_smul_eq_zsmul ℝ, FunLike.coe_smul, Pi.smul_apply]
     have hcoord (i : ι) := h i N μ F n (fun j ω ↦ d j ω i)
       (hd.map (lp.evalCLM ℝ E p i))
     simp_rw [rademacherELpNorm_eq_eLpNorm_prod _ p μ (fun _ ↦ .of_discrete)] at hcoord ⊢
