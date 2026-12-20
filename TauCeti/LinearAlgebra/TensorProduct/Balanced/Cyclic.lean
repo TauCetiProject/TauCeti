@@ -76,11 +76,9 @@ private theorem yonedaTensorSubgroup_eq_closure :
   refine le_antisymm ((Functor.actionSubgroup_le_iff _ _).2 fun Y f hf n ↦ ?_)
     ((AddSubgroup.closure_le _).2 ?_)
   · -- The arrow `f : Y ⟶ op ∗` is `op b` for `b = unop f.unop ∈ I`, acting on `n` as `b • n`.
-    -- `f` is `f.unop.op` by definition; the membership lemma is stated for arrows `g.op`.
-    replace hf : f.unop.op ∈ I.yonedaSingleObjOp.carrier (op (op Y.unop)) := hf
-    rw [Submodule.op_mem_yonedaSingleObjOp_iff] at hf
     rw [moduleCatEquivModCat_functor_obj_obj_map]
-    exact AddSubgroup.subset_closure ⟨_, hf, n, Set.mem_univ n, rfl⟩
+    exact AddSubgroup.subset_closure
+      ⟨_, (I.mem_yonedaSingleObjOp_iff f).1 hf, n, Set.mem_univ n, rfl⟩
   · rintro _ ⟨a, ha, n, -, rfl⟩
     have hf : (Quiver.Hom.op (X := SingleObj.star Aᵐᵒᵖ) (Y := SingleObj.star Aᵐᵒᵖ)
         (MulOpposite.op a)) ∈ I.yonedaSingleObjOp.carrier (op (op (SingleObj.star Aᵐᵒᵖ))) :=

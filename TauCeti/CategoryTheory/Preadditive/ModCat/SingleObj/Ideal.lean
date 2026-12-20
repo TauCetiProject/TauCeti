@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 
-import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Kernels
 
 /-!
 # One-sided ideals of a ring as submodules of representables
@@ -131,18 +131,29 @@ private theorem yonedaSingleObj_hom_app (K : Ideal A) (X : (SingleObj Aᵐᵒᵖ
   -- `K.subtype` sends `k` to `(k : A)`, which the self-isomorphism sends to `op k`.
   exact moduleCatEquivModCatSelfIso_hom_hom_app_hom_apply (A := A) X (k : A)
 
+/-- An arrow `f : Y ⟶ op ∗` of the opposite category lies in the right ideal `I` exactly when
+`f.unop`, as an element of `A`, does. Like the comparison lemmas above, this is a `simp↓` lemma:
+`simp` would otherwise first rewrite the type of `f` inside the membership statement, after which
+the lemma no longer matches. -/
+@[simp↓]
+theorem mem_yonedaSingleObjOp_iff (I : Submodule Aᵐᵒᵖ A) {Y : (SingleObj Aᵐᵒᵖ)ᵒᵖ}
+    (f : Y ⟶ op (SingleObj.star Aᵐᵒᵖ)) :
+    f ∈ I.yonedaSingleObjOp.carrier (op Y) ↔ MulOpposite.unop (f.unop : Aᵐᵒᵖ) ∈ I := by
+  refine (ModCat.Submodule.mem_range _).trans ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ ⟨⟨_, h⟩, ?_⟩⟩
+  · obtain rfl := (yonedaSingleObjOp_hom_app I _ a).symm.trans ha
+    exact a.property
+  · exact yonedaSingleObjOp_hom_app I _ ⟨_, h⟩
+
 /-- An arrow `f : ∗ ⟶ Z` lies in the right ideal `I` exactly when `f`, as an element of `A`,
 does. -/
 theorem op_mem_yonedaSingleObjOp_iff (I : Submodule Aᵐᵒᵖ A) {Z : SingleObj Aᵐᵒᵖ}
     (f : SingleObj.star Aᵐᵒᵖ ⟶ Z) :
-    f.op ∈ I.yonedaSingleObjOp.carrier (op (op Z)) ↔ MulOpposite.unop (f : Aᵐᵒᵖ) ∈ I := by
-  refine (ModCat.Submodule.mem_range _).trans ⟨fun ⟨a, ha⟩ ↦ ?_, fun h ↦ ⟨⟨_, h⟩, ?_⟩⟩
-  · obtain rfl := Quiver.Hom.op_inj ((yonedaSingleObjOp_hom_app I _ a).symm.trans ha)
-    exact a.property
-  · exact yonedaSingleObjOp_hom_app I _ ⟨_, h⟩
+    f.op ∈ I.yonedaSingleObjOp.carrier (op (op Z)) ↔ MulOpposite.unop (f : Aᵐᵒᵖ) ∈ I :=
+  I.mem_yonedaSingleObjOp_iff f.op
 
 /-- An arrow `g : Z ⟶ ∗` lies in the left ideal `K` exactly when `g`, as an element of `A`,
 does. -/
+@[simp↓]
 theorem mem_yonedaSingleObj_iff (K : Ideal A) {Z : SingleObj Aᵐᵒᵖ}
     (g : Z ⟶ SingleObj.star Aᵐᵒᵖ) :
     g ∈ K.yonedaSingleObj.carrier (op Z) ↔ MulOpposite.unop (g : Aᵐᵒᵖ) ∈ K := by
@@ -151,26 +162,13 @@ theorem mem_yonedaSingleObj_iff (K : Ideal A) {Z : SingleObj Aᵐᵒᵖ}
     exact a.property
   · exact yonedaSingleObj_hom_app K _ ⟨_, h⟩
 
-/-- The quotient map `M → M ⧸ p` is the cokernel projection of the inclusion of `p` followed by
-the comparison of that cokernel with `M ⧸ p` that defines the quotient isomorphisms below. -/
-private theorem ofHom_mkQ_eq_cokernel_π_comp {R M : Type u} [Ring R] [AddCommGroup M]
-    [Module R M] (p : Submodule R M) :
-    ModuleCat.ofHom p.mkQ = cokernel.π (ModuleCat.ofHom p.subtype) ≫
-      (ModuleCat.cokernelIsoRangeQuotient _ ≪≫
-        (Submodule.quotEquivOfEq _ _ p.range_subtype).toModuleIso).symm.inv := by
-  rw [Iso.symm_inv, Iso.trans_hom, ← Category.assoc,
-    ModuleCat.cokernel_π_cokernelIsoRangeQuotient_hom]
-  ext x
-  simp
-
 /-- The cyclic right module `A ⧸ I` corresponds to the quotient of `Hom(∗, -)` by the right
 ideal `I`. -/
 def moduleCatMulOppositeEquivModCatOpQuotientIso (I : Submodule Aᵐᵒᵖ A) :
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.obj (ModuleCat.of Aᵐᵒᵖ (A ⧸ I)) ≅
       cokernel I.yonedaSingleObjOp.ι :=
   (moduleCatMulOppositeEquivModCatOp.{u} A).functor.mapIso
-      (ModuleCat.cokernelIsoRangeQuotient _ ≪≫
-        (Submodule.quotEquivOfEq _ _ I.range_subtype).toModuleIso).symm ≪≫
+      (ModuleCat.cokernelSubtypeIso I).symm ≪≫
     PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
       (ModCat.Submodule.cokernelRangeIso _).symm
 
@@ -181,8 +179,8 @@ theorem map_mkQ_comp_moduleCatMulOppositeEquivModCatOpQuotientIso_hom (I : Submo
     (moduleCatMulOppositeEquivModCatOp.{u} A).functor.map (ModuleCat.ofHom I.mkQ) ≫
         I.moduleCatMulOppositeEquivModCatOpQuotientIso.hom =
       (moduleCatMulOppositeEquivModCatOpRegularIso A).hom ≫ cokernel.π I.yonedaSingleObjOp.ι := by
-  rw [moduleCatMulOppositeEquivModCatOpQuotientIso, ofHom_mkQ_eq_cokernel_π_comp, Iso.trans_hom,
-    Functor.mapIso_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [moduleCatMulOppositeEquivModCatOpQuotientIso, Iso.trans_hom, Functor.mapIso_hom,
+    ← Functor.map_comp_assoc, Iso.symm_hom, ModuleCat.ofHom_mkQ_cokernelSubtypeIso_inv]
   simp [yonedaSingleObjOp]
 
 /-- The comparison `I.moduleCatMulOppositeEquivModCatOpQuotientIso` sends the class of `a` in
@@ -211,9 +209,7 @@ ideal `K`. -/
 def moduleCatEquivModCatQuotientIso (K : Ideal A) :
     (moduleCatEquivModCat.{u} A).functor.obj (ModuleCat.of A (A ⧸ K)) ≅
       cokernel K.yonedaSingleObj.ι :=
-  (moduleCatEquivModCat.{u} A).functor.mapIso
-      (ModuleCat.cokernelIsoRangeQuotient _ ≪≫
-        (Submodule.quotEquivOfEq _ _ K.range_subtype).toModuleIso).symm ≪≫
+  (moduleCatEquivModCat.{u} A).functor.mapIso (ModuleCat.cokernelSubtypeIso K).symm ≪≫
     PreservesCokernel.iso _ _ ≪≫ (cokernelCompIsIso _ _).symm ≪≫
       (ModCat.Submodule.cokernelRangeIso _).symm
 
@@ -224,8 +220,8 @@ theorem map_mkQ_comp_moduleCatEquivModCatQuotientIso_hom (K : Ideal A) :
     (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom (Submodule.mkQ K)) ≫
         K.moduleCatEquivModCatQuotientIso.hom =
       (moduleCatEquivModCatSelfIso A).hom ≫ cokernel.π K.yonedaSingleObj.ι := by
-  rw [moduleCatEquivModCatQuotientIso, ofHom_mkQ_eq_cokernel_π_comp, Iso.trans_hom,
-    Functor.mapIso_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [moduleCatEquivModCatQuotientIso, Iso.trans_hom, Functor.mapIso_hom,
+    ← Functor.map_comp_assoc, Iso.symm_hom, ModuleCat.ofHom_mkQ_cokernelSubtypeIso_inv]
   simp [yonedaSingleObj]
 
 /-- The comparison `K.moduleCatEquivModCatQuotientIso` sends the class of `a` in `A ⧸ K` to the
