@@ -106,7 +106,7 @@ private lemma cohomology_trivial_of_isIntegral {I : X.IdealSheafData}
       Subsingleton (Cohomology (InvertibleSheaf.trivial I.subscheme).obj 2) := by
   let := subschemeOverResidueField hKI
   have hdim' : topologicalKrullDim I.subscheme ≤ 1 := by
-    exact_mod_cast (relativeDimensionLE_iff_of_subsingleton (d := 1)
+    exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1)
       (I.subscheme ↘ Spec (.of (ResidueField R)))).mp hdim
   exact ⟨Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one
       (ResidueField R) hdim' 0,

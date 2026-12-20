@@ -119,7 +119,7 @@ theorem IsAmple.intersectionNumber_pos {a : LineBundleClass X} (ha : a.IsAmple)
     (i : C ⟶ X) [IsAffineHom i] (hC : topologicalKrullDim C = 1) :
     0 < intersectionNumber k i a := by
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+    (relativeDimensionLE_iff_of_field _).mpr hC.le
   have : Nontrivial C := TauCeti.nontrivial_of_topologicalKrullDim_pos (by rw [hC]; decide)
   rw [intersectionNumber_def]
   exact (ha.pullback i).eulerDegree_pos k
@@ -201,7 +201,7 @@ theorem isAmple_iff_intersectionNumber_pos_of_pow_eq_mk {a : LineBundleClass X} 
   refine ⟨fun h C _ _ _ i _ hi hC ↦ ?_, fun h C _ _ _ i _ hi hC ↦ ?_⟩
   all_goals
     have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+      (relativeDimensionLE_iff_of_field _).mpr hC.le
     have h' := h C i hi hC
   · rw [intersectionNumber_pow_of_isIntegral] at h'
     exact pos_of_mul_pos_right h' (Int.natCast_nonneg n)

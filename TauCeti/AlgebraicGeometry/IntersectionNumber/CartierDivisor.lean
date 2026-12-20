@@ -156,7 +156,7 @@ def NumericallyTrivial (D : K ⊗[ℤ] CartierDivisor X) : Prop :=
     (hi : C ↘ Spec (.of k) = i ≫ x) (hC : topologicalKrullDim C = 1),
     have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
     have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+      (relativeDimensionLE_iff_of_field _).mpr hC.le
     baseChangeIntersectionNumber K k i D = 0
 
 variable {K k x}
@@ -170,8 +170,7 @@ theorem numericallyTrivial_iff {D : K ⊗[ℤ] CartierDivisor X} :
         baseChangeIntersectionNumber K k i D = 0 := by
   refine ⟨fun h C _ _ _ _ i _ hi hC ↦ h C i hi hC, fun h C _ _ i _ hi hC ↦ ?_⟩
   have : IsProper (C ↘ Spec (.of k)) := hi ▸ inferInstance
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).mpr hC.le
   exact h C i hi hC
 
 /-- The pairing of a numerically trivial `K`-Cartier divisor with an integral closed curve
@@ -236,7 +235,7 @@ def RelNumericallyTrivial (D : K ⊗[ℤ] CartierDivisor X) : Prop :=
     (hC : topologicalKrullDim C = 1),
     have : IsProper (C ↘ Spec (S.residueField s)) := hi ▸ inferInstance
     have : RelativeDimensionLE 1 (C ↘ Spec (S.residueField s)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+      (relativeDimensionLE_iff_of_field _).mpr hC.le
     baseChangeIntersectionNumber K (S.residueField s) (i ≫ f.fiberι s) D = 0
 
 variable {K f}
@@ -253,7 +252,7 @@ theorem relNumericallyTrivial_iff {D : K ⊗[ℤ] CartierDivisor X} :
   refine ⟨fun h s C _ _ _ _ i _ hi hC ↦ h s C i hi hC, fun h s C _ _ i _ hi hC ↦ ?_⟩
   have : IsProper (C ↘ Spec (S.residueField s)) := hi ▸ inferInstance
   have : RelativeDimensionLE 1 (C ↘ Spec (S.residueField s)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+    (relativeDimensionLE_iff_of_field _).mpr hC.le
   exact h s C i hi hC
 
 /-- The pairing of a relatively numerically trivial `K`-Cartier divisor with an integral closed
@@ -296,7 +295,7 @@ theorem relNumericallyTrivial_one_tmul_iff [CharZero K] (D : CartierDivisor X) :
     fun h s C _ _ _ _ i _ hi hC ↦ ?_⟩
   · have : IsProper (C ↘ Spec (S.residueField s)) := hi ▸ inferInstance
     have : RelativeDimensionLE 1 (C ↘ Spec (S.residueField s)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+      (relativeDimensionLE_iff_of_field _).mpr hC.le
     simpa using h s C i hi hC
   · simpa using (h s).intersectionNumber_eq_zero i hi hC
 

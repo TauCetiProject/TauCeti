@@ -114,7 +114,7 @@ theorem intersectionNumber_blowupLift_exceptional_eq_residueDegree (hC : topolog
     intersectionNumber k j (mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ =
       ((C ↘ Spec (.of k)).residueDegree q : ℤ) := by
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+    (relativeDimensionLE_iff_of_field _).mpr hC.le
   have : IsIntegral C := isIntegral_of_irreducibleSpace_of_isReduced C
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC.le
   have hclosed : IsClosed ({q} : Set C) :=
@@ -149,7 +149,7 @@ theorem intersectionNumber_blowupLift_ker_blowupMap_eq_sub (hC : topologicalKrul
   let hE := I.isEffectiveCartier_comap_blowupToBase
   let hD' := hD.isEffectiveCartier_ker_blowupMap_of_isClosed hq
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hC.le
+    (relativeDimensionLE_iff_of_field _).mpr hC.le
   have : IsIntegral C := isIntegral_of_irreducibleSpace_of_isReduced C
   have hexc : intersectionNumber k j (mk hE.toInvertibleSheaf)⁻¹ =
       ((C ↘ Spec (.of k)).residueDegree q : ℤ) :=

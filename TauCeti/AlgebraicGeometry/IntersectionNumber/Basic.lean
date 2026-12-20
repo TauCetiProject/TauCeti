@@ -388,7 +388,7 @@ special fibre of a regular model. -/
 @[simp]
 theorem intersectionNumber_mul_of_isIntegral (a b : LineBundleClass X) :
     intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
-  have hC := (relativeDimensionLE_iff_of_subsingleton (C ↘ Spec (.of k))).mp
+  have hC := (relativeDimensionLE_iff_of_field (C ↘ Spec (.of k))).mp
     (inferInstance : RelativeDimensionLE 1 (C ↘ Spec (.of k)))
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hC
   simp only [intersectionNumber_def, pullback_mul]
@@ -452,8 +452,7 @@ theorem intersectionNumber_mul_of_isClosedImmersion (hι : C ↘ Spec (.of k) = 
     (hC : topologicalKrullDim C = 1) (a b : LineBundleClass X) :
     intersectionNumber k ι (a * b) = intersectionNumber k ι a + intersectionNumber k ι b := by
   have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   exact intersectionNumber_mul_of_isIntegral k ι a b
 
 /-- The intersection number with an integral closed curve of a proper `k`-scheme changes sign
@@ -462,8 +461,7 @@ theorem intersectionNumber_inv_of_isClosedImmersion (hι : C ↘ Spec (.of k) = 
     (hC : topologicalKrullDim C = 1) (a : LineBundleClass X) :
     intersectionNumber k ι a⁻¹ = -intersectionNumber k ι a := by
   have : IsProper (C ↘ Spec (.of k)) := hι ▸ inferInstance
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   exact intersectionNumber_inv_of_isIntegral k ι a
 
 end ClosedImmersion
@@ -566,7 +564,7 @@ theorem intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne
       (mk (isEffectiveCartier_vanishingIdeal_closure_singleton
         η'.property).toInvertibleSheaf)⁻¹ := by
   have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_subsingleton
+    ((relativeDimensionLE_iff_of_field
       ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘ Spec (.of k))).mp
       inferInstance)
   exact intersectionNumber_inv_mk_toInvertibleSheaf_nonneg k _ _

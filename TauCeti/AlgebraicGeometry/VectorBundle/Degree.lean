@@ -751,7 +751,7 @@ theorem vectorBundleDegree_tensor_of_isCurveOver [X.IsCurveOver k] {s : ℕ}
       r * vectorBundleDegree k V + s * vectorBundleDegree k E := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr
+    (relativeDimensionLE_iff_of_field _).mpr
       (AlgebraicGeometry.Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
   obtain ⟨L, φ, _, hfin⟩ := E.exists_mono_free_twist_finite_support
     (coheight_le_of_relativeDimensionLE_of_field (d := 1) (X ↘ Spec (.of k)))

@@ -80,8 +80,7 @@ private theorem exists_isRegular_intersectionNumber_eq (C : Scheme.{u}) [C.Over 
   obtain ⟨C', _, _, _, ν, _, _, _, _⟩ :=
     Scheme.exists_isRegular_isModification_of_isCurveOver k (X := C)
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
   exact ⟨C', inferInstance, inferInstance, inferInstance, ν ≫ i,
     by rw [← comp_over ν (Spec (.of k)), hi, Category.assoc],
     intersectionNumber_comp_of_isModification k ν i⟩

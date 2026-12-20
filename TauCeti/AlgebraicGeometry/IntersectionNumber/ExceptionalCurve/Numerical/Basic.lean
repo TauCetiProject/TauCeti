@@ -109,8 +109,7 @@ theorem isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfInterse
   have : IsProper (E ↘ Spec (.of κ)) := IsProper.of_comp _ (Spec.map φ)
   have (q : ℕ) := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hdim q
   have (q : ℕ) := finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one κ hdim q
-  have : RelativeDimensionLE 1 (E ↘ Spec (.of κ)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr hdim
+  have : RelativeDimensionLE 1 (E ↘ Spec (.of κ)) := (relativeDimensionLE_iff_of_field _).mpr hdim
   have := (Module.finrank_eq_zero_iff_of_free k _).mp hg
   let a := LineBundleClass.pullback I.subschemeι (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
   have hdeg := LineBundleClass.eulerDegree_mul_finrank_cohomology_zero_trivial k κ hfield a

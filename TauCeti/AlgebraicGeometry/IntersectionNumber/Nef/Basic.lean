@@ -141,16 +141,14 @@ variable {a b : LineBundleClass X}
 /-- A product of nef classes is nef. -/
 theorem IsNef.mul (ha : IsNef k x a) (hb : IsNef k x b) : IsNef k x (a * b) :=
   fun C _ _ _ i _ hi hC ↦ by
-    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
     rw [intersectionNumber_mul_of_isIntegral]
     exact add_nonneg (ha.intersectionNumber_nonneg i hi hC) (hb.intersectionNumber_nonneg i hi hC)
 
 /-- Every power of a nef class is nef. -/
 theorem IsNef.pow (ha : IsNef k x a) (n : ℕ) : IsNef k x (a ^ n) :=
   fun C _ _ _ i _ hi hC ↦ by
-    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-      (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+    have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
     rw [intersectionNumber_pow_of_isIntegral]
     exact mul_nonneg (Int.natCast_nonneg n) (ha.intersectionNumber_nonneg i hi hC)
 
@@ -159,8 +157,7 @@ are `n` times those of `a`. -/
 @[simp]
 theorem isNef_pow_iff {n : ℕ} (hn : n ≠ 0) : IsNef k x (a ^ n) ↔ IsNef k x a := by
   refine ⟨fun ha C _ _ _ i _ hi hC ↦ ?_, fun ha ↦ ha.pow n⟩
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   have h := ha.intersectionNumber_nonneg i hi hC
   rw [intersectionNumber_pow_of_isIntegral] at h
   exact nonneg_of_mul_nonneg_right h (by positivity)
@@ -170,8 +167,7 @@ the intersection number of `a * b` is that of `a`. -/
 theorem isNef_mul_iff_of_numericallyTrivial (hb : NumericallyTrivial k x b) :
     IsNef k x (a * b) ↔ IsNef k x a := by
   refine ⟨fun h C _ _ _ i _ hi hC ↦ ?_, fun ha ↦ ha.mul hb.isNef⟩
-  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_subsingleton _).2 hC.le
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   have h₀ := h.intersectionNumber_nonneg i hi hC
   rwa [intersectionNumber_mul_of_isIntegral, hb.intersectionNumber_eq_zero i hi hC, add_zero] at h₀
 

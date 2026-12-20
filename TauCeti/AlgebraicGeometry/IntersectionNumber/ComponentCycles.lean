@@ -250,7 +250,7 @@ theorem verticalCycleIntersectionNumber_eq_dotProduct (v w) :
   have : RelativeDimensionLE 1 ((vanishingIdeal
       ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme ↘
         Spec (.of (ResidueField R))) :=
-    (relativeDimensionLE_iff_of_subsingleton _).mpr (hdim i).le
+    (relativeDimensionLE_iff_of_field _).mpr (hdim i).le
   rw [toMul_verticalLineBundleLinear_apply, LineBundleClass.intersectionNumber_prod_of_isIntegral]
   simp only [LineBundleClass.intersectionNumber_zpow_of_isIntegral,
     specialFiberIntersectionMatrix_apply]

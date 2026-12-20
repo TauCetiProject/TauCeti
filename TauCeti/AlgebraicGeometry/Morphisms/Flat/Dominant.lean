@@ -115,8 +115,7 @@ theorem flat_of_isDominant_of_smooth {K : Type u} [Field K] (f : X ⟶ Y)
     Flat f := by
   have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian g
   have : ∀ y : Y, IsRegularLocalRing (Y.presheaf.stalk y) := isRegularLocalRing_stalk_of_smooth g
-  have hdim : topologicalKrullDim Y ≤ 1 :=
-    (relativeDimensionLE_iff_of_subsingleton g).mp inferInstance
+  have hdim : topologicalKrullDim Y ≤ 1 := (relativeDimensionLE_iff_of_field g).mp inferInstance
   have : ∀ y : Y, ValuationRing (Y.presheaf.stalk y) := fun y ↦
     IsRegularLocalRing.valuationRing_of_ringKrullDim_le_one <| by
       rw [ringKrullDim_stalk_eq_coheight]
