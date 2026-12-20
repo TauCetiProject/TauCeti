@@ -123,7 +123,9 @@ theorem exists_iso_cofree_of_isZero_cohomology_one
     (LinearEquiv.ofBijective φ.toLinearMap
       (hH.cofreeLift_bijective_of_isZero_cohomology_one h r hr')) φ.map_coact,
     fun m ↦ by
-      -- Unwrap the bundled map and identify the fixed subtype with its underlying element.
+      -- The codomain of the bundled equivalence is the carrier of a cofree ModuleCat.of,
+      -- while φ targets the tensor product itself. erw matches across this wrapper.
+      -- After hr', rfl identifies the same fixed vector in these two carriers.
       erw [ComoduleCat.isoOfLinearEquiv_hom_apply, LinearEquiv.ofBijective_apply]
       exact (Hom.cofreeLift_apply_of_mem_fixedSubcomodule r m.property).trans
         (by rw [hr']; rfl)⟩
@@ -154,12 +156,11 @@ section Trivial
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 variable (hH : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H))
 
-private theorem scalar_eq_of_tmul_one [Comodule k H k] {S : Subcomodule k H k} {n m : S} {z : H}
+private theorem scalar_eq_of_tmul_one {S : Submodule k k} {n m : S} {z : H}
     (hm : (m : k) = 1) (h : n ⊗ₜ[k] (1 : H) = m ⊗ₜ[k] z) :
     algebraMap k H (n : k) = z := by
-  have hz := congrArg (fun t ↦ TensorProduct.lid k H (S.toSubmodule.subtype.rTensor H t)) h
-  -- On pure tensors the subtype inclusion followed by the left unitor is scalar multiplication.
-  change (n : k) • (1 : H) = (m : k) • z at hz
+  have hz := congrArg (fun t ↦ TensorProduct.lid k H (S.subtype.rTensor H t)) h
+  simp only [LinearMap.rTensor_tmul, Submodule.subtype_apply, TensorProduct.lid_tmul] at hz
   simpa [hm, Algebra.smul_def] using hz
 
 include hH in
@@ -177,8 +178,8 @@ theorem algebraMap_bijective_of_isZero_cohomology_one
   refine ⟨Bialgebra.algebraMap_injective H, fun z ↦ ?_⟩
   obtain ⟨x, hx⟩ := (ConcreteCategory.bijective_of_isIso e.hom).surjective (m ⊗ₜ[k] z)
   let n : fixedSubcomodule k H V := ⟨x, mem_fixedSubcomodule.mpr (by simp [V])⟩
-  exact ⟨x, scalar_eq_of_tmul_one (S := fixedSubcomodule k H k) (n := n) (m := m)
-    rfl ((he n).symm.trans hx)⟩
+  exact ⟨x, scalar_eq_of_tmul_one (S := (fixedSubcomodule k H k).toSubmodule)
+    (n := n) (m := m) rfl ((he n).symm.trans hx)⟩
 
 end Trivial
 
