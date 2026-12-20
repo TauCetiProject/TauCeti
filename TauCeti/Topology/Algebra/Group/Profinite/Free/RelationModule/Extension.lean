@@ -181,7 +181,9 @@ theorem exists_topologicalClosure_closure_range_eq_top_of_bijective_explicitCoef
     ψ.comp (QuotientTopGroup.mk _)
   refine ⟨fun i ↦ π (of i), fun i ↦ ?_, ?_⟩
   -- Evaluate the local bundled composite π at the generator before rewriting.
-  · refine (DFunLike.congr_fun hψ (QuotientGroup.mk (of i))).trans ?_
+  · change Y.toGroupExtension.rightHom (ψ (QuotientTopGroup.mk _ (of i))) = g i
+    rw [QuotientTopGroup.mk_apply]
+    refine (DFunLike.congr_fun hψ (QuotientGroup.mk (of i))).trans ?_
     rw [presentationProfiniteExtension_rightHom_mk, lift_of]
   · have hπ : Function.Surjective π := hψs.comp QuotientGroup.mk_surjective
     have hF : (Subgroup.closure (Set.range (of : ι → freeProfiniteGroup ι))).topologicalClosure =

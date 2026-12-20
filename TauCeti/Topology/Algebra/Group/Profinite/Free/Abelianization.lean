@@ -248,7 +248,9 @@ noncomputable def abelianizationEquiv :
           TopologicalAbelianization.lift_mk,
             exponentSum_of,
           abelianizationInv_ofAdd_single]
-    exact DFunLike.congr_fun h y
+    have := DFunLike.congr_fun h y
+    simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      QuotientTopGroup.mk_apply] using this
   right_inv u := by
     classical
     have h : (TopologicalAbelianization.lift (exponentSum p X)).comp (abelianizationInv p X) =

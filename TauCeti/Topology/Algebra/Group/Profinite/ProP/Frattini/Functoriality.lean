@@ -61,16 +61,20 @@ def frattiniQuotientMap (hp : p.Prime) (f : G →ₜ* H) :
     (by
       intro g hg
       rw [MonoidHom.mem_ker]
-      exact (QuotientGroup.eq_one_iff (f g)).mpr
-        (f.toMonoidHom.proPFrattini_le_comap_of_prime hp f.continuous hg))
+      simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+        ContinuousMonoidHom.coe_comp, Function.comp_apply,
+        QuotientTopGroup.mk_apply] using
+        (QuotientGroup.eq_one_iff (f g)).mpr
+          (f.toMonoidHom.proPFrattini_le_comap_of_prime hp f.continuous hg))
 
 /-- The map induced on Frattini quotients sends the class of `g` to the class of its image. -/
 @[simp]
 theorem frattiniQuotientMap_mk (hp : p.Prime) (f : G →ₜ* H) (g : G) :
     frattiniQuotientMap hp f (g : G ⧸ proPFrattini p G) =
       (f g : H ⧸ proPFrattini p H) := by
-  rw [frattiniQuotientMap, ContinuousMonoidHom.quotientLift_mk]
-  rfl
+  rw [frattiniQuotientMap, ContinuousMonoidHom.quotientLift_mk,
+    ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    QuotientTopGroup.mk_apply]
 
 /-- The identity homomorphism induces the identity on the pro-`p` Frattini quotient. -/
 @[simp]

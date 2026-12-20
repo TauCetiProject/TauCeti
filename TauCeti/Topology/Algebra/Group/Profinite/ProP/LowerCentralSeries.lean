@@ -134,7 +134,8 @@ theorem _root_.ContinuousMonoidHom.pLowerCentralSeriesDesc_mk
       QuotientGroup.mapOfLE (pLowerCentralSeries_succ_le k)
         (ψ (g : G ⧸ pLowerCentralSeries p G (k + 1))) := by
   rw [ContinuousMonoidHom.pLowerCentralSeriesDesc, ContinuousMonoidHom.quotientLift_mk]
-  rfl
+  simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    QuotientTopGroup.mk_apply, ContinuousMonoidHom.coe_mk]
 
 /-- The descended homomorphism commutes with the quotient projections. -/
 @[simp]

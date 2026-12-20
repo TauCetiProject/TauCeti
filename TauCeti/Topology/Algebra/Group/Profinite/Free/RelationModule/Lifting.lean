@@ -85,6 +85,9 @@ theorem exists_surjective_presentationClassModuleHom :
   refine ⟨χ.comp q, hχ.comp QuotientGroup.mk_surjective, MonoidHom.ext fun x ↦ ?_⟩
   have h := DFunLike.congr_fun hright (QuotientGroup.mk x)
   rw [MonoidHom.comp_apply, presentationProfiniteExtension_rightHom_mk] at h
+  -- Expose the continuous composite under the underlying monoid homomorphism.
+  change (abelianizationProPExtension p H W).rightHom (χ (q x)) = lift g x
+  simp only [q, QuotientTopGroup.mk_apply]
   exact h
 
 end TauCeti.freeProfiniteGroup

@@ -293,7 +293,9 @@ theorem forall_exists_zmodFourReduction_eq_iff_of_topologicalAbelianization
   -- The projection `G → G^{ab} ≅ A`, kept opaque so that rewriting does not unfold it.
   obtain ⟨π, hπ_apply⟩ : ∃ π : G →ₜ* A, ∀ g, π g = e (g : TopologicalAbelianization G) :=
     ⟨e.toContinuousMonoidHom.comp
-      (QuotientTopGroup.mk (commutator G).topologicalClosure), fun _ ↦ rfl⟩
+      (QuotientTopGroup.mk (commutator G).topologicalClosure), fun g ↦ by
+        rw [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply]
+        rfl⟩
   have hsurj : Function.Surjective π := fun a ↦ by
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (e.symm a)
     exact ⟨g, by rw [hπ_apply, hg, ContinuousMulEquiv.apply_symm_apply]⟩

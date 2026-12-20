@@ -212,7 +212,9 @@ private theorem d0AbelianizationInv_comp_lift :
         (QuotientTopGroup.mk _) =
           QuotientTopGroup.mk _ by
     intro x
-    exact DFunLike.congr_fun h x
+    simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      QuotientTopGroup.mk_apply, ContinuousMonoidHom.coe_id, id_eq] using
+        DFunLike.congr_fun h x
   refine d0_hom_ext ?_ ?_ ?_ <;>
     simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
       QuotientTopGroup.mk_apply,

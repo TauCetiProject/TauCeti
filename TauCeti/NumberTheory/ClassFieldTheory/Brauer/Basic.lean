@@ -316,7 +316,8 @@ theorem relBrCocycle_apply
       embeddedUnitsEquivInvariants K L σ
         (Rep.toAdditive (c (σ.restrictNormalHom g, σ.restrictNormalHom h))) := by
   rw [relBrCocycle, cocyclesMap2_apply]
-  exact relBrLevelCocycle_apply K L σ c g h
+  simpa only [QuotientTopGroup.mk_apply, AddSubgroup.coe_subtype] using
+    relBrLevelCocycle_apply K L σ c g h
 
 /-- `relBrLevelEquiv K L σ` sends the class of a cocycle `c` to the class of any cocycle on
 `Gal(Kˢ/K) ⧸ Gal(Kˢ/σ(L))` whose value at the classes of `g` and `h` is the image under `σ` of

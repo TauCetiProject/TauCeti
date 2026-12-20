@@ -273,7 +273,7 @@ theorem ideleClassNormMap_mk (x : IdeleGroup (𝓞 L) L) :
     ideleClassNormMap K L (x : IdeleClassGroup (𝓞 L) L) =
       (ideleNormMap K L x : IdeleClassGroup (𝓞 K) K) := by
   rw [ideleClassNormMap, ContinuousMonoidHom.quotientLift_mk]
-  rfl
+  rw [ContinuousMonoidHom.comp_toFun, QuotientTopGroup.mk_apply]
 
 variable {K L} in
 /-- **The idele-class norm group is the image of the idele norm group**: `N_{L/K}(C_L)` is the

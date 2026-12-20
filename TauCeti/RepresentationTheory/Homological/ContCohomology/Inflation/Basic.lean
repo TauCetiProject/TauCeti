@@ -523,7 +523,8 @@ theorem explicitInfl2_descendZ2 (z : Z2 G M)
       (z : H2 G M) := by
   rw [explicitInfl2_mk]
   refine congrArg (fun w : Z2 G M => (w : H2 G M)) (Subtype.ext (funext fun p => ?_))
-  rw [cocyclesMap2_apply, AddSubgroup.coe_subtype]
+  rw [cocyclesMap2_apply, QuotientTopGroup.mk_apply,
+    AddSubgroup.coe_subtype, QuotientTopGroup.mk_apply]
   exact coe_descendZ2_apply_mk z hright hfixed p.1 p.2
 
 end DegreeTwo
