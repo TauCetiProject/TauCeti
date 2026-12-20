@@ -64,15 +64,15 @@ theorem mem_quadraticOrthogonal_iff (z : Square R (reverseDual R V) j i) :
 
 theorem quadraticOrthogonal_eq_comap_dualAnnihilator :
     quadraticOrthogonal L = L.dualAnnihilator.comap (pairing R V i j) := by
-  ext z
-  rw [mem_quadraticOrthogonal_iff, Submodule.mem_comap, Submodule.mem_dualAnnihilator]
+  rw [quadraticOrthogonal_eq_ker, quadraticRestrictDual, LinearMap.ker_comp,
+    dualRestrict_ker_eq_dualAnnihilator]
 
 /-- Adding relations can only remove orthogonal tensors. -/
 theorem quadraticOrthogonal_antitone :
     Antitone (quadraticOrthogonal (R := R) (V := V) (i := i) (j := j)) := by
-  intro L L' h z hz
-  exact (mem_quadraticOrthogonal_iff L z).2 fun r hr =>
-    (mem_quadraticOrthogonal_iff L' z).1 hz r (h hr)
+  intro L L' h
+  rw [quadraticOrthogonal_eq_comap_dualAnnihilator, quadraticOrthogonal_eq_comap_dualAnnihilator]
+  exact Submodule.comap_mono (Submodule.dualAnnihilator_anti h)
 
 /-- A map preserving relations dualizes to a map preserving the orthogonal relations. -/
 theorem map_dualMap_quadraticOrthogonal_le {W : ι → ι → Type*}
@@ -117,13 +117,6 @@ section Ring
 variable {R : Type*} [CommRing R] {ι : Type*}
   {V : ι → ι → Type*} [∀ i j, AddCommGroup (V i j)] [∀ i j, Module R (V i j)]
   {i j : ι} (L : Submodule R (Square R V i j))
-
-/-- Use the additive group of the direct sum of the dual tensor products.
-The additive monoid of the dual is inferred before its group structure. -/
-instance _root_.TauCeti.Quadratic.instAddCommGroupSquareReverseDual :
-    AddCommGroup (Square R (reverseDual R V) j i) :=
-  @DirectSum.instAddCommGroup ι (fun x => Dual R (V i x) ⊗[R] Dual R (V x j))
-    fun _ => inferInstance
 
 /-- Degree two of the dual presentation when every functional on the relations
 is represented by a reversed length-two tensor. -/

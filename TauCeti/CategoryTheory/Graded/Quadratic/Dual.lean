@@ -36,6 +36,14 @@ variable (R : Type*) [CommSemiring R] {ι : Type*}
 /-- Dualize the arrow spaces and reverse their endpoints. -/
 abbrev reverseDual (i j : ι) := Dual R (V j i)
 
+/-- Use the additive group of the direct sum of the dual tensor products.
+The additive monoid of the dual is inferred before its group structure. -/
+instance instAddCommGroupSquareReverseDual {R : Type*} [CommRing R]
+    {V : ι → ι → Type*} [∀ i j, AddCommGroup (V i j)] [∀ i j, Module R (V i j)] {i j : ι} :
+    AddCommGroup (Square R (reverseDual R V) j i) :=
+  @DirectSum.instAddCommGroup ι (fun x => Dual R (V i x) ⊗[R] Dual R (V x j))
+    fun _ => inferInstance
+
 /-- Pair the reversed square with the original square by matching middle vertices. -/
 def pairing (i j : ι) : Square R (reverseDual R V) j i →ₗ[R] Dual R (Square R V i j) :=
   DirectSum.pairing (M := fun x => V x j ⊗[R] V i x)

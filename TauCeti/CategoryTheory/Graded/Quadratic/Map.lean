@@ -60,10 +60,8 @@ theorem map_relations_le {P Q : Type*} [AddCommMonoid P] [Module R P]
     apply path_ext
     intro x a b
     simp [h]
-  rintro _ ⟨z, hz, rfl⟩
-  apply (mem_relations_iff n _).2
-  rw [← LinearMap.comp_apply]
-  rw [e, LinearMap.comp_apply, (mem_relations_iff m z).1 hz, map_zero]
+  rw [relations_eq_ker, relations_eq_ker, Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp, e]
+  exact LinearMap.ker_le_ker_comp _ _
 
 /-- Pull a path functional back by dualizing both arrows. -/
 theorem pairing_map_dualMap (z : Square R (reverseDual R W) j i) (t : Square R V i j) :

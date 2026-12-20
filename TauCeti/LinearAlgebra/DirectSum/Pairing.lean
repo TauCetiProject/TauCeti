@@ -67,10 +67,8 @@ theorem mem_range_pairing_iff [DecidableEq ι] (f : Dual R (⨁ i, M i)) :
     have e (i : ι) : pairing p y ∘ₗ lof R ι M i = p i (y i) := by
       ext x
       exact pairing_lof p y i x
-    refine ⟨fun i => ⟨y i, (e i).symm⟩, y.support.finite_toSet.subset ?_⟩
-    intro i hi
-    rw [Finset.mem_coe, DFinsupp.mem_support_iff]
-    exact fun h => hi (by rw [e, h, map_zero])
+    refine ⟨fun i => ⟨y i, (e i).symm⟩, ?_⟩
+    simpa only [e, DirectSum.lmap_apply] using DFinsupp.finite_support (DirectSum.lmap p y)
   · rintro ⟨h, hs⟩
     choose y hy using h
     let z : ⨁ i, N i := DFinsupp.mk hs.toFinset fun i => y i

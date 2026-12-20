@@ -106,10 +106,16 @@ def liftEquiv :
 
 @[simp]
 theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
-    liftEquiv m = lift m := (rfl)
+    liftEquiv m = lift m := by
+  classical
+  apply path_ext
+  intro x a b
+  rw [lift_path, path_eq_lof, ← DirectSum.single_eq_lof]
+  rw [liftEquiv, LinearEquiv.trans_apply, DFinsupp.lsum_single,
+    LinearEquiv.piCongrRight_apply, TensorProduct.lift.equiv_apply]
 
 @[simp]
-theorem liftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
+theorem _root_.LinearMap.quadraticLiftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
     (x : ι) (a : V x j) (b : V i x) :
     liftEquiv.symm f x a b = f (path R x a b) := by
   rw [← lift_path, ← liftEquiv_apply, LinearEquiv.apply_symm_apply]
@@ -124,11 +130,6 @@ theorem relations_eq_ker (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
 @[simp]
 theorem mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) (t : Square R V i j) :
     t ∈ relations m ↔ lift m t = 0 := LinearMap.mem_ker
-
-theorem path_mem_relations_iff (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
-    (x : ι) (a : V x j) (b : V i x) :
-    path R x a b ∈ relations m ↔ m x a b = 0 := by
-  rw [relations, LinearMap.mem_ker, lift_path]
 
 /-- Finite outgoing support at the source already bounds the possible middle vertices. -/
 theorem finite_middle_of_outgoing
