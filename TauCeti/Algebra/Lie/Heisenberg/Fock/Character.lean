@@ -39,6 +39,12 @@ needs only a commutative ring and a topology.
 * `TauCeti.HeisenbergFockSpace.finrank_weightPiece_eq_sum_prod_card_partition`: dimensions.
 * `TauCeti.HeisenbergFockSpace.map_dimensionSeries_eq_genFun_pow`: the partition-series power.
 * `TauCeti.HeisenbergFockSpace.hasProd_dimensionSeries`: the full inverse Euler product.
+## References
+
+* E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054, §2.1 and §2.3,
+  for graded vertex algebras and the creation-mode weight convention of the Heisenberg
+  Fock representation.
+
 -/
 public section
 noncomputable section
