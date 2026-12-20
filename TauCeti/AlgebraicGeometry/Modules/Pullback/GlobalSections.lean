@@ -83,24 +83,6 @@ def moduleSpecΓPullback :
         (Functor.leftUnitor (pullback (Spec.map φ))).hom)
       (moduleSpecΓFunctor (R := S))
 
-/-- Affine base change is the composite of the whiskered unit, associators, the inverse
-tilde pullback comparison and the whiskered counit. -/
-theorem moduleSpecΓPullback_def :
-    moduleSpecΓPullback φ =
-      whiskerLeft (moduleSpecΓFunctor (R := R))
-        ((Functor.rightUnitor (ModuleCat.extendScalars φ.hom)).inv ≫
-          whiskerLeft (ModuleCat.extendScalars φ.hom) (tilde.toTildeΓNatIso (R := S)).hom ≫
-          (Functor.associator _ _ _).inv) ≫
-        (Functor.associator _ _ _).inv ≫
-        whiskerRight
-          (whiskerLeft (moduleSpecΓFunctor (R := R)) (tildeFunctorCompPullbackIso φ).inv)
-          (moduleSpecΓFunctor (R := S)) ≫
-        whiskerRight
-          ((Functor.associator _ _ _).inv ≫
-            whiskerRight (tilde.adjunction (R := R)).counit (pullback (Spec.map φ)) ≫
-            (Functor.leftUnitor (pullback (Spec.map φ))).hom)
-          (moduleSpecΓFunctor (R := S)) := (rfl)
-
 /-- The affine comparison is obtained by sheafifying the extended section module and then
 pulling back the tilde/global-sections counit. -/
 lemma moduleSpecΓPullback_app (M : (Spec R).Modules) :
@@ -376,7 +358,7 @@ instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
 /-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/
 instance isMonoidal_moduleSpecΓPullback (φ : R ⟶ S) :
     NatTrans.IsMonoidal (moduleSpecΓPullback φ) := by
-  rw [moduleSpecΓPullback_def]
+  unfold moduleSpecΓPullback
   repeat' apply NatTrans.IsMonoidal.comp
 
 end Monoidal

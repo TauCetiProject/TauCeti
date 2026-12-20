@@ -321,6 +321,7 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
   cases pullback_obj_obj f E
   cases pullback_obj_obj f F
   unfold pullback
+  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
   erw [ObjectProperty.lift_ι_comp_μ_hom]
   simp
 
@@ -331,6 +332,7 @@ theorem pullback_ε_hom :
     (ε (pullback f)).hom =
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
   unfold pullback
+  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
   erw [ObjectProperty.lift_ι_comp_ε_hom]
   simp [Scheme.Modules.pullback_ε]
 

@@ -60,6 +60,7 @@ theorem finiteProjectiveEquiv_functor_ε_hom :
     (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
   unfold finiteProjectiveEquiv
   dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
+  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
   erw [ObjectProperty.lift_ι_comp_ε_hom]
 
 /-- The underlying tensor comparison is that of the associated-sheaf functor. -/
@@ -69,6 +70,7 @@ theorem finiteProjectiveEquiv_functor_μ_hom
     (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
   unfold finiteProjectiveEquiv
   dsimp only [finiteProjectiveEquivFunctorBraided, ObjectProperty.braidedLift_toMonoidal]
+  -- The monoidal structure underlying braidedLift is definitionally monoidalLift.
   erw [ObjectProperty.lift_ι_comp_μ_hom]
 
 /-- The underlying oplax unit comparison is that of the associated-sheaf functor. -/

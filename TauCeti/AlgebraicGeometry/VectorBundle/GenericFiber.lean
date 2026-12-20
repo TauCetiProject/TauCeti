@@ -179,6 +179,7 @@ private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     finiteProjectiveEquivInverseCompιIso_hom_app, Functor.associator_inv_app,
     Functor.whiskerRight_app, pullbackCompιIso_hom_app, eqToHom_map, Category.comp_id,
     pullback_obj_obj, eqToHom_naturality, Category.id_comp]
+  -- The associator contributes the identity on the global sections of the pullback.
   exact Category.id_comp _
 
 private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
