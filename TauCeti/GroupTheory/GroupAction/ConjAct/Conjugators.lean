@@ -32,16 +32,16 @@ def centralizerEquivStabilizer (x : H) :
   map_mul' u v := Subtype.ext (map_mul toConjAct u.val v.val)
 
 @[simp]
-theorem coe_centralizerEquivStabilizer (x : H) (u : Subgroup.centralizer {x}) :
+theorem ofConjAct_centralizerEquivStabilizer_apply (x : H) (u : Subgroup.centralizer {x}) :
     ofConjAct (centralizerEquivStabilizer x u).val = u.val :=
   ofConjAct_toConjAct _
 
 @[simp]
-theorem coe_centralizerEquivStabilizer_symm (x : H)
+theorem coe_centralizerEquivStabilizer_symm_apply (x : H)
     (u : MulAction.stabilizer (ConjAct H) x) :
     ((centralizerEquivStabilizer x).symm u).val = ofConjAct u.val :=
   by
-    rw [← coe_centralizerEquivStabilizer x ((centralizerEquivStabilizer x).symm u),
+    rw [← ofConjAct_centralizerEquivStabilizer_apply x ((centralizerEquivStabilizer x).symm u),
       MulEquiv.apply_symm_apply]
 
 /-- An element conjugating `x` to `w` identifies the centralizer of `x` with all such elements. -/
@@ -53,20 +53,20 @@ def centralizerEquivConjugators (h : y * x * y⁻¹ = w) :
       (toConjAct.toEquiv.subtypeEquiv fun z ↦ by simp [toConjAct_smul]).symm
 
 @[simp]
-theorem coe_centralizerEquivConjugators (h : y * x * y⁻¹ = w)
+theorem coe_centralizerEquivConjugators_apply (h : y * x * y⁻¹ = w)
     (u : Subgroup.centralizer {x}) :
     (centralizerEquivConjugators h u : H) = y * u.val := by
-  have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter
+  have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter_apply
     (show toConjAct y • x = w by rw [toConjAct_smul, h]) (centralizerEquivStabilizer x u))
-  rw [map_mul, ofConjAct_toConjAct, coe_centralizerEquivStabilizer] at he
+  rw [map_mul, ofConjAct_toConjAct, ofConjAct_centralizerEquivStabilizer_apply] at he
   -- The final subtype equivalence applies ofConjAct to the transporter.
   exact he
 
 @[simp]
-theorem coe_centralizerEquivConjugators_symm (h : y * x * y⁻¹ = w)
+theorem coe_centralizerEquivConjugators_symm_apply (h : y * x * y⁻¹ = w)
     (z : {z : H // z * x * z⁻¹ = w}) :
     ((centralizerEquivConjugators h).symm z).val = y⁻¹ * z.val := by
-  have he := coe_centralizerEquivConjugators h ((centralizerEquivConjugators h).symm z)
+  have he := coe_centralizerEquivConjugators_apply h ((centralizerEquivConjugators h).symm z)
   rw [Equiv.apply_symm_apply] at he
   exact (inv_mul_eq_iff_eq_mul.mpr he).symm
 

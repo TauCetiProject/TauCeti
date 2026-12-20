@@ -804,12 +804,13 @@ def stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X}
   (Equiv.mulLeft g₀).subtypeEquiv fun u ↦ by simp [mem_stabilizer_iff, mul_smul, ← h]
 
 @[to_additive (attr := simp)]
-theorem coe_stabilizerEquivTransporter {G X : Type*} [Group G] [MulAction G X] {x y : X} {g₀ : G}
+theorem coe_stabilizerEquivTransporter_apply {G X : Type*} [Group G] [MulAction G X]
+    {x y : X} {g₀ : G}
     (h : g₀ • x = y) (u : stabilizer G x) : (stabilizerEquivTransporter h u : G) = g₀ * u :=
   (rfl)
 
 @[to_additive (attr := simp)]
-theorem coe_stabilizerEquivTransporter_symm {G X : Type*} [Group G] [MulAction G X] {x y : X}
+theorem coe_stabilizerEquivTransporter_symm_apply {G X : Type*} [Group G] [MulAction G X] {x y : X}
     {g₀ : G} (h : g₀ • x = y) (g : {g : G // g • x = y}) :
     ((stabilizerEquivTransporter h).symm g : G) = g₀⁻¹ * g :=
   (rfl)

@@ -45,12 +45,15 @@ open GraphOfGroups
 abstract discrete group. In the tame Weil group of a local field with residue field of `q` elements,
 a lift of the arithmetic Frobenius (the inverse of a geometric Frobenius) and a generator of tame
 inertia satisfy this relation. -/
-abbrev TameGroup (q : ℕ) : Type :=
+def TameGroup (q : ℕ) : Type :=
   PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}
 
 namespace TameGroup
 
 variable (q : ℕ)
+
+instance : Group (TameGroup q) :=
+  inferInstanceAs (Group (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
 
 /-- The generator `τ` of the tame group, which stands for a generator of tame inertia. -/
 def τ : TameGroup q :=
@@ -61,10 +64,10 @@ the inverse of a geometric Frobenius. -/
 def Fr : TameGroup q :=
   PresentedGroup.of true
 
-theorem τ_def : τ q = PresentedGroup.of false :=
+private theorem τ_def : τ q = PresentedGroup.of false :=
   (rfl)
 
-theorem Fr_def : Fr q = PresentedGroup.of true :=
+private theorem Fr_def : Fr q = PresentedGroup.of true :=
   (rfl)
 
 /-- The defining relation of the tame group. -/
@@ -167,13 +170,13 @@ theorem centralizerEquivFiber_apply_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q)
     (u : Subgroup.centralizer {x}) :
     (centralizerEquivFiber h u).val (Fr q) = y * u.val :=
   (fiberEquivConjugators_symm_apply_Fr (TauCeti.centralizerEquivConjugators h u)).trans
-    (TauCeti.coe_centralizerEquivConjugators h u)
+    (TauCeti.coe_centralizerEquivConjugators_apply h u)
 
 @[simp]
 theorem coe_centralizerEquivFiber_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
     (f : {f : TameGroup q →* H // f (τ q) = x}) :
     ((centralizerEquivFiber h).symm f).val = y⁻¹ * f.val (Fr q) :=
-  TauCeti.coe_centralizerEquivConjugators_symm h (fiberEquivConjugators q x f)
+  TauCeti.coe_centralizerEquivConjugators_symm_apply h (fiberEquivConjugators q x f)
 
 end TameGroup
 
