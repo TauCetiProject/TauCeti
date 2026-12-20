@@ -208,7 +208,8 @@ section Derivative
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
   {C x : ℝ}
 
-/-- **Approximately continuous functions are derivatives** (Bruckner, Chapter II, Theorem 5.5(a)):
+/-- **Differentiation of the indefinite integral at points of approximate continuity**
+(Bruckner, Chapter II, Theorem 5.5(a)):
 if `f` is interval integrable from `a` to `x`, a.e. strongly measurable and essentially bounded
 on a neighbourhood of `x`, and approximately continuous at `x`, then the indefinite integral
 `u ↦ ∫ t in a..u, f t` has derivative `f x` at `x`. -/
