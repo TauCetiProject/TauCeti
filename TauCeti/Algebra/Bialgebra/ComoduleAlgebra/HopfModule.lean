@@ -54,6 +54,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 ## Main results
 
+* `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
+  comodule is a relative Hopf module.
 * `TauCeti.IsRelativeHopfModule.galoisMap_bijective`: the Galois map of a relative Hopf module
   is bijective when that of `A` is.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv_tmul`: the descent isomorphism is
@@ -105,6 +107,30 @@ instance IsRelativeHopfModule.self : IsRelativeHopfModule R H A A where
       induction Comodule.coact (R := R) (C := H) b with
       | add x y hx hy => simp only [mul_add, hx, hy, TensorProduct.tmul_add, map_add]
       | tmul b h' => simp
+
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor in
+/-- The tensor product `N ⊗[R] V` of a relative Hopf module `N` with a comodule `V`, with the
+diagonal coaction and the action of `A` on `N`, is a relative Hopf module. -/
+theorem IsRelativeHopfModule.tensor (V : Type*) [IsRelativeHopfModule R H A N]
+    [AddCommMonoid V] [Module R V] [Comodule R H V] :
+    IsRelativeHopfModule R H A (N ⊗[R] V) where
+  coact_smul a x := by
+    induction x with
+    | add x y hx hy => simp only [smul_add, map_add, TensorProduct.tmul_add, hx, hy]
+    | tmul n v =>
+      simp only [TensorProduct.smul_tmul', Comodule.tensor_coact, Comodule.tensorCoact_tmul,
+        IsRelativeHopfModule.coact_smul]
+      induction Comodule.coact (R := R) (C := H) a with
+      | add a a' ha ha' => simp only [TensorProduct.add_tmul, map_add, ha, ha']
+      | tmul a h =>
+        induction Comodule.coact (R := R) (C := H) n with
+        | add n n' hn hn' =>
+          simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hn, hn']
+        | tmul n h' =>
+          induction Comodule.coact (R := R) (C := H) v with
+          | add v v' hv hv' => simp only [TensorProduct.tmul_add, map_add, hv, hv']
+          | tmul v h'' => simp [TensorProduct.smul_tmul', mul_assoc]
 
 end Defs
 

@@ -36,8 +36,6 @@ for instance on those with a projective quotient.
 
 ## Main results
 
-* `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
-  comodule is a relative Hopf module.
 * `TauCeti.ComoduleAlgebra.finite_contractedProduct` and
   `TauCeti.ComoduleAlgebra.projective_contractedProduct`: the contracted product of a torsor with a
   finite projective comodule is finite projective.
@@ -65,30 +63,6 @@ open Comodule (coact)
 
 -- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
 attribute [local instance] Comodule.tensor
-
-/-- The tensor product `N ⊗[R] V` of a relative Hopf module `N` with a comodule `V`, with the
-diagonal coaction and the action of `A` on `N`, is a relative Hopf module. -/
-theorem IsRelativeHopfModule.tensor (R H A N V : Type*) [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
-    [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
-    [IsRelativeHopfModule R H A N] [AddCommMonoid V] [Module R V] [Comodule R H V] :
-    IsRelativeHopfModule R H A (N ⊗[R] V) where
-  coact_smul a x := by
-    induction x with
-    | add x y hx hy => simp only [smul_add, map_add, TensorProduct.tmul_add, hx, hy]
-    | tmul n v =>
-      simp only [TensorProduct.smul_tmul', Comodule.tensor_coact, Comodule.tensorCoact_tmul,
-        IsRelativeHopfModule.coact_smul]
-      induction coact (R := R) (C := H) a with
-      | add a a' ha ha' => simp only [TensorProduct.add_tmul, map_add, ha, ha']
-      | tmul a h =>
-        induction coact (R := R) (C := H) n with
-        | add n n' hn hn' =>
-          simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hn, hn']
-        | tmul n h' =>
-          induction coact (R := R) (C := H) v with
-          | add v v' hv hv' => simp only [TensorProduct.tmul_add, map_add, hv, hv']
-          | tmul v h'' => simp [TensorProduct.smul_tmul', mul_assoc]
 
 attribute [local instance] IsRelativeHopfModule.tensor
 
@@ -140,14 +114,17 @@ theorem coe_contractedProductMap (f : Comodule.Hom R H V W) (x : contractedProdu
     (contractedProductMap hB f x : A ⊗[R] W) = f.toLinearMap.lTensor A x :=
   (rfl)
 
-/-- The identity of `V` acts as the identity. This is not a `simp` lemma, because
-`TauCeti.ComoduleCat.ofHom_id` rewrites `Comodule.Hom.id R H V` on its left-hand side. -/
+/-- The identity of `V` acts as the identity. -/
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
+@[simp↓]
 theorem contractedProductMap_id :
     contractedProductMap hB (Comodule.Hom.id R H V) = LinearMap.id := by
   ext x
   simp
 
 /-- The contracted product is compatible with the composition of morphisms of comodules. -/
+-- Simplify before `ComoduleCat.ofHom_comp` rewrites the composite in categorical form.
+@[simp↓]
 theorem contractedProductMap_comp (g : Comodule.Hom R H W X) (f : Comodule.Hom R H V W) :
     contractedProductMap hB (g.comp f) =
       contractedProductMap hB g ∘ₗ contractedProductMap hB f := by
@@ -165,10 +142,11 @@ end Semiring
 
 section Torsor
 
-variable {R H A B V W : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+variable {R H A B V W X : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
   [CommRing B] [Algebra R B] [Algebra B A] [IsScalarTower R B A]
   [AddCommMonoid V] [Module R V] [Comodule R H V] [AddCommMonoid W] [Module R W] [Comodule R H W]
+  [AddCommMonoid X] [Module R X] [Comodule R H X]
   {hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A}
 
 section Flat
@@ -191,17 +169,24 @@ theorem baseChangeContractedProductEquiv_tmul (hβ : Function.Bijective (galoisM
   IsRelativeHopfModule.baseChangeCoinvariantsEquiv_tmul hβ a x
 
 /-- The isomorphism `TauCeti.ComoduleAlgebra.baseChangeContractedProductEquiv` is natural in the
-comodule. -/
+comodule: it identifies the base change of `contractedProductMap hB f` with the base change of
+`f`. -/
+theorem baseChangeContractedProductEquiv_comp_lTensor (hβ : Function.Bijective (galoisMap B hB))
+    (f : Comodule.Hom R H V W) :
+    (baseChangeContractedProductEquiv W hβ).toLinearMap ∘ₗ
+        TensorProduct.AlgebraTensorModule.lTensor A A (contractedProductMap hB f) =
+      TensorProduct.AlgebraTensorModule.lTensor A A f.toLinearMap ∘ₗ
+        (baseChangeContractedProductEquiv V hβ).toLinearMap := by
+  ext x
+  simp
+
+/-- The isomorphism `TauCeti.ComoduleAlgebra.baseChangeContractedProductEquiv` is natural in the
+comodule, on elements. -/
 theorem baseChangeContractedProductEquiv_lTensor (hβ : Function.Bijective (galoisMap B hB))
     (f : Comodule.Hom R H V W) (x : A ⊗[B] contractedProduct B V hB) :
     baseChangeContractedProductEquiv W hβ ((contractedProductMap hB f).lTensor A x) =
-      f.toLinearMap.lTensor A (baseChangeContractedProductEquiv V hβ x) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a x =>
-    rw [LinearMap.lTensor_tmul, baseChangeContractedProductEquiv_tmul,
-      baseChangeContractedProductEquiv_tmul, coe_contractedProductMap,
-      ← TensorProduct.AlgebraTensorModule.coe_lTensor (A := A), map_smul]
+      f.toLinearMap.lTensor A (baseChangeContractedProductEquiv V hβ x) :=
+  LinearMap.congr_fun (baseChangeContractedProductEquiv_comp_lTensor hβ f) x
 
 end Flat
 
@@ -237,20 +222,33 @@ theorem projective_contractedProduct [Module.Finite R V] [Module.Projective R V]
     .of_equiv (baseChangeContractedProductEquiv V hβ).symm
   exact Module.Projective.of_projective_tensorProduct B _ A
 
-/-- The contracted product with a torsor preserves surjections. -/
+/-- The contracted product with a torsor preserves the surjectivity of `f` when tensoring with `A`
+does, in particular when `f` is surjective (`LinearMap.lTensor_surjective`). -/
 theorem contractedProductMap_surjective (hβ : Function.Bijective (galoisMap B hB))
-    {g : Comodule.Hom R H V W} (hg : Function.Surjective g) :
-    Function.Surjective (contractedProductMap hB g) := by
+    {f : Comodule.Hom R H V W} (hf : Function.Surjective (f.toLinearMap.lTensor A)) :
+    Function.Surjective (contractedProductMap hB f) := by
   -- The lemmas on faithfully flat modules need additive groups.
   let _ : AddCommGroup (contractedProduct B V hB) := Module.addCommMonoidToAddCommGroup B
   let _ : AddCommGroup (contractedProduct B W hB) := Module.addCommMonoidToAddCommGroup B
-  rw [← Module.FaithfullyFlat.lTensor_surjective_iff_surjective B A]
-  intro y
-  obtain ⟨x, hx⟩ := LinearMap.lTensor_surjective A (g := g.toLinearMap) hg
-    (baseChangeContractedProductEquiv W hβ y)
-  obtain ⟨x, rfl⟩ := (baseChangeContractedProductEquiv V hβ).surjective x
-  refine ⟨x, (baseChangeContractedProductEquiv W hβ).injective ?_⟩
-  rw [baseChangeContractedProductEquiv_lTensor, hx]
+  rw [← Module.FaithfullyFlat.lTensor_surjective_iff_surjective B A,
+    ← EquivLike.comp_surjective _ (baseChangeContractedProductEquiv W hβ)]
+  simpa only [Function.comp_def, baseChangeContractedProductEquiv_lTensor] using
+    hf.comp (baseChangeContractedProductEquiv V hβ).surjective
+
+/-- The contracted product with a torsor preserves the exactness of `V → W → X` when tensoring with
+`A` does, for instance when `A` is flat over `R`. -/
+theorem exact_contractedProductMap (hβ : Function.Bijective (galoisMap B hB))
+    {f : Comodule.Hom R H V W} {g : Comodule.Hom R H W X}
+    (h : Function.Exact (f.toLinearMap.lTensor A) (g.toLinearMap.lTensor A)) :
+    Function.Exact (contractedProductMap hB f) (contractedProductMap hB g) := by
+  -- The lemmas on faithfully flat modules need additive groups.
+  let _ : AddCommGroup (contractedProduct B V hB) := Module.addCommMonoidToAddCommGroup B
+  let _ : AddCommGroup (contractedProduct B W hB) := Module.addCommMonoidToAddCommGroup B
+  let _ : AddCommGroup (contractedProduct B X hB) := Module.addCommMonoidToAddCommGroup B
+  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact B A]
+  exact (Function.Exact.iff_of_ladder_linearEquiv
+    (baseChangeContractedProductEquiv_comp_lTensor hβ f).symm
+    (baseChangeContractedProductEquiv_comp_lTensor hβ g).symm).1 h
 
 end Torsor
 
@@ -263,28 +261,13 @@ variable {R H A B V W X : Type*} [CommRing R] [CommSemiring H] [HopfAlgebra R H]
   [AddCommGroup X] [Module R X] [Comodule R H X]
   {hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A}
 
-/-- The contracted product with a torsor preserves the exactness of `V → W → X → 0`. -/
-theorem exact_contractedProductMap (hβ : Function.Bijective (galoisMap B hB))
+/-- The contracted product with a torsor is right exact: it preserves the exactness of
+`V → W → X → 0`. -/
+theorem exact_contractedProductMap_of_surjective (hβ : Function.Bijective (galoisMap B hB))
     {f : Comodule.Hom R H V W} {g : Comodule.Hom R H W X} (hfg : Function.Exact f g)
     (hg : Function.Surjective g) :
-    Function.Exact (contractedProductMap hB f) (contractedProductMap hB g) := by
-  -- The lemmas on faithfully flat modules need additive groups.
-  let _ : AddCommGroup (contractedProduct B V hB) := Module.addCommMonoidToAddCommGroup B
-  let _ : AddCommGroup (contractedProduct B W hB) := Module.addCommMonoidToAddCommGroup B
-  let _ : AddCommGroup (contractedProduct B X hB) := Module.addCommMonoidToAddCommGroup B
-  rw [← Module.FaithfullyFlat.lTensor_exact_iff_exact B A]
-  have h : Function.Exact (f.toLinearMap.lTensor A) (g.toLinearMap.lTensor A) :=
-    lTensor_exact A hfg hg
-  intro y
-  rw [← (baseChangeContractedProductEquiv X hβ).map_eq_zero_iff,
-    baseChangeContractedProductEquiv_lTensor, h]
-  constructor
-  · rintro ⟨x, hx⟩
-    obtain ⟨x, rfl⟩ := (baseChangeContractedProductEquiv V hβ).surjective x
-    refine ⟨x, (baseChangeContractedProductEquiv W hβ).injective ?_⟩
-    rw [baseChangeContractedProductEquiv_lTensor, hx]
-  · rintro ⟨x, rfl⟩
-    exact ⟨_, (baseChangeContractedProductEquiv_lTensor hβ f x).symm⟩
+    Function.Exact (contractedProductMap hB f) (contractedProductMap hB g) :=
+  exact_contractedProductMap hβ (lTensor_exact A hfg hg)
 
 end Exact
 
