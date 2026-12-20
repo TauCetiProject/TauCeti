@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Matrix.Flow
-public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import TauCeti.Analysis.Polynomial.UnipotentFlow
 import TauCeti.Geometry.Lie.Subgroup.Unipotent.Logarithm
 import Mathlib.Analysis.Matrix.Normed
@@ -18,6 +17,11 @@ import TauCeti.Topology.Algebra.Group.Connected
 Near the identity the exponential gives polynomial paths in the subgroup.
 The endpoints of products of such paths form a submonoid. Connectedness
 makes this submonoid the entire group.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §5, pp. 359–362.
 -/
 
 public section
@@ -28,14 +32,14 @@ open scoped Matrix.Norms.Operator
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-namespace MvPolynomial
+namespace Subgroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Subgroup (Matrix.GeneralLinearGroup ι ℝ)}
 
 /-- In a connected closed unipotent group, every element is the endpoint
 of a polynomial path in the group that starts at the identity. -/
-theorem exists_polynomial_path_unipotent_subgroup [ConnectedSpace K]
+theorem exists_polynomial_path_of_isClosed_unipotent [ConnectedSpace K]
     (hK : IsClosed (K : Set (Matrix.GeneralLinearGroup ι ℝ)))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) (u : K) :
     ∃ (f : ℝ → K) (d : ℕ), Continuous f ∧ f 0 = 1 ∧ f 1 = u ∧
@@ -59,16 +63,16 @@ theorem exists_polynomial_path_unipotent_subgroup [ConnectedSpace K]
     (TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)).subtype_mk _
   have hf₀ : f 0 = 1 := by
     apply Subtype.ext
-    change TauCeti.expUnit ((0 : ℝ) • X) = 1
+    simp only [f, OneMemClass.coe_one]
     rw [zero_smul, TauCeti.expUnit_zero]
   have hf₁ : f 1 = a := by
     apply Subtype.ext
-    change TauCeti.expUnit ((1 : ℝ) • X) = a.val
+    simp only [f]
     rw [one_smul, he]
   have hm (s t : ℝ) : f (s + t) = f s * f t := by
     apply Subtype.ext
-    change TauCeti.expUnit ((s + t) • X) = TauCeti.expUnit (s • X) * TauCeti.expUnit (t • X)
-    rw [add_smul, TauCeti.expUnit_add_of_commute (((Commute.refl X).smul_left s).smul_right t)]
+    simp only [f, Subgroup.coe_mul]
+    exact expUnit_add_smul X s t
   exact ⟨f, _, hf, hf₀, hf₁, isPolynomialPath_matrixCoordinates_of_unipotent_flow (ρ := K.subtype)
     (continuous_subtypeVal.comp hf) hm (fun t ↦ hn _ (f t).property)⟩
 
@@ -81,7 +85,7 @@ theorem _root_.TauCeti.IsAlgebraicSet.subset_of_eventually_mem_unipotent [Connec
     (hs : ∀ᶠ u : K in 𝓝 1, u.val ∈ S) : (K : Set (Matrix.GeneralLinearGroup ι ℝ)) ⊆ S := by
   intro u hu
   obtain ⟨f, _, hf, hf₀, hf₁, hp⟩ :=
-    exists_polynomial_path_unipotent_subgroup hK hn ⟨u, hu⟩
+    exists_polynomial_path_of_isClosed_unipotent hK hn ⟨u, hu⟩
   have ht : Tendsto f (𝓝 0) (𝓝 1) := hf₀ ▸ hf.continuousAt
   have he : (f 1).val ∈ S := by
     refine hS.mem_of_polynomial_path (f := fun t ↦ (f t).val) ?_ ?_ 1
@@ -93,4 +97,4 @@ theorem _root_.TauCeti.IsAlgebraicSet.subset_of_eventually_mem_unipotent [Connec
     · exact infinite_of_mem_nhds (0 : ℝ) (ht.eventually hs)
   rwa [hf₁] at he
 
-end MvPolynomial
+end Subgroup

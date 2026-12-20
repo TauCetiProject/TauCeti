@@ -18,6 +18,11 @@ This condition is algebraic on the unipotent matrices, so it extends along
 polynomial paths to the whole connected subgroup. Conversely, the
 exponential recovers any unipotent matrix whose logarithm satisfies the
 condition.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §5, pp. 359–362.
 -/
 
 public section
@@ -28,14 +33,14 @@ open scoped Matrix.Norms.Operator
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-namespace MvPolynomial
+namespace Subgroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {K : Subgroup (Matrix.GeneralLinearGroup ι ℝ)}
 
 /-- The logarithm condition characterizes a connected closed subgroup
 of unipotent matrices. -/
-theorem unipotent_subgroup_eq_log_mem [ConnectedSpace K]
+theorem coe_eq_setOf_isNilpotent_and_log_mem [ConnectedSpace K]
     (hK : IsClosed (K : Set (Matrix.GeneralLinearGroup ι ℝ)))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
     (K : Set (Matrix.GeneralLinearGroup ι ℝ)) =
@@ -43,7 +48,7 @@ theorem unipotent_subgroup_eq_log_mem [ConnectedSpace K]
         IsNilpotent.log a.val ∈ K.linearLieSubalgebra.toSubmodule} := by
   apply Subset.antisymm
   · apply IsAlgebraicSet.subset_of_eventually_mem_unipotent hK hn
-      (algebraicSet_unipotent_log_mem K.linearLieSubalgebra.toSubmodule)
+      (isAlgebraicSet_unipotent_log_mem K.linearLieSubalgebra.toSubmodule)
     filter_upwards [K.eventually_log_mem_linearLieAlgebra hK hn] with u hu
     exact ⟨hn _ u.property, (Subgroup.mem_linearLieSubalgebra_iff hK).mpr hu⟩
   · rintro a ⟨ha, hx⟩
@@ -51,17 +56,17 @@ theorem unipotent_subgroup_eq_log_mem [ConnectedSpace K]
 
 /-- A connected closed subgroup of unipotent matrices is algebraic in
 the matrix entries. -/
-theorem algebraicSet_of_closed_unipotent_matrix [ConnectedSpace K]
+theorem isAlgebraicSet_of_closed_unipotent_matrix [ConnectedSpace K]
     (hK : IsClosed (K : Set (Matrix.GeneralLinearGroup ι ℝ)))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
     IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
       (K : Set (Matrix.GeneralLinearGroup ι ℝ)) := by
-  rw [unipotent_subgroup_eq_log_mem hK hn]
-  exact algebraicSet_unipotent_log_mem _
+  rw [coe_eq_setOf_isNilpotent_and_log_mem hK hn]
+  exact isAlgebraicSet_unipotent_log_mem _
 
 /-- A connected closed unipotent subgroup of a real linear group is
 algebraic in the coordinates of the closed embedding. -/
-theorem algebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpace G]
+theorem isAlgebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpace G]
     {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {U : Subgroup G} [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
@@ -71,7 +76,7 @@ theorem algebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpace
     isConnected_iff_connectedSpace.mp (hc.image ρ hρ.continuous.continuousOn)
   have hk : IsClosed (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) :=
     hρ.isClosedMap _ hU
-  have ha := algebraicSet_of_closed_unipotent_matrix hk (by
+  have ha := isAlgebraicSet_of_closed_unipotent_matrix hk (by
     rintro _ ⟨u, hu, rfl⟩
     exact hn u hu)
   apply isAlgebraicSet_iff.mpr
@@ -84,4 +89,4 @@ theorem algebraicSet_of_closed_unipotent {G : Type*} [Group G] [TopologicalSpace
   obtain ⟨u, hu, he⟩ := h
   rwa [← hρ.injective he]
 
-end MvPolynomial
+end Subgroup

@@ -16,16 +16,21 @@ A polynomial whose right translates are scalar multiples of itself is
 invariant under the subgroup because its character is trivial. Translate
 the polynomial on the left to distinguish two different cosets. A finite
 family of invariant polynomials suffices for all pairs of points.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §5, pp. 359–362.
 -/
 
 public section
 
-open TauCeti Set
+open TauCeti MvPolynomial Set
 
-namespace MvPolynomial
+namespace TauCeti
 
-variable {G ι : Type*} [Group G] [Fintype ι] [DecidableEq ι]
-  {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {U : Subgroup G}
+variable {G ι K : Type*} [Field K] [CharZero K] [Group G] [Fintype ι] [DecidableEq ι]
+  {ρ : G →* Matrix.GeneralLinearGroup ι K} {U : Subgroup G}
   (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : Set G))
   (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1))
 
@@ -35,7 +40,7 @@ include hU hn
 equals one at the identity, vanishes at the point and is invariant under
 right multiplication by the subgroup. -/
 theorem exists_separating_invariant_polynomial {g : G} (hg : g ∉ U) :
-    ∃ p : MvPolynomial (ι × ι) ℝ,
+    ∃ p : MvPolynomial (ι × ι) K,
       eval (matrixCoordinates ρ 1) p = 1 ∧ eval (matrixCoordinates ρ g) p = 0 ∧
       ∀ x : G, ∀ u ∈ U, eval (matrixCoordinates ρ (x * u)) p = eval (matrixCoordinates ρ x) p := by
   obtain ⟨p, h1, hg', hp⟩ := exists_separating_semiInvariant hU hg
@@ -46,7 +51,7 @@ theorem exists_separating_invariant_polynomial {g : G} (hg : g ∉ U) :
 by the subgroup. -/
 theorem exists_separating_invariant_polynomial_of_inv_mul_notMem
     {x y : G} (hxy : x⁻¹ * y ∉ U) :
-    ∃ p : MvPolynomial (ι × ι) ℝ,
+    ∃ p : MvPolynomial (ι × ι) K,
       eval (matrixCoordinates ρ x) p = 1 ∧ eval (matrixCoordinates ρ y) p = 0 ∧
       ∀ z : G, ∀ u ∈ U, eval (matrixCoordinates ρ (z * u)) p = eval (matrixCoordinates ρ z) p := by
   obtain ⟨p, h1, h0, hp⟩ := exists_separating_invariant_polynomial hU hn hxy
@@ -58,13 +63,13 @@ theorem exists_separating_invariant_polynomial_of_inv_mul_notMem
 /-- A finite family of invariant polynomials distinguishes all cosets
 of the algebraic unipotent subgroup. -/
 theorem exists_finite_separating_invariant_polynomials :
-    ∃ s : Finset (MvPolynomial (ι × ι) ℝ),
+    ∃ s : Finset (MvPolynomial (ι × ι) K),
       (∀ p ∈ s, ∀ x : G, ∀ u ∈ U, eval (matrixCoordinates ρ (x * u)) p =
         eval (matrixCoordinates ρ x) p) ∧
       ∀ x y : G, (∀ p ∈ s, eval (matrixCoordinates ρ x) p =
         eval (matrixCoordinates ρ y) p) ↔ x⁻¹ * y ∈ U := by
   classical
-  let A := {p : MvPolynomial (ι × ι) ℝ | ∀ x : G, ∀ u ∈ U,
+  let A := {p : MvPolynomial (ι × ι) K | ∀ x : G, ∀ u ∈ U,
     eval (matrixCoordinates ρ (x * u)) p = eval (matrixCoordinates ρ x) p}
   obtain ⟨s, hs⟩ := exists_finite_separating_subfamily (Subtype.val : A → _)
   refine ⟨s.image Subtype.val, ?_, fun x y ↦ ?_⟩
@@ -86,7 +91,7 @@ theorem exists_finite_separating_invariant_polynomials :
 /-- The common level set through the identity of finitely many invariant
 polynomials is exactly the subgroup. -/
 theorem exists_finite_invariant_polynomials_eq_subgroup :
-    ∃ s : Finset (MvPolynomial (ι × ι) ℝ),
+    ∃ s : Finset (MvPolynomial (ι × ι) K),
       (∀ p ∈ s, ∀ x : G, ∀ u ∈ U, eval (matrixCoordinates ρ (x * u)) p =
         eval (matrixCoordinates ρ x) p) ∧
       ∀ g : G, g ∈ U ↔ ∀ p ∈ s,
@@ -95,4 +100,4 @@ theorem exists_finite_invariant_polynomials_eq_subgroup :
   refine ⟨s, hi, fun g ↦ ?_⟩
   simpa only [mul_one, U.inv_mem_iff] using (hs g 1).symm
 
-end MvPolynomial
+end TauCeti
