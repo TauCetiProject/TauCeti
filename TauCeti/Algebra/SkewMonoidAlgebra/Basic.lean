@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 
 /-!

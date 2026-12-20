@@ -75,10 +75,13 @@ instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
 class of one to a nonzero representative of smaller width than the target operator.
 Multiplication on the left by the source operator gives a nonzero left multiple of the target. -/
 theorem exists_reduced_image_of_quotientEquiv
-    {P Q : D} (hP : P ≠ 0) (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q)
+    {P Q : D} (hQ : Q ≠ 0) (hnu : ¬ IsUnit Q)
     (φ : (D ⧸ Ideal.span {P}) ≃ₗ[D] (D ⧸ Ideal.span {Q})) :
     ∃ A B : D, A ≠ 0 ∧ B ≠ 0 ∧ A.degWidth < Q.degWidth ∧ P * A = B * Q ∧
       φ (Submodule.Quotient.mk 1) = Submodule.Quotient.mk A := by
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hQ φ.eq_zero_of_quotient_span_singleton_zero_equiv
   obtain ⟨A₀, hA₀⟩ := Submodule.Quotient.mk_surjective _ (φ (Submodule.Quotient.mk 1))
   obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ
   obtain ⟨q, A, hqA, hAwin⟩ :=
@@ -98,7 +101,7 @@ theorem exists_reduced_image_of_quotientEquiv
     rw [← TauCeti.map_quotient_mk_eq_mk_mul φ hφ1 P,
       (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton_self P), map_zero]
   obtain ⟨B, hBQ⟩ := Ideal.mem_span_singleton'.mp hPAmem
-  have hB0 : B ≠ 0 := by intro hz; rw [hz, zero_mul] at hBQ; exact mul_ne_zero hP hA0 hBQ.symm
+  have hB0 := left_ne_zero_of_mul (hBQ.trans_ne (mul_ne_zero hP hA0))
   exact ⟨A, B, hA0, hB0, (eq_zero_or_degWidth_lt_of_window_zero hAwin).resolve_left hA0,
     hBQ.symm, hφ1⟩
 

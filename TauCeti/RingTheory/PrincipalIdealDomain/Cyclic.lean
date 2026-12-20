@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PrincipalIdealDomain
-public import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
@@ -49,12 +48,10 @@ theorem IsPrincipalIdealRing.exists_factor_presentations_of_exact
   have hker'' : LinearMap.ker f'' = Ideal.span {Q} := hQspan.trans Ideal.submodule_span_eq
   have hPm : P • m = 0 := (hm_zero P).mpr (Ideal.subset_span (Set.mem_singleton P))
   have hmem (d : D) : d ∈ Ideal.span {Q} ↔ d • m ∈ LinearMap.range i := by
-    rw [← hker'', LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hex,
-      LinearMap.mem_ker, map_smul]
+    simp [hex, ← hker'', f'']
   obtain ⟨R, hRQ⟩ :=
     Ideal.mem_span_singleton'.mp ((hmem P).mpr (by rw [hPm]; exact Submodule.zero_mem _))
-  have hR0 : R ≠ 0 := by rintro rfl; simp [eq_comm, hP] at hRQ
-  have hQ0 : Q ≠ 0 := by rintro rfl; simp [eq_comm, hP] at hRQ
+  obtain ⟨hR0, hQ0⟩ := ne_zero_and_ne_zero_of_mul (hRQ.trans_ne hP)
   obtain ⟨m', hm'⟩ := LinearMap.mem_range.mp ((hmem Q).mp (Ideal.mem_span_singleton_self Q))
   have him (s : D) : i (s • m') = (s * Q) • m := by rw [map_smul, hm', smul_smul]
   let f' : D →ₗ[D] M' := LinearMap.toSpanSingleton D M' m'
@@ -65,9 +62,8 @@ theorem IsPrincipalIdealRing.exists_factor_presentations_of_exact
     exact ⟨s, hi (by rw [LinearMap.toSpanSingleton_apply, him, hs, hd])⟩
   have hker' : LinearMap.ker f' = Ideal.span {R} := by
     ext s
-    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← i.map_eq_zero_iff hi, him,
-      hm_zero, Ideal.mem_span_singleton', Ideal.mem_span_singleton', ← hRQ]
-    simp only [← mul_assoc, mul_left_inj' hQ0]
+    rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← i.map_eq_zero_iff hi, him, hm_zero]
+    simp only [← hRQ, Ideal.mem_span_singleton', ← mul_assoc, mul_left_inj' hQ0]
   exact ⟨R, Q, hR0, hQ0, hRQ.symm,
     ⟨(Submodule.quotEquivOfEq _ _ hker'.symm).trans (f'.quotKerEquivOfSurjective hsurj')⟩,
     ⟨(Submodule.quotEquivOfEq _ _ hker''.symm).trans (f''.quotKerEquivOfSurjective hsurj'')⟩⟩

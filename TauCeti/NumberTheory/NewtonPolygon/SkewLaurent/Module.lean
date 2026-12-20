@@ -73,7 +73,7 @@ theorem newtonSlopeMultiplicity_eq_of_quotientEquiv
       rw [newtonSlopeMultiplicity_eq_zero_of_isUnit hv hPu,
         newtonSlopeMultiplicity_eq_zero_of_isUnit hv hQu]
     · obtain ⟨A, B, hA, hB, hdeg, hPA, hφ1⟩ :=
-        exists_reduced_image_of_quotientEquiv hP hQ hQu e
+        exists_reduced_image_of_quotientEquiv hQ hQu e
       have hBA := ih A.degWidth (by omega) rfl hB hA
         ⟨Submodule.quotSpanSingletonEquivOfMulEq (fun _ _ h ↦ mul_right_cancel₀ hQ h)
           hPA e hφ1⟩ σ
