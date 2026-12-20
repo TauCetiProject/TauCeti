@@ -18,6 +18,7 @@ import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
+import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified
 
 /-!
@@ -31,11 +32,9 @@ level `K m ⊇ K n` it is `[K m : K n]⁻¹ Tr_{K m / K n}`. This file proves th
 which Tate's decomposition `K̂_∞ = K n ⊕ ker R_n` of the completed tower rests.
 
 *Uniform bounds.* On `K (m + 1)` the normalized trace to `K m` loses at most the factor
-`p ^ (1 / p ^ (m + 1))` in norm. Indeed `K (m + 1)` has the relative `π`-adic expansion
-`x = ∑_{i < p} bᵢ πⁱ`, `bᵢ ∈ K m`, in the uniformizer `π = ρ (m + 1) - 1`, whose terms have
-distinct norms, and `R_m (πⁱ) = (-1) ^ i`. This is the relative form of the expansion over `ℚ_p`
-used for `R_0` in `PadicAlgCl.norm_normalizedTrace_le`. Composing these steps,
-`‖R_n x‖ ≤ p ^ (1 / (p ^ n (p - 1))) ‖x‖` on all of `K_∞`; the constant tends to `1`.
+`p ^ (1 / p ^ (m + 1))` in norm. On the full tower `‖R_n x‖` is bounded by
+`p ^ (1 / (p ^ n (p - 1))) ‖x‖`. These are the `K = ℚ_p` specializations of the
+bounds in `TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified`.
 
 *The inverse of `γ - 1`.* Let `σ` be a `ℚ_p`-automorphism of `Ω` such that each `σ ^ p ^ k` fixes
 `ρ (n + k)` but not `ρ (n + k + 1)`, a topological generator of `Gal(K_∞ / K n)`. A generator `τ`
@@ -78,42 +77,12 @@ local notation "K" => padicCyclotomicField p (PadicAlgCl p)
 
 /-! ### The normalized trace on one step of the tower -/
 
-/-- For `0 < k < p`, the normalized trace from `Ω` to `ℚ_p(ρ m)` kills `ρ (m + 1) ^ k`. -/
-theorem normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero (m : ℕ) {k : ℕ} (hk0 : 0 < k)
-    (hkp : k < p) :
-    normalizedTrace (K m) Ω (compatibleCyclotomicRoot p Ω (m + 1) ^ k) = 0 := by
-  have h := normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_isUniformizer p ℚ_[p] Ω
-    (Padic.isUniformizer_p_normedFieldValuation p)
-    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)) hk0 hkp
-  rw [compatibleCyclotomicRoot_succ_pow] at h
-  rw [← padicCyclotomicField_def] at h
-  exact h
-
-/-- For `j < p`, the normalized trace from `Ω` to `ℚ_p(ρ m)` of `(ρ (m + 1) - 1) ^ j` is
-`(-1) ^ j`. -/
-theorem normalizedTrace_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) {j : ℕ} (hj : j < p) :
-    normalizedTrace (K m) Ω ((compatibleCyclotomicRoot p Ω (m + 1) - 1) ^ j) = (-1) ^ j := by
-  have h := normalizedTrace_primitiveRoot_succ_sub_one_pow_of_isUniformizer p ℚ_[p] Ω
-    (Padic.isUniformizer_p_normedFieldValuation p)
-    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)) hj
-  rw [compatibleCyclotomicRoot_succ_pow] at h
-  rw [← padicCyclotomicField_def] at h
-  exact h
-
 /-- The norm of the uniformizer `ρ (m + 1) - 1` of `ℚ_p(ρ (m + 1))` satisfies
 `‖ρ (m + 1) - 1‖ ^ (p ^ (m + 1) (p - 1)) = p⁻¹`. -/
 theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow (m : ℕ) :
     ‖compatibleCyclotomicRoot p Ω (m + 1) - 1‖ ^ (p ^ (m + 1) * (p - 1)) = (p : ℝ)⁻¹ := by
-  rw [← Nat.totient_prime_pow_succ (Fact.out : p.Prime),
-    (isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)).norm'_sub_one_pow_totient_prime_pow,
-    ← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p]
-
-/-- The `p - 1`-st power of the norm of `ρ (m + 1) - 1` is `p ^ (-1 / p ^ (m + 1))`. -/
-theorem norm_compatibleCyclotomicRoot_succ_sub_one_pow_sub_one (m : ℕ) :
-    ‖compatibleCyclotomicRoot p Ω (m + 1) - 1‖ ^ (p - 1) = ((p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹)⁻¹ := by
-  rw [← Real.pow_rpow_inv_natCast (pow_nonneg (norm_nonneg _) (p - 1))
-    (pow_ne_zero (m + 1) (Fact.out : p.Prime).ne_zero), ← pow_mul, mul_comm (p - 1),
-    norm_compatibleCyclotomicRoot_succ_sub_one_pow, Real.inv_rpow (Nat.cast_nonneg p), Nat.cast_pow]
+  have hζ := isPrimitiveRoot_compatibleCyclotomicRoot (m + 1)
+  simpa only [Padic.norm_p] using hζ.norm'_sub_one_pow_prime_pow_mul_sub_one ℚ_[p]
 
 /-- **The one-step estimate for the normalized trace.** On `ℚ_p(ρ (m + 1))` the normalized trace
 to `ℚ_p(ρ m)`, which is `p⁻¹` times the relative trace, loses at most the factor

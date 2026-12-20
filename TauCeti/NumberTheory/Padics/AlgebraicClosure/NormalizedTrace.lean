@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 
 import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified
+import TauCeti.NumberTheory.LocalField.Padic
 
 /-!
 # Tate's bound for the normalized trace on `ℚ_p(μ_{p^∞})`
@@ -21,17 +22,11 @@ it is bounded: `‖T z‖ ≤ p ‖z‖`. This is the first case of Tate's norma
 retraction `R_0` of the cyclotomic tower of `ℚ_p` onto its base. It is the analytic input of
 Tate's theorem that `ℂ_p` has no nonzero invariants in a nonzero Tate twist.
 
-The proof is elementary. The normalized trace of a root of unity of `p`-power order has norm at
-most one: it is `1` for `ζ = 1`, `-(p - 1)⁻¹` in order `p`, and `0` in higher order, read off
-from the cyclotomic polynomial, which is the minimal polynomial over `ℚ_p`. An element `z` of
-`ℚ_p(μ_{p^{n+1}})` is a `ℚ_p`-combination `∑ aᵢ πⁱ` of the powers below `e = φ(p^{n+1})` of the
-uniformizer `π = ζ - 1`. Since `‖π‖ ^ e = ‖p‖`, the nonzero terms have distinct norms, so each is
-at most `‖z‖`, and `‖aᵢ‖ ≤ p ‖aᵢ πⁱ‖ ≤ p ‖z‖`. Expanding `πⁱ` binomially, `‖T πⁱ‖ ≤ 1`.
+These estimates specialize the uniformizer-base bounds of
+`TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Unramified` at `K = ℚ_p`.
 
 ## Main results
 
-* `PadicAlgCl.norm_normalizedTrace_le_one_of_pow_eq_one`: the normalized trace of a root of unity
-  of `p`-power order has norm at most one.
 * `PadicAlgCl.norm_normalizedTrace_le`: Tate's bound `‖T z‖ ≤ p ‖z‖` on `ℚ_p(μ_{p^∞})`.
 
 ## References
@@ -41,10 +36,6 @@ at most `‖z‖`, and `‖aᵢ‖ ≤ p ‖aᵢ πⁱ‖ ≤ p ‖z‖`. Expand
 * O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §14.1.
 * J.-M. Fontaine and Y. Ouyang, *Theory of p-adic Galois representations*, §1.4 and §4.3.
 
-The bound and its proof through the expansion in powers of `ζ - 1` are adapted from
-`New.Period.exists_norm_normalizedTrace_le` in `src/Lib/PadicHodge/TateSen.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), which proves
-the bound with an inexplicit constant.
 -/
 
 public section
@@ -54,21 +45,6 @@ open Polynomial Algebra IntermediateField
 namespace PadicAlgCl
 
 variable {p : ℕ} [hp : Fact p.Prime]
-
-/-- The normalized trace to `ℚ_p` of a root of unity of `p`-power order has norm at most one: it
-is `1` at `1`, `-(p - 1)⁻¹` on a root of order `p`, and `0` on a root of higher order. -/
-theorem norm_normalizedTrace_le_one_of_pow_eq_one {ζ : PadicAlgCl p} {n : ℕ}
-    (hζ : ζ ^ p ^ n = 1) : ‖normalizedTrace ℚ_[p] (PadicAlgCl p) ζ‖ ≤ 1 :=
-  TauCeti.norm_normalizedTrace_le_one_of_pow_eq_one_of_isUniformizer p ℚ_[p] (PadicAlgCl p)
-    (Padic.isUniformizer_p_normedFieldValuation p) hζ
-
-/-- The normalized traces of the powers of `ζ - 1`, for a root of unity `ζ` of `p`-power order,
-have norm at most one: by the binomial theorem, `(ζ - 1) ^ i` is an integral combination of powers
-of `ζ`. -/
-theorem norm_normalizedTrace_sub_one_pow_le_one {ζ : PadicAlgCl p} {n : ℕ} (hζ : ζ ^ p ^ n = 1)
-    (i : ℕ) : ‖normalizedTrace ℚ_[p] (PadicAlgCl p) ((ζ - 1) ^ i)‖ ≤ 1 :=
-  TauCeti.norm_normalizedTrace_sub_one_pow_le_one_of_isUniformizer p ℚ_[p] (PadicAlgCl p)
-    (Padic.isUniformizer_p_normedFieldValuation p) hζ i
 
 /-- **Tate's bound for the normalized trace.** On the full cyclotomic extension `ℚ_p(μ_{p^∞})`,
 the normalized trace to `ℚ_p` satisfies `‖T z‖ ≤ p ‖z‖`. -/

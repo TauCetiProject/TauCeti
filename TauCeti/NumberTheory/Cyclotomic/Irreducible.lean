@@ -27,8 +27,6 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 
 * `TauCeti.irreducible_cyclotomic_prime_pow_of_isUniformizer`: p-power cyclotomic polynomials
   are irreducible when p is a uniformizer.
-* `TauCeti.finrank_adjoin_primitiveRoot_of_irreducible`: full degrees of generated cyclotomic
-  fields.
 
 * `IsPrimitiveRoot.finrank_eq_natDegree_minpoly`: `[L : K]` is the degree of the minimal
   polynomial of any primitive `n`-th root of unity of `L`.
@@ -201,33 +199,7 @@ theorem irreducible_cyclotomic_prime_pow_ratPadic (p : ℕ) [Fact p.Prime] (n : 
     Irreducible (cyclotomic (p ^ n) ℚ_[p]) :=
   irreducible_cyclotomic_prime_pow_of_prime ℚ_[p] PadicInt.prime_p n
 
-section PrimePowDegree
 
-open IntermediateField
-
-variable (p : ℕ) [Fact p.Prime] (K L : Type*) [Field K] [Field L] [Algebra K L]
-
-/-- The p-th power of a primitive p^(n+2)-th root is primitive of order p^(n+1). -/
-theorem _root_.IsPrimitiveRoot.pow_prime_of_succ {q n : ℕ} [Fact q.Prime]
-    {M : Type*} [CommMonoid M] {ζ : M}
-    (hζ : IsPrimitiveRoot ζ (q ^ (n + 2))) : IsPrimitiveRoot (ζ ^ q) (q ^ (n + 1)) :=
-  hζ.pow (pow_pos (Fact.out : q.Prime).pos _)
-    (by rw [show n + 2 = n + 1 + 1 by omega, pow_succ'])
-
-variable (hirr : ∀ n : ℕ, Irreducible (cyclotomic (p ^ n) K))
-include hirr
-
-/-- A primitive p-power root has the full cyclotomic degree when the cyclotomic polynomial
-is irreducible. -/
-theorem finrank_adjoin_primitiveRoot_of_irreducible {n : ℕ} {ζ : L}
-    (hζ : IsPrimitiveRoot ζ (p ^ (n + 1))) :
-    Module.finrank K K⟮ζ⟯ = (p ^ (n + 1)).totient := by
-  have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
-  have : IsCyclotomicExtension {p ^ (n + 1)} K K⟮ζ⟯ :=
-    hζ.intermediateField_adjoin_isCyclotomicExtension K
-  exact IsCyclotomicExtension.finrank K⟮ζ⟯ (hirr (n + 1))
-
-end PrimePowDegree
 
 section BaseChange
 

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.FractionalIdeal
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import Mathlib.NumberTheory.Padics.LocalField
+public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
@@ -425,6 +426,24 @@ theorem intAddVal_valuation :
   · simpa [Padic.addValuation.apply hx] using
       (TauCeti.intAddVal_valuation_coe_unit (Units.mk0 x hx)).trans
         (congrArg ((↑) : ℤ → WithTop ℤ) (Padic.toAdd_normalizedValuation_eq_valuation p _))
+
+private theorem normedFieldValuation_isEquiv :
+    (NormedField.valuation (K := ℚ_[p])).IsEquiv (ValuativeRel.valuation ℚ_[p]) := by
+  intro x y
+  rw [Padic.valuation_le_valuation_iff_norm_le]
+  simp only [NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm]
+
+instance normedFieldValuation_isRankOneDiscrete :
+    (NormedField.valuation (K := ℚ_[p])).IsRankOneDiscrete :=
+  Valuation.IsRankOneDiscrete.of_isEquiv (normedFieldValuation_isEquiv p).symm
+
+/-- The residue prime is a uniformizer for the valuation induced by the p-adic norm. -/
+theorem isUniformizer_p_normedFieldValuation :
+    (NormedField.valuation (K := ℚ_[p])).IsUniformizer (p : ℚ_[p]) := by
+  rw [Valuation.isUniformizer_iff_intAddVal_eq_one, (normedFieldValuation_isEquiv p).intAddVal_eq,
+    Padic.intAddVal_valuation, Padic.addValuation.apply
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), Padic.valuation_p]
+  rfl
 
 /-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).normalizedRealAddVal` equals
 `TauCeti.padicRealValuation p`.
