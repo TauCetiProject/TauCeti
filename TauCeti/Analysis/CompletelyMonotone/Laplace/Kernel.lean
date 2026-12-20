@@ -73,6 +73,15 @@ lemma integrable_exp_neg_mul (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {x : �
   have h := (laplaceKernelBoundedContinuous hx).integrable μ
   rwa [funext (laplaceKernelBoundedContinuous_apply hx)] at h
 
+/-- If the Laplace kernel `p ↦ exp (-(s * p))` is integrable against a measure on `ℝ≥0`, finite or
+not, then so is the kernel at every larger parameter. -/
+lemma integrable_exp_neg_mul_of_le {μ : Measure ℝ≥0} {s t : ℝ}
+    (hμ : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s ≤ t) :
+    Integrable (fun p : ℝ≥0 => Real.exp (-(t * (p : ℝ)))) μ :=
+  hμ.mono' (by fun_prop) <| .of_forall fun p => by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    gcongr
+
 /-- Monotone convergence for the exponentially damped functions `exp (-(ε n * x)) * q x`, where
 `ε n` decreases to `0` and `q` is almost everywhere measurable. -/
 lemma tendsto_lintegral_ofReal_exp_mul {σ : Measure ℝ≥0} {q : ℝ≥0 → ℝ} {ε : ℕ → ℝ}

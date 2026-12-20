@@ -89,6 +89,22 @@ theorem massFunction_dirac (p : ℝ≥0) (x : ℝ) :
     massFunction (Measure.dirac p) x = if (p : ℝ) ≤ x then 1 else 0 := by
   rw [massFunction_eq_map_real_Iic, Measure.map_dirac, Measure.dirac_real_Iic]
 
+/-- Scaling a measure scales its mass function; the scalar `∞` gives zero, by the convention
+`∞.toReal = 0`. -/
+@[simp]
+theorem massFunction_smul_measure (c : ℝ≥0∞) (μ : Measure ℝ≥0) (x : ℝ) :
+    massFunction (c • μ) x = c.toReal * massFunction μ x := by
+  simp only [massFunction_def, measureReal_ennreal_smul_apply]
+
+/-- Dilating a measure by `c > 0` rescales the argument of its mass function by `c⁻¹`. -/
+theorem massFunction_map_const_mul (μ : Measure ℝ≥0) {c : ℝ≥0} (hc : 0 < c) (x : ℝ) :
+    massFunction (μ.map (c * ·)) x = massFunction μ ((c : ℝ)⁻¹ * x) := by
+  rw [massFunction_def, massFunction_def, map_measureReal_apply (by fun_prop)
+    (measurableSet_le (by fun_prop) measurable_const)]
+  congr 1
+  ext p
+  simp only [mem_preimage, mem_ofPred_eq, NNReal.coe_mul, le_inv_mul_iff₀ (NNReal.coe_pos.2 hc)]
+
 /-- Local finiteness makes the mass function nondecreasing. -/
 theorem monotone_massFunction (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ] :
     Monotone (massFunction μ) := by
