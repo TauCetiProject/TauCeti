@@ -50,6 +50,8 @@ namespace Ideal
 
 open TauCeti TauCeti.HopfAlgebra
 
+attribute [local instance] Subgroup.quotientConjugationAction
+
 /-- Let `φ : Γ →* G(R ⧸ I)` be a homomorphism whose values lift to `G(R)`. If the point `x` of
 `G(R)` lies over `φ γ`, then `γ` acts on the kernel `K` of reduction by conjugation with `x`. -/
 theorem conjugationActionOf_codRestrictOfInjective_smul {k H R Γ : Type*} [CommSemiring k]
@@ -58,7 +60,7 @@ theorem conjugationActionOf_codRestrictOfInjective_smul {k H R Γ : Type*} [Comm
     (hφ : ∀ γ, φ γ ∈ Set.range (quotientCongruenceSubgroupHom k H I))
     {γ : Γ} {x : WithConv (H →ₐ[k] R)} (h : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = φ γ)
     (n : congruenceSubgroup k H I) :
-    letI := (congruenceSubgroup k H I).conjugationActionOf
+    letI := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
     γ • n = MulAut.conjNormal x n :=
   Subgroup.conjugationActionOf_smul _ _
@@ -77,30 +79,30 @@ and conjugation. The kernel is abelian when `I * I = ⊥`, by
 when `G` is formally smooth and `I` is nilpotent, and then
 `TauCeti.HopfAlgebra.quotientCongruenceSubgroupHom_surjective` gives `hφ`. -/
 noncomputable def squareZeroObstruction :
-    letI := (congruenceSubgroup k H I).conjugationActionOf
+    letI := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
     H2 (Rep.ofMulDistribMulAction Γ (congruenceSubgroup k H I)) :=
-  letI := (congruenceSubgroup k H I).conjugationActionOf
+  letI := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
   (congruenceSubgroup k H I).quotientExtension.liftObstruction
     (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
-    ((congruenceSubgroup k H I).inducesAction_pullback_quotientExtension _)
+    ((congruenceSubgroup k H I).quotientExtension_inducesAction.pullback _)
 
 /-- The obstruction is the lifting obstruction of the extension of `G(R) ⧸ K` by `K`. -/
 theorem squareZeroObstruction_def :
-    letI := (congruenceSubgroup k H I).conjugationActionOf
+    letI := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
     I.squareZeroObstruction φ hφ =
       (congruenceSubgroup k H I).quotientExtension.liftObstruction
         (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
-        ((congruenceSubgroup k H I).inducesAction_pullback_quotientExtension _) :=
+        ((congruenceSubgroup k H I).quotientExtension_inducesAction.pullback _) :=
   (rfl)
 
 /-- **The obstruction vanishes exactly when `φ` lifts to `G(R)`.** -/
 theorem squareZeroObstruction_eq_zero_iff :
     I.squareZeroObstruction φ hφ = 0 ↔
       ∃ ψ : Γ →* WithConv (H →ₐ[k] R), (AlgHom.mapValue (Ideal.Quotient.mkₐ k I)).comp ψ = φ := by
-  let := (congruenceSubgroup k H I).conjugationActionOf
+  let := MulDistribMulAction.compHom (congruenceSubgroup k H I)
       (φ.codRestrictOfInjective _ (quotientCongruenceSubgroupHom_injective I) hφ)
   rw [squareZeroObstruction, GroupExtension.liftObstruction_eq_zero_iff,
     Subgroup.quotientExtension_rightHom]
