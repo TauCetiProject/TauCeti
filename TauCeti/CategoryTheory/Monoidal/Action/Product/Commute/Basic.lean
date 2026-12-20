@@ -5,54 +5,43 @@ Authors: Jin-Cheng Guu
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
+public import TauCeti.CategoryTheory.Monoidal.Braided.ProdExchange
 public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Coherence
-public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
-public import Mathlib.CategoryTheory.Whiskering
-public import Mathlib.CategoryTheory.CommSq
-/-! # Commuting endofunctors from a product monoidal action -/
+/-! # Commuting endofunctors from a product monoidal action
+
+A left action of an ordinary product category gives two separated action
+endofunctors. Their exchange is obtained from the unitors in the product category
+and the native action associator; neither factor requires a braiding.
+
+`productActionCommute` supplies the exchange as an isomorphism of endofunctors.
+Its hom and inverse application formulas retain both action associators, while
+`productActionCommute_naturality` permits arbitrary morphisms in both actors and
+the acted-on category. The two unit conjugacies express compatibility with the
+native action unit. The tensor hexagons needed for mixed pentagons are supplied
+by `Product.Commute.Coherence`.
+-/
 public section
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
 open CategoryTheory MonoidalCategory
+open CategoryTheory.Prod
 open scoped MonoidalLeftAction
 universe v₁ v₂ v₃ u₁ u₂ u₃
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
   (M : Type u₃) [Category.{v₃} M] [MonoidalLeftAction (C × D) M]
 
-/-- Product actor exchange is natural in both actors, with the native tensor order. -/
-@[expose] def productActorExchangeNatIso :
-    (tensorUnitLeft C).prod (tensorUnitRight D) ≅
-      (tensorUnitRight C).prod (tensorUnitLeft D) :=
-  (NatIso.prod (leftUnitorNatIso C) (rightUnitorNatIso D)) ≪≫
-    (NatIso.prod (rightUnitorNatIso C) (leftUnitorNatIso D)).symm
-
-/-- The two separated product actors exchange through the natural unitor comparison. -/
-@[expose] def productActorExchange (c : C) (d : D) :
-    ((𝟙_ C, d) : C × D) ⊗ (c, 𝟙_ D) ≅ (c, 𝟙_ D) ⊗ (𝟙_ C, d) :=
-  productActorExchangeNatIso.app (c, d)
-
 /-- The separated product action endofunctors commute. The first action acts
 inside the second; no braiding on either monoidal category is required. -/
-@[expose] def productActionCommute (c : C) (d : D) :
+def productActionCommute (c : C) (d : D) :
     actionLeft M (c, 𝟙_ D) ⋙ actionLeft M (𝟙_ C, d) ≅
       actionLeft M (𝟙_ C, d) ⋙ actionLeft M (c, 𝟙_ D) :=
   (actionLeftTensorIso M (𝟙_ C, d) (c, 𝟙_ D)).symm ≪≫
     (curriedAction (C × D) M).mapIso (productActorExchange c d) ≪≫
     actionLeftTensorIso M (c, 𝟙_ D) (𝟙_ C, d)
 
-/-- Actor exchange is natural in both product coordinates, in the actual tensor order. -/
-theorem productActorExchange_naturality
-    {c c' : C} {d d' : D} (f : c ⟶ c') (g : d ⟶ d') :
-    ((Prod.mkHom (𝟙 (𝟙_ C)) g) ⊗ₘ (Prod.mkHom f (𝟙 (𝟙_ D)))) ≫
-        (productActorExchange c' d').hom =
-      (productActorExchange c d).hom ≫
-        ((Prod.mkHom f (𝟙 (𝟙_ D))) ⊗ₘ (Prod.mkHom (𝟙 (𝟙_ C)) g)) := by
-  simpa [productActorExchange, tensorHom_def] using
-    (productActorExchangeNatIso (C := C) (D := D)).hom.naturality (Prod.mkHom f g)
-
 /-- The full commuting map retains its two native action associators and product exchange. -/
-theorem productActionCommute_hom_app (c : C) (d : D) (m : M) :
+@[simp] theorem productActionCommute_hom_app (c : C) (d : D) (m : M) :
     (productActionCommute M c d).hom.app m =
     (αₗ (𝟙_ C, d) (c, 𝟙_ D) m).inv ≫
       (productActorExchange c d).hom ⊵ₗ m ≫ (αₗ (c, 𝟙_ D) (𝟙_ C, d) m).hom := by
@@ -61,8 +50,18 @@ theorem productActionCommute_hom_app (c : C) (d : D) (m : M) :
     curriedAction_map_app]
   rfl
 
+/-- The inverse commuting map retains the opposite exchange and both native associators. -/
+@[simp] theorem productActionCommute_inv_app (c : C) (d : D) (m : M) :
+    (productActionCommute M c d).inv.app m =
+      (αₗ (c, 𝟙_ D) (𝟙_ C, d) m).inv ≫
+        (productActorExchange c d).inv ⊵ₗ m ≫ (αₗ (𝟙_ C, d) (c, 𝟙_ D) m).hom := by
+  simp only [productActionCommute, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    Functor.mapIso_inv, actionLeftTensorIso_inv_app, actionLeftTensorIso_hom_app,
+    curriedAction_map_app, Category.assoc]
+  rfl
+
 /-- The commuting Iso keeps the full action associator and genuine product unitors. -/
-theorem productActionCommute_app (c : C) (d : D) (m : M) :
+@[simp] theorem productActionCommute_app (c : C) (d : D) (m : M) :
     (productActionCommute M c d).app m =
     (αₗ (𝟙_ C, d) (c, 𝟙_ D) m).symm ≪≫
       (actionRight (C × D) m).mapIso (productActorExchange c d) ≪≫
@@ -87,30 +86,13 @@ theorem productActionCommute_naturality
   have hB := actionAssocIso_hom_naturality fC gD τ
   have hWord := ((CommSq.mk hA).vert_comp (CommSq.mk hX)).vert_comp (CommSq.mk hB)
   simp only [productActionCommute_hom_app]
-  change (gD ⊙ₗₘ (fC ⊙ₗₘ τ)) ≫
-    ((αₗ (𝟙_ C, d') (c', 𝟙_ D) m').inv ≫
-      (productActorExchange c' d').hom ⊵ₗ m' ≫
-      (αₗ (c', 𝟙_ D) (𝟙_ C, d') m').hom) =
-    ((αₗ (𝟙_ C, d) (c, 𝟙_ D) m).inv ≫
-      (productActorExchange c d).hom ⊵ₗ m ≫
-      (αₗ (c, 𝟙_ D) (𝟙_ C, d) m).hom) ≫ (fC ⊙ₗₘ (gD ⊙ₗₘ τ))
-  simpa only [Category.assoc] using hWord.w
-private theorem productActorExchange_unitRight (c : C) :
-    productActorExchange c (𝟙_ D) =
-      (λ_ ((c, 𝟙_ D) : C × D)) ≪≫ (ρ_ ((c, 𝟙_ D) : C × D)).symm := by
-  unfold productActorExchange
-  change (Iso.prod (λ_ c) (ρ_ (𝟙_ D))) ≪≫ (Iso.prod (ρ_ c) (λ_ (𝟙_ D))).symm =
-    (Iso.prod (λ_ c) (λ_ (𝟙_ D))) ≪≫ (Iso.prod (ρ_ c) (ρ_ (𝟙_ D))).symm
-  rw [show λ_ (𝟙_ D) = ρ_ (𝟙_ D) from Iso.ext unitors_equal]
-
-private theorem productActorExchange_unitLeft (d : D) :
-    productActorExchange (𝟙_ C) d =
-      (ρ_ ((𝟙_ C, d) : C × D)) ≪≫ (λ_ ((𝟙_ C, d) : C × D)).symm := by
-  unfold productActorExchange
-  change (Iso.prod (λ_ (𝟙_ C)) (ρ_ d)) ≪≫ (Iso.prod (ρ_ (𝟙_ C)) (λ_ d)).symm =
-    (Iso.prod (ρ_ (𝟙_ C)) (ρ_ d)) ≪≫ (Iso.prod (λ_ (𝟙_ C)) (λ_ d)).symm
-  rw [show λ_ (𝟙_ C) = ρ_ (𝟙_ C) from Iso.ext unitors_equal]
-
+  -- The component target is the separated action object, rather than a bundled functor object.
+  change (_ : (𝟙_ C, d) ⊙ₗ ((c, 𝟙_ D) ⊙ₗ m) ⟶
+    (c', 𝟙_ D) ⊙ₗ ((𝟙_ C, d') ⊙ₗ m')) = _
+  erw [Category.assoc, Category.assoc]
+  have h := hWord.w
+  repeat' erw [Category.assoc] at h
+  exact h
 /-- Right actor unit conjugacy uses the genuine action unit at m and at c acting on m. -/
 theorem productActionCommute_unitRight_hom (c : C) (m : M) :
     (productActionCommute M c (𝟙_ D)).hom.app m ≫
@@ -121,6 +103,7 @@ theorem productActionCommute_unitRight_hom (c : C) (m : M) :
     leftUnitor_actionHom, rightUnitor_inv_actionHom]
   simp only [Category.assoc]
   let x : C × D := (c, 𝟙_ D)
+  -- The product unit is componentwise; this conversion only identifies its actor type.
   change ((αₗ (𝟙_ (C × D)) x m).inv ≫ (αₗ (𝟙_ (C × D)) x m).hom ≫
     (λₗ (x ⊙ₗ m)).hom ≫ x ⊴ₗ (λₗ m).inv ≫
     (αₗ x (𝟙_ (C × D)) m).inv ≫ (αₗ x (𝟙_ (C × D)) m).hom) ≫
@@ -138,6 +121,7 @@ theorem productActionCommute_unitLeft_hom (d : D) (m : M) :
     rightUnitor_actionHom, leftUnitor_inv_actionHom]
   simp only [Category.assoc]
   let y : C × D := (𝟙_ C, d)
+  -- The product unit is componentwise; this conversion only identifies its actor type.
   change ((αₗ y (𝟙_ (C × D)) m).inv ≫ (αₗ y (𝟙_ (C × D)) m).hom ≫
     y ⊴ₗ (λₗ m).hom ≫ (λₗ (y ⊙ₗ m)).inv ≫
     (αₗ (𝟙_ (C × D)) y m).inv ≫ (αₗ (𝟙_ (C × D)) y m).hom) ≫
@@ -154,12 +138,14 @@ theorem productActionCommute_unitRight (c : C) :
   apply Iso.ext
   apply NatTrans.ext
   funext m
-  change (productActionCommute M c (𝟙_ D)).hom.app m ≫
-    ((c, 𝟙_ D) ⊴ₗ (λₗ[(C × D)] m).hom) ≫ 𝟙 ((c, 𝟙_ D) ⊙ₗ m) =
-    (λₗ[(C × D)] ((c, 𝟙_ D) ⊙ₗ m)).hom ≫ 𝟙 ((c, 𝟙_ D) ⊙ₗ m)
-  have h := productActionCommute_unitRight_hom (D := D) M c m
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (fun z => z ≫ 𝟙 ((c, 𝟙_ D) ⊙ₗ m)) h)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app, actionUnitNatIso_hom_app]
+  -- Expand the actionLeft abbreviation; maps are then rewritten by public projections.
+  dsimp only [actionLeft]
+  erw [curriedAction_obj_map]
+  repeat' erw [Category.comp_id]
+  exact productActionCommute_unitRight_hom (D := D) M c m
 
 /-- The left unit conjugacy as a complete Iso, with the opposite action order. -/
 theorem productActionCommute_unitLeft (d : D) :
@@ -171,10 +157,13 @@ theorem productActionCommute_unitLeft (d : D) :
   apply Iso.ext
   apply NatTrans.ext
   funext m
-  change (productActionCommute M (𝟙_ C) d).hom.app m ≫
-    (λₗ[(C × D)] ((𝟙_ C, d) ⊙ₗ m)).hom ≫ 𝟙 ((𝟙_ C, d) ⊙ₗ m) =
-    (𝟙_ C, d) ⊴ₗ (λₗ[(C × D)] m).hom ≫ 𝟙 ((𝟙_ C, d) ⊙ₗ m)
-  have h := productActionCommute_unitLeft_hom (C := C) M d m
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (fun z => z ≫ 𝟙 ((𝟙_ C, d) ⊙ₗ m)) h)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.leftUnitor_hom_app, Functor.rightUnitor_hom_app, actionUnitNatIso_hom_app]
+  -- Expand the actionLeft abbreviation; maps are then rewritten by public projections.
+  dsimp only [actionLeft]
+  erw [curriedAction_obj_map]
+  repeat' erw [Category.comp_id]
+  exact productActionCommute_unitLeft_hom (C := C) M d m
+
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

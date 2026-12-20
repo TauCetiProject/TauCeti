@@ -13,9 +13,10 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 Mathlib's `CategoryTheory.MonoidalCategory.prodMonoidal` makes the product `C₁ × C₂` of monoidal
 categories monoidal componentwise. This file adds the componentwise braiding
 `β_ X Y = (β_ X.1 Y.1).prod (β_ X.2 Y.2)` when `C₁` and `C₂` are braided, and observes that it is
-a symmetry when `C₁` and `C₂` are symmetric. It also makes the section
-`CategoryTheory.Prod.sectL C₁ (𝟙_ C₂) : C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, a monoidal functor, which
-is braided when `C₁` and `C₂` are braided.
+a symmetry when `C₁` and `C₂` are symmetric. Both product sections are monoidal functors:
+`CategoryTheory.Prod.sectL C₁ (𝟙_ C₂) : C₁ ⥤ C₁ × C₂`, `X ↦ (X, 𝟙_ C₂)`, and
+`CategoryTheory.Prod.sectR (𝟙_ C₁) C₂ : C₂ ⥤ C₁ × C₂`, `X ↦ (𝟙_ C₁, X)`. The first section is also
+braided when `C₁` and `C₂` are braided.
 
 ## Main definitions
 
@@ -24,6 +25,11 @@ is braided when `C₁` and `C₂` are braided.
 * `CategoryTheory.Prod.sectLMonoidal` and `CategoryTheory.Prod.sectLBraided`: the monoidal and
   braided structures of the section `X ↦ (X, 𝟙_ C₂)`, whose tensorator is the left unitor of
   `𝟙_ C₂` in the second factor.
+* `CategoryTheory.Prod.sectRMonoidal`: the monoidal structure of the section
+  `X ↦ (𝟙_ C₁, X)`, whose tensorator is the left unitor of `𝟙_ C₁` in the first factor.
+* `CategoryTheory.Prod.sectR_ε`, `CategoryTheory.Prod.sectR_μ`,
+  `CategoryTheory.Prod.sectR_η`, and `CategoryTheory.Prod.sectR_δ`: the unit, tensorator,
+  inverse unit and inverse tensorator projections of the second section.
 -/
 
 /- Author: jcguu95@gmail.com; aided by Muse Spark, Codex, Claude. -/
@@ -128,6 +134,8 @@ instance sectLBraided [BraidedCategory C₁] [BraidedCategory C₂] :
       simp only [Category.comp_id, Iso.prod_hom, braiding_tensorUnit_right, Category.assoc,
         Iso.inv_hom_id]
       monoidal
+
+/-! ### The section `X ↦ (𝟙_ C₁, X)` -/
 
 /-- The section `C₂ ⥤ C₁ × C₂`, `X ↦ (𝟙_ C₁, X)`, is monoidal. Its unit morphism
 is the identity and its tensorator is the left unitor in the first factor. -/

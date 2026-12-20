@@ -6,15 +6,22 @@ Authors: Jin-Cheng Guu
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 public import TauCeti.CategoryTheory.Monoidal.Action.Product.Commute.Basic
-public import TauCeti.CategoryTheory.Monoidal.Braided.Prod
+public import TauCeti.CategoryTheory.Monoidal.End
 public import Mathlib.CategoryTheory.Monoidal.Action.End
-public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
-/-! # Tensor coherence of commuting product actions -/
+/-!
+# Tensor coherence of commuting product actions
+
+The unitor exchange of the separated C and D actions needs no braiding.
+The two complete tensor hexagons retain every functor associator and supply
+mixed pentagons for commuting restricted actions. Their proofs transport the
+product exchange through the curried action, reversing the opposite tensor order.
+-/
 public section
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
 open CategoryTheory MonoidalCategory
+open CategoryTheory.Prod
 open scoped MonoidalLeftAction
-universe v₁ v₂ v₃ u₁ u₂ u₃
+universe v₁ v₂ v₃ v₄ u₁ u₂ u₃ u₄
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
   (M : Type u₃) [Category.{v₃} M] [MonoidalLeftAction (C × D) M]
@@ -22,148 +29,80 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 attribute [local instance] endofunctorMonoidalCategory
 
 /-- The native tensor comparison for the separated C-action endofunctors. -/
-@[expose] def productCActionTensor (c c' : C) :
+def productCActionTensor (c c' : C) :
     actionLeft M (c ⊗ c', 𝟙_ D) ≅
       actionLeft M (c', 𝟙_ D) ⋙ actionLeft M (c, 𝟙_ D) :=
   (Functor.Monoidal.μIso
     (Prod.sectL C (𝟙_ D) ⋙ curriedActionMop (C × D) M) c c').symm.unmop
 
 /-- The native tensor comparison for the separated D-action endofunctors. -/
-@[expose] def productDActionTensor (d d' : D) :
+def productDActionTensor (d d' : D) :
     actionLeft M (𝟙_ C, d ⊗ d') ≅
       actionLeft M (𝟙_ C, d') ⋙ actionLeft M (𝟙_ C, d) :=
   (Functor.Monoidal.μIso
     (Prod.sectR (𝟙_ C) D ⋙ curriedActionMop (C × D) M) d d').symm.unmop
-/-- The full separated C-actor hexagon, including the D-unit tensor constraint. -/
-theorem productActorExchange_tensorC (c c' : C) (d : D) :
-    productActorExchange (c ⊗ c') d =
-    tensorIso (Iso.refl ((𝟙_ C, d) : C × D))
-      (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').symm ≪≫
-      (α_ ((𝟙_ C, d) : C × D) (c, 𝟙_ D) (c', 𝟙_ D)).symm ≪≫
-      tensorIso (productActorExchange c d) (Iso.refl ((c', 𝟙_ D) : C × D)) ≪≫
-      α_ ((c, 𝟙_ D) : C × D) (𝟙_ C, d) (c', 𝟙_ D) ≪≫
-      tensorIso (Iso.refl ((c, 𝟙_ D) : C × D)) (productActorExchange c' d) ≪≫
-      (α_ ((c, 𝟙_ D) : C × D) (c', 𝟙_ D) (𝟙_ C, d)).symm ≪≫
-      tensorIso (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c')
-        (Iso.refl ((𝟙_ C, d) : C × D)) := by
-  apply Iso.ext
-  apply Prod.hom_ext <;>
-    dsimp [productActorExchange, productActorExchangeNatIso,
-      Functor.Monoidal.μIso, tensorIso, Iso.prod,
-      leftUnitorNatIso, rightUnitorNatIso] <;>
-    simp only [Prod.sectL_μ, Prod.sectL_δ] <;> monoidal
 
-/-- The full separated D-actor hexagon, including the C-unit tensor constraint. -/
-theorem productActorExchange_tensorD (c : C) (d d' : D) :
-    productActorExchange c (d ⊗ d') =
-    tensorIso (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').symm
-      (Iso.refl ((c, 𝟙_ D) : C × D)) ≪≫
-      α_ ((𝟙_ C, d) : C × D) (𝟙_ C, d') (c, 𝟙_ D) ≪≫
-      tensorIso (Iso.refl ((𝟙_ C, d) : C × D)) (productActorExchange c d') ≪≫
-      (α_ ((𝟙_ C, d) : C × D) (c, 𝟙_ D) (𝟙_ C, d')).symm ≪≫
-      tensorIso (productActorExchange c d) (Iso.refl ((𝟙_ C, d') : C × D)) ≪≫
-      α_ ((c, 𝟙_ D) : C × D) (𝟙_ C, d) (𝟙_ C, d') ≪≫
-      tensorIso (Iso.refl ((c, 𝟙_ D) : C × D))
-        (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d') := by
-  apply Iso.ext
-  apply Prod.hom_ext <;>
-    dsimp [productActorExchange, productActorExchangeNatIso,
-      Functor.Monoidal.μIso, tensorIso, Iso.prod,
-      leftUnitorNatIso, rightUnitorNatIso] <;>
-    monoidal
-private def mappedActorExchange {E : Type*} [Category E] [MonoidalCategory E]
-    (F : C × D ⥤ E) [F.Monoidal] (c : C) (d : D) :
-    F.obj (𝟙_ C, d) ⊗ F.obj (c, 𝟙_ D) ≅ F.obj (c, 𝟙_ D) ⊗ F.obj (𝟙_ C, d) :=
-  Functor.Monoidal.μIso F (𝟙_ C, d) (c, 𝟙_ D) ≪≫
-    F.mapIso (productActorExchange c d) ≪≫
-    (Functor.Monoidal.μIso F (c, 𝟙_ D) (𝟙_ C, d)).symm
+/-- The C comparison acts by the inverse section tensorator and action associator. -/
+@[simp] theorem productCActionTensor_hom_app (c c' : C) (m : M) :
+    (productCActionTensor (D := D) M c c').hom.app m =
+      (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').inv ⊵ₗ m ≫
+        (αₗ (c, 𝟙_ D) (c', 𝟙_ D) m).hom := by
+  unfold productCActionTensor
+  rfl
 
-private theorem productActorExchange_mapped_tensorC
-    {E : Type*} [Category E] [MonoidalCategory E]
-    (F : C × D ⥤ E) [F.Monoidal] (c c' : C) (d : D) :
-    mappedActorExchange F (c ⊗ c') d ≪≫
-      tensorIso (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D) ⋙ F) c c').symm
-        (Iso.refl (F.obj (𝟙_ C, d))) =
-    tensorIso (Iso.refl (F.obj (𝟙_ C, d)))
-      (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D) ⋙ F) c c').symm ≪≫
-      (α_ (F.obj (𝟙_ C, d)) (F.obj (c, 𝟙_ D)) (F.obj (c', 𝟙_ D))).symm ≪≫
-      tensorIso (mappedActorExchange F c d) (Iso.refl (F.obj (c', 𝟙_ D))) ≪≫
-      α_ (F.obj (c, 𝟙_ D)) (F.obj (𝟙_ C, d)) (F.obj (c', 𝟙_ D)) ≪≫
-      tensorIso (Iso.refl (F.obj (c, 𝟙_ D))) (mappedActorExchange F c' d) ≪≫
-      (α_ (F.obj (c, 𝟙_ D)) (F.obj (c', 𝟙_ D)) (F.obj (𝟙_ C, d))).symm := by
-  have h := congrArg (fun I =>
-    Functor.Monoidal.μIso F (𝟙_ C, d) (c ⊗ c', 𝟙_ D) ≪≫ F.mapIso I ≪≫
-      (Functor.Monoidal.μIso F (c ⊗ c', 𝟙_ D) (𝟙_ C, d)).symm ≪≫
-      tensorIso (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D) ⋙ F) c c').symm
-        (Iso.refl (F.obj (𝟙_ C, d))))
-    (productActorExchange_tensorC c c' d)
-  apply Iso.ext
-  have hHom := congrArg Iso.hom h
-  have hCancel := inv_hom_whiskerRight_assoc
-    (F.mapIso (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').symm) (F.obj (𝟙_ C, d))
-    (Functor.OplaxMonoidal.δ F (c, 𝟙_ D) (c', 𝟙_ D) ▷ F.obj (𝟙_ C, d))
-  simp only [Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom, Iso.symm_inv,
-    Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv] at hCancel
-  simpa only [mappedActorExchange, Functor.OplaxMonoidal.comp_δ,
-    Functor.LaxMonoidal.comp_μ, Prod.sectL_obj, Prod.sectR_obj,
-    Iso.trans_hom, Iso.symm_hom,
-    Functor.mapIso_hom, Functor.mapIso_inv, Functor.Monoidal.μIso_hom,
-    Functor.Monoidal.μIso_inv, tensorIso_hom, Iso.refl_hom, Functor.map_comp,
-    Functor.map_id, Functor.Monoidal.map_tensor, Functor.Monoidal.map_associator,
-    Functor.Monoidal.map_associator_inv, Functor.Monoidal.map_whiskerLeft,
-    Functor.Monoidal.map_whiskerRight, Category.assoc,
-    Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.δ_μ_assoc,
-    Functor.Monoidal.μ_δ, Functor.Monoidal.δ_μ,
-    Functor.Monoidal.whiskerLeft_μ_δ, Functor.Monoidal.whiskerLeft_δ_μ,
-    Functor.Monoidal.whiskerRight_μ_δ, Functor.Monoidal.whiskerRight_δ_μ,
-    Functor.Monoidal.whiskerLeft_μ_δ_assoc, Functor.Monoidal.whiskerLeft_δ_μ_assoc,
-    Functor.Monoidal.whiskerRight_μ_δ_assoc, Functor.Monoidal.whiskerRight_δ_μ_assoc,
-    tensorHom_def, comp_whiskerRight, whiskerLeft_comp, id_whiskerRight,
-    whiskerLeft_id, hCancel,
-    Category.id_comp, Category.comp_id] using hHom
-private theorem productActorExchange_mapped_tensorD
-    {E : Type*} [Category E] [MonoidalCategory E]
-    (F : C × D ⥤ E) [F.Monoidal] (c : C) (d d' : D) :
-    mappedActorExchange F c (d ⊗ d') ≪≫
-      tensorIso (Iso.refl (F.obj (c, 𝟙_ D)))
-        (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D ⋙ F) d d').symm =
-    tensorIso (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D ⋙ F) d d').symm
-      (Iso.refl (F.obj (c, 𝟙_ D))) ≪≫
-      α_ (F.obj (𝟙_ C, d)) (F.obj (𝟙_ C, d')) (F.obj (c, 𝟙_ D)) ≪≫
-      tensorIso (Iso.refl (F.obj (𝟙_ C, d))) (mappedActorExchange F c d') ≪≫
-      (α_ (F.obj (𝟙_ C, d)) (F.obj (c, 𝟙_ D)) (F.obj (𝟙_ C, d'))).symm ≪≫
-      tensorIso (mappedActorExchange F c d) (Iso.refl (F.obj (𝟙_ C, d'))) ≪≫
-      α_ (F.obj (c, 𝟙_ D)) (F.obj (𝟙_ C, d)) (F.obj (𝟙_ C, d')) := by
-  have h := congrArg (fun I =>
-    Functor.Monoidal.μIso F (𝟙_ C, d ⊗ d') (c, 𝟙_ D) ≪≫ F.mapIso I ≪≫
-      (Functor.Monoidal.μIso F (c, 𝟙_ D) (𝟙_ C, d ⊗ d')).symm ≪≫
-      tensorIso (Iso.refl (F.obj (c, 𝟙_ D)))
-        (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D ⋙ F) d d').symm)
-    (productActorExchange_tensorD c d d')
-  apply Iso.ext
-  have hHom := congrArg Iso.hom h
-  have hCancel := whiskerLeft_inv_hom_assoc
-    (F.obj (c, 𝟙_ D)) (F.mapIso (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').symm)
-    (F.obj (c, 𝟙_ D) ◁ Functor.OplaxMonoidal.δ F (𝟙_ C, d) (𝟙_ C, d'))
-  simp only [Functor.mapIso_hom, Functor.mapIso_inv, Iso.symm_hom, Iso.symm_inv,
-    Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv] at hCancel
-  simpa only [mappedActorExchange, Functor.OplaxMonoidal.comp_δ,
-    Functor.LaxMonoidal.comp_μ, Prod.sectL_obj, Prod.sectR_obj,
-    Iso.trans_hom, Iso.symm_hom,
-    Functor.mapIso_hom, Functor.mapIso_inv, Functor.Monoidal.μIso_hom,
-    Functor.Monoidal.μIso_inv, tensorIso_hom, Iso.refl_hom, Functor.map_comp,
-    Functor.map_id, Functor.Monoidal.map_tensor, Functor.Monoidal.map_associator,
-    Functor.Monoidal.map_associator_inv, Functor.Monoidal.map_whiskerLeft,
-    Functor.Monoidal.map_whiskerRight, Category.assoc,
-    Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.δ_μ_assoc,
-    Functor.Monoidal.μ_δ, Functor.Monoidal.δ_μ,
-    Functor.Monoidal.whiskerLeft_μ_δ, Functor.Monoidal.whiskerLeft_δ_μ,
-    Functor.Monoidal.whiskerRight_μ_δ, Functor.Monoidal.whiskerRight_δ_μ,
-    Functor.Monoidal.whiskerLeft_μ_δ_assoc, Functor.Monoidal.whiskerLeft_δ_μ_assoc,
-    Functor.Monoidal.whiskerRight_μ_δ_assoc, Functor.Monoidal.whiskerRight_δ_μ_assoc,
-    tensorHom_def, comp_whiskerRight, whiskerLeft_comp, id_whiskerRight,
-    whiskerLeft_id, hCancel,
-    Category.id_comp, Category.comp_id] using hHom
+/-- The inverse C comparison uses the inverse associator and section tensorator. -/
+@[simp] theorem productCActionTensor_inv_app (c c' : C) (m : M) :
+    (productCActionTensor (D := D) M c c').inv.app m =
+      (αₗ (c, 𝟙_ D) (c', 𝟙_ D) m).inv ≫
+        (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').hom ⊵ₗ m := by
+  unfold productCActionTensor
+  rfl
+
+/-- The D comparison acts by the inverse section tensorator and action associator. -/
+@[simp] theorem productDActionTensor_hom_app (d d' : D) (m : M) :
+    (productDActionTensor (C := C) M d d').hom.app m =
+      (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').inv ⊵ₗ m ≫
+        (αₗ (𝟙_ C, d) (𝟙_ C, d') m).hom := by
+  unfold productDActionTensor
+  rfl
+
+/-- The inverse D comparison uses the inverse associator and section tensorator. -/
+@[simp] theorem productDActionTensor_inv_app (d d' : D) (m : M) :
+    (productDActionTensor (C := C) M d d').inv.app m =
+      (αₗ (𝟙_ C, d) (𝟙_ C, d') m).inv ≫
+        (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').hom ⊵ₗ m := by
+  unfold productDActionTensor
+  rfl
+
+variable {A : Type u₄} [Category.{v₄} A] [MonoidalCategory A]
+
+private theorem restrictedActionTensor_naturality (F : A ⥤ C × D) [F.Monoidal]
+    {a a₁ b b₁ : A} {m m₁ : M} (f : a ⟶ a₁) (g : b ⟶ b₁) (τ : m ⟶ m₁) :
+    (F.map (f ⊗ₘ g) ⊙ₗₘ τ) ≫
+      (Functor.Monoidal.μIso F a₁ b₁).inv ⊵ₗ m₁ ≫
+        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom =
+    (Functor.Monoidal.μIso F a b).inv ⊵ₗ m ≫ (αₗ (F.obj a) (F.obj b) m).hom ≫
+      (F.map f ⊙ₗₘ (F.map g ⊙ₗₘ τ)) := by
+  let := actionOfMonoidalFunctorToEndofunctorMop (F ⋙ curriedActionMop (C × D) M)
+  have h := actionAssocIso_hom_naturality f g τ
+  -- The induced action constructor has the composite tensorator as its associator.
+  have hα (x y : A) (n : M) :
+      (αₗ x y n).hom =
+        (Functor.Monoidal.μIso (F ⋙ curriedActionMop (C × D) M) x y).inv.unmop.app n := rfl
+  rw [hα, hα] at h
+  -- The curried action tensorator is the original action associator component.
+  have hδ (x y : C × D) (n : M) :
+      (Functor.OplaxMonoidal.δ (curriedActionMop (C × D) M) x y).unmop.app n =
+        (αₗ x y n).hom := rfl
+  simp only [Functor.Monoidal.μIso_inv, Functor.OplaxMonoidal.comp_δ,
+    unmop_comp, NatTrans.comp_app, curriedActionMop_map_unmop_app,
+    hδ] at h
+  -- Reduce only the remaining induced-action object and map constructor fields.
+  dsimp at h
+  simpa only [actionHom_def, Category.assoc, curriedActionMop, curriedAction,
+    mopFunctor, Functor.comp_obj, Functor.Monoidal.μIso_inv] using h
+
+
 /-- The C tensor action comparison is jointly natural in both actors and arbitrary M maps. -/
 theorem productCActionTensor_naturality {c c₁ c' c₁' : C} {m m₁ : M}
     (f : c ⟶ c₁) (f' : c' ⟶ c₁') (τ : m ⟶ m₁) :
@@ -171,20 +110,14 @@ theorem productCActionTensor_naturality {c c₁ c' c₁' : C} {m m₁ : M}
         (productCActionTensor M c₁ c₁').hom.app m₁ =
     (productCActionTensor M c c').hom.app m ≫
       (Prod.mkHom f (𝟙 (𝟙_ D)) ⊙ₗₘ (Prod.mkHom f' (𝟙 (𝟙_ D)) ⊙ₗₘ τ)) := by
-  have hSection := (Functor.OplaxMonoidal.δ_natural
-    (Prod.sectL C (𝟙_ D)) f f').symm
-  let fC := Prod.mkHom f (𝟙 (𝟙_ D))
-  let fC' := Prod.mkHom f' (𝟙 (𝟙_ D))
-  change Prod.mkHom (f ⊗ₘ f') (𝟙 (𝟙_ D)) ≫
-    Functor.OplaxMonoidal.δ (Prod.sectL C (𝟙_ D)) c₁ c₁' =
-      Functor.OplaxMonoidal.δ (Prod.sectL C (𝟙_ D)) c c' ≫ (fC ⊗ₘ fC') at hSection
-  have hA : (Prod.mkHom (f ⊗ₘ f') (𝟙 (𝟙_ D)) ⊙ₗₘ τ) ≫
-      (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c₁ c₁').inv ⊵ₗ m₁ =
-      (Functor.Monoidal.μIso (Prod.sectL C (𝟙_ D)) c c').inv ⊵ₗ m ≫ ((fC ⊗ₘ fC') ⊙ₗₘ τ) := by
-    simp only [← actionHom_id, ← actionHom_comp, Category.comp_id, Category.id_comp,
-      Functor.Monoidal.μIso_inv, hSection, fC, fC']
-  have hB := actionAssocIso_hom_naturality fC fC' τ
-  exact ((CommSq.mk hA).vert_comp (CommSq.mk hB)).w
+  simp only [productCActionTensor_hom_app]
+  -- Replace the bundled composite-functor target by its native action object.
+  change (_ : (c ⊗ c', 𝟙_ D) ⊙ₗ m ⟶
+    (c₁, 𝟙_ D) ⊙ₗ ((c₁', 𝟙_ D) ⊙ₗ m₁)) = _
+  repeat' erw [Category.assoc]
+  have h := restrictedActionTensor_naturality (M := M) (Prod.sectL C (𝟙_ D)) f f' τ
+  simp only [Prod.sectL_obj, Prod.sectL_map] at h
+  exact h
 
 /-- The D tensor action comparison is jointly natural in both actors and arbitrary M maps. -/
 theorem productDActionTensor_naturality {d d₁ d' d₁' : D} {m m₁ : M}
@@ -193,20 +126,14 @@ theorem productDActionTensor_naturality {d d₁ d' d₁' : D} {m m₁ : M}
         (productDActionTensor M d₁ d₁').hom.app m₁ =
     (productDActionTensor M d d').hom.app m ≫
       (Prod.mkHom (𝟙 (𝟙_ C)) g ⊙ₗₘ (Prod.mkHom (𝟙 (𝟙_ C)) g' ⊙ₗₘ τ)) := by
-  have hSection := (Functor.OplaxMonoidal.δ_natural
-    (Prod.sectR (𝟙_ C) D) g g').symm
-  let gD := Prod.mkHom (𝟙 (𝟙_ C)) g
-  let gD' := Prod.mkHom (𝟙 (𝟙_ C)) g'
-  change Prod.mkHom (𝟙 (𝟙_ C)) (g ⊗ₘ g') ≫
-    Functor.OplaxMonoidal.δ (Prod.sectR (𝟙_ C) D) d₁ d₁' =
-      Functor.OplaxMonoidal.δ (Prod.sectR (𝟙_ C) D) d d' ≫ (gD ⊗ₘ gD') at hSection
-  have hA : (Prod.mkHom (𝟙 (𝟙_ C)) (g ⊗ₘ g') ⊙ₗₘ τ) ≫
-      (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d₁ d₁').inv ⊵ₗ m₁ =
-      (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D) d d').inv ⊵ₗ m ≫ ((gD ⊗ₘ gD') ⊙ₗₘ τ) := by
-    simp only [← actionHom_id, ← actionHom_comp, Category.comp_id, Category.id_comp,
-      Functor.Monoidal.μIso_inv, hSection, gD, gD']
-  have hB := actionAssocIso_hom_naturality gD gD' τ
-  exact ((CommSq.mk hA).vert_comp (CommSq.mk hB)).w
+  simp only [productDActionTensor_hom_app]
+  -- Replace the bundled composite-functor target by its native action object.
+  change (_ : (𝟙_ C, d ⊗ d') ⊙ₗ m ⟶
+    (𝟙_ C, d₁) ⊙ₗ ((𝟙_ C, d₁') ⊙ₗ m₁)) = _
+  repeat' erw [Category.assoc]
+  have h := restrictedActionTensor_naturality (M := M) (Prod.sectR (𝟙_ C) D) g g' τ
+  simp only [Prod.sectR_obj, Prod.sectR_map] at h
+  exact h
 
 private theorem mappedActorExchange_action (c : C) (d : D) :
     mappedActorExchange (curriedActionMop (C × D) M) c d =
@@ -215,8 +142,11 @@ private theorem mappedActorExchange_action (c : C) (d : D) :
   apply Quiver.Hom.unmop_inj
   apply NatTrans.ext
   funext m
+  -- Both constructors map the actor exchange through the curried action component.
   change _ = (productActionCommute M c d).hom.app m
   rw [productActionCommute_hom_app]
+  simp only [mappedActorExchange_hom, unmop_comp, NatTrans.comp_app,
+    curriedActionMop_map_unmop_app]
   rfl
 
 private theorem sectionCActionTensor_mop (c c' : C) :
@@ -227,20 +157,61 @@ private theorem sectionDActionTensor_mop (d d' : D) :
     (Functor.Monoidal.μIso (Prod.sectR (𝟙_ C) D ⋙ curriedActionMop (C × D) M) d d').symm =
       (productDActionTensor (C := C) M d d').mop := rfl
 
-private theorem action_mop_tensor_id_left {F G : M ⥤ M} (I : F ≅ G) (K : M ⥤ M) :
-    tensorIso I.mop (Iso.refl (MonoidalOpposite.mop K)) = (Functor.isoWhiskerLeft K I).mop := by
-  apply Iso.ext
-  change (𝟙 K ◫ I.hom).mop = (Functor.whiskerLeft K I.hom).mop
-  exact congrArg Quiver.Hom.mop (Functor.id_hcomp K I.hom)
 
-private theorem action_mop_tensor_id_right {F G : M ⥤ M} (I : F ≅ G) (K : M ⥤ M) :
-    tensorIso (Iso.refl (MonoidalOpposite.mop K)) I.mop = (Functor.isoWhiskerRight I K).mop := by
-  apply Iso.ext
-  change (I.hom ◫ 𝟙 K).mop = (Functor.whiskerRight I.hom K).mop
-  exact congrArg Quiver.Hom.mop (Functor.hcomp_id I.hom K)
-
-private theorem action_end_associator (F G K : M ⥤ M) :
-    α_ F G K = Functor.associator F G K := rfl
+-- Normalize the two genuinely different mapped pastings together. The shared
+-- conversion uses Mathlib's opposite projections; only the actionLeft abbreviation
+-- remains to identify the named action endofunctors with curried-action objects.
+private theorem productActionCommute_tensor_pastings (c c' : C) (d d' : D) :
+    (productActionCommute M (c ⊗ c') d ≪≫
+      Functor.isoWhiskerLeft (actionLeft M (𝟙_ C, d)) (productCActionTensor M c c') =
+    Functor.isoWhiskerRight (productCActionTensor M c c') (actionLeft M (𝟙_ C, d)) ≪≫
+      Functor.associator (actionLeft M (c', 𝟙_ D)) (actionLeft M (c, 𝟙_ D))
+        (actionLeft M (𝟙_ C, d)) ≪≫
+      Functor.isoWhiskerLeft (actionLeft M (c', 𝟙_ D)) (productActionCommute M c d) ≪≫
+      (Functor.associator (actionLeft M (c', 𝟙_ D)) (actionLeft M (𝟙_ C, d))
+        (actionLeft M (c, 𝟙_ D))).symm ≪≫
+      Functor.isoWhiskerRight (productActionCommute M c' d) (actionLeft M (c, 𝟙_ D)) ≪≫
+      Functor.associator (actionLeft M (𝟙_ C, d)) (actionLeft M (c', 𝟙_ D))
+        (actionLeft M (c, 𝟙_ D))) ∧
+    (productActionCommute M c (d ⊗ d') ≪≫
+      Functor.isoWhiskerRight (productDActionTensor M d d') (actionLeft M (c, 𝟙_ D)) =
+    Functor.isoWhiskerLeft (actionLeft M (c, 𝟙_ D)) (productDActionTensor M d d') ≪≫
+      (Functor.associator (actionLeft M (c, 𝟙_ D)) (actionLeft M (𝟙_ C, d'))
+        (actionLeft M (𝟙_ C, d))).symm ≪≫
+      Functor.isoWhiskerRight (productActionCommute M c d') (actionLeft M (𝟙_ C, d)) ≪≫
+      Functor.associator (actionLeft M (𝟙_ C, d')) (actionLeft M (c, 𝟙_ D))
+        (actionLeft M (𝟙_ C, d)) ≪≫
+      Functor.isoWhiskerLeft (actionLeft M (𝟙_ C, d')) (productActionCommute M c d) ≪≫
+      (Functor.associator (actionLeft M (𝟙_ C, d')) (actionLeft M (𝟙_ C, d))
+        (actionLeft M (c, 𝟙_ D))).symm) := by
+  have hC := productActorExchange_mapped_tensorC (curriedActionMop (C × D) M) c c' d
+  have hD := productActorExchange_mapped_tensorD (curriedActionMop (C × D) M) c d d'
+  simp only [mappedActorExchange_action, sectionCActionTensor_mop,
+    sectionDActionTensor_mop] at hC hD
+  simp only [curriedActionMop, Functor.comp_obj, mopFunctor,
+    endofunctor_mop_tensor_id_left, endofunctor_mop_tensor_id_right] at hC hD
+  have components (m : M) := And.intro
+    (congrArg (fun I => I.hom.unmop.app m) hC)
+    (congrArg (fun I => I.hom.unmop.app m) hD)
+  -- Interpret the two opposite pastings in M before proving equality of natural maps.
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.mop, Functor.mapIso_hom, mopFunctor,
+    unmop_comp, Quiver.Hom.unmop_mop, unmop_hom_associator,
+    unmop_inv_associator, endofunctor_associator, NatTrans.comp_app, unmop_tensorObj,
+    MonoidalOpposite.unmop_mop, endofunctorMonoidalCategory_tensorObj_obj,
+    Prod.sectL_obj, Prod.sectR_obj] at components
+  constructor <;> apply Iso.ext <;> apply NatTrans.ext <;> funext m
+  · simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app]
+    -- The target of the bundled functor composite is this native action object.
+    change (_ : (𝟙_ C, d) ⊙ₗ ((c ⊗ c', 𝟙_ D) ⊙ₗ m) ⟶
+      (c, 𝟙_ D) ⊙ₗ ((c', 𝟙_ D) ⊙ₗ ((𝟙_ C, d) ⊙ₗ m))) = _
+    simpa only [actionLeft, curriedAction, Functor.comp_obj,
+      Prod.sectL_obj, Prod.sectR_obj] using (components m).1
+  · simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app]
+    -- The target of the bundled functor composite is this native action object.
+    change (_ : (𝟙_ C, d ⊗ d') ⊙ₗ ((c, 𝟙_ D) ⊙ₗ m) ⟶
+      (c, 𝟙_ D) ⊙ₗ ((𝟙_ C, d) ⊙ₗ ((𝟙_ C, d') ⊙ₗ m))) = _
+    simpa only [actionLeft, curriedAction, Functor.comp_obj,
+      Prod.sectL_obj, Prod.sectR_obj] using (components m).2
 
 /-- The complete C-tensor commuting action hexagon, with every functor associator retained. -/
 theorem productActionCommute_tensorC (c c' : C) (d : D) :
@@ -255,19 +226,7 @@ theorem productActionCommute_tensorC (c c' : C) (d : D) :
       Functor.isoWhiskerRight (productActionCommute M c' d) (actionLeft M (c, 𝟙_ D)) ≪≫
       Functor.associator (actionLeft M (𝟙_ C, d)) (actionLeft M (c', 𝟙_ D))
         (actionLeft M (c, 𝟙_ D)) := by
-  have h := productActorExchange_mapped_tensorC (curriedActionMop (C × D) M) c c' d
-  simp only [mappedActorExchange_action, sectionCActionTensor_mop] at h
-  simp only [curriedActionMop, Functor.comp_obj, mopFunctor,
-    action_mop_tensor_id_left, action_mop_tensor_id_right] at h
-  apply Iso.ext
-  have H := congrArg (fun I => (I.hom.unmop :
-    actionLeft M (c ⊗ c', 𝟙_ D) ⋙ actionLeft M (𝟙_ C, d) ⟶
-      actionLeft M (𝟙_ C, d) ⋙ (actionLeft M (c', 𝟙_ D) ⋙ actionLeft M (c, 𝟙_ D)))) h
-  simpa only [mopFunctor, actionLeft, endofunctorMonoidalCategory, Iso.trans_hom,
-    Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-    unmop_comp, unmop_tensorHom, unmop_hom_associator, unmop_inv_associator,
-    Functor.mapIso_hom, Quiver.Hom.unmop_mop, unmop_id,
-    Functor.id_hcomp, Functor.hcomp_id, action_end_associator] using H
+  exact (productActionCommute_tensor_pastings M c c' d d).1
 
 /-- The complete D-tensor commuting action hexagon, in the opposite tensor order. -/
 theorem productActionCommute_tensorD (c : C) (d d' : D) :
@@ -282,18 +241,6 @@ theorem productActionCommute_tensorD (c : C) (d d' : D) :
       Functor.isoWhiskerLeft (actionLeft M (𝟙_ C, d')) (productActionCommute M c d) ≪≫
       (Functor.associator (actionLeft M (𝟙_ C, d')) (actionLeft M (𝟙_ C, d))
         (actionLeft M (c, 𝟙_ D))).symm := by
-  have h := productActorExchange_mapped_tensorD (curriedActionMop (C × D) M) c d d'
-  simp only [mappedActorExchange_action, sectionDActionTensor_mop] at h
-  simp only [curriedActionMop, Functor.comp_obj, mopFunctor,
-    action_mop_tensor_id_left, action_mop_tensor_id_right] at h
-  apply Iso.ext
-  have H := congrArg (fun I => (I.hom.unmop :
-    actionLeft M (c, 𝟙_ D) ⋙ actionLeft M (𝟙_ C, d ⊗ d') ⟶
-      (actionLeft M (𝟙_ C, d') ⋙ actionLeft M (𝟙_ C, d)) ⋙ actionLeft M (c, 𝟙_ D))) h
-  simpa only [mopFunctor, actionLeft, endofunctorMonoidalCategory, Iso.trans_hom,
-    Iso.symm_hom, tensorIso_hom, Iso.refl_hom,
-    unmop_comp, unmop_tensorHom, unmop_hom_associator, unmop_inv_associator,
-    Functor.mapIso_hom, Quiver.Hom.unmop_mop, unmop_id,
-    Functor.id_hcomp, Functor.hcomp_id, action_end_associator] using H
+  exact (productActionCommute_tensor_pastings M c c d d').2
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
