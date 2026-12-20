@@ -111,11 +111,8 @@ theorem hardy_deriv_Ioi_le {p : ℝ} (hp : 1 < p) {b : ℝ} (hb : 0 ≤ b) {F : 
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p := by
   -- Monotone convergence over the intervals `(b, b + n]`, on each of which
   -- `TauCeti.hardy_deriv_Ioc_sub_le` applies.
-  have hU : ⋃ n : ℕ, Ioc b (b + n) = Ioi b := by
-    ext x
-    simp only [mem_iUnion, mem_Ioc, mem_Ioi]
-    exact ⟨fun ⟨_, hx, _⟩ ↦ hx, fun hx ↦
-      let ⟨n, hn⟩ := exists_nat_ge (x - b); ⟨n, hx, by linarith⟩⟩
+  have hU : ⋃ n : ℕ, Ioc b (b + n) = Ioi b :=
+    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ let ⟨n, hn⟩ := exists_nat_ge (x - b); ⟨n, by linarith⟩
   have hd : Directed (· ⊆ ·) fun n : ℕ ↦ Ioc b (b + n) :=
     Monotone.directed_le fun m n hmn ↦ Ioc_subset_Ioc_right (by gcongr)
   rw [← hU, setLIntegral_iUnion_of_directed _ hd]
