@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
-public import Mathlib.CategoryTheory.Limits.Sifted
 public import TauCeti.Algebra.Category.Grp.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 
@@ -35,11 +34,7 @@ Conversely, every element of a filtered colimit of modules comes from some membe
 (`TauCeti.ModuleCat.colimit_exists_rep`), again with no universe constraints, and an element
 vanishing in the colimit already vanishes further along the diagram
 (`TauCeti.ModuleCat.colimit_rep_eq_zero`), when the forgetful functor preserves the colimit.
-Finally, a family of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the
-filtered colimits, `TauCeti.ModuleCat.colimitMap₂`, computed on the images of two elements by
-multiplying them at any common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`).
-This is how products on the members of a directed system, such as cup products on the Čech
-cohomologies of the covers of a space, pass to the colimit.
+Bilinear maps of these colimits are in `TauCeti.Algebra.Category.ModuleCat.SiftedColimits`.
 -/
 
 public noncomputable section
@@ -101,9 +96,9 @@ def isColimitOfJointlySurjectiveOfMapEqZero {ι : Type u} [Preorder ι] [IsDirec
     rwa [map_sub, sub_eq_zero, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
       ← F.map_comp, ← F.map_comp] at hm
 
-/-! ### Elements and bilinear maps of filtered colimits -/
+/-! ### Elements of filtered colimits -/
 
-section Bilinear
+section Elements
 
 /-- **Every element of a filtered colimit of modules comes from some member of the diagram.**
 There are no universe bounds on the index category, the ring or the modules; unlike
@@ -112,8 +107,7 @@ preserves the colimit is needed. -/
 theorem colimit_exists_rep [IsFiltered J] [HasColimit F] (x : ↑(colimit F)) :
     ∃ (j : J) (y : F.obj j), (colimit.ι F j).hom y = x :=
   have : Nonempty J := IsFiltered.nonempty
-  _root_.ModuleCat.exists_ι_apply_eq_of_cocone_objs IsFilteredOrEmpty.cocone_objs
-    (colimit.isColimit F) x
+  (colimit.isColimit F).exists_ι_apply_eq_of_cocone_objs IsFilteredOrEmpty.cocone_objs x
 
 /-- **An element vanishing in a filtered colimit of modules vanishes further along the diagram.**
 Like `CategoryTheory.Limits.Concrete.colimit_rep_eq_zero`, this assumes that the forgetful functor
@@ -127,7 +121,7 @@ theorem colimit_rep_eq_zero [IsFiltered J] [HasColimit F]
     Concrete.colimit_exists_of_rep_eq F x (0 : F.obj i) (hx.trans (map_zero _).symm)
   exact ⟨j, f, h.trans (map_zero _)⟩
 
-end Bilinear
+end Elements
 
 /-! ### Subdiagrams exhausting a filtered diagram -/
 
@@ -164,61 +158,5 @@ def isColimitPrecomposeOfInjective (β : F ⟶ G) {t : Cocone G} (ht : IsColimit
         β.naturality, ConcreteCategory.comp_apply, h]
 
 end Subdiagram
-
-end TauCeti.ModuleCat
-
-namespace TauCeti.ModuleCat
-
-section Bilinear
-
-universe u v w
-
-variable {R : Type*} [CommRing R] {J : Type u} [Category.{w} J] [IsSiftedOrEmpty J]
-  {M N P : J ⥤ _root_.ModuleCat.{v} R} (μ : ∀ j, M.obj j →ₗ[R] N.obj j →ₗ[R] P.obj j)
-  (hμ : ∀ ⦃j k : J⦄ (f : j ⟶ k) (x : M.obj j) (y : N.obj j),
-    μ k ((M.map f).hom x) ((N.map f).hom y) = (P.map f).hom (μ j x y))
-
-omit [IsSiftedOrEmpty J] in
-include hμ in
-/-- The products with values in the colimit of `P` are compatible with the transition maps. -/
-private lemma compr₂_colimit_ι_map [HasColimit P] {j k : J} (f : j ⟶ k) (x : M.obj j)
-    (y : N.obj j) :
-    (μ k).compr₂ (colimit.ι P k).hom ((M.map f).hom x) ((N.map f).hom y) =
-      (μ j).compr₂ (colimit.ι P j).hom x y := by
-  rw [LinearMap.compr₂_apply, LinearMap.compr₂_apply, hμ, ← ConcreteCategory.comp_apply, colimit.w]
-
-include hμ in
-/-- **Bilinear maps of sifted colimits of modules.** A family of bilinear maps
-`μ j : M j × N j → P j`, natural in `j`, induces a bilinear map `colim M × colim N → colim P` of
-the colimits over an index category that is sifted or empty, for example a filtered one. It sends
-the images of `x : M j` and `y : N k` to the image of the product of `x` and `y` computed at any
-common later member of the diagram (`TauCeti.ModuleCat.colimitMap₂_ι_ι`). -/
-noncomputable def colimitMap₂ [HasColimit M] [HasColimit N] [HasColimit P] :
-    ↑(colimit M) →ₗ[R] ↑(colimit N) →ₗ[R] ↑(colimit P) :=
-  _root_.ModuleCat.bilinearOfIsSifted (colimit.isColimit M) (colimit.isColimit N)
-    (fun j ↦ (μ j).compr₂ (colimit.ι P j).hom) (compr₂_colimit_ι_map μ hμ)
-
-include hμ in
-/-- `colimitMap₂ μ hμ` sends the images of `x : M j` and `y : N j` to the image of `μ j x y`. -/
-@[simp]
-theorem colimitMap₂_ι [HasColimit M] [HasColimit N] [HasColimit P] (j : J) (x : M.obj j)
-    (y : N.obj j) :
-    colimitMap₂ μ hμ ((colimit.ι M j).hom x) ((colimit.ι N j).hom y) =
-      (colimit.ι P j).hom (μ j x y) :=
-  _root_.ModuleCat.bilinearOfIsSifted_ι_apply (colimit.isColimit M) (colimit.isColimit N) _
-    (compr₂_colimit_ι_map μ hμ) j x y
-
-include hμ in
-/-- **The bilinear map of colimits on images.** `colimitMap₂ μ hμ` sends the images of `x : M j`
-and `y : N k` to the image of `μ l x y`, after moving `x` and `y` to any common later member `l`
-of the diagram. -/
-theorem colimitMap₂_ι_ι [HasColimit M] [HasColimit N] [HasColimit P] {j k l : J} (f : j ⟶ l)
-    (g : k ⟶ l) (x : M.obj j) (y : N.obj k) :
-    colimitMap₂ μ hμ ((colimit.ι M j).hom x) ((colimit.ι N k).hom y) =
-      (colimit.ι P l).hom (μ l ((M.map f).hom x) ((N.map g).hom y)) := by
-  rw [← colimitMap₂_ι μ hμ l, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    colimit.w, colimit.w]
-
-end Bilinear
 
 end TauCeti.ModuleCat

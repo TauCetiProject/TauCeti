@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Filtered.Final
-public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+public import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cofinal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cup.Commutativity
 

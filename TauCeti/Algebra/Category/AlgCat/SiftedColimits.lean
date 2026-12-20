@@ -17,8 +17,12 @@ import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 
 The forgetful functor from algebras over a commutative ring to modules creates sifted colimits. The
 multiplications of the stages are compatible bilinear maps, so they induce a multiplication on the
-colimit of the underlying modules (`ModuleCat.bilinearOfIsSifted`). The axioms hold because
-finitely many elements come from one common stage.
+colimit of the underlying modules (`CategoryTheory.Limits.IsColimit.bilinearOfIsSifted`). The axioms
+hold because finitely many elements come from one common stage.
+
+The lifted cocone and the proof that the functor creates colimits follow the file
+`Mathlib.Algebra.Category.AlgCat.FilteredColimits` by Christian Merten, which treats filtered
+colimits and the forgetful functor to rings.
 
 ## Main results
 
@@ -61,11 +65,11 @@ private lemma mulLeg_map {t t' : J} (w : t ⟶ t') (x y : F.obj t) :
 
 /-- The multiplication of the colimit of the underlying modules. -/
 private noncomputable def mulMap (hc : IsColimit c) : c.pt →ₗ[k] c.pt →ₗ[k] c.pt :=
-  ModuleCat.bilinearOfIsSifted hc hc (mulLeg c) mulLeg_map
+  hc.bilinearOfIsSifted hc (mulLeg c) mulLeg_map
 
 private lemma mulMap_leg (hc : IsColimit c) {i : J} (x y : F.obj i) :
     mulMap hc (leg c i x) (leg c i y) = leg c i (x * y) :=
-  ModuleCat.bilinearOfIsSifted_ι_apply hc hc (mulLeg c) mulLeg_map i x y
+  hc.bilinearOfIsSifted_ι_apply hc (mulLeg c) mulLeg_map i x y
 
 variable (c) in
 /-- The unit of the colimit: the class of the unit of one stage. -/
@@ -81,20 +85,20 @@ private lemma leg_one (i : J) : leg c i 1 = unit c := by
 
 private lemma mulMap_unit (hc : IsColimit c) (a : c.pt) : mulMap hc a (unit c) = a := by
   obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
-    ModuleCat.exists_ι_apply_eq_of_isSifted hc a
+    hc.exists_ι_apply_eq_of_isSifted a
   rw [← leg_one i, mulMap_leg, mul_one]
 
 private lemma unit_mulMap (hc : IsColimit c) (a : c.pt) : mulMap hc (unit c) a = a := by
   obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
-    ModuleCat.exists_ι_apply_eq_of_isSifted hc a
+    hc.exists_ι_apply_eq_of_isSifted a
   rw [← leg_one i, mulMap_leg, one_mul]
 
 private lemma mulMap_assoc (hc : IsColimit c) (a b d : c.pt) :
     mulMap hc (mulMap hc a b) d = mulMap hc a (mulMap hc b d) := by
   obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
-    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc hc a b
+    hc.exists_ι_apply_eq_pair_of_isSifted hc a b
   obtain ⟨j, z, rfl⟩ : ∃ (j : J) (z : F.obj j), leg c j z = d :=
-    ModuleCat.exists_ι_apply_eq_of_isSifted hc d
+    hc.exists_ι_apply_eq_of_isSifted d
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
   have hx : leg c t (F.map u x) = leg c i x := c.w_apply u x
   have hy : leg c t (F.map u y) = leg c i y := c.w_apply u y
@@ -151,7 +155,7 @@ private lemma descLinear_unit (hc : IsColimit c) (s : Cocone F) : descLinear hc 
 private lemma descLinear_mulMap (hc : IsColimit c) (s : Cocone F) (a b : c.pt) :
     descLinear hc s (mulMap hc a b) = descLinear hc s a * descLinear hc s b := by
   obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
-    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc hc a b
+    hc.exists_ι_apply_eq_pair_of_isSifted hc a b
   rw [mulMap_leg, descLinear_leg, descLinear_leg, descLinear_leg, map_mul]
 
 /-- The lifted cocone is colimiting. -/
@@ -168,7 +172,7 @@ private noncomputable def isColimitCoconeOfIsSifted (hc : IsColimit c) :
   uniq s m hm := by
     ext a
     obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
-      ModuleCat.exists_ι_apply_eq_of_isSifted hc a
+      hc.exists_ι_apply_eq_of_isSifted a
     exact congr($(hm i) x).trans (descLinear_leg hc s i x).symm
 
 /-- The forgetful functor from algebras to modules creates sifted colimits. -/
