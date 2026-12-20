@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Hofer
 import TauCeti.Geometry.Manifold.Complex.ClosedUpperHalfPlane
+import TauCeti.Topology.Sequences.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -658,37 +659,32 @@ theorem exists_plane_or_halfPlane_of_tendsto_norm_fderivWithin (hW : IsOpen W)
             (iteratedFDerivWithin ℝ i v {z | 0 ≤ z.im}) atTop {z | 0 ≤ z.im})) := by
   obtain ⟨c, ε, R, hcH, hε, hc, hε0, hR, hev⟩ :=
     exists_rescale_of_tendsto_norm_fderivWithin hU hu hz hz₀ hzz₀ hblow
-  -- Either the heights `im cₙ / εₙ` are frequently bounded, or they tend to infinity.
-  by_cases hb : ∃ B, ∃ᶠ n in atTop, (c n).im / ε n ≤ B
-  · -- A subsequence of heights converges: the bubble is a half-plane.
-    obtain ⟨B, hB⟩ := hb
-    obtain ⟨ψ, hψ, hψB⟩ := extraction_of_frequently_atTop hB
-    obtain ⟨h₀, hh₀, χ, hχ, hh⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := B)).tendsto_subseq
-      (x := fun n ↦ (c (ψ n)).im / ε (ψ n)) fun n ↦ ⟨div_nonneg (hcH _) (hε _).le, hψB n⟩
-    have hψχ : StrictMono (ψ ∘ χ) := hψ.comp hχ
-    obtain ⟨φ, v, hφ, hv, hvK, hvL, hvCR, hv1, hv2, hconv⟩ := exists_halfPlane_bubble hW hJ hK
-      hKW hJsq hLV hJL hU (fun n ↦ hu _) (fun n ↦ hCR _) (fun n ↦ huL _) (fun n ↦ huK _)
-      (c := c ∘ ψ ∘ χ) (ε := ε ∘ ψ ∘ χ) (R := R ∘ ψ ∘ χ) (fun n ↦ hcH _) (fun n ↦ hε _) hh
-      (hR.comp hψχ.tendsto_atTop) (hψχ.tendsto_atTop.eventually hev)
-    have hsub : Tendsto (ψ ∘ χ ∘ φ) atTop atTop := (hψχ.comp hφ).tendsto_atTop
-    -- The point `z₀` is real, since `im cₙ = εₙ (im cₙ / εₙ) → 0 · h₀`.
-    have hz₀ : z₀.im = 0 := by
-      rw [← zero_mul h₀]
-      refine tendsto_nhds_unique ((continuous_im.tendsto _).comp (hc.comp hψχ.tendsto_atTop))
-        (((hε0.comp hψχ.tendsto_atTop).mul hh).congr fun n ↦ ?_)
-      exact mul_div_cancel₀ _ (hε _).ne'
-    refine ⟨ψ ∘ χ ∘ φ, fun n ↦ ((c ((ψ ∘ χ ∘ φ) n)).re : ℂ), ε ∘ ψ ∘ χ ∘ φ, v, hψχ.comp hφ,
-      fun n ↦ hε _, ?_, hε0.comp hsub, Or.inr ⟨hz₀, fun n ↦ ofReal_im _, hv, hvK, hvL, hvCR,
-      ⟨(h₀ : ℂ) * I, by simpa using hh₀.1, hv1⟩, hv2, hconv⟩⟩
-    have hre := (continuous_ofReal.tendsto _).comp ((continuous_re.tendsto _).comp (hc.comp hsub))
-    rwa [show ((z₀.re : ℝ) : ℂ) = z₀ from Complex.ext (by simp) (by simp [hz₀])] at hre
+  -- The heights `im cₙ / εₙ ≥ 0` either tend to infinity or have a convergent subsequence.
+  rcases tendsto_atTop_or_exists_tendsto_subseq (x := fun n ↦ (c n).im / ε n)
+    ⟨0, by rintro _ ⟨n, rfl⟩; exact div_nonneg (hcH n) (hε n).le⟩ with hh | ⟨h₀, ψ, hψ, hh⟩
   · -- The heights tend to infinity: the bubble is a plane.
-    have hh : Tendsto (fun n ↦ (c n).im / ε n) atTop atTop := tendsto_atTop.2 fun B ↦
-      (not_frequently.1 fun h ↦ hb ⟨B, h⟩).mono fun _ hn ↦ (not_le.1 hn).le
     obtain ⟨φ, v, hφ, hv, hvK, hvCR, hv1, hv2, hconv⟩ :=
       exists_plane_bubble hW hJ hK hKW hJsq hLV hJL hU hu hCR huL huK hε hh hR hev
     exact ⟨φ, c ∘ φ, ε ∘ φ, v, hφ, fun n ↦ hε _, hc.comp hφ.tendsto_atTop,
       hε0.comp hφ.tendsto_atTop, Or.inl ⟨hh.comp hφ.tendsto_atTop, hv, hvK, hvCR, hv1, hv2,
         hconv⟩⟩
+  · -- A subsequence of heights converges: the bubble is a half-plane.
+    have hh₀ : 0 ≤ h₀ := ge_of_tendsto' hh fun n ↦ div_nonneg (hcH _) (hε _).le
+    obtain ⟨φ, v, hφ, hv, hvK, hvL, hvCR, hv1, hv2, hconv⟩ := exists_halfPlane_bubble hW hJ hK
+      hKW hJsq hLV hJL hU (fun n ↦ hu _) (fun n ↦ hCR _) (fun n ↦ huL _) (fun n ↦ huK _)
+      (c := c ∘ ψ) (ε := ε ∘ ψ) (R := R ∘ ψ) (fun n ↦ hcH _) (fun n ↦ hε _) hh
+      (hR.comp hψ.tendsto_atTop) (hψ.tendsto_atTop.eventually hev)
+    have hsub : Tendsto (ψ ∘ φ) atTop atTop := (hψ.comp hφ).tendsto_atTop
+    -- The point `z₀` is real, since `im cₙ = εₙ (im cₙ / εₙ) → 0 · h₀`.
+    have hz₀ : z₀.im = 0 := by
+      rw [← zero_mul h₀]
+      refine tendsto_nhds_unique ((continuous_im.tendsto _).comp (hc.comp hψ.tendsto_atTop))
+        (((hε0.comp hψ.tendsto_atTop).mul hh).congr fun n ↦ ?_)
+      exact mul_div_cancel₀ _ (hε _).ne'
+    refine ⟨ψ ∘ φ, fun n ↦ ((c ((ψ ∘ φ) n)).re : ℂ), ε ∘ ψ ∘ φ, v, hψ.comp hφ,
+      fun n ↦ hε _, ?_, hε0.comp hsub, Or.inr ⟨hz₀, fun n ↦ ofReal_im _, hv, hvK, hvL, hvCR,
+      ⟨(h₀ : ℂ) * I, by simpa using hh₀, hv1⟩, hv2, hconv⟩⟩
+    have hre := (continuous_ofReal.tendsto _).comp ((continuous_re.tendsto _).comp (hc.comp hsub))
+    rwa [show ((z₀.re : ℝ) : ℂ) = z₀ from Complex.ext (by simp) (by simp [hz₀])] at hre
 
 end TauCeti
