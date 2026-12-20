@@ -69,7 +69,7 @@ theorem isString_cons_cons_iff_of_turn
 
 /-- For parallel arrows, returning along a different arrow is allowed exactly when
 both single letters survive. This applies also to two loops at one vertex. -/
-theorem isString_parallel_iff {i j : Q} (u v : i ⟶ j) :
+theorem isString_toPos_toPath_cons_toNeg_iff {i j : Q} (u v : i ⟶ j) :
     IsString I (u.toPos.toPath.cons v.toNeg) ↔
       (ofArrow u : pathAlgebra k Q) ∉ I ∧ (ofArrow v : pathAlgebra k Q) ∉ I ∧ v ≠ u := by
   refine (isString_cons_cons_iff_of_turn (I := I) (p := .nil) (e := u.toPos)

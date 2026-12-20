@@ -129,7 +129,7 @@ theorem length_nil (I : Ideal (pathAlgebra k Q)) (a : Q) : (nil I a).length = 0 
 
 /-- Inversion does not identify distinct trivial strings. -/
 @[simp]
-theorem nil_eq_nil_iff {a b : Q} : nil I a = nil I b ↔ a = b := by
+theorem nil_inj {a b : Q} : nil I a = nil I b ↔ a = b := by
   constructor
   · intro h
     rcases mk_eq_mk_iff.mp h with he | he
