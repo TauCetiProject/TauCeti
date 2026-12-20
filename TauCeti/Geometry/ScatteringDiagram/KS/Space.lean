@@ -154,6 +154,21 @@ theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
 @[simp]
 theorem normal_zero : s.normal 0 = 0 := LinearMap.ext fun _ => by simp
 
+@[simp] theorem normal_add (m n : N) : s.normal (m + n) = s.normal m + s.normal n :=
+  LinearMap.ext fun _ => by simp
+
+@[simp] theorem normal_neg (n : N) : s.normal (-n) = -s.normal n :=
+  LinearMap.ext fun _ => by simp
+
+@[simp] theorem normal_sub (m n : N) : s.normal (m - n) = s.normal m - s.normal n :=
+  LinearMap.ext fun _ => by simp
+
+@[simp] theorem normal_nsmul (k : ℕ) (n : N) : s.normal (k • n) = k • s.normal n :=
+  LinearMap.ext fun _ => by simp
+
+@[simp] theorem normal_zsmul (k : ℤ) (n : N) : s.normal (k • n) = k • s.normal n :=
+  LinearMap.ext fun _ => by simp
+
 /-- A degree whose real normal vanishes is torsion in the degree group. -/
 theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0) :
     ∃ k : ℕ, 0 < k ∧ k • n = 0 := by
@@ -218,7 +233,8 @@ theorem exists_nsmul_eq_nsmul_of_ker_normal_le (d : PositiveDegrees N)
     have hmul := Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker hker (s.degreePoint d) θ
     have hn' : ((d.degree n).toNat : ℝ) = d.degree n := by exact_mod_cast Int.toNat_of_nonneg hdn.le
     have hm' : ((d.degree m).toNat : ℝ) = d.degree m := by exact_mod_cast Int.toNat_of_nonneg hdm.le
-    simp only [normal_apply, map_sub, map_nsmul, nsmul_eq_mul, hn', hm', LinearMap.zero_apply]
+    simp only [normal_sub, normal_nsmul, LinearMap.sub_apply, LinearMap.smul_apply,
+      normal_apply, nsmul_eq_mul, hn', hm', LinearMap.zero_apply]
     simp only [normal_apply, evaluation_degreePoint] at hmul
     exact sub_eq_zero.mpr hmul
   obtain ⟨t, ht, htx⟩ := s.exists_pos_nsmul_eq_zero_of_normal_eq_zero hzero

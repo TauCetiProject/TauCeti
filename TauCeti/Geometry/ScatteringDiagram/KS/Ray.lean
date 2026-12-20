@@ -49,24 +49,6 @@ namespace KSSpace
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
 
-section Rational
-
-variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-
-/-- The kernel of any degree normal is a rational polyhedron. -/
-theorem isRationalNormalPolyhedron_ker_normal (n : N) :
-    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
-  let := h.finiteDimensional
-  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
-  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
-    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
-      s.normal_eq_realCharacter n
-    rw [heq]
-    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
-  exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
-
-end Rational
-
 variable {d : PositiveDegrees N}
 
 /-- Degrees on two supported rays whose normals have nested kernels lie on the same ray. -/
@@ -96,7 +78,7 @@ theorem exists_normal_eq_smul_of_mem_rayDegrees {w : SupportedRay d} {n : N}
     (hn : n ∈ w.rayDegrees) : ∃ a : ℝ, 0 < a ∧ s.normal n = a • s.normal w.generator := by
   obtain ⟨-, a, ha, rfl⟩ := SupportedRay.mem_rayDegrees.mp hn
   refine ⟨a, Int.cast_pos.mpr ha, LinearMap.ext fun θ => ?_⟩
-  simp [zsmul_eq_mul]
+  rw [s.normal_zsmul, LinearMap.smul_apply, LinearMap.smul_apply, zsmul_eq_mul, smul_eq_mul]
 
 /-- The vector span of a set annihilated by a degree lies in the kernel of its normal. -/
 private theorem vectorSpan_le_ker_normal {σ : Set V} {m : N}
@@ -160,11 +142,8 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
     have hle := hker.trans (s.vectorSpan_le_ker_normal hσm)
     have hn0 : s.normal n ≠ 0 := fun hz => s.normal_ne_zero d hm hm0 <|
       LinearMap.ker_eq_top.mp (top_unique ((by rw [hz, LinearMap.ker_zero] : ⊤ ≤ _).trans hle))
-    have hkeq : LinearMap.ker (s.normal n) = LinearMap.ker (s.normal m) :=
-      Submodule.eq_of_le_of_finrank_le hle (by
-        have h1 := Module.Dual.finrank_ker_add_one_of_ne_zero hn0
-        have h2 := Module.Dual.finrank_ker_add_one_of_ne_zero (s.normal_ne_zero d hm hm0)
-        omega)
+    have hkeq := (Module.Dual.ker_eq_of_le_of_finrank_add_one (s.normal m)
+      (s.normal_ne_zero d hm hm0) hle (Module.Dual.finrank_ker_add_one_of_ne_zero hn0)).symm
     have := s.free
     obtain ⟨w, hw⟩ := d.exists_supportedRay hm hm0
     rw [s.orthogonalLieSubalgebra_eq_rayLieSubalgebra ℒ hw hσm (hkeq ▸ hker)] at hg hg'
@@ -234,12 +213,6 @@ theorem log_label_mem_rayLieSubalgebra [HasUniqueDiv N] (P : C.walls)
   rw [← D.orthogonalLieSubalgebra_eq_rayLieSubalgebra _ P hw]
   exact (s.mem_labelSubgroup_iff_log_mem d ℒ).mp (D.label_mem P)
 
-private theorem pos_iff_of_ker_le {W : Type*} [AddCommGroup W] [Module ℝ W]
-    {f g : W →ₗ[ℝ] ℝ} {r : W} (v : W) (hf : 0 < f r) (hg : 0 < g r)
-    (h : f.ker ≤ g.ker) : 0 < f v ↔ 0 < g v := by
-  rw [← mul_pos_iff_of_pos_left hg,
-    ← Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
-
 /-- Equal nonidentity wall labels have coorientations with the same sign on every vector, even
 when the walls belong to different complexes. -/
 theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSComplex s d ℒ C' k)
@@ -267,8 +240,8 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
       by_contra hne0
       exact hm ((s.mem_labelSubgroup_iff d ℒ).mp (hR ▸ F.label_mem R') x hx m hne0)
   have hdm := s.normal_degreePoint_pos d hm_pos.1 hm_pos.2
-  exact (pos_iff_of_ker_le v (D.normal_degreePoint_pos P) hdm (hker D P rfl)).trans
-    (pos_iff_of_ker_le v (E.normal_degreePoint_pos Q) hdm (hker E Q heq)).symm
+  exact (Module.Dual.pos_iff_of_ker_le_ker v (D.normal_degreePoint_pos P) hdm (hker D P rfl)).trans
+    (Module.Dual.pos_iff_of_ker_le_ker v (E.normal_degreePoint_pos Q) hdm (hker E Q heq)).symm
 
 /-- With abelian rays, any two elements of the label subgroup of a wall commute. -/
 theorem commute_of_mem_labelSubgroup [HasUniqueDiv N] [IsAbelianRays d ℒ]
