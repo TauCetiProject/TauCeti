@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Modules.GenericSections
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
@@ -190,38 +191,16 @@ theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {
 
 /-! ### Regular extension and isomorphism criteria -/
 
-/-- A target lattice witness is represented by a section on a neighborhood inside `U`. -/
-private lemma exists_local_section_of_forall_maps_localLattice {E F : FiniteLocallyFreeSheaf X}
-    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
-    (hf : ∀ x : X, ∀ v ∈ localLattice E x, f.hom v ∈ localLattice F x)
-    {U : X.Opens} [Nonempty U] (s : Γ(E.obj, U)) (x : U) :
-    ∃ (V : X.Opens) (_ : Nonempty V) (_ : (x : X) ∈ V) (_ : V ≤ U) (t : Γ(F.obj, V)),
-      sectionsToGenericFiber F V t = f.hom (sectionsToGenericFiber E U s) := by
-  obtain ⟨m, hm⟩ := hf x _ (sectionsToGenericFiber_mem_localLattice E x.property s)
-  obtain ⟨V, hVU, hxV, t, rfl⟩ := F.obj.presheaf.exists_le_germ_eq m x.property
-  have hne : Nonempty V := ⟨⟨x.val, hxV⟩⟩
-  exact ⟨V, hne, hxV, hVU, t, (stalkToGenericFiber_germ F x V hxV t).symm.trans hm⟩
-
 /-- Gluing lifts of `f(s)` over a nonempty open `U`. -/
 private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFreeSheaf X}
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)
     (hf : ∀ x : X, ∀ v ∈ localLattice E x, f.hom v ∈ localLattice F x)
     {U : X.Opens} [Nonempty U] (s : Γ(E.obj, U)) :
     ∃ t : Γ(F.obj, U), sectionsToGenericFiber F U t = f.hom (sectionsToGenericFiber E U s) := by
-  choose V hneV hxV hVU t ht using exists_local_section_of_forall_maps_localLattice f hf s
-  have hcompat : TopCat.Presheaf.IsCompatible F.obj.presheaf V t := fun x y ↦ by
-    have : Nonempty (V x ⊓ V y : X.Opens) :=
-      ⟨⟨genericPoint X, Scheme.genericPoint_mem _, Scheme.genericPoint_mem _⟩⟩
-    exact sectionsToGenericFiber_injective F (V x ⊓ V y) (by
-      rw [sectionsToGenericFiber_restrict F (Opens.infLELeft _ _),
-        sectionsToGenericFiber_restrict F (Opens.infLERight _ _), ht x, ht y])
-  obtain ⟨tU, htU, -⟩ := TopCat.Sheaf.existsUnique_gluing'
-    (⟨F.obj.presheaf, F.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X) V U (fun x ↦ homOfLE (hVU x))
-    (fun y hy ↦ Opens.mem_iSup.mpr ⟨⟨y, hy⟩, hxV ⟨y, hy⟩⟩) t hcompat
-  obtain ⟨x⟩ := ‹Nonempty U›; have := hneV x
-  -- State the gluing identity on the underlying presheaf so rw matches its restriction map.
-  exact ⟨tU, by rw [← sectionsToGenericFiber_restrict F (homOfLE (hVU x)) tU,
-    show F.obj.presheaf.map (homOfLE (hVU x)).op tU = t x from htU x, ht x]⟩
+  apply (mem_range_sections_iff_forall_mem_range_stalk F.obj
+    (fun V _ ↦ sectionsToGenericFiber F V) (fun x ↦ stalkToGenericFiber F x)
+    (fun V _ ↦ sectionsToGenericFiber_injective F V) (stalkToGenericFiber_germ F) _).mpr
+  exact fun x hx ↦ hf x _ (sectionsToGenericFiber_mem_localLattice E hx s)
 
 private lemma exists_hom_of_genericFiberMap {E F : FiniteLocallyFreeSheaf X}
     (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F)

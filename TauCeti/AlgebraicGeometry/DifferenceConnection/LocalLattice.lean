@@ -88,6 +88,16 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint
   exact (existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq e).trans
     hcodim
 
+private theorem localLattice_pullback_set (E : RationalDifferenceConnection σ) (x : X) :
+    (((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x : Set _) =
+      pullbackGenericSemilinear σ.hom E.bundle '' (E.bundle.localLattice (σ.hom x) : Set _) :=
+  Set.ext (mem_localLattice_pullback_iff_of_iso σ E.bundle x)
+
+private theorem frobenius_eq_comp (E : RationalDifferenceConnection σ) :
+    ⇑E.toFrobeniusModule.obj.frobenius =
+      E.connectionIso.inv.hom ∘ pullbackGenericSemilinear σ.hom E.bundle :=
+  funext (toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear E)
+
 /-- `A⁻¹` preserves local lattices iff `Φ` sends `localLattice (σ x)` into `localLattice x`. -/
 theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     (E : RationalDifferenceConnection σ) (x : X) :
@@ -95,13 +105,8 @@ theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
       (((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x : Set _)
       (E.bundle.localLattice x : Set _) ↔
     Set.MapsTo E.toFrobeniusModule.obj.frobenius (E.bundle.localLattice (σ.hom x) : Set _)
-      (E.bundle.localLattice x : Set _) :=
-  ⟨fun h {v} hv ↦ by
-    rw [toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear]
-    exact h ((mem_localLattice_pullback_iff_of_iso σ E.bundle x _).mpr ⟨v, hv, rfl⟩),
-   fun h {w} hw ↦ by
-    obtain ⟨v, hv, rfl⟩ := (mem_localLattice_pullback_iff_of_iso σ E.bundle x w).mp hw
-    exact toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear E v ▸ h hv⟩
+      (E.bundle.localLattice x : Set _) := by
+  rw [localLattice_pullback_set, Set.mapsTo_image_iff, frobenius_eq_comp]
 
 /-- `A` maps `localLattice x` into `localLattice (σ^* E) x` iff every vector in `localLattice x`
 is in the `Φ`-image of `localLattice (σ x)`. -/
@@ -111,13 +116,13 @@ theorem mapsTo_connectionIso_localLattice_iff_surjOn_frobenius
       (((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x : Set _) ↔
     Set.SurjOn E.toFrobeniusModule.obj.frobenius (E.bundle.localLattice (σ.hom x) : Set _)
       (E.bundle.localLattice x : Set _) := by
-  simp only [Set.MapsTo, Set.SurjOn, Set.subset_def, Set.mem_image, SetLike.mem_coe]
-  refine forall₂_congr fun v _ ↦ ?_
-  rw [mem_localLattice_pullback_iff_of_iso]
-  refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
-  rw [toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear]
-  exact ⟨fun hu ↦ hu ▸ Iso.hom_inv_id_apply E.connectionIso v,
-    fun hu ↦ hu ▸ (Iso.inv_hom_id_apply E.connectionIso _).symm⟩
+  have hi : Function.LeftInverse E.connectionIso.hom.hom E.connectionIso.inv.hom :=
+    Iso.inv_hom_id_apply E.connectionIso
+  have hj : Function.RightInverse E.connectionIso.hom.hom E.connectionIso.inv.hom :=
+    Iso.hom_inv_id_apply E.connectionIso
+  rw [localLattice_pullback_set, frobenius_eq_comp, Set.SurjOn, Set.image_comp,
+    Set.image_eq_preimage_of_inverse hi hj]
+  rfl
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/
@@ -128,9 +133,8 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
       ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x ↔
       E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) =
         (E.bundle.localLattice x : Set _) := by
-  rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.Subset.antisymm_iff,
-    Set.image_subset_iff, and_comm]
-  exact and_congr (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
-    (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
+  rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.image_eq_iff_surjOn_mapsTo]
+  exact and_congr (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
+    (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
