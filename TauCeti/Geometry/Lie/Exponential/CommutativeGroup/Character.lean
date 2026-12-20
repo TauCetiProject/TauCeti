@@ -70,6 +70,8 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
 * `ContinuousMonoidHom.apply_lieExp_eq_circleExp_lieWeight`, `ContinuousMonoidHom.eq_lieWeight`:
   the defining identity `χ (exp X) = Circle.exp (α_χ X)`, and uniqueness of a functional
   satisfying it.
+* `ContinuousMonoidHom.exists_apply_mulInvariantExp_eq_circleExp`: the same identity for the
+  exponential of `T₁G`, with a real weight read in the model space.
 * `ContinuousMonoidHom.lieWeight_mul`, `ContinuousMonoidHom.lieWeight_comp`: weights are additive
   in the character and natural in the group.
 * `ContinuousMonoidHom.exists_linearMap_apply_mulInvariantExp_eq`: real weights of characters of a
@@ -328,6 +330,19 @@ theorem eq_lieWeight {χ : G →ₜ* Circle} {α : Module.Dual ℝ (LeftInvarian
     rw [show π = π / (α X - lieWeight χ X) * α X - π / (α X - lieWeight χ X) * lieWeight χ X by
       field_simp, Circle.exp_sub, ← hX, div_self']
   exact Circle.exp_pi_ne_one hπ
+
+/-- **The real weight on the tangent-space Lie algebra.** A continuous character `χ : G → S¹` has
+a real weight on `𝔤 = T_1 G`, read in the model space `E`: some `α ∈ E*` has
+`χ (exp ξ) = Circle.exp (α ξ)` for the exponential `TauCeti.mulInvariantExp`. It is `lieWeight χ`
+transported through the identification of left-invariant derivations with `T_1 G`. -/
+theorem exists_apply_mulInvariantExp_eq_circleExp (χ : G →ₜ* Circle) :
+    ∃ α : StrongDual ℝ E, ∀ ξ : GroupLieAlgebra I G,
+      χ (mulInvariantExp (I := I) ξ) = Circle.exp (α ξ) := by
+  let ε := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  refine ⟨LinearMap.toContinuousLinearMap (lieWeight χ ∘ₗ ε.symm.toLinearMap), fun ξ ↦ ?_⟩
+  have h := apply_lieExp_eq_circleExp_lieWeight χ (ε.symm ξ)
+  rwa [lieExp_eq_mulInvariantExp, LinearEquiv.apply_symm_apply] at h
 
 omit [T2Space G] [BoundarylessManifold I G] in
 /-- The weight of a circle character is invariant under the group adjoint action. -/

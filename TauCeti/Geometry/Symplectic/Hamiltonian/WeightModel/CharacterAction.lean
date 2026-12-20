@@ -72,7 +72,9 @@ uniqueness half of Delzant's classification.
 * `TauCeti.fundamentalLinearMap_eq_weightGenerator`: the fundamental vector fields are the
   infinitesimal rotations by the weights.
 * `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply`: its moment map is the moment map
-  `weightMomentMap α` of the weight model.
+  `weightMomentMap α` of the weight model;
+  `TauCeti.linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap` reads the
+  quadratic moment map of any symplectic representation in such coordinates.
 * `TauCeti.hamiltonianTorusData_linearActionMomentMap_of_smul_eq_weightRotation`: for commutative
   `G`, it is a Hamiltonian torus action whose moment map is the quadratic moment map of the
   action.
@@ -241,6 +243,38 @@ theorem fundamentalLinearMap_eq_weightGenerator
   rw [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at h
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply, h]
 
+omit [DistribMulAction G (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [SMulCommClass G ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)]
+  [ContMDiffSMul I 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ G
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)] in
+/-- **The quadratic moment map in weight coordinates.** Let `G` act linearly and smoothly on a
+symplectic space `(V, ω_V)`, and let `L : V → ℂ^ι` be a continuous linear map carrying `ω_V` to the
+standard symplectic form and the action of `g` to the rotation `zₖ ↦ χₖ(g) zₖ` through characters
+with real weights `α_k`. Then the quadratic moment map `μ_V(v)(ξ) = ½ ω_V(ξ_V v, v)` of `V` is the
+moment map of the weight model at `L v`, `-½ Σ_k ((L v)_k)² α_k`. -/
+theorem linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [DistribMulAction G V]
+    [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) ∞ G V] {ωV : SymplecticForm V}
+    (L : V →L[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+    (hL : ∀ u w, stdSymplecticForm (L u) (L w) = ωV u w)
+    (hLχ : ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ arg (χ k g : ℂ)) (L v))
+    (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
+    (v : V) (ξ : GroupLieAlgebra I G) :
+    SymplecticForm.linearActionMomentMap I G ωV v ξ = weightMomentMap α (L v) ξ := by
+  -- `L` sends the fundamental vector field `ξ_V` at `v` to the generator of the rotation by the
+  -- angles `α_k(ξ)` at `L v`.
+  have h := mfderiv_fundamentalVectorField_eq_weightGenerator (I' := 𝓘(ℝ, V))
+    L.mdifferentiableAt hα (fun g ↦ hLχ g v) ξ
+  rw [L.mfderiv_eq] at h
+  have h' : L (fundamentalLinearMap I G V ξ v) = weightGenerator (fun k ↦ α k ξ) (L v) := by
+    rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
+    exact h
+  rw [SymplecticForm.linearActionMomentMap_apply, ← hL, h', stdSymplecticForm_euclideanSpace_apply,
+    weightMomentMap_apply α (L v) ξ, Finset.mul_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp only [weightGenerator_apply_fst, weightGenerator_apply_snd]
+  ring
+
 /-- **The moment map of the action through characters is the moment map of the weight model.** The
 quadratic moment map `μ(z)(ξ) = ½ ω(ξ_V z, z)` of the linear action of `G` on `(ℂ^ι, ω)` through
 characters with real weights `α_k` is `weightMomentMap α`, `-½ Σ_k (q_k² + p_k²) α_k`. -/
@@ -248,13 +282,9 @@ theorem linearActionMomentMap_apply_eq_weightMomentMap_apply
     (hχ : ∀ (g : G) z, g • z = weightRotation (fun k ↦ arg (χ k g : ℂ)) z)
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
     (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (ξ : GroupLieAlgebra I G) :
-    SymplecticForm.linearActionMomentMap I G stdSymplecticForm z ξ = weightMomentMap α z ξ := by
-  rw [SymplecticForm.linearActionMomentMap_apply, fundamentalLinearMap_eq_weightGenerator hχ hα,
-    stdSymplecticForm_euclideanSpace_apply, weightMomentMap_apply α z ξ, Finset.mul_sum,
-    Finset.sum_div]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [weightGenerator_apply_fst, weightGenerator_apply_snd]
-  ring
+    SymplecticForm.linearActionMomentMap I G stdSymplecticForm z ξ = weightMomentMap α z ξ :=
+  linearActionMomentMap_apply_eq_weightMomentMap_apply_of_continuousLinearMap
+    (ContinuousLinearMap.id ℝ _) (fun _ _ ↦ rfl) hχ hα z ξ
 
 variable [FiniteDimensional ℝ E] in
 /-- **The moment map of the action through characters is the moment map of the weight model**, as

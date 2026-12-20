@@ -74,7 +74,9 @@ on the connected ball and is the constant `μ^ξ(p)`.
 
 * `TauCeti.SymplecticForm.exists_continuousLinearEquiv_weightRotation`: a symplectic
   representation of a compact commutative group is, in linear symplectic coordinates `V ≃ ℂⁿ`,
-  the rotation of the coordinates by characters.
+  the rotation of the coordinates by characters;
+  `TauCeti.SymplecticForm.exists_continuousLinearEquiv_smul_eq_weightRotation` states this for a
+  jointly continuous linear action.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_weightRotation_darbouxChart`: the equivariant Darboux
   theorem in these coordinates, on a round ball around a fixed point.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`: the weight normal form of a
@@ -138,6 +140,31 @@ theorem exists_continuousLinearEquiv_weightRotation {V G : Type*} [NormedAddComm
       ext m <;> by_cases hm : m = k <;> simp [hm, hcos, hsin]
   rw [Module.Basis.coe_darbouxBasisContinuousLinearEquiv]
   exact LinearMap.congr_fun key v
+
+/-- **The linear weight normal form of a linear action.** A jointly continuous linear action of a
+compact commutative group `G` on a finite-dimensional symplectic space `(V, ω)` preserving `ω` is,
+in suitable linear symplectic coordinates `L : V ≃ ℂⁿ`, the action of `n` continuous characters
+`χₖ : G → S¹` by rotation of the coordinates: `L (g • v) = (χₖ(g) L(v)ₖ)ₖ`, and `L` carries `ω` to
+the standard form. -/
+theorem exists_continuousLinearEquiv_smul_eq_weightRotation {V G : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [CommGroup G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [DistribMulAction G V] [SMulCommClass G ℝ V]
+    [ContinuousSMul G V] (ω : SymplecticForm V) (hω : ∀ (g : G) u v, ω (g • u) (g • v) = ω u v) :
+    ∃ (n : ℕ) (χ : Fin n → G →ₜ* Circle)
+      (L : V ≃L[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
+      (∀ u v, stdSymplecticForm (L u) (L v) = ω u v) ∧
+      ∀ (g : G) v, L (g • v) = weightRotation (fun k ↦ Complex.arg (χ k g)) (L v) := by
+  -- The action as a continuous representation; it is continuous in the operator norm since `V` is
+  -- finite-dimensional.
+  let ρ : ContRepresentation ℝ G V := .ofMonoidHom
+    { toFun := fun g ↦ LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V g)
+      map_one' := ContinuousLinearMap.ext fun v ↦ one_smul G v
+      map_mul' := fun g h ↦ ContinuousLinearMap.ext fun v ↦ mul_smul g h v }
+  have hρ (g : G) (v : V) : ρ g v = g • v := rfl
+  obtain ⟨n, χ, L, hL, hLρ⟩ := exists_continuousLinearEquiv_weightRotation ω ρ
+    (continuous_clm_apply.2 fun v ↦ by simp only [hρ]; exact continuous_id.smul continuous_const)
+    (fun g u v ↦ by simpa only [hρ] using hω g u v)
+  exact ⟨n, χ, L, hL, fun g v ↦ by simpa only [hρ] using hLρ g v⟩
 
 end SymplecticForm
 
