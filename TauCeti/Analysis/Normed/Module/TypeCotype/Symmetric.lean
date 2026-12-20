@@ -26,7 +26,8 @@ fixed length, and hence for the uniform constants `TauCeti.TypeCotype.tau` and
 `TauCeti.TypeCotype.cot`. No moment assumption on `ν` is made: the constants take values in
 `[0, ∞]`, and an infinite moment of `ν` makes the corresponding estimate hold trivially or forces
 infinite `ν`-constants. All three come from freezing the coefficients `ξ` of law `ν` and
-randomizing by independent unimodular scalars (`MeasureTheory.Measure.eLpNorm_lawNorm_smul`),
+randomizing by independent unimodular scalars
+(`MeasureTheory.Measure.lawNorm_eq_eLpNorm_lawNorm_smul`),
 together with the moments of `(ξ i • x i)` in `ℓᵖ`
 (`MeasureTheory.Measure.eLpNorm_ofReal_norm_toLp_smul`). Thus for `1 ≤ p`, a symmetric unit law
 `μ` and a nonzero symmetric law `ν` with finite `p`-th moment, `ν`-type `p` and `μ`-type `p` are
@@ -57,7 +58,7 @@ theorem typeAt_le_eLpNorm_mul_typeAt (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : 
   -- Freeze the coefficients, apply the `μ`-type estimate, and take the `Lᵖ(ν)` norm.
   calc lawNorm ν p x
       = eLpNorm (fun z : Fin n → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ ↦ ν) :=
-        (eLpNorm_lawNorm_smul hμ hν p x).symm
+        lawNorm_eq_eLpNorm_lawNorm_smul hν hμ x
     _ ≤ eLpNorm (fun z : Fin n → 𝕜 ↦
           typeAt E μ p p n * ENNReal.ofReal ‖WithLp.toLp p (z • x)‖) p (Measure.pi fun _ ↦ ν) :=
         eLpNorm_mono_eNorm (measurable_lawNorm_smul x).aestronglyMeasurable fun z ↦ by
@@ -78,22 +79,22 @@ theorem tau_le_eLpNorm_mul_tau (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : Symmet
 /-- **Type for a symmetric law, lower bound.** For a symmetric law `μ` of unimodular scalars and a
 symmetric coefficient law `ν`, `‖ξ‖₁ τ^μ(r;p) ≤ τᵛ(r;p)` at every length, for every moment
 `1 ≤ p` and every sequence exponent `r`. -/
-theorem eLpNorm_one_mul_typeAt_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hμs : SymmetricLaw 𝕜 id μ)
+theorem eLpNorm_one_mul_typeAt_le (hμ : IsUnitLaw μ)
     (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) :
     eLpNorm id 1 ν * typeAt E μ r p n ≤ typeAt E ν r p n := by
   rw [typeAt_def, typeAt_def, ENNReal.mul_iSup]
   refine iSup_mono fun x ↦ ?_
   rw [← mul_div_assoc]
-  exact ENNReal.div_le_div_right (eLpNorm_one_mul_lawNorm_le hμ hμs hν hp x) _
+  exact ENNReal.div_le_div_right (eLpNorm_one_mul_lawNorm_le hμ hν hp x) _
 
 /-- **Type for a symmetric law, lower bound.** For a symmetric law `μ` of unimodular scalars and a
 symmetric coefficient law `ν`, `‖ξ‖₁ τ^μ(r;p) ≤ τᵛ(r;p)` for every moment `1 ≤ p` and every
 sequence exponent `r`. -/
-theorem eLpNorm_one_mul_tau_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hμs : SymmetricLaw 𝕜 id μ)
+theorem eLpNorm_one_mul_tau_le (hμ : IsUnitLaw μ)
     (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p) :
     eLpNorm id 1 ν * tau E μ r p ≤ tau E ν r p := by
   rw [tau_def, tau_def, ENNReal.mul_iSup]
-  exact iSup_mono fun _ ↦ eLpNorm_one_mul_typeAt_le hμ hμs hν hp
+  exact iSup_mono fun _ ↦ eLpNorm_one_mul_typeAt_le hμ hν hp
 
 /-- **Cotype for a symmetric law.** For a symmetric coefficient law `ν` and a law `μ` of
 unimodular scalars, `‖ξ‖_q cᵛ(q;q) ≤ c^μ(q;q)` at every length, for every moment `q`. -/
@@ -115,8 +116,8 @@ theorem eLpNorm_mul_cotypeAt_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : Symme
         eLpNorm_mono_eNorm (measurable_ofReal_norm_toLp_smul q x).aestronglyMeasurable fun z ↦ by
           simpa only [eNorm_eq_self] using hμq.ofReal_norm_toLp_le_cotypeAt_mul hC (z • x)
     _ = C * lawNorm ν q x := by
-        rw [eLpNorm_const_mul_ennreal (measurable_lawNorm_smul x).aestronglyMeasurable,
-          eLpNorm_lawNorm_smul hμ hν q x]
+        rw [eLpNorm_const_mul_ennreal (measurable_lawNorm_smul x).aestronglyMeasurable]
+        exact congrArg (C * ·) (lawNorm_eq_eLpNorm_lawNorm_smul hν hμ x).symm
 
 /-- **Cotype for a symmetric law.** For a symmetric coefficient law `ν` and a law `μ` of
 unimodular scalars, `‖ξ‖_q cᵛ(q;q) ≤ c^μ(q;q)` for every moment `q`. -/

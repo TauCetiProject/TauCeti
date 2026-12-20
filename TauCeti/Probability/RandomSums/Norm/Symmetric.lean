@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.RandomSums.Norm
-public import TauCeti.Probability.RandomSums.Symmetry
+public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import TauCeti.Probability.RandomSums.UnitRandomization
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.RandomSums.Norm.Endpoints
 
@@ -17,14 +16,9 @@ import TauCeti.Probability.RandomSums.Norm.Endpoints
 # Random norms with a symmetric coefficient law
 
 Let `ν` be a coefficient law invariant under multiplication by every scalar of modulus one
-(`TauCeti.SymmetricLaw 𝕜 id ν`), and let `μ` be a probability law of unimodular scalars. If
-`ξ` has independent coordinates of law `ν` and `u` is independent of `ξ` with independent
-coordinates of law `μ`, then `(u i * ξ i)` again has independent coordinates of law `ν`. Hence a
-random sum with coefficients `ξ` may be computed by first freezing `ξ` and taking the `μ`-moment
-of the sum with coefficients `u`:
-
-* `MeasureTheory.Measure.eLpNorm_lawNorm_smul`: `‖ξ ↦ lawNorm μ s (ξ • x)‖_{Lˢ(ν)} = lawNorm ν s x`
-  for every moment `s`, including the essential supremum `s = ∞`.
+(`TauCeti.SymmetricLaw 𝕜 id ν`), and let `μ` be a probability law of unimodular scalars.
+The iterated randomization identity in `TauCeti.Probability.RandomSums.UnitRandomization`
+computes the `ν`-random norm by first freezing the coefficients and taking the `μ`-moment.
 
 When `μ` is symmetric as well, freezing `ξ` only the moduli of its coordinates matter
 (`MeasureTheory.Measure.lawNorm_ofReal_norm_smul`), and Jensen's inequality in `ξ` gives
@@ -80,22 +74,6 @@ theorem lawNorm_ofReal_norm_smul [SigmaFinite ν]
 
 variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
 
-/-- **Iterated randomization.** For a symmetric coefficient law `ν` and a law `μ` of unimodular
-scalars, the `ν`-random norm is the `Lˢ(ν)` norm of the `μ`-random norms with frozen
-coefficients. This holds for every moment `s`, including the essential supremum `s = ∞`. -/
-theorem eLpNorm_lawNorm_smul (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hν : TauCeti.SymmetricLaw 𝕜 id ν)
-    (s : ℝ≥0∞) (x : ι → E) :
-    eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ s (z • x)) s (Measure.pi fun _ : ι ↦ ν) =
-      lawNorm ν s x := by
-  have hunit : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ μ), ∀ i, ‖a i‖ = 1 :=
-    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ μ) i).quasiMeasurePreserving.ae hμ
-  have hP := hν.measurePreserving_mul_prod_pi hunit
-  have hF : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) (Measure.pi fun _ : ι ↦ ν) :=
-    (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
-  rw [lawNorm_def ν, ← eLpNorm_comp_measurePreserving hF hP,
-    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left (hF.comp_measurePreserving hP)]
-  simp [lawNorm_def, Pi.smul_apply', smul_smul]
-
 /-- Jensen's inequality in the coefficients: replacing the moduli of independent coefficients of
 law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`. -/
 private theorem eNorm_sum_mul_integral_smul_le (hν₁ : Integrable id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
@@ -117,36 +95,36 @@ private theorem eNorm_sum_mul_integral_smul_le (hν₁ : Integrable id ν) {p : 
 
 /-- A symmetric coefficient law with infinite first moment gives every nonzero tuple an infinite
 random norm at every moment `1 ≤ p`. -/
-private theorem lawNorm_eq_top_of_eLpNorm_one_eq_top (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1)
-    (hμs : TauCeti.SymmetricLaw 𝕜 id μ) (hν : TauCeti.SymmetricLaw 𝕜 id ν)
+private theorem lawNorm_eq_top_of_eLpNorm_one_eq_top (hμ : IsUnitLaw μ)
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν)
     (h₁ : eLpNorm id 1 ν = ∞) {p : ℝ≥0∞} (hp : 1 ≤ p) {x : ι → E} {j : ι}
     (hx : x j ≠ 0) : lawNorm ν p x = ∞ := by
   have : μ.IsNegInvariant := ⟨by
     simpa [Measure.neg_def, Function.comp_def] using
-      (TauCeti.symmetricLaw_iff.1 hμs (-1) (by simp)).map_eq⟩
+      (TauCeti.symmetricLaw_iff.1 hμ.symmetricLaw (-1) (by simp)).map_eq⟩
   have hp_top : eLpNorm id p ν = ∞ := top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)
   have hj : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z j) (Measure.pi fun _ : ι ↦ ν) :=
     (measurable_pi_apply j).aestronglyMeasurable
   have hjν : eLpNorm (fun z : ι → 𝕜 ↦ z j) p (Measure.pi fun _ : ι ↦ ν) = eLpNorm id p ν :=
     eLpNorm_comp_measurePreserving aestronglyMeasurable_id
       (measurePreserving_eval (fun _ : ι ↦ ν) j)
-  rw [← eLpNorm_lawNorm_smul hμ hν p x]
+  rw [lawNorm_eq_eLpNorm_lawNorm_smul hν hμ.ae_norm_eq_one x]
   refine top_unique (le_trans ?_ (eLpNorm_mono_eNorm (hj.smul_const (x j)) fun z ↦ ?_))
   · rw [hj.eLpNorm_smul_const, hjν, hp_top, ENNReal.top_mul (eNorm_ne_zero.2 hx)]
   · rw [eNorm_eq_self]
-    exact eNorm_le_lawNorm_of_ae_norm_eq_one hμ hp (z • x) j
+    exact eNorm_le_lawNorm_of_ae_norm_eq_one hμ.ae_norm_eq_one hp (z • x) j
 
 /-- **Comparison with the first absolute moment.** For symmetric laws `μ` of unimodular scalars
 and `ν`, `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`. When `ν` has infinite first moment and
 `x ≠ 0`, both sides are infinite. -/
-theorem eLpNorm_one_mul_lawNorm_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hμs : TauCeti.SymmetricLaw 𝕜 id μ)
+theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
     (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
     eLpNorm id 1 ν * lawNorm μ p x ≤ lawNorm ν p x := by
   by_cases h₁ : eLpNorm id 1 ν = ∞
   · by_cases hx : x = 0
     · simp [hx]
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-    rw [lawNorm_eq_top_of_eLpNorm_one_eq_top hμ hμs hν h₁ hp hj]
+    rw [lawNorm_eq_top_of_eLpNorm_one_eq_top hμ hν h₁ hp hj]
     exact le_top
   -- Jensen's inequality for each frozen `u`, then iterated `Lᵖ` norms over `μ ⊗ ν` in both orders.
   have hν₁ : Integrable id ν := memLp_one_iff_integrable.mp
@@ -170,7 +148,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) (hμs : T
     _ = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ : ι ↦ ν) := by
         rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hG,
           TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hG]
-        simp_rw [← lawNorm_ofReal_norm_smul hμs, lawNorm_def, smul_smul]
-    _ = lawNorm ν p x := eLpNorm_lawNorm_smul hμ hν p x
+        simp_rw [← lawNorm_ofReal_norm_smul hμ.symmetricLaw, lawNorm_def, smul_smul]
+    _ = lawNorm ν p x := (lawNorm_eq_eLpNorm_lawNorm_smul hν hμ.ae_norm_eq_one x).symm
 
 end MeasureTheory.Measure
