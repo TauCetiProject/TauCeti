@@ -111,8 +111,8 @@ theorem integral_indicator_Ici_sub_pow_div_factorial_of_le
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (t - n) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
   rw [integral_indicator_Ici_of_le (μ := volume) han]
-  refine congrArg ((Ici n).indicator · x) (funext fun y ↦ ?_)
-  -- Shift `t ↦ t - n` so the integral runs from `0` to `y - n`.
+  refine indicator_eq_indicator Iff.rfl ?_
+  -- Shift `t ↦ t - n` so the integral runs from `0` to `x - n`.
   rw [_root_.intervalIntegral.integral_comp_sub_right
     (fun t : ℝ ↦ t ^ j / (j.factorial : ℝ)), sub_self, integral_pow_div_factorial]
 
@@ -122,8 +122,8 @@ theorem integral_indicator_Ici_const_sub_pow_div_factorial_of_le
     {a n : ℝ} (han : a ≤ n) (j : ℕ) (x : ℝ) :
     (∫ t in a..x, (Ici n).indicator (fun t ↦ (x - t) ^ j / (j.factorial : ℝ)) t) =
     (Ici n).indicator (fun t ↦ (t - n) ^ (j + 1) / ((j + 1).factorial : ℝ)) x := by
-  rw [integral_indicator_Ici_of_le (μ := volume) han, indicator_apply, indicator_apply]
-  refine if_ctx_congr Iff.rfl (fun _ ↦ ?_) fun _ ↦ rfl
+  rw [integral_indicator_Ici_of_le (μ := volume) han]
+  refine indicator_eq_indicator Iff.rfl ?_
   -- Reflect `t ↦ x - t` so the integral runs from `0` to `x - n`.
   rw [_root_.intervalIntegral.integral_comp_sub_left
     (fun t : ℝ ↦ t ^ j / (j.factorial : ℝ)) x, sub_self, integral_pow_div_factorial]
