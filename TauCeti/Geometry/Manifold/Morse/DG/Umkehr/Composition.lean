@@ -708,15 +708,23 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
   obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
     hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
     hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
-  rw [dgMorseComplexUmkehrHom_def (hθφ := hθψφ), dgMorseComplexUmkehrHom_def (hθφ := hθψ),
-    dgMorseComplexUmkehrHom_def (hθφ := hθφ)]
-  -- Both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail; the
-  -- naturality of the Poincaré duality of `M` moves the identification of coefficients past it.
-  refine (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_map _ _ _ _ _ _
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψφ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
+  -- The naturality of the Poincaré duality of `M` moves the identification of coefficients past it;
+  -- then both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail.
+  refine (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_map_assoc _ _ _ _ _ _
     (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans
-    (((((hP.shift (Module.finrank ℝ E'' : ℤ)).compRight _).compLeft _).homologyMap_eq k).trans
-      (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
+      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans (Eq.trans ?_
+    (congrArg (homologyMap · k) (shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
+  -- Shifted conjugates of homotopic cochain maps agree on homology.
+  have key {Y₂ X₂ Y₀ X₀ Z : CochainComplex (ModuleCat R) ℤ} {d₀ d₂ : ℤ} (D₂ : Y₂ ≅ X₂⟦d₂⟧)
+      (D₀ : Y₀ ≅ X₀⟦d₀⟧) {r r' : X₂ ⟶ X₀} (h : Homotopy r r') (e : Y₀⟦d₂ - d₀⟧ ⟶ Z) :
+      homologyMap (shiftedConjugate D₂ D₀ r ≫ e) k =
+        homologyMap (shiftedConjugate D₂ D₀ r' ≫ e) k := by
+    simp only [shiftedConjugate_def, Category.assoc]
+    exact (((h.shift d₂).compRight _).compLeft _).homologyMap_eq k
+  exact key _ _ hP _
 
 end IsMorseSmale
 
