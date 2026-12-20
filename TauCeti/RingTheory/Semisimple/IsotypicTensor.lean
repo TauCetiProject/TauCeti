@@ -601,7 +601,7 @@ theorem finrank_linearMap_eq_finsum [IsSemisimpleModule A M] [FiniteDimensional 
       ∑ᶠ j, Module.finrank k (S j →ₗ[A] M) * Module.finrank k (S j →ₗ[A] N) := by
   classical
   have (j : κ) : FiniteDimensional k ((S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)) :=
-    Module.finite_linearMap_of_finrank_ne_zero (hN j)
+    Module.finite_linearMap_of_finrank_ne_zero_imp_finite (hN j)
   rw [(linearMapEquivPiLinearMap k S hS hcover).finrank_eq, finrank_pi_eq_finsum]
   · simp_rw [Module.finrank_linearMap]
   · have : IsNoetherian A M := isNoetherian_of_tower k inferInstance

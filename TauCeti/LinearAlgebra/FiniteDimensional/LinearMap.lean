@@ -20,8 +20,8 @@ embeds `N` into `M →ₗ[K] N` by `y ↦ φ(·) y`, and a nonzero vector `y₀`
 
 ## Main results
 
-* `Module.finite_linearMap_of_finrank_ne_zero`: a finite source and target finiteness conditional
-  on nonzero source finrank make the space of linear maps finite-dimensional.
+* `Module.finite_linearMap_of_finrank_ne_zero_imp_finite`: a finite source and target finiteness
+  conditional on nonzero source finrank make the space of linear maps finite-dimensional.
 * `Module.finite_linearMap_iff`: for nonzero `M` and `N`, `M →ₗ[K] N` is finite-dimensional if
   and only if `M` and `N` are.
 -/
@@ -34,7 +34,7 @@ variable {K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N
 
 /-- A finite source and target finiteness on nonzero source finrank make the space of linear
 maps finite-dimensional. The target may be arbitrary when the source is zero. -/
-theorem finite_linearMap_of_finrank_ne_zero [Module.Finite K M]
+theorem finite_linearMap_of_finrank_ne_zero_imp_finite [Module.Finite K M]
     (hN : Module.finrank K M ≠ 0 → Module.Finite K N) : Module.Finite K (M →ₗ[K] N) := by
   by_cases hM : Module.finrank K M = 0
   · have : Subsingleton M := Module.finrank_zero_iff.mp hM
