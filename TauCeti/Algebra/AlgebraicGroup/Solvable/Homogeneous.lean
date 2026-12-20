@@ -39,7 +39,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k]
   {X : Scheme.{u}} [X.Over (Spec (CommRingCat.of k))]
   [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)))
     (X.asOver (Spec (CommRingCat.of k)))]
-  [LocallyOfFiniteType (X ↘ Spec (CommRingCat.of k))] [IsReduced X]
+  [IsReduced X]
   (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X.asOver (Spec (CommRingCat.of k)))
   (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
       X.asOver (Spec (CommRingCat.of k)),
@@ -60,6 +60,7 @@ theorem isProper_iff_isIso_of_solvableRadicalDefiningIdeal_eq_bot
   let : IsReduced G := isReduced_of_smooth k G
   constructor
   · intro hproper
+    have : LocallyOfFiniteType (X ↘ Spec (CommRingCat.of k)) := inferInstance
     obtain ⟨B, hB, hIB⟩ :=
       (isProper_iff_exists_le_isBorelOverAlgClosed_stabilizerHopfIdeal G x htrans).mp hproper
     have hstab : stabilizerHopfIdeal G.obj x = ⊥ :=

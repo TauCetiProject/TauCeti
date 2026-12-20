@@ -36,7 +36,7 @@ variable {k : Type u} [Field k] [IsAlgClosed k]
   {X : Scheme.{u}} [X.Over (Spec (CommRingCat.of k))]
   [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)))
     (X.asOver (Spec (CommRingCat.of k)))]
-  [LocallyOfFiniteType (X ↘ Spec (CommRingCat.of k))] [IsReduced X]
+  [IsReduced X]
   (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X.asOver (Spec (CommRingCat.of k)))
   (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
       X.asOver (Spec (CommRingCat.of k)),
@@ -59,7 +59,10 @@ theorem isProjectiveOver_iff_isIso_of_torus (hG : torusCommHopfAlgProperty k G) 
     X.IsProjectiveOver k ↔ IsIso (X ↘ Spec (CommRingCat.of k)) := by
   have := (smoothCommHopfAlgProperty_iff _).mp hG.smooth
   let : IsReduced G := isReduced_of_smooth k G
-  exact (isProjectiveOver_iff_isProper_of_transitive G x htrans).trans
-    (isProper_iff_isIso_of_torus G x htrans hG)
+  constructor
+  · intro hprojective
+    exact (isProper_iff_isIso_of_torus G x htrans hG).mp inferInstance
+  · intro hiso
+    exact (isProjectiveOver_iff_isProper_of_transitive G x htrans).mpr inferInstance
 
 end TauCeti.SchemeAction

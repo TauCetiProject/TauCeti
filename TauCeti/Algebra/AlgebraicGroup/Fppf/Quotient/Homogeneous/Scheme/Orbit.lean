@@ -126,12 +126,11 @@ theorem _root_.CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot
     (h : stabilizerHopfIdeal H x = ⊥) : IsIso X.hom := by
   -- Evaluate the stabilizer condition at the universal group point, so the resulting
   -- constancy is an equality of scheme morphisms, not just of rational points.
+  obtain ⟨g, hid⟩ := Spec.mapMulEquiv.surjective
+    (𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))))
   have hfixed := (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x
-    (CommAlgCat.of k H) (WithConv.toConv (AlgHom.id k H))).mp
+    (CommAlgCat.of k H) g).mp
       (by rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]; trivial)
-  have hid : Spec.mapMulEquiv (WithConv.toConv (AlgHom.id k H)) =
-      𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) :=
-    Over.OverMorphism.ext <| (CommHopfAlgCat.mapMulEquiv_left _).trans (Spec.map_id _)
   have hconstant := (mem_stabilizerPoints_iff _ x _).mp hfixed
   rw [hid, Category.id_comp] at hconstant
   have hepi : Epi (orbitMap ((Spec (CommRingCat.of H)).asOver
