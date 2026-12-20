@@ -40,6 +40,8 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
   matrices.
 * `TauCeti.det_permutationGL`: the determinant of a permutation matrix is the sign of the
   permutation.
+* `TauCeti.vecMul_permutationGL_mul_diagGL`: the row action of a permutation matrix times a
+  diagonal matrix permutes and rescales the coordinates.
 * `TauCeti.diagGL_mul_permutationGL`, `TauCeti.permutationGL_mul_diagGL`,
   `TauCeti.permutationGL_mul_diagGL_mulSingle`, and
   `TauCeti.permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL`:
@@ -187,6 +189,17 @@ theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
     permutationGL (k := k) σ * GeneralLinearGroup.diagonal d =
         GeneralLinearGroup.diagonal (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
   mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
+
+/-- The row action of a permutation matrix times a diagonal matrix: the coordinates of `v` are
+permuted and multiplied by the diagonal entries. -/
+theorem vecMul_permutationGL_mul_diagGL {R : Type*} [CommRing R] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (σ : Equiv.Perm ι) (d : ι → Rˣ) (v : ι → R) :
+    v ᵥ* ((permutationGL (k := R) σ * GeneralLinearGroup.diagonal d : GL ι R) : Matrix ι ι R) =
+      fun i ↦ v (σ i) * (d i : R) := by
+  rw [Units.val_mul, permutationGL_coe, GeneralLinearGroup.coe_diagonal_apply,
+    ← Matrix.vecMul_vecMul, Matrix.vecMul_permMatrix]
+  funext i
+  rw [Matrix.vecMul_diagonal, Function.comp_apply, Equiv.Perm.inv_symm]
 
 /-- Moving a single-coordinate diagonal matrix past a permutation matrix shifts its active index
 from `i` to `σ i`. -/

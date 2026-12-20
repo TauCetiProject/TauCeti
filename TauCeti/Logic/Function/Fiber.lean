@@ -38,6 +38,8 @@ surjections with identical fibres induce a bijection of their codomains.
 * `Function.fiberMap`: the restriction of a map over `X` to the fibre over `x`.
 * `Function.bijective_fiberMap_of_comp_eq`: a map of double covers, intertwining the involutions
   exchanging the two points of each fibre, is a bijection on every fibre.
+* `Function.factorsThrough_of_subset_range`, `Function.factorsThrough_iff_comp_eq_comp`: descent
+  through a map `q` whose fibre product with itself is covered by a pair of maps `d₀`, `d₁`.
 * `Equiv.compFiberEquiv`: the relabelling of fibres under an equivalence of bases.
 * `Equiv.fiberEquivOfPreimage`: an equivalence onto the preimage of a subset, commuting with
   projections, identifies the fibres over points of that subset. This transfers sheet counts
@@ -70,6 +72,24 @@ theorem mapsTo_fiber (f : E → F) (hf : q ∘ f = p) (x : X) :
     Set.MapsTo f (p ⁻¹' {x}) (q ⁻¹' {x}) := by
   rw [← hf, Set.preimage_comp]
   exact Set.mapsTo_preimage f _
+
+/-- If the range of `(d₀, d₁)` contains the fibre product of `q` with itself, then every map `g`
+with `g ∘ d₀ = g ∘ d₁` is constant on the fibres of `q`. -/
+theorem factorsThrough_of_subset_range {X Y Z R : Type*} {q : X → Y} {d₀ d₁ : R → X}
+    (hd : {p : X × X | q p.1 = q p.2} ⊆ Set.range fun r ↦ (d₀ r, d₁ r)) {g : X → Z}
+    (hg : g ∘ d₀ = g ∘ d₁) : FactorsThrough g q := by
+  intro x x' h
+  obtain ⟨r, hr⟩ := hd (Set.mem_ofPred.2 h : (x, x') ∈ {p : X × X | q p.1 = q p.2})
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hr
+  exact congrFun hg r
+
+/-- If the range of `(d₀, d₁)` is the fibre product of `q` with itself, then a map `g` is constant
+on the fibres of `q` exactly when `g ∘ d₀ = g ∘ d₁`. -/
+theorem factorsThrough_iff_comp_eq_comp {X Y Z R : Type*} {q : X → Y} {d₀ d₁ : R → X}
+    (hd : Set.range (fun r ↦ (d₀ r, d₁ r)) = {p : X × X | q p.1 = q p.2}) {g : X → Z} :
+    FactorsThrough g q ↔ g ∘ d₀ = g ∘ d₁ :=
+  ⟨fun h ↦ funext fun r ↦ h (Set.mem_ofPred.1 (hd.subset ⟨r, rfl⟩)),
+    factorsThrough_of_subset_range hd.symm.subset⟩
 
 /-- The restriction of a map over `X` to the fibre over `x`. -/
 def fiberMap (f : E → F) (hf : q ∘ f = p) (x : X) : p ⁻¹' {x} → q ⁻¹' {x} :=

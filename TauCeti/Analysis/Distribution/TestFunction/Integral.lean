@@ -63,6 +63,8 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
+* `TestFunction.measureReal_le_integral`: such a measure gives a set at most the integral of a
+  nonnegative test function that is at least one on it.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
   integrable for a measure on `Ω` and a continuous bilinear or sesquilinear map `B`.
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
@@ -206,6 +208,23 @@ on compact sets. -/
 theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
+
+/-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
+the integral of a nonnegative test function that is at least one on `K`. -/
+theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
+    [IsFiniteMeasureOnCompacts ν] (hψ : ∀ x, 0 ≤ ψ x) {K : Set E} (hK : ∀ x ∈ K, 1 ≤ ψ x) :
+    ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ∫ x, ψ x ∂ν := by
+  -- The set where `ψ ≥ 1` lies in the compact set `tsupport ψ`, so it has finite measure.
+  have hfin : ν {x : Ω | 1 ≤ ψ x} ≠ ⊤ := by
+    have hc := ψ.toCompactlySupportedContinuousMap.hasCompactSupport.isCompact
+    rw [tsupport_toCompactlySupportedContinuousMap] at hc
+    refine measure_ne_top_of_subset (fun x (hx : 1 ≤ ψ x) ↦ ?_) hc.measure_ne_top
+    exact subset_tsupport _ (one_pos.trans_le hx).ne'
+  calc ν.real (((↑) : Ω → E) ⁻¹' K) ≤ ν.real {x : Ω | 1 ≤ ψ x} :=
+        measureReal_mono (fun x hx ↦ hK x hx) hfin
+    _ ≤ ∫ x, ψ x ∂ν := by
+        simpa using mul_meas_ge_le_integral_of_nonneg (f := fun x : Ω ↦ ψ x)
+          (ae_of_all _ fun x ↦ hψ x) ψ.integrable_subtype 1
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/

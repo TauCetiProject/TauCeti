@@ -47,11 +47,11 @@ parametrix with a remainder bounded uniformly in the parameter (in the namespace
 `TauCeti.WeakParameterSymbol`,
 `exists_norm_quantizeSobolev_le_and_expansionRightNormalizedResolventParametrix_eq_add_unscaled`).
 When the principal symbol of `P` is symmetric and positive definite for the fibre metric, the
-chart symbol is `p + q` near any compact set of the chart, with `p` parameter-elliptic on every
-sector `Re r ≤ δ ‖r‖`, `δ < 1`, and `q` of order `d - 1`
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection`), although
-in a frame that is not orthonormal its principal symbol is positive only for the fibre metric
-read in the frame, not for the inner product of `V`.
+chart symbol is such an expansion near any compact set of the chart, for every `K`, with `p`
+parameter-elliptic on every sector `Re r ≤ δ ‖r‖`, `δ < 1`
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`),
+although in a frame that is not orthonormal its principal symbol is positive only for the fibre
+metric read in the frame, not for the inner product of `V`.
 
 **Over a compact base.** For finitely many charts `eᵢ` with sources in the base sets of
 trivializations `tᵢ` and cutoffs `φᵢ` whose readings on `M` add up to `1`, the sum `G(r)` of the
@@ -72,14 +72,13 @@ the parameter
 front of `P` in the terms away from the supports of the `ψᵢ`
 (`TauCeti.exists_norm_sectionChartReading_sub_smul_sub_le_of_hasParameterDecay`).
 
-For a positive elliptic `P`, the expansions `pᵢ + qᵢ` exist on any sector, so `G(r)` is a right
-parametrix of `1 - r P` gaining one order uniformly on any open subset of a sector `Re r ≤ δ ‖r‖`,
-`δ < 1`, such as the open left half-plane
+For a positive elliptic `P`, the chart symbols are expansions `pᵢ + bᵢ₀ + bᵢ₁ + ⋯` to every order,
+with `pᵢ` parameter-elliptic on any sector and the `bᵢₗ` their cut-off homogeneous terms
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`). So
+for every `N ≥ 1`, `G(r)` with `N` terms is a right parametrix of `1 - r P` gaining `N` orders
+uniformly on any open subset of a sector `Re r ≤ δ ‖r‖`, `δ < 1`, such as the open left half-plane
 (`exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos` in the
-namespace `TauCeti`). Expansions including the lower homogeneous terms of the chart symbols, which
-exist up to any order
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`), give
-remainders gaining more orders.
+namespace `TauCeti`).
 
 ## Main definitions
 
@@ -97,8 +96,8 @@ remainders gaining more orders.
   (namespace `TauCeti`): over a finite atlas of a compact base, `G(r)` is a right parametrix of
   `1 - r P` whose remainder gains `min N K` orders uniformly on the whole parameter sets.
 * `exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos`
-  (namespace `TauCeti`): for a positive elliptic `P`, a right parametrix of `1 - r P` gaining one
-  order uniformly on a sector.
+  (namespace `TauCeti`): for a positive elliptic `P`, right parametrices of `1 - r P` gaining any
+  prescribed number of orders uniformly on a sector.
 
 ## References
 
@@ -432,9 +431,9 @@ for every smooth section `u` and every `r` in all the `Rᵢ`. Unlike
 `exists_isParameterElliptic_sectionPatchedRightNormalizedResolventParametrix_sub_smul_sub_le`, no
 bound on `r` is required: the `Rᵢ` may be any open sets in a sector `Re r ≤ δ ‖r‖`, `δ < 1`, on
 which positive models of the chart symbols are parameter-elliptic
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection`), such as the
-open left half-plane, so that the spectral parameters `λ = 1 / r` range over the whole negative real
-axis, as Balakrishnan's formula for the negative powers requires. -/
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`), such
+as the open left half-plane, so that the spectral parameters `λ = 1 / r` range over the whole
+negative real axis, as Balakrishnan's formula for the negative powers requires. -/
 theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le
     (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
     {κ ν : Type*} [Fintype κ] [Fintype ν] {c : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -481,31 +480,32 @@ theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smu
   rw [hG]
   exact norm_sectionChartReading_sum_sub_smul_sub_le hφ _ r u fun i ↦ hC i ⟨r, hr i⟩ u (w i) (hw i)
 
-/-- **A resolvent parametrix of a positive elliptic operator on a bundle, uniformly on a sector.**
-Let the fibres of `E` carry real inner products depending continuously on the base point and
-invariant under multiplication by `i`, and let `P : Γ(E) → Γ(E)` be a classical pseudodifferential
-operator of order `d` whose principal symbol is symmetric for the fibre metric and positive definite
-at every nonzero covector. Let `eᵢ` be finitely many charts whose sources lie in the base sets of
-trivializations `tᵢ` of `E`, `φᵢ` cutoffs in their targets whose readings `φᵢ ∘ eᵢ` on `M` add up to
-`1`, and `ψᵢ`, `ψ₁ᵢ`, `θᵢ` cutoffs in the same charts with `ψᵢ = 1` near the support of `φᵢ`,
-`ψ₁ᵢ = 1` near that of `ψᵢ` and `θᵢ = 1` on that of `ψ₁ᵢ`. Let `R` be an open set of reciprocal
-parameters in a sector `Re r ≤ δ ‖r‖` with `δ < 1`.
+/-- **A resolvent parametrix of a positive elliptic operator on a bundle, uniformly on a sector and
+to any order.** Let the fibres of `E` carry real inner products depending continuously on the base
+point and invariant under multiplication by `i`, and let `P : Γ(E) → Γ(E)` be a classical
+pseudodifferential operator of order `d` whose principal symbol is symmetric for the fibre metric
+and positive definite at every nonzero covector. Let `eᵢ` be finitely many charts whose sources lie
+in the base sets of trivializations `tᵢ` of `E`, `φᵢ` cutoffs in their targets whose readings
+`φᵢ ∘ eᵢ` on `M` add up to `1`, and `ψᵢ`, `ψ₁ᵢ`, `θᵢ` cutoffs in the same charts with `ψᵢ = 1` near
+the support of `φᵢ`, `ψ₁ᵢ = 1` near that of `ψᵢ` and `θᵢ = 1` on that of `ψ₁ᵢ`. Let `R` be an open
+set of reciprocal parameters in a sector `Re r ≤ δ ‖r‖` with `δ < 1`.
 
-Then there are symbols `pᵢ` of order `d`, parameter-elliptic on `R`, such that near the support of
-`ψᵢ` the symbol of the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹` of `P` is `pᵢ`
-plus a symbol of order `d - 1`, and such that the patched parametrix `G(r)` of the expansions with
-leading terms `pᵢ` (`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`, with no
-lower-order terms and `N = 1`) is a right parametrix of `1 - r P` gaining one order uniformly on
-all of `R`: for the chart readings of any chart and frame data whose cutoffs add up to `1` and every
-real `s` there is `C` with
+Then there are symbols `pᵢ` of order `d`, homogeneous of degree `d` above the radius `2` and
+parameter-elliptic on `R`, and symbols `bᵢₗ` of orders `d - (l + 1)`, homogeneous of these degrees
+above the radius `2`, with the following properties. Near the support of `ψᵢ`, `pᵢ` is the
+principal symbol of the symbol `aᵢ` of the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹`
+of `P` at the frequencies of norm at least `2`, where also `bᵢₗ` is the homogeneous term
+`a_{d - (l + 1)}` of `aᵢ`, and for every `K ≥ 1`, `aᵢ` is `pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2` plus a symbol of
+order `d - K`. For every `N ≥ 1`, the patched parametrix `G(r)` of these expansions with `N` terms
+(`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`) is a right parametrix of
+`1 - r P` gaining `N` orders uniformly on all of `R`: for the chart readings of any chart and frame
+data whose cutoffs add up to `1` and every real `s` there is `C` with
 
-`‖G(r) u - r P (G(r) u) - u‖_{H^{s + 1}(M; E)} ≤ C ‖u‖_{H^s(M; E)}`
+`‖G(r) u - r P (G(r) u) - u‖_{H^{s + N}(M; E)} ≤ C ‖u‖_{H^s(M; E)}`
 
 for every smooth section `u` and every `r ∈ R`. Unlike
 `exists_isParameterElliptic_sectionPatchedRightNormalizedResolventParametrix_sub_smul_sub_le`, the
-set `R` need not be bounded, so the spectral parameters `λ = 1 / r` may approach `0`. Expansions
-including the lower homogeneous terms of the chart symbols give remainders gaining more orders
-(`TauCeti.exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le`). -/
+set `R` need not be bounded, so the spectral parameters `λ = 1 / r` may approach `0`. -/
 theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos
     [IsContinuousRiemannianBundle V E]
     (hI : ∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ)
@@ -531,38 +531,49 @@ theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smu
     (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
     (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1)
     {δ : ℝ} (hδ : δ < 1) {R : Opens ℂ} (hR : ∀ r ∈ R, r.re ≤ δ * ‖r‖) :
-    ∃ (p : ι → Symbol n V V d) (hp : ∀ i, (p i).IsParameterElliptic R),
-      (∀ i, ∃ a : ClassicalSymbol n V V d,
-        (∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
-          quantizeSchwartzValue a.toSymbol.coefficient u y = θ i y • (t i).continuousLinearMapAt ℂ
-            ((e i).symm y) (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y))) ∧
-        ∃ q : Symbol n V V (d - 1), q.HasCompactSpatialSupport ∧
-          ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ,
-            a.toSymbol.coefficient (y, ξ) = (p i).coefficient (y, ξ) + q.coefficient (y, ξ)) ∧
-      ∀ s : ℝ, ∃ C, ∀ (r : ℂ) (hr : r ∈ R) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
-        ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (s + 1)
-          (sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp
-              (fun _ _ ↦ 0) 1 r (fun _ ↦ hr) u -
-            r • P (sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp
-              (fun _ _ ↦ 0) 1 r (fun _ ↦ hr) u) - u)‖ ≤
+    ∃ (p : ι → Symbol n V V d) (hp : ∀ i, (p i).IsParameterElliptic R)
+      (b : ι → (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))),
+      (∀ i, (p i).IsHomogeneousAbove d 2 ∧
+        (∀ l, (b i l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
+        ∃ a : ClassicalSymbol n V V d,
+          (∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+            quantizeSchwartzValue a.toSymbol.coefficient u y = θ i y •
+              (t i).continuousLinearMapAt ℂ ((e i).symm y)
+                (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y))) ∧
+          (∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, 2 ≤ ‖ξ‖ →
+            (p i).coefficient (y, ξ) = a.principal.coefficient (y, ξ)) ∧
+          (∀ l y ξ, 2 ≤ ‖ξ‖ → (b i l).coefficient (y, ξ) = (a.term (l + 1)).coefficient (y, ξ)) ∧
+          ∀ K : ℕ, K ≠ 0 → ∃ q : Symbol n V V (d - K), q.HasCompactSpatialSupport ∧
+            ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, a.toSymbol.coefficient (y, ξ) =
+              (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
+                q.coefficient (y, ξ)) ∧
+      ∀ N : ℕ, N ≠ 0 → ∀ s : ℝ, ∃ C, ∀ (r : ℂ) (hr : r ∈ R)
+        (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+        ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (s + N)
+          (sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N r
+              (fun _ ↦ hr) u -
+            r • P (sectionPatchedExpansionRightNormalizedResolventParametrix he hE φ ψ₁ θ hp b N
+              r (fun _ ↦ hr) u) - u)‖ ≤
           C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
-  -- In each chart, the chart symbol is a positive model `pᵢ` plus a symbol `qᵢ` of order `d - 1`.
+  -- In each chart, the chart symbol is a positive model `pᵢ` plus its lower homogeneous terms
+  -- `bᵢₗ`, up to any order.
   choose a ha using fun i ↦
     exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i) (hE i) hP (t i) (hE i)
       (θ i) (θ i)
-  choose p _ hp q hq hapq using fun i ↦
-    exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection hI hP (he i) (hE i)
-      (hψψ₁ i) (hψ₁θ i) (fun y _ ξ ↦ hsym _ ξ) (fun y _ ξ hξ ↦ hpos _ ξ hξ) (ha i)
+  choose p hpd hp hpσ b hbd hba hq using fun i ↦
+    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection hI hP
+      (he i) (hE i) (hψψ₁ i) (hψ₁θ i) (fun y _ ξ ↦ hsym _ ξ) (fun y _ ξ hξ ↦ hpos _ ξ hξ) (ha i)
   have hpR (i : ι) : (p i).IsParameterElliptic R := hp i hδ hR
-  refine ⟨p, hpR, fun i ↦ ⟨a i, ha i, q i, hq i, hapq i⟩, fun s ↦ ?_⟩
-  -- The expansion `pᵢ + qᵢ` with `K = 1`, so the remainder gains `min 1 1 = 1` order.
-  have hord : d - 1 ≤ d - ((min 1 1 : ℕ) : ℝ) := by simp
+  refine ⟨p, hpR, b, fun i ↦ ⟨hpd i, hbd i, a i, ha i, hpσ i, hba i, hq i⟩, fun N hN s ↦ ?_⟩
+  -- The expansions with `K = N` terms, so the remainder gains `min N N = N` orders.
+  choose q _ hapq using fun i ↦ hq i N hN
+  have hord : d - N ≤ d - ((min N N : ℕ) : ℝ) := by simp
   obtain ⟨C, hC⟩ := exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le
-    hP hc Φ s₀ ρ₀ hρ₀ b₀ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ ha hpR (fun _ _ ↦ 0) one_ne_zero one_ne_zero
+    hP hc Φ s₀ ρ₀ hρ₀ b₀ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ ha hpR b hN hN
     (q := fun i ↦ Symbol.inclusion hord (q i))
-    (fun i y hy ξ ↦ by simp [Symbol.coefficient_inclusion, (hapq i).self_of_nhdsSet y hy ξ]) s
+    (fun i y hy ξ ↦ by rw [Symbol.coefficient_inclusion, (hapq i).self_of_nhdsSet y hy ξ]) s
   refine ⟨C, fun r hr u ↦ ?_⟩
   have h := hC r (fun _ ↦ hr) u
-  rwa [show ((min 1 1 : ℕ) : ℝ) = 1 by simp] at h
+  rwa [min_self] at h
 
 end TauCeti

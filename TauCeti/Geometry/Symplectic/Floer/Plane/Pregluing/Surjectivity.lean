@@ -59,11 +59,12 @@ This is the argument of `TauCeti.SymplecticForm.`
 of a pair of pants, carried over to the end of a plane, which in the real coordinates has no
 puncture besides its end.
 
-The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(ℂ, ρ ds dt)` is assumed here. Deriving it
-from the convergence of the `w_k` to the broken configuration in `C¹` with exponential bounds along
-the neck and the end, the a priori estimate behind the gluing theorem, is not treated here; for
-Floer cylinders it is `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue`. The
-target is a symplectic vector space.
+The convergence of the jets of `w_k - w_{R_k}` in `Lᵖ(ℂ, ρ ds dt)` is a hypothesis. It does not
+involve the Floer data: it follows from the convergence of the `w_k` to the broken configuration in
+`C¹` with exponential bounds along the neck and the end, the a priori estimate behind the gluing
+theorem (`TauCeti.Floer.PSSPlane.`
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
+The target is a symplectic vector space.
 
 ## Main results
 
