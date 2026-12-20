@@ -28,10 +28,10 @@ morphism, strict morphism, embedding or strict isomorphism `B₁ → B₂` is on
 through the same map. It preserves seminormality, sends `T_λ` to `T_(−λ)` and fixes the
 elementary crystal `Bᵢ` up to the strict isomorphism `bᵢ(n)^∨ ↦ bᵢ(−n)`.
 
-The dual crystal is the crystal of a module with the action twisted by an automorphism
-exchanging the raising and lowering generators, such as the lowest-weight modules obtained from
-`V(λ)`; tensor products of such crystals with ordinary ones are read through
-`TauCeti.KashiwaraCrystal.StrictIso.dualTensor`.
+When `B` is the crystal of a based module `M`, the crystal of `M` with its action twisted by an
+automorphism exchanging the raising and lowering generators is `B^∨`; this is how the
+lowest-weight modules obtained from `V(λ)` are handled, and tensor products of such crystals with
+ordinary ones are read through `TauCeti.KashiwaraCrystal.StrictIso.dualTensor`.
 
 ## Main definitions
 
@@ -53,6 +53,11 @@ exchanging the raising and lowering generators, such as the lowest-weight module
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.4.
+
+The dual crystal and the tensor-reversing isomorphism follow the existing formalization for
+normal crystals, `TauCeti.NormalCrystal.dual` and the strict morphisms
+`TauCeti.NormalCrystal.dualTensor` and `TauCeti.NormalCrystal.dualTensorInv`, adapted to string
+functions with values in `WithBot ℤ`.
 -/
 
 public section
@@ -107,7 +112,7 @@ theorem dual_dual : c.dual.dual = c := by
   ext <;> simp
 
 theorem dual_injective : Function.Injective (dual : KashiwaraCrystal D B → KashiwaraCrystal D B) :=
-  fun c d h => by rw [← c.dual_dual, h, d.dual_dual]
+  Function.Involutive.injective dual_dual
 
 @[simp]
 theorem dual_inj {d : KashiwaraCrystal D B} : c.dual = d.dual ↔ c = d :=
@@ -147,6 +152,10 @@ def dualTensor : StrictIso (c.tensor d).dual (d.dual.tensor c.dual) where
 theorem dualTensor_apply (x : B₁ × B₂) : dualTensor c d x = x.swap := (rfl)
 
 @[simp]
+theorem dualTensor_symm_apply (x : B₂ × B₁) : (dualTensor c d).symm x = x.swap :=
+  (dualTensor c d).injective (by simp)
+
+@[simp]
 theorem toEquiv_dualTensor : (dualTensor c d).toEquiv = Equiv.prodComm B₁ B₂ := (rfl)
 
 end StrictIso
@@ -154,9 +163,8 @@ end StrictIso
 /-- **Duality reverses tensor products**: `(B₁ ⊗ B₂)^∨` is the transport of `B₂^∨ ⊗ B₁^∨` along
 the exchange of factors `B₂ × B₁ ≃ B₁ × B₂`. -/
 theorem dual_tensor :
-    (c.tensor d).dual = (d.dual.tensor c.dual).transport (Equiv.prodComm B₂ B₁) := by
-  rw [(StrictIso.dualTensor c d).eq_transport, ← transport_trans, ← Equiv.prodComm_symm,
-    StrictIso.toEquiv_dualTensor, Equiv.self_trans_symm, transport_refl]
+    (c.tensor d).dual = (d.dual.tensor c.dual).transport (Equiv.prodComm B₂ B₁) :=
+  (StrictIso.dualTensor c d).symm.eq_transport.trans (congrArg _ (Equiv.ext fun x => by simp))
 
 end Tensor
 
@@ -195,6 +203,10 @@ def dualElementary : StrictIso (elementary D i).dual (elementary D i) where
 
 @[simp]
 theorem dualElementary_apply (n : ℤ) : dualElementary D i n = -n := (rfl)
+
+@[simp]
+theorem dualElementary_symm_apply (n : ℤ) : (dualElementary D i).symm n = -n :=
+  (dualElementary D i).injective (by simp)
 
 end StrictIso
 
@@ -253,6 +265,15 @@ def dual (ψ : StrictIso c₁ c₂) : StrictIso c₁.dual c₂.dual where
 
 @[simp]
 theorem dual_apply (ψ : StrictIso c₁ c₂) (x : B₁) : ψ.dual x = ψ x := (rfl)
+
+@[simp]
+theorem dual_symm_apply (ψ : StrictIso c₁ c₂) (y : B₂) : ψ.dual.symm y = ψ.symm y :=
+  ψ.dual.injective (by simp)
+
+variable (c₁) in
+@[simp]
+theorem dual_refl : (StrictIso.refl c₁).dual = StrictIso.refl c₁.dual :=
+  ext fun x => by simp
 
 @[simp]
 theorem dual_symm (ψ : StrictIso c₁ c₂) : ψ.symm.dual = ψ.dual.symm :=
