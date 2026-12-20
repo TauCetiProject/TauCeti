@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
@@ -32,6 +33,8 @@ subharmonic functions from above.
 
 * `MeasureTheory.tendstoUniformly_convolution_lsmul`: `φ i ⋆ g → g` uniformly for uniformly
   continuous `g`.
+* `MeasureTheory.integral_sub_smul_eq_zero_of_notMem_cthickening`: a translated kernel pairs to
+  `0` with `g` when the translation is far from the support of `g`.
 * `MeasureTheory.integral_integral_sub_smul_swap`:
   `∫ (∫ φ (x - t) dν(t)) • g x dx = ∫ ∫ φ (x - t) • g x dx dν(t)`.
 * `MeasureTheory.tendsto_integral_integral_sub_smul`: the mollified measures converge vaguely.
@@ -44,14 +47,18 @@ open scoped Convolution Topology
 
 namespace MeasureTheory
 
-variable {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {ι : Type*} {l : Filter ι}
+variable {G F : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {ι : Type*} {l : Filter ι}
+
+section SeminormedAddCommGroup
+
+variable [SeminormedAddCommGroup G]
 
 /-- **Approximate identities converge uniformly.** Let `φ i` be nonnegative kernels of integral
 `1` whose supports shrink to `0`. Then `φ i ⋆ g → g` uniformly for every uniformly continuous
 `g`. -/
-theorem tendstoUniformly_convolution_lsmul [CompleteSpace F] [μ.IsAddLeftInvariant] [SFinite μ]
+theorem tendstoUniformly_convolution_lsmul [BorelSpace G] [SecondCountableTopology G]
+    [CompleteSpace F] [μ.IsAddLeftInvariant] [SFinite μ]
     {φ : ι → G → ℝ}
     (hφ0 : ∀ᶠ i in l, ∀ x, 0 ≤ φ i x) (hφ1 : ∀ᶠ i in l, ∫ x, φ i x ∂μ = 1)
     (hφs : Tendsto (fun i ↦ support (φ i)) l (𝓝 0).smallSets) {g : G → F}
@@ -65,7 +72,27 @@ theorem tendstoUniformly_convolution_lsmul [CompleteSpace F] [μ.IsAddLeftInvari
   exact (dist_convolution_le (half_pos hε).le hs h0 h1 hg.continuous.aestronglyMeasurable
     fun y hy ↦ (hgη hy).le).trans_lt (half_lt_self hε)
 
-variable [CompleteSpace F]
+/-- A kernel `φ` supported in `closedBall 0 R`, translated by a point `t` farther than `R` from the
+support of `g`, has product `0` with `g`: `∫ φ (x - t) • g x dx = 0`. -/
+theorem integral_sub_smul_eq_zero_of_notMem_cthickening {φ : G → ℝ} {R : ℝ}
+    (hφs : support φ ⊆ closedBall 0 R) {g : G → F} {t : G} (ht : t ∉ cthickening R (tsupport g)) :
+    ∫ x, φ (x - t) • g x ∂μ = 0 := by
+  refine integral_eq_zero_of_ae (.of_forall fun x ↦ by_contra fun h ↦ ht ?_)
+  simpa using TauCeti.sub_mem_cthickening (subset_tsupport _ (right_ne_zero_of_smul h))
+    (hφs (left_ne_zero_of_smul h))
+
+end SeminormedAddCommGroup
+
+variable [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] [BorelSpace G]
+  [CompleteSpace F]
+
+omit [MeasurableSpace G] [BorelSpace G] in
+/-- The points of an open set `Ω` in a closed neighbourhood of a compact set `K`, contained in `Ω`,
+form a compact subset of `Ω`. -/
+private theorem isCompact_preimage_val_cthickening {Ω : TopologicalSpace.Opens G} {K : Set G}
+    (hK : IsCompact K) {R : ℝ} (hRΩ : cthickening R K ⊆ Ω) :
+    IsCompact (((↑) : Ω → G) ⁻¹' cthickening R K) :=
+  (Topology.IsInducing.subtypeVal.isCompact_preimage_iff (by simpa using hRΩ)).2 hK.cthickening
 
 /-- **Pairing a mollified measure with a function.** Let `ν` be a measure on an open set `Ω`, finite
 on compact sets, `g` continuous with compact support, and `φ` continuous with support in
@@ -78,14 +105,8 @@ theorem integral_integral_sub_smul_swap {Ω : TopologicalSpace.Opens G} {ν : Me
     ∫ x, (∫ t, φ (x - t) ∂ν) • g x ∂μ = ∫ t, ∫ x, φ (x - t) • g x ∂μ ∂ν := by
   -- Only the `t` in the closed `R`-neighbourhood `s` of the support of `g` contribute.
   set s : Set Ω := (↑) ⁻¹' cthickening R (tsupport g)
-  have hs : IsCompact s :=
-    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff (by simpa using hRΩ)).2
-      hgc.isCompact.cthickening
+  have hs : IsCompact s := isCompact_preimage_val_cthickening hgc.isCompact hRΩ
   have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hs.measure_lt_top.ne
-  have hmem (x : G) (t : Ω) (h : φ (x - t) • g x ≠ 0) : t ∈ s := by
-    refine mem_cthickening_of_dist_le (t : G) x R _ (subset_tsupport _ (right_ne_zero_of_smul h)) ?_
-    rw [dist_comm, dist_eq_norm, ← mem_closedBall_zero_iff]
-    exact hφs (left_ne_zero_of_smul h)
   have hφc : HasCompactSupport φ :=
     .intro (isCompact_closedBall 0 R) fun y hy ↦ by_contra fun h ↦ hy (hφs h)
   obtain ⟨M, hM⟩ := hφ.bounded_above_of_compact_support hφc
@@ -96,9 +117,8 @@ theorem integral_integral_sub_smul_swap {Ω : TopologicalSpace.Opens G} {ν : Me
           (hg.comp continuous_fst)).aestronglyMeasurable (.of_forall fun q ↦ ?_)
     rw [Function.uncurry_apply_pair, norm_smul]
     exact mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _)
-  have hzero (t : Ω) (ht : t ∉ s) : ∫ x, φ (x - t) • g x ∂μ = 0 :=
-    integral_eq_zero_of_ae (.of_forall fun x ↦ by_contra fun h ↦ ht (hmem x t h))
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun (t : Ω) (ht : t ∉ s) ↦
+    integral_sub_smul_eq_zero_of_notMem_cthickening (μ := μ) (g := g) hφs ht]
   calc ∫ x, (∫ t, φ (x - t) ∂ν) • g x ∂μ
       = ∫ x, ∫ t in s, φ (x - t) • g x ∂ν ∂μ := by
         congr 1 with x
@@ -108,7 +128,11 @@ theorem integral_integral_sub_smul_swap {Ω : TopologicalSpace.Opens G} {ν : Me
         refine congrArg (· • g x)
           (setIntegral_eq_integral_of_forall_compl_eq_zero fun t ht ↦ ?_).symm
         by_contra h
-        exact ht (hmem x t (smul_ne_zero h hx))
+        have h' := smul_ne_zero h hx
+        have := TauCeti.sub_mem_cthickening (subset_tsupport _ (right_ne_zero_of_smul h'))
+          (hφs (left_ne_zero_of_smul h'))
+        rw [sub_sub_cancel] at this
+        exact ht this
     _ = ∫ t in s, ∫ x, φ (x - t) • g x ∂μ ∂ν := integral_integral_swap hint
 
 variable [μ.IsAddHaarMeasure]
@@ -127,9 +151,7 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G} {ν :
   -- A compact neighbourhood `K` of the support of `g` in `Ω`, and its preimage `s` in `Ω`.
   obtain ⟨δ, hδ, hδΩ⟩ := hgc.isCompact.exists_cthickening_subset_open Ω.isOpen hgΩ
   set s : Set Ω := (↑) ⁻¹' cthickening δ (tsupport g)
-  have hs : IsCompact s :=
-    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff (by simpa using hδΩ)).2
-      hgc.isCompact.cthickening
+  have hs : IsCompact s := isCompact_preimage_val_cthickening hgc.isCompact hδΩ
   have hgs (t : Ω) (ht : t ∉ s) : g t = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ ht (self_subset_cthickening _ h)
   -- Pairing with the mollified measure is integrating the convolution of `g` with the reflected
@@ -153,12 +175,9 @@ theorem tendsto_integral_integral_sub_smul {Ω : TopologicalSpace.Opens G} {ν :
   filter_upwards [hφc, tendsto_smallSets_iff.1 hφs _ (ball_mem_nhds 0 hδ)] with i hc hi
   rw [integral_integral_sub_smul_swap hg hgc hc (hi.trans ball_subset_closedBall) hδΩ]
   -- The paired function vanishes off `s`.
-  refine (setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) fun t ht ↦ ?_).trans
+  refine (setIntegral_eq_integral_of_forall_compl_eq_zero (μ := ν) fun t ht ↦
+    (hψ i t).trans (integral_sub_smul_eq_zero_of_notMem_cthickening
+      (hi.trans ball_subset_closedBall) ht)).trans
     (integral_congr_ae (.of_forall fun t : Ω ↦ hψ i t))
-  refine (hψ i t).trans (integral_eq_zero_of_ae ?_)
-  refine .of_forall fun x ↦ by_contra fun h ↦ ht ?_
-  refine mem_cthickening_of_dist_le (t : G) x δ _ (subset_tsupport _ (right_ne_zero_of_smul h)) ?_
-  rw [dist_comm, dist_eq_norm, ← mem_closedBall_zero_iff]
-  exact ball_subset_closedBall (hi (left_ne_zero_of_smul h))
 
 end MeasureTheory

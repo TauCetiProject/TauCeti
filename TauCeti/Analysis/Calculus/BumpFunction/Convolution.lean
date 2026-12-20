@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Measure
 import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -137,10 +138,8 @@ theorem tendsto_rOut_shrinking (hR : 0 < R) :
 theorem sub_mem_cthickening_of_mem_tsupport_normed {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] [HasContDiffBump G] [MeasurableSpace G] {μ : Measure G}
     (ρ : ContDiffBump (0 : G)) {s : Set G} {x t : G} (hx : x ∈ s)
-    (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s := by
-  refine mem_cthickening_of_dist_le _ x _ _ hx ?_
-  rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-  exact mem_closedBall_zero_iff.1 (ρ.tsupport_normed_subset μ ht)
+    (ht : t ∈ tsupport (ρ.normed μ)) : x - t ∈ cthickening ρ.rOut s :=
+  TauCeti.sub_mem_cthickening hx (ρ.tsupport_normed_subset μ ht)
 
 /-- Given a neighbourhood `Ω` of a compact set `K`, there is a shrinking sequence of bumps
 with `x - tsupport ((φ n).normed μ)` inside `Ω` for every `x ∈ K` and every `n`. -/

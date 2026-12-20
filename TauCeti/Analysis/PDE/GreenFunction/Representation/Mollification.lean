@@ -31,7 +31,8 @@ The pairing is with the `L¹(B)`-valued function `y ↦ 1_B(y) G(y, ·)`
 the mollified measures gives convergence of the `L¹(B)`-valued integrals
 (`TauCeti.tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1`), and these
 integrals are the Green potentials (`TauCeti.coeFn_integral_smul_ballGreenKernelL1`,
-`TauCeti.coeFn_integral_ballGreenKernelL1_subtype`). This is the
+`TauCeti.coeFn_integral_ballGreenKernelL1_subtype`, both in
+`TauCeti.Analysis.PDE.GreenFunction.Representation.L1`). This is the
 limit that passes Green's representation `ρ_ε ⋆ u = P[ρ_ε ⋆ u] - ∫_B G(·, y) Δ(ρ_ε ⋆ u)(y) dy` of
 the mollifications to the Riesz representation of a subharmonic function on the ball. As in
 `TauCeti.ballGreenKernel`, dimension two is degenerate: that kernel vanishes identically there,
@@ -41,7 +42,6 @@ and the Green kernel of the disk is `TauCeti.planarGreenKernelDisk`.
 
 * `TauCeti.tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1`: convergence of
   the Green potentials as elements of `L¹(B)`.
-* `TauCeti.coeFn_integral_ballGreenKernelL1_subtype`: the limit is the Green potential of `ν`.
 * `TauCeti.tendsto_setIntegral_abs_setIntegral_ballGreenKernel_mul_laplacian_convolution_sub`:
   the same convergence for the Green potentials as functions.
 * `TauCeti.exists_seq_tendsto_ae_setIntegral_ballGreenKernel_mul_laplacian_convolution`: along a
@@ -82,33 +82,6 @@ theorem tendsto_integral_laplacian_convolution_smul_ballGreenKernelL1
   tendsto_integral_laplacian_convolution_smul hu huν (continuous_ballGreenKernelL1 n)
     (hasCompactSupport_ballGreenKernelL1 n) ((tsupport_ballGreenKernelL1_subset n).trans hΩ) hρd
     hρ0 hρ1 hρs
-
-/-- **The Green potential of a measure on a neighbourhood of the closed ball.** For a measure `ν` on
-an open `Ω` containing the closed unit ball, finite on compact sets, the `L¹(B)`-valued integral
-`∫ 1_B(t) G(t, ·) dν(t)` is the Green potential `x ↦ ∫_B G(x, t) dν(t)` of `ν` on `B`. -/
-theorem coeFn_integral_ballGreenKernelL1_subtype
-    (hΩ : closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 ⊆ Ω) :
-    ⇑(∫ t, ballGreenKernelL1 n t ∂ν) =ᵐ[volume.restrict (ball 0 1)]
-      fun x => ∫ t in ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' ball 0 1,
-        ballGreenKernel n x t ∂ν := by
-  -- The integral is the `L¹(B)`-valued integral against the image of `ν` in `ℝⁿ`, an s-finite
-  -- measure since the open set `Ω` is σ-compact.
-  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
-  have hval : AEMeasurable ((↑) : Ω → EuclideanSpace ℝ (Fin n)) ν :=
-    measurable_subtypeVal.aemeasurable
-  have hmap : ∫ t, ballGreenKernelL1 n t ∂ν = ∫ x, ballGreenKernelL1 n x ∂(ν.map (↑)) :=
-    (integral_map hval (continuous_ballGreenKernelL1 n).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → EuclideanSpace ℝ (Fin n)) ⁻¹' closedBall 0 1) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx => ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall 0 1
-  have hfin : ν.map (↑) (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≠ ⊤ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt
-      hK.measure_lt_top).ne
-  rw [hmap]
-  filter_upwards [coeFn_integral_ballGreenKernelL1 hfin] with x hx
-  rw [hx, setIntegral_map measurableSet_ball
-    (measurable_ballGreenKernel n).of_uncurry_left.aestronglyMeasurable hval]
 
 /-- **The Green potentials of the mollified Riesz measures converge in `L¹`.** Let `u` be locally
 integrable on an open `Ω` containing the closed unit ball, with distributional Laplacian a measure

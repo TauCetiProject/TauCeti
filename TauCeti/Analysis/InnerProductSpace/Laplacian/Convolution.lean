@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Measure
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Normed.Group.Pointwise
 
 /-!
 # The Laplacian of a convolution
@@ -286,9 +287,7 @@ theorem tendsto_integral_laplacian_convolution_smul [μ.IsAddHaarMeasure]
   · -- Near the support of `g`, the mollification only reads `u` inside `Ω`.
     rw [laplacian_convolution_apply_eq_integral_of_integral_laplacian_smul_eq hu huν hd
       (.intro (isCompact_closedBall 0 δ) fun y hy ↦ image_eq_zero_of_notMem_tsupport
-        fun h ↦ hy (hiδ h)) fun t ht ↦ hδΩ (mem_cthickening_of_dist_le (x - t) x δ _ hx ?_)]
-    rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-    exact mem_closedBall_zero_iff.1 (hiδ ht)
+        fun h ↦ hy (hiδ h)) fun t ht ↦ hδΩ (sub_mem_cthickening hx (hiδ ht))]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
 omit [SFinite μ] [μ.IsAddLeftInvariant] in

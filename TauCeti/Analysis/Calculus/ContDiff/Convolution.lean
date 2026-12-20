@@ -636,10 +636,9 @@ theorem _root_.ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn [Prop
   refine (hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ huK).contDiffAt.congr_of_eventuallyEq ?_
   filter_upwards [ball_mem_nhds x hδ] with y hy
   refine (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦ ?_).symm
-  refine mem_cthickening_of_dist_le (y - t) (x - t) δ _ ?_
+  exact mem_cthickening_of_dist_le (y - t) (x - t) δ _
+    (by simpa [mem_closedBall_iff_norm] using hρr ht)
     (by rw [dist_sub_right]; exact (mem_ball.1 hy).le)
-  rw [mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg]
-  exact mem_closedBall_zero_iff.1 (hρr ht)
 
 end Mollifier
 
