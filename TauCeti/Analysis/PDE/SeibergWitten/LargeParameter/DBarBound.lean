@@ -75,7 +75,8 @@ takes the place of the bound `c₁` on `∇P`: the same absorption gives
 ## Main results
 
 * `TauCeti.SeibergWitten.integral_norm_sq_le_div_mul_of_diracOperator_eq_zero`: for solutions,
-  `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, the integrated form of `|∂bar_a α| ≤ |∇'β|`.
+  when `P` is a symmetric projection commuting with `J` and `|∂bar_a α|²` is integrable, the
+  absolute bound `∫ |∂bar_a α|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)` for `φ = P χ`.
 * `TauCeti.SeibergWitten.`
   `integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq_zero`:
   Taubes's `L²` bound on `∂bar_a α` for solutions.
@@ -188,6 +189,20 @@ variable [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ F V]
     ⟨mvfderiv I (fun y ↦ ⟪u y, σ y⟫) x w - θ.val x ![w] * ⟪J x (u x), σ x⟫,
       mvfderiv I (fun y ↦ ⟪J y (u y), σ y⟫) x w + θ.val x ![w] * ⟪u x, σ x⟫⟩)
   (hDL : ∀ x w, D x w = (L x w + Complex.I * L x (JT x w)) / 2)
+
+omit [FiniteDimensional ℂ W] [TopologicalSpace M] [T2Space M] in
+include hκJ hPu hu₁ in
+/-- If the isometries `κ` carry `J` to multiplication by `i` and `u` is a unit section, the
+projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the canonical line is a symmetric projection
+commuting with `J`: the hypotheses on `P` of the coarse bounds hold. -/
+theorem inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry :
+    (∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) ∧ (∀ x s, P x (P x s) = P x s) ∧
+      ∀ x, (P x).comp (J x) = (J x).comp (P x) := by
+  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
+  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
+  exact ⟨fun x ↦ inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x),
+    fun x ↦ apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x),
+    fun x ↦ comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)⟩
 
 variable [CompactSpace M] [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
 
@@ -350,12 +365,8 @@ theorem integral_norm_sq_le_div_mul_integral_norm_sub_sq_add_of_diracOperator_eq
     have := riemannianTotalVolume_nonneg (I := I) (M := M)
     positivity
   -- `P` is a symmetric projection commuting with `J`.
-  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
-  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
-  have hPadj (x : M) := inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x)
-  have hPP (x : M) :=
-    apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x)
-  have hPJ (x : M) := comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)
+  obtain ⟨hPadj, hPP, hPJ⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   -- `|P χ|² ≤ |χ|² ≤ 2`.
   have hPσ := norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hCr'

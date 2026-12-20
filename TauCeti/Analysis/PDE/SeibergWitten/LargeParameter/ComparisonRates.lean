@@ -24,9 +24,8 @@ and the real curvature form `f`, by the two integrals
 `∫ |1 - |α|²|`  and  `∫ |∂bar_a α|`
 
 (`CovariantDerivative.IsHermitianLine.abs_integralTopForm_cutoffCurrent_wedge_add_le` on a
-Hermitian line). With `h = r^(-1/2)`, Taubes's coarse estimates make these `O(h²)` and `O(h)`, so
-the cutoff current and the curvature current have the same weak limits as `r → ∞`, with an `O(h)`
-bound. This file derives the two rates from the coarse estimates for the solutions of
+Hermitian line). With `h = r^(-1/2)`, Taubes's coarse estimates make these `O(h²)` and `O(h)`.
+This file derives the two rates from the coarse estimates for the solutions of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`, in the setting of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DBarBound`: the reference connection `∇` is
 adapted to a smooth unit section `u` of the canonical line with `D_∇ u = 0`, `P` is the
@@ -35,6 +34,13 @@ and `D = ∂bar_a α` is the complex-antilinear part of `L = dα + i θ α`. As 
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.DefectBound`, the frames read the field `Ω` of
 the curvature equation from a coclosed two-form `ω₀` of `M`, such as the symplectic form of a
 compatible metric.
+
+Here `α` is a complex-valued function and `D` a complex-valued one-form, not a section of a
+Hermitian line and its `covariantDBar`, so the rates are not yet connected to the Hermitian-line
+comparison. That needs an `IsHermitianLine` structure on the trivial line `M × ℂ` with connection
+`d + i θ` and the identification of its `∂bar` with `D`; once it is available, the comparison makes
+the cutoff current and the curvature current have the same weak limits as `r → ∞`, with an `O(h)`
+bound.
 
 * **The vacuum defect of `α`.** Since `|α| = |P χ|` and `|χ|² = |P χ|² + |β|²`, the defect
   `1 - |α|²` is the defect `1 - |χ|²` of the whole spinor plus `|β|²`. Taubes's `L¹` defect bound
@@ -48,7 +54,7 @@ compatible metric.
   (`TauCeti.SeibergWitten.integral_innerCovariantDerivative_le_of_diracOperator_eq_zero`). Hence
   `r ∫ |∂bar_a α|² ≤ 8 C² A Vol(M)` with `A` depending only on `C` and `K_η`
   (`TauCeti.SeibergWitten.mul_integral_norm_sq_le_of_diracOperator_eq_zero`), and by
-  Cauchy–Schwarz `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)`
+  Cauchy–Schwarz `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)` when `|∂bar_a α|²` is integrable
   (`TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_zero`).
 
 Taubes's absolute rate for `∂bar_a α` needs the energy bound: the bound
@@ -63,7 +69,8 @@ relative to `‖∂_a α‖₂`.
 * `TauCeti.SeibergWitten.mul_integral_norm_sq_le_of_diracOperator_eq_zero`:
   `r ∫ |∂bar_a α|² ≤ 8 C² A Vol(M)`, so `‖∂bar_a α‖₂ = O(h)`.
 * `TauCeti.SeibergWitten.sqrt_mul_integral_norm_le_of_diracOperator_eq_zero`:
-  `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)`, so `∫ |∂bar_a α| = O(h)`.
+  `√r ∫ |∂bar_a α| ≤ √(8 C² A) Vol(M)` when `|∂bar_a α|²` is integrable, so
+  `∫ |∂bar_a α| = O(h)`.
 
 ## References
 
@@ -166,26 +173,13 @@ variable (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ U)
 omit [FiniteDimensional ℂ W] [TopologicalSpace M] [T2Space M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] in
 include hκJ hPu hu₁ in
-/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the canonical line is a symmetric
-projection commuting with `J`: the hypotheses of the coarse bounds on `P` hold. -/
-private theorem projection_hypotheses :
-    (∀ x (a b : V x), ⟪P x a, b⟫ = ⟪a, P x b⟫) ∧ (∀ x s, P x (P x s) = P x s) ∧
-      ∀ x, (P x).comp (J x) = (J x).comp (P x) := by
-  have hJ (x : M) := inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x)
-  have hJJ (x : M) := apply_apply_eq_neg_of_isometry (κ x) (hκJ x)
-  exact ⟨fun x ↦ inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add (hPu x),
-    fun x ↦ apply_apply_eq_apply_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x) (hu₁ x),
-    fun x ↦ comp_eq_comp_of_apply_eq_inner_smul_add (hJ x) (hPu x) (hJJ x)⟩
-
-omit [FiniteDimensional ℂ W] [TopologicalSpace M] [T2Space M] [CompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] in
-include hκJ hPu hu₁ in
 /-- The canonical component `α = ⟪u, χ⟫ + i ⟪J u, χ⟫` of a spinor has the norm of its projection
 `P χ` onto the canonical line, and `1 - |α|²` differs from the defect `1 - |χ|²` of the whole spinor
 by `|χ - P χ|²`: `|1 - |α|²| ≤ |1 - |χ|²| + |χ - P χ|²`. -/
 private theorem abs_one_sub_norm_mk_sq_le (x : M) (s : V x) :
     |1 - ‖(⟨⟪u x, s⟫, ⟪J x (u x), s⟫⟩ : ℂ)‖ ^ 2| ≤ |1 - ‖s‖ ^ 2| + ‖s - P x s‖ ^ 2 := by
-  obtain ⟨hPadj, hPP, -⟩ := projection_hypotheses κ hκJ hu₁ hPu
+  obtain ⟨hPadj, hPP, -⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   have hα : ‖(⟨⟪u x, s⟫, ⟪J x (u x), s⟫⟩ : ℂ)‖ ^ 2 = ‖P x s‖ ^ 2 := by
     rw [hPu, norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id
       (inner_apply_eq_neg_inner_apply_of_isometry (κ x) (hκJ x))
@@ -220,7 +214,8 @@ theorem mul_integral_abs_one_sub_norm_mk_sq_le_of_diracOperator_eq_zero {C C₀ 
   set μ := riemannianVolume I M
   have hr0 : 0 < r := by linarith
   have hC₀0 : 0 ≤ C₀ := le_trans (by positivity) hC₀
-  obtain ⟨hPadj, hPP, hPJ⟩ := projection_hypotheses κ hκJ hu₁ hPu
+  obtain ⟨hPadj, hPP, hPJ⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
     (V := V)
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
@@ -282,7 +277,8 @@ theorem mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
   set μ := riemannianVolume I M
   have hr0 : 0 < r := by linarith
   have hV := riemannianTotalVolume_nonneg (I := I) (M := M)
-  obtain ⟨hPadj, hPP, hPJ⟩ := projection_hypotheses κ hκJ hu₁ hPu
+  obtain ⟨hPadj, hPP, hPJ⟩ :=
+    inner_apply_eq_inner_apply_and_apply_apply_eq_apply_and_comp_eq_comp_of_isometry κ hκJ hu₁ hPu
   have hC0 : 0 ≤ C := nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x₀ hC
   have hA : 0 ≤ 2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη + 4 + 6 * (C + 1) ^ 2 +
       16 * C ^ 2 * (C ^ 2 + 1) := by
@@ -324,8 +320,9 @@ integrable then
 
 with `A = 2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1)`, for the Riemannian volume and
 the operator norm: `∫ |∂bar_a α| = O(r^(-1/2))`, with a constant
-independent of `r` and of the solution. This is the rate at which the correction term of the
-comparison between the cutoff current and the curvature current vanishes. -/
+independent of `r` and of the solution. This is the rate that the comparison between the cutoff
+current and the curvature current of a Hermitian line asks of `∫ |∂bar α|`; applying it to `α`
+still needs `α` read as a section of a Hermitian line, as explained in the module docstring. -/
 theorem sqrt_mul_integral_norm_le_of_diracOperator_eq_zero {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr1 : 1 ≤ r)
     (hrK : C ^ 2 + 8 * C ≤ r) (hDi : Integrable (fun x ↦ ‖D x‖ ^ 2) (riemannianVolume I M)) :
