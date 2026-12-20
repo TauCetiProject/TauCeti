@@ -95,7 +95,8 @@ theorem subsingleton_symmetricAlgebra_dualCokernel_points {B N P : Type*} (T : T
     [Algebra B T] {d : N →ₗ[B] P} {r : P →ₗ[B] N} (hr : r ∘ₗ d = LinearMap.id) :
     Subsingleton (SymmetricAlgebra B (Dual B N ⧸ LinearMap.range d.dualMap) →ₐ[B] T) := by
   have hd : LinearMap.range d.dualMap = ⊤ := LinearMap.range_eq_top.mpr
-    (LinearMap.surjective_of_comp_eq_id r.dualMap d.dualMap congr(LinearMap.dualMap $hr))
+    (LinearMap.surjective_of_comp_eq_id r.dualMap d.dualMap <| by
+      rw [LinearMap.dualMap_comp_dualMap, hr, LinearMap.dualMap_id])
   have : Subsingleton (Dual B N ⧸ LinearMap.range d.dualMap) :=
     Submodule.Quotient.subsingleton_iff.mpr hd
   exact SymmetricAlgebra.lift.symm.subsingleton
