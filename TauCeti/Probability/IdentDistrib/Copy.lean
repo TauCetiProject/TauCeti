@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
 public import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.IdentDistrib.Embedding
 import TauCeti.Probability.Kernel.Composition.KernelLemmas
 
 /-!
@@ -22,6 +23,12 @@ variable and its copy have the product of two copies of the conditional law. The
 and the conditioning space need not be standard Borel. Only the space being sampled has
 that assumption in the existence theorem. The sampler is supplied by Mathlib's
 `ProbabilityTheory.Kernel.exists_measurable_map_eq_unitInterval`.
+
+For strongly measurable variables with values in a Banach space, conditioned on a sub-σ-algebra,
+the variables take values in the closure of their ranges, a separable complete space and so
+standard Borel.
+This gives a jointly strongly measurable copy without any separability assumption on the space
+(`TauCeti.CondIdentDistrib.exists_common_exchangeable_copy_of_stronglyMeasurable`).
 
 ## References
 
@@ -122,5 +129,51 @@ theorem CondIdentDistrib.exists_common_exchangeable_copy
   exact ⟨c, hc, hcopy,
     condIdentDistrib_swap_conditional_copy hX hZ _ hκ hc hcopy,
     condIdentDistrib_swap_conditional_copy hY hZ _ (hYX.trans hκ) hc hcopy⟩
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] {X Y : Ω → E}
+
+/-- Strongly measurable Banach-valued variables with the same conditional law given a
+sub-σ-algebra `m` have a common conditional copy driven by fresh uniform noise. The copy is
+jointly strongly measurable for `m` and the noise, and given `m` it is conditionally
+exchangeable with each original variable. No separability of the space is assumed: the variables
+take values in the closure of their ranges, which is separable. -/
+theorem CondIdentDistrib.exists_common_exchangeable_copy_of_stronglyMeasurable
+    [IsFiniteMeasure μ] (h : CondIdentDistrib m X Y μ) (hm : m ≤ mΩ)
+    (hX : StronglyMeasurable X) (hY : StronglyMeasurable Y) :
+    ∃ c : Ω → I → E,
+      StronglyMeasurable[@Prod.instMeasurableSpace Ω I m _] (Function.uncurry c) ∧
+      CondIdentDistrib (m.comap Prod.fst) (fun p : Ω × I ↦ (X p.1, c p.1 p.2))
+        (fun p ↦ (c p.1 p.2, X p.1)) (μ.prod volume) ∧
+      CondIdentDistrib (m.comap Prod.fst) (fun p : Ω × I ↦ (Y p.1, c p.1 p.2))
+        (fun p ↦ (c p.1 p.2, Y p.1)) (μ.prod volume) := by
+  -- Both variables take values in a closed separable set, which is a standard Borel space.
+  set S : Set E := closure ({0} ∪ (Set.range X ∪ Set.range Y))
+  have hS : TopologicalSpace.IsSeparable S :=
+    ((Set.countable_singleton (0 : E)).isSeparable.union
+      (hX.isSeparable_range.union hY.isSeparable_range)).closure
+  have : CompleteSpace S := isClosed_closure.completeSpace_coe
+  have : TopologicalSpace.SeparableSpace S := hS.separableSpace
+  have : Nonempty S := ⟨⟨0, subset_closure (by simp)⟩⟩
+  let X' : Ω → S := fun ω ↦ ⟨X ω, subset_closure (by simp)⟩
+  let Y' : Ω → S := fun ω ↦ ⟨Y ω, subset_closure (by simp)⟩
+  have hX' : Measurable X' := hX.measurable.subtype_mk
+  have hY' : Measurable Y' := hY.measurable.subtype_mk
+  have h' : CondIdentDistrib (m.comap id) X' Y' μ := by
+    rw [MeasurableSpace.comap_id, condIdentDistrib_iff]
+    intro s hs
+    exact (Topology.IsInducing.subtypeVal.identDistrib_iff hX'.aemeasurable
+      hY'.aemeasurable).1 (condIdentDistrib_iff.1 h s hs)
+  obtain ⟨c, hc, -, hcX, hcY⟩ := @CondIdentDistrib.exists_common_exchangeable_copy Ω S Ω mΩ _ m μ
+    X' Y' id _ _ _ h' hX' hY' (measurable_id'' hm)
+  have hval : Measurable (Prod.map ((↑) : S → E) ((↑) : S → E)) :=
+    measurable_subtypeVal.prodMap measurable_subtypeVal
+  refine ⟨fun ω u ↦ c ω u, ?_, hcX.comp hval, hcY.comp hval⟩
+  exact continuous_subtypeVal.comp_stronglyMeasurable (@Measurable.stronglyMeasurable _ _ _
+    (@Prod.instMeasurableSpace Ω I m _) _ _ _ _ _ hc)
 
 end TauCeti

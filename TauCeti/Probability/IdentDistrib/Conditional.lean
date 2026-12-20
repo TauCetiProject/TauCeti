@@ -104,6 +104,31 @@ theorem measure_inter_preimage_eq (h : CondIdentDistrib m f g μ) (hm : m ≤ m�
   simpa only [Measure.restrict_apply' (hm s hs), inter_comm] using
     (h s hs).measure_mem_eq ht
 
+/-- Scaling the measure by a constant preserves equality of conditional laws. -/
+theorem smul_measure (h : CondIdentDistrib m f g μ) (c : ℝ≥0∞) :
+    CondIdentDistrib m f g (c • μ) := by
+  intro s hs
+  have hs' := h s hs
+  rw [Measure.restrict_smul]
+  exact ⟨hs'.aemeasurable_fst.smul_measure c, hs'.aemeasurable_snd.smul_measure c, by
+    rw [Measure.map_smul, Measure.map_smul, hs'.map_eq] <;>
+      first | exact hs'.aemeasurable_fst | exact hs'.aemeasurable_snd⟩
+
+/-- Equality of conditional laws pulls back along a measure-preserving map, together with the
+conditioning σ-algebra. The map need not be injective. -/
+theorem comp_measurePreserving {Ω' : Type*} {m' mΩ' : MeasurableSpace Ω'} {μ' : Measure Ω'}
+    {f' g' : Ω' → α} (h : CondIdentDistrib m' f' g' μ') (hm' : m' ≤ mΩ') {φ : Ω → Ω'}
+    (hφ : MeasurePreserving φ μ μ') :
+    CondIdentDistrib (m'.comap φ) (f' ∘ φ) (g' ∘ φ) μ := by
+  rintro s ⟨t, ht, rfl⟩
+  have hφt := hφ.restrict_preimage (hm' t ht)
+  have hft := h t ht
+  rw [← hφt.map_eq] at hft
+  have hφm : AEMeasurable φ (μ.restrict (φ ⁻¹' t)) := hφt.measurable.aemeasurable
+  exact ⟨hft.aemeasurable_fst.comp_aemeasurable hφm, hft.aemeasurable_snd.comp_aemeasurable hφm,
+    by rw [← AEMeasurable.map_map_of_aemeasurable hft.aemeasurable_fst hφm,
+      ← AEMeasurable.map_map_of_aemeasurable hft.aemeasurable_snd hφm, hft.map_eq]⟩
+
 end CondIdentDistrib
 
 /-- With no conditioning information, equality of conditional laws is ordinary equality in

@@ -20,6 +20,11 @@ This realizes the conditional symmetry used in decoupling independent increments
 Together with `TauCeti.CondIdentDistrib.comp_prodMk`, it permits applying the same
 past-dependent measurable substitution to both increments before comparing their sums.
 
+Equality of conditional laws also survives adjoining an independent factor to the sample space,
+even when that factor is revealed in the conditioning
+(`TauCeti.CondIdentDistrib.comp_fst_prod`). Independent auxiliary randomness may therefore
+enlarge a filtration without changing the conditional laws of the original variables.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -93,3 +98,31 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
   exact heval
 
 end ProbabilityTheory.IdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {S T α : Type*} {m mS : MeasurableSpace S} [mT : MeasurableSpace T] [MeasurableSpace α]
+  {ρ : Measure S} {ν : Measure T} {X Y : S → α}
+
+/-- **Adjoining an independent factor.** If `X` and `Y` have the same conditional law given `m`
+under a finite measure `ρ`, then on the product with a finite measure `ν` they keep the same
+conditional law given `m` on the first factor together with the whole second factor. -/
+theorem comp_fst_prod [IsFiniteMeasure ρ] [IsFiniteMeasure ν] (h : CondIdentDistrib m X Y ρ)
+    (hm : m ≤ mS) (hX : Measurable X) (hY : Measurable Y) :
+    CondIdentDistrib (m.comap Prod.fst ⊔ mT.comap Prod.snd) (X ∘ Prod.fst) (Y ∘ Prod.fst)
+      (ρ.prod ν) := by
+  have hjoint : CondIdentDistrib (m.comap Prod.fst) (fun q : S × T ↦ (X q.1, q.2))
+      (fun q ↦ (Y q.1, q.2)) (ρ.prod ν) := by
+    rw [TauCeti.condIdentDistrib_iff]
+    rintro s ⟨t, ht, rfl⟩
+    have hres : (ρ.prod ν).restrict (Prod.fst ⁻¹' t) = (ρ.restrict t).prod ν := by
+      rw [← Set.prod_univ, ← Measure.prod_restrict, Measure.restrict_univ]
+    rw [hres]
+    refine ⟨(hX.prodMap measurable_id).aemeasurable, (hY.prodMap measurable_id).aemeasurable, ?_⟩
+    rw [show (fun q : S × T ↦ (X q.1, q.2)) = Prod.map X id from rfl,
+      show (fun q : S × T ↦ (Y q.1, q.2)) = Prod.map Y id from rfl,
+      ← Measure.map_prod_map _ _ hX measurable_id, ← Measure.map_prod_map _ _ hY measurable_id,
+      (TauCeti.condIdentDistrib_iff.1 h t ht).map_eq]
+  exact hjoint.sup_comap ((MeasurableSpace.comap_mono hm).trans measurable_fst.comap_le)
+
+end TauCeti.CondIdentDistrib

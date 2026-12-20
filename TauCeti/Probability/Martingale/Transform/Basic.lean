@@ -249,6 +249,21 @@ theorem aestronglyMeasurable_scalarTransform [TopologicalSpace E] [AddCommGroup 
         exact ((hf (j + 1) (by omega)).sub (hf j (by omega))).const_smul _
   exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply (fun j _ ↦ c j) f n ω).symm)
 
+/-- A scalar transform is a.e. strongly measurable if the coefficients and the process are a.e.
+strongly measurable through the terminal time. -/
+theorem aestronglyMeasurable_scalarTransform_of_coeff [TopologicalSpace E] [AddCommGroup E]
+    [IsTopologicalAddGroup E] [TopologicalSpace 𝕜] [SMul 𝕜 E] [ContinuousSMul 𝕜 E]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} {v : ℕ → Ω → 𝕜} {f : ℕ → Ω → E} {n : ℕ}
+    (hv : ∀ j ≤ n, AEStronglyMeasurable (v j) μ) (hf : ∀ j ≤ n, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (scalarTransform v f n) μ := by
+  have hm : AEStronglyMeasurable (fun ω ↦ v 0 ω • f 0 ω +
+      ∑ j ∈ Finset.range n, v (j + 1) ω • (f (j + 1) ω - f j ω)) μ :=
+    ((hv 0 (Nat.zero_le n)).smul (hf 0 (Nat.zero_le n))).add <|
+      Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦ by
+        have hjn := Finset.mem_range.mp hj
+        exact (hv (j + 1) (by omega)).smul ((hf (j + 1) (by omega)).sub (hf j (by omega)))
+  exact hm.congr (.of_forall fun ω ↦ (scalarTransform_apply v f n ω).symm)
+
 section Lp
 
 open scoped ENNReal
