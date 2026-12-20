@@ -49,9 +49,8 @@ private theorem line_mem_open_whitney {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) (k 
   intro i _
   have hi : i = 0 := Subsingleton.elim _ _
   subst i
-  have hh := And.intro (mul_lt_mul_of_pos_left ht.1 (zpow_pos two_pos k))
-    (mul_lt_mul_of_pos_left ht.2 (zpow_pos two_pos k))
-  simpa [dyadicWhitneyPosition_apply, mul_comm, ← one_add_one_eq_two] using hh
+  norm_num [dyadicWhitneyPosition_apply]
+  constructor <;> nlinarith [zpow_pos (two_pos : (0 : ℝ) < 2) k, ht.1, ht.2]
 
 private theorem hasDerivAt_line_dilate {p : ℝ}
     {cuts : ℤ → (Fin 1 → Fin 4) → Fin 1 → Finset ℝ}
