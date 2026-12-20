@@ -49,8 +49,7 @@ with multiplicity one
 curve in the line class through two points of a line is that line
 (`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). The incidence sign of
 this line is `1` (`TauCeti.ComplexProjectiveSpace.normalIncidenceSign_lineEmbedding_eq_one`). The
-weighted count of these configurations is not evaluated here: no result yet ties the weight of a
-configuration in `TauCeti.pointConfigurationCount` to the incidence sign.
+weighted count of these configurations (`TauCeti.pointConfigurationCount`) is not evaluated here.
 
 ## Main definitions
 
