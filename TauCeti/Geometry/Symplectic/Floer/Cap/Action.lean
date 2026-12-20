@@ -413,12 +413,9 @@ cylinders, is minus the capped action `-∫_[u] σ + ∫₀¹ Ham(t, γ(t)) dt` 
 theorem cylinderAction_eq_neg_rawCapAction (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0)
     (Ham : ℝ → M → ℝ) {u : ℝ × ℝ → M} (hu : IsSmoothBasedCap I γ u) :
     cylinderAction σ Ham u = -RawCap.action σ Ham ⟨u, hu⟩ hu.homotopyClass := by
-  rw [cylinderAction_def, RawCap.action_def, RawCap.area_homotopyClass hσ hdσ hu, neg_add,
-    neg_neg, sub_eq_add_neg]
-  congr 2
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  rw [uIcc_of_le zero_le_one] at ht
-  simp only [γ.extend_apply ht, hu.apply_zero ⟨t, ht⟩]
+  rw [RawCap.action_homotopyClass hσ hdσ Ham hu, hu.cappedLoopAction_comp_prodMap_one_sub hσ hdσ,
+    RawCap.area_homotopyClass hσ hdσ hu, cylinderAction_def]
+  ring
 
 end IsSmoothBasedCap
 
