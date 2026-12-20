@@ -55,8 +55,8 @@ namespace,
 
 That the neck and the ends of a sequence of maps converging to a pair of pants broken at its
 recentred output end are thin is proved in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck`, by the energy accounting and the
-isolation of the orbits along the sequence.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.ThinNeck`, by the energy
+accounting and the isolation of the orbits along the sequence.
 
 ## References
 
