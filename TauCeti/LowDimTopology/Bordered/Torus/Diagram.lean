@@ -243,6 +243,26 @@ theorem solidTorus_matching : solidTorus.matching = ![0, 1, 0, 1] := by
   rw [matching_eq_iff, solidTorus_arcEnd]
   fin_cases i <;> decide
 
+/-- The point `0` is an end of the arc `0`. -/
+@[simp]
+theorem solidTorus_matching_zero : solidTorus.matching 0 = 0 := by
+  simp [solidTorus_matching]
+
+/-- The point `1` is an end of the arc `1`. -/
+@[simp]
+theorem solidTorus_matching_one : solidTorus.matching 1 = 1 := by
+  simp [solidTorus_matching]
+
+/-- The point `2` is an end of the arc `0`. -/
+@[simp]
+theorem solidTorus_matching_two : solidTorus.matching 2 = 0 := by
+  simp [solidTorus_matching]
+
+/-- The point `3` is an end of the arc `1`. -/
+@[simp]
+theorem solidTorus_matching_three : solidTorus.matching 3 = 1 := by
+  simp [solidTorus_matching]
+
 /-- **The border class of a domain** of the solid-torus diagram is its multiplicity at the region
 `1` minus that at the region `0` times the class `[3] - [1]` of the chord `ρ₂₃`. -/
 theorem borderClass_solidTorus (D : Fin 2 → ℤ) :
@@ -327,12 +347,10 @@ theorem not_admissible_solidTorus : ¬solidTorus.Admissible := by
 
 /-! ### The embedded index of the right hexagon -/
 
-/-- **The region `1` with the chord `ρ₂₃` has embedded index one**, both regions being discs:
-its Euler measure is `1 - 6/4`, its point measure at the generator is `1/2`, and the chord
-contributes `1 - 1/2`. -/
-theorem embeddedIndex_solidTorus_single_one (x y : solidTorus.Generator) :
-    solidTorus.embeddedIndex (fun _ ↦ 1) x y (Pi.single 1 1)
-      [single 1 3 (by decide : (1 : Fin 4) < 3).le] = 1 := by
+/-- **The Euler measure of the region `1`** is `1 - 6/4 = -1/2`: the region is a disc with six
+corners. -/
+theorem eulerMeasure_solidTorus_single_one :
+    solidTorus.eulerMeasure (fun _ ↦ 1) (Pi.single 1 1) = -1 / 2 := by
   have hcorner : solidTorus.cornerCount 1 = 6 := by
     rw [cornerCount_eq_card, card_filter, card_filter, Fintype.sum_prod_type,
       Fintype.sum_prod_type]
@@ -340,10 +358,23 @@ theorem embeddedIndex_solidTorus_single_one (x y : solidTorus.Generator) :
       cornerRegion_eq, borderCornerRegion_zero, borderCornerRegion_one, solidTorus_alphaNext,
       solidTorus_alphaLeft, solidTorus_alphaRight, solidTorus_borderRegion]
     decide
-  have hpoint (z : solidTorus.Generator) :
-      solidTorus.generatorPointMeasure z (Pi.single 1 1) = 1 / 2 := by
-    norm_num [solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, Pi.single_apply]
-  rw [embeddedIndex_def, hpoint, hpoint, eulerMeasure_apply, Fin.sum_univ_two, hcorner]
+  rw [eulerMeasure_single, hcorner]
+  norm_num
+
+/-- **The point measure of the region `1`** at the generator is `1/2`: the generator is a corner
+of the region `1`. -/
+theorem generatorPointMeasure_solidTorus_single_one (z : solidTorus.Generator) :
+    solidTorus.generatorPointMeasure z (Pi.single 1 1) = 1 / 2 := by
+  norm_num [solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, Pi.single_apply]
+
+/-- **The region `1` with the chord `ρ₂₃` has embedded index one**, both regions being discs:
+its Euler measure is `1 - 6/4`, its point measure at the generator is `1/2`, and the chord
+contributes `1 - 1/2`. -/
+theorem embeddedIndex_solidTorus_single_one (x y : solidTorus.Generator) :
+    solidTorus.embeddedIndex (fun _ ↦ 1) x y (Pi.single 1 1)
+      [single 1 3 (by decide : (1 : Fin 4) < 3).le] = 1 := by
+  rw [embeddedIndex_def, generatorPointMeasure_solidTorus_single_one,
+    generatorPointMeasure_solidTorus_single_one, eulerMeasure_solidTorus_single_one]
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
     List.length_singleton]
   rw [grading_single (by decide : (1 : Fin 4) < 3)]
@@ -430,18 +461,16 @@ theorem typeDChordProduct_solidTorus_single (x y : solidTorus.Generator) :
     simp only [← Option.mem_def, StrandDiagram.mem_map, mem_reverse, mem_single,
       Fin.revOrderIso_symm_apply, OrderDual.ofDual_toDual]
     fin_cases i <;> fin_cases j <;> decide
-  have hM1 : solidTorus.matching 1 = 1 := by simp [solidTorus_matching]
-  have hM3 : solidTorus.matching 3 = 1 := by simp [solidTorus_matching]
   have hgen := isMatchedGenerator_single_empty (solidTorus.matching ∘ Fin.rev)
     (by decide : (0 : Fin 4) < 2)
   have hs : {1} \ (single 0 2 (by decide : (0 : Fin 4) < 2).le).source.image
       (solidTorus.matching ∘ Fin.rev) = ∅ := by
-    simp [hM3]
+    simp
   -- The chord starts and ends at the pair `1` of the idempotent, so both cut-downs keep it.
   rw [typeDChordProduct_def, compl_occupied_solidTorus, compl_occupied_solidTorus,
     List.map_singleton, List.prod_singleton, hrev, matchedIdem_mul_chordElement hgen,
-    ite_eq_left (by simp [hM1, hM3]), hs, horizontalCompletion_mul_matchedIdem hgen,
-    ite_eq_left (by simp [hM1]), horizontalCompletion_empty]
+    ite_eq_left (by simp), hs, horizontalCompletion_mul_matchedIdem hgen,
+    ite_eq_left (by simp), horizontalCompletion_empty]
 
 /-- **The type `D` coefficients of index one of the solid-torus diagram** are the multiples of
 the chord `ρ₁₂` from `0` to `2` of the torus algebra, the coefficient of
@@ -459,8 +488,7 @@ theorem typeDCoefficients_solidTorus (x y : solidTorus.Generator) :
     ← typeDChordProduct_solidTorus_single R x y]
   have hρ : solidTorus.borderClass (Pi.single 1 1) =
       ([single 1 3 (by decide : (1 : Fin 4) < 3).le].map StrandDiagram.boundary).sum := by
-    rw [borderClass_solidTorus, List.map_singleton, List.sum_singleton, ← grading_boundary,
-      grading_single (by decide : (1 : Fin 4) < 3), StrandGradingGroup.mk_boundary]
+    rw [borderClass_solidTorus, List.map_singleton, List.sum_singleton, boundary_single]
     simp
   refine typeDChordProduct_mem_typeDCoefficients (isDomainBetween_solidTorus x y _) (by simp) hρ
     ?_ (by exact_mod_cast embeddedIndex_solidTorus_single_one x y)
@@ -485,12 +513,30 @@ def solidTorusTypeAChords (n : ℕ) : List (StrandDiagram (Fin 4)) :=
     (List.replicate n (single 1 3 (by decide : (1 : Fin 4) < 3).le) ++
       [single 1 2 (by decide : (1 : Fin 4) < 2).le])
 
+/-- The chord sequence `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)` is `ρ₃`, then `n` copies of `ρ₂₃`, then `ρ₂`. -/
+theorem solidTorusTypeAChords_def (n : ℕ) :
+    solidTorusTypeAChords n =
+      single 2 3 (by decide : (2 : Fin 4) < 3).le ::
+        (List.replicate n (single 1 3 (by decide : (1 : Fin 4) < 3).le) ++
+          [single 1 2 (by decide : (1 : Fin 4) < 2).le]) :=
+  (rfl)
+
+/-- The chord sequence `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)` with `n` copies of `ρ₂₃` has `n + 2` chords. -/
+@[simp]
+theorem length_solidTorusTypeAChords (n : ℕ) : (solidTorusTypeAChords n).length = n + 2 := by
+  simp [solidTorusTypeAChords_def]
+
+/-- The number `n` of copies of `ρ₂₃` is determined by the chord sequence
+`(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)`, so distinct `n` give distinct operations `m_{n+3}`. -/
+theorem solidTorusTypeAChords_injective : Function.Injective solidTorusTypeAChords :=
+  fun m n h ↦ by simpa using congrArg List.length h
+
 /-- The chords of `(ρ₃, ρ₂₃, …, ρ₂₃, ρ₂)`, with `n` copies of `ρ₂₃`, cover the intervals `2` and
 `3` of the boundary circle `n + 1` times each: their boundaries add up to `(n + 1) ([3] - [1])`. -/
 theorem sum_map_boundary_solidTorusTypeAChords (n : ℕ) :
     ((solidTorusTypeAChords n).map StrandDiagram.boundary).sum =
       ((n : ℤ) + 1) • (Pi.single 3 1 - Pi.single 1 1 : Fin 4 → ℤ) := by
-  simp only [solidTorusTypeAChords, List.map_cons, List.map_append, List.map_replicate,
+  simp only [solidTorusTypeAChords_def, List.map_cons, List.map_append, List.map_replicate,
     List.sum_cons, List.sum_append, List.sum_replicate, boundary_single]
   ext i
   fin_cases i <;> simp <;> ring
@@ -500,15 +546,6 @@ theorem borderClass_solidTorus_smul_single_one (c : ℤ) :
     solidTorus.borderClass (c • Pi.single 1 1) = c • (Pi.single 3 1 - Pi.single 1 1) := by
   rw [borderClass_solidTorus]
   simp
-
-private theorem solidTorus_matching_one : solidTorus.matching 1 = 1 := by
-  simp [solidTorus_matching]
-
-private theorem solidTorus_matching_two : solidTorus.matching 2 = 0 := by
-  simp [solidTorus_matching]
-
-private theorem solidTorus_matching_three : solidTorus.matching 3 = 1 := by
-  simp [solidTorus_matching]
 
 /-- From the arc `1`, the chords `ρ₂₃` keep the arc `1` occupied. -/
 private theorem isStronglyBoundaryMonotone_replicate (n : ℕ) :
@@ -532,7 +569,7 @@ private theorem isStronglyBoundaryMonotone_solidTorusTypeAChords_and_chordsOccup
       chordsOccupancy solidTorus.matching (solidTorus.occupied x) (solidTorusTypeAChords n) =
         solidTorus.occupied x := by
   obtain ⟨hr, hro⟩ := isStronglyBoundaryMonotone_replicate n
-  rw [occupied_solidTorus, solidTorusTypeAChords, isStronglyBoundaryMonotone_cons,
+  rw [occupied_solidTorus, solidTorusTypeAChords_def, isStronglyBoundaryMonotone_cons,
     chordsOccupancy_cons, chordOccupancy_singleton_single _ solidTorus_matching_two,
     solidTorus_matching_three, isStronglyBoundaryMonotone_append, chordsOccupancy_append, hro]
   simp [isBoundaryMonotoneStep_singleton_single _ solidTorus_matching_two, hr,
@@ -552,19 +589,6 @@ theorem chordsOccupancy_solidTorusTypeAChords (x : solidTorus.Generator) (n : �
     chordsOccupancy solidTorus.matching (solidTorus.occupied x) (solidTorusTypeAChords n) =
       solidTorus.occupied x :=
   (isStronglyBoundaryMonotone_solidTorusTypeAChords_and_chordsOccupancy x n).2
-
-/-- The Euler measure and the point measures of the region `1` add up to `1/2`: this is the
-embedded index `1` of the region `1` with the chord `ρ₂₃`, minus `1 - 1/2` for the chord. -/
-private theorem eulerMeasure_add_generatorPointMeasure_single_one (x y : solidTorus.Generator) :
-    solidTorus.eulerMeasure (fun _ ↦ 1) (Pi.single 1 1) +
-        solidTorus.generatorPointMeasure x (Pi.single 1 1) +
-        solidTorus.generatorPointMeasure y (Pi.single 1 1) = 1 / 2 := by
-  have h := embeddedIndex_solidTorus_single_one x y
-  rw [embeddedIndex_def] at h
-  simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-    List.length_singleton, grading_single (by decide : (1 : Fin 4) < 3), mk_maslov] at h
-  push_cast at h
-  linarith
 
 /-- **The classes `((n + 1) R₁, (ρ₃, ρ₂₃, …, ρ₂₃, ρ₂))` have embedded index one.** The domain
 `n + 1` times the region `1` contributes `(n + 1) / 2` through its Euler and point measures, the
@@ -586,9 +610,9 @@ theorem embeddedIndex_solidTorusTypeAChords (x y : solidTorus.Generator) (n : �
   have hL₄ : linking (Pi.single 3 1 - Pi.single 1 1 : Fin 4 → ℤ)
       (Pi.single 2 1 - Pi.single 1 1) = -1 / 2 := by
     norm_num [linking_apply, Fin.sum_univ_four, pointMultiplicity_single_sub_single]
-  have hbase := eulerMeasure_add_generatorPointMeasure_single_one x y
-  rw [embeddedIndex_def, map_zsmul, map_zsmul, map_zsmul]
-  simp only [solidTorusTypeAChords, List.map_cons, List.map_append, List.map_replicate,
+  rw [embeddedIndex_def, map_zsmul, map_zsmul, map_zsmul, eulerMeasure_solidTorus_single_one,
+    generatorPointMeasure_solidTorus_single_one, generatorPointMeasure_solidTorus_single_one]
+  simp only [solidTorusTypeAChords_def, List.map_cons, List.map_append, List.map_replicate,
     List.map_nil, List.prod_cons, List.prod_append, List.prod_replicate, List.prod_nil, mul_one,
     List.length_cons, List.length_append, List.length_replicate, List.length_nil,
     grading_single (by decide : (2 : Fin 4) < 3), grading_single (by decide : (1 : Fin 4) < 3),
@@ -597,7 +621,7 @@ theorem embeddedIndex_solidTorusTypeAChords (x y : solidTorus.Generator) (n : �
     hL₃, hL₄]
   simp only [zsmul_eq_mul, nsmul_eq_mul]
   push_cast
-  linear_combination ((n : ℚ) + 1) * hbase
+  ring
 
 /-- At the bottom point `0`, the boundary of a single chord is `-1` if the chord starts there and
 `0` otherwise: no chord ends at `0`. -/
@@ -685,7 +709,7 @@ private theorem exists_eq_flatten_aux (ρ : List (StrandDiagram (Fin 4))) :
       subst hi
       rw [solidTorus_matching_three] at hmon
       obtain ⟨k, l, rfl⟩ := (ih 1 hs' hmon.2 h0 (by simp at h2 ⊢; omega)).2 rfl
-      exact ⟨fun _ ↦ ⟨k :: l, by simp [solidTorusTypeAChords]⟩, by simp⟩
+      exact ⟨fun _ ↦ ⟨k :: l, by simp [solidTorusTypeAChords_def]⟩, by simp⟩
 
 /-- A domain with multiplicity zero at the basepoint region is determined by its border class. -/
 private theorem eq_smul_single_one_of_borderClass_eq {B : Fin 2 → ℤ} {c : ℤ} (hB0 : B 0 = 0)

@@ -81,7 +81,8 @@ strand diagram without horizontal strands, a chord from `i` up to `j` being a st
 * `TauCeti.StrandsAlgebra.isStronglyBoundaryMonotone_iff`: strong boundary monotonicity in terms
   of the idempotents.
 * `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.exists_eq_single_of_mem`: from a single
-  occupied pair, the sets of chords of a strongly boundary monotone sequence are single chords.
+  occupied pair, the sets of chords of a strongly boundary monotone sequence, none of which is
+  made of horizontal strands alone, are single chords.
 * `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.disjoint_image_source_image_target`: the
   chords of a sequence monotone on both sides do not end where they start.
 * `TauCeti.StrandsAlgebra.IsStronglyBoundaryMonotone.chordsOccupancy_map_reverse_compl`: the
@@ -371,8 +372,8 @@ theorem chordOccupancy_singleton_single {b : β} {i j : α} (h : i ≤ j) (hi : 
     chordOccupancy M {b} (single i j h) = {M j} := by
   simp [chordOccupancy_def, source_single, target_single, hi]
 
-/-- Along a strongly boundary monotone sequence from a single occupied pair, every set of Reeb
-chords that is not made of horizontal strands alone is a single chord. -/
+/-- Along a strongly boundary monotone sequence from a single occupied pair, if no set of Reeb
+chords of the sequence is made of horizontal strands alone, each set is a single chord. -/
 theorem IsStronglyBoundaryMonotone.exists_eq_single_of_mem {b : β} {ρs : List (StrandDiagram α)}
     (h : IsStronglyBoundaryMonotone M {b} ρs) (hρs : ∀ ρ ∈ ρs, ρ ≠ idOn ρ.source)
     {ρ : StrandDiagram α} (hρ : ρ ∈ ρs) : ∃ i j, ∃ hij : i < j, ρ = single i j hij.le := by

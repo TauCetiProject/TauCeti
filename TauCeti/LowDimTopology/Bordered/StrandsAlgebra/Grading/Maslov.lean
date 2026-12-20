@@ -281,12 +281,6 @@ theorem grading_maslov_eq (φ : StrandDiagram α) :
   rw [sum_sub_distrib, sum_neg_distrib] at this
   linarith
 
-/-- The boundary of a single strand from `i` to `j` is `[j] - [i]`. -/
-theorem boundary_single {i j : α} (h : i ≤ j) :
-    (single i j h).boundary = Pi.single j 1 - Pi.single i 1 := by
-  ext x
-  simp [boundary_apply, target_single, source_single, Pi.single_apply]
-
 /-- **The grading of a single strand** from `i` to `j > i`: it has no crossing, its class has
 multiplicity `1/2` at its starting point, and its boundary is `[j] - [i]`. -/
 theorem grading_single {i j : α} (h : i < j) :

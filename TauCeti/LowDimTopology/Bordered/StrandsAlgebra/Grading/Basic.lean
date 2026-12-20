@@ -607,6 +607,13 @@ theorem boundary_idOn (s : Finset α) : (idOn s).boundary = 0 := by
   ext x
   simp [boundary_apply]
 
+/-- The boundary of a single strand from `i` to `j` is `[j] - [i]`. -/
+@[simp]
+theorem boundary_single {i j : α} (h : i ≤ j) :
+    (single i j h).boundary = Pi.single j 1 - Pi.single i 1 := by
+  ext x
+  simp [boundary_apply, target_single, source_single, Pi.single_apply]
+
 /-- The class of a concatenation is the sum of the classes. -/
 theorem boundary_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
     (φ.trans ψ).boundary = φ.boundary + ψ.boundary := by
