@@ -35,10 +35,11 @@ is `C^n` wherever `f` is, over any nontrivially normed field and for every `n`, 
 analytic case.
 
 Two cases are degenerate. If `T` is surjective, `f` is affine in the chart,
-`f (φ.symm y) = f a + T y`, and for a closed complement of the kernel the chart followed by
-`y ↦ (f a + T y, P y)` is Mathlib's implicit function chart
-`HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented`, `x ↦ (f x, P (x - a))`, where
-`P` is the projection onto the kernel that it chooses. If `T = 0`, the chart is `x ↦ x - a`.
+`f (φ.symm y) = f a + T y`. If moreover the kernel is closed complemented, Mathlib's implicit
+function chart `HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented` is
+`x ↦ (f x, P (x - a))` for a projection `P` onto the kernel that it chooses, and for the
+complement `C = ker P` the chart followed by `y ↦ (f a + T y, P y)` is that chart. If `T = 0`,
+the chart is `x ↦ x - a`.
 
 ## Main definitions
 
@@ -60,8 +61,9 @@ Two cases are degenerate. If `T` is surjective, `f` is affine in the chart,
   `f` is.
 * `HasStrictFDerivAt.apply_lyapunovSchmidtChart_symm_of_surjective`,
   `HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented_eq_comp_lyapunovSchmidtChart`:
-  for surjective `T`, `f` is affine in the chart, which is then Mathlib's implicit function chart
-  up to an affine isomorphism.
+  for surjective `T`, `f` is affine in the chart; for the complement `C = ker P`, where `P` is
+  the projection that Mathlib's implicit function chart chooses, the chart is that chart up to an
+  affine isomorphism.
 * `HasStrictFDerivAt.coe_lyapunovSchmidtChart_of_eq_zero`: for `T = 0` the chart is `x ↦ x - a`.
 
 ## References
@@ -105,6 +107,7 @@ theorem lyapunovSchmidtMap_apply (f : E → F) (a : E) (hT : T.HasGeneralizedInv
 
 /-- `T` sends the Lyapunov–Schmidt map to the range component of `f`:
 `T (lyapunovSchmidtMap f a hT hC hQ x) = pr_range (f x - f a)`. -/
+@[simp]
 theorem apply_lyapunovSchmidtMap (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
     (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) (x : E) :
     T (lyapunovSchmidtMap f a hT hC hQ x) = T.range.projectionL Q hQ.symm (f x - f a) := by
@@ -133,6 +136,7 @@ theorem apply_lyapunovSchmidtMap_of_le_ker {G : Type*} [AddCommGroup G] [Module 
   rw [lyapunovSchmidtMap_apply, map_add, map_add, h₁, h₂]
 
 /-- The kernel component of the Lyapunov–Schmidt map is that of `x - a`. -/
+@[simp]
 theorem projectionL_ker_lyapunovSchmidtMap (f : E → F) (a : E) (hT : T.HasGeneralizedInverse)
     (hC : T.ker.IsTopCompl C) (hQ : Q.IsTopCompl T.range) (x : E) :
     T.ker.projectionL C hC (lyapunovSchmidtMap f a hT hC hQ x) =
@@ -249,6 +253,7 @@ theorem zero_mem_lyapunovSchmidtChart_target :
   exact (hf.lyapunovSchmidtChart hT hC hQ).map_source (mem_lyapunovSchmidtChart_source hf hT hC hQ)
 
 /-- The inverse of the Lyapunov–Schmidt chart sends `0` to `a`. -/
+@[simp]
 theorem lyapunovSchmidtChart_symm_zero : (hf.lyapunovSchmidtChart hT hC hQ).symm 0 = a := by
   rw [← lyapunovSchmidtChart_self hf hT hC hQ]
   exact (hf.lyapunovSchmidtChart hT hC hQ).left_inv (mem_lyapunovSchmidtChart_source hf hT hC hQ)
