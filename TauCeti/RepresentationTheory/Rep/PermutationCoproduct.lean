@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 public import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 
@@ -82,5 +83,22 @@ def isColimitOrbitCofan [Group G] [MulAction G X] {x : ι → X}
         ofMulAction k G (orbit G (x i)) ⟶ ofMulAction k G X)) :=
   isColimitOfMulActionCofan k (fun i ↦ MulAction.orbitInclusion G (x i)) <| by
     simpa only [MulAction.orbitInclusion_apply] using (MulAction.bijective_sigma_orbit_iff G).2 hx
+
+section Tensor
+
+open CategoryTheory Limits MonoidalCategory
+
+variable {k G X ι : Type u} [CommRing k] [Group G] [MulAction G X] {x : ι → X}
+
+/-- The tensor of a permutation representation with a representation is the coproduct of the
+tensors over the orbits. -/
+def isColimitOrbitTensorCofan (M : Rep.{u} k G)
+    (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) :
+    IsColimit (Cofan.mk (Rep.ofMulAction k G X ⊗ M) fun i ↦
+      (((MulAction.orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :
+        Rep.ofMulAction k G (orbit G (x i)) ⟶ Rep.ofMulAction k G X) ▷ M)) :=
+  isColimitCofanMkObjOfIsColimit (tensorRight M) _ _ (isColimitOrbitCofan k hx)
+
+end Tensor
 
 end TauCeti

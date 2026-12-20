@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Coinvariants
-public import Mathlib.CategoryTheory.Monoidal.Limits.Preserves
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.DirectSums
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 public import TauCeti.RepresentationTheory.Rep.PermutationCoproduct
@@ -20,7 +19,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 Let a group `G` act on a set `X`, and let `x i` be a family of points that contains exactly one
 point of each orbit. For every representation `M` of `G`, the homology of `k[X] ⊗ M` is the direct
 sum of the homology of the stabilizers:
-`Hₙ(G, k[X] ⊗ M) ≃ ⨁ i, Hₙ(Stab (x i), M)`.
+`⨁ i, Hₙ(Stab (x i), M) ≃ Hₙ(G, k[X] ⊗ M)`.
 On the summand `i` the equivalence is the map that the inclusion of the stabilizer and
 `m ↦ [x i] ⊗ m` induce. The case of one orbit is Shapiro's lemma for a transitive permutation
 representation, `TauCeti.groupHomology.ofMulActionTensorStabilizerIso`.
@@ -104,81 +103,83 @@ open _root_.groupHomology
 
 variable {k G : Type u} [CommRing k] [Group G] {X : Type u} [MulAction G X]
 
-/-- The inclusion of equal subgroups induces an isomorphism on homology. -/
-private theorem isIso_map_inclusion_of_eq {H K : Subgroup G} (h : H = K) (M : Rep.{u} k G) (n : ℕ) :
-    IsIso (map (Subgroup.inclusion h.le) (resInclusionHom M h.le) n) := by
-  subst h
-  have : map (Subgroup.inclusion le_rfl) (resInclusionHom M (le_refl H)) n = 𝟙 _ :=
-    (map_congr (MonoidHom.ext fun _ ↦ rfl)
-      (by ext x; exact resInclusionHom_hom_apply M _ x) n).trans (groupHomology.map_id n)
-  rw [this]
-  infer_instance
-
-/-- A point has the same stabilizer in its orbit as in `X`. -/
-private theorem stabilizer_mk_orbit (x : X) :
-    stabilizer G (⟨x, mem_orbit_self x⟩ : orbit G x) = stabilizer G x :=
-  (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
-    fun _ ↦ rfl).symm
-
 /-- Shapiro's lemma for the orbit of `x`, with the stabilizer of `x` in `X`. -/
 private def stabilizerIsoOrbit (x : X) (M : Rep.{u} k G) (n : ℕ) :
     groupHomology (res (stabilizer G x).subtype M) n ≅
       groupHomology (Rep.ofMulAction k G (orbit G x) ⊗ M) n :=
-  have := isIso_map_inclusion_of_eq (stabilizer_mk_orbit (G := G) x) M n
-  (asIso (map (Subgroup.inclusion (stabilizer_mk_orbit (G := G) x).le)
-    (resInclusionHom M (stabilizer_mk_orbit x).le) n)).symm ≪≫
+  have := isIso_map_inclusion_of_eq (TauCeti.stabilizer_mk_orbit (G := G) x) M n
+  (asIso (map (Subgroup.inclusion (TauCeti.stabilizer_mk_orbit (G := G) x).le)
+    (resInclusionHom M (TauCeti.stabilizer_mk_orbit x).le) n)).symm ≪≫
     (ofMulActionTensorStabilizerIso (⟨x, mem_orbit_self x⟩ : orbit G x) M n).symm
 
+/-- Inclusion of the orbit gives the stabilizer map on homology. -/
 private theorem stabilizerIsoOrbit_hom_comp (x : X) (M : Rep.{u} k G) (n : ℕ) :
     (stabilizerIsoOrbit x M n).hom ≫
       map (MonoidHom.id G) (((MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G) :
         Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X) ▷ M) n =
       map (stabilizer G x).subtype (stabilizerSingleTensorHom x M) n := by
-  have := isIso_map_inclusion_of_eq (stabilizer_mk_orbit (G := G) x) M n
-  rw [stabilizerIsoOrbit, Iso.trans_hom, Iso.symm_hom, Iso.symm_hom, asIso_inv, Category.assoc,
-    IsIso.inv_comp_eq, ofMulActionTensorStabilizerIso_inv]
+  have := isIso_map_inclusion_of_eq (TauCeti.stabilizer_mk_orbit (G := G) x) M n
+  simp only [stabilizerIsoOrbit, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc]
+  rw [IsIso.inv_comp_eq, ofMulActionTensorStabilizerIso_inv]
   let F : Rep.ofMulAction k G (orbit G x) ⟶ Rep.ofMulAction k G X :=
     (MulAction.orbitInclusion G x).toRepRes (φ := MonoidHom.id G)
   have hF : F.hom (MonoidAlgebra.single (⟨x, mem_orbit_self x⟩ : orbit G x) 1) =
       MonoidAlgebra.single x 1 :=
     ((MulAction.orbitInclusion G x).toRepRes_hom_single (φ := MonoidHom.id G) _ (1 : k)).trans
       congr(MonoidAlgebra.single $(MulAction.orbitInclusion_apply G x ⟨x, mem_orbit_self x⟩) 1)
-  exact map_stabilizerSingleTensorHom_comp_map_whiskerRight F hF (stabilizer_mk_orbit x).le M n
+  exact map_stabilizerSingleTensorHom_comp_map_whiskerRight F hF
+    (TauCeti.stabilizer_mk_orbit x).le M n
 
 variable {ι : Type u} {x : ι → X} (M : Rep.{u} k G)
   (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) (n : ℕ)
 
-/-- `k[X] ⊗ M` is the coproduct of the representations `k[G • x i] ⊗ M`. -/
-private def isColimitOrbitTensorCofan :
-    IsColimit (Cofan.mk (Rep.ofMulAction k G X ⊗ M) fun i ↦
-      (((MulAction.orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :
-        Rep.ofMulAction k G (orbit G (x i)) ⟶ Rep.ofMulAction k G X) ▷ M)) :=
-  isColimitCofanMkObjOfIsColimit (tensorRight M) _ _ (isColimitOrbitCofan k hx)
-
 variable [DecidableEq ι]
+
 
 /-- **The homology of a permutation representation.** If the family `x` contains exactly one point
 of each orbit of `G` on `X`, then `Hₙ(G, k[X] ⊗ M)` is the direct sum of the homology
 `Hₙ(Stab (x i), M)` of the stabilizers. -/
-def ofMulActionTensorEquiv :
+def _root_.Rep.groupHomologyOfMulActionTensorEquiv :
     (⨁ i, groupHomology (res (stabilizer G (x i)).subtype M) n) ≃ₗ[k]
       groupHomology (Rep.ofMulAction k G X ⊗ M) n :=
-  (DFinsupp.mapRange.linearEquiv fun i ↦ (stabilizerIsoOrbit (x i) M n).toLinearEquiv).trans
-    ((isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv n)
+  (DirectSum.congrLinearEquiv fun i ↦ (stabilizerIsoOrbit (x i) M n).toLinearEquiv).trans
+    ((TauCeti.isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv n)
 
-/-- On the summand `i`, `TauCeti.groupHomology.ofMulActionTensorEquiv` is the map that the inclusion
+/-- On the summand `i`, `Rep.groupHomologyOfMulActionTensorEquiv` is the map that the inclusion
 of the stabilizer of `x i` and `m ↦ [x i] ⊗ m` induce. -/
 @[simp]
-theorem ofMulActionTensorEquiv_lof (i : ι)
+theorem _root_.Rep.groupHomologyOfMulActionTensorEquiv_lof (i : ι)
     (z : groupHomology (res (stabilizer G (x i)).subtype M) n) :
-    ofMulActionTensorEquiv M hx n
+    groupHomologyOfMulActionTensorEquiv M hx n
         (DirectSum.lof k ι (fun i ↦ groupHomology (res (stabilizer G (x i)).subtype M) n) i z) =
       map (stabilizer G (x i)).subtype (stabilizerSingleTensorHom (x i) M) n z := by
-  have h := (isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv_lof n i
+  have h := (TauCeti.isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv_lof n i
     ((stabilizerIsoOrbit (x i) M n).hom z)
-  rw [ofMulActionTensorEquiv, LinearEquiv.trans_apply]
+  rw [groupHomologyOfMulActionTensorEquiv, LinearEquiv.trans_apply]
   refine (congrArg _ ?_).trans (h.trans ?_)
-  · exact DFinsupp.mapRange_single (hf := fun _ ↦ map_zero _)
+  · simp only [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof]
+    exact congrArg (DirectSum.lof k ι _ i)
+      (Iso.toLinearEquiv_apply (stabilizerIsoOrbit (x i) M n) z)
   · exact congr(($(stabilizerIsoOrbit_hom_comp (x i) M n)).hom z)
+
+/-- The equivalence on an additive generator of the direct sum. -/
+@[simp]
+theorem _root_.Rep.groupHomologyOfMulActionTensorEquiv_of (i : ι)
+    (z : groupHomology (res (stabilizer G (x i)).subtype M) n) :
+    groupHomologyOfMulActionTensorEquiv M hx n
+        (DirectSum.of _ i z) =
+      map (stabilizer G (x i)).subtype (stabilizerSingleTensorHom (x i) M) n z := by
+  simpa only [DirectSum.lof_eq_of] using groupHomologyOfMulActionTensorEquiv_lof M hx n i z
+
+/-- The inverse equivalence sends a stabilizer class to its summand. -/
+@[simp]
+theorem _root_.Rep.groupHomologyOfMulActionTensorEquiv_symm_map (i : ι)
+    (z : groupHomology (res (stabilizer G (x i)).subtype M) n) :
+    (groupHomologyOfMulActionTensorEquiv M hx n).symm
+        (map (stabilizer G (x i)).subtype (stabilizerSingleTensorHom (x i) M) n z) =
+      DirectSum.lof k ι _ i z := by
+  apply (groupHomologyOfMulActionTensorEquiv M hx n).injective
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (groupHomologyOfMulActionTensorEquiv_lof M hx n i z).symm
 
 end TauCeti.groupHomology
