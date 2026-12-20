@@ -131,6 +131,17 @@ theorem GradedPiece.map_id (hu : ∀ p, F p ≤ (F p).comap LinearMap.id := fun 
     (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id := by
   ext; rfl
 
+/-- The zero map induces the zero map on graded pieces. -/
+@[simp]
+theorem GradedPiece.map_zero (hz : ∀ p, F p ≤ (G p).comap (0 : M →ₗ[R] N) := fun _ ↦ by simp)
+    (p : ℤ) : GradedPiece.map (0 : M →ₗ[R] N) hz p = 0 := by
+  refine LinearMap.ext fun q ↦ ?_
+  induction q using Submodule.Quotient.induction_on with
+  | _ x =>
+    rw [GradedPiece.map_mk, LinearMap.zero_apply (Submodule.Quotient.mk x),
+      Submodule.Subquotient.mk_eq_zero_iff]
+    simp
+
 /-- The map induced on graded pieces by a composite is the composite of the induced maps. -/
 theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ → Submodule R O}
     (f : M →ₗ[R] N) (hf : ∀ p, F p ≤ (G p).comap f) (g : N →ₗ[R] O)
@@ -140,16 +151,20 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
   ext; rfl
 
+/-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
+zero. -/
+theorem GradedPiece.map_comp_eq_zero {O : Type*} [AddCommGroup O] [Module R O]
+    {H : ℤ → Submodule R O} {f : M →ₗ[R] N} {g : N →ₗ[R] O} (hf : ∀ p, F p ≤ (G p).comap f)
+    (hg : ∀ p, G p ≤ (H p).comap g) (h : g ∘ₗ f = 0) (p : ℤ) :
+    GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p = 0 := by
+  rw [← GradedPiece.map_comp f hf g hg]
+  simp only [h, GradedPiece.map_zero]
+
 /-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
 to zero. -/
 theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
-    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 := by
-  refine LinearMap.ext fun q => ?_
-  induction q using Submodule.Quotient.induction_on with
-  | _ x =>
-    rw [LinearMap.comp_apply, map_mk, map_mk, LinearMap.zero_apply,
-      Submodule.Subquotient.mk_eq_zero_iff]
-    simp [← LinearMap.comp_apply, h]
+    (h : u ∘ₗ u = 0) (p : ℤ) : GradedPiece.map u hu p ∘ₗ GradedPiece.map u hu p = 0 :=
+  GradedPiece.map_comp_eq_zero hu hu h p
 
 end TauCeti
 
