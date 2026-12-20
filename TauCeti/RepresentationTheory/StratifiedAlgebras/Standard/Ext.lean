@@ -38,7 +38,7 @@ variable {R : Type u} [Ring R] {I : Type w}
 /-- The middle term of the standard presentation is projective whenever `P i` is.
 The quotient short complex bundles its ambient module as `ModuleCat.of R (P i)`,
 which is definitionally equal to `P i`. -/
-theorem projective_standardKernel_quotientShortComplex_X₂ [LE I] (P : I → ModuleCat.{v} R)
+instance projective_standardKernel_quotientShortComplex_X₂ [LE I] (P : I → ModuleCat.{v} R)
     (i : I) [Projective (P i)] : Projective (standardKernel P i).quotientShortComplex.X₂ :=
   inferInstanceAs (Projective (P i))
 
@@ -90,7 +90,6 @@ theorem ext_standardQuotient_eq_zero_iff (hij : ¬ i < j) :
     simpa [ModuleCat.hom_comp, LinearMap.mem_ker, Submodule.quotientShortComplex] using
       standardKernel_le_ker_of_not_lt P hij g x.property
   · intro h x
-    have := projective_standardKernel_quotientShortComplex_X₂ P i
     exact hS.ext_eq_zero_of_exists_f_comp_eq (fun f ↦ ⟨0, (comp_zero).trans (h f).symm⟩) x
 
 /-- A strictly higher standard flag on the kernel forces the first extensions

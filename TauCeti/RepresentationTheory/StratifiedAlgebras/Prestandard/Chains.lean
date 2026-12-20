@@ -42,7 +42,6 @@ theorem exists_gt_ext_ne_zero (h : IsPrestandardlyStratified D)
     {x : Ext.{t} (standardQuotient D.P i) N (n + 1)} (hx : x ≠ 0) :
     ∃ j, i < j ∧ ∃ y : Ext.{t} (standardQuotient D.P j) N n, y ≠ 0 := by
   have hS := (standardKernel D.P i).shortExact_quotientShortComplex
-  have := projective_standardKernel_quotientShortComplex_X₂ D.P i
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x
     (Ext.eq_zero_of_projective _) (add_comm 1 n)
   have hK := (isPrestandardlyStratified_def D).mp h i
