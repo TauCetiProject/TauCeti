@@ -66,6 +66,10 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signlessLapEigenvalues_le_two_mul_maxDegree`: the spectrum bound
   `spectrum.norm_le_norm_of_mem` bounds all eigenvalues of `Q` by twice the maximum degree.
 * `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_self`: `uᵀ Q u = ∑_{xy ∈ E} (u_x + u_y)²`.
+* `SimpleGraph.sum_sum_ite_adj_add_sq`: the sum of `(u x + u y)²` over ordered pairs of
+  adjacent vertices is `2 uᵀ Q u`.
+* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_nonneg`: `0 ≤ xᵀ Q x` over a linearly ordered
+  ring.
 * `SimpleGraph.posSemidef_signlessLapMatrix`: `Q` is positive semidefinite over a linearly
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
@@ -319,13 +323,28 @@ theorem dotProduct_mulVec_signlessLapMatrix_self {R : Type*} [Semiring R] (u : V
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk]; noncomm_ring
 
+/-- The sum of `(u x + u y)²` over the ordered pairs of adjacent vertices is `2 uᵀ Q u`. -/
+theorem sum_sum_ite_adj_add_sq {R : Type*} [Semiring R] (u : V → R) :
+    (∑ x, ∑ y, if G.Adj x y then (u x + u y) ^ 2 else 0) =
+      2 * u ⬝ᵥ (G.signlessLapMatrix R *ᵥ u) := by
+  rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_signlessLapMatrix_self, mul_sum]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y => simp only [Sym2.lift_mk]; rw [add_comm (u y) (u x), two_mul]
+
+/-- The quadratic form of the signless Laplacian is nonnegative: `0 ≤ xᵀ Q x` for every vector
+`x` over a linearly ordered ring. -/
+theorem dotProduct_mulVec_signlessLapMatrix_nonneg {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedRing R] (x : V → R) : 0 ≤ x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x) := by
+  rw [dotProduct_mulVec_signlessLapMatrix_self]
+  refine sum_nonneg fun e _ ↦ ?_
+  induction e using Sym2.ind with | _ a b => rw [Sym2.lift_mk]; exact sq_nonneg _
+
 /-- The signless Laplacian is positive semidefinite. -/
 theorem posSemidef_signlessLapMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
-    [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef := by
-  refine .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ ?_
-  rw [star_trivial, dotProduct_mulVec_signlessLapMatrix_self]
-  refine sum_nonneg fun e _ ↦ ?_
-  induction e using Sym2.ind with | _ x y => rw [Sym2.lift_mk]; exact sq_nonneg _
+    [StarRing R] [TrivialStar R] : (G.signlessLapMatrix R).PosSemidef :=
+  .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix R) fun u ↦ by
+    rw [star_trivial]; exact G.dotProduct_mulVec_signlessLapMatrix_nonneg u
 
 /-- `Q u = 0` exactly when `u_x + u_y = 0` along every edge `xy`. -/
 theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]

@@ -56,6 +56,7 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
+* `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
 * `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
@@ -290,6 +291,12 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
     exact List.ext_getElem (by simp) fun i _ hi => by simp [prependWord_apply_of_lt hi]
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
+
+/-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
+newest first, of some point `x`. -/
+theorem exists_res_eq [Nonempty α] (L : List α) : ∃ x : ℕ → α, res x L.length = L :=
+  ⟨prependWord L.reverse fun _ => Classical.arbitrary α, by
+    simpa using res_prependWord_length_add L.reverse (fun _ => Classical.arbitrary α) 0⟩
 
 /-- The cylinder of `w` as the intersection of the coordinate conditions it imposes. -/
 theorem wordCylinder_eq_iInter (w : List α) :

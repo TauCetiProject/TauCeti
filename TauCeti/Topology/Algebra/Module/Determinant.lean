@@ -7,15 +7,20 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.Module.Determinant
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
@@ -43,10 +48,11 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
 
 ## Main declarations
 
-* `ContinuousLinearMap.det_id`, `ContinuousLinearMap.det_comp`, `ContinuousLinearMap.det_smul`,
-  `ContinuousLinearMap.det_piMap`, `ContinuousLinearMap.det_prodMap`: the determinant of the
-  identity, of a composition, of a scalar multiple, of a coordinatewise endomorphism of a finite
-  dependent product and of a product of two endomorphisms.
+* `ContinuousLinearMap.det_id`, `ContinuousLinearMap.det_one`, `ContinuousLinearMap.det_comp`,
+  `ContinuousLinearMap.det_mul`, `ContinuousLinearMap.det_smul`, `ContinuousLinearMap.det_piMap`,
+  `ContinuousLinearMap.det_prodMap`: the determinant of the identity, of a composition or product,
+  of a scalar multiple, of a coordinatewise endomorphism of a finite dependent product and of a
+  product of two endomorphisms.
 * `ContinuousLinearMap.det_fst_prod_smul_snd`: the map `(x, y) ↦ (x, c • y)` on `M × M'` has
   determinant `c ^ finrank R M'`.
 * `ContinuousLinearMap.det_conj`: conjugating by a continuous linear equivalence preserves the
@@ -66,6 +72,15 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   bound `1 - δ re (trace H) - P δ² ≤ ‖det (1 - δ H)‖` for `0 ≤ δ ≤ 1`.
 * `ContinuousLinearMap.det_one_add_ne_zero`: `det (1 + T) ≠ 0` when `‖T‖ < 1`, over a
   nontrivially normed field.
+* `ContinuousLinearMap.normalizeDet`, `ContinuousLinearMap.det_normalizeDet`: on an
+  `n`-dimensional real space, the rescaling `(det A)^(-1/n) A`, of determinant one when
+  `det A > 0`; it fixes the maps of determinant one and is continuous on the maps of positive
+  determinant.
+* `IsCompact.exists_pos_forall_dist_lt_normalizeDet`: near a compact set of maps of determinant
+  one, the determinant is positive and `normalizeDet` moves maps by less than any given `ε`.
+* `ContinuousLinearMap.isUnit_iff_isUnit_det`, `ContinuousLinearMap.isInvertible_iff_isUnit_det`:
+  over a complete field, a continuous linear endomorphism of a finite-dimensional space is a unit,
+  or equivalently invertible, exactly when its determinant is a unit.
 * `TauCeti.det_pos_of_continuous_of_forall_det_ne_zero`: a continuous family of endomorphisms of a
   real normed space over a preconnected space with nonvanishing determinants has positive
   determinants if one of them is positive; for instance the Jacobian determinants of a continuous
@@ -87,10 +102,20 @@ variable {R M : Type*} [CommRing R] [TopologicalSpace M] [AddCommGroup M] [Modul
 theorem det_id : (ContinuousLinearMap.id R M).det = 1 :=
   LinearMap.det_id
 
+/-- The identity `1` has determinant one. -/
+@[simp]
+theorem det_one : (1 : M →L[R] M).det = 1 :=
+  det_id
+
 /-- The determinant of a composition is the product of the determinants. -/
 @[simp]
 theorem det_comp (f g : M →L[R] M) : (f ∘L g).det = f.det * g.det :=
   LinearMap.det_comp (f : M →ₗ[R] M) g
+
+/-- The determinant of a product is the product of the determinants. -/
+@[simp]
+theorem det_mul (f g : M →L[R] M) : (f * g).det = f.det * g.det :=
+  det_comp f g
 
 /-- Multiplying a map by a scalar `c` multiplies its determinant by `c ^ finrank R M`. -/
 @[simp]
@@ -238,7 +263,55 @@ theorem det_one_add_ne_zero {T : E →L[𝕜] E} (hT : ‖T‖ < 1) : (1 + T).de
   rw [hTx, norm_neg] at h
   exact (h.trans_lt (mul_lt_of_lt_one_left (norm_pos_iff.2 hne) hT)).false
 
+/-- A continuous linear endomorphism of a finite-dimensional space over a complete field is a
+unit exactly when its determinant is. -/
+theorem isUnit_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) : IsUnit f ↔ IsUnit f.det :=
+  haveI := FiniteDimensional.completeSpace 𝕜 E
+  isUnit_iff_isUnit_toLinearMap.trans (LinearMap.isUnit_iff_isUnit_det _)
+
+/-- A continuous linear endomorphism of a finite-dimensional space over a complete field is
+invertible exactly when its determinant is a unit. -/
+theorem isInvertible_iff_isUnit_det [CompleteSpace 𝕜] (f : E →L[𝕜] E) :
+    f.IsInvertible ↔ IsUnit f.det :=
+  isInvertible_iff_isUnit.trans f.isUnit_iff_isUnit_det
+
 end NormLtOne
+
+section NormalizeDet
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+open Module
+
+/-- The rescaling `(det A)^(-1/n) A` of an endomorphism `A` of an `n`-dimensional real space, of
+determinant one when `det A > 0` (`ContinuousLinearMap.det_normalizeDet`). -/
+noncomputable def normalizeDet (A : E →L[ℝ] E) : E →L[ℝ] E :=
+  (A.det ^ (-(finrank ℝ E : ℝ)⁻¹)) • A
+
+/-- Unfolds `normalizeDet`. -/
+theorem normalizeDet_def (A : E →L[ℝ] E) :
+    normalizeDet A = (A.det ^ (-(finrank ℝ E : ℝ)⁻¹)) • A := by
+  rw [normalizeDet]
+
+/-- `normalizeDet` fixes the maps of determinant one. -/
+@[simp]
+theorem normalizeDet_of_det_eq_one {A : E →L[ℝ] E} (h : A.det = 1) : normalizeDet A = A := by
+  simp [normalizeDet, h]
+
+/-- The normalization of a map of positive determinant has determinant one. -/
+@[simp]
+theorem det_normalizeDet {A : E →L[ℝ] E} (h : 0 < A.det) : (normalizeDet A).det = 1 := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hn | hn
+  · exact LinearMap.det_eq_one_of_finrank_eq_zero hn _
+  rw [normalizeDet, det_smul, ← Real.rpow_natCast, ← Real.rpow_mul h.le, neg_mul,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 hn), Real.rpow_neg_one, inv_mul_cancel₀ h.ne']
+
+/-- `normalizeDet` is continuous on the maps of positive determinant. -/
+theorem continuousOn_normalizeDet :
+    ContinuousOn (normalizeDet : (E →L[ℝ] E) → E →L[ℝ] E) {A | 0 < A.det} :=
+  (continuous_det.continuousOn.rpow_const fun _ hA ↦ Or.inl (ne_of_gt hA)).smul continuousOn_id
+
+end NormalizeDet
 
 end ContinuousLinearMap
 
@@ -362,6 +435,22 @@ theorem det_negCoord_ring [Finite ι] [DecidableEq ι] [TopologicalSpace R] [Con
 end PiDet
 
 end ContinuousLinearEquiv
+
+open ContinuousLinearMap in
+/-- Near a compact set of determinant-one maps, the determinant is positive and the
+normalization to determinant one moves by less than any prescribed `ε`. -/
+theorem IsCompact.exists_pos_forall_dist_lt_normalizeDet {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : Set (E →L[ℝ] E)} (hK : IsCompact K) (hdet : ∀ A ∈ K, A.det = 1)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ A, ∀ B ∈ K, dist A B < δ → 0 < A.det ∧ ‖normalizeDet A - A‖ < ε := by
+  set U : Set (E →L[ℝ] E) := {A | 0 < A.det} ∩ (fun A ↦ ‖normalizeDet A - A‖) ⁻¹' Set.Iio ε
+  have hUo : IsOpen U :=
+    (continuousOn_normalizeDet.sub continuousOn_id).norm.isOpen_inter_preimage
+      (isOpen_lt continuous_const continuous_det) isOpen_Iio
+  have hKU : K ⊆ U := fun A hA ↦
+    ⟨by simp [hdet A hA], by simp [normalizeDet_of_det_eq_one (hdet A hA), hε]⟩
+  obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hUo hKU
+  exact ⟨δ, hδ, fun A B hB hAB ↦ hthick (Metric.mem_thickening_iff.2 ⟨B, hB, hAB⟩)⟩
 
 namespace TauCeti
 

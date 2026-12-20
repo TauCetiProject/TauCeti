@@ -185,9 +185,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 `G`, for instance `ν = 0`, its coadjoint orbit has at most one point. -/
 theorem subsingleton_quotient_stabilizer_coadjointRepresentation_of_mem_invariants
     (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
-    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-  rw [Representation.stabilizer_eq_top_iff_mem_invariants.2 hν]
-  exact QuotientGroup.subsingleton_quotient_top
+    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+  Representation.subsingleton_quotient_stabilizer_of_forall
+    ((Representation.mem_invariants _ ν).1 hν)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 variable (ν) in
