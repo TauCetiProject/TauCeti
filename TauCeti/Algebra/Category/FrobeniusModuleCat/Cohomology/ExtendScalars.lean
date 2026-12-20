@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
 public import TauCeti.Algebra.Ring.Subring.EqLocus
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Scalar extension of difference cohomology
@@ -99,14 +100,10 @@ def kerEquivOfRingEquiv :
       (e : R →+* S).eqLocusIdEquivOfRangeSubset e.injective h.symm (fun y _ ↦ e.surjective y) :
       σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S))]
       LinearMap.ker ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne :=
-  (extendScalarsFixedRingEquiv e h M).ofSubmodules _ _ (by
-    ext y
-    obtain ⟨x, rfl⟩ := (extendScalarsFixedRingEquiv e h M).surjective y
-    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LinearMap.mem_ker,
-      LinearMap.mem_ker, extendScalarsFixedRingEquiv_apply,
-      ← extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne]
-    let F := ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier
-    exact (map_eq_zero_iff F F.injective).symm)
+  (extendScalarsFixedRingEquiv e h M).ofSubmodules _ _
+    (let E := extendScalarsFixedRingEquiv e h M
+     E.map_ker_of_intertwine E _ _ fun x ↦
+       (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M x).symm)
 
 @[simp] theorem kerEquivOfRingEquiv_apply (x : LinearMap.ker M.frobeniusSubOne) :
     (kerEquivOfRingEquiv e h M x).val =
@@ -120,16 +117,10 @@ def cokerEquivOfRingEquiv :
       σ.eqLocus (RingHom.id R) →+* τ.eqLocus (RingHom.id S))]
       (((extendScalars (e : R →+* S) h).obj M).carrier ⧸
         LinearMap.range ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne) :=
-  Submodule.Quotient.equiv _ _ (extendScalarsFixedRingEquiv e h M) (by
-    ext y
-    constructor
-    · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-      exact ⟨_, (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M x).symm⟩
-    · rintro ⟨z, rfl⟩
-      obtain ⟨x, rfl⟩ := (extendScalarsFixedRingEquiv e h M).surjective z
-      refine ⟨_, LinearMap.mem_range_self _ x, ?_⟩
-      rw [LinearEquiv.coe_toLinearMap, extendScalarsFixedRingEquiv_apply,
-        extendScalarsFixedRingEquiv_apply, extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne])
+  Submodule.Quotient.equiv _ _ (extendScalarsFixedRingEquiv e h M)
+    (let E := extendScalarsFixedRingEquiv e h M
+     E.map_range_of_intertwine E _ _ fun x ↦
+       (extendScalarsSemilinearEquivOfRingEquiv_frobeniusSubOne e h M x).symm)
 
 @[simp] theorem cokerEquivOfRingEquiv_mk (x : M.carrier) :
     cokerEquivOfRingEquiv e h M (Submodule.Quotient.mk x) =
