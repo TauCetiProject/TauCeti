@@ -42,15 +42,19 @@ def ofSurjective (f : M →ₗ[R] N) (hf : Function.Surjective f) (δ : N →ₗ
         f.rTensor (C ⊗[R] C) ∘ₗ (TensorProduct.assoc R M C C).toLinearMap :=
       TensorProduct.ext_threefold fun _ _ _ ↦ by simp
     rw [← LinearMap.rTensor_def] at h
+    -- It is enough to compare the two composites with the surjection `f`.
     refine LinearMap.cancel_right hf |>.1 ?_
     calc
+      -- Compatibility of `δ` with `f`, used for both coactions on the left side.
       _ = (TensorProduct.assoc R N C C).toLinearMap ∘ₗ (δ ∘ₗ f).rTensor C ∘ₗ coact := by
         rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← h, ← LinearMap.comp_assoc (coact),
           ← LinearMap.rTensor_comp, ← h]
+      -- Compatibility again, and naturality of the associator in `f`.
       _ = f.rTensor (C ⊗[R] C) ∘ₗ
           (TensorProduct.assoc R M C C).toLinearMap ∘ₗ coact.rTensor C ∘ₗ coact := by
         rw [← h, LinearMap.rTensor_comp, LinearMap.comp_assoc, ← LinearMap.comp_assoc, h₁,
           LinearMap.comp_assoc]
+      -- Coassociativity on `M`, the exchange of `f` with `Δ`, and compatibility.
       _ = _ := by
         rw [coassoc, ← LinearMap.comp_assoc, LinearMap.rTensor_comp_lTensor,
           ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
