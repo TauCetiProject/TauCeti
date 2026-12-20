@@ -207,7 +207,7 @@ theorem covariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
   calc
     _ = ∏ j : Fin s, covariantJetMatrix k s τ j j :=
       Matrix.det_of_isLowerTriangular _ (fun i j hij ↦
-        congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from hij)) τ)
+        congrFun (serreOrdinaryCoeff_eq_zero k (Fin.lt_def.mp hij)) τ)
     _ = _ := Finset.prod_congr rfl fun j _ ↦ congrFun (serreOrdinaryCoeff_self k j) τ
 
 /-- Covariant initial jets and ordinary initial jets have an invertible coordinate change. -/

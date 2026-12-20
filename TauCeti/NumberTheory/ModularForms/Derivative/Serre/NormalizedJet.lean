@@ -49,7 +49,8 @@ theorem normalizedCovariantJetMatrix_apply (k : ℤ) (s : ℕ) (τ : ℍ)
 theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
     (i j : Fin s) (h : i < j) : normalizedCovariantJetMatrix k s τ i j = 0 := by
   rw [normalizedCovariantJetMatrix_apply]
-  simp only [congrFun (serreOrdinaryCoeff_eq_zero k h) τ, Pi.zero_apply, zero_mul]
+  simp only [congrFun (serreOrdinaryCoeff_eq_zero k (Fin.lt_def.mp h)) τ,
+    Pi.zero_apply, zero_mul]
 
 /-- Every diagonal entry of the normalized coordinate change equals one. -/
 @[simp] theorem normalizedCovariantJetMatrix_apply_eq (k : ℤ) (s : ℕ) (τ : ℍ)
@@ -110,7 +111,8 @@ theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex (k : ℤ) (s : 
     ext i j
     have h := normalizedCovariantJetEquiv_apply_normalizedJet k s (F j) τ (hF j)
     rw [normalizedCovariantJetEquiv_apply] at h
-    exact (congrFun h i).symm
+    simpa only [Matrix.of_apply, Function.swap, Matrix.mul_apply', Matrix.mulVec] using
+      (congrFun h i).symm
   rw [← Matrix.det_transpose (Matrix.of fun i j : Fin s ↦ serreIter k j (F i) τ),
     hmatrix, Matrix.det_mul, normalizedCovariantJetMatrix_det, one_mul, Matrix.det_transpose]
 
