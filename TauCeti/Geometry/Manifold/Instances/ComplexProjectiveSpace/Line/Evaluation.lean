@@ -22,9 +22,12 @@ of `CPⁿ⁺¹` is a compact complex submanifold of `Gr(2, n + 2) × (CPⁿ⁺¹
 which the inclusion is an analytic embedding. For three labels, this file studies its evaluation
 `TauCeti.ComplexProjectiveSpace.pointedLineEval` at the three points, read in
 `ℙⁿ⁺¹ = ℙ ℂ (Fin (n + 2) → ℂ)` through the biholomorphism
-`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, and proves that it meets
-`H × {p} × {q}` transversally in a single point, for every manifold structure on the incidence
-correspondence whose inclusion is a smooth embedding.
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`. For every manifold structure on the
+incidence correspondence whose inclusion is a `C^r` embedding with `r ≠ 0`, it proves that the
+evaluation meets `H × {p} × {q}` transversally at the marked line, and that the intersection has
+dimension zero there when the structure has complex dimension `2 n + 3`. That the marked line is
+the only point over `H × {p} × {q}` is
+`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`, not proved here.
 
 * **The stratum of three-pointed lines is smooth.** The map
   `TauCeti.ComplexProjectiveSpace.markedLinePoint` from the space of three-pointed lines
@@ -32,8 +35,8 @@ correspondence whose inclusion is a smooth embedding.
   analytic (`TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`, stated for any extension
   of it to `ℙ²ⁿ⁺³`): near a point `[A]` the plane `range A` is the span of the columns of
   homogeneous coordinates of `[A]` normalized in an affine chart, and the three points are the
-  evaluation `TauCeti.markedLineEval`. Through the embedding, it is analytic into the incidence
-  manifold.
+  evaluation `TauCeti.markedLineEval`. Through a `C^r` embedding, the inclusion of the stratum is
+  `C^r` into the incidence manifold; the proofs use this only for the chain rule.
 * **The evaluation factors the evaluation of marked lines.** On the stratum, the evaluation of the
   incidence manifold is the evaluation of marked lines
   (`TauCeti.ComplexProjectiveSpace.pointedLineEval_markedLinePoint`). By the chain rule, the
@@ -72,7 +75,8 @@ rather than on its open stratum.
   manifold is smooth, and on the stratum it is the evaluation of marked lines.
 * `TauCeti.ComplexProjectiveSpace.range_mfderiv_pointedLineEval_sup_eq_top`,
   `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`: the evaluation meets
-  `H × {p} × {q}` transversally, in a point of dimension zero.
+  `H × {p} × {q}` transversally, and for a structure of complex dimension `2 n + 3` in a point of
+  dimension zero.
 * `exists_isSmoothEmbedding_and_range_mfderiv_pointedLineEval_sup_eq_top_and_comap_eq_bot`, in
   the namespace `TauCeti.ComplexProjectiveSpace`: the incidence correspondence has a complex
   manifold structure of dimension `2 n + 3` with analytically embedded inclusion, and for it the
@@ -303,16 +307,16 @@ theorem comap_mfderiv_pointedLineEval_eq_bot [FiniteDimensional ℂ E]
       ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
         ⊥) : Y = 0 := by
     rw [hL] at hY
-    have hY' : Y ∈ (⊥ : Submodule ℂ (Fin (2 * (n + 1) + 1) → ℂ)) := hbot ▸ hY
-    exact (Submodule.mem_bot ℂ).1 hY'
+    exact (Submodule.eq_bot_iff _).1 hbot Y
+      (Submodule.mem_comap.2 (by rwa [ContinuousLinearMap.coe_coe]))
   -- So the derivative `L` of the inclusion of the stratum is injective, hence bijective.
   have hinj : Injective L := by
     rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot, eq_bot_iff]
     intro Y hY
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hY
     refine (Submodule.mem_bot ℂ).2 (hzero Y ?_)
-    have hLY : L Y = 0 := hY
     have h0 : M (L Y) = 0 := by
-      rw [hLY]
+      rw [hY]
       exact M.map_zero
     rw [h0]
     exact Submodule.zero_mem _
