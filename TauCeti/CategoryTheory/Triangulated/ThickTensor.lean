@@ -61,8 +61,9 @@ theorem tensorLE_triangEnvelope (P₁ P₂ Q : ObjectProperty D) [Q.IsStableUnde
     [Q.IsTriangulated] [h : TensorLE P₁ P₂ Q] :
     TensorLE P₁.triangEnvelope P₂.triangEnvelope Q where
   prop_tensor X₁ X₂ h₁ h₂ := by
-    refine (tensorRight X₂).triangEnvelope_le_inverseImage (fun Y₁ hY₁ ↦ ?_) X₁ h₁
-    exact (tensorLeft Y₁).triangEnvelope_le_inverseImage
+    refine (P₁.triangEnvelope_le_iff (Q := Q.inverseImage (tensorRight X₂))).mpr
+      (fun Y₁ hY₁ ↦ ?_) X₁ h₁
+    exact (P₂.triangEnvelope_le_iff (Q := Q.inverseImage (tensorLeft Y₁))).mpr
       (fun Y₂ hY₂ ↦ h.prop_tensor _ _ hY₁ hY₂) X₂ h₂
 
 /-- **Thick tensor subcategories.** Let `P` contain the unit and be closed under tensor products.

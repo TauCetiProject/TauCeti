@@ -23,11 +23,9 @@ envelope as the image of the functor.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.triangEnvelope_bot` and
-  `CategoryTheory.ObjectProperty.IsClassicalTriangulatedGenerator.nonempty`: the triangulated
-  envelope of the empty class is empty, so a classical generator is not empty.
-* `CategoryTheory.Functor.triangEnvelope_le_inverseImage`: an exact functor carries the triangulated
-  envelope of `P` into a thick subcategory `Q` if it carries `P` into `Q`.
+* `CategoryTheory.ObjectProperty.triangEnvelope_bot`: the empty class has empty envelope.
+* `CategoryTheory.Functor.triangEnvelope_map_triangEnvelope`: taking the envelope before mapping
+  does not change the envelope of the image.
 * `CategoryTheory.Functor.triangEnvelope_essImage_eq_map`: if the target category is triangulated
   and `P` is a classical generator of `C`, then the images of the objects of `P` have the same
   triangulated envelope as the image of the functor.
@@ -52,14 +50,6 @@ objects, so it is not a triangulated subcategory. -/
 theorem triangEnvelope_bot : (⊥ : ObjectProperty C).triangEnvelope = ⊥ := by
   simp [triangEnvelope, triangEnvelopeIter]
 
-/-- A classical generator is not empty. -/
-theorem IsClassicalTriangulatedGenerator.nonempty {P : ObjectProperty C}
-    (hP : P.IsClassicalTriangulatedGenerator) : P.Nonempty := by
-  by_contra! h
-  have h0 := P.isClassicalTriangulatedGenerator_iff.mp hP
-  rw [h, triangEnvelope_bot] at h0
-  exact (congrFun h0 (0 : C)).mpr trivial
-
 end ObjectProperty
 
 namespace Functor
@@ -71,23 +61,24 @@ variable [HasZeroObject C] [HasShift C ℤ] [Preadditive C] [∀ n : ℤ, (shift
   [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] (F : C ⥤ D) [F.CommShift ℤ]
   [F.IsTriangulated]
 
-/-- An exact functor carries the triangulated envelope of `P` into a thick subcategory `Q` if it
-carries the objects of `P` into `Q`. -/
-theorem triangEnvelope_le_inverseImage {P : ObjectProperty C} {Q : ObjectProperty D}
-    [Q.IsStableUnderRetracts] [Q.IsTriangulated] (h : P ≤ Q.inverseImage F) :
-    P.triangEnvelope ≤ Q.inverseImage F :=
-  P.triangEnvelope_le_iff.mpr h
+/-- For an exact functor into a triangulated category, taking the triangulated envelope
+before applying the functor does not change the triangulated envelope of the image. -/
+theorem triangEnvelope_map_triangEnvelope [CategoryTheory.IsTriangulated D]
+    (P : ObjectProperty C) :
+    (P.triangEnvelope.map F).triangEnvelope = (P.map F).triangEnvelope := by
+  by_cases h : P.Nonempty
+  · refine le_antisymm ?_ (monotone_triangEnvelope (map_monotone P.le_triangEnvelope F))
+    rw [triangEnvelope_le_iff, map_le_iff, triangEnvelope_le_iff, ← map_le_iff]
+    exact (P.map F).le_triangEnvelope
+  · rw [P.not_nonempty_iff_eq_bot.mp h, triangEnvelope_bot]
 
 /-- If the triangulated envelope of `P` is all of `C`, then the images of the objects of `P` under
 an exact functor have the same triangulated envelope as the image of the functor. -/
 theorem triangEnvelope_essImage_eq_map [CategoryTheory.IsTriangulated D] {P : ObjectProperty C}
     (hP : P.IsClassicalTriangulatedGenerator) :
     F.essImage.triangEnvelope = (P.map F).triangEnvelope := by
-  have := hP.nonempty
-  rw [← map_top F, ← P.isClassicalTriangulatedGenerator_iff.mp hP]
-  refine le_antisymm ?_ (monotone_triangEnvelope (map_monotone P.le_triangEnvelope F))
-  rw [triangEnvelope_le_iff, map_le_iff, triangEnvelope_le_iff, ← map_le_iff]
-  exact (P.map F).le_triangEnvelope
+  rw [← map_top F, ← P.isClassicalTriangulatedGenerator_iff.mp hP,
+    F.triangEnvelope_map_triangEnvelope]
 
 end Functor
 
