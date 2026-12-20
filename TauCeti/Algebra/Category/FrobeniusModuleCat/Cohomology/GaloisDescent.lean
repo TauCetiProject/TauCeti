@@ -292,7 +292,7 @@ theorem kerExtendScalarsEquiv_apply_val_val (v : LinearMap.ker M.frobeniusSubOne
     kerEquivOfIso_apply_val, descendOfExtendScalarsIso_hom_val]
 
 /-- On invariant vectors of the form `1 ⊗ₜ m`, the inverse recovers the original vector. -/
-@[simp] theorem kerExtendScalarsEquiv_symm_apply
+@[simp] theorem kerExtendScalarsEquiv_symm_one_tmul
     (m : LinearMap.ker M.frobeniusSubOne) (hk) (hi) :
     (kerExtendScalarsEquiv G h M hτ).symm
       ⟨⟨(1 : L) ⊗ₜ[K,algebraMap K L] m.val, hk⟩, hi⟩ = m :=
@@ -323,7 +323,7 @@ theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
   rfl
 
 /-- The inverse sends the class of a base-changed vector back to its original class. -/
-@[simp] theorem cokerExtendScalarsEquiv_symm_mk [Fintype G]
+@[simp] theorem cokerExtendScalarsEquiv_symm_mk_one_tmul [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
     (m : M.carrier) (hi) :
     (cokerExtendScalarsEquiv G h M hτ).symm

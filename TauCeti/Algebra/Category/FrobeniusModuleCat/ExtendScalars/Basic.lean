@@ -93,7 +93,7 @@ Its Frobenius is `s ⊗ m ↦ σ' s ⊗ F m`
         (ModuleCat.extendScalars f).mapIso M.linearization
 
 /-- The Frobenius of the base change sends `1 ⊗ m` to `1 ⊗ F m`. -/
-theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
+private theorem extendScalarsObj_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
     (extendScalarsObj f h M).frobenius ((1 : S') ⊗ₜ[S,f] m) = (1 : S') ⊗ₜ[S,f] M.frobenius m := by
   -- The linearization sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ m`, to `1 ⊗ (1 ⊗ m)` and finally to `1 ⊗ F m`.
   -- These pure tensors use the module `S'` over itself rather than its restriction of scalars, so
@@ -116,7 +116,7 @@ private theorem extendScalarsObj_frobenius_tmul (M : FrobeniusModuleCat σ) (s :
   -- type-correct at reducible transparency and the steps are chained with `Eq.trans`, not `rw`.
   refine (congrArg _ (ModuleCat.ExtendScalars.smul_one_tmul f s m).symm).trans ?_
   refine (map_smulₛₗ _ _ _).trans ?_
-  refine (congrArg _ (extendScalars_frobenius_one_tmul f h M m)).trans ?_
+  refine (congrArg _ (extendScalarsObj_frobenius_one_tmul f h M m)).trans ?_
   exact ModuleCat.ExtendScalars.smul_one_tmul f _ _
 
 /-- **Base change of linearized Frobenius modules** along a ring morphism `f : S →+* S'` with
@@ -151,6 +151,12 @@ theorem extendScalars_obj_carrier (M : FrobeniusModuleCat σ) :
 theorem extendScalars_map_hom_f {M N : FrobeniusModuleCat σ} (φ : M ⟶ N) :
     ((extendScalars f h).map φ).hom.f = (ModuleCat.extendScalars f).map φ.hom.f :=
   homMk_hom_f _ _
+
+/-- The Frobenius of the base change sends `1 ⊗ m` to `1 ⊗ F m`. -/
+theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ) (m : M.carrier) :
+    ((extendScalars f h).obj M).frobenius ((1 : S') ⊗ₜ[S,f] m) =
+      (1 : S') ⊗ₜ[S,f] M.frobenius m :=
+  extendScalarsObj_frobenius_one_tmul f h M m
 
 /-- The Frobenius of the base change sends `s ⊗ m` to `σ' s ⊗ F m`. -/
 @[simp]
@@ -247,10 +253,10 @@ noncomputable def extendScalarsComp (h'' : (g.comp f).comp σ = σ''.comp (g.com
         refine (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M.carrier _).trans ?_
         refine Eq.trans ?_
           (congrArg _ (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M.carrier m)).symm
-        refine Eq.trans ?_ (extendScalars_frobenius_tmul g h' ((extendScalars f h).obj M) 1 _).symm
-        exact congrArg₂ (fun (a : S'') (x : ((extendScalars f h).obj M).carrier) ↦ a ⊗ₜ[S',g] x)
-          (map_one σ'').symm ((extendScalars_frobenius_tmul f h M 1 m).trans
-            (congrArg (· ⊗ₜ[S,f] M.frobenius m) (map_one σ'))).symm))
+        refine Eq.trans ?_
+          (extendScalars_frobenius_one_tmul g h' ((extendScalars f h).obj M) _).symm
+        exact congrArg (fun x : ((extendScalars f h).obj M).carrier ↦ (1 : S'') ⊗ₜ[S',g] x)
+          (extendScalars_frobenius_one_tmul f h M m).symm))
     fun φ ↦ isoMkOfFrobenius_hom_naturality _ _ _ _ _ _ <| by
       rw [Functor.comp_map, extendScalars_map_hom_f, extendScalars_map_hom_f,
         extendScalars_map_hom_f]

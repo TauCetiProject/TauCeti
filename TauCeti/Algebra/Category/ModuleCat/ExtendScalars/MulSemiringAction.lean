@@ -39,9 +39,11 @@ noncomputable def extendScalarsRep :
       ((ModuleCat.extendScalars (algebraMap K L)).obj N)) := by
   letI : SMulCommClass K G L := SMulCommClass.symm _ _ _
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
+  letI : Module K ((ModuleCat.extendScalars (algebraMap K L)).obj N) :=
+    Module.compHom _ (algebraMap K L)
+  letI := IsScalarTower.of_compHom K L ((ModuleCat.extendScalars (algebraMap K L)).obj N)
   exact (Representation.ofDistribMulAction K G (L ⊗[K] N)).transport
-    (((ModuleCat.restrictScalars (algebraMap K L)).mapIso e ≪≫
-      restrictScalarsAlgebraMapIso (R := K) (S := L) (L ⊗[K] N)).symm.toLinearEquiv)
+    (e.symm.toLinearEquiv.restrictScalars K)
 
 local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
 
@@ -50,19 +52,8 @@ theorem extendScalarsRep_apply (g : G)
     extendScalarsRep (L := L) G N g v =
       (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv
         (g • (ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom v) := by
-  let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
-  let u := (ModuleCat.restrictScalars (algebraMap K L)).mapIso e ≪≫
-    restrictScalarsAlgebraMapIso (R := K) (S := L) (L ⊗[K] N)
-  let w : ((ModuleCat.restrictScalars (algebraMap K L)).obj
-    ((ModuleCat.extendScalars (algebraMap K L)).obj N)) := v
-  refine (Representation.transport_apply (Representation.ofDistribMulAction K G (L ⊗[K] N))
-    u.symm.toLinearEquiv g w).trans ?_
-  rw [Representation.ofDistribMulAction_apply_apply, Iso.toLinearEquiv_symm,
-    Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply]
-  simp only [u, Iso.symm_hom, Iso.symm_inv, Iso.trans_hom, Iso.trans_inv]
-  -- Restriction changes the scalar action and leaves the underlying functions unchanged.
-  erw [ModuleCat.comp_apply, ModuleCat.comp_apply, restrictScalarsAlgebraMapIso_inv_apply,
-    restrictScalarsAlgebraMapIso_hom_apply]
+  unfold extendScalarsRep
+  erw [Representation.transport_apply, Representation.ofDistribMulAction_apply_apply]
   rfl
 
 theorem extendScalarsRep_map_smul (g : G) (a : L)
@@ -72,6 +63,7 @@ theorem extendScalarsRep_map_smul (g : G) (a : L)
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
   rw [extendScalarsRep_apply, extendScalarsRep_apply, e.hom.hom.map_smul a v,
     smul_distrib_smul, e.inv.hom.map_smul (g • a)]
+  -- The restricted module and its underlying L-module have the same elements.
   rfl
 
 @[simp] theorem extendScalarsRep_tmul (g : G) (a : L) (m : N) :
