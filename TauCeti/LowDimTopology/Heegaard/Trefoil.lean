@@ -31,9 +31,10 @@ Orient `β` along `x₀ → x₁ → x₂ → x₀`. It crosses `α` upwards at 
 `x₂`, so `α · β = 1` and `(α, β)` is a genus-one Heegaard diagram of `S³`. The complement of
 `α ∪ β` consists of the two bigons and a disk `R` with eight corners. Placing `w` in `B_w` and `z`
 in `B_z` gives a doubly pointed diagram of a `(1, 1)`-knot, which is a trefoil. The
-identification of the knot, like that of the region labels below with the complementary regions
-of the curves, is geometric and is not formalized here; the computations below concern the
-recorded incidence data.
+identification of the knot is geometric and is not formalized here; the computations below concern
+the recorded incidence data. The identification of the region labels below with the complementary
+regions of the curves, for the drawing of the diagram on `ℝ²/ℤ²`, is in
+`TauCeti.LowDimTopology.Heegaard.Trefoil.Torus.Region`.
 
 `TauCeti.HeegaardRegionSystem.trefoil b` records this incidence data, with the points indexed by
 `Fin 3`, the regions `R`, `B_w`, `B_z` by `0, 1, 2 : Fin 3`, and a basepoint `t` in the region
