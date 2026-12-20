@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
 import Mathlib.GroupTheory.Coset.Basic
@@ -26,6 +27,8 @@ second, an isomorphism when the kernels are equal (from the codomain of the firs
 surjective).
 For a commutative source group, if the integer power map is bijective on the kernel, an element
 with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a preimage.
+
+The kernel of an equivariant group homomorphism has twisted conjugation endomorphisms.
 
 ## Main results
 
@@ -71,6 +74,24 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 -/
 
 public section
+
+namespace MonoidHom
+
+variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H']
+  {α : Γ →* MulAut H} {α' : Γ →* MulAut H'} (f : H →* H')
+
+/-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
+def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
+  ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
+    simp [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property]
+
+/-- The ambient value of the twisted kernel endomorphism. -/
+@[simp]
+theorem coe_kerConj_apply (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H)
+    (x : f.ker) : (MonoidHom.kerConj f hf γ h x : H) = h * α γ x * h⁻¹ := by
+  simp [kerConj]
+
+end MonoidHom
 
 namespace MonoidHom
 

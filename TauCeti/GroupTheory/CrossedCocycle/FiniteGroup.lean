@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.CrossedCocycle.Averaging
 
 /-!
@@ -29,8 +30,8 @@ is invertible. The proofs take the product over the group and then a root of ord
 
 For Langlands parameters, `Γ` is a finite quotient of wild inertia, which is a `p`-group, and `f` is
 the reduction of the points of the dual group modulo an ideal of square zero in an algebra in which
-`p` is invertible. The two results are the reason why wild parameters have no nontrivial
-deformations.
+`p` is invertible. These results show that square-zero lifts exist and are unique up to gauge by an
+element of the reduction kernel.
 
 ## Main results
 
@@ -54,15 +55,6 @@ namespace TauCeti.CrossedCocycle
 variable {Γ H H' : Type*} [Group Γ] [Group H] [Group H'] {α : Γ →* MulAut H} {α' : Γ →* MulAut H'}
   {f : H →* H'}
 
-/-- The endomorphism `x ↦ h * α γ x * h⁻¹` of the kernel of an equivariant homomorphism. -/
-private def kerConj (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H) : f.ker →* f.ker :=
-  ((MulAut.conj h * α γ).toMonoidHom.domRestrict f.ker).codRestrict f.ker fun x ↦ by
-    simp [MonoidHom.mem_ker, hf, MonoidHom.mem_ker.mp x.property]
-
-private theorem coe_kerConj_apply (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (γ : Γ) (h : H)
-    (x : f.ker) : (kerConj hf γ h x : H) = h * α γ x * h⁻¹ :=
-  rfl
-
 variable [Finite Γ] [IsMulCommutative f.ker]
 
 /-- **Rigidity of crossed cocycles of a finite group.** Assume that the kernel of the equivariant
@@ -73,11 +65,14 @@ theorem exists_mem_ker_smul_eq_of_map_eq (hf : ∀ γ x, f (α γ x) = α' γ (f
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) {c c' : CrossedCocycle α}
     (h : c.map f hf = c'.map f hf) : ∃ k ∈ f.ker, k • c = c' := by
   have hc (γ : Γ) : f (c γ) = f (c' γ) := by simpa using congr($h γ)
-  obtain ⟨m, hm⟩ := exists_mul_inv_eq_of_bijective_pow_card hK (fun γ ↦ kerConj hf γ (c γ))
+  obtain ⟨m, hm⟩ := exists_mul_inv_eq_of_bijective_pow_card hK
+    (fun γ ↦ MonoidHom.kerConj f hf γ (c γ))
     (fun γ ↦ ⟨c' γ * (c γ)⁻¹, by simp [MonoidHom.mem_ker, hc]⟩)
-    fun γ δ ↦ Subtype.ext (by simp [coe_kerConj_apply, apply_mul, mul_assoc])
+    fun γ δ ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, apply_mul, mul_assoc])
   refine ⟨m, m.property, ext fun γ ↦ ?_⟩
-  have h' : (m : H) * (c γ * α γ m * (c γ)⁻¹)⁻¹ = c' γ * (c γ)⁻¹ := congrArg Subtype.val (hm γ)
+  have h' : (m : H) * (c γ * α γ m * (c γ)⁻¹)⁻¹ = c' γ * (c γ)⁻¹ := by
+    simpa only [Subgroup.coe_mul, Subgroup.coe_inv, MonoidHom.coe_kerConj_apply] using
+      congrArg Subtype.val (hm γ)
   rw [smul_apply, ← mul_left_inj (c γ)⁻¹, ← h']
   simp [mul_assoc]
 
@@ -89,13 +84,14 @@ theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x
     (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (hsurj : Function.Surjective f)
     (c : CrossedCocycle α') : ∃ c' : CrossedCocycle α, c'.map f hf = c := by
   choose s hs using fun γ ↦ hsurj (c γ)
-  obtain ⟨t, ht⟩ := exists_mul_mul_eq_of_bijective_pow_card hK (fun γ ↦ kerConj hf γ (s γ))
+  obtain ⟨t, ht⟩ := exists_mul_mul_eq_of_bijective_pow_card hK
+    (fun γ ↦ MonoidHom.kerConj f hf γ (s γ))
     (fun γ δ ↦ ⟨s γ * α γ (s δ) * (s (γ * δ))⁻¹, by
       simp [MonoidHom.mem_ker, hf, hs, c.apply_mul]⟩)
-    fun γ δ ε ↦ Subtype.ext (by simp [coe_kerConj_apply, mul_assoc])
+    fun γ δ ε ↦ Subtype.ext (by simp [MonoidHom.coe_kerConj_apply, mul_assoc])
   refine ⟨{ toFun γ := t γ * s γ, map_mul' γ δ := ?_ }, ext fun γ ↦ ?_⟩
   · rw [← ht γ δ]
-    simp [coe_kerConj_apply, mul_assoc]
+    simp [MonoidHom.coe_kerConj_apply, mul_assoc]
   · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
 
 /-- Assume that the equivariant homomorphism `f` is surjective, that its kernel is commutative and
