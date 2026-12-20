@@ -259,6 +259,12 @@ theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative 
   simpa only [laurentSupDegree, TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
     ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
 
+/-- A nonzero operator with no terms below `d` has least exponent at least `d`. -/
+theorem le_laurentInfDegree_of_forall_lt_coeff_eq_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    (hP : P ≠ 0) {d : ℤ} (h : ∀ i, i < d → P.coeff (ofAdd i) = 0) : d ≤ P.laurentInfDegree := by
+  by_contra! hlt
+  exact coeff_laurentInfDegree_ne_zero hP (h _ hlt)
+
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
 theorem laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
