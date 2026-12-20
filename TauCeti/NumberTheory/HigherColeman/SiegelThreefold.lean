@@ -12,8 +12,11 @@ public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.GroupTheory.Coxeter.Dihedral
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
+import TauCeti.NumberTheory.HigherColeman.BundleWeight
 
 /-!
 # The four weights of the Siegel threefold
@@ -81,7 +84,9 @@ central one.
 
 * `TauCeti.SiegelThreefold.twoWeylVector_integralBase`, `TauCeti.SiegelThreefold.weylVector_base`
   and `TauCeti.SiegelThreefold.twoParabolicWeylVector_base`: `2ρ`, `ρ` and `2ρ_nc`.
-* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_iff`: dominance is `0 ≥ u₁ ≥ u₂`.
+* `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_iff`: dominance is `0 ≥ u₁ ≥ u₂`, and
+  `TauCeti.SiegelThreefold.tmul_mem_dominantChamber_flip_iff`: for a coweight `(e, s)` it is
+  `s ≥ 2e₁ ≥ 2e₂`.
 * `TauCeti.SiegelThreefold.isMinimalCosetRep_inv_iff` and
   `TauCeti.SiegelThreefold.length_kostantRep`: the minimal representatives of `W_M \ W` are the
   four Kostant representatives, of lengths `0, 1, 2, 3`.
@@ -274,6 +279,28 @@ theorem tmul_mem_dominantChamber_iff {a : ℚ} (ha : 0 < a) (wt : Weight 2) :
   (tmul_mem_dominantChamber_baseChange_iff _ integralBase ha _).trans
     (toGspCharacterLattice_mem_dominantChamber_integralBase_iff wt)
 
+/-- **The pairing in coordinates**: the pairing of the weight `a ⊗ (u, m)` with the coweight
+`b ⊗ (e, s)` is `ab (u₁e₁ + u₂e₂ + ms)`. -/
+theorem toLinearMap_tmul_tmul (a b : ℚ) (x : (ULift.{0} (Fin 2) →₀ ℤ) × ℤ)
+    (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    rootPairing.toLinearMap (a ⊗ₜ[ℤ] x) (b ⊗ₜ[ℤ] t) =
+      a * b * (x.1 ⟨0⟩ * t.1 ⟨0⟩ + x.1 ⟨1⟩ * t.1 ⟨1⟩ + x.2 * t.2 : ℤ) := by
+  rw [baseChange_toLinearMap, LinearMap.baseChangePairing_tmul_tmul, gspRootDatum_toLinearMap_apply,
+    SplitTorus.dotPairing_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _,
+    ← Equiv.ulift.symm.sum_comp, Fin.sum_univ_two]
+  simp
+
+/-- **Dominance of coweights for `TauCeti.SiegelThreefold.base`**: for `a > 0`, the coweight
+`a ⊗ (e, s)` is dominant exactly when `e₂ ≤ e₁` and `2e₁ ≤ s`. -/
+theorem tmul_mem_dominantChamber_flip_iff {a : ℚ} (ha : 0 < a) (t : (ULift.{0} (Fin 2) → ℤ) × ℤ) :
+    a ⊗ₜ[ℤ] t ∈ dominantChamber rootPairing.flip base.flip ↔
+      t.1 ⟨1⟩ ≤ t.1 ⟨0⟩ ∧ 2 * t.1 ⟨0⟩ ≤ t.2 := by
+  simp only [mem_dominantChamber, Base.flip_support, mem_base_support, forall_eq_or_imp, forall_eq,
+    coroot', flip_toLinearMap, flip_coroot, LinearMap.flip_apply, baseChange_root,
+    toLinearMap_tmul_tmul, gspRootDatum_root_difference, gspRootDatum_root_negativeLong, one_mul,
+    mul_nonneg_iff_of_pos_left ha, Int.cast_nonneg_iff]
+  simp
+
 /-! ### The simple reflections -/
 
 /-- The simple reflection `s₀` in the root `e₁ - e₂`. On the coordinates `(u₁, u₂; k)` of Boxer
@@ -377,6 +404,7 @@ theorem eq_one_or_eq_shortReflection_of_mem_parabolic {v : rootPairing.weylGroup
     weylCoxeterSystem_simple_difference] at hv
 
 /-- `s₀` lies in the Weyl group of the Siegel Levi. -/
+@[simp]
 theorem shortReflection_mem_parabolic :
     shortReflection ∈ (weylCoxeterSystem rootPairing base).parabolic leviSet := by
   rw [← weylCoxeterSystem_simple_difference ((mem_base_support _).2 (Or.inl rfl))]
@@ -462,18 +490,12 @@ private theorem pair_shortIndex_longIndex :
     longIndex, Subtype.mk.injEq]
   exact (mem_base_support p).1 hp
 
-private theorem cartanMatrix_base (i j : base.support) :
-    base.cartanMatrix i j = (gspRootDatum.{0} 2).pairing i j := by
-  have h := Base.algebraMap_cartanMatrixIn_apply ℤ base i j
-  rw [baseChange_pairing] at h
-  exact FaithfulSMul.algebraMap_injective ℤ ℚ h
-
 /-- The Cartan integers of the two simple roots are `-1` and `-2`, so `s₀ s₁` has Coxeter order
 `4`: the Weyl group is dihedral of order `8`. -/
 private theorem coxeterMatrixOfBase_shortIndex_longIndex :
     coxeterMatrixOfBase rootPairing base shortIndex longIndex = 4 := by
-  rw [coxeterMatrixOfBase_apply, cartanMatrix_base, cartanMatrix_base, shortIndex, longIndex,
-    ← root_coroot_eq_pairing, ← root_coroot_eq_pairing]
+  simp only [coxeterMatrixOfBase_apply, Base.cartanMatrix, Base.cartanMatrixIn_def,
+    baseChange_pairingIn, pairingIn_eq_pairing, shortIndex, longIndex, ← root_coroot_eq_pairing]
   simp [Symplectic.diagonalRootDatum_coroot_negativeLong,
     Symplectic.diagonalRootDatum_coroot_difference, SplitTorus.dotPairing_apply,
     Finsupp.sum_fintype, Pi.single_apply, Finsupp.single_apply]
@@ -490,6 +512,7 @@ private theorem inv_kostantRep (r : Fin 4) :
 
 /-- Kostant's representatives are minimal representatives of the cosets `W_M w`: `w⁻¹` has no
 descent in the Siegel Levi. -/
+@[simp↓]
 theorem isMinimalCosetRep_kostantRep_inv (r : Fin 4) :
     (weylCoxeterSystem rootPairing base).IsMinimalCosetRep leviSet (kostantRep r)⁻¹ := by
   set cs := weylCoxeterSystem rootPairing base
@@ -665,18 +688,13 @@ theorem stratumBundleWeight_kostantRep_zero_eq_kostantRep_one_iff (ν : Weight 2
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ν) =
       stratumBundleWeight rootPairing base shortReflection (kostantRep 1)
         ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ν) ↔ ν.2 0 = 1 := by
-  rw [stratumBundleWeight_kostantRep, stratumBundleWeight_kostantRep]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h' := congrArg (fun x ↦ x.2 1)
-      ((toGspCharacterLattice 2).injective ((gspRootDatum.{0} 2).tensorProduct_mk_injective ℚ h))
-    simp only [bundleWeight_zero, bundleWeight_one, Matrix.cons_val_one, Matrix.cons_val_zero] at h'
-    omega
-  · congr 2
-    ext i
-    · simp
-      omega
-    · fin_cases i <;> simp
-      omega
+  -- `κ₀(ν) = κ₁(ν)` says that `s₁` fixes `ν` for the dot action.
+  have h : (kostantRep 0)⁻¹ * kostantRep 1 = weylGroup.ofIdx rootPairing (.negativeLong 0) := by
+    simp [longReflection_def]
+  rw [stratumBundleWeight_eq_stratumBundleWeight_iff, h,
+    dotAction_ofIdx_eq_self_iff rootPairing base ((mem_base_support _).2 (Or.inr rfl)),
+    baseChange_coroot'_tmul, coroot'_negativeLong_toGspCharacterLattice]
+  simp
 
 /-- **The weights on the wall**: the torus weight `ν = (m, (1, 1 - k))` gives the same weight
 `κ₀(ν) = κ₁(ν) = (-m - 3, (k + 2, 2))` on the first two strata. -/

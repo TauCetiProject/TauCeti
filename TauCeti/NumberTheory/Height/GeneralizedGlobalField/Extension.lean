@@ -9,6 +9,7 @@ public import TauCeti.Analysis.AbsoluteValue.Extension
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Archimedean
 public import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
@@ -333,6 +334,20 @@ theorem archAbsVal_extendAbsValues :
 theorem nonarchAbsVal_extendAbsValues :
     (extendAbsValues K L).nonarchAbsVal = Set.range (extendNonarch (K := K) (L := L)) :=
   (rfl)
+
+/-- Group a finitely supported product over the extended nonarchimedean places by
+the place of `K` below each one. -/
+theorem finprod_nonarchAbsVal_extendAbsValues {M : Type*} [CommMonoid M]
+    (f : AbsoluteValue L ℝ → M)
+    (hf : (fun w : (extendAbsValues K L).nonarchAbsVal ↦ f w.val).HasFiniteMulSupport) :
+    (∏ᶠ w : (extendAbsValues K L).nonarchAbsVal, f w.val) =
+      ∏ᶠ v : (nonarchAbsVal : Set (AbsoluteValue K ℝ)),
+        ∏ᶠ P : MaximalSpectrum (v.val.Completion ⊗[K] L), f (extendNonarch ⟨v, P⟩) := by
+  rw [nonarchAbsVal_extendAbsValues] at hf ⊢
+  let e := Equiv.ofInjective _ (extendNonarch_injective (K := K) L)
+  rw [← finprod_comp_equiv e]
+  have hs := hf.comp_of_injective e.injective
+  exact TauCeti.finprod_sigma _ hs
 
 /-- The total weight of the extended family is `[L : K]` times the total weight of `K`: the
 archimedean places of `L` above each archimedean member of `K` have local degrees adding up to

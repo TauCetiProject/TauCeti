@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Group.Conj
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.Data.Finsupp.Weight
-import TauCeti.LinearAlgebra.Matrix.RationalCanonicalFormFinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.TriangularFinTwo
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -132,29 +132,19 @@ private theorem trace_linearSubstRep_eq_dickson_eval_field {K : Type u} [Field K
       fin_cases i <;> fin_cases j <;> simp [Matrix.scalar]
     rw [hmat, trace_linearSubstRep_upperTriangular]
     simp [Matrix.det_fin_two_of, Matrix.trace_fin_two_of]
-  · let t := A.trace
-    let d := A.det
-    obtain ⟨a, ha⟩ := IsAlgClosed.exists_root A.charpoly (by simp)
-    have hroot : a ^ 2 - t * a + d = 0 := by
-      simpa [Matrix.charpoly_fin_two, Polynomial.IsRoot, t, d,
-        Matrix.trace_fin_two, Matrix.det_fin_two] using ha
-    have had : a * (t - a) = d := by linear_combination -hroot
-    let B : Matrix (Fin 2) (Fin 2) L := !![a, 1; 0, t - a]
-    have hB : B ∉ Set.range (Matrix.scalar (Fin 2)) := by
-      rw [mem_range_scalar_fin_two_iff]
-      simp [B]
-    have ht : A.trace = B.trace := by simp [B, Matrix.trace_fin_two_of, t]
-    have hd : A.det = B.det := by simp [B, Matrix.det_fin_two_of, had, d]
-    obtain ⟨P, hP, hAP⟩ := exists_det_ne_zero_mul_eq_mul_companionFinTwo hA
-    obtain ⟨Q, hQ, hBQ⟩ := exists_det_ne_zero_mul_eq_mul_companionFinTwo hB
-    have hAC : IsConj (companionFinTwo A.trace A.det) A :=
-      ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero P hP, hAP.symm⟩
-    have hBC : IsConj (companionFinTwo A.trace A.det) B := by
-      rw [ht, hd]
-      exact ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero Q hQ, hBQ.symm⟩
-    rw [trace_linearSubstRep_eq_of_isConj w (hAC.symm.trans hBC)]
-    simpa only [B, add_sub_cancel, had, t, d] using
-      trace_linearSubstRep_upperTriangular w a 1 (t - a)
+  · obtain ⟨a, ha⟩ := IsAlgClosed.exists_root A.charpoly (by simp)
+    have had : a * (A.trace - a) = A.det := by
+      have hroot : a ^ 2 - A.trace * a + A.det = 0 := by
+        simpa [Matrix.charpoly_fin_two, Polynomial.IsRoot] using ha
+      linear_combination -hroot
+    obtain ⟨g, hg⟩ := exists_mul_eq_mul_upperTriangular_fin_two_of_notMem_range_scalar (R := L) hA
+      (u := a) (by rw [Polynomial.coe_aeval_eq_eval]; exact Polynomial.IsRoot.def.1 ha)
+    have hconj : IsConj !![a, 1; 0, A.trace - a] A := ⟨g, by
+      simpa only [SemiconjBy, Algebra.algebraMap_self, RingHom.coe_id, id_eq,
+        Matrix.map_id] using hg.symm⟩
+    rw [← trace_linearSubstRep_eq_of_isConj w hconj]
+    simpa only [add_sub_cancel, had] using
+      trace_linearSubstRep_upperTriangular w a 1 (A.trace - a)
 
 /-- Over any commutative ring, substitution by a two-by-two matrix on binary forms has
 Dickson trace. No invertibility or splitting assumption is needed. -/

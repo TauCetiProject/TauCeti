@@ -75,6 +75,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.abs_im_inner_le_norm` and `TauCeti.abs_im_inner_eq_norm_iff`: imaginary-part
   Cauchy–Schwarz inequality `|Im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖` and its imaginary-proportionality equality
   criterion.
+* `TauCeti.im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq`: squared imaginary and real parts
+  of `⟪u, v⟫_ℂ` bounded by the squared product of the norms.
 -/
 
 public section
@@ -390,6 +392,17 @@ theorem abs_im_inner_eq_norm_iff {E : Type*} [NormedAddCommGroup E] [InnerProduc
         _ = ‖(Complex.I * (μ : ℂ)) • v‖ * ‖v‖ := by
             simp [norm_smul, abs_mul]
             ring
+
+/-- The squared imaginary and real parts of a complex inner product are bounded by the squared
+product of the norms: `im² + re² ≤ (‖u‖ * ‖v‖)²`. -/
+theorem im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℂ E] (u v : E) :
+    (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 := by
+  have hnorm : ‖⟪u, v⟫_ℂ‖ ^ 2 = (⟪u, v⟫_ℂ).im ^ 2 + (⟪u, v⟫_ℂ).re ^ 2 := by
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    ring
+  rw [← hnorm]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm u v) 2
 
 end ImInner
 

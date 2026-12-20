@@ -123,12 +123,7 @@ instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
 private theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
   rw [mem_weightPiece]
-  have he :
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b))
-        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i))) = MvPolynomial.X ⟨n, i⟩ := by
-    simpa only [Finsupp.coe_basis] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨n, i⟩
-  rw [he]
+  rw [equivMvPolynomial_ι_single_basis]
   exact MvPolynomial.isWeightedHomogeneous_X (R := R) (fun p : Σ _ : ℕ, ι => p.1 + 1) ⟨n, i⟩
 
 /-- With finitely many basis vectors, each creation-weight piece is finitely generated. -/
