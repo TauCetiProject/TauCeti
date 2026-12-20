@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Inequalities.Hardy.Integral
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # The longitudinal amplitude at a degenerate end
@@ -85,10 +87,6 @@ namespace TauCeti
 
 /-! ### Pointwise bounds on the tail -/
 
-/-- `σ^{1/2} ‖v‖ = ‖v‖^{1/2}` for `σ = ‖v‖⁻¹`. -/
-private theorem sqrt_inv_mul_self (x : ℝ) : √x⁻¹ * x = √x := by
-  rw [Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
-
 /-- The decay bound `s ‖v s‖^{1/2} ≤ K` makes `K` nonnegative. -/
 private theorem nonneg_of_forall_mul_sqrt_le (hb : 0 < b)
     (hK : ∀ s ∈ Ioi b, s * √‖v s‖ ≤ K) : 0 ≤ K :=
@@ -102,47 +100,9 @@ private theorem sqrt_norm_le (hb : 0 < b) (hK : ∀ s ∈ Ioi b, s * √‖v s�
   rw [← div_eq_mul_inv, le_div_iff₀ hs₀, mul_comm]
   exact hK s hs
 
-/-- `‖s⁻¹ r‖ = s⁻¹ ‖r‖` for `s > 0`. -/
-private theorem norm_inv_mul (hs : 0 < s) (r : ℝ) : ‖s⁻¹ * r‖ = s⁻¹ * ‖r‖ := by
-  rw [norm_mul, norm_inv, Real.norm_of_nonneg hs.le]
-
-/-- A function differentiable at every point of the tail is continuous on it. -/
-private theorem continuousOn_Ioi_of_differentiableAt {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ → F} (hf : ∀ s ∈ Ioi b, DifferentiableAt ℝ f s) :
-    ContinuousOn f (Ioi b) :=
-  continuousOn_of_forall_continuousAt fun s hs ↦ (hf s hs).continuousAt
-
-/-- `‖v‖⁻¹` is continuous on a tail where `v` is continuous and does not vanish. -/
-private theorem continuousOn_inv_norm (hv : ContinuousOn v (Ioi b))
-    (hne : ∀ s ∈ Ioi b, v s ≠ 0) : ContinuousOn (fun s ↦ ‖v s‖⁻¹) (Ioi b) :=
-  hv.norm.inv₀ fun s hs ↦ norm_ne_zero_iff.2 (hne s hs)
-
-/-- `σ = ‖v‖⁻¹` is continuous on the tail. -/
-private theorem continuousOn_tailWeight (hab : a + 1 ≤ b) (hv : ContinuousOn v (Ioi b))
-    (hne : ∀ s ∈ Ioi b, v s ≠ 0) : ContinuousOn (tailWeight v c a) (Ioi b) :=
-  (continuousOn_inv_norm hv hne).congr fun s (hs : b < s) ↦
-    tailWeight_of_add_one_le (hab.trans hs.le)
-
-/-- `σ^{1/2} = ‖v‖^{-1/2}` is continuous on the tail. -/
-private theorem continuousOn_sqrt_tailWeight (hab : a + 1 ≤ b) (hv : ContinuousOn v (Ioi b))
-    (hne : ∀ s ∈ Ioi b, v s ≠ 0) : ContinuousOn (fun s ↦ √(tailWeight v c a s)) (Ioi b) :=
-  (continuousOn_tailWeight hab hv hne).sqrt
-
 section NormedSpace
 
 variable [NormedSpace ℝ E]
-
-/-- `‖σ^{1/2} r x‖ = ‖r‖ ‖x‖^{1/2}` for `σ = ‖x‖⁻¹`. -/
-private theorem norm_sqrt_inv_norm_smul_smul (x : E) (r : ℝ) :
-    ‖√‖x‖⁻¹ • (r • x)‖ = ‖r‖ * √‖x‖ := by
-  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm,
-    sqrt_inv_mul_self]
-
-/-- `‖σ r x‖ = ‖r‖` for `σ = ‖x‖⁻¹` and `x ≠ 0`. -/
-private theorem norm_inv_norm_smul_smul {x : E} (hx : x ≠ 0) (r : ℝ) :
-    ‖‖x‖⁻¹ • (r • x)‖ = ‖r‖ := by
-  rw [norm_smul, norm_smul, norm_inv, norm_norm, mul_left_comm,
-    inv_mul_cancel₀ (norm_ne_zero_iff.2 hx), mul_one]
 
 /-- The relative velocity bound `s ‖v' s‖ ≤ K ‖v s‖` reads `‖v'‖ ≤ K s⁻¹ ‖v‖` on the tail. -/
 private theorem norm_deriv_le (hb : 0 < b) (hK' : ∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K * ‖v s‖)
@@ -159,7 +119,8 @@ private theorem norm_deriv_mul_sqrt_inv_le (hb : 0 < b) (hK : ∀ s ∈ Ioi b, s
   have hinv : s⁻¹ ≤ b⁻¹ := inv_anti₀ hb hs.out.le
   calc ‖deriv v s‖ * √‖v s‖⁻¹ ≤ K * s⁻¹ * ‖v s‖ * √‖v s‖⁻¹ := by
         gcongr; exact norm_deriv_le hb hK' hs
-    _ = K * s⁻¹ * √‖v s‖ := by rw [mul_assoc, mul_comm ‖v s‖, sqrt_inv_mul_self _]
+    _ = K * s⁻¹ * √‖v s‖ := by
+        rw [mul_assoc, mul_comm ‖v s‖, Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
     _ ≤ K * s⁻¹ * (K * s⁻¹) := by gcongr; exact sqrt_norm_le hb hK hs
     _ ≤ K * b⁻¹ * (K * s⁻¹) := by gcongr
     _ = K ^ 2 / b * s⁻¹ := by ring
@@ -169,7 +130,8 @@ private theorem norm_sqrt_inv_norm_smul_smul_deriv_le (hb : 0 < b)
     (hK : ∀ s ∈ Ioi b, s * √‖v s‖ ≤ K) (hK' : ∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K * ‖v s‖)
     (hs : s ∈ Ioi b) :
     ‖√‖v s‖⁻¹ • (α s • deriv v s)‖ ≤ K ^ 2 / b * ‖s⁻¹ * α s‖ := by
-  simp only [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), norm_inv_mul (hb.trans hs)]
+  simp only [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), norm_mul, norm_inv,
+    Real.norm_of_nonneg (hb.trans hs).le]
   calc √‖v s‖⁻¹ * (‖α s‖ * ‖deriv v s‖) = ‖α s‖ * (‖deriv v s‖ * √‖v s‖⁻¹) := by ring
     _ ≤ ‖α s‖ * (K ^ 2 / b * s⁻¹) :=
         mul_le_mul_of_nonneg_left (norm_deriv_mul_sqrt_inv_le hb hK hK' hs) (norm_nonneg _)
@@ -203,8 +165,8 @@ theorem eLpNorm_sqrt_tailWeight_smul_smul_le (hab : a + 1 ≤ b) (hb : 0 < b)
       (hα.smul (hv.aestronglyMeasurable measurableSet_Ioi)))
     (ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : b < s) ↦ ?_) q
   simp only [Pi.smul_apply']
-  rw [tailWeight_of_add_one_le (hab.trans hs.le), norm_sqrt_inv_norm_smul_smul,
-    norm_inv_mul (hb.trans hs)]
+  rw [tailWeight_of_add_one_le (hab.trans hs.le), norm_sqrt_inv_norm_smul_smul, norm_mul,
+    norm_inv, Real.norm_of_nonneg (hb.trans hs).le]
   calc ‖α s‖ * √‖v s‖ ≤ ‖α s‖ * (K * s⁻¹) := by gcongr; exact sqrt_norm_le hb hK hs
     _ = K * (s⁻¹ * ‖α s‖) := by ring
 
@@ -246,12 +208,6 @@ private theorem norm_deriv_sqrt_inv_norm_smul_smul_le (hb : 0 < b)
       ≤ ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ * (|α s| * ‖v s‖) := by gcongr
     _ = √‖v s‖⁻¹ * (|α s| * ‖deriv v s‖) := by field_simp
 
-/-- A multiple of `x` is fixed by the projection onto `ℝ ∙ x`. -/
-private theorem starProjection_span_singleton_smul_self (x : E) (r : ℝ) :
-    (ℝ ∙ x).starProjection (r • x) = r • x :=
-  Submodule.starProjection_eq_self_iff.2
-    (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-
 /-! ### The `L_u` norm of a longitudinal section -/
 
 /-- **The longitudinal `L_u` term of a longitudinal section.** On a tail where `v` is continuous
@@ -261,53 +217,56 @@ theorem eLpNorm_tailWeight_smul_starProjection_smul (hab : a + 1 ≤ b)
     (hg : AEStronglyMeasurable g (volume.restrict (Ioi b))) :
     eLpNorm (fun s ↦ tailWeight v c a s • (ℝ ∙ v s).starProjection (g s • v s)) q
         (volume.restrict (Ioi b)) = eLpNorm g q (volume.restrict (Ioi b)) := by
-  simp_rw [starProjection_span_singleton_smul_self]
+  simp only [map_smul, starProjection_singleton_self]
   refine eLpNorm_congr_norm_ae
     (((continuousOn_tailWeight hab hv hne).aestronglyMeasurable measurableSet_Ioi).smul
       (hg.smul (hv.aestronglyMeasurable measurableSet_Ioi))) hg
     (ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : b < s) ↦ ?_)
-  rw [tailWeight_of_add_one_le (hab.trans hs.le), norm_inv_norm_smul_smul (hne s hs)]
+  rw [tailWeight_of_add_one_le (hab.trans hs.le),
+    norm_inv_norm_smul_smul (norm_ne_zero_iff.2 (hne s hs))]
 
 /-! ### The `W_u` norm of a longitudinal section -/
 
 /-- **The longitudinal `W_u` term of a longitudinal section.** On a tail `(b, ∞)` with
 `a + 1 ≤ b`, `0 < b` and the relative velocity bound `s ‖v' s‖ ≤ K ‖v s‖`, the term
 `σ ∇_s (Π_L (α v)) = σ (α' v + α v')` of the norm of `W_u` is bounded by
-`‖α'‖_{L^q} + K ‖s⁻¹ α‖_{L^q}` for `q ≥ 1`. -/
+`‖α'‖_{L^q} + K ‖s⁻¹ α‖_{L^q}` for `q ≥ 1`, for an amplitude `α` differentiable almost
+everywhere on the tail. -/
 theorem eLpNorm_tailWeight_smul_deriv_starProjection_smul_le [CompleteSpace E] (hq : 1 ≤ q)
-    (hab : a + 1 ≤ b) (hb : 0 < b) (hv : ∀ s ∈ Ioi b, DifferentiableAt ℝ v s)
+    (hab : a + 1 ≤ b) (hb : 0 < b) (hv : DifferentiableOn ℝ v (Ioi b))
     (hne : ∀ s ∈ Ioi b, v s ≠ 0) (hK' : ∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K * ‖v s‖)
-    (hα : ∀ s ∈ Ioi b, DifferentiableAt ℝ α s) :
+    (hαm : AEStronglyMeasurable α (volume.restrict (Ioi b)))
+    (hα : ∀ᵐ s ∂(volume.restrict (Ioi b)), DifferentiableAt ℝ α s) :
     eLpNorm (fun s ↦ tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (α s • v s)) s)
         q (volume.restrict (Ioi b)) ≤
       eLpNorm (deriv α) q (volume.restrict (Ioi b)) +
         ENNReal.ofReal K * eLpNorm (fun s ↦ s⁻¹ * α s) q (volume.restrict (Ioi b)) := by
-  have hvc := continuousOn_Ioi_of_differentiableAt hv
+  have hvc := hv.continuousOn
   have hσ : AEStronglyMeasurable (fun s ↦ ‖v s‖⁻¹) (volume.restrict (Ioi b)) :=
-    (continuousOn_inv_norm hvc hne).aestronglyMeasurable measurableSet_Ioi
-  -- On the tail, `σ (α v)' = σ α' v + σ α v'`.
+    (hvc.norm.inv₀ fun s hs ↦ norm_ne_zero_iff.2 (hne s hs)).aestronglyMeasurable
+      measurableSet_Ioi
+  -- Almost everywhere on the tail, `σ (α v)' = σ α' v + σ α v'`.
   have hsplit : (fun s ↦ tailWeight v c a s • deriv (fun s ↦ α s • v s) s) =ᵐ[volume.restrict
-      (Ioi b)] (fun s ↦ ‖v s‖⁻¹ • (deriv α s • v s)) + fun s ↦ ‖v s‖⁻¹ • (α s • deriv v s) :=
-    ae_restrict_of_forall_mem measurableSet_Ioi fun s (hs : b < s) ↦ by
-      have h : HasDerivAt (fun s ↦ α s • v s) (α s • deriv v s + deriv α s • v s) s :=
-        (hα s hs).hasDerivAt.smul (hv s hs).hasDerivAt
-      dsimp only [Pi.add_apply]
-      rw [← smul_add, tailWeight_of_add_one_le (hab.trans hs.le), h.deriv, add_comm]
-  simp_rw [starProjection_span_singleton_smul_self]
+      (Ioi b)] (fun s ↦ ‖v s‖⁻¹ • (deriv α s • v s)) + fun s ↦ ‖v s‖⁻¹ • (α s • deriv v s) := by
+    filter_upwards [hα, ae_restrict_mem measurableSet_Ioi] with s hαs (hs : b < s)
+    have h : HasDerivAt (fun s ↦ α s • v s) (α s • deriv v s + deriv α s • v s) s :=
+      hαs.hasDerivAt.smul (hv.differentiableAt (Ioi_mem_nhds hs)).hasDerivAt
+    dsimp only [Pi.add_apply]
+    rw [← smul_add, tailWeight_of_add_one_le (hab.trans hs.le), h.deriv, add_comm]
+  simp only [map_smul, starProjection_singleton_self]
   rw [eLpNorm_congr_ae hsplit]
   refine (eLpNorm_add_le hq).trans (add_le_add ?_ ?_)
   · -- `σ α' v` has norm `|α'|`
     exact eLpNorm_mono_ae (hσ.smul ((aestronglyMeasurable_deriv α _).smul
       (hvc.aestronglyMeasurable measurableSet_Ioi)))
       (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦
-        (norm_inv_norm_smul_smul (hne s hs) _).le)
+        (norm_inv_norm_smul_smul (norm_ne_zero_iff.2 (hne s hs)) _).le)
   · -- `σ α v'` has norm at most `K |s⁻¹ α|`
-    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hσ.smul
-      (((continuousOn_Ioi_of_differentiableAt hα).aestronglyMeasurable measurableSet_Ioi).smul
-        (aestronglyMeasurable_deriv v _)))
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hσ.smul (hαm.smul (aestronglyMeasurable_deriv v _)))
       (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦ ?_) q
     have hn : 0 < ‖v s‖ := norm_pos_iff.2 (hne s hs)
-    simp only [Pi.smul_apply', norm_smul, norm_inv, norm_norm, norm_inv_mul (hb.trans hs)]
+    simp only [Pi.smul_apply', norm_smul, norm_inv, norm_norm, norm_mul,
+      Real.norm_of_nonneg (hb.trans hs).le]
     calc ‖v s‖⁻¹ * (‖α s‖ * ‖deriv v s‖) ≤ ‖v s‖⁻¹ * (‖α s‖ * (K * s⁻¹ * ‖v s‖)) := by
           gcongr; exact norm_deriv_le hb hK' hs
       _ = K * (s⁻¹ * ‖α s‖) := by field_simp
@@ -315,38 +274,40 @@ theorem eLpNorm_tailWeight_smul_deriv_starProjection_smul_le [CompleteSpace E] (
 /-- **The derivative term `(σ^{1/2} α v)'` of a longitudinal section.** On a tail `(b, ∞)` with
 `a + 1 ≤ b`, `0 < b`, the decay bound `s ‖v s‖^{1/2} ≤ K` and the relative-velocity bound
 `s ‖v' s‖ ≤ K ‖v s‖`, the term `(σ^{1/2} α v)'` of the norm of `W_u` is bounded by
-`(K / b) ‖α'‖_{L^q} + 2 (K² / b) ‖s⁻¹ α‖_{L^q}` for `q ≥ 1`. -/
+`(K / b) ‖α'‖_{L^q} + 2 (K² / b) ‖s⁻¹ α‖_{L^q}` for `q ≥ 1`, for an amplitude `α`
+differentiable almost everywhere on the tail. -/
 theorem eLpNorm_deriv_sqrt_tailWeight_smul_smul_le [CompleteSpace E] (hq : 1 ≤ q)
-    (hab : a + 1 ≤ b) (hb : 0 < b) (hv : ∀ s ∈ Ioi b, DifferentiableAt ℝ v s)
+    (hab : a + 1 ≤ b) (hb : 0 < b) (hv : DifferentiableOn ℝ v (Ioi b))
     (hne : ∀ s ∈ Ioi b, v s ≠ 0) (hK : ∀ s ∈ Ioi b, s * √‖v s‖ ≤ K)
     (hK' : ∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K * ‖v s‖)
-    (hα : ∀ s ∈ Ioi b, DifferentiableAt ℝ α s) :
+    (hαm : AEStronglyMeasurable α (volume.restrict (Ioi b)))
+    (hα : ∀ᵐ s ∂(volume.restrict (Ioi b)), DifferentiableAt ℝ α s) :
     eLpNorm (deriv fun s ↦ √(tailWeight v c a s) • (α s • v s)) q (volume.restrict (Ioi b)) ≤
       ENNReal.ofReal (K / b) * eLpNorm (deriv α) q (volume.restrict (Ioi b)) +
         2 * (ENNReal.ofReal (K ^ 2 / b) *
           eLpNorm (fun s ↦ s⁻¹ * α s) q (volume.restrict (Ioi b))) := by
-  have hvc := continuousOn_Ioi_of_differentiableAt hv
+  have hvd : ∀ s ∈ Ioi b, DifferentiableAt ℝ v s := fun s hs ↦ hv.differentiableAt
+    (Ioi_mem_nhds hs)
   have hvm : AEStronglyMeasurable v (volume.restrict (Ioi b)) :=
-    hvc.aestronglyMeasurable measurableSet_Ioi
-  have hαm : AEStronglyMeasurable α (volume.restrict (Ioi b)) :=
-    (continuousOn_Ioi_of_differentiableAt hα).aestronglyMeasurable measurableSet_Ioi
+    hv.continuousOn.aestronglyMeasurable measurableSet_Ioi
   have hr : AEStronglyMeasurable (fun s ↦ √‖v s‖⁻¹) (volume.restrict (Ioi b)) :=
-    (continuousOn_inv_norm hvc hne).sqrt.aestronglyMeasurable measurableSet_Ioi
+    (hv.continuousOn.norm.inv₀ fun s hs ↦ norm_ne_zero_iff.2 (hne s hs)).sqrt.aestronglyMeasurable
+      measurableSet_Ioi
   -- The three terms of `(σ^{1/2} α v)' = (σ^{1/2})' α v + σ^{1/2} α' v + σ^{1/2} α v'`.
   set A : ℝ → E := fun s ↦ deriv (fun s ↦ √‖v s‖⁻¹) s • (α s • v s)
   set P : ℝ → E := fun s ↦ √‖v s‖⁻¹ • (deriv α s • v s)
   set C : ℝ → E := fun s ↦ √‖v s‖⁻¹ • (α s • deriv v s)
   have hsplit : (deriv fun s ↦ √(tailWeight v c a s) • (α s • v s)) =ᵐ[volume.restrict (Ioi b)]
-      A + P + C :=
-    ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦
-      deriv_sqrt_tailWeight_smul_smul hab (hv s hs) (hne s hs) (hα s hs) hs
+      A + P + C := by
+    filter_upwards [hα, ae_restrict_mem measurableSet_Ioi] with s hαs hs
+    exact deriv_sqrt_tailWeight_smul_smul hab (hvd s hs) (hne s hs) hαs hs
   -- `‖(σ^{1/2})' α v‖` and `‖σ^{1/2} α v'‖` are at most `(K² / b) |s⁻¹ α|`, and
   -- `‖σ^{1/2} α' v‖ ≤ (K / b) |α'|`.
   have hA : eLpNorm A q (volume.restrict (Ioi b)) ≤
       ENNReal.ofReal (K ^ 2 / b) * eLpNorm (fun s ↦ s⁻¹ * α s) q (volume.restrict (Ioi b)) :=
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul ((aestronglyMeasurable_deriv _ _).smul (hαm.smul hvm))
       (ae_restrict_of_forall_mem measurableSet_Ioi fun s hs ↦
-        norm_deriv_sqrt_inv_norm_smul_smul_le hb (hv s hs) (hne s hs) hK hK' hs) q
+        norm_deriv_sqrt_inv_norm_smul_smul_le hb (hvd s hs) (hne s hs) hK hK' hs) q
   have hP : eLpNorm P q (volume.restrict (Ioi b)) ≤
       ENNReal.ofReal (K / b) * eLpNorm (deriv α) q (volume.restrict (Ioi b)) :=
     eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hr.smul ((aestronglyMeasurable_deriv α _).smul hvm))
@@ -369,7 +330,7 @@ theorem eLpNorm_deriv_sqrt_tailWeight_smul_smul_le [CompleteSpace E] (hq : 1 ≤
 /-- **The `W_u` terms of a longitudinal section on a tail.** Let `1 < q < ∞`, let the velocity
 satisfy the decay bound `s ‖v s‖^{1/2} ≤ K` and the relative-velocity bound
 `s ‖v' s‖ ≤ K ‖v s‖` on a tail `(b, ∞)` with `a + 1 ≤ b` and `0 < b`, and let the amplitude `α`
-be absolutely continuous on every `[b, x]` and differentiable on `(b, ∞)`. Then the three terms
+be absolutely continuous on every `[b, x]`. Then the three terms
 `σ^{1/2} α v`, `(σ^{1/2} α v)'` and `σ ∇_s (Π_L (α v))` of the norm of `W_u` of the longitudinal
 section `α v` have `L^q(b, ∞)` norms summing to at most
 `M (|α(b)| ‖s⁻¹‖_{L^q(b, ∞)} + ‖α'‖_{L^q(b, ∞)})`, with
@@ -377,11 +338,10 @@ section `α v` have `L^q(b, ∞)` norms summing to at most
 `‖σ Π_L (α' v)‖_{L^q(b, ∞)}` of the image `α' v` of `α v` under the linearized operator
 (`TauCeti.eLpNorm_tailWeight_smul_starProjection_smul`). -/
 theorem eLpNorm_longitudinal_tailWeight_le [CompleteSpace E] (hq : 1 < q)
-    (hq' : q ≠ ∞) (hab : a + 1 ≤ b) (hb : 0 < b) (hv : ∀ s ∈ Ioi b, DifferentiableAt ℝ v s)
+    (hq' : q ≠ ∞) (hab : a + 1 ≤ b) (hb : 0 < b) (hv : DifferentiableOn ℝ v (Ioi b))
     (hne : ∀ s ∈ Ioi b, v s ≠ 0) (hK : ∀ s ∈ Ioi b, s * √‖v s‖ ≤ K)
     (hK' : ∀ s ∈ Ioi b, s * ‖deriv v s‖ ≤ K * ‖v s‖)
-    (hαac : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval α b x)
-    (hα : ∀ s ∈ Ioi b, DifferentiableAt ℝ α s) :
+    (hαac : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval α b x) :
     eLpNorm (fun s ↦ √(tailWeight v c a s) • (α s • v s)) q (volume.restrict (Ioi b)) +
         eLpNorm (deriv fun s ↦ √(tailWeight v c a s) • (α s • v s)) q
           (volume.restrict (Ioi b)) +
@@ -398,12 +358,26 @@ theorem eLpNorm_longitudinal_tailWeight_le [CompleteSpace E] (hq : 1 < q)
         ENNReal.ofReal (q.toReal / (q.toReal - 1)) *
           eLpNorm (deriv α) q (volume.restrict (Ioi b)) := by
     simpa only [smul_eq_mul] using hardy_eLpNorm_Ioi_inv_smul_le hq hq' hb.le hαac
-  have h₁ := eLpNorm_sqrt_tailWeight_smul_smul_le (q := q) (c := c) hab hb
-    (continuousOn_Ioi_of_differentiableAt hv) hne hK
-    ((continuousOn_Ioi_of_differentiableAt hα).aestronglyMeasurable measurableSet_Ioi)
-  have h₂ := eLpNorm_deriv_sqrt_tailWeight_smul_smul_le (c := c) hq.le hab hb hv hne hK hK' hα
+  -- `α` is continuous on the tail, being continuous on each `[b, s + 1]`, and differentiable
+  -- almost everywhere on each `[b, b + n]`, hence almost everywhere on the tail.
+  have hαm : AEStronglyMeasurable α (volume.restrict (Ioi b)) :=
+    ContinuousOn.aestronglyMeasurable (fun s (hs : b < s) ↦
+      ((uIcc_of_le (hs.le.trans (lt_add_one s).le) ▸
+        (hαac (s + 1) (hs.le.trans (lt_add_one s).le)).continuousOn).continuousAt
+          (Icc_mem_nhds hs (lt_add_one s))).continuousWithinAt) measurableSet_Ioi
+  have hα : ∀ᵐ s ∂(volume.restrict (Ioi b)), DifferentiableAt ℝ α s := by
+    rw [ae_restrict_iff' measurableSet_Ioi]
+    filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hαac (b + n) (by simp)).ae_differentiableAt]
+      with s hs (hsb : b < s)
+    refine hs ⌈s - b⌉₊ ?_
+    rw [uIcc_of_le (by simp)]
+    exact ⟨hsb.le, by linarith [Nat.le_ceil (s - b)]⟩
+  have h₁ := eLpNorm_sqrt_tailWeight_smul_smul_le (q := q) (c := c) hab hb hv.continuousOn hne
+    hK hαm
+  have h₂ := eLpNorm_deriv_sqrt_tailWeight_smul_smul_le (c := c) hq.le hab hb hv hne hK hK' hαm
+    hα
   have h₃ := eLpNorm_tailWeight_smul_deriv_starProjection_smul_le (c := c) hq.le hab hb hv hne
-    hK' hα
+    hK' hαm hα
   generalize eLpNorm (fun s ↦ s⁻¹ * α s) q (volume.restrict (Ioi b)) = X at hX h₁ h₂ h₃
   generalize ‖α b‖ₑ * eLpNorm (fun s : ℝ ↦ s⁻¹) q (volume.restrict (Ioi b)) = N at hX ⊢
   generalize eLpNorm (deriv α) q (volume.restrict (Ioi b)) = D at hX h₂ h₃ ⊢

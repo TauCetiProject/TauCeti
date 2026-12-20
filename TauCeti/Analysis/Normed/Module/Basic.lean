@@ -45,6 +45,9 @@ normed spaces:
   `a`.
 * `TauCeti.norm_inv_sqrt_smul_sq`: scaling a vector by `(√a)⁻¹`, `a ≥ 0`, divides its squared
   norm by `a`.
+* `TauCeti.norm_inv_norm_smul_smul`, `TauCeti.norm_sqrt_inv_norm_smul_smul`: rescaling `r • x` by
+  `‖x‖⁻¹` gives norm `‖r‖` when `‖x‖ ≠ 0`, and rescaling it by `‖x‖^{-1/2}` gives norm
+  `‖r‖ ‖x‖^{1/2}`.
 * `TauCeti.norm_inv_smul_le_of_le_mul_norm_smul`: for `t ≠ 0`, a bound
   `‖v‖ ≤ C * ‖t • e‖` implies `‖t⁻¹ • v‖ ≤ C * ‖e‖`.
 * `TauCeti.norm_sum_choose_smul_le`: a binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of
@@ -267,6 +270,17 @@ theorem norm_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace �
 theorem norm_inv_sqrt_smul_sq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {a : ℝ}
     (ha : 0 ≤ a) (x : E) : ‖(√a)⁻¹ • x‖ ^ 2 = ‖x‖ ^ 2 / a := by
   simp [norm_smul, mul_pow, Real.sq_sqrt ha, div_eq_inv_mul]
+
+/-- Rescaling `r • x` by `‖x‖⁻¹` gives a vector of norm `‖r‖`, when `‖x‖ ≠ 0`. -/
+theorem norm_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : E}
+    (hx : ‖x‖ ≠ 0) (r : ℝ) : ‖‖x‖⁻¹ • (r • x)‖ = ‖r‖ := by
+  rw [norm_smul, norm_smul, norm_inv, norm_norm, mul_left_comm, inv_mul_cancel₀ hx, mul_one]
+
+/-- Rescaling `r • x` by `‖x‖^{-1/2}` gives a vector of norm `‖r‖ ‖x‖^{1/2}`. -/
+theorem norm_sqrt_inv_norm_smul_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : E) (r : ℝ) : ‖√‖x‖⁻¹ • (r • x)‖ = ‖r‖ * √‖x‖ := by
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_left_comm,
+    Real.sqrt_inv, inv_mul_eq_div, Real.div_sqrt]
 
 /-- A binomially weighted sum `∑ j ≤ r, (r choose j) • w j` of vectors of norm at most `c` has norm
 at most `2 ^ r * c`. -/
