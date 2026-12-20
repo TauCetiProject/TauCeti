@@ -389,61 +389,6 @@ private lemma enlarge_pullbackIso_hom_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
   rfl
 
-private lemma enlargePullbackIso_core {X X' : Scheme.{u}} {σ : X ⟶ X}
-    (h : X' ⟶ X) {I' I : X.IdealSheafData}
-    (hle : I'.support.compl ≤ I.support.compl)
-    (hle' : (I'.comap h).support.compl ≤ (I.comap h).support.compl)
-    (E : RelativeDifferenceConnection σ I) :
-    let hU := Scheme.Hom.resLE h I.support.compl (I.comap h).support.compl
-      (I.compl_support_comap h).le
-    let hU' := Scheme.Hom.resLE h I'.support.compl (I'.comap h).support.compl
-      (I'.compl_support_comap h).le
-    let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
-    (Scheme.Modules.pullbackCompIsoOfCommSq
-        ⟨Scheme.Hom.resLE_comp_ι h (I'.compl_support_comap h).le⟩).inv.app E.sheaf.obj ≫
-      (Scheme.Modules.pullback hU').map
-        (eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj E.sheaf.obj)
-            (X.homOfLE_ι hle).symm) ≫
-          (Scheme.Modules.pullbackComp (X.homOfLE hle) (Scheme.Opens.ι I.support.compl)).inv.app
-            E.sheaf.obj ≫
-          (Scheme.Modules.pullback (X.homOfLE hle)).map φ ≫
-          (Scheme.Modules.pullbackComp (X.homOfLE hle) (Scheme.Opens.ι I.support.compl)).hom.app
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj ≫
-          eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-              ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) (X.homOfLE_ι hle))) ≫
-      (Scheme.Modules.pullbackCompIsoOfCommSq
-        ⟨Scheme.Hom.resLE_comp_ι h (I'.compl_support_comap h).le⟩).hom.app
-        ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj =
-    eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-          ((Scheme.Modules.pullback h).obj E.sheaf.obj)) (X'.homOfLE_ι hle').symm) ≫
-      (Scheme.Modules.pullbackComp (X'.homOfLE hle')
-          (Scheme.Opens.ι (I.comap h).support.compl)).inv.app
-        ((Scheme.Modules.pullback h).obj E.sheaf.obj) ≫
-      (Scheme.Modules.pullback (X'.homOfLE hle')).map
-        ((Scheme.Modules.pullbackCompIsoOfCommSq
-            ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).inv.app E.sheaf.obj ≫
-          (Scheme.Modules.pullback hU).map φ ≫
-          (Scheme.Modules.pullbackCompIsoOfCommSq
-            ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩).hom.app
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) ≫
-      (Scheme.Modules.pullbackComp (X'.homOfLE hle')
-          (Scheme.Opens.ι (I.comap h).support.compl)).hom.app
-        ((Scheme.Modules.pullback h).obj ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) ≫
-      eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-          ((Scheme.Modules.pullback h).obj ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj))
-        (X'.homOfLE_ι hle')) := by
-  intro hU hU' φ
-  have hsq : X'.homOfLE hle' ≫ hU = hU' ≫ X.homOfLE hle := by
-    dsimp only [hU, hU']
-    rw [Scheme.Hom.map_resLE, Scheme.Hom.resLE_map]
-  exact Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_paste h
-    (X.homOfLE_ι hle) (X'.homOfLE_ι hle') ⟨hsq⟩
-      ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩
-      ⟨Scheme.Hom.resLE_comp_ι h (I'.compl_support_comap h).le⟩ φ
-
 private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {I' I : X.IdealSheafData}
     (hle : I'.support.compl ≤ I.support.compl)
@@ -455,8 +400,22 @@ private lemma enlargePullbackIso_hom_eq {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' 
   dsimp only [enlarge]
   rw [pullbackIso_hom_hom h hcomm I' (mk E.sheaf (enlargeIso σ hle E)), mk_iso,
     enlargeIso_hom_hom hle E, enlarge_pullbackIso_hom_hom h hcomm hle' E]
-  have hcore := enlargePullbackIso_core h hle hle' E
-  dsimp only at hcore
+  let hU := Scheme.Hom.resLE h I.support.compl (I.comap h).support.compl
+    (I.compl_support_comap h).le
+  let hU' := Scheme.Hom.resLE h I'.support.compl (I'.comap h).support.compl
+    (I'.compl_support_comap h).le
+  let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
+      (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
+    eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
+      (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
+  have hsq : X'.homOfLE hle' ≫ hU = hU' ≫ X.homOfLE hle := by
+    dsimp only [hU, hU']
+    rw [Scheme.Hom.map_resLE, Scheme.Hom.resLE_map]
+  have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_paste h
+    (X.homOfLE_ι hle) (X'.homOfLE_ι hle') ⟨hsq⟩
+      ⟨Scheme.Hom.resLE_comp_ι h (I.compl_support_comap h).le⟩
+      ⟨Scheme.Hom.resLE_comp_ι h (I'.compl_support_comap h).le⟩ φ
+  dsimp only [hU, hU', φ] at hcore
   simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
   rw [reassoc_of% hcore]
 
@@ -535,43 +494,6 @@ def pullbackCongr {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} {h₁ h�
     Inserter.comp_hom, enlargeId_inv_app_hom_hom]
   exact Category.id_comp _
 
-private lemma pullbackId_core {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    let hle : I.support.compl ≤ (I.comap (𝟙 X)).support.compl := by
-      rw [Scheme.IdealSheafData.comap_id]
-    let j := X.homOfLE hle
-    let idU := Scheme.Hom.resLE (𝟙 X) I.support.compl (I.comap (𝟙 X)).support.compl
-      (I.compl_support_comap (𝟙 X)).le
-    let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
-      eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
-        (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
-    eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-          ((Scheme.Modules.pullback (𝟙 X)).obj E.sheaf.obj)) (X.homOfLE_ι hle).symm) ≫
-      (Scheme.Modules.pullbackComp j (Scheme.Opens.ι (I.comap (𝟙 X)).support.compl)).inv.app _ ≫
-      (Scheme.Modules.pullback j).map
-        ((Scheme.Modules.pullbackCompIsoOfCommSq
-            ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) (I.compl_support_comap (𝟙 X)).le⟩).inv.app E.sheaf.obj ≫
-          (Scheme.Modules.pullback idU).map φ ≫
-          (Scheme.Modules.pullbackCompIsoOfCommSq
-            ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) (I.compl_support_comap (𝟙 X)).le⟩).hom.app
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) ≫
-      (Scheme.Modules.pullbackComp j (Scheme.Opens.ι (I.comap (𝟙 X)).support.compl)).hom.app _ ≫
-      eqToHom (congrArg (fun k ↦ (Scheme.Modules.pullback k).obj
-          ((Scheme.Modules.pullback (𝟙 X)).obj
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj)) (X.homOfLE_ι hle)) =
-    (Scheme.Modules.pullback (Scheme.Opens.ι I.support.compl)).map
-        ((Scheme.Modules.pullbackId X).hom.app E.sheaf.obj) ≫ φ ≫
-      (Scheme.Modules.pullback (Scheme.Opens.ι I.support.compl)).map
-        ((Scheme.Modules.pullbackId X).inv.app
-          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf).obj) := by
-  intro hle j idU φ
-  have hj : j ≫ idU = 𝟙 (I.support.compl : Scheme.{u}) := by
-    dsimp only [j, idU]
-    erw [Scheme.Hom.resLE_id, Scheme.homOfLE_homOfLE, Scheme.homOfLE_rfl]
-  exact Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_section (X.homOfLE_ι hle) hj
-      ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) (I.compl_support_comap (𝟙 X)).le⟩ φ
-
 private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
     (hcomm : 𝟙 X ≫ σ = σ ≫ 𝟙 X) (E : RelativeDifferenceConnection σ I) :
     (enlargeIso σ (by rw [Scheme.IdealSheafData.comap_id])
@@ -585,8 +507,19 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
   apply ObjectProperty.hom_ext
   have hle : I.support.compl ≤ (I.comap (𝟙 X)).support.compl := by
     rw [Scheme.IdealSheafData.comap_id]
-  have hcore := pullbackId_core σ I E
-  dsimp only at hcore
+  let j := X.homOfLE hle
+  let idU := Scheme.Hom.resLE (𝟙 X) I.support.compl (I.comap (𝟙 X)).support.compl
+    (I.compl_support_comap (𝟙 X)).le
+  let φ := eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
+      (Scheme.Opens.ι I.support.compl) E.sheaf).symm ≫ E.iso.hom.hom ≫
+    eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj
+      (Scheme.Opens.ι I.support.compl) ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
+  have hj : j ≫ idU = 𝟙 (I.support.compl : Scheme.{u}) := by
+    dsimp only [j, idU]
+    erw [Scheme.Hom.resLE_id, Scheme.homOfLE_homOfLE, Scheme.homOfLE_rfl]
+  have hcore := Scheme.Modules.pullbackCompIsoOfCommSq_conjugate_section (X.homOfLE_ι hle) hj
+      ⟨Scheme.Hom.resLE_comp_ι (𝟙 X) (I.compl_support_comap (𝟙 X)).le⟩ φ
+  dsimp only [j, idU, φ] at hcore
   have hcancel := NatIso.naturality_1 (Scheme.Modules.pullbackId X)
     (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj σ E.sheaf))
   dsimp only [Functor.id_map] at hcancel
