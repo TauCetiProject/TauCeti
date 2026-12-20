@@ -78,6 +78,7 @@ theorem symm_ofComplexStructurePullback (e : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, 
 
 /-- A biholomorphism pulls back the canonical almost complex structure of its target to the
 canonical almost complex structure of its source. -/
+@[simp]
 theorem pullback_ofComplexManifold_restrictScalarsSelf
     (e : M ≃ₘ⟮𝓘(ℂ, E), 𝓘(ℂ, E')⟯ N) :
     pullback (e.restrictScalarsSelf ℝ) (ofComplexManifold E' N) = ofComplexManifold E M := by
