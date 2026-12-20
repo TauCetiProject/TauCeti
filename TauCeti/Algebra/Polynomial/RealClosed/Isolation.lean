@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.CompleteField
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.FieldTheory.Perfect
 import TauCeti.Algebra.Polynomial.RealClosed.Normal
+import TauCeti.Algebra.QuadraticAlgebra.Separation
 import TauCeti.FieldTheory.RealClosure.ThreeCircles
 
 /-!
@@ -37,8 +38,6 @@ with Propositions 2.39, 2.40 and 2.44 of Basu–Pollack–Roy
   `Polynomial.intervalSignVariations_eq_countP_of_separated`: **short intervals**: if `f` is
   squarefree and `2 |b - a|` is less than the distance between any two distinct roots of `f` in
   `R[i]`, then `V_{a,b}(f) ≤ 1`, and for `a ≤ b` it is the number of roots of `f` in `(a, b)`.
-* `TauCeti.exists_pos_forall_ne_le_sub_sq_add_sub_sq`: **uniform separation**: the distinct
-  points of a finite multiset in `R[i]` have squared distances bounded below by some `ε > 0`.
 * `Polynomial.exists_forall_intervalSignVariations_le_one`: **termination of Descartes'
   method**: for a squarefree `f` over an archimedean ordered field, every interval of some
   uniform subdivision of the segment between `a` and `b` into `2ᴺ` intervals has `V ≤ 1`.
@@ -59,9 +58,10 @@ root lies in them, and at most one root of `T` lies outside `B`. The termination
 bisection method is proved through the order embedding of an archimedean ordered field into `ℝ`
 (`ConditionallyCompleteLinearOrderedField.inducedOrderRingHom`), which keeps `V_{a,b}`
 (`Polynomial.intervalSignVariations_map`): over `ℝ` the distinct complex roots of `f` are
-uniformly separated, and `2ᴺ` intervals are short enough for large `N`. Over a non-archimedean
-real closed field this fails: for an infinitesimal `ε > 0`, `f = (x - ε)(x - 2ε)` and
-`[a, b] = [0, 1]`, the interval `(0, 1/2ᴺ)` contains both roots for every `N`.
+uniformly separated (`TauCeti.exists_pos_forall_ne_le_sub_sq_add_sub_sq`), and `2ᴺ` intervals
+are short enough for large `N`. Over a non-archimedean real closed field this fails: for an
+infinitesimal `ε > 0`, `f = (x - ε)(x - 2ε)` and `[a, b] = [0, 1]`, the interval `(0, 1/2ᴺ)`
+contains both roots for every `N`.
 
 The file is adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/lean-POLY>, file
 `POLY/RealRoots/Isolation.lean`.
@@ -77,32 +77,6 @@ public section
 
 open TauCeti
 open scoped TauCeti.RealClosure
-
-namespace TauCeti
-
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-
-/-- **Uniform separation.** The distinct points of a finite multiset in `R[i]` are uniformly
-separated: some `ε > 0` is at most the squared distance of any two distinct points. -/
-theorem exists_pos_forall_ne_le_sub_sq_add_sub_sq (s : Multiset (QuadraticAlgebra R (-1) 0)) :
-    ∃ ε > 0, ∀ z ∈ s, ∀ w ∈ s, z ≠ w → ε ≤ (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
-  classical
-  set d : QuadraticAlgebra R (-1) 0 × QuadraticAlgebra R (-1) 0 → R :=
-    fun p ↦ (p.1.re - p.2.re) ^ 2 + (p.1.im - p.2.im) ^ 2
-  set P := (s.toFinset ×ˢ s.toFinset).filter fun p ↦ p.1 ≠ p.2
-  have hP (z w) (hz : z ∈ s) (hw : w ∈ s) (hzw : z ≠ w) : (z, w) ∈ P := by
-    simp [P, hz, hw, hzw]
-  rcases P.eq_empty_or_nonempty with hPe | hPn
-  · exact ⟨1, one_pos, fun z hz w hw hzw ↦ absurd (hP z w hz hw hzw) (by simp [hPe])⟩
-  refine ⟨P.inf' hPn d, ?_, fun z hz w hw hzw ↦ Finset.inf'_le d (hP z w hz hw hzw)⟩
-  obtain ⟨p, hp, hpe⟩ := Finset.exists_mem_eq_inf' hPn d
-  rw [hpe]
-  have hne := (Finset.mem_filter.1 hp).2
-  refine lt_of_le_of_ne (by positivity) fun h ↦ hne (QuadraticAlgebra.ext ?_ ?_)
-  · nlinarith [sq_nonneg (p.1.re - p.2.re), sq_nonneg (p.1.im - p.2.im)]
-  · nlinarith [sq_nonneg (p.1.re - p.2.re), sq_nonneg (p.1.im - p.2.im)]
-
-end TauCeti
 
 namespace Polynomial
 
