@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
-public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Homology.LinearYoneda
 import TauCeti.Algebra.Homology.Adjunction
-import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
 # Singular cochain presheaves and their sheafification
@@ -142,9 +141,10 @@ theorem singularCochainPresheafComplex_X_map_surjective {U V : Opens X} (i : U �
   let f := (Opens.toTopCat X).map i
   have : Mono f := (TopCat.mono_iff_injective f).2 (Set.inclusion_injective i.le)
   have : Mono (TopCat.toSSet.map f) := Functor.map_mono _ _
+  -- Regard the monomorphism of simplicial sets as a pair and use its degreewise splitting.
   have hs : IsSplitMono ((SSet.chainComplexMap (TopCat.toSSet.map f) R).f n) :=
-    TauCeti.isSplitMono_sigmaMap' (fun _ ↦ R) ((TopCat.toSSet.map f).app (op (.mk n)))
-      ((CategoryTheory.mono_iff_injective _).1 inferInstance)
+    inferInstanceAs (IsSplitMono
+      ((SSet.chainComplexMap (SSetPair.of (TopCat.toSSet.map f)).hom R).f n))
   obtain ⟨⟨r, hr⟩⟩ := hs.exists_splitMono
   intro g
   refine ⟨(X.singularCochainPresheafSectionEquiv R k M V n).symm
