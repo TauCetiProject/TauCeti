@@ -132,6 +132,18 @@ private theorem ae_mul_abs_inv_mul_le {c : X → ℝ} {lam r G : ℝ} (hlam : 0 
     (h : ∀ᵐ x ∂μ, r * |c x| ≤ G * lam) : ∀ᵐ x ∂μ, r * |lam⁻¹ * c x| ≤ G :=
   ae_mul_norm_inv_smul_le (b := c) hlam h
 
+/-- A drift bound `‖b‖ ≤ B λ` on `s` becomes `‖λ⁻¹ • b‖ ≤ B` on `s` once `b` is divided by
+`λ > 0`. -/
+private theorem ae_norm_inv_smul_le_of_mem {b : X → E} {s : Set X} {lam B : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, x ∈ s → ‖b x‖ ≤ B * lam) : ∀ᵐ x ∂μ, x ∈ s → ‖(lam⁻¹ • b) x‖ ≤ B :=
+  h.mono fun _ hx hxs => (norm_inv_smul_le_iff hlam).2 ((hx hxs).trans_eq (mul_comm _ _))
+
+/-- A potential bound `|c| ≤ G λ` on `s` becomes `|λ⁻¹ c| ≤ G` on `s` once `c` is divided by
+`λ > 0`. -/
+private theorem ae_abs_inv_mul_le_of_mem {c : X → ℝ} {s : Set X} {lam G : ℝ} (hlam : 0 < lam)
+    (h : ∀ᵐ x ∂μ, x ∈ s → |c x| ≤ G * lam) : ∀ᵐ x ∂μ, x ∈ s → |lam⁻¹ * c x| ≤ G :=
+  ae_norm_inv_smul_le_of_mem (b := c) hlam h
+
 end LowerOrder
 
 section Interior
@@ -235,11 +247,7 @@ theorem
       have h := H (a := lam⁻¹ • a) (b := lam⁻¹ • b) (c := fun x => lam⁻¹ * c x)
         (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio)
         (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
-        (hbβ.mono fun x hx hxB => (norm_inv_smul_le_iff hlam).2 ((hx hxB).trans_eq (mul_comm _ _)))
-        (hc.const_mul _)
-        (hcγ.mono fun x hx hxB => by
-          simpa only [smul_eq_mul, Real.norm_eq_abs] using
-            (norm_inv_smul_le_iff (z := c x) hlam).2 ((hx hxB).trans_eq (mul_comm _ _)))
+        (ae_norm_inv_smul_le_of_mem hlam hbβ) (hc.const_mul _) (ae_abs_inv_mul_le_of_mem hlam hcγ)
         hR u (lam⁻¹ • f) (heq.mono fun x hx => by
           rw [sum_inv_smul_mul_eq, Pi.smul_apply, Pi.smul_apply, real_inner_smul_left, ← hx,
             smul_eq_mul]
