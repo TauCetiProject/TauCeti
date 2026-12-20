@@ -58,13 +58,9 @@ pseudodifferential operator of order `-d σ` on smooth functions
 (`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub`).
 Every negative and every positive real power of `A` is then classical, by composition
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one` and
-`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`):
-
-* `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`:
-  for every real `σ ≥ 0`, `A^{-σ}` is classical of order `-d σ` on smooth functions;
-* `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`:
-  for every real `σ ≥ 0`, every smooth function lies in the domain of `A^σ`, and `A^σ` is classical
-  of order `d σ` on smooth functions.
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`): for every real
+`σ ≥ 0`, `A^{-σ}` is classical of order `-d σ` on smooth functions, every smooth function lies in
+the domain of `A^σ`, and `A^σ` is classical of order `d σ` on smooth functions.
 
 **Positive elliptic operators.** The expansions exist for every such `P`. Its principal symbol is
 positive off the zero section
@@ -87,9 +83,6 @@ results for operators of Laplace type
 * `TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`: the fractional negative
   powers are chart quantizations of classical symbols modulo operators gaining every order from
   `L²(M, μ)`.
-* `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`,
-  `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`:
-  the real powers are classical pseudodifferential operators.
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`,
   `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`: the real
   powers of every positive elliptic operator of positive order are classical.
@@ -390,59 +383,6 @@ private theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperat
       hm hA h hpos hker (zero_sub _) hc H
   exact ⟨T, hTmem, hT⟩
 
-include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
-/-- **The negative powers of a positive elliptic operator with chart expansions are classical.**
-Let `P` be an elliptic classical pseudodifferential operator of order `d > 0` on a compact
-manifold of positive dimension, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is
-self-adjoint, strictly positive and has compact resolvent, and whose chart symbols `aᵢ` have
-expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1` as in
-`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Then for every real
-`σ ≥ 0` there is a classical pseudodifferential operator `T` of order `-d σ` which is `A^{-σ}` on
-smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
-theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
-    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
-    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
-    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
-      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
-    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥) (σ : ℝ≥0) :
-    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      T ∈ classicalPseudodifferentialOperators (-(d * σ)) ∧
-      ∀ u, (chartSobolevRealization hμ he φ hφ P hm.le).negPow hA h σ (ContMDiffMap.toL2 μ u) =
-        ContMDiffMap.toL2 μ (T u) :=
-  exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one hA h hpos
-    (fun _ hτ hτ1 ↦ hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hμ he hφ
-      hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hτ hτ1) σ
-
-include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
-/-- **The positive powers of a positive elliptic operator with chart expansions are classical.**
-Let `P` be an elliptic classical pseudodifferential operator of order `d > 0` on a compact
-manifold of positive dimension, whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is
-self-adjoint, strictly positive and has compact resolvent, and whose chart symbols `aᵢ` have
-expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1` as in
-`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Then for every real
-`σ ≥ 0` there is a classical pseudodifferential operator `T` of order `d σ` which is `A^σ` on
-smooth functions: every smooth `u` lies in the domain of `A^σ`, and `A^σ u = T u`. -/
-theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
-    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
-    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
-    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
-      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
-    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥) (σ : ℝ≥0) :
-    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      T ∈ classicalPseudodifferentialOperators (d * σ) ∧
-      ∀ u, ∃ hu : ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
-          ((chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ).domain,
-        (chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ ⟨_, hu⟩ =
-          ContMDiffMap.toL2 μ (T u) :=
-  exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h hpos hker
-    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
-    (fun _ hτ hτ1 ↦ hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hμ he hφ
-      hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hτ hτ1) σ
-
 /-! ### Positive elliptic operators -/
 
 omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
@@ -511,9 +451,10 @@ theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negP
       (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
       (fun x _ hξ ↦ hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ
         hA.isFormalAdjoint hpos x hξ) hψψ₁' hψ₁θ'
-  exact hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion hμ he hφ hφψ'
-    hψψ₁' hψ₁θ' ha' (R := fun _ ↦ R') (fun _ ↦ hRneg') hp' (ρ := fun _ ↦ 2) hpd' hbd' hpa' hm hA
-    h hpos hker σ
+  exact exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one hA h hpos
+    (fun _ hτ hτ1 ↦ hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hμ he hφ
+      hφψ' hψψ₁' hψ₁θ' ha' (R := fun _ ↦ R') (fun _ ↦ hRneg') hp' (ρ := fun _ ↦ 2) hpd' hbd' hpa'
+      hm hA h hpos hker hτ hτ1) σ
 
 /-- **The positive powers of a positive elliptic operator are classical.** Let `P` be an elliptic
 classical pseudodifferential operator of order `d > 0` on a compact manifold of positive dimension,
