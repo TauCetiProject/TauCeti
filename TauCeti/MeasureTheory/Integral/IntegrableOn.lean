@@ -7,11 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.LocallyConstant.Basic
+import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
 # Integrability on pieces of a space
+
+For a non-integrable weight at a measurably generated filter, integrability of the weighted
+function forces any limit of the function to vanish
+(`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_of_smul`).
 
 Let `G` be a topological space with a measurable structure in which open sets are measurable. A
 function that agrees on an open set `U` of finite measure with `Φ ∘ π`, for a locally constant map
@@ -35,6 +40,23 @@ public section
 open Function Set
 
 namespace MeasureTheory
+
+open Asymptotics Filter Topology in
+/-- If `φ x • g x` is integrable near `l` but the weight `φ` is not, the only possible limit
+of `g` along `l` is zero. -/
+theorem IntegrableAtFilter.eq_zero_of_tendsto_of_smul {α 𝕜 E : Type*} [MeasurableSpace α]
+    {μ : Measure α} {l : Filter α} [l.IsMeasurablyGenerated] [NormedDivisionRing 𝕜]
+    [NormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E] {φ : α → 𝕜} {g : α → E} {L : E}
+    (hi : IntegrableAtFilter (fun x ↦ φ x • g x) l μ) (hg : Tendsto g l (𝓝 L))
+    (hl : ¬ IntegrableAtFilter φ l μ) (hφ : StronglyMeasurableAtFilter φ l μ) : L = 0 := by
+  by_contra hL
+  have hpos := norm_pos_iff.2 hL
+  have h : (fun _ ↦ (1 : 𝕜)) =O[l] g :=
+    (isBigO_const_left_iff_pos_le_norm one_ne_zero).2
+      ⟨_, half_pos hpos, hg.norm.eventually_const_le (half_lt_self hpos)⟩
+  have hO : φ =O[l] fun x ↦ φ x • g x := by
+    simpa only [smul_eq_mul, mul_one] using (isBigO_refl φ l).smul h
+  exact hl (hO.integrableAtFilter hφ hi)
 
 variable {G R E : Type*} [MeasurableSpace G] {μ : Measure G} [NormedAddCommGroup E]
   [TopologicalSpace G] [OpensMeasurableSpace G]

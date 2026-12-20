@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.NonIntegrable
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -324,10 +325,12 @@ theorem integral_Ioi_eq_zero_of_integrableOn_inv_smul {g g' : ℝ → E}
     refine (hc₀.const_sub (g 1)).congr' ?_
     filter_upwards [Ioc_mem_nhdsGT one_pos] with x hx
     rw [hftc hx.1 hx.2, sub_sub_cancel]
-  have h0 := IntegrableAtFilter.eq_zero_of_tendsto_of_inv_smul ⟨_, self_mem_nhdsWithin, hg⟩ hbot
+  have h0 := IntegrableAtFilter.eq_zero_of_tendsto_of_smul ⟨_, self_mem_nhdsWithin, hg⟩ hbot
     not_integrableAtFilter_inv_nhdsGT_zero
-  have hinf := IntegrableAtFilter.eq_zero_of_tendsto_of_inv_smul ⟨_, Ioi_mem_atTop 0, hg⟩ htop
+    measurable_inv.stronglyMeasurable.stronglyMeasurableAtFilter
+  have hinf := IntegrableAtFilter.eq_zero_of_tendsto_of_smul ⟨_, Ioi_mem_atTop 0, hg⟩ htop
     not_integrableAtFilter_inv_atTop
+    measurable_inv.stronglyMeasurable.stronglyMeasurableAtFilter
   rw [← intervalIntegral.integral_interval_add_Ioi hg' h₁, ← sub_eq_zero.1 h0, hinf]
 
 end TauCeti
