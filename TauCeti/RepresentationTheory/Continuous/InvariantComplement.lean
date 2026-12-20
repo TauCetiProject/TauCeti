@@ -40,6 +40,9 @@ complemented.
 * `ContRepresentation.IsUnitary.orthogonal_mem_invtSubmodule`: for a unitary representation
   of a group, the orthogonal complement of an invariant submodule is invariant. The element form is
   `ContRepresentation.IsUnitary.apply_mem_orthogonal`.
+* `ContRepresentation.IsUnitary.inner_add_map_add_of_mem_orthogonal`: the coefficient of a sum
+  `u + v` with `u` in an invariant subspace and `v` in its orthogonal complement is the sum of
+  the coefficients of `u` and `v`.
 * `ContRepresentation.IsUnitary.isCompl_orthogonalSubrepresentation`: a subrepresentation
   admitting an orthogonal projection is complemented by its orthogonal complement.
 * `ContRepresentation.IsUnitary.sup_orthogonalSubrepresentation_inf`: a subrepresentation
@@ -150,6 +153,21 @@ theorem apply_mem_orthogonal (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g
   intro u hu
   rw [hπ.inner_map_right]
   exact hv _ (hW g⁻¹ u hu)
+
+/-- For `u` in an invariant subspace `W` and `v ∈ Wᗮ`, the coefficient `⟪u, π g (u + v)⟫` only
+sees `u`. -/
+theorem inner_map_add_of_mem_orthogonal (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W)
+    {u v : V} (hu : u ∈ W) (hv : v ∈ Wᗮ) (g : G) : ⟪u, π g (u + v)⟫_𝕜 = ⟪u, π g u⟫_𝕜 := by
+  rw [map_add, inner_add_right,
+    Submodule.inner_right_of_mem_orthogonal hu (hπ.apply_mem_orthogonal hW g hv), add_zero]
+
+/-- **Additivity of coefficients.** For `u` in an invariant subspace `W` and `v ∈ Wᗮ`, the
+coefficient of `u + v` is the sum of the coefficients of `u` and `v`. -/
+theorem inner_add_map_add_of_mem_orthogonal (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v ∈ W)
+    {u v : V} (hu : u ∈ W) (hv : v ∈ Wᗮ) (g : G) :
+    ⟪u + v, π g (u + v)⟫_𝕜 = ⟪u, π g u⟫_𝕜 + ⟪v, π g v⟫_𝕜 := by
+  rw [inner_add_left, hπ.inner_map_add_of_mem_orthogonal hW hu hv, map_add, inner_add_right,
+    Submodule.inner_left_of_mem_orthogonal (hW g u hu) hv, zero_add]
 
 /-- **Invariant complements.** For a unitary representation of a group, the orthogonal complement
 of an invariant submodule is again invariant. -/

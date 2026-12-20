@@ -292,6 +292,10 @@ using the pullback composition comparison on the source and target sheaves. -/
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     ((enlarge σ h).map f).hom.hom = f.hom.hom := (rfl)
 
+@[simp]
+lemma enlarge_comp_forget {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+    enlarge σ h ⋙ forget σ I' = forget σ I := (rfl)
+
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     (enlarge σ h).Faithful where
   -- Enlargement preserves the underlying sheaf morphism definitionally.

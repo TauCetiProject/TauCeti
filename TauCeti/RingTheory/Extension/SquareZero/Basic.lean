@@ -262,6 +262,11 @@ variable (A B M) [Module Bᵐᵒᵖ M] [IsCentralScalar B M] [Module A M] [IsSca
 theorem squareZero_π (x : TrivSqZeroExt B M) : (squareZero A B M).π x = x.fst :=
   rfl
 
+/-- As a monoid homomorphism, the quotient map of the trivial extension is the first projection. -/
+theorem squareZero_π_toMonoidHom :
+    ((squareZero A B M).π : (squareZero A B M).Ring →* B) =
+      (fstHom A B M : TrivSqZeroExt B M →* B) := rfl
+
 @[simp]
 theorem squareZero_ι (m : M) : (squareZero A B M).ι m = inr m :=
   rfl

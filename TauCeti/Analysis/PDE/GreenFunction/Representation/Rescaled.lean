@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DirichletBall
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
@@ -49,9 +50,10 @@ Green potential with the weak solution
 (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`): the
 kernel is symmetric and `|G(x, y)| ≤ |Φ(x - y)| + C` on the ball
 (`TauCeti.exists_abs_rescaledBallGreenKernel_le`), so the Green operator acts on `L¹(B)`
-(`TauCeti.integrable_rescaledBallGreenKernel_mul`). In the coordinates `y = c + R • z` of the unit
-ball, the Green potential on `B` is `R²` times a Green potential of `TauCeti.ballGreenKernel`
-(`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq`).
+(`TauCeti.integrable_rescaledBallGreenKernel_mul`). For a pole in the closed ball, `G(x, ·)` is
+itself integrable on `B` (`TauCeti.integrableOn_rescaledBallGreenKernel`). In the coordinates
+`y = c + R • z` of the unit ball, the Green potential on `B` is `R²` times a Green potential of
+`TauCeti.ballGreenKernel` (`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq`).
 
 For `c = 0` and `R = 1` these are the statements of
 `TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
@@ -88,6 +90,29 @@ theorem integrable_rescaledBallGreenKernel_mul {c : EuclideanSpace ℝ (Fin (n +
   exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball
     (measurable_rescaledBallGreenKernel _ c R).aestronglyMeasurable hC hg
+
+/-- For a pole in the closed ball `‖x - c‖ ≤ R`, the Green kernel of `B(c, R)` is integrable on the
+ball. -/
+theorem integrableOn_rescaledBallGreenKernel {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : ‖x - c‖ ≤ R) :
+    IntegrableOn (rescaledBallGreenKernel n c R x) (ball c R) := by
+  rcases hx.lt_or_eq with hx | hx
+  swap
+  · -- For a pole on the sphere the kernel vanishes; for `R = 0` the ball is empty.
+    rcases (hx ▸ norm_nonneg (x - c) : 0 ≤ R).eq_or_lt with rfl | hR
+    · simp
+    simp_rw [funext (rescaledBallGreenKernel_eq_zero_of_norm_sub_eq_left hR hx)]
+    exact integrableOn_zero
+  -- Off the sphere, the kernel is the Newtonian kernel minus a corrector continuous on the closed
+  -- ball.
+  have hcorr : ContinuousOn (rescaledBallGreenCorrector n c R x) (closedBall c R) := fun y hy =>
+    ((continuousAt_rescaledBallGreenCorrector (x := x) (y := y) (by
+      rw [mul_comm]
+      exact (norm_sub_mul_norm_sub_lt_sq hy (mem_ball_iff_norm.2 hx)).ne)).comp
+      (Continuous.prodMk_right x).continuousAt).continuousWithinAt
+  simp_rw [funext (rescaledBallGreenKernel_def c R x), newtonianKernel_sub_comm n _ x]
+  exact (integrableOn_ball_newtonianKernel_sub x c R).sub
+    ((hcorr.integrableOn_compact (isCompact_closedBall c R)).mono_set ball_subset_closedBall)
 
 /-- **The Green potential of `ball c R` in the coordinates of the unit ball.** For `0 ≤ R`, the
 substitution `y = c + R • z` turns the Green potential of `g` on `ball c R` into `R²` times the
