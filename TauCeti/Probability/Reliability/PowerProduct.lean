@@ -112,11 +112,12 @@ theorem rpow_reliability_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (
   | empty =>
     intro p _ h01
     obtain ⟨s, rfl⟩ := Set.exists_finset_eq_indicator_one fun i ↦ h01 i (Finset.notMem_empty i)
-    have hpow : (fun i ↦ (s : Set ι).indicator (1 : ι → ℝ) i ^ α) = (s : Set ι).indicator 1 :=
-      funext fun i ↦ by
-        by_cases hi : i ∈ s
-        · rw [Set.indicator_of_mem (mem_coe.2 hi), Pi.one_apply, Real.one_rpow]
-        · rw [Set.indicator_of_notMem (by simpa using hi), Real.zero_rpow hα₀.ne']
+    have hpow : (fun i ↦ (s : Set ι).indicator (1 : ι → ℝ) i ^ α) = (s : Set ι).indicator 1 := by
+      rw [← Function.comp_def (· ^ α),
+        ← Set.indicator_comp_of_zero (g := (· ^ α)) (Real.zero_rpow hα₀.ne')]
+      congr 1
+      funext
+      simp
     rw [hpow, reliability_indicator_one]
     split_ifs <;> simp [Real.zero_rpow hα₀.ne']
   | insert k S _ ih =>
@@ -174,9 +175,7 @@ theorem reliability_mul_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (F
     rw [reliability_eq_mul_update_one_add_mul_update_zero W (p * q) k,
       reliability_eq_mul_update_one_add_mul_update_zero W p k,
       reliability_eq_mul_update_one_add_mul_update_zero W q k, Pi.mul_apply]
-    have hpq : p k * q k ∈ Set.Icc 0 1 :=
-      ⟨mul_nonneg (hp k).1 (hq k).1,
-        (mul_le_mul (hp k).2 (hq k).2 (hq k).1 zero_le_one).trans_eq (one_mul 1)⟩
+    have hpq : p k * q k ∈ Set.Icc 0 1 := unitInterval.mul_mem (hp k) (hq k)
     calc _ ≤ p k * q k * (reliability W (update p k 1) * reliability W (update q k 1)) +
           (1 - p k * q k) * (reliability W (update p k 0) * reliability W (update q k 0)) :=
           add_le_add (mul_le_mul_of_nonneg_left hA hpq.1)
