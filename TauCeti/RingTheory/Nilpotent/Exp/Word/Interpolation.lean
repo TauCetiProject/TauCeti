@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Polynomial.WordInterpolation
 public import TauCeti.RingTheory.Nilpotent.Exp.Word.PowerFactors
-public import TauCeti.Topology.Algebra.Group.WordLength
+public import TauCeti.Topology.Algebra.Group.Word.Length
 import TauCeti.Algebra.Group.Pointwise.Set.ListOfFn
 
 /-!

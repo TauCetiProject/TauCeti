@@ -94,7 +94,7 @@ theorem rescale_word (t : ℝ) (l : List A) :
   induction l with
   | nil => simp
   | cons x l ih =>
-    rw [word_cons, map_mul, rescale_apply, (hn x.val x.property).expPath_comp_smul_X,
+    rw [word_cons, map_mul, (hn x.val x.property).rescale_expPath,
       ih, List.map_cons, word_cons, Submodule.coe_smul]
 
 theorem coeff_zero_word (l : List A) : (word l).coeff 0 = 1 := by

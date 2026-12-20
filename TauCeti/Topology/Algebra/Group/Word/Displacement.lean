@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.WordInterpolation
-import TauCeti.Topology.Algebra.Group.WordLength
+import TauCeti.Topology.Algebra.Group.Word.Length
 
 /-!
 # Displacements of nearby orbits on word balls

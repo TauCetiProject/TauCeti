@@ -79,10 +79,15 @@ theorem coeff_expPath_eq_smul (K : Type*) [DivisionRing K] [CharZero K]
 variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
 
 /-- Rescaling a nilpotent exponential path by a central scalar rescales its generator. -/
+@[simp] theorem rescale_expPath (hx : IsNilpotent x) (s : 𝕜) :
+    rescale s (expPath x) = expPath (s • x) := by
+  rw [expPath_def, expPath_def, hx.C_mul_X.map_exp, map_mul]
+  simp only [rescale_C, rescale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
+
+/-- Composition with `s • X` rescales the generator of the exponential path. -/
 @[simp] theorem expPath_comp_smul_X (hx : IsNilpotent x) (s : 𝕜) :
     (expPath x).comp (s • X) = expPath (s • x) := by
-  rw [← rescale_apply, expPath_def, expPath_def, hx.C_mul_X.map_exp, map_mul]
-  simp only [rescale_C, rescale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
+  rw [← rescale_apply, hx.rescale_expPath]
 
 /-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
 @[simp] theorem eval_expPath_algebraMap (hx : IsNilpotent x) (s : 𝕜) :
