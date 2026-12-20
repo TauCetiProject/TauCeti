@@ -109,9 +109,8 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     smul_eq_mul, mul_one] at heq
   have h0 : exteriorPower.zeroEquiv (MvPolynomial Unit A) Ω[(MvPolynomial Unit A)⁄A] ω₀ *
       MvPolynomial.X () = 1 := by
-    apply IsLocalization.injective
-      (M := Submonoid.powers (MvPolynomial.X () : MvPolynomial Unit A)) T
-      (Submonoid.powers_le.mpr (MvPolynomial.isRegular_X (n := ())).mem_nonZeroDivisors)
+    apply injective_algebraMap_of_regular T
+      (MvPolynomial.isRegular_X (R := A) (n := ())).mem_nonZeroDivisors
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
@@ -125,6 +124,16 @@ noncomputable def mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*} [CommRi
   letI := Module.Free.of_basis (KaehlerDifferential.mvPolynomialBasis A ι)
   weightFiltrationZeroEquiv (T := T) (A := A) (R := MvPolynomial ι A)
     MvPolynomial.X s (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) n
+
+/-- The inverse of the zeroth weight equivalence for a coordinate divisor is pullback. -/
+@[simp] theorem coe_mvPolynomialWeightFiltrationZeroEquiv_symm {A T ι : Type*}
+    [CommRing A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    (n : ℕ) (ω : Forms A (MvPolynomial ι A) n) :
+    ((mvPolynomialWeightFiltrationZeroEquiv (T := T) s n).symm ω : Forms A T n) =
+      pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) n ω := by
+  simp only [mvPolynomialWeightFiltrationZeroEquiv, coe_weightFiltrationZeroEquiv_symm]
 
 /-- For the empty divisor `s = ∅`, `W_0 Ω⁰(log ∅)` is linearly equivalent to `MvPolynomial ι A`. -/
 noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [CommRing A]
@@ -145,7 +154,7 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
       pullback (IsScalarTower.toAlgHom A (MvPolynomial ι A) T) 0
         ((exteriorPower.zeroEquiv (MvPolynomial ι A) Ω[(MvPolynomial ι A)⁄A]).symm p) := by
   simp only [mvPolynomialWeightFiltrationEmptyZeroEquiv, LinearEquiv.symm_trans_apply,
-    mvPolynomialWeightFiltrationZeroEquiv, coe_weightFiltrationZeroEquiv_symm]
+    coe_mvPolynomialWeightFiltrationZeroEquiv_symm]
 
 private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
     [CommRing A] [Nontrivial A] [CommRing T] [LinearOrder ι] [Algebra A T]
@@ -172,7 +181,7 @@ private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
     apply List.ofFn_inj.mpr
     funext j
     rw [← hord j, coe_logFormsBasisOne_of_mem _ _ _ _ _ _ (hv j)]
-  change (mvPolynomialLogFormsBasis (A := A) (T := T) s l).repr _ I ∈ _ at hrep
+  rw [← mvPolynomialLogFormsBasis] at hrep
   rw [heq, Module.Basis.repr_self, Finsupp.single_eq_same] at hrep
   exact MvPolynomial.one_notMem_ideal_span_X_image _ hrep
 
@@ -200,7 +209,16 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
   · rw [dlogProd_comp_perm, Units.smul_def]
     exact zsmul_mem h _
   · intro j
-    exact congrArg Subtype.val (e.apply_symm_apply ((I.val.orderIsoOfFin I.prop) j))
+    rw [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
+      Set.powersetCard.ofFinEmbEquiv_symm_apply]
+    have he (k : Fin l) : (e k : ι) = v k := by
+      simp only [e, Equiv.trans_apply, Equiv.subtypeUnivEquiv_symm_apply]
+      exact Finset.equivMap_apply_coe v Finset.univ ⟨k, Finset.mem_univ _⟩
+    calc
+      v (σ j) = (e (σ j) : ι) := (he (σ j)).symm
+      _ = ↑(I.val.orderIsoOfFin I.prop j) :=
+        congrArg Subtype.val (e.apply_symm_apply (I.val.orderIsoOfFin I.prop j))
+      _ = _ := Finset.coe_orderIsoOfFin_apply I.val I.prop j
 
 private theorem dlogForm_X_eq_dlogProd {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
     [Algebra (MvPolynomial Unit A) T]

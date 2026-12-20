@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DeRham.Pullback
 import TauCeti.Algebra.BigOperators.Associated
@@ -329,38 +330,40 @@ noncomputable def branchUnit (T : Type*) [CommRing T] [Algebra R T] (x : ι → 
     (branchUnit T x s hi : T) = algebraMap R T (x i) :=
   (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
     (Finset.dvd_prod_of_mem x hi)).unit_spec
+/-- The algebra map to the localization away from a non-zero-divisor is injective. -/
+theorem injective_algebraMap_of_regular (T : Type*) [CommRing T] [Algebra R T]
+    {f : R} [IsLocalization.Away f T] (hf : f ∈ nonZeroDivisors R) :
+    Function.Injective (algebraMap R T) :=
+  IsLocalization.injective T (Submonoid.powers_le.mpr hf)
+
+/-- The localization away from the product of the branch equations is formally étale. -/
+theorem divisor_formallyEtale (x : ι → R) (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, x i) T] : Algebra.FormallyEtale R T :=
+  .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
+
 section Basis
 
 variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T]
 
-include x s in
-private theorem divisor_formallyEtale : Algebra.FormallyEtale R T :=
-  .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
-
 variable (T) in
 private noncomputable abbrev localizedKaehlerBasis : Module.Basis ι T Ω[T⁄A] :=
-  letI : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  letI : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
   TauCeti.kaehlerBasisOfFormallyEtale A R T b
 
 private theorem localizedKaehlerBasis_apply (hs : ∀ i, D A R (x i) = b i) (i : ι) :
     localizedKaehlerBasis T b x s i = D A T (algebraMap R T (x i)) := by
-  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  let : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
   rw [localizedKaehlerBasis, TauCeti.kaehlerBasisOfFormallyEtale_apply, ← hs i,
     KaehlerDifferential.map_D]
 
 variable (T) in
 private noncomputable def logBasisFactor (i : ι) : T := by
   classical
-  exact if hi : i ∈ s then
-    ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-      (Finset.dvd_prod_of_mem x hi)).unit⁻¹)
-  else 1
+  exact if hi : i ∈ s then ↑(branchUnit T x s hi)⁻¹ else 1
 
 private theorem logBasisFactor_of_mem {i : ι} (hi : i ∈ s) :
-    logBasisFactor T x s i =
-      ↑((IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-        (Finset.dvd_prod_of_mem x hi)).unit⁻¹) := by
+    logBasisFactor T x s i = ↑(branchUnit T x s hi)⁻¹ := by
   classical
   exact dite_eq_left hi
 
@@ -371,9 +374,8 @@ private theorem logBasisFactor_of_notMem {i : ι} (hi : i ∉ s) :
 
 private theorem mul_logBasisFactor {i : ι} (hi : i ∈ s) :
     algebraMap R T (x i) * logBasisFactor T x s i = 1 := by
-  let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-    (Finset.dvd_prod_of_mem x hi)
-  simpa only [logBasisFactor_of_mem x s hi, h.unit_spec] using Units.mul_inv h.unit
+  simpa only [logBasisFactor_of_mem x s hi, coe_branchUnit] using
+    Units.mul_inv (branchUnit T x s hi)
 
 private theorem isUnit_logBasisFactor (i : ι) :
     IsUnit (logBasisFactor T x s i) := by
@@ -410,7 +412,7 @@ private theorem prod_smul_logBasisVec {n : ℕ} (I : Set.powersetCard ι n) :
         (logBasisCoeff T x s I.val • (localizedKaehlerBasis T b x s).exteriorPower n I) =
       pullback (IsScalarTower.toAlgHom A R T) n
         ((∏ i ∈ s \ I.val, x i) • b.exteriorPower n I) := by
-  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  let : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
   rw [← IsScalarTower.algebraMap_smul (R := R) (A := T), smul_smul, prod_smul_logBasisCoeff,
     pullback_toAlgHom_smul, pullback_exteriorPower_basis b,
     ← IsScalarTower.algebraMap_smul (R := R) (A := T)]
@@ -438,10 +440,8 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
   obtain ⟨k, rfl⟩ := List.mem_ofFn.mp hv
   rw [IsDGAlgebra.mem_cycles]
   by_cases hk : Set.powersetCard.ofFinEmbEquiv.symm I k ∈ s
-  · let h := IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-      (Finset.dvd_prod_of_mem x hk)
-    simpa only [logBasisFactor_of_mem x s hk, h.unit_spec] using
-      TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) h.unit
+  · simpa only [logBasisFactor_of_mem x s hk, coe_branchUnit] using
+      TauCeti.KaehlerDeRham.extDeriv_units_inv_smul_ι_D (R := A) (branchUnit T x s hk)
   · simp only [logBasisFactor_of_notMem x s hk, one_smul]
     exact TauCeti.KaehlerDeRham.extDeriv_ι_D _
 
@@ -496,7 +496,7 @@ private theorem dvd_repr_of_mem_logForms (hs : ∀ i, D A R (x i) = b i)
   have heq := congr_arg
     (fun z ↦ ((localizedKaehlerBasis T b x s).exteriorPower (n + 1)).repr z J)
     (pullback_d_sub_eq_sum b x s hs hω hθ)
-  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  let : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
   rw [pullback_toAlgHom_smul, ← IsScalarTower.algebraMap_smul (R := R) (A := T), map_smul,
     FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, repr_pullback_exteriorPower,
     map_sum, _root_.sum_apply] at heq
@@ -504,8 +504,7 @@ private theorem dvd_repr_of_mem_logForms (hs : ∀ i, D A R (x i) = b i)
     FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, repr_wedgeLeft_pullback] at heq
   have hR : (∏ i ∈ s, x i) * (b.exteriorPower (n + 1)).repr (d A R n ω - θ) J =
       ∑ k ∈ s, (∏ j ∈ s.erase k, x j) * coeff k :=
-    IsLocalization.injective T
-      (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg)) <| by
+    injective_algebraMap_of_regular T (Submonoid.prod_mem (nonZeroDivisors R) hreg) <| by
       simpa only [coeff, map_mul, map_sum, apply_dite (algebraMap R T), map_intCast, map_zero]
         using heq
   -- Every summand other than `k₀` still has a factor `x k₀`.
@@ -533,8 +532,7 @@ private theorem linearIndependent_logBasisVec (hs : ∀ i, D A R (x i) = b i)
         logBasisVec_mem_logForms b x s hs I⟩ : logForms A R T (∏ i ∈ s, x i) n)) := by
   have hinj : Function.Injective (fun r : R ↦ r • (1 : T)) := by
     simpa only [Algebra.smul_def, mul_one] using
-      IsLocalization.injective T
-        (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))
+      injective_algebraMap_of_regular T (Submonoid.prod_mem (nonZeroDivisors R) hreg)
   have hunit (I : Set.powersetCard ι n) : IsUnit (logBasisCoeff T x s I.val) :=
     IsUnit.prod_iff.mpr fun i _ ↦ isUnit_logBasisFactor x s i
   have hli := ((localizedKaehlerBasis T b x s).exteriorPower n).linearIndependent
@@ -662,7 +660,7 @@ theorem coe_logFormsBasisOne_of_mem (hs : ∀ i, D A R (x i) = b i)
   apply Subtype.ext
   rw [coe_logFormsBasisOne_eq, logBasisFactor_of_mem x s hi, coe_dlogForm,
     localizedKaehlerBasis_apply b x s hs]
-  simp only [branchUnit, IsUnit.unit_spec]
+  rw [coe_branchUnit]
 
 /-- For `i ∉ s`, the `i`-th basis vector of `logFormsBasisOne` is the pullback of `dx_i`. -/
 theorem coe_logFormsBasisOne_of_notMem (hs : ∀ i, D A R (x i) = b i)
@@ -670,7 +668,7 @@ theorem coe_logFormsBasisOne_of_notMem (hs : ∀ i, D A R (x i) = b i)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {i : ι} (hi : i ∉ s) :
     (logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) =
       pullback (IsScalarTower.toAlgHom A R T) 1 (exteriorPower.ιMulti R 1 fun _ ↦ b i) := by
-  let : Algebra.FormallyEtale R T := divisor_formallyEtale x s
+  let : Algebra.FormallyEtale R T := divisor_formallyEtale (T := T) x s
   apply Subtype.ext
   rw [coe_logFormsBasisOne_eq, logBasisFactor_of_notMem x s hi, one_smul,
     ← exteriorPower.ι_oneEquiv, oneEquiv_pullback, exteriorPower.oneEquiv_ιMulti,
