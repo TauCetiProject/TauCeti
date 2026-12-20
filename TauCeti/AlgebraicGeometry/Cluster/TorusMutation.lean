@@ -222,21 +222,11 @@ theorem torusMutationPartialIso_functionFieldMap_single (v : L) (w : L →+ ℤ)
     (algebraMap R[L] (Localization.Away (torusExchangeFactor R (-v))) (AddMonoidAlgebra.single a r))
   simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom,
     RingHom.coe_coe] at h
-  -- The pullback is an `R`-algebra map, so the constant `r` factors out of the monomial.
-  have hs : AddMonoidAlgebra.single a r = algebraMap R R[L] r * AddMonoidAlgebra.single a 1 := by
-    rw [AddMonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self_apply,
-      AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
-  have hp : torusMutationPullback R v w hv (algebraMap R[L] _ (AddMonoidAlgebra.single a r)) =
-      algebraMap R[L] _ (AddMonoidAlgebra.single a r) *
-        (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R v)) v ^ w a) :
-          Localization.Away (torusExchangeFactor R v)) := by
-    simp only [hs, map_mul, ← IsScalarTower.algebraMap_apply, AlgEquiv.commutes,
-      torusMutationPullback_single, mul_assoc]
   let g := algebraMap (Localization.Away (torusExchangeFactor R v)) K
   have hg (u : (Localization.Away (torusExchangeFactor R v))ˣ) (n : ℤ) :
       g ↑(u ^ n) = g ↑u ^ n :=
     (g.toMonoidHom.comp (Units.coeHom _)).map_zpow u n
-  rw [hp, map_mul, hg, val_torusExchangeUnit] at h
+  rw [torusMutationPullback_single, map_mul, hg, val_torusExchangeUnit] at h
   simp only [g, ← IsScalarTower.algebraMap_apply] at h
   exact h
 

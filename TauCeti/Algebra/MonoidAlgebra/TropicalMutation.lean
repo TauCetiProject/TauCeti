@@ -101,6 +101,14 @@ theorem tropicalTorusMutation_tropicalTorusMutation_neg {v : L} {w : L →+ ℤ}
   ext a
   simp [hv, neg_smul]
 
+/-- The tropical mutation inverts the tropical mutation with the negated weight. -/
+@[simp]
+theorem tropicalTorusMutation_neg_tropicalTorusMutation {v : L} {w : L →+ ℤ} (hv : w v = 0)
+    (w₀ : L →+ Γ) :
+    tropicalTorusMutation v w (tropicalTorusMutation v (-w) w₀) = w₀ := by
+  ext a
+  simp [hv, neg_smul]
+
 end Tropical
 
 section Valuation

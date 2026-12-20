@@ -116,7 +116,10 @@ theorem torusMutationEval_single_eq_algebraMap_mul (w : L →+ ℤ) (u : Sˣ) (a
   simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R R[L] S, ← mul_assoc, ← map_mul]
 
 omit [IsScalarTower R R[L] S] in
-private theorem torusMutationEval_factor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
+/-- For a weight vanishing on the exchange exponent `v`, the twisted evaluation fixes the exchange
+binomial `1 + z^v`. -/
+@[simp]
+theorem torusMutationEval_factor (w : L →+ ℤ) (u : Sˣ) (v : L) (hv : w v = 0) :
     torusMutationEval (R := R) w u (torusExchangeFactor R v) =
       algebraMap R[L] S (torusExchangeFactor R v) := by
   simp [torusExchangeFactor_def, torusMutationEval_single, hv]
@@ -196,12 +199,13 @@ private theorem torusMutationEquiv_toAlgHom (w : L →+ ℤ) (hv : w v = 0) :
     (torusMutationEquiv (R := R) (S := S) (T := T) w hv).toAlgHom = torusMutationHom w hv := by
   rw [torusMutationEquiv, AlgEquiv.toAlgHom_ofAlgHom]
 
-/-- The character formula for localized torus mutation. -/
+/-- The character formula for localized torus mutation, on a monomial `r z^a`. -/
 @[simp]
-theorem torusMutationEquiv_single (w : L →+ ℤ) (hv : w v = 0) (a : L) :
-    torusMutationEquiv (R := R) (T := T) w hv (algebraMap R[L] S (single a 1)) =
-      algebraMap R[L] T (single a 1) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
-  rw [← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom, torusMutationHom_single]
+theorem torusMutationEquiv_single (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
+    torusMutationEquiv (R := R) (T := T) w hv (algebraMap R[L] S (single a r)) =
+      algebraMap R[L] T (single a r) * (↑(torusExchangeUnit (R := R) (S := T) v ^ w a) : T) := by
+  rw [← AlgEquiv.coe_toAlgHom, torusMutationEquiv_toAlgHom, torusMutationHom_algebraMap,
+    torusMutationEval_single_eq_algebraMap_mul]
 
 /-- Negating the weight gives the inverse on the same pair of localizations. -/
 theorem torusMutationEquiv_symm (w : L →+ ℤ) (hv : w v = 0) :
@@ -257,22 +261,22 @@ noncomputable def torusMutationPullback (v : L) (w : L →+ ℤ) (hv : w v = 0) 
   letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
   torusMutationEquiv (R := R) (v := v) w hv
 
-/-- Pulling back a monomial multiplies it by the exchange factor raised to its weight. -/
+/-- Pulling back a monomial `r z^a` multiplies it by the exchange factor raised to its weight. -/
 @[simp]
-theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
-    torusMutationPullback R v w hv (algebraMap R[L] _ (single a 1)) =
-      algebraMap R[L] _ (single a 1) *
+theorem torusMutationPullback_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
+    torusMutationPullback R v w hv (algebraMap R[L] _ (single a r)) =
+      algebraMap R[L] _ (single a r) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R v)) v ^ w a) :
           Localization.Away (torusExchangeFactor R v)) := by
   let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
-  exact torusMutationEquiv_single (v := v) w hv a
+  exact torusMutationEquiv_single (v := v) w hv a r
 
-/-- The inverse pullback multiplies a monomial by the original exchange unit to the
+/-- The inverse pullback multiplies a monomial `r z^a` by the original exchange unit to the
 negative of its weight, viewed in the negative-exponent localization. -/
-theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) :
+theorem torusMutationPullback_symm_single (v : L) (w : L →+ ℤ) (hv : w v = 0) (a : L) (r : R) :
     letI := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v
-    (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a 1)) =
-      algebraMap R[L] _ (single a 1) *
+    (torusMutationPullback R v w hv).symm (algebraMap R[L] _ (single a r)) =
+      algebraMap R[L] _ (single a r) *
         (↑(torusExchangeUnit (R := R) (S := Localization.Away (torusExchangeFactor R (-v))) v ^
           (-w a)) : Localization.Away (torusExchangeFactor R (-v))) := by
   let := isLocalizationAway_torusExchangeFactor_localizationAway_neg R v

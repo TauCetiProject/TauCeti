@@ -126,11 +126,15 @@ theorem weightValuation_le_fractionWeightValuation_of_map_single (k : M →+ ℤ
     weightValuation (w + (zmultiplesHom Γ γ).comp k) f ≤ fractionWeightValuation R w (φ f) := by
   conv_rhs => rw [← sum_coeff_single f, Finsupp.sum, map_sum]
   refine AddValuation.map_le_sum _ fun a ha ↦ ?_
-  have hk : ((k a • γ : Γ) : WithTop Γ) = k a • (γ : WithTop Γ) := map_zsmul WithTop.addHom _ _
+  have hk : ((k a • γ : Γ) : WithTop Γ) = k a • (γ : WithTop Γ) := by
+    simpa using map_zsmul WithTop.addHom (k a) γ
+  -- The value of the monomial is the shifted weight of its exponent.
+  have hwa : w a + k a • γ = (w + (zmultiplesHom Γ γ).comp k) a := by
+    rw [AddMonoidHom.add_apply, AddMonoidHom.comp_apply, zmultiplesHom_apply]
   rw [hφ, AddValuation.map_mul, fractionWeightValuation_algebraMap,
     weightValuation_single _ _ (Finsupp.mem_support_iff.mp ha), AddValuation.map_zpow, hH, ← hk,
-    ← WithTop.coe_add, weightValuation_apply]
-  exact Finset.inf_le (f := fun m ↦ ((w + (zmultiplesHom Γ γ).comp k) m : WithTop Γ)) ha
+    ← WithTop.coe_add, hwa, weightValuation_apply]
+  exact Finset.inf_le ha
 
 end FractionRing
 
