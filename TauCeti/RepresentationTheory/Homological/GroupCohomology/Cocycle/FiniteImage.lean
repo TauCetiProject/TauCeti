@@ -102,22 +102,15 @@ theorem IsCocycle₁.isCoboundary₁_of_restrict_of_bijective (hc : IsCocycle₁
     (H : Subgroup G) (h : IsCoboundary₁ (fun g : H => c g))
     (hn : Function.Bijective (fun m : M => H.index • m)) : IsCoboundary₁ c := by
   let A := Rep.ofDistribMulAction (ULift.{u} ℤ) G M
-  have hc' : c ∈ cocycles₁ A := by
-    apply (mem_cocycles₁_iff (A := A) c).2
-    intro g i
-    exact hc g i
-  let f : cocycles₁ A := ⟨c, hc'⟩
+  let f := cocyclesOfIsCocycle₁ (k := ULift.{u} ℤ) hc
   have hz : (resNatTrans (ULift.{u} ℤ) H.subtype 1).app A (H1π A f) = 0 := by
     obtain ⟨m, hm⟩ := h
     exact (resNatTrans_app_H1π_eq_zero_iff A f).mpr
       ⟨m, fun g hg ↦ hm ⟨g, hg⟩⟩
   rw [resNatTrans_app] at hz
   have hinj := TauCeti.groupCohomology.map_subtype_injective_of_bijective_nsmul H (A := A) hn 1
-  obtain ⟨m, hm⟩ := (H1π_eq_zero_iff f).mp (hinj (hz.trans (map_zero _).symm))
-  refine ⟨m, fun g ↦ ?_⟩
-  have he := congrFun hm g
-  rw [d₀₁_hom_apply] at he
-  exact he
+  exact isCoboundary₁_of_mem_coboundaries₁ (k := ULift.{u} ℤ) c
+    ((H1π_eq_zero_iff f).mp (hinj (hz.trans (map_zero _).symm)))
 
 variable [Module ℚ M]
 
