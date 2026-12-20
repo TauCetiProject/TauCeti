@@ -21,6 +21,9 @@ not-necessarily-unital, not-necessarily-associative rings:
   yields a (semi)ring topology.
 * `TauCeti.isTopologicalRing_sInf`, `TauCeti.isTopologicalRing_iInf`, and
   `TauCeti.isTopologicalRing_inf`: infima of ring topologies are ring topologies.
+* `RingTopology.induced` and `RingTopology.toTopologicalSpace_induced`: the ring topology on a
+  unital associative ring pulled back along a nonunital ring homomorphism.
+* `RingTopology.coinduced_le_iff`: universal property of `RingTopology.coinduced`.
 
 It also states continuity of the bundled projections `RingHom.fst` and `RingHom.snd`
 (`RingHom.continuous_fst`, `RingHom.continuous_snd`), for use where continuity of a bundled ring
@@ -98,3 +101,35 @@ so that it matches arguments asking for continuity of a bundled ring homomorphis
 theorem RingHom.continuous_snd {A B : Type*} [NonAssocSemiring A] [TopologicalSpace A]
     [NonAssocSemiring B] [TopologicalSpace B] : Continuous (RingHom.snd A B) :=
   _root_.continuous_snd
+
+namespace RingTopology
+
+/-- Pulling back the topology of a topological ring along a nonunital ring homomorphism gives a
+`RingTopology` on the domain. -/
+def induced {A B F : Type*} [Ring A] [NonUnitalNonAssocRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] [FunLike F A B] [NonUnitalRingHomClass F A B] (f : F) :
+    RingTopology A where
+  toTopologicalSpace := TopologicalSpace.induced f inferInstance
+  toIsTopologicalRing := TauCeti.isTopologicalRing_induced f
+
+@[simp]
+theorem toTopologicalSpace_induced {A B F : Type*} [Ring A] [NonUnitalNonAssocRing B]
+    [TopologicalSpace B] [IsTopologicalRing B] [FunLike F A B] [NonUnitalRingHomClass F A B]
+    (f : F) :
+    (RingTopology.induced f).toTopologicalSpace = TopologicalSpace.induced f inferInstance := by
+  rw [RingTopology.induced]
+
+/-- Universal property of `RingTopology.coinduced`: it is coarser than or equal to a ring topology
+`b` (i.e., `≤ b` in the lattice order, meaning finer) if and only if `f` is continuous into `b`. -/
+theorem coinduced_le_iff {R S : Type*} [t : TopologicalSpace R] [Ring S] {f : R → S}
+    {b : RingTopology S} :
+    RingTopology.coinduced f ≤ b ↔ @Continuous R S t b.toTopologicalSpace f := by
+  constructor
+  · intro h
+    rw [continuous_iff_coinduced_le]
+    exact (continuous_iff_coinduced_le.mp (RingTopology.coinduced_continuous f)).trans h
+  · intro h
+    rw [RingTopology.coinduced]
+    exact sInf_le (continuous_iff_coinduced_le.mp h)
+
+end RingTopology

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import Mathlib.Tactic.LinearCombination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 /-!
@@ -19,16 +19,15 @@ maximal ideal `n ≠ m` (`OrthogonalIdempotents.mem_maximalIdeal_of_ne`), and th
 (`(he.idem m).Corner`) is canonically a localization of `R` at `m.asIdeal`
 (`OrthogonalIdempotents.isLocalization_corner`,
 `OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime`). When `MaximalSpectrum R` is finite and
-`e` is complete (`CompleteOrthogonalIdempotents e`), `R` is canonically isomorphic as an
-`R`-algebra to the product `MaximalSpectrum.PiLocalization R` of its localizations at maximal ideals
+`e` is complete (`CompleteOrthogonalIdempotents e`), composing Mathlib's corner-product
+decomposition (`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`, wrapped as
+`CompleteOrthogonalIdempotents.algEquivOfIsMulCentral`) with the per-corner localization
+equivalences gives an `R`-algebra isomorphism `R ≃ₐ[R] MaximalSpectrum.PiLocalization R`
 (`CompleteOrthogonalIdempotents.toPiLocalizationEquiv`), with inverse summing the corner
 components.
 
-Conversely, whenever `PrimeSpectrum R` is discrete (for example when `R` is finite or Artinian),
-pulling back `Pi.single m 1` along Mathlib's `MaximalSpectrum.toPiLocalizationEquiv R` produces the
-canonical family of local idempotents `MaximalSpectrum.localIdempotent m` separating the maximal
-ideals, and every surjective ring homomorphism preserves these idempotents under pullback of
-maximal ideals (`RingHom.map_localIdempotent_comap`).
+The companion local idempotent construction for rings with discrete prime spectrum lives in
+`TauCeti.RingTheory.Spectrum.Maximal.Localization`.
 -/
 
 public section
@@ -67,11 +66,7 @@ theorem isLocalization_corner (m : MaximalSpectrum R) :
     refine isUnit_iff_exists_inv.mpr ⟨algebraMap R (he.idem m).Corner a, Subtype.ext ?_⟩
     simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_algebraMap,
       smul_eq_mul, IsIdempotentElem.Corner.val_one]
-    calc (s : R) * e m * (a * e m) = (a * (s : R)) * (e m * e m) := by ring
-      _ = (a * (s : R) + b * (1 - e m)) * e m := by
-        rw [(he.idem m).eq, add_mul, mul_assoc b, sub_mul, one_mul, (he.idem m).eq, sub_self,
-          mul_zero, add_zero]
-      _ = e m := by rw [hab, one_mul]
+    linear_combination (a * (s : R) + b) * (he.idem m).eq + e m * hab
   surj y := ⟨⟨y.val, 1⟩, Subtype.ext <| by
     simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_algebraMap,
       Submonoid.coe_one, smul_eq_mul, one_mul, (he.idem m).corner_val_mul]⟩
@@ -112,8 +107,7 @@ theorem cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R
 theorem val_cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R) (x : R) :
     ((he.cornerAlgEquivLocalizationAtPrime hmem m).symm
       (algebraMap R (Localization.AtPrime m.asIdeal) x)).val = x * e m := by
-  rw [cornerAlgEquivLocalizationAtPrime_symm_algebraMap, IsIdempotentElem.Corner.val_algebraMap,
-    smul_eq_mul]
+  simp
 
 end OrthogonalIdempotents
 
@@ -122,170 +116,38 @@ namespace CompleteOrthogonalIdempotents
 variable {R : Type*} [CommRing R] [Fintype (MaximalSpectrum R)]
   {e : MaximalSpectrum R → R} (he : CompleteOrthogonalIdempotents e) (hmem : ∀ m, e m ∉ m.asIdeal)
 
-private theorem toPiLocalization_sum_corner
-    (y : MaximalSpectrum.PiLocalization R) :
-    MaximalSpectrum.toPiLocalization R
-      (∑ m : MaximalSpectrum R,
-        ((he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m).symm (y m)).val) =
-      y := by
-  ext n
-  simp only [MaximalSpectrum.toPiLocalization_apply_apply, map_sum]
-  rw [Finset.sum_eq_single n]
-  · rw [← he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply hmem n,
-      AlgEquiv.apply_symm_apply]
-  · intro m _ hmn
-    obtain ⟨r, hr⟩ :=
-      ((he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m).symm (y m)).property
-    rw [← hr]
-    have he0 : algebraMap R (Localization.AtPrime n.asIdeal) (e m) = 0 := by
-      rw [IsLocalization.map_eq_zero_iff n.asIdeal.primeCompl]
-      exact ⟨⟨e n, hmem n⟩, by simpa using he.ortho hmn.symm⟩
-    simp [map_mul, he0]
-  · simp
-
 /-- When a complete orthogonal family of idempotents `e : MaximalSpectrum R → R` satisfies
 `e m ∉ m.asIdeal`, `R` is canonically isomorphic as an `R`-algebra to
-`MaximalSpectrum.PiLocalization R`. -/
+`MaximalSpectrum.PiLocalization R`, by composing Mathlib's corner-product decomposition with the
+per-corner localization equivalences. -/
 noncomputable def toPiLocalizationEquiv : R ≃ₐ[R] MaximalSpectrum.PiLocalization R :=
-  AlgEquiv.ofBijective (MaximalSpectrum.toPiLocalization R)
-    ⟨MaximalSpectrum.toPiLocalization_injective R,
-      fun y ↦ ⟨_, he.toPiLocalization_sum_corner hmem y⟩⟩
+  (he.algEquivOfIsMulCentral (R := R) fun _ ↦
+      ⟨fun _ ↦ mul_comm .., fun _ _ ↦ by ring, fun _ _ ↦ by ring⟩).trans
+    (AlgEquiv.piCongrRight fun m ↦
+      he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m)
 
 @[simp]
 theorem toPiLocalizationEquiv_apply (x : R) (m : MaximalSpectrum R) :
     he.toPiLocalizationEquiv hmem x m = algebraMap R (Localization.AtPrime m.asIdeal) x := by
-  rw [toPiLocalizationEquiv]
-  rfl
+  have hcomp :
+      he.algEquivOfIsMulCentral (R := R)
+          (fun _ ↦ ⟨fun _ ↦ mul_comm .., fun _ _ ↦ by ring, fun _ _ ↦ by ring⟩) x m =
+        algebraMap R (he.idem m).Corner x := by
+    apply Subtype.ext
+    rw [CompleteOrthogonalIdempotents.val_algEquivOfIsMulCentral_apply,
+      IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul, mul_comm]
+  rw [toPiLocalizationEquiv, AlgEquiv.trans_apply, AlgEquiv.piCongrRight_apply, hcomp,
+    OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_algebraMap]
 
 /-- The inverse of `toPiLocalizationEquiv` sums the lifted corner components over all maximal
 ideals. -/
+@[simp]
 theorem toPiLocalizationEquiv_symm_apply (y : MaximalSpectrum.PiLocalization R) :
     (he.toPiLocalizationEquiv hmem).symm y =
       ∑ m : MaximalSpectrum R,
         ((he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m).symm (y m)).val := by
-  apply (he.toPiLocalizationEquiv hmem).injective
-  rw [AlgEquiv.apply_symm_apply]
-  ext n
-  rw [toPiLocalizationEquiv_apply]
-  exact (congr_fun (he.toPiLocalization_sum_corner hmem y) n).symm
+  rw [toPiLocalizationEquiv, AlgEquiv.symm_trans_apply,
+    CompleteOrthogonalIdempotents.algEquivOfIsMulCentral_symm_apply]
+  rfl
 
 end CompleteOrthogonalIdempotents
-
-namespace MaximalSpectrum
-
-variable {R : Type*} [CommRing R] [DiscreteTopology (PrimeSpectrum R)]
-
-/-- The canonical idempotent of `R` (with discrete `PrimeSpectrum R`) supported at the maximal
-ideal `m` and vanishing in all other localizations `Localization.AtPrime n.asIdeal`. -/
-noncomputable def localIdempotent (m : MaximalSpectrum R) : R :=
-  letI := Classical.decEq (MaximalSpectrum R)
-  (MaximalSpectrum.toPiLocalizationEquiv R).symm (Pi.single m 1)
-
-@[simp]
-theorem algebraMap_localIdempotent_self (m : MaximalSpectrum R) :
-    algebraMap R (Localization.AtPrime m.asIdeal) (localIdempotent m) = 1 := by
-  classical
-  have h := congr_fun
-    ((MaximalSpectrum.toPiLocalizationEquiv R).apply_symm_apply
-      (Pi.single m (1 : Localization.AtPrime m.asIdeal))) m
-  simpa [localIdempotent] using h
-
-@[simp]
-theorem algebraMap_localIdempotent_of_ne {m n : MaximalSpectrum R} (h : n ≠ m) :
-    algebraMap R (Localization.AtPrime n.asIdeal) (localIdempotent m) = 0 := by
-  classical
-  have h' := congr_fun
-    ((MaximalSpectrum.toPiLocalizationEquiv R).apply_symm_apply
-      (Pi.single m (1 : Localization.AtPrime m.asIdeal))) n
-  simpa [localIdempotent, h] using h'
-
-/-- Each `MaximalSpectrum.localIdempotent m` is idempotent. -/
-theorem isIdempotentElem_localIdempotent (m : MaximalSpectrum R) :
-    IsIdempotentElem (localIdempotent m) := by
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext n
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_mul]
-  by_cases h : n = m
-  · subst h; simp
-  · simp [h]
-
-/-- Distinct local idempotents are orthogonal. -/
-theorem localIdempotent_mul_of_ne {m n : MaximalSpectrum R} (h : m ≠ n) :
-    localIdempotent m * localIdempotent n = 0 := by
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext k
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_mul, map_zero]
-  by_cases hkm : k = m
-  · subst hkm; simp [h]
-  · simp [hkm]
-
-/-- The local idempotents sum to `1` when `MaximalSpectrum R` is finite. -/
-theorem sum_localIdempotent [Fintype (MaximalSpectrum R)] :
-    ∑ m : MaximalSpectrum R, localIdempotent m = 1 := by
-  classical
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext n
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_sum, map_one]
-  rw [Finset.sum_eq_single n]
-  · exact algebraMap_localIdempotent_self n
-  · intro m _ hmn
-    exact algebraMap_localIdempotent_of_ne hmn.symm
-  · simp
-
-/-- In a ring with discrete `PrimeSpectrum R` and finite `MaximalSpectrum R`, the local
-idempotents form a complete orthogonal family of idempotents. -/
-theorem completeOrthogonalIdempotents_localIdempotent [Fintype (MaximalSpectrum R)] :
-    CompleteOrthogonalIdempotents (localIdempotent (R := R)) where
-  idem := isIdempotentElem_localIdempotent
-  ortho _ _ h := localIdempotent_mul_of_ne h
-  complete := sum_localIdempotent
-
-/-- The local idempotent `localIdempotent m` does not lie in `m.asIdeal`. -/
-theorem localIdempotent_notMem (m : MaximalSpectrum R) : localIdempotent m ∉ m.asIdeal := by
-  intro hm
-  have h := (IsLocalization.AtPrime.to_map_mem_maximal_iff
-    (Localization.AtPrime m.asIdeal) m.asIdeal (localIdempotent m)).2 hm
-  rw [algebraMap_localIdempotent_self] at h
-  exact (IsLocalRing.maximalIdeal.isMaximal (Localization.AtPrime m.asIdeal)).ne_top
-    ((Ideal.eq_top_iff_one _).mpr h)
-
-/-- For `m ≠ n`, the local idempotent `localIdempotent m` lies in `n.asIdeal`. -/
-theorem localIdempotent_mem_of_ne {m n : MaximalSpectrum R} (h : m ≠ n) :
-    localIdempotent m ∈ n.asIdeal := by
-  rw [← IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime n.asIdeal) n.asIdeal,
-    algebraMap_localIdempotent_of_ne h.symm]
-  exact Ideal.zero_mem _
-
-end MaximalSpectrum
-
-namespace RingHom
-
-/-- A surjective ring homomorphism between rings with discrete prime spectra maps the local
-idempotent at `m.asIdeal.comap f` to the local idempotent at `m`. -/
-theorem map_localIdempotent_comap {R S : Type*} [CommRing R] [CommRing S]
-    [DiscreteTopology (PrimeSpectrum R)] [DiscreteTopology (PrimeSpectrum S)]
-    (f : R →+* S) (hf : Function.Surjective f) (m : MaximalSpectrum S) :
-    f (MaximalSpectrum.localIdempotent
-        ⟨m.asIdeal.comap f, Ideal.comap_isMaximal_of_surjective f hf⟩) =
-      MaximalSpectrum.localIdempotent m := by
-  apply MaximalSpectrum.toPiLocalization_injective S
-  ext n
-  let m' : MaximalSpectrum R := ⟨m.asIdeal.comap f, Ideal.comap_isMaximal_of_surjective f hf⟩
-  let n' : MaximalSpectrum R := ⟨n.asIdeal.comap f, Ideal.comap_isMaximal_of_surjective f hf⟩
-  have hloc : algebraMap S (Localization.AtPrime n.asIdeal)
-      (f (MaximalSpectrum.localIdempotent m')) =
-      Localization.localRingHom n'.asIdeal n.asIdeal f rfl
-        (algebraMap R (Localization.AtPrime n'.asIdeal) (MaximalSpectrum.localIdempotent m')) :=
-    (Localization.localRingHom_to_map n'.asIdeal n.asIdeal f rfl _).symm
-  simp only [MaximalSpectrum.toPiLocalization_apply_apply]
-  rw [hloc]
-  by_cases hnm : n = m
-  · subst hnm
-    rw [MaximalSpectrum.algebraMap_localIdempotent_self,
-      MaximalSpectrum.algebraMap_localIdempotent_self, map_one]
-  · have hne : n' ≠ m' := fun h ↦ hnm <| MaximalSpectrum.ext <|
-      (Ideal.comap_injective_of_surjective f hf) (congrArg MaximalSpectrum.asIdeal h)
-    rw [MaximalSpectrum.algebraMap_localIdempotent_of_ne hne,
-      MaximalSpectrum.algebraMap_localIdempotent_of_ne hnm, map_zero]
-
-end RingHom

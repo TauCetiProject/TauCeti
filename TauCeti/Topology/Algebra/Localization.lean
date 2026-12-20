@@ -7,18 +7,24 @@ module
 
 public import Mathlib.Topology.Algebra.Localization
 public import TauCeti.RingTheory.Idempotents.Corner.Localization
+public import TauCeti.Topology.Algebra.Ring.Basic
+public import TauCeti.Topology.Algebra.Ring.Corner
 
 /-!
 # Topology of localizations via orthogonal idempotents
 
-For a topological commutative ring `R` and a submonoid `M : Submonoid R`, Mathlib endows
-`Localization M` with `Localization.ringTopology`, the coinduced ring topology making
-`algebraMap R (Localization M)` continuous (`Localization.continuous_algebraMap`).
+For a topological commutative ring `R` and a submonoid `M : Submonoid R`, Mathlib defines
+`Localization.ringTopology`, the coinduced ring topology on `Localization M`. This file proves
+that `algebraMap R (Localization M)` is continuous (`Localization.continuous_algebraMap`), records
+its universal property (`Localization.ringTopology_le_iff`), and deduces that any ring homomorphism
+`f : Localization M →+* B` into a topological ring is continuous once `f ∘ algebraMap` is
+(`Localization.continuous_of_continuous_comp_algebraMap`).
 
+The subspace topology on `IsIdempotentElem.Corner` is provided by
+`TauCeti.Topology.Algebra.Ring.Corner`.
 When `R` carries an orthogonal family of idempotents `e : MaximalSpectrum R → R` with
-`e m ∉ m.asIdeal`, each corner `(he.idem m).Corner` inherits the subspace topology from `R`,
-making it a topological ring (`IsIdempotentElem.Corner.instIsTopologicalRing`), and the algebraic
-equivalence with `Localization.AtPrime m.asIdeal` is a homeomorphism
+`e m ∉ m.asIdeal`, the algebraic equivalence between `(he.idem m).Corner` and
+`Localization.AtPrime m.asIdeal` is a homeomorphism
 (`OrthogonalIdempotents.cornerHomeomorphLocalizationAtPrime`). When `MaximalSpectrum R` is
 finite and `e` is complete, `CompleteOrthogonalIdempotents.toPiLocalizationHomeomorph` upgrades
 the product decomposition `R ≃ₐ[R] MaximalSpectrum.PiLocalization R` to a homeomorphism; in
@@ -33,70 +39,49 @@ namespace Localization
 /-- The canonical map from a topological commutative ring to any localization is continuous for
 `Localization.ringTopology`. -/
 theorem continuous_algebraMap {R : Type*} [CommRing R] [TopologicalSpace R] (M : Submonoid R) :
-    Continuous (algebraMap R (Localization M)) :=
-  RingTopology.coinduced_continuous (Localization.monoidOf M).toFun
+    Continuous (algebraMap R (Localization M)) := by
+  have heq : (algebraMap R (Localization M) : R → Localization M) =
+      (Localization.monoidOf M).toFun :=
+    funext fun x ↦ (Localization.monoidOf_eq_algebraMap x).symm
+  rw [heq]
+  exact RingTopology.coinduced_continuous (Localization.monoidOf M).toFun
+
+/-- Universal property of `Localization.ringTopology`: it is `≤ b` if and only if
+`algebraMap R (Localization M)` is continuous into `b`. -/
+theorem ringTopology_le_iff {R : Type*} [CommRing R] [TopologicalSpace R] {M : Submonoid R}
+    {b : RingTopology (Localization M)} :
+    Localization.ringTopology ≤ b ↔
+      @Continuous R (Localization M) inferInstance b.toTopologicalSpace
+        (algebraMap R (Localization M)) := by
+  have heq : (algebraMap R (Localization M) : R → Localization M) =
+      (Localization.monoidOf M).toFun :=
+    funext fun x ↦ (Localization.monoidOf_eq_algebraMap x).symm
+  rw [Localization.ringTopology, heq]
+  exact RingTopology.coinduced_le_iff
+
+/-- A ring homomorphism out of `Localization M` (with `Localization.ringTopology`) into a
+topological ring is continuous once its composition with `algebraMap` is continuous. -/
+theorem continuous_of_continuous_comp_algebraMap {R B : Type*} [CommRing R] [TopologicalSpace R]
+    [NonAssocRing B] [TopologicalSpace B] [IsTopologicalRing B] {M : Submonoid R}
+    (f : Localization M →+* B) (h : Continuous (f ∘ algebraMap R (Localization M))) :
+    Continuous f := by
+  let b : RingTopology (Localization M) := RingTopology.induced f
+  have hcont :
+      @Continuous R (Localization M) inferInstance b.toTopologicalSpace
+        (algebraMap R (Localization M)) := by
+    change @Continuous R (Localization M) inferInstance
+      (RingTopology.induced f).toTopologicalSpace _
+    rw [RingTopology.toTopologicalSpace_induced]
+    exact continuous_induced_rng.mpr h
+  have hle : Localization.ringTopology.toTopologicalSpace ≤ b.toTopologicalSpace :=
+    Localization.ringTopology_le_iff.mpr hcont
+  have hbi : b.toTopologicalSpace = TopologicalSpace.induced f inferInstance :=
+    RingTopology.toTopologicalSpace_induced f
+  exact continuous_iff_le_induced.mpr (hbi ▸ hle)
 
 end Localization
 
-namespace IsIdempotentElem.Corner
-
-section Ring
-
-variable {R : Type*} [Ring R] {e : R} (he : IsIdempotentElem e)
-
-instance instTopologicalSpace [TopologicalSpace R] : TopologicalSpace he.Corner :=
-  TopologicalSpace.induced (fun y : he.Corner ↦ y.val) inferInstance
-
-theorem continuous_val [TopologicalSpace R] : Continuous (fun y : he.Corner ↦ y.val) :=
-  continuous_induced_dom
-
-instance instT2Space [TopologicalSpace R] [T2Space R] : T2Space he.Corner :=
-  T2Space.of_injective_continuous Subtype.val_injective (continuous_val he)
-
-instance instIsTopologicalRing [TopologicalSpace R] [IsTopologicalRing R] :
-    IsTopologicalRing he.Corner where
-  continuous_add := continuous_induced_rng.mpr
-    ((continuous_val he).fst'.add (continuous_val he).snd')
-  continuous_mul := continuous_induced_rng.mpr
-    ((continuous_val he).fst'.mul (continuous_val he).snd')
-  continuous_neg := continuous_induced_rng.mpr (continuous_val he).neg
-
-instance instCompactSpace [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] :
-    CompactSpace he.Corner := by
-  have hcomp : Continuous (he.compress : R → he.Corner) :=
-    continuous_induced_rng.mpr <| by
-      simp only [Function.comp_def, he.val_compress]
-      exact (continuous_const.mul continuous_id).mul continuous_const
-  have hsurj : Function.Surjective (he.compress : R → he.Corner) :=
-    fun y ↦ ⟨y.val, he.compress_val y⟩
-  exact ⟨hsurj.range_eq ▸ isCompact_range hcomp⟩
-
-end Ring
-
-end IsIdempotentElem.Corner
-
 namespace OrthogonalIdempotents
-
-private def ringTopologyInduced {A B : Type*} [Ring A] [Ring B] [TopologicalSpace B]
-    [IsTopologicalRing B] (f : A →+* B) : RingTopology A :=
-  letI : TopologicalSpace A := TopologicalSpace.induced f inferInstance
-  { continuous_add := continuous_induced_rng.mpr (by
-      have h : Continuous fun p : A × A ↦ f p.1 + f p.2 :=
-        continuous_induced_dom.fst'.add continuous_induced_dom.snd'
-      simpa [Function.comp_def] using h)
-    continuous_mul := continuous_induced_rng.mpr (by
-      have h : Continuous fun p : A × A ↦ f p.1 * f p.2 :=
-        continuous_induced_dom.fst'.mul continuous_induced_dom.snd'
-      simpa [Function.comp_def] using h)
-    continuous_neg := continuous_induced_rng.mpr (by
-      have h : Continuous fun x : A ↦ -f x := continuous_induced_dom.neg
-      simpa [Function.comp_def] using h) }
-
-private theorem continuous_ringTopologyInduced {A B C : Type*} [Ring A] [Ring B]
-    [TopologicalSpace B] [IsTopologicalRing B] [TopologicalSpace C] (f : A →+* B) (g : C → A)
-    (h : Continuous (f ∘ g)) :
-    @Continuous C A inferInstance (ringTopologyInduced f).toTopologicalSpace g :=
-  continuous_induced_rng.mpr h
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {e : MaximalSpectrum R → R} (he : OrthogonalIdempotents e) (hmem : ∀ m, e m ∉ m.asIdeal)
@@ -118,22 +103,17 @@ theorem continuous_cornerAlgEquivLocalizationAtPrime (m : MaximalSpectrum R) :
 corner `(he.idem m).Corner` is continuous. -/
 theorem continuous_cornerAlgEquivLocalizationAtPrime_symm (m : MaximalSpectrum R) :
     Continuous (he.cornerAlgEquivLocalizationAtPrime hmem m).symm := by
-  let ψ := (he.cornerAlgEquivLocalizationAtPrime hmem m).symm
-  let b : RingTopology (Localization.AtPrime m.asIdeal) := ringTopologyInduced ψ.toRingHom
-  have hcomp : Continuous (ψ ∘ algebraMap R (Localization.AtPrime m.asIdeal)) := by
-    have heq : (ψ ∘ algebraMap R (Localization.AtPrime m.asIdeal)) =
+  refine Localization.continuous_of_continuous_comp_algebraMap
+    (he.cornerAlgEquivLocalizationAtPrime hmem m).symm.toRingHom ?_
+  have heq :
+      ((he.cornerAlgEquivLocalizationAtPrime hmem m).symm.toRingHom ∘
+        algebraMap R (Localization.AtPrime m.asIdeal)) =
         fun x : R ↦ algebraMap R (he.idem m).Corner x :=
-      funext fun x ↦ he.cornerAlgEquivLocalizationAtPrime_symm_algebraMap hmem m x
-    rw [heq]
-    refine continuous_induced_rng.mpr ?_
-    simp only [Function.comp_def, IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul]
-    exact continuous_id.mul continuous_const
-  have hcont : @Continuous _ _ inferInstance b.toTopologicalSpace
-      (Localization.monoidOf m.asIdeal.primeCompl).toFun :=
-    continuous_ringTopologyInduced ψ.toRingHom _ hcomp
-  have hle : Localization.ringTopology (M := m.asIdeal.primeCompl) ≤ b :=
-    sInf_le (continuous_iff_coinduced_le.mp hcont)
-  exact continuous_iff_le_induced.mpr hle
+    funext fun x ↦ he.cornerAlgEquivLocalizationAtPrime_symm_algebraMap hmem m x
+  rw [heq]
+  refine (IsIdempotentElem.Corner.continuous_iff (he.idem m)).mpr ?_
+  simp only [IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul]
+  exact continuous_id.mul continuous_const
 
 /-- The canonical homeomorphism between the corner `(he.idem m).Corner` and
 `Localization.AtPrime m.asIdeal` equipped with `Localization.ringTopology`. -/
