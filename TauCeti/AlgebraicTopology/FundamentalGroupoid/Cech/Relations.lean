@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sigma.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Glue
 
 /-!
@@ -38,26 +39,23 @@ universe u v
 
 variable {X : Type u} [TopologicalSpace X] {ι : Type v} (U : ι → Set X)
 
-/-- A point of the quiver of local path classes for the family `U`. -/
-@[ext] structure CechVertex (U : ι → Set X) where
-  /-- The underlying point. -/
-  pt : X
+noncomputable section
+
+/-- The inclusions of the local fundamental groupoids, assembled on their disjoint union. -/
+abbrev cechInclusions :=
+  CategoryTheory.Sigma.desc (fun i ↦ map (ContinuousMap.subtypeVal (U i)))
+
+/-- The ambient points with the quiver of local path classes pushed forward from the
+disjoint union. Each arrow retains its index. -/
+abbrev CechVertex := Quiver.Push (cechInclusions U).obj
 
 namespace CechVertex
 
-/-- An edge remembers a cover index and a path class in that member. -/
-inductive Edge : CechVertex U → CechVertex U → Type (max u v)
-  | of (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :
-      Edge ⟨x.as.val⟩ ⟨y.as.val⟩
-
-instance : Quiver (CechVertex U) where
-  Hom := Edge U
-
-noncomputable section
-
 /-- The one-letter word for a local path class. -/
-abbrev letter (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :=
-  Quiver.Hom.toPath (V := CechVertex U) (Edge.of (U := U) i f)
+abbrev letter (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :
+    (Paths.of (CechVertex U)).obj ⟨x.as.val⟩ ⟶ (Paths.of (CechVertex U)).obj ⟨y.as.val⟩ :=
+  Quiver.Hom.toPath (V := CechVertex U) <|
+    (Quiver.Push.of (cechInclusions U).obj).map ((CategoryTheory.Sigma.incl i).map f)
 
 /-- Elementary Čech relations, before closing under composition and equivalence. -/
 inductive Rel : HomRel (Paths (CechVertex U))
@@ -75,21 +73,22 @@ inductive Rel : HomRel (Paths (CechVertex U))
 /-- Evaluate a word by including its letters into the ambient fundamental groupoid.
 The object map is exposed so that the endpoints of the result compute. -/
 @[expose] def eval : Paths (CechVertex U) ⥤ _root_.FundamentalGroupoid X :=
-  Paths.lift (V := CechVertex U)
-    { obj := fun x ↦ ⟨x.pt⟩
-      map := fun {_ _} e ↦ match e with
-        | Edge.of i f => (map (ContinuousMap.subtypeVal (U i))).map f }
+  Paths.lift (Quiver.Push.lift (cechInclusions U).obj (cechInclusions U).toPrefunctor
+    id (fun _ ↦ rfl))
 
 @[simp] theorem eval_obj (x : Paths (CechVertex U)) :
-    (eval U).obj x = _root_.FundamentalGroupoid.mk (CechVertex.pt (U := U) x) :=
-  (rfl)
+    (eval U).obj x = (show _root_.FundamentalGroupoid X from x) :=
+  rfl
 
 /-- The evaluation of a single letter is the image under the inclusion functor.
 Use `simp only [eval_map_letter, Functor.map_comp]` to keep the inclusion functor visible
 when evaluating a composite. -/
 @[simp] theorem eval_map_letter (i : ι) {x y : _root_.FundamentalGroupoid (U i)} (f : x ⟶ y) :
     (eval U).map (letter U i f) = (map (ContinuousMap.subtypeVal (U i))).map f := by
-  simp only [eval, letter, Paths.lift_toPath]
+  -- The pushed endpoints reduce to the ambient points in the type of letter.
+  unfold eval letter
+  erw [Paths.lift_toPath]
+  -- Push.lift has reflexive endpoint casts, and Sigma.desc computes on the included arrow.
   rfl
 
 open CategoryTheory.Quotient
@@ -136,15 +135,16 @@ private theorem eval_comp_glue :
     eval U ⋙ glue hU (inclusion U) (compat U) = functor (Rel U) := by
   refine Paths.ext_functor ?_ ?_
   · funext a
-    obtain ⟨i, hi⟩ := hU (CechVertex.pt (U := U) a)
+    obtain ⟨i, hi⟩ := hU (show _root_.FundamentalGroupoid X from a).as
     exact glue_obj_mk hU (inclusion U) (compat U) i (mem_of_mem_nhds hi)
   · intro a b e
     cases e with
-    | of i f =>
-      rw [Functor.comp_map]
-      -- The quiver edge becomes a one-letter word via Quiver.Hom.toPath.
-      rw [eval_map_letter U i f]
-      exact Functor.congr_hom (map_subtypeVal_comp_glue hU (inclusion U) (compat U) i) f
+    | arrow g =>
+      cases g with
+      | @mk i x y f =>
+        -- Unfold Push and Paths to identify the pushed sigma arrow with the local letter.
+        erw [Functor.comp_map, eval_map_letter U i f]
+        exact Functor.congr_hom (map_subtypeVal_comp_glue hU (inclusion U) (compat U) i) f
 
 private def realization (U : ι → Set X) : CategoryTheory.Quotient (Rel U) ⥤
     _root_.FundamentalGroupoid X :=
@@ -176,8 +176,8 @@ theorem eval_map_eq_iff {a b : Paths (CechVertex U)} (p q : a ⟶ b) :
   have := (glue_comp_realization hU).faithful_of_comp
   exact (Functor.map_injective_iff _ _ _).symm
 
-end
-
 end CechVertex
+
+end
 
 end TauCeti.FundamentalGroupoid
