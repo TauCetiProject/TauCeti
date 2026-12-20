@@ -132,8 +132,8 @@ private theorem tendsto_measure_le_lintegral_sub (hH : IsStronglyPredictable ℱ
     Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s, ‖K k s ω - L k s ω‖ₑ ^ 2 ∂timeMeasure t})
       atTop (𝓝 0) := by
   have hm : ∀ᶠ k in atTop, ∀ ω, AEMeasurable (fun s ↦ ‖K k s ω - H s ω‖ₑ ^ 2) (timeMeasure t) :=
-    .of_forall fun k ω ↦ (((((hK k).sub hH).mono ℱ.predictable_le_prod).measurable.eNorm.pow_const
-      2).comp (measurable_id.prodMk measurable_const)).aemeasurable
+    .of_forall fun k ω ↦ (IsStronglyPredictable.measurable_enorm_sq_path
+      (H := fun s ω ↦ K k s ω - H s ω) ((hK k).sub hH)).aemeasurable
   simpa only [sub_add_sub_cancel] using
     tendsto_measure_lintegral_enorm_add_sq (f := fun k s ω ↦ K k s ω - H s ω)
       (g := fun k s ω ↦ H s ω - L k s ω) hm hKH
