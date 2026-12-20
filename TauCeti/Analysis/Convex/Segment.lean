@@ -530,4 +530,13 @@ theorem zero_notMem_segment_smul {𝕜 V : Type*} [Semiring 𝕜] [LinearOrder �
 
 end Antipode
 
+/-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
+the endpoints have opposite signs. -/
+theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {r x y : K} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
+    (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
+  rcases hx.lt_or_gt with h | h
+  · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
+  · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
+
 end TauCeti

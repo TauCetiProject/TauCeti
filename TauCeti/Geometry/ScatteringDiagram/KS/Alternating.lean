@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.HyperplanePair
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
+import TauCeti.Analysis.Convex.Segment
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.LocalProduct
 
 /-!
@@ -110,6 +111,16 @@ theorem subset_ker_or_subset_ker_of_mem_stageComplex_false_walls {s : KSSpace h}
     P ⊆ {θ | s.evaluation θ b = 0} ∨ P ⊆ {θ | s.evaluation θ a = 0} := by
   simpa only [normalCLM_apply] using
     subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls _ _ hP
+
+/-- Every point of the kernel of the second normal belongs to a wall of the two-hyperplane
+stage contained in that kernel. -/
+theorem exists_mem_stageComplex_false_walls_subset_ker {s : KSSpace h} {a b : N}
+    (hb : s.normal b ≠ 0) {θ : V} (hθ : s.evaluation θ b = 0) :
+    ∃ P ∈ (stageComplex s a b false).walls, θ ∈ P ∧ P ⊆ {v | s.evaluation v b = 0} := by
+  obtain ⟨P, hP, hθP, hPb⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_left
+    (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
+    (normalCLM_ne_zero hb) ((normalCLM_apply s b θ).trans hθ)
+  exact ⟨P, hP, hθP, fun v hv => (normalCLM_apply s b v).symm.trans (hPb hv)⟩
 
 /-- The alternating sequence of complexes never stabilizes when some point annihilates `b` but
 not `a`. -/
@@ -233,9 +244,7 @@ private theorem evaluation_ne_zero_of_notMem_stageComplex_walls (hb_ne : s.norma
     {θ : V} (hθ : ∀ P : (stageComplex s a b t).walls, θ ∉ (P : Set V)) : s.evaluation θ b ≠ 0 := by
   intro h0
   cases t
-  · obtain ⟨P, hP, hθP, -⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_left
-      (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
-      (normalCLM_ne_zero hb_ne) ((normalCLM_apply s b θ).trans h0)
+  · obtain ⟨P, hP, hθP, -⟩ := exists_mem_stageComplex_false_walls_subset_ker (a := a) hb_ne h0
     exact hθ ⟨P, hP⟩ hθP
   · exact hθ ⟨{v | s.evaluation v b = 0}, (mem_stageComplex_true_walls_iff hb_ne).mpr rfl⟩ h0
 
@@ -251,12 +260,6 @@ private theorem eventually_hyperplaneFactor_eq {G : Type*} [One G] (c : G) {θ :
     rw [hyperplaneFactor_of_neg _ hφ, hyperplaneFactor_of_neg _ hlt]
   · filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hgt)] with φ hφ
     rw [hyperplaneFactor_of_nonneg _ hφ.le, hyperplaneFactor_of_nonneg _ hgt.le]
-
-private theorem opposite_signs {r x y : ℝ} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
-    (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
-  rcases hx.lt_or_gt with h | h
-  · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
-  · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
 
 private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s a b t).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0})
@@ -279,7 +282,7 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
     cases t; · exact stageKS_false_label_of_subset s d ℒ hb hb0 ha ha0 g hg hP
     · rfl
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
-  rcases opposite_signs hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  rcases opposite_signs_of_convex_combination_eq_zero hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
     simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab,
       hyperplaneFactor_of_nonneg _ h₂.le, hyperplaneFactor_of_neg _ h₁, one_mul]
@@ -306,13 +309,12 @@ theorem pathProduct_stageKS (t : Bool)
     | true => exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
     | false =>
       have hθb : s.evaluation θ b ≠ 0 := fun h0 => by
-        obtain ⟨Q, hQ, hθQ, hQb⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_left
-          (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
-          (normalCLM_ne_zero hb_ne) ((normalCLM_apply s b θ).trans h0)
+        obtain ⟨Q, hQ, hθQ, hQb⟩ :=
+          exists_mem_stageComplex_false_walls_subset_ker (a := a) hb_ne h0
         have hQP : Q = (P : Set V) := congrArg Subtype.val <|
           (stageComplex s a b false).eq_of_mem_wall_of_notMem_singularSupport
             (P := ⟨Q, hQ⟩) hθQ hθP hreg
-        exact hP fun v hv => (normalCLM_apply s b v).symm.trans (hQb (hQP ▸ hv))
+        exact hP (hQP ▸ hQb)
       obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp (eventually_hyperplaneFactor_eq s g hθb)
       refine ⟨ε, hε, fun u v hu hv _ => ?_⟩
       rw [FinitePolyhedralComplex.crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of,
@@ -335,7 +337,7 @@ variable (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a �
 /-- The completed diagram alternating between `ker (s.normal b)` at even cutoffs and both
 `ker (s.normal b)` and `ker (s.normal a)` at odd cutoffs, carrying the projections of `x` on
 walls inside `ker (s.normal b)` and `1` on the remaining walls. -/
-@[expose] def alternating : CompletedDiagram s d ℒ where
+def alternating : CompletedDiagram s d ℒ where
   complex k := stageComplex s a b (decide (Even k))
   level k := stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))
   compatible k x₀ y₀ x₁ y₁ p q hpq := by
@@ -352,13 +354,16 @@ walls inside `ker (s.normal b)` and `1` on the remaining walls. -/
     rw [map_mul, map_inv, map_hyperplaneFactor, map_hyperplaneFactor]
     simp only [hx₀, hy₀, g₀, g₁, BCHGroup.truncationMap_projection]
 
-@[simp] theorem alternating_level (k : ℕ) :
-    (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
-      stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k)) := (rfl)
-
 /-- The alternating completed diagram uses `alternatingComplex` at every cutoff. -/
 @[simp] theorem alternating_complex (k : ℕ) :
     (alternating s d ℒ hb hb0 ha ha0 x hx).complex k = alternatingComplex s a b k := (rfl)
+
+/-- Transport the stage along the complex equality to identify the dependent level. -/
+@[simp] theorem alternating_level (k : ℕ) :
+    (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
+      (((alternating_complex s d ℒ hb hb0 ha ha0 x hx k).trans
+        (alternatingComplex_def s a b k)).symm ▸
+          stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k))) := (rfl)
 
 /-- The alternating completed diagram is consistent. -/
 theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsConsistent :=
