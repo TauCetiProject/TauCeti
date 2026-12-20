@@ -206,6 +206,7 @@ lemma linearHomComplexSplitCoevaluation_def :
 /-- **Contracting the split coevaluation.** If the right evaluation of `V` is a left inverse of its
 coevaluation, as for a line of even degree, then contracting `V ⊗ V∨` in the split coevaluation by
 the right evaluation gives the coevaluation `R[0] ⟶ U∨ ⊗ U` of the braided pairing `(U∨, U)`. -/
+@[reassoc]
 theorem linearHomComplexSplitCoevaluation_comp_whiskerRight
     (hV : linearHomComplexCoevaluation R V ≫ linearHomComplexRightEvaluation R V = 𝟙 _) :
     linearHomComplexSplitCoevaluation U V ≫ ((α_ _ V _).hom ≫

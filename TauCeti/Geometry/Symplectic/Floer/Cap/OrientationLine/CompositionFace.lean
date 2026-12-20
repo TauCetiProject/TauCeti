@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.LinearHomComplex.StableSplitting
-public import TauCeti.Algebra.Homology.LinearHomComplex.TensorEvaluation
 public import TauCeti.Geometry.Symplectic.Floer.Cap.OrientationLine.PlaneReadout
-import TauCeti.Algebra.Homology.Monoidal.Preadditive
-import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The composition face of a positive and a negative plane through the Morse complex
@@ -62,10 +59,9 @@ The proof reads the split coevaluation as the coevaluation of an exact pairing o
 `T : o ⊗ λ ⟶ U` followed by the evaluation of that pairing makes it `T` followed by the
 negative-plane functional. It remains to read the positive-plane operator of such a functional: it
 is `(-1)^n` times `T` precomposed with the coevaluation of `λ`
-(`TauCeti.Floer.positivePlaneOperator_whiskerRight_comp`), the sign `(-1)^n` coming from the
-positive bidual map `b_λ = (-1)^n j` and the rest from the zigzag identity of `λ`, through the
-evaluation of the dual of `m`
-(`TauCeti.whiskerLeft_bidualHom_dualDistrib_comp_linearHomComplexRightEvaluation`).
+(`TauCeti.Floer.positivePlaneOperator_whiskerRight_comp`, in
+`TauCeti.Geometry.Symplectic.Floer.Cap.OrientationLine.PlaneReadout`), the sign `(-1)^n` coming
+from the positive bidual map `b_λ = (-1)^n j` and the rest from the zigzag identity of `λ`.
 
 These are identities between the orientation lines alone. Realizing them on the determinant lines
 of the actual Fredholm operators at the broken end, through the gluing of the planes, is a separate
@@ -78,8 +74,6 @@ matter, not treated here.
 
 ## Main results
 
-* `TauCeti.Floer.positivePlaneOperator_whiskerRight_comp`: the positive-plane operator of the
-  functional of an operator `o ⊗ λ ⟶ U`.
 * `TauCeti.Floer.rightUnitor_inv_comp_negativePlaneOperator_fgCompositionFunctional`: the readout of
   the composition-face functional is `(-1)^n` times the composite of the plane operators.
 
@@ -102,64 +96,6 @@ namespace TauCeti.Floer
 universe v
 
 variable {R : Type v} [CommRing R]
-
-section PositiveOperator
-
-variable {L V : CochainComplex (ModuleCat.{v} R) ℤ} [∀ p, Module.IsReflexive R (L.X p)]
-  [IsIso (linearHomComplexDualTensor R L L)]
-  {U O : CochainComplex (ModuleCat.{v} R) ℤ} [IsIso (linearHomComplexDualTensor R U U)]
-  [IsIso (linearHomComplexRightEvaluation R V)]
-  [IsIso (linearHomComplexDualDistrib R U (linearDual R L))] (n : ℤ)
-  [∀ p, Module.IsReflexive R ((U ⊗ linearDual R L).X p)]
-
-/-- **The positive-plane operator of the functional of an operator.** Let `T : o ⊗ λ ⟶ U`, and
-read the positive-plane kernel `(o ⊗ λ) ⊗ (U∨ ⊗ V) ⊗ V∨` by applying `T`, contracting `V ⊗ V∨` and
-taking the right evaluation of `U`. The operator `o ⟶ U ⊗ λ∨` of this functional is `(-1)^n` times
-the insertion of the coevaluation of `λ`, `o ≅ o ⊗ R[0] ⟶ o ⊗ (λ ⊗ λ∨) ≅ (o ⊗ λ) ⊗ λ∨`, followed by
-`T ▷ λ∨`. -/
-theorem positivePlaneOperator_whiskerRight_comp (T : O ⊗ L ⟶ U) :
-    positivePlaneOperator n (T ▷ ((linearDual R U ⊗ V) ⊗ linearDual R V) ≫
-        U ◁ ((α_ _ V _).hom ≫ linearDual R U ◁ linearHomComplexRightEvaluation R V ≫
-          (ρ_ _).hom) ≫ linearHomComplexRightEvaluation R U) =
-      n.negOnePow • ((ρ_ O).inv ≫ O ◁ linearHomComplexCoevaluation R L ≫
-        (α_ O L (linearDual R L)).inv ≫ T ▷ linearDual R L) := by
-  rw [positivePlaneOperator_def, ← Equiv.eq_symm_apply,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp, Iso.inv_comp_eq,
-    positivePlaneReadout_hom, ← whisker_exchange_assoc, Category.assoc]
-  -- Both sides begin by contracting `V ⊗ V∨`.
-  congr 1
-  rw [Category.assoc, whisker_exchange_assoc (W := O) (Z := linearDual R (U ⊗ linearDual R L))
-    (g := ((CochainComplex.positiveBidualIso L n).hom ▷ linearDual R U ≫
-      linearHomComplexDualDistrib R U (linearDual R L))), CochainComplex.positiveBidualIso_hom]
-  -- The two signs `(-1)^n` cancel.
-  simp only [Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp, whiskerLeft_zsmul,
-    Preadditive.comp_zsmul, smul_smul]
-  rw [← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul,
-    whiskerLeft_bidualHom_dualDistrib_comp_linearHomComplexRightEvaluation]
-  have hz : linearHomComplexCoevaluation R L ▷ L ⊗≫ L ◁ linearHomComplexEvaluation R L =
-      ⊗𝟙.hom :=
-    @ExactPairing.evaluation_coevaluation'' _ _ _ L _ (exactPairingLinearHomComplex L)
-  -- Move `T` past the contraction of `λ∨ ⊗ λ`; the zigzag identity of `λ` remains.
-  symm
-  calc
-    _ = 𝟙 _ ⊗≫ (O ◁ linearHomComplexCoevaluation R L) ▷ L ▷ linearDual R U ⊗≫
-          (T ▷ ((linearHomComplex R L (𝟙_ _) ⊗ L) ⊗ linearDual R U) ≫
-            U ◁ (linearHomComplexEvaluation R L ▷ linearDual R U)) ⊗≫
-              linearHomComplexRightEvaluation R U := by
-      monoidal
-    _ = 𝟙 _ ⊗≫ (O ◁ linearHomComplexCoevaluation R L) ▷ L ▷ linearDual R U ⊗≫
-          ((O ⊗ L) ◁ (linearHomComplexEvaluation R L ▷ linearDual R U) ≫
-            T ▷ (𝟙_ _ ⊗ linearDual R U)) ⊗≫ linearHomComplexRightEvaluation R U := by
-      rw [← whisker_exchange T (linearHomComplexEvaluation R L ▷ linearDual R U)]
-    _ = 𝟙 _ ⊗≫ (O ◁ (linearHomComplexCoevaluation R L ▷ L ⊗≫
-          L ◁ linearHomComplexEvaluation R L)) ▷ linearDual R U ⊗≫ T ▷ linearDual R U ⊗≫
-            linearHomComplexRightEvaluation R U := by
-      monoidal
-    _ = _ := by
-      rw [hz]
-      monoidal
-
-end PositiveOperator
 
 section Composition
 
@@ -219,8 +155,8 @@ theorem rightUnitor_inv_comp_negativePlaneOperator_fgCompositionFunctional
         (linearHomComplexCoevaluation R U ≫ (β_ (linearDual R U) U).inv) ≫ (asIso c).inv ▷ U := by
       rw [← linearHomComplexSplitCoevaluation_comp_whiskerRight U V hV, Category.assoc,
         ← comp_whiskerRight, asIso_inv, IsIso.hom_inv_id, id_whiskerRight, Category.comp_id]
-    rw [exactPairingCongrLeft_coevaluation, exactPairing_swap_coevaluation, h]
-    rfl
+    rw [exactPairingCongrLeft_coevaluation,
+      exactPairing_swap_coevaluation_eq_linearHomComplexCoevaluation_comp, h]
   -- Write `G` as the functional of an operator `T : o ⊗ λ ⟶ U`; the face is then a sewing.
   obtain ⟨T, rfl⟩ := ExactPairing.exists_eq_whiskerRight_comp_evaluation
     (X := U) (Y := (linearDual R U ⊗ V) ⊗ linearDual R V) G
