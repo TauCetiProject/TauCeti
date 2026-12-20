@@ -307,8 +307,13 @@ the codomain. -/
 @[simp]
 theorem hom_hom_smul {S : Type w} [CommSemiring S] {R : Type u} [Ring R] [Algebra S R]
     {V W : FGModuleCat.{v} R} [Module S W] [IsScalarTower S R W] (s : S) (f : V ⟶ W) :
-    (s • f).hom.hom = s • f.hom.hom :=
-  LinearMap.ext fun x ↦ algebraMap_smul R s (f.hom.hom x)
+    (s • f).hom.hom = s • f.hom.hom := by
+  ext x
+  rw [← ObjectProperty.ι_map, Functor.map_smul, ObjectProperty.ι_map, LinearMap.smul_apply]
+  -- Under `ModuleCat.Algebra`, `s • f.hom` acts on the codomain via
+  -- `Module.compHom _ (algebraMap S R)` (rather than the given `[Module S W]` instance), so
+  -- `(s • f.hom).hom x` unfolds definitionally to `algebraMap S R s • f.hom.hom x`.
+  exact algebraMap_smul R s (f.hom.hom x)
 
 variable (k : Type w) [CommSemiring k] {R : Type u} [Ring R] [Algebra k R]
 
