@@ -21,6 +21,8 @@ For measurable labels `a : X → ι` and `b : X → κ` into countable types, th
 
 ## Main results
 
+* `TauCeti.lintegral_atomInformation_eq_countablePartitionEntropy` identifies mean information
+  with countable partition entropy.
 * `TauCeti.conditionalLabelEntropy_eq_conditionalPartitionEntropy`: the two conditional entropies
   agree on countable measurable labels, under a finite measure.
 
@@ -39,6 +41,19 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X ι κ : Type*} {mX : MeasurableSpace X} {μ : Measure X}
+
+/-- The integral of the observed information is the countable partition entropy. -/
+theorem lintegral_atomInformation_eq_countablePartitionEntropy
+    {Z : Type*} [MeasurableSpace Z] [Countable Z] [MeasurableSingletonClass Z]
+    {b : X → Z} [IsFiniteMeasure μ] (hb : Measurable b) :
+    (∫⁻ x, atomInformation (μ (b ⁻¹' {b x})) ∂μ) = TauCeti.countablePartitionEntropy μ b := by
+  rw [← lintegral_map (measurable_of_countable
+    (fun z ↦ atomInformation (μ (b ⁻¹' {z})))) hb, lintegral_countable',
+    TauCeti.countablePartitionEntropy_def]
+  refine tsum_congr fun z ↦ ?_
+  rw [Measure.map_apply hb (measurableSet_singleton _), mul_comm, measureReal_def,
+    ← TauCeti.ofReal_mul_atomInformation_ofReal ENNReal.toReal_nonneg,
+    ENNReal.ofReal_toReal (measure_ne_top μ _)]
 
 variable [IsFiniteMeasure μ] [MeasurableSpace ι] [StandardBorelSpace ι] [Nonempty ι] [Countable κ]
   [MeasurableSpace κ] [MeasurableSingletonClass κ]

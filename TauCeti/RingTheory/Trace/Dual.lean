@@ -45,10 +45,8 @@ namespace Algebra
 /-- The multiplication pairing of the trace of a finite separable field extension is perfect. -/
 instance isPerfPair_mul_compr₂_trace {K L : Type*} [Field K] [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] :
-    ((LinearMap.mul K L).compr₂ (trace K L)).IsPerfPair := by
-  apply LinearMap.IsFrobeniusFunctional.isPerfPair
-  exact .of_left fun x hx => (traceForm_nondegenerate K L).1 x fun y => by
-    simpa using hx y
+    ((LinearMap.mul K L).compr₂ (trace K L)).IsPerfPair :=
+  (isFrobeniusFunctional_trace_iff.mpr (traceForm_nondegenerate K L)).isPerfPair
 
 end Algebra
 

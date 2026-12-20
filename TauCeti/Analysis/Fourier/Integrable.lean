@@ -17,6 +17,8 @@ in dominated-convergence arguments, such as the Wiener--Ikehara boundary identit
 
 ## Main declarations
 
+* `HasCompactSupport.coe_fourier_toSchwartzMap`: the Fourier transform of a smooth compactly
+  supported function, viewed as a Schwartz map, is the Fourier transform of the function.
 * `ContDiff.integrable_fourier_of_hasCompactSupport`: the Fourier transform of a smooth
   compactly supported function on a finite-dimensional real inner product space is integrable.
 -/
@@ -24,11 +26,17 @@ in dominated-convergence arguments, such as the Wiener--Ikehara boundary identit
 public section
 
 open MeasureTheory
-open scoped ContDiff FourierTransform
+open scoped ContDiff FourierTransform SchwartzMap
 
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E] {f : V → E}
   {μ : Measure V} [μ.HasTemperateGrowth]
+
+/-- The Fourier transform of a smooth compactly supported function, viewed as a Schwartz map, is
+the Fourier transform of the function. -/
+theorem HasCompactSupport.coe_fourier_toSchwartzMap (hsupp : HasCompactSupport f)
+    (hf : ContDiff ℝ ∞ f) : ((𝓕 (hsupp.toSchwartzMap hf) : 𝓢(V, E)) : V → E) = 𝓕 f := by
+  rw [SchwartzMap.fourier_coe, funext (hsupp.toSchwartzMap_toFun hf)]
 
 /-- The Fourier transform of a smooth compactly supported function is integrable with respect to
 any measure of temperate growth, in particular Lebesgue measure. -/

@@ -15,6 +15,11 @@ the binary product `f 0 ⊗ ∏ᶜ (fun i : Fin n => f i.succ)` of its first fac
 the others. The isomorphism `piFinSuccIso f` sends `(a₀, a₁, …, a_n)` to `(a₀, (a₁, …, a_n))`;
 its inverse reassembles the tuple in order. It is the categorical form of `Fin.consEquiv`, and is
 used to separate the head coordinate of a power `G ×_S ⋯ ×_S G` of a group scheme from its tail.
+
+Likewise the product of a family `f : Option α → C` is the binary product
+`f none ⊗ ∏ᶜ (fun a => f (some a))` of its factor at `none` and the product of the others
+(`piOptionIso f`), the form used in inductions on a finite index type through
+`Finite.induction_empty_option`.
 -/
 
 public section
@@ -72,5 +77,45 @@ theorem lift_comp_piFinSuccIso_hom {T : C} (a : ∀ i, T ⟶ f i) :
 theorem lift_comp_piFinSuccIso_inv {T : C} (a₀ : T ⟶ f 0) (a : T ⟶ ∏ᶜ fun i : Fin n => f i.succ) :
     lift a₀ a ≫ (piFinSuccIso f).inv = Pi.lift (Fin.cons a₀ fun i => a ≫ Pi.π _ i) :=
   Pi.hom_ext _ _ fun i => by cases i using Fin.cases <;> simp
+
+section Option
+
+variable {α : Type*} (f : Option α → C) [HasProduct f] [HasProduct fun a => f (some a)]
+
+/-- The product of a family `f : Option α → C` is the binary product of its factor at `none` and
+the product of the factors at `some a`. -/
+noncomputable def piOptionIso : ∏ᶜ f ≅ f none ⊗ ∏ᶜ fun a => f (some a) where
+  hom := lift (Pi.π f none) (Pi.lift fun a => Pi.π f (some a))
+  inv := Pi.lift fun o => match o with
+    | none => fst _ _
+    | some a => snd _ _ ≫ Pi.π _ a
+  hom_inv_id := Pi.hom_ext _ _ fun o => by cases o <;> simp
+  inv_hom_id := by ext1 <;> [simp; exact Pi.hom_ext _ _ fun a => by simp]
+
+/-- The first component of `piOptionIso f` is the projection to the factor at `none`. -/
+@[reassoc (attr := simp)]
+theorem piOptionIso_hom_fst : (piOptionIso f).hom ≫ fst _ _ = Pi.π f none := by
+  simp [piOptionIso]
+
+/-- Coordinate `a` of the second component of `piOptionIso f` is coordinate `some a` of the
+product. -/
+@[reassoc (attr := simp)]
+theorem piOptionIso_hom_snd_π (a : α) :
+    (piOptionIso f).hom ≫ snd _ _ ≫ Pi.π _ a = Pi.π f (some a) := by
+  simp [piOptionIso]
+
+/-- The inverse of `piOptionIso f` puts the first factor in coordinate `none`. -/
+@[reassoc (attr := simp)]
+theorem piOptionIso_inv_π_none : (piOptionIso f).inv ≫ Pi.π f none = fst _ _ := by
+  simp [piOptionIso]
+
+/-- The inverse of `piOptionIso f` puts coordinate `a` of the second factor in coordinate
+`some a`. -/
+@[reassoc (attr := simp)]
+theorem piOptionIso_inv_π_some (a : α) :
+    (piOptionIso f).inv ≫ Pi.π f (some a) = snd _ _ ≫ Pi.π _ a := by
+  simp [piOptionIso]
+
+end Option
 
 end CategoryTheory.CartesianMonoidalCategory

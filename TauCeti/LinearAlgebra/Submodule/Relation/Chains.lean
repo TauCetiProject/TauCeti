@@ -7,17 +7,23 @@ module
 
 public import Mathlib.Order.FixedPoints.Kleene
 public import Mathlib.RingTheory.Artinian.Defs
-public import TauCeti.LinearAlgebra.Submodule.Relation.Image
+public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.LinearAlgebra.Submodule.Relation.MapsTo
 import Mathlib.Order.OrderIsoNat
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Backward chains of a linear relation
 
 For a linear relation `C`, `C.relFiniteChain` and `C.relInfiniteChain` are the submodules
 usually denoted by C′ and C′′. They are respectively the least and greatest fixed points
-of the action of `C` on submodules. The former consists of elements reachable from zero
-in finitely many steps, the latter of elements admitting an infinite backward chain.
-In an Artinian module, arbitrarily long finite chains suffice for the latter condition.
+of the action of `C` on submodules. The elements of C′ are reachable from zero in finitely
+many steps. The elements of C′′ are those admitting an infinite backward chain.
+In an Artinian module, an element admits an infinite backward chain if it admits finite
+backward chains of every length.
+
+Maps of relations preserve both chain spaces. For graphs we characterise the chain spaces
+using surjectivity and the kernel.
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional
 string algebras*, Definition 4.1 and Lemma 4.2.
 -/
@@ -55,6 +61,14 @@ theorem relFiniteChain_eq_iSup : C.relFiniteChain = ⨆ n : ℕ, C.relImage^[n] 
 theorem mem_relFiniteChain {x : M} : x ∈ C.relFiniteChain ↔ ∃ n : ℕ, x ∈ C.relImage^[n] ⊥ := by
   rw [relFiniteChain_eq_iSup]
   exact mem_iSup_of_directed _ (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+
+/-- A finitely generated family of vectors reachable from zero admits a common
+bound on the number of steps. -/
+theorem exists_le_iterate_relImage_bot {U : Submodule R M}
+    (hU : U.FG) (h : U ≤ C.relFiniteChain) : ∃ n : ℕ, U ≤ C.relImage^[n] ⊥ := by
+  rw [relFiniteChain_eq_iSup] at h
+  have hd := (C.relImage_mono.monotone_iterate_of_le_map bot_le).directed_le
+  exact hU.exists_le_of_le_iSup hd h
 
 /-- An element belongs to C′ exactly when it has a backward chain that is eventually zero. -/
 theorem mem_relFiniteChain_iff_eventually_zero {x : M} : x ∈ C.relFiniteChain ↔
@@ -164,4 +178,98 @@ theorem relInfiniteChain_eq_iInf [IsArtinian R M] :
     rw [← Function.iterate_succ_apply' C.relImage]
     exact (hn _ (Nat.le_succ n)).le
 
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+  (A : Submodule R (M × N)) (B : Submodule R (N × M))
+
+/-- Moving a cut past A transports the submodule reachable from zero. -/
+theorem relImage_relFiniteChain_relComp :
+    A.relImage (A.relComp B).relFiniteChain = (B.relComp A).relFiniteChain := by
+  rw [relFiniteChain_eq_lfp, relFiniteChain_eq_lfp, relImageHom_relComp,
+    relImageHom_relComp, ← relImageHom_apply, OrderHom.map_lfp_comp]
+
+/-- Moving a cut past A transports the submodule admitting infinite backward chains. -/
+theorem relImage_relInfiniteChain_relComp :
+    A.relImage (A.relComp B).relInfiniteChain = (B.relComp A).relInfiniteChain := by
+  rw [relInfiniteChain_eq_gfp, relInfiniteChain_eq_gfp, relImageHom_relComp,
+    relImageHom_relComp, ← relImageHom_apply, OrderHom.map_gfp_comp]
+
+namespace RelMapsTo
+
+variable {C : Submodule R (M × M)} {D : Submodule R (N × N)} {f : M →ₗ[R] N}
+
+/-- Applying the map to a finite chain from zero gives a finite chain from zero. -/
+theorem mem_relFiniteChain (h : C.RelMapsTo D f f) {x : M}
+    (hx : x ∈ C.relFiniteChain) : f x ∈ D.relFiniteChain := by
+  apply C.relFiniteChain_le (U := D.relFiniteChain.comap f) _ hx
+  simpa only [relImage_relFiniteChain] using h.relImage_le_comap (V := D.relFiniteChain) le_rfl
+
+/-- Applying the map termwise preserves an infinite backward chain. -/
+theorem mem_relInfiniteChain (h : C.RelMapsTo D f f) {x : M}
+    (hx : x ∈ C.relInfiniteChain) : f x ∈ D.relInfiniteChain := by
+  obtain ⟨u, rfl, hu⟩ := C.mem_relInfiniteChain.mp hx
+  exact D.mem_relInfiniteChain.mpr ⟨f ∘ u, rfl, fun n ↦ relMapsTo_iff.mp h (hu n)⟩
+
+end RelMapsTo
+
 end Submodule
+
+namespace LinearMap
+
+open Submodule
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (f : M →ₗ[R] M)
+
+/-- Starting at zero and following a linear map only reaches zero. -/
+@[simp]
+theorem relFiniteChain_graph : f.graph.relFiniteChain = ⊥ := by
+  apply eq_bot_iff.mpr
+  apply relFiniteChain_le
+  simp
+
+/-- Every input has an infinite forward trajectory under a linear map. -/
+@[simp]
+theorem relInfiniteChain_relInv_graph : f.graph.relInv.relInfiniteChain = ⊤ := by
+  apply eq_top_iff.mpr
+  apply le_relInfiniteChain
+  simp
+
+/-- Existence of an infinite backward chain at every point is equivalent to surjectivity. -/
+theorem relInfiniteChain_graph_eq_top_iff :
+    f.graph.relInfiniteChain = ⊤ ↔ Function.Surjective f := by
+  constructor
+  · intro h
+    have e := f.graph.relImage_relInfiniteChain
+    rwa [h, relImage_graph, Submodule.map_top, range_eq_top] at e
+  · intro h
+    apply eq_top_iff.mpr
+    apply le_relInfiniteChain
+    rw [relImage_graph, Submodule.map_top, range_eq_top.mpr h]
+
+/-- The submodule of points eventually mapped to zero is zero exactly when
+the kernel is zero. This also works for semimodules. -/
+theorem relFiniteChain_relInv_graph_eq_bot_iff :
+    f.graph.relInv.relFiniteChain = ⊥ ↔ f.ker = ⊥ := by
+  constructor
+  · intro h
+    have e := f.graph.relInv.relImage_relFiniteChain
+    rwa [h, relImage_relInv_graph, Submodule.comap_bot] at e
+  · intro h
+    apply eq_bot_iff.mpr
+    apply relFiniteChain_le
+    rw [relImage_relInv_graph, Submodule.comap_bot, h]
+
+end LinearMap
+
+namespace LinearEquiv
+
+open Submodule
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+  (e : M ≃ₗ[R] M)
+
+/-- Every element admits an infinite backward trajectory under an automorphism. -/
+@[simp]
+theorem relInfiniteChain_graph : e.toLinearMap.graph.relInfiniteChain = ⊤ :=
+  e.toLinearMap.relInfiniteChain_graph_eq_top_iff.mpr e.surjective
+
+end LinearEquiv

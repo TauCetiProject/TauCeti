@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Function.Lp.EuclideanComp
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The chain rule for the Malliavin derivative
@@ -170,7 +171,8 @@ private theorem mk_mem_malliavinGraph_comp_of_hasTemperateGrowth [IsFiniteMeasur
       (D₀ := fun i ↦ (x i).2) (M := fun k ω ↦ fderiv ℝ φ (WithLp.toLp 2 fun i ↦ (y i k).1 ω))
       (M₀ := fun ω ↦ fderiv ℝ φ (WithLp.toLp 2 fun i ↦ (x i).1 ω))
       (fun k ↦ (hφ1.continuous_fderiv one_ne_zero).comp_aestronglyMeasurable
-        (aestronglyMeasurable_toLp fun i ↦ Lp.aestronglyMeasurable _)) (fun _ _ ↦ hC _) ?_
+        (AEStronglyMeasurable.of_eval_piLp fun i ↦ Lp.aestronglyMeasurable _))
+      (fun _ _ ↦ hC _) ?_
       fun i ↦ (continuous_snd.tendsto _).comp (hlim i)).congr' ?_
     · filter_upwards [hvec] with ω hω
       exact ((hφ1.continuous_fderiv one_ne_zero).tendsto _).comp hω
@@ -190,7 +192,8 @@ theorem mk_mem_malliavinGraph_comp [IsFiniteMeasure P] {x : Fin m → Lp ℝ 2 P
     hφ.exists_seq_contDiff_hasCompactSupport_tendsto_fderiv hC
   have hψ1 (n : ℕ) : ContDiff ℝ 1 (ψ n) := (hψ n).1.of_le (by simp)
   have hmeas : AEStronglyMeasurable (fun ω ↦ (WithLp.toLp 2 fun i ↦ (x i).1 ω :
-      EuclideanSpace ℝ (Fin m))) P := aestronglyMeasurable_toLp fun i ↦ Lp.aestronglyMeasurable _
+      EuclideanSpace ℝ (Fin m))) P :=
+    AEStronglyMeasurable.of_eval_piLp fun i ↦ Lp.aestronglyMeasurable _
   have hG' (n : ℕ) := memLp_comp_toLp_of_norm_fderiv_le (fun i ↦ Lp.memLp (x i).1)
     ((hψ1 n).differentiable one_ne_zero) (hψC n)
   have hD' (n : ℕ) := memLp_sum_fderiv_smul (fun i ↦ Lp.aestronglyMeasurable (x i).1)

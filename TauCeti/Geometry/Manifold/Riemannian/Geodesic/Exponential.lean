@@ -72,6 +72,8 @@ defined for all time.
   is the identity.
 * `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_zero`: the exponential map is a local
   diffeomorphism at `0`.
+* `TauCeti.Manifold.eq_of_eqOn_riemannianExp_smul`: agreement of radial curves through
+  a positive time interval determines their initial vectors.
 * `TauCeti.Manifold.continuousAt_norm_angular_riemannianExp_zero` and
   `TauCeti.Manifold.contDiffOn_inner_angular_riemannianExp`: regularity of the differential of the
   exponential map applied to a fixed tangent vector.
@@ -540,6 +542,24 @@ theorem isLocalDiffeomorphAt_riemannianExp_zero [T2Space M] (p : M) :
     (isOpen_expDomain (I := I) p) (zero_mem_expDomain (I := I) p)
     BoundarylessManifold.isInteriorPoint (by simp)
     (mfderiv_riemannianExp_zero (I := I) p).symm
+
+/-- Radial exponential curves that agree from zero through a positive time have equal
+initial vectors. -/
+theorem eq_of_eqOn_riemannianExp_smul [T2Space M]
+    {p : M} {v w : TangentSpace I p} {b : ℝ} (hb : 0 < b)
+    (h : EqOn (fun t : ℝ ↦ riemannianExp I M p (t • v))
+      (fun t : ℝ ↦ riemannianExp I M p (t • w)) (Icc 0 b)) : v = w := by
+  obtain ⟨U, hU, hinj⟩ := (isLocalDiffeomorphAt_riemannianExp_zero (I := I) p).exists_mem_nhds_injOn
+  have hsmall (x : TangentSpace I p) : ∀ᶠ t : ℝ in 𝓝 0, t • x ∈ U :=
+    (continuous_id.smul continuous_const).continuousAt.eventually_mem (by simpa using hU)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp ((hsmall v).and (hsmall w))
+  let t := min ε b / 2
+  have ht : 0 < t := half_pos (lt_min hε hb)
+  have htt : t < min ε b := half_lt_self (lt_min hε hb)
+  have htvw := hball t (mem_ball_zero_iff.mpr
+    ((Real.norm_of_nonneg ht.le).trans_lt (htt.trans_le (min_le_left _ _))))
+  exact smul_right_injective (TangentSpace I p) ht.ne' (hinj htvw.1 htvw.2
+    (h ⟨ht.le, htt.le.trans (min_le_right _ _)⟩))
 
 /-! ### Radial variations
 
