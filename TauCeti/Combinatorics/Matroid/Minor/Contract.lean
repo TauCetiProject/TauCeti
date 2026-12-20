@@ -31,9 +31,9 @@ theorem IsBasis'.contract_isBase_iff (hI : M.IsBasis' I C) :
     rw [← sdiff_union_inter M.E C, ← h, inter_comm]
     exact union_subset sdiff_subset
       ((M.inter_ground_subset_closure C).trans (M.closure_subset_closure subset_union_right))
-  rw [isBase_iff_indep_closure_eq, hI.contract_indep_iff, disjoint_comm, contract_closure_eq,
-    contract_ground, hcl, isBase_iff_indep_closure_eq,
-    closure_union_congr_right hI.closure_eq_closure, and_right_comm]
+  simp only [isBase_iff_indep_closure_eq, hI.contract_indep_iff, contract_closure_eq,
+    contract_ground, hcl, closure_union_congr_right hI.closure_eq_closure]
+  simp only [disjoint_comm, and_right_comm]
 
 /-- Given a basis `I` of `C`, a base of the contraction by `C` is exactly a set disjoint from
 `C` that completes `I` to a base of the original matroid. -/

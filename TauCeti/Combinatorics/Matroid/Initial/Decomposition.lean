@@ -122,12 +122,10 @@ theorem forall_isBasis'_inter_iff_forall_flagMinor_isBase
   have step (F : 𝓕) (ih : ∀ G ∈ 𝓕, G ⊂ F.val → M.IsBasis' (B ∩ G) G) :
       (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis' (B ∩ F.val) F.val := by
     apply flagMinor_isBase_inter_ground_iff_isBasis' F
-    rcases (↑𝓕 ∩ Iio F.val : Set (Set α)).eq_empty_or_nonempty with h | h
-    · simp [h, isBasis'_iff_isBasis_inter_ground]
     have hc := h𝓕.mono (inter_subset_left (t := Iio F.val))
-    obtain ⟨G, hG⟩ := hc.exists_isGreatest (𝓕.finite_toSet.inter_of_left _) h
-    rw [← Set.sSup_eq_sUnion, hG.isLUB.sSup_eq]
-    exact ih G hG.1.1 hG.1.2
+    rcases hc.sUnion_eq_empty_or_mem (𝓕.finite_toSet.inter_of_left _) with h | h
+    · simp [h, isBasis'_iff_isBasis_inter_ground]
+    exact ih _ h.1 h.2
   refine ⟨fun h F ↦ (step F fun G hG _ ↦ h G hG).2 (h _ F.property), fun h ↦ ?_⟩
   intro F hF
   exact 𝓕.isWF.induction hF (P := fun G ↦ M.IsBasis' (B ∩ G) G) fun G hG ih ↦

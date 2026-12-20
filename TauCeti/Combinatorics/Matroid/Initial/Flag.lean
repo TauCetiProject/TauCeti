@@ -130,12 +130,10 @@ theorem flagInitial_loops (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) :
   constructor
   · intro he
     have hcl := (hloop (by simpa using (M.initial w).loops_subset_ground he)).1 he
-    rcases S.eq_empty_or_nonempty with h | h
-    · exact Or.inl (by simpa [h, closure_empty] using hcl)
     have hc : IsChain (· ⊆ ·) S := h𝓕.mono fun _ hF ↦ hF.1
-    obtain ⟨G, hG⟩ := hc.exists_isGreatest (𝓕.finite_toSet.sep _) h
-    rw [← Set.sSup_eq_sUnion, hG.isLUB.sSup_eq] at hcl
-    exact Or.inr (mem_iUnion₂.2 ⟨G, hG.1.1, hcl, hG.1.2⟩)
+    rcases hc.sUnion_eq_empty_or_mem (𝓕.finite_toSet.sep _) with h | h
+    · exact Or.inl (by simpa [h, closure_empty] using hcl)
+    exact Or.inr (mem_iUnion₂.2 ⟨⋃₀ S, h.1, hcl, h.2⟩)
   · rintro (he | he)
     · exact isLoop_iff.1 ((isLoop_iff.2 he).initial w)
     obtain ⟨G, hG, hcl, hn⟩ := mem_iUnion₂.1 he

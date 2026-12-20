@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Data.Finset.Basic
+public import Mathlib.Data.Set.Lattice.Bounded
 public import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
@@ -79,6 +80,15 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- The union of a finite chain of sets is empty or belongs to the chain. -/
+theorem IsChain.sUnion_eq_empty_or_mem {α : Type*} {S : Set (Set α)}
+    (hS : IsChain (· ⊆ ·) S) (hfin : S.Finite) : ⋃₀ S = ∅ ∨ ⋃₀ S ∈ S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact Or.inl Set.sUnion_empty
+  obtain ⟨G, hG⟩ := hS.exists_isGreatest hfin hne
+  rw [← Set.sSup_eq_sUnion, hG.isLUB.sSup_eq]
+  exact Or.inr hG.1
 
 open Set Function in
 /-- Choose distinct representatives outside `I` for a finite chain strictly above `I`.
