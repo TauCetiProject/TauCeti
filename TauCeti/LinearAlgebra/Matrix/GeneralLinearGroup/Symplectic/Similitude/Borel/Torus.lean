@@ -20,8 +20,8 @@ For a nonempty `l` with `g` elements it is the split torus `(Rˣ)^g × Rˣ`
 The torus is the Levi quotient of the Borel subgroup: the diagonal of the elements of the Borel
 subgroup (`TauCeti.GSp.borelDiag`) takes values in it, and the diagonal similitudes
 (`TauCeti.GSp.ofTorus`) split this map, so the diagonal maps the Borel subgroup onto the torus
-(`TauCeti.GSp.range_borelDiag`). It is the target of the character that cuts out the pro-unipotent
-radical of an Iwahori level subgroup.
+(`TauCeti.GSp.range_borelDiag`). It is the target of the character whose kernel is the subgroup of
+an Iwahori level subgroup with unipotent upper triangular reduction.
 
 ## Main definitions
 
@@ -183,12 +183,8 @@ the Borel subgroup. It splits the diagonal `TauCeti.GSp.borelDiag`
 (`TauCeti.GSp.borelDiag_ofTorus`). -/
 noncomputable def ofTorus : torus l Rˣ →* borel l R :=
   (((GeneralLinearGroup.diagonal (n := l ⊕ l) (R := R)).comp (torus l Rˣ).subtype).codRestrict
-    (GSp l R) fun t ↦ diagonal_mem_GSp t.property).codRestrict (borel l R) fun t ↦
-      mem_borel_iff_blockTriangular.2 fun a b hab ↦ by
-        have hab' : a ≠ b := by
-          rintro rfl
-          exact lt_irrefl _ hab
-        simp [MonoidHom.codRestrict_apply, hab']
+    (GSp l R) fun t ↦ diagonal_mem_GSp t.property).codRestrict (borel l R) fun _ ↦
+      mem_borel_iff_blockTriangular.2 (blockTriangular_diagonal _)
 
 /-- The underlying matrix of `TauCeti.GSp.ofTorus t` is the diagonal matrix `diag(t)`. -/
 @[simp]
@@ -209,26 +205,26 @@ theorem borelDiag_ofTorus (t : torus l Rˣ) : borelDiag l R (ofTorus l R t) = t 
   ext j
   simp
 
-/-- The diagonal of an element of the Borel subgroup lies in the torus: if `γ = (A B; 0 D)` with `A`
-upper triangular, then `A Dᵀ` is the scalar matrix of the multiplier, and its diagonal entries are
-the products `A_{ii} D_{ii}`, since `D` is lower triangular. -/
+/-- The diagonal of an element of the Borel subgroup lies in the torus `T(R)`. -/
 theorem borelDiag_mem_torus (b : borel l R) : borelDiag l R b ∈ torus l Rˣ := by
   obtain _ | _ := isEmpty_or_nonempty l
   · exact fun i ↦ isEmptyElim i
+  -- Write `γ = (A B; 0 D)`. Then `A Dᵀ` is the scalar matrix of the multiplier, and since `A` and
+  -- `Dᵀ` are upper triangular, its diagonal entries are the products `A_{ii} D_{ii}`.
   have hb := mem_borel_iff_blockTriangular.1 b.property
+  have hA := (mem_borel_iff.1 b.property).1
+  have hD :
+      (((b : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₂₂ᵀ.IsUpperTriangular :=
+    fun i k hk ↦ hb (flagRank_inr_lt_inr_iff.2 hk)
   have hAD :=
     toBlocks₁₁_mul_transpose_toBlocks₂₂_of_toBlocks₂₁_eq_zero (mem_borel_iff.1 b.property).2
-  -- The diagonal entry of `A Dᵀ` at `i` is `A_{ii} D_{ii}`.
   have hdiag (i : l) : (((b : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)
       (Sum.inl i) (Sum.inl i) *
         (((b : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) (Sum.inr i) (Sum.inr i) =
       multiplier l R b := by
-    have h := congrFun (congrFun hAD i) i
-    rw [Matrix.mul_apply, Finset.sum_eq_single i (fun k _ hk ↦ ?_) (by simp)] at h
-    · simpa [toBlocks₁₁, toBlocks₂₂] using h
-    rcases lt_or_gt_of_ne hk with hk | hk
-    · simp [toBlocks₁₁, hb (flagRank_inl_lt_inl_iff.2 hk)]
-    · simp [toBlocks₂₂, hb (flagRank_inr_lt_inr_iff.2 hk)]
+    have h := congrFun (hA.diag_mul hD) i
+    rw [hAD] at h
+    simpa [toBlocks₁₁, toBlocks₂₂] using h.symm
   intro i j
   ext
   simp [hdiag]

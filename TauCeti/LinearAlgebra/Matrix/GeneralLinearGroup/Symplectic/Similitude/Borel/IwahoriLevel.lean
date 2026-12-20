@@ -131,10 +131,10 @@ theorem coe_character_apply (f : R →+* S) (M : iwahoriLevel l f) (j : l ⊕ l)
 end iwahoriLevel
 
 variable (l) in
-/-- The **pro-unipotent Iwahori level subgroup** `Iw⁺(f)`: the elements of `Iw(f)` whose reduction
-has all diagonal entries `1`, defined as the kernel of the diagonal of the reduction
-(`TauCeti.GSp.mem_iwahoriLevelPlus_iff`). For the reduction `ℤ_x → ℤ/xℤ` and `l = Fin 2` this is
-the pro-`x` Iwahori subgroup of `GSp₄(ℤ_x)`. -/
+/-- The **Iwahori level subgroup** `Iw⁺(f)`: the elements of `Iw(f)` whose reduction is unipotent
+upper triangular, that is, has all diagonal entries `1`. It is defined as the kernel of the
+diagonal of the reduction (`TauCeti.GSp.mem_iwahoriLevelPlus_iff`). For the reduction
+`ℤ_x → ℤ/xℤ` and `l = Fin 2` this is the pro-`x` Iwahori subgroup of `GSp₄(ℤ_x)`. -/
 noncomputable def iwahoriLevelPlus (f : R →+* S) : Subgroup (GSp l R) :=
   (iwahoriLevel.character l f).ker.map (iwahoriLevel l f).subtype
 
@@ -177,11 +177,12 @@ instance normal_iwahoriLevelPlus (f : R →+* S) :
   rw [← ker_character]
   exact MonoidHom.normal_ker _
 
-/-- When `f` is surjective and reflects units, the diagonal of the reduction is surjective on
-`Iw(f)`: an element of `T(S)` lifts to an element `s` of `T(R)`, and it is the diagonal of the
-reduction of the diagonal similitude `diag(s)`. -/
+/-- When `f` is surjective and reflects units, the diagonal of the reduction maps `Iw(f)` onto
+`T(S)`. -/
 theorem character_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surjective f) :
     Function.Surjective (character l f) := by
+  -- An element of `T(S)` lifts to an element `s` of `T(R)`, and it is the diagonal of the reduction
+  -- of the diagonal similitude `diag(s)`.
   rintro ⟨t, ht⟩
   rw [← map_compLeft_torus (IsLocalRing.surjective_units_map_of_local_ringHom f hf inferInstance)]
     at ht
@@ -224,10 +225,7 @@ theorem Gamma_le_iwahoriLevelPlus (f : R →+* S) : Gamma l f ≤ iwahoriLevelPl
   intro M hM
   rw [mem_Gamma_iff, ← Matrix.ext_iff] at hM
   refine mem_iwahoriLevelPlus_iff.2 ⟨fun a b hab ↦ ?_, fun j ↦ by simpa using hM j j⟩
-  have hab' : a ≠ b := by
-    rintro rfl
-    exact lt_irrefl _ hab
-  simpa [Matrix.one_apply_ne hab'] using hM a b
+  simpa [Matrix.blockTriangular_one hab] using hM a b
 
 /-- `Γ(f) ⊆ Iw(f)`. -/
 theorem Gamma_le_iwahoriLevel (f : R →+* S) : Gamma l f ≤ iwahoriLevel l f :=
