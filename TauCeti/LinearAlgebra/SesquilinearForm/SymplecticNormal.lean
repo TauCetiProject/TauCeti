@@ -655,14 +655,21 @@ theorem finrank_symplecticNormalSubmodule_inf_add_finrank_inf {X : Submodule K V
     Submodule.finiteDimensional_of_le inf_le_right
   have : FiniteDimensional K ↥(Z ⊓ W) := Submodule.finiteDimensional_of_le inf_le_right
   -- the preimage of `Z' ∩ W'` in `V` is `(Z ∩ W) + X`
-  have hpre := finrank_map_comap_symplecticNormal hX
+  have hpre : ((B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map (X.orthogonalBilin B).subtype =
+        Z ⊓ W ⊔ X := by
+    rw [Submodule.comap_inf, Submodule.map_inf _ (Submodule.injective_subtype _),
+      map_comap_symplecticNormalSubmodule, map_comap_symplecticNormalSubmodule_of_le hXW hWX]
+    simp only [inf_eq_left.mpr hX]
+    calc (Z ⊓ X.orthogonalBilin B ⊔ X) ⊓ W = X ⊔ Z ⊓ X.orthogonalBilin B ⊓ W := by
+          rw [sup_comm, sup_inf_assoc_of_le _ hXW]
+      _ = Z ⊓ W ⊔ X := by rw [inf_assoc, inf_eq_right.mpr hWX, sup_comm]
+  have hZWX : Z ⊓ W ⊓ X = Z ⊓ X := by rw [inf_assoc, inf_eq_right.mpr hXW]
+  have hfin := finrank_map_comap_symplecticNormal hX
     (B.symplecticNormalSubmodule X Z ⊓ B.symplecticNormalSubmodule X W)
-  rw [Submodule.comap_inf, Submodule.map_inf _ (Submodule.injective_subtype _),
-    map_comap_symplecticNormalSubmodule, map_comap_symplecticNormalSubmodule,
-    inf_eq_left.mpr hWX, inf_eq_left.mpr hX, sup_eq_left.mpr hXW, sup_comm,
-    sup_inf_assoc_of_le _ hXW, inf_assoc, inf_eq_right.mpr hWX, sup_comm] at hpre
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq (Z ⊓ W) X
-  rw [inf_assoc, inf_eq_right.mpr hXW] at hsup
+  rw [hpre] at hfin
+  rw [hZWX] at hsup
   omega
 
 variable (W) in

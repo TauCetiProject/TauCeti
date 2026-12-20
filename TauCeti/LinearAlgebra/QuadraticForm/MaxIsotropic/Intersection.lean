@@ -74,9 +74,13 @@ private theorem IsWeaklyMetabolic.sum_fiber_pow_finrank_inf [Finite K] {R : Type
         (congrArg (Q.isotropicReductionLift hX) (Finset.mem_filter.mp hZ).2)
     rw [inf_comm, ((Submodule.isAtom_iff_finrank_eq_one.mpr hX1).not_le_iff_disjoint.mp
       hXZ).eq_bot, finrank_bot]
-  rw [← Finset.add_sum_erase s _ hL, hLX, Finset.sum_congr rfl fun Z hZ ↦ by rw [hZX Z hZ],
-    Finset.sum_const, Finset.card_erase_of_mem hL, hcard, Nat.add_sub_cancel, pow_zero,
-    pow_one, nsmul_eq_mul, mul_one, Nat.cast_pow]
+  -- the other `q ^ (n - 1)` members each contribute `1`
+  have hrest : ∑ Z ∈ s.erase L, z ^ finrank K ↥((Z : Submodule K V) ⊓ X) =
+      (Nat.card K : R) ^ (n - 1) := by
+    rw [Finset.sum_congr rfl fun Z hZ ↦ by rw [hZX Z hZ, pow_zero], Finset.sum_const,
+      Finset.card_erase_of_mem hL, hcard]
+    simp
+  rw [← Finset.add_sum_erase s _ hL, hLX, pow_one, hrest]
 
 /-- **The intersection-dimension generating function.** Let `(V, Q)` be weakly metabolic of
 dimension `2n` over a finite field with `q` elements and `W` a maximal isotropic subspace. Then
