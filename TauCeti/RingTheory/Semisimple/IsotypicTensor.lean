@@ -93,8 +93,8 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
-* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and supported finite-dimensional
-  multiplicity spaces of `N`,
+* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and multiplicity spaces of `N`
+  that are finite-dimensional wherever `M` has nonzero multiplicity,
   `dim (M →ₗ[A] N) = ∑ⱼ dim (S j →ₗ[A] M) · dim (S j →ₗ[A] N)`.
 * `TauCeti.isotypicComponent_eq_top_of_commuting` and
   `TauCeti.isSimpleModule_linearMap_of_commuting`: for two commuting actions of `A` and `B` with no

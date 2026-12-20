@@ -45,8 +45,9 @@ complete list of finite-dimensional simple `UqSl2 q`-modules supplied by the cla
   endomorphism algebra of a locally finite module with finite-dimensional multiplicity spaces is a
   product of full matrix algebras whose sizes are the multiplicities.
 * `TauCeti.UqSl2.finrank_linearMap_eq_finsum_ladderModule`: at a generic parameter and for
-  finite-dimensional `V`, the Hom dimension is the sum of products of signed multiplicities;
-  target multiplicities need only be finite where the source multiplicity is nonzero.
+  finite-dimensional `V`, the Hom dimension is the sum over `(m, ε)` of the products of the
+  multiplicities of the signed ladder module `L_m^ε` in `V` and in `W`; target multiplicities
+  need only be finite where the source multiplicity is nonzero.
 
 ## References
 
