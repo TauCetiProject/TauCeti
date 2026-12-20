@@ -171,10 +171,8 @@ theorem map_differentialFormsSectionsEquiv (X : Scheme.{u}) [X.Over (Spec (.of R
       differentialFormsSectionsEquiv R X V p
         (TauCeti.DeRham.pullback (IsScalarTower.toAlgHom R Γ(X, U) Γ(X, V)) p ω) := by
   have h := differentialFormsToPushforward_app_sectionsEquiv R (𝟙 X) U V hVU p ω
-  rw [differentialFormsToPushforward_app_apply, differentialFormsPullbackHom_id] at h
-  exact (congrArg ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVU).op)
-    (Scheme.Hom.pullbackSections_id _ U.val (differentialFormsSectionsEquiv R X U p ω))).symm.trans
-      h
+  rw [differentialFormsToPushforward_id] at h
+  exact h
 
 section GluedDifferential
 
@@ -490,6 +488,30 @@ def deRhamComplexToPushforward :
 @[simp] theorem deRhamComplexToPushforward_f (p : ℕ) :
     (deRhamComplexToPushforward R j).f p = differentialFormsToPushforwardPresheaf R j p :=
   (rfl)
+
+theorem deRhamComplexToPushforward_id_f (p : ℕ) :
+    (deRhamComplexToPushforward R (𝟙 X)).f p = 𝟙 _ := by
+  ext W x
+  rw [deRhamComplexToPushforward_f]
+  erw [differentialFormsToPushforwardPresheaf_app_apply R (𝟙 X) p W x,
+    differentialFormsToPushforward_id]
+  rfl
+
+theorem deRhamComplexToPushforward_comp_f {V : Scheme.{u}} [V.Over (Spec (.of R))]
+    (f : U ⟶ V) (g : V ⟶ X) [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] (p : ℕ) :
+    (deRhamComplexToPushforward R (f ≫ g)).f p =
+      (deRhamComplexToPushforward R g).f p ≫
+        Functor.whiskerLeft (Opens.map g.base).op ((deRhamComplexToPushforward R f).f p) := by
+  ext W x
+  rw [deRhamComplexToPushforward_f, deRhamComplexToPushforward_f, deRhamComplexToPushforward_f]
+  change ((differentialFormsToPushforwardPresheaf R (f ≫ g) p).app W).hom x =
+    ((differentialFormsToPushforwardPresheaf R f p).app ((Opens.map g.base).op.obj W)).hom
+      (((differentialFormsToPushforwardPresheaf R g p).app W).hom x)
+  erw [differentialFormsToPushforwardPresheaf_app_apply R (f ≫ g) p W x,
+    differentialFormsToPushforward_comp,
+    differentialFormsToPushforwardPresheaf_app_apply R g p W x,
+    differentialFormsToPushforwardPresheaf_app_apply R f p]
+  rfl
 
 end OpenImmersion
 
