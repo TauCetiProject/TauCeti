@@ -221,7 +221,7 @@ theorem IsGroebnerBasis.map (φ : R →+* S) (h : m.IsGroebnerBasis G I)
     have hu := hG g hg hg0
     rw [← m.degree_map_of_isUnit_leadingCoeff φ hu]
     exact hr.not_degree_le hc (Set.mem_image_of_mem _ hg)
-      (m.map_ne_zero_of_isUnit_leadingCoeff φ hu)
+      (m.map_ne_zero_of_leadingCoeff_ne_zero φ (hu.map φ).ne_zero)
   rwa [← eq_zero_of_mem_map_of_mem_restrictSupport φ h hG hrI hrs]
 
 /-- **Leading terms of an extended ideal.** If `I` has a Gröbner basis whose nonzero members have
@@ -252,7 +252,7 @@ theorem IsGroebnerBasis.standardMonomials_map [Nontrivial S] (φ : R →+* S)
   refine ⟨fun hc g hg hg0 ↦ ?_, ?_⟩
   · have hu := hG g hg hg0
     have := hc _ (Set.mem_image_of_mem _ hg)
-      (m.map_ne_zero_of_isUnit_leadingCoeff φ hu)
+      (m.map_ne_zero_of_leadingCoeff_ne_zero φ (hu.map φ).ne_zero)
     rwa [m.degree_map_of_isUnit_leadingCoeff φ hu] at this
   · rintro hc _ ⟨g, hg, rfl⟩ hg0
     have hg0' : g ≠ 0 := fun h ↦ hg0 (by rw [h, map_zero])

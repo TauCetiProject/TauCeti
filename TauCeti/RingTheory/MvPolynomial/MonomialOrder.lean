@@ -364,13 +364,9 @@ theorem degree_map_of_isUnit_leadingCoeff [Nontrivial S] (h : IsUnit (m.leadingC
     m.degree (map φ f) = m.degree f :=
   m.degree_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero
 
-/-- A coefficient map to a nontrivial ring does not kill a polynomial whose leading coefficient is
-a unit. -/
-theorem map_ne_zero_of_isUnit_leadingCoeff [Nontrivial S] (h : IsUnit (m.leadingCoeff f)) :
-    map φ f ≠ 0 :=
-  m.leadingCoeff_ne_zero_iff.1 <| by
-    rw [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ (h.map φ).ne_zero]
-    exact (h.map φ).ne_zero
+/-- A coefficient map that does not kill the leading coefficient does not kill the polynomial. -/
+theorem map_ne_zero_of_leadingCoeff_ne_zero (h : φ (m.leadingCoeff f) ≠ 0) : map φ f ≠ 0 :=
+  m.leadingCoeff_ne_zero_iff.1 (by rwa [m.leadingCoeff_map_of_leadingCoeff_ne_zero φ h])
 
 /-- A coefficient map sends a polynomial whose leading coefficient is a unit to a polynomial whose
 leading coefficient is a unit. -/
