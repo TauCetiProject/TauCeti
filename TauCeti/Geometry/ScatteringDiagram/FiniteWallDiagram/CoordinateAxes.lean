@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.Path.CoordinateAxes
 public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Basic
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.LocalProduct
-import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 
 /-!
 # The commutator wall diagram on the coordinate axes
@@ -41,14 +40,11 @@ variable (h : Toric.IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAdd
 
 /-- The four-half-axes diagram on `ℝ × ℝ`: horizontal half-axes carry `a` (cooriented by the second
 coordinate) and vertical half-axes carry `b` (cooriented by the first coordinate). -/
-def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComplex h) H where
-  normal P := (axisRow (coordinateAxesWallAxis h P)).toLinearMap
-  ker_normal P := (direction_coordinateAxesComplex_eq_ker h (coordinateAxesWallAxis_spec h P)).symm
-  label P := cond (coordinateAxesWallAxis h P) a b
-
-@[simp] theorem coordinateAxes_normal {H : Type*} (a b : H) (P : (coordinateAxesComplex h).walls) :
-    (coordinateAxes h a b).normal P =
-      (axisRow (coordinateAxesWallAxis h P)).toLinearMap := (rfl)
+def coordinateAxes {H : Type*} (a b : H) : FiniteWallDiagram (coordinateAxesComplex h) H :=
+  ofNormals (fun P => (axisRow (coordinateAxesWallAxis h P)).toLinearMap)
+    (fun P => (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
+        (coordinateAxesWallAxis_spec h P)).symm)
+    (fun P => cond (coordinateAxesWallAxis h P) a b)
 
 @[simp] theorem coordinateAxes_label {H : Type*} (a b : H) (P : (coordinateAxesComplex h).walls) :
     (coordinateAxes h a b).label P = cond (coordinateAxesWallAxis h P) a b := (rfl)
@@ -100,8 +96,12 @@ private theorem pathProduct_midpoint {H : Type*} [Group H] (a b : H) (j : Bool)
     rw [singularSupport_coordinateAxesComplex, mem_singleton_iff]
     intro h0; exact axisRow_lineMap_ne_zero hxy (t := 1 / 2) (by norm_num) (by rw [h0, map_zero])
   rw [(coordinateAxes h a b).pathProduct_toPath_eq_of_crossings_eq_singleton e hsingle]
-  simp only [coordinateAxes, coordinateAxesWallAxis_eq_of_subset h hPsub,
-    ContinuousLinearMap.coe_coe]
+  obtain ⟨r, hr, he⟩ := (coordinateAxes h a b).exists_pos_normal_eq_smul P
+    (normal_ne_zero_of_ker (P := P)
+      (direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
+        (coordinateAxesWallAxis_spec h P)).symm) rfl
+  simp only [he, LinearMap.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hr,
+    coordinateAxes_label, coordinateAxesWallAxis_eq_of_subset h hPsub, ContinuousLinearMap.coe_coe]
 
 /-- The counterclockwise square loop around the origin has path product `a⁻¹ * b⁻¹ * a * b`. -/
 @[simp] theorem pathProduct_coordinateAxes_squareLoop {H : Type*} [Group H] (a b : H) :
@@ -123,9 +123,10 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
     (p : AdmissiblePLPath x y) : (coordinateAxes h a b).pathProduct p =
       (axisFactor a b true y.val * axisFactor a b false y.val) *
         (axisFactor a b true x.val * axisFactor a b false x.val)⁻¹ := by
-  rw [pathProduct_def]
-  refine p.lift_crossingWord_eq_mul_inv_of_local (coordinateAxes h a b).normal
-    (coordinateAxes h a b).label (F := fun v => axisFactor a b true v * axisFactor a b false v)
+  unfold coordinateAxes
+  rw [pathProduct_ofNormals]
+  refine p.lift_crossingWord_eq_mul_inv_of_local _ _
+    (F := fun v => axisFactor a b true v * axisFactor a b false v)
     (fun θ hθ => ?_) (fun P θ hθP hθ => ?_)
   · have hθ' (k : Bool) : axisRow k θ ≠ 0 := fun hk => by
       obtain ⟨P, hP, _⟩ := exists_coordinateAxesComplex_wall h hk
@@ -152,7 +153,7 @@ private theorem coordinateAxes_pathProduct_of_commute {H : Type*} [Group H] {a b
     have hcomm (v w : ℝ × ℝ) : Commute (axisFactor a b true v) (axisFactor a b false w) := by
       simp only [axisFactor]; split_ifs <;> simp [hab.inv_inv]
     rw [FinitePolyhedralComplex.crossingLetter_def]
-    simp only [apply_ite, map_inv, FreeGroup.lift_apply_of, coordinateAxes, hj,
+    simp only [apply_ite, map_inv, FreeGroup.lift_apply_of, hj,
       ContinuousLinearMap.coe_coe]
     rw [signedLabel_eq_axisFactor_mul_inv a b hopp]
     cases j <;> simp only [Bool.not_false, Bool.not_true] at hsame

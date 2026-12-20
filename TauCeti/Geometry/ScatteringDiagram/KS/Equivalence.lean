@@ -134,7 +134,7 @@ theorem Equivalent.mapLabels {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
     (D.mapLabels φ hφ).Equivalent (D'.mapLabels φ hφ) := by
   rw [Equivalent, toFiniteWallDiagram_mapLabels, toFiniteWallDiagram_mapLabels]
-  exact FiniteWallDiagram.Equivalent.relabel he φ
+  exact FiniteWallDiagram.Equivalent.mapLabels he φ
 
 /-- Projecting labels preserves equivalence of finite complexes. -/
 theorem Equivalent.truncate {D : KSComplex s d ℒ C l} {D' : KSComplex s d ℒ E l}

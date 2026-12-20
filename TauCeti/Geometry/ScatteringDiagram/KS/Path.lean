@@ -66,10 +66,7 @@ theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
 /-- Forget the grading and retain the coorientations and group labels. -/
 def toFiniteWallDiagram : FiniteWallDiagram C (BCHGroup (d.truncatedLie ℒ k)) :=
-  ⟨fun P => s.normal (D.degree P), D.ker_normal, D.label⟩
-
-@[simp] theorem toFiniteWallDiagram_normal (P : C.walls) :
-    D.toFiniteWallDiagram.normal P = s.normal (D.degree P) := (rfl)
+  FiniteWallDiagram.ofNormals (fun P => s.normal (D.degree P)) D.ker_normal D.label
 
 @[simp] theorem toFiniteWallDiagram_label (P : C.walls) :
     D.toFiniteWallDiagram.label P = D.label P := (rfl)
@@ -86,7 +83,7 @@ def pathProduct (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
 /-- The path product is the free-group evaluation on the given labels and coorientations. -/
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord fun P => s.normal (D.degree P)) :=
-  D.toFiniteWallDiagram.pathProduct_def p
+  FiniteWallDiagram.pathProduct_ofNormals _ D.ker_normal D.label p
 
 /-- The product along a single admissible segment evaluates its crossing letters in reverse
 time order. -/
@@ -130,12 +127,12 @@ theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
   {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
 
-/-- Forgetting degrees commutes with relabelling. -/
+/-- Forgetting degrees commutes with mapping labels. -/
 @[simp] theorem toFiniteWallDiagram_mapLabels (D : KSComplex s d ℒ C l)
     (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
-    (D.mapLabels φ hφ).toFiniteWallDiagram = D.toFiniteWallDiagram.relabel φ := by
-  ext P <;> simp
+    (D.mapLabels φ hφ).toFiniteWallDiagram = D.toFiniteWallDiagram.mapLabels φ := by
+  ext P <;> simp [toFiniteWallDiagram, FiniteWallDiagram.ofNormals]
 
 /-- Applying a homomorphism to labels applies it to every path product. -/
 @[simp] theorem pathProduct_mapLabels (D : KSComplex s d ℒ C l)
@@ -144,7 +141,7 @@ variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScal
     (p : AdmissiblePLPath x y) :
     (D.mapLabels φ hφ).pathProduct p = φ (D.pathProduct p) := by
   rw [← toFiniteWallDiagram_pathProduct, toFiniteWallDiagram_mapLabels,
-    FiniteWallDiagram.pathProduct_relabel, toFiniteWallDiagram_pathProduct]
+    FiniteWallDiagram.pathProduct_mapLabels, toFiniteWallDiagram_pathProduct]
 
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
@@ -176,7 +173,7 @@ theorem IsConsistent.mapLabels {D : KSComplex s d ℒ C l} (hD : D.IsConsistent)
     (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
     (D.mapLabels φ hφ).IsConsistent := by
   rw [IsConsistent, toFiniteWallDiagram_mapLabels]
-  exact FiniteWallDiagram.IsConsistent.relabel hD φ
+  exact FiniteWallDiagram.IsConsistent.mapLabels hD φ
 
 /-- A consistent KS complex remains consistent after truncation. -/
 theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}

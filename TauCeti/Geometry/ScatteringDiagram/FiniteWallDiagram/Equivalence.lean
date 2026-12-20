@@ -17,9 +17,9 @@ import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 Two finite wall diagrams over the same group are equivalent when their path products agree on all
 matching admissible vertex lists, each testing admissibility in its own wall family. Equivalence is
 reflexive, symmetric, and transitive (via simultaneous vertex perturbation for three complexes).
-Positive rescaling, normal reversal with label inversion, deletion of identity-labelled walls, and
+Normal reversal with label inversion, deletion of identity-labelled walls, and
 compatible refinement on a subdivision produce equivalent diagrams. Equivalence preserves
-consistency, commutes with relabelling, and makes integral affine transport functorial.
+consistency, commutes with mapping labels, and makes integral affine transport functorial.
 
 Follows Tom Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*,
 [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4), §2. Adapted from
@@ -76,7 +76,8 @@ variable {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H} {F : FiniteWal
   obtain ⟨η, hη, hq⟩ := F.exists_pos_pathProduct_eq_of_forall₂_dist_lt q
   obtain ⟨n, v, hv, hr⟩ := WallComplement.exists_admissibleChains_forall₂_dist_lt
     (fun j (P : (A j).walls) => (P : Set V))
-    (fun j P => (A j).isConvexPolyhedron_wall P) (fun j P => (A j).finrank_wall P)
+    (fun j P => (A j).isConvexPolyhedron_wall P)
+    (fun j P => (A j).finrank_direction_affineSpan_wall_add_one P)
     (l := p.vertices.map WallComplement.val) (by simpa using p.vertices_ne_nil) (lt_min hε hη)
   obtain ⟨_, _, r₀, hv₀⟩ := WallComplement.exists_path_of_mem_admissibleChains
     (by simpa [A] using hv 0 : v ∈ admissibleChains (fun P : C.walls => (P : Set V)) n)
@@ -91,13 +92,9 @@ variable {D : FiniteWallDiagram C H} {E : FiniteWallDiagram C' H} {F : FiniteWal
     (hEF r₁ r₂ (hv₁.trans hv₂.symm)).trans (hq r₂ hq₂)
 
 /-- Applying a homomorphism to both label families preserves equivalence. -/
-theorem Equivalent.relabel (hDE : D.Equivalent E) (f : H →* K) :
-    (D.relabel f).Equivalent (E.relabel f) :=
-  fun _ _ _ _ p q hpq => by simpa only [pathProduct_relabel] using congrArg f (hDE p q hpq)
-/-- Positive scaling of the normals preserves equivalence. -/
-theorem equivalent_rescale (D : FiniteWallDiagram C H) (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) :
-    D.Equivalent (D.rescale r hr) := fun _ _ _ _ p q hpq => by
-  simpa only [pathProduct_rescale] using D.pathProduct_eq_of_vertices_eq p q hpq
+theorem Equivalent.mapLabels (hDE : D.Equivalent E) (f : H →* K) :
+    (D.mapLabels f).Equivalent (E.mapLabels f) :=
+  fun _ _ _ _ p q hpq => by simpa only [pathProduct_mapLabels] using congrArg f (hDE p q hpq)
 /-- Reversing normals and inverting their labels preserves equivalence. -/
 theorem equivalent_reorient (D : FiniteWallDiagram C H) (s : C.walls → Bool) :
     D.Equivalent (D.reorient s) := fun _ _ _ _ p q hpq => by
@@ -116,7 +113,7 @@ private theorem exists_common_vertex (C C' : FinitePolyhedralComplex h) :
   let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
   have hpoly j (P : (A j).walls) :=
     (A j).isConvexPolyhedron_wall P
-  have hdim j (P : (A j).walls) := (A j).finrank_wall P
+  have hdim j (P : (A j).walls) := (A j).finrank_direction_affineSpan_wall_add_one P
   obtain ⟨w₀, hw₀⟩ := (WallComplement.dense_iInter_admissibleChains
     (fun j (P : (A j).walls) => (P : Set V)) hpoly hdim 0).nonempty
   let bC : WallComplement (fun P : C.walls => (P : Set V)) :=
@@ -139,7 +136,7 @@ private theorem exists_admissible_loops_forall₂_dist_lt
   let := h.finiteDimensional; let A : Fin 2 → FinitePolyhedralComplex h := ![C, C']
   have hpoly j (P : (A j).walls) :=
     (A j).isConvexPolyhedron_wall P
-  have hdim j (P : (A j).walls) := (A j).finrank_wall P
+  have hdim j (P : (A j).walls) := (A j).finrank_direction_affineSpan_wall_add_one P
   have hnot : ∀ j (P : (A j).walls), bE.val ∉ (P : Set V) := fun j P => by
     fin_cases j; exacts [bC.notMem P, bE.notMem P]
   let l := (q.vertices.map WallComplement.val).tail.concat (q.cons e).end.val
@@ -196,13 +193,13 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C C' : FinitePolyhedralComplex h} {H : Type*}
 
 /-- `E` is a compatible refinement of `D` when its complex subdivides that of `D`, every wall
-contained in a wall of `D` inherits that wall's label and a positive multiple of its normal, and
+contained in a wall of `D` inherits that wall's label and its coorientation, and
 all remaining walls carry the identity label. -/
 structure IsCompatibleRefinement [One H] (E : FiniteWallDiagram C' H)
     (D : FiniteWallDiagram C H) : Prop where
   isSubdivision : C'.IsSubdivision C
-  exists_pos_normal_eq_smul : ∀ (Q : C'.walls) (P : C.walls), (Q : Set V) ⊆ P →
-    ∃ c : ℝ, 0 < c ∧ E.normal Q = c • D.normal P
+  coorientation_eq_of_subset : ∀ (Q : C'.walls) (P : C.walls), (Q : Set V) ⊆ P →
+    E.coorientation Q = D.coorientation P
   label_eq_of_subset : ∀ (Q : C'.walls) (P : C.walls), (Q : Set V) ⊆ P → E.label Q = D.label P
   label_eq_one : ∀ Q : C'.walls, (∀ P : C.walls, ¬(Q : Set V) ⊆ P) → E.label Q = 1
 
@@ -220,8 +217,10 @@ theorem pathProduct_eq [Group H] {E : FiniteWallDiagram C' H} {D : FiniteWallDia
   rw [pathProduct_def, pathProduct_def]
   refine p.lift_crossingWord_eq_of_complex_subdivision hED.isSubdivision E.normal D.normal
     (fun Q => (E.ker_normal Q).le) (fun P => (D.ker_normal P).le) E.label D.label
-    (fun Q P hQP => by rw [ite_eq_left (hED.exists_pos_normal_eq_smul Q P hQP),
-      hED.label_eq_of_subset Q P hQP]) hED.label_eq_one q hpq
+    (fun Q P hQP => by
+      rw [ite_eq_left (E.exists_pos_normal_eq_smul Q (D.normal_ne_zero P)
+        ((hED.coorientation_eq_of_subset Q P hQP).trans (D.ray_normal P).symm)),
+        hED.label_eq_of_subset Q P hQP]) hED.label_eq_one q hpq
 
 /-- A refinement is equivalent to the original diagram. -/
 theorem equivalent [Group H] {E : FiniteWallDiagram C' H} {D : FiniteWallDiagram C H}
@@ -241,6 +240,7 @@ variable {N N' V V' H : Type*} [AddCommGroup N] [AddCommGroup N']
   {h : Toric.IsIntegralLattice i} {h' : Toric.IsIntegralLattice i'}
   {C C' : FinitePolyhedralComplex h} [Group H]
 
+/-- Pulling a path back from the image complex computes the transported path product. -/
 @[simp] theorem pathProduct_pathPreimage (D : FiniteWallDiagram C H)
     (e : Toric.IntegralAffineEquiv h h')
     {x' y' : WallComplement (fun Q : (C.image e).walls => (Q : Set V'))}

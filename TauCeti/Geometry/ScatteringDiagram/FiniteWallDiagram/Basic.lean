@@ -9,13 +9,13 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Affine
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.JointMeridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
-import TauCeti.Data.List.Forall2
+public import Mathlib.LinearAlgebra.Ray
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 
 /-!
 # Finite group-labelled wall diagrams and path products
 
-A finite wall diagram attaches a linear coorientation representative and a group element to each
+A finite wall diagram attaches a ray of linear functionals and a group element to each
 wall of a finite rational polyhedral complex. Evaluating the signed crossing word of an admissible
 polygonal path yields its path product (first crossing rightmost), invariant under positive
 rescaling of normals, simultaneous reversal of normals with label inversion, path subdivision,
@@ -42,13 +42,15 @@ namespace TauCeti
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i}
 
-/-- Group labels and linear coorientation representatives on the walls of a finite rational
+/-- Group labels and coorientations on the walls of a finite rational
 polyhedral complex. -/
 @[ext]
 structure FiniteWallDiagram (C : FinitePolyhedralComplex h) (H : Type*) where
-  /-- Linear functional defining the coorientation of each wall. -/
-  normal : C.walls → V →ₗ[ℝ] ℝ
-  ker_normal : ∀ P, LinearMap.ker (normal P) = (affineSpan ℝ (P : Set V)).direction
+  /-- The positive ray of functionals selecting a side of each wall. -/
+  coorientation : C.walls → Module.Ray ℝ (Module.Dual ℝ V)
+  exists_normal : ∀ P, ∃ n : Module.Dual ℝ V, ∃ hn : n ≠ 0,
+    rayOfNeZero ℝ n hn = coorientation P ∧
+      LinearMap.ker n = (affineSpan ℝ (P : Set V)).direction
   /-- Group element attached to each wall. -/
   label : C.walls → H
 
@@ -58,55 +60,71 @@ section Operations
 
 variable {C C' : FinitePolyhedralComplex h} {H K J : Type*} (D : FiniteWallDiagram C H)
 
-/-- Replace each coorientation representative by a positive scalar multiple. -/
-def rescale (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) : FiniteWallDiagram C H where
-  normal P := r P • D.normal P
-  ker_normal P := by rw [← D.ker_normal P]; ext v; simp [LinearMap.mem_ker, (hr P).ne']
-  label := D.label
+/-- A representative of the coorientation, used to evaluate crossing words. -/
+def normal (P : C.walls) : V →ₗ[ℝ] ℝ := (D.exists_normal P).choose
+
+theorem normal_ne_zero (P : C.walls) : D.normal P ≠ 0 :=
+  (D.exists_normal P).choose_spec.choose
+
+@[simp] theorem ray_normal (P : C.walls) :
+    rayOfNeZero ℝ (D.normal P) (D.normal_ne_zero P) = D.coorientation P :=
+  (D.exists_normal P).choose_spec.choose_spec.1
+
+theorem ker_normal (P : C.walls) :
+    LinearMap.ker (D.normal P) = (affineSpan ℝ (P : Set V)).direction :=
+  (D.exists_normal P).choose_spec.choose_spec.2
+
+theorem normal_ne_zero_of_ker {P : C.walls} {n : V →ₗ[ℝ] ℝ}
+    (hn : LinearMap.ker n = (affineSpan ℝ (P : Set V)).direction) : n ≠ 0 := by
+  intro he
+  have hd := C.finrank_direction_affineSpan_wall_add_one P
+  rw [← hn, he, LinearMap.ker_zero, finrank_top] at hd
+  omega
+
+/-- Specify coorientations using any choice of defining linear functionals. -/
+@[expose] def ofNormals (n : C.walls → V →ₗ[ℝ] ℝ)
+    (hn : ∀ P, LinearMap.ker (n P) = (affineSpan ℝ (P : Set V)).direction)
+    (l : C.walls → H) : FiniteWallDiagram C H where
+  coorientation P := rayOfNeZero ℝ (n P) (normal_ne_zero_of_ker (P := P) (hn P))
+  exists_normal P := ⟨n P, normal_ne_zero_of_ker (P := P) (hn P), rfl, hn P⟩
+  label := l
+
+theorem exists_pos_normal_eq_smul (P : C.walls) {n : V →ₗ[ℝ] ℝ} (hn : n ≠ 0)
+    (hr : D.coorientation P = rayOfNeZero ℝ n hn) :
+    ∃ c : ℝ, 0 < c ∧ D.normal P = c • n :=
+  ((ray_eq_iff _ _).mp ((D.ray_normal P).trans hr)).exists_pos_right (D.normal_ne_zero P) hn
+
 /-- Reverse selected normals and invert exactly their labels. -/
-def reorient [Inv H] (s : C.walls → Bool) : FiniteWallDiagram C H where
-  normal P := if s P then -D.normal P else D.normal P
-  ker_normal P := by split <;> simp [D.ker_normal]
-  label P := if s P then (D.label P)⁻¹ else D.label P
+def reorient [Inv H] (s : C.walls → Bool) : FiniteWallDiagram C H :=
+  ofNormals (fun P => if s P then -D.normal P else D.normal P)
+    (fun P => by split <;> simp [D.ker_normal])
+    (fun P => if s P then (D.label P)⁻¹ else D.label P)
 /-- Restrict a diagram to a complex whose walls are contained in those of `C`. -/
 def restrict (hW : C'.walls ⊆ C.walls) : FiniteWallDiagram C' H where
-  normal P := D.normal ⟨P.val, hW P.property⟩
-  ker_normal P := D.ker_normal ⟨P.val, hW P.property⟩
+  coorientation P := D.coorientation ⟨P.val, hW P.property⟩
+  exists_normal P := D.exists_normal ⟨P.val, hW P.property⟩
   label P := D.label ⟨P.val, hW P.property⟩
 /-- Map every wall label along a monoid or group homomorphism. -/
-def relabel [MulOneClass H] [MulOneClass K] (f : H →* K) : FiniteWallDiagram C K where
-  normal := D.normal
-  ker_normal := D.ker_normal
+def mapLabels [MulOneClass H] [MulOneClass K] (f : H →* K) : FiniteWallDiagram C K where
+  coorientation := D.coorientation
+  exists_normal := D.exists_normal
   label P := f (D.label P)
-@[simp] theorem relabel_id [MulOneClass H] : D.relabel (MonoidHom.id H) = D := by ext <;> rfl
-@[simp] theorem relabel_comp [MulOneClass H] [MulOneClass K] [MulOneClass J]
-    (f : H →* K) (g : K →* J) : (D.relabel f).relabel g = D.relabel (g.comp f) := by ext <;> rfl
+@[simp] theorem mapLabels_id [MulOneClass H] : D.mapLabels (MonoidHom.id H) = D := by ext <;> rfl
+@[simp] theorem mapLabels_comp [MulOneClass H] [MulOneClass K] [MulOneClass J]
+    (f : H →* K) (g : K →* J) : (D.mapLabels f).mapLabels g = D.mapLabels (g.comp f) := by
+  ext <;> rfl
 
 /-- Transport a finite wall diagram along an integral affine equivalence. -/
 def image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
     {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'} (e : Toric.IntegralAffineEquiv h h') :
-    FiniteWallDiagram (C.image e) H where
-  normal Q := (D.normal ((C.wallImageEquiv e).symm Q)).comp e.toAffineEquiv.linear.symm.toLinearMap
-  ker_normal Q := by
-    obtain ⟨P, rfl⟩ := (C.wallImageEquiv e).surjective Q
-    rw [Equiv.symm_apply_apply, LinearMap.ker_comp, D.ker_normal,
-      C.direction_affineSpan_wallImageEquiv, Submodule.map_equiv_eq_comap_symm]
-  label Q := D.label ((C.wallImageEquiv e).symm Q)
-
-@[simp] theorem rescale_normal
-    (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) (P : C.walls) :
-    (D.rescale r hr).normal P =
-      r P • D.normal P := (rfl)
-
-@[simp] theorem rescale_label
-    (r : C.walls → ℝ) (hr : ∀ P, 0 < r P) (P : C.walls) :
-    (D.rescale r hr).label P =
-      D.label P := (rfl)
-
-@[simp] theorem reorient_normal
-    [Inv H] (s : C.walls → Bool) (P : C.walls) :
-    (D.reorient s).normal P =
-      if s P then -D.normal P else D.normal P := (rfl)
+    FiniteWallDiagram (C.image e) H :=
+  ofNormals (fun Q =>
+    (D.normal ((C.wallImageEquiv e).symm Q)).comp e.toAffineEquiv.linear.symm.toLinearMap)
+    (fun Q => by
+      obtain ⟨P, rfl⟩ := (C.wallImageEquiv e).surjective Q
+      rw [Equiv.symm_apply_apply, LinearMap.ker_comp, D.ker_normal,
+        C.direction_affineSpan_wallImageEquiv, Submodule.map_equiv_eq_comap_symm])
+    (fun Q => D.label ((C.wallImageEquiv e).symm Q))
 
 @[simp] theorem reorient_label
     [Inv H] (s : C.walls → Bool) (P : C.walls) :
@@ -123,22 +141,18 @@ def image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace
     (D.restrict hW).label P =
       D.label ⟨P.val, hW P.property⟩ := (rfl)
 
-@[simp] theorem relabel_normal
+@[simp] theorem mapLabels_coorientation [MulOneClass H] [MulOneClass K] (f : H →* K)
+    (P : C.walls) : (D.mapLabels f).coorientation P = D.coorientation P := (rfl)
+
+@[simp] theorem mapLabels_normal
     [MulOneClass H] [MulOneClass K] (f : H →* K) (P : C.walls) :
-    (D.relabel f).normal P =
+    (D.mapLabels f).normal P =
       D.normal P := (rfl)
 
-@[simp] theorem relabel_label
+@[simp] theorem mapLabels_label
     [MulOneClass H] [MulOneClass K] (f : H →* K) (P : C.walls) :
-    (D.relabel f).label P =
+    (D.mapLabels f).label P =
       f (D.label P) := (rfl)
-
-@[simp] theorem image_normal
-    {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
-    {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'} (e : Toric.IntegralAffineEquiv h h')
-    (P : (C.image e).walls) :
-    (D.image e).normal P =
-      (D.normal ((C.wallImageEquiv e).symm P)).comp e.toAffineEquiv.linear.symm.toLinearMap := (rfl)
 
 @[simp] theorem image_label
     {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
@@ -160,6 +174,17 @@ def pathProduct (p : AdmissiblePLPath x y) : H := FreeGroup.lift D.label (p.cros
 
 theorem pathProduct_def (p : AdmissiblePLPath x y) :
     D.pathProduct p = FreeGroup.lift D.label (p.crossingWord D.normal) := (rfl)
+
+/-- Evaluating a path product with any representatives of the coorientations gives the
+same result. -/
+theorem pathProduct_ofNormals (n : C.walls → V →ₗ[ℝ] ℝ) (hn) (l : C.walls → H)
+    (p : AdmissiblePLPath x y) :
+    (ofNormals n hn l).pathProduct p = FreeGroup.lift l (p.crossingWord n) := by
+  choose r hr he using fun P => (ofNormals n hn l).exists_pos_normal_eq_smul P
+    (normal_ne_zero_of_ker (P := P) (hn P)) rfl
+  rw [pathProduct_def, funext he, p.crossingWord_smul n r hr]
+  rfl
+
 @[simp] theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
   simp [pathProduct_def]
 @[simp] theorem pathProduct_cons (p : AdmissiblePLPath x y) (e : y ⟶ z) :
@@ -200,26 +225,24 @@ theorem pathProduct_eq_wallPathProduct
       Commute (D.label P) (D.label Q)) (p : AdmissiblePLPath x y) :
     D.pathProduct p = p.wallPathProduct D.normal D.label hcomm :=
   p.lift_crossingWord D.normal D.label hcomm
-@[simp] theorem pathProduct_relabel (f : H →* K) (p : AdmissiblePLPath x y) :
-    (D.relabel f).pathProduct p = f (D.pathProduct p) :=
-  (FreeGroup.lift_unique (f.comp (FreeGroup.lift D.label)) (by simp [relabel])).symm
-/-- Positive rescaling of every normal preserves path products. -/
-@[simp] theorem pathProduct_rescale (r : C.walls → ℝ) (hr : ∀ P, 0 < r P)
-    (p : AdmissiblePLPath x y) : (D.rescale r hr).pathProduct p = D.pathProduct p := by
-  simp [pathProduct_def, rescale, p.crossingWord_smul D.normal r hr]
-
+@[simp] theorem pathProduct_mapLabels (f : H →* K) (p : AdmissiblePLPath x y) :
+    (D.mapLabels f).pathProduct p = f (D.pathProduct p) :=
+  (FreeGroup.lift_unique (f.comp (FreeGroup.lift D.label)) (by simp [mapLabels])).symm
 /-- Reversing selected normals and inverting their labels preserves path products. -/
 @[simp] theorem pathProduct_reorient (s : C.walls → Bool) (p : AdmissiblePLPath x y) :
     (D.reorient s).pathProduct p = D.pathProduct p := by
   let r : C.walls → ℝ := fun P => if s P then -1 else 1
   have hr : ∀ P, r P ≠ 0 := fun P => by cases hs : s P <;> simp [r, hs]
-  have hnorm : (D.reorient s).normal = fun P => r P • D.normal P := by
-    ext P v; cases hs : s P <;> simp [reorient, r, hs]
+  have hnorm : (fun P => if s P then -D.normal P else D.normal P) =
+      fun P => r P • D.normal P := by
+    ext P v; cases hs : s P <;> simp [r, hs]
   have hlift : (FreeGroup.lift D.label).comp (FreeGroup.lift fun Q => if 0 < r Q then
       FreeGroup.of Q else (FreeGroup.of Q)⁻¹) = FreeGroup.lift (D.reorient s).label :=
-    FreeGroup.ext_hom _ _ fun Q => by cases hs : s Q <;> norm_num [reorient, r, hs]
-  rw [pathProduct_def, pathProduct_def, hnorm, ← p.lift_crossingWord_smul_ite_inv D.normal
+    FreeGroup.ext_hom _ _ fun Q => by cases hs : s Q <;> norm_num [r, hs]
+  unfold reorient
+  rw [pathProduct_ofNormals, pathProduct_def, hnorm, ← p.lift_crossingWord_smul_ite_inv D.normal
     (fun P => (D.ker_normal P).le) r hr, ← MonoidHom.comp_apply, hlift]
+  rfl
 
 /-- After removing walls with trivial labels, the restricted path has the original product. -/
 @[simp] theorem pathProduct_restrict (hW : C'.walls ⊆ C.walls)
@@ -232,15 +255,18 @@ theorem pathProduct_eq_wallPathProduct
   intro P; simp only [MonoidHom.comp_apply, FinitePolyhedralComplex.wallDeletion_of]
   split_ifs with hP <;> simp [restrict, hlabel, hP]
 
+/-- Transporting a path along an integral affine equivalence preserves its path product. -/
 @[simp] theorem pathProduct_image {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V']
     [NormedSpace ℝ V'] {i' : N' →+ V'} {h' : Toric.IsIntegralLattice i'}
     (e : Toric.IntegralAffineEquiv h h') (p : AdmissiblePLPath x y) :
     (D.image e).pathProduct ((C.pathImage e).mapPath p) = D.pathProduct p := by
-  rw [pathProduct_def, C.crossingWord_pathImage e p D.normal (D.image e).normal
-    (fun P => by ext v; simp [image]), pathProduct_def]
+  unfold image
+  rw [pathProduct_ofNormals, C.crossingWord_pathImage e p D.normal
+    (fun Q => (D.normal ((C.wallImageEquiv e).symm Q)).comp e.toAffineEquiv.linear.symm.toLinearMap)
+    (fun P => by ext v; simp), pathProduct_def]
   exact FreeGroup.lift_unique
     ((FreeGroup.lift (D.image e).label).comp (FreeGroup.map (C.wallImageEquiv e)))
-    (by simp [image])
+    (by simp)
 
 /-- Sufficiently small perturbations of all vertices preserve the path product. -/
 theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (D : FiniteWallDiagram C H)
@@ -298,9 +324,9 @@ theorem isConsistent_iff_jointMeridianWords : D.IsConsistent ↔
     using C.lift_crossingWord_eq_iff_jointMeridianWords_subset_ker (fun P => (D.ker_normal P).le)
       D.label
 
-theorem IsConsistent.relabel {D : FiniteWallDiagram C H} (hD : D.IsConsistent) (f : H →* K) :
-    (D.relabel f).IsConsistent :=
-  fun _ _ p q => by simpa only [pathProduct_relabel] using congrArg f (hD p q)
+theorem IsConsistent.mapLabels {D : FiniteWallDiagram C H} (hD : D.IsConsistent) (f : H →* K) :
+    (D.mapLabels f).IsConsistent :=
+  fun _ _ p q => by simpa only [pathProduct_mapLabels] using congrArg f (hD p q)
 
 end PathProduct
 

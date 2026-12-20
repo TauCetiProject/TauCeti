@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
 public import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.LocalProduct
 import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 
 /-!
@@ -83,7 +82,8 @@ def coordinateAxesComplex : FinitePolyhedralComplex h :=
   FinitePolyhedralComplex.ofArrangement (fun j => (axisRow j).toContinuousAffineMap)
     (isRationalFunctional_axisRow h)
 
-theorem direction_coordinateAxesComplex_eq_ker {P : (coordinateAxesComplex h).walls} {j : Bool}
+theorem direction_affineSpan_coordinateAxesComplex_wall_eq_ker
+    {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow j v = 0}) :
     (affineSpan ℝ (P : Set (ℝ × ℝ))).direction = LinearMap.ker (axisRow j).toLinearMap := by
   have hle : (affineSpan ℝ (P : Set (ℝ × ℝ))).direction ≤
@@ -114,8 +114,9 @@ theorem coordinateAxesWallAxis_spec (P : (coordinateAxesComplex h).walls) :
 theorem coordinateAxesWallAxis_eq_of_subset {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | axisRow j v = 0}) : coordinateAxesWallAxis h P = j := by
   by_contra hne
-  have h1 := direction_coordinateAxesComplex_eq_ker h (coordinateAxesWallAxis_spec h P)
-  have h2 := direction_coordinateAxesComplex_eq_ker h hPj
+  have h1 := direction_affineSpan_coordinateAxesComplex_wall_eq_ker h
+    (coordinateAxesWallAxis_spec h P)
+  have h2 := direction_affineSpan_coordinateAxesComplex_wall_eq_ker h hPj
   cases hk : coordinateAxesWallAxis h P <;> cases j <;>
     simp_all [ker_axisRow_true_ne, ker_axisRow_true_ne.symm]
 /-- Every point on a coordinate axis belongs to a wall along that axis. -/
@@ -148,7 +149,8 @@ theorem exists_coordinateAxesComplex_wall {j : Bool} {v : ℝ × ℝ} (hv : axis
     obtain ⟨P, hP0, hPt⟩ := exists_coordinateAxesComplex_wall h (j := true) (v := 0) rfl
     obtain ⟨Q, hQ0, hQf⟩ := exists_coordinateAxesComplex_wall h (j := false) (v := 0) rfl
     refine mem_singularSupport.mpr (Or.inr ⟨P, Q, ?_, hP0, hQ0⟩)
-    rw [direction_coordinateAxesComplex_eq_ker h hPt, direction_coordinateAxesComplex_eq_ker h hQf]
+    rw [direction_affineSpan_coordinateAxesComplex_wall_eq_ker h hPt,
+      direction_affineSpan_coordinateAxesComplex_wall_eq_ker h hQf]
     exact ker_axisRow_true_ne
 
 theorem axisRow_val_ne_zero

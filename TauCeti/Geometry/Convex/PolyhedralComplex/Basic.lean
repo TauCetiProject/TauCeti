@@ -327,7 +327,7 @@ theorem isConvexPolyhedron_wall (C : FinitePolyhedralComplex h) (P : C.walls) :
   C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1
 
 /-- The affine span of a wall has codimension one. -/
-theorem finrank_wall (C : FinitePolyhedralComplex h) (P : C.walls) :
+theorem finrank_direction_affineSpan_wall_add_one (C : FinitePolyhedralComplex h) (P : C.walls) :
     Module.finrank ℝ (affineSpan ℝ (P : Set V)).direction + 1 = Module.finrank ℝ V :=
   (mem_cellsOfCodimension.mp P.property).2
 
