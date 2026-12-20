@@ -148,7 +148,9 @@ spaces or of the scalar field is required.
   continuous negation, if `D₁` is Fredholm then the projection is Fredholm.
 * `ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul`: a crossing of a Fredholm
   operator `T` of index `0` whose kernel is spanned by one vector `w₀` is regular, that is
-  `v ↦ [K v]` is a bijection `ker T → F ⧸ range T`, as soon as `K w₀ ∉ range T`.
+  `v ↦ [K v]` is a bijection `ker T → F ⧸ range T`, as soon as `K w₀ ∉ range T`; and
+  `ContinuousLinearMap.finrank_ker_eq_one_of_forall_eq_smul`: the kernel of such an operator that
+  is not surjective has dimension one.
 * `ContinuousLinearMap.kerCoprodMap`, `ContinuousLinearMap.exact_kerCoprodMap` and
   `ContinuousLinearMap.surjective_mkQ_comp_parameterProj`: for `ι : Λ → Λ'` with `D₂' ∘ ι = D₂`,
   the short exact sequence `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0`
@@ -1131,6 +1133,30 @@ theorem parameterToCoker_bijective_of_forall_eq_smul {T K : E →L[𝕜] F} (hT 
     · exact Subtype.ext (by rw [hy, hy0, zero_smul, Submodule.coe_zero])
     · exact absurd ((Submodule.smul_mem_iff _ hy0).1 hv) hK
   exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by omega)).1 hinj⟩
+
+/-- **A one-dimensional kernel.** Let `T` be Fredholm of index `0` and not surjective, with kernel
+contained in the line spanned by `w₀`. Then the kernel of `T` has dimension one. -/
+theorem finrank_ker_eq_one_of_forall_eq_smul {T : E →L[𝕜] F} (hT : T.IsFredholm)
+    (hind : T.index = 0) {w₀ : E}
+    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
+    (hs : ¬ Function.Surjective T) :
+    Module.finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) = 1 := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  have hdim := T.index_eq_finrank_sub
+  rw [hind] at hdim
+  -- The cokernel is nonzero, and the kernel lies in the span of `w₀`.
+  obtain ⟨y, hy⟩ := not_forall.1 hs
+  have hcoker : 0 < Module.finrank 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) :=
+    Module.finrank_pos_iff_exists_ne_zero.2 ⟨Submodule.Quotient.mk y, fun h ↦
+      hy ((LinearMap.mem_range.1 ((Submodule.Quotient.mk_eq_zero _).1 h)))⟩
+  have hle : LinearMap.ker (T : E →ₗ[𝕜] F) ≤ Submodule.span 𝕜 {w₀} := fun v hv ↦ by
+    obtain ⟨c, rfl⟩ := hker v hv
+    exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self w₀)
+  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 ({w₀} : Set E)) ≤ 1 :=
+    (finrank_span_le_card ({w₀} : Set E)).trans (by simp)
+  have := Submodule.finrank_mono hle
+  omega
 
 end Crossing
 
