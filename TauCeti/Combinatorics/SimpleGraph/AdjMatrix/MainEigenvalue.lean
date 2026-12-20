@@ -46,6 +46,7 @@ eigenvectors is `SimpleGraph.adjMatrix_mulVec_comp_symm`.
 
 * `SimpleGraph.toEuclideanLin_adjEigenspaceProjection`: `adjEigenspaceProjection θ` is the
   matrix of `P_θ`.
+* `SimpleGraph.adjMatrix_mul_adjEigenspaceProjection`: `A P_θ = θ P_θ`.
 * `SimpleGraph.adjMatrix_pow_eq_sum_adjEigenspaceProjection`: `Aʰ = ∑_θ θʰ P_θ`.
 * `SimpleGraph.walkCount_eq_sum_mainAngle`: `N_h = n ∑_θ β_θ² θʰ`.
 * `SimpleGraph.sum_mainAngle_sq`: on a nonempty vertex type, `∑_θ β_θ² = 1`.
@@ -227,6 +228,17 @@ theorem adjMatrix_pow_eq_sum_adjEigenspaceProjection (h : ℕ) :
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
   simp_rw [toEuclideanLin_adjMatrix_pow_apply_eq_sum, map_sum, LinearMap.sum_apply, map_smul,
     LinearMap.smul_apply, toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
+
+/-- The adjacency matrix acts on the range of `P_θ = adjEigenspaceProjection θ` as
+multiplication by `θ`: `A P_θ = θ P_θ`. Both sides are `0` when `θ` is not an eigenvalue. -/
+@[simp]
+theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :
+    G.adjMatrix ℝ * G.adjEigenspaceProjection θ = θ • G.adjEigenspaceProjection θ := by
+  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
+  rw [toLpLin_mul_same, map_smul, LinearMap.comp_apply, LinearMap.smul_apply,
+    toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe]
+  have h := (G.adjEigenspace θ).starProjection_apply_mem v
+  rwa [adjEigenspace_def, Module.End.mem_eigenspace_iff, ← adjEigenspace_def] at h
 
 /-! ### Main eigenvalues and main angles -/
 
