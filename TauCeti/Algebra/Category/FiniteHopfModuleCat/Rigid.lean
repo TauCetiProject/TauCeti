@@ -191,31 +191,33 @@ variable (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
 /-- Over a cocommutative Hopf algebra, `S⁻¹ = S`, so the identity on underlying linear functionals
 is an isomorphism `leftDual hS M ≅ dual M` in `FiniteHopfModuleCat k H`. -/
 def leftDualIsoDual (M : FiniteHopfModuleCat k H) : leftDual hS M ≅ dual M :=
-  (leftDualEquivDual k H M hS).toFiniteHopfModuleCatIso
+  (leftDualEquivDual k H M HopfAlgebra.antipode_involutive_of_isCocomm).toFiniteHopfModuleCatIso
 
 /-- The underlying map of `leftDualIsoDual` is `leftDualEquivDual`. -/
 @[simp]
 theorem leftDualIsoDual_hom_hom (M : FiniteHopfModuleCat k H) :
-    (leftDualIsoDual hS M).hom.hom.hom = (leftDualEquivDual k H M hS).toLinearMap :=
+    (leftDualIsoDual hS M).hom.hom.hom =
+      (leftDualEquivDual k H M HopfAlgebra.antipode_involutive_of_isCocomm).toLinearMap :=
   LinearEquiv.toFiniteHopfModuleCatIso_hom_hom _
 
 /-- The underlying map of the inverse of `leftDualIsoDual` is the inverse of `leftDualEquivDual`. -/
 @[simp]
 theorem leftDualIsoDual_inv_hom (M : FiniteHopfModuleCat k H) :
-    (leftDualIsoDual hS M).inv.hom.hom = (leftDualEquivDual k H M hS).symm.toLinearMap :=
+    (leftDualIsoDual hS M).inv.hom.hom =
+      (leftDualEquivDual k H M HopfAlgebra.antipode_involutive_of_isCocomm).symm.toLinearMap :=
   LinearEquiv.toFiniteHopfModuleCatIso_inv_hom _
 
 /-- `leftDualIsoDual` preserves underlying linear functionals. -/
 theorem dualEquiv_leftDualIsoDual_hom_apply (M : FiniteHopfModuleCat k H) (φ : leftDual hS M) :
     dualEquiv k H M ((leftDualIsoDual hS M).hom.hom.hom φ) = leftDualEquiv k H M hS φ := by
   rw [leftDualIsoDual_hom_hom]
-  exact dualEquiv_leftDualEquivDual k H M hS φ
+  exact dualEquiv_leftDualEquivDual k H M HopfAlgebra.antipode_involutive_of_isCocomm φ
 
 /-- The inverse of `leftDualIsoDual` preserves underlying linear functionals. -/
 theorem leftDualEquiv_leftDualIsoDual_inv_apply (M : FiniteHopfModuleCat k H) (φ : dual M) :
     leftDualEquiv k H M hS ((leftDualIsoDual hS M).inv.hom.hom φ) = dualEquiv k H M φ := by
   rw [leftDualIsoDual_inv_hom]
-  exact leftDualEquiv_leftDualEquivDual_symm k H M hS φ
+  exact leftDualEquiv_leftDualEquivDual_symm k H M HopfAlgebra.antipode_involutive_of_isCocomm φ
 
 end LeftDualIsoDual
 
