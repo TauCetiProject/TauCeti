@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
 # Multiplication tables and weighted Hermite matrices
@@ -39,6 +41,8 @@ alone.
 * `TauCeti.weightedHermiteMatrix_eq_toMatrix`: the weighted Hermite matrix is the matrix of
   `(traceForm K A).compl₂ (lmul K A h)`.
 * `TauCeti.weightedHermiteMatrix_mul_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
+* `TauCeti.weightedHermiteMatrix_baseChange`: under extension of scalars to `S`, the weighted
+  Hermite matrix of `1 ⊗ h` in the extended basis is the image of that of `h`.
 * `TauCeti.MultiplicationTable.mulCoords_eq_repr_mul`: on a represented table the coordinate
   product is the multiplication of `A`.
 * `TauCeti.MultiplicationTable.iterate_mulCoords_unit`: iterated coordinate multiplication on
@@ -59,6 +63,7 @@ alone.
 public section
 
 open Matrix
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -129,6 +134,17 @@ theorem weightedHermiteMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι'] [De
     (b.toMatrix c)ᵀ * weightedHermiteMatrix b h * b.toMatrix c = weightedHermiteMatrix c h := by
   rw [weightedHermiteMatrix_eq_toMatrix, weightedHermiteMatrix_eq_toMatrix,
     LinearMap.BilinForm.toMatrix_mul_basis_toMatrix]
+
+variable (S : Type*) [CommRing S] [Algebra K S]
+
+/-- Under extension of scalars to `S`, the weighted Hermite matrix of `1 ⊗ h` in the extended
+basis `1 ⊗ b` is the entrywise image of the weighted Hermite matrix of `h` in `b`. -/
+theorem weightedHermiteMatrix_baseChange (b : Module.Basis ι K A) (h : A) :
+    weightedHermiteMatrix (Algebra.TensorProduct.basis S b) ((1 : S) ⊗ₜ[K] h) =
+      (weightedHermiteMatrix b h).map (algebraMap K S) := by
+  have : Module.Free K A := Module.Free.of_basis b
+  ext i j
+  simp [Algebra.TensorProduct.basis_apply, Algebra.trace_baseChange_tmul]
 
 end WeightedHermiteMatrix
 
