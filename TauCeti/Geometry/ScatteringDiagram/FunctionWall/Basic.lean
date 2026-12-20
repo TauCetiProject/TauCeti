@@ -180,9 +180,7 @@ theorem map_functionWallAction (φ : 𝒜 →+*ᵍ ℬ) (f : (𝒜 0)ˣ) (a : A)
       functionWallAction_apply_of_mem ℬ _ hφ]
     simp only [map_mul, SetLike.GradeZero.algebraMap_apply]
     rw [← map_zpow, Units.coe_map]
-    -- The graded zero homomorphism acts by φ on the underlying element.
-    change φ a * φ ((f ^ i).val.val) = φ a * φ ((f ^ i).val.val)
-    rfl
+    simp [GradedRingHom.gradedZeroRingHom]
   | add a b ha hb => simp [ha, hb]
 
 end Naturality

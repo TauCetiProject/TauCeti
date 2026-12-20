@@ -295,7 +295,7 @@ theorem completedFunctionWallAction_one :
     completedFunctionWallAction F 𝒜 h𝒜 (fun _ => 1) (by intro k l h; simp) =
       AlgEquiv.refl := by
   rw [completedFunctionWallAction, wallLabel_one, map_one]
-  rfl
+  ext x; simp
 
 /-- Inverting every finite wall function inverts the completed action. -/
 @[simp]
@@ -304,7 +304,7 @@ theorem completedFunctionWallAction_inv :
         (by exact wallFunction_inv_compatible F 𝒜 f hf) =
       (completedFunctionWallAction F 𝒜 h𝒜 f hf).symm := by
   rw [completedFunctionWallAction, wallLabel_inv, map_inv]
-  rfl
+  exact AlgEquiv.aut_inv _
 
 /-- Projection of the inverse completed action is the inverse finite action. -/
 @[simp] theorem projection_completedFunctionWallAction_symm (k : ℕ) (x : F.completion) :
@@ -325,8 +325,8 @@ theorem completedFunctionWallAction_mul (g : ∀ k, (𝒜 k 0)ˣ)
         (wallFunction_mul_compatible F 𝒜 f hf g hg) =
       (completedFunctionWallAction F 𝒜 h𝒜 g hg).trans
         (completedFunctionWallAction F 𝒜 h𝒜 f hf) := by
-  rw [completedFunctionWallAction, wallLabel_mul, map_mul]
-  rfl
+  rw [completedFunctionWallAction, wallLabel_mul F 𝒜 h𝒜 f hf g hg, map_mul]
+  ext x; simp [completedFunctionWallAction]
 
 /-- Function walls preserve and reflect every order of the completion filtration. -/
 @[simp]

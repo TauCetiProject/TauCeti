@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Tactic.Ring
 
 /-!
@@ -36,7 +37,7 @@ noncomputable section
 
 namespace TauCeti.GradedAlgebra
 
-open DirectSum
+open _root_.DirectSum
 
 variable {ι R A : Type*} [DecidableEq ι] [AddMonoid ι]
   [CommSemiring R] [CommSemiring A] [Algebra R A]
@@ -83,5 +84,16 @@ theorem gradingDerivation_apply_of_mem (φ : ι →+ S) {i : ι} {a : A}
 theorem gradingDerivation_apply (φ : ι →+ S) {i : ι} (a : 𝒜 i) :
     gradingDerivation 𝒜 φ a = φ i • (a : A) :=
   gradingDerivation_apply_of_mem 𝒜 φ a.property
+
+/-- If the weights act through the coefficient ring, the grading derivation multiplies each
+component by its own weight. -/
+@[simp] theorem decompose_gradingDerivation [SMul S R] [IsScalarTower S R A]
+    (φ : ι →+ S) (a : A) (i : ι) :
+    (decompose 𝒜 (gradingDerivation 𝒜 φ a) i : A) = φ i • (decompose 𝒜 a i : A) := by
+  have hmem (j : ι) (x : A) (hx : x ∈ 𝒜 j) : gradingDerivation 𝒜 φ x ∈ 𝒜 j := by
+    rw [gradingDerivation_apply_of_mem 𝒜 φ hx]
+    exact (𝒜 j).smul_of_tower_mem _ hx
+  exact (TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 (gradingDerivation 𝒜 φ) hmem i a).symm.trans
+    (gradingDerivation_apply 𝒜 φ _)
 
 end TauCeti.GradedAlgebra
