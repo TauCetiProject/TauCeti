@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.UnitNormLimit
-public import TauCeti.NumberTheory.Padics.PadicInt.Basic
-public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 public import TauCeti.RingTheory.Henselian.Integral
@@ -42,10 +40,6 @@ variable [Field Ω] [Algebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
   [IsScalarTower ℤ_[p] ℚ_[p] Ω]
 
 local notation "O" n => integralClosure ℤ_[p] (padicCyclotomicField p Ω n)
-
-/-- Reduction identifies the residue field of each level with the prime field. -/
-instance finite_residueField (n : ℕ) : Finite (ResidueField (O n)) :=
-  Finite.of_equiv _ (residueFieldEquiv p Ω n).symm.toEquiv
 
 /-- The Teichmüller representative at each level is the image of the same p-adic unit. -/
 theorem teichmuller_eq_map (n : ℕ) (r : (ZMod p)ˣ) :
