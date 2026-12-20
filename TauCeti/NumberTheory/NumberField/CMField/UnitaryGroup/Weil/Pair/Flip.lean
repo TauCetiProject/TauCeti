@@ -25,10 +25,11 @@ matrices by `x ↦ g' x h⁻¹`, and the dual pair `G(t) × G(s)` acts on `n × 
 `u = α c / star α` (`TauCeti.WeilData.flipScalar`) for a finite integral idele `c` with
 `star c * c = -1`.
 
-The flip exchanges the roles of the two members of the dual pair: it matches the space of data
-of `Hom(S, V')` with that of `Hom(V, S)`, intertwining the actions of the two pairs, and carries
-the rational vectors and theta functionals of one to those of the other. Here `V'` has the
-infinite frame of `V` and the finite frame `star u • x_V`.
+The flip exchanges the roles of the two members of the dual pair. On adelic vectors it intertwines
+the actions of the two pairs and carries the rational vectors of `Hom(S, V')` onto those of
+`Hom(V, S)`, where `V'` has the infinite frame of `V` and the finite frame `star u • x_V`. The
+transport of data along the flip, from the space of data of `Hom(V, S)` to that of `Hom(S, V')`,
+then carries theta functionals of `Hom(S, V')` to theta functionals of `Hom(V, S)`, up to a phase.
 
 ## Main definitions
 
@@ -112,8 +113,8 @@ def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.
         mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h _))⟩
       have hq := neg_mem
         (mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h q.swap)))
-      rwa [Prod.swap_swap, star_mul, star_star, show -(c * (x q * star c)) = x q by
-        linear_combination (-x q) * hc] at hq
+      rwa [← mulStarSwapEquiv_apply hc, ← mulStarSwapEquiv_symm_apply hc,
+        ContinuousAddEquiv.symm_apply_apply] at hq
 
 /-- The real part of the flip is the flip of coordinates of the real dual pair. -/
 @[simp]
@@ -207,6 +208,25 @@ section Rational
 variable {t s} (V : FramedHermitianSpace E t) (S : FramedHermitianSpace E s)
 
 omit [DecidableEq (InfinitePlace E)] in
+/-- The calculation shared by the infinite and finite parts of the flip of a rational vector: over
+a star `E`-algebra `A`, `(x_S J_S⁻¹) ⊗ (J_V x_V)ᵀ` applied to the conjugate transpose of `γ` is
+`x_S ⊗ x_Vᵀ` applied to the image of `(J_S⁻¹ ⊗ J_Vᵀ) γ*`. -/
+private theorem mul_gram_kronecker_mulVec_star_swap {A : Type*} [CommRing A] [StarRing A]
+    [Algebra E A] [StarModule E A] (xS : Matrix n n A) (xV : Matrix m m A) (γ : m × n → E) :
+    ((xS * S.gram⁻¹.map (algebraMap E A)) ⊗ₖ (V.gram.map (algebraMap E A) * xV)ᵀ) *ᵥ
+        (fun p : n × m ↦ star ((algebraMap E A ∘ γ) p.swap)) =
+      (xS ⊗ₖ xVᵀ) *ᵥ
+        (algebraMap E A ∘ ((S.gram⁻¹ ⊗ₖ V.gramᵀ) *ᵥ fun p : n × m ↦ star (γ p.swap))) := by
+  have hR : algebraMap E A ∘ ((S.gram⁻¹ ⊗ₖ V.gramᵀ) *ᵥ fun p : n × m ↦ star (γ p.swap)) =
+      (S.gram⁻¹ ⊗ₖ V.gramᵀ).map (algebraMap E A) *ᵥ
+        (algebraMap E A ∘ fun p : n × m ↦ star (γ p.swap)) :=
+    funext fun i ↦ RingHom.map_mulVec _ _ _ i
+  rw [hR, transpose_mul, mul_kronecker_mul, ← mulVec_mulVec, map_kronecker, transpose_map]
+  congr 2
+  funext p
+  simp only [Function.comp_apply, algebraMap_star_comm]
+
+omit [DecidableEq (InfinitePlace E)] in
 /-- The infinite part of the flip of the rational vector of `γ` in `Hom(S, V')`, where `V'` has the
 infinite frame of `V`, is the infinite part of the rational vector of `J_S⁻¹ γ* J_V` in
 `Hom(V, S)`. -/
@@ -219,51 +239,20 @@ private theorem mul_star_inv_frame_fst_hom_mulVec_swap {t' : m → ℤˣ}
       (((V.hom S).frame.1⁻¹ : GL (n × m) _) : Matrix (n × m) (n × m) _) *ᵥ
         (algebraMap E (InfiniteAdeleRing E) ∘
           ((S.gram⁻¹ ⊗ₖ V.gramᵀ) *ᵥ fun p : n × m ↦ star (γ p.swap))) := by
-  set εs := diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
-  set εt := diagonal (fun i ↦ ((t i : ℤ) : InfiniteAdeleRing E))
-  have hg (k b : m) : ((εt * V.gram.map (algebraMap E (InfiniteAdeleRing E)) *
-      (V.frame.1 : Matrix m m _) : Matrix m m (InfiniteAdeleRing E))) k b *
-      ((t k : ℤ) : InfiniteAdeleRing E) =
+  have hg (k b : m) : ((V.gram.map (algebraMap E (InfiniteAdeleRing E)) *
+      (V.frame.1 : Matrix m m _) : Matrix m m (InfiniteAdeleRing E))) k b * 1 =
         star ((((V.frame.1⁻¹ : GL m _) : Matrix m m (InfiniteAdeleRing E))) b k) *
           ((t b : ℤ) : InfiniteAdeleRing E) := by
-    have h := congrFun₂ V.star_inv_frame_fst_mul_diagonal k b
-    simp only [mul_diagonal, Matrix.star_apply] at h
-    simp only [Matrix.mul_assoc, εt, diagonal_mul]
-    rw [h]
-    linear_combination ((V.gram.map (algebraMap E (InfiniteAdeleRing E)) *
-      (V.frame.1 : Matrix m m (InfiniteAdeleRing E)) : Matrix m m _)) k b *
-      Int.cast_units_mul_self (R := InfiniteAdeleRing E) (t k)
+    rw [← V.star_inv_frame_fst_mul_diagonal, mul_diagonal, Matrix.star_apply, mul_one]
   have hh (a l : n) : ((s a : ℤ) : InfiniteAdeleRing E) *
       star ((S.frame.1 : Matrix n n (InfiniteAdeleRing E)) l a) =
         ((((S.frame.1⁻¹ : GL n _) : Matrix n n _) *
-          (S.gram⁻¹.map (algebraMap E (InfiniteAdeleRing E)) * εs) : Matrix n n _)) a l *
-          ((s l : ℤ) : InfiniteAdeleRing E) := by
-    rw [← Matrix.mul_assoc, S.inv_frame_fst_mul_inv_gram_map]
-    simp only [εs, diagonal_mul, mul_diagonal, Matrix.star_apply]
-    linear_combination (-((s a : ℤ) : InfiniteAdeleRing E) *
-      star ((S.frame.1 : Matrix n n (InfiniteAdeleRing E)) l a)) *
-        Int.cast_units_mul_self (R := InfiniteAdeleRing E) (s l)
+          S.gram⁻¹.map (algebraMap E (InfiniteAdeleRing E)) : Matrix n n _)) a l * 1 := by
+    rw [S.inv_frame_fst_mul_inv_gram_map, diagonal_mul, Matrix.star_apply, mul_one]
   simp only [Units.val_mul, Int.cast_mul]
   rw [FramedHermitianSpace.coe_inv_frame_fst_hom, FramedHermitianSpace.coe_inv_frame_fst_hom, h_inf,
-    mul_star_kronecker_mulVec_swap hg hh, transpose_mul, mul_kronecker_mul,
-    ← mulVec_mulVec]
-  congr 1
-  have hv : (diagonal fun p : n × m ↦ ((s p.1 : ℤ) : InfiniteAdeleRing E) * ((t p.2 : ℤ) : _)) *ᵥ
-      (fun p : n × m ↦ ((s p.1 : ℤ) : InfiniteAdeleRing E) * ((t p.2 : ℤ) : _) *
-        star ((algebraMap E (InfiniteAdeleRing E) ∘ γ) p.swap)) =
-      algebraMap E (InfiniteAdeleRing E) ∘ fun p : n × m ↦ star (γ p.swap) := by
-    funext q
-    simp only [mulVec_diagonal, Function.comp_apply, algebraMap_star_comm]
-    linear_combination star (algebraMap E (InfiniteAdeleRing E) (γ q.swap)) *
-      ((((t q.2 : ℤ) : InfiniteAdeleRing E)) * ((t q.2 : ℤ) : InfiniteAdeleRing E) *
-        Int.cast_units_mul_self (R := InfiniteAdeleRing E) (s q.1) +
-          Int.cast_units_mul_self (R := InfiniteAdeleRing E) (t q.2))
-  have hR (M : Matrix (n × m) (n × m) E) (v : n × m → E) :
-      algebraMap E (InfiniteAdeleRing E) ∘ (M *ᵥ v) =
-        M.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ (algebraMap E (InfiniteAdeleRing E) ∘ v) :=
-    funext fun i ↦ RingHom.map_mulVec _ _ _ i
-  rw [transpose_mul, mul_kronecker_mul, ← mulVec_mulVec, diagonal_transpose,
-    diagonal_kronecker_diagonal, hv, hR, map_kronecker, transpose_map]
+    mul_star_kronecker_mulVec_swap hg hh]
+  simpa only [one_mul] using mul_gram_kronecker_mulVec_star_swap V S _ _ γ
 
 variable {u : 𝔸ᶠ[E]} (hu : star u * u = -1)
 
@@ -284,29 +273,20 @@ private theorem mul_star_inv_frame_snd_hom_mulVec_swap {t' : m → ℤˣ}
       (-u) • ((V.frame.2⁻¹ : GL m 𝔸ᶠ[E]) : Matrix m m 𝔸ᶠ[E]) := by
     refine Units.inv_eq_of_mul_eq_one_left ?_
     rw [h_fin, smul_mul_smul_comm, Units.inv_mul, neg_mul, mul_comm, hu, neg_neg, one_smul]
-  have hg (k b : m) : ((-star u) • (V.gram.map (algebraMap E 𝔸ᶠ[E]) *
-      (V.frame.2 : Matrix m m 𝔸ᶠ[E])) : Matrix m m 𝔸ᶠ[E]) k b * 1 =
-        star (((-u) • ((V.frame.2⁻¹ : GL m 𝔸ᶠ[E]) : Matrix m m 𝔸ᶠ[E])) b k) * 1 := by
-    rw [← V.star_inv_frame_snd]
-    simp [Matrix.star_apply]
-  have hh (a l : n) : u * star ((S.frame.2 : Matrix n n 𝔸ᶠ[E]) l a) =
+  have hg (k b : m) : ((V.gram.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix m m 𝔸ᶠ[E])) :
+      Matrix m m 𝔸ᶠ[E]) k b * 1 =
+        star (((-u) • ((V.frame.2⁻¹ : GL m 𝔸ᶠ[E]) : Matrix m m 𝔸ᶠ[E])) b k) * u := by
+    rw [← V.star_inv_frame_snd, Matrix.star_apply, Matrix.smul_apply, smul_eq_mul, star_mul,
+      star_neg, mul_assoc, neg_mul, hu, neg_neg, mul_one]
+  have hh (a l : n) : 1 * star ((S.frame.2 : Matrix n n 𝔸ᶠ[E]) l a) =
       ((((S.frame.2⁻¹ : GL n _) : Matrix n n _) * S.gram⁻¹.map (algebraMap E 𝔸ᶠ[E]) :
-        Matrix n n _)) a l * u := by
-    rw [S.inv_frame_snd_mul_inv_gram_map, Matrix.star_apply, mul_comm]
-  have hR (M : Matrix (n × m) (n × m) E) (v : n × m → E) :
-      algebraMap E 𝔸ᶠ[E] ∘ (M *ᵥ v) = M.map (algebraMap E 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ v) :=
-    funext fun i ↦ RingHom.map_mulVec _ _ _ i
-  rw [FramedHermitianSpace.coe_inv_frame_snd_hom, FramedHermitianSpace.coe_inv_frame_snd_hom, h_inv]
-  have key := mul_star_kronecker_mulVec_swap (ε := fun _ ↦ u) (δ := fun _ ↦ 1)
-    (ε' := fun _ ↦ u) (δ' := fun _ ↦ 1) hg hh (algebraMap E 𝔸ᶠ[E] ∘ γ)
-  simp only [mul_one] at key
-  rw [key, transpose_smul, kronecker_smul, smul_mulVec, transpose_mul, mul_kronecker_mul,
-    ← mulVec_mulVec, hR, map_kronecker, transpose_map, ← mulVec_smul, ← mulVec_smul]
-  congr 2
-  funext p
-  simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply]
-  rw [algebraMap_star_comm]
-  linear_combination (-star (algebraMap E 𝔸ᶠ[E] (γ p.swap))) * hu
+        Matrix n n _)) a l * 1 := by
+    rw [S.inv_frame_snd_mul_inv_gram_map, Matrix.star_apply, one_mul, mul_one]
+  have key := mul_star_kronecker_mulVec_swap hg hh (algebraMap E 𝔸ᶠ[E] ∘ γ)
+  simp only [one_mul] at key
+  rw [FramedHermitianSpace.coe_inv_frame_snd_hom, FramedHermitianSpace.coe_inv_frame_snd_hom, h_inv,
+    key]
+  exact mul_gram_kronecker_mulVec_star_swap V S _ _ γ
 
 /-- **The flip matches rational vectors**: if `V'` has the infinite frame of `V` and the finite
 frame `star u • x_V`, `u = α c / star α`, the flip carries the rational vector of `γ` in
@@ -331,15 +311,12 @@ theorem exists_flipCoordChange_equiv_rationalVectors_eq {V' : FramedHermitianSpa
     (γ' : n × m → E) :
     ∃ γ, (W.flipCoordChange t s hc hcO).equiv ((S.hom V').rationalVectors γ) =
       (V.hom S).rationalVectors γ' := by
-  set w := (S.gram ⊗ₖ V.gram⁻¹ᵀ) *ᵥ γ'
+  obtain ⟨w, hw⟩ := Matrix.mulVec_surjective_iff_isUnit.mpr
+    (Matrix.IsUnit.kronecker (Matrix.isUnit_nonsing_inv_iff.mpr S.isUnit_gram)
+      ((Matrix.isUnit_transpose _).mpr V.isUnit_gram)) γ'
   refine ⟨fun p ↦ star (w p.swap), ?_⟩
-  rw [W.flipCoordChange_equiv_rationalVectors hc hcO V S h_inf h_fin]
-  congr 1
-  simp only [Prod.swap_swap, star_star]
-  rw [mulVec_mulVec, ← mul_kronecker_mul, ← transpose_mul,
-    Matrix.nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 S.isUnit_gram),
-    Matrix.nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram), transpose_one,
-    one_kronecker_one, one_mulVec]
+  simp only [W.flipCoordChange_equiv_rationalVectors hc hcO V S h_inf h_fin, Prod.swap_swap,
+    star_star, hw]
 
 end Rational
 
@@ -370,8 +347,9 @@ theorem exists_norm_eq_one_apply_flipCoordChange_map (hc : star c * c = -1)
     {θ : W.spaceOfData (pairSigns s t) →L[ℂ] ℂ} {θ' : W.spaceOfData (pairSigns (-t) s) →L[ℂ] ℂ}
     (hθ' : IsThetaFunctional (S.hom V').rationalVectors ν' θ')
     (hθ : IsThetaFunctional (V.hom S).rationalVectors ν θ) :
-    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ f, θ' ((W.flipCoordChange t s hc hcO).map f) = z * θ f :=
-  hθ'.exists_norm_eq_one_apply_coordChange_map hθ _
+    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ f, θ' ((W.flipCoordChange t s hc hcO).map f) = z * θ f := by
+  simpa only [RingHom.id_apply] using hθ'.exists_norm_eq_one_apply_coordChange_map hθ
+    (W.flipCoordChange t s hc hcO)
     (W.exists_flipCoordChange_equiv_rationalVectors_eq hc hcO V S h_inf h_fin)
 
 end TauCeti.ReproducingModel.IsThetaFunctional

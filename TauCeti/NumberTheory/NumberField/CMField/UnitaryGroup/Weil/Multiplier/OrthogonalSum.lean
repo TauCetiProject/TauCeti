@@ -18,7 +18,7 @@ multiplicative on block-diagonal elements (`TauCeti.adelicUnitaryGroup.sumHom`):
 `Δ(diag(g, g′)) = Δ(g) Δ(g′)`. Together, `Δ(g) = Δ(g₁) Δ(g₂)` when `g` is the block-diagonal
 element `diag(g₁, g₂)` reindexed along a splitting of the coordinates. The adelic multiplier is
 also invariant under transposition: if the matrices of `k₂` are the transposes of those of `k₁`,
-reindexed along a bijection of the coordinates, then `Δ(k₂) = Δ(k₁)`.
+reindexed along a bijection of the coordinates that preserves the signs, then `Δ(k₂) = Δ(k₁)`.
 
 ## Main results
 
@@ -29,7 +29,8 @@ reindexed along a bijection of the coordinates, then `Δ(k₂) = Δ(k₁)`.
 * `TauCeti.WeilData.weilMultiplier_eq_mul_of_blocks`: `Δ(g) = Δ(g₁) Δ(g₂)` for `g` the
   block-diagonal element `diag(g₁, g₂)` reindexed along a splitting of the coordinates.
 * `TauCeti.WeilData.weilMultiplier_eq_of_transpose`: `Δ(k₂) = Δ(k₁)` when the matrices of `k₂`
-  are the transposes of those of `k₁`, reindexed along a bijection of the coordinates.
+  are the transposes of those of `k₁`, reindexed along a sign-preserving bijection of the
+  coordinates.
 
 ## Attribution
 

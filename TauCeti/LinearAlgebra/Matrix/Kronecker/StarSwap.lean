@@ -108,9 +108,10 @@ theorem mulStarSwapEquiv_symm_apply (z : n × m → R) (p : m × n) :
 `(c yᴴ)* (c xᴴ) = -conj (y* x)`. -/
 theorem star_mulStarSwapEquiv_dotProduct [Fintype m] [Fintype n] (x y : m × n → R) :
     star (mulStarSwapEquiv hc y) ⬝ᵥ mulStarSwapEquiv hc x = -star (star y ⬝ᵥ x) := by
-  simp only [dotProduct, star_sum, ← Finset.sum_neg_distrib]
-  refine Fintype.sum_equiv (Equiv.prodComm _ _) _ _ fun p ↦ ?_
-  simp only [Pi.star_apply, mulStarSwapEquiv_apply, star_mul, star_star, Equiv.prodComm_apply]
-  linear_combination (y p.swap * star (x p.swap)) * hc
+  have h (z : m × n → R) : mulStarSwapEquiv hc z = c • (star z ∘ Equiv.prodComm n m) := (rfl)
+  have hs (z : m × n → R) : star (star z ∘ Equiv.prodComm n m) = z ∘ Equiv.prodComm n m :=
+    star_star (z ∘ _)
+  rw [h, h, star_smul, hs, smul_dotProduct, dotProduct_smul, smul_smul, hc, neg_one_smul,
+    comp_equiv_dotProduct_comp_equiv, dotProduct_comm, star_dotProduct]
 
 end TauCeti

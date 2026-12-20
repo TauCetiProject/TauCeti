@@ -42,9 +42,10 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 (`TauCeti.FramedHermitianSpace.rationalVectors_sum`), moreover `‖c‖ = 1`.
 
 Theta functionals also transport along a change of coordinates `D`
-(`TauCeti.WeilData.CoordChange`) whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` takes some rational vector
-of `Λ_V` to each rational vector of `Λ_{V₁}`: for theta functionals `θ` of `Λ_V` and `θ₁` of
-`Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)`, by the abstract
+(`TauCeti.WeilData.CoordChange`), with twist `σ` the identity or complex conjugation, whose
+isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` takes some rational vector of `Λ_V` to each rational vector of
+`Λ_{V₁}`: for theta functionals `θ` of `Λ_V` and `θ₁` of `Λ_{V₁}` there is `z` with `‖z‖ = 1` and
+`σ(θ(D f)) = z θ₁(f)`, by the abstract
 `TauCeti.ReproducingModel.IsThetaFunctional.transport` and the uniqueness of theta functionals up
 to a phase.
 
@@ -173,24 +174,31 @@ theorem exists_norm_eq_one_apply_boxProd_sum
     (Equiv.sumArrowEquivProdArrow _ _ _).symm (fun p ↦ V₁.rationalVectors_sum V₂ p.1 p.2) hθ₁ hθ₂
 
 /-- **Theta functionals transport along a change of coordinates, up to a phase.** Let `D` be a
-change of coordinates from the signs `s` to the signs `s₁` whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}`
-has every rational vector of `V₁` as the image of a rational vector of `V`. For theta functionals
-`θ` of `Λ_V` and `θ₁` of `Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)` for all data
-`f`, where `D f` is the transport of data along `D`. -/
+change of coordinates from the signs `s` to the signs `s₁`, with twist an isometric ring
+endomorphism `σ` of `ℂ`, whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` has every rational vector of `V₁` as
+the image of a rational vector of `V`. For theta functionals `θ` of `Λ_V` and `θ₁` of `Λ_{V₁}`
+there is `z` with `‖z‖ = 1` and `σ(θ(D f)) = z θ₁(f)` for all data `f`, where `D f` is the
+transport of data along `D`. -/
 theorem exists_norm_eq_one_apply_coordChange_map [DecidableEq (InfinitePlace E)]
     {V : FramedHermitianSpace E s}
     {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range)}
     [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] {θ : W.spaceOfData s →L[ℂ] ℂ}
     (hθ : IsThetaFunctional V.rationalVectors ν θ)
-    (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁) (D : W.CoordChange s s₁ (RingHom.id ℂ))
+    (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁) {σ : ℂ →+* ℂ} [RingHomIsometric σ]
+    (D : W.CoordChange s s₁ σ)
     (hD : ∀ γ₁, ∃ γ, D.equiv (V.rationalVectors γ) = V₁.rationalVectors γ₁) :
-    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ f, θ (D.map f) = z * θ₁ f := by
-  have h := hθ.transport (σ := RingHom.id ℂ) (T := D.map)
+    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ f, σ (θ (D.map f)) = z * θ₁ f := by
+  -- `σ` is the identity or complex conjugation, so `f ↦ σ (θ (D f))` is `ℂ`-linear.
+  obtain ⟨θ', hθ'⟩ : ∃ θ' : W.spaceOfData s₁ →L[ℂ] ℂ, ∀ f, θ' f = σ (θ (D.map f)) := by
+    rcases Complex.ringHom_eq_id_or_conj_of_continuous σ.isometry.continuous with rfl | rfl
+    · exact ⟨θ ∘L D.map, fun _ ↦ rfl⟩
+    · exact ⟨(starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap.comp (θ.comp D.map), fun _ ↦ rfl⟩
+  have h := hθ.transport (σ := σ) (T := D.map)
     (a := D.equiv.symm.toAddEquiv.toAddMonoidHom) (W.isSelfDualLattice_rationalVectors _) ν₁
-    D.equiv.symm.continuous ?_ ?_ ?_ ?_ (θ' := θ ∘L D.map) (fun _ ↦ rfl)
+    D.equiv.symm.continuous ?_ ?_ ?_ ?_ hθ'
   · obtain ⟨z, hz, h_eq⟩ := (hθ₁.isThetaFunctional_iff_exists_smul
       (W.isSelfDualLattice_rationalVectors _)).mp h
-    exact ⟨z, hz, fun f ↦ by simpa using congrArg (fun L ↦ L f) h_eq⟩
+    exact ⟨z, hz, fun f ↦ by simpa [hθ'] using congrArg (fun L ↦ L f) h_eq⟩
   · intro q
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
     exact ⟨D.equiv x, by simp⟩
