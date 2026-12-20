@@ -87,7 +87,8 @@ theorem hasDerivAt_roundedCorner (v w : E) {δ : ℝ} (hδ : δ ≠ 0) (t : ℝ)
       Real.smoothTransition ((t + δ) / (2 * δ)) := by
     field_simp [hd]
   convert ((hasDerivAt_id t).smul_const v).add hG' using 1
-  · rfl
+  · funext s
+    simp only [roundedCorner_def, Pi.add_apply, Function.comp_apply, id_eq]
   · rw [one_smul, smul_eq_mul, heq, smul_sub, sub_smul, one_smul]
     abel
 
@@ -146,13 +147,14 @@ theorem norm_roundedCorner_le (v w : E) {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ 
     _ ≤ δ * max ‖v‖ ‖w‖ := mul_le_mul_of_nonneg_right hk₂
       ((norm_nonneg v).trans (le_max_left _ _))
 
-/-- A nonreversing corner has an injective rounding with nowhere zero velocity. -/
+/-- At any nonzero scale, a nonreversing corner has an injective rounding with nowhere zero
+velocity. -/
 theorem roundedCorner_injective_and_deriv_ne_zero {v w : E} (hvw : ¬ SameRay ℝ v (-w))
-    {δ : ℝ} (hδ : 0 < δ) :
+    {δ : ℝ} (hδ : δ ≠ 0) :
     Injective (roundedCorner v w δ) ∧ ∀ t, deriv (roundedCorner v w δ) t ≠ 0 := by
   obtain ⟨L, hv, hw⟩ := exists_strongDual_pos_of_not_sameRay_neg hvw
   have hpos (t : ℝ) : 0 < L (deriv (roundedCorner v w δ) t) := by
-    rw [(hasDerivAt_roundedCorner v w hδ.ne' t).deriv, map_add, map_smul, map_smul,
+    rw [(hasDerivAt_roundedCorner v w hδ t).deriv, map_add, map_smul, map_smul,
       smul_eq_mul, smul_eq_mul]
     have hn := Real.smoothTransition.nonneg ((t + δ) / (2 * δ))
     have hle := Real.smoothTransition.le_one ((t + δ) / (2 * δ))
@@ -162,9 +164,9 @@ theorem roundedCorner_injective_and_deriv_ne_zero {v w : E} (hvw : ¬ SameRay �
   refine ⟨?_, fun t ht ↦ (hpos t).ne' (by simp [ht])⟩
   have hmono : StrictMono (L ∘ roundedCorner v w δ) := strictMono_of_deriv_pos fun t ↦ by
     have hc := (L.hasFDerivAt
-      (x := roundedCorner v w δ t)).comp_hasDerivAt t (hasDerivAt_roundedCorner v w hδ.ne' t)
+      (x := roundedCorner v w δ t)).comp_hasDerivAt t (hasDerivAt_roundedCorner v w hδ t)
     rw [hc.deriv]
-    simpa only [(hasDerivAt_roundedCorner v w hδ.ne' t).deriv] using hpos t
+    simpa only [(hasDerivAt_roundedCorner v w hδ t).deriv] using hpos t
   exact hmono.injective.of_comp
 
 end NormedSpace

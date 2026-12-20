@@ -41,7 +41,7 @@ private theorem roundedCorner_velocity_div {v : ℂ} (hv : v ≠ 0) (w : ℂ)
 private theorem roundedCorner_velocity_div_mem_slitPlane {v w : ℂ}
     (hvw : ¬ SameRay ℝ v (-w)) {δ : ℝ} (hδ : δ ≠ 0) (t : ℝ) :
     deriv (roundedCorner v w δ) t / v ∈ Complex.slitPlane := by
-  have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
+  have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
   have hslit : w / v ∈ Complex.slitPlane :=
     div_mem_slitPlane_of_norm_sub_lt_add (by
       simpa only [← sub_eq_add_neg, norm_neg, norm_sub_rev v w, add_comm ‖v‖ ‖w‖] using
@@ -90,7 +90,7 @@ private theorem roundedCorner_angularVelocity_sign {v w : ℂ}
       deriv (roundedCorner v w δ) t).im) ∨
     (∀ t, (deriv (deriv (roundedCorner v w δ)) t /
       deriv (roundedCorner v w δ) t).im ≤ 0) := by
-  have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
+  have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
   have hθ (t : ℝ) : 0 ≤ deriv (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ))) t := by
     rw [(hasDerivAt_roundedCornerTransition δ t).deriv]
     exact mul_nonneg (Real.smoothTransition.deriv_nonneg _) (by positivity)
@@ -105,11 +105,12 @@ private theorem roundedCorner_angularVelocity_sign {v w : ℂ}
 
 /-- The signed angular velocity of a nonreversing corner integrates to its signed short turn.
 The rounding window has positive half-width. -/
-theorem integral_roundedCorner_angularVelocity {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
+theorem integral_im_deriv_deriv_roundedCorner_div_deriv_eq_arg_div
+    {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
     {δ : ℝ} (hδ : 0 < δ) :
     (∫ t in -δ..δ, (deriv (deriv (roundedCorner v w δ)) t /
       deriv (roundedCorner v w δ) t).im) = (w / v).arg := by
-  have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
+  have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
   let z (t : ℝ) := deriv (roundedCorner v w δ) t / v
   have hc : ContDiff ℝ 1 (deriv (roundedCorner v w δ)) :=
     (contDiff_roundedCorner v w δ (n := 2)).deriv'
@@ -130,14 +131,14 @@ theorem integral_roundedCorner_angularVelocity {v w : ℂ} (hvw : ¬ SameRay ℝ
 
 /-- The absolute angular velocity of a nonreversing corner integrates to its unsigned angle.
 The rounding window has positive half-width. -/
-theorem integral_abs_roundedCorner_angularVelocity {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
+theorem integral_abs_im_deriv_deriv_roundedCorner_div_deriv_eq_angle
+    {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
     {δ : ℝ} (hδ : 0 < δ) :
     (∫ t in -δ..δ, |(deriv (deriv (roundedCorner v w δ)) t /
       deriv (roundedCorner v w δ) t).im|) = InnerProductGeometry.angle v w := by
-  have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
-  have hw : w ≠ 0 := fun h ↦ hvw (by simpa only [h, neg_zero] using SameRay.zero_right v)
+  obtain ⟨hv, hw⟩ := ne_zero_and_ne_zero_of_not_sameRay_neg hvw
   rw [InnerProductGeometry.angle_comm, Complex.angle_eq_abs_arg hw hv,
-    ← integral_roundedCorner_angularVelocity hvw hδ]
+    ← integral_im_deriv_deriv_roundedCorner_div_deriv_eq_arg_div hvw hδ]
   rcases roundedCorner_angularVelocity_sign hvw hδ with hp | hn
   · simp_rw [abs_of_nonneg (hp _)]
     exact (abs_of_nonneg (intervalIntegral.integral_nonneg (by linarith)
