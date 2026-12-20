@@ -270,6 +270,17 @@ private theorem ne_zero_and_ne_of_pos_movingEndCoord_some {i : ι} {z : ℝ × �
   ⟨fun h0 ↦ by rw [movingEndCoord_some_eq_zero (.inl h0)] at h; linarith,
     fun h0 ↦ by rw [movingEndCoord_some_eq_zero (.inr h0)] at h; linarith⟩
 
+/-- The longitudinal coordinate of an end is measurable. -/
+@[fun_prop]
+theorem measurable_movingEndCoord (c a : ι → ℂ) (e : Option ι) :
+    Measurable (movingEndCoord c a e) := by
+  cases e with
+  | none => exact (measurable_positiveEndCoord inf).fst
+  | some i =>
+    rw [funext (movingEndCoord_some_eq_fst_positiveEndCoord c a i)]
+    exact (measurable_positiveEndCoord zero).fst.comp
+      (contDiff_realChart (n := 0) (by fun_prop)).continuous.measurable
+
 /-- The longitudinal coordinate of an end is smooth away from the center of the end. -/
 theorem contDiffAt_movingEndCoord {e : Option ι} {z : ℝ × ℝ}
     (hz : ∀ i, e = some i → a i ≠ 0 → Complex.equivRealProdCLM.symm z ≠ c i)
