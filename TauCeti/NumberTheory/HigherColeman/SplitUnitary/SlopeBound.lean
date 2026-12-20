@@ -74,13 +74,6 @@ open TauCeti.GeneralLinear TauCeti.GeneralLinear.MaximalParabolic
 
 universe u
 
-/-- **Kostant's representative `w_1` of `GL₂` is the simple reflection**, the transposition of the
-two coordinates, which is the longest element of the Weyl group. -/
-theorem rationalWeylGroupEquiv_kostantRep_one_one :
-    rationalWeylGroupEquiv.{u} 1 (kostantRep 1 1) = Equiv.swap 0 1 := by
-  rw [rationalWeylGroupEquiv_kostantRep]
-  decide
-
 /-- **The bound of the stratum `w_1` for `GL₂`**: for `κ = (κ₀, κ₁)`, with `w_1` the simple
 reflection and `w₀,M = 1`, the weight `A_{w_1} = w_1⁻¹ w₀,M (κ + ρ) + ρ` is `(κ₁, κ₀)`. -/
 theorem inv_kostantRep_one_one_mul_leviLongestElement_smul_add_weylVector (x : Fin 2 → ℤ) :
