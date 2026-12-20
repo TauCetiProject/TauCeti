@@ -60,8 +60,8 @@ noncomputable def tensor (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra 
 @[simp]
 theorem tensor_action_tmul (μ : LeftModuleAlgebra R K A) (ν : LeftModuleAlgebra R L A)
     (h : ∀ k l, Commute (μ.action k) (ν.action l)) (k : K) (l : L) (a : A) :
-    (μ.tensor ν h).action (k ⊗ₜ[R] l) a = μ.action k (ν.action l a) :=
-  (rfl)
+    (μ.tensor ν h).action (k ⊗ₜ[R] l) a = μ.action k (ν.action l a) := by
+  simp [tensor, Algebra.TensorProduct.lift_tmul, mul_apply_eq_comp]
 
 end LeftModuleAlgebra
 
