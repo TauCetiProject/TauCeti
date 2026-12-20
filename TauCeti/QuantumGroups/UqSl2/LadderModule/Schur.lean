@@ -55,26 +55,19 @@ theorem hom_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε
     (hq.quantumInteger_ne_zero_of_le n)
   exact hom_eq_zero_of_isEmpty_linearEquiv (isEmpty_linearEquiv_of_ne hq h) f
 
-private theorem apply_basis_zero_eq_zero_of_sign_ne
-    (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
-    (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) :
-    φ (basis q m ε 0) = 0 := by
-  have hex := (e_smul_eq_zero_iff hq (φ (basis q m ε 0))).mp (by
-    rw [← φ.map_smul]
-    simp)
-  have hk := φ.map_smul (k q) (basis q m ε 0)
-  rw [k_smul_basis, φ.map_smul_of_tower, hex, smul_comm (k q), k_smul_basis,
-    smul_smul] at hk
-  simp only [Fin.val_zero, Nat.cast_zero, mul_zero, sub_zero, zpow_natCast] at hk
-  have hc := congrArg (fun v => (basis q m δ).repr v 0) hk
-  simp only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
-    smul_eq_mul, mul_one] at hc
-  rw [mul_comm ((basis q m δ).repr (φ (basis q m ε 0)) 0)] at hc
-  have ha : (basis q m δ).repr (φ (basis q m ε 0)) 0 = 0 := by
-    by_contra ha
-    have hs := mul_right_cancel₀ (pow_ne_zero m (Fact.out : q ≠ 0)) (mul_right_cancel₀ ha hc)
-    exact hε (Units.ext (by exact_mod_cast hs))
-  simpa only [ha, zero_smul] using hex
+/-- The scalar attached to a `UqSl2 q`-linear map `L_m^ε → L_n^δ`, extracted as the `v₀`
+coordinate of the image of `v₀`. -/
+def schurScalar (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : ℂ :=
+  (basis q n δ).repr (f (vec q m ε 0)) 0
+
+/-- A finite nonvanishing condition on the target determines the image of the highest vector. -/
+theorem apply_vec_zero_eq_schurScalar_smul
+    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
+    (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
+    f (vec q m ε 0) = schurScalar f • vec q n δ 0 := by
+  have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
+  rw [← vec_coe (0 : Fin (n + 1))] at h0
+  simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
 
 /-- Finite quantum-integer nonvanishing makes opposite signed ladders of any equal degree
 have no intertwiners. -/
@@ -82,10 +75,21 @@ theorem hom_eq_zero_of_sign_ne
     (hq : ∀ r : ℤ, 0 < r → r ≤ m → quantumInteger q r ≠ 0) (hε : ε ≠ δ)
     (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
   apply hom_ext hq
-  have hv := vec_coe (q := q) (ε := ε) (0 : Fin (m + 1))
-  simp only [Fin.val_zero, Nat.cast_zero] at hv
-  simpa only [hv, LinearMap.zero_apply] using
-    apply_basis_zero_eq_zero_of_sign_ne hq hε φ
+  rw [LinearMap.zero_apply, apply_vec_zero_eq_schurScalar_smul hq φ]
+  have hk := φ.map_smul (k q) (vec q m ε 0)
+  rw [k_smul_vec, φ.map_smul_of_tower, apply_vec_zero_eq_schurScalar_smul hq φ,
+    smul_comm (k q), k_smul_vec, smul_smul] at hk
+  simp only [mul_zero, sub_zero, zpow_natCast] at hk
+  have hc := congrArg (fun v => (basis q m δ).repr v 0) hk
+  simp only [map_smul, smul_apply, smul_eq_mul, smul_smul] at hc
+  simp only [basis_repr_vec, Fin.val_zero, Nat.cast_zero, ite_true, mul_one] at hc
+  rw [mul_comm (schurScalar φ)] at hc
+  have ha : schurScalar φ = 0 := by
+    by_contra ha
+    have hs := mul_right_cancel₀ (pow_ne_zero m (Fact.out : q ≠ 0))
+      (mul_right_cancel₀ ha hc)
+    exact hε (Units.ext (by exact_mod_cast hs))
+  simp only [ha, zero_smul]
 
 /-- At q² = 1, opposite signed ladders of every degree have no intertwiners,
 without quantum-integer nonvanishing conditions. -/
@@ -93,8 +97,8 @@ theorem hom_eq_zero_of_sign_ne_of_sq_eq_one (hq : q ^ 2 = 1) (hε : ε ≠ δ)
     (φ : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q m δ) : φ = 0 := by
   ext x
   have h := φ.map_smul (k q) x
-  rw [k_smul_of_sq_eq_one q m ε hq, φ.map_smul_of_tower,
-    k_smul_of_sq_eq_one q m δ hq] at h
+  rw [k_smul_of_sq_eq_one (ε := ε) hq, φ.map_smul_of_tower,
+    k_smul_of_sq_eq_one (ε := δ) hq] at h
   have hc : (((ε : ℂ) - (δ : ℂ)) * q ^ m) • φ x = 0 := by
     rw [sub_mul, sub_smul, h, sub_self]
   have hs : (ε : ℂ) ≠ (δ : ℂ) := fun h => hε (Units.ext (by exact_mod_cast h))
@@ -107,13 +111,10 @@ theorem hom_eq_zero_of_sign_ne_degreeOne (hε : ε ≠ δ)
     (φ : LadderModule q 1 ε →ₗ[UqSl2 q] LadderModule q 1 δ) : φ = 0 := by
   by_cases hq : q ^ 2 = 1
   · exact hom_eq_zero_of_sign_ne_of_sq_eq_one hq hε φ
-  · exact hom_eq_zero_of_sign_ne
-      (quantumInteger_ne_zero_of_le_one_of_sq_ne_one hq) hε φ
-
-/-- The scalar attached to a `UqSl2 q`-linear map `L_m^ε → L_n^δ`, extracted as the `v₀`
-coordinate of the image of `v₀`. -/
-def schurScalar (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : ℂ :=
-  (basis q n δ).repr (f (vec q m ε 0)) 0
+  · apply hom_eq_zero_of_sign_ne (hε := hε) (φ := φ)
+    intro r hr hm
+    obtain rfl : r = 1 := by omega
+    exact quantumInteger_one_ne_zero_of_sq_ne_one Fact.out hq
 
 /-- The Schur scalar is the highest coordinate of the image of the highest vector. -/
 theorem schurScalar_eq_repr_apply_vec_zero
@@ -184,15 +185,6 @@ theorem apply_eq_schurScalar_smul
 theorem schurScalar_eq_zero_of_ne (hq : IsGenericQuantumParameter q) (h : m ≠ n ∨ ε ≠ δ)
     (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) : schurScalar f = 0 := by
   rw [hom_eq_zero_of_ne hq h f, schurScalar_zero]
-
-/-- A finite nonvanishing condition on the target determines the image of the highest vector. -/
-theorem apply_vec_zero_eq_schurScalar_smul
-    (hqn : ∀ r : ℤ, 0 < r → r ≤ n → quantumInteger q r ≠ 0)
-    (f : LadderModule q m ε →ₗ[UqSl2 q] LadderModule q n δ) :
-    f (vec q m ε 0) = schurScalar f • vec q n δ 0 := by
-  have h0 := (e_smul_eq_zero_iff hqn (f (vec q m ε 0))).mp (by rw [← f.map_smul]; simp)
-  rw [← vec_coe (0 : Fin (n + 1))] at h0
-  simpa only [Fin.val_zero, Nat.cast_zero, schurScalar] using h0
 
 /-- With nonvanishing quantum integers through both degrees, an intertwiner preserves every
 normalized ladder vector up to its Schur scalar. -/
