@@ -10,18 +10,23 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
-# Pivot elimination for diagonalization over a valuation subring
+# Pivot elimination for Cartan diagonalization over a valuation subring
 
-Let `O : ValuationSubring F` be a valuation subring of a field `F`. This file records the two
-steps of the pivot-elimination proof that every square matrix `y : Matrix n n F` factors as
-`k * diagonal d * k'` with `k, k' : GL n O`; the factorization itself is
-`ValuationSubring.exists_eq_mul_diagonal_mul`, proved for every valuation pair in
-`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair`.
-1. `ValuationSubring.exists_pivot_dvd` chooses an entry of maximal valuation, which `O`-divides
-   every entry of `y`.
-2. `Matrix.exists_eq_mul_diagonal_mul_of_pivot_dvd` lifts a diagonalization of the Schur-complement
-   block `(M - w · M p).toBlock (· ≠ p) (· ≠ p)` to a diagonalization of `M` via block-triangular
-   matrices in `GL n O`.
+Let `O : ValuationSubring F` be a valuation subring of a field `F`. This file provides two
+standalone pivot-elimination lemmas for two-sided `GL n`-diagonalization of square matrices:
+
+1. `ValuationSubring.exists_pivot_dvd`: every nonempty finite matrix `y : Matrix m m F` has an
+   entry of maximal valuation, which `O`-divides every entry of `y`.
+2. `Matrix.exists_eq_mul_diagonal_mul_of_pivot_dvd`: for any commutative `R`-algebra `A`, if a
+   pivot entry `M p p` is an `R`-divisor of every entry of `M : Matrix n n A`, then a two-sided
+   `GL _ R`-diagonalization of the Schur-complement block
+   `(M - of fun i ↦ algebraMap R A (w i p) • M p).toBlock (· ≠ p) (· ≠ p)` lifts to a two-sided
+   `GL n R`-diagonalization of `M` via block-triangular matrices in `GL n R`.
+
+For the full Cartan factorization `y = k * diagonal d * k'` over a valuation subring `O`, see
+the separate theorem `ValuationSubring.exists_eq_mul_diagonal_mul` in
+`TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair`, which has its own proof via
+valuation pairs.
 
 ## References
 
