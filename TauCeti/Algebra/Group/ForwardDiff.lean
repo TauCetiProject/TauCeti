@@ -44,6 +44,8 @@ these natural numbers is zero.
 
 ## Main declarations
 
+* `TauCeti.fwdDiff_iter_comp_addMonoidHom`: the iterated difference of a function composed with
+  an additive homomorphism is the iterated difference with the image step, composed likewise.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -83,6 +85,19 @@ open scoped fwdDiff
 namespace TauCeti
 
 variable {M G : Type*} [AddCommMonoid M] [AddCommGroup G]
+
+/-- The iterated forward difference of `f ∘ φ`, for an additive homomorphism `φ`, with step `h`
+is the iterated forward difference of `f` with step `φ h`, evaluated at `φ x`. -/
+theorem fwdDiff_iter_comp_addMonoidHom {M' : Type*} [AddCommMonoid M'] (φ : M →+ M') (f : M' → G)
+    (h : M) (m : ℕ) (x : M) :
+    (Δ_[h]^[m] fun y ↦ f (φ y)) x = (Δ_[φ h]^[m] f) (φ x) := by
+  induction m generalizing f x with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ m ih =>
+    have hΔ : Δ_[h] (fun y ↦ f (φ y)) = fun y ↦ (Δ_[φ h] f) (φ y) := by
+      funext y
+      simp only [fwdDiff, map_add]
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hΔ, ih]
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
