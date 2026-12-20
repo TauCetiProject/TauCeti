@@ -89,21 +89,14 @@ private theorem diskCorrector_comm (x y : ℝ²) :
 private theorem harmonicOnNhd_diskCorrector (hx : x ∈ ball c R) :
     HarmonicOnNhd (diskCorrector e c R x) (ball c R) := by
   intro y hy
-  have hR : 0 < R := pos_of_mem_ball hx
-  have hx' : ‖R⁻¹ • (e x - e c)‖ < 1 := (norm_inv_smul_lt_one_iff hR).2 (norm_map_sub_lt e hx)
-  have hy' : ‖(-(R⁻¹ • e c)) + R⁻¹ • e y‖ < 1 := by
-    rw [neg_add_eq_sub, ← smul_sub]
-    exact (norm_inv_smul_lt_one_iff hR).2 (norm_map_sub_lt e hy)
-  have h := harmonicAt_planarNewtonianKernel_one_sub_conj_mul hx' hy'
-  have h2 : HarmonicAt (fun w : ℂ ↦ planarNewtonianKernel
-      (1 - starRingEnd ℂ (R⁻¹ • (e x - e c)) * (-(R⁻¹ • e c) + R⁻¹ • w))) (e y) :=
-    (harmonicAt_comp_const_add_smul_iff (x := -(R⁻¹ • e c)) (inv_ne_zero hR.ne')
-      (f := fun w : ℂ ↦ planarNewtonianKernel (1 - starRingEnd ℂ (R⁻¹ • (e x - e c)) * w))).2 h
-  have h3 := (harmonicAt_comp_linearIsometryEquiv_right_iff e).2 (h2.sub (harmonicAt_const
-    ((2 * Real.pi)⁻¹ * Real.log R)))
-  convert h3 using 1
+  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel (pos_of_mem_ball hx)
+    (norm_map_sub_lt e hx) (norm_map_sub_lt e hy)).neg.sub
+    (harmonicAt_const ((2 * Real.pi)⁻¹ * Real.log R))
+  convert (harmonicAt_comp_linearIsometryEquiv_right_iff e).2 h using 1
   funext w
-  simp only [diskCorrector, Function.comp_apply, Pi.sub_apply, neg_add_eq_sub, smul_sub]
+  simp only [diskCorrector, Function.comp_apply, Pi.sub_apply, Pi.neg_apply,
+    planarGreenKernelDisk_def, planarGreenKernel_def, ← smul_sub, sub_sub_sub_cancel_right]
+  ring
 
 /-- Off the pole, `Φ(y - x)` splits as the Green kernel of the disc plus the corrector. -/
 private theorem fundamentalSolution_sub_eq (hR : R ≠ 0) (hxy : y ≠ x) :
@@ -137,30 +130,12 @@ private theorem greatestHarmonicMinorant_ball_two_eq (hx : x ∈ ball c R) (hy :
     greatestHarmonicMinorant (fun z ↦ fundamentalSolution 2 (z - x)) (ball c R) y =
       diskCorrector e c R x y := by
   have hR : 0 < R := pos_of_mem_ball hx
-  have hcorr := harmonicOnNhd_diskCorrector e hx
-  have hx' := norm_map_sub_lt e hx
-  refine le_antisymm (greatestHarmonicMinorant_le fun h hh hle ↦ ?_)
-    (le_greatestHarmonicMinorant hcorr (fun z hz ↦ ?_) y)
-  · -- Comparison principle for `h` against the corrector, with limsup boundary values.
-    refine EReal.coe_le_coe_iff.2 (hh.subharmonicOn.le_of_forall_frontier_eventually_le
-      isOpen_ball isBounded_ball (by simpa using hcorr.neg.subharmonicOn) (fun ξ hξ δ hδ ↦ ?_)
-      y hy)
-    have hξx : ξ ≠ x := fun h ↦ by
-      rw [h] at hξ
-      exact (mem_ball.1 hx).ne (frontier_ball_subset_sphere hξ)
-    filter_upwards [nhdsWithin_le_nhds
-      ((tendsto_planarGreenKernelDisk_frontier e hx hξ).eventually (gt_mem_nhds hδ)),
-      nhdsWithin_le_nhds (eventually_ne_nhds hξx), self_mem_nhdsWithin]
-      with z hzδ hzx hz
-    have := hle z hz
-    rw [fundamentalSolution_sub_eq e hR.ne' hzx, EReal.coe_le_coe_iff] at this
-    linarith
-  · rcases eq_or_ne z x with rfl | hzx
-    · rw [sub_self, fundamentalSolution_zero]
-      exact le_top
-    · rw [fundamentalSolution_sub_eq e hR.ne' hzx, EReal.coe_le_coe_iff]
-      exact le_add_of_nonneg_left
-        (planarGreenKernelDisk_pos hR hx' (norm_map_sub_lt e hz) (e.injective.ne hzx)).le
+  exact greatestHarmonicMinorant_eq_of_fundamentalSolution_eq_add
+    (K := fun z ↦ planarGreenKernelDisk (e c) R (e x) (e z)) isOpen_ball isBounded_ball hx hy
+    (harmonicOnNhd_diskCorrector e hx) (fun z _ hzx ↦ fundamentalSolution_sub_eq e hR.ne' hzx)
+    (fun z hz hzx ↦ (planarGreenKernelDisk_pos hR (norm_map_sub_lt e hx) (norm_map_sub_lt e hz)
+      (e.injective.ne hzx)).le)
+    fun ξ hξ ↦ (tendsto_planarGreenKernelDisk_frontier e hx hξ).mono_left nhdsWithin_le_nhds
 
 /-- **The greatest harmonic minorant on a disc.** In the plane, for a pole `x` in the disc
 `B(c, R)`, the greatest harmonic minorant of `Φ(· - x)` on the disc is the harmonic corrector of
