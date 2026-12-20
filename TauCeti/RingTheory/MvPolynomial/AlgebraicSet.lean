@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 public import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
@@ -158,6 +159,17 @@ theorem hasAlgebraicTranslates_iff [Mul G] :
       IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S) := Iff.rfl
 
 namespace IsAlgebraicSet
+
+/-- Right translation has algebraic preimages of algebraic sets. -/
+theorem preimage_mul_right [MulOneClass G] (hM : IsAlgebraicSet c S)
+    (ha : HasAlgebraicTranslates c) (b : G) : IsAlgebraicSet c ((· * b) ⁻¹' S) := by
+  simpa only [one_mul] using hasAlgebraicTranslates_iff.mp ha _ hM 1 b
+
+/-- Left translation preserves algebraic sets. -/
+theorem image_mul_left [Group G] (hM : IsAlgebraicSet c S)
+    (ha : HasAlgebraicTranslates c) (a : G) : IsAlgebraicSet c ((a * ·) '' S) := by
+  rw [Set.image_mul_left]
+  simpa only [mul_one] using hasAlgebraicTranslates_iff.mp ha _ hM a⁻¹ 1
 
 /-- The times at which a polynomial path belongs to an algebraic set are
 either finite or all times. No uniform bound on the degrees is necessary. -/
