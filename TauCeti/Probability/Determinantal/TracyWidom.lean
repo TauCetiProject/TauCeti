@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
-import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 
 /-!
@@ -30,7 +29,8 @@ not apply to the Airy kernel directly. Instead, the Airy kernel decays like `e^{
 quadrant `x, y ≥ t` (`TauCeti.exists_abs_airyKernel_le`). A weighted bound
 `‖K(x, y)‖ ≤ c w(x) w(y)` with `∫ w² < ∞` gives the convergence of Fredholm's series
 (`TauCeti.hasSum_fredholmDet_of_norm_le_mul`) and dominated convergence
-(`TauCeti.tendsto_fredholmDet_of_norm_le_mul`). With `w(x) = e^{-x}` this gives:
+(`TauCeti.tendsto_fredholmDet_of_norm_le_mul`). With `w(x) = e^{-x}`, which is square-integrable
+on every half-line (`TauCeti.lintegral_Ioi_toNNReal_exp_neg_sq_ne_top`), this gives:
 
 * the diagonal `K_Ai(x, x)` is integrable on `(s, ∞)`, so the Airy kernel has finite trace there
   (`TauCeti.integrableOn_airyKernel_self_Ioi`);
@@ -80,34 +80,18 @@ theorem tracyWidomTwo_def (s : ℝ) :
     tracyWidomTwo s = fredholmDet airyKernel (volume.restrict (Ioi s)) :=
   (rfl)
 
-/-- The weight `e^{-x}` dominating the Airy kernel. -/
-private def airyWeight (x : ℝ) : ℝ≥0 := (exp (-x)).toNNReal
-
-private theorem coe_airyWeight (x : ℝ) : (airyWeight x : ℝ) = exp (-x) :=
-  Real.coe_toNNReal _ (exp_pos _).le
-
-private theorem measurable_airyWeight : Measurable airyWeight :=
+private theorem measurable_toNNReal_exp_neg : Measurable fun x : ℝ ↦ (exp (-x)).toNNReal :=
   (measurable_exp.comp measurable_neg).real_toNNReal
-
-private theorem lintegral_airyWeight_sq_ne_top (t : ℝ) :
-    ∫⁻ x, (airyWeight x : ℝ≥0∞) ^ 2 ∂volume.restrict (Ioi t) ≠ ∞ := by
-  have h (x : ℝ) : (airyWeight x : ℝ≥0∞) ^ 2 = ENNReal.ofReal (exp (-2 * x)) := by
-    rw [← ENNReal.ofReal_coe_nnreal, coe_airyWeight, ← ENNReal.ofReal_pow (exp_pos _).le,
-      ← exp_natCast_mul]
-    congr 2
-    push_cast
-    ring
-  simp_rw [h]
-  exact (exp_neg_integrableOn_Ioi t two_pos).lintegral_lt_top.ne
 
 /-- On a quadrant `x, y > t` the Airy kernel is dominated by `C e^{-x} e^{-y}`. -/
 private theorem exists_norm_airyKernel_le_mul (t : ℝ) :
-    ∃ C, ∀ x ∈ Ioi t, ∀ y ∈ Ioi t, ‖airyKernel x y‖ ≤ C * airyWeight x * airyWeight y := by
+    ∃ C, ∀ x ∈ Ioi t, ∀ y ∈ Ioi t,
+      ‖airyKernel x y‖ ≤ C * (exp (-x)).toNNReal * (exp (-y)).toNNReal := by
   obtain ⟨C, hC⟩ := exists_abs_airyKernel_le t
   refine ⟨C, fun x hx y hy ↦ ?_⟩
   have h := hC x y (le_of_lt hx) (le_of_lt hy)
   rw [sub_eq_add_neg, exp_add, ← mul_assoc] at h
-  rwa [Real.norm_eq_abs, coe_airyWeight, coe_airyWeight]
+  rwa [Real.norm_eq_abs, Real.coe_toNNReal _ (exp_pos _).le, Real.coe_toNNReal _ (exp_pos _).le]
 
 /-- **Convergence of Fredholm's series for `F₂`**: the series
 `∑ₙ (-1)ⁿ / n! ∫_{(s, ∞)ⁿ} det [K_Ai(xᵢ, xⱼ)] dx` converges to `F₂(s)`. -/
@@ -119,7 +103,7 @@ theorem hasSum_tracyWidomTwo (s : ℝ) :
   obtain ⟨C, hC⟩ := exists_norm_airyKernel_le_mul s
   rw [tracyWidomTwo_def]
   simpa only [Measure.restrict_pi_pi] using hasSum_fredholmDet_of_norm_le_mul
-    measurable_airyWeight.aemeasurable (lintegral_airyWeight_sq_ne_top s)
+    measurable_toNNReal_exp_neg.aemeasurable (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top s)
     (ae_restrict_mem measurableSet_Ioi) hC
 
 /-- The Airy kernel cut off by `1_{(s, ∞)}` in both variables. -/
@@ -155,16 +139,20 @@ theorem continuous_tracyWidomTwo : Continuous tracyWidomTwo := by
       fun x hx ↦ ⟨hx.1, hx.2⟩
   have hlim : ∀ x ∈ Ioi (s₀ - 1) \ {s₀}, ∀ y ∈ Ioi (s₀ - 1) \ {s₀},
       Tendsto (fun s ↦ airyKernelCut s x y) (𝓝 s₀) (𝓝 (airyKernelCut s₀ x y)) := by
-    -- Away from `s₀`, `1_{(s, ∞)}(z) = 1_{(-∞, z)}(s)` is locally constant in `s`.
+    -- Away from `s₀`, `1_{(s, ∞)}(z) = 1_{(-∞, z)}(s)` is locally constant in `s`. In the order
+    -- dual `ℝᵒᵈ`, `(-∞, z)` is `Ioi (toDual z)`, and `𝓝 (toDual s₀)` is the image of `𝓝 s₀`.
     have hind {z : ℝ} (hz : z ≠ s₀) :
-        ∀ᶠ s in 𝓝 s₀, (Ioi s).indicator (1 : ℝ → ℝ) z = (Ioi s₀).indicator 1 z :=
-      indicator_Ioi_const_eventuallyEq (α := ℝᵒᵈ) hz.symm (1 : ℝ)
+        ∀ᶠ s in 𝓝 s₀, (Ioi s).indicator (1 : ℝ → ℝ) z = (Ioi s₀).indicator 1 z := by
+      have h := indicator_Ioi_const_eventuallyEq (OrderDual.toDual.injective.ne hz.symm) (1 : ℝ)
+      rw [EventuallyEq, nhds_toDual, eventually_map] at h
+      filter_upwards [h] with s hs
+      simpa only [indicator_apply, mem_Ioi, OrderDual.toDual_lt_toDual, Pi.one_apply] using hs
     intro x hx y hy
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [hind hx.2, hind hy.2] with s h1 h2
     simp only [airyKernelCut, h1, h2]
-  have h := tendsto_fredholmDet_of_norm_le_mul measurable_airyWeight
-    (lintegral_airyWeight_sq_ne_top _) hs
+  have h := tendsto_fredholmDet_of_norm_le_mul measurable_toNNReal_exp_neg
+    (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top _) hs
     (Eventually.of_forall fun s ↦ measurable_airyKernelCut s)
     (Eventually.of_forall fun s x hx y hy ↦ (norm_airyKernelCut_le s x y).trans (hC x hx.1 y hy.1))
     hlim
@@ -183,8 +171,8 @@ theorem tendsto_tracyWidomTwo_atTop : Tendsto tracyWidomTwo atTop (𝓝 1) := by
     filter_upwards [eventually_ge_atTop x] with s hs
     rw [airyKernelCut, indicator_of_notMem (notMem_Ioi.2 hs), zero_mul, zero_mul, Pi.zero_apply,
       Pi.zero_apply]
-  have h := tendsto_fredholmDet_of_norm_le_mul measurable_airyWeight
-    (lintegral_airyWeight_sq_ne_top 0) (ae_restrict_mem measurableSet_Ioi)
+  have h := tendsto_fredholmDet_of_norm_le_mul measurable_toNNReal_exp_neg
+    (lintegral_Ioi_toNNReal_exp_neg_sq_ne_top 0) (ae_restrict_mem measurableSet_Ioi)
     (Eventually.of_forall fun s ↦ measurable_airyKernelCut s)
     (Eventually.of_forall fun s x hx y hy ↦ (norm_airyKernelCut_le s x y).trans (hC x hx y hy))
     hlim
