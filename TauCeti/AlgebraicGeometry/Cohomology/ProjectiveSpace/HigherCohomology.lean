@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
@@ -257,7 +257,7 @@ private lemma coordProd_pow_mul_symmetricAlgebra {S S' : Finset κ} {e : κ → 
   congr 2
   ext i
   refine Nat.cast_injective (R := ℤ) ?_
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Nat.cast_add, Nat.cast_mul, indicatorExponent_apply,
     coe_numeratorExponent (mem_chartExponents.mp he).2 hj,
     coe_numeratorExponent (mem_chartExponents.mp he').2 hj']
@@ -373,7 +373,7 @@ private lemma chartSectionsHom_injective {S : Finset κ} (hS : S.Nonempty) :
         rw [coe_numeratorExponent (mem_chartExponents.mp (hmem e he)).2 (hj e he),
           coe_numeratorExponent (mem_chartExponents.mp (hmem e₀ he₀)).2 (hj e₀ he₀)] at this
         omega
-      simp [MvPolynomial.coeff_monomial, hD]
+      simp [MvPolynomial.coeff_monomial, hD.symm]
     · exact fun h ↦ (h he₀).elim
   · simpa using he₀
 

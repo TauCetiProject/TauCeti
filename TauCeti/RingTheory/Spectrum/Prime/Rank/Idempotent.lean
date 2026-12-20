@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+import TauCeti.LinearAlgebra.Dual.Rank
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Fiber
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -36,7 +38,7 @@ at every `k ≠ i + j`, and absorbed by it at `k = i + j`.
   the idempotent lying outside exactly the primes where `P` has rank `n`.
 * `TauCeti.sum_rankIdempotent`, `TauCeti.rankIdempotent_mul_rankIdempotent_of_ne`: the rank
   idempotents form a complete orthogonal family.
-* `LinearEquiv.rankIdempotent_eq`: isomorphic modules have the same rank idempotents.
+* `TauCeti.rankIdempotent_eq_of_rankAtStalk_eq`: equal ranks give equal rank idempotents.
 * `TauCeti.rankIdempotent_mul_rankIdempotent_mul_rankIdempotent_prod`: rank is additive on
   products.
 
@@ -83,11 +85,28 @@ theorem eq_rankIdempotent_iff {e : R} (he : IsIdempotentElem e) {n : ℕ} :
   rw [rankIdempotent, eq_fiberIdempotent_iff _ he, Set.ext_iff]
   simp only [SetLike.mem_coe, mem_basicOpen, Set.mem_preimage, Set.mem_singleton_iff]
 
-/-- Isomorphic modules have the same rank idempotents. -/
-theorem _root_.LinearEquiv.rankIdempotent_eq (f : P ≃ₗ[R] Q) (n : ℕ) :
+/-- Modules of equal rank at every prime have the same rank idempotents. -/
+theorem rankIdempotent_eq_of_rankAtStalk_eq
+    (h : rankAtStalk (R := R) P = rankAtStalk Q) (n : ℕ) :
     rankIdempotent R P n = rankIdempotent R Q n :=
   (eq_rankIdempotent_iff (isIdempotentElem_rankIdempotent n)).2 fun p ↦ by
-    rw [rankIdempotent_mem_iff, not_not, congrFun (rankAtStalk_eq_of_equiv f) p]
+    rw [rankIdempotent_mem_iff, not_not, h]
+
+open scoped TensorProduct in
+/-- Extension of scalars carries each rank idempotent to the idempotent of the same rank. -/
+@[simp]
+theorem algebraMap_rankIdempotent (A : Type*) [CommRing A] [Algebra R A] (n : ℕ) :
+    algebraMap R A (rankIdempotent R P n) = rankIdempotent A (A ⊗[R] P) n := by
+  have := Module.finitePresentation_of_projective R P
+  simp only [rankIdempotent]
+  convert map_fiberIdempotent_comap (algebraMap R A) (rankLocallyConstant R P) n using 1 <;>
+    congr 2 <;> simp [LocallyConstant.coe_comap, funext_iff, rankAtStalk_baseChange]
+
+/-- Duality preserves the idempotents of the rank decomposition. -/
+@[simp]
+theorem rankIdempotent_dual (n : ℕ) :
+    rankIdempotent R (Dual R P) n = rankIdempotent R P n :=
+  rankIdempotent_eq_of_rankAtStalk_eq (Module.rankAtStalk_dual R P) n
 
 /-- Rank idempotents at distinct ranks are orthogonal. -/
 theorem rankIdempotent_mul_rankIdempotent_of_ne {m n : ℕ} (h : m ≠ n) :

@@ -144,7 +144,7 @@ private theorem gradedCohomologyClass_eq_map {n : ℕ}
         ((ofDiscreteModule ℤ V.toSubgroup A).cochainToGradedResolution n z)) :
     (TopRep.gradedResolutionContraction (ofDiscreteModule_isSmoothDiscrete ℤ
         (V.toSubgroup.subgroupOf U.toSubgroup) A)).gradedCohomologyClass w hw hwinv hdw =
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
         (ofDiscreteModulePair _ LinearMap.id fun _ _ ↦ rfl) n
         ((ofDiscreteModule ℤ V.toSubgroup A).cochainClass n z hz) := by
@@ -213,7 +213,7 @@ private theorem coeffMap_smoothTensorInducedMulHom_smoothTensorInducedDiagonalCl
       (⟨V.toSubgroup.subgroupOf U.toSubgroup,
         U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
           OpenSubgroup U.toSubgroup).evensNormCharTwo A hA
-        (_root_.ContinuousCohomology.map
+        (_root_.ContinuousCohomology.resMap
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (ofDiscreteModulePair (M := A) (N := A) _ LinearMap.id fun _ _ ↦ rfl) n
           ((ofDiscreteModule ℤ V.toSubgroup A).cochainClass n z hz)) :=
@@ -276,7 +276,7 @@ private theorem coeffMap_smoothTensorInducedDiagonalClass_smoothTensorInducedMul
       U.evensNormCharTwo A hA ((⟨V.toSubgroup.subgroupOf U.toSubgroup,
         U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
           OpenSubgroup U.toSubgroup).evensNormCharTwo A hA
-        (_root_.ContinuousCohomology.map
+        (_root_.ContinuousCohomology.resMap
           (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
           (ofDiscreteModulePair (M := A) (N := A) _ LinearMap.id fun _ _ ↦ rfl) n
           ((ofDiscreteModule ℤ V.toSubgroup A).cochainClass n z hz))) := by
@@ -389,7 +389,7 @@ theorem evensNormCharTwo_trans {n : ℕ}
         (U.evensNormCharTwo A hA ((⟨V.toSubgroup.subgroupOf U.toSubgroup,
           U.toSubgroup.subgroupOf_isOpen V.toSubgroup V.isOpen'⟩ :
             OpenSubgroup U.toSubgroup).evensNormCharTwo A hA
-          (_root_.ContinuousCohomology.map (Subgroup.subgroupOfContinuousMulEquivOfLe
+          (_root_.ContinuousCohomology.resMap (Subgroup.subgroupOfContinuousMulEquivOfLe
             (OpenSubgroup.toSubgroup_le.2 hVU)).toContinuousMonoidHom
             (ofDiscreteModulePair (M := A) (N := A) _ LinearMap.id fun _ _ ↦ rfl) n x))) := by
   -- Restrict a cocycle `z` representing `x` to `V.subgroupOf U`; the norm `y` of the restriction
@@ -474,7 +474,7 @@ change of coefficient ring along `trivialF2RingHom`, followed by the identificat
 private theorem eqToHom_ofDiscreteModule_subgroup_trivialF2 (U : OpenSubgroup G) (k : ℕ) :
     eqToHom (congrArg (continuousCohomology k)
       (ofDiscreteModule_subgroup_trivialF2 G U.toSubgroup)) =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.id U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id U.toSubgroup)
         (ofDiscreteModulePair ((ContinuousMonoidHom.id U.toSubgroup :
           U.toSubgroup →ₜ* U.toSubgroup) : U.toSubgroup →* U.toSubgroup)
           (trivialF2RingHom G U.toSubgroup).toAddMonoidHom.toIntLinearMap
@@ -483,7 +483,7 @@ private theorem eqToHom_ofDiscreteModule_subgroup_trivialF2 (U : OpenSubgroup G)
   rw [← ContinuousCohomology.coeffMap_eqToHom (ofDiscreteModule_subgroup_trivialF2 G U.toSubgroup),
     ← ContinuousCohomology.coeffMap_eqToHom (ofDiscreteModule_trivialF2 U.toSubgroup),
     ContinuousCohomology.coeffMap_def, ContinuousCohomology.coeffMap_def]
-  refine Eq.trans ?_ (_root_.ContinuousCohomology.map_comp
+  refine Eq.trans ?_ (_root_.ContinuousCohomology.resMap_comp
       (ContinuousMonoidHom.id U.toSubgroup) (ContinuousMonoidHom.id U.toSubgroup) _ _ k)
   refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _
     (fun a ↦ ?_) k
@@ -506,11 +506,11 @@ private theorem eqToHom_ofDiscreteModule_subgroup_trivialF2 (U : OpenSubgroup G)
 the coefficient ring to `(trivialF2 U).V` is the pullback with trivial `𝔽₂` coefficients, read
 through the identifications of the coefficient objects with the trivial `𝔽₂` objects. -/
 private theorem map_comp_map_comp_eqToHom (hVU : V.toSubgroup ≤ U.toSubgroup) (n : ℕ) :
-    _root_.ContinuousCohomology.map
+    _root_.ContinuousCohomology.resMap
         (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
         (ofDiscreteModulePair (M := (trivialF2 G).V) (N := (trivialF2 G).V) _ LinearMap.id
           fun _ _ ↦ rfl) n ≫
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         (ContinuousMonoidHom.id (V.toSubgroup.subgroupOf U.toSubgroup))
         (ofDiscreteModulePair ((ContinuousMonoidHom.id (V.toSubgroup.subgroupOf U.toSubgroup) :
           V.toSubgroup.subgroupOf U.toSubgroup →ₜ* V.toSubgroup.subgroupOf U.toSubgroup) :
@@ -526,10 +526,10 @@ private theorem map_comp_map_comp_eqToHom (hVU : V.toSubgroup ≤ U.toSubgroup) 
     ← ContinuousCohomology.coeffMap_eqToHom (ofDiscreteModule_subgroup_trivialF2 U.toSubgroup
       (V.toSubgroup.subgroupOf U.toSubgroup)), trivialF2Map_def,
     ContinuousCohomology.coeffMap_def, ContinuousCohomology.coeffMap_def]
-  refine (congrArg (_ ≫ ·) (_root_.ContinuousCohomology.map_comp
+  refine (congrArg (_ ≫ ·) (_root_.ContinuousCohomology.resMap_comp
     (ContinuousMonoidHom.id _) (ContinuousMonoidHom.id _) _ _ n).symm).trans
-    ((_root_.ContinuousCohomology.map_comp _ _ _ _ n).symm.trans ?_)
-  refine Eq.trans ?_ (_root_.ContinuousCohomology.map_comp (ContinuousMonoidHom.id V.toSubgroup)
+    ((_root_.ContinuousCohomology.resMap_comp _ _ _ _ n).symm.trans ?_)
+  refine Eq.trans ?_ (_root_.ContinuousCohomology.resMap_comp (ContinuousMonoidHom.id V.toSubgroup)
     _ _ _ n)
   refine ContinuousCohomology.map_congr_of_hom_apply (ContinuousMonoidHom.ext fun _ ↦ rfl) _ _
     (fun a ↦ ?_) n

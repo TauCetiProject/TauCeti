@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic
 public import TauCeti.CategoryTheory.Exact.Resolution.FullSubcategory
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
-public import TauCeti.CategoryTheory.Exact.Resolving
+public import TauCeti.CategoryTheory.GrothendieckGroup.Laurent.Resolving.Basic
 
 /-!
 # Resolving graded modules with projective underlying module
@@ -22,6 +22,21 @@ Consequently, if every finite graded module has such a resolution, these objects
 resolving subcategory, using the extension and kernel closure results from
 `TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Basic`. This supplies the resolving
 hypotheses for the resolution theorem without a decomposition hypothesis on the algebra grading.
+
+The graded resolution theorem for this resolving subcategory then shows that the graded Cartan
+map `K₀^gr(proj A) → G₀^gr(mod A)` is bijective, for arbitrary grading data and with no
+finiteness hypothesis on `A`. Its source is identified with the resolving subcategory by
+restricting the inclusion of finitely generated graded modules. When `𝒜` is a decomposition of
+`A`, `TauCeti.gradedCartanEquiv` packages the same map as a linear equivalence and computes its
+inverse by finite resolutions.
+
+## Main results
+
+* `TauCeti.isResolving_gradedFiniteProjectiveModules_in_finiteModules`: the finite graded modules
+  with projective underlying module are resolving among finite graded modules, once every finite
+  graded module has a finite resolution by them.
+* `TauCeti.gradedCartanMap_bijective`: the graded Cartan map is bijective under the same
+  resolution hypothesis, for arbitrary grading data.
 
 ## References
 
@@ -82,5 +97,72 @@ theorem isResolving_gradedFiniteProjectiveModules_in_finiteModules
   finiteResolution M :=
     (admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_iff 𝒜 M).2
       (h M.obj M.property)
+
+private instance : Functor.Additive ((gradedFiniteProjectiveModules 𝒜).lift
+    (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
+      (gradedFiniteModules 𝒜).ι) (fun M => M.property)) :=
+  Functor.instAdditiveFullSubcategoryLift _ _ _
+
+/-- Restricting the inclusion of finite graded modules identifies the resolving objects among
+finite graded modules with the finite graded modules with projective underlying module, as a
+graded conflation-exact functor. -/
+private noncomputable def resolvingToGradedFiniteProjectiveModules :
+    GradedConflationExact
+      ((gradedFiniteModulesExactStructure 𝒜).fullSubcategory
+        ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
+        isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules
+        (gradedFiniteProjectiveModules_in_finiteModules_shift 𝒜))
+      (gradedFiniteProjectiveModulesExactStructure 𝒜)
+      ((gradedFiniteProjectiveModules 𝒜).lift
+        (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
+          (gradedFiniteModules 𝒜).ι) (fun M => M.property)) := by
+  rw [gradedFiniteProjectiveModulesExactStructure]
+  exact (GradedConflationExact.ι (gradedModuleCanonicalExactStructure 𝒜)
+      (gradedFiniteModules 𝒜) isExtensionClosed_gradedFiniteModules_gradedAbelian
+      gradedFiniteModules_gradedAbelian_shift).lift
+    (gradedFiniteModulesExactStructure 𝒜)
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
+    isExtensionClosed_gradedFiniteProjectiveModules_in_finiteModules
+    isExtensionClosed_gradedFiniteProjectiveModules_gradedAbelian
+    (gradedFiniteProjectiveModules_in_finiteModules_shift 𝒜)
+    gradedFiniteProjectiveModules_gradedAbelian_shift
+    (fun M => M.property)
+
+/-- **The graded Cartan map is bijective for arbitrary grading data.** If every finitely generated
+graded module admits a finite resolution by finitely generated graded modules with projective
+underlying module, then `K₀^gr(proj A) → G₀^gr(mod A)` is an isomorphism. Neither finiteness of
+`A` nor a decomposition hypothesis on `𝒜` is needed: the resolving subcategory of
+`TauCeti.isResolving_gradedFiniteProjectiveModules_in_finiteModules` feeds the graded resolution
+theorem `TauCeti.GradedExactStructure.IsResolving.laurentResolutionEquiv`, whose source is
+identified with `K₀^gr(proj A)` by restricting the inclusion of finite graded modules. -/
+theorem gradedCartanMap_bijective
+    (h : gradedFiniteModules 𝒜 ≤
+      (gradedModuleCanonicalExactStructure 𝒜).admitsFiniteResolution
+        (gradedFiniteProjectiveModules 𝒜)) :
+    Function.Bijective (gradedCartanMap 𝒜) := by
+  have := isResolving_gradedFiniteProjectiveModules_in_finiteModules 𝒜 h
+  let := ObjectProperty.essentiallySmall_of_ambient.{uA}
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
+  let R := GradedExactStructure.IsResolving.laurentResolutionEquiv.{uA}
+    (gradedFiniteModulesExactStructure 𝒜)
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι)
+    (gradedFiniteProjectiveModules_in_finiteModules_shift 𝒜)
+  let G := LaurentK0.map.{uA, uA} (resolvingToGradedFiniteProjectiveModules 𝒜)
+  -- The resolution equivalence factors as `G` followed by the graded Cartan map.
+  have hR : (gradedCartanMap 𝒜).comp G = R.toLinearMap :=
+    LaurentK0.hom_ext _ fun X => by
+      rw [LinearMap.comp_apply, LaurentK0.map_of, LinearEquiv.coe_toLinearMap,
+        GradedExactStructure.IsResolving.laurentResolutionEquiv_of]
+      exact gradedCartanMap_of (M := X.obj.obj) X.property
+  have hG : Function.Surjective G := by
+    unfold G resolvingToGradedFiniteProjectiveModules
+    apply LaurentK0.map_lift_surjective.{uA, uA}
+    rw [ObjectProperty.map_inverseImage, ObjectProperty.essImage_ι,
+      ObjectProperty.isoClosure_eq_self]
+    exact le_inf le_rfl gradedFiniteProjectiveModules_le_finiteModules
+  have hb : Function.Bijective (gradedCartanMap 𝒜 ∘ G) := by
+    rw [← LinearMap.coe_comp, hR, LinearEquiv.coe_toLinearMap]
+    exact R.bijective
+  exact ⟨hb.1.of_comp_right hG, hb.2.of_comp⟩
 
 end TauCeti

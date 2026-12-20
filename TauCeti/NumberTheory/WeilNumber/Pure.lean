@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Charpoly.ExteriorPower
 public import TauCeti.LinearAlgebra.Charpoly.TensorProduct
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Splits
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -105,11 +106,8 @@ def IsPure (q : ℝ) (n : ℤ) (F : End K V) : Prop :=
 over `K`. -/
 theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
     [Algebra ℚ Ω] : IsPure q n F ↔ ∀ α ∈ F.charpoly.aroots Ω, IsWeilNumber q n α := by
-  let φ : AlgebraicClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  have hroots : F.charpoly.aroots Ω = (F.charpoly.aroots (AlgebraicClosure K)).map φ := by
-    rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-    exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
-  rw [IsPure, hroots, Multiset.forall_mem_map_iff]
+  rw [IsPure, ← (IsAlgClosed.splits _).map_aroots_algHom
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
 
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/

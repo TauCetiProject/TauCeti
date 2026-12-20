@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Compact-parameter integration
@@ -29,6 +30,10 @@ compact segment `{x₀} × [a, b]`: the derivative is the integral of the partia
 in `x`. When `G` is `C²` there, the integral can be differentiated twice at `x₀`, and its second
 derivative is the integral of the second partial derivatives
 (`TauCeti.hasDerivAt_deriv_intervalIntegral_of_contDiffOn`).
+For a real parameter, a jointly continuous integrand with a jointly continuous derivative in the
+parameter may be differentiated under a fixed interval integral
+(`intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv`), the scalar form of Mathlib's
+`intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv`.
 
 Iterated derivatives also pass under an interval integral `x ↦ ∫ s in a..b, u s x` of a family of
 `C^N` functions, provided each derivative `D^k (u s) x`, `k ≤ N`, is measurable in `s` and bounded
@@ -214,6 +219,27 @@ theorem hasDerivAt_deriv_intervalIntegral_of_contDiffOn {G : ℝ × ℝ → F}
   refine ⟨hint.congr_uIoo fun t ht ↦ hpt (Set.uIoo_subset_uIcc_self ht), ?_⟩
   rw [← intervalIntegral.integral_congr hpt]
   exact hmain.congr_of_eventuallyEq hderiv
+
+/-- **Differentiation under the integral sign for a real parameter.** Let `u` be a neighbourhood
+of `x₀`. If `f : ℝ → ℝ → F` is continuous on `u × [a, b]` and has derivative `f' x t` in its first
+variable at every `x ∈ u`, with `f'` continuous on `u × [a, b]`, then
+`x ↦ ∫ t in a..b, f x t` has derivative `∫ t in a..b, f' x₀ t` at `x₀`. -/
+theorem _root_.intervalIntegral.hasDerivAt_integral_of_continuousOn_deriv {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] {f f' : ℝ → ℝ → F} {u : Set ℝ} {x₀ a b : ℝ} (hu : u ∈ nhds x₀)
+    (hf : ContinuousOn (Function.uncurry f) (u ×ˢ [[a, b]]))
+    (hf' : ∀ t ∈ [[a, b]], ∀ x ∈ u, HasDerivAt (f · t) (f' x t) x)
+    (hf'c : ContinuousOn (Function.uncurry f') (u ×ˢ [[a, b]])) :
+    HasDerivAt (fun x ↦ ∫ t in a..b, f x t ∂μ) (∫ t in a..b, f' x₀ t ∂μ) x₀ := by
+  have hL : ContinuousOn (fun p : ℝ × ℝ ↦ ContinuousLinearMap.toSpanSingleton ℝ (f' p.1 p.2))
+      (u ×ˢ [[a, b]]) :=
+    (ContinuousLinearMap.toSpanSingletonLIE ℝ F).continuous.comp_continuousOn hf'c
+  have h := intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv (𝕜 := ℝ) (μ := μ) hu hf
+    (fun t ht x hx ↦ (hf' t ht x hx).differentiableAt.differentiableWithinAt)
+    (hL.congr fun p hp ↦ (hf' p.2 hp.2 p.1 hp.1).hasFDerivAt.fderiv)
+  rw [intervalIntegral.integral_congr
+    fun t ht ↦ (hf' t ht x₀ (mem_of_mem_nhds hu)).hasFDerivAt.fderiv] at h
+  exact hasDerivAt_iff_hasFDerivAt.2 <| h.congr_fderiv <|
+    (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := F)).intervalIntegral_comp_comm (f' x₀)
 
 /-! ### Iterated derivatives under an interval integral -/
 

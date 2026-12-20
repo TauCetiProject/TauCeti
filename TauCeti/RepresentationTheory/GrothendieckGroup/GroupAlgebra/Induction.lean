@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.CoextendScalars
-public import TauCeti.Algebra.MonoidAlgebra.CosetBasis
+public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtendScalars
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.FiniteIndex
@@ -51,6 +51,8 @@ isomorphism `Subgroup.subgroupOfEquivOfLe`, by restriction (`TauCeti.resK0`).
 
 * `TauCeti.indK0`: induction from a subgroup as a homomorphism of exact Grothendieck groups of
   finitely generated group-algebra modules.
+* `TauCeti.projIndK0`: induction from a subgroup as a homomorphism of exact Grothendieck groups
+  of finitely generated projective modules.
 
 ## Main results
 
@@ -81,6 +83,43 @@ namespace TauCeti
 
 universe u
 
+section Ring
+
+variable (k : Type u) [Ring k] {G : Type u} [Group G] (S : Subgroup G)
+
+/-- **Induction on `K₀` of finitely generated projective modules.** For a subgroup `S` of
+`G`, induction of finitely generated projective `k[S]`-modules to `k[G]`-modules, on
+Grothendieck groups: extension of scalars along the inclusion `k[S] →+* k[G]`. -/
+noncomputable def projIndK0 :
+    ExactK0.{u} (finiteProjectiveModulesExactStructure k[S]) →+
+      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) :=
+  (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Extend
+
+/-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
+the extension of scalars of the generator. -/
+@[simp]
+theorem projIndK0_of (P : (finiteProjectiveModules k[↥S]).FullSubcategory) :
+    projIndK0 k S (ExactK0.of P) =
+      (ExactK0.of
+        ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesExtendScalars.obj
+          P) :
+        ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :=
+  (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Extend_of P
+
+/-- Induction of projective modules on `K₀`, evaluated on a generator: it is the class of
+any finitely generated projective `k[G]`-module isomorphic to the extension of scalars
+of the generator. -/
+theorem projIndK0_of_linearEquiv (Q : (finiteProjectiveModules k[↥S]).FullSubcategory)
+    (Q' : (finiteProjectiveModules k[G]).FullSubcategory)
+    (θ : BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) Q.obj
+      ≃ₗ[k[G]] Q'.obj) :
+    projIndK0 k S (ExactK0.of Q) =
+      (ExactK0.of Q' : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :=
+  (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Extend_of_linearEquiv
+    Q Q' θ
+
+end Ring
+
 section CommRing
 
 variable (k : Type u) [CommRing k] {G : Type u} [Group G] [Finite G] (S : Subgroup G)
@@ -92,8 +131,8 @@ induced one (`TauCeti.indK0_of_asModule_of_equiv`). -/
 noncomputable def indK0 :
     ExactK0 (finiteModulesExactStructure k[S]) →+ ExactK0 (finiteModulesExactStructure k[G]) :=
   (MonoidAlgebra.mapDomainAlgHom k k S.subtype).finiteModulesK0Coextend
-    (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
-      .of_basis (MonoidAlgebra.basisCosets k S.subtype S.subtype_injective))
+    (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
+      S.subtype_injective)
     (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
 
 /-- Induction sends the class of a module `M` to the class of its coinduced module
@@ -102,8 +141,8 @@ noncomputable def indK0 :
 theorem indK0_of (M : FGModuleCat.{u} k[S]) :
     indK0 k S (ExactK0.of M) =
       ExactK0.of (((MonoidAlgebra.mapDomainAlgHom k k S.subtype).finiteModulesCoextendScalars
-        (letI := (MonoidAlgebra.mapDomainRingHom k S.subtype).toModule;
-          .of_basis (MonoidAlgebra.basisCosets k S.subtype S.subtype_injective))
+        (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
+          S.subtype_injective)
         (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)).obj M) :=
   AlgHom.finiteModulesK0Coextend_of _ _ _ M
 

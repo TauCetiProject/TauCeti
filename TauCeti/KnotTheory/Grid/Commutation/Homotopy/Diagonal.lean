@@ -237,7 +237,7 @@ theorem unblockedDifferential_commutationHomotopy_add_single_apply_self
         C.turnRow ∈ Grid.cIoo C.oppositeTurnRow (x a) then 1 else 0) +
       (if C.turnRow ∈ Grid.cIco (x c) (x b) ∧
         C.oppositeTurnRow ∈ Grid.cIoo C.turnRow (x b) then 1 else 0)) := by
-  simp only [Finsupp.add_apply,
+  simp only [add_apply,
     G.unblockedDifferential_commutationHomotopy_single_apply C R,
     G.commutationHomotopy_unblockedDifferential_single_apply C R,
     G.sum_commutationHexagonCoefficient_mul_unblockedCoefficient C R,

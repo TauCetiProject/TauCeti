@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.Quotient
+public import TauCeti.MeasureTheory.Measure.Haar.Basic
+public import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 -- Proof-only: uniqueness of Haar measures on a compact group.
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: fundamental domains have finite measure when the quotient is compact.
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+-- Proof-only: continuity of parametric integrals over a compact space.
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 -- Proof-only: a group with a finite Haar measure is compact.
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -37,6 +42,15 @@ the mean over `G ⧸ Γ` of the sum of an integrable function `f` over the coset
 function `x ↦ ∑_{γ ∈ Γ} f (x + γ)`, which turns Fourier coefficients of periodisations on `G ⧸ Γ`
 into integrals over `G`.
 
+Finally, for a normal subgroup `H` of a topological group `G` with compact quotient, the mean of
+a function on `G` over `G ⧸ H` is defined with the Haar probability measure of `G ⧸ H`, at chosen
+coset representatives; for a function invariant under `H` it is the mean of the induced function.
+
+## Main definitions
+
+* `Subgroup.quotientMean`: the mean of a function on `G` over a compact quotient `G ⧸ H`, with
+  additive version `AddSubgroup.quotientMean`.
+
 ## Main results
 
 * `MulAction.lintegral_eq_lintegral_automorphize`: Weil's formula for nonnegative measurable
@@ -56,6 +70,18 @@ into integrals over `G`.
 Each of the last four has an additive version (`IsAddFundamentalDomain.addQuotientMeasure_eq_smul`
 and so on).
 
+* `Subgroup.quotientMean_eq_integral_out`: the mean over `G ⧸ H` is the integral at the coset
+  representatives against any Haar probability measure of `G ⧸ H`.
+* `Subgroup.quotientMean_eq_integral_lift`: for a function invariant under `H` it is the integral
+  of the induced function; `Subgroup.quotientMean_comp_mk` is the case of a function `F ∘ mk`.
+* `Subgroup.quotientMean_smul`, `Subgroup.quotientMean_neg`, and, for functions integrable at the
+  coset representatives, `Subgroup.quotientMean_add` and `Subgroup.quotientMean_sub`: linearity;
+  `Subgroup.quotientMean_sub_of_continuous` for continuous invariant functions.
+* `Subgroup.quotientMean_comp_mul_left`: for `F` invariant under `H`, the mean of `x ↦ F (a x)` is
+  the mean of `F`.
+* `Subgroup.continuous_quotientMean`: for `F` continuous on `X × G` and invariant under `H` in its
+  second variable, `x ↦ mean of F x` is continuous.
+
 ## Provenance
 
 The mean over a compact quotient is adapted from `New.quotMean_tsum_eq_integral` and
@@ -64,7 +90,12 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthro
 the group is abelian and the quotient integral is taken against a cutoff weight; here `Γ` is a
 normal subgroup with a fundamental domain, and the proofs, through Mathlib's unfolding
 `QuotientGroup.integral_eq_integral_automorphize` and uniqueness of Haar measure on the compact
-group `G ⧸ Γ`, are new.
+group `G ⧸ Γ`, are new. `AddSubgroup.quotientMean` is `New.quotMean` of the same file.
+Translation invariance and continuity in a parameter follow `New.quotMean_translate` in
+`src/Lib/Adelic/QuotientMeasure/Basic.lean` and the private `continuous_quotMean` in
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, both of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends
+from grh-lean.
 
 ## References
 
@@ -250,3 +281,167 @@ theorem integral_eq_inv_measureReal_smul_integral_of_hasSum [μ.IsMulRightInvari
 end MeasureTheory.IsFundamentalDomain
 
 end CompactQuotient
+
+/-! ### The mean over a compact quotient -/
+
+namespace Subgroup
+
+open MeasureTheory.Measure TopologicalSpace
+
+variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  (H : Subgroup G) [H.Normal] [CompactSpace (G ⧸ H)] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The **mean over the compact quotient** `G ⧸ H` of a function `F` on `G`: the integral of `F`
+at chosen coset representatives against the Haar probability measure of `G ⧸ H`, for its Borel
+sets. For `F` invariant under `H` it is the mean of the induced function on `G ⧸ H`
+(`Subgroup.quotientMean_eq_integral_lift`), so it does not depend on the representatives. -/
+@[to_additive /-- The **mean over the compact quotient** `G ⧸ H` of a function `F` on `G`: the
+integral of `F` at chosen coset representatives against the Haar probability measure of `G ⧸ H`,
+for its Borel sets. For `F` invariant under `H` it is the mean of the induced function on `G ⧸ H`
+(`AddSubgroup.quotientMean_eq_integral_lift`), so it does not depend on the representatives. -/]
+noncomputable def quotientMean (F : G → E) : E :=
+  letI : MeasurableSpace (G ⧸ H) := borel _
+  haveI : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  ∫ q : G ⧸ H, F q.out ∂haarMeasure ⊤
+
+/-- The definition of the mean over `G ⧸ H`. -/
+@[to_additive /-- The definition of the mean over `G ⧸ H`. -/]
+theorem quotientMean_def (F : G → E) :
+    H.quotientMean F =
+      letI : MeasurableSpace (G ⧸ H) := borel _
+      haveI : BorelSpace (G ⧸ H) := ⟨rfl⟩
+      ∫ q : G ⧸ H, F q.out ∂haarMeasure ⊤ :=
+  (rfl)
+
+variable [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] (ν : Measure (G ⧸ H)) [ν.IsHaarMeasure]
+  [IsProbabilityMeasure ν]
+
+/-- The mean over `G ⧸ H` is the integral at the chosen coset representatives against any Haar
+probability measure of `G ⧸ H`. -/
+@[to_additive /-- The mean over `G ⧸ H` is the integral at the chosen coset representatives
+against any additive Haar probability measure of `G ⧸ H`. -/]
+theorem quotientMean_eq_integral_out (F : G → E) : H.quotientMean F = ∫ q, F q.out ∂ν := by
+  obtain ⟨rfl⟩ := ‹BorelSpace (G ⧸ H)›
+  let : MeasurableSpace (G ⧸ H) := borel _
+  rw [quotientMean_def, isHaarMeasure_eq_of_isProbabilityMeasure ν (haarMeasure ⊤)]
+
+/-- The mean over `G ⧸ H` of a function `F` invariant under right multiplication by `H` is the
+integral of the induced function on `G ⧸ H` against any Haar probability measure. -/
+@[to_additive /-- The mean over `G ⧸ H` of a function `F` invariant under addition of elements
+of `H` is the integral of the induced function on `G ⧸ H` against any additive Haar probability
+measure. -/]
+theorem quotientMean_eq_integral_lift {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) :
+    H.quotientMean F = ∫ q, QuotientGroup.liftPeriodic H F hF q ∂ν := by
+  rw [quotientMean_eq_integral_out H ν]
+  congr with q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  obtain ⟨h, hx⟩ := QuotientGroup.mk_out_eq_mul H x
+  rw [hx, hF x h h.property, QuotientGroup.liftPeriodic_mk]
+
+/-- The mean over `G ⧸ H` of a function `F ∘ mk` induced from `G ⧸ H` is its integral against any
+Haar probability measure of `G ⧸ H`. -/
+@[to_additive /-- The mean over `G ⧸ H` of a function `F ∘ mk` induced from `G ⧸ H` is its
+integral against any additive Haar probability measure of `G ⧸ H`. -/]
+theorem quotientMean_comp_mk (F : G ⧸ H → E) : H.quotientMean (F ∘ (↑)) = ∫ q, F q ∂ν := by
+  simp only [quotientMean_eq_integral_out H ν, Function.comp_apply, QuotientGroup.out_eq']
+
+/-- The mean over `G ⧸ H` is additive on functions integrable at the coset representatives. -/
+@[to_additive /-- The mean over `G ⧸ H` is additive on functions integrable at the coset
+representatives. -/]
+theorem quotientMean_add {F₁ F₂ : G → E} (h₁ : Integrable (fun q ↦ F₁ q.out) ν)
+    (h₂ : Integrable (fun q ↦ F₂ q.out) ν) :
+    H.quotientMean (F₁ + F₂) = H.quotientMean F₁ + H.quotientMean F₂ := by
+  simp only [quotientMean_eq_integral_out H ν, Pi.add_apply, integral_add h₁ h₂]
+
+/-- The mean over `G ⧸ H` commutes with subtraction of functions integrable at the coset
+representatives. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with subtraction of functions integrable at the
+coset representatives. -/]
+theorem quotientMean_sub {F₁ F₂ : G → E} (h₁ : Integrable (fun q ↦ F₁ q.out) ν)
+    (h₂ : Integrable (fun q ↦ F₂ q.out) ν) :
+    H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
+  simp only [quotientMean_eq_integral_out H ν, Pi.sub_apply, integral_sub h₁ h₂]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean of a constant function is its value. -/
+@[to_additive (attr := simp) /-- The mean of a constant function is its value. -/]
+theorem quotientMean_const [CompleteSpace E] (c : E) : H.quotientMean (fun _ ↦ c) = c := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  rw [quotientMean_eq_integral_out H (haarMeasure ⊤), integral_const, probReal_univ, one_smul]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with scalar multiplication. -/
+@[to_additive (dont_translate := 𝕜) quotientMean_smul /-- The mean over `G ⧸ H` commutes with
+scalar multiplication. -/]
+theorem quotientMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (F : G → E) :
+    H.quotientMean (c • F) = c • H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.smul_apply, integral_smul]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with negation. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with negation. -/]
+theorem quotientMean_neg (F : G → E) : H.quotientMean (-F) = -H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  simp only [quotientMean_eq_integral_out H (haarMeasure ⊤), Pi.neg_apply, integral_neg]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Translation invariance of the mean.** For `F` invariant under right multiplication by `H`,
+the mean over `G ⧸ H` of `x ↦ F (a * x)` is the mean of `F`. -/
+@[to_additive /-- **Translation invariance of the mean.** For `F` invariant under addition of
+elements of `H`, the mean over `G ⧸ H` of `x ↦ F (a + x)` is the mean of `F`. -/]
+theorem quotientMean_comp_mul_left {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (a : G) :
+    H.quotientMean (fun x ↦ F (a * x)) = H.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have hF' (x : G) (h : G) (hh : h ∈ H) : F (a * (x * h)) = F (a * x) := by
+    rw [← mul_assoc, hF _ h hh]
+  rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) hF',
+    quotientMean_eq_integral_lift H (haarMeasure ⊤) hF]
+  conv_rhs => rw [← integral_mul_left_eq_self _ (a : G ⧸ H)]
+  congr with q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [QuotientGroup.liftPeriodic_mk, ← QuotientGroup.mk_mul, QuotientGroup.liftPeriodic_mk]
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- **Continuity of a mean depending on a parameter.** If `F` is continuous on `X × G` and each
+`F x` is invariant under right multiplication by `H`, then the mean over `G ⧸ H` of `F x` is
+continuous in `x`. -/
+@[to_additive /-- **Continuity of a mean depending on a parameter.** If `F` is continuous on
+`X × G` and each `F x` is invariant under addition of elements of `H`, then the mean over `G ⧸ H`
+of `F x` is continuous in `x`. -/]
+theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G → E}
+    (hF : ∀ x g, ∀ h ∈ H, F x (g * h) = F x g) (hc : Continuous (Function.uncurry F)) :
+    Continuous fun x ↦ H.quotientMean (F x) := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  -- the integrand descends to a continuous function on `X × G ⧸ H`
+  let Φ : X × G ⧸ H → E := fun q ↦ QuotientGroup.liftPeriodic H (F q.1) (hF q.1) q.2
+  have hΦ : Continuous Φ := by
+    rw [← (IsOpenQuotientMap.id.prodMap QuotientGroup.isOpenQuotientMap_mk).continuous_comp_iff]
+    refine hc.congr fun ⟨x, g⟩ ↦ ?_
+    simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair, Φ,
+      QuotientGroup.liftPeriodic_mk]
+  simp only [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF _)]
+  exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
+    (f := fun x q ↦ Φ (x, q)) hΦ
+
+omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
+/-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
+right multiplication by `H`. -/
+@[to_additive /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions
+invariant under addition of elements of `H`. -/]
+theorem quotientMean_sub_of_continuous {F₁ F₂ : G → E} (hF₁ : ∀ x, ∀ h ∈ H, F₁ (x * h) = F₁ x)
+    (hF₂ : ∀ x, ∀ h ∈ H, F₂ (x * h) = F₂ x) (hc₁ : Continuous F₁) (hc₂ : Continuous F₂) :
+    H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  exact quotientMean_sub H (haarMeasure ⊤)
+    (QuotientGroup.continuous_apply_out hc₁ hF₁).integrable_of_compactSpace
+    (QuotientGroup.continuous_apply_out hc₂ hF₂).integrable_of_compactSpace
+
+end Subgroup

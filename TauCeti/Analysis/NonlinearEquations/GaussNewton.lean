@@ -12,7 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import Mathlib.Analysis.Convex.StrictConvexSpace
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.NonlinearEquations.AffineCovariant
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -33,8 +33,8 @@ to `x⋆` (for this, `D` need not be convex). Also, `x⋆` is the only fixed poi
 `D ∩ B(x⋆, 2 (1 - κ) / ω)`.
 
 The one-step estimate applies the remainder estimate
-`TauCeti.norm_apply_sub_sub_le_of_affineCovariant` with `A = f'(x)⁺`, using `f'(x)⁺ f'(x) = 1`
-for injective `f'(x)`.
+`ContinuousLinearMap.norm_apply_sub_sub_le_of_affineCovariant` with `A = f'(x)⁺`, using
+`f'(x)⁺ f'(x) = 1` for injective `f'(x)`.
 
 ## Main definitions
 
@@ -128,7 +128,7 @@ theorem norm_gaussNewtonMap_sub_le {f : E → F} {f' : E → E →L[ℝ] F} {D :
     ((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse
   have hP (v : E) : P (f' x v) = v :=
     LinearMap.congr_fun (LinearMap.moorePenroseInverse_comp_of_injective _ (hinj x hx)) v
-  have key := norm_apply_sub_sub_le_of_affineCovariant P (hDc.segment_subset hx hxStar) hf
+  have key := P.norm_apply_sub_sub_le_of_affineCovariant (hDc.segment_subset hx hxStar) hf
     (fun y hy ↦ hcov x hx y hy)
   -- `x₊ - x⋆ = P (f x⋆ - f x - f'(x) (x⋆ - x)) - P (f x⋆)`
   have h1 : gaussNewtonMap f x - xStar = P (f xStar - f x - f' x (xStar - x)) - P (f xStar) := by

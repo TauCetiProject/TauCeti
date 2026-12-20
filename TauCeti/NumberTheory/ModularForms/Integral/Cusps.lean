@@ -32,6 +32,10 @@ primes dividing the level as well.
   expansions in a subfield containing `ζ_N` is detected at `∞`.
 * `ModularForm.exists_nsmul_mem_integralAtCusps`: one integer clears the denominators at
   every cusp of a form with algebraic expansion at `∞`.
+* `TauCeti.ModularForm.exists_nsmul_mem_integralAtCusps_inf`: one integer clears denominators
+  inside a coefficient field containing `ζ_N`.
+* `TauCeti.ModularForm.exists_nsmul_mem_integralAtCusps_inf_of_ratCast`: the specialization to
+  forms with rational coefficients at `∞`.
 
 ## References
 
@@ -114,5 +118,38 @@ theorem mem_integralAtCusps_subfield_iff (hΓ : (Gamma N : Subgroup (GL (Fin 2) 
     rw [ModularForm.coe_translate, show ⇑f ∣[k] Matrix.SpecialLinearGroup.mapGL ℝ γ =
       ⇑f ∣[k] γ from (ModularForm.SL_slash _ γ).symm]
     simpa only [Subfield.mem_toSubring] using f.qExpansion_slash_coeff_mem hΓ K hζ hf γ n
+
+variable {K : Subfield ℂ}
+
+/-- **Clearing denominators inside a coefficient field.** Let `K ⊆ ℂ` be a subfield containing the
+standard primitive `N`-th root of unity. A form on a group containing `Γ(N)` whose coefficients at
+`∞`, read at the period `N`, are algebraic and lie in `K` has a nonzero integer multiple whose
+expansions at every cusp have coefficients algebraic integers in `K`. -/
+theorem exists_nsmul_mem_integralAtCusps_inf {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne]
+    [Γ.IsArithmetic] (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
+    (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K) {f : _root_.ModularForm Γ k}
+    (hfK : ∀ n, (qExpansion N f).coeff n ∈ K)
+    (hfa : ∀ n, IsAlgebraic ℚ ((qExpansion N f).coeff n)) :
+    ∃ D : ℕ, D ≠ 0 ∧
+      D • f ∈ integralAtCusps ((integralClosure ℤ ℂ).toSubring ⊓ K.toSubring) Γ k := by
+  obtain ⟨D, hD, hDf⟩ := _root_.ModularForm.exists_nsmul_mem_integralAtCusps f hΓ hfa
+  refine ⟨D, hD, ?_⟩
+  rw [integralAtCusps_inf]
+  exact ⟨hDf, nsmul_mem ((mem_integralAtCusps_subfield_iff hΓ hζ).mpr hfK) D⟩
+
+/-- A form on `Γ ⊇ Γ(N)` whose coefficients at `∞`, read at the period `N`, are rational has a
+nonzero integer multiple with all its cusp expansions in the algebraic integers of `K`. -/
+theorem exists_nsmul_mem_integralAtCusps_inf_of_ratCast {Γ : Subgroup (GL (Fin 2) ℝ)}
+    [Γ.HasDetOne] [Γ.IsArithmetic] (hΓ : (Gamma N : Subgroup (GL (Fin 2) ℝ)) ≤ Γ)
+    (hζ : ZMod.stdAddChar (1 : ZMod N) ∈ K) {f : _root_.ModularForm Γ k}
+    (hf : ∀ n : ℕ, ∃ r : ℚ, (r : ℂ) = (qExpansion N f).coeff n) :
+    ∃ D : ℕ, D ≠ 0 ∧
+      D • f ∈ integralAtCusps ((integralClosure ℤ ℂ).toSubring ⊓ K.toSubring) Γ k := by
+  refine exists_nsmul_mem_integralAtCusps_inf hΓ hζ (fun n ↦ ?_) fun n ↦ ?_
+  · obtain ⟨r, hr⟩ := hf n
+    exact hr ▸ SubfieldClass.ratCast_mem K r
+  · obtain ⟨r, hr⟩ := hf n
+    rw [← hr, ← eq_ratCast (algebraMap ℚ ℂ)]
+    exact isAlgebraic_algebraMap r
 
 end TauCeti.ModularForm

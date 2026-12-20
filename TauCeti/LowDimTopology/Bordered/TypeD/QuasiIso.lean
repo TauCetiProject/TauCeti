@@ -417,13 +417,14 @@ theorem homologyMap_typeABoxTensorMap_bijective (hMm : Mm.IsStrictlyUnital ι)
     (hbij : Function.Bijective (homologyMap ((inducedHom N N' ⟨F, hF⟩).restrictScalars R)
       (N.inducedDifferential_comp_self hd hι) (N'.inducedDifferential_comp_self hd hι)
       (inducedHom_comp_inducedDifferential hd hι hF'))) :
-    Function.Bijective (homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+    Function.Bijective (homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
       (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
       (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
       (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by
   obtain ⟨G, hG, hG', ⟨H, hH, hH'⟩, H', hH'm, hH''⟩ :=
     (homologyMap_inducedHom_bijective_iff hd hidem hι hF hF' hh hh').mp hbij
-  rw [← coe_typeABoxTensorHomologyEquiv hMm hι hK hF hF' hG hG' hH hH' hH'm hH'']
+  rw [← coe_typeABoxTensorHomologyEquiv hMm hι hK (mul_idMorphism hF) hF' (mul_idMorphism hG)
+    hG' (mul_idMorphism hH) hH' (mul_idMorphism hH'm) hH'']
   exact LinearEquiv.bijective _
 
 end QuasiIso

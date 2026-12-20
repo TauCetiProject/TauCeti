@@ -82,7 +82,7 @@ variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 theorem dualDerivation_apply_of_kaehlerD_eq [DecidableEq ι]
     (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (i j : ι) :
     b.dualDerivation i (s j) = if j = i then 1 else 0 := by
-  simp [hs, Finsupp.single_apply]
+  simp [hs, Finsupp.single_apply, eq_comm]
 
 /-- If `b` is the basis `ds_i` of exact differentials, a derivation `∂_i` dual to `b` kills the
 value at `s_k` of any derivation `∂_j` dual to `b`, which is `0` or `1`. -/

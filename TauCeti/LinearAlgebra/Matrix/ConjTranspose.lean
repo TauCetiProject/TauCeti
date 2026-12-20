@@ -55,6 +55,9 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.conjTranspose_submatrix_id_mul_mul`: selecting columns of the left factor along
+  `e : l → n` selects the corresponding rows of `Aᴴ * G * W`:
+  `(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`.
 * `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
   commutes with the Gram defect `Fᴴ * F - 1`.
 * `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
@@ -65,6 +68,8 @@ weights `d` by `d ∘ e`.
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
+  `(x⁻¹ F)ᴴ B = Fᴴ A x`.
 * `Matrix.transposeStarRingEquiv`: transpose as a star ring equivalence to the opposite.
 * `Matrix.isStarOrtho_transpose_transpose_iff`: transposing two matrices preserves and reflects
   star orthogonality over commutative coefficients.
@@ -250,6 +255,16 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
 
+/-- Selecting columns of `A` along `e : l → n` before forming `Aᴴ * G * W` selects the
+corresponding rows of `Aᴴ * G * W`:
+`(A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id`. -/
+theorem conjTranspose_submatrix_id_mul_mul {l m n p q R : Type*} [Fintype m] [Fintype p]
+    [AddCommMonoid R] [Mul R] [Star R] (A : Matrix m n R) (G : Matrix m p R) (W : Matrix p q R)
+    (e : l → n) :
+    (A.submatrix id e)ᴴ * G * W = (Aᴴ * G * W).submatrix e id := by
+  rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
+  simp [conjTranspose_submatrix]
+
 /-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
 identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
 theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
@@ -309,6 +324,15 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
     ((x : Matrix n n R)⁻¹ * F)ᴴ * B * ((x : Matrix n n R)⁻¹ * G) = Fᴴ * A * G := by
   rw [← conjTranspose_mul_mul_mul_of_star_mul_mul_eq hx]
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
+
+/-- Pulling a family of vectors back by an invertible frame `x` with `star x * A * x = B` turns its
+pairing with the pulled-back form `B` into its pairing with the original form `A`, followed by `x`:
+`(x⁻¹ F)ᴴ B = Fᴴ A x`. -/
+theorem conjTranspose_inv_mul_mul {q : Type*} {B : Matrix n n R} {x : GL n R}
+    (hx : star (x : Matrix n n R) * A * x = B) (F : Matrix n q R) :
+    ((x : Matrix n n R)⁻¹ * F)ᴴ * B = Fᴴ * A * (x : Matrix n n R) := by
+  rw [← conjTranspose_inv_mul_mul_mul_inv_mul hx F (x : Matrix n n R),
+    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
 end CommRing
 

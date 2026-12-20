@@ -38,6 +38,8 @@ fractions.
 * `TauCeti.den_convergent_goldenRatio`, `TauCeti.num_convergent_goldenRatio`,
   `TauCeti.convergent_goldenRatio`: the convergents of `φ` are `fib (n + 2) / fib (n + 1)`, in
   lowest terms.
+* `Real.goldenRatio_pow_le_mul_convDen`: `φ ^ n ≤ φ * qₙ` for `n = 0` and for every
+  real number whose continued fraction has not terminated at `n - 1`.
 * `TauCeti.den_convergent_goldenRatio_mul_sub_num`, `TauCeti.goldenRatio_sub_convergent`: the
   exact error of the `n`-th convergent.
 * `TauCeti.den_convergent_goldenRatio_mul_abs`,
@@ -123,6 +125,17 @@ theorem den_convergent_goldenRatio (n : ℕ) : (convergent φ n).den = Nat.fib (
 @[simp]
 theorem _root_.Real.convDen_goldenRatio (k : ℕ) : Real.convDen φ k = Nat.fib (k + 1) := by
   simp [Real.convDen_def]
+
+/-- Until the continued fraction terminates, the convergent denominators grow at least
+geometrically, with ratio the golden ratio: `φ ^ n ≤ φ * qₙ` for `n = 0` and whenever the
+expansion has not terminated at `n - 1`. For irrational `ξ` this holds for every `n`. -/
+theorem _root_.Real.goldenRatio_pow_le_mul_convDen (ξ : ℝ) {n : ℕ}
+    (h : n = 0 ∨ ¬(of ξ).TerminatedAt (n - 1)) :
+    φ ^ n ≤ φ * ξ.convDen n := by
+  refine n.goldenRatio_pow_le_mul_fib_succ.trans ?_
+  rw [Real.convDen_def, den_convergent]
+  gcongr
+  exact GenContFract.succ_nth_fib_le_of_nth_den h
 
 /-- The numerator of the `n`-th convergent of the golden ratio is `fib (n + 2)`. -/
 @[simp]
