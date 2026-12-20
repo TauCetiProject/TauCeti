@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -19,6 +20,9 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Hermite.FourierIntegral
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
 
 /-!
 # The Hermite functions at the turning point
@@ -54,7 +58,11 @@ the integrand stays dominated by `exp(-τ²/2)`; this gives the uniform bound.
 * `TauCeti.hermiteFunction_div_sqrt_two_eq_integral`: the shifted Fourier representation;
 * `TauCeti.tendsto_hermiteFunction_edge`: joint convergence as `n → ∞` and `σ → σ₀`;
 * `TauCeti.tendstoLocallyUniformly_hermiteFunction_edge`: locally uniform convergence to `Ai`;
-* `TauCeti.exists_abs_hermiteFunction_edge_le`: the uniform exponential bound on half-lines.
+* `TauCeti.exists_abs_hermiteFunction_edge_le`: the uniform exponential bound on half-lines;
+* `TauCeti.hasDerivAt_sum_hermiteFunction_add_mul` and
+  `TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`: the Hermite kernel `∑_{k<n} ψₖ(x) ψₖ(y)` as
+  the integral `∫₀^∞ √(n/2) (ψₙ₋₁ ψₙ + ψₙ ψₙ₋₁)` along the diagonal, the form in which the kernel
+  passes to the soft-edge limit.
 
 ## References
 
@@ -759,5 +767,74 @@ theorem exists_abs_hermiteFunction_edge_le (s : ℝ) :
   rw [← edgeX_div_sqrt_two hn0, h12]
   refine (abs_edge_le hn0 (edgeR_pos hn0) (edgeR_pow_six n) hσ hε hεs).trans ?_
   gcongr
+
+/-! ### The kernel along the diagonal -/
+
+/-- **Derivative of the Hermite kernel along the diagonal.** The derivative of
+`z ↦ ∑_{k<n} ψₖ(x + z) ψₖ(y + z)` telescopes by the ladder relation
+`TauCeti.hasDerivAt_hermiteFunction` to
+`-√(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z))`. -/
+theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
+    HasDerivAt
+      (fun z => ∑ k ∈ Finset.range n, hermiteFunction k (x + z) * hermiteFunction k (y + z))
+      (-(√((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
+        hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
+  have hd (k : ℕ) := ((hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z).mul
+    ((hasDerivAt_hermiteFunction k (y + z)).comp_const_add y z)
+  refine (HasDerivAt.fun_sum fun k _ => hd k).congr_deriv ?_
+  set T : ℕ → ℝ := fun k => √((k : ℝ) / 2) * (hermiteFunction (k - 1) (x + z) *
+    hermiteFunction k (y + z) + hermiteFunction k (x + z) * hermiteFunction (k - 1) (y + z))
+  have hT (k : ℕ) : (√((k : ℝ) / 2) * hermiteFunction (k - 1) (x + z) -
+      √(((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (x + z)) * hermiteFunction k (y + z) +
+      hermiteFunction k (x + z) * (√((k : ℝ) / 2) * hermiteFunction (k - 1) (y + z) -
+      √(((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (y + z)) = T k - T (k + 1) := by
+    simp only [T, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    ring
+  rw [Finset.sum_congr rfl fun k _ => hT k, Finset.sum_range_sub']
+  simp [T]
+
+/-- A product of translated Hermite functions is integrable. -/
+private theorem integrable_hermiteFunction_add_mul (a b : ℕ) (x y : ℝ) :
+    Integrable fun z => hermiteFunction a (x + z) * hermiteFunction b (y + z) := by
+  refine (((memLp_two_hermiteFunction a).integrable_sq.comp_add_left x).add
+    ((memLp_two_hermiteFunction b).integrable_sq.comp_add_left y)).mono'
+    (Continuous.aestronglyMeasurable (((continuous_hermiteFunction a).comp
+      (continuous_const.add continuous_id)).mul ((continuous_hermiteFunction b).comp
+      (continuous_const.add continuous_id)))) (ae_of_all _ fun z => ?_)
+  rw [Real.norm_eq_abs, abs_mul, Pi.add_apply]
+  nlinarith [sq_nonneg (|hermiteFunction a (x + z)| - |hermiteFunction b (y + z)|),
+    sq_abs (hermiteFunction a (x + z)), sq_abs (hermiteFunction b (y + z)),
+    abs_nonneg (hermiteFunction a (x + z)), abs_nonneg (hermiteFunction b (y + z))]
+
+/-- **The Hermite kernel as an integral along the diagonal**:
+`∑_{k<n} ψₖ(x) ψₖ(y) = ∫₀^∞ √(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z)) dz`.
+It integrates `TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`, the Hermite functions vanishing
+at infinity. At the soft edge it writes the rescaled kernel through the functions of
+`TauCeti.tendsto_hermiteFunction_edge`. -/
+theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
+    ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
+      ∫ z in Ioi (0 : ℝ), √((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
+        hermiteFunction n (y + z) +
+          hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)) := by
+  have hdecay (k : ℕ) (x : ℝ) : Tendsto (fun z => hermiteFunction k (x + z)) atTop (𝓝 0) := by
+    have h := (hermiteSchwartzMap k).tendsto_cocompact.mono_left atTop_le_cocompact
+    rw [coe_hermiteSchwartzMap] at h
+    exact h.comp (tendsto_atTop_add_const_left _ x tendsto_id)
+  have hlim : Tendsto (fun z => ∑ k ∈ Finset.range n,
+      hermiteFunction k (x + z) * hermiteFunction k (y + z)) atTop (𝓝 0) := by
+    simpa using tendsto_finsetSum (Finset.range n) fun k _ => (hdecay k x).mul (hdecay k y)
+  have hint : IntegrableOn (fun z => -(√((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
+      hermiteFunction n (y + z) + hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z))))
+      (Ioi 0) :=
+    (((integrable_hermiteFunction_add_mul _ _ x y).add
+      (integrable_hermiteFunction_add_mul _ _ x y)).const_mul _).neg.integrableOn
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto (f := fun z => ∑ k ∈ Finset.range n,
+      hermiteFunction k (x + z) * hermiteFunction k (y + z))
+    (Continuous.continuousWithinAt (continuous_finsetSum _ fun k _ =>
+      ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id)).mul
+        ((continuous_hermiteFunction k).comp (continuous_const.add continuous_id))))
+    (fun z _ => hasDerivAt_sum_hermiteFunction_add_mul n x y z) hint hlim
+  rw [integral_neg, zero_sub, neg_inj] at h
+  simpa only [add_zero] using h.symm
 
 end TauCeti
