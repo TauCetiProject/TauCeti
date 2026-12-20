@@ -216,8 +216,9 @@ private theorem tsum_setLIntegral_fiberVolumeDensity_eq_liouvilleMeasure_univ
       i (invFun i (s k (c, b))) = s k (c, b) := invFun_eq (hmem k b hb)
   -- Each slice integral is the reduced volume of the image of the slice in `X`.
   rw [tsum_congr fun k ↦ SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
-    (hV k) (fun b hb ↦ ((hs k).contMDiffAt ((hU k).mem_nhds hb)).mdifferentiableAt (by simp))
-    (hq k).1 (hq k).2.1 (hq k).2.2 (hW k) fun _ hb ↦ hb.1, ← measure_iUnion]
+    (hV k) (hq k).1 (hq k).2.1 (hW k) (fun _ hb ↦ hb.1)
+    (fun b hb ↦ ((hs k).contMDiffAt ((hU k).mem_nhds hb.1)).mdifferentiableAt (by simp))
+    (fun b hb ↦ (hq k).2.2 b hb.1), ← measure_iUnion]
   · congr 1
     refine eq_univ_of_forall fun y ↦ ?_
     obtain ⟨p, rfl⟩ := hπsurj y
@@ -319,8 +320,8 @@ private theorem map_liouvilleMeasure_restrict_iUnion_eq_withDensity
   ext1 A hA
   rw [Measure.sum_apply _ hA, smul_apply, Measure.map_apply hL hA,
     withDensity_apply _ (hL hA), smul_eq_mul, lintegral_tsum fun k ↦
-      (SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity σ B (hU k) (hs k)
-        (hT k)).restrict, ← ENNReal.tsum_mul_left]
+      (SmoothTwoForm.aemeasurable_setLIntegral_fiberVolumeDensity σ B (hU k)
+        ((hs k).of_le (by simp)) (hT k)).restrict, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
   have hk' := hk k
   rw [inter_eq_right.2 (hTsat k)] at hk'
