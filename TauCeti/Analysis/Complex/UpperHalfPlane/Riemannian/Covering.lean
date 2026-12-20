@@ -12,10 +12,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.Complex.UpperHalfPlane.Riemannian.Distance
 import TauCeti.Analysis.Complex.UpperHalfPlane.Isometry.Orientation
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Covering.Criterion
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
-import TauCeti.Topology.Covering.SimplyConnected
 
 /-!
 # Based comparison of local isometric coverings of the upper half-plane
@@ -27,12 +26,19 @@ is the action of an element of `PSL(2, ℝ)`.
 
 ## Main results
 
-* `TauCeti.UpperHalfPlane.exists_riemannianIsometry_comp_eq`: a based comparison by a
-  Riemannian isometry, without any orientation hypothesis.
 * `TauCeti.UpperHalfPlane.existsUnique_psl_comp_eq`: the unique based `PSL(2, ℝ)` comparison
   when the relative differential preserves orientation.
 
 The target need not carry a chosen orientation or a distance realizing its Riemannian metric.
+
+## References
+
+Mathematical analogues in Lean Low-Dimensional Topology include the
+[based analytic comparison of universal covers](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Riemann/AnalyticLifting.lean#L108)
+and the
+[comparison of uniformizing covers by a Möbius isometry](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Hyperbolic/UniformizationCoveringIsometry.lean#L21).
+The reference development is released under the
+[Apache License 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
 -/
 
 public section
@@ -49,30 +55,6 @@ variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace X] [ChartedSpace H X] [IsManifold J ∞ X]
   [RiemannianBundle (fun x : X ↦ TangentSpace J x)]
   {p q : ℍ → X} {a b : ℍ}
-
-/-- A local Riemannian isometry out of `ℍ` lifts through a local isometric covering,
-with any compatible prescribed basepoint, to a Riemannian isometry of `ℍ`. -/
-theorem exists_riemannianIsometry_comp_eq
-    (hq : IsCoveringMap q)
-    (hp' : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) J p)
-    (hq' : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) J q) (hab : p a = q b) :
-    ∃ F : RiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ℍ ℍ,
-      F a = b ∧ q ∘ F = p := by
-  obtain ⟨f, hf, hcomp, hbase⟩ := hq.exists_contMDiff_lift
-    (hq'.isLocalDiffeomorph (by simp) le_rfl) hp'.contMDiff a hab.symm
-  have hlocal : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f :=
-    IsLocalRiemannianIsometry.of_comp_left (by rw [hcomp]; exact hp') hq' hf
-  let F := hlocal.isCoveringMap_of_completeSpace.isHomeomorph.homeomorph f
-  have hF : q ∘ F = p := hcomp
-  have hFa : F a = b := hbase
-  have hF' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ F := hf
-  have hFi : p ∘ F.symm = q := by
-    funext z
-    simpa using (congrFun hF (F.symm z)).symm
-  have hFi' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ F.symm :=
-    ((hp'.isLocalDiffeomorph (by simp) le_rfl).comp_contMDiff_iff F.symm.continuous).mp
-      (by rw [hFi]; exact hq'.contMDiff)
-  exact ⟨⟨⟨F.toEquiv, hF', hFi'⟩, hlocal.inner_mfderiv⟩, hFa, hF⟩
 
 /-- A local Riemannian isometry and a local isometric covering out of `ℍ`, with matching
 basepoints and compatible orientation signs, differ by a unique based element of `PSL(2, ℝ)`.
@@ -91,7 +73,7 @@ theorem existsUnique_psl_comp_eq
       mfderiv 𝓘(ℝ, ℂ) J p a ∘L
       (tangentSpaceCastModel 𝓘(ℝ, ℂ) a).symm.toContinuousLinearMap).det) :
     ∃! g : PSL(2, ℝ), g • a = b ∧ ∀ z, q (g • z) = p z := by
-  obtain ⟨F, hFa, hF⟩ := exists_riemannianIsometry_comp_eq hq hp' hq' hab
+  obtain ⟨F, hFa, hF⟩ := hp'.exists_riemannianIsometry_comp_eq hq hq' hab
   have hderiv : fderiv ℝ (fun w : ℂ ↦ (F (ofComplex w) : ℂ)) a =
       (tangentSpaceCastModel 𝓘(ℝ, ℂ) b).toContinuousLinearMap ∘L
         (mfderiv 𝓘(ℝ, ℂ) J q b).inverse ∘L
@@ -100,18 +82,21 @@ theorem existsUnique_psl_comp_eq
         (tangentSpaceCastModel 𝓘(ℝ, ℂ) a).symm.toContinuousLinearMap := by
     rw [← hFa, ← hF]
     ext v
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      Function.comp_apply, tangentSpaceCast_self]
     rw [mfderiv_comp_apply a (hq'.mdifferentiableAt (F a))
-      (F.isLocalRiemannianIsometry.mdifferentiableAt a)]
-    change fderiv ℝ (fun w : ℂ ↦ (F (ofComplex w) : ℂ)) a v =
-      tangentSpaceCastModel 𝓘(ℝ, ℂ) (F a)
-        ((mfderiv 𝓘(ℝ, ℂ) J q (F a)).inverse
-          (mfderiv 𝓘(ℝ, ℂ) J q (F a) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) F a
-            ((tangentSpaceCastModel 𝓘(ℝ, ℂ) a).symm v))))
-    rw [(hq'.isInvertible_mfderiv (F a)).inverse_apply_self]
-    simpa [Function.comp_def] using (a.tangentSpaceCastModel_mfderiv_apply
+      (F.isLocalRiemannianIsometry.mdifferentiableAt a),
+      (hq'.isInvertible_mfderiv (F a)).inverse_apply_self]
+    have hchart : ⇑(extChartAt 𝓘(ℝ, ℂ) (F a)) = _root_.UpperHalfPlane.coe := by simp
+    have hcoordMap : extChartAt 𝓘(ℝ, ℂ) (F a) ∘ F ∘ ofComplex =
+        (fun w : ℂ ↦ (F (ofComplex w) : ℂ)) := by
+      funext w
+      simp only [hchart, Function.comp_apply]
+    have hcoord := a.tangentSpaceCastModel_mfderiv_apply
       (F.isLocalRiemannianIsometry.mdifferentiableAt a)
-      ((tangentSpaceCastModel 𝓘(ℝ, ℂ) a).symm v)).symm
+      ((tangentSpaceCastModel 𝓘(ℝ, ℂ) a).symm v)
+    rw [hcoordMap, ContinuousLinearEquiv.apply_symm_apply] at hcoord
+    exact hcoord.symm
   obtain ⟨g, hg⟩ := ((IsometryClass.isometry F).exists_psl_smul_eq_iff_det_fderiv_pos a).mpr
     (by rwa [hderiv])
   refine ⟨g, ⟨(hg a).trans hFa, fun z ↦ ?_⟩, fun k hk ↦ ?_⟩
