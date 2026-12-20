@@ -54,6 +54,9 @@ injective.
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
 * `LinearMap.convMul_eq_comp_tensorComponent`: convolution-dual multiplication as contraction.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
+* `LinearMap.id_mul_algebraLinearMap_comp`: the convolution of the identity with a functional is
+  the contraction of the comultiplication with that functional.
+* `LinearMap.algebraLinearMap_comp_mul_id`: the mirror statement, contracting on the left.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
@@ -64,6 +67,9 @@ injective.
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
+* `AlgHom.convMul_comp_bialgHom_distrib'`: pre-composition with a morphism of bialgebras
+  distributes over the convolution product of algebra maps, for a source that need not be
+  commutative.
 * `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
   identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
@@ -124,6 +130,32 @@ theorem tensorComponent_lTensor_comul {M : Type*} [AddCommMonoid M] [Module R M]
         ((tensorComponent g.ofConv).lTensor M (Coalgebra.comul.lTensor M x)) =
       tensorComponent (f * g).ofConv x := by
   simp [lTensor_def, convMul_eq_comp_tensorComponent, comp_assoc]
+
+/-- Convolving the identity of an algebra carrying a comultiplication with a functional, viewed
+as an algebra-valued map, is the contraction of the comultiplication with that functional:
+`c ↦ ∑ c₁ φ(c₂)`. -/
+theorem id_mul_algebraLinearMap_comp {A : Type*} [Semiring A] [Algebra R A]
+    [CoalgebraStruct R A] (φ : A →ₗ[R] R) :
+    (toConv (LinearMap.id : A →ₗ[R] A) * toConv (Algebra.linearMap R A ∘ₗ φ)).ofConv =
+      tensorComponent φ ∘ₗ Coalgebra.comul := by
+  ext a
+  simp only [convMul_apply, coe_comp, Function.comp_apply]
+  induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b c => simp [Algebra.smul_def, Algebra.commutes]
+
+/-- Convolving a functional, viewed as an algebra-valued map, with the identity of an algebra
+carrying a comultiplication is the contraction of the comultiplication with that functional on
+the left: `c ↦ ∑ φ(c₁) c₂`. -/
+theorem algebraLinearMap_comp_mul_id {A : Type*} [Semiring A] [Algebra R A]
+    [CoalgebraStruct R A] (φ : A →ₗ[R] R) :
+    (toConv (Algebra.linearMap R A ∘ₗ φ) * toConv (LinearMap.id : A →ₗ[R] A)).ofConv =
+      (TensorProduct.lid R A).toLinearMap ∘ₗ φ.rTensor A ∘ₗ Coalgebra.comul := by
+  ext a
+  simp only [convMul_apply, coe_comp, Function.comp_apply]
+  induction (Coalgebra.comul (R := R) a : A ⊗[R] A) using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b c => simp [Algebra.smul_def]
 
 end LinearMap
 
@@ -223,6 +255,19 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
   rw [← ofConv_toConv Coalgebra.comul, Coalgebra.comul_eq_convMul_includeLeft_includeRight,
     LinearMap.algHom_comp_convMul_distrib, toConv_ofConv]
   simp only [AlgHom.comp_toLinearMap]
+
+/-- **Pre-composition with a morphism of bialgebras distributes over convolution**:
+`(f * g) ∘ h = (f ∘ h) * (g ∘ h)` for algebra maps `f g : H →ₐ[R] A` into a commutative algebra and
+a morphism of bialgebras `h : B →ₐc[R] H`.
+
+Mathlib's `AlgHom.convMul_comp_bialgHom_distrib` asks `B` to be commutative; here `B` need only be
+a semiring. -/
+theorem _root_.AlgHom.convMul_comp_bialgHom_distrib' {A B : Type*} [CommSemiring A] [Algebra R A]
+    [Semiring B] [_root_.Bialgebra R B] (f g : WithConv (H →ₐ[R] A)) (h : B →ₐc[R] H) :
+    (f * g).ofConv.comp (h : B →ₐ[R] H) =
+      ofConv (toConv (f.ofConv.comp h) * toConv (g.ofConv.comp h)) := by
+  simp only [AlgHom.convMul_def, ofConv_toConv, AlgHom.comp_assoc, BialgHom.map_comp_comulAlgHom,
+    Algebra.TensorProduct.map_comp]
 
 /-- The identity of the convolution monoid of base-valued points `H →ₐ[R] R` is the counit. -/
 theorem ofConv_one_eq_counitAlgHom :

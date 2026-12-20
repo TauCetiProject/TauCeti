@@ -325,11 +325,12 @@ theorem maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
     maximalIntegralCurve v x = fun _ ↦ x := by
   funext t
   -- Use the witness at this time, without assuming the choices agree on overlaps.
-  obtain ⟨γ, a, b, hγ, hγ₀, h₀, ht, heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq
-    (show t ∈ maximalIntegralCurveInterval v x from
-      (isMIntegralCurve_const hx).maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t)
+  have ht : t ∈ maximalIntegralCurveInterval v x :=
+    (isMIntegralCurve_const hx).maximalIntegralCurveInterval_eq_univ rfl ▸ mem_univ t
+  obtain ⟨γ, a, b, hγ, hγ₀, h₀, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
   subst x
-  exact heq.trans (hγ.apply_eq_of_eq_zero isPreconnected_Ioo h₀ hv hx ht)
+  exact heq.trans (hγ.apply_eq_of_eq_zero isPreconnected_Ioo h₀ hv hx ht')
 
 end TauCeti
 

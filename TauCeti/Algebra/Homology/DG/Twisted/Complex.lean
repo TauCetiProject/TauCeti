@@ -55,6 +55,9 @@ Right modules are represented as left modules over `Aᵐᵒᵖ`, so `α · a` is
 * `TauCeti.twistedDifferential_single`: the formula on a homogeneous elementary tensor.
 * `TauCeti.twistedDifferential_trivialGrading_apply`: for coefficients concentrated in degree `0`,
   `(D f) y = dM (f y) + Σ_x op (m x y) • f x`.
+* `TauCeti.twistedDifferential_trivialGrading_zero_apply`: with coefficients in the algebra itself,
+  in degree `0` and with zero differential, `(D v) y = Σ_x v x * m x y`; it squares to zero when
+  `m` does (`TauCeti.twistedDifferential_twistedDifferential_trivialGrading_zero`).
 * `TauCeti.twistedDifferential_mem_twistedTotalGrading`: `D` raises the total degree by one.
 * `TauCeti.twistedDifferential_sq_zero`: `D ∘ D = 0` under the twisting equation, and
   `TauCeti.TwistingCocycle.twistedDifferential_sq_zero` for a twisting cocycle.
@@ -294,6 +297,31 @@ theorem twistedDifferential_trivialGrading_apply (f : P → M) (y : P) :
 
 end Differential
 
+section AlgebraCoefficients
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A] {P : Type uP} [Fintype P]
+
+/-- With coefficients in the algebra `A` itself, concentrated in degree `0` and with zero
+differential, the twisted differential of a matrix `m` is right multiplication by it,
+`(D v) y = Σ_x v x * m x y`. -/
+theorem twistedDifferential_trivialGrading_zero_apply (m : P → P → A) (v : P → A) (y : P) :
+    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v y = ∑ x, v x * m x y := by
+  simp
+
+/-- With coefficients in the algebra itself, in degree `0` and with zero differential, the
+twisted differential of a matrix which squares to zero squares to zero. -/
+theorem twistedDifferential_twistedDifferential_trivialGrading_zero {m : P → P → A}
+    (hsq : ∀ x y, ∑ z, m x z * m z y = 0) (v : P → A) :
+    twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A)
+      (twistedDifferential m (trivialGrading R A) (0 : A →ₗ[R] A) v) = 0 := by
+  funext y
+  simp only [twistedDifferential_trivialGrading_zero_apply, Finset.sum_mul, mul_assoc,
+    Pi.zero_apply]
+  rw [Finset.sum_comm]
+  simp [← Finset.mul_sum, hsq]
+
+end AlgebraCoefficients
+
 section Homogeneity
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
@@ -418,6 +446,17 @@ theorem twistedCochainComplexXEquiv_d_of_add_one_eq {n n' : ℤ} (hn : n + 1 = n
       twistedDifferential m ℳ dM (twistedCochainComplexXEquiv hm htw hM n f) := by
   unfold twistedCochainComplexXEquiv
   exact gradedCochainComplexXEquiv_d_of_add_one_eq hn f
+
+/-- Under `twistedCochainComplexXEquiv`, the identification `XIsoOfEq` of two equal degrees of the
+twisted complex is the identity of the underlying families. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_XIsoOfEq_hom_apply {n n' : ℤ} (hn : n = n')
+    (f : (twistedCochainComplex hm htw hM).X n) :
+    (twistedCochainComplexXEquiv hm htw hM n'
+        (((twistedCochainComplex hm htw hM).XIsoOfEq hn).hom.hom f) : P → M) =
+      twistedCochainComplexXEquiv hm htw hM n f := by
+  subst hn
+  rfl
 
 /-- Under `twistedCochainComplexXEquiv`, `f` is a cocycle of the twisted complex exactly when its
 twisted differential vanishes. -/

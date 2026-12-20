@@ -275,8 +275,8 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
             Real.exp a • returnDerivative (I := 𝓘(ℝ, E)) v g T₀ 0 := by
   obtain ⟨r, hr, hrv⟩ := Metric.eventually_nhds_iff_ball.1 (hvu.and hN)
   have hv0 : v 0 = u := hvu.self_of_nhds
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) (show u ≠ 0 from
-    hv0 ▸ apply_ne_zero_of_forall_flowOf_ne (I := 𝓘(ℝ, E)) hv.contMDiffAt hT₀ hmin)
+  have hu : u ≠ 0 := hv0 ▸ apply_ne_zero_of_forall_flowOf_ne (I := 𝓘(ℝ, E)) hv.contMDiffAt hT₀ hmin
+  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- Dilate across the middle third of a short axis segment in the flow box.
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists

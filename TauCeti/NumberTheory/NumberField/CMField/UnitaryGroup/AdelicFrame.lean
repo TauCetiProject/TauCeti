@@ -74,6 +74,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
 * `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, an
   additive homeomorphism `E_∞^ι × 𝔸_f^ι ≃ₜ+ 𝔸[E]^ι`.
+* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹` of
+  `G(s)` in `M_n(E_∞) × M_n(𝔸_f)`, a monoid homomorphism.
 * The right action `V · g` of `G(s)`, as a `MulAction` of `G(s)ᵐᵒᵖ`.
 * `TauCeti.FramedHermitianSpace.standard E ι`: the standard space `I_n`.
 
@@ -84,7 +86,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
-  matrix `J` of a space is hermitian and invertible, and
+  matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
+  (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
+  `TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_snd`);
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
   every complex embedding.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
@@ -96,7 +100,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
   `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
-  pairing in general, infinite, and finite inverse-frame coordinates.
+  pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
+  `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
+  u* J v` whenever `P* J P = D`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -184,6 +190,16 @@ theorem isUnit_gram : IsUnit V.gram := by
   have := (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
+
+/-- The matrix `J x_∞` is invertible. -/
+theorem isUnit_gram_map_mul_frame_fst :
+    IsUnit (V.gram.map (algebraMap E (InfiniteAdeleRing E)) * (V.frame.1 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E (InfiniteAdeleRing E)).mapMatrix).mul V.frame.1.isUnit
+
+/-- The matrix `J x_f` is invertible. -/
+theorem isUnit_gram_map_mul_frame_snd :
+    IsUnit (V.gram.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix).mul V.frame.2.isUnit
 
 /-- At the infinite places, the frame equation `x* J x = diag(s)` gives `(x⁻¹)* diag(s) = J x`. -/
 theorem star_inv_frame_fst_mul_diagonal :
@@ -291,6 +307,23 @@ theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
     f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ u y := by
   simpa only [one_mulVec] using
     V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_snd x y
+
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), `P` reads the form `J` as `D`:
+`(P⁻¹ u)* D (P⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
+theorem conjTranspose_inv_mul_mul_of_star_mul {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
+    [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    {m : Type*} (u v : Matrix ι m E) :
+    ((P : Matrix ι ι R)⁻¹ * u.map (algebraMap E R))ᴴ * D *
+        ((P : Matrix ι ι R)⁻¹ * v.map (algebraMap E R)) =
+      (uᴴ * V.gram * v).map (algebraMap E R) := by
+  have hdet : IsUnit (P : Matrix ι ι R).det := isUnits_det_units P
+  rw [← hPD, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv]
+  simp only [Matrix.mul_assoc]
+  rw [nonsing_inv_mul_cancel_left _ _ (det_conjTranspose (P : Matrix ι ι R) ▸ hdet.star),
+    mul_nonsing_inv_cancel_left _ _ hdet]
+  simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
@@ -587,6 +620,29 @@ theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
     rw [ContinuousAddEquiv.apply_symm_apply]
     funext i
     simp [mulVec_mulVec]
+
+/-! ### Rational coordinates -/
+
+/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
+places: the conjugation by the frame, read in the matrix rings, a monoid homomorphism. -/
+def rationalCoords :
+    adelicUnitaryGroup E s →* Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
+  ((Units.coeHom _).prodMap (Units.coeHom _)).comp
+    ((MulAut.conj V.frame).toMonoidHom.comp (adelicUnitaryGroup E s).subtype)
+
+/-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
+theorem rationalCoords_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).1 = (V.frame.1 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι _) *
+        (V.frame.1 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
+theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).2 = (V.frame.2 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *
+        (V.frame.2 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
 
 /-! ### The moved space -/
 

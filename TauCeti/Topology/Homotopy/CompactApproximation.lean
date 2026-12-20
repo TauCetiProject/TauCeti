@@ -81,6 +81,8 @@ of the contractible loops, and of the loops in one free homotopy class.
   homotopies whose traces agree, which controls base points.
 * `TauCeti.TopCat.isCoherentCompactApprox_of_isColimit`: a sequential colimit of `T1` spaces whose
   maps from the stages to the colimit are embeddings approximates itself coherently.
+* `TauCeti.TopCat.map_homOfLE_apply_eq_of_succ`: points carried to one another by the one-step
+  maps of a sequence are carried to one another by all its maps.
 * `CategoryTheory.Limits.Cocone.exists_restrictPreimage_homotopy`: a map `e` with the two
   homotopies of the approximation restricts to a union of path components of the apex.
 * `CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.restrictPreimage`: a coherent
@@ -270,6 +272,19 @@ namespace TauCeti.TopCat
 open Topology
 
 variable {F : ℕ ⥤ TopCat.{w}} {c : Cocone F}
+
+/-- **Points carried along the one-step maps of a sequence are carried along all its maps.** If
+the one-step maps `F i → F (i + 1)` carry `b i` to `b (i + 1)`, then the maps `F i → F j` for
+`i ≤ j` carry `b i` to `b j`. -/
+theorem map_homOfLE_apply_eq_of_succ {b : ∀ i, F.obj i}
+    (hb : ∀ i, F.map (homOfLE (i.le_add_right 1)) (b i) = b (i + 1)) {i j : ℕ} (hij : i ≤ j) :
+    F.map (homOfLE hij) (b i) = b j := by
+  induction j, hij using Nat.le_induction with
+  | base =>
+    rw [Subsingleton.elim (homOfLE _ : i ⟶ i) (𝟙 i), F.map_id, TopCat.id_app]
+  | succ j hij ih =>
+    rw [Subsingleton.elim (homOfLE _ : i ⟶ j + 1) (homOfLE hij ≫ homOfLE (j.le_add_right 1)),
+      F.map_comp, TopCat.comp_app, ih, hb]
 
 /-- **A sequential colimit of `T1` spaces whose maps from the stages to the colimit are
 embeddings approximates itself coherently on compact sets**, with constant homotopies: every
