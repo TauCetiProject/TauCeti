@@ -71,7 +71,9 @@ theorem Fr_def : Fr q = PresentedGroup.of true :=
 @[simp]
 theorem Fr_mul_τ_mul_Fr_inv : Fr q * τ q * (Fr q)⁻¹ = τ q ^ q := by
   have h := baumslagSolitarRelator_relation (q : ℤ) 1
-  rwa [zpow_one, zpow_natCast] at h
+  rw [zpow_one, zpow_natCast] at h
+  rw [Fr_def, τ_def]
+  exact h
 
 variable {q} {H : Type*} [Group H]
 
@@ -98,16 +100,20 @@ theorem lift_τ {x y : H} (h : y * x * y⁻¹ = x ^ q) : lift h (τ q) = x :=
 theorem lift_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q) : lift h (Fr q) = y :=
   PresentedGroup.toGroup.of _
 
+/-- The images of Frobenius and tame inertia satisfy the tame relation. -/
+theorem map_Fr_mul_map_τ_mul_inv (f : TameGroup q →* H) :
+    f (Fr q) * f (τ q) * (f (Fr q))⁻¹ = f (τ q) ^ q := by
+  rw [← map_pow, ← Fr_mul_τ_mul_Fr_inv, map_mul, map_mul, map_inv]
+
 variable (H) (q)
 
 /-- **Homomorphisms from the tame group are pairs with the tame relation.** The homomorphism `f`
 goes to the pair `(f τ, f Fr)`. -/
 def homEquiv : (TameGroup q →* H) ≃ {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ q} where
-  toFun f := ⟨(f (τ q), f (Fr q)), by
-    rw [← map_pow, ← Fr_mul_τ_mul_Fr_inv, map_mul, map_mul, map_inv]⟩
+  toFun f := ⟨(f (τ q), f (Fr q)), map_Fr_mul_map_τ_mul_inv f⟩
   invFun p := lift p.property
-  left_inv f := hom_ext (lift_τ _) (lift_Fr _)
-  right_inv p := Subtype.ext (Prod.ext (lift_τ _) (lift_Fr _))
+  left_inv _ := hom_ext (lift_τ _) (lift_Fr _)
+  right_inv _ := Subtype.ext (Prod.ext (lift_τ _) (lift_Fr _))
 
 variable {H q}
 
@@ -131,8 +137,7 @@ theorem homEquiv_symm_apply_Fr (p : {p : H × H // p.2 * p.1 * p.2⁻¹ = p.1 ^ 
 def fiberEquivConjugators (q : ℕ) (x : H) :
     {f : TameGroup q →* H // f (τ q) = x} ≃ {y : H // y * x * y⁻¹ = x ^ q} where
   toFun f := ⟨f.val (Fr q), by
-    have h := congrArg f.val (Fr_mul_τ_mul_Fr_inv q)
-    simpa only [map_mul, map_inv, map_pow, f.property] using h⟩
+    simpa only [f.property] using map_Fr_mul_map_τ_mul_inv f.val⟩
   invFun y := ⟨lift y.property, lift_τ y.property⟩
   left_inv f := by
     apply Subtype.ext
@@ -142,7 +147,7 @@ def fiberEquivConjugators (q : ℕ) (x : H) :
   right_inv y := Subtype.ext (lift_Fr y.property)
 
 @[simp]
-theorem fiberEquivConjugators_apply {x : H} (f : {f : TameGroup q →* H // f (τ q) = x}) :
+theorem coe_fiberEquivConjugators_apply {x : H} (f : {f : TameGroup q →* H // f (τ q) = x}) :
     (fiberEquivConjugators q x f : H) = f.val (Fr q) :=
   (rfl)
 
@@ -155,20 +160,20 @@ theorem fiberEquivConjugators_symm_apply_Fr {x : H} (y : {y : H // y * x * y⁻�
 is parametrized by the centralizer of `x`. -/
 def centralizerEquivFiber {x y : H} (h : y * x * y⁻¹ = x ^ q) :
     Subgroup.centralizer {x} ≃ {f : TameGroup q →* H // f (τ q) = x} :=
-  (ConjAct.centralizerEquivConjugators h).trans (fiberEquivConjugators q x).symm
+  (TauCeti.centralizerEquivConjugators h).trans (fiberEquivConjugators q x).symm
 
 @[simp]
 theorem centralizerEquivFiber_apply_Fr {x y : H} (h : y * x * y⁻¹ = x ^ q)
     (u : Subgroup.centralizer {x}) :
     (centralizerEquivFiber h u).val (Fr q) = y * u.val :=
-  (fiberEquivConjugators_symm_apply_Fr (ConjAct.centralizerEquivConjugators h u)).trans
-    (ConjAct.coe_centralizerEquivConjugators h u)
+  (fiberEquivConjugators_symm_apply_Fr (TauCeti.centralizerEquivConjugators h u)).trans
+    (TauCeti.coe_centralizerEquivConjugators h u)
 
 @[simp]
-theorem centralizerEquivFiber_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
+theorem coe_centralizerEquivFiber_symm_apply {x y : H} (h : y * x * y⁻¹ = x ^ q)
     (f : {f : TameGroup q →* H // f (τ q) = x}) :
     ((centralizerEquivFiber h).symm f).val = y⁻¹ * f.val (Fr q) :=
-  ConjAct.coe_centralizerEquivConjugators_symm h (fiberEquivConjugators q x f)
+  TauCeti.coe_centralizerEquivConjugators_symm h (fiberEquivConjugators q x f)
 
 end TameGroup
 

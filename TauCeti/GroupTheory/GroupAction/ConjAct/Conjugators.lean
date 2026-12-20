@@ -16,20 +16,38 @@ Given one conjugator, the centralizer parametrizes all the others.
 
 public section
 
-namespace ConjAct
+namespace TauCeti
+
+open ConjAct
 
 variable {H : Type*} [Group H] {x y w : H}
 
-private def centralizerEquivStabilizer (x : H) :
-    Subgroup.centralizer {x} ≃ MulAction.stabilizer (ConjAct H) x :=
-  toConjAct.toEquiv.subtypeEquiv fun u ↦ by
-    simp only [Subgroup.centralizer_eq_comap_stabilizer]
+/-- The centralizer is the stabilizer of the element for the conjugation action. -/
+def centralizerEquivStabilizer (x : H) :
+    Subgroup.centralizer {x} ≃* MulAction.stabilizer (ConjAct H) x where
+  toEquiv := toConjAct.toEquiv.subtypeEquiv fun u ↦ by
+    rw [Subgroup.centralizer_eq_comap_stabilizer]
+    -- Membership in the comap uses the same underlying function as the equivalence.
     exact Iff.rfl
+  map_mul' u v := Subtype.ext (map_mul toConjAct u.val v.val)
+
+@[simp]
+theorem coe_centralizerEquivStabilizer (x : H) (u : Subgroup.centralizer {x}) :
+    ofConjAct (centralizerEquivStabilizer x u).val = u.val :=
+  ofConjAct_toConjAct _
+
+@[simp]
+theorem coe_centralizerEquivStabilizer_symm (x : H)
+    (u : MulAction.stabilizer (ConjAct H) x) :
+    ((centralizerEquivStabilizer x).symm u).val = ofConjAct u.val :=
+  by
+    rw [← coe_centralizerEquivStabilizer x ((centralizerEquivStabilizer x).symm u),
+      MulEquiv.apply_symm_apply]
 
 /-- An element conjugating `x` to `w` identifies the centralizer of `x` with all such elements. -/
 def centralizerEquivConjugators (h : y * x * y⁻¹ = w) :
     Subgroup.centralizer {x} ≃ {z : H // z * x * z⁻¹ = w} :=
-  (centralizerEquivStabilizer x).trans <|
+  (centralizerEquivStabilizer x).toEquiv.trans <|
     (MulAction.stabilizerEquivTransporter
       (show toConjAct y • x = w by rw [toConjAct_smul, h])).trans
       (toConjAct.toEquiv.subtypeEquiv fun z ↦ by simp [toConjAct_smul]).symm
@@ -40,17 +58,16 @@ theorem coe_centralizerEquivConjugators (h : y * x * y⁻¹ = w)
     (centralizerEquivConjugators h u : H) = y * u.val := by
   have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter
     (show toConjAct y • x = w by rw [toConjAct_smul, h]) (centralizerEquivStabilizer x u))
-  rw [map_mul] at he
+  rw [map_mul, ofConjAct_toConjAct, coe_centralizerEquivStabilizer] at he
+  -- The final subtype equivalence applies ofConjAct to the transporter.
   exact he
 
 @[simp]
 theorem coe_centralizerEquivConjugators_symm (h : y * x * y⁻¹ = w)
     (z : {z : H // z * x * z⁻¹ = w}) :
     ((centralizerEquivConjugators h).symm z).val = y⁻¹ * z.val := by
-  have he := congrArg ofConjAct (MulAction.coe_stabilizerEquivTransporter_symm
-    (show toConjAct y • x = w by rw [toConjAct_smul, h])
-    ⟨toConjAct z.val, by rw [toConjAct_smul, z.property]⟩)
-  rw [map_mul, map_inv] at he
-  exact he
+  have he := coe_centralizerEquivConjugators h ((centralizerEquivConjugators h).symm z)
+  rw [Equiv.apply_symm_apply] at he
+  exact (inv_mul_eq_iff_eq_mul.mpr he).symm
 
-end ConjAct
+end TauCeti
