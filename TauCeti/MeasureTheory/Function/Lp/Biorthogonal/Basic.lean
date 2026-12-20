@@ -27,8 +27,8 @@ many linearly independent `Lᵖ` classes admit essentially bounded tests
 a linear functional on the functions lying in every `Lq`, and these functionals are linearly
 independent: a vanishing combination of them gives a linear combination of the coordinates whose
 integral over every set of finite measure vanishes, so the combination is zero. Hence the
-pairings take every prescribed value (`LinearIndependent.pi_surjective`). No independence of the
-coordinates is assumed.
+pairings take every prescribed value (`LinearIndependent.pi_surjective`). No probabilistic
+independence, centering, or common distribution of the coordinates is assumed.
 
 ## References
 
