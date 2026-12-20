@@ -197,28 +197,21 @@ theorem PosSemidef.forall_energyNorm_sub_le_iff (hW : W.PosSemidef) {K : Submodu
   refine ⟨fun hmin v hv ↦ ?_, fun horth y hy ↦ ?_⟩
   · -- Compare `x` with `x − t a v`, where `a = v* W (x − e)` and `t = 1 / (‖v‖_W² + 1)`.
     by_contra ha
-    set a := star v ⬝ᵥ (W *ᵥ (x - e)) with ha'
-    set q := energyNorm W v ^ 2
-    let t : ℝ := (q + 1)⁻¹
-    have ht : 0 < t := by positivity
-    have htq : t * q ≤ 1 := by
-      rw [inv_mul_le_iff₀ (by positivity)]
-      linarith
-    let w := (-(t * a : 𝕜)) • v
-    have hle := hmin (w + x) (by
+    obtain ⟨a, hva⟩ : ∃ a, star v ⬝ᵥ (W *ᵥ (x - e)) = a := ⟨_, rfl⟩
+    rw [hva] at ha
+    obtain ⟨t, ht, htq⟩ : ∃ t : ℝ, 0 < t ∧ t * energyNorm W v ^ 2 ≤ 1 := by
+      have hq : 0 < energyNorm W v ^ 2 + 1 := by positivity
+      exact ⟨(energyNorm W v ^ 2 + 1)⁻¹, inv_pos.2 hq, (inv_mul_le_one₀ hq).2 (by linarith)⟩
+    have hle := hmin ((-(t * a) : 𝕜) • v + x) (by
       rw [add_sub_assoc]
       exact add_mem (K.smul_mem _ hv) hx)
-    have hcross : re (star w ⬝ᵥ (W *ᵥ (x - e))) = -(t * ‖a‖ ^ 2) := by
-      have : star w ⬝ᵥ (W *ᵥ (x - e)) = ((-(t * ‖a‖ ^ 2) : ℝ) : 𝕜) := by
-        simp only [w, star_smul, smul_dotProduct, ← ha', smul_eq_mul, star_neg, star_mul',
-          star_def, conj_ofReal, neg_mul, mul_assoc, RCLike.conj_mul]
-        push_cast
-        rfl
-      rw [this, ofReal_re]
-    have hw : energyNorm W w ^ 2 = t ^ 2 * ‖a‖ ^ 2 * q := by
+    have hcross : star ((-(t * a) : 𝕜) • v) ⬝ᵥ (W *ᵥ (x - e)) = ((-(t * ‖a‖ ^ 2) : ℝ) : 𝕜) := by
+      rw [star_smul, smul_dotProduct, hva, smul_eq_mul, star_neg, star_mul', star_def, conj_ofReal,
+        neg_mul, mul_assoc, RCLike.conj_mul, ofReal_neg, ofReal_mul, ofReal_pow]
+    have hw : energyNorm W ((-(t * a) : 𝕜) • v) ^ 2 = t ^ 2 * ‖a‖ ^ 2 * energyNorm W v ^ 2 := by
       rw [energyNorm_smul, norm_neg, norm_mul, norm_ofReal, abs_of_pos ht, mul_pow, mul_pow]
     have hsq := pow_le_pow_left₀ (energyNorm_nonneg _ _) hle 2
-    rw [add_sub_assoc, hW.energyNorm_add_sq, hcross, hw] at hsq
+    rw [add_sub_assoc, hW.energyNorm_add_sq, hcross, ofReal_re, hw] at hsq
     have hta : 0 < t * ‖a‖ ^ 2 := by have := norm_pos_iff.2 ha; positivity
     nlinarith [mul_le_mul_of_nonneg_left htq hta.le]
   · have hyx : y - x ∈ K := by simpa using sub_mem hy hx
@@ -227,7 +220,7 @@ theorem PosSemidef.forall_energyNorm_sub_le_iff (hW : W.PosSemidef) {K : Submodu
     exact h ▸ le_add_of_nonneg_right (sq_nonneg _)
 
 /-- For positive definite `W`, every translate `x₀ + K` of a subspace contains exactly one point
-at least energy-norm distance from a given vector `e`. -/
+`x` that minimises the energy norm `‖x − e‖_W` of the difference to a given vector `e`. -/
 theorem PosDef.existsUnique_forall_energyNorm_sub_le (hW : W.PosDef) (K : Submodule 𝕜 (ι → 𝕜))
     (x₀ e : ι → 𝕜) :
     ∃! x, x - x₀ ∈ K ∧ ∀ y, y - x₀ ∈ K → energyNorm W (x - e) ≤ energyNorm W (y - e) := by

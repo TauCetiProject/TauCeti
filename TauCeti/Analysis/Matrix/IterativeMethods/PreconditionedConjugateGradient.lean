@@ -38,9 +38,12 @@ condition; these three facts need no assumption on `M`. With the convention `M�
 * `Matrix.isPCGIterate_iff_isCGIterate`: if `M = C Cᴴ` with `C` invertible, `x` is a `k`-th
   preconditioned iterate for `A x = b` from `x₀` if and only if `Cᴴ x` is a `k`-th conjugate
   gradient iterate for `(C⁻¹ A C⁻ᴴ) u = C⁻¹ b` from `Cᴴ x₀`.
+* `Matrix.energyNorm_conjTranspose_mulVec_sub_inv_mulVec`: the change of variables `u = Cᴴ x`
+  carries the energy norm of the error for `A x = b` to that for `(C⁻¹ A C⁻ᴴ) u = C⁻¹ b`.
 * `Matrix.isPCGIterate_one`: with `M = 1` these are the conjugate gradient iterates.
 * `Matrix.isPCGIterate_iff`: for positive definite `A`, the Galerkin characterisation: the residual
-  `b − A x` is orthogonal to `K_k(M⁻¹ A, M⁻¹ r₀)`.
+  `b − A x` is orthogonal to `K_k(M⁻¹ A, M⁻¹ r₀)`; one direction is
+  `Matrix.IsPCGIterate.star_dotProduct_residual_eq_zero`.
 * `Matrix.existsUnique_isPCGIterate`: for positive definite `A`, the `k`-th iterate exists and is
   unique.
 
@@ -119,9 +122,12 @@ private theorem map_conjTranspose_krylov (A C : Matrix ι ι 𝕜) (b x₀ : ι 
   rw [map_mulVecLin_krylov (by rw [← Matrix.mul_assoc, hinv, hmul]), mulVec_mulVec, hinv,
     mulVec_mulVec, hmul, mulVec_sub, mulVec_mulVec]
 
-/-- If `C` is invertible, the energy norm of `C⁻¹ A C⁻ᴴ` at the transformed error is the energy norm
-of `A` at the error: `‖Cᴴ z − (C⁻¹ A C⁻ᴴ)⁻¹ C⁻¹ b‖ = ‖z − A⁻¹ b‖_A`. -/
-private theorem energyNorm_transformed_error (hC : IsUnit C) (A : Matrix ι ι 𝕜) (b z : ι → 𝕜) :
+/-- **The energy norm of the transformed error.** If `C` is invertible, the error of `Cᴴ z` for the
+system `(C⁻¹ A C⁻ᴴ) u = C⁻¹ b` has the same norm, in the energy norm of `C⁻¹ A C⁻ᴴ`, as the error
+of `z` for `A x = b` in the energy norm of `A`. This holds for every `A`, with `A⁻¹ = 0` when `A` is
+singular. -/
+theorem energyNorm_conjTranspose_mulVec_sub_inv_mulVec (hC : IsUnit C)
+    (A : Matrix ι ι 𝕜) (b z : ι → 𝕜) :
     energyNorm (C⁻¹ * A * (C⁻¹)ᴴ) (Cᴴ *ᵥ z - (C⁻¹ * A * (C⁻¹)ᴴ)⁻¹ *ᵥ (C⁻¹ *ᵥ b)) =
       energyNorm A (z - A⁻¹ *ᵥ b) := by
   have hdet : IsUnit C.det := (isUnit_iff_isUnit_det _).1 hC
@@ -148,7 +154,7 @@ theorem isPCGIterate_iff_isCGIterate (hC : IsUnit C) (hMC : M = C * Cᴴ) (b x�
     simp only [← map_conjTranspose_krylov, ← mulVec_sub, Submodule.mem_map, mulVecLin_apply,
       hinj.eq_iff, exists_eq_right]
   rw [isCGIterate_def, hsurj.forall, isPCGIterate_def]
-  simp only [hmem, energyNorm_transformed_error hC]
+  simp only [hmem, energyNorm_conjTranspose_mulVec_sub_inv_mulVec hC]
 
 /-- **The Galerkin characterisation.** For positive definite `A`, a point `x` is the `k`-th
 preconditioned conjugate gradient iterate if and only if it lies in
@@ -160,6 +166,13 @@ theorem isPCGIterate_iff (hA : A.PosDef) :
   rw [isPCGIterate_def]
   refine and_congr_right fun hx ↦ (hA.posSemidef.forall_energyNorm_sub_le_iff hx).trans ?_
   simp only [mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b, dotProduct_neg, neg_eq_zero]
+
+/-- For positive definite `A`, the residual `b − A x` of the `k`-th preconditioned conjugate
+gradient iterate is orthogonal to `K_k(M⁻¹ A, M⁻¹ (b − A x₀))`. -/
+theorem IsPCGIterate.star_dotProduct_residual_eq_zero (hA : A.PosDef)
+    (hx : IsPCGIterate A M b x₀ k x) {v : ι → 𝕜}
+    (hv : v ∈ krylov (M⁻¹ * A) (M⁻¹ *ᵥ (b - A *ᵥ x₀)) k) : star v ⬝ᵥ (b - A *ᵥ x) = 0 :=
+  ((isPCGIterate_iff hA).1 hx).2 v hv
 
 /-- For positive definite `A` and every `M`, the `k`-th preconditioned conjugate gradient iterate
 exists and is unique. -/
