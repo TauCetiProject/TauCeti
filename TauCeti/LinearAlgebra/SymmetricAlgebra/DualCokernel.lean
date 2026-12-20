@@ -28,8 +28,8 @@ complex with coefficients in `T`.
 ## Main results
 
 * `TauCeti.subsingleton_symmetricAlgebra_dualCokernel_points`: if `d` has a left inverse, then the
-  symmetric algebra of `M` has at most one point in each algebra. (The point that kills `M` always
-  exists.)
+  symmetric algebra of `M` has at most one point in each commutative algebra. (The point that kills
+  `M` always exists.)
 * `TauCeti.symmetricAlgebraDualCokernelPointsEquiv_comp`: the points are natural in the algebra.
 
 ## References
