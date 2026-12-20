@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.IsoCat
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Monoidal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Lax
+public import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Monoidal natural transformations as tight transformations
@@ -277,21 +278,19 @@ namespace CategoryTheory.LaxMonoidalFunctor.Hom
 transformations, transported along preservation of composition. -/
 theorem toLaxTightTrans_whiskerLeft {F : LaxMonoidalFunctor C E}
     {G H : LaxMonoidalFunctor E K} (τ : G ⟶ H) :
-    (⟨Functor.whiskerLeft F.toFunctor τ.hom,
-      by
-        dsimp only [LaxMonoidalFunctor.of]
-        have := τ.isMonoidal
-        exact NatTrans.IsMonoidal.whiskerLeft (F₁ := F.toFunctor) τ.hom⟩ :
-        LaxMonoidalFunctor.of (F.toFunctor ⋙ G.toFunctor) ⟶
-          LaxMonoidalFunctor.of (F.toFunctor ⋙ H.toFunctor)).toLaxTightTrans =
-      eqToHom (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F G) ≫
+    (F.toFunctor.precomposeLaxMonoidal.map τ).toLaxTightTrans =
+      eqToHom ((congrArg LaxMonoidalFunctor.toLaxDoubleFunctor
+        (Functor.precomposeLaxMonoidal_obj F.toFunctor G)).trans
+          (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F G)) ≫
         LaxTightTrans.whiskerLeft
           (F.toLaxDoubleFunctor : LaxDoubleFunctor
             (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))
           (τ.toLaxTightTrans : LaxTightTrans
             (G.toLaxDoubleFunctor : LaxDoubleFunctor
               (MonoidalDouble.{u₂} E) (MonoidalDouble.{u₃} K)) H.toLaxDoubleFunctor) ≫
-        eqToHom (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F H).symm := by
+        eqToHom ((congrArg LaxMonoidalFunctor.toLaxDoubleFunctor
+          (Functor.precomposeLaxMonoidal_obj F.toFunctor H)).trans
+            (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F H)).symm := by
   apply LaxTightTrans.ext_toPrelax
   simp only [LaxTightTrans.comp_toPrelaxTightTrans,
     LaxTightTrans.eqToHom_toPrelaxTightTrans]
@@ -302,30 +301,26 @@ theorem toLaxTightTrans_whiskerLeft {F : LaxMonoidalFunctor C E}
   · intro a b m
     rw [LaxTightTrans.whiskerLeft_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerLeft_appLoose]
-    apply heq_of_eq
     simp only [toLaxTightTrans_appLoose]
-    -- Both sides evaluate the whiskered natural transformation at m.
-    rfl
+    exact (Functor.precomposeLaxMonoidal_map_hom_app F.toFunctor τ m).symm
 
 /-- Right whiskering of a monoidal transformation corresponds to right whiskering of tight
 transformations, transported along preservation of composition. -/
 theorem toLaxTightTrans_whiskerRight {F G : LaxMonoidalFunctor C E} (τ : F ⟶ G)
     (H : LaxMonoidalFunctor E K) :
-    (⟨Functor.whiskerRight τ.hom H.toFunctor,
-      by
-        dsimp only [LaxMonoidalFunctor.of]
-        have := τ.isMonoidal
-        exact NatTrans.IsMonoidal.whiskerRight (G₁ := H.toFunctor) τ.hom⟩ :
-        LaxMonoidalFunctor.of (F.toFunctor ⋙ H.toFunctor) ⟶
-          LaxMonoidalFunctor.of (G.toFunctor ⋙ H.toFunctor)).toLaxTightTrans =
-      eqToHom (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F H) ≫
+    (H.toFunctor.postcomposeLaxMonoidal.map τ).toLaxTightTrans =
+      eqToHom ((congrArg LaxMonoidalFunctor.toLaxDoubleFunctor
+        (Functor.postcomposeLaxMonoidal_obj H.toFunctor F)).trans
+          (LaxMonoidalFunctor.toLaxDoubleFunctor_comp F H)) ≫
         LaxTightTrans.whiskerRight
           (τ.toLaxTightTrans : LaxTightTrans
             (F.toLaxDoubleFunctor : LaxDoubleFunctor
               (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) G.toLaxDoubleFunctor)
           (H.toLaxDoubleFunctor : LaxDoubleFunctor
             (MonoidalDouble.{u₂} E) (MonoidalDouble.{u₃} K)) ≫
-        eqToHom (LaxMonoidalFunctor.toLaxDoubleFunctor_comp G H).symm := by
+        eqToHom ((congrArg LaxMonoidalFunctor.toLaxDoubleFunctor
+          (Functor.postcomposeLaxMonoidal_obj H.toFunctor G)).trans
+            (LaxMonoidalFunctor.toLaxDoubleFunctor_comp G H)).symm := by
   apply LaxTightTrans.ext_toPrelax
   simp only [LaxTightTrans.comp_toPrelaxTightTrans,
     LaxTightTrans.eqToHom_toPrelaxTightTrans]
@@ -336,9 +331,7 @@ theorem toLaxTightTrans_whiskerRight {F G : LaxMonoidalFunctor C E} (τ : F ⟶ 
   · intro a b m
     rw [LaxTightTrans.whiskerRight_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerRight_appLoose]
-    apply heq_of_eq
     simp only [toLaxTightTrans_appLoose]
-    -- Both sides apply the underlying functor of H to the component at m.
-    rfl
+    exact (Functor.postcomposeLaxMonoidal_map_hom_app H.toFunctor τ m).symm
 
 end CategoryTheory.LaxMonoidalFunctor.Hom

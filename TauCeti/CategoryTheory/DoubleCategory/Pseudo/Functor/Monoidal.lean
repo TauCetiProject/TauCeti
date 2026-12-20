@@ -193,15 +193,13 @@ theorem toLaxDoubleFunctor_comp (F : LaxMonoidalFunctor C E) (G : LaxMonoidalFun
   · intro a
     apply heq_of_eq
     rw [LaxDoubleFunctor.comp_mapUnit]
-    -- The intermediate tight object is the unique object of the monoidal double.
-    erw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
-    rfl
+    rw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
+    exact Functor.LaxMonoidal.comp_ε F.toFunctor G.toFunctor
   · intro a b c m n
     apply heq_of_eq
     rw [LaxDoubleFunctor.comp_mapComp]
-    -- Identify globular composition in the target with composition in K.
-    erw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
-    rfl
+    rw [MonoidalDouble.globular_comp, PrelaxDoubleFunctor.mapGlobular_monoidalDouble]
+    exact Functor.LaxMonoidal.comp_μ F.toFunctor G.toFunctor m n
 
 end CategoryTheory.LaxMonoidalFunctor
 

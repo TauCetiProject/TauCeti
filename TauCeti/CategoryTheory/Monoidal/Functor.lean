@@ -565,11 +565,11 @@ def Functor.precomposeLaxMonoidal (F : C ⥤ D) [F.LaxMonoidal] :
   obj G := .of (F ⋙ G.toFunctor)
   map α := ⟨Functor.whiskerLeft F α.hom, NatTrans.IsMonoidal.whiskerLeft α.hom⟩
 
-/-- Precomposition leaves the underlying functor equal to the ordinary composite. -/
+/-- Precomposition has the bundled composite as its object. -/
 @[simp]
-theorem Functor.precomposeLaxMonoidal_obj_toFunctor (F : C ⥤ D) [F.LaxMonoidal]
+theorem Functor.precomposeLaxMonoidal_obj (F : C ⥤ D) [F.LaxMonoidal]
     (G : LaxMonoidalFunctor D E) :
-    ((F.precomposeLaxMonoidal).obj G).toFunctor = F ⋙ G.toFunctor :=
+    (F.precomposeLaxMonoidal).obj G = LaxMonoidalFunctor.of (F ⋙ G.toFunctor) :=
   (rfl)
 
 open MonoidalCategory Functor.LaxMonoidal in
@@ -596,6 +596,28 @@ The two transformations are typed through propositionally identified functor obj
 theorem Functor.precomposeLaxMonoidal_map_hom_app (F : C ⥤ D) [F.LaxMonoidal]
     {G G' : LaxMonoidalFunctor D E} (α : G ⟶ G') (X : C) :
     HEq (((F.precomposeLaxMonoidal).map α).hom.app X) (α.hom.app (F.obj X)) :=
+  (HEq.rfl)
+
+/-- Postcomposition by a lax monoidal functor, on bundled lax monoidal functors and
+monoidal natural transformations. -/
+def Functor.postcomposeLaxMonoidal (G : D ⥤ E) [G.LaxMonoidal] :
+    LaxMonoidalFunctor C D ⥤ LaxMonoidalFunctor C E where
+  obj F := .of (F.toFunctor ⋙ G)
+  map α := ⟨Functor.whiskerRight α.hom G, NatTrans.IsMonoidal.whiskerRight α.hom⟩
+
+/-- Postcomposition has the bundled composite as its object. -/
+@[simp]
+theorem Functor.postcomposeLaxMonoidal_obj (G : D ⥤ E) [G.LaxMonoidal]
+    (F : LaxMonoidalFunctor C D) :
+    (G.postcomposeLaxMonoidal).obj F = LaxMonoidalFunctor.of (F.toFunctor ⋙ G) :=
+  (rfl)
+
+/-- Postcomposition acts on a monoidal natural transformation by ordinary right whiskering.
+The two components are typed through propositionally identified functor objects. -/
+@[simp]
+theorem Functor.postcomposeLaxMonoidal_map_hom_app (G : D ⥤ E) [G.LaxMonoidal]
+    {F F' : LaxMonoidalFunctor C D} (α : F ⟶ F') (X : C) :
+    HEq (((G.postcomposeLaxMonoidal).map α).hom.app X) (G.map (α.hom.app X)) :=
   (HEq.rfl)
 
 /-- A monoidal equivalence identifies a lax monoidal functor with its round-trip

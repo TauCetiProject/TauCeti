@@ -245,7 +245,8 @@ noncomputable abbrev scalarExtensionMonoidalFunctor :
 /-- On underlying modules, scalar extension is the tensor product with the value algebra. -/
 theorem scalarExtensionMonoidalFunctor_obj (V : FGPointRepresentationCat.{u, v, u} R H) :
     (scalarExtensionMonoidalFunctor R H A).toFunctor.obj V = SemimoduleCat.of A (A ⊗[R] V) := by
-  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj_toFunctor,
+  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj,
+    LaxMonoidalFunctor.of_toFunctor,
     Functor.comp_obj,
     FGComoduleCat.scalarExtensionMonoidalFunctor_toFunctor,
     FGComoduleCat.scalarExtensionFunctor_obj]
@@ -258,7 +259,8 @@ theorem scalarExtensionMonoidalFunctor_obj (V : FGPointRepresentationCat.{u, v, 
 theorem scalarExtensionMonoidalFunctor_toFunctor :
     (scalarExtensionMonoidalFunctor R H A).toFunctor =
       toComodule R H ⋙ FGComoduleCat.scalarExtensionFunctor R H A := by
-  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj_toFunctor,
+  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj,
+    LaxMonoidalFunctor.of_toFunctor,
     FGComoduleCat.scalarExtensionMonoidalFunctor_toFunctor]
 
 /-- Scalar extension acts on representation morphisms by base change of the underlying
@@ -271,7 +273,8 @@ theorem scalarExtensionMonoidalFunctor_map
           eqToHom (scalarExtensionMonoidalFunctor_obj R H A W).symm := by
   apply (conj_eqToHom_iff_heq _ _ (scalarExtensionMonoidalFunctor_obj R H A V)
     (scalarExtensionMonoidalFunctor_obj R H A W)).2
-  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj_toFunctor,
+  rw [scalarExtensionMonoidalFunctor, Functor.precomposeLaxMonoidal_obj,
+    LaxMonoidalFunctor.of_toFunctor,
     FGComoduleCat.scalarExtensionMonoidalFunctor_toFunctor, Functor.comp_map,
     FGComoduleCat.scalarExtensionFunctor_map]
   simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
