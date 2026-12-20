@@ -44,6 +44,9 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
+* `TauCeti.WeilData.pairWeilRep_dataHeisenbergRep`,
+  `TauCeti.WeilData.pairWeilRep_dataHeisenbergRep_adelicUncurry`: `ω_{a,b}(g, h)` moves the
+  Heisenberg operator of `y` to that of `h y g⁻¹`.
 * `TauCeti.WeilData.pairCharacter_mul`, `TauCeti.WeilData.pairWeilRep_mul_mul`,
   `TauCeti.WeilData.pairWeilRep_twist`: the character of the pair is multiplicative in `(a, b)`,
   so `ω_{a μ, b μ′}` is `ω_{a,b}` twisted by the character of `(μ, μ′)`:
@@ -53,7 +56,8 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 
 Ported from `New.pairChar` and `New.pairWeil` in `src/Lib/Weil/DualPair/Defs.lean`, and from
 `New.pairChar_apply`, `New.pairWeil_apply`, `New.continuous_pairWeil` and `New.dataInner_pairWeil`
-in `src/Lib/Weil/DualPair/WeilAction.lean`, of the community Riemann Hypothesis repository
+in `src/Lib/Weil/DualPair/WeilAction.lean`, and from `New.Seesaw.pairWeil_homHeisenbergOp` in
+`src/Lib/Weil/Periods/ConstantTerm.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). `pairWeilRep_twist` is adapted from
 `New.pairWeil_twist` in
@@ -67,6 +71,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField NumberField.IsCMField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
@@ -167,6 +172,31 @@ theorem innerSL_pairWeilRep (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
   simp only [pairWeilRep_apply, map_smulₛₗ, _root_.smul_apply, W.innerSL_dataWeilRep,
     smul_smul, RingHom.id_apply, RCLike.mul_conj, norm_pairCharacter, RCLike.ofReal_one,
     one_pow, one_smul]
+
+/-- **`ω_{a,b}` normalises the Heisenberg operators**: `ω_{a,b}(p) ϱ(y) f = ϱ(p y) ω_{a,b}(p) f`,
+where `p = (g, h)` acts on `Hom` by `y ↦ h y g⁻¹`. -/
+theorem pairWeilRep_dataHeisenbergRep (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (y : (n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ p (W.dataHeisenbergRep (pairSigns s' s) y f) =
+      W.dataHeisenbergRep (pairSigns s' s) (adelicUnitaryGroup.onHom E s s' p • y)
+        (W.pairWeilRep s s' a b h₄ h₇ p f) := by
+  rw [pairWeilRep_apply, pairWeilRep_apply, dataWeilRep_dataHeisenbergRep, map_smul]
+
+/-- **`ω_{a,b}` normalises the Heisenberg operators**, on the adelic vector of an adelic `n′ × n`
+matrix `X`: `ω_{a,b}(g, h) ϱ(X) f = ϱ(h X g⁻¹) ω_{a,b}(g, h) f`, componentwise. -/
+theorem pairWeilRep_dataHeisenbergRep_adelicUncurry
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (X : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ p
+        (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n X) f) =
+      W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+          (((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * X.1 *
+              (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1⁻¹ : GL n _) : Matrix n n _),
+            ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * X.2 *
+              (((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2⁻¹ : GL n _) : Matrix n n _)))
+        (W.pairWeilRep s s' a b h₄ h₇ p f) := by
+  rw [pairWeilRep_dataHeisenbergRep, adelicUnitaryGroup.onHom_smul_adelicUncurry]
 
 end WeilData
 
