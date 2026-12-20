@@ -12,6 +12,7 @@ public import Mathlib.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
@@ -24,9 +25,9 @@ support is pairing `ν` with the function `t ↦ ∫ ρ (x - t) • g x dx`
 (`TauCeti.integral_integral_sub_smul_swap`), once the support of `ρ` is small enough for the
 thickening of the support of `g` to stay in `Ω`. Convolution with any nonnegative kernels `ρ i`
 of integral `1` whose supports shrink to `0` converges uniformly on uniformly continuous functions
-(`TauCeti.tendstoUniformly_convolution`). So for continuous such kernels these functions converge
-to `g` uniformly, and the mollified measures converge to `ν` against every such `g` with support in
-`Ω` (`TauCeti.tendsto_integral_integral_sub_smul`): they converge vaguely.
+(`MeasureTheory.tendstoUniformly_convolution`). So for continuous such kernels these functions
+converge to `g` uniformly, and the mollified measures converge to `ν` against every such `g` with
+support in `Ω` (`TauCeti.tendsto_integral_integral_sub_smul`): they converge vaguely.
 
 No symmetry of the kernels is needed, and they need not be normalized bumps. Arguments that
 compare mollifications of a subharmonic function with its sphere means use radial kernels, and the
@@ -58,24 +59,6 @@ private theorem sub_smul_eq_zero_of_notMem_cthickening {ρ : G → ℝ} {δ : �
     rw [dist_comm, dist_eq_norm, ← mem_closedBall_zero_iff]
     exact ball_subset_closedBall (hρs hρ)
   · simp [image_eq_zero_of_notMem_tsupport hx]
-
-omit [NormedSpace ℝ G] [FiniteDimensional ℝ G] [μ.IsAddHaarMeasure] in
-/-- **Mollifiers approximate uniformly continuous functions uniformly.** If the kernels `ρ i` are
-eventually nonnegative with integral `1` and their supports shrink to `0`, then `ρ i ⋆ g → g`
-uniformly for every uniformly continuous `g`. The kernels need not be continuous, symmetric or
-normalized bumps. -/
-theorem tendstoUniformly_convolution [SecondCountableTopology G] [μ.IsAddLeftInvariant]
-    [SFinite μ] {ι : Type*} {l : Filter ι} {ρ : ι → G → ℝ} (hρ0 : ∀ᶠ i in l, ∀ x, 0 ≤ ρ i x)
-    (hρ1 : ∀ᶠ i in l, ∫ x, ρ i x ∂μ = 1) (hρs : Tendsto (fun i ↦ support (ρ i)) l (𝓝 0).smallSets)
-    (hg : UniformContinuous g) :
-    TendstoUniformly (fun i ↦ ρ i ⋆[lsmul ℝ ℝ, μ] g) g l := by
-  refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-  obtain ⟨r, hr, hgr⟩ := Metric.uniformContinuous_iff.1 hg (ε / 2) (half_pos hε)
-  filter_upwards [hρ0, hρ1, tendsto_smallSets_iff.1 hρs _ (ball_mem_nhds 0 hr)]
-    with i h0 h1 hsupp x
-  rw [dist_comm]
-  exact (dist_convolution_le (half_pos hε).le hsupp h0 h1 hg.continuous.aestronglyMeasurable
-    fun y hy ↦ (hgr (mem_ball.1 hy)).le).trans_lt (half_lt_self hε)
 
 /-- **Mollifying a measure is dual to mollifying a test function.** Let `ν` be a measure on an
 open set `Ω`, finite on compact sets, `g` a continuous function with compact support whose closed
