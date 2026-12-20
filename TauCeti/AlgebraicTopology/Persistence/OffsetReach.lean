@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.AlgebraicTopology.Persistence.Sublevel
 public import TauCeti.Topology.MetricSpace.Reach
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
@@ -14,8 +13,8 @@ import TauCeti.Topology.Homotopy.DeformationRetract
 /-!
 # Offsets below the reach
 
-Let `K` be a subset of a proper real normed space, such as `ℝⁿ`. Below the reach of `K` every point
-`x` has a unique nearest point `π x` in `K`, and `π` is continuous there
+Let `K` be a subset of a proper real seminormed space, such as `ℝⁿ`. Below the reach of `K` every
+point `x` has a unique nearest point `π x` in `K`, and `π` is continuous there
 (`TauCeti.continuousOn_of_mem_nearestPoints`). Moving `x` along the segment towards `π x` decreases
 its distance to `K` (`TauCeti.infDist_add_smul_sub_le_of_mem_nearestPoints`), so for
 `0 ≤ a ≤ b` with `b` below the reach, the straight-line homotopy from the identity to `π` deforms
@@ -28,8 +27,6 @@ Data Analysis*, AMS Mathematical Surveys and Monographs 209, 2015, Chapter 4, p.
 
 ## Main results
 
-* `TauCeti.infDist_add_smul_sub_le_of_mem_nearestPoints`: the distance to `K` decreases linearly
-  along the segment from `x` to a nearest point.
 * `TauCeti.isIso_offsetModule_map_of_lt_reach`: for `0 ≤ a ≤ b` with `b` below the reach of `K`,
   the offset inclusion `K^a → K^b` induces isomorphisms in homology.
 -/
@@ -42,26 +39,14 @@ open CategoryTheory Metric Set
 
 namespace TauCeti
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
+variable {E : Type} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
+  (R : Type) [Ring R]
 
-/-- Moving from `x` a fraction `t ∈ [0, 1]` of the way to a nearest point `y` of `K` multiplies
-the distance to `K` by at most `1 - t`. -/
-theorem infDist_add_smul_sub_le_of_mem_nearestPoints {x y : E} (hy : y ∈ nearestPoints K x)
-    {t : ℝ} (ht : t ≤ 1) : infDist (x + t • (y - x)) K ≤ (1 - t) * infDist x K := by
-  obtain ⟨hyK, hxy⟩ := mem_nearestPoints_iff.1 hy
-  calc infDist (x + t • (y - x)) K ≤ dist (x + t • (y - x)) y := infDist_le_dist_of_mem hyK
-    _ = (1 - t) * infDist x K := by
-      rw [dist_eq_norm, show x + t • (y - x) - y = (1 - t) • (x - y) by module, norm_smul,
-        Real.norm_of_nonneg (by linarith), ← dist_eq_norm, hxy]
-
-variable (R : Type) [Ring R]
-
-/-- **Offsets below the reach** (Oudot, Chapter 4; Federer, Theorem 4.8). In a proper real normed
-space, for `0 ≤ a ≤ b` with `b` below the reach of `K`, the inclusion of offsets
-`K^a → K^b` induces isomorphisms in singular homology in every degree, with any coefficient ring:
-the straight-line homotopy to the nearest-point map deforms `K^b` into `K` within `K^b`, keeping
-`K^a` inside `K^a`. The reach is positive here, so `K` is closed and nonempty, and for `a = 0` the
-offset `K^0` is `K`. -/
+/-- **Offsets below the reach** (Oudot, Chapter 4; Federer, Theorem 4.8). In a proper real
+seminormed space, for `0 ≤ a ≤ b` with `b` below the reach of `K`, the inclusion of offsets
+`K^a → K^b` induces isomorphisms in singular homology in every degree, with any coefficient ring.
+The reach is positive here, so `K` is nonempty, and in a normed space it is closed, so that for
+`a = 0` the offset `K^0` is `K`. -/
 theorem isIso_offsetModule_map_of_lt_reach [ProperSpace E] {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b)
     (hb : ENNReal.ofReal b < reach K) (p : ℕ) :
     IsIso ((offsetModule R K p).map (homOfLE hab)) := by
