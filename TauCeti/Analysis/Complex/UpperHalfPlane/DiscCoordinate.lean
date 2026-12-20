@@ -136,7 +136,7 @@ private theorem im_discCoordinateInv (z : ℍ) (w : 𝔻) :
   ring
 
 /-- The inverse disc coordinate has positive imaginary part on the open unit disc. -/
-theorem im_discCoordinateInv_pos (z : ℍ) (w : 𝔻) :
+theorem im_discCoordinateHomeomorph_symm_pos (z : ℍ) (w : 𝔻) :
     0 < (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)).im := by
   rw [im_discCoordinateInv]
   exact div_pos (mul_pos z.im_pos (sub_pos.mpr w.normSq_lt_one))
@@ -183,7 +183,7 @@ holomorphic, by `UpperHalfPlane.mdifferentiable_discCoordinate` and
 `UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm`. -/
 def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
   toFun τ := .mk (discCoordinate z τ) (norm_discCoordinate_lt_one z τ)
-  invFun w := ⟨((z : ℂ) - conj (z : ℂ) * w) / (1 - w), im_discCoordinateInv_pos z w⟩
+  invFun w := ⟨((z : ℂ) - conj (z : ℂ) * w) / (1 - w), im_discCoordinateHomeomorph_symm_pos z w⟩
   left_inv τ := by
     have hτ := coe_sub_conj_ne_zero z τ
     have hz := coe_sub_conj_ne_zero z z

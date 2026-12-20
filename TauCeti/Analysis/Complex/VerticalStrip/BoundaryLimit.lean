@@ -42,7 +42,7 @@ namespace UpperHalfPlane
 
 /-- The principal logarithm of the inverse disc coordinate is continuous from
 inside the disc away from the two points corresponding to the strip ends. -/
-theorem continuousWithinAt_log_discCoordinateInv (z : ℍ) {w : ℂ}
+theorem continuousWithinAt_log_discCoordinateHomeomorph_symm (z : ℍ) {w : ℂ}
     (hw₁ : w ≠ 1) (hw₀ : w ≠ (z : ℂ) / conj (z : ℂ)) :
     ContinuousWithinAt (fun v : ℂ ↦ log (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)))
       (ball 0 1) w := by
@@ -56,20 +56,21 @@ theorem continuousWithinAt_log_discCoordinateInv (z : ℍ) {w : ℂ}
   apply hc.continuousWithinAt.tendsto.clog_of_im_nonneg _
     (div_ne_zero hnum (sub_ne_zero.mpr hw₁.symm))
   exact eventually_nhdsWithin_of_forall fun v hv ↦
-    (z.im_discCoordinateInv_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))).le
+    (z.im_discCoordinateHomeomorph_symm_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))).le
 
 /-- Approaching a nonexceptional point from inside the disc in the logarithmic
 coordinate approaches its boundary value from inside the open vertical strip. -/
-theorem tendsto_log_discCoordinateInv_div_pi_mul_I (z : ℍ) {w : ℂ}
+theorem tendsto_log_discCoordinateHomeomorph_symm_div_pi_mul_I (z : ℍ) {w : ℂ}
     (hw₁ : w ≠ 1) (hw₀ : w ≠ (z : ℂ) / conj (z : ℂ)) :
     Tendsto (fun v : ℂ ↦ log (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) / (π * I))
       (𝓝[ball 0 1] w)
       (𝓝[Complex.HadamardThreeLines.verticalStrip 0 1]
         (log (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) / (π * I))) := by
   refine tendsto_nhdsWithin_iff.2 ⟨
-    ((z.continuousWithinAt_log_discCoordinateInv hw₁ hw₀).div_const _).tendsto, ?_⟩
+    ((z.continuousWithinAt_log_discCoordinateHomeomorph_symm hw₁ hw₀).div_const _).tendsto, ?_⟩
   refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
-  have him := z.im_discCoordinateInv_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))
+  have him := z.im_discCoordinateHomeomorph_symm_pos
+    (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))
   have hlog := TauCeti.bijOn_log_upperHalfPlaneSet.mapsTo him
   rw [TauCeti.Complex.HadamardThreeLines.mem_verticalStrip_iff]
   have hre (a : ℂ) : (a / ((π : ℂ) * I)).re = a.im / π := by
@@ -80,7 +81,7 @@ theorem tendsto_log_discCoordinateInv_div_pi_mul_I (z : ℍ) {w : ℂ}
 /-- A continuous function on the closed strip has continuous pullback from
 inside the disc at every point other than the two strip ends.
 The target may be any topological space. -/
-theorem continuousWithinAt_comp_log_discCoordinateInv_div_pi_mul_I
+theorem continuousWithinAt_comp_log_discCoordinateHomeomorph_symm_div_pi_mul_I
     (z : ℍ) {E : Type*} [TopologicalSpace E] {f : ℂ → E}
     (hf : ContinuousOn f (Complex.HadamardThreeLines.verticalClosedStrip 0 1))
     {w : ℂ}
@@ -91,7 +92,7 @@ theorem continuousWithinAt_comp_log_discCoordinateInv_div_pi_mul_I
   rcases eq_or_neBot (𝓝[ball (0 : ℂ) 1] w) with h | h
   · rw [ContinuousWithinAt, h]
     exact tendsto_bot
-  have ht := z.tendsto_log_discCoordinateInv_div_pi_mul_I hw₁ hw₀
+  have ht := z.tendsto_log_discCoordinateHomeomorph_symm_div_pi_mul_I hw₁ hw₀
   have hmem : log (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) / (π * I) ∈
       closure (Complex.HadamardThreeLines.verticalStrip 0 1) :=
     mem_closure_of_tendsto (ht.mono_right nhdsWithin_le_nhds)
