@@ -7,25 +7,27 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Defs
+import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Chains of levels along the ends of the capping family
 
-The unit property of the pair-of-pants product is proved with the capping family: plumbing the
-negative PSS plane with Hamiltonian `H_1` into the input end at `1` of the pair of pants
+The unit property of the pair-of-pants product is proved with the capping families: plumbing the
+negative PSS plane with Hamiltonian `H_p` into an input end `p ∈ {0, 1}` of the pair of pants
 `S = ℂ ∖ {0, 1}` with Hamiltonians `H_0`, `H_1`, `H_∞`, along a neck of length `L`, gives the datum
-`K_L = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_1) H 1 L` on the capped plane
-`S₀ = ℂ ∖ {0}`, a cylinder with the input end at `0` and the output end at `∞`. Beyond the height
-`2` of each of these two ends, `K_L` is the cylindrical datum `H_q(t) dt` for every neck length
-`L ≥ 0` (`TauCeti.Floer.plumbedPerturbation_eq_smul_endAngularForm_of_ne`): the neck lies in the
-end at `1`. When solutions of the family lose energy along one of these ends, Floer cylinders of
-`H_0` or of `H_∞` break off there; the first of them is found in
+`K_L = TauCeti.Floer.plumbedPerturbation (Pi.single ∞ H_p) H p L` on the capped cylinder
+`S₀ = ℂ ∖ {c_p'}`, where `p'` is the other input; for `p = 1` it is the capped plane `ℂ ∖ {0}`.
+Its two free ends are the ends `q ≠ p` of the pair of pants. Beyond the height `2` of each of them,
+`K_L` is the cylindrical datum `H_q(t) dt` for every neck length `L ≥ 0`
+(`TauCeti.Floer.plumbedPerturbation_eq_smul_endAngularForm_of_ne`): the neck lies in the end at
+`p`. When solutions of the family lose energy along a free end, Floer cylinders of `H_q` break off
+there; for `p = 1` the first of them is found in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Breaking`. This file finds the
-whole chain of them, at both ends at once, with no bound on the neck lengths.
+whole chain of them, at both free ends at once, with no bound on the neck lengths.
 
 * `exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping`: along a subsequence, the
-  readings of the solutions in the positive end chart `φ'_q` of an end `q ≠ 1`
+  readings of the solutions in the positive end chart `φ'_q` of a free end `q ≠ p`
   (`TauCeti.Floer.positiveEndChart`) converge to a chain of Floer cylinders of the end Hamiltonian
   `H'_q(t) = ±H_q(±t)` (`TauCeti.Floer.positiveEndHamiltonian`), with sphere bubbles allowed:
   heights at which the energy concentrates, escaping along the end and drifting apart, with no
@@ -33,21 +35,20 @@ whole chain of them, at both ends at once, with no bound on the neck lengths.
   one-periodic orbits, the last of which is the common end orbit of the solutions; and the chain
   starts at the end orbit of any limit of the solutions far out along the end.
 * `exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping`: one subsequence
-  carries the chains along both ends, the input end at `0` and the output end at `∞`, and so does
-  every further subsequence, so that the chains survive the further extractions of Gromov–Floer
-  compactness.
+  carries the chains along both free ends, and so does every further subsequence, so that the
+  chains survive the further extractions of Gromov–Floer compactness.
 
-Only the ends of the solutions enter, and the part `S = ℂ ∖ {0, 1}` of the capped plane contains
-them, so the chain along one end is the chain of levels along an end of the pair of pants
+Only the ends of the solutions enter, and the part `S = ℂ ∖ {0, 1}` of the capped cylinder contains
+them, so the chain along a free end is the chain of levels along an end of the pair of pants
 (`exists_pos_forall_exists_strictMono_levels_positiveEndChart`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), applied to the restrictions of the solutions to `S`. The
 end structures of the capping family are given in the end chart `φ_q`, so in the positive end
 chart they are read with the time `±t` of the end. A chain along one end persists along every
-further subsequence, with its heights read along it, so the two ends are extracted one after the
-other. The constants of each chain depend only on the data of its end, not on the neck lengths,
-the solutions or the height beyond which the structures are cylindrical. The bubbles at the
-bubbling points of the levels, the limit of the solutions on the capped plane and the long-neck
-end `L → ∞` are not treated here.
+further subsequence, with its heights read along it, so the two free ends are extracted in turn
+(`TauCeti.extraction_forall_mem_finset`). The constants of each chain depend only on the data of
+its end, not on the neck lengths, the solutions or the height beyond which the structures are
+cylindrical. The bubbles at the bubbling points of the levels, the limit of the solutions on the
+capped cylinder and the long-neck end `L → ∞` are not treated here.
 
 ## References
 
@@ -74,11 +75,12 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
-/-- **Solutions of the capping family converge to a chain of levels along an end.** Let `ω` be a
+/-- **Solutions of a capping family converge to a chain of levels along a free end.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `Hb` be period-one Hamiltonians, and let
-`K_L` be the datum obtained by plumbing the negative plane with Hamiltonian `Hb 1` into the input
-end at `1` of the pair of pants with Hamiltonians `Hb`, along a neck of length `L`, on the capped
-plane `S₀ = ℂ ∖ {0}`. Let `q ≠ 1` be one of its two ends, with `Hb q` of class `C⁴` and every
+`K_L` be the datum obtained by plumbing the negative plane with Hamiltonian `Hb p` into an input
+end `p ≠ ∞` of the pair of pants with Hamiltonians `Hb`, along a neck of length `L`, on the capped
+cylinder `S₀`, the points `z` with `z = c_p` or `z ∉ {0, 1}`. Let `q ≠ p` be one of its two free
+ends, with `Hb q` of class `C⁴` and every
 one-periodic orbit of the end Hamiltonian `H'_q(t) = ±Hb q (±t)` of the positive end chart `φ'_q`
 nondegenerate, and let `J_q(t)` be end structures on the tangent spaces of `M`, of period one,
 tamed by `ω` and `C³` in the charts of `M`. Let `e : M → F` be an injective `C¹` map with
@@ -116,7 +118,8 @@ for the complement of the translates `Z i + (0, n)`:
 With no heights, `γ 0 = x₁`. A level may be stationary, the energy concentrating at its height
 having gone into bubbles at the points of `Z i`. -/
 theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
-    (hω : ω.IsNondegenerate) {q : Puncture} (hq : q ≠ one) (hH : Periodic (Hb q) 1)
+    (hω : ω.IsNondegenerate) {p q : Puncture} (hp : p ≠ inf) (hq : q ≠ p)
+    (hH : Periodic (Hb q) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb q)))
     {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJq : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
@@ -130,20 +133,25 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
       ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
       (∀ k, 0 ≤ L k) →
       (∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq t x) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 0}) →
-      (∀ k z, equivRealProdCLM.symm z ≠ 0 →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
+        {z | equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) →
+      (∀ k z, equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv
-            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 0}, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
-          (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
+      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1},
+        ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
+            (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
       ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x₁ 0)))) →
@@ -197,15 +205,16 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping
         (contDiff_const.mul contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
       (fun t x ↦ hJqt _ x) (periodic_comp_endSign_mul hJqp) he he_inj hde hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ L u J E₀ hL hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
-  -- The pair of pants `S` lies in the capped plane `S₀`, so the restrictions of the solutions to
-  -- `S` are solutions there, with energy at most `E₀`.
-  have hS : thricePuncturedSphereReal ⊆ {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0} :=
-    fun z hz ↦ (mem_thricePuncturedSphereReal_iff.1 hz).1
-  -- Beyond the height `max T₀ 2` of the end `q ≠ 1`, the capping datum is `Hb q (t) dt` and the
+  -- The pair of pants `S` lies in the capped cylinder `S₀`, so the restrictions of the solutions
+  -- to `S` are solutions there, with energy at most `E₀`.
+  have hS : thricePuncturedSphereReal ⊆ {z : ℝ × ℝ | equivRealProdCLM.symm z = p.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1} :=
+    fun z hz ↦ Or.inr (mem_thricePuncturedSphereReal_iff.1 hz)
+  -- Beyond the height `max T₀ 2` of the end `q ≠ p`, the capping datum is `Hb q (t) dt` and the
   -- structures are `J_q(±t)` in the positive end chart.
   have h := hlevels (T₀ := max T₀ 2)
-    (K := fun k ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k))
-    (fun k w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne (by decide) (hL k) hq
+    (K := fun k ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k))
+    (fun k w x hw ↦ plumbedPerturbation_eq_smul_endAngularForm_of_ne hp (hL k) hq
       ((le_max_right T₀ 2).trans hw) x)
     (fun k s t x hs ↦ by
       rw [positiveEndChart_mk]
@@ -276,37 +285,37 @@ private theorem IsEndChain.comp {Jq : ℝ → (x : M) → AlmostComplexStructure
   obtain ⟨hZ, hcard, hvC1, hvper, hconv, hrest⟩ := hlev i
   exact ⟨hZ, hcard, hvC1, hvper, hconv.comp_tendsto hψ.tendsto_atTop, hrest⟩
 
-/-- **Solutions of the capping family converge to chains of levels along both ends at once.** Let
-`ω` be a nondegenerate two-form on a closed manifold `M`, let `Hb` be period-one Hamiltonians, and
-let `K_L` be the datum obtained by plumbing the negative plane with Hamiltonian `Hb 1` into the
-input end at `1` of the pair of pants with Hamiltonians `Hb`, along a neck of length `L`, on the
-capped plane `S₀ = ℂ ∖ {0}`. Suppose that at each of its two ends `q ≠ 1`, the input end at `0` and
-the output end at `∞`, the Hamiltonian `Hb q` is `C⁴`, every one-periodic orbit of the end
+/-- **Solutions of a capping family converge to chains of levels along both free ends at once.**
+Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `Hb` be period-one Hamiltonians,
+and let `K_L` be the datum obtained by plumbing the negative plane with Hamiltonian `Hb p` into an
+input end `p ≠ ∞` of the pair of pants with Hamiltonians `Hb`, along a neck of length `L`, on the
+capped cylinder `S₀`, the points `z` with `z = c_p` or `z ∉ {0, 1}`. Suppose that at each of its
+two free ends `q ≠ p` the Hamiltonian `Hb q` is `C⁴`, every one-periodic orbit of the end
 Hamiltonian `H'_q` of the positive end chart is nondegenerate, and the end structures `J_q(t)` on
 the tangent spaces of `M` are of period one, tamed by `ω` and `C³` in the charts of `M`. Let
 `e : M → F` be an injective `C¹` map with injective differential into a finite-dimensional normed
 space. Then there are constants `δ q > 0`, `ℓ q > 0` and `κ q > 0`, depending only on the data of
-the end `q`, with the following property.
+the end `q` (and equal to `1` at `p`), with the following property.
 
 Let `uₖ` be smooth maps on `S₀` solving the Floer equation of `K_{Lₖ}` there for structures `Jₖ`,
-with `Lₖ ≥ 0`, where beyond the height `T₀` of each end `q ≠ 1` the structures `Jₖ` are the end
+with `Lₖ ≥ 0`, where beyond the height `T₀` of each free end `q ≠ p` the structures `Jₖ` are the end
 structures `J_q(t)` in the end chart `φ_q`, with energy over `S₀` at most `E₀ ≥ 0`, and let every
 `e(uₖ(φ'_q(s, 0)))` converge to `e(x₁ q (0))` as `s → ∞`, for a one-periodic orbit `x₁ q` of
-`H'_q`, at each end `q ≠ 1`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every
+`H'_q`, at each free end `q ≠ p`. Then there is a subsequence `φ` such that along `φ ∘ ψ`, for every
 further subsequence `ψ`, the readings of the solutions in the positive end chart of each end
-`q ≠ 1` converge to a chain of levels along that end, ending at `x₁ q`, with the constants `δ q`,
+`q ≠ p` converge to a chain of levels along that end, ending at `x₁ q`, with the constants `δ q`,
 `ℓ q`, `κ q` and every property listed in
 `exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping`. -/
 theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping
-    (hω : ω.IsNondegenerate) (hH : ∀ q, q ≠ one → Periodic (Hb q) 1)
-    (hHs : ∀ q, q ≠ one → ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb q)))
+    (hω : ω.IsNondegenerate) {p : Puncture} (hp : p ≠ inf) (hH : ∀ q, q ≠ p → Periodic (Hb q) 1)
+    (hHs : ∀ q, q ≠ p → ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb q)))
     {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ q, q ≠ one → ∀ α,
+    (hJq : ∀ q, q ≠ p → ∀ α,
       ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q)) (univ ×ˢ (extChartAt I α).target))
-    (hJqt : ∀ q, q ≠ one → ∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x))
-    (hJqp : ∀ q, q ≠ one → Periodic (Jq q) 1)
+    (hJqt : ∀ q, q ≠ p → ∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x))
+    (hJqp : ∀ q, q ≠ p → Periodic (Jq q) 1)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
-    (hnd : ∀ q, q ≠ one → ∀ x ∈ periodicSolutions
+    (hnd : ∀ q, q ≠ p → ∀ x ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1,
       IsNondegenerateFixedPt I (timeDependentFlowOf
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 0 1) (x 0)) :
@@ -314,26 +323,31 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_cappi
       ∀ ⦃T₀ : ℝ⦄ ⦃L : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄
       ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄ ⦃E₀ : ℝ⦄,
       (∀ k, 0 ≤ L k) →
-      (∀ q, q ≠ one → ∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq q t x) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 0}) →
-      (∀ k z, equivRealProdCLM.symm z ≠ 0 →
+      (∀ q, q ≠ p → ∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq q t x) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)
+        {z | equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1}) →
+      (∀ k z, equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1 →
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv
-            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
               (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 0}, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
-          (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
-      ∀ ⦃x₁ : Puncture → ℝ → M⦄, (∀ q, q ≠ one → x₁ q ∈ periodicSolutions
+      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z = p.endCenter ∨
+          equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1},
+        ENNReal.ofReal (ω.floerEnergyDensity
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb p)) Hb p (L k)
+            (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
+      ∀ ⦃x₁ : Puncture → ℝ → M⦄, (∀ q, q ≠ p → x₁ q ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1) →
-      (∀ q, q ≠ one → ∀ k,
+      (∀ q, q ≠ p → ∀ k,
         Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x₁ q 0)))) →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∀ q, q ≠ one →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∀ q, q ≠ p →
         ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
         (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
         (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
@@ -375,33 +389,29 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_cappi
               (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian Hb q t)) 1 →
             Tendsto (fun s ↦ e (v (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) →
             γ 0 = x := by
-  -- The chains along the input end at `0` and along the output end at `∞`.
-  have h0 : zero ≠ one := by decide
-  have hinf : inf ≠ one := by decide
-  obtain ⟨δ₀, hδ₀, ℓ₀, hℓ₀, κ₀, hκ₀, hlev₀⟩ :=
-    exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping hω h0 (hH zero h0)
-      (hHs zero h0) (hJq zero h0) (hJqt zero h0) (hJqp zero h0) he he_inj hde (hnd zero h0)
-  obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, hlev₁⟩ :=
-    exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping hω hinf (hH inf hinf)
-      (hHs inf hinf) (hJq inf hinf) (hJqt inf hinf) (hJqp inf hinf) he he_inj hde (hnd inf hinf)
-  refine ⟨Puncture.rec δ₀ 1 δ₁, Puncture.rec ℓ₀ 1 ℓ₁, Puncture.rec κ₀ 1 κ₁,
-    fun q ↦ by cases q <;> simp [hδ₀, hδ₁], fun q ↦ by cases q <;> simp [hℓ₀, hℓ₁],
-    fun q ↦ by cases q <;> simp [hκ₀, hκ₁],
+  -- The constants of the chain along each free end `q ≠ p`; the end `p` gets the constants `1`.
+  choose! δ hδ ℓ hℓ κ hκ hlev using fun q (hq : q ≠ p) ↦
+    exists_pos_forall_exists_strictMono_levels_positiveEndChart_capping hω hp hq (hH q hq)
+      (hHs q hq) (hJq q hq) (hJqt q hq) (hJqp q hq) he he_inj hde (hnd q hq)
+  have hpos {a : Puncture → ℝ} (ha : ∀ q, q ≠ p → 0 < a q) (q : Puncture) :
+      0 < if q = p then 1 else a q := by
+    split_ifs with hq
+    exacts [one_pos, ha q hq]
+  refine ⟨fun q ↦ if q = p then 1 else δ q, fun q ↦ if q = p then 1 else ℓ q,
+    fun q ↦ if q = p then 1 else κ q, hpos hδ, hpos hℓ, hpos hκ,
     fun T₀ L u J E₀ hL hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
-  -- First the chain along the end at `0`, along `φ₀`.
-  obtain ⟨φ₀, hφ₀, hc₀⟩ := hlev₀ hL (hJe zero h0) hu hfl hE0 hE (hx₁ zero h0) (hux₁ zero h0)
-  -- Then the chain along the end at `∞` of the solutions along `φ₀`, along a further `φ₁`.
-  obtain ⟨φ₁, hφ₁, hc₁⟩ := hlev₁ (L := fun n ↦ L (φ₀ n)) (u := fun n ↦ u (φ₀ n))
-    (J := fun n ↦ J (φ₀ n)) (fun n ↦ hL _) (fun n ↦ hJe inf hinf (φ₀ n)) (fun n ↦ hu _)
-    (fun n ↦ hfl _) hE0 (fun n ↦ hE _) (hx₁ inf hinf) (fun n ↦ hux₁ inf hinf _)
-  -- Both conclusions are the chain property `IsEndChain`, unfolded; the chain along `0` persists
-  -- along `φ₀ ∘ φ₁`, and both persist along every further subsequence.
-  have hc₀' : IsEndChain ω Hb (Jq zero) e zero δ₀ ℓ₀ κ₀ T₀ E₀ u (x₁ zero) φ₀ := hc₀
-  have hc₁' : IsEndChain ω Hb (Jq inf) e inf δ₁ ℓ₁ κ₁ T₀ E₀ (fun n ↦ u (φ₀ n)) (x₁ inf) φ₁ := hc₁
-  refine ⟨φ₀ ∘ φ₁, hφ₀.comp hφ₁, fun ψ hψ q hq ↦ ?_⟩
-  cases q
-  · exact (hc₀'.comp hφ₁).comp hψ
-  · exact absurd rfl hq
-  · exact hc₁'.comp hψ
+  -- Along every subsequence `ψ`, the chain along each free end appears along a further
+  -- subsequence, and it persists along every further subsequence, so one extraction serves both
+  -- free ends.
+  obtain ⟨φ, hφ, hc⟩ := extraction_forall_mem_finset (s := Finset.univ.filter (· ≠ p))
+    (P := fun q φ ↦ IsEndChain ω Hb (Jq q) e q (δ q) (ℓ q) (κ q) T₀ E₀ u (x₁ q) φ)
+    (fun q hq ψ _ ↦ by
+      obtain ⟨-, hq⟩ := Finset.mem_filter.1 hq
+      exact hlev q hq (fun n ↦ hL (ψ n)) (fun n ↦ hJe q hq (ψ n)) (fun n ↦ hu (ψ n))
+        (fun n ↦ hfl (ψ n)) hE0 (fun n ↦ hE (ψ n)) (hx₁ q hq) fun n ↦ hux₁ q hq (ψ n))
+    fun q _ ψ ψ' hψ' h ↦ h.comp hψ'
+  refine ⟨φ, hφ, fun ψ hψ q hq ↦ ?_⟩
+  simp only [hq, ↓reduceIte]
+  exact (hc q (Finset.mem_filter.2 ⟨Finset.mem_univ q, hq⟩)).comp hψ
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

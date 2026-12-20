@@ -254,8 +254,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
     (endChart_add_one q _) fun t x ↦ hJe L₁ hL₁ q (max T₀ 0) t x (le_max_left _ _)
   -- The chains of levels along the two ends.
   obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
-    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping
-      (fun q _ ↦ hHb q) (fun q _ ↦ hHbs q) (fun q _ ↦ (hJq q).1) (fun q _ ↦ (hJq q).2.1)
+    hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping (p := one)
+      (by decide) (fun q _ ↦ hHb q) (fun q _ ↦ hHbs q) (fun q _ ↦ (hJq q).1) (fun q _ ↦ (hJq q).2.1)
       (fun q _ ↦ (hJq q).2.2) he he_inj hde hnd'
   refine ⟨δ, hδ, δ', ℓ, κ, fun q ↦ ⟨hδ' q, hℓ q, hκ q⟩, fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
   -- The asymptotic orbits in the end coordinates of `0`, in which the capped action is measured.
@@ -272,9 +272,16 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   have hux₁ q (hq : q ≠ one) k : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
       (𝓝 (e (x q (q.endSign * 0)))) := by
     simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
+  -- The capped cylinder of the plumbing at `1` is `S₀`.
+  have hS₀' : {z : ℝ × ℝ | equivRealProdCLM.symm z = one.endCenter ∨
+      equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1} ⊆
+      {z | equivRealProdCLM.symm z ≠ 0} :=
+    fun z hz ↦ hz.elim (fun h ↦ ne_of_eq_of_ne (h.trans endCenter_one) one_ne_zero) And.left
   obtain ⟨φ, hφ, hch⟩ := hlev (J := fun k ↦ J (L k)) (x₁ := fun q t ↦ x q (q.endSign * t))
-    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q) hu hfl
-    hE0 hEl (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
+    (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q)
+    (fun k ↦ (hu k).mono hS₀') (fun k z hz ↦ hfl k z (hS₀' hz)) hE0
+    (fun k ↦ (lintegral_mono_set hS₀').trans (hEl k))
+    (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
       (by simpa only [endSign_mul_endSign_mul] using hx q hq)) hux₁
   -- Along `φ`, a further subsequence `ψ` converges on `S₀` off the bubbling points.
   obtain ⟨ψ, hψ, L₀, hL₀, hLψ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
