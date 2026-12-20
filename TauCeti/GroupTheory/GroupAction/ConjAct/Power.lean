@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Algebra.Group.Conj
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
-import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # The power map and the conjugation action
@@ -20,7 +20,6 @@ conjugacy classes.
 ## Main declarations
 
 * `ConjAct.powHom`: the power map as an equivariant map.
-* `ConjAct.orbitsEquivConjClasses`: the orbits of the conjugation action are the conjugacy classes.
 * `ConjAct.fixedOrbitsEquivConjClasses`: the orbits that the power map fixes are the conjugacy
   classes `C` with `C ^ n = C`.
 -/
@@ -38,19 +37,6 @@ def powHom : G →[ConjAct G] G where
 
 @[simp]
 theorem powHom_apply (x : G) : powHom G n x = x ^ n :=
-  (rfl)
-
-/-- The orbits of the conjugation action of `G` on itself are the conjugacy classes. -/
-def orbitsEquivConjClasses : MulAction.orbitRel.Quotient (ConjAct G) G ≃ ConjClasses G :=
-  Quotient.congrRight fun a b ↦ by
-    rw [orbitRel_conjAct, ← ConjClasses.mk_eq_mk_iff_isConj]
-    -- a conjugacy class is by definition a class of the setoid `IsConj.setoid G`
-    exact Quotient.eq
-
-@[simp]
-theorem orbitsEquivConjClasses_mk (x : G) :
-    orbitsEquivConjClasses G (Quotient.mk (MulAction.orbitRel (ConjAct G) G) x) =
-      ConjClasses.mk x :=
   (rfl)
 
 /-- The orbits of the conjugation action that the `n`-th power map fixes are the conjugacy classes

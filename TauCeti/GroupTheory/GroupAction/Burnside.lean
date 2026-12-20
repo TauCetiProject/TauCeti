@@ -245,6 +245,7 @@ namespace MulAction
 
 /-- The bijection of Burnside's lemma sends a pair of an element `g` and a point `x` that `g` fixes
 to a pair whose first component is the orbit of `x`. -/
+@[simp]
 theorem sigmaFixedByEquivOrbitsProdGroup_fst {G X : Type*} [Group G] [MulAction G X]
     (z : Σ g : G, fixedBy X g) :
     (sigmaFixedByEquivOrbitsProdGroup G X z).1 = Quotient.mk (orbitRel G X) z.2.val :=

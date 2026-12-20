@@ -34,6 +34,9 @@ orbits of its conjugate `g H g⁻¹`. If the action is faithful, a point stabili
 by conjugation on every transitive normal subgroup. The stabilizer of `g • a` in a normal
 subgroup is the conjugate by `g` of the stabilizer of `a`.
 
+The orbits of the conjugation action of a group on itself are the conjugacy classes
+(`ConjAct.orbitsEquivConjClasses`).
+
 Monoid homomorphisms into a group carry the conjugation action in their codomain.
 Precomposition induces pullback on the quotient by this action, with identity and composition
 laws. Postcomposition by a target homomorphism is likewise functorial on the quotient, and a
@@ -122,6 +125,26 @@ theorem ConjAct.mk_eq_mk_iff_isConj {G : Type*} [Group G] {x y : G} :
     (Quotient.mk'' x : MulAction.orbitRel.Quotient (ConjAct G) G) = Quotient.mk'' y ↔
       IsConj x y :=
   Quotient.eq''.trans (by rw [ConjAct.orbitRel_conjAct])
+
+/-- The orbits of the conjugation action of `G` on itself are the conjugacy classes. -/
+def ConjAct.orbitsEquivConjClasses (G : Type*) [Group G] :
+    MulAction.orbitRel.Quotient (ConjAct G) G ≃ ConjClasses G :=
+  Quotient.congrRight fun a b ↦ by
+    rw [orbitRel_conjAct, ← ConjClasses.mk_eq_mk_iff_isConj]
+    -- a conjugacy class is by definition a class of the setoid `IsConj.setoid G`
+    exact Quotient.eq
+
+@[simp]
+theorem ConjAct.orbitsEquivConjClasses_mk {G : Type*} [Group G] (x : G) :
+    ConjAct.orbitsEquivConjClasses G (Quotient.mk (MulAction.orbitRel (ConjAct G) G) x) =
+      ConjClasses.mk x :=
+  (rfl)
+
+@[simp]
+theorem ConjAct.orbitsEquivConjClasses_symm_mk {G : Type*} [Group G] (x : G) :
+    (ConjAct.orbitsEquivConjClasses G).symm (ConjClasses.mk x) =
+      Quotient.mk (MulAction.orbitRel (ConjAct G) G) x :=
+  (rfl)
 
 namespace MonoidHom
 

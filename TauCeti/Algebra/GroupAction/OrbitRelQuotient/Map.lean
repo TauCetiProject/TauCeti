@@ -179,6 +179,16 @@ theorem coe_orbitsMovedInOrbitEquiv_mk (p : X →[G] X) (x : p.movedInOrbit) :
       MulAction.orbitRel.Quotient G X) = Quotient.mk (MulAction.orbitRel G X) x :=
   (rfl)
 
+@[simp]
+theorem orbitsMovedInOrbitEquiv_symm_mk (p : X →[G] X) (x : X)
+    (hx : p.orbitRelQuotientMap (Quotient.mk (MulAction.orbitRel G X) x) =
+      Quotient.mk (MulAction.orbitRel G X) x) :
+    p.orbitsMovedInOrbitEquiv.symm ⟨Quotient.mk (MulAction.orbitRel G X) x, hx⟩ =
+      Quotient.mk (MulAction.orbitRel G p.movedInOrbit)
+        ⟨x, mem_movedInOrbit_iff.mpr ((p.orbitRelQuotientMap_mk_eq_iff x).mp hx)⟩ :=
+  (Equiv.symm_apply_eq _).mpr <| Subtype.ext <| Eq.symm <| coe_orbitsMovedInOrbitEquiv_mk p
+    ⟨x, mem_movedInOrbit_iff.mpr ((p.orbitRelQuotientMap_mk_eq_iff x).mp hx)⟩
+
 end SelfMap
 
 end MulActionHom
