@@ -167,14 +167,4 @@ theorem fourier_sign_mul_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
   push_cast
   ring
 
-/-- The inverse transform formula from B. Braams, `lean-DLMF`,
-`DLMFMathlib/Analysis/Fourier/Sign.lean`, follows by reflecting the frequency. -/
-theorem fourierInv_sign_mul_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
-    𝓕⁻ (fun x : ℝ ↦ (Real.sign x : ℂ) * (Real.exp (-(a * |x|)) : ℂ)) ξ =
-      2 * Complex.I * (2 * π * ξ : ℝ) / ((a : ℂ) ^ 2 + ((2 * π * ξ : ℝ) : ℂ) ^ 2) := by
-  simp_rw [← Complex.ofReal_mul, Real.fourierInv_eq_fourier_neg,
-    fourier_sign_mul_exp_neg_mul_abs ha]
-  push_cast
-  ring
-
 end TauCeti

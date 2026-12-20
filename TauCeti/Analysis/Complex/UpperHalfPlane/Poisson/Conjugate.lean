@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.LpSpace
 
@@ -43,6 +45,8 @@ Fourier inversion on `L²`.
 
 * L. Grafakos, *Classical Fourier Analysis*, 3rd ed., Springer GTM 249, 2014, (5.1.16)–(5.1.17),
   pp. 317–318, and Exercise 5.1.8, p. 331.
+* The inverse transform formula follows B. Braams, `lean-DLMF`,
+  `DLMFMathlib/Analysis/Fourier/Sign.lean`.
 * The definition and Cauchy kernel splitting follow B. Braams, `lean-SFIT`,
   `SFIT/Hilbert/Basic/Kernels.lean` and `SFIT/Hilbert/Poisson.lean` (`cauchyIntegral_eq`).
 -/
@@ -96,13 +100,13 @@ theorem measurable_conjugatePoissonKernel (y : ℝ) : Measurable (conjugatePoiss
 theorem inv_ofReal_sub_eq_conjugatePoissonKernel (x y t : ℝ) :
     ((t : ℂ) - (x + y * I))⁻¹ = π * (-(conjugatePoissonKernel y (x - t) : ℂ) +
       I * (upperHalfPlanePoissonKernel (x + y * I) t : ℂ)) := by
-  rw [conjugatePoissonKernel_def, upperHalfPlanePoissonKernel_eq]
-  have hn : normSq ((t : ℂ) - (x + y * I)) = (x - t) ^ 2 + y ^ 2 := by
-    rw [normSq_apply]; simp; ring
-  apply Complex.ext <;>
-    simp only [inv_re, inv_im, hn, mul_re, mul_im, add_re, add_im, sub_re, sub_im, neg_re,
-      neg_im, ofReal_re, ofReal_im, I_re, I_im, div_eq_mul_inv, mul_inv_rev] <;>
-    field_simp <;> ring
+  rw [sub_add_eq_sub_sub, ← ofReal_sub, inv_ofReal_sub_ofReal_mul_I,
+    conjugatePoissonKernel_def, upperHalfPlanePoissonKernel_eq, normSq_ofReal_sub]
+  simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+    zero_add, add_re, mul_re, sub_self]
+  push_cast
+  rw [← neg_sub (t : ℂ) x, neg_sq]
+  field_simp
 
 /-- **The imaginary part of the Cauchy integral**: for a real function `f ∈ Lᵖ`, `1 ≤ p`, the
 imaginary part of the normalized Schwarz integral `(π i)⁻¹ ∫ f (t) / (t - z) dt` at
@@ -151,23 +155,18 @@ theorem fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel {y : ℝ} (h
     𝓕⁻ (fun ξ : ℝ ↦ -I * Real.sign ξ * cexp (-(2 * π * y * |ξ|))) x =
       conjugatePoissonKernel y x := by
   have ha : 0 < 2 * π * y := by positivity
-  have h := fourierInv_sign_mul_exp_neg_mul_abs ha x
-  rw [Real.fourierInv_eq'] at h ⊢
+  rw [Real.fourierInv_eq']
+  have hphase (ξ : ℝ) : ((2 * π * inner ℝ ξ x : ℝ) : ℂ) = ((2 * π * x : ℝ) : ℂ) * ξ := by
+    rw [Real.inner_apply, ← ofReal_mul, mul_comm ξ x, ← mul_assoc]
   have he (ξ : ℝ) : cexp (-(2 * π * y * |ξ|)) = (Real.exp (-(2 * π * y * |ξ|)) : ℂ) := by
     simp [ofReal_exp]
-  simp_rw [smul_eq_mul] at h
-  simp_rw [he, mul_assoc (-I), smul_eq_mul, mul_left_comm _ (-I)]
-  rw [integral_const_mul, h, conjugatePoissonKernel_def]
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  have hden : (x : ℂ) ^ 2 + (y : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast (show 0 < x ^ 2 + y ^ 2 by positivity).ne'
-  have h4 : ((2 * π * y : ℝ) : ℂ) ^ 2 + ((2 * π * x : ℝ) : ℂ) ^ 2 =
-      4 * π ^ 2 * ((x : ℂ) ^ 2 + (y : ℂ) ^ 2) := by
-    push_cast; ring
-  rw [h4]
-  push_cast
+  simp_rw [he, mul_assoc (-I), ← ofReal_mul, hphase, smul_eq_mul, mul_left_comm _ (-I)]
+  rw [integral_const_mul, integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha,
+    conjugatePoissonKernel_def, ← mul_assoc, mul_comm (-I), mul_assoc, neg_mul, I_mul_I,
+    neg_neg, mul_one]
+  congr 1
   field_simp
-  linear_combination (-(4 : ℂ) * x) * I_sq
+  ring
 
 /-- **The Fourier transform of the conjugate Poisson kernel**: for `y > 0`, `Q_y ∈ L²` and its
 `L²` Fourier transform is `-i sign ξ e^{-2π y |ξ|}` almost everywhere. -/
