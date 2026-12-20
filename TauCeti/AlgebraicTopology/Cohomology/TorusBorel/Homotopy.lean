@@ -17,9 +17,9 @@ finite Borel construction of a space `M` with a continuous action of `T`
 (`TauCeti.ComplexProjectiveSpace.TorusBorel`). Equivariant homotopy equivalences and equivariant
 deformation retractions of `M` induce homotopy equivalences of the finite Borel constructions
 (`TauCeti.AssociatedBundle.totalSpaceHomotopyEquiv`,
-`TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfRetraction`), so the cohomology of each finite
-Borel construction `ETₙ ×_T M`, in every degree, only depends on the equivariant homotopy type of
-`M` (`ContinuousMap.HomotopyEquiv.isIso_singularCohomologyMap`).
+`TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfDeformationRetraction`), so the cohomology of
+each finite Borel construction `ETₙ ×_T M`, in every degree, only depends on the equivariant
+homotopy type of `M` (`ContinuousMap.HomotopyEquiv.isIso_singularCohomologyMap`).
 
 This file records the case of a retraction onto a subspace with trivial action. Let `i : A → M` be
 the inclusion of an invariant subspace on which `T` acts trivially, as on the fixed locus `M^T`,
@@ -77,13 +77,15 @@ theorem isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_s
   -- The Borel map is the composite of a homeomorphism and a homotopy equivalence.
   let e :=
     ((prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hA').symm.toHomotopyEquiv).trans
-      (totalSpaceHomotopyEquivOfRetraction (MapFiber (torusModelProj ι n)) i r hi hr hri H hH)
+      (totalSpaceHomotopyEquivOfDeformationRetraction (MapFiber (torusModelProj ι n)) i r hi hr hri
+        H hH)
   have he : e.toFun = ⟨totalSpaceMap i ∘
       (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hA').symm,
       (continuous_totalSpaceMap i hi).comp (Homeomorph.continuous _)⟩ :=
     ContinuousMap.ext fun x ↦ by
       rw [HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
-        totalSpaceHomotopyEquivOfRetraction_apply, ContinuousMap.coe_mk, Function.comp_apply]
+        totalSpaceHomotopyEquivOfDeformationRetraction_apply, ContinuousMap.coe_mk,
+        Function.comp_apply]
   rw [← he]
   exact e.isIso_singularCohomologyMap (ModuleCat.of R R) k A m
 

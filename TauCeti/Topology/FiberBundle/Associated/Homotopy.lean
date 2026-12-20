@@ -32,7 +32,7 @@ equivariant homotopy equivalences.
   onto an invariant subspace, a retraction `r : F → A` of the inclusion `i : A → F` with `i ∘ r`
   equivariantly homotopic to the identity, induces the homotopy equivalence
   `ContinuousMap.HomotopyEquiv.ofDeformationRetraction` of associated bundles
-  (`TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfRetraction`).
+  (`TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfDeformationRetraction`).
 
 For the finite Borel constructions `ETₙ ×_T M` of a torus space this says that the cohomology of
 each finite Borel construction is an invariant of equivariant homotopy type. In particular, for an
@@ -184,8 +184,8 @@ Let `i : F → F'` and `r : F' → F` be continuous equivariant maps with `r ∘
 inclusion of an invariant subspace and a retraction onto it, and let `i ∘ r` be joined to the
 identity of `F'` by a homotopy through equivariant maps. Then the map `P ×_G F → P ×_G F'` induced
 by `i` is a homotopy equivalence, with homotopy inverse induced by `r`. -/
-def totalSpaceHomotopyEquivOfRetraction (i : F →[G] F') (r : F' →[G] F) (hi : Continuous i)
-    (hr : Continuous r) (hri : ∀ v, r (i v) = v)
+def totalSpaceHomotopyEquivOfDeformationRetraction (i : F →[G] F') (r : F' →[G] F)
+    (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
     (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id F'))
     (hH : ∀ (s : unitInterval) (a : G) (v : F'), H (s, a • v) = a • H (s, v)) :
     TotalSpace F (AssociatedBundle G P F) ≃ₕ TotalSpace F' (AssociatedBundle G P F') :=
@@ -196,36 +196,38 @@ def totalSpaceHomotopyEquivOfRetraction (i : F →[G] F') (r : F' →[G] F) (hi 
         show r.comp i = MulActionHom.id G from MulActionHom.ext hri, totalSpaceMap_id])
     ⟨compTotalSpaceMapHomotopy r i hr hi H hH⟩
 
-/-- The forward continuous map of `TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfRetraction`
-is the map induced by the inclusion `i`. -/
-theorem totalSpaceHomotopyEquivOfRetraction_toFun (i : F →[G] F') (r : F' →[G] F)
+/-- The forward continuous map of
+`TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfDeformationRetraction` is the map induced by the
+inclusion `i`. -/
+theorem totalSpaceHomotopyEquivOfDeformationRetraction_toFun (i : F →[G] F') (r : F' →[G] F)
     (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
     (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id F'))
     (hH : ∀ (s : unitInterval) (a : G) (v : F'), H (s, a • v) = a • H (s, v)) :
-    (totalSpaceHomotopyEquivOfRetraction P i r hi hr hri H hH).toFun =
+    (totalSpaceHomotopyEquivOfDeformationRetraction P i r hi hr hri H hH).toFun =
       ⟨totalSpaceMap i, continuous_totalSpaceMap i hi⟩ :=
   HomotopyEquiv.ofDeformationRetraction_toFun ..
 
-/-- The forward map of `TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfRetraction` is induced
-by the inclusion `i`. -/
+/-- The forward map of `TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfDeformationRetraction` is
+induced by the inclusion `i`. -/
 @[simp]
-theorem totalSpaceHomotopyEquivOfRetraction_apply (i : F →[G] F') (r : F' →[G] F)
+theorem totalSpaceHomotopyEquivOfDeformationRetraction_apply (i : F →[G] F') (r : F' →[G] F)
     (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
     (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id F'))
     (hH : ∀ (s : unitInterval) (a : G) (v : F'), H (s, a • v) = a • H (s, v))
     (x : TotalSpace F (AssociatedBundle G P F)) :
-    totalSpaceHomotopyEquivOfRetraction P i r hi hr hri H hH x = totalSpaceMap i x :=
+    totalSpaceHomotopyEquivOfDeformationRetraction P i r hi hr hri H hH x = totalSpaceMap i x :=
   HomotopyEquiv.ofDeformationRetraction_apply ..
 
-/-- The inverse of `TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfRetraction` is induced by
-the retraction `r`. -/
+/-- The inverse of `TauCeti.AssociatedBundle.totalSpaceHomotopyEquivOfDeformationRetraction` is
+induced by the retraction `r`. -/
 @[simp]
-theorem totalSpaceHomotopyEquivOfRetraction_symm_apply (i : F →[G] F') (r : F' →[G] F)
+theorem totalSpaceHomotopyEquivOfDeformationRetraction_symm_apply (i : F →[G] F') (r : F' →[G] F)
     (hi : Continuous i) (hr : Continuous r) (hri : ∀ v, r (i v) = v)
     (H : Homotopy ⟨i ∘ r, hi.comp hr⟩ (ContinuousMap.id F'))
     (hH : ∀ (s : unitInterval) (a : G) (v : F'), H (s, a • v) = a • H (s, v))
     (x : TotalSpace F' (AssociatedBundle G P F')) :
-    (totalSpaceHomotopyEquivOfRetraction P i r hi hr hri H hH).symm x = totalSpaceMap r x :=
+    (totalSpaceHomotopyEquivOfDeformationRetraction P i r hi hr hri H hH).symm x =
+      totalSpaceMap r x :=
   HomotopyEquiv.ofDeformationRetraction_symm_apply ..
 
 end TauCeti.AssociatedBundle
