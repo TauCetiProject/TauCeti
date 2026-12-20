@@ -371,15 +371,15 @@ recursive path order of a well-founded precedence. The set of rules may be infin
 theorem wellFounded_rewrites_of_rpoLT {R : L.Term α → L.Term α → Prop}
     (hprec : WellFounded prec) (hR : ∀ l r, R l r → RpoLT prec r l) :
     WellFounded (flip (Rewrites R)) :=
-  Subrelation.wf (fun h => h.rel isMonotoneTermRel_rpoLT isStableTermRel_rpoLT hR)
-    (wellFounded_rpoLT hprec)
+  wellFounded_rewrites_of_wellFounded (wellFounded_rpoLT hprec)
+    isMonotoneTermRel_rpoLT isStableTermRel_rpoLT hR
 
 /-- A set of rules terminates if the right side of each rule lies below its left side in the
 lexicographic path order of a well-founded precedence. The set of rules may be infinite. -/
 theorem wellFounded_rewrites_of_lpoLT {R : L.Term α → L.Term α → Prop}
     (hprec : WellFounded prec) (hR : ∀ l r, R l r → LpoLT prec r l) :
     WellFounded (flip (Rewrites R)) :=
-  Subrelation.wf (fun h => h.rel isMonotoneTermRel_lpoLT isStableTermRel_lpoLT hR)
-    (wellFounded_lpoLT hprec)
+  wellFounded_rewrites_of_wellFounded (wellFounded_lpoLT hprec)
+    isMonotoneTermRel_lpoLT isStableTermRel_lpoLT hR
 
 end TauCeti
