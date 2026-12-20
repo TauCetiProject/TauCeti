@@ -34,7 +34,6 @@ constant tuples in the cyclic resolution of the fixed locus with the space of cr
 ## Main results
 
 * `TauCeti.CrossedCocycle.apply_pow_eq_twistedNorm`: the values on the powers of an element.
-* `TauCeti.CrossedCocycle.coe_cyclicEquiv_smul`: the gauge action is the twisted conjugation.
 * `TauCeti.CrossedCocycle.mem_orbit_one_iff_of_forall_mem_zpowers`: the crossed cocycles that are
   gauge equivalent to the unit crossed cocycle.
 
@@ -99,11 +98,12 @@ theorem cyclicEquiv_symm_apply_pow
     (cyclicEquiv α hg).symm h (g ^ k) = (α g : H →* H).twistedNorm k h := by
   rw [apply_pow_eq_twistedNorm, ← coe_cyclicEquiv hg, Equiv.apply_symm_apply]
 
-/-- The gauge action on crossed cocycles is the twisted conjugation on the elements of twisted norm
-`1`. -/
-theorem coe_cyclicEquiv_smul (y : H) (c : CrossedCocycle α) :
-    (cyclicEquiv α hg (y • c) : H) = y * cyclicEquiv α hg c * (α g y)⁻¹ := by
-  simp
+/-- The value at the generator of the crossed cocycle attached to an element of twisted norm `1`. -/
+@[simp]
+theorem cyclicEquiv_symm_apply_gen
+    (h : {h : H // (α g : H →* H).twistedNorm (orderOf g) h = 1}) :
+    (cyclicEquiv α hg).symm h g = h := by
+  rw [← coe_cyclicEquiv hg, Equiv.apply_symm_apply]
 
 include hg in
 /-- An element of twisted norm `1` is a twisted coboundary if and only if its crossed cocycle is
