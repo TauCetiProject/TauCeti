@@ -53,8 +53,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
-* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: if every translate `g • C` meets `B` in at
-  least `k` points, then `k · |X| ≤ |B| · |C|`.
+* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: if every translate `g • C` meets
+  `B` in at least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
