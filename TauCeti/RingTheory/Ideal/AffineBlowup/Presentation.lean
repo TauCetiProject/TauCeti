@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.MvPolynomial.Quotient.LinearRelations
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # The affine blowup algebra of a regular sequence
@@ -26,6 +27,9 @@ The regular-pair results in `TauCeti/RingTheory/Ideal/AffineBlowup/RegularPair.l
   from `R[X₀, …, X_{m-1}]` to `R[1/a]` is `(a Xᵢ - gᵢ)`.
 * `TauCeti.mvPolynomialQuotEquivAffineBlowup`:
   `R[X₀, …, X_{m-1}] ⧸ (a Xᵢ - gᵢ) ≃ₐ[R] R[I/a]`.
+* `TauCeti.affineBlowupQuotEquivMvPolynomial`:
+  `R[I/a] ⧸ (a) ≃ₐ[R] (R ⧸ I)[X₀, …, X_{m-1}]`, with `comap_span_algebraMap_affineBlowup` and
+  `isPrime_span_algebraMap_affineBlowup`.
 
 ## References
 
@@ -134,5 +138,96 @@ theorem mvPolynomialQuotEquivAffineBlowup_symm_divBy
       Ideal.Quotient.mk _ (X i) :=
   (AlgEquiv.symm_apply_eq _).mpr
     (mvPolynomialQuotEquivAffineBlowup_X S hag i).symm
+
+private lemma linearRelations_le_map_C (a : R) (g : Fin m → R) :
+    span (Set.range fun i : Fin m ↦ C a * X i - C (g i)) ≤
+      (ofList (a :: List.ofFn g)).map C := by
+  refine span_le.mpr ?_
+  rintro _ ⟨i, rfl⟩
+  refine sub_mem (mul_mem_right _ _ (mem_map_of_mem C ?_)) (mem_map_of_mem C ?_)
+  · exact subset_span (by simp)
+  · exact subset_span (by simp)
+
+/-- **The exceptional fibre of the chart of a regular sequence.** For a weakly regular sequence
+`a, g₀, …, g_{m-1}` generating `I` and a localization `S` of `R` away from `a`, the quotient of the
+affine blowup algebra `R[I/a]` by `a` is the polynomial ring `(R ⧸ I)[X₀, …, X_{m-1}]`, sending
+`gᵢ/a` to `Xᵢ`. -/
+noncomputable def affineBlowupQuotEquivMvPolynomial
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) :
+    ((ofList (a :: List.ofFn g)).affineBlowup a S ⧸
+        span {algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S) a}) ≃ₐ[R]
+      MvPolynomial (Fin m) (R ⧸ ofList (a :: List.ofFn g)) :=
+  let I := ofList (a :: List.ofFn g)
+  let J : Ideal (MvPolynomial (Fin m) R) :=
+    span (Set.range fun i : Fin m ↦ C a * X i - C (g i))
+  let e := mvPolynomialQuotEquivAffineBlowup S hag
+  have hmap : (I.map C).map (Ideal.Quotient.mk J) = span {Ideal.Quotient.mk J (C a)} := by
+    refine le_antisymm ?_ (span_le.mpr (Set.singleton_subset_iff.mpr
+      (mem_map_of_mem _ (mem_map_of_mem C (subset_span (by simp))))))
+    rw [Ideal.map_map, map_le_iff_le_comap]
+    refine span_le.mpr fun x hx ↦ ?_
+    simp only [List.mem_cons, List.mem_ofFn] at hx
+    rcases hx with rfl | ⟨i, rfl⟩
+    · exact subset_span rfl
+    · have hzero : Ideal.Quotient.mk J (C a * X i - C (g i)) = 0 :=
+        Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span ⟨i, rfl⟩)
+      have heq : Ideal.Quotient.mk J (C (g i)) = Ideal.Quotient.mk J (C a) *
+          Ideal.Quotient.mk J (X i) := by
+        rw [map_sub, map_mul, sub_eq_zero] at hzero
+        exact hzero.symm
+      exact Ideal.mem_comap.mpr (by
+        rw [RingHom.comp_apply, heq]
+        exact mul_mem_right _ _ (subset_span rfl))
+  (Ideal.quotientEquivAlg _ _ e.symm (by
+      simp only [map_span, Set.image_singleton, RingHom.coe_coe, e.symm.commutes]
+      rfl)).trans <|
+    (Ideal.quotientEquivAlgOfEq R hmap.symm).trans <|
+      (DoubleQuot.quotQuotEquivQuotOfLEₐ R (linearRelations_le_map_C a g)).trans
+        (MvPolynomial.quotientEquivQuotientMvPolynomial I).symm
+
+/-- The exceptional fibre equivalence sends the class of `gᵢ/a` to `Xᵢ`. -/
+@[simp]
+theorem affineBlowupQuotEquivMvPolynomial_mk_divBy
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) (i : Fin m) :
+    affineBlowupQuotEquivMvPolynomial S hag
+        (Ideal.Quotient.mk _ ⟨divBy (g i) a, divBy_mem_affineBlowup (subset_span (by simp))⟩) =
+      X i := by
+  simp only [affineBlowupQuotEquivMvPolynomial, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
+    mvPolynomialQuotEquivAffineBlowup_symm_divBy, Ideal.quotientEquivAlgOfEq_mk,
+    DoubleQuot.coe_quotQuotEquivQuotOfLEₐ]
+  refine (congrArg (MvPolynomial.quotientEquivQuotientMvPolynomial _).symm
+    (DoubleQuot.quotQuotEquivQuotOfLE_quotQuotMk (X i) _)).trans ?_
+  rw [MvPolynomial.quotientEquivQuotientMvPolynomial_symm_mk, map_X]
+
+/-- The exceptional fibre equivalence sends the class of a scalar `r` to the constant polynomial
+`C (mk I r)`. -/
+theorem affineBlowupQuotEquivMvPolynomial_mk_algebraMap
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) (r : R) :
+    affineBlowupQuotEquivMvPolynomial S hag
+        (Ideal.Quotient.mk _ (algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S) r)) =
+      C (Ideal.Quotient.mk (ofList (a :: List.ofFn g)) r) := by
+  simp only [Ideal.Quotient.mk_algebraMap, AlgEquiv.commutes, MvPolynomial.algebraMap_apply,
+    Ideal.Quotient.algebraMap_eq]
+
+/-- The contraction of the exceptional ideal `(a)` in the affine blowup algebra `R[I/a]` back to
+`R` is the centre ideal `I`. -/
+theorem comap_span_algebraMap_affineBlowup
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) :
+    (span {algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S) a}).comap
+        (algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S)) =
+      ofList (a :: List.ofFn g) := by
+  ext r
+  rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem,
+    ← map_eq_zero_iff (affineBlowupQuotEquivMvPolynomial S hag)
+      (affineBlowupQuotEquivMvPolynomial S hag).injective,
+    affineBlowupQuotEquivMvPolynomial_mk_algebraMap, C_eq_zero, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- If the centre ideal `I` generated by a weakly regular sequence `a, g₀, …, g_{m-1}` is prime,
+then the exceptional ideal `(a)` in the affine blowup algebra `R[I/a]` is prime. -/
+theorem isPrime_span_algebraMap_affineBlowup
+    (hag : IsWeaklyRegular R (a :: List.ofFn g)) [(ofList (a :: List.ofFn g)).IsPrime] :
+    (span {algebraMap R ((ofList (a :: List.ofFn g)).affineBlowup a S) a}).IsPrime := by
+  rw [← Ideal.Quotient.isDomain_iff_prime]
+  exact (affineBlowupQuotEquivMvPolynomial S hag).toRingEquiv.isDomain_iff.mpr inferInstance
 
 end TauCeti
