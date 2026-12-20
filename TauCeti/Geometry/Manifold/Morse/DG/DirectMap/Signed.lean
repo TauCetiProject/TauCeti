@@ -27,7 +27,10 @@ fundamental classes. This file derives it from orientations, over any commutativ
 continuation chain systems along the identity of `M` whose `0`-chains count every rigid
 continuation configuration with the sign of its end for `𝔬₀` and `𝔬₁`
 (`TauCeti.IsAdaptedPseudoGradient.pairSign`). Over `ℤ`, when every continuation space has
-dimension at most one, such systems are provided by
+dimension at most one, the levels of `X₀` are dense below and those of `X₁` dense above every
+critical value, and the twisting chain systems of `X₀` and `X₁` have as `0`-chains the signed
+counts of rigid trajectories (`TauCeti.IsAdaptedPseudoGradient.trajectorySign`), such systems
+between them are provided by
 `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`, in the
 namespace `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -52,9 +55,10 @@ namespace `TauCeti.IsAdaptedPseudoGradient`.
   (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_pairSign`). This holds for every
   continuation chain system with this sign condition, whereas the version for chains of
   fundamental classes (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`) needs `1` to be the
-  only unit. For a single function, such systems exist over `ℤ` when every continuation space
-  has dimension at most one, by
-  `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`.
+  only unit. For a single function, such systems from a twisting chain system to itself exist
+  over `ℤ` under the hypotheses recalled above for
+  `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`, when the
+  `0`-chains of that twisting chain system are the signed counts of rigid trajectories for `𝔬₀`.
 
 ## Main results
 
@@ -372,7 +376,9 @@ configuration the sign of its end for one orientation `𝔬`, at both ends. Then
 the identity of `M` and the identity of `Y`, for any homotopy `H` from `θ` to itself and any marked
 homotopy `Tm`, with the coefficient morphism `𝓕 → id^* 𝓕` of `TauCeti.DGLocalSystem.pullbackId`,
 is the identity of the DG Morse homology `H_n(M; 𝓕)`. Such `T` exist over `ℤ` when every
-continuation space has dimension at most one, by
+continuation space has dimension at most one, the levels are dense below and above every critical
+value, and the `0`-chains of `S` are the signed counts of rigid trajectories
+(`TauCeti.IsAdaptedPseudoGradient.trajectorySign`), by
 `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`. -/
 theorem homologyMap_dgMorseComplexDirectMap_id_of_pairSign
     (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = 0 →
