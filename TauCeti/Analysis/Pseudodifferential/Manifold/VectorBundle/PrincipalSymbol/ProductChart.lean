@@ -49,9 +49,13 @@ If the chart terms `Op_{eᵢ}(aᵢ)` of `P` have principal symbols `gᵢ(x) σ(P
 when `P` is cut into chart terms by a partition of unity, then summing these formulas over the
 chart terms and over cutoffs `θⱼ` on `N` with values in `[0, 1]` writes the principal symbol of the
 classical approximation of `P ⊗ 1` as a nonnegative scalar multiple `c₁(p, ζ)` of
-`σ(P)(x, ξ) ⊗ 1`, and likewise for `1 ⊗ Q`. This is the form in which cut-off product blocks are
-positive relative to the uncut block
-(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`).
+`σ(P)(x, ξ) ⊗ 1`, and likewise for `1 ⊗ Q`. This is the form used to compare cut-off product
+blocks with the uncut block: at a covector where the factor symbol of one side is injective with
+injective adjoint, the cut-off block is positive relative to the uncut block provided the scalar
+on that side is positive there and the other scalar is nonnegative
+(`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left` and
+`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`). Since `χ`
+vanishes near the axis, nonnegativity of the scalars alone does not give positivity.
 
 ## Main results
 
