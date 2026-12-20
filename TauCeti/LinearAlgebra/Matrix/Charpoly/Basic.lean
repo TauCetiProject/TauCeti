@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -145,5 +146,43 @@ theorem isUnit_iff_not_X_dvd_charpoly {K n : Type*} [Field K] [Fintype n] [Decid
   rw [isUnit_iff_isUnit_det, det_eq_sign_charpoly_coeff]
   rw [X_dvd_iff] at h
   exact (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) h).isUnit
+
+end Matrix
+
+/-- Conjugating a matrix conjugates its characteristic matrix by the same constant matrices. -/
+theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    (G : (Matrix n n R)ˣ) (M : Matrix n n R) :
+    ((G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R)).charmatrix =
+      (G : Matrix n n R).map C * M.charmatrix * (↑G⁻¹ : Matrix n n R).map C := by
+  have h : (G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R) * G = G * M := by
+    rw [mul_assoc, Units.inv_mul, mul_one]
+  rw [← charmatrix_mul_map_C_of_mul_eq_mul h, mul_assoc _ ((G : Matrix n n R).map C),
+    Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv, mul_one]
+
+namespace Matrix
+
+section
+
+variable {K n : Type*} [CommRing K] [DecidableEq n]
+
+/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
+theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
+    (B : Matrix n n K) :
+    (charmatrix (c • B) * M).map (eval 0) * B =
+      c • (B * (M * charmatrix B).map (eval 0)) := by
+  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
+    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
+  simp [Matrix.mul_assoc]
+
+/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
+theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
+    {B : Matrix n n K} (hB : IsUnit B) :
+    (charmatrix (c • B) * M).map (eval 0) =
+      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
+  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
+  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
+    Matrix.mul_one, smul_mul_assoc] using h
+
+end
 
 end Matrix

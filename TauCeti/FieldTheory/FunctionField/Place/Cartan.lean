@@ -33,7 +33,8 @@ theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
   let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
   obtain ⟨u, hu⟩ :=
     Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
-      (ϖ := ϖ) (π := Units.mk0 t ht.ne_zero) (P.irreducible_of_isUniformizer ht) rfl g
+      (ϖ := ϖ) (π := Units.mk0 t ht.ne_zero) (P.irreducible_of_isUniformizer ht)
+      (by rw [ValuationSubring.algebraMap_apply, Units.val_mk0]) g
   have hu_ne : ((u : P.integers) : F) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
   have hu0 : P.ord ((u : P.integers) : F) = 0 :=
     (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit

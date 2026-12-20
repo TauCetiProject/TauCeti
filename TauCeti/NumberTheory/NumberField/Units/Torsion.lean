@@ -19,7 +19,9 @@ The torsion subgroup of the units of a number field `K` is cyclic, so `K` contai
 root of unity of order `torsionOrder K`. That root generates a cyclotomic subfield of degree
 `φ(torsionOrder K)`, which bounds the totient of the torsion order by the degree of `K`. By
 Dirichlet's unit theorem, every unit is a root of unity if and only if the unit rank is zero. These
-are the inputs to the count of roots of unity in a quadratic field.
+are the inputs to the count of roots of unity in a quadratic field. Since the order of every root
+of unity divides the torsion order, for `1 < p` there is a largest `d` such that `K` contains a
+primitive `p ^ d`-th root of unity.
 
 The torsion of semireal fields, which needs neither finite degree nor Dirichlet's unit theorem,
 is in `TauCeti.NumberTheory.NumberField.Units.Basic`.
@@ -43,6 +45,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
+* `TauCeti.NumberField.Units.exists_forall_exists_isPrimitiveRoot_pow_iff_le`: for `1 < p` there
+  is a largest `d` such that `K` contains a primitive `p ^ d`-th root of unity.
 * `TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero`: every unit is torsion iff the
   unit rank is zero.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
@@ -91,6 +95,29 @@ theorem totient_torsionOrder_le_finrank : (torsionOrder K).totient ≤ Module.fi
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
   simpa using hζ.lcm_totient_le_finrank hζ
     (Polynomial.cyclotomic.irreducible_rat (by simp [torsionOrder_pos]))
+
+/-- **A number field contains only finitely many `p`-power roots of unity.** For `1 < p` there is
+a largest `d` such that `K` contains a primitive `p ^ d`-th root of unity: `K` contains a
+primitive `p ^ m`-th root of unity exactly when `m ≤ d`. -/
+theorem exists_forall_exists_isPrimitiveRoot_pow_iff_le {p : ℕ} (hp : 1 < p) :
+    ∃ d, ∀ m, (∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) ↔ m ≤ d := by
+  classical
+  -- The order of a root of unity divides the torsion order, which bounds the exponent.
+  have hbound {m : ℕ} (h : ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) : m ≤ torsionOrder K := by
+    obtain ⟨ζ, hζ⟩ := h
+    have : NeZero (p ^ m) := ⟨pow_ne_zero _ (by omega)⟩
+    exact ((Nat.lt_pow_self hp).trans_le
+      (Nat.le_of_dvd (torsionOrder_pos K) (dvd_torsionOrder_of_isPrimitiveRoot hζ))).le
+  -- A power of a primitive `p ^ m`-th root of unity is a primitive `p ^ k`-th root for `k ≤ m`.
+  have hmono {k m : ℕ} (hkm : k ≤ m) (h : ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)) :
+      ∃ ζ : K, IsPrimitiveRoot ζ (p ^ k) := by
+    obtain ⟨ζ, hζ⟩ := h
+    exact ⟨ζ ^ p ^ (m - k), hζ.pow (pow_pos (by omega) _)
+      (by rw [← pow_add, Nat.sub_add_cancel hkm])⟩
+  set P : ℕ → Prop := fun m ↦ ∃ ζ : K, IsPrimitiveRoot ζ (p ^ m)
+  have hP0 : P 0 := ⟨1, by simp⟩
+  exact ⟨Nat.findGreatest P (torsionOrder K), fun m ↦ ⟨fun h ↦ Nat.le_findGreatest (hbound h) h,
+    fun h ↦ hmono h (Nat.findGreatest_spec (P := P) (Nat.zero_le _) hP0)⟩⟩
 
 /-- **Every unit is a root of unity if and only if the unit rank is zero.** By Dirichlet's unit
 theorem, `(𝓞 K)ˣ ⧸ torsion K` is a free `ℤ`-module of rank `rank K`, so it is trivial if and only

@@ -80,35 +80,33 @@ private theorem doubleCoset_diagGL_zpow_eq_of_irreducible {ϖ₁ ϖ₂ : R} {π�
   exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
     ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
 
+private theorem exists_cartanExponents (g : GL (Fin n) K) (R : Type*)
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
+    ∃ a : Fin n → ℤ, Monotone a ∧ ∀ {ϖ : R} {π : Kˣ}, Irreducible ϖ → algebraMap R K ϖ = π →
+      g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range := by
+  let h := IsDiscreteValuationRing.exists_irreducible R
+  let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
+    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
+  obtain ⟨a, ha, hmem⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀)
+    h.choose_spec (Units.val_mk0 _).symm g
+  refine ⟨a, ha, fun {ϖ π} hϖ hπ ↦ ?_⟩
+  rw [← doubleCoset_diagGL_zpow_eq_of_irreducible (π₁ := π₀) h.choose_spec hϖ
+    (Units.val_mk0 _).symm hπ]
+  exact hmem
+
 /-- The canonical monotone tuple of Cartan (Smith) exponents of `g : GL (Fin n) K` over a discrete
 valuation ring `R` with fraction field `K`. It is independent of the choice of uniformizer. -/
 noncomputable def cartanExponents (g : GL (Fin n) K) (R : Type*)
     [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
     Fin n → ℤ :=
-  let h := IsDiscreteValuationRing.exists_irreducible R
-  let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
-  (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
-    (Units.val_mk0 _).symm g).choose
-
-private theorem cartanExponents_spec (g : GL (Fin n) K) (R : Type*)
-    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
-    let h := IsDiscreteValuationRing.exists_irreducible R
-    let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
-    Monotone (g.cartanExponents R) ∧
-      g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₀ ^ g.cartanExponents R i)
-        (map (n := Fin n) (algebraMap R K)).range
-        (map (n := Fin n) (algebraMap R K)).range := by
-  intro h π₀
-  exact (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
-    (Units.val_mk0 _).symm g).choose_spec
+  (exists_cartanExponents g R).choose
 
 /-- The Cartan exponents of `g` are monotone. -/
 theorem monotone_cartanExponents (g : GL (Fin n) K) : Monotone (g.cartanExponents R) :=
-  (cartanExponents_spec g R).1
+  (exists_cartanExponents g R).choose_spec.1
 
 /-- For any uniformizer `ϖ` of `R` with image `π` in `Kˣ`, `g` lies in the `GLₙ(R)` double coset
 of `diag(π^(g.cartanExponents R))`. -/
@@ -116,11 +114,8 @@ theorem mem_doubleCoset_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
     g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i)
       (map (n := Fin n) (algebraMap R K)).range
-      (map (n := Fin n) (algebraMap R K)).range := by
-  let h := IsDiscreteValuationRing.exists_irreducible R
-  have hmem := (cartanExponents_spec g R).2
-  rw [doubleCoset_diagGL_zpow_eq_of_irreducible h.choose_spec hϖ (Units.val_mk0 _).symm hπ] at hmem
-  exact hmem
+      (map (n := Fin n) (algebraMap R K)).range :=
+  (exists_cartanExponents g R).choose_spec.2 hϖ hπ
 
 /-- Characterization of `g.cartanExponents R` via monotonicity and double-coset membership for
 any uniformizer `ϖ` of `R`. -/

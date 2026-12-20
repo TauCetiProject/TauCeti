@@ -1041,22 +1041,9 @@ contains, not just for the ideal originally specified by its pair of definition.
 theorem PairOfDefinition.isAdicComplete_span_singleton {A : Type*} [CommRing A]
     [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [CompleteSpace A] [T0Space A]
     (P : PairOfDefinition A) (ϖ : P.ringOfDefinition) (hϖ : IsPseudoUniformizer (ϖ : A)) :
-    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition := by
-  let Q := PairOfDefinition.ofIsPseudoUniformizer P.ringOfDefinition P.isOpen_ringOfDefinition
-    P.isBounded_ringOfDefinition hϖ ϖ.property
-  -- Use the public projection equality rather than unfolding the pair's hidden definition.
-  let e : Q.ringOfDefinition ≃+* P.ringOfDefinition :=
-    RingEquiv.subringCongr (PairOfDefinition.ofIsPseudoUniformizer_ringOfDefinition
-      P.ringOfDefinition P.isOpen_ringOfDefinition P.isBounded_ringOfDefinition hϖ ϖ.property)
-  have hI : Q.idealOfDefinition.map e = Ideal.span {ϖ} := by
-    ext x
-    rw [← Ideal.comap_symm, Ideal.mem_comap,
-      PairOfDefinition.mem_ofIsPseudoUniformizer_idealOfDefinition,
-      SubsemiringClass.mem_span_singleton_iff _ ϖ.property]
-    simp only [e, RingEquiv.subringCongr_symm, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply]
-  rw [← hI]
-  exact (IsAdicComplete.congr_ringEquiv Q.idealOfDefinition e).mpr
-    Q.isAdicComplete_idealOfDefinition
+    IsAdicComplete (Ideal.span {ϖ}) P.ringOfDefinition :=
+  P.ringOfDefinition.isAdicComplete_span_singleton P.isOpen_ringOfDefinition
+    P.isBounded_ringOfDefinition ϖ hϖ
 
 /-- **A topological ring with an open bounded subring and a pseudouniformiser is a Tate ring.** The
 pseudouniformiser need not lie in the subring: a high enough power of it does, and that power is

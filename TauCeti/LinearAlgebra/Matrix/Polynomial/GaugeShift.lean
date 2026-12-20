@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.RatFunc
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -136,26 +136,6 @@ theorem det_rightFactorGaugeRat_ne_zero [Fintype n] (B : Matrix n n K) :
   exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
     (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero)
 
-/-- Left multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
-theorem det_map_charmatrix_mul_ne_zero [Fintype n] (B : Matrix n n K) {M : Matrix n n K[X]}
-    (hM : M.det ≠ 0) :
-    ((charmatrix B * M).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
-  exact RatFunc.algebraMap_ne_zero (mul_ne_zero B.charpoly_monic.ne_zero hM)
-
-/-- Right multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
-theorem det_map_mul_charmatrix_ne_zero [Fintype n] (B : Matrix n n K) {M : Matrix n n K[X]}
-    (hM : M.det ≠ 0) :
-    ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
-  exact RatFunc.algebraMap_ne_zero (mul_ne_zero hM B.charpoly_monic.ne_zero)
-
-/-- The rational characteristic matrix `X I - B` is invertible over `K(X)`. -/
-theorem isUnit_charmatrix_map_ratFunc [Fintype n] (B : Matrix n n K) :
-    IsUnit ((charmatrix B).map (algebraMap K[X] (RatFunc K))) := by
-  rw [isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← Matrix.charpoly]
-  exact (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero).isUnit
-
 /-- The rational gauge `I - X⁻¹ B` is invertible over `K(X)`. -/
 theorem isUnit_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :
     IsUnit (rightFactorGaugeRat B) :=
@@ -197,29 +177,5 @@ theorem map_rescale_rightFactorGaugeRat_mul_mul_inv [Fintype n] (q : Kˣ) (M : M
     Matrix.mul_nonsing_inv _ (det_rightFactorGaugeRat_ne_zero B).isUnit, Matrix.mul_one]
 
 end Rational
-
-section
-
-variable {K n : Type*} [CommRing K] [DecidableEq n]
-
-/-- Evaluation at `z = 0` satisfies `A'(0) B = c B A(0)`. -/
-theorem eval_zero_charmatrix_smul_mul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    (B : Matrix n n K) :
-    (charmatrix (c • B) * M).map (eval 0) * B =
-      c • (B * (M * charmatrix B).map (eval 0)) := by
-  rw [← coe_evalRingHom 0, Matrix.map_mul, Matrix.map_mul, coe_evalRingHom,
-    Matrix.map_eval_charmatrix, Matrix.map_eval_charmatrix]
-  simp [Matrix.mul_assoc]
-
-/-- When `B` is invertible, evaluation at `z = 0` gives `A'(0) = c B A(0) B⁻¹`. -/
-theorem eval_zero_charmatrix_smul_mul [Fintype n] (c : K) (M : Matrix n n K[X])
-    {B : Matrix n n K} (hB : IsUnit B) :
-    (charmatrix (c • B) * M).map (eval 0) =
-      c • (B * (M * charmatrix B).map (eval 0) * B⁻¹) := by
-  have h := congrArg (· * B⁻¹) (eval_zero_charmatrix_smul_mul_mul c M B)
-  simpa only [Matrix.mul_assoc, Matrix.mul_nonsing_inv B ((isUnit_iff_isUnit_det B).mp hB),
-    Matrix.mul_one, smul_mul_assoc] using h
-
-end
 
 end Matrix

@@ -69,6 +69,10 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   a tensor product commutes with swapping the factors.
 * `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
   built from any two `ℤ`-module structures on a commutative ring `A`.
+* `LinearMap.baseChangeₛₗ`: a `σ`-semilinear map `M → M'` and a ring homomorphism `τ : A → B`
+  restricting to `σ` give the `τ`-semilinear map `A ⊗[R] M → B ⊗[S] M'`. This respects composition
+  (`LinearMap.baseChangeₛₗ_comp_baseChangeₛₗ`) and commuting squares of linear and semilinear maps
+  (`LinearMap.baseChange_comp_baseChangeₛₗ_of_comm`).
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
   `τ : A → B` restricting to `σ` give the `τ`-semilinear equivalence `A ⊗[R] M ≃ B ⊗[S] M'`.
 * `TensorProduct.mkSemilinear`, `TensorProduct.bijective_lcompₛₗ_mkSemilinear`: the canonical
@@ -637,6 +641,105 @@ theorem bijective_lcompₛₗ_mkSemilinear (R A : Type*) [CommSemiring R] [CommS
 
 end TensorProduct
 
+namespace LinearMap
+
+open TensorProduct
+
+variable {R S A B M M' : Type*} [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
+  [Algebra R A] [Algebra S B] {σ : R →+* S} {τ : A →+* B}
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module S M']
+
+/-- The scalar extension of a semilinear map along a compatible ring homomorphism: for a
+`σ`-semilinear map `f : M →ₛₗ[σ] M'` and a ring homomorphism `τ : A → B` of algebras that
+restricts to `σ` on scalars, the `τ`-semilinear map `A ⊗[R] M → B ⊗[S] M'` sending `a ⊗ m` to
+`τ a ⊗ f m`. -/
+def baseChangeₛₗ (f : M →ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    A ⊗[R] M →ₛₗ[τ] B ⊗[S] M' where
+  __ := TensorProduct.map
+    { __ := τ.toAddMonoidHom
+      map_smul' r a := by simp [Algebra.smul_def, h] : A →ₛₗ[σ] B } f
+  map_smul' a t := by
+    induction t with
+    | tmul b m => simp [smul_tmul']
+    | add x y hx hy => simp_all
+
+/-- `LinearMap.baseChangeₛₗ` sends `a ⊗ m` to `τ a ⊗ f m`. -/
+@[simp]
+theorem baseChangeₛₗ_tmul (f : M →ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r))
+    (a : A) (m : M) : baseChangeₛₗ f h (a ⊗ₜ m) = τ a ⊗ₜ f m :=
+  (rfl)
+
+/-- If `τ` restricts to `σ` and `τ₂` restricts to `σ₂` on scalars, then the composite of `τ` and
+`τ₂` restricts to the composite of `σ` and `σ₂`. -/
+theorem _root_.RingHomCompTriple.map_algebraMap {S' C : Type*} [CommSemiring S'] [Semiring C]
+    [Algebra S' C] {σ₂ : S →+* S'} {σ₁₂ : R →+* S'} [RingHomCompTriple σ σ₂ σ₁₂] {τ₂ : B →+* C}
+    {τ₁₂ : A →+* C} [RingHomCompTriple τ τ₂ τ₁₂]
+    (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
+    (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) (r : R) :
+    τ₁₂ (algebraMap R A r) = algebraMap S' C (σ₁₂ r) := by
+  have h := hg (σ r)
+  rw [← hf] at h
+  simpa only [RingHomCompTriple.comp_apply] using h
+
+/-- The scalar extensions of two composable semilinear maps compose to the scalar extension of the
+composite. -/
+@[simp]
+theorem baseChangeₛₗ_comp_baseChangeₛₗ {S' C M'' : Type*} [CommSemiring S'] [Semiring C]
+    [Algebra S' C] [AddCommMonoid M''] [Module S' M''] {σ₂ : S →+* S'} {σ₁₂ : R →+* S'}
+    [RingHomCompTriple σ σ₂ σ₁₂] {τ₂ : B →+* C} {τ₁₂ : A →+* C} [RingHomCompTriple τ τ₂ τ₁₂]
+    (g : M' →ₛₗ[σ₂] M'') (f : M →ₛₗ[σ] M')
+    (hg : ∀ s, τ₂ (algebraMap S B s) = algebraMap S' C (σ₂ s))
+    (hf : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    ((g.baseChangeₛₗ hg).comp (f.baseChangeₛₗ hf) : A ⊗[R] M →ₛₗ[τ₁₂] C ⊗[S'] M'') =
+      (g.comp f : M →ₛₗ[σ₁₂] M'').baseChangeₛₗ
+        (RingHomCompTriple.map_algebraMap hg hf) := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simp [RingHomCompTriple.comp_apply]
+  | add x y hx hy => simp_all
+
+/-- For a `σ`-semilinear map `f` and a ring homomorphism `τ` whose underlying function is that of a
+`σ`-semilinear map `φ`, the function of `LinearMap.baseChangeₛₗ` is `φ ⊗ f`. -/
+theorem coe_baseChangeₛₗ (φ : A →ₛₗ[σ] B) (hφ : ∀ a, τ a = φ a) (f : M →ₛₗ[σ] M')
+    (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    ⇑(f.baseChangeₛₗ h) = TensorProduct.map φ f := by
+  funext t
+  induction t with
+  | tmul a m => simp [hφ]
+  | add x y hx hy => simp_all
+
+/-- For the identity of `M` and an algebra homomorphism `f`, `LinearMap.baseChangeₛₗ` is the map
+`f ⊗ id`. -/
+theorem coe_baseChangeₛₗ_id {C : Type*} [Semiring C] [Algebra R C] (f : A →ₐ[R] C) :
+    ⇑((id : M →ₗ[R] M).baseChangeₛₗ (τ := f.toRingHom) f.commutes) = f.toLinearMap.rTensor M := by
+  rw [coe_baseChangeₛₗ f.toLinearMap fun _ ↦ rfl, rTensor_def]
+
+/-- For a linear map and the identity of the algebra, `LinearMap.baseChangeₛₗ` is
+`LinearMap.baseChange`. -/
+@[simp]
+theorem baseChangeₛₗ_eq_baseChange {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+    (h : ∀ r, RingHom.id A (algebraMap R A r) = algebraMap R A (RingHom.id R r)) :
+    f.baseChangeₛₗ h = f.baseChange A := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simp
+  | add x y hx hy => simp_all
+
+/-- Scalar extension preserves a commuting square of two linear maps `p`, `q` and two semilinear
+maps `f`, `g`. In particular, a linear map that intertwines two semilinear endomorphisms
+intertwines their scalar extensions. -/
+theorem baseChange_comp_baseChangeₛₗ_of_comm {N N' : Type*} [AddCommMonoid N] [Module R N]
+    [AddCommMonoid N'] [Module S N'] {f : M →ₛₗ[σ] M'} {g : N →ₛₗ[σ] N'} {p : M →ₗ[R] N}
+    {q : M' →ₗ[S] N'} (hpq : q.comp f = g.comp p)
+    (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
+    (q.baseChange B).comp (f.baseChangeₛₗ h) = (g.baseChangeₛₗ h).comp (p.baseChange A) := by
+  refine LinearMap.ext fun t ↦ ?_
+  induction t with
+  | tmul a m => simpa using congrArg (τ a ⊗ₜ[S] ·) (LinearMap.congr_fun hpq m)
+  | add x y hx hy => simp_all
+
+end LinearMap
+
 namespace LinearEquiv
 
 open TensorProduct
@@ -653,12 +756,16 @@ restricts to `σ` on scalars, the `τ`-semilinear equivalence `A ⊗[R] M ≃ B 
 `a ⊗ m` to `τ a ⊗ f m`. -/
 def baseChangeₛₗ (f : M ≃ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r)) :
     A ⊗[R] M ≃ₛₗ[τ] B ⊗[S] M' where
-  __ := TensorProduct.congr
-    { __ := (RingHomInvPair.toRingEquiv τ τ').toAddEquiv
-      map_smul' r a := by simp [Algebra.smul_def, h] : A ≃ₛₗ[σ] B } f
-  map_smul' a t := by
+  __ := (f : M →ₛₗ[σ] M').baseChangeₛₗ h
+  invFun := (f.symm : M' →ₛₗ[σ'] M).baseChangeₛₗ (τ := τ') fun s ↦ by
+    simpa using congrArg τ' (h (σ' s)).symm
+  left_inv t := by
     induction t with
-    | tmul b m => simp [smul_tmul']
+    | tmul a m => simp
+    | add x y hx hy => simp_all
+  right_inv t := by
+    induction t with
+    | tmul b m => simp
     | add x y hx hy => simp_all
 
 variable (f : M ≃ₛₗ[σ] M') (h : ∀ r, τ (algebraMap R A r) = algebraMap S B (σ r))
@@ -672,6 +779,13 @@ theorem baseChangeₛₗ_tmul (a : A) (m : M) : baseChangeₛₗ f h (a ⊗ₜ m
 @[simp]
 theorem baseChangeₛₗ_symm_tmul (b : B) (m : M') :
     (baseChangeₛₗ f h).symm (b ⊗ₜ m) = τ' b ⊗ₜ f.symm m :=
+  (rfl)
+
+/-- The semilinear map underlying `LinearEquiv.baseChangeₛₗ` is the scalar extension of the
+underlying semilinear map. -/
+@[simp]
+theorem coe_baseChangeₛₗ :
+    (baseChangeₛₗ f h : A ⊗[R] M →ₛₗ[τ] B ⊗[S] M') = (f : M →ₛₗ[σ] M').baseChangeₛₗ h :=
   (rfl)
 
 end LinearEquiv

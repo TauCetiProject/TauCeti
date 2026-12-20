@@ -8,9 +8,6 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
-import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.FieldTheory.RatFunc.AsPolynomial
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -60,8 +57,7 @@ theorem rightFactorGaugeRat_mem_integers_infty (B : Matrix n n K) (i j : n) :
       (by rw [Place.ord_infty_inv_X]; exact zero_le_one))
     B i j
 
-/-- At `z = ∞`, every entry of `rightFactorGaugeRat B` evaluates to the identity matrix in the
-residue field. -/
+/-- At infinity the gauge evaluates entrywise to the identity matrix in the residue field. -/
 theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
     (Place.infty K).eval ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩ =
       (1 : Matrix n n (Place.infty K).ResidueField) i j := by
@@ -94,7 +90,7 @@ theorem inftyResidueFieldEquiv_symm_eval_rightFactorGaugeRat (B : Matrix n n K) 
   rw [eval_infty_rightFactorGaugeRat]
   simp [Matrix.one_apply, apply_ite]
 
-/-- The right factor is integral at finite places away from zero. -/
+/-- The right-factor gauge is integral at finite places away from zero. -/
 theorem rightFactorGaugeRat_mem_integers_adicOfIrreducible (B : Matrix n n K)
     {p : K[X]} (hp : Irreducible p) (hX : ¬ Associated p X) (i j : n) :
     rightFactorGaugeRat B i j ∈ (Place.adicOfIrreducible hp).integers :=
@@ -258,7 +254,8 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
     simp [π, C]
   funext i
   rw [hfac, Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul (R := P₀.integers)
-    (ϖ := ϖ) (π := π) (P₀.irreducible_of_isUniformizer hX_unif) rfl (-1) C i, hC_zero]
+    (ϖ := ϖ) (π := π) (P₀.irreducible_of_isUniformizer hX_unif)
+      (by rw [ValuationSubring.algebraMap_apply, Units.val_mk0]) (-1) C i, hC_zero]
   simp
 
 /-- At a simple irreducible factor away from zero the last Smith exponent is one. -/

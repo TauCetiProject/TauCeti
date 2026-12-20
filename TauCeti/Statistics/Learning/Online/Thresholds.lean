@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
-public import TauCeti.Statistics.Learning.Online.LittlestoneDim
+public import TauCeti.Statistics.Learning.Online.StandardOptimalLearner
 
 /-!
 # Threshold classifiers
@@ -20,7 +20,8 @@ In a nontrivial linear order the thresholds have VC dimension `1`. For `x < y`, 
 threshold is `false` at `a` and `true` at `b`, so no set of two points is shattered. But the
 thresholds form a chain for the pointwise order, and the thresholds at `2 ^ d` points shatter a
 binary search tree of depth `d`, so on an infinite linear order, for example `ℕ` or `ℝ`, their
-Littlestone dimension is `⊤`.
+Littlestone dimension is `⊤`. By Littlestone's theorem, every online learner then has mistake
+bound `⊤` on them.
 
 The restrictions of the thresholds on `ℕ` to `Fin N`, that is to `{0, …, N - 1}`, form a finite
 class of `N + 1` members. For `N ≠ 0` its VC dimension is `1`, and its Littlestone dimension is
@@ -38,6 +39,8 @@ class of `N + 1` members. For `N ≠ 0` its VC dimension is `1`, and its Littles
   dimension `1`.
 * `TauCeti.strictMono_decide_lt`, `TauCeti.isChain_thresholds`: a larger threshold point gives a
   larger classifier, so in a linear order the thresholds form a chain.
+* `TauCeti.infinite_thresholds`: on an infinite linear order there are infinitely many
+  thresholds.
 * `TauCeti.exists_isShatteredTree_range_thresholds`: the thresholds at the points of an order
   embedding `Fin (2 ^ d) ↪o α` shatter a tree of depth `d`.
 * `TauCeti.exists_isShatteredTree_image_thresholds`,
@@ -45,6 +48,8 @@ class of `N + 1` members. For `N ≠ 0` its VC dimension is `1`, and its Littles
   a finite set of size at least `2 ^ d`, and at the points of `Set.Ioc k (k + 2 ^ d)` in `ℕ`.
 * `TauCeti.littlestoneDim_thresholds`: in an infinite linear order the thresholds have
   Littlestone dimension `⊤`.
+* `TauCeti.mistakeBound_thresholds`: in an infinite linear order every learner has mistake bound
+  `⊤` on the thresholds.
 * `TauCeti.ncard_image_comp_val_thresholds`, `TauCeti.vcDimSet_image_comp_val_thresholds`,
   `TauCeti.littlestoneDim_image_comp_val_thresholds`: the restrictions of the thresholds on `ℕ`
   to `Fin N` form a class of `N + 1` members, of VC dimension `1` for `N ≠ 0` and of Littlestone
@@ -54,7 +59,7 @@ class of `N + 1` members. For `N ≠ 0` its VC dimension is `1`, and its Littles
 
 * S. Shalev-Shwartz and S. Ben-David, *Understanding Machine Learning: From Theory to
   Algorithms*, Cambridge University Press (2014), Example 21.4, and Example 21.2 for the bound
-  `⌊log₂ |H|⌋`.
+  `⌊log₂ |H|⌋`, and Theorem 21.9 for the gap between the two dimensions.
 -/
 
 public section
@@ -103,6 +108,11 @@ theorem strictMono_decide_lt [Preorder α] [DecidableLT α] :
   Pi.lt_def.2 ⟨fun x ↦ Bool.le_iff_imp.2 fun hx ↦
     decide_eq_true ((of_decide_eq_true hx).trans hab), a, by simp [hab]⟩
 
+/-- On an infinite linear order there are infinitely many thresholds. -/
+theorem infinite_thresholds [LinearOrder α] [Infinite α] :
+    (thresholds α).Infinite :=
+  thresholds_def α ▸ infinite_range_of_injective strictMono_decide_lt.injective
+
 /-- In a linear order the thresholds form a chain for the pointwise order. -/
 theorem isChain_thresholds [LinearOrder α] : IsChain (· ≤ ·) (thresholds α) :=
   thresholds_def α ▸ strictMono_decide_lt.monotone.isChain_range
@@ -136,8 +146,14 @@ infinite chain. -/
 @[simp]
 theorem littlestoneDim_thresholds [LinearOrder α] [Infinite α] :
     (thresholds α).littlestoneDim = ⊤ :=
-  littlestoneDim_eq_top_of_isChain isChain_thresholds
-    (thresholds_def α ▸ infinite_range_of_injective strictMono_decide_lt.injective)
+  littlestoneDim_eq_top_of_isChain isChain_thresholds infinite_thresholds
+
+/-- In an infinite linear order every learner has mistake bound `⊤` on the thresholds, although
+their VC dimension is `1`: no learner has a finite mistake bound on them. -/
+@[simp]
+theorem mistakeBound_thresholds [LinearOrder α] [Infinite α] (A : Learner α) :
+    mistakeBound A (thresholds α) = ⊤ :=
+  top_le_iff.1 (littlestoneDim_thresholds (α := α) ▸ littlestoneDim_le_mistakeBound _ A)
 
 /-! ### Thresholds restricted to `{0, …, N - 1}` -/
 
