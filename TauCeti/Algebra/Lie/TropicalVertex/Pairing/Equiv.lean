@@ -129,6 +129,13 @@ theorem symmGradedLieHomOfEquiv_def [DecidableEq Γ'] :
       gradedLieHomOfEquiv T.symm S.symm (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP).le
         (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU := (rfl)
 
+/-- Reversing the inverse coordinates recovers the forward graded map, since double
+inversion of both coordinate equivalences is definitional. -/
+theorem symmGradedLieHomOfEquiv_symm [DecidableEq Γ] :
+    symmGradedLieHomOfEquiv T.symm S.symm (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
+      (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hUV =
+      gradedLieHomOfEquiv T S hP.le hρ hUV := (rfl)
+
 /-- The reverse coordinate pairing is a left inverse on the character-restricted Lie algebra.
 Only the underlying Lie maps agree with the identity; cutoff moduli remain independent. -/
 @[simp]
@@ -147,6 +154,18 @@ theorem toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv
   exact LieHom.congr_fun (toLieHom_gradedLieHom_congr _ _ (by intro n; simp)
     (by intro m; ext v; simp)) x
 
+@[simp]
+theorem toLieHom_gradedLieHomOfEquiv_comp_toLieHom_symmGradedLieHomOfEquiv
+    [DecidableEq Γ] [DecidableEq Γ'] :
+    (gradedLieHomOfEquiv T S hP.le hρ hUV).toLieHom.comp
+      (symmGradedLieHomOfEquiv T S hP hρ hVU).toLieHom =
+      LieHom.id := by
+  have h := toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv T.symm S.symm
+      (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
+      (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU hUV
+  rw [symmGradedLieHomOfEquiv_symm T S hP hρ hUV] at h
+  exact h
+
 /-- Compatible coordinate isomorphisms carrying `d.monoid` onto `e.monoid` induce a Lie algebra
 isomorphism on the character-restricted tropical vertex Lie algebras. -/
 def lieEquivOfEquiv [DecidableEq Γ] [DecidableEq Γ'] :
@@ -154,9 +173,7 @@ def lieEquivOfEquiv [DecidableEq Γ] [DecidableEq Γ'] :
   LieEquiv.ofLieHoms (gradedLieHomOfEquiv T S hP.le hρ hUV).toLieHom
     (symmGradedLieHomOfEquiv T S hP hρ hVU).toLieHom
     (toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv T S hP hρ hUV hVU)
-    (toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv T.symm S.symm
-      (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
-      (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU hUV)
+    (toLieHom_gradedLieHomOfEquiv_comp_toLieHom_symmGradedLieHomOfEquiv T S hP hρ hUV hVU)
 
 /-- The forward Lie isomorphism is the restricted graded Lie homomorphism of `ofSpatialEquiv`. -/
 @[simp]
@@ -164,8 +181,7 @@ theorem lieEquivOfEquiv_apply [DecidableEq Γ] [DecidableEq Γ']
     (x : characterSubalgebra (R := R) d ρ U) :
     lieEquivOfEquiv T S hP hρ hUV hVU x =
       gradedLieHomOfEquiv T S hP.le hρ hUV x := by
-  -- Matching the right inverse proof unfolds the reversed graded map at T.symm and S.symm.
-  erw [lieEquivOfEquiv, LieEquiv.ofLieHoms_apply]
+  rw [lieEquivOfEquiv, LieEquiv.ofLieHoms_apply]
   rw [GradedLieHom.coe_toLieHom]
 
 /-- The inverse Lie isomorphism is the restricted graded Lie homomorphism of the reverse
@@ -175,8 +191,7 @@ theorem lieEquivOfEquiv_symm_apply [DecidableEq Γ] [DecidableEq Γ']
     (y : characterSubalgebra (R := R) e ρ' V) :
     (lieEquivOfEquiv T S hP hρ hUV hVU).symm y =
       symmGradedLieHomOfEquiv T S hP hρ hVU y := by
-  -- Matching the right inverse proof unfolds the reversed graded map at T.symm and S.symm.
-  erw [lieEquivOfEquiv, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply]
+  rw [lieEquivOfEquiv, LieEquiv.symm_ofLieHoms, LieEquiv.ofLieHoms_apply]
   rw [GradedLieHom.coe_toLieHom]
 
 open scoped TropicalVertex
@@ -197,6 +212,17 @@ theorem completedMap_symmGradedLieHomOfEquiv_comp_completedMap_gradedLieHomOfEqu
         toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv])).trans
     GradedLieHom.completedMap_id
 
+@[simp]
+theorem completedMap_gradedLieHomOfEquiv_comp_completedMap_symmGradedLieHomOfEquiv :
+    (gradedLieHomOfEquiv T S hP.le hρ hUV).completedMap.comp
+      (symmGradedLieHomOfEquiv T S hP hρ hVU).completedMap =
+      MonoidHom.id (e.completedBCHGroup (restrictedGrading (R := R) e ρ' V)) := by
+  have h := completedMap_symmGradedLieHomOfEquiv_comp_completedMap_gradedLieHomOfEquiv T.symm S.symm
+      (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
+      (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU hUV
+  rw [symmGradedLieHomOfEquiv_symm T S hP hρ hUV] at h
+  exact h
+
 /-- Coordinate isomorphisms carrying `d.monoid` onto `e.monoid` identify the completed tropical
 vertex groups on mutually transported character submodules. -/
 def completedEquivOfEquiv :
@@ -205,10 +231,7 @@ def completedEquivOfEquiv :
   (gradedLieHomOfEquiv T S hP.le hρ hUV).completedMap.toMulEquiv
     (symmGradedLieHomOfEquiv T S hP hρ hVU).completedMap
     (completedMap_symmGradedLieHomOfEquiv_comp_completedMap_gradedLieHomOfEquiv T S hP hρ hUV hVU)
-    -- Double inversion of both coordinate equivalences recovers the forward map.
-    (completedMap_symmGradedLieHomOfEquiv_comp_completedMap_gradedLieHomOfEquiv T.symm S.symm
-      (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP)
-      (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU hUV)
+    (completedMap_gradedLieHomOfEquiv_comp_completedMap_symmGradedLieHomOfEquiv T S hP hρ hUV hVU)
 
 /-- The forward coordinate group isomorphism is the pairing's completed map. -/
 @[simp]
