@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Roots
 public import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.RepresentationNumber
@@ -44,15 +45,15 @@ irreducible root systems. This file identifies the ten lattices with
 
 * `Q(E₈)`, `Q(E₇)`, `Q(E₆)`, `Q(D₅)`, `Q(A₄)`, `Q(A₂) ⊕ Q(A₁)`,
 * the rank-two lattice with Gram matrix `!![2, -1; -1, 4]`,
-* the rank-one lattices `⟨8⟩` and `⟨2⟩`, and the zero lattice,
+* the rank-one lattices `⟨8⟩` and `Q(A₁)`, and the zero lattice,
 
 computes their exact norm-`2` representation numbers (`240, 126, 72, 40, 20, 8, 2, 0, 2, 0`),
 and proves that all ten quotient lattices are pairwise non-isometric.
 
 For the boundary lattice `M̄ = ⟨D_i⟩ / ℤδ` inside `δ^⊥ / ℤδ`, the saturation index `s` is
-the index of `M̄` in its saturation. The determinant relation from LogCalabiYauPairs §8.3 is
-`det(R) * s² = n` for the reduced orthogonal lattice `R`. This file verifies the relation
-using the values of `s` tabulated by Mizuno.
+the index of `M̄` in its saturation. The reduced orthogonal lattice `R` satisfies the determinant
+relation `det(R) * s² = n`. This file verifies it using the values of `s` tabulated in Mizuno,
+Theorem 3.32.
 
 ## Main definitions
 
@@ -75,8 +76,8 @@ using the values of `s` tabulated by Mizuno.
   `TauCeti.IntegralLattice.MultiplicativeBoundaryType.isPosDef_quotientLattice`: each quotient
   lattice is even and positive definite.
 * `determinant_quotientLattice_mul_expectedSaturationIndex_sq`:
-  the §8.3 relation `det(t.quotientLattice) * s² = n`, checked against Mizuno’s saturation
-  index in Theorem 3.32.
+  the determinant relation `det(t.quotientLattice) * s² = n`, checked against the saturation
+  index in Mizuno, Theorem 3.32.
 * `TauCeti.IntegralLattice.MultiplicativeBoundaryType.representationNumber_quotientLattice_two`:
   exact norm-`2` counts for all ten types.
 * `TauCeti.IntegralLattice.MultiplicativeBoundaryType.nonempty_isometry_quotientLattice_iff`: the
@@ -120,7 +121,7 @@ inductive MultiplicativeBoundaryType where
   | a6
   /-- `A₇⁽¹⁾` (`n = 8`, saturation index `s = 1`, orthogonal lattice `⟨8⟩`). -/
   | a7
-  /-- `A₇⁽¹⁾′` (`n = 8`, saturation index `s = 2`, orthogonal lattice `⟨2⟩`). -/
+  /-- `A₇⁽¹⁾′` (`n = 8`, saturation index `s = 2`, orthogonal lattice `Q(A₁)`). -/
   | a7Prime
   /-- `A₈⁽¹⁾` (`n = 9`, saturation index `s = 3`, zero orthogonal lattice). -/
   | a8
@@ -184,8 +185,8 @@ instance instNeZeroFanRayCount (t : MultiplicativeBoundaryType) : NeZero t.fanRa
   ⟨by cases t <;> decide⟩
 
 /-- The index of `M̄ = ⟨D_i⟩ / ℤδ` in its saturation in `δ^⊥ / ℤδ`, as tabulated in
-Mizuno, Theorem 3.32. The determinant identity verifies the §8.3 relation using this
-tabulated value. -/
+Mizuno, Theorem 3.32. The determinant identity verifies the relation `det(R) * s² = n`
+using this tabulated value. -/
 @[expose]
 def expectedSaturationIndex : MultiplicativeBoundaryType → ℕ
   | .a7Prime => 2
@@ -511,7 +512,8 @@ noncomputable def orderedLattice (t : MultiplicativeBoundaryType) :
     IntegralLattice (ℚ ⊗[ℤ] LinearMap.ker (Fintype.linearCombination ℤ t.raySeq)) :=
   planeDetForm.orderedFormLattice isAlt_planeDetForm t.raySeq
 
-/-- The ordered-form lattice is the rationalization of the restricted determinant form. -/
+/-- `t.orderedLattice` is the ordered-form lattice of `planeDetForm` on the ray sequence
+`t.raySeq`. -/
 theorem orderedLattice_def (t : MultiplicativeBoundaryType) :
     t.orderedLattice = planeDetForm.orderedFormLattice isAlt_planeDetForm t.raySeq := (rfl)
 
@@ -716,18 +718,11 @@ private theorem integralForm_quotientBasisVec (t : MultiplicativeBoundaryType) (
 
 private theorem linearIndependent_quotientBasisVec (t : MultiplicativeBoundaryType) :
     LinearIndependent ℤ t.quotientBasisVec := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  have hsum (l : Fin t.rank) :
-      (t.targetGram.map (Int.cast : ℤ → ℚ) *ᵥ fun k ↦ (c k : ℚ)) l = 0 := by
-    have h := congrArg (fun x ↦ t.quotientLattice.integralForm x (t.quotientBasisVec l)) hc
-    simp only [map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      map_zero, LinearMap.zero_apply, t.integralForm_quotientBasisVec] at h
-    have hq : (∑ k : Fin t.rank, (c k : ℚ) * (t.targetGram k l : ℚ)) = 0 := by exact_mod_cast h
-    simpa only [t.targetGram_mulVec_apply] using hq
-  have hc0 : (fun k ↦ (c k : ℚ)) = 0 :=
-    t.targetGram_posDef.mulVec_injective ((funext hsum).trans (Matrix.mulVec_zero _).symm)
-  exact fun k ↦ Int.cast_eq_zero.mp (congrFun hc0 k)
+  have hdet : (t.targetGram.det : ℚ) ≠ 0 := by
+    rw [Int.cast_det]
+    exact t.targetGram_posDef.det_pos.ne'
+  exact t.quotientLattice.integralForm.linearIndependent_of_det_mem_nonZeroDivisors
+    t.integralForm_quotientBasisVec (mem_nonZeroDivisors_of_ne_zero (Int.cast_ne_zero.mp hdet))
 
 /-- The integral kernel of the quotient map is the line spanned by the null weight vector. -/
 theorem quotientLatticeMk_eq_zero_iff (t : MultiplicativeBoundaryType)
@@ -770,19 +765,22 @@ noncomputable def quotientBasis (t : MultiplicativeBoundaryType) :
   Module.Basis.mk t.linearIndependent_quotientBasisVec t.span_quotientBasisVec.ge
 
 /-- The basis vectors are the images of the tabulated kernel vectors. -/
-@[simp] theorem quotientBasis_apply (t : MultiplicativeBoundaryType) (k : Fin t.rank) :
+theorem quotientBasis_apply (t : MultiplicativeBoundaryType) (k : Fin t.rank) :
     t.quotientBasis k = t.quotientLatticeMk ⟨t.kernelBasisVec k, t.kernelBasisVec_mem_ker k⟩ := by
   rw [quotientBasis, Module.Basis.mk_apply]
   rfl
+
+/-- The integral pairing of two quotient basis vectors is the corresponding Gram entry. -/
+@[simp] theorem integralForm_quotientBasis (t : MultiplicativeBoundaryType) (k l : Fin t.rank) :
+    t.quotientLattice.integralForm (t.quotientBasis k) (t.quotientBasis l) = t.targetGram k l := by
+  simpa only [quotientBasis, Module.Basis.mk_apply] using t.integralForm_quotientBasisVec k l
 
 /-- The Gram matrix of `t.quotientLattice` in `t.quotientBasis` is `t.targetGram`. -/
 @[simp]
 theorem gramMatrix_quotientBasis (t : MultiplicativeBoundaryType) :
     t.quotientLattice.gramMatrix t.quotientBasis = t.targetGram := by
   ext k l
-  rw [IntegralLattice.gramMatrix_apply, quotientBasis, Module.Basis.mk_apply,
-    Module.Basis.mk_apply]
-  exact t.integralForm_quotientBasisVec k l
+  simp only [gramMatrix_apply, integralForm_quotientBasis]
 
 /-- The rank of `t.quotientLattice` is `t.rank = 9 - t.componentCount`. -/
 @[simp]
@@ -912,22 +910,17 @@ noncomputable def a7PrimeQuotientIsometry : Isometry a7Prime.quotientLattice
 theorem vectorsOfNorm_quotientLattice_two_a6 :
     a6.quotientLattice.vectorsOfNorm 2 = {a6.quotientBasis 0, -a6.quotientBasis 0} := by
   ext v
-  rw [mem_vectorsOfNorm, Set.mem_insert_iff, Set.mem_singleton_iff]
+  rw [show (2 : ℚ) = ((2 : ℤ) : ℚ) by norm_num, a6.quotientLattice.mem_vectorsOfNorm_intCast,
+    Set.mem_insert_iff, Set.mem_singleton_iff]
   let c := a6.quotientBasis.repr v
   have hv : v = c 0 • a6.quotientBasis 0 + c 1 • a6.quotientBasis 1 := by
     simpa only [Fin.sum_univ_two] using (a6.quotientBasis.sum_repr v).symm
-  have hgram (i j : Fin 2) :
-      a6.quotientLattice.integralForm (a6.quotientBasis i) (a6.quotientBasis j) =
-        a6.targetGram i j := by
-    rw [← gramMatrix_apply, gramMatrix_quotientBasis]
   have hnorm : a6.quotientLattice.integralNorm v =
       2 * c 0 ^ 2 - 2 * c 0 * c 1 + 4 * c 1 ^ 2 := by
     rw [hv, integralNorm_apply, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply]
-    simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul, hgram]
+    simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul, a6.integralForm_quotientBasis]
     simp [targetGram]; ring
-  have hiff : a6.quotientLattice.norm v = 2 ↔ a6.quotientLattice.integralNorm v = 2 := by
-    rw [← integralNorm_cast]; exact_mod_cast Iff.rfl
-  rw [hiff, hnorm]
+  rw [hnorm]
   constructor
   · intro h
     have h1 : c 1 = 0 := by nlinarith [sq_nonneg (c 0 - c 1), sq_nonneg (c 0)]
