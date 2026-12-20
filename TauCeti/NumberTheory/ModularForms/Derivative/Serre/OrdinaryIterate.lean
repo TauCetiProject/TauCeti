@@ -5,17 +5,17 @@ Authors: jcguu95@gmail.com
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 
 /-!
-# Ordinary derivative coefficients of actual Serre iterates
+# Ordinary derivative coefficients of Serre iterates
 
 The changing-weight Serre iterates of a holomorphic function on the upper half-plane
 are triangular combinations of its ordinary complex derivatives. The coefficients
 are holomorphic and independent of the function. Their diagonal is `(2πi)⁻ʲ`, so they
-supply the regular-point jet change for an actual modular covariant equation.
+give the jet coordinate change for a modular covariant equation.
 -/
 
 public noncomputable section
@@ -36,6 +36,32 @@ def serreOrdinaryCoeff (k : ℤ) : ℕ → ℕ → ℍ → ℂ
         (fun τ ↦ ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
           serreOrdinaryCoeff k j (m + 1) τ) +
         fun τ ↦ (2 * Real.pi * Complex.I)⁻¹ * serreOrdinaryCoeff k j m τ
+
+/-- The constant coefficient of the zeroth Serre iterate is one. -/
+theorem serreOrdinaryCoeff_zero_zero (k : ℤ) : serreOrdinaryCoeff k 0 0 = 1 :=
+  (rfl)
+
+/-- The zeroth Serre iterate has no positive-order ordinary derivatives. -/
+@[simp] theorem serreOrdinaryCoeff_zero_succ (k : ℤ) (m : ℕ) :
+    serreOrdinaryCoeff k 0 (m + 1) = 0 :=
+  (rfl)
+
+/-- Recursion for the constant coefficient of a successor Serre iterate. -/
+theorem serreOrdinaryCoeff_succ_zero (k : ℤ) (j : ℕ) :
+    serreOrdinaryCoeff k (j + 1) 0 =
+      Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j 0) -
+        fun τ ↦ ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+          serreOrdinaryCoeff k j 0 τ :=
+  (rfl)
+
+/-- Recursion for a positive-order coefficient of a successor Serre iterate. -/
+theorem serreOrdinaryCoeff_succ_succ (k : ℤ) (j m : ℕ) :
+    serreOrdinaryCoeff k (j + 1) (m + 1) =
+      Derivative.normalizedDerivOfComplex (serreOrdinaryCoeff k j (m + 1)) -
+        (fun τ ↦ ((k + 2 * j : ℤ) : ℂ) * 12⁻¹ * EisensteinSeries.E2 τ *
+          serreOrdinaryCoeff k j (m + 1) τ) +
+        fun τ ↦ (2 * Real.pi * Complex.I)⁻¹ * serreOrdinaryCoeff k j m τ :=
+  (rfl)
 
 /-- No ordinary derivative above the Serre order occurs. -/
 theorem serreOrdinaryCoeff_eq_zero (k : ℤ) {j m : ℕ} (h : j < m) :
@@ -68,7 +94,7 @@ theorem mdifferentiable_serreOrdinaryCoeff (k : ℤ) (j m : ℕ) :
           (hmul (m + 1))).add (mdifferentiable_const.mul (ih m))
 
 /-- The highest ordinary derivative has the nonzero constant normalized coefficient. -/
-theorem serreOrdinaryCoeff_diagonal (k : ℤ) (j : ℕ) :
+@[simp] theorem serreOrdinaryCoeff_diagonal (k : ℤ) (j : ℕ) :
     serreOrdinaryCoeff k j j = fun _ ↦ ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ j := by
   induction j with
   | zero => rfl
@@ -110,7 +136,7 @@ private theorem serreOrdinaryCoeff_sum_step (k : ℤ) (j : ℕ) (τ : ℍ) (J : 
         ∑ m ∈ Finset.range (j + 1), B m := by rw [Finset.sum_add_distrib]; ring
     _ = _ := by rw [hshift]
 
-/-- At every holomorphic germ, the actual Serre iterate is a triangular ordinary jet sum.
+/-- At every holomorphic germ, the Serre iterate is a triangular ordinary jet sum.
 Only analyticity near the given upper-half-plane point is required. -/
 theorem serreIter_eq_sum_ordinary (k : ℤ) (j : ℕ) (f : ℍ → ℂ) (τ : ℍ)
     (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
@@ -149,5 +175,18 @@ theorem serreIter_eq_sum_ordinary (k : ℤ) (j : ℕ) (f : ℍ → ℂ) (τ : �
       Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, sub_mul, mul_add]
     simp_rw [mul_assoc]
     ring
+
+/-- The ordinary expansion may be padded to any range strictly larger than the Serre order. -/
+theorem serreIter_eq_sum_range_ordinary (k : ℤ) (j n : ℕ) (f : ℍ → ℂ) (τ : ℍ)
+    (hjn : j < n) (hf : AnalyticAt ℂ (f ∘ ofComplex) (τ : ℂ)) :
+    serreIter k j f τ = ∑ m ∈ Finset.range n,
+      serreOrdinaryCoeff k j m τ * iteratedDeriv m (f ∘ ofComplex) (τ : ℂ) := by
+  rw [serreIter_eq_sum_ordinary k j f τ hf]
+  apply Finset.sum_subset (Finset.range_mono hjn)
+  intro m _ hnot
+  have hjm : j < m := by
+    have hmj : j + 1 ≤ m := by simpa only [Finset.mem_range, not_lt] using hnot
+    omega
+  rw [congrFun (serreOrdinaryCoeff_eq_zero k hjm) τ, Pi.zero_apply, zero_mul]
 
 end TauCeti
