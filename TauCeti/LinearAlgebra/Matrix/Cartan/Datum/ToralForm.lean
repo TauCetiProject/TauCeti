@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
-public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-
-import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Toral forms and the toral bicharacter of a Cartan datum
@@ -23,11 +20,10 @@ symmetric rational form `b` on `Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after
 A `CartanDatum.ToralForm` records the integer form `B = N b` and a positive scale `N > 0`: a
 symmetric `ℤ`-bilinear form on `Y` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Such a form is consistent on the
 span of the `dᵢhᵢ` because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`; away from that span it is a
-choice, and
-it may be degenerate. For a unit `t` of a commutative monoid, `ToralForm.bichar` is the bicharacter
-`β(y, z) = t^B(y, z)`. It is symmetric, takes the values `u^⟨αᵢ, y⟩` at `(dᵢhᵢ, y)` and at
-`(y, dᵢhᵢ)` when `tᴺ = u`, and, when `t` has infinite order, `β(y, ·)` is trivial exactly when `y`
-lies in the radical of `B`.
+choice, and it may be degenerate. For a unit `t` of a commutative monoid, `ToralForm.bichar` is
+the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, takes the values
+`u^⟨αᵢ, y⟩` at `(dᵢhᵢ, y)` and at `(y, dᵢhᵢ)` when `tᴺ = u`, and, when `t` has infinite order,
+`β(y, ·)` is trivial exactly when `y` lies in the radical of `B`.
 
 ## Main definitions
 
@@ -77,9 +73,12 @@ structure ToralForm where
 
 namespace ToralForm
 
+attribute [simp] form_simpleTorus
+
 variable {D} (T : D.ToralForm)
 
 /-- The form in the second argument at a simple toral direction. -/
+@[simp]
 theorem form_simpleTorus_right (i : ι) (y : Y) :
     T.form y (D.simpleTorus i) = T.scale * D.pairing (D.root i) y := by
   rw [← T.isSymm.eq, T.form_simpleTorus]
@@ -92,31 +91,26 @@ theorem form_degreeTorus (ν : ι →₀ ℕ) (y : Y) :
   induction ν using Finsupp.induction_linear with
   | zero => simp [D.degreeTorus_zero]
   | add μ ν hμ hν =>
-    rw [D.degreeTorus_add, map_add, LinearMap.add_apply, hμ, hν, map_add, map_add, map_add,
-      LinearMap.add_apply, mul_add]
+    simp only [D.degreeTorus_add, map_add, LinearMap.add_apply, hμ, hν, mul_add]
   | single i n =>
     rw [D.degreeTorus_single, map_nsmul, LinearMap.smul_apply, T.form_simpleTorus]
     simp [Finsupp.linearCombination_single, mul_left_comm]
 
 variable {M : Type*} [CommMonoid M]
 
-/-- The **toral bicharacter** `β(y, z) = t^B(y, z)` of a toral form, for a unit `t`. -/
-def bichar (t : Mˣ) : AddChar Y (AddChar Y M) where
-  toFun y :=
-    { toFun := fun z => ↑(t ^ T.form y z)
-      map_zero_eq_one' := by simp
-      map_add_eq_mul' := fun z z' => by simp [zpow_add] }
-  map_zero_eq_one' := by ext; simp
-  map_add_eq_mul' y y' := by ext; simp [zpow_add]
+/-- The **toral bicharacter** `β(y, z) = t^B(y, z)` of a toral form, for a unit `t`: the
+bicharacter `AddChar.zpowBichar` of the form. -/
+def bichar (t : Mˣ) : AddChar Y (AddChar Y M) :=
+  AddChar.zpowBichar (LinearMap.toAddMonoidHom'.comp T.form.toAddMonoidHom) t
 
 /-- The toral bicharacter is `t` raised to the form. -/
 @[simp]
-theorem bichar_apply (t : Mˣ) (y z : Y) : T.bichar t y z = ↑(t ^ T.form y z) :=
-  (rfl)
+theorem bichar_apply (t : Mˣ) (y z : Y) : T.bichar t y z = ↑(t ^ T.form y z) := by
+  simp [bichar]
 
 /-- The toral bicharacter is symmetric. -/
-theorem bichar_comm (t : Mˣ) (y z : Y) : T.bichar t y z = T.bichar t z y := by
-  rw [bichar_apply, bichar_apply, T.isSymm.eq]
+theorem bichar_comm (t : Mˣ) (y z : Y) : T.bichar t y z = T.bichar t z y :=
+  AddChar.zpowBichar_comm t (fun _ _ => T.isSymm.eq _ _) y z
 
 /-- `β(dᵢhᵢ, y) = u^⟨αᵢ, y⟩` when `tᴺ = u`. -/
 theorem bichar_simpleTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y : Y) :
@@ -139,11 +133,8 @@ theorem bichar_degreeTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (ν : ι →�
 `z` exactly when `y` lies in the radical of the form. -/
 theorem forall_bichar_eq_one_iff {t : Mˣ} (ht : ¬IsOfFinOrder t) (y : Y) :
     (∀ z, T.bichar t y z = 1) ↔ y ∈ LinearMap.ker T.form := by
-  have hinj := injective_zpow_iff_not_isOfFinOrder.mpr ht
-  simp only [bichar_apply, Units.val_eq_one, LinearMap.mem_ker, LinearMap.ext_iff,
-    LinearMap.zero_apply]
-  exact forall_congr' fun z => ⟨fun h => hinj (h.trans (zpow_zero t).symm),
-    fun h => by rw [h, zpow_zero]⟩
+  rw [bichar, AddChar.forall_zpowBichar_eq_one_iff _ ht, LinearMap.mem_ker]
+  simp [AddMonoidHom.ext_iff, LinearMap.ext_iff]
 
 end ToralForm
 
