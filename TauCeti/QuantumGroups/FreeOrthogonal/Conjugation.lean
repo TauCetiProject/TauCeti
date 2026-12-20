@@ -154,7 +154,7 @@ def normalizedConjugationIsometryEquiv (F : Matrix n n 𝕜) {c : ℝ}
     (hU : ∃ r : 𝕜, ∃ U ∈ unitaryGroup n 𝕜, F = r • U) (x : EuclideanSpace 𝕜 n) :
     F.normalizedConjugationIsometryEquiv hF hc hU x = F.normalizedConjugation c x := by
   rw [normalizedConjugationIsometryEquiv, LinearIsometryEquiv.trans_apply,
-    UnitaryGroup.toLinearIsometryEquiv_apply, normalizedConjugation_apply]
-  rfl
+    UnitaryGroup.toLinearIsometryEquiv_apply, normalizedConjugation_apply,
+    toEuclideanCLM_apply, toLpLin_apply]
 
 end Matrix
