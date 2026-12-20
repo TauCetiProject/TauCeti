@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Integration in polar coordinates
@@ -476,13 +478,9 @@ private theorem setAverage_ball_zero_le_of_ae_integral_toSphere_le {f g : E → 
     simpa only [smul_smul] using ht htI hf'
   rw [integral_sub hf hgc, hint, sub_nonneg] at hnonneg
   -- The measure of `ball 0 R` is `cᵈ` times that of `ball 0 r`.
-  have hmeas : μ.real (ball (0 : E) R) = c ^ Module.finrank ℝ E * μ.real (ball (0 : E) r) := by
-    have h := μ.addHaar_ball_mul_of_pos (0 : E) hc0 r
-    rw [hc, div_mul_cancel₀ _ hr.ne'] at h
-    rw [measureReal_def, h, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-      measureReal_def, hc]
-  have hpos : 0 < μ.real (ball (0 : E) r) :=
-    ENNReal.toReal_pos (measure_ball_pos μ 0 hr).ne' measure_ball_lt_top.ne
+  have hpos : 0 < μ.real (ball (0 : E) r) := Metric.measureReal_ball_pos μ 0 hr
+  have hmeas : μ.real (ball (0 : E) R) = c ^ Module.finrank ℝ E * μ.real (ball (0 : E) r) :=
+    (div_eq_iff hpos.ne').1 (μ.addHaar_real_ball_div_addHaar_real_ball 0 0 hr hR)
   rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, hmeas, mul_inv, mul_assoc,
     mul_left_comm]
   exact mul_le_mul_of_nonneg_left hnonneg (inv_nonneg.2 hpos.le)
