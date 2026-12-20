@@ -7,14 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Convex.Combination
-public import Mathlib.Analysis.LocallyConvex.Separation
 public import Mathlib.Data.EReal.BigOperators
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+-- Proof-only: separation of a point from a closed convex upper set by positive weights.
+import TauCeti.Analysis.Convex.Separation
 
 /-!
-# A minimax theorem for concave–convex functions with values in `[-∞, ∞]`
+# A minimax theorem for concave–convex functions with values in `(-∞, ∞]`
 
 Let `D` be a convex subset of a real vector space and `K` a nonempty compact convex subset of a
 real module `W` with a topology; no compatibility between the topology and the linear structure
@@ -35,7 +36,7 @@ theorems of Maurey and Rubio de Francia.
 * `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`: a point of `K` at which the supremum over `D`
   equals the supremum over `D` of the infima over `K`.
 * `TauCeti.Kneser.iInf₂_iSup₂_eq_iSup₂_iInf₂`: the minimax equality.
-* `TauCeti.sum_coe_mul_le_apply_sum_smul`: Jensen's inequality for an `EReal`-valued function
+* `TauCeti.sum_coe_mul_le_map_sum_smul`: Jensen's inequality for an `EReal`-valued function
   that is concave along segments of a convex set, for positive weights.
 
 ## Proof
@@ -45,8 +46,8 @@ By compactness of `K` and lower semicontinuity it suffices to find, for finitely
 which we may assume to be finite. The real vectors lying above `(f xᵢ y)ᵢ` for some `y ∈ K` form
 a closed convex upper set `U ⊆ ℝⁿ`; closedness uses compactness of `K`. If the constant vector
 `α` were not in `U`, a separating functional with nonnegative coefficients, perturbed to have
-positive coefficients using lower bounds on `U`, would give a convex combination `x'` of the
-`xᵢ` with `⨅ z ∈ K, f x' z > α` by concavity, a contradiction.
+positive coefficients using lower bounds on `U` (`Convex.exists_pos_weights_of_isUpperSet`), would
+give a convex combination `x'` of the `xᵢ` with `⨅ z ∈ K, f x' z > α` by concavity, a contradiction.
 
 ## References
 
@@ -67,7 +68,7 @@ variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommMonoid W] [Module
 /-- **Jensen's inequality** for an `EReal`-valued function `g` that is concave along the segments
 of a convex set `D`: for positive weights `p i` summing to one and points `x i ∈ D`, the weighted
 sum of the values is at most the value at the weighted sum of the points. -/
-theorem sum_coe_mul_le_apply_sum_smul {D : Set V} (hD : Convex ℝ D) {g : V → EReal}
+theorem sum_coe_mul_le_map_sum_smul {D : Set V} (hD : Convex ℝ D) {g : V → EReal}
     (hg : ∀ x ∈ D, ∀ z ∈ D, ∀ a b : ℝ, 0 < a → 0 < b → a + b = 1 →
       a * g x + b * g z ≤ g (a • x + b • z))
     {ι : Type*} (s : Finset ι) {p : ι → ℝ} {x : ι → V} (hp : ∀ i ∈ s, 0 < p i)
@@ -110,63 +111,6 @@ theorem sum_coe_mul_le_apply_sum_smul {D : Set V} (hD : Convex ℝ D) {g : V →
       _ = g (p j • x j + ∑ i ∈ s, p i • x i) := by rw [hsmul]
 
 namespace Kneser
-
-/-- A closed convex upper set `U ⊆ ℝⁿ`, bounded below coordinatewise and missing the constant
-vector `r`, is strictly separated from it by a functional with positive coefficients. -/
-private theorem exists_pos_weights {ι : Type*} [Fintype ι] {U : Set (ι → ℝ)}
-    (hconv : Convex ℝ U) (hclosed : IsClosed U) (hup : ∀ v ∈ U, ∀ v', v ≤ v' → v' ∈ U)
-    {m : ι → ℝ} (hm : ∀ v ∈ U, m ≤ v) {r : ℝ} (hr : (fun _ ↦ r) ∉ U) :
-    ∃ w : ι → ℝ, (∀ i, 0 < w i) ∧
-      ∃ c : ℝ, (∑ i, w i) * r < c ∧ ∀ v ∈ U, c ≤ ∑ i, w i * v i := by
-  classical
-  rcases U.eq_empty_or_nonempty with rfl | ⟨v₀, hv₀⟩
-  · exact ⟨fun _ ↦ 1, fun _ ↦ one_pos, _, lt_add_one _, by simp⟩
-  obtain ⟨φ, u, hφr, hφU⟩ := geometric_hahn_banach_point_closed hconv hclosed hr
-  set l : ι → ℝ := fun i ↦ φ (Pi.single i 1)
-  have hφ (v : ι → ℝ) : φ v = ∑ i, l i * v i := by
-    conv_lhs => rw [← Finset.univ_sum_single v]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have : Pi.single i (v i) = v i • (Pi.single i 1 : ι → ℝ) := by
-      ext j
-      rcases eq_or_ne j i with rfl | h <;> simp [*]
-    rw [this, map_smul, smul_eq_mul, mul_comm]
-  -- The coefficients are nonnegative since `U` is an upper set.
-  have hl (i : ι) : 0 ≤ l i := by
-    by_contra! hneg
-    set t := (φ v₀ - u) / -l i
-    have ht : 0 ≤ t := div_nonneg (sub_nonneg.2 (hφU v₀ hv₀).le) (neg_nonneg.2 hneg.le)
-    have hmem : v₀ + t • Pi.single i 1 ∈ U :=
-      hup v₀ hv₀ _ (le_add_of_nonneg_right (smul_nonneg ht (Pi.single_nonneg.2 zero_le_one)))
-    have hlt := hφU _ hmem
-    have htl : t * l i = u - φ v₀ := by
-      simp only [t]
-      field_simp [hneg.ne]
-      ring
-    rw [map_add, map_smul, smul_eq_mul] at hlt
-    linarith
-  -- Perturb the coefficients to make them positive, using the lower bounds on `U`.
-  set M := ∑ i, m i
-  set η := (u - φ (fun _ ↦ r)) / (|Fintype.card ι * r - M| + 1)
-  have hη : 0 < η := div_pos (sub_pos.2 hφr) (by positivity)
-  refine ⟨fun i ↦ l i + η, fun i ↦ add_pos_of_nonneg_of_pos (hl i) hη, u + η * M, ?_,
-    fun v hv ↦ ?_⟩
-  · have h₁ : (∑ i, (l i + η)) * r = φ (fun _ ↦ r) + η * (Fintype.card ι * r) := by
-      rw [hφ, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, add_mul,
-        Finset.sum_mul]
-      ring
-    have h₂ : η * (Fintype.card ι * r - M) < u - φ (fun _ ↦ r) := by
-      calc η * (Fintype.card ι * r - M) ≤ η * |Fintype.card ι * r - M| :=
-            mul_le_mul_of_nonneg_left (le_abs_self _) hη.le
-        _ < η * (|Fintype.card ι * r - M| + 1) := by gcongr; exact lt_add_one _
-        _ = u - φ (fun _ ↦ r) := div_mul_cancel₀ _ (by positivity)
-    linarith
-  · have h₁ : ∑ i, (l i + η) * v i = φ v + η * ∑ i, v i := by
-      rw [hφ, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by ring
-    have h₂ : η * M ≤ η * ∑ i, v i :=
-      mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ hm v hv i) hη.le
-    linarith [hφU v hv]
 
 /-- The real vectors lying above the values of finitely many convex functions at a common point
 of a convex set form a convex set. -/
@@ -254,8 +198,8 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
   have hrU : (fun _ ↦ r) ∉ U := by
     rintro ⟨y, hyK, h⟩
     exact hcon ⟨y, hyK, h⟩
-  have hup : ∀ v ∈ U, ∀ v', v ≤ v' → v' ∈ U := by
-    rintro v ⟨y, hyK, h⟩ v' hvv'
+  have hup : IsUpperSet U := by
+    rintro v v' hvv' ⟨y, hyK, h⟩
     exact ⟨y, hyK, fun i ↦ (h i).trans (EReal.coe_le_coe_iff.2 (hvv' i))⟩
   -- Lower bounds on `U` from the minima of the lower semicontinuous functions on `K`.
   have hmin (i : ι) : ∃ m : ℝ, ∀ y ∈ K, (m : EReal) ≤ f (x i) y := by
@@ -264,12 +208,13 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
       EReal.lt_iff_exists_real_btwn.1 (bot_lt_iff_ne_bot.2 (hb _ (hxD i) y₀ hy₀))
     exact ⟨m, fun y hyK ↦ hm.le.trans (h₀ hyK)⟩
   choose m hm using hmin
-  have hmU : ∀ v ∈ U, m ≤ v := by
+  have hmU : m ∈ lowerBounds U := by
     rintro v ⟨y, hyK, h⟩ i
     exact EReal.coe_le_coe_iff.1 ((hm i y hyK).trans (h i))
-  obtain ⟨w, hw, c, hcr, hcU⟩ := exists_pos_weights
-    (convex_setOf_exists_le hkc fun i ↦ hy _ (hxD i))
-    (isClosed_setOf_exists_le hc fun i ↦ hl _ (hxD i)) hup hmU hrU
+  obtain ⟨w, hw, c, hcr, hcU⟩ := (convex_setOf_exists_le hkc fun i ↦ hy _ (hxD i))
+    |>.exists_pos_weights_of_isUpperSet (isClosed_setOf_exists_le hc fun i ↦ hl _ (hxD i)) hup
+      ⟨m, hmU⟩ hrU
+  simp only [← Finset.sum_mul] at hcr
   set s := ∑ i, w i
   have hs : 0 < s := Finset.sum_pos (fun i _ ↦ hw i) Finset.univ_nonempty
   have hp₀ (i : ι) : 0 < w i / s := div_pos (hw i) hs
@@ -278,7 +223,7 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
   have hx' : x' ∈ D := hdc.sum_mem (fun i _ ↦ (hp₀ i).le) hp fun i _ ↦ hxD i
   -- At every point of `K`, concavity bounds the value at `x'` below by `c / s`.
   have hbound (y : W) (hyK : y ∈ K) : ((c / s : ℝ) : EReal) ≤ f x' y := by
-    refine le_trans ?_ (sum_coe_mul_le_apply_sum_smul hdc
+    refine le_trans ?_ (sum_coe_mul_le_map_sum_smul hdc
       (fun x₁ h₁ x₂ h₂ a b ↦ hx x₁ h₁ x₂ h₂ y hyK a b) Finset.univ (fun i _ ↦ hp₀ i) hp
       fun i _ ↦ hxD i)
     exact coe_div_le_sum hw (fun i ↦ hb _ (hxD i) y hyK) fun v hv ↦
@@ -289,7 +234,7 @@ private theorem exists_forall_le_of_finite {ι : Type*} [Finite ι] (hk : K.None
     exact hcr
   exact absurd (EReal.coe_le_coe_iff.1 h₁) (not_le.2 h₂)
 
-/-- **Kneser's minimax theorem** for functions with values in `[-∞, ∞]`. Let `D` be a convex set,
+/-- **Kneser's minimax theorem** for functions with values in `(-∞, ∞]`. Let `D` be a convex set,
 `K` a nonempty compact convex set and `f` concave along segments of `D` in its first variable,
 convex along segments of `K` and lower semicontinuous on `K` in its second variable, and never
 `⊥` on `D × K`. Then some `y ∈ K` attains `⨆ x ∈ D, f x y = ⨆ x ∈ D, ⨅ z ∈ K, f x z`. -/
@@ -328,7 +273,7 @@ theorem exists_iSup₂_eq_iSup₂_iInf₂ (hk : K.Nonempty) (hdc : Convex ℝ D)
       exact ⟨⟨y, hyK⟩, mem_univ _, mem_iInter₂.2 fun i hi ↦ hy ⟨i, hi⟩⟩
   exact ⟨y, y.prop, fun x hx ↦ mem_iInter.1 hy ⟨x, hx⟩⟩
 
-/-- **Kneser's minimax equality** for functions with values in `[-∞, ∞]`, under the hypotheses of
+/-- **Kneser's minimax equality** for functions with values in `(-∞, ∞]`, under the hypotheses of
 `TauCeti.Kneser.exists_iSup₂_eq_iSup₂_iInf₂`. -/
 theorem iInf₂_iSup₂_eq_iSup₂_iInf₂ (hk : K.Nonempty) (hdc : Convex ℝ D) (hkc : Convex ℝ K)
     (hc : IsCompact K) (hb : ∀ x ∈ D, ∀ y ∈ K, f x y ≠ ⊥)
