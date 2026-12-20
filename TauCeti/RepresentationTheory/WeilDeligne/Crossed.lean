@@ -57,7 +57,7 @@ namespace TauCeti
 open SemidirectProduct (inl)
 
 variable {W H Q Λ 𝔤 : Type*} [Group W] [TopologicalSpace W] [Group H] [Group Q]
-  [TopologicalSpace Q] {β : Q →* MulAut H} [CommRing Λ] [AddCommGroup 𝔤] [Module Λ 𝔤]
+  [TopologicalSpace Q] {β : Q →* MulAut H} [Semiring Λ] [AddCommMonoid 𝔤] [Module Λ 𝔤]
 
 /-- A **Weil–Deligne parameter** for a group `H` with an action `β` of a group `Q` with a topology,
 where `W` acts through the continuous homomorphism `η : W → Q`: a crossed cocycle of `W` in `H`
@@ -145,6 +145,7 @@ theorem ofCocycle_cocycle_eq_iff (D : CrossedWeilDeligneParameter β η Ad 𝒩 
   ⟨fun h ↦ by rw [← h, monodromy_ofCocycle], fun h ↦ by ext <;> simp [h]⟩
 
 /-- The gauge action on parameters with monodromy zero is the gauge action on crossed cocycles. -/
+@[simp]
 theorem gauge_ofCocycle [DiscreteTopology Q] (h𝒩 : ∀ h : H, Set.MapsTo (Ad (inl h)) 𝒩 𝒩) (h : H)
     (c : CrossedCocycle (β.comp η.toMonoidHom)) (hc : ∃ U : OpenSubgroup W, ∀ w ∈ U, c w = 1) :
     (ofCocycle Ad χ h0 c hc).gauge h𝒩 h =
@@ -155,7 +156,7 @@ end OfCocycle
 
 section Map
 
-variable {H' Λ' 𝔤' : Type*} [Group H'] {β' : Q →* MulAut H'} [CommRing Λ'] [AddCommGroup 𝔤']
+variable {H' Λ' 𝔤' : Type*} [Group H'] {β' : Q →* MulAut H'} [Semiring Λ'] [AddCommMonoid 𝔤']
   [Module Λ' 𝔤'] {Ad' : Representation Λ' (H' ⋊[β'] Q) 𝔤'} {𝒩' : Set 𝔤'} {χ' : W →* Λ'ˣ}
   {σ : Λ →+* Λ'}
 
@@ -215,8 +216,8 @@ theorem map_gauge [DiscreteTopology Q] (hAd : ∀ h : H, Set.MapsTo (Ad (inl h))
 
 /-- Change of coefficients along two maps in succession is change of coefficients along their
 composite. -/
-theorem map_map {H'' Λ'' 𝔤'' : Type*} [Group H''] {β'' : Q →* MulAut H''} [CommRing Λ'']
-    [AddCommGroup 𝔤''] [Module Λ'' 𝔤''] {Ad'' : Representation Λ'' (H'' ⋊[β''] Q) 𝔤''}
+theorem map_map {H'' Λ'' 𝔤'' : Type*} [Group H''] {β'' : Q →* MulAut H''} [Semiring Λ'']
+    [AddCommMonoid 𝔤''] [Module Λ'' 𝔤''] {Ad'' : Representation Λ'' (H'' ⋊[β''] Q) 𝔤''}
     {𝒩'' : Set 𝔤''} {χ'' : W →* Λ''ˣ} {σ' : Λ' →+* Λ''} {τ : Λ →+* Λ''} [RingHomCompTriple σ σ' τ]
     (f' : H' →* H'') (hf' : ∀ q x, f' (β' q x) = β'' q (f' x)) (g' : 𝔤' →ₛₗ[σ'] 𝔤'')
     (hg' : ∀ x N, g' (Ad' x N) = Ad'' ⟨f' x.left, x.right⟩ (g' N)) (h𝒩' : Set.MapsTo g' 𝒩' 𝒩'')
@@ -283,39 +284,29 @@ def equivWeilDeligneParameter (deg : W →* Multiplicative ℤ) {q : ℕ} (hq : 
       isOpen_ker := by
         obtain ⟨U, hU⟩ := D.exists_openSubgroup
         refine Subgroup.isOpen_mono (H₁ := U.toSubgroup) (fun w hw ↦ ?_) U.isOpen
-        have h : CrossedCocycle.equivMonoidHom D.cocycle w = 1 :=
-          (CrossedCocycle.equivMonoidHom_apply D.cocycle w).trans (hU w hw)
-        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, h, map_one]
+        have h := hU w hw
+        simp [MonoidHom.mem_ker, h]
       N := D.monodromy
       isNilpotent_N := D.monodromy_mem
       conj_N := fun w ↦ by simpa using D.apply_monodromy w }
   invFun D :=
     { cocycle := CrossedCocycle.equivMonoidHom.symm D.r.toHomUnits
-      exists_openSubgroup := ⟨⟨D.r.ker, D.isOpen_ker⟩, fun w hw ↦
-        (CrossedCocycle.equivMonoidHom_symm_apply D.r.toHomUnits w).trans <|
-          Units.ext ((MonoidHom.coe_toHomUnits D.r w).trans (MonoidHom.mem_ker.mp hw))⟩
+      exists_openSubgroup := ⟨⟨D.r.ker, D.isOpen_ker⟩, fun w hw ↦ by
+        have h : D.r w = 1 := hw
+        ext1
+        simp [h]⟩
       monodromy := D.N
       monodromy_mem := D.isNilpotent_N
       apply_monodromy := fun w ↦ by
-        have h : CrossedCocycle.equivMonoidHom.symm D.r.toHomUnits w = D.r.toHomUnits w :=
-          CrossedCocycle.equivMonoidHom_symm_apply _ w
-        rw [conjRepresentation_apply, CrossedCocycle.left_toSemidirectHom,
-          WeilDeligneParameter.coe_omega_apply]
-        have hN := D.conj_N w
-        rw [← MonoidHom.coe_toHomUnits D.r w⁻¹, ← MonoidHom.coe_toHomUnits D.r w, map_inv] at hN
-        refine Eq.trans ?_ hN
-        exact congrArg (fun u : LinearMap.GeneralLinearGroup E V ↦
-          (u : Module.End E V) * D.N *
-            ((u⁻¹ : LinearMap.GeneralLinearGroup E V) : Module.End E V)) h }
-  left_inv D :=
-    CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦
-      (CrossedCocycle.equivMonoidHom_symm_apply _ w).trans
-        ((Units.ext (MonoidHom.coe_toHomUnits _ w)).trans
-          (CrossedCocycle.equivMonoidHom_apply D.cocycle w))) rfl
+        have h := D.conj_N w
+        rw [← MonoidHom.coe_toHomUnits D.r w⁻¹] at h
+        simpa using h }
+  left_inv D := by
+    ext w <;> simp
   right_inv D := by
     refine WeilDeligneParameter.ext ?_ rfl
-    simp only [Equiv.apply_symm_apply]
-    exact MonoidHom.ext fun w ↦ MonoidHom.coe_toHomUnits D.r w
+    ext1 w
+    simp
 
 section
 
