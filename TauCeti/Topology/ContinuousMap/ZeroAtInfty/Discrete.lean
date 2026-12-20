@@ -444,6 +444,16 @@ theorem nnnorm_sum_single [DecidableEq I] (s : Finset I) (b : I → β) :
   · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     simpa [sum_single_apply, hi] using norm_coe_le_norm (∑ i ∈ s, single i (b i)) i
 
+/-- Signed sums of distinct coordinate vectors of `C₀(I, R)` have norm at most one. -/
+theorem norm_sum_units_smul_single_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [DecidableEq I] (s : Finset I) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R))‖ ≤ 1 := by
+  obtain ⟨δ, rfl⟩ := Subtype.val_injective.surjective_comp_right ε
+  simp_rw [Function.comp_apply, ← single_smul]
+  rw [Finset.sum_coe_sort s (fun j ↦ single j (δ j • (1 : R))),
+    ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+  exact Finset.sup_le fun j _ ↦ by simp only [nnNorm_units_zsmul, nnNorm_one, le_refl]
+
 /-- A family vanishing outside a finite set `s` has `nnNorm` equal to the maximum over `s`. -/
 theorem nnnorm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}
     (hf : ∀ i ∉ s, f i = 0) :
