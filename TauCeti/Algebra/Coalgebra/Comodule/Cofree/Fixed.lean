@@ -130,7 +130,9 @@ theorem fixedFunctorObjCofreeIso_inv_apply (N : Type (max v w)) [AddCommGroup N]
 
 end TauCeti.ComoduleCat
 
-namespace TauCeti.Comodule
+namespace LinearMap
+
+open TauCeti TauCeti.Comodule
 
 open scoped TensorProduct
 
@@ -143,4 +145,4 @@ theorem cofreeLift_apply_of_mem_fixedSubcomodule (g : P →ₗ[R] N) {m : P}
     Hom.cofreeLift (C := H) g m = g m ⊗ₜ[R] (1 : H) := by
   rw [Hom.cofreeLift_apply, mem_fixedSubcomodule.mp hm, LinearMap.rTensor_tmul]
 
-end TauCeti.Comodule
+end LinearMap
