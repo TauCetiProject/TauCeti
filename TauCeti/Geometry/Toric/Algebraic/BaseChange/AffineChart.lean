@@ -423,11 +423,15 @@ theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (ch
   AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
 
 variable (R hi)
+theorem chartToTorus_bot_eq :
+    chartToTorus R hi ⊥ = (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).toAlgHom := by
+  rw [chartToTorus, AddMonoidAlgebra.domCongr_toAlgHom]
+  congr 1
+  exact AddMonoidHom.ext fun m ↦ (denseTorusDualEquiv_apply hi m).symm
+
 @[simp] theorem chartToTorus_bot_symm_apply (a : AddMonoidAlgebra R (N →+ ℤ)) :
     chartToTorus R hi ⊥ (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi).symm a) = a := by
-  induction a using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add _ _ hx hy => rw [map_add, map_add, hx, hy]
-  | single _ _ => simp [denseTorusDualEquiv_symm_apply]
+  rw [chartToTorus_bot_eq, ← AddMonoidAlgebra.domCongr_symm]
+  exact (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).apply_symm_apply a
 
 end TauCeti.Toric

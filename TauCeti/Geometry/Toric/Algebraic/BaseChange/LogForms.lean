@@ -340,26 +340,18 @@ private theorem regularChart_logFormsOneEquiv (hs : s = boundaryIndexSet r l)
       exact regularChart_dlogOne_inl hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT j
     · simp only [uLog, Fin.append_right]
       exact regularChart_dlogOne_inr hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT j
-  have hm1 : ∀ m, torusDlogOne R N m ∈ DeRham.logForms R A T (∏ j ∈ s, x j) 1 := fun m ↦ by
-    rw [← bM.sum_repr m, map_sum]; refine Submodule.sum_mem _ fun k _ ↦ ?_
-    rw [map_zsmul, hu k]; exact zsmul_mem (Submodule.smul_mem _ _ (bLog1 k).property) _
-  let ψ1 := (torusDlogOne R N).codRestrict
-    ((DeRham.logForms R A T (∏ j ∈ s, x j) 1).restrictScalars ℤ) hm1
-  let φ1 := ψ1.liftBaseChange A
   let e1 := (bM.baseChange A).equiv (bLog1.unitsSMul fun k ↦ (uLog k)⁻¹) (Equiv.refl _)
-  have hφ (m : N →+ ℤ) : (φ1 (1 ⊗ₜ m)).val = torusDlogOne R N m := by
-    have h := LinearMap.liftBaseChange_tmul A ψ1 (1 : A) m
-    rw [one_smul] at h
-    exact (congrArg Subtype.val h).trans (LinearMap.codRestrict_apply
-      ((DeRham.logForms R A T (∏ j ∈ s, x j) 1).restrictScalars ℤ)
-      (torusDlogOne R N) (h := hm1) m)
-  have he1 : e1.toLinearMap = φ1 := (bM.baseChange A).ext fun k ↦ Subtype.ext <| by
-    simp only [LinearEquiv.coe_toLinearMap]
-    rw [show e1 ((bM.baseChange A) k) = (bLog1.unitsSMul fun j ↦ (uLog j)⁻¹) k from
-      Module.Basis.equiv_apply _ _ _ _, Module.Basis.unitsSMul_apply,
-      Units.smul_def, Submodule.coe_smul_of_tower, ← hu k, Module.Basis.baseChange_apply]
-    exact (hφ (bM k)).symm
-  exact ⟨e1, fun m ↦ (congrArg Subtype.val (LinearMap.congr_fun he1 (1 ⊗ₜ m))).trans (hφ m)⟩
+  let f := (DeRham.logForms R A T (∏ j ∈ s, x j) 1).subtype.comp e1.toLinearMap
+  have he1 : (LinearMap.liftBaseChangeEquiv A).symm f = torusDlogOne R N := bM.ext fun k ↦ by
+    simp only [LinearMap.liftBaseChangeEquiv_symm_apply, f, LinearMap.comp_apply,
+      Submodule.subtype_apply, LinearEquiv.coe_toLinearMap]
+    rw [← Module.Basis.baseChange_apply,
+      show e1 ((bM.baseChange A) k) = (bLog1.unitsSMul fun j ↦ (uLog j)⁻¹) k from
+        Module.Basis.equiv_apply _ _ _ _, Module.Basis.unitsSMul_apply,
+      Units.smul_def, Submodule.coe_smul_of_tower, ← hu k]
+  exact ⟨e1, fun m ↦ by
+    simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, f, LinearMap.comp_apply,
+      Submodule.subtype_apply, LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun he1 m⟩
 
 include bΩ hs_D hloc hreg_x hcancel_x in
 private theorem regularChart_logFormsEquiv_of_basis (hs : s = boundaryIndexSet r l)
@@ -368,9 +360,9 @@ private theorem regularChart_logFormsEquiv_of_basis (hs : s = boundaryIndexSet r
     ∃ (e : (affineChartRing R hi σ ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) ≃ₗ[affineChartRing R hi σ]
         DeRham.logForms R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ))
           (∏ j ∈ s, regularChartCoord R hi hσ hb eRay (MvPolynomial.X j)) p),
-      ∀ (a : affineChartRing R hi σ) (ω : ⋀[ℤ]^p (N →+ ℤ)),
-        (e (a ⊗ₜ ω) : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
-          chartToTorus R hi σ a • torusDlog R N p ω := by
+      ∀ z, (e z : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
+        torusLogMap R N p (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
+          (chartToTorus R hi σ).toLinearMap z) := by
   let A := affineChartRing R hi σ; let T := AddMonoidAlgebra R (N →+ ℤ)
   let x := fun k ↦ regularChartCoord R hi hσ hb eRay (MvPolynomial.X k)
   obtain ⟨e1, he1⟩ := regularChart_logFormsOneEquiv hσ hb eRay s bΩ hs_D hreg_x hcancel_x hs halgT
@@ -400,9 +392,7 @@ private theorem regularChart_logFormsEquiv_of_basis (hs : s = boundaryIndexSet r
         AlgHom.toLinearMap_apply] using hgen a v
     | add z w hz hw =>
       rw [eAll.map_add, Submodule.coe_add, f.map_add, (torusLogMap R N p).map_add, hz, hw]
-  exact ⟨eAll, fun a ω ↦ by
-    simpa only [f, AlgebraTensorModule.rTensor_tmul, torusLogMap_tmul,
-      AlgHom.toLinearMap_apply] using he (a ⊗ₜ ω)⟩
+  exact ⟨eAll, he⟩
 
 end RegularChartHelper
 
@@ -415,9 +405,9 @@ private theorem regularChart_logEquiv_exists (hσ : IsRegularCone i σ) (p : ℕ
     letI := (chartToTorus R hi σ).toRingHom.toAlgebra
     ∃ (e : (affineChartRing R hi σ ⊗[ℤ] ⋀[ℤ]^p (N →+ ℤ)) ≃ₗ[affineChartRing R hi σ]
         chartLogForms R hi hσ.toIsToricCone p),
-      ∀ (a : affineChartRing R hi σ) (ω : ⋀[ℤ]^p (N →+ ℤ)),
-        (e (a ⊗ₜ ω) : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
-          chartToTorus R hi σ a • torusDlog R N p ω := by classical
+      ∀ z, (e z : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
+        torusLogMap R N p (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
+          (chartToTorus R hi σ).toLinearMap z) := by classical
   have _ : Finite (ToricRay σ) := ToricRay.finite_of_fg hσ.fg
   let _ : Fintype (ToricRay σ) := Fintype.ofFinite _
   obtain ⟨l, b, hb⟩ := hσ.exists_basis_sum
@@ -458,13 +448,18 @@ private theorem regularChart_logEquiv_exists (hσ : IsRegularCone i σ) (p : ℕ
   obtain ⟨eAll, heAll⟩ :=
     regularChart_logFormsEquiv_of_basis hσ.toIsToricCone hb eRay s bΩ hs_D hr hc rfl rfl p
   have hm := mem_toricLogForms_iff_mem_logForms hσ.toIsToricCone hf p
-  exact ⟨eAll.trans (LinearEquiv.ofEq _ _ (Submodule.ext fun z ↦ (hm z).symm)), heAll⟩
+  refine ⟨eAll.trans (LinearEquiv.ofEq _ _ (Submodule.ext fun z ↦ (hm z).symm)), fun z ↦ ?_⟩
+  rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact heAll z
 
 /-- Every form in the image of `torusDlog` lies in `toricLogForms` on every regular cone. -/
 theorem torusDlog_mem_toricLogForms (hσ : IsRegularCone i σ) (p : ℕ) (ω : ⋀[ℤ]^p (N →+ ℤ)) :
     torusDlog R N p ω ∈ toricLogForms R hi hσ.toIsToricCone p := by
   obtain ⟨e, he⟩ := regularChart_logEquiv_exists R hi hσ p
-  have h := he 1 ω; rw [map_one, one_smul] at h; exact h ▸ (e (1 ⊗ₜ ω)).property
+  have h := he (1 ⊗ₜ ω)
+  rw [AlgebraTensorModule.rTensor_tmul, torusLogMap_tmul, AlgHom.toLinearMap_apply,
+    map_one, one_smul] at h
+  exact h ▸ (e (1 ⊗ₜ ω)).property
 
 /-- Logarithmic forms on a regular cone are free over the affine chart ring. -/
 noncomputable def toricChartLogEquiv (hσ : IsRegularCone i σ) (p : ℕ) :
@@ -476,14 +471,17 @@ noncomputable def toricChartLogEquiv (hσ : IsRegularCone i σ) (p : ℕ) :
 @[simp] theorem coe_toricChartLogEquiv_tmul (hσ : IsRegularCone i σ) (p : ℕ)
     (a : affineChartRing R hi σ) (ω : ⋀[ℤ]^p (N →+ ℤ)) :
     (toricChartLogEquiv R hi hσ p (a ⊗ₜ ω) : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) =
-      chartToTorus R hi σ a • torusDlog R N p ω :=
-        (regularChart_logEquiv_exists R hi hσ p).choose_spec a ω
+      chartToTorus R hi σ a • torusDlog R N p ω := by
+  rw [toricChartLogEquiv]
+  simpa only [AlgebraTensorModule.rTensor_tmul, AlgHom.toLinearMap_apply, torusLogMap_tmul] using
+    (regularChart_logEquiv_exists R hi hσ p).choose_spec (a ⊗ₜ ω)
 
 @[simp] theorem toricLogForms_bot_eq_top (p : ℕ) :
     toricLogForms R hi (isRegularCone_bot hi).toIsToricCone p = ⊤ := by
   let eBot := AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)
-  have hcomp : (chartToTorus R hi ⊥).comp eBot.symm.toAlgHom = AlgHom.id R _ :=
-    AlgHom.ext (chartToTorus_bot_symm_apply R hi)
+  have hcomp : (chartToTorus R hi ⊥).comp eBot.symm.toAlgHom = AlgHom.id R _ := by
+    rw [chartToTorus_bot_eq]
+    exact eBot.comp_symm
   refine le_antisymm le_top fun η _ ↦ (mem_toricLogForms_iff _ _ _).mpr fun f _ ↦
     ⟨⟨DeRham.pullback eBot.symm.toAlgHom p (chartToTorus R hi ⊥ f • η),
         by rw [← DeRham.pullback_comp_apply, hcomp, DeRham.pullback_id_apply]⟩,
@@ -502,15 +500,20 @@ noncomputable def torusFormsEquiv (N : Type*) [AddCommGroup N] [Module.Free ℤ 
     obtain ⟨e, he⟩ := regularChart_logEquiv_exists R hi₀ (isRegularCone_bot hi₀) p
     let eR := AlgebraTensorModule.congr eBot.symm.toLinearEquiv
       (LinearEquiv.refl ℤ (⋀[ℤ]^p (N →+ ℤ)))
-    let eT := eR.trans ((e.restrictScalars R).trans
-      (LinearEquiv.ofEq _ _ (toricLogForms_bot_eq_top R hi₀ p)))
+    let eS : _ ≃ₗ[R] toricLogForms R hi₀ (isRegularCone_bot hi₀).toIsToricCone p :=
+      e.restrictScalars R
+    let eT := eR.trans (eS.trans (LinearEquiv.ofEq _ _ (toricLogForms_bot_eq_top R hi₀ p)))
     have hEq : ∀ z, torusLogMap R N p z = (eT z : DeRham.Forms R _ p) := fun z ↦ by
       induction z using TensorProduct.inductionOn with
       | tmul a ω =>
         have hct := chartToTorus_bot_symm_apply R hi₀ a
         simp only [eT, eR, LinearEquiv.trans_apply, AlgebraTensorModule.congr_tmul,
-          LinearEquiv.refl_apply, torusLogMap_tmul]
-        exact ((he (eBot.symm a) ω).trans (congrArg (· • torusDlog R N p ω) hct)).symm
+          LinearEquiv.refl_apply, LinearEquiv.coe_ofEq_apply, torusLogMap_tmul]
+        have h := he (eBot.symm a ⊗ₜ ω)
+        rw [AlgebraTensorModule.rTensor_tmul, AlgHom.toLinearMap_apply, torusLogMap_tmul] at h
+        rw [← AddMonoidAlgebra.domCongr_symm] at hct
+        rw [hct] at h
+        exact h.symm
       | add _ _ hx hy => rw [map_add, eT.map_add, Submodule.coe_add, hx, hy]
     exact (funext hEq : (torusLogMap R N p : _ → _) = _) ▸
       ((Equiv.subtypeUnivEquiv (fun _ ↦ trivial)).bijective.comp eT.bijective))
@@ -533,18 +536,8 @@ theorem toricChartLogEquiv_toTorus
         (chartToTorus R hi σ).toLinearMap z) := by
   let _ := hi.free
   let _ := hi.finite
-  let _ := (chartToTorus R hi σ).toRingHom.toAlgebra
-  have h : (toricLogForms R hi hσ.toIsToricCone p).subtype.comp
-      ((toricChartLogEquiv R hi hσ p).restrictScalars R).toLinearMap =
-      ((torusFormsEquiv R N p).restrictScalars R).toLinearMap.comp
-        (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ)) (chartToTorus R hi σ).toLinearMap) := by
-    apply AlgebraTensorModule.ext
-    intro a ω
-    simp only [LinearEquiv.restrictScalars_toLinearMap, LinearMap.coe_comp,
-      LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      AlgebraTensorModule.rTensor_tmul, torusFormsEquiv_tmul]
-    exact coe_toricChartLogEquiv_tmul R hi hσ p a ω
-  exact LinearMap.congr_fun h z
+  rw [torusFormsEquiv_apply]
+  exact (regularChart_logEquiv_exists R hi hσ p).choose_spec z
 
 end RegularChart
 
@@ -590,24 +583,16 @@ private theorem fanLogFormsMap_injective {Φ : Fan i} [Nonempty Φ.cones] (hreg 
     (p : ℕ) :
     Function.Injective (fanLogFormsMap R hreg p) := by
   have _ : Module.Free ℤ N := Φ.lattice.free; have _ : Module.Finite ℤ N := Φ.lattice.finite
-  let coeff0 : AddMonoidAlgebra R (N →+ ℤ) →ₗ[R] R :=
-    (AddMonoidAlgebra.basis (N →+ ℤ) R).coord 0
-  let r0 := AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ)) coeff0
-  have hcomp_id : (r0.comp ((torusFormsEquiv R N p).symm.toLinearMap.restrictScalars R)).comp
-      ((fanLogForms R Φ p).subtype.comp (fanLogFormsMap R hreg p)) = LinearMap.id := by
-    apply AlgebraTensorModule.ext; intro r ω
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.restrictScalars_apply,
-      LinearMap.id_apply, fanLogFormsMap, LinearMap.codRestrict_apply, toricGlobalLogMap_tmul,
-      LinearEquiv.coe_toLinearMap]
-    rw [show r • torusDlog R N p ω = torusFormsEquiv R N p ((algebraMap R _ r) ⊗ₜ ω) by
-      simp [← IsScalarTower.algebraMap_smul (R := R) (A := AddMonoidAlgebra R (N →+ ℤ))],
-      LinearEquiv.symm_apply_apply]
-    rw [AlgebraTensorModule.rTensor_tmul]
-    congr 1; simp [coeff0, AddMonoidAlgebra.basis, Algebra.algebraMap_eq_smul_one, one_def]
-  exact Function.LeftInverse.injective
-    (g := r0 ∘ₗ (torusFormsEquiv R N p).symm.toLinearMap.restrictScalars R ∘ₗ
-      (fanLogForms R Φ p).subtype)
-    fun x ↦ by simpa using LinearMap.congr_fun hcomp_id x
+  let b := (dualBasisInt (Module.finBasis ℤ N)).exteriorPower p
+  have h : Function.Injective (torusLogMap R N p) := by
+    intro a b hab
+    apply (torusFormsEquiv R N p).injective
+    simpa only [torusFormsEquiv_apply] using hab
+  have hT := (LinearMap.liftBaseChange_injective_iff (A := AddMonoidAlgebra R (N →+ ℤ))
+    (torusDlog R N p) b).mp h
+  rw [fanLogFormsMap, LinearMap.injective_codRestrict_iff, toricGlobalLogMap]
+  exact (LinearMap.liftBaseChange_injective_iff (A := R) (torusDlog R N p) b).mpr
+    (hT.restrict_scalars' R)
 
 private theorem fanLogFormsMap_surjective {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
@@ -632,7 +617,17 @@ private theorem fanLogFormsMap_surjective {Φ : Fan i} (hreg : Φ.IsRegular)
         (chartToTorus R Φ.lattice σ).toLinearMap zσ = w :=
       (torusFormsEquiv R N p).injective (hc.symm.trans ((congrArg Subtype.val hzσ).trans
         ((torusFormsEquiv R N p).apply_symm_apply η).symm))
-    exact ⟨_, (hr zσ).trans (congrArg (fun z ↦ (bP.baseChange _).repr z I) hEq)⟩
+    have htensor : TensorProduct.map
+        ((chartToTorus R Φ.lattice σ).toLinearMap.restrictScalars ℤ) LinearMap.id =
+        (AlgebraTensorModule.rTensor ℤ (⋀[ℤ]^p (N →+ ℤ))
+          (chartToTorus R Φ.lattice σ).toLinearMap).restrictScalars ℤ := by
+      apply TensorProduct.ext'
+      intro a ω
+      simp only [TensorProduct.map_tmul, LinearMap.restrictScalars_apply, LinearMap.id_apply,
+        AlgebraTensorModule.rTensor_tmul]
+    have hrepr := hr zσ
+    rw [htensor, LinearMap.restrictScalars_apply] at hrepr
+    exact ⟨_, hrepr.trans (congrArg (fun z ↦ (bP.baseChange _).repr z I) hEq)⟩
   have hc_const (I) : c I = algebraMap R _ ((c I).coeff 0) := by
     ext m; by_cases hm : m = 0
     · subst hm; simp [Algebra.algebraMap_eq_smul_one, one_def]

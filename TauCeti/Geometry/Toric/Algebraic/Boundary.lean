@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 public import TauCeti.Algebra.MonoidAlgebra.Face
 public import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 
+import TauCeti.Data.Finsupp.Multiset
+
 /-!
 # The integral boundary of a regular toric chart
 
@@ -503,12 +505,8 @@ theorem boundaryCoordinate_cancel_prod {ι Q : Type*} [AddCommMonoid Q]
     (hdvd : boundaryCoordinate R Q k ∣ (∏ j ∈ t, boundaryCoordinate R Q j) * y) :
     boundaryCoordinate R Q k ∣ y := by classical
   rw [← Ideal.mem_span_singleton, mem_span_boundaryCoordinate_iff] at hdvd ⊢; intro p hp
-  have hsz : ∀ u : Finset ι, k ∉ u → (∑ j ∈ u, Finsupp.single j 1 : ι →₀ ℕ) k = 0 := by
-    intro u hu
-    rw [sum_apply]
-    exact Finset.sum_eq_zero fun j hj ↦ Finsupp.single_eq_of_ne (fun h ↦ hu (h ▸ hj))
   have h := hdvd ((∑ j ∈ t, Finsupp.single j 1, 0) + p) <| by
-    rw [Prod.fst_add, add_apply, hsz t hk, hp, add_zero]
+    rw [Prod.fst_add, add_apply, Finsupp.finsetSum_single_one_apply, ite_eq_right hk, hp, add_zero]
   rw [prod_boundaryCoordinate_eq_single, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff p,
     one_mul] at h
   · exact h
