@@ -90,6 +90,12 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
       matrixCoefficient (R := R) (C := C) φ m :=
   (rfl)
 
+/-- The range of the matrix coefficient morphism of a functional on a finite comodule is finite. -/
+instance _root_.LinearMap.finite_range_matrixCoefficientHom [Module.Finite R M]
+    (φ : Module.Dual R M) : Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ)) :=
+  let N := Hom.range (matrixCoefficientHom (C := C) φ)
+  (Module.Finite.equiv_iff N.toSubmoduleEquiv).mpr (Hom.range_finite _)
+
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]
 theorem matrixCoefficientHom_zero :
