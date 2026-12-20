@@ -258,6 +258,13 @@ theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : Smooth
     mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
 
+/-- Applying two coefficient maps in turn is applying a third one that agrees pointwise with their
+composite. -/
+theorem mapCoeff_mapCoeff_eq_mapCoeff {L' : G →L[ℝ] G'} {L : F →L[ℝ] G} {L'' : F →L[ℝ] G'}
+    (h : ∀ v, L' (L v) = L'' v) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff L'' φ := by
+  rw [mapCoeff_mapCoeff, show L'.comp L = L'' from ContinuousLinearMap.ext h]
+
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/
 theorem mapCoeff_cast {l : ℕ} (h : k = l) (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
     mapCoeff L (LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M F n) h φ) =

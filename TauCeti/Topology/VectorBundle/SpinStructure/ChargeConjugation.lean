@@ -79,6 +79,7 @@ central gauge transformation `-1`
 ## Main definitions
 
 * `TauCeti.SpinCStructure.chargeConj`: the charge conjugate of a `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.chargeConjInl`: the canonical map `p ↦ [p, 1]` to its principal bundle.
 * `TauCeti.SpinCStructure.determinantLineChargeConjEquiv`: the fibrewise conjugate-linear
   isomorphism `L(s.chargeConj) ≃ L(s)`.
 * `TauCeti.OrthonormalFrameLift.Equiv.chargeConj`: equivalences of charge conjugates.
@@ -197,6 +198,19 @@ theorem toFrame_chargeConj_mk (s : SpinCStructure F V n) (x : X) (p : s.P x)
         ((s.toFrame ⟨x, p⟩).frame (WithLp.toLp 2 (πᶜ h v))) :=
   s.toFrame_extend_mk χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
     spinCGroup.continuous_toSpecialOrthogonal_apply x p h v
+
+/-- **The canonical map to the charge conjugate**: `p ↦ [p, 1]`, from the principal bundle `P` of
+a `Spinᶜ` structure to the principal bundle `P ×_χ Spinᶜ(n)` of its charge conjugate. It preserves
+frames (`TauCeti.SpinCStructure.frameAt_chargeConj_inl`). Its body is exposed so that
+`s.chargeConjInl x p` unfolds to `Extend.inl χ hχ p` downstream. -/
+@[expose]
+def chargeConjInl (s : SpinCStructure F V n) (x : X) (p : s.P x) : s.chargeConj.P x :=
+  Extend.inl χ hχ p
+
+/-- The canonical map to the charge conjugate sends `p` to `[p, 1]`. -/
+theorem chargeConjInl_def (s : SpinCStructure F V n) (x : X) (p : s.P x) :
+    s.chargeConjInl x p = Extend.inl χ hχ p :=
+  (rfl)
 
 end SpinCStructure
 
