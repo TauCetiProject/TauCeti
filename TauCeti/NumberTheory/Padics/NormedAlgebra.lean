@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.Analysis.Normed.Field.DiscreteNorm
+import TauCeti.Analysis.Normed.Field.DiscreteNorm
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 

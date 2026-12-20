@@ -325,8 +325,9 @@ theorem exists_sum_mul_compatibleCyclotomicRoot_succ_pow_eq (m : ℕ) {x : Ω}
   let ζ := compatibleCyclotomicRoot p Ω (m + 1)
   have hmem : x ∈ E⟮ζ⟯ := by
     rw [padicCyclotomicField_def] at hx
-    exact (adjoin_simple_le_iff.mpr
-      (show ζ ∈ (E⟮ζ⟯).restrictScalars ℚ_[p] from mem_adjoin_simple_self E ζ)) hx
+    exact (IntermediateField.mem_restrictScalars ℚ_[p]).mp
+      ((adjoin_simple_le_iff.mpr
+        ((IntermediateField.mem_restrictScalars ℚ_[p]).mpr (mem_adjoin_simple_self E ζ))) hx)
   have hroot : aeval ζ (X ^ p - C (root p Ω m)) = 0 := by simp [ζ]
   obtain ⟨b, hb⟩ := TauCeti.Algebra.exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval
     (monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero) hroot hmem

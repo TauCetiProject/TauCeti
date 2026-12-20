@@ -427,7 +427,8 @@ theorem intAddVal_valuation :
       (TauCeti.intAddVal_valuation_coe_unit (Units.mk0 x hx)).trans
         (congrArg ((↑) : ℤ → WithTop ℤ) (Padic.toAdd_normalizedValuation_eq_valuation p _))
 
-private theorem normedFieldValuation_isEquiv :
+/-- The valuation induced by the p-adic norm is equivalent to the valuation of `ℚ_[p]`. -/
+theorem normedFieldValuation_isEquiv :
     (NormedField.valuation (K := ℚ_[p])).IsEquiv (ValuativeRel.valuation ℚ_[p]) := by
   intro x y
   rw [Padic.valuation_le_valuation_iff_norm_le]
@@ -443,7 +444,7 @@ theorem isUniformizer_p_normedFieldValuation :
   rw [Valuation.isUniformizer_iff_intAddVal_eq_one, (normedFieldValuation_isEquiv p).intAddVal_eq,
     Padic.intAddVal_valuation, Padic.addValuation.apply
       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero), Padic.valuation_p]
-  rfl
+  exact WithTop.coe_one
 
 /-- On `ℚ_[p]`, `(ValuativeRel.valuation ℚ_[p]).normalizedRealAddVal` equals
 `TauCeti.padicRealValuation p`.

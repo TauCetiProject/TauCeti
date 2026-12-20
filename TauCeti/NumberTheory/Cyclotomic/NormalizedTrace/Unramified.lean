@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 public import TauCeti.Analysis.Normed.Field.DiscreteNorm
 public import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Mathlib.FieldTheory.NormalizedTrace
@@ -29,8 +27,8 @@ import TauCeti.FieldTheory.Trace
 # Cyclotomic normalized traces over a base with uniformizer `p`
 
 Let `K` be a characteristic-zero ultrametric field whose norm defines a rank-one discrete
-valuation with uniformizer `p`. The `p`-power cyclotomic polynomials over `K` are irreducible
-and the absolute cyclotomic character is surjective. For any algebraic normed extension `L`
+valuation with uniformizer `p`. We use irreducibility of the `p`-power cyclotomic polynomials
+over `K` from `TauCeti.NumberTheory.Cyclotomic.Irreducible`. For any algebraic normed extension `L`
 containing the roots of unity of `p`-power order, the normalized trace to `K` is bounded by
 `‖p‖⁻¹` on `K(μ_{p^∞})`.
 
@@ -47,13 +45,13 @@ residue field is required.
 * `TauCeti.norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer`
 * `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer`
 * `TauCeti.norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer`
-* `TauCeti.exists_cyclotomicTower_normalizedTraceCompletion_of_isUniformizer`: bounded
-  retraction on the completion of the tower over the complete base
+* `TauCeti.norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer`: the intrinsic bound on the
+  algebraic tower for the generic completed normalized-trace construction
 
 The corresponding estimates over `ℚ_p` in
 `TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level` are instances of these
-results. The intrinsic bound also supplies the existing generic completed normalized-trace
-construction over a complete base with uniformizer p.
+results. The intrinsic bound supplies `Algebra.normalizedTraceCompletion` from
+`TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic` over a complete base with uniformizer `p`.
 
 ## References
 
@@ -97,7 +95,7 @@ theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
   let μ : E := ⟨ζ ^ p, mem_adjoin_simple_self K (ζ ^ p)⟩
   have hμ : IsPrimitiveRoot μ (p ^ (n + 1)) := by
     apply IsPrimitiveRoot.of_map_of_injective (f := algebraMap E L) _ (algebraMap E L).injective
-    exact hζ.pow_of_prime_pow_succ (Fact.out : p.Prime).pos
+    exact hζ.pow (pow_pos (Fact.out : p.Prime).pos _) (pow_succ' p (n + 1))
   let ξ : E := μ ^ p ^ n
   have hξ : IsPrimitiveRoot ξ p :=
     hμ.pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
@@ -153,9 +151,6 @@ include hp
 omit hp [IsUltrametricDist K] [(NormedField.valuation (K := K)).IsRankOneDiscrete] in
 private theorem norm_p_pos : 0 < ‖(p : K)‖ :=
   norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-
-private theorem one_lt_inv_norm_p_of_isUniformizer : 1 < ‖(p : K)‖⁻¹ :=
-  (one_lt_inv₀ (norm_p_pos p K)).mpr (hp.norm_lt_one)
 
 section Algebraic
 
@@ -215,9 +210,9 @@ private theorem pairwise_norm_primitiveRoot_succ_smul_pow_ne
       ‖b i • (ζ - 1) ^ i‖ ≠ ‖b j • (ζ - 1) ^ j‖ := by
   let E := K⟮ζ ^ p⟯
   let c := ‖(p : K)‖⁻¹
-  have hc : 1 < c := one_lt_inv_norm_p_of_isUniformizer p K hp
+  have hc : 1 < c := hp.one_lt_inv_norm
   have hμ : IsPrimitiveRoot (ζ ^ p) (p ^ (n + 1)) :=
-    hζ.pow_of_prime_pow_succ (Fact.out : p.Prime).pos
+    hζ.pow (pow_pos (Fact.out : p.Prime).pos _) (pow_succ' p (n + 1))
   have he : Module.finrank K E = p ^ n * (p - 1) := by
     have : NeZero (p ^ (n + 1)) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
     have : IsCyclotomicExtension {p ^ (n + 1)} K E :=
@@ -247,11 +242,11 @@ theorem norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer
   classical
   let E := K⟮ζ ^ p⟯
   obtain ⟨b, rfl⟩ :=
-    exists_sum_smul_sub_one_pow_eq_of_mem_adjoin (Fact.out : p.Prime).ne_zero hx
+    TauCeti.Algebra.exists_sum_smul_sub_one_pow_eq_of_mem_adjoin (Fact.out : p.Prime).ne_zero hx
   let π := ζ - 1
   let c := ‖(p : K)‖⁻¹
   let C := c ^ ((p : ℝ) ^ (n + 1))⁻¹
-  have hc : 1 < c := one_lt_inv_norm_p_of_isUniformizer p K hp
+  have hc : 1 < c := hp.one_lt_inv_norm
   have hC : 0 < C := Real.rpow_pos_of_pos (zero_lt_one.trans hc) _
   have hπC : ‖π‖ ^ (p - 1) * C = 1 := by
     have he : ‖π‖ ^ (p - 1) = C⁻¹ := by
@@ -292,7 +287,7 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer
       (‖(p : K)‖⁻¹) ^ ((p : ℝ) ^ (n + 1))⁻¹ * ‖x‖ := by
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ (n + 2))
   have hμ : IsPrimitiveRoot (ζ ^ p) (p ^ (n + 1)) :=
-    hζ.pow_of_prime_pow_succ (Fact.out : p.Prime).pos
+    hζ.pow (pow_pos (Fact.out : p.Prime).pos _) (pow_succ' p (n + 1))
   rw [← hμ.adjoin_singleton_eq_adjoin_nth_roots]
   rw [← hζ.adjoin_singleton_eq_adjoin_nth_roots] at hx
   exact norm_normalizedTrace_primitiveRoot_succ_le_of_isUniformizer p K L hp hζ hx
@@ -306,7 +301,7 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
   let E (j : ℕ) := IntermediateField.adjoin K {z : L | z ^ p ^ (j + 1) = 1}
   let c := ‖(p : K)‖⁻¹
   have hp0 := norm_p_pos p K
-  have hc : 1 < c := one_lt_inv_norm_p_of_isUniformizer p K hp
+  have hc : 1 < c := hp.one_lt_inv_norm
   have hmono : Monotone E := fun _ _ h ↦ monotone_adjoin_pow_eq_one p K L (Nat.succ_le_succ h)
   have hb (j : ℕ) {y : L} (hy : y ∈ E j) :
       ‖normalizedTrace (E j) L y‖ ≤ c ^ ((p : ℝ) ^ j * ((p : ℝ) - 1))⁻¹ * ‖y‖ := by
@@ -386,19 +381,6 @@ theorem norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer
     ‖normalizedTrace K (cyclotomicTower p K L) x‖ ≤ ‖(p : K)‖⁻¹ * ‖x‖ := by
   simpa [← Algebra.normalizedTrace_intermediateField K L x] using
     norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer p K L hp x.property
-
-/-- The bottom-level normalized trace extends to a bounded retraction on the completion
-of the cyclotomic tower over a complete base with uniformizer p. -/
-theorem exists_cyclotomicTower_normalizedTraceCompletion_of_isUniformizer [CompleteSpace K] :
-    ∃ R : UniformSpace.Completion (cyclotomicTower p K L) →L[K] K,
-      (∀ x : cyclotomicTower p K L, R x = normalizedTrace K (cyclotomicTower p K L) x) ∧
-      (∀ a : K, R (algebraMap K _ a) = a) ∧
-      ∀ x, ‖R x‖ ≤ ‖(p : K)‖⁻¹ * ‖x‖ := by
-  let F := cyclotomicTower p K L
-  let h := norm_normalizedTrace_cyclotomicTower_le_of_isUniformizer p K L hp
-  exact ⟨normalizedTraceCompletion K F _ h,
-    normalizedTraceCompletion_coe K F _ h, normalizedTraceCompletion_algebraMap K F _ h,
-    norm_normalizedTraceCompletion_apply_le K F _ h⟩
 
 end Normed
 

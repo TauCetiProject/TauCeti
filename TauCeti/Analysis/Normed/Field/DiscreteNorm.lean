@@ -38,6 +38,10 @@ theorem norm_lt_one : ‖ϖ‖ < 1 := by
   have h := hϖ.val_lt_one
   rwa [NormedField.valuation_apply, ← NNReal.coe_lt_one, coe_nnNorm] at h
 
+/-- The inverse of the norm of a uniformizer exceeds one. -/
+theorem one_lt_inv_norm : 1 < ‖ϖ‖⁻¹ :=
+  (one_lt_inv₀ (norm_pos_iff.mpr hϖ.ne_zero)).mpr hϖ.norm_lt_one
+
 /-- Every nonzero element has norm equal to the norm of the uniformizer raised to its
 normalized discrete order. -/
 theorem norm_eq_zpow_ord {x : K} (hx : x ≠ 0) :
@@ -111,10 +115,9 @@ theorem _root_.Valuation.IsUniformizer.pairwise_norm_smul_pow_ne {K L : Type*} [
     {π : L} {e : ℕ} {a : ℕ → K} {s : Finset ℕ}
     (hπe : ‖π‖ ^ e = ‖ϖ‖) (hs : ∀ i ∈ s, i < e ∧ a i ≠ 0) :
     (s : Set ℕ).Pairwise fun i j ↦ ‖a i • π ^ i‖ ≠ ‖a j • π ^ j‖ := by
-  have hϖ0 : 0 < ‖ϖ‖ := norm_pos_iff.mpr hϖ.ne_zero
   refine pairwise_norm_smul_pow_ne_of_norm_pow_eq_zpow (fun _ ↦ norm_algebraMap' _ _)
     (c := ‖ϖ‖⁻¹) (d := 1)
-    ((one_lt_inv₀ hϖ0).mpr hϖ.norm_lt_one)
+    hϖ.one_lt_inv_norm
     (by rwa [one_mul, inv_inv]) fun j hj ↦ ?_
   refine ⟨(hs j hj).1, -Valuation.ord (NormedField.valuation (K := K)).discreteNormalization
     (a j), ?_⟩

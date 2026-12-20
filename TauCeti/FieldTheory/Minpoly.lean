@@ -23,6 +23,8 @@ field.
   `TauCeti.Algebra.exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval_add_one`: powers span the
   generated field up to the degree of a monic polynomial vanishing at the generator or its
   translate by one.
+* `TauCeti.Algebra.exists_sum_smul_sub_one_pow_eq_of_mem_adjoin`: shifted powers span
+  `K(ζ)` over `K(ζ ^ q)` for nonzero `q`.
 
 * `TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C` gives the relation `x ^ n = r`
   in an algebra over a commutative ring when the minimal polynomial of `x` is `X ^ n - C r`.
@@ -114,6 +116,24 @@ theorem exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval_add_one
     simpa only [map_add, aeval_X, aeval_C, map_one] using hroot
   simpa only [natDegree_comp, natDegree_X_add_C, mul_one] using
     exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval hf' hroot' hx
+
+open IntermediateField in
+/-- The powers of ζ - 1 below q span K(ζ) over K(ζ ^ q), for q nonzero. -/
+theorem exists_sum_smul_sub_one_pow_eq_of_mem_adjoin {K L : Type*} [Field K] [Field L]
+    [Algebra K L] {q : ℕ} (hq : q ≠ 0) {ζ x : L} (hx : x ∈ K⟮ζ⟯) :
+    ∃ b : ℕ → K⟮ζ ^ q⟯, ∑ i ∈ Finset.range q, b i • (ζ - 1) ^ i = x := by
+  classical
+  let E := K⟮ζ ^ q⟯
+  let μ : E := ⟨ζ ^ q, mem_adjoin_simple_self K (ζ ^ q)⟩
+  have hζmem : ζ ∈ E⟮ζ - 1⟯ := by
+    simpa using add_mem (mem_adjoin_simple_self E (ζ - 1)) (one_mem E⟮ζ - 1⟯)
+  have hmem : x ∈ E⟮ζ - 1⟯ :=
+    (IntermediateField.mem_restrictScalars K).mp
+      ((adjoin_simple_le_iff.mpr ((IntermediateField.mem_restrictScalars K).mpr hζmem)) hx)
+  have hroot : aeval (ζ - 1 + 1) (X ^ q - C μ) = 0 := by simp [μ, E]
+  simpa only [natDegree_X_pow_sub_C] using
+    exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval_add_one
+      (monic_X_pow_sub_C μ hq) hroot hmem
 
 end TauCeti.Algebra
 

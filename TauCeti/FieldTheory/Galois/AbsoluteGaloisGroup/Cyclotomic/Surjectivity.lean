@@ -24,12 +24,15 @@ This file gives a criterion for the local `p`-adic cyclotomic character to be su
 polynomials `Φ_{p^n}` are irreducible over `ℚ_p`, the cyclotomic character of `G_{ℚ_p}` is onto
 `ℤ_pˣ`, and so is each of its reductions onto `(ℤ/p^n)ˣ`. This is the ambient image against which
 the cyclotomic image of a finite extension of `ℚ_p` is measured. Over a proper extension of `ℚ_p`
-the character need not be surjective: over `ℚ₂(i)` its image is `1 + 4ℤ₂`.
+the character need not be surjective: over `ℚ₂(i)` its image is `1 + 4ℤ₂`. Surjectivity also
+holds over any characteristic-zero base with a rank-one discrete valuation having uniformizer `p`.
 
 ## Main results
 
 * `TauCeti.localCyclotomicCharacter_surjective_of_irreducible`: the cyclotomic character is
   surjective when every `Φ_{p^n}` is irreducible over the base field.
+* `TauCeti.surjective_localCyclotomicCharacter_of_isUniformizer`: surjectivity when `p` is a
+  uniformizer of a rank-one discrete valuation.
 * `TauCeti.surjective_localCyclotomicCharacter_ratPadic`,
   `TauCeti.range_localCyclotomicCharacter_ratPadic`: the cyclotomic character of `G_{ℚ_p}` is
   surjective.

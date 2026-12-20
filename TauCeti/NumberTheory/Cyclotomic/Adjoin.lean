@@ -26,8 +26,7 @@ exact order.
 
 ## Main results
 
-* `IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq` and
-  `TauCeti.exists_sum_smul_sub_one_pow_eq_of_mem_adjoin`: spanning by shifted powers.
+* `IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq`: spanning by shifted powers.
 * `IsPrimitiveRoot.adjoin_singleton_eq_adjoin_nth_roots`: `K(ζ) = K(μ_m)`.
 * `IsPrimitiveRoot.isCyclotomicExtension_adjoin_nth_roots`: `K(μ_m)` is an `m`-th cyclotomic
   extension of `K`.
@@ -73,22 +72,6 @@ theorem IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq {K L : Type*} [Field K] [
   simpa only [natDegree_cyclotomic] using
     TauCeti.Algebra.exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval_add_one
       (cyclotomic.monic _ K) hroot hmem
-
-/-- The powers of ζ - 1 below q span K(ζ) over K(ζ ^ q), for q nonzero. -/
-theorem TauCeti.exists_sum_smul_sub_one_pow_eq_of_mem_adjoin {K L : Type*} [Field K] [Field L]
-    [Algebra K L] {q : ℕ} (hq : q ≠ 0) {ζ x : L} (hx : x ∈ K⟮ζ⟯) :
-    ∃ b : ℕ → K⟮ζ ^ q⟯, ∑ i ∈ Finset.range q, b i • (ζ - 1) ^ i = x := by
-  classical
-  let E := K⟮ζ ^ q⟯
-  let μ : E := ⟨ζ ^ q, mem_adjoin_simple_self K (ζ ^ q)⟩
-  have hζmem : ζ ∈ E⟮ζ - 1⟯ := by
-    simpa using add_mem (mem_adjoin_simple_self E (ζ - 1)) (one_mem E⟮ζ - 1⟯)
-  have hmem : x ∈ E⟮ζ - 1⟯ :=
-    (adjoin_simple_le_iff.mpr (show ζ ∈ (E⟮ζ - 1⟯).restrictScalars K from hζmem)) hx
-  have hroot : aeval (ζ - 1 + 1) (X ^ q - C μ) = 0 := by simp [μ, E]
-  simpa only [natDegree_X_pow_sub_C] using
-    TauCeti.Algebra.exists_sum_smul_pow_eq_of_mem_adjoin_of_monic_aeval_add_one
-      (monic_X_pow_sub_C μ hq) hroot hmem
 
 /-- **`K(μ_m)` is an `m`-th cyclotomic extension of `K`** inside any extension of `K` containing a
 primitive `m`-th root of unity. -/

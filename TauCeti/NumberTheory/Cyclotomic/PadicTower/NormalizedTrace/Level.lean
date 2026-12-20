@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 
 import TauCeti.NumberTheory.Cyclotomic.Adjoin

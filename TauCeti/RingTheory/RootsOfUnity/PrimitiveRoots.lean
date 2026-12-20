@@ -140,13 +140,6 @@ is due to the Birkbeck--Brasca Chebotarev density project,
 
 public section
 
-/-- The q-th power of a primitive q^(n+2)-th root is primitive of order q^(n+1). -/
-theorem IsPrimitiveRoot.pow_of_prime_pow_succ {q n : ℕ} {M : Type*} [CommMonoid M]
-    {ζ : M} (hζ : IsPrimitiveRoot ζ (q ^ (n + 2))) (hq : 0 < q) :
-    IsPrimitiveRoot (ζ ^ q) (q ^ (n + 1)) :=
-  hζ.pow (pow_pos hq _) (by rw [show n + 2 = n + 1 + 1 by omega, pow_succ'])
-
-
 namespace TauCeti
 
 universe u
