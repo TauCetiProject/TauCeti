@@ -85,7 +85,8 @@ exist without further hypotheses, despite the size of `Over X`.
 * `AlgebraicGeometry.Scheme.aXPushforward`, `AlgebraicGeometry.Scheme.aXPullback`,
   `AlgebraicGeometry.Scheme.aXAdjunction`: the morphism `a_X`.
 * `AlgebraicGeometry.Scheme.aXPushforwardIsoComp`, `AlgebraicGeometry.Scheme.aXPullbackIsoComp`:
-  `a_X` factors as `π_X ∘ ε`, on direct and on inverse images.
+  `a_X` factors as `π_X ∘ ε`, on direct and on inverse images, compatibly with the units of the
+  adjunctions (`AlgebraicGeometry.Scheme.unit_aXPullbackIsoComp_hom`).
 * `AlgebraicGeometry.Scheme.aXPullbackConstantSheafIso`: the inverse image of `a_X` sends
   constant sheaves to constant sheaves, as the inclusion of étale `X`-schemes is final
   (`AlgebraicGeometry.Scheme.final_etaleForget`).
@@ -228,6 +229,20 @@ noncomputable def aXPullbackIsoComp [(piXPushforward X A).IsRightAdjoint]
   (aXAdjunction X A).leftAdjointUniq
     (((piXAdjunction X A).comp (epsilonFppfEtaleAdjunction X A)).ofNatIsoRight
       (aXPushforwardIsoComp X A).symm)
+
+/-- `aXPullbackIsoComp` is characterized by the units of the two adjunctions: it carries the unit
+of `aXAdjunction` to the unit of the composite of `piXAdjunction` and
+`epsilonFppfEtaleAdjunction`, followed by `aXPushforwardIsoComp`. -/
+@[reassoc]
+theorem unit_aXPullbackIsoComp_hom [(piXPushforward X A).IsRightAdjoint]
+    [HasWeakSheafify (fppfTopology.over X) A] :
+    (aXAdjunction X A).unit ≫
+        Functor.whiskerRight (aXPullbackIsoComp X A).hom (aXPushforward X A) =
+      ((piXAdjunction X A).comp (epsilonFppfEtaleAdjunction X A)).unit ≫
+        Functor.whiskerLeft (piXPullback X A ⋙ epsilonFppfEtalePullback X A)
+          (aXPushforwardIsoComp X A).inv := by
+  rw [aXPullbackIsoComp, Adjunction.unit_leftAdjointUniq_hom]
+  simp [Adjunction.ofNatIsoRight]
 
 /-- **`a_X^{-1}` of a constant sheaf is constant.** The inverse image of `a_X` sends the constant
 étale sheaf with value `M` to the constant big fppf sheaf with value `M`, since the inclusion of

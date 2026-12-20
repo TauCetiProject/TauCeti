@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.Pushforward
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.CoverLifting
 
 /-!
@@ -48,6 +47,9 @@ Lemma 59.100.1 identifies `a_X⁻¹ F` with `π_X⁻¹ F` once `π_X⁻¹ F` is 
   `AlgebraicGeometry.Scheme.piXPullbackBaseChangeIso`: compatibility with base change.
 * `AlgebraicGeometry.Scheme.piXPullbackRestrictIso`, `AlgebraicGeometry.Scheme.piXPullbackObjIso`:
   the sections of `π_X⁻¹ F` over an `X`-scheme `f : T ⟶ X` are the sections of `f⁻¹ F` over `T`.
+  `AlgebraicGeometry.Scheme.piXPullbackObjIso_hom` relates the two, and the identification is
+  natural in `F` (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_naturality`) and compatible with
+  restriction to étale `T`-schemes (`AlgebraicGeometry.Scheme.piXPullbackObjIso_hom_comp_map`).
 
 ## References
 
@@ -211,6 +213,67 @@ noncomputable def piXPullbackObjIso (F : Sheaf (smallEtaleTopology X) A) :
   ((piXPullback X A).obj F).obj.mapIso (Over.isoMk (Iso.refl T) (by simp)).op ≪≫
     ((sheafToPresheaf _ _).mapIso ((piXPullbackRestrictIso A f).app F)).app
       (op (Etale.mk (𝟙 T)))
+
+/-- `piXPullbackObjIso` is the component of `piXPullbackRestrictIso` at the final étale `T`-scheme
+`𝟙 T`, after identifying `Over.mk f` with its image `Over.mk (𝟙 T ≫ f)` under `i_f`. -/
+theorem piXPullbackObjIso_hom (F : Sheaf (smallEtaleTopology X) A) :
+    (piXPullbackObjIso A f F).hom =
+      ((piXPullback X A).obj F).obj.map
+          (Over.homMk (𝟙 T) : Over.mk (𝟙 T ≫ f) ⟶ Over.mk f).op ≫
+        ((piXPullbackRestrictIso A f).hom.app F).hom.app (op (Etale.mk (𝟙 T))) := by
+  rw [piXPullbackObjIso]; rfl
+
+/-- The inverse of `piXPullbackObjIso` is the inverse of the component of
+`piXPullbackRestrictIso` at the final étale `T`-scheme `𝟙 T`, followed by the identification of
+`Over.mk (𝟙 T ≫ f)` with `Over.mk f`. -/
+theorem piXPullbackObjIso_inv (F : Sheaf (smallEtaleTopology X) A) :
+    (piXPullbackObjIso A f F).inv =
+      ((piXPullbackRestrictIso A f).inv.app F).hom.app (op (Etale.mk (𝟙 T))) ≫
+        ((piXPullback X A).obj F).obj.map
+          (Over.homMk (𝟙 T) : Over.mk f ⟶ Over.mk (𝟙 T ≫ f)).op := by
+  rw [piXPullbackObjIso]; rfl
+
+/-- `piXPullbackObjIso` is natural in the étale sheaf `F`. -/
+@[reassoc]
+theorem piXPullbackObjIso_hom_naturality {F G : Sheaf (smallEtaleTopology X) A} (φ : F ⟶ G) :
+    ((piXPullback X A).map φ).hom.app (op (Over.mk f)) ≫ (piXPullbackObjIso A f G).hom =
+      (piXPullbackObjIso A f F).hom ≫
+        ((f.smallEtalePullback A).map φ).hom.app (op (Etale.mk (𝟙 T))) := by
+  rw [piXPullbackObjIso_hom, piXPullbackObjIso_hom]
+  have h₁ := ((piXPullback X A).map φ).hom.naturality
+    (Over.homMk (𝟙 T) : Over.mk (𝟙 T ≫ f) ⟶ Over.mk f).op
+  have h₂ := congr_arg (fun ψ => ψ.hom.app (op (Etale.mk (𝟙 T))))
+    ((piXPullbackRestrictIso A f).hom.naturality φ)
+  -- The objects of `i_f` agree with `Over.mk (𝟙 T ≫ f)` only up to unfolding, so `rw` and `simp`
+  -- reject the composites as ill-typed at reducible transparency; chain the equations by hand.
+  exact (Category.assoc _ _ _).symm.trans ((h₁.symm =≫ _).trans
+    ((Category.assoc _ _ _).trans ((_ ≫= h₂).trans (Category.assoc _ _ _).symm)))
+
+/-- **`piXPullbackObjIso` is compatible with restriction to étale `T`-schemes.** For an étale
+`T`-scheme `V`, restricting a section of `π_X⁻¹ F` over `T` to the `X`-scheme `V → T → X` and
+applying `piXPullbackRestrictIso` is restricting its image in `Γ(T_ét, f⁻¹ F)` to `V`. -/
+@[reassoc]
+theorem piXPullbackObjIso_hom_comp_map (F : Sheaf (smallEtaleTopology X) A) (V : T.Etale)
+    (φ : V ⟶ Etale.mk (𝟙 T)) :
+    (piXPullbackObjIso A f F).hom ≫ ((f.smallEtalePullback A).obj F).obj.map φ.op =
+      ((piXPullback X A).obj F).obj.map
+          (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op ≫
+        ((piXPullbackRestrictIso A f).hom.app F).hom.app (op V) := by
+  rw [piXPullbackObjIso_hom]
+  have h₁ := ((piXPullbackRestrictIso A f).hom.app F).hom.naturality φ.op
+  have h₂ : (Over.map f).map ((Etale.forget T).map φ) ≫
+      (Over.homMk (𝟙 T) : Over.mk (𝟙 T ≫ f) ⟶ Over.mk f) = Over.homMk V.hom := by
+    ext
+    exact Over.w ((Etale.forget T).map φ)
+  have h₃ : ((piXPullback X A).obj F).obj.map
+        (Over.homMk (𝟙 T) : Over.mk (𝟙 T ≫ f) ⟶ Over.mk f).op ≫
+      ((piXPullback X A).obj F).obj.map ((Over.map f).map ((Etale.forget T).map φ)).op =
+      ((piXPullback X A).obj F).obj.map (Over.homMk V.hom : Over.mk (V.hom ≫ f) ⟶ Over.mk f).op :=
+    (Functor.map_comp _ _ _).symm.trans
+      (congr_arg (fun ψ => ((piXPullback X A).obj F).obj.map ψ.op) h₂)
+  -- As in `piXPullbackObjIso_hom_naturality`, chain the equations by hand rather than by `rw`.
+  exact (Category.assoc _ _ _).trans ((_ ≫= h₁.symm).trans
+    ((Category.assoc _ _ _).symm.trans (h₃ =≫ _)))
 
 end Pullback
 
