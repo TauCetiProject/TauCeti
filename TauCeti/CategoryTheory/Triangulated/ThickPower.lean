@@ -7,14 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
-public import TauCeti.CategoryTheory.ObjectProperty.Retract
-import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
+public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 
 /-!
 # Membership in a thick subcategory up to a power of an endomorphism
 
-Let `P` be a class of objects of a pretriangulated category that is closed under extensions, under
-retracts and under the shift by `-1`. For example, `P` is a thick subcategory. Let `f` be an
+Let `P` be a class of objects of a pretriangulated category that is closed under fibres and
+retracts. For example, `P` is a thick subcategory. Let `f` be an
 endomorphism of `X` with cone in `P`. This file proves that `X` is in `P` if and only if some power
 of `f` factors through an object of `P`.
 
@@ -25,8 +24,8 @@ and a statement modulo `ℓ`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.FactorsThrough.of_comp_of_trW`: for `P` closed under extensions and
-  the shift by `-1`, if `f` has cone in `P` and `g ≫ f` factors through an object of `P`, then so
+* `CategoryTheory.ObjectProperty.FactorsThrough.of_comp_of_trW`: for `P` closed under fibres,
+  if `f` has cone in `P` and `g ≫ f` factors through an object of `P`, then so
   does `g`.
 * `CategoryTheory.ObjectProperty.factorsThrough_iff_of_trW`: a morphism with cone in a thick
   subcategory `P` factors through an object of `P` if and only if its source is in `P`.
@@ -51,10 +50,10 @@ open Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (P : ObjectProperty C)
-  [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)]
+  [P.IsTriangulatedClosed₁]
 
 variable {P} in
-/-- Let `P` be closed under extensions and under the shift by `-1`, and let `f : X ⟶ Y` be a
+/-- Let `P` be closed under fibres, and let `f : X ⟶ Y` be a
 morphism with cone in `P`. If `g ≫ f` factors through an object of `P`, then so does `g`. The
 octahedral axiom is not necessary. -/
 theorem FactorsThrough.of_comp_of_trW {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y}
@@ -62,29 +61,31 @@ theorem FactorsThrough.of_comp_of_trW {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y}
     P.FactorsThrough g := by
   obtain ⟨A, hA, u, v, huv⟩ := (P.factorsThrough_iff _).1 h
   obtain ⟨K, a, b, hT, hK⟩ := hf
-  -- The fibre `B` of `v ≫ a : A ⟶ K` is in `P`. The morphisms `u` and `B ⟶ A ⟶ Y` lift to it and
-  -- from it, and the difference of `g` and the composite `W ⟶ B ⟶ X` factors through `K⟦-1⟧`.
+  -- Complete the square on the inverse rotations so that both boundary maps commute.
   obtain ⟨B, hPB, i, c, hB⟩ := P.distinguished_cocone_triangle₁ (v ≫ a) hA hK
   have hfa : f ≫ a = 0 := comp_distTriang_mor_zero₁₂ _ hT
   obtain ⟨u', hu'⟩ := Triangle.coyoneda_exact₂ _ hB u (by
     rw [Triangle.mk_mor₂, ← Category.assoc, ← huv, Category.assoc, hfa, comp_zero])
-  obtain ⟨w, hw⟩ := Triangle.coyoneda_exact₂ _ hT (i ≫ v) (by
-    rw [Triangle.mk_mor₂, Category.assoc]
-    exact comp_distTriang_mor_zero₁₂ _ hB)
-  dsimp only [Triangle.mk] at u' hu' w hw
-  obtain ⟨s, hs⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) (g - u' ≫ w) (by
+  obtain ⟨w, hw₁, hw⟩ := complete_distinguished_triangle_morphism₂ _ _
+    (inv_rot_of_distTriang _ hB) (inv_rot_of_distTriang _ hT) (𝟙 _) v (by
+      simp [Triangle.invRotate])
+  dsimp only [Triangle.invRotate, Triangle.mk] at u' hu' w hw hw₁
+  -- The inverse rotation writes its middle vertex as `(𝟭 C).obj X`.
+  let w' : B ⟶ X := w
+  have hw' : i ≫ v = w' ≫ f := hw
+  rw [Category.id_comp] at hw₁
+  obtain ⟨s, hs⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) (g - u' ≫ w') (by
     dsimp only [Triangle.invRotate, Triangle.mk]
-    rw [Preadditive.sub_comp, Category.assoc, ← hw, ← reassoc_of% hu', huv, sub_self])
-  have hgw : g = u' ≫ w + (g - u' ≫ w) := (add_sub_cancel _ _).symm
-  have hg : P.isoClosure.FactorsThrough g := by
-    rw [hgw, hs]
-    exact ((P.factorsThrough_comp hPB _ _).mono P.le_isoClosure).add
-      ((P.factorsThrough_comp (P.le_shift (-1) _ hK) _ _).mono P.le_isoClosure)
-  obtain ⟨Z, ⟨Z', hZ', ⟨e⟩⟩, p, q, rfl⟩ := (P.isoClosure.factorsThrough_iff g).1 hg
-  rw [← e.hom_inv_id_assoc q, ← Category.assoc]
-  exact P.factorsThrough_comp hZ' _ _
+    rw [Preadditive.sub_comp, Category.assoc, ← hw', ← reassoc_of% hu', huv, sub_self])
+  let δ : K⟦(-1 : ℤ)⟧ ⟶ B := (Triangle.mk i (v ≫ a) c).invRotate.mor₁
+  have hδ : (s ≫ δ) ≫ w' = g - u' ≫ w' := by
+    rw [Category.assoc]
+    exact (congrArg (s ≫ ·) hw₁).trans hs.symm
+  refine (P.factorsThrough_iff g).2 ⟨B, hPB, u' + s ≫ δ, w', ?_⟩
+  rw [Preadditive.add_comp, hδ, add_sub_cancel]
 
-/-- Let `P` be closed under extensions, under retracts and under the shift by `-1`, for example a
+
+/-- Let `P` be closed under fibres and retracts, for example a
 thick subcategory. Let `f : X ⟶ Y` be a morphism with cone in `P`. Then `f` factors through an
 object of `P` if and only if `X` is in `P`. -/
 theorem factorsThrough_iff_of_trW [P.IsStableUnderRetracts] {X Y : C} {f : X ⟶ Y}
@@ -96,7 +97,7 @@ theorem factorsThrough_iff_of_trW [P.IsStableUnderRetracts] {X Y : C} {f : X ⟶
 variable [P.IsStableUnderRetracts]
 
 /-- **Membership up to a power of an endomorphism.** Let `f` be an endomorphism of `X` with cone in
-`P`, where `P` is closed under extensions, retracts and the shift by `-1`. Then `X` is in `P` if and
+`P`, where `P` is closed under fibres and retracts. Then `X` is in `P` if and
 only if some power of `f` factors through an object of `P`. -/
 theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asHom) :
     P X ↔ ∃ n : ℕ, P.FactorsThrough (f ^ n).asHom := by
@@ -112,7 +113,7 @@ theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asH
     exact ih (h.of_comp_of_trW hf)
 
 /-- **Membership up to a power of an integer.** Let `X` be an object such that the cone of an
-integer `ℓ` on `X` is in `P`, where `P` is closed under extensions, retracts and the shift by `-1`.
+integer `ℓ` on `X` is in `P`, where `P` is closed under fibres and retracts.
 Then `X` is in `P` if and only if some power of `ℓ` on `X` factors through an object of `P`. -/
 theorem prop_iff_exists_factorsThrough_pow_zsmul_id {X : C} {ℓ : ℤ} (hℓ : P.trW (ℓ • 𝟙 X)) :
     P X ↔ ∃ n : ℕ, P.FactorsThrough (ℓ ^ n • 𝟙 X) := by
