@@ -25,6 +25,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 
 ## Main results
 
+* `SemiconjBy.mul_mul_mul_comm` and `SemiconjBy.mul_mul_right_comm`: a semiconjugation moves a
+  factor through a product.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
@@ -35,6 +37,19 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 -/
 
 public section
+
+/-- A semiconjugation `c * q = q' * c` exchanges the two middle factors of a product of four
+factors: `p * c * (q * d) = p * q' * (c * d)`. -/
+theorem SemiconjBy.mul_mul_mul_comm {S : Type*} [Semigroup S] {c q q' : S}
+    (h : SemiconjBy c q q') (p d : S) : p * c * (q * d) = p * q' * (c * d) := by
+  rw [mul_assoc, ← mul_assoc c, h.eq]
+  simp only [mul_assoc]
+
+/-- A semiconjugation `c * q = q' * c` moves `c` to the right end of a product:
+`y * (p * c) * q = y * (p * q') * c`. -/
+theorem SemiconjBy.mul_mul_right_comm {S : Type*} [Semigroup S] {c q q' : S}
+    (h : SemiconjBy c q q') (y p : S) : y * (p * c) * q = y * (p * q') * c := by
+  simp only [mul_assoc, h.eq]
 
 /-- **Iterated semiconjugation onto a power.** If `F * T ^ q = T * F`, then
 `F ^ k * T ^ q ^ k = T * F ^ k` for every `k`. -/
