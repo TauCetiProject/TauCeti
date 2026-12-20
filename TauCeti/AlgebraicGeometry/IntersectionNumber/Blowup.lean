@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
 import Mathlib.Topology.JacobsonSpace
+import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
@@ -28,6 +29,19 @@ decreases its self-intersection by the residue degree of the point. The ambient 
 not be a scheme over `k`; this includes vertical curves on arithmetic surfaces. These formulas
 combine the exceptional intersection with the total-transform factorization
 `D* = E^{ord_p(D)} * D′`.
+
+The same factorization, read as an identity of line-bundle classes
+`π^* 𝒪(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)`
+(`LineBundleClass.pullback_blowupToBase_inv_mk_toInvertibleSheaf_eq_pow_mul`), gives the formula
+`(D′ · C′) = (D · π_* C′) - ord_p(D) (E · C′)` for every proper integral curve `C′` mapping to
+the blowup, singular or not (`LineBundleClass.intersectionNumber_inv_mk_ker_blowupMap_eq_sub`). When
+the local ring at `p` is regular of dimension two, the exceptional divisor `E` is itself a curve,
+a projective line over `κ(p)`. Every class pulled back from `X` has degree zero on `E`, for any
+closed point `p`, since `E` lies over `p`
+(`LineBundleClass.intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero`), and
+`E² = -dim_k H⁰(E, 𝒪_E)` because `E` is an exceptional curve of the first kind. Hence
+`(D′ · E) = ord_p(D) dim_k H⁰(E, 𝒪_E)` over every field `k` over which `E` is proper
+(`LineBundleClass.intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap`).
 
 The exceptional-divisor cases follow from two general facts. The exceptional divisor meets the
 lift of any morphism as the inverse image of the center meets its source, because the exceptional
@@ -102,6 +116,120 @@ theorem intersectionNumber_id_inv_mk_ker_fromSpecResidueField_eq_residueDegree
     rw [← stalkIdeal_comap, comap_id, stalkIdeal_eq_top_of_notMem_support _ hmiss]
     simp
 
+section TotalTransform
+
+variable [IsLocallyNoetherian X]
+
+/-- **The total transform of an effective Cartier divisor as a line-bundle class.** Let `π` be the
+blowup of `X` at a closed point `p` with regular local ring, `E` its exceptional divisor and `D′`
+the strict transform of an effective Cartier divisor `D`. Then
+`π^* 𝒪_X(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)`, where `𝒪(D)` is the class of the inverse of the ideal
+sheaf of `D`. -/
+theorem pullback_blowupToBase_inv_mk_toInvertibleSheaf_eq_pow_mul {D : X.IdealSheafData}
+    (hD : D.IsEffectiveCartier) {p : X} (hp : IsClosed ({p} : Set X))
+    [IsRegularLocalRing (X.presheaf.stalk p)] :
+    let I := (X.fromSpecResidueField p).ker
+    pullback I.blowupToBase (mk hD.toInvertibleSheaf)⁻¹ =
+      (mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ ^ (D.stalkOrder p).toNat *
+        (mk (hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp).toInvertibleSheaf)⁻¹ := by
+  intro I
+  have hE := I.isEffectiveCartier_comap_blowupToBase
+  have hD' := hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp
+  rw [pullback_inv, hD.pullback_mk_toInvertibleSheaf (hD.comap_blowupToBase I),
+    mk_toInvertibleSheaf_congr _
+      (TauCeti.isEffectiveCartier_mul (TauCeti.isEffectiveCartier_pow hE _) hD')
+      (hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hp),
+    mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE _) hD',
+    mk_toInvertibleSheaf_pow, mul_inv, inv_pow]
+
+/-- **Strict transforms meet curves on the blowup.** Let `π` be the blowup of `X` at a closed
+point `p` with regular local ring, `E` its exceptional divisor and `D′` the strict transform of an
+effective Cartier divisor `D`. For every proper integral scheme `C` of dimension at most one over
+`k` with a morphism `ι` to the blowup, `(D′ · C) = (D · π_* C) - ord_p(D) (E · C)`, where
+`(D · π_* C)` is the intersection number along `ι ≫ π`. The curve may be singular. -/
+theorem intersectionNumber_inv_mk_ker_blowupMap_eq_sub [IsIntegral C]
+    [IsProper (C ↘ Spec (.of k))] [RelativeDimensionLE 1 (C ↘ Spec (.of k))]
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) {p : X} (hp : IsClosed ({p} : Set X))
+    [IsRegularLocalRing (X.presheaf.stalk p)] (ι : C ⟶ (X.fromSpecResidueField p).ker.blowup) :
+    let I := (X.fromSpecResidueField p).ker
+    intersectionNumber k ι
+        (mk (hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp).toInvertibleSheaf)⁻¹ =
+      intersectionNumber k (ι ≫ I.blowupToBase) (mk hD.toInvertibleSheaf)⁻¹ -
+        (D.stalkOrder p).toNat *
+          intersectionNumber k ι
+            (mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf)⁻¹ := by
+  intro I
+  rw [← intersectionNumber_pullback,
+    pullback_blowupToBase_inv_mk_toInvertibleSheaf_eq_pow_mul hD hp,
+    intersectionNumber_mul_of_isIntegral, intersectionNumber_pow_of_isIntegral]
+  ring
+
+end TotalTransform
+
+section ExceptionalCurve
+
+variable {p : X} (hp : IsClosed ({p} : Set X))
+  [((X.fromSpecResidueField p).ker.comap
+    (X.fromSpecResidueField p).ker.blowupToBase).subscheme.Over (Spec (.of k))]
+include hp
+
+/-- **Total transforms have degree zero on the exceptional divisor.** Let `E` be the exceptional
+divisor of the blowup `π` of `X` at a closed point `p`. Over every field `k` over which `E` lies,
+every class pulled back from `X` has intersection number zero with `E`, since `E` lies over the
+point `p`. -/
+theorem intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero (a : LineBundleClass X) :
+    let I := (X.fromSpecResidueField p).ker
+    intersectionNumber k (I.comap I.blowupToBase).subschemeι (pullback I.blowupToBase a) = 0 := by
+  intro I
+  have hI : (I.support : Set X) = {p} := Scheme.support_ker_fromSpecResidueField_of_isClosed hp
+  -- `E ⟶ X` factors through the reduced point `V(I) = {p}`.
+  obtain ⟨t, -⟩ : p ∈ Set.range I.subschemeι := by
+    rw [range_subschemeι, hI]
+    exact Set.mem_singleton p
+  have hpt (y : I.subscheme) : I.subschemeι y = p := by
+    rw [← Set.mem_singleton_iff, ← hI, ← range_subschemeι]
+    exact Set.mem_range_self y
+  rw [intersectionNumber_pullback]
+  exact intersectionNumber_eq_zero_of_eq_comp k _
+    (subschemeMap _ I I.blowupToBase (le_map_comap I I.blowupToBase))
+    I.subschemeι (subschemeMap_subschemeι _ _ _ _).symm (t := t)
+    (fun y ↦ specializes_of_eq (I.subschemeι.isClosedEmbedding.injective
+      ((hpt y).trans (hpt t).symm))) a
+
+variable [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
+include hdim
+
+/-- **Strict transforms meet the exceptional curve with the order of the divisor.** Let `E` be the
+exceptional curve of the blowup `π` of a locally Noetherian scheme `X` at a closed point `p` whose
+local ring is regular of dimension two, and `D′` the strict transform of an effective Cartier
+divisor `D`. Over every field `k` over which `E` is proper,
+`(D′ · E) = ord_p(D) · dim_k H⁰(E, 𝒪_E)`: restricting `π^* 𝒪(D) = 𝒪(E)^{ord_p(D)} ⊗ 𝒪(D′)` to `E`
+gives `0 = ord_p(D) (E · E) + (D′ · E)`, and `(E · E) = -dim_k H⁰(E, 𝒪_E)`. -/
+theorem intersectionNumber_comap_blowupToBase_subschemeι_inv_mk_ker_blowupMap
+    [IsLocallyNoetherian X]
+    [IsProper (((X.fromSpecResidueField p).ker.comap
+      (X.fromSpecResidueField p).ker.blowupToBase).subscheme ↘ Spec (.of k))]
+    {D : X.IdealSheafData} (hD : D.IsEffectiveCartier) :
+    let I := (X.fromSpecResidueField p).ker
+    intersectionNumber k (I.comap I.blowupToBase).subschemeι
+        (mk (hD.isEffectiveCartier_ker_blowupMap_of_isClosed hp).toInvertibleSheaf)⁻¹ =
+      (D.stalkOrder p).toNat * (Module.finrank k (Scheme.Modules.Cohomology
+        (InvertibleSheaf.trivial (I.comap I.blowupToBase).subscheme).obj 0) : ℤ) := by
+  intro I
+  have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
+  have := hE.isIntegral_subscheme
+  have : RelativeDimensionLE 1 ((I.comap I.blowupToBase).subscheme ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr hE.topologicalKrullDim_subscheme.le
+  have h := intersectionNumber_comap_blowupToBase_subschemeι_pullback_eq_zero k hp
+    (mk hD.toInvertibleSheaf)⁻¹
+  dsimp only at h
+  rw [pullback_blowupToBase_inv_mk_toInvertibleSheaf_eq_pow_mul hD hp,
+    intersectionNumber_mul_of_isIntegral, intersectionNumber_pow_of_isIntegral,
+    hE.intersectionNumber_self k] at h
+  linarith
+
+end ExceptionalCurve
+
 variable [IsClosedImmersion i] [IrreducibleSpace C] [IsRegular C] [IsProper (C ↘ Spec (.of k))]
 
 /-- If the center of the blowup is the image of a point on the regular proper curve, the
@@ -142,33 +270,12 @@ theorem intersectionNumber_blowupLift_ker_blowupMap_eq_sub (hC : topologicalKrul
     intersectionNumber k j (mk hD'.toInvertibleSheaf)⁻¹ =
       intersectionNumber k i (mk hD.toInvertibleSheaf)⁻¹ -
         (D.stalkOrder (i q)).toNat * ((C ↘ Spec (.of k)).residueDegree q : ℤ) := by
-  let I := (X.fromSpecResidueField (i q)).ker
-  let hi : (I.comap i).IsEffectiveCartier :=
-    i.isEffectiveCartier_comap_ker_fromSpecResidueField hC hq
-  let j := I.blowupLift i hi
-  let hE := I.isEffectiveCartier_comap_blowupToBase
-  let hD' := hD.isEffectiveCartier_ker_blowupMap_of_isClosed hq
   have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hC.le
   have : IsIntegral C := isIntegral_of_irreducibleSpace_of_isReduced C
-  have hexc : intersectionNumber k j (mk hE.toInvertibleSheaf)⁻¹ =
-      ((C ↘ Spec (.of k)).residueDegree q : ℤ) :=
-    intersectionNumber_blowupLift_exceptional_eq_residueDegree k i hC q hq
-  have htotal := hD.comap_blowupToBase_ker_fromSpecResidueField_eq_pow_mul_ker_blowupMap hq
-  have hclass : pullback I.blowupToBase (mk hD.toInvertibleSheaf) =
-      mk hE.toInvertibleSheaf ^ (D.stalkOrder (i q)).toNat * mk hD'.toInvertibleSheaf := by
-    rw [hD.pullback_mk_toInvertibleSheaf (hD.comap_blowupToBase I),
-      mk_toInvertibleSheaf_congr _
-        (TauCeti.isEffectiveCartier_mul (TauCeti.isEffectiveCartier_pow hE _) hD')
-        htotal,
-      mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE _) hD',
-      mk_toInvertibleSheaf_pow]
-  have h := congrArg (fun a ↦ intersectionNumber k j a⁻¹) hclass
-  rw [← pullback_inv, intersectionNumber_pullback, I.blowupLift_blowupToBase,
-    mul_inv, ← inv_pow, intersectionNumber_mul_of_isIntegral,
-    intersectionNumber_pow_of_isIntegral, hexc] at h
   dsimp only
-  exact (eq_sub_iff_add_eq).mpr ((add_comm _ _).trans h.symm)
+  rw [intersectionNumber_inv_mk_ker_blowupMap_eq_sub k hD hq, blowupLift_blowupToBase,
+    intersectionNumber_blowupLift_exceptional_eq_residueDegree k i hC q hq]
 
 /-- Blowing up a closed point of a regular proper effective Cartier curve decreases its
 self-intersection by the residue degree of that point. The lifted curve is isomorphic to the
