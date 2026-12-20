@@ -317,9 +317,9 @@ theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
   · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
   · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
 
-/-- **One of two small-cone cutoffs is `1`.** For `0 < |ε| ≤ 1`, the larger of `a, b ≥ 0` is at
-least `(a + b) / 2 ≥ ε² (a + b) / 2`, so one of the two cutoffs `χ(a / (ε² (a + b)))` and
-`χ(b / (ε² (a + b)))` is `1`; the other is nonnegative, so together they are at least `1`. -/
+/-- **Two small-cone cutoffs add up to at least `1`.** For `a, b ≥ 0` with `a + b ≠ 0` and
+`0 < |ε| ≤ 1`, `χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
+`apply_div_add_eq_one_or`. -/
 theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≠ 0)
     (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) :
     1 ≤ χ (a / (ε ^ 2 * (a + b))) + χ (b / (ε ^ 2 * (a + b))) := by
