@@ -62,13 +62,10 @@ The fractional negative powers then determine the principal symbols of all real 
 
 ## Main results
 
-* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`: the
-  principal symbol of `A^{-σ}` is `σ_d(P) ^ (-σ)`.
-* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion`: the
-  principal symbol of `A^σ` is `σ_d(P) ^ σ`.
-* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow` and
-  `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow`: the same for every
-  positive elliptic operator, with no hypothesis on the chart symbols.
+* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow`: the principal
+  symbol of `A^{-σ}` is `σ_d(P) ^ (-σ)`, for every positive elliptic operator.
+* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow`: the principal symbol
+  of `A^σ` is `σ_d(P) ^ σ`, for every positive elliptic operator.
 
 ## References
 
@@ -280,7 +277,7 @@ expansions `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` for every `K ≥ 1`
 covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real `σ ≥ 0`, an
 operator `T` on smooth functions which is `A^{-σ}` there has principal symbol `r ^ (-σ)` of order
 `-d σ` at `ξ`. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion
+private theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
     (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
@@ -301,36 +298,6 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_ex
   exact classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one hA h hpos hξ hr.le
     (fun _ hτ hτ1 ↦ hPe.exists_classicalPrincipalSymbol_eq_rpow_neg_of_lt_one hμ he hφ hφψ hψψ₁
       hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hr hPr hτ hτ1) hT
-
-include hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
-/-- **The principal symbols of the positive powers of a positive elliptic operator with chart
-expansions.** Let `P` and `A` be as in
-`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`, and
-`ξ ∈ T*ₓM` a covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real
-`σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`,
-has principal symbol `r ^ σ` of order `d σ` at `ξ`. -/
-theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion
-    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
-    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
-    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
-    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
-      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
-    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥)
-    {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {r : ℝ} (hr : 0 < r)
-    (hPr : classicalPrincipalSymbol d P x ξ = r) {σ : ℝ≥0}
-    {T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hT : ∀ u, ∃ hu : ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
-        ((chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ).domain,
-      (chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ ⟨_, hu⟩ =
-        ContMDiffMap.toL2 μ (T u)) :
-    classicalPrincipalSymbol (d * σ) T x ξ = (r ^ (σ : ℝ) : ℝ) :=
-  classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one hA h hr hPr
-    (fun _ hτ hτ1 ↦ by
-      obtain ⟨S, -, hS, hSξ⟩ := hPe.exists_classicalPrincipalSymbol_eq_rpow_neg_of_lt_one hμ he hφ
-        hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hr hPr hτ hτ1
-      exact ⟨S, hS, hSξ⟩) hT
 
 /-! ### Positive elliptic operators -/
 
