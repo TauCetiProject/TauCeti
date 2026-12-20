@@ -207,15 +207,14 @@ theorem range_submodelInclusion_eq_ker_quotientProjection
   rw [range_submodelInclusion, ker_quotientProjection]
 
 omit [ContinuousAdd V] in
-/-- The intersection of an integral model with an invariant subspace is saturated in the
+/-- The intersection of an integral model with any subspace is saturated in the
 original lattice. This holds independently of continuity of addition on the ambient space. -/
-instance isTorsionFree_quotient_range_submodelInclusion [IsFractionRing O E] [IsNoetherianRing O] :
-    Module.IsTorsionFree O (Λ.lattice ⧸ LinearMap.range (Λ.submodelInclusion W hW)) := by
+instance isTorsionFree_quotient_comap [IsFractionRing O E] :
+    Module.IsTorsionFree O (Λ.lattice ⧸ (W.restrictScalars O).comap Λ.lattice.subtype) := by
   have := IsDomain.of_faithfulSMul O E
   have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
   have : Module.IsTorsionFree O (V ⧸ W.restrictScalars O) :=
     (Submodule.Quotient.restrictScalarsEquiv O W).injective.moduleIsTorsionFree _ (map_smul _)
-  rw [range_submodelInclusion]
   exact Submodule.isTorsionFree_quotient_comap _ _
 
 /-- Over a Dedekind domain the submodel and quotient model give a product decomposition
