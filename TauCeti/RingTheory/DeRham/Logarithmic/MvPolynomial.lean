@@ -221,10 +221,7 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
   classical
   let I : Set.powersetCard ι l := Set.powersetCard.ofCard
     ((Finset.card_image_of_injective Finset.univ v.injective).trans (Finset.card_fin l))
-  have hI : I.val ⊆ s := by
-    intro i hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
-    exact hv j
+  have hI : I.val ⊆ s := Finset.image_subset_iff.mpr fun j _ ↦ hv j
   let σ : Equiv.Perm (Fin l) := Tuple.sort v
   have hord : v ∘ σ = I.val.orderEmbOfFin I.prop := Tuple.comp_sort_eq_orderEmbOfFin v.injective
   intro h

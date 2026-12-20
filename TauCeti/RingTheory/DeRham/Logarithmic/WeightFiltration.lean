@@ -276,8 +276,7 @@ theorem prod_smul_logWedgeDlog [DecidableEq ι] {k l : ℕ} (α : Forms A R k) (
         ((∏ i ∈ s \ Finset.univ.image v, x i) •
           exteriorPower.wedge R Ω[R⁄A] k l α
             (exteriorPower.ιMulti R l fun j ↦ D A R (x (v j)))) := by
-  have hsub : Finset.univ.image v ⊆ s := fun i hi ↦ by
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi; exact hv j
+  have hsub : Finset.univ.image v ⊆ s := Finset.image_subset_iff.mpr fun j _ ↦ hv j
   have hsplit : ∏ i ∈ s, x i = (∏ i ∈ s \ Finset.univ.image v, x i) * ∏ j : Fin l, x (v j) := by
     rw [← Finset.prod_image (f := x) (g := v) (fun a _ b _ h ↦ v.injective h),
       Finset.prod_sdiff hsub]
@@ -817,6 +816,7 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
         ⟨logWedgeDlog A R T x s α v hv, logWedgeDlog_mem_logForms α v hv⟩ I ∈
       Ideal.span (x '' ((I.val ∩ s : Finset ι) : Set ι)) := by
   classical
+  let _ : Module.Free R Ω[R⁄A] := Module.Free.of_basis b
   let _ : Algebra.FormallyEtale R T :=
     .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
   have hinj := IsLocalization.injective T (Submonoid.powers_le.mpr (Submonoid.prod_mem _ hreg))
@@ -839,11 +839,10 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
       pullback_toAlgHom_smul] at hrep ⊢
     refine hrep.trans (Finset.sum_congr rfl fun J _ ↦ ?_)
     rw [smul_comm, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
-  have hpull_eq := congrArg
-    (fun z ↦ ((kaehlerBasisOfFormallyEtale A R T b).exteriorPower (k + l)).repr z I)
-    (hlhs.symm.trans (prod_smul_logWedgeDlog α v hv))
-  rw [repr_pullback_exteriorPower b, repr_pullback_exteriorPower b] at hpull_eq
-  have hR := hinj hpull_eq
+  have hpull_eq := hlhs.symm.trans (prod_smul_logWedgeDlog α v hv)
+  simp_rw [← pullbackTowerLinear_apply] at hpull_eq
+  have hR := congrArg (fun z ↦ (b.exteriorPower (k + l)).repr z I)
+    (pullbackTowerLinear_injective (A := A) hinj (k + l) hpull_eq)
   rw [(b.exteriorPower (k + l)).repr_finsuppSum_smul_apply c (fun J ↦ ∏ i ∈ s \ J.val, x i) I,
     map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] at hR

@@ -69,10 +69,9 @@ theorem coe_wedge_signed_basis_of_disjoint {ι : Type*} [LinearOrder ι]
     have h := ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
     rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, hunion] at h
     simpa [ε, Units.smul_def] using h
-  have hsign_sq : (ε : ℤ) * (ε : ℤ) = 1 := congrArg Units.val (Int.units_mul_self ε)
   rw [coe_wedge, Submodule.coe_smul_of_tower, ← ExteriorAlgebra.basis_eq_coe_basis b K,
     ← ExteriorAlgebra.basis_eq_coe_basis b J, ← ExteriorAlgebra.basis_eq_coe_basis b I,
-    smul_mul_assoc, hmul, smul_smul, hsign_sq, one_smul]
+    smul_mul_assoc, hmul, smul_smul, Int.units_coe_mul_self ε, one_smul]
 
 /-- **Laplace expansion along the last vector**: the pairing of `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` is
 `∑ⱼ (-1) ^ (n + j) gⱼ(v) ⟨g₀ ∧ ⋯ ∧ ĝⱼ ∧ ⋯ ∧ gₙ, θ⟩`. -/
