@@ -123,13 +123,13 @@ private theorem pairing_monic_self_pos_adjSpectralMeasure {i : ℕ}
     0 < pairing G.adjSpectralMeasure (monic G.adjSpectralMeasure i)
       (monic G.adjSpectralMeasure i) :=
   pairing_monic_self_pos G.integrable_pow_adjSpectralMeasure
-    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hi)
+    (by simpa using hi)
 
 private theorem eval_monic_adjSpectralMeasure_ne_zero {k : ℝ}
     (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) {i : ℕ} (hi : i < #G.adjSpectrum.toFinset) :
     (monic G.adjSpectralMeasure i).eval k ≠ 0 :=
   eval_monic_ne_zero_of_ae_le G.integrable_pow_adjSpectralMeasure
-    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hi)
+    (by simpa using hi)
     (Or.inl (G.ae_le_adjSpectralMeasure hk))
 
 /-- When every adjacency eigenvalue is at most `k`, `p_i` has exact degree `i` for `i` less
@@ -184,7 +184,7 @@ theorem sum_predistancePolynomial_eq_of_pairing {k : ℝ} {L : ℝ[X]}
   rw [hn, sum_predistancePolynomial_eq_kernelPolynomial]
   exact (eq_kernelPolynomial_of_pairing G.integrable_pow_adjSpectralMeasure
     (isOrthogonal_monic G.integrable_pow_adjSpectralMeasure) (by omega)
-    (by rw [encard_support_adjSpectralMeasure]; exact_mod_cast hdeg)
+    (by simpa using hdeg)
     fun i hi ↦ hL i (by omega)).symm
 
 /-- **The Hoffman polynomial.** For a connected `k`-regular graph with `D + 1` distinct

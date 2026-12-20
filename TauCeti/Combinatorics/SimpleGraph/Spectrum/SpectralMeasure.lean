@@ -82,6 +82,7 @@ theorem adjSpectralMeasure_eq_spectralMeasure [Nonempty V] :
     empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure, adjEigenvalues_def]
 
 /-- Every real-valued function is integrable against `G.adjSpectralMeasure`. -/
+@[simp]
 theorem integrable_adjSpectralMeasure (f : ℝ → ℝ) : Integrable f G.adjSpectralMeasure :=
   integrable_empiricalFiniteMeasure f
 
@@ -92,6 +93,7 @@ theorem integrable_pow_adjSpectralMeasure (n : ℕ) :
 
 /-- **The integral over the spectrum**: `∫ f d(G.adjSpectralMeasure) = (1 / n) ∑ f(θ)`, the sum
 over the adjacency spectrum with multiplicity. -/
+@[simp]
 theorem integral_adjSpectralMeasure (f : ℝ → ℝ) :
     ∫ x, f x ∂G.adjSpectralMeasure = (G.adjSpectrum.map f).sum / Fintype.card V := by
   rw [adjSpectralMeasure_def, integral_empiricalFiniteMeasure_of_measurableSingletonClass]
@@ -112,6 +114,7 @@ theorem pairing_adjSpectralMeasure_eq_trace_aeval_mul (p q : ℝ[X]) :
 
 /-- The topological support of `G.adjSpectralMeasure` is the set of distinct adjacency
 eigenvalues. -/
+@[simp]
 theorem support_adjSpectralMeasure :
     G.adjSpectralMeasure.support = (G.adjSpectrum.toFinset : Set ℝ) := by
   rw [adjSpectralMeasure_def, empiricalFiniteMeasure_toMeasure, ← Measure.sum_fintype,
@@ -124,14 +127,13 @@ theorem support_adjSpectralMeasure :
 eigenvalues. -/
 theorem encard_support_adjSpectralMeasure :
     G.adjSpectralMeasure.support.encard = (#G.adjSpectrum.toFinset : ℕ∞) := by
-  rw [support_adjSpectralMeasure, Set.encard_coe_eq_coe_finsetCard]
+  simp
 
 /-- If every adjacency eigenvalue is at most `k`, then `G.adjSpectralMeasure` is concentrated on
 `(-∞, k]`. -/
 theorem ae_le_adjSpectralMeasure {k : ℝ} (hk : ∀ θ ∈ G.adjSpectrum, θ ≤ k) :
     ∀ᵐ x ∂G.adjSpectralMeasure, x ≤ k := by
   filter_upwards [Measure.support_mem_ae] with x hx
-  rw [support_adjSpectralMeasure, Finset.mem_coe, Multiset.mem_toFinset] at hx
-  exact hk x hx
+  exact hk x (by simpa using hx)
 
 end SimpleGraph

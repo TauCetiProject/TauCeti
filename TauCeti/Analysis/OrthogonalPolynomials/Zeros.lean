@@ -269,24 +269,13 @@ theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ
         (fun h => h.mono fun x hx => mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx) (sq_nonneg _))
   have heqOn := (Measure.ae_eq_iff_eqOn_support μ
     (f := fun x : ℝ => (x - y) * (q.eval x) ^ 2) (by fun_prop) continuous_zero).1 hae
-  have hsub : μ.support ⊆ insert y (q.roots.toFinset : Set ℝ) := by
-    intro x hx
-    by_cases hxy : x = y
-    · rw [hxy]
-      exact Set.mem_insert y _
-    · refine Set.mem_insert_of_mem _ ?_
-      have h0 : (x - y) * (q.eval x) ^ 2 = 0 := heqOn hx
-      have hqx : q.eval x = 0 :=
-        sq_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hxy))
-      simpa [Multiset.mem_toFinset, mem_roots hq0] using hqx
-  exact hn.not_ge <| calc
-    μ.support.encard ≤ (insert y (q.roots.toFinset : Set ℝ)).encard := Set.encard_le_encard hsub
-    _ ≤ (q.roots.toFinset : Set ℝ).encard + 1 := Set.encard_insert_le _ _
-    _ = (q.roots.toFinset.card : ℕ∞) + 1 := by rw [Set.encard_coe_eq_coe_finsetCard]
-    _ ≤ (q.natDegree : ℕ∞) + 1 := by
-      gcongr
-      exact_mod_cast (Multiset.toFinset_card_le q.roots).trans (card_roots' q)
-    _ = (n : ℕ∞) := by exact_mod_cast hqdeg
+  refine (pairing_monic_self_pos hint hn).ne' <|
+    pairing_eq_zero_of_forall_mem_support (fun x hx => ?_) _
+  have h0 : (x - y) * (q.eval x) ^ 2 = 0 := heqOn hx
+  rw [hq, eval_mul, eval_sub, eval_X, eval_C]
+  rcases mul_eq_zero.1 h0 with hxy | hqx
+  · rw [hxy, zero_mul]
+  · rw [sq_eq_zero_iff.1 hqx, mul_zero]
 
 /-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
 system vanishes at `y`. -/
