@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.LowRank
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Isometry
 import Mathlib.NumberTheory.Padics.LocalField
-import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
 
 /-!
