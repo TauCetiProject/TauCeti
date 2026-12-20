@@ -36,44 +36,6 @@ variable {H X : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
   {m : Measure H} [m.IsMulRightInvariant]
 
-namespace TauCeti.MeasureTheory.IsTemperedFoelner
-
-variable {F : ℕ → Set H} {C : ℝ≥0∞}
-
-omit [IsTopologicalGroup H] [BorelSpace H] [T2Space H] [SigmaCompactSpace H]
-    [m.IsMulRightInvariant] in
-private theorem exists_mul_le_two (h : IsTemperedFoelner m F C)
-    {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) :
-    ∃ j, m (K * F j) ≤ 2 * m (F j) := by
-  obtain ⟨j, hj⟩ := ((h.tendsto_measure_mul_symmDiff K hk h1).eventually_lt_const
-    zero_lt_one).exists
-  have hs : F j ⊆ K * F j := Set.subset_mul_right _ h1
-  rw [symmDiff_of_ge hs, ENNReal.div_lt_iff (Or.inl (h.measure_pos j).ne')
-    (Or.inl (h.measure_lt_top j).ne), one_mul] at hj
-  refine ⟨j, ?_⟩
-  rw [two_mul, ← measure_inter_add_sdiff (K * F j) (h.measurableSet j),
-    inter_eq_self_of_subset_right hs]
-  exact add_le_add_right hj.le _
-
-variable [IsFiniteMeasureOnCompacts m]
-
-/-- For tempered Følner windows with doubling constant D, the maximal bound has
-constant 2D. -/
-theorem maximal_ineq_of_doubling (h : IsTemperedFoelner m F C) {D : ℝ≥0∞}
-    (hd : DoublingFamily m F D)
-    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
-    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
-    r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
-      2 * D * ∫⁻ x, f x ∂μ := by
-  have ht (N) :
-      ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ 2 * m K := by
-    obtain ⟨j, hj⟩ := h.exists_mul_le_two (h.isCompact N) (mem_of_mem_nhds (hd.nhds N))
-    exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
-  rw [mul_comm 2 D]
-  exact hd.maximal_ineq_lintegral μ hf r ht
-
-end TauCeti.MeasureTheory.IsTemperedFoelner
-
 namespace ContinuousMulEquiv
 
 variable [LocallyCompactSpace H]

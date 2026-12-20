@@ -103,7 +103,7 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
     refine mem_iUnion.mpr ⟨⟨p, hp⟩, x * p.1⁻¹, ?_, inv_mul_cancel_right x p.1⟩
     refine Set.mul_subset_mul ?_ Subset.rfl (Set.mul_inv_mem_inv_mul_of_inter_nonempty hi)
     intro u hu
-    exact h.mono (radius_le hle) (by simpa using h.symm n u⁻¹ hu)
+    exact h.mono (radius_le hle) (by simpa using h.symm n u⁻¹ (Set.mem_inv.mp hu))
   calc
     r * m S ≤ r * ∑' p : s, m (E p) :=
       mul_le_mul_right ((measure_mono hcover).trans (measure_iUnion_le _)) _

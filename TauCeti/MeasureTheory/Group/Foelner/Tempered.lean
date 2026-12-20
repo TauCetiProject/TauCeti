@@ -118,6 +118,22 @@ theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZ
     simp only [mul_univ_of_one_mem h1, symmDiff_self, bot_eq_empty, measure_empty, ENNReal.zero_div]
     exact tendsto_const_nhds
 
+/-- A compact thickening by a set that contains the identity at most doubles the
+measure of some window. -/
+theorem exists_measure_mul_le_two [Monoid H] {m : Measure H} {F : ℕ → Set H} {C : ℝ≥0∞}
+    (h : IsTemperedFoelner m F C)
+    {K : Set H} (hk : IsCompact K) (h1 : 1 ∈ K) :
+    ∃ j, m (K * F j) ≤ 2 * m (F j) := by
+  obtain ⟨j, hj⟩ := ((h.tendsto_measure_mul_symmDiff K hk h1).eventually_lt_const
+    zero_lt_one).exists
+  have hs : F j ⊆ K * F j := Set.subset_mul_right _ h1
+  rw [symmDiff_of_ge hs, ENNReal.div_lt_iff (Or.inl (h.measure_pos j).ne')
+    (Or.inl (h.measure_lt_top j).ne), one_mul] at hj
+  refine ⟨j, ?_⟩
+  rw [two_mul, ← measure_inter_add_sdiff (K * F j) (h.measurableSet j),
+    inter_eq_self_of_subset_right hs]
+  exact add_le_add_right hj.le _
+
 end IsTemperedFoelner
 
 end TauCeti.MeasureTheory

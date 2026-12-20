@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Doubling.Covering
+public import TauCeti.MeasureTheory.Group.Foelner.Tempered
 public import Mathlib.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Action.Fiber
 
@@ -93,3 +94,30 @@ theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasu
     exact ⟨n, hle, hh.le⟩
 
 end MeasureTheory.DoublingFamily
+
+namespace TauCeti.MeasureTheory.IsTemperedFoelner
+
+variable {H X : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  [MeasurableSpace H] [BorelSpace H] [T2Space H] [SigmaCompactSpace H]
+  [MeasurableSpace X] [MulAction H X] [MeasurableSMul₂ H X]
+  {m : Measure H} [m.IsMulRightInvariant]
+
+variable {F : ℕ → Set H} {C : ℝ≥0∞}
+variable [IsFiniteMeasureOnCompacts m]
+
+/-- For tempered Følner windows with doubling constant D, the maximal bound has
+constant 2D. -/
+theorem maximal_ineq_of_doubling (h : IsTemperedFoelner m F C) {D : ℝ≥0∞}
+    (hd : DoublingFamily m F D)
+    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
+    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
+    r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
+      2 * D * ∫⁻ x, f x ∂μ := by
+  have ht (N) :
+      ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ 2 * m K := by
+    obtain ⟨j, hj⟩ := h.exists_measure_mul_le_two (h.isCompact N) (mem_of_mem_nhds (hd.nhds N))
+    exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
+  rw [mul_comm 2 D]
+  exact hd.maximal_ineq_lintegral μ hf r ht
+
+end TauCeti.MeasureTheory.IsTemperedFoelner

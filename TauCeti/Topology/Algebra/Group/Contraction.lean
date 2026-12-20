@@ -39,8 +39,8 @@ private theorem eventually_mapsTo_nhds_one
     obtain ⟨j, hj⟩ := eventually_atTop.mp ((he x).eventually (eventually_mem_set.mpr hV))
     exact mem_iUnion.mpr ⟨j, mem_iInter₂.mpr hj⟩
   obtain ⟨j, y, hy⟩ := nonempty_interior_of_iUnion_of_closed hclosed hall
-  refine ⟨(y * ·) ⁻¹' A j, (continuous_const.mul continuous_id).continuousAt ?_, ?_⟩
-  · simpa only [Pi.mul_apply, id_eq, mul_one] using mem_interior_iff_mem_nhds.mp hy
+  refine ⟨(y * ·) ⁻¹' A j, (continuous_const_mul y).continuousAt ?_, ?_⟩
+  · simpa only [mul_one] using mem_interior_iff_mem_nhds.mp hy
   filter_upwards [eventually_ge_atTop j] with n hn x hx
   have hy' : e n y ∈ V := mem_iInter₂.mp (interior_subset hy : y ∈ A j) n hn
   have hx' : e n (y * x) ∈ V := mem_iInter₂.mp hx n hn
@@ -56,7 +56,7 @@ theorem eventually_mapsTo_of_tendsto_one
   obtain ⟨V, hv, h1, hmul⟩ := exists_open_nhds_one_mul_subset hu
   obtain ⟨W, hw, hW⟩ := eventually_mapsTo_nhds_one he (hv.mem_nhds h1)
   let B := fun x : H ↦ (x⁻¹ * ·) ⁻¹' interior W
-  have ho (x) : IsOpen (B x) := isOpen_interior.preimage (continuous_const.mul continuous_id)
+  have ho (x) : IsOpen (B x) := isOpen_interior.preimage (continuous_const_mul x⁻¹)
   have hc : K ⊆ ⋃ x, B x := by
     intro x _
     exact mem_iUnion.mpr ⟨x, by simpa [B, mem_interior_iff_mem_nhds] using hw⟩
@@ -66,7 +66,7 @@ theorem eventually_mapsTo_of_tendsto_one
       (he x).eventually (hv.eventually_mem h1)
   filter_upwards [hW, ht] with n hn hnv y hy
   obtain ⟨x, hx, hxy⟩ := mem_iUnion₂.mp (hs hy)
-  change x⁻¹ * y ∈ interior W at hxy
+  simp only [B, mem_preimage] at hxy
   have hz := hn (interior_subset hxy)
   simpa only [map_mul, map_inv, mul_inv_cancel_left] using hmul (mul_mem_mul (hnv x hx) hz)
 
