@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The clique bound for a class of an association scheme
@@ -39,8 +40,8 @@ theorem card_sub_one_mul_neg_eigenmatrix_le {rel : X → X → Fin (d + 1)} (h :
   · simpa using hneg.le.trans hv
   have hpsd := hE.posSemidef h j
   have hsum : 0 ≤ ∑ x : C, ∑ y : C, E j x y := by
-    simpa only [star_one, one_dotProduct, mulVec, dotProduct_one, submatrix_apply] using
-      (hpsd.submatrix (fun x : C ↦ (x : X))).dotProduct_mulVec_nonneg 1
+    simpa only [submatrix_apply] using
+      (hpsd.submatrix (fun x : C ↦ (x : X))).sum_entries_nonneg
   -- Each row has one diagonal entry and exactly |C| - 1 entries of class i.
   have hrow (x : C) : (∑ y : C, dualEigenmatrix rel E (rel x y) j) =
       (E j).trace + ((#C : ℝ) - 1) * dualEigenmatrix rel E i j := by
@@ -57,9 +58,22 @@ theorem card_sub_one_mul_neg_eigenmatrix_le {rel : X → X → Fin (d + 1)} (h :
     mul_nonneg_iff_of_pos_left (inv_pos.mpr hX), mul_nonneg_iff_of_pos_left hcard] at hsum
   -- Multiply the row sum by the valency and cancel the positive multiplicity.
   have htr := hpsd.trace_nonneg.lt_of_ne (hE.trace_ne_zero j).symm
-  rw [mul_neg, neg_le_iff_add_nonneg, ← mul_nonneg_iff_of_pos_left htr,
-    mul_add, mul_comm (E j).trace (valency rel i), mul_left_comm _ _ (eigenmatrix rel E j i),
-    trace_mul_eigenmatrix_apply h hE, mul_left_comm _ (valency rel i), ← mul_add]
-  exact mul_nonneg hv hsum
+  have hscaled : 0 ≤ (E j).trace *
+      (valency rel i + ((#C : ℝ) - 1) * eigenmatrix rel E j i) := by
+    rw [mul_add]
+    calc
+      0 ≤ valency rel i * ((E j).trace + ((#C : ℝ) - 1) *
+          dualEigenmatrix rel E i j) := mul_nonneg hv hsum
+      _ = _ := by
+        rw [mul_add]
+        calc
+          _ = valency rel i * (E j).trace +
+              ((#C : ℝ) - 1) * (valency rel i * dualEigenmatrix rel E i j) := by ac_rfl
+          _ = _ := by
+            rw [← trace_mul_eigenmatrix_apply h hE]
+            ac_rfl
+  have hbound := (mul_nonneg_iff_of_pos_left htr).mp hscaled
+  rw [mul_neg, neg_le_iff_add_nonneg]
+  exact hbound
 
 end TauCeti
