@@ -30,7 +30,14 @@ These are the integral steps of the classification of indefinite unimodular latt
 isotropic vector itself comes from the Hasse–Minkowski theorem, which is not used here. Neither
 nondegeneracy beyond unimodularity nor any definiteness is assumed.
 
+A nonzero pairing suffices for the signature of the plane. Passing to the primitive
+representative of an isotropic vector preserves its orthogonal complement.
+
 ## Main results
+
+* `TauCeti.IntegralLattice.signature_restrict_span_pair` gives signature `(1, 0, 1)`.
+* `TauCeti.IntegralLattice.exists_isPrimitive_isotropic_orthogonal_eq` gives a primitive
+  representative with the same orthogonal complement.
 
 * `TauCeti.IntegralLattice.exists_isPrimitive_integralNorm_eq_zero`: an isotropic rational form
   has a primitive isotropic lattice vector.

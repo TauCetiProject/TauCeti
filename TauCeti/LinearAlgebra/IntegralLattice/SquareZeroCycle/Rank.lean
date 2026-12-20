@@ -16,6 +16,9 @@ import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
 The cycle span projects to rank `n - 1` for any ambient lattice. In a nondegenerate lattice
 this bounds the length of the cycle. At equality the saturation is the full null hyperplane.
+The saturated quotient inherits evenness from the isotropic quotient. In a nondegenerate lattice
+of positive index one, the projected orthogonal complement is negative definite. At full rank,
+unimodularity gives the saturation formula `s² = n`.
 -/
 
 public section

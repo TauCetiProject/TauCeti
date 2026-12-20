@@ -426,6 +426,7 @@ theorem restrictFullIsometry_apply (L : IntegralLattice V) (S : Submodule ℤ L)
   simp only [restrictFullIsometry, Isometry.ofCarrierEquiv_apply]
   exact (LinearEquiv.congr_fun he x).symm
 
+/-- The rationalized image of `S` has rational rank equal to the integral rank of `S`. -/
 theorem finrank_range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
     Module.finrank ℚ (LinearMap.range (L.restrictMap S)) = Module.finrank ℤ S := by
   rw [LinearMap.finrank_range_of_inj (L.restrictMap_injective S),

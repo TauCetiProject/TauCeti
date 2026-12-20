@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
 
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
-import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
 import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 
@@ -47,10 +45,13 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNonde
   have hn : L.form.IsNull (δ : V) := LinearMap.BilinForm.isNull_iff.mpr
     ⟨by rw [← L.integralForm_cast, h0, Int.cast_zero], Submodule.coe_eq_zero.not.mpr hδ⟩
   have hξ : L.form (δ : V) ≠ 0 := fun h ↦ hn.ne_zero (hd.1 _ (fun x ↦ by rw [h]; rfl))
-  have hs := LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_null hd L.isSymm hξ
-    (by change L.form ((L.form.toDual hd).symm (L.form.toDual hd δ))
-          ((L.form.toDual hd).symm (L.form.toDual hd δ)) = 0
-        rw [LinearEquiv.symm_apply_apply]; exact (LinearMap.BilinForm.isNull_iff.mp hn).1)
+  have hs := LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_null hd L.isSymm
+    (ξ := L.form.toDual hd δ) hξ (by
+      rw [LinearEquiv.symm_apply_apply]
+      exact (LinearMap.BilinForm.isNull_iff.mp hn).1)
+  have hdual : L.form.toDual hd δ = L.form (δ : V) := by
+    ext y; rw [LinearMap.BilinForm.toDual_def]
+  rw [hdual] at hs
   rw [← L.range_restrictMap_orthogonal_span_singleton_eq_ker δ] at hs
   obtain ⟨hn', hp'⟩ := hn.sigNeg_pos_and_sigPos_pos L.isSymm hd
   have hQ : (Q.restrict W).comp (L.restrictMap S).rangeRestrict =

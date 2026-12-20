@@ -25,21 +25,21 @@ namespace TauCeti.IntegralLattice
 variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 
 /-- A family whose Gram matrix is the Cartan matrix of type A. -/
-def IsAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
+def IsTypeAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
   ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j
 
 /-- A family is a type-A chain exactly when its pairings are the type-A Cartan entries. -/
-theorem isAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
-    IsAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
+theorem isTypeAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
+    IsTypeAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
   Iff.rfl
 
 /-- A root pairs with the chain sum to give one at each endpoint and zero in the
 interior. In a singleton chain the two endpoints coincide and the pairing is two. -/
-theorem IsAChain.integralForm_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
-    (hβ : IsAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
+theorem IsTypeAChain.integralForm_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
+    (hβ : IsTypeAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
       2 - (if k.val + 1 < m then 1 else 0) - (if 0 < k.val then 1 else 0) := by
   rw [map_sum]
-  simp_rw [isAChain_iff.mp hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
+  simp_rw [isTypeAChain_iff.mp hβ k, ← TauCeti.chainEntry_eq_cartanMatrix_A]
   rw [Fin.sum_univ_eq_sum_range (fun j ↦ TauCeti.chainEntry k.val j)]
   have hs := TauCeti.sum_range_chainEntry_mul k.isLt (fun _ ↦ (1 : ℤ))
   simp only [mul_one, Int.cast_id] at hs
@@ -47,8 +47,8 @@ theorem IsAChain.integralForm_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m 
   split_ifs <;> omega
 
 /-- The sum has norm two for a nonempty chain and norm zero for the empty chain. -/
-theorem IsAChain.integralForm_sum_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
-    (hβ : IsAChain M β) :
+theorem IsTypeAChain.integralForm_sum_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
+    (hβ : IsTypeAChain M β) :
     M.integralForm (∑ k : Fin m, β k) (∑ k : Fin m, β k) = if m = 0 then 0 else 2 := by
   by_cases hm : m = 0
   · subst m
@@ -62,7 +62,7 @@ theorem IsAChain.integralForm_sum_sum {M : IntegralLattice W} {m : ℕ} {β : Fi
     simp only [dotProduct, mulVec, mul_one, one_mul, hne, Ne.symm hne,
       ↓reduceIte] at h
     rw [map_sum]
-    simp_rw [LinearMap.BilinForm.sum_left, isAChain_iff.mp hβ]
+    simp_rw [LinearMap.BilinForm.sum_left, isTypeAChain_iff.mp hβ]
     rw [Finset.sum_comm]
     simpa [hm] using h
 

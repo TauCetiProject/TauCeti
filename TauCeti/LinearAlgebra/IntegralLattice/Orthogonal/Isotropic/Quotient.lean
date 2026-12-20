@@ -359,8 +359,7 @@ theorem natCard_torsion_quotient_isotropicQuotient (L : IntegralLattice V) [L.Is
 /-- The isotropic quotient of an even integral lattice is even. -/
 theorem isEven_isotropicQuotient_of_isEven {L : IntegralLattice V} (hL : L.IsEven) (δ : L) :
     (L.isotropicQuotient δ).IsEven :=
-  L.isEven_isotropicQuotient δ fun x _ ↦
-    (L.even_integralNorm_iff x).mpr (hL.exists_norm_eq_two_mul x)
+  (hL.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotient
 
 /-- If `δ` is a characteristic vector of `L`, then every vector orthogonal to `δ` has even norm,
 so `L.isotropicQuotient δ` is even. -/

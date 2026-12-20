@@ -160,24 +160,19 @@ theorem mem_multiplicativeNumericalPairs_of_isCharacteristicVector (hL : L.IsUni
 section Realization
 
 private def e8ChainIdx (i : Fin 7) : Fin 8 := CartanMatrix.eChainEquiv 8 i.castSucc
-private theorem e8Chain_pairing (i j : Fin 7) :
-    CartanMatrix.E 8 (e8ChainIdx i) (e8ChainIdx j) = CartanMatrix.A 7 i j := by
-  rw [e8ChainIdx, e8ChainIdx, CartanMatrix.E_eChainEquiv_apply, CartanMatrix.eChain_apply,
-    ← TauCeti.chainEntry_eq_cartanMatrix_A, TauCeti.chainEntry_def]
-  simp only [Fin.ext_iff, Fin.val_castSucc]
-  have hi := i.isLt
-  have hj := j.isLt
-  split_ifs <;> omega
 
 private theorem exists_enriques_cycle_one (n : ℕ) [NeZero n] (hn : n ≤ 8) :
     ∃ C : SquareZeroCycle enriquesNumericalLattice n, C.saturationIndex = 1 := by
   rw [enriquesNumericalLattice_def]
   let β : Fin (n - 1) → typeE₈RootLattice :=
     fun k ↦ typeE₈SimpleRootBasis (e8ChainIdx ⟨k.val, by omega⟩)
-  have hβ : IsAChain typeE₈RootLattice β := isAChain_iff.mpr fun i j ↦ by
-    simp only [β, integralForm_typeE₈SimpleRootBasis, e8Chain_pairing,
+  have hβ : IsTypeAChain typeE₈RootLattice β := isTypeAChain_iff.mpr fun i j ↦ by
+    simp only [β, integralForm_typeE₈SimpleRootBasis, e8ChainIdx,
+      CartanMatrix.E_eChainEquiv_castSucc_apply,
       ← TauCeti.chainEntry_eq_cartanMatrix_A]
-  refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_one hβ fun k y hk hky ↦ ?_⟩
+  refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_one hβ
+    (Submodule.isClosed_saturation_iff.mpr fun k hk y hky ↦ ?_)⟩
+  have hk := mem_nonZeroDivisors_iff_ne_zero.mp hk
   let g : Fin (n - 1) → Fin 8 := fun i ↦ e8ChainIdx ⟨i.val, by omega⟩
   have he : Set.range β = typeE₈SimpleRootBasis '' Set.range g :=
     Set.range_comp' typeE₈SimpleRootBasis g
@@ -204,7 +199,7 @@ private theorem exists_enriques_cycle_eight_two :
     ∃ C : SquareZeroCycle enriquesNumericalLattice 8, C.saturationIndex = 2 := by
   rw [enriquesNumericalLattice_def]
   let β : Fin 7 → typeE₈RootLattice := fun k ↦ typeE₈CoordinateEquiv (a7PrimeE8Coords k)
-  have hβ : IsAChain typeE₈RootLattice β := isAChain_iff.mpr fun i j ↦ by
+  have hβ : IsTypeAChain typeE₈RootLattice β := isTypeAChain_iff.mpr fun i j ↦ by
     simp only [β, integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply,
       a7PrimeE8Coords, DynkinType.e7Coroot_apply_62, e8ChainIdx_eq]
     revert i j
@@ -238,8 +233,8 @@ private theorem exists_enriques_cycle_nine_three :
   have hrank : Module.finrank ℤ (hyperbolicPlane.orthogonalSum (-typeE₈RootLattice)) = 10 :=
     enriquesNumericalLattice_def ▸ finrank_enriquesNumericalLattice
   rw [enriquesNumericalLattice_def]
-  have hβ : IsAChain typeE₈RootLattice (fun k : Fin 8 ↦ typeE₈CoordinateEquiv (a8E8Coords k)) :=
-    isAChain_iff.mpr fun i j ↦ by
+  have hβ : IsTypeAChain typeE₈RootLattice (fun k : Fin 8 ↦ typeE₈CoordinateEquiv (a8E8Coords k)) :=
+    isTypeAChain_iff.mpr fun i j ↦ by
       simp only [integralForm_typeE₈CoordinateEquiv, CartanMatrix.A, Matrix.of_apply,
         a8E8Coords, DynkinType.e8Coroot_apply_last_positive, e8ChainIdx_eq]
       revert i j
@@ -295,7 +290,7 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
     simp only [signature, Prod.mk.injEq] at hsig; omega
   let β : Fin 3 → unitLattice (Fin 8) :=
     fun k ↦ unitLatticeCarrierEquiv (Fin 8) (oddFourTwoCoords k)
-  have hβ : IsAChain (unitLattice (Fin 8)) β := isAChain_iff.mpr fun i j ↦ by
+  have hβ : IsTypeAChain (unitLattice (Fin 8)) β := isTypeAChain_iff.mpr fun i j ↦ by
     simp only [β, integralForm_unitLatticeCarrierEquiv, CartanMatrix.A, Matrix.of_apply]
     revert i j; decide
   let y : unitLattice (Fin 8) := unitLatticeCarrierEquiv (Fin 8) (Pi.single 0 1)
@@ -308,7 +303,7 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨k, rfl⟩
     change β k ∈ (unitLattice (Fin 8)).evenSubmodule
-    rw [mem_evenSubmodule_iff, integralNorm_apply, isAChain_iff.mp hβ]
+    rw [mem_evenSubmodule_iff, integralNorm_apply, isTypeAChain_iff.mp hβ]
     simp [CartanMatrix.A]
   have hev := ((unitLattice (Fin 8)).mem_evenSubmodule_iff y).mp (hle hy)
   rw [integralNorm_apply, integralForm_unitLatticeCarrierEquiv] at hev
