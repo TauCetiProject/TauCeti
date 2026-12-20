@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Different.Completion
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import TauCeti.RingTheory.FittingIdeal.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Kaehler
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime

@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
-public import TauCeti.FieldTheory.FunctionField.AffineModel.Extension
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 
 -- Proof-only: the scalar tower `k → 𝒪_P → 𝒪_{P'}` of valuation rings.
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
-import TauCeti.RingTheory.DedekindDomain.IntegralClosure
-import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
 # The different exponent of a place
@@ -37,7 +35,10 @@ over it, with fraction field `F'`.  It is constructed in
 and the scalar tower it sits in are deliberately not global instances, so they are reinstalled
 here as `local` instances.  The identification of the extension-theoretic data of `P'` with the
 ideal-theoretic data of its centre on `𝒪'_P` is then the affine-model dictionary of
-`TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean`.
+`TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean`.  That centre,
+`TauCeti.Place.centerIntegralClosure`, and the comparison of its residue extension with that of the
+places are set up, for any finite `F' / F`, in
+`TauCeti/FieldTheory/FunctionField/Place/Extension/Fundamental.lean`.
 
 Separability of `F' / F` is the hypothesis of record for the different: without it the
 complementary module degenerates.  Nothing here needs an exactness hypothesis on the constant
@@ -45,18 +46,11 @@ fields, and nothing needs `k` perfect.
 
 ## Main definitions
 
-* `TauCeti.Place.centerIntegralClosure`: the centre of `P'` on the local model `𝒪'_P`.
 * `TauCeti.Place.differentExponent`: the different exponent `d(P' ∣ P)` (Stichtenoth,
   Definition 3.4.3).
 
 ## Main results
 
-* `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: residue separability on the
-  local model agrees with residue separability of the places.
-* `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`: the centre of `P'` on the local
-  model lies over the maximal ideal of `𝒪_P` (identified with the centre of `P` on `𝒪_P` by
-  `TauCeti.Place.center_integers_asIdeal`), so the residue extension the different exponent reads
-  is the residue-field extension of the two places.
 * `TauCeti.Place.pow_dvd_differentIdeal_iff_le_differentExponent`: the characteristic property of
   the different exponent, `𝔓'^n ∣ differentIdeal 𝒪_P 𝒪'_P ↔ n ≤ d(P' ∣ P)`.
 * `TauCeti.Place.ramificationIdx_le_differentExponent_add_one`: **Dedekind's different theorem**
@@ -174,50 +168,6 @@ variable (k F) (P' : Place k' F')
 
 attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
 
-/-- **The centre of `P'` on the local model `𝒪'_P`**: the height one prime of the integral closure
-of `𝒪_P` in `F'` consisting of the functions that vanish at `P'`. -/
-noncomputable def centerIntegralClosure :
-    HeightOneSpectrum (integralClosure ((P'.restrict k F).integers) F') :=
-  P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
-
-theorem centerIntegralClosure_def : centerIntegralClosure k F P' =
-    P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P') := (rfl)
-
-/-- The centre of `P'` on the local model lies over the maximal ideal of `𝒪_P`, so the residue
-extension of the local model is read at the residue field of `P`. -/
-instance centerIntegralClosure_liesOver_maximalIdeal :
-    (centerIntegralClosure k F P').asIdeal.LiesOver
-      (IsLocalRing.maximalIdeal ((P'.restrict k F).integers)) := by
-  rw [← (P'.restrict k F).center_integers_asIdeal fun c ↦ c.property, centerIntegralClosure_def]
-  exact center_liesOver k F P' _
-
-/-- **The residue extension of the local model is the residue extension of the places**: the
-extension `(𝒪'_P ⧸ 𝔓') / (𝒪_P ⧸ 𝔪_P)` of residue rings of the local model at the centre `𝔓'` of
-`P'` is separable exactly when the residue extension `F'_{P'} / F_P` of the two places is. -/
-theorem isSeparable_quotient_centerIntegralClosure_iff :
-    Algebra.IsSeparable
-        (((P'.restrict k F).integers) ⧸ IsLocalRing.maximalIdeal ((P'.restrict k F).integers))
-        (integralClosure ((P'.restrict k F).integers) F' ⧸
-          (centerIntegralClosure k F P').asIdeal) ↔
-      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
-  let O := (P'.restrict k F).integers
-  let q := (centerIntegralClosure k F P').asIdeal
-  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable, so the centre is maximal.
-  have : IsDedekindDomain (integralClosure O F') := TauCeti.integralClosure.isDedekindDomain _ F F'
-  let _ := algebraIntegralClosureIntegers k F P'
-  have := isScalarTower_integralClosure_integers k F P'
-  have : IsScalarTower O (integralClosure O F') P'.integers :=
-    IsScalarTower.to₁₂₃ O (integralClosure O F') P'.integers F'
-  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
-    rw [centerIntegralClosure_def]
-    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
-  -- `𝒪_{P'}` is the localization of `𝒪'_P` at its centre, compatibly with `𝒪_P`.
-  let e : Localization.AtPrime q ≃ₐ[O] P'.integers :=
-    (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) P'.integers).restrictScalars O
-  have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := O) q
-  rw [Ideal.isSeparable_quotient_iff_residueField]
-  exact AlgEquiv.Algebra.isSeparable_iff (IsLocalRing.ResidueField.mapAlgEquiv' e)
-
 variable [Algebra.IsSeparable F F']
 
 /-- **The different exponent `d(P' ∣ P)`** of a place `P'` of `F' / k'` over the place
@@ -302,8 +252,9 @@ theorem differentExponent_eq_zero_iff_formallyUnramified :
   let _ := P'.integersAlgebra hB
   have := P'.isScalarTower_integers hB
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have : IsLocalization q.asIdeal.primeCompl P'.integers :=
-    P'.isLocalization_integers_center hB
+  have : IsLocalization q.asIdeal.primeCompl P'.integers := by
+    rw [show q = P'.center hB from centerIntegralClosure_def k F P']
+    exact P'.isLocalization_integers_center hB
   exact Algebra.FormallyUnramified.iff_of_equiv
     ((IsLocalization.algEquiv q.asIdeal.primeCompl (Localization.AtPrime q.asIdeal)
       P'.integers).restrictScalars O)

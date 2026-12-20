@@ -12,6 +12,9 @@ import TauCeti.FieldTheory.FunctionField.AffineModel.IntegralClosure
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.MvPolynomial
 import TauCeti.RingTheory.Localization.Integral
+-- Proof-only: residue separability of the local model at the centre of a place.
+import TauCeti.RingTheory.LocalRing.Localization
+import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
 # The fundamental identity and local integral closure at an arbitrary place
@@ -48,8 +51,19 @@ Using the local model `𝒪_P ⊆ 𝒪'_P` from
   (`TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`), and hence the fundamental
   identity as well.
 
+## Main definitions
+
+* `TauCeti.Place.centerIntegralClosure`: the centre of a place `P'` of `F'` on the local model
+  `𝒪'_P`, for `P = P'.restrict k F`.
+
 ## Main results
 
+* `TauCeti.Place.centerIntegralClosure_liesOver_maximalIdeal`: the centre of `P'` on the local
+  model lies over the maximal ideal of `𝒪_P` (identified with the centre of `P` on `𝒪_P` by
+  `TauCeti.Place.center_integers_asIdeal`), so the residue extension of the local model is read at
+  the residue field of `P`.
+* `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: residue separability on the
+  local model agrees with residue separability of the places, for any finite `F' / F`.
 * `TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`: over an algebraic function field
   `F / k`, `𝒪'_P` is a finite `𝒪_P`-module for any finite extension `F' / F`, without separability.
 * `TauCeti.Place.essFiniteType_integers`: whenever `𝒪'_P` is module-finite over `𝒪_P`, the
@@ -118,7 +132,7 @@ theorem moduleFinite_integralClosure_of_isFunctionField {k : Type u} {F : Type v
     P.isLocalization_integers_center hR
   exact TauCeti.finite_integralClosure_of_isLocalization p.asIdeal.primeCompl P.integers F'
 
-section EssFiniteType
+section LocalCentre
 
 variable {k : Type u} {k' : Type u'} {F : Type v} {F' : Type v'}
 variable [Field k] [Field k'] [Field F] [Field F']
@@ -127,7 +141,49 @@ variable [IsScalarTower k k' F'] [IsScalarTower k F F'] [FiniteDimensional F F']
 
 variable (k F) (P' : Place k' F')
 
+/-- **The centre of `P'` on the local model `𝒪'_P`**: the height one prime of the integral closure
+of `𝒪_P` in `F'` consisting of the functions that vanish at `P'`. -/
+noncomputable def centerIntegralClosure :
+    HeightOneSpectrum (integralClosure ((P'.restrict k F).integers) F') :=
+  P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+
+theorem centerIntegralClosure_def : centerIntegralClosure k F P' =
+    P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P') := (rfl)
+
+/-- The centre of `P'` on the local model lies over the maximal ideal of `𝒪_P`, so the residue
+extension of the local model is read at the residue field of `P`. -/
+instance centerIntegralClosure_liesOver_maximalIdeal :
+    (centerIntegralClosure k F P').asIdeal.LiesOver
+      (IsLocalRing.maximalIdeal ((P'.restrict k F).integers)) := by
+  rw [← (P'.restrict k F).center_integers_asIdeal fun c ↦ c.property, centerIntegralClosure_def]
+  exact center_liesOver k F P' _
+
 attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
+
+/-- **The residue extension of the local model is the residue extension of the places**: the
+extension `(𝒪'_P ⧸ 𝔓') / (𝒪_P ⧸ 𝔪_P)` of residue rings of the local model at the centre `𝔓'` of
+`P'` is separable exactly when the residue extension `F'_{P'} / F_P` of the two places is. -/
+theorem isSeparable_quotient_centerIntegralClosure_iff :
+    Algebra.IsSeparable
+        (((P'.restrict k F).integers) ⧸ IsLocalRing.maximalIdeal ((P'.restrict k F).integers))
+        (integralClosure ((P'.restrict k F).integers) F' ⧸
+          (centerIntegralClosure k F P').asIdeal) ↔
+      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
+  let O := (P'.restrict k F).integers
+  let q := (centerIntegralClosure k F P').asIdeal
+  -- `𝒪'_P` is Dedekind even when `F' / F` is inseparable, so the centre is maximal.
+  have : IsDedekindDomain (integralClosure O F') := TauCeti.integralClosure.isDedekindDomain _ F F'
+  have : IsScalarTower O (integralClosure O F') P'.integers :=
+    IsScalarTower.to₁₂₃ O (integralClosure O F') P'.integers F'
+  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
+    rw [centerIntegralClosure_def]
+    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  -- `𝒪_{P'}` is the localization of `𝒪'_P` at its centre, compatibly with `𝒪_P`.
+  let e : Localization.AtPrime q ≃ₐ[O] P'.integers :=
+    (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) P'.integers).restrictScalars O
+  have := Localization.AtPrime.isLocalHom_algebraMap_of_liesOver (R := O) q
+  rw [Ideal.isSeparable_quotient_iff_residueField]
+  exact AlgEquiv.Algebra.isSeparable_iff (IsLocalRing.ResidueField.mapAlgEquiv' e)
 
 /-- **The valuation ring of `P'` is essentially of finite type over that of `P`** when the
 integral closure of `𝒪_P` in `F'` is module-finite over `𝒪_P`: it is the localization of that
@@ -139,14 +195,14 @@ instance essFiniteType_integers
   let B := integralClosure O F'
   have : IsDedekindDomain B := TauCeti.integralClosure.isDedekindDomain O F F'
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  let q := P'.center (algebraMap_mem_integers_of_mem_integralClosure k F P')
-  have : IsLocalization.AtPrime P'.integers q.asIdeal :=
-    P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
+    rw [centerIntegralClosure_def]
+    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
   have : Algebra.EssFiniteType B P'.integers :=
-    .of_isLocalization P'.integers q.asIdeal.primeCompl
+    .of_isLocalization P'.integers (centerIntegralClosure k F P').asIdeal.primeCompl
   exact .comp O B P'.integers
 
-end EssFiniteType
+end LocalCentre
 
 section IntegralConstants
 
