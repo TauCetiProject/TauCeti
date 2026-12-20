@@ -48,6 +48,8 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 ## Main declarations
 
+* `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
+  after inverting any one of finitely many elements generating the unit ideal.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
@@ -130,6 +132,28 @@ theorem exists_free_tensor_away {ι : Type*} (s : Finset ι) (M : ι → Type*)
   let j : s := ⟨i, hi⟩
   let : Module.Free (Localization.Away (r j)) (LocalizedModule.Away (r j) (M i)) := hfree j
   exact free_tensor_away_of_dvd (M i) (Finset.dvd_prod_of_mem r (Finset.mem_attach s j))
+
+/-- **Finitely presented flat modules are Zariski-locally free.** There are finitely many elements
+of `R` generating the unit ideal such that `M` becomes free after inverting any one of them. -/
+theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧
+      ∀ r ∈ s, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) := by
+  have hlocal (p : PrimeSpectrum R) : ∃ f ∉ p.asIdeal,
+      Module.Free (Localization.Away f) (Localization.Away f ⊗[R] M) := by
+    obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M) p
+      fun _ _ ↦ ⟨inferInstance, by simp [Module.freeLocus_eq_univ]⟩
+    exact ⟨f, hf, hfree () (Finset.mem_singleton_self _)⟩
+  choose f hf hfree using hlocal
+  -- The chosen elements lie in no maximal ideal, so they generate the unit ideal.
+  have hspan : Ideal.span (Set.range f) = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    exact hf ⟨m, hm.isPrime⟩ (hle (Ideal.subset_span ⟨_, rfl⟩))
+  obtain ⟨s, hs, hs'⟩ := (Ideal.span_eq_top_iff_finite _).mp hspan
+  refine ⟨s, hs', fun r hr ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := hs hr
+  exact hfree p
 
 end SimultaneousFreeness
 

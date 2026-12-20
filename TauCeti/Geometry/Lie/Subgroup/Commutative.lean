@@ -56,6 +56,8 @@ subalgebra they generate by `TauCeti.Lie.lieSubalgebraOfSubgroup_induction`.
   abelian.
 * `TauCeti.Lie.isLieAbelian_groupLieAlgebra_of_isMulCommutative`: so is the tangent Lie algebra at
   the identity of a boundaryless commutative Lie group.
+* `TauCeti.Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative`: so a continuous bilinear map that
+  computes its bracket is zero.
 * `TauCeti.Lie.image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected`: a closed preconnected
   commutative subgroup is the exponential image of its Lie algebra.
 * `TauCeti.Lie.mem_centralizer_iff_forall_Ad_apply_eq_self`: an element centralizes a closed
@@ -246,6 +248,15 @@ instance isLieAbelian_groupLieAlgebra_of_isMulCommutative [IsMulCommutative G]
     [BoundarylessManifold I G] : IsLieAbelian (GroupLieAlgebra I G) :=
   (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint).surjective.isLieAbelian inferInstance
+
+/-- **The bracket of a commutative Lie group vanishes as a bilinear map.** A continuous bilinear
+map `β` on the model space that computes the Lie bracket of the tangent Lie algebra at the identity
+of a boundaryless commutative Lie group is zero. -/
+theorem eq_zero_of_forall_eq_lie_of_isMulCommutative [IsMulCommutative G]
+    [BoundarylessManifold I G] {β : E →L[ℝ] E →L[ℝ] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) : β = 0 := by
+  ext a b
+  exact (hβ a b).trans (trivial_lie_zero (GroupLieAlgebra I G) (GroupLieAlgebra I G) a b)
 
 /-- **A closed preconnected commutative subgroup is the exponential image of its Lie algebra.** -/
 theorem image_lieExp_lieSubalgebraOfSubgroup_of_isPreconnected {K : Subgroup G}
