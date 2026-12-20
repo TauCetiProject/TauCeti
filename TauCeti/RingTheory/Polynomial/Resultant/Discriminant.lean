@@ -233,6 +233,39 @@ theorem sylvesterDeriv_map {f : R[X]} (φ : R →+* S)
   · simp [hzero, hdeg, Matrix.updateRow_apply, Fin.ext_iff, sylvester, derivative_map,
       Fin.addCases, apply_ite φ]
 
+/-- Scaling coefficients by `a` without changing the degree scales every row of `sylvesterDeriv`
+except the last by `a`, after transporting its degree-dependent indices. -/
+theorem sylvesterDeriv_C_mul {f : R[X]} (a : R)
+    (hdeg : (C a * f).natDegree = f.natDegree) :
+    Matrix.reindex (finCongr (by rw [hdeg])) (finCongr (by rw [hdeg]))
+      (C a * f).sylvesterDeriv =
+      Matrix.diagonal (fun i : Fin (f.natDegree - 1 + f.natDegree) ↦
+        if (i : ℕ) = 2 * f.natDegree - 2 then 1 else a) * f.sylvesterDeriv := by
+  by_cases hzero : f.natDegree = 0
+  · ext i
+    exact absurd i.isLt (by omega)
+  have hsyl (m n : ℕ) (i j : Fin (m + n)) :
+      sylvester (C a * f).derivative (C a * f) m n i j =
+        a * sylvester f.derivative f m n i j := by
+    induction j using Fin.addCases with
+    | left j =>
+      simp only [sylvester, Matrix.of_apply, Fin.addCases_left, coeff_C_mul, mul_ite, mul_zero]
+    | right j =>
+      simp only [sylvester, Matrix.of_apply, Fin.addCases_right, derivative_C_mul, coeff_C_mul,
+        mul_ite, mul_zero]
+  have hcong : ∀ {m : ℕ} (hm : m = f.natDegree) (i j : Fin (f.natDegree - 1 + f.natDegree)),
+      sylvester f.derivative f (m - 1) m (Fin.cast (by rw [hm]) i) (Fin.cast (by rw [hm]) j) =
+        sylvester f.derivative f (f.natDegree - 1) f.natDegree i j := by
+    rintro _ rfl _ _; rfl
+  ext i j
+  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.diagonal_mul, sylvesterDeriv,
+    hdeg, hzero, ↓reduceDIte, Matrix.updateRow_apply, Fin.ext_iff, finCongr_symm, finCongr_apply,
+    Fin.val_cast]
+  by_cases hi : (i : ℕ) = 2 * f.natDegree - 2
+  · simp only [hi, ↓reduceIte, one_mul]
+  · simp only [hi, ↓reduceIte]
+    rw [hsyl, hcong hdeg]
+
 end Reindex
 
 variable {R S : Type*} [CommRing R] [CommRing S]
@@ -259,30 +292,18 @@ theorem discr_C_mul_of_natDegree_eq {f : R[X]} (a : R)
   by_cases hzero : f.natDegree = 0
   · rw [eq_C_of_natDegree_eq_zero hzero, ← C_mul, discr_C, discr_C]
     simp
-  let n := f.natDegree
-  let e : Fin ((C a * f).natDegree - 1 + (C a * f).natDegree) ≃ Fin (n - 1 + n) :=
-    finCongr (by rw [hdeg])
-  let d : Fin (n - 1 + n) → R := fun i ↦ if (i : ℕ) = 2 * n - 2 then 1 else a
-  have hmat : (C a * f).sylvesterDeriv.reindex e e = Matrix.diagonal d * f.sylvesterDeriv := by
-    ext i j
-    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.diagonal_mul, d,
-      sylvesterDeriv, hdeg, hzero, ↓reduceDIte, Matrix.updateRow_apply, Fin.ext_iff,
-      e, finCongr_symm, finCongr_apply, Fin.val_cast]
-    by_cases hi : (i : ℕ) = 2 * n - 2
-    · simp [hi, n]
-    · simp only [hi, ↓reduceIte, sylvester, Matrix.of_apply, derivative_C_mul, coeff_C_mul,
-        Fin.addCases, mul_ite, mul_zero]
-      simp [hi, hdeg, n]
-  have hprod : ∏ i : Fin (n - 1 + n), d i = a ^ (2 * n - 2) := by
-    have hlast : (⟨2 * n - 2, by omega⟩ : Fin (n - 1 + n)) ∈ univ := mem_univ _
-    have hcard : #(univ.filter fun i : Fin (n - 1 + n) ↦ ¬ (i : ℕ) = 2 * n - 2) = 2 * n - 2 := by
-      rw [show (univ.filter fun i : Fin (n - 1 + n) ↦ ¬ (i : ℕ) = 2 * n - 2) =
-          univ.erase ⟨2 * n - 2, by omega⟩ by ext i; simp [Fin.ext_iff]]
-      simp only [card_erase_of_mem hlast, card_univ, Fintype.card_fin]
-      omega
-    simp [d, Finset.prod_ite, hcard]
   simp only [discr, hdeg]
-  rw [← Matrix.det_reindex_self e, hmat, Matrix.det_mul, Matrix.det_diagonal, hprod, mul_assoc]
+  let e : Fin ((C a * f).natDegree - 1 + (C a * f).natDegree) ≃
+      Fin (f.natDegree - 1 + f.natDegree) := finCongr (by rw [hdeg])
+  rw [← Matrix.det_reindex_self e, sylvesterDeriv_C_mul a hdeg, Matrix.det_mul,
+    Matrix.det_diagonal, mul_assoc]
+  congr 2
+  let l : Fin (f.natDegree - 1 + f.natDegree) := ⟨2 * f.natDegree - 2, by omega⟩
+  rw [← mul_prod_erase univ _ (mem_univ l), ite_eq_left (rfl : (l : ℕ) = 2 * f.natDegree - 2),
+    one_mul, prod_congr rfl fun i hi ↦ ite_eq_right (Fin.val_ne_of_ne (mem_erase.mp hi).1),
+    prod_const, card_erase_of_mem (mem_univ l), card_univ, Fintype.card_fin]
+  congr 1
+  omega
 
 /-- Over a commutative ring without zero divisors, scaling a polynomial of degree `n` by a nonzero
 constant `a` scales its discriminant by `a ^ (2 * n - 2)`. -/

@@ -113,10 +113,7 @@ theorem map_discr_prod_eq {R M ι : Type*} [CommRing R] [IsDomain R] [CommMonoid
     v (∏ i ∈ s, f i).discr = w (∏ i ∈ s, f i).discr := by
   classical
   induction s using Finset.induction with
-  | empty =>
-    have h1 : (1 : R[X]).discr = 1 := by
-      simpa only [Polynomial.C_1] using Polynomial.discr_C (1 : R)
-    simp only [prod_empty, h1, map_one]
+  | empty => simp only [prod_empty, Polynomial.discr_one, map_one]
   | insert i s hi ih =>
     have hdeg' := fun j hj ↦ hdeg j (mem_insert_of_mem hj)
     have hdiscr' := fun j hj ↦ hdiscr j (mem_insert_of_mem hj)

@@ -142,8 +142,7 @@ theorem discr_integralNormalization (f : R[X]) :
   · rw [eq_C_of_natDegree_eq_zero hd] at hf ⊢
     have hc := (C_ne_zero.1 hf)
     simp only [integralNormalization_C hc, natDegree_C, Nat.zero_sub, Nat.zero_mul,
-      pow_zero, discr_C, mul_one]
-    simpa only [C_1] using discr_C (R := R) 1
+      pow_zero, discr_C, mul_one, discr_one]
   have hlc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hf
   have key := f.discr_scaleRoots f.leadingCoeff
   rw [← integralNormalization_mul_C_leadingCoeff, mul_comm f.integralNormalization,

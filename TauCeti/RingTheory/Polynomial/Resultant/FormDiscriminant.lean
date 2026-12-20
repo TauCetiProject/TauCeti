@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # The discriminant of a binary form of fixed degree
@@ -399,15 +400,7 @@ private theorem formDiscr_prod_linear_of_field {K ι : Type*} [Field K] [Fintype
   -- Every leading coefficient occurs in exactly `Fintype.card ι - 1` unordered pairs.
   have hleading :
       (∏ i, ∏ j ∈ Ioi i, (a i * a j) ^ 2) = (∏ i, a i) ^ (2 * Fintype.card ι - 2) := by
-    let _ : LocallyFiniteOrderBot ι :=
-      { finsetIic := fun x ↦ univ.filter (· ≤ x)
-        finsetIio := fun x ↦ univ.filter (· < x)
-        finset_mem_Iic := fun _ _ ↦ by simp
-        finset_mem_Iio := fun _ _ ↦ by simp }
-    simp only [Finset.prod_pow]
-    rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
-    simp only [Finset.prod_const, Finset.card_compl, Finset.card_singleton, Finset.prod_pow,
-      ← pow_mul]
+    simp only [Finset.prod_pow, Finset.prod_prod_Ioi_mul, ← pow_mul]
     congr 1
     omega
   simp only [hfac, Finset.prod_mul_distrib, ← map_prod C, formDiscr_C_mul,
@@ -427,10 +420,11 @@ private theorem map_formDiscr_prod_linear_iff {S ι : Type*} [CommRing S] [Finty
 determinants of all pairs of coefficient rows. A factor with `a i = 0` vanishes at infinity;
 over a field it represents a root at infinity when `b i ≠ 0`. -/
 theorem formDiscr_prod_linear {ι : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
-    (a b : ι → R) :
-    (∏ i, (C (a i) * X + C (b i))).formDiscr (Fintype.card ι) =
+    {n : ℕ} (a b : ι → R) (hn : Fintype.card ι = n := by simp) :
+    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
       ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
   classical
+  subst hn
   let U := MvPolynomial (ι ⊕ ι) ℤ
   let K := FractionRing U
   let j := algebraMap U K

@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Normalization
 import TauCeti.RingTheory.Polynomial.RootEnumeration
 public import TauCeti.Algebra.Polynomial.Reverse
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Polynomial.Taylor
 
 /-!
@@ -130,7 +130,7 @@ private theorem discr_reverse_of_splits {K : Type*} [Field K] {f : K[X]}
   have hexp : 2 * f.natDegree - 2 = 2 * (f.natDegree - 1) := by omega
   have hden : ∏ i, ∏ j ∈ Ioi i, (r i * r j) ^ 2 =
       (∏ i, r i) ^ (2 * f.natDegree - 2) := by
-    simp only [prod_pow, Fin.prod_prod_Ioi_mul, ← pow_mul, hexp]
+    simp only [prod_pow, Finset.prod_prod_Ioi_mul, Fintype.card_fin, ← pow_mul, hexp]
     rw [Nat.mul_comm (f.natDegree - 1)]
   have hdiff (i j : Fin f.natDegree) :
       ((r i)⁻¹ - (r j)⁻¹) ^ 2 = (r i - r j) ^ 2 / (r i * r j) ^ 2 := by
