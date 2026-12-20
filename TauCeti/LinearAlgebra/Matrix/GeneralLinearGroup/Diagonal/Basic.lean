@@ -308,6 +308,25 @@ end Subsingleton
 
 end Semiring
 
+/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
+matrix of the same powers of `ϖ`. -/
+theorem coe_diagGL_zpow_natCast {R : Type*} [CommSemiring R] {K : Type*} [Semiring K]
+    [Algebra R K] {ϖ : R} {π : Kˣ} (hπ : algebraMap R K ϖ = π) (α : ι → ℕ) :
+    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL ι K) : Matrix ι ι
+        K) =
+      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
+  ext i j
+  by_cases hij : i = j <;> simp [hij, ← hπ]
+
+/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
+theorem diagGL_zpow_add_const {K : Type*} [Semiring K] {π : Kˣ} (a : ι → ℤ) (m : ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL ι K) =
+      GeneralLinearGroup.scalar ι (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
+  rw [← diagGL_const_mul]
+  congr 1
+  funext i
+  rw [add_comm, _root_.zpow_add]
+
 section CommSemiring
 
 variable [CommSemiring k]
@@ -599,28 +618,6 @@ theorem map_det_diagonalTorus [NeZero n] :
   refine eq_top_iff.2 fun u _ ↦ ⟨GeneralLinearGroup.diagonal (Function.update 1 0 u), ?_, ?_⟩
   · exact mem_diagonalTorus_iff_exists_diagGL.2 ⟨_, rfl⟩
   · simp [det_diagGL, Finset.prod_update_of_mem]
-
-section Diagonal
-
-variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
-
-/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
-matrix of the same powers of `ϖ`. -/
-theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin n → ℕ) :
-    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) : Matrix (Fin n) (Fin n)
-        K) =
-      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
-  ext i j
-  by_cases hij : i = j <;> simp [hij, ← hπ]
-
-/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
-theorem diagGL_zpow_add_const (a : Fin n → ℤ) (m : ℤ) :
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL (Fin n) K) =
-      GeneralLinearGroup.scalar (Fin n) (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
-  rw [← diagGL_const_mul]
-  simp only [_root_.zpow_add, mul_comm]
-
-end Diagonal
 
 end TauCeti
 

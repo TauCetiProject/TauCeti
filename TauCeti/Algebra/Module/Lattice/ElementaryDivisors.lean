@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -112,50 +112,40 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {V : Type*} [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
   (L M : Submodule R V) [L.IsFullLattice K] [M.IsFullLattice K]
 
+private noncomputable def elementaryDivisorBasis (K : Type*) [Field K] [Algebra R K]
+    [IsFractionRing R K] [Module K V] [IsScalarTower R K V] (N : Submodule R V)
+    [N.IsFullLattice K] : Basis (Fin (finrank K V)) R N :=
+  have := IsLattice.free K N
+  have := IsLattice.finite K N
+  finBasisOfFinrankEq R N (IsFullLattice.finrank_eq K N)
+
 /-- For a fixed uniformizer, there is exactly one nondecreasing exponent vector relating
 a basis of the first full lattice to a basis of the second. -/
 theorem existsUnique_monotone_basis_zpow_smul {t : R} (ht : Irreducible t) :
     ∃! a : Fin (finrank K V) → ℤ, Monotone a ∧
       ∃ (b : Basis _ R L) (c : Basis _ R M),
         ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
-  let latticeBasis (N : Submodule R V) [N.IsFullLattice K] : Basis (Fin (finrank K V)) R N :=
-    have := IsLattice.free K N
-    have := IsLattice.finite K N
-    finBasisOfFinrankEq R N (IsFullLattice.finrank_eq K N)
-  let b := latticeBasis L
-  let c := latticeBasis M
+  let b := elementaryDivisorBasis K L
+  let c := elementaryDivisorBasis K M
   let B := b.extendOfIsFullLattice K
   let C := c.extendOfIsFullLattice K
   let := B.invertibleToMatrix C
-  let g := unitOfInvertible (B.toMatrix C)
+  let g : GL (Fin (finrank K V)) K := unitOfInvertible (B.toMatrix C)
   let π := Units.mk0 (algebraMap R K t)
     ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero)
   have h := existsUnique_monotone_mem_doubleCoset_diagGL_zpow ht (π := π) rfl g
   simpa only [b.mem_doubleCoset_diagGL_iff c (g := g) rfl, Units.smul_def,
     Units.val_zpow_eq_zpow_val, Units.val_mk0, π] using h
 
-private theorem exists_monotone_basis_zpow_smul_forall_irreducible :
-    ∃ a : Fin (finrank K V) → ℤ, Monotone a ∧ ∀ t : R, Irreducible t →
-      ∃ (b : Basis _ R L) (c : Basis _ R M),
-        ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
-  obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
-  obtain ⟨a, ha, b, c, h⟩ := (existsUnique_monotone_basis_zpow_smul (K := K) L M ht).exists
-  refine ⟨a, ha, fun s hs ↦ ?_⟩
-  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R ht hs
-  have hsK : algebraMap R K s = algebraMap R K u * algebraMap R K t := by
-    rw [mul_comm, ← map_mul, hu]
-  -- A unit change in the uniformizer can be absorbed into the second integral basis.
-  refine ⟨b, c.unitsSMul (fun i ↦ u ^ a i), fun i ↦ ?_⟩
-  simp only [Basis.unitsSMul_apply, Units.smul_def, Submodule.coe_smul, h]
-  rw [← algebraMap_smul K, hsK, ← MonoidHom.coe_ofClass (algebraMap R K), ← Units.coe_map]
-  simp only [map_zpow, Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass,
-    mul_zpow, mul_smul]
-
 variable (K) in
 /-- The multiset of integers `aᵢ` for which the second lattice has basis `t ^ aᵢ • bᵢ`,
 where `b` is a basis of the first lattice and `t` is any uniformizer. -/
 noncomputable def latticeElementaryDivisors : Multiset ℤ :=
-  Finset.univ.val.map (exists_monotone_basis_zpow_smul_forall_irreducible (K := K) L M).choose
+  let B := (elementaryDivisorBasis K L).extendOfIsFullLattice K
+  let C := (elementaryDivisorBasis K M).extendOfIsFullLattice K
+  let := B.invertibleToMatrix C
+  let g : GL (Fin (finrank K V)) K := unitOfInvertible (B.toMatrix C)
+  Finset.univ.val.map (g.cartanExponents R)
 
 /-- Every uniformizer realizes the elementary divisors on a pair of adapted bases,
 with exponents in nondecreasing order. -/
@@ -163,9 +153,19 @@ theorem exists_basis_latticeElementaryDivisors {t : R} (ht : Irreducible t) :
     ∃ (a : Fin (finrank K V) → ℤ) (b : Basis _ R L) (c : Basis _ R M),
       Monotone a ∧ L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧
         ∀ i, (c i : V) = algebraMap R K t ^ a i • (b i : V) := by
-  obtain ⟨ha, h⟩ := (exists_monotone_basis_zpow_smul_forall_irreducible (K := K) L M).choose_spec
-  obtain ⟨b, c, hbc⟩ := h t ht
-  exact ⟨_, b, c, ha, rfl, hbc⟩
+  let b := elementaryDivisorBasis K L
+  let c := elementaryDivisorBasis K M
+  let B := b.extendOfIsFullLattice K
+  let C := c.extendOfIsFullLattice K
+  let := B.invertibleToMatrix C
+  let g : GL (Fin (finrank K V)) K := unitOfInvertible (B.toMatrix C)
+  let π := Units.mk0 (algebraMap R K t)
+    ((map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero)
+  have h := GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents ht (π := π) rfl g
+  rw [b.mem_doubleCoset_diagGL_iff c (g := g) rfl] at h
+  obtain ⟨b', c', he⟩ := h
+  refine ⟨g.cartanExponents R, b', c', g.monotone_cartanExponents, rfl, ?_⟩
+  simpa only [Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0, π] using he
 
 /-- Any pair of adapted bases computes the same elementary divisors, in any order. -/
 theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}

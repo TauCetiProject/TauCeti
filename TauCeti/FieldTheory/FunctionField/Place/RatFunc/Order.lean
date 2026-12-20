@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 
 /-!
 # Orders at the finite places of the rational function field
@@ -319,9 +320,7 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
     (hc : c ≠ 0) (a b : ℤ) :
     (adicOfIrreducible (irreducible_X_sub_C (1 : k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = b := by
-  have h : ¬Associated (X - C 1 : k[X]) X := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated (monic_X_sub_C 1) monic_X h)
+  have h : ¬Associated (X - C 1 : k[X]) X := not_associated_X_sub_C_X one_ne_zero
   have h1 := ord_adicOfIrreducible_X_sub_C_self (1 : k)
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc,
