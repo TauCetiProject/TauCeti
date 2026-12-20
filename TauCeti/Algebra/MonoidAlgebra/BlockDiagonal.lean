@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Block diagonal actions on modules over a monoid algebra
@@ -18,7 +18,7 @@ respect to `p`. This is the action on `U × (M ⧸ U)`, transported to `M`.
 
 ## Main results
 
-* `MonoidAlgebra.nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj`: if the action is
+* `Submodule.nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj`: if the action is
   conjugate to its block diagonal part, then `M` is isomorphic to `U × (M ⧸ U)`.
 -/
 
@@ -26,7 +26,7 @@ public section
 
 open scoped MonoidAlgebra
 
-namespace MonoidAlgebra
+namespace Submodule
 
 variable {k G : Type*} [CommRing k] [Monoid G]
 
@@ -40,33 +40,29 @@ theorem nonempty_linearEquiv_prod_quotient_of_blockDiagonal_conj {M : Type*} [Ad
     (he : ∀ (g : G) (v : M), e (MonoidAlgebra.single g (1 : k) • v) =
       MonoidAlgebra.single g (1 : k) • e v - p (MonoidAlgebra.single g (1 : k) • e v) +
         MonoidAlgebra.single g (1 : k) • p (e v)) : Nonempty (M ≃ₗ[k[G]] U × (M ⧸ U)) := by
-  let L : M →ₗ[k] U × (M ⧸ U) :=
-    ((p.codRestrict (U.restrictScalars k) mem).prod (U.mkQ.restrictScalars k)) ∘ₗ e.toLinearMap
-  have hL₁ (v : M) : ((L v).1 : M) = p (e v) := rfl
-  have hL₂ (v : M) : (L v).2 = U.mkQ (e v) := rfl
+  -- The projection and the quotient map together are a `k`-linear isomorphism `M ≃ U × (M ⧸ U)`.
+  let π : M →ₗ[k] U.restrictScalars k := p.codRestrict (U.restrictScalars k) mem
+  have hπ (u : U.restrictScalars k) : π u = u := Subtype.ext (fix u u.property)
+  let L : M ≃ₗ[k] U × (M ⧸ U) := e.trans <|
+    LinearMap.equivProdOfSurjectiveOfIsCompl π (U.mkQ.restrictScalars k)
+      (LinearMap.range_eq_of_proj hπ) (LinearMap.range_eq_top.mpr U.mkQ_surjective) <| by
+        rw [LinearMap.ker_restrictScalars, ker_mkQ]
+        exact (LinearMap.isCompl_of_proj hπ).symm
+  have hq (v : M) : U.mkQ (p v) = 0 := (Quotient.mk_eq_zero U).mpr (mem v)
+  have h₁ (g : G) (v : M) : p (e (MonoidAlgebra.single g (1 : k) • v)) =
+      MonoidAlgebra.single g (1 : k) • p (e v) := by
+    simp [he, fix _ (mem _), fix _ (U.smul_mem _ (mem _))]
+  have h₂ (g : G) (v : M) : U.mkQ (e (MonoidAlgebra.single g (1 : k) • v)) =
+      MonoidAlgebra.single g (1 : k) • U.mkQ (e v) := by
+    simp only [he, map_add, map_sub, map_smul, hq, smul_zero, sub_zero, add_zero]
   have hL (g : G) (v : M) :
-      L (MonoidAlgebra.single g (1 : k) • v) = MonoidAlgebra.single g (1 : k) • L v := by
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · rw [Prod.smul_fst, Submodule.coe_smul, hL₁, hL₁, he, map_add, map_sub, fix _ (mem _),
-        sub_self, zero_add, fix _ (U.smul_mem _ (mem _))]
-    · rw [Prod.smul_snd, hL₂, hL₂, ← map_smul, he, ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, add_sub_right_comm, sub_sub_cancel_left, neg_add_eq_sub]
-      exact U.sub_mem (U.smul_mem _ (mem _)) (mem _)
-  refine ⟨.ofBijective (MonoidAlgebra.equivariantOfLinearOfComm L hL)
-    ⟨(injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_, fun ⟨u, q⟩ ↦ ?_⟩⟩
-  · have hv : L v = 0 := hv
-    have h1 : p (e v) = 0 := by rw [← hL₁, hv, Prod.fst_zero, Submodule.coe_zero]
-    have h2 : e v ∈ U := by
-      rw [← Submodule.Quotient.mk_eq_zero U, ← Submodule.mkQ_apply, ← hL₂, hv, Prod.snd_zero]
-    exact e.map_eq_zero_iff.mp ((fix _ h2).symm.trans h1)
-  · obtain ⟨w, rfl⟩ := U.mkQ_surjective q
-    refine ⟨e.symm (u + (w - p w)), ?_⟩
-    change L _ = _
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · rw [hL₁, e.apply_symm_apply, map_add, map_sub, fix _ (mem _), sub_self, add_zero,
-        fix _ u.property]
-    · rw [hL₂, e.apply_symm_apply, ← sub_eq_zero, ← map_sub, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, add_sub_assoc, sub_sub_cancel_left, ← sub_eq_add_neg]
-      exact U.sub_mem u.property (mem _)
+      L (MonoidAlgebra.single g (1 : k) • v) = MonoidAlgebra.single g (1 : k) • L v :=
+    -- The two components of `L v` are `p (e v)` and the class of `e v` by definition.
+    Prod.ext (Subtype.ext (h₁ g v)) (h₂ g v)
+  refine ⟨.ofBijective (MonoidAlgebra.equivariantOfLinearOfComm L.toLinearMap hL) ?_⟩
+  have h : ⇑(MonoidAlgebra.equivariantOfLinearOfComm L.toLinearMap hL) = L :=
+    funext (MonoidAlgebra.equivariantOfLinearOfComm_apply L.toLinearMap hL)
+  rw [h]
+  exact L.bijective
 
-end MonoidAlgebra
+end Submodule
