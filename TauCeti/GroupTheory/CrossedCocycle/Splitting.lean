@@ -34,7 +34,15 @@ cocycle with values in the dual group `H^∨`.
   `GroupExtension.Splitting.toCrossedCocycle`, and `TauCeti.CrossedCocycle.splittingEquiv`, the
   equivalence they define.
 
+* `TauCeti.CrossedCocycle.instMulActionSemidirectLift`: conjugation on lifts by elements of `H`.
+* `TauCeti.CrossedCocycle.semidirectHomEquivariant` and
+  `TauCeti.CrossedCocycle.semidirectHomEquivariantInv`: inverse equivariant maps between
+  crossed cocycles and lifts.
+
 ## Main results
+
+* `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
+* `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
 
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.

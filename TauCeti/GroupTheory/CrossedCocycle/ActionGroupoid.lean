@@ -17,7 +17,7 @@ act on a group `H` via `β : Q →* MulAut H`. A lift of `η` is a homomorphism
 lifts, and gauge by `h` identifies crossed cocycles for the pulled-back action `β.comp η`.
 The equivalence between lifts and crossed cocycles induces an equivalence of these action
 groupoids, carrying each arrow to the arrow with the same label. In particular this retains the
-stabilizer groups of the points, as needed for the classical framed parameter presentation.
+stabilizer groups of the points.
 When `H` is the group of points of an affine group over a classical algebra, this describes the
 groupoid of framed lifts and changes of frame over that algebra.
 

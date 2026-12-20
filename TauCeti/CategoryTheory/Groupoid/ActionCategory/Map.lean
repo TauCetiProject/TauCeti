@@ -239,45 +239,54 @@ theorem essSurj_map_iff {H : Type*} [Group H] [MulAction H Y] (ψ : M →* H) (g
     obtain ⟨x, hx⟩ := h y
     exact ⟨objEquiv M X x, by rw [map_obj]; exact isIsomorphic_iff_orbitRel.mpr hx⟩
 
+private def isoOfBackEq {Z : Type*} [MulAction M Z] {a b : ActionCategory M Z}
+      (h : a.back = b.back) : a ≅ b :=
+    { hom := Functor.Elements.homMk (1 : M) ((one_smul M a.back).trans h)
+      inv := Functor.Elements.homMk (1 : M) ((one_smul M b.back).trans h.symm)
+      hom_inv_id := Functor.Elements.hom_ext (one_mul (1 : M))
+      inv_hom_id := Functor.Elements.hom_ext (one_mul (1 : M)) }
+
 /-- An equivariant map and its inverse give an equivalence of action categories.
 Both functors keep the arrow labels. -/
 def mapEquivalence [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
     ActionCategory M X ≌ ActionCategory M Y := by
   let d' := e.inverse d hd he
-  have h₁ : map (MonoidHom.id M) e ⋙ map (MonoidHom.id M) d' = 𝟭 _ := by
-    rw [map_comp (MonoidHom.id M) e (ψ := MonoidHom.id M) d' (χ := MonoidHom.id M), ← map_id M X]
-    exact congrArg (map (MonoidHom.id M)) (MulActionHom.ext hd)
-  have h₂ : map (MonoidHom.id M) d' ⋙ map (MonoidHom.id M) e = 𝟭 _ := by
-    rw [map_comp (MonoidHom.id M) d' (ψ := MonoidHom.id M) e (χ := MonoidHom.id M), ← map_id M Y]
-    exact congrArg (map (MonoidHom.id M)) (MulActionHom.ext he)
-  exact Equivalence.mk _ _ (eqToIso h₁.symm) (eqToIso h₂)
+  refine ⟨map (MonoidHom.id M) e, map (MonoidHom.id M) d',
+    NatIso.ofComponents (fun a ↦ isoOfBackEq (hd a.back).symm) ?_,
+    NatIso.ofComponents (fun b ↦ isoOfBackEq (he b.back)) ?_, ?_⟩
+  · intro a b f
+    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+  · intro a b f
+    exact Functor.Elements.hom_ext ((one_mul f.hom).trans (mul_one f.hom).symm)
+  · intro a
+    exact Functor.Elements.hom_ext (one_mul (1 : M))
 
 /-- The forward functor is the map induced by the equivariant map. -/
 @[simp]
 theorem mapEquivalence_functor [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
-    (mapEquivalence e d hd he).functor = map (MonoidHom.id M) e := by
-  simp [mapEquivalence, Equivalence.mk]
+    (mapEquivalence e d hd he).functor = map (MonoidHom.id M) e :=
+  (rfl)
 
 /-- The inverse functor is the map induced by the inverse equivariant map. -/
 @[simp]
 theorem mapEquivalence_inverse [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
-    (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) (e.inverse d hd he) := by
-  simp [mapEquivalence, Equivalence.mk]
+    (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) (e.inverse d hd he) :=
+  (rfl)
 
 @[simp]
 theorem mapEquivalence_unit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
-    ((mapEquivalence e d hd he).unit.app a).hom = (1 : M) := by
-  simp [mapEquivalence, Equivalence.mk, Equivalence.unit, Equivalence.adjointifyη]
+    ((mapEquivalence e d hd he).unit.app a).hom = (1 : M) :=
+  (rfl)
 
 @[simp]
 theorem mapEquivalence_counit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
-    ((mapEquivalence e d hd he).counit.app a).hom = (1 : M) := by
-  simp [mapEquivalence, Equivalence.mk]
+    ((mapEquivalence e d hd he).counit.app a).hom = (1 : M) :=
+  (rfl)
 
 section SingleObj
 
