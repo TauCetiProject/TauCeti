@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ClassicalOperator
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.ChartQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
@@ -23,10 +24,11 @@ positive and with compact resolvent. Suppose that the chart symbols `aᵢ` of `P
 `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K`
 
 for every `K ≥ 1` as in
-`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. By
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`
-and `..._posPow_of_expansion`, every real power `A^z` is then a classical pseudodifferential
-operator of order `d z` on smooth functions. This file computes its principal symbol: at every
+`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`. Every real power `A^z`
+is a classical pseudodifferential operator of order `d z` on smooth functions
+(`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow` and
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`). This file
+computes its principal symbol: at every
 covector `ξ ∈ T*ₓM` where the principal symbol `σ_d(P)(x, ξ)` is a positive real number `r`,
 
 `σ_{-d σ}(A^{-σ})(x, ξ) = r ^ (-σ)` and `σ_{d σ}(A^σ)(x, ξ) = r ^ σ` for every real `σ ≥ 0`.
@@ -56,7 +58,7 @@ The chart expansions exist for every such `P`. Since `A` is self-adjoint and non
 `σ_d(P)` is positive at every nonzero covector
 (`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`), and an
 operator with positive principal symbol has Seeley's chart data
-(`TauCeti.exists_isParameterElliptic_eq_add_sum_add_of_classicalPrincipalSymbol_pos`). So with no
+(`TauCeti.exists_expansion_of_classicalPrincipalSymbol_pos`). So with no
 hypothesis on the chart symbols, the principal symbol of `A^z` is the power `σ_d(P)(x, ξ) ^ z` at
 every nonzero covector, for every real `z`.
 
@@ -308,7 +310,7 @@ expansions.** Let `P` and `A` be as in
 `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion`, and
 `ξ ∈ T*ₓM` a covector at which `σ_d(P)(x, ξ)` is a positive real number `r`. Then for every real
 `σ ≥ 0`, an operator `T` on smooth functions which is `A^σ` there, as in
-`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`,
+`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`,
 has principal symbol `r ^ σ` of order `d σ` at `ξ`. -/
 theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_rpow_of_posPow_of_expansion
     [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
@@ -365,13 +367,14 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow
       Complex.eq_re_of_ofReal_le (r := 0) (by simpa using (hPpos x hξ).le)⟩
   -- So Seeley's chart data exist, and the principal symbol is that of the theorem with chart
   -- expansions.
-  obtain ⟨ψ, ψ₁, θ, hφψ, hψψ₁, hψ₁θ, a, ha, R, hRneg, p, hp, hph, b, hbh, hpa⟩ :=
-    exists_isParameterElliptic_eq_add_sum_add_of_classicalPrincipalSymbol_pos he
+  obtain ⟨ψ, ψ₁, θ, hφψ, hψψ₁, hψ₁θ⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) φ
+  obtain ⟨a, R, p, b, ha, hRneg, hp, hpd, hbd, hpa⟩ :=
+    exists_expansion_of_classicalPrincipalSymbol_pos he
       (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
-      (fun x _ hξ ↦ hPpos x hξ) φ
+      (fun x _ hξ ↦ hPpos x hξ) hψψ₁ hψ₁θ
   rw [hPr, ← Complex.ofReal_cpow hr.le]
   exact hPe.classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_expansion hμ he hφ hφψ hψψ₁ hψ₁θ ha
-    (R := fun _ ↦ R) (fun _ ↦ hRneg) hp hph hbh hpa hm hA h hpos hker hr hPr hT
+    (R := fun _ ↦ R) (fun _ ↦ hRneg) hp (ρ := fun _ ↦ 2) hpd hbd hpa hm hA h hpos hker hr hPr hT
 
 /-- **The principal symbols of the positive powers of a positive elliptic operator.** Let `P` and
 `A` be as in `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_eq_cpow_neg_of_negPow`. Then for
