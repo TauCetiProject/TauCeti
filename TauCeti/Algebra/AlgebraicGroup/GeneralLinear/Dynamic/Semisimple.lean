@@ -63,7 +63,7 @@ private theorem mem_parabolic_iff_columnBasis (w : Fin n → ℤ) (P A : GL (Fin
     (pointsMulEquiv n).symm A ∈
         parabolic k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
       ∀ i j, w i < w j →
-        (columnBasis P).repr (A.val.mulVec (columnBasis P j)) i = 0 := by
+        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
   simp only [Dynamic.mem_parabolic_conjCocharacter_weightCocharacter_iff, columnBasis_repr_mulVec,
     MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
     MonoidHom.id_apply, Matrix.BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual]
@@ -72,7 +72,7 @@ private theorem mem_levi_iff_columnBasis (w : Fin n → ℤ) (P A : GL (Fin n) k
     (pointsMulEquiv n).symm A ∈
         levi k ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) ↔
       ∀ i j, w i ≠ w j →
-        (columnBasis P).repr (A.val.mulVec (columnBasis P j)) i = 0 := by
+        (P • Pi.basisFun k (Fin n)).repr (A.val.mulVec ((P • Pi.basisFun k (Fin n)) j)) i = 0 := by
   simp only [Dynamic.mem_levi_conjCocharacter_weightCocharacter_iff, columnBasis_repr_mulVec,
     MulEquiv.apply_symm_apply, Algebra.algebraMap_self, Matrix.GeneralLinearGroup.map_id,
     MonoidHom.id_apply]
@@ -88,15 +88,16 @@ private theorem exists_levi_of_isSemisimpleRepresentation (ρ : G →* GL (Fin n
   intro l hl
   obtain ⟨g, w, rfl⟩ := l.exists_eq_conjCocharacter_weightCocharacter
   obtain ⟨P, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective g
-  obtain ⟨b', h1, h2⟩ := (columnBasis P).exists_graded_basis_of_isSemisimpleRepresentation w
-    (Representation.ofGL ρ) fun g i j hij ↦ by
+  obtain ⟨b', h1, h2⟩ :=
+    (P • Pi.basisFun k (Fin n)).exists_graded_basis_of_isSemisimpleRepresentation
+      w (Representation.ofGL ρ) fun g i j hij ↦ by
     rw [hσ]
     exact (mem_parabolic_iff_columnBasis w P _).1 (hl g) i j hij
   obtain ⟨Q, rfl⟩ := columnBasis_surjective b'
   have hQ : Q * P⁻¹ * P = Q := inv_mul_cancel_right Q P
   refine ⟨(pointsMulEquiv n).symm (Q * P⁻¹), (mem_parabolic_iff_columnBasis w P _).2
     fun i j hij ↦ ?_, fun g ↦ ?_⟩
-  · rw [← columnBasis_mul_apply, hQ]
+  · rw [← Matrix.smul_eq_mulVec, ← Units.smul_def, ← smul_apply, ← mul_smul, hQ]
     exact h1 i j hij
   · rw [conjCocharacter_conjCocharacter, ← map_mul, hQ, mem_levi_iff_columnBasis]
     exact fun i j hij ↦ hσ g _ ▸ h2 g i j hij
@@ -119,8 +120,8 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     obtain ⟨b, s, hs, -⟩ :=
       W.toSubmodule.exists_basis_mem_iff_forall_repr_eq_zero (ι := Fin n) (by simp)
     obtain ⟨P, rfl⟩ := columnBasis_surjective b
-    have hW : W.toSubmodule = span k (columnBasis P '' s) := Submodule.ext fun v ↦
-      (hs v).trans (columnBasis P).mem_span_image_iff_repr_eq_zero.symm
+    have hW : W.toSubmodule = span k ((P • Pi.basisFun k (Fin n)) '' s) := Submodule.ext fun v ↦
+      (hs v).trans (P • Pi.basisFun k (Fin n)).mem_span_image_iff_repr_eq_zero.symm
     -- The basis vectors in `W` have weight `1`, and the other ones have weight `0`.
     let w (i : Fin n) : ℤ := if i ∈ s then 1 else 0
     have hw (i j : Fin n) : w i < w j ↔ j ∈ s ∧ i ∉ s := by
@@ -128,25 +129,27 @@ theorem _root_.MonoidHom.isSemisimpleRepresentation_ofGL_iff_exists_levi (ρ : G
     obtain ⟨p, hp, hlevi⟩ := h ((weightCocharacter (R := k) w).conjCocharacter
       ((pointsMulEquiv n).symm P)) fun g ↦ (mem_parabolic_iff_columnBasis w P _).2 fun i j hij ↦ by
         obtain ⟨hj, hi⟩ := (hw i j).1 hij
-        have hmem : columnBasis P j ∈ W.toSubmodule := hW ▸ subset_span ⟨j, hj, rfl⟩
+        have hmem : (P • Pi.basisFun k (Fin n)) j ∈ W.toSubmodule := hW ▸ subset_span ⟨j, hj, rfl⟩
         exact hσ g _ ▸ (hs _).1 (W.apply_mem_toSubmodule g hmem) i hi
     obtain ⟨Q, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective p
     have hQ := (mem_parabolic_iff_columnBasis w P _).1 hp
     have hQ' := (mem_parabolic_iff_columnBasis w P Q⁻¹).1 (by rw [map_inv]; exact inv_mem hp)
     -- The columns of `Q * P` with index in `s` span the same subspace as the columns of `P`.
-    have h1 : ∀ j ∈ s, ∀ i ∉ s, (columnBasis P).repr (columnBasis (Q * P) j) i = 0 :=
+    have h1 : ∀ j ∈ s, ∀ i ∉ s,
+        (P • Pi.basisFun k (Fin n)).repr (((Q * P) • Pi.basisFun k (Fin n)) j) i = 0 :=
       fun j hj i hi ↦ by
-        rw [columnBasis_mul_apply]
+        rw [mul_smul, smul_apply, Units.smul_def, Matrix.smul_eq_mulVec]
         exact hQ i j ((hw i j).2 ⟨hj, hi⟩)
-    have h2 : ∀ j ∈ s, ∀ i ∉ s, (columnBasis (Q * P)).repr (columnBasis P j) i = 0 :=
+    have h2 : ∀ j ∈ s, ∀ i ∉ s,
+        ((Q * P) • Pi.basisFun k (Fin n)).repr ((P • Pi.basisFun k (Fin n)) j) i = 0 :=
       fun j hj i hi ↦ by
         rw [columnBasis_repr_columnBasis, mul_inv_rev, ← columnBasis_repr_mulVec]
         exact hQ' i j ((hw i j).2 ⟨hj, hi⟩)
-    have hW' : W.toSubmodule = span k (columnBasis (Q * P) '' s) := by
+    have hW' : W.toSubmodule = span k (((Q * P) • Pi.basisFun k (Fin n)) '' s) := by
       refine hW.trans (le_antisymm ?_ ?_)
-      · simpa using ((columnBasis (Q * P)).map_span_image_le_iff LinearMap.id).2 h2
-      · simpa using ((columnBasis P).map_span_image_le_iff LinearMap.id).2 h1
-    refine W.exists_isCompl_of_basis (columnBasis (Q * P)) s hW' fun g j hj i hi ↦ ?_
+      · simpa using (((Q * P) • Pi.basisFun k (Fin n)).map_span_image_le_iff LinearMap.id).2 h2
+      · simpa using ((P • Pi.basisFun k (Fin n)).map_span_image_le_iff LinearMap.id).2 h1
+    refine W.exists_isCompl_of_basis ((Q * P) • Pi.basisFun k (Fin n)) s hW' fun g j hj i hi ↦ ?_
     have hg := hlevi g
     rw [conjCocharacter_conjCocharacter, ← map_mul, mem_levi_iff_columnBasis] at hg
     rw [hσ]
