@@ -206,19 +206,22 @@ theorem pow_natCard_ne {a : L} (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat
     rw [Nat.card_eq_zero_of_infinite, pow_zero]
     exact fun h => ha ⟨1, by rw [map_one, h]⟩
 
+end Connected
+
+section Reduced
+
 variable [IsReduced L]
 
 /-- **The `q`-th power of an element outside the base field is again outside it**, for any reduced
-commutative algebra `L` with connected spectrum over a finite field `K` with `q` elements; no
-quadratic hypothesis on `L` is needed. -/
+commutative algebra `L` over a finite field `K` with `q` elements; no quadratic hypothesis on `L` is
+needed, and the spectrum of `L` need not be connected. -/
 theorem pow_natCard_notMem_range_algebraMap {a : L}
     (ha : a ∉ Set.range (algebraMap K L)) : a ^ Nat.card K ∉ Set.range (algebraMap K L) := by
-  -- If `a ^ q = c` came from `K` then `c ^ q = c`, so `(a ^ q) ^ q = a ^ q`; the `q`-power map,
-  -- a power of the Frobenius endomorphism, is injective.
-  intro hmem
+  -- If `a ^ q = c` with `c` in `K`, then `c ^ q = c`, so `a` and `c` have the same `q`-th power;
+  -- the `q`-power map, a power of the Frobenius endomorphism, is injective.
+  rintro ⟨c, hc⟩
   cases subsingleton_or_nontrivial L
   · exact ha ⟨0, Subsingleton.elim _ _⟩
-  have h1 := (pow_natCard_eq_self_iff_mem_range_algebraMap _).mpr hmem
   have : Fintype K := Fintype.ofFinite K
   obtain ⟨p, _, n, hp, hn⟩ := _root_.FiniteField.card' K
   have : Fact p.Prime := ⟨hp⟩
@@ -226,9 +229,11 @@ theorem pow_natCard_notMem_range_algebraMap {a : L}
   have hinj : Function.Injective (fun x : L ↦ x ^ Nat.card K) := by
     rw [Nat.card_eq_fintype_card, hn]
     exact iterateFrobenius_inj L p n
-  exact ha ((pow_natCard_eq_self_iff_mem_range_algebraMap a).mp (hinj h1))
+  have hca : algebraMap K L c ^ Nat.card K = a ^ Nat.card K := by
+    rw [← hc, ← map_pow, Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  exact ha ⟨c, hinj hca⟩
 
-end Connected
+end Reduced
 
 variable [IsDomain L]
 
