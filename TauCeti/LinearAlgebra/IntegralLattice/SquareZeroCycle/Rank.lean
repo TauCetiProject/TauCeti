@@ -77,7 +77,7 @@ theorem finrank_isotropicQuotientOrthogonal_add :
   exact (L.isotropicQuotient C.nullClass).finrank_orthogonal_add _
 
 /-- In a nondegenerate lattice, `rank R + n + 1 = rank L`. -/
-theorem finrank_isotropicQuotientOrthogonal_add_succ [L.IsNondegenerate] :
+theorem finrank_isotropicQuotientOrthogonal_add_add_one [L.IsNondegenerate] :
     Module.finrank ℤ C.isotropicQuotientOrthogonal + n + 1 = Module.finrank ℤ L := by
   have := C.finrank_isotropicQuotientOrthogonal_add
   have := L.finrank_isotropicQuotient_add_two C.nullClass_ne_zero C.integralForm_nullClass_self
@@ -86,7 +86,7 @@ theorem finrank_isotropicQuotientOrthogonal_add_succ [L.IsNondegenerate] :
 include C in
 /-- A square-zero cycle of length `n` in a nondegenerate lattice forces `n + 1 ≤ rank L`. -/
 theorem add_one_le_finrank [L.IsNondegenerate] : n + 1 ≤ Module.finrank ℤ L := by
-  have := C.finrank_isotropicQuotientOrthogonal_add_succ; omega
+  have := C.finrank_isotropicQuotientOrthogonal_add_add_one; omega
 
 /-- If `E = L.isotropicQuotient δ` is even, then `M^sat / ℤδ` is even. -/
 theorem isEven_saturatedCycleQuotientLattice_of_isEven_isotropicQuotient
@@ -113,7 +113,7 @@ theorem isNegDef_restrict_isotropicQuotientOrthogonal [L.IsNondegenerate]
 theorem isotropicQuotientOrthogonal_eq_bot_of_finrank_eq [L.IsNondegenerate]
     (h : n + 1 = Module.finrank ℤ L) : C.isotropicQuotientOrthogonal = ⊥ := by
   have hr : Module.finrank ℤ C.isotropicQuotientOrthogonal = 0 := by
-    have := C.finrank_isotropicQuotientOrthogonal_add_succ; omega
+    have := C.finrank_isotropicQuotientOrthogonal_add_add_one; omega
   exact Submodule.finrank_eq_zero.mp hr
 
 /-- In a nondegenerate lattice with `n + 1 = rank L`, `K = ℤδ`. -/
