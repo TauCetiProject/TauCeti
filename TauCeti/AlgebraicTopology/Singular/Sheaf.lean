@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Sheaves.Abelian
+public import Mathlib.CategoryTheory.Sites.Sheafification
+public import Mathlib.Topology.Sheaves.Sheaf
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Singular.Relative
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Chains
@@ -85,9 +86,9 @@ def singularChainPresheafComplex : ChainComplex (X.Presheaf C) ℕ :=
 
 end Preadditive
 
-section Abelian
+section Sheafification
 
-variable [Abelian C] [HasSheafify (Opens.grothendieckTopology X) C] (R : C)
+variable [Preadditive C] [HasWeakSheafify (Opens.grothendieckTopology X) C] (R : C)
 
 /-- The degreewise sheafification of the relative singular chain presheaf complex. -/
 def singularChainSheafComplex : ChainComplex (X.Sheaf C) ℕ :=
@@ -130,6 +131,28 @@ def singularChainSheafificationUnit :
   exact (Category.comp_id
     (toSheafify (Opens.grothendieckTopology X) ((X.singularChainPresheafComplex R).X n))).symm
 
-end Abelian
+/-- The lifted sheafification adjunction identifies chain maps out of the relative singular chain
+sheaf complex with chain maps from the presheaf complex to the underlying complex of presheaves. -/
+def singularChainSheafificationHomEquiv (K : ChainComplex (X.Sheaf C) ℕ) :
+    (X.singularChainSheafComplex R ⟶ K) ≃
+      (X.singularChainPresheafComplex R ⟶
+        ((sheafToPresheaf (Opens.grothendieckTopology X) C).mapHomologicalComplex
+          (ComplexShape.down ℕ)).obj K) :=
+  ((sheafificationAdjunction (Opens.grothendieckTopology X) C).mapHomologicalComplex
+    (ComplexShape.down ℕ)).homEquiv _ K
+
+/-- The forward equivalence is composition with the sheafification unit, so applying its inverse
+gives the unique factorization through the sheaf complex. -/
+@[simp] lemma singularChainSheafificationHomEquiv_apply
+    {K : ChainComplex (X.Sheaf C) ℕ} (f : X.singularChainSheafComplex R ⟶ K) :
+    X.singularChainSheafificationHomEquiv R K f =
+      X.singularChainSheafificationUnit R ≫
+        ((sheafToPresheaf (Opens.grothendieckTopology X) C).mapHomologicalComplex
+          (ComplexShape.down ℕ)).map f := by
+  unfold singularChainSheafificationHomEquiv singularChainSheafificationUnit
+  exact ((sheafificationAdjunction (Opens.grothendieckTopology X) C).mapHomologicalComplex
+    (ComplexShape.down ℕ)).homEquiv_unit _ K f
+
+end Sheafification
 
 end TopCat
