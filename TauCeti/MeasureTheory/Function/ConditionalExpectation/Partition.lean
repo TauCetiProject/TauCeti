@@ -30,8 +30,8 @@ More generally, let `a` be a sub-σ-algebra containing finitely many disjoint ce
 that every set of `a` agrees almost everywhere with a union of cells, for instance the levels of
 a dyadic filtration (`TauCeti.DyadicLevel`). For a finite measure, the conditional expectation
 with respect to `a` is almost everywhere the function equal on each cell to the average over it.
-The σ-algebra `a` may contain further null sets, so it need not be the σ-algebra pulled back
-along the index of the cells.
+In particular it has a version with finitely many values. The σ-algebra `a` may contain further
+null sets, so it need not be the σ-algebra pulled back along the index of the cells.
 
 The same cell averages produce operator-measurable representatives of operator fields. Let
 `v : Ω → E →L[𝕜] Y` be an operator field whose orbits `ω ↦ v ω x` are almost everywhere strongly
@@ -59,6 +59,8 @@ scalar matrix.
 * `TauCeti.condExp_ae_eq_sum_indicator_setAverage`: for a finite measure and cells generating
   `a` up to null sets, `μ[f | a]` is almost everywhere the sum over the cells of the indicator of
   the average of `f` over each cell.
+* `TauCeti.exists_finite_range_ae_eq_condExp`: in the same situation, `μ[f | a]` has an
+  `a`-strongly measurable version with finitely many values.
 * `TauCeti.exists_stronglyMeasurable_clm_ae_apply_eq`: for cells generating `a` up to null sets,
   an operator field with almost everywhere strongly `a`-measurable bounded orbits agrees orbitwise
   almost everywhere with the strongly `a`-measurable field of its cell averages.
@@ -187,6 +189,30 @@ theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ]
     simp
   rw [hsplit g hg, hsplit f hf]
   exact Finset.sum_congr rfl fun i _ ↦ hcell i
+
+/-- In the situation of `TauCeti.condExp_ae_eq_sum_indicator_setAverage`, the conditional
+expectation of any function has an `a`-strongly measurable version with finitely many values. -/
+theorem exists_finite_range_ae_eq_condExp [Finite ι] [IsFiniteMeasure μ] (ha : a ≤ m)
+    (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
+    (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) (f : Ω → E) :
+    ∃ g : Ω → E, StronglyMeasurable[a] g ∧ (range g).Finite ∧ g =ᵐ[μ] μ[f | a] := by
+  classical
+  have := Fintype.ofFinite ι
+  by_cases hf : Integrable f μ
+  swap
+  · exact ⟨0, stronglyMeasurable_zero, finite_range_const, by rw [condExp_of_not_integrable hf]⟩
+  refine ⟨_, Finset.stronglyMeasurable_fun_sum (m := a) _
+      fun i _ ↦ stronglyMeasurable_const.indicator (hD i),
+    ((finite_range fun i ↦ ⨍ x in D i, f x ∂μ).insert 0).subset ?_,
+    (condExp_ae_eq_sum_indicator_setAverage ha hD hdisj hae hf).symm⟩
+  -- Each value is the average over the cell of the point, or zero off the cells.
+  rintro _ ⟨ω, rfl⟩
+  by_cases hω : ∃ i, ω ∈ D i
+  · obtain ⟨i, hi⟩ := hω
+    exact mem_insert_of_mem _ ⟨i, (Finset.sum_indicator_apply_of_mem (hdisj.set_pairwise _)
+      (Finset.mem_univ i) hi fun j _ ↦ ⨍ x in D j, f x ∂μ).symm⟩
+  · exact mem_insert_iff.2 (Or.inl (Finset.sum_eq_zero fun j _ ↦
+      indicator_of_notMem (fun hj ↦ hω ⟨j, hj⟩) _))
 
 end AePartition
 

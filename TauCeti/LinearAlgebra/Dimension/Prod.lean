@@ -106,7 +106,8 @@ projection `M × N → M` is onto with kernel `N`. No freeness or finiteness is 
 theorem rank_prod_of_hasRankNullity :
     Module.rank R (M × N) = Module.rank R M + Module.rank R N := by
   rw [← (LinearMap.fst R M N).rank_range_add_rank_ker, LinearMap.range_eq_top.2 Prod.fst_surjective,
-    rank_top, LinearMap.ker_fst, rank_range_of_injective _ LinearMap.inr_injective]
+    rank_top, LinearMap.ker_fst, ← LinearMap.range_inr,
+    rank_range_of_injective _ LinearMap.inr_injective]
 
 variable {M N} in
 /-- Over a ring with the rank-nullity property, `finrank` is additive on products of modules of

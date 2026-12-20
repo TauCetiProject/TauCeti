@@ -406,7 +406,7 @@ theorem L2Form.finrank_ker_wittenLaplacian [MeasurableSpace M] [BorelSpace M]
       Module.finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M k) := by
   let F : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k :=
     toL2Form _ M k ∘ₗ (ofCompactSpace _ M k).toLinearMap
-  have hF : Function.Injective F := toL2Form_injective.comp (ofCompactSpace _ M k).injective
+  have hF : Function.Injective F := toL2Form_comp_ofCompactSpace_injective
   rw [← finrank_wittenHarmonicForms o f t hkl,
     L2Form.ker_wittenLaplacian_eq_map_wittenHarmonicForms o f t hkl]
   exact (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective F hF _)).symm

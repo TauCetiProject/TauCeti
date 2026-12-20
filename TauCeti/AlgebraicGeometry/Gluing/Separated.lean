@@ -9,17 +9,18 @@ public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
 # Separated gluing along a common open
 
 Let `i : U ⟶ X` and `j : U ⟶ Y` be open immersions over `S`. The pushout glues `X` and `Y`
 along exactly `U`. If both pieces are separated over `S`, their gluing is separated over `S`
-if and only if `U ⟶ X ×_S Y` is a closed immersion. Local finite type and quasi-compactness
-pass from the two structure maps to the glued structure map, so separated schemes of finite
-type can be glued whenever their overlap is closed in their fibre product. For two affine
-charts `Spec A₁`, `Spec A₂` over `Spec R` meeting in `Spec A₁₂`, the overlap is closed as soon as
-`A₁ ⊗_R A₂ → A₁₂` is surjective (`AlgebraicGeometry.IsSeparated.pushout_desc_specMap`).
+if and only if `U ⟶ X ×_S Y` is a closed immersion. Local finite type, quasi-compactness and
+universal closedness pass from the two structure maps to the glued structure map, so separated
+schemes of finite type can be glued whenever their overlap is closed in their fibre product. For
+two affine charts `Spec A₁`, `Spec A₂` over `Spec R` meeting in `Spec A₁₂`, the overlap is closed
+as soon as `A₁ ⊗_R A₂ → A₁₂` is surjective (`AlgebraicGeometry.IsSeparated.pushout_desc_specMap`).
 
 This criterion is used to glue modifications after arranging a closed overlap. No density,
 Noetherian, or quasi-compactness hypothesis on the base is needed here.
@@ -118,6 +119,15 @@ theorem QuasiCompact.pushout_desc [QuasiCompact f] [QuasiCompact g] :
   rintro (_ | _)
   · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : QuasiCompact f)
   · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : QuasiCompact g)
+
+/-- Universal closedness passes to the morphism glued from two open pieces. -/
+theorem UniversallyClosed.pushout_desc [UniversallyClosed f] [UniversallyClosed g] :
+    UniversallyClosed (pushout.desc f g h) := by
+  have := QuasiCompact.pushout_desc i j f g h
+  refine UniversallyClosed.of_openCover _ (Scheme.pushoutOpenCover i j) ?_
+  rintro (_ | _)
+  · exact (pushout.inl_desc f g h).symm ▸ (inferInstance : UniversallyClosed f)
+  · exact (pushout.inr_desc f g h).symm ▸ (inferInstance : UniversallyClosed g)
 
 /-- **Two affine charts glued along a common open are separated over `R` when the overlap is
 closed in their product.** Let `f₁ : A₁ → A₁₂` and `f₂ : A₂ → A₁₂` be `R`-algebra maps whose

@@ -30,7 +30,11 @@ while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
 `|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
 `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
 (`Real.sinc_pi_mul_one_half_add_intCast_sq`), and at the nonzero integers `sinc (π m) = 0`
-(`Real.sinc_pi_mul_intCast`).
+(`Real.sinc_pi_mul_intCast`). The even powers decay like the inverse square,
+`sinc x ^ (2m) ≤ x⁻²` for `m ≥ 1` (`Real.sinc_pow_two_mul_le_inv_sq`), and for `|u| < 1` and a
+nonzero integer `r` the shift by `π r` gives
+`sinc (π(u + r))^{2m} ≤ (|u| / (1 - |u|))^{2m} r⁻² sinc (πu)^{2m}`
+(`Real.sinc_pi_mul_add_intCast_pow_le`); these are the aliasing estimates of B-spline windows.
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -262,6 +266,64 @@ theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
 theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
   rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
     sin_int_mul_pi, zero_div]
+
+/-- The even powers of `sinc` decay like the inverse square: `sinc x ^ (2m) ≤ x⁻²` for `m ≥ 1` and
+`x ≠ 0`. -/
+theorem sinc_pow_two_mul_le_inv_sq {m : ℕ} (hm : 1 ≤ m) {x : ℝ} (hx : x ≠ 0) :
+    sinc x ^ (2 * m) ≤ (x ^ 2)⁻¹ := by
+  have h1 : sinc x ^ 2 ≤ 1 := by
+    rw [← sq_abs]
+    exact pow_le_one₀ (abs_nonneg _) (abs_sinc_le_one x)
+  rw [pow_mul]
+  refine (pow_le_of_le_one (sq_nonneg _) h1 (by omega)).trans ?_
+  rw [sinc_of_ne_zero hx, div_pow, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (by positivity) (sin_sq_le_one x)
+
+/-- **Aliasing of even powers of `sinc`.** For `|u| < 1`, a nonzero integer `r` and `m ≥ 1`, the
+shifted value `sinc (π(u + r))^{2m}` is at most `(|u| / (1 - |u|))^{2m} r⁻²` times
+`sinc (πu)^{2m}`. -/
+theorem sinc_pi_mul_add_intCast_pow_le {u : ℝ} (hu : |u| < 1) {r : ℤ} (hr : r ≠ 0) {m : ℕ}
+    (hm : 1 ≤ m) :
+    sinc (π * (u + r)) ^ (2 * m) ≤
+      (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * sinc (π * u) ^ (2 * m) := by
+  have hr1 : (1 : ℝ) ≤ |(r : ℝ)| := by exact_mod_cast Int.one_le_abs hr
+  have hev : Even (2 * m) := even_two_mul m
+  rcases eq_or_ne u 0 with rfl | hu0
+  · rw [zero_add, sinc_pi_mul_intCast hr, abs_zero, zero_div, zero_pow (by omega), zero_mul,
+      zero_mul]
+  have hur : 0 < |u + r| := by
+    refine abs_pos.2 fun h ↦ ?_
+    have hru : (r : ℝ) = -u := by linarith
+    have : |(r : ℝ)| = |u| := by rw [hru, abs_neg]
+    linarith
+  -- in absolute values, `|sinc (π(u + r))| = |sin (πu)| / (π|u + r|)`
+  have hsinc (v : ℝ) (hv : v ≠ 0) : |sinc (π * v)| = |sin (π * v)| / (π * |v|) := by
+    rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero hv), abs_div, abs_mul, abs_of_pos pi_pos]
+  have hsin : |sin (π * (u + r))| = |sin (π * u)| := by
+    rw [mul_add, mul_comm π (r : ℝ), sin_add_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one,
+      one_zpow, one_mul]
+  rw [← hev.pow_abs, ← hev.pow_abs (sinc (π * u)), hsinc _ (abs_pos.1 hur), hsinc _ hu0, hsin]
+  -- the key inequality `(1 - |u|)|r| ≤ |u + r|`
+  have hkey : (1 - |u|) * |(r : ℝ)| ≤ |u + r| := by
+    have := abs_sub_abs_le_abs_sub (r : ℝ) (-u)
+    rw [sub_neg_eq_add, abs_neg, add_comm (r : ℝ)] at this
+    nlinarith [abs_nonneg u]
+  set S := |sin (π * u)|
+  have hS : |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) =
+      S / (π * ((1 - |u|) * |(r : ℝ)|)) := by
+    field_simp
+  have hbase : S / (π * |u + r|) ≤ |u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|)) := by
+    rw [hS]
+    gcongr
+  calc (S / (π * |u + r|)) ^ (2 * m)
+      ≤ (|u| / (1 - |u|) * (1 / |(r : ℝ)|) * (S / (π * |u|))) ^ (2 * m) := by gcongr
+    _ = (|u| / (1 - |u|)) ^ (2 * m) * (1 / |(r : ℝ)|) ^ (2 * m) * (S / (π * |u|)) ^ (2 * m) := by
+        rw [mul_pow, mul_pow]
+    _ ≤ (|u| / (1 - |u|)) ^ (2 * m) * ((r : ℝ) ^ 2)⁻¹ * (S / (π * |u|)) ^ (2 * m) := by
+        gcongr
+        rw [← sq_abs (r : ℝ), ← inv_pow, ← one_div]
+        exact pow_le_pow_of_le_one (by positivity) (div_le_one_of_le₀ hr1 (by positivity))
+          (by omega)
 
 /-- On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24`: the gap `(1 - sinc x) / (x sinc x)` is at most
 `(x² / 6) / (2 x / π) ≤ π² / 24`. -/

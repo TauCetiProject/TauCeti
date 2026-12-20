@@ -20,6 +20,10 @@ without installing a global `MeasureSpace ℝ≥0` instance. More generally, pul
 restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product of `nnvolume`
 with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
 (`MeasureTheory.Measure.nnvolume_prod_Ioc`).
+
+Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
+(`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
+`(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
 -/
 
 public section
@@ -114,6 +118,39 @@ theorem nnvolume_Ioo (s t : ℝ≥0) : nnvolume (Ioo s t) = ((t - s : ℝ≥0) :
 theorem nnvolume_Ico (s t : ℝ≥0) : nnvolume (Ico s t) = ((t - s : ℝ≥0) : ℝ≥0∞) := by
   rw [nnvolume_apply, NNReal.image_coe_Ico, Real.volume_Ico]
   simp [ENNReal.ofReal_sub]
+
+/-- Translation by `s` carries half-line Lebesgue measure to its restriction to `[s, ∞)`. -/
+theorem map_const_add_nnvolume (s : ℝ≥0) :
+    nnvolume.map (s + ·) = nnvolume.restrict (Ici s) := by
+  ext A hA
+  rw [Measure.map_apply (measurable_const_add s) hA, Measure.restrict_apply hA, nnvolume_apply,
+    nnvolume_apply, ← measure_preimage_add volume (s : ℝ) (_ '' (A ∩ Ici s))]
+  congr 1
+  ext x
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨(s + r : ℝ≥0), ⟨hr, mem_Ici.2 le_self_add⟩, NNReal.coe_add s r⟩
+  · rintro ⟨y, ⟨hy, hsy⟩, hyx⟩
+    refine ⟨(y - s : ℝ≥0), ?_, by rw [NNReal.coe_sub hsy, hyx, add_sub_cancel_left]⟩
+    rwa [mem_preimage, add_tsub_cancel_of_le (mem_Ici.1 hsy)]
+
+/-- Translating the variable: the integral of `u ↦ f (u - s)` over `(s, t]` is that of `f` over
+`(0, t - s]`. For `t ≤ s` both integrals are `0`. -/
+theorem setLIntegral_Ioc_comp_sub_right_nnvolume (f : ℝ≥0 → ℝ≥0∞) (s t : ℝ≥0) :
+    ∫⁻ u in Ioc s t, f (u - s) ∂nnvolume = ∫⁻ r in Ioc 0 (t - s), f r ∂nnvolume := by
+  have he : MeasurableEmbedding (s + ·) :=
+    (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding
+  have hpre : (s + ·) ⁻¹' Ioc s t = Ioc 0 (t - s) := by
+    ext r
+    simp only [mem_preimage, mem_Ioc, lt_add_iff_pos_right]
+    refine and_congr_right fun hr ↦ ⟨fun h ↦ le_tsub_of_add_le_left h, fun h ↦ ?_⟩
+    exact (le_tsub_iff_left (tsub_pos_iff_lt.1 (hr.trans_le h)).le).1 h
+  have hrestrict : nnvolume.restrict (Ioc s t) =
+      (nnvolume.restrict (Ioc 0 (t - s))).map (s + ·) := by
+    rw [← hpre, ← he.restrict_map, map_const_add_nnvolume, Measure.restrict_restrict
+      measurableSet_Ioc, inter_eq_left.2 (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)]
+  rw [hrestrict, he.lintegral_map]
+  simp only [add_tsub_cancel_left]
 
 end TauCeti
 
