@@ -82,26 +82,10 @@ theorem mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq (τ : ℍ)
     have h1 := congrFun (Matrix.vecMul_injective_of_isUnit g.isUnit (h0.trans
       (Matrix.zero_vecMul _).symm)) 1
     simp at h1
-  -- A multiplication matrix is determined by its bottom row.
-  have hrow {M M' : periodMatrixGroup (a : ZMod N) (b : ZMod N)}
-      (h : ![0, 1] ᵥ* ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
-        ![0, 1] ᵥ* ((M' : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) :
-      M = M' := by
-    have h0 : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) 1 0 =
-        ((M' : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) 1 0 := by
-      simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two] using congrFun h 0
-    have h1 : ((M : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) 1 1 =
-        ((M' : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) 1 1 := by
-      simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two] using congrFun h 1
-    apply periodUnitMatrixEquiv.symm.injective
-    apply Units.ext
-    rw [coe_periodUnitMatrixEquiv_symm, coe_periodUnitMatrixEquiv_symm]
-    ext
-    exacts [h1, h0]
   rcases (EisensteinSeries.weightedG2_single_apply_eq_iff (hne _) (hne _) τ).mp h with h | h
-  · rwa [hrow h]
+  · rwa [periodMatrixGroup.ext_of_vecMul_eq h]
   · obtain ⟨u, rfl⟩ := mem_unitPeriodMatrixSubgroup_iff.mp hU
-    rw [hrow (M := M) (M' := unitPeriodMatrixHom a b N (-u)) (by
+    rw [periodMatrixGroup.ext_of_vecMul_eq (M := M) (M' := unitPeriodMatrixHom a b N (-u)) (by
       rw [h, unitPeriodMatrixHom_neg, coe_neg_periodMatrixGroup, Units.val_neg,
         Matrix.vecMul_neg])]
     exact mem_unitPeriodMatrixSubgroup_iff.mpr ⟨-u, rfl⟩
