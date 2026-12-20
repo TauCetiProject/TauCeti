@@ -62,15 +62,15 @@ private noncomputable def weightTensorInclusion (k g : G) :
     rw [TensorProduct.range_mapIncl] at hx
     refine (Submodule.map₂_le.mpr ?_) hx
     intro a ha b hb
-    change a ⊗ₜ[R] b ∈ weightSpace R G (U ⊗[R] V) k
-    simpa only [mul_inv_cancel_left] using (tmul_mem_weightSpace_tensor ha hb))
+    simpa only [TensorProduct.mk_apply, mul_inv_cancel_left] using
+      (tmul_mem_weightSpace_tensor ha hb))
 
 private theorem weightTensorInclusion_tmul (k g : G)
     (a : weightSpace R G U g) (b : weightSpace R G V (g⁻¹ * k)) :
     ((weightTensorInclusion R G U V k g (a ⊗ₜ[R] b) : weightSpace R G (U ⊗[R] V) k) :
       U ⊗[R] V) = (a : U) ⊗ₜ[R] (b : V) := by
-  change TensorProduct.mapIncl _ _ (a ⊗ₜ[R] b) = _
-  simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply]
+  simp only [weightTensorInclusion, LinearMap.codRestrict_apply, TensorProduct.mapIncl,
+    TensorProduct.map_tmul, Submodule.subtype_apply]
 
 private noncomputable def weightTensorProjection (k g : G) :
     U ⊗[R] V →ₗ[R] weightSpace R G U g ⊗[R] weightSpace R G V (g⁻¹ * k) :=
@@ -85,42 +85,35 @@ private theorem weightTensorProjection_tmul (k g : G) (a : U) (b : V) :
         weightSpace R G V (g⁻¹ * k)) := by
   exact TensorProduct.map_tmul _ _ _ _
 
-private theorem weightTensorProjection_inclusion (k g : G)
-    (x : weightSpace R G U g ⊗[R] weightSpace R G V (g⁻¹ * k)) :
-    weightTensorProjection R G U V k g (weightTensorInclusion R G U V k g x) = x := by
-  induction x with
-  | add x y hx hy => simpa only [map_add, Submodule.coe_add] using congrArg₂ (· + ·) hx hy
-  | tmul a b =>
-    rw [weightTensorInclusion_tmul, weightTensorProjection_tmul]
+variable [DecidableEq G]
+
+private theorem weightTensorProjection_comp_toModule (k g : G) :
+    (weightTensorProjection R G U V k g).comp
+      ((weightSpace R G (U ⊗[R] V) k).subtype.comp
+        (DirectSum.toModule R G _ (weightTensorInclusion R G U V k))) =
+      DirectSum.component R G _ g := by
+  apply DirectSum.linearMap_ext R
+  intro h
+  apply TensorProduct.ext'
+  intro a b
+  simp only [LinearMap.comp_apply, DirectSum.toModule_lof, Submodule.subtype_apply,
+    weightTensorInclusion_tmul, weightTensorProjection_tmul]
+  obtain rfl | hne := eq_or_ne g h
+  · rw [DirectSum.component.lof_self]
     exact congrArg₂ (· ⊗ₜ[R] ·) (Subtype.ext (weightProj_of_mem a.property))
       (Subtype.ext (weightProj_of_mem b.property))
-
-private theorem weightTensorProjection_inclusion_ne (k : G) {g h : G} (hne : g ≠ h)
-    (x : weightSpace R G U h ⊗[R] weightSpace R G V (h⁻¹ * k)) :
-    weightTensorProjection R G U V k g (weightTensorInclusion R G U V k h x) = 0 := by
-  induction x with
-  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy, add_zero]
-  | tmul a b =>
-    rw [weightTensorInclusion_tmul, weightTensorProjection_tmul]
+  · rw [← DirectSum.apply_eq_component, DirectSum.lof_eq_of,
+      DirectSum.of_eq_of_ne _ _ _ hne]
     have ha : (⟨weightProj R G U g a, weightProj_mem_weightSpace (R := R) (G := G) (V := U) g a⟩ :
         weightSpace R G U g) = 0 := Subtype.ext (weightProj_of_mem_of_ne hne a.property)
     rw [ha, TensorProduct.zero_tmul]
 
-variable [DecidableEq G]
-
 private theorem weightTensorProjection_toModule (k g : G)
     (x : ⨁ h, weightSpace R G U h ⊗[R] weightSpace R G V (h⁻¹ * k)) :
-      weightTensorProjection R G U V k g
-        (DirectSum.toModule R G _ (weightTensorInclusion R G U V k) x) = x g := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy => rw [map_add, Submodule.coe_add, map_add, hx, hy, DirectSum.add_apply]
-  | of h x =>
-    rw [← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
-    obtain rfl | hgh := eq_or_ne g h
-    · rw [weightTensorProjection_inclusion, DirectSum.lof_apply]
-    · rw [weightTensorProjection_inclusion_ne _ _ _ _ _ hgh, DirectSum.lof_eq_of,
-        DirectSum.of_eq_of_ne _ _ _ hgh]
+    weightTensorProjection R G U V k g
+      (DirectSum.toModule R G _ (weightTensorInclusion R G U V k) x) = x g := by
+  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, ← DirectSum.apply_eq_component] using
+    LinearMap.congr_fun (weightTensorProjection_comp_toModule R G U V k g) x
 
 private theorem bijective_toModule_weightTensorInclusion (k : G) :
     Function.Bijective (DirectSum.toModule R G _ (weightTensorInclusion R G U V k)) := by
@@ -156,17 +149,19 @@ theorem coe_weightTensorEquiv_lof_tmul (k g : G)
   rw [weightTensorEquiv, LinearEquiv.ofBijective_apply, DirectSum.toModule_lof]
   exact weightTensorInclusion_tmul R G U V k g a b
 
+/-- The `g`-component of the inverse is the tensor of the weight projections at `g`
+and `g⁻¹ * k`. -/
 @[simp]
 theorem weightTensorEquiv_symm_apply (k g : G) (x : weightSpace R G (U ⊗[R] V) k) :
     (weightTensorEquiv R G U V k).symm x g =
       TensorProduct.map ((weightProj R G U g).codRestrict _ (weightProj_mem_weightSpace g))
         ((weightProj R G V (g⁻¹ * k)).codRestrict _ (weightProj_mem_weightSpace _)) x.val := by
-  change _ = weightTensorProjection R G U V k g x.val
   have key := weightTensorProjection_toModule R G U V k g
   have key' (y : ⨁ h, weightSpace R G U h ⊗[R] weightSpace R G V (h⁻¹ * k)) :
       weightTensorProjection R G U V k g (weightTensorEquiv R G U V k y).val = y g := by
     simpa only [weightTensorEquiv, LinearEquiv.ofBijective_apply] using key y
-  simpa only [LinearEquiv.apply_symm_apply] using (key' ((weightTensorEquiv R G U V k).symm x)).symm
+  simpa only [LinearEquiv.apply_symm_apply, weightTensorProjection] using
+    (key' ((weightTensorEquiv R G U V k).symm x)).symm
 
 end TauCeti.Comodule
 
@@ -241,7 +236,8 @@ section
 variable (w : G → G)
 
 private noncomputable def weightEquivAux (hw : w = fun g ↦ g⁻¹ * 1) :
-    (⨁ g : G, weightSpace R G A g ⊗[R] weightSpace R G V (w g)) ≃ₗ[R] contractedProduct B V hB := by
+    (⨁ g : G, weightSpace R G A g ⊗[R] weightSpace R G V (w g)) ≃ₗ[R]
+      (contractedProduct B V hB).restrictScalars R := by
   subst w
   exact (Comodule.weightTensorEquiv R G A V 1).trans
     (LinearEquiv.ofEq _ _ (restrictScalars_contractedProduct B V hB).symm)
@@ -254,15 +250,17 @@ private theorem coe_weightEquivAux_lof_tmul (g : G) (a : weightSpace R G A g)
       (DirectSum.lof R G (fun g ↦ weightSpace R G A g ⊗[R] weightSpace R G V (w g)) g (a ⊗ₜ v)) :
         A ⊗[R] V) = (a : A) ⊗ₜ (v : V) := by
   subst w
-  exact Comodule.coe_weightTensorEquiv_lof_tmul R G A V 1 g a v
+  simpa only [weightEquivAux, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply] using
+    (Comodule.coe_weightTensorEquiv_lof_tmul R G A V 1 g a v)
 
-private theorem weightEquivAux_symm_apply (x : contractedProduct B V hB) (g : G) :
+private theorem weightEquivAux_symm_apply
+    (x : (contractedProduct B V hB).restrictScalars R) (g : G) :
     (weightEquivAux B V hB w hw).symm x g =
       TensorProduct.map ((weightProj R G A g).codRestrict _ (Comodule.weightProj_mem_weightSpace g))
         ((weightProj R G V (w g)).codRestrict _ (Comodule.weightProj_mem_weightSpace _)) x.val := by
   subst w
-  exact Comodule.weightTensorEquiv_symm_apply R G A V 1 g
-    ⟨x.val, (restrictScalars_contractedProduct B V hB).le x.property⟩
+  simp only [weightEquivAux, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
+    Comodule.weightTensorEquiv_symm_apply, LinearEquiv.coe_ofEq_apply]
 
 end
 
