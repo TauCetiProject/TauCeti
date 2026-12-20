@@ -117,9 +117,9 @@ theorem ESubharmonicOn.eq_bot_iff_setLIntegral_greenFunction_ball_eq_top_of_ae_e
   exact EReal.coe_ne_bot _ h
 
 /-- **The real Riesz representation at every point where the function is finite.** Let `n ≥ 3`,
-let `u` be subharmonic on the ball `B = B(c, R)`, and let `ν(B) < ∞`. Then the almost-everywhere
-identity `u(x) = P[u](x) - ∫_B G_{c,R}(x, z) dν(z)` holds at every point `x` of the ball where
-`u(x) ≠ -∞`. -/
+let `u` be subharmonic on the ball `B = B(c, R)`, and let `ν(B) < ∞`. If
+`u(y) = P[u](y) - ∫_B G_{c,R}(y, z) dν(z)` for almost every `y ∈ B`, then this identity holds at
+every `x ∈ B` with `u(x) ≠ -∞`. -/
 theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_of_ae_eq
     (hn : 3 ≤ n) (hu : ESubharmonicOn u (ball c R)) (hν : ν (ball c R) ≠ ∞)
     (hae : ∀ᵐ y, y ∈ ball c R → u y =

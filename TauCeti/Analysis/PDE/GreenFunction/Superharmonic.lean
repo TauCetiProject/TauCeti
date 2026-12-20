@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.MeasureTheory.Integral.Average.Ball
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
@@ -232,17 +233,12 @@ theorem setIntegral_rescaledBallGreenKernel_eq_toReal_setLIntegral_greenFunction
 
 /-- **A Green potential is infinite at the atoms of its measure.** Outside dimensions zero and two,
 if the Green potential `∫_B G(x, y) dν(y)` on the ball `B = B(c, R)` is finite at `x ∈ B`, then `ν`
-has no atom at `x`, since `G(x, x) = ⊤`. -/
+has no atom at `x`, since `G(x, x) = ⊤`; this is the case `f = G(x, ·)` of
+`TauCeti.measure_singleton_eq_zero_of_setLIntegral_ne_top`. -/
 theorem measure_singleton_eq_zero_of_setLIntegral_greenFunction_ball_ne_top (hn : n ≠ 2)
     (hn0 : n ≠ 0) {ν : Measure (EuclideanSpace ℝ (Fin n))} (hx : x ∈ ball c R)
-    (hfin : ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν ≠ ∞) : ν {x} = 0 := by
-  by_contra hνx
-  refine hfin (eq_top_iff.2 ?_)
-  calc ∞ = greenFunction (ball c R) x x * ν {x} := by
-        rw [greenFunction_ball_self hn hn0 hx, ENNReal.top_mul hνx]
-    _ = ∫⁻ y in {x}, greenFunction (ball c R) x y ∂ν := (lintegral_singleton _ _).symm
-    _ ≤ ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν :=
-        lintegral_mono_set (singleton_subset_iff.2 hx)
+    (hfin : ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν ≠ ∞) : ν {x} = 0 :=
+  measure_singleton_eq_zero_of_setLIntegral_ne_top hx (greenFunction_ball_self hn hn0 hx) hfin
 
 /-- The Green potential is lower semicontinuous on the ball, by Fatou's lemma. -/
 private theorem lowerSemicontinuousOn_setLIntegral_greenFunction_ball (hn : 3 ≤ n)
