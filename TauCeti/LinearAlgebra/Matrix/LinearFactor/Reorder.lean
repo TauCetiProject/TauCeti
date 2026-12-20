@@ -12,8 +12,8 @@ import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 /-!
 # Reordering linear matrix factors by arbitrary permutations
 
-For a word `ω : List (Fin (d - 1))`, `List.wordSwap ω X` applies `Fin.adjSwap` along `ω`
-on `List.CanWordSwap ω X`, represented rationally by `TauCeti.wordSwapPresentation`.
+For a word `ω : List (Fin (d - 1))`, `List.wordFactorSwap ω X` applies `Fin.adjFactorSwap` along `ω`
+on `List.CanWordFactorSwap ω X`, represented rationally by `TauCeti.wordFactorSwapPresentation`.
 
 For `σ : Equiv.Perm (Fin d)`, choosing `(permCoxeterSystem d).reducedWord σ` defines
 `Equiv.Perm.factorReorder σ X` on the Zariski-open locus `Equiv.Perm.CanReorder σ X`.
@@ -39,20 +39,22 @@ namespace TauCeti
 section WordPresentation
 variable (d : ℕ) (n R : Type*) [CommRing R] [Fintype n] [DecidableEq n]
 
-/-- Rational-map presentation of `wordSwap ω`, composing `adjSwapPresentation` left to right. -/
-noncomputable def wordSwapPresentation (ω : List (Fin (d - 1))) :
+/-- Rational-map presentation of `wordFactorSwap ω`, composing `adjFactorSwapPresentation` left
+to right. -/
+noncomputable def wordFactorSwapPresentation (ω : List (Fin (d - 1))) :
     RationalMapPresentation (Fin d × n × n) (Fin d × n × n) R :=
-  ω.foldl (fun p i ↦ (adjSwapPresentation d n R i).comp p) (RationalMapPresentation.id _ _)
+  ω.foldl (fun p i ↦ (adjFactorSwapPresentation d n R i).comp p) (RationalMapPresentation.id _ _)
 
-@[simp] theorem wordSwapPresentation_nil :
-    wordSwapPresentation d n R [] = RationalMapPresentation.id _ _ := (rfl)
-@[simp] theorem wordSwapPresentation_singleton (i : Fin (d - 1)) :
-    wordSwapPresentation d n R [i] = adjSwapPresentation d n R i := by simp [wordSwapPresentation]
-/-- Appending a letter composes with `adjSwapPresentation` on the left. -/
-theorem wordSwapPresentation_append_singleton (ω : List (Fin (d - 1))) (i : Fin (d - 1)) :
-    wordSwapPresentation d n R (ω ++ [i]) =
-      (adjSwapPresentation d n R i).comp (wordSwapPresentation d n R ω) := by
-  simp [wordSwapPresentation]
+@[simp] theorem wordFactorSwapPresentation_nil :
+    wordFactorSwapPresentation d n R [] = RationalMapPresentation.id _ _ := (rfl)
+@[simp] theorem wordFactorSwapPresentation_singleton (i : Fin (d - 1)) :
+    wordFactorSwapPresentation d n R [i] = adjFactorSwapPresentation d n R i :=
+      by simp [wordFactorSwapPresentation]
+/-- Appending a letter composes with `adjFactorSwapPresentation` on the left. -/
+theorem wordFactorSwapPresentation_append_singleton (ω : List (Fin (d - 1))) (i : Fin (d - 1)) :
+    wordFactorSwapPresentation d n R (ω ++ [i]) =
+      (adjFactorSwapPresentation d n R i).comp (wordFactorSwapPresentation d n R ω) := by
+  simp [wordFactorSwapPresentation]
 
 end WordPresentation
 
@@ -60,207 +62,220 @@ end TauCeti
 
 namespace List
 
-section WordSwap
+section WordFactorSwap
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 /-- Domain condition for applying a sequence `ω` of adjacent swaps to `X`. -/
-def CanWordSwap : List (Fin (d - 1)) → (Fin d → Matrix n n K) → Prop
+def CanWordFactorSwap : List (Fin (d - 1)) → (Fin d → Matrix n n K) → Prop
   | [], _ => True
-  | i :: ω, X => CanAdjSwap i X ∧ CanWordSwap ω (adjSwap i X)
+  | i :: ω, X => CanAdjFactorSwap i X ∧ CanWordFactorSwap ω (adjFactorSwap i X)
 
-@[simp] theorem canWordSwap_nil (X : Fin d → Matrix n n K) : CanWordSwap [] X := trivial
-@[simp] theorem canWordSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
+@[simp] theorem canWordFactorSwap_nil (X : Fin d → Matrix n n K) : CanWordFactorSwap [] X := trivial
+@[simp] theorem canWordFactorSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
-    CanWordSwap (i :: ω) X ↔ CanAdjSwap i X ∧ CanWordSwap ω (adjSwap i X) := Iff.rfl
+    CanWordFactorSwap (i :: ω) X ↔
+      CanAdjFactorSwap i X ∧ CanWordFactorSwap ω (adjFactorSwap i X) := Iff.rfl
 
 /-- Apply a sequence `ω` of adjacent swaps from left to right to `X`. -/
-noncomputable def wordSwap (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
-    Fin d → Matrix n n K := ω.foldl (fun Y i ↦ adjSwap i Y) X
+noncomputable def wordFactorSwap (ω : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
+    Fin d → Matrix n n K := ω.foldl (fun Y i ↦ adjFactorSwap i Y) X
 
-@[simp] theorem wordSwap_nil (X : Fin d → Matrix n n K) : wordSwap [] X = X := (rfl)
-@[simp] theorem wordSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
-    (X : Fin d → Matrix n n K) : wordSwap (i :: ω) X = wordSwap ω (adjSwap i X) := (rfl)
-@[simp] theorem wordSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
-    wordSwap (ω₁ ++ ω₂) X = wordSwap ω₂ (wordSwap ω₁ X) := List.foldl_append
-@[simp] theorem canWordSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
-    CanWordSwap (ω₁ ++ ω₂) X ↔ CanWordSwap ω₁ X ∧ CanWordSwap ω₂ (wordSwap ω₁ X) := by
+@[simp] theorem wordFactorSwap_nil (X : Fin d → Matrix n n K) : wordFactorSwap [] X = X := (rfl)
+@[simp] theorem wordFactorSwap_cons (i : Fin (d - 1)) (ω : List (Fin (d - 1)))
+    (X : Fin d → Matrix n n K) : wordFactorSwap (i :: ω) X = wordFactorSwap ω (adjFactorSwap i
+      X) := (rfl)
+@[simp] theorem wordFactorSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
+    wordFactorSwap (ω₁ ++ ω₂) X = wordFactorSwap ω₂ (wordFactorSwap ω₁ X) := List.foldl_append
+@[simp] theorem canWordFactorSwap_append (ω₁ ω₂ : List (Fin (d - 1))) (X : Fin d → Matrix n n K) :
+    CanWordFactorSwap (ω₁ ++ ω₂) X ↔
+      CanWordFactorSwap ω₁ X ∧ CanWordFactorSwap ω₂ (wordFactorSwap ω₁ X) := by
   induction ω₁ generalizing X with
   | nil => simp
   | cons i ω₁ ih => simp [ih, and_assoc]
 
-private theorem wordSwapPresentation_spec (ω : List (Fin (d - 1))) :
+private theorem wordFactorSwapPresentation_spec (ω : List (Fin (d - 1))) :
     (∀ X : Fin d → Matrix n n K,
-      matrixTupleCoords d n K X ∈ (wordSwapPresentation d n K ω).dom ↔ CanWordSwap ω X) ∧
-    (∀ X : Fin d → Matrix n n K, CanWordSwap ω X →
-      (wordSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
-        matrixTupleCoords d n K (wordSwap ω X)) := by
+      matrixTupleCoords d n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔
+        CanWordFactorSwap ω X) ∧
+    (∀ X : Fin d → Matrix n n K, CanWordFactorSwap ω X →
+      (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
+        matrixTupleCoords d n K (wordFactorSwap ω X)) := by
   induction ω using List.reverseRecOn with
   | nil => simp
   | append_singleton ω i ih =>
     refine ⟨fun X ↦ ?_, fun X hX ↦ ?_⟩
-    · simp only [wordSwapPresentation_append_singleton, RationalMapPresentation.mem_dom_comp_iff,
-        canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true, ih.1 X]
-      exact and_congr_right fun hω ↦ by rw [ih.2 X hω, mem_dom_adjSwapPresentation_iff]
-    · simp only [canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true] at hX
-      rw [wordSwapPresentation_append_singleton,
+    · simp only [wordFactorSwapPresentation_append_singleton,
+      RationalMapPresentation.mem_dom_comp_iff,
+        canWordFactorSwap_append, canWordFactorSwap_cons, canWordFactorSwap_nil, and_true, ih.1 X]
+      exact and_congr_right fun hω ↦ by rw [ih.2 X hω, mem_dom_adjFactorSwapPresentation_iff]
+    · simp only [canWordFactorSwap_append, canWordFactorSwap_cons, canWordFactorSwap_nil,
+      and_true] at hX
+      rw [wordFactorSwapPresentation_append_singleton,
         RationalMapPresentation.eval_comp _ _ ((ih.1 X).2 hX.1), ih.2 X hX.1,
-        eval_adjSwapPresentation i hX.2, wordSwap_append, wordSwap_cons, wordSwap_nil]
+        eval_adjFactorSwapPresentation i hX.2, wordFactorSwap_append, wordFactorSwap_cons,
+          wordFactorSwap_nil]
 
-/-- A tuple `X` lies in the domain of `wordSwapPresentation ω` iff `CanWordSwap ω X`. -/
-@[simp] theorem mem_dom_wordSwapPresentation_iff (ω : List (Fin (d - 1)))
+/-- A tuple `X` lies in the domain of `wordFactorSwapPresentation ω` iff `CanWordFactorSwap ω X`. -/
+@[simp] theorem mem_dom_wordFactorSwapPresentation_iff (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
-    matrixTupleCoords d n K X ∈ (wordSwapPresentation d n K ω).dom ↔ CanWordSwap ω X :=
-  (wordSwapPresentation_spec ω).1 X
+    matrixTupleCoords d n K X ∈ (wordFactorSwapPresentation d n K ω).dom ↔ CanWordFactorSwap ω X :=
+  (wordFactorSwapPresentation_spec ω).1 X
 
-/-- On `CanWordSwap ω X`, evaluating `wordSwapPresentation ω` agrees with `wordSwap ω X`. -/
-theorem eval_wordSwapPresentation (ω : List (Fin (d - 1))) {X : Fin d → Matrix n n K}
-    (h : CanWordSwap ω X) :
-    (wordSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
-      matrixTupleCoords d n K (wordSwap ω X) :=
-  (wordSwapPresentation_spec ω).2 X h
+/-- On `CanWordFactorSwap ω X`, evaluating `wordFactorSwapPresentation ω` agrees with
+`wordFactorSwap ω X`. -/
+theorem eval_wordFactorSwapPresentation (ω : List (Fin (d - 1))) {X : Fin d → Matrix n n K}
+    (h : CanWordFactorSwap ω X) :
+    (wordFactorSwapPresentation d n K ω).eval (matrixTupleCoords d n K X) =
+      matrixTupleCoords d n K (wordFactorSwap ω X) :=
+  (wordFactorSwapPresentation_spec ω).2 X h
 
-/-- On `CanWordSwap ω X`, `wordSwap ω` preserves `charmatrixProd`. -/
-theorem charmatrixProd_wordSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
-    (h : CanWordSwap ω X) : charmatrixProd (wordSwap ω X) = charmatrixProd X := by
+/-- On `CanWordFactorSwap ω X`, `wordFactorSwap ω` preserves `charmatrixProd`. -/
+theorem charmatrixProd_wordFactorSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
+    (h : CanWordFactorSwap ω X) : charmatrixProd (wordFactorSwap ω X) = charmatrixProd X := by
   induction ω generalizing X with
   | nil => rfl
-  | cons i ω ih => exact (ih h.2).trans (charmatrixProd_adjSwap h.1)
+  | cons i ω ih => exact (ih h.2).trans (charmatrixProd_adjFactorSwap h.1)
 
-/-- On `CanWordSwap ω X`, `wordSwap ω` permutes characteristic polynomials by
+/-- On `CanWordFactorSwap ω X`, `wordFactorSwap ω` permutes characteristic polynomials by
 `(permCoxeterSystem d).wordProd ω`. -/
-theorem charpoly_wordSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
-    (h : CanWordSwap ω X) (k : Fin d) :
-    (wordSwap ω X k).charpoly = (X ((permCoxeterSystem d).wordProd ω k)).charpoly := by
+theorem charpoly_wordFactorSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
+    (h : CanWordFactorSwap ω X) (k : Fin d) :
+    (wordFactorSwap ω X k).charpoly = (X ((permCoxeterSystem d).wordProd ω k)).charpoly := by
   induction ω generalizing X k with
   | nil => simp
   | cons i ω ih =>
-    rw [wordSwap_cons, ih h.2 k, charpoly_adjSwap h.1]
+    rw [wordFactorSwap_cons, ih h.2 k, charpoly_adjFactorSwap h.1]
     simp [permCoxeterSystem_wordProd, Equiv.Perm.mul_apply]
 
 /-- Reversing a valid swap sequence applies validly to its output. -/
-theorem canWordSwap_reverse {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
-    (h : CanWordSwap ω X) : CanWordSwap ω.reverse (wordSwap ω X) := by
+theorem canWordFactorSwap_reverse {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
+    (h : CanWordFactorSwap ω X) : CanWordFactorSwap ω.reverse (wordFactorSwap ω X) := by
   induction ω using List.reverseRecOn with
   | nil => simp
   | append_singleton ω i ih =>
-    simp only [canWordSwap_append, canWordSwap_cons, canWordSwap_nil, and_true] at h
-    rw [List.reverse_append, List.reverse_singleton, List.singleton_append, canWordSwap_cons,
-      wordSwap_append, wordSwap_cons, wordSwap_nil]
-    exact ⟨canAdjSwap_adjSwap h.2, by rw [adjSwap_adjSwap h.2]; exact ih h.1⟩
+    simp only [canWordFactorSwap_append, canWordFactorSwap_cons, canWordFactorSwap_nil,
+      and_true] at h
+    rw [List.reverse_append, List.reverse_singleton, List.singleton_append, canWordFactorSwap_cons,
+      wordFactorSwap_append, wordFactorSwap_cons, wordFactorSwap_nil]
+    exact ⟨canAdjFactorSwap_adjFactorSwap h.2,
+      by rw [adjFactorSwap_adjFactorSwap h.2]; exact ih h.1⟩
 
-/-- Applying `ω.reverse` after `ω` recovers `X` on `CanWordSwap ω X`. -/
-theorem wordSwap_reverse_wordSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
-    (h : CanWordSwap ω X) : wordSwap ω.reverse (wordSwap ω X) = X := by
+/-- Applying `ω.reverse` after `ω` recovers `X` on `CanWordFactorSwap ω X`. -/
+theorem wordFactorSwap_reverse_wordFactorSwap {ω : List (Fin (d - 1))} {X : Fin d → Matrix n n K}
+    (h : CanWordFactorSwap ω X) : wordFactorSwap ω.reverse (wordFactorSwap ω X) = X := by
   induction ω generalizing X with
   | nil => rfl
   | cons i ω ih =>
-    rw [List.reverse_cons, wordSwap_append, wordSwap_cons, wordSwap_cons, wordSwap_nil,
-      ih h.2, adjSwap_adjSwap h.1]
+    rw [List.reverse_cons, wordFactorSwap_append, wordFactorSwap_cons, wordFactorSwap_cons,
+      wordFactorSwap_nil,
+      ih h.2, adjFactorSwap_adjFactorSwap h.1]
 
-/-- Simultaneous conjugation preserves and reflects `CanWordSwap ω`. -/
-theorem canWordSwap_units_conj_iff (G : (Matrix n n K)ˣ) (ω : List (Fin (d - 1)))
+/-- Simultaneous conjugation preserves and reflects `CanWordFactorSwap ω`. -/
+theorem canWordFactorSwap_units_conj_iff (G : (Matrix n n K)ˣ) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
-    CanWordSwap ω (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) ↔
-      CanWordSwap ω X := by
+    CanWordFactorSwap ω (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) ↔
+      CanWordFactorSwap ω X := by
   induction ω generalizing X with
   | nil => simp
   | cons i ω ih =>
-    rw [canWordSwap_cons, canWordSwap_cons, canAdjSwap_units_conj_iff, adjSwap_units_conj, ih]
+    rw [canWordFactorSwap_cons, canWordFactorSwap_cons, canAdjFactorSwap_units_conj_iff,
+      adjFactorSwap_units_conj, ih]
 
-/-- `wordSwap ω` commutes with simultaneous conjugation. -/
-theorem wordSwap_units_conj (G : (Matrix n n K)ˣ) (ω : List (Fin (d - 1)))
+/-- `wordFactorSwap ω` commutes with simultaneous conjugation. -/
+theorem wordFactorSwap_units_conj (G : (Matrix n n K)ˣ) (ω : List (Fin (d - 1)))
     (X : Fin d → Matrix n n K) :
-    wordSwap ω (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
-      fun k ↦ (G : Matrix n n K) * wordSwap ω X k * (↑G⁻¹ : Matrix n n K) := by
-  unfold wordSwap
+    wordFactorSwap ω (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
+      fun k ↦ (G : Matrix n n K) * wordFactorSwap ω X k * (↑G⁻¹ : Matrix n n K) := by
+  unfold wordFactorSwap
   exact List.foldl_hom
     (fun Y : Fin d → Matrix n n K ↦ fun k ↦ (G : Matrix n n K) * Y k * (↑G⁻¹ : Matrix n n K))
-    fun Y i ↦ adjSwap_units_conj G i Y
+    fun Y i ↦ adjFactorSwap_units_conj G i Y
 
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-/-- If a block-diagonal tuple lies in `CanWordSwap ω`, both block tuples do. -/
-theorem CanWordSwap.of_fromBlocks {ω : List (Fin (d - 1))}
+/-- If a block-diagonal tuple lies in `CanWordFactorSwap ω`, both block tuples do. -/
+theorem CanWordFactorSwap.of_fromBlocks {ω : List (Fin (d - 1))}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
-    (h : CanWordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
-    CanWordSwap ω X₁ ∧ CanWordSwap ω X₂ := by
+    (h : CanWordFactorSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
+    CanWordFactorSwap ω X₁ ∧ CanWordFactorSwap ω X₂ := by
   induction ω generalizing X₁ X₂ with
   | nil => simp
   | cons i ω ih =>
-    obtain ⟨h₁, h₂⟩ := CanAdjSwap.of_fromBlocks h.1
-    have hrest := h.2; rw [adjSwap_fromBlocks h.1] at hrest
+    obtain ⟨h₁, h₂⟩ := CanAdjFactorSwap.of_fromBlocks h.1
+    have hrest := h.2; rw [adjFactorSwap_fromBlocks h.1] at hrest
     obtain ⟨hr₁, hr₂⟩ := ih hrest
     exact ⟨⟨h₁, hr₁⟩, ⟨h₂, hr₂⟩⟩
 
-/-- On the combined domain, `wordSwap ω` acts blockwise on block-diagonal tuples. -/
-theorem wordSwap_fromBlocks {ω : List (Fin (d - 1))}
+/-- On the combined domain, `wordFactorSwap ω` acts blockwise on block-diagonal tuples. -/
+theorem wordFactorSwap_fromBlocks {ω : List (Fin (d - 1))}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
-    (h : CanWordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
-    wordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) =
-      fun k ↦ fromBlocks (wordSwap ω X₁ k) 0 0 (wordSwap ω X₂ k) := by
+    (h : CanWordFactorSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
+    wordFactorSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) =
+      fun k ↦ fromBlocks (wordFactorSwap ω X₁ k) 0 0 (wordFactorSwap ω X₂ k) := by
   induction ω generalizing X₁ X₂ with
   | nil => rfl
   | cons i ω ih =>
-    have hrest := h.2; rw [adjSwap_fromBlocks h.1] at hrest
-    rw [wordSwap_cons, wordSwap_cons, wordSwap_cons, adjSwap_fromBlocks h.1, ih hrest]
+    have hrest := h.2; rw [adjFactorSwap_fromBlocks h.1] at hrest
+    rw [wordFactorSwap_cons, wordFactorSwap_cons, wordFactorSwap_cons,
+      adjFactorSwap_fromBlocks h.1, ih hrest]
 
 /-- Under pairwise coprime characteristic polynomials, a block-diagonal tuple lies in
-`CanWordSwap ω` iff both block tuples do. -/
-theorem canWordSwap_fromBlocks_iff {ω : List (Fin (d - 1))}
+`CanWordFactorSwap ω` iff both block tuples do. -/
+theorem canWordFactorSwap_fromBlocks_iff {ω : List (Fin (d - 1))}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (hcop : _root_.Pairwise fun i j ↦
       IsCoprime (fromBlocks (X₁ i) 0 0 (X₂ i)).charpoly
         (fromBlocks (X₁ j) 0 0 (X₂ j)).charpoly) :
-    CanWordSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) ↔
-      CanWordSwap ω X₁ ∧ CanWordSwap ω X₂ := by
+    CanWordFactorSwap ω (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) ↔
+      CanWordFactorSwap ω X₁ ∧ CanWordFactorSwap ω X₂ := by
   induction ω generalizing X₁ X₂ with
   | nil => simp
   | cons i ω ih =>
     have hdet : sylvesterDet (fromBlocks (X₁ (strandSucc i)) 0 0 (X₂ (strandSucc i)))
         (fromBlocks (X₁ (strand i)) 0 0 (X₂ (strand i))) ≠ 0 :=
       (isUnit_sylvesterDet_of_isCoprime (hcop (strand_ne_strandSucc i))).ne_zero
-    have hstep := canAdjSwap_fromBlocks_iff hdet
-    refine ⟨CanWordSwap.of_fromBlocks, ?_⟩
+    have hstep := canAdjFactorSwap_fromBlocks_iff hdet
+    refine ⟨CanWordFactorSwap.of_fromBlocks, ?_⟩
     rintro ⟨⟨h₁, hr₁⟩, ⟨h₂, hr₂⟩⟩
-    have hhead : CanAdjSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) := hstep.2 ⟨h₁, h₂⟩
+    have hhead : CanAdjFactorSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) := hstep.2 ⟨h₁, h₂⟩
     refine ⟨hhead, ?_⟩
-    rw [adjSwap_fromBlocks hhead]
+    rw [adjFactorSwap_fromBlocks hhead]
     refine (ih fun a b hab ↦ ?_).2 ⟨hr₁, hr₂⟩
     have heq (k : Fin d) :
-        (fromBlocks (adjSwap i X₁ k) 0 0 (adjSwap i X₂ k)).charpoly =
+        (fromBlocks (adjFactorSwap i X₁ k) 0 0 (adjFactorSwap i X₂ k)).charpoly =
           (fromBlocks (X₁ (transposition i k)) 0 0 (X₂ (transposition i k))).charpoly := by
-      rw [← congrFun (adjSwap_fromBlocks hhead) k, charpoly_adjSwap hhead k]
+      rw [← congrFun (adjFactorSwap_fromBlocks hhead) k, charpoly_adjFactorSwap hhead k]
     dsimp only; rw [heq a, heq b]; exact hcop ((transposition i).injective.ne hab)
 
 end Blocks
 
-/-- Diagonal tuples with pairwise disjoint spectra lie in `CanWordSwap ω`. -/
-theorem canWordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
+/-- Diagonal tuples with pairwise disjoint spectra lie in `CanWordFactorSwap ω`. -/
+theorem canWordFactorSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
     (h : _root_.Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
-    CanWordSwap ω (fun k ↦ diagonal (a k)) := by
+    CanWordFactorSwap ω (fun k ↦ diagonal (a k)) := by
   induction ω generalizing a with
   | nil => simp
   | cons i ω ih =>
     have hhead := h (strand_ne_strandSucc i)
-    refine ⟨canAdjSwap_diagonal hhead, ?_⟩
-    rw [adjSwap_diagonal hhead]
+    refine ⟨canAdjFactorSwap_diagonal hhead, ?_⟩
+    rw [adjFactorSwap_diagonal hhead]
     exact ih fun j k hjk ↦ h ((transposition i).injective.ne hjk)
 
-/-- On diagonal tuples with pairwise disjoint spectra, `wordSwap ω` permutes entries. -/
-theorem wordSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
+/-- On diagonal tuples with pairwise disjoint spectra, `wordFactorSwap ω` permutes entries. -/
+theorem wordFactorSwap_diagonal (ω : List (Fin (d - 1))) {a : Fin d → n → K}
     (h : _root_.Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
-    wordSwap ω (fun k ↦ diagonal (a k)) =
+    wordFactorSwap ω (fun k ↦ diagonal (a k)) =
       fun k ↦ diagonal (a ((permCoxeterSystem d).wordProd ω k)) := by
   induction ω generalizing a with
   | nil => simp
   | cons i ω ih =>
     have hhead := h (strand_ne_strandSucc i)
-    rw [wordSwap_cons, adjSwap_diagonal hhead,
+    rw [wordFactorSwap_cons, adjFactorSwap_diagonal hhead,
       ih (fun j k hjk ↦ h ((transposition i).injective.ne hjk))]
     funext k; simp [permCoxeterSystem_wordProd, Equiv.Perm.mul_apply]
 
-end WordSwap
+end WordFactorSwap
 
 end List
 
@@ -274,18 +289,18 @@ variable (d : ℕ) (n R : Type*) [CommRing R] [Fintype n] [DecidableEq n]
 /-- Rational-map presentation of `factorReorder σ` along `(permCoxeterSystem d).reducedWord σ`. -/
 noncomputable def factorReorderPresentation (σ : Equiv.Perm (Fin d)) :
     RationalMapPresentation (Fin d × n × n) (Fin d × n × n) R :=
-  wordSwapPresentation d n R ((permCoxeterSystem d).reducedWord σ)
+  wordFactorSwapPresentation d n R ((permCoxeterSystem d).reducedWord σ)
 
 theorem factorReorderPresentation_def (σ : Equiv.Perm (Fin d)) :
     factorReorderPresentation d n R σ =
-      wordSwapPresentation d n R ((permCoxeterSystem d).reducedWord σ) := (rfl)
+      wordFactorSwapPresentation d n R ((permCoxeterSystem d).reducedWord σ) := (rfl)
 
 @[simp] theorem factorReorderPresentation_one :
     factorReorderPresentation d n R (1 : Equiv.Perm (Fin d)) = RationalMapPresentation.id _ _ := by
   simp [factorReorderPresentation]
 
 @[simp] theorem factorReorderPresentation_transposition (i : Fin (d - 1)) :
-    factorReorderPresentation d n R (transposition i) = adjSwapPresentation d n R i := by
+    factorReorderPresentation d n R (transposition i) = adjFactorSwapPresentation d n R i := by
   rw [factorReorderPresentation, ← permCoxeterSystem_simple i, CoxeterSystem.reducedWord_simple]
   simp
 
@@ -300,35 +315,35 @@ variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {d : ℕ}
 
 /-- Domain condition for reordering `X` by `σ` along `(permCoxeterSystem d).reducedWord σ`. -/
 def CanReorder (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) : Prop :=
-  CanWordSwap ((permCoxeterSystem d).reducedWord σ) X
+  CanWordFactorSwap ((permCoxeterSystem d).reducedWord σ) X
 
 theorem canReorder_iff (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
-    CanReorder σ X ↔ CanWordSwap ((permCoxeterSystem d).reducedWord σ) X := Iff.rfl
+    CanReorder σ X ↔ CanWordFactorSwap ((permCoxeterSystem d).reducedWord σ) X := Iff.rfl
 
 /-- Reorder `X` along a reduced word for `σ`. On `CanReorder σ X`, this preserves
 `charmatrixProd X` and the characteristic polynomial at `k` is that of `X (σ k)`. -/
 noncomputable def factorReorder (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
-    Fin d → Matrix n n K := wordSwap ((permCoxeterSystem d).reducedWord σ) X
+    Fin d → Matrix n n K := wordFactorSwap ((permCoxeterSystem d).reducedWord σ) X
 
 theorem factorReorder_def (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
-    factorReorder σ X = wordSwap ((permCoxeterSystem d).reducedWord σ) X := (rfl)
+    factorReorder σ X = wordFactorSwap ((permCoxeterSystem d).reducedWord σ) X := (rfl)
 
 @[simp] theorem canReorder_one (X : Fin d → Matrix n n K) :
     CanReorder (1 : Equiv.Perm (Fin d)) X := by simp [CanReorder]
 @[simp] theorem factorReorder_one (X : Fin d → Matrix n n K) :
     factorReorder (1 : Equiv.Perm (Fin d)) X = X := by simp [factorReorder]
 @[simp] theorem canReorder_transposition (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    CanReorder (transposition i) X ↔ CanAdjSwap i X := by
+    CanReorder (transposition i) X ↔ CanAdjFactorSwap i X := by
   rw [CanReorder, ← permCoxeterSystem_simple i, CoxeterSystem.reducedWord_simple]; simp
 @[simp] theorem factorReorder_transposition (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
-    factorReorder (transposition i) X = adjSwap i X := by
+    factorReorder (transposition i) X = adjFactorSwap i X := by
   rw [factorReorder, ← permCoxeterSystem_simple i, CoxeterSystem.reducedWord_simple]; simp
 
 /-- A tuple `X` lies in the domain of `factorReorderPresentation σ` iff `CanReorder σ X`. -/
 @[simp] theorem mem_dom_factorReorderPresentation_iff (σ : Equiv.Perm (Fin d))
     (X : Fin d → Matrix n n K) :
     matrixTupleCoords d n K X ∈ (factorReorderPresentation d n K σ).dom ↔ CanReorder σ X :=
-  mem_dom_wordSwapPresentation_iff _ X
+  mem_dom_wordFactorSwapPresentation_iff _ X
 
 /-- On `CanReorder σ X`, evaluating `factorReorderPresentation σ` agrees with
 `factorReorder σ X`. -/
@@ -336,18 +351,18 @@ theorem eval_factorReorderPresentation (σ : Equiv.Perm (Fin d)) {X : Fin d → 
     (h : CanReorder σ X) :
     (factorReorderPresentation d n K σ).eval (matrixTupleCoords d n K X) =
       matrixTupleCoords d n K (factorReorder σ X) :=
-  eval_wordSwapPresentation _ h
+  eval_wordFactorSwapPresentation _ h
 
 /-- On `CanReorder σ X`, `factorReorder σ` preserves `charmatrixProd`. -/
 theorem charmatrixProd_factorReorder {σ : Equiv.Perm (Fin d)} {X : Fin d → Matrix n n K}
     (h : CanReorder σ X) : charmatrixProd (factorReorder σ X) = charmatrixProd X :=
-  charmatrixProd_wordSwap h
+  charmatrixProd_wordFactorSwap h
 
 /-- On `CanReorder σ X`, `factorReorder σ` permutes characteristic polynomials by `σ`. -/
 theorem charpoly_factorReorder {σ : Equiv.Perm (Fin d)} {X : Fin d → Matrix n n K}
     (h : CanReorder σ X) (k : Fin d) :
     (factorReorder σ X k).charpoly = (X (σ k)).charpoly := by
-  simpa only [factorReorder, CoxeterSystem.wordProd_reducedWord] using charpoly_wordSwap h k
+  simpa only [factorReorder, CoxeterSystem.wordProd_reducedWord] using charpoly_wordFactorSwap h k
 
 /-- With pairwise coprime characteristic polynomials, `factorReorder σ X` is uniquely determined
 by preserving `charmatrixProd` and permuting characteristic polynomials by `σ`. -/
@@ -375,13 +390,13 @@ theorem existsUnique_charmatrixProd_eq_and_charpoly_eq_of_canReorder {σ : Equiv
 
 /-- Under pairwise coprime characteristic polynomials, any word representing `σ` produces
  `factorReorder σ X` on the common domain. -/
-theorem wordSwap_eq_factorReorder {ω : List (Fin (d - 1))} {σ : Equiv.Perm (Fin d)}
+theorem wordFactorSwap_eq_factorReorder {ω : List (Fin (d - 1))} {σ : Equiv.Perm (Fin d)}
     {X : Fin d → Matrix n n K} (hω : (permCoxeterSystem d).wordProd ω = σ)
-    (h₁ : CanWordSwap ω X) (h₂ : CanReorder σ X)
+    (h₁ : CanWordFactorSwap ω X) (h₂ : CanReorder σ X)
     (hcop : Pairwise fun i j ↦ IsCoprime (X i).charpoly (X j).charpoly) :
-    wordSwap ω X = factorReorder σ X :=
+    wordFactorSwap ω X = factorReorder σ X :=
   ((factorReorder_eq_iff h₂ hcop).2
-    ⟨charmatrixProd_wordSwap h₁, fun k ↦ by rw [charpoly_wordSwap h₁ k, hω]⟩).symm
+    ⟨charmatrixProd_wordFactorSwap h₁, fun k ↦ by rw [charpoly_wordFactorSwap h₁ k, hω]⟩).symm
 
 /-- Composition law for `factorReorder` under pairwise coprime characteristic polynomials. -/
 theorem factorReorder_factorReorder {σ τ : Equiv.Perm (Fin d)} {X : Fin d → Matrix n n K}
@@ -406,14 +421,14 @@ theorem factorReorder_inv_factorReorder {σ : Equiv.Perm (Fin d)} {X : Fin d →
 theorem canReorder_units_conj_iff (G : (Matrix n n K)ˣ) (σ : Equiv.Perm (Fin d))
     (X : Fin d → Matrix n n K) :
     CanReorder σ (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) ↔
-      CanReorder σ X := canWordSwap_units_conj_iff G _ X
+      CanReorder σ X := canWordFactorSwap_units_conj_iff G _ X
 
 /-- `factorReorder σ` commutes with simultaneous conjugation. -/
 theorem factorReorder_units_conj (G : (Matrix n n K)ˣ) (σ : Equiv.Perm (Fin d))
     (X : Fin d → Matrix n n K) :
     factorReorder σ (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
       fun k ↦ (G : Matrix n n K) * factorReorder σ X k * (↑G⁻¹ : Matrix n n K) :=
-  wordSwap_units_conj G _ X
+  wordFactorSwap_units_conj G _ X
 
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
@@ -422,7 +437,7 @@ variable {m : Type*} [Fintype m] [DecidableEq m]
 theorem CanReorder.of_fromBlocks {σ : Equiv.Perm (Fin d)}
     {X₁ : Fin d → Matrix n n K} {X₂ : Fin d → Matrix m m K}
     (h : CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
-    CanReorder σ X₁ ∧ CanReorder σ X₂ := CanWordSwap.of_fromBlocks h
+    CanReorder σ X₁ ∧ CanReorder σ X₂ := CanWordFactorSwap.of_fromBlocks h
 
 /-- Under pairwise coprimality of the full characteristic polynomials, a block diagonal
 tuple is reorderable exactly when both blocks are reorderable. -/
@@ -432,7 +447,7 @@ theorem canReorder_fromBlocks_iff {σ : Equiv.Perm (Fin d)}
       IsCoprime (fromBlocks (X₁ i) 0 0 (X₂ i)).charpoly
         (fromBlocks (X₁ j) 0 0 (X₂ j)).charpoly) :
     CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) ↔
-      CanReorder σ X₁ ∧ CanReorder σ X₂ := canWordSwap_fromBlocks_iff hcop
+      CanReorder σ X₁ ∧ CanReorder σ X₂ := canWordFactorSwap_fromBlocks_iff hcop
 
 /-- On the reorderable locus, reordering a block diagonal tuple acts on each block. -/
 theorem factorReorder_fromBlocks {σ : Equiv.Perm (Fin d)}
@@ -440,21 +455,21 @@ theorem factorReorder_fromBlocks {σ : Equiv.Perm (Fin d)}
     (h : CanReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k))) :
     factorReorder σ (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) =
       fun k ↦ fromBlocks (factorReorder σ X₁ k) 0 0 (factorReorder σ X₂ k) :=
-  wordSwap_fromBlocks h
+  wordFactorSwap_fromBlocks h
 
 end Blocks
 
 /-- Diagonal tuples with pairwise disjoint spectra lie in `CanReorder σ`. -/
 theorem canReorder_diagonal (σ : Equiv.Perm (Fin d)) {a : Fin d → n → K}
     (h : Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
-    CanReorder σ (fun k ↦ diagonal (a k)) := canWordSwap_diagonal _ h
+    CanReorder σ (fun k ↦ diagonal (a k)) := canWordFactorSwap_diagonal _ h
 
 /-- On diagonal tuples with pairwise disjoint spectra, `factorReorder σ` permutes entries. -/
 theorem factorReorder_diagonal (σ : Equiv.Perm (Fin d)) {a : Fin d → n → K}
     (h : Pairwise fun i j ↦ ∀ r s, a i r ≠ a j s) :
     factorReorder σ (fun k ↦ diagonal (a k)) = fun k ↦ diagonal (a (σ k)) := by
   simpa only [factorReorder, CoxeterSystem.wordProd_reducedWord] using
-    wordSwap_diagonal ((permCoxeterSystem d).reducedWord σ) h
+    wordFactorSwap_diagonal ((permCoxeterSystem d).reducedWord σ) h
 
 /-- If `K` has `d` distinct elements, `(factorReorderPresentation d n K σ).dom` is nonempty. -/
 theorem dom_factorReorderPresentation_nonempty_of_injective (σ : Equiv.Perm (Fin d))

@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Data.List.ProdOfFn
 
