@@ -127,11 +127,6 @@ open CategoryTheory CategoryTheory.Limits
 
 variable [CommSemiring k]
 
-/-- An element outside a subgroup of index two lies in the coset of any other such element. -/
-private theorem mul_inv_mem_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s ∉ N)
-    {g : G} (hg : g ∉ N) : g * s⁻¹ ∈ N :=
-  (Subgroup.mul_mem_iff_of_index_two hindex).mpr (iff_of_false hg (by simpa using hs))
-
 -- The native quotient chart evaluates at arbitrary `q.out`. Here the representatives
 -- `1` and `s` make the second constituent explicitly the inverse character.
 private noncomputable def indexTwoCoindProdInvFun (hindex : N.index = 2) {s : G} (hs : s ∉ N)
