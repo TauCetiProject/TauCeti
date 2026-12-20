@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
 import TauCeti.Algebra.Ring.Parity
 
 /-!
-# Macdonald's automorphism `ω_(q,t)`
+# Macdonald's endomorphism `ω_(q,t)`
 
 Over a field `F` of characteristic zero, with `q, t ∈ F`, Macdonald's endomorphism `ω_(q,t)` of the
 ring `Λ_F` of symmetric functions is the algebra endomorphism with
@@ -154,13 +154,11 @@ theorem macdonaldHallInner_macdonaldOmega_macdonaldOmega (q t : F) (x y : Symmet
 theorem macdonaldHallInner_macdonaldOmega_left {q t : F} (hq : ∀ r, 0 < r → q ^ r ≠ 1)
     (ht : ∀ r, 0 < r → t ^ r ≠ 1) (x y : SymmetricFunction F) :
     macdonaldHallInner F t q (macdonaldOmega F q t x) y = hallInner F (omega F x) y := by
-  rw [macdonaldHallInner_def, macdonaldOmega_eq_psumScale, weightedHallInner_psumScale_left,
-    ← AlgEquiv.coe_toAlgHom, ← psumScale_neg_one_pow, hallInner_psumScale_left]
-  refine LinearMap.congr_fun₂ (weightedHallInner_congr fun r hr => ?_) x y
-  have hq' : 1 - q ^ r ≠ 0 := sub_ne_zero.mpr (hq r hr).symm
-  have ht' : 1 - t ^ r ≠ 0 := sub_ne_zero.mpr (ht r hr).symm
-  simp only [Pi.mul_apply]
-  field_simp
+  rw [macdonaldHallInner_def, ← hallInner_psumScale_left]
+  -- `ω` of the first argument is `ω_(t,q) (ω_(q,t) x) = x = ω (ω x)`
+  refine congrArg (fun z => hallInner F z y) ((omega F).injective ?_)
+  rw [omega_omega, ← AlgEquiv.coe_toAlgHom, ← AlgHom.comp_apply, ← macdonaldOmega_def,
+    macdonaldOmega_macdonaldOmega hq ht]
 
 end Macdonald
 
