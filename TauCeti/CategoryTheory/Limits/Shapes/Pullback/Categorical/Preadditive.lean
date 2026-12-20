@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Preadditive structure and biproducts on categorical pullbacks
@@ -116,47 +117,15 @@ variable [HasBinaryBiproducts A] [HasBinaryBiproducts B] [HasBinaryBiproducts C]
 
 /-- The componentwise binary bicone in `F ⊡ G`. -/
 noncomputable def binaryBicone (x y : F ⊡ G) : BinaryBicone x y :=
-  let isoF : F.obj (x.fst ⊞ y.fst) ≅ F.obj x.fst ⊞ F.obj y.fst :=
-    { hom := biprod.lift (F.map biprod.fst) (F.map biprod.snd)
-      inv := biprod.desc (F.map biprod.inl) (F.map biprod.inr)
-      hom_inv_id := by
-        rw [biprod.lift_desc, ← F.map_comp, ← F.map_comp, ← F.map_add, biprod.total, F.map_id]
-      inv_hom_id := by
-        apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← F.map_comp] }
-  let isoG : G.obj x.snd ⊞ G.obj y.snd ≅ G.obj (x.snd ⊞ y.snd) :=
-    { hom := biprod.desc (G.map biprod.inl) (G.map biprod.inr)
-      inv := biprod.lift (G.map biprod.fst) (G.map biprod.snd)
-      hom_inv_id := by
-        apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [← G.map_comp]
-      inv_hom_id := by
-        rw [biprod.lift_desc, ← G.map_comp, ← G.map_comp, ← G.map_add, biprod.total, G.map_id] }
+  letI : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  letI : PreservesBinaryBiproducts G := preservesBinaryBiproducts_of_preservesBiproducts G
+  let isoF := F.mapBiprod x.fst y.fst
+  let isoG := (G.mapBiprod x.snd y.snd).symm
   { pt := ⟨x.fst ⊞ y.fst, x.snd ⊞ y.snd, isoF ≪≫ biprod.mapIso x.iso y.iso ≪≫ isoG⟩
-    fst := ⟨biprod.fst, biprod.fst, by
-      have h : biprod.desc (G.map (biprod.inl (X := x.snd) (Y := y.snd)))
-            (G.map (biprod.inr (X := x.snd) (Y := y.snd))) ≫
-          G.map (biprod.fst (X := x.snd) (Y := y.snd)) = biprod.fst := by
-        apply biprod.hom_ext' <;> simp [← G.map_comp]
-      simp [isoF, isoG, Category.assoc, h]⟩
-    snd := ⟨biprod.snd, biprod.snd, by
-      have h : biprod.desc (G.map (biprod.inl (X := x.snd) (Y := y.snd)))
-            (G.map (biprod.inr (X := x.snd) (Y := y.snd))) ≫
-          G.map (biprod.snd (X := x.snd) (Y := y.snd)) = biprod.snd := by
-        apply biprod.hom_ext' <;> simp [← G.map_comp]
-      simp [isoF, isoG, Category.assoc, h]⟩
-    inl := ⟨biprod.inl, biprod.inl, by
-      have h : F.map (biprod.inl (X := x.fst) (Y := y.fst)) ≫
-          biprod.lift (F.map (biprod.fst (X := x.fst) (Y := y.fst)))
-            (F.map (biprod.snd (X := x.fst) (Y := y.fst))) = biprod.inl := by
-        apply biprod.hom_ext <;> simp [← F.map_comp]
-      simp [isoF, isoG, ← Category.assoc, h]
-      simp [Category.assoc]⟩
-    inr := ⟨biprod.inr, biprod.inr, by
-      have h : F.map (biprod.inr (X := x.fst) (Y := y.fst)) ≫
-          biprod.lift (F.map (biprod.fst (X := x.fst) (Y := y.fst)))
-            (F.map (biprod.snd (X := x.fst) (Y := y.fst))) = biprod.inr := by
-        apply biprod.hom_ext <;> simp [← F.map_comp]
-      simp [isoF, isoG, ← Category.assoc, h]
-      simp [Category.assoc]⟩
+    fst := ⟨biprod.fst, biprod.fst, by simp [isoF, isoG]⟩
+    snd := ⟨biprod.snd, biprod.snd, by simp [isoF, isoG]⟩
+    inl := ⟨biprod.inl, biprod.inl, by simp [isoF, isoG]⟩
+    inr := ⟨biprod.inr, biprod.inr, by simp [isoF, isoG]⟩
     inl_fst := hom_ext biprod.inl_fst biprod.inl_fst
     inl_snd := hom_ext biprod.inl_snd biprod.inl_snd
     inr_fst := hom_ext biprod.inr_fst biprod.inr_fst

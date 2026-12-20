@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
 # Monoidal, braided, symmetric, and rigid structures on categorical pullbacks
@@ -225,19 +226,11 @@ section RightRigid
 
 variable {F G} [RightRigidCategory A] [RightRigidCategory B] [RightRigidCategory C]
 
-/-- The right dual of an isomorphism `e : X ≅ Y`, going `Xᘁ ≅ Yᘁ`. -/
-private def rightDualIsoOfIso {D : Type*} [Category* D] [MonoidalCategory D] [RightRigidCategory D]
-    {X Y : D} (e : X ≅ Y) : Xᘁ ≅ Yᘁ where
-  hom := e.invᘁ
-  inv := e.homᘁ
-  hom_inv_id := by rw [← comp_rightAdjointMate, e.hom_inv_id, rightAdjointMate_id]
-  inv_hom_id := by rw [← comp_rightAdjointMate, e.inv_hom_id, rightAdjointMate_id]
-
 private lemma coevaluation_w (x : F ⊡ G) :
     let d : F ⊡ G :=
       { fst := x.fstᘁ
         snd := x.sndᘁ
-        iso := F.mapRightDualIso x.fst ≪≫ rightDualIsoOfIso x.iso ≪≫
+        iso := F.mapRightDualIso x.fst ≪≫ x.iso.rightAdjointMate.symm ≪≫
           (G.mapRightDualIso x.snd).symm }
     F.map (η_ x.fst x.fstᘁ) ≫ (x ⊗ d).iso.hom =
       (𝟙_ (F ⊡ G)).iso.hom ≫ G.map (η_ x.snd x.sndᘁ) := by
@@ -245,7 +238,7 @@ private lemma coevaluation_w (x : F ⊡ G) :
   simp only [d, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
     Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
-    rightDualIsoOfIso, Category.assoc]
+    Iso.rightAdjointMate_inv, Category.assoc]
   refine (cancel_epi (Functor.LaxMonoidal.ε F)).mp ?_
   refine (cancel_mono (Functor.OplaxMonoidal.δ G x.snd x.sndᘁ)).mp ?_
   simp only [Functor.Monoidal.ε_η_assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id]
@@ -260,15 +253,13 @@ private lemma coevaluation_w (x : F ⊡ G) :
       Category.comp_id, Iso.inv_hom_id_assoc]
   rw [h1, ← Category.assoc]
   refine congrArg (· ≫ (G.obj x.snd ◁ (G.mapRightDualIso x.snd).inv)) ?_
-  rw [tensorHom_def, ← coevaluation_comp_rightAdjointMate_assoc x.iso.hom,
-    ← whiskerLeft_comp, ← comp_rightAdjointMate, Iso.inv_hom_id,
-    rightAdjointMate_id, whiskerLeft_id, Category.comp_id]
+  exact x.iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv
 
 private lemma evaluation_w (x : F ⊡ G) :
     let d : F ⊡ G :=
       { fst := x.fstᘁ
         snd := x.sndᘁ
-        iso := F.mapRightDualIso x.fst ≪≫ rightDualIsoOfIso x.iso ≪≫
+        iso := F.mapRightDualIso x.fst ≪≫ x.iso.rightAdjointMate.symm ≪≫
           (G.mapRightDualIso x.snd).symm }
     F.map (ε_ x.fst x.fstᘁ) ≫ (𝟙_ (F ⊡ G)).iso.hom =
       (d ⊗ x).iso.hom ≫ G.map (ε_ x.snd x.sndᘁ) := by
@@ -276,7 +267,7 @@ private lemma evaluation_w (x : F ⊡ G) :
   simp only [d, tensorUnit_iso, tensorObj_iso, Iso.trans_hom, Iso.symm_hom,
     Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
     Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv, tensorIso_hom,
-    rightDualIsoOfIso, Category.assoc]
+    Iso.rightAdjointMate_inv, Category.assoc]
   refine (cancel_epi (Functor.LaxMonoidal.μ F x.fstᘁ x.fst)).mp ?_
   refine (cancel_mono (Functor.OplaxMonoidal.η G)).mp ?_
   simp only [Functor.Monoidal.μ_δ_assoc, Category.assoc, Functor.Monoidal.ε_η, Category.comp_id]
@@ -289,8 +280,7 @@ private lemma evaluation_w (x : F ⊡ G) :
       ((F.mapRightDualIso x.fst).hom ▷ F.obj x.fst) ≫ (x.iso.invᘁ ⊗ₘ x.iso.hom) := by
     simp only [← tensorHom_id, tensorHom_comp_tensorHom, Category.id_comp,
       Category.comp_id, Category.assoc, Iso.inv_hom_id]
-  rw [reassoc_of% h1, tensorHom_def', Category.assoc, rightAdjointMate_comp_evaluation,
-    ← whiskerLeft_comp_assoc, Iso.hom_inv_id, whiskerLeft_id, Category.id_comp]
+  rw [reassoc_of% h1, Iso.rightAdjointMate_inv_tensorHom_hom_comp_evaluation]
 
 /-- Each object of `F ⊡ G` has a right dual formed componentwise from the right duals of its
 projections. -/
@@ -299,10 +289,7 @@ noncomputable instance instHasRightDual (x : F ⊡ G) : HasRightDual x where
     { fst := x.fstᘁ
       snd := x.sndᘁ
       iso := F.mapRightDualIso x.fst ≪≫
-        { hom := x.iso.invᘁ
-          inv := x.iso.homᘁ
-          hom_inv_id := by rw [← comp_rightAdjointMate, x.iso.hom_inv_id, rightAdjointMate_id]
-          inv_hom_id := by rw [← comp_rightAdjointMate, x.iso.inv_hom_id, rightAdjointMate_id] } ≪≫
+        x.iso.rightAdjointMate.symm ≪≫
         (G.mapRightDualIso x.snd).symm }
   exact :=
     { coevaluation' := ⟨η_ x.fst x.fstᘁ, η_ x.snd x.sndᘁ, by exact coevaluation_w x⟩

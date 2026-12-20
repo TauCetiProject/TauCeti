@@ -354,6 +354,23 @@ theorem detIso_inv_hom_f (e : M ≅ N) : (detIso e).inv.hom.f =
     ModuleCat.ofHom (e.inv.hom.f.hom.projectiveDeterminantMap
       (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e.symm).toLinearEquiv)) := homMk_hom_f _ _
 
+/-- `detIso` sends the identity isomorphism to the identity on the determinant. -/
+@[simp] theorem detIso_refl (M : FrobeniusModuleCat σ)
+    [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    (detIso (Iso.refl M)).hom = 𝟙 M.det :=
+  detMap_id M
+
+/-- `detIso` preserves composition of isomorphisms. -/
+theorem detIso_comp {M N P : FrobeniusModuleCat σ}
+    [Module.Finite R M.carrier] [Module.Projective R M.carrier]
+    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
+    [Module.Finite R P.carrier] [Module.Projective R P.carrier]
+    (e₁ : M ≅ N) (e₂ : N ≅ P) :
+    (detIso (e₁ ≪≫ e₂)).hom = (detIso e₁).hom ≫ (detIso e₂).hom :=
+  detMap_comp e₁.hom e₂.hom
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₁).toLinearEquiv)
+    (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₂).toLinearEquiv)
+
 end Functoriality
 
 section Comparisons

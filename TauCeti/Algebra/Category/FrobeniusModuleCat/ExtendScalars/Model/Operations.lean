@@ -34,24 +34,6 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-section FiniteProjective
-
-variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
-
-/-- The finite projective full subcategory has binary biproducts. -/
-noncomputable instance hasBinaryBiproducts_isFiniteProjective :
-    HasBinaryBiproducts (isFiniteProjective σ).FullSubcategory :=
-  .of_hasBinaryProducts
-
-/-- Restricted scalar extension on finite projective linearized modules is additive. -/
-instance additive_extendScalarsFiniteProjective (f : R →+* S) (hf : f.comp σ = τ.comp f) :
-    (extendScalarsFiniteProjective f hf).Additive where
-  map_add := fun {M N} a b ↦ ObjectProperty.hom_ext _ <| by
-    simp only [extendScalarsFiniteProjective_map_hom]
-    exact (extendScalars f hf).map_add (f := a.hom) (g := b.hom)
-
-end FiniteProjective
-
 section SquareMonoidal
 
 variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
@@ -159,6 +141,12 @@ variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing 
   {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
 
 namespace ScalarExtensionModel
+
+-- Supply the lifted functor explicitly since inference cannot recover it from the restriction.
+local instance restrictedAdditive (f : R →+* S) (hf : f.comp σ = τ.comp f) :
+    (extendScalarsFiniteProjective f hf).Additive :=
+  Functor.instAdditiveFullSubcategoryLift ((isFiniteProjective σ).ι ⋙ extendScalars f hf)
+    (isFiniteProjective τ) (fun M ↦ isFiniteProjective_extendScalars f hf M.obj M.property)
 
 /-- Base change of scalar extension models is additive. -/
 instance additive_baseChange (hsq : f'.comp i = j.comp f) :
@@ -301,26 +289,6 @@ section Determinant
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
-/-- `detIso` sends the identity isomorphism to the identity on the determinant. -/
-@[simp] theorem detIso_refl (M : FrobeniusModuleCat σ)
-    [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
-    (detIso (Iso.refl M)).hom = 𝟙 M.det :=
-  hom_ext <| by
-    rw [detIso_hom_hom_f, id_hom_f]
-    exact ModuleCat.hom_ext LinearMap.projectiveDeterminantMap_id
-
-/-- `detIso` preserves composition of isomorphisms. -/
-theorem detIso_comp {M N P : FrobeniusModuleCat σ}
-    [Module.Finite R M.carrier] [Module.Projective R M.carrier]
-    [Module.Finite R N.carrier] [Module.Projective R N.carrier]
-    [Module.Finite R P.carrier] [Module.Projective R P.carrier]
-    (e₁ : M ≅ N) (e₂ : N ≅ P) :
-    (detIso (e₁ ≪≫ e₂)).hom = (detIso e₁).hom ≫ (detIso e₂).hom :=
-  hom_ext <| by
-    simp only [detIso_hom_hom_f, comp_hom_f, Iso.trans_hom]
-    exact ModuleCat.hom_ext <|
-      LinearMap.projectiveDeterminantMap_comp e₂.hom.hom.f.hom e₁.hom.hom.f.hom _ _
-
 /-- `extendScalarsDetIso` is natural in isomorphisms. -/
 theorem extendScalarsDetIso_hom_naturality_iso (f : R →+* S) (hf : f.comp σ = τ.comp f)
     {M N : FrobeniusModuleCat σ}
@@ -338,13 +306,11 @@ theorem extendScalarsDetIso_hom_naturality_iso (f : R →+* S) (hf : f.comp σ =
 
 private noncomputable def coreFstIso {f : R →+* S} {hf : f.comp σ = τ.comp f}
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) : x.of.fst.obj ≅ y.of.fst.obj :=
-  (isFiniteProjective σ).ι.mapIso (Iso.mk a.iso.hom.fst a.iso.inv.fst
-    (congrArg Hom.fst a.iso.hom_inv_id) (congrArg Hom.fst a.iso.inv_hom_id))
+  (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso
 
 private noncomputable def coreSndIso {f : R →+* S} {hf : f.comp σ = τ.comp f}
     {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) : x.of.snd.obj ≅ y.of.snd.obj :=
-  (isFiniteProjective τ).ι.mapIso (Iso.mk a.iso.hom.snd a.iso.inv.snd
-    (congrArg Hom.snd a.iso.hom_inv_id) (congrArg Hom.snd a.iso.inv_hom_id))
+  (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso
 
 /-- The determinant endofunctor on the core of scalar extension models. -/
 noncomputable def ScalarExtensionModel.detCore (f : R →+* S) (hf : f.comp σ = τ.comp f) :
@@ -372,14 +338,8 @@ noncomputable def ScalarExtensionModel.detCore (f : R →+* S) (hf : f.comp σ =
   map_id _ := CoreHom.ext <| Iso.ext <| CategoricalPullback.hom_ext
     (ObjectProperty.hom_ext _ (detIso_refl _)) (ObjectProperty.hom_ext _ (detIso_refl _))
   map_comp a b := CoreHom.ext <| Iso.ext <| CategoricalPullback.hom_ext
-    (ObjectProperty.hom_ext _ <| by
-      have h : coreFstIso (a ≫ b) = coreFstIso a ≪≫ coreFstIso b := Iso.ext rfl
-      change (detIso (coreFstIso (a ≫ b))).hom = _
-      rw [h, detIso_comp]; rfl)
-    (ObjectProperty.hom_ext _ <| by
-      have h : coreSndIso (a ≫ b) = coreSndIso a ≪≫ coreSndIso b := Iso.ext rfl
-      change (detIso (coreSndIso (a ≫ b))).hom = _
-      rw [h, detIso_comp]; rfl)
+    (ObjectProperty.hom_ext _ (detIso_comp (coreFstIso a) (coreFstIso b)))
+    (ObjectProperty.hom_ext _ (detIso_comp (coreSndIso a) (coreSndIso b)))
 
 end Determinant
 
