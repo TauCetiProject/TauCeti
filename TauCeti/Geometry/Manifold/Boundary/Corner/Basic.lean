@@ -91,13 +91,13 @@ private theorem corner_sqrt_eq {u : ℝ} (w : ℝ) (hu : 0 ≤ u) :
 /-- Complex squaring `a + bi ↦ (a + bi)²` on `ℝ²`, with the imaginary part of the square first:
 `(a, b) ↦ (2ab, a² - b²)`. On the closed quadrant it is
 `TauCeti.quadrantHomeomorphHalfPlane`. -/
-@[expose] def quadrantSq (p : ℝ × ℝ) : ℝ × ℝ :=
+def quadrantSq (p : ℝ × ℝ) : ℝ × ℝ :=
   (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2)
 
 /-- The inverse of complex squaring on the closed half-plane `0 ≤ u`, in real coordinates:
 `(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`. On the half-plane it is the
 inverse of `TauCeti.quadrantHomeomorphHalfPlane`. -/
-@[expose] noncomputable def halfPlaneSqrt (q : ℝ × ℝ) : ℝ × ℝ :=
+noncomputable def halfPlaneSqrt (q : ℝ × ℝ) : ℝ × ℝ :=
   (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2))
 
 /-- `TauCeti.quadrantSq` sends `(a, b)` to `(2ab, a² - b²)`. -/
@@ -176,21 +176,16 @@ theorem coe_quadrantHomeomorphHalfPlane_symm_apply (q : ℝ≥0 × ℝ) :
 /-- `TauCeti.halfPlaneSqrt` is a right inverse of complex squaring on the half-plane. -/
 @[simp]
 theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq (halfPlaneSqrt q) = q := by
-  have h := quadrantHomeomorphHalfPlane.apply_symm_apply (⟨q.1, hq⟩, q.2)
-  rw [quadrantHomeomorphHalfPlane_apply, Prod.ext_iff, ← NNReal.coe_inj] at h
-  dsimp only at h
-  simp only [NNReal.coe_mul, NNReal.coe_ofNat, coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
-    coe_quadrantHomeomorphHalfPlane_symm_apply_snd] at h
+  have h := corner_sqrt_eq q.2 hq
+  rw [quadrantSq_apply, halfPlaneSqrt_apply]
   exact Prod.ext h.1 h.2
 
 /-- `TauCeti.halfPlaneSqrt` is a left inverse of complex squaring on the quadrant. -/
 @[simp]
 theorem halfPlaneSqrt_quadrantSq {p : ℝ × ℝ} (h₁ : 0 ≤ p.1) (h₂ : 0 ≤ p.2) :
     halfPlaneSqrt (quadrantSq p) = p := by
-  have h := quadrantHomeomorphHalfPlane.symm_apply_apply (⟨p.1, h₁⟩, ⟨p.2, h₂⟩)
-  rw [Prod.ext_iff, ← NNReal.coe_inj, ← NNReal.coe_inj] at h
-  simp only [coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
-    coe_quadrantHomeomorphHalfPlane_symm_apply_snd, quadrantHomeomorphHalfPlane_apply] at h
+  have h := sqrt_corner_eq h₁ h₂
+  rw [quadrantSq_apply, halfPlaneSqrt_apply]
   exact Prod.ext h.1 h.2
 
 /-! ### Products of half-spaces -/

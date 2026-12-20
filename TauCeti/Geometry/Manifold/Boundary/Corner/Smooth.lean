@@ -65,7 +65,8 @@ namespace TauCeti
 
 /-- Complex squaring is smooth. -/
 theorem contDiff_quadrantSq {n : WithTop ℕ∞} : ContDiff ℝ n quadrantSq := by
-  unfold quadrantSq
+  rw [show quadrantSq = fun p : ℝ × ℝ ↦ (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2) from
+    funext quadrantSq_apply]
   fun_prop
 
 /-- **The derivative of complex squaring vanishes at the origin.** -/
@@ -78,9 +79,12 @@ theorem hasFDerivAt_quadrantSq_zero : HasFDerivAt quadrantSq (0 : ℝ × ℝ →
     (hfst.const_mul (2 : ℝ)).mul hsnd
   have h₂ : HasFDerivAt (fun p : ℝ × ℝ ↦ p.1 ^ 2 - p.2 ^ 2) _ (0 : ℝ × ℝ) :=
     (hfst.pow 2).fun_sub (hsnd.pow 2)
+  rw [show quadrantSq = fun p : ℝ × ℝ ↦ (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2) from
+    funext quadrantSq_apply]
   exact (h₁.prodMk h₂).congr_fderiv (by ext <;> simp)
 
 /-- Complex squaring vanishes only at the origin. -/
+@[simp]
 theorem quadrantSq_eq_zero_iff {p : ℝ × ℝ} : quadrantSq p = 0 ↔ p = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, quadrantSq_apply]⟩
   rw [quadrantSq_apply, Prod.ext_iff] at h
@@ -103,8 +107,7 @@ private theorem contDiffWithinAt_halfPlaneSqrt_of_pos {n : WithTop ℕ∞} {q : 
   set r : ℝ × ℝ → ℝ := fun q ↦ √(q.1 ^ 2 + q.2 ^ 2)
   set A : ℝ × ℝ → ℝ := fun q ↦ √((r q + q.2) / 2)
   have hApos : ∀ q', 0 < r q' + q'.2 → 0 < A q' := fun q' h' ↦ Real.sqrt_pos.2 (by positivity)
-  -- `A` is the first coordinate of `halfPlaneSqrt`, by the definition of `halfPlaneSqrt`.
-  have hAeq : ∀ q', A q' = (halfPlaneSqrt q').1 := fun _ ↦ (rfl)
+  have hAeq : ∀ q', A q' = (halfPlaneSqrt q').1 := fun _ ↦ by rw [halfPlaneSqrt_apply]
   have hq₂ : q.1 ^ 2 + q.2 ^ 2 ≠ 0 := by
     intro h₀
     simp only [h₀, Real.sqrt_zero, zero_add] at h
@@ -139,6 +142,9 @@ theorem contDiffWithinAt_halfPlaneSqrt {n : WithTop ℕ∞} {q : ℝ × ℝ} (hq
     have hr : ContDiffAt ℝ n (fun q : ℝ × ℝ ↦ √(q.1 ^ 2 + q.2 ^ 2)) q :=
       ContDiffAt.sqrt (by fun_prop) (by nlinarith)
     refine ContDiffAt.contDiffWithinAt ?_
+    rw [show halfPlaneSqrt = fun q : ℝ × ℝ ↦
+      (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2)) from
+        funext halfPlaneSqrt_apply]
     exact (((hr.add contDiffAt_snd).div_const 2).sqrt (by linarith [neg_abs_le q.2])).prodMk
       (((hr.sub contDiffAt_snd).div_const 2).sqrt (by linarith [le_abs_self q.2]))
   have hr : 0 < √(q.1 ^ 2 + q.2 ^ 2) := by
