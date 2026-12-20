@@ -84,8 +84,7 @@ theorem preservesInjectiveObjects_corestrict_of_bijective [IsSemisimpleRing k]
     let : AddCommGroup D' := Module.addCommMonoidToAddCommGroup k
     have : Module.Projective k D' := Module.projective_of_isSemisimpleRing k D'
     have : Module.Flat k D' := Module.Flat.of_projective
-    have : Injective (cofree k D' (ModuleCat.of k (V ⊗[k] W))) :=
-      instInjectiveCofreeCarrierOfModuleCat.{u, w, max v y z} k D' (ModuleCat.of k (V ⊗[k] W))
+    have := injective_cofree.{u, w, max v y z} k D' (ModuleCat.of k (V ⊗[k] W))
     exact (corestrictRetractCofree.{u, v, w, y, z} h V).injective
 
 end TauCeti.ComoduleCat

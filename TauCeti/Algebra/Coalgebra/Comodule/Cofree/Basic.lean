@@ -486,7 +486,7 @@ noncomputable def corestrictCofreeHom :
   letI := Corestrict (M := V ⊗[R] C) f
   Hom.cofreeLift (C := D) (g.lTensor V)
 
-/-- The comparison is the cofree lift of `g ⊗ id` on the coefficient module. -/
+/-- The comparison is the cofree lift of `id ⊗ g : V ⊗ C → V ⊗ W` on the coefficient module. -/
 theorem corestrictCofreeHom_def :
     letI := Corestrict (M := V ⊗[R] C) f
     corestrictCofreeHom V f g = Hom.cofreeLift (C := D) (g.lTensor V) := (rfl)
