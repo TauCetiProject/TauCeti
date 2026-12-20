@@ -15,7 +15,6 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Fintype.Lattice
 
-import TauCeti.Data.Finset.Equiv
 /-!
 # The edge boundary and the isoperimetric constant of a finite simple graph
 
@@ -491,7 +490,9 @@ boundary pairs as `S`. -/
 theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}
     [DecidableRel H.Adj] (e : G ≃g H) (S : Finset V) :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
-  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := Finset.mem_image_equiv e.toEquiv
+  have hmem (x : W) : x ∈ S.image e ↔ e.symm x ∈ S := by
+    rw [show S.image e = S.image e.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
+      Finset.mem_preimage]; rfl
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
     simp_all [-Finset.mem_image, mem_edgeBoundary, ← e.symm.map_adj_iff]

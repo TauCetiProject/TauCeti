@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeBoundary
-import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Finset.Max
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
@@ -306,7 +305,9 @@ private theorem subset_of_inter_nonempty {κ a : ℕ}
 private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
     G.nbhd (A.image φ) = (G.nbhd A).image φ := by
   have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
-    Finset.mem_image_equiv φ.toEquiv
+    by
+    rw [show s.image φ = s.image φ.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
+      Finset.mem_preimage]; rfl
   ext y
   simp only [hmem, mem_nbhd]
   constructor
@@ -318,7 +319,9 @@ private theorem nbhd_image (φ : G ≃g G) (A : Finset V) :
 private theorem far_image (φ : G ≃g G) (A : Finset V) :
     G.far (A.image φ) = (G.far A).image φ := by
   have hmem (s : Finset V) (x : V) : x ∈ s.image φ ↔ φ.symm x ∈ s :=
-    Finset.mem_image_equiv φ.toEquiv
+    by
+    rw [show s.image φ = s.image φ.toEquiv from rfl, Equiv.image_eq_preimage_symm_of_finset,
+      Finset.mem_preimage]; rfl
   ext y
   simp only [mem_far_iff, nbhd_image, hmem]
 

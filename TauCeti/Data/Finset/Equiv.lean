@@ -12,8 +12,7 @@ import Mathlib.Data.Set.Finite.Basic
 /-!
 # Equivalences of finite subsets
 
-Relabelling indices transports complements, finset image membership (`Finset.mem_image_equiv`),
-and the range of a family restricted to a finset.
+Relabelling indices transports complements and the range of a family restricted to a finset.
 
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
@@ -37,13 +36,6 @@ on the original finset. -/
 theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
     f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
   rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
-
-/-- An element lies in the image of a finset under an equivalence iff its preimage lies in the
-finset. -/
-theorem mem_image_equiv {α β : Type*} [DecidableEq β] (e : α ≃ β) {s : Finset α} {b : β} :
-    b ∈ s.image e ↔ e.symm b ∈ s :=
-  ⟨fun hx ↦ by obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hx; simpa using ha,
-    fun hx ↦ Finset.mem_image.2 ⟨e.symm b, hx, by simp⟩⟩
 
 variable {α : Type*} [DecidableEq α]
 
