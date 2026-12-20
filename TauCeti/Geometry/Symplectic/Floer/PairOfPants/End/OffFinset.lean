@@ -32,11 +32,14 @@ such as the capped plane `ℂ ∖ {0}`, restrict to `S \ Z`.
   (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_isOpen`) applies.
 * **Limits off finitely many points.** For maps `uₙ` converging pointwise to `v` on `S \ Z`, the
   end orbit of `v` in the end chart `φ_q` is an orbit of the end Hamiltonian of the positive end
-  chart `φ'_q`, and far out along the end the `uₙ` converge to `v` at the points of `φ'_q`.
+  chart `φ'_q`, and far out along the end the `uₙ` converge to `v` at the points of `φ'_q`
+  (`TauCeti.Floer.eventually_tendsto_positiveEndChart`).
 
 ## Main results
 
 * `TauCeti.Floer.exists_isOpen_subset_sdiff_forall_lt`: the end region of `S \ Z`.
+* `TauCeti.Floer.eventually_tendsto_positiveEndChart`: a pointwise limit on `S \ Z` is a pointwise
+  limit at the points far out along each end.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_contDiff_comp`: structures `C^n` in the
   charts, read along a `C^n` curve, are `C^n` in the charts; the two lemmas below come from it.
 * `TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart`: structures
@@ -103,6 +106,19 @@ theorem exists_isOpen_subset_sdiff_forall_lt (q : Puncture) (Z : Finset (ℝ × 
     simp only [hζ'] at this
     linarith [le_max_right (max T 0) b]
   · simpa only [mem_preimage, mem_Ioi, hζ'] using hζ
+
+/-- **Pointwise limits off finitely many points, far out along an end.** If maps `wₙ` converge
+pointwise to `v` on `S` off a finite set `Z`, then far out along the end `q`, read in its positive
+end chart, they converge to `v` at every point. -/
+theorem eventually_tendsto_positiveEndChart {ι X : Type*} [TopologicalSpace X] {l : Filter ι}
+    {w : ι → ℝ × ℝ → X} {v : ℝ × ℝ → X} {Z : Finset (ℝ × ℝ)}
+    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ w n z) l (𝓝 (v z)))
+    (q : Puncture) :
+    ∀ᶠ s in atTop, ∀ t, Tendsto (fun n ↦ w n (positiveEndChart q (s, t))) l
+      (𝓝 (v (positiveEndChart q (s, t)))) := by
+  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
+  filter_upwards [eventually_gt_atTop a] with s hs t
+  exact hpt _ (hUZ (hU (s, t) hs))
 
 /-- **Structures read along a curve are as regular as the structures.** Let `J(z, x)` be
 structures on the tangent spaces of a manifold `M` which are `C^n` in the charts of `M` over a set

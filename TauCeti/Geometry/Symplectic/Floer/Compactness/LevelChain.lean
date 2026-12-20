@@ -17,7 +17,7 @@ Gromov–Floer compactness describes the limit of a sequence of Floer solutions 
 a configuration of pieces: on each domain, a Floer solution off finitely many bubbling points, and
 along each cylindrical end or neck, a chain of Floer cylinders breaking off at heights drifting
 apart. This file names the two kinds of pieces, in a manifold `M` whose points are measured through
-a map `e : M → F` into a normed space, such as a Whitney embedding.
+a map `e : M → F` into a uniform space, such as a Whitney embedding into a normed space.
 
 * **A limit on an open set** (`TauCeti.SmoothTwoForm.IsFloerLimitOn`). The maps `wₙ` converge on
   `U` to a `C¹` solution `v` of the Floer equation of the datum `K = K_s ds + K_t dt` and the
@@ -29,9 +29,9 @@ a map `e : M → F` into a normed space, such as a Whitney embedding.
   along the end, and the energy concentrates at every height.
 
 These are the forms in which the limits of the compactness theorems for pairs of pants, PSS planes
-and their families are stated. Both persist along every subsequence
-(`TauCeti.SmoothTwoForm.IsFloerLimitOn.comp_strictMono`,
-`TauCeti.SmoothTwoForm.IsLevelChain.comp_strictMono`), which is how the pieces found along
+and their families are stated. Both persist along every reindexing tending to infinity, in
+particular along every subsequence (`TauCeti.SmoothTwoForm.IsFloerLimitOn.comp_tendsto`,
+`TauCeti.SmoothTwoForm.IsLevelChain.comp_tendsto`), which is how the pieces found along
 successive subsequences are assembled into one limit configuration.
 -/
 
@@ -44,7 +44,7 @@ namespace TauCeti.SmoothTwoForm
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  [NormedAddCommGroup F]
+  [UniformSpace F]
 
 /-- **A limit of Floer solutions on an open set.** The maps `wₙ` converge on `U` to `v`, a `C¹`
 solution there of the Floer equation of the datum `K = K_s ds + K_t dt` and the structures
@@ -65,22 +65,23 @@ structure IsFloerLimitOn (ω : SmoothTwoForm I M) (Ks Kt : ℝ × ℝ → M → 
   /-- The energy density of the limit is integrable over `U`. -/
   integrableOn : IntegrableOn (ω.floerEnergyDensity Ks Kt v) U
 
-/-- A limit along a sequence is a limit along every subsequence. -/
-theorem IsFloerLimitOn.comp_strictMono {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
+/-- A limit along a sequence is a limit along every reindexing `ψ` tending to infinity, such as a
+subsequence. -/
+theorem IsFloerLimitOn.comp_tendsto {ω : SmoothTwoForm I M} {Ks Kt : ℝ × ℝ → M → ℝ}
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
     {w : ℕ → ℝ × ℝ → M} {U : Set (ℝ × ℝ)} {v : ℝ × ℝ → M} (h : IsFloerLimitOn ω Ks Kt J e w U v)
-    {ψ : ℕ → ℕ} (hψ : StrictMono ψ) : IsFloerLimitOn ω Ks Kt J e (w ∘ ψ) U v where
+    {ψ : ℕ → ℕ} (hψ : Tendsto ψ atTop atTop) : IsFloerLimitOn ω Ks Kt J e (w ∘ ψ) U v where
   contMDiffOn := h.contMDiffOn
-  tendstoLocallyUniformlyOn := h.tendstoLocallyUniformlyOn.comp_tendsto hψ.tendsto_atTop
-  tendsto y hy := (h.tendsto y hy).comp hψ.tendsto_atTop
+  tendstoLocallyUniformlyOn := h.tendstoLocallyUniformlyOn.comp_tendsto hψ
+  tendsto y hy := (h.tendsto y hy).comp hψ
   isComplexLinearMap := h.isComplexLinearMap
   integrableOn := h.integrableOn
 
 /-- **A chain of levels.** Let `wₙ` be maps of the cylinder `ℝ × ℝ`, such as the readings of an end
 of Floer solutions in a positive end chart. They converge to a chain of levels of the cylindrical
 datum `H(t) dt` and the structures `J_t` at the heights `σ i n`, `i < m`, joined at the loops
-`γ 0, …, γ m`, with the energy threshold `δ` on windows of length `ℓ`, the mass threshold `κ` of
-the bubbling points and the energy bound `E₀`, when:
+`γ 0, …, γ m`, with the energy threshold `δ` on windows of length `ℓ`, the energy bound `E₀`, and
+the parameter `κ` bounding the number of exceptional points by `#(Z i) * κ ≤ E₀`, when:
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape, `σ i n → ∞`;
 * every window `(σ i n, σ i n + ℓ) × [0, 1]` carries energy at least `δ` for the datum `H(t) dt`;
@@ -92,8 +93,7 @@ the bubbling points and the energy bound `E₀`, when:
   strip with energy at most `E₀`, and the loops `t ↦ v i (s, t)` converge to `γ i` as `s → -∞`
   and to `γ (i + 1)` as `s → ∞`, pointwise in `M` and uniformly after applying `e`.
 
-A level may be stationary, the energy concentrating at its height having gone into bubbles at the
-points of `Z i`. -/
+A level may be stationary: nothing here requires a level to be a nonconstant cylinder. -/
 structure IsLevelChain (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
     (Jt : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (e : M → F) (δ ℓ κ E₀ : ℝ)
     (w : ℕ → ℝ × ℝ → M) {m : ℕ} (σ : Fin m → ℕ → ℝ) (γ : Fin (m + 1) → ℝ → M) : Prop where
@@ -121,20 +121,20 @@ structure IsLevelChain (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
     TendstoUniformly (fun s t ↦ e (v i (s, t))) (e ∘ γ i.succ) atTop ∧
     ∀ t, Tendsto (fun s ↦ v i (s, t)) atTop (𝓝 (γ i.succ t))
 
-/-- A chain of levels along a sequence is a chain of levels along every subsequence, at the
-heights read along it. -/
-theorem IsLevelChain.comp_strictMono {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
+/-- A chain of levels along a sequence is a chain of levels along every reindexing `ψ` tending to
+infinity, such as a subsequence, at the heights read along it. -/
+theorem IsLevelChain.comp_tendsto {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
     {Jt : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F} {δ ℓ κ E₀ : ℝ}
     {w : ℕ → ℝ × ℝ → M} {m : ℕ} {σ : Fin m → ℕ → ℝ} {γ : Fin (m + 1) → ℝ → M}
-    (h : IsLevelChain ω H Jt e δ ℓ κ E₀ w σ γ) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
+    (h : IsLevelChain ω H Jt e δ ℓ κ E₀ w σ γ) {ψ : ℕ → ℕ} (hψ : Tendsto ψ atTop atTop) :
     IsLevelChain ω H Jt e δ ℓ κ E₀ (w ∘ ψ) (fun i ↦ σ i ∘ ψ) γ where
-  tendsto_sub i j hij := (h.tendsto_sub i j hij).comp hψ.tendsto_atTop
-  tendsto i := (h.tendsto i).comp hψ.tendsto_atTop
+  tendsto_sub i j hij := (h.tendsto_sub i j hij).comp hψ
+  tendsto i := (h.tendsto i).comp hψ
   le_lintegral i n := h.le_lintegral i (ψ n)
   exists_levels := by
     obtain ⟨Z, v, hv⟩ := h.exists_levels
     refine ⟨Z, v, fun i ↦ ?_⟩
     obtain ⟨hZ, hcard, hC1, hper, hloc, hrest⟩ := hv i
-    exact ⟨hZ, hcard, hC1, hper, hloc.comp_tendsto hψ.tendsto_atTop, hrest⟩
+    exact ⟨hZ, hcard, hC1, hper, hloc.comp_tendsto hψ, hrest⟩
 
 end TauCeti.SmoothTwoForm

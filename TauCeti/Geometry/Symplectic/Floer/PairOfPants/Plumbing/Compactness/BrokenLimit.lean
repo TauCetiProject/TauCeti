@@ -50,14 +50,10 @@ subsequence:
   from `y' p` to the orbit of the solutions there; and the chain along the neck runs from `y q` to
   `y' ∞`, with `y q = y' ∞` when it has no level.
 
-Each chain theorem says that its first orbit is the end orbit of every limit of the solutions along
-that end, along every further subsequence. The limits `v` and `v'` are such limits, since they are
-pointwise limits off finite sets, which the points far out along the ends avoid
-(`exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart`, and
-`exists_isOpen_subset_sdiff_forall_lt` for the output end of `v'`). The chains along the free ends
-persist along every further subsequence, so they are extracted first; the limits on the two pieces
-come next, and the chain along the neck last. The limits on the pieces persist along the
-subsequence that the neck selects (`TauCeti.SmoothTwoForm.IsFloerLimitOn.comp_strictMono`).
+The proof follows those of the long-neck limits of the comparison and capping families, in the
+same namespace:
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedComparison_longNeck` and
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_capping_longNeck`.
 
 The bubble trees at the bubbling points of the pieces and of the levels, and the energy carried by
 the necks between the pieces and the levels, are not treated here.
@@ -86,44 +82,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Ha Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
-
-omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
-/-- If maps `wₙ` converge pointwise to `v` on `S` off a finite set `Z`, then far out along the
-output end, at the points `φ_∞(s, 0)` for `s → -∞`, they converge to `v` after applying a
-continuous `e`. -/
-private theorem eventually_tendsto_endChart_inf_atBot (he : Continuous e)
-    {w : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
-    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ w n z) atTop (𝓝 (v z))) :
-    ∀ᶠ s in atBot, Tendsto (fun n ↦ e (w n (endChart inf (s, 0)))) atTop
-      (𝓝 (e (v (endChart inf (s, 0))))) := by
-  -- Far out along the output end, read in its positive end chart, the end lies in `S \ Z`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt inf Z 0
-  filter_upwards [eventually_lt_atBot (-a)] with s hs
-  have hmem := hUZ (hU (-s, 0) (show a < -s by linarith))
-  rw [positiveEndChart_inf, neg_neg, neg_zero] at hmem
-  exact (he.tendsto _).comp (hpt _ hmem)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The orbits of the end Hamiltonian `H'_r` of the positive end chart are nondegenerate on every
-end `r` if those of every `H r` and of the reversed output Hamiltonian `H'_∞` are: on an input end
-`H'_r = H r`. -/
-private theorem isNondegenerateFixedPt_positiveEndHamiltonian {H : Puncture → ℝ → M → ℝ}
-    (hnd : ∀ r, ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H r t)) 0 1) (y 0))
-    (hndinf : ∀ x ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) 0 1) (x 0))
-    (r : Puncture) : ∀ x ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H r t)) 1,
-      IsNondegenerateFixedPt I (timeDependentFlowOf
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H r t)) 0 1) (x 0) := by
-  by_cases hr : r = inf
-  · subst hr
-    exact hndinf
-  · rw [positiveEndHamiltonian_of_endSign_eq_one H (endSign_eq_one hr)]
-    exact hnd r
 
 variable [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hab : Hb q = Ha inf)
   (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
@@ -348,7 +306,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbati
       fun p ↦ hnda p
   refine ⟨δ, hδ, δn, hδn, ℓn, hℓn, κn, hκn, δb, ℓb, κb, hb, δa, ℓa, κa, ha,
     fun L u Jk E₀ hL4 hL hu hfl hJΩ hJΩ' hJneck hJfree hJin hE x x' hx hx' hux hux' ↦ ?_⟩
-  -- First the chains along the four free ends, which persist along every further subsequence.
+  -- Each chain theorem says that its first orbit is the end orbit of every limit of the solutions
+  -- along that end, along every further subsequence. The limits `v` and `v'` are such limits,
+  -- since they are pointwise limits off finite sets, which the points far out along the ends
+  -- avoid. So the chains along the free ends, which persist along every further subsequence, are
+  -- extracted first; the limits on the two pieces come next, and the chain along the neck last.
+  -- First the chains along the four free ends.
   obtain ⟨φ₁, hφ₁, hchb, hcha⟩ := hF (T₀ := 2) (L := L) (u := u) (J := Jk) (E₀ := E₀)
     (fun k ↦ by linarith [hL4 k]) (fun r k s t x hs ↦ congrFun (hJfree r k s t hs) x)
     (fun p k s t x hs ↦ congrFun (hJin p k s t hs) x) hu hfl E₀.coe_nonneg
@@ -369,9 +332,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbati
       (fun _ ↦ hJneck _) E₀.coe_nonneg (fun _ ↦ (hE _).trans_eq ENNReal.ofReal_coe_nnreal.symm)
   have hψ : StrictMono (σ ∘ φ₃) := hσ.comp hφ₃
   -- The limits on the two pieces persist along the final subsequence `φ₁ ∘ σ ∘ φ₃`.
-  have hlv := (⟨hv, hloc, hpt, hvfl, hvint⟩ : ω.IsFloerLimitOn _ _ J e _ _ v).comp_strictMono hφ₃
+  have hlv := (⟨hv, hloc, hpt, hvfl, hvint⟩ :
+    ω.IsFloerLimitOn _ _ J e _ _ v).comp_tendsto hφ₃.tendsto_atTop
   have hlv' := (⟨hv', hloc', hpt', hv'fl, hv'int⟩ :
-    ω.IsFloerLimitOn _ _ J' e _ _ v').comp_strictMono hφ₃
+    ω.IsFloerLimitOn _ _ J' e _ _ v').comp_tendsto hφ₃.tendsto_atTop
   refine ⟨φ₁ ∘ σ ∘ φ₃, hφ₁.comp hψ, Z, Z', v, v', y, y', hZ, hcard, hZ', hcard',
     fun z hz ε hε ↦ hφ₃.tendsto_atTop.eventually (hconc z hz ε hε),
     fun z hz ε hε ↦ hφ₃.tendsto_atTop.eventually (hconc' z hz ε hε), hlv, hlv', hvE,
@@ -406,11 +370,16 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbati
   · -- The neck: its chain runs from the end orbit `y q` of `v` to the end orbit `y' ∞` of `v'`.
     obtain ⟨-, -, hg, -, -⟩ := exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
       (ω := ω) (H := Hb) he.continuous q hlv.tendsto (hy q) (hyu q) (hyp q)
-    exact hmatch strictMono_id hg (eventually_tendsto_endChart_inf_atBot he.continuous
-      hlv'.tendsto) (hy q) (hab ▸ hy' inf)
+    -- Far out along the output end of `v'`, the solutions converge to `v'` at `φ_∞(s, 0)`.
+    have hinf := tendsto_neg_atBot_atTop.eventually
+      (eventually_tendsto_positiveEndChart hlv'.tendsto inf)
+    refine hmatch strictMono_id hg (hinf.mono fun s hs ↦ ?_) (hy q) (hab ▸ hy' inf)
       (by simpa only [positiveEndChart_mk, endSign_eq_one hq, one_mul, mul_zero, comp_def] using
         (he.continuous.tendsto _).comp (hyp q 0))
       (by simpa only [endSign_inf, neg_one_mul, neg_neg, comp_def] using
         (he.continuous.tendsto _).comp ((hyp' inf 0).comp tendsto_neg_atBot_atTop))
+    have hs0 := hs 0
+    rw [positiveEndChart_inf, neg_neg, neg_zero] at hs0
+    exact (he.continuous.tendsto _).comp hs0
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
