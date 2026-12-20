@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Algebra.Quotient
 The real linear map carrying the ordered basis `(1, τ)` to `(1, σ)` descends to a smooth
 diffeomorphism of the normalized tori. The determinant upstairs is `Im σ / Im τ`, so the
 diffeomorphism preserves the canonical orientations. The markings compose and preserve each of
-the two projected period loops pointwise.
+the two projected period loops pointwise, hence also their classes in first singular homology.
 
 ## Main declarations
 
@@ -24,6 +24,8 @@ the two projected period loops pointwise.
 * `UpperHalfPlane.isOrientationPreservingAt_periodMarking`: the marking preserves the
   canonical complex orientations.
 * `UpperHalfPlane.periodMarking_periodLoop`: the marking preserves the ordered period loops.
+* `UpperHalfPlane.singularHomologyMap_periodMarking_torusPeriodClass` gives the induced map on
+  the ordered period classes.
 
 ## References
 
@@ -38,7 +40,7 @@ public section
 
 noncomputable section
 
-open TauCeti
+open TauCeti TauCeti.HurewiczOne
 open scoped ContDiff Manifold TauCeti.ComplexManifold
 
 namespace UpperHalfPlane
@@ -50,17 +52,25 @@ private abbrev torusMk (τ : ℍ) : ℂ → τ.ComplexTorus :=
 def periodMarking (τ σ : ℍ) : τ.ComplexTorus ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ σ.ComplexTorus :=
   τ.periodPair.lattice.orbitRelQuotientDiffeomorph σ.periodPair.lattice
     ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) (map_lattice_periodChange τ σ)
-    (τ.periodChange σ).contDiff (τ.periodChange σ).symm.contDiff
+    (by
+      change ContDiff ℝ ∞ (fun z ↦ ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) z)
+      simpa only [LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
+        (τ.periodChange σ).contDiff)
+    (by
+      change ContDiff ℝ ∞ (fun z ↦ ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ).symm z)
+      simpa only [LinearEquiv.restrictScalars_symm_apply,
+        ContinuousLinearEquiv.coe_symm_toLinearEquiv]
+        using (τ.periodChange σ).symm.contDiff)
 
 /-- The marking commutes with the quotient projections and the corresponding period change. -/
 @[simp]
 theorem periodMarking_mk (τ σ : ℍ) (z : ℂ) :
     τ.periodMarking σ (Quotient.mk (AddAction.orbitRel τ.periodPair.lattice ℂ) z) =
       Quotient.mk (AddAction.orbitRel σ.periodPair.lattice ℂ) (τ.periodChange σ z) := by
-  -- Restriction to integer scalars keeps the smooth maps on the covering planes.
-  rw (config := { transparency := .default }) [periodMarking,
-    Submodule.coe_orbitRelQuotientDiffeomorph, Submodule.orbitRelQuotientCongr_mk,
-    LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv]
+  rw [periodMarking, Submodule.coe_orbitRelQuotientDiffeomorph]
+  simpa only [LinearEquiv.restrictScalars_apply, ContinuousLinearEquiv.coe_toLinearEquiv] using
+    τ.periodPair.lattice.orbitRelQuotientCongr_mk σ.periodPair.lattice
+      ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ) (map_lattice_periodChange τ σ) z
 
 /-- Changing periods from a torus to itself gives the identity. -/
 @[simp]
@@ -115,21 +125,28 @@ theorem isOrientationPreservingAt_periodMarking (τ σ : ℍ) (x : τ.ComplexTor
   exact hcomp.of_comp_right hτ
     ((τ.periodMarking σ).contMDiff.mdifferentiable (by simp) _)
 
-private theorem torusPeriodLoop_apply (τ : ℍ) (i : Fin 2) (t : unitInterval) :
-    τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientPeriodLoop 0 (τ.torusPeriod i) t =
-      torusMk τ ((t : ℝ) • (τ.torusPeriod i : ℂ)) := by
-  -- The submodule and its underlying additive subgroup act by the same translations.
-  rw [AddSubgroup.orbitRelQuotientPeriodLoop_apply, zero_add, Path.segment_apply,
-    AffineMap.lineMap_apply_module, smul_zero, zero_add]
-  rfl
-
 /-- The marking preserves each of the two standard period loops based at zero, pointwise. -/
 theorem periodMarking_periodLoop (τ σ : ℍ) (i : Fin 2) (t : unitInterval) :
     τ.periodMarking σ
         (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientPeriodLoop 0 (τ.torusPeriod i) t) =
       σ.periodPair.lattice.toAddSubgroup.orbitRelQuotientPeriodLoop 0 (σ.torusPeriod i) t := by
-  rw [torusPeriodLoop_apply, torusPeriodLoop_apply]
-  unfold torusMk
-  rw [periodMarking_mk, map_smul, periodChange_torusPeriod]
+  rw [AddSubgroup.orbitRelQuotientPeriodLoop_zero_apply,
+    AddSubgroup.orbitRelQuotientPeriodLoop_zero_apply]
+  -- The submodule and its underlying additive subgroup act by the same translations.
+  change τ.periodMarking σ (torusMk τ ((t : ℝ) • (τ.torusPeriod i : ℂ))) =
+    torusMk σ ((t : ℝ) • (σ.torusPeriod i : ℂ))
+  simp only [torusMk, periodMarking_mk, map_smul, periodChange_torusPeriod]
+
+/-- The marking sends each ordered period class to the corresponding class in the target
+torus. -/
+theorem singularHomologyMap_periodMarking_torusPeriodClass (τ σ : ℍ) (i : Fin 2) :
+    ContinuousMap.singularHomologyMap ℤ 1 (τ.periodMarking σ).toHomeomorph.toContinuousMap
+      (τ.torusPeriodClass i) = σ.torusPeriodClass i := by
+  rw [torusPeriodClass_eq_loopClass τ i 0, torusPeriodClass_eq_loopClass σ i 0,
+    ContinuousMap.singularHomologyMap_loopClass]
+  refine congrArg (H₁AddEquivHomology ℤ _) (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
+  rw [Path.map_coe, Function.comp_apply, Homeomorph.coe_toContinuousMap,
+    Diffeomorph.coe_toHomeomorph]
+  exact periodMarking_periodLoop τ σ i t
 
 end UpperHalfPlane
