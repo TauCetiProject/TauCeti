@@ -50,6 +50,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 * `sfinite_trim`: the trim of an s-finite measure to a sub-σ-algebra is s-finite.
 * `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
   if and only if it does for each finite summand `sfiniteSeq μ n`.
+* `Measure.generateFrom_measurableSet_lt_top`: the measurable sets of finite measure generate the
+  σ-algebra of a σ-finite measure; `Measure.isPiSystem_measurableSet_lt_top`: they form a π-system.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
   same intersections with all sets of finite measure are a.e. equal.
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
@@ -170,6 +172,20 @@ theorem MeasureTheory.Measure.ae_iff_forall_ae_sfiniteSeq {α : Type*} [Measurab
     (∀ᵐ x ∂μ, q x) ↔ ∀ n, ∀ᵐ x ∂sfiniteSeq μ n, q x := by
   conv_lhs => rw [← sum_sfiniteSeq μ]
   exact Measure.ae_sum_iff
+
+/-- The measurable sets of finite measure form a π-system. -/
+theorem MeasureTheory.Measure.isPiSystem_measurableSet_lt_top {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) : IsPiSystem {s | MeasurableSet s ∧ μ s < ∞} :=
+  fun _ hs _ ht _ ↦ ⟨hs.1.inter ht.1, (measure_mono inter_subset_left).trans_lt hs.2⟩
+
+/-- The measurable sets of finite measure generate the σ-algebra of a σ-finite measure. -/
+theorem MeasureTheory.Measure.generateFrom_measurableSet_lt_top {α : Type*}
+    [mα : MeasurableSpace α] (μ : Measure α) [SigmaFinite μ] :
+    MeasurableSpace.generateFrom {s | MeasurableSet s ∧ μ s < ∞} = mα := by
+  refine le_antisymm (MeasurableSpace.generateFrom_le fun s hs ↦ hs.1) fun s hs ↦ ?_
+  rw [← inter_univ s, ← iUnion_spanningSets μ, inter_iUnion]
+  exact .iUnion fun i ↦ .basic _ ⟨hs.inter (measurableSet_spanningSets μ i),
+    (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top μ i)⟩
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
 

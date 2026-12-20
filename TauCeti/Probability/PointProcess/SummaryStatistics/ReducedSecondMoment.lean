@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.PairSum
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The reduced second moment measure of a point process
@@ -143,7 +144,7 @@ private theorem lintegral_pairSum_indicator_iUnion (hN : Measurable N) (hρ : Me
       measure_iUnion hd hC]
   refine (lintegral_congr fun ω ↦ ?_).trans (lintegral_tsum fun i ↦
     (measurable_pairSum_offset hN hρ (measurable_one.indicator (hC i))).aemeasurable)
-  rw [← PointMeasure.pairSum_tsum]
+  rw [← (N ω).isIntegerValued.pairSum_tsum]
   congr 1
   funext x y
   rw [hsum, ENNReal.tsum_mul_right]
@@ -173,14 +174,14 @@ private theorem lintegral_reweightedPairMeasure (hN : Measurable N) (hρ : Measu
   · rw [lintegral_indicator_const hs, reweightedPairMeasure_apply hN hρ hs,
       ← lintegral_const_mul _ (measurable_pairSum_offset hN hρ (measurable_one.indicator hs))]
     refine lintegral_congr fun ω ↦ ?_
-    rw [← PointMeasure.pairSum_const_mul]
+    rw [← (N ω).isIntegerValued.pairSum_const_mul]
     congr 1
     funext x y
     by_cases h : (x, y - x) ∈ s <;> simp [h]
   · simp only [Pi.add_apply, add_mul]
     rw [lintegral_add_left hf, ihf, ihg,
       ← lintegral_add_left (measurable_pairSum_offset hN hρ hf)]
-    exact lintegral_congr fun ω ↦ (PointMeasure.pairSum_add _ _ _).symm
+    exact lintegral_congr fun ω ↦ ((N ω).isIntegerValued.pairSum_add _ _).symm
   · have hmono' (x y : G) : Monotone fun n ↦ f n (x, y - x) * pairWeight ρ x y :=
       fun _ _ hmn ↦ mul_le_mul_left (hmono hmn _) _
     rw [lintegral_iSup hf hmono]
@@ -188,7 +189,7 @@ private theorem lintegral_reweightedPairMeasure (hN : Measurable N) (hρ : Measu
     rw [← lintegral_iSup (fun n ↦ measurable_pairSum_offset hN hρ (hf n))
       fun _ _ hmn ω ↦ pairSum_mono _ fun x y ↦ hmono' x y hmn]
     refine lintegral_congr fun ω ↦ ?_
-    rw [← PointMeasure.pairSum_iSup _ fun _ _ hmn x y ↦ hmono' x y hmn]
+    rw [← (N ω).isIntegerValued.pairSum_iSup fun _ _ hmn x y ↦ hmono' x y hmn]
     simp_rw [ENNReal.iSup_mul]
 
 variable {μ 𝒦 : Measure G}
@@ -236,21 +237,10 @@ private theorem prod_eq_reweightedPairMeasure [SigmaFinite μ] [SigmaFinite 𝒦
       rw [← iUnion_spanningSets μ]
       exact measure_iUnion_null h))
   -- The sets of finite measure form a generating π-system containing the spanning sets.
-  have hgen (ν : Measure G) [SigmaFinite ν] :
-      MeasurableSpace.generateFrom {s | MeasurableSet s ∧ ν s < ∞} = ‹_› := by
-    refine le_antisymm (MeasurableSpace.generateFrom_le fun s hs ↦ hs.1) fun s hs ↦ ?_
-    rw [← inter_univ s, ← iUnion_spanningSets ν, inter_iUnion]
-    exact .iUnion fun i ↦ .basic _ ⟨hs.inter (measurableSet_spanningSets ν i),
-      (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top ν i)⟩
-  have hpi (ν : Measure G) :
-      IsPiSystem {s | MeasurableSet s ∧ ν s < ∞} := fun s hs t ht _ ↦
-    ⟨hs.1.inter ht.1, (measure_mono inter_subset_left).trans_lt hs.2⟩
-  have hspan (ν : Measure G) [SigmaFinite ν] :
-      ν.FiniteSpanningSetsIn {s | MeasurableSet s ∧ ν s < ∞} :=
-    ⟨spanningSets ν, fun i ↦ ⟨measurableSet_spanningSets ν i, measure_spanningSets_lt_top ν i⟩,
-      measure_spanningSets_lt_top ν, iUnion_spanningSets ν⟩
-  refine Measure.prod_eq_generateFrom (hgen μ) (hgen 𝒦) (hpi μ) (hpi 𝒦) (hspan μ) (hspan 𝒦)
-    fun A hA B hB ↦ ?_
+  refine Measure.prod_eq_generateFrom μ.generateFrom_measurableSet_lt_top
+    𝒦.generateFrom_measurableSet_lt_top μ.isPiSystem_measurableSet_lt_top
+    𝒦.isPiSystem_measurableSet_lt_top (μ.toFiniteSpanningSetsIn.mono' fun _ hs ↦ hs)
+    (𝒦.toFiniteSpanningSetsIn.mono' fun _ hs ↦ hs) fun A hA B hB ↦ ?_
   rcases eq_or_ne (μ A) 0 with hA0 | hA0
   · rw [hA0, zero_mul]
     exact reweightedPairMeasure_prod_of_eq_zero hN hρ h𝒦 (measurableSet_spanningSets μ n)
