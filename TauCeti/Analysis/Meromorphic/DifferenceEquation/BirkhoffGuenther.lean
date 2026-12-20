@@ -14,6 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
@@ -206,6 +208,7 @@ theorem blockDiffOp_apply [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
       X.map (rescale q) * (coordinate (0 : 𝕜) ^ (-n) • B.map (algebraMap 𝕜 K)) -
         (coordinate (0 : 𝕜) ^ (-m) • A.map (algebraMap 𝕜 K)) * X := by
   rw [blockDiffOp, LinearMap.weightedBlockDiff_apply]
+  -- The linear rescaling map and the underlying ring map agree entrywise by definition.
   rfl
 
 /-- Laurent expansion intertwines meromorphic and formal block differences. -/
@@ -271,7 +274,8 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
       Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.map_kronecker,
       Matrix.transpose_map, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp]
-  simp only [Matrix.sub_mul_map_inv, Matrix.smul_mul, Matrix.vec_sub, Matrix.vec_smul,
+  simp only [Matrix.mul_map_sub_mul_map_inv_cancel, Matrix.smul_mul, Matrix.vec_sub,
+    Matrix.vec_smul,
     ← hvec, hshift, Matrix.vec_map]
   funext i
   simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
@@ -474,10 +478,7 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  rw [show ∀ P Q : Matrix ι ι K,
-      (P - Q).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-        P.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
-          Q.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) from fun _ _ ↦ rfl]
+  rw [Matrix.toBlock_sub]
   rw [Matrix.toBlock_map_mul_sub_mul (rescale q) (map_zero _) m n hA hB hX,
     hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
@@ -990,7 +991,8 @@ theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
     (μ : m → ℤ) (C : Matrix m m K) (z : K) :
     scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
   rw [scaleRowsBySlopeEval, RingHom.scaleRowsByWeight_eq_diagonal_mul]
-  rfl
+  rw [← RingHom.mapMatrix_apply, RingHom.mapMatrix_id, RingHom.id_apply]
+  simp only [Function.comp_def]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
 theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}

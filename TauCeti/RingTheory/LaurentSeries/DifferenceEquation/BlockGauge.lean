@@ -9,11 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.RowScaling
 import TauCeti.Data.Int.Bounds
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import Mathlib.Basic.Finite.Prod
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
@@ -109,7 +107,7 @@ theorem isUnit_scaleRowsBySlope [Semiring R] [Fintype ι] [DecidableEq ι] (μ :
 
 /-- Conjugating `scaleRowsBySlope μ C` by a constant Levi element `D ∈ leviSubgroup μ R`
 conjugates `C` by `D`. -/
-theorem _root_.Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup
+theorem conj_scaleRowsBySlope_of_mem_leviSubgroup
     [CommRing R] [Fintype ι] [DecidableEq ι]
     {μ : ι → ℤ} (C : Matrix ι ι R) {D : GL ι R} (hD : D ∈ leviSubgroup μ R) :
     D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
@@ -150,14 +148,14 @@ end Model
 
 section BlockDiffOp
 
+attribute [local instance 1100] HahnSeries.instAlgebra
+
 variable {R α β : Type*} [CommRing R] [Fintype α] [Fintype β]
 
 /-- The formal linear block difference operator
 `Y ↦ Y(qX) (X^(-n) B) - (X^(-m) A) Y(X)` on `α × β` matrices over `R⸨X⸩`. -/
 def blockDiffOp (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix β β R) :
     Matrix α β R⸨X⸩ →ₗ[R] Matrix α β R⸨X⸩ :=
-  -- Match the coefficient action of rescale instead of going through power series.
-  letI : Algebra R R⸨X⸩ := HahnSeries.instAlgebra
   LinearMap.weightedBlockDiff (K := R) (L := R⸨X⸩) (rescale q).toLinearMap
     (fun d ↦ HahnSeries.single (-d) (1 : R)) m n A B
 
@@ -168,8 +166,7 @@ theorem blockDiffOp_apply (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix
     blockDiffOp q m n A B X =
       X.map (rescale q) * (HahnSeries.single (-n) (1 : R) • B.map HahnSeries.C) -
         (HahnSeries.single (-m) (1 : R) • A.map HahnSeries.C) * X := by
-  let : Algebra R R⸨X⸩ := HahnSeries.instAlgebra
-  rw [blockDiffOp, LinearMap.weightedBlockDiff_apply]
+  rw [blockDiffOp, LinearMap.weightedBlockDiff_apply, ← HahnSeries.C_eq_algebraMap]
   rfl
 
 /-- Multiplying the formal block difference operator by `X ^ n` removes the shift on the
@@ -243,7 +240,8 @@ theorem blockDiffOp_bijective [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
     rw [Function.comp_apply, Matrix.normalizeBlock_apply, hB'_eq,
       single_smul_blockDiffOp]
     unfold B' A'
-    exact Matrix.sub_mul_map_inv (HahnSeries.C (Γ := ℤ) (R := K)) B (X.map (rescale q)) _
+    exact Matrix.mul_map_sub_mul_map_inv_cancel
+      (HahnSeries.C (Γ := ℤ) (R := K)) B (X.map (rescale q)) _
   exact (L.bijective.of_comp_iff' _).mp
     (hcomp ▸ Matrix.rescale_map_sub_mul_mul_bijective A' B' q hA' hB')
 
@@ -571,7 +569,7 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     rw [Units.val_mul, Units.val_mul,
       Matrix.blockDiagonalPart_mul_mul_of_blockDiagonal C.val ((mem_leviSubgroup μ).mp hD)
         ((mem_leviSubgroup μ).mp (inv_mem hD)),
-      ← Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
+      ← conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut
       (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))

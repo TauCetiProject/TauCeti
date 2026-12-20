@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
@@ -622,5 +623,12 @@ theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k
     (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
     s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
   simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+
+variable {K L α β : Type*} [CommSemiring K] [Ring L] [Fintype β] [DecidableEq β]
+/-- Subtracting before removing the right block cancels that block in the first term. -/
+theorem mul_map_sub_mul_map_inv_cancel (f : K →+* L) (B : GeneralLinearGroup β K)
+    (X Y : Matrix α β L) :
+    (X * B.val.map f - Y) * B⁻¹.val.map f = X - Y * B⁻¹.val.map f := by
+  rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f B.mul_inv, Matrix.mul_one]
 
 end Matrix

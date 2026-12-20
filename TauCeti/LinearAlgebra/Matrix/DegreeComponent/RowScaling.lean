@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.Data.Matrix.Mul
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -50,6 +48,7 @@ theorem scaleRowsByWeight_eq_diagonal_mul [Fintype ι] [DecidableEq ι]
   ext i j
   simp [diagonal_mul]
 
+/-- Scaling an invertible matrix by unit row weights preserves invertibility. -/
 theorem isUnit_scaleRowsByWeight [Fintype ι] [DecidableEq ι] (f : R →+* S)
     (w : ℤ → S) (μ : ι → ℤ) (C : GL ι R) (hw : ∀ i, IsUnit (w (μ i))) :
     IsUnit (scaleRowsByWeight f w μ C.val) := by
@@ -57,12 +56,14 @@ theorem isUnit_scaleRowsByWeight [Fintype ι] [DecidableEq ι] (f : R →+* S)
   exact (TauCeti.isUnit_diagonal_iff.mpr (Pi.isUnit_iff.mpr hw)).mul
     (C.isUnit.map (RingHom.mapMatrix f))
 
+/-- On equal-degree entries the weighted model scales the mapped diagonal block by `w m`. -/
 theorem toSquareBlock_eq_smul_of_eq_scaleRowsByWeight (f : R →+* S) (w : ℤ → S)
     {μ : ι → ℤ} {C : Matrix ι ι R} {A : Matrix ι ι S} (m : ℤ)
     (h : ∀ i j, μ i = μ j → A i j = scaleRowsByWeight f w μ C i j) :
     A.toSquareBlock μ m = w m • (C.toSquareBlock μ m).map f := by
   ext i j
-  change A i j = w m * f (C i j)
+  simp only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, Matrix.smul_apply, Matrix.map_apply,
+    smul_eq_mul]
   rw [h _ _ (i.property.trans j.property.symm), scaleRowsByWeight_apply, i.property]
 
 theorem map_scaleRowsByWeight {T : Type*} [Semiring T] (f : R →+* S) (g : S →+* T)
@@ -123,6 +124,9 @@ end LinearMap
 
 namespace Matrix
 
+/-- If `D` vanishes where `μ j - ν i < n - m`, then the `(m, n)` block of
+`D.map ρ * A - B * D` uses only the corresponding block of `D` and the diagonal blocks
+of `A` at `n` and `B` at `m`. -/
 theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
     [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
     (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
@@ -131,65 +135,7 @@ theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] 
     (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
       (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
         B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
-  simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
-  simp only [← Matrix.toBlock_def]
-  rw [hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
+  rw [Matrix.toBlock_sub, hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
     hB.toBlock_mul_of_right_support m n hD]
-
-/-- Diagonal block projection commutes with multiplication on both sides by matrices
-supported on the diagonal blocks. -/
-theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι] [Semiring S]
-    [DecidableEq α] {μ : ι → α} {D E : Matrix ι ι S} (A : Matrix ι ι S)
-    (hD : ∀ i j, μ i ≠ μ j → D i j = 0) (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
-    (D * A * E).blockDiagonalPart μ = D * A.blockDiagonalPart μ * E := by
-  ext i j
-  simp only [blockDiagonalPart_apply, Matrix.mul_apply]
-  split_ifs with h
-  · apply Finset.sum_congr rfl
-    intro k _
-    by_cases hkj : μ k = μ j
-    · congr 1
-      apply Finset.sum_congr rfl
-      intro l _
-      by_cases hil : μ i = μ l
-      · rw [ite_eq_left (hil.symm.trans (h.trans hkj.symm))]
-      · rw [hD i l hil, zero_mul, zero_mul]
-    · rw [hE k j hkj, mul_zero, mul_zero]
-  · symm
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    by_cases hkj : μ k = μ j
-    · refine mul_eq_zero_of_left (Finset.sum_eq_zero fun l _ ↦ ?_) _
-      by_cases hil : μ i = μ l
-      · rw [ite_eq_right (fun hlk ↦ h (hil.trans (hlk.trans hkj))), mul_zero]
-      · rw [hD i l hil, zero_mul]
-    · rw [hE k j hkj, mul_zero]
-
-section Normalize
-
-variable {K L β : Type*} [CommRing K] [Field L] [Algebra K L] [Fintype β] [DecidableEq β]
-
-/-- Normalize a block by scaling and then removing its right factor. -/
-noncomputable def normalizeBlock (α : Type*) (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K) :
-    Matrix α β L ≃ₗ[K] Matrix α β L :=
-  ((LinearEquiv.smulOfNeZero L (Matrix α β L) z hz).restrictScalars K).trans
-    ((B⁻¹.map (algebraMap K L)).mulRightMatrixLinearEquiv α K)
-
-variable {α : Type*}
-
-@[simp] theorem normalizeBlock_apply (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K)
-    (X : Matrix α β L) :
-    normalizeBlock α z hz B X = z • X * B⁻¹.val.map (algebraMap K L) := by
-  simp only [normalizeBlock, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.smulOfNeZero_apply, GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
-    GeneralLinearGroup.val_map_apply]
-
-end Normalize
-
-variable {K L α β : Type*} [CommSemiring K] [Ring L] [Fintype β] [DecidableEq β]
-/-- Subtracting before removing the right block cancels that block in the first term. -/
-theorem sub_mul_map_inv (f : K →+* L) (B : GeneralLinearGroup β K) (X Y : Matrix α β L) :
-    (X * B.val.map f - Y) * B⁻¹.val.map f = X - Y * B⁻¹.val.map f := by
-  rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f B.mul_inv, Matrix.mul_one]
-
 
 end Matrix
