@@ -73,13 +73,12 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
   unipotence.
 * `TauCeti.unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`: the only character of a
   unipotent group is trivial.
+* `TauCeti.unipotentCommHopfAlgProperty.injective_of_forall_mem_fixedSubcomodule`: a morphism is
+  injective if it is injective on the fixed vectors.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), 6.45, p. 135, and Proposition 14.3, p. 280.
-
-* `TauCeti.unipotentCommHopfAlgProperty.injective_of_forall_mem_fixedSubcomodule`: a morphism is
-  injective if it is injective on the fixed vectors.
 -/
 
 public section
