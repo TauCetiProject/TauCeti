@@ -196,18 +196,6 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
 
-/-- Recover the unit comparison from a monoidally isomorphic functor. -/
-theorem ε_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
-    [NatTrans.IsMonoidal e.hom] : ε F = ε G ≫ e.inv.app (𝟙_ C) :=
-  (NatTrans.IsMonoidal.unit (τ := e.inv)).symm
-
-/-- Recover the tensor comparison from a monoidally isomorphic functor. -/
-theorem μ_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
-    [NatTrans.IsMonoidal e.hom] (X Y : C) :
-    μ F X Y = (e.hom.app X ⊗ₘ e.hom.app Y) ≫ μ G X Y ≫ e.inv.app (X ⊗ Y) := by
-  rw [← Category.assoc, ← NatTrans.IsMonoidal.tensor (τ := e.hom), Category.assoc,
-    Iso.hom_inv_id_app, Category.comp_id]
-
 /-- The comparison of two right adjoints is monoidal if both adjunctions are
 compatible with the same oplax monoidal structure on their left adjoint. -/
 theorem of_isMonoidal_ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}

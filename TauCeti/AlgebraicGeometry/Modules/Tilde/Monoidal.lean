@@ -177,8 +177,7 @@ braided global-sections functor. -/
 def tildeBraided : (tilde.functor R).Braided :=
   letI := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal
   letI := tildeMonoidal (R := R)
-  { toMonoidal := tildeMonoidal
-    braided := (tildeAdjunction (R := R)).leftAdjointBraided.braided }
+  (tildeAdjunction (R := R)).leftAdjointBraided
 
 attribute [instance] tildeBraided
 
@@ -186,8 +185,7 @@ attribute [instance] tildeBraided
 the braided strong monoidal associated-sheaf functor. -/
 instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraided :=
   letI := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
-  { toLaxMonoidal := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
-    braided := (tilde.adjunction (R := R)).rightAdjointLaxBraided.braided }
+  (tilde.adjunction (R := R)).rightAdjointLaxBraided
 
 /-- The canonical identification with sections of the associated sheaf is monoidal. -/
 instance isMonoidal_toTildeΓNatIso_hom :
