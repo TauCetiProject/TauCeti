@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Semisimple
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
+import Mathlib.Algebra.Group.Ext
 
 /-!
 # The first cohomology of a unipotent group detects injective representations
@@ -29,10 +30,12 @@ vector, and the cokernel is zero.
 The cofree description is special to unipotent groups. For the multiplicative group every
 representation is injective, but the trivial one is not of the form `Vᴳ ⊗ O(G)`.
 
+For the trivial representation, vanishing of `H¹(U, k)` forces every function on `U` to be constant.
+
 ## Main results
 
-* `TauCeti.unipotentCommHopfAlgProperty.injective_of_forall_mem_fixedSubcomodule`: a morphism is
-  injective if it is injective on the fixed vectors.
+* `algebraMap_bijective_of_isZero_cohomology_one`: if `H¹(U, k) = 0`, the structure map
+  `k → O(U)` is bijective.
 * `exists_iso_cofree_of_isZero_cohomology_one`: if `H¹(U, V) = 0`, then
   `V ≅ Vᵁ ⊗ O(U)`.
 * `TauCeti.unipotentCommHopfAlgProperty.injective_iff_isZero_cohomology_one`: `V` is injective if
@@ -64,16 +67,16 @@ variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
 variable (hH : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k H))
 include hH
 
-/-- Let `r` be a linear projection of a representation `M` of a unipotent group `U` onto its fixed
-vectors. The morphism `M → Mᵁ ⊗ O(U)` given by `r` is injective. -/
-theorem cofreeLift_injective {M : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
-    (r : M →ₗ[k] fixedSubcomodule k H M) (hr : ∀ m : fixedSubcomodule k H M, r m = m) :
-    Function.Injective (Hom.cofreeLift (C := H) r) := by
-  refine hH.injective_of_forall_mem_fixedSubcomodule _ fun m hm h ↦ ?_
-  have h' : cofreeFixedEquiv k H (fixedSubcomodule k H M) ⟨m, hm⟩ = 0 := Subtype.ext <|
-    (cofreeFixedEquiv_apply _).trans
-      (by rw [← hr ⟨m, hm⟩, ← Hom.cofreeLift_apply_of_mem_fixedSubcomodule r hm]; exact h)
-  exact congrArg Subtype.val ((LinearEquiv.map_eq_zero_iff _).mp h')
+/-- The cofree lift is injective if its defining map has zero kernel on fixed vectors. -/
+theorem cofreeLift_injective {M N : Type*} [AddCommGroup M] [Module k M] [Comodule k H M]
+    [AddCommGroup N] [Module k N] (g : M →ₗ[k] N)
+    (hg : ∀ m ∈ fixedSubcomodule k H M, g m = 0 → m = 0) :
+    Function.Injective (Hom.cofreeLift (C := H) g) := by
+  refine hH.injective_of_forall_mem_fixedSubcomodule _ fun m hm h ↦ hg m hm ?_
+  apply (LinearEquiv.map_eq_zero_iff (cofreeFixedEquiv k H N)).mp
+  apply Subtype.ext
+  rw [cofreeFixedEquiv_apply, ← Hom.cofreeLift_apply_of_mem_fixedSubcomodule g hm]
+  exact h
 
 variable {V : ComoduleCat.{u, v, max v w} k H}
 
@@ -83,7 +86,8 @@ theorem cofreeLift_bijective_of_isZero_cohomology_one
     (h : IsZero (cohomology.{u, v, max v w} k H V 1))
     (r : V →ₗ[k] fixedSubcomodule k H V) (hr : ∀ m : fixedSubcomodule k H V, r m = m) :
     Function.Bijective (Hom.cofreeLift (C := H) r) := by
-  have hi := hH.cofreeLift_injective r hr
+  have hi := hH.cofreeLift_injective r fun m hm hz ↦
+    congrArg Subtype.val ((hr ⟨m, hm⟩).symm.trans hz)
   refine ⟨hi, ?_⟩
   let φ : V ⟶ ComoduleCat.cofree k H (ModuleCat.of k (fixedSubcomodule k H V)) :=
     ComoduleCat.ofHom (R := k) (C := H) (Hom.cofreeLift (C := H) r)
@@ -163,17 +167,20 @@ private theorem scalar_eq_of_tmul_one {S : Submodule k k} {n m : S} {z : H}
   simp only [LinearMap.rTensor_tmul, Submodule.subtype_apply, TensorProduct.lid_tmul] at hz
   simpa [hm, Algebra.smul_def] using hz
 
+attribute [local instance] Comodule.trivial
+
 include hH in
 /-- For a unipotent group, vanishing of the first cohomology of the trivial representation
 implies that its coordinate algebra consists of constants. -/
 theorem algebraMap_bijective_of_isZero_cohomology_one
-    (h : letI := Comodule.trivial (R := k) (C := H) (M := k)
-      IsZero ((cohomologyFunctor.{u, u, u} k H 1).obj (ComoduleCat.of k H k))) :
+    (h : IsZero (cohomology.{u, u, u} k H (ComoduleCat.trivial k H) 1)) :
     Function.Bijective (algebraMap k H) := by
-  let : Comodule k H k := Comodule.trivial
-  let V := ComoduleCat.of k H k
-  rw [cohomologyFunctor_obj] at h
-  obtain ⟨e, he⟩ := exists_iso_cofree_of_isZero_cohomology_one.{u, u, u} hH (V := V) h
+  let V := ComoduleCat.trivial k H
+  refine (exists_iso_cofree_of_isZero_cohomology_one.{u, u, u} hH (V := V) ?_).elim ?_
+  · -- The bundled comodule and the field have the same addition, hence the same group structure.
+    convert h using 3
+    exact AddCommGroup.ext rfl
+  intro e he
   let m : fixedSubcomodule k H V := ⟨1, mem_fixedSubcomodule.mpr (by simp [V])⟩
   refine ⟨Bialgebra.algebraMap_injective H, fun z ↦ ?_⟩
   obtain ⟨x, hx⟩ := (ConcreteCategory.bijective_of_isIso e.hom).surjective (m ⊗ₜ[k] z)
