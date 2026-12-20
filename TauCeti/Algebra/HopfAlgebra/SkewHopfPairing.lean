@@ -127,6 +127,11 @@ instance : FunLike (SkewHopfPairing R A B) A (B →ₗ[R] R) where
     congr
     exact LinearMap.ext fun a ↦ congrFun h a
 
+@[simp]
+theorem coe_mk (f : A →ₗ[R] B →ₗ[R] R) (h₁ h₂ h₃ h₄) :
+    ⇑(⟨f, h₁, h₂, h₃, h₄⟩ : SkewHopfPairing R A B) = ⇑f :=
+  rfl
+
 variable (φ : SkewHopfPairing R A B)
 
 @[simp]
