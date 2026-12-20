@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.Grp.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
 
-import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
-
 /-!
 # Filtered colimits of modules with independent universe levels
 

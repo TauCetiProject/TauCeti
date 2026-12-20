@@ -26,9 +26,10 @@ colimits and the forgetful functor to rings.
 
 ## Main results
 
-* `AlgCat.forget₂ModuleCatCreatesColimitsOfShape`: the forgetful functor from algebras to modules
-  creates sifted colimits. Hence it preserves small sifted colimits.
-* `AlgCat.hasColimitsOfShape_of_isSifted`: algebras have the sifted colimits that modules have.
+* `TauCeti.AlgCat.forget₂ModuleCatCreatesColimitsOfShape`: the forgetful functor from algebras to
+  modules creates sifted colimits. Hence it preserves small sifted colimits.
+* `TauCeti.AlgCat.hasColimitsOfShape_of_isSifted`: algebras have the sifted colimits that modules
+  have.
 
 ## References
 
@@ -42,7 +43,7 @@ open CategoryTheory Limits
 
 universe v u
 
-namespace AlgCat
+namespace TauCeti.AlgCat
 
 variable {k : Type u} [CommRing k] {J : Type*} [Category* J] [IsSifted J] {F : J ⥤ AlgCat.{v} k}
   {c : Cocone (F ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k))}
@@ -77,7 +78,8 @@ private noncomputable def unit : c.pt := leg c (IsSifted.nonempty : Nonempty J).
 
 /-- The unit of each stage has the class `unit c`. -/
 private lemma leg_one (i : J) : leg c i 1 = unit c := by
-  obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i (IsSifted.nonempty : Nonempty J).some
+  obtain ⟨t, u, v, -⟩ :=
+    TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs i (IsSifted.nonempty : Nonempty J).some
   have hu : leg c t (F.map u 1) = leg c i 1 := c.w_apply u (1 : F.obj i)
   have hv : leg c t (F.map v 1) = unit c :=
     c.w_apply v (1 : F.obj (IsSifted.nonempty : Nonempty J).some)
@@ -99,7 +101,7 @@ private lemma mulMap_assoc (hc : IsColimit c) (a b d : c.pt) :
     hc.exists_ι_apply_eq_pair_of_isSifted hc a b
   obtain ⟨j, z, rfl⟩ : ∃ (j : J) (z : F.obj j), leg c j z = d :=
     hc.exists_ι_apply_eq_of_isSifted d
-  obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
+  obtain ⟨t, u, v, -⟩ := TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs i j
   have hx : leg c t (F.map u x) = leg c i x := c.w_apply u x
   have hy : leg c t (F.map u y) = leg c i y := c.w_apply u y
   have hz : leg c t (F.map v z) = leg c j z := c.w_apply v z
@@ -160,20 +162,14 @@ private lemma descLinear_mulMap (hc : IsColimit c) (s : Cocone F) (a b : c.pt) :
 
 /-- The lifted cocone is colimiting. -/
 private noncomputable def isColimitCoconeOfIsSifted (hc : IsColimit c) :
-    IsColimit (coconeOfIsSifted hc) where
-  desc s :=
-    letI := ringOfIsSifted hc
-    letI := algebraOfIsSifted hc
-    AlgCat.ofHom (AlgHom.ofLinearMap (descLinear hc s) (descLinear_unit hc s)
-      (descLinear_mulMap hc s))
-  fac s i := by
-    ext x
-    exact descLinear_leg hc s i x
-  uniq s m hm := by
-    ext a
-    obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
-      hc.exists_ι_apply_eq_of_isSifted a
-    exact congr($(hm i) x).trans (descLinear_leg hc s i x).symm
+    IsColimit (coconeOfIsSifted hc) :=
+  IsColimit.ofFaithful (forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) hc
+    (fun s ↦
+      letI := ringOfIsSifted hc
+      letI := algebraOfIsSifted hc
+      AlgCat.ofHom (AlgHom.ofLinearMap (descLinear hc s) (descLinear_unit hc s)
+        (descLinear_mulMap hc s)))
+    fun _ ↦ rfl
 
 /-- The forgetful functor from algebras to modules creates sifted colimits. -/
 @[no_expose] noncomputable instance forget₂ModuleCatCreatesColimitsOfShape :
@@ -188,4 +184,4 @@ instance hasColimitsOfShape_of_isSifted [HasColimitsOfShape J (ModuleCat.{v} k)]
   hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape
     (forget₂ (AlgCat.{v} k) (ModuleCat.{v} k))
 
-end AlgCat
+end TauCeti.AlgCat

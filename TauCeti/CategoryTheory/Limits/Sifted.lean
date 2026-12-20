@@ -15,12 +15,14 @@ Mathlib's `CategoryTheory.IsFilteredOrEmpty.cocone_objs`.
 
 ## Main results
 
-* `CategoryTheory.IsSiftedOrEmpty.cocone_objs`: two objects have maps to a common object.
+* `TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs`: two objects have maps to a common object.
 -/
 
 public section
 
-namespace CategoryTheory
+open CategoryTheory
+
+namespace TauCeti.CategoryTheory
 
 /-- Two objects of a sifted category have maps to a common object. -/
 theorem IsSiftedOrEmpty.cocone_objs {C : Type*} [Category* C] [IsSiftedOrEmpty C] (X Y : C) :
@@ -28,4 +30,4 @@ theorem IsSiftedOrEmpty.cocone_objs {C : Type*} [Category* C] [IsSiftedOrEmpty C
   obtain ⟨Z⟩ : Nonempty (StructuredArrow (X, Y) (Functor.diag C)) := inferInstance
   exact ⟨Z.right, Z.hom.1, Z.hom.2, trivial⟩
 
-end CategoryTheory
+end TauCeti.CategoryTheory

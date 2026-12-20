@@ -33,13 +33,14 @@ algebras uses that the forgetful functor to algebras is fully faithful.
 
 ## Main results
 
-* `CommAlgCat.forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs`: if each two objects of `J` have
-  maps to a common object, then the forgetful functor from commutative algebras to algebras creates
-  colimits of shape `J`. The instance `CommAlgCat.forget₂AlgCatCreatesColimitsOfShape` is the case
-  of a category that is sifted or empty.
-* `CommAlgCat.preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat`: for a sifted category
-  `J` such that modules have colimits of shape `J`, the forgetful functor from commutative algebras
-  to modules preserves colimits of shape `J`.
+* `TauCeti.CommAlgCat.forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs`: if each two objects of `J`
+  have maps to a common object, then the forgetful functor from commutative algebras to algebras
+  creates colimits of shape `J`. The instance
+  `TauCeti.CommAlgCat.forget₂AlgCatCreatesColimitsOfShape` is the case of a category that is sifted
+  or empty.
+* `TauCeti.CommAlgCat.preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat`: for a sifted
+  category `J` such that modules have colimits of shape `J`, the forgetful functor from commutative
+  algebras to modules preserves colimits of shape `J`.
 
 ## References
 
@@ -53,7 +54,7 @@ open CategoryTheory Limits
 
 universe v u
 
-namespace CommAlgCat
+namespace TauCeti.CommAlgCat
 
 variable {k : Type u} [CommRing k] {J : Type*} [Category* J]
 
@@ -65,26 +66,20 @@ variable {F : J ⥤ CommAlgCat.{v} k} {c : Cocone (F ⋙ forget₂ (CommAlgCat.{
 objects of the index category have maps to a common object. -/
 private lemma mul_comm_of_isColimit (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True)
     (hc : IsColimit c) (a b : c.pt) : a * b = b * a := by
-  have gen (S : Subalgebra k c.pt) (hS : ∀ (i : J) (x : F.obj i), (c.ι.app i).hom x ∈ S)
-      (b : c.pt) : b ∈ S := by
-    have h : ⨆ i, (AlgCat.Hom.hom (B := c.pt) (c.ι.app i)).range ≤ S := iSup_le fun i ↦ by
-      rintro _ ⟨x, rfl⟩
-      exact hS i x
-    exact h (hc.iSup_algHom_range_eq_top.ge Algebra.mem_top)
-  -- The image of one stage commutes with the image of each other stage, so with everything.
-  have h (i : J) (x : F.obj i) (b : c.pt) : b ∈ Subalgebra.centralizer k {(c.ι.app i).hom x} := by
-    refine gen _ (fun j y ↦ ?_) b
+  let S (i : J) : Subalgebra k c.pt := (AlgCat.Hom.hom (B := c.pt) (c.ι.app i)).range
+  have htop : Algebra.adjoin k (⋃ i, (S i : Set c.pt)) = ⊤ := by
+    simpa only [Algebra.adjoin_iUnion, Algebra.adjoin_eq] using hc.iSup_algHom_range_eq_top
+  -- Elements of two images commute, because they come from one common stage.
+  have : IsMulCommutative (Algebra.adjoin k (⋃ i, (S i : Set c.pt))) := by
+    refine Algebra.isMulCommutative_adjoin k fun a ha b hb _ ↦ ?_
+    obtain ⟨i, x, rfl⟩ := Set.mem_iUnion.1 ha
+    obtain ⟨j, y, rfl⟩ := Set.mem_iUnion.1 hb
     obtain ⟨t, u, v, -⟩ := hJ i j
     have hx : (c.ι.app t).hom (F.map u x) = (c.ι.app i).hom x := congr($(c.w u) x)
     have hy : (c.ι.app t).hom (F.map v y) = (c.ι.app j).hom y := congr($(c.w v) y)
-    refine (Subalgebra.mem_centralizer_iff k).mpr fun g hg ↦ ?_
-    rw [Set.mem_singleton_iff.mp hg, ← hx, ← hy]
-    -- The ring of the stage `t` is the one of the commutative algebra `F t`.
-    exact ((map_mul (c.ι.app t).hom _ _).symm.trans (congrArg _
-      (mul_comm (G := F.obj t) _ _))).trans (map_mul (c.ι.app t).hom _ _)
-  have ha := gen (Subalgebra.centralizer k {b}) (fun i x ↦ by
-    simpa [Subalgebra.mem_centralizer_iff, eq_comm] using h i x b) a
-  simpa [Subalgebra.mem_centralizer_iff, eq_comm] using ha
+    have h : Commute (M := F.obj t) (F.map u x) (F.map v y) := Commute.all _ _
+    exact hx ▸ hy ▸ h.map (c.ι.app t).hom
+  exact setLike_mul_comm (htop ▸ Algebra.mem_top) (htop ▸ Algebra.mem_top)
 
 /-- (Implementation): the commutative ring structure on the colimit in the category of algebras. -/
 private abbrev colimitCommRing (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True)
@@ -110,7 +105,8 @@ noncomputable def forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs
 to `k`-algebras creates colimits of shape `J`. -/
 noncomputable instance forget₂AlgCatCreatesColimitsOfShape [IsSiftedOrEmpty J] :
     CreatesColimitsOfShape J (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)) :=
-  forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs IsSiftedOrEmpty.cocone_objs
+  forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs
+    TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs
 
 /-- **Sifted colimits of commutative algebras are computed on underlying modules.** For a sifted
 category `J` such that modules have colimits of shape `J`, the forgetful functor from commutative
@@ -121,4 +117,4 @@ theorem preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat [IsSift
       (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k) ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) :=
   inferInstance
 
-end CommAlgCat
+end TauCeti.CommAlgCat
