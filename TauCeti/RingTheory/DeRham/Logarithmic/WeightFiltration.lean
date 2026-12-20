@@ -763,14 +763,6 @@ theorem logFormsBasis_mem_weightFiltration [LinearOrder ι]
   let α : Forms A R (I.val \ s).card :=
     ((Set.powersetCard.permOfDisjoint hdisj).sign : ℤ) • b.exteriorPower _ K
   refine Submodule.subset_span ⟨(I.val \ s).card, (I.val ∩ s).card, hsum, hcard, α, v, hv, ?_⟩
-  apply (IsLocalization.Away.algebraMap_isUnit (S := T) (∏ i ∈ s, x i)).smul_left_cancel.mp
-  rw [IsScalarTower.algebraMap_smul (R := R) (A := T),
-    IsScalarTower.algebraMap_smul (R := R) (A := T),
-    ← Submodule.coe_smul_of_tower (∏ i ∈ s, x i)
-      (((logFormsBasis T b x s hs hreg hx n) I : Forms A T n)),
-    congrArg Subtype.val (prod_smul_coe_logFormsBasis b x s hs hreg hx I),
-    ← Submodule.coe_smul_of_tower (∏ i ∈ s, x i) (logWedgeDlog A R T x s α v hv),
-    congrArg Subtype.val (prod_smul_logWedgeDlog α v hv)]
   have himg : Finset.univ.image v = J.val := by
     simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply]
     exact Finset.image_orderEmbOfFin_univ J.val J.prop
@@ -782,9 +774,20 @@ theorem logFormsBasis_mem_weightFiltration [LinearOrder ι]
     rw [hs]
     simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply, RelEmbedding.coe_toEmbedding,
       Function.comp_apply]
-  rw [himg, hsdiff, pullback_toAlgHom_smul, pullback_toAlgHom_smul,
-    Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower, coe_pullback, coe_pullback,
-    hJ, exteriorPower.coe_wedge_signed_basis_of_disjoint b I K J hdisj hunion]
+  let ω := logWedgeDlog A R T x s α v hv
+  let ω' : Forms A T n :=
+    ⟨ω.val, Eq.mp (congrArg (fun k ↦ ω.val ∈ ⋀[T]^k Ω[T⁄A]) hsum) ω.property⟩
+  have heq : (logFormsBasis T b x s hs hreg hx n I : Forms A T n) = ω' := by
+    apply (IsLocalization.Away.algebraMap_isUnit (S := T) (∏ i ∈ s, x i)).smul_left_cancel.mp
+    simp only [IsScalarTower.algebraMap_smul (R := R) (A := T)]
+    apply Subtype.ext
+    have hω : ((∏ i ∈ s, x i) • ω' : Forms A T n).val = ((∏ i ∈ s, x i) • ω).val := by
+      simp only [Submodule.coe_smul_of_tower, ω']
+    rw [hω]
+    simp only [ω, prod_smul_coe_logFormsBasis, prod_smul_logWedgeDlog, himg, hsdiff,
+      pullback_toAlgHom_smul, Submodule.coe_smul_of_tower, coe_pullback, hJ, α,
+      exteriorPower.coe_wedge_signed_basis_of_disjoint b I K J hdisj hunion]
+  exact congrArg Subtype.val heq
 
 /-- In normal crossings coordinates, `W_m Ωⁿ(log D) = Ωⁿ(log D)` whenever `n ≤ m`. -/
 theorem weightFiltration_eq_logForms_of_le
@@ -827,18 +830,8 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
   have hi₀_mem : i₀ ∈ I.val := (Finset.mem_inter.mp hi₀I).1
   let c := (logFormsBasis T b x s hs hreg hx (k + l)).repr
     ⟨logWedgeDlog A R T x s α v hv, logWedgeDlog_mem_logForms α v hv⟩
-  have hlhs : (∏ i ∈ s, x i) • logWedgeDlog A R T x s α v hv =
-      pullback (IsScalarTower.toAlgHom A R T) (k + l)
-        (c.sum fun J r ↦ r • ((∏ i ∈ s \ J.val, x i) • b.exteriorPower (k + l) J)) := by
-    have hrep := congrArg (fun z : logForms A R T (∏ i ∈ s, x i) (k + l) ↦
-      (∏ i ∈ s, x i) • z.val)
-      (((logFormsBasis T b x s hs hreg hx (k + l)).linearCombination_repr
-        ⟨logWedgeDlog A R T x s α v hv, logWedgeDlog_mem_logForms α v hv⟩).symm)
-    simp only [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
-      Submodule.coe_smul_of_tower, Finset.smul_sum, map_sum,
-      pullback_toAlgHom_smul] at hrep ⊢
-    refine hrep.trans (Finset.sum_congr rfl fun J _ ↦ ?_)
-    rw [smul_comm, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
+  have hlhs := prod_smul_coe_logForms_eq_pullback_repr_sum b x s hs hreg hx
+    ⟨logWedgeDlog A R T x s α v hv, logWedgeDlog_mem_logForms α v hv⟩
   have hpull_eq := hlhs.symm.trans (prod_smul_logWedgeDlog α v hv)
   simp_rw [← pullbackTowerLinear_apply] at hpull_eq
   have hR := congrArg (fun z ↦ (b.exteriorPower (k + l)).repr z I)

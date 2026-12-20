@@ -587,6 +587,24 @@ theorem prod_smul_coe_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
   simp only [logFormsBasis, Module.Basis.coe_mk]
   exact prod_smul_logBasisVec b x s I
 
+/-- Clearing the poles of a logarithmic form pulls back its basis expansion with each
+exterior basis vector multiplied by the factors outside its index set. -/
+theorem prod_smul_coe_logForms_eq_pullback_repr_sum (hs : ∀ i, D A R (x i) = b i)
+    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
+    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
+    {n : ℕ} (η : logForms A R T (∏ i ∈ s, x i) n) :
+    (∏ i ∈ s, x i) • (η : Forms A T n) =
+      pullback (IsScalarTower.toAlgHom A R T) n
+        (((logFormsBasis T b x s hs hreg hx n).repr η).sum fun I r ↦
+          r • ((∏ i ∈ s \ I.val, x i) • b.exteriorPower n I)) := by
+  have hrep := congrArg (fun z : logForms A R T (∏ i ∈ s, x i) n ↦
+      (∏ i ∈ s, x i) • z.val)
+    (((logFormsBasis T b x s hs hreg hx n).linearCombination_repr η).symm)
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum,
+    Submodule.coe_smul_of_tower, Finset.smul_sum, map_sum, pullback_toAlgHom_smul] at hrep ⊢
+  refine hrep.trans (Finset.sum_congr rfl fun I _ ↦ ?_)
+  rw [smul_comm, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
+
 /-- Each basis vector of logarithmic forms is closed under the de Rham differential. -/
 @[simp]
 theorem logD_logFormsBasis (hs : ∀ i, D A R (x i) = b i)
