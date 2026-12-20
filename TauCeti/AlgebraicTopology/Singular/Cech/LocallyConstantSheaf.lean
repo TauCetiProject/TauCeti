@@ -28,11 +28,22 @@ in the locally constant sheaf `R_X` is the singular cohomology `Hⁿ(X; R)`
 which classes constructed in Čech cohomology, such as the transition class of a circle bundle in
 `H²(U; ℤ_X)`, become singular cohomology classes.
 
+The comparison is natural. Along a refinement `φ` of `U` by a cover `V` with the same property,
+the refinement map of Čech cohomology corresponds to the identity of `Hⁿ(X; R)`
+(`homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`),
+so a class compared through `U` and through a common refinement gives the same singular class.
+For a continuous `f : X ⟶ Y`, a cover `U` of `Y` and a refinement of `f⁻¹(U)` by a cover of `X`,
+pulling back and refining corresponds to the pullback `f^*` of singular cohomology
+(`homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`).
+
 ## Main definitions and results
 
 * `TauCeti.TopCat.cechHomologyLocallyConstantIsoSingularCohomology`: for an open cover with
   contractible nonempty finite intersections, the Čech cohomology with coefficients in `R_X` is the
   singular cohomology with coefficients in `R`.
+* `homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`,
+  `homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`:
+  naturality under refinement and pullback.
 
 ## References
 
@@ -105,5 +116,122 @@ theorem cechHomologyLocallyConstantIsoSingularCohomology_def (hX : ⋃ i, (U i :
           (singularCohomologyIsoOpenCoverNerveCohomology U (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ R)
             hX hU n).symm :=
   (rfl)
+
+section Naturality
+
+variable {κ : Type}
+
+/-- A map of Čech complexes of the locally constant sheaves that corresponds, under
+`TauCeti.TopCat.cechComplexLocallyConstantIsoNerveCochains`, to the map of nerve cochains induced
+by the map of nerves along `f : X ⟶ Y` and `r`, induces on cohomology the pullback `f^*` of
+singular cohomology. -/
+private theorem homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom_of_comp
+    {Y : _root_.TopCat.{0}} {U : ι → Opens Y} {W : κ → Opens X} (f : X ⟶ Y) (r : κ → ι)
+    (hf : ∀ k, Set.MapsTo f (W k) (U (r k)))
+    (g : (cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj ⟶
+      (cechComplexFunctor W).obj (X.locallyConstantAddCommGrpSheaf R).obj)
+    (hY : ⋃ i, (U i : Set Y) = Set.univ)
+    (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection U a))
+    (hX : ⋃ k, (W k : Set X) = Set.univ)
+    (hW : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection W a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection W a))
+    (hg : g ≫ (cechComplexLocallyConstantIsoNerveCochains R
+        (isPreconnected_piObj_of_contractibleSpace hW)).hom =
+      (cechComplexLocallyConstantIsoNerveCochains R
+          (isPreconnected_piObj_of_contractibleSpace hU)).hom ≫
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
+          ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+            (SSet.chainComplexMap (openCoverNerveMap W U f r hf) (ModuleCat.of ℤ ℤ)).op))
+    (n : ℕ) :
+    HomologicalComplex.homologyMap g n ≫
+        (cechHomologyLocallyConstantIsoSingularCohomology R hX hW n).hom =
+      (cechHomologyLocallyConstantIsoSingularCohomology R hY hU n).hom ≫
+        (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
+          (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ)
+            (M := ModuleCat.of ℤ R) f n) := by
+  have : Projective (ModuleCat.of ℤ ℤ) :=
+    ModuleCat.projective_of_free (Module.Basis.singleton Unit ℤ)
+  -- The comparison is the composite of three isomorphisms: the cohomology of the comparison of
+  -- complexes `hg`, the comparison with `forget₂`, and the inverse of the nerve theorem. Each of
+  -- them is natural: by `hg`, by `ShortComplex.mapHomologyIso_hom_naturality`, and by the
+  -- naturality of the nerve theorem, which is `hN` read for the inverses.
+  have hN := singularCohomologyIsoOpenCoverNerveCohomology_hom_naturality W
+    (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ R) U f r hf hX hW hY hU n
+  have hN' := (Iso.eq_comp_inv _).2 ((Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) hN).trans (Iso.inv_hom_id_assoc _ _)))
+  rw [cechHomologyLocallyConstantIsoSingularCohomology_def,
+    cechHomologyLocallyConstantIsoSingularCohomology_def]
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom,
+    HomologicalComplex.homologyMapIso_hom, ← HomologicalComplex.homologyMap_comp_assoc, hg]
+  -- The middle object is the image of the nerve cochains under `forget₂` only up to unfolding.
+  erw [HomologicalComplex.homologyMap_comp]
+  simp only [Category.assoc]
+  refine congrArg (_ ≫ ·) ?_
+  have hM := ShortComplex.mapHomologyIso_hom_naturality
+    ((HomologicalComplex.shortComplexFunctor _ _ n).map
+      ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+        (SSet.chainComplexMap (openCoverNerveMap W U f r hf) (ModuleCat.of ℤ ℤ)).op))
+    (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0})
+  refine ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hM)).trans ?_
+  -- `ShortComplex.homologyMap` of the induced map of short complexes is the homology map of the
+  -- cochain map in degree `n` by definition.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    (((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map_comp _ _).symm.trans
+      ((congrArg (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map hN'.symm).trans
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map_comp _ _))))
+
+/-- **The comparison with singular cohomology is independent of the cover.** Let `φ` refine an
+open cover `U` of `X` by an open cover `V`, both with contractible nonempty finite intersections.
+Then the comparison through `V` of the refined Čech class is the comparison through `U` of the
+original class: the refinement map `Hⁿ(U; R_X) ⟶ Hⁿ(V; R_X)` corresponds to the identity of
+`Hⁿ(X; R)`. -/
+@[reassoc]
+theorem homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+    {V : κ → Opens X} (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
+    (hX : ⋃ i, (U i : Set X) = Set.univ)
+    (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection U a))
+    (hXV : ⋃ k, (V k : Set X) = Set.univ)
+    (hV : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection V a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection V a)) (n : ℕ) :
+    HomologicalComplex.homologyMap (cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ) n ≫
+        (cechHomologyLocallyConstantIsoSingularCohomology R hXV hV n).hom =
+      (cechHomologyLocallyConstantIsoSingularCohomology R hX hU n).hom := by
+  refine (homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom_of_comp R (𝟙 X)
+    φ.f (fun k _ hx ↦ leOfHom (φ.φ k) hx) _ hX hU hXV hV
+    (cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom R φ _ _) n).trans ?_
+  rw [_root_.TopCat.singularCohomologyMap_id, CategoryTheory.Functor.map_id, Category.comp_id]
+
+/-- **The comparison with singular cohomology is natural under pullback.** Let `f : X ⟶ Y` be
+continuous, `U` an open cover of `Y` and `φ` a refinement of the inverse-image cover `f⁻¹(U)` by an
+open cover `W` of `X`, with `U` and `W` having contractible nonempty finite intersections. Then
+pulling Čech classes back along `f` and refining along `φ` corresponds to the pullback
+`f^* : Hⁿ(Y; R) ⟶ Hⁿ(X; R)` of singular cohomology. -/
+@[reassoc]
+theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+    {Y : _root_.TopCat.{0}} (f : X ⟶ Y) {U : ι → Opens Y} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
+    (hY : ⋃ i, (U i : Set Y) = Set.univ)
+    (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection U a))
+    (hX : ⋃ k, (W k : Set X) = Set.univ)
+    (hW : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection W a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection W a)) (n : ℕ) :
+    HomologicalComplex.homologyMap
+        (TopCat.Hom.cechComplexPullback f U (f.locallyConstantAddCommGrpComap R) ≫
+          cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ) n ≫
+        (cechHomologyLocallyConstantIsoSingularCohomology R hX hW n).hom =
+      (cechHomologyLocallyConstantIsoSingularCohomology R hY hU n).hom ≫
+        (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
+          (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ)
+            (M := ModuleCat.of ℤ R) f n) :=
+  homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom_of_comp R f φ.f
+    (fun k _ hx ↦ leOfHom (φ.φ k) hx) _ hY hU hX hW
+    ((Category.assoc _ _ _).trans
+      (cechComplexPullback_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
+        R f φ _ _)) n
+
+end Naturality
 
 end TauCeti.TopCat
