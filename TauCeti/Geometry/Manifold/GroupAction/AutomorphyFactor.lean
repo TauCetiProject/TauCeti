@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Algebra.Group.AutomorphyFactor.Operator
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Kronecker
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -77,15 +77,13 @@ theorem contMDiff_dual [CompleteSpace 𝕜] {r : ℕ}
     fun _ ↦ by simp only [Function.comp_apply, ContinuousLinearMap.piTransposeL_apply, dual_val]
 
 /-- Taking determinants preserves componentwise `C^n` regularity. -/
-theorem contMDiff_det {r : ℕ}
+theorem contMDiff_det [CompleteSpace 𝕜] {r : ℕ}
     (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
     (hJ : ∀ g, ContMDiff IE 𝓘(𝕜, (Fin r → 𝕜) →L[𝕜] Fin r → 𝕜) n fun y ↦ (J g y).val) :
     ∀ g, ContMDiff IE 𝓘(𝕜, (Fin 1 → 𝕜) →L[𝕜] Fin 1 → 𝕜) n fun y ↦ (J.det g y).val :=
   fun g ↦ by
     simp only [det_val]
-    have hd := ContinuousLinearMap.contDiff_linearMap_det_fin (𝕜 := 𝕜) (r := r) (n := n)
-    exact (hd.contMDiff.comp (hJ g)).smul
-      (contMDiff_const (c := ContinuousLinearMap.id 𝕜 (Fin 1 → 𝕜)))
+    exact (ContinuousLinearMap.contDiff_det.contMDiff.comp (hJ g)).smul contMDiff_const
 
 
 end Monoid

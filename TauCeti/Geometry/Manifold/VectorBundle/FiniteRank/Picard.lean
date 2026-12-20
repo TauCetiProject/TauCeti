@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Skeleton
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Monoidal
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Dual
+public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.ExteriorPower
 public import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import Mathlib.CategoryTheory.Monoidal.Transport
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
@@ -167,6 +168,28 @@ theorem trans_eqToIso_inv_fiberMap
     ContMDiffFiniteRankBundleCore.eqToHom_toHom, FiniteRankBundleCore.fiberMap_comp,
     ContinuousLinearMap.comp_apply, FiniteRankBundleCore.fiberMap_eqToHom_apply, he,
     ContinuousLinearEquiv.coe_coe, FiniteRankBundleCore.rankCongr_apply, Fin.cast_cast]
+
+/-- Precomposing a rank transport with an equality gives the transport from the new source. -/
+theorem eqToIso_trans_hom_fiberMap
+    {A D C : ContMDiffFiniteRankBundleCore I n B} (h : A = D) (e : D ≅ C) (x : B)
+    {hr : D.toCore.rank = C.toCore.rank} (he : e.hom.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 hr).toContinuousLinearMap)
+    (ht : A.toCore.rank = C.toCore.rank) :
+    (eqToIso h ≪≫ e).hom.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 ht).toContinuousLinearMap := by
+  subst h
+  simpa only [Iso.trans_hom, eqToIso_refl, Iso.refl_hom, Category.id_comp] using he
+
+/-- Inverting an equality followed by a rank transport gives the transport to the old source. -/
+theorem eqToIso_trans_inv_fiberMap
+    {A D C : ContMDiffFiniteRankBundleCore I n B} (h : A = D) (e : D ≅ C) (x : B)
+    {hr : C.toCore.rank = D.toCore.rank} (he : e.inv.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 hr).toContinuousLinearMap)
+    (ht : C.toCore.rank = A.toCore.rank) :
+    (eqToIso h ≪≫ e).inv.toHom.fiberMap x =
+      (FiniteRankBundleCore.rankCongr 𝕜 ht).toContinuousLinearMap := by
+  subst h
+  simpa only [Iso.trans_inv, eqToIso_refl, Iso.refl_inv, Category.comp_id] using he
 
 instance : (forgetToCore I n B).Faithful where
   map_injective h := hom_ext h
@@ -833,6 +856,16 @@ theorem nonempty_iso_tensorUnit_iff_exists_section_ne_zero
     exact h1 ▸ (e.hom.toHom.fiberMap x).map_zero
   · rintro ⟨σ, hσ, hσ₀⟩
     exact ⟨A.isoTensorUnitOfSectionNeZero hA σ hσ hσ₀⟩
+
+/-- The determinant line of a `C^n` finite-rank core. -/
+-- Expose the underlying core so the dependent fibre model reduces to `A.toCore.det`.
+@[expose]
+noncomputable def det (A : ContMDiffFiniteRankBundleCore I n B) :
+    ContMDiffFiniteRankBundleCore I n B :=
+  ⟨A.toCore.det, inferInstance⟩
+
+@[simp] theorem toCore_det (A : ContMDiffFiniteRankBundleCore I n B) :
+    A.det.toCore = A.toCore.det := (rfl)
 
 end ContMDiffFiniteRankBundleCore
 

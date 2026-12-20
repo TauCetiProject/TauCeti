@@ -206,7 +206,7 @@ private theorem qBundleHomEquiv_apply_coe (hq : ¬ IsOfFinOrder q) {r s : ℕ}
 
 omit [DiscreteTopology (Subgroup.zpowers q)] in
 /-- Changing the holomorphic frame preserves regularity at the generator. -/
-theorem contMDiff_qBundleGauge {r : ℕ}
+theorem contMDiff_qBundleGaugeIso_target {r : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
     (u : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
@@ -223,7 +223,7 @@ noncomputable def qBundleGaugeIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (u : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hu : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (u z).val) :
     qBundle q hq B hB ≅ qBundle q hq (fun z ↦ u (q * z) * B z * (u z)⁻¹)
-      (contMDiff_qBundleGauge q B hB u hu) :=
+      (contMDiff_qBundleGaugeIso_target q B hB u hu) :=
   let hp := isQuotientCoveringMap_quotientMk q
   hp.automorphyChangeFrameIso (AutomorphyFactor.ofZPowers hq B)
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (contMDiff_ofZPowers hq B hB) u hu ≪≫
@@ -259,7 +259,7 @@ private theorem changeFrameIso_hom_of_eq {r : ℕ}
   rw [qBundleHomEquiv_apply_coe]
   refine changeFrameIso_hom_of_eq q _ _ (contMDiff_ofZPowers hq B hB)
     (contMDiff_ofZPowers hq _ ?_) u hu (AutomorphyFactor.ofZPowers_changeFrame hq B u)
-  exact contMDiff_qBundleGauge q B hB u hu
+  exact contMDiff_qBundleGaugeIso_target q B hB u hu
 
 private theorem changeFrameIso_inv_of_eq {r : ℕ}
     (J K : AutomorphyFactor (Subgroup.zpowers q) ℂˣ ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
@@ -290,7 +290,7 @@ private theorem changeFrameIso_inv_of_eq {r : ℕ}
   rw [qBundleHomEquiv_apply_coe]
   refine changeFrameIso_inv_of_eq q _ _ (contMDiff_ofZPowers hq B hB)
     (contMDiff_ofZPowers hq _ ?_) u hu (AutomorphyFactor.ofZPowers_changeFrame hq B u)
-  exact contMDiff_qBundleGauge q B hB u hu
+  exact contMDiff_qBundleGaugeIso_target q B hB u hu
 
 /-- Two rank-`r` bundles `V_B` and `V_C` are isomorphic iff `B` and `C` are holomorphically
 gauge-equivalent. -/
@@ -345,8 +345,7 @@ noncomputable def qBundleDualIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
 noncomputable def qBundleDetIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
-    (⟨(qBundle q hq B hB).toCore.det, inferInstance⟩ :
-        ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q)) ≅
+    (qBundle q hq B hB).det ≅
       qBundle q hq (fun z ↦ Units.map ContinuousLinearMap.detLineHom (B z))
         (by simpa only [AutomorphyFactor.det_apply, AutomorphyFactor.ofZPowers_gen] using
           ((AutomorphyFactor.contMDiff_det _ (contMDiff_ofZPowers hq B hB))
@@ -412,37 +411,23 @@ private theorem automorphyPullback_subgroupEq {S₁ S₂ : Subgroup ℂˣ}
     (hp₂ : IsQuotientCoveringMap (QuotientGroup.mk (s := S₂)) S₂)
     (f : (ℂˣ ⧸ S₁) ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ (ℂˣ ⧸ S₂))
     (hf : ∀ z : ℂˣ, f (QuotientGroup.mk (s := S₁) z) = QuotientGroup.mk (s := S₂) z) :
-    letI : (hp₂.automorphyFiniteRankCore J₂ fun g ↦ (hJ₂ g).continuous).core.IsContMDiff 𝓘(ℂ) ω :=
-      hp₂.isContMDiff_automorphyFiniteRankCore J₂ S₂.isLocalDiffeomorph_quotientMk hJ₂
-    (⟨(hp₂.automorphyContMDiffCore 𝓘(ℂ) ω J₂ S₂.isLocalDiffeomorph_quotientMk hJ₂).toCore.pullback
-        ⟨f, f.continuous⟩, FiniteRankBundleCore.isContMDiff_pullback_of_contMDiff _ f.contMDiff⟩ :
-      ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ S₁)) =
+    (hp₂.automorphyContMDiffCore 𝓘(ℂ) ω J₂ S₂.isLocalDiffeomorph_quotientMk hJ₂).pullback
+      f.toContMDiffMap =
       hp₁.automorphyContMDiffCore 𝓘(ℂ) ω J₁ S₁.isLocalDiffeomorph_quotientMk hJ₁ := by
   subst hS; have := Subsingleton.elim hD₁ hD₂; subst this
   have := AutomorphyFactor.ext hJ; subst this; have := Subsingleton.elim hp₁ hp₂; subst this
   have hf_id : (f : ℂˣ ⧸ S₁ → ℂˣ ⧸ S₁) = id :=
     funext fun x ↦ by obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective x; exact hf z
-  have he : (⟨f, f.continuous⟩ : C(ℂˣ ⧸ S₁, ℂˣ ⧸ S₁)) = ContinuousMap.id _ :=
+  have he : f.toContMDiffMap.toContinuousMap = ContinuousMap.id _ :=
     ContinuousMap.ext (congrFun hf_id)
   apply ContMDiffFiniteRankBundleCore.ext
-  dsimp only
-  rw [he, FiniteRankBundleCore.pullback_id]
+  rw [ContMDiffFiniteRankBundleCore.toCore_pullback, he, FiniteRankBundleCore.pullback_id]
 
 /-- Replacing `q` by `q⁻¹` pulls back `V_B` to `V_{z ↦ (B (q⁻¹ * z))⁻¹}`. -/
 noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     {r : ℕ} (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
-    letI : ((isQuotientCoveringMap_quotientMk q).automorphyFiniteRankCore
-        (AutomorphyFactor.ofZPowers hq B)
-        fun g ↦ (contMDiff_ofZPowers hq B hB g).continuous).core.IsContMDiff 𝓘(ℂ) ω :=
-      (isQuotientCoveringMap_quotientMk q).isContMDiff_automorphyFiniteRankCore
-        (AutomorphyFactor.ofZPowers hq B) (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-        (contMDiff_ofZPowers hq B hB)
-    (⟨(qBundle q hq B hB).toCore.pullback
-        ⟨quotientZPowersInvDiffeomorph q, (quotientZPowersInvDiffeomorph q).continuous⟩,
-      FiniteRankBundleCore.isContMDiff_pullback_of_contMDiff _
-        (quotientZPowersInvDiffeomorph q).contMDiff⟩ :
-      ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q⁻¹)) ≅
+    (qBundle q hq B hB).pullback (quotientZPowersInvDiffeomorph q).toContMDiffMap ≅
       qBundle q⁻¹ (isOfFinOrder_inv_iff.not.mpr hq) (fun z ↦ (B (q⁻¹ * z))⁻¹)
         (ContMDiff.units_inv_pi (u := fun z ↦ B (q⁻¹ * z))
           (hB.comp ((contMDiff_const (c := q⁻¹)).mul contMDiff_id))) :=

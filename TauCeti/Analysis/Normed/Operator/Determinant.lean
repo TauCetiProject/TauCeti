@@ -11,10 +11,16 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.LinearAlgebra.Determinant
 
 /-!
-# The determinant along a scalar shift
+# Determinant coordinates and continuity along scalar shifts
 
 The determinant of a continuous endomorphism `A + t • id` of a normed space depends
-continuously on `t`.
+continuously on `t`. On finite coordinate spaces, taking the determinant and multiplying by it
+on the rank-one coordinate space is multiplicative.
+
+## Main definitions
+
+* `ContinuousLinearMap.detLineHom`: the rank-one coordinate action used for determinant
+  automorphy factors.
 
 ## Main results
 
