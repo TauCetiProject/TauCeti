@@ -35,15 +35,15 @@ rescaling the solutions at `z` level by level, with a mass gap
 are those of the energy theorem, so the energy lost at a bubbling point is the mass of the tree
 attached there.
 
-The trees come from the bubble trees of a family of data at all the bubbling points at once
-(`exists_strictMono_forall_mem_exists_isBubbleTree_parametric`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`), which reads the data on a set `C' × U`, for a
-neighbourhood `C'` of the limit parameter and an open neighbourhood `U` of `Z`. The set `C'` may
-contain parameters outside `C`, so, as for the bubbles of
+The trees come from the bubble trees of a family of data at all the bubbling points at once, read
+on an open set containing `{c₀} × S`
+(`exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`, in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), which reads the data on a product `C' × U`
+inside it, for a neighbourhood `C'` of the limit parameter and an open neighbourhood `U` of `Z`.
+The set `C'` may contain parameters outside `C`, so, as for the bubbles of
 `exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchange`, the structures are
 assumed tamed by `ω` on the open set `W` of data over `S`, and uniformly tame over its compact
-subsets lying over `S`. The tube lemma gives a compact `C'` with `C' × U ⊆ W`, for `U` a
-neighbourhood of `Z` whose closure is a compact subset of `S`.
+subsets lying over `S`.
 
 The chains of Floer cylinders breaking off the three ends, with which these trees form the broken
 limit of the family, are attached in
@@ -85,9 +85,10 @@ function `f` integrable on `S \ Z`, as at the bubbling points of the limit theor
 Then along one subsequence every `z ∈ Z` carries a bubble tree of mass `m z` for `J_{c₀}(z, ·)`.
 
 The rescalings at `z` read the data at parameters near `c₀`, which is why taming is assumed on `W`
-rather than at `c₀` only: the tube lemma gives a compact neighbourhood `C'` of `c₀` with
-`C' × U ⊆ W` for an open neighbourhood `U` of `Z` of compact closure in `S`, over which
-`exists_strictMono_forall_mem_exists_isBubbleTree_parametric` applies. -/
+rather than at `c₀` only: the data are read on the open set `W ∩ (ℝ × S)`, which contains
+`{c₀} × S`, with the bounds on the Hamiltonian vector fields of the family over its compact
+subsets, by `exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset`.
+-/
 private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -126,38 +127,20 @@ private theorem exists_strictMono_forall_mem_exists_isBubbleTree_exchange
         (fun n z x ↦ exchangePerturbation H (c (χ n)) (equivRealProdCLM.symm z) x 1)
         (fun n z x ↦ exchangePerturbation H (c (χ n)) (equivRealProdCLM.symm z) x Complex.I)
         J₀ e η (u ∘ χ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
-  set S := thricePuncturedSphereReal
-  have hS : IsOpen S := isOpen_thricePuncturedSphereReal
-  -- An open neighbourhood `U` of `Z` whose closure `K` is a compact subset of `S`.
-  obtain ⟨r, hr, hrS⟩ := Z.finite_toSet.isCompact.exists_cthickening_subset_open hS hZ
-  set U := thickening r (Z : Set (ℝ × ℝ))
-  have hK : IsCompact (cthickening r (Z : Set (ℝ × ℝ))) :=
-    Z.finite_toSet.isCompact.cthickening
-  have hUS : U ⊆ S := thickening_subset_cthickening r _ |>.trans hrS
-  -- By the tube lemma, a compact neighbourhood `C'` of `c₀` has `C' × K ⊆ W`.
-  obtain ⟨A, V, hA, -, hcA, hKV, hAV⟩ := generalized_tube_lemma isCompact_singleton hK hW
-    ((prod_mono subset_rfl hrS).trans hc₀)
-  obtain ⟨C', hC', hC'A, hC'c⟩ := local_compact_nhds (hA.mem_nhds (hcA rfl))
-  have hC'U : C' ×ˢ U ⊆ W ∩ univ ×ˢ S := fun q hq ↦
-    ⟨hAV ⟨hC'A hq.1, hKV (thickening_subset_cthickening r _ hq.2)⟩, trivial, hUS hq.2⟩
-  have hCD {D : Set (ℝ × ℝ)} (hD : IsCompact D) (hDU : D ⊆ U) :
-      IsCompact (C' ×ˢ D) ∧ C' ×ˢ D ⊆ W ∧ ∀ q ∈ C' ×ˢ D, q.2 ∈ S :=
-    ⟨hC'c.prod hD, fun q hq ↦ (hC'U ⟨hq.1, hDU hq.2⟩).1, fun q hq ↦ hUS (hDU hq.2)⟩
+  have hS : IsOpen thricePuncturedSphereReal := isOpen_thricePuncturedSphereReal
   have hX (w : ℂ) (α : M) := (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
     hH hHs w α).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
-  exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric
+  -- The data are read on the open set `W ∩ (ℝ × S)`, which contains `{c₀} × S`.
+  exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_parametric_of_singleton_prod_subset
     (Ks := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
     (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
-    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (hW.inter (isOpen_univ.prod hS)) hC'
-    isOpen_thickening hC'U (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-    (hX 1) (hX Complex.I) (fun p hp z hz ↦ hJt (p, z) (hC'U (mk_mem_prod hp hz)).1 (hUS hz))
-    (fun D hD hDU ↦ (hJc _ (hCD hD hDU).1 (hCD hD hDU).2.1 (hCD hD hDU).2.2).imp
-      fun _ h ↦ ⟨h.1, fun p hp z hz ↦ h.2 (p, z) (mk_mem_prod hp hz)⟩)
-    (fun D hD hDU ↦ (hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) (hCD hD hDU).1 (hCD hD hDU).2.2 he).imp
-      fun _ h p hp z hz ↦ h (p, z) (mk_mem_prod hp hz))
-    hc (fun n ↦ (hu n).mono hUS) (fun n y hy ↦ hfl n y (hUS hy)) (fun n ↦ (hint n).mono_set hUS)
-    (self_subset_thickening hr _) hJ₀ (hf.mono_set (sdiff_subset_sdiff_left hUS)) hm hm₀
+    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj (hW.inter (isOpen_univ.prod hS)) hS
+    (fun q hq ↦ ⟨hc₀ hq, trivial, hq.2⟩)
+    (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl)) (hX 1) (hX Complex.I)
+    (fun q hq ↦ hJt q hq.1) (fun D hD hDW ↦ hJc D hD (hDW.trans inter_subset_left))
+    (fun D hD _ hDS ↦ hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_exchange_le hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hD hDS he)
+    hc hu hfl hint hZ hJ₀ hf hm hm₀
 
 /-- **Gromov–Floer compactness for the input-exchange family in a closed manifold, with a bubble
 tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let
