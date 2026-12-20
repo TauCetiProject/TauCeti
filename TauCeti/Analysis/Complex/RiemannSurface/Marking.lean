@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Congr
 public import TauCeti.Geometry.Manifold.Complex.Orientation
-import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+import TauCeti.Geometry.Manifold.Complex.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
@@ -25,9 +26,9 @@ marking. For two diffeomorphisms, the ambient isotopy of their underlying smooth
 a family of diffeomorphisms by composing the time slices with the initial map. Biholomorphisms
 are represented by diffeomorphisms over `ℂ`, whose maps and inverses are both holomorphic.
 Precomposition with `φ` gives an equivalent marking exactly when the isotopy class of the
-conjugate of `φ` on the complex curve contains a biholomorphism. Equivalently, two marked
-surfaces realize almost complex structures on the reference surface related by pullback along
-a diffeomorphism smoothly isotopic to the identity.
+conjugate of `φ` on the complex curve contains a biholomorphism. Two marked surfaces are
+equivalent exactly when the almost complex structures their markings pull back to the reference
+surface are related by pullback along a diffeomorphism smoothly isotopic to the identity.
 
 ## Main declarations
 
@@ -36,14 +37,14 @@ a diffeomorphism smoothly isotopic to the identity.
   equivalence of marked surfaces, related by `TauCeti.MarkedRiemannSurface.setoid_r_iff`.
 * `TauCeti.MarkedRiemannSurface.equivalent_precomp_iff`: the biholomorphic automorphism criterion
   for a change of marking on a fixed Riemann surface.
-
 * `TauCeti.MarkedRiemannSurface.pullbackComplexStructure`: the smooth almost complex structure
   realized on the reference surface by a marking.
+* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_apply`: the action of the pulled-back
+  complex structure on a tangent vector.
+* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_precomp`: naturality under a change
+  of marking.
 * `TauCeti.MarkedRiemannSurface.equivalent_iff_pullbackComplexStructure`: the source isotopy
   criterion for equivalence in terms of these structures.
-
-* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_apply`: its defining equation on
-  tangent vectors.
 
 ## References
 
@@ -68,8 +69,9 @@ universe v uE uH uS
 variable {E : Type uE} {H : Type uH} {S : Type uS}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace S] [ChartedSpace H S] [IsManifold I 1 S]
+  [TopologicalSpace S] [ChartedSpace H S]
 
+variable [IsManifold I 1 S] in
 /-- A Riemann surface together with an orientation-preserving smooth diffeomorphism from a fixed
 oriented real surface. The marking uses the smooth structure induced by the holomorphic atlas. -/
 structure MarkedRiemannSurface (o : Manifold.Orientation I S (Fin 2)) where
@@ -92,7 +94,9 @@ namespace MarkedRiemannSurface
 
 attribute [instance] topology chartedSpace isManifold
 
-variable {o : Manifold.Orientation I S (Fin 2)}
+section
+
+variable [IsManifold I 1 S] {o : Manifold.Orientation I S (Fin 2)}
 
 /-- Two marked Riemann surfaces are equivalent if a biholomorphism carries the first marking to a
 smoothly isotopic representative of the second. Restriction of scalars makes both the holomorphic
@@ -190,28 +194,25 @@ theorem equivalent_precomp_iff (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ�
     Diffeomorph.trans_assoc X.marking.symm φ X.marking]
   exact ⟨SmoothAmbientIsotopic.symm, SmoothAmbientIsotopic.symm⟩
 
-/-- The marking read in the standard real model of the complex line. -/
-private def realMarking (X : MarkedRiemannSurface.{v} o) :
-    S ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ X.carrier where
-  toEquiv := X.marking.toEquiv
-  contMDiff_toFun := by
-    simpa [modelWithCornersSelf_restrictScalars] using X.marking.contMDiff
-  contMDiff_invFun := by
-    simpa [modelWithCornersSelf_restrictScalars] using X.marking.symm.contMDiff
+end
 
-private theorem coe_realMarking (X : MarkedRiemannSurface.{v} o) :
-    ⇑X.realMarking = X.marking := by
-  change ⇑X.marking.toEquiv = X.marking
-  exact Diffeomorph.coe_toEquiv X.marking
+variable [IsManifold I ∞ S] {o : Manifold.Orientation I S (Fin 2)}
 
-variable [IsManifold I ∞ S]
+open SmoothAlmostComplexStructure
+
+local instance (X : MarkedRiemannSurface.{v} o) : IsManifold 𝓘(ℂ, ℂ) ∞ X.carrier :=
+  X.isManifold.of_ne_zero (n := ∞) (by simp)
 
 /-- The smooth almost complex structure on the reference surface realized by its marking. -/
 def pullbackComplexStructure (X : MarkedRiemannSurface.{v} o) :
-    SmoothAlmostComplexStructure I S := by
-  let := X.isManifold.of_ne_zero (n := ∞) (by simp)
-  exact SmoothAlmostComplexStructure.pullback X.realMarking
-    (SmoothAlmostComplexStructure.ofComplexManifold ℂ X.carrier)
+    SmoothAlmostComplexStructure I S :=
+  pullback X.marking.toRestrictScalarsSelfModel (ofComplexManifold ℂ X.carrier)
+
+/-- The structure realized by a marking is the pullback of the carrier's canonical structure. -/
+theorem pullbackComplexStructure_def (X : MarkedRiemannSurface.{v} o) :
+    X.pullbackComplexStructure =
+      pullback X.marking.toRestrictScalarsSelfModel (ofComplexManifold ℂ X.carrier) :=
+  (rfl)
 
 /-- At a tangent vector, the structure realized by a marking is conjugation of multiplication
 by `i` by the differential of the marking. -/
@@ -220,74 +221,83 @@ theorem pullbackComplexStructure_apply (X : MarkedRiemannSurface.{v} o) (x : S)
     X.pullbackComplexStructure x v =
       (mfderiv I 𝓘(ℝ, ℂ) X.marking x).inverse
         (Complex.I * (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.marking x v)) := by
-  simp only [pullbackComplexStructure, SmoothAlmostComplexStructure.pullback_apply,
-    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace]
-  change (mfderiv I 𝓘(ℝ, ℂ) X.realMarking x).inverse
-    (Complex.I * (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.realMarking x v)) = _
-  rw [coe_realMarking]
+  rw [X.pullbackComplexStructure_def, pullback_apply, ofComplexManifold_apply_tangentSpace,
+    Diffeomorph.coe_toRestrictScalarsSelfModel, smul_eq_mul]
+
+/-- The derivative of a marking intertwines its pulled-back structure with multiplication
+by `i`. -/
+@[simp]
+theorem mfderiv_marking_pullbackComplexStructure_apply (X : MarkedRiemannSurface.{v} o)
+    (x : S) (v : TangentSpace I x) :
+    (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.marking x (X.pullbackComplexStructure x v)) =
+      Complex.I * (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.marking x v) := by
+  rw [X.pullbackComplexStructure_def, ← Diffeomorph.coe_toRestrictScalarsSelfModel ℝ X.marking,
+    mfderiv_pullback_apply, ofComplexManifold_apply_tangentSpace, smul_eq_mul]
+
+/-- The structure realized by a marking is characterized by the intertwining identity for its
+derivative on every tangent vector. -/
+theorem eq_pullbackComplexStructure_iff (X : MarkedRiemannSurface.{v} o)
+    {J : SmoothAlmostComplexStructure I S} :
+    J = X.pullbackComplexStructure ↔ ∀ (x : S) (v : TangentSpace I x),
+      (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.marking x (J x v)) =
+        Complex.I * (show ℂ from mfderiv I 𝓘(ℝ, ℂ) X.marking x v) := by
+  rw [X.pullbackComplexStructure_def, eq_pullback_iff]
+  refine forall_congr' fun x ↦ forall_congr' fun v ↦ ?_
+  rw [ofComplexManifold_apply_tangentSpace, Diffeomorph.coe_toRestrictScalarsSelfModel,
+    smul_eq_mul]
+  -- The self model's tangent space has underlying type ℂ.
+  exact Iff.rfl
+
+/-- Precomposing a marking pulls back its realized structure along the source diffeomorphism. -/
+theorem pullbackComplexStructure_precomp (X : MarkedRiemannSurface.{v} o) (φ : S ≃ₘ⟮I, I⟯ S)
+    (hφ : ∀ x, o.IsOrientationPreservingAt o φ x) :
+    (X.precomp φ hφ).pullbackComplexStructure = pullback φ X.pullbackComplexStructure := by
+  simp only [pullbackComplexStructure_def, ← pullback_trans]
+  -- Unfold the carrier and atlas projections together so that both pullbacks have the same
+  -- target manifold and the same canonical structure.
+  change pullback ((φ.trans X.marking).toRestrictScalarsSelfModel)
+    (ofComplexManifold ℂ X.carrier) = _
+  rw [Diffeomorph.toRestrictScalarsSelfModel_trans]
 
 /-- Two marked surfaces are equivalent exactly when their realized almost complex structures
 are related by a source diffeomorphism smoothly isotopic to the identity. -/
 theorem equivalent_iff_pullbackComplexStructure (X Y : MarkedRiemannSurface.{v} o) :
     X.Equivalent Y ↔ ∃ φ : S ≃ₘ⟮I, I⟯ S,
       SmoothAmbientIsotopic φ.toContMDiffMap (Diffeomorph.refl I S ∞).toContMDiffMap ∧
-        SmoothAlmostComplexStructure.pullback φ Y.pullbackComplexStructure =
-          X.pullbackComplexStructure := by
-  let := X.isManifold.of_ne_zero (n := ∞) (by simp)
-  let := Y.isManifold.of_ne_zero (n := ∞) (by simp)
-  let m := X.realMarking
-  let n := Y.realMarking
-  let JX := SmoothAlmostComplexStructure.ofComplexManifold ℂ X.carrier
-  let JY := SmoothAlmostComplexStructure.ofComplexManifold ℂ Y.carrier
-  change X.Equivalent Y ↔ ∃ φ : S ≃ₘ⟮I, I⟯ S,
-    SmoothAmbientIsotopic φ.toContMDiffMap (Diffeomorph.refl I S ∞).toContMDiffMap ∧
-      SmoothAlmostComplexStructure.pullback φ (SmoothAlmostComplexStructure.pullback n JY) =
-        SmoothAlmostComplexStructure.pullback m JX
+        pullback φ Y.pullbackComplexStructure = X.pullbackComplexStructure := by
+  simp only [X.pullbackComplexStructure_def, Y.pullbackComplexStructure_def]
+  let m := X.marking.toRestrictScalarsSelfModel
+  let n := Y.marking.toRestrictScalarsSelfModel
   constructor
   · rintro ⟨f, hf⟩
-    let fr : X.carrier ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ Y.carrier :=
-      { toEquiv := f.toEquiv
-        contMDiff_toFun := f.contMDiff_modelWithCornersSelf_restrictScalars (𝕜 := ℝ)
-        contMDiff_invFun := f.symm.contMDiff_modelWithCornersSelf_restrictScalars (𝕜 := ℝ) }
-    have hfJ : JX = SmoothAlmostComplexStructure.pullback fr JY :=
-      (SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic fr JY).2
-        (isPseudoholomorphic_ofComplexManifold_iff.2 (f.mdifferentiable (by simp)))
+    let fr := f.restrictScalarsSelf ℝ
     refine ⟨(m.trans fr).trans n.symm, ?_, ?_⟩
-    · have hi := hf.postcomp Y.marking.symm
-      convert hi using 1 <;> ext x <;> simp [m, n, fr, realMarking] <;> rfl
-    · rw [← SmoothAlmostComplexStructure.pullback_trans,
-        Diffeomorph.trans_assoc, Diffeomorph.symm_trans_self, Diffeomorph.trans_refl,
-        SmoothAlmostComplexStructure.pullback_trans, ← hfJ]
+    · -- Postcomposing by the inverse of the second marking transports the isotopy to the source.
+      convert hf.postcomp Y.marking.symm using 1
+      · exact ContMDiffMap.ext fun x ↦ by
+          simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_trans,
+            Function.comp_apply, m, n, fr, Diffeomorph.coe_toRestrictScalarsSelfModel,
+            Diffeomorph.coe_toRestrictScalarsSelfModel_symm, Diffeomorph.coe_restrictScalarsSelf,
+            Diffeomorph.coe_restrictScalars]
+      · exact ContMDiffMap.ext fun x ↦ (Y.marking.symm_apply_apply x).symm
+    · rw [← pullback_trans, Diffeomorph.trans_assoc, Diffeomorph.symm_trans_self,
+        Diffeomorph.trans_refl, pullback_trans, f.pullback_ofComplexManifold_restrictScalarsSelf]
   · rintro ⟨φ, hφ, hJ⟩
     let fr := (m.symm.trans φ).trans n
-    have hfJ : SmoothAlmostComplexStructure.pullback fr JY = JX := by
-      dsimp [fr]
-      rw [SmoothAlmostComplexStructure.pullback_trans,
-        SmoothAlmostComplexStructure.pullback_trans, hJ,
-        SmoothAlmostComplexStructure.pullback_symm_pullback]
-    let f : X.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Y.carrier :=
-      { toEquiv := fr.toEquiv
-        contMDiff_toFun := MDifferentiable.contMDiff
-          (isPseudoholomorphic_ofComplexManifold_iff.1
-            ((SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic fr JY).1
-              hfJ.symm))
-        contMDiff_invFun := MDifferentiable.contMDiff
-          (isPseudoholomorphic_ofComplexManifold_iff.1
-            ((SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic fr.symm JX).1
-              (SmoothAlmostComplexStructure.pullback_symm_eq_of_pullback_eq hfJ).symm)) }
-    refine ⟨f, ?_⟩
-    -- Transport the source isotopy by the second marking.
-    have hi := hφ.postcomp Y.marking
-    convert hi using 1
-    · ext x
-      simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_trans,
-        Diffeomorph.coe_restrictScalars, Function.comp_apply]
-      change fr (X.marking x) = Y.marking (φ x)
-      simp only [fr, Diffeomorph.coe_trans, Function.comp_apply]
-      change Y.marking (φ (X.marking.symm (X.marking x))) = Y.marking (φ x)
-      rw [X.marking.symm_apply_apply]
-    · ext x
-      rfl
+    have hfJ : pullback fr (ofComplexManifold ℂ Y.carrier) = ofComplexManifold ℂ X.carrier := by
+      dsimp only [fr]
+      rw [pullback_trans, pullback_trans, hJ, pullback_symm_pullback]
+    refine ⟨fr.ofComplexStructurePullback hfJ, ?_⟩
+    -- Postcomposing by the second marking transports the source isotopy to its carrier.
+    convert hφ.postcomp Y.marking using 1
+    · exact ContMDiffMap.ext fun x ↦ by
+        simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_trans,
+          Function.comp_apply, Diffeomorph.coe_restrictScalars,
+          Diffeomorph.coe_ofComplexStructurePullback, fr, m, n,
+          Diffeomorph.coe_toRestrictScalarsSelfModel_symm,
+          Diffeomorph.coe_toRestrictScalarsSelfModel, Diffeomorph.symm_apply_apply]
+    · exact ContMDiffMap.ext fun x ↦ by
+        simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.coe_refl, id_eq]
 
 end MarkedRiemannSurface
 
