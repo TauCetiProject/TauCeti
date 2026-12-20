@@ -325,10 +325,8 @@ the ranks run through `1, …, n`, so `∑ᵢ g (rank x i) = ∑_{k < n} g (k + 
 theorem _root_.MeasureTheory.Measure.ae_sum_rank_eq {M : Type*} [AddCommMonoid M] (P : Measure α)
     [SigmaFinite P] [NullSingletonClass P] (g : ℕ → M) :
     ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∑ i, g (rank x i) = ∑ k ∈ Finset.range n, g (k + 1) := by
-  filter_upwards [P.ae_exists_perm_rank_eq (n := n)] with x ⟨σ, hσ⟩
-  simp only [hσ]
-  rw [Equiv.sum_comp σ fun k : Fin n ↦ g ((k : ℕ) + 1)]
-  exact Fin.sum_univ_eq_sum_range (fun k ↦ g (k + 1)) n
+  filter_upwards [Probability.ae_injective_pi fun _ : Fin n ↦ P] with x hx
+  rw [sum_comp_rank_of_injective hx, Fintype.card_fin]
 
 /-- **The rank of one observation is uniform.** For an i.i.d. sample of size `n` from a
 probability law with null singletons, the rank of each observation is uniform on `{1, …, n}`:

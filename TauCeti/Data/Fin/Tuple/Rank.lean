@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import TauCeti.Order.Preorder.Finite
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
@@ -44,6 +45,9 @@ of the coordinates.
   preorder;
 * `TauCeti.rank_eq_strictRank_add_one` — for an entry that occurs only once in a tuple in a
   partial order, `rank x i = strictRank x i + 1`;
+* `TauCeti.rank_append_natAdd` — the rank of an entry of the second of two concatenated tuples;
+* `TauCeti.sum_comp_rank_of_injective` — the ranks of distinct entries run through
+  `1, …, card ι`;
 * `TauCeti.rank_eq_sort_symm_add_one` — for an entry `x i` that occurs only once in a tuple
   `x : Fin n → α`, `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`;
 * `TauCeti.forall_rank_eq_iff_sort_eq_symm` — for distinct entries, the ranks are `σ + 1`
@@ -244,6 +248,12 @@ theorem rank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι
   simp only [rank_def, comp_apply]
   exact card_equiv e fun j ↦ by simp
 
+/-- The rank of an entry `y j` in the concatenation of two tuples `x` and `y` is its rank in `y`
+plus the number of entries of `x` at most `y j`. -/
+theorem rank_append_natAdd {m n : ℕ} (x : Fin m → α) (y : Fin n → α) (j : Fin n) :
+    rank (Fin.append x y) (Fin.natAdd m j) = #{i | x i ≤ y j} + rank y j := by
+  simp only [rank_def, card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
 section Measurable
 
 variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [OrderClosedTopology α]
@@ -303,6 +313,17 @@ theorem rank_lt_rank_iff {x : ι → α} {i j : ι} : rank x i < rank x j ↔ x 
 @[simp]
 theorem rank_eq_rank_iff {x : ι → α} {i j : ι} : rank x i = rank x j ↔ x i = x j := by
   simp only [le_antisymm_iff, rank_le_rank_iff]
+
+/-- The ranks of a tuple with distinct entries run through `1, …, card ι`, so
+`∑ᵢ g (rank x i) = ∑_{k < card ι} g (k + 1)` for every `g`. -/
+theorem sum_comp_rank_of_injective {M : Type*} [AddCommMonoid M] {x : ι → α} (hx : Injective x)
+    (g : ℕ → M) : ∑ i, g (rank x i) = ∑ k ∈ range (Fintype.card ι), g (k + 1) := by
+  have hinj : Injective (rank x) := fun i j h ↦ hx (rank_eq_rank_iff.1 h)
+  have himage : univ.image (rank x) = Ico 1 (Fintype.card ι + 1) := by
+    refine eq_of_subset_of_card_le (image_subset_iff.2 fun i _ ↦ ?_) ?_
+    · exact mem_Ico.2 ⟨rank_pos x i, Nat.lt_succ_of_le (rank_le_card x i)⟩
+    · rw [card_image_of_injective _ hinj, card_univ, Nat.card_Ico, Nat.add_sub_cancel]
+  rw [← sum_image (f := g) hinj.injOn, himage, range_eq_Ico, sum_Ico_add' g]
 
 /-- Ranks of entries in a linear order are invariant under a strictly increasing map applied to
 every entry. -/

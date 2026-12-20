@@ -38,6 +38,8 @@ uniform observations; the exact scores sum to `N ∫₀¹ φ`, because the `N` b
 ## Main results
 
 * `TauCeti.measurable_linearRankStatistic`: a linear rank statistic is measurable.
+* `MeasureTheory.Measure.integrable_linearRankStatistic`: it is integrable against every finite
+  measure.
 * `MeasureTheory.Measure.integral_linearRankStatistic`: the mean of a linear rank statistic.
 * `MeasureTheory.Measure.variance_linearRankStatistic`: its variance.
 * `TauCeti.sum_exactScore`: the exact scores sum to `N ∫₀¹ φ`.
@@ -158,6 +160,13 @@ namespace MeasureTheory.Measure
 open TauCeti
 
 variable {N : ℕ}
+
+/-- A linear rank statistic is integrable against every finite measure: it takes finitely many
+values. -/
+theorem integrable_linearRankStatistic (μ : Measure (Fin N → ℝ)) [IsFiniteMeasure μ]
+    (c : Fin N → ℝ) (a : ℕ → ℝ) : Integrable (linearRankStatistic c a) μ := by
+  simpa only [← linearRankStatistic_def] using
+    integrable_comp_ranks μ fun s ↦ ∑ i, c i * a (s i)
 
 /-- **The mean of a linear rank statistic** (van der Vaart, Lemma 13.1(vi)): for an i.i.d. sample
 of size `N` from a probability law with null singletons,

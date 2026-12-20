@@ -105,6 +105,7 @@ monoid.
   windows `[L, L + H)` inside `Fin D`.
 * `Finset.sum_range_natCast_mul_two`, `Finset.sum_range_id_sq_mul_six`, `Finset.sum_range_id_sq`,
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
+* `Finset.sum_range_natCast_add_one_mul_two`: Gauss's sum of `1, …, n` in a semiring.
 * `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
   semiring.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
@@ -438,6 +439,14 @@ theorem sum_range_natCast_mul_two {R : Type*} [NonAssocRing R] (n : ℕ) :
   have h := congrArg (Nat.cast : ℕ → R) (sum_range_id_mul_two n)
   push_cast [Nat.cast_sub hn] at h
   exact h
+
+/-- Twice the sum of the first `n` positive integers is `n (n + 1)`, cast into a not necessarily
+associative semiring. -/
+theorem sum_range_natCast_add_one_mul_two {R : Type*} [NonAssocSemiring R] (n : ℕ) :
+    (∑ j ∈ range n, ((j : R) + 1)) * 2 = n * (n + 1) := by
+  have h := sum_range_id_mul_two (n + 1)
+  rw [sum_range_succ', Nat.add_sub_cancel, add_zero, mul_comm (n + 1) n] at h
+  exact_mod_cast congrArg (Nat.cast : ℕ → R) h
 
 /-- Six times the sum of the squares of the natural numbers below `n` is `n (n - 1) (2 n - 1)`. -/
 theorem sum_range_id_sq_mul_six (n : ℕ) :

@@ -14,7 +14,8 @@ import Mathlib.Tactic.Ring
 
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
-and on a nonempty set only the mean does.
+and on a nonempty set only the mean does. The sum at the mean is also the sum of squares minus the
+squared sum divided by the number of terms, over any division ring.
 -/
 
 public section
@@ -40,6 +41,22 @@ theorem sum_sq_sub_mean {ι R : Type*} [Field R] [CharZero R] (s : Finset ι) (t
   have hscaled := congrArg ((s.card : R) * ·) h
   simp only [mul_add, ← mul_assoc, mul_inv_cancel₀ hcard, one_mul] at hscaled
   rw [hscaled, add_comm]
+
+/-- The sum of squared deviations from the mean is the sum of squares minus the squared sum divided
+by the number of terms, over any division ring. This also holds when the number of terms is `0` in
+the ring, where both quotients by it are `0`. -/
+theorem sum_sq_sub_mean_eq_sum_sq_sub {ι R : Type*} [DivisionRing R] (s : Finset ι) (t : ι → R) :
+    ∑ i ∈ s, (t i - (∑ j ∈ s, t j) / s.card) ^ 2 =
+      ∑ i ∈ s, t i ^ 2 - (∑ i ∈ s, t i) ^ 2 / s.card := by
+  rcases eq_or_ne (s.card : R) 0 with hcard | hcard
+  · simp [hcard]
+  -- With `m` the mean, the cross terms are all equal to `(∑ i ∈ s, t i) * m`.
+  obtain ⟨m, hm⟩ : ∃ m, m = (∑ j ∈ s, t j) / s.card := ⟨_, rfl⟩
+  have hS : ∑ j ∈ s, t j = s.card * m := by rw [Nat.cast_comm, hm, div_mul_cancel₀ _ hcard]
+  have hmS : m * ∑ j ∈ s, t j = (∑ j ∈ s, t j) * m := by
+    rw [hS, ← mul_assoc, ← Nat.cast_comm]
+  simp only [← hm, sq, sub_mul, mul_sub, sum_sub_distrib, ← sum_mul, ← mul_sum, sum_const,
+    nsmul_eq_mul, mul_div_assoc, hmS, ← hS, sub_self, sub_zero]
 
 /-- The mean minimizes the sum of squared deviations, even for an empty set. -/
 theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : ℝ) :
