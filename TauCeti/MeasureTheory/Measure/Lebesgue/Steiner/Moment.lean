@@ -146,14 +146,12 @@ theorem integrableOn_steinerSymmetrization (e : E) (he : ‖e‖ = 1)
     hφ.measurable_comp continuous_norm.measurable norm_nonneg
   have hnonneg : ∀ x : E, 0 ≤ φ ‖x‖ :=
     fun x ↦ hφ0.trans (hφ self_mem_Ici (norm_nonneg x) (norm_nonneg x))
-  have hmono : MonotoneOn (fun r ↦ ENNReal.ofReal (φ r)) (Ici 0) :=
-    fun _ hx _ hy hxy ↦ ENNReal.ofReal_le_ofReal (hφ hx hy hxy)
   refine (lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
     (.of_forall hnonneg)).mp ?_
   exact ne_top_of_le_ne_top
     ((lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
       (.of_forall hnonneg)).mpr h)
-    (lintegral_steinerSymmetrization_le e he hmono s)
+    (lintegral_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s)
 
 /-- Steiner symmetrization decreases the Bochner integral of any nonnegative monotone radial
 weight integrable on the set, without measurability assumptions on the set or weight. -/
@@ -163,10 +161,9 @@ theorem integral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
     (∫ x in steinerSymmetrization e he s, φ ‖x‖) ≤ ∫ x in s, φ ‖x‖ := by
   have hnonneg : ∀ x : E, 0 ≤ φ ‖x‖ :=
     fun x ↦ hφ0.trans (hφ self_mem_Ici (norm_nonneg x) (norm_nonneg x))
-  have hmono : MonotoneOn (fun r ↦ ENNReal.ofReal (φ r)) (Ici 0) :=
-    fun _ hx _ hy hxy ↦ ENNReal.ofReal_le_ofReal (hφ hx hy hxy)
   have hS := integrableOn_steinerSymmetrization e he hφ hφ0 h
-  have hle := lintegral_steinerSymmetrization_le e he hmono s
+  have hle := lintegral_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s
+  simp only [Function.comp_apply] at hle
   rw [← ofReal_integral_eq_lintegral_ofReal hS (.of_forall hnonneg),
     ← ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg)] at hle
   exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg hnonneg)).mp hle
@@ -197,11 +194,7 @@ theorem integral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
     rw [integral_undef hint] at heq
     have : Nontrivial E := ⟨e, 0, fun h0 ↦ by simp [h0] at he⟩
     have hpos : ∀ᵐ x ∂volume.restrict (steinerSymmetrization e he s), 0 < φ ‖x‖ := by
-      refine ae_restrict_of_ae ?_
-      have hne : ∀ᵐ x : E ∂volume, x ≠ 0 := by
-        rw [ae_iff]
-        simpa only [not_not, ofPred_eq_eq_singleton] using measure_singleton (0 : E)
-      filter_upwards [hne] with x hx
+      filter_upwards [Measure.ae_ne _ (0 : E)] with x hx
       exact hφ0.trans_lt (hφ self_mem_Ici (norm_nonneg x) (norm_pos_iff.2 hx))
     have hvolS : volume (steinerSymmetrization e he s) = 0 :=
       Measure.restrict_eq_zero.mp
