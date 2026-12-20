@@ -18,7 +18,6 @@ import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Finsupp.Span
-import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
@@ -38,8 +37,6 @@ algebra of functions on a set on which the invertible rational matrices act.
 
 * `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq`: the traces of a multiplicative
   matrix family over a commutative algebra generate the invariant polynomials in its entries.
-* `TauCeti.mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq`: the case of the algebra of functions
-  on a set.
 * `Matrix.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
 * `Matrix.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
 * `Matrix.mem_adjoin_trace_monoidHom_of_smul_eq`: the invariants of a representation of a monoid
@@ -285,32 +282,6 @@ theorem mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq [Mul H]
     rwa [sub_add_cancel] at h
 
 end Algebra
-
-/-- **The first fundamental theorem for functions.**
-Let `k` be a commutative `ℚ`-algebra, and let `S` be a subalgebra of the functions `X → k`
-that contains the trace of each member of the multiplicative matrix family `Y`. Then `S` contains
-each polynomial in the entries of `Y` that is invariant under the maps `act g` for the invertible
-rational matrices `g`. The maps `act g` must implement conjugation on `Y` as `hy` states; they need
-not satisfy the laws of an action. -/
-theorem mem_of_forall_trace_mem_of_mem_adjoin_of_comp_eq {k X H : Type*} [CommRing k] [Algebra ℚ k]
-    [Mul H] (Y : H → X → Matrix (Fin n) (Fin n) k)
-    (hm : ∀ a b x, Y (a * b) x = Y a x * Y b x) (act : GL (Fin n) ℚ → X → X)
-    (hy : ∀ g w x, Y w (act g x) =
-      (g⁻¹).val.map (algebraMap ℚ k) * Y w x * g.val.map (algebraMap ℚ k))
-    (S : Subalgebra k (X → k)) (ht : ∀ a, (fun x ↦ (Y a x).trace) ∈ S)
-    (f : X → k) (hf : f ∈ Algebra.adjoin k {a | ∃ h i j, a = fun x ↦ Y h x i j})
-    (hfix : ∀ g, f ∘ act g = f) : f ∈ S := by
-  refine mem_of_forall_trace_mem_of_mem_adjoin_of_map_eq (fun h ↦ piRingEquiv.symm (Y h))
-    (fun a b ↦ ?_) (fun g ↦ AlgHom.funLeft k (fun _ ↦ k) (act g)) (fun g h ↦ ?_) S (fun a ↦ ?_)
-    f (by convert hf using 5; ext; simp) fun g ↦ funext fun x ↦
-      (AlgHom.funLeft_apply _ _ _).trans (congrFun (hfix g) x)
-  · rw [← map_mul]
-    exact congrArg _ (funext (hm a b))
-  · ext i j x
-    simpa [Matrix.mul_apply, Finset.sum_apply] using congr_fun₂ (hy g h x) i j
-  · convert ht a using 1
-    ext x
-    simp [trace, Finset.sum_apply]
 
 end TauCeti
 
