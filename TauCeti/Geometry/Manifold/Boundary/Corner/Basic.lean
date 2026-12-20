@@ -136,10 +136,12 @@ theorem quadrantSq_snd (p : ℝ × ℝ) : (quadrantSq p).2 = p.1 ^ 2 - p.2 ^ 2 :
   (rfl)
 
 /-- The first coordinate of `TauCeti.halfPlaneSqrt` is nonnegative. -/
+@[simp]
 theorem halfPlaneSqrt_fst_nonneg (q : ℝ × ℝ) : 0 ≤ (halfPlaneSqrt q).1 :=
   Real.sqrt_nonneg _
 
 /-- The second coordinate of `TauCeti.halfPlaneSqrt` is nonnegative. -/
+@[simp]
 theorem halfPlaneSqrt_snd_nonneg (q : ℝ × ℝ) : 0 ≤ (halfPlaneSqrt q).2 :=
   Real.sqrt_nonneg _
 
