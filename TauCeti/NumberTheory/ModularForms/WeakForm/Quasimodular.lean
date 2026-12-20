@@ -5,6 +5,7 @@ Authors: Jincheng Guu
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.DirectSum
 public import TauCeti.NumberTheory.ModularForms.WeakForm
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.NormTrace
@@ -44,47 +45,6 @@ public section
 
 open scoped DirectSum Manifold MatrixGroups ModularForm
 open UpperHalfPlane ModularForm EisensteinSeries Real Complex
-
-namespace ModularForm
-
-variable {G : Subgroup (GL (Fin 2) ℝ)} [G.HasDetOne]
-
-private theorem gradedCoe_mul (F H : (⨁ k, ModularForm G k)) :
-    gradedCoe G (F * H) = gradedCoe G F * gradedCoe G H := by
-  induction F using DirectSum.induction_on with
-  | zero => simp
-  | of k F =>
-      induction H using DirectSum.induction_on with
-      | zero => simp
-      | of l H =>
-          rw [DirectSum.of_mul_of, gradedCoe_of, gradedCoe_of, gradedCoe_of]
-          exact ModularForm.coe_mul F H
-      | add H K hH hK =>
-          rw [mul_add, map_add, map_add, hH, hK, mul_add]
-  | add F H hF hH =>
-      rw [add_mul, map_add, map_add, hF, hH, add_mul]
-
-/-- Evaluate a graded modular form as the sum of its homogeneous function components. -/
-def evalDirectSum (G : Subgroup (GL (Fin 2) ℝ)) [G.HasDetOne] :
-    (⨁ k, ModularForm G k) →+* (ℍ → ℂ) :=
-  { gradedCoe G with
-    map_one' := by
-      -- The unit of the direct sum is the weight-zero homogeneous modular form `1`.
-      change gradedCoe G (DirectSum.of _ 0 (1 : ModularForm G 0)) = 1
-      rw [gradedCoe_of]
-      exact ModularForm.one_coe_eq_one
-    map_mul' := gradedCoe_mul }
-
-@[simp]
-theorem evalDirectSum_of (k : ℤ) (f : ModularForm G k) :
-    evalDirectSum G (DirectSum.of _ k f) = f :=
-  gradedCoe_of k f
-
-/-- Evaluation on the graded ring is injective for arithmetic subgroups. -/
-theorem evalDirectSum_injective [G.IsArithmetic] : Function.Injective (evalDirectSum G) :=
-  gradedCoe_injective
-
-end ModularForm
 
 namespace TauCeti
 
@@ -252,7 +212,7 @@ theorem weakFormAlgebra_exists_localized_modular_decomposition [Γ.FiniteIndex]
 /-- The function represented by a graded modular form belongs to the weak-form algebra. -/
 theorem evalDirectSum_mem_weakFormAlgebra [Γ.FiniteIndex]
     (F : (⨁ k, ModularForm Γ k)) :
-    ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F ∈
+    ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F ∈
       weakFormAlgebra Γ := by
   induction F using DirectSum.induction_on with
   | zero => simpa only [map_zero] using (weakFormAlgebra Γ).zero_mem
@@ -285,7 +245,7 @@ private theorem exists_graded_decomposition_of_cleared [Γ.FiniteIndex]
     (hclear : ∀ term ∈ terms, ∃ F : ModularForm Γ (term.weight + 12 * m),
       ⇑F = term.function * discriminant ^ m) :
     ∃ F : (⨁ k, ModularForm Γ k),
-      ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+      ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
         weakWeightDecompositionValue Γ terms * discriminant ^ m := by
   induction terms with
   | nil =>
@@ -304,15 +264,15 @@ and injectivity of the native graded coefficient map makes this decomposition un
 theorem weakFormAlgebra_exists_unique_cleared_graded_decomposition [Γ.FiniteIndex]
     {f : ℍ → ℂ} (hf : f ∈ weakFormAlgebra Γ) :
     ∃ m : ℕ, ∃ F : (⨁ k, ModularForm Γ k),
-      ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+      ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
           f * discriminant ^ m ∧
         ∀ G : (⨁ k, ModularForm Γ k),
-          ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) G =
+          ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) G =
             f * discriminant ^ m → G = F := by
   obtain ⟨terms, hterms⟩ := weakFormAlgebra_exists_finite_weight_decomposition Γ hf
   obtain ⟨m, hm⟩ := (eventually_clears_weakWeightTerms Γ terms).exists
   obtain ⟨F, hF⟩ := exists_graded_decomposition_of_cleared Γ m terms hm
-  have hF' : ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+  have hF' : ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
       f * discriminant ^ m := hterms ▸ hF
   refine ⟨m, F, hF', fun G hG ↦ ModularForm.evalDirectSum_injective ?_⟩
   exact hG.trans hF'.symm
@@ -322,7 +282,7 @@ weak-form algebra. -/
 theorem mem_weakFormAlgebra_iff_exists_cleared_graded_decomposition [Γ.FiniteIndex]
     {f : ℍ → ℂ} : f ∈ weakFormAlgebra Γ ↔
       ∃ m : ℕ, ∃ F : (⨁ k, ModularForm Γ k),
-        ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+        ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
           f * discriminant ^ m := by
   constructor
   · intro hf
@@ -342,11 +302,11 @@ theorem mem_weakFormAlgebra_iff_exists_cleared_graded_decomposition [Γ.FiniteIn
 `Δ`, then `F * D ^ n = G * D ^ m` in the graded ring. -/
 theorem cleared_graded_decomposition_cross_mul [Γ.FiniteIndex] {f : ℍ → ℂ} {m n : ℕ}
     {F G D : (⨁ k, ModularForm Γ k)}
-    (hF : ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
+    (hF : ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) F =
       f * discriminant ^ m)
-    (hG : ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) G =
+    (hG : ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) G =
       f * discriminant ^ n)
-    (hD : ModularForm.evalDirectSum (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) D =
+    (hD : ModularForm.evalDirectSum (Γ := Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) D =
       discriminant) : F * D ^ n = G * D ^ m := by
   apply ModularForm.evalDirectSum_injective
   simp only [map_mul, map_pow, hF, hG, hD]
