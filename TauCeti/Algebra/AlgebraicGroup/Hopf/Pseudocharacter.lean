@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Group.Fin.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
@@ -297,35 +298,37 @@ theorem map_ofHom (φ : A →ₐ[O] B) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
 
 /-- Restriction of a pseudocharacter along a homomorphism `Γ' → Γ`. -/
 def comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O C Γ' A where
-  toAlgHom n := AlgHom.pi fun γ ↦ (Pi.evalAlgHom O _ (h ∘ γ)).comp (Θ.toAlgHom n)
-  toAlgHom_reindexInvariants ζ f γ := Θ.toAlgHom_reindexInvariants ζ f (h ∘ γ)
-  toAlgHom_mergeInvariants f γ := (Θ.toAlgHom_mergeInvariants f (h ∘ γ)).trans
-    (congrArg (Θ.toAlgHom _ f) (funext (Fin.map_mergeLast h γ)).symm)
+  toAlgHom n := (TauCeti.AlgHom.funLeft O (fun _ : Fin n → Γ ↦ A)
+    (fun γ : Fin n → Γ' ↦ h ∘ γ)).comp (Θ.toAlgHom n)
+  toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
+  toAlgHom_mergeInvariants f γ := by
+    simpa [Function.comp_def] using
+      congrArg (Θ.toAlgHom _ f) (funext (Fin.map_mergeLast h γ)).symm
 
 @[simp]
 theorem comap_apply (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C n)
-    (γ : Fin n → Γ') : (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) :=
-  (rfl)
+    (γ : Fin n → Γ') : (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) := by
+  simp [comap]
 
 @[simp]
 theorem comap_id (Θ : Pseudocharacter O C Γ A) : Θ.comap (MonoidHom.id Γ) = Θ :=
-  (rfl)
+  ext_apply fun _ f γ ↦ comap_apply _ Θ f γ
 
 @[simp]
 theorem comap_comap (h' : Γ'' →* Γ') (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
     (Θ.comap h).comap h' = Θ.comap (h.comp h') :=
-  (rfl)
+  ext_apply fun _ f γ ↦ by simp [Function.comp_assoc]
 
 /-- Restriction of the pseudocharacter of a homomorphism. -/
 @[simp]
 theorem comap_ofHom (h : Γ' →* Γ) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
     (ofHom ρ).comap h = ofHom (ρ.comp h) :=
-  (rfl)
+  ext_apply fun _ f γ ↦ by simp [Function.comp_assoc]
 
 /-- Restriction commutes with the change of coefficients. -/
 theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) :
     (Θ.comap h).map φ = (Θ.map φ).comap h :=
-  (rfl)
+  ext_apply fun _ f γ ↦ by simp
 
 end Pseudocharacter
 
