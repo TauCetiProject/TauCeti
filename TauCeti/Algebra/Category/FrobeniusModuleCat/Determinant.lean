@@ -74,6 +74,8 @@ theorem det_linearization_hom :
     letI := σ.toAlgebra
     M.det.linearization.hom =
       (TauCeti.extendScalarsProjectiveDeterminantIso σ M.carrier).hom ≫
+        -- Delay elaboration until Lean knows the target M.det.carrier, definitionally
+        -- the module of the projective determinant, and the extended source module.
         (by
           exact M.linearization.toLinearEquiv.projectiveDeterminantCongr.toModuleIso.hom) :=
   (rfl)
@@ -91,6 +93,8 @@ instance instInvertibleDetCarrier : Module.Invertible R M.det.carrier := by
 
 private theorem det_linearization_hom_apply (t) :
     M.det.linearization.hom t =
+      -- The expected type fixes the carrier of M.det before Lean unfolds it to
+      -- projectiveDeterminant R M.carrier and identifies the scalar extensions.
       (by
         exact M.linearization.toLinearEquiv.projectiveDeterminantCongr
           ((TauCeti.extendScalarsProjectiveDeterminantIso σ M.carrier).hom t)) := by
@@ -118,7 +122,7 @@ private theorem exteriorPower_frobenius_coe (n : ℕ) (x : ⋀[R]^n M.carrier) :
 /-- Frobenius commutes with projection to the rank-`n` summand of `⋀ⁿ M` followed by
 inclusion into the determinant. -/
 @[simp]
-theorem det_frobenius_ofExteriorPower (n : ℕ) (x : ⋀[R]^n M.carrier) :
+theorem det_frobenius_projectiveDeterminantOfExteriorPower (n : ℕ) (x : ⋀[R]^n M.carrier) :
     M.det.frobenius (projectiveDeterminantOfExteriorPower n x) =
       projectiveDeterminantOfExteriorPower n (((exteriorPower σ n).obj M).frobenius x) := by
   have h1 :=
@@ -159,7 +163,7 @@ theorem projectiveDeterminantComponent_det_frobenius (n : ℕ)
 noncomputable def projectiveDeterminantOfExteriorPowerHom (n : ℕ) :
     (exteriorPower σ n).obj M ⟶ M.det :=
   homMkOfFrobenius (ModuleCat.ofHom (projectiveDeterminantOfExteriorPower n))
-    (fun x ↦ (M.det_frobenius_ofExteriorPower n x).symm)
+    (fun x ↦ (M.det_frobenius_projectiveDeterminantOfExteriorPower n x).symm)
 
 @[simp]
 theorem projectiveDeterminantOfExteriorPowerHom_hom_f (n : ℕ) :

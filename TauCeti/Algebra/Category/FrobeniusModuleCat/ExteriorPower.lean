@@ -298,10 +298,10 @@ noncomputable def extendScalarsExteriorPowerIso (n : ℕ) (M : FrobeniusModuleCa
           ((exteriorPowerFrob ((extendScalars f h).obj M) n).comp g)
           (fun m ↦ by
             refine Eq.trans (congrArg g (exteriorPowerFrob_mk M n m)) ?_
-            refine Eq.trans (TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier
+            refine Eq.trans (TauCeti.exteriorPowerBaseChange_mk f n M.carrier
               (fun i ↦ M.frobenius (m i))) ?_
             refine Eq.trans ?_ (congrArg (exteriorPowerFrob ((extendScalars f h).obj M) n)
-              (TauCeti.exteriorPowerBaseChange_ιMulti f n M.carrier m)).symm
+              (TauCeti.exteriorPowerBaseChange_mk f n M.carrier m)).symm
             refine Eq.trans ?_ (exteriorPowerFrob_mk ((extendScalars f h).obj M) n _).symm
             exact congrArg (_root_.exteriorPower.ιMulti S n) (funext fun i ↦
               ((extendScalars_frobenius_tmul f h M 1 (m i)).trans

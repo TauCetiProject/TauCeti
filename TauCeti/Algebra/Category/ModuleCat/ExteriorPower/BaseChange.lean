@@ -78,7 +78,7 @@ theorem exteriorPowerBaseChange_apply (n : ℕ) (M : ModuleCat.{max u₁ u₂ v}
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply f _ x
 
 /-- Scalar extension sends each factor of a decomposable wedge to its pure tensor. -/
-@[simp] theorem exteriorPowerBaseChange_ιMulti (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
+@[simp] theorem exteriorPowerBaseChange_mk (n : ℕ) (M : ModuleCat.{max u₁ u₂ v} R)
     (m : Fin n → M) :
     exteriorPowerBaseChange.{u₁, u₂, v} f n M (ModuleCat.exteriorPower.mk m) =
       ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars f).obj M)
