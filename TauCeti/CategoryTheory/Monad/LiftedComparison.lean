@@ -29,6 +29,12 @@ section
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
 
+/-- The mate of the identity commutes with the two units. -/
+private theorem liftedMate_unit (X : C) :
+    b.unit.app X ≫ R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) =
+      adj.unit.app X := by
+  simp
+
 /-- The mate of the identity commutes with the two counits. -/
 private theorem liftedMate_counit (Y : D) :
     ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app
@@ -43,9 +49,7 @@ def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
     have hn := congrArg R.map h
     rw [R.map_comp, R.map_comp] at hn
     exact hn
-  app_η X := by
-    exact (unit_mateEquiv_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) X).symm.trans
-      (Category.comp_id (adj.unit.app X))
+  app_η X := liftedMate_unit adj b X
   app_μ X := by
     let e := (mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))
     have hc : e.app (R.obj (U.obj (F.obj X))) ≫ U.map (adj.counit.app (F.obj X)) =
@@ -66,8 +70,7 @@ theorem liftedMonadHom_app (X : C) :
   have h : b.homEquiv X (U.obj (F.obj X))
       (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = adj.unit.app X := by
     rw [Adjunction.homEquiv_unit]
-    exact (unit_mateEquiv_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) X).symm.trans
-      (Category.comp_id (adj.unit.app X))
+    exact liftedMate_unit adj b X
   -- Project the underlying natural transformation of the monad morphism defined above.
   change R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = _
   rw [← h, Equiv.symm_apply_apply]
