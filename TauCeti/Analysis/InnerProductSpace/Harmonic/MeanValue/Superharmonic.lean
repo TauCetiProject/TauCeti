@@ -144,11 +144,11 @@ theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmoni
 `closedBall x R` in its domain, its means over the balls `ball x r` are nonincreasing in
 `r ∈ (0, R]`. The real part of `s` is locally integrable with the super-mean-value property, so
 this is `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`. -/
-theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω)
-    (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r) (Ioc 0 R) := by
+theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
+    (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r μ) (Ioc 0 R) := by
   intro r hr R' hR' hrR'
-  have hsup : ∀ᵐ y, y ∈ Ω → ∀ ρ, 0 < ρ → closedBall y ρ ⊆ Ω →
-      ⨍ z in ball y ρ, (s z).toReal ≤ (s y).toReal := by
+  have hsup : ∀ᵐ y ∂μ, y ∈ Ω → ∀ ρ, 0 < ρ → closedBall y ρ ⊆ Ω →
+      ⨍ z in ball y ρ, (s z).toReal ∂μ ≤ (s y).toReal := by
     filter_upwards [(ae_restrict_iff' hΩ.measurableSet).1 (hs.ae_ne_top hΩ)]
       with y hy hyΩ ρ hρ hyρ
     simpa using EReal.toReal_le_toReal (hs.setAverage_toReal_le hΩ hρ hyρ) (EReal.coe_ne_bot _)
