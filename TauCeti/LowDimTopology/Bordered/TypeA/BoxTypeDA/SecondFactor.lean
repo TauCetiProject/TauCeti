@@ -309,17 +309,9 @@ private theorem act_blockMatrix_cone_id_eq_zero (hMu : Mm.IsStrictlyUnital ιB) 
     Mm.act k (fun t => (id P hι hdι).cone.blockMatrix a (x t.castSucc) (x t.succ) (w t.castSucc)
       (w t.succ)) (Sum.elim φ 0 (w 0)) = 0 := by
   rcases hw₀ : w 0 with z | z
-  · obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hw₀])
-      (by simp [hw])
-    obtain ⟨b, hb⟩ := Sum.isLeft_iff.mp ht₁
-    obtain ⟨c, hc⟩ := Sum.isRight_iff.mp ht₂
-    have hk2 : 2 ≤ k := by
-      have := t.isLt
-      omega
-    rcases blockMatrix_cone_id_inl_inr_eq_zero_or P hι hdι a (x t.castSucc) (x t.succ) b c
-      with h | ⟨s, h⟩
-    · rw [(Mm.act k).map_coord_zero t (by simp only [hb, hc, h]), LinearMap.zero_apply]
-    · rw [hMu.act_eq_zero hk2 (i := t) (s := s) (by simp only [hb, hc, h]), LinearMap.zero_apply]
+  · rw [map_blockMatrix_cone_id_eq_zero P hι hdι (Mm.act k)
+      (fun hk2 _ _ _ h => hMu.act_eq_zero hk2 h) hk a x w (by simp [hw₀]) (by simp [hw]),
+      LinearMap.zero_apply]
   · simp
 
 /-- **`M ⊠ id` for a strictly unital module.** If `M` is strictly unital for the idempotents `ιB`

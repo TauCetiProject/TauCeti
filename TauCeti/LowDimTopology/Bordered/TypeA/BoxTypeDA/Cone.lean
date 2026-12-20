@@ -33,6 +33,9 @@ homomorphism (`TauCeti.TypeDAHom.map_blockMatrix_cone_add`). This gives the addi
   the entries of the block matrix of a mapping cone are additive in the homomorphism.
 * `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_eq_zero_or`: the corner of the block matrix of the
   mapping cone of the identity has entries `0` or an idempotent.
+* `TauCeti.TypeDAHom.map_blockMatrix_cone_id_eq_zero`: along a path from the source to the target
+  of length other than one, multilinear maps vanishing on idempotent inputs vanish on the entries
+  of the block matrix of the mapping cone of the identity.
 
 ## References
 
@@ -182,6 +185,28 @@ theorem blockMatrix_cone_id_inl_inr_eq_zero_or {n : ℕ} (c : Fin n → C)
       exacts [Or.inr ⟨_, rfl⟩, Or.inl rfl]
     · exact Or.inl rfl
   · exact Or.inl rfl
+
+/-- **Along a path from the source to the target of length `k ≠ 1`, a multilinear map of the
+entries of the block matrix of the mapping cone of the identity vanishes**, if it vanishes on
+tuples of length at least two containing an idempotent. Such a path has length at least two, and
+reads at its crossing step `0` or an idempotent. -/
+theorem map_blockMatrix_cone_id_eq_zero {N : Type*} [AddCommGroup N] [Module R N] {k : ℕ}
+    (Φ : MultilinearMap (RingHom.id R) (fun _ : Fin k => A) N)
+    (hΦ : 2 ≤ k → ∀ (v : Fin k → A) (t : Fin k) (s : T), v t = ιA s → Φ v = 0) (hk : k ≠ 1)
+    {n : ℕ} (c : Fin n → C) (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → Z ⊕ Z)
+    (h₀ : (w 0).isLeft) (hl : (w (Fin.last k)).isRight) :
+    Φ (fun t => (id Q hι hdι).cone.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc)
+      (w t.succ)) = 0 := by
+  obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w h₀ hl
+  obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp ht₁
+  obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ht₂
+  have hk2 : 2 ≤ k := by
+    have := t.isLt
+    omega
+  rcases blockMatrix_cone_id_inl_inr_eq_zero_or Q hι hdι c (x t.castSucc) (x t.succ) a b
+    with h | ⟨s, h⟩
+  · exact Φ.map_coord_zero t (by simp only [ha, hb, h])
+  · exact hΦ hk2 _ t s (by simp only [ha, hb, h])
 
 end IdentityBlock
 

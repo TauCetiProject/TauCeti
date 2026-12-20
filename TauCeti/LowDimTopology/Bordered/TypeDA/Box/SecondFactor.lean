@@ -348,17 +348,9 @@ theorem IsStrictlyUnital.boxTypeDAHom_id_coeff_apply (hPu : P.IsStrictlyUnital �
   · -- Paths of length `0` do not reach the target, and longer ones cross to it in a step whose
     -- entry is `0` or an idempotent input of `δ¹_{k+1}` with `k ≥ 2`.
     refine sum_eq_zero fun x _ => sum_eq_zero fun w _ => ite_eq_right_iff.mpr fun hc => ?_
-    obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hc.2.2.1])
-      (by simp [hc.2.2.2])
-    obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp ht₁
-    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ht₂
-    have hk2 : 2 ≤ k := by
-      have := t.isLt
-      omega
-    rcases TypeDAHom.blockMatrix_cone_id_inl_inr_eq_zero_or Q hι hdι c (x t.castSucc) (x t.succ)
-      a b with h0 | ⟨s, hs⟩
-    · rw [MultilinearMap.map_coord_zero _ t (by simpa [ha, hb] using h0), Matrix.zero_apply]
-    · rw [hPu.coeff_eq_zero hk2 _ t s (by simpa [ha, hb] using hs), Matrix.zero_apply]
+    rw [TypeDAHom.map_blockMatrix_cone_id_eq_zero Q hι hdι (P.coeff k)
+      (fun hk2 v t s h => hPu.coeff_eq_zero hk2 v t s h) hk1 c x w (by simp [hc.2.2.1])
+      (by simp [hc.2.2.2]), Matrix.zero_apply]
 
 end Identity
 
