@@ -529,20 +529,16 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
   · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
       rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
       exact hρ hr
-    have hb' : ∀ s : ℕ,
-        ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
-          -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j := by
-      intro s
-      by_cases hs : s = 0
-      · subst s
-        simp [hroot]
-      · exact ha s (Nat.one_le_iff_ne_zero.mpr hs)
-    simpa only [zero_mul, add_zero] using
-      regularSingular_log_modular_solution k ρ ρ 0 0 hf hg hρ
-        (by simp only [Nat.cast_zero, add_zero]) ha (by intro s hs; omega)
-        (by simpa only [Nat.cast_zero, add_zero, zero_mul, sub_zero] using hb')
-        (by intro q hq hqr hq1
-            simpa only [zero_mul, add_zero] using hseries q hq hqr hq1)
+    have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r)
+      (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
+      (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s)
+      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
+      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
+      hroot ha (by simp)
+    simp only [sub_zero] at hreg
+    apply modular_solution_of_ordinary_series k hreg.1 hreg.2.1 hreg.2.2
+    intro q hq
+    exact hseries q hq.1 hq.2.1 hq.2.2
   · exact modular_solution_of_nonpositive_radius k hr a
 
 end TauCeti.ModularCovariantDifferentialEquations
