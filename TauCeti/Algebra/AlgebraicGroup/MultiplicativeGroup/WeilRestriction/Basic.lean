@@ -157,14 +157,6 @@ theorem isGroupLikeElem_multiplicativeGroupPoints_toConv
       multiplicativeGroupPoints_naturality] at hd
     have hde := congrArg (fun w : (B ⊗[A] (U ⊗[A] U))ˣ ↦ e (w : B ⊗[A] (U ⊗[A] U))) hd.symm
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul, map_mul] at hde
-    have hright (z : B ⊗[A] U) :
-        e (Algebra.TensorProduct.lTensor (S := B) B
-            (Algebra.TensorProduct.includeRight : U →ₐ[A] U ⊗[A] U) z) = 1 ⊗ₜ[B] z := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-      | tmul b u =>
-        apply e.symm.injective
-        simp [e, Algebra.TensorProduct.one_def]
     have hlTensor (z : B ⊗[A] U) :
         TensorProduct.AlgebraTensorModule.distribBaseChange A B U U
             (Algebra.TensorProduct.map (AlgHom.id A B) (Bialgebra.comulAlgHom A U) z) =
@@ -176,6 +168,7 @@ theorem isGroupLikeElem_multiplicativeGroupPoints_toConv
           TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_toLinearEquiv]
     rw [← Bialgebra.comulAlgHom_apply, TensorProduct.comulAlgHom_baseChange, hlTensor, hde,
       TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft A B U U,
-      hright, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+      TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeRight A B U U,
+      Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
 end TauCeti.Algebra.WeilRestriction

@@ -229,6 +229,7 @@ theorem baseChangeTensorAlgEquiv_symm_comp_includeRight :
 
 /-- The distribution of scalar extension over the tensor product sends the scalar extension of
 `a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
+@[simp]
 theorem baseChangeTensorAlgEquiv_map_includeLeft (z : L ⊗[K] A) :
     baseChangeTensorAlgEquiv K L A B
       (Algebra.TensorProduct.map (AlgHom.id L L)
@@ -236,6 +237,18 @@ theorem baseChangeTensorAlgEquiv_map_includeLeft (z : L ⊗[K] A) :
   induction z with
   | tmul s a => simp [Algebra.TensorProduct.one_def]
   | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
+
+/-- Scalar extension carries the right inclusion to the right inclusion. -/
+@[simp]
+theorem baseChangeTensorAlgEquiv_map_includeRight (z : L ⊗[K] B) :
+    baseChangeTensorAlgEquiv K L A B
+      (Algebra.TensorProduct.map (AlgHom.id L L)
+        (Algebra.TensorProduct.includeRight : B →ₐ[K] A ⊗[K] B) z) = 1 ⊗ₜ[L] z := by
+  induction z with
+  | tmul s b =>
+    apply (baseChangeTensorAlgEquiv K L A B).symm.injective
+    simp [Algebra.TensorProduct.one_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.tmul_add]
 
 end Algebra.TensorProduct
 
