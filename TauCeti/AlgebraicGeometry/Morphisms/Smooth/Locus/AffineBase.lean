@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
-# Smoothness at a point over a field
+# Smoothness at a point over an affine base
 
 For a scheme locally of finite presentation over an affine base, a point is smooth precisely
 when its local ring is formally smooth over the base ring. This compares the stalk-map

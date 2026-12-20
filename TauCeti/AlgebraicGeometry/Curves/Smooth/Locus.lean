@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.BaseField
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.AffineBase
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
