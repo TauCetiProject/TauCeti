@@ -129,6 +129,22 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
 
+/-- Every eigenvalue `P_ij` of the class adjacency matrix `A_j` is at most its valency. -/
+theorem eigenmatrix_apply_le_valency {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    (i j : Fin (d + 1)) : eigenmatrix rel E i j ≤ valency rel j := by
+  -- A positive diagonal entry gives a column whose maximum is positive.
+  obtain ⟨y, hy, hyy⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hE.trace_ne_zero i)
+  have hpos : 0 < E i y y := (hE.posSemidef h i).diag_nonneg.lt_of_ne hyy.symm
+  obtain ⟨x, -, hx⟩ := exists_max_image univ (fun z ↦ E i z y) ⟨y, hy⟩
+  apply (mul_le_mul_iff_left₀ (hpos.trans_le (hx y hy))).mp
+  change (eigenmatrix rel E i j • E i) x y ≤ _
+  rw [← adjMat_mul_eq_eigenmatrix_smul h hE, Matrix.mul_apply,
+    ← h.sum_adjMat_apply_eq_valency j x, Finset.sum_mul]
+  refine Finset.sum_le_sum fun z hz ↦ mul_le_mul_of_nonneg_left (hx z hz) ?_
+  rw [adjMat_apply]
+  exact ite_nonneg zero_le_one le_rfl
+
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
 theorem adjMat_mul_eq_smul_iff {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)

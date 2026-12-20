@@ -11,9 +11,9 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef
 /-!
 # The clique bound for a class of an association scheme
 
-On a clique of class `i`, the primitive idempotent `E j` has constant diagonal and
-constant off-diagonal entries. Its quadratic form on the all-ones vector of the clique
-gives the clique bound for every negative eigenvalue of the class adjacency matrix.
+On a nonempty clique of class `i`, the primitive idempotent `E j` has constant diagonal and
+constant off-diagonal entries. Its quadratic form on the all-ones vector gives the clique
+inequality. For the empty clique this reduces to the eigenvalue bound `P_ji ≤ v_i`.
 
 See Godsil, *Association Schemes*, Lemma 3.4.1, and Brouwer and Haemers, *Spectra of Graphs*,
 §11.7, Exercise 3.
@@ -27,17 +27,17 @@ namespace TauCeti
 
 variable {X : Type*} [Fintype X] [DecidableEq X] {d : ℕ}
 
-/-- If `P_ji < 0`, every clique `C` of class `i` satisfies `(|C| - 1)(-P_ji) ≤ v_i`. -/
+/-- Every clique `C` of class `i` satisfies `(|C| - 1)(-P_ji) ≤ v_i`. For `P_ji < 0` this gives
+the size bound `|C| ≤ 1 - v_i / P_ji`. -/
 theorem card_sub_one_mul_neg_eigenmatrix_le {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) {i j : Fin (d + 1)}
-    (hneg : eigenmatrix rel E j i < 0) {C : Finset X}
-    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → rel x y = i) :
+    {C : Finset X} (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → rel x y = i) :
     ((#C : ℝ) - 1) * -eigenmatrix rel E j i ≤ valency rel i := by
+  obtain rfl | hne := C.eq_empty_or_nonempty
+  · simpa using eigenmatrix_apply_le_valency h hE j i
   have hv : 0 ≤ valency rel i := by
     rw [valency_def]
     exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-  obtain rfl | hne := C.eq_empty_or_nonempty
-  · simpa using hneg.le.trans hv
   have hpsd := hE.posSemidef h j
   have hsum : 0 ≤ ∑ x : C, ∑ y : C, E j x y := by
     simpa only [submatrix_apply] using
