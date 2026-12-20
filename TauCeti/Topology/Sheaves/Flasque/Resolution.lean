@@ -241,6 +241,7 @@ theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
   let U := forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}
   let H := sheafCompose (Opens.grothendieckTopology X) U
   let g := H.mapCochainComplexPlus.map f
+  -- The bounded below lift has the underlying map of the ordinary complex functor.
   have : QuasiIso g.hom := inferInstanceAs
     (QuasiIso ((H.mapHomologicalComplex (.up ℤ)).map f.hom))
   have hFlasque (K' : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)))
@@ -259,6 +260,8 @@ theorem quasiIso_map_Γ_of_boundedBelow_isFlasque
       (Functor.mapHomologicalComplexCompIso (Iso.refl (H ⋙ A)) _).symm
   apply (HomologicalComplex.quasiIso_map_iff_of_preservesHomology
     ((M.mapCochainComplexPlus.map f).hom) U).1
+  -- Unfolding the bounded below lifts in g and hg identifies their underlying maps
+  -- with the composite of the two ordinary complex functors compared by e.
   exact (NatIso.quasiIso_map_iff e f.hom).2 hg
 
 end CategoryTheory.Sheaf

@@ -133,11 +133,14 @@ theorem quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app
   have : IsIso (DerivedCategory.Plus.Q.map f) :=
     Localization.inverts DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C) f
       ((CochainComplex.Plus.quasiIso_iff C f).2 inferInstance)
-  have hf := @NatIso.naturality_2' _ _ _ _ _ _ _ _ F.rightDerivedFunctorPlusUnit f inferInstance
+  have hf := F.rightDerivedFunctorPlusUnit.naturality f
   dsimp only [Functor.comp_map] at hf
-  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f)) := by
-    rw [← hf]
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f) ≫
+      F.rightDerivedFunctorPlusUnit.app L) := by
+    rw [hf]
     infer_instance
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f)) :=
+    IsIso.of_isIso_comp_right _ (F.rightDerivedFunctorPlusUnit.app L)
   rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
   exact (NatIso.isIso_map_iff (DerivedCategory.Plus.QCompιIso D)
     (F.mapCochainComplexPlus.map f)).1 (by
