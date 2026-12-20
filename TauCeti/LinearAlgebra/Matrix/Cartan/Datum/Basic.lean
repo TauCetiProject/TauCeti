@@ -397,6 +397,32 @@ lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
 lemma serreLength_of_cartan_eq_zero {i j : ι} (h : D.cartan i j = 0) : D.serreLength i j = 1 := by
   simp [serreLength_def, h]
 
+/-! ### Dominant weights -/
+
+/-- A weight `λ ∈ X` is **dominant** if `⟨λ, hᵢ⟩ ≥ 0` for every simple coroot `hᵢ`. -/
+def IsDominant (lam : X) : Prop := ∀ i, 0 ≤ D.pairing lam (D.coroot i)
+
+/-- The defining property of a dominant weight. -/
+theorem isDominant_iff {lam : X} : D.IsDominant lam ↔ ∀ i, 0 ≤ D.pairing lam (D.coroot i) :=
+  Iff.rfl
+
+/-- The zero weight is dominant. -/
+@[simp] theorem isDominant_zero : D.IsDominant 0 := fun _ => by
+  rw [map_zero, LinearMap.zero_apply]
+
+/-- A sum of simple roots along a nonempty word is nonzero, as the simple roots are linearly
+independent. -/
+theorem list_sum_map_root_ne_zero {w : List ι} (hw : w ≠ []) :
+    (w.map D.root).sum ≠ 0 := by
+  classical
+  intro h
+  rw [Finset.sum_list_map_count] at h
+  replace h : ∑ i ∈ w.toFinset, (w.count i : ℤ) • D.root i = 0 := by simpa [natCast_zsmul] using h
+  obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil w hw
+  have := linearIndependent_iff'.mp D.linearIndependent_root w.toFinset _ h i
+    (List.mem_toFinset.mpr hi)
+  exact (List.count_pos_iff.mpr hi).ne' (by exact_mod_cast this)
+
 /-! ### Braid lengths -/
 
 variable [DecidableEq ι]
