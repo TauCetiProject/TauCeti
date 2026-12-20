@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Basic
+public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
 
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Invariants over a Dedekind domain and change of coefficients
@@ -21,9 +21,11 @@ file proves that it is injective for all `S` if `R` is a Dedekind domain and `H`
 flat. It is not surjective in general: for the group of order two that acts on `ℤ[x]` by `x ↦ -x`,
 the element `x` is invariant modulo `2`, and it is not the image of an invariant polynomial.
 
+The algebra of invariants of a flat comodule algebra over a Dedekind domain is flat by the instances
+of Mathlib, because it is torsion-free.
+
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.flat_coinvariants`: the algebra of invariants is flat.
 * `TauCeti.ComoduleAlgebra.coinvariantsScalarExtension_injective`: the canonical map is injective.
 
 ## References
@@ -39,12 +41,8 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [CommRing H] [Bialgebra R H]
-  [CommRing A] [Algebra R A] [Module.Flat R A] [ComoduleAlgebra R H A]
-
-/-- The algebra of invariants of a flat comodule algebra over a Dedekind domain is flat. -/
-instance flat_coinvariants : Module.Flat R (coinvariants R H A) :=
-  inferInstanceAs (Module.Flat R (Subalgebra.toSubmodule (coinvariants R H A)))
+variable (R H A : Type*) [CommRing R] [IsDedekindDomain R] [Ring H] [Bialgebra R H]
+  [Ring A] [Algebra R A] [Module.Flat R A] [ComoduleAlgebra R H A]
 
 /-- **Invariants and change of coefficients.** For a flat bialgebra `H` and a flat comodule algebra
 `A` over a Dedekind domain, the canonical map from the scalar extension of the invariants to the
@@ -60,11 +58,8 @@ theorem coinvariantsScalarExtension_injective [Module.Flat R H] (S : Type*) [Com
       (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
     funext z
     rw [Function.comp_apply, coe_coinvariantsScalarExtension]
-    induction z with
-    | tmul s a =>
-      simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.lTensor_tmul]
-      exact congrArg (s ⊗ₜ[R] ·) (Subalgebra.val_apply _ a)
-    | add z w hz hw => rw [map_add, map_add, hz, hw]
+    exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
+      (coinvariants R H A)) z
   refine Function.Injective.of_comp (f := Subtype.val) ?_
   rw [h]
   exact hinj
