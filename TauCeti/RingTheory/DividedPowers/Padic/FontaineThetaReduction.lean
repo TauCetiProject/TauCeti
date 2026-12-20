@@ -20,8 +20,8 @@ kills `ker θ`, and it factors uniquely through `θ`. This gives the ring homomo
 `A →+* D ⧸ 𝔡(D)` sending `θ a` to the class of `f a`, and in particular the untilt `t♯` to the
 class of `f [t]`.
 
-Crystalline comparisons use two cases: `D = A_max` with a Frobenius-twisted structure map, and the
-completed base change `D` of `A_max` along `W(A♭) →+* W(S♭)` for a `p`-adic test `S`.
+For example, `D = A_max` with the Frobenius-twisted structure map
+`TauCeti.Perfectoid.AMax.frobeniusTwistHom`.
 
 ## Main definitions and results
 
