@@ -158,6 +158,16 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
 
+/-- Subtracting a real constant translates the extended mean by that constant. -/
+theorem ballMean_sub_const (h₀ : μ (ball x r) ≠ 0) (c : ℝ) :
+    ballMean (fun y ↦ s y - c) x r μ = ballMean s x r μ - c := by
+  rw [continuousOn_const.ballMean_sub_coe, setAverage_const h₀ measure_ball_lt_top.ne]
+
+/-- Adding a real constant translates the extended mean by that constant. -/
+theorem ballMean_add_const (h₀ : μ (ball x r) ≠ 0) (c : ℝ) :
+    ballMean (fun y ↦ s y + c) x r μ = ballMean s x r μ + c := by
+  simpa only [sub_eq_add_neg, EReal.coe_neg, neg_neg] using ballMean_sub_const (s := s) h₀ (-c)
+
 /-- The ball mean of an extended nonnegative function is at most its lower Lebesgue average over
 the open ball. No measurability is needed: every continuous minorant is integrable. -/
 theorem ballMean_coe_ennreal_le_setLAverage (f : E → ℝ≥0∞) :
@@ -381,15 +391,12 @@ theorem ballMean_le_of_ball_subset [μ.IsOpenPosMeasure] {y : E} {ρ c C : ℝ} 
     (hC : ballMean s x r μ ≤ C) :
     ballMean s y ρ μ ≤ ((c + μ.real (ball x r) / μ.real (ball y ρ) * (C - c) : ℝ) : EReal) := by
   have hy₀ : μ (ball y ρ) ≠ 0 := (measure_ball_pos μ y hρ).ne'
-  have hshift {z : E} {r' : ℝ} (h : μ (ball z r') ≠ 0) :
-      ballMean (fun w ↦ s w - c) z r' μ = ballMean s z r' μ - c := by
-    rw [continuousOn_const.ballMean_sub_coe, setAverage_const h measure_ball_lt_top.ne]
   have h := ballMean_le_of_ball_subset_of_nonneg (s := fun w ↦ s w - c) (y := y) (ρ := ρ)
     (C := C - c) (fun z hz ↦ (EReal.sub_nonneg (.inr (EReal.coe_ne_top _))
       (.inr (EReal.coe_ne_bot _))).2 (hs z hz)) hsub (by
-        rw [hshift fun h ↦ hy₀ (measure_mono_null hsub h), EReal.coe_sub]
+        rw [ballMean_sub_const fun h ↦ hy₀ (measure_mono_null hsub h), EReal.coe_sub]
         exact EReal.sub_le_sub hC le_rfl)
-  rw [hshift hy₀, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+  rw [ballMean_sub_const hy₀, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
     (.inl (EReal.coe_ne_top _))] at h
   rwa [EReal.coe_add, add_comm]
 

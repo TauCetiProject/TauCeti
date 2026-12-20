@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Slice
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!

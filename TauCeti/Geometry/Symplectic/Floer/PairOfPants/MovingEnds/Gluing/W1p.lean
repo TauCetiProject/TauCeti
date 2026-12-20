@@ -304,14 +304,8 @@ theorem norm_areaTransferCoeff_movingEndFarCutoff_le {e : Option ι}
         one_le_movingEndBandChart_scale_mul_sqrt e ha hζ)
     rwa [Real.one_rpow, one_mul] at h
   · -- Below the height `0` the cutoff and its derivative vanish, and so does the coefficient.
-    have h0 : (movingEndBandChart c a e ha).transferCoeff (V := V) (movingEndsWeight c)
-        (movingEndFarCutoff c a e) ζ = 0 := by
-      refine (movingEndBandChart c a e ha).transferCoeff_eq_zero_of_eq_zero ?_ ?_
-      · rw [movingEndBandChart_chart]
-        exact movingEndFarCutoff_movingEndChart_eq_zero ha (by linarith)
-      · rw [movingEndBandChart_chart]
-        exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inl (by linarith))
-    rw [ConformalBandChart.areaTransferCoeff_def, h0, smul_zero]
+    rw [ConformalBandChart.areaTransferCoeff_def,
+      transferCoeff_movingEndFarCutoff_of_le_two ha _ (by linarith), smul_zero]
 
 /-- Under the hypotheses of `TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`,
 for `p ≥ 2` the `W^{1,p}` jet coefficient of the transfer along the band chart of an end with the

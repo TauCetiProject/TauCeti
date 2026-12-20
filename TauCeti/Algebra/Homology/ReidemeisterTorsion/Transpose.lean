@@ -366,10 +366,10 @@ private theorem parityTorsionWithHomology_eq_det_mul_det
   -- differentials of `D` send `β₁ ↦ σ₀` and `β₀ ↦ σ₁` and kill the `ζ` and the `σ`.
   obtain ⟨hβ₁, hζ₁, hσ₁⟩ := map_dualBasis_blocks (Ψ := Ψ₀) (Ψ' := Ψ₁) hΨ₁₀ U₀ U₁
     (fun l ↦ by rw [← hs₁]; exact d_comp_d_apply C _ _ _ _)
-    (fun l ↦ by rw [hz₀]; exact C.iCycles_d_apply 0 1 (z 0 l)) hs₀
+    (fun l ↦ by rw [hz₀]; exact C.moduleCat_d_iCycles_apply 0 1 (z 0 l)) hs₀
   obtain ⟨hβ₀, hζ₀, hσ₀⟩ := map_dualBasis_blocks (Ψ := Ψ₁) (Ψ' := Ψ₀) hΨ₀₁ U₁ U₀
     (fun l ↦ by rw [← hs₀]; exact d_comp_d_apply C _ _ _ _)
-    (fun l ↦ by rw [hz₁]; exact C.iCycles_d_apply 1 0 (z 1 l)) hs₁
+    (fun l ↦ by rw [hz₁]; exact C.moduleCat_d_iCycles_apply 1 0 (z 1 l)) hs₁
   -- So the `σ` are bases of the boundaries of `D`, with lifts the `β`, and the brackets of `D` are
   -- the determinants of `(σⱼ, z'ⱼ, βⱼ)`.
   have hnD₀ : n 0 = q + m 0 + p := by omega
@@ -387,13 +387,13 @@ private theorem parityTorsionWithHomology_eq_det_mul_det
   -- The cycles `z'` kill the boundaries and pair with the cycles `z` to the identity.
   rw [det_dualBasis_rev (c 0) (e 0) U₀ _ (fun k l ↦ by
       rw [← hs₁]
-      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₁) hΨ₀₁ (D.iCycles_d_apply 0 1 _) _)
+      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₁) hΨ₀₁ (D.moduleCat_d_iCycles_apply 0 1 _) _)
       (fun k l ↦ by
         rw [hz₀, Basis.equiv_dualBasis_apply_apply, Equiv.coe_refl, Function.comp_id]
         exact hzz' 0 k l) hnD₀ hn₀,
     det_dualBasis_rev (c 1) (e 1) U₁ _ (fun k l ↦ by
       rw [← hs₀]
-      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₀) hΨ₁₀ (D.iCycles_d_apply 1 0 _) _)
+      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₀) hΨ₁₀ (D.moduleCat_d_iCycles_apply 1 0 _) _)
       (fun k l ↦ by
         rw [hz₁, Basis.equiv_dualBasis_apply_apply, Equiv.coe_refl, Function.comp_id]
         exact hzz' 1 k l) hnD₁ hn₁]

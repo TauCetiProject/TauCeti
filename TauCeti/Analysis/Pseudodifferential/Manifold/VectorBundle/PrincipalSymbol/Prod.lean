@@ -124,6 +124,9 @@ cut-off ones; these are continuous by
   `TauCeti.continuousOn_chartCotangentSymbol_sectionLiftSndCotangentSymbol`: the uncut lifts of
   smooth homogeneous symbols of positive degree are continuous on the cotangent bundle of
   `M₁ × M₂`.
+* `TauCeti.sectionConicCutoffFstCotangentSymbol_conicCutoffLineMap`,
+  `TauCeti.sectionConicCutoffSndCotangentSymbol_conicCutoffLineMap`: the cut-off lifts are affine
+  in the cutoff, along convex combinations of conic cutoffs (`TauCeti.ConicCutoff.lineMap`).
 
 ## References
 
@@ -603,6 +606,44 @@ theorem map_sectionConicCutoffSndCotangentSymbol_map_prodCongrProdEuclidean
     (by rw [hSnd]; exact hq₂ p.2 _) w
 
 end Invariance
+
+omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
+/-- The cut-off lift from the first factor is affine in the cutoff: for the convex combination
+`χ_s = (1 - s) χ₀ + s χ₁` of two conic cutoffs (`TauCeti.ConicCutoff.lineMap`), the lift for
+`χ_s` is `(1 - s)` times the lift for `χ₀` plus `s` times the lift for `χ₁`. -/
+theorem sectionConicCutoffFstCotangentSymbol_conicCutoffLineMap (χ₀ χ₁ : ConicCutoff)
+    (s : unitInterval)
+    (f : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionConicCutoffFstCotangentSymbol G (χ₀.lineMap χ₁ s) q₁ q₂ f p ζ =
+      (1 - ((s : ℝ) : ℂ)) • sectionConicCutoffFstCotangentSymbol G χ₀ q₁ q₂ f p ζ +
+        ((s : ℝ) : ℂ) • sectionConicCutoffFstCotangentSymbol G χ₁ q₁ q₂ f p ζ := by
+  simp only [sectionConicCutoffFstCotangentSymbol_def, ConicCutoff.lineMap_apply,
+    AffineMap.lineMap_apply_module, smul_eq_mul, Complex.ofReal_add, Complex.ofReal_mul,
+    Complex.ofReal_sub, Complex.ofReal_one, add_smul, mul_smul]
+  -- Both sides now agree term by term; they differ only in that the scalar multiplications on the
+  -- right are those of maps between the external tensor products, which are the tensor products
+  -- of the fibres by definition (`TauCeti.ExternalTensor`).
+  rfl
+
+omit [∀ x, TopologicalSpace (E x)] [∀ y, TopologicalSpace (G y)] [∀ y, TopologicalSpace (H y)] in
+/-- The cut-off lift from the second factor is affine in the cutoff: for the convex combination
+`χ_s = (1 - s) χ₀ + s χ₁` of two conic cutoffs (`TauCeti.ConicCutoff.lineMap`), the lift for
+`χ_s` is `(1 - s)` times the lift for `χ₀` plus `s` times the lift for `χ₁`. -/
+theorem sectionConicCutoffSndCotangentSymbol_conicCutoffLineMap (χ₀ χ₁ : ConicCutoff)
+    (s : unitInterval)
+    (f : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y)
+    (p : M₁ × M₂) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ) :
+    sectionConicCutoffSndCotangentSymbol E (χ₀.lineMap χ₁ s) q₁ q₂ f p ζ =
+      (1 - ((s : ℝ) : ℂ)) • sectionConicCutoffSndCotangentSymbol E χ₀ q₁ q₂ f p ζ +
+        ((s : ℝ) : ℂ) • sectionConicCutoffSndCotangentSymbol E χ₁ q₁ q₂ f p ζ := by
+  simp only [sectionConicCutoffSndCotangentSymbol_def, ConicCutoff.lineMap_apply,
+    AffineMap.lineMap_apply_module, smul_eq_mul, Complex.ofReal_add, Complex.ofReal_mul,
+    Complex.ofReal_sub, Complex.ofReal_one, add_smul, mul_smul]
+  -- Both sides now agree term by term; they differ only in that the scalar multiplications on the
+  -- right are those of maps between the external tensor products, which are the tensor products
+  -- of the fibres by definition (`TauCeti.ExternalTensor`).
+  rfl
 
 omit [∀ x, TopologicalSpace (E x)] [∀ x, TopologicalSpace (F x)] [∀ y, TopologicalSpace (G y)] in
 /-- At the zero covector the cut-off lift from the first factor is `0`. -/

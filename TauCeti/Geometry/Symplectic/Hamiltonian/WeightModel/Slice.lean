@@ -80,7 +80,9 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`). The vectors
   supported in a set `s` of coordinates form the subspace `TauCeti.coordSubmodule s`, a complement
   of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`) and symplectically
-  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`).
+  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`). On the vectors
+  whose coordinates of positive weight `αₖ(η)` vanish, `μ_α(·)(η)` is nonnegative, with zeros the
+  vectors supported on the weights `αₖ(η) = 0` (`TauCeti.weightMomentMap_nonneg_and_eq_zero_iff`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -374,6 +376,37 @@ theorem mem_coordSubmodule_of_weightMomentMap_apply_eq_zero {η : 𝔱}
   rw [hη k hk, one_mul] at hk'
   constructor <;> nlinarith [sq_nonneg (w.1 k), sq_nonneg (w.2 k)]
 
+/-- **The weight model moment map off the positive weights.** At a point `z` of `ℂ^ι` whose
+coordinates of positive weight `αₖ(η) > 0` vanish, the component `μ_α(z)(η)` is nonnegative, and it
+vanishes exactly when the coordinates of `z` of nonzero weight `αₖ(η) ≠ 0` vanish too. -/
+theorem weightMomentMap_nonneg_and_eq_zero_iff {η : 𝔱}
+    {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hz : z ∈ coordSubmodule {k | ¬0 < α k η}) :
+    0 ≤ weightMomentMap α z η ∧
+      (weightMomentMap α z η = 0 ↔ z ∈ coordSubmodule {k | α k η = 0}) := by
+  rw [mem_coordSubmodule] at hz
+  -- Every term `-αₖ(η) (qₖ² + pₖ²)` of `2 μ_α(z)(η)` is nonnegative.
+  have hterm (k : ι) : 0 ≤ -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    by_cases hk : 0 < α k η
+    · simp [(hz k (by simpa using hk)).1, (hz k (by simpa using hk)).2]
+    · exact neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hk) (by positivity))
+  have hw : weightMomentMap α z η = (1 / 2) * ∑ k, -(α k η * (z.1 k ^ 2 + z.2 k ^ 2)) := by
+    rw [weightMomentMap_apply, Finset.sum_neg_distrib]
+    ring
+  refine ⟨hw ▸ mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ hterm k), ?_⟩
+  rw [hw, mul_eq_zero, or_iff_right (by norm_num),
+    Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ hterm k, mem_coordSubmodule]
+  refine forall_congr' fun k ↦ ?_
+  simp only [Finset.mem_univ, true_implies, neg_eq_zero, mul_eq_zero, mem_ofPred_eq]
+  constructor
+  · rintro (hk | hk) hk'
+    · exact absurd hk hk'
+    · exact ⟨by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)],
+        by nlinarith [sq_nonneg (z.1 k), sq_nonneg (z.2 k)]⟩
+  · intro hk
+    by_cases hk' : α k η = 0
+    · exact Or.inl hk'
+    · simp [(hk hk').1, (hk hk').2]
+
 end CoordSubmodule
 
 variable [FiniteDimensional ℝ 𝔱]
@@ -650,19 +683,16 @@ theorem coe_ker_precomp_add_range_weightMomentMap_comp {i : 𝔥 →L[ℝ] 𝔱}
     ((ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker :
         Set (StrongDual ℝ 𝔱)) + range (weightMomentMap α) =
       {ν | ν.comp i ∈ range (weightMomentMap fun k ↦ (α k).comp i)} := by
-  -- Composing the weight model of the `αₖ` with `i` gives the weight model of the `αₖ ∘ i`.
-  have hw (z) : (weightMomentMap α z).comp i = weightMomentMap (fun k ↦ (α k).comp i) z := by
-    ext η
-    simp [weightMomentMap_apply]
   ext ν
   constructor
   · rintro ⟨a, ha, _, ⟨z, rfl⟩, rfl⟩
     have ha' : a.comp i = 0 := by simpa using ha
-    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, hw]⟩
+    exact ⟨z, by rw [ContinuousLinearMap.add_comp, ha', zero_add, weightMomentMap_comp]⟩
   · rintro ⟨z, hz⟩
     -- Split `ν` into a covector vanishing on the image of `i` and a value of the weight model.
-    refine ⟨ν - weightMomentMap α z, by simp [ContinuousLinearMap.sub_comp, hw, hz], _,
-      ⟨z, rfl⟩, sub_add_cancel _ _⟩
+    refine ⟨ν - weightMomentMap α z,
+      by simp [ContinuousLinearMap.sub_comp, hz], _, ⟨z, rfl⟩,
+      sub_add_cancel _ _⟩
 
 omit [FiniteDimensional ℝ 𝔱] in
 /-- **Covectors restricting into a weight cone, through a left inverse.** Let `r` be a left
