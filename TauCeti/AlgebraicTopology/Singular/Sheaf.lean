@@ -79,10 +79,8 @@ def singularChainPresheafComplex : ChainComplex (X.Presheaf C) ℕ :=
   apply (conj_eqToHom_iff_heq _ _ (X.singularChainPresheafComplex_X_obj R U i)
     (X.singularChainPresheafComplex_X_obj R U j)).2
   rw [singularChainPresheafComplex, Functor.asHomologicalComplex_d_app]
-  have hd {K L : ChainComplex C ℕ} (h : K = L) : HEq (K.d i j) (L.d i j) := by
-    subst L
-    rfl
-  exact hd (TopPair.singularChainComplexFunctor_obj_obj _ R)
+  exact congr_arg_heq (fun K : ChainComplex C ℕ ↦ K.d i j)
+    (TopPair.singularChainComplexFunctor_obj_obj _ R)
 
 end Preadditive
 
