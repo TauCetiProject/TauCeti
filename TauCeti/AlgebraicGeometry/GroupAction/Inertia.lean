@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -30,6 +31,16 @@ group (`ker_residueAction`); if `G` acts by automorphisms over a scheme `X`, thi
 the residue field of the image of `y` in `X`. Moving the point by `g` conjugates both groups by
 `g` (`decomposition_apply_eq_map_conj`, `inertia_apply_eq_map_conj`).
 
+The same action with values in `RingAut (Y.residueField y)` is `residueRingAction σ y`, whose
+kernel is again the inertia group (`ker_residueRingAction`, `mem_inertia_iff_residueRingAction`).
+On values of global functions, it is the action `g • a = (σ g⁻¹)^*(a)` of `G` on `Γ(Y, ⊤)`
+(`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction`), evaluated at `y`
+(`residueRingAction_Γevaluation`). Comparing with the prime ideal `P = (Y.toSpecΓ y).asIdeal` of
+global functions vanishing at `y`, `D_y` lies in the stabilizer of `P` and `I_y` lies in
+`Ideal.inertia G P` (`decomposition_le_stabilizer`, `inertia_le_ideal_inertia`); when `Y` is
+quasi-affine, both inclusions are equalities (`decomposition_eq_stabilizer`,
+`inertia_eq_ideal_inertia`).
+
 Let `π : Y ⟶ X` be a `G`-invariant morphism and `x = π y`. Then `D_y` acts on `κ(y)` by
 automorphisms over `κ(x)` (`residueAlgAction σ π hπ y`). Suppose moreover that any two points of
 `Y` with values in a field and the same image in `X` differ by an element of `G`, as for the
@@ -54,6 +65,7 @@ Galois extensions of rings available for affine Galois covers.
 * `decomposition σ y`: the decomposition group of `y`.
 * `inertia σ y`: the inertia group of `y`.
 * `residueAction σ y`: the action of the decomposition group on `κ(y)`.
+* `residueRingAction σ y`: the action of the decomposition group on `κ(y)` by ring automorphisms.
 * `residueAlgAction σ π hπ y`: for `G` acting over `X`, the action of the decomposition group on
   `κ(y)` by automorphisms over `κ(π y)`.
 * `decompositionQuotientInertiaEquiv σ π hπ horb y`: if points of `Y` with values in a field and
@@ -68,8 +80,15 @@ Galois extensions of rings available for affine Galois covers.
   open, preserves inertia groups.
 * `range_equalizer_ι`: the points of the scheme-theoretic fixed locus of `g`, the equalizer of
   `σ g` and the identity, are the points whose inertia group contains `g`.
-* `ker_residueAction`, `ker_residueAlgAction`: the inertia group is the kernel of the action on
-  the residue field.
+* `ker_residueAction`, `ker_residueRingAction`, `ker_residueAlgAction`: the inertia group is the
+  kernel of the action on the residue field.
+* `residueRingAction_Γevaluation`: the action on `κ(y)` is the action on global functions,
+  evaluated at `y`.
+* `mem_inertia_iff_residueRingAction`: an element lies in `I_y` exactly when it fixes `y` and acts
+  trivially on `κ(y)` through `residueRingAction`.
+* `decomposition_eq_stabilizer`, `inertia_eq_ideal_inertia`: on a quasi-affine scheme, the
+  decomposition and inertia groups of `y` are the stabilizer and the inertia group of the prime
+  ideal of global functions vanishing at `y`.
 * `residueAlgAction_surjective`: if points of `Y` with values in a field and the same image in `X`
   differ by an element of `G`, the decomposition group surjects onto the automorphisms of `κ(y)`
   over `κ(π y)`.
@@ -79,6 +98,7 @@ Galois extensions of rings available for affine Galois covers.
 * A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé V, §2,
   Proposition 2.2.
 * N. Bourbaki, *Commutative Algebra*, Chapter V, §2, no. 2.
+* J.-P. Serre, *Local Fields*, Chapter I, §7.
 -/
 
 public section
@@ -279,6 +299,16 @@ theorem SpecMap_residueAction_fromSpecResidueField (y : Y) (g : decomposition σ
       Y.fromSpecResidueField y ≫ (σ (g : G)⁻¹).asIso.hom :=
   SpecMap_residueIso_fromSpecResidueField σ g.property
 
+/-- The underlying ring homomorphism of `residueAction σ y g` is the residue field map of
+`σ g⁻¹`, with its source `κ(σ g⁻¹ y)` identified with `κ(y)`. -/
+theorem residueAction_asIso_hom (y : Y) (g : decomposition σ y) :
+    (residueAction σ y g).asIso.hom =
+      (Y.residueFieldCongr ((mem_decomposition σ).mp (inv_mem g.property))).inv ≫
+        (σ (g : G)⁻¹).asIso.hom.residueFieldMap y :=
+  Scheme.eq_of_SpecMap_comp_fromSpecResidueField (by
+    rw [SpecMap_residueAction_fromSpecResidueField,
+      Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField])
+
 /-- The inertia group is the kernel of the action of the decomposition group on the residue
 field. -/
 theorem ker_residueAction (y : Y) :
@@ -294,6 +324,51 @@ theorem ker_residueAction (y : Y) :
 instance normal_inertia_subgroupOf (y : Y) :
     ((inertia σ y).subgroupOf (decomposition σ y)).Normal :=
   ker_residueAction σ y ▸ (residueAction σ y).normal_ker
+
+/-- The **action of the decomposition group on the residue field** `κ(y)` by ring automorphisms:
+`residueAction σ y` viewed with values in `RingAut (Y.residueField y)`. On values of global
+functions this is the action `g • a = (σ g⁻¹)^*(a)` of `G` on `Γ(Y, ⊤)`
+(`residueRingAction_Γevaluation`). -/
+noncomputable def residueRingAction (y : Y) :
+    decomposition σ y →* RingAut (Y.residueField y) where
+  toFun g := (residueAction σ y g).asIso.commRingCatIsoToRingEquiv
+  map_one' := by ext; simp [Iso.commRingCatIsoToRingEquiv]
+  map_mul' g h := by ext; simp [Iso.commRingCatIsoToRingEquiv]
+
+/-- An element of the decomposition group acts on `κ(y)` through `residueAction`. -/
+@[simp]
+theorem residueRingAction_apply (y : Y) (g : decomposition σ y) (a : Y.residueField y) :
+    residueRingAction σ y g a = (residueAction σ y g).asIso.hom a :=
+  (rfl)
+
+/-- Inside the decomposition group, the inertia group is the kernel of `residueRingAction`. -/
+theorem ker_residueRingAction (y : Y) :
+    (residueRingAction σ y).ker = (inertia σ y).subgroupOf (decomposition σ y) := by
+  rw [← ker_residueAction]
+  ext g
+  simp [MonoidHom.mem_ker, RingEquiv.ext_iff, Aut.ext_iff, Iso.ext_iff, CommRingCat.hom_ext_iff,
+    RingHom.ext_iff]
+
+/-- An element lies in the inertia group of `y` exactly when it fixes `y` and acts trivially on
+`κ(y)` through `residueRingAction`. -/
+theorem mem_inertia_iff_residueRingAction {y : Y} {g : G} :
+    g ∈ inertia σ y ↔ ∃ h : g ∈ decomposition σ y, residueRingAction σ y ⟨g, h⟩ = 1 := by
+  refine ⟨fun hg ↦ ?_, fun ⟨h, h1⟩ ↦ ?_⟩
+  · have h := inertia_le_decomposition σ y hg
+    refine ⟨h, ?_⟩
+    rw [← MonoidHom.mem_ker, ker_residueRingAction, Subgroup.mem_subgroupOf]
+    exact hg
+  · rw [← MonoidHom.mem_ker, ker_residueRingAction, Subgroup.mem_subgroupOf] at h1
+    exact h1
+
+/-- The action of the decomposition group on `κ(y)` is its action on global functions,
+`g • a = (σ g⁻¹)^*(a)`, followed by evaluation at `y`. -/
+theorem residueRingAction_Γevaluation (y : Y) (g : decomposition σ y) (a : Γ(Y, ⊤)) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    residueRingAction σ y g (Y.Γevaluation y a) = Y.Γevaluation y ((g : G) • a) := by
+  rw [residueRingAction_apply, residueAction_asIso_hom,
+    Scheme.Hom.residueFieldCongr_inv_residueFieldMap_Γevaluation,
+    Scheme.globalSectionsMulSemiringAction_smul_def]
 
 /-- If an element `g` of the decomposition group of `y` acts by an automorphism over a scheme `X`,
 for instance if `G` acts by automorphisms over `X`, then its action on `κ(y)` fixes the residue
@@ -411,6 +486,62 @@ theorem decompositionQuotientInertiaEquiv_mk (hπ : ∀ g : G, (σ g).asIso.hom 
   rw [decompositionQuotientInertiaEquiv, QuotientGroup.liftEquiv_mk]
 
 end Quotient
+
+section QuasiAffine
+
+/-- The decomposition group of `y` stabilizes the prime ideal of global functions vanishing at
+`y`. -/
+theorem decomposition_le_stabilizer (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y ≤ MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  intro g hg
+  rw [MulAction.mem_stabilizer_iff, ← Scheme.toSpecΓ_apply_asIdeal_eq_smul,
+    (mem_decomposition σ).mp hg]
+
+/-- On a quasi-affine scheme, the decomposition group of `y` is the stabilizer of the prime ideal
+of global functions vanishing at `y`. -/
+theorem decomposition_eq_stabilizer [Y.IsQuasiAffine] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y = MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  refine le_antisymm (decomposition_le_stabilizer σ y) fun g hg ↦ (mem_decomposition σ).mpr ?_
+  -- A point of a quasi-affine scheme is determined by its image in `Spec Γ(Y, ⊤)`.
+  exact Y.toSpecΓ.isEmbedding.injective
+    (PrimeSpectrum.ext ((Scheme.toSpecΓ_apply_asIdeal_eq_smul σ g y).trans hg))
+
+/-- The inertia group of `y` acts trivially modulo the prime ideal of global functions vanishing at
+`y`. -/
+theorem inertia_le_ideal_inertia (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y ≤ (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  intro g hg
+  obtain ⟨hgD, hg1⟩ := (mem_inertia_iff_residueRingAction σ).mp hg
+  refine Ideal.mem_inertia.mpr fun a ↦ ?_
+  rw [Scheme.toSpecΓ_apply_asIdeal, RingHom.mem_ker, map_sub, sub_eq_zero,
+    ← residueRingAction_Γevaluation σ y ⟨g, hgD⟩, hg1, RingAut.one_apply]
+
+/-- On a quasi-affine scheme, the inertia group of `y` is the inertia group of the prime ideal of
+global functions vanishing at `y`: the elements acting trivially modulo this prime. -/
+theorem inertia_eq_ideal_inertia [Y.IsQuasiAffine] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y = (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  refine le_antisymm (inertia_le_ideal_inertia σ y) fun g hg ↦ ?_
+  have hgD : g ∈ decomposition σ y := by
+    rw [decomposition_eq_stabilizer]
+    exact Ideal.inertia_le_stabilizer _ hg
+  -- On a quasi-affine scheme, a map out of `κ(y)` is determined on values of global functions.
+  have hhom : (residueAction σ y ⟨g, hgD⟩).asIso.hom = 𝟙 _ := by
+    refine Scheme.residueField_hom_ext ?_
+    ext a
+    have ha := Ideal.mem_inertia.mp hg a
+    rw [Scheme.toSpecΓ_apply_asIdeal, RingHom.mem_ker, map_sub, sub_eq_zero] at ha
+    exact (residueRingAction_Γevaluation σ y ⟨g, hgD⟩ a).trans ha
+  exact (mem_inertia_iff_residueRingAction σ).mpr
+    ⟨hgD, by ext a; rw [residueRingAction_apply, hhom]; rfl⟩
+
+end QuasiAffine
 
 section Affine
 
