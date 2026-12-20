@@ -11,9 +11,9 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
-import TauCeti.Probability.Distributions.Gaussian.Defect
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Factor
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The Gaussian Poincaré inequality for `C¹` functions of polynomial growth

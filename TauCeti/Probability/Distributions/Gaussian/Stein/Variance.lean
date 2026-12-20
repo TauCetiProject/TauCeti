@@ -16,8 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Concentration.Poincare.Gaussian.ContDiff
-import TauCeti.Probability.Distributions.Gaussian.Defect
 import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The distance of the Gaussian Stein factor from the variance
