@@ -180,36 +180,35 @@ variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
 private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
 
-private instance : d.dualSublattice.subtype.toAddMonoidHom.range.FiniteIndex := by
-  have he : d.dualSublattice.subtype.toAddMonoidHom.range = d.dualSublattice.toAddSubgroup := by
-    ext x
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
-  rw [he]
-  infer_instance
-
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
+  let f := d.dualSublattice.subtype.toAddMonoidHom
+  have hf : Function.Injective f := Subtype.val_injective
   LinearMap.mk₂ ℤ (fun n φ ↦
-    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv Subtype.val_injective
+    f.rationalDualEquiv (S := ℚ) hf
       ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n)
     -- The subtype map here is the underlying additive homomorphism of the inclusion.
     (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_zsmul _ _ _)
-    (fun n φ ψ ↦ by
-      erw [AddMonoidHom.rationalDualEquiv_apply, AddMonoidHom.rationalDualEquiv_apply,
-        AddMonoidHom.rationalDualEquiv_apply]
-      simp [mul_add])
+    (fun n φ ψ ↦ by simp [AddMonoidHom.rationalDualEquiv_apply_apply, mul_add])
     (fun c n φ ↦ by
-      erw [AddMonoidHom.rationalDualEquiv_apply, AddMonoidHom.rationalDualEquiv_apply]
-      simp [zsmul_eq_mul, mul_left_comm])
+      simp [AddMonoidHom.rationalDualEquiv_apply_apply, zsmul_eq_mul, mul_left_comm])
+
+/-- Evaluate the rational pairing by extension along the dual sublattice inclusion. -/
+theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
+    d.pair n φ =
+      d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv (S := ℚ) Subtype.val_injective
+        ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n :=
+  -- The underlying function of the bilinear map is character extension.
+  (rfl)
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
-  simpa only [pair, LinearMap.mk₂_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
+  simpa only [pair_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
     LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_mul_inv, mul_comm] using
     d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv_apply_of_map_eq_nsmul
-      Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
+      (S := ℚ) Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
       (x := ⟨k • n, hkn⟩) (y := n) hk rfl
 
 /-- On `N° × M°`, `pair` agrees with the canonical integer evaluation. -/
