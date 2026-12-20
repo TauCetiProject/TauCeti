@@ -96,7 +96,10 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`, and
   `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map_mul_inv_star`,
   `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map_mul_inv_star`: their inverses
-  `x_∞⁻¹ J⁻¹ (x_∞*)⁻¹ = diag(s)` and `x_f⁻¹ J⁻¹ (x_f*)⁻¹ = 1`;
+  `x_∞⁻¹ J⁻¹ (x_∞*)⁻¹ = diag(s)` and `x_f⁻¹ J⁻¹ (x_f*)⁻¹ = 1`, and
+  `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map`,
+  `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map`: their consequences
+  `x_∞⁻¹ J⁻¹ = diag(s) x_∞*` and `x_f⁻¹ J⁻¹ = x_f*`;
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
   `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
   `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
@@ -234,6 +237,24 @@ theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
     inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
   have h := congrArg Inv.inv V.star_mul_gram_mul_snd
   rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ, inv_one] at h
+
+/-- At the infinite places, `x⁻¹ J⁻¹ = diag(s) x*`. -/
+theorem inv_frame_fst_mul_inv_gram_map :
+    ((V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _) * V.gram⁻¹.map (algebraMap E _) =
+      diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) := by
+  have h := V.inv_frame_fst_mul_inv_gram_map_mul_inv_star
+  rw [← Units.coe_star, ← Matrix.coe_units_inv, ← Matrix.coe_units_inv] at h
+  rw [← h, ← Units.coe_star, Units.inv_mul_cancel_right]
+
+/-- At the finite places, `x⁻¹ J⁻¹ = x*`. -/
+theorem inv_frame_snd_mul_inv_gram_map :
+    ((V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι _) * V.gram⁻¹.map (algebraMap E _) =
+      star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) := by
+  have h := V.inv_frame_snd_mul_inv_gram_map_mul_inv_star
+  rw [← Units.coe_star, ← Matrix.coe_units_inv, ← Matrix.coe_units_inv] at h
+  rw [← Units.coe_star, ← Matrix.one_mul ((star V.frame.2 : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]),
+    ← h, Units.inv_mul_cancel_right]
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :

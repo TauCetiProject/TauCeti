@@ -41,6 +41,13 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 `V₁ ⊕ V₂` (`TauCeti.FramedHermitianSpace.sum`), whose rational vectors are `Λ_{V₁} × Λ_{V₂}`
 (`TauCeti.FramedHermitianSpace.rationalVectors_sum`), moreover `‖c‖ = 1`.
 
+Theta functionals also transport along a change of coordinates `D`
+(`TauCeti.WeilData.CoordChange`) whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` matches the rational vectors
+`Λ_V` with `Λ_{V₁}`: for theta functionals `θ` of `Λ_V` and `θ₁` of `Λ_{V₁}` there is `z` with
+`‖z‖ = 1` and `θ(D f) = z θ₁(f)`, by the abstract
+`TauCeti.ReproducingModel.IsThetaFunctional.transport` and the uniqueness of theta functionals up
+to a phase.
+
 ## Main results
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
@@ -51,6 +58,9 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
+* `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_coordChange_map`: theta
+  functionals transport along a change of coordinates matching the rational vectors, up to a
+  phase.
 
 ## Attribution
 
@@ -161,5 +171,35 @@ theorem exists_norm_eq_one_apply_boxProd_sum
       θ (W.boxProd (s := Sum.elim s₁ s₂) (e := Equiv.refl _) rfl f₁ f₂) = c * θ₁ f₁ * θ₂ f₂ :=
   hθ.exists_norm_eq_one_apply_boxProd (e := Equiv.refl _) rfl
     (Equiv.sumArrowEquivProdArrow _ _ _).symm (fun p ↦ V₁.rationalVectors_sum V₂ p.1 p.2) hθ₁ hθ₂
+
+/-- **Theta functionals transport along a change of coordinates, up to a phase.** Let `D` be a
+change of coordinates from the signs `s` to the signs `s₁` whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}`
+carries the rational vectors `Λ_V` onto `Λ_{V₁}`. For theta functionals `θ` of `Λ_V` and `θ₁` of
+`Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)` for all data `f`, where `D f` is the
+transport of data along `D`. -/
+theorem exists_norm_eq_one_apply_coordChange_map [DecidableEq (InfinitePlace E)]
+    {V : FramedHermitianSpace E s}
+    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range)}
+    [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] {θ : W.spaceOfData s →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional V.rationalVectors ν θ)
+    (hθ₁ : IsThetaFunctional V₁.rationalVectors ν₁ θ₁) (D : W.CoordChange s s₁ (RingHom.id ℂ))
+    (hD : ∀ γ₁, ∃ γ, D.equiv (V.rationalVectors γ) = V₁.rationalVectors γ₁) :
+    ∃ z : ℂ, ‖z‖ = 1 ∧ ∀ f, θ (D.map f) = z * θ₁ f := by
+  have h := hθ.transport (σ := RingHom.id ℂ) (T := D.map)
+    (a := D.equiv.symm.toAddEquiv.toAddMonoidHom) (W.isSelfDualLattice_rationalVectors _) ν₁
+    D.equiv.symm.continuous ?_ ?_ ?_ ?_ (θ' := θ ∘L D.map) (fun _ ↦ rfl)
+  · obtain ⟨z, hz, h_eq⟩ := (hθ₁.isThetaFunctional_iff_exists_smul
+      (W.isSelfDualLattice_rationalVectors _)).mp h
+    exact ⟨z, hz, fun f ↦ by simpa using congrArg (fun L ↦ L f) h_eq⟩
+  · intro q
+    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+    exact ⟨D.equiv x, by simp⟩
+  · intro γ₁
+    obtain ⟨γ, hγ⟩ := hD γ₁
+    exact ⟨γ, by rw [← hγ]; exact (D.equiv.symm_apply_apply _).symm⟩
+  · intro x f
+    rw [← W.dataHeisenbergRep_eq, ← W.dataHeisenbergRep_eq]
+    simpa using D.map_dataHeisenbergRep (D.equiv.symm x) f
+  · rw [← W.dataVacuum_eq, D.map_dataVacuum, W.dataVacuum_eq, innerSL_vacuum, vacuum_apply_zero]
 
 end TauCeti.ReproducingModel.IsThetaFunctional
