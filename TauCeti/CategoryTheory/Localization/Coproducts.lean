@@ -29,8 +29,8 @@ for a t-structure.
 ## Main results
 
 * `CategoryTheory.MorphismProperty.sigmaMap_mem`: a coproduct of morphisms of `W` belongs to `W`.
-* `CategoryTheory.Localization.isIso_map_sigmaMap`: the functor `L` inverts a coproduct of morphisms
-  of `W`, also without a calculus of fractions.
+* `CategoryTheory.MorphismProperty.IsInvertedBy.isIso_map_sigmaMap`: inversion extends to
+  coproducts without a calculus of fractions.
 * `CategoryTheory.Localization.preservesCoproductsOfShape_of_hasRightCalculusOfFractions`: the
   functor `L` preserves the coproducts with index type `J`.
 * `CategoryTheory.Localization.hasCoproductsOfShape_of_hasRightCalculusOfFractions`: the category
@@ -51,13 +51,6 @@ namespace CategoryTheory.Localization
 
 variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) (W : MorphismProperty C)
   {J : Type*} [W.IsStableUnderCoproductsOfShape J]
-
-/-- A functor inverting `W` also inverts coproducts of morphisms of `W`. -/
-theorem isIso_map_sigmaMap (hL : W.IsInvertedBy L) {X Y : J → C}
-    [HasCoproduct X] [HasCoproduct Y]
-    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
-    IsIso (L.map (Limits.Sigma.map f)) :=
-  hL _ (W.sigmaMap_mem hf)
 
 variable [L.IsLocalization W] [HasCoproductsOfShape J C] [W.HasRightCalculusOfFractions]
 
@@ -93,8 +86,8 @@ private theorem map_sigma_hom_ext {X : J → C} {Y : C} {φ ψ : L.obj (∐ X) �
   have h₂ : Limits.Sigma.map b ≫ Sigma.desc a ≫ z.f.unop =
       Limits.Sigma.map b ≫ Sigma.desc a ≫ z.f'.unop :=
     Sigma.hom_ext _ _ fun j ↦ by simpa using hab j
-  have := isIso_map_sigmaMap L W (Localization.inverts L W) hr
-  have := isIso_map_sigmaMap L W (Localization.inverts L W) hb
+  have := (Localization.inverts L W).isIso_map_sigmaMap hr
+  have := (Localization.inverts L W).isIso_map_sigmaMap hb
   have : IsIso (L.map s) := Localization.inverts L W s hs
   have : IsIso (L.map (Sigma.desc a) ≫ L.map s) := by rwa [← L.map_comp, h₁]
   have : IsIso (L.map (Sigma.desc a)) := IsIso.of_isIso_comp_right _ (L.map s)
@@ -107,7 +100,7 @@ include W in
 private theorem exists_map_ι_comp_eq {X : J → C} {Y : C} (φ : ∀ j, L.obj (X j) ⟶ L.obj Y) :
     ∃ ψ : L.obj (∐ X) ⟶ L.obj Y, ∀ j, L.map (Sigma.ι X j) ≫ ψ = φ j := by
   choose z hz using fun j ↦ Localization.exists_rightFraction L W (φ j)
-  have := isIso_map_sigmaMap L W (Localization.inverts L W) fun j ↦ (z j).hs
+  have := (Localization.inverts L W).isIso_map_sigmaMap fun j ↦ (z j).hs
   refine ⟨inv (L.map (Limits.Sigma.map fun j ↦ (z j).s)) ≫ L.map (Sigma.desc fun j ↦ (z j).f),
     fun j ↦ ?_⟩
   have e : L.map (z j).s ≫ L.map (Sigma.ι X j) =
