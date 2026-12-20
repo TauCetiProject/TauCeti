@@ -75,7 +75,7 @@ theorem range_coeff_zero_ne_range_coeff_linearPeriod {c : ℝ} (hc : c ≠ 0) :
   rw [Ne, range_coeff_eq_range_coeff_iff]
   rintro ⟨d, -, h⟩
   have := DFunLike.congr_fun h (0, 1)
-  simp only [linearPeriod_apply, smul_zero, AddMonoidHom.zero_apply] at this
+  simp only [linearPeriod_apply, smul_zero, zero_apply] at this
   exact hc (by simpa using this)
 
 /-- The period maps `(a, b) ↦ a + √2 b` and `(a, b) ↦ a + √3 b` give different Novikov

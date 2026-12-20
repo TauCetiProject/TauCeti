@@ -85,7 +85,7 @@ theorem normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero (m : ℕ) {k :
     (isPrimitiveRoot_root p Ω m).pow (pow_pos (Fact.out : p.Prime).pos _) (by ring)
   -- Some `K m`-automorphism `τ` of `Ω` sends `ζ` to `ζ ξ`, a root of `X ^ p - ζ m`.
   obtain ⟨τ, hτ⟩ : ∃ τ : Ω ≃ₐ[K m] Ω, τ ζ = ζ * ξ := minpoly.exists_algEquiv_of_root'
-    (Algebra.IsAlgebraic.isAlgebraic ζ) (by
+    (by
       rw [minpoly_compatibleCyclotomicRoot_succ]
       simp [ζ, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one])
   have h := normalizedTrace_map (K m) Ω (τ : Ω →ₐ[K m] Ω) (ζ ^ k)

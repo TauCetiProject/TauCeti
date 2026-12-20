@@ -129,7 +129,7 @@ theorem evaluation_degreePoint_pos (d : PositiveDegrees N) (k : ℕ) :
 /-- The negated degree point evaluates negatively on every retained nonzero degree. -/
 theorem evaluation_neg_degreePoint_neg (d : PositiveDegrees N) (k : ℕ) :
     ∀ n ∈ d.cutoff k \ {0}, s.evaluation (-s.degreePoint d) n < 0 := fun n hn => by
-  simpa only [map_neg, AddMonoidHom.neg_apply, neg_lt_zero] using
+  simpa only [map_neg, neg_apply, neg_lt_zero] using
     s.evaluation_degreePoint_pos d k n hn
 
 /-- Every nonzero allowed degree defines a nonzero normal. -/
