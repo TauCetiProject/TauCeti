@@ -45,10 +45,8 @@ def cohomologyCupZeroLeft (N M : X.Modules) (n : ℕ) :
     rw [map_add, tensorWithSection_add, cohomologyMapBaseLinear_add]
   map_smul' r s := by
     rw [LinearEquiv.map_smul, RingHom.id_apply, base_smul_globalSections, tensorWithSection_smul,
-      cohomologyMapBaseLinear_comp]
-    ext x
-    rw [LinearMap.comp_apply, LinearMap.smul_apply, base_smul_cohomology, cohomology_smul,
-      cohomologyMapBaseLinear_apply]
+      cohomologyMapBaseLinear_comp, cohomologyMapBaseLinear_globalSectionsSmul_base,
+      LinearMap.smul_comp, LinearMap.id_comp]
 
 /-- The cup product sends a cohomology class through the morphism defined by the global
 section of the degree-zero class. -/

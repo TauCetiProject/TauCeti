@@ -35,6 +35,12 @@ dimension of the fundamental representation. This bound is at least `n`, with eq
 exactly when `F` is a scalar multiple of a unitary matrix (`Matrix.card_le_norm_smul_cup_sq`,
 `Matrix.norm_smul_cup_sq_eq_card_iff`).
 
+For an exact pairing whose coevaluation is a signed cup `F.cup`,
+`Matrix.isStandard_iff_of_isSignedCup` characterizes standardness by
+`(F.conjTranspose * F).transpose = F * F.conjTranspose`. The criterion tests every
+endomorphism in the finite-dimensional Hilbert category, rather than only quantum-group
+intertwiners. It follows from the two closure trace formulas and trace nondegeneracy.
+
 For example `F = [[0, 1], [-2, 0]]` has `F * F.map star = -2 • 1`, so its cup `-2 e₀ ⊗ e₁ + e₁ ⊗ e₀`
 has squared norm `5`, and the normalized cup has zigzag sign `-1` and norm product `5 / 2 > 2`.
 
@@ -43,6 +49,8 @@ has squared norm `5`, and the normalized cup has zigzag sign `-1` and norm produ
 * `Matrix.cupVector`, `Matrix.cup`: the vector `E(1)` and the morphism `E`.
 * `Matrix.whiskerLeft_cup_comp_dagger_cup`: the zigzag of `E` is the operator of `F * F.map star`.
 * `Matrix.isSignedCup_smul_cup`: `E / √|c|` has zigzag sign the sign of `c`.
+* `Matrix.isStandard_iff_of_isSignedCup`: standardness is equality of the two Gram matrices
+  after transposing the first.
 * `Matrix.norm_cup_sq`: `‖E‖² = ∑ᵢⱼ ‖F_ij‖²`.
 * `Matrix.card_le_norm_smul_cup_sq`, `Matrix.norm_smul_cup_sq_eq_card_iff`: the norm product of
   the normalized cup is at least `n`, with equality exactly for scalar multiples of unitaries.

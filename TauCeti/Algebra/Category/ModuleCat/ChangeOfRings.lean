@@ -19,6 +19,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Change of rings
@@ -739,29 +740,17 @@ scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
 noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
     (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
     (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
-  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
-  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  let σR : S →ₛₗ[σ] S :=
-    { toFun := σ'
-      map_add' := map_add σ'
-      map_smul' r s := by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
-        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
-  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
-    { TensorProduct.map σR g with
-      map_smul' s x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul t m => simp [σR, TensorProduct.smul_tmul']
-        | add x y hx hy => simp_all }
-  φ
+  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
 variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
     ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
