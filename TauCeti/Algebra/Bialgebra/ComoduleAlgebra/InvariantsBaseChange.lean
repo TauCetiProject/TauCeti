@@ -75,11 +75,16 @@ noncomputable def coactSubInclude : A →ₗ[R] A ⊗[R] H :=
   (coactAlgHom R H A).toLinearMap -
     (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap
 
+@[simp]
+theorem coactSubInclude_apply (a : A) :
+    coactSubInclude R H A a = coact (R := R) (C := H) a - a ⊗ₜ[R] 1 := by
+  simp [coactSubInclude]
+
 /-- The invariants are the kernel of `a ↦ coact a - a ⊗ 1`. -/
-private theorem ker_coactSubInclude :
+theorem ker_coactSubInclude :
     LinearMap.ker (coactSubInclude R H A) = Subalgebra.toSubmodule (coinvariants R H A) := by
   ext a
-  simp [coactSubInclude, mem_coinvariants, sub_eq_zero]
+  simp [mem_coinvariants, sub_eq_zero]
 
 /-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
 then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
@@ -129,10 +134,10 @@ variable (R : Type u) (H : Type v) (A : Type (max v w)) [CommRing R] [Semiring H
   [Ring A] [Algebra R A] [ComoduleAlgebra R H A] (S : Type x) [CommRing S] [Algebra R S]
 
 /-- The first Hochschild differential is `a ↦ coact a - a ⊗ 1`. -/
-private theorem hochschildDifferential_zero_eq :
+theorem hochschildDifferential_zero_eq_coactSubInclude :
     hochschildDifferential.{u, v, max v w} R H A 0 = coactSubInclude R H A :=
   LinearMap.ext fun a ↦
-    (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp [coactSubInclude])
+    (hochschildDifferential_zero_apply.{u, v, max v w} R H A a).trans (by simp)
 
 section Dedekind
 
@@ -148,7 +153,7 @@ theorem range_map_val_coinvariants_eq_of_isTorsionFree :
       coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
   have h := Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
   haveI : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (coactSubInclude R H A)) := by
-    rw [← hochschildDifferential_zero_eq]
+    rw [← hochschildDifferential_zero_eq_coactSubInclude]
     exact h
   range_map_val_coinvariants_eq R H A S
 
