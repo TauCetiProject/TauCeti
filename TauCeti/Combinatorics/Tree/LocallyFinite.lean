@@ -309,6 +309,11 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 theorem IsVertex.of_append {u v : List ℕ} (h : T.IsVertex (u ++ v)) : T.IsVertex u :=
   IsAddress.of_append (isVertex_iff.1 h)
 
+/-- A prefix of a vertex is a vertex. -/
+theorem IsVertex.of_prefix {u v : List ℕ} (huv : u <+: v) (hv : T.IsVertex v) : T.IsVertex u := by
+  obtain ⟨w, rfl⟩ := huv
+  exact hv.of_append
+
 /-- `u ++ [j]` is a vertex exactly when `u` is one and `1 ≤ j ≤ T.val u`. -/
 @[simp] theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
     T.IsVertex (u ++ [j]) ↔ T.IsVertex u ∧ 1 ≤ j ∧ j ≤ T.val u := by
