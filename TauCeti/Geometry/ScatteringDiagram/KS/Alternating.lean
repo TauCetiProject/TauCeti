@@ -10,6 +10,7 @@ import TauCeti.Combinatorics.Quiver.Vertices
 public import TauCeti.Geometry.Convex.PolyhedralComplex.HyperplanePair
 public import TauCeti.Geometry.ScatteringDiagram.KS.Completion
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.Topology.Algebra.Indicator
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.LocalProduct
 
 /-!
@@ -134,21 +135,6 @@ end Stage
 
 end TauCeti.CompletedDiagram
 
-namespace TauCeti.WallComplement
-
-/-- A continuous real function determines a locally constant factor away from its zeros. -/
-theorem eventually_mulIndicator_neg_eq {V G : Type*} [TopologicalSpace V] [One G]
-    (c : G) {θ : V} {f : V → ℝ} (hf : ContinuousAt f θ) (hθ : f θ ≠ 0) :
-    ∀ᶠ φ in 𝓝 θ, {v | f v < 0}.mulIndicator (fun _ => c) φ =
-      {v | f v < 0}.mulIndicator (fun _ => c) θ := by
-  rcases hθ.lt_or_gt with hlt | hgt
-  · filter_upwards [hf.eventually (gt_mem_nhds hlt)] with φ hφ
-    simp [Set.mulIndicator, hφ, hlt]
-  · filter_upwards [hf.eventually (lt_mem_nhds hgt)] with φ hφ
-    simp [Set.mulIndicator, hφ.le.not_gt, hgt.le.not_gt]
-
-end TauCeti.WallComplement
-
 namespace TauCeti.CompletedDiagram
 
 open WallComplement
@@ -257,11 +243,14 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
   rcases opposite_signs_of_convex_combination_eq_zero hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
-    simp only [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab,
-      Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, h₂.le.not_gt, h₁, one_mul]
+    rw [ite_eq_left hpos, map_inv, FreeGroup.lift_apply_of, hlab,
+      Set.mulIndicator_of_notMem (show v.val ∉ {w | s.normal b w < 0} from h₂.le.not_gt),
+      Set.mulIndicator_of_mem (show u.val ∈ {w | s.normal b w < 0} from h₁), one_mul]
   · have hneg := sub_neg.mpr (h₂.trans h₁)
-    simp only [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab,
-      h₂, Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, h₁.le.not_gt, inv_one, mul_one]
+    rw [ite_eq_right hneg.asymm, FreeGroup.lift_apply_of, hlab,
+      Set.mulIndicator_of_mem (show v.val ∈ {w | s.normal b w < 0} from h₂),
+      Set.mulIndicator_of_notMem (show u.val ∉ {w | s.normal b w < 0} from h₁.le.not_gt),
+      inv_one, mul_one]
 
 /-- Each stage computes the negative half-space indicator at the target divided by its
 value at the source. -/
@@ -276,7 +265,7 @@ theorem pathProduct_stageKS (t : Bool)
   let := h.finiteDimensional
   have hc : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _
-    (fun θ hθ => eventually_mulIndicator_neg_eq g hc.continuousAt
+    (fun θ hθ => hc.continuousAt.eventually_mulIndicator_neg_eq g
       (by simpa only [KSSpace.normal_apply] using
         evaluation_ne_zero_of_notMem_stageComplex_walls s hb_ne t hθ)) fun P θ hθP hreg => ?_
   by_cases hP : (P : Set V) ⊆ {v | s.evaluation v b = 0}
@@ -293,7 +282,7 @@ theorem pathProduct_stageKS (t : Bool)
             (P := ⟨Q, hQ⟩) hθQ hθP hreg
         exact hP (hQP ▸ hQb)
       obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp
-        (eventually_mulIndicator_neg_eq g hc.continuousAt
+        (hc.continuousAt.eventually_mulIndicator_neg_eq g
           (by simpa only [KSSpace.normal_apply] using hθb : s.normal b θ ≠ 0))
       refine ⟨ε, hε, fun u v hu hv _ => ?_⟩
       rw [hball hu, hball hv, FinitePolyhedralComplex.crossingLetter_eq_zpow]
@@ -345,7 +334,7 @@ def alternating : CompletedDiagram s d ℒ where
   dsimp only [alternating]
   cases decide (Even k) <;> intro P hP
   · exact stageKS_false_label_of_subset _ _ _ _ _ _ _ _ _ hP
-  · rfl
+  · exact stageKS_true_label ..
 
 @[simp] theorem alternating_level_label_of_not_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
@@ -365,7 +354,7 @@ def alternating : CompletedDiagram s d ℒ where
   dsimp only [alternating]
   cases decide (Even k) <;> intro P hP
   · exact stageKS_false_degree_of_subset _ _ _ _ _ _ _ _ _ hP
-  · rfl
+  · exact stageKS_true_degree ..
 
 @[simp] theorem alternating_level_degree_of_not_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
@@ -398,10 +387,11 @@ theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsCo
   have hprod := pathProduct_stageKS s d ℒ hb hb0 ha ha0 g₀ (hx k) (decide (Even k))
     ((CommonWallComplement.projectPrefunctor k).mapPath p)
   simp only [CommonWallComplement.projectPrefunctor_obj, CommonWallComplement.project_val,
-    CompletedDiagram.degreePoint_val, CompletedDiagram.negDegreePoint_val,
-    Set.mulIndicator, Set.mem_ofPred_eq, ite_true, ite_false, hpos.le.not_gt,
-    hneg, inv_one, mul_one] at hprod
-  exact hprod
+    CompletedDiagram.degreePoint_val, CompletedDiagram.negDegreePoint_val] at hprod
+  rw [Set.mulIndicator_of_mem (show -s.degreePoint d ∈ {w | s.normal b w < 0} from hneg),
+    Set.mulIndicator_of_notMem (show s.degreePoint d ∉ {w | s.normal b w < 0} from hpos.le.not_gt)]
+    at hprod
+  simpa only [inv_one, mul_one] using! hprod
 
 end Alternating
 

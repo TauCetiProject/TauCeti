@@ -44,6 +44,10 @@ noncomputable def hyperplaneComplex (f : V →L[ℝ] ℝ)
     (hf : TauCeti.Toric.IsRationalFunctional h f.toLinearMap) : FinitePolyhedralComplex h :=
   ofArrangement (fun _ : Unit => f.toContinuousAffineMap) (fun _ => hf)
 
+theorem hyperplaneComplex_def (hf : TauCeti.Toric.IsRationalFunctional h f.toLinearMap) :
+    hyperplaneComplex f hf =
+      ofArrangement (fun _ : Unit => f.toContinuousAffineMap) (fun _ => hf) := (rfl)
+
 private def hyperplanePairRows (f g : V →L[ℝ] ℝ) : Bool → V →L[ℝ] ℝ := fun j => cond j g f
 
 variable (hf : TauCeti.Toric.IsRationalFunctional h f.toLinearMap)
@@ -60,6 +64,11 @@ noncomputable def hyperplanePairComplex (f g : V →L[ℝ] ℝ)
     (hg : TauCeti.Toric.IsRationalFunctional h g.toLinearMap) : FinitePolyhedralComplex h :=
   ofArrangement (fun j => (hyperplanePairRows f g j).toContinuousAffineMap)
     (isRationalFunctional_hyperplanePairRows hf hg)
+
+theorem hyperplanePairComplex_def :
+    hyperplanePairComplex f g hf hg =
+      ofArrangement (fun j => (cond j g f).toContinuousAffineMap)
+        (fun j => by cases j <;> assumption) := (rfl)
 
 /-- Every cell of the hyperplane complex is conical. -/
 theorem isConical_hyperplaneComplex : (hyperplaneComplex f hf).IsConical :=

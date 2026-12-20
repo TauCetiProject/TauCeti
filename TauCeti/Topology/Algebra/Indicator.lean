@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Indicator
+public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Separation.Basic
 
 /-!
@@ -126,3 +127,16 @@ theorem ContinuousOn.continuousOn_indicator_of_continuousOn_indicator_one {γ M 
       simp [hzs] at hz
     exact continuousWithinAt_const.congr_of_eventuallyEq
       (hev.mono fun z hz ↦ Set.indicator_of_notMem hz f) (Set.indicator_of_notMem hys f)
+
+/-- The factor on the negative set of a continuous function is locally constant off its zeros. -/
+theorem ContinuousAt.eventually_mulIndicator_neg_eq {V G R : Type*}
+    [TopologicalSpace V] [One G] [LinearOrder R] [Zero R] [TopologicalSpace R]
+    [OrderClosedTopology R]
+    (c : G) {θ : V} {f : V → R} (hf : ContinuousAt f θ) (hθ : f θ ≠ 0) :
+    ∀ᶠ φ in 𝓝 θ, {v | f v < 0}.mulIndicator (fun _ => c) φ =
+      {v | f v < 0}.mulIndicator (fun _ => c) θ := by
+  rcases hθ.lt_or_gt with hlt | hgt
+  · filter_upwards [hf.eventually (eventually_lt_nhds hlt)] with φ hφ
+    simp [Set.mulIndicator, hφ, hlt]
+  · filter_upwards [hf.eventually (eventually_gt_nhds hgt)] with φ hφ
+    simp [Set.mulIndicator, hφ.le.not_gt, hgt.le.not_gt]
