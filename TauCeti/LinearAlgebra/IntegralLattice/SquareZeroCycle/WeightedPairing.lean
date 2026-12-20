@@ -139,7 +139,7 @@ theorem negPairingOnOrthogonal_apply (w : E) (κ : C.isotropicQuotientOrthogonal
 /-- The map `b : R →ₗ[ℤ] R^*`, `b(η)(κ) = -(κ · η)`. -/
 noncomputable def negToDual :
     C.isotropicQuotientOrthogonal →ₗ[ℤ] Module.Dual ℤ C.isotropicQuotientOrthogonal :=
-  C.negPairingOnOrthogonal.comp C.isotropicQuotientOrthogonal.subtype
+  -((E).integralForm.restrict C.isotropicQuotientOrthogonal)
 
 @[simp] theorem negPairingOnOrthogonal_coe (η : C.isotropicQuotientOrthogonal) :
     C.negPairingOnOrthogonal (η : E) = C.negToDual η := (rfl)
@@ -149,20 +149,12 @@ noncomputable def negToDual :
 theorem negToDual_apply (η κ : C.isotropicQuotientOrthogonal) :
     C.negToDual η κ = -(E).integralForm κ η := by
   unfold negToDual
-  rw [LinearMap.comp_apply, negPairingOnOrthogonal_apply,
-    Submodule.coe_subtype, (E).isSymm_integralForm.eq η.val]
+  rw [LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.BilinForm.restrict_apply,
+    LinearMap.domRestrict_apply, (E).isSymm_integralForm.eq η.val]
 
 /-- `b : R → R^*` is injective because `R` is nondegenerate. -/
-theorem negToDual_injective : Function.Injective C.negToDual := by
-  intro x y hxy
-  apply (E).integralForm_restrict_injective C.isotropicQuotientOrthogonal
-  ext z
-  have h := LinearMap.congr_fun hxy z
-  rw [negToDual_apply, negToDual_apply, neg_inj] at h
-  rw [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.restrict_apply,
-    LinearMap.domRestrict_apply, LinearMap.domRestrict_apply,
-    (E).isSymm_integralForm.eq x.val, (E).isSymm_integralForm.eq y.val]
-  exact h
+theorem negToDual_injective : Function.Injective C.negToDual :=
+  neg_injective.comp ((E).integralForm_restrict_injective C.isotropicQuotientOrthogonal)
 
 /-- The combined map `E →ₗ[ℤ] R^* × ZMod n`, `w ↦ (-(w · -)|_R, c(w))`. -/
 noncomputable def dualProdWeightedPairing :
@@ -243,7 +235,7 @@ noncomputable def dualWeightedPairingEquiv :
     C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := (rfl)
 
 /-- A vector `w ∈ E` with `c(w) = 0` differs from a vector of `Mbar` by an element of `R`. -/
-theorem exists_mem_isotropicQuotientCycle_sub_mem_orthogonal {w : E}
+theorem exists_mem_isotropicQuotientCycle_sub_mem_isotropicQuotientOrthogonal {w : E}
     (hw : C.weightedPairing w = 0) :
     ∃ u ∈ C.isotropicQuotientCycle, w - u ∈ C.isotropicQuotientOrthogonal := by
   have hf : (E).integralForm.compl₂ C.isotropicQuotientCycle.subtype w ∈
@@ -264,7 +256,8 @@ theorem isotropicQuotientSaturation_inf_ker_weightedPairing :
   apply le_antisymm
   · intro w hw
     rw [Submodule.mem_inf, LinearMap.mem_ker] at hw
-    obtain ⟨u, huM, hsubR⟩ := C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw.2
+    obtain ⟨u, huM, hsubR⟩ :=
+      C.exists_mem_isotropicQuotientCycle_sub_mem_isotropicQuotientOrthogonal hw.2
     have hsubSat : w - u ∈ (E).integralForm.orthogonal C.isotropicQuotientOrthogonal := by
       rw [← C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal]
       exact C.isotropicQuotientSaturation.sub_mem hw.1
@@ -374,7 +367,7 @@ theorem range_weightedPairing_toAddSubgroup_eq_zmultiples [L.IsNondegenerate]
 
 /-- If the negative pairing is surjective, the map `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)`. -/
-noncomputable def dualModNegToDualEquiv
+noncomputable def dualQuotRangeNegToDualEquivWeightedPairingQuot
     (hs : Function.Surjective C.negPairingOnOrthogonal) :
     (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) ≃ₗ[ℤ]
       (LinearMap.range C.weightedPairing ⧸
@@ -395,15 +388,17 @@ noncomputable def dualModNegToDualEquiv
       C.weightedPairing C.ker_negPairingOnOrthogonal
       C.isotropicQuotientOrthogonal_le_ker_weightedPairing (by
         intro w hw
-        obtain ⟨u, hu, hr⟩ := C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw
+        obtain ⟨u, hu, hr⟩ :=
+          C.exists_mem_isotropicQuotientCycle_sub_mem_isotropicQuotientOrthogonal hw
         exact Submodule.mem_sup.mpr ⟨u, C.isotropicQuotientCycle_le_isotropicQuotientSaturation hu,
           w - u, hr, by abel⟩))
 
-/-- For `w ∈ E`, `dualModNegToDualEquiv` sends the class of `-(w · -)|_R` to the class of
-`c(w)`. -/
-@[simp] theorem dualModNegToDualEquiv_mk
+/-- For `w ∈ E`, `dualQuotRangeNegToDualEquivWeightedPairingQuot` sends the class of `-(w · -)|_R`
+to the class of `c(w)`. -/
+@[simp] theorem dualQuotRangeNegToDualEquivWeightedPairingQuot_mk
     (hs : Function.Surjective C.negPairingOnOrthogonal) (w : E) :
-    C.dualModNegToDualEquiv hs (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
+    C.dualQuotRangeNegToDualEquivWeightedPairingQuot hs
+      (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by
   exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
 
@@ -412,7 +407,8 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
     (hE : (E).IsUnimodular) :
     Nat.card (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) =
       n / C.saturationIndex ^ 2 := by
-  rw [Nat.card_congr (C.dualModNegToDualEquiv (C.negPairingOnOrthogonal_surjective hE)).toEquiv]
+  rw [Nat.card_congr (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
+    (C.negPairingOnOrthogonal_surjective hE)).toEquiv]
   have hle : C.isotropicQuotientSaturation.map C.weightedPairing ≤
       LinearMap.range C.weightedPairing := fun _ ⟨w, _, hw⟩ ↦ ⟨w, hw⟩
   have hcard_mul := Submodule.card_eq_card_quotient_mul_card
