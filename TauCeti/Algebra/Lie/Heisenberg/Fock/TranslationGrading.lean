@@ -17,14 +17,43 @@ The actual Fock translation derivation raises every natural and signed creation-
 piece by one. It intertwines the homogeneous projections on all states. These laws use
 only the chosen basis and the commutative coefficient ring; no bilinear form, finite
 basis or divisibility assumption is required.
+
+## References
+
+* F. K. Popov's HeisenbergN development in the maintained
+  [Lean_VOA revision 72b113f](https://github.com/jcguu95/Lean_VOA/tree/72b113f),
+  for the creation-weight and translation conventions, with Leonardo Rastelli
+  credited for the original Lean VOA work.
+* E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
+  Bourbaki seminar 875, printed page 875-06, for the complex rank-one Fock
+  model with `T1 = 0` and `[T, bᵢ] = −i bᵢ₋₁`.
+
+These sources fix the conventions. The arbitrary-ring whole-piece and component
+laws below are conditional project proofs using the existing native polynomial
+translation and weighted-homogeneity APIs; they are not asserted to follow from
+the complex rank-one example alone.
 -/
 
 public section
 noncomputable section
 
-namespace TauCeti.HeisenbergFockSpace
+namespace Module.Basis
+
+open TauCeti TauCeti.HeisenbergFockSpace
 
 variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+private theorem polynomialTranslation_X_isWeightedHomogeneous {M : Type*}
+    [AddCommMonoid M] (w : (Σ _ : ℕ, ι) → M) (i : Σ _ : ℕ, ι) :
+    (polynomialTranslation R ι (MvPolynomial.X i)).IsWeightedHomogeneous w
+      (w ⟨i.1 + 1, i.2⟩) := by
+  rw [polynomialTranslation_X, ← MvPolynomial.C_mul']
+  exact (MvPolynomial.isWeightedHomogeneous_X R w ⟨i.1 + 1, i.2⟩).C_mul _
+
+private theorem hX (i : Σ _ : ℕ, ι) :
+    (polynomialTranslation R ι (MvPolynomial.X i)).IsWeightedHomogeneous
+      (fun j : Σ _ : ℕ, ι => j.1 + 1) (i.1 + 1 + 1) :=
+  polynomialTranslation_X_isWeightedHomogeneous _ i
 
 /-- Actual Fock translation sends the entire natural creation-weight piece to the next one. -/
 theorem translation_mem_weightPiece (b : Module.Basis ι R H)
@@ -33,13 +62,7 @@ theorem translation_mem_weightPiece (b : Module.Basis ι R H)
   rw [mem_weightPiece] at hp ⊢
   rw [equivMvPolynomial_translation]
   apply hp.derivation 1 (polynomialTranslation R ι)
-  intro i
-  rw [polynomialTranslation_X]
-  exact (MvPolynomial.mem_weightedHomogeneousSubmodule ..).1 <|
-    Submodule.smul_mem (MvPolynomial.weightedHomogeneousSubmodule R
-    (fun i : Σ _ : ℕ, ι => i.1 + 1) (i.1 + 1 + 1)) ((i.1 : R) + 1)
-    (MvPolynomial.isWeightedHomogeneous_X R
-      (fun j : Σ _ : ℕ, ι => j.1 + 1) ⟨i.1 + 1, i.2⟩)
+  exact hX
 
 /-- Actual Fock translation raises signed weight by one, including the zero negative pieces. -/
 theorem translation_mem_signedWeightPiece (b : Module.Basis ι R H)
@@ -49,7 +72,7 @@ theorem translation_mem_signedWeightPiece (b : Module.Basis ι R H)
   · lift q to ℕ using hq
     rw [signedWeightPiece_natCast] at hp
     rw [← Int.natCast_one, ← Int.natCast_add, signedWeightPiece_natCast]
-    exact translation_mem_weightPiece b hp
+    exact b.translation_mem_weightPiece hp
   · rw [signedWeightPiece_eq_bot_of_neg b (lt_of_not_ge hq), Submodule.mem_bot] at hp
     rw [hp, map_zero]
     exact (signedWeightPiece b (q + 1)).zero_mem
@@ -63,7 +86,7 @@ theorem translation_decompose_weightPiece (b : Module.Basis ι R H)
   exact DirectSum.map_decompose_shift (weightPiece b) (weightPiece b)
     (translation (R := R) (H := H)).toLinearMap.toAddMonoidHom
     (fun w => w + 1) (fun _ _ h => Nat.add_right_cancel h)
-    (fun _ _ hp => translation_mem_weightPiece b hp) w p
+    (fun _ _ hp => b.translation_mem_weightPiece hp) w p
 
 /-- Signed polynomial-coordinate components also intertwine actual translation on every state. -/
 theorem translation_signedWeightComponent (b : Module.Basis ι R H)
@@ -84,16 +107,6 @@ theorem translation_signedWeightComponent (b : Module.Basis ι R H)
   symm
   apply MvPolynomial.weightedHomogeneousComponent_derivation 1 (polynomialTranslation R ι)
   intro i
-  rw [polynomialTranslation_X]
-  have h : MvPolynomial.IsWeightedHomogeneous
-      (fun i : Σ _ : ℕ, ι => (i.1 : ℤ) + 1)
-      (((i.1 : R) + 1) • (MvPolynomial.X ⟨i.1 + 1, i.2⟩ :
-        MvPolynomial (Σ _ : ℕ, ι) R)) ((i.1 + 1 : ℕ) + 1 : ℤ) :=
-    (MvPolynomial.mem_weightedHomogeneousSubmodule ..).1 <|
-    Submodule.smul_mem (MvPolynomial.weightedHomogeneousSubmodule R
-      (fun i : Σ _ : ℕ, ι => (i.1 : ℤ) + 1) ((i.1 + 1 : ℕ) + 1 : ℤ)) ((i.1 : R) + 1)
-      (MvPolynomial.isWeightedHomogeneous_X R
-        (fun j : Σ _ : ℕ, ι => (j.1 : ℤ) + 1) ⟨i.1 + 1, i.2⟩)
-  simpa only [Nat.cast_add, Nat.cast_one] using h
+  simpa [Function.comp_def] using (hX (R := R) i).comp_weight (Nat.castAddMonoidHom ℤ)
 
-end TauCeti.HeisenbergFockSpace
+end Module.Basis
