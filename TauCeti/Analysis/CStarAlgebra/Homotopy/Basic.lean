@@ -431,6 +431,34 @@ theorem refl_invFun (A : Type*) [NonUnitalCStarAlgebra A] : (refl A).invFun = .i
 @[simp] theorem trans_invFun (e₁ : StarHomotopyEquiv A B) (e₂ : StarHomotopyEquiv B C) :
     (e₁.trans e₂).invFun = e₁.invFun.comp e₂.invFun := (rfl)
 
+/-- The identity homotopy equivalence is a left unit for composition. -/
+@[simp]
+theorem refl_trans (e : StarHomotopyEquiv A B) : (refl A).trans e = e :=
+  StarHomotopyEquiv.ext (NonUnitalStarAlgHom.comp_id _) (NonUnitalStarAlgHom.id_comp _)
+
+/-- The identity homotopy equivalence is a right unit for composition. -/
+@[simp]
+theorem trans_refl (e : StarHomotopyEquiv A B) : e.trans (refl B) = e :=
+  StarHomotopyEquiv.ext (NonUnitalStarAlgHom.id_comp _) (NonUnitalStarAlgHom.comp_id _)
+
+/-- Composition of homotopy equivalences is associative. -/
+theorem trans_assoc {D : Type*} [NonUnitalCStarAlgebra D] (e₁ : StarHomotopyEquiv A B)
+    (e₂ : StarHomotopyEquiv B C) (e₃ : StarHomotopyEquiv C D) :
+    (e₁.trans e₂).trans e₃ = e₁.trans (e₂.trans e₃) :=
+  StarHomotopyEquiv.ext (NonUnitalStarAlgHom.comp_assoc _ _ _).symm
+    (NonUnitalStarAlgHom.comp_assoc _ _ _)
+
+/-- The inverse of the identity homotopy equivalence is the identity. -/
+@[simp]
+theorem refl_symm (A : Type*) [NonUnitalCStarAlgebra A] : (refl A).symm = refl A :=
+  (rfl)
+
+/-- The inverse of a composite is the composite of the inverses, in the opposite order. -/
+@[simp]
+theorem symm_trans (e₁ : StarHomotopyEquiv A B) (e₂ : StarHomotopyEquiv B C) :
+    (e₁.trans e₂).symm = e₂.symm.trans e₁.symm :=
+  (rfl)
+
 end StarHomotopyEquiv
 
 end TauCeti
