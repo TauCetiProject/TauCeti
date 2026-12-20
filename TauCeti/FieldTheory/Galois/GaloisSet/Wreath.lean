@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.GaloisSet.Sum
+import TauCeti.Algebra.Group.End
 
 /-!
 # Wreath Galois sets
@@ -269,20 +270,6 @@ theorem sum_val_apply_inr (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisS
     (sum ρ₁ ρ₂ e).val σ (e (.inr j), a) = (e (.inr (ρ₂.val σ (j, a)).1), (ρ₂.val σ (j, a)).2) := by
   simp [sum, Equiv.permCongr_apply]
 
-/-- The action of a wreath Galois set on the fibres over an invariant predicate `p` on its base. -/
-private def subtypePermHom (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
-    (hp : ∀ σ x, p (ρ.val σ x).1 ↔ p x.1) :
-    Gal(SeparableClosure K/K) →* Equiv.Perm {x : Fin n × Fin m // p x.1} where
-  toFun σ := (ρ.val σ).subtypePerm (hp σ)
-  map_one' := by simp only [map_one]; exact Equiv.Perm.subtypePerm_one _
-  map_mul' σ τ := by simp only [map_mul, Equiv.Perm.subtypePerm_mul]
-
-/-- `subtypePermHom` acts by the subtype permutation of `ρ.val σ`. -/
-private theorem subtypePermHom_apply (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
-    (hp : ∀ σ x, p (ρ.val σ x).1 ↔ p x.1) (σ : Gal(SeparableClosure K/K)) :
-    ρ.subtypePermHom hp σ = (ρ.val σ).subtypePerm (hp σ) :=
-  rfl
-
 /-- Restrict a wreath Galois set to the fibres over an invariant predicate `p` on its base,
 transported to `Fin k × Fin m` along a bijection `e` of `Fin k` with the support of `p`. -/
 def restrict (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
@@ -290,13 +277,13 @@ def restrict (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
     WreathGaloisSet K m k :=
   ⟨((e.prodCongr (Equiv.refl (Fin m))).trans
         Equiv.prodSubtypeFstEquivSubtypeProd.symm).symm.permCongrHom.toMonoidHom.comp
-      (ρ.subtypePermHom hp), by
+      (ρ.val.subtypePerm (fun x : Fin n × Fin m ↦ p x.1) hp), by
     refine Subgroup.isOpen_mono (H₁ := ρ.val.ker) (fun σ hσ ↦ ?_) ρ.isOpen_ker
     rw [MonoidHom.mem_ker] at hσ ⊢
-    simp only [MonoidHom.comp_apply, subtypePermHom_apply, hσ]
+    simp only [MonoidHom.comp_apply, MonoidHom.subtypePerm_apply, hσ]
     exact (congrArg _ (Equiv.Perm.subtypePerm_one _)).trans (map_one _), by
     rintro σ ⟨i, a⟩ ⟨i', b⟩ (rfl : i = i')
-    simp [subtypePermHom_apply, Equiv.permCongr_apply, Equiv.prodSubtypeFstEquivSubtypeProd,
+    simp [Equiv.permCongr_apply, Equiv.prodSubtypeFstEquivSubtypeProd,
       ρ.fst_val_apply_eq σ (x := ((e i : Fin n), a)) (y := ((e i : Fin n), b)) rfl]⟩
 
 /-- The permutation of a restricted wreath Galois set transports the action of `ρ` on the fibres
@@ -308,7 +295,7 @@ theorem restrict_val_apply (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
     (ρ.restrict hp e).val σ x =
       (e.symm ⟨(ρ.val σ ((e x.1 : Fin n), x.2)).1, (hp σ _).2 (e x.1).property⟩,
         (ρ.val σ ((e x.1 : Fin n), x.2)).2) := by
-  simp [restrict, subtypePermHom_apply, Equiv.permCongr_apply,
+  simp [restrict, Equiv.permCongr_apply,
     Equiv.prodSubtypeFstEquivSubtypeProd]
 
 /-- Embedding a restricted wreath Galois set back into `Fin n × Fin m` along `e` intertwines the
