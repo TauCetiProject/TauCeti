@@ -178,8 +178,10 @@ section Localization
 the presentation at the preimage of `m`. -/
 theorem localAlgHom_surjective (P : Presentation R S ι σ) (m : Ideal S) [m.IsPrime] :
     Function.Surjective (Localization.localAlgHom (m.under P.Ring) m
-      (IsScalarTower.toAlgHom R P.Ring S) rfl) :=
-  RingHom.surjectiveOnStalks_of_surjective P.algebraMap_surjective m inferInstance
+      (IsScalarTower.toAlgHom R P.Ring S) rfl) := by
+  rw [funext (Localization.localAlgHom_apply (m.under P.Ring) m _ rfl)]
+  -- By definition, `algebraMap P.Ring S` is the ring map of `IsScalarTower.toAlgHom R P.Ring S`.
+  exact RingHom.surjectiveOnStalks_of_surjective P.algebraMap_surjective m inferInstance
 
 /-- The local ring of `S` at a prime `m` is cut out in the local ring of the polynomial ring of the
 presentation by the images of the relations. -/

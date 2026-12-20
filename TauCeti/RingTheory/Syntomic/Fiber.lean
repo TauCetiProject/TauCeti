@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.RingHom.StandardSyntomic
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Extension.Presentation.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Syntomic.KrullDimension
 
 /-!
@@ -87,14 +88,12 @@ private theorem exists_notMem_isStandardSyntomicOfRelativeDimension_fiber_locali
     ∃ a ∉ q, Algebra.IsStandardSyntomicOfRelativeDimension n p.ResidueField
       (p.Fiber (Localization.Away a)) := by
   -- The point of the fibre `Spec (κ(p) ⊗[R] A)` corresponding to `q`.
-  let Q := PrimeSpectrum.primesOverOrderIsoFiber R A p ⟨q, inferInstance, inferInstance⟩
-  have hQ : Q.asIdeal.comap (RingHomClass.toRingHom Algebra.TensorProduct.includeRight) = q := by
-    rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
+  obtain ⟨Q, hQp, hQ⟩ := p.exists_isPrime_comap_includeRight_eq q
   -- Choose a standard syntomic chart `(κ(p) ⊗[R] A)[1/t]` of the fibre around `Q`.
   obtain ⟨t, hdisj, _⟩ :=
-    exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally h _ Q.isPrime.ne_top
-  have htQ : t ∉ Q.asIdeal :=
-    (Ideal.disjoint_powers_iff_notMem t Q.isPrime.isRadical).mp hdisj.symm
+    exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally h _ hQp.ne_top
+  have htQ : t ∉ Q :=
+    (Ideal.disjoint_powers_iff_notMem t hQp.isRadical).mp hdisj.symm
   -- Up to a unit of `κ(p)`, `t` is the image `1 ⊗ a` of some `a ∉ q`.
   obtain ⟨r, hr, a, hra⟩ := Ideal.Fiber.exists_smul_eq_one_tmul p t
   have hunit : IsUnit (algebraMap R (p.Fiber A) r) := by
