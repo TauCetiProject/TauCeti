@@ -10,9 +10,12 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Pullback
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Blowup.Modification
+import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Blowup.Regular
+import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
@@ -38,7 +41,11 @@ transports the consequences along the whole tower `T.toBase : Y ⟶ X`:
   `IsRegularPointTower.classIntersectionNumber_pullback_toBase`).
 
 The tower also preserves regularity and integrality (`IsRegularPointTower.isRegular`,
-`IsRegularPointTower.isIntegral`). On an integral locally Noetherian base its projection is a
+`IsRegularPointTower.isIntegral`). Pointwise, the top is regular of dimension two at every closed
+point lying over a point at which the base is regular of dimension two
+(`IsRegularPointTower.isRegularLocalRing_stalk_and_ringKrullDim_eq_two`): over the blown-up point
+this is the regularity of the blowup of a regular surface point, and elsewhere each blowup is an
+isomorphism. On an integral locally Noetherian base its projection is a
 modification (`IsRegularPointTower.isModification_toBase`), so it is proper and birational, and the
 top of a tower over a rational scheme is rational (`IsRegularPointTower.isRationalOver`).
 
@@ -189,6 +196,48 @@ theorem isRegular [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTowe
   | snoc _ p hp _ hdim ih =>
     have := ih
     exact Scheme.IdealSheafData.isRegular_blowup_vanishingIdeal_closure_singleton hp hdim
+
+/-- **Regular surface points along a regular point tower.** Let `T` be a regular point tower over a
+locally Noetherian scheme `X`, and `z` a closed point of its top over a point at which `X` is
+regular of dimension two. Then the top of `T` is regular of dimension two at `z`. -/
+theorem isRegularLocalRing_stalk_and_ringKrullDim_eq_two [IsLocallyNoetherian X]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) {z : Y} (hz : IsClosed ({z} : Set Y))
+    (hreg : IsRegularLocalRing (X.presheaf.stalk (T.toBase z)))
+    (hdim : ringKrullDim (X.presheaf.stalk (T.toBase z)) = 2) :
+    IsRegularLocalRing (Y.presheaf.stalk z) ∧ ringKrullDim (Y.presheaf.stalk z) = 2 := by
+  suffices h : ∀ z : Y, IsClosed ({z} : Set Y) →
+      IsRegularLocalRing (X.presheaf.stalk (T.toBase z)) →
+        ringKrullDim (X.presheaf.stalk (T.toBase z)) = 2 →
+          IsRegularLocalRing (Y.presheaf.stalk z) ∧ ringKrullDim (Y.presheaf.stalk z) = 2 from
+    h z hz hreg hdim
+  clear hz hreg hdim z
+  induction hT with
+  | nil =>
+    intro z _ hreg hdim
+    rw [toBase_nil] at hreg hdim
+    exact ⟨hreg, hdim⟩
+  | @snoc n Y T _ p hp hregp hdimp ih =>
+    intro z hz hreg hdim
+    rw [toBase_snoc, Scheme.Hom.comp_apply] at hreg hdim
+    have := T.isLocallyNoetherian
+    let P := vanishingIdeal (X := Y) ⟨closure {p}, isClosed_closure⟩
+    have hz₀ : IsClosed {P.blowupToBase z} := by
+      simpa only [Set.image_singleton] using P.blowupToBase.isClosedMap _ hz
+    obtain ⟨hreg₀, hdim₀⟩ := ih _ hz₀ hreg hdim
+    by_cases hzp : P.blowupToBase z = p
+    · exact ⟨Scheme.IdealSheafData.isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton
+        hdimp hzp,
+        Scheme.IdealSheafData.ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hdimp hz
+          hzp⟩
+    -- Away from the blown-up point the blowup is an isomorphism.
+    have hz' : P.blowupToBase z ∉ P.support := by
+      rwa [← SetLike.mem_coe, Scheme.IdealSheafData.coe_support_vanishingIdeal,
+        TopologicalSpace.Closeds.coe_mk, hp.closure_eq, Set.mem_singleton_iff]
+    have hiso : P.blowupToBase z ∈ P.blowupToBase.isoLocus :=
+      (P.blowupToBase.le_isoLocus_iff (U := P.support.compl)).mpr inferInstance hz'
+    have := P.blowupToBase.isIso_stalkMap_of_mem_isoLocus hiso
+    let e := (asIso (P.blowupToBase.stalkMap z)).commRingCatIsoToRingEquiv
+    exact ⟨.of_ringEquiv e, (ringKrullDim_eq_of_ringEquiv e).symm.trans hdim₀⟩
 
 /-- **A regular point tower of an integral scheme is integral.** -/
 theorem isIntegral [IsIntegral X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :

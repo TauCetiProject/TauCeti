@@ -52,7 +52,7 @@ regular point tower with non-closed centre
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_specializes`).
 
 Finitely many such valuations are separated by a single tower
-(`AlgebraicGeometry.Scheme.exists_isRegularPointTower_forall_lift_not_isClosed`). Separate them one
+(`AlgebraicGeometry.exists_isRegularPointTower_forall_lift_not_isClosed`). Separate them one
 at a time: lift the next one along the tower built so far
 (`TauCeti.AlgebraicGeometry.BlowupTower.IsRegularPointTower.exists_lift`); if its centre there is
 closed, it is again a regular surface point with a transcendental residue, so a second tower over
@@ -83,7 +83,7 @@ transcendental over it, and the step repeats; the valuation of the numerator can
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_lift_not_isClosed_of_specializes`:
   the same at a point `η` with a proper specialization in its fibre, such as the generic point of a
   curve contracted by `f`.
-* `AlgebraicGeometry.Scheme.exists_isRegularPointTower_forall_lift_not_isClosed`: one tower makes
+* `AlgebraicGeometry.exists_isRegularPointTower_forall_lift_not_isClosed`: one tower makes
   the centres of finitely many divisorial valuations non-closed simultaneously.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`:
   the same for finitely many points with proper specializations in their fibres, such as the
@@ -420,7 +420,7 @@ the local ring at the centre has residue transcendental over the residue field o
 there is a single tower `T` of blowups at closed points at which the current scheme is regular of
 dimension two, such that every `s i` lifts to the top of `T` with a centre that is not a closed
 point. -/
-theorem Scheme.exists_isRegularPointTower_forall_lift_not_isClosed [IsLocallyNoetherian X]
+theorem exists_isRegularPointTower_forall_lift_not_isClosed [IsLocallyNoetherian X]
     {ι : Type*} [Finite ι] {V : ι → CommRingCat.{u}} [∀ i, IsDomain (V i)]
     [∀ i, IsDiscreteValuationRing (V i)] (s : ∀ i, Spec (V i) ⟶ X)
     (hreg : ∀ i, IsRegularLocalRing (X.presheaf.stalk (s i (closedPoint (V i)))))
@@ -492,7 +492,7 @@ theorem Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specia
   have (η : S) : IsDiscreteValuationRing (Y.presheaf.stalk η.val) := hdvr η η.property
   have hx (η : S) : (Y.fromSpecStalk η.val ≫ f) (closedPoint (Y.presheaf.stalk η.val)) = f η.val :=
     congrArg f Scheme.fromSpecStalk_closedPoint
-  obtain ⟨n, Z, T, hT, h⟩ := Scheme.exists_isRegularPointTower_forall_lift_not_isClosed
+  obtain ⟨n, Z, T, hT, h⟩ := exists_isRegularPointTower_forall_lift_not_isClosed
     (V := fun η : S ↦ Y.presheaf.stalk η.val) (fun η ↦ Y.fromSpecStalk η.val ≫ f)
     (fun η ↦ (hx η) ▸ hreg η η.property) (fun η ↦ (hx η) ▸ hdim η η.property) fun η ↦ by
       obtain ⟨y, hy, hne, hfy⟩ := hspec η η.property
