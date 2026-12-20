@@ -98,6 +98,7 @@ theorem identityIdeal_eq_bot_iff {g : WithConv (H →ₐ[k] A)} : identityIdeal 
   exact AlgHom.convOne_apply x
 
 /-- The identity ideal of the identity point is zero. -/
+@[simp]
 theorem identityIdeal_one : identityIdeal (1 : WithConv (H →ₐ[k] A)) = ⊥ :=
   identityIdeal_eq_bot_iff.mpr rfl
 
@@ -211,9 +212,9 @@ theorem isClopen_zeroLocus_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ
   PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem (identityIdeal_fg g)
     (isIdempotentElem_identityIdeal hn hg)
 
-/-- **The kernel condition of a finite group of points is open and closed.** Let `P` be a finite
-group whose order is invertible in `A`. The locus where a homomorphism from `P` to the points of `H`
-in `A` is trivial is cut out by one idempotent. -/
+/-- **The trivial locus of a finite group of points is cut out by one idempotent.** Let `P` be a
+finite group whose order is invertible in `A`. The locus where a homomorphism from `P` to the points
+of `H` in `A` is trivial is given by an ideal that one idempotent generates. -/
 theorem exists_isIdempotentElem_iSup_identityIdeal_eq_span {P : Type*} [Group P] [Finite P]
     (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
     ∃ e : A, IsIdempotentElem e ∧ ⨆ γ, identityIdeal (f γ) = Ideal.span {e} :=
