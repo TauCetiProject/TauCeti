@@ -217,12 +217,12 @@ theorem not_rootLE_nsmul_root_of_forall_ne_nsmul_root {i : ι} (hi : i ∈ b.sup
       k • ∑ l ∈ b.support, f l • P.root l := by
     simp_rw [natCast_zsmul, mul_smul, Finset.smul_sum]
     exact Finset.sum_coe_sort b.support fun l ↦ k • f l • P.root l
-  have hmi : ∑ l : b.support, (if (l : ι) = i then (m : ℤ) else 0) • P.root l = m • P.root i := by
-    rw [Fintype.sum_eq_single ⟨i, hi⟩ fun l hl ↦ by
-      rw [ite_eq_right fun h ↦ hl (Subtype.ext h), zero_smul], ite_eq_left rfl, natCast_zsmul]
+  have hmi : ∑ l : b.support, Pi.single (M := fun _ ↦ ℤ) ⟨i, hi⟩ (m : ℤ) l • P.root l =
+      m • P.root i := by
+    rw [Fintype.sum_single_smul, natCast_zsmul]
   rw [← hkx, ← hmi] at hle
   have key := (P.rootLE_sum_int_iff b _ _).mp hle ⟨j, hj⟩
-  rw [ite_eq_right hji] at key
+  rw [Pi.single_eq_of_ne fun h ↦ hji (congrArg Subtype.val h)] at key
   exact mul_ne_zero hk hfj (by exact_mod_cast le_antisymm key (Int.natCast_nonneg _))
 
 section Equiv
