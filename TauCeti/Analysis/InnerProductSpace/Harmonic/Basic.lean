@@ -15,9 +15,9 @@ harmonic functions are closed under addition. This file extends this to finite s
 that two `C²` functions with the same Laplacian near a point differ by a harmonic function there.
 
 A function equal to `0` on an open set `V` and to a constant on a disjoint open set `W` is
-locally constant on `V ∪ W`, hence harmonic there. On an open set that is not preconnected, such
-functions attain their maximum and their minimum without being constant, so the strong maximum
-and minimum principles need connectedness.
+locally constant on `V ∪ W`, hence harmonic there. When `V` and `W` are nonempty and the constant
+is a nonzero real number, such a function attains its maximum and its minimum on `V ∪ W` without
+being constant there, so the strong maximum and minimum principles need connectedness.
 
 ## Main declarations
 
