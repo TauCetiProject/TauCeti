@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscCoordinate
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
-import TauCeti.Analysis.Complex.Wirtinger.BeltramiDistortion
+import TauCeti.Analysis.Complex.Beltrami.Distortion
 
 /-!
 # Beltrami coefficient and dilatation of a change of periods
