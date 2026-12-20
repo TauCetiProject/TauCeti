@@ -58,6 +58,9 @@ spaces glued from oriented pieces, such as the connected sum.
 * `TauCeti.Manifold.Orientation.eventually_isOrientationPreservingAt`,
   `TauCeti.Manifold.Orientation.eventually_isOrientationReversingAt`: a `C¹` map that preserves
   (reverses) orientation at a point does so at every nearby point.
+* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_dense`: a map that is `C¹` with
+  invertible derivative at a point, and preserves orientation on a dense set, preserves it at that
+  point.
 * `IsPreconnected.isOrientationPreservingAt_iff`: on a preconnected set where a `C¹` map has
   invertible derivative, it preserves orientation at one point exactly when it does at any other.
 * `Diffeomorph.isOrientationPreservingAt_iff_of_isPreconnected`: the same for a diffeomorphism.
