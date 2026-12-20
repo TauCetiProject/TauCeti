@@ -31,11 +31,11 @@ locally constant map on `Spec S`.
 
 ## Main results
 
-* `TauCeti.ConstantGroup.pointsEquivLocallyConstant_apply_eq_iff`: the value at a prime ideal.
-* `TauCeti.ConstantGroup.pointsEquivLocallyConstant_comp`: the isomorphism is natural in `S`.
+* `WithConv.pointsEquivLocallyConstant_apply_eq_iff`: the value at a prime ideal.
+* `AlgHom.pointsEquivLocallyConstant_comp`: the isomorphism is natural in `S`.
 * `TauCeti.ConstantGroup.pointsEquivLocallyConstant_const`: the evaluation at `g` corresponds to
   the constant map with value `g`.
-* `TauCeti.ConstantGroup.ofConv_pointsEquivLocallyConstant_symm_delta`: the point of a locally
+* `LocallyConstant.ofConv_pointsEquivLocallyConstant_symm_delta`: the point of a locally
   constant map.
 * `TauCeti.ConstantGroup.ofId_comp_eval_bijective`: the points in an algebra with connected
   spectrum are the elements of `G`.
@@ -155,7 +155,8 @@ noncomputable def pointsEquivLocallyConstant :
 
 /-- The value of a point at a prime ideal `p` is the element `g` whose indicator function has a
 value outside `p`. -/
-theorem pointsEquivLocallyConstant_apply_eq_iff (f : WithConv (coordinateRing R G →ₐ[R] S))
+theorem _root_.WithConv.pointsEquivLocallyConstant_apply_eq_iff
+    (f : WithConv (coordinateRing R G →ₐ[R] S))
     (p : PrimeSpectrum S) (g : G) :
     pointsEquivLocallyConstant f p = g ↔ f.ofConv (delta R G g) ∉ p.asIdeal :=
   toLocallyConstant_eq_iff f.ofConv p g
@@ -167,14 +168,16 @@ private theorem toLocallyConstant_ofConv_symm (φ : LocallyConstant (PrimeSpectr
 /-- The point of a locally constant map `φ` sends the indicator function of `g` to the idempotent of
 the fibre of `φ` over `g`. -/
 @[simp]
-theorem ofConv_pointsEquivLocallyConstant_symm_delta (φ : LocallyConstant (PrimeSpectrum S) G)
+theorem _root_.LocallyConstant.ofConv_pointsEquivLocallyConstant_symm_delta
+    (φ : LocallyConstant (PrimeSpectrum S) G)
     (g : G) : ((pointsEquivLocallyConstant (R := R)).symm φ).ofConv (delta R G g) =
       fiberIdempotent φ.isLocallyConstant g := by
   rw [map_delta_eq_fiberIdempotent]
   simp only [toLocallyConstant_ofConv_symm]
 
 /-- The point of a locally constant map, as a combination of the idempotents of the fibres. -/
-theorem ofConv_pointsEquivLocallyConstant_symm_apply [Fintype G]
+theorem _root_.LocallyConstant.ofConv_pointsEquivLocallyConstant_symm_apply
+    [Fintype G]
     (φ : LocallyConstant (PrimeSpectrum S) G) (x : coordinateRing R G) :
     ((pointsEquivLocallyConstant (R := R)).symm φ).ofConv x =
       ∑ g, algebraMap R S (functionAlgEquiv R G x g) * fiberIdempotent φ.isLocallyConstant g := by
@@ -190,14 +193,15 @@ theorem pointsEquivLocallyConstant_const (g : G) :
 
 /-- The isomorphism with locally constant maps is natural in the algebra. -/
 @[simp]
-theorem pointsEquivLocallyConstant_comp {S' : Type*} [CommRing S'] [Algebra R S'] (φ : S →ₐ[R] S')
+theorem _root_.AlgHom.pointsEquivLocallyConstant_comp
+    {S' : Type*} [CommRing S'] [Algebra R S'] (φ : S →ₐ[R] S')
     (f : WithConv (coordinateRing R G →ₐ[R] S)) (p : PrimeSpectrum S') :
     pointsEquivLocallyConstant (toConv (φ.comp f.ofConv)) p =
       pointsEquivLocallyConstant f (comap φ.toRingHom p) := by
-  rw [pointsEquivLocallyConstant_apply_eq_iff]
+  rw [WithConv.pointsEquivLocallyConstant_apply_eq_iff]
   simpa only [ofConv_toConv, AlgHom.comp_apply, comap_asIdeal, Ideal.mem_comap,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-      (pointsEquivLocallyConstant_apply_eq_iff f (comap φ.toRingHom p) _).mp rfl
+      (WithConv.pointsEquivLocallyConstant_apply_eq_iff f (comap φ.toRingHom p) _).mp rfl
 
 end Monoid
 
