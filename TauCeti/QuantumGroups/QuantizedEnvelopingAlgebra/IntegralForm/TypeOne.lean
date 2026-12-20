@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
-public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.LinearAlgebra.Submodule.Independent
 public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
