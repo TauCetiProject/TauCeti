@@ -50,11 +50,11 @@ theorem exists_eigenvalue_of_posDef [Nontrivial V] (hf : B.IsSelfAdjoint f)
     (by rw [← C_pow, natDegree_add_C, natDegree_pow, natDegree_X_sub_C]; decide)
   let g := f - u • 1
   have hg : B.IsSelfAdjoint g := IsAdjointPair.sub_smul_one hf u
+  have heval : aeval f ((X - C u) ^ 2 + C v ^ 2) = g * g + v ^ 2 • 1 := by
+    simp [g, sq, Algebra.algebraMap_eq_smul_one, smul_smul]
   have he : g (g x) + v ^ 2 • x = 0 := by
-    rw [← C_pow, map_add, map_pow] at hzero
-    simpa only [g, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one,
-      sq (f - u • 1), LinearMap.add_apply, mul_apply_eq_comp, LinearMap.smul_apply,
-      one_apply_eq_self] using hzero
+    rw [heval] at hzero
+    simpa using hzero
   -- Pair the equation with x and move one copy of g to the other argument.
   have hpos : 0 < B (g x) (g x) + v ^ 2 * B x x :=
     add_pos_of_nonneg_of_pos (hp.nonneg _) (mul_pos (sq_pos_of_ne_zero hv) (hp x hx))
@@ -89,7 +89,10 @@ private theorem exists_orthonormal_eigenvectors (n : ℕ) (hn : finrank R V = n)
     have hW : ∀ y ∈ W, f y ∈ W := by
       intro y hy
       rw [mem_ker, ← hf, hx, B.smul_left, mem_ker.mp hy, mul_zero]
-    have hres : (B.restrict W).IsSelfAdjoint (f.restrict hW) := fun y z ↦ hf y z
+    have hres : (B.restrict W).IsSelfAdjoint (f.restrict hW) := by
+      intro y z
+      simp only [BilinForm.restrict_apply, domRestrict_apply, LinearMap.coe_restrict_apply]
+      exact hf y z
     obtain ⟨b, d, hb, hd⟩ := ih hdim hres (hs.restrict W) (hp.restrict W)
     refine ⟨Fin.cons x (fun i ↦ (b i : V)), Fin.cons μ d, ?_, ?_⟩
     · have hxb (i) : B x (b i) = 0 := mem_ker.mp (b i).property

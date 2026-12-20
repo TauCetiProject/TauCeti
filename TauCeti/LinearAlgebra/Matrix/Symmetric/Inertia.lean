@@ -114,7 +114,8 @@ theorem sigPos_toQuadraticForm'_eq_signVariations_charpoly (hA : A.IsSymm) :
     exact ⟨isometryEquivCongr hdet _⟩
   rw [he.sigPos_eq, toQuadraticForm'_diagonal, QuadraticForm.sigPos_weightedSumSquares]
   rw [charpoly_eq_of_mul_eq_mul hdet.ne_zero hAP, roots_charpoly_diagonal, Multiset.countP_map]
-  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, ← Finset.filter_val, Finset.card_val]
+  -- Both sides count the indices of positive diagonal entries, including repeated weights.
+  simp [Set.ncard_eq_toFinset_card', ← Finset.filter_val]
 
 /-- The negative index of a symmetric matrix over a real closed field counts the
 variations after replacing `X` by `-X` in its characteristic polynomial. -/
