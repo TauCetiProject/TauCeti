@@ -149,6 +149,37 @@ theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
   exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
     {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
 
+/-- The weight-zero Fock piece has finrank one for any basis index type. -/
+@[simp]
+theorem finrank_weightPiece_zero (b : Module.Basis ι R H) :
+    Module.finrank R (weightPiece b 0) = 1 := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · let _ := h
+    exact Module.finrank_subsingleton
+  · let _ := h
+    classical
+    let _ := Finsupp.nonTorsionWeight_of ℕ (fun p : Σ _ : ℕ, ι => p.1 + 1)
+      (fun p => Nat.succ_ne_zero p.1)
+    rw [finrank_weightPiece]
+    apply Nat.card_eq_one_iff_unique.mpr
+    refine ⟨⟨fun d e => Subtype.ext ?_⟩, ⟨⟨0, by simp⟩⟩⟩
+    exact (Finsupp.weight_eq_zero_iff_eq_zero _).mp d.property |>.trans
+      ((Finsupp.weight_eq_zero_iff_eq_zero _).mp e.property).symm
+/-- A positive piece for an infinite basis has finrank zero over a nontrivial ring. -/
+theorem finrank_weightPiece_of_infinite [Nontrivial R] [Infinite ι]
+    (b : Module.Basis ι R H) (w : ℕ) (hw : w ≠ 0) :
+    Module.finrank R (weightPiece b w) = 0 := by
+  classical
+  let f (i : ι) : {d : (Σ _ : ℕ, ι) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = w} :=
+    ⟨Finsupp.single ⟨0, i⟩ w, by simp [Finsupp.weight_single]⟩
+  have : Infinite {d : (Σ _ : ℕ, ι) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = w} := by
+    apply Infinite.of_injective f
+    intro i j h
+    exact congrArg (fun p : Σ _ : ℕ, ι => p.2)
+      (Finsupp.single_left_injective hw (congrArg Subtype.val h))
+  rw [finrank_weightPiece]
+  exact Nat.card_eq_zero_of_infinite
+
 private theorem singleton_coordinates (p : TauCeti.HeisenbergFockSpace R R) :
     SymmetricAlgebra.equivMvPolynomial
       (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) p =
@@ -180,13 +211,6 @@ theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
   rw [finrank_weightPiece]
   exact Nat.card_congr (Equiv.finsuppWeightEquiv
     (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) Nat.succ w)
-
-/-- The singleton-basis Fock weight-0 piece has rank 1. -/
-theorem finrank_weightPiece_singleton_zero [Nontrivial R] :
-    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 0) = 1 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 0),
-    Nat.card_eq_fintype_card]
-  decide
 
 /-- The singleton-basis Fock weight-1 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_one [Nontrivial R] :
