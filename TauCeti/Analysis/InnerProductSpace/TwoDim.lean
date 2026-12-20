@@ -365,6 +365,15 @@ theorem frameCoord_smul_right (j : W →L[ℝ] W) (a v : W) (t : ℝ) :
 
 variable {j : W →L[ℝ] W}
 
+/-- For a skew-adjoint `j`, the coordinate of a frame vector `a` in its own frame `(a, j a)` is
+`‖a‖²`. -/
+@[simp]
+theorem frameCoord_self (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (a : W) :
+    frameCoord j a a = (‖a‖ : ℂ) ^ 2 := by
+  rw [frameCoord_def, real_inner_self_eq_norm_sq, inner_apply_self_eq_zero_of_skew hj]
+  push_cast
+  ring
+
 /-- **Frame coordinates are a Kähler form.** A Euclidean plane with a skew-adjoint `j` squaring
 to `-1` has an orientation whose quarter turn is `j`, and the frame coordinates
 `⟪a, v⟫ + i ⟪j a, v⟫` are its Kähler form. -/
@@ -420,14 +429,6 @@ theorem frameCoord_ne_zero (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)
   obtain ⟨o, ho⟩ := exists_orientation_frameCoord_eq_kahler hj hjj
   rw [ho]
   exact o.kahler_ne_zero ha hv
-
-/-- In a unit frame `(e, j e)`, the coordinates of the direction `v / ‖v‖` are the direction of the
-coordinates of `v`. -/
-theorem frameCoord_inv_norm_smul (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b))
-    (hjj : ∀ a, j (j a) = -a) (hW : Module.finrank ℝ W = 2) {e : W} (he : ‖e‖ = 1) (v : W) :
-    frameCoord j e (‖v‖⁻¹ • v) = frameCoord j e v / ‖frameCoord j e v‖ := by
-  rw [frameCoord_smul_right, norm_frameCoord hj hjj hW, he, one_mul, div_eq_inv_mul,
-    Complex.ofReal_inv]
 
 end TauCeti
 

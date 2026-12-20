@@ -55,9 +55,10 @@ The proof compares `σ` with a smooth disc in three steps.
   by a homotopy `H` that keeps the boundary circle in the vacuum region, and `g` maps the
   complement of the open disc there (`ContinuousOn.exists_contMDiff_homotopy_of_mapsTo_sphere`).
 * **A boundary-avoiding homotopy.** Over the contractible space `[0, 1] × D` of the closed disc
-  `D`, `V` has a continuous frame along `H` (`TauCeti.exists_continuous_frame`). In it the boundary
-  loops of `αₖ` along `H` form a homotopy of loops avoiding zero, so their degrees at the two ends
-  agree (`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_homotopy`).
+  `D`, `V` has a continuous nowhere-zero section `w` along `H`
+  (`TauCeti.exists_continuous_ne_zero_along`). In the frame `(w, J w)` the boundary loops of `αₖ`
+  along `H` form a homotopy of loops avoiding zero, so their degrees at the two ends agree
+  (`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_homotopy`).
 
 For the smooth disc `g`, the degree in a smooth unit frame is the charge divided by `2π`, which
 stabilizes; by the three steps so does the degree of `σ`.
@@ -120,19 +121,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
 
-/-- Along a homotopy `Ψ : [0, 1] × D → M` of discs, `V` has a continuous nowhere-zero section,
-since `[0, 1] × D` is contractible. -/
-private theorem exists_continuous_ne_zero_along (hL : cov.IsHermitianLine J) {r : ℝ} (hr : 0 ≤ r)
-    (Ψ : C(unitInterval × closedBall (0 : ℂ) r, M)) :
-    ∃ w : Π p, V (Ψ p), (Continuous fun p ↦ TotalSpace.mk' F (E := V) (Ψ p) (w p)) ∧
-      ∀ p, w p ≠ 0 := by
-  have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
-  obtain ⟨φ, hφ⟩ := TauCeti.exists_continuous_frame (𝕜 := ℝ) (F := F) (E := V) Ψ.continuous
-  have : Nontrivial F := Module.nontrivial_of_finrank_pos (by rw [hL.finrank_eq_two]; norm_num)
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : F)
-  exact ⟨fun p ↦ φ p v₀, hφ.comp (continuous_id.prodMk continuous_const),
-    fun p h ↦ hv₀ ((φ p).map_eq_zero_iff.1 h)⟩
-
 /-- **Framed degrees along a homotopy of discs.** Let `Ψ : [0, 1] × D → M` be a homotopy from a
 disc `σ` to a disc `g` on the closed disc `D` of radius `r`, and `α` a continuous section of `V`
 with no zero on the images of the boundary circle. In continuous nowhere-zero frames `e` along `σ`
@@ -143,49 +131,58 @@ private theorem degree_toBasedLoop_eq_of_homotopy_of_frames [IsContinuousRiemann
     (h0 : ∀ z : closedBall (0 : ℂ) r, Ψ (0, z) = σ z)
     (h1 : ∀ z : closedBall (0 : ℂ) r, Ψ (1, z) = g z) {α : Π x : M, V x}
     (hα : Continuous fun x ↦ TotalSpace.mk' F (E := V) x (α x))
-    (hΨα : ∀ t (ζ : Circle), α (Ψ (t, circleLoop hr ζ)) ≠ 0)
+    (hΨα : ∀ t (ζ : Circle), α (Ψ (t, circleToClosedBall hr ζ)) ≠ 0)
     {e : Π z, V (σ z)} (he : ContinuousOn (fun z ↦ TotalSpace.mk' F (E := V) (σ z) (e z))
       (closedBall 0 r)) (he₀ : ∀ z ∈ closedBall (0 : ℂ) r, e z ≠ 0)
     {e' : Π z, V (g z)} (he' : ContinuousOn (fun z ↦ TotalSpace.mk' F (E := V) (g z) (e' z))
       (closedBall 0 r)) (he'₀ : ∀ z ∈ closedBall (0 : ℂ) r, e' z ≠ 0)
     {d d' : C(Circle, Circle)}
     (hd : ∀ ζ, (d ζ : ℂ) =
-      frameCoord (J (σ (circleLoop hr ζ))) (e (circleLoop hr ζ)) (α (σ (circleLoop hr ζ))) /
-        ‖frameCoord (J (σ (circleLoop hr ζ))) (e (circleLoop hr ζ)) (α (σ (circleLoop hr ζ)))‖)
+      frameCoord (J (σ (circleToClosedBall hr ζ))) (e (circleToClosedBall hr ζ))
+          (α (σ (circleToClosedBall hr ζ))) /
+        ‖frameCoord (J (σ (circleToClosedBall hr ζ))) (e (circleToClosedBall hr ζ))
+          (α (σ (circleToClosedBall hr ζ)))‖)
     (hd' : ∀ ζ, (d' ζ : ℂ) =
-      frameCoord (J (g (circleLoop hr ζ))) (e' (circleLoop hr ζ)) (α (g (circleLoop hr ζ))) /
-        ‖frameCoord (J (g (circleLoop hr ζ))) (e' (circleLoop hr ζ)) (α (g (circleLoop hr ζ)))‖) :
+      frameCoord (J (g (circleToClosedBall hr ζ))) (e' (circleToClosedBall hr ζ))
+          (α (g (circleToClosedBall hr ζ))) /
+        ‖frameCoord (J (g (circleToClosedBall hr ζ))) (e' (circleToClosedBall hr ζ))
+          (α (g (circleToClosedBall hr ζ)))‖) :
     Circle.degree d.toBasedLoop = Circle.degree d'.toBasedLoop := by
-  obtain ⟨w, hw, hw₀⟩ := exists_continuous_ne_zero_along hL hr Ψ
+  have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
+  have : Nontrivial F := Module.nontrivial_of_finrank_pos (by rw [hL.finrank_eq_two]; norm_num)
+  obtain ⟨w, hw, hw₀⟩ := TauCeti.exists_continuous_ne_zero_along (𝕜 := ℝ) (F := F) (E := V)
+    Ψ.continuous
   have hαΨ : Continuous fun p ↦ TotalSpace.mk' F (E := V) (Ψ p) (α (Ψ p)) :=
     hα.comp Ψ.continuous
   -- The boundary loops of `α ∘ Ψ` in the frame `w` at the times `t` have one degree.
-  have hc : Continuous fun p : unitInterval × Circle ↦ (p.1, circleLoop hr p.2) :=
-    continuous_fst.prodMk ((circleLoop hr).continuous.comp continuous_snd)
-  have hct (t : unitInterval) : Continuous fun ζ : Circle ↦ (t, circleLoop hr ζ) :=
-    continuous_const.prodMk (circleLoop hr).continuous
+  have hc : Continuous fun p : unitInterval × Circle ↦ (p.1, circleToClosedBall hr p.2) :=
+    continuous_fst.prodMk ((circleToClosedBall hr).continuous.comp continuous_snd)
+  have hct (t : unitInterval) : Continuous fun ζ : Circle ↦ (t, circleToClosedBall hr ζ) :=
+    continuous_const.prodMk (circleToClosedBall hr).continuous
   let L (t : unitInterval) : C(Circle, Circle) :=
-    (⟨fun ζ ↦ frameCoord (J (Ψ (t, circleLoop hr ζ))) (w (t, circleLoop hr ζ))
-        (α (Ψ (t, circleLoop hr ζ))),
+    (⟨fun ζ ↦ frameCoord (J (Ψ (t, circleToClosedBall hr ζ))) (w (t, circleToClosedBall hr ζ))
+        (α (Ψ (t, circleToClosedBall hr ζ))),
       hL.continuous_frameCoord (Ψ.continuous.comp (hct t)) (hw.comp (hct t))
         (hαΨ.comp (hct t))⟩ : C(Circle, ℂ)).normalizeToCircle
       fun ζ ↦ hL.frameCoord_ne_zero (hw₀ _) (hΨα t ζ)
   have hL01 : Circle.degree (L 0).toBasedLoop = Circle.degree (L 1).toBasedLoop :=
-    hL.degree_toBasedLoop_eq_of_homotopy (Ψ := fun p ↦ Ψ (p.1, circleLoop hr p.2))
-      (Ψ.continuous.comp hc) (w := fun p ↦ w (p.1, circleLoop hr p.2))
-      (s := fun p ↦ α (Ψ (p.1, circleLoop hr p.2))) (hw.comp hc) (hαΨ.comp hc)
+    hL.degree_toBasedLoop_eq_of_homotopy (Ψ := fun p ↦ Ψ (p.1, circleToClosedBall hr p.2))
+      (Ψ.continuous.comp hc) (w := fun p ↦ w (p.1, circleToClosedBall hr p.2))
+      (s := fun p ↦ α (Ψ (p.1, circleToClosedBall hr p.2))) (hw.comp hc) (hαΨ.comp hc)
       (fun _ ↦ hw₀ _) (fun p ↦ hΨα p.1 p.2)
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
   -- The boundary circle is nullhomotopic in the closed disc.
-  have hγ := nullhomotopic_circleLoop hr
+  have hγ := nullhomotopic_circleToClosedBall hr
   -- At either end, `w` is a frame along `σ`, respectively `g`, once moved to the same base point.
   have hend (t : unitInterval) {u : ℂ → M} (hu : ∀ z : closedBall (0 : ℂ) r, Ψ (t, z) = u z)
       {a : Π z, V (u z)} (ha : ContinuousOn (fun z ↦ TotalSpace.mk' F (E := V) (u z) (a z))
         (closedBall 0 r)) (ha₀ : ∀ z ∈ closedBall (0 : ℂ) r, a z ≠ 0) {da : C(Circle, Circle)}
       (hda : ∀ ζ, (da ζ : ℂ) =
-        frameCoord (J (u (circleLoop hr ζ))) (a (circleLoop hr ζ)) (α (u (circleLoop hr ζ))) /
-          ‖frameCoord (J (u (circleLoop hr ζ))) (a (circleLoop hr ζ)) (α (u (circleLoop hr ζ)))‖) :
+        frameCoord (J (u (circleToClosedBall hr ζ))) (a (circleToClosedBall hr ζ))
+            (α (u (circleToClosedBall hr ζ))) /
+          ‖frameCoord (J (u (circleToClosedBall hr ζ))) (a (circleToClosedBall hr ζ))
+            (α (u (circleToClosedBall hr ζ)))‖) :
       Circle.degree da.toBasedLoop = Circle.degree (L t).toBasedLoop := by
     have hcont : Continuous fun z : closedBall (0 : ℂ) r ↦
         TotalSpace.mk' F (E := V) (Ψ (t, z)) (w (t, z)) :=
@@ -195,9 +192,11 @@ private theorem degree_toBasedLoop_eq_of_homotopy_of_frames [IsContinuousRiemann
       (a := fun z : closedBall (0 : ℂ) r ↦ a z) (b := fun z ↦ cast (congr_arg V (hu z)) (w (t, z)))
       ha.domRestrict
       (hcont.congr fun z ↦ (TotalSpace.mk_cast (hu z) _).symm) (fun z ↦ ha₀ z z.property)
-      (fun z ↦ cast_ne_zero (hu z) (hw₀ _)) hγ (s := fun ζ ↦ α (u (circleLoop hr ζ))) hda fun ζ ↦ ?_
+      (fun z ↦ cast_ne_zero (hu z) (hw₀ _)) hγ (s := fun ζ ↦ α (u (circleToClosedBall hr ζ))) hda
+      fun ζ ↦ ?_
     simp only [L, ContinuousMap.coe_normalizeToCircle_apply, ContinuousMap.coe_mk]
-    rw [apply_eq_cast α (hu (circleLoop hr ζ)), frameCoord_cast (hu (circleLoop hr ζ))]
+    rw [apply_eq_cast α (hu (circleToClosedBall hr ζ)),
+      frameCoord_cast (hu (circleToClosedBall hr ζ))]
   rw [hend 0 h0 he he₀ hd, hL01, hend 1 h1 he' he'₀ hd']
 
 /-! ### Stabilization -/
@@ -265,17 +264,17 @@ theorem exists_int_eventually_degree_toBasedLoop_eq [FiniteDimensional ℝ E] [T
   -- The homotopy `Ψ` carries the boundary loop of `σ` in the frame `e` to that of `g` in `e'`.
   have hball : closedBall (0 : ℂ) r ⊆ W := (closedBall_subset_closedBall (by linarith)).trans hbW
   have hne {x : M} {a : V x} (ha : ‖a‖ = 1) : a ≠ 0 := fun h ↦ by simp [h] at ha
-  have hmemr (ζ : Circle) : (r : ℂ) * ζ ∈ closedBall (0 : ℂ) r := by
-    rw [← coe_circleLoop hr.le]
-    exact (circleLoop hr.le ζ).property
   have hdeg := degree_toBasedLoop_eq_of_homotopy_of_frames (hL k) hr.le Ψ h0 h1 (hα k).continuous
     (fun t ζ ↦ (hkv _ (hΨO t _ (by simp [abs_of_pos hr]))).1) he (fun z hz ↦ hne (he₁ z hz))
     he'.continuous.continuousOn (fun z hz ↦ hne (he'₁ z (hball hz))) (d := d) (d' := d')
     (fun ζ ↦ by
-      rw [coe_circleLoop, hd ζ, (hL k).frameCoord_inv_norm_smul (he₁ _ (hmemr ζ))])
-    (fun ζ ↦ (hd' ζ).trans <| by
-      rw [coe_circleLoop,
-        (hL k).frameCoord_inv_norm_smul (he'₁ _ (hbW (hmem ζ).1))])
+      rw [coe_circleToClosedBall, frameCoord_def]
+      exact eq_inner_add_inner_mul_I_div_norm_of_norm_eq_one (Circle.norm_coe _)
+        ((hd ζ).trans (frameCoord_def ..)))
+    (fun ζ ↦ by
+      rw [coe_circleToClosedBall, frameCoord_def]
+      exact eq_inner_add_inner_mul_I_div_norm_of_norm_eq_one (Circle.norm_coe _)
+        ((hd' ζ).trans (frameCoord_def ..)))
   have hd'n : Circle.degree d'.toBasedLoop = n := by exact_mod_cast hcharge.symm
   exact hdeg.trans hd'n
 

@@ -116,14 +116,6 @@ theorem frameCoord_ne_zero (hL : cov.IsHermitianLine J) {x : M} {a v : V x} (ha 
     (hv : v ≠ 0) : frameCoord (J x) a v ≠ 0 :=
   TauCeti.frameCoord_ne_zero (hL.inner_apply_left x) (hL.apply_apply x) (hL.finrank_fiber x) ha hv
 
-/-- In a unit frame `(e, J e)`, the coordinates of the direction `v / ‖v‖` are the direction of the
-coordinates of `v`. -/
-theorem frameCoord_inv_norm_smul (hL : cov.IsHermitianLine J) {x : M} {e : V x} (he : ‖e‖ = 1)
-    (v : V x) :
-    frameCoord (J x) e (‖v‖⁻¹ • v) = frameCoord (J x) e v / ‖frameCoord (J x) e v‖ :=
-  TauCeti.frameCoord_inv_norm_smul (hL.inner_apply_left x) (hL.apply_apply x)
-    (hL.finrank_fiber x) he v
-
 /-- Frame coordinates along a continuous map are continuous. -/
 theorem continuous_frameCoord (hL : cov.IsHermitianLine J) [IsContinuousRiemannianBundle F V]
     {Y : Type*} [TopologicalSpace Y] {u : Y → M} (hu : Continuous u) {a v : Π y, V (u y)}

@@ -221,8 +221,7 @@ theorem integralTopForm_smul_cutoffCurrent_eq_zero_of_forall_ne_zero
     rintro ζ y rfl
     have hyW : g (Complex.orthonormalBasisOneI.repr (r * ζ)) ∈ W := haK _ ⟨_, by
       simp [abs_of_pos hr, hrb], rfl⟩
-    rw [← hu _ hyW, frameCoord_def, real_inner_self_eq_norm_sq, hu₁ _ hyW,
-      TauCeti.inner_apply_self_eq_zero_of_skew (hL.inner_apply_left _)]
+    rw [← hu _ hyW, frameCoord_self (hL.inner_apply_left _), hu₁ _ hyW]
     simp
 
 /-- **A disc of nonzero charge contains a zero.** Under the hypotheses of
