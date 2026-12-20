@@ -337,7 +337,9 @@ theorem isPrimitiveEmbedding_restrictMap (L : IntegralLattice V) (S : Submodule 
     obtain ⟨x, hx, he⟩ := hky
     refine ⟨⟨y, hy⟩, Submodule.isClosed_saturation_iff.mp hS k
       (mem_nonZeroDivisors_iff_ne_zero.mpr hk) _ ?_, rfl⟩
-    rwa [← show x = k • (⟨y, hy⟩ : L) from Subtype.ext he]
+    -- Saturation uses equality in the lattice carrier, while he is an ambient equality.
+    have hcarrier : x = k • (⟨y, hy⟩ : L) := Subtype.ext he
+    rwa [← hcarrier]
 
 /-- Restriction to a full ambient submodule contained in the carrier, retaining the original
 rational ambient space. Fullness is supplied as an `IsFullLattice ℚ` instance. The constructor
