@@ -81,7 +81,7 @@ section
 variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
 
 /-- A factor involving the new last letter is a suffix. -/
-theorem IsInfix.cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
+theorem isInfix_cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
     IsInfix q (p.cons e) ↔ IsInfix q p ∨
       ∃ (h : j = c) (l : Path a i), p.cons e = (l.comp q).cast rfl h := by
   constructor
@@ -101,7 +101,7 @@ letter, or contains the entire final pair. -/
 theorem IsInfix.lastPair {q : Path i j} {p : Path a b} {e : b ⟶ c} {f : c ⟶ d}
     (h : IsInfix q ((p.cons e).cons f)) :
     IsInfix q (p.cons e) ∨ IsInfix q f.toPath ∨ IsInfix (e.toPath.cons f) q := by
-  rcases cons_iff.mp h with h | ⟨rfl, l, hl⟩
+  rcases isInfix_cons_iff.mp h with h | ⟨rfl, l, hl⟩
   · exact .inl h
   right
   cases q with

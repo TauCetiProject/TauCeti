@@ -61,7 +61,11 @@ theorem isString_cons_cons_iff_of_turn
     · have hr := h.reverse
       rw [Path.reverse_reverse] at hr
       have hw := hr.addWeight_reverseArrowWeight_eq_zero
-      cases e <;> cases f <;> simp_all [Path.addWeight_toPath]
+      rw [Path.reverse, Path.reverse_toPath, Path.addWeight_comp, Path.addWeight_toPath,
+        Path.addWeight_toPath] at hw
+      have he := reverseArrowWeight_reverse_add e
+      have hf := reverseArrowWeight_reverse_add f
+      omega
 
 /-- For parallel arrows, returning along a different arrow is allowed exactly when
 both single letters survive. This applies also to two loops at one vertex. -/

@@ -7,12 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Basic
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
+import TauCeti.RepresentationTheory.Quiver.Symmetrify
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # One-letter extensions of finite strings
 
-For a nonempty word there is at most one extension of each orientation at either end.
+Under the special biserial branch and continuation bounds, a nonempty word has at most
+one extension of each orientation at either end. At most two arrows enter and at most
+two leave each vertex. Each arrow has at most one surviving successor and predecessor.
+
 Continuing in the same orientation uses uniqueness of a surviving product. Changing
 orientation uses the branch bound, since returning along the very same arrow cancels.
 We count arrows together with their other endpoints, so parallel arrows count separately.
@@ -32,14 +36,6 @@ universe u v w
 
 variable {Q : Type u} [Quiver.{v} Q] {a b c : Q}
 
-private theorem mapPath_pair (e : a ⟶ b) (f : b ⟶ c) :
-    Symmetrify.of.mapPath (e.toPath.cons f) = e.toPos.toPath.cons f.toPos :=
-  Prefunctor.mapPath_cons _ _ _
-
-private theorem reverse_mapPath_pair (e : a ⟶ b) (f : b ⟶ c) :
-    (Symmetrify.of.mapPath (e.toPath.cons f)).reverse = f.toNeg.toPath.cons e.toNeg :=
-  congrArg Path.reverse (mapPath_pair e f)
-
 variable {k : Type w} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
 /-- A direct continuation can only use a surviving product, in path algebra order. -/
@@ -49,7 +45,7 @@ theorem IsString.ofArrow_mul_ofArrow_notMem {x : Symmetrify Q}
     (ofArrow f : pathAlgebra k Q) * ofArrow e ∉ I := by
   rw [ofArrow_mul_ofArrow]
   refine h.direct (e.toPath.cons f) (by simp) ?_
-  rw [mapPath_pair]
+  rw [Symmetrify.of_mapPath_toPath_cons]
   exact .suffix p _
 
 /-- Two consecutive inverse letters test the original product in reverse order. -/
@@ -59,7 +55,7 @@ theorem IsString.ofArrow_mul_ofArrow_notMem_of_inverse {x : Symmetrify Q}
     (ofArrow f : pathAlgebra k Q) * ofArrow e ∉ I := by
   rw [ofArrow_mul_ofArrow]
   refine h.inverse (e.toPath.cons f) (by simp) ?_
-  rw [reverse_mapPath_pair]
+  rw [Symmetrify.reverse_of_mapPath_toPath_cons]
   exact .suffix p _
 
 /-- Direct right extensions indexed by their target and arrow. -/
@@ -79,7 +75,8 @@ abbrev RightExtension (I : Ideal (pathAlgebra k Q)) {x : Symmetrify Q}
 
 variable {x : Symmetrify Q}
 
-/-- Direct right extensions are unique for a nonempty word. -/
+/-- With at most two outgoing arrows at the final vertex and `HasUniqueSuccessor`,
+a nonempty word has at most one direct right extension. -/
 theorem subsingleton_rightDirectExtension (hb : ENat.card (Σ c : Q, b ⟶ c) ≤ 2)
     (hs : HasUniqueSuccessor I)
     {p : Path x (Symmetrify.of.obj b)} (hp : p.length ≠ 0) :
@@ -96,7 +93,8 @@ theorem subsingleton_rightDirectExtension (hb : ENat.card (Σ c : Q, b ⟶ c) �
       apply ENat.subsingleton_subtype_of_card_le_two hb ⟨i, e⟩
       exact fun h => h.reduced e.toNeg (isInfix_def.mpr ⟨p, .nil, rfl⟩)
 
-/-- Inverse right extensions are unique for a nonempty word. -/
+/-- With at most two incoming arrows at the final vertex and `HasUniquePredecessor`,
+a nonempty word has at most one inverse right extension. -/
 theorem subsingleton_rightInverseExtension (hb : ENat.card (Σ c : Q, c ⟶ b) ≤ 2)
     (hp' : HasUniquePredecessor I)
     {p : Path x (Symmetrify.of.obj b)} (hp : p.length ≠ 0) :
@@ -170,7 +168,8 @@ theorem leftInverseExtensionEquivRightDirectExtension_symm_apply_val
     (p : Path (Symmetrify.of.obj b) x) (f : RightDirectExtension I p.reverse) :
     ((leftInverseExtensionEquivRightDirectExtension I p).symm f).val = f.val := (rfl)
 
-/-- At most one direct letter can precede a nonempty word. -/
+/-- With at most two incoming arrows at the initial vertex and `HasUniquePredecessor`,
+a nonempty word has at most one direct left extension. -/
 theorem subsingleton_leftDirectExtension (hb : ENat.card (Σ c : Q, c ⟶ b) ≤ 2)
     (hpred : HasUniquePredecessor I)
     {p : Path (Symmetrify.of.obj b) x} (hp : p.length ≠ 0) :
@@ -178,7 +177,8 @@ theorem subsingleton_leftDirectExtension (hb : ENat.card (Σ c : Q, c ⟶ b) ≤
   (leftDirectExtensionEquivRightInverseExtension I p).subsingleton_congr.mpr
     (subsingleton_rightInverseExtension hb hpred (by simpa using hp))
 
-/-- At most one inverse letter can precede a nonempty word. -/
+/-- With at most two outgoing arrows at the initial vertex and `HasUniqueSuccessor`,
+a nonempty word has at most one inverse left extension. -/
 theorem subsingleton_leftInverseExtension (hb : ENat.card (Σ c : Q, b ⟶ c) ≤ 2)
     (hs : HasUniqueSuccessor I)
     {p : Path (Symmetrify.of.obj b) x} (hp : p.length ≠ 0) :
@@ -186,7 +186,8 @@ theorem subsingleton_leftInverseExtension (hb : ENat.card (Σ c : Q, b ⟶ c) �
   (leftInverseExtensionEquivRightDirectExtension I p).subsingleton_congr.mpr
     (subsingleton_rightDirectExtension hb hs (by simpa using hp))
 
-/-- A nonempty word has at most two right extensions to strings. -/
+/-- Under `HasTwoBranches` and `HasUniqueContinuation`, a nonempty word has at most two
+right extensions to strings. -/
 theorem card_rightExtension_le_two (hb : HasTwoBranches Q) (hu : HasUniqueContinuation I)
     {p : Path x (Symmetrify.of.obj b)} (hp : p.length ≠ 0) :
     ENat.card (RightExtension I p) ≤ 2 := by
@@ -195,7 +196,8 @@ theorem card_rightExtension_le_two (hb : HasTwoBranches Q) (hu : HasUniqueContin
   rw [RightExtension, ENat.card_sum]
   exact add_le_add ENat.card_le_one ENat.card_le_one
 
-/-- A nonempty word has at most two left extensions to strings. -/
+/-- Under `HasTwoBranches` and `HasUniqueContinuation`, a nonempty word has at most two
+left extensions to strings. -/
 theorem card_leftExtension_le_two (hb : HasTwoBranches Q) (hu : HasUniqueContinuation I)
     {p : Path (Symmetrify.of.obj b) x} (hp : p.length ≠ 0) :
     ENat.card (LeftExtension I p) ≤ 2 := by

@@ -60,6 +60,15 @@ theorem reverse_reverse (p : OrientedString I) : p.reverse.reverse = p :=
 def inversionSetoid (I : Ideal (pathAlgebra k Q)) : Setoid (OrientedString I) :=
   Equiv.Perm.SameCycle.setoid (Function.Involutive.toPerm reverse reverse_reverse)
 
+/-- Two oriented strings are related exactly when they agree up to reversal. -/
+theorem inversionSetoid_r_iff {p q : OrientedString I} :
+    (inversionSetoid I).r p q ↔ p = q ∨ p.reverse = q := by
+  let σ : Equiv.Perm (OrientedString I) :=
+    Function.Involutive.toPerm OrientedString.reverse OrientedString.reverse_reverse
+  have hσ : Function.Involutive σ := OrientedString.reverse_reverse
+  exact Equiv.Perm.sameCycle_comm.trans
+    ((hσ.sameCycle_iff q p).trans (or_congr eq_comm eq_comm))
+
 end OrientedString
 
 /-- Unoriented strings of the given presentation. -/
@@ -78,12 +87,8 @@ theorem mk_surjective : Function.Surjective (mk (I := I)) :=
   Quotient.mk_surjective
 
 /-- The quotient imposes exactly the two possible choices of traversal. -/
-theorem mk_eq_mk_iff {p q : OrientedString I} : mk p = mk q ↔ p = q ∨ p.reverse = q := by
-  let σ : Equiv.Perm (OrientedString I) :=
-    Function.Involutive.toPerm OrientedString.reverse OrientedString.reverse_reverse
-  have hσ : Function.Involutive σ := OrientedString.reverse_reverse
-  exact Quotient.eq.trans (Equiv.Perm.sameCycle_comm.trans
-    ((hσ.sameCycle_iff q p).trans (or_congr eq_comm eq_comm)))
+theorem mk_eq_mk_iff {p q : OrientedString I} : mk p = mk q ↔ p = q ∨ p.reverse = q :=
+  Quotient.eq.trans OrientedString.inversionSetoid_r_iff
 
 /-- Either traversal gives the same class. -/
 @[simp]
