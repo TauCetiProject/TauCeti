@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Measures of images under injective orbit maps
@@ -19,28 +20,6 @@ public section
 
 open MeasureTheory Set
 open scoped Topology ENNReal Pointwise
-
-/-- For an open map `f`, pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form
-an open set when `U` and `W` are open. -/
-theorem IsOpenMap.isOpen_exists_mem_mul_mem {G X : Type*} [Mul G]
-    [TopologicalSpace G] [ContinuousMul G] [TopologicalSpace X] {f : G → X}
-    (ho : IsOpenMap f) {U W : Set G} (hU : IsOpen U) (hW : IsOpen W) :
-    IsOpen {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W} := by
-  let S := {p : G × X | ∃ u ∈ U, f u = p.2 ∧ p.1 * u ∈ W}
-  have he : S = Prod.map id f ''
-      {p : G × G | p.2 ∈ U ∧ p.1 * p.2 ∈ W} := by
-    ext ⟨g, y⟩
-    constructor
-    · rintro ⟨u, hu, rfl, hgu⟩
-      exact ⟨(g, u), ⟨hu, hgu⟩, rfl⟩
-    · rintro ⟨⟨g', u⟩, ⟨hu, hgu⟩, he⟩
-      simp only [Prod.map_apply, id_eq, Prod.mk.injEq] at he
-      obtain ⟨rfl, rfl⟩ := he
-      exact ⟨u, hu, rfl, hgu⟩
-  suffices IsOpen S from this
-  rw [he]
-  exact IsOpenMap.id.prodMap ho _ ((hU.preimage continuous_snd).inter
-    (hW.preimage (continuous_fst.mul continuous_snd)))
 
 namespace MeasureTheory
 

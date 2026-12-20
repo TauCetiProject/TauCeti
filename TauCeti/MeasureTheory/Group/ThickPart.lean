@@ -37,6 +37,30 @@ variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopolog
   [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
+/-- The interior of a compact identity neighborhood gives injective orbit charts
+on the thick part. The parameter set has positive finite measure and each chart
+has image of positive measure. -/
+theorem exists_isCompact_injOn_smul_of_notMem_thinPart [MeasurableSpace G]
+    (m : Measure G) [m.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts m]
+    {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
+    ∃ K : Set G, IsCompact K ∧ 1 ∈ interior K ∧ m (interior K) ≠ 0 ∧ m (interior K) ≠ ∞ ∧
+      (∀ y ∈ (thinPart X U)ᶜ, InjOn (fun g : G ↦ g • y) (interior K)) ∧
+      ∀ x : X, 0 < μ ((fun g : G ↦ g • x) '' interior K) := by
+  obtain ⟨V, hV, _, hv, hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset (ho.mem_nhds h1)
+  obtain ⟨K, hK, hK1, hKV⟩ := exists_compact_subset isOpen_interior
+    (mem_interior_iff_mem_nhds.mpr hV)
+  have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
+      InjOn (fun g : G ↦ g • y) (interior K) := by
+    apply injOn_smul_of_notMem_thinPart _ hy
+    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
+    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
+      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
+  have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
+  have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
+  refine ⟨K, hK, hK1, hr, hf, hinj, fun x ↦ ?_⟩
+  exact measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ)
+    (isOpenMap_smul_of_sigmaCompact x _ isOpen_interior) ⟨_, mem_image_of_mem _ hK1⟩
+
 variable [MeasurableSpace G] [BorelSpace G] (m : Measure G) [m.IsHaarMeasure]
   [m.IsInvInvariant]
 
@@ -50,24 +74,10 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     infer_instance
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
   · exact he.symm ▸ isCompact_empty
-  obtain ⟨V, hV, _, hv, hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset (ho.mem_nhds h1)
-  obtain ⟨K, hK, hK1, hKV⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr hV)
-  have hinj (y : X) (hy : y ∈ (thinPart X U)ᶜ) :
-      InjOn (fun g : G ↦ g • y) (interior K) := by
-    apply injOn_smul_of_notMem_thinPart _ hy
-    have hm : interior K ⊆ V := interior_subset.trans (hKV.trans interior_subset)
-    exact (Set.mul_subset_mul (show (interior K)⁻¹ ⊆ V by
-      rw [← hv]; exact Set.inv_subset_inv.mpr hm) hm).trans hsub
-  have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
-  have hf : m (interior K) ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
+  obtain ⟨K, hK, _, hr, hf, hinj, hμ⟩ :=
+    exists_isCompact_injOn_smul_of_notMem_thinPart μ m ho h1
   let A := (fun g : G ↦ g • x) '' interior K
-  have hA : A ∈ 𝓝 x := by
-    simpa only [one_smul] using (isOpenMap_smul_of_sigmaCompact x (G := G)).image_mem_nhds
-      (isOpen_interior.mem_nhds hK1)
-  have hpos : 0 < μ A :=
-    (measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ) isOpen_interior
-      ⟨x, mem_interior_iff_mem_nhds.mpr hA⟩).trans_le (measure_mono interior_subset)
+  have hpos : 0 < μ A := hμ x
   obtain ⟨C, _, hC, hC'⟩ := MeasurableSet.univ.exists_isCompact_sdiff_lt
     (measure_ne_top μ univ) hpos.ne'
   have hop : IsOpen (thinPart X U) := isOpen_thinPart isOpenMap_smul_of_sigmaCompact ho

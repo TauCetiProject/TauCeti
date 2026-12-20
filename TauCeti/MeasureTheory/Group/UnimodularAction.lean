@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.ThickPart
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
+import TauCeti.Topology.Algebra.Monoid
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import Mathlib.Topology.Algebra.Group.OpenMapping
@@ -16,15 +17,19 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 /-!
 # Unimodularity from finite invariant volume
 
-We compare two injective orbit charts by integration. Right translation of a
-chart by a stabilizer element leaves its image unchanged. Thus the modular
-character equals one on the stabilizer. Recurrence gives the same equality
-on the entire group.
+For a transitive action with a finite nonzero invariant measure and a discrete
+stabilizer, `isMulRightInvariant_of_discrete_stabilizer` gives unimodularity.
+Thus `isCompact_compl_thinPart_of_discrete_stabilizer` gives compact thick parts
+without the separate invariance assumption of `isCompact_compl_thinPart`.
+These compact sets control escape of mass in homogeneous dynamics.
 
 ## References
 
-* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
-  Tata Institute of Fundamental Research, 1994, Theorem 1.12, pp. 8–9.
+* R. Boutonnet, [*Lattices in semi-simple Lie groups*](
+  https://www.math.u-bordeaux.fr/~rboutonnet/Lecture_notes_2019.pdf),
+  Corollary 1.18, for unimodularity.
+* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ch. I, for the
+  compactness criterion.
 -/
 
 public section
@@ -39,8 +44,11 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X] (m : Measure G) [m.IsHaarMeasure]
-  (μ : Measure X) [IsProbabilityMeasure μ] [SMulInvariantMeasure G X μ]
   {U W : Set G}
+
+section Charts
+
+variable (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
 
 omit [T2Space G] in
 private theorem lintegral_chart_section (x : X) (hU : IsOpen U) (hW : IsOpen W)
@@ -50,11 +58,13 @@ private theorem lintegral_chart_section (x : X) (hU : IsOpen U) (hW : IsOpen W)
   let S := {p : G × X | ∃ u ∈ U, u • x = p.2 ∧ p.1 * u ∈ W}
   have ho : IsOpenMap (fun h : G ↦ h • x) := isOpenMap_smul_of_sigmaCompact x
   have hS : IsOpen S := ho.isOpen_exists_mem_mul_mem hU hW
-  change (∫⁻ y, m ((fun g ↦ (g, y)) ⁻¹' S) ∂μ) = _
+  have hsec (y : X) : (fun g ↦ (g, y)) ⁻¹' S = {g | ∃ u ∈ U, u • x = y ∧ g * u ∈ W} :=
+    rfl
+  simp_rw [← hsec]
   rw [← Measure.prod_apply_symm hS.measurableSet, Measure.prod_apply hS.measurableSet,
     ← lintegral_measure_image_inter_preimage_mul_left m.inv μ _ ho hW hU hi]
-  change _ = ∫⁻ g, _ ∂(m.map (MeasurableEquiv.inv G))
-  rw [lintegral_map_equiv]
+  have hinv : (Inv.inv : G → G) = ⇑(MeasurableEquiv.inv G) := rfl
+  rw [Measure.inv_def, hinv, lintegral_map_equiv]
   apply lintegral_congr
   intro g
   rw [← measure_smul μ g (Prod.mk g ⁻¹' S)]
@@ -68,7 +78,8 @@ private theorem lintegral_chart_section (x : X) (hU : IsOpen U) (hW : IsOpen W)
 
 /-- Right translation of the parameter set of a chart multiplies its
 volume by the modular character, provided both charts are injective. -/
-theorem measure_chart_right_translate {x : X} (g : G) (hU : IsOpen U)
+private theorem measure_image_smul_preimage_mul_right_eq_modularCharacter_mul {x : X}
+    (g : G) (hU : IsOpen U)
     (h0 : m.inv U ≠ 0) (ht : m.inv U ≠ ∞)
     (hi : InjOn (fun a : G ↦ a • x) U)
     (hj : InjOn (fun a : G ↦ a • x) ((· * g) ⁻¹' U)) :
@@ -99,9 +110,14 @@ theorem measure_chart_right_translate {x : X} (g : G) (hU : IsOpen U)
     exact hy ⟨b, hb, h⟩
   rw [he, he, measure_empty, mul_zero]
 
-include m μ in
+end Charts
+
+variable (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] [SMulInvariantMeasure G X μ]
+
+include μ in
+omit [MeasurableSpace G] [BorelSpace G] in
 /-- The modular character is trivial on a discrete stabilizer when the
-transitive space carries a finite invariant probability. -/
+transitive space carries a finite nonzero invariant measure. -/
 theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     [DiscreteTopology (MulAction.stabilizer G x)] {g : G} (hg : g • x = x) :
     Measure.modularCharacter g = 1 := by
@@ -109,20 +125,17 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     isDiscrete_iff_discreteTopology.mpr inferInstance
   obtain ⟨O, ho, he⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hd 1 (Subgroup.one_mem _)
   have h1 : (1 : G) ∈ O := (show 1 ∈ O ∩ (MulAction.stabilizer G x : Set G) by rw [he]; simp).1
-  obtain ⟨V, hv, _, hv', hsub⟩ := exists_closed_nhds_one_inv_eq_mul_subset (ho.mem_nhds h1)
-  obtain ⟨K, hk, h1k, hkv⟩ := exists_compact_subset isOpen_interior
-    (mem_interior_iff_mem_nhds.mpr hv)
+  borelize G
+  let m : Measure G := Measure.haar
+  obtain ⟨K, _, _, h0, ht, hinj, hμ⟩ :=
+    exists_isCompact_injOn_smul_of_notMem_thinPart μ m.inv ho h1
   let U := interior K
-  have hU : IsOpen U := isOpen_interior
-  have hu : U ⊆ V := interior_subset.trans (hkv.trans interior_subset)
   have hx : x ∉ thinPart X O := by
     refine mem_compl_thinPart_iff.mpr ?_
     intro a ha hax
     have h : a ∈ O ∩ (MulAction.stabilizer G x : Set G) := ⟨ha, hax⟩
     rwa [he, mem_singleton_iff] at h
-  have hi : InjOn (fun a : G ↦ a • x) U :=
-    injOn_smul_of_notMem_thinPart
-      ((mul_subset_mul (by rw [← hv']; exact inv_subset_inv.mpr hu) hu).trans hsub) hx
+  have hi : InjOn (fun a : G ↦ a • x) U := hinj x hx
   have hj : InjOn (fun a : G ↦ a • x) ((· * g) ⁻¹' U) := by
     intro a ha b hb hab
     exact mul_right_cancel (hi ha hb (by simpa only [mul_smul, hg] using hab))
@@ -134,15 +147,9 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     rintro ⟨a, ha, rfl⟩
     have hinv : g⁻¹ • x = x := by rw [inv_smul_eq_iff, hg]
     exact ⟨a * g⁻¹, by simpa, by simp [mul_smul, hinv]⟩
-  have h0 : m.inv U ≠ 0 := (hU.measure_pos m.inv ⟨1, h1k⟩).ne'
-  have ht : m.inv U ≠ ∞ := (measure_mono interior_subset |>.trans_lt hk.measure_lt_top).ne
-  have hA : (fun a : G ↦ a • x) '' U ∈ 𝓝 x := by
-    simpa only [one_smul] using (isOpenMap_smul_of_sigmaCompact x (G := G)).image_mem_nhds
-      (hU.mem_nhds h1k)
-  have hpos : 0 < μ ((fun a : G ↦ a • x) '' U) :=
-    (measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ) isOpen_interior
-      ⟨x, mem_interior_iff_mem_nhds.mpr hA⟩).trans_le (measure_mono interior_subset)
-  have h := measure_chart_right_translate m μ g hU h0 ht hi hj
+  have hpos := hμ x
+  have h := measure_image_smul_preimage_mul_right_eq_modularCharacter_mul m μ g
+    isOpen_interior h0 ht hi hj
   rw [him] at h
   apply ENNReal.coe_eq_one.mp
   apply (ENNReal.mul_left_inj hpos.ne' (measure_ne_top μ _)).mp
@@ -151,10 +158,9 @@ theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
 
 include μ in
 omit [T2Space G] [MeasurableSpace G] [BorelSpace G] in
-/-- A continuous positive character trivial on the stabilizers is trivial
-on the group. A recurrent point returns near itself, and a character
-larger than one would increase strictly at each return. -/
-theorem character_eq_one_of_invariant_probability (χ : G →* ℝ≥0) (hc : Continuous χ)
+/-- For a transitive action with a finite nonzero invariant measure, a continuous
+character into `ℝ≥0` that is trivial on every stabilizer is trivial on the group. -/
+theorem monoidHom_apply_eq_one_of_forall_smul_eq_self (χ : G →* ℝ≥0) (hc : Continuous χ)
     (hker : ∀ y : X, ∀ h : G, h • y = y → χ h = 1) (g : G) : χ g = 1 := by
   have hle (a : G) : χ a ≤ 1 := by
     by_contra! ha
@@ -182,22 +188,22 @@ finite invariant volume is unimodular. -/
 theorem isMulRightInvariant_of_discrete_stabilizer (x : X)
     [DiscreteTopology (MulAction.stabilizer G x)] : m.IsMulRightInvariant := by
   have := TauCeti.discreteTopology_stabilizer_of_isPretransitive (G := G) x
-  have hm := character_eq_one_of_invariant_probability μ Measure.modularCharacter
+  have hm := monoidHom_apply_eq_one_of_forall_smul_eq_self (G := G) μ Measure.modularCharacter
     TauCeti.continuous_modularCharacter
-    (fun y _ hy ↦ modularCharacter_eq_one_of_mem_stabilizer m μ hy)
+    (fun y _ hy ↦ modularCharacter_eq_one_of_mem_stabilizer μ hy)
   constructor
   intro g
   rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular m, hm, one_smul]
 
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
-/-- A probability and a single discrete stabilizer suffice for compactness
-of every closed thick part. -/
+/-- Suppose a transitive action has a finite nonzero invariant measure and a discrete
+stabilizer. For each open neighborhood `U` of the identity, the set of points whose
+stabilizer meets `U` only at the identity is compact. -/
 theorem isCompact_compl_thinPart_of_discrete_stabilizer
     (x : X) [DiscreteTopology (MulAction.stabilizer G x)]
     (ho : IsOpen U) (h1 : 1 ∈ U) : IsCompact (thinPart X U)ᶜ := by
-  let _ := borel G
-  have : BorelSpace G := ⟨rfl⟩
+  borelize G
   let ν : Measure G := Measure.haar
   have : ν.IsMulRightInvariant := isMulRightInvariant_of_discrete_stabilizer ν μ x
   have := Measure.isInvInvariant_of_isMulRightInvariant ν
