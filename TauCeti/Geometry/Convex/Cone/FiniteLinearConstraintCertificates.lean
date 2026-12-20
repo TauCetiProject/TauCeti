@@ -24,8 +24,19 @@ rational bounds into an exhaustive integer search.  The final orbit statement is
 conditional on independently verified actual lifts, stability, equivariance, and injectivity;
 it does not construct any of those application-specific inputs.
 
+Throughout, an *actual* key is the integer vector `key F` of an object `F` that satisfies the
+admissibility predicate `Adm` or the target predicate `Target`, as opposed to a *candidate*, which
+is any member of the finite search set `checkedCandidates`.  The same adjective is used for actual
+lifts and actual targets: they are the `Adm`- or `Target`-satisfying objects themselves, not search
+results.
+
 The results support exhaustive integer enumeration under complete rational bounds, unboundedness
-certificates from recession rays, and orbit classification from verified lifts.
+certificates from recession rays, and orbit classification from verified lifts.  One further
+result is analytic rather than finite: if a complex quantity attached to each row has nonnegative
+real part and is approximated by an affine expression in an actual key within a stated affine error
+bound, then that key satisfies a rational linear inequality on that row.  Those inequalities are
+the rows `A *ᵥ x ≤ b` of the feasibility system the validators and the complete-bounds machinery
+above then consume.
 -/
 
 public section
@@ -102,8 +113,9 @@ theorem completeBounds_iff [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → �
         UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j) :=
   Iff.rfl
 
-/-- `CompleteBounds` is an exact finite check, so it is decidable. Instance search cannot unfold
-the definition on its own, so this instance routes the decision through `completeBounds_iff`. -/
+/-- `CompleteBounds` is an exact finite check, so it is decidable. -/
+-- Instance search cannot unfold the `def` on its own, so the decision is routed through
+-- `completeBounds_iff`.
 instance decidableCompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ)
     (muU muL : ι → σ → ℚ) : Decidable (CompleteBounds A b E f L U lamU lamL muU muL) :=
@@ -137,6 +149,14 @@ def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
     Finset (ι → ℤ) :=
   (Finset.Icc L U).filter (fun z => Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z)
+
+/-- The checked candidate set is the integer box filtered by feasibility and `Q`.  Consumers
+rewrite with this to `decide` an exact equality against a supplied finite set. -/
+theorem checkedCandidates_def [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+    (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
+    checkedCandidates A b E f L U Q =
+      (Finset.Icc L U).filter (fun z => Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z) :=
+  (rfl)
 
 /-- Unconditional membership in the checked candidate set. -/
 @[simp]
@@ -245,9 +265,9 @@ theorem sum_neg_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop
   set es : ℚ := ∑ j, e r j * (key F j : ℚ) with hes_def
   -- The two casts of the rational sums to `ℝ` are the real sums appearing in `herr`.
   have hqs : ((qs : ℚ) : ℝ) = ∑ j, (q r j : ℝ) * (key F j : ℝ) := by
-    rw [hqs_def]; push_cast; rfl
+    simp only [hqs_def, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast]
   have hes : ((es : ℚ) : ℝ) = ∑ j, (e r j : ℝ) * (key F j : ℝ) := by
-    rw [hes_def]; push_cast; rfl
+    simp only [hes_def, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast]
   have hre : (z r F).re - ((qs : ℝ) + (v r : ℝ)) ≤ (delta r : ℝ) + (es : ℝ) := by
     calc
       _ ≤ ‖z r F - (((qs : ℝ) + (v r : ℝ) : ℝ) : ℂ)‖ := by
