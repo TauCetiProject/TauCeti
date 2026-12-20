@@ -3,7 +3,7 @@ Copyright (c) 2026 jcguu95. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: jcguu95
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Conformal.Graded
@@ -28,8 +28,8 @@ Example 4.1 and Proposition 4.6, pages 26–27, and Frenkel,
 Vertex Algebras and Algebraic Curves, arXiv:math/0007054v4, page 875-12.
 The arbitrary-basis Gram construction over a characteristic-zero field is
 proved here, rather than asserted to be a theorem of these rank-one examples.
-The native constructor retains its normalized zero cases; Frenkel's
-Definition 3.1 additionally requires a nonzero conformal vector.
+The native constructor retains its normalized zero cases. For a nonzero generator
+space the conformal vector is nonzero, as required by Frenkel's Definition 3.1.
 -/
 
 public section
@@ -126,6 +126,21 @@ theorem finiteContractionCFT_centralCharge
   unfold finiteContractionCFT
   exact ofGradedSelfProduct_centralCharge_of_nontrivial ..
 
+/-- A nonzero generator space gives a nonzero finite-contraction conformal state. -/
+theorem finiteContractionCFT_conformalVector_ne_zero [Nontrivial H]
+    (basis : Module.Basis I R H) (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
+    (s : Finset J) (c : J → R) (a b : J → H) (hc) :
+    (finiteContractionCFT basis B hB s c a b hc).conformalVector ≠ 0 := by
+  let := moduleFinite_of_contraction B s c a b hc
+  intro hz
+  rw [finiteContractionCFT_conformalVector] at hz
+  have hp := finite_quadratic_self_product_rank B hB s c a b hc 3
+  have hs : ((Module.finrank R H : R) / 2) • (1 : HeisenbergFockSpace R H) = 0 := by
+    simpa [hz] using hp.symm
+  have hn : (Module.finrank R H : R) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (ne_of_gt (Module.finrank_pos (R := R) (M := H)))
+  exact (div_ne_zero hn (by norm_num)) ((smul_eq_zero.mp hs).resolve_right one_ne_zero)
+
 /-- The finite-contraction CFT retains the actual signed Fock weight spaces. -/
 theorem finiteContractionCFT_grading (basis : Module.Basis I R H)
     (B : LinearMap.BilinForm R H) (hB : B.IsSymm) (s : Finset J)
@@ -180,6 +195,14 @@ theorem cftTypeVertexAxioms_centralCharge (basis : Basis I R H) (B : LinearMap.B
     (cftTypeVertexAxioms basis B hB hn).centralCharge = (Module.finrank R H : R) := by
   unfold cftTypeVertexAxioms
   exact finiteContractionCFT_centralCharge ..
+
+/-- The intrinsic Fock conformal vector is nonzero when the generator space is nonzero. -/
+theorem cftTypeVertexAxioms_conformalVector_ne_zero [Nontrivial H]
+    (basis : Basis I R H) (B : LinearMap.BilinForm R H)
+    (hB : B.IsSymm) (hn : B.Nondegenerate) :
+    (cftTypeVertexAxioms basis B hB hn).conformalVector ≠ 0 := by
+  unfold cftTypeVertexAxioms
+  exact finiteContractionCFT_conformalVector_ne_zero basis B hB _ _ _ _ _
 
 /-- Every integer coefficient of the intrinsic conformal field is the actual Gram-state field. -/
 theorem cftTypeVertexAxioms_field_conformalVector (basis : Basis I R H)
