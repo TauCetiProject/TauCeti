@@ -872,11 +872,22 @@ theorem isUnit_intCast_ΓSpec_iff (R : CommRingCat.{u}) (m : ℤ) :
   simpa only [map_intCast] using
     (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (m : R)))
 
+/-- A commutative square in `CommRingCat` commutes on the underlying ring homomorphisms. -/
+lemma hom_comp_eq_of_comp_eq {R S T U : CommRingCat.{u}} {a : R ⟶ S} {b : S ⟶ T}
+    {c : R ⟶ U} {d : U ⟶ T} (h : a ≫ b = c ≫ d) : b.hom.comp a.hom = d.hom.comp c.hom := by
+  simpa only [hom_comp] using congrArg Hom.hom h
+
 end CommRingCat
 
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
+
+/-- Taking spectra preserves the commutativity of a square of commutative rings. -/
+lemma _root_.AlgebraicGeometry.Spec.map_comp_comm_of_comp_eq
+    {R S T U : CommRingCat.{u}} {a : R ⟶ S} {b : S ⟶ T} {c : R ⟶ U} {d : U ⟶ T}
+    (h : a ≫ b = c ≫ d) : Spec.map b ≫ Spec.map a = Spec.map d ≫ Spec.map c := by
+  simpa only [Spec.map_comp] using congrArg Spec.map h
 
 /-- A commutative square of commutative rings `b ∘ a = d ∘ c` gives a commutative square of their
 spectra, `Spec b ≫ Spec a = Spec d ≫ Spec c`. -/

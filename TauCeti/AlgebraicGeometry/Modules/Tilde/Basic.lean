@@ -676,4 +676,9 @@ namespace AlgebraicGeometry.tilde
 lemma adjunction_unit_app {R : CommRingCat.{u}} (M : ModuleCat.{u} R) :
     (tilde.adjunction (R := R)).unit.app M = (tilde.toTildeΓNatIso (R := R)).hom.app M := (rfl)
 
+/-- At a sheaf of modules on an affine scheme, the adjunction counit is the canonical map from
+its associated sheaf of global sections. -/
+lemma adjunction_counit_app {R : CommRingCat.{u}} (E : (Spec R).Modules) :
+    (tilde.adjunction (R := R)).counit.app E = E.fromTildeΓ := rfl
+
 end AlgebraicGeometry.tilde

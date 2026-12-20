@@ -183,12 +183,67 @@ lemma pullbackTop_obj_globalIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
   -- The restricted maps have the same source by enlarge_obj_sheaf and pullback_obj_sheaf.
   exact hn
 
+/-- The forward global connection isomorphism after pullback, on underlying modules. -/
+lemma pullbackTop_obj_globalIso_hom_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+    (h : X' ⟶ X) (hc : h ≫ σ = σ' ≫ h)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTop h hc).obj E).globalIso.hom.hom =
+      eqToHom (by simp only [pullbackTop_obj_sheaf, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullback h).map
+          (E.globalIso.hom.hom ≫ eqToHom (pullback_obj_obj σ E.sheaf)) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc)).hom.app E.sheaf.obj ≫
+        eqToHom (by simp only [Functor.comp_obj, pullbackTop_obj_sheaf, pullback_obj_obj]) := by
+  rw [pullbackTop_obj_globalIso]
+  dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
+    pullbackCompIsoOfCommSq_hom_app_hom,
+    Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc]
+
+/-- The inverse global connection isomorphism after pullback, on underlying modules. -/
+lemma pullbackTop_obj_globalIso_inv_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
+    (h : X' ⟶ X) (hc : h ≫ σ = σ' ≫ h)
+    (E : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)) :
+    ((pullbackTop h hc).obj E).globalIso.inv.hom =
+      eqToHom (by simp only [Functor.comp_obj, pullbackTop_obj_sheaf, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc)).inv.app E.sheaf.obj ≫
+        (Scheme.Modules.pullback h).map
+          (eqToHom (pullback_obj_obj σ E.sheaf).symm ≫ E.globalIso.inv.hom) ≫
+        eqToHom (by simp only [pullbackTop_obj_sheaf, pullback_obj_obj]) := by
+  rw [pullbackTop_obj_globalIso]
+  dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
+  simp only [Iso.trans_inv, Functor.mapIso_inv, Iso.app_inv,
+    ObjectProperty.FullSubcategory.comp_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
+    pullbackCompIsoOfCommSq_inv_app_hom,
+    Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc]
+
 @[simp]
 lemma pullbackTop_map_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hcomm : h ≫ σ = σ' ≫ h) {E F : RelativeDifferenceConnection σ (⊤ : X.IdealSheafData)}
     (f : E ⟶ F) :
     ((pullbackTop h hcomm).map f).hom.hom = (FiniteLocallyFreeSheaf.pullback h).map f.hom.hom :=
   (rfl)
+
+private lemma pullbackCompIsoOfCommSq_horiz_comp_with_pullbackComp {X₁ X₂ X₃ : Scheme.{u}}
+    {σ₁ : X₁ ⟶ X₁} {σ₂ : X₂ ⟶ X₂} {σ₃ : X₃ ⟶ X₃}
+    (h₁ : X₁ ⟶ X₂) (h₂ : X₂ ⟶ X₃) (hc₁ : h₁ ≫ σ₂ = σ₁ ≫ h₁) (hc₂ : h₂ ≫ σ₃ = σ₂ ≫ h₂)
+    (M : X₃.Modules) :
+    (Scheme.Modules.pullback h₁).map
+        ((Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₂)).hom.app M) ≫
+      (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₁)).hom.app
+        ((Scheme.Modules.pullback h₂).obj M) ≫
+      (Scheme.Modules.pullback σ₁).map ((Scheme.Modules.pullbackComp h₁ h₂).hom.app
+        M) =
+    (Scheme.Modules.pullbackComp h₁ h₂).hom.app
+        ((Scheme.Modules.pullback σ₃).obj M) ≫
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+        ((CommSq.mk hc₁).horiz_comp (CommSq.mk hc₂))).hom.app M := by
+  rw [← cancel_epi ((Scheme.Modules.pullbackComp h₁ h₂).inv.app _),
+    Iso.inv_hom_id_app_assoc,
+    ← Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc
+      (CommSq.mk hc₁) (CommSq.mk hc₂) M,
+    ← (Scheme.Modules.pullback σ₁).map_comp, Iso.inv_hom_id_app,
+    (Scheme.Modules.pullback σ₁).map_id, Category.comp_id]
 
 /-- Pulling back a pole-free connection along a composite of equivariant morphisms agrees with
 successive pullback. -/
@@ -206,36 +261,26 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
         (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj h₂ E.sheaf).symm)
       simp only [Functor.comp_map, eqToHom_map] at he1
       dsimp only [Functor.comp_obj]
-      simp only [pullbackTop_obj_globalIso]
-      -- The sheaves index both ends of the equality transports in the composite.
-      -- Normalize them together since rewriting just one endpoint changes the map type.
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        FiniteLocallyFreeSheaf.pullback_map_hom, pullbackTop_obj_globalIso_hom_hom,
+        pullbackTop_obj_globalIso_hom_hom, pullbackTop_obj_globalIso_hom_hom]
+      simp only [Iso.app_hom, pullbackComp_app_hom_hom, Functor.map_comp, eqToHom_map,
+        Category.assoc, eqToHom_trans_assoc]
+      -- The component of pullbackComp uses the composite bundle as its source. Normalize
+      -- both sheaf projections before mapping its underlying morphism.
       dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
-      simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-        ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp,
-        FiniteLocallyFreeSheaf.pullback_map_hom, pullbackComp_app_hom_hom,
-        pullbackCompIsoOfCommSq_hom_app_hom, eqToHom_map, Category.assoc, eqToHom_trans_assoc,
-        eqToHom_refl, Category.id_comp]
+      simp only [Functor.map_comp, eqToHom_map, Category.assoc]
       rw [reassoc_of% he1]
-      simp only [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      have hmid :
-          (Scheme.Modules.pullback h₁).map
-              ((Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₂)).hom.app E.sheaf.obj) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq (CommSq.mk hc₁)).hom.app
-              ((Scheme.Modules.pullback h₂).obj E.sheaf.obj) ≫
-            (Scheme.Modules.pullback σ₁).map ((Scheme.Modules.pullbackComp h₁ h₂).hom.app
-              E.sheaf.obj) =
-          (Scheme.Modules.pullbackComp h₁ h₂).hom.app
-              ((Scheme.Modules.pullback σ₃).obj E.sheaf.obj) ≫
-            (Scheme.Modules.pullbackCompIsoOfCommSq
-              ((CommSq.mk hc₁).horiz_comp (CommSq.mk hc₂))).hom.app E.sheaf.obj := by
-        rw [← cancel_epi ((Scheme.Modules.pullbackComp h₁ h₂).inv.app _),
-          Iso.inv_hom_id_app_assoc,
-          ← Scheme.Modules.pullbackCompIsoOfCommSq_horiz_comp_hom_app_assoc
-            (CommSq.mk hc₁) (CommSq.mk hc₂) E.sheaf.obj,
-          ← (Scheme.Modules.pullback σ₁).map_comp, Iso.inv_hom_id_app,
-          (Scheme.Modules.pullback σ₁).map_id, Category.comp_id]
-      rw [reassoc_of% hmid, reassoc_of% hnat]
-      simp only [eqToHom_trans])
+      -- The transports still carry the original pullbackTop objects in their proofs.
+      -- Cancel them at the underlying module endpoints on each side.
+      conv_rhs =>
+        arg 2
+        arg 2
+        erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      erw [eqToHom_trans_assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      have hcoh := pullbackCompIsoOfCommSq_horiz_comp_with_pullbackComp h₁ h₂ hc₁ hc₂ E.sheaf.obj
+      rw [reassoc_of% hcoh, reassoc_of% hnat]
+      erw [eqToHom_trans])
     fun f ↦ comp_isoMk_hom _ _ _ _ _ _
       ((FiniteLocallyFreeSheaf.pullbackComp h₁ h₂).hom.naturality f.hom.hom)
 

@@ -236,16 +236,8 @@ theorem genericFiberPullbackIso_hom (E : FiniteLocallyFreeSheaf X) :
           ((Scheme.Modules.pullbackCompIsoOfCommSq
             ⟨g.SpecMap_functionFieldMap_fromSpecStalk⟩).hom.app E.obj) ≫
         eqToHom (by simp only [Functor.comp_obj, genericFiber_obj_obj, pullback_obj_obj]) := by
-  simp only [genericFiberPullbackIso, genericFiberPullbackNatIso, Iso.app_hom,
-    Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom, Functor.isoWhiskerLeft_hom,
-    Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
-    Functor.comp_obj, ObjectProperty.ι_obj, Functor.associator_inv_app,
-    Functor.associator_hom_app, Category.id_comp, Category.comp_id, Category.assoc,
-    genericFiberAffineSectionsIso_hom_app, moduleSpecΓPullbackFiniteLocallyFreeIso_hom_app,
-    CommRingCat.Hom.moduleSpecΓPullbackIso_hom, pullbackCompιIso_hom_app, Functor.comp_map,
-    Scheme.Modules.pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Functor.isoWhiskerRight_inv,
-    pullbackCompιIso_inv_app, Functor.isoWhiskerLeft_inv, genericFiberCompιIso_inv_app,
-    eqToHom_map, eqToHom_trans, eqToHom_trans_assoc, pullback_obj_obj, eqToHom_naturality_assoc]
+  simp [genericFiberPullbackIso, genericFiberPullbackNatIso, genericFiberAffineSectionsIso_hom_app,
+    moduleSpecΓPullbackFiniteLocallyFreeIso_hom_app, genericFiberCompιIso_inv_app, eqToHom_map]
 
 /-- The generic-fiber pullback comparison is natural in morphisms of finite locally free
 sheaves. -/
