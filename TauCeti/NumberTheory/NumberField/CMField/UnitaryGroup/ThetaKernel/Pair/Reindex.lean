@@ -64,10 +64,10 @@ theorem pairSigns_comp_sumEmpty_prodCongr :
     pairSigns s₂ s₁ ∘ (Equiv.sumEmpty _ _).trans (e'.prodCongr e) =
       Sum.elim (pairSigns s' s) (1 : Empty → ℤˣ) := by
   subst he he'
-  rw [Equiv.coe_trans, ← Function.comp_assoc, Equiv.prodCongr_apply, pairSigns_comp_prodMap,
-    Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id, Function.comp_assoc,
-    Equiv.symm_comp_self, Function.comp_id]
-  exact funext (Sum.rec (fun _ ↦ rfl) (fun x ↦ x.elim))
+  -- Pointwise: on `(j, i)` both sides are `s' j * s i`, by `e.symm (e i) = i`.
+  funext x
+  rcases x with ⟨j, i⟩ | ⟨⟨⟩⟩
+  simp [Equiv.prodCongr_apply]
 
 variable [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype n₁] [DecidableEq n₁]
   [Fintype n₂] [DecidableEq n₂]
