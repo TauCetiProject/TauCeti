@@ -132,10 +132,8 @@ private theorem externalTensor_symm_smul_mapL_id_continuousLinearMapAt_tmul
     exact ⟨hx₁, hy⟩
   rw [smul_apply, ← (t₁.externalTensor ℂ τ).symmL_apply (R := ℂ) hp, ← Complex.coe_smul,
     map_smul, (t₁.externalTensor ℂ τ).symmL_apply hp,
-    Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx₀, hy⟩,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    Trivialization.externalTensor_symm_apply_tmul ⟨hx₁, hy⟩, ← τ.symmL_apply (R := ℂ) hy,
-    τ.symmL_continuousLinearMapAt hy, ExternalTensor.smul_tmul']
+    Trivialization.externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul ⟨hx₀, hy⟩
+      ⟨hx₁, hy⟩, ExternalTensor.smul_tmul']
 
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ G) (ExternalTensor ℂ E₀ F)
@@ -446,10 +444,8 @@ private theorem externalTensor_symm_smul_mapL_id_left_continuousLinearMapAt_tmul
     exact ⟨hx, hy₁⟩
   rw [smul_apply, ← (t.externalTensor ℂ τ₁).symmL_apply (R := ℂ) hp, ← Complex.coe_smul,
     map_smul, (t.externalTensor ℂ τ₁).symmL_apply hp,
-    Trivialization.continuousLinearMapAt_externalTensor_tmul ⟨hx, hy₀⟩,
-    ProjectiveTensor.mapL_tmul, ContinuousLinearMap.id_apply,
-    Trivialization.externalTensor_symm_apply_tmul ⟨hx, hy₁⟩, ← t.symmL_apply (R := ℂ) hx,
-    t.symmL_continuousLinearMapAt hx, ExternalTensor.tmul_smul]
+    Trivialization.externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul ⟨hx, hy₀⟩
+      ⟨hx, hy₁⟩, ExternalTensor.tmul_smul]
 
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V G₀) (ExternalTensor ℂ E F₀)

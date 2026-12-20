@@ -318,6 +318,59 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
   -- definition, so both sides are the same pure tensor.
   rfl
 
+/-- Over the base sets, reading `v ⊗ w` through `t₀ ⊠ t₀'`, applying `A ⊗ B` on the model fibre
+and reading back through `t ⊠ t'` gives `t⁻¹ (A (t₀ v)) ⊗ t'⁻¹ (B (t₀' w))`. -/
+theorem externalTensor_symm_mapL_continuousLinearMapAt_tmul
+    {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+    {V₀ : M → Type*} [∀ x, AddCommGroup (V₀ x)] [∀ x, Module 𝕜 (V₀ x)]
+    [∀ x, TopologicalSpace (V₀ x)] [TopologicalSpace (TotalSpace F₀ V₀)] [FiberBundle F₀ V₀]
+    [VectorBundle 𝕜 F₀ V₀] {t₀ : Trivialization F₀ (π F₀ V₀)} [MemTrivializationAtlas t₀]
+    {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace 𝕜 G₀] [FiniteDimensional 𝕜 G₀]
+    {W₀ : N → Type*} [∀ y, AddCommGroup (W₀ y)] [∀ y, Module 𝕜 (W₀ y)]
+    [∀ y, TopologicalSpace (W₀ y)] [TopologicalSpace (TotalSpace G₀ W₀)] [FiberBundle G₀ W₀]
+    [VectorBundle 𝕜 G₀ W₀] {t₀' : Trivialization G₀ (π G₀ W₀)} [MemTrivializationAtlas t₀']
+    {p : M × N} (hp₀ : p ∈ t₀.baseSet ×ˢ t₀'.baseSet) (hp : p ∈ t.baseSet ×ˢ t'.baseSet)
+    (A : F₀ →L[𝕜] F) (B : G₀ →L[𝕜] G) (v : V₀ p.1) (w : W₀ p.2) :
+    (t.externalTensor 𝕜 t').symm p (ProjectiveTensor.mapL A B
+        ((t₀.externalTensor 𝕜 t₀').continuousLinearMapAt 𝕜 p
+          (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V₀ W₀ p))) =
+      (t.symm p.1 (A (t₀.continuousLinearMapAt 𝕜 p.1 v)) ⊗ₜ[𝕜]
+        t'.symm p.2 (B (t₀'.continuousLinearMapAt 𝕜 p.2 w)) : ExternalTensor 𝕜 V W p) := by
+  rw [continuousLinearMapAt_externalTensor_tmul hp₀, ProjectiveTensor.mapL_tmul,
+    externalTensor_symm_apply_tmul hp]
+
+/-- Over the base sets, reading `v ⊗ w` through `t₀ ⊠ t'`, applying `A ⊗ id` on the model fibre
+and reading back through `t ⊠ t'` gives `t⁻¹ (A (t₀ v)) ⊗ w`. -/
+theorem externalTensor_symm_mapL_id_right_continuousLinearMapAt_tmul
+    {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+    {V₀ : M → Type*} [∀ x, AddCommGroup (V₀ x)] [∀ x, Module 𝕜 (V₀ x)]
+    [∀ x, TopologicalSpace (V₀ x)] [TopologicalSpace (TotalSpace F₀ V₀)] [FiberBundle F₀ V₀]
+    [VectorBundle 𝕜 F₀ V₀] {t₀ : Trivialization F₀ (π F₀ V₀)} [MemTrivializationAtlas t₀]
+    {p : M × N} (hp₀ : p ∈ t₀.baseSet ×ˢ t'.baseSet) (hp : p ∈ t.baseSet ×ˢ t'.baseSet)
+    (A : F₀ →L[𝕜] F) (v : V₀ p.1) (w : W p.2) :
+    (t.externalTensor 𝕜 t').symm p (ProjectiveTensor.mapL A (.id 𝕜 G)
+        ((t₀.externalTensor 𝕜 t').continuousLinearMapAt 𝕜 p
+          (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V₀ W p))) =
+      (t.symm p.1 (A (t₀.continuousLinearMapAt 𝕜 p.1 v)) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) := by
+  rw [externalTensor_symm_mapL_continuousLinearMapAt_tmul hp₀ hp, ContinuousLinearMap.id_apply,
+    ← t'.symmL_apply (R := 𝕜) hp.2, t'.symmL_continuousLinearMapAt hp.2]
+
+/-- Over the base sets, reading `v ⊗ w` through `t ⊠ t₀'`, applying `id ⊗ B` on the model fibre
+and reading back through `t ⊠ t'` gives `v ⊗ t'⁻¹ (B (t₀' w))`. -/
+theorem externalTensor_symm_mapL_id_left_continuousLinearMapAt_tmul
+    {G₀ : Type*} [NormedAddCommGroup G₀] [NormedSpace 𝕜 G₀] [FiniteDimensional 𝕜 G₀]
+    {W₀ : N → Type*} [∀ y, AddCommGroup (W₀ y)] [∀ y, Module 𝕜 (W₀ y)]
+    [∀ y, TopologicalSpace (W₀ y)] [TopologicalSpace (TotalSpace G₀ W₀)] [FiberBundle G₀ W₀]
+    [VectorBundle 𝕜 G₀ W₀] {t₀' : Trivialization G₀ (π G₀ W₀)} [MemTrivializationAtlas t₀']
+    {p : M × N} (hp₀ : p ∈ t.baseSet ×ˢ t₀'.baseSet) (hp : p ∈ t.baseSet ×ˢ t'.baseSet)
+    (B : G₀ →L[𝕜] G) (v : V p.1) (w : W₀ p.2) :
+    (t.externalTensor 𝕜 t').symm p (ProjectiveTensor.mapL (.id 𝕜 F) B
+        ((t.externalTensor 𝕜 t₀').continuousLinearMapAt 𝕜 p
+          (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W₀ p))) =
+      (v ⊗ₜ[𝕜] t'.symm p.2 (B (t₀'.continuousLinearMapAt 𝕜 p.2 w)) : ExternalTensor 𝕜 V W p) := by
+  rw [externalTensor_symm_mapL_continuousLinearMapAt_tmul hp₀ hp, ContinuousLinearMap.id_apply,
+    ← t.symmL_apply (R := 𝕜) hp.1, t.symmL_continuousLinearMapAt hp.1]
+
 variable (t t') in
 /-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
 frame of `V ⊠ W` induced by `t.externalTensor 𝕜 t'` and the basis `bᵢ ⊗ b'ⱼ` of the model fibre
