@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 public import TauCeti.CategoryTheory.Abelian.AcyclicResolution
-public import TauCeti.Topology.Sheaves.Flasque.Basic
 public import TauCeti.Topology.Sheaves.Flasque.Locality
 public import TauCeti.Topology.Sheaves.Flasque.Module
 
