@@ -8,9 +8,13 @@ module
 public import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.IndependentSeries.BoundedPartialSums
 import TauCeti.Probability.RandomSums.Symmetry
 
 /-!
@@ -26,7 +30,10 @@ tend to zero. This file proves that this is the only obstruction (Kwapień):
   partial sums of `∑ rⱼ xⱼ` are almost surely bounded, then `xⱼ → 0`;
 * `forall_tendsto_zero_of_ae_bounded_rademacher_partialSum_iff_forall_not_antilipschitzWith`:
   on any probability space carrying an independent Rademacher sequence, this property of
-  deterministic sequences characterizes the Banach spaces containing no copy of `c₀`.
+  deterministic sequences characterizes the Banach spaces containing no copy of `c₀`;
+* `TauCeti.Probability.tendsto_zero_of_bddAbove_rademacherMoment`: the moment form of the test, in
+  which uniformly bounded Rademacher `q`-th moments of the initial segments `x₀, …, xₙ₋₁`, for some
+  `0 < q`, force `xⱼ → 0` when `X` contains no copy of `c₀`.
 
 The signs are real, and act through real scalars also on a complex space.
 
@@ -414,5 +421,41 @@ theorem forall_tendsto_zero_of_ae_bounded_rademacher_partialSum_iff_forall_not_a
   refine not_tendsto_single_cofinite (I := ℕ) (one_ne_zero (α := 𝕜)) ?_
   rw [(hK.isInducing T.continuous).tendsto_nhds_iff, comp_def, map_zero, Nat.cofinite_eq_atTop]
   exact hlim
+
+/-- **Kwapień's sign test with moments.** In a real or complex Banach space containing no copy of
+`c₀`, that is admitting no bounded-below continuous linear map from `C₀(ℕ, 𝕜)`, a sequence whose
+initial segments `x₀, …, xₙ₋₁` have uniformly bounded Rademacher `q`-th moments for some `0 < q`
+tends to zero. -/
+theorem tendsto_zero_of_bddAbove_rademacherMoment [CompleteSpace X]
+    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T) {q : ℝ} (hq : 0 < q)
+    {x : ℕ → X} (hx : BddAbove (Set.range fun n ↦ rademacherMoment q fun i : range n ↦ x i)) :
+    Tendsto x atTop (𝓝 0) := by
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have : IsScalarTower ℝ 𝕜 X := IsScalarTower.restrictScalars ℝ 𝕜 X
+  let : MeasurableSpace X := borel X
+  have : BorelSpace X := ⟨rfl⟩
+  -- Realize independent signs with the prescribed Rademacher law.
+  obtain ⟨Ω, m, P, r, hm, hr, hi, _⟩ := exists_iid ℕ rademacherMeasure
+  -- The `q`-th moments of the partial sums are the Rademacher moments of the initial segments.
+  obtain ⟨C, hC⟩ := hx
+  have hmom (n : ℕ) : eLpNorm (partialSum (fun i σ ↦ (r i σ : 𝕜) • x i) n) (.ofReal q) P ≤
+      ENNReal.ofReal C := by
+    have h := (hi.precomp (g := ((↑) : range n → ℕ)) Subtype.val_injective
+      ).eLpNorm_sum_smul_eq_ofReal_rademacherMoment (fun i ↦ hr i) hq fun i : range n ↦ x i
+    calc _ = eLpNorm (fun σ ↦ ∑ i : range n, r i σ • x i) (.ofReal q) P := by
+          congr 1
+          ext σ
+          rw [partialSum_apply, ← Finset.sum_coe_sort]
+          simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+      _ = _ := h
+      _ ≤ _ := ENNReal.ofReal_le_ofReal (hC ⟨n, rfl⟩)
+  have hY : iIndepFun (fun i σ ↦ (r i σ : 𝕜) • x i) P :=
+    hi.comp (fun i (c : ℝ) ↦ (c : 𝕜) • x i) fun _ ↦ by fun_prop
+  refine tendsto_zero_of_ae_bounded_rademacher_partialSum hX hi hr ?_
+  exact hY.ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong
+    (fun i ↦ (RCLike.continuous_ofReal.smul continuous_const).comp_aestronglyMeasurable
+      (hm i).aestronglyMeasurable) le_rfl <|
+    TauCeti.isBoundedInProbabilityAlong_of_eLpNorm_le (ENNReal.ofReal_pos.2 hq).ne'
+      ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top (Eventually.of_forall hmom)
 
 end TauCeti.Probability
