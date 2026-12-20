@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullback
 public import TauCeti.CategoryTheory.Shift.Conjugate
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
@@ -717,14 +718,7 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
     (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
       ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans (Eq.trans ?_
     (congrArg (homologyMap · k) (Iso.shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
-  -- Shifted conjugates of homotopic cochain maps agree on homology.
-  have key {Y₂ X₂ Y₀ X₀ Z : CochainComplex (ModuleCat R) ℤ} {d₀ d₂ : ℤ} (D₂ : Y₂ ≅ X₂⟦d₂⟧)
-      (D₀ : Y₀ ≅ X₀⟦d₀⟧) {r r' : X₂ ⟶ X₀} (h : Homotopy r r') (e : Y₀⟦d₂ - d₀⟧ ⟶ Z) :
-      homologyMap (D₂.shiftedConjugate D₀ r ≫ e) k =
-        homologyMap (D₂.shiftedConjugate D₀ r' ≫ e) k := by
-    simp only [Iso.shiftedConjugate_def, Category.assoc]
-    exact (((h.shift d₂).compRight _).compLeft _).homologyMap_eq k
-  exact key _ _ hP _
+  exact ((hP.shiftedConjugate _ _).compRight _).homologyMap_eq k
 
 end IsMorseSmale
 

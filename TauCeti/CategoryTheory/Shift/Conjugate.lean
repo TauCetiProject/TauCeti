@@ -19,8 +19,10 @@ Let `C` be a category with a shift by an additive commutative group `A`, and let
 
 of `D₁`, the shift of `r`, the isomorphism `shiftFunctorAdd'` and the shift of the inverse of
 `D₀`. With `D₁` and `D₀` Poincaré dualities and `r` a pullback in cohomology, this is how an Umkehr
-map is formed. This file defines it and proves its two compatibilities:
+map is formed. This file defines it and proves its identity law and two compatibilities:
 
+* `CategoryTheory.Iso.shiftedConjugate_id`: the shifted conjugate of the identity by `D` and `D`
+  is the identification of `Y` with its shift by `d - d = 0`;
 * `CategoryTheory.Iso.shiftedConjugate_comp_shift_map`: followed by the shift of a morphism `b`
   which the isomorphisms intertwine with a morphism `a`, the shifted conjugate of `r` is that of
   `r ≫ a`;
@@ -52,6 +54,22 @@ theorem shiftedConjugate_def {d₀ d₁ : A} {Y₁ X₁ Y₀ X₀ : C} (D₁ : Y
       D₁.hom ≫ r⟦d₁⟧' ≫ (shiftFunctorAdd' C d₀ (d₁ - d₀) d₁ (add_sub_cancel _ _)).hom.app X₀ ≫
         D₀.inv⟦d₁ - d₀⟧' :=
   (rfl)
+
+/-- **The shifted conjugate of the identity.** The shifted conjugate of `𝟙 X` by `D : Y ≅ X⟦d⟧`
+and `D` itself is the identification `Y ≅ Y⟦d - d⟧` of the shift by `d - d = 0` with the
+identity. -/
+@[reassoc]
+theorem shiftedConjugate_id {d : A} {Y X : C} (D : Y ≅ X⟦d⟧) :
+    shiftedConjugate D D (𝟙 X) = (shiftFunctorZero' C (d - d) (sub_self d)).inv.app Y := by
+  rw [shiftedConjugate_def, Functor.map_id, Category.id_comp]
+  -- Generalize the shift `d - d` to a shift by an element equal to `0`, to rewrite with
+  -- `shiftFunctorAdd'_add_zero_hom_app`.
+  suffices ∀ (b : A) (hb : b = 0) (hd : d + b = d), D.hom ≫
+      (shiftFunctorAdd' C d b d hd).hom.app X ≫ D.inv⟦b⟧' = (shiftFunctorZero' C b hb).inv.app Y
+    from this _ (sub_self d) _
+  rintro b rfl hd
+  rw [shiftFunctorAdd'_add_zero_hom_app, shiftFunctorZero'_eq_shiftFunctorZero,
+    ← (shiftFunctorZero C A).inv.naturality D.inv, Functor.id_map, Iso.hom_inv_id_assoc]
 
 /-- **Shifted conjugates absorb intertwined morphisms.** If the isomorphisms `D₀' : Y₀' ≅ X₀'⟦d₀⟧`
 and `D₀ : Y₀ ≅ X₀⟦d₀⟧` intertwine `a : X₀' ⟶ X₀` with `b : Y₀' ⟶ Y₀`, then the shifted conjugate
