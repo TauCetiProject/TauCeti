@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Orientation
 public import TauCeti.Geometry.Manifold.Orientation.Glue
+public import TauCeti.Geometry.Manifold.Orientation.Interior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 
@@ -37,8 +38,6 @@ product preserves them.
 
 * `TauCeti.BoundaryPushout.signedDepthOrientation`: the standard orientation of `(-1, 1)`.
 * `TauCeti.BoundaryPushout.seamOrientation`: the orientation of the seam cylinder.
-* `TauCeti.BoundaryPushout.interiorOrientation`: an orientation of `M` read on its interior, with
-  its charts in `ℝⁿ⁺¹`.
 * `TauCeti.BoundaryPushout.orientation`: the orientation of `M ∪_e N` glued from `o₁` and `o₂`.
 
 ## Main results
@@ -218,7 +217,7 @@ theorem isOrientationPreservingAt_seamOrientation_collar_of_reversing
 private def interiorsOrientation :
     Manifold.Orientation (𝓡 (n + 1)) ((𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)
       (Fin (n + 1)) :=
-  glue (n := 1) (o₁ := interiorOrientation M o₁) (o₂ := interiorOrientation N o₂)
+  glue (n := 1) (o₁ := o₁.interior) (o₂ := o₂.interior)
     isLocalDiffeomorph_sumInl isLocalDiffeomorph_sumInr Sum.inl_injective Sum.inr_injective
     (by ext (x | y) <;> simp) (fun _ _ h ↦ (Sum.inl_ne_inr h).elim)
 
@@ -270,16 +269,16 @@ private theorem range_interiorsMap_union_range_seamCollar :
   · exact .inl ⟨.inl ⟨x, hx⟩, rfl⟩
   · exact .inl ⟨.inr ⟨y, hy⟩, rfl⟩
 
-/-- A map into the interior of `X` preserves orientations from `interiorOrientation` when its
+/-- A map into the interior of `X` preserves orientations from `oX.interior` when its
 composite with the inclusion does. -/
-private theorem isOrientationPreservingAt_interiorOrientation_of_val {X : Type u}
+private theorem isOrientationPreservingAt_interior_of_val {X : Type u}
     [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X]
     [IsManifold (𝓡∂ (n + 1)) 1 X] {oX : Manifold.Orientation (𝓡∂ (n + 1)) X (Fin (n + 1))}
     {U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth)}
     {ψ : U → (𝓡∂ (n + 1)).interior X} {q : U}
     (hval : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) oX (Subtype.val ∘ ψ) q) :
-    IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (interiorOrientation X oX) ψ q :=
-  (isOrientationPreservingAt_interiorOrientation oX _).of_comp hval
+    IsOrientationPreservingAt ((seamOrientation o₁).restrict U) oX.interior ψ q :=
+  (isOrientationPreservingAt_interior oX _).of_comp hval
     (((𝓡∂ (n + 1)).hasMFDerivAt_subtypeVal_comp_iff).1
       (mdifferentiableAt_of_isInvertible_mfderiv hval.isInvertible_mfderiv).hasMFDerivAt
       ).mdifferentiableAt
@@ -305,9 +304,8 @@ private theorem map_orientationAt_interiorsMap_inl_eq :
   have hp : 0 < (p.2 : ℝ) := pos_of_seamCollar_eq_inl c d e (x := x) hap.symm
   let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
     ⟨{q | 0 < (q.2 : ℝ)}, isOpen_lt continuous_const hcont⟩
-  let ψ : U → (𝓡∂ (n + 1)).interior M := fun q ↦ ⟨c (q.val.1, depthPos q.val.2), by
-    rw [c.apply_mem_interior_iff, coe_depthPos, normalRay_coe_apply, max_eq_left q.property.le]
-    exact q.property.ne'⟩
+  let ψ : U → (𝓡∂ (n + 1)).interior M := fun q ↦
+    ⟨c (q.val.1, depthPos q.val.2), apply_depthPos_mem_interior c q.property⟩
   have hx : ψ ⟨p, hp⟩ = x := Subtype.ext ((isClosedEmbedding_inl e.toHomeomorph).injective
     ((seamCollar_eq_inl_depthPos c d e hp.le).symm.trans hap.symm))
   subst hx
@@ -320,7 +318,7 @@ private theorem map_orientationAt_interiorsMap_inl_eq :
   have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
       (interiorsOrientation o₁ o₂) (Sum.inl ∘ ψ) ⟨p, hp⟩ :=
     (isOrientationPreservingAt_glue_left _ _ _ _ _ _ _).comp
-      (isOrientationPreservingAt_interiorOrientation_of_val (hval := hval))
+      (isOrientationPreservingAt_interior_of_val (hval := hval))
   have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
       Subtype.val ⟨p, hp⟩ :=
     isOrientationPreservingAt_restrict _ U _
@@ -352,10 +350,8 @@ private theorem map_orientationAt_interiorsMap_inr_eq
   have hp : (p.2 : ℝ) < 0 := neg_of_seamCollar_eq_inr c d e (y := y) hap.symm
   let U : TopologicalSpace.Opens (↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
     ⟨{q | (q.2 : ℝ) < 0}, isOpen_lt hcont continuous_const⟩
-  let ψ : U → (𝓡∂ (n + 1)).interior N := fun q ↦ ⟨d (e q.val.1, depthNeg q.val.2), by
-    rw [d.apply_mem_interior_iff, coe_depthNeg, normalRay_coe_apply,
-      max_eq_left (neg_nonneg.2 (le_of_lt q.property))]
-    exact (neg_pos.2 q.property).ne'⟩
+  let ψ : U → (𝓡∂ (n + 1)).interior N := fun q ↦
+    ⟨d (e q.val.1, depthNeg q.val.2), apply_depthNeg_mem_interior d e q.property⟩
   have hy : ψ ⟨p, hp⟩ = y := Subtype.ext ((isClosedEmbedding_inr e.toHomeomorph).injective
     ((seamCollar_eq_inr_depthNeg c d e hp.le).symm.trans hap.symm))
   subst hy
@@ -368,7 +364,7 @@ private theorem map_orientationAt_interiorsMap_inr_eq
   have hρ₁ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U)
       (interiorsOrientation o₁ o₂) (Sum.inr ∘ ψ) ⟨p, hp⟩ :=
     (isOrientationPreservingAt_glue_right _ _ _ _ _ _ _).comp
-      (isOrientationPreservingAt_interiorOrientation_of_val (hval := hval))
+      (isOrientationPreservingAt_interior_of_val (hval := hval))
   have hρ₂ : IsOrientationPreservingAt ((seamOrientation o₁).restrict U) (seamOrientation o₁)
       Subtype.val ⟨p, hp⟩ :=
     isOrientationPreservingAt_restrict _ U _
@@ -435,13 +431,13 @@ theorem isOrientationPreservingAt_orientation_inl {x : M}
       (pushout.inl (seamInl M) (seamInr e.toHomeomorph)) x := by
   let := chartedSpace c d e
   have := (isManifold c d e).of_le hk
-  have h : IsOrientationPreservingAt (interiorOrientation M o₁) (orientation c d e hk o₁ o₂ he)
+  have h : IsOrientationPreservingAt o₁.interior (orientation c d e hk o₁ o₂ he)
       (interiorsMap e ∘ Sum.inl) ⟨x, hx⟩ :=
     (isOrientationPreservingAt_glue_left _ _ _ _ _ _
       (Sum.inl (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M) :
         (𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)).comp
       (isOrientationPreservingAt_glue_left _ _ _ _ _ _ (⟨x, hx⟩ : (𝓡∂ (n + 1)).interior M))
-  exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interiorOrientation o₁ _)
+  exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₁ _)
     (((contMDiff_inl c d e).of_le hk).mdifferentiable one_ne_zero x)
 
 /-- At the interior points of `N`, the inclusion of `N` into `M ∪_e N` preserves orientations
@@ -454,13 +450,13 @@ theorem isOrientationPreservingAt_orientation_inr {y : N}
       (pushout.inr (seamInl M) (seamInr e.toHomeomorph)) y := by
   let := chartedSpace c d e
   have := (isManifold c d e).of_le hk
-  have h : IsOrientationPreservingAt (interiorOrientation N o₂) (orientation c d e hk o₁ o₂ he)
+  have h : IsOrientationPreservingAt o₂.interior (orientation c d e hk o₁ o₂ he)
       (interiorsMap e ∘ Sum.inr) ⟨y, hy⟩ :=
     (isOrientationPreservingAt_glue_left _ _ _ _ _ _
       (Sum.inr (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N) :
         (𝓡∂ (n + 1)).interior M ⊕ (𝓡∂ (n + 1)).interior N)).comp
       (isOrientationPreservingAt_glue_right _ _ _ _ _ _ (⟨y, hy⟩ : (𝓡∂ (n + 1)).interior N))
-  exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interiorOrientation o₂ _)
+  exact h.of_comp_right (f := Subtype.val) (isOrientationPreservingAt_interior o₂ _)
     (((contMDiff_inr c d e).of_le hk).mdifferentiable one_ne_zero y)
 
 /-- **The glued orientation is determined by the interiors.** An orientation of `M ∪_e N` is the
@@ -502,9 +498,8 @@ theorem eq_orientation_iff
   have : PreconnectedSpace signedDepth := Subtype.preconnectedSpace (hset ▸ isPreconnected_Ioo)
   let half : signedDepth := ⟨1 / 2, mem_signedDepth.2 ⟨by norm_num, by norm_num⟩⟩
   have hhalf : 0 < ((half : ℝ)) := by norm_num [half]
-  have hmem : c (p.1, depthPos half) ∈ (𝓡∂ (n + 1)).interior M := by
-    rw [c.apply_mem_interior_iff, coe_depthPos, normalRay_coe_apply, max_eq_left hhalf.le]
-    exact hhalf.ne'
+  have hmem : c (p.1, depthPos half) ∈ (𝓡∂ (n + 1)).interior M :=
+    apply_depthPos_mem_interior c (p := (p.1, half)) hhalf
   have ha : IsOrientationPreservingAt (seamOrientation o₁) O (seamCollar c d e) (p.1, half) := by
     obtain ⟨D, hD, hDo⟩ := (isOrientationPreservingAt_iff _ _ _ _).1
       (isOrientationPreservingAt_orientation_seamCollar c d e hk he (p.1, half))
