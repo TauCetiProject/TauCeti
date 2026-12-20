@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Word substitutions from reindexing and multiplication
@@ -67,13 +68,6 @@ theorem lift_comp_mulLast {G : Type*} [Group G] {n : ℕ} (x : Fin (n + 2) → G
   have h : lift x ∘ of = x := funext fun _ ↦ lift_apply_of
   rw [mulLast, Fin.comp_contractNth (· * ·) (· * ·) (map_mul (lift x)), h]
 
-/-- Evaluation is compatible with composites of substitutions: the value of the composite of `t`
-and `s` at `x` is the value of `t` at the value of `s` at `x`. -/
-theorem lift_comp_lift_comp {G α β κ : Type*} [Group G] (x : β → G) (s : α → FreeGroup β)
-    (t : κ → FreeGroup α) : lift x ∘ (lift s ∘ t) = lift (lift x ∘ s) ∘ t := by
-  have h : (lift x).comp (lift s) = lift (lift x ∘ s) := ext_hom _ _ (by simp)
-  exact funext fun i ↦ DFunLike.congr_fun h (t i)
-
 section Induction
 
 variable {P : ∀ {m n : ℕ}, (Fin m → FreeGroup (Fin n)) → Prop}
@@ -87,30 +81,35 @@ private theorem lift_comp_extend {G : Type*} [Group G] {n : ℕ} (x : Fin n → 
   funext i
   cases i using Fin.lastCases <;> simp [extend]
 
-private theorem extend_mul (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (of ∘ g))
-    (mul : ∀ n, P (mulLast n))
-    (comp : ∀ {l m n : ℕ} {s : Fin m → FreeGroup (Fin n)} {t : Fin l → FreeGroup (Fin m)},
-      P s → P t → P (lift s ∘ t)) {n : ℕ} (i j : Fin n) : P (extend (of i * of j)) := by
-  have h := comp (reindex (Fin.snoc (Fin.snoc id i : Fin (n + 1) → Fin n) j)) (mul n)
-  rw [lift_comp_mulLast] at h
-  simpa [extend, Fin.comp_snoc, Fin.contractNth_castSucc_last_snoc] using h
-
-private theorem extend_inv (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (of ∘ g))
-    (mul : ∀ n, P (mulLast n))
-    (comp : ∀ {l m n : ℕ} {s : Fin m → FreeGroup (Fin n)} {t : Fin l → FreeGroup (Fin m)},
+variable (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (of ∘ g))
+  (mul : ∀ n, P (mulLast n))
+  (comp : ∀ {l m n : ℕ} {s : Fin m → FreeGroup (Fin n)} {t : Fin l → FreeGroup (Fin m)},
       P s → P t → P (lift s ∘ t))
-    (inv : ∀ {n : ℕ} {s t : Fin n → FreeGroup (Fin n)}, lift s ∘ t = of → lift t ∘ s = of →
-      P t → P s) {n : ℕ} (i : Fin n) :
+
+include reindex mul comp in
+/-- The property `P` holds for a reindexing with the product of two letters as one more word. -/
+private theorem snoc_of_mul {m n : ℕ} (g : Fin m → Fin n) (a b : Fin n) :
+    P (Fin.snoc (of ∘ g) (of a * of b) : Fin (m + 1) → FreeGroup (Fin n)) := by
+  have h := comp (reindex (Fin.snoc (Fin.snoc g a : Fin (m + 1) → Fin n) b)) (mul m)
+  rw [lift_comp_mulLast] at h
+  simpa [Fin.comp_snoc, Fin.contractNth_castSucc_last_snoc] using h
+
+include reindex mul comp in
+private theorem extend_mul {n : ℕ} (i j : Fin n) : P (extend (of i * of j)) :=
+  snoc_of_mul reindex mul comp id i j
+
+variable (inv : ∀ {n : ℕ} {s t : Fin n → FreeGroup (Fin n)}, lift s ∘ t = of → lift t ∘ s = of →
+      P t → P s)
+
+include reindex mul comp inv
+
+private theorem extend_inv {n : ℕ} (i : Fin n) :
     P (extend (1 : FreeGroup (Fin n))) ∧ P (extend (of i)⁻¹) := by
   -- The transvection `x_last ↦ x_i * x_last` and its inverse.
   let c : Fin n → FreeGroup (Fin (n + 1)) := of ∘ Fin.castSucc
   let t : Fin (n + 1) → FreeGroup (Fin (n + 1)) := Fin.snoc c (of i.castSucc * of (Fin.last n))
   let s : Fin (n + 1) → FreeGroup (Fin (n + 1)) := Fin.snoc c ((of i.castSucc)⁻¹ * of (Fin.last n))
-  have ht : P t := by
-    have h := comp (reindex (Fin.snoc (Fin.snoc Fin.castSucc i.castSucc :
-      Fin (n + 1) → Fin (n + 1)) (Fin.last n))) (mul n)
-    rw [lift_comp_mulLast] at h
-    simpa [t, c, Fin.comp_snoc, Fin.contractNth_castSucc_last_snoc] using h
+  have ht : P t := snoc_of_mul reindex mul comp Fin.castSucc i.castSucc (Fin.last n)
   have hs : P s := by
     refine inv (t := t) ?_ ?_ ht <;> funext j <;> cases j using Fin.lastCases <;> simp [s, t, c]
   have key (w : FreeGroup (Fin n)) : lift (extend w) ∘ s = extend ((of i)⁻¹ * w) := by
@@ -127,13 +126,8 @@ private theorem extend_inv (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (
 /-- A substitution `v` with the property `P` whose words contain all letters can be enlarged: there
 is a substitution with the property `P` whose words contain the words of `v` and a given word `w`.
 -/
-private theorem exists_range_subset_mem_range
-    (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (of ∘ g)) (mul : ∀ n, P (mulLast n))
-    (comp : ∀ {l m n : ℕ} {s : Fin m → FreeGroup (Fin n)} {t : Fin l → FreeGroup (Fin m)},
-      P s → P t → P (lift s ∘ t))
-    (inv : ∀ {n : ℕ} {s t : Fin n → FreeGroup (Fin n)}, lift s ∘ t = of → lift t ∘ s = of →
-      P t → P s)
-    {n : ℕ} [NeZero n] (w : FreeGroup (Fin n)) : ∀ {p : ℕ} (v : Fin p → FreeGroup (Fin n)), P v →
+private theorem exists_range_subset_mem_range {n : ℕ} [NeZero n]
+    (w : FreeGroup (Fin n)) : ∀ {p : ℕ} (v : Fin p → FreeGroup (Fin n)), P v →
       (∀ i, of i ∈ Set.range v) → ∃ (p' : ℕ) (v' : Fin p' → FreeGroup (Fin n)), P v' ∧
         Set.range v ⊆ Set.range v' ∧ w ∈ Set.range v' := by
   have app {p : ℕ} {v : Fin p → FreeGroup (Fin n)} (hv : P v) {w : FreeGroup (Fin p)}
@@ -166,13 +160,7 @@ to the `m`-tuple `lift x ∘ t`. Let `P` be a property of substitutions that hol
 reindexing and for the multiplication of the last two letters, and that passes to composites and to
 the inverse of an invertible substitution. Then `P` holds for each substitution into words in
 `n ≥ 1` letters. -/
-theorem substitution_induction (reindex : ∀ {m n : ℕ} (g : Fin m → Fin n), P (of ∘ g))
-    (mul : ∀ n, P (mulLast n))
-    (comp : ∀ {l m n : ℕ} {s : Fin m → FreeGroup (Fin n)} {t : Fin l → FreeGroup (Fin m)},
-      P s → P t → P (lift s ∘ t))
-    (inv : ∀ {n : ℕ} {s t : Fin n → FreeGroup (Fin n)}, lift s ∘ t = of → lift t ∘ s = of →
-      P t → P s)
-    {m n : ℕ} [NeZero n] (t : Fin m → FreeGroup (Fin n)) : P t := by
+theorem substitution_induction {m n : ℕ} [NeZero n] (t : Fin m → FreeGroup (Fin n)) : P t := by
   obtain ⟨p, v, hv, h⟩ : ∃ (p : ℕ) (v : Fin p → FreeGroup (Fin n)), P v ∧
       (∀ i, of i ∈ Set.range v) ∧ Set.range t ⊆ Set.range v := by
     induction m with
@@ -212,10 +200,10 @@ theorem apply_pull_eq_of_reindex_of_mulLast {C : ℕ → Type*} {Γ A : Type*} [
   induction t using substitution_induction with
   | reindex g => rw [reindex]; congr 1; funext i; simp
   | mul n => rw [mul, lift_comp_mulLast]
-  | comp hs ht => rw [← pull_pull, hs, ht, lift_comp_lift_comp]
+  | comp hs ht => rw [← pull_pull, hs, ht, _root_.FreeGroup.lift_comp_lift_comp]
   | @inv n s t hst hts ht =>
     have h := ht (pull s f) (lift γ ∘ s)
-    rw [pull_pull, hts, pull_of, ← lift_comp_lift_comp, hst] at h
+    rw [pull_pull, hts, pull_of, ← _root_.FreeGroup.lift_comp_lift_comp, hst] at h
     simpa [Function.comp_def] using h.symm
 
 end TauCeti.FreeGroup
