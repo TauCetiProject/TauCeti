@@ -133,6 +133,11 @@ theorem functionWallAction_inv (f : (𝒜 0)ˣ) :
     functionWallAction 𝒜 f⁻¹ = (functionWallAction 𝒜 f).symm := by
   simp [functionWallAction, AlgEquiv.ofAlgHom_symm]
 
+/-- The inverse action multiplies a homogeneous element by the inverse wall power. -/
+@[simp] theorem functionWallAction_symm_apply {i : ℤ} (f : (𝒜 0)ˣ) (a : 𝒜 i) :
+    (functionWallAction 𝒜 f).symm a = (a : A) * algebraMap (𝒜 0) A (f⁻¹ ^ i : (𝒜 0)ˣ) := by
+  rw [← functionWallAction_inv, functionWallAction_apply]
+
 /-- A function wall preserves, and reflects, membership in each weight space. -/
 @[simp]
 theorem functionWallAction_mem_iff {i : ℤ} {a : A} (f : (𝒜 0)ˣ) :
@@ -174,7 +179,9 @@ theorem map_functionWallAction (φ : 𝒜 →+*ᵍ ℬ) (f : (𝒜 0)ˣ) (a : A)
     rw [functionWallAction_apply_of_mem 𝒜 f a.property,
       functionWallAction_apply_of_mem ℬ _ hφ]
     simp only [map_mul, SetLike.GradeZero.algebraMap_apply]
-    rw [← map_zpow]
+    rw [← map_zpow, Units.coe_map]
+    -- The graded zero homomorphism acts by φ on the underlying element.
+    change φ a * φ ((f ^ i).val.val) = φ a * φ ((f ^ i).val.val)
     rfl
   | add a b ha hb => simp [ha, hb]
 
