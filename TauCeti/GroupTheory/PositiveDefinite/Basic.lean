@@ -81,12 +81,12 @@ theorem apply_one_nonneg : 0 ≤ φ 1 := by
   simpa using hφ.diag_nonneg (i := 1)
 
 /-- The real part of the value at `1` of a positive-definite function is nonnegative. -/
-theorem re_apply_one_nonneg : 0 ≤ RCLike.re (φ 1) :=
-  (RCLike.nonneg_iff.1 hφ.apply_one_nonneg).1
+theorem re_apply_one_nonneg : 0 ≤ RCLike.re (φ 1) := by
+  simpa using hφ.re_apply_self_nonneg 1
 
 /-- The value at `1` of a positive-definite function is real. -/
-theorem ofReal_re_apply_one : (RCLike.re (φ 1) : 𝕜) = φ 1 :=
-  RCLike.ext (by simp) (by simp [(RCLike.nonneg_iff.1 hφ.apply_one_nonneg).2])
+theorem ofReal_re_apply_one : (RCLike.re (φ 1) : 𝕜) = φ 1 := by
+  simpa using hφ.isHermitian.coe_re_apply_self 1
 
 /-- A positive-definite function vanishing at `1` vanishes everywhere. -/
 theorem eq_zero_of_apply_one_eq_zero (h : φ 1 = 0) : φ = 0 :=

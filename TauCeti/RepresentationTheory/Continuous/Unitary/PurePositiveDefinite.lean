@@ -29,14 +29,15 @@ are also extreme in `P≤1(G)`.
 
 The two directions of the characterization are proved for arbitrary unitary representations.
 
-* If `ξ` is a cyclic unit vector of a unitary representation `π` on a Hilbert space and its
-  coefficient `g ↦ ⟪ξ, π g ξ⟫` is extreme, then `π` is topologically irreducible. A nontrivial
+* If `ξ` is a cyclic unit vector with continuous orbit of a unitary representation `π` on a
+  Hilbert space and its coefficient `g ↦ ⟪ξ, π g ξ⟫` is extreme, then `π` is topologically
+  irreducible. A nontrivial
   closed invariant subspace `W` splits `ξ` into nonzero components in `W` and `Wᗮ`, and the
   normalized coefficients of the components write the coefficient of `ξ` as a proper convex
   combination. Were it trivial, the component of `ξ` in `W` would be a multiple of `ξ`, since
   `ξ` is cyclic, which puts `ξ` in `W`. This direction holds over any `RCLike` field.
-* Conversely, every coefficient of a unit vector in a topologically irreducible unitary
-  representation on a complex Hilbert space is extreme. The key fact is a rigidity of such
+* Conversely, every continuous coefficient of a unit vector in a topologically irreducible
+  unitary representation on a complex Hilbert space is extreme. The key fact is a rigidity of such
   coefficients: if `η` is a vector of another unitary representation `ρ` with the same
   coefficient as `ξ`, then for every operator `S` commuting with `ρ` the function
   `g ↦ ⟪η, S (ρ g η)⟫` is a scalar multiple of the coefficient of `ξ`
@@ -51,11 +52,12 @@ The two directions of the characterization are proved for arbitrary unitary repr
 * `ContRepresentation.IsUnitary.inner_map_mem_positiveTypeOne`: coefficients of unit vectors of
   unitary representations lie in `P₁(G)` when they are continuous.
 * `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_mem_extremePoints`: a unitary
-  representation with a cyclic vector whose coefficient is extreme is topologically irreducible.
+  representation with a cyclic vector with continuous orbit whose coefficient is extreme is
+  topologically irreducible.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_inner_map_eq_mul_inner`: rigidity of
   coefficients of irreducible unitary representations.
-* `ContRepresentation.IsTopologicallyIrreducible.mem_extremePoints_positiveTypeOne`: coefficients
-  of unit vectors of irreducible unitary representations are extreme.
+* `ContRepresentation.IsTopologicallyIrreducible.mem_extremePoints_positiveTypeOne`: continuous
+  coefficients of unit vectors of irreducible unitary representations are extreme.
 * `Matrix.PosSemidef.mem_extremePoints_positiveTypeOne_iff`: a normalized continuous function of
   positive type is extreme exactly when its GNS representation is topologically irreducible.
 
