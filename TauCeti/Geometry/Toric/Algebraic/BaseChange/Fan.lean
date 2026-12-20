@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
-import TauCeti.Algebra.MonoidAlgebra.Supported
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -529,11 +528,8 @@ theorem coeff_eq_zero_of_forall_cone_mem_range {Φ : Fan i} (hcomp : Φ.IsComple
   by_contra hne
   refine hm (hcomp.eq_zero_of_forall_ray_nonneg fun ρ ↦ ?_)
   have hmem : m ∈ dualSemigroup Φ.lattice ρ.toCone.val := by
-    have hc' := hc _ ρ.toCone.property
-    rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe,
-      chartToTorus_toRingHom] at hc'
-    have hr := (AddSubmonoid.mem_range_mapDomainRingHom_subtype
-      (dualSemigroup Φ.lattice ρ.toCone.val) (f := c)).mp hc'
+    have hr := (mem_range_chartToTorus_iff R Φ.lattice ρ.toCone.val).mp
+      (hc _ ρ.toCone.property)
     exact AddMonoidAlgebra.mem_supported.mp hr (Finsupp.mem_support_iff.mpr hne)
   exact (Φ.mem_dualSemigroup_iff_forall_ray_le ρ.toCone m).1 hmem ρ le_rfl
 

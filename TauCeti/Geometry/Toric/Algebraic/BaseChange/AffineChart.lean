@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.MonoidAlgebra.Localization
+public import TauCeti.Algebra.MonoidAlgebra.Supported
 public import TauCeti.AlgebraicGeometry.MonoidAlgebra.BaseChange
 public import TauCeti.Geometry.Toric.Algebraic.DenseTorus
 public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
@@ -411,6 +412,44 @@ noncomputable def chartToTorus (σ : PointedCone ℝ V) :
 theorem chartToTorus_toRingHom (σ : PointedCone ℝ V) :
     (chartToTorus R hi σ).toRingHom =
       AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup hi σ).subtype := (rfl)
+
+/-- The algebra of the dense torus over a chart ring, induced by the chart inclusion. -/
+noncomputable abbrev chartToTorusAlgebra (σ : PointedCone ℝ V) :
+    Algebra (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  (chartToTorus R hi σ).toRingHom.toAlgebra
+
+/-- The chart-to-torus algebra is compatible with the base-ring algebra structures. -/
+theorem chartToTorusIsScalarTower (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    IsScalarTower R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) :=
+  IsScalarTower.of_algHom (chartToTorus R hi σ)
+
+/-- Under the chart-to-torus algebra structure, its structure map is the chart inclusion. -/
+@[simp] theorem algebraMap_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    algebraMap (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      (chartToTorus R hi σ).toRingHom :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The chart-to-torus inclusion is the induced algebra homomorphism in the scalar tower. -/
+theorem toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
+    letI := chartToTorusAlgebra R hi σ
+    haveI := chartToTorusIsScalarTower R hi σ
+    IsScalarTower.toAlgHom R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
+      chartToTorus R hi σ := by
+  apply AlgHom.ext
+  intro x
+  rw [IsScalarTower.toAlgHom_apply, algebraMap_eq_chartToTorus]
+  exact congrFun (AlgHom.coe_toRingHom (chartToTorus R hi σ)) x
+
+/-- A torus Laurent polynomial comes from the chart exactly when its support is in the dual
+semigroup. -/
+theorem mem_range_chartToTorus_iff (σ : PointedCone ℝ V) {c : AddMonoidAlgebra R (N →+ ℤ)} :
+    c ∈ Set.range (chartToTorus R hi σ) ↔
+      c ∈ AddMonoidAlgebra.supported R R (dualSemigroup hi σ : Set (N →+ ℤ)) := by
+  change c ∈ Set.range (chartToTorus R hi σ).toRingHom ↔ _
+  rw [chartToTorus_toRingHom]
+  exact AddSubmonoid.mem_range_mapDomainRingHom_subtype _
 
 variable {R hi}
 @[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
