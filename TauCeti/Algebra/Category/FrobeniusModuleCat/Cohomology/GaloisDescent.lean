@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Ring.EqLocus
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.NormInvariants
 
 /-!
 # Galois descent of difference cohomology
@@ -269,16 +270,16 @@ theorem descend_frobeniusSubOne_surjective {γ : G ≃* G} (D : GaloisDescentDat
   intro v
   obtain ⟨x, hx⟩ := hs v.val
   let C := (σ : K →+* K).eqLocus (RingHom.id K)
-  let y : (D.descend h).carrier := ⟨∑ g : G, D.representation g x, fun a ↦ by
-    rw [map_sum]
-    exact Fintype.sum_equiv (Equiv.mulLeft a) _ _ fun g ↦ by
-      exact (congrArg (fun f ↦ f x) (D.representation.map_mul a g)).symm⟩
+  let xK : (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier := x
+  let y : (D.descend h).carrier := D.representation.normInvariants xK
+  have hy : (D.representation.normInvariants xK).val = ∑ g : G, D.representation g xK := by
+    simp only [Representation.coe_normInvariants_apply, Representation.norm, LinearMap.sum_apply]
   have he : (D.descend h).frobeniusSubOne y = (Fintype.card G : C) • v := by
     apply Subtype.ext
     rw [descend_frobeniusSubOne_val, Nat.cast_smul_eq_nsmul]
-    change M.frobeniusSubOne (∑ g : G, (D.representation g x : M.carrier)) =
+    change M.frobeniusSubOne (D.representation.normInvariants xK).val =
       Fintype.card G • (v.val : M.carrier)
-    rw [frobeniusSubOne_apply]
+    erw [hy, frobeniusSubOne_apply]
     -- The representation uses the restricted carrier, with the same underlying addition.
     erw [map_sum]
     have hsum : ∑ g : G, M.frobenius (D.representation g x) =
