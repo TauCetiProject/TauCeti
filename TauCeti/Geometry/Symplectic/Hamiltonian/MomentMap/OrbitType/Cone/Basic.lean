@@ -81,6 +81,8 @@ most singular stratum `V^K` of the model is `V^K × {apex}`.
   homeomorphism on orbits, `[u + t • x] ↔ (u, (t, [x]))`.
 * `TauCeti.SymplecticForm.fst_linearActionZeroLevelHomeomorphProdOpenCone_mk`: the `V^K`-component
   of the image of an arbitrary orbit `[v]` is the projection of `v` onto the fixed vectors.
+* `TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk`: its cone component
+  is the image under the cone homeomorphism of the orbit of the projection of `v` onto `W`.
 * `TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff`: the orbit
   of `v` lies over the apex exactly when `v` is a fixed vector.
 
@@ -242,6 +244,18 @@ def linearActionZeroLevelHomeomorphProdOpenCone :
     ((Homeomorph.refl _).prodCongr
       (hρ.orbitRelQuotientHomeomorphOpenCone (isClosed_normalZeroLevel I hω)))
 
+/-- The homeomorphism is the splitting `μ⁻¹(0) / K ≃ₜ V^K × Z_W / K` followed by the cone
+homeomorphism of `Z_W / K` on the second factor. -/
+private theorem linearActionZeroLevelHomeomorphProdOpenCone_apply
+    (q : orbitRel.Quotient K
+      ((ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0)) :
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
+    linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ q =
+      ((linearActionZeroLevelHomeomorphProd I hω hfix q).1,
+        hρ.orbitRelQuotientHomeomorphOpenCone (isClosed_normalZeroLevel I hω)
+          (linearActionZeroLevelHomeomorphProd I hω hfix q).2) :=
+  rfl
+
 /-- The inverse homeomorphism is the inverse of the splitting `μ⁻¹(0) / K ≃ₜ V^K × Z_W / K` after
 the inverse of the cone homeomorphism of `Z_W / K`. -/
 private theorem linearActionZeroLevelHomeomorphProdOpenCone_symm_apply
@@ -310,10 +324,23 @@ vectors along their symplectic complement. -/
 theorem fst_linearActionZeroLevelHomeomorphProdOpenCone_mk
     (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
     (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ (Quotient.mk _ v)).1 =
-      (Representation.ofDistribMulAction ℝ K V).invariants.projectionOnto _ hfix.isCompl v :=
-  -- The cone homeomorphism acts on the second factor only, so the first component is that of
-  -- the splitting.
-  fst_linearActionZeroLevelHomeomorphProd_mk hω hfix v
+      (Representation.ofDistribMulAction ℝ K V).invariants.projectionOnto _ hfix.isCompl v := by
+  rw [linearActionZeroLevelHomeomorphProdOpenCone_apply, Prod.fst,
+    fst_linearActionZeroLevelHomeomorphProd_mk]
+
+/-- The cone component of the image of the orbit of `v` is the image under the cone homeomorphism
+of `Z_W / K` of the orbit of the projection of `v` onto `W = (V^K)^ω` along the fixed vectors. -/
+@[simp]
+theorem snd_linearActionZeroLevelHomeomorphProdOpenCone_mk
+    (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0)
+    (h : (ω.orthogonal (Representation.ofDistribMulAction ℝ K V).invariants).projection _
+      hfix.isCompl.symm v ∈ normalZeroLevel I hω) :
+    haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := K) (M := V) (⊤ : ℕ∞)
+    (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ (Quotient.mk _ v)).2 =
+      hρ.orbitRelQuotientHomeomorphOpenCone (isClosed_normalZeroLevel I hω)
+        (Quotient.mk _ ⟨_, h⟩) := by
+  rw [linearActionZeroLevelHomeomorphProdOpenCone_apply, Prod.snd,
+    snd_linearActionZeroLevelHomeomorphProd_mk hω hfix v h]
 
 /-- The homeomorphism sends the orbit of `0` to `(0, apex)`. -/
 theorem linearActionZeroLevelHomeomorphProdOpenCone_mk_zero
@@ -331,20 +358,20 @@ theorem snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff
     (linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ (Quotient.mk _ v)).2 =
         OpenCone.apex _ ↔
       stabilizer K (v : V) = ⊤ := by
-  set Ψ := linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ
   rw [Subgroup.eq_top_iff']
   constructor
   · intro h k
-    -- The orbit of `v` is that of the fixed vector `u = (Ψ [v]).1`.
-    set u := (Ψ (Quotient.mk _ v)).1
+    -- The orbit of `v` is that of the fixed vector `u`, the first component of its image.
+    obtain ⟨u, hΨ⟩ : ∃ u, linearActionZeroLevelHomeomorphProdOpenCone I hω hfix hρ
+        (Quotient.mk _ v) = (u, OpenCone.apex _) := ⟨_, Prod.ext rfl h⟩
     have hu (g : K) : g • (u : V) = u := (Representation.mem_invariants _ _).1 u.property g
     have hv : Quotient.mk _ v = Quotient.mk (orbitRel K _)
         ⟨_, mem_orbitPreimageSubMulAction_zero_of_mem_invariants I hω u.property⟩ := by
-      rw [← linearActionZeroLevelHomeomorphProdOpenCone_symm_apex hω hfix hρ, ← h,
+      rw [← linearActionZeroLevelHomeomorphProdOpenCone_symm_apex hω hfix hρ, ← hΨ,
         Homeomorph.symm_apply_apply]
     obtain ⟨k', hk'⟩ := orbitRel_apply.1 (Quotient.exact hv)
     have hvu : (v : V) = u := by
-      rw [← congrArg Subtype.val hk']
+      rw [← congrArg Subtype.val hk', SubMulAction.val_smul]
       exact hu k'
     rw [mem_stabilizer_iff, hvu, hu]
   · intro h
