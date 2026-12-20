@@ -122,6 +122,8 @@ theorem singularCochainSheafComplex_d (i j : ℕ) :
         (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).map
           ((X.singularCochainPresheafComplex R k M).d i j) ≫
         eqToHom (X.singularCochainSheafComplex_X R k M j).symm := by
+  -- mapHomologicalComplex computes the differential degreewise; the term equations
+  -- are rfl, so both eqToHom transports reduce to identity morphisms.
   change (presheafToSheaf _ _).map _ =
     (𝟙 _) ≫ (presheafToSheaf _ _).map _ ≫ (𝟙 _)
   erw [Category.id_comp, Category.comp_id]
@@ -144,6 +146,8 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
           rfl) := by
   rw [singularCochainSheafificationUnit, Adjunction.mapHomologicalComplex_unit_app_f]
   rw [sheafificationAdjunction_unit_app]
+  -- The sheaf complex and both mapHomologicalComplex object projections reduce
+  -- degreewise, making the displayed eqToHom transport an identity.
   change toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) =
     toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
   erw [Category.comp_id]
