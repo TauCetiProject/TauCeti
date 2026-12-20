@@ -77,17 +77,18 @@ theorem exists_mem_orthogonalGroup_mul_eq_mul_diagonal (hA : A.IsSymm) :
   obtain ⟨b, d, hb, hd⟩ := hf.exists_orthonormal_eigenbasis TauCeti.isSymm_dotProductBilin hp
     (finrank_fintype_fun_eq_card R (η := n)).symm
   let P : Matrix n n R := of fun i j ↦ b j i
+  have hcol (j : n) : P.col j = b j := by
+    funext i
+    simp [P]
   have hP : P ∈ orthogonalGroup n R := by
     rw [mem_orthogonalGroup_iff']
     ext i j
-    rw [Matrix.mul_apply, Matrix.one_apply]
-    simpa only [B, dotProductBilin_apply_apply, P, dotProduct, transpose_apply, of_apply]
-      using hb i j
+    rw [← col_apply (Pᵀ * P), col_mul_eq_mulVec_col, Matrix.one_apply]
+    simpa only [mulVec_apply, row_transpose, hcol, B, dotProductBilin_apply_apply] using hb i j
   refine ⟨P, hP, d, ?_⟩
   ext i j
-  rw [mul_apply', mul_diagonal, mul_comm]
-  simpa only [mulVecLin_apply, mulVec, Pi.smul_apply, smul_eq_mul, P, of_apply]
-    using congrFun (hd j) i
+  rw [← col_apply (A * P), col_mul_eq_mulVec_col, hcol, ← mulVecLin_apply, hd j]
+  simp [mul_diagonal, P, mul_comm]
 
 /-- The characteristic polynomial of a symmetric matrix splits over a real closed field. -/
 theorem splits_charpoly (hA : A.IsSymm) : A.charpoly.Splits := by
