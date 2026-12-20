@@ -21,11 +21,11 @@ fixed-point-free involution. Pairing each prime with its conjugate `σ p ≠ p`,
 one prime from each pair gives many ideals `A`, each satisfying
 `A * σ A = ∏ p ∈ S, p.asIdeal`.
 
-This is the combinatorial core behind counting the ideals `𝔄` with `𝔄 · σ 𝔄` a fixed product of
-split primes. The family is the set of all such ideals, which
-`TauCeti.ncard_setOf_mul_map_eq_prod`, in
-`TauCeti.RingTheory.DedekindDomain.ConjugateFactorization`, counts exactly: there are
-`2 ^ (S.card / 2)` of them.
+`TauCeti.DedekindDomain.exists_transversal_family` is the `Finset` lower-bound form of
+`TauCeti.ncard_setOf_mul_map_eq_prod` (in
+`TauCeti.RingTheory.DedekindDomain.ConjugateFactorization`), which counts these ideals
+exactly (`2 ^ (S.card / 2)`). Readers needing the exact count or the full set of such
+ideals should use `TauCeti.ncard_setOf_mul_map_eq_prod` directly.
 
 ## Main results
 
