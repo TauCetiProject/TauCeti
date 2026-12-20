@@ -18,7 +18,7 @@ integral of the restriction of `u` to the sphere `sphere c R`. This file shows t
 
 `P_{c,R}[u] - u`
 
-is superharmonic on `ball c R`
+is superharmonic on `ball c R`, and so is `P_{c,R}[g] - u` for any boundary data `g`
 (`TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub`): the Poisson
 integral is harmonic in the ball (`TauCeti.harmonicOnNhd_rescaledBallPoissonIntegral`), and a
 harmonic function minus a subharmonic function finite somewhere on each connected component is
@@ -45,14 +45,14 @@ variable {n : ℕ}
 
 /-- **The Poisson integral of a subharmonic function minus the function is superharmonic.** Let
 `u` be subharmonic on `ball c R` in `ℝⁿ`, in the sense of functions with values in `[-∞, ∞)`, and
-finite at some point of the ball. Then `P_{c,R}[u] - u` is superharmonic on `ball c R`, where
-`P_{c,R}[u]` is the Poisson integral of the ball of the real part of `u`. -/
+finite at some point of the ball. Then the Poisson integral of the ball of any boundary data `g`,
+minus `u`, is superharmonic on `ball c R`. The function `P_{c,R}[u] - u` is the case
+`g = fun y ↦ (u y).toReal`, the real part of `u`. -/
 theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub
     {u : EuclideanSpace ℝ (Fin n) → EReal} {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    (hu : ESubharmonicOn u (ball c R)) (hfin : ∃ y ∈ ball c R, u y ≠ ⊥) :
-    IsSuperharmonicOn
-      (fun x ↦ (rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x : EReal) - u x)
-      (ball c R) :=
+    (hu : ESubharmonicOn u (ball c R)) (hfin : ∃ y ∈ ball c R, u y ≠ ⊥)
+    (g : EuclideanSpace ℝ (Fin n) → ℝ) :
+    IsSuperharmonicOn (fun x ↦ (rescaledBallPoissonIntegral c R g x : EReal) - u x) (ball c R) :=
   hu.isSuperharmonicOn_sub
     (fun x hx ↦ harmonicOnNhd_rescaledBallPoissonIntegral c (pos_of_mem_ball hx).le _ x
       (mem_ball.1 hx).ne)

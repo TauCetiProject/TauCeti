@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 import TauCeti.Topology.Instances.EReal
 
 /-!
-# The Poisson inequality for superharmonic functions on balls
+# The Poisson inequality and the Poisson remainder for superharmonic functions on balls
 
 Let `s : ℝⁿ → EReal` be superharmonic (`TauCeti.IsSuperharmonicOn`) on a set containing the
 closed unit ball, `n ≠ 0`. This file shows that `s` dominates in the open ball the Poisson
@@ -46,6 +46,13 @@ parametrized by the unit sphere: superharmonicity is invariant under the homothe
 `closedBall c R`, and `P_{c,R}[g](x)` is by definition the unit-ball Poisson integral of
 `θ ↦ g(c + R • θ)` at `R⁻¹ • (x - c)`.
 
+On any ball `ball c R`, the Poisson integral `P_{c,R}[g]` of any boundary data is harmonic, so the
+Poisson remainder `s - P_{c,R}[s]` is again superharmonic there. In the Riesz representation it is
+the Green potential of the Riesz measure, and its superharmonicity lets an identity between
+superharmonic functions proved almost everywhere pass to every point
+(`TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`). The subharmonic counterpart `P_{c,R}[g] - u` is
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub`.
+
 ## Main statements
 
 * `TauCeti.IsSuperharmonicOn.ballPoissonIntegral_le_of_continuous`: `s` dominates the Poisson
@@ -65,11 +72,15 @@ parametrized by the unit sphere: superharmonicity is invariant under the homothe
   `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le` and
   `TauCeti.IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le`: the same statements on
   `ball c R`.
+* `TauCeti.IsSuperharmonicOn.sub_rescaledBallPoissonIntegral`: `s - P_{c,R}[g]` is
+  superharmonic on `ball c R` for any boundary data `g`, in particular the Poisson remainder
+  `s - P_{c,R}[s]`.
 
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4: the Poisson-integral
-  form of the mean-value inequality in Theorem-Definition 4.12, and integrability in Theorem 4.17.
+  form of the mean-value inequality in Theorem-Definition 4.12, integrability in Theorem 4.17, and
+  the Riesz representation in Proposition 4.22.
 -/
 
 public section
@@ -379,6 +390,20 @@ theorem IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le (hn : n ≠ 0)
         ∂volume.toSphere : ℝ) : EReal) ≤ s c := by
   obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
   simpa using ht.average_sphere_toReal_le hn hΩ'
+
+/-- **The Poisson remainder of a superharmonic function is superharmonic.** If `s` is
+superharmonic on an open set containing the ball `ball c R` of `ℝⁿ`, then `s` minus the Poisson
+integral of `ball c R` of any boundary data `g` is superharmonic on `ball c R`. The Poisson
+remainder `s - P_{c,R}[s]` is the case `g = fun y ↦ (s y).toReal`. -/
+theorem IsSuperharmonicOn.sub_rescaledBallPoissonIntegral (hs : IsSuperharmonicOn s Ω)
+    (hΩ : IsOpen Ω) (hsub : ball c R ⊆ Ω) (g : EuclideanSpace ℝ (Fin n) → ℝ) :
+    IsSuperharmonicOn (fun x ↦ s x - rescaledBallPoissonIntegral c R g x) (ball c R) := by
+  refine (hs.mono hΩ isOpen_ball hsub).sub_harmonicOnNhd ?_
+  rcases lt_or_ge R 0 with hR | hR
+  · rw [ball_eq_empty.2 hR.le]
+    exact fun _ hx ↦ hx.elim
+  · exact (harmonicOnNhd_rescaledBallPoissonIntegral c hR _).mono
+      sphere_disjoint_ball.symm.subset_compl_right
 
 end Rescaled
 
