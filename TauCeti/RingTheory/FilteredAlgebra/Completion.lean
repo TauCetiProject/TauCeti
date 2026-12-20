@@ -102,6 +102,11 @@ theorem completion_ext {x y : F.completion}
   funext k
   exact h k.unop
 
+/-- Two elements multiply to one if they do so in each finite quotient. -/
+theorem mul_eq_one_of_projection {x y : F.completion}
+    (h : ∀ k, F.projection k x * F.projection k y = 1) : x * y = 1 :=
+  F.completion_ext fun k => by rw [map_mul, map_one, h]
+
 variable {B : Type*} [Semiring B]
 
 /-- A compatible family of ring maps into the quotients lifts to the completion. -/
