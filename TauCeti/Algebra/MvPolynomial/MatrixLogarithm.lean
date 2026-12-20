@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Polynomial.Matrix.Flow
+public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
+public import TauCeti.RingTheory.Nilpotent.Log
+import Mathlib.LinearAlgebra.Dual.Lemmas
+
+/-!
+# Polynomial equations for unipotence and the logarithm
+
+A power equation detects unipotence. On this set, the finite logarithm
+is a polynomial in the matrix entries. Requiring this logarithm to lie
+in a linear subspace therefore gives algebraic equations.
+-/
+
+public section
+
+open TauCeti
+open Set MvPolynomial
+
+namespace MvPolynomial
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A linear constraint on a matrix of polynomial functions is algebraic. -/
+theorem algebraicSet_eval_matrix_mem {A σ : Type*} (c : A → σ → ℝ)
+    (P : Matrix ι ι (MvPolynomial σ ℝ)) (V : Submodule ℝ (Matrix ι ι ℝ)) :
+    IsAlgebraicSet c {a | (eval (c a)).mapMatrix P ∈ V} := by
+  apply isAlgebraicSet_iff.mpr
+  intro a ha
+  by_contra hn
+  obtain ⟨f, hf, hv⟩ := Submodule.exists_dual_map_eq_bot_of_notMem
+    (show (eval (c a)).mapMatrix P ∉ V from hn) inferInstance
+  let p : MvPolynomial σ ℝ := ∑ i, ∑ j, P i j * C (f (Matrix.single i j 1))
+  have he (x : A) : eval (c x) p = f ((eval (c x)).mapMatrix P) := by
+    rw [Matrix.matrix_eq_sum_single ((eval (c x)).mapMatrix P)]
+    simp only [p, map_sum, map_mul, eval_C, RingHom.mapMatrix_apply, Matrix.map_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [← smul_eq_mul, ← map_smul, Matrix.smul_single, smul_eq_mul, mul_one]
+  apply hf
+  rw [← he]
+  apply ha
+  intro x hx
+  rw [he, ← Submodule.mem_bot ℝ, ← hv]
+  exact ⟨_, hx, rfl⟩
+
+/-- The unipotent matrices with logarithm in a given real subspace form
+an algebraic set. -/
+theorem algebraicSet_unipotent_log_mem (V : Submodule ℝ (Matrix ι ι ℝ)) :
+    IsAlgebraicSet (matrixCoordinates (MonoidHom.id (Matrix.GeneralLinearGroup ι ℝ)))
+      {a | IsNilpotent (a.val - 1) ∧ IsNilpotent.log a.val ∈ V} := by
+  let c := matrixCoordinates (MonoidHom.id (Matrix.GeneralLinearGroup ι ℝ))
+  let D : Matrix ι ι (MvPolynomial (ι × ι) ℝ) := Matrix.of (fun i j ↦ X (i, j)) - 1
+  let d := Fintype.card ι
+  let L := ∑ i ∈ Finset.range d, ((-1 : ℚ) ^ (i + 1) / i) • D ^ i
+  have hD (a : Matrix.GeneralLinearGroup ι ℝ) : (eval (c a)).mapMatrix D = a.val - 1 := by
+    unfold D
+    rw [map_sub, map_one]
+    congr 1
+    ext i j
+    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, eval_X, c,
+      matrixCoordinates_apply, MonoidHom.id_apply]
+  have hpow {A : Matrix ι ι ℝ} (ha : IsNilpotent A) : A ^ d = 0 := by
+    have he := sub_eq_zero.mp (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent ha).eq_zero
+    have h := A.aeval_self_charpoly
+    rwa [he, map_pow, Polynomial.aeval_X] at h
+  have hL (a : Matrix.GeneralLinearGroup ι ℝ) (ha : IsNilpotent (a.val - 1)) :
+      (eval (c a)).mapMatrix L = IsNilpotent.log a.val := by
+    rw [IsNilpotent.log_eq_sum (hpow ha)]
+    simp only [L, d, map_sum, map_rat_smul, map_pow, hD]
+  have he : {a : Matrix.GeneralLinearGroup ι ℝ |
+        IsNilpotent (a.val - 1) ∧ IsNilpotent.log a.val ∈ V} =
+      {a | (eval (c a)).mapMatrix (D ^ d) ∈ (⊥ : Submodule ℝ (Matrix ι ι ℝ))} ∩
+      {a | (eval (c a)).mapMatrix L ∈ V} := by
+    ext a
+    simp only [mem_ofPred_eq, mem_inter_iff, map_pow, hD, Submodule.mem_bot]
+    constructor
+    · rintro ⟨ha, hv⟩
+      exact ⟨hpow ha, (hL a ha).symm ▸ hv⟩
+    · rintro ⟨ha, hv⟩
+      have hn : IsNilpotent (a.val - 1) := ⟨d, ha⟩
+      exact ⟨hn, hL a hn ▸ hv⟩
+  rw [he]
+  exact (algebraicSet_eval_matrix_mem c (D ^ d) ⊥).inter (algebraicSet_eval_matrix_mem c L V)
+
+end MvPolynomial
