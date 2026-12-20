@@ -34,7 +34,7 @@ open scoped MatrixGroups ModularForm Manifold
 
 namespace TauCeti
 
-/-! ### Concrete boundary examples -/
+/-! ## Concrete boundary examples -/
 
 /-- The value of `E₄` at `i∞` is one. -/
 theorem valueAtInfty_E4 : valueAtInfty (ModularForm.E₄ : ℍ → ℂ) = 1 := by
@@ -148,7 +148,7 @@ theorem not_isRationalCuspidalVectorForm_rat_sqrtTwo_discriminant
   obtain ⟨h, a, ha⟩ := hF.exists_hasCuspidalExpansionOver
   exact not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant h ⟨a, ha⟩
 
-/-! ### Direct consumers -/
+/-! ## Direct consumers -/
 
 /-- The rational coefficient sequence of the one-coordinate discriminant, obtained from the
 public integrality theorem for its native `q`-expansion. -/
