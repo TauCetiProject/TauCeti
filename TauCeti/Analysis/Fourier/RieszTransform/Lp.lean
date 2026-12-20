@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.NormLowerBound
 public import TauCeti.Analysis.Fourier.RieszTransform.DimensionLift
 import TauCeti.Analysis.Fourier.RieszTransform.Rotations
 import TauCeti.Analysis.Fourier.Multiplier.Integral
+import TauCeti.Analysis.Fourier.Multiplier.L2
 
 /-!
 # Sharp Riesz multiplier bounds on Banach-valued Lp
@@ -23,6 +24,10 @@ as a factor. Regularization in one extra dimension and removal of the unused fre
 give the regularized upper bound. Together with the lower bounds obtained by stretching
 frequencies, these prove equality for unit directions. All estimates use the full inverse
 Fourier core and include the endpoint exponents one and infinity.
+
+On a complex Hilbert space and for `1 < p < ∞` these norms are finite: the Riesz multipliers
+satisfy a multiplier bound linear in the norm of the direction
+(`TauCeti.exists_fourierMultiplierBound_rieszSymbol`).
 
 ## References
 
@@ -120,5 +125,30 @@ theorem fourierMultiplierNorm_regularizedRiesz_eq_hilbert (hp : 1 ≤ p) (a : �
   have hv' : ‖v‖₊ = 1 := NNReal.coe_injective hv
   simpa only [hv', one_mul] using
     (hC.regularizedRiesz_of_hilbert hp a v).norm_le
+
+/-- **M. Riesz's inequality in multiplier form.** On a complex Hilbert space `H` and for
+`1 < p < ∞`, the Riesz multipliers have a Bochner `Lᵖ` multiplier bound that is linear in the
+norm of the direction, with one constant for all directions. -/
+theorem exists_fourierMultiplierBound_rieszSymbol {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ C : ℝ≥0, ∀ v : V,
+      FourierMultiplierBound p (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ H)
+        (C * ‖v‖₊) := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · refine ⟨0, fun v ↦ ?_⟩
+    have h0 : (fun ξ : V ↦ rieszSymbol v ξ • ContinuousLinearMap.id ℂ H) = 0 := by
+      ext ξ
+      simp [Subsingleton.elim v 0]
+    rw [h0]
+    exact fourierMultiplierBound_zero
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, hC⟩ := exists_eLpNorm_rieszTransform_le (E := V) (F := H) hp hp_top
+  refine ⟨C, fun v ↦ ?_⟩
+  have h := fourierMultiplierBound_smul_id_of_eLpNorm_fourierMultiplierCLM_le (H := H) hp_top
+    (m := rieszSymbolLp v) (C := C * ‖v‖₊) fun f _ ↦ by
+      simpa only [rieszTransform_def, ENNReal.coe_mul] using hC v f
+  refine h.congr ?_
+  filter_upwards [coeFn_rieszSymbolLp v] with ξ hξ
+  rw [hξ]
 
 end TauCeti
