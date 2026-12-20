@@ -36,7 +36,7 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
 * `TauCeti.IsotropicSplitting.isBaseAdapted_hyperbolic`: the hyperbolic splitting of the hyperbolic
   space `H_p` over a space of rank zero, with `l` the first and `k` the second copy of `p`, is
   base-adapted.
-* `TauCeti.IsotropicSplitting.isBaseAdapted_removePlanes`: the splitting
+* `TauCeti.IsotropicSplitting.isBaseAdapted_removeHyperbolic`: the splitting
   `TauCeti.IsotropicSplitting.removeHyperbolic` of `H_q ⊕ V` over `V` that removes the planes is
   base-adapted.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.swap`: exchanging `k` and `l` keeps a splitting
@@ -49,7 +49,7 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
   recovers the original splitting
-  (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
+  (`TauCeti.IsotropicSplitting.splitOff_copy_comp_removeHyperbolic`, following
   `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`).
 
 In the statements involving `H_p`, its frame is the one of
@@ -536,7 +536,7 @@ theorem adelicFrames_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpty
 
 /-- The adelic frames of the splitting that removes `q` hyperbolic planes from `H_q ⊕ V` are the
 block sum of the inverse frame of `H_q` and `1`. -/
-theorem adelicFrames_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
+theorem adelicFrames_removeHyperbolic (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     adelicFrames ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
         (removeHyperbolic hc hε V q) =
@@ -574,9 +574,9 @@ theorem adelicFrames_splitOff (V : FramedHermitianSpace E s) (V₀ : FramedHermi
       (congrArg Prod.snd (FramedHermitianSpace.frame_sum _ _)) D _ _ _ _
 
 /-- **Framed factorization through plane removal**: composing the transported splitting from
-`IsBaseAdapted.splitOff` with the transported splitting from `isBaseAdapted_removePlanes` recovers
-`D`. -/
-theorem splitOff_copy_comp_removePlanes_copy
+`IsBaseAdapted.splitOff` with the splitting `removeHyperbolic` from `isBaseAdapted_removeHyperbolic`
+recovers `D`. -/
+theorem splitOff_copy_comp_removeHyperbolic
     {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     (D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)) :
     (D.splitOff.copy (A₀' := ((FramedHermitianSpace.hyperbolic q hc hε).sum V₀).gram) rfl
@@ -683,11 +683,11 @@ theorem isBaseAdapted_hyperbolic (p : Type*) [Fintype p] [DecidableEq p] [IsEmpt
 
 /-- **The splitting that removes the planes is base-adapted**: the splitting of `H_q ⊕ V` over `V`
 along `q`, with `l` the first and `k` the second copy of `q` in `H_q`, for integral `c` and `ε`. -/
-theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
+theorem isBaseAdapted_removeHyperbolic (q : Type*) [Fintype q] [DecidableEq q]
     (V : FramedHermitianSpace E s₀) :
     IsBaseAdapted ((FramedHermitianSpace.hyperbolic q hc hε).sum V) V
       (removeHyperbolic hc hε V q) := by
-  rw [isBaseAdapted_iff, adelicFrames_removePlanes]
+  rw [isBaseAdapted_iff, adelicFrames_removeHyperbolic]
   exact (FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic q hc hε hcO hεO).fromBlocks
     (IsOrthoIntegral.one (n := n₀))
 
@@ -695,7 +695,7 @@ theorem isBaseAdapted_removePlanes (q : Type*) [Fintype q] [DecidableEq q]
 splitting of `V` over `V₀` along `p ⊕ q`, then `D.splitOff` (transported to the Gram matrix of
 `H_q ⊕ V₀`) is a base-adapted splitting of `V` over `H_q ⊕ V₀` along `p`, for integral `c` and `ε`.
 Composing this transported splitting with the transported plane-removal splitting recovers `D`
-(`TauCeti.IsotropicSplitting.splitOff_copy_comp_removePlanes_copy`, following
+(`TauCeti.IsotropicSplitting.splitOff_copy_comp_removeHyperbolic`, following
 `TauCeti.IsotropicSplitting.splitOff_comp_removePlanes`). -/
 theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
     {D : IsotropicSplitting V.gram V₀.gram (p ⊕ q)} (hD : IsBaseAdapted V V₀ D) :
