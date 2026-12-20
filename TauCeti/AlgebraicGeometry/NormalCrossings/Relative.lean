@@ -428,45 +428,31 @@ private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X 
     (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
     (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
     (sigmaSNCData X C).IsRelativeTransverse f := by
-  classical
-  intro J hJ; dsimp only [sigmaSNCData] at J; obtain ⟨p₀, hp₀⟩ := hJ
-  -- Strata meeting different summands are empty because the summands are disjoint.
-  by_cases hmix : ∃ p ∈ J, p.1 ≠ p₀.1
-  · have htop : (sigmaSNCData X C).stratum J = ⊤ :=
-      ext_of_comap_openCover (sigmaOpenCover X) fun i ↦ by
-        rw [comap_top]; by_cases hi : p₀.1 = i
-        · exact comap_stratum_sigmaSNCData_of_ne X C (let ⟨p, hp, hpi⟩ := hmix; ⟨p, hp, hi ▸ hpi⟩)
-        · exact comap_stratum_sigmaSNCData_of_ne X C ⟨p₀, hp₀, hi⟩
-    have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
+  intro J hJ
+  rcases stratum_sigmaSNCData_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
+  · have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
     refine (isSmoothOfRelativeCodimension_iff _ _ _).mpr ⟨?_, fun y ↦ IsEmpty.elim this y⟩
     have : SmoothOfRelativeDimension 0 (((sigmaSNCData X C).stratum J).subschemeι ≫ f) :=
       IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ IsEmpty.elim this y
     infer_instance
-  -- A stratum in one summand identifies with its pullback along the coproduct injection.
-  · push Not at hmix
-    let J' := J.preimage (@Sigma.mk _ (fun j ↦ (C j).ι) p₀.1) sigma_mk_injective.injOn
-    have hcard : J'.card = J.card := by
-      rw [Finset.card_preimage, Finset.filter_true_of_mem]; simpa [Set.range_sigmaMk] using hmix
-    have hcomap := comap_stratum_sigmaSNCData_of_all_eq X C p₀.1 hmix
-    let I := (sigmaSNCData X C).stratum J; let I' := (C p₀.1).stratum J'
-    let g := subschemeMap I' I (Sigma.ι X p₀.1) (le_map_iff_comap_le.mpr hcomap.le)
-    have : IsIso g := I.isIso_subschemeMap_of_comap_eq _ hcomap
-      (support_stratum_sigmaSNCData_subset_range X C hp₀)
-    have hcomp : g ≫ I.subschemeι ≫ f = I'.subschemeι ≫ Sigma.ι X p₀.1 ≫ f := by
+  · let I := (sigmaSNCData X C).stratum J
+    let I' := (C i).stratum J'
+    let g := subschemeMap I' I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le)
+    have hcomp : g ≫ I.subschemeι ≫ f = I'.subschemeι ≫ Sigma.ι X i ≫ f := by
       rw [← Category.assoc, subschemeMap_subschemeι, Category.assoc]
     obtain ⟨_, hdim'⟩ := (isSmoothOfRelativeCodimension_iff _ _ _).mp
-      (hC p₀.1 J' ⟨p₀.2, Finset.mem_preimage.mpr hp₀⟩)
+      (hC i J' hJ')
     have : Smooth (I.subschemeι ≫ f) := by
-      rw [show I.subschemeι ≫ f = inv g ≫ I'.subschemeι ≫ Sigma.ι X p₀.1 ≫ f by
+      rw [show I.subschemeι ≫ f = inv g ≫ I'.subschemeι ≫ Sigma.ι X i ≫ f by
         rw [← hcomp, IsIso.inv_hom_id_assoc]]; infer_instance
     refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ hn hm ↦ ?_
     let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
     obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
     -- Compare the two local relative dimensions after pulling back to that summand.
-    have h₁ : I'.subschemeι y' ∈ Sigma.ι X p₀.1 ⁻¹ᵁ U₁ := by
+    have h₁ : I'.subschemeι y' ∈ Sigma.ι X i ⁻¹ᵁ U₁ := by
       rw [Scheme.Hom.mem_preimage, ← subschemeMap_apply_subschemeι
         (le_map_iff_comap_le.mpr hcomap.le), hy]; exact hy₁
-    have := Scheme.Hom.relativeDimension_eq_of_etale (Sigma.ι X p₀.1) f hn hn' hyU' h₁
+    have := Scheme.Hom.relativeDimension_eq_of_etale (Sigma.ι X i) f hn hn' hyU' h₁
     rw [← hcomp] at hm'
     have := Scheme.Hom.relativeDimension_eq_of_etale g (I.subschemeι ≫ f) hm hm'
       (I'.subschemeι.mem_preimage.mpr hyU') (by rwa [hy])
@@ -478,13 +464,11 @@ theorem isRelativeStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι �
     {f : (∐ X) ⟶ S} {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsRelativeStrictNormalCrossings (Sigma.ι X i ≫ f)) :
     D.IsRelativeStrictNormalCrossings f := by
-  let e := equivShrink.{u} ι; let X' : Shrink.{u} ι → Scheme.{u} := X ∘ e.symm
-  let iso : ∐ X' ≅ ∐ X := Sigma.reindex e.symm X
-  have := Finite.of_equiv ι e; have : Fintype (Shrink.{u} ι) := Fintype.ofFinite _
+  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_reindex X
+  let X' := X ∘ e
   have hD' : ∀ j, ((D.comap iso.hom).comap (Sigma.ι X' j)).IsRelativeStrictNormalCrossings
       (Sigma.ι X' j ≫ iso.hom ≫ f) := fun j ↦ by
-    have hι : Sigma.ι X' j ≫ iso.hom = Sigma.ι X (e.symm j) := Sigma.ι_reindex_hom _ _ _
-    rw [← comap_comp, hι, ← Category.assoc, hι]; exact hD (e.symm j)
+    rw [← comap_comp, hι j, ← Category.assoc, hι j]; exact hD (e j)
   have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
   have hsm' : Smooth (iso.hom ≫ f) :=
     IsZariskiLocalAtSource.of_openCover (sigmaOpenCover X') fun j ↦ (hD' j).smooth
@@ -574,22 +558,6 @@ theorem IsRelativeNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.IdealSheaf
 
 section Cover
 
-private theorem isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ
-    {ι : Type*} [Finite ι] {U : ι → Scheme.{u}} {f : X ⟶ S}
-    (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)] (hcov : ⋃ i, Set.range (u i) = Set.univ)
-    {D : X.IdealSheafData} (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
-    D.IsRelativeNormalCrossings f := by
-  simp only [isRelativeNormalCrossings_iff] at hD
-  choose V g hgE hgS hgSNC using hD
-  let q : (∐ V) ⟶ X := Sigma.desc fun i ↦ g i ≫ u i
-  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
-  have hqS : Surjective q := Surjective.sigmaDesc_of_union_range_eq_univ <| by
-    simpa only [fun i ↦ range_eq_range_of_surjective _ _ (g i) rfl] using hcov
-  refine ⟨∐ V, q, IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance, hqS,
-    isRelativeStrictNormalCrossings_sigma V fun i ↦ ?_⟩
-  rw [← comap_comp, Sigma.ι_comp_desc, comap_comp, ← Category.assoc, Sigma.ι_comp_desc,
-    Category.assoc]; exact hgSNC i
-
 /-- A finite family of étale morphisms whose images cover the support detects relative normal
 crossings divisors. -/
 theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι]
@@ -597,18 +565,18 @@ theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite
     {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i))
     (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
     D.IsRelativeNormalCrossings f := by
-  let W : X.Opens := D.support.compl
-  let g : ∀ i : Option ι, i.elim W.toScheme U ⟶ X | none => W.ι | some i => u i
-  have : ∀ i, Etale (g i) := fun
-    | none => (inferInstance : Etale W.ι) | some i => ‹∀ i, Etale (u i)› i
-  refine isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
-  · exact Set.iUnion_option_eq_univ_of_compl (s := (D.support : Set X))
-      (fun i ↦ Set.range (g i)) W.range_ι hcov
-  · rintro (_ | i)
-    · -- At none the family g reduces to the inclusion of W.
-      change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
-      rw [(D.comap_eq_top_iff W.ι).mpr W.ι_preimage_self]; exact isRelativeNormalCrossings_top _
-    · exact hD i
+  refine exists_surjective_etale_of_finite_family D
+    (fun v ↦ (D.comap v).IsRelativeStrictNormalCrossings (v ≫ f)) ?_ ?_ u hcov ?_
+  · rw [(D.comap_eq_top_iff _).mpr (Scheme.Opens.ι_preimage_self D.support.compl)]
+    exact isRelativeStrictNormalCrossings_top _
+  · intro V g hg
+    apply isRelativeStrictNormalCrossings_sigma V
+    intro i
+    rw [← comap_comp, Sigma.ι_comp_desc, ← Category.assoc, Sigma.ι_comp_desc]
+    exact hg i
+  · intro i
+    obtain ⟨V, g, hg, hs, h⟩ := hD i
+    exact ⟨V, g, hg, hs, by rw [comap_comp, Category.assoc]; exact h⟩
 
 /-- A divisor on a smooth `S`-scheme is relative normal crossings iff its inverse image along each
 member of a finite étale family covering its support is relative normal crossings. -/
@@ -641,12 +609,9 @@ theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} 
     (hD : ∀ x : D.support, ∃ (U : Scheme.{u}) (u : U ⟶ X),
       Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
     D.IsRelativeNormalCrossings f := by
-  choose U u huE hxu huNC using hD
-  obtain ⟨s, hs⟩ := hcomp.elim_nhds_subcover' (fun y hy ↦ Set.range (u ⟨y, hy⟩))
-    (fun y hy ↦ (u ⟨y, hy⟩).isOpenMap.isOpen_range.mem_nhds (hxu ⟨y, hy⟩))
-  exact isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val)
-    (by simpa only [Set.iUnion_subtype] using hs)
-    fun i ↦ huNC i.val
+  obtain ⟨ι, _, U, g, _, hcov, hg⟩ := exists_finite_etale_family_of_isCompact D
+    (fun v ↦ (D.comap v).IsRelativeNormalCrossings (v ≫ f)) hcomp hD
+  exact isRelativeNormalCrossings_of_finite_family_of_etale g hcov hg
 
 end Cover
 

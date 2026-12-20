@@ -675,11 +675,16 @@ theorem support_stratum_sigmaSNCData_subset_range {ι : Type u} [Fintype ι]
   exact Set.Subset.trans ((sigmaSNCData X C).support_stratum_le_support_comp hp)
     (support_map_subset_range_of_isClosedImmersion_comp ((C p.1).comp p.2) (Sigma.ι X p.1))
 
-private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
-    (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
-    (sigmaSNCData X C).IsTransverse := by
+/-- A nonempty family of components on a coproduct either has empty intersection or
+defines a stratum of the same codimension in one summand. -/
+theorem stratum_sigmaSNCData_eq_top_or_isIso {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) (J : Finset (sigmaSNCData X C).ι) (hJ : J.Nonempty) :
+    (sigmaSNCData X C).stratum J = ⊤ ∨
+      ∃ (i : ι) (J' : Finset (C i).ι), J'.Nonempty ∧ J'.card = J.card ∧
+        ∃ h : ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) = (C i).stratum J',
+          IsIso (subschemeMap ((C i).stratum J') ((sigmaSNCData X C).stratum J)
+            (Sigma.ι X i) (le_map_iff_comap_le.mpr h.le)) := by
   classical
-  refine (SNCData.isTransverse_iff _).mpr fun J hJ ↦ ?_
   -- Unfold `(sigmaSNCData X C).ι` to its definitional sigma type `Σ i, (C i).ι`.
   dsimp only [sigmaSNCData] at J
   obtain ⟨p₀, hp₀⟩ := hJ
@@ -691,8 +696,7 @@ private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
         · exact comap_stratum_sigmaSNCData_of_ne X C
             (let ⟨p, hp, hpi⟩ := hmix; ⟨p, hp, hi ▸ hpi⟩)
         · exact comap_stratum_sigmaSNCData_of_ne X C ⟨p₀, hp₀, hi⟩
-    have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
-    exact ⟨⟨fun y ↦ IsEmpty.elim this y⟩, fun y ↦ IsEmpty.elim this y⟩
+    exact Or.inl htop
   · push Not at hmix
     let mk := @Sigma.mk _ (fun j ↦ (C j).ι) p₀.1
     let J' := J.preimage mk sigma_mk_injective.injOn
@@ -707,21 +711,42 @@ private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
     let g := subschemeMap I' I (Sigma.ι X p₀.1) (le_map_iff_comap_le.mpr hcomap.le)
     have : IsIso g := I.isIso_subschemeMap_of_comap_eq _ hcomap
       (support_stratum_sigmaSNCData_subset_range X C hp₀)
-    obtain ⟨_, hdim⟩ := (SNCData.isTransverse_iff _).mp (hC p₀.1) J' hJ'
+    exact Or.inr ⟨p₀.1, J', hJ', hcard, hcomap, inferInstanceAs (IsIso g)⟩
+
+/-- Reindex a finite coproduct in the universe of its schemes, preserving the injections. -/
+theorem exists_fintype_sigma_reindex {ι : Type*} [Finite ι] (X : ι → Scheme.{u}) :
+    ∃ (κ : Type u) (_ : Fintype κ) (e : κ ≃ ι) (iso : ∐ (X ∘ e) ≅ ∐ X),
+      ∀ j, Sigma.ι (X ∘ e) j ≫ iso.hom = Sigma.ι X (e j) := by
+  let e := equivShrink.{u} ι
+  have : Finite (Shrink.{u} ι) := Finite.of_equiv ι e
+  exact ⟨_, Fintype.ofFinite _, e.symm, Sigma.reindex e.symm X, Sigma.ι_reindex_hom _ _⟩
+
+private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) (hC : ∀ i, (C i).IsTransverse) :
+    (sigmaSNCData X C).IsTransverse := by
+  classical
+  refine (SNCData.isTransverse_iff _).mpr fun J hJ ↦ ?_
+  rcases stratum_sigmaSNCData_eq_top_or_isIso X C J hJ with htop | ⟨i, J', hJ', hcard, hcomap, hg⟩
+  · have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
+    exact ⟨⟨fun y ↦ IsEmpty.elim this y⟩, fun y ↦ IsEmpty.elim this y⟩
+  · let I := (sigmaSNCData X C).stratum J
+    let I' := (C i).stratum J'
+    let g := subschemeMap I' I (Sigma.ι X i) (le_map_iff_comap_le.mpr hcomap.le)
+    obtain ⟨_, hdim⟩ := (SNCData.isTransverse_iff _).mp (hC i) J' hJ'
     refine ⟨TauCeti.AlgebraicGeometry.IsRegular.of_isOpenImmersion (inv g), fun y ↦ ?_⟩
     let y' := (inv g) y
     have hy : g y' = y := by
       rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]
       simp
-    have hxy : I.subschemeι (g y') = Sigma.ι X p₀.1 (I'.subschemeι y') :=
+    have hxy : I.subschemeι (g y') = Sigma.ι X i (I'.subschemeι y') :=
       subschemeMap_apply_subschemeι (le_map_iff_comap_le.mpr hcomap.le) y'
     calc
       ringKrullDim ((∐ X).presheaf.stalk (I.subschemeι y))
-        = ringKrullDim ((∐ X).presheaf.stalk (Sigma.ι X p₀.1 (I'.subschemeι y'))) := by
+        = ringKrullDim ((∐ X).presheaf.stalk (Sigma.ι X i (I'.subschemeι y'))) := by
           rw [← hy, hxy]
-      _ = ringKrullDim ((X p₀.1).presheaf.stalk (I'.subschemeι y')) :=
+      _ = ringKrullDim ((X i).presheaf.stalk (I'.subschemeι y')) :=
           ringKrullDim_eq_of_ringEquiv
-            (asIso ((Sigma.ι X p₀.1).stalkMap (I'.subschemeι y'))).commRingCatIsoToRingEquiv
+            (asIso ((Sigma.ι X i).stalkMap (I'.subschemeι y'))).commRingCatIsoToRingEquiv
       _ = ringKrullDim (I'.subscheme.presheaf.stalk y') + J'.card := hdim y'
       _ = ringKrullDim (I.subscheme.presheaf.stalk y) + J.card := by
           rw [← hy, hcard, ringKrullDim_eq_of_ringEquiv
@@ -732,15 +757,12 @@ theorem isStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Schem
     {D : (∐ X).IdealSheafData}
     (hD : ∀ i, (D.comap (Sigma.ι X i)).IsStrictNormalCrossings) :
     D.IsStrictNormalCrossings := by
-  let e := equivShrink.{u} ι
-  let X' : Shrink.{u} ι → Scheme.{u} := X ∘ e.symm
-  let iso : ∐ X' ≅ ∐ X := Sigma.reindex e.symm X
+  obtain ⟨κ, _, e, iso, hι⟩ := exists_fintype_sigma_reindex X
+  let X' := X ∘ e
   let D' := D.comap iso.hom
-  have : Finite (Shrink.{u} ι) := Finite.of_equiv ι e
-  have : Fintype (Shrink.{u} ι) := Fintype.ofFinite _
   have hD' : ∀ j, (D'.comap (Sigma.ι X' j)).IsStrictNormalCrossings := fun j ↦ by
-    rw [← comap_comp, Sigma.ι_reindex_hom]
-    exact hD (e.symm j)
+    rw [← comap_comp, hι j]
+    exact hD (e j)
   simp only [isStrictNormalCrossings_iff] at hD'
   choose C hCdiv hCreg hCtrans using hD'
   have hSNC' : D'.IsStrictNormalCrossings := by
