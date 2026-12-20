@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -14,27 +15,21 @@ import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.Rat
 import Mathlib.Data.Finset.Card
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAction
 
 /-!
-# One-cocycles with finite image are coboundaries over `ℚ`
+# Restriction to a finite-index subgroup in degree one
 
-These results remove a finite defect from a cocycle by a coboundary.
-
-Let a group `G` act on a `ℚ`-vector space `M` by additive maps. A `1`-cocycle `c` defines an
-affine action of `G` on `M`, in which `g` sends `x` to `g • x + c g`. The orbit of `0` is the
-range of `c`. If this range is finite, its average is a fixed point of the affine action, and a
-fixed point is the same thing as a primitive of `c`. The group `G` itself may be infinite.
-
-The second result transports this to a lift. If `π : A → M` is a surjective equivariant additive
-map and `c` is a `1`-cocycle with values in `A` such that `π ∘ c` has finite image, then
-subtracting the coboundary of a preimage of the primitive gives a cocycle with values in `ker π`.
+Restriction detects coboundaries with rational vector space coefficients. Subtract the
+coboundary supplied by the restriction. The difference is constant on left cosets, so its
+range is finite. Averaging this orbit of zero gives a fixed point of the affine action.
 
 ## Main results
 
-* `groupCohomology.IsCocycle₁.isCoboundary₁_of_finite_range`: a `1`-cocycle with finite range
-  and values in a `ℚ`-vector space is a coboundary.
-* `groupCohomology.IsCocycle₁.exists_sub_smul_sub_mem_ker`: a lift of such a cocycle along a
-  surjective equivariant additive map becomes `ker π`-valued after subtracting a coboundary.
+* `groupCohomology.IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex` gives the kernel
+  criterion for injectivity of restriction on first cohomology.
+* `groupCohomology.IsCocycle₁.isCoboundary₁_of_finite_range` treats finite affine orbits.
 
 ## References
 
@@ -53,22 +48,18 @@ theorem IsCocycle₁.isCoboundary₁_of_finite_range {G M : Type*} [Group G] [Ad
   classical
   obtain ⟨s, hs⟩ : ∃ s : Finset M, ∀ x, x ∈ s ↔ ∃ g, c g = x :=
     ⟨hfin.toFinset, fun x => by simp⟩
-  -- `x ↦ h • x + c h` is injective, and it maps the range of `c` into itself.
-  have hinj (h : G) : Function.Injective fun x : M => h • x + c h := by
-    intro x y hxy
-    have hxy' : h • x + c h = h • y + c h := hxy
-    exact MulAction.injective h (add_right_cancel hxy')
-  have himg (h : G) : s.image (fun x : M => h • x + c h) = s := by
+  have himg (h : G) : s.image (hc.affineAction h) = s := by
     refine Finset.eq_of_subset_of_card_le ?_ ?_
     · intro y hy
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hy
       obtain ⟨g, rfl⟩ := (hs x).1 hx
-      exact (hs _).2 ⟨h * g, hc h g⟩
-    · exact (Finset.card_image_of_injective s (hinj h)).ge
+      exact (hs _).2 ⟨h * g, by rw [hc h g, hc.affineAction_apply]⟩
+    · exact (Finset.card_image_of_injective s (hc.affineAction h).injective).ge
   have hsum (h : G) : ∑ x ∈ s, x = h • ∑ x ∈ s, x + s.card • c h := by
-    calc ∑ x ∈ s, x = ∑ x ∈ s.image (fun x : M => h • x + c h), x := by rw [himg h]
-      _ = ∑ x ∈ s, (h • x + c h) := Finset.sum_image (hinj h).injOn
+    calc ∑ x ∈ s, x = ∑ x ∈ s.image (hc.affineAction h), x := by rw [himg h]
+      _ = ∑ x ∈ s, hc.affineAction h x := Finset.sum_image (hc.affineAction h).injective.injOn
       _ = h • ∑ x ∈ s, x + s.card • c h := by
+        simp only [hc.affineAction_apply]
         rw [Finset.sum_add_distrib, Finset.smul_sum, Finset.sum_const]
   have hn : (s.card : ℚ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Finset.card_pos.2 ⟨c 1, (hs _).2 ⟨1, rfl⟩⟩).ne'
@@ -81,22 +72,30 @@ theorem IsCocycle₁.isCoboundary₁_of_finite_range {G M : Type*} [Group G] [Ad
   rw [smul_neg, key, neg_sub_neg, ← smul_sub, h2, ← Nat.cast_smul_eq_nsmul ℚ,
     inv_smul_smul₀ hn]
 
-/-- **Lifting a primitive.** Let `π : A → M` be a surjective additive map that commutes with the
-action of `G`, with `M` a `ℚ`-vector space. If `c` is a `1`-cocycle with values in `A` such that
-`π ∘ c` has finite range, then some `a : A` makes `c g - (g • a - a)` lie in `ker π` for every
-`g`. -/
-theorem IsCocycle₁.exists_sub_smul_sub_mem_ker {G A M : Type*} [Group G] [AddCommGroup A]
-    [DistribMulAction G A] [AddCommGroup M] [DistribMulAction G M] [Module ℚ M] (π : A →+ M)
-    (hπ : ∀ (g : G) (a : A), π (g • a) = g • π a) (hsurj : Function.Surjective π)
-    {c : G → A} (hc : IsCocycle₁ c) (hfin : (Set.range (π ∘ c)).Finite) :
-    ∃ a : A, ∀ g, c g - (g • a - a) ∈ π.ker := by
-  have hb : IsCocycle₁ (π ∘ c) := fun g h => by
-    simp only [Function.comp_apply, hc g h, map_add, hπ]
-  obtain ⟨x, hx⟩ := hb.isCoboundary₁_of_finite_range hfin
-  obtain ⟨a, rfl⟩ := hsurj x
-  refine ⟨a, fun g => ?_⟩
-  have hg := hx g
-  rw [Function.comp_apply, ← hπ] at hg
-  rw [AddMonoidHom.mem_ker, map_sub, map_sub, hg, sub_self]
+/-- Restriction to a finite-index subgroup detects coboundaries with rational vector space
+coefficients. The subgroup need not be normal. -/
+theorem IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex {G M : Type*} [Group G]
+    [AddCommGroup M] [DistribMulAction G M] [Module ℚ M] {c : G → M} (hc : IsCocycle₁ c)
+    (H : Subgroup G) [H.FiniteIndex] (h : IsCoboundary₁ (fun g : H => c g)) :
+    IsCoboundary₁ c := by
+  obtain ⟨a, ha⟩ := h
+  let b : G → M := fun g => g • a - a
+  have hb : IsCoboundary₁ b := ⟨a, fun _ => rfl⟩
+  have hd := hc.sub hb.isCocycle₁
+  have hz (g : G) (hg : g ∈ H) : (c - b) g = 0 :=
+    sub_eq_zero.mpr (ha ⟨g, hg⟩).symm
+  have hfin : (Set.range (c - b)).Finite := by
+    refine (Set.finite_range (fun q : G ⧸ H => (c - b) q.out)).subset ?_
+    rintro _ ⟨g, rfl⟩
+    refine ⟨(g : G ⧸ H), ?_⟩
+    let r : G := (g : G ⧸ H).out
+    have hr : r⁻¹ * g ∈ H := QuotientGroup.eq.mp (Quotient.out_eq (g : G ⧸ H))
+    have he := hd r (r⁻¹ * g)
+    rw [mul_inv_cancel_left, hz _ hr, smul_zero, zero_add] at he
+    exact he.symm
+  obtain ⟨m, hm⟩ := hd.isCoboundary₁_of_finite_range hfin
+  refine ⟨m + a, fun g => ?_⟩
+  rw [smul_add, add_sub_add_comm, hm]
+  exact sub_add_cancel (c g) (b g)
 
 end groupCohomology
