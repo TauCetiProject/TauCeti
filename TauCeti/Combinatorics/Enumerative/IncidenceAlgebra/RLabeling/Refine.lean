@@ -829,14 +829,6 @@ private theorem label_mono_of_descent_subset {T : Finset ℕ}
       notMem_anchors_of_between hk (by omega) (by omega)
     exact label_le_of_descent_subset (lab := lab) hD (k := j) (by omega) hna
 
-/-- A function on `Fin m` that weakly increases at each successive step is monotone. -/
-private theorem monotone_of_le_succ {m : ℕ} {f : Fin m → ℤ}
-    (hf : ∀ i : ℕ, (hi : i + 1 < m) → f ⟨i, by omega⟩ ≤ f ⟨i + 1, hi⟩) : Monotone f := by
-  cases m with
-  | zero => intro a; exact Fin.elim0 a
-  | succ m =>
-    exact Fin.monotone_iff_le_succ.2 fun i => hf i (Nat.succ_lt_succ i.isLt)
-
 /-- Between two surrounding anchors of `k`, the corresponding segment of a maximal chain with
 shifted descent set contained in `T` agrees with the unique increasing chain of that interval. -/
 private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
@@ -858,7 +850,6 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
   have hlen : cc.length = grade ℕ (⊤ : P) := by
     simp [cc.length_eq_grade_last_sub_grade_head, hc.2, hc.1]
   have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
-  have hhi := le_hiAnchor (grade ℕ (⊤ : P)) T hk
   have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
   refine eq_rChain hlab (chainNode_lo_le_hi hC hT hCT hk) ?_ ?_ ?_
   · rw [RelSeries.head_drop]
@@ -866,23 +857,14 @@ private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
       (by omega)).symm
   · rw [RelSeries.last_drop, RelSeries.last_take]
     exact (chainNode_restrictChain_anchor hT hc (hiAnchor_mem (grade ℕ (⊤ : P)) T hk) hhin).symm
-  · refine monotone_of_le_succ fun m hm => ?_
-    simp only [RelSeries.drop_length, RelSeries.take_length] at hm
+  · rintro ⟨a, ha⟩ ⟨b, hb⟩ hab
+    simp only [RelSeries.drop_length, RelSeries.take_length] at ha hb
     have h1 := label_mono_of_descent_subset (lab := lab) hc hD hk
-      (i := loAnchor (grade ℕ (⊤ : P)) T k + m)
-      (j := loAnchor (grade ℕ (⊤ : P)) T k + m + 1) (Nat.le_add_right _ _) (Nat.le_add_right _ _)
-      (by omega)
-    simp only [chainLabels_apply, Fin.castSucc_mk, Fin.succ_mk, RelSeries.drop_apply,
-      RelSeries.take_apply] at h1 ⊢
+      (i := loAnchor (grade ℕ (⊤ : P)) T k + a)
+      (j := loAnchor (grade ℕ (⊤ : P)) T k + b)
+      (Nat.add_le_add_left (Fin.mk_le_mk.1 hab) _) (Nat.le_add_right _ _) (by omega)
+    simp only [chainLabels_apply, RelSeries.drop_apply, RelSeries.take_apply] at h1 ⊢
     simpa [Nat.add_assoc] using h1
-
-omit [BoundedOrder P] [GradeMinOrder ℕ P] in
-/-- Equal saturated chains agree at every common index. -/
-private theorem relSeries_apply_eq_of_eq {s₁ s₂ : RelSeries {(a, b) : P × P | a ⋖ b}}
-    (hs : s₁ = s₂) {m : ℕ} (h1 : m < s₁.length + 1) (h2 : m < s₂.length + 1) :
-    s₁ ⟨m, h1⟩ = s₂ ⟨m, h2⟩ := by
-  subst hs
-  rfl
 
 /-- A maximal chain whose shifted descent set lies in `T` agrees with the refinement of its
 restriction to the grades in `T`. -/
@@ -904,7 +886,7 @@ private theorem refineSeries_restrictChain (hlab : IsRLabeling P lab) {T : Finse
   have hseg := segment_eq_rChain hlab hT hc hD hk
   have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
   have hhi := le_hiAnchor (grade ℕ (⊤ : P)) T hk
-  have heq := (relSeries_apply_eq_of_eq hseg (m := (k : ℕ) - loAnchor (grade ℕ (⊤ : P)) T k)
+  have heq := (RelSeries.apply_eq_of_eq hseg (m := (k : ℕ) - loAnchor (grade ℕ (⊤ : P)) T k)
     (by simp only [RelSeries.drop_length, RelSeries.take_length]; omega) hkl).symm
   have hfun : (refineSeries hlab (isChain_restrictChain (T := T) cc) hT
       (image_grade_restrictChain hT hc)).toFun k =
@@ -991,22 +973,7 @@ private theorem card_image_descentSet_subset_eq_sum_numChainsWithDescents [Finit
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} : Set _) =
       ∑ U ∈ T.powerset, numChainsWithDescents P lab U := by
   classical
-  have : Fintype P := Fintype.ofFinite P
-  have : Finite (RelSeries {(a, b) : P × P | a ⋖ b}) :=
-    Finite.of_injective (fun s : RelSeries {(a, b) : P × P | a ⋖ b} =>
-      (s.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P)) fun s₁ s₂ h => by
-      have hlen : s₁.length = s₂.length := by
-        simpa using congrArg RelSeries.length h
-      refine RelSeries.ext hlen (funext fun k => ?_)
-      have hk : ∀ {t₁ t₂ : LTSeries P}, t₁ = t₂ →
-          ∀ (h1 : (k : ℕ) < t₁.length + 1) (h2 : (k : ℕ) < t₂.length + 1),
-          t₁ ⟨k, h1⟩ = t₂ ⟨k, h2⟩ := by
-        rintro _ _ rfl _ _; rfl
-      have h1 : (s₁.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P) k =
-          (s₂.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries P)
-            (k.cast (congrArg (· + 1) hlen) : Fin (s₂.length + 1)) :=
-        hk h (by simpa using k.isLt) (by simpa [← hlen] using k.isLt)
-      simpa using h1
+  have := RelSeries.finite_covBy (α := P)
   have : Fintype (RelSeries {(a, b) : P × P | a ⋖ b}) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [card_eq_sum_card_fiberwise
