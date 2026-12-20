@@ -260,7 +260,7 @@ theorem eLpNorm_sum_haarShiftGeneration_le
 omit [CompleteSpace X] in
 /-- A generation of a random dyadic grid lies on the grid whose top cells are the cells of any
 coarser generation of the same grid. -/
-private theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
+theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
     {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (T : ℤ) (ℓ : ℕ) (x : ℝ) :
     randomHaarShiftGeneration k f r (T - ℓ) ω x =
       haarShiftGeneration k (fun y ↦ f ((2 : ℝ) ^ T * r / 2 ^ ℓ * y))
