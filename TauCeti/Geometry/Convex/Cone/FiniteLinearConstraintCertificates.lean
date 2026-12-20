@@ -86,15 +86,6 @@ theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ 
     (hx : Feasible A b E f x) : c ⬝ᵥ x ≤ u :=
   UpperWitness.dotProduct_le ((checkUpper_iff A b E f c u lam mu).mp h) hx
 
-/-- Coordinatewise embedding of an integer vector into a rational vector. -/
-@[expose]
-def integerCast (z : ι → ℤ) : ι → ℚ := fun j => (z j : ℚ)
-
-omit [Fintype ι] in
-/-- The coordinates of `integerCast z` are the casts of the coordinates of `z`. -/
-@[simp]
-theorem integerCast_apply (z : ι → ℤ) (j : ι) : integerCast z j = (z j : ℚ) := rfl
-
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
 def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ)
@@ -111,25 +102,32 @@ theorem completeBounds_iff [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → �
         UpperWitness A b E f (-(Pi.single j 1)) (-(L j : ℚ)) (lamL j) (muL j) :=
   Iff.rfl
 
+/-- `CompleteBounds` is an exact finite check, so it is decidable. Instance search cannot unfold
+the definition on its own, so this instance routes the decision through `completeBounds_iff`. -/
+instance decidableCompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+    (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ)
+    (muU muL : ι → σ → ℚ) : Decidable (CompleteBounds A b E f L U lamU lamL muU muL) :=
+  decidable_of_iff _ (completeBounds_iff A b E f L U lamU lamL muU muL).symm
+
 /-- Complete witnesses put every integer solution in the canonical product interval. -/
 theorem mem_Icc_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
-    (z : ι → ℤ) (hz : Feasible A b E f (integerCast z)) :
+    (z : ι → ℤ) (hz : Feasible A b E f (Int.cast ∘ z : ι → ℚ)) :
     z ∈ Finset.Icc L U := by
   rw [Finset.mem_Icc]
   constructor
   · intro j
     have hL := UpperWitness.dotProduct_le (hb j).2 hz
     have hL' : -(z j : ℚ) ≤ -(L j : ℚ) := by
-      simpa only [neg_dotProduct, single_one_dotProduct, integerCast_apply] using hL
+      simpa only [neg_dotProduct, single_one_dotProduct, Function.comp_apply] using hL
     exact_mod_cast (neg_le_neg_iff.mp hL')
   · intro j
     have hU := UpperWitness.dotProduct_le (hb j).1 hz
     have hU' : (z j : ℚ) ≤ U j := by
-      simpa only [single_one_dotProduct, integerCast_apply] using hU
+      simpa only [single_one_dotProduct, Function.comp_apply] using hU
     exact_mod_cast hU'
 
 /-- The canonical integer product interval filtered by rational feasibility
@@ -138,7 +136,7 @@ def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
     Finset (ι → ℤ) :=
-  (Finset.Icc L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
+  (Finset.Icc L U).filter (fun z => Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z)
 
 /-- Unconditional membership in the checked candidate set. -/
 @[simp]
@@ -146,17 +144,17 @@ theorem mem_checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ �
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q]
     (z : ι → ℤ) :
     z ∈ checkedCandidates A b E f L U Q ↔
-      z ∈ Finset.Icc L U ∧ Feasible A b E f (integerCast z) ∧ Q z := by
+      z ∈ Finset.Icc L U ∧ Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z := by
   simp only [checkedCandidates, Finset.mem_filter]
 
 /-- Complete bounds make the finite filter exhaustive for all integer solutions satisfying `Q`. -/
-theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+theorem mem_checkedCandidates_iff_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (z : ι → ℤ) :
-    z ∈ checkedCandidates A b E f L U Q ↔ Feasible A b E f (integerCast z) ∧ Q z := by
+    z ∈ checkedCandidates A b E f L U Q ↔ Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z := by
   rw [mem_checkedCandidates]
   constructor
   · exact fun hz => hz.2
@@ -169,11 +167,11 @@ theorem key_mem_checkedCandidates {X : Type*} (Adm : X → Prop)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
-    (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
+    (houter : ∀ F, Adm F → Feasible A b E f (Int.cast ∘ key F : ι → ℚ))
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F)) :
     ∀ F, Adm F → key F ∈ checkedCandidates A b E f L U Q := by
   intro F hF
-  rw [mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb]
+  rw [mem_checkedCandidates_iff_of_completeBounds A b E f L U lamU lamL muU muL hb]
   exact ⟨houter F hF, hQ F hF⟩
 
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
@@ -183,7 +181,7 @@ theorem exists_smul_eq_key_of_cover {X : Type*} (Adm : X → Prop)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
     [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
-    (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
+    (houter : ∀ F, Adm F → Feasible A b E f (Int.cast ∘ key F : ι → ℚ))
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
     (G : Subgroup (Equiv.Perm ι)) (R : Finset (ι → ℤ))
     (hcover : ∀ z ∈ checkedCandidates A b E f L U Q, ∃ r ∈ R, ∃ g : G,
@@ -202,8 +200,8 @@ theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (hB : ∀ g : G, ∀ z ∈ Finset.Icc L U,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ Finset.Icc L U)
     (hPQ : ∀ g : G, ∀ z ∈ Finset.Icc L U,
-      (Feasible A b E f (integerCast z) ∧ Q z) ↔
-        (Feasible A b E f (integerCast ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) ∧
+      (Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z) ↔
+        (Feasible A b E f (Int.cast ∘ ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z) : ι → ℚ) ∧
           Q ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z))) :
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
@@ -219,15 +217,15 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (G : Subgroup (Equiv.Perm ι))
     (hPQ : ∀ g : G, ∀ z ∈ Finset.Icc L U,
-      Feasible A b E f (integerCast z) ∧ Q z →
-        Feasible A b E f (integerCast ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) ∧
+      Feasible A b E f (Int.cast ∘ z : ι → ℚ) ∧ Q z →
+        Feasible A b E f (Int.cast ∘ ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z) : ι → ℚ) ∧
           Q ((DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z)) :
     ∀ g : G, ∀ z ∈ checkedCandidates A b E f L U Q,
       (DomMulAct.mk ((g : Equiv.Perm ι)⁻¹)) • z ∈ checkedCandidates A b E f L U Q := by
   intro g z hz
   have hz' := (mem_checkedCandidates A b E f L U Q z).mp hz
   have hpq := hPQ g z hz'.1 hz'.2
-  exact (mem_checkedCandidates_iff A b E f L U lamU lamL muU muL hb _ _).mpr hpq
+  exact (mem_checkedCandidates_iff_of_completeBounds A b E f L U lamU lamL muU muL hb _ _).mpr hpq
 
 omit [Fintype ρ] in
 /-- If `z r F` has nonnegative real part and lies within the stated affine error bound of the
