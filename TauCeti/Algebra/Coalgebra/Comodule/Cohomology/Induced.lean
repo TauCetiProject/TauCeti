@@ -54,6 +54,20 @@ noncomputable def rightDerivedInducedFixedIso
     (ComoduleCat.fixedFunctor R C)
     (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm n
 
+/-- The derived comparison is the precomposition isomorphism for invariants and induction. -/
+theorem rightDerivedInducedFixedIso_def
+    [(ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom).PreservesEpimorphisms]
+    (n : ℕ) :
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, v, max w y} R C
+    let := ComoduleCat.instEnoughInjectivesOfFlat.{u, w, max v y} R D
+    let := CoalgHom.preservesInjectiveObjects_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
+    let := CoalgHom.preservesHomology_inducedFunctor.{u, v, w, max u w y} f.toCoalgHom
+    f.rightDerivedInducedFixedIso.{u, v, w, y} n =
+      Functor.rightDerivedPrecompIso (ComoduleCat.fixedFunctor R D)
+        (ComoduleCat.inducedFunctor.{u, v, w, max u v w y} f.toCoalgHom)
+        (ComoduleCat.fixedFunctor R C)
+        (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm n := (rfl)
+
 /-- **Shapiro's lemma for rational cohomology.** Let `f : C → D` be a morphism of flat bialgebras
 such that induction along `f` is exact. Then the cohomology of `C` with coefficients in `Ind_f V`
 is the cohomology of `D` with coefficients in `V`. -/
