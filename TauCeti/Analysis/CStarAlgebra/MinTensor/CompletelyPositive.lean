@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
@@ -26,6 +27,15 @@ completely positive map `ι ∘ φ : A → B(H)` as `V† π(·) V` with `π : A
 (`TauCeti.spatialTensorLinearMap_map_eq_adjoint_comp`), and `‖(π ⊗ ρ) x‖ ≤ ‖x‖_min` since the
 minimal norm dominates every spatial norm.
 
+**Complete positivity.** The extensions are again completely positive
+(`TauCeti.MinTensorProduct.isNPositive_rTensorCP`, `TauCeti.MinTensorProduct.isNPositive_lTensorCP`,
+`TauCeti.MinTensorProduct.isNPositive_mapCP`). With the same `ι`, `ρ`, `π` and `V`, the faithful
+spatial realization `ι ⊗ ρ` of `A' ⊗min B` carries `(φ ⊗ id) u` to `(V ⊗ 1)† (π ⊗ ρ)(u) (V ⊗ 1)`
+for every `u` in `A ⊗min B`. This is a star homomorphism followed by a compression, so it is
+completely positive, and an injective star homomorphism between C*-algebras reflects the order on
+matrices over them. The flip `A ⊗min B ≃ B ⊗min A` turns `id ⊗ ψ` into `ψ ⊗ id`
+(`TauCeti.MinTensorProduct.lTensorCP_apply_eq_commHom`), and `φ ⊗ ψ = (φ ⊗ id) ∘ (id ⊗ ψ)`.
+
 ## Main declarations
 
 * `TauCeti.minTensorNorm_rTensor_le`, `TauCeti.minTensorNorm_lTensor_le`,
@@ -40,6 +50,12 @@ minimal norm dominates every spatial norm.
   positive contractions is preserved by tensoring with a fixed C*-algebra.
 * `TauCeti.MinTensorProduct.rTensorCP_toCompletelyPositiveLinearMap_apply`: on star homomorphisms,
   `rTensorCP` is the tensor product map `TauCeti.MinTensorProduct.map`.
+* `TauCeti.MinTensorProduct.isNPositive_rTensorCP`,
+  `TauCeti.MinTensorProduct.isNPositive_lTensorCP`,
+  `TauCeti.MinTensorProduct.isNPositive_mapCP`: the extensions are completely positive, bundled as
+  `TauCeti.MinTensorProduct.rTensorCompletelyPositive`,
+  `TauCeti.MinTensorProduct.lTensorCompletelyPositive` and
+  `TauCeti.MinTensorProduct.mapCompletelyPositive`.
 
 ## References
 
@@ -370,6 +386,129 @@ theorem mapCP_toCompletelyPositiveLinearMap_apply (φ : A →⋆ₙₐ[ℂ] A') 
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 end Map
+
+/-! ### Complete positivity -/
+
+section RTensorPositive
+
+variable [PartialOrder A] [StarOrderedRing A] [PartialOrder A'] [StarOrderedRing A']
+  [PartialOrder (MinTensorProduct A B)] [StarOrderedRing (MinTensorProduct A B)]
+  [PartialOrder (MinTensorProduct A' B)] [StarOrderedRing (MinTensorProduct A' B)]
+
+/-- **`φ ⊗ id` is completely positive** on the minimal tensor product. -/
+theorem isNPositive_rTensorCP (φ : A →CP A') (n : ℕ) :
+    IsNPositive n (rTensorCP B φ : MinTensorProduct A B →ₗ[ℂ] MinTensorProduct A' B) := by
+  obtain ⟨H, _, _, _, ι, hι, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation A'
+  obtain ⟨F, _, _, _, ρ, hρ, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation B
+  obtain ⟨K, _, _, _, π, V, -, hφ, -, -⟩ :=
+    ((CompletelyPositiveMap.ofClass ι).comp φ).stinespring_nonUnital
+  let W : Completion (H ⊗[ℂ] F) →L[ℂ] Completion (K ⊗[ℂ] F) := mapLCompletion V (.id ℂ F)
+  have key (u : MinTensorProduct A B) :
+      spatialTensorHom ι ρ (rTensorCP B φ u) = W.conjAdjoint (spatialTensorHom π ρ u) := by
+    refine induction_on u (isClosed_eq ((map_continuous _).comp (map_continuous _))
+      ((map_continuous _).comp (map_continuous _))) fun x ↦ ?_
+    have hmap : TensorProduct.map (ι : A' →ₗ[ℂ] H →L[ℂ] H) (ρ : B →ₗ[ℂ] F →L[ℂ] F)
+        (φ.toLinearMap.rTensor B x) = TensorProduct.map
+          ((CompletelyPositiveMap.ofClass ι).comp φ).toLinearMap (ρ : B →ₗ[ℂ] F →L[ℂ] F) x := by
+      simp [LinearMap.rTensor, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
+    rw [rTensorCP_of, spatialTensorHom_of, spatialTensorHom_of,
+      NonUnitalStarAlgHom.spatialTensorHom_apply, hmap,
+      spatialTensorLinearMap_map_eq_adjoint_comp hφ ρ x, ContinuousLinearMap.conjAdjoint_apply]
+  refine IsNPositive.of_comp (C := Completion (H ⊗[ℂ] F) →L[ℂ] Completion (H ⊗[ℂ] F))
+    (spatialTensorHom_injective hι hρ) ?_
+  convert (W.conjAdjoint.comp (CompletelyPositiveMap.ofClass (spatialTensorHom π ρ))).isNPositive n
+  exact LinearMap.ext fun u ↦ by simp [key]
+
+variable (B) in
+/-- `φ ⊗ id` on the minimal tensor product as a completely positive map
+(`TauCeti.MinTensorProduct.isNPositive_rTensorCP`). -/
+def rTensorCompletelyPositive (φ : A →CP A') : MinTensorProduct A B →CP MinTensorProduct A' B :=
+  .ofIsNPositive (rTensorCP B φ) (isNPositive_rTensorCP φ)
+
+@[simp]
+theorem coe_rTensorCompletelyPositive (φ : A →CP A') :
+    ⇑(rTensorCompletelyPositive B φ) = rTensorCP B φ :=
+  CompletelyPositiveMap.coe_ofIsNPositive _ _
+
+end RTensorPositive
+
+section LTensorPositive
+
+variable [PartialOrder B] [StarOrderedRing B] [PartialOrder B'] [StarOrderedRing B']
+
+/-- `id ⊗ ψ` is `ψ ⊗ id` conjugated by the flips `A ⊗min B ≃ B ⊗min A` and
+`B' ⊗min A ≃ A ⊗min B'`. -/
+theorem lTensorCP_apply_eq_commHom (ψ : B →CP B') (u : MinTensorProduct A B) :
+    lTensorCP A ψ u = commHom minCStarTensorNorm_comm
+      (rTensorCP A ψ (commHom minCStarTensorNorm_comm u)) := by
+  have h : lTensorCP A ψ =
+      (commHom (minCStarTensorNorm_comm (A := B') (B := A))).toContinuousLinearMap ∘L
+        rTensorCP A ψ ∘L
+          (commHom (minCStarTensorNorm_comm (A := A) (B := B))).toContinuousLinearMap :=
+    continuousLinearMap_ext fun a b ↦ by simp
+  simpa using DFunLike.congr_fun h u
+
+variable [PartialOrder (MinTensorProduct A B)] [StarOrderedRing (MinTensorProduct A B)]
+  [PartialOrder (MinTensorProduct A B')] [StarOrderedRing (MinTensorProduct A B')]
+
+/-- **`id ⊗ ψ` is completely positive** on the minimal tensor product. -/
+theorem isNPositive_lTensorCP (ψ : B →CP B') (n : ℕ) :
+    IsNPositive n (lTensorCP A ψ : MinTensorProduct A B →ₗ[ℂ] MinTensorProduct A B') := by
+  let := CStarAlgebra.spectralOrder (MinTensorProduct B A)
+  let := CStarAlgebra.spectralOrderedRing (MinTensorProduct B A)
+  let := CStarAlgebra.spectralOrder (MinTensorProduct B' A)
+  let := CStarAlgebra.spectralOrderedRing (MinTensorProduct B' A)
+  have h : (lTensorCP A ψ : MinTensorProduct A B →ₗ[ℂ] MinTensorProduct A B') =
+      ((commHom (minCStarTensorNorm_comm (A := B') (B := A)) :
+          MinTensorProduct B' A →ₗ[ℂ] MinTensorProduct A B') ∘ₗ
+        (rTensorCP A ψ : MinTensorProduct B A →ₗ[ℂ] MinTensorProduct B' A)) ∘ₗ
+        (commHom (minCStarTensorNorm_comm (A := A) (B := B)) :
+          MinTensorProduct A B →ₗ[ℂ] MinTensorProduct B A) :=
+    LinearMap.ext fun u ↦ lTensorCP_apply_eq_commHom ψ u
+  rw [h]
+  exact ((CompletelyPositiveMap.ofClass (commHom _)).isNPositive n |>.comp
+    (isNPositive_rTensorCP ψ n)).comp ((CompletelyPositiveMap.ofClass (commHom _)).isNPositive n)
+
+variable (A) in
+/-- `id ⊗ ψ` on the minimal tensor product as a completely positive map
+(`TauCeti.MinTensorProduct.isNPositive_lTensorCP`). -/
+def lTensorCompletelyPositive (ψ : B →CP B') : MinTensorProduct A B →CP MinTensorProduct A B' :=
+  .ofIsNPositive (lTensorCP A ψ) (isNPositive_lTensorCP ψ)
+
+@[simp]
+theorem coe_lTensorCompletelyPositive (ψ : B →CP B') :
+    ⇑(lTensorCompletelyPositive A ψ) = lTensorCP A ψ :=
+  CompletelyPositiveMap.coe_ofIsNPositive _ _
+
+end LTensorPositive
+
+section MapPositive
+
+variable [PartialOrder A] [StarOrderedRing A] [PartialOrder A'] [StarOrderedRing A']
+  [PartialOrder B] [StarOrderedRing B] [PartialOrder B'] [StarOrderedRing B']
+  [PartialOrder (MinTensorProduct A B)] [StarOrderedRing (MinTensorProduct A B)]
+  [PartialOrder (MinTensorProduct A' B')] [StarOrderedRing (MinTensorProduct A' B')]
+
+/-- **`φ ⊗ ψ` is completely positive** on the minimal tensor product. -/
+theorem isNPositive_mapCP (φ : A →CP A') (ψ : B →CP B') (n : ℕ) :
+    IsNPositive n (mapCP φ ψ : MinTensorProduct A B →ₗ[ℂ] MinTensorProduct A' B') := by
+  let := CStarAlgebra.spectralOrder (MinTensorProduct A B')
+  let := CStarAlgebra.spectralOrderedRing (MinTensorProduct A B')
+  rw [mapCP_eq_rTensorCP_comp_lTensorCP]
+  exact (isNPositive_rTensorCP φ n).comp (isNPositive_lTensorCP ψ n)
+
+/-- `φ ⊗ ψ` on the minimal tensor product as a completely positive map
+(`TauCeti.MinTensorProduct.isNPositive_mapCP`). -/
+def mapCompletelyPositive (φ : A →CP A') (ψ : B →CP B') :
+    MinTensorProduct A B →CP MinTensorProduct A' B' :=
+  .ofIsNPositive (mapCP φ ψ) (isNPositive_mapCP φ ψ)
+
+@[simp]
+theorem coe_mapCompletelyPositive (φ : A →CP A') (ψ : B →CP B') :
+    ⇑(mapCompletelyPositive φ ψ) = mapCP φ ψ :=
+  CompletelyPositiveMap.coe_ofIsNPositive _ _
+
+end MapPositive
 
 end MinTensorProduct
 
