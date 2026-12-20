@@ -56,10 +56,6 @@ scoped instances of `IsMulCommutative` put on the abelian Galois group `G`.
   the hypothesis on units, that group needs exactly `[K : ℚ]` topological generators.
 * `TauCeti.ClassFieldTheory.nonempty_continuousMulEquiv_ker_restrictNormalHom_rayTowerField`: it is
   topologically isomorphic to `ℤ_p ^ [K : ℚ]`.
-* `TauCeti.ClassFieldTheory.finite_torsion_rayTowerField`,
-  `TauCeti.ClassFieldTheory.finite_torsion_rayTowerField_of_isTotallyComplex` and
-  `TauCeti.ClassFieldTheory.discreteTopology_torsion_rayTowerField`: if `𝓞 K` has finitely many
-  units, in particular for `K` imaginary quadratic, `Δ` is finite and discrete.
 * `TauCeti.ClassFieldTheory.nonempty_continuousMulEquiv_quotient_torsion_rayTowerField`: if `𝓞 K`
   has finitely many units, `Gal(K(p^∞ 𝔣)/K) ⧸ Δ ≃ₜ* ℤ_p ^ [K : ℚ]`.
 * `nonempty_continuousMulEquiv_quotient_torsion_rayTowerField_of_isTotallyComplex`: for `K`
@@ -147,34 +143,6 @@ theorem topologicalGeneratorRankNat_ker_restrictNormalHom_rayTowerField (hp : p.
     range_powMonoidHom_ker_restrictNormalHom_rayTowerField hp hm hU, ← Subgroup.relIndex,
     relIndex_ker_restrictNormalHom_rayTowerField (by omega) (Nat.le_add_right m 1) hU,
     Nat.add_sub_cancel_left, mul_one]
-
-/-! ### The torsion subgroup `Δ` -/
-
-variable (p 𝔣) in
-/-- **The torsion subgroup of `Gal(K(p^∞ 𝔣)/K)` is finite** when `𝓞 K` has finitely many units:
-`finite_setOf_isOfFinOrder_rayTowerField` stated for the subgroup `CommGroup.torsion`. -/
-theorem finite_torsion_rayTowerField [Finite (𝓞 K)ˣ] (hp : p ≠ 1) :
-    Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) :=
-  (finite_setOf_isOfFinOrder_rayTowerField p 𝔣 hp).to_subtype
-
-variable (p 𝔣) in
-/-- **The torsion subgroup `Δ` of the CM ray group is finite**: for an imaginary quadratic field
-`K`, a natural number `p ≥ 2` (for instance a prime) and a modulus `𝔣`, the torsion subgroup of
-`Gal(K(p^∞ 𝔣)/K)` is finite. -/
-theorem finite_torsion_rayTowerField_of_isTotallyComplex [IsTotallyComplex K]
-    (hK : Module.finrank ℚ K = 2) (hp : p ≠ 1) :
-    Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) :=
-  (finite_setOf_isOfFinOrder_rayTowerField_of_isTotallyComplex p 𝔣 hK hp).to_subtype
-
-/-- **A finite torsion subgroup of `Gal(K(p^∞ 𝔣)/K)` is discrete**, since the Krull topology is
-Hausdorff (`krullTopology_t2`). With `finite_torsion_rayTowerField_of_isTotallyComplex` this makes
-the torsion subgroup `Δ` of the CM ray group a finite discrete group. -/
-theorem discreteTopology_torsion_rayTowerField
-    [Finite (CommGroup.torsion Gal(rayTowerField p 𝔣/K))] :
-    DiscreteTopology (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := by
-  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
-  have : T1Space (CommGroup.torsion Gal(rayTowerField p 𝔣/K)) := T2Space.t1Space
-  exact Finite.instDiscreteTopology
 
 end NeZero
 
