@@ -46,8 +46,6 @@ sum of the images of the chosen embeddings of the `M(s·lam)` over the simple re
 
 ## Main results
 
-* `TauCeti.IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep`: along a
-  step `u → s_β u` of the Bruhat order, `⟨u·lam + ρ, β^∨⟩` is a natural number.
 * `TauCeti.IsDominantIntegral.exists_injective_vermaModuleHom_of_bruhatLE`: **Verma embeddings
   along the Bruhat order**.
 * `TauCeti.IsDominantIntegral.injective_dotHom` and
@@ -82,24 +80,6 @@ variable {K : Type u} {L : Type v} [Field K] [CharZero K] [LieRing L] [LieAlgebr
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
   {b : (IsKilling.rootSystem H).Base} {lam : Dual K H}
 
-/-- **The shifted coroot pairing along a step of the Bruhat order.** If `lam` is dominant integral
-and `u → v = s_β u` is a step of the Bruhat order of the Weyl group, with `β` a positive root, then
-`⟨u·lam + ρ, β^∨⟩` is a natural number. -/
-theorem IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
-    (hlam : IsDominantIntegral b lam) {u v : (IsKilling.rootSystem H).weylGroup}
-    (h : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatStep u v) {β : H.root}
-    (hβ : b.IsPos β) (hv : v = RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) β * u) :
-    ∃ n : ℕ, (IsKilling.rootSystem H).coroot' β
-      (dotAction (IsKilling.rootSystem H) b u lam + weylVector (IsKilling.rootSystem H) b) = n := by
-  -- Reflecting back, `u = s_β v`, so `β` is an inversion of `v⁻¹`.
-  have hu : u = RootPairing.weylGroup.ofIdx _ β * v := by
-    rw [hv, ← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul]
-  have hinv : β ∈ inversions (IsKilling.rootSystem H) b v⁻¹ :=
-    (RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions _ b v hβ).mp (hu ▸ h)
-  rw [hu]
-  exact exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
-    (isDominantIntegral_iff_forall_coroot'.mp hlam) hinv
-
 /-- **Verma embeddings along a step of the Bruhat order**: if `lam` is dominant integral and `u < v`
 is a step of the Bruhat order of the Weyl group, `M(v·lam)` embeds in `M(u·lam)`. -/
 theorem IsDominantIntegral.exists_injective_vermaModuleHom_of_bruhatStep
@@ -108,7 +88,8 @@ theorem IsDominantIntegral.exists_injective_vermaModuleHom_of_bruhatStep
     ∃ φ : VermaModule b (dotAction (IsKilling.rootSystem H) b v lam) →ₗ⁅K,L⁆
       VermaModule b (dotAction (IsKilling.rootSystem H) b u lam), Function.Injective φ := by
   obtain ⟨β, hβ, hv, -⟩ := (RootPairing.bruhatStep_iff_exists_isPos _ b).mp h
-  obtain ⟨n, hn⟩ := hlam.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep h hβ hv
+  obtain ⟨n, hn⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (isDominantIntegral_iff_forall_coroot'.mp hlam) h hβ hv
   rw [hv, dotAction_mul]
   exact exists_injective_vermaModuleHom_dotAction_ofIdx (hlam.isIntegralWeight.dotAction u)
     (by rwa [mem_posRoots]) hn

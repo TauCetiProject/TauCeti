@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The Bernstein–Gelfand–Gelfand complex
@@ -309,7 +310,8 @@ theorem IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_e
       ⟨α, hpos, hw, by rw [u.property, w.property]; omega⟩
   have hle := hstep.bruhatLE
   -- So `⟨u·lam + ρ, αᵢ^∨⟩` is a natural number `m`, and `w·lam = u·lam - m αᵢ`.
-  obtain ⟨m, hm⟩ := hlam.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep hstep hpos hw
+  obtain ⟨m, hm⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (isDominantIntegral_iff_forall_coroot'.mp hlam) hstep hpos hw
   have hwm : dotAction (IsKilling.rootSystem H) b w lam =
       dotAction (IsKilling.rootSystem H) b u lam - m • (IsKilling.rootSystem H).root α := by
     rw [hw, dotAction_mul, dotAction_ofIdx _ b hα, ← coroot'_add_weylVector _ b hα, hm,
