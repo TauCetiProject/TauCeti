@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.Dual.Submodule
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
@@ -246,9 +247,9 @@ theorem natCard_dual_quotient_range_integralForm (L : IntegralLattice V) :
     ext i j
     rw [LinearMap.toMatrix_apply, Module.Basis.dualBasis_repr, gramMatrix_apply]
     exact L.isSymm_integralForm.eq _ _
-  refine (AddSubgroup.index_eq_card (LinearMap.range L.integralForm).toAddSubgroup).symm.trans ?_
-  rw [LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis,
-    hm, L.discriminant_eq_natAbs_gramDet b, gramDet_def]
+  rw [Submodule.natCard_quotient_eq_index,
+    LinearMap.index_range_eq_natAbs_det_toMatrix b b.dualBasis, hm,
+    L.discriminant_eq_natAbs_gramDet b, gramDet_def]
 
 /-- The discriminant of a restriction is the index of its pairing in the dual. -/
 theorem natCard_dual_quotient_range_integralForm_restrict {W : Type*} [AddCommGroup W]
@@ -310,17 +311,19 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   have hidx : Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup * Qsat.toAddSubgroup.index =
       Q0.toAddSubgroup.index :=
     AddSubgroup.relIndex_mul_index hQ0_le
-  rw [← hreq, ← Nat.card_congr h.toEquiv]
+  have hrel : Nat.card (Qsat ⧸ Q0.submoduleOf Qsat) =
+      Q0.toAddSubgroup.relIndex Qsat.toAddSubgroup := by
+    rw [Submodule.natCard_quotient_eq_index, Submodule.toAddSubgroup_submoduleOf,
+      AddSubgroup.relIndex]
+  rw [← hreq, ← Nat.card_congr h.toEquiv, Submodule.natCard_quotient_eq_index]
   refine hidx.symm.trans ?_
-  rw [mul_comm, AddSubgroup.index_eq_card, ← Submodule.natCard_quotient_submoduleOf Q0 Qsat]
-  refine (congrArg (· * _) (natCard_dual_quotient_range_integralForm_restrict E' S)).trans ?_
+  rw [mul_comm, ← Submodule.natCard_quotient_eq_index Qsat, ← hrel,
+    natCard_dual_quotient_range_integralForm_restrict E' S]
   by_cases h : (E'.restrict S).form.Nondegenerate
   · have : (E'.restrict S).IsNondegenerate := ⟨h⟩
-    refine congrArg (_ * ·)
-      ((E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
-        (E'.integralForm_restrict_injective S)).trans ?_)
-    -- The quotient by a submodule uses the quotient by its underlying additive subgroup.
-    rfl
+    exact congrArg (_ * ·)
+      (E'.integralForm.natCard_range_restrict_quotient_comap hMS hinj
+        (E'.integralForm_restrict_injective S))
   · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr h, zero_mul, zero_mul]
 
 end TauCeti.IntegralLattice

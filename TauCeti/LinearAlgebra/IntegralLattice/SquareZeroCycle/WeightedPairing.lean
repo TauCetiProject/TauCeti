@@ -431,8 +431,9 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
       C.natCard_map_isotropicQuotientSaturation_weightedPairing]
   have hindex : Nat.card (LinearMap.range C.weightedPairing ⧸ S) =
       Nat.card (LinearMap.range C.weightedPairing) / Nat.card S := by
-    -- The quotient by `S` is the quotient by its underlying additive subgroup.
-    exact S.toAddSubgroup.index_eq_card_sub
+    rw [Submodule.natCard_quotient_eq_index, AddSubgroup.index_eq_card_sub]
+    exact congrArg (fun T : Set (LinearMap.range C.weightedPairing) ↦
+      Nat.card (LinearMap.range C.weightedPairing) / Nat.card T) (Submodule.coe_toAddSubgroup S)
   have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE
   rw [hindex, C.natCard_range_weightedPairing hs, hsub_card, Nat.div_div_eq_div_mul, sq]
 
