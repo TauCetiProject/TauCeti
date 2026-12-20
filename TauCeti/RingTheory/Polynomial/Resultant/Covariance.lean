@@ -64,8 +64,11 @@ private theorem formDiscr_homogSubst_of_factorization (M : Matrix (Fin 2) (Fin 2
     simp only [pow_two]
     rw [Fin.prod_prod_Ioi_mul]
     simp [← pow_mul]
-  rw [hsub, formDiscr_C_mul, formDiscr_prod_linear]
-  conv_rhs => rw [hbase, formDiscr_C_mul, formDiscr_prod_linear]
+  have h1 := formDiscr_prod_linear a' b'
+  have h2 := formDiscr_prod_linear a b
+  rw [Fintype.card_fin] at h1 h2
+  rw [hsub, formDiscr_C_mul, h1]
+  conv_rhs => rw [hbase, formDiscr_C_mul, h2]
   simp only [hpair, mul_pow, prod_mul_distrib, hweight]
   ring
 

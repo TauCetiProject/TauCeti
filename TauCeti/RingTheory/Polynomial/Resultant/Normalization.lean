@@ -66,8 +66,8 @@ private theorem discr_scaleRoots_of_splits [IsDomain R] {f : R[X]}
     simp [prod_scaleRoots]
   have hlc := leadingCoeff_ne_zero.2 hf
   conv_lhs => rw [hfac, mul_scaleRoots_of_noZeroDivisors, scaleRoots_C, hscale]
-  rw [TauCeti.discr_C_mul _ hlc, discr_prod_scaled_roots]
-  conv_rhs => rw [hfac, TauCeti.discr_C_mul _ hlc]
+  rw [discr_C_mul _ hlc, discr_prod_scaled_roots]
+  conv_rhs => rw [hfac, discr_C_mul _ hlc]
   simp only [natDegree_C_mul hlc, natDegree_finsetProd_X_sub_C_eq_card, card_univ, Fintype.card_fin]
   ring
 
@@ -147,7 +147,7 @@ theorem discr_integralNormalization (f : R[X]) :
   have hlc : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hf
   have key := f.discr_scaleRoots f.leadingCoeff
   rw [← integralNormalization_mul_C_leadingCoeff, mul_comm f.integralNormalization,
-    TauCeti.discr_C_mul _ hlc, natDegree_integralNormalization] at key
+    discr_C_mul _ hlc, natDegree_integralNormalization] at key
   -- Cancel only in the domain case; the resulting identity then descends to all rings.
   apply mul_left_cancel₀ (a := f.leadingCoeff ^ (2 * f.natDegree - 2)) (pow_ne_zero _ hlc)
   rw [key, ← mul_assoc, ← pow_add]

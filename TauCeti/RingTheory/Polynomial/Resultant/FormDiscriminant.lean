@@ -9,8 +9,6 @@ public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 
-import TauCeti.Algebra.BigOperators.Fin
-
 /-!
 # The discriminant of a binary form of fixed degree
 
@@ -317,7 +315,7 @@ private theorem formDiscr_C_X_mul_map_universalPoly (n : ℕ) :
     rw [natDegree_map_eq_of_injective C_injective, natDegree_universalPoly]
   rw [formDiscr_of_natDegree_eq hdeg,
     formDiscr_of_natDegree_eq (by rw [natDegree_C_mul X_ne_zero, hdeg]),
-    TauCeti.discr_C_mul _ X_ne_zero, hdeg]
+    discr_C_mul _ X_ne_zero, hdeg]
 
 /-- **Homogeneity.** The binary-form discriminant of degree `n` is homogeneous of degree `2n - 2`
 in the coefficients. No hypothesis on `c` or on the degree of `G` is needed. -/
@@ -348,93 +346,107 @@ theorem formDiscr_C_mul (n : ℕ) (c : R) (G : R[X]) :
   simp [ψ]
 
 /-- **The root-product formula in the generic degree.** If `G` has degree `n` and `r` enumerates
-its roots in a domain `L`, then `formDiscr n G = lc(G) ^ (2n - 2) · ∏_{i < j} (rᵢ - rⱼ)²`. -/
-theorem formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq {L : Type*}
-    [CommRing L] [IsDomain L] [Algebra R L] {n : ℕ} {G : R[X]} (hG : G.natDegree = n)
-    {r : Fin G.natDegree → L} (hr : IsRootEnumeration G r) :
+its roots in a domain `L` with at least `n` entries, then
+`formDiscr n G = lc(G) ^ (2n - 2) · ∏_{i < j} (rᵢ - rⱼ)²`. -/
+theorem formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq {L ι : Type*}
+    [CommRing L] [IsDomain L] [Algebra R L] [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    {n : ℕ} {G : R[X]} (hG : G.natDegree = n) {r : ι → L} (hr : IsRootEnumeration G r)
+    (hdeg : G.natDegree ≤ Fintype.card ι) :
     algebraMap R L (G.formDiscr n) = algebraMap R L G.leadingCoeff ^ (2 * n - 2) *
       ∏ i, ∏ j ∈ Ioi i, (r i - r j) ^ 2 := by
   subst hG
-  rw [formDiscr_of_natDegree_eq rfl, discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr]
+  rw [formDiscr_of_natDegree_eq rfl, discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr hdeg]
 
 /-- **The root-product formula with a root at infinity.** If `G` has degree `n - 1` and `r`
-enumerates its finite roots in a domain `L`, then
+enumerates its finite roots in a domain `L` with at least `n - 1` entries, then
 `formDiscr n G = lc(G) ^ (2n - 2) · ∏_{i < j} (rᵢ - rⱼ)²`, the formula of the generic degree
 with the exponent of degree `n`. In projective coordinates the root at infinity `(1 : 0)` has
 determinant `±1` against each finite root `(rᵢ : 1)`, so it adds no factor to the product. -/
-theorem formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq_pred {L : Type*}
-    [CommRing L] [IsDomain L] [Algebra R L] {n : ℕ} {G : R[X]} (hG : G.natDegree = n - 1)
-    {r : Fin G.natDegree → L} (hr : IsRootEnumeration G r) :
+theorem formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq_pred {L ι : Type*}
+    [CommRing L] [IsDomain L] [Algebra R L] [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    {n : ℕ} {G : R[X]} (hG : G.natDegree = n - 1) {r : ι → L} (hr : IsRootEnumeration G r)
+    (hdeg : G.natDegree ≤ Fintype.card ι) :
     algebraMap R L (G.formDiscr n) = algebraMap R L G.leadingCoeff ^ (2 * n - 2) *
       ∏ i, ∏ j ∈ Ioi i, (r i - r j) ^ 2 := by
   rcases lt_or_ge n 2 with hn | hn
   · -- For `n ≤ 1` both sides are `1`: `G` is constant and the root product is empty.
     have h0 : G.natDegree = 0 := by omega
-    have : IsEmpty (Fin G.natDegree) := by rw [h0]; infer_instance
+    have : IsEmpty ι :=
+      Fintype.card_eq_zero_iff.mp (Nat.eq_zero_of_le_zero (h0 ▸ hr.card_le_natDegree))
     interval_cases n <;> simp [Finset.univ_eq_empty]
   rw [formDiscr_of_natDegree_eq_pred hn hG, map_mul, map_pow,
-    discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr, ← mul_assoc, ← pow_add]
+    discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr hdeg, ← mul_assoc, ← pow_add]
   congr 2
   omega
 
-private theorem formDiscr_prod_linear_of_field {K : Type*} [Field K] {n : ℕ}
-    (a b : Fin n → K) (ha : ∀ i, a i ≠ 0) :
-    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
+private theorem formDiscr_prod_linear_of_field {K ι : Type*} [Field K] [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderTop ι] (a b : ι → K) (ha : ∀ i, a i ≠ 0) :
+    (∏ i, (C (a i) * X + C (b i))).formDiscr (Fintype.card ι) =
       ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
-  let r (i : Fin n) := -b i / a i
-  have hfac (i : Fin n) : C (a i) * X + C (b i) = C (a i) * (X - C (r i)) := by
+  let r (i : ι) := -b i / a i
+  have hfac (i : ι) : C (a i) * X + C (b i) = C (a i) * (X - C (r i)) := by
     have h : a i * r i = -b i := by
       dsimp [r]
       field_simp [ha i]
     rw [mul_sub, ← C_mul, h, C_neg, sub_neg_eq_add]
-  have hpair (i j : Fin n) :
+  have hpair (i j : ι) :
       (a i * b j - b i * a j) ^ 2 = (a i * a j) ^ 2 * (r i - r j) ^ 2 := by
     rw [← mul_pow]
     congr 1
     dsimp [r]
     field_simp [ha i, ha j]
     ring
-  -- Every leading coefficient occurs in exactly `n - 1` unordered pairs.
-  have hleading : (∏ i, ∏ j ∈ Ioi i, (a i * a j) ^ 2) = (∏ i, a i) ^ (2 * n - 2) := by
-    simp only [Finset.prod_pow, Fin.prod_prod_Ioi_mul, ← pow_mul]
+  -- Every leading coefficient occurs in exactly `Fintype.card ι - 1` unordered pairs.
+  have hleading :
+      (∏ i, ∏ j ∈ Ioi i, (a i * a j) ^ 2) = (∏ i, a i) ^ (2 * Fintype.card ι - 2) := by
+    let _ : LocallyFiniteOrderBot ι :=
+      { finsetIic := fun x ↦ univ.filter (· ≤ x)
+        finsetIio := fun x ↦ univ.filter (· < x)
+        finset_mem_Iic := fun _ _ ↦ by simp
+        finset_mem_Iio := fun _ _ ↦ by simp }
+    simp only [Finset.prod_pow]
+    rw [Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j ↦ a j)]
+    simp only [Finset.prod_const, Finset.card_compl, Finset.card_singleton, Finset.prod_pow,
+      ← pow_mul]
     congr 1
     omega
   simp only [hfac, Finset.prod_mul_distrib, ← map_prod C, formDiscr_C_mul,
-    formDiscr_of_natDegree_eq (by simp : (∏ i, (X - C (r i))).natDegree = n),
+    formDiscr_of_natDegree_eq (by simp : (∏ i, (X - C (r i))).natDegree = Fintype.card ι),
     discr_prod_X_sub_C, hpair, hleading]
 
-private theorem map_formDiscr_prod_linear_iff {S : Type*} [CommRing S] (φ : R →+* S)
-    {n : ℕ} (a b : Fin n → R) :
-    (φ ((∏ i, (C (a i) * X + C (b i))).formDiscr n) =
+private theorem map_formDiscr_prod_linear_iff {S ι : Type*} [CommRing S] [Fintype ι]
+    [LinearOrder ι] [LocallyFiniteOrderTop ι] (φ : R →+* S) (a b : ι → R) :
+    (φ ((∏ i, (C (a i) * X + C (b i))).formDiscr (Fintype.card ι)) =
       φ (∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2)) ↔
-    ((∏ i, (C (φ (a i)) * X + C (φ (b i)))).formDiscr n =
+    ((∏ i, (C (φ (a i)) * X + C (φ (b i)))).formDiscr (Fintype.card ι) =
       ∏ i, ∏ j ∈ Ioi i, (φ (a i) * φ (b j) - φ (b i) * φ (a j)) ^ 2) := by
   simp only [← formDiscr_map, Polynomial.map_prod, Polynomial.map_add, Polynomial.map_mul,
     map_C, map_X, map_prod, map_pow, map_sub, map_mul]
 
-/-- The discriminant of a product of `n` binary linear forms is the product of the squared
+/-- The discriminant of a finite product of binary linear forms is the product of the squared
 determinants of all pairs of coefficient rows. A factor with `a i = 0` vanishes at infinity;
 over a field it represents a root at infinity when `b i ≠ 0`. -/
-theorem formDiscr_prod_linear {n : ℕ} (a b : Fin n → R) :
-    (∏ i, (C (a i) * X + C (b i))).formDiscr n =
+theorem formDiscr_prod_linear {ι : Type*} [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderTop ι]
+    (a b : ι → R) :
+    (∏ i, (C (a i) * X + C (b i))).formDiscr (Fintype.card ι) =
       ∏ i, ∏ j ∈ Ioi i, (a i * b j - b i * a j) ^ 2 := by
   classical
-  let U := MvPolynomial (Fin n ⊕ Fin n) ℤ
+  let U := MvPolynomial (ι ⊕ ι) ℤ
   let K := FractionRing U
-  let ι := algebraMap U K
-  let A (i : Fin n) : U := MvPolynomial.X (.inl i)
-  let B (i : Fin n) : U := MvPolynomial.X (.inr i)
-  have h : (∏ i, (C (A i) * X + C (B i))).formDiscr n =
+  let j := algebraMap U K
+  let A (i : ι) : U := MvPolynomial.X (.inl i)
+  let B (i : ι) : U := MvPolynomial.X (.inr i)
+  have h : (∏ i, (C (A i) * X + C (B i))).formDiscr (Fintype.card ι) =
       ∏ i, ∏ j ∈ Ioi i, (A i * B j - B i * A j) ^ 2 := by
     apply IsFractionRing.injective U K
-    have hA (i : Fin n) : ι (A i) ≠ 0 :=
-      (map_ne_zero_iff ι (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
-    exact (map_formDiscr_prod_linear_iff ι A B).2
-      (formDiscr_prod_linear_of_field (ι ∘ A) (ι ∘ B) hA)
+    have hA (i : ι) : j (A i) ≠ 0 :=
+      (map_ne_zero_iff j (IsFractionRing.injective U K)).2 (MvPolynomial.X_ne_zero _)
+    exact (map_formDiscr_prod_linear_iff j A B).2
+      (formDiscr_prod_linear_of_field (j ∘ A) (j ∘ B) hA)
   let φ : U →ₐ[ℤ] R := MvPolynomial.aeval (Sum.elim a b)
-  have hA (i : Fin n) : φ.toRingHom (A i) = a i :=
+  have hA (i : ι) : φ.toRingHom (A i) = a i :=
     MvPolynomial.aeval_X (Sum.elim a b) (.inl i)
-  have hB (i : Fin n) : φ.toRingHom (B i) = b i :=
+  have hB (i : ι) : φ.toRingHom (B i) = b i :=
     MvPolynomial.aeval_X (Sum.elim a b) (.inr i)
   simpa only [hA, hB] using
     (map_formDiscr_prod_linear_iff φ.toRingHom A B).1 (congrArg φ.toRingHom h)

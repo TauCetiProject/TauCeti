@@ -47,7 +47,7 @@ variable {R : Type*} [CommRing R]
 /- The passage from split fields to arbitrary rings uses Mathlib's
 `Polynomial.induction_of_Splits_of_injective_of_surjective`. Translation uses
 `Polynomial.resultant_taylor` and `Polynomial.resultant_deriv`; the reversal root calculations
-use `Polynomial.discr_prod_X_sub_C` and `TauCeti.discr_C_mul`. -/
+use `Polynomial.discr_prod_X_sub_C` and `Polynomial.discr_C_mul`. -/
 
 private theorem discr_comp_X_add_C_of_field {K : Type*} [Field K] (f : K[X])
     (a : K) : (f.comp (X + C a)).discr = f.discr := by
@@ -142,9 +142,9 @@ private theorem discr_reverse_of_splits {K : Type*} [Field K] {f : K[X]}
     simp [← pow_mul, mul_comm f.natDegree 2]
   have hlc := leadingCoeff_ne_zero.2 hf0
   have hp : (∏ i, r i) ≠ 0 := prod_ne_zero_iff.2 fun i _ ↦ hr0 i
-  rw [hrevfac, TauCeti.discr_C_mul _ (mul_ne_zero hlc (prod_ne_zero_iff.2
+  rw [hrevfac, discr_C_mul _ (mul_ne_zero hlc (prod_ne_zero_iff.2
     fun i _ ↦ neg_ne_zero.2 (hr0 i))), discr_prod_X_sub_C]
-  conv_rhs => rw [hfac, TauCeti.discr_C_mul _ hlc, discr_prod_X_sub_C]
+  conv_rhs => rw [hfac, discr_C_mul _ hlc, discr_prod_X_sub_C]
   simp only [natDegree_finsetProd_X_sub_C_eq_card, card_univ, Fintype.card_fin,
     hdiff, prod_div_distrib, hden]
   rw [mul_pow, hsign]
