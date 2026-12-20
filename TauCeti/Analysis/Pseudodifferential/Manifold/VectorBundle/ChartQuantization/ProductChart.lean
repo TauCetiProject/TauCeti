@@ -28,7 +28,7 @@ and the product frames `t₀ ⊠ τ`, `t₁ ⊠ τ` (`Bundle.Trivialization.exte
 it with a classical operator on `M × N`, on all such finite sums.
 
 * **The chart decomposition is exact**
-  (`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul`). Let
+  (`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul`). Let
   `θ' = 1` on the support of `θ`. Read in `c` through a cutoff equal to `1` on the support of the
   product cutoff `φ ⊠ θ`, the section `∑ₖ Op_e(a) sₖ ⊠ θ uₖ` is
   `(φ ⊠ θ) · Op((a ⊗ 1) ∘ (P₁ × P₁)) v`, where `v` is the reading of `σ` through `ψ ⊠ θ'`,
@@ -49,7 +49,7 @@ it with a classical operator on `M × N`, on all such finite sums.
 
 The same holds for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}(b) u` of `1 ⊗ Q`, with the symbol
 `1 ⊗ b` (`TauCeti.ClassicalSymbol.lTensor`) and the second coordinate `P₂`
-(`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization`,
+(`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization`,
 `TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_lTensor_le`).
 
 These are the Euclidean comparisons of
@@ -314,7 +314,7 @@ base set of the frame `τ` of `F`. Let `σ = ∑ₖ sₖ ⊠ uₖ` be a finite s
 
 where `v` is the reading of `σ` in `c` and `t₀ ⊠ τ` through `ψ ⊠ θ'`, and `P₁` is the first
 coordinate of `ℝⁿ⁺ⁿ' = ℝⁿ × ℝⁿ'`. -/
-theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul
+theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t₁.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t₀.baseSet) {θ θ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
     (hθ' : e'.symm '' tsupport θ' ⊆ τ.baseSet) (hθθ' : EqOn θ' 1 (support θ))
@@ -415,7 +415,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
                 (t₀.externalTensor ℂ τ) Ξ' hΞ' σ)) z := by
   rw [map_sub, sub_apply,
-    prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul he he' t₀ t₁ τ
+    prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul he he' t₀ t₁ τ
       hφ hψ hθ' hθθ' hΞ hΞ₁ a hσ hσ' z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
@@ -430,7 +430,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
   rw [Complex.coe_smul, smul_smul, mul_assoc, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
 /-- **The classical approximation of the chart term of `P ⊗ 1`.** In the setting of
-`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sectionChartQuantization_tmul`, with `a`
+`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_sectionChartQuantization_tmul`, with `a`
 of order `m ≥ 0`, let `Q_ε` be the chart quantization in the product chart and frames, with
 cutoffs `φ ⊠ θ` and `ψ ⊠ θ'`, of the lift of `a ⊗ 1` along `P₁` cut off near the axis
 `P₁ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E₀ ⊠ F) → Γ(E₁ ⊠ F)`.
@@ -714,7 +714,7 @@ base set of the frame `t` of `E`. Let `σ = ∑ₖ sₖ ⊠ uₖ` be a finite su
 
 where `v` is the reading of `σ` in `c` and `t ⊠ τ₀` through `θ' ⊠ ψ`, and `P₂` is the second
 coordinate of `ℝⁿ⁺ⁿ' = ℝⁿ × ℝⁿ'`. -/
-theorem prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization
+theorem prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization
     {φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hφ : e'.symm '' tsupport φ ⊆ τ₁.baseSet)
     (hψ : e'.symm '' tsupport ψ ⊆ τ₀.baseSet) {θ θ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hθ' : e.symm '' tsupport θ' ⊆ t.baseSet) (hθθ' : EqOn θ' 1 (support θ))
@@ -815,7 +815,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
                 (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
                 (t.externalTensor ℂ τ₀) Ξ' hΞ' σ)) z := by
   rw [map_sub, sub_apply,
-    prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization he he' t τ₀ τ₁
+    prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization he he' t τ₀ τ₁
       hφ hψ hθ' hθθ' hΞ hΞ₁ b hσ hσ' z,
     OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_sectionChartQuantization _ _ _ _ _ _ _
       _ hΞ hΞ₁, ClassicalSymbol.toSymbol_conicLift,
@@ -830,7 +830,7 @@ private theorem sectionCutoffPushforwardSchwartz_sub_sectionChartQuantization_co
   rw [Complex.coe_smul, smul_smul, mul_right_comm, ← Pi.mul_apply ⇑θ ⇑θ', hθθ'.mul_eq_left]
 
 /-- **The classical approximation of the chart term of `1 ⊗ Q`.** In the setting of
-`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_tmul_sectionChartQuantization`, with `b`
+`TauCeti.prodEuclidean_sectionCutoffPushforwardSchwartz_sum_tmul_sectionChartQuantization`, with `b`
 of order `m ≥ 0`, let `Q_ε` be the chart quantization in the product chart and frames, with
 cutoffs `θ ⊠ φ` and `θ' ⊠ ψ`, of the lift of `1 ⊗ b` along `P₂` cut off near the axis
 `P₂ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E ⊠ F₀) → Γ(E ⊠ F₁)`.

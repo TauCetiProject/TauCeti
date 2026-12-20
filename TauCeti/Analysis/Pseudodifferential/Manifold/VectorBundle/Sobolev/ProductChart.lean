@@ -54,8 +54,8 @@ unity on `N`. The same is done for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}
 For `m = 1` and `r = 1` this is the bound `C ε ‖σ‖_{H¹(M × N)}` on the finite sums `σ` of pure
 tensors for the `L²(M × N)` norm of the difference between the chart terms of operators of order
 `1`, amplified to `M × N`, and classical operators of order `1` on `M × N`, with one constant for
-all such `σ`. These sums are the domain on which the amplified operators are defined here; passing
-to the closure in `H¹(M × N)` is not done here.
+all such `σ`. The amplified chart terms enter only through the hypothesis on `σ'`, on these finite
+sums; extending the estimate to their closure in `H¹(M × N)` is not done here.
 
 Behind these is a transfer from one chart to the manifold
 (`TauCeti.exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le`): a section `D` that lives where
