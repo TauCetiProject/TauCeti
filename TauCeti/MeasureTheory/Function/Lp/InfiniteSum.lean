@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Analysis.Normed.Lp.L2Norm
 
 /-!
 # Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
@@ -172,15 +173,12 @@ theorem ae_summable_mul_pow {a : ℕ → α → ℝ} (ha : ∀ k, MemLp (a k) 2 
   have hρ : (t / q) ^ 2 < 1 := by
     rw [div_pow, div_lt_one (by positivity), sq_lt_sq, abs_of_pos hq]
     exact htr
-  -- `|a k t ^ k| ≤ (a k q ^ k) ^ 2 + ((t / q) ^ 2) ^ k`, a sum of two summable sequences.
-  refine Summable.of_norm_bounded ((hx q (by exact_mod_cast hq0) hqR).add
-    (summable_geometric_of_lt_one (sq_nonneg _) hρ)) fun k ↦ ?_
-  have heq : a k x * t ^ k = (a k x * (q : ℝ) ^ k) * (t / q) ^ k := by
-    rw [div_pow, mul_assoc, mul_div_cancel₀ _ (pow_ne_zero _ hq.ne')]
-  have h2 := two_mul_le_add_sq |a k x * (q : ℝ) ^ k| |(t / q) ^ k|
-  rw [sq_abs, sq_abs] at h2
-  rw [heq, Real.norm_eq_abs, abs_mul, ← pow_mul, mul_comm 2 k, pow_mul]
-  nlinarith [abs_nonneg (a k x * (q : ℝ) ^ k), abs_nonneg ((t / q) ^ k)]
+  -- `a k t ^ k = (a k q ^ k) * (t / q) ^ k`, a product of two square-summable sequences.
+  have hgeo : Summable fun k ↦ ((t / q) ^ k) ^ 2 :=
+    (summable_geometric_of_lt_one (sq_nonneg _) hρ).congr fun k ↦ by ring
+  refine (TauCeti.summable_mul_of_summable_sq (hx q (by exact_mod_cast hq0) hqR) hgeo).congr
+    fun k ↦ ?_
+  rw [div_pow, mul_assoc, mul_div_cancel₀ _ (pow_ne_zero _ hq.ne')]
 
 /-- If the partial sums of almost everywhere nonnegative real functions `f i` are dominated almost
 everywhere by one integrable function `G`, then the integrals `∫ f i` are summable. -/

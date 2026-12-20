@@ -173,11 +173,9 @@ theorem tendsto_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : �
       simp_rw [← (hX _).isGaussian_map.eq_gaussianReal]
       simpa only [Measure.coe_toProbabilityMeasure] using
         TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
-  have hvar (Z : Ω → ℝ) (hZ : AEMeasurable Z P) : Var[Z; P] = Var[id; P.map Z] :=
-    (variance_map aemeasurable_id hZ).symm
-  rw [hvar Y hY, h, variance_id_gaussianReal]
+  rw [← variance_id_map hY, h, variance_id_gaussianReal]
   refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
-  rw [hvar (X n) (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+  rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
 
 /-- **Almost sure limits of Gaussian processes are Gaussian.** If Gaussian processes `X n` converge
 almost surely to `Y t` at every index `t`, then `Y` is a Gaussian process. The processes need not be

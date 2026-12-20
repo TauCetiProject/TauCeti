@@ -11,7 +11,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
@@ -29,7 +28,7 @@ Gaussian, then wherever the series converges almost surely its sum is again Gaus
 moreover independent, its variances and covariances are the series of the variances and covariances
 of its terms:
 
-* `TauCeti.Probability.isGaussianProcess_tsum_mul`: if `∑ k, a k * b t k` converges almost surely
+* `ProbabilityTheory.IsGaussianProcess.tsum_mul`: if `∑ k, a k * b t k` converges almost surely
   for every index `t`, the sums form a Gaussian process indexed by `t`;
 * `TauCeti.Probability.hasSum_variance_tsum_mul`: the variance of the sum is
   `∑ k, Var[a k] * b k ^ 2`;
@@ -59,6 +58,24 @@ public section
 open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal NNReal
 
+namespace ProbabilityTheory.IsGaussianProcess
+
+variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {a : ι → Ω → ℝ}
+
+/-- **Gaussian series are Gaussian.** If jointly Gaussian variables `a k` and coefficients `b t k`
+are such that `∑ k, a k * b t k` converges almost surely for every `t`, then the sums form a
+Gaussian process indexed by `t`. Independent Gaussian variables are jointly Gaussian
+(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`). -/
+theorem tsum_mul [Countable ι] {T : Type*} (ha : IsGaussianProcess a P)
+    {b : T → ι → ℝ} (hb : ∀ t, ∀ᵐ ω ∂P, Summable fun k ↦ a k ω * b t k) :
+    IsGaussianProcess (fun t ω ↦ ∑' k, a k ω * b t k) P := by
+  have : (atTop : Filter (Finset ι)).NeBot := atTop_neBot
+  refine isGaussianProcess_of_ae_tendsto (l := atTop) (X := fun s t ω ↦ ∑ k ∈ s, a k ω * b t k)
+    (fun s ↦ by simpa only [smul_eq_mul] using (ha.comp_right Prod.fst).sum_smul s b) fun t ↦ ?_
+  filter_upwards [hb t] with ω hω using hω.hasSum
+
+end ProbabilityTheory.IsGaussianProcess
+
 namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -66,18 +83,6 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Series
 
 variable {ι : Type*} {a : ι → Ω → ℝ}
-
-/-- **Gaussian series are Gaussian.** If jointly Gaussian variables `a k` and coefficients `b t k`
-are such that `∑ k, a k * b t k` converges almost surely for every `t`, then the sums form a
-Gaussian process indexed by `t`. Independent Gaussian variables are jointly Gaussian
-(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`). -/
-theorem isGaussianProcess_tsum_mul [Countable ι] {T : Type*} (ha : IsGaussianProcess a P)
-    {b : T → ι → ℝ} (hb : ∀ t, ∀ᵐ ω ∂P, Summable fun k ↦ a k ω * b t k) :
-    IsGaussianProcess (fun t ω ↦ ∑' k, a k ω * b t k) P := by
-  have : (atTop : Filter (Finset ι)).NeBot := atTop_neBot
-  refine isGaussianProcess_of_ae_tendsto (l := atTop) (X := fun s t ω ↦ ∑ k ∈ s, a k ω * b t k)
-    (fun s ↦ by simpa only [smul_eq_mul] using (ha.comp_right Prod.fst).sum_smul s b) fun t ↦ ?_
-  filter_upwards [hb t] with ω hω using hω.hasSum
 
 /-- **The variance of a Gaussian series.** If independent Gaussian variables `a k` and
 coefficients `b k` are such that `∑ k, a k * b k` converges almost surely, then its sum has
@@ -121,7 +126,7 @@ theorem hasSum_covariance_tsum_mul [Countable ι] (ha : ∀ k, HasGaussianLaw (a
     simp only [X, Y, mul_add, hω.tsum_add hω']
   have hG (c : ι → ℝ) (hc : ∀ᵐ ω ∂P, Summable fun k ↦ a k ω * c k) :
       MemLp (fun ω ↦ ∑' k, a k ω * c k) 2 P :=
-    ((isGaussianProcess_tsum_mul (hind.isGaussianProcess_of_hasGaussianLaw ha)
+    (((hind.isGaussianProcess_of_hasGaussianLaw ha).tsum_mul
       (b := fun (_ : Unit) ↦ c) fun _ ↦ hc).hasGaussianLaw_eval ()).memLp_two
   have hadd := variance_fun_add (hG b hb) (hG b' hb')
   rw [← variance_congr hXY] at hadd
@@ -152,15 +157,13 @@ theorem randomPowerSeries_isGaussianProcess {a : ℕ → Ω → ℝ} {c : ℕ �
         ∑' k, (c k : ℝ) * (s * t) ^ k := by
   have hG (k : ℕ) : HasGaussianLaw (a k) P := (ha k).hasGaussianLaw
   have := hind.isProbabilityMeasure
-  have hvar (k : ℕ) : Var[a k; P] = c k := by
-    rw [(ha k).variance_eq, variance_id_gaussianReal]
   have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
   have h1 := ae_summable_mul_pow (fun k ↦ (hG k).memLp_two) (by simpa only [hsq] using hc)
-  refine ⟨h1, isGaussianProcess_tsum_mul (hind.isGaussianProcess_of_hasGaussianLaw hG)
+  refine ⟨h1, (hind.isGaussianProcess_of_hasGaussianLaw hG).tsum_mul
     fun t ↦ h1.mono fun ω hω ↦ hω t t.property, fun s t hs ht ↦ ?_⟩
   refine ((hasSum_covariance_tsum_mul hG hind (h1.mono fun ω hω ↦ hω s hs)
     (h1.mono fun ω hω ↦ hω t ht)).tsum_eq.symm).trans (tsum_congr fun k ↦ ?_)
-  rw [hvar, mul_pow]
+  rw [(ha k).variance_gaussianReal, mul_pow]
 
 end PowerSeries
 
