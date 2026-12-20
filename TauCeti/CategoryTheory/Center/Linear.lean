@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.CategoryTheory.Center.Linear
-public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.CategoryTheory.Linear.Endomorphism
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 
 /-!
 # The centre of a preadditive or linear category and its scalar action
@@ -72,11 +72,6 @@ end
 public section
 
 namespace CategoryTheory
-
-/-- Evaluation at an object is a linear functor on the category of functors. -/
-instance evaluation_obj_linear {R J C : Type*} [Semiring R] [Category* J] [Category* C]
-    [Preadditive C] [Linear R C] (j : J) : ((evaluation J C).obj j).Linear R where
-  map_smul _ _ := NatTrans.app_smul _ _ _
 
 namespace CatCenter
 

@@ -17,10 +17,10 @@ Let `C` be an `R`-linear category, and let `X` be an object with an isomorphism 
 homomorphism of `R`-algebras from the centre to `R`, the character of `X`. There is at
 most one such isomorphism (`AlgEquiv.subsingleton_right`), so the character depends only on `X`.
 
-If there is a nonzero morphism between two such objects, and the morphisms between them have no
-torsion over `R`, then the objects have the same character. Over a field there is no torsion.
-An `R`-linear functor that is compatible with two central elements gives the same value on an object
-and on its image.
+If `R` is an integral domain, there is a nonzero morphism between two such objects, and the
+morphisms between them have no torsion over `R`, then the objects have the same character. Over a
+field there is no torsion. An `R`-linear functor that is compatible with two central elements gives
+the same value on an object and on its image.
 
 Fargues and Scholze use this character to attach a semisimple Langlands parameter to a Schur object.
 The centre receives a homomorphism from the excursion algebra, and the composite with the character
@@ -28,11 +28,11 @@ of `X` is a character of the excursion algebra.
 
 ## Main declarations
 
-* `CategoryTheory.CatCenter.character`: the character of an object with scalar endomorphisms.
-* `CategoryTheory.CatCenter.app_eq_character_smul`: a central element acts by its character.
-* `CategoryTheory.CatCenter.character_eq_of_ne_zero`: a nonzero morphism identifies characters, if
-  there is no torsion.
-* `CategoryTheory.CatCenter.character_map`: compatibility with functors.
+* `AlgEquiv.catCenterCharacter`: the character of an object with scalar endomorphisms.
+* `AlgEquiv.catCenter_app_eq_smul`: a central element acts by its character.
+* `AlgEquiv.catCenterCharacter_eq_of_ne_zero`: over an integral domain, a nonzero morphism
+  identifies characters, if the morphisms have no torsion.
+* `CategoryTheory.Functor.catCenterCharacter_map`: compatibility with functors.
 
 ## References
 
@@ -42,55 +42,66 @@ of `X` is a character of the excursion algebra.
 
 public section
 
-namespace CategoryTheory.CatCenter
+namespace AlgEquiv
+
+open CategoryTheory CatCenter
 
 variable {R C : Type*} [CommSemiring R] [Category* C] [Preadditive C] [Linear R C]
 
 /-- **The character of the centre on an object with scalar endomorphisms.** -/
-def character {X : C} (e : End X ≃ₐ[R] R) : CatCenter C →ₐ[R] R :=
+def catCenterCharacter {X : C} (e : End X ≃ₐ[R] R) : CatCenter C →ₐ[R] R :=
   e.toAlgHom.comp (appAlgHom R X)
 
 @[simp]
-theorem character_apply {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
-    character e z = e (appAlgHom R X z) :=
+theorem catCenterCharacter_apply {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
+    e.catCenterCharacter z = e (appAlgHom R X z) :=
   (rfl)
 
 /-- The character is the only scalar by which a central element acts. -/
-theorem character_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : R) :
-    character e z = a ↔ z.app X = a • 𝟙 X := by
-  rw [character_apply, eq_comm, ← Algebra.algebraMap_self_apply a, e.algebraMap_eq_apply, eq_comm,
-    End.ext_iff, End.algebraMap_asHom, appAlgHom_asHom, Algebra.algebraMap_self_apply]
+theorem catCenterCharacter_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : R) :
+    e.catCenterCharacter z = a ↔ z.app X = a • 𝟙 X := by
+  rw [catCenterCharacter_apply, eq_comm, ← Algebra.algebraMap_self_apply a, e.algebraMap_eq_apply,
+    eq_comm, End.ext_iff, End.algebraMap_asHom, appAlgHom_asHom, Algebra.algebraMap_self_apply]
 
 /-- A central element acts on an object with scalar endomorphisms by its character. -/
-theorem app_eq_character_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
-    z.app X = character e z • 𝟙 X :=
-  (character_eq_iff e z _).mp rfl
+theorem catCenter_app_eq_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
+    z.app X = e.catCenterCharacter z • 𝟙 X :=
+  (e.catCenterCharacter_eq_iff z _).mp rfl
 
 /-- Two objects with scalar endomorphisms have the same character if there is a morphism `f` between
 them such that `a • f` determines the scalar `a`. -/
-theorem character_eq_of_smul_left_injective {X Y : C} (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R)
-    {f : X ⟶ Y} (hf : Function.Injective fun a : R ↦ a • f) : character e = character e' := by
+theorem catCenterCharacter_eq_of_smul_left_injective {X Y : C} (e : End X ≃ₐ[R] R)
+    (e' : End Y ≃ₐ[R] R) {f : X ⟶ Y} (hf : Function.Injective fun a : R ↦ a • f) :
+    e.catCenterCharacter = e'.catCenterCharacter := by
   ext z
   apply hf
   have h := z.naturality f
-  rw [app_eq_character_smul e, app_eq_character_smul e', Linear.comp_smul, Linear.smul_comp,
+  rw [e.catCenter_app_eq_smul, e'.catCenter_app_eq_smul, Linear.comp_smul, Linear.smul_comp,
     Category.comp_id, Category.id_comp] at h
   exact h.symm
 
 /-- **A nonzero morphism between two objects with scalar endomorphisms identifies the characters**,
-if the morphisms between them have no torsion over `R`. This holds over a field. -/
-theorem character_eq_of_ne_zero {R : Type*} [CommRing R] [IsCancelMulZero R] [Linear R C] {X Y : C}
-    (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R) [Module.IsTorsionFree R (X ⟶ Y)] {f : X ⟶ Y}
+if `R` is a commutative ring without zero divisors and the morphisms between them have no torsion
+over `R`. This holds over a field. -/
+theorem catCenterCharacter_eq_of_ne_zero {R : Type*} [CommRing R] [IsCancelMulZero R] [Linear R C]
+    {X Y : C} (e : End X ≃ₐ[R] R) (e' : End Y ≃ₐ[R] R) [Module.IsTorsionFree R (X ⟶ Y)] {f : X ⟶ Y}
     (hf : f ≠ 0) :
-    character e = character e' :=
-  character_eq_of_smul_left_injective e e' (smul_left_injective R hf)
+    e.catCenterCharacter = e'.catCenterCharacter :=
+  e.catCenterCharacter_eq_of_smul_left_injective e' (smul_left_injective R hf)
+
+end AlgEquiv
+
+namespace CategoryTheory.Functor
+
+variable {R C : Type*} [CommSemiring R] [Category* C] [Preadditive C] [CategoryTheory.Linear R C]
 
 /-- A linear functor that takes the action of `z` on `X` to the action of `w` on its image preserves
 the value of the character. -/
-theorem character_map {D : Type*} [Category* D] [Preadditive D] [Linear R D] (F : C ⥤ D)
-    [F.Linear R] {X : C} (e : End X ≃ₐ[R] R) (e' : End (F.obj X) ≃ₐ[R] R)
+theorem catCenterCharacter_map {D : Type*} [Category* D] [Preadditive D]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Linear R] {X : C} (e : End X ≃ₐ[R] R)
+    (e' : End (F.obj X) ≃ₐ[R] R)
     {z : CatCenter C} {w : CatCenter D} (h : F.map (z.app X) = w.app (F.obj X)) :
-    character e' w = character e z := by
-  rw [character_eq_iff, ← h, app_eq_character_smul e, F.map_smul, F.map_id]
+    e'.catCenterCharacter w = e.catCenterCharacter z := by
+  rw [AlgEquiv.catCenterCharacter_eq_iff, ← h, e.catCenter_app_eq_smul, F.map_smul, F.map_id]
 
-end CategoryTheory.CatCenter
+end CategoryTheory.Functor
