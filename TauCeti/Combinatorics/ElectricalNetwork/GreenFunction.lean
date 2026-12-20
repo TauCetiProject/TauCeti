@@ -22,28 +22,20 @@ with parameter `escapeProb {a} {z} a`. Its expectation, the diagonal Green funct
 weight of `a` times the effective resistance between the vertices. A loop at `a` is a one-step
 return.
 
-The Green function `g_B` of the Dirichlet problem outside a finite set `B` of vertices is the
-inverse of the Laplacian with the rows and the columns of `B` deleted, a symmetric matrix indexed by
-the vertices outside `B`. When every vertex can reach `B` it recovers each potential vanishing on
-`B` from its Laplacian outside `B`. Its columns are equilibrium potentials divided by capacities:
-the potential `P_·(τ_x < τ_B)` vanishes on `B`, is harmonic outside `B ∪ {x}`, and sends the
-current `cap({x}, B)` out of `x`, so `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`. For `B = {z}` the
-matrix `g_B` is the inverse of the grounded Laplacian at `z`, so its columns are voltages and its
-diagonal entries are effective resistances.
+The Green function `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem
+outside a finite set `B` of vertices is the inverse of the Laplacian with the rows and the columns
+of `B` deleted. When every vertex can reach `B`, its columns are equilibrium potentials divided by
+capacities: the potential `P_·(τ_x < τ_B)` vanishes on `B`, is harmonic outside `B ∪ {x}`, and
+sends the current `cap({x}, B)` out of `x`, so `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`.
 
 ## Main results
 
 * `TauCeti.ElectricalNetwork.lintegral_encard_before_hittingAfter`: the expected number of visits
   to `a` before reaching `z` is `c(a) R(a ↔ z)`.
-* `TauCeti.ElectricalNetwork.dirichletGreen`: the Green function `g_B` of the Dirichlet problem
-  outside `B`.
-* `TauCeti.ElectricalNetwork.dirichletGreen_mulVec_laplacian_mulVec`: the Green function solves
-  the Dirichlet problem.
 * `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
   `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`.
-* `TauCeti.ElectricalNetwork.dirichletGreen_singleton_apply` and
-  `TauCeti.ElectricalNetwork.dirichletGreen_singleton_apply_self`: for `B = {z}` the Green function
-  is given by voltages, with diagonal entries `R(a ↔ z)`.
+* `TauCeti.ElectricalNetwork.dirichletGreen_apply_self`: the diagonal entries of the Green function
+  are the inverse capacities `1 / cap({x}, B)`.
 
 ## References
 
@@ -170,98 +162,11 @@ theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preco
 
 end Visits
 
-/-! ### The Green function of the Dirichlet problem -/
+/-! ### The Green function through capacities -/
 
 section DirichletGreen
 
-variable [DecidableEq V] {B : Finset V}
-
-variable (N) in
-/-- The Green function `g_B` of the Dirichlet problem outside a finite set `B` of vertices: the
-inverse of the Laplacian with the rows and the columns of the vertices of `B` deleted, a matrix
-indexed by the vertices outside `B`. When every vertex can reach `B` it inverts the restricted
-Laplacian (`TauCeti.ElectricalNetwork.dirichletGreen_mul_laplacian_submatrix`) and
-`g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` (`TauCeti.ElectricalNetwork.dirichletGreen_apply`).
-When the restricted Laplacian is singular, for instance when `B` is empty, `g_B` is Mathlib's junk
-value `0`. -/
-noncomputable def dirichletGreen (B : Finset V) : Matrix {x // x ∉ B} {x // x ∉ B} ℝ :=
-  (N.laplacian.submatrix Subtype.val Subtype.val)⁻¹
-
-variable (N) in
-/-- The Green function outside `B` is the inverse of the Laplacian restricted to the vertices
-outside `B`. -/
-theorem dirichletGreen_def (B : Finset V) :
-    N.dirichletGreen B = (N.laplacian.submatrix Subtype.val Subtype.val)⁻¹ := (rfl)
-
-/-- The Green function is a symmetric matrix, since the Laplacian is. No connectivity is
-assumed. -/
-theorem isSymm_dirichletGreen (B : Finset V) : (N.dirichletGreen B).IsSymm :=
-  (N.isSymm_laplacian.submatrix _).inv
-
-/-- **Symmetry of the Green function**: `g_B x y = g_B y x`. No connectivity is assumed. -/
-theorem dirichletGreen_apply_comm (B : Finset V) (x y : {x // x ∉ B}) :
-    N.dirichletGreen B x y = N.dirichletGreen B y x :=
-  (isSymm_dirichletGreen B).apply y x
-
-/-- The Laplacian restricted to the vertices outside `B` is invertible when every vertex can
-reach `B`. -/
-private theorem isUnit_det_laplacian_submatrix_compl (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
-    IsUnit (N.laplacian.submatrix (Subtype.val : {x // x ∉ B} → V) Subtype.val).det :=
-  N.isUnit_det_laplacian_submatrix fun v => (hB v).imp fun _ hb => ⟨not_not.2 hb.1, hb.2⟩
-
-/-- If every vertex can reach `B`, the Green function outside `B` is a right inverse of the
-restricted Laplacian. -/
-theorem laplacian_submatrix_mul_dirichletGreen (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
-    N.laplacian.submatrix Subtype.val Subtype.val * N.dirichletGreen B = 1 :=
-  mul_nonsing_inv _ (isUnit_det_laplacian_submatrix_compl hB)
-
-/-- If every vertex can reach `B`, the Green function outside `B` is a left inverse of the
-restricted Laplacian. -/
-theorem dirichletGreen_mul_laplacian_submatrix (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
-    N.dirichletGreen B * N.laplacian.submatrix Subtype.val Subtype.val = 1 :=
-  nonsing_inv_mul _ (isUnit_det_laplacian_submatrix_compl hB)
-
-/-- **The Green function solves the Dirichlet problem.** If every vertex can reach `B`, a potential
-`f` vanishing on `B` is recovered outside `B` from its Laplacian there:
-`f x = ∑_{y ∉ B} g_B x y (L f) y` for every `x ∉ B`. -/
-theorem dirichletGreen_mulVec_laplacian_mulVec (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
-    {f : V → ℝ} (hf : ∀ x ∈ B, f x = 0) :
-    N.dirichletGreen B *ᵥ ((N.laplacian *ᵥ f) ∘ Subtype.val) = f ∘ Subtype.val := by
-  have hext : Function.extend Subtype.val (f ∘ Subtype.val : {x // x ∉ B} → ℝ) 0 = f := by
-    funext v
-    by_cases hv : v ∈ B
-    · rw [Function.extend_val_apply' (p := (· ∉ B)) (not_not.2 hv), Pi.zero_apply, hf v hv]
-    · exact Function.extend_val_apply (p := (· ∉ B)) hv
-  have hL : (N.laplacian *ᵥ f) ∘ Subtype.val =
-      N.laplacian.submatrix Subtype.val Subtype.val *ᵥ (f ∘ Subtype.val : {x // x ∉ B} → ℝ) :=
-    funext fun x => by rw [Function.comp_apply, N.laplacian_submatrix_mulVec_apply, hext]
-  rw [hL, mulVec_mulVec, dirichletGreen_mul_laplacian_submatrix hB, one_mulVec]
-
-/-- **The Green function outside a vertex is given by voltages.** For `B = {z}` and vertices `x`,
-`a` other than `z`, `g_{{z}} x a` is the voltage at `x` of a unit current from `a` to `z`. No
-connectivity is assumed. -/
-theorem dirichletGreen_singleton_apply (z : V) (x a : {x // x ∉ ({z} : Finset V)}) :
-    N.dirichletGreen {z} x a = N.voltage a z x := by
-  have ha : (a : V) ≠ z := Finset.mem_singleton.not.1 a.property
-  have hx : (x : V) ≠ z := Finset.mem_singleton.not.1 x.property
-  let e : {x // x ∉ ({z} : Finset V)} ≃ {x // x ≠ z} :=
-    Equiv.subtypeEquivRight fun _ => Finset.mem_singleton.not
-  have hL : N.laplacian.submatrix (Subtype.val : {x // x ∉ ({z} : Finset V)} → V) Subtype.val =
-      (N.groundedLaplacian z).submatrix e e := by
-    ext
-    simp [e]
-  rw [dirichletGreen_def, hL, inv_submatrix_equiv, submatrix_apply, N.voltage_apply_of_ne ha hx,
-    Equiv.subtypeEquivRight_apply, Equiv.subtypeEquivRight_apply]
-
-/-- The diagonal entries of the Green function outside a vertex `z` are effective resistances:
-`g_{{z}} a a = R(a ↔ z)`. No connectivity is assumed. -/
-theorem dirichletGreen_singleton_apply_self (z : V) (a : {x // x ∉ ({z} : Finset V)}) :
-    N.dirichletGreen {z} a a = N.effResistance a z := by
-  rw [dirichletGreen_singleton_apply, effResistance_def]
-
-/-! ### The Green function through capacities -/
-
-variable [MeasurableSpace V] [MeasurableSingletonClass V]
+variable [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V] {B : Finset V}
 
 /-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
 `x` and `0` elsewhere: the potential is harmonic outside `B ∪ {x}` and sends the current
