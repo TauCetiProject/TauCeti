@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 import TauCeti.LinearAlgebra.End.Log
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.RingTheory.Nilpotent.Log
 public import Mathlib.Topology.Algebra.OpenSubgroup
 
@@ -16,17 +17,20 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 
 Let `W` be the Weil group of a nonarchimedean local field, with its arithmetic degree `deg`, and let
 `q` be the cardinality of the residue field. Fix a map `τ : W → E` with
-`τ (w * w') = τ w + q ^ deg w * τ w'`. Such a map extends the `ℓ`-adic tame character of inertia; it
-depends on the choice of a Frobenius element `Φ`, on which it vanishes.
+`τ (w * w') = τ w + q ^ deg w * τ w'`. The intended example is the extension of the `ℓ`-adic tame
+character of inertia that vanishes on a chosen Frobenius element `Φ`.
 
 A Weil–Deligne parameter `(V, r, N)` gives the representation `ρ w = exp (τ w • N) * r w` of `W`.
-It has **exponential monodromy** `N`: on an open subgroup, `ρ w = exp (τ w • N)`. This file proves
+It has **exponential monodromy** `N`: on an open subgroup, `ρ w = exp (τ w • N)`. Assume that each
+open subgroup of `W` contains an element `w` of degree zero with `τ w ≠ 0`. Then this file proves
 that each representation with exponential monodromy comes from a unique Weil–Deligne parameter. The
 relation `ρ w * N = q ^ deg w • N * ρ w` is a consequence and not a hypothesis. A linear map
-intertwines two representations exactly when it is a morphism of the parameters.
+intertwines two representations exactly when it is a morphism of the parameters; for this it is
+enough that `τ` is nonzero on each open subgroup.
 
-By Grothendieck's `ℓ`-adic monodromy theorem, each continuous `ℓ`-adic representation of `W` has
-exponential monodromy. This file does not use or prove that theorem.
+Let `ℓ` be different from the residue characteristic, and let `τ` be the tame example above. By
+Grothendieck's `ℓ`-adic monodromy theorem, each finite-dimensional continuous `ℓ`-adic
+representation of `W` has exponential monodromy. This file does not use or prove that theorem.
 
 ## Main definitions
 
@@ -59,40 +63,6 @@ variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] [Module ℚ V] [AddCommGroup V'] [Module E V'] [Module ℚ V']
   {deg : W →* Multiplicative ℤ} {q : ℕ}
 
-/-! ### Exponentials and intertwining maps -/
-
-section Exp
-
-private theorem comp_log {f : V →ₗ[E] V'} {a : Module.End E V} {b : Module.End E V'}
-    (ha : IsNilpotent (a - 1)) (hb : IsNilpotent (b - 1)) (h : f ∘ₗ a = b ∘ₗ f) :
-    f ∘ₗ log a = log b ∘ₗ f := by
-  rw [← Module.End.locallyUnipotentLog_eq_log (u := a) ha,
-    ← Module.End.locallyUnipotentLog_eq_log (u := b) hb]
-  exact LinearMap.ext (Module.End.map_locallyUnipotentLog (u := a) ha.exists_pow_apply_eq_zero
-    hb.exists_pow_apply_eq_zero f (LinearMap.congr_fun h))
-
-end Exp
-
-private theorem comp_smul_iff_comp_exp [CharZero E] {f : V →ₗ[E] V'} {N : Module.End E V}
-    {N' : Module.End E V'}
-    (hN : IsNilpotent N) (hN' : IsNilpotent N') {a b : E} (ha : a ≠ 0) :
-    f ∘ₗ exp (a • N) = exp ((a * b) • N') ∘ₗ f ↔ f ∘ₗ N = (b • N') ∘ₗ f := by
-  constructor
-  · intro h
-    have h1 := comp_log (isNilpotent_exp_sub_one (hN.smul a))
-      (isNilpotent_exp_sub_one (hN'.smul (a * b))) h
-    rw [log_exp (hN.smul a), log_exp (hN'.smul (a * b)), LinearMap.comp_smul, mul_smul,
-      LinearMap.smul_comp] at h1
-    exact smul_right_injective _ ha h1
-  · intro h
-    refine (Module.End.commute_exp_left_of_commute (hN.smul a) (hN'.smul (a * b)) (Eq.symm ?_)).symm
-    rw [LinearMap.comp_smul, h, mul_smul, LinearMap.smul_comp a]
-
-private theorem exp_add_smul {N : Module.End E V} (hN : IsNilpotent N) (a b : E) :
-    exp ((a + b) • N) = exp (a • N) * exp (b • N) := by
-  rw [add_smul]
-  exact exp_add_of_commute (((Commute.refl N).smul_left a).smul_right b) (hN.smul a) (hN.smul b)
-
 /-! ### The representation of a parameter -/
 
 variable {τ : W → E} (hτ : ∀ w w', τ (w * w') = τ w + (q : E) ^ (deg w).toAdd * τ w')
@@ -102,18 +72,29 @@ include hτ in
 private theorem map_one_eq_zero : τ 1 = 0 := by
   simpa using hτ 1 1
 
-/-- The representation `w ↦ exp (τ w • N) * r w` of a Weil–Deligne parameter `(V, r, N)`. -/
-noncomputable def expRep (D : WeilDeligneParameter E W V deg q) : Representation E W V where
-  toFun w := exp (τ w • D.N) * D.r w
-  map_one' := by simp [map_one_eq_zero hτ]
+/-- The twist `w ↦ exp (σ w • N) * ρ w` of a representation `ρ` by a cocycle `σ`, if `ρ` scales the
+nilpotent operator `N` by `q ^ deg w`. -/
+private noncomputable def expTwist {ρ : Representation E W V} {N : Module.End E V}
+    (hN : IsNilpotent N) (h : ∀ w, ρ w * N = ((q : E) ^ (deg w).toAdd • N) * ρ w) {σ : W → E}
+    (hσ : ∀ w w', σ (w * w') = σ w + (q : E) ^ (deg w).toAdd * σ w') : Representation E W V where
+  toFun w := exp (σ w • N) * ρ w
+  map_one' := by simp [map_one_eq_zero hσ]
   map_mul' w w' := by
-    have h : D.r w * exp (τ w' • D.N) = exp (((q : E) ^ (deg w).toAdd * τ w') • D.N) * D.r w := by
-      refine (Module.End.commute_exp_left_of_commute (D.isNilpotent_N.smul _)
-        (D.isNilpotent_N.smul _) (Eq.symm ?_)).symm
-      rw [LinearMap.comp_smul, mul_comm, mul_smul, LinearMap.smul_comp, LinearMap.smul_comp]
-      exact congrArg (τ w' • ·) ((D.r_mul_N w).trans rfl)
-    rw [hτ, exp_add_smul D.isNilpotent_N, map_mul, mul_assoc, mul_assoc, ← mul_assoc _ (D.r w), ← h,
-      mul_assoc]
+    have hadd (a b : E) : exp ((a + b) • N) = exp (a • N) * exp (b • N) := by
+      simpa only [Units.val_mul, coe_expSMulHom, toAdd_mul, toAdd_ofAdd] using
+        congrArg Units.val ((expSMulHom E hN).map_mul (.ofAdd a) (.ofAdd b))
+    have hcomm : exp (((q : E) ^ (deg w).toAdd * σ w') • N) * ρ w = ρ w * exp (σ w' • N) := by
+      refine Module.End.commute_exp_left_of_commute (hN.smul _) (hN.smul _) (Eq.symm ?_)
+      rw [LinearMap.comp_smul, mul_comm, mul_smul, LinearMap.smul_comp (σ w')]
+      exact congrArg (σ w' • ·) (h w)
+    calc exp (σ (w * w') • N) * ρ (w * w')
+        = exp (σ w • N) * (exp (((q : E) ^ (deg w).toAdd * σ w') • N) * ρ w) * ρ w' := by
+          simp only [hσ, hadd, map_mul, mul_assoc]
+      _ = exp (σ w • N) * ρ w * (exp (σ w' • N) * ρ w') := by simp only [hcomm, mul_assoc]
+
+/-- The representation `w ↦ exp (τ w • N) * r w` of a Weil–Deligne parameter `(V, r, N)`. -/
+noncomputable def expRep (D : WeilDeligneParameter E W V deg q) : Representation E W V :=
+  expTwist D.isNilpotent_N (fun w ↦ (D.r_mul_N w).trans (smul_mul_assoc _ _ _).symm) hτ
 
 @[simp]
 theorem expRep_apply (D : WeilDeligneParameter E W V deg q) (w : W) :
@@ -139,20 +120,21 @@ theorem hasExpMonodromy_expRep (D : WeilDeligneParameter E W V deg q) :
 
 /-! ### The parameter of a representation -/
 
-variable [CharZero E] (hτ0 : ∀ U : OpenSubgroup W, ∃ w ∈ U, deg w = 1 ∧ τ w ≠ 0)
+variable [CharZero E]
 
-include hτ0 in
-/-- The exponential monodromy is unique if `τ` is nonzero on each open subgroup. -/
+/-- The exponential monodromy is unique if each open subgroup contains an element `w` with
+`τ w ≠ 0`. -/
 theorem HasExpMonodromy.unique {ρ : Representation E W V} {N N' : Module.End E V}
-    (h : HasExpMonodromy τ ρ N) (h' : HasExpMonodromy τ ρ N') : N = N' := by
+    (h : HasExpMonodromy τ ρ N) (h' : HasExpMonodromy τ ρ N')
+    (hτ1 : ∀ U : OpenSubgroup W, ∃ w ∈ U, τ w ≠ 0) : N = N' := by
   obtain ⟨hN, U, hU⟩ := h
   obtain ⟨hN', U', hU'⟩ := h'
-  obtain ⟨w, hw, -, hw0⟩ := hτ0 (U ⊓ U')
+  obtain ⟨w, hw, hw0⟩ := hτ1 (U ⊓ U')
   have h1 := congrArg log ((hU w hw.1).symm.trans (hU' w hw.2))
   rw [log_exp (hN.smul _), log_exp (hN'.smul _)] at h1
   exact smul_right_injective _ hw0 h1
 
-variable [IsTopologicalGroup W]
+variable (hτ0 : ∀ U : OpenSubgroup W, ∃ w ∈ U, deg w = 1 ∧ τ w ≠ 0) [SeparatelyContinuousMul W]
 
 include hτ hτ0 in
 /-- **The conjugation relation** holds for each representation with exponential monodromy. -/
@@ -160,7 +142,7 @@ theorem HasExpMonodromy.mul_eq {ρ : Representation E W V} {N : Module.End E V}
     (h : HasExpMonodromy τ ρ N) (w : W) : ρ w * N = ((q : E) ^ (deg w).toAdd • N) * ρ w := by
   obtain ⟨hN, U, hU⟩ := h
   obtain ⟨x, hx, hdeg, hx0⟩ := hτ0 (U ⊓ U.comap (MulAut.conj w).toMonoidHom
-    ((continuous_const_mul w).mul_const w⁻¹))
+    ((continuous_mul_const w⁻¹).comp (continuous_const_mul w)))
   have hx' : w * x * w⁻¹ ∈ U := hx.2
   have h1 : τ (w * x * w⁻¹) = τ x * (q : E) ^ (deg w).toAdd := by
     have h2 := hτ (w * x * w⁻¹) w
@@ -168,7 +150,7 @@ theorem HasExpMonodromy.mul_eq {ρ : Representation E W V} {N : Module.End E V}
     simp only [map_mul, map_inv, hdeg, mul_one, mul_inv_cancel, toAdd_one, zpow_zero,
       one_mul] at h2
     linear_combination -h2
-  refine (comp_smul_iff_comp_exp hN hN hx0).mp ?_
+  refine (Module.End.comp_exp_smul_eq_exp_smul_comp_iff hN hN hx0.isUnit).mp ?_
   rw [← h1, ← hU x hx.1, ← hU _ hx', ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
     ← map_mul, ← map_mul, inv_mul_cancel_right]
 
@@ -176,25 +158,16 @@ theorem HasExpMonodromy.mul_eq {ρ : Representation E W V} {N : Module.End E V}
 monodromy `N`. -/
 noncomputable def ofExpMonodromy {ρ : Representation E W V} {N : Module.End E V}
     (h : HasExpMonodromy τ ρ N) : WeilDeligneParameter E W V deg q :=
-  let r : Representation E W V :=
-    { toFun := fun w ↦ exp (-τ w • N) * ρ w
-      map_one' := by simp [map_one_eq_zero hτ]
-      map_mul' := fun w w' ↦ by
-        have h1 : ρ w * exp (-τ w' • N) =
-            exp ((-τ w' * (q : E) ^ (deg w).toAdd) • N) * ρ w := by
-          refine (Module.End.commute_exp_left_of_commute (h.1.smul _) (h.1.smul _)
-            (Eq.symm ?_)).symm
-          rw [LinearMap.comp_smul, mul_smul, LinearMap.smul_comp (-τ w')]
-          exact congrArg (-τ w' • ·) (h.mul_eq hτ hτ0 w)
-        rw [hτ, neg_add, exp_add_smul h.1, map_mul, mul_assoc, mul_assoc, ← mul_assoc (ρ w), h1,
-          mul_assoc, neg_mul, mul_comm (τ w')] }
+  let r : Representation E W V := expTwist (σ := fun w ↦ -τ w) h.1 (h.mul_eq hτ hτ0) fun w w' ↦ by
+    rw [hτ, neg_add, mul_neg]
   { r := r
     isOpen_ker := by
       obtain ⟨hN, U, hU⟩ := h
       refine Subgroup.isOpen_mono (H₁ := U.toSubgroup) (fun w hw ↦ ?_) U.isOpen
       -- Membership in the kernel of `r` is the equation `r w = 1`.
-      change exp (-τ w • N) * ρ w = 1
-      rw [hU w hw, neg_smul, exp_neg_mul_exp_self (hN.smul _)]
+      have hr : exp (-τ w • N) * ρ w = 1 := by
+        rw [hU w hw, neg_smul, exp_neg_mul_exp_self (hN.smul _)]
+      exact hr
     N := N
     isNilpotent_N := h.1
     conj_N := fun w ↦ by
@@ -226,26 +199,35 @@ noncomputable def expRepEquiv : WeilDeligneParameter E W V deg q ≃
   invFun ρ := ofExpMonodromy hτ hτ0 ρ.property.choose_spec
   left_inv D := by
     have hD : ∃ N, HasExpMonodromy τ (D.expRep hτ) N := ⟨D.N, D.hasExpMonodromy_expRep hτ⟩
-    have hN : hD.choose = D.N := hD.choose_spec.unique hτ0 (D.hasExpMonodromy_expRep hτ)
-    refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) hN
-    change exp (-τ w • hD.choose) * (exp (τ w • D.N) * D.r w) = D.r w
-    rw [hN, ← mul_assoc, neg_smul, exp_neg_mul_exp_self (D.isNilpotent_N.smul _), one_mul]
+    have hN : hD.choose = D.N := hD.choose_spec.unique (D.hasExpMonodromy_expRep hτ)
+      fun U ↦ (hτ0 U).imp fun _ hw ↦ ⟨hw.1, hw.2.2⟩
+    refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_)
+      ((ofExpMonodromy_N hτ hτ0 _).trans hN)
+    rw [ofExpMonodromy_r_apply, hN, expRep_apply, ← mul_assoc, neg_smul,
+      exp_neg_mul_exp_self (D.isNilpotent_N.smul _), one_mul]
   right_inv ρ := by
     refine Subtype.ext (MonoidHom.ext fun w ↦ ?_)
-    change exp (τ w • ρ.property.choose) * (exp (-τ w • ρ.property.choose) * ρ.val w) = ρ.val w
-    rw [← mul_assoc, neg_smul, exp_mul_exp_neg_self (ρ.property.choose_spec.1.smul _), one_mul]
+    rw [expRep_apply, ofExpMonodromy_N, ofExpMonodromy_r_apply, ← mul_assoc, neg_smul,
+      exp_mul_exp_neg_self (ρ.property.choose_spec.1.smul _), one_mul]
 
 @[simp]
 theorem coe_expRepEquiv_apply (D : WeilDeligneParameter E W V deg q) :
     (expRepEquiv hτ hτ0 D : Representation E W V) = D.expRep hτ :=
   (rfl)
 
-omit [IsTopologicalGroup W] in
-include hτ0 in
-/-- A linear map intertwines the representations of two parameters exactly when it is a morphism of
-the parameters. -/
+/-- The inverse of `expRepEquiv` is `ofExpMonodromy`, for a chosen exponential monodromy. By
+`HasExpMonodromy.unique`, it does not depend on the choice. -/
+@[simp]
+theorem expRepEquiv_symm_apply (ρ : {ρ : Representation E W V // ∃ N, HasExpMonodromy τ ρ N}) :
+    (expRepEquiv hτ hτ0).symm ρ = ofExpMonodromy hτ hτ0 ρ.property.choose_spec :=
+  (rfl)
+
+omit [SeparatelyContinuousMul W] in
+/-- If each open subgroup contains an element `w` with `τ w ≠ 0`, then a linear map intertwines the
+representations of two parameters exactly when it is a morphism of the parameters. -/
 theorem intertwines_expRep_iff (D : WeilDeligneParameter E W V deg q)
-    (D' : WeilDeligneParameter E W V' deg q) (f : V →ₗ[E] V') :
+    (D' : WeilDeligneParameter E W V' deg q) (f : V →ₗ[E] V')
+    (hτ1 : ∀ U : OpenSubgroup W, ∃ w ∈ U, τ w ≠ 0) :
     (∀ w, f ∘ₗ D.expRep hτ w = D'.expRep hτ w ∘ₗ f) ↔
       (∀ w, f ∘ₗ D.r w = D'.r w ∘ₗ f) ∧ f ∘ₗ D.N = D'.N ∘ₗ f := by
   have key (hN : f ∘ₗ D.N = D'.N ∘ₗ f) (a : E) : f ∘ₗ exp (a • D.N) = exp (a • D'.N) ∘ₗ f :=
@@ -254,13 +236,13 @@ theorem intertwines_expRep_iff (D : WeilDeligneParameter E W V deg q)
   constructor
   · intro h
     have hN : f ∘ₗ D.N = D'.N ∘ₗ f := by
-      obtain ⟨w, hw, -, hw0⟩ := hτ0 (⟨D.r.ker, D.isOpen_ker⟩ ⊓ ⟨D'.r.ker, D'.isOpen_ker⟩)
+      obtain ⟨w, hw, hw0⟩ := hτ1 (⟨D.r.ker, D.isOpen_ker⟩ ⊓ ⟨D'.r.ker, D'.isOpen_ker⟩)
       have h1 : D.r w = 1 := hw.1
       have h2 : D'.r w = 1 := hw.2
       have h3 := h w
       rw [expRep_apply, expRep_apply, h1, h2, mul_one, mul_one] at h3
-      simpa using (comp_smul_iff_comp_exp (b := 1) D.isNilpotent_N D'.isNilpotent_N hw0).mp
-        (by rwa [mul_one])
+      simpa using (Module.End.comp_exp_smul_eq_exp_smul_comp_iff (b := 1) D.isNilpotent_N
+        D'.isNilpotent_N hw0.isUnit).mp (by rwa [mul_one])
     refine ⟨fun w ↦ ?_, hN⟩
     have h1 : D.r w = exp (-τ w • D.N) ∘ₗ D.expRep hτ w := by
       rw [expRep_apply, ← Module.End.mul_eq_comp, ← mul_assoc, neg_smul,
