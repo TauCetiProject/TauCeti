@@ -24,8 +24,8 @@ modules in the compact/discrete coefficient duality of Mazur and Rubin, *Kolyvag
   the reductions are finite. Evaluation at each finite level uses
   `TauCeti.CharacterModule.eval_bijective`.
 * For a finitely generated ideal `I` over an `I`-adically precomplete ring,
-  `Ideal.FG.finite_of_primaryComponent_eq_top` proves finite generation of the dual of
-  an `I`-power torsion module with finite `I`-torsion.
+  `Ideal.FG.finite_characterModule_of_primaryComponent_eq_top` proves finite generation
+  of the dual of an `I`-power torsion module with finite `I`-torsion.
 * `Ideal.FG.discreteEvalEquiv` recovers the discrete module by evaluation when
   the ideal is finitely generated and the first torsion layer is finite.
 -/
@@ -196,7 +196,7 @@ variable {I : Ideal R}
 /-- **Finite generation of the dual of a discrete module of cofinite type.**
 For a finitely generated ideal `I` over an `I`-adically precomplete ring, only the
 torsion killed by the first power of `I` needs to be finite. -/
-theorem finite_of_primaryComponent_eq_top (hI : I.FG) [IsPrecomplete I R]
+theorem finite_characterModule_of_primaryComponent_eq_top (hI : I.FG) [IsPrecomplete I R]
     (hM : I.primaryComponent M = ⊤) [Finite (torsionBySet R M I)] :
     Module.Finite R (CharacterModule M) := by
   have := isHausdorff_of_primaryComponent_eq_top hM

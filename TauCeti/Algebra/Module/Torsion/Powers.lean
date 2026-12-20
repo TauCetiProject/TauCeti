@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Finiteness.Ideal
-import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.GroupTheory.Index
 
 /-!
 # Finite torsion layers
@@ -36,24 +36,28 @@ theorem finite_torsionBySet_pow (hI : I.FG) [Finite (torsionBySet R M I)] (n : �
   | succ n ih =>
     obtain ⟨k, a, ha⟩ := fg_iff_exists_fin_generating_family.mp hI
     have haI (i : Fin k) : a i ∈ I := ha ▸ subset_span (Set.mem_range_self i)
+    -- Over a semiring a submodule need not be closed under negation, but each layer is.
+    let layer (J : Ideal R) : AddSubgroup M :=
+      { (torsionBySet R M J).toAddSubmonoid with
+        neg_mem' := fun hx ↦ (mem_torsionBySet_iff _ _).mpr fun b ↦ by
+          rw [smul_neg, (mem_torsionBySet_iff _ _).mp hx b, neg_zero] }
+    have : Finite (layer (I ^ n)) := ih
     -- Multiplication by the generators sends the next layer into copies of this one.
-    let f : torsionBySet R M ↑(I ^ (n + 1)) → Fin k → torsionBySet R M ↑(I ^ n) :=
+    let g : layer (I ^ (n + 1)) → Fin k → layer (I ^ n) :=
       fun x i ↦ ⟨a i • x.val, (mem_torsionBySet_iff _ _).mpr fun b ↦ by
         rw [smul_smul]
         exact (mem_torsionBySet_iff _ _).mp x.property
           ⟨_, pow_succ I n ▸ Ideal.mul_mem_mul b.property (haI i)⟩⟩
-    -- Two elements in a fiber differ by an element of the first layer.
-    refine Finite.of_finite_univ (Set.Finite.of_finite_fibers f (Set.toFinite _) ?_)
-    rintro _ ⟨y, -, rfl⟩
-    have hk (x : ↥(Set.univ ∩ f ⁻¹' {f y})) : x.val.val - y.val ∈ torsionBySet R M I := by
+    let f := AddMonoidHom.mk' g fun x y ↦
+      funext fun i ↦ Subtype.ext (smul_add (a i) x.val y.val)
+    refine f.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
+    have hk (x : f.ker) : x.val.val ∈ torsionBySet R M I := by
       have he : torsionBySet R M I = torsionBySet R M (Set.range a) := by
         rw [← ha, ← torsionBySet_eq_torsionBySet_span]
       rw [he, mem_torsionBySet_iff]
       rintro ⟨_, i, rfl⟩
-      rw [smul_sub, sub_eq_zero]
-      have he : f x.val = f y := x.property.2
-      exact congrArg Subtype.val (congrFun he i)
+      exact congrArg Subtype.val (congrFun (AddMonoidHom.mem_ker.mp x.property) i)
     exact Finite.of_injective (fun x ↦ (⟨_, hk x⟩ : torsionBySet R M I))
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (sub_left_inj.mp (Subtype.mk.inj h)))
+      fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
 
 end Ideal.FG

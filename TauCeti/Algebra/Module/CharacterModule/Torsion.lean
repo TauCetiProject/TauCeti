@@ -19,7 +19,7 @@ In the other direction, restriction to `M[I]` identifies `M⁺/IM⁺` with `M[I]
 between adic modules and discrete modules killed elementwise by powers of an ideal.
 
 The scalar action on characters is by precomposition. We use the exactness of this
-contravariant functor from `CharacterModule.exact_opDual` on the underlying additive maps.
+contravariant functor over commutative rings via `CharacterModule.exact_dual`.
 -/
 
 public section
@@ -40,19 +40,6 @@ theorem CharacterModule.mem_torsionBySet_iff_forall (χ : CharacterModule M) (I 
     · rw [map_add, hy, hz, zero_add]
   · intro h a
     exact DFunLike.ext _ _ fun x ↦ h (a.val • x) (smul_mem_smul a.property mem_top)
-
-private theorem coe_dual_eq_opDual {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
-    ⇑(dual f) = ⇑(opDual f) := by
-  funext χ
-  ext x
-  rw [opDual_apply]
-  exact DFunLike.congr_fun (dual_apply f χ) x
-
-private theorem exact_dual {K N : Type*} [AddCommGroup K] [Module R K]
-    [AddCommGroup N] [Module R N] {i : K →ₗ[R] M} {f : M →ₗ[R] N}
-    (h : Function.Exact i f) : Function.Exact (dual f) (dual i) := by
-  rw [coe_dual_eq_opDual, coe_dual_eq_opDual]
-  exact exact_opDual h
 
 /-- Pullback from the quotient has image exactly the characters killed by the ideal. -/
 theorem Ideal.range_dual_mkQ_smul_top (I : Ideal R) :
