@@ -111,12 +111,9 @@ theorem map_maximalIdeal_eq_of_isLocalRing [IsLocalRing (A ⊗[R] B)]
     (maximalIdeal B).map (algebraMap B (A ⊗[R] B)) = maximalIdeal (A ⊗[R] B) := by
   have : IsLocalHom (algebraMap R A) := ((local_hom_tfae _).out 1 3).mpr hm.le
   have h := isMaximal_map_maximalIdeal_sup_map_maximalIdeal (A := A) hres
-  have hmap : (maximalIdeal A).map (algebraMap A (A ⊗[R] B)) ≤
-      (maximalIdeal B).map (algebraMap B (A ⊗[R] B)) := by
-    rw [← hm, Ideal.map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq R B,
-      ← Ideal.map_map]
-    exact Ideal.map_mono (map_maximalIdeal_le _)
-  rw [sup_eq_right.mpr hmap] at h
+  have hmap := Ideal.map_under_le_under_map (A := R) (C := A) (D := A ⊗[R] B) (maximalIdeal B)
+  simp only [Ideal.under, maximalIdeal_comap, hm] at hmap
+  rw [sup_eq_right.mpr (Ideal.map_le_of_le_comap hmap)] at h
   exact IsLocalRing.eq_maximalIdeal h
 
 include hres in

@@ -91,11 +91,10 @@ theorem ramificationIdx_tensorProduct :
     (maximalIdeal (A ⊗[R] B)).ramificationIdx A = (maximalIdeal B).ramificationIdx R := by
   have he := map_maximalIdeal_eq_of_isLocalRing hres hm
   have := faithfullyFlat_of_map_maximalIdeal_eq he
-  have : IsLocalHom (algebraMap R A) := ((local_hom_tfae _).out 1 3).mpr hm.le
   have : IsLocalHom (algebraMap A (A ⊗[R] B)) := by
-    apply ((local_hom_tfae _).out 1 3).mpr
-    exact le_sup_left.trans (le_maximalIdeal
-      (map_maximalIdeal_sup_map_maximalIdeal_ne_top (R := R) (A := A) (B := B)))
+    apply ((local_hom_tfae _).out 1 4).mpr
+    simpa only [Ideal.under, maximalIdeal_comap, hm, he] using
+      Ideal.map_under_le_under_map (A := R) (C := A) (D := A ⊗[R] B) (maximalIdeal B)
   have := Ideal.LiesOver.trans (maximalIdeal (A ⊗[R] B)) (maximalIdeal B) (maximalIdeal R)
   have hidx : (maximalIdeal (A ⊗[R] B)).ramificationIdx B = 1 :=
     ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, he])
