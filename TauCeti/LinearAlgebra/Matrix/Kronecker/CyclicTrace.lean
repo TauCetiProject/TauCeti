@@ -13,8 +13,8 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Permutation
+import TauCeti.LinearAlgebra.Matrix.Trace.CycleContraction
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 
 /-!
@@ -182,25 +182,11 @@ theorem trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_mem {H : Type*} [Mul H]
     (ht : ∀ a, (Y a).trace ∈ S) (σ : Equiv.Perm ι) (w : ι → H) :
     (permMatrixHom (R := A) (Equiv.piCongrLeft' (fun _ ↦ κ) σ.symm) *
       kroneckerPi fun i ↦ Y (w i)).trace ∈ S := by
-  classical
-  -- A nonempty product of members of the family is again a member.
-  have word (l : List H) (hl : l ≠ []) : ∃ a, (l.map Y).prod = Y a := by
-    refine List.prod_induction_nonempty (fun M ↦ ∃ a, M = Y a) ?_ (by simpa using hl) fun M hM ↦ ?_
-    · rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
-      exact ⟨a * b, (hm a b).symm⟩
-    · obtain ⟨a, -, rfl⟩ := List.mem_map.1 hM
-      exact ⟨a, rfl⟩
-  -- The trace is a product over the orbits of `σ` of traces of products along each orbit.
-  rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi]
-  refine Subalgebra.prod_mem S fun ω _ ↦ ?_
-  -- Each orbit is nonempty, because every point is periodic for a permutation of a finite type.
-  obtain ⟨a, ha⟩ := word
-    (List.ofFn fun t : Fin (Function.minimalPeriod (σ • ·) ω.out) ↦ w ((σ ^ (t : ℕ)) ω.out))
-    (by rw [Ne, List.ofFn_eq_nil_iff]
-        exact (Function.minimalPeriod_pos_of_mem_periodicPts
-          ((MulAction.injective (β := ι) σ).mem_periodicPts ω.out)).ne')
-  rw [List.map_ofFn, Function.comp_def] at ha
-  rw [ha]
-  exact ht a
+  -- Write the trace as a contraction of entries along `σ⁻¹`.
+  have h := sum_prod_apply_perm_mem Y hm S.toSubsemiring ht (fun i ↦ w (σ⁻¹ i)) σ⁻¹
+  rw [Subalgebra.mem_toSubsemiring] at h
+  rw [trace_permMatrixHom_piCongrLeft'_mul_kroneckerPi_eq_sum]
+  refine (congrArg (· ∈ S) (Finset.sum_congr rfl fun p _ ↦ ?_)).mpr h
+  exact Fintype.prod_equiv σ _ _ fun i ↦ by simp
 
 end TauCeti

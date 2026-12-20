@@ -40,12 +40,15 @@ their Pontryagin–Thom collapses `cᵢ : B → ℂ⁺`:
 
 `c₁(𝒪(D)) = Σ mᵢ • cᵢ^* θ`
 
-(`TauCeti.lineFirstChernClass_tubeDivisorCore`), and, capped with a fundamental class `[B]`, it is
-the cycle `D` itself: `[B] ⌢ c₁(𝒪(D)) = Σ mᵢ • (f i)_*[S i]` for fundamental classes `[S i]` of the
-cores, oriented by the convention "core followed by the complex fibre of the tube"
+(`TauCeti.lineFirstChernClass_tubeDivisorCore`), natural under maps `g : B' → B` pulling the tubes
+back to tubes: `g^* c₁(𝒪(D)) = c₁(𝒪(D'))` for the cycle `D'` of the pulled-back cores
+(`TauCeti.singularCohomologyMap_lineFirstChernClass_tubeDivisorCore`), and, capped with a
+fundamental class `[B]`, it is the cycle `D` itself: `[B] ⌢ c₁(𝒪(D)) = Σ mᵢ • (f i)_*[S i]` for
+fundamental classes `[S i]` of the cores, oriented by the convention "core followed by the complex
+fibre of the tube"
 (`TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCore_eq_sum_nsmul`).
-Both follow
-from the corresponding formulas for the Euler class of a plane bundle with a section
+The formula and its cap form follow from the corresponding formulas for the Euler class of a plane
+bundle with a section
 (`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`), applied to the
 canonical section, whose fibre coordinate in the chart of a tube is exactly `v ^ mᵢ`.
 
@@ -87,6 +90,8 @@ bundles by their first Chern class is used.
 * `TauCeti.continuous_tubeDivisorSection`, `TauCeti.tubeDivisorSection_eq_zero_iff`: the canonical
   section is continuous and vanishes exactly on the cores of positive multiplicity.
 * `TauCeti.lineFirstChernClass_tubeDivisorCore`: `c₁(𝒪(D)) = Σ mᵢ • cᵢ^* θ`.
+* `TauCeti.singularCohomologyMap_lineFirstChernClass_tubeDivisorCore`: `g^* c₁(𝒪(D)) = c₁(𝒪(D'))`
+  for a map `g` pulling the tubes back to tubes.
 * `TauCeti.exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul`: for a complex
   line `E` with a section vanishing to order `mᵢ` along the cores,
   `[B] ⌢ c₁(E) = Σ mᵢ • (f i)_*[S i]`.
@@ -565,6 +570,37 @@ theorem lineFirstChernClass_tubeDivisorCore
     (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOnRange_sub_lt h)
     θ hθ
 
+omit [Fintype ι] in
+/-- **Naturality of the divisor line.** Let `g : B' → B` carry the framed tubes `τ' i` of `B'` to
+the framed tubes `τ i` of `B` fibre by fibre, `g (τ' i (x, v)) = τ i (φ i x, v)`, and pull the
+image of each `τ i` back into that of `τ' i`. Then `g` pulls the class of the line `𝒪(Σ mᵢ Cᵢ)` of
+the cores of the `τ i` back to the class of the line `𝒪(Σ mᵢ C'ᵢ)` of the cores of the `τ' i`. -/
+theorem singularCohomologyMap_lineFirstChernClass_tubeDivisorCore [Finite ι] {B' : Type}
+    [TopologicalSpace B'] [T2Space B'] {S' : ι → Type} [∀ i, TopologicalSpace (S' i)]
+    [∀ i, CompactSpace (S' i)] {f' : ∀ i, S' i → B'} {τ' : ∀ i, S' i × ℂ → B'}
+    (h' : ∀ i, IsFramedTube (f' i) (τ' i)) (hd' : Pairwise (Disjoint on fun i ↦ range (τ' i)))
+    (g : C(B', B)) {φ : ∀ i, S' i → S i} (hg : ∀ i x v, g (τ' i (x, v)) = τ i (φ i x, v))
+    (hpre : ∀ i, g ⁻¹' range (τ i) ⊆ range (τ' i)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) 2
+        (lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ)) =
+      lineFirstChernClass ℂ
+        (tubeDivisorCore h' hd' (isClosed_iUnion_range_of_isFramedTube h') m).Fiber
+        (finrank_self ℂ) := by
+  have := Fintype.ofFinite ι
+  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass
+  rw [lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ,
+    lineFirstChernClass_tubeDivisorCore h' hd' _ m θ hθ, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- The collapse of `τ i` after `g` is the collapse of `τ' i`.
+  have hc : (pontryaginThomCollapseMap (h i).isOpenEmbedding).comp g =
+      pontryaginThomCollapseMap (h' i).isOpenEmbedding :=
+    ContinuousMap.coe_injective <| by
+      rw [ContinuousMap.coe_comp, coe_pontryaginThomCollapseMap, coe_pontryaginThomCollapseMap]
+      exact pontryaginThomCollapse_comp_of_apply_eq (h i).isOpenEmbedding.injective
+        (h' i).isOpenEmbedding.injective (hg i) (hpre i)
+  rw [map_nsmul, ← ModuleCat.comp_apply, ← TopCat.singularCohomologyMap_comp, ← TopCat.ofHom_comp,
+    hc]
+
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt in
 /-- **`𝒪(Σ mᵢ Cᵢ)` is Poincaré dual to the cycle `Σ mᵢ Cᵢ`.** Capping a fundamental class
 `[B] ∈ H_n(B; ℤ)` with `c₁(𝒪(D))` gives the image of the weighted cycle of the cores: there are
@@ -629,14 +665,7 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore [Finite ι] {
     lineFirstChernClass ℂ E (finrank_self ℂ) =
       lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ) := by
   have := Fintype.ofFinite ι
-  -- A class `θ` restricting to the generator exists by excision onto the finite part of `ℂ⁺`.
-  have := isIso_singularCohomologyMap_onePointThomPairIncl
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ 2
-  set θ := (inv (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2)).hom
-    (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
-  have hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
-      Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
-    rw [← ModuleCat.comp_apply, IsIso.inv_hom_id, ModuleCat.id_apply]
+  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass
   rw [lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse hs h
     (pairwise_disjoint_range_of_isFramedTube h hd) hs₀ hW hZW hWZ e hWe u g hu hg m hsug hgτ θ hθ,
     lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]
