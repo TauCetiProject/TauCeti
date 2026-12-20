@@ -30,10 +30,11 @@ the relation: a pair `(a, b)` consists of the values of a one-cocycle at `τ` an
 is in the kernel.
 
 This file proves that the kernel of the second differential is the module of one-cocycles, and that
-the kernel of the first one is the module of invariants. The ranks of the three terms have the
-alternating sum zero. So for a finite-dimensional representation over a field, the dimension of `H¹`
-is the sum of the dimensions of `H⁰` and of the cokernel of the second differential. The file does
-not identify this cokernel with `H²`.
+the kernel of the first one is the module of invariants. The dimensions of the cohomology of the
+complex have the alternating sum zero, for a finite-dimensional representation over a field: these
+are `ker d₀`, `ker d₁ / range d₀` and the cokernel of `d₁`. So the dimension of `H¹` is the sum of
+the dimensions of `H⁰` and of the cokernel of the second differential. The file does not identify
+this cokernel with `H²`.
 
 ## Conventions
 
@@ -46,7 +47,8 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 
 * `TauCeti.TameCohomology.d₀` and `TauCeti.TameCohomology.d₁`: the tame complex.
 * `TauCeti.TameCohomology.d₁_comp_d₀`: it is a complex.
-* `TauCeti.TameCohomology.finrank_ker_d₁`: the alternating sum of its dimensions is zero.
+* `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
+  zero.
 * `TauCeti.TameCohomology.cocyclesEquiv`: one-cocycles are the kernel of `d₁`.
 * `TauCeti.TameCohomology.ker_d₀`: invariants are the kernel of `d₀`.
 * `TauCeti.TameCohomology.finrank_H1`: the dimension of `H¹`.
@@ -159,7 +161,7 @@ theorem exists_cocycles₁_of_mem_ker_d₁ {a b : A}
       .of true * .of false := by
     rw [← FreeGroup.lift_of_apply (baumslagSolitarRelator (q : ℤ) 1), lift_baumslagSolitarRelator]
     simp [mul_assoc]
-  obtain ⟨c, hc⟩ := e.exists_cocycles₁_apply_of_eq A (fun x ↦ cond x b a)
+  obtain ⟨c, hc⟩ := e.exists_cocycles₁_apply_eq A (fun x ↦ cond x b a)
     fun r hr ↦ by
       rw [Set.mem_singleton_iff.mp hr,
         apply_eq_d₁ (Representation.freeCocycle_mul _ _) hrel (by simp [PresentedGroup.one_of_mem])]

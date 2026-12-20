@@ -37,7 +37,7 @@ with the common kernel of the Fox maps of the relators (`Representation.presente
 a tuple `v` satisfying these relator conditions defines, through `PresentedGroup.toGroup`, a
 homomorphism from `G` to the affine automorphisms of `V`, whose translation part is the cocycle.
 The construction works for generators in any universe and for each group that is isomorphic to the
-presented group (`MulEquiv.exists_cocycles₁_apply_of_eq`).
+presented group (`MulEquiv.exists_cocycles₁_apply_eq`).
 This is the standard computation of `Z¹` from a presentation, used for surface groups in
 `TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup`. With finitely many
 generators `G` is finitely generated (`PresentedGroup.fg`), so `Z¹(G, V)` is a finite module when
@@ -198,7 +198,7 @@ section Presented
 presented group to `Γ`, with generators in any universe, and let `v` be a family of vectors. If the
 free cocycle with the values `v` is zero at each relator, then `Γ` has a one-cocycle with the value
 `v x` at the image of each generator `x`. -/
-theorem _root_.MulEquiv.exists_cocycles₁_apply_of_eq {X : Type*} {rels : Set (FreeGroup X)}
+theorem _root_.MulEquiv.exists_cocycles₁_apply_eq {X : Type*} {rels : Set (FreeGroup X)}
     {Γ : Type u} [Group Γ] (e : PresentedGroup rels ≃* Γ) (A : Rep.{w} k Γ) (v : X → A)
     (hv : ∀ r ∈ rels,
       freeCocycle (A.ρ.comp (e.toMonoidHom.comp (PresentedGroup.mk rels))) v r = 0) :
@@ -288,9 +288,13 @@ theorem range_cocyclesEvalOf : LinearMap.range (cocyclesEvalOf ρ) =
   · rintro ⟨f, rfl⟩ r hr
     exact foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f hr
   · intro hv
-    obtain ⟨c, hc⟩ := (MulEquiv.refl _).exists_cocycles₁_apply_of_eq (Rep.of ρ) v fun r hr ↦
-      (foxMap_apply _ r v).symm.trans (hv r hr)
-    exact ⟨c, funext hc⟩
+    have hv' : ∀ r ∈ rels, freeCocycle ((Rep.of ρ).ρ.comp
+        ((MulEquiv.refl _).toMonoidHom.comp (PresentedGroup.mk rels))) v r = 0 := fun r hr ↦ by
+      rw [Rep.of_ρ, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, MonoidHom.id_comp,
+        ← foxMap_apply, hv r hr]
+    obtain ⟨c, hc⟩ := (MulEquiv.refl _).exists_cocycles₁_apply_eq (Rep.of ρ) v hv'
+    exact ⟨c, funext fun x ↦ by
+      rw [cocyclesEvalOf_apply, ← hc x, MulEquiv.refl_apply]⟩
 
 /-- **One-cocycles on a presented group are the tuples killed by the Fox maps of the
 relators.** Evaluation at the generators identifies the one-cocycles of `⟨X | R⟩` with the
