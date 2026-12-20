@@ -61,7 +61,6 @@ the exponentials above preserve an integral lattice. The application to the Kost
   preserved by the divided powers of `x`.
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
   right.
-* `Units.exp_conj`: conjugation by a unit commutes with the finite exponential.
 
 ## References
 
@@ -430,15 +429,3 @@ theorem Commute.nilpotentExp_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute a (IsNilpotent.exp b) := by
   rw [IsNilpotent.exp]
   exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
-
-/-- Conjugation by a unit commutes with the finite exponential. When `a` is not nilpotent,
-both sides are the junk value `0`. -/
-theorem Units.exp_conj {A : Type*} [Ring A] [Module ℚ A] (v : Aˣ) (a : A) :
-    IsNilpotent.exp ((v : A) * a * (v⁻¹ : Aˣ)) = v * IsNilpotent.exp a * (v⁻¹ : Aˣ) := by
-  have hclass : nilpotencyClass ((v : A) * a * (v⁻¹ : Aˣ)) = nilpotencyClass a := by
-    simp only [nilpotencyClass, v.conj_pow]
-    congr 1
-    ext k
-    simp [mul_assoc]
-  rw [IsNilpotent.exp, IsNilpotent.exp, hclass]
-  simp only [v.conj_pow, Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Generalized-eigenspace evaluation and the multiplicative Jordan decomposition
@@ -19,9 +20,21 @@ generalized eigenspaces (`Matrix.GeneralLinearGroup.maxGenEigenspace_semisimpleP
 public section
 
 namespace Matrix.GeneralLinearGroup
+open Module.End
+
+/-- On a generalized eigenvector the semisimple part acts by the eigenvalue. -/
+theorem semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace {K n : Type*}
+    [Field K] [PerfectField K] [Fintype n] [DecidableEq n] (C : GL n K) {μ : K} {v : n → K}
+    (hv : v ∈ maxGenEigenspace (C : Matrix n n K).mulVecLin μ) :
+    (C.semisimplePart : Matrix n n K) *ᵥ v = μ • v :=
+  mem_eigenspace_iff.mp <| (isFinitelySemisimple_iff_isSemisimple.mpr
+    (isSemisimple_semisimplePart C)).maxGenEigenspace_eq_eigenspace μ ▸
+    ((maxGenEigenspace_semisimplePart C μ).symm ▸ hv)
+
 
 /-- Evaluating a function on the generalized eigenspaces of the semisimple part of an
 invertible matrix agrees with evaluating it on those of the matrix itself. -/
+@[simp]
 theorem scalarOn_semisimplePart {K R n : Type*} [Field K] [PerfectField K] [CommSemiring R]
     [Algebra K R] [Fintype n] [DecidableEq n] (C : GL n K) (φ : K → R) :
     (semisimplePart C : Matrix n n K).scalarOn φ = (C : Matrix n n K).scalarOn φ := by

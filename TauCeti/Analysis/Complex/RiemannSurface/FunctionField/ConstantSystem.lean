@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Multiplicati
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JordanChevalley
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
@@ -76,6 +75,18 @@ local notation "𝓜" => MeromorphicFunction ℂˣ
 variable (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1)
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
+-- Elaborate these scalar laws over an abstract field. At the concrete meromorphic field,
+-- instance search fails to identify the entrywise action with the module action.
+private theorem smul_zero_matrix {K i j : Type*} [Field K] (x : K) :
+    x • (0 : Matrix i j K) = 0 := smul_zero x
+
+omit [DecidableEq n] in
+private theorem commute_smul_matrix {K : Type*} [Field K] {A B : Matrix n n K}
+    (h : Commute A B) (x : K) : Commute A (x • B) := h.smul_right x
+
+private theorem sq_smul_matrix {K : Type*} [Field K] (x : K) (A : Matrix n n K) :
+    (x • A) ^ 2 = x ^ 2 • A ^ 2 := smul_pow x A 2
+
 /-! ### Auxiliary character function -/
 
 private def qCharOrZero (c : ℂ) : 𝓜 :=
@@ -101,11 +112,20 @@ private theorem isUnit_qCharOrZero_of_hasEigenvalue (C : GL n ℂ) {μ : ℂ}
   rw [qCharOrZero, dite_eq_right hμ₀]
   exact (qCharFun_ne_zero q hq (Units.mk0 μ hμ₀)).isUnit
 
+private theorem eq_zero_of_mem_maxGenEigenspace_zero {M : Matrix n n ℂ}
+    (hM : IsUnit M) {v : n → ℂ} (hv : v ∈ maxGenEigenspace M.mulVecLin 0) : v = 0 := by
+  rwa [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit hM),
+    Submodule.mem_bot] at hv
+
+private theorem isNilpotent_mapped_log (C : GL n ℂ) :
+    IsNilpotent ((IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)) :=
+  (IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map
+    (algebraMap ℂ 𝓜).mapMatrix
+
 private theorem isNilpotent_log_unipotentPart_map (C : GL n ℂ) :
     IsNilpotent (qLogFun q hq • (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map
       (algebraMap ℂ 𝓜)) :=
-  ((IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map
-    (algebraMap ℂ 𝓜).mapMatrix).smul (qLogFun q hq)
+  (isNilpotent_mapped_log C).smul (qLogFun q hq)
 
 /-! ### Semisimple factor -/
 
@@ -155,8 +175,7 @@ theorem eq_constantSemisimpleSolution_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
   · intro h μ v hv
     by_cases hμ : μ = 0
     · subst hμ
-      rw [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit C.isUnit),
-        Submodule.mem_bot] at hv
+      have hv := eq_zero_of_mem_maxGenEigenspace_zero C.isUnit hv
       subst hv
       ext i
       simp
@@ -202,7 +221,8 @@ theorem map_rescale_constantSemisimpleSolution (C : GL n ℂ) :
     coe_constantSemisimpleSolution]
   have hmap := Matrix.map_scalarOn (rescale q).toAlgHom (C.semisimplePart : Matrix n n ℂ)
     (qCharOrZero q hq)
-  have hres : ⇑(rescale q : 𝓜 →+* 𝓜) = ⇑(rescale q).toAlgHom := (rfl)
+  have hres : ⇑(rescale q : 𝓜 →+* 𝓜) = ⇑(rescale q).toAlgHom := by
+    ext x; simp
   rw [hres, hmap, hcomp, Matrix.scalarOn_mul,
     Matrix.scalarOn_algebraMap_of_isSemisimple (iSup_maxGenEigenspace_eq_top _)
       (GeneralLinearGroup.isSemisimple_semisimplePart C)]
@@ -228,10 +248,9 @@ theorem constantUnipotentSolution_one :
   apply Units.ext
   have hss : IsSemisimple ((1 : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
     rw [Units.val_one, Matrix.mulVecLin_one]; exact isSemisimple_id
-  have h0 : qLogFun q hq • (0 : Matrix n n 𝓜) = 0 := Matrix.ext fun _ _ ↦ mul_zero _
   rw [coe_constantUnipotentSolution,
     GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple hss,
-    Units.val_one, IsNilpotent.log_one, Matrix.map_zero _ (map_zero _), h0,
+    Units.val_one, IsNilpotent.log_one, Matrix.map_zero _ (map_zero _), smul_zero_matrix,
     IsNilpotent.exp_zero, Units.val_one]
 
 /-- Passing to `C.unipotentPart` leaves `constantUnipotentSolution` unchanged. -/
@@ -257,9 +276,7 @@ theorem map_rescale_constantUnipotentSolution (C : GL n ℂ) :
         constantUnipotentSolution q hq C := by
   apply Units.ext
   set N : Matrix n n 𝓜 := (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)
-  have hN : IsNilpotent N :=
-    (IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C)).map
-      (algebraMap ℂ 𝓜).mapMatrix
+  have hN : IsNilpotent N := isNilpotent_mapped_log C
   have hmapN : N.map (rescale q : 𝓜 →+* 𝓜) = N := by
     ext i j
     simp [N]
@@ -267,7 +284,7 @@ theorem map_rescale_constantUnipotentSolution (C : GL n ℂ) :
     rw [Matrix.map_smul' (rescale q : 𝓜 →+* 𝓜) _ _ (map_mul _), hmapN]
     exact Matrix.ext fun i j ↦ by simp [rescale_qLogFun, add_mul, add_comm]
   have hcomm : Commute N (qLogFun q hq • N) :=
-    (Matrix.mul_smul N (qLogFun q hq) N).trans (Matrix.smul_mul (qLogFun q hq) N N).symm
+    commute_smul_matrix (Commute.refl N) (qLogFun q hq)
   have hCu : IsNilpotent.exp N = (C.unipotentPart : Matrix n n ℂ).map (algebraMap ℂ 𝓜) := by
     have hlog := IsNilpotent.map_exp
       (IsNilpotent.isNilpotent_log (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C))
@@ -304,8 +321,7 @@ theorem commute_constantSemisimpleSolution_constantUnipotentSolution (C : GL n �
       (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm _).symm
   have h2 : Commute ((constantSemisimpleSolution q hq C : Matrix n n 𝓜))
       (qLogFun q hq • (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)) :=
-    (Matrix.mul_smul _ (qLogFun q hq) _).trans <|
-      (congrArg (qLogFun q hq • ·) h1.eq).trans (Matrix.smul_mul (qLogFun q hq) _ _).symm
+    commute_smul_matrix h1 (qLogFun q hq)
   rw [Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
   exact h2.nilpotentExp_right
 
@@ -387,14 +403,7 @@ theorem coe_constantFundamentalSolution_of_sub_one_sq_eq_zero {C : GL n ℂ}
     simp [Finset.sum_range_succ]
   rw [constantFundamentalSolution_of_isUnipotent q hq hnil, coe_constantUnipotentSolution, hlog]
   have hsq : (qLogFun q hq • ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜)) ^ 2 = 0 := by
-    set M : Matrix n n 𝓜 := ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜)
-    have hMM : M * M = 0 := by rw [← Matrix.map_mul, ← sq, hC, Matrix.map_zero _ (map_zero _)]
-    rw [sq]; refine Matrix.ext fun i j ↦ ?_
-    calc ((qLogFun q hq • M) * (qLogFun q hq • M)) i j
-        = qLogFun q hq * qLogFun q hq * ∑ k, M i k * M k j := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_congr rfl fun k _ ↦ by simp only [Matrix.smul_apply, smul_eq_mul]; ring
-      _ = 0 := by rw [← Matrix.mul_apply, hMM, Matrix.zero_apply, mul_zero]
+    rw [sq_smul_matrix, ← Matrix.map_pow, hC, Matrix.map_zero _ (map_zero _), smul_zero_matrix]
   rw [IsNilpotent.exp_eq_sum hsq]; simp [Finset.sum_range_succ]
 
 /-! ### Conjugacy and direct sums -/
@@ -422,14 +431,16 @@ theorem constantUnipotentSolution_conj (P C : GL n ℂ) :
   have hinv : ((P⁻¹ : GL n ℂ) : Matrix n n ℂ).map (algebraMap ℂ 𝓜) =
       ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜) := by
     rw [← GeneralLinearGroup.val_map_apply, map_inv]
-  have hPm : (P : Matrix n n ℂ).map (algebraMap ℂ 𝓜) = (Pm : Matrix n n 𝓜) := rfl
+  have hPm : (P : Matrix n n ℂ).map (algebraMap ℂ 𝓜) = (Pm : Matrix n n 𝓜) :=
+    (GeneralLinearGroup.val_map_apply _ _).symm
   set L : Matrix n n 𝓜 := (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)).map (algebraMap ℂ 𝓜)
   have hsmul : qLogFun q hq • ((Pm : Matrix n n 𝓜) * L * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜)) =
       (Pm : Matrix n n 𝓜) * (qLogFun q hq • L) * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜) :=
     (Matrix.smul_mul (qLogFun q hq) ((Pm : Matrix n n 𝓜) * L) _).symm.trans <|
       congrArg (· * ((Pm⁻¹ : GL n 𝓜) : Matrix n n 𝓜)) (Matrix.mul_smul (Pm : Matrix n n 𝓜) _ L).symm
-  rw [hPm, hinv, hsmul, Units.exp_conj Pm, Units.val_mul, Units.val_mul,
-    coe_constantUnipotentSolution]
+  rw [hPm, hinv, hsmul, Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
+  exact (IsNilpotent.exp_smul (ConjAct.toConjAct Pm)
+    (isNilpotent_log_unipotentPart_map q hq C))
 
 /-- `constantFundamentalSolution` is conjugation-equivariant. -/
 @[simp]
@@ -466,11 +477,9 @@ theorem constantUnipotentSolution_fromBlocksGL (C : GL m ℂ) (D : GL n ℂ) :
   have hlogD := isNilpotent_log_unipotentPart_map q hq D
   rw [coe_constantUnipotentSolution, GeneralLinearGroup.unipotentPart_fromBlocksGL,
     TauCeti.coe_fromBlocksGL, IsNilpotent.log_fromBlocks_diagonal hC hD, Matrix.fromBlocks_map,
-    Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _), Matrix.fromBlocks_smul,
-    (Matrix.ext fun _ _ ↦ mul_zero _ : qLogFun q hq • (0 : Matrix m n 𝓜) = 0),
-    (Matrix.ext fun _ _ ↦ mul_zero _ : qLogFun q hq • (0 : Matrix n m 𝓜) = 0),
-    IsNilpotent.exp_fromBlocks_diagonal hlogC hlogD, TauCeti.coe_fromBlocksGL,
-    coe_constantUnipotentSolution, coe_constantUnipotentSolution]
+    Matrix.map_zero _ (map_zero _), Matrix.map_zero _ (map_zero _), Matrix.fromBlocks_smul]
+  simp only [smul_zero_matrix, IsNilpotent.exp_fromBlocks_diagonal hlogC hlogD,
+    TauCeti.coe_fromBlocksGL, coe_constantUnipotentSolution]
 
 /-- `constantFundamentalSolution` is computed blockwise on block-diagonal matrices. -/
 @[simp]
@@ -501,11 +510,10 @@ theorem constantUnipotentSolution_kroneckerHom (C : GL m ℂ) (D : GL n ℂ) :
       simp [Matrix.kroneckerMap_apply, mul_add, mul_left_comm, mul_assoc]
   rw [coe_constantUnipotentSolution, GeneralLinearGroup.unipotentPart_kroneckerHom,
     GeneralLinearGroup.coe_kroneckerHom, Matrix.nilpotentLog_kronecker hC hD,
-    Matrix.map_add _ (map_add _), Matrix.map_kronecker, Matrix.map_kronecker,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_add _ (map_add _)]
+  simp only [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _),
     hdist, Matrix.nilpotentExp_kronecker_one_add_one_kronecker hlogC hlogD,
-    GeneralLinearGroup.coe_kroneckerHom, coe_constantUnipotentSolution,
-    coe_constantUnipotentSolution]
+    GeneralLinearGroup.coe_kroneckerHom, coe_constantUnipotentSolution]
 
 /-- The elliptic comparison matrix relating `E_C ⊗ₖ E_D` and `E_{C ⊗ₖ D}`. -/
 def constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) : GL (m × n) 𝓜 :=
@@ -532,13 +540,9 @@ theorem coe_constantTensorEllipticFactor_mulVec_of_mem_maxGenEigenspace
       qCharEllipticFactorFun q hq c d •
         fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
   have hv_s : (C.semisimplePart : Matrix m m ℂ) *ᵥ v = (c : ℂ) • v :=
-    mem_eigenspace_iff.mp <| (isFinitelySemisimple_iff_isSemisimple.mpr
-      (GeneralLinearGroup.isSemisimple_semisimplePart C)).maxGenEigenspace_eq_eigenspace (c : ℂ) ▸
-      ((GeneralLinearGroup.maxGenEigenspace_semisimplePart C _).symm ▸ hv)
+    C.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hv
   have hw_s : (D.semisimplePart : Matrix n n ℂ) *ᵥ w = (d : ℂ) • w :=
-    mem_eigenspace_iff.mp <| (isFinitelySemisimple_iff_isSemisimple.mpr
-      (GeneralLinearGroup.isSemisimple_semisimplePart D)).maxGenEigenspace_eq_eigenspace (d : ℂ) ▸
-      ((GeneralLinearGroup.maxGenEigenspace_semisimplePart D _).symm ▸ hw)
+    D.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace hw
   have hkr : ((constantSemisimpleSolution q hq (GeneralLinearGroup.kroneckerHom (C, D)) :
       Matrix (m × n) (m × n) 𝓜)) *ᵥ (fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2)) =
         qCharFun q hq (c * d) • fun p : m × n ↦ algebraMap ℂ 𝓜 (v p.1 * w p.2) := by
@@ -582,15 +586,13 @@ theorem eq_constantTensorEllipticFactor_iff (C : GL m ℂ) (D : GL n ℂ)
     (iSup_maxGenEigenspace_eq_top (D : Matrix n n ℂ).mulVecLin) fun μ ν v hv w hw ↦ ?_
   by_cases hμ : μ = 0
   · subst hμ
-    rw [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit C.isUnit),
-      Submodule.mem_bot] at hv
+    have hv := eq_zero_of_mem_maxGenEigenspace_zero C.isUnit hv
     subst hv
     funext p
     simp [mulVec, dotProduct]
   by_cases hν : ν = 0
   · subst hν
-    rw [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit D.isUnit),
-      Submodule.mem_bot] at hw
+    have hw := eq_zero_of_mem_maxGenEigenspace_zero D.isUnit hw
     subst hw
     funext p
     simp [mulVec, dotProduct]
@@ -715,12 +717,9 @@ theorem constantUnipotentSolution_inverseTranspose (C : GL n ℂ) :
     constantUnipotentSolution q hq (GeneralLinearGroup.inverseTranspose C) =
       GeneralLinearGroup.inverseTranspose (constantUnipotentSolution q hq C) := by
   apply Units.ext
-  have hlog_inv : IsNilpotent.log ((((C.unipotentPart)⁻¹ : GL n ℂ) : Matrix n n ℂ)) =
-      -IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) := by
-    simpa only [_root_.zpow_neg_one, neg_one_zsmul] using
-      Units.log_zpow C.unipotentPart (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C) (-1)
   rw [coe_constantUnipotentSolution, GeneralLinearGroup.unipotentPart_inverseTranspose,
-    GeneralLinearGroup.coe_inverseTranspose, Matrix.nilpotentLog_transpose, hlog_inv,
+    GeneralLinearGroup.coe_inverseTranspose, Matrix.nilpotentLog_transpose,
+      Units.log_inv _ (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C),
     Matrix.transpose_neg, Matrix.map_neg _ (map_neg _), Matrix.transpose_map, smul_neg,
     ← Matrix.transpose_smul, ← Matrix.transpose_neg, Matrix.nilpotentExp_transpose,
     GeneralLinearGroup.coe_inverseTranspose, constantUnipotentSolution,
@@ -749,7 +748,7 @@ private theorem coe_constantDualEllipticFactor_eq_scalarOn (C : GL n ℂ) :
     coe_constantSemisimpleSolution, coe_constantSemisimpleSolution, Matrix.transpose_scalarOn,
     GeneralLinearGroup.semisimplePart_inverseTranspose,
     GeneralLinearGroup.coe_inverseTranspose, hinv_s, ← Matrix.scalarOn_mul]
-  rfl
+  congr 1
 
 /-- On each generalized `c`-eigenvector of `Cᵀ`, the dual elliptic comparison factor acts by
 `qCharEllipticFactorFun q hq c c⁻¹`. -/
@@ -798,8 +797,7 @@ theorem eq_constantDualEllipticFactor_iff (C : GL n ℂ) (M : Matrix n n 𝓜) :
     have hdet : IsUnit (C : Matrix n n ℂ)ᵀ :=
       (Matrix.isUnit_iff_isUnit_det _).mpr <| by
         simpa [Matrix.det_transpose] using (Matrix.isUnit_iff_isUnit_det _).mp C.isUnit
-    rw [maxGenEigenspace_zero_eq_bot_of_injective (Matrix.mulVec_injective_of_isUnit hdet),
-      Submodule.mem_bot] at hw
+    have hw := eq_zero_of_mem_maxGenEigenspace_zero hdet hw
     subst hw
     funext i
     simp [mulVec, dotProduct]
@@ -814,13 +812,9 @@ private theorem commute_unipotent_constantDualEllipticFactor (C : GL n ℂ) :
   have hcomm_log : Commute
       (IsNilpotent.log ((GeneralLinearGroup.inverseTranspose C).unipotentPart : Matrix n n ℂ))
       (C.semisimplePart : Matrix n n ℂ)ᵀ := by
-    have hlog_inv : IsNilpotent.log ((((C.unipotentPart)⁻¹ : GL n ℂ) : Matrix n n ℂ)) =
-        -IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) := by
-      simpa only [_root_.zpow_neg_one, neg_one_zsmul] using
-        Units.log_zpow C.unipotentPart
-          (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C) (-1)
     rw [GeneralLinearGroup.unipotentPart_inverseTranspose,
-      GeneralLinearGroup.coe_inverseTranspose, Matrix.nilpotentLog_transpose, hlog_inv,
+      GeneralLinearGroup.coe_inverseTranspose, Matrix.nilpotentLog_transpose,
+      Units.log_inv _ (GeneralLinearGroup.isNilpotent_unipotentPart_sub_one C),
       Matrix.transpose_neg]
     exact (Matrix.commute_transpose_iff.mpr
       (GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).symm).neg_left
@@ -835,8 +829,7 @@ private theorem commute_unipotent_constantDualEllipticFactor (C : GL n ℂ) :
       (qLogFun q hq • (IsNilpotent.log
         ((GeneralLinearGroup.inverseTranspose C).unipotentPart : Matrix n n ℂ)).map
         (algebraMap ℂ 𝓜)) :=
-    (Matrix.mul_smul _ (qLogFun q hq) _).trans <|
-      (congrArg (qLogFun q hq • ·) h1.symm.eq).trans (Matrix.smul_mul (qLogFun q hq) _ _).symm
+    commute_smul_matrix h1.symm (qLogFun q hq)
   rw [Units.val_mul, Units.val_mul, coe_constantUnipotentSolution]
   exact h2.nilpotentExp_right.symm
 
