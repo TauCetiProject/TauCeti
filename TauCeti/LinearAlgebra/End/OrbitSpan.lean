@@ -59,6 +59,16 @@ noncomputable def locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module �
   have h (n : ℕ) : (T ^ n) v = T^[n] v := by rw [pow_apply_eq_iterate]
   rw [funext h]
 
+/-- Applying the endomorphism drops the first term of the forward orbit. -/
+theorem mapsTo_locallyFiniteSubmodule {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
+    (T : Module.End 𝕜 V) :
+    Set.MapsTo T T.locallyFiniteSubmodule T.locallyFiniteSubmodule := by
+  intro v hv
+  rw [SetLike.mem_coe, mem_locallyFiniteSubmodule] at hv ⊢
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
+  apply Submodule.finiteDimensional_of_le (S₂ := Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] v))
+  exact Submodule.span_mono fun _ ⟨n, hn⟩ ↦ ⟨n + 1, (Function.iterate_succ_apply T n v).trans hn⟩
+
 /-- A forward orbit spans a finite-dimensional space iff a nonzero polynomial kills its seed. -/
 theorem finite_span_range_iterate_iff_exists_aeval_apply_eq_zero {V : Type*} [AddCommMonoid V]
     [Module 𝕜 V]

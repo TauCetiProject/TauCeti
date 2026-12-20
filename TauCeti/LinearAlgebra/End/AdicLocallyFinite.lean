@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
-import TauCeti.LinearAlgebra.End.OrbitSpan
+public import TauCeti.LinearAlgebra.End.OrbitSpan
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -504,19 +504,37 @@ open Polynomial
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
 
 /-! ### A polynomial criterion over a field -/
+/-- Local finiteness for the zero ideal means every vector has finite-dimensional orbit span. -/
+theorem isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top :
+    f.IsLocallyFinite ⊥ ↔ f.locallyFiniteSubmodule = ⊤ := by
+  rw [isLocallyFinite_bot_iff, Submodule.eq_top_iff']
+  refine forall_congr' fun v ↦ ?_
+  rw [mem_locallyFiniteSubmodule]
+  constructor
+  · rintro ⟨P, hP, hfg, hv⟩
+    have := Module.Finite.iff_fg.mpr hfg
+    have hle : Submodule.span K (Set.range fun n : ℕ ↦ f^[n] v) ≤ P := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨n, rfl⟩
+      induction n with
+      | zero => exact hv
+      | succ n ih =>
+        dsimp only
+        rw [Function.iterate_succ_apply']
+        exact (mem_invtSubmodule f).mp hP ih
+    exact Submodule.finiteDimensional_of_le hle
+  · intro h
+    exact ⟨_, (mem_invtSubmodule f).mpr (fun w hw ↦ mapsTo_span_range_iterate f v w hw),
+      Module.Finite.iff_fg.mp h, Submodule.subset_span ⟨0, rfl⟩⟩
 
 /-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
 nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
 `natDegree p` vectors. -/
 theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
-  refine isLocallyFinite_iff.2 fun _ v ↦ ?_
-  refine ⟨Submodule.span K (Set.range fun k : ℕ ↦ f^[k] v),
-    Module.Finite.iff_fg.mp
-      ((finite_span_range_iterate_iff_exists_aeval_apply_eq_zero f v).mpr (h v)),
-    fun k ↦ Submodule.mem_sup_left ?_⟩
-  rw [pow_apply_eq_iterate]
-  exact Submodule.subset_span ⟨k, rfl⟩
+  rw [isLocallyFinite_bot_iff_locallyFiniteSubmodule_eq_top, Submodule.eq_top_iff']
+  exact fun v ↦ (mem_locallyFiniteSubmodule f v).mpr
+    ((finite_span_range_iterate_iff_exists_aeval_apply_eq_zero f v).mpr (h v))
 
 end Module.End
 
