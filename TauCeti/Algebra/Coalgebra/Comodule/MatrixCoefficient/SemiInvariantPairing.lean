@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+public import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
 /-!
@@ -22,25 +22,25 @@ m ⊗ g`. A functional `φ` on `V` is semi-invariant when `f (c(φ, v)) = φ v �
 
 Suppose that each finite comodule `V` has a bilinear pairing of its semi-invariant vectors with its
 semi-invariant functionals, with values in a fixed module, and that these pairings are natural in
-`V`. This file proves that the value at `(m, φ)` depends only on the matrix coefficient `c(φ, m)`.
-It is the value at the pair of `c(φ, m)` and the counit, on a finite subcomodule of `C`.
+`V`. This file proves that the value at `(m, φ)` depends only on the matrix coefficient `c(φ, m)`,
+if `R` is noetherian and `C` and `D` are flat. If `R` and `C` are in the same universe and `C` is
+flat, it is the value at the pair of `c(φ, m)` and the counit, on a finite subcomodule of `C`.
 
-Excursion operators are the example. There `C` is the coordinate ring of a power of an L-group, the
-map `f` restricts functions to the diagonal of the dual group, and `g = h = 1`. The pairing sends an
-invariant vector and an invariant functional to the composite of creation, action and annihilation.
-The theorem says that the operator depends only on the function of the excursion datum. For `D = 0`
-each vector and each functional is semi-invariant.
+Excursion operators are the motivation. There `C` is the coordinate ring of a power of an L-group,
+the map `f` restricts functions to the diagonal of the dual group, and `g = h = 1`. The composite of
+creation, action and annihilation is a pairing of an invariant vector and an invariant functional.
+When the excursion construction gives such a natural family, the theorem shows that the operator
+depends only on the function of the excursion datum. This file does not construct the operators.
 
 ## Main declarations
 
-* `TauCeti.Comodule.semiInvariants`: the semi-invariant vectors of a comodule.
 * `TauCeti.Comodule.semiInvariantFunctionals`: the semi-invariant functionals on a comodule.
 * `TauCeti.Comodule.SemiInvariantPairing`: a natural family of pairings on finite comodules.
-* `TauCeti.Comodule.SemiInvariantPairing.eq_zero_of_matrixCoefficient_eq_zero` and
-  `TauCeti.Comodule.SemiInvariantPairing.eq_of_matrixCoefficient_eq`: the value depends only on the
-  matrix coefficient.
-* `TauCeti.Comodule.SemiInvariantPairing.apply_eq_range`: the value is that of the matrix
-  coefficient itself, in the regular comodule.
+* `TauCeti.Comodule.SemiInvariantPairing.pairing_eq_zero_of_matrixCoefficient_eq_zero` and
+  `TauCeti.Comodule.SemiInvariantPairing.pairing_eq_of_matrixCoefficient_eq`: the value depends only
+  on the matrix coefficient, over a noetherian ring and for flat `C` and `D`.
+* `TauCeti.Comodule.SemiInvariantPairing.pairing_eq_pairing_range`: the value is that of the matrix
+  coefficient itself, in the regular comodule, for flat `C`.
 
 ## References
 
@@ -61,18 +61,12 @@ universe u v w
 -- The product comodule on `M × N` is not a global instance, as in `Comodule.Product`.
 attribute [local instance] Prod
 
-variable {R : Type u} {C : Type v} {D M : Type*} [CommRing R]
-  [AddCommGroup C] [Module R C] [Coalgebra R C] [AddCommGroup D] [Module R D]
-  [AddCommGroup M] [Module R M]
-
 section Semi
 
-variable (f : C →ₗ[R] D) (g h : D) (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V]
+variable {R C D : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid D] [Module R D]
 
-/-- The semi-invariant vectors of a comodule `V`: the vectors `m` with `(id ⊗ f)(ρ m) = m ⊗ g`. -/
-def semiInvariants : Submodule R V :=
-  LinearMap.eqLocus (f.lTensor V ∘ₗ coact (R := R) (C := C) (M := V))
-    ((TensorProduct.mk R V D).flip g)
+variable (f : C →ₗ[R] D) (h : D) (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R C V]
 
 /-- The semi-invariant functionals on a comodule `V`: the functionals `φ` for which the matrix
 coefficient satisfies `f (c(φ, v)) = φ v • h` for each `v`. -/
@@ -82,34 +76,15 @@ def semiInvariantFunctionals : Submodule R (Module.Dual R V) where
   add_mem' {φ ψ} hφ hψ v := by simp [hφ v, hψ v, add_smul]
   smul_mem' a φ hφ v := by simp [hφ v, mul_smul]
 
-variable {f g h V}
+variable {f h V}
 
-theorem mem_semiInvariants {m : V} :
-    m ∈ semiInvariants f g V ↔ f.lTensor V (coact (R := R) (C := C) m) = m ⊗ₜ[R] g :=
-  Iff.rfl
-
+@[simp]
 theorem mem_semiInvariantFunctionals {φ : Module.Dual R V} :
     φ ∈ semiInvariantFunctionals f h V ↔
       ∀ v : V, f (matrixCoefficient (R := R) (C := C) φ v) = φ v • h :=
   Iff.rfl
 
 variable {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R C W]
-
-/-- A morphism of comodules takes semi-invariant vectors to semi-invariant vectors. -/
-theorem map_mem_semiInvariants (i : Hom R C V W) {m : V} (hm : m ∈ semiInvariants f g V) :
-    i m ∈ semiInvariants f g W :=
-  i.lTensor_coact_apply_eq_tmul hm
-
-/-- A vector is semi-invariant when its image under an injective morphism is semi-invariant. -/
-theorem mem_semiInvariants_of_map [Module.Flat R D] {i : Hom R C V W}
-    (hi : Function.Injective i.toLinearMap) {m : V} (hm : i m ∈ semiInvariants f g W) :
-    m ∈ semiInvariants f g V := by
-  apply Module.Flat.rTensor_preserves_injective_linearMap (M := D) i.toLinearMap hi
-  have hm' : f.lTensor W (i.toLinearMap.rTensor C (coact (R := R) (C := C) m)) = i m ⊗ₜ[R] g :=
-    (congrArg _ (i.map_coact_apply m)).trans (mem_semiInvariants.1 hm)
-  refine Eq.trans ?_ hm'
-  exact LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor ..).trans
-    (LinearMap.lTensor_comp_rTensor ..).symm) (coact (R := R) (C := C) m)
 
 /-- The pullback of a semi-invariant functional along a morphism of comodules is
 semi-invariant. -/
@@ -121,8 +96,13 @@ theorem comp_mem_semiInvariantFunctionals (i : Hom R C V W) {φ : Module.Dual R 
 
 end Semi
 
+variable {R : Type u} {C : Type v} {D M : Type*} [CommRing R]
+  [AddCommGroup C] [Module R C] [Coalgebra R C] [AddCommGroup D] [Module R D]
+  [AddCommGroup M] [Module R M]
+
 /-- A natural family of bilinear pairings of the semi-invariant vectors of a finite comodule with
 its semi-invariant functionals. -/
+@[ext]
 structure SemiInvariantPairing (f : C →ₗ[R] D) (g h : D) (M : Type*) [AddCommGroup M]
     [Module R M] where
   /-- The pairing on a finite comodule. -/
@@ -138,13 +118,15 @@ namespace SemiInvariantPairing
 
 variable {f : C →ₗ[R] D} {g h : D}
 
-/-- **A natural pairing vanishes when the matrix coefficient is zero.** The vector lies in the
-kernel of the matrix coefficient morphism, and the functional is zero on this finite subcomodule. -/
-theorem eq_zero_of_matrixCoefficient_eq_zero [IsNoetherianRing R] [Module.Flat R C]
+/-- **A natural pairing vanishes when the matrix coefficient is zero**, over a noetherian ring and
+for flat `C` and `D`. -/
+theorem pairing_eq_zero_of_matrixCoefficient_eq_zero [IsNoetherianRing R] [Module.Flat R C]
     [Module.Flat R D] (Φ : SemiInvariantPairing.{u, v, w} f g h M)
     {V : FGComoduleCat.{u, v, w} R C}
     (m : semiInvariants f g V) (φ : semiInvariantFunctionals f h V)
     (hc : matrixCoefficient (R := R) (C := C) φ.val m.val = 0) : Φ.pairing V m φ = 0 := by
+  -- The vector lies in the kernel of the matrix coefficient morphism, and the functional is zero on
+  -- this finite subcomodule.
   have : IsNoetherian R V :=
     let := Module.addCommMonoidToAddCommGroup R (M := V)
     isNoetherian_of_isNoetherianRing_of_finite R V
@@ -164,8 +146,9 @@ theorem eq_zero_of_matrixCoefficient_eq_zero [IsNoetherianRing R] [Module.Flat R
   exact (congrArg (fun x ↦ Φ.pairing V x φ) hi).symm.trans
     (hn.trans ((congrArg _ h0).trans (map_zero _)))
 
-/-- **The value of a natural pairing depends only on the matrix coefficient.** -/
-theorem eq_of_matrixCoefficient_eq [IsNoetherianRing R] [Module.Flat R C] [Module.Flat R D]
+/-- **The value of a natural pairing depends only on the matrix coefficient**, over a noetherian
+ring and for flat `C` and `D`. -/
+theorem pairing_eq_of_matrixCoefficient_eq [IsNoetherianRing R] [Module.Flat R C] [Module.Flat R D]
     (Φ : SemiInvariantPairing.{u, v, w} f g h M) {V W : FGComoduleCat.{u, v, w} R C}
     (m : semiInvariants f g V) (φ : semiInvariantFunctionals f h V)
     (n : semiInvariants f g W) (ψ : semiInvariantFunctionals f h W)
@@ -176,28 +159,30 @@ theorem eq_of_matrixCoefficient_eq [IsNoetherianRing R] [Module.Flat R C] [Modul
   let i : Hom R C V P := prodInl
   let j : Hom R C W P := prodInr
   let χ : Module.Dual R P := φ.val.coprod (-ψ).val
-  have hχi : χ ∘ₗ i.toLinearMap = φ.val := LinearMap.coprod_inl _ _
-  have hχj : χ ∘ₗ j.toLinearMap = (-ψ).val := LinearMap.coprod_inr _ _
+  have hχl : χ ∘ₗ LinearMap.inl R V W = φ.val := LinearMap.coprod_inl _ _
+  have hχr : χ ∘ₗ LinearMap.inr R V W = (-ψ).val := LinearMap.coprod_inr _ _
+  have hχi : χ ∘ₗ i.toLinearMap = φ.val := (congrArg (χ ∘ₗ ·) prodInl_toLinearMap).trans hχl
+  have hχj : χ ∘ₗ j.toLinearMap = (-ψ).val := (congrArg (χ ∘ₗ ·) prodInr_toLinearMap).trans hχr
   have hcoeff (x : P) : matrixCoefficient (R := R) (C := C) χ x =
       matrixCoefficient (R := R) (C := C) φ.val x.1 +
         matrixCoefficient (R := R) (C := C) (-ψ).val x.2 :=
-    (matrixCoefficient_prod χ x).trans (by
-      rw [show χ ∘ₗ LinearMap.inl R V W = φ.val from hχi,
-        show χ ∘ₗ LinearMap.inr R V W = (-ψ).val from hχj])
-  have hχ : χ ∈ semiInvariantFunctionals f h P := fun x ↦ by
-    rw [hcoeff, map_add, φ.property x.1, (-ψ).property x.2, ← add_smul]
-    rfl
+    (matrixCoefficient_prod χ x).trans (by rw [hχl, hχr])
+  have hχ : χ ∈ semiInvariantFunctionals f h P := mem_semiInvariantFunctionals.2 fun x ↦ by
+    rw [hcoeff, map_add, mem_semiInvariantFunctionals.1 φ.property x.1,
+      mem_semiInvariantFunctionals.1 (-ψ).property x.2, ← add_smul]
+    exact congrArg (· • h) (LinearMap.coprod_apply φ.val (-ψ).val x).symm
+  have hneg : matrixCoefficient (R := R) (C := C) (-ψ).val n.val =
+      -matrixCoefficient (R := R) (C := C) ψ.val n.val := by
+    rw [Submodule.coe_neg, ← matrixCoefficientBilinear_apply_apply, map_neg, LinearMap.neg_apply,
+      matrixCoefficientBilinear_apply_apply]
   let mi : semiInvariants f g P := ⟨i m, map_mem_semiInvariants i m.property⟩
   let nj : semiInvariants f g P := ⟨j n, map_mem_semiInvariants j n.property⟩
   have h0 : Φ.pairing P (mi + nj) ⟨χ, hχ⟩ = 0 := by
-    apply Φ.eq_zero_of_matrixCoefficient_eq_zero
+    apply Φ.pairing_eq_zero_of_matrixCoefficient_eq_zero
     have hmn : (mi + nj).val = ((m.val, n.val) : V × W) := prodInl_add_prodInr m.val n.val
     rw [hmn]
     refine (hcoeff _).trans ?_
-    have hneg := map_neg (matrixCoefficientBilinear (R := R) (C := C) (M := W)) ψ.val
-    have hneg' := LinearMap.congr_fun hneg n.val
-    refine (congrArg₂ (· + ·) hc hneg').trans ?_
-    exact add_neg_cancel _
+    rw [hneg, hc, add_neg_cancel]
   have hi := Φ.naturality i m ⟨χ, hχ⟩
   have hj := Φ.naturality j n ⟨χ, hχ⟩
   rw [map_add, LinearMap.add_apply, hi, hj] at h0
@@ -223,13 +208,18 @@ theorem counit_mem_semiInvariantFunctionals [Module.Flat R C] {V : Type*} [AddCo
   refine (congrArg f hcv).trans ((hφ v).trans ?_)
   exact congrArg (· • h) hcounit.symm
 
+/-- The range of the matrix coefficient morphism of a functional on a finite comodule is finite. -/
+instance finite_range_matrixCoefficientHom {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] [Module.Finite R V] (φ : Module.Dual R V) :
+    Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ)) :=
+  Hom.range_finite _
+
 /-- **The value of a natural pairing in the regular comodule.** The value at `(m, φ)` is the value
 at the matrix coefficient `c(φ, m)` and the counit, on the range of the matrix coefficient morphism
 of `φ`. This range is a finite subcomodule of `C`. -/
-theorem apply_eq_range [Module.Flat R C] (Φ : SemiInvariantPairing.{u, v, v} f g h M)
+theorem pairing_eq_pairing_range [Module.Flat R C] (Φ : SemiInvariantPairing.{u, v, v} f g h M)
     {V : FGComoduleCat.{u, v, v} R C}
-    (m : semiInvariants f g V) (φ : semiInvariantFunctionals f h V)
-    [Module.Finite R (Hom.range (matrixCoefficientHom (C := C) φ.val))] :
+    (m : semiInvariants f g V) (φ : semiInvariantFunctionals f h V) :
     Φ.pairing V m φ =
       Φ.pairing (FGComoduleCat.of (R := R) (C := C)
           (Hom.range (matrixCoefficientHom (C := C) φ.val)))
