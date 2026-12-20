@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
@@ -91,6 +92,7 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   (`Ideal.mem_span_natCast_pow_smul_top_iff`, and
   `PadicInt.intCast_mem_span_natCast_pow_smul_top_iff` for integers).
 * `PadicInt.intCast_not_surjective`: not every `p`-adic integer is an integer.
+* `PadicInt.exists_units_transcendental`: some unit of `ℤ_[p]` is transcendental over `ℚ`.
 * `PadicInt.bijective_zsmul_quotient_intCast_range`: multiplication by `p` is bijective on
   `ℤ_[p] ⧸ ℤ`.
 * `PadicInt.inv_eq_inverse`, `PadicInt.continuous_inverse`: Mathlib's `PadicInt.inv` is
@@ -333,13 +335,21 @@ theorem bijective_zsmul_quotient_intCast_range :
     rw [mul_comm, hy]
     ring
 
+/-- Some unit of `ℤ_[p]` is transcendental over `ℚ`. The elements of `ℚ_[p]` algebraic over `ℚ`
+form a countable set, so the open ball of radius `1` about `1`, whose elements are units of
+`ℤ_[p]`, contains one outside it. -/
+theorem exists_units_transcendental (p : ℕ) [Fact p.Prime] :
+    ∃ u : ℤ_[p]ˣ, Transcendental ℚ ((u : ℤ_[p]) : ℚ_[p]) := by
+  obtain ⟨x, hx, hx1⟩ := ((Algebraic.countable ℚ ℚ_[p]).dense_compl ℚ_[p]).exists_mem_open
+    (U := Metric.ball 1 1) Metric.isOpen_ball (Metric.nonempty_ball.mpr one_pos)
+  have hlt : ‖x - 1‖ < ‖(1 : ℚ_[p])‖ := by simpa [dist_eq_norm] using hx1
+  exact ⟨mkUnits (by simpa using Padic.norm_eq_of_norm_sub_lt_right hlt), hx⟩
+
 /-- The unit ball contains a p-adic number outside the rational subfield. -/
 theorem exists_coe_notMem_range_algebraMap (p : ℕ) [Fact p.Prime] :
     ∃ a : ℤ_[p], (a : ℚ_[p]) ∉ Set.range (algebraMap ℚ ℚ_[p]) := by
-  have hd := (Set.countable_range (algebraMap ℚ ℚ_[p])).dense_compl ℚ_[p]
-  obtain ⟨a, hirr, ha⟩ := hd.exists_mem_open (U := Metric.ball (0 : ℚ_[p]) 1)
-    Metric.isOpen_ball (Metric.nonempty_ball.mpr (by norm_num))
-  exact ⟨⟨a, le_of_lt (by simpa using ha : ‖a‖ < 1)⟩, hirr⟩
+  obtain ⟨u, hu⟩ := exists_units_transcendental p
+  exact ⟨u, fun ⟨r, hr⟩ ↦ hu (hr ▸ isAlgebraic_algebraMap r)⟩
 
 /-- `2` is not a unit in `ℤ_2`. -/
 theorem not_isUnit_two : ¬IsUnit (2 : ℤ_[2]) := by
