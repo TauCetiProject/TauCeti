@@ -130,7 +130,9 @@ lemma isLabeling_refinement (Θ : ι → C) (l : ∀ i, Fin (k i) → ι) :
       ∀ i, (G i).IsLabeling Θ (l i) := by
   rw [isLabeling_iff, ← finSigmaFinEquiv.forall_congr_right, Sigma.forall]
   simp only [piece_refinement, Function.comp_apply, Equiv.symm_apply_apply,
-    isLabeling_iff, Sigma.uncurry]
+    isLabeling_iff]
+  -- Cancel the equivalence first. On the resulting pair, Sigma.uncurry l computes to l i j.
+  rfl
 
 /-- Any choice of labelings of the successive blocks gives a labeling of the refinement
 whose count vector is the sum of the individual count vectors. -/
@@ -140,7 +142,9 @@ theorem exists_labeling_refinement (l : ∀ i, Fin (k i) → ι)
       (∑ t, Finsupp.single (r t) 1 : ι →₀ ℕ) = ∑ i, ∑ j, Finsupp.single (l i j) 1 := by
   refine ⟨_, (F.isLabeling_refinement G Θ l).mpr hl, ?_⟩
   rw [← finSigmaFinEquiv.sum_comp, Fintype.sum_sigma]
-  simp only [Function.comp_apply, Equiv.symm_apply_apply, Sigma.uncurry]
+  simp only [Function.comp_apply, Equiv.symm_apply_apply]
+  -- After cancellation, Sigma.uncurry l on each pair reduces inside Finsupp.single.
+  rfl
 
 /-- If every representative has a chosen labeled flag, replace each occurrence of that
 representative by its chosen flag. The count vector of the resulting flag is the linear
