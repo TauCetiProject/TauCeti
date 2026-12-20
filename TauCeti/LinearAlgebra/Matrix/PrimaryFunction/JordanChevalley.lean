@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.JordanChevalley.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
 # Generalized-eigenspace evaluation and the multiplicative Jordan decomposition

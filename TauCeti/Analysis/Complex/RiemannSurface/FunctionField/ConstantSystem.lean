@@ -107,8 +107,8 @@ private theorem isUnit_qCharOrZero_of_hasEigenvalue (C : GL n ℂ) {μ : ℂ}
   have hμ₀ : μ ≠ 0 := by
     rintro rfl
     obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
-    exact hv0 (Matrix.mulVec_injective_of_isUnit C.isUnit
-      (by simpa [mem_eigenspace_iff] using hv))
+    exact hv0 (Matrix.eq_zero_of_mem_maxGenEigenspace_zero_of_isUnit C.isUnit
+      (eigenspace_le_maxGenEigenspace hv))
   rw [qCharOrZero, dite_eq_right hμ₀]
   exact (qCharFun_ne_zero q hq (Units.mk0 μ hμ₀)).isUnit
 
@@ -669,11 +669,13 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
-  exact MonoidHom.map_right_factor_eq_self_of_map_mul_eq_mul (G := GL (m × n) 𝓜)
-    (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h1 h2
+  simpa only [inv_mul_cancel_left] using
+    (GeneralLinearGroup.map (n := (m × n)) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
+      h1 h2
 
 /-- The tensor elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
@@ -819,12 +821,13 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_apply,
-      map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
       map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
-  exact MonoidHom.map_right_factor_eq_self_of_map_mul_eq_mul (G := GL n 𝓜)
-    (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h2 h1
+  simpa only [inv_mul_cancel_left] using
+    (GeneralLinearGroup.map (n := n) (rescale q : 𝓜 →+* 𝓜)).map_inv_mul_eq_self_of_map_eq_mul
+      h2 h1
 
 /-- The dual elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
