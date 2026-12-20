@@ -391,8 +391,7 @@ theorem abs_integralTopForm_inner_smul_riemannianVolumeForm_le {k : ℕ}
 
 /-- **The integral of a top form bounded by a function.** On a compact oriented Riemannian
 manifold, if a top form `η` has comass `‖η x‖ ≤ ρ x` at every point, for a continuous function
-`ρ`, then `|∫_M η| ≤ ∫_M ρ vol`. When `η` is not integrable, the left-hand side is `0` by
-`integralTopForm`'s compact-support fallback, and the bound holds because `ρ ≥ 0`. -/
+`ρ`, then `|∫_M η| ≤ ∫_M ρ vol`. No continuity or integrability hypothesis on `η` is needed. -/
 theorem abs_integralTopForm_le_integralTopForm_smul_riemannianVolumeForm
     {η : RoughForm I M ℝ m} {ρ : M → ℝ} (hρ : Continuous ρ) (hηρ : ∀ x, ‖η x‖ ≤ ρ x) :
     |integralTopForm o η| ≤ integralTopForm o (fun x ↦ ρ x • riemannianVolumeForm o x) := by

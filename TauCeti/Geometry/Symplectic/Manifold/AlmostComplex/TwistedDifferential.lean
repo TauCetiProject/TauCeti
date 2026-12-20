@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ByParts
-import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.TangentEndomorphism
 import TauCeti.Geometry.Symplectic.AlmostComplex.Determinant

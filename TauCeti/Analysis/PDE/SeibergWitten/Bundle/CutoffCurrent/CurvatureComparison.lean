@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.TwistedDifferen
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Norm
@@ -303,8 +302,9 @@ smooth `l`-form `ζ`,
 `∫ Θ ∧ ζ + ∫ f ∧ ζ = (1 / 2) ∫ H(|α|²) d((-j)^* dζ) + ∫ E ∧ dζ`,
 
 where `H` is the modulus potential of `χ` and `E` the correction form
-`2 χ(|α|²) ⟪α, ∂bar_∇ α ∘ j⟫ / |α|²`. The right side involves `α` only through `H(|α|²)`, which
-vanishes where `|α| = 1`, and `∂bar_∇ α`. -/
+`2 χ(|α|²) ⟪α, ∂bar_∇ α ∘ j⟫ / |α|²`. The right side involves the derivative of `α` only through
+`∂bar_∇ α`, and `α` itself otherwise only through `H(|α|²)`, which vanishes where `|α| = 1`, and
+the bounded factor `χ(|α|²) α / |α|²`. -/
 theorem IsHermitianLine.integralTopForm_cutoffCurrent_wedge_add_eq (hL : cov.IsHermitianLine J)
     {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) {l : ℕ} (o : Manifold.Orientation I M (Fin (2 + l)))
@@ -349,7 +349,7 @@ omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [BoundarylessManifold I M] [
   [ContMDiffCovariantDerivative cov ∞] [CompactSpace M]
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] in
 /-- The comass of `H(|α|²) β` is at most `(A / c) |1 - |α|²|` where `β` has comass at most `A`,
-for the modulus potential `H` of a cutoff `χ` with `|χ| ≤ 1` vanishing on `(0, c)`. -/
+for the modulus potential `H` of a cutoff `χ` with `|χ| ≤ 1` vanishing on `[0, c)`. -/
 private theorem norm_modulusPotential_smul_apply_le {χ : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
     (hχc : ∀ t, 0 ≤ t → t < c → χ t = 0) (hχ₁ : ∀ t, |χ t| ≤ 1) (α : Π x : M, V x) {n : ℕ}
     (β : RoughForm I M ℝ n) (x : M) {A : ℝ} (hA : ‖β x‖ ≤ A) :
@@ -359,9 +359,7 @@ private theorem norm_modulusPotential_smul_apply_le {χ : ℝ → ℝ} {c : ℝ}
   have hH := SeibergWitten.abs_modulusPotential_le hc (fun t ht htc ↦ hχc t ht.le htc) hχ₁
     (sq_nonneg ‖α x‖)
   have hd := ((β x).le_opNorm v).trans (mul_le_mul_of_nonneg_right hA (by positivity))
-  -- The value of `H(|α|²) β` on `v` is the real product `H(|α|²) β(v)`.
-  change |SeibergWitten.modulusPotential χ (‖α x‖ ^ 2) * β x v| ≤ _
-  rw [abs_mul]
+  rw [smul_apply, norm_smul, Real.norm_eq_abs]
   calc _ ≤ |‖α x‖ ^ 2 - 1| / c * (A * ∏ i, ‖v i‖) := mul_le_mul hH hd (abs_nonneg _) (by positivity)
     _ = A / c * |1 - ‖α x‖ ^ 2| * ∏ i, ‖v i‖ := by rw [abs_sub_comm]; ring
 
