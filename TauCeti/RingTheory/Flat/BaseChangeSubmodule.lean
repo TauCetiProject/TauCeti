@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Support.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Submodules are determined by a jointly faithful family of flat scalar extensions
@@ -80,11 +81,11 @@ variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] (A : ι → Ty
   [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)] [∀ i, Module.Flat R (A i)]
 
 /-- Equality of `R`-subalgebras of `S` is detected by a jointly faithful family of flat scalar
-extensions, comparing the scalar extensions of the underlying submodules. -/
+extensions. -/
 theorem eq_of_forall_baseChange_eq
     (hA : ∀ I : Ideal R, I ≠ ⊤ → ∃ i, I.map (algebraMap R (A i)) ≠ ⊤) {U V : Subalgebra R S}
-    (h : ∀ i, (Subalgebra.toSubmodule U).baseChange (A i) =
-      (Subalgebra.toSubmodule V).baseChange (A i)) : U = V :=
-  Subalgebra.toSubmodule_injective (Submodule.eq_of_forall_baseChange_eq A hA h)
+    (h : ∀ i, U.baseChange (A i) = V.baseChange (A i)) : U = V :=
+  Subalgebra.toSubmodule_injective <| Submodule.eq_of_forall_baseChange_eq A hA fun i ↦ by
+    rw [← toSubmodule_baseChange, ← toSubmodule_baseChange, h i]
 
 end Subalgebra
