@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Control.Stabilizability
 public import TauCeti.LinearAlgebra.Matrix.Control.DiscreteTime
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.LinearAlgebra.Matrix.Control.InfiniteHorizon
 import TauCeti.LinearAlgebra.Matrix.Rank.UnitKernel
 
@@ -69,13 +70,10 @@ theorem isSchurStabilizable_iff_forall_exists_tendsto (A : Matrix n n ℝ) (B : 
       rw [RingHom.dotProduct_comp_ltvState_succ_of_vecMul_eq_smul _ hA.symm hB, norm_mul]
       exact le_mul_of_one_le_left (norm_nonneg _) hμ
     -- At time zero the pairing is w i, and its limiting value is zero.
-    have hs : algebraMap ℝ ℂ ∘ Pi.single i 1 = Pi.single i 1 := by
-      simpa only [Function.comp_def, map_one] using
-        (Pi.single_op (fun _ => algebraMap ℝ ℂ) (fun _ => map_zero _) i (1 : ℝ)).symm
     have hp0 : p 0 = 0 := by simp only [p, map_comp_zero, dotProduct_zero, norm_zero]
     have hi := hm.ge_of_tendsto ((hp.tendsto 0).comp hu) 0
     rw [Function.comp_apply, ltvState_zero, hp0] at hi
-    simp only [p, hs, dotProduct_single_one] at hi
+    simp only [p, TauCeti.map_comp_single, map_one, dotProduct_single_one] at hi
     exact norm_le_zero_iff.mp hi
 
 end Matrix
