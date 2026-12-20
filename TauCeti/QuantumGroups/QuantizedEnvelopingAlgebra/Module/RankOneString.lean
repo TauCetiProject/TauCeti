@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
-import Mathlib.Data.Finsupp.Pointwise
+import TauCeti.Data.Finsupp.PointwiseScalar
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 
 /-!
@@ -620,12 +620,11 @@ theorem exists_isStringDecomposition_normalizedF
     (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
     ∃ us : ℕ →₀ M, IsStringDecomposition D q i (normalizedF D q i) lam u us := by
   let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
-  have hg (c : ℕ → K) (v : ℕ →₀ M) (n : ℕ) : (c • v) n = c n • v n := rfl
   obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
   refine ⟨(fun n => (stringScalar D q i lam n)⁻¹) • us,
     (isStringDecomposition_normalizedF_iff i hgen.ne_zero fun n => ?_).mpr hus⟩
-  rw [hg, smul_smul,
-    mul_inv_cancel₀ (stringScalar_ne_zero i hgen.ne_zero n), one_smul]
+  rw [Finsupp.pointwiseScalar_smul_apply]
+  exact (smul_inv_smul₀ (stringScalar_ne_zero i hgen.ne_zero n) (us n)).symm
 
 /-- **Uniqueness of the string decomposition** for `fᵢ = FᵢKᵢ`, for generic `qᵢ`. -/
 theorem IsStringDecomposition.unique_normalizedF {i : ι}
@@ -633,14 +632,13 @@ theorem IsStringDecomposition.unique_normalizedF {i : ι}
     (hus : IsStringDecomposition D q i (normalizedF D q i) lam u us)
     (hvs : IsStringDecomposition D q i (normalizedF D q i) lam u vs) : us = vs := by
   let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
-  have hg (c : ℕ → K) (v : ℕ →₀ M) (n : ℕ) : (c • v) n = c n • v n := rfl
   let g := stringScalar D q i lam
   have h := ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • us)
       fun _ => rfl).mp hus).unique_f hgen
     ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • vs) fun _ => rfl).mp hvs)
   ext n
   have hn := DFunLike.congr_fun h n
-  rw [hg, hg] at hn
+  rw [Finsupp.pointwiseScalar_smul_apply, Finsupp.pointwiseScalar_smul_apply] at hn
   exact smul_right_injective M (stringScalar_ne_zero i hgen.ne_zero n) hn
 
 /-- For generic `qᵢ`, the only string decomposition of `0` for `fᵢ = FᵢKᵢ` is the zero one. -/
