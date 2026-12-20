@@ -20,10 +20,9 @@ subdivision `K'` of `K`, after a small perturbation `f' : |K'| → E` of `f` nea
 complex and `|P|` together are again one embedded complex: there is a finite complex `K''` and an
 injective `Cⁿ` star immersion `H : |K''| → E` with image `f'(|K'|) ∪ |P|`, which restricts to `f'`
 on a subdivision of the coordinate complex of `K'` and to the inclusion on a geometric complex `N`.
-The complex `N` triangulates `f'(|L|) ∪ |P|`, for a subcomplex `L` of `K'` containing every closed
-simplex whose image under `f'` meets `|P|`. This is the step of Whitehead's and Munkres'
-construction of a smooth triangulation which enlarges the triangulated part of a manifold inside
-one coordinate chart.
+The complex `N` contains a subdivision of `P`, and `|N| ⊆ f'(|K'|) ∪ |P|`. This is the step of
+Whitehead's and Munkres' construction of a smooth triangulation which enlarges the triangulated
+part of a manifold inside one coordinate chart.
 
 It assembles three steps already available. The perturbation makes `f` linear on the closed
 simplices meeting `|P|`, and fits it together with `|P|` along a subcomplex `L` on which it is
