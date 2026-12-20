@@ -95,7 +95,11 @@ theorem singularCochainPresheafComplex_X_map_apply {U V : Opens X} (i : U ⟶ V)
 
 section Sheafification
 
-variable [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+variable [HasWeakSheafify (Opens.grothendieckTopology X) (ModuleCat.{w} k)]
+
+local instance :
+    (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k)).Additive :=
+  (sheafificationAdjunction _ _).left_adjoint_additive
 
 /-- The degreewise sheafification of the singular cochain presheaf complex. -/
 def singularCochainSheafComplex : CochainComplex (X.Sheaf (ModuleCat.{w} k)) ℕ :=
