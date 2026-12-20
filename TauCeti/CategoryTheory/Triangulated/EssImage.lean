@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.ObjectProperty.Biproducts
+public import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
-public import TauCeti.CategoryTheory.ObjectProperty.Shift
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 
 /-!
 # Fully faithful triangulated functors with generators in the image
 
-Let `G : C ⥤ D` be a full triangulated functor. The essential image of `G` is a triangulated
-subcategory of `D`, by an instance of Mathlib. If `C` has coproducts and `G` preserves them, then
-the essential image is also closed under coproducts. So a fully faithful triangulated functor is an
-equivalence if its essential image contains a class of generators of `D`.
+Let `G : C ⥤ D` be fully faithful and triangulated. If its essential image contains generators
+of `D` as a localizing subcategory and is closed under coproducts, then `G` is an equivalence.
+The closure holds if `C` has the required coproducts and `G` preserves them. For thick generation
+it suffices that the image is closed under retracts, as holds when `C` is idempotent complete.
 
-Fargues and Scholze use this argument for the functor from the ind-perfect complexes on a quotient
-stack to the modules over the coordinate algebra.
+The comparison in the free-group gerbe case uses generation by objects pulled back from the
+classifying stack. The criteria here concern the step from generation to essential surjectivity.
 
 ## Main results
 
@@ -33,7 +32,7 @@ stack to the modules over the coordinate algebra.
 ## References
 
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Theorem VIII.5.1](https://arxiv.org/abs/2102.13459)
+  Proposition VIII.5.20](https://arxiv.org/abs/2102.13459)
 -/
 
 public section
@@ -44,43 +43,24 @@ universe w
 
 namespace CategoryTheory.Functor
 
-section Coproducts
-
-variable {C D : Type*} [Category* C] [Category* D] (G : C ⥤ D)
-
-/-- If `C` has the coproducts with index type `J` and `G` preserves them, then the essential image
-of `G` is closed under these coproducts. -/
-instance essImage_isClosedUnderColimitsOfShape_discrete (J : Type w)
-    [HasColimitsOfShape (Discrete J) C] [PreservesColimitsOfShape (Discrete J) G] :
-    G.essImage.IsClosedUnderColimitsOfShape (Discrete J) where
-  colimitsOfShape_le := by
-    rintro Y ⟨h⟩
-    let X : J → C := fun j ↦ (h.prop_diag_obj ⟨j⟩).witness
-    let e : Discrete.functor X ⋙ G ≅ h.diag :=
-      Discrete.natIso fun j ↦ (h.prop_diag_obj j).getIso
-    have hX := isColimitOfPreserves G (colimit.isColimit (Discrete.functor X))
-    exact ⟨∐ X, ⟨hX.coconePointsIsoOfNatIso h.isColimit e⟩⟩
-
-end Coproducts
-
 variable {C D : Type*} [Category* C] [Category.{w} D] [HasZeroObject C] [HasShift C ℤ]
   [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [HasZeroObject D]
   [HasShift D ℤ] [Preadditive D] [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D]
   (G : C ⥤ D) [G.CommShift ℤ] [G.IsTriangulated]
 
 /-- **Generators as a localizing subcategory.** Let `G` be a fully faithful triangulated functor
-that preserves coproducts. If the essential image of `G` contains a class `P` with localizing
+whose image is closed under coproducts. If it contains a class `P` with localizing
 closure `D`, then `G` is an equivalence. -/
 theorem isEquivalence_of_localizingClosure_eq_top [G.Full] [G.Faithful]
-    [∀ J : Type w, HasColimitsOfShape (Discrete J) C]
-    [∀ J : Type w, PreservesColimitsOfShape (Discrete J) G] {P : ObjectProperty D}
+    [∀ J : Type w, G.essImage.IsClosedUnderColimitsOfShape (Discrete J)] {P : ObjectProperty D}
     (hP : P ≤ G.essImage) (h : P.localizingClosure = ⊤) : G.IsEquivalence where
   essSurj := ⟨fun Y ↦ ObjectProperty.localizingClosure_le hP Y (h ▸ trivial)⟩
 
-/-- **Generators as a thick subcategory.** Let `G` be a fully faithful triangulated functor, and let
-`C` be idempotent complete. If the essential image of `G` contains a class `P` with thick closure
+/-- **Generators as a thick subcategory.** Let `G` be a fully faithful triangulated functor
+whose image is closed under retracts. If it contains a class `P` with thick closure
 `D`, then `G` is an equivalence. -/
-theorem isEquivalence_of_triangEnvelope_eq_top [G.Full] [G.Faithful] [IsIdempotentComplete C]
+theorem isEquivalence_of_triangEnvelope_eq_top [G.Full] [G.Faithful]
+    [G.essImage.IsStableUnderRetracts]
     {P : ObjectProperty D} (hP : P ≤ G.essImage) (h : P.triangEnvelope = ⊤) :
     G.IsEquivalence where
   essSurj := ⟨fun Y ↦ P.triangEnvelope_le_iff.2 hP Y (h ▸ trivial)⟩
