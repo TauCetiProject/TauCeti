@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Orientation
+import TauCeti.Geometry.Symplectic.Complex.TwoDim
 
 /-!
 # Complex orientations of planes read in `ℂ`
@@ -38,11 +39,10 @@ orientation of `ℂ` exactly when `Im (conj (L v) * L (J v)) > 0`, for any nonze
 theorem map_orientation_eq_complex_orientation_iff (J : AlmostComplexStructure V)
     (hk : finrank ℝ V = 2) (L : V ≃ₗ[ℝ] ℂ) {v : V} (hv : v ≠ 0) :
     (J.orientation hk).map (Fin 2) L = Complex.orientation ↔ 0 < (conj (L v) * L (J v)).im := by
-  let b : Basis (Fin 2) ℝ V :=
-    basisOfLinearIndependentOfCardEqFinrank (J.linearIndependent_pair hv) (by simp [hk])
-  have hb : J.orientation hk = b.orientation :=
-    J.orientation_eq_basis_orientation (n := 1) (b := b) (fun i ↦ by fin_cases i; simp [b]) hk
+  have : Fact (finrank ℝ V = 2) := ⟨hk⟩
+  have hb : J.orientation hk = (J.basisPair hv).orientation :=
+    J.orientation_eq_basis_orientation (n := 1) (fun i ↦ by fin_cases i; simp) hk
   rw [hb, ← Basis.orientation_map, Complex.orientation, eq_comm, Basis.orientation_eq_iff_det_pos]
-  simp [Basis.det_apply, Matrix.det_fin_two, Basis.toMatrix_apply, b, Complex.mul_im, mul_comm]
+  simp [Basis.det_apply, Matrix.det_fin_two, Basis.toMatrix_apply, Complex.mul_im, mul_comm]
 
 end TauCeti.AlmostComplexStructure

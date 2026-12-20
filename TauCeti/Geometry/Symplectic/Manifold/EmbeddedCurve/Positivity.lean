@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
-import Mathlib.LinearAlgebra.Complex.Determinant
+import TauCeti.Geometry.Manifold.Immersion.NormalSpace.MVFDeriv
 import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
+import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection.MVFDeriv
 import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
@@ -15,6 +16,7 @@ import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
 import TauCeti.Geometry.Symplectic.Orientation.Plane
 import TauCeti.LinearAlgebra.Orientation.Basic
 import TauCeti.Topology.VectorBundle.Complex.Orientation
+import TauCeti.Topology.VectorBundle.Orientation.ComplexFiber
 
 /-!
 # Distinct embedded pseudoholomorphic curves with intersection number zero are disjoint
@@ -33,14 +35,17 @@ positive (`TauCeti.localEval_tubeCohomologyIso_inv_thomClass_pos_of_isPseudoholo
 
 The normal coordinate near a point `C a₀` is the coordinate `ν` of the inverse of the tube in a
 frame of `N_C` near `a₀`, composed with the identity or with conjugation so that the frame carries
-`Complex.orientation` to the complex orientation of `N_C`. It is smooth because the tube is a
-diffeomorphism onto its open image (`TauCeti.SmoothEmbedding.exists_diffeomorph_eq_tube`), and it
-vanishes along `C`. Its derivative is oriented like `J` because the differential of the tube along
-the zero section is a positive multiple of the identity on normal classes
+`Complex.orientation` to the complex orientation of `N_C`
+(`TauCeti.VectorBundleOrientation.exists_isOpen_map_orientation`). It is smooth because the tube
+is a diffeomorphism onto its open image (`TauCeti.SmoothEmbedding.exists_diffeomorph_eq_tube`), and
+it vanishes along `C`. Its derivative is oriented like `J` because the differential of the tube
+along the zero section is a positive multiple of the identity on normal classes
 (`TauCeti.SmoothEmbedding.exists_pos_normalClass_mfderiv_tube`): on the image `n` of a vertical
-vector `v`, `dν n` is the coordinate of `v`, and `J n` has the normal class of the image of `J_N v`,
-so `dν (J n)` is the coordinate of `J_N v`. The frame preserves complex orientations, which is the
-positivity of `Im (conj (dν n) * dν (J n))`
+vector `v`, `dν n` is the coordinate of `v`
+(`TauCeti.Bundle.mvfderiv_mfderiv_zeroSectionTangentEquiv_symm`), and `J n` has the normal class
+of the image of `J_N v`, so `dν (J n)` is the coordinate of `J_N v`
+(`Manifold.IsImmersion.mvfderiv_eq_of_normalClass_eq`). The frame preserves complex orientations,
+which is the positivity of `Im (conj (dν n) * dν (J n))`
 (`TauCeti.AlmostComplexStructure.map_orientation_eq_complex_orientation_iff`).
 
 ## Main results
@@ -79,103 +84,6 @@ open SmoothAlmostComplexStructure
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {I : ModelWithCorners ℝ E E}
   {X : Type} [TopologicalSpace X] [ChartedSpace E X]
-
-/-! ### Frames, inverses and derivatives -/
-
-/-- **Oriented frames of an oriented plane bundle.** Near every point `b₀` of the base of an
-oriented bundle with fibre `ℂ`, the inverses of the trivialization at `b₀`, composed with one
-fixed real-linear automorphism `σ` of `ℂ` (the identity or conjugation), carry `Complex.orientation`
-to the orientation of the fibres. -/
-private theorem exists_isOpen_map_orientation {B : Type*} [TopologicalSpace B] {V : B → Type*}
-    [∀ b, AddCommMonoid (V b)] [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)]
-    [TopologicalSpace (TotalSpace ℂ V)] [FiberBundle ℂ V] [VectorBundle ℝ ℂ V]
-    (o : VectorBundleOrientation ℂ V (Fin 2)) (b₀ : B) :
-    ∃ t : Set B, IsOpen t ∧ b₀ ∈ t ∧ ∃ σ : ℂ ≃L[ℝ] ℂ,
-      ∀ b (hb : b ∈ (trivializationAt ℂ V b₀).baseSet), b ∈ t →
-        Complex.orientation.map (Fin 2)
-          (σ.trans ((trivializationAt ℂ V b₀).continuousLinearEquivAt ℝ b hb).symm).toLinearEquiv =
-            o b := by
-  set e := trivializationAt ℂ V b₀
-  have hb₀ : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
-  obtain ⟨t, ht, hto, hb₀t⟩ :=
-    eventually_nhds_iff.1 (o.eventually_mapOrientation_eq (by simp) e hb₀)
-  -- The orientation read in `e` at `b₀` is `±Complex.orientation`, the image of
-  -- `Complex.orientation` by the identity or by conjugation.
-  obtain ⟨σ, hσ⟩ : ∃ σ : ℂ ≃L[ℝ] ℂ,
-      Complex.orientation.map (Fin 2) σ.toLinearEquiv = e.mapOrientation (Fin 2) hb₀ (o b₀) := by
-    rcases Orientation.eq_or_eq_neg (e.mapOrientation (Fin 2) hb₀ (o b₀)) Complex.orientation
-      (by simp) with h | h <;> rw [h]
-    · refine ⟨ContinuousLinearEquiv.refl ℝ ℂ, ?_⟩
-      rw [show (ContinuousLinearEquiv.refl ℝ ℂ).toLinearEquiv = LinearEquiv.refl ℝ ℂ from
-        LinearEquiv.ext fun _ ↦ by simp, Orientation.map_refl]
-      rfl
-    · refine ⟨Complex.conjCLE, ?_⟩
-      rw [Complex.conjCLE_toLinearEquiv]
-      exact (Orientation.map_eq_neg_iff_det_neg _ _ (by simp)).2 (by
-        rw [Complex.det_conjAe]
-        norm_num)
-  refine ⟨t, hto, hb₀t, σ, fun b hb hbt ↦ ?_⟩
-  have h1 := ht b hbt hb
-  rw [← hσ] at h1
-  have hLb : (σ.trans (e.continuousLinearEquivAt ℝ b hb).symm).toLinearEquiv =
-      σ.toLinearEquiv.trans (e.linearEquivAt ℝ b hb).symm :=
-    LinearEquiv.ext fun ξ ↦ by simp [Trivialization.linearEquivAt_symm_apply]
-  rw [hLb, Orientation.map_trans, ← h1, Trivialization.mapOrientation_apply,
-    Orientation.map_symm_map]
-
-/-- **The derivative of a fibre coordinate along vertical vectors.** Let `Φ` be a map from the
-total space of a vector bundle into `X` and `ν : X → ℂ` a function such that `ν ∘ Φ` restricts to
-a linear map `Λ` on the fibre over `b`. Then `dν` sends the image under `dΦ` of the vertical vector
-`w` at the zero vector over `b` to `Λ w`. -/
-private theorem mvfderiv_mfderiv_zeroSectionTangentEquiv_symm {EB HB B F : Type*}
-    [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
-    {IB : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {V : B → Type*} [∀ b, AddCommMonoid (V b)]
-    [∀ b, Module ℝ (V b)] [∀ b, TopologicalSpace (V b)] [TopologicalSpace (TotalSpace F V)]
-    [FiberBundle F V] [VectorBundle ℝ F V] {Φ : TotalSpace F V → X} {ν : X → ℂ} {b : B}
-    (hΦ : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) I Φ (zeroSection F V b))
-    (hν : MDifferentiableAt I 𝓘(ℝ, ℂ) ν (Φ (zeroSection F V b)))
-    (hνΦ : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ, ℂ) (ν ∘ Φ) (zeroSection F V b))
-    (Λ : V b →ₗ[ℝ] ℂ) (hΛ : ∀ w, ν (Φ ⟨b, w⟩) = Λ w) (w : V b) :
-    mvfderiv I ν (Φ (zeroSection F V b)) (mfderiv (IB.prod 𝓘(ℝ, F)) I Φ (zeroSection F V b)
-      ((Bundle.zeroSectionTangentEquiv (I := IB) b).symm (0, w))) = Λ w := by
-  have hcd : MDifferentiableAt 𝓘(ℝ) (IB.prod 𝓘(ℝ, F))
-      (fun t : ℝ ↦ (⟨b, t • w⟩ : TotalSpace F V)) 0 := by
-    simpa only [one_smul] using (TotalSpace.hasMFDerivAt_smul_curve (IB := IB)
-      (⟨b, w⟩ : TotalSpace F V) (hasDerivAt_id' (0 : ℝ))).mdifferentiableAt
-  have hc0 : (⟨b, (0 : ℝ) • w⟩ : TotalSpace F V) = zeroSection F V b := by
-    rw [zero_smul]
-    rfl
-  -- Along the scalar line through `w`, `ν ∘ Φ` is `t ↦ t • Λ w`.
-  have hline : (ν ∘ Φ) ∘ (fun t : ℝ ↦ (⟨b, t • w⟩ : TotalSpace F V)) = fun t ↦ t • Λ w :=
-    funext fun t ↦ by simp only [Function.comp_apply, hΛ, map_smul]
-  have hd : HasFDerivAt (fun t : ℝ ↦ t • Λ w) ((ContinuousLinearMap.id ℝ ℝ).smulRight (Λ w)) 0 :=
-    (hasFDerivAt_id (0 : ℝ)).smul_const _
-  rw [← mvfderiv_comp_apply _ hν hΦ, Bundle.zeroSectionTangentEquiv_symm_inr]
-  refine (mvfderiv_comp_apply_of_eq (0 : ℝ) hνΦ hcd hc0 (1 : ℝ)).symm.trans ?_
-  rw [hline, mvfderiv_eq_fderiv, hd.fderiv]
-  -- `NormedSpace.fromTangentSpace 0` is the identity of `ℝ`.
-  exact one_smul ℝ (Λ w)
-
-/-- **A function vanishing along an embedding differentiates through normal classes.** If `ν`
-vanishes along a smooth embedding `f` near `x`, its derivative at `f x` takes the same value on
-tangent vectors with the same normal class. -/
-private theorem mvfderiv_eq_of_normalClass_eq {E' H' M : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M]
-    [ChartedSpace H' M] {k : ℕ∞ω} (f : SmoothEmbedding I' I k M X) (hk : k ≠ 0) {ν : X → ℂ}
-    {x : M} (hν : MDifferentiableAt I 𝓘(ℝ, ℂ) ν (f x)) (hf : MDifferentiableAt I' I f x)
-    (hν₀ : ∀ᶠ a in 𝓝 x, ν (f a) = 0) {w w' : TangentSpace I (f x)}
-    (h : f.isImmersion.normalClass x hk w = f.isImmersion.normalClass x hk w') :
-    mvfderiv I ν (f x) w = mvfderiv I ν (f x) w' := by
-  obtain ⟨τ, hτ⟩ := LinearMap.mem_range.1 ((f.isImmersion.normalClass_eq_iff x hk _ _).1 h)
-  have hd0 : HasMFDerivAt I' 𝓘(ℝ, ℂ) (ν ∘ f) x 0 :=
-    (hasMFDerivAt_const (0 : ℂ) x).congr_of_eventuallyEq hν₀
-  have hτ0 : mvfderiv I ν (f x) (mfderiv I' I f x τ) = 0 := by
-    rw [← mvfderiv_comp_apply x hν hf τ]
-    simp [mvfderiv, hd0.mfderiv]
-  have hτ' : mfderiv I' I f x τ = w - w' := hτ
-  rw [hτ', map_sub] at hτ0
-  exact sub_eq_zero.1 hτ0
 
 /-! ### Positivity through a frame coordinate -/
 
@@ -315,8 +223,8 @@ private theorem exists_im_conj_mul_pos [SecondCountableTopology X]
     intro w
     rw [← hp]
     -- `L₀⁻¹ w` is by definition `σ⁻¹` of the coordinate of `w` in `e`.
-    exact mvfderiv_mfderiv_zeroSectionTangentEquiv_symm hΦd (hp ▸ hνd)
-      ((hp ▸ hνd).comp _ hΦd) L₀.symm.toLinearMap (fun w ↦ hνΦ ⟨a₀, w⟩) w
+    exact Bundle.mvfderiv_mfderiv_zeroSectionTangentEquiv_symm hΦd (hp ▸ hνd)
+      L₀.symm.toLinearMap (fun w ↦ hνΦ ⟨a₀, w⟩) w
   -- `J n` and the image `m` of `J_N v` have the same normal class, so `dν (J n) = L₀⁻¹ (J_N v)`.
   obtain ⟨r, -, hrv⟩ := f.exists_pos_normalClass_mfderiv_tube hdim
   set v : Fb a₀ := L₀ 1
@@ -331,8 +239,8 @@ private theorem exists_im_conj_mul_pos [SecondCountableTopology X]
       (hrv a₀ (JN a₀ v) : f.isImmersion.normalClass a₀ infty_ne_zero m = r a₀ • JN a₀ v),
       SmoothEmbedding.normalComplexStructure_apply]
   have hJn : mvfderiv I ν (f a₀) (J (f a₀) n) = L₀.symm (JN a₀ v) :=
-    (mvfderiv_eq_of_normalClass_eq f infty_ne_zero hνd
-      (f.contMDiff.mdifferentiableAt (by simp)) hν₀ hnorm).trans (hvert (JN a₀ v))
+    (f.isImmersion.mvfderiv_eq_of_normalClass_eq a₀ infty_ne_zero hνd hν₀ hnorm).trans
+      (hvert (JN a₀ v))
   have hk : finrank ℝ (Fb a₀) = 2 :=
     (VectorBundle.finrank_eq ℝ ℂ Fb a₀).trans Complex.finrank_real_complex
   -- `L₀⁻¹` carries the complex orientation of `N_C` at `a₀` to `Complex.orientation`.
@@ -389,7 +297,7 @@ private theorem localEval_normalTube_pos (hE : finrank ℝ E = 4)
   have : Nonempty (TotalSpace ℂ Fb) := ⟨zeroSection ℂ Fb a₀⟩
   set e := trivializationAt ℂ Fb a₀
   have ha₀e : a₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' a₀
-  obtain ⟨t, hto, ha₀t, σ, hσ⟩ := exists_isOpen_map_orientation oF a₀
+  obtain ⟨t, hto, ha₀t, σ, hσ⟩ := oF.exists_isOpen_map_orientation a₀
   -- The normal coordinate `ν = σ⁻¹ ∘ pr₂ ∘ e ∘ Φ⁻¹` is smooth at `C a₀` and vanishes along `C`.
   set ν : X → ℂ := fun y ↦ σ.symm (e ((hΦ.toOpenPartialHomeomorph Φ).symm y)).2
   have hνΦ : ∀ w, ν (Φ w) = σ.symm (e w).2 := fun w ↦ by
