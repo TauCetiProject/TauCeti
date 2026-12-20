@@ -13,7 +13,7 @@ public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.Completion
 In one real dimension each finite reconstruction labels its wall by the entire group element.
 The completed label at cutoff `k` is therefore `CompletedGroup.projection k g`, and a nontrivial
 wall exists exactly when that projection is nontrivial. For the integer lattice, apply
-`PositiveDegrees.reconstruct_label_of_finrank_eq_one` with `h.finrank_eq_one_intDual`.
+`PositiveDegrees.reconstruct_level_label_of_finrank_eq_one` with `h.finrank_eq_one_intDual`.
 
 ## References
 
@@ -61,7 +61,7 @@ theorem reconstructFinite_label_of_finrank_eq_one (hdim : Module.finrank ℝ V =
 
 /-- In a one-dimensional ambient space, every wall of the order-`k` level of `reconstruct g`
 carries the order-`k` projection of `g`. -/
-theorem reconstruct_label_of_finrank_eq_one (hdim : Module.finrank ℝ V = 1)
+theorem reconstruct_level_label_of_finrank_eq_one (hdim : Module.finrank ℝ V = 1)
     (g : d.completedBCHGroup ℒ) (k : ℕ) (P : ((d.reconstruct s ℒ g).complex k).walls) :
     ((d.reconstruct s ℒ g).level k).label P = projection k g := by
   rw [d.reconstruct_level_label s ℒ g k P]
@@ -69,21 +69,21 @@ theorem reconstruct_label_of_finrank_eq_one (hdim : Module.finrank ℝ V = 1)
 
 /-- In a one-dimensional ambient space, cutoff `k` of `reconstruct g` has a nontrivial wall if
 and only if `CompletedGroup.projection k g ≠ 1`. -/
-theorem exists_reconstruct_label_ne_one_iff_of_finrank_eq_one (hdim : Module.finrank ℝ V = 1)
+theorem exists_reconstruct_level_label_ne_one_iff_of_finrank_eq_one (hdim : Module.finrank ℝ V = 1)
     (g : d.completedBCHGroup ℒ) (k : ℕ) :
     (∃ P : ((d.reconstruct s ℒ g).complex k).walls,
         ((d.reconstruct s ℒ g).level k).label P ≠ 1) ↔
       projection k g ≠ 1 := by
   constructor
   · rintro ⟨P, hP⟩
-    rwa [d.reconstruct_label_of_finrank_eq_one s ℒ hdim g k P] at hP
+    rwa [d.reconstruct_level_label_of_finrank_eq_one s ℒ hdim g k P] at hP
   · intro hg
     have hmem : ({0} : Set V) ∈ ((d.reconstruct s ℒ g).complex k).walls := by
       rw [d.reconstruct_complex]
       exact (d.mem_arrangementComplex_walls_iff_of_finrank_eq_one h hdim).mpr
         ⟨rfl, d.nonempty_cutoff_sdiff_zero_of_ne_one ℒ hg⟩
     refine ⟨⟨{0}, hmem⟩, ?_⟩
-    rwa [d.reconstruct_label_of_finrank_eq_one s ℒ hdim]
+    rwa [d.reconstruct_level_label_of_finrank_eq_one s ℒ hdim]
 
 end PositiveDegrees
 

@@ -283,7 +283,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- For the standard nonnegative integer grading, `{0}` is the unique wall at every positive
 cutoff and there are no walls at order zero. -/
 @[simp]
-theorem arrangementComplex_walls_nonnegIntegers (k : ℕ) :
+theorem nonnegIntegers_arrangementComplex_walls (k : ℕ) :
     (nonnegIntegers.arrangementComplex h k).walls = if k = 0 then ∅ else {{0}} := by
   rcases k with _ | k
   · simpa only [↓reduceIte] using nonnegIntegers.arrangementComplex_walls_zero h

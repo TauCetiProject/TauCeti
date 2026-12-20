@@ -16,7 +16,7 @@ The noncommutation of the degree-one exponentials, proved in
 `expToCompletion_heisenbergX_mul_expToCompletion_heisenbergY_ne`, gives inequivalent
 reconstructions in `not_equivalent_reconstruct_heisenberg`. The central exponential has a
 nontrivial label precisely at cutoffs at least two, as shown by
-`exists_reconstruct_expToCompletion_heisenbergZ_label_ne_one_iff`.
+`exists_reconstruct_expToCompletion_heisenbergZ_level_label_ne_one_iff`.
 
 ## References
 
@@ -67,13 +67,14 @@ theorem not_equivalent_reconstruct_heisenberg [Nontrivial R] :
     simpa only [nonnegIntegers.transport_reconstruct] using hEq.mp he
 
 /-- The central exponential has a nontrivial wall precisely at orders at least two.
-See `PositiveDegrees.arrangementComplex_walls_nonnegIntegers` and
-`PositiveDegrees.reconstruct_label_of_finrank_eq_one` for the label at order one. -/
-theorem exists_reconstruct_expToCompletion_heisenbergZ_label_ne_one_iff [Nontrivial R] (k : ℕ) :
+See `PositiveDegrees.nonnegIntegers_arrangementComplex_walls` and
+`PositiveDegrees.reconstruct_level_label_of_finrank_eq_one` for the label at order one. -/
+theorem exists_reconstruct_expToCompletion_heisenbergZ_level_label_ne_one_iff
+    [Nontrivial R] (k : ℕ) :
     (∃ P : ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).complex k).walls,
         ((nonnegIntegers.reconstruct s ℋ (expH (heisenbergZ R))).level k).label P ≠ 1) ↔
       2 ≤ k := by
-  rw [nonnegIntegers.exists_reconstruct_label_ne_one_iff_of_finrank_eq_one s ℋ
+  rw [nonnegIntegers.exists_reconstruct_level_label_ne_one_iff_of_finrank_eq_one s ℋ
     (h.finrank_eq_one_intDual), ne_eq,
     nonnegIntegers.projection_expToCompletion_eq_one_iff ℋ
       (heisenbergZ_mem_grading R) heisenbergZ_ne_zero]
