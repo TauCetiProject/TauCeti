@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.GaussianSum.ComplexCovariance
-public import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
+public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -20,7 +20,7 @@ Replace each coefficient of a finite family `x : ι → E` in a complex normed s
 `n` independent uniform phases divided by `√n`. The resulting phase sum
 `∑ i, (n ^ (-1/2) ∑ l < n, r_{i,l}) x i` is the phase sum of the family
 `(i, l) ↦ n ^ (-1/2) • x i` indexed by `ι × Fin n`. Written in real coordinates, a uniform phase
-times `√2` has independent centred coordinates of variance one, so by the multivariate central
+times `√2` has centred coordinates with identity covariance, so by the multivariate central
 limit theorem the normalized blocks converge in distribution to a standard circular Gaussian
 vector. Kahane's inequality for phases bounds a higher moment of the block sums uniformly in `n`.
 Hence every positive finite moment of the block sums converges to the corresponding moment of the
@@ -72,90 +72,6 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-
-/-! ### Real second moments of one phase -/
-
-section OnePhase
-
-variable {κ : Type*} {r : κ → Ω → Circle}
-
-/-- The quarter turn of the circle. -/
-private theorem coe_quarterTurn_mul (z : Circle) :
-    ((Circle.exp (Real.pi / 2) * z : Circle) : ℂ) = Complex.I * z := by
-  rw [Circle.coe_mul, Circle.coe_exp, Complex.ofReal_div, Complex.ofReal_ofNat,
-    Complex.exp_pi_div_two_mul_I]
-
-/-- A continuous real function of one phase is in every `Lᵖ`. -/
-private theorem IndependentPhases.memLp_comp (hr : IndependentPhases μ r) (k : κ)
-    {f : Circle → ℝ} (hf : Continuous f) (q : ℝ≥0∞) : MemLp (fun ω ↦ f (r k ω)) q μ := by
-  have := hr.independent.isProbabilityMeasure
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hf.continuousOn
-  exact MemLp.of_bound (hf.measurable.comp (hr.measurable k)).aestronglyMeasurable C
-    (.of_forall fun ω ↦ hC _ (Set.mem_univ _))
-
-/-- Rotating one phase by the quarter turn does not change the integral of a continuous real
-function of it. -/
-private theorem IndependentPhases.integral_comp_quarterTurn_mul (hr : IndependentPhases μ r)
-    (k : κ) {f : Circle → ℝ} (hf : Continuous f) :
-    ∫ ω, f (Circle.exp (Real.pi / 2) * r k ω) ∂μ = ∫ ω, f (r k ω) ∂μ := by
-  have hk := hr.measurable k
-  have h := congrArg (fun m : Measure Circle ↦ ∫ z, f z ∂m)
-    (hr.map_mul k (Circle.exp (Real.pi / 2)))
-  rwa [integral_map (hk.const_mul (Circle.exp (Real.pi / 2))).aemeasurable hf.aestronglyMeasurable,
-    integral_map hk.aemeasurable hf.aestronglyMeasurable] at h
-
-private theorem IndependentPhases.integral_re_eq_zero (hr : IndependentPhases μ r) (k : κ) :
-    ∫ ω, (r k ω : ℂ).re ∂μ = 0 := by
-  have h₁ := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re) (by fun_prop)
-  have h₂ := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-    zero_mul, one_mul, zero_sub, zero_add, integral_neg] at h₁ h₂
-  linarith
-
-private theorem IndependentPhases.integral_im_eq_zero (hr : IndependentPhases μ r) (k : κ) :
-    ∫ ω, (r k ω : ℂ).im ∂μ = 0 := by
-  have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_add] at h
-  rw [← h, hr.integral_re_eq_zero k]
-
-private theorem IndependentPhases.integral_re_mul_im_eq_zero (hr : IndependentPhases μ r)
-    (k : κ) : ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ = 0 := by
-  have h := hr.integral_comp_quarterTurn_mul k
-    (f := fun z : Circle ↦ (z : ℂ).re * (z : ℂ).im) (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
-    zero_mul, one_mul, zero_sub, zero_add, neg_mul, integral_neg] at h
-  have hc : ∫ ω, (r k ω : ℂ).im * (r k ω : ℂ).re ∂μ = ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ :=
-    integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _)
-  linarith
-
-private theorem IndependentPhases.integral_re_sq (hr : IndependentPhases μ r) (k : κ) :
-    ∫ ω, (r k ω : ℂ).re ^ 2 ∂μ = 1 / 2 := by
-  have := hr.independent.isProbabilityMeasure
-  have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re ^ 2)
-    (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_sub, neg_sq] at h
-  have hsum : ∫ ω, ((r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2) ∂μ = 1 := by
-    have h1 (ω : Ω) : (r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2 = 1 := by
-      have := Circle.normSq_coe (r k ω)
-      rw [Complex.normSq_apply] at this
-      nlinarith
-    simp [h1]
-  rw [integral_add ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).re ^ 2) (by fun_prop) 1)
-    |>.integrable le_rfl) ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).im ^ 2)
-    (by fun_prop) 1).integrable le_rfl)] at hsum
-  linarith
-
-private theorem IndependentPhases.integral_im_sq (hr : IndependentPhases μ r) (k : κ) :
-    ∫ ω, (r k ω : ℂ).im ^ 2 ∂μ = 1 / 2 := by
-  have h := hr.integral_comp_quarterTurn_mul k (f := fun z : Circle ↦ (z : ℂ).re ^ 2)
-    (by fun_prop)
-  simp only [coe_quarterTurn_mul, Complex.mul_re, Complex.I_re, Complex.I_im, zero_mul, one_mul,
-    zero_sub, neg_sq] at h
-  rw [h, hr.integral_re_sq k]
-
-end OnePhase
 
 /-! ### Real coordinates of phases -/
 
@@ -221,25 +137,18 @@ private theorem IndependentPhases.covariance_realCoord [DecidableEq ι] {r : ι 
   by_cases hab : coordIndex a = coordIndex b
   · rw [covariance_eq_sub (hr.memLp_realCoord a 2) (hr.memLp_realCoord b 2),
       hr.integral_realCoord a, zero_mul, sub_zero]
-    have h2 : √2 * √2 = (2 : ℝ) := Real.mul_self_sqrt zero_le_two
+    have hmul (s t : ℝ) : √2 * s * (√2 * t) = 2 * (s * t) := by
+      linear_combination s * t * (Real.mul_self_sqrt zero_le_two)
     rcases a with i | i <;> rcases b with j | j <;>
       simp only [coordIndex, Sum.elim_inl, Sum.elim_inr, id] at hab <;> subst hab <;>
       simp only [realCoord, coordIndex, Sum.elim_inl, Sum.elim_inr, id, Pi.mul_apply,
-        Matrix.one_apply, reduceCtorEq, ↓reduceIte]
-    · simp_rw [show ∀ t : ℝ, √2 * t * (√2 * t) = 2 * t ^ 2 from fun t ↦ by
-        linear_combination t ^ 2 * h2]
-      rw [integral_const_mul, hr.integral_re_sq]
-      norm_num
-    · simp_rw [show ∀ s t : ℝ, √2 * s * (√2 * t) = 2 * (s * t) from fun s t ↦ by
-        linear_combination s * t * h2]
-      rw [integral_const_mul, hr.integral_re_mul_im_eq_zero, mul_zero]
-    · simp_rw [show ∀ s t : ℝ, √2 * s * (√2 * t) = 2 * (t * s) from fun s t ↦ by
-        linear_combination s * t * h2]
-      rw [integral_const_mul, hr.integral_re_mul_im_eq_zero, mul_zero]
-    · simp_rw [show ∀ t : ℝ, √2 * t * (√2 * t) = 2 * t ^ 2 from fun t ↦ by
-        linear_combination t ^ 2 * h2]
-      rw [integral_const_mul, hr.integral_im_sq]
-      norm_num
+        Matrix.one_apply, reduceCtorEq, ↓reduceIte] <;>
+      simp_rw [hmul, integral_const_mul]
+    · norm_num [← pow_two, hr.integral_re_sq]
+    · rw [hr.integral_re_mul_im_eq_zero, mul_zero]
+    · rw [integral_congr_ae (.of_forall fun ω ↦
+        mul_comm (r i ω : ℂ).im (r i ω : ℂ).re), hr.integral_re_mul_im_eq_zero, mul_zero]
+    · norm_num [← pow_two, hr.integral_im_sq]
   · have hne : a ≠ b := fun h ↦ hab (h ▸ rfl)
     rw [Matrix.one_apply_ne hne]
     exact ((hr.independent.indepFun hab).comp (continuous_realCoord a).measurable
@@ -315,15 +224,6 @@ variable {ι : Type*}
 private abbrev phaseArray (ι : Type*) : Measure (ℕ → ι → AddCircle (1 : ℝ)) :=
   Measure.infinitePi fun _ ↦ Measure.infinitePi fun _ ↦ (volume : Measure (AddCircle (1 : ℝ)))
 
-/-- The image in `Circle` of a uniform point of `AddCircle 1` has a rotation invariant law. -/
-private theorem map_mul_toCircle (a : Circle) :
-    (volume : Measure (AddCircle (1 : ℝ))).map (fun z ↦ a * z.toCircle) =
-      (volume : Measure (AddCircle (1 : ℝ))).map AddCircle.toCircle := by
-  have he := measurePreserving_eval (fun _ : Unit ↦ (volume : Measure (AddCircle (1 : ℝ)))) ()
-  rw [← he.map_eq, Measure.map_map (by fun_prop) he.measurable,
-    Measure.map_map (by fun_prop) he.measurable]
-  exact (independentPhases_addCircle (ι := Unit)).map_mul () a
-
 private theorem map_eval_phaseArray (l : ℕ) (i : ι) :
     (phaseArray ι).map (fun ω ↦ ω l i) = (volume : Measure (AddCircle (1 : ℝ))) :=
   calc (phaseArray ι).map (fun ω ↦ ω l i)
@@ -344,10 +244,16 @@ private theorem independentPhases_phaseArray :
           (Measure.map_map (g := fun z : AddCircle (1 : ℝ) ↦ a * z.toCircle)
             (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)).symm
       _ = ((phaseArray ι).map fun ω ↦ ω j.2 j.1).map AddCircle.toCircle := by
-          rw [map_eval_phaseArray, map_mul_toCircle]
+          rw [map_eval_phaseArray, UnitAddCircle.map_mul_toCircle]
       _ = (phaseArray ι).map (fun ω ↦ (ω j.2 j.1).toCircle) :=
           Measure.map_map (g := AddCircle.toCircle)
             (f := fun ω : ℕ → ι → AddCircle (1 : ℝ) ↦ ω j.2 j.1) (by fun_prop) (by fun_prop)
+
+/-- The finite blocks of the array are independent phases. -/
+private theorem independentPhases_phaseArray_block (n : ℕ) :
+    IndependentPhases (phaseArray ι) (fun (j : ι × Fin n) ω ↦ (ω j.2 j.1).toCircle) :=
+  independentPhases_phaseArray.precomp
+    (Function.Injective.prodMap Function.injective_id Fin.val_injective)
 
 /-- Row `l` of the array, in real coordinates. -/
 private abbrev row (l : ℕ) (ω : ℕ → ι → AddCircle (1 : ℝ)) : EuclideanSpace ℝ (ι ⊕ ι) :=
@@ -435,8 +341,7 @@ private theorem eLpNorm_rowSum_le (x : ι → E) (n : ℕ) (q : ℝ) :
       ((4 * kahaneConst 1 q * kahaneConst 2 1 *
         (‖(EuclideanSpace.basisFun ι ℂ).toBasis.constrL x‖₊ *
           NNReal.sqrt (Fintype.card ι)) : ℝ≥0) : ℝ≥0∞) := by
-  have hn := (independentPhases_phaseArray.precomp (g := fun j : ι × Fin n ↦ (j.1, (j.2 : ℕ)))
-    (Function.Injective.prodMap Function.injective_id Fin.val_injective)).eLpNorm_block_le x
+  have hn := (independentPhases_phaseArray_block n).eLpNorm_block_le x
     (q := q)
   exact (congrArg (eLpNorm · _ _) (funext (gaussianSumCLM_rowSum x n))).trans_le hn
 
@@ -504,7 +409,7 @@ theorem IndependentPhases.tendsto_eLpNorm_sum_smul_inv_sqrt_smul {r : ι × ℕ 
     Function.Injective.prodMap Function.injective_id Fin.val_injective
   let e := Fintype.equivFin (ι × Fin n)
   simp_rw [gaussianSumCLM_rowSum]
-  rw [(independentPhases_phaseArray.precomp hcast).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e,
+  rw [(independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e,
     (hr.precomp hcast).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e]
 
 /-- **Phase moment comparisons transfer to circular Gaussian sums.** Let `0 < p`. If
@@ -526,12 +431,9 @@ theorem eLpNorm_complexGaussianSum_le_mul_of_steinhausMoment_le {p q : ℝ} (hp 
   refine le_of_tendsto_of_tendsto' (hA.tendsto_eLpNorm_sum_smul_inv_sqrt_smul x hq)
     (ENNReal.Tendsto.const_mul (hA.tendsto_eLpNorm_sum_smul_inv_sqrt_smul x hp)
       (Or.inr ENNReal.ofReal_ne_top)) fun n ↦ ?_
-  have hcast : Function.Injective fun j : ι × Fin n ↦ (j.1, (j.2 : ℕ)) :=
-    Function.Injective.prodMap Function.injective_id Fin.val_injective
   let e := Fintype.equivFin (ι × Fin n)
   set y : ι × Fin n → E := fun j ↦ (√(n : ℝ))⁻¹ • x j.1
-  have hn := (hA.precomp hcast).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e y
-  simp only at hn
+  have hn := (independentPhases_phaseArray_block n).eLpNorm_sum_smul_eq_ofReal_steinhausMoment e y
   rw [hn, hn]
   have hy := h _ (y ∘ e.symm)
   rcases le_or_gt 0 C with hC | hC
