@@ -27,6 +27,10 @@ continuity of `f''` is needed for this bound. Hence, for a real function `f` of 
 compact set, the residual is `o((y - x) ^ 2)` uniformly over steps
 starting in the set.
 
+The same holds for the first-order residual `(f' y - f' x) * (y - x) - f'' x * (y - x) ^ 2` of
+the derivative, which is twice the sum of the trapezoidal residual and the second-order Taylor
+remainder of `f`.
+
 Summed along finite grids, the residuals have a vanishing total whenever the largest increment
 tends to zero and the quadratic sums stay bounded, with no bound on the number of grid points.
 Along a continuous path sampled at grids of vanishing mesh, this says that the symmetric-endpoint
@@ -134,6 +138,30 @@ theorem exists_pos_forall_abs_trapezoidal_sub_le_of_isCompact {f : ℝ → ℝ} 
   rw [Real.norm_eq_abs, smul_eq_mul, show (y - x) / 2 * (deriv f x + deriv f y) =
     (deriv f x + deriv f y) / 2 * (y - x) by ring] at hbound
   exact hbound.trans (by nlinarith [sq_nonneg (y - x)])
+
+/-- **The uniform first-order residual of the derivative.** For `f` of class C² near a compact
+set `s`, the residual `(f' y - f' x) * (y - x) - f'' x * (y - x) ^ 2` of a step from a point of `s`
+is at most `ε (y - x) ^ 2` once the step is short enough, uniformly over starting points in `s`.
+The endpoint `y` need not lie in `s`. -/
+theorem exists_pos_forall_abs_deriv_sub_mul_sub_le_of_isCompact {f : ℝ → ℝ} {s : Set ℝ}
+    (hf : ∀ z ∈ s, ContDiffAt ℝ 2 f z) (hs : IsCompact s) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x ∈ s, ∀ y, |y - x| < δ →
+      |(deriv f y - deriv f x) * (y - x) - deriv (deriv f) x * (y - x) ^ 2| ≤
+        ε * (y - x) ^ 2 := by
+  obtain ⟨δ₁, hδ₁, h₁⟩ := exists_pos_forall_abs_trapezoidal_sub_le_of_isCompact hf hs
+    (ε := ε / 4) (by positivity)
+  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact hf hs
+    (ε := ε / 4) (by positivity)
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun x hx y hxy ↦ ?_⟩
+  have e₁ := h₁ x hx y (hxy.trans_le (min_le_left _ _))
+  have e₂ := h₂ x hx y (hxy.trans_le (min_le_right _ _))
+  rw [taylorWithinEval_univ_two] at e₂
+  -- The residual is twice the sum of the trapezoidal and second-order Taylor residuals.
+  set T := (deriv f x + deriv f y) / 2 * (y - x) - (f y - f x)
+  set R := f y - (f x + deriv f x * (y - x) + 1 / 2 * deriv (deriv f) x * (y - x) ^ 2)
+  rw [show (deriv f y - deriv f x) * (y - x) - deriv (deriv f) x * (y - x) ^ 2 = 2 * (T + R) by
+    simp only [T, R]; ring, abs_mul, abs_two]
+  nlinarith [abs_add_le T R]
 
 /-- The symmetric-endpoint sums of the derivative approximate the endpoint increment for
 functions C² near a fixed compact set and grids whose left endpoints are eventually confined to
