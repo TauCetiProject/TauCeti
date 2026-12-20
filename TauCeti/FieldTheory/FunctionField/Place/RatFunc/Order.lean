@@ -218,8 +218,7 @@ theorem one_sub_X_div_C_zpow_mem_filtration_adicOfIrreducible (u : kˣ) (n : ℤ
 theorem inv_X_mem_integers_adicOfIrreducible_X_sub_C {u : k} (hu : u ≠ 0) :
     (RatFunc.X⁻¹ : RatFunc k) ∈ (adicOfIrreducible (irreducible_X_sub_C u)).integers := by
   rw [mem_integers_iff_ord_nonneg, ord_inv,
-    ord_adicOfIrreducible_X_of_not_associated _ fun h ↦ hu (by
-      simpa using eq_of_monic_of_associated (monic_X_sub_C u) monic_X h)]
+    ord_adicOfIrreducible_X_of_not_associated _ (not_associated_X_sub_C_X hu)]
   simp
 
 /-- `X - a` has order zero at every finite place other than its own. -/
@@ -284,9 +283,8 @@ theorem ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k}
     (a b : ℤ) :
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) = a := by
-  have h : ¬Associated (X : k[X]) (X - C 1) := fun h ↦ by
-    simpa using
-      congrArg (Polynomial.eval 0) (eq_of_monic_of_associated monic_X (monic_X_sub_C 1) h)
+  have h : ¬Associated (X : k[X]) (X - C 1) :=
+    fun h ↦ not_associated_X_sub_C_X one_ne_zero h.symm
   have h1 := ord_adicOfIrreducible_X_sub_C_of_not_associated (irreducible_X (R := k)) h
   rw [map_one RatFunc.C] at h1
   rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_adicOfIrreducible_X_self, h1]

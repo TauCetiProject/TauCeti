@@ -45,33 +45,33 @@ private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
 private theorem rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (P : Place K (RatFunc K))
     (hinv : (RatFunc.X : RatFunc K)⁻¹ ∈ P.integers) (B : Matrix n n K) (i j : n) :
     rightFactorGaugeRatFunc B i j ∈ P.integers := by
-  rw [rightFactorGaugeRatFunc_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
-    Matrix.map_apply]
+  rw [rightFactorGaugeRatFunc_apply]
   exact sub_mem (one_apply_mem_integers P i j) (mul_mem hinv (P.algebraMap_mem_integers _))
+
+private theorem inv_X_mem_integers_infty :
+    (RatFunc.X : RatFunc K)⁻¹ ∈ (Place.infty K).integers :=
+  (Place.infty K).mem_integers_iff_ord_nonneg.mpr (by rw [Place.ord_infty_inv_X]; exact zero_le_one)
 
 /-- Every entry of `rightFactorGaugeRatFunc B` is regular at `∞`. -/
 theorem rightFactorGaugeRatFunc_mem_integers_infty (B : Matrix n n K) (i j : n) :
     rightFactorGaugeRatFunc B i j ∈ (Place.infty K).integers :=
   rightFactorGaugeRatFunc_mem_integers_of_inv_X_mem (Place.infty K)
-    ((Place.infty K).mem_integers_iff_ord_nonneg.mpr
-      (by rw [Place.ord_infty_inv_X]; exact zero_le_one))
-    B i j
+    inv_X_mem_integers_infty B i j
 
 /-- At infinity the gauge evaluates entrywise to the identity matrix in the residue field. -/
 theorem eval_infty_rightFactorGaugeRatFunc (B : Matrix n n K) (i j : n) :
     (Place.infty K).eval ⟨rightFactorGaugeRatFunc B i j,
       rightFactorGaugeRatFunc_mem_integers_infty B i j⟩ =
       (1 : Matrix n n (Place.infty K).ResidueField) i j := by
-  have h1 := (Place.infty K).mem_integers_iff_ord_nonneg.mpr
-    (by rw [Place.ord_infty_inv_X]; exact zero_le_one)
-  have hinv_eval : (Place.infty K).eval ⟨(RatFunc.X : RatFunc K)⁻¹, h1⟩ = 0 := by
+  have hinv_eval : (Place.infty K).eval ⟨(RatFunc.X : RatFunc K)⁻¹, inv_X_mem_integers_infty⟩ =
+      0 := by
     rw [Place.eval_apply, IsLocalRing.residue_eq_zero_iff,
       (Place.infty K).mem_maximalIdeal_iff_ord_pos (inv_ne_zero RatFunc.X_ne_zero),
       Place.ord_infty_inv_X]; exact one_pos
   have hsub : (⟨rightFactorGaugeRatFunc B i j, rightFactorGaugeRatFunc_mem_integers_infty B i j⟩ :
       (Place.infty K).integers) =
       ⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ -
-        ⟨(RatFunc.X : RatFunc K)⁻¹, h1⟩ *
+        ⟨(RatFunc.X : RatFunc K)⁻¹, inv_X_mem_integers_infty⟩ *
           ⟨RatFunc.C (B i j), (Place.infty K).algebraMap_mem_integers _⟩ :=
     Subtype.ext (by simp)
   rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
