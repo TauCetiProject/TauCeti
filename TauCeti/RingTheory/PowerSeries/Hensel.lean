@@ -551,16 +551,14 @@ theorem isSquare_powerSeries_unit_iff_constantCoeff {R : Type*} [CommRing R]
     have hc2 : (c : R) ^ 2 = constantCoeff (u : PowerSeries R) := by
       simpa [pow_two] using (congrArg Units.val hc).symm
     let P : Polynomial (PowerSeries R) := Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries R)
-    have hP : P.Monic := Polynomial.monic_X_pow_sub_C _ (by decide)
     have hroot : (P.map constantCoeff).IsRoot (c : R) := by
       simp [P, Polynomial.IsRoot, hc2]
     have hunit : IsUnit ((P.map constantCoeff).derivative.eval (c : R)) := by
       simpa [P, Polynomial.derivative_X_pow, one_add_one_eq_two] using h2.mul c.isUnit
-    obtain ⟨g, H, hg0, _, _, hgH⟩ :=
-      hP.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative hroot hunit
+    obtain ⟨g, ⟨hg, hg0⟩, -⟩ :=
+      Polynomial.existsUnique_isRoot_constantCoeff_eq P hroot hunit
     have hg : g ^ 2 = (u : PowerSeries R) := by
-      have he := congrArg (Polynomial.eval g) hgH
-      simpa [P, sub_eq_zero] using he.symm
+      simpa [P, sub_eq_zero] using hg
     obtain ⟨v, hv⟩ := isUnit_iff_constantCoeff.mpr (hg0 ▸ c.isUnit)
     refine ⟨v, ?_⟩
     apply Units.ext
