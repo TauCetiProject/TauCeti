@@ -15,19 +15,19 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.SecondMoment
 # Radial moments under Steiner symmetrization
 
 Steiner symmetrization decreases the lower Lebesgue integral of any monotone radial weight
-`φ ‖x‖` with `φ : ℝ → ℝ≥0∞` monotone on `[0, ∞)` (`TauCeti.lintegral_steinerSymmetrization_le`),
-without measurability or finiteness assumptions on the set or weight. When `φ` is strictly
-monotone on `[0, ∞)` and the symmetral has finite weighted integral, equality for a
-Lebesgue-measurable set holds precisely when it agrees almost everywhere with its symmetral
-(`TauCeti.lintegral_steinerSymmetrization_eq_iff`). Thus any strictly increasing radial weight
-detects fixed points of an individual symmetrization step, as needed when identifying limits of
-successive steps.
+`φ ‖x‖` with `φ : ℝ → ℝ≥0∞` monotone on `[0, ∞)`
+(`TauCeti.lintegral_comp_norm_steinerSymmetrization_le`), without measurability or finiteness
+assumptions on the set or weight. When `φ` is strictly monotone on `[0, ∞)` and the symmetral has
+finite weighted integral, equality for a Lebesgue-measurable set holds precisely when it agrees
+almost everywhere with its symmetral (`TauCeti.lintegral_comp_norm_steinerSymmetrization_eq_iff`).
+Thus any strictly increasing radial weight detects fixed points of an individual symmetrization
+step, as needed when identifying limits of successive steps.
 
 For nonnegative monotone real radial weights `φ : ℝ → ℝ`, integrability on a set passes to its
-symmetral (`TauCeti.integrableOn_steinerSymmetrization`), the Bochner integral decreases
-(`TauCeti.integral_steinerSymmetrization_le`), and for a Lebesgue-measurable set, equality for a
-strictly monotone weight characterizes almost-everywhere fixed points whenever the weight is
-integrable on the symmetral (`TauCeti.integral_steinerSymmetrization_eq_iff`).
+symmetral (`TauCeti.integrableOn_comp_norm_steinerSymmetrization`), the Bochner integral decreases
+(`TauCeti.integral_comp_norm_steinerSymmetrization_le`), and for a Lebesgue-measurable set,
+equality for a strictly monotone weight characterizes almost-everywhere fixed points whenever the
+weight is integrable on the symmetral (`TauCeti.integral_comp_norm_steinerSymmetrization_eq_iff`).
 
 Orthogonal coordinates express `‖y + t • e‖ = √(‖y‖ ^ 2 + |t| ^ 2)` as a monotone (respectively
 strictly monotone) function of `|t|`. The centered-interval comparison on each line
@@ -71,7 +71,7 @@ variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 /-- Steiner symmetrization decreases the lower Lebesgue integral of any monotone radial weight
 `φ ‖x‖` with `φ` monotone on `[0, ∞)`. Neither `s` nor `φ` needs to be measurable, and both
 `volume s` and the integral may be infinite. -/
-theorem lintegral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
+theorem lintegral_comp_norm_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ≥0∞} (hφ : MonotoneOn φ (Ici 0)) (s : Set E) :
     (∫⁻ x in steinerSymmetrization e he s, φ ‖x‖) ≤ ∫⁻ x in s, φ ‖x‖ := by
   let T := toMeasurable volume s
@@ -95,10 +95,10 @@ theorem lintegral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
         exact (lintegral_eq_lintegral_lintegral_line e he (hφm.aemeasurable.indicator₀ hT)).symm
     _ = ∫⁻ x in s, φ ‖x‖ := by rw [Measure.restrict_toMeasurable_of_sfinite]
 
-/-- Equality in `lintegral_steinerSymmetrization_le` for a strictly monotone radial weight on
-`[0, ∞)` and a Lebesgue-measurable set whose symmetral has finite weighted integral characterizes
-almost-everywhere fixed points of the symmetrization. -/
-theorem lintegral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
+/-- Equality in `lintegral_comp_norm_steinerSymmetrization_le` for a strictly monotone radial
+weight on `[0, ∞)` and a Lebesgue-measurable set whose symmetral has finite weighted integral
+characterizes almost-everywhere fixed points of the symmetrization. -/
+theorem lintegral_comp_norm_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ≥0∞} (hφ : StrictMonoOn φ (Ici 0)) {s : Set E} (hs : NullMeasurableSet s volume)
     (hfin : (∫⁻ x in steinerSymmetrization e he s, φ ‖x‖) ≠ ∞) :
     (∫⁻ x in steinerSymmetrization e he s, φ ‖x‖) = (∫⁻ x in s, φ ‖x‖) ↔
@@ -138,7 +138,7 @@ theorem lintegral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
 
 /-- A nonnegative monotone radial weight that is integrable on a set remains integrable on its
 Steiner symmetral, without measurability assumptions on the set or weight. -/
-theorem integrableOn_steinerSymmetrization (e : E) (he : ‖e‖ = 1)
+theorem integrableOn_comp_norm_steinerSymmetrization (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ} (hφ : MonotoneOn φ (Ici 0)) (hφ0 : 0 ≤ φ 0) {s : Set E}
     (h : IntegrableOn (fun x ↦ φ ‖x‖) s volume) :
     IntegrableOn (fun x ↦ φ ‖x‖) (steinerSymmetrization e he s) volume := by
@@ -151,18 +151,19 @@ theorem integrableOn_steinerSymmetrization (e : E) (he : ‖e‖ = 1)
   exact ne_top_of_le_ne_top
     ((lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
       (.of_forall hnonneg)).mpr h)
-    (lintegral_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s)
+    (lintegral_comp_norm_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s)
 
 /-- Steiner symmetrization decreases the Bochner integral of any nonnegative monotone radial
 weight integrable on the set, without measurability assumptions on the set or weight. -/
-theorem integral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
+theorem integral_comp_norm_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ} (hφ : MonotoneOn φ (Ici 0)) (hφ0 : 0 ≤ φ 0) {s : Set E}
     (h : IntegrableOn (fun x ↦ φ ‖x‖) s volume) :
     (∫ x in steinerSymmetrization e he s, φ ‖x‖) ≤ ∫ x in s, φ ‖x‖ := by
   have hnonneg : ∀ x : E, 0 ≤ φ ‖x‖ :=
     fun x ↦ hφ0.trans (hφ self_mem_Ici (norm_nonneg x) (norm_nonneg x))
-  have hS := integrableOn_steinerSymmetrization e he hφ hφ0 h
-  have hle := lintegral_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s
+  have hS := integrableOn_comp_norm_steinerSymmetrization e he hφ hφ0 h
+  have hle :=
+    lintegral_comp_norm_steinerSymmetrization_le e he (ENNReal.ofReal_mono.comp_monotoneOn hφ) s
   simp only [Function.comp_apply] at hle
   rw [← ofReal_integral_eq_lintegral_ofReal hS (.of_forall hnonneg),
     ← ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg)] at hle
@@ -171,7 +172,7 @@ theorem integral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
 /-- Equality of Bochner integrals of a nonnegative strictly monotone radial weight for a
 Lebesgue-measurable set characterizes almost-everywhere fixed points of a Steiner symmetrization,
 provided the weight is integrable on the symmetral. -/
-theorem integral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
+theorem integral_comp_norm_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ} (hφ : StrictMonoOn φ (Ici 0)) (hφ0 : 0 ≤ φ 0)
     {s : Set E} (hs : NullMeasurableSet s volume)
     (h : IntegrableOn (fun x ↦ φ ‖x‖) (steinerSymmetrization e he s) volume) :
@@ -185,7 +186,7 @@ theorem integral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
   by_cases hint : IntegrableOn (fun x ↦ φ ‖x‖) s volume
   · have hfin : (∫⁻ x in steinerSymmetrization e he s, ENNReal.ofReal (φ ‖x‖)) ≠ ∞ :=
       (ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg)) ▸ ENNReal.ofReal_ne_top
-    have heq := lintegral_steinerSymmetrization_eq_iff e he hstrict hs hfin
+    have heq := lintegral_comp_norm_steinerSymmetrization_eq_iff e he hstrict hs hfin
     rw [← ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg),
       ← ofReal_integral_eq_lintegral_ofReal hint (.of_forall hnonneg),
       ENNReal.ofReal_eq_ofReal_iff (integral_nonneg hnonneg) (integral_nonneg hnonneg)] at heq

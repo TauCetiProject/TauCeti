@@ -51,7 +51,7 @@ moment `M(t) = ∫_t ‖x‖²` as the functional that identifies the limit.
   (`TauCeti.exists_subseq_tendsto_measure_symmDiff_inter_of_perimeter_le`), with a limit `F` of the
   volume of `s` and with `M(F) = m`, because `M` is `R²`-Lipschitz for the volume of symmetric
   differences of sets in `ball 0 R`. If some symmetrization `S_e` moved `F`, it would strictly
-  decrease its second moment (`TauCeti.lintegral_steinerSymmetrization_eq_iff`), and
+  decrease its second moment (`TauCeti.lintegral_comp_norm_steinerSymmetrization_eq_iff`), and
   applying `S_e` along the minimizing sequence would go below `m`. So every symmetrization fixes
   `F` up to a null set, and `F` is a centered ball
   (`TauCeti.exists_ae_eq_ball_of_forall_steinerSymmetrization_ae_eq`). Hence finitely many
@@ -345,13 +345,13 @@ private theorem steinerSymmetrization_ae_eq_of_tendsto_lintegral_norm_sq {O : Se
     fun _ (hx : 0 ≤ _) _ _ h =>
       (ENNReal.ofReal_lt_ofReal_iff (sq_pos_of_pos (hx.trans_lt h))).2 (by nlinarith)
   have hle : M (steinerSymmetrization e he F) ≤ M F :=
-    lintegral_steinerSymmetrization_le e he hsq.monotoneOn F
+    lintegral_comp_norm_steinerSymmetrization_le e he hsq.monotoneOn F
   have hMfin : M F ≠ ∞ := ne_top_of_le_ne_top
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hFR)))
     (lintegral_norm_pow_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
-  exact ((lintegral_steinerSymmetrization_eq_iff e he hsq hFm (ne_top_of_le_ne_top hMfin hle)).1
-    (le_antisymm hle hge)).symm
+  exact ((lintegral_comp_norm_steinerSymmetrization_eq_iff e he hsq hFm
+    (ne_top_of_le_ne_top hMfin hle)).1 (le_antisymm hle hge)).symm
 
 variable [Nontrivial E]
 
