@@ -52,13 +52,13 @@ theorem isQuasiUnipotentTamePair_iff (z : Aˣ × Aˣ) :
   (Iff.rfl)
 
 /-- Finite inertia, Frobenius and a compatible nilpotent operator. -/
-def IsTameWDTriple (q : ℕ) (z : (Aˣ × Aˣ) × A) : Prop :=
+def IsTameWeilDeligneTriple (q : ℕ) (z : (Aˣ × Aˣ) × A) : Prop :=
   (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
         IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2
 
 omit [Algebra ℚ A] in
-theorem isTameWDTriple_iff (z : (Aˣ × Aˣ) × A) :
-    IsTameWDTriple q z ↔
+theorem isTameWeilDeligneTriple_iff (z : (Aˣ × Aˣ) × A) :
+    IsTameWeilDeligneTriple q z ↔
       (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
         IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2 :=
   (Iff.rfl)
@@ -71,7 +71,7 @@ and satisfies `F * N * F⁻¹ = q • N`. Here `F` is the image of the arithmeti
 `φ(σ) * N * φ(σ)⁻¹ = q⁻¹ • N`. -/
 noncomputable def tamePairEquiv (q : ℕ) :
     {z : Aˣ × Aˣ // IsQuasiUnipotentTamePair q z} ≃
-      {z : (Aˣ × Aˣ) × A // IsTameWDTriple q z} where
+      {z : (Aˣ × Aˣ) × A // IsTameWeilDeligneTriple q z} where
   toFun z := ⟨((finitePart z.val.1, z.val.2), monodromy z.val.1),
     ⟨conj_finitePart_of_conj_eq_pow z.property.1, isOfFinOrder_finitePart z.property.2⟩,
     isNilpotent_monodromy _, commute_finitePart_monodromy _,
@@ -96,9 +96,10 @@ theorem coe_tamePairEquiv_apply
 /-- The pair of the Weil–Deligne data `(u₀, F, N)` is `(u₀ * exp N, F)`. -/
 @[simp]
 theorem coe_tamePairEquiv_symm_apply
-    (z : {z : (Aˣ × Aˣ) × A // IsTameWDTriple q z}) :
+    (z : {z : (Aˣ × Aˣ) × A // IsTameWeilDeligneTriple q z}) :
     ((tamePairEquiv q).symm z : Aˣ × Aˣ) =
-      (z.val.1.1 * nilpotentExpUnit ((isTameWDTriple_iff _).mp z.property).2.1, z.val.1.2) :=
+      (z.val.1.1 * nilpotentExpUnit ((isTameWeilDeligneTriple_iff _).mp z.property).2.1,
+        z.val.1.2) :=
   (rfl)
 
 end TauCeti
