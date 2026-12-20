@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Contact.VectorField.PrescribedHessian
 public import TauCeti.Geometry.Contact.VectorField.TimeDependent
-import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
