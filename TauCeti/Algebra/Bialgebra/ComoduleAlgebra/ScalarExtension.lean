@@ -88,8 +88,9 @@ theorem coact_scalarExtension (z : S ⊗[R] A) :
 
 variable (R H A) in
 /-- The canonical map from the scalar extension of the coinvariants to the coinvariants of the
-scalar extension, for an arbitrary commutative algebra of scalars. For flat `S` it is the
-isomorphism `coinvariantsScalarExtensionEquiv`. -/
+scalar extension, for an arbitrary commutative algebra of scalars. For commutative `H` and `A` and
+flat `S`, it agrees with the isomorphism `coinvariantsScalarExtensionEquiv`
+(`coinvariantsScalarExtensionEquiv_apply`). -/
 noncomputable def coinvariantsScalarExtension :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A →ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) := by

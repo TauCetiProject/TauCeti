@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Flat
 
