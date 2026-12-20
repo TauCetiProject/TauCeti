@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.Normed.Module.Basic
-import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.Independence.InfinitePi
 

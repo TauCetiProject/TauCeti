@@ -11,7 +11,7 @@ import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
-import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
+import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Probability.Distributions.Steinhaus.Moment
 import TauCeti.Probability.Independence.InfinitePi
