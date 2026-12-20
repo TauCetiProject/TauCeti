@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.RepresentationTheory.Basic
 
 /-!
 # Restricting the scalars of a representation

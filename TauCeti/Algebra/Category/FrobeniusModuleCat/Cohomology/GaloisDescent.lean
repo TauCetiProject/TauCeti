@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendSc
 public import TauCeti.Algebra.Ring.EqLocus
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -22,16 +21,19 @@ and a compatible automorphism `σ` of `K`. The group acts on the kernel and coke
 `M.frobeniusSubOne` linearly over the
 fixed subring `K^{σ = 1}` (`kerRep`, `cokerRep`).
 
-* The kernel of `(D.descend h).frobeniusSubOne` identifies with `(D.kerRep h).invariants`
+* For actions commuting with Frobenius, the kernel of `(D.descend h).frobeniusSubOne`
+  identifies with `(D.kerRep h).invariants`
   (`kerDescendEquiv`).
-* When `G` is finite and `#G` is invertible in `K^{σ = 1}`, Reynolds averaging identifies the
-  cokernel of `(D.descend h).frobeniusSubOne` with `(D.cokerRep h).invariants`
+* For such commuting actions with finite `G` and `#G` invertible in `K^{σ = 1}`, averaging
+  identifies the cokernel of `(D.descend h).frobeniusSubOne` with `(D.cokerRep h).invariants`
   (`cokerDescendEquiv`).
 * Injectivity of `frobeniusSubOne` descends along any Galois descent data.
   When `G` is finite and `#G` is invertible in
-  `K^{σ = 1}`, surjectivity descends as well, and `kerExtendScalarsEquiv` and
+  `K^{σ = 1}`, surjectivity descends as well.
+* For a module over a field `K` extended to a Galois field extension `L/K` with coefficient
+  action commuting with Frobenius, `kerExtendScalarsEquiv` and
   `cokerExtendScalarsEquiv` identify the kernel and cokernel of `M.frobeniusSubOne` with the
-  `G`-invariants upstairs.
+  `G`-invariants upstairs. Only the cokernel requires finite invertible group order.
 
 -/
 
@@ -52,7 +54,10 @@ section CommRing
 variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   {G : Type*} [Group G] [MulSemiringAction G L] {τ : L ≃+* L}
   {M : FrobeniusModuleCat (τ : L →+* L)} (D : GaloisDescentData G K (MulEquiv.refl G) M)
-  {σ : K ≃+* K}
+
+section Operators
+
+variable {σ : K →+* K}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
 /-- The group action on the descent data commutes with `frobeniusSubOne`. -/
@@ -110,8 +115,14 @@ theorem cokerRep_apply_mk (g : G) (v : M.carrier) :
   ((D.frobeniusSubOneIntertwiner h).range.quotient_apply_mk g v).trans
     (congrArg Submodule.Quotient.mk (Representation.restrictScalars_apply _ _ _ _))
 
+end Operators
+
+variable {σ : K ≃+* K}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+
 /-- The descended difference operator is the restriction of the original one. -/
-@[simp↓] theorem descend_frobeniusSubOne_val (w : (D.descend h).carrier) :
+@[simp↓] theorem descend_frobeniusSubOne_val {γ : G ≃* G} (D : GaloisDescentData G K γ M)
+    (w : (D.descend h).carrier) :
     ((D.descend h).frobeniusSubOne w).val = M.frobeniusSubOne w.val := by
   let mw : M.carrier := w.val
   let fw : M.carrier := ((D.descend h).frobenius w).val
@@ -153,13 +164,13 @@ theorem kerDescendEquiv_apply_val_val (v : LinearMap.ker (D.descend h).frobenius
     ((D.kerDescendEquiv h).symm v).val.val = v.val.val := (rfl)
 
 /-- Injectivity of `frobeniusSubOne` descends along any Galois descent data. -/
-theorem descend_frobeniusSubOne_injective (hi : Function.Injective M.frobeniusSubOne) :
+theorem descend_frobeniusSubOne_injective {γ : G ≃* G} (D : GaloisDescentData G K γ M)
+    (hi : Function.Injective M.frobeniusSubOne) :
     Function.Injective (D.descend h).frobeniusSubOne := by
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  intro v hv
-  have hv0 := LinearMap.mem_ker.mp (D.kerDescendEquiv h ⟨v, hv⟩).val.property
-  rw [kerDescendEquiv_apply_val_val] at hv0
-  exact Subtype.ext (hi (hv0.trans (map_zero M.frobeniusSubOne).symm))
+  intro x y he
+  apply Subtype.ext
+  exact hi (((D.descend_frobeniusSubOne_val h x).symm.trans
+    (congrArg Subtype.val he)).trans (D.descend_frobeniusSubOne_val h y))
 
 section Average
 
@@ -252,14 +263,37 @@ theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
 
 /-- When `#G` is invertible in `K^{σ = 1}`, surjectivity of `frobeniusSubOne` descends along
 Galois descent data. -/
-theorem descend_frobeniusSubOne_surjective (hs : Function.Surjective M.frobeniusSubOne) :
+theorem descend_frobeniusSubOne_surjective {γ : G ≃* G} (D : GaloisDescentData G K γ M)
+    (hs : Function.Surjective M.frobeniusSubOne) :
     Function.Surjective (D.descend h).frobeniusSubOne := by
-  have hsub : Subsingleton (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) :=
-    Submodule.Quotient.subsingleton_iff.mpr (LinearMap.range_eq_top.mpr hs)
-  have : Subsingleton (D.cokerRep h).invariants :=
-    ⟨fun a b ↦ Subtype.ext (hsub.elim a.val b.val)⟩
-  exact LinearMap.range_eq_top.mp
-    (Submodule.Quotient.subsingleton_iff.mp (D.cokerDescendEquiv h).toEquiv.subsingleton)
+  intro v
+  obtain ⟨x, hx⟩ := hs v.val
+  let C := (σ : K →+* K).eqLocus (RingHom.id K)
+  let y : (D.descend h).carrier := ⟨∑ g : G, D.representation g x, fun a ↦ by
+    rw [map_sum]
+    exact Fintype.sum_equiv (Equiv.mulLeft a) _ _ fun g ↦ by
+      exact (congrArg (fun f ↦ f x) (D.representation.map_mul a g)).symm⟩
+  have he : (D.descend h).frobeniusSubOne y = (Fintype.card G : C) • v := by
+    apply Subtype.ext
+    rw [descend_frobeniusSubOne_val, Nat.cast_smul_eq_nsmul]
+    change M.frobeniusSubOne (∑ g : G, (D.representation g x : M.carrier)) =
+      Fintype.card G • (v.val : M.carrier)
+    rw [frobeniusSubOne_apply]
+    -- The representation uses the restricted carrier, with the same underlying addition.
+    erw [map_sum]
+    have hsum : ∑ g : G, M.frobenius (D.representation g x) =
+        ∑ g : G, (D.representation g (M.frobenius x) : M.carrier) :=
+      Fintype.sum_equiv γ.toEquiv _ _ fun g ↦ (D.representation_frobenius g x).symm
+    erw [hsum, ← Finset.sum_sub_distrib]
+    have hterm (g : G) : (D.representation g (M.frobenius x) : M.carrier) -
+        D.representation g x = v.val := by
+      rw [frobeniusSubOne_apply] at hx
+      exact ((D.representation g).map_sub _ _).symm.trans
+        ((congrArg (D.representation g) hx).trans (v.property g))
+    exact (Finset.sum_congr rfl (fun g _ ↦ hterm g)).trans (by
+      rw [Finset.sum_const, Finset.card_univ])
+  refine ⟨⅟(Fintype.card G : C) • y, ?_⟩
+  rw [LinearMap.map_smul, he, invOf_smul_smul]
 
 end Average
 
@@ -273,7 +307,7 @@ section Field
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (G : Type*) [Group G] [MulSemiringAction G L]
-  [IsGaloisGroup G K L]
+  [SMulCommClass G K L] [Algebra.IsInvariant K L G]
   {σ : K ≃+* K} {τ : L ≃+* L}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   (M : FrobeniusModuleCat (σ : K →+* K))
@@ -283,16 +317,17 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 `G`-invariants of the kernel on the scalar extension of `M`. -/
 def kerExtendScalarsEquiv :
     LinearMap.ker M.frobeniusSubOne ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]
-      ((ofExtendScalars G h M hτ).kerRep h).invariants :=
-  (kerEquivOfIso (descendOfExtendScalarsIso G h M hτ)).trans
-    ((ofExtendScalars G h M hτ).kerDescendEquiv h)
+      ((ofExtendScalars G (MulEquiv.refl G) h M hτ).kerRep h).invariants :=
+  (kerEquivOfIso (descendOfExtendScalarsIso G (MulEquiv.refl G) h M hτ)).trans
+    ((ofExtendScalars G (MulEquiv.refl G) h M hτ).kerDescendEquiv h)
 
 /-- Evaluating `kerExtendScalarsEquiv` maps `v` to `1 ⊗ₜ v`. -/
 @[simp]
 theorem kerExtendScalarsEquiv_apply_val_val (v : LinearMap.ker M.frobeniusSubOne) :
     (kerExtendScalarsEquiv G h M hτ v).val.val = (1 : L) ⊗ₜ[K,algebraMap K L] v.val := by
   rw [kerExtendScalarsEquiv, LinearEquiv.trans_apply, kerDescendEquiv_apply_val_val,
-    kerEquivOfIso_apply_val, descendOfExtendScalarsIso_hom_val]
+    kerEquivOfIso_apply_val,
+    descendOfExtendScalarsIso_hom_val G (MulEquiv.refl G) h M hτ]
 
 /-- On invariant vectors of the form `1 ⊗ₜ m`, the inverse recovers the original vector. -/
 @[simp] theorem kerExtendScalarsEquiv_symm_one_tmul
@@ -308,9 +343,9 @@ of `M`. -/
 def cokerExtendScalarsEquiv [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))] :
     (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) ≃ₗ[(σ : K →+* K).eqLocus (RingHom.id K)]
-      ((ofExtendScalars G h M hτ).cokerRep h).invariants :=
-  (cokerEquivOfIso (descendOfExtendScalarsIso G h M hτ)).trans
-    ((ofExtendScalars G h M hτ).cokerDescendEquiv h)
+      ((ofExtendScalars G (MulEquiv.refl G) h M hτ).cokerRep h).invariants :=
+  (cokerEquivOfIso (descendOfExtendScalarsIso G (MulEquiv.refl G) h M hτ)).trans
+    ((ofExtendScalars G (MulEquiv.refl G) h M hτ).cokerDescendEquiv h)
 
 /-- On quotient classes, `cokerExtendScalarsEquiv` takes the class of `1 ⊗ₜ m`. -/
 @[simp]
@@ -321,7 +356,8 @@ theorem cokerExtendScalarsEquiv_mk_val [Fintype G]
         ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne)
         ((1 : L) ⊗ₜ[K,algebraMap K L] m) := by
   rw [cokerExtendScalarsEquiv, LinearEquiv.trans_apply, cokerEquivOfIso_mk,
-    cokerDescendEquiv_mk_val, descendOfExtendScalarsIso_hom_val]
+    cokerDescendEquiv_mk_val,
+    descendOfExtendScalarsIso_hom_val G (MulEquiv.refl G) h M hτ]
   -- The invariant subtype projects to the same quotient class of the pure tensor.
   rfl
 
@@ -343,8 +379,8 @@ theorem frobeniusSubOne_surjective_of_extendScalars [Fintype G]
     [Invertible (Fintype.card G : (σ : K →+* K).eqLocus (RingHom.id K))]
     (hs : Function.Surjective ((extendScalars (algebraMap K L) h).obj M).frobeniusSubOne) :
     Function.Surjective M.frobeniusSubOne :=
-  (frobeniusSubOne_surjective_iff_of_iso (descendOfExtendScalarsIso G h M hτ)).mpr
-    ((ofExtendScalars G h M hτ).descend_frobeniusSubOne_surjective h hs)
+  (frobeniusSubOne_surjective_iff_of_iso (descendOfExtendScalarsIso G (MulEquiv.refl G) h M hτ)).mpr
+    ((ofExtendScalars G (MulEquiv.refl G) h M hτ).descend_frobeniusSubOne_surjective h hs)
 
 end Field
 

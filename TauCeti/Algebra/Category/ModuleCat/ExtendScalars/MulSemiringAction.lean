@@ -94,17 +94,18 @@ theorem extendScalarsRep_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
   rw [hact]
   exact (b.map_baseChange_repr (Representation.ofDistribMulAction K G L g) x i).symm
 
-/-- The fixed vectors of the coefficient action in a Galois extension are the original
-vectors tensored with one. -/
-theorem extendScalarsRep_fixed_iff {K L : Type u} [Field K] [Field L] [Algebra K L]
-    (G : Type*) [Group G] [MulSemiringAction G L] [IsGaloisGroup G K L]
-    (N : ModuleCat.{u} K) (x : (extendScalars (algebraMap K L)).obj N) :
+/-- The fixed vectors of the coefficient action on a free module with invariant scalars are the
+original vectors tensored with one. -/
+theorem extendScalarsRep_fixed_iff {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
+    (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+    [Algebra.IsInvariant K L G]
+    (N : ModuleCat.{u} K) [Module.Free K N] (x : (extendScalars (algebraMap K L)).obj N) :
     (∀ g : G, extendScalarsRep (L := L) G N g x = x) ↔
       ∃ m : N, (1 : L) ⊗ₜ[K,algebraMap K L] m = x := by
   constructor
   · intro hx
     classical
-    let b := Module.Basis.ofVectorSpace K N
+    let b := Module.Free.chooseBasis K N
     let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
     let y : L ⊗[K] N := e.hom x
     have hinv (i : _) (g : G) : g • ((b.baseChange L).repr y i) = (b.baseChange L).repr y i := by
@@ -113,10 +114,8 @@ theorem extendScalarsRep_fixed_iff {K L : Type u} [Field K] [Field L] [Algebra K
       have h3 : ModuleCat.extendScalarsRep (L := L) G N g x = x := hx g
       rw [h2, h3] at h1
       exact h1.symm
-    have hmem (i : _) : (b.baseChange L).repr y i ∈ (⊥ : IntermediateField K L) := by
-      rw [← IsGaloisGroup.fixedPoints_eq_bot G K L]; exact hinv i
     obtain ⟨m, hm⟩ := b.exists_one_tmul_eq_of_baseChange_repr_mem_range y
-      (fun i ↦ IntermediateField.mem_bot.mp (hmem i))
+      (fun i ↦ Algebra.IsInvariant.isInvariant (A := K) (G := G) _ (hinv i))
     refine ⟨m, ?_⟩
     rw [← ModuleCat.extendScalarsAlgebraMapIso_inv_tmul, hm]
     exact ModuleCat.inv_hom_apply e x

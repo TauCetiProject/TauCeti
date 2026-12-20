@@ -17,8 +17,7 @@ import TauCeti.Algebra.Module.Equiv.Basic
 An intertwining ring isomorphism preserves and reflects injectivity and surjectivity
 of `frobeniusSubOne`. The induced isomorphism of fixed rings gives semilinear equivalences
 on the kernel and cokernel, with evaluation formulas on vectors and quotient classes.
-Injectivity descends along a faithful scalar extension
-when the original module is flat.
+For a flat module, injectivity descends along a faithful scalar action.
 -/
 
 public noncomputable section
@@ -121,10 +120,8 @@ def kerEquivOfRingEquiv :
     (x : LinearMap.ker ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne) :
     ((kerEquivOfRingEquiv e h M).symm x).val =
       (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm x.val := by
-  apply (ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).injective
-  rw [← kerEquivOfRingEquiv_apply, LinearEquiv.apply_symm_apply]
-  exact ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).apply_symm_apply
-    x.val).symm
+  rw [kerEquivOfRingEquiv, LinearEquiv.ofSubmodules_symm_apply,
+    extendScalarsFixedRingEquiv_symm_apply]
 
 /-- Transport the quotient by the image of Frobenius minus the identity. -/
 def cokerEquivOfRingEquiv :
@@ -150,11 +147,8 @@ def cokerEquivOfRingEquiv :
     (cokerEquivOfRingEquiv e h M).symm (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk
         ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).symm x) := by
-  apply (cokerEquivOfRingEquiv e h M).injective
-  rw [LinearEquiv.apply_symm_apply, cokerEquivOfRingEquiv_mk]
-  exact congrArg (Submodule.Quotient.mk (p := LinearMap.range
-    ((extendScalars (e : R →+* S) h).obj M).frobeniusSubOne))
-    ((ModuleCat.extendScalarsSemilinearEquivOfRingEquiv e M.carrier).apply_symm_apply x).symm
+  rw [cokerEquivOfRingEquiv, Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, extendScalarsFixedRingEquiv_symm_apply]
 
 /-- The semilinear identification intertwines the two difference operators. -/
 theorem extendScalarsSemilinearEquivOfRingEquiv_comp_frobeniusSubOne :
