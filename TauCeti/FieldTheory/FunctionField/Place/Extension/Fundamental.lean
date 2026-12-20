@@ -13,7 +13,6 @@ import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.MvPolynomial
 import TauCeti.RingTheory.Localization.Integral
 -- Proof-only: residue separability of the local model at the centre of a place.
-import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.RamificationInertia.Unramified
 
 /-!
@@ -62,6 +61,8 @@ Using the local model `𝒪_P ⊆ 𝒪'_P` from
   model lies over the maximal ideal of `𝒪_P` (identified with the centre of `P` on `𝒪_P` by
   `TauCeti.Place.center_integers_asIdeal`), so the residue extension of the local model is read at
   the residue field of `P`.
+* `TauCeti.Place.isLocalization_integers_centerIntegralClosure`: the valuation ring `𝒪_{P'}` is
+  the localization of the local model `𝒪'_P` at the centre of `P'`.
 * `TauCeti.Place.isSeparable_quotient_centerIntegralClosure_iff`: residue separability on the
   local model agrees with residue separability of the places, for any finite `F' / F`.
 * `TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`: over an algebraic function field
@@ -160,6 +161,15 @@ instance centerIntegralClosure_liesOver_maximalIdeal :
 
 attribute [local instance] algebraIntegralClosureIntegers isScalarTower_integralClosure_integers
 
+/-- **The valuation ring of `P'` is the localization of the local model `𝒪'_P` at the centre of
+`P'`**, for the action `TauCeti.Place.algebraIntegralClosureIntegers` of `𝒪'_P` on `𝒪_{P'}`. -/
+theorem isLocalization_integers_centerIntegralClosure :
+    IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
+  have : IsDedekindDomain (integralClosure ((P'.restrict k F).integers) F') :=
+    TauCeti.integralClosure.isDedekindDomain _ F F'
+  rw [centerIntegralClosure_def]
+  exact P'.isLocalization_integers_center _
+
 /-- **The residue extension of the local model is the residue extension of the places**: the
 extension `(𝒪'_P ⧸ 𝔓') / (𝒪_P ⧸ 𝔪_P)` of residue rings of the local model at the centre `𝔓'` of
 `P'` is separable exactly when the residue extension `F'_{P'} / F_P` of the two places is. -/
@@ -175,9 +185,7 @@ theorem isSeparable_quotient_centerIntegralClosure_iff :
   have : IsDedekindDomain (integralClosure O F') := TauCeti.integralClosure.isDedekindDomain _ F F'
   have : IsScalarTower O (integralClosure O F') P'.integers :=
     IsScalarTower.to₁₂₃ O (integralClosure O F') P'.integers F'
-  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
-    rw [centerIntegralClosure_def]
-    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have := isLocalization_integers_centerIntegralClosure k F P'
   -- `𝒪_{P'}` is the localization of `𝒪'_P` at its centre, compatibly with `𝒪_P`.
   let e : Localization.AtPrime q ≃ₐ[O] P'.integers :=
     (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) P'.integers).restrictScalars O
@@ -193,11 +201,8 @@ instance essFiniteType_integers
     Algebra.EssFiniteType (P'.restrict k F).integers P'.integers := by
   let O := (P'.restrict k F).integers
   let B := integralClosure O F'
-  have : IsDedekindDomain B := TauCeti.integralClosure.isDedekindDomain O F F'
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have : IsLocalization.AtPrime P'.integers (centerIntegralClosure k F P').asIdeal := by
-    rw [centerIntegralClosure_def]
-    exact P'.isLocalization_integers_center (algebraMap_mem_integers_of_mem_integralClosure k F P')
+  have := isLocalization_integers_centerIntegralClosure k F P'
   have : Algebra.EssFiniteType B P'.integers :=
     .of_isLocalization P'.integers (centerIntegralClosure k F P').asIdeal.primeCompl
   exact .comp O B P'.integers

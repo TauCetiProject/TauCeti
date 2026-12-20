@@ -248,13 +248,10 @@ theorem differentExponent_eq_zero_iff_formallyUnramified :
   let O := (P'.restrict k F).integers
   let B := integralClosure O F'
   let q := centerIntegralClosure k F P'
-  have hB := algebraMap_mem_integers_of_mem_integralClosure k F P'
-  let _ := P'.integersAlgebra hB
-  have := P'.isScalarTower_integers hB
+  let _ := algebraIntegralClosureIntegers k F P'
+  have := isScalarTower_integralClosure_integers k F P'
   have : IsScalarTower O B P'.integers := IsScalarTower.to₁₂₃ O B P'.integers F'
-  have : IsLocalization q.asIdeal.primeCompl P'.integers := by
-    rw [show q = P'.center hB from centerIntegralClosure_def k F P']
-    exact P'.isLocalization_integers_center hB
+  have := isLocalization_integers_centerIntegralClosure k F P'
   exact Algebra.FormallyUnramified.iff_of_equiv
     ((IsLocalization.algEquiv q.asIdeal.primeCompl (Localization.AtPrime q.asIdeal)
       P'.integers).restrictScalars O)
