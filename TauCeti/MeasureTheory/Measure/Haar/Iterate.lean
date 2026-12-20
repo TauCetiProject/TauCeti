@@ -79,4 +79,11 @@ theorem measure_image_div_measure_image (d : H ≃ₜ* H) (S B : Set H) :
     ENNReal.mul_div_mul_left _ _ (ENNReal.coe_ne_zero.mpr
       (mulEquivHaarChar_pos d).ne') ENNReal.coe_ne_top]
 
+/-- A Haar measure ratio recovers the measure of an image from the measure
+of the image of a reference set of positive finite volume. -/
+theorem div_mul_measure_image (d : H ≃ₜ* H) (S B : Set H)
+    (h₀ : m (d '' B) ≠ 0) (ht : m (d '' B) ≠ ∞) :
+    m S / m B * m (d '' B) = m (d '' S) := by
+  rw [← measure_image_div_measure_image m d S B, ENNReal.div_mul_cancel h₀ ht]
+
 end ContinuousMulEquiv

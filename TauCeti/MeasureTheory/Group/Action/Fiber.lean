@@ -47,18 +47,18 @@ end
 function of the point. -/
 theorem measurable_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {f : Z → G} {S : Set X}
-    (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S}) {D : Set Z} (hd : MeasurableSet D) :
-    Measurable fun x : X ↦ ν {z ∈ D | f z • x ∈ S} :=
+    (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S)) {D : Set Z} (hd : MeasurableSet D) :
+    Measurable fun x : X ↦ ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) :=
   measurable_measure_prodMk_right ((hd.preimage measurable_fst).inter hg)
 
 /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
 equals `μ S * ν D` if each parameter preserves `μ`. -/
 theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
-    {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
+    {S : Set X} (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S))
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D) :
-    (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = μ S * ν D := by
+    (∫⁻ x, ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) ∂μ) = μ S * ν D := by
   have h : MeasurableSet {u : Z × X | u.1 ∈ D ∧ f u.1 • u.2 ∈ S} :=
     (measurable_fst hd).inter hg
   refine (Measure.prod_apply_symm (μ := ν) (ν := μ) h).symm.trans ?_
@@ -73,7 +73,8 @@ theorem measurable_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
     [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
     {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
     Measurable fun x : X ↦ m (D ∩ (· • x) ⁻¹' S) :=
-  measurable_measure_smul_mem m (f := id) (measurable_smul hs) hd
+  measurable_measure_smul_mem m (f := id)
+    (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs) hd
 
 /-- The integral of the visit measure for an invariant measure is the product of the
 measure of the window and the measure of the target. -/
@@ -82,7 +83,8 @@ theorem lintegral_measure_inter_preimage_smul {G X : Type*} [Group G] [Measurabl
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
     {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
     (∫⁻ x, m (D ∩ (· • x) ⁻¹' S) ∂μ) = m D * μ S :=
-  (lintegral_measure_smul_mem m (f := id) (measurable_smul hs)
+  (lintegral_measure_smul_mem m (f := id)
+    (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs)
     (fun u ↦ measurePreserving_smul u μ) hs hd).trans (mul_comm _ _)
 
 /-- For an invariant measure, a change on a null set preserves almost every orbit
@@ -106,11 +108,11 @@ theorem ae_ae_smul_of_ae {H X : Type*} [Group H] [MeasurableSpace H] [Measurable
 the parameters in `D` that send `x` into `S` have `ν`-measure at most `δ`. -/
 theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
-    {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
+    {S : Set X} (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S))
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     {δ : ℝ≥0∞} (hlt : μ S * ν D < δ * μ univ) :
-    ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ν {z ∈ D | f z • x ∈ S} ≤ δ := by
+    ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) ≤ δ := by
   have hm := measurable_measure_smul_mem ν hg hd
   refine ⟨_, measurableSet_le hm measurable_const, fun h ↦ hlt.not_ge ?_, fun _ hx ↦ hx⟩
   rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const]
@@ -122,11 +124,11 @@ the product measure when the fibers outside `B` are empty. -/
 theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
     {f : Z → G}
-    {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
+    {S B : Set X} (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S))
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     (hb : MeasurableSet B) {c : ℝ≥0∞}
-    (hbound : ∀ x ∈ B, ν {z ∈ D | f z • x ∈ S} ≤ c)
+    (hbound : ∀ x ∈ B, ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) ≤ c)
     (hsupp : ∀ x, ∀ z ∈ D, f z • x ∈ S → x ∈ B) :
     μ S * ν D ≤ c * μ B := by
   rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← setLIntegral_const, ← lintegral_indicator hb]
@@ -135,7 +137,7 @@ theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
   by_cases hx : x ∈ B
   · rw [indicator_of_mem hx]
     exact hbound x hx
-  have he : {z ∈ D | f z • x ∈ S} = ∅ :=
+  have he : D ∩ (fun z ↦ f z • x) ⁻¹' S = ∅ :=
     eq_empty_of_forall_notMem fun z hz ↦ hx (hsupp x z hz.1 hz.2)
   dsimp only
   rw [he, measure_empty]
@@ -146,11 +148,11 @@ gives a lower bound on the scaled product measure. -/
 theorem mul_measure_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
     {f : Z → G}
-    {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
+    {S B : Set X} (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S))
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     (hb : MeasurableSet B) {a c : ℝ≥0∞} (hc : c ≠ ∞)
-    (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
+    (hbound : ∀ x ∈ B, a ≤ c * ν (D ∩ (fun z ↦ f z • x) ⁻¹' S)) :
     a * μ B ≤ c * (μ S * ν D) := by
   rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const_mul' _ _ hc,
     ← setLIntegral_const, ← lintegral_indicator hb]

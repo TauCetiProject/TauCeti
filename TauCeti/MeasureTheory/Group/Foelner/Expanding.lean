@@ -82,13 +82,9 @@ theorem isTemperedFoelner_image_of_subset
     ENNReal.div_ne_top (hl.mul hb).measure_lt_top.ne hp.ne', ?_,
     fun _ hk h1 ↦ tendsto_measure_mul_symmDiff_image m he hb hp hk h1⟩
   intro j
-  rw [← measure_image_div_measure_image m (e j) (L * B) B,
-    ENNReal.div_mul_cancel (hpos j).ne' (hc j).measure_lt_top.ne]
-  apply measure_mono
-  refine iUnion₂_subset fun k hk ↦ ?_
-  rintro _ ⟨a, ha, _, ⟨b, hb', rfl⟩, rfl⟩
-  obtain ⟨l, hl', rfl⟩ := hsub k j hk ha
-  exact ⟨l * b, mul_mem_mul hl' hb', map_mul _ _ _⟩
+  rw [div_mul_measure_image m (e j) (L * B) B (hpos j).ne' (hc j).measure_lt_top.ne,
+    Set.image_mul]
+  exact measure_mono (iUnion₂_subset fun k hk ↦ Set.mul_subset_mul (hsub k j hk) Subset.rfl)
 
 /-- The images of any compact set of positive Haar measure under the powers of
 an expanding automorphism form a tempered Følner sequence. In particular, the

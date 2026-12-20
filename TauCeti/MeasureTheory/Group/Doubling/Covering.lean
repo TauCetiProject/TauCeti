@@ -105,20 +105,24 @@ theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f
     intro u hu
     exact h.mono (radius_le hle) (by simpa using h.symm n u⁻¹ (Set.mem_inv.mp hu))
   calc
-    r * m S ≤ r * ∑' p : s, m (E p) :=
-      mul_le_mul_right ((measure_mono hcover).trans (measure_iUnion_le _)) _
+    r * m S ≤ r * ∑' p : s, m (E p) := by
+      gcongr r * ?_
+      exact (measure_mono hcover).trans (measure_iUnion_le _)
     _ = ∑' p : s, r * m (E p) := ENNReal.tsum_mul_left.symm
     _ ≤ ∑' p : s, D * ∫⁻ u in B p, f u ∂m := by
       apply tsum_le_tsum
       intro p
       obtain ⟨_, _, hle⟩ := hst p.property
       simp only [E, image_mul_right, measure_preimage_mul_right]
-      exact (mul_le_mul_right (h.bound p.val.2) r).trans
-        (by rw [mul_left_comm]; exact mul_le_mul_right hle _)
+      calc
+        _ ≤ r * (D * m (F p.val.2)) := by gcongr; exact h.bound p.val.2
+        _ = D * (r * m (F p.val.2)) := mul_left_comm ..
+        _ ≤ _ := by gcongr
     _ = D * ∫⁻ u in ⋃ p : s, B p, f u ∂m := by
       rw [ENNReal.tsum_mul_left, lintegral_iUnion hB hd.subtype]
-    _ ≤ D * ∫⁻ u in A, f u ∂m :=
-      mul_le_mul_right (lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.1)) _
+    _ ≤ D * ∫⁻ u in A, f u ∂m := by
+      gcongr D * ?_
+      exact lintegral_mono_set (iUnion_subset fun p ↦ (hst p.property).2.1)
 
 end DoublingFamily
 

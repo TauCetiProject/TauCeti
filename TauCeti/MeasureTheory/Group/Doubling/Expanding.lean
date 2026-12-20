@@ -55,12 +55,8 @@ theorem doublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
   · rintro n _ ⟨b, h, rfl⟩
     exact ⟨_, hs b h, map_inv _ _⟩
   intro n
-  rw [← measure_image_div_measure_image m (e n) (B * B) B,
-    ENNReal.div_mul_cancel (m.measure_pos_of_mem_nhds (hnh n)).ne'
-      (hb.image (e n).continuous).measure_lt_top.ne]
-  apply measure_mono
-  rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, h, rfl⟩, rfl⟩
-  exact ⟨a * b, mul_mem_mul ha h, map_mul _ _ _⟩
+  rw [div_mul_measure_image m (e n) (B * B) B (m.measure_pos_of_mem_nhds (hnh n)).ne'
+    (hb.image (e n).continuous).measure_lt_top.ne, Set.image_mul]
 
 /-- Maximal inequality for expanding windows, including conjugates by powers
 of an expanding element. The constant is twice the tempering bound for these
@@ -94,8 +90,9 @@ theorem maximal_ineq_integral_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.
     r * μ {x | ∃ j, r * m (e j '' B) < ‖∫ u in e j '' B, f (u • x) ∂m‖ₑ} ≤
       2 * (m (B * B) / m B) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
   rw [lintegral_congr_ae hf.ae_eq_mk]
-  refine le_trans (mul_le_mul_right (measure_mono_ae ?_) r)
-    (maximal_ineq_of_expanding m he hb h1 hs hmono μ hf.measurable_mk r)
+  refine le_trans ?_ (maximal_ineq_of_expanding m he hb h1 hs hmono μ hf.measurable_mk r)
+  gcongr r * ?_
+  apply measure_mono_ae
   filter_upwards [ae_ae_smul_of_ae m hf.ae_eq_mk] with x hx
   rintro ⟨j, hj⟩
   refine ⟨j, hj.trans_le ((eNorm_integral_le_lintegral_eNorm _).trans_eq ?_)⟩
