@@ -8,10 +8,10 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Subalgebra.Center.Generators
 import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -93,11 +93,16 @@ private theorem piRight_baseChange_commutatorMap [DecidableEq A] (s : Finset A) 
     (c : s) :
     piRight R B B (fun _ : s ↦ A) ((commutatorMap R A s).baseChange B x) c =
       (1 : B) ⊗ₜ[R] (c : A) * x - x * (1 : B) ⊗ₜ[R] (c : A) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b a => simp [commutatorMap_apply, tmul_sub]
-  | add x y hx hy =>
-    rw [map_add, map_add, Pi.add_apply, hx, hy, add_mul, mul_add]
-    abel
+  -- Tensoring multiplication by `c` on `A` with `B` is multiplication by `1 ⊗ c`.
+  have hl : (LinearMap.mulLeft R (c : A)).lTensor B =
+      LinearMap.mulLeft R ((1 : B) ⊗ₜ[R] (c : A)) := by
+    rw [LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, LinearMap.lTensor_def]
+  have hr : (LinearMap.mulRight R (c : A)).lTensor B =
+      LinearMap.mulRight R ((1 : B) ⊗ₜ[R] (c : A)) := by
+    rw [LinearMap.mulRight_tmul, LinearMap.mulRight_one, LinearMap.lTensor_def]
+  simp only [commutatorMap, LinearMap.baseChange_eq_lTensor, piRight_apply, piRightHom_lTensor_pi,
+    LinearMap.lTensor_sub, LinearMap.sub_apply, hl, hr, LinearMap.mulLeft_apply,
+    LinearMap.mulRight_apply]
 
 end TauCeti
 
