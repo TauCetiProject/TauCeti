@@ -27,6 +27,8 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 * `MeasureTheory.Measure.integral_intensity`: Campbell's formula for Bochner integrals.
 * `MeasureTheory.Measure.integrable_integral_intensity`: `ω ↦ ∫ f d(N ω)` is integrable for `f`
   integrable against the intensity.
+* `MeasureTheory.Measure.intensity_sum_ite_dirac`: the intensity of an enumerated point measure
+  `∑_{n < κ} δ_{Y n}` is the sum of the laws of the points on the events `{n < κ}`.
 * `MeasureTheory.Measure.exists_partition_intensity_ne_top`: for σ-finite intensity, a countable
   measurable partition of `X` into sets of finite intensity on each of which almost every `N ω`
   is finite.
@@ -104,5 +106,31 @@ theorem exists_partition_intensity_ne_top (hN : AEMeasurable N P)
     ((measure_mono (disjointed_subset _ n)).trans_lt (measure_spanningSets_lt_top _ n)).ne
   exact ⟨C, hcm, disjoint_disjointed _, iUnion_disjointed.trans (iUnion_spanningSets _), hfin,
     (ae_forall_measure_lt_top_of_bind hN fun n ↦ (hfin n).lt_top).mono fun _ h n ↦ (h n).ne⟩
+
+/-- The intensity of an enumerated point measure `∑_{n < κ} δ_{Y n}` is the sum over `n` of the
+laws of the points `Y n` on the events `{n < κ}`. In particular it is s-finite whenever `P` is. -/
+theorem intensity_sum_ite_dirac {κ : Ω → ℕ∞} {Y : Ω → ℕ → X} (hκ : Measurable κ)
+    (hY : ∀ n, Measurable fun ω ↦ Y ω n) :
+    intensity P (fun ω ↦ sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0) =
+      sum fun n : ℕ ↦ (P.restrict {ω | (n : ℕ∞) < κ ω}).map fun ω ↦ Y ω n := by
+  have hκn (n : ℕ) : MeasurableSet {ω | (n : ℕ∞) < κ ω} := hκ (.of_discrete (s := Ioi (n : ℕ∞)))
+  have hterm (n : ℕ) : Measurable fun ω ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0 :=
+    Measurable.ite (hκn n) (measurable_dirac.comp (hY n)) measurable_const
+  have hterm' {B : Set X} (hB : MeasurableSet B) (n : ℕ) :
+      Measurable fun ω ↦ (if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0) B :=
+    (measurable_coe hB).comp (hterm n)
+  have hN : Measurable fun ω ↦ sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then dirac (Y ω n) else 0 :=
+    measurable_of_measurable_coe _ fun B hB ↦ by
+      simpa only [Measure.sum_apply _ hB] using Measurable.tsum (hterm' hB)
+  ext B hB
+  rw [intensity_apply hN.aemeasurable hB, Measure.sum_apply _ hB]
+  simp only [Measure.sum_apply _ hB]
+  rw [lintegral_tsum fun n ↦ (hterm' hB n).aemeasurable]
+  refine tsum_congr fun n ↦ ?_
+  rw [map_apply (hY n) hB, restrict_apply (hY n hB), ← lintegral_indicator_one ((hY n hB).inter
+    (hκn n))]
+  refine lintegral_congr fun ω ↦ ?_
+  by_cases hn : (n : ℕ∞) < κ ω <;> by_cases hYB : Y ω n ∈ B <;>
+    simp [hn, hYB, indicator, dirac_apply' _ hB]
 
 end MeasureTheory.Measure
