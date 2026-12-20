@@ -192,6 +192,28 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
   congr 2
   field_simp
 
+/-- On any top cell of a fixed line grid, each generation pulls back to the corresponding
+unit-interval Haar block. The equality holds almost everywhere, including for inputs that
+are only integrable on this one cell. -/
+theorem haarShiftGeneration_comp_unitInterval_ae
+    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i))
+    {f : ℝ → X} {L : ℝ} (hL : 0 < L) (a : ℝ) (q : ℤ) (ℓ : ℕ)
+    (hf : Integrable (fun s : I ↦ f (a + q • L + L * (s : ℝ)))) :
+    (fun s : I ↦ haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y))
+      (a / (L / 2 ^ ℓ)) ((a + q • L + L * (s : ℝ)) / (L / 2 ^ ℓ))) =ᵐ[volume]
+      fun s ↦ ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)), haarBlockGenerator d
+        (fun j ↦ c (j % 2 ^ d)) (J - 1) s •
+          haarCoeff (fun t : I ↦ f (a + q • L + L * (t : ℝ))) J := by
+  filter_upwards [unitInterval.ae_coe_lt_one] with s hs
+  have hoff : a / (L / 2 ^ ℓ) = (a + q • L) / (L / 2 ^ ℓ) +
+      ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
+    simp only [zsmul_eq_mul]
+    push_cast
+    field_simp
+    ring
+  rw [hoff, haarShiftGeneration_add_intCast]
+  exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ hs hf
+
 variable [CompleteSpace X] {p : ℝ≥0∞}
 
 /-- **Haar shifts on a fixed dyadic grid of the line.** Let the top cells of the grid be
@@ -216,7 +238,7 @@ theorem eLpNorm_sum_haarShiftGeneration_le
       (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ ℓ ≠ 0))).comp_measurable
         (measurable_const.prodMk (measurable_id.div_const _))
   -- The top cells partition the line.
-  set b : ℤ → ℝ := fun q ↦ a + q • L with hb
+  let b : ℤ → ℝ := fun q ↦ a + q • L
   rw [volume_eq_sum_restrict_Ico_add_zsmul a hL]
   refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun q ↦ ?_
   -- On one top cell, transfer the unit-interval block shift bound.
@@ -237,18 +259,12 @@ theorem eLpNorm_sum_haarShiftGeneration_le
   have hshift : ∀ᵐ s : I ∂volume, (S ∘ φ) s = ∑ i : Fin N,
       ∑ J ∈ Finset.Ico (2 ^ i.val) (2 ^ (i.val + 1)), haarBlockGenerator d
         (fun j ↦ c (j % 2 ^ d)) (J - 1) s • haarCoeff (f ∘ φ) J := by
-    filter_upwards [unitInterval.ae_coe_lt_one] with s hs
+    have hi (i : Fin N) := haarShiftGeneration_comp_unitInterval_ae hk hL a q i.val
+      (hg.integrable hp)
+    filter_upwards [ae_all_iff.mpr hi] with s hs
     rw [Fin.sum_univ_eq_sum_range (fun ℓ ↦ ∑ J ∈ Finset.Ico (2 ^ ℓ) (2 ^ (ℓ + 1)),
       haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (J - 1) s • haarCoeff (f ∘ φ) J) N]
-    refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-    have hshift : a / (L / 2 ^ ℓ) = b q / (L / 2 ^ ℓ) + ((-(2 ^ ℓ * q) : ℤ) : ℝ) := by
-      simp only [hb, zsmul_eq_mul]
-      push_cast
-      field_simp
-      ring
-    rw [hshift, haarShiftGeneration_add_intCast]
-    exact haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff hk hL ℓ hs
-      (hg.integrable hp)
+    exact Finset.sum_congr rfl fun ℓ hℓ ↦ hs ⟨ℓ, Finset.mem_range.mp hℓ⟩
   have hblock := unitInterval.eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le N
     (τ := fun i ↦ 2 ^ i) (pow_right_monotone one_le_two) (by positivity)
     (r := d) (a := fun j ↦ c (j % 2 ^ d)) (fun j _ ↦ hc _ (Nat.mod_lt _ (by positivity)))
@@ -260,7 +276,7 @@ theorem eLpNorm_sum_haarShiftGeneration_le
 omit [CompleteSpace X] in
 /-- A generation of a random dyadic grid lies on the grid whose top cells are the cells of any
 coarser generation of the same grid. -/
-private theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
+theorem randomHaarShiftGeneration_eq_haarShiftGeneration (k : ℝ → ℝ) (f : ℝ → X)
     {r : ℝ} (hr : 0 < r) (ω : ℤ → Fin 2) (T : ℤ) (ℓ : ℕ) (x : ℝ) :
     randomHaarShiftGeneration k f r (T - ℓ) ω x =
       haarShiftGeneration k (fun y ↦ f ((2 : ℝ) ^ T * r / 2 ^ ℓ * y))
