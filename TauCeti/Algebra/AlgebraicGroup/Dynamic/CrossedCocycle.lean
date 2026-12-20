@@ -13,8 +13,8 @@ public import TauCeti.GroupTheory.CrossedCocycle.Basic
 # Dynamic limits of crossed cocycles
 
 An action on the points of an affine group that comes from coordinate maps fixing a
-cocharacter preserves its dynamic parabolic. A crossed cocycle in that parabolic has
-a Levi degeneration. For Levi-valued cocycles, parabolic gauge reduces to Levi gauge.
+cocharacter preserves its dynamic parabolic. The limit intertwines the restricted and
+ambient actions. For Levi-valued cocycles, parabolic gauge reduces to Levi gauge.
 
 ## References
 
@@ -50,32 +50,28 @@ theorem act_mem_parabolic (γ : Γ) {x : WithConv (H →ₐ[R] A)} (hx : x ∈ p
 end Action
 
 variable {Γ : Type*} [Group Γ] (α : Γ →* MulAut (WithConv (H →ₐ[R] A)))
-variable (hP : ∀ γ {x}, x ∈ parabolic A l → α γ x ∈ parabolic A l)
-
 variable (φ : Γ → (H →ₐc[R] H)) (hφ : ∀ γ, l.comp (φ γ) = l)
 variable (hα : ∀ γ x, α γ x = BialgHom.mapDomain (φ γ) x)
 
 
-include hφ hα in
 /-- The limit intertwines the parabolic action and the ambient action. -/
 theorem limit_restrictMulAut (γ : Γ) (p : parabolic A l) :
-    limit A l (α.restrictMulAut (parabolic A l) hP γ p) = α γ (limit A l p) := by
+    limit A l (α.restrictMulAut (parabolic A l) (act_mem_parabolic α φ hφ hα) γ p) =
+      α γ (limit A l p) := by
   rw [hα, BialgHom.mapDomain_limit_of_comp_eq _ (hφ γ)]
   apply congrArg (limit A l)
   apply Subtype.ext
   rw [MonoidHom.restrictMulAut_apply_coe, hα]
 
-include hφ hα in
-/-- Two Levi-valued crossed cocycles related by parabolic gauge are related by Levi gauge.
-The gauge element in the Levi is the dynamic limit of the original gauge element. -/
+/-- Two Levi-valued crossed cocycles related by parabolic gauge are related by Levi gauge. -/
 theorem exists_levi_smul_eq_of_parabolic
-    (c d : CrossedCocycle (α.restrictMulAut (parabolic A l) hP))
+    (c d : CrossedCocycle (α.restrictMulAut (parabolic A l) (act_mem_parabolic α φ hφ hα)))
     (hc : ∀ γ, (c γ).val ∈ levi A l) (hd : ∀ γ, (d γ).val ∈ levi A l)
     (p : parabolic A l) (hp : p • c = d) :
     ∃ q : parabolic A l, q.val ∈ levi A l ∧ q • c = d := by
   let q : parabolic A l := ⟨limit A l p, levi_le_parabolic (limit_mem_levi p)⟩
   refine ⟨q, limit_mem_levi p, CrossedCocycle.ext fun γ ↦ Subtype.ext ?_⟩
-  have he := limit_restrictMulAut α hP φ hφ hα
+  have he := limit_restrictMulAut α φ hφ hα
   have h := CrossedCocycle.map_smul (limit A l) he p c
   rw [hp] at h
   have hγ := DFunLike.congr_fun h.symm γ
