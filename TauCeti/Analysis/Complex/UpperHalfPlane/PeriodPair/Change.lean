@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 
 import TauCeti.Algebra.Module.ZLattice.Family.Fibration
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Real linear change of periods
@@ -94,10 +95,9 @@ theorem periodChange_symm (L L' : PeriodPair) : (L.periodChange L').symm = L'.pe
 theorem map_lattice_periodChange (L L' : PeriodPair) :
     L.lattice.map ((L.periodChange L').toLinearEquiv.restrictScalars ℤ).toLinearMap =
       L'.lattice := by
-  rw [← L.range_periodMap, ← L'.range_periodMap, ← LinearMap.range_comp]
-  refine congrArg LinearMap.range (LinearMap.ext fun l ↦ ?_)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-    ContinuousLinearEquiv.coe_toLinearEquiv, periodChange, torusFamilyParallelTransport_period]
+  simpa only [periodChange, L.range_periodMap, L'.range_periodMap,
+    LinearEquiv.restrictScalars_toLinearMap] using
+      torusFamilyParallelTransport_map_range periodMap injective_periodMap L L'
 
 end PeriodPair
 
@@ -132,14 +132,11 @@ theorem periodChange_apply (τ σ : ℍ) (z : ℂ) :
 /-- The real determinant of the period change is the ratio of the two imaginary parts. -/
 theorem det_periodChange (τ σ : ℍ) :
     LinearMap.det (τ.periodChange σ).toLinearEquiv.toLinearMap = σ.im / τ.im := by
-  have harea (z : ℍ) : Complex.basisOneI.det ![1, (z : ℂ)] = z.im := by
-    simp [Basis.det_apply, Matrix.det_fin_two, Basis.toMatrix_apply, Complex.coe_basisOneI_repr]
-  have hmap : (τ.periodChange σ).toLinearEquiv.toLinearMap ∘ ![1, (τ : ℂ)] =
-      ![1, (σ : ℂ)] := by
-    funext i
-    fin_cases i <;> simp
-  apply (eq_div_iff τ.im_pos.ne').2
-  rw [← harea τ, ← Complex.basisOneI.det_comp, hmap, harea]
+  rw [LinearMap.det_complex]
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
+    periodChange_one, Complex.one_re, Complex.one_im, one_mul, mul_zero, sub_zero,
+    periodChange_apply τ σ Complex.I, Complex.add_im, Complex.smul_im, smul_eq_mul, zero_add,
+    Complex.I_im, coe_im, one_div_mul_eq_div]
 
 /-- The period change from a parameter to itself is the identity. -/
 @[simp]
