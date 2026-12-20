@@ -51,7 +51,7 @@ theorem finiteQuadraticState_eq_quadraticState
   simp only [f, g, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
     LinearMap.comp_apply, Finsupp.lsingle_apply] at ht
   -- The statement-level finite-module instance is supplied by the contraction above.
-  show finiteQuadraticState s c a b = quadraticState B hn
+  change finiteQuadraticState s c a b = quadraticState B hn
   rw [← finiteQuadraticState_def] at ht
   rw [quadraticState_eq_sum B hn basis, ht, smul_smul, inv_mul_cancel₀ h2, one_smul]
 end TauCeti.HeisenbergFockSpace
