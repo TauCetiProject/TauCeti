@@ -174,11 +174,11 @@ theorem pairingIn_nonneg_of_forall_root_add_root_notMem {i : ι} (hi : b.IsPos i
     ((TauCeti.mem_posRoots P b k).mpr (b.isPos_of_mem_support hk))
     ((TauCeti.mem_posRoots P b _).mpr (hik ▸ hi))
 
-/-- **In an irreducible root system, a positive root to which no simple root can be added has
-every coefficient positive**: it is a combination of the simple roots with positive natural
-coefficients. -/
-theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.IsIrreducible]
-    {i : ι} (hi : b.IsPos i) (h : ∀ k ∈ b.support, P.root i + P.root k ∉ range P.root) :
+/-- **In an irreducible root system, a dominant positive root has every coefficient positive**: a
+positive root pairing nonnegatively with every simple coroot is a combination of the simple roots
+with positive natural coefficients. -/
+theorem exists_root_eq_sum_nat_of_pairingIn_nonneg [P.IsReduced] [P.IsIrreducible] {i : ι}
+    (hi : b.IsPos i) (h : ∀ k ∈ b.support, 0 ≤ P.pairingIn ℤ i k) :
     ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k := by
   classical
   obtain ⟨f, -, hf⟩ :=
@@ -191,7 +191,7 @@ theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.I
   have hfz : P.root i = ∑ k ∈ b.support, (f k : ℤ) • P.root k := by simpa using hf
   -- Positivity spreads along the edges of the Dynkin diagram, which is connected: if the
   -- coefficient of `αₘ` vanished while that of a neighbour `αₗ` did not, the root would pair
-  -- negatively with `αₘ^∨`, against `pairingIn_nonneg_of_forall_root_add_root_notMem`.
+  -- negatively with `αₘ^∨`, against dominance.
   refine b.induction_on_cartanMatrix (fun k : b.support ↦ 0 < f k) (i := ⟨k₀, hk₀⟩)
     (j := ⟨k, hk⟩) hpos ?_
   rintro ⟨l, hl⟩ ⟨m, hm⟩ (hfl : 0 < f l) hlm
@@ -212,7 +212,16 @@ theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.I
     rcases eq_or_ne k m with rfl | hkm
     · simp [hfm]
     · exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (b.pairingIn_le_zero_of_ne hkm hk hm)
-  exact (pairingIn_nonneg_of_forall_root_add_root_notMem b hi h hm).not_gt hsum
+  exact (h m hm).not_gt hsum
+
+/-- **In an irreducible root system, a positive root to which no simple root can be added has
+every coefficient positive**: it is a combination of the simple roots with positive natural
+coefficients. -/
+theorem exists_root_eq_sum_nat_of_forall_root_add_root_notMem [P.IsReduced] [P.IsIrreducible]
+    {i : ι} (hi : b.IsPos i) (h : ∀ k ∈ b.support, P.root i + P.root k ∉ range P.root) :
+    ∃ f : ι → ℕ, (∀ k ∈ b.support, 0 < f k) ∧ P.root i = ∑ k ∈ b.support, f k • P.root k :=
+  b.exists_root_eq_sum_nat_of_pairingIn_nonneg hi fun _ hk ↦
+    b.pairingIn_nonneg_of_forall_root_add_root_notMem hi h hk
 
 variable [Nonempty ι]
 

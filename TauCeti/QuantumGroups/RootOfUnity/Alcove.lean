@@ -60,6 +60,11 @@ single simple factor and for all weights of `M`; the alcove of a weight lattice 
   set of weights `λ` with `⟨λ, α^∨⟩ ∈ {0, …, ℓ - 2}`.
 * `RootPairing.Base.neg_longestElement_smul_mem_levelAlcove`: **`C_ℓ` is stable under `-w₀`**,
   which on the simple objects of the semisimplified category is taking duals.
+* `RootPairing.Base.levelAlcove_add_corootKer`: **`C_ℓ + X^W = C_ℓ`**, for the weights `X^W`
+  killed by every coroot.
+* `RootPairing.Base.finite_image_mkQ_levelAlcove`: **`C_ℓ / X^W` is finite**.
+* `RootPairing.Base.finite_levelAlcove_iff`: **a nonempty `C_ℓ` is finite exactly in the semisimple
+  case** `X^W = 0`.
 
 ## References
 
@@ -122,6 +127,33 @@ theorem mem_levelAlcove_iff_of_not_dvd {ℓ : ℕ} (h : ¬b.lacingNumber ∣ (�
   rw [mem_levelAlcove_iff, ite_eq_right h]
 
 end Definition
+
+section Translation
+
+variable [Preorder R] {b}
+
+open Pointwise in
+/-- **The alcove is stable under translation by `X^W`**: a weight `z` killed by every coroot
+changes none of the pairings that define `C_ℓ`, so `λ + z ∈ C_ℓ` exactly when `λ ∈ C_ℓ`. -/
+theorem add_mem_levelAlcove_iff {ℓ : ℕ} {x z : M} (hz : z ∈ P.corootKer) :
+    x + z ∈ b.levelAlcove ℓ ↔ x ∈ b.levelAlcove ℓ := by
+  have h0 (j : ι) : P.coroot' j (x + z) = P.coroot' j x := by
+    rw [map_add, mem_corootKer.mp hz j, add_zero]
+  have h (j : ι) (y : M) : P.coroot' j (x + z + y) = P.coroot' j (x + y) := by
+    rw [add_right_comm, map_add (P.coroot' j) (x + y), mem_corootKer.mp hz j, add_zero]
+  simp only [mem_levelAlcove_iff, h0, h]
+
+open Pointwise in
+/-- **`C_ℓ + X^W = C_ℓ`**: the alcove is a union of cosets of the weights killed by every
+coroot. -/
+theorem levelAlcove_add_corootKer (ℓ : ℕ) :
+    b.levelAlcove ℓ + (P.corootKer : Set M) = b.levelAlcove ℓ := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩⟩
+  rintro ⟨y, hy, z, hz, rfl⟩
+  exact (add_mem_levelAlcove_iff hz).mpr hy
+
+end Translation
 
 section Opposition
 
@@ -204,6 +236,71 @@ theorem zero_mem_levelAlcove_iff {ℓ : ℕ} :
     have key : b.flip.height b.highestShortRoot < ℓ ↔ b.flip.height b.highestShortRoot + 1 ≤ ℓ :=
       Int.lt_iff_add_one_le
     exact_mod_cast key
+
+variable {b} in
+/-- **The simple coroots are bounded on the alcove**: every simple coroot takes a value below `ℓ`
+at a weight of `C_ℓ`, since `⟨λ, αᵢ^∨⟩ < ⟨λ + ρ, αᵢ^∨⟩` and the latter is at most
+`⟨λ + ρ, θ^∨⟩` and at most `⟨λ + ρ, θ_s^∨⟩`. -/
+theorem coroot'_lt_of_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlcove ℓ) {i : ι}
+    (hi : i ∈ b.support) : P.coroot' i x < ℓ := by
+  rw [mem_levelAlcove_iff] at hx
+  have hdom : ∀ j ∈ b.support, 0 ≤ P.coroot' j (x + weylVector P b) := fun j hj ↦ by
+    obtain ⟨n, hn⟩ := hx.1 j hj
+    rw [coroot'_add_weylVector P b hj, hn]
+    positivity
+  have hρ : P.coroot' i x < P.coroot' i (x + weylVector P b) := by
+    rw [coroot'_add_weylVector P b hi]
+    exact lt_add_one _
+  split_ifs at hx with hm
+  · have hθ := coroot'_le_coroot'_highestRoot hdom hi
+    have h1 : (1 : R) ≤ b.lacingNumber := by exact_mod_cast b.one_le_lacingNumber
+    calc P.coroot' i x < P.coroot' b.highestRoot (x + weylVector P b) := hρ.trans_le hθ
+      _ ≤ b.lacingNumber * P.coroot' b.highestRoot (x + weylVector P b) :=
+        le_mul_of_one_le_left ((hdom i hi).trans hθ) h1
+      _ < ℓ := hx.2
+  · exact hρ.trans_le (coroot'_le_coroot'_highestShortRoot hdom i) |>.trans hx.2
+
+/-- **`C_ℓ / X^W` is finite**: the alcove has finitely many images modulo the weights killed by
+every coroot. Such an image is determined by the values of the simple coroots, which are natural
+numbers below `ℓ` on `C_ℓ`. -/
+theorem finite_image_mkQ_levelAlcove (ℓ : ℕ) :
+    (P.corootKer.mkQ '' b.levelAlcove ℓ).Finite := by
+  -- `L` records the values of the simple coroots, and its kernel is `P.corootKer`.
+  let L : M →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.coroot' i
+  have hker : LinearMap.ker L = P.corootKer := by
+    ext x
+    simp only [LinearMap.mem_ker, mem_corootKer, L, funext_iff, LinearMap.pi_apply,
+      Pi.zero_apply, Subtype.forall]
+    exact ⟨P.coroot'_eq_zero_of_forall_mem_support b, fun h i _ ↦ h i⟩
+  have hinj : Function.Injective (P.corootKer.liftQ L hker.ge) :=
+    LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot _ _ _ hker.le)
+  refine Set.Finite.of_finite_image ?_ hinj.injOn
+  refine (Set.Finite.pi' fun _ ↦ (Set.finite_Iio ℓ).image ((↑) : ℕ → R)).subset ?_
+  rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩ i
+  obtain ⟨n, hn⟩ := (mem_levelAlcove_iff.mp hx).1 i i.property
+  have hlt := coroot'_lt_of_mem_levelAlcove hx i.property
+  rw [hn] at hlt
+  exact ⟨n, by exact_mod_cast hlt, by simp [L, hn]⟩
+
+/-- **In the semisimple case the alcove is finite**: when no nonzero weight is killed by every
+coroot, `C_ℓ` is finite. -/
+theorem finite_levelAlcove_of_corootKer_eq_bot (h : P.corootKer = ⊥) (ℓ : ℕ) :
+    (b.levelAlcove ℓ).Finite :=
+  (b.finite_image_mkQ_levelAlcove ℓ).of_finite_image
+    (LinearMap.ker_eq_bot.mp (by rw [Submodule.ker_mkQ, h])).injOn
+
+/-- **A nonempty alcove is finite exactly in the semisimple case**: if a nonzero weight `z` is
+killed by every coroot, the alcove contains `λ + n z` for every `λ ∈ C_ℓ` and every `n`, so a
+nonempty `C_ℓ` is infinite. -/
+theorem finite_levelAlcove_iff [IsAddTorsionFree M] {ℓ : ℕ} (hne : (b.levelAlcove ℓ).Nonempty) :
+    (b.levelAlcove ℓ).Finite ↔ P.corootKer = ⊥ := by
+  refine ⟨fun hfin ↦ ?_, fun h ↦ b.finite_levelAlcove_of_corootKer_eq_bot h ℓ⟩
+  by_contra hne'
+  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne'
+  obtain ⟨x, hx⟩ := hne
+  refine Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ x + n • z) (fun m n hmn ↦ ?_)
+    (fun n ↦ (add_mem_levelAlcove_iff (nsmul_mem hz n)).mpr hx) hfin
+  exact IsAddTorsionFree.nsmul_left_injective hz0 (add_left_cancel hmn)
 
 omit [P.IsIrreducible] in
 /-- **The alcove in semisimple rank one**: when the base has a single simple root `α`, the
