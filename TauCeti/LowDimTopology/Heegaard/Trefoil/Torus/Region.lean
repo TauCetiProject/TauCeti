@@ -50,9 +50,10 @@ These three sets are open (`TauCeti.isOpen_trefoilTorusRegion`), connected
 (`TauCeti.connectedComponentIn_eq_trefoilTorusRegion`), and `k ↦ R_k` is a bijection from `Fin 3`
 onto the components (`TauCeti.trefoilTorusRegionEquiv`).
 
-The key to disjointness is that a lift `(x, y)` of a point of `R_k` has `y` in the unit interval
+The key to disjointness is that a point `(x, y)` of the band of `R_k` has `y` in the unit interval
 above `0`, `1`, `-1` for `k = 0, 1, 2`, and `y - H x` in the unit interval above `0`, `-1`, `0`.
-Two lifts of one point differ by an integer vector, and these two constraints determine it.
+If a point of the torus has a lift in the band of `R_j` and a lift in the band of `R_k`, these
+two lifts differ by an integer vector, and these two constraints determine it.
 
 **The regions are three discs.** The map `ℝ² → T²` is injective on each of the three bands, by the
 same constraints, so each region is homeomorphic to its band and hence to an open rectangle
@@ -228,8 +229,8 @@ private theorem ofProd_mem_compl_iff {p : ℝ × ℝ} :
     mem_straightCircle_one_zero_iff, mem_range_trefoilBetaMap_iff, ofProd_apply_zero,
     ofProd_apply_one, AddCircle.coe_add, not_or]
 
-/-- **The two constraints on a lift.** A lift `(u, y)` of a point of the region `R_k` has `y` in the
-unit interval above `0`, `1`, `-1` for `k = 0, 1, 2`, and `y - H u` in the unit interval above `0`,
+/-- **The two constraints on a lift.** A point `(u, y)` of the band of `R_k` has `y` in the unit
+interval above `0`, `1`, `-1` for `k = 0, 1, 2`, and `y - H u` in the unit interval above `0`,
 `-1`, `0`. -/
 private theorem trefoilBand_bounds {k : Fin 3} {p : ℝ × ℝ} (hp : p ∈ trefoilBand k) :
     p.2 - ((![0, 1, -1] : Fin 3 → ℤ) k : ℝ) ∈ Ioo (0 : ℝ) 1 ∧
@@ -255,9 +256,9 @@ private theorem trefoilBand_bounds {k : Fin 3} {p : ℝ × ℝ} (hp : p ∈ tref
     generalize u + circleTimesSphereHeight (-1 / 4) u = H at h hp₀ ⊢
     refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num <;> linarith [h.1, h.2]
 
-/-- **Two lifts of one point.** If `p` lifts a point of `R_j` and `q` lifts the same point of
-`R_k`, then `q - p` is the integer vector `(e k - e j, f k - f j)` with `e = (0, 2, -1)` and
-`f = (0, 1, -1)`: the two constraints of `trefoilBand_bounds` determine it. -/
+/-- **Two lifts of one point.** If `p` in the band of `R_j` and `q` in the band of `R_k` lift the
+same point of the torus, then `q - p` is the integer vector `(e k - e j, f k - f j)` with
+`e = (0, 2, -1)` and `f = (0, 1, -1)`: the two constraints of `trefoilBand_bounds` determine it. -/
 private theorem trefoilBand_lift_eq {j k : Fin 3} {p q : ℝ × ℝ} (hp : p ∈ trefoilBand j)
     (hq : q ∈ trefoilBand k) (h : ofProd p = ofProd q) :
     q.1 = p.1 + (((![0, 2, -1] : Fin 3 → ℤ) k - (![0, 2, -1] : Fin 3 → ℤ) j : ℤ) : ℝ) ∧
@@ -293,7 +294,7 @@ private theorem trefoilBand_lift_eq {j k : Fin 3} {p q : ℝ × ℝ} (hp : p ∈
   push_cast
   constructor <;> linarith
 
-/-- The first coordinate of a lift of a point of `R_k` lies in `(-3/4, 3/4)`, `(3/4, 1)` or
+/-- The first coordinate of a point of the band of `R_k` lies in `(-3/4, 3/4)`, `(3/4, 1)` or
 `(0, 1/4)` for `k = 0, 1, 2`. -/
 private theorem trefoilBand_fst_mem {k : Fin 3} {p : ℝ × ℝ} (hp : p ∈ trefoilBand k) :
     p.1 ∈ Ioo ((![-3 / 4, 3 / 4, 0] : Fin 3 → ℝ) k) ((![3 / 4, 1, 1 / 4] : Fin 3 → ℝ) k) := by
@@ -508,8 +509,8 @@ theorem trefoilTorusRegionEquiv_symm_mk {k : Fin 3}
 
 /-! ### The regions are three discs -/
 
-/-- The map `(u, y) ↦ ([u], [y])` is injective on each band: two lifts of one point of `R_k`
-differ by the integer vector `(e k - e k, f k - f k) = 0` of `trefoilBand_lift_eq`. -/
+/-- The map `(u, y) ↦ ([u], [y])` is injective on each band: two lifts of one point in the band
+of `R_k` differ by the integer vector `(e k - e k, f k - f k) = 0` of `trefoilBand_lift_eq`. -/
 private theorem injOn_ofProd_trefoilBand (k : Fin 3) : InjOn ofProd (trefoilBand k) := by
   intro p hp q hq h
   obtain ⟨h₁, h₂⟩ := trefoilBand_lift_eq hp hq h
