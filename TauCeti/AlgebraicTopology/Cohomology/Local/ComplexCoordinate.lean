@@ -256,8 +256,10 @@ theorem piZeroClass_def (G : C(B, Fin (n + 1) → ℂ)) {Z : Set B} (hZ : ∀ b 
 theorem piZeroClass_id :
     (ContinuousMap.id (Fin (n + 1) → ℂ)).piZeroClass (Z := {0}) (fun _ hz ↦ by simpa using hz) =
       complexCoordinateClass n := by
-  rw [piZeroClass_def, show TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.id _)) _ = 𝟙 _ from
-    TopPair.ofSubsetMap_id _, TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
+  -- `rw [TopCat.ofHom_id]` is blocked by the `MapsTo` proof depending on the map; `simp only`
+  -- rewrites through it.
+  simp only [piZeroClass_def, TopCat.ofHom_id, TopPair.ofSubsetMap_id,
+    TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 /-- **Naturality of the zero class of a map to `ℂⁿ⁺¹`.** Pulling the zero class of `G` back along
 a map of pairs `h : (B', B' ∖ Z') ⟶ (B, B ∖ Z)` gives the zero class of `G ∘ h`. -/
@@ -292,6 +294,8 @@ theorem mapsTo_compl_eval_zero_union_finTail (G : C(B, Fin (n + 2) → V)) {Z : 
     MapsTo (𝟙 (TopCat.of B)) Zᶜ ({b | (ContinuousMap.eval 0).comp G b = 0}ᶜ ∪
       {b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ V).comp G b = 0}ᶜ) := by
   intro b hb
+  -- Membership on both sides unfolds to the coordinates of `G b` by `ConcreteCategory.id_apply`,
+  -- `ContinuousMap.comp_apply` and `Set.mem_preimage`.
   exact compl_zero_subset_eval_zero_union_finTail n (show G b ∈ ({0}ᶜ : Set _) from hZ b hb)
 
 /-- **The zero class of a map to `ℂⁿ⁺²` is a relative cup product.** For `G : B → ℂⁿ⁺²` nonzero
@@ -319,6 +323,8 @@ theorem piZeroClass_succ (G : C(B, Fin (n + 2) → ℂ)) {Z : Set B} (hZ : ∀ b
           (Z := {b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G b = 0})
           fun _ hb ↦ hb)) := by
   rw [piZeroClass_def, piZeroClass_def, zeroClass_def, complexCoordinateClass_succ]
+  -- `G b ∈ {0}ᶜ` is `hZ b hb` by `Set.mem_compl_singleton_iff`; the preimages in the target unfold
+  -- by `Set.mem_preimage`.
   refine (TopCat.singularCohomologyMap_singularRelativeCupPullback ℤ _ _ _ _ _ _ _ (TopCat.ofHom G)
     _ (fun b hb ↦ compl_zero_subset_eval_zero_union_finTail n (show G b ∈ {0}ᶜ from hZ b hb)) _ _
     _ _ _ _).trans ?_
@@ -355,7 +361,9 @@ theorem span_piZeroClass_eq_top_of_isOpenEmbedding (G : C(B, Fin (n + 1) → ℂ
     Submodule.span ℤ {(G.piZeroClass (Z := {x})
       fun _ hb h0 ↦ hb (hG.injective (h0.trans hx.symm)))} = ⊤ := by
   -- By excision, pulling back along `G` is an isomorphism from the local cohomology of `ℂⁿ⁺¹` at
-  -- `G x = 0` to that of `B` at `x`.
+  -- `G x = 0` to that of `B` at `x`. The excision lemma is stated for the complement of `{G x}`,
+  -- while the zero class uses the complement of `{0}`; these agree only propositionally, so the
+  -- set is generalized to `T` and then substituted.
   obtain ⟨T, hT, hiso⟩ : ∃ T : Set (Fin (n + 1) → ℂ), T = {G x} ∧
       ∀ hm, IsIso (TopPair.singularCohomologyMap (R := 𝐙) (k := ℤ) (M := 𝐙)
         (TopPair.ofSubsetMap (X := TopCat.of B) (Y := TopCat.of (Fin (n + 1) → ℂ))
@@ -366,8 +374,11 @@ theorem span_piZeroClass_eq_top_of_isOpenEmbedding (G : C(B, Fin (n + 1) → ℂ
   rw [hx] at hT
   subst hT
   rw [piZeroClass_def]
-  exact (@asIso _ _ _ _ _ (hiso (G.mapsTo_compl_compl_zero fun _ hb h0 ↦
-    hb (hG.injective (h0.trans hx.symm))))).toLinearEquiv.span_singleton_apply_eq_top_iff.2
-      (span_complexCoordinateClass_eq_top n)
+  have hm := G.mapsTo_compl_compl_zero (Z := {x}) fun _ hb h0 ↦
+    hb (hG.injective (h0.trans hx.symm))
+  have := hiso hm
+  exact (asIso (TopPair.singularCohomologyMap (R := 𝐙) (k := ℤ) (M := 𝐙)
+    (TopPair.ofSubsetMap (TopCat.ofHom G) hm) (2 * n + 2))).toLinearEquiv
+      |>.span_singleton_apply_eq_top_iff.2 (span_complexCoordinateClass_eq_top n)
 
 end ContinuousMap

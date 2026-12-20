@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Fin.Tuple
 public import Mathlib.Topology.ContinuousMap.Basic
 
 /-!
@@ -57,14 +58,9 @@ theorem eval_zero_comp_ne_zero_fin_one {B : Type*} [TopologicalSpace B] (G : C(B
 /-- A nonzero vector of `Vⁿ⁺²` has a nonzero first coordinate or a nonzero tail. -/
 theorem compl_zero_subset_eval_zero_union_finTail (n : ℕ) :
     ({0}ᶜ : Set (Fin (n + 2) → V)) ⊆
-      (eval 0 : C(Fin (n + 2) → V, V)) ⁻¹' {0}ᶜ ∪ finTail (fun _ : Fin (n + 2) ↦ V) ⁻¹' {0}ᶜ := by
-  intro w hw
-  by_contra h
-  simp only [Set.mem_union, Set.mem_preimage, Set.mem_compl_singleton_iff, not_or, not_not,
-    eval_apply, finTail_apply] at h
-  have h0 : w 0 = 0 := h.1
-  refine hw (funext fun i ↦ Fin.cases h0 (fun j ↦ ?_) i)
-  exact congrFun h.2 j
+      (eval 0 : C(Fin (n + 2) → V, V)) ⁻¹' {0}ᶜ ∪ finTail (fun _ : Fin (n + 2) ↦ V) ⁻¹' {0}ᶜ :=
+  -- `vecHead w` and `vecTail w` are `w 0` and `Fin.tail w` by definition.
+  fun w hw ↦ Matrix.cons_ne_zero_iff.1 ((Matrix.cons_head_tail w).symm ▸ hw)
 
 end Zero
 
