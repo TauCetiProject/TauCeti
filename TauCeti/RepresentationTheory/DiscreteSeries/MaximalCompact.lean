@@ -113,10 +113,8 @@ theorem indefiniteUnitaryGroupEquiv_mem_maxCompact_iff
     {g : TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ} :
     (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) ∈ maxCompact ε ↔
       g.val.val ∈ Matrix.unitaryGroup _ ℂ := by
-  have h : (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) =
-      (Equiv.sumCompl fun i ↦ ε i = 1).reindexGL ℂ g :=
-    Units.ext ((coe_indefiniteUnitaryGroupEquiv ε g).trans (Equiv.coe_reindexGL _ _ _).symm)
-  rw [mem_maxCompact_iff, and_iff_right (indefiniteUnitaryGroupEquiv ε g).prop, h,
+  rw [mem_maxCompact_iff, and_iff_right (indefiniteUnitaryGroupEquiv ε g).prop,
+    coe_indefiniteUnitaryGroupEquiv,
     ← Equiv.map_reindexGL_unitarySubgroup (Equiv.sumCompl fun i ↦ ε i = 1)]
   exact (Subgroup.mem_map_iff_mem (EquivLike.injective _)).trans
     mem_unitarySubgroup_GL_iff_mem_unitaryGroup

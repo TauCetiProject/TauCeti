@@ -24,7 +24,6 @@ import TauCeti.Analysis.HeisenbergModel.Transport
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -250,25 +249,21 @@ def indefiniteUnitaryGroupEquiv :
     exact congrFun (GeneralLinearGroup.coe_reindexContinuousMulEquiv _) g
 
 variable (ε) in
-/-- The matrix of the image of `g` under `indefiniteUnitaryGroupEquiv` is the matrix of `g` with
-rows and columns renumbered. -/
+/-- The image of `g` under `indefiniteUnitaryGroupEquiv` is `g` with rows and columns renumbered. -/
 @[simp]
 theorem coe_indefiniteUnitaryGroupEquiv
     (g : TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ) :
-    ((indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) : Matrix ι ι ℂ) =
-      g.val.val.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm
-        (Equiv.sumCompl fun i ↦ ε i = 1).symm := by
-  simp [indefiniteUnitaryGroupEquiv]
+    (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) = (Equiv.sumCompl fun i ↦ ε i = 1).reindexGL ℂ g :=
+  Units.ext <| by simp [indefiniteUnitaryGroupEquiv]
 
 variable (ε) in
-/-- The matrix of the image of `g` under `(indefiniteUnitaryGroupEquiv ε).symm` is the matrix of
-`g` with rows and columns renumbered back. -/
+/-- The image of `g` under `(indefiniteUnitaryGroupEquiv ε).symm` is `g` with rows and columns
+renumbered back. -/
 @[simp]
 theorem coe_indefiniteUnitaryGroupEquiv_symm (g : unitaryGroup ε) :
-    ((indefiniteUnitaryGroupEquiv ε).symm g).val.val =
-      ((g : GL ι ℂ) : Matrix ι ι ℂ).submatrix (Equiv.sumCompl fun i ↦ ε i = 1)
-        (Equiv.sumCompl fun i ↦ ε i = 1) := by
-  simp [indefiniteUnitaryGroupEquiv]
+    ((indefiniteUnitaryGroupEquiv ε).symm g : GL ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) ℂ) =
+      (Equiv.sumCompl fun i ↦ ε i = 1).symm.reindexGL ℂ g :=
+  Units.ext <| by simp [indefiniteUnitaryGroupEquiv]
 
 /-- `U(ε)` is locally compact, being a closed subset of the matrices. -/
 instance : LocallyCompactSpace (unitaryGroup ε) :=
