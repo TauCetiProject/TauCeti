@@ -185,8 +185,10 @@ theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projectiv
   refine ⟨ModuleCat.ofHom f, (cancel_mono eP.hom).mp ?_⟩
   refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
     (S := R ⧸ J) (ModuleCat.ofHom f)).trans ?_
+  -- The underlying linear map of ModuleCat.ofHom f is definitionally f.
   change eN.hom ≫ ModuleCat.ofHom (f.baseChange (R ⧸ J)) = _
   rw [he]
+  -- Unfold u and identify ModuleCat.ofHom u.hom with u by definition.
   change eN.hom ≫ eN.inv ≫ g ≫ eP.hom = _
   rw [Iso.hom_inv_id_assoc]
 

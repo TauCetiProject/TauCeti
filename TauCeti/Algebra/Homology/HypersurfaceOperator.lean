@@ -279,6 +279,7 @@ theorem map_ofReduced_d (i j : ℤ) :
   by_cases hij : i + 1 = j
   · exact map_liftedDifferential F K X e hsurj i j hij
   · rw [d_shape _ i j hij, K.shape i j hij, Limits.zero_comp, Limits.comp_zero]
+    -- Factor zero through a lift of zero because F need not preserve zero morphisms.
     obtain ⟨g, hg⟩ := hsurj i 0
     have h := F.map_comp g (0 : X (i + 1) ⟶ X j)
     rw [Limits.comp_zero, hg, Limits.zero_comp] at h
