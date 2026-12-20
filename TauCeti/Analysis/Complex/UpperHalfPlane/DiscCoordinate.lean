@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Field.LinearFractional
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.Complex.UpperLogContinuity
 
 /-!
 # The disc coordinate centred at a point of the upper half-plane
@@ -45,6 +46,9 @@ hyperbolic discs about `z` are precisely the preimages of the Euclidean discs ab
   inverse are holomorphic.
 * `UpperHalfPlane.hasDerivAt_discCoordinateHomeomorph_symm`: the derivative of the explicit
   inverse.
+* `UpperHalfPlane.continuousWithinAt_log_discCoordinateHomeomorph_symm`: continuity of the
+  logarithm from inside the disc, including the negative-real branch via
+  `Filter.Tendsto.clog_of_im_nonneg`.
 * `UpperHalfPlane.discCoordinateHomeomorph`: the disc coordinate as a homeomorphism `ℍ ≃ₜ 𝔻`,
   with explicit inverse, and `UpperHalfPlane.range_discCoordinate`: its range is the open unit
   disc.
@@ -135,7 +139,8 @@ private theorem im_discCoordinateInv (z : ℍ) (w : 𝔻) :
     Complex.sub_re, Complex.mul_re, Complex.one_re, coe_im, coe_re, Complex.normSq_apply]
   ring
 
-private theorem im_discCoordinateInv_pos (z : ℍ) (w : 𝔻) :
+/-- The inverse disc coordinate has positive imaginary part on the open unit disc. -/
+theorem im_discCoordinateHomeomorph_symm_pos (z : ℍ) (w : 𝔻) :
     0 < (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)).im := by
   rw [im_discCoordinateInv]
   exact div_pos (mul_pos z.im_pos (sub_pos.mpr w.normSq_lt_one))
@@ -176,13 +181,31 @@ theorem hasDerivAt_discCoordinateHomeomorph_symm (z : ℍ) {w : ℂ} (hw : w ≠
   convert h using 1
   ring
 
+/-- The principal logarithm of the inverse disc coordinate is continuous from
+inside the disc away from the two points corresponding to the strip ends. -/
+theorem continuousWithinAt_log_discCoordinateHomeomorph_symm (z : ℍ) {w : ℂ}
+    (hw₁ : w ≠ 1) (hw₀ : w ≠ (z : ℂ) / conj (z : ℂ)) :
+    ContinuousWithinAt (fun v : ℂ ↦ Complex.log (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)))
+      (Metric.ball 0 1) w := by
+  have hz : conj (z : ℂ) ≠ 0 := by
+    simpa using z.ne_zero
+  have hnum : (z : ℂ) - conj (z : ℂ) * w ≠ 0 := by
+    intro h
+    apply hw₀
+    exact (eq_div_iff hz).2 (by simpa [mul_comm] using (sub_eq_zero.mp h).symm)
+  have hc := (hasDerivAt_discCoordinateHomeomorph_symm z hw₁).continuousAt
+  apply hc.continuousWithinAt.tendsto.clog_of_im_nonneg _
+    (div_ne_zero hnum (sub_ne_zero.mpr hw₁.symm))
+  exact eventually_nhdsWithin_of_forall fun v hv ↦
+    (z.im_discCoordinateHomeomorph_symm_pos (Complex.UnitDisc.mk v (mem_ball_zero_iff.1 hv))).le
+
 /-- The disc coordinate centred at `z` as a homeomorphism between the upper half-plane and the
 open unit disc `𝔻`, with inverse `w ↦ (z - conj z * w) / (1 - w)`. Both directions are
 holomorphic, by `UpperHalfPlane.mdifferentiable_discCoordinate` and
 `UpperHalfPlane.analyticOnNhd_discCoordinateHomeomorph_symm`. -/
 def discCoordinateHomeomorph (z : ℍ) : ℍ ≃ₜ 𝔻 where
   toFun τ := .mk (discCoordinate z τ) (norm_discCoordinate_lt_one z τ)
-  invFun w := ⟨((z : ℂ) - conj (z : ℂ) * w) / (1 - w), im_discCoordinateInv_pos z w⟩
+  invFun w := ⟨((z : ℂ) - conj (z : ℂ) * w) / (1 - w), im_discCoordinateHomeomorph_symm_pos z w⟩
   left_inv τ := by
     have hτ := coe_sub_conj_ne_zero z τ
     have hz := coe_sub_conj_ne_zero z z
