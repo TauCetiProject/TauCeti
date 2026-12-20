@@ -41,7 +41,7 @@ section Quotient
 
 variable {G : Type*} [Group G]
 
-variable {A : Type*} [SeminormedRing A] [IsUltrametricDist A] [MulSemiringAction G A]
+variable {A : Type*} [SeminormedRing A] [MulSemiringAction G A]
 
 /-- The two fixed-point carriers have the same elements and addition. -/
 private def fixedPointsAddEquivSubring (H : Subgroup G) :
@@ -79,6 +79,8 @@ private theorem fixedPointsAddEquivSubring_d1 (H : Subgroup G) [H.Normal]
       d1 (G ⧸ H) (FixedPoints.subring A H) (fun s ↦ fixedPointsAddEquivSubring H (a s))
         (q, r) := by
   simp only [d1_apply, map_add, map_sub, fixedPointsAddEquivSubring_smul]
+
+variable [IsUltrametricDist A]
 
 attribute [local instance] Subgroup.fixedPointsSubringQuotientAction in
 /-- Apply finite trace homotopy inside the subring fixed by a finite-index normal subgroup. -/
@@ -130,21 +132,35 @@ private theorem exists_bounded_quotient_trace_homotopy (H : Subgroup G) [H.Norma
   let e := fixedPointsAddEquivSubring (A := A) H
   let αB := e α
   let aB : Q → B := fun q ↦ e (a q)
+  have hαsmul (q : Q) : e (q • α) = q • αB := fixedPointsAddEquivSubring_smul H q α
   have hsum : ∑ q : Q, q • αB = 1 := by
     apply B.subtype_injective
     rw [map_sum, map_one]
-    -- Express the inclusion into the ambient ring as the subtype coercion.
     change (∑ q : Q, ((q • αB : B) : A)) = 1
-    simpa only [αB, e, ← fixedPointsAddEquivSubring_smul, fixedPointsAddEquivSubring_coe]
-      using hα
+    calc
+      _ = ∑ q : Q, ((q • α : FixedPoints.addSubgroup H A) : A) := by
+        apply Finset.sum_congr rfl
+        intro q _
+        exact (congrArg (fun x : B ↦ (x : A)) (hαsmul q).symm).trans
+          (fixedPointsAddEquivSubring_coe H (q • α))
+      _ = 1 := hα
   have hαB (q : Q) : ‖q • αB‖ ≤ C := by
-    simpa only [αB, e, ← fixedPointsAddEquivSubring_smul, fixedPointsAddEquivSubring_norm]
-      using hαbound q
+    calc
+      ‖q • αB‖ = ‖e (q • α)‖ := congrArg (fun x : B ↦ ‖x‖) (hαsmul q).symm
+      _ = ‖(q • α : FixedPoints.addSubgroup H A)‖ := fixedPointsAddEquivSubring_norm H _
+      _ ≤ C := hαbound q
   have haB (q : Q) : ‖aB q‖ ≤ R := by
-    simpa only [aB, e, fixedPointsAddEquivSubring_norm] using ha q
+    calc
+      ‖aB q‖ = ‖a q‖ := fixedPointsAddEquivSubring_norm H _
+      _ ≤ R := ha q
   have hdaB (q r : Q) : ‖d1 Q B aB (q, r)‖ ≤ D := by
-    simpa only [aB, e, ← fixedPointsAddEquivSubring_d1, fixedPointsAddEquivSubring_norm]
-      using hda q r
+    have he : e (d1 Q (FixedPoints.addSubgroup H A) a (q, r)) = d1 Q B aB (q, r) :=
+      fixedPointsAddEquivSubring_d1 H a q r
+    calc
+      ‖d1 Q B aB (q, r)‖ = ‖e (d1 Q (FixedPoints.addSubgroup H A) a (q, r))‖ :=
+        congrArg (fun x : B ↦ ‖x‖) he.symm
+      _ = ‖d1 Q (FixedPoints.addSubgroup H A) a (q, r)‖ := fixedPointsAddEquivSubring_norm H _
+      _ ≤ D := hda q r
   obtain ⟨b, hb, hdefect⟩ := exists_bounded_subring_trace_homotopy H αB hsum hαB aB haB hdaB
   let b₀ := e.symm b
   have hb₀ : e b₀ = b := e.apply_symm_apply b
