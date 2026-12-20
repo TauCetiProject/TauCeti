@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 Pulling back a finite locally free sheaf along the identity is naturally isomorphic to the
 original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
-pullback of the structure sheaf is the structure sheaf, and pullback is strong symmetric monoidal
-with comparison maps lifted from module pullback. These comparisons are the restrictions of the
-corresponding comparisons for all modules on a scheme.
+pullback of the structure sheaf is the structure sheaf. For the symmetric monoidal structure
+defined in `FiniteLocallyFree.lean`, this file computes the unit and tensor comparisons
+`pullback_ε_hom` and `pullback_μ_hom` and proves monoidality of the inclusion comparison.
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence.
 
@@ -188,8 +188,8 @@ section Monoidal
 
 variable (f : X ⟶ Y)
 
-/-- The tensor comparison of pullback of finite locally free sheaves inverts the module
-comparison, transported along `pullback_obj_obj`. -/
+/-- The tensor comparison of pullback of finite locally free sheaves is the module
+comparison `μ`, transported along `pullback_obj_obj`. -/
 @[simp]
 theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
     (μ (pullback f) E F).hom =

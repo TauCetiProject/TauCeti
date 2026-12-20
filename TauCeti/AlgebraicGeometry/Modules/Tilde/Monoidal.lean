@@ -193,6 +193,13 @@ instance isMonoidal_tildeAdjunction : (tilde.adjunction (R := R)).IsMonoidal whe
   leftAdjoint_ε := rfl
   leftAdjoint_μ _ _ := rfl
 
+/-- The canonical identification with sections of the associated sheaf is monoidal. -/
+instance isMonoidal_toTildeΓNatIso_hom :
+    NatTrans.IsMonoidal (tilde.toTildeΓNatIso (R := R)).hom := by
+  have h : (tilde.toTildeΓNatIso (R := R)).hom = (tilde.adjunction (R := R)).unit := rfl
+  rw [h]
+  infer_instance
+
 /-- The inverse unit comparison `R~ ⟶ 𝒪_{Spec R}` of `M ↦ M~` is the identification
 `AlgebraicGeometry.tildeSelf` of `R~` with `𝒪_{Spec R}`. -/
 @[simp]

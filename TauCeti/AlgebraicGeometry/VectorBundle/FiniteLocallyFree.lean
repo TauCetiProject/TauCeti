@@ -28,7 +28,7 @@ vector bundles of finite rank. This file packages them as the full subcategory
 * it is an additive category: it contains the zero sheaf and is closed under direct sums, so it
   has finite biproducts, computed in `X.Modules`;
 * it is stable under pullback along an arbitrary morphism of schemes `f : X ⟶ Y`, giving the
-  pullback functor `FiniteLocallyFreeSheaf Y ⥤ FiniteLocallyFreeSheaf X`.
+  strong symmetric monoidal functor `FiniteLocallyFreeSheaf Y ⥤ FiniteLocallyFreeSheaf X`.
 
 Invertible sheaves are finite locally free, and finite locally free sheaves are finitely
 presented; the corresponding inclusions of full subcategories are fully faithful.
@@ -43,6 +43,9 @@ presented; the corresponding inclusions of full subcategories are fully faithful
   `I`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullback f`: the pullback of finite locally
   free sheaves along a morphism of schemes `f`;
+* `FiniteLocallyFreeSheaf.pullbackBraided`: pullback inherits its symmetric monoidal structure
+  from `Scheme.Modules.pullbackBraided`, with comparison maps given by `pullback_δ_hom` and
+  `pullback_η_hom`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackFreeIso f I`: pullback of a finite
   free sheaf as a free sheaf on the same basis;
 * `AlgebraicGeometry.Scheme.Modules.isMonoidal_isFiniteLocallyFree`: finite local freeness is a
@@ -296,6 +299,7 @@ variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
 /-- Pullback of finite locally free sheaves along any scheme morphism is strong symmetric
 monoidal, lifted from `Scheme.Modules.pullbackBraided`. -/
 instance pullbackBraided : (pullback f).Braided := by
+  -- The public instance cannot unfold the unexposed pullback definition directly.
   rw [pullback_def]
   exact ObjectProperty.braidedLift _ _ _
 
@@ -307,6 +311,8 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
       eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
         δ (Scheme.Modules.pullback f) E.obj F.obj ≫
         (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
+  -- The lifted functor acts by the ambient comparison, and the object transports
+  -- along `pullback_obj_obj` reduce to identities in this defining module.
   change δ ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) E F =
     𝟙 _ ≫ δ (Scheme.Modules.pullback f) E.obj F.obj ≫ (𝟙 _ ⊗ₘ 𝟙 _)
   simp [Functor.OplaxMonoidal.comp_δ]
@@ -317,6 +323,8 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_η_hom :
     (η (pullback f)).hom =
       eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
+  -- The lifted functor acts by the ambient comparison, and the object transports
+  -- along `pullback_obj_obj` reduce to identities in this defining module.
   change η ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) =
     𝟙 _ ≫ (Scheme.Modules.pullbackObjUnitIso f).hom
   simp [Functor.OplaxMonoidal.comp_η, Scheme.Modules.pullback_η]

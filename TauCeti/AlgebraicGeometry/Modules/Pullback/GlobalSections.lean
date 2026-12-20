@@ -448,29 +448,6 @@ instance isMonoidal_tildeFunctorCompPullbackIso_hom (φ : R ⟶ S) :
 /-- Affine base change of global sections `moduleSpecΓPullback φ` is monoidal. -/
 instance isMonoidal_moduleSpecΓPullback (φ : R ⟶ S) :
     NatTrans.IsMonoidal (moduleSpecΓPullback φ) := by
-  have : NatTrans.IsMonoidal (tilde.toTildeΓNatIso (R := S)).hom :=
-    inferInstanceAs (NatTrans.IsMonoidal (tilde.adjunction (R := S)).unit)
-  have _ : NatTrans.IsMonoidal
-      (whiskerLeft (moduleSpecΓFunctor (R := R))
-        ((Functor.rightUnitor (ModuleCat.extendScalars φ.hom)).inv ≫
-          whiskerLeft (ModuleCat.extendScalars φ.hom) (tilde.toTildeΓNatIso (R := S)).hom ≫
-          (Functor.associator _ _ _).inv)) := by infer_instance
-  have _ : NatTrans.IsMonoidal
-      ((Functor.associator (moduleSpecΓFunctor (R := R))
-        (ModuleCat.extendScalars φ.hom ⋙ tilde.functor S) (moduleSpecΓFunctor (R := S))).inv) :=
-    inferInstance
-  have _ : NatTrans.IsMonoidal
-      (whiskerRight
-        (whiskerLeft (moduleSpecΓFunctor (R := R)) (tildeFunctorCompPullbackIso φ).inv)
-        (moduleSpecΓFunctor (R := S))) :=
-    inferInstance
-  have _ : NatTrans.IsMonoidal
-      (whiskerRight
-        ((Functor.associator _ _ _).inv ≫
-          whiskerRight (tilde.adjunction (R := R)).counit (pullback (Spec.map φ)) ≫
-          (Functor.leftUnitor (pullback (Spec.map φ))).hom)
-        (moduleSpecΓFunctor (R := S))) :=
-    inferInstance
   rw [moduleSpecΓPullback_def]
   repeat' apply NatTrans.IsMonoidal.comp
 

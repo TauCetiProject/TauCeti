@@ -140,20 +140,6 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     finiteProjectiveEquiv_functor_δ_hom]
   rfl
 
-/-- The inverse unit comparison of global sections on finite locally free sheaves. -/
-@[simp]
-theorem finiteProjectiveEquiv_inverse_η_hom :
-    (η (finiteProjectiveEquiv R).inverse).hom =
-      inv (ε (finiteProjectiveEquiv R).inverse).hom := by
-  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
-
-/-- The inverse tensor comparison of global sections on finite locally free sheaves. -/
-@[simp]
-theorem finiteProjectiveEquiv_inverse_δ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
-    (δ (finiteProjectiveEquiv R).inverse E F).hom =
-      inv (μ (finiteProjectiveEquiv R).inverse E F).hom := by
-  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
-
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
