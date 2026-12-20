@@ -90,12 +90,13 @@ theorem alternatingComplex_def (s : KSSpace h) (a b : N) (k : ℕ) :
 /-- Every wall of the one-hyperplane stage is `ker (s.normal b)`. -/
 theorem eq_ker_of_mem_stageComplex_true_walls {s : KSSpace h} {a b : N} {P : Set V}
     (hP : P ∈ (stageComplex s a b true).walls) : P = {θ | s.evaluation θ b = 0} := by
+  rw [stageComplex_true] at hP
   simpa only [normalCLM_apply] using eq_ker_of_mem_hyperplaneComplex_walls _ hP
 
 /-- When `s.normal b ≠ 0`, `ker (s.normal b)` is the unique wall of the one-hyperplane stage. -/
 theorem mem_stageComplex_true_walls_iff {s : KSSpace h} {a b : N} (hb : s.normal b ≠ 0)
     {P : Set V} : P ∈ (stageComplex s a b true).walls ↔ P = {θ | s.evaluation θ b = 0} := by
-  rw [stageComplex]
+  rw [stageComplex_true]
   simpa only [normalCLM_apply] using
     mem_hyperplaneComplex_walls_iff (isRationalFunctional_normalCLM s b) (normalCLM_ne_zero hb)
 
@@ -104,6 +105,7 @@ theorem subset_ker_or_subset_ker_of_mem_stageComplex_false_walls {s : KSSpace h}
     {P : Set V}
     (hP : P ∈ (stageComplex s a b false).walls) :
     P ⊆ {θ | s.evaluation θ b = 0} ∨ P ⊆ {θ | s.evaluation θ a = 0} := by
+  rw [stageComplex_false] at hP
   simpa only [normalCLM_apply] using
     subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls _ _ hP
 
@@ -112,6 +114,7 @@ stage contained in that kernel. -/
 theorem exists_mem_stageComplex_false_walls_subset_ker {s : KSSpace h} {a b : N}
     (hb : s.normal b ≠ 0) {θ : V} (hθ : s.evaluation θ b = 0) :
     ∃ P ∈ (stageComplex s a b false).walls, θ ∈ P ∧ P ⊆ {v | s.evaluation v b = 0} := by
+  rw [stageComplex_false]
   obtain ⟨P, hP, hθP, hPb⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_left
     (isRationalFunctional_normalCLM s b) (isRationalFunctional_normalCLM s a)
     (normalCLM_ne_zero hb) ((normalCLM_apply s b θ).trans hθ)
@@ -211,6 +214,38 @@ variable (hb : b ∈ d.monoid) (hb0 : b ≠ 0) (ha : a ∈ d.monoid) (ha0 : a �
     (hQ : ¬ (Q : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     (stageKS s d ℒ hb hb0 ha ha0 g hg false).label Q = 1 := by classical simp [stageKS, hQ]
 
+/-- The label of a wall contained in the distinguished kernel at either stage. -/
+theorem stageKS_label_of_subset (t : Bool) {P : (stageComplex s a b t).walls}
+    (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    (stageKS s d ℒ hb hb0 ha ha0 g hg t).label P = g := by
+  cases t
+  · exact stageKS_false_label_of_subset _ _ _ _ _ _ _ _ _ hP
+  · exact stageKS_true_label ..
+
+/-- The label of a wall not contained in the distinguished kernel at either stage. -/
+theorem stageKS_label_of_not_subset (t : Bool) {P : (stageComplex s a b t).walls}
+    (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    (stageKS s d ℒ hb hb0 ha ha0 g hg t).label P = 1 := by
+  cases t
+  · exact stageKS_false_label_of_not_subset _ _ _ _ _ _ _ _ _ hP
+  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
+
+/-- The degree of a wall contained in the distinguished kernel at either stage. -/
+theorem stageKS_degree_of_subset (t : Bool) {P : (stageComplex s a b t).walls}
+    (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree P : N) = b := by
+  cases t
+  · exact stageKS_false_degree_of_subset _ _ _ _ _ _ _ _ _ hP
+  · exact stageKS_true_degree ..
+
+/-- The degree of a wall not contained in the distinguished kernel at either stage. -/
+theorem stageKS_degree_of_not_subset (t : Bool) {P : (stageComplex s a b t).walls}
+    (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
+    ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree P : N) = a := by
+  cases t
+  · exact stageKS_false_degree_of_not_subset _ _ _ _ _ _ _ _ _ hP
+  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
+
 omit [DecidableEq N] in
 private theorem evaluation_ne_zero_of_notMem_stageComplex_walls (hb_ne : s.normal b ≠ 0) (t : Bool)
     {θ : V} (hθ : ∀ P : (stageComplex s a b t).walls, θ ∉ (P : Set V)) : s.evaluation θ b ≠ 0 := by
@@ -236,10 +271,8 @@ private theorem crossingLetter_stageKS_of_subset (t : Bool) {P : (stageComplex s
     have hmem : s.normal b (AffineMap.lineMap u.val v.val r) = 0 :=
       (s.normal_apply b _).trans (hP ((mem_crossings u v P r).mp hr).2)
     simpa only [AffineMap.lineMap_apply_module, map_add, map_smul, smul_eq_mul] using hmem
-  have hdeg : ((stageKS s d ℒ hb hb0 ha ha0 g hg t).degree P : N) = b := by
-    cases t <;> simp [hP]
-  have hlab : (stageKS s d ℒ hb hb0 ha ha0 g hg t).label P = g := by
-    cases t <;> simp [hP]
+  have hdeg := stageKS_degree_of_subset s d ℒ hb hb0 ha ha0 g hg t hP
+  have hlab := stageKS_label_of_subset s d ℒ hb hb0 ha ha0 g hg t hP
   rw [FinitePolyhedralComplex.crossingLetter_def, hdeg, map_sub]
   rcases opposite_signs_of_convex_combination_eq_zero hrI hu hz with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
   · have hpos := sub_pos.mpr (h₁.trans h₂)
@@ -335,41 +368,29 @@ private theorem alternating_level (k : ℕ) :
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     ((alternating s d ℒ hb hb0 ha ha0 x hx).level k).label P = projection k x := by
-  revert P
-  dsimp only [alternating]
-  cases decide (Even k) <;> intro P hP
-  · exact stageKS_false_label_of_subset _ _ _ _ _ _ _ _ _ hP
-  · exact stageKS_true_label ..
+  rw [alternating_level]
+  exact stageKS_label_of_subset s d ℒ hb hb0 ha ha0 _ (hx k) _ hP
 
 @[simp] theorem alternating_level_label_of_not_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
     (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     ((alternating s d ℒ hb hb0 ha ha0 x hx).level k).label P = 1 := by
-  revert P
-  dsimp only [alternating]
-  cases decide (Even k) <;> intro P hP
-  · exact stageKS_false_label_of_not_subset _ _ _ _ _ _ _ _ _ hP
-  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
+  rw [alternating_level]
+  exact stageKS_label_of_not_subset s d ℒ hb hb0 ha ha0 _ (hx k) _ hP
 
 @[simp] theorem alternating_level_degree_of_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     (((alternating s d ℒ hb hb0 ha ha0 x hx).level k).degree P : N) = b := by
-  revert P
-  dsimp only [alternating]
-  cases decide (Even k) <;> intro P hP
-  · exact stageKS_false_degree_of_subset _ _ _ _ _ _ _ _ _ hP
-  · exact stageKS_true_degree ..
+  rw [alternating_level]
+  exact stageKS_degree_of_subset s d ℒ hb hb0 ha ha0 _ (hx k) _ hP
 
 @[simp] theorem alternating_level_degree_of_not_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
     (hP : ¬ (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
     (((alternating s d ℒ hb hb0 ha ha0 x hx).level k).degree P : N) = a := by
-  revert P
-  dsimp only [alternating]
-  cases decide (Even k) <;> intro P hP
-  · exact stageKS_false_degree_of_not_subset _ _ _ _ _ _ _ _ _ hP
-  · exact (hP (eq_ker_of_mem_stageComplex_true_walls P.property).le).elim
+  rw [alternating_level]
+  exact stageKS_degree_of_not_subset s d ℒ hb hb0 ha ha0 _ (hx k) _ hP
 
 /-- The alternating completed diagram is consistent. -/
 theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsConsistent :=
