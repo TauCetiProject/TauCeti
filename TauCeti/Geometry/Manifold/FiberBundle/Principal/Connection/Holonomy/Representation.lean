@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.UniversalCover.LocalSection
+public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Manifold.FiberBundle.GroupCocycle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+public import TauCeti.Topology.Covering.DeckChange
 
 /-!
 # The flat principal bundle of a representation of the fundamental group
@@ -21,15 +22,16 @@ This is the inverse of the holonomy construction for flat connections
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`): every homomorphism
 `π₁(X, x₀) →* G` is the holonomy representation of a flat connection on some principal bundle.
 
-**The bundle.** Around every point `i` of `X` the universal cover has a continuous local section
-`TauCeti.UniversalCover.localSection x₀ i` over an open set `localSectionSet x₀ i`, and two of these
-sections differ by the locally constant deck transitions `TauCeti.UniversalCover.deckTransition`.
-The flat bundle `MonoidHom.flatBundleCore ρ` is glued from these charts with the transition
-functions `y ↦ ρ (deckTransition x₀ i j y)` (`TauCeti.fiberBundleCoreOfGroupCocycle`). It is a
-principal bundle, smooth because its transition functions are locally constant, and the preferred
-section of chart `i` is the right translate of that of chart `j` by the transition function
-(`MonoidHom.preferredSection_flatBundleCore`). In the quotient model, the
-preferred section of chart `i` is `y ↦ [localSection x₀ i y, 1]`.
+**The bundle.** Write `hp` for the quotient covering `TauCeti.UniversalCover.isQuotientCoveringMap`
+and `eᵢ` for the chosen point `surjInv hp.surjective i` over a point `i` of `X`. The local inverse
+`hp.isLocalHomeomorph.localInverseAt eᵢ` of the universal cover through `eᵢ` is a continuous
+section over an open set around `i`, and two of these sections differ by the locally constant deck
+transformations `IsQuotientCoveringMap.deckChange`. The flat bundle `MonoidHom.flatBundleCore ρ`
+is glued from these charts with the transition functions `y ↦ ρ (hp.deckChange eᵢ eⱼ y)`
+(`TauCeti.fiberBundleCoreOfGroupCocycle`). It is a principal bundle, smooth because its transition
+functions are locally constant, and the preferred section of chart `i` is the right translate of
+that of chart `j` by the transition function (`MonoidHom.preferredSection_flatBundleCore`). In the
+quotient model, the preferred section of chart `i` is `y ↦ [localInverseAt eᵢ y, 1]`.
 
 **The flat connection.** Since the transition functions are locally constant, local potentials `0`
 along all preferred sections transform correctly, so they glue to a unique connection form
@@ -59,7 +61,7 @@ The declarations are in the namespace `MonoidHom`, for dot notation on `ρ`.
 ## Main results
 
 * `MonoidHom.preferredSection_flatBundleCore`: the preferred sections differ by the transition
-  functions `ρ (deckTransition x₀ i j y)`.
+  functions `ρ (hp.deckChange eᵢ eⱼ y)`.
 * `MonoidHom.eq_flatConnection`: the flat connection is the unique connection form with vanishing
   potentials along the preferred sections.
 * `MonoidHom.gaugeCurvature_flatConnection`: the flat connection is flat.
@@ -92,35 +94,52 @@ variable {X G : Type*} [TopologicalSpace X] [LocallyPathConnectedSpace X]
   [Group G] [TopologicalSpace G] [ContinuousMul G] (ρ : FundamentalGroup X x₀ →* G)
 
 omit [ContinuousMul G] in
-/-- The transitions `y ↦ ρ (δ i j y)` are continuous on the overlaps, being locally constant. -/
-private theorem continuousOn_map_deckTransition (i j : X) :
-    ContinuousOn (fun y ↦ ρ (deckTransition x₀ i j y))
-      (localSectionSet x₀ i ∩ localSectionSet x₀ j) :=
-  fun _ hy ↦ (continuousAt_const.congr ((eventually_deckTransition_eq hy.1 hy.2).mono
-    fun _ h ↦ by rw [h])).continuousWithinAt
+/-- The transitions `y ↦ ρ (hp.deckChange e e' y)` are continuous on the overlaps, being locally
+constant (`IsQuotientCoveringMap.eventually_deckChange_eq`). -/
+private theorem continuousOn_map_deckChange (e e' : UniversalCover x₀) :
+    ContinuousOn (fun y ↦ ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange e e' y))
+      (((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt e).source ∩
+        ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt e').source) :=
+  fun _ hy ↦ (continuousAt_const.congr (((isQuotientCoveringMap (x₀ := x₀)).eventually_deckChange_eq
+    hy).mono fun _ h ↦ by rw [h])).continuousWithinAt
 
 /-- The **flat principal bundle** of a homomorphism `ρ : π₁(X, x₀) →* G`, as a fibre bundle core
-with fibre `G`: over the sets `localSectionSet x₀ i` of the local sections of the universal cover,
-glued by the transition functions `y ↦ ρ (deckTransition x₀ i j y)`, the images under `ρ` of the
-deck transitions between those local sections. The chart at a point `b` is the chart indexed by
-`b`. -/
+with fibre `G`. Its chart `i` lives over the domain of the local inverse of the universal cover
+through the chosen point `eᵢ = surjInv hp.surjective i` over `i`, and the charts are glued by the
+transition functions `y ↦ ρ (hp.deckChange eᵢ eⱼ y)`, the images under `ρ` of the deck
+transformations between those local inverses (`IsQuotientCoveringMap.deckChange`). The chart at
+a point `b` is the chart indexed by `b`. -/
 def flatBundleCore : FiberBundleCore X X G :=
-  fiberBundleCoreOfGroupCocycle (localSectionSet x₀) (fun i j y ↦ ρ (deckTransition x₀ i j y))
-    (fun _ _ _ _ hy ↦ by rw [← map_mul, deckTransition_mul_deckTransition hy]) G
-    (isOpen_localSectionSet x₀) (fun b ↦ b) (mem_localSectionSet x₀)
-    (continuousOn_map_deckTransition ρ)
+  fiberBundleCoreOfGroupCocycle
+    (fun i ↦ ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)).source)
+    (fun i j y ↦ ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective j) y))
+    (fun _ _ _ _ hy ↦ by
+      rw [← map_mul, (isQuotientCoveringMap (x₀ := x₀)).deckChange_mul_deckChange hy]) G
+    (fun _ ↦ (IsLocalHomeomorph.localInverseAt _ _).open_source) (fun b ↦ b)
+    ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.mem_localInverseAt_surjInv_source
+      (isQuotientCoveringMap (x₀ := x₀)).surjective)
+    (fun _ _ ↦ continuousOn_map_deckChange ρ _ _)
 
-/-- The base set of the chart `i` of the flat bundle is `localSectionSet x₀ i`. Not a simp lemma:
+/-- The base set of the chart `i` of the flat bundle is the domain of the local inverse of the
+universal cover through the chosen point over `i`. Not a simp lemma:
 `FiberBundleCore.baseSet_at` rewrites the left side to the base set of the local trivialization,
 which `MonoidHom.flatBundleCore_localTriv_baseSet` simplifies. -/
-theorem flatBundleCore_baseSet (i : X) : ρ.flatBundleCore.baseSet i = localSectionSet x₀ i :=
+theorem flatBundleCore_baseSet (i : X) :
+    ρ.flatBundleCore.baseSet i =
+      ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)).source :=
   fiberBundleCoreOfGroupCocycle_baseSet _ _ _ _ _ _ _ _ i
 
-/-- The base set of the local trivialization of chart `i` of the flat bundle is
-`localSectionSet x₀ i`. -/
+/-- The base set of the local trivialization of chart `i` of the flat bundle is the domain of the
+local inverse of the universal cover through the chosen point over `i`. -/
 @[simp]
 theorem flatBundleCore_localTriv_baseSet (i : X) :
-    (ρ.flatBundleCore.localTriv i).baseSet = localSectionSet x₀ i := by
+    (ρ.flatBundleCore.localTriv i).baseSet =
+      ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)).source := by
   rw [← FiberBundleCore.baseSet_at, flatBundleCore_baseSet]
 
 /-- The chart of the flat bundle at a point `b` is the chart indexed by `b`. -/
@@ -129,10 +148,12 @@ theorem flatBundleCore_indexAt (b : X) : ρ.flatBundleCore.indexAt b = b := by
   simp [flatBundleCore]
 
 /-- The coordinate changes of the flat bundle are left multiplications by the images under `ρ` of
-the deck transitions. -/
+the deck transformations between the local inverses of the universal cover. -/
 @[simp]
 theorem flatBundleCore_coordChange (i j y : X) (g : G) :
-    ρ.flatBundleCore.coordChange i j y g = ρ (deckTransition x₀ i j y) * g := by
+    ρ.flatBundleCore.coordChange i j y g = ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective j) y) * g := by
   simp [flatBundleCore]
 
 /-- The fibres of the flat bundle carry the right action of `G` by right multiplication. -/
@@ -155,88 +176,106 @@ theorem trivializationAt_flatBundleCore (b : X) :
   -- The preferred trivializations of a fibre bundle core are its charts `localTrivAt`.
   rfl
 
-/-- The base set of the preferred trivialization of the flat bundle at `i` is
-`localSectionSet x₀ i`. -/
+/-- The base set of the preferred trivialization of the flat bundle at `i` is the domain of the
+local inverse of the universal cover through the chosen point over `i`. -/
 @[simp]
 theorem baseSet_trivializationAt_flatBundleCore (i : X) :
-    (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet = localSectionSet x₀ i := by
+    (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet =
+      ((isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.localInverseAt
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)).source := by
   rw [trivializationAt_flatBundleCore, flatBundleCore_localTriv_baseSet]
 
 /-- **The preferred sections of the flat bundle differ by the transition functions.** Over the
-overlap of the sets of two charts, the preferred section of chart `i` is the right translate of
-that of chart `j` by `ρ (deckTransition x₀ i j y)`. -/
-theorem preferredSection_flatBundleCore {i j y : X} (hi : y ∈ localSectionSet x₀ i)
-    (hj : y ∈ localSectionSet x₀ j) :
+overlap of the base sets of two charts, the preferred section of chart `i` is the right translate
+of that of chart `j` by `ρ (hp.deckChange eᵢ eⱼ y)`. -/
+theorem preferredSection_flatBundleCore {i j y : X}
+    (hi : y ∈ (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet)
+    (hj : y ∈ (trivializationAt G ρ.flatBundleCore.Fiber j).baseSet) :
     preferredSection G ρ.flatBundleCore.Fiber i y =
-      MulOpposite.op (ρ (deckTransition x₀ i j y)) •
+      MulOpposite.op (ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i)
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective j) y)) •
         preferredSection G ρ.flatBundleCore.Fiber j y := by
   apply (ManifoldTotalSpace.homeomorph G ρ.flatBundleCore.Fiber).symm.injective
-  rw [ManifoldTotalSpace.homeomorph_symm_smul,
-    homeomorph_symm_preferredSection (by rwa [baseSet_trivializationAt_flatBundleCore]),
-    homeomorph_symm_preferredSection (by rwa [baseSet_trivializationAt_flatBundleCore])]
-  -- In the chart at `y`, the preferred section of chart `k` has fibre coordinate `ρ (δ k y y)`.
+  rw [ManifoldTotalSpace.homeomorph_symm_smul, homeomorph_symm_preferredSection hi,
+    homeomorph_symm_preferredSection hj]
+  -- In the chart at `y`, the preferred section of chart `k` has fibre coordinate
+  -- `ρ (hp.deckChange eₖ e_y y)`.
   have hsymm (k : X) : (trivializationAt G ρ.flatBundleCore.Fiber k).toOpenPartialHomeomorph.symm
-      (y, 1) = ⟨y, ρ (deckTransition x₀ k y y)⟩ := by
+      (y, 1) = ⟨y, ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective k)
+        (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective y) y)⟩ := by
     rw [trivializationAt_flatBundleCore, FiberBundleCore.localTriv_symm_apply,
       flatBundleCore_indexAt, flatBundleCore_coordChange, mul_one]
   rw [hsymm i, hsymm j]
   refine congrArg (TotalSpace.mk y) ?_
   -- The right action of `G` on the fibre `G` of the flat bundle is right multiplication.
-  change _ = ρ (deckTransition x₀ j y y) * ρ (deckTransition x₀ i j y)
-  rw [← map_mul, deckTransition_mul_deckTransition ⟨⟨hi, hj⟩, mem_localSectionSet x₀ y⟩]
+  change _ = ρ _ * ρ _
+  rw [baseSet_trivializationAt_flatBundleCore] at hi hj
+  rw [← map_mul, (isQuotientCoveringMap (x₀ := x₀)).deckChange_mul_deckChange
+    ⟨⟨hi, hj⟩,
+      (isQuotientCoveringMap (x₀ := x₀)).isLocalHomeomorph.mem_localInverseAt_surjInv_source
+        (isQuotientCoveringMap (x₀ := x₀)).surjective y⟩]
 
 /-! ### The points of the flat bundle over the universal cover -/
 
 /-- The point `[e, 1]` of the flat bundle of `ρ` over a point `e` of the universal cover: over
-`b = e.proj`, the point with fibre coordinate `ρ (δ)⁻¹` in the chart at `b`, where `δ` is the deck
-transformation carrying the local section of the universal cover at `b` to `e`. It intertwines
-the deck action with the right action through `ρ`
-(`MonoidHom.flatBundleLift_smul`), and is continuous for the leaf topology of the flat connection
-(`MonoidHom.continuous_flatBundleLift`), so it lifts paths of `X` horizontally. -/
+`b = e.proj`, the point with fibre coordinate `ρ (δ)⁻¹` in the chart at `b`, where
+`δ = hp.deckChange e_b e b` is the deck transformation carrying the chosen point `e_b` over `b`
+to `e` (`IsQuotientCoveringMap.deckChange_surjInv_left_smul_surjInv`). It intertwines the deck
+action with the right action through `ρ` (`MonoidHom.flatBundleLift_smul`), and is continuous for
+the leaf topology of the flat connection (`MonoidHom.continuous_flatBundleLift`), so it lifts
+paths of `X` horizontally. -/
 def flatBundleLift (e : UniversalCover x₀) : ManifoldTotalSpace G ρ.flatBundleCore.Fiber :=
-  MulOpposite.op (ρ (Additive.toMul (fiberShift (AddMonoidHom.id _) e
-      (localSection x₀ e.proj e.proj))))⁻¹ •
+  MulOpposite.op (ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective e.proj) e e.proj))⁻¹ •
     preferredSection G ρ.flatBundleCore.Fiber e.proj e.proj
 
 /-- The point `[e, 1]` of the flat bundle lies over the projection of `e`. -/
 @[simp]
 theorem proj_flatBundleLift (e : UniversalCover x₀) :
     ManifoldTotalSpace.proj G ρ.flatBundleCore.Fiber (ρ.flatBundleLift e) = e.proj := by
-  rw [flatBundleLift, ManifoldTotalSpace.proj_smul, proj_preferredSection]
-  rw [baseSet_trivializationAt_flatBundleCore]
-  exact mem_localSectionSet x₀ _
+  rw [flatBundleLift, ManifoldTotalSpace.proj_smul,
+    proj_preferredSection (mem_baseSet_trivializationAt G _ _)]
 
 /-- **Equivariance**: `[g • e, 1] = [e, 1] · ρ(g)⁻¹`. -/
 theorem flatBundleLift_smul (g : FundamentalGroup X x₀) (e : UniversalCover x₀) :
     ρ.flatBundleLift (g • e) = MulOpposite.op (ρ g)⁻¹ • ρ.flatBundleLift e := by
-  have he : e.proj = (localSection x₀ e.proj e.proj).proj :=
-    (proj_localSection (mem_localSectionSet x₀ _)).symm
-  simp only [flatBundleLift, proj_smul, smul_smul, ← MulOpposite.op_mul]
-  rw [fiberShift_smul_left _ g he, AddMonoidHom.id_apply, toMul_add, toMul_ofMul, map_mul,
+  have hp := isQuotientCoveringMap (x₀ := x₀)
+  have hge : e.proj ∈ (hp.isLocalHomeomorph.localInverseAt (g • e)).source := by
+    simpa only [proj_smul] using hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+      (x := g • e)
+  -- The deck transformation from the chosen point to `g • e` is `g` times that to `e`.
+  have hδ := hp.deckChange_mul_deckChange (x := e.proj)
+    ⟨⟨hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective e.proj,
+      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)⟩, hge⟩
+  rw [hp.deckChange_self_smul] at hδ
+  rw [flatBundleLift, flatBundleLift, proj_smul, ← hδ, smul_smul, ← MulOpposite.op_mul, map_mul,
     mul_inv_rev]
 
-/-- Over the set of the chart at `j`, the point `[e, 1]` is the right translate of the preferred
-section of chart `j` by `ρ (δ)⁻¹`, for `δ` the deck transformation carrying the local section of
-the universal cover at `j` to `e`. -/
+/-- Over the base set of the chart at `j`, the point `[e, 1]` is the right translate of the
+preferred section of chart `j` by `ρ (δ)⁻¹`, for `δ = hp.deckChange eⱼ e e.proj` the deck
+transformation carrying the local inverse of the universal cover through the chosen point `eⱼ`
+over `j` to `e`. -/
 theorem flatBundleLift_eq_op_smul_preferredSection {j : X} {e : UniversalCover x₀}
-    (he : e.proj ∈ localSectionSet x₀ j) :
-    ρ.flatBundleLift e = MulOpposite.op (ρ (Additive.toMul (fiberShift (AddMonoidHom.id _) e
-      (localSection x₀ j e.proj))))⁻¹ • preferredSection G ρ.flatBundleCore.Fiber j e.proj := by
+    (he : e.proj ∈ (trivializationAt G ρ.flatBundleCore.Fiber j).baseSet) :
+    ρ.flatBundleLift e = MulOpposite.op (ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective j) e e.proj))⁻¹ •
+        preferredSection G ρ.flatBundleCore.Fiber j e.proj := by
+  have hp := isQuotientCoveringMap (x₀ := x₀)
   set b := e.proj
-  have hb : b ∈ localSectionSet x₀ b := mem_localSectionSet x₀ b
-  -- `e = δ • s_b b` and `s_b b = D • s_j b`, so the deck transformation from `s_j b` is `δ * D`.
-  have hδ := toMul_fiberShift_smul (p := e) (q := localSection x₀ b b) (proj_localSection hb).symm
-  have hD := deckTransition_smul_localSection he hb
-  have hδj : Additive.toMul (fiberShift (AddMonoidHom.id _) e (localSection x₀ j b)) =
-      Additive.toMul (fiberShift (AddMonoidHom.id _) e (localSection x₀ b b)) *
-        deckTransition x₀ j b b := by
-    have hδD : (Additive.toMul (fiberShift (AddMonoidHom.id _) e (localSection x₀ b b)) *
-        deckTransition x₀ j b b) • localSection x₀ j b = e := by
-      rw [mul_smul, hD, hδ]
-    conv_lhs => rw [← hδD]
-    exact toMul_fiberShift_smul_self _ (localSection x₀ j b)
-  rw [flatBundleLift, preferredSection_flatBundleCore ρ hb he, deckTransition_swap he hb, hδj,
-    smul_smul, ← MulOpposite.op_mul, map_mul, map_inv, mul_inv_rev]
+  have hb : b ∈ (trivializationAt G ρ.flatBundleCore.Fiber b).baseSet :=
+    mem_baseSet_trivializationAt G _ b
+  have hj := he
+  rw [baseSet_trivializationAt_flatBundleCore] at hj
+  -- The deck transformation from `eⱼ` to `e` is that from `eⱼ` to `e_b` followed by that from
+  -- `e_b` to `e`.
+  have hδj := hp.deckChange_mul_deckChange ⟨⟨hj,
+    hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective b⟩,
+      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)⟩
+  rw [flatBundleLift, preferredSection_flatBundleCore ρ hb he,
+    hp.deckChange_symm (surjInv hp.surjective j) (surjInv hp.surjective b), ← hδj, smul_smul,
+    ← MulOpposite.op_mul, map_mul, map_inv, mul_inv_rev]
 
 /-! ### The smooth structure and the flat connection -/
 
@@ -255,7 +294,8 @@ instance {n : ℕ∞ω} [ContMDiffMul IG n G] :
   refine contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle (IG := IG) n IB IG G _ _ _ _ _ _ _ ?_
   intro i j y hy
   exact (contMDiffAt_const.congr_of_eventuallyEq
-    ((eventually_deckTransition_eq hy.1 hy.2).mono fun _ h ↦ by rw [h])).contMDiffWithinAt
+    (((isQuotientCoveringMap (x₀ := x₀)).eventually_deckChange_eq hy).mono
+      fun _ h ↦ by rw [h])).contMDiffWithinAt
 
 variable [IsManifold IB ∞ X] [LieGroup IG ∞ G] [FiniteDimensional ℝ EB] [T2Space X]
   [SigmaCompactSpace X]
@@ -265,27 +305,34 @@ variable (IB IG) in
 section of every chart vanishes. -/
 theorem existsUnique_isConnectionForm_mpullback_preferredSection_eq_zero :
     ∃! A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G ρ.flatBundleCore.Fiber) EG 1,
-      IsConnectionForm A ∧ ∀ i, ∀ b ∈ localSectionSet x₀ i, ∀ v : TangentSpace IB b,
-        mpullback (F := EG) IB (IB.prod IG) (preferredSection G ρ.flatBundleCore.Fiber i) A.val b
-          ![v] = 0 := by
+      IsConnectionForm A ∧ ∀ i, ∀ b ∈ (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet,
+        ∀ v : TangentSpace IB b, mpullback (F := EG) IB (IB.prod IG)
+          (preferredSection G ρ.flatBundleCore.Fiber i) A.val b ![v] = 0 := by
   have hzero : ContMDiff IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 1]→L[ℝ] EG)) ∞
       (fun b ↦ TotalSpace.mk' (EB [⋀^Fin 1]→L[ℝ] EG) b ((0 : RoughForm IB X EG 1) b)) := by
     have h := IsSmoothForm.zero (I := IB) (M := X) (F := EG) (k := 1) ∞
     rwa [isSmoothForm_def] at h
   have h := existsUnique_isConnectionForm_mpullback_eq (IB := IB) (IG := IG)
-    (P := ρ.flatBundleCore.Fiber) (U := localSectionSet x₀) (isOpen_localSectionSet x₀)
-    (fun b ↦ ⟨b, mem_localSectionSet x₀ b⟩)
+    (P := ρ.flatBundleCore.Fiber)
+    (U := fun i ↦ (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet)
+    (fun i ↦ (trivializationAt G ρ.flatBundleCore.Fiber i).open_baseSet)
+    (fun b ↦ ⟨b, mem_baseSet_trivializationAt G _ b⟩)
     (σ := fun i y ↦ (trivializationAt G ρ.flatBundleCore.Fiber i).symm y 1)
     (fun i ↦ by
-      simpa only [preferredSection_def, baseSet_trivializationAt_flatBundleCore] using
+      simpa only [preferredSection_def] using
         contMDiffOn_preferredSection (n := ∞) (IB := IB) (IG := IG) (G := G)
           (P := ρ.flatBundleCore.Fiber) i)
     (a := fun _ ↦ 0) (fun _ ↦ hzero.contMDiffOn) fun i j g b hbi hbj _ hg v ↦ ?_
   · simpa only [preferredSection_def, Pi.zero_apply, FunLike.coe_zero] using h
   -- Near `b`, `g` is the transition function from `j` to `i`, which is locally constant.
-  have hg' : g =ᶠ[𝓝 b] fun _ ↦ ρ (deckTransition x₀ j i b) := by
-    filter_upwards [hg, eventually_deckTransition_eq hbj hbi,
-      (isOpen_localSectionSet x₀ i).mem_nhds hbi, (isOpen_localSectionSet x₀ j).mem_nhds hbj]
+  have hg' : g =ᶠ[𝓝 b] fun _ ↦ ρ ((isQuotientCoveringMap (x₀ := x₀)).deckChange
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective j)
+      (surjInv (isQuotientCoveringMap (x₀ := x₀)).surjective i) b) := by
+    filter_upwards [hg, (isQuotientCoveringMap (x₀ := x₀)).eventually_deckChange_eq
+        ⟨(ρ.baseSet_trivializationAt_flatBundleCore j).subset hbj,
+          (ρ.baseSet_trivializationAt_flatBundleCore i).subset hbi⟩,
+      (trivializationAt G ρ.flatBundleCore.Fiber i).open_baseSet.mem_nhds hbi,
+      (trivializationAt G ρ.flatBundleCore.Fiber j).open_baseSet.mem_nhds hbj]
       with y hy hδ hyi hyj
     have h₁ := preferredSection_flatBundleCore ρ hyj hyi
     simp only [preferredSection_def] at h₁
@@ -311,8 +358,8 @@ theorem isConnectionForm_flatConnection : IsConnectionForm (ρ.flatConnection IB
 
 /-- The local potential of the flat connection along the preferred section of every chart
 vanishes. -/
-theorem mpullback_preferredSection_flatConnection {i b : X} (hb : b ∈ localSectionSet x₀ i)
-    (v : TangentSpace IB b) :
+theorem mpullback_preferredSection_flatConnection {i b : X}
+    (hb : b ∈ (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet) (v : TangentSpace IB b) :
     mpullback (F := EG) IB (IB.prod IG) (preferredSection G ρ.flatBundleCore.Fiber i)
       (ρ.flatConnection IB IG).val b ![v] = 0 :=
   (ρ.existsUnique_isConnectionForm_mpullback_preferredSection_eq_zero IB IG).exists.choose_spec.2
@@ -323,9 +370,9 @@ potential along the preferred section of every chart vanishes is the flat connec
 theorem eq_flatConnection
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G ρ.flatBundleCore.Fiber) EG 1}
     (hA : IsConnectionForm A)
-    (hpot : ∀ i, ∀ b ∈ localSectionSet x₀ i, ∀ v : TangentSpace IB b,
-      mpullback (F := EG) IB (IB.prod IG) (preferredSection G ρ.flatBundleCore.Fiber i) A.val b
-        ![v] = 0) :
+    (hpot : ∀ i, ∀ b ∈ (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet,
+      ∀ v : TangentSpace IB b, mpullback (F := EG) IB (IB.prod IG)
+        (preferredSection G ρ.flatBundleCore.Fiber i) A.val b ![v] = 0) :
     A = ρ.flatConnection IB IG :=
   (ρ.existsUnique_isConnectionForm_mpullback_preferredSection_eq_zero IB IG).unique ⟨hA, hpot⟩
     ⟨ρ.isConnectionForm_flatConnection, fun _ _ hb ↦ ρ.mpullback_preferredSection_flatConnection hb⟩
@@ -333,12 +380,10 @@ theorem eq_flatConnection
 /-- **The preferred sections are horizontal** for the flat connection. -/
 theorem isHorizontalSectionOn_preferredSection_flatConnection (i : X) :
     IsHorizontalSectionOn (ρ.flatConnection IB IG) (preferredSection G ρ.flatBundleCore.Fiber i)
-      (localSectionSet x₀ i) where
-  contMDiffOn := by
-    simpa only [baseSet_trivializationAt_flatBundleCore] using
-      contMDiffOn_preferredSection (n := ∞) (IB := IB) (IG := IG) (G := G)
-        (P := ρ.flatBundleCore.Fiber) i
-  proj_apply b hb := proj_preferredSection (by rwa [baseSet_trivializationAt_flatBundleCore])
+      (trivializationAt G ρ.flatBundleCore.Fiber i).baseSet where
+  contMDiffOn := contMDiffOn_preferredSection (n := ∞) (IB := IB) (IG := IG) (G := G)
+    (P := ρ.flatBundleCore.Fiber) i
+  proj_apply _ hb := proj_preferredSection hb
   mfderiv_mem b hb v := by
     have h := ρ.mpullback_preferredSection_flatConnection (IB := IB) (IG := IG) hb v
     rwa [mpullback_apply_one, ← mem_horizontalDistribution] at h
@@ -353,9 +398,9 @@ theorem gaugeCurvature_flatConnection [FiniteDimensional ℝ EG] [IB.Boundaryles
   set b := ManifoldTotalSpace.proj G ρ.flatBundleCore.Fiber p
   have hb : b ∈ (trivializationAt G ρ.flatBundleCore.Fiber b).baseSet :=
     mem_baseSet_trivializationAt G _ b
-  exact ⟨localSectionSet x₀ b, isOpen_localSectionSet x₀ b, mem_localSectionSet x₀ b, _,
+  exact ⟨_, (trivializationAt G ρ.flatBundleCore.Fiber b).open_baseSet, hb, _,
     (ρ.isHorizontalSectionOn_preferredSection_flatConnection b).op_smul
-      ρ.isConnectionForm_flatConnection (isOpen_localSectionSet x₀ b)
+      ρ.isConnectionForm_flatConnection (trivializationAt G ρ.flatBundleCore.Fiber b).open_baseSet
       (ManifoldTotalSpace.fiberCoord G ρ.flatBundleCore.Fiber b p),
     op_fiberCoord_smul_preferredSection hb⟩
 
@@ -372,31 +417,45 @@ theorem isQuotientCoveringMap_flatConnection [FiniteDimensional ℝ EG] [IB.Boun
 
 variable (IB IG) in
 /-- **The points `[e, 1]` vary continuously for the leaf topology of the flat connection.** Near
-a point over the set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed right translate of the
-horizontal preferred section of chart `j`, composed with the projection, since the deck
-transformation relating `e` to the local section of the universal cover is locally constant. -/
+a point over the base set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed right translate of
+the horizontal preferred section of chart `j`, composed with the projection, since the deck
+transformation from the chosen point over `j` to `e` is locally constant
+(`IsQuotientCoveringMap.deckChange_localInverseAt_right`,
+`IsQuotientCoveringMap.eventually_deckChange_eq`). -/
 theorem continuous_flatBundleLift [IB.Boundaryless] :
     Continuous fun e : UniversalCover x₀ ↦
       (⟨ρ.flatBundleLift e⟩ : WithHorizontalLeafTopology (ρ.flatConnection IB IG)) := by
   refine continuous_iff_continuousAt.2 fun e ↦ ?_
+  have hp := isQuotientCoveringMap (x₀ := x₀)
   set j := e.proj
-  have hj : j ∈ localSectionSet x₀ j := mem_localSectionSet x₀ j
-  have hU : localSectionSet x₀ j ∈ 𝓝 j := (isOpen_localSectionSet x₀ j).mem_nhds hj
-  have hpre : (fun e' : UniversalCover x₀ ↦ e'.proj) ⁻¹' localSectionSet x₀ j ∈ 𝓝 e :=
+  set t := trivializationAt G ρ.flatBundleCore.Fiber j
+  have hU : t.baseSet ∈ 𝓝 j := t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G _ j)
+  have hpre : (fun e' : UniversalCover x₀ ↦ e'.proj) ⁻¹' t.baseSet ∈ 𝓝 e :=
     (continuous_proj x₀).continuousAt.preimage_mem_nhds hU
-  set c := ρ (Additive.toMul (fiberShift (AddMonoidHom.id _) e (localSection x₀ j j)))
-  -- Near `e`, the deck transformation relating `e'` to the local section at `j` is constant.
-  have hδ := eventually_fiberShift_eq (AddMonoidHom.id _) continuousAt_id
-    (((continuousOn_localSection x₀ j).continuousAt hU).comp (continuous_proj x₀).continuousAt)
-    (Filter.mem_of_superset hpre fun e' he' ↦ (proj_localSection he').symm)
+  set c := ρ (hp.deckChange (surjInv hp.surjective j) e j)
+  -- Near `e`, the deck transformation from the chosen point over `j` to `e'` is constant: `e'`
+  -- is the value at `e'.proj` of the local inverse through `e`, and the deck transformation
+  -- between two local inverses is locally constant.
+  have hj := hp.isLocalHomeomorph.mem_localInverseAt_surjInv_source hp.surjective j
+  have he := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := e)
+  have hδ : ∀ᶠ e' in 𝓝 e,
+      hp.deckChange (surjInv hp.surjective j) e' e'.proj =
+        hp.deckChange (surjInv hp.surjective j) e j := by
+    filter_upwards [hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq (e := e) continuousAt_id
+        hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl),
+      (continuous_proj x₀).continuousAt.eventually (hp.eventually_deckChange_eq ⟨hj, he⟩),
+      (continuous_proj x₀).continuousAt.preimage_mem_nhds
+        ((hp.isLocalHomeomorph.localInverseAt e).open_source.mem_nhds he)] with e' h₁ h₂ h₃
+    simp only [Function.comp_apply, id_eq] at h₁
+    have h := hp.deckChange_localInverseAt_right (e := surjInv hp.surjective j) h₃
+    rw [h₁] at h
+    exact h.trans h₂
   have hs := ((ρ.isHorizontalSectionOn_preferredSection_flatConnection (IB := IB) (IG := IG)
-    j).op_smul ρ.isConnectionForm_flatConnection (isOpen_localSectionSet x₀ j)
-    c⁻¹)
+    j).op_smul ρ.isConnectionForm_flatConnection t.open_baseSet c⁻¹)
   have hcont := (WithHorizontalLeafTopology.continuousOn_mk ρ.isConnectionForm_flatConnection
-    (isOpen_localSectionSet x₀ j) hs).continuousAt hU
+    t.open_baseSet hs).continuousAt hU
   refine (hcont.comp (continuous_proj x₀).continuousAt).congr ?_
   filter_upwards [hδ, hpre] with e' he' hpe'
-  simp only [Function.comp_apply, id_eq] at he'
   simp only [Function.comp_apply]
   rw [ρ.flatBundleLift_eq_op_smul_preferredSection hpe', he']
 
