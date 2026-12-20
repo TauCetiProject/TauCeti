@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Parametrization
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Section
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 
 /-!
@@ -230,7 +231,8 @@ theorem SmoothTwoForm.aemeasurable_lintegral_fiberVolumeDensity [MeasurableSpace
   rw [Measure.volume_eq_prod] at hf
   exact hf.lintegral_prod_right'.congr (Filter.Eventually.of_forall fun a ↦
     (setLIntegral_preimage_prodMk_eq_lintegral_indicator
-      (measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD) _ a).symm)
+      (hs.continuousOn.measurableSet_setOf_mem_and_mem hU hD (by fun_prop :
+        Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2))) _ a).symm)
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
@@ -265,7 +267,8 @@ theorem map_liouvilleMeasure_restrict_inter_eq_withDensity
             ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, a j • B j, b)|).map
           fun a ↦ ∑ j, a j • B j := by
   rw [h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat hN hD hDG]
-  have hW := measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD
+  have hW := hs.continuousOn.measurableSet_setOf_mem_and_mem hU hD
+    (by fun_prop : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2))
   have hf := σ.aemeasurable_indicator_ofReal_abs_fiberVolumeDensity B hU (hs.of_le (by simp)) hD
   have hL : Continuous fun a : Fin n → ℝ ↦ ∑ j, a j • B j := by fun_prop
   -- The first marginal of the weighted measure integrates the weight over the slices.

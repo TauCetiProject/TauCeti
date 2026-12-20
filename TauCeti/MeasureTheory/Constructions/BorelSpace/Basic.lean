@@ -41,7 +41,7 @@ In a monoid with zero whose units form an open subspace with continuous inversio
 ## Main results
 
 * `IsSigmaCompact.measurableSet`
-* `ContinuousOn.measurableSet_preimage_inter`
+* `ContinuousOn.measurableSet_preimage_inter`, `ContinuousOn.measurableSet_setOf_mem_and_mem`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
@@ -75,6 +75,18 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+/-- For a continuous map `g` and a map `f` continuous on an open set `s`, the points `z` with
+`g z ∈ s` and `f (g z)` in a measurable set `A` form a measurable set. -/
+theorem ContinuousOn.measurableSet_setOf_mem_and_mem {Z X Y : Type*} [TopologicalSpace Z]
+    [MeasurableSpace Z] [OpensMeasurableSpace Z] [TopologicalSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {f : X → Y} {s : Set X} {A : Set Y} {g : Z → X}
+    (hf : ContinuousOn f s) (hs : IsOpen s) (hA : MeasurableSet A) (hg : Continuous g) :
+    MeasurableSet {z | g z ∈ s ∧ f (g z) ∈ A} := by
+  convert (hf.comp hg.continuousOn fun _ hz ↦ hz).measurableSet_preimage_inter
+    (hs.preimage hg).measurableSet hA using 1
+  ext z
+  exact and_comm
 
 /-- The Borel σ-algebra of the domain of an inducing map is the pullback of the Borel σ-algebra
 of its codomain. -/
