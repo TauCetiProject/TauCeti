@@ -53,6 +53,11 @@ variable {k : Type u} [CommRing k] {G : Type v} [Group G] (A : Rep.{w} k G)
 instance : (Rep.ihom A).Additive where
   map_add := rfl
 
+/-- The internal hom `Homₖ(A, -)` acts on a morphism by postcomposition. -/
+theorem ihom_map_hom_apply {B C : Rep.{w} k G} (f : B ⟶ C) (ℓ : A →ₗ[k] B) :
+    ((Rep.ihom A).map f).hom ℓ = f.hom.toLinearMap ∘ₗ ℓ :=
+  rfl
+
 /-- **The internal hom out of a `k`-projective representation is exact**: if the underlying module
 of `A` is projective over `k`, then `Homₖ(A, -)` takes a short exact sequence of representations
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` to the short exact sequence
