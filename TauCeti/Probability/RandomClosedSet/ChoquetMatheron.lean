@@ -127,7 +127,7 @@ private theorem exists_law_allTrue [TopologicalSpace E] {T : Set E → ℝ} (hT0
       p I (allTrue A) = ENNReal.ofReal (1 - T (⋃ i ∈ A, K i)) :=
     allTrueLaw_allTrue (atom_nonneg halt (K := fun i : I ↦ K i) fun i ↦ hK i) A
   have (I : Finset ℕ) : IsProbabilityMeasure (p I) :=
-    ⟨by simpa [hT0] using hp I ∅⟩
+    ⟨by simpa [allTrue, hT0] using hp I ∅⟩
   have hproj : IsProjectiveMeasureFamily (α := fun _ : ℕ ↦ Bool) p := by
     intro I J hJI
     let e : J ↪ I := ⟨fun i ↦ ⟨i, hJI i.property⟩, fun i j he ↦
@@ -136,7 +136,7 @@ private theorem exists_law_allTrue [TopologicalSpace E] {T : Set E → ℝ} (hT0
     have hpre : Finset.restrict₂ (π := fun _ : ℕ ↦ Bool) hJI ⁻¹' allTrue A =
         allTrue (A.map e) := by
       ext b
-      simp only [mem_preimage, mem_allTrue, Finset.mem_map]
+      simp only [mem_preimage, Set.mem_pi, SetLike.mem_coe, mem_singleton_iff, Finset.mem_map]
       refine ⟨fun h i ⟨j, hj, hji⟩ ↦ hji ▸ h j hj, fun h j hj ↦ h (e j) ⟨j, hj, rfl⟩⟩
     rw [Measure.map_apply (μ := p I) (Finset.measurable_restrict₂ (X := fun _ : ℕ ↦ Bool) hJI)
       (measurableSet_allTrue A), hpre,
@@ -164,8 +164,8 @@ private theorem ae_allTrue_imp {T : Set E → ℝ} {K : ℕ → Set E} {P : Meas
   refine ae_all_iff.2 fun i ↦ ae_all_iff.2 fun J ↦ ?_
   by_cases hsub : K i ⊆ ⋃ j ∈ J, K j
   · have heq : P (allTrue J ∩ allTrue {i}) = P (allTrue J) := by
-      rw [← allTrue_union, hP, hP, Finset.set_biUnion_union, Finset.set_biUnion_singleton,
-        union_eq_left.2 hsub]
+      rw [← union_pi, ← Finset.coe_union, hP, hP, Finset.set_biUnion_union,
+        Finset.set_biUnion_singleton, union_eq_left.2 hsub]
     have hnull : P (allTrue J \ allTrue {i}) = 0 := by
       rw [← sdiff_inter_self_eq_sdiff, inter_comm, measure_sdiff inter_subset_left
         ((measurableSet_allTrue J).inter (measurableSet_allTrue _)).nullMeasurableSet
@@ -174,7 +174,7 @@ private theorem ae_allTrue_imp {T : Set E → ℝ} {K : ℕ → Set E} {P : Meas
     rw [ae_iff]
     refine measure_mono_null (fun b hb ↦ ?_) hnull
     simp only [mem_ofPred_eq, Classical.not_imp] at hb
-    exact ⟨hb.2.1, by rw [mem_allTrue_singleton]; exact hb.2.2⟩
+    exact ⟨hb.2.1, by simpa using hb.2.2⟩
   · exact ae_of_all _ fun _ h ↦ absurd h hsub
 
 /-! ### Reconstruction of a closed set -/
@@ -199,9 +199,9 @@ private theorem closedOfMissed_inter_eq_empty_iff (K : ℕ → Set E) (b : ℕ �
   constructor
   · intro h
     obtain ⟨J, hJI, hJ, hJC⟩ := hC.elim_finite_subcover_image (fun j _ ↦ isOpen_interior) h
-    exact ⟨hJ.toFinset, mem_allTrue.2 fun j hj ↦ hJI (hJ.mem_toFinset.1 hj), by simpa using hJC⟩
+    exact ⟨hJ.toFinset, fun j hj ↦ hJI (hJ.mem_toFinset.1 hj), by simpa using hJC⟩
   · rintro ⟨J, hJ, hCJ⟩
-    exact hCJ.trans (iUnion₂_mono' fun j hj ↦ ⟨j, mem_allTrue.1 hJ j hj, subset_rfl⟩)
+    exact hCJ.trans (iUnion₂_mono' fun j hj ↦ ⟨j, hJ j hj, subset_rfl⟩)
 
 /-- The reconstruction of a closed set is measurable for the Fell σ-algebra. -/
 private theorem measurable_closedOfMissed (K : ℕ → Set E) : Measurable (closedOfMissed K) := by
@@ -225,15 +225,15 @@ private theorem measure_closedOfMissed_inter_eq_empty [T2Space E] {T : Set E →
     (hP : ∀ A : Finset ℕ, P (allTrue A) = ENNReal.ofReal (1 - T (⋃ i ∈ A, K i)))
     {C : Set E} (hC : IsCompact C) :
     P {b | (closedOfMissed K b : Set E) ∩ C = ∅} = ENNReal.ofReal (1 - T C) := by
-  obtain ⟨D, hD, hCD, hDC⟩ := hC.exists_antitone_iInter_eq (fun i ↦ (hK i).isClosed) hB
+  obtain ⟨D, hD, hCD, hDC⟩ := hC.exists_antitone_iInter_eq hB
   let A (n : ℕ) : Set (ℕ → Bool) := allTrue {D n}
   have himp := ae_allTrue_imp hP
   -- Up to a null set, missing `C` is missing one of the tests `K (D n)`.
   have hmiss : {b | (closedOfMissed K b : Set E) ∩ C = ∅} =ᵐ[P] ⋃ n, A n := by
     filter_upwards [himp] with b hb
     simp only [closedOfMissed_inter_eq_empty_iff K b hC, mem_iUnion,
-      A, mem_allTrue_singleton]
-    refine ⟨fun ⟨J, hJ, hCJ⟩ ↦ ?_, fun ⟨n, hn⟩ ↦ ⟨{D n}, (mem_allTrue_singleton _ _).2 hn, by
+      A, allTrue, Finset.coe_singleton, singleton_pi, mem_preimage, mem_singleton_iff]
+    refine ⟨fun ⟨J, hJ, hCJ⟩ ↦ ?_, fun ⟨n, hn⟩ ↦ ⟨{D n}, by simpa using hn, by
       simpa using hCD n⟩⟩
     have hnhds : (⋃ j ∈ J, interior (K j)) ∈ 𝓝ˢ (⋂ n, K (D n)) :=
       hDC ▸ (isOpen_biUnion fun _ _ ↦ isOpen_interior).mem_nhdsSet.2 hCJ
@@ -244,9 +244,10 @@ private theorem measure_closedOfMissed_inter_eq_empty [T2Space E] {T : Set E →
   have hacc (n : ℕ) : P (accumulate A n) = P (A n) := by
     refine measure_congr ?_
     filter_upwards [himp] with b hb
-    simp only [mem_accumulate, A, mem_allTrue_singleton]
+    simp only [mem_accumulate, A, allTrue, Finset.coe_singleton, singleton_pi, mem_preimage,
+      mem_singleton_iff]
     exact ⟨fun ⟨m, hmn, hm⟩ ↦ hb _ {D m} (by simpa using hD hmn)
-      ((mem_allTrue_singleton _ _).2 hm), fun h ↦ ⟨n, le_rfl, h⟩⟩
+      (by simpa using hm), fun h ↦ ⟨n, le_rfl, h⟩⟩
   have hlim := tendsto_measure_iUnion_accumulate (μ := P) (s := A)
   simp only [hacc, A, hP, Finset.set_biUnion_singleton] at hlim
   have hT := husc (K ∘ D) (fun n ↦ hK (D n)) hD
@@ -267,7 +268,7 @@ theorem existsUnique_law_of_capacity [LocallyCompactSpace E] [T2Space E]
       0 ≤ succDiff T k C₀ C) :
     ∃! Q : Measure (Closeds E), IsProbabilityMeasure Q ∧
       ∀ C, IsCompact C → (Q {F | ((F : Set E) ∩ C).Nonempty}).toReal = T C := by
-  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_interior_between E
+  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between E
   obtain ⟨K, rfl⟩ := h𝒦c.exists_eq_range (by
     obtain ⟨K, hK, -⟩ := hbetween ∅ ∅ isCompact_empty isOpen_empty subset_rfl
     exact ⟨K, hK⟩)

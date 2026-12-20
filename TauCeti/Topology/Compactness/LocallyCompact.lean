@@ -31,13 +31,12 @@ compact one (`TauCeti.exists_mem_nhdsSetWithin_isCompact_subset`), and the tube 
 
 In a locally compact, second-countable space there is a countable family of compact sets such that
 every compact set `C` and every open set `W ⊇ C` have a member `K` of the family with
-`C ⊆ K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's single-set
-`exists_compact_between`, which also gives `C ⊆ interior K`). This is what makes hyperspace
-topologies defined through compact sets, such as the Fell topology on the closed sets, second
-countable. No separation axiom is needed. Combined with `exists_compact_between`, the family can
-be chosen so that also `C ⊆ interior K` (`TauCeti.exists_countable_compact_interior_between`).
-In a Hausdorff space, every compact set `C` is then the intersection of a decreasing sequence of
-members of such a family, each with `C` in its interior (`IsCompact.exists_antitone_iInter_eq`).
+`C ⊆ interior K` and `K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's
+single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
+compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
+is needed. In a `T₁` space, every compact set `C` is then the intersection of a decreasing
+sequence of members of such a family, each with `C` in its interior
+(`IsCompact.exists_antitone_iInter_eq`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -122,11 +121,12 @@ theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace 
 
 /-- **A countable family of compact sets between compact and open sets.** In a locally compact,
 second-countable space there is a countable family of compact sets such that every compact set
-`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ interior K` and
+`K ⊆ W`. -/
 theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
     [SecondCountableTopology X] :
     ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
-      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ K ∧ K ⊆ W := by
+      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ interior K ∧ K ⊆ W := by
   classical
   obtain ⟨B, hBc, -, hB⟩ := TopologicalSpace.exists_countable_basis X
   have := hBc.to_subtype
@@ -152,24 +152,11 @@ theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [Local
     fun x hx ↦ (hB.isOpen (p x hx).1.property).mem_nhds (hxp x hx)
   refine ⟨_, ⟨t.image fun x : C ↦ p x x.property, rfl⟩, fun y hy ↦ ?_, iUnion₂_subset fun q hq ↦ ?_⟩
   · obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht hy)
-    exact mem_biUnion (Finset.mem_image_of_mem _ hxt) ((hKP _ (hpK x x.property)).2.1 hyx)
+    exact interior_mono (subset_biUnion_of_mem (Finset.mem_image_of_mem _ hxt))
+      ((hB.isOpen (p x x.property).1.property).subset_interior_iff.2
+        (hKP _ (hpK x x.property)).2.1 hyx)
   · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hq
     exact (hKP _ (hpK x x.property)).2.2.trans (hpW x x.property)
-
-/-- **A countable family of compact neighbourhoods between compact and open sets.** In a locally
-compact, second-countable space there is a countable family of compact sets such that every
-compact set `C` and every open set `W` containing it have a member `K` of the family with
-`C ⊆ interior K` and `K ⊆ W`. -/
-theorem exists_countable_compact_interior_between (X : Type*) [TopologicalSpace X]
-    [LocallyCompactSpace X] [SecondCountableTopology X] :
-    ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
-      ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ K ∈ 𝒦, C ⊆ interior K ∧ K ⊆ W := by
-  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
-  refine ⟨𝒦, h𝒦c, h𝒦, fun C W hC hW hCW ↦ ?_⟩
-  -- A compact neighbourhood `L` of `C` inside `W`, then a member of the family between `L` and `W`.
-  obtain ⟨L, hL, hCL, hLW⟩ := exists_compact_between hC hW hCW
-  obtain ⟨K, hK, hLK, hKW⟩ := hbetween L W hL hW hLW
-  exact ⟨K, hK, hCL.trans (interior_mono hLK), hKW⟩
 
 /-- **The tube lemma with compact neighbourhoods.** If `S` and `T` are locally compact and `U` is
 a neighbourhood within `S ×ˢ T` of the product of compact sets `P ⊆ S` and `Q ⊆ T`, then `P` and
@@ -319,23 +306,20 @@ instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [Loc
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
 
-/-- In a Hausdorff space, let `K n` be closed sets, for instance compact ones, such that every
-compact set `C` inside an open set `W` has some `K n` with `C ⊆ interior (K n)` and `K n ⊆ W`.
-Then every compact set `C` is the intersection of a decreasing sequence of members `K (D n)` of
-the family, each with `C` in its interior. -/
-theorem IsCompact.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T2Space E]
-    {C : Set E} (hC : IsCompact C) {K : ℕ → Set E} (hK : ∀ i, IsClosed (K i))
+/-- In a `T₁` space, let `K n` be sets such that every compact set `C` inside an open set `W` has
+some `K n` with `C ⊆ interior (K n)` and `K n ⊆ W`. Then every compact set `C` is the intersection
+of a decreasing sequence of members `K (D n)` of the family, each with `C` in its interior. -/
+theorem IsCompact.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T1Space E]
+    {C : Set E} (hC : IsCompact C) {K : ℕ → Set E}
     (hB : ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ n, C ⊆ interior (K n) ∧ K n ⊆ W) :
     ∃ D : ℕ → ℕ, Antitone (K ∘ D) ∧ (∀ n, C ⊆ interior (K (D n))) ∧ ⋂ n, K (D n) = C := by
   classical
   -- The open sets `V m` containing `C` have intersection `C`.
-  let V (m : ℕ) : Set E := if Disjoint (K m) C then (K m)ᶜ else univ
+  let V (m : ℕ) : Set E := if C ⊆ interior (K m) then interior (K m) else univ
   have hVo (m : ℕ) : IsOpen (V m) := by
-    by_cases h : Disjoint (K m) C <;> simp [V, h, (hK m).isOpen_compl]
+    by_cases h : C ⊆ interior (K m) <;> simp [V, h]
   have hVC (m : ℕ) : C ⊆ V m := by
-    by_cases h : Disjoint (K m) C
-    · simpa [V, h] using h.symm.subset_compl_right
-    · simp [V, h]
+    by_cases h : C ⊆ interior (K m) <;> simp [V, h]
   choose f hf₁ hf₂ using fun W (hW : IsOpen W) (hCW : C ⊆ W) ↦ hB C W hC hW hCW
   let S := {n : ℕ // C ⊆ interior (K n)}
   let next (m : ℕ) (n : S) : S :=
@@ -349,12 +333,12 @@ theorem IsCompact.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T2
     (hf₂ _ _ _).trans (inter_subset_right.trans interior_subset), fun m ↦ (D m).property,
     Subset.antisymm (fun x hx ↦ ?_) (subset_iInter fun m ↦ (D m).property.trans interior_subset)⟩
   by_contra hxC
-  obtain ⟨m, hxm, hmC⟩ := hB {x} Cᶜ isCompact_singleton hC.isClosed.isOpen_compl
-    (singleton_subset_iff.2 hxC)
-  have hV : V m = (K m)ᶜ := by simp [V, subset_compl_iff_disjoint_right.1 hmC]
+  -- Some member of the family contains `C` in its interior and omits `x`.
+  obtain ⟨m, hCm, hmx⟩ := hB C {x}ᶜ hC isOpen_compl_singleton (subset_compl_singleton_iff.2 hxC)
+  have hV : V m = interior (K m) := ite_eq_left hCm
   have hxV := hDV m (mem_iInter.1 hx m)
   rw [hV] at hxV
-  exact hxV (interior_subset (hxm rfl))
+  exact hmx (interior_subset hxV) rfl
 
 section Tendsto
 

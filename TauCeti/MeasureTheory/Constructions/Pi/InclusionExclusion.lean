@@ -12,10 +12,10 @@ import TauCeti.Combinatorics.Enumerative.Inversion
 /-!
 # Laws on `α → Bool` by inclusion–exclusion
 
-The events `allTrue A = {b | ∀ i ∈ A, b i = true}`, for finite sets `A` of coordinates, are
-measurable, closed under intersection, and generate the product σ-algebra on `α → Bool`; so finite
-measures on `α → Bool` are determined by their values on them
-(`TauCeti.measure_eq_of_forall_allTrue_eq`).
+The events `allTrue A = {b | ∀ i ∈ A, b i = true}`, for finite sets `A` of coordinates (the
+`Set.pi` over `A` of the sets `{true}`), are measurable, closed under intersection, and generate
+the product σ-algebra on `α → Bool`; so finite measures on `α → Bool` are determined by their
+values on them (`TauCeti.measure_eq_of_forall_allTrue_eq`).
 
 For a finite index type and prescribed masses `a A`, inclusion–exclusion gives the mass
 `allTrueAtom a B = ∑_{U ⊇ B} (-1)^|U \ B| a U` of the event that exactly the coordinates in `B`
@@ -46,42 +46,14 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-/-- The event `{b | ∀ i ∈ A, b i = true}` that all coordinates indexed by `A` are `true`. -/
-def allTrue {α : Type*} (A : Finset α) : Set (α → Bool) :=
-  {b | ∀ i ∈ A, b i = true}
-
-@[simp]
-theorem mem_allTrue {α : Type*} {A : Finset α} {b : α → Bool} :
-    b ∈ allTrue A ↔ ∀ i ∈ A, b i = true :=
-  Iff.rfl
-
-/-- No condition is imposed by the empty set of coordinates. -/
-@[simp]
-theorem allTrue_empty {α : Type*} : allTrue (∅ : Finset α) = univ := by
-  ext b
-  simp
+/-- The event `{b | ∀ i ∈ A, b i = true}` that all coordinates indexed by `A` are `true`, as a
+`Set.pi`, whose API applies to it. -/
+abbrev allTrue {α : Type*} (A : Finset α) : Set (α → Bool) :=
+  (A : Set α).pi fun _ ↦ {true}
 
 /-- The events `allTrue A` are measurable. -/
-theorem measurableSet_allTrue {α : Type*} (A : Finset α) :
-    MeasurableSet (allTrue A) := by
-  have : allTrue A = ⋂ i ∈ A, (fun b : α → Bool ↦ b i) ⁻¹' {true} := by
-    ext b
-    simp
-  rw [this]
-  exact Finset.measurableSet_biInter A fun i _ ↦ measurable_pi_apply i (measurableSet_singleton _)
-
-/-- All coordinates in `A ∪ B` are `true` when all those in `A` and all those in `B` are. -/
-theorem allTrue_union {α : Type*} [DecidableEq α] (A B : Finset α) :
-    allTrue (A ∪ B) = allTrue A ∩ allTrue B := by
-  ext b
-  simp only [mem_allTrue, Finset.mem_union, mem_inter_iff]
-  exact ⟨fun h ↦ ⟨fun i hi ↦ h i (.inl hi), fun i hi ↦ h i (.inr hi)⟩,
-    fun ⟨hA, hB⟩ i hi ↦ hi.elim (hA i) (hB i)⟩
-
-/-- `b ∈ allTrue {i}` means `b i = true`. -/
-theorem mem_allTrue_singleton {α : Type*} (i : α) (b : α → Bool) :
-    b ∈ allTrue {i} ↔ b i = true := by
-  simp
+theorem measurableSet_allTrue {α : Type*} (A : Finset α) : MeasurableSet (allTrue A) :=
+  .pi A.countable_toSet fun _ _ ↦ measurableSet_singleton _
 
 /-- The events `allTrue A` generate the product σ-algebra on `α → Bool`. -/
 theorem generateFrom_allTrue (α : Type*) :
@@ -90,11 +62,9 @@ theorem generateFrom_allTrue (α : Type*) :
   let m := MeasurableSpace.generateFrom (range (allTrue (α := α)))
   have heval (i : α) : Measurable[m] (fun b : α → Bool ↦ b i) := by
     refine measurable_to_bool ?_
-    have he : (fun b : α → Bool ↦ b i) ⁻¹' {true} = allTrue {i} := by
-      ext b
-      simp
-    rw [he]
-    exact MeasurableSpace.measurableSet_generateFrom (mem_range_self {i})
+    have he : allTrue {i} = (fun b : α → Bool ↦ b i) ⁻¹' {true} := by
+      rw [allTrue, Finset.coe_singleton, singleton_pi]
+    exact he ▸ MeasurableSpace.measurableSet_generateFrom (mem_range_self {i})
   refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
   · exact iSup_le fun i ↦ measurable_iff_comap_le.mp (heval i)
   · rintro _ ⟨A, rfl⟩
@@ -106,11 +76,9 @@ theorem measure_eq_of_forall_allTrue_eq {α : Type*} {μ ν : Measure (α → Bo
   classical
   have hp : IsPiSystem (range (allTrue (α := α))) := by
     rintro _ ⟨A, rfl⟩ _ ⟨B, rfl⟩ _
-    exact ⟨A ∪ B, allTrue_union A B⟩
-  refine Measure.ext_of_generateFrom_of_iUnion _ (fun _ : ℕ ↦ univ) (generateFrom_allTrue α) hp
-    (iUnion_const _) (fun _ ↦ ⟨∅, by simp⟩) (fun _ ↦ measure_ne_top _ _) ?_
-  rintro _ ⟨A, rfl⟩
-  exact h A
+    exact ⟨A ∪ B, by rw [allTrue, Finset.coe_union, union_pi]⟩
+  exact ext_of_generate_finite _ (generateFrom_allTrue α) hp (by rintro _ ⟨A, rfl⟩; exact h A)
+    (by simpa [allTrue] using h ∅)
 
 /-- The inclusion–exclusion mass `∑_{U ⊇ B} (-1)^|U \ B| a U` of the event that exactly the
 coordinates in `B` are `true`, for prescribed masses `a A` of the events `allTrue A`. -/
@@ -137,7 +105,7 @@ theorem allTrueLaw_allTrue {α : Type*} [Fintype α] [DecidableEq α] {a : Finse
     (h : ∀ B, 0 ≤ allTrueAtom a B) (A : Finset α) :
     allTrueLaw a (allTrue A) = ENNReal.ofReal (a A) := by
   have hmem (B : Finset α) : (fun i ↦ decide (i ∈ B)) ∈ allTrue A ↔ A ⊆ B := by
-    simp [Finset.subset_iff]
+    simp [Set.mem_pi, Finset.subset_iff]
   simp only [allTrueLaw, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     Measure.dirac_apply' _ (measurableSet_allTrue A), smul_eq_mul]
   classical
