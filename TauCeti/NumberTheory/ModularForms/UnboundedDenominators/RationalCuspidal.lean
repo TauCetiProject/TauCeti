@@ -261,40 +261,38 @@ theorem IsRationalCuspidalVectorForm.exists_hasCuspidalExpansionOver {K : Type*}
     ∃ (h : ℕ) (a : Fin n → PowerSeries K), HasCuspidalExpansionOver iota F h a := hF.2
 
 /-- The `K`-subspace `S_k(rho; K)` of actual vector-valued forms with native rational cuspidal
-expansions.  The scalar action on complex values is the one induced by `iota`. -/
-def rationalCuspidalFormSubmodule {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
+expansions, for the `K`-algebra structure on `ℂ` supplied by the caller.  The embedding used is
+that algebra's own `algebraMap`, so the scalar action and the field of definition agree by
+construction; a caller holding a bare embedding `iota` supplies `iota.toAlgebra`. -/
+def rationalCuspidalFormSubmodule {K : Type*} [Field K] [Algebra K ℂ] {n : ℕ}
+    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
     (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
       ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i) :
-    letI : Algebra K ℂ := iota.toAlgebra
-    Submodule K (ℍ → Fin n → ℂ) := by
-  letI : Algebra K ℂ := iota.toAlgebra
-  exact
-    { carrier := {F | IsRationalCuspidalVectorForm rho iota k F}
-      zero_mem' := ⟨isVectorValuedForm_zero rho k hneg hsemi,
-        ⟨1, 0, hasCuspidalExpansionOver_zero iota⟩⟩
-      add_mem' := by
-        rintro F G ⟨hF, h, a, ha⟩ ⟨hG, g, b, hb⟩
-        exact ⟨hF.add hG, Nat.lcm h g, _, ha.add_lcm hb⟩
-      smul_mem' := by
-        rintro c F ⟨hF, h, a, ha⟩
-        have hsmul : c • F = fun tau j ↦ iota c • F tau j := by
-          funext tau j
-          simp [Pi.smul_apply, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-        rw [hsmul]
-        exact ⟨hF.smul (iota c), h, fun j ↦ PowerSeries.C c * a j, ha.smul c⟩ }
+    Submodule K (ℍ → Fin n → ℂ) where
+  carrier := {F | IsRationalCuspidalVectorForm rho (algebraMap K ℂ) k F}
+  zero_mem' := ⟨isVectorValuedForm_zero rho k hneg hsemi,
+    ⟨1, 0, hasCuspidalExpansionOver_zero (algebraMap K ℂ)⟩⟩
+  add_mem' := by
+    rintro F G ⟨hF, h, a, ha⟩ ⟨hG, g, b, hb⟩
+    exact ⟨hF.add hG, Nat.lcm h g, _, ha.add_lcm hb⟩
+  smul_mem' := by
+    rintro c F ⟨hF, h, a, ha⟩
+    have hsmul : c • F = fun tau j ↦ algebraMap K ℂ c • F tau j := by
+      funext tau j
+      simp [Pi.smul_apply, Algebra.smul_def]
+    rw [hsmul]
+    exact ⟨hF.smul (algebraMap K ℂ c), h, fun j ↦ PowerSeries.C c * a j, ha.smul c⟩
 
 @[simp]
-theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] {n : ℕ}
-    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (iota : K →+* ℂ) (k : ℤ)
+theorem mem_rationalCuspidalFormSubmodule_iff {K : Type*} [Field K] [Algebra K ℂ] {n : ℕ}
+    (rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
     (hsemi : ∃ b : Module.Basis (Fin n) ℂ (Fin n → ℂ),
       ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i)
     (F : ℍ → Fin n → ℂ) :
-    letI : Algebra K ℂ := iota.toAlgebra
-    F ∈ rationalCuspidalFormSubmodule rho iota k hneg hsemi ↔
-      IsRationalCuspidalVectorForm rho iota k F := Iff.rfl
+    F ∈ (rationalCuspidalFormSubmodule rho k hneg hsemi : Submodule K (ℍ → Fin n → ℂ)) ↔
+      IsRationalCuspidalVectorForm rho (algebraMap K ℂ) k F := Iff.rfl
 
 /-! ## Vanishing at every cusp and native cusp forms -/
 
