@@ -215,7 +215,7 @@ private theorem splitByRoot_apply (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a)
 private theorem norm_eq_splitByRoot (hl : l ^ 2 - c * a * l + 1 = 0) (hs : (c * a) ^ 2 ≠ 4)
     (z : QuadraticAlgebra K (-1) (c * a)) :
     norm z = (splitByRoot hl hs z).1 * (splitByRoot hl hs z).2 :=
-  norm_eq_fst_mul_snd_algEquivProdOfRoots ..
+  norm_eq_fst_mul_snd_of_algEquiv_prod ..
 
 /-- **The split conic section as `Kˣ`.** If `l` is a root of `X² - c a X + 1` with `(c a)² ≠ 4`,
 so that the rotation about `i` has the two distinct eigenvalues `l` and `l⁻¹` in `K`, and
