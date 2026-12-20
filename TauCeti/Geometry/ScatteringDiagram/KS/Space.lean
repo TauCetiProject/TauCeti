@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.PositiveDegrees.Basic
+public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 
 /-!
@@ -65,6 +66,11 @@ theorem normal_apply (n : N) (x : V) : s.normal n x = s.evaluation x n :=
 theorem normal_eq_realCharacter (n : N) :
     s.normal n = h.realCharacter (AddMonoidHom.eval n) :=
   h.eq_realCharacter (s.evaluation_lattice · n)
+
+/-- The normal of a degree is rational for the dual lattice. -/
+theorem isRationalFunctional_normal (n : N) : Toric.IsRationalFunctional h (s.normal n) := by
+  rw [s.normal_eq_realCharacter]
+  exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
 
 /-- Evaluating the ambient character at a degree agrees with real extension of integral
 evaluation at that degree. -/
@@ -141,3 +147,33 @@ theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
 end KSSpace
 
 end TauCeti
+
+namespace TauCeti.KSSpace
+
+variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
+
+/-- The continuous linear form evaluating a real character at a lattice vector. -/
+def normalCLM (s : KSSpace h) (n : N) : V →L[ℝ] ℝ :=
+  let := h.finiteDimensional; (s.normal n).toContinuousLinearMap
+
+@[simp] theorem normalCLM_apply (s : KSSpace h) (n : N) (v : V) :
+    normalCLM s n v = s.evaluation v n := by
+  let := h.finiteDimensional
+  simp only [normalCLM, LinearMap.coe_toContinuousLinearMap', s.normal_apply]
+
+@[simp] theorem toLinearMap_normalCLM (s : KSSpace h) (n : N) :
+    (normalCLM s n).toLinearMap = s.normal n := by
+  ext v
+  exact (normalCLM_apply s n v).trans (s.normal_apply n v).symm
+
+theorem isRationalFunctional_normalCLM (s : KSSpace h) (n : N) :
+    Toric.IsRationalFunctional h (normalCLM s n).toLinearMap := by
+  rw [toLinearMap_normalCLM]
+  exact s.isRationalFunctional_normal n
+
+theorem normalCLM_ne_zero {s : KSSpace h} {n : N} (hn : s.normal n ≠ 0) :
+    normalCLM s n ≠ 0 := fun h0 =>
+  hn (LinearMap.ext fun v => by rw [s.normal_apply, ← normalCLM_apply, h0]; simp)
+
+end TauCeti.KSSpace
