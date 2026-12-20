@@ -74,7 +74,6 @@ theorem ofSurjective_coact :
   rfl
 
 /-- The surjection is a morphism of comodules onto `TauCeti.Comodule.ofSurjective`. -/
-@[expose]
 def ofSurjectiveHom :
     letI := ofSurjective f hf δ h
     Hom R C M N :=
@@ -87,7 +86,7 @@ def ofSurjectiveHom :
 theorem ofSurjectiveHom_toLinearMap :
     letI := ofSurjective f hf δ h
     (ofSurjectiveHom f hf δ h).toLinearMap = f :=
-  rfl
+  (rfl)
 
 end
 

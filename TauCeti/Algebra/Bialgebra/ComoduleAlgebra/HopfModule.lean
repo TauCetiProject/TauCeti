@@ -47,6 +47,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 ## Main definitions
 
 * `TauCeti.IsRelativeHopfModule`: an `A`-module with a compatible right `H`-comodule structure.
+* `TauCeti.IsRelativeHopfModule.tensorSMul`: the action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'`, with
+  `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`.
 * `TauCeti.IsRelativeHopfModule.galoisMap`: the Galois map `A ⊗[B] N → N ⊗[R] H`.
 * `TauCeti.IsRelativeHopfModule.coinvariants`: the `B`-submodule `N^{co H}`.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv`: the descent isomorphism
@@ -119,24 +121,28 @@ variable {R H A B N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 variable (R H A N) in
 /-- The action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'` of `A ⊗[R] H` on `N ⊗[R] H`. -/
-private noncomputable abbrev tensorSMul : A ⊗[R] H →ₗ[R] N ⊗[R] H →ₗ[R] N ⊗[R] H :=
+noncomputable abbrev tensorSMul : A ⊗[R] H →ₗ[R] N ⊗[R] H →ₗ[R] N ⊗[R] H :=
   TensorProduct.map₂ (Algebra.lsmul R R N).toLinearMap (LinearMap.mul R H)
+
+/-- The action of `A ⊗[R] H` on `N ⊗[R] H`, written with the action of `A` on `N` and the map
+`TauCeti.Comodule.tensorCombine`. -/
+theorem rTensor_lsmul_tensorCombine_tmul (x : A ⊗[R] H) (y : N ⊗[R] H) :
+    (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap).rTensor H
+        (Comodule.tensorCombine (x ⊗ₜ[R] y)) = tensorSMul R H A N x y := by
+  have h : (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap).rTensor H ∘ₗ
+      Comodule.tensorCombine = TensorProduct.lift (tensorSMul R H A N) :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp
+  exact LinearMap.congr_fun h (x ⊗ₜ y)
 
 variable [ComoduleAlgebra R H A] [Comodule R H N] [IsRelativeHopfModule R H A N]
 
 /-- The defining identity of a relative Hopf module, through the action of `A ⊗[R] H` on
 `N ⊗[R] H`. -/
-private theorem coact_smul_eq_tensorSMul (a : A) (n : N) :
+theorem coact_smul_eq_tensorSMul (a : A) (n : N) :
     Comodule.coact (R := R) (C := H) (a • n) =
       tensorSMul R H A N (Comodule.coact (R := R) (C := H) a)
         (Comodule.coact (R := R) (C := H) n) := by
-  rw [coact_smul, Comodule.tensorCoact_tmul]
-  induction Comodule.coact (R := R) (C := H) a with
-  | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, LinearMap.add_apply, hx, hy]
-  | tmul a h =>
-    induction Comodule.coact (R := R) (C := H) n with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul n h' => simp
+  rw [coact_smul, Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
 
 /-- The coaction of a relative Hopf module is linear over the coinvariants of `A`. -/
 theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A)
