@@ -12,7 +12,8 @@ public import TauCeti.GroupTheory.GroupExtension.Quotient.Action
 /-!
 # The obstruction to lifting a homomorphism along a square-zero ideal
 
-Let `G = Spec H` be an affine group over a commutative ring `k`, let `R` be a commutative
+Let `H` be a Hopf algebra over a commutative semiring `k` and let `G(R)` be the group of
+`R`-points of `H`. If `H` is commutative, `G` is the affine group `Spec H`. Let `R` be a commutative
 `k`-algebra and let `I` be an ideal of `R` with `I * I = ⊥`. The kernel `K` of `G(R) → G(R ⧸ I)` is
 abelian: it is the group of `k`-linear maps from the cotangent space of `G` at the identity to `I`.
 So `G(R) ⧸ K` acts on `K` by conjugation. If `G` is formally smooth, then `G(R) ⧸ K = G(R ⧸ I)`.
@@ -24,14 +25,14 @@ is not central in general, so the action of `Γ` on `K` is not trivial.
 
 ## Main definitions
 
-* `TauCeti.HopfAlgebra.squareZeroObstruction`: the class in `H²(Γ, K)` of `φ : Γ →* G(R ⧸ I)`.
+* `Ideal.squareZeroObstruction`: the class in `H²(Γ, K)` of `φ : Γ →* G(R ⧸ I)`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.conjugationActionOf_toQuotientCongruenceSubgroup_smul`: `γ` acts on `K` by
-  conjugation with each point of `G(R)` over `φ γ`.
-* `TauCeti.HopfAlgebra.squareZeroObstruction_eq_zero_iff`: the class vanishes exactly when `φ`
-  lifts to `G(R)`.
+* `Ideal.conjugationActionOf_toQuotientCongruenceSubgroup_smul`: `γ` acts on `K` by conjugation with
+  each point of `G(R)` over `φ γ`.
+* `Ideal.squareZeroObstruction_eq_zero_iff`: the class vanishes exactly when `φ` lifts to
+  `G(R)`.
 
 ## References
 
@@ -44,60 +45,54 @@ public section
 open groupCohomology WithConv
 open scoped IsMulCommutative
 
-namespace TauCeti.HopfAlgebra
+namespace Ideal
 
-variable {k : Type*} {H R Γ : Type} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
-  [CommRing R] [Algebra k R] [Group Γ] (I : Ideal R) [IsMulCommutative (congruenceSubgroup k H I)]
-  (hlift : Function.Surjective ((Ideal.Quotient.mkₐ k I).comp : (H →ₐ[k] R) → H →ₐ[k] R ⧸ I))
-  (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
+open TauCeti TauCeti.HopfAlgebra
 
-/-- A homomorphism `φ : Γ →* G(R ⧸ I)`, read in `G(R) ⧸ K` for the kernel `K` of reduction. -/
-noncomputable def toQuotientCongruenceSubgroup :
-    Γ →* WithConv (H →ₐ[k] R) ⧸ congruenceSubgroup k H I :=
-  (quotientCongruenceSubgroupEquiv k H I hlift).symm.toMonoidHom.comp φ
-
-omit [IsMulCommutative (congruenceSubgroup k H I)] in
-@[simp]
-theorem quotientCongruenceSubgroupEquiv_toQuotientCongruenceSubgroup (γ : Γ) :
-    quotientCongruenceSubgroupEquiv k H I hlift (toQuotientCongruenceSubgroup I hlift φ γ) = φ γ :=
-  (quotientCongruenceSubgroupEquiv k H I hlift).apply_symm_apply _
-
-omit [IsMulCommutative (congruenceSubgroup k H I)] in
-/-- The class of a point `x` of `G(R)` is the value at `γ` exactly when `x` lies over `φ γ`. -/
-theorem toQuotientCongruenceSubgroup_eq_mk_iff {γ : Γ} {x : WithConv (H →ₐ[k] R)} :
-    toQuotientCongruenceSubgroup I hlift φ γ = x ↔
-      AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = φ γ := by
-  rw [← (quotientCongruenceSubgroupEquiv k H I hlift).injective.eq_iff,
-    quotientCongruenceSubgroupEquiv_toQuotientCongruenceSubgroup,
-    quotientCongruenceSubgroupEquiv_mk, eq_comm]
-
-/-- If the point `x` of `G(R)` lies over `φ γ`, then `γ` acts on the kernel `K` of reduction by
-conjugation with `x`. -/
-theorem conjugationActionOf_toQuotientCongruenceSubgroup_smul {γ : Γ} {x : WithConv (H →ₐ[k] R)}
-    (h : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = φ γ) (n : congruenceSubgroup k H I) :
-    letI := (congruenceSubgroup k H I).conjugationActionOf (toQuotientCongruenceSubgroup I hlift φ)
+/-- Let `φ : Γ →* G(R ⧸ I)` be a homomorphism whose values lift to `G(R)`. If the point `x` of
+`G(R)` lies over `φ γ`, then `γ` acts on the kernel `K` of reduction by conjugation with `x`. -/
+theorem conjugationActionOf_toQuotientCongruenceSubgroup_smul {k H R Γ : Type*} [CommSemiring k]
+    [Semiring H] [_root_.HopfAlgebra k H] [CommRing R] [Algebra k R] [Monoid Γ] (I : Ideal R)
+    [IsMulCommutative (congruenceSubgroup k H I)] (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
+    (hφ : ∀ γ, φ γ ∈ (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range)
+    {γ : Γ} {x : WithConv (H →ₐ[k] R)} (h : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = φ γ)
+    (n : congruenceSubgroup k H I) :
+    letI := (congruenceSubgroup k H I).conjugationActionOf (I.toQuotientCongruenceSubgroup φ hφ)
     γ • n = MulAut.conjNormal x n :=
-  Subgroup.conjugationActionOf_smul _ _ ((toQuotientCongruenceSubgroup_eq_mk_iff I hlift φ).2 h) n
+  Subgroup.conjugationActionOf_smul _ _ ((I.toQuotientCongruenceSubgroup_eq_mk_iff φ hφ).2 h) n
 
-/-- **The obstruction to lifting `φ : Γ →* G(R ⧸ I)` to `G(R)`**: a class in `H²(Γ, K)`, where the
-kernel `K` of `G(R) → G(R ⧸ I)` is abelian and `Γ` acts on it through `φ` and conjugation. The
-kernel is abelian when `I * I = ⊥`, by
-`TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`. The points of `G(R ⧸ I)` lift to `G(R)`
-when `G` is formally smooth and `I` is nilpotent. -/
+variable {k : Type*} {H R Γ : Type} [CommSemiring k] [Semiring H] [_root_.HopfAlgebra k H]
+  [CommRing R] [Algebra k R] [Group Γ] (I : Ideal R) [IsMulCommutative (congruenceSubgroup k H I)]
+  (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
+  (hφ : ∀ γ, φ γ ∈ (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range)
+
+/-- **The obstruction to lifting `φ : Γ →* G(R ⧸ I)` to `G(R)`**, if each value `φ γ` lifts: a class
+in `H²(Γ, K)`, where the kernel `K` of `G(R) → G(R ⧸ I)` is abelian and `Γ` acts on it through `φ`
+and conjugation. The kernel is abelian when `I * I = ⊥`, by
+`TauCeti.HopfAlgebra.isMulCommutative_congruenceSubgroup`. All points of `G(R ⧸ I)` lift to `G(R)`
+when `G` is formally smooth and `I` is nilpotent, and then
+`TauCeti.HopfAlgebra.range_mapValue_mkₐ_eq_top` gives `hφ`. -/
 noncomputable def squareZeroObstruction :
-    letI := (congruenceSubgroup k H I).conjugationActionOf (toQuotientCongruenceSubgroup I hlift φ)
+    letI := (congruenceSubgroup k H I).conjugationActionOf (I.toQuotientCongruenceSubgroup φ hφ)
     H2 (Rep.ofMulDistribMulAction Γ (congruenceSubgroup k H I)) :=
-  letI := (congruenceSubgroup k H I).quotientConjugationAction
-  letI := (congruenceSubgroup k H I).conjugationActionOf (toQuotientCongruenceSubgroup I hlift φ)
-  (congruenceSubgroup k H I).quotientExtension.liftObstruction
-    (toQuotientCongruenceSubgroup I hlift φ)
-    ((congruenceSubgroup k H I).quotientExtension_inducesAction.pullback _)
+  letI := (congruenceSubgroup k H I).conjugationActionOf (I.toQuotientCongruenceSubgroup φ hφ)
+  (congruenceSubgroup k H I).quotientExtension.liftObstruction (I.toQuotientCongruenceSubgroup φ hφ)
+    ((congruenceSubgroup k H I).inducesAction_pullback_quotientExtension _)
+
+/-- The obstruction is the lifting obstruction of the extension of `G(R) ⧸ K` by `K`. -/
+theorem squareZeroObstruction_def :
+    letI := (congruenceSubgroup k H I).conjugationActionOf (I.toQuotientCongruenceSubgroup φ hφ)
+    I.squareZeroObstruction φ hφ =
+      (congruenceSubgroup k H I).quotientExtension.liftObstruction
+        (I.toQuotientCongruenceSubgroup φ hφ)
+        ((congruenceSubgroup k H I).inducesAction_pullback_quotientExtension _) :=
+  (rfl)
 
 /-- **The obstruction vanishes exactly when `φ` lifts to `G(R)`.** -/
 theorem squareZeroObstruction_eq_zero_iff :
-    squareZeroObstruction I hlift φ = 0 ↔
+    I.squareZeroObstruction φ hφ = 0 ↔
       ∃ ψ : Γ →* WithConv (H →ₐ[k] R), (AlgHom.mapValue (Ideal.Quotient.mkₐ k I)).comp ψ = φ := by
-  let := (congruenceSubgroup k H I).conjugationActionOf (toQuotientCongruenceSubgroup I hlift φ)
+  let := (congruenceSubgroup k H I).conjugationActionOf (I.toQuotientCongruenceSubgroup φ hφ)
   rw [squareZeroObstruction, GroupExtension.liftObstruction_eq_zero_iff,
     Subgroup.quotientExtension_rightHom]
   refine exists_congr fun ψ ↦ ?_
@@ -106,4 +101,4 @@ theorem squareZeroObstruction_eq_zero_iff :
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, QuotientGroup.mk'_apply, eq_comm,
     toQuotientCongruenceSubgroup_eq_mk_iff]
 
-end TauCeti.HopfAlgebra
+end Ideal

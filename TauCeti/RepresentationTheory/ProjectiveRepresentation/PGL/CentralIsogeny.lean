@@ -94,7 +94,7 @@ theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
     detLiftObstruction ι D (q.comp f) =
       groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
         (detLiftObstruction ι D q) :=
-  (detSubgroupExtension ι D).liftObstruction_comp q f _ _ fun _ _ ↦ rfl
+  (detSubgroupExtension ι D).liftObstruction_comp q f _ _
 
 /-- **In rank one the obstruction vanishes.** -/
 theorem detLiftObstruction_eq_zero_of_card_eq_one (h : Fintype.card ι = 1) :

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Successive quotients of congruence subgroups
@@ -268,33 +269,7 @@ theorem congruenceCotangentHom_bijective (hI : I * I ≤ ⊥) :
     Function.Bijective (congruenceCotangentHom k H hI) := by
   refine ⟨(MonoidHom.ker_eq_bot_iff _).1 ?_, congruenceCotangentHom_surjective hI bot_le ?_⟩
   · rw [ker_congruenceCotangentHom, congruenceSubgroup_bot, Subgroup.bot_subgroupOf]
-  · intro x
-    refine ⟨(AlgEquiv.quotientBot k R).toAlgHom.comp x, AlgHom.ext fun h ↦ ?_⟩
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x h)
-    simp [← hr]
-
-/-- For `I * I = ⊥`, the kernel of `G(R) → G(R ⧸ I)` is abelian. -/
-theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
-    IsMulCommutative (congruenceSubgroup k H I) :=
-  ⟨⟨fun x y ↦ (congruenceCotangentHom_bijective hI).1 (by rw [map_mul, map_mul, mul_comm])⟩⟩
-
-variable (k I) in
-/-- An ideal `I` of `R`, as a module over `k`, is its image in `R ⧸ ⊥`. -/
-private noncomputable def equivMapMkBot :
-    I ≃ₗ[k] I.map (Ideal.Quotient.mk (⊥ : Ideal R)) :=
-  .ofBijective
-    { toFun r := ⟨Ideal.Quotient.mk ⊥ r, Ideal.mem_map_of_mem _ r.property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-    ⟨fun r s h ↦ Subtype.ext ((RingHom.injective_iff_ker_eq_bot _).2 Ideal.mk_ker
-        (congrArg Subtype.val h)), fun y ↦ by
-      obtain ⟨r, hr, h⟩ := (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).1
-        y.property
-      exact ⟨⟨r, hr⟩, Subtype.ext h⟩⟩
-
-private theorem mk_equivMapMkBot_symm (y : I.map (Ideal.Quotient.mk (⊥ : Ideal R))) :
-    Ideal.Quotient.mk (⊥ : Ideal R) ((equivMapMkBot k I).symm y) = y :=
-  congrArg Subtype.val ((equivMapMkBot k I).apply_symm_apply y)
+  · exact (AlgEquiv.arrowCongr (.refl : H ≃ₐ[k] H) (AlgEquiv.quotientBot k R).symm).surjective
 
 variable (k H) in
 /-- **The kernel of reduction modulo an ideal of square zero.** For `I * I = ⊥`, the points of
@@ -303,7 +278,7 @@ identity to `I`. -/
 noncomputable def congruenceSubgroupEquivCotangentHom (hI : I * I ≤ ⊥) :
     congruenceSubgroup k H I ≃* Multiplicative (CotangentSpace k H →ₗ[k] I) :=
   (MulEquiv.ofBijective _ (congruenceCotangentHom_bijective hI)).trans
-    ((equivMapMkBot k I).symm.congrRight.toAddEquiv.toMultiplicative)
+    ((I.mapMkBotEquiv k).symm.congrRight.toAddEquiv.toMultiplicative)
 
 /-- The linear map of a point `x` sends the cotangent class of `h` to `x(h) - ε(h)`. -/
 @[simp]
@@ -311,9 +286,15 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
     (x : congruenceSubgroup k H I) (h : H) :
     ((congruenceSubgroupEquivCotangentHom k H hI x).toAdd (cotangentMap k H h) : R) =
       x.val.ofConv h - algebraMap k R (counit h) := by
-  refine (RingHom.injective_iff_ker_eq_bot _).2 (Ideal.mk_ker (I := (⊥ : Ideal R))) ?_
-  rw [← coe_congruenceCotangentHom_apply_cotangentMap hI x h]
-  exact mk_equivMapMkBot_symm _
+  refine (Ideal.coe_mapMkBotEquiv_symm_apply k I _).trans ?_
+  -- The argument is the value of `congruenceCotangentHom`, by the definition of the isomorphism.
+  exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
+    (AlgEquiv.quotientBot_mk _)
+
+/-- For `I * I = ⊥`, the kernel of `G(R) → G(R ⧸ I)` is abelian. -/
+theorem isMulCommutative_congruenceSubgroup (hI : I * I ≤ ⊥) :
+    IsMulCommutative (congruenceSubgroup k H I) :=
+  (congruenceSubgroupEquivCotangentHom k H hI).isMulCommutative.2 inferInstance
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points

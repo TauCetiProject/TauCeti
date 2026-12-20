@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
 
 /-!
@@ -15,7 +16,7 @@ If `N` is abelian and normal in `G`, conjugation on `N` factors through `G ⧸ N
 instance. The quotient extension induces precisely this action, so its normalized sections
 have factor sets with coefficients in this conjugation module.
 
-`Subgroup.conjugationActionOf` is the action of a group `Γ` through a homomorphism `Γ →* G ⧸ N`.
+`Subgroup.conjugationActionOf` is the action of a monoid `Γ` through a homomorphism `Γ →* G ⧸ N`.
 
 The construction descends Mathlib's `MulAut.conjNormal` along the quotient homomorphism.
 -/
@@ -61,15 +62,22 @@ theorem quotientExtension_inducesAction :
 /-- The action of `Γ` on an abelian normal subgroup `N` of `G` through `q : Γ →* G ⧸ N` and
 conjugation. Use `letI := N.conjugationActionOf q` to install it locally. -/
 @[instance_reducible]
-def conjugationActionOf {Γ : Type*} [Group Γ] (q : Γ →* G ⧸ N) : MulDistribMulAction Γ N :=
+def conjugationActionOf {Γ : Type*} [Monoid Γ] (q : Γ →* G ⧸ N) : MulDistribMulAction Γ N :=
   MulDistribMulAction.compHom N q
 
 /-- If `g` represents `q γ`, then `γ` acts on `N` by conjugation with `g`. -/
-theorem conjugationActionOf_smul {Γ : Type*} [Group Γ] (q : Γ →* G ⧸ N) {γ : Γ} {g : G}
+theorem conjugationActionOf_smul {Γ : Type*} [Monoid Γ] (q : Γ →* G ⧸ N) {γ : Γ} {g : G}
     (h : q γ = g) (n : N) :
     (letI := N.conjugationActionOf q; γ • n) = MulAut.conjNormal g n := by
   rw [← quotientConjugationAction_mk_smul, ← h]
   -- The action of `γ` is the action of `q γ`, by the definition of `MulDistribMulAction.compHom`.
   rfl
+
+/-- The pullback of the quotient extension along `q : Γ →* G ⧸ N` induces the action of `Γ` on `N`
+through `q` and conjugation. -/
+theorem inducesAction_pullback_quotientExtension {Γ : Type*} [Group Γ] (q : Γ →* G ⧸ N) :
+    letI := N.conjugationActionOf q
+    (N.quotientExtension.pullback q).InducesAction :=
+  N.quotientExtension_inducesAction.pullback q
 
 end Subgroup

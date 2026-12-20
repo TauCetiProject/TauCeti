@@ -30,6 +30,9 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.quotientCongruenceSubgroupHom`: the injective homomorphism
   `G(R) / G(R)_I → G(R ⧸ I)`, an isomorphism `quotientCongruenceSubgroupEquiv` when points lift
   along `R → R ⧸ I`.
+* `Ideal.toQuotientCongruenceSubgroup`: a homomorphism `Γ →* G(R ⧸ I)` whose values lift to `G(R)`,
+  read in `G(R) / G(R)_I`. All values lift if `TauCeti.HopfAlgebra.range_mapValue_mkₐ_eq_top`
+  applies.
 * `TauCeti.HopfAlgebra.mem_congruenceSubgroup_iff`: `x` lies in `G(R)_I` exactly when `x` and the
   identity point agree modulo `I`, that is, when `x - 1` has values in `I` in the convolution
   algebra (`mem_congruenceSubgroup_iff_toLinearMap_sub_one`);
@@ -157,6 +160,46 @@ theorem quotientCongruenceSubgroupEquiv_mk (I : Ideal R)
     (x : WithConv (H →ₐ[k] R)) :
     quotientCongruenceSubgroupEquiv k H I hlift x = AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x :=
   quotientCongruenceSubgroupHom_mk I x
+
+/-- Reduction of points modulo `I` is surjective if each `k`-algebra homomorphism `H → R ⧸ I` lifts
+to `R`. -/
+theorem range_mapValue_mkₐ_eq_top {I : Ideal R}
+    (hlift : Function.Surjective
+      ((Ideal.Quotient.mkₐ k I).comp : (H →ₐ[k] R) → H →ₐ[k] R ⧸ I)) :
+    (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range = ⊤ := by
+  refine (Subgroup.eq_top_iff' _).2 fun y ↦ ?_
+  obtain ⟨x, hx⟩ := hlift y.ofConv
+  exact ⟨toConv x, by rw [AlgHom.mapValue_apply, ofConv_toConv, hx, toConv_ofConv]⟩
+
+section Lift
+
+variable {Γ : Type*} [Monoid Γ] (I : Ideal R) (φ : Γ →* WithConv (H →ₐ[k] R ⧸ I))
+  (hφ : ∀ γ, φ γ ∈ (AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I)).range)
+
+/-- A homomorphism `φ : Γ →* G(R ⧸ I)` whose values lift to `G(R)`, read in `G(R) / G(R)_I`. -/
+noncomputable def _root_.Ideal.toQuotientCongruenceSubgroup :
+    Γ →* WithConv (H →ₐ[k] R) ⧸ congruenceSubgroup k H I :=
+  (QuotientGroup.quotientKerEquivRange (AlgHom.mapValue (H := H)
+    (Ideal.Quotient.mkₐ k I))).symm.toMonoidHom.comp (φ.codRestrict _ hφ)
+
+/-- The reduction of the value of `Ideal.toQuotientCongruenceSubgroup` at `γ` is `φ γ`. -/
+@[simp]
+theorem _root_.Ideal.quotientCongruenceSubgroupHom_toQuotientCongruenceSubgroup (γ : Γ) :
+    quotientCongruenceSubgroupHom k H I (I.toQuotientCongruenceSubgroup φ hφ γ) = φ γ := by
+  obtain ⟨x, hx⟩ := hφ γ
+  have h : I.toQuotientCongruenceSubgroup φ hφ γ = x :=
+    (QuotientGroup.quotientKerEquivRange _).symm_apply_eq.2 (Subtype.ext hx.symm)
+  rw [h, quotientCongruenceSubgroupHom_mk, hx]
+
+/-- The class of a point `x` of `G(R)` is the value at `γ` exactly when `x` lies over `φ γ`. -/
+theorem _root_.Ideal.toQuotientCongruenceSubgroup_eq_mk_iff {γ : Γ} {x : WithConv (H →ₐ[k] R)} :
+    I.toQuotientCongruenceSubgroup φ hφ γ = x ↔
+      AlgHom.mapValue (Ideal.Quotient.mkₐ k I) x = φ γ := by
+  rw [← (quotientCongruenceSubgroupHom_injective I).eq_iff,
+    Ideal.quotientCongruenceSubgroupHom_toQuotientCongruenceSubgroup,
+    quotientCongruenceSubgroupHom_mk, eq_comm]
+
+end Lift
 
 variable (k H R)
 

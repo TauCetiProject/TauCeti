@@ -105,6 +105,42 @@ theorem liftObstruction_eq_zero_iff :
 
 end Obstruction
 
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+/-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the original
+section, read along `f`. -/
+@[simp]
+theorem factorSetFun_pullbackSectionComap (σ : (S.pullback q).Section) (p : G' × G') :
+    factorSetFun (S.pullbackSectionComap q f σ) p = factorSetFun σ (f p.1, f p.2) := by
+  obtain ⟨a, b⟩ := p
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    (inl_factorSetFun (S.pullbackSectionComap q f σ) a b)
+  have h₂ := congrArg (S.pullbackSnd q) (inl_factorSetFun σ (f a) (f b))
+  rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [map_mul, map_inv, pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+variable [MulDistribMulAction G M] [MulDistribMulAction G' M]
+
+/-- If the pullbacks of an extension along `q` and along `q.comp f` induce the actions of `G` and of
+`G'` on the kernel, then `G'` acts through `f`. -/
+theorem smul_eq_smul_of_inducesAction_pullback (hact : (S.pullback q).InducesAction)
+    (hact' : (S.pullback (q.comp f)).InducesAction) (g : G') (m : M) : g • m = f g • m := by
+  let σ := (S.pullback q).surjInvRightHom
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    ((S.pullbackSectionComap q f σ).inl_smul hact' g m)
+  have h₂ := congrArg (S.pullbackSnd q) (σ.inl_smul hact (f g) m)
+  simp only [map_mul, map_inv, ← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
+
 section Naturality
 
 variable {M G G' : Type} {E Q : Type*} [CommGroup M] [Group E] [Group Q] [Group G] [Group G']
@@ -112,28 +148,14 @@ variable {M G G' : Type} {E Q : Type*} [CommGroup M] [Group E] [Group Q] [Group 
   (f : G' →* G) (hact : (S.pullback q).InducesAction)
   (hact' : (S.pullback (q.comp f)).InducesAction)
 
-/-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the
-original section, read along `f`. -/
-theorem factorSet_pullbackSectionComap (σ : (S.pullback q).Section) (hσ : σ 1 = 1)
-    (p : G' × G') :
-    factorSet (S.pullbackSectionComap q f σ) (S.pullbackSectionComap_apply_one q f hσ) hact' p =
-      factorSet σ hσ hact (f p.1, f p.2) := by
-  obtain ⟨a, b⟩ := p
-  have h₁ := congrArg (S.pullbackSnd (q.comp f)) (inl_factorSet (S.pullbackSectionComap q f σ)
-    (S.pullbackSectionComap_apply_one q f hσ) hact' a b)
-  have h₂ := congrArg (S.pullbackSnd q) (inl_factorSet σ hσ hact (f a) (f b))
-  rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
-  apply S.inl_injective
-  rw [h₁, h₂]
-  simp only [map_mul, map_inv, pullbackSnd_apply, coe_pullbackSectionComap_apply]
-
 /-- **Naturality of the lifting obstruction under pullback**: the obstruction to lifting
 `q.comp f` through `S` is the image of the obstruction to lifting `q` under the map
 `H²(G, M) → H²(G', M)` induced by `f` and the identity of `M`
 (`TauCeti.Rep.resOfMulDistribMulActionHom`). -/
-theorem liftObstruction_comp (hf : ∀ (g : G') (m : M), g • m = f g • m) :
+theorem liftObstruction_comp :
     S.liftObstruction (q.comp f) hact' =
-      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f hf) 2
+      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f
+        (S.smul_eq_smul_of_inducesAction_pullback q f hact hact')) 2
         (S.liftObstruction q hact) := by
   set σ := normalizeSection (S.pullback q).surjInvRightHom
   have hσ : σ 1 = 1 := normalizeSection_one _
@@ -143,8 +165,7 @@ theorem liftObstruction_comp (hf : ∀ (g : G') (m : M), g • m = f g • m) :
     ← FactorSet.cohomologyClass_comap]
   congr 1
   ext p
-  rw [FactorSet.comap_apply]
-  exact S.factorSet_pullbackSectionComap q f hact hact' σ hσ p
+  rw [FactorSet.comap_apply, coe_factorSet, coe_factorSet, factorSetFun_pullbackSectionComap]
 
 end Naturality
 

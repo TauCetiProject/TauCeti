@@ -88,6 +88,8 @@ endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
 kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
+
+An ideal is isomorphic to its image in the quotient by the zero ideal (`Ideal.mapMkBotEquiv`).
 -/
 
 public section
@@ -487,3 +489,28 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
   rfl
 
 end Ideal.Quotient
+
+/-- An ideal `I` of a `k`-algebra `R` is isomorphic, as a module over `k`, to its image in the
+quotient of `R` by the zero ideal. -/
+noncomputable def Ideal.mapMkBotEquiv (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+    [Algebra k R] (I : Ideal R) : I ≃ₗ[k] I.map (Ideal.Quotient.mk (⊥ : Ideal R)) :=
+  (AlgEquiv.quotientBot k R).symm.toLinearEquiv.ofSubmodules (I.restrictScalars k)
+    ((I.map (Ideal.Quotient.mk (⊥ : Ideal R))).restrictScalars k) <| by
+      ext y
+      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
+      simp [Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective, Ideal.Quotient.eq,
+        sub_eq_zero]
+
+/-- The isomorphism `Ideal.mapMkBotEquiv` sends an element of the ideal to its residue class. -/
+@[simp]
+theorem Ideal.coe_mapMkBotEquiv_apply (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+    [Algebra k R] (I : Ideal R) (r : I) :
+    (I.mapMkBotEquiv k r : R ⧸ (⊥ : Ideal R)) = Ideal.Quotient.mk ⊥ (r : R) :=
+  (rfl)
+
+/-- The inverse of `Ideal.mapMkBotEquiv` is the isomorphism `AlgEquiv.quotientBot`. -/
+@[simp]
+theorem Ideal.coe_mapMkBotEquiv_symm_apply (k : Type*) {R : Type*} [CommSemiring k] [CommRing R]
+    [Algebra k R] (I : Ideal R) (y : I.map (Ideal.Quotient.mk (⊥ : Ideal R))) :
+    ((I.mapMkBotEquiv k).symm y : R) = AlgEquiv.quotientBot k R y :=
+  (rfl)
