@@ -483,7 +483,7 @@ theorem exists_lieWeight_eq {α : Module.Dual ℝ (LeftInvariantDerivation I G)}
   -- `X ↦ Circle.exp (α X)` kills the kernel of the exponential, so it factors through
   -- `𝔤 ⧸ ker(exp) ≃ G`.
   let φ : LeftInvariantDerivation I G →+ Additive Circle :=
-    Circle.expHom.comp α.toAddMonoidHom
+    Real.probChar.toAddMonoidHom.comp α.toAddMonoidHom
   have hN : (lieExpAddMonoidHom (I := I) (G := G)).ker ≤ φ.ker := by
     intro X hX
     obtain ⟨n, hn⟩ := hα _ (inv_two_pi_smul_mem_periodLattice_iff.2 hX)
@@ -496,7 +496,7 @@ theorem exists_lieWeight_eq {α : Module.Dual ℝ (LeftInvariantDerivation I G)}
   have hφ : Continuous φ :=
     continuous_ofMul.comp (Circle.exp.continuous.comp α.continuous_of_finiteDimensional)
   refine ⟨lieExpLift φ hφ hN, (eq_lieWeight fun X ↦ ?_).symm⟩
-  simp [φ]
+  simp [φ, Real.probChar_apply']
 
 /-- **The character lattice is dual to the period lattice.** On a connected commutative Lie group,
 the weights of continuous characters are exactly the real-linear functionals taking integer values

@@ -141,6 +141,43 @@ theorem contentPolynomialModule_mapRingHom_smul (p : FullScalars) (x : ContentTe
   simp only [Polynomial.coe_mapRingHom, AlgHom.toRingHom_eq_coe,
     contentPolynomialModule_map_smul, polynomialModule_smul]
 
+/-- A map between fixed-content polynomial summands descends to the content-corner
+coefficients without changing its underlying function. The two summands may have different
+block positions, extra-dot positions, and complementary contents. -/
+def contentPolynomialLinearMap
+    {a' m' : ℕ} {h' : a' + n ≤ m'} {b' : ℕ} {hb' : b' + 1 ≤ m'}
+    {hab' : a' + n ≤ b' ∨ b' + 1 ≤ a'} {ν' : I →₀ ℕ}
+    (f : ContentTerm →ₗ[FullScalars]
+      polynomialContentSummand P Λ a' n m' h' β hb' hab' ν') :
+    letI := contentPolynomialModule P Λ a n m h β hb hab ν
+    letI := contentPolynomialModule P Λ a' n m' h' β hb' hab' ν'
+    ContentTerm →ₗ[Polynomial
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Cornerᵐᵒᵖ]
+      polynomialContentSummand P Λ a' n m' h' β hb' hab' ν' := by
+  letI := contentPolynomialModule P Λ a n m h β hb hab ν
+  letI := contentPolynomialModule P Λ a' n m' h' β hb' hab' ν'
+  refine { toFun := f, map_add' := map_add f, map_smul' := ?_ }
+  intro p x
+  obtain ⟨p, rfl⟩ := map_compressAlgHom_op_surjective P Λ n β p
+  have hx : Polynomial.mapRingHom
+      (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) p • x = p • x := by
+    apply Subtype.ext
+    rw [contentPolynomialModule_mapRingHom_smul, Submodule.coe_smul]
+  rw [RingHom.id_apply, hx, f.map_smul]
+  apply Subtype.ext
+  rw [contentPolynomialModule_mapRingHom_smul, Submodule.coe_smul]
+
+/-- Descending a polynomial linear map to content-corner coefficients preserves evaluation. -/
+@[simp]
+theorem contentPolynomialLinearMap_apply
+    {a' m' : ℕ} {h' : a' + n ≤ m'} {b' : ℕ} {hb' : b' + 1 ≤ m'}
+    {hab' : a' + n ≤ b' ∨ b' + 1 ≤ a'} {ν' : I →₀ ℕ}
+    (f : ContentTerm →ₗ[FullScalars]
+      polynomialContentSummand P Λ a' n m' h' β hb' hab' ν') (x : ContentTerm) :
+    contentPolynomialLinearMap P Λ a n m h β hb hab ν f x = f x := by
+  rfl
+
 end Block
 
 /-- The fixed-content presenting terms are finite over polynomials with coefficients in the
@@ -181,26 +218,9 @@ def contentResolutionDifferentialCorner :
       (b := 0) (by omega) (.inr (by omega)) ν →ₗ[Polynomial
         (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Cornerᵐᵒᵖ]
     polynomialContentSummand P Λ 0 n (n + 1) (by omega) β
-      (b := n) (by omega) (.inl (by omega)) ν := by
-  letI := contentPolynomialModule P Λ 1 n (n + 1) (by omega) β
-    (b := 0) (by omega) (.inr (by omega)) ν
-  letI := contentPolynomialModule P Λ 0 n (n + 1) (by omega) β
-    (b := n) (by omega) (.inl (by omega)) ν
-  refine
-    { toFun := contentResolutionDifferential P Λ n β ν
-      map_add' := map_add _
-      map_smul' := ?_ }
-  intro p x
-  obtain ⟨p, rfl⟩ := map_compressAlgHom_op_surjective P Λ n β p
-  apply Subtype.ext
-  let _ := polynomialModule P Λ 1 n (n + 1) (by omega)
-    (b := 0) (by omega) (.inr (by omega))
-  let _ := polynomialModule P Λ 0 n (n + 1) (by omega)
-    (b := n) (by omega) (.inl (by omega))
-  rw [RingHom.id_apply, contentPolynomialModule_mapRingHom_smul,
-    coe_contentResolutionDifferential, contentPolynomialModule_mapRingHom_smul]
-  simpa only [coe_contentResolutionDifferential, Submodule.coe_smul] using
-    congrArg Subtype.val ((contentResolutionDifferential P Λ n β ν).map_smul p x)
+      (b := n) (by omega) (.inl (by omega)) ν :=
+  contentPolynomialLinearMap P Λ 1 n (n + 1) (by omega) β
+    (b := 0) (by omega) (.inr (by omega)) ν (contentResolutionDifferential P Λ n β ν)
 
 /-- Changing to content-corner coefficients preserves the underlying differential. -/
 @[simp]
@@ -210,6 +230,7 @@ theorem coe_contentResolutionDifferentialCorner
     (contentResolutionDifferentialCorner P Λ n β ν x :
       BlockCyclotomicModule P Λ 0 n (n + 1) (by omega)) =
       resolutionDifferential P Λ n x := by
+  rw [contentResolutionDifferentialCorner, contentPolynomialLinearMap_apply]
   exact coe_contentResolutionDifferential P Λ n β ν x
 
 /-- The corner-linear differential has image equal to the kernel of the cyclotomic

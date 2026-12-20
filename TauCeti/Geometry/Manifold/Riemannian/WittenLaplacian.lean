@@ -111,6 +111,8 @@ treated here.
 * `TauCeti.wittenCodifferential_eq_add_smul`: `d_t^* β = d^* β + t (-1) ^ (m (k + 2)) ⋆(df ∧ ⋆β)`.
 * `TauCeti.wittenCodifferential_eq_add_smul_gradInteriorₗ`: `d_t^* = d^* + t ι_(grad f)`.
 * `TauCeti.wittenLaplacian_zero`: at `t = 0` the Witten Laplacian is the Hodge Laplacian.
+* `TauCeti.wittenLaplacian_wittenExtDerivₗ`, `TauCeti.wittenLaplacian_wittenCodifferential`: `Δ_t`
+  commutes with `d_t` and with `d_t^*`.
 * `TauCeti.wittenLaplacian_eq_add_smul_add_smul`, `TauCeti.wittenLaplacian_apply`: Witten's
   expansion `Δ_t = Δ + t K_f + t² |df|²`.
 * `TauCeti.wittenHessianTerm_funSMulₗ`: the Hessian term is linear over smooth functions.
@@ -335,6 +337,25 @@ theorem wittenLaplacian_add_one_add_one (o : Manifold.Orientation I M (Fin m))
         wittenExtDerivₗ f t k (wittenCodifferential o f t hkl α) :=
   SmoothForm.laplacian_add_one_add_one _ _ hkl hkl' α
 
+/-- **The Witten Laplacian commutes with the Witten differential**: `Δ_t (d_t α) = d_t (Δ_t α)`,
+both sides being `d_t d_t^* d_t α`. -/
+theorem wittenLaplacian_wittenExtDerivₗ (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
+    (α : SmoothForm I M ℝ k) :
+    wittenLaplacian o f t hkl (wittenExtDerivₗ f t k α) =
+      wittenExtDerivₗ f t k (wittenLaplacian o f t hkl' α) :=
+  SmoothForm.laplacian_D (wittenExtDerivₗ_wittenExtDerivₗ f t) hkl hkl' α
+
+/-- **The Witten Laplacian commutes with the Witten codifferential**:
+`Δ_t (d_t^* β) = d_t^* (Δ_t β)`, both sides being `d_t^* d_t d_t^* β`. -/
+theorem wittenLaplacian_wittenCodifferential (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m)
+    (β : SmoothForm I M ℝ (k + 1)) :
+    wittenLaplacian o f t hkl' (wittenCodifferential o f t hkl β) =
+      wittenCodifferential o f t hkl (wittenLaplacian o f t hkl β) :=
+  SmoothForm.laplacian_δ
+    (fun hkl hkl' β ↦ wittenCodifferential_wittenCodifferential o f t hkl hkl' β) hkl hkl' β
+
 /-- **At `t = 0` the Witten Laplacian is the Hodge Laplacian.** -/
 @[simp]
 theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
@@ -486,7 +507,8 @@ smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`): the derivatives of `�
 On functions it is multiplication by the Hodge Laplacian `Δf` of `f`
 (`TauCeti.wittenHessianTerm_ofFunction`). Classically, in an orthonormal frame `(eᵢ)`,
 `K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; this frame formula is
-`TauCeti.wittenHessianEnd_apply` (in `WittenLaplacian/Frame.lean`). -/
+`TauCeti.wittenHessianEnd_apply`, and `TauCeti.wittenHessianTerm_apply` gives `K_f` in closed form
+(both in `WittenLaplacian/Frame.lean`). -/
 def wittenHessianTerm (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) :
     ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
   fun hkl ↦
