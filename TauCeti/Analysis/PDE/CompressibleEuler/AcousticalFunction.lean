@@ -40,10 +40,12 @@ for a `C²` acoustical function of a differentiable field, obtained by different
 equation along `T̂` and using the symmetry of the second derivative of `u`.
 
 An acoustical function is nondecreasing along every curve whose velocity lies in the sound cone,
-and constant along the integral curves of `L`. On a slab `[t₀, t₁) × E` where `c` and `|v|` are
-bounded on each closed subslab, the integral curves of `L` of a `C²` acoustical function run back
-to the initial slice; comparing a second acoustical function along them shows that an acoustical
-function on the slab is determined among `C²` ones by its values on `{t₀} × E`.
+and constant along the integral curves of `L`. Let `E` be finite-dimensional and let `(c, v)` be
+a `C¹` field with `c ≥ 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on each closed
+subslab `[t₀, t₂] × E`, `t₂ < t₁`. Then every point of the slab is the endpoint of a null curve
+from the initial slice along which a given `C²` acoustical function is constant; comparing a
+second acoustical function along it shows that a `C²` acoustical function on the slab is
+determined among `C²` ones by its values on `{t₀} × E`.
 
 The main declarations are:
 
