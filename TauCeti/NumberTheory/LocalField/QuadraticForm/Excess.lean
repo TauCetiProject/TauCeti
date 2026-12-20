@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
 public import TauCeti.NumberTheory.Padics.UnitsCharacter
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import TauCeti.Algebra.Ring.Int.Parity
+import TauCeti.Data.ZMod.Eight
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
 
@@ -115,7 +115,7 @@ theorem padicExcess_of_eq_pow_mul (hp : p ≠ 2) {a : ℚ_[p]ˣ} (i : ℕ) {u : 
     padicExcess p a = (p : ZMod 8) ^ i - 1 + if Odd i ∧ ¬IsSquare (u : ℤ_[p]) then 4 else 0 := by
   -- An odd square is `1` modulo eight, so only the parity of `i` matters.
   have hsq : (p : ZMod 8) ^ 2 = 1 :=
-    ZMod.natCast_sq_eq_one_of_odd ((Fact.out : p.Prime).odd_of_ne_two hp)
+    ZMod.natCast_sq_eq_one_of_odd_eight ((Fact.out : p.Prime).odd_of_ne_two hp)
   rw [padicExcess_of_eq (α := i) (by simpa using ha)]
   simp only [Int.odd_natCast]
   rcases Nat.even_or_odd' i with ⟨k, rfl | rfl⟩

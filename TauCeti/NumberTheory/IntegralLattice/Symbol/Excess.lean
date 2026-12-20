@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.IntegralLattice.Symbol.OddPrime
 public import Mathlib.Data.ZMod.Basic
-import TauCeti.Algebra.Ring.Int.Parity
+import TauCeti.Data.ZMod.Eight
 
 /-!
 # The excess of an odd-prime symbol
@@ -68,7 +68,7 @@ theorem excessAt_zero (S : TauCeti.OddPadicSymbol) (p : ℕ) : S.excessAt p 0 = 
 /-- At odd `p`, every constituent of square scale contributes zero modulo eight. -/
 theorem excessAt_eq_zero_of_even (S : TauCeti.OddPadicSymbol) {p i : ℕ}
     (hp : Odd p) (hi : Even i) : S.excessAt p i = 0 := by
-  have hs : (p : ZMod 8) ^ 2 = 1 := ZMod.natCast_sq_eq_one_of_odd hp
+  have hs : (p : ZMod 8) ^ 2 = 1 := ZMod.natCast_sq_eq_one_of_odd_eight hp
   obtain ⟨k, rfl⟩ := hi
   have he : ¬Odd (k + k) := by
     rw [Nat.odd_iff]

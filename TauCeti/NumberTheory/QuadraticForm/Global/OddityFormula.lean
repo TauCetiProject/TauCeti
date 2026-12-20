@@ -106,9 +106,14 @@ private theorem Covers.of_natCast_mul_left {S : Finset Nat.Primes} {a b : ℕ} (
   rw [Nat.cast_mul, padicValRat.mul ha0 hb0]
   omega
 
-private theorem Covers.mul {S : Finset Nat.Primes} {a b : ℚ} (ha0 : a ≠ 0) (hb0 : b ≠ 0)
-    (ha : Covers S a) (hb : Covers S b) : Covers S (a * b) := by
+private theorem Covers.mul {S : Finset Nat.Primes} {a b : ℚ} (ha : Covers S a) (hb : Covers S b) :
+    Covers S (a * b) := by
   intro p hp hab
+  -- A zero factor makes the product `0`, whose valuation is `0`.
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp at hab
+  rcases eq_or_ne b 0 with rfl | hb0
+  · simp at hab
   rw [padicValRat.mul ha0 hb0] at hab
   by_cases hva : padicValRat p a = 0
   · exact hb p hp (by simpa [hva] using hab)
@@ -319,7 +324,7 @@ private theorem defect_eq_zero {S : Finset Nat.Primes} (hS : ∀ p ∈ S, (p : �
     exact mul_ne_zero a.ne_zero hd0
   have hnT : Covers T n := by
     rw [hnd]
-    exact Covers.mul a.ne_zero hd0 haT hdT
+    exact Covers.mul haT hdT
   have h := defect_intCast hT n hn0 hnT
   rw [show Units.mk0 (n : ℚ) hn0 = a * Units.mk0 (d : ℚ) hd0 from Units.ext (by simp [hnd]),
     defect_mul hT haT (by simpa using hdT), defect_natCast hT d hd0 hdT, add_zero] at h
