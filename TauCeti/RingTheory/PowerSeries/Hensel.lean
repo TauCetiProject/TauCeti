@@ -590,7 +590,7 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
       have hsquare := (hall (Units.map C.toMonoidHom a)).map
         (Units.map constantCoeff.toMonoidHom)
       rwa [show Units.map constantCoeff.toMonoidHom (Units.map C.toMonoidHom a) = a from
-        Units.ext (constantCoeff_C _)] at hsquare
+        Units.ext (by simp)] at hsquare
     · intro hc
       have h2 : (2 : k) = 0 := by
         simpa only [hc, Nat.cast_ofNat] using CharP.cast_eq_zero k (ringChar k)
@@ -600,8 +600,7 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
       obtain ⟨v, hv⟩ := hall u
       apply not_isSquare_powerSeries_one_add_X_of_two_eq_zero h2
       refine ⟨(v : PowerSeries k), ?_⟩
-      rw [← hu]
-      exact congrArg Units.val hv
+      rw [← hu, hv, Units.val_mul]
   · rintro ⟨hk, hc⟩ u
     exact (isSquare_powerSeries_unit_iff_constantCoeff (Ring.two_ne_zero hc).isUnit u).mpr (hk _)
 

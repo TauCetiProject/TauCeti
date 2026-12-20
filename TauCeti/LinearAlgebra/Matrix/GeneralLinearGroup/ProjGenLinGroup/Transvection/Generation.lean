@@ -22,10 +22,11 @@ of `SLₙ(k)`, and it equals all of `PGLₙ(k)` precisely when the projective ma
   subgroup is the image of the elementary subgroup.
 * `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_range`: if the elementary subgroup is
   all of `SLₙ(k)`, the generated projective subgroup is the image of `SLₙ(k)`.
-* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff`: for a nonempty finite index,
-  projective generation is equivalent to every unit being a power of the matrix size.
-* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff_isSquare`: in size two,
-  the same generation hypothesis reduces projective generation to squares of units.
+* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff`: if the elementary subgroup is
+  all of `SLₙ(k)` and the finite index is nonempty, projective generation is equivalent to every
+  unit being a power of the matrix size.
+* `Matrix.ProjGenLinGroup.closure_toPGL_transvection_eq_top_iff_isSquare`: in size two, if the
+  elementary subgroup is all of `SL₂(k)`, projective generation is equivalent to squares of units.
 -/
 
 public section
