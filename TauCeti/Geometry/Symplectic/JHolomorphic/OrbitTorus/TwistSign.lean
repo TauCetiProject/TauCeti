@@ -674,7 +674,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear (hμ₀ : ∀ x, 
 omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- On the cover with periods `e (1, 0) = q ℓ` and `e (0, 1) = a ℓ + n d i` of the orbit torus, the
 period `e (m, n')` has imaginary part `n' n d`. -/
-theorem im_coe_addEquiv {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
+theorem im_coe_addEquiv_of_orbitTorusCover {e : ℤ × ℤ ≃+ Λ} {q n : ℕ} {a : ℤ}
     (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) (m n' : ℤ) :
     ((e (m, n') : Λ) : ℂ).im = n' * n * d := by
   have h := Λ.subtype.apply_addEquiv_prod_int e m n'
@@ -704,7 +704,8 @@ private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ}
           ((-(k * n * n') : ℤ) : ℂ) * (Real.pi * I) := by
     have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
     simp only [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply,
-      Complex.imCLM_apply, smul_eq_mul, AddSubgroup.subtype_apply, im_coe_addEquiv he₁ he₂]
+      Complex.imCLM_apply, smul_eq_mul, AddSubgroup.subtype_apply,
+      im_coe_addEquiv_of_orbitTorusCover he₁ he₂]
     push_cast
     field_simp
     ring

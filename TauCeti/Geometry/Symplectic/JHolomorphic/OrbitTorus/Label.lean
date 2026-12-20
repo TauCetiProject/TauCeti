@@ -125,17 +125,17 @@ private theorem exists_im_eq_intCast_mul {ℓ : ℝ} {e : ℤ × ℤ ≃+ Λ} (h
     (he₂ : (e (0, 1) : ℂ) = d * I) (g : Λ) : ∃ m : ℤ, (g : ℂ).im = m * d := by
   obtain ⟨⟨m, n⟩, rfl⟩ := e.surjective g
   refine ⟨n, ?_⟩
-  rw [im_coe_addEquiv (q := 1) (n := 1) (a := 0) (by rw [he₁, Nat.cast_one, one_mul])
-    (by rw [he₂]; push_cast; ring), Nat.cast_one, mul_one]
+  rw [im_coe_addEquiv_of_orbitTorusCover (q := 1) (n := 1) (a := 0)
+    (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring), Nat.cast_one, mul_one]
 
 variable [DiscreteTopology Λ]
 
 /-- **The coefficients of a periodic loop.** Let `Λ` be a lattice whose periods have imaginary
 parts in `d ℤ`, such as the orbit torus with periods `ℓ` and `d i` or its covers
-(`TauCeti.im_coe_addEquiv`). Every `Cⁿ`, `d`-periodic loop `S` of real-linear maps of `ℂ` is
-written `S (Im z) w = 2 (ν z w + μ z conj w)` with `Cⁿ` coefficients `ν`, `μ` on `ℂ ⧸ Λ`, half the
-Wirtinger coefficients of `S (Im z)`: the normal operator `∂s + i ∂t + S(t)` of the orbit torus is
-the operator `2 (∂bar + ν + μ conj)` of `TauCeti.torusTwistSign`. -/
+(`TauCeti.im_coe_addEquiv_of_orbitTorusCover`). Every `Cⁿ`, `d`-periodic loop `S` of real-linear
+maps of `ℂ` is written `S (Im z) w = 2 (ν z w + μ z conj w)` with `Cⁿ` coefficients `ν`, `μ` on
+`ℂ ⧸ Λ`, half the Wirtinger coefficients of `S (Im z)`: the normal operator `∂s + i ∂t + S(t)` of
+the orbit torus is the operator `2 (∂bar + ν + μ conj)` of `TauCeti.torusTwistSign`. -/
 theorem exists_contMDiff_apply_im_eq_two_mul {n : ℕ∞ω}
     (hΛ : ∀ g : Λ, ∃ m : ℤ, (g : ℂ).im = m * d) (hS : ContDiff ℝ n S) (hper : Periodic S d) :
     ∃ ν μ : ℂ ⧸ Λ → ℂ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n ν ∧ ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n μ ∧
@@ -489,19 +489,19 @@ private theorem exists_homotopy_prop_orbitTorusRotatingLoop {S : ℝ → ℂ →
   obtain ⟨F, hF0, hF1, hFs0, hFs1⟩ :=
     GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq γm γ hBm hB (hidx.trans hm.symm)
   refine ⟨a, b, k, fun q ↦
-    ofSumMatrix ((F q : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ),
-    continuous_ofSumMatrix.comp
+    toCLMBasisOneI ((F q : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ),
+    continuous_toCLMBasisOneI.comp
       (Units.continuous_val.comp (continuous_subtypeVal.comp F.continuous)), fun q ↦ ?_,
     fun s ↦ ?_, fun t ↦ ?_, fun t ↦ ?_, fun s ↦ ?_⟩
-  · rw [det_ofSumMatrix]
+  · rw [det_toCLMBasisOneI]
     exact mem_symplecticGroup_iff_det_eq_one.1
       (GLSymplectic.mem_iff_mem_symplecticGroup.1 (F q).property)
-  · simp only [hFs0, OneMemClass.coe_one, Units.val_one, ofSumMatrix_one]
+  · simp only [hFs0, OneMemClass.coe_one, Units.val_one, toCLMBasisOneI_one]
   · simp only [hF0]
-    exact hγm.ofSumMatrix_eq t
+    exact hγm.toCLMBasisOneI_eq t
   · simp only [hF1]
-    exact hγ.ofSumMatrix_eq t
-  · rw [toMatrix_ofSumMatrix, det_one_sub_reindex]
+    exact hγ.toCLMBasisOneI_eq t
+  · rw [toMatrix_toCLMBasisOneI, det_one_sub_reindex]
     exact hFs1 s
 
 /-- **The untwisted sign of an orbit torus is the sign of `det (1 - P)`.** For a smooth

@@ -87,8 +87,8 @@ frame of winding `k = -m`.
   frame of even winding `k` lowers the index by `k`.
 * `TauCeti.exists_path_followsPropagator`: every continuous loop of symmetric maps has a path from
   the identity following its propagator.
-* `TauCeti.FollowsPropagator.ofSumMatrix_eq`: a path following a propagator is the propagator,
-  read as real-linear maps of `ℂ` by `TauCeti.ofSumMatrix`.
+* `TauCeti.FollowsPropagator.toCLMBasisOneI_eq`: a path following a propagator is the propagator,
+  read as real-linear maps of `ℂ` by `Matrix.toCLMBasisOneI`.
 * `TauCeti.conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul`: the index of the
   complex-linear constant loop `2 a`.
 * `TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`: the index of the hyperbolic
@@ -213,36 +213,37 @@ theorem exists_path_followsPropagator (hS : Continuous S)
     ∃ (B : GLSymplectic (Fin 1) ℝ) (γ : Path 1 B), FollowsPropagator S d γ := by
   set Ψ := dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s)
   -- `Ψ(t)` has determinant one, so it is a symplectic matrix.
-  have hmem (t : ℝ) : toSumMatrix (Ψ t) ∈ symplecticGroup (Fin 1) ℝ :=
+  have hmem (t : ℝ) : (Ψ t).toMatrixBasisOneI ∈ symplecticGroup (Fin 1) ℝ :=
     mem_symplecticGroup_iff_det_eq_one.2
-      ((det_toSumMatrix _).trans (det_dysonSeriesLeft_eq_one hS hsym t))
+      (((Ψ t).det_toMatrixBasisOneI).trans (det_dysonSeriesLeft_eq_one hS hsym t))
   set G : ℝ → GLSymplectic (Fin 1) ℝ := fun t ↦
-    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ ⟨toSumMatrix (Ψ t), hmem t⟩
+    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ ⟨(Ψ t).toMatrixBasisOneI, hmem t⟩
   have hG (t : ℝ) : ((G t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      toSumMatrix (Ψ t) := by
+      (Ψ t).toMatrixBasisOneI := by
     simp only [G, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
       GLSymplectic.coe_ofSymplecticGroup]
   refine ⟨G d,
     { toFun := fun t ↦ G (t * d)
       continuous_toFun := (GLSymplectic.symplecticGroupContinuousMulEquiv _ _).continuous.comp
-        (Continuous.subtype_mk (continuous_toSumMatrix.comp ((continuous_dysonSeriesLeft
-          (continuous_const.clm_comp hS)).comp (continuous_subtypeVal.mul continuous_const))) _)
+        (Continuous.subtype_mk (ContinuousLinearMap.continuous_toMatrixBasisOneI.comp
+          ((continuous_dysonSeriesLeft (continuous_const.clm_comp hS)).comp
+            (continuous_subtypeVal.mul continuous_const))) _)
       source' := Subtype.ext (Units.ext (by
         rw [hG, Set.Icc.coe_zero, zero_mul]
         simp only [Ψ, dysonSeriesLeft_zero, OneMemClass.coe_one, Units.val_one]
         refine (reindex finSumFinEquiv finSumFinEquiv).injective ?_
-        rw [reindex_toSumMatrix, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id,
-          LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]))
+        rw [ContinuousLinearMap.reindex_toMatrixBasisOneI, ContinuousLinearMap.one_def,
+          ContinuousLinearMap.coe_id, LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]))
       target' := by rw [Set.Icc.coe_one, one_mul] },
     followsPropagator_iff.2 fun t ↦ ?_⟩
-  rw [Path.coe_mk_mk, hG, reindex_toSumMatrix]
+  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixBasisOneI]
 
 /-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
-theorem FollowsPropagator.ofSumMatrix_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
+theorem FollowsPropagator.toCLMBasisOneI_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
     {γ : Path A B} (hγ : FollowsPropagator S d γ) (t : unitInterval) :
-    ofSumMatrix ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
+    toCLMBasisOneI ((γ t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
       dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d) :=
-  ofSumMatrix_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
+  toCLMBasisOneI_eq_of_reindex_eq (followsPropagator_iff.1 hγ t)
 
 /-! ### Propagators of the model loops -/
 
