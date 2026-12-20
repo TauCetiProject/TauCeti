@@ -30,6 +30,14 @@ map from the presheaf complex. For ordinary abelian group coefficients, take the
 coefficient object `ℤ` and the cochain value object the specified abelian group in the
 category of `ℤ`-modules. These complexes supply the presheaf and sheafification used in
 the singular-cochain resolution of the constant sheaf on Hausdorff CW complexes.
+
+## References
+
+The presheaf complex, sheafification and surjectivity of restrictions are adapted from
+Paul-Lez/HodgeConjecture:
+
+* [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
+* [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
 -/
 
 public section
