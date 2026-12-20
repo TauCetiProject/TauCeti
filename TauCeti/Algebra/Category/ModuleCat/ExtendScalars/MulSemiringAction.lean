@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.TensorProduct.SMulDistribClass
 
 A monoid acting on an algebra by algebra endomorphisms acts on scalar extensions
 by transforming the coefficient in each pure tensor. The action is semilinear over
-the extension and acts coordinatewise on a base-changed basis.
+the extension.
 -/
 
 public section
@@ -74,17 +74,6 @@ theorem extendScalarsRep_map_smul (g : G) (a : L)
   -- The extension carrier is the tensor product with its algebra-map scalar action.
   erw [extendScalarsRep_apply, ModuleCat.extendScalarsAlgebraMapIso_hom_tmul,
     TensorProduct.smul_tmul', ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
-
-/-- Scalar extension acts on each coordinate of the base-changed basis. -/
-theorem extendScalarsRep_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
-    (g : G) (x : L ⊗[K] N) (i : ι) :
-    (b.baseChange L).repr
-        ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom
-          (extendScalarsRep (L := L) G N g
-            ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv x))) i =
-      g • ((b.baseChange L).repr x i) := by
-  rw [extendScalarsRep_apply, ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply]
-  exact TauCeti.GaloisDescent.baseChange_repr_smul b g x i
 
 /-- The fixed vectors of the coefficient action on a free module with invariant scalars are the
 original vectors tensored with one. -/
