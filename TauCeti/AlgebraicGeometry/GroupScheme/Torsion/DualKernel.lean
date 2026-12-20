@@ -93,11 +93,9 @@ theorem torsionBaseChangeIso_hom_comp_torsionToFactorisationDualKernel
         (kernelIsoOfEq (congrArg (fun k ↦ k.hom)
           (pullback_mapCommGrp_map_factorisationDual f s hf (hf.baseChange s)))).hom := by
   apply (cancel_mono (kernel.ι _)).mp
-  -- The pullbacks in Grp and CommGrp have definitionally equal carriers, so reassociate
-  -- the kernel comparisons by terms before passing to the underlying maps.
   rw [Category.assoc, Category.assoc]
-  refine Eq.trans ?_ (_ ≫= ((Category.assoc _ _ _).trans
-    ((_ ≫= kernelIsoOfEq_hom_comp_ι _).trans (kernelBaseChangeIso_hom_comp_ι s _))).symm)
+  -- Apply the comparison directly since Grp and CommGrp present the same pullback differently.
+  refine Eq.trans ?_ (_ ≫= kernelBaseChangeIso_hom_comp_kernelIsoOfEq_hom_comp_ι s _ _).symm
   apply Grp.hom_ext
   refine (_ ≫= torsionToFactorisationDualKernel_ι ((Over.pullback s).mapCommGrp.map f)
     (hf.baseChange s)).trans ?_
