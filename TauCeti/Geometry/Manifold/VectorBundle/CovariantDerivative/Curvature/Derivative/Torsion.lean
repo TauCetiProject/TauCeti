@@ -1,11 +1,11 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Derivative.Smoothness
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondBianchi
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -34,6 +34,8 @@ evaluation formula for `CovariantDerivative.derivCurvatureTensor`.
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Chapter III
   (the Bianchi identities for connections with torsion).
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture).
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
 -/
 
 public section
@@ -98,5 +100,17 @@ theorem derivCurvatureTensor_cyclic_eq_neg_torsion (x : M) (u v w : TangentSpace
     cov.curvatureTensor_antisymm x (Z x) (mlieBracket I X Y x)] at h
   simp only [LinearMap.neg_apply] at h
   linear_combination (norm := module) h
+
+/-- The cyclic sum of the continuous-linear curvature derivative vanishes where the tangent
+connection has zero torsion. The auxiliary tangent connection need not be smooth. -/
+theorem derivCurvatureTensorCLM_cyclic_apply_eq_zero
+    (y : M) (hy : covT.torsion y = 0) (p q r : TangentSpace I y) (s : V y) :
+    let D := cov.derivCurvatureTensorCLM covT
+    D y p q r s + D y q r p s + D y r p q s = 0 := by
+  have h := cov.derivCurvatureTensor_cyclic_eq_neg_torsion covT y p q r
+  simp only [hy, _root_.zero_apply, map_zero, LinearMap.zero_apply, add_zero,
+    neg_zero] at h
+  simpa only [derivCurvatureTensorCLM_apply, LinearMap.add_apply, LinearMap.zero_apply] using
+    congrArg (fun A : V y →ₗ[ℝ] V y ↦ A s) h
 
 end CovariantDerivative

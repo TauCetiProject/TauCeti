@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Clausen
 

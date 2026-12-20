@@ -36,10 +36,10 @@ the Euclidean charts
 Hermitian metrics of `V` and `W` are `C^r`, so is the tensor product Hermitian metric of `V ⊠ W`
 for the Euclidean charts
 (`IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace`).
-This is the bundle on which the external product of two elliptic operators acts. A section of it
-whose values are the finite sums `∑ᵢ sᵢ x ⊗ uᵢ y` is the sum of the external tensor products
-`sᵢ ⊠ uᵢ` read in the Euclidean charts
-(`ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul`).
+This is the bundle on which the external product of two elliptic operators acts. A finite sum
+of external tensor products `sᵢ ⊠ uᵢ` read in the Euclidean charts has the values
+`∑ᵢ sᵢ x ⊗ uᵢ y`
+(`ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply`).
 
 All of these are the general change of model along a diffeomorphism of models
 (`ContMDiffVectorBundle.chartedSpaceComp`, `Diffeomorph.contMDiff_section_chartedSpaceComp_iff`,
@@ -209,17 +209,6 @@ theorem ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_app
   rw [ContMDiffSection.coe_sum, Finset.sum_apply]
   simp only [ContMDiffSection.prodEuclideanChartedSpace_apply,
     ContMDiffSection.externalTensorComplex_apply]
-
-/-- A section of `V ⊠ W` over `M × N`, read in the Euclidean charts, with values
-`(x, y) ↦ ∑ᵢ sᵢ x ⊗ uᵢ y` is the finite sum of the external tensor products `sᵢ ⊠ uᵢ`. -/
-theorem ContMDiffSection.eq_sum_prodEuclideanChartedSpace_externalTensorComplex_of_eq_sum_tmul
-    {ι : Type*} [Fintype ι] {s : ι → Cₛ^r⟮𝓘(ℝ, EuclideanSpace ℝ (Fin n)); F, V⟯}
-    {u : ι → Cₛ^r⟮𝓘(ℝ, EuclideanSpace ℝ (Fin m)); G, W⟯}
-    {σ : Cₛ^r⟮𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
-    (hσ : ∀ p, σ p = ∑ i, (s i p.1 ⊗ₜ[ℂ] u i p.2 : ExternalTensor ℂ V W p)) :
-    σ = ∑ i, ((s i).externalTensorComplex (u i)).prodEuclideanChartedSpace :=
-  ContMDiffSection.ext fun p ↦ by
-    rw [hσ p, ContMDiffSection.sum_prodEuclideanChartedSpace_externalTensorComplex_apply]
 
 end ExternalTensor
 
