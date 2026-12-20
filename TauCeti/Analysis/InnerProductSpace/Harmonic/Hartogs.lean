@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
+import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # The Hartogs dichotomy for sequences of superharmonic functions
@@ -17,17 +18,24 @@ the subsequence are eventually bounded above by a real constant
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le`).
 
 This is the first step of Hartogs' lemma, stated here for superharmonic rather than
-subharmonic functions. Once the ball means are identified with ordinary averages (as for
-locally integrable superharmonic functions on `ℝⁿ`), bounded means together with the lower
-bound give a subsequence bounded in `L¹_loc(Ω)`; that identification is not part of this file.
-A subsequence is needed: for the constants `0, 1, 0, 2, 0, 3, …` the means at any ball are
-neither bounded nor tending to `⊤`.
+subharmonic functions. A subsequence is needed: for the constants `0, 1, 0, 2, 0, 3, …` the means
+at any ball are neither bounded nor tending to `⊤`.
 
 The proof follows Hörmander. The points of `Ω` at which some ball has eventually bounded means
 form an open set, because the means over smaller balls are controlled by the lower bound. The
 set is closed in `Ω`: bounded means give points where the functions are bounded, and the
 super-mean-value inequality at those points bounds the means over a ball around a nearby
 limit point. Failure of locally uniform divergence to `⊤` supplies the first such point.
+
+The ball means of a superharmonic function are the averages of its real part
+(`TauCeti.IsSuperharmonicOn.ballMean_eq_setAverage_toReal`), so a mean at most `C` and a lower
+bound `c` on a ball bound the `L¹` norm there by `μ(ball) (C + 2 |c|)`
+(`LowerSemicontinuousOn.setLIntegral_eNorm_toReal_ball_le`). Covering a compact set by
+finitely many balls, locally bounded means give boundedness in `L¹_loc(Ω)`
+(`TauCeti.exists_forall_setLIntegral_eNorm_toReal_le_of_eventually_ballMean_le`), and the
+dichotomy takes the form needed for the compactness step of Hartogs' lemma: either `s k → ⊤`
+locally uniformly, or a subsequence is bounded in `L¹_loc(Ω)`
+(`TauCeti.forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le`).
 
 ## References
 
@@ -40,6 +48,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set Filter Topology
+open scoped NNReal ENNReal
 
 variable {E : Type*} [MetricSpace E] [ProperSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure E} [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure]
@@ -158,5 +167,60 @@ theorem forall_eventually_lt_or_exists_strictMono_ballMean_le {s : ℕ → E →
     obtain ⟨R, hR, hRΩ, c, hc⟩ := hball w hw
     exact ⟨R / 4, by positivity, (closedBall_subset_closedBall (by linarith)).trans hRΩ,
       exists_eventually_ballMean_le_of_mem_closure ht htbdd hR hRΩ hc hwcl⟩
+
+/-! ### Boundedness in `L¹_loc` -/
+
+/-- **Locally bounded means give boundedness in `L¹_loc`.** Let `s k` be superharmonic on an open
+set `Ω`, uniformly bounded below on each compact subset of `Ω`, and suppose every point of `Ω` is
+the centre of a closed ball in `Ω` over which the means of `s k` are eventually bounded above.
+Then the real parts of the `s k` are bounded in `L¹(K)` for every compact `K ⊆ Ω`, uniformly in
+`k`. -/
+theorem exists_forall_setLIntegral_eNorm_toReal_le_of_eventually_ballMean_le
+    {s : ℕ → E → EReal} (hs : ∀ k, IsSuperharmonicOn (s k) Ω μ) (hΩ : IsOpen Ω)
+    (hbdd : ∀ K ⊆ Ω, IsCompact K → ∃ c : ℝ, ∀ k, ∀ x ∈ K, (c : EReal) ≤ s k x)
+    (hmean : ∀ x ∈ Ω, ∃ r > 0, closedBall x r ⊆ Ω ∧
+      ∃ C : ℝ, ∀ᶠ k in atTop, ballMean (s k) x r μ ≤ C)
+    {K : Set E} (hKΩ : K ⊆ Ω) (hK : IsCompact K) :
+    ∃ M : ℝ≥0, ∀ k, ∫⁻ x in K, ‖(s k x).toReal‖ₑ ∂μ ≤ M := by
+  choose! r hr hrΩ C hC using hmean
+  choose! c hc using fun x (hx : x ∈ Ω) ↦ hbdd _ (hrΩ x hx) (isCompact_closedBall x (r x))
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover (fun x ↦ ball x (r x))
+    fun x hx ↦ ball_mem_nhds x (hr x (hKΩ hx))
+  set f : ℕ → ℝ≥0∞ := fun k ↦ ∫⁻ x in K, ‖(s k x).toReal‖ₑ ∂μ
+  set B : ℝ≥0∞ := ∑ x ∈ t, ENNReal.ofReal (μ.real (ball x (r x)) * (C x + 2 * |c x|))
+  have hfin (k : ℕ) : f k ≠ ⊤ :=
+    (((hs k).locallyIntegrableOn hΩ).integrableOn_compact_subset hKΩ hK).2.ne
+  -- Cover `K` by the finitely many balls and bound the integral over each by its mean.
+  have hev : ∀ᶠ k in atTop, f k ≤ B := by
+    filter_upwards [(t.eventually_all).2 fun x hx ↦ hC x (hKΩ (htK x hx))] with k hk
+    calc f k ≤ ∫⁻ y in ⋃ x ∈ t, ball x (r x), ‖(s k y).toReal‖ₑ ∂μ := lintegral_mono_set hKt
+      _ ≤ ∑ x ∈ t, ∫⁻ y in ball x (r x), ‖(s k y).toReal‖ₑ ∂μ :=
+        lintegral_biUnion_finset_le _ _ _
+      _ ≤ B := Finset.sum_le_sum fun x hx ↦ by
+        have hxΩ := hKΩ (htK x hx)
+        exact ((hs k).lowerSemicontinuousOn.mono (hrΩ x hxΩ)).setLIntegral_eNorm_toReal_ball_le
+          (hc x hxΩ k) (hk x hx)
+  -- Eventually bounded and finite at each `k`, the integrals are bounded.
+  have hB : B ≠ ⊤ := ENNReal.sum_ne_top.2 fun _ _ ↦ ENNReal.ofReal_ne_top
+  obtain ⟨M, hM⟩ := (isBoundedUnder_of_eventually_le
+    (hev.mono fun k hk ↦ ENNReal.toNNReal_mono hB hk)).bddAbove_range
+  exact ⟨M, fun k ↦ (ENNReal.coe_toNNReal (hfin k)).symm.trans_le
+    (ENNReal.coe_le_coe.2 (hM ⟨k, rfl⟩))⟩
+
+/-- **Hartogs dichotomy in `L¹_loc`.** Let `s k` be superharmonic on a connected open set `Ω` and
+uniformly bounded below on each compact subset of `Ω`. Either `s k → ⊤` uniformly on each
+compact subset of `Ω`, or there is a subsequence whose real parts are bounded in `L¹(K)` for every
+compact `K ⊆ Ω`, uniformly along the subsequence. -/
+theorem forall_eventually_lt_or_exists_strictMono_setLIntegral_eNorm_toReal_le
+    {s : ℕ → E → EReal} (hs : ∀ k, IsSuperharmonicOn (s k) Ω μ) (hΩ : IsOpen Ω)
+    (hconn : IsPreconnected Ω)
+    (hbdd : ∀ K ⊆ Ω, IsCompact K → ∃ c : ℝ, ∀ k, ∀ x ∈ K, (c : EReal) ≤ s k x) :
+    (∀ K ⊆ Ω, IsCompact K → ∀ M : ℝ, ∀ᶠ k in atTop, ∀ x ∈ K, (M : EReal) < s k x) ∨
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ K ⊆ Ω, IsCompact K →
+        ∃ M : ℝ≥0, ∀ j, ∫⁻ x in K, ‖(s (φ j) x).toReal‖ₑ ∂μ ≤ M :=
+  (forall_eventually_lt_or_exists_strictMono_ballMean_le hs hΩ hconn hbdd).imp_right
+    fun ⟨φ, hφ, hmean⟩ ↦ ⟨φ, hφ, fun _ hKΩ hK ↦
+      exists_forall_setLIntegral_eNorm_toReal_le_of_eventually_ballMean_le (fun j ↦ hs (φ j)) hΩ
+        (fun L hLΩ hL ↦ (hbdd L hLΩ hL).imp fun _ hc j ↦ hc (φ j)) hmean hKΩ hK⟩
 
 end TauCeti

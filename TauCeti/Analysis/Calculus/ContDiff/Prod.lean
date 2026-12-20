@@ -29,8 +29,9 @@ jointly `Cⁿ` family is `Cⁿ` (`ContDiff.uncurry_left`). A family `g t` that t
 `f (p, t)` of a jointly `Cⁿ` family equal eventually in `p` is jointly `Cⁿ` in `(t, x)`
 (`TauCeti.contDiff_uncurry_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family
 `(t, x) ↦ f t x` pulled back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ`
-(`ContDiff.uncurry_comp_snd`), and so is its reflection in time `(t, x) ↦ -f (-t) x`
-(`ContDiff.uncurry_neg_comp_neg`).
+(`ContDiff.uncurry_comp_snd`), and so are its reflection in time `(t, x) ↦ -f (-t) x`
+(`ContDiff.uncurry_neg_comp_neg`) and its translate in time `(t, x) ↦ f (t + a) x`
+(`ContDiff.uncurry_comp_add_right`).
 
 The second and third derivatives of a product map `Prod.map g₁ g₂` act factorwise
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
@@ -221,6 +222,13 @@ theorem uncurry_neg_comp_neg {f : T → E → F} (hf : ContDiff 𝕜 n (Function
     ContDiff 𝕜 n (Function.uncurry fun t x ↦ -f (-t) x) :=
   (hf.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg
 
+/-- **Moving the time origin of a family**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
+`(t, x) ↦ f (t + a) x`. For instance, the Hamiltonian `H_a(t, y) = H(t + a, y)` whose time origin
+is moved by `a` is jointly `Cⁿ` when `H` is. -/
+theorem uncurry_comp_add_right {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) (a : T) :
+    ContDiff 𝕜 n (Function.uncurry fun t ↦ f (t + a)) :=
+  hf.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
+
 end ContDiff
 
 namespace ContDiffAt
@@ -298,6 +306,7 @@ theorem contDiffAt_iterate_deriv_fst {m n : WithTop ℕ∞} {g : 𝕜 × E → X
   induction k generalizing n g with
   | zero => simpa using hg.of_le (by simpa using hmn)
   | succ k ih =>
+    simp only [Function.iterate_succ_apply]
     refine ih (hg.contDiffAt_deriv_fst (m := m + k) ?_) le_rfl
     rw [add_assoc]
     exact_mod_cast hmn

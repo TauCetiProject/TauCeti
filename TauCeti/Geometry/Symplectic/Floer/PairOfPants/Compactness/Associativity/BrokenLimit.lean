@@ -85,8 +85,8 @@ open Floer
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace E' M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ}
+  [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ}
   {Hout G G' : ℝ → M → ℝ} {L : ℝ} {e : M → F}
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
@@ -245,7 +245,7 @@ private theorem zero_le_and_lintegral_le_and_tendsto_associativity (hω : ω.IsN
   · simpa only [Prod.neg_mk, neg_zero, endChart_mk, Function.comp_def] using
       (he.tendsto _).comp (hxout 0)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I ⊤ M]
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I (⊤ : ℕ∞) M]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
 /-- **The ends of the solutions at moving end lifts converge to the limit.** Let parameters `τₙ`
 converge to `τ₀`, and let maps `uₙ` converge to `v`, locally uniformly after applying `e`, on the
@@ -490,8 +490,8 @@ include hω hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW h
   he he_inj hde hnd hndout hndout'
 
 /-- **Solutions of the associativity family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
-`⊤ : ℕ∞ω`), let the Hamiltonians `H_i` and `Hout` be `C⁴`, of period one and bounded by `B_i` and
+nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_i` and `Hout` be
+`C⁴`, of period one and bounded by `B_i` and
 `Bout`, with every one-periodic orbit of every `H_i`, of `Hout` and of the reversed Hamiltonian
 `-Hout(-t)` nondegenerate, let the neck Hamiltonians `G` and `G'` be `C³`, of period one and
 bounded by `BG` and `BG'`, and let `K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ`

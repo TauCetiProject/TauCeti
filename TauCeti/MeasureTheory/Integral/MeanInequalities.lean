@@ -71,6 +71,8 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
   `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
   `0 ≤ t ≤ 1`.
+* `TauCeti.lintegral_ofReal_exp_mul_add_mul_le`: log-convexity of exponential moments,
+  `∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b` for `a, b ≥ 0` with `a + b = 1`.
 * `TauCeti.lintegral_rpow_mul_rpow_rpow_le`: Hölder's inequality for a geometric mean in `Lʳ`,
   `‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)` for `1 ≤ q` and `0 < r`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
@@ -275,6 +277,21 @@ theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurab
           (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
     _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
           (sub_add_cancel 1 t)
+
+/-- **Log-convexity of exponential moments.** For a.e.-measurable real functions `f` and `g` and
+weights `a, b ≥ 0` with `a + b = 1`,
+`∫⁻ exp (a f + b g) ≤ (∫⁻ exp f) ^ a (∫⁻ exp g) ^ b`. This is Hölder's inequality for `exp f` and
+`exp g`; no finiteness hypothesis is needed in `ℝ≥0∞`. -/
+theorem lintegral_ofReal_exp_mul_add_mul_le {f g : β → ℝ} (hf : AEMeasurable f ν)
+    (hg : AEMeasurable g ν) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (a * f x + b * g x)) ∂ν ≤
+      (∫⁻ x, ENNReal.ofReal (Real.exp (f x)) ∂ν) ^ a *
+        (∫⁻ x, ENNReal.ofReal (Real.exp (g x)) ∂ν) ^ b := by
+  refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_) (ENNReal.lintegral_mul_norm_pow_le
+    hf.exp.ennreal_ofReal hg.exp.ennreal_ofReal ha hb hab)
+  rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le ha,
+    ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
+    ← Real.exp_mul, ← Real.exp_mul, ← Real.exp_add, mul_comm a, mul_comm b]
 
 /-- **Hölder's inequality for a geometric mean in `Lʳ`.** For `1 ≤ q` and `0 < r`, the geometric
 mean `Ψ ^ (1 / q) Φ ^ (1 - 1 / q)` of two a.e. measurable functions satisfies
