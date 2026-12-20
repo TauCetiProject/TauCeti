@@ -36,9 +36,9 @@ valuation `Oᵥ` carries as a discrete valuation ring — Mathlib's
 valuation ring — is the `v`-adic valuation itself. Without that identification a result proved at
 `Oᵥ` cannot be compared with the `v`-adic factorisation of an element of `O`.
 
-The final results localise ideals at a nonzero prime `q`. A product `∏ₖ vₖ ^ aₖ` of powers of
-distinct height-one primes localised at one of them retains only that prime's power, and any nonzero
-ideal `I` generates the power of the maximal ideal given by the multiplicity of `q` in `I`. The
+The final results localise ideals at a prime `q`. A product `∏ₖ vₖ ^ aₖ` of powers of distinct
+height-one primes localised at one of them retains only that prime's power, and any nonzero ideal
+`I` generates the power of the maximal ideal given by the multiplicity of `q` in `I`. The
 general comparison of prime-power quotients and the corresponding tensor products is in
 `TauCeti.RingTheory.Localization.AtPrime.Quotient`.
 
@@ -63,7 +63,7 @@ general comparison of prime-power quotients and the corresponding tensor product
 * `Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow`: localising a product of powers of
   distinct height-one primes at one of them retains only that prime's power;
 * `Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity`: localising a nonzero ideal `I` at a
-  nonzero prime `q` gives the power of the maximal ideal given by the multiplicity of `q` in `I`.
+  prime `q` gives the power of the maximal ideal given by the multiplicity of `q` in `I`.
 -/
 
 public section
@@ -231,15 +231,14 @@ theorem _root_.Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow {R : Ty
   · simp
 
 /-- **Localising an ideal of a Dedekind domain at a prime reads off its multiplicity**: at a
-nonzero prime `q`, a nonzero ideal `I` generates `𝔪 ^ n` in the localization at `q`, where `n` is
-the multiplicity of `q` in `I`. -/
+prime `q`, a nonzero ideal `I` generates `𝔪 ^ n` in the localization at `q`, where `n` is the
+multiplicity of `q` in `I`. -/
 theorem _root_.Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity {R : Type*} [CommRing R]
-    [IsDedekindDomain R] {q I : Ideal R} [q.IsPrime] (hq : q ≠ ⊥) (hI : I ≠ ⊥) (T : Type*)
+    [IsDedekindDomain R] {q I : Ideal R} [q.IsPrime] (hI : I ≠ ⊥) (T : Type*)
     [CommRing T] [Algebra R T] [IsLocalization.AtPrime T q] [IsLocalRing T] :
     I.map (algebraMap R T) = maximalIdeal T ^ multiplicity q I := by
-  have hfin : FiniteMultiplicity q I :=
-    FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime hq ‹_›) hI
-  obtain ⟨J, hJ, hJq⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  obtain ⟨J, hJ, hJq⟩ :=
+    (Ideal.finiteMultiplicity ‹q.IsPrime›.ne_top hI).exists_eq_pow_mul_and_not_dvd
   rw [Ideal.dvd_iff_le] at hJq
   conv_lhs => rw [hJ]
   rw [Ideal.map_mul, Ideal.map_pow, IsLocalization.AtPrime.map_eq_maximalIdeal,

@@ -13,7 +13,6 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 public import TauCeti.AlgebraicGeometry.Restrict
-public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 public import TauCeti.RingTheory.Etale.Locus
 public import TauCeti.RingTheory.QuasiFinite.Localization
 public import TauCeti.RingTheory.Unramified.LocalRing
@@ -503,17 +502,6 @@ theorem essFiniteType_stalkMap_toAlgebra [LocallyOfFiniteType f] :
     Algebra.EssFiniteType (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := by
   let := (f.stalkMap x).hom.toAlgebra
   rw [← RingHom.essFiniteType_algebraMap, RingHom.algebraMap_toAlgebra]
-  exact LocallyOfFiniteType.stalkMap f x
-
-/-- For `f : X ⟶ Y` locally of finite type and a point `y` specified to equal `f x`, the local
-ring of `X` at `x` is essentially of finite type over the local ring of `Y` at `y`, through
-`AlgebraicGeometry.Scheme.Hom.stalkAlgebraOfApplyEq`. -/
-theorem essFiniteType_stalkAlgebraOfApplyEq [LocallyOfFiniteType f] {y : Y} (h : f x = y) :
-    letI := f.stalkAlgebraOfApplyEq h
-    Algebra.EssFiniteType (Y.presheaf.stalk y) (X.presheaf.stalk x) := by
-  subst h
-  let := f.stalkAlgebraOfApplyEq (rfl : f x = f x)
-  rw [← RingHom.essFiniteType_algebraMap, algebraMap_stalkAlgebraOfApplyEq_rfl]
   exact LocallyOfFiniteType.stalkMap f x
 
 /-- A flat morphism `f : X ⟶ Y` locally of finite type preserves and reflects Noetherian local

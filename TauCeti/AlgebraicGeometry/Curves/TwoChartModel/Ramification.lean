@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.FieldTheory.FunctionField.Different.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.FieldTheory.FunctionField.Different.Kaehler
 
 /-!
@@ -87,7 +86,7 @@ theorem stalkIdeal_ramificationIdealSheaf_homOfAlgHom (P' : Place k F')
   set f := homOfAlgHom hF hF' hx hx' hxt hx't (IsScalarTower.toAlgHom k F F')
   have h := homOfAlgHom_equivPlace_symm hF hF' hx hx' (hxt := hxt) (hx't := hx't) P'
   let _ := f.stalkAlgebraOfApplyEq h
-  have := f.essFiniteType_stalkAlgebraOfApplyEq _ h
+  have := finite_kaehlerDifferential_stalkAlgebraOfApplyEq k f h
   let eB := stalkEquivIntegers (hF := hF') (hx := hx') hx't P'
   -- Transport the local Kähler different of `𝒪_{P'} / 𝒪_P` to the local rings of the models.
   have key := (stalkEquivIntegers hxt _).fittingIdeal_kaehlerDifferential_eq_map eB

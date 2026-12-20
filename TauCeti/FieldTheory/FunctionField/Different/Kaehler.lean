@@ -87,7 +87,7 @@ theorem fittingIdeal_kaehlerDifferential_integers_eq_maximalIdeal_pow (P' : Plac
   rw [(KaehlerDifferential.isBaseChange_of_formallyEtale O B P'.integers).fittingIdeal_eq_map 0,
     fittingIdeal_kaehlerDifferential_map_eq_differentIdeal_map F F' (p := maximalIdeal O)
       q.asIdeal,
-    Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity q.ne_bot
+    Ideal.map_algebraMap_eq_maximalIdeal_pow_multiplicity (q := q.asIdeal)
       (differentIdeal_ne_bot_of_isSeparable (K := F) (L := F')), differentExponent_def]
 
 end Local
