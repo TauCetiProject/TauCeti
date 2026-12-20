@@ -279,14 +279,6 @@ theorem pointsMulEquiv_loopPoint (ψ : Multiplicative (σ →₀ ℤ) →* Multi
     DiagonalizableGroup.pointsMulEquiv_loopPoint, DiagonalizableGroup.pairing_def,
     cocharEquiv_apply]
 
-/-- The coordinates of a positive loop of the split torus, viewed as a loop, are the images of
-its coordinates in `R⸨t⸩`. -/
-theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg
-    (p : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⟦X⟧)) (i : σ) :
-    pointsMulEquiv (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p) i =
-      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) (pointsMulEquiv p i) :=
-  pointsMulEquiv_mapValue _ p i
-
 end Points
 
 end SplitTorus
