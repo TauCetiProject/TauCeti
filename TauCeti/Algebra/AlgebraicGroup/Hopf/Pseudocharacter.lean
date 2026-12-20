@@ -259,9 +259,7 @@ def mergeInvariants : tupleInvariants O C (n + 1) →ₐ[O] tupleInvariants O C 
         simp only [AlgHom.comp_apply, map_tupleEval, Fin.map_mergeLast,
           mapValue_tupleEval_univTuple]
         refine Eq.trans ?_ (tupleEval_conj f.property g (Fin.mergeLast x))
-        congr 2
-        funext i
-        simpa only [MulAut.conj_apply] using (Fin.map_mergeLast (MulAut.conj g) x i).symm
+        exact congrArg (tupleEval · f.val) (Fin.comp_mergeLast (MulAut.conj g) x).symm
 
 theorem coe_mergeInvariants (f : tupleInvariants O C (n + 1)) :
     (mergeInvariants f : ⨂[O] _ : Fin (n + 2), C) =
@@ -336,9 +334,7 @@ def comap (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) : Pseudocharacter O 
   toAlgHom n := (TauCeti.AlgHom.funLeft O (fun _ : Fin n → Γ ↦ A)
     (fun γ : Fin n → Γ' ↦ h ∘ γ)).comp (Θ.toAlgHom n)
   toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
-  toAlgHom_mergeInvariants f γ := by
-    simpa [Function.comp_def] using
-      congrArg (Θ.toAlgHom _ f) (funext (Fin.map_mergeLast h γ)).symm
+  toAlgHom_mergeInvariants f γ := by simp [Fin.comp_mergeLast]
 
 @[simp]
 theorem comap_apply (h : Γ' →* Γ) (Θ : Pseudocharacter O C Γ A) (f : tupleInvariants O C n)
@@ -369,9 +365,7 @@ variable {A B : Type*} [CommSemiring A] [Algebra O A] [CommSemiring B] [Algebra 
 def ofHom (ρ : Γ →* WithConv (C →ₐ[O] A)) : Pseudocharacter O C Γ A where
   toAlgHom n := AlgHom.pi fun γ ↦ (tupleEval (ρ ∘ γ)).comp (tupleInvariants O C n).val
   toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
-  toAlgHom_mergeInvariants f γ := by
-    simpa [Function.comp_def] using
-      congrArg (fun x ↦ tupleEval x f.val) (funext (Fin.map_mergeLast ρ γ)).symm
+  toAlgHom_mergeInvariants f γ := by simp [Fin.comp_mergeLast]
 
 @[simp]
 theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A)) (f : tupleInvariants O C n) (γ : Fin n → Γ) :

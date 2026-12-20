@@ -98,10 +98,15 @@ theorem mergeLast_last (γ : Fin (n + 2) → M) :
     mergeLast γ (last n) = γ (last n).castSucc * γ (last (n + 1)) :=
   contractNth_castSucc_last_apply_last (· * ·) γ
 
+/-- Composition with a multiplicative map commutes with `Fin.mergeLast`. -/
+theorem comp_mergeLast [Mul N] [FunLike F M N] [MulHomClass F M N] (φ : F)
+    (γ : Fin (n + 2) → M) : φ ∘ mergeLast γ = mergeLast (φ ∘ γ) :=
+  comp_contractNth (· * ·) (· * ·) (map_mul φ) _ γ
+
 /-- A multiplicative map commutes with `Fin.mergeLast`. -/
 theorem map_mergeLast [Mul N] [FunLike F M N] [MulHomClass F M N] (φ : F) (γ : Fin (n + 2) → M)
     (i : Fin (n + 1)) : φ (mergeLast γ i) = mergeLast (fun j ↦ φ (γ j)) i :=
-  congrFun (comp_contractNth (· * ·) (· * ·) (map_mul φ) _ γ) i
+  congrFun (comp_mergeLast φ γ) i
 
 end MergeLast
 
