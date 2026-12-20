@@ -152,7 +152,7 @@ theorem exists_setLAverage_enorm_sub_setAverage_ball_le :
         fun y => ℓ i (u y) - ⨍ z in B, ℓ i (u z) ∂μ := by
       funext y
       rw [(ℓ i).average_comp_comm hint, ← map_sub]
-      rfl
+      simp only [ℓ, LinearMap.coe_toContinuousLinearMap']
     have hgm : AEStronglyMeasurable (fun y => ℓ i (u y) - ⨍ z in B, ℓ i (u z) ∂μ) ν :=
       ((ℓ i).continuous.comp_aestronglyMeasurable hum).sub aestronglyMeasurable_const
     rw [hg, eLpNorm_one_eq_lintegral_eNorm hgm, ← setLAverage_eq']
