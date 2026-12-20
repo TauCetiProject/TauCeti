@@ -95,7 +95,7 @@ def lift (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) : Square R V i j →ₗ[
 theorem lift_path (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
     (x : ι) (a : V x j) (b : V i x) :
     lift m (path R x a b) = m x a b := by
-  letI := Classical.typeDecidableEq ι
+  let _ := Classical.typeDecidableEq ι
   rw [lift, path_eq_lof, toModule_lof, TensorProduct.lift.tmul]
 
 /-- Linear maps out of the square are families of bilinear maps, without a
@@ -115,8 +115,10 @@ theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
   apply path_ext
   intro x a b
   rw [lift_path, path_eq_lof, ← DirectSum.single_eq_lof]
-  simp only [liftEquiv, LinearEquiv.trans_apply, DFinsupp.lsum_single,
-    LinearEquiv.piCongrRight_apply, TensorProduct.lift.equiv_apply]
+  -- Rewrite the single summand explicitly across the DirectSum coercion.
+  dsimp only [liftEquiv, LinearEquiv.trans_apply]
+  rw [DFinsupp.lsum_single]
+  simp
 
 @[simp]
 theorem _root_.LinearMap.quadraticLiftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
