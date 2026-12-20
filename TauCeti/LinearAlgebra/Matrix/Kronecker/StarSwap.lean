@@ -50,7 +50,7 @@ namespace Matrix
 /-- **The weighted conjugate transpose intertwines the actions on maps.** Over a commutative star
 semiring, let `δ : m → R`, `δ' : m' → R`, `ε : n → R` and `ε' : n' → R` be weights and
 `g : Matrix m m' R`, `g' : Matrix m' m R`, `h : Matrix n n' R`, `h' : Matrix n' n R` matrices with
-`g' δ' = gᴴ δ` and `ε h'ᴴ = h ε'` entrywise. Then the weighted conjugate transposes
+`δ' g' = gᴴ δ` and `ε h'ᴴ = h ε'` entrywise. Then the weighted conjugate transposes
 `F x = ε xᴴ δ` and `F' x = ε' xᴴ δ'` satisfy `F (g x h') = h F'(x) g'`, in the coordinates of
 pairs of indices. For square matrices with `g' = g⁻¹` and `h' = h⁻¹`, the weighted conjugate
 transpose carries `x ↦ g x h⁻¹` to `y ↦ h y g⁻¹`. -/

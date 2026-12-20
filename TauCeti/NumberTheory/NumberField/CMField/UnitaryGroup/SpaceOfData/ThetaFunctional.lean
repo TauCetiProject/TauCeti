@@ -42,9 +42,9 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 (`TauCeti.FramedHermitianSpace.rationalVectors_sum`), moreover `‖c‖ = 1`.
 
 Theta functionals also transport along a change of coordinates `D`
-(`TauCeti.WeilData.CoordChange`) whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` matches the rational vectors
-`Λ_V` with `Λ_{V₁}`: for theta functionals `θ` of `Λ_V` and `θ₁` of `Λ_{V₁}` there is `z` with
-`‖z‖ = 1` and `θ(D f) = z θ₁(f)`, by the abstract
+(`TauCeti.WeilData.CoordChange`) whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}` takes some rational vector
+of `Λ_V` to each rational vector of `Λ_{V₁}`: for theta functionals `θ` of `Λ_V` and `θ₁` of
+`Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)`, by the abstract
 `TauCeti.ReproducingModel.IsThetaFunctional.transport` and the uniqueness of theta functionals up
 to a phase.
 
@@ -59,8 +59,8 @@ to a phase.
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_coordChange_map`: theta
-  functionals transport along a change of coordinates matching the rational vectors, up to a
-  phase.
+  functionals transport along a change of coordinates whose image of `Λ_V` contains `Λ_{V₁}`, up
+  to a phase.
 
 ## Attribution
 
@@ -174,9 +174,9 @@ theorem exists_norm_eq_one_apply_boxProd_sum
 
 /-- **Theta functionals transport along a change of coordinates, up to a phase.** Let `D` be a
 change of coordinates from the signs `s` to the signs `s₁` whose isomorphism `φ : 𝔸^n ≃ 𝔸^{n₁}`
-carries the rational vectors `Λ_V` onto `Λ_{V₁}`. For theta functionals `θ` of `Λ_V` and `θ₁` of
-`Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)` for all data `f`, where `D f` is the
-transport of data along `D`. -/
+has every rational vector of `V₁` as the image of a rational vector of `V`. For theta functionals
+`θ` of `Λ_V` and `θ₁` of `Λ_{V₁}` there is `z` with `‖z‖ = 1` and `θ(D f) = z θ₁(f)` for all data
+`f`, where `D f` is the transport of data along `D`. -/
 theorem exists_norm_eq_one_apply_coordChange_map [DecidableEq (InfinitePlace E)]
     {V : FramedHermitianSpace E s}
     {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range)}
