@@ -21,18 +21,18 @@ public section
 
 namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-
 section ZPowers
 
 variable {E G : Type*} [Group G] [MulAction G E] {q : G}
 
 /-- Equivariance of an operator family for two automorphy factors on `Subgroup.zpowers q` reduces
 to checking the equation at the generator `q`. -/
-theorem forall_zpowers_comp_eq_iff {r s : ℕ}
-    (J : AutomorphyFactor (Subgroup.zpowers q) E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
-    (K : AutomorphyFactor (Subgroup.zpowers q) E ((Fin s → 𝕜) →L[𝕜] Fin s → 𝕜)ˣ)
-    (H : E → (Fin r → 𝕜) →L[𝕜] Fin s → 𝕜) :
+theorem forall_zpowers_comp_eq_iff {R M N : Type*} [Semiring R]
+    [TopologicalSpace M] [AddCommMonoid M] [Module R M]
+    [TopologicalSpace N] [AddCommMonoid N] [Module R N]
+    (J : AutomorphyFactor (Subgroup.zpowers q) E (M →L[R] M)ˣ)
+    (K : AutomorphyFactor (Subgroup.zpowers q) E (N →L[R] N)ˣ)
+    (H : E → M →L[R] N) :
     (∀ (g : Subgroup.zpowers q) (y : E), (H (g • y)).comp (J g y).val = (K g y).val.comp (H y)) ↔
       ∀ y : E, (H (q • y)).comp (J ⟨q, Subgroup.mem_zpowers q⟩ y).val =
         (K ⟨q, Subgroup.mem_zpowers q⟩ y).val.comp (H y) := by
