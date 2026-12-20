@@ -116,8 +116,8 @@ theorem connectionIso_maps_localLattice_iff_frobenius
   rw [mem_localLattice_pullback_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
   rw [toFrobeniusModule_frobenius_eq]
-  exact ⟨fun hu ↦ hu ▸ ModuleCat.fullSubcategory_hom_inv_id_apply E.connectionIso v,
-    fun hu ↦ hu ▸ (ModuleCat.fullSubcategory_inv_hom_id_apply E.connectionIso _).symm⟩
+  exact ⟨fun hu ↦ hu ▸ Iso.hom_inv_id_apply E.connectionIso v,
+    fun hu ↦ hu ▸ (Iso.inv_hom_id_apply E.connectionIso _).symm⟩
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/

@@ -21,16 +21,6 @@ namespace ModuleCat
 
 variable {K : Type*} [Ring K] {C : ObjectProperty (ModuleCat K)} {P Q : C.FullSubcategory}
 
-/-- The inverse of a module isomorphism cancels its forward map on elements. -/
-@[simp] theorem fullSubcategory_hom_inv_id_apply (e : P ≅ Q) (v : P.obj) :
-    e.inv.hom (e.hom.hom v) = v :=
-  ConcreteCategory.congr_hom (congrArg (·.hom) e.hom_inv_id) v
-
-/-- A module isomorphism cancels its inverse on elements. -/
-@[simp] theorem fullSubcategory_inv_hom_id_apply (e : P ≅ Q) (v : Q.obj) :
-    e.hom.hom (e.inv.hom v) = v :=
-  fullSubcategory_hom_inv_id_apply e.symm v
-
 /-- An isomorphism identifies submodules over a smaller ring precisely when both maps
 preserve membership. -/
 theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring R]

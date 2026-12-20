@@ -362,12 +362,6 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint
 
 /-! ### Pullback of local lattices -/
 
-private lemma stalkSubringEquiv_unit_smul_mem_iff {Y : Scheme.{u}} [IsIntegral Y]
-    (y : Y) (u : (Y.presheaf.stalk y)ˣ) {M : Type u} [AddCommGroup M]
-    [Module (Y.stalkSubring y) M] (L : Submodule (Y.stalkSubring y) M) {v : M} :
-    Y.stalkSubringEquiv y u.val • v ∈ L ↔ v ∈ L :=
-  L.smul_mem_iff' (u.map (Y.stalkSubringEquiv y).toMonoidHom)
-
 /-- A dominant pullback carries `localLattice E (g y)` into `localLattice (g^* E) y`. -/
 theorem pullbackGenericSemilinear_mem_localLattice {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
     [IsDominant g] (E : FiniteLocallyFreeSheaf X) (y : Y)
@@ -421,7 +415,7 @@ theorem localLattice_pullback_eq_span {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶
         exact Submodule.smul_mem _ (⟨_, Scheme.germToFunctionField_mem_stalkSubring hyV a⟩ :
           Y.stalkSubring y) h
     rw [← hrm] at hmem
-    exact (stalkSubringEquiv_unit_smul_mem_iff y u _).mp hmem
+    exact (Submodule.smul_mem_iff' _ (u.map (Y.stalkSubringEquiv y).toMonoidHom)).mp hmem
   · rintro _ ⟨_, hv, rfl⟩
     exact pullbackGenericSemilinear_mem_localLattice g E y hv
 
