@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
 import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.DotOrbit
-import TauCeti.Algebra.Lie.ModuleHom
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -338,18 +337,15 @@ theorem IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_e
       simpa using isHighestWeightVector_vermaGenerator b _
     · rw [Nat.cast_add_one, add_left_inj, rootSystem_coroot'_apply] at hm
       exact isHighestWeightVector_pow_toEnd_vermaGenerator hα hm hf hf0
-  -- The transition map is a multiple of the embedding that this vector defines.
-  obtain ⟨c, hc⟩ := VermaModule.exists_eq_smul_of_ne_zero
-    (LieModuleHom.ne_zero_of_injective hv.injective_lift) (VermaModule.dotTransition b lam u w)
-  have hgen := DFunLike.congr_fun hc (vermaGenerator b _)
-  rw [smul_apply, VermaModule.lift_apply_vermaGenerator] at hgen
+  -- The injective transition map sends the generator of `M(w·lam)` to a highest weight vector of
+  -- the same weight, hence to a nonzero multiple of `f^m · v_{u·lam}`.
+  have himg := (isHighestWeightVector_vermaGenerator b _).map (VermaModule.dotTransition b lam u w)
+    ((map_ne_zero_iff _ (hlam.injective_dotTransition hle)).mpr
+      (isHighestWeightVector_vermaGenerator b _).ne_zero)
+  obtain ⟨c, hc0, hc⟩ := VermaModule.exists_eq_smul_of_isHighestWeightVector hv himg
   refine ⟨m, hwm, ((ε u w : ℤ) : K) * c,
-    mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _)) fun hc0 ↦ ?_, ?_⟩
-  · -- The transition map is injective, so it does not kill the generator.
-    rw [hc0, zero_smul] at hgen
-    exact (isHighestWeightVector_vermaGenerator b _).ne_zero
-      ((injective_iff_map_eq_zero _).mp (hlam.injective_dotTransition hle) _ hgen)
-  · rw [component_bggDifferential_lof, ite_eq_left hle, hgen, ← Int.cast_smul_eq_zsmul K, smul_smul]
+    mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _)) hc0, ?_⟩
+  rw [component_bggDifferential_lof, ite_eq_left hle, hc, ← Int.cast_smul_eq_zsmul K, smul_smul]
 
 end Components
 
