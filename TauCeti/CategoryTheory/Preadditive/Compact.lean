@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
+public import TauCeti.CategoryTheory.Preadditive.Telescope
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
@@ -33,6 +34,12 @@ the coproduct. Moreover, let `N` be an object and `s` the shift of the countable
 If `𝟙 - f • s` is an isomorphism, then every map from a compact object to `N` is killed by a power
 of `f`: the inverse sends the copy of a map `φ` in the first summand to the family of the
 `f ^ n • φ`, which has finite support.
+
+The index type of a coproduct can also be in another universe if it is equivalent to a type in the
+morphism universe. An example is `ℕ`. A morphism from a compact object to such a coproduct is a
+finite sum of morphisms through the summands, and it is zero if its components are zero. For a
+sequential diagram `D` and a morphism `p : ∐ D.obj ⟶ H` that is zero after the telescope map, a
+finite sum of morphisms through the stages has the same image in `H` as one morphism to a stage.
 
 ## References
 
@@ -208,6 +215,60 @@ theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
     ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
       (h.op.map preadditiveCoyoneda)
       ((isCompactForCoproducts_iff_preservesColimitsOfShape G').1 hG' J)
+
+/-- A morphism from a compact object to a coproduct is a finite sum of morphisms through the
+summands. The index type can be in any universe if it is equivalent to a type in the universe of the
+morphisms. An example is `ℕ`. -/
+theorem IsCompactForCoproducts.sigmaComparisonAddHom_surjective {G : C}
+    (hG : IsCompactForCoproducts G) {J : Type w} [Small.{v} J] (X : J → C) [HasCoproduct X] :
+    Function.Surjective (sigmaComparisonAddHom G X) := by
+  classical
+  intro u
+  let h := equivShrink.{v} J
+  have : HasCoproduct (X ∘ h.symm) :=
+    hasCoproduct_of_equiv_of_iso _ _ h.symm fun _ ↦ Iso.refl _
+  let r := DirectSum.equivCongrLeft (β := fun j ↦ (G ⟶ X j)) h
+  -- Reindexing the summands corresponds to reindexing the coproduct.
+  have key : (Preadditive.rightComp G (Sigma.reindex h.symm X).inv).comp
+      (sigmaComparisonAddHom G X) =
+      (sigmaComparisonAddHom G (X ∘ h.symm)).comp r.toAddMonoidHom := by
+    refine DirectSum.addHom_ext fun j g ↦ ?_
+    obtain ⟨k, rfl⟩ := h.symm.surjective j
+    have hr : r (DirectSum.of (fun j ↦ (G ⟶ X j)) (h.symm k) g) =
+        DirectSum.of (fun k ↦ (G ⟶ (X ∘ h.symm) k)) k g :=
+      DirectSum.equivCongrLeft_of (β := fun j ↦ (G ⟶ X j)) h k g
+    simpa [Preadditive.rightComp, hr] using (sigmaComparisonAddHom_of G (X ∘ h.symm) k g).symm
+  obtain ⟨a, ha⟩ := (isCompactForCoproducts_iff_surjective G).1 hG _ (X ∘ h.symm)
+    (u ≫ (Sigma.reindex h.symm X).inv)
+  refine ⟨r.symm a, (cancel_mono (Sigma.reindex h.symm X).inv).1 ?_⟩
+  have hk := DFunLike.congr_fun key (r.symm a)
+  simpa [Preadditive.rightComp, ha] using hk
+
+/-- A morphism from a compact object to a coproduct is zero if its components are zero. -/
+theorem IsCompactForCoproducts.eq_zero_of_comp_π {G : C} (hG : IsCompactForCoproducts G)
+    {J : Type w} [Small.{v} J] [DecidableEq J] {X : J → C} [HasCoproduct X] {u : G ⟶ ∐ X}
+    (h : ∀ j, u ≫ Sigma.π X j = 0) : u = 0 := by
+  obtain ⟨a, rfl⟩ := hG.sigmaComparisonAddHom_surjective X u
+  have ha : a = 0 := DFinsupp.ext fun j ↦ (sigmaComparisonAddHom_comp_π G X a j).symm.trans (h j)
+  rw [ha, _root_.map_zero]
+
+/-- Let `p` be a morphism from the coproduct of the stages of a sequential diagram `D` that is zero
+after the telescope map. Then a finite sum of morphisms through the stages has the same image under
+`p` as one morphism to a stage. -/
+theorem exists_sigmaComparisonAddHom_comp_eq_comp_ι_comp {G : C} {D : ℕ ⥤ C} [HasCoproduct D.obj]
+    {H : C} {p : ∐ D.obj ⟶ H} (hp : D.telescopeMap ≫ p = 0) (a : ⨁ n, (G ⟶ D.obj n)) :
+    ∃ (n : ℕ) (h : G ⟶ D.obj n),
+      sigmaComparisonAddHom G D.obj a ≫ p = h ≫ Sigma.ι D.obj n ≫ p := by
+  induction a using DirectSum.induction_on with
+  | zero => exact ⟨0, 0, by simp⟩
+  | of n h => exact ⟨n, h, by simp⟩
+  | add a b ha hb =>
+    obtain ⟨n, h, hn⟩ := ha
+    obtain ⟨m, k, hm⟩ := hb
+    refine ⟨max n m, h ≫ D.map (homOfLE (le_max_left n m)) +
+      k ≫ D.map (homOfLE (le_max_right n m)), ?_⟩
+    simp only [_root_.map_add, Preadditive.add_comp, hn, hm, Category.assoc,
+      Functor.map_comp_ι_comp_of_telescopeMap_comp_eq_zero hp]
 
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.Topology.TietzeExtension
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.MulAction
@@ -18,6 +19,7 @@ import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -68,6 +70,10 @@ lies above `u` in the ball by the comparison principle, so the integral of `u` o
 is at most that of the harmonic extension, which by the mean-value property is the integral of
 `g`; the integral of `u` over the outer sphere is the infimum of these.
 
+The strong maximum principle needs a preconnected domain: on two disjoint nonempty open sets, the
+function equal to `0` on one and to `-1` on the other is harmonic, attains its maximum and is not
+constant.
+
 ## Main declarations
 
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
@@ -102,11 +108,15 @@ is at most that of the harmonic extension, which by the mean-value property is t
   about `x` tend to the surface measure of the unit sphere times `u x` as the radius tends to `0`.
 * `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`: if `u` is finite somewhere on each connected
   component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
+* `TauCeti.ESubharmonicOn.isSuperharmonicOn_sub`: under the same condition, `f - u` is
+  superharmonic for every harmonic function `f`.
 * `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
   strong and weak maximum principles.
 * `TauCeti.ESubharmonicOn.erealIntegral_toSphere_le_erealIntegral_toSphere` and
   `TauCeti.ESubharmonicOn.monotoneOn_erealIntegral_toSphere`: the means over the spheres about a
   point are nondecreasing in the radius.
+* `IsOpen.isPreconnected_iff_forall_eSubharmonicOn_isMaxOn_eqOn_const`: the strong maximum
+  principle holds on an open set exactly when it is preconnected.
 
 ## References
 
@@ -555,6 +565,16 @@ theorem ESubharmonicOn.isSuperharmonicOn_neg (hu : ESubharmonicOn u U)
     obtain ⟨y, hy, hfin⟩ := hfin x hx
     exact ⟨y, hy, by simpa [EReal.neg_eq_top_iff] using hfin⟩
 
+/-- **Harmonic minus subharmonic is superharmonic.** If `f` is harmonic near every point of an
+open set `U`, and `u` is subharmonic on `U` and finite somewhere on each connected component of
+`U`, then `f - u` is superharmonic on `U`. -/
+theorem ESubharmonicOn.isSuperharmonicOn_sub {f : E → ℝ} (hu : ESubharmonicOn u U)
+    (hf : HarmonicOnNhd f U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
+    IsSuperharmonicOn (fun x ↦ (f x : EReal) - u x) U :=
+  (hf.isSuperharmonicOn.add (hu.isSuperharmonicOn_neg hfin) hU).congr fun _ _ ↦
+    (sub_eq_add_neg _ _).symm
+
 /-- **Strong maximum principle.** A subharmonic function attaining its maximum on a preconnected
 open set is constant there. -/
 theorem ESubharmonicOn.eqOn_const_of_isMaxOn (hu : ESubharmonicOn u U) (hU : IsOpen U)
@@ -566,6 +586,25 @@ theorem ESubharmonicOn.eqOn_const_of_isMaxOn (hu : ESubharmonicOn u U) (hU : IsO
     ⟨a, hconn.subset_connectedComponentIn hx subset_rfl ha, hbot⟩
   have h := hs.eqOn_const_of_isMinOn hU hconn ha fun y hy ↦ EReal.neg_le_neg_iff.2 (hmax hy)
   exact fun y hy ↦ neg_injective (h hy)
+
+/-- The strong maximum principle characterizes preconnected open sets: an open set is
+preconnected exactly when every subharmonic function on it that attains its maximum is constant
+there. -/
+theorem _root_.IsOpen.isPreconnected_iff_forall_eSubharmonicOn_isMaxOn_eqOn_const
+    (hU : IsOpen U) :
+    IsPreconnected U ↔ ∀ u : E → EReal, ESubharmonicOn u U → ∀ a ∈ U,
+      IsMaxOn u U a → EqOn u (Function.const E (u a)) U := by
+  refine ⟨fun hconn u hu a ha hmax ↦ hu.eqOn_const_of_isMaxOn hU hconn ha hmax, fun h ↦ ?_⟩
+  by_contra hnot
+  obtain ⟨V, W, hV, hW, ⟨a, haV⟩, ⟨b, hbW⟩, hVW, rfl⟩ := hU.not_isPreconnected_iff.1 hnot
+  let f : E → ℝ := W.indicator fun _ ↦ -1
+  have hu : ESubharmonicOn (fun x ↦ (f x : EReal)) (V ∪ W) :=
+    (harmonicOnNhd_indicator_const hV hW hVW (-1)).subharmonicOn.eSubharmonicOn
+  have hfa : f a = 0 := indicator_of_notMem (hVW.notMem_of_mem_left haV) _
+  have hmax : IsMaxOn (fun x ↦ (f x : EReal)) (V ∪ W) a := fun x _ ↦
+    EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonpos (fun _ _ ↦ neg_nonpos.2 zero_le_one) x)
+  have hb := h _ hu a (.inl haV) hmax (.inr hbW)
+  simp [f, hbW, hfa] at hb
 
 /-- **Weak maximum principle.** On an open subset `U` of a nontrivial space, a subharmonic
 function is bounded above by any common upper bound for its upper limits along `U` at the

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.NormalizerReturns
 import TauCeti.MeasureTheory.Function.Lusin
-import Mathlib.Topology.Instances.ENNReal.Lemmas
+import TauCeti.Probability.Kernel.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 
@@ -17,6 +18,12 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 On a large compact set the equivalence relation of having the same
 component probability is closed. This permits passage to limits for
 pairs of points on different orbits.
+
+## References
+
+The choice of a compact set of components is used in the
+opposite leaf argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions
+of unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
 
 @[expose] public section
@@ -41,22 +48,22 @@ structure ComponentDomain (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ]
     actionComponentKernel U μ p.1 = actionComponentKernel U μ p.2}
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space X] [LocallyCompactSpace X]
-  [SecondCountableTopology X] [BorelSpace X] [ContinuousSMul G X] [HasOuterApproxClosed X]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [PolishSpace X]
+  [BorelSpace X] [ContinuousSMul G X]
   {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
 
 /-- The compact domain may have arbitrarily small complement. -/
-theorem exists_componentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
+theorem _root_.IsClosed.exists_componentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
     [IsFiniteMeasure μ] [SMulInvariantMeasure U X μ] {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ C : Set X, ComponentDomain U μ C ∧ μ Cᶜ < ε := by
-  obtain ⟨Q, hQ, he⟩ := exists_conull_normalizer_covariant hU μ
+  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ
   have : SecondCountableTopology U := Topology.IsEmbedding.subtypeVal.secondCountableTopology
   have hi := ae_ergodicSMul_actionComponentKernel_of_continuousSMul (G := U) (μ := μ)
-  let F : X → MeasureTheory.ProbabilityMeasureCodeIndex X → ℝ≥0∞ :=
-    fun x A ↦ actionComponentKernel U μ x A.val
-  have hF : Measurable F := Measurable.of_eval fun A ↦
-    ((actionComponentKernel U μ).measurable_coe
-      (MeasureTheory.measurableSet_probabilityMeasureCodeIndex A)).mono aeSMulInvariants_le le_rfl
+  let κ := actionComponentKernel U μ
+  let F := MeasureTheory.probabilityMeasureCode ∘
+    (κ.probabilityMeasure (mβ := aeSMulInvariants U μ))
+  have hF : Measurable F := MeasureTheory.measurable_probabilityMeasureCode.comp
+    ((κ.measurable_probabilityMeasure (mβ := aeSMulInvariants U μ)).mono aeSMulInvariants_le le_rfl)
   obtain ⟨C, hc, hC, hm, hcont⟩ := hF.aemeasurable.exists_isCompact_measure_compl_lt_continuousOn
     (A := {x | x ∈ Q ∧ ErgodicSMul U X (actionComponentKernel U μ x)}) (hQ.and hi) hε
   refine ⟨C, ⟨hC, fun x hx ↦ (hc hx).2.toSMulInvariantMeasure,
@@ -69,7 +76,10 @@ theorem exists_componentDomain (hU : IsClosed (U : Set G)) (μ : Measure X)
     isClosed_diagonal
   convert h using 1
   ext p
-  exact ⟨fun hp ↦ ⟨⟨hp.1, hp.2.1⟩, funext fun A ↦ congrArg (· A.val) hp.2.2⟩,
-    fun hp ↦ ⟨hp.1.1, hp.1.2, Measure.ext_of_probabilityMeasureCodeIndex (congrFun hp.2)⟩⟩
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_prod, Function.comp_apply,
+    Set.mem_preimage,
+    Set.mem_diagonal_iff, F, MeasureTheory.probabilityMeasureCode_injective.eq_iff,
+    ← ProbabilityMeasure.toMeasure_injective.eq_iff, Kernel.probabilityMeasure_toMeasure,
+    κ, and_assoc]
 
 end TauCeti

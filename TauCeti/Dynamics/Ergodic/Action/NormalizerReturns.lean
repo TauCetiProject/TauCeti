@@ -15,19 +15,25 @@ import Mathlib.MeasureTheory.Measure.Haar.Basic
 
 If a normalizing transformation maps one typical point to another,
 it transports the first component probability to the second.
+
+## References
+
+The return to a conull set under the normalizer is used in the
+opposite leaf argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions
+of unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
 
 public section
 
 open MeasureTheory Set Filter TauCeti
 
-namespace TauCeti
+namespace IsClosed
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G]
-  [MulAction G X] [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
-  [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
-  [ContinuousSMul G X] [StandardBorelSpace X] [HasOuterApproxClosed X]
+  [MulAction G X] [TopologicalSpace X] [PolishSpace X]
+  [MeasurableSpace X] [BorelSpace X]
+  [ContinuousSMul G X]
   {U : Subgroup G} (hU : IsClosed (U : Set G)) (μ : Measure X)
 
 include hU
@@ -54,11 +60,11 @@ normalizing element is a symmetry of the probability. -/
 theorem exists_conull_normalizer_returns [IsProbabilityMeasure μ] [ErgodicSMul U X μ] :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧ ∀ x ∈ Q, ∀ k ∈ Subgroup.normalizer (U : Set G),
       k • x ∈ Q → k ∈ μ.smulStabilizer G := by
-  obtain ⟨Q, hQ, he⟩ := exists_conull_normalizer_covariant hU μ
+  obtain ⟨Q, hQ, he⟩ := hU.exists_conull_normalizer_covariant μ
   refine ⟨{x ∈ Q | actionComponentKernel U μ x = μ},
     hQ.and (ErgodicSMul.ae_actionComponentKernel_eq (M := U) inferInstance), fun x hx k hk hy ↦ ?_⟩
   have h := he x hx.1 k hk hy.1
   rw [hx.2, hy.2] at h
-  exact Measure.mem_smulStabilizer.mpr ⟨(continuous_const_smul k).measurable, h⟩
+  exact Measure.mem_smulStabilizer_iff_map_eq.mpr h
 
-end TauCeti
+end IsClosed

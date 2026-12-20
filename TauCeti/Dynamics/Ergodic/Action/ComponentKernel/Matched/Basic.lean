@@ -6,28 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.ComponentKernel.Domain
-import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
 # Limits of two orbit segments
 
-Allow each endpoint to lie in a fixed compact family of translates of
-the component domain. The relation between the endpoints stays closed.
+Allow endpoints in translates of the component domain by elements of `V`.
+For compact `V`, `isClosed_matched` gives closedness of the relation.
 If the two starting points tend to a common point and the relative
 displacement tends to a normalizing element, that element preserves the
 component probability of the common point.
+
+## References
+
+The comparison of two orbit segments is used in the
+opposite leaf argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions
+of unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Filter TauCeti
 open scoped Pointwise Topology
 
 namespace TauCeti.ComponentDomain
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G X : Type*} [Group G]
   [MulAction G X] [TopologicalSpace X] [MeasurableSpace X] [StandardBorelSpace X]
-  [BorelSpace X] [ContinuousSMul G X] {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
+  {U : Subgroup G} {μ : Measure X} [IsFiniteMeasure μ]
   {C : Set X} {V : Set U} {x x' : X} {b : G}
 
 /-- The two endpoint probabilities are those of the two starting points,
@@ -38,20 +43,44 @@ def Matched (U : Subgroup G) (μ : Measure X) [IsFiniteMeasure μ] (C : Set X) (
     x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
       actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z)
 
+section
+
+omit [TopologicalSpace X]
+
+theorem matched_iff :
+    Matched U μ C V x x' b ↔
+  ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
+    x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
+      actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z) := Iff.rfl
+
+/-- Two points match when the shifts and the common point satisfy the component conditions. -/
+theorem Matched.of_witnesses (h :
+  ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
+    x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
+      actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z)) :
+    Matched U μ C V x x' b := matched_iff.mpr h
+
+/-- Extract the shifts and the common point from a match. -/
+theorem Matched.exists_witnesses (h : Matched U μ C V x x' b) :
+  ∃ u ∈ V, ∃ v ∈ V, ∃ z ∈ C, x ∈ C ∧ actionComponentKernel U μ x = actionComponentKernel U μ z ∧
+    x' ∈ C ∧ (v.val⁻¹ * b * u.val) • z ∈ C ∧ actionComponentKernel U μ x' =
+      actionComponentKernel U μ ((v.val⁻¹ * b * u.val) • z) := matched_iff.mp h
+
+end
+
 variable (h : ComponentDomain U μ C)
 
 include h
 
-omit [IsTopologicalGroup G] in
-theorem component_eq (hx : x ∈ C) (u : U) (hu : u • x ∈ C) :
+/-- Two points on one subgroup orbit in the domain have the same component law. -/
+theorem component_eq [MeasurableConstSMul U X] (hx : x ∈ C) (u : U) (hu : u • x ∈ C) :
     actionComponentKernel U μ x = actionComponentKernel U μ (u • x) := by
   have := h.invariant x hx
   exact (measurePreserving_smul u (actionComponentKernel U μ x)).map_eq.symm.trans
     (h.covariant x hx u.val (Subgroup.le_normalizer u.property) hu)
 
-omit [IsTopologicalGroup G] in
 /-- Visits to a compact union of translates give matched pairs. -/
-theorem matched_of_visits (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
+theorem matched_of_visits [MeasurableConstSMul U X] (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
     (hr : r • x ∈ V • C) (hs : s • x' ∈ V • C) (he : b • r • x = s • x') :
     Matched U μ C V x x' b := by
   obtain ⟨u, hu, z, hz, huz⟩ := mem_smul.mp hr
@@ -61,14 +90,15 @@ theorem matched_of_visits (hx : x ∈ C) (hx' : x' ∈ C) {r s : U}
   have he' : (v.val⁻¹ * b * u.val) • z = w := by
     rw [mul_smul, mul_smul, ← Subgroup.smul_def u, huz, he, ← hvw, Subgroup.smul_def v,
       inv_smul_smul]
+  apply Matched.of_witnesses
   refine ⟨u, hu, v, hv, z, hz, hx, ?_, hx', he' ▸ hw, ?_⟩
   · simpa only [hz'] using h.component_eq hx (u⁻¹ * r) (hz'.symm ▸ hz)
   · rw [he']
     simpa only [hw'] using h.component_eq hx' (v⁻¹ * s) (hw'.symm ▸ hw)
 
-omit [BorelSpace X] in
 /-- Both endpoints and both extra translates range over compact sets. -/
-theorem isClosed_matched (hV : IsCompact V) :
+theorem isClosed_matched [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
+    (hV : IsCompact V) :
     IsClosed {p : X × X × G | Matched U μ C V p.1 p.2.1 p.2.2} := by
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
   have : CompactSpace C := isCompact_iff_compactSpace.mp h.compact
@@ -81,19 +111,19 @@ theorem isClosed_matched (hV : IsCompact V) :
     ((h.closed.preimage hf).inter (h.closed.preimage hg))
   convert hc using 1
   ext p
+  rw [mem_ofPred_eq, matched_iff]
   constructor
   · rintro ⟨u, hu, v, hv, z, hz, hx, he, hx', hm, he'⟩
     exact ⟨(p, ⟨u, hu⟩, ⟨v, hv⟩, ⟨z, hz⟩), ⟨⟨hx, hz, he⟩, hx', hm, he'⟩, rfl⟩
   · rintro ⟨⟨p, u, v, z⟩, ⟨⟨hx, hz, he⟩, hx', hm, he'⟩, rfl⟩
     exact ⟨u, u.property, v, v.property, z, hz, hx, he, hx', hm, he'⟩
 
-omit [IsTopologicalGroup G] in
 /-- When the two starting points coincide, a match in the normalizer
 gives a symmetry of that component. -/
-theorem symmetry (hm : Matched U μ C V x x b)
+theorem symmetry [MeasurableConstSMul G X] (hm : Matched U μ C V x x b)
     (hb : b ∈ Subgroup.normalizer (U : Set G)) :
     b ∈ (actionComponentKernel U μ x).smulStabilizer G := by
-  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := hm
+  obtain ⟨u, _, v, _, z, hz, hx, he, _, hy, he'⟩ := hm.exists_witnesses
   let L := (actionComponentKernel U μ x).smulStabilizer G
   have hU : U ≤ L := Measure.le_smulStabilizer_iff.mpr (h.invariant x hx)
   have hn := Subgroup.le_normalizer (H := U)
@@ -102,6 +132,6 @@ theorem symmetry (hm : Matched U μ C V x x b)
   rw [← he, ← he'] at hm
   exact (L.mul_mem_cancel_left (L.inv_mem (hU v.property))).mp
     ((L.mul_mem_cancel_right (hU u.property)).mp
-      (Measure.mem_smulStabilizer.mpr ⟨(continuous_const_smul _).measurable, hm⟩))
+      (Measure.mem_smulStabilizer_iff_map_eq.mpr hm))
 
 end TauCeti.ComponentDomain

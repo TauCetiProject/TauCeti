@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Normalizes
 import TauCeti.Dynamics.Ergodic.Action.DenseSubgroup
-import Mathlib.Algebra.Group.Submonoid.Membership
-import Mathlib.Data.Set.Countable
-import Mathlib.MeasureTheory.Group.LIntegral
+import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.Dynamics.Ergodic.Action.UniversalComponents
+public import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Probability.Kernel.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
 
 /-!
@@ -20,6 +23,12 @@ equivalent to Haar. Its component map recovers almost every translate of
 almost every original component. Right translation preserves the Haar
 measure class. Hence one conull set works for all normalizing elements,
 even when the normalizer does not preserve the original probability.
+
+## References
+
+The covariance of the component laws is used in the
+opposite leaf argument of G. A. Margulis and G. M. Tomanov, *Invariant measures for actions
+of unipotent groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
 -/
 
 public section
@@ -30,52 +39,36 @@ open scoped Pointwise
 
 namespace TauCeti.NormalizesAction
 
-private theorem exists_countable_dense_subgroup (G : Type*) [Group G] [TopologicalSpace G]
-    [TopologicalSpace.SeparableSpace G] : ∃ H : Subgroup G, Countable H ∧ Dense (H : Set G) := by
-  obtain ⟨D, hc, hd⟩ := TopologicalSpace.exists_countable_dense G
-  refine ⟨Subgroup.closure D, ?_, hd.mono Subgroup.subset_closure⟩
-  have h : (D ∪ D⁻¹).Countable := hc.union (by
-    simpa using hc.image (fun g ↦ g⁻¹))
-  have : Countable (↥(D ∪ D⁻¹)) := h.to_subtype
-  suffices hc : ((Subgroup.closure D).toSubmonoid : Set G).Countable from hc.to_subtype
-  rw [Subgroup.closure_toSubmonoid, Submonoid.closure_eq_image_prod, ← Set.range_list_map_coe]
-  exact (countable_range _).image _
-
 variable {U K X : Type*} [Group U] [Group K] [MulAction U X] [MulAction K X]
   [MeasurableSpace X] [StandardBorelSpace X] [MeasurableSpace K] [MeasurableSMul₂ K X]
   {μ : Measure X} [IsFiniteMeasure μ]
 
 private theorem ae_ae_map_swap (m : Measure K) [SFinite m]
-    {F : X → Measure X} (hF : Measurable F)
-    (he : ∀ᵐ k ∂m, ∀ᵐ x ∂μ, F (k • x) = (actionComponentKernel U μ x).map (k • ·)) :
-    ∀ᵐ x ∂μ, ∀ᵐ k ∂m, F (k • x) = (actionComponentKernel U μ x).map (k • ·) := by
-  let κ : Kernel (K × X) X :=
-    (actionComponentKernel U μ).comap Prod.snd (measurable_snd.mono le_rfl aeSMulInvariants_le)
-  have he' (A : MeasureTheory.ProbabilityMeasureCodeIndex X) :
-      ∀ᵐ x ∂μ, ∀ᵐ k ∂m, F (k • x) A.val =
-        (actionComponentKernel U μ x) ((k • ·) ⁻¹' A.val) := by
-    have hm := MeasureTheory.measurableSet_probabilityMeasureCodeIndex A
-    apply (Measure.ae_ae_comm _).mp
-    · filter_upwards [he] with k hk
-      filter_upwards [hk] with x hx
-      rw [hx, (measurableEmbedding_const_smul k).map_apply]
-    have hf : Measurable (fun p : K × X ↦ p.1 • p.2) := measurable_smul
-    have hs : MeasurableSet {p : (K × X) × X | p.1.1 • p.2 ∈ A.val} :=
-      hm.preimage (measurable_fst.fst.smul measurable_snd)
-    exact measurableSet_eq_fun ((Measure.measurable_coe hm).comp (hF.comp hf))
-      (Kernel.measurable_kernel_prodMk_left (κ := κ) hs)
-  filter_upwards [ae_all_iff.mpr he'] with x hx
-  filter_upwards [ae_all_iff.mpr hx] with k hk
-  have : IsProbabilityMeasure ((actionComponentKernel U μ x).map (k • ·)) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_const_smul k).aemeasurable).mpr inferInstance
-  symm
-  apply Measure.ext_of_probabilityMeasureCodeIndex
-  intro A
-  rw [(measurableEmbedding_const_smul k).map_apply]
-  exact (hk A).symm
+    {F : X → ProbabilityMeasure X} (hF : Measurable F)
+    (he : ∀ᵐ k ∂m, ∀ᵐ x ∂μ,
+      (F (k • x) : Measure X) = (actionComponentKernel U μ x).map (k • ·)) :
+    ∀ᵐ x ∂μ, ∀ᵐ k ∂m, (F (k • x) : Measure X) = (actionComponentKernel U μ x).map (k • ·) := by
+  let κ := actionComponentKernel U μ
+  let P (p : K × X) := F (p.1 • p.2)
+  let Q (p : K × X) := ((κ.probabilityMeasure (mβ := aeSMulInvariants U μ)) p.2).map (p.1 • ·)
+  have hp : Measurable P := hF.comp measurable_smul
+  have hq : Measurable Q :=
+    (MeasureTheory.measurable_probabilityMeasure_map_of_measurable_uncurry
+      (f := fun k : K ↦ fun x : X ↦ k • x) measurable_smul).comp
+        (((κ.measurable_probabilityMeasure (mβ := aeSMulInvariants U μ)).comp
+          (measurable_snd.mono le_rfl aeSMulInvariants_le)).prodMk measurable_fst)
+  have hm : MeasurableSet {p : K × X | P p = Q p} := by
+    simp_rw [← MeasureTheory.probabilityMeasureCode_injective.eq_iff]
+    exact measurableSet_eq_fun (MeasureTheory.measurable_probabilityMeasureCode.comp hp)
+      (MeasureTheory.measurable_probabilityMeasureCode.comp hq)
+  have hs (k : K) (x : X) : P (k, x) = Q (k, x) ↔
+      (F (k • x) : Measure X) = (actionComponentKernel U μ x).map (k • ·) := by
+    rw [← ProbabilityMeasure.toMeasure_injective.eq_iff]
+    simp only [P, Q, κ, ProbabilityMeasure.toMeasure_map, Kernel.probabilityMeasure_toMeasure]
+  simp_rw [← hs] at he ⊢
+  exact (Measure.ae_ae_comm hm).mp he
 
-variable [TopologicalSpace X] [BorelSpace X] [HasOuterApproxClosed X] [T2Space X]
-  [SecondCountableTopology X] [LocallyCompactSpace X]
+variable [TopologicalSpace X] [BorelSpace X] [PolishSpace X]
   [TopologicalSpace U] [FirstCountableTopology U] [TopologicalSpace.SeparableSpace U]
   [ContinuousSMul U X] [SMulInvariantMeasure U X μ]
   (h : NormalizesAction U K X)
@@ -94,8 +87,13 @@ theorem exists_selector (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeas
   obtain ⟨D, hD, hd⟩ := exists_countable_dense_subgroup U
   obtain ⟨S, hs, hsel⟩ := exists_conull_forall_ergodicSMul_ae_actionComponentKernel_eq D η
   let F := actionComponentKernel D η
-  refine ⟨F, ae_ae_map_swap m (F := F) (F.measurable.mono aeSMulInvariants_le le_rfl)
-    ?_⟩
+  refine ⟨F, ?_⟩
+  have hs' := ae_ae_map_swap (μ := μ) (U := U) m
+    (F := F.probabilityMeasure (mβ := aeSMulInvariants D η))
+    ((F.measurable_probabilityMeasure (mβ := aeSMulInvariants D η)).mono
+      aeSMulInvariants_le le_rfl)
+  simp only [Kernel.probabilityMeasure_toMeasure] at hs'
+  apply hs'
   have hf : Measurable (fun p : K × X ↦ p.1 • p.2) := measurable_smul
   have hgood := Measure.ae_ae_of_ae_prod (ae_of_ae_map hf.aemeasurable hs)
   filter_upwards [hm.ae_le hgood] with k hk
@@ -108,7 +106,8 @@ theorem exists_selector (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeas
     (Measure.isProbabilityMeasure_map_iff (measurable_const_smul k).aemeasurable).mpr hν
   have := h.ergodic_map (μ := ν) k
   exact ae_of_ae_map (measurable_const_smul k).aemeasurable (hsel _ inferInstance
-    (D.ergodicSMul_of_dense hd) ((measurableEmbedding_const_smul k).ae_map_iff.mpr hsν))
+    (D.ergodicSMul_of_dense (μ := ν.map (k • ·)) hd)
+    ((measurableEmbedding_const_smul k).ae_map_iff.mpr hsν))
 
 /-- The component map is covariant whenever both points lie in a single
 conull set. The exceptional set is independent of the group element. -/
