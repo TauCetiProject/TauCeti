@@ -120,49 +120,28 @@ theorem identityIdeal_le_ker_iff {g : WithConv (H →ₐ[k] A)} {φ : A →ₐ[k
     identityIdeal g ≤ RingHom.ker (φ : A →+* B) ↔ AlgHom.mapValue φ g = 1 := by
   rw [← identityIdeal_eq_bot_iff, ← map_identityIdeal, Ideal.map_eq_bot_iff_le_ker]
 
-/-- Modulo the square of the identity ideal, the displacement of a torsion point is killed by the
-order of the point. -/
-private theorem nsmul_map_sub_eq_zero {g : WithConv (H →ₐ[k] A)} {n : ℕ} (hg : g ^ n = 1)
-    (q : A →ₐ[k] B) (hq : ∀ a ∈ identityIdeal g ^ 2, q a = 0) (h : H) :
-    n • q (g.ofConv h - algebraMap k A (counit h)) = 0 := by
-  let γ : WithConv (H →ₗ[k] B) := toConv (AlgHom.mapValue q g).ofConv.toLinearMap
-  let δ : WithConv (H →ₗ[k] B) := γ - 1
-  have hδ (h : H) : δ.ofConv h = q (g.ofConv h - algebraMap k A (counit h)) := by
-    rw [map_sub, q.commutes]
-    simp [δ, γ, LinearMap.convOne_def]
-  have hsq : δ ^ 2 = 0 := by
-    refine ofConv_injective (LinearMap.ext fun h ↦ ?_)
-    have hm := LinearMap.convPow_apply_mem_ideal_pow
-      (I := (identityIdeal g).map (q : A →+* B)) (f := δ)
-      (fun c ↦ by
-        rw [hδ]
-        exact Ideal.mem_map_of_mem (q : A →+* B) (sub_mem_identityIdeal g c)) 2 h
-    have h0 : (identityIdeal g ^ 2).map (q : A →+* B) = ⊥ :=
-      (Ideal.map_eq_bot_iff_le_ker _).mpr fun a ha ↦ hq a ha
-    rw [← Ideal.map_pow, h0, Ideal.mem_bot] at hm
-    exact hm
-  have h1 : (1 + δ) ^ n = 1 := by
-    have h2 : 1 + δ = γ := by simp [δ]
-    rw [h2, ← AlgHom.toLinearMap_convPow, ← map_pow, hg, map_one, AlgHom.toLinearMap_convOne]
-  rw [TauCeti.one_add_pow_of_sq_eq_zero hsq, add_eq_left] at h1
-  rw [← hδ]
-  -- Multiples in the convolution algebra are computed on the underlying linear maps.
-  exact congrArg (fun f ↦ f.ofConv h) h1
-
 /-- **The identity ideal of a torsion point is idempotent.** If `g ^ n = 1` and `n` is invertible in
 `A`, then the ideal of the locus `g = 1` is equal to its square. -/
 theorem isIdempotentElem_identityIdeal {g : WithConv (H →ₐ[k] A)} {n : ℕ}
     (hn : IsUnit (n : A)) (hg : g ^ n = 1) : IsIdempotentElem (identityIdeal g) := by
   refine le_antisymm Ideal.mul_le_right ?_
-  rw [← pow_two]
-  refine Ideal.span_le.mpr ?_
-  rintro _ ⟨h, rfl⟩
-  have h0 := nsmul_map_sub_eq_zero hg (Ideal.Quotient.mkₐ k (identityIdeal g ^ 2))
-    (fun a ha ↦ Ideal.Quotient.eq_zero_iff_mem.mpr ha) h
-  rw [← map_nsmul] at h0
-  have h1 := Ideal.Quotient.eq_zero_iff_mem.mp h0
-  rw [nsmul_eq_mul] at h1
-  exact (Ideal.unit_mul_mem_iff_mem _ hn).mp h1
+  rw [← pow_two, identityIdeal_le_iff]
+  let d : WithConv (H →ₗ[k] A) := toConv g.ofConv.toLinearMap - 1
+  let q := Ideal.Quotient.mkₐ k (identityIdeal g ^ 2)
+  have hd (h : H) : d.ofConv h = g.ofConv h - algebraMap k A (counit h) := by
+    simp [d, LinearMap.convOne_def]
+  have hsq : q.convPostcomp d ^ 2 = 0 := by
+    rw [← map_pow]
+    exact Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.mpr <| LinearMap.convPow_apply_mem_ideal_pow
+      (fun h ↦ (hd h).symm ▸ sub_mem_identityIdeal g h) 2
+  have hu : IsUnit (n : WithConv (H →ₗ[k] A ⧸ identityIdeal g ^ 2)) := by
+    simpa using (hn.map (algebraMap A (WithConv (H →ₗ[k] A)))).map q.convPostcomp
+  have h1 : (1 + q.convPostcomp d) ^ n = 1 := by
+    rw [← map_one q.convPostcomp, ← map_add, ← map_pow, add_sub_cancel,
+      ← AlgHom.toLinearMap_convPow, hg, AlgHom.toLinearMap_convOne]
+  have h0 := Ideal.Quotient.convPostcomp_mkₐ_eq_zero_iff.mp
+    (TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero hsq hu h1)
+  exact fun h ↦ hd h ▸ h0 h
 
 /-- The ideal of the locus where a homomorphism from a group `P` to the points of `H` is trivial is
 idempotent when `P` is finite and its order is invertible. -/
