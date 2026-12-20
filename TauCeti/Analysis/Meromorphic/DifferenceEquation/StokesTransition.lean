@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PoleBound
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Stokes transitions on overlaps of admissible domains
@@ -23,22 +24,34 @@ take the gauges as inputs and do not require a choice of summation procedure.
 
 public section
 
-namespace TauCeti.HasSlopePoleBound
+namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ : ι → ℤ}
-  {q c d : ℂˣ} {F G : ℂ → Matrix ι ι ℂ}
+  {q c d e : ℂˣ} {F G H : ℂ → Matrix ι ι ℂ}
+
+/-- The transition from one choice of gauge to another. -/
+noncomputable def stokesTransition (F G : ℂ → Matrix ι ι ℂ) (z : ℂ) : Matrix ι ι ℂ :=
+  (F z)⁻¹ * G z
+
+/-- Evaluate the transition matrix at a point. -/
+theorem stokesTransition_apply (F G : ℂ → Matrix ι ι ℂ) (z : ℂ) :
+    stokesTransition F G z = (F z)⁻¹ * G z := by
+  unfold stokesTransition
+  rfl
+
+namespace HasSlopePoleBound
 
 /-- The transition between two pole-bounded gauges is block upper unitriangular on the overlap. -/
 theorem stokesTransition_blockUnitriangular (hF : HasSlopePoleBound q μ c F)
     (hG : HasSlopePoleBound q μ d G) {z : ℂ}
     (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ)) :
-    ((F z)⁻¹ * G z).BlockUnitriangular μ :=
+    (stokesTransition F G z).BlockUnitriangular μ :=
   (hF.inv.blockUnitriangular hz.1).mul (hG.blockUnitriangular hz.2)
 
 /-- The entries of a transition are holomorphic wherever both gauges are defined. -/
 theorem stokesTransition_analyticOnNhd (hq : ‖(q : ℂ)‖ < 1)
     (hF : HasSlopePoleBound q μ c F) (hG : HasSlopePoleBound q μ d G) (i j : ι) :
-    AnalyticOnNhd ℂ (fun z ↦ ((F z)⁻¹ * G z) i j)
+    AnalyticOnNhd ℂ (fun z ↦ (stokesTransition F G z) i j)
       (admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ)) := by
   intro z hz
   exact AnalyticAt.matrix_mul_apply
@@ -50,20 +63,22 @@ gauge is invertible at the point and its shift. -/
 theorem stokesTransition_gauge_eq (hF : HasSlopePoleBound q μ c F) {A B : Matrix ι ι ℂ}
     {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
     (hf : F ((q : ℂ) * z) * B = A * F z) (hg : G ((q : ℂ) * z) * B = A * G z) :
-    ((F ((q : ℂ) * z))⁻¹ * G ((q : ℂ) * z)) * B = B * ((F z)⁻¹ * G z) := by
+    stokesTransition F G ((q : ℂ) * z) * B = B * (stokesTransition F G z) := by
   have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
-  have hinv := congrArg (fun M ↦ (F ((q : ℂ) * z))⁻¹ * M * (F z)⁻¹) hf
-  rw [Matrix.nonsing_inv_mul_cancel_left _ _ (hF.blockUnitriangular hqz).isUnit_det,
-    Matrix.mul_assoc _ (A * F z), Matrix.mul_nonsing_inv_cancel_right _ _
-      (hF.blockUnitriangular hz).isUnit_det] at hinv
-  rw [Matrix.mul_assoc, hg, ← Matrix.mul_assoc, ← hinv, Matrix.mul_assoc]
+  exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hf hg
+    (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
 
-/-- On a triple overlap the middle gauge cancels in the product of transitions.
-Only the middle gauge needs a pole bound. -/
+/-- The transitions satisfy the cocycle identity as functions on every triple overlap. -/
 theorem stokesTransition_cocycle (hG : HasSlopePoleBound q μ d G)
-    {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (d : ℂ)) (F H : ℂ → Matrix ι ι ℂ) :
-    ((F z)⁻¹ * G z) * ((G z)⁻¹ * H z) = (F z)⁻¹ * H z := by
-  rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_right _ _
-    (hG.blockUnitriangular hz).isUnit_det]
+    (F H : ℂ → Matrix ι ι ℂ) (c e : ℂˣ) :
+    Set.EqOn (fun z ↦ stokesTransition F G z * stokesTransition G H z)
+      (stokesTransition F H)
+      (admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ) ∩
+        admissibleDomain (q : ℂ) (e : ℂ)) := by
+  intro z hz
+  simp only [stokesTransition_apply, ← Matrix.mul_assoc,
+    Matrix.mul_nonsing_inv_cancel_right _ _ (hG.blockUnitriangular hz.1.2).isUnit_det]
 
-end TauCeti.HasSlopePoleBound
+end HasSlopePoleBound
+
+end TauCeti
