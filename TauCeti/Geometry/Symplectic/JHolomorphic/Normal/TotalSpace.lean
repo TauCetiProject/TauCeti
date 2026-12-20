@@ -409,8 +409,9 @@ theorem isNormalModelAtlas_totalSpaceChart
 
 /-- **Holomorphic sections in a bundle chart are the solutions of the operator.** Under the
 hypotheses of `TauCeti.FiniteBundleAtlas.isNormalModelAtlas_totalSpaceChart`, let `s` be a
-section of `V` differentiable at a point `x` of the domain of chart `i`. The section written in the bundle chart
-`i` as `z ↦ A.totalSpaceChart i (z, sᵢ z)`, with `sᵢ = A.coord i s` the reading of `s`, is
+section of `V` differentiable at a point `x` of the domain of chart `i`. The section written in
+the bundle chart `i` as `z ↦ A.totalSpaceChart i (z, sᵢ z)`, with `sᵢ = A.coord i s` the reading
+of `s`, is
 pseudoholomorphic at the chart point `A.chart i x`, for the standard structure on `ℂ` and the
 normal model structure, exactly when `D s` vanishes at `x`. -/
 theorem isPseudoholomorphicAt_totalSpaceChart_coord_iff
