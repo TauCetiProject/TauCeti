@@ -364,4 +364,17 @@ theorem relfinrank_fixedField_eq_relIndex (hVU : V ≤ U) (hV : (fixedField V).f
 
 end FiniteIndex
 
+/-- The relative index of two fixing subgroups is the index of the upper field's
+fixing subgroup over the lower field. This holds without normality or separability. -/
+theorem relIndex_fixingSubgroup_eq_index_extendScalars {E L : IntermediateField K M}
+    (h : E ≤ L) :
+    L.fixingSubgroup.relIndex E.fixingSubgroup = (extendScalars h).fixingSubgroup.index := by
+  have heq : L.fixingSubgroup.subgroupOf E.fixingSubgroup =
+      (extendScalars h).fixingSubgroup.comap E.fixingSubgroupEquiv.toMonoidHom := by
+    ext σ
+    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
+      mem_fixingSubgroup_iff, mem_extendScalars, coe_fixingSubgroupEquiv_apply]
+  rw [Subgroup.relIndex, heq]
+  exact Subgroup.index_comap_of_surjective _ E.fixingSubgroupEquiv.surjective
+
 end IntermediateField

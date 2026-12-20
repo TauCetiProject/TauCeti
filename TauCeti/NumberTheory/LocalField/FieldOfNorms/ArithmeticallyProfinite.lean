@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.AbsoluteGaloisGroup
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.FiniteIndex
 import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.GroupTheory.Index.Supremum
 
 /-!
 # Arithmetically profinite extensions
@@ -45,6 +46,8 @@ preserves `O`, as it does when `O ∩ K` is henselian.
 
 * `IntermediateField.isArithmeticallyProfinite_of_finiteDimensional`: finite extensions are APF.
 * `IntermediateField.IsArithmeticallyProfinite.mono`: a subextension of an APF extension is APF.
+* `IntermediateField.isArithmeticallyProfinite_iff_of_finite_top`: APF is unchanged by a finite
+  extension at the top when all `K`-automorphisms of the algebraic closure preserve `O`.
 * `IntermediateField.le_upperRamificationSubextension_iff`: `E ≤ L^u` exactly when `E ≤ L` and
   `G_K^u` fixes `E`.
 * `IntermediateField.upperRamificationSubextension_mono`: `u ↦ L^u` is monotone.
@@ -209,6 +212,42 @@ theorem iSup_upperRamificationSubextension :
 
 end Henselian
 
+/-- When the absolute upper group is normal, its join with a fixing subgroup is closed. -/
+theorem isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup
+    (L : IntermediateField K (AlgebraicClosure K)) (O : ValuationSubring (AlgebraicClosure K))
+    (u : ℝ) [(absoluteUpperRamificationGroup K O u).Normal] :
+    IsClosed ((absoluteUpperRamificationGroup K O u ⊔ L.fixingSubgroup :
+      Subgroup (Field.absoluteGaloisGroup K)) : Set (Field.absoluteGaloisGroup K)) := by
+  -- Apply the equality directly since rewriting does not identify the two presentations
+  -- of the absolute Galois group in the join.
+  refine (congrArg IsClosed (Subgroup.normal_mul (absoluteUpperRamificationGroup K O u)
+    (L.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup K)))).mpr ?_
+  exact ((isClosed_absoluteUpperRamificationGroup O u).isCompact.mul
+    (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact).isClosed
+
+/-- **Stability under finite extensions at the top** (Wintenberger 1983, Prop. 1.2.3).
+Suppose every `K`-automorphism of the algebraic closure preserves `O`. If `L / M` is finite,
+then `L / K` is APF exactly when `M / K` is. Neither extension needs to be separable. -/
+theorem isArithmeticallyProfinite_iff_of_finite_top
+    {M : IntermediateField K (AlgebraicClosure K)} (hML : M ≤ L)
+    [FiniteDimensional M (extendScalars hML)] (hO : O.decompositionSubgroup K = ⊤) :
+    L.IsArithmeticallyProfinite O ↔ M.IsArithmeticallyProfinite O := by
+  refine ⟨fun h ↦ h.mono hML, fun h u ↦ ?_⟩
+  let U := absoluteUpperRamificationGroup K O u
+  have hU : U.Normal := normal_absoluteUpperRamificationGroup O hO u
+  have := Subgroup.quotient_finite_of_isOpen _ (h u)
+  have : (U ⊔ M.fixingSubgroup).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hrel : L.fixingSubgroup.relIndex M.fixingSubgroup ≠ 0 := by
+    rw [relIndex_fixingSubgroup_eq_index_extendScalars hML]
+    exact Subgroup.index_ne_zero
+  have : (U ⊔ L.fixingSubgroup).FiniteIndex := by
+    rw [Subgroup.finiteIndex_iff, ← Subgroup.relIndex_mul_index_sup U
+      (fixingSubgroup_antitone hML)]
+    exact mul_ne_zero (mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right) hrel)
+      Subgroup.index_ne_zero
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _
+    (isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup L O u)
+
 section Separable
 
 variable [Algebra.IsSeparable K L]
@@ -244,16 +283,7 @@ theorem isArithmeticallyProfinite_iff_forall_finiteDimensional
       ∀ u : ℝ, FiniteDimensional K (L.upperRamificationSubextension O u) := by
   refine ⟨fun h u ↦ h.finiteDimensional_upperRamificationSubextension u, fun h u ↦ ?_⟩
   have := normal_absoluteUpperRamificationGroup O hO u
-  -- `G_K^u ⊔ G_L` is the product of the compact subgroups `G_K^u` and `G_L`, hence closed
-  have hclosed : IsClosed ((absoluteUpperRamificationGroup K O u ⊔ L.fixingSubgroup :
-      Subgroup (Field.absoluteGaloisGroup K)) : Set (Field.absoluteGaloisGroup K)) := by
-    -- `rw [Subgroup.normal_mul]` fails here: `L.fixingSubgroup` lives in
-    -- `Gal(AlgebraicClosure K/K)`, which `rw` does not identify with its definitional copy
-    -- `Field.absoluteGaloisGroup K`
-    refine (congrArg IsClosed (Subgroup.normal_mul (absoluteUpperRamificationGroup K O u)
-      (L.fixingSubgroup : Subgroup (Field.absoluteGaloisGroup K)))).mpr ?_
-    exact ((isClosed_absoluteUpperRamificationGroup O u).isCompact.mul
-      (fixingSubgroup_isClosed_of_isAlgebraic L).isCompact).isClosed
+  have hclosed := isClosed_absoluteUpperRamificationGroup_sup_fixingSubgroup L O u
   have := h u
   have hopen := (L.upperRamificationSubextension O u).fixingSubgroup_isOpen
   rwa [fixingSubgroup_upperRamificationSubextension_of_isClosed hclosed] at hopen
