@@ -22,7 +22,8 @@ This includes points mapped to the negative real axis: the logarithm is approach
 from the upper half-plane, so its argument tends to `π`, rather than `-π`.
 Continuous functions on the closed strip therefore have the expected boundary
 traces after this change of coordinates, without limits at the two strip ends.
-These traces allow the disc Poisson formula to recover strip boundary values.
+For bounded holomorphic functions, these traces allow the disc Poisson formula
+to recover interior strip values from boundary data.
 
 ## References
 
@@ -51,8 +52,7 @@ theorem continuousWithinAt_log_discCoordinateInv (z : ℍ) {w : ℂ}
     intro h
     apply hw₀
     exact (eq_div_iff hz).2 (by simpa [mul_comm] using (sub_eq_zero.mp h).symm)
-  have hc : ContinuousAt (fun v : ℂ ↦ ((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) w := by
-    fun_prop (disch := exact sub_ne_zero.mpr hw₁.symm)
+  have hc := (hasDerivAt_discCoordinateHomeomorph_symm z hw₁).continuousAt
   apply hc.continuousWithinAt.tendsto.clog_of_im_nonneg _
     (div_ne_zero hnum (sub_ne_zero.mpr hw₁.symm))
   refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
@@ -83,18 +83,19 @@ theorem tendsto_log_discCoordinateInv_div_pi_mul_I (z : ℍ) {w : ℂ}
   exact ⟨div_pos hlog.1 Real.pi_pos, (div_lt_one Real.pi_pos).2 hlog.2⟩
 
 /-- A continuous function on the closed strip has continuous pullback from
-inside the disc at every point of the closed disc other than the two strip ends.
+inside the disc at every point other than the two strip ends.
 The target may be any topological space. -/
 theorem continuousWithinAt_comp_log_discCoordinateInv_div_pi_mul_I
     (z : ℍ) {E : Type*} [TopologicalSpace E] {f : ℂ → E}
     (hf : ContinuousOn f (Complex.HadamardThreeLines.verticalClosedStrip 0 1))
-    {w : ℂ} (hw : w ∈ closedBall 0 1)
+    {w : ℂ}
     (hw₁ : w ≠ 1) (hw₀ : w ≠ (z : ℂ) / conj (z : ℂ)) :
     ContinuousWithinAt
       (fun v : ℂ ↦ f (log (((z : ℂ) - conj (z : ℂ) * v) / (1 - v)) / (π * I)))
       (ball 0 1) w := by
-  have : NeBot (𝓝[ball (0 : ℂ) 1] w) := mem_closure_iff_nhdsWithin_neBot.1
-    (by rwa [closure_ball (0 : ℂ) one_ne_zero])
+  rcases eq_or_neBot (𝓝[ball (0 : ℂ) 1] w) with h | h
+  · rw [ContinuousWithinAt, h]
+    exact tendsto_bot
   have ht := z.tendsto_log_discCoordinateInv_div_pi_mul_I hw₁ hw₀
   have hmem : log (((z : ℂ) - conj (z : ℂ) * w) / (1 - w)) / (π * I) ∈
       closure (Complex.HadamardThreeLines.verticalStrip 0 1) :=
