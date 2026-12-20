@@ -318,7 +318,10 @@ hypotheses; it holds for every large `R` and every such right inverse, by
 `TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_movingEnds`
 applied to the glued coefficient field of `D_{w_R}`, and such right inverses exist for a suitable
 `C₁` and every large `R`
-(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds`). -/
+(`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds`).
+The end Hamiltonian `positiveEndHamiltonian H ∞` is written as any `E` equal to it, so that the
+statement applies to the form in which a family writes it, such as `-Hout(-t, y)` for the
+associativity family. -/
 theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_movingEnds
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
@@ -341,8 +344,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_mov
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
       Kt (positiveEndChart inf ζ) = fun y ↦ pairOfPantsPerturbation H
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I)
-    {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
+    {E : ℝ → V → ℝ} (hE : positiveEndHamiltonian H inf = E) {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (E t) (x t)) t)
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
     (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -350,21 +353,19 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_mov
       (ω.perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+      (fun _ _ ↦ 0) (fun p ↦ E p.2) v z = 0)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v ζ‖ ≤ Bv)
+      (fun _ _ ↦ 0) (fun p ↦ E p.2) v ζ‖ ≤ Bv)
     {C κ : ℝ} (hκ : 0 < κ)
     (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(u ∘ positiveEndChart inf) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
     (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
-          C * Real.exp (-(κ * s)))
+        (ω.hamiltonianVectorField (E t) (x t))‖ ≤ C * Real.exp (-(κ * s)))
     (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
     (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
-          C * Real.exp (κ * s))
+        (ω.hamiltonianVectorField (E t) (x t))‖ ≤ C * Real.exp (κ * s))
     (hM : MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
         (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}))
@@ -377,14 +378,14 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_mov
         ContinuousLinearMap.id ℝ _)
     {Qv : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
     (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v).comp Qv =
+      (fun _ _ ↦ 0) (fun p ↦ E p.2) v).comp Qv =
         ContinuousLinearMap.id ℝ _)
     [FiniteDimensional ℝ (ω.floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
     [FiniteDimensional ℝ (ω.floerSobolevOperator 2
       (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker]
+        (fun p ↦ E p.2) v).ker]
     (C₁ : ℝ) :
     ∀ᶠ R in atTop,
       ∀ (Q Q' : Lp V 2
@@ -402,14 +403,15 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul_of_mov
           ∃ c' : ℝ, 0 < c' ∧ ∀ t,
             preglueEndDetLineEquiv ω inf (movingEndBandChart c a none fun i _ ↦ ha i)
                 (movingEndFarTransfer ha hsep hout none)
-                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+                (hE ▸ contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ'
                 h' t =
               c' • preglueEndDetLineEquiv ω inf (movingEndBandChart c a none fun i _ ↦ ha i)
                 (movingEndFarTransfer ha hsep hout none)
-                (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
+                (hE ▸ contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJq hv hvB
                 (rightInverse_of_comp hQu).surjective (rightInverse_of_comp hQv).surjective R hQ
                 h t := by
+  subst hE
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω hH hHs
       hJq (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
