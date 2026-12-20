@@ -11,26 +11,31 @@ public import Mathlib.LinearAlgebra.BilinearMap
 
 import Mathlib.CategoryTheory.ConcreteCategory.Elementwise
 import Mathlib.CategoryTheory.IsConnected
-import Mathlib.LinearAlgebra.Quotient.Defs
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.CategoryTheory.Limits.Sifted
 
 /-!
 # Sifted colimits of modules
 
 In a colimit of modules over a sifted category, each element comes from one stage, and two elements
-come from one common stage, also for two diagrams over different rings. Hence a family of bilinear
-maps on the stages with values in one module, compatible with the transition maps, induces a
-bilinear map on the colimits: the value does not depend on the common stage, because the common
-stages of two objects form a connected category.
+come from one common stage, also for two diagrams over different rings. This needs only that each
+two objects of the index category have maps to a common object. The category of two parallel arrows
+has this property, but it is not sifted.
+
+Over a sifted category, a family of bilinear maps on the stages with values in one module,
+compatible with the transition maps, induces a bilinear map on the colimits: the value does not
+depend on the common stage, because the common stages of two objects form a connected category.
 
 ## Main results
 
-* `ModuleCat.exists_ι_apply_eq_of_isSifted`, `ModuleCat.exists_ι_apply_eq_pair_of_isSifted`: the
-  elements of a sifted colimit come from one stage.
+* `ModuleCat.exists_ι_apply_eq_of_cocone_objs`, `ModuleCat.exists_ι_apply_eq_pair_of_cocone_objs`:
+  the elements of a colimit come from one stage, if each two objects of the index category have maps
+  to a common object. The sifted cases are `ModuleCat.exists_ι_apply_eq_of_isSifted` and
+  `ModuleCat.exists_ι_apply_eq_pair_of_isSifted`.
 * `ModuleCat.bilinearOfIsSifted`: the bilinear map on sifted colimits that is induced by compatible
   bilinear maps on the stages, with its values `ModuleCat.bilinearOfIsSifted_ι_apply`.
-* `ModuleCat.bilinear_ext_of_isSifted`: a bilinear map on sifted colimits is determined by its
-  values on pairs of elements from a common stage.
+* `ModuleCat.bilinear_ext_of_cocone_objs`, `ModuleCat.bilinear_ext_of_isSifted`: a bilinear map on
+  colimits is determined by its values on pairs of elements from a common stage.
 -/
 
 public section
@@ -50,50 +55,62 @@ variable {R : Type*} [Ring R] {F : J ⥤ ModuleCat.{w} R}
 /-- The leg of a cocone at the stage `i`, as a linear map to the vertex. -/
 private abbrev leg (c : Cocone F) (i : J) : F.obj i →ₗ[R] c.pt := (c.ι.app i).hom
 
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+every element of a colimit of modules of shape `J` comes from one stage. -/
+theorem exists_ι_apply_eq_of_cocone_objs [Nonempty J]
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) {c : Cocone F} (hc : IsColimit c)
+    (a : c.pt) : ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a := by
+  -- The ranges of the legs span the colimit, and they are directed.
+  have ha : a ∈ ⨆ i, LinearMap.range (leg c i) :=
+    (TauCeti.ModuleCat.iSup_range_eq_top_of_isColimit hc).ge Submodule.mem_top
+  have hd : Directed (· ≤ ·) fun i ↦ LinearMap.range (leg c i) := fun i j ↦ by
+    obtain ⟨t, u, v, -⟩ := hJ i j
+    refine ⟨t, ?_, ?_⟩
+    · rintro _ ⟨x, rfl⟩
+      exact ⟨F.map u x, c.w_apply u x⟩
+    · rintro _ ⟨y, rfl⟩
+      exact ⟨F.map v y, c.w_apply v y⟩
+  exact (Submodule.mem_iSup_of_directed _ hd).1 ha
+
 /-- Every element of a sifted colimit of modules comes from one stage. -/
 theorem exists_ι_apply_eq_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColimit c) (a : c.pt) :
-    ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a := by
-  -- The elements that come from one stage form a submodule `S`, and the projection to the quotient
-  -- by `S` is zero on each stage.
-  let S : Submodule R c.pt :=
-    { carrier := {b | ∃ (i : J) (x : F.obj i), leg c i x = b}
-      zero_mem' := ⟨(IsSifted.nonempty : Nonempty J).some, 0, map_zero _⟩
-      add_mem' := by
-        rintro _ _ ⟨i, x, rfl⟩ ⟨j, y, rfl⟩
-        obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-        exact ⟨t, F.map u x + F.map v y,
-          (map_add (leg c t) _ _).trans (congrArg₂ (· + ·) (c.w_apply u x) (c.w_apply v y))⟩
-      smul_mem' := by
-        rintro r _ ⟨i, x, rfl⟩
-        exact ⟨i, r • x, map_smul _ _ _⟩ }
-  have e : ModuleCat.ofHom S.mkQ = 0 := hc.hom_ext fun i ↦ by
-    ext x
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply, Limits.comp_zero,
-      ModuleCat.hom_zero, LinearMap.zero_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact ⟨i, x, rfl⟩
-  have ha : a ∈ S := by simpa using congr($e a)
-  exact ha
+    ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a :=
+  have : Nonempty J := IsSifted.nonempty
+  exists_ι_apply_eq_of_cocone_objs IsSiftedOrEmpty.cocone_objs hc a
 
 end Ring
+
+/-- Suppose that each two objects of the nonempty category `J` have maps to a common object. Then
+two elements of colimits of modules, for two diagrams of shape `J`, come from one common stage. The
+two diagrams can have different base rings. -/
+theorem exists_ι_apply_eq_pair_of_cocone_objs [Nonempty J]
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
+    {F : J ⥤ ModuleCat.{w₁} R₁} {G : J ⥤ ModuleCat.{w₂} R₂} {cF : Cocone F} (hF : IsColimit cF)
+    {cG : Cocone G} (hG : IsColimit cG) (a : cF.pt) (b : cG.pt) :
+    ∃ (i : J) (x : F.obj i) (y : G.obj i), (cF.ι.app i).hom x = a ∧ (cG.ι.app i).hom y = b := by
+  obtain ⟨i, x, rfl⟩ := exists_ι_apply_eq_of_cocone_objs hJ hF a
+  obtain ⟨j, y, rfl⟩ := exists_ι_apply_eq_of_cocone_objs hJ hG b
+  obtain ⟨t, u, v, -⟩ := hJ i j
+  exact ⟨t, F.map u x, G.map v y, cF.w_apply u x, cG.w_apply v y⟩
 
 /-- Two elements of sifted colimits of modules, for two diagrams of the same shape, come from one
 common stage. The two diagrams can have different base rings. -/
 theorem exists_ι_apply_eq_pair_of_isSifted [IsSifted J] {R₁ R₂ : Type*} [Ring R₁] [Ring R₂]
     {F : J ⥤ ModuleCat.{w₁} R₁} {G : J ⥤ ModuleCat.{w₂} R₂} {cF : Cocone F} (hF : IsColimit cF)
     {cG : Cocone G} (hG : IsColimit cG) (a : cF.pt) (b : cG.pt) :
-    ∃ (i : J) (x : F.obj i) (y : G.obj i), (cF.ι.app i).hom x = a ∧ (cG.ι.app i).hom y = b := by
-  obtain ⟨i, x, rfl⟩ := exists_ι_apply_eq_of_isSifted hF a
-  obtain ⟨j, y, rfl⟩ := exists_ι_apply_eq_of_isSifted hG b
-  obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-  exact ⟨t, F.map u x, G.map v y, cF.w_apply u x, cG.w_apply v y⟩
+    ∃ (i : J) (x : F.obj i) (y : G.obj i), (cF.ι.app i).hom x = a ∧ (cG.ι.app i).hom y = b :=
+  have : Nonempty J := IsSifted.nonempty
+  exists_ι_apply_eq_pair_of_cocone_objs IsSiftedOrEmpty.cocone_objs hF hG a b
 
 section Bilinear
 
 variable {R : Type*} [CommRing R]
 
-/-- Two bilinear maps on sifted colimits are equal if they agree on the pairs of elements that come
-from a common stage. -/
-theorem bilinear_ext_of_isSifted [IsSiftedOrEmpty J] {F : J ⥤ ModuleCat.{w₁} R}
+/-- Suppose that each two objects of `J` have maps to a common object. Then two bilinear maps on
+colimits of shape `J` are equal if they agree on the pairs of elements that come from a common
+stage. -/
+theorem bilinear_ext_of_cocone_objs
+    (hJ : ∀ i j : J, ∃ (t : J) (_ : i ⟶ t) (_ : j ⟶ t), True) {F : J ⥤ ModuleCat.{w₁} R}
     {G : J ⥤ ModuleCat.{w₂} R} {cF : Cocone F} (hF : IsColimit cF) {cG : Cocone G}
     (hG : IsColimit cG) {P : Type*} [AddCommMonoid P] [Module R P]
     {m m' : cF.pt →ₗ[R] cG.pt →ₗ[R] P}
@@ -106,9 +123,19 @@ theorem bilinear_ext_of_isSifted [IsSiftedOrEmpty J] {F : J ⥤ ModuleCat.{w₁}
     have h0 : 𝟙 cF.pt = 0 := hF.hom_ext isEmptyElim
     have ha : a = 0 := by simpa using congr($h0 a)
     rw [ha, map_zero, map_zero]
-  · have : IsSifted J := {}
-    obtain ⟨i, x, y, rfl, rfl⟩ := exists_ι_apply_eq_pair_of_isSifted hF hG a b
+  · obtain ⟨i, x, y, rfl, rfl⟩ := exists_ι_apply_eq_pair_of_cocone_objs hJ hF hG a b
     exact h i x y
+
+/-- Two bilinear maps on sifted colimits are equal if they agree on the pairs of elements that come
+from a common stage. -/
+theorem bilinear_ext_of_isSifted [IsSiftedOrEmpty J] {F : J ⥤ ModuleCat.{w₁} R}
+    {G : J ⥤ ModuleCat.{w₂} R} {cF : Cocone F} (hF : IsColimit cF) {cG : Cocone G}
+    (hG : IsColimit cG) {P : Type*} [AddCommMonoid P] [Module R P]
+    {m m' : cF.pt →ₗ[R] cG.pt →ₗ[R] P}
+    (h : ∀ (i : J) (x : F.obj i) (y : G.obj i),
+      m ((cF.ι.app i).hom x) ((cG.ι.app i).hom y) =
+        m' ((cF.ι.app i).hom x) ((cG.ι.app i).hom y)) : m = m' :=
+  bilinear_ext_of_cocone_objs IsSiftedOrEmpty.cocone_objs hF hG h
 
 variable {F G : J ⥤ ModuleCat.{w} R} {P : Type w} [AddCommGroup P] [Module R P]
 
