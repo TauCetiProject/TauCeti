@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Finance.DiscreteTime.Basic
+public import Mathlib.MeasureTheory.Function.FactorsThrough
+public import Mathlib.Probability.Process.Adapted
+public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # The Cox–Ross–Rubinstein tree
@@ -15,15 +18,16 @@ up move. The coin revealed at time `t` is the move `t - 1`, as `1` or `0`, and t
 of the tree is the natural filtration of these coins, so that time `0` carries no information.
 The single asset has the discounted price `S₀ ∏_{k < t} (1 + R k)`, with discounted return
 `R k = b` on an up move and `a` on a down move. The measure `crrMeasure T q` gives each path the
-mass `q` per up move and `1 - q` per down move; for `0 ≤ q ≤ 1` it is a probability measure.
+mass obtained by applying `ENNReal.ofReal` to the product of `q` per up move and `1 - q` per
+down move. For `0 ≤ q ≤ 1` these products are nonnegative and it is a probability measure.
 
 ## Main definitions
 
 * `TauCeti.Finance.crrCoin`: the coin revealed at each date.
 * `TauCeti.Finance.crrFiltration`: the natural filtration of the coins.
 * `TauCeti.Finance.crrPrice`: the discounted price of the asset.
-* `TauCeti.Finance.crrMeasure`: the measure giving each path the product of `q` per up move
-  and `1 - q` per down move.
+* `TauCeti.Finance.crrMeasure`: the measure giving each path `ENNReal.ofReal` of the product of
+  `q` per up move and `1 - q` per down move.
 
 ## Main results
 
@@ -127,41 +131,23 @@ theorem crrPrice_succ (S₀ a b : ℝ) {t : ℕ} (ht : t < T) (ω : Fin T → Bo
 
 /-! ### The information of the tree -/
 
-/-- The σ-algebra of the sets that do not distinguish paths agreeing in their first `t` moves.
-The filtration of the tree is contained in it. -/
-@[instance_reducible]
-private def crrPastSpace (T t : ℕ) : MeasurableSpace (Fin T → Bool) where
-  MeasurableSet' A := ∀ ω ω' : Fin T → Bool,
-    (∀ k : Fin T, (k : ℕ) < t → ω k = ω' k) → (ω ∈ A ↔ ω' ∈ A)
-  measurableSet_empty _ _ _ := Iff.rfl
-  measurableSet_compl _ hA ω ω' h := not_congr (hA ω ω' h)
-  measurableSet_iUnion f hf ω ω' h := by
-    simp only [Set.mem_iUnion]
-    exact exists_congr fun i ↦ hf i ω ω' h
-
-/-- The coins up to time `t` only see the first `t` moves. -/
-private theorem measurable_crrCoin_crrPastSpace {s t : ℕ} (hst : s ≤ t) :
-    Measurable[crrPastSpace T t] (crrCoin T s) := by
-  intro B _ ω ω' h
-  have : crrCoin T s ω = crrCoin T s ω' := by
-    rw [crrCoin_def, crrCoin_def]
-    by_cases hs : 0 < s ∧ s ≤ T
-    · simp [hs, h ⟨s - 1, by omega⟩ (show s - 1 < t by omega)]
-    · simp [hs]
-  simp only [Set.mem_preimage, this]
-
-/-- The filtration of the tree only sees the first `t` moves. -/
-private theorem crrFiltration_le_crrPastSpace (T t : ℕ) : crrFiltration T t ≤ crrPastSpace T t := by
-  rw [crrFiltration_def]
-  exact iSup₂_le fun _ hs ↦ (measurable_crrCoin_crrPastSpace hs).comap_le
-
-/-- A real function known at time `t` takes the same value on paths that agree in their first
-`t` moves. -/
-theorem eq_of_stronglyMeasurable_crrFiltration {t : ℕ} {f : (Fin T → Bool) → ℝ}
-    (hf : StronglyMeasurable[crrFiltration T t] f) {ω ω' : Fin T → Bool}
-    (h : ∀ k : Fin T, (k : ℕ) < t → ω k = ω' k) : f ω = f ω' :=
-  ((hf.measurable.mono (crrFiltration_le_crrPastSpace T t) le_rfl)
-    (measurableSet_singleton (f ω')) ω ω' h).2 rfl
+/-- A measurable function known at time `t` takes the same value on paths that agree in their
+first `t` moves. -/
+theorem eq_of_measurable_crrFiltration {E : Type*} [MeasurableSpace E]
+    [MeasurableSingletonClass E] {t : ℕ} {f : (Fin T → Bool) → E}
+    (hf : Measurable[crrFiltration T t] f) {ω ω' : Fin T → Bool}
+    (h : ∀ k : Fin T, (k : ℕ) < t → ω k = ω' k) : f ω = f ω' := by
+  rw [crrFiltration_def, Filtration.natural_eq_comap] at hf
+  apply hf.factorsThrough
+  funext j
+  dsimp only
+  rw [crrCoin_def, crrCoin_def]
+  by_cases hj : 0 < (j : ℕ) ∧ (j : ℕ) ≤ T
+  · have hjt : (j : ℕ) ≤ t := j.property
+    have hk : (j : ℕ) - 1 < t := by omega
+    simpa [hj] using congrArg (fun b : Bool ↦ if b then (1 : ℝ) else 0)
+      (h ⟨(j : ℕ) - 1, by omega⟩ hk)
+  · simp [hj]
 
 /-- The coin of time `s` is known at every time `t ≥ s`. -/
 theorem stronglyMeasurable_crrCoin {s t : ℕ} (hst : s ≤ t) :
@@ -208,13 +194,13 @@ theorem stronglyAdapted_crrPrice (S₀ a b : ℝ) :
 
 /-- Time zero carries no information. -/
 @[simp] theorem crrFiltration_zero (T : ℕ) : crrFiltration T 0 = ⊥ := by
-  refine le_antisymm (fun A hA ↦ ?_) bot_le
-  rw [MeasurableSpace.measurableSet_bot_iff]
-  by_cases h : ∃ ω, ω ∈ A
-  · obtain ⟨ω, hω⟩ := h
-    exact .inr (Set.eq_univ_of_forall fun ω' ↦
-      (crrFiltration_le_crrPastSpace T 0 A hA ω ω' fun _ hk ↦ absurd hk (Nat.not_lt_zero _)).1 hω)
-  · exact .inl (Set.eq_empty_of_forall_notMem fun ω hω ↦ h ⟨ω, hω⟩)
+  rw [crrFiltration_def, Filtration.natural_eq_comap]
+  have hhistory : (fun ω (j : Set.Iic (0 : ℕ)) ↦ crrCoin T j ω) =
+      fun (_ : Fin T → Bool) (_ : Set.Iic (0 : ℕ)) ↦ (0 : ℝ) := by
+    funext ω j
+    have hj : (j : ℕ) = 0 := Nat.eq_zero_of_le_zero j.property
+    simp [hj]
+  rw [hhistory, MeasurableSpace.comap_const]
 
 /-- The paths with a given move `k` form a set known at every time after the move. -/
 theorem measurableSet_crrFiltration_move {t : ℕ} (k : Fin T) (hk : (k : ℕ) < t)
@@ -231,23 +217,32 @@ moves. -/
 theorem measurableSet_crrFiltration_iff {t : ℕ} {A : Set (Fin T → Bool)} :
     MeasurableSet[crrFiltration T t] A ↔ ∀ ω ω' : Fin T → Bool,
       (∀ k : Fin T, (k : ℕ) < t → ω k = ω' k) → (ω ∈ A ↔ ω' ∈ A) := by
-  refine ⟨fun hA ↦ crrFiltration_le_crrPastSpace T t A hA, fun hA ↦ ?_⟩
-  have hU : A = ⋃ ω ∈ A, ⋂ k ∈ univ.filter (fun k : Fin T ↦ (k : ℕ) < t),
-      {ω' | ω' k = ω k} := by
-    ext ω'
-    simp only [Set.mem_iUnion, Set.mem_iInter, mem_filter, mem_univ, true_and,
-      Set.mem_ofPred_eq, exists_prop]
-    exact ⟨fun h ↦ ⟨ω', h, fun _ _ ↦ rfl⟩,
-      fun ⟨ω, hω, h⟩ ↦ (hA ω ω' fun k hk ↦ (h k hk).symm).1 hω⟩
-  rw [hU]
-  exact MeasurableSet.biUnion (Set.toFinite A).countable fun ω _ ↦
-    Finset.measurableSet_biInter _ fun k hk ↦
-      measurableSet_crrFiltration_move k (by simpa using hk) ω
+  constructor
+  · intro hA ω ω' h
+    have heq := eq_of_measurable_crrFiltration
+      ((measurable_const (a := (1 : ℝ))).indicator hA) h
+    by_cases hω : ω ∈ A <;> by_cases hω' : ω' ∈ A <;> simp_all
+  · intro hA
+    rw [crrFiltration_def, Filtration.natural_eq_comap, MeasurableSpace.measurableSet_comap]
+    let history := fun ω (j : Set.Iic t) ↦ crrCoin T j ω
+    refine ⟨history '' A, (Set.toFinite _).measurableSet, ?_⟩
+    ext ω
+    constructor
+    · rintro ⟨ω', hω', hh⟩
+      apply (hA ω' ω ?_).1 hω'
+      intro k hk
+      have heq := congrFun hh (⟨(k : ℕ) + 1, Nat.succ_le_of_lt hk⟩ : Set.Iic t)
+      -- Evaluate the history map at the date just after move `k`.
+      change crrCoin T ((k : ℕ) + 1) ω' = crrCoin T ((k : ℕ) + 1) ω at heq
+      simp only [crrCoin_succ] at heq
+      cases hωk : ω' k <;> cases hωk' : ω k <;> simp_all
+    · intro hω
+      exact ⟨ω, hω, rfl⟩
 
 /-! ### The path measure -/
 
-/-- The measure giving each path the mass `∏ k, (q or 1 - q)`; for `0 ≤ q ≤ 1` this makes the
-moves independent with up-probability `q`. -/
+/-- The measure giving each path `ENNReal.ofReal` of the product of `q` per up move and `1 - q`
+per down move. For `0 ≤ q ≤ 1` this makes the moves independent with up-probability `q`. -/
 def crrMeasure (T : ℕ) (q : ℝ) : Measure (Fin T → Bool) :=
   ∑ ω, ENNReal.ofReal (∏ k, if ω k then q else 1 - q) • Measure.dirac ω
 
@@ -256,7 +251,8 @@ theorem crrMeasure_def (T : ℕ) (q : ℝ) :
     crrMeasure T q = ∑ ω, ENNReal.ofReal (∏ k, if ω k then q else 1 - q) • Measure.dirac ω :=
   (rfl)
 
-/-- The mass of a path: `q` for each up move and `1 - q` for each down move. -/
+/-- The mass of a path is `ENNReal.ofReal` of the product of `q` for each up move and `1 - q`
+for each down move. -/
 @[simp] theorem crrMeasure_singleton (q : ℝ) (ω : Fin T → Bool) :
     crrMeasure T q {ω} = ENNReal.ofReal (∏ k, if ω k then q else 1 - q) := by
   simp [crrMeasure, Pi.single_apply]
