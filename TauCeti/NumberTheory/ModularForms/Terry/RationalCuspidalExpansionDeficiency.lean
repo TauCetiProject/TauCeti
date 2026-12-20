@@ -513,19 +513,33 @@ theorem not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range {K : Type*} [F
 
 /-! ### Concrete boundary examples -/
 
+/-- The value of `E₄` at `i∞` is one. -/
+theorem valueAtInfty_E4 : valueAtInfty (ModularForm.E₄ : ℍ → ℂ) = 1 := by
+  have hanalytic : AnalyticAt ℂ (cuspFunction 1 (ModularForm.E₄ : ℍ → ℂ)) 0 :=
+    ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄ one_pos
+      one_mem_strictPeriods_SL
+  have hper : Periodic ((ModularForm.E₄ : ℍ → ℂ) ∘ ofComplex) 1 :=
+    SlashInvariantFormClass.periodic_comp_ofComplex ModularForm.E₄ one_mem_strictPeriods_SL
+  rw [← qExpansion_coeff_zero one_pos hanalytic hper]
+  simpa using EisensteinSeries.E_qExpansion_coeff_zero (by norm_num) ⟨2, rfl⟩
+
 /-- The native level-one Eisenstein series `E₄`, viewed as a one-coordinate function, has no
-cuspidal expansion at period one over any field: its native constant coefficient is one. -/
+cuspidal expansion over any field, at any period: a cuspidal expansion forces the constant
+coefficient to vanish, and at every positive period that coefficient is the value of `E₄` at
+`i∞`, which is one. -/
 theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
-    (iota : K →+* ℂ) :
+    (iota : K →+* ℂ) (h : ℕ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
-      (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) 1 a := by
-  apply not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne iota _ 1 0
-  rw [vectorComponent_fin_one_const (ModularForm.E₄ : ℍ → ℂ) 0]
-  norm_num only [Nat.cast_one]
-  have h0 : (qExpansion (1 : ℝ) (ModularForm.E₄ : ℍ → ℂ)).coeff 0 = 1 := by
-    simpa using EisensteinSeries.E_qExpansion_coeff_zero (by norm_num) ⟨2, rfl⟩
-  rw [h0]
-  exact one_ne_zero
+      (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) h a := by
+  rintro ⟨a, ha⟩
+  have hpos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast ha.period_pos
+  have hzero := ha.qExpansion_coeff_zero 0
+  rw [vectorComponent_fin_one_const (ModularForm.E₄ : ℍ → ℂ) 0] at hzero
+  rw [qExpansion_coeff_zero hpos
+      (by simpa [vectorComponent_fin_one_const] using ha.analytic 0)
+      (by simpa [vectorComponent_fin_one_const] using ha.periodic 0),
+    valueAtInfty_E4] at hzero
+  exact one_ne_zero hzero
 
 /-- The inverse modular discriminant, viewed as a one-coordinate function, has no cuspidal
 expansion at any integral period because the actual function is unbounded at `i∞`. -/
@@ -538,26 +552,76 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
     ← Pi.inv_def]
   exact not_isBoundedAtImInfty_inv_discriminant
 
-/-- The coefficient of `q` in `√2 · Δ` is `√2`, so this native expansion at period one is not
-defined over `ℚ`, even though it is defined over a field containing `√2`. -/
-theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant :
-    ¬ ∃ a, HasCuspidalExpansionOver (Rat.castHom ℂ)
-      (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 1 a := by
-  apply not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range (Rat.castHom ℂ) _ 1 0 1
-  have hDelta : AnalyticAt ℂ
-      (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
+/-- The cusp function of `√2 · Δ` at period one is analytic at the origin. -/
+theorem analyticAt_cuspFunction_zero_sqrtTwo_discriminant : AnalyticAt ℂ
+    (cuspFunction 1 ((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ))) 0 := by
+  have hDelta : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
     simpa only [CuspForm.coe_discriminant] using
       ModularFormClass.analyticAt_cuspFunction_zero
         CuspForm.discriminant one_pos one_mem_strictPeriods_SL
-  rw [vectorComponent_fin_one_const
-    (fun tau ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0, ← Pi.smul_def]
-  norm_num only [Nat.cast_one]
+  rw [cuspFunction_smul hDelta.continuousAt]
+  exact hDelta.const_smul
+
+/-- `√2 · Δ` is periodic with period one. -/
+theorem periodic_sqrtTwo_discriminant :
+    Periodic (((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ)) ∘ ofComplex) 1 := by
+  have hper : Periodic ((ModularForm.discriminant : ℍ → ℂ) ∘ ofComplex) 1 := by
+    simpa using
+      SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+        one_mem_strictPeriods_SL
+  intro z
+  simpa [Function.comp_apply] using congrArg (fun w ↦ (Real.sqrt 2 : ℂ) * w) (hper z)
+
+/-- At every positive period `h` the coefficient of `q ^ h` in the expansion of `√2 · Δ` is the
+period-one coefficient of `q`, namely `√2`. -/
+theorem qExpansion_coeff_sqrtTwo_discriminant {h : ℕ} (hh : 0 < h) :
+    (qExpansion (h : ℝ) ((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ))).coeff h =
+      (Real.sqrt 2 : ℂ) := by
+  have hDelta : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
+    simpa only [CuspForm.coe_discriminant] using
+      ModularFormClass.analyticAt_cuspFunction_zero
+        CuspForm.discriminant one_pos one_mem_strictPeriods_SL
+  have hcast : ((h : ℝ)) = ((h : ℕ) * (1 : ℝ)) := by ring
+  rw [hcast, qExpansion_nat_mul one_ne_zero hh periodic_sqrtTwo_discriminant
+      analyticAt_cuspFunction_zero_sqrtTwo_discriminant]
   rw [qExpansion_smul hDelta]
-  simp only [PowerSeries.coeff_smul, smul_eq_mul,
-    ModularForm.discriminant_qExpansion_coeff_one, mul_one]
+  simpa [ModularForm.discriminant_qExpansion_coeff_one] using
+    PowerSeries.coeff_expand_mul (p := h) (hp := hh.ne')
+      (φ := (Real.sqrt 2 : ℂ) • qExpansion 1 (ModularForm.discriminant : ℍ → ℂ)) 1
+
+/-- The coefficient of `q ^ h` in the period-`h` expansion of `√2 · Δ` is `√2`, so at no period
+is this native expansion defined over `ℚ`, even though it is defined over a field containing
+`√2`. -/
+theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant (h : ℕ) :
+    ¬ ∃ a, HasCuspidalExpansionOver (Rat.castHom ℂ)
+      (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) h a := by
+  rintro ⟨a, ha⟩
+  refine not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range (Rat.castHom ℂ) _ h 0 h ?_
+    ⟨a, ha⟩
+  rw [vectorComponent_fin_one_const
+    (fun tau ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 0, ← Pi.smul_def,
+    qExpansion_coeff_sqrtTwo_discriminant ha.period_pos]
   rintro ⟨q, hq⟩
   apply irrational_sqrt_two
   exact ⟨q, by simpa using congrArg Complex.re hq⟩
+
+/-- `E₄` is not a rational cuspidal vector-valued form over any field, at any weight: the
+period-existential condition fails at every period. -/
+theorem not_isRationalCuspidalVectorForm_E4 {K : Type*} [Field K]
+    (rho : SL(2, ℤ) →* Matrix (Fin 1) (Fin 1) ℂ) (iota : K →+* ℂ) (k : ℤ) :
+    ¬ IsRationalCuspidalVectorForm rho iota k
+      (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) := by
+  rintro ⟨-, h, a, ha⟩
+  exact not_exists_hasCuspidalExpansionOver_E4 iota h ⟨a, ha⟩
+
+/-- `√2 · Δ` is not a rational cuspidal vector-valued form over `ℚ`, at any weight: its
+coefficient of `q ^ h` is `√2` at every period `h`. -/
+theorem not_isRationalCuspidalVectorForm_rat_sqrtTwo_discriminant
+    (rho : SL(2, ℤ) →* Matrix (Fin 1) (Fin 1) ℂ) (k : ℤ) :
+    ¬ IsRationalCuspidalVectorForm rho (Rat.castHom ℂ) k
+      (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) := by
+  rintro ⟨-, h, a, ha⟩
+  exact not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant h ⟨a, ha⟩
 
 /-! ### Direct consumers -/
 
