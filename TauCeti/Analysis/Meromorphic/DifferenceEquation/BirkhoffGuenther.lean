@@ -160,30 +160,13 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
     {D : GL ι 𝕜} (hD : D ∈ leviSubgroup μ 𝕜) :
     IsBirkhoffGuenther μ (D.val * C * D⁻¹.val)
       (D.val.map (algebraMap 𝕜 K) * A * D⁻¹.val.map (algebraMap 𝕜 K)) := by
-  have hD_bt : (D.val.map (algebraMap 𝕜 K)).BlockTriangular μ :=
-    (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hD)).map _
-  have hDi_bt : (D⁻¹.val.map (algebraMap 𝕜 K)).BlockTriangular μ :=
-    (mem_blockTriangularGroup_iff.mp
-      (leviSubgroup_le_blockTriangularGroup ((leviSubgroup μ 𝕜).inv_mem hD))).map _
   have hD_off : ∀ i j, μ i ≠ μ j → D.val i j = 0 := (mem_leviSubgroup μ).mp hD
   have hDi_off : ∀ i j, μ i ≠ μ j → D⁻¹.val i j = 0 :=
     (mem_leviSubgroup μ).mp ((leviSubgroup μ 𝕜).inv_mem hD)
   refine ⟨(algebraMap 𝕜 K).blockTriangular_map_conj
     (leviSubgroup_le_blockTriangularGroup hD) hA.1, fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
-  · have hscaled := Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight (algebraMap 𝕜 K)
-      (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) (A := A) (μ := μ) (μ i)
-      (fun _ _ h ↦ hA.apply_of_eq h)
-    have hconst := toSquareBlock_mul_mul_of_blockDiagonal (μ i) D.val C D⁻¹.val hD_off hDi_off
-    have hblock :
-        (D.val.map (algebraMap 𝕜 K) * A * D⁻¹.val.map (algebraMap 𝕜 K)).toSquareBlock μ (μ i) =
-          coordinate (0 : 𝕜) ^ (-μ i) •
-            ((D.val * C * D⁻¹.val).toSquareBlock μ (μ i)).map (algebraMap 𝕜 K) := by
-      simp only [(hD_bt.mul hA.1).toSquareBlock_mul hDi_bt, hD_bt.toSquareBlock_mul hA.1,
-        hscaled, hconst, Matrix.mul_smul, Matrix.smul_mul, Matrix.map_toSquareBlock,
-        Matrix.map_mul]
-    simpa only [Matrix.toSquareBlock_def, Matrix.toBlock_apply, Matrix.smul_apply, Matrix.map_apply,
-      scaleRowsBySlope_apply, smul_eq_mul, Algebra.smul_def (R := 𝕜), mul_comm] using
-      congrFun (congrFun hblock ⟨i, rfl⟩) ⟨j, hij.symm⟩
+  · exact Matrix.map_mul_mul_map_apply_eq_scaleRowsByWeight (algebraMap 𝕜 K)
+      (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) hD_off hDi_off hA.2.1 i j hij
   · simp only [Matrix.mul_apply, Matrix.map_apply, Finset.sum_mul, map_sum, HahnSeries.coeff_sum]
     refine Finset.sum_eq_zero fun l _ ↦ Finset.sum_eq_zero fun k _ ↦ ?_
     by_cases hlj : μ l = μ j

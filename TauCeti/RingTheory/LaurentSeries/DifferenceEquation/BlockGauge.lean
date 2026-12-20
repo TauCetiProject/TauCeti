@@ -136,18 +136,10 @@ theorem conj_apply_eq_scaleRowsBySlope_of_mem_leviSubgroup {μ : ι → ℤ} {C 
     (i j : ι) (h : μ i = μ j) :
     (D.val.map (algebraMap R R⸨X⸩) * A * D⁻¹.val.map (algebraMap R R⸨X⸩)) i j =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) i j := by
-  rw [← conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
-  have hoff {E : GL ι R} (hE : E ∈ leviSubgroup μ R) (a b : ι) (hab : μ a ≠ μ b) :
-      E.val.map (algebraMap R R⸨X⸩) a b = 0 := by
-    rw [Matrix.map_apply, (mem_leviSubgroup μ).mp hE a b hab, map_zero]
-  have step (M : Matrix ι ι R⸨X⸩) := Matrix.toSquareBlock_mul_mul_of_blockDiagonal
-    (μ i) _ M _ (hoff hD) (hoff ((leviSubgroup μ R).inv_mem hD))
-  have he := step A
-  rw [toSquareBlock_scaleRowsBySlope _ hA,
-    ← toSquareBlock_scaleRowsBySlope (A := scaleRowsBySlope μ C) (C := C) (μ := μ)
-      (μ i) (fun _ _ _ ↦ rfl),
-    ← step (scaleRowsBySlope μ C)] at he
-  exact congrFun (congrFun he ⟨i, rfl⟩) ⟨j, h.symm⟩
+  rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+  simp only [scaleRowsBySlope_eq_scaleRowsByWeight] at hA ⊢
+  exact Matrix.map_mul_mul_map_apply_eq_scaleRowsByWeight _ _ ((mem_leviSubgroup μ).mp hD)
+    ((mem_leviSubgroup μ).mp ((leviSubgroup μ R).inv_mem hD)) hA i j h
 
 end
 

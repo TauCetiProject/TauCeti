@@ -159,25 +159,6 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
 
 variable {lev}
 
-/-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
-`d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
-theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
-    (hu : u ∈ unitriangularSubgroup lev R) : d⁻¹ * u * d ∈ unitriangularSubgroup lev R := by
-  -- In a nonzero term `d⁻¹ i k * u k l * d l j` with `lev j ≤ lev i` we have
-  -- `lev l ≤ lev j ≤ lev i ≤ lev k`, so `u k l` is the entry of `1`.
-  refine blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j hij ↦ ?_
-  have hd_bt : (d : Matrix n n R).BlockTriangular lev := mem_blockTriangularGroup_iff.1 hd
-  have hd_inv : ((d⁻¹ : GL n R) : Matrix n n R).BlockTriangular lev :=
-    mem_blockTriangularGroup_iff.1 ((blockTriangularGroup R lev).inv_mem hd)
-  have hu_entry : ∀ k l : n, lev l ≤ lev k → u.val k l = (1 : Matrix n n R) k l :=
-    blockUnitriangular_iff_forall_le.1 hu
-  have h_term : ∀ k l : n, d⁻¹.val i k * u.val k l * d.val l j =
-      d⁻¹.val i k * (1 : Matrix n n R) k l * d.val l j := fun k l ↦ by
-    grind [@hd_inv i k, @hd_bt l j, hu_entry k l, not_le, not_lt]
-  calc (d⁻¹ * u * d).val i j = (d⁻¹.val * (1 : Matrix n n R) * d.val) i j := by
-        simp only [Units.val_mul, Matrix.mul_apply, Finset.sum_mul, h_term]
-    _ = (1 : Matrix n n R) i j := by simp
-
 /-- A transported triangular basis change preserves block unitriangularity. -/
 theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
     (f : R →+* S) {d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
@@ -193,6 +174,14 @@ theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]
       hA.toSquareBlock_eq_one, Matrix.mul_one, ← h.toSquareBlock_mul hi,
       ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero f) (map_one f)]
   exact congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, hij.symm⟩) he
+
+/-- If `d` is block upper triangular and `u` is block upper unitriangular for `lev`, then
+`d⁻¹ * u * d` is block upper unitriangular for `lev`. -/
+theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangularGroup R lev)
+    (hu : u ∈ unitriangularSubgroup lev R) : d⁻¹ * u * d ∈ unitriangularSubgroup lev R := by
+  simpa [mem_unitriangularSubgroup, Matrix.map_id] using
+    (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
+      (mem_unitriangularSubgroup _ |>.mp hu)
 
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
