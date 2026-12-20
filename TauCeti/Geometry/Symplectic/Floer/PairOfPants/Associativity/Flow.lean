@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RealChart.Jacobian
+public import TauCeti.Analysis.Calculus.FDeriv.Equiv
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Flow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
@@ -460,7 +460,9 @@ theorem contDiff_realChart_associativityFlow (τ : ℝ) :
 Jacobian determinant is positive at every point. -/
 theorem det_fderiv_realChart_associativityFlow_pos (τ : ℝ) (z : ℝ × ℝ) :
     0 < (fderiv ℝ (realChart (associativityFlow L τ)) z).det := by
-  rw [TauCeti.Complex.det_fderiv_realChart_eq_det_fderiv]
+  rw [show realChart (associativityFlow L τ) = Complex.equivRealProdCLM.symm.symm ∘
+      associativityFlow L τ ∘ Complex.equivRealProdCLM.symm from
+    funext (realChart_apply _), ContinuousLinearEquiv.det_fderiv_symm_comp_comp]
   exact det_fderiv_associativityFlow_pos hL τ _
 
 /-- The flow along the associativity path is injective in real coordinates. -/
