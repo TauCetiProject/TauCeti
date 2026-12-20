@@ -41,7 +41,7 @@ namespace Multiset
 each `q ∈ s`, then `s.sum` is an integer. -/
 theorem exists_sum_eq_intCast_of_count_mul_eq_intCast (s : Multiset ℚ)
     (h : ∀ q ∈ s, ∃ z : ℤ, (s.count q : ℚ) * q = z) : ∃ z : ℤ, s.sum = z := by
-  have hs := AddSubmonoidClass.multiset_sum_mem_of_count_nsmul_mem
+  have hs := multiset_sum_mem_of_count_nsmul_mem
     (S := AddMonoidHom.mrange (Int.castAddHom ℚ)) s fun q hq => by
       obtain ⟨z, hz⟩ := h q hq
       exact AddMonoidHom.mem_mrange.2 ⟨z, by simpa [nsmul_eq_mul] using hz.symm⟩
