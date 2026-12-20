@@ -77,7 +77,7 @@ theorem trace_eq_top_iff_exists_surjective [_root_.Module.Finite R M] :
   classical
   refine ⟨fun h ↦ ?_, fun ⟨_, f, hf⟩ ↦ trace_eq_top_of_surjective_pi f hf⟩
   have ht := top_le_iff.mp (h.ge.trans (trace_le_traceFamily R (fun _ : Unit ↦ U) M ()))
-  obtain ⟨n, j, f, hf⟩ := (traceFamily_eq_top_iff_exists_fin R M (fun _ : Unit ↦ U)).mp ht
+  obtain ⟨n, _, f, hf⟩ := (traceFamily_eq_top_iff_exists_fin R M (fun _ : Unit ↦ U)).mp ht
   refine ⟨n, LinearMap.lsum R _ ℕ f, LinearMap.range_eq_top.mp ?_⟩
   refine top_le_iff.mp (hf.ge.trans (iSup_le fun k ↦ ?_))
   rintro _ ⟨u, rfl⟩
