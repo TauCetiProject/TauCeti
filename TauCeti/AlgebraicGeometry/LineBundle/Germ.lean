@@ -112,7 +112,7 @@ theorem mem_range_genericPoint_germ_iff (L : InvertibleSheaf X) {U : X.Opens}
     q ∈ Set.range (L.obj.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U)) ↔
       ∀ x ∈ U, q ∈ Set.range
         (L.obj.presheaf.stalkSpecializes ((genericPoint_spec X).specializes (Set.mem_univ x))) := by
-  exact mem_range_sections_iff_forall_mem_range_stalk L.obj
+  exact L.obj.mem_range_sections_iff_forall_mem_range_stalk
     (fun V _ ↦ L.obj.presheaf.germ V (genericPoint X) (Scheme.genericPoint_mem V))
     (fun x ↦ L.obj.presheaf.stalkSpecializes ((genericPoint_spec X).specializes (Set.mem_univ x)))
     (fun V _ ↦ L.germ_injective_of_isIntegral (genericPoint X) (Scheme.genericPoint_mem V))

@@ -25,8 +25,8 @@ universe u
 
 /-- On an irreducible scheme a generic value comes from a section exactly when it comes
 from a germ at every point. The maps to the common target need no additive structure. -/
-theorem mem_range_sections_iff_forall_mem_range_stalk {X : Scheme.{u}} [IrreducibleSpace X]
-    (F : Scheme.Modules X) {A : Type*}
+theorem _root_.AlgebraicGeometry.Scheme.Modules.mem_range_sections_iff_forall_mem_range_stalk
+    {X : Scheme.{u}} [IrreducibleSpace X] (F : Scheme.Modules X) {A : Type*}
     (ev : ∀ V : X.Opens, [Nonempty V] → Γ(F, V) → A)
     (st : ∀ x : X, F.presheaf.stalk x → A)
     (hinj : ∀ V : X.Opens, [Nonempty V] → Function.Injective (ev V))

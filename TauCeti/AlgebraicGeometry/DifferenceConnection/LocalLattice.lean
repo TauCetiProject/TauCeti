@@ -121,8 +121,7 @@ theorem mapsTo_connectionIso_localLattice_iff_surjOn_frobenius
   have hj : Function.RightInverse E.connectionIso.hom.hom E.connectionIso.inv.hom :=
     Iso.hom_inv_id_apply E.connectionIso
   rw [localLattice_pullback_set, frobenius_eq_comp, Set.SurjOn, Set.image_comp,
-    Set.image_eq_preimage_of_inverse hi hj]
-  rfl
+    Set.image_eq_preimage_of_inverse hi hj, Set.mapsTo_iff_subset_preimage]
 
 /-- `A` identifies `localLattice x` with `localLattice (σ^* E) x` iff `Φ` maps
 `localLattice (σ x)` onto `localLattice x`. -/

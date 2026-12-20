@@ -197,7 +197,7 @@ private lemma exists_section_of_forall_maps_localLattice {E F : FiniteLocallyFre
     (hf : ∀ x : X, ∀ v ∈ localLattice E x, f.hom v ∈ localLattice F x)
     {U : X.Opens} [Nonempty U] (s : Γ(E.obj, U)) :
     ∃ t : Γ(F.obj, U), sectionsToGenericFiber F U t = f.hom (sectionsToGenericFiber E U s) := by
-  apply (mem_range_sections_iff_forall_mem_range_stalk F.obj
+  apply (F.obj.mem_range_sections_iff_forall_mem_range_stalk
     (fun V _ ↦ sectionsToGenericFiber F V) (fun x ↦ stalkToGenericFiber F x)
     (fun V _ ↦ sectionsToGenericFiber_injective F V) (stalkToGenericFiber_germ F) _).mpr
   exact fun x hx ↦ hf x _ (sectionsToGenericFiber_mem_localLattice E hx s)
