@@ -65,6 +65,12 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
+/-- The constructor equivalence applies by the same derivation constructor.
+This equation keeps its anonymous implementation out of the positive-mode proof. -/
+private theorem mkDerivationEquiv_apply (f : (Σ _ : ℕ, I) → MvPolynomial (Σ _ : ℕ, I) R) :
+    (MvPolynomial.mkDerivationEquiv R) f = MvPolynomial.mkDerivation R f :=
+  (rfl)
+
 private def polynomialAnnihilation (b : Module.Basis I R H) (B : LinearMap.BilinForm R H)
     (j : ℕ) : H →ₗ[R] Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
       (MvPolynomial (Σ _ : ℕ, I) R) :=
@@ -122,7 +128,7 @@ theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
       else 0)) h = (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) := by
     funext ia
     by_cases hj : ia.1 = j <;> simp [hj, LinearMap.pi_apply]
-  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv, hpi]
+  simp [polynomialModeOperator, polynomialAnnihilation, mkDerivationEquiv_apply, hpi]
 
 /-- The positive mode `j + 1` is `j + 1` times the Gram contraction derivation. -/
 theorem polynomialModeOperator_natCast_add_one (b : Module.Basis I R H)
