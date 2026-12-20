@@ -9,7 +9,6 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.Logic.Equiv.Basic
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Cycle.Type
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Fin
@@ -733,38 +732,6 @@ share a strand, so they do not commute. -/
 theorem exists_not_commute (h : 3 ≤ n) :
     ∃ a b : BraidGroup n, ¬ Commute a b :=
   ⟨sigma ⟨0, by omega⟩, sigma ⟨1, by omega⟩, not_commute_sigma (Or.inl rfl)⟩
-
-/-- The ordered product `s 0 * ⋯ * s (n - 1)` splits around the positions `i, i + 1`. -/
-private theorem prod_ofFn_eq_take_mul {G : Type*} [Monoid G]
-    (i : Fin (n - 1)) (s : Fin n → G) :
-    (List.ofFn s).prod = ((List.ofFn s).take i).prod *
-      (s (strand i) * (s (strandSucc i) * ((List.ofFn s).drop (i + 2)).prod)) := by
-  have hi := i.isLt
-  have e₁ : strand i = ⟨i, by omega⟩ := Fin.ext (val_strand i)
-  have e₂ : strandSucc i = ⟨i + 1, by omega⟩ := Fin.ext (val_strandSucc i)
-  rw [← List.prod_take_mul_prod_drop (List.ofFn s) i,
-    List.drop_eq_getElem_cons (by simp; omega), List.drop_eq_getElem_cons (by simp; omega), e₁, e₂]
-  simp
-
-/-- Changing only two consecutive entries while preserving their product preserves
-the entire ordered product. -/
-theorem prod_ofFn_eq_of_eq_except_adj {M : Type*} [Monoid M] (i : Fin (n - 1))
-    {s t : Fin n → M} (hrest : ∀ k, k ≠ strand i → k ≠ strandSucc i → s k = t k)
-    (hadj : s (strand i) * s (strandSucc i) = t (strand i) * t (strandSucc i)) :
-    (List.ofFn s).prod = (List.ofFn t).prod := by
-  have ht : (List.ofFn s).take i = (List.ofFn t).take i := by
-    refine List.ext_getElem (by simp) fun j h₁ h₂ ↦ ?_
-    simp only [List.getElem_take, List.getElem_ofFn]
-    simp only [List.length_take, List.length_ofFn] at h₁
-    exact hrest _ (Fin.ne_of_val_ne (by simp; omega))
-      (Fin.ne_of_val_ne (by simp; omega))
-  have hd : (List.ofFn s).drop (i + 2) = (List.ofFn t).drop (i + 2) := by
-    refine List.ext_getElem (by simp) fun j h₁ h₂ ↦ ?_
-    simp only [List.getElem_drop, List.getElem_ofFn]
-    exact hrest _ (Fin.ne_of_val_ne (by simp; omega))
-      (Fin.ne_of_val_ne (by simp; omega))
-  rw [prod_ofFn_eq_take_mul i s, prod_ofFn_eq_take_mul i t, ht, hd, ← mul_assoc (s _), hadj,
-    mul_assoc]
 
 end BraidGroup
 

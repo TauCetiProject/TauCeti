@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Data.Fintype.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # The Hurwitz action of the braid group on tuples
@@ -269,7 +270,9 @@ section Invariants
 @[simp]
 theorem prod_ofFn_hurwitzMoveFun (i : Fin (n - 1)) (s : Fin n → G) :
     (List.ofFn (hurwitzMoveFun i s)).prod = (List.ofFn s).prod := by
-  refine prod_ofFn_eq_of_eq_except_adj i (fun k h₁ h₂ ↦ hurwitzMoveFun_apply_of_ne _ _ h₁ h₂) ?_
+  have hi : (strand i : ℕ) + 1 = strandSucc i := by simp
+  refine List.prod_ofFn_eq_of_eq_except_adj hi
+    (fun k h₁ h₂ ↦ hurwitzMoveFun_apply_of_ne _ _ h₁ h₂) ?_
   simp [mul_assoc]
 
 /-- The Hurwitz action preserves the ordered product of a tuple. -/

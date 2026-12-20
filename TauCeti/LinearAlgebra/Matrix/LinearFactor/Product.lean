@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Data.List.ProdOfFn
 
 /-!
 # Ordered products of monic linear matrix factors
@@ -119,7 +120,8 @@ theorem charmatrixProd_eq_of_eq_except_adj {d : ℕ} {X Y : Fin d → Matrix n n
     (hadj : (X (strand i)).charmatrix * (X (strandSucc i)).charmatrix =
       (Y (strand i)).charmatrix * (Y (strandSucc i)).charmatrix) :
     charmatrixProd X = charmatrixProd Y := by
-  exact prod_ofFn_eq_of_eq_except_adj i (s := fun k ↦ (X k).charmatrix)
+  have hi : (strand i : ℕ) + 1 = strandSucc i := by simp
+  exact List.prod_ofFn_eq_of_eq_except_adj hi (s := fun k ↦ (X k).charmatrix)
     (t := fun k ↦ (Y k).charmatrix) (fun k h₁ h₂ ↦ by rw [hrest k h₁ h₂]) hadj
 
 /-- **Multi-factor uniqueness.** Two ordered products of monic linear matrix factors with the
