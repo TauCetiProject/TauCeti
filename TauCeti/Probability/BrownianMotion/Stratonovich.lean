@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
 public import TauCeti.Probability.Process.Stratonovich
-import TauCeti.Analysis.Calculus.Taylor.Partitions
 import TauCeti.Analysis.Calculus.Taylor.Trapezoidal
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
@@ -89,8 +88,8 @@ private theorem sum_midpoint_eq (h h' : ℝ → ℝ) (y : ℝ≥0 → ℝ) (t : 
     ∑ i ∈ Finset.range n, h (y ((t i + t (i + 1)) / 2)) * (y (t (i + 1)) - y (t i)) =
       ∑ j ∈ Finset.range (2 * n),
           (h (y (s j)) + h (y (s (j + 1)))) / 2 * (y (s (j + 1)) - y (s j)) +
-        (∑ j ∈ Finset.range (2 * n), (-1) ^ j * ((h (y (s (j + 1))) - h (y (s j))) *
-          (y (s (j + 1)) - y (s j)) - h' (y (s j)) * (y (s (j + 1)) - y (s j)) ^ 2)) / 2 +
+        ∑ j ∈ Finset.range (2 * n), (-1) ^ j / 2 * ((h (y (s (j + 1))) - h (y (s j))) *
+          (y (s (j + 1)) - y (s j)) - h' (y (s j)) * (y (s (j + 1)) - y (s j)) ^ 2) +
         ∑ j ∈ Finset.range (2 * n), (-1) ^ j / 2 * h' (y (s j)) *
           ((y (s (j + 1)) - y (s j)) ^ 2 - ((s (j + 1) : ℝ) - s j)) +
         (∑ i ∈ Finset.range n, ((t (i + 1) : ℝ) - t i) *
@@ -104,50 +103,6 @@ private theorem sum_midpoint_eq (h h' : ℝ → ℝ) (y : ℝ≥0 → ℝ) (t : 
       NNReal.midpointRefinement_two_mul, NNReal.midpointRefinement_two_mul_add_one]
     simp only [pow_succ, pow_mul, NNReal.coe_div, NNReal.coe_add, NNReal.coe_ofNat]
     ring
-
-/-- For a `C¹` function `h`, the first-order residuals
-`(h(B_{sⱼ₊₁}) - h(B_{sⱼ}))(B_{sⱼ₊₁} - B_{sⱼ}) - h'(B_{sⱼ})(B_{sⱼ₊₁} - B_{sⱼ})²`, summed with
-alternating signs along vanishing-mesh grids, vanish in probability. -/
-private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianReal B P)
-    (hBm : ∀ t, Measurable (B t)) {h : ℝ → ℝ} (hh : ContDiff ℝ 1 h)
-    {n : ℕ → ℕ} {s : ℕ → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ℕ → ℝ}
-    (hs : ∀ k, MonotoneOn (s k) (Iic (n k))) (ha : ∀ k, s k 0 = a) (hb : ∀ k, s k (n k) = b)
-    (hmesh : ∀ k, ∀ j < n k, (s k (j + 1) : ℝ) - s k j ≤ δ k) (hδ : Tendsto δ atTop (𝓝 0)) :
-    TendstoInMeasure P (fun k ω ↦ (∑ j ∈ Finset.range (n k), (-1) ^ j *
-      ((h (B (s k (j + 1)) ω) - h (B (s k j) ω)) * (B (s k (j + 1)) ω - B (s k j) ω) -
-        deriv h (B (s k j) ω) * (B (s k (j + 1)) ω - B (s k j) ω) ^ 2)) / 2)
-      atTop (fun _ ↦ 0) := by
-  have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hcont (j : ℕ) : Continuous fun p : ℝ × ℝ ↦ (-1 : ℝ) ^ j *
-      ((h p.2 - h p.1) * (p.2 - p.1) - deriv h p.1 * (p.2 - p.1) ^ 2) := by
-    have := hh.continuous
-    have := hh.continuous_deriv le_rfl
-    fun_prop
-  refine (exists_seq_tendstoInMeasure_atTop_iff fun k ↦ (Measurable.div_const
-    (Finset.measurable_sum _ fun j _ ↦ (hcont j).measurable.comp
-      ((hBm _).prodMk (hBm _))) _).aestronglyMeasurable).2 fun φ hφ ↦ ?_
-  -- On a further subsequence the quadratic sums converge almost surely, hence are eventually
-  -- bounded pathwise, and the residuals are uniformly `o` of the squared increments.
-  obtain ⟨ψ, hψ, hQae⟩ :=
-    ((hB.toIsPreBrownianReal.tendstoInMeasure_sum_range_sub_sq hs ha hb hmesh hδ).comp
-      hφ.tendsto_atTop).exists_seq_tendsto_ae
-  refine ⟨ψ, hψ, ?_⟩
-  filter_upwards [hB.cont, hQae] with ω hc hQω
-  have hk : Tendsto (fun j ↦ φ (ψ j)) atTop atTop := hφ.tendsto_atTop.comp hψ.tendsto_atTop
-  have hsum := TauCeti.tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn
-    (r := fun x y ↦ |(h y - h x) * (y - x) - deriv h x * (y - x) ^ 2|) (fun ε hε ↦ by
-      simpa only [abs_abs] using
-        TauCeti.exists_pos_forall_abs_sub_mul_sub_sub_deriv_mul_sq_le_of_isCompact
-          (fun z _ ↦ hh.contDiffAt) (isCompact_Icc.image hc) hε)
-    isCompact_Icc hc.continuousOn (n := fun m ↦ n (φ (ψ m))) (t := fun m ↦ s (φ (ψ m)))
-    (K := (b : ℝ) - a + 1) (Eventually.of_forall fun m j hj ↦ ⟨ha (φ (ψ m)) ▸
-      hs _ (mem_Iic.2 (Nat.zero_le _)) (mem_Iic.2 hj) (Nat.zero_le j),
-        hb (φ (ψ m)) ▸ hs _ (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj⟩)
-    (Eventually.of_forall fun m _ hj ↦ NNReal.dist_succ_le_of_monotoneOn (hs _) (hmesh _) hj)
-    (hδ.comp hk) (((tendsto_order.1 hQω).2 _ (lt_add_one _)).mono fun _ hm ↦ hm.le)
-  rw [← zero_div (2 : ℝ)]
-  exact (squeeze_zero_norm (fun m ↦ (norm_sum_le _ _).trans_eq
-    (Finset.sum_congr rfl fun j _ ↦ by simp)) hsum).div_const 2
 
 /-- Along vanishing-mesh grids, the left-point and midpoint Riemann sums of `g ∘ X` have the same
 limit for a continuous `g` and a process `X` with almost surely continuous paths, so their
@@ -208,8 +163,17 @@ private theorem tendstoInMeasure_stratonovich_midpoint_sum_of_stronglyMeasurable
   -- midpoint Riemann sums of `h' ∘ B` have the same limit.
   have hsym := hB.tendstoInMeasure_stratonovich_symmetric_sum hh hH (N := fun k ↦ 2 * N k)
     (grid := s) hsmono hsa hsb hsmesh hδ2
-  have hE₁ := tendstoInMeasure_sum_neg_one_pow_mul_residual hB (fun t ↦ (hBm t).measurable) hh
-    hsmono hsa hsb hsmesh hδ2
+  have hE₁ := TauCeti.Probability.tendstoInMeasure_sum_mul_of_forall_abs_le_mul_sq
+    (hB.cont.mono fun _ hω ↦ hω.continuousOn)
+    (r := fun x y ↦ (h y - h x) * (y - x) - deriv h x * (y - x) ^ 2)
+    (by have := hh.continuous; fun_prop)
+    (fun K hK ε hε ↦ TauCeti.exists_pos_forall_abs_sub_mul_sub_sub_deriv_mul_sq_le_of_isCompact
+      (fun z _ ↦ hh.contDiffAt) hK hε)
+    (fun _ _ _ ↦ (hBm _).aestronglyMeasurable) (fun k j hj ↦ ⟨hsa k ▸
+      hsmono k (Nat.zero_le _) hj (Nat.zero_le j), hsb k ▸ hsmono k hj (mem_Iic.2 le_rfl) hj⟩)
+    (fun k _ hj ↦ NNReal.dist_succ_le_of_monotoneOn (hsmono k) (hsmesh k) hj) hδ2
+    (hB.toIsPreBrownianReal.tendstoInMeasure_sum_range_sub_sq hsmono hsa hsb hsmesh hδ2)
+    (c := fun _ j ↦ (-1) ^ j / 2) (C := 1) (fun k j _ ↦ by norm_num [abs_div])
   have hE₂ := (hB.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hBm)
     |>.tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub hB.cont hh' (n := fun k ↦ 2 * N k) (t := s)
       hsmono (fun k ↦ (hsb k).le) hsmesh hδ2 (c := fun _ j ↦ (-1) ^ j / 2) (C := 1)
