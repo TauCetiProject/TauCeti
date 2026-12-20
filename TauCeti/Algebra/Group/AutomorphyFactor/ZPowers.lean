@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.Algebra.Group.AutomorphyFactor.Map
 import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.Group.AutomorphyFactor.WordTransport
@@ -52,16 +51,18 @@ namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
 variable {G X H : Type*} [Group G] [MulAction G X] [Group H]
 
-/-- Send the free generator to the distinguished power. -/
-noncomputable def genHom (q : G) : FreeGroup Unit →* Subgroup.zpowers q :=
+/-- The homomorphism from the free group on one generator sending that generator to `q`. -/
+private noncomputable def genHom (q : G) : FreeGroup Unit →* Subgroup.zpowers q :=
   FreeGroup.lift fun _ ↦ ⟨q, Subgroup.mem_zpowers q⟩
 
-theorem genHom_surjective (q : G) : Function.Surjective (genHom q) := by
+/-- The image of the free generator generates the target. -/
+private theorem genHom_surjective (q : G) : Function.Surjective (genHom q) := by
   intro g
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp g.property
   exact ⟨FreeGroup.of () ^ k, Subtype.ext (by simp [genHom, hk])⟩
 
-theorem genHom_injective {q : G} (hq : ¬ IsOfFinOrder q) :
+/-- The generator homomorphism is injective when `q` has infinite order. -/
+private theorem genHom_injective {q : G} (hq : ¬ IsOfFinOrder q) :
     Function.Injective (genHom q) := by
   intro a b hab
   obtain ⟨i, rfl⟩ := FreeGroup.freeGroupUnitEquivInt.symm.surjective a
@@ -146,13 +147,14 @@ theorem mem_sections_zpowers_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [M
   rw [mem_sections_iff]
   refine ⟨fun hf x ↦ hf ⟨q, Subgroup.mem_zpowers q⟩ x, fun h g x ↦ ?_⟩
   refine Subgroup.zpowers_induction (q := q)
-    (P := fun g ↦ ∀ x, f (g • x) = J g x • f x)
+    (motive := fun g ↦ ∀ x, f (g • x) = J g x • f x)
     h ?_ ?_ ?_ g x
   · exact fun x ↦ by simp
   · exact fun {a b} ha hb x ↦ by simp [mul_smul, ha (b • x), hb x]
   · exact fun {a} ha x ↦ by
-      have := ha (a⁻¹ • x); have hinv := J.map_inv_smul a (a⁻¹ • x)
-      simp only [smul_inv_smul] at this hinv; rw [hinv, this, inv_smul_smul]
+      have hx := ha (a⁻¹ • x)
+      rw [smul_inv_smul] at hx
+      rw [J.map_inv, hx, inv_smul_smul]
 
 /-- A function is a section of `ofZPowers hq B` iff `f (q • x) = B x • f x` for all `x`. -/
 theorem mem_sections_ofZPowers_iff {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
