@@ -72,11 +72,9 @@ number that is invertible in the semiring. -/
 @[simp]
 theorem smul_invOf_natCast {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] (g : G)
     (n : ℕ) [Invertible (n : R)] : g • ⅟(n : R) = ⅟(n : R) := by
-  have hn : g • (n : R) = n := by
-    rw [← MulSemiringAction.toRingHom_apply, map_natCast]
-  refine (invOf_eq_left_inv ?_).symm
-  calc g • ⅟(n : R) * n = g • (⅟(n : R) * n) := by rw [smul_mul', hn]
-    _ = 1 := by rw [invOf_mul_self, smul_one]
+  let σ := MulSemiringAction.toRingHom G R g
+  let _ : Invertible (σ n) := Invertible.map σ (n : R)
+  exact (map_invOf σ (n : R)).trans (Invertible.congr _ _ (map_natCast σ n))
 
 end TauCeti
 

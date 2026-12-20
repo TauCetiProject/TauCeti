@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.RepresentationTheory.Semilinear.Schur
 
 /-!
 # Maschke's theorem for semilinear representations
@@ -28,13 +29,14 @@ Maschke's theorem is for actions that are linear over the base ring.
 
 ## Main results
 
+* `LinearMap.semilinearAverage_def`: the average as a sum of linear maps.
 * `LinearMap.semilinearAverage_zero`, `LinearMap.semilinearAverage_add`: the average is additive.
 * `LinearMap.semilinearAverage_apply_smul`: the average is equivariant.
 * `LinearMap.IsProj.semilinearAverage`: the average of a projection onto an invariant submodule is
   a projection onto that submodule.
 * `LinearMap.semilinearAverage_eq_self_iff`: a linear map is its own average exactly when it is
   equivariant.
-* `Submodule.exists_isCompl_forall_smul_mem`: an invariant submodule with a linear complement has
+* `IsCompl.exists_isCompl_forall_smul_mem`: an invariant submodule with a linear complement has
   an invariant complement.
 * `LinearMap.exists_equivariant_section_of_section`: an equivariant map with a linear section has
   an equivariant linear section.
@@ -64,11 +66,16 @@ variable (G : Type*) {R M N : Type*} [Group G] [Fintype G] [CommSemiring R] [Mul
 def semilinearAverage (f : M →ₗ[R] N) : M →ₗ[R] N :=
   ⅟(Fintype.card G : R) • ∑ g : G, f.semilinearConj g
 
+/-- The average of the semilinear conjugates of a linear map, as a sum of linear maps. -/
+theorem semilinearAverage_def (f : M →ₗ[R] N) :
+    f.semilinearAverage G = ⅟(Fintype.card G : R) • ∑ g : G, f.semilinearConj g :=
+  (rfl)
+
 /-- The value of the average of the semilinear conjugates of a linear map. -/
 @[simp]
 theorem semilinearAverage_apply (f : M →ₗ[R] N) (x : M) :
     f.semilinearAverage G x = ⅟(Fintype.card G : R) • ∑ g : G, g • f (g⁻¹ • x) := by
-  simp [semilinearAverage]
+  simp [semilinearAverage_def]
 
 /-- The average of the semilinear conjugates of the zero map is zero. -/
 @[simp]
@@ -97,9 +104,9 @@ equivariant. -/
 theorem semilinearAverage_eq_self_iff {f : M →ₗ[R] N} :
     f.semilinearAverage G = f ↔ ∀ (g : G) (x : M), f (g • x) = g • f x := by
   refine ⟨fun h g x ↦ by simpa only [h] using f.semilinearAverage_apply_smul g x,
-    fun hf ↦ ext fun x ↦ ?_⟩
-  have h (g : G) : g • f (g⁻¹ • x) = f x := by rw [← hf, smul_inv_smul]
-  simp only [semilinearAverage_apply, h, Fintype.invOf_card_smul_sum_const]
+    fun hf ↦ ?_⟩
+  have h (g : G) : f.semilinearConj g = f := (f.semilinearConj_eq_self_iff g).2 (hf g)
+  simp only [semilinearAverage_def, h, Fintype.invOf_card_smul_sum_const]
 
 /-- The average of an average is the same average. -/
 @[simp]
@@ -135,15 +142,15 @@ end LinearMap
 /-- **Maschke's theorem for semilinear representations.** Let a finite group `G` with invertible
 order in `R` act semilinearly on `M`. If an invariant submodule of `M` has a complement, then it has
 an invariant complement. Over a field, `exists_isCompl` gives the first complement. -/
-theorem Submodule.exists_isCompl_forall_smul_mem {G R M : Type*} [Group G] [Fintype G] [CommRing R]
+theorem IsCompl.exists_isCompl_forall_smul_mem {G R M : Type*} [Group G] [Fintype G] [CommRing R]
     [MulSemiringAction G R] [Invertible (Fintype.card G : R)] [AddCommGroup M] [Module R M]
     [DistribMulAction G M] [SMulDistribClass G R M]
     {W W₀ : Submodule R M} (h₀ : IsCompl W W₀) (hW : ∀ (g : G), ∀ w ∈ W, g • w ∈ W) :
     ∃ W' : Submodule R M, IsCompl W W' ∧ ∀ (g : G), ∀ w ∈ W', g • w ∈ W' := by
   have hproj : LinearMap.IsProj W (W.projection W₀ h₀) :=
     ⟨fun x ↦ Submodule.projection_apply_mem h₀ x,
-      fun x hx ↦ Submodule.projection_apply_left h₀ ⟨x, hx⟩⟩
-  refine ⟨LinearMap.ker ((W.projection W₀ h₀).semilinearAverage G),
-    (hproj.semilinearAverage hW).isCompl, fun g w hw ↦ ?_⟩
-  rw [LinearMap.mem_ker] at hw ⊢
-  rw [LinearMap.semilinearAverage_apply_smul, hw, smul_zero]
+      fun x hx ↦ Submodule.projection_apply_of_mem_left h₀ hx⟩
+  exact ⟨LinearMap.ker ((W.projection W₀ h₀).semilinearAverage G),
+    (hproj.semilinearAverage hW).isCompl, fun g _ hw ↦
+      LinearMap.smul_mem_ker_of_equivariant _
+        (W.projection W₀ h₀).semilinearAverage_apply_smul g hw⟩
