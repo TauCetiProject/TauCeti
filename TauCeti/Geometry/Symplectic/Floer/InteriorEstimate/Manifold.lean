@@ -42,16 +42,18 @@ family `J'` of almost complex structures on `V` that is `C¹` there and compatib
   `∫_K (‖∂_s Ξ‖² + ‖∂_t Ξ‖²) ≤ C ∫_K (‖dφ (D_u ξ)‖² + ‖Ξ‖²)`.
 
 * **Discs** (in the same namespace,
-  `exists_forall_setIntegral_le_mul_setIntegral_mvfderiv_floerLinearization_add_of_lt`): for discs
-  `‖w‖ ≤ a < b` inside a set `U` on which `u` solves the equation in the chart, every `ξ` whose
-  reading `Ξ` is `C²` with compact support in `U` satisfies
+  `exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_add_of_lt_of_tsupport_subset`):
+  for discs `‖w‖ ≤ a < b` inside a set `U` on which `u` solves the equation in the chart, every `ξ`
+  whose reading `Ξ` is `C²` with compact support in `U` satisfies
 
   `∫_{‖w‖ ≤ a} (‖∂_s Ξ‖² + ‖∂_t Ξ‖² + ‖Ξ‖²) ≤ C (∫_U ‖dφ (D_u ξ)‖² + ∫_{‖w‖ ≤ b} ‖Ξ‖²)`.
 
-The left-hand sides are `W^{1,2}` energies of `ξ` in the metric of the chart, and `‖dφ (D_u ξ)‖` is
-the norm of `D_u ξ` in it. Both estimates are read through the chart: on its source the covariant
-linearization at a solution is carried by `dφ` to the linearization of the coordinate Floer
-operator (`IsNondegenerate.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq`, in the
+The left-hand side of the first estimate is the squared `L²` norm of the first derivatives of `ξ` in
+the metric of the chart, and that of the disc estimate the squared `W^{1,2}` norm of `ξ` on the
+smaller disc; `‖dφ (D_u ξ)‖` is the norm of `D_u ξ` in that metric. Both estimates are read
+through the chart: on its source the covariant linearization at a solution is carried by `dφ` to
+the linearization of the coordinate Floer operator
+(`IsNondegenerate.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry`, in the
 namespace `TauCeti.SmoothTwoForm`), to which the vector-space estimates apply. In particular the
 constants `C` do not depend on the torsion-free connection, as the linearization at a solution does
 not. These are the local estimates on the compact part of the domain in the semi-Fredholm estimate
@@ -81,48 +83,14 @@ variable {E G M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {J : ℝ × ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y} {Ks Kt : ℝ × ℝ → M → ℝ}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → M}
 
-/-- At a point where `u` solves the Floer equation in the chart, the differential of `φ` carries the
-covariant linearization to the linearization of the coordinate Floer operator, with the
-regularity of the Hamiltonian vector fields and of `J'` derived from that of the chart readings. -/
-private theorem mvfderiv_floerLinearization_eq (hω : ω.IsNondegenerate)
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
-    (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
-      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
-    {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (huφ : u z ∈ φ.source)
-    (hJJ' : ∀ᶠ y in 𝓝 (u z), ∀ v, mvfderiv I φ y (J z y v) = J' z (φ y) (mvfderiv I φ y v))
-    (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z ∘ φ)
-    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u z))
-    (hJ' : ContDiffAt ℝ 1
-      (fun q : (ℝ × ℝ) × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap) (z, φ (u z)))
-    (hKs' : ContDiffAt ℝ 2 (uncurry Ks') (z, φ (u z)))
-    (hKt' : ContDiffAt ℝ 2 (uncurry Kt') (z, φ (u z)))
-    (hF : ω.floerOperator J Ks Kt u z = 0)
-    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : ℝ × ℝ → V} (hΞ : ContDiffAt ℝ 2 Ξ z)
-    (hξ : ∀ᶠ w in 𝓝 z, mvfderiv I φ (u w) (ξ w) = Ξ w) :
-    mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z) =
-      ω₀.floerLinearization (fun w y ↦ (J' w y).toLinearMap.toContinuousLinearMap) Ks' Kt'
-        (φ ∘ u) Ξ z := by
-  have hφ : ContMDiffAt I 𝓘(ℝ, V) 2 φ (u z) :=
-    ((φ.contMDiffOn (u z) huφ).contMDiffAt (φ.open_source.mem_nhds huφ)).of_le (by simp)
-  have hsl : ContDiffAt ℝ 2 (fun y : V ↦ (z, y)) (φ (u z)) :=
-    contDiffAt_const.prodMk contDiffAt_id
-  have hKsz : ContDiffAt ℝ 2 (Ks' z) (φ (u z)) := hKs'.comp _ hsl
-  have hKtz : ContDiffAt ℝ 2 (Kt' z) (φ (u z)) := hKt'.comp _ hsl
-  -- Near `u z` the Hamiltonian `K z` is the `C²` function `K' z ∘ φ`, so its Hamiltonian vector
-  -- field is differentiable at `u z`.
-  have hX {K : ℝ × ℝ → M → ℝ} {K' : ℝ × ℝ → V → ℝ} (hK : K z =ᶠ[𝓝 (u z)] K' z ∘ φ)
-      (hK' : ContDiffAt ℝ 2 (K' z) (φ (u z))) :
-      MDiffAt (T% (ω.hamiltonianVectorField (K z))) (u z) := by
-    have hKu : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry fun (_ : ℝ) ↦ K z) (0, u z) := by
-      rw [one_add_one_eq_two]
-      exact ((hK'.contMDiffAt.comp _ hφ).congr_of_eventuallyEq hK).comp (0, u z) contMDiffAt_snd
-    exact ((hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp) hKu).comp (u z)
-      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
-  exact hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform hu huφ
-    hΞ hξ hJJ' hKs hKt hJ (hX hKs hKsz) (hX hKt hKtz)
-    ((hJ'.comp _ (hsl.of_le one_le_two)).differentiableAt one_ne_zero) hKsz hKtz hF
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ V] in
+/-- A map `u` that is `C²` at `z` with `u z` in the source of a smooth partial diffeomorphism `φ`
+reads as a `C²` map `φ ∘ u` at `z`. -/
+private theorem contDiffAt_comp_of_mem_source (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
+    {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (huφ : u z ∈ φ.source) :
+    ContDiffAt ℝ 2 (φ ∘ u) z :=
+  contMDiffAt_iff_contDiffAt.1 ((((φ.contMDiffOn (u z) huφ).contMDiffAt
+    (φ.open_source.mem_nhds huφ)).of_le (by simp)).comp z hu)
 
 open SymplecticForm in
 /-- **The `L²` estimate of the linearized Floer operator on a compact part of a manifold domain.**
@@ -161,20 +129,18 @@ theorem exists_forall_setIntegral_norm_fderiv_sq_le_mul_setIntegral_mvfderiv_flo
           ‖fderiv ℝ Ξ z stdComplexLineImag‖ ^ 2) ∂μ ≤
         C * ∫ z in K, (‖mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z)‖ ^ 2 +
           ‖Ξ z‖ ^ 2) ∂μ := by
-  have hφu (z : ℝ × ℝ) (hz : z ∈ K) : ContDiffAt ℝ 1 (φ ∘ u) z :=
-    (contMDiffAt_iff_contDiffAt.1 ((((φ.contMDiffOn (u z) (huφ z hz)).contMDiffAt
-      (φ.open_source.mem_nhds (huφ z hz))).of_le (by simp)).comp z (hu z hz))).of_le one_le_two
   obtain ⟨C, hC, h⟩ :=
    exists_forall_setIntegral_norm_fderiv_sq_le_mul_setIntegral_floerLinearization_of_tsupport_subset
-      ω₀ (μ := μ) hK hJ' hKs' hKt' hφu hc
+      ω₀ (u := φ ∘ u) (μ := μ) hK hJ' hKs' hKt'
+      (fun z hz ↦ (contDiffAt_comp_of_mem_source φ (hu z hz) (huφ z hz)).of_le one_le_two) hc
   refine ⟨C, hC, fun cov htor ξ Ξ hΞ hΞK hξ ↦ (h hΞ hΞK).trans_eq ?_⟩
   -- On `K` the coordinate linearization of `Ξ` is the reading of `D_u ξ` in the chart.
   congr 1
   refine setIntegral_congr_fun hK.measurableSet fun z hz ↦ ?_
-  rw [mvfderiv_floerLinearization_eq hω cov htor φ hform (hu z hz) (huφ z hz) (hJJ' z hz)
-    (hKs z hz) (hKt z hz) (hJ z hz) (hJ' z hz) (hKs' z hz) (hKt' z hz) (hF z hz)
-    hΞ.contDiffAt (hξ z hz)]
-  rfl
+  rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry cov htor φ hform
+    (J' := fun w y ↦ (J' w y).toLinearMap.toContinuousLinearMap) (hu z hz) (huφ z hz)
+    hΞ.contDiffAt (hξ z hz) (hJJ' z hz) (hKs z hz) (hKt z hz) (hJ z hz)
+    ((hJ' z hz).differentiableAt one_ne_zero) (hKs' z hz) (hKt' z hz) (hF z hz)]
 
 /-- **The estimate of the linearized Floer operator on a disc of a manifold domain.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
@@ -189,7 +155,7 @@ such that for every torsion-free connection, every vector field `ξ` along `u` w
 `∫_{‖w‖ ≤ a} (‖∂_s Ξ‖² + ‖∂_t Ξ‖² + ‖Ξ‖²) ≤ C (∫_U ‖dφ (D_u ξ)‖² + ∫_{‖w‖ ≤ b} ‖Ξ‖²)`
 
 for the covariant linearization `D_u`, the discs read in real coordinates. -/
-theorem exists_forall_setIntegral_le_mul_setIntegral_mvfderiv_floerLinearization_add_of_lt
+theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_add_of_lt_of_tsupport_subset
     (hω : ω.IsNondegenerate) (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
     (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
       ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
@@ -217,25 +183,23 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_mvfderiv_floerLinearization
             ‖Ξ z‖ ^ 2) ≤
         C * ((∫ z in U, ‖mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z)‖ ^ 2) +
           ∫ z in {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ b}, ‖Ξ z‖ ^ 2) := by
-  have hφu (z : ℝ × ℝ) (hz : z ∈ U) : ContDiffAt ℝ 1 (φ ∘ u) z :=
-    (contMDiffAt_iff_contDiffAt.1 ((((φ.contMDiffOn (u z) (huφ z hz)).contMDiffAt
-      (φ.open_source.mem_nhds (huφ z hz))).of_le (by simp)).comp z (hu z hz))).of_le one_le_two
   obtain ⟨C, hC, h⟩ :=
     ω₀.exists_forall_setIntegral_le_mul_integral_floerLinearization_add_of_lt_of_tsupport_subset
-      hJ' hKs' hKt' hφu hbU hc hab
+      (u := φ ∘ u) hJ' hKs' hKt'
+      (fun z hz ↦ (contDiffAt_comp_of_mem_source φ (hu z hz) (huφ z hz)).of_le one_le_two) hbU hc
+      hab
   refine ⟨C, hC, fun cov htor ξ Ξ hΞ hΞc hΞU hξ ↦ (h hΞ hΞc hΞU).trans_eq ?_⟩
   set J'' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J' w y).toLinearMap.toContinuousLinearMap
   -- The coordinate linearization of `Ξ` vanishes off `U`, and on `U` it is the reading of `D_u ξ`.
-  have hD : ∫ z, ‖ω₀.floerLinearization J'' Ks' Kt' (fun w ↦ φ (u w)) Ξ z‖ ^ 2 =
+  have hD : ∫ z, ‖ω₀.floerLinearization J'' Ks' Kt' (φ ∘ u) Ξ z‖ ^ 2 =
       ∫ z in U, ‖mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z)‖ ^ 2 := by
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
       rw [ω₀.floerLinearization_of_notMem_tsupport J'' Ks' Kt' _ fun h ↦ hz (hΞU h),
         norm_zero, zero_pow two_ne_zero]]
     refine setIntegral_congr_fun hU fun z hz ↦ ?_
-    rw [mvfderiv_floerLinearization_eq hω cov htor φ hform (hu z hz) (huφ z hz) (hJJ' z hz)
-      (hKs z hz) (hKt z hz) (hJ z hz) (hJ' z hz) (hKs' z hz) (hKt' z hz) (hF z hz)
-      hΞ.contDiffAt (hξ z hz)]
-    rfl
+    rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry cov htor φ hform
+      (J' := J'') (hu z hz) (huφ z hz) hΞ.contDiffAt (hξ z hz) (hJJ' z hz) (hKs z hz) (hKt z hz)
+      (hJ z hz) ((hJ' z hz).differentiableAt one_ne_zero) (hKs' z hz) (hKt' z hz) (hF z hz)]
   rw [hD]
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

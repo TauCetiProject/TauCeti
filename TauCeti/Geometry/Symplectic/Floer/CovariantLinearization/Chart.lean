@@ -65,7 +65,10 @@ This file shows that the intrinsic Floer operator on `M`
   Indeed `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`, which is `u` at `a = 0`
   (`PartialDiffeomorph.exists_family_curveVelocity_eq`),
   and the covariant linearization at `z` only depends on the germ of the field at `z`
-  (`TauCeti.SmoothTwoForm.floerLinearization_congr_of_eventuallyEq`).
+  (`TauCeti.SmoothTwoForm.floerLinearization_congr_of_eventuallyEq`). For Floer data whose chart
+  readings are regular jointly in `(z, y)`, the regularity of the Hamiltonian vector fields that
+  this needs follows from that of the readings
+  (`floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry`).
 * **Frames.** For a frame `Φ w : F → T_(u w) M` along `u` read in the chart as `Ψ = dφ ∘ Φ`, the
   linearization of the field `Φ e` is read as `(C Ψ + ∂_s Ψ + J' ∂_t Ψ) e`, where `C` is the
   zeroth-order part `TauCeti.SymplecticForm.floerLinearizationCoeff` of the linearization of the
@@ -286,6 +289,50 @@ theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.
     ← ω₀.floerLinearization_congr_of_eventuallyEq J' Ks' Kt' (φ ∘ v 0) hder]
   exact hω.floerLinearization_comp_of_partialDiffeomorph cov htor φ hform hv hsrc hJchart hKs hKt
     hJ hXs hXt hJ' hKs' hKt' hF
+
+/-- **The linearized Floer operator in a Darboux chart, for data regular in both variables.** This
+is `floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq` with the regularity of the
+chart readings assumed jointly in `(z, y)`, as for domain-dependent Floer data: `K'_s` and `K'_t`
+are `C²` and `J'` is differentiable at `(z, φ (u z))`. The differentiability of the Hamiltonian
+vector fields of `K_s(z, ·)` and `K_t(z, ·)` at `u z` then follows, since near `u z` they are the
+`C²` functions `K'_s(z, ·) ∘ φ` and `K'_t(z, ·) ∘ φ`. -/
+theorem floerLinearization_comp_of_partialDiffeomorph_of_contDiffAt_uncurry
+    (hω : ω.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (htor : cov.IsTorsionFree) (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
+    (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
+    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (hsrc : u z ∈ φ.source)
+    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : ℝ × ℝ → V} (hΞ : ContDiffAt ℝ 2 Ξ z)
+    (hξ : ∀ᶠ w in 𝓝 z, mvfderiv I φ (u w) (ξ w) = Ξ w)
+    (hJchart : ∀ᶠ y in 𝓝 (u z), ∀ v, mvfderiv I φ y (J z y v) = J' z (φ y) (mvfderiv I φ y v))
+    (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z ∘ φ)
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u z))
+    (hJ' : DifferentiableAt ℝ (uncurry J') (z, φ (u z)))
+    (hKs' : ContDiffAt ℝ 2 (uncurry Ks') (z, φ (u z)))
+    (hKt' : ContDiffAt ℝ 2 (uncurry Kt') (z, φ (u z)))
+    (hF : ω.floerOperator J Ks Kt u z = 0) :
+    mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z) =
+      ω₀.floerLinearization J' Ks' Kt' (φ ∘ u) Ξ z := by
+  have hφ : ContMDiffAt I 𝓘(ℝ, V) 2 φ (u z) :=
+    ((φ.contMDiffOn (u z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).of_le (by simp)
+  have hsl : ContDiffAt ℝ 2 (fun y : V ↦ (z, y)) (φ (u z)) :=
+    contDiffAt_const.prodMk contDiffAt_id
+  have hKsz : ContDiffAt ℝ 2 (Ks' z) (φ (u z)) := hKs'.comp _ hsl
+  have hKtz : ContDiffAt ℝ 2 (Kt' z) (φ (u z)) := hKt'.comp _ hsl
+  -- Near `u z` the Hamiltonian `K z` is the `C²` function `K' z ∘ φ`, so its Hamiltonian vector
+  -- field is differentiable at `u z`.
+  have hX {K : ℝ × ℝ → M → ℝ} {K' : ℝ × ℝ → V → ℝ} (hK : K z =ᶠ[𝓝 (u z)] K' z ∘ φ)
+      (hK' : ContDiffAt ℝ 2 (K' z) (φ (u z))) :
+      MDiffAt (T% (ω.hamiltonianVectorField (K z))) (u z) := by
+    have hKu : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry fun (_ : ℝ) ↦ K z) (0, u z) := by
+      rw [one_add_one_eq_two]
+      exact ((hK'.contMDiffAt.comp _ hφ).congr_of_eventuallyEq hK).comp (0, u z) contMDiffAt_snd
+    exact ((hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp) hKu).comp (u z)
+      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
+  exact hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform hu hsrc
+    hΞ hξ hJchart hKs hKt hJ (hX hKs hKsz) (hX hKt hKtz)
+    (hJ'.comp _ (hsl.differentiableAt two_ne_zero)) hKsz hKtz hF
 
 /-- **The linearized Floer operator in a frame, read in a Darboux chart.** Under the hypotheses of
 `floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq`, let `Φ w : F → T_(u w) M` be a
