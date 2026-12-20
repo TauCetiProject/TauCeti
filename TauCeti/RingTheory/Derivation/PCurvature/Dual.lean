@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Connection.Dual
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
-import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # `p`-curvature of the dual connection
@@ -38,20 +38,6 @@ namespace TauCeti.ModuleConnection
 variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
 
-/-- In characteristic a prime `p`, a binomial sum `∑ j ≤ p, (p choose j) • f j` collapses to
-`f 0 + f p`. -/
-private theorem sum_range_choose_nsmul_eq_add {B : Type*} [CommRing B] (p : ℕ) (hp : p.Prime)
-    [CharP B p] (f : ℕ → B) :
-    ∑ j ∈ Finset.range (p + 1), p.choose j • f j = f 0 + f p := by
-  rw [Finset.sum_eq_add 0 p hp.ne_zero.symm]
-  · simp
-  · intro j hj ⟨hj0, hjp⟩
-    have hlt : j < p := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hjp
-    rcases hp.dvd_choose_self hj0 hlt with ⟨q, hq⟩
-    rw [hq, mul_smul, ← Nat.cast_smul_eq_nsmul B p, CharP.cast_eq_zero B p, zero_smul]
-  · simp
-  · simp
-
 /-- **Katz's dual `p`-curvature sign formula** ([Kat72, Remark 6.0.1]):
 `f (ψ_{p, M}(D) m) + (ψ_{p, M^∨}(D) f) m = 0`. -/
 theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
@@ -62,7 +48,7 @@ theorem add_pCurvature_dual_apply [Module.Projective A M] [Module.Finite A M]
   · simp
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
     have hpow := iterate_apply_dual c D p f m
-    rw [sum_range_choose_nsmul_eq_add p hp (fun j ↦
+    rw [TauCeti.sum_range_choose_nsmul_eq_add (B := A) p hp (fun j ↦
       (c.dual.evalDerivation D ^ j) f ((c.evalDerivation D ^ (p - j)) m))] at hpow
     have hDpow : (D.pPow p) (f m) =
         f ((c.evalDerivation D ^ p) m) + (c.dual.evalDerivation D ^ p) f m := by

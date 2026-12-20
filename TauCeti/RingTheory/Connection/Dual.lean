@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Connection.Flat
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.LinearAlgebra.Contraction
 
 /-!
 # Dual connection on finite projective modules
@@ -33,8 +31,6 @@ its iterated Leibniz formula `iterate_apply_dual`, and flatness of the dual conn
 
 * `TauCeti.ModuleConnection.dualTensorHomEquiv_dual`: characterizes `c.dual` under
   `dualTensorHomEquiv A M Ω`.
-* `TauCeti.ModuleConnection.tensorComponent_dual_apply`: relates `LinearMap.tensorComponent` on
-  `Module.Dual A M ⊗[A] Ω` to `dualTensorHomEquiv A M Ω`.
 * `TauCeti.ModuleConnection.contract_dual_apply`: contraction formula for `c.dual` with any
   `φ : Ω →ₗ[A] A`.
 * `TauCeti.ModuleConnection.evalDerivation_dual_apply`,
@@ -113,15 +109,6 @@ theorem dualTensorHomEquiv_dual [Module.Projective A M] [Module.Finite A M] {d :
   rw [hdef, LinearEquiv.apply_symm_apply]
   rfl
 
-/-- Contracting a tensor `t : Module.Dual A M ⊗[A] Ω` with `φ : Ω →ₗ[A] A` and evaluating at `m`
-agrees with applying `φ` to `dualTensorHomEquiv A M Ω t m`. -/
-theorem tensorComponent_dual_apply [Module.Projective A M] [Module.Finite A M]
-    (φ : Ω →ₗ[A] A) (t : Module.Dual A M ⊗[A] Ω) (m : M) :
-    LinearMap.tensorComponent φ t m = φ (dualTensorHomEquiv A M Ω t m) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul g ω => simp [smul_eq_mul, mul_comm]
-  | add u v ihu ihv => simp only [map_add, LinearMap.add_apply, ihu, ihv]
-
 /-- Contraction of the dual connection with any `φ : Ω →ₗ[A] A`:
 `c.dual.contract φ f m = φ (d (f m)) - f (c.contract φ m)`. -/
 @[simp]
@@ -135,7 +122,7 @@ theorem contract_dual_apply [Module.Projective A M] [Module.Finite A M]
     induction u using TensorProduct.inductionOn with
     | tmul m' ω => simp [smul_eq_mul, mul_comm]
     | add u₁ u₂ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-  rw [contract_apply, contract_apply, tensorComponent_dual_apply, dualTensorHomEquiv_dual,
+  rw [contract_apply, contract_apply, LinearMap.tensorComponent_dual_apply, dualTensorHomEquiv_dual,
     map_sub, hright]
 
 end DualDef
