@@ -28,9 +28,10 @@ composition law of Barraud, Damian, Humilière and Oancea for them, read through
 * `(ψ ∘ φ)^*` is chain homotopic to `φ^* ∘ ψ^*`
   (`IsMorseSmale.nonempty_homotopy_dgMorseCochainPullbackHom_comp`), hence equal to it on DG
   Morse cohomology (`IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_comp`);
-* `(ψ ∘ φ)_! = φ_! ∘ ψ_!` on DG Morse homology, after identifying the shift by `n'' - n` with the
+* `(ψ ∘ φ)_!` is chain homotopic to `φ_! ∘ ψ_!`, after identifying the shift by `n'' - n` with the
   shift by `n' - n` followed by the shift by `n'' - n'`
-  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
+  (`IsMorseSmale.nonempty_homotopy_dgMorseComplexUmkehrHom_comp`), hence equal to it on DG Morse
+  homology (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
 
 The hypotheses are those of the composition law of direct maps
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp`): the
@@ -64,8 +65,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `nonempty_homotopy_dgMorseCochainPullbackHom_comp`,
   `homologyMap_dgMorseCochainPullbackHom_comp`: the cochain pullback of a composite is the
   composite of the cochain pullbacks, up to chain homotopy and in cohomology.
-* `homologyMap_dgMorseComplexUmkehrHom_comp`: the Umkehr map of a composite is the composite of the
-  Umkehr maps in homology.
+* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp`, `homologyMap_dgMorseComplexUmkehrHom_comp`: the
+  Umkehr map of a composite is the composite of the Umkehr maps, up to chain homotopy and in
+  homology.
 
 ## References
 
@@ -637,6 +639,91 @@ theorem homologyMap_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
     hμ₂ hΓ₂ 𝓕).some.homologyMap_eq n).trans (homologyMap_comp _ _ n))
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse Umkehr map of a composite is homotopic to the composite of the Umkehr maps.**
+Under the hypotheses of `nonempty_homotopy_dgMorseCochainPullbackHom_comp`, for manifolds `M`,
+`M'` and `M''` of dimensions `n`, `n'` and `n''`, the Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ` and
+`g' ∘ g`, followed by the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of
+`TauCeti.DGLocalSystem.pullbackComp` and the identification of the shift by `n'' - n` with the shift
+by `n' - n` and then by `n'' - n'`, is chain homotopic to the Umkehr map `ψ_!` along `ψ` and `g'`
+followed by the Umkehr map `φ_!` along `φ` and `g` with coefficients in `g'^* 𝓕`. -/
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT x y))
+    (hT' : T'.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
+        TopCat.of (hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y))
+      (fun x y ↦ hX₁.morseContinuationSpaceBoundary ψ hX₂ hf₂ c₁ c₂ x y) μT')
+    (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂),
+      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ x →
+        IsFundamentalClassRel (μT' x y))
+    (hT'' : T''.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
+        TopCat.of (hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y) μT'')
+    (hμT'' : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂),
+      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT'' x y))
+    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      IsFundamentalClassRel (μ₀ x))
+    (hΓ₀ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
+      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
+    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      IsFundamentalClassRel (μ₁ x))
+    (hΓ₁ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
+      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
+    (hμ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      IsFundamentalClassRel (μ₂ x))
+    (hΓ₂ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E'') f₂ ↦ TopCat.of (hX₂.morseLatourCell c₂ x))
+      (fun x ↦ hX₂.morseLatourCellBoundary c₂ x) Γ₂ μ₂)
+    (𝓕 : DGLocalSystem Y₂ z₀ R) :
+    Nonempty (Homotopy
+      (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
+          hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+            (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+              (Set.equivOfEq criticalPoints_neg x) y :
+              Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+            (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+            (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+            (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+          ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+            Module.finrank ℝ E⟧' ≫
+        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+          ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _)
+      (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂
+          g' hg' H' Tm₁ T' 𝓕 ≫
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+            Module.finrank ℝ E'⟧')) := by
+  obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψφ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
+  -- The naturality of the Poincaré duality of `M` moves the identification of coefficients past it;
+  -- then both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail.
+  exact ⟨(Homotopy.ofEq (Iso.shiftedConjugate_comp_shift_map_assoc _ _ _ _ _ _
+    (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
+      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans
+    (((hP.shiftedConjugate _ _).compRight _).trans
+      (Homotopy.ofEq (Iso.shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))⟩
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The composition law of DG Morse Umkehr maps.** Under the hypotheses of
 `nonempty_homotopy_dgMorseCochainPullbackHom_comp`, for manifolds `M`, `M'` and `M''` of dimensions
 `n`, `n'` and `n''`, in every degree of DG Morse homology, the Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ`
@@ -705,20 +792,10 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
         g' hg' H' Tm₁ T' 𝓕 ≫
       (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀
         T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
-          Module.finrank ℝ E'⟧') k := by
-  obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
-    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
-    hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
-  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψφ),
-    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψ),
-    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
-  -- The naturality of the Poincaré duality of `M` moves the identification of coefficients past it;
-  -- then both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail.
-  refine (congrArg (homologyMap · k) (Iso.shiftedConjugate_comp_shift_map_assoc _ _ _ _ _ _
-    (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans (Eq.trans ?_
-    (congrArg (homologyMap · k) (Iso.shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
-  exact ((hP.shiftedConjugate _ _).compRight _).homologyMap_eq k
+          Module.finrank ℝ E'⟧') k :=
+  (nonempty_homotopy_dgMorseComplexUmkehrHom_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁
+    hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hφ
+    hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕).some.homologyMap_eq k
 
 end IsMorseSmale
 
