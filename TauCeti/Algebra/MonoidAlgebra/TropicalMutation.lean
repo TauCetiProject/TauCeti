@@ -41,9 +41,9 @@ is any commutative ring, of any characteristic, whose group algebra `R[L]` is a 
   inverts tropical mutation with weight `w`.
 * `TauCeti.weightValuation_torusExchangeFactor`: the exchange binomial `1 + z^v` has value
   `min 0 (w₀ v)`.
-* `TauCeti.fractionWeightValuation_map_of_map_single`: the valuation of `w₀` pulled back along an
-  endomorphism of `K` sending each monomial `r z^a` to `r z^a (1 + z^v)^(w a)` is the valuation of
-  `tropicalTorusMutation v w w₀`.
+* `TauCeti.fractionWeightValuation_map_eq_tropicalTorusMutation_of_map_single`: the valuation of
+  `w₀` pulled back along an endomorphism of `K` sending each monomial `r z^a` to
+  `r z^a (1 + z^v)^(w a)` is the valuation of `tropicalTorusMutation v w w₀`.
 
 ## References
 
@@ -135,8 +135,7 @@ theorem weightValuation_torusExchangeFactor (w₀ : L →+ Γ) {v : L}
   · have hsupp : (torusExchangeFactor R v).coeff.support = {0, v} := by
       rw [torusExchangeFactor_def, coeff_add, one_def, coeff_single, coeff_single]
       exact Finsupp.support_single_add_single hv.symm h1 h1
-    rw [weightValuation_apply, AddMonoidAlgebra.infDegree, hsupp, Finset.inf_insert,
-      Finset.inf_singleton, map_zero, WithTop.coe_min]
+    simp [weightValuation_apply, AddMonoidAlgebra.infDegree, hsupp]
 
 variable {K : Type*} [Field K] [Algebra R[L] K] [IsFractionRing R[L] K]
 
@@ -171,8 +170,8 @@ of `R[L]` sending each monomial `r z^a` to `r z^a (1 + z^v)^(w a)`, as the torus
 where `w v = 0` and `1 + z^v ≠ 0`. Then pulling back the valuation of a weight `w₀` along `F`
 gives the valuation of the tropical mutation `tropicalTorusMutation v w w₀ = w₀ + min 0 (w₀ v) • w`.
 -/
-theorem fractionWeightValuation_map_of_map_single {v : L} (w : L →+ ℤ) (hv : w v = 0)
-    (hfactor : torusExchangeFactor R v ≠ 0) (F : K →+* K)
+theorem fractionWeightValuation_map_eq_tropicalTorusMutation_of_map_single {v : L} (w : L →+ ℤ)
+    (hv : w v = 0) (hfactor : torusExchangeFactor R v ≠ 0) (F : K →+* K)
     (hF : ∀ a r, F (algebraMap R[L] K (single a r)) = algebraMap R[L] K (single a r) *
       algebraMap R[L] K (torusExchangeFactor R v) ^ w a) (w₀ : L →+ Γ) (x : K) :
     fractionWeightValuation R w₀ (F x) =

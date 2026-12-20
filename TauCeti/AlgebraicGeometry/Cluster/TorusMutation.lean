@@ -240,7 +240,7 @@ theorem fractionWeightValuation_torusMutationPartialIso_functionFieldMap {Γ : T
     AddMonoidAlgebra.fractionWeightValuation R w₀
         ((torusMutationPartialIso R v w hv hfactor).toRationalMap.functionFieldMap x) =
       AddMonoidAlgebra.fractionWeightValuation R (tropicalTorusMutation v w w₀) x :=
-  fractionWeightValuation_map_of_map_single w hv hfactor _
+  fractionWeightValuation_map_eq_tropicalTorusMutation_of_map_single w hv hfactor _
     (torusMutationPartialIso_functionFieldMap_single R v w hv hfactor) w₀ x
 
 end FunctionField
