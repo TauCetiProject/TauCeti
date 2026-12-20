@@ -188,27 +188,27 @@ theorem linearEquivTensor_symm_tmul (a : A) (b : B) :
   (rfl)
 
 @[simp]
-theorem pure_add (a : A) (b b' : B) : pure (φ := φ) a (b + b') = pure a b + pure a b' := by
+theorem pure_add_right (a : A) (b b' : B) : pure (φ := φ) a (b + b') = pure a b + pure a b' := by
   simp only [← linearEquivTensor_symm_tmul, TensorProduct.tmul_add, map_add]
 
 @[simp]
-theorem add_pure (a a' : A) (b : B) : pure (φ := φ) (a + a') b = pure a b + pure a' b := by
+theorem pure_add_left (a a' : A) (b : B) : pure (φ := φ) (a + a') b = pure a b + pure a' b := by
   simp only [← linearEquivTensor_symm_tmul, TensorProduct.add_tmul, map_add]
 
 @[simp]
-theorem pure_zero (a : A) : pure (φ := φ) a (0 : B) = 0 := by
+theorem pure_zero_right (a : A) : pure (φ := φ) a (0 : B) = 0 := by
   rw [← linearEquivTensor_symm_tmul, TensorProduct.tmul_zero, map_zero]
 
 @[simp]
-theorem zero_pure (b : B) : pure (φ := φ) (0 : A) b = 0 := by
+theorem pure_zero_left (b : B) : pure (φ := φ) (0 : A) b = 0 := by
   rw [← linearEquivTensor_symm_tmul, TensorProduct.zero_tmul, map_zero]
 
 @[simp]
-theorem pure_smul (c : R) (a : A) (b : B) : pure (φ := φ) a (c • b) = c • pure a b := by
+theorem pure_smul_right (c : R) (a : A) (b : B) : pure (φ := φ) a (c • b) = c • pure a b := by
   rw [← linearEquivTensor_symm_tmul, TensorProduct.tmul_smul, map_smul, linearEquivTensor_symm_tmul]
 
 @[simp]
-theorem smul_pure (c : R) (a : A) (b : B) : pure (φ := φ) (c • a) b = c • pure a b := by
+theorem pure_smul_left (c : R) (a : A) (b : B) : pure (φ := φ) (c • a) b = c • pure a b := by
   rw [← linearEquivTensor_symm_tmul, ← TensorProduct.smul_tmul', map_smul,
     linearEquivTensor_symm_tmul]
 
