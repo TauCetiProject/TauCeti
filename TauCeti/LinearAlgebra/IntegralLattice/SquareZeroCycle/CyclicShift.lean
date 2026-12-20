@@ -199,28 +199,29 @@ private theorem cyclicShiftPrefix_fix (hn : 2 ≤ n) (m : ℕ) :
     (∀ κ ∈ C.cycleOrthogonal, (S.cyclicShiftPrefix hn m).carrierEquiv κ = κ) ∧
     (∀ x, (S.cyclicShiftPrefix hn m).carrierEquiv x - x ∈
       S.spanInfOrthogonal.map S.orthogonal.subtype) := by
-  induction m with
-  | zero => simp [cyclicShiftPrefix, Isometry.one_def]
-  | succ m ih =>
-    rcases ih with ⟨hδ, he, hK, hM⟩
-    refine ⟨by simp [cyclicShiftPrefix_succ, Isometry.mul_def, hδ],
-      by simp [cyclicShiftPrefix_succ, Isometry.mul_def, he],
-      fun κ hκ ↦ by simp [cyclicShiftPrefix_succ, Isometry.mul_def,
-        S.compReflection_carrierEquiv_of_mem_cycleOrthogonal hn m hκ, hK κ hκ],
-      fun x ↦ ?_⟩
-    rw [cyclicShiftPrefix_succ]
-    exact Isometry.carrierEquiv_mul_sub_mem hM
-      (S.compReflection_sub_mem_map_spanInfOrthogonal hn m) x
+  unfold cyclicShiftPrefix
+  refine ⟨Isometry.carrierEquiv_prod_apply_of_fixed ?_,
+    Isometry.carrierEquiv_prod_apply_of_fixed ?_,
+    fun κ hκ ↦ Isometry.carrierEquiv_prod_apply_of_fixed ?_,
+    Isometry.carrierEquiv_prod_sub_mem ?_⟩ <;>
+    intro f hf <;> obtain ⟨i, _, rfl⟩ := List.mem_map.mp hf
+  · exact S.compReflection_carrierEquiv_nullClass hn i
+  · exact S.compReflection_carrierEquiv_e hn i
+  · exact S.compReflection_carrierEquiv_of_mem_cycleOrthogonal hn i hκ
+  · exact S.compReflection_sub_mem_map_spanInfOrthogonal hn i
 
-/-- The cyclic shift isometry `σ` attached to a splitting `S`, sending `Dbar_i` to `Dbar_{i+1}` and
+/-- The cyclic shift isometry attached to a splitting, permuting projected components and
 fixing `e`, `δ`, and `K = M^⊥`. -/
 noncomputable def cyclicShift : Isometry L L :=
   if hn : 2 ≤ n then S.cyclicShiftPrefix hn (n - 1) else 1
 
+private theorem cyclicShift_eq_cyclicShiftPrefix (hn : 2 ≤ n) :
+    S.cyclicShift = S.cyclicShiftPrefix hn (n - 1) := by simp [cyclicShift, hn]
+
 /-- For at least two components, the shift is the ordered product of the first n−1 reflections. -/
 theorem cyclicShift_eq_prod_compReflection (hn : 2 ≤ n) :
     S.cyclicShift = ((List.range (n - 1)).map fun j ↦ S.compReflection hn j).prod := by
-  rw [cyclicShift, dite_eq_left hn, cyclicShiftPrefix]
+  rw [S.cyclicShift_eq_cyclicShiftPrefix hn, cyclicShiftPrefix]
 
 /-- The cyclic shift fixes the null class `δ`. -/
 @[simp]
@@ -249,8 +250,7 @@ theorem cyclicShift_sub_mem_map_spanInfOrthogonal (x : L) :
 
 private theorem cyclicShift_sumBar (hn : 2 ≤ n) {k : ℕ} (hk : k ≤ n) :
     S.cyclicShift.carrierEquiv (S.sumBar k) = S.sumBar (k + 1) - S.sumBar 1 := by
-  have hcs : S.cyclicShift = S.cyclicShiftPrefix hn (n - 1) := by simp [cyclicShift, hn]
-  rw [hcs]
+  rw [S.cyclicShift_eq_cyclicShiftPrefix hn]
   by_cases hk0 : k = 0
   · subst hk0; simp [sumBar]
   · by_cases hkn : k = n
@@ -287,10 +287,6 @@ private theorem cyclicShift_pow_projOrthogonal (m : ℕ) (i : ZMod n) :
     rw [pow_succ', Isometry.carrierEquiv_mul_apply, ih,
       S.cyclicShift_carrierEquiv_projOrthogonal_comp, Nat.cast_succ, add_assoc]
 
-private theorem cyclicShift_pow_sub_mem (m : ℕ) (x : L) :
-    (S.cyclicShift ^ m).carrierEquiv x - x ∈ S.spanInfOrthogonal.map S.orthogonal.subtype := by
-  exact Isometry.carrierEquiv_pow_sub_mem S.cyclicShift_sub_mem_map_spanInfOrthogonal m x
-
 /-- The cyclic shift isometry has order dividing `n`: `S.cyclicShift ^ n = 1`. -/
 @[simp]
 theorem cyclicShift_pow_eq_one : S.cyclicShift ^ n = 1 := by
@@ -298,7 +294,8 @@ theorem cyclicShift_pow_eq_one : S.cyclicShift ^ n = 1 := by
   ext x
   rw [Isometry.one_def, Isometry.carrierEquiv_refl, LinearEquiv.refl_apply]
   set u : L := (S.cyclicShift ^ n).carrierEquiv x - x
-  have hu_mem : u ∈ S.spanInfOrthogonal.map S.orthogonal.subtype := S.cyclicShift_pow_sub_mem n x
+  have hu_mem : u ∈ S.spanInfOrthogonal.map S.orthogonal.subtype :=
+    Isometry.carrierEquiv_pow_sub_mem S.cyclicShift_sub_mem_map_spanInfOrthogonal n x
   have hu_orth (i : ZMod n) : L.integralForm (S.projOrthogonal (C.comp i) : L) u = 0 := by
     have hfix : (S.cyclicShift ^ n).carrierEquiv (S.projOrthogonal (C.comp i) : L) =
         (S.projOrthogonal (C.comp i) : L) := by
