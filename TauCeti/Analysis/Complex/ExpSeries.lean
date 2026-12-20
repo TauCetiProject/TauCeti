@@ -26,6 +26,8 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
 
 * `TauCeti.SuperGeometricDecay.of_summable_norm_mul_zpow`: `c` decays super-geometrically if
   `∑ ‖c_n‖ ρ^n` converges for every `ρ > 0`.
+* `TauCeti.SuperGeometricDecay.of_norm_le_mul_norm_add_norm`: a bounded `c` decays
+  super-geometrically if `‖c_n‖ ≤ r (‖c_{n-1}‖ + ‖c_{n+1}‖)` for `|n|` large, for every `r > 0`.
 * `TauCeti.SuperGeometricDecay.mul_add_mul`: multiplying `c_n` by `α + nβ`, as termwise
   differentiation does, preserves super-geometric decay.
 * `TauCeti.SuperGeometricDecay.summable_norm`: `c` is absolutely summable.
@@ -35,6 +37,8 @@ entire functions are series of this kind (with `β = 2πi/T` for the period `T`)
 * `TauCeti.SuperGeometricDecay.differentiable_tsum_mul_cexp`,
   `TauCeti.SuperGeometricDecay.deriv_tsum_mul_cexp`: its sum is entire, with the termwise
   derivative.
+* `TauCeti.hasSum_sub_one_mul_cexp`, `TauCeti.hasSum_add_one_mul_cexp`: shifting the coefficients
+  of an exponential series by one multiplies the sum by `e^{βz}` or `e^{-βz}`.
 -/
 
 public section
@@ -74,6 +78,42 @@ theorem SuperGeometricDecay.of_summable_norm_mul_zpow
   · rw [zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)] at h₂
     rw [Int.natAbs_neg, Int.natAbs_natCast]
     nlinarith [mul_nonneg hS₁ (pow_pos hr k).le]
+
+/-- A bounded sequence `c` decays super-geometrically if, for every `r > 0`, the bound
+`‖c_n‖ ≤ r (‖c_{n-1}‖ + ‖c_{n+1}‖)` holds for all but finitely many `n`. This applies to the bounded
+solutions of three-term recurrences whose middle coefficient dominates. -/
+theorem SuperGeometricDecay.of_norm_le_mul_norm_add_norm {M : ℝ} (hM : ∀ n, ‖c n‖ ≤ M)
+    (h : ∀ r : ℝ, 0 < r → ∃ N : ℕ, ∀ n : ℤ, N ≤ n.natAbs →
+      ‖c n‖ ≤ r * (‖c (n - 1)‖ + ‖c (n + 1)‖)) : SuperGeometricDecay c := by
+  refine superGeometricDecay_def.2 fun r hr ↦ ?_
+  wlog hr1 : r ≤ 1 generalizing r
+  · obtain ⟨C, hC⟩ := this 1 one_pos le_rfl
+    have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+    refine ⟨C, fun n ↦ (hC n).trans ?_⟩
+    rw [one_pow, mul_one]
+    exact le_mul_of_one_le_right hC0 (one_le_pow₀ (by linarith))
+  obtain ⟨N₀, hN₀⟩ := h (r / 2) (by positivity)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  -- If `|n| ≥ N₀ + k`, then `‖c n‖ ≤ M r^k`, by induction on `k`.
+  have key (k : ℕ) : ∀ n : ℤ, N₀ + k ≤ n.natAbs → ‖c n‖ ≤ M * r ^ k := by
+    induction k with
+    | zero => exact fun n _ ↦ by rw [pow_zero, mul_one]; exact hM n
+    | succ k ih =>
+      intro n hn
+      calc ‖c n‖ ≤ r / 2 * (‖c (n - 1)‖ + ‖c (n + 1)‖) := hN₀ n (by omega)
+        _ ≤ r / 2 * (M * r ^ k + M * r ^ k) := by
+          gcongr
+          · exact ih (n - 1) (by omega)
+          · exact ih (n + 1) (by omega)
+        _ = M * r ^ (k + 1) := by ring
+  refine ⟨M * (r ^ N₀)⁻¹, fun n ↦ ?_⟩
+  rcases le_or_gt N₀ n.natAbs with hn | hn
+  · calc ‖c n‖ ≤ M * r ^ (n.natAbs - N₀) := key _ n (by omega)
+      _ = M * (r ^ N₀)⁻¹ * r ^ n.natAbs := by rw [pow_sub₀ _ hr.ne' hn]; ring
+  · calc ‖c n‖ ≤ M := hM n
+      _ = M * (r ^ N₀)⁻¹ * r ^ N₀ := by field_simp
+      _ ≤ M * (r ^ N₀)⁻¹ * r ^ n.natAbs :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hr.le hr1 hn.le) (by positivity)
 
 private lemma norm_add_intCast_mul_le (α β : ℂ) (n : ℤ) :
     ‖α + n * β‖ ≤ ‖α‖ + n.natAbs * ‖β‖ :=
@@ -174,5 +214,23 @@ theorem SuperGeometricDecay.deriv_tsum_mul_cexp (hc : SuperGeometricDecay c) (α
     Metric.isOpen_ball (fun n y hy ↦ hb n y (mem_ball_zero_iff.1 hy).le)
     (by simp : z ∈ Metric.ball (0 : ℂ) (‖z‖ + 1))).tsum_eq.symm.trans ?_)
   exact tsum_congr fun n ↦ (hasDerivAt_mul_cexp _ _ z).deriv
+
+/-- Replacing `c_n` by `c_{n-1}` in `∑ c_n e^{(α + nβ)z}` multiplies the sum by `e^{βz}`. -/
+theorem hasSum_sub_one_mul_cexp {α β z S : ℂ}
+    (h : HasSum (fun n : ℤ ↦ c n * cexp ((α + n * β) * z)) S) :
+    HasSum (fun n : ℤ ↦ c (n - 1) * cexp ((α + n * β) * z)) (cexp (β * z) * S) := by
+  refine (Equiv.addRight (1 : ℤ)).hasSum_iff.1 ((h.mul_left _).congr_fun fun n ↦ ?_)
+  rw [Function.comp_apply, Equiv.coe_addRight, add_sub_cancel_right, mul_left_comm, ← exp_add]
+  push_cast
+  ring_nf
+
+/-- Replacing `c_n` by `c_{n+1}` in `∑ c_n e^{(α + nβ)z}` multiplies the sum by `e^{-βz}`. -/
+theorem hasSum_add_one_mul_cexp {α β z S : ℂ}
+    (h : HasSum (fun n : ℤ ↦ c n * cexp ((α + n * β) * z)) S) :
+    HasSum (fun n : ℤ ↦ c (n + 1) * cexp ((α + n * β) * z)) (cexp (-(β * z)) * S) := by
+  refine (Equiv.subRight (1 : ℤ)).hasSum_iff.1 ((h.mul_left _).congr_fun fun n ↦ ?_)
+  rw [Function.comp_apply, Equiv.subRight_apply, sub_add_cancel, mul_left_comm, ← exp_add]
+  push_cast
+  ring_nf
 
 end TauCeti
