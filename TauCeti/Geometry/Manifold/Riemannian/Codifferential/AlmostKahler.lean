@@ -11,11 +11,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Weitzenbock
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.AlmostKahler
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+import TauCeti.Geometry.Symplectic.Manifold.Kahler.Connection
 
 /-!
 # Kähler identities for the codifferential on an almost-Kähler four-manifold
@@ -56,7 +56,8 @@ coclosed. The Leibniz rule `d*(f ω) = f d*ω - ι_(grad f) ω` then leaves
 Along the complex line of a vector `v` this gives `-(∇²f(v, v) + ∇²f(J v, J v))`, with `∇²f`
 the Hessian, plus the two terms `-⟪(∇_v J) grad f, J v⟫ + ⟪(∇_{J v} J) grad f, v⟫`. These cancel:
 since `ω` is closed, `(∇_{J v} J) grad f = -J (∇_v J) grad f`
-(`TauCeti.SmoothAlmostComplexStructure.hom_apply_anticomm_of_mextDerivₗ_kahlerTwoForm_eq_zero`).
+(`TauCeti.SmoothAlmostComplexStructure.`
+`hom_apply_apply_anticomm_left_of_mextDerivₗ_kahlerTwoForm_eq_zero`).
 Hence
 
 `(d d*(f ω))(v, J v) = -(∇²f(v, v) + ∇²f(J v, J v))`
@@ -318,8 +319,9 @@ theorem mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self
           (Manifold.mgradient I f x), v⟫ =
         ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x v
           (Manifold.mgradient I f x), J x v⟫ := by
-    rw [J.hom_apply_anticomm_of_mextDerivₗ_kahlerTwoForm_eq_zero hJo.inner_apply_apply hω,
-      inner_neg_left, ← hJo.inner_apply_apply x _ (J x v), J.apply_apply, inner_neg_right]
+    rw [J.hom_apply_apply_anticomm_left_of_mextDerivₗ_kahlerTwoForm_eq_zero
+        hJo.inner_apply_apply hω, inner_neg_left, ← hJo.inner_apply_apply x _ (J x v),
+      J.apply_apply, inner_neg_right]
   -- The metric dual of `J₁ df` is `J grad f`: `(J₁ df)(w) = -df(J w) = ⟪J grad f, w⟫`.
   have hdual : RoughForm.metricDual σ.val =
       fun y ↦ J.toEndomorphism y (Manifold.mgradient I f y) := by
