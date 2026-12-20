@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Basic lemmas on the skew monoid algebra
@@ -78,10 +78,9 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
 
 /-- A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients,
 so its `Module.finrank` is zero. -/
-theorem finrank_eq_zero_of_infinite {k G : Type*} [Semiring k] [StrongRankCondition k]
-    [Infinite G] : Module.finrank k (SkewMonoidAlgebra k G) = 0 :=
-  (Module.finrank_eq_nat_card_basis (basisSingleOne (k := k) (G := G))).trans
-    Nat.card_eq_zero_of_infinite
+theorem finrank_eq_zero_of_infinite {k G : Type*} [Semiring k] [Nontrivial k] [Infinite G] :
+    Module.finrank k (SkewMonoidAlgebra k G) = 0 :=
+  (basisSingleOne (k := k) (G := G)).linearIndependent.finrank_eq_zero_of_infinite
 
 section ScalarTower
 
