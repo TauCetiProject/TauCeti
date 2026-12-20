@@ -17,11 +17,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 `TauCeti.iteratedPerronSum_eq_sum_indicator` writes it at `t` as a sum of cut-off
 monomials with any natural cutoff at least `⌊t⌋₊`. The theorem
 `TauCeti.iteratedPerronSum_eq_weighted_sum` gives the finite-sum side of
-Landau's iterated Perron identity, using the kernel computation
-`TauCeti.intervalIntegral.integral_indicator_Ici_sub_pow_div_factorial_of_le`.
-`TauCeti.iteratedPerronSum_succ_eq_integral` is Cauchy's formula for repeated integration,
-expressing `iteratedPerronSum a (j + 1) x` as a single weighted integral of
-`iteratedPerronSum a 0`.
+Landau's iterated Perron identity. Cauchy's formula for repeated integration,
+`TauCeti.iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero`,
+expresses order `j + 1` as a single integral of the partial sums with weight `(x - y)^j / j!`.
+This form allows one to bound the integral using cancellation in those sums.
 -/
 
 public section
@@ -34,9 +33,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- At order zero, `iteratedPerronSum` sums `a n` over `1 ≤ n ≤ x`. At each successive
-order it takes the interval integral of the preceding order from `0` to `x`. Its closed form
-is `TauCeti.iteratedPerronSum_eq_weighted_sum`, and `TauCeti.iteratedPerronSum_succ_eq_integral`
-(Cauchy's formula) gives order `j + 1` as one weighted integral of order zero. -/
+order it takes the interval integral of the preceding order from `0` to `x`. The closed forms
+`TauCeti.iteratedPerronSum_eq_weighted_sum` and
+`TauCeti.iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero`
+use the individual coefficients and their partial sums respectively. -/
 noncomputable def iteratedPerronSum (a : ℕ → E) : ℕ → ℝ → E
   | 0, x => ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n
   | j + 1, x => ∫ t in (0 : ℝ)..x, iteratedPerronSum a j t
@@ -90,7 +90,8 @@ theorem iteratedPerronSum_eq_weighted_sum [CompleteSpace E] (a : ℕ → E) (j :
 /-- **Cauchy's formula for repeated integration** for `TauCeti.iteratedPerronSum`: for every
 `j : ℕ` and `x : ℝ`, the `(j + 1)`-fold iterated integral of the partial sums of `a` equals
 `∫ y in 0..x, ((x - y) ^ j / j!) • iteratedPerronSum a 0 y`. -/
-theorem iteratedPerronSum_succ_eq_integral (a : ℕ → E) (j : ℕ) (x : ℝ) :
+theorem iteratedPerronSum_succ_eq_integral_smul_iteratedPerronSum_zero
+    (a : ℕ → E) (j : ℕ) (x : ℝ) :
     iteratedPerronSum a (j + 1) x =
       ∫ y in (0 : ℝ)..x, ((x - y) ^ j / (j.factorial : ℝ)) • iteratedPerronSum a 0 y := by
   by_cases hcomp : CompleteSpace E

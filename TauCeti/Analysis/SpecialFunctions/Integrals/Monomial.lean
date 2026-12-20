@@ -16,7 +16,8 @@ any real endpoint. It gives the kernel for repeated integration one order higher
 
 ## References
 
-* Mathlib's `integral_pow` and `intervalIntegral.integral_div`.
+* G. Strang and E. Herman, *Calculus Volume 1*, OpenStax, §5.4, power rule for integrals.
+  Here the monomial is scaled by the reciprocal of its degree factorial.
 -/
 
 public section
