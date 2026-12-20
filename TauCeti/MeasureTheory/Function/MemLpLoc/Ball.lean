@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -31,7 +32,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Module Set Topology
+open Filter MeasureTheory Metric Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -52,24 +53,18 @@ theorem MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le (hf : MemLpLoc p U f
   obtain ⟨V, -, δ, hδ, hVc, hVU, hδV⟩ := hS.exists_isOpen_closedBall_subset hU hSU
   obtain ⟨η, hη, hηf⟩ :=
     (hf.memLp_restrict_of_isCompact_closure hVc hVU).eLpNorm_indicator_le hp hp' hε
-  -- Balls of small radius have measure at most `η`, as `μ (closedBall 0 r) = r ^ d μ (ball 0 1)`.
-  obtain ⟨r₁, hr₁, hr₁η⟩ : ∃ r₁ > 0, μ (closedBall (0 : E) r₁) ≤ η := by
-    have h : Tendsto (fun r : ℝ => ENNReal.ofReal (r ^ finrank ℝ E) * μ (ball (0 : E) 1)) (𝓝 0)
-        (𝓝 0) := by
-      simpa [zero_pow finrank_pos.ne'] using ENNReal.Tendsto.mul_const
-        ((ENNReal.continuous_ofReal.comp (continuous_pow (finrank ℝ E))).tendsto 0)
-        (.inr (measure_ball_lt_top (μ := μ) (x := 0) (r := 1)).ne)
-    obtain ⟨r₁, hr₁η, hr₁⟩ := ((h.mono_left (nhdsWithin_le_nhds (s := Ioi 0))).eventually
-      (ge_mem_nhds hη) |>.and self_mem_nhdsWithin).exists
-    exact ⟨r₁, hr₁, by rwa [Measure.addHaar_closedBall μ 0 (le_of_lt hr₁)]⟩
+  -- Balls of small radius have measure at most `η`, as balls shrink to a null point.
+  obtain ⟨r₁, hr₁η, hr₁⟩ : ∃ r₁, μ (ball (0 : E) r₁) ≤ η ∧ 0 < r₁ := by
+    have h : Tendsto (fun r => μ (ball (0 : E) r)) (𝓝[>] 0) (𝓝 0) := by
+      simpa using tendsto_measure_ball_nhdsGT_zero (μ := μ) (z := 0)
+        ⟨1, one_pos, measure_ball_lt_top.ne⟩
+    exact ((h.eventually (ge_mem_nhds hη)).and self_mem_nhdsWithin).exists
   refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hr => ?_⟩
   have hBV : ball x r ⊆ V := ball_subset_closedBall.trans (hδV x hx r (hr.trans (min_le_left _ _)))
   have hBη : μ.restrict V (ball x r) ≤ η :=
     calc μ.restrict V (ball x r) ≤ μ (ball x r) := Measure.restrict_apply_le _ _
       _ = μ (ball (0 : E) r) := Measure.addHaar_ball_center μ x r
-      _ ≤ μ (closedBall (0 : E) r₁) :=
-          measure_mono (ball_subset_closedBall.trans
-            (closedBall_subset_closedBall (hr.trans (min_le_right _ _))))
+      _ ≤ μ (ball (0 : E) r₁) := measure_mono (ball_subset_ball (hr.trans (min_le_right _ _)))
       _ ≤ η := hr₁η
   have hB : MeasurableSet (ball x r) := measurableSet_ball
   have h := hηf _ hB.nullMeasurableSet hBη
