@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Data.Fin.Cast
+import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents
@@ -345,7 +346,7 @@ theorem boxTypeDACoeff_identity_right (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
         (w t.castSucc) (w t.succ)) p.1 q.1 = 0 := by
     obtain ⟨t, ht⟩ := not_forall.mp hx
     rw [MultilinearMap.map_coord_zero _ t (by
-        rw [blockMatrix_identity_apply_eq_zero hdA hι hιι hsum c ht, Matrix.zero_apply]),
+        rw [identity_blockMatrix_apply_eq_zero hdA hι hιι hsum c ht, Matrix.zero_apply]),
       Matrix.zero_apply]
   -- A cut into single inputs starting at `0` is the identity of its indices.
   have hval {k : ℕ} {x : Fin (k + 1) → Fin (n + 1)} (h₀ : x 0 = 0)
@@ -365,7 +366,7 @@ theorem boxTypeDACoeff_identity_right (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
   refine Finset.sum_congr rfl fun w _ => ?_
   have hblock : (fun t : Fin n => (identity ιA hdA hι hιι hsum).blockMatrix c t.castSucc t.succ
       (w t.castSucc) (w t.succ)) = fun t => ιA (w t.castSucc) * c t * ιA (w t.succ) :=
-    funext fun t => by simp [blockMatrix_identity_apply]
+    funext fun t => by simp [identity_blockMatrix_apply]
   simp only [hblock, true_and]
 
 /-- **`P ⊠_I [I]` is `P`.** For a type `DA` bimodule `^B P_A` balanced over and compatible with

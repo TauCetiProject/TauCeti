@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.StrictUnit
 import TauCeti.Data.Fin.Cast
+import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity
 
 /-!
 # The box tensor product of a type `A` module with a type `DA` bimodule over the idempotents
@@ -210,7 +211,7 @@ theorem typeABoxAct_identity_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k =
     · push Not at hs
       obtain ⟨t, ht⟩ := hs
       rw [((Mm.matrix S).act k).map_coord_zero t
-        (blockMatrix_identity_apply_eq_zero hd hι hιι hsum a ht), LinearMap.zero_apply]
+        (identity_blockMatrix_apply_eq_zero hd hι hιι hsum a ht), LinearMap.zero_apply]
   rw [P.typeABoxAct_apply Mm hK]
   by_cases hn : n < K
   · rw [Finset.sum_eq_single n (fun k _ hk => Finset.sum_eq_zero fun x _ => by
@@ -222,7 +223,7 @@ theorem typeABoxAct_identity_apply {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k =
         · exact hterm x hx' fun h => hx (funext fun t => Fin.ext (h.2 t))
         · rfl), ite_eq_left ⟨rfl, rfl⟩, UngradedAInfinityRightModule.matrix_act]
     exact congrArg (fun F => Mm.matrixAct S n F ψ)
-      (funext (blockMatrix_identity_castSucc_succ hd hι hιι hsum a))
+      (funext (identity_blockMatrix_castSucc_succ hd hι hιι hsum a))
   · rw [Mm.matrixAct_eq_zero_of_act_eq_zero S (hK n (by omega))]
     refine Finset.sum_eq_zero fun k hk => Finset.sum_eq_zero fun x _ => ?_
     split_ifs with hx
