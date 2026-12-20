@@ -31,7 +31,7 @@ public noncomputable section
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal FourierTransform Topology
 
-namespace ContinuousLinearMap
+namespace TauCeti
 
 variable {d X : Type*} [Fintype d] [Nonempty d]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
@@ -54,20 +54,16 @@ theorem tendsto_rectangleProjection_zero
   intro s hs
   have hs' : WithLp.toLp 2 ⁻¹' s ∈ 𝓝 (0 : d → ℝ) :=
     (PiLp.continuous_toLp 2 (fun _ : d ↦ ℝ)).continuousAt.preimage_mem_nhds hs
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hs'
-  filter_upwards [eventually_lt_nhds (half_pos hε)] with r hr
+  filter_upwards [eventually_ball_subset hs'] with r hr
+  apply Eventually.of_forall
   intro ξ hξ
   rw [TauCeti.rectangleProjectionSymbol_apply, ite_eq_right]
   intro hrect
   apply hξ
-  apply hball
-  rw [Metric.mem_ball, dist_zero_right]
-  apply lt_of_le_of_lt ((pi_norm_le_iff_of_nonneg (half_pos hε).le).2 ?_) (half_lt_self hε)
-  intro j
-  rw [Real.norm_eq_abs]
-  exact (abs_lt.mpr (hrect j)).le.trans hr.le
+  apply hr
+  simpa [ball_pi', Real.ball_eq_Ioo] using hrect
 
-end ContinuousLinearMap
+end TauCeti
 
 namespace TauCeti
 
@@ -98,7 +94,7 @@ theorem FourierMultiplierBound.exists_rectangleProjection_tendsto_zero
     (fun _ ha hap ↦ ((hb r).memLp_and_eLpNorm_le ha hap).2)
   choose P hnorm hP _ using he
   refine ⟨P, hnorm, hP, fun f ↦ ?_⟩
-  exact ContinuousLinearMap.tendsto_rectangleProjection_zero hp hp_top
+  exact tendsto_rectangleProjection_zero hp hp_top
     (.of_forall hnorm) hP f
 
 end TauCeti

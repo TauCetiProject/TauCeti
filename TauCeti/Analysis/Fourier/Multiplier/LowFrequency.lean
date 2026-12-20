@@ -65,7 +65,7 @@ theorem dense_image_toLp_zero_notMem_tsupport (hp : 1 < p) (hp_top : p ≠ ∞) 
 
 end TauCeti.fourierInvLpDomain
 
-namespace ContinuousLinearMap
+namespace TauCeti
 
 variable {V X Y ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [Nontrivial V]
@@ -74,17 +74,17 @@ variable {V X Y ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- Uniformly bounded Fourier multiplier realizations converge strongly to zero if their
-symbols eventually vanish outside every neighbourhood of the origin. -/
+symbols eventually vanish almost everywhere outside every neighbourhood of the origin. -/
 theorem tendsto_apply_zero_of_fourier_support_shrinks {l : Filter ι}
     {m : ι → V → X →L[ℂ] Y}
     {T : ι → Lp X p (volume : Measure V) →L[ℂ] Lp Y p (volume : Measure V)}
     (hp : 1 < p) (hp_top : p ≠ ∞) {C : ℝ} (hbound : ∀ᶠ i in l, ‖T i‖ ≤ C)
     (hT : ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
       (T i (hap.toLp (𝓕⁻ a)) : V → Y) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m i ξ (a ξ)))
-    (hm : ∀ s ∈ 𝓝 (0 : V), ∀ᶠ i in l, ∀ ξ ∉ s, m i ξ = 0)
+    (hm : ∀ s ∈ 𝓝 (0 : V), ∀ᶠ i in l, ∀ᵐ ξ ∂volume, ξ ∉ s → m i ξ = 0)
     (f : Lp X p (volume : Measure V)) :
     Tendsto (fun i ↦ T i f) l (𝓝 0) := by
-  refine tendsto_apply_of_dense
+  refine ContinuousLinearMap.tendsto_apply_of_dense
     (TauCeti.fourierInvLpDomain.dense_image_toLp_zero_notMem_tsupport hp hp_top)
     (g := 0) hbound ?_ f
   rintro _ ⟨a, ha, rfl⟩
@@ -92,21 +92,21 @@ theorem tendsto_apply_zero_of_fourier_support_shrinks {l : Filter ι}
     (isClosed_tsupport (a : V → X)).isOpen_compl.mem_nhds ha
   apply tendsto_const_nhds.congr'
   filter_upwards [hm _ hz] with i hi
-  have heq : (fun ξ ↦ m i ξ ((a : V → X) ξ)) = 0 := by
-    funext ξ
+  have heq : (fun ξ ↦ m i ξ ((a : V → X) ξ)) =ᵐ[volume] (0 : V → Y) := by
+    filter_upwards [hi] with ξ hξm
     by_cases hξ : ξ ∈ tsupport (a : V → X)
-    · simp [hi ξ (by simpa using hξ)]
+    · simp [hξm (by simpa using hξ)]
     · simp [image_eq_zero_of_notMem_tsupport hξ]
   apply Eq.symm
-  apply Lp.ext
+  apply Lp.eq_zero_iff_ae_eq_zero.mpr
   have hout := hT i a (TauCeti.fourierInvLpDomain.integrable a)
     (TauCeti.fourierInvLpDomain.memLp a)
-  rw [heq] at hout
+  rw [funext (Real.fourierInv_congr_ae heq)] at hout
   have hzero : 𝓕⁻ (0 : V → Y) = 0 := by
     ext x
     simp [Real.fourierInv_eq]
   rw [hzero] at hout
   rw [TauCeti.fourierInvLpDomain.toLp_def]
-  exact hout.trans (Lp.coeFn_zero Y p volume).symm
+  exact hout
 
-end ContinuousLinearMap
+end TauCeti
