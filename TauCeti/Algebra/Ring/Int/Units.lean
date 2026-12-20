@@ -41,6 +41,8 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
 * `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
+* `Int.units_smul_eq_zero_iff`: a sign kills an element of an additive group only when the
+  element is zero.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
 * `Int.range_unitsMap_castRingHom`: the images of the signs in the units of a ring `R` form the
@@ -138,6 +140,14 @@ theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :
     u • c = ((u : ℤ) : R) * c := by
   rw [Units.smul_def, zsmul_eq_mul]
+
+/-- `smul_eq_zero_iff_eq` for a sign `s : ℤˣ` acting on an additive group, so that the action is
+found through `AddCommGroup` alone. On a module with several scalar actions, such as the
+cohomology of a DG module, the direct search for the `DistribMulAction ℤˣ` instance that
+`smul_eq_zero_iff_eq` needs can exceed the instance budget. -/
+theorem units_smul_eq_zero_iff {G : Type*} [AddCommGroup G] (s : ℤˣ) (y : G) :
+    s • y = 0 ↔ y = 0 :=
+  smul_eq_zero_iff_eq s
 
 /-- The image of a sign `u : ℤˣ` in the units of a ring `R` is `1` exactly when `u = 1` or
 `2 = 0` in `R`. -/
