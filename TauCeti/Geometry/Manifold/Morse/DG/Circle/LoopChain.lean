@@ -251,10 +251,7 @@ theorem exists_twistedDifferential_eq_circleCos (hr : IsUnit r)
     (fun _ hv hεv ↦ exists_cycleCellCocycle_differential_eq_of_loopChainToGroupAlgebra_eq_mul hB hx
       _ hgen hinf ha (by
         rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_one_sub_mul hdense hθ hc
-          S hS₁ hS₂, ← neg_sub, neg_mul,
-          (MonoidAlgebra.commute_single_sub_one (fun h ↦ by
-            obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hgen ▸ Subgroup.mem_top h)
-            exact (Commute.refl _).zpow_right k) _).eq, neg_mul])
+          S hS₁ hS₂, MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one hgen])
         hv hεv) hu hε
 
 end Homology

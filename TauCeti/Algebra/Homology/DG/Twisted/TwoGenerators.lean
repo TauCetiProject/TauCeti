@@ -338,13 +338,12 @@ theorem twistedDifferential_trivialGrading_zero_eq_single_of_forall_eq_or_eq [De
       Pi.single q (v p * m.m p q) := by
   have hpq : p ≠ q := ne_of_apply_ne ind hind.ne'
   funext y
-  rw [twistedDifferential_trivialGrading_zero_apply]
   rcases hP y with rfl | rfl
-  · rw [Pi.single_eq_of_ne hpq]
-    refine Finset.sum_eq_zero fun z _ ↦ ?_
-    rw [m.one_sided z y (by rcases hP z with rfl | rfl <;> omega), mul_zero]
-  · rw [Pi.single_eq_same, Fintype.sum_eq_single p fun z hz ↦ ?_]
-    rw [(hP z).resolve_left hz, m.m_self, mul_zero]
+  · rw [m.twistedDifferential_apply_left_of_forall_eq_or_eq hP 0 hind, Pi.single_eq_of_ne hpq,
+      LinearMap.zero_apply]
+  · rw [m.twistedDifferential_apply_right_of_forall_eq_or_eq hP 0, Pi.single_eq_same,
+      LinearMap.zero_apply, zero_add, InternalGrading.koszulTwist_ofDecomposition_trivialGrading,
+      LinearMap.id_apply, op_smul_eq_mul]
 
 /-- **The cycles of a twisted complex on two generators with coefficients in a trivially graded
 algebra**: `v` is a cycle exactly when `v p * x = 0`, where `x = m p q`. -/

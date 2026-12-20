@@ -160,9 +160,7 @@ theorem exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circle
       mul_zero]
   -- Since `t` generates, `t - 1` is central, so the entry is `-(g r) (t - 1)` for the unit
   -- `-(g r)`, and the coefficient at the minimum is a left multiple of it.
-  rw [← neg_sub, neg_mul, (MonoidAlgebra.commute_single_sub_one (fun h ↦ by
-      obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hgen ▸ Subgroup.mem_top h)
-      exact (Commute.refl _).zpow_right k) _).eq, ← neg_mul]
+  rw [MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one hgen]
   exact MonoidAlgebra.exists_mul_mul_single_sub_one_eq_of_augmentation_eq_zero hgen
     (isUnit_single (Group.isUnit _) hr).neg hε
 
