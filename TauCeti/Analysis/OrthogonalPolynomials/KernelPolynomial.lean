@@ -110,14 +110,9 @@ theorem pairing_kernelPolynomial_of_natDegree_le_of_lt_encard
     (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (hp : IsOrthogonal μ p)
     (hq : q.natDegree ≤ n) (hcard : (q.natDegree : ℕ∞) < μ.support.encard) (y : ℝ) :
     pairing μ q (kernelPolynomial μ p y n) = q.eval y := by
-  rw [kernelPolynomial_def, pairing_sum_right hint]
-  simp only [pairing_C_mul_right]
-  conv_rhs => rw [eq_sum_pairing_of_natDegree_lt hint hp hcard]
-  simp only [eval_finsetSum, eval_mul, eval_C]
-  refine (sum_subset (range_subset_range.2 (Nat.succ_le_succ hq)) fun i _ hni ↦ ?_).symm.trans
-    (sum_congr rfl fun _ _ ↦ by ring)
-  rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hint
-    (Nat.lt_of_succ_le (not_lt.1 (mem_range.not.1 hni))), mul_zero]
+  rw [pairing_def]
+  simp only [eval_kernelPolynomial, cdKernel_comm μ p n _ y]
+  exact integral_mul_cdKernel_of_natDegree_le_of_lt_encard hint hp hq hcard y
 
 /-- **Reproducing property.** Pairing a polynomial of degree at most `n` with the kernel polynomial
 `q_n` at `y` evaluates it at `y`. -/

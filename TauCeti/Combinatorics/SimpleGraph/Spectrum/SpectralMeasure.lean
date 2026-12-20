@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # The adjacency spectral measure of a graph

@@ -13,23 +13,18 @@ import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 
 /-!
-# The adjacency spectral measure and the predistance polynomials of a graph
+# The predistance polynomials of a graph
 
 Let `A` be the adjacency matrix of a finite simple graph `G` on `n` vertices with `D + 1`
-distinct adjacency eigenvalues. The *adjacency spectral measure* `G.adjSpectralMeasure` is the
-empirical finite measure `(1 / n) ∑ δ_θ` over the adjacency eigenvalues with multiplicity; for a
-nonempty graph it agrees with `Matrix.spectralMeasure (G.adjMatrix ℝ) (G.isHermitian_adjMatrix ℝ)`.
-
-The `TauCeti.OrthogonalPolynomials.pairing` of `G.adjSpectralMeasure` is
-`⟨p, q⟩ = (1 / n) ∑ p(θ) q(θ) = tr ((p q)(A)) / n`. The monic orthogonal polynomials of
-`G.adjSpectralMeasure` are `r_i = TauCeti.OrthogonalPolynomials.monic G.adjSpectralMeasure i`, and
-the *predistance polynomial* `p_i` is the scalar multiple of `r_i` with `⟨p_i, p_i⟩ = p_i(k)`.
-For a `k`-regular graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(ij) p_i(k)` and
-`p_i(k) > 0`. For a connected `k`-regular graph, `∑_(i ≤ D) p_i` equals
-`SimpleGraph.hoffmanPolynomial G k`, so `∑_(i ≤ D) p_i(A) = J`.
-
-The adjacency spectral measure and its basic API live in
-`TauCeti.Combinatorics.SimpleGraph.Spectrum.SpectralMeasure`.
+distinct adjacency eigenvalues, and let `G.adjSpectralMeasure` be its adjacency spectral measure
+from `TauCeti.Combinatorics.SimpleGraph.Spectrum.SpectralMeasure`, whose
+`TauCeti.OrthogonalPolynomials.pairing` is `⟨p, q⟩ = (1 / n) ∑ p(θ) q(θ)`. The monic orthogonal
+polynomials of `G.adjSpectralMeasure` are
+`r_i = TauCeti.OrthogonalPolynomials.monic G.adjSpectralMeasure i`, and the *predistance
+polynomial* `p_i` is the scalar multiple of `r_i` with `⟨p_i, p_i⟩ = p_i(k)`. For a `k`-regular
+graph and `i, j ≤ D`, `deg p_i = i`, `⟨p_i, p_j⟩ = δ_(ij) p_i(k)` and `p_i(k) > 0`. For a
+connected `k`-regular graph, `∑_(i ≤ D) p_i` equals `SimpleGraph.hoffmanPolynomial G k`, so
+`∑_(i ≤ D) p_i(A) = J`.
 
 ## Main definitions
 
