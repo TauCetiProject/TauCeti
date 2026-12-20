@@ -38,6 +38,14 @@ theorem isInfix_iff_mem_pathsContaining {p : Path i j} {q : Path a b} :
       TauCeti.Quiver.TotalPath.pathsContaining {⟨i, j, p⟩} := by
   simp [IsInfix]
 
+/-- A prefix is a factor. -/
+theorem isInfix_comp_right (l : Path a b) (t : Path b c) : IsInfix l (l.comp t) :=
+  ⟨.nil, t, by rw [Path.nil_comp]⟩
+
+/-- A suffix is a factor. -/
+theorem isInfix_comp_left (l : Path a b) (t : Path b c) : IsInfix t (l.comp t) :=
+  ⟨l, .nil, rfl⟩
+
 namespace IsInfix
 
 variable {p : Path i j} {q : Path a b} {r : Path c d}
@@ -45,14 +53,6 @@ variable {p : Path i j} {q : Path a b} {r : Path c d}
 /-- Every path is an infix of itself. -/
 @[refl, simp]
 theorem refl (p : Path i j) : IsInfix p p := ⟨.nil, .nil, by simp⟩
-
-/-- A prefix is a factor. -/
-theorem «prefix» (l : Path a b) (t : Path b c) : IsInfix l (l.comp t) :=
-  ⟨.nil, t, by rw [Path.nil_comp]⟩
-
-/-- A suffix is a factor. -/
-theorem suffix (l : Path a b) (t : Path b c) : IsInfix t (l.comp t) :=
-  ⟨l, .nil, rfl⟩
 
 /-- A factor of a factor is a factor. -/
 theorem trans (h : IsInfix p q) (g : IsInfix q r) : IsInfix p r := by
@@ -93,7 +93,7 @@ theorem isInfix_cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
       cases hr
       exact .inl ⟨l, r, rfl⟩
   · rintro (h | ⟨rfl, l, hl⟩)
-    · exact h.trans (.prefix p e.toPath)
+    · exact h.trans (isInfix_comp_right p e.toPath)
     · exact ⟨l, .nil, hl⟩
 
 /-- A factor of a word ending in two letters lies in the prefix, lies in the final

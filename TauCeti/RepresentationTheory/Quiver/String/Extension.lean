@@ -30,7 +30,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (isInfix_def)
+open _root_.Quiver.Path (isInfix_def isInfix_comp_left)
 
 universe u v w
 
@@ -46,7 +46,7 @@ theorem IsString.ofArrow_mul_ofArrow_notMem {x : Symmetrify Q}
   rw [ofArrow_mul_ofArrow]
   refine h.direct (e.toPath.cons f) (by simp) ?_
   rw [Symmetrify.of_mapPath_toPath_cons]
-  exact .suffix p _
+  exact isInfix_comp_left p _
 
 /-- Two consecutive inverse letters test the original product in reverse order. -/
 theorem IsString.ofArrow_mul_ofArrow_notMem_of_inverse {x : Symmetrify Q}
@@ -56,7 +56,7 @@ theorem IsString.ofArrow_mul_ofArrow_notMem_of_inverse {x : Symmetrify Q}
   rw [ofArrow_mul_ofArrow]
   refine h.inverse (e.toPath.cons f) (by simp) ?_
   rw [Symmetrify.reverse_of_mapPath_toPath_cons]
-  exact .suffix p _
+  exact isInfix_comp_left p _
 
 /-- Direct right extensions indexed by their target and arrow. -/
 abbrev RightDirectExtension (I : Ideal (pathAlgebra k Q)) {x : Symmetrify Q}

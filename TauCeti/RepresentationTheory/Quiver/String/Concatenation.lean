@@ -21,7 +21,8 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (isInfix_def not_isInfix_toPath_cons_reverse)
+open _root_.Quiver.Path (isInfix_def not_isInfix_toPath_cons_reverse
+  isInfix_comp_left isInfix_comp_right)
 
 universe u v w
 
@@ -37,7 +38,8 @@ theorem isString_cons_cons_iff_of_turn
       (⟨c, f⟩ : Σ t : Symmetrify Q, b ⟶ t) ≠ ⟨a, reverse e⟩ := by
   constructor
   · intro h
-    refine ⟨h.factor (.prefix (p.cons e) f.toPath), h.factor (.suffix (p.cons e) f.toPath), ?_⟩
+    refine ⟨h.factor (isInfix_comp_right (p.cons e) f.toPath),
+      h.factor (isInfix_comp_left (p.cons e) f.toPath), ?_⟩
     intro he
     cases he
     exact h.reduced e (isInfix_def.mpr ⟨p, .nil, rfl⟩)

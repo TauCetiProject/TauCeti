@@ -30,7 +30,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (IsInfix)
+open _root_.Quiver.Path (IsInfix isInfix_comp_left isInfix_comp_right)
 
 universe u v w
 
@@ -73,11 +73,11 @@ theorem factor (h : IsString I p) {q : Path c d} (hf : IsInfix q p) : IsString I
 
 /-- Restrict a string to a prefix. -/
 theorem «prefix» {q : Path b c} (h : IsString I (p.comp q)) : IsString I p :=
-  h.factor (.prefix p q)
+  h.factor (isInfix_comp_right p q)
 
 /-- Restrict a string to a suffix. -/
 theorem suffix {q : Path b c} (h : IsString I (p.comp q)) : IsString I q :=
-  h.factor (.suffix p q)
+  h.factor (isInfix_comp_left p q)
 
 /-- Formal inversion preserves strings. -/
 theorem reverse (h : IsString I p) : IsString I p.reverse where
