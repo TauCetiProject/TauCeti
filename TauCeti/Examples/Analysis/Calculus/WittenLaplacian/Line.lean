@@ -129,7 +129,7 @@ example {φ : (Fin 1 → ℝ) → Finset (Fin 1) → ℝ} {x : Fin 1 → ℝ} (h
   simp only [Fin.sum_univ_one, Finset.mem_singleton, ite_true]
   ring
 
-/-- **The Gaussian one-form is not a zero mode of `x²`.** For `t ≥ 0`, the Witten Laplacian of
+/-- **The Gaussian one-form has eigenvalue `4t` for `x²`.** For `t ≥ 0`, the Witten Laplacian of
 `x²` maps `e^{-t x²} dx` to `4t e^{-t x²} dx`. -/
 example {t : ℝ} (ht : 0 ≤ t) :
     euclideanWittenLaplacian (fun y ↦ y 0 ^ 2) t (gaussianForm t {0}) =
@@ -161,8 +161,8 @@ example {t : ℝ} (ht : 0 ≤ t) :
     diagonalQuadraticWittenEigenvalue_zero]
   simp
 
-/-- **The Gaussian function is not a zero mode of `-x²`.** For `t ≥ 0`, the Witten Laplacian of
-`-x²` maps `e^{-t x²}` to `4t e^{-t x²}`. -/
+/-- **The Gaussian function has eigenvalue `4t` for `-x²`.** For `t ≥ 0`, the Witten Laplacian
+of `-x²` maps `e^{-t x²}` to `4t e^{-t x²}`. -/
 example {t : ℝ} (ht : 0 ≤ t) :
     euclideanWittenLaplacian (fun y ↦ -y 0 ^ 2) t (gaussianForm t ∅) =
       (4 * t) • gaussianForm t ∅ := by
@@ -172,8 +172,8 @@ example {t : ℝ} (ht : 0 ≤ t) :
   norm_num
   ring
 
-/-- For `t > 0` the Witten Laplacian of `-x²` does not annihilate the Gaussian function
-`e^{-t x²}`. -/
+/-- **The Gaussian function is not a zero mode of `-x²`.** For `t > 0` the Witten Laplacian of
+`-x²` does not annihilate the Gaussian function `e^{-t x²}`. -/
 example {t : ℝ} (ht : 0 < t) :
     euclideanWittenLaplacian (fun y ↦ -y 0 ^ 2) t (gaussianForm t ∅) ≠ 0 := by
   rw [neg_sq_eq_diagonalQuadratic, euclideanWittenLaplacian_gaussianForm (by simp) ht.le,
