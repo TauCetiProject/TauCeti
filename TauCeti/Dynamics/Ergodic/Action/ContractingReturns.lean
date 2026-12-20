@@ -112,7 +112,7 @@ theorem Tracks.mem_of_mem (h : L.Tracks T D B x y) (n : ℕ) (hn : T^[n] x ∈ B
     T^[n] y ∈ B :=
   (tracks_iff.mp h n hn).1
 
-/-- The displacement at a visit stays in the box up to the return depth. -/
+/-- At a visit, the iterated displacement lies in `L.U` before the return depth. -/
 theorem Tracks.iterate_div_lift_mem_of_lt_returnDepth (h : L.Tracks T D B x y)
     (n : ℕ) (hn : T^[n] x ∈ B) {j : ℕ} (hj : j < returnDepth T B (T^[n] x)) :
     D^[j] (L.lift (T^[n] y) / L.lift (T^[n] x)) ∈ L.U :=
