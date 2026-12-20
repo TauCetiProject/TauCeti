@@ -29,15 +29,18 @@ variable {ι G : Type*} [Group G] [TopologicalSpace G]
 /-- Restrict a character to each subgroup in a family. -/
 noncomputable def restrictPi (H : ι → Subgroup G) :
     PontryaginDual G →ₜ* (∀ i, PontryaginDual (H i)) where
-  toFun χ i := map (TauCeti.ContinuousMonoidHom.subgroupSubtype (H i)) χ
-  map_one' := funext fun _ ↦ _root_.map_one _
-  map_mul' χ ψ := funext fun _ ↦ _root_.map_mul _ χ ψ
+  toMonoidHom := MonoidHom.pi fun i ↦
+    (map (TauCeti.ContinuousMonoidHom.subgroupSubtype (H i))).toMonoidHom
   continuous_toFun := continuous_pi fun _ ↦ (map _).continuous
 
 /-- The coordinates of the restriction map are the duals of the subgroup inclusions. -/
 @[simp]
 theorem restrictPi_apply (H : ι → Subgroup G) (χ : PontryaginDual G) (i : ι) :
     restrictPi H χ i = map (TauCeti.ContinuousMonoidHom.subgroupSubtype (H i)) χ := (rfl)
+
+private theorem restrictPi_apply_apply (H : ι → Subgroup G) (χ : PontryaginDual G)
+    (i : ι) (x : H i) : restrictPi H χ i x = χ x := by
+  rw [restrictPi_apply, map_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply]
 
 variable (H : ι → Subgroup G)
 
@@ -48,7 +51,9 @@ theorem restrictPi_injective (hSup : Dense (↑(⨆ i, H i) : Set G)) :
   intro χ ψ he
   have hle : (⨆ i, H i) ≤ MonoidHom.eqLocus χ.toMonoidHom ψ.toMonoidHom := by
     refine iSup_le fun i x hx ↦ ?_
-    exact DFunLike.congr_fun (congrFun he i) (⟨x, hx⟩ : H i)
+    change χ x = ψ x
+    simpa only [restrictPi_apply_apply] using
+      DFunLike.congr_fun (congrFun he i) (⟨x, hx⟩ : H i)
   exact PontryaginDual.ext (congrFun (Continuous.ext_on hSup (map_continuous χ)
     (map_continuous ψ) hle))
 
@@ -62,7 +67,9 @@ theorem range_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
   constructor
   · rintro ⟨χ, rfl⟩
     intro i j h
-    exact PontryaginDual.ext fun _ ↦ rfl
+    ext x
+    simp only [map_apply, TauCeti.ContinuousMonoidHom.subgroupInclusion_apply,
+      restrictPi_apply_apply, Subgroup.coe_inclusion]
   · intro hψ
     rcases isEmpty_or_nonempty ι with _ | _
     · exact ⟨1, Subsingleton.elim _ _⟩
@@ -73,7 +80,8 @@ theorem range_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
         ψ i ⟨x, hi⟩ = ψ j ⟨x, hj⟩ := by
       obtain ⟨k, hik, hjk⟩ := hdir i j
       rw [← hψ i k hik, ← hψ j k hjk]
-      rfl
+      simp only [map_apply, TauCeti.ContinuousMonoidHom.subgroupInclusion_apply]
+      congr 1
     let f : C(G, Circle) := ContinuousMap.liftCover (fun i ↦ (H i : Set G))
       (fun i ↦ ContinuousMap.ofClass (ψ i)) hcompat
       (fun x ↦ (hmem x).imp fun i hi ↦ (hopen i).mem_nhds hi)
@@ -93,7 +101,9 @@ theorem range_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
           exact (hf k (x' * y')).trans <| (_root_.map_mul (ψ k) x' y').trans
             (congrArg₂ (· * ·) (hf k x').symm (hf k y').symm)
         continuous_toFun := f.continuous }
-    exact ⟨χ, funext fun i ↦ PontryaginDual.ext (hf i)⟩
+    refine ⟨χ, funext fun i ↦ PontryaginDual.ext fun x ↦ ?_⟩
+    rw [restrictPi_apply_apply]
+    exact hf i x
 
 /-- Restriction induces the compact-open topology on the dual if every compact subset of the
 ambient group is contained in some subgroup in the family. -/
@@ -108,17 +118,21 @@ theorem isInducing_restrictPi (hcompact : ∀ K : Set G, IsCompact K → ∃ i, 
   obtain ⟨i, hi⟩ := hcompact K hK
   let L : Set (H i) := Subtype.val ⁻¹' K
   have hL : IsCompact L := IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hi)
-  have hLχ : MapsTo (restrictPi H χ i) L V := fun x hx ↦ hχ hx
+  have hLχ : MapsTo (restrictPi H χ i) L V := fun x hx ↦ by
+    rw [restrictPi_apply_apply]
+    exact hχ hx
   have ht : Tendsto (restrictPi H) (comap (restrictPi H) (𝓝 (restrictPi H χ)))
       (𝓝 (restrictPi H χ)) := Filter.tendsto_comap
   have hn := (tendsto_pi_nhds.mp ht i).eventually
     ((isOpen_setOfPred_mapsTo hL hV).mem_nhds hLχ)
   filter_upwards [hn] with ψ hψ x hx
-  exact hψ (x := ⟨x, hi hx⟩) hx
+  change ψ x ∈ V
+  simpa only [restrictPi_apply_apply] using hψ (x := ⟨x, hi hx⟩) hx
 
-/-- The dual of a directed union of open subgroups is their projective limit. Restriction is
-an embedding with closed range, which is described by `range_restrictPi_of_directed`. -/
-theorem isClosedEmbedding_restrict_of_directed (hdir : Directed (· ≤ ·) H)
+/-- The dual of a directed union of open subgroups is the projective limit of their Pontryagin
+duals. Restriction is an embedding with closed range, described by
+`range_restrictPi_of_directed`. -/
+theorem isClosedEmbedding_restrictPi_of_directed (hdir : Directed (· ≤ ·) H)
     (hopen : ∀ i, IsOpen (H i : Set G)) (hSup : ⨆ i, H i = ⊤) :
     IsClosedEmbedding (restrictPi H) := by
   have hinj := restrictPi_injective H (by rw [hSup, Subgroup.coe_top]; exact dense_univ)

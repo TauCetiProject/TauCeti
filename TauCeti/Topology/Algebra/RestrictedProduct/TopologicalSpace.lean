@@ -21,7 +21,7 @@ at single indices tend to `1`, and evaluation at an index is an open map.
 On a subspace lying in the reference sets at every index of some `T` with `𝓕 ≤ 𝓟 T` (over the
 cofinite filter: outside finitely many indices), the restricted-product topology agrees with the
 product topology.
-When all reference subgroups are the full factors, `restrictedProductTopContinuousMulEquiv`
+When all reference subgroups are the full factors, `Filter.restrictedProductTopContinuousMulEquiv`
 identifies the restricted product with the ordinary product as a topological group.
 A restricted product of nonempty clopen reference sets is weakly locally compact only if all but
 finitely many reference sets are compact
@@ -226,7 +226,7 @@ variable {G : ι → Type v} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)
 product, with its product topology, for any filter on the indices. -/
 @[to_additive /-- When every reference additive subgroup is the whole factor, the restricted
 product is the ordinary product, with its product topology, for any filter on the indices. -/]
-def restrictedProductTopContinuousMulEquiv (𝓕 : Filter ι) :
+def _root_.Filter.restrictedProductTopContinuousMulEquiv (𝓕 : Filter ι) :
     (Πʳ i, [G i, (⊤ : Subgroup (G i))]_[𝓕]) ≃ₜ* (∀ i, G i) where
   toFun x := x
   invFun x := ⟨x, .of_forall fun _ ↦ Subgroup.mem_top _⟩
@@ -241,16 +241,16 @@ def restrictedProductTopContinuousMulEquiv (𝓕 : Filter ι) :
 /-- The equivalence with the full product preserves every coordinate. -/
 @[to_additive (attr := simp) /-- The equivalence with the full product preserves every
 coordinate. -/]
-theorem restrictedProductTopContinuousMulEquiv_apply (𝓕 : Filter ι)
+theorem _root_.Filter.restrictedProductTopContinuousMulEquiv_apply (𝓕 : Filter ι)
     (x : Πʳ i, [G i, (⊤ : Subgroup (G i))]_[𝓕]) (i : ι) :
-    restrictedProductTopContinuousMulEquiv 𝓕 x i = x i := (rfl)
+    Filter.restrictedProductTopContinuousMulEquiv 𝓕 x i = x i := (rfl)
 
 /-- Inserting an element of the full product preserves every coordinate. -/
 @[to_additive (attr := simp) /-- Inserting an element of the full product preserves every
 coordinate. -/]
-theorem restrictedProductTopContinuousMulEquiv_symm_apply (𝓕 : Filter ι)
+theorem _root_.Filter.restrictedProductTopContinuousMulEquiv_symm_apply (𝓕 : Filter ι)
     (x : ∀ i, G i) (i : ι) :
-    (restrictedProductTopContinuousMulEquiv 𝓕).symm x i = x i := (rfl)
+    (Filter.restrictedProductTopContinuousMulEquiv 𝓕).symm x i = x i := (rfl)
 
 /-- A restricted product of discrete groups relative to the trivial reference subgroups is
 discrete. -/

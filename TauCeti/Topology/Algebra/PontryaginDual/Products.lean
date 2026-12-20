@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PontryaginDual.Functoriality
 public import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
-import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
+import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 
 /-!
 # Pontryagin duals of products and direct sums
@@ -37,12 +37,10 @@ supported families of characters, by restriction to each factor. -/
 noncomputable def piMulEquivRestrictedProduct :
     PontryaginDual (∀ i, G i) ≃*
       (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))]) :=
-  let e := (TauCeti.restrictedProductTopContinuousMulEquiv (G := G) cofinite).pontryaginDual
+  let e := (Filter.restrictedProductTopContinuousMulEquiv (G := G) cofinite).pontryaginDual
   (e.toMulEquiv.trans (restrictedProductMulEquiv fun _ ↦ ⊤)).trans
-    (TauCeti.restrictedProductCongrRight (fun i ↦ (⊤ : Subgroup (G i)).pontryaginAnnihilator)
-      (fun _ ↦ ⊥) (fun _ ↦ MulEquiv.refl _) (.of_forall fun i ↦ by
-        simpa only [Subgroup.pontryaginAnnihilator_top, MulEquiv.coe_refl] using
-          (Set.bijOn_id ((⊥ : Subgroup (PontryaginDual (G i))) : Set (PontryaginDual (G i))))))
+    (TauCeti.restrictedProductCongr (fun i ↦ (⊤ : Subgroup (G i)).pontryaginAnnihilator)
+      (fun _ ↦ ⊥) (.of_forall fun _ ↦ Subgroup.pontryaginAnnihilator_top))
 
 /-- Each coordinate of the product-dual isomorphism is restriction along the single-factor
 inclusion. -/
@@ -51,27 +49,26 @@ theorem piMulEquivRestrictedProduct_apply_apply [DecidableEq ι]
     (χ : PontryaginDual (∀ i, G i)) (i : ι) (x : G i) :
     piMulEquivRestrictedProduct χ i x = χ (Pi.mulSingle i x) := by
   simp only [piMulEquivRestrictedProduct, MulEquiv.trans_apply,
-    TauCeti.restrictedProductCongrRight_apply, MulEquiv.refl_apply, restrictedProductMulEquiv_apply,
+    TauCeti.restrictedProductCongr_apply, restrictedProductMulEquiv_apply,
     restrictMulSingle_apply_apply]
   -- The algebraic equivalence uses the underlying map of the continuous dual equivalence.
-  change (TauCeti.restrictedProductTopContinuousMulEquiv cofinite).pontryaginDual χ
+  change (Filter.restrictedProductTopContinuousMulEquiv cofinite).pontryaginDual χ
     (RestrictedProduct.mulSingle (fun i ↦ (⊤ : Subgroup (G i))) i x) = χ (Pi.mulSingle i x)
   rw [ContinuousMulEquiv.pontryaginDual_apply]
   congr 1
   ext j
-  rcases eq_or_ne j i with rfl | hj
-  · simp
-  · simp [RestrictedProduct.mulSingle_eq_of_ne _ _ hj, Pi.mulSingle_eq_of_ne hj]
+  simp only [Filter.restrictedProductTopContinuousMulEquiv_apply,
+    RestrictedProduct.coe_mulSingle_apply]
 
 /-- Reconstruct a character of the product by taking the finite product of the local values. -/
 @[simp]
-theorem piMulEquivRestrictedProduct_symm_apply_apply
+theorem _root_.RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply
     (ψ : Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])
     (x : ∀ i, G i) :
     piMulEquivRestrictedProduct.symm ψ x = ∏ᶠ i, ψ i (x i) := by
   simp only [piMulEquivRestrictedProduct, MulEquiv.symm_trans, MulEquiv.trans_apply]
   -- The underlying inverse of the dual equivalence is precomposition by the inverse.
-  let e := (TauCeti.restrictedProductTopContinuousMulEquiv (G := G) cofinite).pontryaginDual
+  let e := (Filter.restrictedProductTopContinuousMulEquiv (G := G) cofinite).pontryaginDual
   have he : e.toMulEquiv.symm = e.symm.toMulEquiv := rfl
   rw [he]
   simp [e, ContinuousMulEquiv.pontryaginDual_symm_apply]
@@ -84,79 +81,112 @@ theorem exists_finset_forall_eq_of_pi (χ : PontryaginDual (∀ i, G i)) :
   have hf : {i | ψ i ≠ 1}.Finite :=
     mem_cofinite.mp (ψ.eventually.mono fun _ hi ↦ Subgroup.mem_bot.mp hi)
   refine ⟨hf.toFinset, fun x y hxy ↦ ?_⟩
-  have hsupport (z : ∀ i, G i) : Function.mulSupport (fun i ↦ ψ i (z i)) ⊆ hf.toFinset := by
-    intro i hi
-    by_contra hn
-    have he : ψ i = 1 := by simpa using hn
-    exact hi (by simp [he])
   rw [← piMulEquivRestrictedProduct.symm_apply_apply χ,
-    piMulEquivRestrictedProduct_symm_apply_apply, piMulEquivRestrictedProduct_symm_apply_apply,
-    finprod_eq_prod_of_mulSupport_subset _ (hsupport x),
-    finprod_eq_prod_of_mulSupport_subset _ (hsupport y)]
-  exact Finset.prod_congr rfl fun i hi ↦ congrArg (ψ i) (hxy i hi)
+    RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply,
+    RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply]
+  change (∏ᶠ i, ψ i (x i)) = ∏ᶠ i, ψ i (y i)
+  apply finprod_congr
+  intro i
+  by_cases he : ψ i = 1
+  · simp [he]
+  · rw [hxy i (hf.mem_toFinset.mpr he)]
 
-/-- For compact factors, the product-dual isomorphism is an isomorphism of topological groups.
-The target, a direct sum of discrete duals, is discrete. -/
-noncomputable def piContinuousMulEquivRestrictedProduct [∀ i, CompactSpace (G i)] :
+/-- If all but finitely many factors are compact, product duality is an isomorphism of
+topological groups. In particular, for compact factors the target is discrete. -/
+noncomputable def piContinuousMulEquivRestrictedProduct
+    (h : ∀ᶠ i in cofinite, CompactSpace (G i)) :
     PontryaginDual (∀ i, G i) ≃ₜ*
-      (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))]) where
-  toMulEquiv := piMulEquivRestrictedProduct
-  continuous_toFun := continuous_of_discreteTopology
-  continuous_invFun := continuous_of_discreteTopology
+      (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))]) :=
+  (((Filter.restrictedProductTopContinuousMulEquiv (G := G) cofinite).pontryaginDual.trans
+    (restrictedProductContinuousMulEquiv (fun _ ↦ ⊤) (fun _ ↦ isOpen_univ)
+      (h.mono fun i hi ↦ by
+        let := hi
+        exact isCompact_univ))).trans
+    (TauCeti.restrictedProductCongrContinuousMulEquiv
+      (fun i ↦ (⊤ : Subgroup (G i)).pontryaginAnnihilator) (fun _ ↦ ⊥)
+      (.of_forall fun _ ↦ Subgroup.pontryaginAnnihilator_top)))
 
-/-- The compact-product duality isomorphism has the general algebraic product-dual isomorphism
-as its underlying multiplicative equivalence. -/
+/-- The topological product-duality isomorphism has the general algebraic product-dual
+isomorphism as its underlying multiplicative equivalence. -/
 @[simp]
-theorem coe_piContinuousMulEquivRestrictedProduct [∀ i, CompactSpace (G i)] :
-    (piContinuousMulEquivRestrictedProduct (G := G) : PontryaginDual (∀ i, G i) ≃*
+theorem coe_piContinuousMulEquivRestrictedProduct (h : ∀ᶠ i in cofinite, CompactSpace (G i)) :
+    (piContinuousMulEquivRestrictedProduct (G := G) h : PontryaginDual (∀ i, G i) ≃*
       (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])) =
-        piMulEquivRestrictedProduct :=
-  (rfl)
+        piMulEquivRestrictedProduct := by
+  apply MulEquiv.ext
+  intro χ
+  apply RestrictedProduct.ext
+  intro i
+  simp [piContinuousMulEquivRestrictedProduct, piMulEquivRestrictedProduct]
 
-/-- The compact-product duality isomorphism acts by restriction to the individual factor. -/
+/-- The topological product-duality isomorphism acts by restriction to the individual factor. -/
 @[simp]
-theorem piContinuousMulEquivRestrictedProduct_apply_apply [∀ i, CompactSpace (G i)]
-    [DecidableEq ι] (χ : PontryaginDual (∀ i, G i)) (i : ι) (x : G i) :
-    piContinuousMulEquivRestrictedProduct χ i x = χ (Pi.mulSingle i x) :=
-  piMulEquivRestrictedProduct_apply_apply χ i x
+theorem piContinuousMulEquivRestrictedProduct_apply_apply [DecidableEq ι]
+    (χ : PontryaginDual (∀ i, G i)) (h : ∀ᶠ i in cofinite, CompactSpace (G i))
+    (i : ι) (x : G i) :
+    piContinuousMulEquivRestrictedProduct h χ i x = χ (Pi.mulSingle i x) := by
+  change (piContinuousMulEquivRestrictedProduct h : PontryaginDual (∀ i, G i) ≃*
+    (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])) χ i x = _
+  rw [coe_piContinuousMulEquivRestrictedProduct, piMulEquivRestrictedProduct_apply_apply]
 
-/-- The inverse compact-product duality isomorphism is evaluation by a finite product. -/
+/-- The inverse topological product-duality isomorphism is evaluation by a finite product. -/
 @[simp]
-theorem piContinuousMulEquivRestrictedProduct_symm_apply_apply [∀ i, CompactSpace (G i)]
+theorem _root_.RestrictedProduct.piContinuousMulEquivRestrictedProduct_symm_apply_apply
     (ψ : Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])
-    (x : ∀ i, G i) :
-    piContinuousMulEquivRestrictedProduct.symm ψ x = ∏ᶠ i, ψ i (x i) :=
-  piMulEquivRestrictedProduct_symm_apply_apply ψ x
+    (h : ∀ᶠ i in cofinite, CompactSpace (G i)) (x : ∀ i, G i) :
+    (piContinuousMulEquivRestrictedProduct h).symm ψ x = ∏ᶠ i, ψ i (x i) := by
+  change (piContinuousMulEquivRestrictedProduct h : PontryaginDual (∀ i, G i) ≃*
+    (Πʳ i, [PontryaginDual (G i), (⊥ : Subgroup (PontryaginDual (G i)))])).symm ψ x = _
+  rw [coe_piContinuousMulEquivRestrictedProduct,
+    RestrictedProduct.piMulEquivRestrictedProduct_symm_apply_apply]
 
-/-- The dual of the direct sum of discrete groups is the full product of their duals, with
-its product topology. -/
-noncomputable def restrictedProductBotContinuousMulEquivPi [∀ i, DiscreteTopology (G i)] :
+/-- The dual of the direct sum of groups that are discrete at all but finitely many indices is
+the full product of their duals, with its product topology. -/
+noncomputable def restrictedProductBotContinuousMulEquivPi
+    (h : ∀ᶠ i in cofinite, DiscreteTopology (G i)) :
     PontryaginDual (Πʳ i, [G i, (⊥ : Subgroup (G i))]) ≃ₜ*
       (∀ i, PontryaginDual (G i)) := by
-  let e := TauCeti.restrictedProductCongrRightContinuousMulEquiv
-    (fun i ↦ (⊥ : Subgroup (G i)).pontryaginAnnihilator) (fun _ ↦ ⊤)
-    (fun i ↦ ContinuousMulEquiv.refl (PontryaginDual (G i))) (.of_forall fun i ↦ by
-      simpa only [Subgroup.pontryaginAnnihilator_bot, ContinuousMulEquiv.coe_refl] using
-        (Set.bijOn_id ((⊤ : Subgroup (PontryaginDual (G i))) : Set (PontryaginDual (G i)))))
-  exact ((restrictedProductContinuousMulEquiv (fun _ ↦ ⊥)
-    (fun _ ↦ isOpen_discrete _) (.of_forall fun i ↦ by simp [Subgroup.coe_bot])).trans e).trans
-      (TauCeti.restrictedProductTopContinuousMulEquiv cofinite)
+  classical
+  let B (i : ι) : Subgroup (G i) := if DiscreteTopology (G i) then ⊥ else ⊤
+  have hB : ∀ᶠ i in cofinite, B i = ⊥ := h.mono fun i hi ↦ ite_eq_left hi
+  have hBo (i : ι) : IsOpen (B i : Set (G i)) := by
+    by_cases hi : DiscreteTopology (G i)
+    · let := hi
+      exact isOpen_discrete _
+    · simp [B, hi]
+  have hBc : ∀ᶠ i in cofinite, IsCompact (B i : Set (G i)) := hB.mono fun i hi ↦ by
+    simp [hi, Subgroup.coe_bot]
+  have hAnn : ∀ᶠ i in cofinite, (B i).pontryaginAnnihilator = ⊤ :=
+    hB.mono fun i hi ↦ by simp [hi]
+  let e := TauCeti.restrictedProductCongrContinuousMulEquiv B (fun _ ↦ ⊥) hB
+  let e' := TauCeti.restrictedProductCongrContinuousMulEquiv
+    (fun i ↦ (B i).pontryaginAnnihilator) (fun _ ↦ ⊤) hAnn
+  exact ((e.pontryaginDual.trans (restrictedProductContinuousMulEquiv B hBo hBc)).trans e').trans
+    (Filter.restrictedProductTopContinuousMulEquiv cofinite)
 
 /-- Direct-sum duality restricts a character to each coordinate. -/
 @[simp]
-theorem restrictedProductBotContinuousMulEquivPi_apply_apply [∀ i, DiscreteTopology (G i)]
-    [DecidableEq ι] (χ : PontryaginDual (Πʳ i, [G i, (⊥ : Subgroup (G i))]))
-    (i : ι) (x : G i) :
-    restrictedProductBotContinuousMulEquivPi χ i x =
+theorem restrictedProductBotContinuousMulEquivPi_apply_apply [DecidableEq ι]
+    (χ : PontryaginDual (Πʳ i, [G i, (⊥ : Subgroup (G i))]))
+    (h : ∀ᶠ i in cofinite, DiscreteTopology (G i)) (i : ι) (x : G i) :
+    restrictedProductBotContinuousMulEquivPi h χ i x =
       χ (RestrictedProduct.mulSingle (fun i ↦ (⊥ : Subgroup (G i))) i x) := by
-  simp [restrictedProductBotContinuousMulEquivPi]
+  simp only [restrictedProductBotContinuousMulEquivPi, ContinuousMulEquiv.trans_apply,
+    Filter.restrictedProductTopContinuousMulEquiv_apply,
+    TauCeti.restrictedProductCongrContinuousMulEquiv_apply,
+    restrictedProductContinuousMulEquiv_apply, restrictMulSingle_apply_apply,
+    ContinuousMulEquiv.pontryaginDual_apply]
+  congr 1
+  ext j
+  simp only [TauCeti.restrictedProductCongrContinuousMulEquiv_apply,
+    RestrictedProduct.coe_mulSingle_apply]
 
 /-- Direct-sum duality assembles local characters by the finite product of their values. -/
 @[simp]
-theorem restrictedProductBotContinuousMulEquivPi_symm_apply_apply [∀ i, DiscreteTopology (G i)]
+theorem restrictedProductBotContinuousMulEquivPi_symm_apply_apply
+    (h : ∀ᶠ i in cofinite, DiscreteTopology (G i))
     (ψ : ∀ i, PontryaginDual (G i)) (x : Πʳ i, [G i, (⊥ : Subgroup (G i))]) :
-    restrictedProductBotContinuousMulEquivPi.symm ψ x = ∏ᶠ i, ψ i (x i) := by
+    (restrictedProductBotContinuousMulEquivPi h).symm ψ x = ∏ᶠ i, ψ i (x i) := by
   simp [restrictedProductBotContinuousMulEquivPi]
-  rfl
 
 end PontryaginDual
