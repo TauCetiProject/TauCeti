@@ -55,7 +55,8 @@ noncomputable def reductionSpecIso :
   haveI : IsIso (GroupScheme.reducedLift i) := by
     apply (isIso_iff_of_reflects_iso _
       (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget (Spec (.of k)))).mp
-    change IsIso (GroupScheme.reducedLift i).hom.hom.left
+    rw [Functor.comp_map, Functor.comp_map, Over.forget_map, Mon.forget_map,
+      Grp.forget₂Mon_map_hom]
     apply IsClosedImmersion.isIso_of_ker_eq i.hom.hom.left
       (GroupScheme.reducedι _).hom.hom.left
     · exact congrArg (fun f ↦ f.hom.hom.left) (GroupScheme.reducedLift_reducedι i)

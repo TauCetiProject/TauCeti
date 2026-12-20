@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Reduction
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Congruence.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Determinant
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.Ring.SquareZero
 
 /-!
@@ -20,12 +18,13 @@ nilradical of its coordinate ring cuts out `O(q)_red`. Over a reduced base `k`, 
 reduced coordinate ring has reduced tensor square, this is a closed subgroup with the
 same points as `O(q)` on reduced algebras.
 
-Over a perfect field these hypotheses are automatic. Applying `CommHopfAlgCat.reductionSpecIso`
-to `coordinateHopfAlgebra k n q` identifies `reducedGroupScheme k n q` with
-`GroupScheme.reduced (groupScheme k n q)` compatibly with `reducedInclusion`. The subgroup is
-smooth by `smoothCommHopfAlgProperty_of_perfectField_of_isReduced`. These are the orthogonal
-factors used for residue quadratic spaces in S. Cho, *Group schemes and local densities of
-quadratic lattices in residue characteristic 2*, §4.1.
+Over a perfect field, importing `HopfIdeal.Scheme.Reduction` supplies the tensor-square
+instance and `CommHopfAlgCat.reductionSpecIso`. Applied to `coordinateHopfAlgebra k n q`, this
+isomorphism identifies `reducedGroupScheme k n q` with `GroupScheme.reduced (groupScheme k n q)`
+compatibly with `reducedInclusion`. Smoothness follows from
+`smoothCommHopfAlgProperty_of_perfectField_of_isReduced` in `Smooth.PerfectField`.
+These are the orthogonal factors used for residue quadratic spaces in S. Cho, *Group schemes
+and local densities of quadratic lattices in residue characteristic 2*, §4.1.
 
 For a discriminant-nondegenerate form in characteristic two, the determinant on the
 reduction is trivial even on points with values in nonreduced algebras. In particular,
@@ -160,6 +159,8 @@ theorem reducedPointsHom_mapPointsFunctor_reducedCoordinateHopfAlgebraCongr (P :
     ← CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
       (CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom _ _ _),
     CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply, CommHopfAlgCat.quotientPointsHom]
+  -- `quotientPointsHom` is pullback along `mkQuotient` by definition, so both sides now
+  -- use the same ambient point of `O(q')` in the unreduced conjugation formula.
   exact pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr A P hP _
 
 end Congruence
