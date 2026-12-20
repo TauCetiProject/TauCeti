@@ -25,7 +25,9 @@ a Levi degeneration, compatible with gauge by parabolic points.
 
 public section
 
-namespace TauCeti.Cocharacter
+open TauCeti TauCeti.Cocharacter
+
+namespace MonoidHom
 
 variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 variable {A : Type*} [CommSemiring A] [Algebra R A]
@@ -62,6 +64,13 @@ noncomputable def parabolicAction : Γ →* MulAut (parabolic A l) :=
 theorem coe_parabolicAction_apply (γ : Γ) (p : parabolic A l) :
     (parabolicAction α φ hφ hα γ p).val = α γ p.val :=
   MonoidHom.restrictMulAut_apply_coe α (parabolic A l)
+    (fun δ _ hx ↦ act_mem_parabolic α φ hφ hα δ ⟨_, hx⟩) γ p
+
+/-- The inverse restricted action agrees with the inverse ambient action. -/
+@[simp]
+theorem coe_parabolicAction_symm_apply (γ : Γ) (p : parabolic A l) :
+    ((parabolicAction α φ hφ hα γ).symm p).val = (α γ).symm p.val :=
+  MonoidHom.restrictMulAut_symm_apply_coe α (parabolic A l)
     (fun δ _ hx ↦ act_mem_parabolic α φ hφ hα δ ⟨_, hx⟩) γ p
 
 /-- The limit intertwines the parabolic action and the ambient action. -/
@@ -108,6 +117,6 @@ theorem limitCocycle_smul (p : parabolic A l) :
     limitCocycle α φ hφ hα (p • c) = (limit A l p) • limitCocycle α φ hφ hα c :=
   CrossedCocycle.map_smul _ (limit_parabolicAction α φ hφ hα) p c
 
-end TauCeti.Cocharacter
+end MonoidHom
 
 end
