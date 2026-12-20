@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Submanifold
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Orientation
-import TauCeti.Geometry.Manifold.AnalyticSubmanifold.Transport
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
@@ -88,10 +87,9 @@ rather than on its open stratum.
   `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineEval_eq_bot`: the evaluation meets
   `H × {p} × {q}` transversally, and for a structure of complex dimension `2 n + 3` in a point of
   dimension zero.
-* `exists_isSmoothEmbedding_and_range_mfderiv_pointedLineEval_sup_eq_top_and_comap_eq_bot`, in
-  the namespace `TauCeti.ComplexProjectiveSpace`: the incidence correspondence has a complex
-  manifold structure of dimension `2 n + 3` with analytically embedded inclusion, and for it the
-  evaluation meets `H × {p} × {q}` transversally in a point of dimension zero.
+* `map_orientationAt_complexManifoldOrientation_pointedLineEvalNormalEquiv`, in the namespace
+  `TauCeti.ComplexProjectiveSpace`: for the fixed atlas of the incidence correspondence, the line
+  through `p` and `q` meets `H × {p} × {q}` with sign `+1`.
 
 ## References
 
@@ -333,39 +331,6 @@ theorem comap_mfderiv_pointedLineEval_eq_bot [FiniteDimensional ℂ E]
   obtain ⟨Y, rfl⟩ := hsurj X
   rw [hzero Y hX, map_zero]
   exact Submodule.zero_mem _
-
-/-- **The compact incidence manifold and its transverse evaluation.** The pointed line incidence
-correspondence carries a complex manifold structure of dimension `2 n + 3` whose inclusion into
-`Gr(2, n + 2) × (CPⁿ⁺¹)³` is an analytic embedding, and for it the evaluation meets
-`H × {[v]} × {[w]}` transversally at the point of the line through `[v]` and `[w]` marked at its
-point on `H = ℙ(ker φ)`, in a point of dimension zero. -/
-theorem exists_isSmoothEmbedding_and_range_mfderiv_pointedLineEval_sup_eq_top_and_comap_eq_bot
-    (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0)
-    {v₀ : Fin (2 * (n + 1) + 1 + 1) → ℂ} (hv₀ : v₀ ≠ 0)
-    (h₀ : markedLineCoords ℂ (n + 1) v₀ = markedLine φ v w) :
-    ∃ C : ChartedSpace (Fin (2 * n + 3) → ℂ) (pointedLineIncidence n (Fin 3)), letI := C
-      IsManifold 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ω (pointedLineIncidence n (Fin 3)) ∧
-      IsSmoothEmbedding 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-        (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) ω
-        (Subtype.val : pointedLineIncidence n (Fin 3) → _) ∧
-      LinearMap.range (mfderiv 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-          ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
-          ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-            markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap ⊔
-          ((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-            ⊥ = ⊤ ∧
-      (((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).prod
-          ⊥).comap (mfderiv 𝓘(ℂ, Fin (2 * n + 3) → ℂ) ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod
-          ((𝓘(ℂ, Fin (n + 1) → ℂ)).prod 𝓘(ℂ, Fin (n + 1) → ℂ))) (pointedLineEval (n := n))
-          ⟨markedLinePoint ⟨_, mk_mem_markedLineSpace_of_eq_markedLine hvw hv hw hv₀ h₀⟩,
-            markedLinePoint_mem_pointedLineIncidence _⟩).toLinearMap = ⊥ := by
-  have hsub := isMAnalyticSubmanifold_pointedLineIncidence (n := n) (L := Fin 3)
-    (ContinuousLinearEquiv.ofFinrankEq (F := Fin (finrank ℂ
-      ((Fin 2 → Fin (n + 2 - 2) → ℂ) × (Fin 3 → Fin (n + 1) → ℂ))) → ℂ) (by simp))
-  rw [Fintype.card_fin 3] at hsub
-  obtain ⟨C, hC, hemb⟩ := hsub.exists_isSmoothEmbedding
-  exact ⟨C, hC, hemb, range_mfderiv_pointedLineEval_sup_eq_top hemb (by simp) hvw hv hw hv₀ h₀,
-    comap_mfderiv_pointedLineEval_eq_bot (by simp) hemb (by simp) hvw hv hw hv₀ h₀⟩
 
 /-! ### Transversality to the embedded hyperplane -/
 
