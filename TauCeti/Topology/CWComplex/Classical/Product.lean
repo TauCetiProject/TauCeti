@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Order.Antidiag.Prod
 public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.PiCurry
+import TauCeti.Topology.CWComplex.Classical.Quotient
 import TauCeti.Topology.MetricSpace.Isometry.Basic
 
 /-!
-# The product of two finite CW complexes
+# Products of CW complexes
 
 For finite CW complexes `C` in `X` and `D` in `Y`, the product `C ×ˢ D` in `X × Y` is a finite CW
 complex whose `n`-cells are the pairs of a `p`-cell of `C` and a `q`-cell of `D` with `p + q = n`
@@ -37,12 +38,23 @@ condition is automatic (`Topology.CWComplex.mkFinite`).
   `TauCeti.cellFrontier_cellProdEquiv_symm`.
 * `TauCeti.nat_card_cell_prod`: `C ×ˢ D` has `∑_{p + q = n} #(p-cells of C) · #(q-cells of D)`
   cells of dimension `n`.
+* `TauCeti.cwComplexProdOfLocallyCompactSpace`: the product CW structure on `C ×ˢ D` for `D`
+  locally compact, with its cells `TauCeti.cellProdEquivOfLocallyCompactSpace` and the same
+  descriptions of characteristic maps, open cells, closed cells and boundaries. It is not an
+  instance, since it agrees with `TauCeti.cwComplexProd` on finite complexes only up to unfolding.
 * `TauCeti.FiniteCWType.prod`: a product of two spaces of finite CW type has finite CW type.
 * `TauCeti.FiniteCWType.pi`: a finite product of spaces of finite CW type has finite CW type.
 
 For infinite complexes the product topology can be strictly coarser than the weak topology of the
-product cells (Hatcher, Theorem A.6, gives conditions under which they agree); this file treats
-finite complexes, where the two agree automatically.
+product cells. The two agree when one factor is locally compact (Hatcher, Theorem A.6): for a CW
+complex `C` in a Hausdorff space and a locally compact CW complex `D` in a Hausdorff space, the same
+cells and characteristic maps make `C ×ˢ D` a CW complex
+(`TauCeti.cwComplexProdOfLocallyCompactSpace`). A subset of `C ×ˢ D` meeting each product of closed
+cells in a closed set is closed because products with a locally compact space preserve the quotient
+map from the closed cells onto a CW complex (`TauCeti.continuous_prod_complex_iff`), applied once
+with `D` and once with a closed ball as the locally compact factor. A finite CW complex in a
+Hausdorff space is compact, hence locally compact, so this applies to the product of an arbitrary
+CW complex with a finite one.
 
 ## References
 
@@ -100,6 +112,26 @@ private theorem image_closedBall_prodCellMap {n : ℕ} (c : ProdCell C D n) :
   rw [image_prodCellMap, Fin.image_closedBall_appendIsometryOfEq_symm, prodMap_image_prod,
     closedCell, closedCell]
 
+/-- The characteristic map of a product cell is defined on the open unit ball. -/
+private theorem source_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+    (prodCellMap c).source = ball 0 1 := by
+  rw [prodCellMap, Equiv.transPartialEquiv_source, PartialEquiv.prod_source, source_eq, source_eq]
+  ext x
+  rw [mem_preimage, mem_prod]
+  exact (Fin.mem_ball_iff_appendIsometryOfEq_symm (Finset.mem_antidiagonal.1 c.1.property)).symm
+
+private theorem continuousOn_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+    ContinuousOn (prodCellMap c) (closedBall 0 1) :=
+  ((continuousOn _ c.2.1).prodMap (continuousOn _ c.2.2)).comp
+    (prodCellIsometry c).continuous.continuousOn fun _ hx ↦ by
+      rw [← Fin.image_closedBall_appendIsometryOfEq_symm (Finset.mem_antidiagonal.1 c.1.property)]
+      exact mem_image_of_mem _ hx
+
+private theorem continuousOn_symm_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+    ContinuousOn (prodCellMap c).symm (prodCellMap c).target :=
+  (prodCellIsometry c).symm.continuous.comp_continuousOn
+    ((continuousOn_symm _ c.2.1).prodMap (continuousOn_symm _ c.2.2))
+
 /-- The product cells of a given dimension form a finite type when `C` and `D` have finitely
 many cells in every dimension. -/
 private theorem finite_prodCell [RelCWComplex.Finite C] [RelCWComplex.Finite D] (n : ℕ) :
@@ -119,6 +151,13 @@ private theorem eventually_isEmpty_prodCell [RelCWComplex.Finite C] [RelCWComple
   rcases le_total N p with hp | hp
   · exact (hN p hp).1.false i
   · exact (hN q (by omega)).2.false j
+
+/-- The image of the unit sphere under the characteristic map of a product cell. -/
+private theorem cellFrontier_prodCellMap {n : ℕ} (c : ProdCell C D n) :
+    prodCellMap c '' sphere 0 1 =
+      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 := by
+  rw [image_prodCellMap, Fin.image_sphere_appendIsometryOfEq_symm, image_union, prodMap_image_prod,
+    prodMap_image_prod, cellFrontier, cellFrontier, closedCell, closedCell]
 
 /-- Two product cells with intersecting open cells are equal. -/
 private theorem pairwiseDisjoint_prodCellMap :
@@ -185,20 +224,8 @@ characteristic map of such a pair is the product of the characteristic maps afte
 @[instance_reducible]
 def cwComplexProd : CWComplex (C ×ˢ D) :=
   CWComplex.mkFinite (C ×ˢ D) (ProdCell C D) (fun _ c ↦ prodCellMap c)
-    eventually_isEmpty_prodCell finite_prodCell
-    (fun _ c ↦ by
-      rw [prodCellMap, Equiv.transPartialEquiv_source, PartialEquiv.prod_source, source_eq,
-        source_eq]
-      ext x
-      rw [mem_preimage, mem_prod]
-      exact (Fin.mem_ball_iff_appendIsometryOfEq_symm
-          (Finset.mem_antidiagonal.1 c.1.property)).symm)
-    (fun _ c ↦ ((continuousOn _ c.2.1).prodMap (continuousOn _ c.2.2)).comp
-      (prodCellIsometry c).continuous.continuousOn fun _ hx ↦ by
-        rw [← Fin.image_closedBall_appendIsometryOfEq_symm (Finset.mem_antidiagonal.1 c.1.property)]
-        exact mem_image_of_mem _ hx)
-    (fun _ c ↦ (prodCellIsometry c).symm.continuous.comp_continuousOn
-      ((continuousOn_symm _ c.2.1).prodMap (continuousOn_symm _ c.2.2)))
+    eventually_isEmpty_prodCell finite_prodCell (fun _ ↦ source_prodCellMap)
+    (fun _ ↦ continuousOn_prodCellMap) (fun _ ↦ continuousOn_symm_prodCellMap)
     pairwiseDisjoint_prodCellMap mapsTo_prodCellMap iUnion_prodCellMap
 
 attribute [instance] cwComplexProd
@@ -249,10 +276,8 @@ other factor's closed cell. -/
 @[simp]
 theorem cellFrontier_cellProdEquiv_symm :
     cellFrontier n ((cellProdEquiv n).symm c) =
-      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 := by
-  rw [cellFrontier, map_cellProdEquiv_symm_eq_prodCellMap,
-    image_prodCellMap, Fin.image_sphere_appendIsometryOfEq_symm, image_union, prodMap_image_prod,
-    prodMap_image_prod, cellFrontier, cellFrontier, closedCell, closedCell]
+      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 :=
+  cellFrontier_prodCellMap c
 
 omit c in
 /-- The number of `n`-cells of `C ×ˢ D` is `∑_{p + q = n} #(p-cells of C) · #(q-cells of D)`. -/
@@ -267,6 +292,148 @@ theorem nat_card_cell_prod (n : ℕ) :
     fun pq ↦ Nat.card (cell C pq.1) * Nat.card (cell D pq.2)
 
 end
+
+section LocallyCompact
+
+/-- The boundary of a product cell lies in finitely many product cells of smaller dimension: the
+products of the cells meeting the boundary of the first factor with the second factor, and of the
+first factor with the cells meeting the boundary of the second. -/
+private theorem exists_finset_mapsTo_prodCellMap (n : ℕ) (c : ProdCell C D n) :
+    ∃ I : Π m, Finset (ProdCell C D m), MapsTo (prodCellMap c) (sphere 0 1)
+      (⋃ (m < n) (c' ∈ I m), prodCellMap c' '' closedBall 0 1) := by
+  obtain ⟨⟨⟨p, q⟩, hpq⟩, i, j⟩ := c
+  rw [Finset.mem_antidiagonal] at hpq
+  obtain ⟨I, hI⟩ := CWComplex.cellFrontier_subset_finite_closedCell p i
+  obtain ⟨J, hJ⟩ := CWComplex.cellFrontier_subset_finite_closedCell q j
+  -- The product of a cell of `C` and a cell of `D`, as a cell of `C ×ˢ D`.
+  let mk : (Σ a, cell C a) × (Σ b, cell D b) → Σ m, ProdCell C D m :=
+    fun x ↦ ⟨x.1.1 + x.2.1, ⟨⟨(x.1.1, x.2.1), Finset.mem_antidiagonal.2 rfl⟩, x.1.2, x.2.2⟩⟩
+  have hF : (mk '' (↑((Finset.range p).sigma I) ×ˢ {⟨q, j⟩} ∪
+      {⟨p, i⟩} ×ˢ ↑((Finset.range q).sigma J))).Finite :=
+    ((Finset.finite_toSet _).prod (finite_singleton _) |>.union
+      ((finite_singleton _).prod (Finset.finite_toSet _))).image mk
+  refine ⟨fun m ↦ hF.toFinset.preimage (Sigma.mk m) sigma_mk_injective.injOn, fun x hx ↦ ?_⟩
+  rw [prodCellMap_apply]
+  set y := prodCellIsometry ⟨⟨(p, q), _⟩, i, j⟩ x
+  have hx' : y ∈ sphere 0 1 ×ˢ closedBall 0 1 ∪ closedBall 0 1 ×ˢ sphere 0 1 := by
+    rw [← Fin.image_sphere_appendIsometryOfEq_symm hpq]
+    exact mem_image_of_mem _ hx
+  rcases hx' with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+  · -- The first coordinate lies on the boundary of the `p`-cell of `C`.
+    obtain ⟨m, hm, k, hk, hyk⟩ := by simpa using hI (mem_image_of_mem _ h₁)
+    refine mem_iUnion₂.2 ⟨m + q, by omega, mem_iUnion₂.2 ⟨⟨⟨(m, q), by simp⟩, k, j⟩, ?_, ?_⟩⟩
+    · exact Finset.mem_preimage.2 (hF.mem_toFinset.2 ⟨(⟨m, k⟩, ⟨q, j⟩), Or.inl
+        ⟨Finset.mem_coe.2 (Finset.mem_sigma.2 ⟨Finset.mem_range.2 hm, hk⟩), rfl⟩, rfl⟩)
+    · rw [image_closedBall_prodCellMap]
+      exact ⟨hyk, y.2, h₂, rfl⟩
+  · -- The second coordinate lies on the boundary of the `q`-cell of `D`.
+    obtain ⟨m, hm, k, hk, hyk⟩ := by simpa using hJ (mem_image_of_mem _ h₂)
+    refine mem_iUnion₂.2 ⟨p + m, by omega, mem_iUnion₂.2 ⟨⟨⟨(p, m), by simp⟩, i, k⟩, ?_, ?_⟩⟩
+    · exact Finset.mem_preimage.2 (hF.mem_toFinset.2 ⟨(⟨p, i⟩, ⟨m, k⟩), Or.inr
+        ⟨rfl, Finset.mem_coe.2 (Finset.mem_sigma.2 ⟨Finset.mem_range.2 hm, hk⟩)⟩, rfl⟩)
+    · rw [image_closedBall_prodCellMap]
+      exact ⟨⟨y.1, h₁, rfl⟩, hyk⟩
+
+variable [T2Space X] [T2Space Y] [LocallyCompactSpace D]
+
+/-- **The weak topology of a product with a locally compact CW complex.** A subset of `C ×ˢ D`
+meeting every product of a closed cell of `C` and a closed cell of `D` in a closed set is closed.
+Products with a locally compact space preserve the quotient map from the closed cells, which is
+applied once with `D` and once with a closed ball as the locally compact factor. -/
+private theorem isClosed_of_forall_isClosed_inter_prodCellMap (A : Set (X × Y))
+    (hA : A ⊆ C ×ˢ D)
+    (h : ∀ n (c : ProdCell C D n), IsClosed (A ∩ prodCellMap c '' closedBall 0 1)) :
+    IsClosed A := by
+  -- The pairs of points of two closed balls that the characteristic maps send into `A`.
+  have hball (n : ℕ) (j : cell C n) (m : ℕ) (k : cell D m) :
+      IsClosed {q : closedBall (0 : Fin n → ℝ) 1 × closedBall (0 : Fin m → ℝ) 1 |
+        (map n j q.1, map m k q.2) ∈ A} := by
+    have hc := h (n + m) ⟨⟨(n, m), Finset.mem_antidiagonal.2 rfl⟩, j, k⟩
+    rw [image_closedBall_prodCellMap] at hc
+    convert hc.preimage (((continuousOn n j).comp_continuous (continuous_subtypeVal.comp
+      continuous_fst) fun q ↦ q.1.property).prodMk ((continuousOn m k).comp_continuous
+        (continuous_subtypeVal.comp continuous_snd) fun q ↦ q.2.property)) using 1
+    ext q
+    exact ⟨fun hq ↦ ⟨hq, ⟨q.1, q.1.property, rfl⟩, ⟨q.2, q.2.property, rfl⟩⟩, fun hq ↦ hq.1⟩
+  -- `A` is the image of its trace on `C × D`, under a closed embedding into `X × Y`.
+  have he : IsClosedEmbedding (Prod.map ((↑) : C → X) ((↑) : D → Y)) :=
+    (RelCWComplex.isClosed (C := C)).isClosedEmbedding_subtypeVal.prodMap
+      (RelCWComplex.isClosed (C := D)).isClosedEmbedding_subtypeVal
+  suffices IsClosed (Prod.map ((↑) : C → X) ((↑) : D → Y) ⁻¹' A) from
+    image_preimage_eq_of_subset (f := Prod.map ((↑) : C → X) ((↑) : D → Y)) (s := A)
+      (by rwa [range_prodMap, Subtype.range_coe, Subtype.range_coe]) ▸ he.isClosedMap _ this
+  -- The trace has open complement: the indicator of the complement is continuous on the product
+  -- of `D` with every closed cell of `C`, hence on the product of two closed balls.
+  rw [← isOpen_compl_iff, isOpen_iff_continuous_mem,
+    ← (Homeomorph.prodComm D C).comp_continuous_iff', continuous_prod_complex_iff]
+  refine ⟨fun n j ↦ ?_, continuous_iff_continuousAt.2 fun p ↦ (notMem_empty _ p.2.property).elim⟩
+  have := isCompact_iff_compactSpace.1 (isCompact_closedBall (0 : Fin n → ℝ) 1)
+  rw [← (Homeomorph.prodComm _ _).comp_continuous_iff', continuous_prod_complex_iff]
+  -- After the two swaps, the indicator on a product of closed balls is `q ↦ q ∉ hball`'s set.
+  exact ⟨fun m k ↦ isOpen_iff_continuous_mem.1 (hball n j m k).isOpen_compl,
+    continuous_iff_continuousAt.2 fun p ↦ (notMem_empty _ p.2.property).elim⟩
+
+/-- **The product of a CW complex with a locally compact CW complex** (Hatcher, Theorem A.6).
+When `D` is locally compact, for instance when it is finite (`Topology.CWComplex.compactSpace`),
+`C ×ˢ D` with the product topology is a CW complex whose `n`-cells are the pairs of a `p`-cell of
+`C` and a `q`-cell of `D` with `p + q = n` (`TauCeti.cellProdEquivOfLocallyCompactSpace`), with the
+products of the characteristic maps of the factors as characteristic maps. When `C` is finite as
+well, these are the cells and characteristic maps of `TauCeti.cwComplexProd`. -/
+@[instance_reducible]
+def cwComplexProdOfLocallyCompactSpace : CWComplex (C ×ˢ D) where
+  cell := ProdCell C D
+  map _ c := prodCellMap c
+  source_eq _ := source_prodCellMap
+  continuousOn _ := continuousOn_prodCellMap
+  continuousOn_symm _ := continuousOn_symm_prodCellMap
+  pairwiseDisjoint' := pairwiseDisjoint_prodCellMap
+  mapsTo' := exists_finset_mapsTo_prodCellMap
+  closed' := isClosed_of_forall_isClosed_inter_prodCellMap
+  union' := iUnion_prodCellMap
+
+attribute [local instance] cwComplexProdOfLocallyCompactSpace
+
+/-- The `n`-cells of `C ×ˢ D`, for `D` locally compact, are the pairs of a `p`-cell of `C` and a
+`q`-cell of `D` with `p + q = n`. -/
+def cellProdEquivOfLocallyCompactSpace (n : ℕ) :
+    cell (C ×ˢ D) n ≃ Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2 :=
+  Equiv.refl _
+
+variable {n : ℕ} (c : Σ pq : Finset.antidiagonal n, cell C pq.val.1 × cell D pq.val.2)
+
+/-- The characteristic map of a product cell is the product of the characteristic maps of its
+factors, after splitting the coordinates of `Fin n → ℝ` into `(Fin p → ℝ) × (Fin q → ℝ)`. -/
+@[simp]
+theorem map_cellProdEquivOfLocallyCompactSpace_symm_apply (x : Fin n → ℝ) :
+    map n ((cellProdEquivOfLocallyCompactSpace n).symm c) x =
+      (map _ c.2.1 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).1,
+        map _ c.2.2 ((Fin.appendIsometryOfEq (Finset.mem_antidiagonal.1 c.1.property)).symm x).2)
+            :=
+  prodCellMap_apply c x
+
+/-- The open product cell is the product of the open cells of its factors. -/
+@[simp]
+theorem openCell_cellProdEquivOfLocallyCompactSpace_symm :
+    openCell n ((cellProdEquivOfLocallyCompactSpace n).symm c) =
+      openCell _ c.2.1 ×ˢ openCell _ c.2.2 :=
+  image_ball_prodCellMap c
+
+/-- The closed product cell is the product of the closed cells of its factors. -/
+@[simp]
+theorem closedCell_cellProdEquivOfLocallyCompactSpace_symm :
+    closedCell n ((cellProdEquivOfLocallyCompactSpace n).symm c) =
+      closedCell _ c.2.1 ×ˢ closedCell _ c.2.2 :=
+  image_closedBall_prodCellMap c
+
+/-- The cell frontier of a product cell is the union of each factor's cell frontier times the
+other factor's closed cell. -/
+@[simp]
+theorem cellFrontier_cellProdEquivOfLocallyCompactSpace_symm :
+    cellFrontier n ((cellProdEquivOfLocallyCompactSpace n).symm c) =
+      cellFrontier _ c.2.1 ×ˢ closedCell _ c.2.2 ∪ closedCell _ c.2.1 ×ˢ cellFrontier _ c.2.2 :=
+  cellFrontier_prodCellMap c
+
+end LocallyCompact
 
 /-- A product of two spaces of finite CW type has finite CW type: it is homotopy equivalent to the
 product of finite CW complexes modelling the factors. -/
