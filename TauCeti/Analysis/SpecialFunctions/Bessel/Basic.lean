@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.ParametricFDeriv
@@ -451,3 +452,63 @@ theorem besselJ_mul_deriv_besselJ_neg_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitP
   ring
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+
+/-! ### Real derivatives of Bessel kernels
+
+Adapted from B. Braams, [lean-SFIT](https://github.com/bjbraams/lean-SFIT) at `33d8c89`,
+`SFIT/Hankel/Basic/Bessel.lean` and `SFIT/Hankel/Operational.lean`. -/
+
+private theorem ofReal_mul_ofReal_mem_slitPlane {k r : ℝ} (hkr : 0 < k * r) :
+    (k : ℂ) * r ∈ slitPlane := by
+  rw [← ofReal_mul]
+  exact ofReal_mem_slitPlane.2 hkr
+
+private theorem comp_const_mul_ofReal {F : ℂ → ℂ} {F' k : ℂ} {r : ℝ}
+    (h : HasDerivAt F F' (k * r)) :
+    HasDerivAt (fun t : ℝ ↦ F (k * t)) (F' * k) r :=
+  (h.comp (r : ℂ) (hasDerivAt_const_mul k)).comp_ofReal
+
+/-- For `k r > 0`, the derivative of `r J_ν(k r)` is
+`(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`, including at order zero. -/
+theorem hasDerivAt_ofReal_mul_besselJ_mul (ν : ℂ) {k r : ℝ} (hkr : 0 < k * r) :
+    HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
+      ((1 - ν) * besselJ ν (k * r) + k * r * besselJ (ν - 1) (k * r)) r := by
+  have hz := ofReal_mul_ofReal_mem_slitPlane hkr
+  have hJ := comp_const_mul_ofReal (hasDerivAt_besselJ' ν hz)
+  refine ((hasDerivAt_id' (r : ℂ)).comp_ofReal.mul hJ).congr_deriv ?_
+  have hk := left_ne_zero_of_mul (slitPlane_ne_zero hz)
+  have hr := right_ne_zero_of_mul (slitPlane_ne_zero hz)
+  field_simp
+  ring
+
+/-- The derivative of the boundary term `W(r) = r (f'(r) J_ν(k r) − k f(r) J_ν'(k r))` of the
+Bessel operator, when `k r > 0`, `f` has derivative `f' r` at `r` and `f'` has derivative
+`f'' r` there. By Bessel's equation it is
+`(f'' + r⁻¹ f' − ν² r⁻² f)(r) J_ν(k r) r + k² f(r) J_ν(k r) r`. -/
+theorem hasDerivAt_ofReal_mul_besselJ_wronskian (ν : ℂ) {k r : ℝ} (hkr : 0 < k * r)
+    {f f' f'' : ℝ → ℂ} (hf : HasDerivAt f (f' r) r) (hf' : HasDerivAt f' (f'' r) r) :
+    HasDerivAt (fun r : ℝ ↦ (r : ℂ) *
+        (f' r * besselJ ν (k * r) - k * f r * deriv (besselJ ν) (k * r)))
+      ((f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) * besselJ ν (k * r) * r +
+        k ^ 2 * (f r * besselJ ν (k * r) * r)) r := by
+  have hz := ofReal_mul_ofReal_mem_slitPlane hkr
+  have ha := analyticAt_besselJ ν hz
+  have hJ := comp_const_mul_ofReal ha.differentiableAt.hasDerivAt
+  have hD2 := comp_const_mul_ofReal ha.deriv.differentiableAt.hasDerivAt
+  have hid : HasDerivAt (fun r : ℝ ↦ (r : ℂ)) 1 r := (hasDerivAt_id' (r : ℂ)).comp_ofReal
+  have h := hid.mul ((hf'.mul hJ).sub (((hf.const_mul (k : ℂ))).mul hD2))
+  refine h.congr_deriv ?_
+  -- `deriv^[2] (besselJ ν)` unfolds by definition to `deriv (deriv (besselJ ν))`.
+  have hode : ((k : ℂ) * r) ^ 2 * deriv (deriv (besselJ ν)) (k * r) +
+      (k * r) * deriv (besselJ ν) (k * r) + ((k * r) ^ 2 - ν ^ 2) * besselJ ν (k * r) = 0 :=
+    besselJ_ode ν hz
+  have hr0 : (r : ℂ) ≠ 0 := right_ne_zero_of_mul (slitPlane_ne_zero hz)
+  simp only [Pi.mul_apply, Pi.sub_apply]
+  field_simp
+  linear_combination (-(f r)) * hode
+
+end TauCeti
