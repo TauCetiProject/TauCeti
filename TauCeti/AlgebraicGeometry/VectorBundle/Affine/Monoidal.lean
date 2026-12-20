@@ -142,20 +142,15 @@ theorem finiteProjectiveEquiv_inverse_μ_hom (E F : FiniteLocallyFreeSheaf (Spec
     finiteProjectiveEquiv_counitIso_hom_app_hom, finiteProjectiveEquiv_counitIso_hom_app_hom]
   rfl
 
-/-- Forgetting projectivity after applying the inverse affine equivalence gives the
-global sections functor on finite locally free sheaves. -/
-def affineInverseCompιIso :
-    (finiteProjectiveEquiv R).inverse ⋙ (finiteProjectiveModules R).ι ≅
-      (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor :=
-  ObjectProperty.liftCompιIso (finiteProjectiveModules R)
-    ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor)
-    (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
+@[simp] theorem finiteProjectiveEquiv_inverse_η_hom :
+    (η (finiteProjectiveEquiv R).inverse).hom =
+      inv (ε (finiteProjectiveEquiv R).inverse).hom := by
+  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
 
-@[simp] lemma affineInverseCompιIso_hom_app (E : FiniteLocallyFreeSheaf (Spec R)) :
-    (affineInverseCompιIso R).hom.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
-
-@[simp] lemma affineInverseCompιIso_inv_app (E : FiniteLocallyFreeSheaf (Spec R)) :
-    (affineInverseCompιIso R).inv.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+@[simp] theorem finiteProjectiveEquiv_inverse_δ_hom (E F : FiniteLocallyFreeSheaf (Spec R)) :
+    (δ (finiteProjectiveEquiv R).inverse E F).hom =
+      inv (μ (finiteProjectiveEquiv R).inverse E F).hom := by
+  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
 
 instance isMonoidal_affineInverseCompιIso_hom :
     NatTrans.IsMonoidal (affineInverseCompιIso R).hom :=
@@ -163,7 +158,7 @@ instance isMonoidal_affineInverseCompιIso_hom :
     simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
       ObjectProperty.ι_obj, finiteProjectiveEquiv_inverse_μ_hom,
       CategoryTheory.Functor.map_id, Category.comp_id]
-    simp [affineInverseCompιIso, finiteProjectiveEquiv, ObjectProperty.liftCompιIso]
+    simp [affineInverseCompιIso_hom_app, finiteProjectiveEquiv]
 
 
 end

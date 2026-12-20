@@ -325,6 +325,14 @@ global-sections and pullback tensor maps. -/
     genericFiberCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl] at h ⊢
   exact h
 
+@[simp] theorem genericFiber_η_hom :
+    (η (genericFiber Z)).hom = inv (ε (genericFiber Z)).hom := by
+  rw [← Functor.Monoidal.inv_ε, ObjectProperty.hom_inv]
+
+@[simp] theorem genericFiber_δ_hom (E F : FiniteLocallyFreeSheaf Z) :
+    (δ (genericFiber Z) E F).hom = inv (μ (genericFiber Z) E F).hom := by
+  rw [← Functor.Monoidal.inv_μ, ObjectProperty.hom_inv]
+
 end Comparisons
 
 /-- The generic-fiber pullback comparison `genericFiberPullbackNatIso g` is monoidal. -/

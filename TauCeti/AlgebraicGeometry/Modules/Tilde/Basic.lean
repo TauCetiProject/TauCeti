@@ -135,6 +135,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.fromTildeΓ_val_app_toOpen_top
   simp only [homOfLE_refl, op_id]
   exact ConcreteCategory.congr_hom ((modulesSpecToSheaf.obj N).obj.map_id (.op ⊤)) m
 
+variable {R : CommRingCat.{u}} in
+/-- The unit of the tilde adjunction is the canonical map to global sections. -/
+theorem tilde_adjunction_unit :
+    (tilde.adjunction (R := R)).unit = tilde.toTildeΓNatIso.hom := rfl
+
 section Exactness
 
 variable {R : CommRingCat.{u}}
