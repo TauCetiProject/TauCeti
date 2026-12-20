@@ -147,6 +147,19 @@ theorem knotMinusTriangleCoefficient_eq_sum (hfin : (T.minusTriangleDomains χ x
       ∑ D ∈ hfin.toFinset with D (T.basepoint z) = 0, X ^ (D (T.basepoint w)).toNat := by
   rw [knotMinusTriangleCoefficient_def, dite_eq_left hfin]
 
+/-- When finitely many domains are counted, the minus knot triangle coefficient is the sum of
+`X ^ n_w(D)` over the set of counted domains `D` with `n_z(D) = 0`. -/
+theorem knotMinusTriangleCoefficient_eq_finsum (hfin : (T.minusTriangleDomains χ x y v).Finite) :
+    T.knotMinusTriangleCoefficient χ w z x y v =
+      ∑ᶠ D ∈ {D ∈ T.minusTriangleDomains χ x y v | D (T.basepoint z) = 0},
+        X ^ (D (T.basepoint w)).toNat := by
+  classical
+  rw [knotMinusTriangleCoefficient_eq_sum hfin,
+    finsum_mem_eq_finite_toFinset_sum _ (hfin.subset (Set.sep_subset _ _))]
+  congr 1
+  ext D
+  simp
+
 /-- The minus knot triangle coefficient vanishes when no domain is counted. -/
 theorem knotMinusTriangleCoefficient_eq_zero_of_minusTriangleDomains_eq_empty
     (h : T.minusTriangleDomains χ x y v = ∅) : T.knotMinusTriangleCoefficient χ w z x y v = 0 := by
@@ -159,16 +172,12 @@ theorem coeff_knotMinusTriangleCoefficient (hfin : (T.minusTriangleDomains χ x 
     (k : ℕ) : (T.knotMinusTriangleCoefficient χ w z x y v).coeff k =
       {D ∈ T.minusTriangleDomains χ x y v |
         D (T.basepoint z) = 0 ∧ D (T.basepoint w) = k}.ncard := by
-  classical
-  rw [knotMinusTriangleCoefficient_eq_sum hfin, finsetSum_coeff]
-  simp only [coeff_X_pow, Finset.sum_boole, Finset.filter_filter]
-  rw [← Set.ncard_coe_finset]
+  rw [knotMinusTriangleCoefficient_eq_finsum hfin, coeff_finsum_mem_X_pow_toNat
+    (hfin.subset (Set.sep_subset _ _)) _
+    (fun _ hD => basepoint_nonneg_of_mem_minusTriangleDomains hD.1 w)]
   congr 2
   ext D
-  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  refine and_congr_right fun hD => and_congr_right fun _ => ?_
-  have hw := basepoint_nonneg_of_mem_minusTriangleDomains hD w
-  omega
+  simp [and_assoc]
 
 /-- A nonzero coefficient of `U ^ k` in the minus knot triangle coefficient comes from a counted
 domain with `n_z(D) = 0` and `n_w(D) = k`. -/
@@ -176,9 +185,9 @@ theorem exists_mem_minusTriangleDomains_of_coeff_knotMinusTriangleCoefficient_ne
     (h : (T.knotMinusTriangleCoefficient χ w z x y v).coeff k ≠ 0) :
     ∃ D ∈ T.minusTriangleDomains χ x y v, D (T.basepoint z) = 0 ∧ D (T.basepoint w) = k := by
   by_cases hfin : (T.minusTriangleDomains χ x y v).Finite
-  · rw [coeff_knotMinusTriangleCoefficient hfin] at h
-    obtain ⟨D, hD, hz, hw⟩ :=
-      Set.nonempty_of_ncard_ne_zero fun h0 => h (by rw [h0, Nat.cast_zero])
+  · rw [knotMinusTriangleCoefficient_eq_finsum hfin] at h
+    obtain ⟨D, ⟨hD, hz⟩, hw⟩ := exists_mem_of_coeff_finsum_mem_X_pow_toNat_ne_zero _
+      (fun _ (hD : _ ∧ _) => basepoint_nonneg_of_mem_minusTriangleDomains hD.1 w) h
     exact ⟨D, hD, hz, hw⟩
   · rw [knotMinusTriangleCoefficient_eq_zero_of_infinite hfin] at h
     exact absurd (coeff_zero k) h
