@@ -72,10 +72,24 @@ theorem semidirectHomActionEquivalence_unit_app_hom
   exact ActionCategory.mapEquivalence_unit_app_hom _ _ _ _ a
 
 @[simp]
+theorem semidirectHomActionEquivalence_unitInv_app_hom
+    (a : ActionCategory H (CrossedCocycle (β.comp η))) :
+    ((semidirectHomActionEquivalence (β := β) (η := η)).unitInv.app a).hom = (1 : H) := by
+  unfold semidirectHomActionEquivalence
+  exact ActionCategory.mapEquivalence_unitInv_app_hom _ _ _ _ a
+
+@[simp]
 theorem semidirectHomActionEquivalence_counit_app_hom
     (a : ActionCategory H ({s : Γ →* H ⋊[β] Q // rightHom.comp s = η})) :
     ((semidirectHomActionEquivalence (β := β) (η := η)).counit.app a).hom = (1 : H) := by
   unfold semidirectHomActionEquivalence
   exact ActionCategory.mapEquivalence_counit_app_hom _ _ _ _ a
+
+@[simp]
+theorem semidirectHomActionEquivalence_counitInv_app_hom
+    (a : ActionCategory H ({s : Γ →* H ⋊[β] Q // rightHom.comp s = η})) :
+    ((semidirectHomActionEquivalence (β := β) (η := η)).counitInv.app a).hom = (1 : H) := by
+  unfold semidirectHomActionEquivalence
+  exact ActionCategory.mapEquivalence_counitInv_app_hom _ _ _ _ a
 
 end TauCeti.CrossedCocycle
