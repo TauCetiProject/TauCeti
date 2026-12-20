@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.Independence.Integration
@@ -28,10 +29,21 @@ a second moment. The construction works over the real or complex field and for a
 index sets. `TauCeti.BiorthogonalAt` records the conjugate-exponent integrability and moment
 identities needed for coefficient duality.
 
+More generally, bounded biorthogonal tests exist exactly for linearly independent families.
+Coordinates with biorthogonal tests are linearly independent in `Lᵖ`
+(`TauCeti.BiorthogonalAt.linearIndependent`). Conversely, on a σ-finite measure space, finitely
+many linearly independent `Lᵖ` classes admit essentially bounded tests
+(`TauCeti.linearIndependent_iff_exists_bounded_biorthogonalAt`). The pairings of the coordinates
+with functions in every `Lq` fill the whole coefficient space: a linear functional vanishing on
+them gives a linear combination of the coordinates whose integral over every set of finite
+measure vanishes, so the combination is zero. No independence of the coordinates is assumed in
+this part.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
-  Springer, 2017, Proposition 6.3.4 and its proof, pp. 29–33.
+  Springer, 2017, Proposition 6.3.4 and its proof, pp. 29–33. The characterization of
+  linear independence extends the biorthogonal tests constructed in that proof.
 
 The norm-minimality argument uses `TauCeti.enorm_integral_smul_le`.
 -/
@@ -200,5 +212,120 @@ theorem endpoint_biorthogonal (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ
     rw [(ha i).eLpNorm_endpointRepresentative (hp i)]
     apply ENNReal.mul_inv_cancel _ (memLp_one_iff_integrable.mpr (ha i)).eLpNorm_ne_top
     exact (ha i).eLpNorm_one_ne_zero_iff.mpr (hp i)
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω ι 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
+  {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Coordinates admitting biorthogonal tests are linearly independent in `Lᵖ`: pairing with the
+`j`-th test recovers the `j`-th coefficient of every finite linear combination. The index set
+may be infinite, and the measure is arbitrary. -/
+theorem BiorthogonalAt.linearIndependent {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) :
+    LinearIndependent 𝕜 fun i ↦ (h.memLp_left i).toLp (a i) := by
+  classical
+  let P := (ContinuousLinearMap.mul 𝕜 𝕜).lpPairing μ p p.conjExponent
+  let Φ : Lp 𝕜 p μ →ₗ[𝕜] ι → 𝕜 :=
+    LinearMap.pi fun j ↦ (P.flip ((h.memLp_right j).star.toLp _)).toLinearMap
+  refine LinearIndependent.of_comp Φ ?_
+  convert Pi.linearIndependent_single_one ι 𝕜 with i
+  ext j
+  rw [Pi.single_apply, eq_comm (a := j), ← h.integral_mul_conj i j]
+  simp only [Function.comp_apply, Φ, LinearMap.pi_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.flip_apply, P, ContinuousLinearMap.lpPairing_mul_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [(h.memLp_left i).coeFn_toLp, (h.memLp_right j).star.coeFn_toLp] with ω h₁ h₂
+  simp [h₁, h₂, RCLike.star_def]
+
+/-- A linear combination of linearly independent `Lᵖ` coordinates whose products with the
+indicator of every set of finite measure integrate to zero has zero coefficients. -/
+private theorem eq_zero_of_forall_sum_mul_integral_mul_indicator_eq_zero [Fintype ι]
+    [SigmaFinite μ] {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ)
+    (hli : LinearIndependent 𝕜 fun i ↦ (ha i).toLp (a i)) {c : ι → 𝕜}
+    (hc : ∀ s, MeasurableSet s → μ s < ∞ →
+      ∑ i, c i * ∫ ω, a i ω * s.indicator (fun _ ↦ (1 : 𝕜)) ω ∂μ = 0) :
+    c = 0 := by
+  refine funext <| Fintype.linearIndependent_iff.1 hli c ?_
+  rw [Lp.eq_zero_iff_ae_eq_zero]
+  refine ae_eq_zero_of_forall_setIntegral_eq_of_sigmaFinite
+    (fun s _ hs ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hs.ne) fun s hs hμs ↦ ?_
+  have hs₁ : MemLp (s.indicator fun _ ↦ (1 : 𝕜)) p.conjExponent μ :=
+    memLp_indicator_const _ hs.nullMeasurableSet 1 (.inr hμs.ne)
+  -- Pairing with the indicator of `s` is a continuous linear functional on `Lᵖ`.
+  let ℓ := ((ContinuousLinearMap.mul 𝕜 𝕜).lpPairing μ p p.conjExponent).flip (hs₁.toLp _)
+  have hℓ : ∀ F : Lp 𝕜 p μ, ℓ F = ∫ ω, F ω * s.indicator (fun _ ↦ (1 : 𝕜)) ω ∂μ := by
+    intro F
+    simp only [ℓ, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lpPairing_mul_eq_integral]
+    refine integral_congr_ae ?_
+    filter_upwards [hs₁.coeFn_toLp] with ω hω
+    rw [hω]
+  have hset : ∀ F : Lp 𝕜 p μ, ∫ ω in s, F ω ∂μ = ℓ F := by
+    intro F
+    rw [hℓ, ← integral_indicator hs]
+    refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+    by_cases hω : ω ∈ s <;> simp [hω]
+  rw [hset, map_sum, ← hc s hs hμs]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, hℓ, smul_eq_mul]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [(ha i).coeFn_toLp] with ω hω
+  rw [hω]
+
+/-- On a σ-finite measure space, a finite family of linearly independent `Lᵖ` classes admits
+essentially bounded biorthogonal tests at the conjugate exponent. -/
+theorem exists_bounded_biorthogonalAt_of_linearIndependent [Finite ι] [SigmaFinite μ]
+    {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ)
+    (hli : LinearIndependent 𝕜 fun i ↦ (ha i).toLp (a i)) :
+    ∃ b : ι → Ω → 𝕜, (∀ j, MemLp (b j) ∞ μ) ∧ BiorthogonalAt a b p μ := by
+  classical
+  cases nonempty_fintype ι
+  -- The tests: scalar functions lying in every `Lq`.
+  let V : Submodule 𝕜 (Ω → 𝕜) :=
+    { carrier := {h | ∀ q, MemLp h q μ}
+      add_mem' := fun hf hg q ↦ (hf q).add (hg q)
+      zero_mem' := fun _ ↦ MemLp.zero
+      smul_mem' := fun c _ hh q ↦ (hh q).const_smul c }
+  have hint : ∀ i (h : V), Integrable (fun ω ↦ a i ω * (h : Ω → 𝕜) ω) μ :=
+    fun i h ↦ (ha i).integrable_mul (h.property p.conjExponent)
+  -- The coefficient map sending a test to its pairings with the coordinates.
+  let T : V →ₗ[𝕜] ι → 𝕜 :=
+    { toFun := fun h i ↦ ∫ ω, a i ω * (h : Ω → 𝕜) ω ∂μ
+      map_add' := fun h g ↦ funext fun i ↦ by
+        simp only [Submodule.coe_add, Pi.add_apply, mul_add, integral_add (hint i h) (hint i g)]
+      map_smul' := fun c h ↦ funext fun i ↦ by
+        simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          mul_left_comm (a i _), integral_const_mul] }
+  -- A functional vanishing on the range of `T` vanishes, so `T` is onto.
+  have hT : LinearMap.range T = ⊤ := by
+    by_contra hne
+    obtain ⟨f, hf₀, hf⟩ :=
+      Submodule.exists_dual_map_eq_bot_of_lt_top (lt_top_iff_ne_top.2 hne) inferInstance
+    have hfT : ∀ h, f (T h) = 0 := fun h ↦ by
+      simpa [hf] using Submodule.mem_map_of_mem (f := f) (LinearMap.mem_range_self T h)
+    have hc := eq_zero_of_forall_sum_mul_integral_mul_indicator_eq_zero ha hli
+      (c := fun i ↦ f fun j ↦ if i = j then 1 else 0) fun s hs hμs ↦ by
+        have := hfT ⟨_, fun q ↦ memLp_indicator_const q hs.nullMeasurableSet (1 : 𝕜)
+          (.inr hμs.ne)⟩
+        rw [LinearMap.pi_apply_eq_sum_univ] at this
+        simpa [T, mul_comm] using this
+    refine hf₀ (LinearMap.ext fun x ↦ ?_)
+    rw [LinearMap.pi_apply_eq_sum_univ]
+    simp [congrFun hc]
+  choose h hh using fun j ↦ LinearMap.range_eq_top.1 hT (Pi.single j 1)
+  refine ⟨fun j ω ↦ conj ((h j : Ω → 𝕜) ω), fun j ↦ ((h j).property ∞).star,
+    ⟨ha, fun j ↦ ((h j).property _).star, fun i ↦ ?_, fun i j hij ↦ ?_⟩⟩
+  · simpa [T] using congrFun (hh i) i
+  · simpa [T, Pi.single_apply, hij] using congrFun (hh j) i
+
+/-- On a σ-finite measure space, a finite family of `Lᵖ` classes is linearly independent exactly
+when it admits essentially bounded biorthogonal tests at the conjugate exponent. -/
+theorem linearIndependent_iff_exists_bounded_biorthogonalAt [Finite ι] [SigmaFinite μ]
+    {a : ι → Ω → 𝕜} (ha : ∀ i, MemLp (a i) p μ) :
+    LinearIndependent 𝕜 (fun i ↦ (ha i).toLp (a i)) ↔
+      ∃ b : ι → Ω → 𝕜, (∀ j, MemLp (b j) ∞ μ) ∧ BiorthogonalAt a b p μ :=
+  ⟨exists_bounded_biorthogonalAt_of_linearIndependent ha, fun ⟨_, _, h⟩ ↦ h.linearIndependent⟩
 
 end TauCeti
