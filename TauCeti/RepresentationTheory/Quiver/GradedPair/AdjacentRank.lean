@@ -85,13 +85,11 @@ private theorem exists_cutLabelEquiv (m : Multisegment) (a : ℤ) :
     (u := occurrenceInterval (cutPart m a))
     (v := fun i : {i : Fin m.card // a ∈ occurrenceInterval m i ∨ a + 1 ∈ occurrenceInterval m i}
       ↦ occurrenceInterval m i) (by
-      rw [map_univ_occurrenceInterval,
-        show cutPart m a = m.filter fun s ↦ a ∈ s ∨ a + 1 ∈ s from
-          Multiset.ext.2 fun s ↦ by rw [count_cutPart, Multiset.count_filter]]
+      rw [map_univ_occurrenceInterval, cutPart_eq_filter]
       conv_lhs => rw [← map_univ_occurrenceInterval m]
-      rw [Multiset.filter_map, ← Finset.filter_val, ← Finset.subtype_map, Finset.subtype_univ,
-        Finset.map_val, Multiset.map_map]
-      rfl)
+      -- the family on the subtype is `Subtype.restrict _ (occurrenceInterval m)`
+      rw [Multiset.filter_map]
+      exact (Finset.univ_val_map_subtype_restrict (occurrenceInterval m) _).symm)
   exact ⟨σ, fun x ↦ congrFun hσ x⟩
 
 variable (m) in
