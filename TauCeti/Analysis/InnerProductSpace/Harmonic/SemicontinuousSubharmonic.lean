@@ -102,6 +102,8 @@ is at most that of the harmonic extension, which by the mean-value property is t
   about `x` tend to the surface measure of the unit sphere times `u x` as the radius tends to `0`.
 * `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`: if `u` is finite somewhere on each connected
   component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
+* `TauCeti.ESubharmonicOn.isSuperharmonicOn_sub`: under the same condition, `f - u` is
+  superharmonic for every harmonic function `f`.
 * `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
   strong and weak maximum principles.
 * `TauCeti.ESubharmonicOn.erealIntegral_toSphere_le_erealIntegral_toSphere` and
@@ -554,6 +556,16 @@ theorem ESubharmonicOn.isSuperharmonicOn_neg (hu : ESubharmonicOn u U)
   exists_ne_top x hx := by
     obtain ⟨y, hy, hfin⟩ := hfin x hx
     exact ⟨y, hy, by simpa [EReal.neg_eq_top_iff] using hfin⟩
+
+/-- **Harmonic minus subharmonic is superharmonic.** If `f` is harmonic near every point of an
+open set `U`, and `u` is subharmonic on `U` and finite somewhere on each connected component of
+`U`, then `f - u` is superharmonic on `U`. -/
+theorem ESubharmonicOn.isSuperharmonicOn_sub {f : E → ℝ} (hu : ESubharmonicOn u U)
+    (hf : HarmonicOnNhd f U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) :
+    IsSuperharmonicOn (fun x ↦ (f x : EReal) - u x) U :=
+  (hf.isSuperharmonicOn.add (hu.isSuperharmonicOn_neg hfin) hU).congr fun _ _ ↦
+    (sub_eq_add_neg _ _).symm
 
 /-- **Strong maximum principle.** A subharmonic function attaining its maximum on a preconnected
 open set is constant there. -/
