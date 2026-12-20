@@ -182,7 +182,7 @@ def enlargeId (I : X.IdealSheafData) :
       (hom_comm_of_iso_hom_eq (enlarge_obj_sheaf σ (le_refl I.support.compl) E) <| by
         have hs := enlargeIso_hom_eq_self σ I E
         rw [enlarge_obj_iso, hs]
-        exact ((Category.id_comp _).trans (Category.comp_id _)).symm))
+        exact eq_conj_eqToHom _))
     (fun f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       simp only [eqToIso.hom, enlarge_map_hom, Functor.id_map]
       exact (Category.comp_id _).trans (Category.id_comp _).symm))
@@ -232,7 +232,7 @@ def enlargeComp {I'' I' I : X.IdealSheafData}
         have hc := enlargeIso_hom_comp σ h₁ h₂ E
         dsimp only [Functor.comp_obj]
         rw [enlarge_obj_iso, enlarge_obj_iso, hc]
-        exact ((Category.id_comp _).trans (Category.comp_id _)).symm))
+        exact eq_conj_eqToHom _))
     (fun f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       simp only [eqToIso.hom, Functor.comp_map, enlarge_map_hom]
       exact (Category.comp_id _).trans (Category.id_comp _).symm))
@@ -502,7 +502,7 @@ def enlargePullbackIso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
             exact fun _ hx ↦ hle hx) E
         dsimp only [Functor.comp_obj]
         rw [pullback_obj_iso, enlarge_obj_iso, hc]
-        exact ((Category.id_comp _).trans (Category.comp_id _)).symm))
+        exact eq_conj_eqToHom _))
     (fun f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       simp only [eqToIso.hom, Functor.comp_map, enlarge_map_hom, pullback_map_hom]
       exact (Category.comp_id _).trans (Category.id_comp _).symm))
@@ -637,21 +637,8 @@ def pullbackId {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData)
             (enlargeIso σ (by rw [Scheme.IdealSheafData.comap_id])
               ((pullback (𝟙 X) hcomm I).obj E)).hom := by
           dsimp only [Functor.comp_obj]; rw [enlarge_obj_iso]
-        have h3 : (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
-              ((eqToIso rfl ≪≫ (FiniteLocallyFreeSheaf.pullbackId X).app E.sheaf).hom) ≫
-            E.iso.hom ≫
-            (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
-              ((FiniteLocallyFreeSheaf.pullback σ).map
-                ((eqToIso rfl ≪≫ (FiniteLocallyFreeSheaf.pullbackId X).app E.sheaf).inv)) =
-            (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
-              ((FiniteLocallyFreeSheaf.pullbackId X).hom.app E.sheaf) ≫
-            E.iso.hom ≫
-            (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).map
-              ((FiniteLocallyFreeSheaf.pullback σ).map
-                ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)) := by
-          simp only [Iso.trans_hom, Iso.trans_inv, Iso.app_hom, Iso.app_inv, eqToIso.hom,
-            eqToIso.inv, eqToHom_refl, Category.id_comp, Category.comp_id]
-        exact h1.trans ((pullbackId_hom_eq σ I hcomm E).trans h3.symm))))
+        refine h1.trans ((pullbackId_hom_eq σ I hcomm E).trans ?_)
+        rfl)))
     (fun f ↦ comp_isoMk_hom _ _ _ _ _ _ (by
       have h := (FiniteLocallyFreeSheaf.pullbackId X).hom.naturality f.hom.hom
       dsimp only [Functor.comp_obj, enlarge, pullback, Functor.comp_map, enlarge_map_hom,
