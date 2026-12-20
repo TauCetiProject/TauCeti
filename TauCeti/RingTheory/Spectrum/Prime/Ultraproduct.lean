@@ -31,18 +31,26 @@ namespace PrimeSpectrum
 
 variable {ι : Type*} {B : ι → Type*} [∀ i, CommSemiring (B i)]
 
+/-- Restricting a tuple to a set and extending by zero avoids the prime exactly when
+both the characteristic idempotent and the tuple avoid it. -/
+theorem piecewise_zero_notMem_asIdeal_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι)
+    [DecidablePred (· ∈ s)] (x : ∀ i, B i) :
+    s.piecewise x 0 ∉ p.asIdeal ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal ∧ x ∉ p.asIdeal := by
+  have mul : s.piecewise (1 : ∀ i, B i) 0 * x = s.piecewise x 0 := by
+    simpa using (s.piecewise_mul 1 x 0 x).symm
+  rw [← mul, p.isPrime.mul_mem_iff_mem_or_mem, not_or]
+
 /-- A tuple equal to one on the support of a characteristic idempotent outside the prime
 is itself outside the prime. -/
 theorem notMem_asIdeal_of_piecewise_notMem (p : PrimeSpectrum (∀ i, B i)) {s : Set ι}
     [DecidablePred (· ∈ s)] (hs : s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal)
     {x : ∀ i, B i} (hx : ∀ i ∈ s, x i = 1) : x ∉ p.asIdeal := by
-  intro h
-  have mul : s.piecewise (1 : ∀ i, B i) 0 * x = s.piecewise (1 : ∀ i, B i) 0 := by
-    funext i
-    by_cases hi : i ∈ s
-    · simp [Set.piecewise_eq_of_mem _ _ _ hi, hx i hi]
-    · simp [Set.piecewise_eq_of_notMem _ _ _ hi]
-  exact hs (mul ▸ p.asIdeal.mul_mem_left _ h)
+  refine ((p.piecewise_zero_notMem_asIdeal_iff s x).mp ?_).2
+  suffices s.piecewise x 0 = s.piecewise (1 : ∀ i, B i) 0 by rwa [this]
+  funext i
+  by_cases hi : i ∈ s
+  · simp [Set.piecewise, hi, hx i hi]
+  · simp [Set.piecewise, hi]
 
 /-- The idempotent of an intersection survives modulo the prime exactly when both
 characteristic idempotents do. -/
@@ -50,11 +58,11 @@ theorem piecewise_inter_notMem_asIdeal_iff (p : PrimeSpectrum (∀ i, B i)) (s t
     [DecidablePred (· ∈ s)] [DecidablePred (· ∈ t)] [d : DecidablePred (· ∈ s ∩ t)] :
     (s ∩ t).piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal ↔
       s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal ∧ t.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
-  have mul : s.piecewise (1 : ∀ i, B i) 0 * t.piecewise (1 : ∀ i, B i) 0 =
-      (s ∩ t).piecewise (1 : ∀ i, B i) 0 := by
-    funext i
-    by_cases h : i ∈ s <;> simp [Set.piecewise, h]
-  rw [← mul, p.isPrime.mul_mem_iff_mem_or_mem, not_or]
+  rw [← p.piecewise_zero_notMem_asIdeal_iff]
+  suffices (s ∩ t).piecewise (1 : ∀ i, B i) 0 =
+      s.piecewise (t.piecewise (1 : ∀ i, B i) 0) 0 by rw [this]
+  funext i
+  by_cases h : i ∈ s <;> simp [Set.piecewise, h]
 
 open Classical in
 private noncomputable def piFilter (p : PrimeSpectrum (∀ i, B i)) : Filter ι where
@@ -71,7 +79,7 @@ private theorem mem_piFilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι)
     [d : DecidablePred (· ∈ s)] :
     s ∈ p.piFilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
   rw [Subsingleton.elim d (fun i ↦ Classical.propDecidable (i ∈ s))]
-  exact Iff.rfl
+  simp only [piFilter, Filter.mem_mk, Set.mem_ofPred_eq]
 
 private theorem compl_notMem_piFilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι) :
     sᶜ ∉ p.piFilter ↔ s ∈ p.piFilter := by
