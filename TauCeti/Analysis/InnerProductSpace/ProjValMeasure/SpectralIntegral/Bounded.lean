@@ -61,18 +61,6 @@ private theorem ae_eq_truncate_of_proj_norm_gt_eq_zero
   have ht' : t ∈ {y | ‖f y‖ ≤ M} := ht
   rw [BoundedBorelFunction.truncate_apply, Set.indicator_of_mem ht']
 
-private theorem proj_eq_zero_of_all_eq_zero (P : ProjValMeasure X H)
-    (hz : ∀ x : H, x = 0) (B : Set X) (hB : MeasurableSet B) : P.proj B hB = 0 := by
-  ext x
-  simpa only [zero_apply] using hz (P.proj B hB x)
-
-private theorem all_eq_zero_of_proj_univ_eq_zero (P : ProjValMeasure X H)
-    (hzero : P.proj Set.univ MeasurableSet.univ = 0) : ∀ x : H, x = 0 := by
-  have hid : (ContinuousLinearMap.id ℂ H : H →L[ℂ] H) = 0 := by
-    simpa only [P.proj_univ] using hzero
-  intro x
-  simpa using congrArg (fun C : H →L[ℂ] H => C x) hid
-
 /-- A null norm superlevel identifies the original partial operator with its bounded truncation.
 The real threshold may be negative. -/
 theorem spectralIntegral_eq_integral_truncate_of_proj_norm_gt_eq_zero
@@ -115,13 +103,14 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
       ext t
       simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact hneg.trans_le (norm_nonneg _)
-    have hz := P.all_eq_zero_of_proj_univ_eq_zero (by simpa only [hset] using hnull)
-    simp only [hz (P.spectralIntegral f hf x), hz (x : H), norm_zero, mul_zero, le_refl]
+    have : Subsingleton H := P.proj_univ_eq_zero_iff.1 (by simpa only [hset] using hnull)
+    simp only [Subsingleton.elim (P.spectralIntegral f hf x) 0,
+      Subsingleton.elim ((x : H)) 0, norm_zero, mul_zero, le_refl]
 
-private theorem all_eq_zero_of_negative_uniform_bound
+private theorem subsingleton_of_negative_uniform_bound
     (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M : ℝ} (hM : M < 0)
     (hbound : ∀ x : (P.spectralIntegral f hf).domain,
-      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) : ∀ x : H, x = 0 := by
+      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) : Subsingleton H := by
   have hD (x : (P.spectralIntegral f hf).domain) : (x : H) = 0 := by
     apply norm_eq_zero.mp
     by_contra hne
@@ -133,9 +122,10 @@ private theorem all_eq_zero_of_negative_uniform_bound
   have hsub : ((P.spectralIntegral f hf).domain : Set H) ⊆ ({0} : Set H) := by
     intro x hx
     exact Set.mem_singleton_iff.mpr (hD ⟨x, hx⟩)
-  intro x
-  have hx := closure_mono hsub (P.dense_spectralIntegral_domain hf x)
-  simpa only [isClosed_singleton.closure_eq, Set.mem_singleton_iff] using hx
+  have hall : ∀ x : H, x = 0 := fun x => by
+    have hx := closure_mono hsub (P.dense_spectralIntegral_domain hf x)
+    simpa only [isClosed_singleton.closure_eq, Set.mem_singleton_iff] using hx
+  exact ⟨fun a b => by rw [hall a, hall b]⟩
 
 private theorem proj_norm_window_eq_zero_of_uniform_bound
     (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M a b : ℝ}
@@ -182,8 +172,9 @@ private theorem proj_norm_window_eq_zero_of_uniform_bound
         nlinarith [hlower.trans hupper]
       nlinarith
     exact hz
-  · have hz := P.all_eq_zero_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
-    exact P.proj_eq_zero_of_all_eq_zero hz _ _
+  · have := P.subsingleton_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
+    ext x
+    exact Subsingleton.elim _ _
 
 /-- A uniform action bound on the original maximal domain is equivalent to nullity
 of the norm superlevel, for every real threshold. -/
@@ -222,8 +213,9 @@ theorem norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero
           refine ⟨(k, n), ?_⟩
           exact ⟨by linarith, hn⟩
       simpa only [hunion] using P.proj_iUnion_eq_zero B hB hnull
-    · have hz := P.all_eq_zero_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
-      exact P.proj_eq_zero_of_all_eq_zero hz _ _
+    · have := P.subsingleton_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
+      ext x
+      exact Subsingleton.elim _ _
   · intro hnull x
     exact P.norm_spectralIntegral_le_of_proj_norm_gt_eq_zero hf M hnull x
 

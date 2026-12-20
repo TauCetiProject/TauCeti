@@ -248,6 +248,7 @@ theorem toLinearMap_toPMap_top {R S X' Y' : Type*} [Ring R] [Ring S] {σ : R →
     (T.toLinearMap_apply_eq h (x := x)).symm
 
 /-- A full-domain partial linear map and its associated linear map have the same graph. -/
+@[simp]
 theorem graph_toLinearMap (T : X →ₗ.[K] Y) (h : T.domain = ⊤) :
     (T.toLinearMap h).graph = T.graph := by
   ext z
