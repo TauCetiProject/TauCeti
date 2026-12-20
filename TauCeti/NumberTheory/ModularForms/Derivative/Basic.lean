@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
-public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -35,6 +36,14 @@ both lines, and its polar form pairs them perfectly: `polar (a (1 ⊗ v)) (c (1 
   `LinearMap.BilinForm.sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span`), by the
   signature of a form split by complementary totally isotropic subspaces
   (`QuadraticForm.sigPos_eq_finrank_of_isCompl`).
+
+The vector `1 ⊗ t + L (1 ⊗ v)` has square `2L`
+(`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_self`). Over a linearly ordered field,
+the null vector `1 ⊗ t` then picks out a half of the positive cone `{y | B_𝕜 y y > 0}`: a vector `y`
+of positive square pairs positively with `1 ⊗ t + L (1 ⊗ v)`, for one or every `L > 0`, exactly
+when it pairs positively with `1 ⊗ t`
+(`LinearMap.BilinForm.baseChange_apply_tmul_add_smul_tmul_pos_iff`), by the light-cone lemma
+`QuadraticForm.polar_pos_iff_polar_pos`.
 
 Nondegeneracy holds more generally for a finite family of hyperbolic pairs `v i, t i` with
 `B (t i) (t j) = 0` and `B (v i) (t j) = B (t j) (v i) = δᵢⱼ` spanning `H` modulo torsion
@@ -89,6 +98,21 @@ theorem isSymm_of_isOfFinAddOrder_span (hvt : B v t = B t v)
     B.apply_eq_apply_of_isOfFinAddOrder_sub_left hy,
     B.apply_eq_apply_of_isOfFinAddOrder_sub_right hx]
   simp only [map_add, map_zsmul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hvt]
+  ring
+
+/-- The scalar extension `B_𝕜` of a `ℤ`-valued form spanned modulo torsion by `v` and `t` is
+symmetric as soon as `B v t = B t v`. -/
+theorem isSymm_baseChange_of_isOfFinAddOrder_span (hvt : B v t = B t v)
+    (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
+    (B.baseChange 𝕜).IsSymm :=
+  isSymm_iff.mpr <| IsSymm.baseChange 𝕜 <| isSymm_iff.mp (isSymm_of_isOfFinAddOrder_span hvt hspan)
+
+/-- For a hyperbolic pair `v, t`, the vector `1 ⊗ t + L (1 ⊗ v)` has square `2L` for `B_𝕜`. -/
+theorem baseChange_apply_tmul_add_smul_tmul_self (hv : B v v = 0) (ht : B t t = 0)
+    (hvt : B v t = 1) (htv : B t v = 1) (L : 𝕜) :
+    B.baseChange 𝕜 ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) =
+      2 * L := by
+  simp [hv, ht, hvt, htv]
   ring
 
 /-- The polar form of `B_𝕜` on `a (1 ⊗ v)` and `c (1 ⊗ t)`, for a hyperbolic pair `v, t`, is
@@ -258,6 +282,15 @@ theorem finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span (ht : B t t = 0) (h
   rw [← Submodule.finrank_add_eq_of_isCompl hAB, finrank_span_singleton hv0,
     finrank_span_singleton ht0]
 
+/-- If `v, t` is a hyperbolic pair of a `ℤ`-valued form `B` spanning `H` modulo torsion, then
+`𝕜 ⊗[ℤ] H` is finite-dimensional over any field `𝕜` of characteristic zero. -/
+theorem finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (ht : B t t = 0)
+    (hvt : B v t = 1) (htv : B t v = 1)
+    (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
+    FiniteDimensional 𝕜 (𝕜 ⊗[ℤ] H) :=
+  Module.finite_of_finrank_eq_succ (finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span ht hvt htv
+    hspan)
+
 /-- **The scalar extension of a form spanned by a hyperbolic pair is nondegenerate.** If `v, t` is
 a hyperbolic pair of a `ℤ`-valued form `B` spanning `H` modulo torsion, then over any field `𝕜` of
 characteristic zero the quadratic form `x ↦ B_𝕜 x x` on `𝕜 ⊗[ℤ] H` is nondegenerate. -/
@@ -281,8 +314,7 @@ theorem sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B 
     (ht : B t t = 0) (hvt : B v t = 1) (htv : B t v = 1)
     (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) :
     sigPos (B.baseChange 𝕜).toQuadraticMap = 1 := by
-  have : FiniteDimensional 𝕜 (𝕜 ⊗[ℤ] H) := Module.finite_of_finrank_eq_succ
-    (finrank_tensorProduct_eq_two_of_isOfFinAddOrder_span ht hvt htv hspan)
+  have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
   rw [QuadraticForm.sigPos_eq_finrank_of_isCompl _
       (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
       (isCompl_span_one_tmul ht hvt htv hspan)
@@ -302,5 +334,30 @@ theorem sigNeg_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span (hv : B 
       (isTotallyIsotropic_span_one_tmul hv)
       (isTotallyIsotropic_span_one_tmul ht),
     sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv hspan]
+
+/-- **The half of the positive cone containing `t + L v`.** Let `v, t` be a hyperbolic pair of a
+`ℤ`-valued form `B` spanning `H` modulo torsion. A vector `y` of `𝕜 ⊗[ℤ] H` with `B_𝕜 y y > 0`
+pairs positively with `1 ⊗ t + L (1 ⊗ v)`, for some or equivalently every `L > 0`, exactly when it
+pairs positively with `1 ⊗ t`. In coordinates `y = α (1 ⊗ t) + β (1 ⊗ v)` with `αβ > 0`, both
+conditions say `α, β > 0`. -/
+theorem baseChange_apply_tmul_add_smul_tmul_pos_iff (hv : B v v = 0) (ht : B t t = 0)
+    (hvt : B v t = 1) (htv : B t v = 1)
+    (hspan : ∀ x : H, ∃ a c : ℤ, IsOfFinAddOrder (x - (a • v + c • t))) {L : 𝕜} (hL : 0 < L)
+    {y : 𝕜 ⊗[ℤ] H} (hy : 0 < B.baseChange 𝕜 y y) :
+    0 < B.baseChange 𝕜 y ((1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v) ↔
+      0 < B.baseChange 𝕜 y ((1 : 𝕜) ⊗ₜ t) := by
+  have := finiteDimensional_tensorProduct_of_isOfFinAddOrder_span (𝕜 := 𝕜) ht hvt htv hspan
+  have hsymm := isSymm_baseChange_of_isOfFinAddOrder_span (𝕜 := 𝕜) (hvt.trans htv.symm) hspan
+  -- `1 ⊗ t` is a nonzero null vector, and `1 ⊗ t + L (1 ⊗ v)` has square `2L > 0`.
+  have h := QuadraticForm.polar_pos_iff_polar_pos (x := (1 : 𝕜) ⊗ₜ t) (y := y)
+    (z := (1 : 𝕜) ⊗ₜ t + L • (1 : 𝕜) ⊗ₜ v)
+    (nondegenerate_toQuadraticMap_baseChange_of_isOfFinAddOrder_span ht hvt htv hspan)
+    (sigPos_toQuadraticMap_baseChange_eq_one_of_isOfFinAddOrder_span hv ht hvt htv hspan).le
+    (by simp [ht]) (one_tmul_ne_zero hvt htv).2 (by rwa [BilinMap.toQuadraticMap_apply])
+    (by rw [BilinMap.toQuadraticMap_apply, baseChange_apply_tmul_add_smul_tmul_self hv ht hvt htv]
+        positivity)
+    (by rw [hsymm.polar_toQuadraticMap]; simp [ht, htv, hL])
+  rw [hsymm.polar_toQuadraticMap, hsymm.polar_toQuadraticMap, hsymm.eq ((1 : 𝕜) ⊗ₜ t) y] at h
+  exact ⟨fun h' ↦ by linarith [h.1 (by linarith)], fun h' ↦ by linarith [h.2 (by linarith)]⟩
 
 end LinearMap.BilinForm

@@ -606,7 +606,6 @@ private theorem exists_homeomorph_Ico_prod_ball_gluedRecord (G : hX.IsGluingArc 
       obtain ⟨h₁, h₂⟩ := Prod.mk.inj hww'
       rw [← (hVg w (hNV hw)).2.2, ← (hVg w' (hNV hw')).2.2, h₁, sub_left_inj.1 h₂])
     (fun w hw ↦ (hVg w (hNV hw)).1.1)
-    ((hΞ hv₀' h0).1.trans (by rw [sub_self, Prod.mk_zero_zero]))
     (h.tendsto_gluedRecord hf hc G hv₁ hv₀' hv₂)
     ((eventually_mem_Ioc_and_add_mem_Ioo G.pos hv₀').mono fun s hs ↦
       (hΞ hs.2 (Ioc_subset_Icc_self hs.1)).1.trans (by rw [add_sub_cancel_left]))

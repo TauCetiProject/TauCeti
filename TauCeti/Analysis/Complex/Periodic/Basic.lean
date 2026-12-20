@@ -33,6 +33,7 @@ function of nonzero width `h` factors through its cusp function along the parame
 
 * `TauCeti.Periodic.qParam_zpow`: `𝕢 h z ^ n = exp (2 π I n z / h)`.
 * `TauCeti.Periodic.qParam_sub`: `𝕢 h (z - j) = 𝕢 h z * exp (-2 π I j / h)`.
+* `TauCeti.Periodic.qParam_add`: `𝕢 h (z + w) = 𝕢 h z * 𝕢 h w`.
 * `TauCeti.Periodic.periodic_qParam`: the parameter `𝕢 h` has period `h`.
 * `TauCeti.Periodic.qParam_add_half`: translation by half a period negates the parameter.
 * `TauCeti.Periodic.qParam_add_mul_I_zpow`: along the vertical ray from `z`, the integer powers
@@ -40,6 +41,7 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.norm_qParam_le_iff`: for positive width `h`,
   `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
   `Function.Periodic.norm_qParam_lt_iff`.
+* `TauCeti.Periodic.norm_qParam_mul`: `‖𝕢 h (s * z)‖ = e^{-2π (Re s Im z + Im s Re z) / h}`.
 * `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
 * `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
   `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
@@ -89,6 +91,12 @@ theorem qParam_sub (z j : ℂ) : 𝕢 h (z - j) = 𝕢 h z * exp (-2 * π * I * 
   simp only [qParam, ← Complex.exp_add]
   ring_nf
 
+/-- The local parameter turns a sum in its argument into a product. -/
+theorem qParam_add (z w : ℂ) : 𝕢 h (z + w) = 𝕢 h z * 𝕢 h w := by
+  simp only [qParam, ← Complex.exp_add]
+  congr 1
+  ring
+
 /-- The local parameter `𝕢 h` has period `h`. -/
 theorem periodic_qParam (h : ℝ) : Function.Periodic (𝕢 h) h := fun z ↦ by
   rcases eq_or_ne h 0 with rfl | hh
@@ -120,6 +128,12 @@ theorem norm_qParam_le_iff (hh : 0 < h) (A : ℝ) (z : ℂ) :
     ‖𝕢 h z‖ ≤ Real.exp (-2 * π * A / h) ↔ A ≤ z.im := by
   rw [norm_qParam, Real.exp_le_exp, div_le_div_iff_of_pos_right hh, mul_le_mul_left_of_neg]
   simpa using Real.pi_pos
+
+/-- The norm of the local parameter at a complex multiple `s * z`: the real part of `s` scales
+the height `Im z` and the imaginary part of `s` the horizontal coordinate `Re z`. -/
+theorem norm_qParam_mul (h : ℝ) (s z : ℂ) :
+    ‖𝕢 h (s * z)‖ = Real.exp (-2 * π * (s.re * z.im + s.im * z.re) / h) := by
+  rw [norm_qParam, mul_im]
 
 /-- The `m`-th power of the local parameter at period `m * h` is the local parameter at
 period `h`. -/
