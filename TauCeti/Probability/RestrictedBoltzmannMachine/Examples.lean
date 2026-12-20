@@ -221,9 +221,9 @@ configuration. -/
 theorem visibleChain_standardExample_real_singleton (v v' : Unit → Bool) :
     (visibleChain standardExample v).real {v'} =
       if v () then (if v' () then 11 / 16 else 5 / 16) else (if v' () then 5 / 8 else 3 / 8) := by
-  rw [measureReal_def, visibleChain_singleton, ENNReal.toReal_sum fun _ _ ↦
-    ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _)]
-  simp only [ENNReal.toReal_mul, ← measureReal_def, Fintype.sum_fun_of_unique, Fintype.sum_bool,
+  rw [visibleChain_def, Kernel.comp_apply,
+    Measure.measureReal_comp_apply_eq_sum _ _ (measurableSet_singleton _)]
+  simp only [Fintype.sum_fun_of_unique, Fintype.sum_bool,
     hiddenKernel_standardExample_real_singleton, visibleKernel_standardExample_real_singleton]
   cases hv : v () <;> cases hv' : v' () <;> norm_num
 
@@ -247,11 +247,9 @@ private theorem measureReal_bind_visibleChain_standardExample (μ : Measure (Uni
     [IsProbabilityMeasure μ] :
     (μ.bind ⇑(visibleChain standardExample)).real {fun _ ↦ true} =
       2 / 3 + (μ.real {fun _ ↦ true} - 2 / 3) / 16 := by
-  rw [measureReal_def, Measure.bind_apply (measurableSet_singleton _) (Kernel.aemeasurable _),
-    lintegral_fintype, Fintype.sum_fun_of_unique, Fintype.sum_bool, ENNReal.toReal_add
-      (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))
-      (ENNReal.mul_ne_top (measure_ne_top _ _) (measure_ne_top _ _))]
-  simp only [ENNReal.toReal_mul, ← measureReal_def, visibleChain_standardExample_real_singleton,
+  rw [Measure.measureReal_comp_apply_eq_sum _ _ (measurableSet_singleton _),
+    Fintype.sum_fun_of_unique, Fintype.sum_bool]
+  simp only [visibleChain_standardExample_real_singleton,
     probReal_singleton_const_false_eq_one_sub (μ := μ)]
   simp only [Bool.false_eq_true, ↓reduceIte]
   ring
