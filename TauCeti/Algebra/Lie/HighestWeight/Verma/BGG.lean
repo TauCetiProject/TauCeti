@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.HomologicalComplex
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
-import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.DotOrbit
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
@@ -305,38 +304,31 @@ theorem IsDominantIntegral.exists_component_bggDifferential_lof_vermaGenerator_e
           c • ((toEnd K L _ f) ^ m) (vermaGenerator b _) := by
   classical
   -- `u → w` is a step of the Bruhat graph, so `αᵢ` is an inversion of `w⁻¹`.
-  have hpos : b.IsPos α :=
-    (mem_posRoots _ b α).mp (support_subset_posRoots (IsKilling.rootSystem H) b hα)
+  have hpos := b.isPos_of_mem_support hα
   have hu : (u : (IsKilling.rootSystem H).weylGroup) =
       RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) α * w := by
     rw [hw, ← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul]
-  have hlen : (weylCoxeterSystem (IsKilling.rootSystem H) b).length w =
-      (weylCoxeterSystem (IsKilling.rootSystem H) b).length u + 1 := by
-    rw [w.property, u.property]
-  have hle : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatLE u w :=
-    (RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one _ b hlen).mpr ⟨α, hpos, hw⟩
   have hstep : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatStep u w :=
-    (RootPairing.bruhatStep_iff_exists_isPos _ b).mpr ⟨α, hpos, hw, by omega⟩
+    (RootPairing.bruhatStep_iff_exists_isPos _ b).mpr
+      ⟨α, hpos, hw, by rw [u.property, w.property]; omega⟩
+  have hle := hstep.bruhatLE
   have hinv :
       α ∈ inversions (IsKilling.rootSystem H) b (w : (IsKilling.rootSystem H).weylGroup)⁻¹ :=
     (RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions _ b _ hpos).mp (hu ▸ hstep)
   -- So `⟨u·lam + ρ, αᵢ^∨⟩` is a natural number `m`, and `w·lam = u·lam - m αᵢ`.
   obtain ⟨m, hm⟩ := exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
     (isDominantIntegral_iff_forall_coroot'.mp hlam) hinv
-  rw [← hu, coroot'_add_weylVector _ b hα] at hm
+  rw [← hu] at hm
   have hwm : dotAction (IsKilling.rootSystem H) b w lam =
       dotAction (IsKilling.rootSystem H) b u lam - m • (IsKilling.rootSystem H).root α := by
-    rw [hw, dotAction_mul, dotAction_ofIdx _ b hα, hm, Nat.cast_smul_eq_nsmul]
-  -- `f^m · v_{u·lam}` is a highest weight vector of weight `w·lam`.
+    rw [hw, dotAction_mul, dotAction_ofIdx _ b hα, ← coroot'_add_weylVector _ b hα, hm,
+      Nat.cast_smul_eq_nsmul]
+  -- `f^m · v_{u·lam}` is a highest weight vector of weight `w·lam = sᵢ·(u·lam)`.
   have hv : IsHighestWeightVector b (dotAction (IsKilling.rootSystem H) b w lam)
       (((toEnd K L (VermaModule b (dotAction (IsKilling.rootSystem H) b u lam)) f) ^ m)
         (vermaGenerator b _)) := by
-    rw [hwm]
-    rcases m with _ | m
-    · -- Then `w·lam = u·lam`, and the vector is the generator itself.
-      simpa using isHighestWeightVector_vermaGenerator b _
-    · rw [Nat.cast_add_one, add_left_inj, rootSystem_coroot'_apply] at hm
-      exact isHighestWeightVector_pow_toEnd_vermaGenerator hα hm hf hf0
+    rw [hw, dotAction_mul]
+    exact (isHighestWeightVector_vermaGenerator b _).pow_toEnd_dotAction_ofIdx hα hm hf hf0
   -- The injective transition map sends the generator of `M(w·lam)` to a highest weight vector of
   -- the same weight, hence to a nonzero multiple of `f^m · v_{u·lam}`.
   have himg := (isHighestWeightVector_vermaGenerator b _).map (VermaModule.dotTransition b lam u w)
