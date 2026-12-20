@@ -216,6 +216,81 @@ theorem memLp_norm_hermitianSum_toProd_symm {p : ENNReal} {s₁ : ∀ x, E₁ x}
 
 namespace LpSection
 
+/-! ### The forward and inverse maps -/
+
+variable (μ) in
+/-- The first component of an `L²` section of the sum: its transport along the projection onto
+`E₁`. -/
+private def toFst :
+    LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ →L[𝕜] LpSection 𝕜 V₁ E₁ 2 μ :=
+  compBundleMap 2 (.id μ) _ isContinuousBundleMap_fstL exists_ae_norm_fstL_le
+
+variable (μ) in
+/-- The second component of an `L²` section of the sum: its transport along the projection onto
+`E₂`. -/
+private def toSnd :
+    LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ →L[𝕜] LpSection 𝕜 V₂ E₂ 2 μ :=
+  compBundleMap 2 (.id μ) _ isContinuousBundleMap_sndL exists_ae_norm_sndL_le
+
+/-- The `L²` section of the sum formed by `g₁` and `g₂`: the sum of their transports along the
+isometric inclusions. -/
+private def pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
+    LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ :=
+  compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g₁ +
+    compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g₂
+
+private theorem coeFn_toFst (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
+    ∀ᵐ x ∂μ, toFst μ f x = (HermitianSum.toProd x (f x)).1 :=
+  coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f
+
+private theorem coeFn_toSnd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
+    ∀ᵐ x ∂μ, toSnd μ f x = (HermitianSum.toProd x (f x)).2 :=
+  coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f
+
+private theorem coeFn_pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
+    ∀ᵐ x ∂μ, pair g₁ g₂ x = (HermitianSum.toProd x).symm (g₁ x, g₂ x) := by
+  filter_upwards [coeFn_add (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g₁)
+      (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g₂),
+    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inl E₂ V₂) g₁,
+    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inr E₁ V₁) g₂] with x h h₁ h₂
+  dsimp only [id_eq] at h₁ h₂
+  exact h.trans (by rw [h₁, h₂, inl_add_inr])
+
+private theorem pair_toFst_toSnd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
+    pair (toFst μ f) (toSnd μ f) = f := by
+  refine ext _ _ ?_
+  filter_upwards [coeFn_pair (toFst μ f) (toSnd μ f), coeFn_toFst f, coeFn_toSnd f]
+    with x h h₁ h₂
+  simp [h, h₁, h₂]
+
+private theorem toFst_pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
+    toFst μ (pair g₁ g₂) = g₁ := by
+  refine ext _ _ ?_
+  filter_upwards [coeFn_toFst (pair g₁ g₂), coeFn_pair g₁ g₂] with x h₁ h
+  simp [h₁, h]
+
+private theorem toSnd_pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
+    toSnd μ (pair g₁ g₂) = g₂ := by
+  refine ext _ _ ?_
+  filter_upwards [coeFn_toSnd (pair g₁ g₂), coeFn_pair g₁ g₂] with x h₂ h
+  simp [h₂, h]
+
+/-- The pair of components of an `L²` section of the sum has the same norm as the section, by the
+orthogonality of the sum: both squared norms are `∫ ‖(f x).1‖² + ∫ ‖(f x).2‖²`. -/
+private theorem norm_toLp_toFst_toSnd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
+    ‖WithLp.toLp 2 (toFst μ f, toSnd μ f)‖ = ‖f‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  have h₁ := (memLp_norm (toFst μ f)).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
+  have h₂ := (memLp_norm (toSnd μ f)).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_norm] at h₁ h₂
+  rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd, norm_sq_eq_integral,
+    norm_sq_eq_integral, norm_sq_eq_integral, ← integral_add h₁ h₂]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_toFst f, coeFn_toSnd f] with x hx₁ hx₂
+  rw [hx₁, hx₂, HermitianSum.norm_sq_apply]
+
+/-! ### The unitary -/
+
 /-- **`L²` sections of an orthogonal direct sum.** The space of `L²` sections of
 `HermitianSum 𝕜 E₁ E₂`, the direct sum of `E₁` and `E₂` with the orthogonal sum of their metrics,
 is the orthogonal direct sum `WithLp 2 (L²(E₁, μ) × L²(E₂, μ))` of the spaces of `L²` sections of
@@ -223,87 +298,37 @@ is the orthogonal direct sum `WithLp 2 (L²(E₁, μ) × L²(E₂, μ))` of the 
 def hermitianSumEquiv :
     LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ ≃ₗᵢ[𝕜]
       WithLp 2 (LpSection 𝕜 V₁ E₁ 2 μ × LpSection 𝕜 V₂ E₂ 2 μ) where
-  -- The components are the transports along the projections, and the pair of `g₁`, `g₂` is the sum
-  -- of their transports along the isometric inclusions.
-  toFun f := WithLp.toLp 2
-    (compBundleMap 2 (.id μ) _ isContinuousBundleMap_fstL exists_ae_norm_fstL_le f,
-      compBundleMap 2 (.id μ) _ isContinuousBundleMap_sndL exists_ae_norm_sndL_le f)
-  invFun g := compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g.fst +
-    compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g.snd
+  toFun f := WithLp.toLp 2 (toFst μ f, toSnd μ f)
+  invFun g := pair g.fst g.snd
   map_add' f g := by
     rw [map_add, map_add, ← WithLp.toLp_add, Prod.mk_add_mk]
   map_smul' c f := by
     rw [map_smul, map_smul, RingHom.id_apply, ← WithLp.toLp_smul, Prod.smul_mk]
   left_inv f := by
-    refine ext _ _ ?_
-    filter_upwards [coeFn_add
-        (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) (_ : LpSection 𝕜 V₁ E₁ 2 μ))
-        (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) (_ : LpSection 𝕜 V₂ E₂ 2 μ)),
-      coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inl E₂ V₂) (_ : LpSection 𝕜 V₁ E₁ 2 μ),
-      coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inr E₁ V₁) (_ : LpSection 𝕜 V₂ E₂ 2 μ),
-      coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f,
-      coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f]
-      with x h h₁ h₂ h₃ h₄
-    dsimp only [id_eq] at h₁ h₂ h₃ h₄
-    rw [h, h₁, h₂, WithLp.toLp_fst, WithLp.toLp_snd, h₃, h₄, fstL_apply, sndL_apply,
-      inl_add_inr, Prod.mk.eta, LinearEquiv.symm_apply_apply]
+    simpa only [WithLp.toLp_fst, WithLp.toLp_snd] using pair_toFst_toSnd f
   right_inv g := by
-    refine (WithLp.ofLp_injective 2) (Prod.ext (ext _ _ ?_) (ext _ _ ?_)) <;>
-    filter_upwards [coeFn_add (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g.fst)
-        (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g.snd),
-      coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inl E₂ V₂) g.fst,
-      coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inr E₁ V₁) g.snd,
-      coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le
-        (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g.fst +
-          compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g.snd),
-      coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le
-        (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g.fst +
-          compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g.snd)]
-      with x h h₁ h₂ h₃ h₄ <;>
-    dsimp only [id_eq] at h₁ h₂ h₃ h₄
-    · rw [WithLp.ofLp_fst, h₃, h, h₁, h₂, fstL_apply, inl_add_inr, LinearEquiv.apply_symm_apply]
-    · rw [WithLp.ofLp_snd, h₄, h, h₁, h₂, sndL_apply, inl_add_inr, LinearEquiv.apply_symm_apply]
-  norm_map' f := by
-    -- Both squared norms are `∫ ‖(f x).1‖² + ∫ ‖(f x).2‖²`, by the orthogonality of the sum.
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    have h₁ := (memLp_norm (compBundleMap 2 (.id μ) _ isContinuousBundleMap_fstL
-      exists_ae_norm_fstL_le f)).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
-    have h₂ := (memLp_norm (compBundleMap 2 (.id μ) _ isContinuousBundleMap_sndL
-      exists_ae_norm_sndL_le f)).integrable_norm_rpow two_ne_zero ENNReal.ofNat_ne_top
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, norm_norm] at h₁ h₂
-    rw [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, WithLp.prod_norm_sq_eq_of_L2,
-      WithLp.toLp_fst, WithLp.toLp_snd, norm_sq_eq_integral, norm_sq_eq_integral,
-      norm_sq_eq_integral, ← integral_add h₁ h₂]
-    refine integral_congr_ae ?_
-    filter_upwards [coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f,
-      coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f]
-      with x hx₁ hx₂
-    dsimp only [id_eq] at hx₁ hx₂
-    rw [hx₁, hx₂, fstL_apply, sndL_apply, HermitianSum.norm_sq_apply]
+    refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
+      simp only [WithLp.ofLp_fst, WithLp.ofLp_snd, toFst_pair, toSnd_pair]
+  norm_map' := norm_toLp_toFst_toSnd
 
 /-- The first component of the image under `TauCeti.LpSection.hermitianSumEquiv` of an `L²`
 section of the sum is its first component, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_fst (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
     ∀ᵐ x ∂μ, (hermitianSumEquiv f).fst x = (HermitianSum.toProd x (f x)).1 :=
-  coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f
+  coeFn_toFst f
 
 /-- The second component of the image under `TauCeti.LpSection.hermitianSumEquiv` of an `L²`
 section of the sum is its second component, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_snd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
     ∀ᵐ x ∂μ, (hermitianSumEquiv f).snd x = (HermitianSum.toProd x (f x)).2 :=
-  coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f
+  coeFn_toSnd f
 
 /-- The inverse of `TauCeti.LpSection.hermitianSumEquiv` sends a pair of `L²` sections to the
 section of the sum they form, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_symm
     (g : WithLp 2 (LpSection 𝕜 V₁ E₁ 2 μ × LpSection 𝕜 V₂ E₂ 2 μ)) :
-    ∀ᵐ x ∂μ, hermitianSumEquiv.symm g x = (HermitianSum.toProd x).symm (g.fst x, g.snd x) := by
-  filter_upwards [coeFn_add (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inl E₂ V₂) g.fst)
-      (compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g.snd),
-    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inl E₂ V₂) g.fst,
-    coeFn_compBundleMapₗᵢ (.id μ) (isContinuousBundleMap_inr E₁ V₁) g.snd] with x h h₁ h₂
-  dsimp only [id_eq] at h₁ h₂
-  exact h.trans (by rw [h₁, h₂, inl_add_inr])
+    ∀ᵐ x ∂μ, hermitianSumEquiv.symm g x = (HermitianSum.toProd x).symm (g.fst x, g.snd x) :=
+  coeFn_pair g.fst g.snd
 
 /-- The inverse of `TauCeti.LpSection.hermitianSumEquiv` sends a pair of classes of sections of
 `E₁` and `E₂` to the class of the section of the sum they form. -/
