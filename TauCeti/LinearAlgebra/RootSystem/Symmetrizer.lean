@@ -105,9 +105,10 @@ theorem IsSymmetrizer.exists_linearMap [Finite ι] {K : Type*} [Field K] [CharZe
       ψ (Q.root k) = (d k : K) • Q.coroot k →
       ψ (Q.root (Q.reflectionPerm k j)) = (d (Q.reflectionPerm k j) : K) •
         Q.coroot (Q.reflectionPerm k j) := fun j k hj hk ↦ by
-    rw [root_reflectionPerm, reflection_apply_root, map_sub, map_smul, hj, hk,
-      coroot_reflectionPerm, coreflection_apply_coroot, hd.apply_reflectionPerm, smul_sub,
-      smul_smul, smul_smul, hsymm]
+    rw [root_reflectionPerm, reflection_apply_root, coroot_reflectionPerm,
+      coreflection_apply_coroot, hd.apply_reflectionPerm, map_sub, map_smul, hj, hk]
+    -- the `αₖ^∨` coefficients agree by the symmetrizer identity
+    linear_combination (norm := module) -(hsymm j k) • Q.coroot k
   have hsimple : ∀ j ∈ b.support, ψ (Q.root j) = (d j : K) • Q.coroot j := fun j hj ↦ by
     have h := LinearMap.congr_fun hψ (B ⟨j, hj⟩)
     rwa [LinearMap.comp_apply, Submodule.subtype_apply, Module.Basis.constr_basis,
