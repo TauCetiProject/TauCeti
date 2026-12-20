@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Derivations as a Lie subalgebra of linear endomorphisms
@@ -23,6 +24,8 @@ derivations and powers in the associative algebra `Module.End R A`.
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.subRelative`: the difference of two compatible lifts of the same base
+  derivation, viewed as a relative `R`-derivation of `S`.
 -/
 
 public section
@@ -64,5 +67,29 @@ theorem lie_smul_smul (D : Derivation R A A) (a b : A) :
   ext c
   simp only [commutator_apply, smul_apply, smul_eq_mul, leibniz]
   ring
+
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- The difference of two compatible lifts of the same base derivation is a relative
+`R`-derivation of `S`. -/
+def Compatible.subRelative (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) :
+    Derivation R S S :=
+  (P.val.1 - Q.val.1).ofMapAlgebraMap (R := R) fun r ↦ by
+    simp only [_root_.sub_apply]
+    have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+    have hQ : Q.val.1 (algebraMap R S r) = algebraMap R S (Q.val.2 r) := Compatible.apply Q r
+    rw [hP, hQ, h, sub_self]
+
+/-- Evaluation of `Compatible.subRelative` on `s : S` is `P.val.1 s - Q.val.1 s`. -/
+@[simp]
+theorem Compatible.subRelative_apply (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2)
+    (s : S) :
+    Compatible.subRelative P Q h s = P.val.1 s - Q.val.1 s := by
+  simp [subRelative]
+
+end Compatible
 
 end Derivation

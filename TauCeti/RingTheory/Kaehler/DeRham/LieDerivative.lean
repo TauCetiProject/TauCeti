@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import TauCeti.Algebra.Lie.Derivation.Basic
-public import TauCeti.RingTheory.Derivation.Basic
+public import TauCeti.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
@@ -45,8 +45,6 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 
 * `Derivation.deRhamLieDeriv`: Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` along a `k`-derivation
   `δ : Derivation k S S` satisfying `∀ r : R, D R S (δ (algebraMap R S r)) = 0`.
-* `Derivation.Compatible.subRelative`: the difference of two compatible lifts of the same base
-  derivation, viewed as a relative `R`-derivation of `S`.
 
 ## Main results
 
@@ -76,10 +74,16 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
 * `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
   `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
-* `Derivation.deRhamLieDeriv_sub_eq_extDeriv_contractLeft_add`: change-of-lift Cartan homotopy
-  `L_P - L_Q = d ∘ ι_{P - Q} + ι_{P - Q} ∘ d` for two compatible lifts of the same base derivation.
-* `Derivation.deRhamLieDeriv_sub_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`: on a closed
-  relative form, changing the lift changes the Lie derivative by an exact form.
+* `Derivation.deRhamLieDeriv_eq_of_apply_eq`: a `k`-derivation and an `R`-derivation with the same
+  underlying function induce the same de Rham Lie derivative.
+* `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add`: change-of-lift
+  Cartan homotopy `L_{δ₁} - L_{δ₂} = d ∘ ι_{δ₁ - δ₂} + ι_{δ₁ - δ₂} ∘ d` for two Kähler-lift
+  derivations agreeing on `algebraMap R S` (and the `Derivation.couple` specialization
+  `Derivation.Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add`).
+* `Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`: on
+  a closed relative form, changing the lift changes the Lie derivative by an exact form (and the
+  `Derivation.couple` specialization
+  `Derivation.Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero`).
 
 * `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
   `R`-derivations `δ` and `ε`.
@@ -502,60 +506,103 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
     rw [← ihx, ← ihy]
     abel
 
+/-- Two derivations of `S` over different base rings `k` and `R` that agree as functions `S → S`
+and satisfy the Kähler lift condition induce the same de Rham Lie derivative on
+`ExteriorAlgebra S Ω[S⁄R]`. -/
+theorem deRhamLieDeriv_eq_of_apply_eq {δ : Derivation k S S} {ε : Derivation R S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (hε : ∀ r : R, KaehlerDifferential.D R S (ε (algebraMap R S r)) = 0)
+    (h : ∀ s : S, δ s = ε s) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ.deRhamLieDeriv hδ x = ε.deRhamLieDeriv hε x := by
+  -- `map_deRhamLieDeriv` along `AlgHom.id R S` compares `δ` (over `k`) with `ε` (over `R`),
+  -- and `map_id` erases the identity map.
+  have hmap := map_deRhamLieDeriv (AlgHom.id R S) hδ hε (fun s ↦ by simpa using h s) x
+  simpa only [TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply] using hmap
+
+/-- **Change of lift on relative de Rham forms**: if two Kähler-lift derivations
+`δ₁, δ₂ : Derivation k S S` agree on `algebraMap R S`, then
+`L_{δ₁} - L_{δ₂} = d ∘ ι_V + ι_V ∘ d` on `ExteriorAlgebra S Ω[S⁄R]`, where `V` is the relative
+`R`-derivation `(δ₁ - δ₂).ofMapAlgebraMap _`. -/
+theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add
+    {δ₁ δ₂ : Derivation k S S}
+    (hδ₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
+    (hδ₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r))
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ₁.deRhamLieDeriv hδ₁ x - δ₂.deRhamLieDeriv hδ₂ x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        ((δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by
+          simp [h r]).liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+          ((δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by
+            simp [h r]).liftKaehlerDifferential (extDeriv R S x) := by
+  let V : Derivation R S S := (δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by simp [h r]
+  calc δ₁.deRhamLieDeriv hδ₁ x - δ₂.deRhamLieDeriv hδ₂ x
+      = (δ₁ - δ₂).deRhamLieDeriv (D_sub_algebraMap_eq_zero hδ₁ hδ₂) x := by
+          rw [deRhamLieDeriv_sub hδ₁ hδ₂, LinearMap.sub_apply]
+    _ = V.deRhamLieDeriv V.D_apply_algebraMap_eq_zero x :=
+          deRhamLieDeriv_eq_of_apply_eq _ _ (fun s ↦ by simp [V]) x
+    _ = extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+          V.liftKaehlerDifferential x) +
+          contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+            V.liftKaehlerDifferential (extDeriv R S x) :=
+          V.deRhamLieDeriv_eq_extDeriv_contractLeft_add V.D_apply_algebraMap_eq_zero x
+
+/-- On a closed relative form (`extDeriv R S x = 0`), two Kähler-lift derivations agreeing on
+`algebraMap R S` have Lie derivatives differing by an exact form:
+`L_{δ₁} x - L_{δ₂} x = d(ι_V x)`. -/
+theorem deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero
+    {δ₁ δ₂ : Derivation k S S}
+    (hδ₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
+    (hδ₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0)
+    (h : ∀ r : R, δ₁ (algebraMap R S r) = δ₂ (algebraMap R S r))
+    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : extDeriv R S x = 0) :
+    δ₁.deRhamLieDeriv hδ₁ x - δ₂.deRhamLieDeriv hδ₂ x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+        ((δ₁ - δ₂).ofMapAlgebraMap (R := R) fun r ↦ by
+          simp [h r]).liftKaehlerDifferential x) := by
+  rw [deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add hδ₁ hδ₂ h x, hx, map_zero,
+    add_zero]
+
 section Compatible
 
 variable [Algebra k R] [IsScalarTower k R S]
 
-/-- The difference of two compatible lifts of the same base derivation is a relative
-`R`-derivation of `S`. -/
-def Compatible.subRelative (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) :
-    Derivation R S S :=
-  (P.val.1 - Q.val.1).ofMapAlgebraMap (R := R) fun r ↦ by
-    simp only [_root_.sub_apply]
-    have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
-    have hQ : Q.val.1 (algebraMap R S r) = algebraMap R S (Q.val.2 r) := Compatible.apply Q r
-    rw [hP, hQ, h, sub_self]
-
-/-- Evaluation of `Compatible.subRelative` on `s : S` is `P.val.1 s - Q.val.1 s`. -/
-@[simp]
-theorem Compatible.subRelative_apply (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2)
-    (s : S) :
-    Compatible.subRelative P Q h s = P.val.1 s - Q.val.1 s := by
-  simp [subRelative]
-
-/-- **Change of lift on relative de Rham forms**: for a ring tower `k → R → S`, if
-`P, Q : Derivation.couple k R S` lift the same base derivation on `R`, then
+/-- **Change of lift on relative de Rham forms for compatible pairs**: for a ring tower
+`k → R → S`, if `P, Q : Derivation.couple k R S` lift the same base derivation on `R`, then
 `L_P - L_Q = d ∘ ι_{P - Q} + ι_{P - Q} ∘ d` on `ExteriorAlgebra S Ω[S⁄R]`, where `ι_{P - Q}` is
 contraction with the relative derivation `Compatible.subRelative P Q h`. -/
-theorem deRhamLieDeriv_sub_eq_extDeriv_contractLeft_add (P Q : Derivation.couple k R S)
-    (h : P.val.2 = Q.val.2) (x : ExteriorAlgebra S Ω[S⁄R]) :
+theorem Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add
+    (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) (x : ExteriorAlgebra S Ω[S⁄R]) :
     P.val.1.deRhamLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x -
       Q.val.1.deRhamLieDeriv (Compatible.D_apply_algebraMap_eq_zero Q) x =
     extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
         (Compatible.subRelative P Q h).liftKaehlerDifferential x) +
       contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
         (Compatible.subRelative P Q h).liftKaehlerDifferential (extDeriv R S x) := by
-  let V := Compatible.subRelative P Q h
-  have hmap := map_deRhamLieDeriv (AlgHom.id R S)
-    (δA := P.val.1 - Q.val.1) (δB := V)
-    (D_sub_algebraMap_eq_zero (Compatible.D_apply_algebraMap_eq_zero P)
-      (Compatible.D_apply_algebraMap_eq_zero Q))
-    V.D_apply_algebraMap_eq_zero (fun s ↦ by simp [V]) x
-  rw [deRhamLieDeriv_sub (Compatible.D_apply_algebraMap_eq_zero P)
-      (Compatible.D_apply_algebraMap_eq_zero Q),
-    TauCeti.KaehlerDeRham.map_id, V.deRhamLieDeriv_eq_extDeriv_contractLeft_add] at hmap
-  simpa only [TauCeti.DGAlgHom.id_apply, LinearMap.sub_apply] using hmap
+  have hag : ∀ r : R, P.val.1 (algebraMap R S r) = Q.val.1 (algebraMap R S r) := fun r ↦ by
+    have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+    have hQ : Q.val.1 (algebraMap R S r) = algebraMap R S (Q.val.2 r) := Compatible.apply Q r
+    rw [hP, hQ, h]
+  have hV : Compatible.subRelative P Q h =
+      (P.val.1 - Q.val.1).ofMapAlgebraMap (R := R) fun r ↦ by simp [hag r] := by
+    ext s
+    simp
+  rw [hV]
+  exact Derivation.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add
+    (Compatible.D_apply_algebraMap_eq_zero P) (Compatible.D_apply_algebraMap_eq_zero Q) hag x
 
 /-- On a closed relative form (`extDeriv R S x = 0`), changing the lift of a base derivation
 changes the Lie derivative by an exact form: `L_P x - L_Q x = d(ι_{P - Q} x)`. -/
-theorem deRhamLieDeriv_sub_eq_extDeriv_contractLeft_of_extDeriv_eq_zero
+theorem Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_of_extDeriv_eq_zero
     (P Q : Derivation.couple k R S) (h : P.val.2 = Q.val.2) {x : ExteriorAlgebra S Ω[S⁄R]}
     (hx : extDeriv R S x = 0) :
     P.val.1.deRhamLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x -
       Q.val.1.deRhamLieDeriv (Compatible.D_apply_algebraMap_eq_zero Q) x =
     extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
         (Compatible.subRelative P Q h).liftKaehlerDifferential x) := by
-  rw [deRhamLieDeriv_sub_eq_extDeriv_contractLeft_add P Q h x, hx, map_zero, add_zero]
+  rw [Compatible.deRhamLieDeriv_sub_deRhamLieDeriv_eq_extDeriv_contractLeft_add P Q h x, hx,
+    map_zero, add_zero]
 
 end Compatible
 
