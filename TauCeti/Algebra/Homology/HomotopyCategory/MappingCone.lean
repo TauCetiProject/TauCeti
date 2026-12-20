@@ -113,6 +113,11 @@ does for a single additive functor.
   cochain mapping cone map agree.
 * `NatTrans.mappingConeFunctorMapTriangleIso`: the image of a mapping cone triangle by the mapping
   cone functor of a natural transformation of additive functors.
+
+The lemmas `CochainComplex.mappingCone.mapArrowHom_eq_map` and
+`CochainComplex.mappingCone.mapHomologicalComplexIso_hom_map` are adapted from
+[HodgeConjecture's mapping-cone naturality file](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Algebra/Homology/DerivedCategory/MappingConeMapNaturality.lean).
+
 -/
 
 public section
@@ -726,7 +731,6 @@ noncomputable def mappingConeFunctor : D ⥤ CochainComplex C ℤ where
 
 /-- Taking the mapping cone of a natural transformation commutes with applying an
 additive functor termwise to the complexes. -/
-@[expose, simps! hom_app inv_app]
 noncomputable def mappingConeFunctorCompMapHomologicalComplexIso
     {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
     (H : C ⥤ E) [H.Additive] :
@@ -735,6 +739,28 @@ noncomputable def mappingConeFunctorCompMapHomologicalComplexIso
   NatIso.ofComponents (fun X ↦ mapHomologicalComplexIso (τ.app X) H)
     (fun f ↦ mapHomologicalComplexIso_hom_map (τ.app _) (τ.app _) (F.map f) (G.map f)
       (τ.naturality f).symm)
+
+
+/-- The comparison for a natural transformation is the canonical mapping cone comparison
+at each object. -/
+@[simp]
+lemma mappingConeFunctorCompMapHomologicalComplexIso_hom_app
+    {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
+    (H : C ⥤ E) [H.Additive] (X : D) :
+    (τ.mappingConeFunctorCompMapHomologicalComplexIso H).hom.app X =
+      (mapHomologicalComplexIso (τ.app X) H).hom := by
+  rw [mappingConeFunctorCompMapHomologicalComplexIso]
+  rfl
+
+/-- The inverse comparison at an object is the inverse canonical mapping cone comparison. -/
+@[simp]
+lemma mappingConeFunctorCompMapHomologicalComplexIso_inv_app
+    {E : Type*} [Category* E] [Preadditive E] [HasBinaryBiproducts E]
+    (H : C ⥤ E) [H.Additive] (X : D) :
+    (τ.mappingConeFunctorCompMapHomologicalComplexIso H).inv.app X =
+      (mapHomologicalComplexIso (τ.app X) H).inv := by
+  rw [mappingConeFunctorCompMapHomologicalComplexIso]
+  rfl
 
 variable [HasShift D ℤ] [F.CommShift ℤ] [G.CommShift ℤ] [NatTrans.CommShift τ ℤ]
 
