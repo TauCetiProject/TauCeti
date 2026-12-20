@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
 public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.Cofree
 import Mathlib.Algebra.Group.Ext
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Injective
 /-!
 # Hochschild acyclicity of cofree and injective comodules
 
@@ -57,5 +58,37 @@ theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H
   have h : 𝟙 (F.obj X) = 0 := by
     rw [← F.map_id, ← hsplit, F.map_comp, h₀.eq_of_tgt (F.map η) 0, zero_comp]
   exact (IsZero.iff_id_eq_zero _).2 h
+
+end TauCeti.Comodule.Cohomology
+
+namespace TauCeti.Comodule.Cohomology
+
+universe y
+open scoped TensorProduct
+
+variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
+
+private theorem isZero_cohomology_succ_retract_cofree
+    (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
+    (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
+    IsZero (cohomology R H X (n + 1)) := by
+  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
+  have hz : IsZero (F.obj (ComoduleCat.cofree R H N)) := isZero_cohomology_succ_cofree R H N n
+  have he : 𝟙 (F.obj X) = 0 := by
+    rw [← F.map_id, ← r.retract, F.map_comp, hz.eq_of_tgt (F.map r.i) 0, zero_comp]
+  exact (IsZero.iff_id_eq_zero _).mpr he
+
+/-- Let `(g ⊗ f) ∘ Δ : C → W ⊗ D` be bijective. An injective `C`-comodule has no Hochschild
+cohomology over `D` in positive degree. Thus the invariants of `D` can be derived with injective
+resolutions over `C`. -/
+theorem isZero_cohomology_succ_corestrict_of_bijective {k : Type u} [CommRing k] {C : Type v}
+    [AddCommGroup C] [Module k C] [Coalgebra k C] {D : Type w} [Semiring D] [Bialgebra k D]
+    {W : Type v} [AddCommGroup W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
+    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
+    (V : ComoduleCat.{u, v, max v w y} k C) [Injective V] (n : ℕ) :
+    IsZero (cohomology.{u, w, max v w y} k D ((ComoduleCat.corestrict f).obj V) (n + 1)) := by
+  exact isZero_cohomology_succ_retract_cofree.{u, w, max v y} k D
+    ((ComoduleCat.corestrict f).obj V) (V ⊗[k] W)
+    (ComoduleCat.corestrictRetractCofree.{u, v, w, y} h V) n
 
 end TauCeti.Comodule.Cohomology

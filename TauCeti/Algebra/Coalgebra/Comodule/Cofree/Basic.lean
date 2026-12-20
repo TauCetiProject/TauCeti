@@ -520,3 +520,61 @@ end ComoduleCat
 end TauCeti
 
 end
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+namespace TauCeti
+attribute [local instance] Comodule.cofree
+namespace Comodule
+
+variable {R C D W : Type*} [CommSemiring R]
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable [AddCommMonoid W] [Module R W]
+variable (V : Type*) [AddCommMonoid V] [Module R V]
+variable (f : C →ₗc[R] D) (g : C →ₗ[R] W)
+
+/-- For a morphism of coalgebras `f : C → D` and a linear map `g : C → W`, the morphism of
+`D`-comodules `V ⊗ C → (V ⊗ W) ⊗ D`, `v ⊗ c ↦ ∑ (v ⊗ g c₁) ⊗ f c₂`, from the restriction of the
+cofree `C`-comodule on `V` to the cofree `D`-comodule on `V ⊗ W`. -/
+noncomputable def corestrictCofreeHom :
+    letI := Corestrict (M := V ⊗[R] C) f
+    Hom R D (V ⊗[R] C) ((V ⊗[R] W) ⊗[R] D) :=
+  letI := Corestrict (M := V ⊗[R] C) f
+  Hom.cofreeLift (C := D) (g.lTensor V)
+
+/-- The comparison is the cofree lift of `g ⊗ id` on the coefficient module. -/
+theorem corestrictCofreeHom_def :
+    letI := Corestrict (M := V ⊗[R] C) f
+    corestrictCofreeHom V f g = Hom.cofreeLift (C := D) (g.lTensor V) := (rfl)
+
+/-- The map `corestrictCofreeHom` is `id ⊗ ((g ⊗ f) ∘ Δ)`, up to associativity. -/
+@[simp]
+theorem corestrictCofreeHom_apply (t : V ⊗[R] C) :
+    corestrictCofreeHom V f g t = (TensorProduct.assoc R V W D).symm
+      ((TensorProduct.map g (f : C →ₗ[R] D) ∘ₗ Coalgebra.comul).lTensor V t) := by
+  let _ := Corestrict (M := V ⊗[R] C) f
+  rw [corestrictCofreeHom_def, Hom.cofreeLift_apply, corestrict_coact_apply,
+    LinearMap.rTensor_map, LinearMap.comp_id, cofree_coact, LinearMap.comp_apply,
+    LinearMap.lTensor_comp_apply]
+  simpa only [LinearMap.lTensor_def, LinearEquiv.coe_toLinearMap,
+    CoalgHom.toLinearMap_eq_ofClass] using
+    (TensorProduct.map_map_assoc_symm (LinearMap.id : V →ₗ[R] V)
+      g (f : C →ₗ[R] D) (LinearMap.lTensor V Coalgebra.comul t))
+
+/-- If `(g ⊗ f) ∘ Δ : C → W ⊗ D` is bijective, then the restriction to `D` of a cofree
+`C`-comodule is cofree. -/
+theorem corestrictCofreeHom_bijective
+    (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[R] D) ∘ₗ Coalgebra.comul)) :
+    Function.Bijective (corestrictCofreeHom V f g) := by
+  have e : ⇑(corestrictCofreeHom V f g) =
+      ((LinearEquiv.ofBijective _ h).lTensor V ≪≫ₗ (TensorProduct.assoc R V W D).symm) :=
+    funext fun t ↦ corestrictCofreeHom_apply V f g t
+  rw [e]
+  exact LinearEquiv.bijective _
+
+end Comodule
+
+end TauCeti

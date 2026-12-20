@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Product
 
+public import TauCeti.Algebra.HopfAlgebra.Antipode
 /-!
 # An extension of affine groups with a regular section is a product of schemes
 
@@ -286,3 +287,44 @@ theorem pointsMulEquiv_toConv_comp_sectionProductAlgEquiv_symm {A : Type w} [Com
 end IsShortExact
 
 end TauCeti.CommHopfAlgCat
+
+open CategoryTheory
+open scoped TensorProduct
+namespace TauCeti
+namespace CommHopfAlgCat.IsShortExact
+
+variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- For a short exact sequence `1 → N → G → Q → 1` of affine groups with a regular section `s` of
+`G → Q`, the morphism `Q × N → G`, `(q, n) ↦ s(q)⁻¹ n`, is an isomorphism: its coordinate map is
+bijective. -/
+theorem bijective_map_comp_antipode_comul (h : IsShortExact p i) (s : G →ₐ[R] Q)
+    (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
+    Function.Bijective
+      (TensorProduct.map (s.toLinearMap ∘ₗ HopfAlgebra.antipode R)
+        (i.hom.toCoalgHom : G →ₗ[R] N) ∘ₗ Coalgebra.comul) := by
+  let e : G ≃ₗ[R] Q ⊗[R] N :=
+    (HopfAlgebra.antipodeAlgEquiv (R := R) (A := G)).toLinearEquiv ≪≫ₗ
+      (h.sectionProductAlgEquiv s hs).toLinearEquiv ≪≫ₗ
+      TensorProduct.comm R N Q ≪≫ₗ
+      (HopfAlgebra.antipodeAlgEquiv (R := R) (A := N)).toLinearEquiv.lTensor Q
+  convert e.bijective using 1
+  funext x
+  simp only [e, LinearEquiv.trans_apply, AlgEquiv.coe_toLinearEquiv,
+    HopfAlgebra.antipodeAlgEquiv_apply]
+  rw [h.sectionProductAlgEquiv_apply, sectionProductAlgHom_def, AlgHom.comp_apply,
+    Bialgebra.comulAlgHom_apply, HopfAlgebra.antipode_comul_antidistrib_apply,
+    LinearMap.comp_apply]
+  induction Coalgebra.comul (R := R) x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a b =>
+    have hb : HopfAlgebra.antipode R (i.hom (HopfAlgebra.antipode R b)) = i.hom b := by
+      rw [← BialgHomClass.map_antipode, HopfAlgebra.antipode_antipode]
+    simp only [TensorProduct.comm_tmul, TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
+      LinearEquiv.lTensor_tmul, AlgEquiv.coe_toLinearEquiv, HopfAlgebra.antipodeAlgEquiv_apply]
+    exact congrArg (s (HopfAlgebra.antipode R a) ⊗ₜ[R] ·) hb.symm
+
+
+end CommHopfAlgCat.IsShortExact
+
+end TauCeti
