@@ -89,14 +89,9 @@ theorem _root_.Matrix.intCast_mulVec_coordinateLatticeBasis_eq_sum {m n : Type*}
       ∑ r, M r s • ((coordinateLatticeBasis m r : coordinateLattice m) : m → ℚ) := by
   classical
   rw [coe_coordinateLatticeBasis, Pi.basisFun_apply, Matrix.mulVec_single_one]
-  ext a
-  simp only [Matrix.col_apply, Finset.sum_apply, Pi.smul_apply, coe_coordinateLatticeBasis,
-    Pi.basisFun_apply, Pi.single_apply, Matrix.map_apply, Int.coe_castRingHom]
-  rw [Finset.sum_eq_single a]
-  · simp
-  · intro b _ hba
-    simp [Ne.symm hba]
-  · simp
+  simpa only [coe_coordinateLatticeBasis, Pi.basisFun_repr, Matrix.col_apply, Matrix.map_apply,
+    Int.coe_castRingHom, Int.cast_smul_eq_zsmul] using
+    ((Pi.basisFun ℚ m).sum_repr ((M.map (Int.castRingHom ℚ)).col s)).symm
 
 /-- An endomorphism represented by an integral matrix has that matrix as its coordinate-lattice
 basis expansion. -/
