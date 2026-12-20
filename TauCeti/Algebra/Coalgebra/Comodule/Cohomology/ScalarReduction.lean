@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
+import TauCeti.Algebra.Homology.ModuleCat.ShortExact
 
 /-!
 # Reduction modulo a scalar in Hochschild cohomology of comodules
@@ -90,15 +91,11 @@ modulo `r` lifts to a class of `M` if and only if `r` is injective on the next c
 theorem cohomologyFunctor_map_surjective_iff_smul_injective {n : ℕ} :
     Function.Surjective ((cohomologyFunctor R H n).map g).hom ↔
       Function.Injective fun c : cohomology R H M (n + 1) ↦ r • c := by
-  have hlift (z : cohomology R H N n) :
-      (δ hX n (n + 1) rfl).hom z = 0 ↔ ∃ b, ((cohomologyFunctor R H n).map g).hom b = z :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-      (mapShortComplex₃_exact hX rfl) z
-  refine .trans ?_ (injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom _ r)).symm
-  refine ⟨fun h c hc ↦ ?_, fun h z ↦
-    (hlift z).1 (h _ ((smul_eq_zero_iff_mem_range_δ hX hf _).2 ⟨z, rfl⟩))⟩
-  obtain ⟨z, rfl⟩ := (smul_eq_zero_iff_mem_range_δ hX hf c).1 hc
-  exact (hlift z).2 (h z)
+  have h (c : cohomology R H M (n + 1)) : ((cohomologyFunctor R H (n + 1)).map f).hom c = r • c :=
+    cohomologyFunctor_map_hom_apply_of_smul hf (n + 1) c
+  rw [← funext h]
+  have hS := map_cochainComplexFunctor_shortExact hX
+  exact (hS.homologyMap_f_injective_iff_homologyMap_g_surjective (i := n) (j := n + 1) rfl).symm
 
 /-- If the `n`-th cohomology of the reduction of `M` modulo `r` is zero, then `r` is injective on
 the next cohomology of `M`. -/
@@ -113,16 +110,10 @@ theorem smul_injective_cohomology_succ {n : ℕ} (h : IsZero (cohomology R H N n
 theorem smul_surjective_iff_cohomologyFunctor_map_eq_zero {n : ℕ} :
     (Function.Surjective fun c : cohomology R H M n ↦ r • c) ↔
       (cohomologyFunctor R H n).map g = 0 := by
-  have hlift (c : cohomology R H M n) :
-      ((cohomologyFunctor R H n).map g).hom c = 0 ↔
-        ∃ b, ((cohomologyFunctor R H n).map f).hom b = c :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-      (mapShortComplex₂_exact hX n) c
-  refine ⟨fun h ↦ ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_), fun h c ↦ ?_⟩
-  · obtain ⟨b, hb⟩ := h c
-    exact (hlift c).2 ⟨b, (cohomologyFunctor_map_hom_apply_of_smul hf n b).trans hb⟩
-  · obtain ⟨b, hb⟩ := (hlift c).1 (by rw [h]; exact LinearMap.zero_apply c)
-    exact ⟨b, (cohomologyFunctor_map_hom_apply_of_smul hf n b).symm.trans hb⟩
+  have h (c : cohomology R H M n) : ((cohomologyFunctor R H n).map f).hom c = r • c :=
+    cohomologyFunctor_map_hom_apply_of_smul hf n c
+  rw [← funext h]
+  exact (ModuleCat.epi_iff_surjective _).symm.trans (mapShortComplex₂_exact hX n).epi_f_iff
 
 /-- If the `n`-th cohomology of the reduction of `M` modulo `r` is zero, then `r` is surjective on
 the `n`-th cohomology of `M`. -/
