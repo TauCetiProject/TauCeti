@@ -42,16 +42,6 @@ namespace TauCeti
 
 variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
 
-/-- If `v` satisfies the tame relation and `F * x * F⁻¹ = q • x`, where the nilpotent element `x`
-commutes with `v`, then `v * exp x` satisfies the tame relation. -/
-theorem _root_.Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
-    (hx : IsNilpotent x)
-    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
-    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
-    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
-  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
-  exact _root_.conj_mul.symm
-
 /-- **Weil–Deligne data of the tame group.** Pairs `(u, F)` of units with the tame relation
 `F * u * F⁻¹ = u ^ q` and `u` quasi-unipotent correspond to triples `(u₀, F, N)`: a pair with the
 tame relation such that `u₀` has finite order, and a nilpotent element `N` that commutes with `u₀`

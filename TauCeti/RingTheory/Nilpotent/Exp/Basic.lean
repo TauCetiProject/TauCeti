@@ -64,6 +64,9 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `Commute.nilpotentExp_right`: commutation is preserved by taking the finite exponential on the
   right.
 
+* `Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow`: conjugation acts by a power on a product
+  of a unit and a commuting exponential under the corresponding hypotheses on the factors.
+
 ## References
 
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §26.
@@ -462,5 +465,15 @@ variable {A : Type*} [Ring A] [Module ℚ A]
 theorem commute_nilpotentExpUnit {u : Aˣ} {x : A} (hx : IsNilpotent x) (h : Commute (u : A) x) :
     Commute u (nilpotentExpUnit hx) :=
   Commute.units_of_val (by simpa only [coe_nilpotentExpUnit] using h.nilpotentExp_right)
+
+/-- If conjugation raises `v` to its `q`-th power and scales a commuting nilpotent `x` by
+`q`, then it raises `v * exp x` to its `q`-th power as well. -/
+theorem _root_.Units.conj_mul_nilpotentExpUnit_of_conj_eq_pow {v F : Aˣ} {x : A}
+    (hx : IsNilpotent x)
+    (hc : Commute (v : A) x) {q : ℕ} (h : F * v * F⁻¹ = v ^ q)
+    (hF : F * x * (F⁻¹ : Aˣ) = q • x) :
+    F * (v * nilpotentExpUnit hx) * F⁻¹ = (v * nilpotentExpUnit hx) ^ q := by
+  rw [(commute_nilpotentExpUnit hx hc).mul_pow, ← F.conj_nilpotentExpUnit_eq_pow hx hF, ← h]
+  exact _root_.conj_mul.symm
 
 end TauCeti
