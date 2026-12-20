@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Étale coordinates on smooth morphisms
@@ -120,27 +121,15 @@ theorem SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval {R : Type u
     ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (j : Spec (CommRingCat.of A) ⟶ Y)
       (_ : IsOpenImmersion j) (x : Fin d → A), y ∈ j.opensRange ∧
         j ≫ f = Spec.algebraMap R A ∧ (MvPolynomial.aeval (R := R) x).toRingHom.Etale := by
-  -- Affine opens `y ∈ V` and `U ⊆ Spec R` with `Γ(U) → Γ(V)` standard smooth.
-  obtain ⟨U, hU, V, hV, hy, hVU, h_smooth⟩ :=
-    SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension (n := d) (f := f) y
-  -- `U` is `Spec` of a ring étale over `R`, so `Γ(V)` is standard smooth over `R`.
-  obtain ⟨ρ, hρ⟩ : ∃ ρ : CommRingCat.of R ⟶ Γ(Spec (CommRingCat.of R), U),
-      Spec.map ρ = hU.fromSpec := Spec.map_surjective _
-  have hρ_etale : Etale (Spec.map ρ) := by rw [hρ]; infer_instance
-  have hσ_smooth : ((ρ ≫ f.appLE U V hVU).hom).IsStandardSmoothOfRelativeDimension d := by
-    simpa using h_smooth.comp
-      (RingHom.etale_iff_isStandardSmoothOfRelativeDimension_zero.1
-        (HasRingHomProperty.Spec_iff.1 hρ_etale))
-  obtain ⟨g, hg, hg_etale⟩ := hσ_smooth.exists_etale_mvPolynomial
-  let := (ρ ≫ f.appLE U V hVU).hom.toAlgebra
-  -- The coordinates are the images of the variables under `g`, which is `aeval` of them.
-  have hag : (MvPolynomial.aeval (R := R) fun i ↦ g (MvPolynomial.X i)).toRingHom = g :=
-    MvPolynomial.ringHom_ext
-      (fun r ↦ (MvPolynomial.aeval_C _ r).trans (RingHom.congr_fun hg r).symm)
-      fun i ↦ MvPolynomial.aeval_X _ i
+  -- An affine open `y ∈ V` whose sections are a standard smooth `R`-algebra of relative dimension
+  -- `d`, hence étale over a polynomial ring in `d` variables.
+  obtain ⟨V, hV, hy, -, hstd⟩ :=
+    exists_isAffineOpen_isStandardSmoothOfRelativeDimension f d (U := ⊤) (x := y) trivial
+  let := f.sectionsAlgebra V
+  obtain ⟨g, hg⟩ :=
+    Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial d R Γ(Y, V)
   refine ⟨Γ(Y, V), inferInstance, inferInstance, hV.fromSpec, inferInstance,
-    fun i ↦ g (MvPolynomial.X i), by rwa [hV.opensRange_fromSpec], ?_, hag.symm ▸ hg_etale⟩
-  rw [← hU.SpecMap_appLE_fromSpec f hV hVU, ← hρ, ← Spec.map_comp, Spec.algebraMap,
-    RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    g ∘ MvPolynomial.X, by rwa [hV.opensRange_fromSpec], f.fromSpec_toSpec hV, ?_⟩
+  rwa [← MvPolynomial.aeval_unique g]
 
 end AlgebraicGeometry
