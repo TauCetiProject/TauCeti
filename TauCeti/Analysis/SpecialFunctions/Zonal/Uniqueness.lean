@@ -173,15 +173,12 @@ private theorem axialProfile_ode (hn : 3 ≤ n) (hη : ‖η‖ = 1) (hζ : ‖�
     ((Set.Ioo_infinite (by norm_num : (-1 : ℝ) < 1)).mono fun t ht ↦ ?_)
   set x : EuclideanSpace ℝ (Fin n) := √(1 - t ^ 2) • ζ + t • η
   have ht2 : t ^ 2 < 1 := by nlinarith [ht.1, ht.2]
-  have hxη : ⟪η, x⟫_ℝ = t := by
-    rw [inner_add_right, inner_smul_right, inner_smul_right, hηζ, real_inner_self_eq_norm_sq, hη]
-    ring
+  have hx := inner_smul_add_smul_eq_and_norm_sq_eq hη hζ hηζ t (√(1 - t ^ 2))
+  have hxη : ⟪η, x⟫_ℝ = t := hx.1
   have hxn : ‖x‖ = 1 := by
     refine (sq_eq_sq₀ (norm_nonneg _) zero_le_one).1 ?_
-    rw [norm_add_sq_real, inner_smul_left, inner_smul_right, real_inner_comm, hηζ, norm_smul,
-      norm_smul, hζ, hη, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs, sq_abs,
-      Real.sq_sqrt (by linarith)]
-    simp
+    rw [hx.2, Real.sq_sqrt (by linarith)]
+    ring
   have hx0 : x ≠ 0 := fun h ↦ by simp [h] at hxn
   have hU : IsOpen {y : EuclideanSpace ℝ (Fin n) | ⟪η, y⟫_ℝ ^ 2 < ‖y‖ ^ 2} :=
     isOpen_lt (by fun_prop) (by fun_prop)
