@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.ContractedProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.TensorProduct
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # The weight decomposition of a contracted product
@@ -26,12 +25,13 @@ weight space `A_{g⁻¹}` of the algebra occurs.
 
 ## Main definitions and results
 
-* `TauCeti.ComoduleAlgebra.restrictScalars_contractedProduct`: the contracted product is the space
-  of weight `1` of `A ⊗ V`.
+* `TauCeti.ComoduleAlgebra.restrictScalars_contractedProduct_eq_weightSpace_one`:
+  the contracted product is the space of weight `1` of `A ⊗ V`.
 * `TauCeti.ComoduleAlgebra.weightContractedProductEquiv`: the isomorphism
   `⨁ g, A_g ⊗ V_{g⁻¹} ≃ (A ⊗ V)^{co R[G]}`.
-* `TauCeti.ComoduleAlgebra.contractedProduct_of_weightSpace_eq_top`: the contracted product with a
-  comodule of one weight `g` consists of the sums of tensors `a ⊗ v` with `a` of weight `g⁻¹`.
+* `TauCeti.ComoduleAlgebra.restrictScalars_contractedProduct_eq_map₂_of_weightSpace_eq_top`:
+  the contracted product with a comodule of one weight `g` consists of the sums of tensors
+  `a ⊗ v` with `a` of weight `g⁻¹`.
 
 ## References
 
@@ -39,132 +39,6 @@ weight space `A_{g⁻¹}` of the algebra occurs.
 -/
 
 public section
-
-open scoped TensorProduct DirectSum
-
-namespace TauCeti.Comodule
-
-attribute [local instance] Comodule.tensor
-
-variable (R G U V : Type*) [CommSemiring R] [Group G]
-  [AddCommMonoid U] [Module R U] [Comodule R (MonoidAlgebra R G) U]
-  [AddCommMonoid V] [Module R V] [Comodule R (MonoidAlgebra R G) V]
-
-private noncomputable def weightTensorInclusion (k g : G) :
-    weightSpace R G U g ⊗[R] weightSpace R G V (g⁻¹ * k) →ₗ[R]
-      weightSpace R G (U ⊗[R] V) k :=
-  (TensorProduct.mapIncl _ _).codRestrict _ (by
-    intro x
-    have hx : TensorProduct.mapIncl (weightSpace R G U g)
-        (weightSpace R G V (g⁻¹ * k)) x ∈
-          LinearMap.range (TensorProduct.mapIncl (weightSpace R G U g)
-            (weightSpace R G V (g⁻¹ * k))) := ⟨x, rfl⟩
-    rw [TensorProduct.range_mapIncl] at hx
-    refine (Submodule.map₂_le.mpr ?_) hx
-    intro a ha b hb
-    simpa only [TensorProduct.mk_apply, mul_inv_cancel_left] using
-      (tmul_mem_weightSpace_tensor ha hb))
-
-private theorem weightTensorInclusion_tmul (k g : G)
-    (a : weightSpace R G U g) (b : weightSpace R G V (g⁻¹ * k)) :
-    ((weightTensorInclusion R G U V k g (a ⊗ₜ[R] b) : weightSpace R G (U ⊗[R] V) k) :
-      U ⊗[R] V) = (a : U) ⊗ₜ[R] (b : V) := by
-  simp only [weightTensorInclusion, LinearMap.codRestrict_apply, TensorProduct.mapIncl,
-    TensorProduct.map_tmul, Submodule.subtype_apply]
-
-private noncomputable def weightTensorProjection (k g : G) :
-    U ⊗[R] V →ₗ[R] weightSpace R G U g ⊗[R] weightSpace R G V (g⁻¹ * k) :=
-  TensorProduct.map ((weightProj R G U g).codRestrict _ (weightProj_mem_weightSpace g))
-    ((weightProj R G V (g⁻¹ * k)).codRestrict _ (weightProj_mem_weightSpace _))
-
-private theorem weightTensorProjection_tmul (k g : G) (a : U) (b : V) :
-    weightTensorProjection R G U V k g (a ⊗ₜ[R] b) =
-      (⟨weightProj R G U g a, weightProj_mem_weightSpace (R := R) (G := G) (V := U) g a⟩ :
-        weightSpace R G U g) ⊗ₜ[R]
-      (⟨weightProj R G V (g⁻¹ * k) b, weightProj_mem_weightSpace (R := R) (G := G) (V := V) _ b⟩ :
-        weightSpace R G V (g⁻¹ * k)) := by
-  exact TensorProduct.map_tmul _ _ _ _
-
-variable [DecidableEq G]
-
-private theorem weightTensorProjection_comp_toModule (k g : G) :
-    (weightTensorProjection R G U V k g).comp
-      ((weightSpace R G (U ⊗[R] V) k).subtype.comp
-        (DirectSum.toModule R G _ (weightTensorInclusion R G U V k))) =
-      DirectSum.component R G _ g := by
-  apply DirectSum.linearMap_ext R
-  intro h
-  apply TensorProduct.ext'
-  intro a b
-  simp only [LinearMap.comp_apply, DirectSum.toModule_lof, Submodule.subtype_apply,
-    weightTensorInclusion_tmul, weightTensorProjection_tmul]
-  obtain rfl | hne := eq_or_ne g h
-  · rw [DirectSum.component.lof_self]
-    exact congrArg₂ (· ⊗ₜ[R] ·) (Subtype.ext (weightProj_of_mem a.property))
-      (Subtype.ext (weightProj_of_mem b.property))
-  · rw [← DirectSum.apply_eq_component, DirectSum.lof_eq_of,
-      DirectSum.of_eq_of_ne _ _ _ hne]
-    have ha : (⟨weightProj R G U g a, weightProj_mem_weightSpace (R := R) (G := G) (V := U) g a⟩ :
-        weightSpace R G U g) = 0 := Subtype.ext (weightProj_of_mem_of_ne hne a.property)
-    rw [ha, TensorProduct.zero_tmul]
-
-private theorem weightTensorProjection_toModule (k g : G)
-    (x : ⨁ h, weightSpace R G U h ⊗[R] weightSpace R G V (h⁻¹ * k)) :
-    weightTensorProjection R G U V k g
-      (DirectSum.toModule R G _ (weightTensorInclusion R G U V k) x) = x g := by
-  simpa only [LinearMap.comp_apply, Submodule.subtype_apply, ← DirectSum.apply_eq_component] using
-    LinearMap.congr_fun (weightTensorProjection_comp_toModule R G U V k g) x
-
-private theorem bijective_toModule_weightTensorInclusion (k : G) :
-    Function.Bijective (DirectSum.toModule R G _ (weightTensorInclusion R G U V k)) := by
-  have key := weightTensorProjection_toModule R G U V k
-  refine ⟨fun x y hxy ↦ DFinsupp.ext fun g ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-  · exact (key g x).symm.trans ((congrArg (fun z ↦ weightTensorProjection R G U V k g z.val)
-      hxy).trans (key g y))
-  · have hx' : x ∈ ⨆ g : G, Submodule.map₂ (TensorProduct.mk R U V)
-        (weightSpace R G U g) (weightSpace R G V (g⁻¹ * k)) := by
-      rw [← weightSpace_tensor_eq_iSup R G U V k]
-      exact hx
-    suffices h : x ∈ LinearMap.range ((weightSpace R G (U ⊗[R] V) k).subtype ∘ₗ
-        DirectSum.toModule R G _ (weightTensorInclusion R G U V k)) from
-      h.imp fun _ ↦ Subtype.ext
-    refine (iSup_le fun g ↦ Submodule.map₂_le.mpr fun a ha b hb ↦ ?_ : _ ≤ _) hx'
-    exact ⟨DirectSum.lof R G _ g (⟨a, ha⟩ ⊗ₜ ⟨b, hb⟩),
-      (congrArg Subtype.val (DirectSum.toModule_lof R g _)).trans
-        (weightTensorInclusion_tmul R G U V k g ⟨a, ha⟩ ⟨b, hb⟩)⟩
-
-/-- The weight-`k` space of a tensor product is the direct sum of the tensor products
-with weights `g` and `g⁻¹ * k`. -/
-noncomputable def weightTensorEquiv (k : G) :
-    (⨁ g, weightSpace R G U g ⊗[R] weightSpace R G V (g⁻¹ * k)) ≃ₗ[R]
-      weightSpace R G (U ⊗[R] V) k :=
-  LinearEquiv.ofBijective _ (bijective_toModule_weightTensorInclusion R G U V k)
-
-@[simp]
-theorem coe_weightTensorEquiv_lof_tmul (k g : G)
-    (a : weightSpace R G U g) (b : weightSpace R G V (g⁻¹ * k)) :
-    ((weightTensorEquiv R G U V k
-      (DirectSum.lof R G _ g (a ⊗ₜ[R] b)) : weightSpace R G (U ⊗[R] V) k) :
-        U ⊗[R] V) = (a : U) ⊗ₜ[R] (b : V) := by
-  rw [weightTensorEquiv, LinearEquiv.ofBijective_apply, DirectSum.toModule_lof]
-  exact weightTensorInclusion_tmul R G U V k g a b
-
-/-- The `g`-component of the inverse is the tensor of the weight projections at `g`
-and `g⁻¹ * k`. -/
-@[simp]
-theorem weightTensorEquiv_symm_apply (k g : G) (x : weightSpace R G (U ⊗[R] V) k) :
-    (weightTensorEquiv R G U V k).symm x g =
-      TensorProduct.map ((weightProj R G U g).codRestrict _ (weightProj_mem_weightSpace g))
-        ((weightProj R G V (g⁻¹ * k)).codRestrict _ (weightProj_mem_weightSpace _)) x.val := by
-  have key := weightTensorProjection_toModule R G U V k g
-  have key' (y : ⨁ h, weightSpace R G U h ⊗[R] weightSpace R G V (h⁻¹ * k)) :
-      weightTensorProjection R G U V k g (weightTensorEquiv R G U V k y).val = y g := by
-    simpa only [weightTensorEquiv, LinearEquiv.ofBijective_apply] using key y
-  simpa only [LinearEquiv.apply_symm_apply, weightTensorProjection] using
-    (key' ((weightTensorEquiv R G U V k).symm x)).symm
-
-end TauCeti.Comodule
-
 
 open scoped TensorProduct DirectSum
 
@@ -182,7 +56,7 @@ variable {R G A : Type*} (B V : Type*) [CommSemiring R] [Monoid G] [Semiring A] 
   (hB : ∀ b : B, algebraMap B A b ∈ coinvariants R (MonoidAlgebra R G) A)
 
 /-- The contracted product over `R[G]` is the space of weight `1` of `A ⊗ V`. -/
-theorem restrictScalars_contractedProduct :
+theorem restrictScalars_contractedProduct_eq_weightSpace_one :
     (contractedProduct B V hB).restrictScalars R = weightSpace R G (A ⊗[R] V) 1 := by
   ext x
   rw [Submodule.restrictScalars_mem, mem_contractedProduct, Comodule.mem_weightSpace,
@@ -203,18 +77,20 @@ theorem restrictScalars_contractedProduct_eq_iSup :
     (contractedProduct B V hB).restrictScalars R =
       ⨆ g : G, Submodule.map₂ (TensorProduct.mk R A V)
         (weightSpace R G A g) (weightSpace R G V g⁻¹) := by
-  simp only [restrictScalars_contractedProduct, Comodule.weightSpace_tensor_eq_iSup, mul_one]
+  simp only [restrictScalars_contractedProduct_eq_weightSpace_one,
+    Comodule.weightSpace_tensor_eq_iSup, mul_one]
 
 variable {V} in
 /-- The tensor of two vectors of opposite weights lies in the contracted product. -/
 theorem tmul_mem_contractedProduct {g : G} {a : A} (ha : a ∈ weightSpace R G A g) {v : V}
     (hv : v ∈ weightSpace R G V g⁻¹) : a ⊗ₜ[R] v ∈ contractedProduct B V hB := by
-  rw [← Submodule.restrictScalars_mem R, restrictScalars_contractedProduct]
+  rw [← Submodule.restrictScalars_mem R, restrictScalars_contractedProduct_eq_weightSpace_one]
   simpa only [mul_inv_cancel] using Comodule.tmul_mem_weightSpace_tensor ha hv
 
 /-- If every vector of `V` has weight `g`, then the contracted product consists of the sums of
 tensors `a ⊗ v` with `a` of weight `g⁻¹`. -/
-theorem contractedProduct_of_weightSpace_eq_top {g : G} (hV : weightSpace R G V g = ⊤) :
+theorem restrictScalars_contractedProduct_eq_map₂_of_weightSpace_eq_top {g : G}
+    (hV : weightSpace R G V g = ⊤) :
     (contractedProduct B V hB).restrictScalars R =
       Submodule.map₂ (TensorProduct.mk R A V) (weightSpace R G A g⁻¹) ⊤ := by
   rw [restrictScalars_contractedProduct_eq_iSup]
@@ -240,7 +116,7 @@ private noncomputable def weightEquivAux (hw : w = fun g ↦ g⁻¹ * 1) :
       (contractedProduct B V hB).restrictScalars R := by
   subst w
   exact (Comodule.weightTensorEquiv R G A V 1).trans
-    (LinearEquiv.ofEq _ _ (restrictScalars_contractedProduct B V hB).symm)
+    (LinearEquiv.ofEq _ _ (restrictScalars_contractedProduct_eq_weightSpace_one B V hB).symm)
 
 variable (hw : w = fun g ↦ g⁻¹ * 1)
 
