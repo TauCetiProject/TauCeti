@@ -338,13 +338,6 @@ noncomputable def ofAddEquiv (T : N ≃+ M) (hT : d.monoid.map T ≤ e.monoid) :
 theorem ofAddEquiv_apply (T : N ≃+ M) (hT) (n : N) :
     ofAddEquiv (d := d) (e := e) T hT n = T n := (rfl)
 
-/-- Transport an intertwining identity on the source monoid to its positive degree map. -/
-theorem forall_mem_apply_ofAddEquiv_eq {ρ : N →+ L} {ρ' : M →+ K}
-    (T : N ≃+ M) (S : L ≃+ K) (hT : d.monoid.map T ≤ e.monoid)
-    (h : ∀ n ∈ d.monoid, ρ' (T n) = S (ρ n)) :
-    ∀ n ∈ d.monoid, ρ' (ofAddEquiv T hT n) = S (ρ n) := by
-  simpa only [ofAddEquiv_apply] using h
-
 /-- The modulus of an isomorphism is the maximum source degree at bounded target degree. -/
 theorem ofAddEquiv_modulus_le_iff (T : N ≃+ M) (hT) (k l : ℕ) :
     (ofAddEquiv (d := d) (e := e) T hT).modulus k ≤ l ↔

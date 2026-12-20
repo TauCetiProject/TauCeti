@@ -137,13 +137,14 @@ end RationalDual
 section IntCast
 
 variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [Ring R] [Module ℚ R]
+  {S : Type*} [Semiring S] [Module S R]
 
 /-- The extension of an integral character `m` is `q⁻¹` times any integral character `m'` of the
 target with `m' ∘ f = q • m`. -/
 theorem rationalDualEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] {m : M →+ ℤ} {m' : N →+ ℤ} {q : ℚ} (hq : q ≠ 0)
     (h : ∀ x, (m' (f x) : ℚ) = q * m x) :
-    f.rationalDualEquiv (S := R) hf ((Int.castAddHom R).comp m) =
+    f.rationalDualEquiv (S := S) hf ((Int.castAddHom R).comp m) =
       q⁻¹ • (Int.castAddHom R).comp m' := by
   rw [rationalDualEquiv_eq_iff]
   ext x
