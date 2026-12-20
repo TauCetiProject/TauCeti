@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Representable
 public import Mathlib.CategoryTheory.Yoneda
+public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
@@ -77,6 +78,9 @@ corepresented by its algebra.
   with the maps of the presheaves.
 * `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
   classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
+  shrunken values back to the original presheaf, with computation rule
+  `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
@@ -180,6 +184,22 @@ def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X 
 @[simp↓]
 theorem uliftYoneda_homEquiv_apply {X T : C} (f : T ⟶ X) :
     (uliftYoneda X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
+
+/-- A representation of the shrunken presheaf represents the original presheaf. -/
+noncomputable def ofShrink {P : Cᵒᵖ ⥤ Type w'} [FunctorToTypes.Small.{w} P]
+    (r : (FunctorToTypes.shrink.{w} P).RepresentableBy Y) : P.RepresentableBy Y where
+  homEquiv := r.homEquiv.trans (equivShrink _).symm
+  homEquiv_comp f a := by
+    apply (equivShrink.{w} _).injective
+    simp [r.homEquiv_comp, FunctorToTypes.shrink_map]
+
+/-- The transported representation applies the inverse shrink equivalence to its classifying
+element. -/
+@[simp]
+theorem ofShrink_homEquiv_apply {P : Cᵒᵖ ⥤ Type w'} [FunctorToTypes.Small.{w} P]
+    (r : (FunctorToTypes.shrink.{w} P).RepresentableBy Y) {X : C} (f : X ⟶ Y) :
+    r.ofShrink.homEquiv f = (equivShrink _).symm (r.homEquiv f) :=
   (rfl)
 
 /-- Transporting a representation along a presheaf isomorphism applies that isomorphism to

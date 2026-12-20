@@ -38,6 +38,9 @@ morphisms `T ⟶ X` over `S` landing in the range of `f`
 An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
 opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
 (`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
+
+A monomorphism over a base is an open immersion when factoring through it is equivalent to
+having range in a fixed open subset (`CategoryTheory.Over.Hom.isOpenImmersion_of_factorsThrough`).
 -/
 
 public section
@@ -151,3 +154,34 @@ theorem overHomEquivOfIsOpenImmersion_symm_comp
   congrArg Subtype.val ((overHomEquivOfIsOpenImmersion f).apply_symm_apply x)
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.Over
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+/-- A monomorphism over `S` is an open immersion if its factorization functor is given by
+the condition that the range lies in a fixed open `U` of the target. -/
+theorem Hom.isOpenImmersion_of_factorsThrough {S : Scheme.{u}} {A Y : Over S}
+    (ψ : A ⟶ Y) [Mono ψ] (U : Y.left.Opens)
+    (hfactor : ∀ {W : Over S} (a : W ⟶ Y),
+      (∃ c : W ⟶ A, c ≫ ψ = a) ↔ Set.range a.left ⊆ U) : IsOpenImmersion ψ.left := by
+  let Uo : Over S := Over.mk (U.ι ≫ Y.hom)
+  let ιU : Uo ⟶ Y := Over.homMk U.ι rfl
+  have hιU : Set.range ιU.left ⊆ U := U.range_ι.le
+  obtain ⟨c, hc⟩ := (hfactor ιU).mpr hιU
+  have hψU : Set.range ψ.left ⊆ Set.range U.ι := by
+    rw [U.range_ι]
+    exact (hfactor ψ).mp ⟨𝟙 _, Category.id_comp _⟩
+  have : IsOpenImmersion ιU.left := (inferInstance : IsOpenImmersion U.ι)
+  let d : A ⟶ Uo := (overHomEquivOfIsOpenImmersion ιU).symm ⟨ψ, hψU⟩
+  have hd : d ≫ ιU = ψ := overHomEquivOfIsOpenImmersion_symm_comp ιU ⟨ψ, hψU⟩
+  have hdc : d ≫ c = 𝟙 A := (cancel_mono ψ).1
+    (by rw [Category.assoc, hc, hd, Category.id_comp])
+  have hcd : c ≫ d = 𝟙 Uo := (cancel_mono ιU).1
+    (by rw [Category.assoc, hd, hc, Category.id_comp])
+  have : IsIso d := ⟨c, hdc, hcd⟩
+  have : IsIso d.left := (Over.forget _).map_isIso d
+  simp only [← hd, Over.comp_left, ιU, Over.homMk_left]
+  infer_instance
+
+end CategoryTheory.Over
