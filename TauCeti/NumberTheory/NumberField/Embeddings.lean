@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.FieldTheory.PrimitiveElement
@@ -66,6 +67,16 @@ theorem Module.finrank_mul_finrank_of_numberField (K L M : Type*) [Field K] [Div
 namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {F : Type*} [Field F] [CharZero F]
+
+/-- Restrict a number field embedding to the relative algebraic closure of the rationals. -/
+def liftEmbedding (σ : K →+* F) : K →+* algebraicClosure ℚ F :=
+  σ.codRestrict (algebraicClosure ℚ F) fun x ↦
+    mem_algebraicClosure_iff'.2 ((IsIntegral.of_finite ℚ x).map σ.toRatAlgHom)
+
+@[simp]
+theorem coe_liftEmbedding_apply (σ : K →+* F) (x : K) :
+    (liftEmbedding σ x : F) = σ x := by rfl
+
 
 /-- When `F` receives all `[K : ℚ]` embeddings of `K`, composing with `F → AlgebraicClosure F`
 matches the embeddings `K →+* F` with the `ℚ`-algebra maps `K →ₐ[ℚ] AlgebraicClosure F`. -/
