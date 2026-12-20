@@ -56,8 +56,6 @@ variable {Γ Λ K R V E L : Type*} [AddCommGroup Γ] [DecidableEq Γ]
   {H : DirectedWallSpaces ρ ℒ}
   (W : DirectedWall (d := d) h (H.mapTangent (AddMonoidHom.fst Λ K)))
   (h' : Toric.IsIntegralLattice j)
-private theorem coe_fst_toContinuousAffineMap :
-    ⇑(ContinuousLinearMap.fst ℝ V E).toContinuousAffineMap = Prod.fst := rfl
 
 /-- Lift a projected wall to the cylinder over its support, using the original wall spaces on the
 product tangent lattice. -/
@@ -80,7 +78,7 @@ def cylinder : DirectedWall (d := d) (h.prod h') H where
     apply isRationalNormalPolyhedron_iff.mpr
     refine ⟨P.preimage f hf, (P.carrier_preimage f hf).trans ?_⟩
     rw [hP, Set.prod_univ]
-    exact congrArg (· ⁻¹' W.support) coe_fst_toContinuousAffineMap
+    rfl
   direction_support := by
     rw [Set.prod_univ]
     rw [← (LinearMap.coe_fst : ⇑(LinearMap.fst ℝ V E) = Prod.fst)]
