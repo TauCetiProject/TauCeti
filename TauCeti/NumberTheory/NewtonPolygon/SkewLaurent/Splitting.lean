@@ -153,7 +153,9 @@ def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp hf.2
     obtain ⟨u, hm, hs, h0⟩ := exists_unit_mul_monic hQ
     obtain ⟨s, r, hsr, hr⟩ := exists_eq_mul_add_of_monic_of_isUnit_coeff_zero hm hs h0.isUnit a
-    have h1 : f = s * u.val * P + r * R := by rw [← ha, hsr, add_mul, mul_assoc, mul_assoc, hQR, mul_assoc]
+    have h1 : f = s * u.val * P + r * R := by
+      rw [← ha, hsr, add_mul]
+      simp only [mul_assoc, hQR]
     have hrQ' : r * R = (b - s * u.val * R') * Q' := by
       rw [sub_mul, mul_assoc _ R', hR'Q', hb, h1, add_sub_cancel_left]
     have hcard : (Q'.newtonSlopes v).card = Q.degWidth :=
