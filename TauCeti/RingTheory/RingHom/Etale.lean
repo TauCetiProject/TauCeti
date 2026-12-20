@@ -41,7 +41,8 @@ Composition preserves étaleness also when the three rings live in different uni
 ## References
 
 * [Stacks Project, Lemma 10.143.3 (8) (00U2)](https://stacks.math.columbia.edu/tag/00U2), for
-  the noetherian models of étale algebras.
+  the étale models given by Judith Ludwig and Christian Merten's
+  `Algebra.Etale.exists_subalgebra_fg` in Mathlib.
 * [Stacks Project, Tag 0BSI](https://stacks.math.columbia.edu/tag/0BSI), for the
   composition of ind-étale ring maps.
 -/
@@ -50,8 +51,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits
-open scoped TensorProduct
+open CategoryTheory
 
 namespace RingHom
 
@@ -75,16 +75,18 @@ theorem Etale.toMorphismProperty_le_isFinitelyPresentable :
 
 -- By `Algebra.Etale.exists_subalgebra_fg`, an étale algebra is the base change of an étale algebra
 -- over a subring of finite type over `ℤ`, so the criterion
--- `RingHom.preIndSpreads_of_exists_subalgebra_fg` applies.
+-- `RingHom.IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType` applies.
 /-- Étale ring maps spread out of small filtered colimits of commutative rings: an étale ring map
 out of the colimit is the pushout of an étale ring map out of some stage. -/
 instance Etale.preIndSpreads :
     MorphismProperty.PreIndSpreads.{u}
-      (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) :=
-  preIndSpreads_of_exists_subalgebra_fg Etale.isStableUnderBaseChange fun {A B} _ _ _ h ↦ by
-    have : Algebra.Etale A B := etale_algebraMap.mp h
-    obtain ⟨A₀, B₀, _, _, hA₀, _, e⟩ := Algebra.Etale.exists_subalgebra_fg ℤ A B
-    exact ⟨A₀, B₀, inferInstance, inferInstance, hA₀, etale_algebraMap.mpr inferInstance, e⟩
+      (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) := by
+  refine Etale.isStableUnderBaseChange.preIndSpreads_of_exists_finiteType ?_
+  intro A B _ _ _ hf
+  have := etale_algebraMap.mp hf
+  obtain ⟨A₀, B₀, _, _, hfg, he, e⟩ := Algebra.Etale.exists_subalgebra_fg ℤ A B
+  exact ⟨A₀, B₀, inferInstance, inferInstance, inferInstance, inferInstance,
+    (Subalgebra.fg_iff_finiteType A₀).mp hfg, etale_algebraMap.mpr he, e⟩
 
 /-- Filtered colimits of étale ring maps are stable under composition (Stacks, Tag 0BSI). -/
 instance Etale.isStableUnderComposition_ind :
