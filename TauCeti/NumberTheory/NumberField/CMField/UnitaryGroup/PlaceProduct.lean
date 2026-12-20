@@ -47,6 +47,8 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
   continuous (`TauCeti.CMType.continuous_unitaryAt`), with inverse constructor
   `TauCeti.CMType.ofPlaces Φ s` and isomorphism `TauCeti.CMType.placeEquiv Φ s`.
 * `TauCeti.adelicUnitaryGroup.prodEquiv E s`: `G(s) ≃ G_∞(s) × G_f`.
+* `TauCeti.Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: `U(diag s)(ℂ)` is locally
+  compact, so it carries Haar measures.
 * `TauCeti.infiniteAdelicUnitaryGroup.size`: the size `∏_w ‖x_w‖` of `x ∈ G_∞(s)`, the product
   over the infinite places of the operator norms of the components.
 
@@ -84,6 +86,13 @@ open NumberField Matrix
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
+
+/-- `U(diag s)(ℂ)` is locally compact, as a closed subgroup of `GL_n(ℂ)`. -/
+instance Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (s : ι → ℤˣ) :
+    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :=
+  (_root_.Matrix.unitaryGroupOf.isClosedEmbedding_val
+    (isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 /-! ### `G_∞(s)` as a product over the infinite places -/
 

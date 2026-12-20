@@ -37,6 +37,9 @@ with an adelic frame.
   `k_∞ ∈ K_∞(s)` preserves the length of every rational vector.
 * `TauCeti.FramedHermitianSpace.vectorLength_le_mul_vectorLength_smul`: moving by `h` changes
   lengths by at most the operator norm of the archimedean matrices of `h`.
+* `TauCeti.FramedHermitianSpace.vectorLength_mulVec_sub_le`: a rational point whose archimedean
+  matrices are within `r` of the identity moves every rational vector by at most `r` times its
+  length.
 * `TauCeti.FramedHermitianSpace.firstMinimum_smul_of_mem_maxCompact`: moving by `k ∈ K` preserves
   the first minimum.
 * `TauCeti.FramedHermitianSpace.height_mul_of_mem_maxCompact`: `ht_V(g k) = ht_V(g)` for `k ∈ K`.
@@ -118,6 +121,42 @@ theorem vectorLength_le_mul_vectorLength_smul (h : adelicUnitaryGroup E s) {C : 
   refine Finset.sum_le_sum fun w _ ↦ ?_
   rw [← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (hplace w) 2
+
+/-- At an infinite place `w`, the local archimedean coordinates of `γ y` are those of `y` multiplied
+by the complex matrix of `V.rationalEmbedding γ` at `w`. -/
+theorem archCoordsAt_mulVec (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
+    V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
+      WithLp.toLp 2 (adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) *ᵥ
+        (V.archCoordsAt w y).ofLp) := by
+  rw [V.archCoordsAt_eq_archMatrixAt_mulVec (V.rationalEmbedding γ)]
+  congr 3
+  ext i
+  simp only [archCoordsAt_apply, archCoords_smul_rationalEmbedding_mulVec]
+
+open scoped Matrix.Norms.L2Operator in
+/-- If the complex matrix of `V.rationalEmbedding γ` is within `r` of the identity at every infinite
+place, then `γ` moves every vector by at most `r` times its length: `‖γ y - y‖ ≤ r ‖y‖`. -/
+theorem vectorLength_mulVec_sub_le (γ : unitaryGroupOf V.gram) {r : ℝ}
+    (hr : ∀ w : InfinitePlace E,
+      ‖adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) - 1‖ ≤ r) (y : ι → E) :
+    V.vectorLength (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) ≤ r * V.vectorLength y := by
+  have hr0 : 0 ≤ r := (norm_nonneg _).trans (hr (Classical.arbitrary _))
+  have h_place (w : InfinitePlace E) :
+      ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y)‖ ≤ r * ‖V.archCoordsAt w y‖ := by
+    have h_eq : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) =
+        WithLp.toLp 2 ((adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) - 1) *ᵥ
+          (V.archCoordsAt w y).ofLp) := by
+      rw [archCoordsAt_sub, archCoordsAt_mulVec, sub_mulVec, one_mulVec, WithLp.toLp_sub,
+        WithLp.toLp_ofLp]
+    rw [h_eq]
+    exact (Matrix.l2_opNorm_mulVec _ _).trans (by gcongr; exact hr w)
+  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg _)
+    (mul_nonneg hr0 (V.vectorLength_nonneg y)) two_ne_zero).1 ?_
+  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
+    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
+  gcongr with w
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (h_place w) 2
 
 /-- **The standard compact subgroup preserves the first minimum**: `λ(V·k) = λ(V)` for `k` in
 `K_∞(s) × K₀`. -/

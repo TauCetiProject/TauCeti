@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.MaxCompact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
@@ -61,16 +62,7 @@ theorem norm_archCoordsAt_mulVec_le (V : FramedHermitianSpace E s)
     (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
     ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y)‖ ≤
       ‖adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ)‖ * ‖V.archCoordsAt w y‖ := by
-  have hvec : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
-      WithLp.toLp 2 (adelicUnitaryGroup.archMatrixAt w (V.rationalEmbedding γ) *ᵥ
-        (V.archCoordsAt w y).ofLp) := by
-    ext i
-    simp only [archCoordsAt_apply]
-    rw [V.archCoords_apply_eq_sum_mul_archCoords_smul (V.rationalEmbedding γ), mulVec_apply_eq_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [adelicUnitaryGroup.archMatrixAt_apply,
-      V.archCoords_smul_rationalEmbedding_mulVec γ y, archCoordsAt_apply]
-  rw [hvec]
+  rw [V.archCoordsAt_mulVec γ w y]
   exact Matrix.l2_opNorm_mulVec _ _
 
 /-- Place-by-place upper bound for the archimedean absolute value of `N * ⟨y', γ y⟩`. -/

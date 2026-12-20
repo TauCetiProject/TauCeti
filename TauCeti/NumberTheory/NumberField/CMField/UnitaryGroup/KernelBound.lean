@@ -46,10 +46,12 @@ the identity at every infinite place with finite part in an open subgroup `J` of
 `γ` with `x⁻¹ γ x` integral at the finite places and that close to the identity at infinity fixes a
 basis of short vectors of the lattice of `V · x`, so `γ = 1`
 (`TauCeti.FramedHermitianSpace.exists_eq_one_of_norm_archMatrixAt_sub_one_le`). The volume of the
-box is at least a constant times `δ ^ (4 f n²)`, the majorant of a locally constant `φ` changes by
-a bounded factor on it, and it is integrable (`Matrix.unitaryGroupOf.integrable_norm_rpow_neg`, at
-each place, for `A > 4 n²`). A bounded compactly supported `φ` is dominated by a multiple of the
-indicator of a finite union of cosets of `K₀`.
+box is at least a constant times `δ ^ (2 f n²)`, that is `ht_V(x) ^ (-4 f n²)`
+(`Matrix.unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le`, at each place). The
+majorant of a locally constant `φ` changes by a bounded factor on the box, and it is integrable
+(`Matrix.unitaryGroupOf.integrable_norm_rpow_neg`, at each place, for `A > 4 n²`). A bounded
+compactly supported `φ` is dominated by a multiple of the indicator of a finite union of cosets of
+`K₀`.
 
 ## Attribution
 
@@ -95,6 +97,33 @@ theorem mem_levelBox {δ : ℝ} {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
       finitePart E s z ∈ J :=
   Iff.rfl
 
+variable (s) in
+/-- The box `levelBox s δ J` is measurable for an open subgroup `J`, for any σ-algebra on `G(s)`
+containing the open sets. -/
+theorem measurableSet_levelBox [MeasurableSpace (adelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (δ : ℝ)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hJ : IsOpen (J : Set (finiteAdelicUnitaryGroup E ι))) :
+    MeasurableSet (levelBox s δ J) := by
+  have h_cont (w : InfinitePlace E) :
+      Continuous fun z : adelicUnitaryGroup E s ↦ ‖archMatrixAt w z - 1‖ := by
+    simp_rw [archMatrixAt_eq_coe_proj_infinitePart]
+    exact ((Units.continuous_val.comp (continuous_subtypeVal.comp
+      ((infiniteAdelicUnitaryGroup.continuous_proj w).comp (continuous_infinitePart s)))).sub
+      continuous_const).norm
+  exact (isClosed_le (continuous_pi h_cont) continuous_const).measurableSet.inter
+    (hJ.preimage (continuous_finitePart s)).measurableSet
+
+/-- On a box `levelBox s δ J` with `δ ≤ 1`, every complex matrix at an infinite place has operator
+norm at most `‖1‖ + δ ≤ 2`. -/
+private theorem norm_archMatrixAt_le_two_of_mem_levelBox {δ : ℝ} (hδ : δ ≤ 1)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)} {z : adelicUnitaryGroup E s}
+    (hz : z ∈ levelBox s δ J) (w : InfinitePlace E) : ‖archMatrixAt w z‖ ≤ 2 :=
+  calc ‖archMatrixAt w z‖ ≤ ‖(1 : Matrix ι ι ℂ)‖ + ‖archMatrixAt w z - 1‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ ≤ 1 + 1 := add_le_add l2_opNorm_one_le ((hz.1 w).trans hδ)
+    _ = 2 := one_add_one_eq_two
+
 /-- The majorant `|φ(y_f)| / ‖y_∞‖ ^ A` of a function `φ` on `G_f`, where `‖y_∞‖` is the size of the
 archimedean component, the product of its operator norms at the infinite places. -/
 def majorant (φ : finiteAdelicUnitaryGroup E ι → ℂ) (A : ℕ) (y : adelicUnitaryGroup E s) : ℝ :=
@@ -118,39 +147,6 @@ open adelicUnitaryGroup infiniteAdelicUnitaryGroup
 namespace FramedHermitianSpace
 
 variable (V : FramedHermitianSpace E s)
-
-/-- At an infinite place `w`, the local archimedean coordinates of `γ y` are those of `y` multiplied
-by the complex matrix of `V.rationalEmbedding γ` at `w`. -/
-theorem archCoordsAt_mulVec (γ : unitaryGroupOf V.gram) (w : InfinitePlace E) (y : ι → E) :
-    V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) =
-      WithLp.toLp 2 (archMatrixAt w (V.rationalEmbedding γ) *ᵥ (V.archCoordsAt w y).ofLp) := by
-  rw [V.archCoordsAt_eq_archMatrixAt_mulVec (V.rationalEmbedding γ)]
-  congr 3
-  ext i
-  simp only [archCoordsAt_apply, archCoords_smul_rationalEmbedding_mulVec]
-
-/-- If the complex matrix of `V.rationalEmbedding γ` is within `r` of the identity at every infinite
-place, then `γ` moves every vector by at most `r` times its length: `‖γ y - y‖ ≤ r ‖y‖`. -/
-theorem vectorLength_mulVec_sub_le (γ : unitaryGroupOf V.gram) {r : ℝ}
-    (hr : ∀ w : InfinitePlace E, ‖archMatrixAt w (V.rationalEmbedding γ) - 1‖ ≤ r) (y : ι → E) :
-    V.vectorLength (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) ≤ r * V.vectorLength y := by
-  have hr0 : 0 ≤ r := (norm_nonneg _).trans (hr (Classical.arbitrary _))
-  have h_place (w : InfinitePlace E) :
-      ‖V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y)‖ ≤ r * ‖V.archCoordsAt w y‖ := by
-    have h_eq : V.archCoordsAt w (((γ : GL ι E) : Matrix ι ι E) *ᵥ y - y) =
-        WithLp.toLp 2 ((archMatrixAt w (V.rationalEmbedding γ) - 1) *ᵥ
-          (V.archCoordsAt w y).ofLp) := by
-      rw [archCoordsAt_sub, archCoordsAt_mulVec, sub_mulVec, one_mulVec, WithLp.toLp_sub,
-        WithLp.toLp_ofLp]
-    rw [h_eq]
-    exact (Matrix.l2_opNorm_mulVec _ _).trans (by gcongr; exact hr w)
-  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg _)
-    (mul_nonneg hr0 (V.vectorLength_nonneg y)) two_ne_zero).1 ?_
-  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
-    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
-  gcongr with w
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h_place w) 2
 
 /-- **Rational points close to the identity are trivial.** There is `c ≥ 1` such that a rational
 point `γ` is the identity if `x⁻¹ γ x` lies in `K₀ = G_f ∩ GL_n(Ô)` at the finite places and its
@@ -229,10 +225,7 @@ theorem exists_levelBox_disjoint {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
       rw [archMatrixAt_eq_coe_proj_infinitePart, map_inv, map_inv, Subgroup.coe_inv,
         norm_val_inv_of_mem_unitaryGroupOf (diagonal_intCast_units_mem_unitary s)
           (proj s w (infinitePart E s z)).property, ← archMatrixAt_eq_coe_proj_infinitePart]
-      calc ‖archMatrixAt w z‖ ≤ ‖(1 : Matrix ι ι ℂ)‖ + ‖archMatrixAt w z - 1‖ :=
-            norm_le_norm_add_norm_sub' _ _
-        _ ≤ 1 + 1 := add_le_add (Matrix.l2_opNorm_one_le) ((hz.1 w).trans hδ)
-        _ = 2 := one_add_one_eq_two
+      exact norm_archMatrixAt_le_two_of_mem_levelBox hδ hz w
     have h_factor : archMatrixAt w (z' * z⁻¹) - 1 =
         ((archMatrixAt w z' - 1) - (archMatrixAt w z - 1)) * archMatrixAt w z⁻¹ := by
       rw [sub_sub_sub_cancel_right, sub_mul, ← map_mul, ← map_mul, mul_inv_cancel, map_one,
@@ -244,11 +237,6 @@ theorem exists_levelBox_disjoint {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
 /-! ### Counting rational points against an integral -/
 
 section Measure
-
-/-- `U(diag s)(ℂ)` is locally compact, as a closed subgroup of `GL_n(ℂ)`. -/
-instance instLocallyCompactSpaceUnitaryGroupOfDiagonal :
-    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) :=
-  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 variable (E s) in
 /-- The Haar measure on `G_∞(s)` that is the product of Haar measures of `U(diag s)(ℂ)` over the
@@ -263,13 +251,6 @@ private instance : (placeHaar E s).IsHaarMeasure :=
     (Measure.haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
   (placeEquiv E s).symm.isHaarMeasure_map _
 
-omit [DecidableEq ι] in
-/-- The real dimension of `M_n(ℂ)` is `2 n²`. -/
-private theorem finrank_matrix_complex :
-    Module.finrank ℝ (Matrix ι ι ℂ) = 2 * Fintype.card ι ^ 2 := by
-  rw [Module.finrank_matrix, Complex.finrank_real_complex]
-  ring
-
 /-- The inverse powers `‖z‖ ^ (-A)` of the size are integrable on `G_∞(s)` for `A > 4 n²`. -/
 private theorem integrable_inv_size_pow {A : ℕ}
     (hA : 4 * Fintype.card ι ^ 2 < A) :
@@ -281,59 +262,13 @@ private theorem integrable_inv_size_pow {A : ℕ}
       (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹) Measure.haar := by
     have h := unitaryGroupOf.integrable_norm_rpow_neg (Measure.haar)
       (diagonal_intCast_units_mem_unitary s) (A := A)
-      (by rw [finrank_matrix_complex]; exact_mod_cast (by omega : 2 * (2 * _) < A))
+      (by rw [finrank_real_matrix_complex]; exact_mod_cast (by omega : 2 * (2 * _) < A))
     simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_natCast] using h
   refine (Integrable.fintype_prod
     (f := fun _ (u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))) ↦
       (‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ A)⁻¹)
     fun _ ↦ h_place).congr (.of_forall fun p ↦ ?_)
   simp [size_def, Finset.prod_pow, Finset.prod_inv_distrib]
-
-/-- For `D ≥ 1`, the ball of radius `D⁻¹` about `1` in `U(diag s)(ℂ)` has Haar measure at least a
-fixed positive constant times `(9 D) ^ (-2 n²)`. -/
-private theorem exists_le_mul_haar_ball :
-    ∃ v : ℝ≥0∞, v ≠ 0 ∧ ∀ D : ℝ, 1 ≤ D →
-      v ≤ ENNReal.ofReal ((9 * D) ^ (2 * Fintype.card ι ^ 2)) *
-        (Measure.haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
-          {u | ‖((u : GL ι ℂ) : Matrix ι ι ℂ) - 1‖ ≤ D⁻¹} := by
-  set U := unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))
-  set j : U →* GL ι ℂ := U.subtype
-  set T : Set U := {u | ‖(((1 * j u : GL ι ℂ)) : Matrix ι ι ℂ)‖ ≤ 2 ∧
-    ‖(((1 * j u)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ 2}
-  refine ⟨Measure.haar T, ?_, fun D hD ↦ ?_⟩
-  · -- `T` contains the open neighbourhood of `1` where both norms are less than `2`
-    have h_cont : Continuous fun u : U ↦ ((u : GL ι ℂ) : Matrix ι ι ℂ) :=
-      Units.continuous_val.comp continuous_subtypeVal
-    have h_cont' : Continuous fun u : U ↦ (((u : GL ι ℂ)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ) :=
-      Units.continuous_val.comp (continuous_subtypeVal.comp continuous_inv)
-    have h_open : IsOpen {u : U | ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ < 2 ∧
-        ‖(((u : GL ι ℂ)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)‖ < 2} :=
-      (isOpen_lt h_cont.norm continuous_const).inter (isOpen_lt h_cont'.norm continuous_const)
-    have h_one : (1 : U) ∈ {u : U | ‖((u : GL ι ℂ) : Matrix ι ι ℂ)‖ < 2 ∧
-        ‖(((u : GL ι ℂ)⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)‖ < 2} := by
-      simp only [Set.mem_ofPred_eq, OneMemClass.coe_one, inv_one, Units.val_one]
-      exact ⟨l2_opNorm_one_le.trans_lt one_lt_two, l2_opNorm_one_le.trans_lt one_lt_two⟩
-    refine fun h ↦ h_open.measure_ne_zero Measure.haar ⟨1, h_one⟩ (measure_mono_null ?_ h)
-    exact fun u hu ↦ by simpa [T, j] using And.imp le_of_lt le_of_lt hu
-  · have h := measure_setOf_norm_le_and_norm_inv_le_le (Measure.haar : Measure U) j 1
-      (R := 2) (R' := 2) (inv_pos.2 (zero_lt_one.trans_le hD))
-    rw [finrank_matrix_complex] at h
-    refine h.trans (mul_le_mul_left (ENNReal.ofReal_le_ofReal
-      (pow_le_pow_left₀ (by positivity) ?_ _)) _)
-    rw [div_inv_eq_mul]
-    linarith
-
-/-- The box `levelBox s δ J` is measurable for an open subgroup `J`. -/
-private theorem measurableSet_levelBox (δ : ℝ) {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    (hJ : IsOpen (J : Set (finiteAdelicUnitaryGroup E ι))) :
-    MeasurableSet (levelBox s δ J) := by
-  have h_cont (w : InfinitePlace E) :
-      Continuous fun z : adelicUnitaryGroup E s ↦ ‖archMatrixAt w z - 1‖ := by
-    simp_rw [archMatrixAt_eq_coe_proj_infinitePart]
-    exact ((Units.continuous_val.comp (continuous_subtypeVal.comp
-      ((continuous_proj w).comp (continuous_infinitePart s)))).sub continuous_const).norm
-  exact (isClosed_le (continuous_pi h_cont) continuous_const).measurableSet.inter
-    (hJ.measurableSet.preimage (continuous_finitePart s).measurable)
 
 /-- For an open subgroup `J` of `G_f` there is `v ≠ 0` such that, for `D ≥ 1`, the box
 `levelBox s D⁻¹ J` has measure at least `v (9 D) ^ (-2 n² f)`. -/
@@ -343,7 +278,8 @@ private theorem exists_le_mul_measure_levelBox
     ∃ v : ℝ≥0∞, v ≠ 0 ∧ ∀ D : ℝ, 1 ≤ D →
       v ≤ ENNReal.ofReal ((9 * D) ^ (2 * Fintype.card ι ^ 2 * Fintype.card (InfinitePlace E))) *
         prodHaar E s (placeHaar E s) (levelBox s D⁻¹ J) := by
-  obtain ⟨v, hv, h_ball⟩ := exists_le_mul_haar_ball (s := s)
+  obtain ⟨v, hv, h_ball⟩ := unitaryGroupOf.exists_le_mul_measure_setOf_norm_sub_one_le
+    (Measure.haar : Measure (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ))))
   refine ⟨v ^ Fintype.card (InfinitePlace E) * finiteAdelicUnitaryGroup.haar E ι J,
     mul_ne_zero (pow_ne_zero _ hv) (hJ.measure_ne_zero _ ⟨1, J.one_mem⟩), fun D hD ↦ ?_⟩
   set B := {u : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) |
@@ -365,11 +301,11 @@ private theorem exists_le_mul_measure_levelBox
       simp only [Set.preimage_preimage, ContinuousMulEquiv.apply_symm_apply, Set.preimage_id']
       rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ]
     rw [prodHaar_def, Measure.map_apply (map_continuous (prodEquiv E s).symm).measurable
-      (measurableSet_levelBox _ hJ), h_pre]
+      (measurableSet_levelBox s _ hJ), h_pre]
     rw [Measure.prod_prod, h_pi]
   rw [h_box, ENNReal.ofReal_pow (by positivity), pow_mul, ← mul_assoc, ← mul_pow]
   gcongr
-  rw [← ENNReal.ofReal_pow (by positivity)]
+  rw [← ENNReal.ofReal_pow (by positivity), ← finrank_real_matrix_complex]
   exact h_ball D hD
 
 /-- If `φ` is invariant on the right under `J`, then the majorant at `y` is at most `(2 ^ f) ^ A`
@@ -387,10 +323,7 @@ private theorem majorant_le_mul_majorant_mul [Nonempty ι] {φ : finiteAdelicUni
     rw [size_def, ← Finset.card_univ, ← Finset.prod_const]
     refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun w _ ↦ ?_
     rw [← archMatrixAt_eq_coe_proj_infinitePart]
-    calc ‖archMatrixAt w z‖ ≤ ‖(1 : Matrix ι ι ℂ)‖ + ‖archMatrixAt w z - 1‖ :=
-          norm_le_norm_add_norm_sub' _ _
-      _ ≤ 1 + 1 := add_le_add l2_opNorm_one_le ((hz.1 w).trans hδ)
-      _ = 2 := one_add_one_eq_two
+    exact norm_archMatrixAt_le_two_of_mem_levelBox hδ hz w
   have h_size : size (infinitePart E s (y * z)) ≤
       2 ^ Fintype.card (InfinitePlace E) * size (infinitePart E s y) := by
     rw [map_mul, mul_comm (2 ^ _)]
@@ -444,7 +377,7 @@ private theorem exists_tsum_ofReal_le [Nonempty ι] {A : ℕ} (hA : 4 * Fintype.
   set cover := (9 * (c * V.height x ^ 2)) ^ d
   -- compare the sum, times the volume of the box of radius `(c ht_V(x)²)⁻¹`, with the integral
   have h_sum : S * μ (levelBox s (c * V.height x ^ 2)⁻¹ J) ≤ bound :=
-    tsum_mul_measure_le_lintegral μ (measurableSet_levelBox _ hJ_open) (h_disjoint g x)
+    tsum_mul_measure_le_lintegral μ (measurableSet_levelBox s _ hJ_open) (h_disjoint g x)
       (f := fun y ↦ ENNReal.ofReal (F y)) ENNReal.ofReal_ne_top fun y z hz ↦ by
         rw [← ENNReal.ofReal_mul (by positivity)]
         exact ENNReal.ofReal_le_ofReal
@@ -544,6 +477,18 @@ private theorem exists_tsum_majorant_le_of_isLocallyConstant [Nonempty ι] {A : 
   rw [ENNReal.ofReal_tsum_of_nonneg h_nonneg h_summable]
   exact h_le g x
 
+/-- A nonnegative family dominated by `M` times a summable family with sum at most `b` is summable,
+with sum at most `M b`. -/
+private theorem summable_and_tsum_le_of_le_mul {α : Type*} {f g : α → ℝ} {M b : ℝ}
+    (hf : ∀ a, 0 ≤ f a) (hle : ∀ a, f a ≤ M * g a) (hM : 0 ≤ M) (hg : Summable g)
+    (hsum : ∑' a, g a ≤ b) : Summable f ∧ ∑' a, f a ≤ M * b := by
+  have hMg := hg.mul_left M
+  have hfs : Summable f := .of_nonneg_of_le hf hle hMg
+  refine ⟨hfs, ?_⟩
+  calc ∑' a, f a ≤ ∑' a, M * g a := hfs.tsum_le_tsum hle hMg
+    _ = M * ∑' a, g a := tsum_mul_left
+    _ ≤ M * b := mul_le_mul_of_nonneg_left hsum hM
+
 /-- **The kernel sum of a majorant is bounded by a power of the height.** Let `φ` be a bounded
 compactly supported function on `G_f` and `A > 4 n²`. There is `C ≥ 0` such that for all
 `g, x ∈ G(s)` the sum over the rational points `γ` of the majorant
@@ -570,16 +515,9 @@ theorem exists_tsum_majorant_le {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A)
   obtain ⟨C, hC, h_sum⟩ := V.exists_tsum_majorant_le_of_isLocallyConstant hA hψ hψc
   refine ⟨M * C, mul_nonneg hM hC, fun g x ↦ ?_⟩
   obtain ⟨h_summable, h_le⟩ := h_sum g x
-  have h_summable' := h_summable.mul_left M
-  refine ⟨.of_nonneg_of_le (fun _ ↦ majorant_nonneg _ _ _) (fun γ ↦ h_maj A _) h_summable', ?_⟩
-  calc _ ≤ ∑' γ : unitaryGroupOf V.gram, M * majorant ψ A (g⁻¹ * V.rationalEmbedding γ * x) :=
-        (Summable.of_nonneg_of_le (fun _ ↦ majorant_nonneg _ _ _) (fun γ ↦ h_maj A _)
-          h_summable').tsum_le_tsum (fun γ ↦ h_maj A _) h_summable'
-    _ = M * ∑' γ : unitaryGroupOf V.gram, majorant ψ A (g⁻¹ * V.rationalEmbedding γ * x) :=
-        tsum_mul_left
-    _ ≤ M * (C * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)) :=
-        mul_le_mul_of_nonneg_left h_le hM
-    _ = _ := (mul_assoc _ _ _).symm
+  have h := summable_and_tsum_le_of_le_mul (fun _ ↦ majorant_nonneg _ _ _) (fun γ ↦ h_maj A _) hM
+    h_summable h_le
+  exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
 
 /-- **The kernel sums are bounded by a power of the height.** Let `k` be a function on `G_∞(s)`
 with `|k(z)| ‖z‖ ^ B` bounded, where `‖z‖` is the product of the operator norms at the infinite
@@ -630,16 +568,8 @@ theorem exists_tsum_norm_kernelTerm_le {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 <
           mul_le_mul_of_nonneg_right h_k (norm_nonneg _)
       _ = _ := by rw [majorant_def]; ring
   obtain ⟨h_summable, h_le⟩ := h_sum g x
-  have h_summable' := h_summable.mul_left C
-  refine ⟨.of_nonneg_of_le (fun _ ↦ norm_nonneg _) h_term h_summable', ?_⟩
-  calc ∑' γ, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖
-      ≤ ∑' γ, C * majorant φ B (y γ) :=
-        (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) h_term h_summable').tsum_le_tsum
-          h_term h_summable'
-    _ = C * ∑' γ, majorant φ B (y γ) := tsum_mul_left
-    _ ≤ C * (D * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2)) :=
-        mul_le_mul_of_nonneg_left h_le hC0
-    _ = _ := (mul_assoc _ _ _).symm
+  have h := summable_and_tsum_le_of_le_mul (fun _ ↦ norm_nonneg _) h_term hC0 h_summable h_le
+  exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
 
 end Measure
 
