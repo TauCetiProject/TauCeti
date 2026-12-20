@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.CurvatureSelection
+public import TauCeti.Geometry.RicciFlow.Curvature.Selection.Basic
 
 /-!
 # Expanding curvature-controlled regions in normalized ancient families
