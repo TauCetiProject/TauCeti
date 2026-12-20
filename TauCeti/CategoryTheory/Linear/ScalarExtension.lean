@@ -88,6 +88,11 @@ structure LinearScalarExtension {k : Type w} [CommSemiring k] {E : Type w'} [Com
 
 namespace LinearScalarExtension
 
+@[simp]
+theorem mk_obj {k : Type w} [CommSemiring k] {E : Type w'} [CommRing E] {φ : k →+* E}
+    {C : Type u₁} (X : LinearScalarExtension φ C) : mk X.obj = X :=
+  (rfl)
+
 section Category
 
 variable {k : Type w} [CommSemiring k] {E : Type w'} [CommRing E] {φ : k →+* E}
@@ -179,13 +184,13 @@ theorem tmul_sub {X Y : C} (a : E) (f g : X ⟶ Y) :
 
 theorem sum_tmul {X Y : C} {ι : Type*} (s : Finset ι) (a : ι → E) (f : X ⟶ Y) :
     tmul (φ := φ) (∑ i ∈ s, a i) f = ∑ i ∈ s, tmul (a i) f :=
-  map_sum (⟨⟨fun b ↦ tmul b f, zero_tmul f⟩, fun b c ↦ add_tmul b c f⟩ :
-    E →+ ((mk X : LinearScalarExtension φ C) ⟶ mk Y)) a s
+  letI := φ.toAlgebra
+  LinearTensor.sum_tmul (X := SingleObj.star E) (X' := SingleObj.star E) s a f
 
 theorem tmul_sum {X Y : C} {ι : Type*} (a : E) (s : Finset ι) (f : ι → (X ⟶ Y)) :
     tmul (φ := φ) a (∑ i ∈ s, f i) = ∑ i ∈ s, tmul a (f i) :=
-  map_sum (⟨⟨fun g ↦ tmul a g, tmul_zero a⟩, fun g h ↦ tmul_add a g h⟩ :
-    (X ⟶ Y) →+ ((mk X : LinearScalarExtension φ C) ⟶ mk Y)) f s
+  letI := φ.toAlgebra
+  LinearTensor.tmul_sum (X := SingleObj.star E) (X' := SingleObj.star E) s a f
 
 /-- Induction on morphisms of the extension of scalars: a property which holds for pure tensors and
 is stable under addition holds for all morphisms. -/
@@ -519,6 +524,7 @@ theorem ext_trans {G'' : LinearScalarExtension φ C ⥤ D} [G''.Additive] [G''.L
     ext (α ≪≫ β) = ext α ≪≫ ext β :=
   Iso.ext (natTransExt_comp α.hom β.hom)
 
+@[simp]
 theorem ext_symm (α : incl φ C ⋙ G ≅ incl φ C ⋙ G') : (ext α).symm = ext α.symm :=
   Iso.ext (ext_inv α)
 
