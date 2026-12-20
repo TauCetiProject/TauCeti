@@ -49,9 +49,10 @@ This file collects general facts about paths and cycles in a simple graph, compl
   decomposition lemmas for cycles.
 * `SimpleGraph.Walk.IsPath.append_of_inter`,
   `SimpleGraph.Walk.IsPath.exists_mem_support_ne_ne_of_two_le_length`,
-  `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_inter`, and
-  `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`: path concatenation, interior vertex,
-  and drop-until lemmas.
+  `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_internallyDisjoint`,
+  `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`, and
+  `SimpleGraph.Walk.IsPath.mem_support_of_adj_start`: path concatenation, interior vertex,
+  drop-until, and longest-path endpoint lemmas.
 * `SimpleGraph.Walk.length_takeUntil_add_length_dropUntil`: splitting a walk at an intermediate
   vertex preserves its total length.
 * `SimpleGraph.exists_isPath_between_sets_avoiding`: any walk between two vertex sets avoiding a
@@ -526,7 +527,7 @@ theorem IsPath.exists_mem_support_ne_ne_of_two_le_length {u v : V} {P : G.Walk u
       simp [length_cons] at h
 
 /-- Two internally disjoint paths from `u` to `v` of total length at least three form a cycle. -/
-theorem IsPath.isCycle_append_reverse_of_inter {u v : V} {P Q : G.Walk u v}
+theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.Walk u v}
     (hP : P.IsPath) (hQ : Q.IsPath)
     (hint : P.InternallyDisjoint Q) (hlen : 3 ≤ P.length + Q.length) :
     (P.append Q.reverse).IsCycle := by
@@ -549,6 +550,15 @@ theorem IsPath.start_notMem_support_dropUntil [DecidableEq V] {a b x : V} {P : G
     rw [← hcons, List.mem_cons] at ha
     exact ha.resolve_left hxa.symm
   exact List.disjoint_left.1 hdisj (P.takeUntil x hx).start_mem_support hatail
+
+/-- A neighbour of the first vertex of a longest path lies on that path. -/
+theorem IsPath.mem_support_of_adj_start {u v x : V} {p : G.Walk u v} (hp : p.IsPath)
+    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) (hadj : G.Adj x u) :
+    x ∈ p.support := by
+  by_contra hx
+  have hle := hmax x v _ ((cons_isPath_iff hadj p).mpr ⟨hp, hx⟩)
+  rw [length_cons] at hle
+  omega
 
 end SimpleGraph.Walk
 
@@ -615,21 +625,15 @@ theorem exists_isPath_between_sets_avoiding {A B X : Set V}
   · by_contra hwx
     have hdrop : ∀ z ∈ (q.dropUntil w hw).support, z ∉ X :=
       fun z hz ↦ hqX z (Walk.support_dropUntil_subset_support q hw hz)
-    have hlt : (q.dropUntil w hw).length < q.length := by
-      have h1 : 0 < (q.takeUntil w hw).length :=
-        Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne (Ne.symm hwx))
-      have hsum := Walk.length_takeUntil_add_length_dropUntil q hw
-      omega
+    have hlt : (q.dropUntil w hw).length < q.length :=
+      q.length_dropUntil_lt_length hw hwx
     have := hmin (q.dropUntil w hw) hwA hyB hdrop
     omega
   · by_contra hwy
     have htake : ∀ z ∈ (q.takeUntil w hw).support, z ∉ X :=
       fun z hz ↦ hqX z (Walk.support_takeUntil_subset_support q hw hz)
-    have hlt : (q.takeUntil w hw).length < q.length := by
-      have h1 : 0 < (q.dropUntil w hw).length :=
-        Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hwy)
-      have hsum := Walk.length_takeUntil_add_length_dropUntil q hw
-      omega
+    have hlt : (q.takeUntil w hw).length < q.length :=
+      q.length_takeUntil_lt_length hw hwy
     have := hmin (q.takeUntil w hw) hxA hwB htake
     omega
 

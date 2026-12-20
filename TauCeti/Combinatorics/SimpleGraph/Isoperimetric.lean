@@ -61,7 +61,7 @@ whose isoperimetric constants are bounded away from `0` is a family of expanders
 * `SimpleGraph.isoperimetricConstant_top`: `h(Kₙ) = ⌈n/2⌉` for `n ≥ 2`.
 * `SimpleGraph.isoperimetricConstant_cycleGraph`: `h(Cₙ) = 2/⌊n/2⌋` for `n ≥ 3`.
 * `SimpleGraph.exists_mem_vertexBoundary_of_walk`, `SimpleGraph.vertexBoundary_image_iso`,
-  `SimpleGraph.vertexBoundary_compl_union_subset`, `SimpleGraph.partition_of_vertexBoundary`, and
+  `SimpleGraph.vertexBoundary_compl_union_subset`, `SimpleGraph.vertexBoundary_partition`, and
   `SimpleGraph.vertexBoundary_inter_subset`: basic properties of the exterior vertex boundary.
 
 ## References
@@ -502,13 +502,9 @@ variable {G} in
 `S`. -/
 theorem exists_mem_vertexBoundary_of_walk {S : Finset V} {a b : V} (p : G.Walk a b)
     (ha : a ∈ S) (hb : b ∉ S) : ∃ w ∈ p.support, w ∈ G.vertexBoundary S := by
-  induction p with
-  | nil => exact (hb ha).elim
-  | @cons x y z hxy q ih =>
-    by_cases hy : y ∈ S
-    · obtain ⟨w, hw, hwb⟩ := ih hy hb
-      exact ⟨w, by simp [hw], hwb⟩
-    · exact ⟨y, by simp, mem_vertexBoundary.2 ⟨hy, x, ha, hxy⟩⟩
+  obtain ⟨d, hd, h1, h2⟩ := p.exists_boundary_dart (S : Set V) (mod_cast ha) (mod_cast hb)
+  exact ⟨d.snd, p.dart_snd_mem_support_of_mem_darts hd,
+    mem_vertexBoundary.2 ⟨mod_cast h2, d.fst, mod_cast h1, d.adj⟩⟩
 
 variable {G} in
 /-- Graph isomorphisms commute with taking the exterior vertex boundary. -/
@@ -542,7 +538,7 @@ theorem vertexBoundary_compl_union_subset (S : Finset V) :
 
 /-- A set `S`, its exterior vertex boundary, and the remaining vertices partition `V`, with no
 edges between `S` and the remaining vertices. -/
-theorem partition_of_vertexBoundary (S : Finset V) :
+theorem vertexBoundary_partition (S : Finset V) :
     (∀ w, w ∈ S ∨ w ∈ G.vertexBoundary S ∨ w ∈ (S ∪ G.vertexBoundary S)ᶜ) ∧
       Disjoint S (G.vertexBoundary S) ∧ Disjoint S (S ∪ G.vertexBoundary S)ᶜ ∧
       Disjoint (G.vertexBoundary S) (S ∪ G.vertexBoundary S)ᶜ ∧

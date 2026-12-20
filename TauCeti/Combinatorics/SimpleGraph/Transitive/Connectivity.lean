@@ -235,7 +235,7 @@ private lemma exists_isFragment_of_forall_walk_mem [Fintype V] [DecidableEq V] [
     ⟨y, mem_compl.2 fun h ↦ (mem_union.1 h).elim hyS₀ hyB₀⟩⟩
 
 /-- **Opposite corner lemma** (Godsil–Royle, Lemma 3.4.1 grid count). Let `X ∪ T_X ∪ X'` and
-`Y ∪ T_Y ∪ Y'` be partitions as given by `partition_of_vertexBoundary` with separators of size at
+`Y ∪ T_Y ∪ Y'` be partitions as given by `vertexBoundary_partition` with separators of size at
 most two. If the corner `X ∩ Y` is nonempty with boundary of size at least three, then the
 opposite corner `X' ∩ Y'` is empty and its cross `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` has at
 most one vertex. -/
@@ -290,8 +290,8 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [DecidableRel G.Adj
   set T_B := G.vertexBoundary B
   set A' := (A ∪ T_A)ᶜ
   set B' := (B ∪ T_B)ᶜ
-  obtain ⟨hAcov, hA_d1, hA_d2, hA_d3, hAA'⟩ := G.partition_of_vertexBoundary A
-  obtain ⟨hBcov, hB_d1, hB_d2, hB_d3, hBB'⟩ := G.partition_of_vertexBoundary B
+  obtain ⟨hAcov, hA_d1, hA_d2, hA_d3, hAA'⟩ := G.vertexBoundary_partition A
+  obtain ⟨hBcov, hB_d1, hB_d2, hB_d3, hBB'⟩ := G.vertexBoundary_partition B
   have hAB_lt : #(A ∩ B) < #A := by
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨inter_subset_left, fun h ↦ ?_⟩)
     have hsub : A ⊆ B := h ▸ inter_subset_right
@@ -361,8 +361,8 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [DecidableRe
   set A' := (A ∪ T_A)ᶜ
   set T_B := G.vertexBoundary B
   set B' := (B ∪ T_B)ᶜ
-  obtain ⟨hAcov, hA_d1, hA_d2, hA_d3, hAA'⟩ := G.partition_of_vertexBoundary A
-  obtain ⟨hBcov, hB_d1, hB_d2, hB_d3, hBB'⟩ := G.partition_of_vertexBoundary B
+  obtain ⟨hAcov, hA_d1, hA_d2, hA_d3, hAA'⟩ := G.vertexBoundary_partition A
+  obtain ⟨hBcov, hB_d1, hB_d2, hB_d3, hBB'⟩ := G.vertexBoundary_partition B
   by_contra hne
   have hA'Bne : (A' ∩ B).Nonempty := Finset.ne_empty_iff_nonempty.1 hne
   have hA'B_lt : #(A' ∩ B) < #A := by
@@ -532,7 +532,7 @@ theorem IsVertexTransitive.exists_walk_avoiding_pair [Fintype V] [DecidableRel G
   have hBA : B ≠ A := fun h ↦ (mem_vertexBoundary.1 hu₀).1 (h ▸ hu₀B)
   have hAB_disj : Disjoint A B := disjoint_of_isAtom hvt hG hA hmin hB hBcard hBA
   have hA'B_empty := compl_inter_atom_eq_empty hvt hG hA hmin hA2 hB hBcard hAB_disj hu₀ hu₀B
-  obtain ⟨hAcov, -, -, -, -⟩ := G.partition_of_vertexBoundary A
+  obtain ⟨hAcov, -, -, -, -⟩ := G.vertexBoundary_partition A
   have hB_sub_TA : B ⊆ T_A := fun w hw ↦ by
     rcases hAcov w with hwA | hwTA | hwA'
     · exact (Finset.disjoint_left.1 hAB_disj hwA hw).elim

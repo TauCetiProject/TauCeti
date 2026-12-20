@@ -79,6 +79,12 @@ The equivalence is unbundled -- an `Equiv` of types together with a separate equ
 because that is the shape the constructions consuming it take their argument in, for instance
 `TauCeti.ofMulActionEquivCongr`, which builds the induced equivalence of permutation
 representations.
+
+## References
+
+* L. Babai, *Long cycles in vertex-transitive graphs*, J. Graph Theory 3 (1979), 301–304.
+* C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, Lemma 3.6.2.
 -/
 
 public section
@@ -302,8 +308,9 @@ theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
     _ = Fintype.card G * #t := by rw [hstab]
 
 omit [Fintype G] in
-/-- **Double counting for a transitive action on two finite sets.** If every translate `g • C`
-meets `B` in at least `k` points, then `k * |X| ≤ |B| * |C|`. -/
+/-- **Double counting for a transitive action on two finite sets** (Godsil–Royle, *Algebraic
+Graph Theory*, Lemma 3.6.2, after Babai 1979). If every translate `g • C` meets `B` in at least
+`k` points, then `k * |X| ≤ |B| * |C|`. -/
 theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finset X)
     (h : ∀ g : G, k ≤ #(B ∩ g • C)) :
     k * Fintype.card X ≤ #B * #C := by
@@ -312,13 +319,15 @@ theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finse
   have : Fintype H := Fintype.ofFinite H
   have : IsPretransitive H X := ⟨fun x y ↦ by
     obtain ⟨g, rfl⟩ := exists_smul_eq G x y
-    exact ⟨⟨MulAction.toPermHom G X g, g, rfl⟩, rfl⟩⟩
+    exact ⟨⟨MulAction.toPermHom G X g, g, rfl⟩, by
+      simp only [Subgroup.smul_def, Equiv.Perm.smul_def, MulAction.toPermHom_apply,
+        MulAction.toPerm_apply]⟩⟩
   have hH : ∀ σ : H, k ≤ #(B ∩ σ • C) := by
     rintro ⟨_, g, rfl⟩
     have hsmul : (⟨MulAction.toPermHom G X g, g, rfl⟩ : H) • C = g • C := by
       ext x
-      simp only [mem_smul_finset]
-      rfl
+      simp only [mem_smul_finset, Subgroup.smul_def, Equiv.Perm.smul_def,
+        MulAction.toPermHom_apply, MulAction.toPerm_apply]
     rw [hsmul]
     exact h g
   -- Count triples `(σ, x, y)` with `x ∈ B`, `y ∈ C`, and `σ • y = x`.

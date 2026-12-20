@@ -72,12 +72,8 @@ theorem not_isCutVertex_of_forall_length_le (hG : G.Connected) {u v : V} {p : G.
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
   rintro ⟨x, y, hxu, hyu, -, hall⟩
   -- Every neighbour of `u` lies on `p`.
-  have hnbr : ∀ z, G.Adj z u → z ∈ p.support := by
-    intro z hz
-    by_contra hzp
-    have hle := hmax z v _ ((Walk.cons_isPath_iff hz p).mpr ⟨hp, hzp⟩)
-    rw [Walk.length_cons] at hle
-    omega
+  have hnbr : ∀ z, G.Adj z u → z ∈ p.support :=
+    fun _ hz ↦ hp.mem_support_of_adj_start hmax hz
   by_cases hnil : p.Nil
   · obtain ⟨q, hq⟩ := (hG.preconnected x u).exists_isPath
     have hq' := hmax _ _ q hq
@@ -253,7 +249,8 @@ theorem not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVertexConnected 2)
   have hC1pos : 0 < C₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne ha01)
   have hD1pos : 0 < D₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hb01)
   have hcycle : ((C₁.append (P 1)).append ((P 0).append D₁).reverse).IsCycle :=
-    hApath.isCycle_append_reverse_of_inter hBpath (Walk.internallyDisjoint_def.2 hAB) (by
+    hApath.isCycle_append_reverse_of_internallyDisjoint hBpath
+      (Walk.internallyDisjoint_def.2 hAB) (by
       simp only [Walk.length_append]
       omega)
   have hle1 := hmax _ _ hcycle
@@ -325,7 +322,8 @@ theorem not_inter_eq_singleton_of_longest_cycles
   have hp1 : 0 < p.length :=
     Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hyx (hinter y hy (h ▸ hz)))
   have hcycU : (U₁.append U₂.reverse).IsCycle := by
-    refine hU₁.isCycle_append_reverse_of_inter hU₂ (Walk.internallyDisjoint_def.2 hintU) ?_
+    refine hU₁.isCycle_append_reverse_of_internallyDisjoint hU₂
+      (Walk.internallyDisjoint_def.2 hintU) ?_
     simp only [U₁, U₂, Walk.length_append, Walk.length_reverse]
     have h1 : 0 < (c.takeUntil y hy).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx.symm)
@@ -333,7 +331,8 @@ theorem not_inter_eq_singleton_of_longest_cycles
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hzx)
     omega
   have hcycW : (W₁.append W₂.reverse).IsCycle := by
-    refine hW₁.isCycle_append_reverse_of_inter hW₂ (Walk.internallyDisjoint_def.2 hintW) ?_
+    refine hW₁.isCycle_append_reverse_of_internallyDisjoint hW₂
+      (Walk.internallyDisjoint_def.2 hintW) ?_
     simp only [W₁, W₂, Walk.length_append, Walk.length_reverse]
     have h1 : 0 < (c.dropUntil y hy).length :=
       Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hyx)
@@ -370,7 +369,7 @@ private theorem length_eq_of_longest_cycles_inter_two {u v : V} {P Q R S : G.Wal
       A.InternallyDisjoint B → A.length + B.length ≤ L := by
     intro A B hA hB hint
     by_cases h3 : 3 ≤ A.length + B.length
-    · have := hmax _ _ (hA.isCycle_append_reverse_of_inter hB hint h3)
+    · have := hmax _ _ (hA.isCycle_append_reverse_of_internallyDisjoint hB hint h3)
       simpa only [Walk.length_append, Walk.length_reverse] using this
     · have : 0 < A.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
       have : 0 < B.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne huv)
@@ -406,7 +405,8 @@ private theorem isCycle_of_bridge_arcs {u v x y : V}
           (fun h ↦ (hvR₁ (h ▸ hw2)).elim)
       · rw [Walk.support_reverse, List.mem_reverse] at hwS
         exact (hSR₁ w hwS hw2).resolve_right fun h ↦ hvR₁ (h ▸ hw2)
-  refine hZ.isCycle_append_reverse_of_inter hp (Walk.internallyDisjoint_def.2 fun w hwZ hwp ↦ ?_) ?_
+  refine hZ.isCycle_append_reverse_of_internallyDisjoint hp
+    (Walk.internallyDisjoint_def.2 fun w hwZ hwp ↦ ?_) ?_
   · refine hpclean w hwp ?_
     rw [Walk.mem_support_append_iff, Walk.mem_support_append_iff,
       Walk.support_reverse, List.mem_reverse] at hwZ
