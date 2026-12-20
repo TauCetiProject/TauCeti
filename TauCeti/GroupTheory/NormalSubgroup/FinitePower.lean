@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 import Mathlib.GroupTheory.GroupAction.ConjAct
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
@@ -170,8 +171,6 @@ theorem finiteIndex_closure_pair_pow [Finite N] {f t : G} {q m : ℕ}
   have : Nonempty (N × Fin m) := ⟨(1, ⟨0, hm⟩)⟩
   have hf : ∀ g ∈ (N : Set G) ∪ {f, t}, ∀ i, g • c' i ∈ Set.range c' :=
     fun g hg i ↦ hrange (hclosed g hg _ ⟨(i.1, (i.2 : ℕ)), rfl⟩)
-  have : Finite (G ⧸ H) :=
-    Finite.of_surjective c' (MulAction.surjective_of_smul_mem_range htop hf)
-  exact finiteIndex_of_finite_quotient
+  exact finiteIndex_of_surjective H (MulAction.surjective_of_smul_mem_range htop hf)
 
 end Subgroup
