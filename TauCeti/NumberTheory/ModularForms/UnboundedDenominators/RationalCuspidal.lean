@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Nat.GCD
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 
 /-!

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.NumberTheory.ModularForms.SlashActions
 
 /-!
 # Actual integral-weight vector-valued modular forms
@@ -41,7 +43,7 @@ and scalar-multiplication closure.
 
 public noncomputable section
 
-open Complex Filter Function Matrix ModularGroup NumberField Set Topology UpperHalfPlane
+open Complex Function Matrix ModularGroup Set Topology UpperHalfPlane
 open scoped MatrixGroups ModularForm Manifold
 
 namespace TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.DeficientPlace
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
@@ -38,7 +39,7 @@ namespace TauCeti
 /-! ## Concrete boundary examples -/
 
 /-- The value of `E₄` at `i∞` is one. -/
-theorem valueAtInfty_E4 : valueAtInfty (ModularForm.E₄ : ℍ → ℂ) = 1 := by
+theorem valueAtInfty_E₄ : valueAtInfty (ModularForm.E₄ : ℍ → ℂ) = 1 := by
   have hanalytic : AnalyticAt ℂ (cuspFunction 1 (ModularForm.E₄ : ℍ → ℂ)) 0 :=
     ModularFormClass.analyticAt_cuspFunction_zero ModularForm.E₄ one_pos
       one_mem_strictPeriods_SL
@@ -51,7 +52,7 @@ theorem valueAtInfty_E4 : valueAtInfty (ModularForm.E₄ : ℍ → ℂ) = 1 := b
 cuspidal expansion over any field, at any period: a cuspidal expansion forces the constant
 coefficient to vanish, and at every positive period that coefficient is the value of `E₄` at
 `i∞`, which is one. -/
-theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
+theorem not_exists_hasCuspidalExpansionOver_E₄ {K : Type*} [Field K]
     (iota : K →+* ℂ) (h : ℕ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
       (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) h a := by
@@ -62,7 +63,7 @@ theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
     qExpansion_coeff_zero hpos
       (by simpa [vectorComponent_fin_one_const] using ha.analytic 0)
       (by simpa [vectorComponent_fin_one_const] using ha.periodic 0),
-    valueAtInfty_E4]
+    valueAtInfty_E₄]
   exact one_ne_zero
 
 /-- The inverse modular discriminant, viewed as a one-coordinate function, has no cuspidal
@@ -131,13 +132,13 @@ theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant (h : ℕ) :
 
 /-- `E₄` is not a rational cuspidal vector-valued form over any field, at any weight: the
 period-existential condition fails at every period. -/
-theorem not_isRationalCuspidalVectorForm_E4 {K : Type*} [Field K]
+theorem not_isRationalCuspidalVectorForm_E₄ {K : Type*} [Field K]
     (rho : SL(2, ℤ) →* Matrix (Fin 1) (Fin 1) ℂ) (iota : K →+* ℂ) (k : ℤ) :
     ¬ IsRationalCuspidalVectorForm rho iota k
       (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) := by
   intro hF
   obtain ⟨h, a, ha⟩ := hF.exists_hasCuspidalExpansionOver
-  exact not_exists_hasCuspidalExpansionOver_E4 iota h ⟨a, ha⟩
+  exact not_exists_hasCuspidalExpansionOver_E₄ iota h ⟨a, ha⟩
 
 /-- `√2 · Δ` is not a rational cuspidal vector-valued form over `ℚ`, at any weight: its
 coefficient of `q ^ h` is `√2` at every period `h`. -/
