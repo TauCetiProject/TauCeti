@@ -54,6 +54,32 @@ noncomputable def restrictCoextendScalarsAdj {R : Type u₁} {S : Type u₂}
     (fullyFaithfulSheafToPresheaf J _) (fullyFaithfulSheafToPresheaf J _)
     (Iso.refl _) (Iso.refl _)
 
+/-- The unit on a sheaf is the sectionwise unit of the coefficient adjunction. -/
+@[simp]
+lemma restrictCoextendScalarsAdj_unit_app_hom
+    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
+    [J.HasSheafCompose (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f)]
+    (F : Sheaf J (ModuleCat.{max u₂ t} S)) :
+    ((restrictCoextendScalarsAdj J f).unit.app F).hom =
+      ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).unit.app F.obj := by
+  change (sheafToPresheaf J _).map ((restrictCoextendScalarsAdj J f).unit.app F) = _
+  rw [restrictCoextendScalarsAdj, Adjunction.map_restrictFullyFaithful_unit_app]
+  simp
+
+/-- The counit on a sheaf is the sectionwise counit of the coefficient adjunction. -/
+@[simp]
+lemma restrictCoextendScalarsAdj_counit_app_hom
+    {R : Type u₁} {S : Type u₂} [Ring R] [Ring S] (f : R →+* S)
+    [J.HasSheafCompose (ModuleCat.restrictScalars.{max u₂ t} f)]
+    [J.HasSheafCompose (ModuleCat.coextendScalars.{u₁, u₂, max u₂ t} f)]
+    (F : Sheaf J (ModuleCat.{max u₂ t} R)) :
+    ((restrictCoextendScalarsAdj J f).counit.app F).hom =
+      ((ModuleCat.restrictCoextendScalarsAdj f).whiskerRight Cᵒᵖ).counit.app F.obj := by
+  change (sheafToPresheaf J _).map ((restrictCoextendScalarsAdj J f).counit.app F) = _
+  rw [restrictCoextendScalarsAdj, Adjunction.map_restrictFullyFaithful_counit_app]
+  simp
+
 /-- Restriction of scalars on module-valued sheaves is a left adjoint. In particular it
 preserves colimits. -/
 noncomputable instance isLeftAdjoint_sheafCompose_restrictScalars
