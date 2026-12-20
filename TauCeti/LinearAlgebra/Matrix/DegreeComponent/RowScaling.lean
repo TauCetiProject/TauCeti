@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -22,25 +24,27 @@ when the argument vanishes below that gap.
 
 public noncomputable section
 
-namespace Matrix
+namespace RingHom
 
-variable {ι R S : Type*} [Semiring R] [Semiring S]
+open Matrix
+
+variable {ι κ R S : Type*} [Semiring R] [Semiring S]
 
 /-- Apply the coefficient homomorphism and multiply each row on the left by its weight. -/
-def scaleRowsByWeight (f : R →+* S) (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι ι R) :
-    Matrix ι ι S := Matrix.of fun i j ↦ w (μ i) * f (C i j)
+def scaleRowsByWeight (f : R →+* S) (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι κ R) :
+    Matrix ι κ S := Matrix.of fun i j ↦ w (μ i) * f (C i j)
 
 @[simp] theorem scaleRowsByWeight_apply (f : R →+* S) (w : ℤ → S) (μ : ι → ℤ)
-    (C : Matrix ι ι R) (i j : ι) :
+    (C : Matrix ι κ R) (i : ι) (j : κ) :
     scaleRowsByWeight f w μ C i j = w (μ i) * f (C i j) := (rfl)
 
-theorem BlockTriangular.scaleRowsByWeight {μ : ι → ℤ} {C : Matrix ι ι R}
+theorem _root_.Matrix.BlockTriangular.scaleRowsByWeight {μ : ι → ℤ} {C : Matrix ι ι R}
     (h : C.BlockTriangular μ) (f : R →+* S) (w : ℤ → S) :
-    (Matrix.scaleRowsByWeight f w μ C).BlockTriangular μ := fun _ _ hij ↦ by
+    (RingHom.scaleRowsByWeight f w μ C).BlockTriangular μ := fun _ _ hij ↦ by
   simp [h hij]
 
 theorem scaleRowsByWeight_eq_diagonal_mul [Fintype ι] [DecidableEq ι]
-    (f : R →+* S) (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι ι R) :
+    (f : R →+* S) (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι κ R) :
     scaleRowsByWeight f w μ C = diagonal (w ∘ μ) * C.map f := by
   ext i j
   simp [diagonal_mul]
@@ -61,7 +65,7 @@ theorem toSquareBlock_eq_smul_of_eq_scaleRowsByWeight (f : R →+* S) (w : ℤ �
   rw [h _ _ (i.property.trans j.property.symm), scaleRowsByWeight_apply, i.property]
 
 theorem map_scaleRowsByWeight {T : Type*} [Semiring T] (f : R →+* S) (g : S →+* T)
-    (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι ι R) :
+    (w : ℤ → S) (μ : ι → ℤ) (C : Matrix ι κ R) :
     (scaleRowsByWeight f w μ C).map g = scaleRowsByWeight (g.comp f) (g ∘ w) μ C := by
   ext i j
   simp
@@ -89,9 +93,15 @@ theorem map_mul_mul_map_apply_eq_scaleRowsByWeight [Fintype ι] (f : R →+* L) 
 
 end BlockDiagonal
 
+end RingHom
+
+namespace LinearMap
+
+open Matrix
+
 section Difference
 
-variable {K L α β : Type*} [CommRing K] [Ring L] [Algebra K L]
+variable {K L α β : Type*} [CommSemiring K] [Ring L] [Algebra K L]
 
 /-- Twisted right multiplication minus left multiplication by the two weighted blocks. -/
 def weightedBlockDiff [Fintype α] [Fintype β] (ρ : L →ₗ[K] L) (w : ℤ → L)
@@ -106,17 +116,51 @@ def weightedBlockDiff [Fintype α] [Fintype β] (ρ : L →ₗ[K] L) (w : ℤ �
         (w m • A.map (algebraMap K L)) * X := (rfl)
 
 
-theorem toBlock_map_mul_sub_mul [Fintype ι] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ}
-    (m n : ℤ) {A B D : Matrix ι ι L} (hA : A.BlockTriangular μ) (hB : B.BlockTriangular μ)
-    (hD : ∀ i j, μ j - μ i < n - m → D i j = 0) :
-    (D.map ρ * A - B * D).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
-      (D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
-        B.toSquareBlock μ m * D.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
+end Difference
+
+end LinearMap
+
+namespace Matrix
+
+theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
+    [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
+    (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
+    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular ν)
+    (hD : ∀ i j, μ j - ν i < n - m → D i j = 0) :
+    (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
+      (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
+        B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
   simp only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply]
   simp only [← Matrix.toBlock_def]
   rw [hA.toBlock_map_mul_of_left_support ρ hρ m n hD,
     hB.toBlock_mul_of_right_support m n hD]
 
-end Difference
+section Normalize
+
+variable {K L β : Type*} [CommRing K] [Field L] [Algebra K L] [Fintype β] [DecidableEq β]
+
+/-- Normalize a block by scaling and then removing its right factor. -/
+noncomputable def normalizeBlock (α : Type*) (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K) :
+    Matrix α β L ≃ₗ[K] Matrix α β L :=
+  ((LinearEquiv.smulOfNeZero L (Matrix α β L) z hz).restrictScalars K).trans
+    ((B⁻¹.map (algebraMap K L)).mulRightMatrixLinearEquiv α K)
+
+variable {α : Type*}
+
+@[simp] theorem normalizeBlock_apply (z : L) (hz : z ≠ 0) (B : GeneralLinearGroup β K)
+    (X : Matrix α β L) :
+    normalizeBlock α z hz B X = z • X * B⁻¹.val.map (algebraMap K L) := by
+  simp only [normalizeBlock, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.smulOfNeZero_apply, GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
+    GeneralLinearGroup.val_map_apply]
+
+end Normalize
+
+variable {K L α β : Type*} [CommSemiring K] [Ring L] [Fintype β] [DecidableEq β]
+/-- Subtracting before removing the right block cancels that block in the first term. -/
+theorem sub_mul_map_inv (f : K →+* L) (B : GeneralLinearGroup β K) (X Y : Matrix α β L) :
+    (X * B.val.map f - Y) * B⁻¹.val.map f = X - Y * B⁻¹.val.map f := by
+  rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f B.mul_inv, Matrix.mul_one]
+
 
 end Matrix

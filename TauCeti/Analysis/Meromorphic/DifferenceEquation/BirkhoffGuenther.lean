@@ -57,40 +57,41 @@ section Model
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
 
+variable {κ : Type*}
+
 local notation "K" => meromorphicGerms 𝕜 0
 
 /-- The matrix `z^(-μ i) C i j` over `meromorphicGerms 𝕜 0` obtained by scaling the `i`-th row of
 `C` by `z^(-μ i)`. When `C ∈ leviSubgroup μ 𝕜`, this is the block-diagonal analytic graded model. -/
-def scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι ι 𝕜) : Matrix ι ι K :=
-  Matrix.scaleRowsByWeight (algebraMap 𝕜 K) (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) μ C
+def scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι κ 𝕜) : Matrix ι κ K :=
+  RingHom.scaleRowsByWeight (algebraMap 𝕜 K) (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) μ C
 
 /-- Entrywise formula for scaling rows by powers of the coordinate. -/
 @[simp]
-theorem scaleRowsBySlope_apply (μ : ι → ℤ) (C : Matrix ι ι 𝕜) (i j : ι) :
+theorem scaleRowsBySlope_apply (μ : ι → ℤ) (C : Matrix ι κ 𝕜) (i : ι) (j : κ) :
     scaleRowsBySlope μ C i j = C i j • coordinate (0 : 𝕜) ^ (-μ i) := by
-  rw [scaleRowsBySlope, Matrix.scaleRowsByWeight_apply, Algebra.smul_def, mul_comm]
+  rw [scaleRowsBySlope, RingHom.scaleRowsByWeight_apply, Algebra.smul_def, mul_comm]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlope μ C`. -/
 theorem blockTriangular_scaleRowsBySlope (μ : ι → ℤ) {C : Matrix ι ι 𝕜}
     (hC : C.BlockTriangular μ) : (scaleRowsBySlope μ C).BlockTriangular μ :=
   hC.scaleRowsByWeight _ _
 
-/-- Entrywise Laurent expansion at zero maps the meromorphic graded model to the formal graded
-model. -/
-@[simp]
-theorem map_laurentSeries_scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι ι 𝕜) :
-    (scaleRowsBySlope μ C).map (laurentSeries 0) = LaurentSeries.scaleRowsBySlope μ C := by
-  erw [scaleRowsBySlope, Matrix.map_scaleRowsByWeight _ (laurentSeries 0).toRingHom,
-    LaurentSeries.scaleRowsBySlope_eq_scaleRowsByWeight]
-  ext i j
-  simp [LaurentSeries.algebraMap_apply]
-
 /-- Laurent expansion of each entry of a matrix scaled by slope. -/
 @[simp↓]
-theorem laurentSeries_scaleRowsBySlope_apply (μ : ι → ℤ) (C : Matrix ι ι 𝕜) (i j : ι) :
+theorem laurentSeries_scaleRowsBySlope_apply (μ : ι → ℤ) (C : Matrix ι κ 𝕜) (i : ι) (j : κ) :
     laurentSeries 0 (scaleRowsBySlope μ C i j) = HahnSeries.single (-μ i) (C i j) := by
   simp [Algebra.smul_def, LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
     HahnSeries.single_mul_single]
+
+/-- Entrywise Laurent expansion at zero maps the meromorphic graded model to the formal graded
+model. -/
+@[simp]
+theorem map_laurentSeries_scaleRowsBySlope (μ : ι → ℤ) (C : Matrix ι κ 𝕜) :
+    (scaleRowsBySlope μ C).map (laurentSeries 0) = LaurentSeries.scaleRowsBySlope μ C :=
+  Matrix.ext fun i j ↦ by
+    rw [Matrix.map_apply, LaurentSeries.scaleRowsBySlope_apply,
+      laurentSeries_scaleRowsBySlope_apply]
 
 /-- A matrix `A` over `meromorphicGerms 𝕜 0` is in *Birkhoff–Guenther normal form* with graded
 part `(μ, C)` if it is block upper triangular for `μ`, agrees with `scaleRowsBySlope μ C` on the
@@ -131,7 +132,7 @@ theorem isBirkhoffGuenther_scaleRowsBySlope (μ : ι → ℤ) {C : Matrix ι ι 
 /-- Row scaling by coordinate powers preserves invertibility of a constant invertible matrix. -/
 theorem isUnit_scaleRowsBySlope [Fintype ι] [DecidableEq ι] (μ : ι → ℤ) (C : GL ι 𝕜) :
     IsUnit (scaleRowsBySlope μ C.val) := by
-  exact Matrix.isUnit_scaleRowsByWeight _ _ _ C fun i ↦
+  exact RingHom.isUnit_scaleRowsByWeight _ _ _ C fun i ↦
     isUnit_iff_ne_zero.mpr (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜)))
 
 /-- A block triangular matrix with the scaled diagonal blocks has the determinant of the
@@ -165,7 +166,7 @@ theorem IsBirkhoffGuenther.conj_levi [Fintype ι] [DecidableEq ι] {μ : ι → 
     (mem_leviSubgroup μ).mp ((leviSubgroup μ 𝕜).inv_mem hD)
   refine ⟨(algebraMap 𝕜 K).blockTriangular_map_conj
     (leviSubgroup_le_blockTriangularGroup hD) hA.1, fun i j hij ↦ ?_, fun i j hij ℓ hℓ ↦ ?_⟩
-  · exact Matrix.map_mul_mul_map_apply_eq_scaleRowsByWeight (algebraMap 𝕜 K)
+  · exact RingHom.map_mul_mul_map_apply_eq_scaleRowsByWeight (algebraMap 𝕜 K)
       (fun r ↦ coordinate (0 : 𝕜) ^ (-r)) (C := C) hD_off hDi_off hA.2.1 i j hij
   · simp only [Matrix.mul_apply, Matrix.map_apply, Finset.sum_mul, map_sum, HahnSeries.coeff_sum]
     refine Finset.sum_eq_zero fun l _ ↦ Finset.sum_eq_zero fun k _ ↦ ?_
@@ -194,7 +195,7 @@ local notation "K" => meromorphicGerms 𝕜 0
 `α × β` matrices over `meromorphicGerms 𝕜 0`. -/
 def blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
     (A : Matrix α α 𝕜) (B : Matrix β β 𝕜) : Matrix α β K →ₗ[𝕜] Matrix α β K :=
-  Matrix.weightedBlockDiff (rescale q).toLinearMap
+  LinearMap.weightedBlockDiff (rescale q).toLinearMap
     (fun d ↦ coordinate (0 : 𝕜) ^ (-d)) m n A B
 
 /-- Evaluation of the block difference operator. -/
@@ -204,7 +205,7 @@ theorem blockDiffOp_apply [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
     blockDiffOp q m n A B X =
       X.map (rescale q) * (coordinate (0 : 𝕜) ^ (-n) • B.map (algebraMap 𝕜 K)) -
         (coordinate (0 : 𝕜) ^ (-m) • A.map (algebraMap 𝕜 K)) * X := by
-  rw [blockDiffOp, Matrix.weightedBlockDiff_apply]
+  rw [blockDiffOp, LinearMap.weightedBlockDiff_apply]
   rfl
 
 /-- Laurent expansion intertwines meromorphic and formal block differences. -/
@@ -230,16 +231,14 @@ theorem zpow_smul_blockDiffOp [Fintype α] [Fintype β] (q : 𝕜ˣ) (m n : ℤ)
 variable [Fintype β] [DecidableEq β]
 
 private def bgNormalizeTarget (n : ℤ) (B : GL β 𝕜) : Matrix α β K ≃ₗ[𝕜] (β × α → K) :=
-  ((LinearEquiv.smulOfNeZero K (Matrix α β K) (coordinate (0 : 𝕜) ^ n)
-    (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜)))).restrictScalars 𝕜).trans <|
-    ((B⁻¹.map (algebraMap 𝕜 K)).mulRightMatrixLinearEquiv α 𝕜).trans (Matrix.vecLinearEquiv 𝕜)
+  (Matrix.normalizeBlock α (coordinate (0 : 𝕜) ^ n)
+    (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) B).trans (Matrix.vecLinearEquiv 𝕜)
 
 private theorem bgNormalizeTarget_apply (n : ℤ) (B : GL β 𝕜) (Y : Matrix α β K) :
     bgNormalizeTarget n B Y =
       (coordinate (0 : 𝕜) ^ n • Y * B⁻¹.val.map (algebraMap 𝕜 K)).vec := by
-  simp only [bgNormalizeTarget, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.smulOfNeZero_apply, Matrix.GeneralLinearGroup.mulRightMatrixLinearEquiv_apply,
-    Matrix.GeneralLinearGroup.val_map_apply, Matrix.vecLinearEquiv_apply]
+  simp only [bgNormalizeTarget, LinearEquiv.trans_apply, Matrix.normalizeBlock_apply,
+    Matrix.vecLinearEquiv_apply]
 
 private def bgNormalizeDomain (d : ℕ) (B : GL β 𝕜) :
     (Fin d → Matrix α β 𝕜) ≃ₗ[𝕜] (Fin d → β × α → 𝕜) :=
@@ -263,11 +262,6 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
   have hgap : ((n - m).toNat : ℤ) = n - m := by omega
   have hshift : coordinate (0 : 𝕜) ^ (n - m) = coordinate (0 : 𝕜) ^ (n - m).toNat := by
     rw [← zpow_natCast, hgap]
-  have hcancel :
-      (X.map (rescale q) * B.val.map (algebraMap 𝕜 K)) * B⁻¹.val.map (algebraMap 𝕜 K) =
-        X.map (rescale q) := by
-    rw [Matrix.mul_assoc, ← Matrix.map_mul, B.mul_inv]
-    simp [Matrix.map_one _ (map_zero _) (map_one _)]
   have hvec :
       ((Matrix.GeneralLinearGroup.kroneckerHom
         ((Matrix.GeneralLinearGroup.transposeMulEquiv β B⁻¹).unop, A)).val.map
@@ -277,7 +271,7 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
       Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.map_kronecker,
       Matrix.transpose_map, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp]
-  simp only [Matrix.sub_mul, hcancel, Matrix.smul_mul, Matrix.vec_sub, Matrix.vec_smul,
+  simp only [Matrix.sub_mul_map_inv, Matrix.smul_mul, Matrix.vec_sub, Matrix.vec_smul,
     ← hvec, hshift, Matrix.vec_map]
   funext i
   simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
@@ -467,7 +461,7 @@ private theorem toSquareBlock_scaleRowsBySlope {μ : ι → ℤ} {C : GL ι 𝕜
     A.toSquareBlock μ m =
       coordinate (0 : 𝕜) ^ (-m) • (leviDiagBlock hC m).val.map (algebraMap 𝕜 K) := by
   rw [BlockTriangularGroup.coe_leviDiagBlock]
-  exact Matrix.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m hA
+  exact RingHom.toSquareBlock_eq_smul_of_eq_scaleRowsByWeight _ _ m hA
 
 private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
     (hC : C ∈ leviSubgroup μ 𝕜) (m n : ℤ) {A B G X Y : Matrix ι ι K}
@@ -984,7 +978,7 @@ variable {K m : Type*} [Field K]
 
 /-- The pointwise row-scaled graded model matrix with `(i, j)` entry `C i j * z^(-μ i)`. -/
 def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m m K :=
-  Matrix.scaleRowsByWeight (RingHom.id K) (fun d ↦ z ^ (-d)) μ C
+  RingHom.scaleRowsByWeight (RingHom.id K) (fun d ↦ z ^ (-d)) μ C
 
 /-- Entrywise formula for `scaleRowsBySlopeEval`. -/
 @[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m m K) (z : K) (i j : m) :
@@ -995,7 +989,7 @@ def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m 
 theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
     (μ : m → ℤ) (C : Matrix m m K) (z : K) :
     scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
-  rw [scaleRowsBySlopeEval, Matrix.scaleRowsByWeight_eq_diagonal_mul]
+  rw [scaleRowsBySlopeEval, RingHom.scaleRowsByWeight_eq_diagonal_mul]
   rfl
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
