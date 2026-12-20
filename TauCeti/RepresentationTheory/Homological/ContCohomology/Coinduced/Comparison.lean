@@ -116,9 +116,6 @@ end Carrier
 
 variable [IsTopologicalGroup G]
 
-local instance instContinuousSMulSmoothDiscrete (A : SmoothDiscreteTopRep.{u, v, w} R U) :
-    ContinuousSMul U A.obj.V := A.property.continuousSMul
-
 section Iso
 
 variable [CompactSpace G] (A : SmoothDiscreteTopRep.{u, v, w} R U)
@@ -184,7 +181,7 @@ end Iso
 
 section Counit
 
-variable [CompactSpace G] (A : SmoothDiscreteTopRep.{u, v, v} R U)
+variable [CompactSpace G] (A : SmoothDiscreteTopRep.{u, v, max v w} R U)
 
 /-- The isomorphism `coindTopRepIsoCoind` carries the locally constant counit `coindCounit` to
 Mathlib's evaluation at `1` on continuous coinduction, `TopRep.coindEvalOne`. -/
