@@ -54,13 +54,13 @@ theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g�
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
 
 /-- A diagram with inverse comparisons and a compatible square gives an equality of composites. -/
-theorem comp_eq_comp_of_isIso {A : Type*} [Category* A]
-    {X X' Y Y' Z Z' : A} (t : X ⟶ Y) [IsIso t] (t' : X' ⟶ Y') (r : Y ≅ Z) (r' : Y' ≅ Z')
-    (z : Z ⟶ X) (z' : Z' ⟶ X') (p : Y ≅ Y') (e : X' ≅ X) (h : t ≫ r.hom ≫ z = 𝟙 X)
-    (h' : t' ≫ r'.hom ≫ z' = 𝟙 X') (hp : t ≫ p.hom = e.inv ≫ t') :
+theorem comp_eq_comp_of_epi {A : Type*} [Category* A]
+    {X X' Y Y' Z Z' : A} {t : X ⟶ Y} [Epi t] {t' : X' ⟶ Y'} {p : Y ≅ Y'} {e : X' ≅ X}
+    (hp : CommSq t e.inv p.hom t') (r : Y ≅ Z) (r' : Y' ≅ Z') (z : Z ⟶ X) (z' : Z' ⟶ X')
+    (h : t ≫ r.hom ≫ z = 𝟙 X) (h' : t' ≫ r'.hom ≫ z' = 𝟙 X') :
     (r'.symm ≪≫ p.symm ≪≫ r).hom ≫ z = z' ≫ e.hom := by
   simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
-  rw [Iso.inv_comp_eq, Iso.inv_comp_eq, ← cancel_epi t, h, reassoc_of% hp, reassoc_of% h',
+  rw [Iso.inv_comp_eq, Iso.inv_comp_eq, ← cancel_epi t, h, reassoc_of% hp.w, reassoc_of% h',
     Iso.inv_hom_id]
 
 end CategoryTheory.CommSq

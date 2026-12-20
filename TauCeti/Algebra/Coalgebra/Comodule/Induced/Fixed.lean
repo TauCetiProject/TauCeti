@@ -334,6 +334,7 @@ noncomputable def inducedCompFixedFunctorIso :
       (TauCeti.ComoduleCat.coe_fixedFunctor_map_hom_apply R D g (f.fixedInducedEquiv V t)).symm
 
 /-- The isomorphism of functors evaluates an invariant vector at the identity. -/
+-- The type annotations expose the fixed submodules behind the composed functor objects.
 @[simp]
 theorem coe_inducedCompFixedFunctorIso_hom_app_apply (V : ComoduleCat.{u, w, max v y} R D)
     (t : Comodule.fixedSubcomodule R C (Comodule.induced f.toCoalgHom V)) :
@@ -344,6 +345,7 @@ theorem coe_inducedCompFixedFunctorIso_hom_app_apply (V : ComoduleCat.{u, w, max
   f.coe_fixedInducedEquiv_apply t
 
 /-- The inverse on invariants tensors with the unit of the source bialgebra. -/
+-- The type annotations expose the fixed submodules behind the composed functor objects.
 @[simp]
 theorem coe_inducedCompFixedFunctorIso_inv_app_apply (V : ComoduleCat.{u, w, max v y} R D)
     (t : Comodule.fixedSubcomodule R D V) :
@@ -352,7 +354,7 @@ theorem coe_inducedCompFixedFunctorIso_inv_app_apply (V : ComoduleCat.{u, w, max
         (show (fixedFunctor R D).obj V ⟶ (fixedFunctor R C).obj
           ((inducedFunctor f.toCoalgHom).obj V) from (inducedCompFixedFunctorIso f).inv.app V)
           t)) = t.val ⊗ₜ[R] (1 : C) :=
-  (rfl)
+  f.coe_fixedInducedEquiv_symm_apply t
 
 end BialgHom
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Derived
-public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Exact
 public import TauCeti.CategoryTheory.CommSq
@@ -103,8 +102,9 @@ theorem cohomologyInducedIso_zero_hom_comp_cohomologyZeroIso_hom
   have hP := Functor.toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app
     (ComoduleCat.fixedFunctor R D) F (ComoduleCat.fixedFunctor R C)
       (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).symm V
-  exact CategoryTheory.CommSq.comp_eq_comp_of_isIso _ _ _ _ _ _ _
-    ((f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V) hD hC hP
+  exact CategoryTheory.CommSq.comp_eq_comp_of_epi
+    (e := (f.inducedCompFixedFunctorIso.{u, v, w, max u w y}).app V)
+    ⟨hP⟩ _ _ _ _ hD hC
 
 end BialgHom
 
