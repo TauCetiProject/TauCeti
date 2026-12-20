@@ -332,7 +332,7 @@ abbrev enlargeMulLeft (I J : X.IdealSheafData) :
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ ((compl_support_mul I J).le.trans inf_le_right)
+  enlarge σ (Scheme.IdealSheafData.compl_support_mul_le_right I J)
 
 end Enlargement
 

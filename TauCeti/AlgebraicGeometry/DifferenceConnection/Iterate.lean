@@ -138,7 +138,7 @@ def compRes (σ : X ⟶ X) (I J : X.IdealSheafData) :=
     (compl_support_mul_comap_le_preimage_right (σ₁ := σ) I J)
 
 /-- The restriction square for the first shift in a composite. -/
-lemma compSq (σ : X ⟶ X) (I J : X.IdealSheafData) :
+lemma compRes_commSq (σ : X ⟶ X) (I J : X.IdealSheafData) :
     CommSq (compRes σ I J) (Scheme.Opens.ι (I * J.comap σ).support.compl)
       (Scheme.Opens.ι J.support.compl) σ :=
   ⟨Scheme.Hom.resLE_comp_ι σ _⟩
@@ -147,7 +147,7 @@ lemma compSq (σ : X ⟶ X) (I J : X.IdealSheafData) :
 lemma compRes_comp_ι (σ : X ⟶ X) (I J : X.IdealSheafData) :
     compRes σ I J ≫ Scheme.Opens.ι J.support.compl =
       Scheme.Opens.ι (I * J.comap σ).support.compl ≫ σ :=
-  (compSq σ I J).w
+  (compRes_commSq σ I J).w
 
 /-- The composite connection isomorphism `E|_U ≅ ((σ₁ ≫ σ₂)^* E)|_U` on the complement `U` of
 `V(I₁ * I₂.comap σ₁)` obtained by composing `e₁` with `σ₁^* e₂`. -/
@@ -165,7 +165,7 @@ def compIso {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : FiniteLo
           ((FiniteLocallyFreeSheaf.pullback (σ₁ ≫ σ₂)).obj E) :=
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
   let r₂ := compRes σ₁ I₁ I₂
-  let sq₂ := compSq σ₁ I₁ I₂
+  let sq₂ := compRes_commSq σ₁ I₁ I₂
   enlargeIso σ₁ h₁ (mk E e₁) ≪≫
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).symm.app E ≪≫
     (FiniteLocallyFreeSheaf.pullback r₂).mapIso e₂ ≪≫
@@ -185,7 +185,7 @@ lemma compIso_hom {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E : Fi
         ((FiniteLocallyFreeSheaf.pullback σ₂).obj E)) :
     let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
     let r₂ := compRes σ₁ I₁ I₂
-    let sq₂ := compSq σ₁ I₁ I₂
+    let sq₂ := compRes_commSq σ₁ I₁ I₂
     (compIso e₁ e₂).hom =
       (enlargeIso σ₁ h₁ (mk E e₁)).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E ≫
@@ -228,7 +228,7 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
   let h₁ := compl_support_mul_le_left I₁ (I₂.comap σ₁)
   let U := (I₁ * I₂.comap σ₁).support.compl
   let r₂ := compRes σ₁ I₁ I₂
-  let sq₂ := compSq σ₁ I₁ I₂
+  let sq₂ := compRes_commSq σ₁ I₁ I₂
   let c := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂
   let d := FiniteLocallyFreeSheaf.pullbackComp σ₁ σ₂
   have hstep₁ := (enlarge_comm_iff σ₁ h₁ (E := mk E e₁E) (F := mk F e₁F) f).mpr
@@ -265,7 +265,7 @@ private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
     (J : X.IdealSheafData) (E : RelativeDifferenceConnection σ I) :
     let U := (I * J.comap σ).support.compl
     let r₂ := compRes σ I J
-    let sq₂ := compSq σ I J
+    let sq₂ := compRes_commSq σ I J
     (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).inv.app E.sheaf ≫
       (FiniteLocallyFreeSheaf.pullback r₂).map (idIso J E.sheaf).hom ≫
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq sq₂).hom.app
@@ -276,7 +276,7 @@ private lemma compIso_idIso_right_aux {σ : X ⟶ X} {I : X.IdealSheafData}
         ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
             (Category.comp_id σ))).hom.app E.sheaf) = 𝟙 _ := by
   let U := (I * J.comap σ).support.compl
-  let sq₂ := compSq σ I J
+  let sq₂ := compRes_commSq σ I J
   have h := NatIso.naturality_1 (pullbackCompIsoOfCommSq sq₂)
     ((FiniteLocallyFreeSheaf.pullbackId X).inv.app E.sheaf)
   simp only [Functor.comp_map, Functor.id_obj] at h
@@ -323,10 +323,10 @@ private lemma transportIso_hom {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheaf
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₁.support.compl)).obj
         ((FiniteLocallyFreeSheaf.pullback σ₁).obj E)) :
     (transportIso hσ hI e).hom =
-      (hI ▸ e.hom :
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I₂).support.compl)).obj E ⟶
-          (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I₂).support.compl)).obj
-            ((FiniteLocallyFreeSheaf.pullback (σ₁)).obj E)) ≫
+      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+          ((FiniteLocallyFreeSheaf.pullback σ₁).obj E)) hI)) e.hom ≫
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I₂).support.compl)).map
         (eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E)
           hσ)) := by
@@ -366,34 +366,15 @@ def iterateIso (σ : X ⟶ X) (I : X.IdealSheafData) :
     transportIso (pow_succ_asHom σ n).symm (iterIdeal_succ' I σ n).symm
       (compIso E.iso (iterateIso σ I n E))
 
-/-- The `0`-th iterate agrees with `idIso ⊤ E.sheaf` after transporting along `σ⁰ = 𝟙 X` and
-`iterIdeal I σ 0 = ⊤`. -/
-lemma iterateIso_zero (σ : X ⟶ X) (I : X.IdealSheafData)
-    (E : RelativeDifferenceConnection σ I) :
-    iterateIso σ I 0 E =
-      ((show 𝟙 X = ((End.of σ) ^ 0).asHom by simp) ▸
-        (iterIdeal_zero I σ).symm ▸ idIso ⊤ E.sheaf) :=
-  (rfl)
-
-/-- The `(n + 1)`-st iterate agrees with `compIso E.iso (iterateIso σ I n E)` after transporting
-along `σ^{n + 1} = σ ≫ σⁿ` and `iterIdeal I σ (n + 1) = I * (iterIdeal I σ n).comap σ`. -/
-lemma iterateIso_succ (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
-    (E : RelativeDifferenceConnection σ I) :
-    iterateIso σ I (n + 1) E =
-      ((pow_succ_asHom σ n).symm ▸
-        (iterIdeal_succ' I σ n).symm ▸ compIso E.iso (iterateIso σ I n E)) :=
-  (rfl)
-
 /-- The zeroth connection map is the identity comparison transported to the empty product. -/
 lemma iterateIso_zero_hom (σ : X ⟶ X) (I : X.IdealSheafData)
     (E : RelativeDifferenceConnection σ I) :
     (iterateIso σ I 0 E).hom =
-      ((iterIdeal_zero I σ).symm ▸ (idIso ⊤ E.sheaf).hom :
-        (FiniteLocallyFreeSheaf.pullback
-            (Scheme.Opens.ι (I.iterIdeal σ 0).support.compl)).obj E.sheaf ⟶
-          (FiniteLocallyFreeSheaf.pullback
-            (Scheme.Opens.ι (I.iterIdeal σ 0).support.compl)).obj
-            ((FiniteLocallyFreeSheaf.pullback (𝟙 X)).obj E.sheaf)) ≫
+      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+          ((FiniteLocallyFreeSheaf.pullback (𝟙 X)).obj E.sheaf))
+          (iterIdeal_zero I σ).symm)) (idIso ⊤ E.sheaf).hom ≫
       (FiniteLocallyFreeSheaf.pullback
             (Scheme.Opens.ι (I.iterIdeal σ 0).support.compl)).map
         (eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E.sheaf)
@@ -405,12 +386,12 @@ transported to the successor shift and ideal. -/
 lemma iterateIso_succ_hom (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
     (E : RelativeDifferenceConnection σ I) :
     (iterateIso σ I (n + 1) E).hom =
-      ((iterIdeal_succ' I σ n).symm ▸ (compIso E.iso (iterateIso σ I n E)).hom :
-        (FiniteLocallyFreeSheaf.pullback
-            (Scheme.Opens.ι (I.iterIdeal σ (n + 1)).support.compl)).obj E.sheaf ⟶
-          (FiniteLocallyFreeSheaf.pullback
-            (Scheme.Opens.ι (I.iterIdeal σ (n + 1)).support.compl)).obj
-            ((FiniteLocallyFreeSheaf.pullback (σ ≫ ((End.of σ) ^ n).asHom)).obj E.sheaf)) ≫
+      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+          ((FiniteLocallyFreeSheaf.pullback (σ ≫ ((End.of σ) ^ n).asHom)).obj E.sheaf))
+          (iterIdeal_succ' I σ n).symm))
+        (compIso E.iso (iterateIso σ I n E)).hom ≫
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.iterIdeal σ (n + 1)).support.compl)).map
         (eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E.sheaf)
           (pow_succ_asHom σ n).symm)) :=
@@ -427,15 +408,6 @@ private lemma compIso_idIso_transport {σ τ ρ : X ⟶ X} {I J J' I' : X.IdealS
   subst τ J' ρ I'
   exact compIso_idIso_right J E
 
-private lemma enlargeIso_eq_of_eq (σ : X ⟶ X) {I J : X.IdealSheafData}
-    (h : I = J) (E : RelativeDifferenceConnection σ J) :
-    (enlargeIso σ (I' := I) (by rw [h]) E).hom = (h.symm ▸ E.iso.hom :
-      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj E.sheaf ⟶
-      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).obj
-        ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) := by
-  subst I
-  exact enlargeIso_hom_eq_self σ J E
-
 /-- After identifying the first power with the original shift, the first iterate is the
 original connection on the same pole complement. -/
 lemma iterateIso_one_hom_comp_eqToHom (σ : X ⟶ X) (I : X.IdealSheafData)
@@ -444,11 +416,11 @@ lemma iterateIso_one_hom_comp_eqToHom (σ : X ⟶ X) (I : X.IdealSheafData)
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.iterIdeal σ 1).support.compl)).map
         ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
           (show ((End.of σ) ^ 1).asHom = σ by simp))).hom.app E.sheaf) =
-      ((iterIdeal_one I σ).symm ▸ E.iso.hom :
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.iterIdeal σ 1).support.compl)).obj
-            E.sheaf ⟶
-          (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.iterIdeal σ 1).support.compl)).obj
-            ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) := by
+      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf))
+          (iterIdeal_one I σ).symm)) E.iso.hom := by
   rw [← enlargeIso_eq_of_eq σ (iterIdeal_one I σ) E]
   exact compIso_idIso_transport E (pow_zero_asHom σ).symm (iterIdeal_zero I σ).symm
     (pow_succ_asHom σ 0).symm (iterIdeal_succ' I σ 0).symm (by simp) (by rw [iterIdeal_one])

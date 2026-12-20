@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.CategoryTheory.Endomorphism
 
 /-!
@@ -60,11 +59,21 @@ theorem iterIdeal_add (I : X.IdealSheafData) (σ : X ⟶ X) (m n : ℕ) :
     rw [Nat.succ_add, iterIdeal_succ', iterIdeal_succ', ih, Scheme.IdealSheafData.comap_mul,
       ← Scheme.IdealSheafData.comap_comp, ← pow_succ_asHom, mul_assoc]
 
+/-- Append the last pullback factor. -/
+theorem iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
+    iterIdeal I σ (n + 1) = iterIdeal I σ n * I.comap ((End.of σ) ^ n).asHom := by
+  rw [iterIdeal_add, iterIdeal_one]
+
 /-- The support of `iterIdeal I σ n` is the supremum of the supports of its pullback factors. -/
 theorem support_iterIdeal (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     (iterIdeal I σ n).support =
       (Finset.range n).sup fun k ↦ (I.comap ((End.of σ) ^ k).asHom).support := by
   rw [iterIdeal, Scheme.IdealSheafData.support_finset_prod]
+
+theorem compl_support_iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
+    (iterIdeal I σ (n + 1)).support.compl =
+      (iterIdeal I σ n).support.compl ⊓ ((End.of σ) ^ n).asHom ⁻¹ᵁ I.support.compl := by
+  rw [iterIdeal_succ, compl_support_mul, compl_support_comap]
 
 theorem compl_support_iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
     (iterIdeal I σ (n + 1)).support.compl =
@@ -89,17 +98,6 @@ theorem comap_iterIdeal {σ : X ⟶ X} {σ' : X' ⟶ X'} {h : X' ⟶ X}
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [← Scheme.IdealSheafData.comap_comp, End.pow_asHom_comm_of_comp_eq hcomm k,
     Scheme.IdealSheafData.comap_comp]
-
-/-- The iterated divisor is effective Cartier precisely when each factor is. -/
-theorem isEffectiveCartier_iterIdeal_iff (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
-    (I.iterIdeal σ n).IsEffectiveCartier ↔
-      ∀ k < n, (I.comap ((End.of σ) ^ k).asHom).IsEffectiveCartier := by
-  simp only [iterIdeal, TauCeti.isEffectiveCartier_prod_iff, Finset.mem_range]
-
-/-- If `I` is effective Cartier and `σ` is flat, each `I.iterIdeal σ n` is effective Cartier. -/
-theorem isEffectiveCartier_iterIdeal_of_flat {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (σ : X ⟶ X) [Flat σ] (n : ℕ) : (I.iterIdeal σ n).IsEffectiveCartier :=
-  (I.isEffectiveCartier_iterIdeal_iff σ n).mpr fun k _ ↦ hI.comap ((End.of σ) ^ k).asHom
 
 /-- If the complement of `V(I)` is forward-invariant under `σ`, then it is contained in the
 complement of `V(iterIdeal I σ n)` for every `n`. -/

@@ -202,6 +202,17 @@ variable {X : Scheme.{u}} (σ : X ⟶ X)
     (Scheme.Opens.ι I.support.compl) (X.homOfLE (le_refl I.support.compl))
       (Scheme.homOfLE_rfl X I.support.compl) (X.homOfLE_ι (le_refl I.support.compl)) _
 
+/-- Enlargement across equal pole ideals transports the original connection map. -/
+lemma enlargeIso_eq_of_eq {I J : X.IdealSheafData}
+    (h : I = J) (E : RelativeDifferenceConnection σ J) :
+    (enlargeIso σ (I' := I) (by rw [h]) E).hom =
+      (eqToHom (congrArg (fun K : X.IdealSheafData ↦
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj E.sheaf ⟶
+        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι K.support.compl)).obj
+          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)) h.symm)) E.iso.hom := by
+  subst I
+  exact enlargeIso_hom_eq_self σ J E
+
 /-- Enlarging along the identity inclusion of pole complements is naturally isomorphic to the
 identity functor. -/
 def enlargeId (I : X.IdealSheafData) :
