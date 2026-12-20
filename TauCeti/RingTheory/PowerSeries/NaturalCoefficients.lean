@@ -13,11 +13,11 @@ public import Mathlib.Tactic.LinearCombination
 /-!
 # Natural coefficients of power series
 
-Natural-number casts form a subsemiring of formal power series. The coefficientwise
-criterion is preserved by the semiring operations and valid substitution. If
-`C * (1 - B) = A`, natural coefficients of `A` and `B` and zero constant coefficient of `B`
-give natural coefficients of `C`. Colored Euler factors and finite denominators are developed
-in `ColoredEuler.lean`; these are formal statements, with no analytic or modularity claim.
+Power series whose coefficients are all natural-number casts form a subsemiring: the range
+of `PowerSeries.map (Nat.castRingHom R)`. This coefficientwise criterion is preserved by
+semiring operations and valid substitution. If `C * (1 - B) = A`, natural coefficients of
+`A` and `B` and zero constant coefficient of `B` give natural coefficients of `C`.
+Colored Euler factors and finite denominators are developed in `ColoredEuler.lean`.
 -/
 
 public section

@@ -15,12 +15,12 @@ public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 /-!
 # Colored Euler factors and finite denominators
 
-The native colored-partition series is the product of the Euler factors
-`expand m ((1 - X)^(-b m))`, each of which has multichoose coefficients. This file identifies
-that product with the canonical EulerTransform product and proves finite-denominator
-inverse identities through every inclusive prefix. An inverse identity for every prefix
-certifies natural coefficients at all indices. These formal tools connect finite denominator
-computations to complete coefficient families; convergence and modularity remain separate.
+`coloredEulerSeries b ∈ ℕ⟦X⟧` is the colored-partition generating function. For a commutative
+ring `R` equipped with a Hausdorff topology, its image under `map (Nat.castRingHom R)` is the
+coefficientwise product, indexed by `r : ℕ+`, of
+`expand r _ ↑(invOneSubPow R 1 ^ (b r : ℤ))`. Each mapped factor has multichoose coefficients.
+The file also proves finite-denominator inverse identities through every inclusive prefix;
+such identities for all prefixes certify natural coefficients at all indices.
 -/
 
 public section
