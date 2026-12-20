@@ -190,6 +190,11 @@ theorem rotate_apply (x : NormOneTuple Θ (n + 1)) (i : Fin (n + 1)) :
   rw [rotate, coe_mk, Function.comp_apply, finRotate_apply]
 
 @[simp]
+theorem rotate_one : rotate hΘ (1 : NormOneTuple Θ (n + 1)) = 1 := by
+  ext i
+  simp
+
+@[simp]
 theorem iterate_rotate_apply (k : ℕ) (x : NormOneTuple Θ (n + 1)) (i : Fin (n + 1)) :
     (rotate hΘ)^[k] x i = x (i + (k : Fin (n + 1))) := by
   induction k generalizing i with
