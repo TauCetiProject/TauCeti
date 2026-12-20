@@ -38,6 +38,7 @@ def chargeWeightAt (q : L →+ (H →ₗ[R] R)) (h : H) : L →+ R where
   map_zero' := by simp
   map_add' mu nu := by simp
 
+/-- Evaluation of the charge weight at `h` gives `q mu h`. -/
 @[simp]
 theorem chargeWeightAt_apply (q : L →+ (H →ₗ[R] R)) (h : H) (mu : L) :
     chargeWeightAt q h mu = q mu h := (rfl)
@@ -66,6 +67,7 @@ def chargedZero (q : L →+ (H →ₗ[R] R)) :
       simp only [LinearMap.smul_apply, RingHom.id_apply, chargeZeroMode_charge,
         chargeWeightAt_apply, map_smul, smul_eq_mul, smul_smul]
 
+/-- The charged zero operator is the zero mode for the evaluated charge weight. -/
 @[simp]
 theorem chargedZero_apply (q : L →+ (H →ₗ[R] R)) (h : H) :
     chargedZero q h = chargeZeroMode (chargeWeightAt q h) := (rfl)
@@ -78,6 +80,7 @@ def chargedMode (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (n : 
       map_add' h k := by simp
       map_smul' r h := by simp }
 
+/-- The integer mode at zero is the charge-dependent zero mode. -/
 @[simp]
 theorem chargedMode_zero (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (h : H) :
     chargedMode B q 0 h = chargeZeroMode (chargeWeightAt q h) := by
@@ -168,6 +171,7 @@ def chargedAction : HeisenbergAlgebra B hB →ₗ[R]
     (LinearMap.smulRight (TrivialLieModule.equiv R (loopAlgebra R ℤ H) R).toLinearMap 1) ∘ₗ
       LinearMap.snd R _ _ ∘ₗ (ofProdLinearEquiv (heisenbergCocycle B hB)).symm.toLinearMap
 
+/-- The charged Heisenberg action sends a mode to the corresponding charged operator. -/
 @[simp]
 theorem chargedAction_mode (n : ℤ) (h : H) :
     chargedAction B hB q (mode B hB n h) = HeisenbergFockSpace.chargedMode B q n h := by
@@ -232,11 +236,13 @@ def chargedRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆
     rw [LieRing.of_associative_ring_bracket]
     exact chargedAction_lie B hB q x y
 
+/-- The charged representation sends a mode to the corresponding charged operator. -/
 @[simp]
 theorem chargedRepresentation_mode (n : ℤ) (h : H) :
     chargedRepresentation B hB q (mode B hB n h) =
       HeisenbergFockSpace.chargedMode B q n h := chargedAction_mode B hB q n h
 
+/-- The central element acts as the identity under the charged representation. -/
 @[simp]
 theorem chargedRepresentation_centralElement :
     chargedRepresentation B hB q (centralElement (heisenbergCocycle B hB)) = 1 :=

@@ -43,6 +43,7 @@ variable {R L : Type*} [Semiring R] [AddCommGroup L]
 def chargeShift (lam : L) : (L →₀ R) ≃ₗ[R] (L →₀ R) :=
   Finsupp.mapDomain.linearEquiv R R (Equiv.addRight lam)
 
+/-- A coefficient concentrated at `mu` shifts to a coefficient at `mu + lam`. -/
 @[simp]
 theorem chargeShift_single (lam mu : L) (r : R) :
     chargeShift lam (Finsupp.single mu r) = Finsupp.single (mu + lam) r := by
@@ -61,12 +62,14 @@ theorem chargeShift_add (lam kap : L) (c : L →₀ R) :
   funext mu
   exact add_assoc mu kap lam
 
+/-- The shift by zero fixes every coefficient vector. -/
 @[simp]
 theorem chargeShift_zero (c : L →₀ R) : chargeShift (0 : L) c = c := by
   change Finsupp.mapDomain (fun mu : L ↦ mu + 0) c = c
   rw [show (fun mu : L ↦ mu + 0) = id by funext mu; exact add_zero mu]
   exact Finsupp.mapDomain_id
 
+/-- The shift by `-lam` is inverse to the shift by `lam`. -/
 @[simp]
 theorem chargeShift_neg (lam : L) (c : L →₀ R) :
     chargeShift (-lam) (chargeShift lam c) = c := by
@@ -80,6 +83,7 @@ variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddCommGrou
 def carrierShift (lam : L) : ChargeCarrier R H L ≃ₗ[R] ChargeCarrier R H L :=
   (chargeShift (R := R) lam).lTensor (HeisenbergFockSpace R H)
 
+/-- A carrier shift acts only on the charge factor of a pure tensor. -/
 @[simp]
 theorem carrierShift_tmul (lam : L) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     carrierShift lam (p ⊗ₜ[R] c) = p ⊗ₜ[R] chargeShift lam c := by
@@ -99,12 +103,14 @@ theorem carrierShift_add (lam kap : L) (x : ChargeCarrier R H L) :
   | tmul p c => simp only [carrierShift_tmul, chargeShift_add]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- The carrier shift by zero fixes every state. -/
 @[simp]
 theorem carrierShift_zero (x : ChargeCarrier R H L) : carrierShift (0 : L) x = x := by
   induction x using TensorProduct.inductionOn with
   | tmul p c => simp only [carrierShift_tmul, chargeShift_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- The carrier shift by `-lam` is inverse to the shift by `lam`. -/
 @[simp]
 theorem carrierShift_neg (lam : L) (x : ChargeCarrier R H L) :
     carrierShift (-lam) (carrierShift lam x) = x := by
