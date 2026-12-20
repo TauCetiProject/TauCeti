@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
-public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
+public import TauCeti.AlgebraicGeometry.AffineSpace.RelativeNormalCrossings
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
@@ -39,77 +39,27 @@ open CategoryTheory
 variable {K : Type u} [Field K] {R : CommRingCat.{u}} {σ : K →+* R} {I : Ideal R}
   (c : AlgebraicChart K σ I)
 
-/-- The étale coordinate morphism `Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec K)` of a chart. -/
-noncomputable def coordMor :
-    Spec R ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) :=
-  Spec.map (CommRingCat.ofHom c.coord) ≫
-    (AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin c.n)).hom.left
+/-- The coordinate ring map induces an étale morphism on spectra. -/
+instance : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
+  (HasRingHomProperty.Spec_iff (P := @Etale.{u})).mpr c.etale
 
-/-- The coordinate map lies over the base scheme. -/
-@[reassoc (attr := simp)]
-theorem coordMor_over :
-    coordMor c ≫ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) ↘ Spec (.of K) =
-      Spec.map (CommRingCat.ofHom σ) := by
-  unfold coordMor
-  erw [Category.assoc, AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_over,
-    Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    MvPolynomial.algebraMap_eq, c.coord_comp_C]
-
-instance : Etale c.coordMor := by
-  have : Etale (Spec.map (CommRingCat.ofHom c.coord)) :=
-    (HasRingHomProperty.Spec_iff (P := @Etale.{u})).mpr c.etale
-  let e := AffineSpace.specMvPolynomialIsoAffineSpaceULift K (Fin c.n)
-  let η : Spec (.of (MvPolynomial (Fin c.n) K)) ⟶ 𝔸(ULift.{u} (Fin c.n); Spec (.of K)) := e.hom.left
-  have : IsIso η := inferInstanceAs (IsIso e.hom.left)
-  exact (inferInstance : Etale (Spec.map (CommRingCat.ofHom c.coord) ≫ η))
-
-include c in
-/-- An algebraic chart presents a smooth scheme over its ground field. -/
-theorem smooth_spec_map : Smooth (Spec.map (CommRingCat.ofHom σ)) := by
-  rw [← c.coordMor_over]
-  infer_instance
-
-/-- The coordinate morphism sends each coordinate to its specified function. -/
-@[simp]
-theorem coordMor_appTop_coord (j : Fin c.n) :
-    c.coordMor.appTop (AffineSpace.coord (Spec (.of K)) (ULift.up j)) =
-      (Scheme.ΓSpecIso R).inv (c.coord (MvPolynomial.X j)) := by
-  unfold coordMor
-  erw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
-    AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
-    Spec.map_appTop_ΓSpecIso_inv]
-  simp
+/-- The chart components are the inverse images of the polynomial coordinate branches. -/
+theorem comap_polynomialSNCData :
+    (AffineSpace.polynomialSNCData K c.le).comap (Spec.map (CommRingCat.ofHom c.coord)) =
+      c.sncData := by
+  unfold AffineSpace.polynomialSNCData SNCData.comap sncData
+  congr 1
+  funext i
+  rw [comap_ofIdealSpec, Ideal.map_span, Set.image_singleton, c.boundaryCoord_def]
+  rfl
 
 /-- **The coordinate hyperplanes of a chart are relatively transverse over the ground field.** -/
 theorem isRelativeTransverse_sncData :
     c.sncData.IsRelativeTransverse (Spec.map (CommRingCat.ofHom σ)) := by
-  let emb : Fin c.r ↪ ULift.{u} (Fin c.n) :=
-    (Fin.castLEEmb c.le).trans Equiv.ulift.symm.toEmbedding
-  let Kset : Finset (ULift.{u} (Fin c.n)) := Finset.univ.map emb
-  have hrel := (AffineSpace.isRelativeTransverse_coordHyperplaneSNCData (Spec (.of K)) Kset).comap
-    (coordMor c)
-  rw [coordMor_over c, SNCData.isRelativeTransverse_iff] at hrel
-  let e : c.sncData.ι ↪ Kset :=
-    ⟨fun i ↦ ⟨emb i.down, Finset.mem_map_of_mem emb (Finset.mem_univ _)⟩,
-      fun _ _ h ↦ congrArg ULift.up (emb.injective (congrArg Subtype.val h))⟩
-  have hcomp (i : c.sncData.ι) :
-      ((AffineSpace.coordHyperplaneSNCData (Spec (.of K)) Kset).comap (coordMor c)).comp (e i) =
-        c.sncData.comp i := by
-    rw [SNCData.comp_comap, AffineSpace.coordHyperplaneSNCData_comp,
-      AffineSpace.coordHyperplane_def, comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
-    have hpull : c.coordMor.appTop (AffineSpace.coord (Spec (.of K)) (e i).val) =
-        (Scheme.ΓSpecIso R).inv (c.boundaryCoord i.down) := by
-      rw [c.boundaryCoord_def]
-      exact c.coordMor_appTop_coord (Fin.castLE c.le i.down)
-    rw [hpull, sncData_comp, Ideal.map_span, Set.image_singleton]
-  rw [SNCData.isRelativeTransverse_iff]
-  intro J hJ
-  have hstr : ((AffineSpace.coordHyperplaneSNCData (Spec (.of K)) Kset).comap (coordMor c)).stratum
-      (J.map e) = c.sncData.stratum J := by
-    rw [SNCData.stratum_def, SNCData.stratum_def, Finset.map_eq_image, Finset.iSup_finset_image]
-    exact iSup_congr fun i ↦ iSup_congr fun _ ↦ hcomp i
-  have h := hrel (J.map e) hJ.map
-  rwa [hstr, Finset.card_map] at h
+  have h := (AffineSpace.isRelativeTransverse_polynomialSNCData K c.le).comap
+    (Spec.map (CommRingCat.ofHom c.coord))
+  rw [c.comap_polynomialSNCData, ← Spec.map_comp, ← CommRingCat.ofHom_comp, c.coord_comp_C] at h
+  exact h
 
 end AlgebraicChart
 

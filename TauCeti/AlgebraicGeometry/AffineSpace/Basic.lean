@@ -322,6 +322,7 @@ instance : IsIso (specMvPolynomialIsoAffineSpaceULift R ι).hom.left :=
   (Over.forget _).map_isIso (specMvPolynomialIsoAffineSpaceULift R ι).hom
 
 /-- The comparison with polynomial spectrum commutes with the projections to the base. -/
+-- The reassociated rule is already simplified by the base rule and Over.mk_left.
 @[reassoc, simp]
 theorem specMvPolynomialIsoAffineSpaceULift_hom_left_over :
     (specMvPolynomialIsoAffineSpaceULift R ι).hom.left ≫
