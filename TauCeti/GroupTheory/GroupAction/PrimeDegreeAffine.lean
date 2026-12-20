@@ -11,9 +11,9 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.Group.Action.TransferInstance
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.LinearAlgebra.Lagrange
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Polynomial.PowerSumShift
+import TauCeti.GroupTheory.Perm.Cycle.ZMod
 
 /-!
 # Burnside's theorem on permutation groups of prime degree
@@ -45,6 +45,8 @@ files `POLY/Composition/BurnsidePrime.lean`, `POLY/Composition/SchurCyclic.lean`
 
 ## Main results
 
+* `TauCeti.ZModAction.zpow_smul_eq_add`: if `c` acts as `x ↦ x + 1`, then `c ^ k` acts as
+  `x ↦ x + k`.
 * `TauCeti.ZModAction.exists_mem_stabilizer_smul_sub_eq`: every difference `g • b - g • a` is the
   image of `b - a` under the stabilizer of `0`.
 * `TauCeti.ZModAction.smul_sub_smul_mem`: a `G₀`-invariant set of differences is respected by
@@ -77,15 +79,19 @@ section Translation
 
 variable {n : ℕ} {G : Type*} [Group G] [MulAction G (ZMod n)] {c : G}
 
+/-- If `c` acts on `ℤ/n` as the translation by `1`, then `c ^ k` acts as the translation by `k`, for
+every integer `k`. -/
+theorem zpow_smul_eq_add (hc : ∀ x : ZMod n, c • x = x + 1) (k : ℤ) (x : ZMod n) :
+    c ^ k • x = x + k := by
+  simpa only [id_eq, zsmul_one] using zpow_smul_eq_add_zsmul (c := id) hc k x
+
 /-- If `c` acts on `ℤ/n` as the translation by `1`, then for `g ∈ G` and `a, b ∈ ℤ/n` some
 element `h` of the stabilizer of `0` satisfies `h • (b - a) = g • b - g • a`. -/
 theorem exists_mem_stabilizer_smul_sub_eq (hc : ∀ x : ZMod n, c • x = x + 1) (g : G)
     (a b : ZMod n) :
     ∃ h ∈ stabilizer G (0 : ZMod n), h • (b - a) = g • b - g • a := by
-  have hz (k : ℤ) (x : ZMod n) : c ^ k • x = x + k := by
-    simpa only [id_eq, zsmul_one] using zpow_smul_eq_add_zsmul (c := id) hc k x
   refine ⟨c ^ (-((g • a).cast : ℤ)) * g * c ^ (a.cast : ℤ), ?_, ?_⟩ <;>
-    simp only [mem_stabilizer_iff, mul_smul, hz, Int.cast_neg,
+    simp only [mem_stabilizer_iff, mul_smul, zpow_smul_eq_add hc, Int.cast_neg,
       ZMod.intCast_zmod_cast, zero_add, sub_add_cancel, ← sub_eq_add_neg, sub_self]
 
 /-- If `c` acts on `ℤ/n` as the translation by `1`, a set `T` of differences that is invariant
@@ -102,18 +108,16 @@ every nonzero element, then the action is doubly transitive. -/
 theorem isMultiplyPretransitive_two_of_forall (hc : ∀ x : ZMod n, c • x = x + 1) {m : ZMod n}
     (hm : ∀ x, x ≠ 0 → ∃ h ∈ stabilizer G (0 : ZMod n), h • m = x) :
     IsMultiplyPretransitive G (ZMod n) 2 := by
-  have hz (k : ℤ) (x : ZMod n) : c ^ k • x = x + k := by
-    simpa only [id_eq, zsmul_one] using zpow_smul_eq_add_zsmul (c := id) hc k x
   rw [is_two_pretransitive_iff]
   intro a b a' b' hab hab'
   obtain ⟨h₁, hh₁, e₁⟩ := hm (b - a) (sub_ne_zero.2 hab.symm)
   obtain ⟨h₂, hh₂, e₂⟩ := hm (b' - a') (sub_ne_zero.2 hab'.symm)
   have e₁' : h₁⁻¹ • (b - a) = m := by rw [inv_smul_eq_iff, e₁]
   refine ⟨c ^ (a'.cast : ℤ) * h₂ * h₁⁻¹ * c ^ (-(a.cast : ℤ)), ?_, ?_⟩
-  · simp only [mul_smul, hz, Int.cast_neg, ZMod.intCast_zmod_cast,
+  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
       ← sub_eq_add_neg, sub_self, mem_stabilizer_iff.1 (inv_mem hh₁), mem_stabilizer_iff.1 hh₂,
       zero_add]
-  · simp only [mul_smul, hz, Int.cast_neg, ZMod.intCast_zmod_cast,
+  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
       ← sub_eq_add_neg, e₁', e₂, sub_add_cancel]
 
 end Translation
@@ -319,30 +323,17 @@ theorem exists_affine_of_not_isMultiplyPretransitive {p : ℕ} (hp : p.Prime)
     (hG : ¬ IsMultiplyPretransitive G α 2) :
     ∃ e : α ≃ ZMod p, ∀ g ∈ G, ∃ a b : ZMod p, a ≠ 0 ∧ ∀ x, e (g x) = a * e x + b := by
   have : Fact p.Prime := ⟨hp⟩
-  -- Number the points along the cycle: `E k = σ ^ k x₀`.
-  have hmove : ∀ y, σ y ≠ y := fun y ↦ Equiv.Perm.mem_supportFinset_iff.1 <| by
-    rw [Finset.eq_univ_of_card _ (hsupp.trans hcard.symm)]
-    exact mem_univ y
-  obtain ⟨x₀⟩ : Nonempty α := Fintype.card_pos_iff.1 (hcard ▸ hp.pos)
-  let E : ZMod p → α := fun k ↦ (σ ^ k.val) x₀
-  have hE : ∀ k : ℕ, E k = (σ ^ k) x₀ := fun k ↦ by
-    simp only [E, ZMod.val_natCast]
-    rw [← hsupp, ← hcyc.orderOf, pow_mod_orderOf]
-  have hbij : Function.Bijective E := (Fintype.bijective_iff_surjective_and_card E).2
-    ⟨fun y ↦ let ⟨k, hk⟩ := hcyc.exists_pow_eq (hmove x₀) (hmove y); ⟨k, (hE k).trans hk⟩,
-      by rw [ZMod.card, hcard]⟩
-  let e : ZMod p ≃ α := Equiv.ofBijective E hbij
+  -- Number the points along the cycle.
+  obtain ⟨e, hσe⟩ : ∃ e : ZMod p ≃ α, ∀ k, σ (e k) = e (k + 1) := by
+    subst hcard
+    exact hcyc.exists_equiv_zmod hsupp
   -- Transport the action of `G` to `𝔽_p`, where `σ` acts as the translation by `1`.
   let _ : MulAction G (ZMod p) := e.mulAction G
   have he : ∀ (g : G) (k : ZMod p), e (g • k) = g • e k := fun g k ↦ by
     rw [Equiv.smul_def, Equiv.apply_symm_apply]
   have hc : ∀ k : ZMod p, (⟨σ, hσ⟩ : G) • k = k + 1 := fun k ↦ by
     apply e.injective
-    rw [he]
-    have hk1 : k + 1 = ((k.val + 1 : ℕ) : ZMod p) := by
-      rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_one]
-    simp only [e, Equiv.ofBijective_apply, hk1, hE, E, pow_succ', Equiv.Perm.mul_apply,
-      Subgroup.mk_smul, Equiv.Perm.smul_def]
+    rw [he, Subgroup.mk_smul, Equiv.Perm.smul_def, hσe]
   have h2 : ¬ IsMultiplyPretransitive G (ZMod p) 2 := fun h ↦ hG <|
     (IsPretransitive.of_embedding_congr (f := (⟨e, he⟩ : ZMod p →ₑ[@id G] α))
       Function.surjective_id e.bijective).1 h
