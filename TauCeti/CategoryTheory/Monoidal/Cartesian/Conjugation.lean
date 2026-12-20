@@ -60,7 +60,50 @@ namespace ConjSpace
 def iso (G : C) : ConjSpace G ≅ G :=
   Iso.refl G
 
-variable [CartesianMonoidalCategory C] (G : C) [GrpObj G]
+variable [CartesianMonoidalCategory C]
+
+section Power
+
+variable {G : C} [MonObj G]
+
+variable (G) in
+/-- The power map `x ↦ x ^ n` on the space of the conjugation action. -/
+def pow (n : ℕ) : ConjSpace G ⟶ ConjSpace G :=
+  ((iso G).hom ^ n) ≫ (iso G).inv
+
+@[reassoc (attr := simp)]
+theorem pow_iso_hom (n : ℕ) : pow G n ≫ (iso G).hom = (iso G).hom ^ n := by
+  rw [pow, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- The power map on the generalized points that come from points of `G`. -/
+@[reassoc (attr := simp)]
+theorem comp_iso_inv_pow {T : C} (x : T ⟶ G) (n : ℕ) :
+    x ≫ (iso G).inv ≫ pow G n = (x ^ n) ≫ (iso G).inv := by
+  rw [← cancel_mono (iso G).hom]
+  simp [comp_pow]
+
+variable (G) in
+/-- The power map with exponent `0` is the constant map with value the unit. -/
+@[simp]
+theorem pow_zero : pow G 0 = (1 : ConjSpace G ⟶ G) ≫ (iso G).inv := by
+  rw [pow, _root_.pow_zero]
+
+variable (G) in
+/-- The power map with exponent `1` is the identity. -/
+@[simp]
+theorem pow_one : pow G 1 = 𝟙 (ConjSpace G) := by
+  rw [pow, _root_.pow_one, Iso.hom_inv_id]
+
+variable (G) in
+/-- The exponents of composed power maps are multiplied. -/
+@[reassoc]
+theorem pow_comp_pow (m n : ℕ) : pow G m ≫ pow G n = pow G (m * n) := by
+  rw [← cancel_mono (iso G).hom, Category.assoc, pow_iso_hom, comp_pow, pow_iso_hom, pow_iso_hom,
+    pow_mul]
+
+end Power
+
+variable (G : C) [GrpObj G]
 
 /-- **The conjugation action** of a group object on itself, `(g, x) ↦ g * x * g⁻¹`. -/
 instance : ModObj G (ConjSpace G) where
@@ -98,41 +141,6 @@ theorem smul_iso_inv {T : C} (g x : T ⟶ G) :
     g • (x ≫ (iso G).inv) = (g * x * g⁻¹) ≫ (iso G).inv := by
   rw [← cancel_mono (iso G).hom]
   simp
-
-variable (G) in
-/-- The power map `x ↦ x ^ n` on the space of the conjugation action. -/
-def pow (n : ℕ) : ConjSpace G ⟶ ConjSpace G :=
-  ((iso G).hom ^ n) ≫ (iso G).inv
-
-@[reassoc (attr := simp)]
-theorem pow_iso_hom (n : ℕ) : pow G n ≫ (iso G).hom = (iso G).hom ^ n := by
-  rw [pow, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- The power map on the generalized points that come from points of `G`. -/
-@[reassoc (attr := simp)]
-theorem comp_iso_inv_pow {T : C} (x : T ⟶ G) (n : ℕ) :
-    x ≫ (iso G).inv ≫ pow G n = (x ^ n) ≫ (iso G).inv := by
-  rw [← cancel_mono (iso G).hom]
-  simp [comp_pow]
-
-variable (G) in
-/-- The power map with exponent `0` is the constant map with value the unit. -/
-@[simp]
-theorem pow_zero : pow G 0 = (1 : ConjSpace G ⟶ G) ≫ (iso G).inv := by
-  rw [pow, _root_.pow_zero]
-
-variable (G) in
-/-- The power map with exponent `1` is the identity. -/
-@[simp]
-theorem pow_one : pow G 1 = 𝟙 (ConjSpace G) := by
-  rw [pow, _root_.pow_one, Iso.hom_inv_id]
-
-variable (G) in
-/-- The exponents of composed power maps are multiplied. -/
-@[reassoc]
-theorem pow_comp_pow (m n : ℕ) : pow G m ≫ pow G n = pow G (m * n) := by
-  rw [← cancel_mono (iso G).hom, Category.assoc, pow_iso_hom, comp_pow, pow_iso_hom, pow_iso_hom,
-    pow_mul]
 
 /-- **The power maps are equivariant for conjugation.** -/
 instance isModHom_pow (n : ℕ) : IsModHom G (pow G n) :=
