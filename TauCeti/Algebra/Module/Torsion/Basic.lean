@@ -89,6 +89,7 @@ submodule.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
 * `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
+* `LinearMap.comap_torsion_of_ker_le`: a linear map with torsion kernel reflects torsion.
 * `LinearMap.comap_torsion_of_injective`: an injective linear map reflects torsion.
 * `LinearMap.map_torsion_of_injective`: an injective linear map maps the torsion of `M` onto the
   torsion of `N` when its range contains the latter.
@@ -431,6 +432,18 @@ theorem torsionProdEquiv_symm_apply_coe
 end Submodule
 
 end TauCeti
+
+/-- A linear map whose kernel is torsion reflects torsion: `x` is a torsion element exactly when
+`f x` is. -/
+theorem LinearMap.comap_torsion_of_ker_le {R M N : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+    (hf : LinearMap.ker f ≤ Submodule.torsion R M) :
+    (Submodule.torsion R N).comap f = Submodule.torsion R M := by
+  refine le_antisymm (fun x hx ↦ ?_) f.le_comap_torsion
+  obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff _).mp (Submodule.mem_comap.mp hx)
+  obtain ⟨b, hb⟩ := (Submodule.mem_torsion_iff _).mp
+    (hf (LinearMap.mem_ker.mpr ((f.map_smul_of_tower a x).trans ha)))
+  exact (Submodule.mem_torsion_iff x).mpr ⟨b * a, (mul_smul b a x).trans hb⟩
 
 namespace LinearMap
 

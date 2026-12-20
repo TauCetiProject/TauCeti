@@ -26,6 +26,7 @@ is killed by a power of `p`.
 An algebra map sends scalar torsion to scalar torsion (`AlgHom.scalarTorsionIdeal_le_comap`), it
 detects scalar torsion if its kernel is torsion (`AlgHom.comap_scalarTorsionIdeal_of_ker_le`), and
 it kills scalar torsion if its target is torsion-free (`AlgHom.scalarTorsionIdeal_le_ker`).
+The ideal is two-sided (`TauCeti.isTwoSided_scalarTorsionIdeal`).
 
 The construction uses `Submodule.torsion` and the quotient-torsion argument from
 `Mathlib.Algebra.Module.Torsion.Basic`.
@@ -57,6 +58,12 @@ theorem mem_scalarTorsionIdeal {x : A} :
     x ∈ scalarTorsionIdeal R A ↔ ∃ r : R⁰, r • x = 0 :=
   Submodule.mem_torsion_iff x
 
+/-- The scalar-torsion ideal is two-sided. -/
+instance isTwoSided_scalarTorsionIdeal : (scalarTorsionIdeal R A).IsTwoSided where
+  mul_mem_of_left b ha := by
+    obtain ⟨r, hr⟩ := mem_scalarTorsionIdeal.mp ha
+    exact mem_scalarTorsionIdeal.mpr ⟨r, by rw [← smul_mul_assoc, hr, zero_mul]⟩
+
 /-- The scalar submodule underlying the scalar-torsion ideal is the torsion submodule. -/
 @[simp]
 theorem restrictScalars_scalarTorsionIdeal :
@@ -82,11 +89,10 @@ is torsion. -/
 theorem _root_.AlgHom.comap_scalarTorsionIdeal_of_ker_le (f : A →ₐ[R] B)
     (hf : RingHom.ker (f : A →+* B) ≤ scalarTorsionIdeal R A) :
     (scalarTorsionIdeal R B).comap f = scalarTorsionIdeal R A := by
-  refine le_antisymm (fun x hx ↦ ?_) f.scalarTorsionIdeal_le_comap
-  obtain ⟨r, hr⟩ := mem_scalarTorsionIdeal.mp (Ideal.mem_comap.mp hx)
-  obtain ⟨s, hs⟩ := mem_scalarTorsionIdeal.mp
-    (hf (RingHom.mem_ker.mpr ((map_smul f (r : R) x).trans hr)))
-  exact mem_scalarTorsionIdeal.mpr ⟨s * r, (mul_smul (s : R) (r : R) x).trans hs⟩
+  have h := f.toLinearMap.comap_torsion_of_ker_le fun x hx ↦
+    (Submodule.mem_torsion_iff x).mpr (mem_scalarTorsionIdeal.mp (hf hx))
+  ext x
+  simpa using SetLike.ext_iff.mp h x
 
 end Maps
 

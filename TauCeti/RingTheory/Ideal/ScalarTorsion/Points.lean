@@ -55,7 +55,7 @@ theorem _root_.AlgHom.scalarTorsionIdeal_le_nilradical_of_ker_le [CommSemiring A
     (hf : RingHom.ker (f : A →+* B) ≤ nilradical A) : scalarTorsionIdeal R A ≤ nilradical A :=
   f.scalarTorsionIdeal_le_ker.trans hf
 
-variable [CommRing A] [Algebra R A] [Semiring B] [Algebra R B] [Module.IsTorsionFree R B]
+variable [Ring A] [Algebra R A] [Semiring B] [Algebra R B] [Module.IsTorsionFree R B]
 
 /-- **Points in a torsion-free algebra.** The quotient of `A` by its scalar torsion has the same
 points as `A` in a torsion-free algebra. -/
