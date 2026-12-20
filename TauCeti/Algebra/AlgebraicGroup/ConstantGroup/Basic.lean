@@ -150,17 +150,21 @@ variable (R : Type u) [CommRing R] (G : Type v) [Fintype G]
 theorem sum_eval_smul_delta (x : coordinateRing R G) :
     ∑ g, (eval R G g).toLinearMap x • delta R G g = x := by
   classical
-  have hd (g : G) : (delta R G g).ofConv = (MonoidAlgebra.basis G R).coord g := by
-    apply (MonoidAlgebra.basis G R).ext
-    intro h
-    rw [MonoidAlgebra.basis_apply, ofConv_delta_single, ← MonoidAlgebra.basis_apply]
-    simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
-  apply WithConv.ofConv_injective
-  simpa only [WithConv.ofConv_sum, WithConv.ofConv_smul, AlgHom.toLinearMap_apply,
-    eval_apply, functionAlgEquiv_apply, MonoidAlgebra.basis_apply, hd] using
-     (MonoidAlgebra.basis G R).sum_dual_apply_smul_coord x.ofConv
+  apply (functionAlgEquiv R G).injective
+  ext g
+  simp only [map_sum, map_smul, functionAlgEquiv_delta, Finset.sum_apply, Pi.smul_apply,
+    Pi.single_apply, AlgHom.toLinearMap_apply, eval_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+
+/-- Reconstruct a function from its values on the basis of the group algebra. -/
+@[simp]
+theorem sum_ofConv_single_smul_delta (x : coordinateRing R G) :
+    ∑ g, x.ofConv (MonoidAlgebra.single g 1) • delta R G g = x := by
+  simpa only [AlgHom.toLinearMap_apply, eval_apply, functionAlgEquiv_apply] using
+    sum_eval_smul_delta R G x
 
 /-- The sum of the coordinate indicators is the constant function one. -/
+@[simp]
 theorem sum_delta : ∑ g : G, delta R G g = 1 := by
   simpa using sum_eval_smul_delta R G 1
 

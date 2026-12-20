@@ -349,6 +349,16 @@ theorem cohomologyIsoGroupCohomologyOfComodule_inv (n : ℕ) :
 
 end ComoduleComparison
 
+/-- Cohomology of the trivial comodule agrees with group cohomology with trivial coefficients. -/
+noncomputable def cohomologyIsoGroupCohomologyTrivial (R G V : Type u) [CommRing R] [Group G]
+    [Fintype G] [AddCommGroup V] [Module R V] (i : ℕ) :
+    letI := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V)
+    cohomology.{u, u, u} R (coordinateRing R G) V i ≅ groupCohomology (Rep.trivial R G V) i :=
+  HomologicalComplex.homologyMapIso
+    (comparisonIso (Rep.trivial R G V)
+      (s := Comodule.trivial (R := R) (C := coordinateRing R G) (M := V))
+      (representationComodule_trivial R G V)) i
+
 section Cyclic
 
 variable {R G : Type u} [CommRing R] [Group G] [Finite G] [IsCyclic G]
@@ -363,12 +373,8 @@ theorem not_isZero_cohomology_of_isCyclic_of_not_isUnit
   let : CommGroup G := IsCyclic.commGroup
   intro h
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
-  have he := congrArg (fun s : Comodule R (coordinateRing R G) R ↦
-    letI := s
-    cohomology.{u, u, u} R (coordinateRing R G) R i)
-    (representationComodule_trivial R G R)
   have hA : Limits.IsZero (groupCohomology (Rep.trivial R G R) i) :=
-    h.of_iso ((cohomologyIsoGroupCohomology (Rep.trivial R G R) i).symm ≪≫ eqToIso he)
+    h.of_iso (cohomologyIsoGroupCohomologyTrivial R G R i).symm
   have hq := (Rep.FiniteCyclicGroup.groupCohomologyTrivialLinearEquivEven R g hg R i hi).toEquiv
     |>.subsingleton_congr.mp (ModuleCat.subsingleton_of_isZero hA)
   obtain ⟨y, hy⟩ := QuotSMulTop.subsingleton_iff_smul_right_surjective.mp hq 1
@@ -388,12 +394,8 @@ theorem not_isZero_cohomology_of_isCyclic [Nontrivial R] (hG : (Nat.card G : R) 
     ¬ Limits.IsZero (cohomology.{u, u, u} R (coordinateRing R G) R i) := by
   let := Fintype.ofFinite G
   intro h
-  have he := congrArg (fun s : Comodule R (coordinateRing R G) R ↦
-    letI := s
-    cohomology.{u, u, u} R (coordinateRing R G) R i)
-    (representationComodule_trivial R G R)
   have hz : Limits.IsZero (groupCohomology (Rep.trivial R G R) i) :=
-    h.of_iso ((cohomologyIsoGroupCohomology (Rep.trivial R G R) i).symm ≪≫ eqToIso he)
+    h.of_iso (cohomologyIsoGroupCohomologyTrivial R G R i).symm
   have := ModuleCat.subsingleton_of_isZero hz
   have htor : Module.IsTorsionBy R R (Nat.card G : R) := fun x ↦ by rw [hG, zero_smul]
   have hr := Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy
