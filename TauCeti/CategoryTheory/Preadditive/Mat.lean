@@ -796,67 +796,90 @@ theorem embeddingOpCompOpFunctorIso_inv_app (X : Cᵒᵖ) :
     (embeddingOpCompOpFunctorIso (C := C)).inv.app X = 𝟙 ((embedding Cᵒᵖ).obj X) :=
   (rfl)
 
-variable {E : Type*} [Category* E] [Preadditive E] [HasFiniteBiproducts E]
+variable {E : Type*} [Category* E] [Preadditive E]
 
 /-- Extend a natural transformation between the restrictions of two additive functors
 from one-term families to all matrix objects. -/
 def natTransOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
-    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G :=
-  let H := embedding C ⋙ G
-  H.liftToBiproductsNatTrans F α ≫ (H.liftToBiproductsUnique G (Iso.refl H)).inv
+    (α : embedding C ⋙ F ⟶ embedding C ⋙ G) : F ⟶ G where
+  app X := (X.objIsoBiproductEmbedding F).hom ≫
+    biproduct.map (f := fun i ↦ F.obj ((embedding C).obj (X.X i)))
+      (g := fun i ↦ G.obj ((embedding C).obj (X.X i)))
+      (fun i ↦ α.app (X.X i)) ≫ (X.objIsoBiproductEmbedding G).inv
+  naturality X Y f := by
+    apply (cancel_epi (X.objIsoBiproductEmbedding F).inv).1
+    apply (cancel_mono (Y.objIsoBiproductEmbedding G).hom).1
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id,
+      Iso.inv_hom_id_assoc]
+    refine biproduct.hom_ext _ _ (fun j ↦ biproduct.hom_ext' _ _ fun i ↦ ?_)
+    simp only [Category.assoc, biproduct.map_π, biproduct.ι_map_assoc,
+      ι_objIsoBiproductEmbedding_inv_assoc, objIsoBiproductEmbedding_hom_π_assoc,
+      objIsoBiproductEmbedding_hom_π]
+    simp only [← F.map_comp_assoc, ← G.map_comp]
+    rw [ι_isoBiproductEmbedding_inv_comp_hom_π]
+    exact α.naturality (f i j)
 
 /-- The extended natural transformation agrees with the given one on one-term families. -/
 @[simp]
 theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ⟶ embedding C ⋙ G) (X : C) :
     (natTransOfEmbedding α).app ((embedding C).obj X) = α.app X := by
-  let H := embedding C ⋙ G
-  let e := H.liftToBiproductsUnique G (Iso.refl H)
-  have h : e.hom.app ((embedding C).obj X) ≫ H.embeddingLiftToBiproductsIso.hom.app X = 𝟙 _ :=
-    H.liftToBiproductsNatTrans_app_embedding G (𝟙 H) X
-  have he : e.inv.app ((embedding C).obj X) = H.embeddingLiftToBiproductsIso.hom.app X :=
-    ((e.app ((embedding C).obj X)).hom_comp_eq_id.mp h).symm
-  -- Name the comparison at the target so its inverse can be rewritten by `he`.
-  change (H.liftToBiproductsNatTrans F α).app ((embedding C).obj X) ≫
-    e.inv.app ((embedding C).obj X) = α.app X
-  rw [he]
-  exact H.liftToBiproductsNatTrans_app_embedding F α X
+  let M := (embedding C).obj X
+  let a (i : M.ι) : F.obj ((embedding C).obj (M.X i)) ⟶
+      G.obj ((embedding C).obj (M.X i)) := α.app (M.X i)
+  apply (cancel_mono (M.objIsoBiproductEmbedding G).hom).1
+  change (((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a ≫
+    (M.objIsoBiproductEmbedding G).inv) ≫ (M.objIsoBiproductEmbedding G).hom) =
+    α.app X ≫ (M.objIsoBiproductEmbedding G).hom
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  apply biproduct.hom_ext
+  intro i
+  obtain rfl : i = default := Subsingleton.elim _ _
+  change ((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a) ≫
+      biproduct.π (fun i ↦ G.obj ((embedding C).obj (M.X i))) default =
+    (α.app X ≫ (M.objIsoBiproductEmbedding G).hom) ≫
+      biproduct.π (fun i ↦ G.obj ((embedding C).obj (M.X i))) default
+  rw [Category.assoc, biproduct.map_π, ← Category.assoc]
+  -- The one-term family has the original object as its default entry.
+  erw [objIsoBiproductEmbedding_hom_π_default, Category.id_comp,
+    Category.assoc, objIsoBiproductEmbedding_hom_π_default, Category.comp_id]
+  rfl
 
 /-- Extend an isomorphism between restrictions of additive functors to all finite families. -/
 def natIsoOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
-    (α : embedding C ⋙ F ≅ embedding C ⋙ G) : F ≅ G where
-  hom := natTransOfEmbedding α.hom
-  inv := natTransOfEmbedding α.inv
-  hom_inv_id := by
-    apply natTrans_ext_on_embedding
-    intro X
-    simp only [NatTrans.comp_app, natTransOfEmbedding_app_embedding, Iso.hom_inv_id_app,
-      NatTrans.id_app, Functor.comp_obj]
-  inv_hom_id := by
-    apply natTrans_ext_on_embedding
-    intro X
-    simp only [NatTrans.comp_app, natTransOfEmbedding_app_embedding, Iso.inv_hom_id_app,
-      NatTrans.id_app, Functor.comp_obj]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) : F ≅ G :=
+  NatIso.ofComponents
+    (fun X ↦ X.objIsoBiproductEmbedding F ≪≫
+      biproduct.mapIso (f := fun i ↦ F.obj ((embedding C).obj (X.X i)))
+        (g := fun i ↦ G.obj ((embedding C).obj (X.X i)))
+        (fun i ↦ α.app (X.X i)) ≪≫ (X.objIsoBiproductEmbedding G).symm)
+    (fun f ↦ by
+      simpa only [NatIso.ofComponents_hom_app, Iso.trans_hom, Iso.symm_hom,
+        biproduct.mapIso_hom, Iso.app_hom, natTransOfEmbedding]
+        using (natTransOfEmbedding α.hom).naturality f)
 
 @[simp]
 theorem natIsoOfEmbedding_hom_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
     (natIsoOfEmbedding α).hom.app ((embedding C).obj X) = α.hom.app X :=
-  natTransOfEmbedding_app_embedding α.hom X
+  by
+    simpa only [natIsoOfEmbedding, NatIso.ofComponents_hom_app, Iso.trans_hom,
+      Iso.symm_hom, biproduct.mapIso_hom, Iso.app_hom, natTransOfEmbedding]
+      using natTransOfEmbedding_app_embedding α.hom X
 
 /-- The inverse extension agrees with its prescribed component on one-term families. -/
 @[simp]
 theorem natIsoOfEmbedding_inv_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
     (natIsoOfEmbedding α).inv.app ((embedding C).obj X) = α.inv.app X :=
-  natTransOfEmbedding_app_embedding α.inv X
+  by
+    simpa only [natIsoOfEmbedding, NatIso.ofComponents_inv_app, Iso.trans_inv,
+      Iso.symm_inv, biproduct.mapIso_inv, Iso.app_inv, natTransOfEmbedding, Category.assoc]
+      using natTransOfEmbedding_app_embedding α.inv X
 
 section Bifunctor
 
 variable {D : Type*} [Category* D] [Preadditive D]
-
-local instance : HasFiniteBiproducts (Mat_ D ⥤ E) :=
-  HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- Extend a separately additive bifunctor isomorphism from pairs of one-term families.
 The resulting comparison is natural in arbitrary matrix morphisms in both variables. -/
@@ -909,6 +932,8 @@ theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
     NatIso.ofComponents_inv_app, Iso.app_inv]
 
 end Bifunctor
+
+variable [HasFiniteBiproducts E]
 
 /-- An additive functor on the matrix category is determined by its restriction to the one-term
 families, and every additive functor into a category with finite biproducts extends. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Monoidal.Opposite.Linear
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Functor.Trifunctor
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 
@@ -174,6 +175,18 @@ instance : (twoSidedTensorFunctor k C).Additive := by
 instance : (twoSidedTensorFunctor k C).Linear k := by
   dsimp [twoSidedTensorFunctor]
   infer_instance
+
+/-- Every finite-family two-sided endofunctor is additive in the acted-on object. -/
+instance (M : DeligneProduct k C Cᴹᵒᵖ) :
+    ((twoSidedTensorFunctor k C).obj M).Additive := by
+  rw [twoSidedTensorFunctor_obj]
+  infer_instance
+
+/-- Every finite-family two-sided endofunctor is scalar-linear in the acted-on object. -/
+instance (M : DeligneProduct k C Cᴹᵒᵖ) :
+    ((twoSidedTensorFunctor k C).obj M).Linear k := by
+  rw [twoSidedTensorFunctor_obj]
+  exact Limits.biproductFunctor_linear k _
 
 /-- On a pair, the Deligne extension agrees with tensoring on the two sides. -/
 noncomputable def twoSidedTensorPairIso (X : C) (Y : Cᴹᵒᵖ) :

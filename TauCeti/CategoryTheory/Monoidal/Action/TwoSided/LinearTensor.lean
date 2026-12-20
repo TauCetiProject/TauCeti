@@ -72,17 +72,19 @@ theorem twoSidedLinearTensorFunctor_obj_map (P : LinearTensor k C Cᴹᵒᵖ)
       P.fst ◁ (h ▷ unmop P.snd) := by
   exact (Eq.refl _).symm
 
-instance : (twoSidedLinearTensorFunctor k C).Additive :=
-  Functor.additive_of_iso ((LinearTensor.lift k (twoSidedTensorBifunctor C)).isoCopyObj
+/-- The single object-copy comparison for the linear tensor extension. -/
+noncomputable def twoSidedLinearTensorFunctorIso :
+    LinearTensor.lift k (twoSidedTensorBifunctor C) ≅ twoSidedLinearTensorFunctor k C :=
+  (LinearTensor.lift k (twoSidedTensorBifunctor C)).isoCopyObj
     (fun P ↦ tensorRight (unmop P.snd) ⋙ tensorLeft P.fst)
     (fun P ↦ eqToIso ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
-      (twoSidedTensorBifunctor_obj_obj C P.fst P.snd))))
+      (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)))
+
+instance : (twoSidedLinearTensorFunctor k C).Additive :=
+  Functor.additive_of_iso (twoSidedLinearTensorFunctorIso k C)
 
 instance : (twoSidedLinearTensorFunctor k C).Linear k :=
-  Functor.linear_of_iso k ((LinearTensor.lift k (twoSidedTensorBifunctor C)).isoCopyObj
-    (fun P ↦ tensorRight (unmop P.snd) ⋙ tensorLeft P.fst)
-    (fun P ↦ eqToIso ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
-      (twoSidedTensorBifunctor_obj_obj C P.fst P.snd))))
+  Functor.linear_of_iso k (twoSidedLinearTensorFunctorIso k C)
 
 instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Additive := by
@@ -280,6 +282,14 @@ theorem twoSidedLinearTensorAction_actionHomLeft_tmul
     {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y') (Z : C) :
     (LinearTensor.tmul (k := k) f g) ⊵ₗ Z = f ⊗ₘ (Z ◁ g.unmop) :=
   twoSidedLinearTensorFunctor_map_tmul_app k C f g Z
+
+/-- Simultaneous pure tensor and acted-on morphisms give the threefold tensor. -/
+@[simp]
+theorem twoSidedLinearTensorAction_actionHom_tmul
+    {P Q : LinearTensor k C Cᴹᵒᵖ} {Z Z' : C}
+    (f : P.fst ⟶ Q.fst) (g : P.snd ⟶ Q.snd) (h : Z ⟶ Z') :
+    (LinearTensor.tmul f g : P ⟶ Q) ⊙ₗₘ h = f ⊗ₘ (h ⊗ₘ g.unmop) :=
+  twoSidedLinearTensorFunctor_actionHom_tmul k C f g h
 
 /-- The associativity component of the coherent two-sided action. -/
 @[simp]

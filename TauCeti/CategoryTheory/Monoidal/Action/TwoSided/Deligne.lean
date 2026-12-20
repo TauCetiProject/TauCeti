@@ -43,17 +43,15 @@ variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{u} C]
 local instance : HasFiniteBiproducts (C ⥤ C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
-/-- Every finite-family two-sided endofunctor is additive in the acted-on object. -/
-instance (M : DeligneProduct k C Cᴹᵒᵖ) :
-    ((twoSidedTensorFunctor k C).obj M).Additive :=
-  inferInstanceAs (⨁ fun i ↦ tensorRight (unmop (M.X i).snd) ⋙ tensorLeft (M.X i).fst).Additive
-
 /-- The Deligne extension has the carrier of the biproduct of its linear tensor summands. -/
 theorem twoSidedTensorSummands_obj (M : DeligneProduct k C Cᴹᵒᵖ) :
     (twoSidedTensorFunctor k C).obj M =
       ⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i) := by
   rw [twoSidedTensorFunctor_obj]
-  congr 1
+  apply congrArg (fun S : M.ι → (C ⥤ C) ↦ ⨁ S)
+  funext i
+  dsimp only [twoSidedLinearTensorFunctor, Functor.copyObj]
+  exact twoSidedTensorBifunctor_obj_obj C (M.X i).fst (M.X i).snd
 
 /-- The Deligne extension is the biproduct of its linear tensor summand functors. -/
 noncomputable def twoSidedTensorSummandsIso (M : DeligneProduct k C Cᴹᵒᵖ) :
@@ -74,13 +72,6 @@ theorem twoSidedTensorSummandsIso_inv_app (M : DeligneProduct k C Cᴹᵒᵖ) (Z
     (twoSidedTensorSummandsIso k C M).inv.app Z =
       eqToHom (congrArg (fun H : C ⥤ C ↦ H.obj Z) (twoSidedTensorSummands_obj k C M).symm) := by
   simp only [twoSidedTensorSummandsIso, eqToIso.inv, eqToHom_app]
-
-/-- Every finite-family two-sided endofunctor is scalar-linear in the acted-on object. -/
-instance (M : DeligneProduct k C Cᴹᵒᵖ) :
-    ((twoSidedTensorFunctor k C).obj M).Linear k := by
-  let : (⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i)).Linear k :=
-    Limits.biproductFunctor_linear k (fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i))
-  exact Functor.linear_of_iso k (twoSidedTensorSummandsIso k C M).symm
 
 /-- Source bifunctor of the Deligne tensor comparison. -/
 private noncomputable def tensorComparisonSource :
@@ -114,10 +105,7 @@ noncomputable def tensorEmbeddingIso :
     Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C ≅
       twoSidedLinearTensorFunctor k C :=
   Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C)) ≪≫
-    (LinearTensor.lift k (twoSidedTensorBifunctor C)).isoCopyObj
-      (fun P ↦ tensorRight (unmop P.snd) ⋙ tensorLeft P.fst)
-      (fun P ↦ eqToIso ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
-      (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)))
+    twoSidedLinearTensorFunctorIso k C
 
 /-- The restriction comparison projects the one-term biproduct with its object transport. -/
 @[simp]
