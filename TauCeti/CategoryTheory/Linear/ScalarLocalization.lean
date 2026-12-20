@@ -46,6 +46,15 @@ theorem scalarPowers_iff {X Y : C} (f : X ⟶ Y) :
 theorem scalarPowers_smul_id (X : C) (n : ℕ) : scalarPowers C r (r ^ n • 𝟙 X) :=
   MorphismProperty.ofHoms.mk (X, n)
 
+/-- A functor inverts the denominators precisely when it inverts each scalar power. -/
+theorem scalarPowers_isInvertedBy_iff {E : Type*} [Category* E] (F : C ⥤ E) :
+    (scalarPowers C r).IsInvertedBy F ↔ ∀ (X : C) (n : ℕ), IsIso (F.map (r ^ n • 𝟙 X)) := by
+  constructor
+  · exact fun h X n ↦ h _ (scalarPowers_smul_id C r X n)
+  · intro h X Y f hf
+    obtain ⟨⟨Z, n⟩⟩ := hf
+    exact h Z n
+
 /-- The scalar-power denominators admit a left calculus of fractions. -/
 instance : (scalarPowers C r).HasLeftCalculusOfFractions where
   id_mem X := by simpa using scalarPowers_smul_id C r X 0
