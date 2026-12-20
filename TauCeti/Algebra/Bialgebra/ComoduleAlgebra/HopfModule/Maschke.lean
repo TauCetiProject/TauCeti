@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.HopfAlgebra.Integral.Sweedler
-import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
 # Maschke's theorem for relative Hopf modules
@@ -133,14 +132,11 @@ theorem _root_.LinearMap.hopfAverage_apply (f : N →ₗ[A] P) (φ : H →ₗ[R]
 theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P) (n : N) :
     coact (R := R) (C := H) (f.hopfAverage φ n) =
       ((f.hopfAverage φ).restrictScalars R).rTensor H (coact n) := by
-  have h := LinearMap.congr_fun
-    (cofreeCoact_comp_rTensor (C := H) (f.restrictScalars R)) (coact (R := R) (C := H) n)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, cofreeCoact_def (M := N), LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Comodule.coassoc_symm_apply] at h
-  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ, h]
-  induction coact (R := R) (C := H) n with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul n h => simp [LinearMap.hopfAverage_apply]
+  let := Comodule.cofree R H P
+  let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
+  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ]
+  refine (congrArg ((integralRetraction P φ).rTensor H) (F.map_coact_apply n).symm).trans ?_
+  exact (LinearMap.rTensor_comp_apply H (integralRetraction P φ) F.toLinearMap (coact n)).symm
 
 /-- Averaging does not change an equivariant map when `φ 1 = 1`. -/
 theorem hopfAverage_eq_self (h1 : φ 1 = 1) {f : N →ₗ[A] P}

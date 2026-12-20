@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral
-import TauCeti.Algebra.HopfAlgebra.Antipode
-import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The retraction of a coaction that an integral defines
@@ -18,7 +16,7 @@ a comodule is a morphism to the cofree comodule on `P`. This file defines the ma
 
   `P ⊗ H → P, p ⊗ h ↦ ∑ φ (p₁ * S h) • p₀`.
 
-It is a retraction of the coaction up to the factor `φ 1`. If `H` is commutative and `φ` is a left
+It is a retraction of the coaction up to the factor `φ 1`. If `φ` is a left
 invariant integral, it is a morphism of comodules. So if `φ 1 = 1`, every comodule is a direct
 summand of a cofree comodule, that is, every comodule is relatively injective.
 
@@ -102,7 +100,7 @@ theorem integralRetraction_coact (p : P) :
 
 end Semiring
 
-variable [CommSemiring H] [HopfAlgebra R H] [Comodule R H P] {φ : H →ₗ[R] R}
+variable [Semiring H] [HopfAlgebra R H] [Comodule R H P] {φ : H →ₗ[R] R}
 
 /-- For a left invariant integral, `TauCeti.Comodule.integralRetraction` is a morphism from the
 cofree comodule on `P`. -/

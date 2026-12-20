@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Coalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
@@ -278,23 +277,38 @@ theorem IsLeftInvariantIntegral.isRightInvariantIntegral (hl : h.IsLeftInvariant
 
 end Hopf
 
-section CommHopf
+section Contraction
 
-variable [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
+variable [CommSemiring R] [Semiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
 
 open HopfAlgebra in
-/-- For a left invariant integral on a commutative Hopf algebra, contraction of the coproduct
+/-- For a left invariant integral on a Hopf algebra, contraction of the coproduct
 against `φ (· * S h)` is given by the antipode on the first factor of the coproduct of `h`. -/
 theorem IsLeftInvariantIntegral.tensorComponent_comul_mulRight_antipode
     (hφ : φ.IsLeftInvariantIntegral) (x : H) {h : H} {ι : Type*}
     (r : Coalgebra.Repr R h ι) :
     LinearMap.tensorComponent (φ ∘ₗ LinearMap.mulRight R (antipode R h)) (comul x) =
       ∑ i ∈ r.index, φ (x * antipode R (r.left i)) • r.right i := by
-  have hs := hφ.strong_invariance (ℛ R x) r.antipode
-  rw [← (ℛ R x).eq]
-  simpa [mul_comm] using hs
+  classical
+  let S : H →ₗ[R] H := antipode R
+  let a := ℛ R x
+  let F : H →ₗ[R] H := ∑ i ∈ a.index,
+    (φ ∘ₗ LinearMap.mulLeft R (a.right i) ∘ₗ S).smulRight (a.left i)
+  let G := Algebra.linearMap R H ∘ₗ φ ∘ₗ LinearMap.mulLeft R x ∘ₗ S
+  -- Apply left invariance to x * S y, whose second coproduct has reversed factors.
+  have hFG : toConv F * toConv S = toConv G := by
+    apply WithConv.ofConv_injective
+    ext y
+    have e := hφ.sum_sum_mul a (ℛ R y).antipode
+    simpa [F, G, S, (ℛ R y).convMul_apply, Finset.sum_mul, smul_mul_assoc,
+      Algebra.algebraMap_eq_smul_one] using e
+  have hF : toConv F = toConv G * toConv LinearMap.id := by
+    rw [← hFG, mul_assoc, LinearMap.antipode_mul_id, mul_one]
+  have e := congrArg (fun u : WithConv (H →ₗ[R] H) ↦ u.ofConv h) hF
+  rw [← a.eq]
+  simpa [F, G, S, r.convMul_apply, Algebra.algebraMap_eq_smul_one] using e
 
-end CommHopf
+end Contraction
 
 section Field
 
