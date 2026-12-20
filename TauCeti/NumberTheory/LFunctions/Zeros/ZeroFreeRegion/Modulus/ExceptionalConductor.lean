@@ -24,9 +24,12 @@ The absence of exceptional pairs at widths `c ≤ c_LS`
 (`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalPair`) rules out exceptional conductors
 at those widths (`TauCeti.LFunctions.exists_pos_forall_not_isExceptionalConductor`).
 
-From the Landau–Page two-real-zero inequality
-(`TauCeti.LFunctions.exists_min_lt_one_sub_div_log_of_real_zeros`), any two `c`-exceptional
-conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
+Suppose a constant `c₀` bounds the smaller real zero by
+`1 - c₀ / log (N₁ * N₂)` for every pair of primitive `c`-exceptional characters at these levels.
+If both conductors are `c`-exceptional and `c ≤ c₀ / 3`, then the square of the smaller
+conductor is less than the larger one. For distinct levels, the Landau–Page estimate
+`TauCeti.LFunctions.exists_min_lt_one_sub_div_log_of_real_zeros` supplies such a bound.
+The repulsion theorem below takes the bound as a hypothesis.
 
 ## Main results
 
@@ -35,16 +38,19 @@ conductors `N₁ < N₂` at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂`.
   predicate and its introduction/characterization API.
 * `TauCeti.LFunctions.exists_pos_forall_not_isExceptionalConductor`: unconditional emptiness of
   exceptional conductors below the Landau–Siegel exclusion constant.
-* `TauCeti.LFunctions.sq_lt_of_isExceptionalConductor_of_two_real_zero`: for a given Landau–Page
-  constant `c₀`, exceptional conductors at width `c ≤ c₀ / 3` satisfy `N₁ ^ 2 < N₂` if `N₁ < N₂`.
+* `TauCeti.LFunctions.sq_lt_of_isExceptionalConductor_of_two_real_zero`: given the two-zero
+  bound above and `c ≤ c₀ / 3`, two `c`-exceptional conductors satisfy
+  `min N₁ N₂ ^ 2 < max N₁ N₂`.
 
 ## References
 
 * M. A. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
   sums*, Ann. of Math. (2) 191 (2020), 355–392, §7, Proposition 7.1, (23)–(24), and the repulsion
-  (25), pp. 373–374.
+  (25), pp. 373–374. Their fixed width corresponds to `c` here, with `c₀` three times
+  that width. The theorem here allows a non-strict upper bound on the smaller zero.
 * OpenAI, *Uniform exclusion of Landau–Siegel zeros*, OpenAI mathematics release of
-  1 October 2026, Theorem 1.
+  1 October 2026, Theorem 1. The conductor exclusion here uses the corresponding result
+  for exceptional pairs.
 -/
 
 public section
