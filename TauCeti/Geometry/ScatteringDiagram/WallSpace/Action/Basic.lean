@@ -179,7 +179,8 @@ theorem decompose_exp_eq_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M
     Module.End.map_exp _ hnil IsNilpotent.zero f hsem a
 
 /-- A nilpotent wall exponential has no off-diagonal component into a piece tangent to the wall. -/
-theorem decompose_exp_eq_zero_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
+theorem decompose_exp_eq_zero_of_mem_of_ne_of_normal_apply_eq_zero
+    [LieModule R L M] [Module ℚ M]
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     (hnil : IsNilpotent (LieModule.toEnd R L M x)) {p q : Γ}
     {a : M} (ha : a ∈ 𝒜 p) (hpq : p ≠ q) (hq : m (ρ q) = 0) :
