@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Scheffe
@@ -68,9 +67,9 @@ The unit-ball map `TauCeti.ballGreenKernelL1 n` is the case `c = 0`, `R = 1` of
 * `TauCeti.hasCompactSupport_ballGreenKernelL1`: it is supported in the closed ball.
 * `TauCeti.coeFn_integral_smul_ballGreenKernelL1` and `TauCeti.coeFn_integral_ballGreenKernelL1`:
   its integrals against measures are Green potentials.
-* `TauCeti.integrableOn_rescaledBallGreenKernel`, `TauCeti.setIntegral_rescaledBallGreenKernel_eq`:
-  for a pole in the closed ball `‖x - c‖ ≤ R`, `G_{c,R}(x, ·)` is integrable on `B(c, R)`, with
-  integral the torsion function of `B(c, R)` when `n ≠ 2`.
+* `TauCeti.setIntegral_rescaledBallGreenKernel_eq`: for `n ≠ 2` and a pole in the closed ball
+  `‖x - c‖ ≤ R`, the integral of `G_{c,R}(x, ·)` over `B(c, R)` is the torsion function of the
+  ball.
 * `TauCeti.tendsto_setIntegral_abs_rescaledBallGreenKernel_sub`: as the pole `x` tends to `x₀` in
   the closed ball `‖x - c‖ ≤ R`, `∫_{B(c, R)} |G_{c,R}(x, y) - G_{c,R}(x₀, y)| dy → 0`.
 * `TauCeti.rescaledBallGreenKernelL1`: the map `x ↦ 1_{B(c, R)}(x) G_{c,R}(x, ·)` from `ℝⁿ` to
@@ -193,28 +192,6 @@ theorem tendsto_setIntegral_abs_ballGreenKernel_sub {x₀ : EuclideanSpace ℝ (
 
 
 /-! ### The Green kernel of a ball of any centre and radius -/
-
-/-- For a pole in the closed ball `‖x - c‖ ≤ R`, the Green kernel of `B(c, R)` is integrable on the
-ball. -/
-theorem integrableOn_rescaledBallGreenKernel {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x - c‖ ≤ R) :
-    IntegrableOn (rescaledBallGreenKernel n c R x) (ball c R) := by
-  rcases hx.lt_or_eq with hx | hx
-  swap
-  · -- For a pole on the sphere the kernel vanishes; for `R = 0` the ball is empty.
-    rcases (hx ▸ norm_nonneg (x - c) : 0 ≤ R).eq_or_lt with rfl | hR
-    · simp
-    simp_rw [funext (rescaledBallGreenKernel_eq_zero_of_norm_sub_eq_left hR hx)]
-    exact integrableOn_zero
-  -- Off the sphere, the kernel is the Newtonian kernel minus a corrector continuous on the closed
-  -- ball.
-  have hcorr : ContinuousOn (rescaledBallGreenCorrector n c R x) (closedBall c R) := fun y hy =>
-    ((continuousAt_rescaledBallGreenCorrector (x := x) (y := y) (by
-      rw [mul_comm]
-      exact (norm_sub_mul_norm_sub_lt_sq hy (mem_ball_iff_norm.2 hx)).ne)).comp
-      (Continuous.prodMk_right x).continuousAt).continuousWithinAt
-  simp_rw [funext (rescaledBallGreenKernel_def c R x), newtonianKernel_sub_comm n _ x]
-  exact (integrableOn_ball_newtonianKernel_sub x c R).sub
-    ((hcorr.integrableOn_compact (isCompact_closedBall c R)).mono_set ball_subset_closedBall)
 
 /-- **The integral of the Green kernel of `B(c, R)` is the torsion function of the ball.** Let
 `n ≠ 2`. For a pole `x` in the closed ball `‖x - c‖ ≤ R`,
