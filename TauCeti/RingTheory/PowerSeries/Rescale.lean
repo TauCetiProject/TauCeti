@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
-public import Mathlib.Analysis.Normed.Field.Basic
-public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Analysis.Normed.Ring.Basic
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.Analysis.Normed.MulAction
@@ -263,11 +262,11 @@ theorem rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp {R : Type*} [Co
       exact hn (by simp [hn1])
     rw [hn1, pow_one]
 
-/-- Over a normed field, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling the variable of `f` by `c` equals
-multiplying `f` by `c` if and only if `f` is a multiple `a X` of `X`, namely with `a` the
-coefficient of `X`. Only natural exponents occur. -/
-theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedField K] (f : K⟦X⟧) {c : K}
-    (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X :=
+/-- Over a commutative normed ring with multiplicative norm, for `c ≠ 0` with `‖c‖ ≠ 1`, rescaling
+the variable of `f` by `c` equals multiplying `f` by `c` if and only if `f` is a multiple `a X` of
+`X`, namely with `a` the coefficient of `X`. Only natural exponents occur. -/
+theorem rescale_eq_smul_iff_eq_C_mul_X {K : Type*} [NormedCommRing K] [NormMulClass K]
+    (f : K⟦X⟧) {c : K} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) : rescale c f = c • f ↔ f = C (coeff 1 f) * X :=
   rescale_eq_smul_iff_eq_C_mul_X_of_forall_pow_eq_self_imp f fun _ ↦
     (TauCeti.pow_eq_self_iff_of_norm_ne_one h0 h1).1
 

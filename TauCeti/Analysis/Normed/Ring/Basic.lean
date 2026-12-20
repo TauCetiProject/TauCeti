@@ -358,10 +358,12 @@ theorem norm_eq_one_of_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R
     [NormMulClass R] {x : R} {n : ℕ} (h : x ^ n = 1) (hn : n ≠ 0) : ‖x‖ = 1 :=
   (pow_eq_one_iff_of_nonneg (norm_nonneg x) hn).mp (by rw [← norm_pow, h, norm_one])
 
-/-- In a normed ring with multiplicative norm and `‖1‖ = 1`, a nonzero element `c` with `‖c‖ ≠ 1`
+/-- In a normed ring with multiplicative norm, a nonzero element `c` with `‖c‖ ≠ 1`
 satisfies `c ^ n = c` if and only if `n = 1`. -/
-theorem pow_eq_self_iff_of_norm_ne_one {R : Type*} [NormedRing R] [NormOneClass R]
-    [NormMulClass R] {c : R} (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
+theorem pow_eq_self_iff_of_norm_ne_one {R : Type*} [NormedRing R] [NormMulClass R] {c : R}
+    (h0 : c ≠ 0) (h1 : ‖c‖ ≠ 1) {n : ℕ} : c ^ n = c ↔ n = 1 := by
+  have : Nontrivial R := ⟨c, 0, h0⟩
+  have : NormOneClass R := NormMulClass.toNormOneClass
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, pow_one]⟩
   have h' : ‖c‖ ^ n = ‖c‖ ^ 1 := by rw [pow_one, ← norm_pow, h]
   exact (pow_right_inj₀ (norm_pos_iff.2 h0) h1).1 h'
