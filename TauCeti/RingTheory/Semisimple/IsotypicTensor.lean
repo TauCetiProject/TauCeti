@@ -91,7 +91,7 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 * `TauCeti.directSumIsotypicEval_comp`, `TauCeti.directSumIsotypicTensorEquiv_map` and
   `TauCeti.directSumIsotypicTensorEquiv_symm_apply_map`: naturality of the decomposition in the
   target, so that `A`-linear maps act on the multiplicity spaces alone.
-* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and finite-dimensional
+* `TauCeti.finrank_linearMap_eq_finsum`: for finite-dimensional `M` and supported finite-dimensional
   multiplicity spaces of `N`,
   `dim (M →ₗ[A] N) = ∑ⱼ dim (S j →ₗ[A] M) · dim (S j →ₗ[A] N)`.
 * `TauCeti.isotypicComponent_eq_top_of_commuting` and
@@ -491,6 +491,17 @@ theorem directSumIsotypicTensorEquiv_symm_apply_apply [IsSemisimpleModule A M]
 
 end DirectSumEquiv
 
+private theorem finiteDimensional_linearMap_of_finrank_ne_zero {k X Y : Type*} [Field k]
+    [AddCommGroup X] [Module k X] [FiniteDimensional k X]
+    [AddCommGroup Y] [Module k Y]
+    (hY : Module.finrank k X ≠ 0 → FiniteDimensional k Y) :
+    FiniteDimensional k (X →ₗ[k] Y) := by
+  by_cases hX : Module.finrank k X = 0
+  · have : Subsingleton X := Module.finrank_zero_iff.mp hX
+    infer_instance
+  · have := hY hX
+    infer_instance
+
 section MultiplicitySpaces
 
 variable (k : Type*) {A : Type*} [Field k] [IsAlgClosed k] [Ring A] [Algebra k A]
@@ -585,19 +596,48 @@ theorem endAlgEquivPiEnd_symm_apply_apply [IsSemisimpleModule A M]
     (endAlgEquivPiEnd k S hS hcover).symm T (φ s) = T j φ s :=
   linearMapEquivPiLinearMap_symm_apply_apply k S hS hcover T φ s
 
-/-- **The dimension of a hom space with finite-dimensional multiplicities.** With the `S j` as in
-`TauCeti.linearMapEquivPiLinearMap` for the semisimple module `M`,
-`dim Hom_A(M, N) = ∑ⱼ dim Hom_A(S j, M) · dim Hom_A(S j, N)` for finite-dimensional `M`
-and finite-dimensional multiplicity spaces of `N`; only finitely many terms of the sum are
-nonzero. -/
+/-- Maps out of a finite-dimensional semisimple module are finite-dimensional when the target
+multiplicities are finite-dimensional on the support of the source multiplicities. -/
+theorem finiteDimensional_linearMap_of_supported
+    [IsSemisimpleModule A M] [FiniteDimensional k M]
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
+    (hN : ∀ j, Module.finrank k (S j →ₗ[A] M) ≠ 0 →
+      FiniteDimensional k (S j →ₗ[A] N)) : FiniteDimensional k (M →ₗ[A] N) := by
+  classical
+  have (j : κ) : FiniteDimensional k ((S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)) :=
+    finiteDimensional_linearMap_of_finrank_ne_zero (hN j)
+  have : IsNoetherian A M := isNoetherian_of_tower k inferInstance
+  let s := (finite_setOf_nontrivial_linearMap A M S hS).toFinset
+  have (j : {j // j ∉ s}) : Subsingleton (S j →ₗ[A] M) :=
+    not_nontrivial_iff_subsingleton.mp (by simpa [s] using j.property)
+  exact Module.Finite.equiv ((linearMapEquivPiLinearMap k S hS hcover).trans
+    (LinearEquiv.piEquivPiSubtypeProd k (· ∈ s)
+      (fun j => (S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)))).symm
+
+/-- **The dimension of a hom space with supported finite-dimensional multiplicities.** With the
+`S j` as in `TauCeti.linearMapEquivPiLinearMap` for the semisimple module `M`,
+`dim Hom_A(M, N) = ∑ⱼ dim Hom_A(S j, M) · dim Hom_A(S j, N)` for finite-dimensional `M`.
+Only multiplicity spaces of `N` where `M` has nonzero multiplicity need to be finite-dimensional;
+only finitely many terms of the sum are nonzero. -/
 theorem finrank_linearMap_eq_finsum [IsSemisimpleModule A M] [FiniteDimensional k M]
-    [∀ j, FiniteDimensional k (S j →ₗ[A] N)] (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
-    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m)) :
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
+    (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m))
+    (hN : ∀ j, Module.finrank k (S j →ₗ[A] M) ≠ 0 →
+      FiniteDimensional k (S j →ₗ[A] N)) :
     Module.finrank k (M →ₗ[A] N) =
       ∑ᶠ j, Module.finrank k (S j →ₗ[A] M) * Module.finrank k (S j →ₗ[A] N) := by
   classical
+  have (j : κ) : FiniteDimensional k ((S j →ₗ[A] M) →ₗ[k] (S j →ₗ[A] N)) :=
+    finiteDimensional_linearMap_of_finrank_ne_zero (hN j)
   rw [(linearMapEquivPiLinearMap k S hS hcover).finrank_eq, finrank_pi_eq_finsum]
-  · simp_rw [Module.finrank_linearMap]
+  · apply finsum_congr
+    intro j
+    by_cases hM : Module.finrank k (S j →ₗ[A] M) = 0
+    · have : Subsingleton (S j →ₗ[A] M) := Module.finrank_zero_iff.mp hM
+      simp only [Module.finrank_zero_of_subsingleton, zero_mul]
+    · have := hN j hM
+      exact Module.finrank_linearMap k k _ _
   · have : IsNoetherian A M := isNoetherian_of_tower k inferInstance
     refine (finite_setOf_nontrivial_linearMap A M S hS).subset
       fun j (hj : Nontrivial (_ →ₗ[k] _)) => ?_

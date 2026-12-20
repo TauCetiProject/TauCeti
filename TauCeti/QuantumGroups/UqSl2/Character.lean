@@ -331,13 +331,7 @@ theorem nonempty_linearEquiv_iff_formalCharacter_eq (hq : IsGenericQuantumParame
     rw [h, ← finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq] at hV
     exact_mod_cast hV
   have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule hq (q := q) (m := p.1) (ε := p.2)
-  -- A space of `UqSl2 q`-linear maps embeds in the finite-dimensional space of linear maps.
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := V)) (LinearMap.restrictScalars_injective ℂ)
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := W)) (LinearMap.restrictScalars_injective ℂ)
+  -- Mathlib supplies finite-dimensionality of the multiplicity spaces directly.
   exact ⟨(ladderModuleTensorHomEquiv hq).symm.trans ((DFinsupp.mapRange.linearEquiv fun p ↦
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _)
       (LinearEquiv.ofFinrankEq _ _ (hdim p))).trans (ladderModuleTensorHomEquiv hq))⟩
