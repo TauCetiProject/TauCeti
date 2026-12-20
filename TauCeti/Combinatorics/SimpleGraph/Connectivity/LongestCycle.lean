@@ -288,7 +288,8 @@ theorem isCutVertex_of_longest_cycles_inter_singleton {a b x : V}
   obtain ⟨y, z, p, hp, ⟨hy, hyx⟩, ⟨hz, hzx⟩, hpx, hpc', hpd'⟩ :=
     exists_isPath_between_sets_avoiding
       (A := {w | w ∈ c'.support ∧ w ≠ x}) (B := {w | w ∈ d'.support ∧ w ≠ x}) (X := {x})
-      ⟨y₀, ⟨hy₀, hy₀x⟩, z₀, ⟨hz₀, hz₀x⟩, q₀, fun w hw hwx ↦ hq₀ ((Set.mem_singleton_iff.1 hwx) ▸ hw)⟩
+      ⟨y₀, ⟨hy₀, hy₀x⟩, z₀, ⟨hz₀, hz₀x⟩, q₀,
+        fun w hw hwx ↦ hq₀ ((Set.mem_singleton_iff.1 hwx) ▸ hw)⟩
   have hpc : ∀ w ∈ p.support, w ∈ c'.support → w = y := fun w hw hwc ↦
     hpc' w hw ⟨hwc, by simpa using hpx w hw⟩
   have hpd : ∀ w ∈ p.support, w ∈ d'.support → w = z := fun w hw hwd ↦
