@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Clutching
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Embedding
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Genus
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
-import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Normal
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Positivity
@@ -118,30 +118,12 @@ theorem lineCurve_toContinuousMap (hA : Injective A) :
     simp only [EmbeddedPseudoholomorphicCurve.coe_toContinuousMap, lineCurve_toFun]
     rfl
 
-variable (n) in
-/-- **The line class** `L ∈ H₂(CPⁿ⁺¹; ℤ)`: the image of the fundamental class of the Riemann
-sphere, with its complex orientation, under the coordinate line
-`TauCeti.ComplexProjectiveSpace.coordinateLine`. Every line has this class
-(`TauCeti.ComplexProjectiveSpace.homologyClass_lineCurve`). -/
-def lineHomologyClass : secondHomology (ComplexProjectiveSpace (n + 1)) :=
-  (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
-    (coordinateLine n)
-
-variable (n) in
-/-- Unfolding `TauCeti.ComplexProjectiveSpace.lineHomologyClass`. -/
-theorem lineHomologyClass_def :
-    lineHomologyClass n = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
-      Complex.finrank_real_complex (coordinateLine n) :=
-  (rfl)
-
 /-- **Every line of `CPⁿ⁺¹` has the line class**: it is homotopic to the coordinate line. -/
 @[simp]
 theorem homologyClass_lineCurve (hA : Injective A) :
     (lineCurve hA).homologyClass = lineHomologyClass n := by
-  obtain ⟨B, hB, hcoord⟩ := exists_eq_map_coordinateLine (n := n)
-  rw [EmbeddedPseudoholomorphicCurve.homologyClass_def, lineCurve_toContinuousMap,
-    lineHomologyClass_def]
-  exact mapFundamentalClass_eq_of_eq_map hA hB (homeomorphProjectivization_line hA) hcoord
+  rw [EmbeddedPseudoholomorphicCurve.homologyClass_def, lineCurve_toContinuousMap]
+  exact mapFundamentalClass_line hA
 
 /-- The class of the image of a line is the line class. -/
 @[simp]
@@ -225,10 +207,6 @@ theorem exists_eq_zsmul_lineHomologyClass (x : secondHomology (ComplexProjective
   conv_lhs => rw [hgen x]
   rw [hL, smul_smul, mul_assoc, hk, mul_one]
 
-/-- The Fubini–Study form of `CP²`, as a closed two-form. -/
-private def fubiniStudyClosedForm : closedForms 𝓘(ℝ, Fin 2 → ℂ) (ComplexProjectiveSpace 2) 2 :=
-  ⟨fubiniStudyForm 2, (mem_closedForms _ _).2 (mextDeriv_fubiniStudyForm 2)⟩
-
 /-- An additive area on `H₂(CP²; ℤ)` positive on the classes of all embedded curves, and so on
 the line class. -/
 private theorem exists_area :
@@ -236,7 +214,7 @@ private theorem exists_area :
       (∀ S : Set (ComplexProjectiveSpace 2), IsEmbeddedPseudoholomorphicImage J₂ S →
         0 < area (embeddedCurveClass J₂ S)) ∧ 0 < area (lineHomologyClass 1) := by
   obtain ⟨area, -, h⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass
-    (σ := fubiniStudyClosedForm) compatible_fubiniStudyForm.tames
+    (σ := fubiniStudyClosedForm 2) compatible_fubiniStudyForm.tames
   obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
   refine ⟨area, h, ?_⟩
   simpa using h _ (isEmbeddedPseudoholomorphicImage_range_line hA)

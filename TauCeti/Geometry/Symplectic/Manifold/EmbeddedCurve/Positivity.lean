@@ -54,11 +54,11 @@ which is the positivity of `Im (conj (dν n) * dν (J n))`
   `ncard_range_inter_range_le_abs_intersectionForm_homologyClass`: embedded curves with distinct
   images meet in at most `|[C] · [D]|` points.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
-  `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
-  and two distinct common points have the same image, as two lines of `CP²` through two points do.
-* `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `disjoint_range_of_intersectionForm_homologyClass_eq_zero_of_range_ne`: if moreover
   `[C] · [D] = 0`, they are disjoint.
+* `TauCeti.EmbeddedPseudoholomorphicCurve.`
+  `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
+  and two distinct common points have the same image, as two lines of `CP²` through two points do.
 * `TauCeti.HomologicalOrientation.intersectionForm_embeddedCurveClass_eq_zero_iff_disjoint`: two
   distinct embedded pseudoholomorphic images are disjoint exactly when their intersection number
   vanishes.
