@@ -52,8 +52,6 @@ determinant of an `A`-valued matrix coordinatewise.
 
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
-* `LinearMap.range_le_smul_top_iff_forall_toMatrix_mem`: a linear map between modules with finite
-  bases takes values in `J M` exactly when its coefficient matrix has entries in `J`.
 * `Module.Basis.notMem_span_algebraMap_of_repr_eq_one`: an element with a coordinate equal to `1`
   is not a multiple of the image of a nonunit scalar.
 * `Module.Basis.mem_span_algebraMap_iff`: an element is a multiple of the image of `r` exactly when
@@ -105,17 +103,6 @@ theorem apply_sum_smul_mem_map_algebraMap_iff (v : Basis κ R V) (b : Basis ι R
     (φ : V →ₗ[R] A) (J : Ideal R) (x : κ → R) :
     φ (∑ j, x j • v j) ∈ J.map (algebraMap R A) ↔ ∀ i, (toMatrix v b φ *ᵥ x) i ∈ J := by
   rw [Ideal.mem_map_algebraMap_iff, b.mem_smul_top_iff, toMatrix_mulVec_eq_repr]
-
-/-- **Values in `J M` through the coefficient matrix.** For bases `v` of `V` and `b` of `M` and an
-ideal `J` of `R`, a linear map `φ : V →ₗ[R] M` takes values in `J M` exactly when every entry of
-its coefficient matrix `LinearMap.toMatrix v b φ` lies in `J`. -/
-theorem range_le_smul_top_iff_forall_toMatrix_mem {M : Type*} [AddCommMonoid M] [Module R M]
-    (v : Basis κ R V) (b : Basis ι R M) (φ : V →ₗ[R] M) (J : Ideal R) :
-    range φ ≤ J • (⊤ : Submodule R M) ↔ ∀ i j, toMatrix v b φ i j ∈ J := by
-  rw [range_eq_map, ← v.span_eq, Submodule.map_span, Submodule.span_le, ← Set.range_comp,
-    Set.range_subset_iff]
-  simp only [Function.comp_apply, SetLike.mem_coe, b.mem_smul_top_iff, toMatrix_apply]
-  exact forall_comm
 
 end Coordinates
 
@@ -388,3 +375,48 @@ theorem toMatrix_quotient {J : Ideal R} {V' : Type*} [AddCommMonoid V'] [Module 
   rw [toMatrix_apply, h, Basis.quotient_repr_mk, map_apply, toMatrix_apply]
 
 end LinearMap
+
+namespace Ideal
+
+section BasisQuotient
+
+variable {R A B ι : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra A B]
+  [Algebra R B] [IsScalarTower R A B]
+
+/-- Let `b` be a basis of the `A`-algebra `B`, and let `σ : A →ₐ[R] R` be a point. The classes of
+the vectors of `b` are a basis over `R` of the quotient of `B` by the extension of `ker σ`. -/
+noncomputable def _root_.Module.Basis.quotientMapKer (b : Module.Basis ι A B) (σ : A →ₐ[R] R) :
+    Module.Basis ι R (B ⧸ (RingHom.ker (σ : A →+* R)).map (algebraMap A B)) :=
+  (b.quotient (RingHom.ker (σ : A →+* R))).mapCoeffs
+    (quotientKerAlgEquivOfRightInverse (f := σ) (g := algebraMap R A) σ.commutes).toRingEquiv
+    fun c x ↦ by
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective c
+      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
+      have ha : algebraMap R A (σ a) - a ∈ RingHom.ker (σ : A →+* R) := by
+        simp [RingHom.mem_ker]
+      have h : Ideal.Quotient.mk ((RingHom.ker (σ : A →+* R)).map (algebraMap A B))
+          (σ a • y) = Ideal.Quotient.mk _ (a • y) := by
+        rw [Ideal.Quotient.eq, ← algebraMap_smul A (σ a) y, ← sub_smul, Algebra.smul_def]
+        exact Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ha)
+      -- the isomorphism sends the class of `a` to `σ a`, and both actions are the ones on classes
+      exact h
+
+/-- The basis vectors are the classes of the given basis vectors. -/
+@[simp]
+theorem _root_.Module.Basis.quotientMapKer_apply (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (i : ι) :
+    b.quotientMapKer σ i = Ideal.Quotient.mk _ (b i) := by
+  rw [Module.Basis.quotientMapKer, Module.Basis.mapCoeffs_apply, Module.Basis.quotient_apply]
+
+/-- The coordinates of the class of `x` are the values of `σ` on the coordinates of `x`. -/
+@[simp]
+theorem _root_.Module.Basis.quotientMapKer_repr_mk (b : Module.Basis ι A B) (σ : A →ₐ[R] R) (x : B)
+    (i : ι) : (b.quotientMapKer σ).repr (Ideal.Quotient.mk _ x) i = σ (b.repr x i) := by
+  simp only [Module.Basis.quotientMapKer, Module.Basis.mapCoeffs,
+    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, Module.Basis.quotient_repr_mk,
+    Finsupp.mapRange.linearEquiv_apply, Finsupp.mapRange_apply]
+  -- the isomorphism `A ⧸ ker σ ≃ R` sends the class of `a` to `σ a` by definition
+  rfl
+
+end BasisQuotient
+
+end Ideal

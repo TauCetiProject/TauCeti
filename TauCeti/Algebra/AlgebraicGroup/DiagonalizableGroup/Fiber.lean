@@ -13,10 +13,13 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Defs
 import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
+import TauCeti.Algebra.MonoidAlgebra.Finite
 import TauCeti.FieldTheory.IsAlgClosed.Units
-import TauCeti.GroupTheory.Divisible.Basic
+import TauCeti.GroupTheory.Divisible.Extension
 import TauCeti.GroupTheory.TwistedPower
-import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.RingTheory.Finite.FiberPoints
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -54,8 +57,6 @@ the power `q`. The hypothesis `q ^ m ≠ 1` is necessary: for `F = 1` and `q = 1
   `TauCeti.DiagonalizableGroup.finite_quotient_fiberIdeal` and
   `TauCeti.DiagonalizableGroup.finrank_quotient_fiberIdeal`: the fibre of an isogeny is finite and
   free, and its rank is the order of the cokernel on characters.
-* `TauCeti.DiagonalizableGroup.exists_comp_eq_of_isAlgClosed`: for an injective `p`, the
-  homomorphism `D(H) → D(G)` is surjective on points in an algebraically closed field.
 * `TauCeti.DiagonalizableGroup.exists_map_eq_zpow_mul_of_isAlgClosed`: the equation
   `F(t) = t ^ q u` has a solution in an algebraically closed field.
 
@@ -92,23 +93,21 @@ variable {p u}
 `p g - u g`. -/
 theorem fiberIdeal_le_iff {I : Ideal (MonoidAlgebra R H)} :
     fiberIdeal p u ≤ I ↔ ∀ g, single (p g) (1 : R) - algebraMap R _ (u g : R) ∈ I := by
-  rw [fiberIdeal_def, Ideal.map_le_iff_le_comap]
-  refine ⟨fun h g ↦ ?_, fun h x hx ↦ ?_⟩
-  · have hg : single g (1 : R) - algebraMap R _ (u g : R) ∈
-        RingHom.ker (point u : MonoidAlgebra R G →ₐ[R] R).toRingHom := by
-      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sub,
-        point_single_one, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_self]
-    have h' := Ideal.mem_comap.mp (h hg)
-    rwa [map_sub, mapDomainRingHom_apply, mapDomainRingHom_apply, mapDomain_single,
-      mapDomain_algebraMap] at h'
-  · have hcomp : (Ideal.Quotient.mkₐ R I).comp (mapDomainAlgHom R R p) =
-        (Algebra.ofId R _).comp (point u) := by
+  refine Iff.trans (b := (Ideal.Quotient.mkₐ R I).comp (mapDomainAlgHom R R p) =
+    (Algebra.ofId R _).comp (point u)) ?_ ?_
+  · have h := AlgHom.comp_eq_ofId_comp_iff_map_ker_le
+      (f := mapDomainAlgHom R R p) (y := point u) (x := Ideal.Quotient.mkₐ R I)
+    rw [fiberIdeal_def]
+    rw [Ideal.Quotient.mkₐ_ker] at h
+    exact h.symm
+  · constructor
+    · intro h g
+      apply Ideal.Quotient.eq.mp
+      rw [Ideal.Quotient.mk_algebraMap]
+      simpa using DFunLike.congr_fun h (single g (1 : R))
+    · intro h
       ext g
-      simpa using
-        (Ideal.Quotient.eq.mpr (h g)).trans (Ideal.Quotient.mk_algebraMap R I _)
-    rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem]
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hx
-    simpa [hx] using DFunLike.congr_fun hcomp x
+      simpa using (Ideal.Quotient.eq.mpr (h g)).trans (Ideal.Quotient.mk_algebraMap R I _)
 
 variable (p u) in
 /-- The generators of the ideal of the fibre over `u`. -/
@@ -130,33 +129,27 @@ theorem fiberIdeal_le_ker_iff {S : Type*} [Semiring S] [Algebra R S]
     {φ : MonoidAlgebra R H →ₐ[R] S} :
     fiberIdeal p u ≤ RingHom.ker (φ : MonoidAlgebra R H →+* S) ↔
       ∀ g, φ (single (p g) 1) = algebraMap R S (u g) := by
-  have key (a b : MonoidAlgebra R H) : φ (a - b) = 0 ↔ φ a = φ b :=
-    ⟨fun h ↦ by rw [← sub_add_cancel a b, map_add, h, zero_add], fun h ↦ by
-      rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]⟩
   refine fiberIdeal_le_iff.trans (forall_congr' fun g ↦ ?_)
-  rw [RingHom.mem_ker, AlgHom.coe_toRingHom, key, AlgHom.commutes]
+  rw [RingHom.sub_mem_ker_iff_eq, AlgHom.coe_toRingHom, AlgHom.commutes]
+
+/-- In the coordinate ring of the fibre over `u`, the image of `x` in `R[G]` is the value of `x` at
+ the point `u`. -/
+@[simp]
+theorem mk_mapDomain_fiberIdeal (x : MonoidAlgebra R G) :
+    Ideal.Quotient.mk (fiberIdeal p u) (mapDomain p x) =
+      algebraMap R _ (point u x : R) := by
+  have h : (Ideal.Quotient.mkₐ R (fiberIdeal p u)).comp (mapDomainAlgHom R R p) =
+      (Algebra.ofId R _).comp (point u) :=
+    AlgHom.comp_eq_ofId_comp_iff_map_ker_le.mpr (by rw [Ideal.Quotient.mkₐ_ker]; exact le_rfl)
+  exact DFunLike.congr_fun h x
 
 /-- In the coordinate ring of the fibre over `u`, the class of a monomial `p g` is the scalar
 `u g`. -/
 @[simp]
 theorem mk_single_fiberIdeal (g : G) (r : R) :
     Ideal.Quotient.mk (fiberIdeal p u) (single (p g) r) = algebraMap R _ (r * u g) := by
-  have h := Ideal.Quotient.eq.mpr (single_sub_algebraMap_mem_fiberIdeal p u g)
-  have hr : single (p g) r = algebraMap R (MonoidAlgebra R H) r * single (p g) (1 : R) := by
-    rw [← Algebra.smul_def, smul_single, smul_eq_mul, mul_one]
-  rw [hr, map_mul, h, ← map_mul, ← map_mul]
-  exact Ideal.Quotient.mk_algebraMap R (fiberIdeal p u) (r * u g)
-
-/-- In the coordinate ring of the fibre over `u`, the image of `x` in `R[G]` is the value of `x` at
-the point `u`. -/
-@[simp]
-theorem mk_mapDomain_fiberIdeal (x : MonoidAlgebra R G) :
-    Ideal.Quotient.mk (fiberIdeal p u) (mapDomain p x) =
-      algebraMap R _ (point u x : R) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [mapDomain_add, map_add, hx, hy, map_add, map_add]
-  | single g r => rw [mapDomain_single, mk_single_fiberIdeal, point_single, smul_eq_mul]
+  simpa only [mapDomain_single, point_single, smul_eq_mul] using
+    mk_mapDomain_fiberIdeal (p := p) (u := u) (single g r)
 
 variable (p u) in
 /-- **The points of the fibre.** The points in an `R`-algebra `S` of the fibre over `u` are the
@@ -208,37 +201,14 @@ theorem free_quotient_fiberIdeal (hp : Function.Injective p) :
 on characters has a finite cokernel. -/
 theorem finite_quotient_fiberIdeal [Finite (H ⧸ p.range)] :
     Module.Finite R (MonoidAlgebra R H ⧸ fiberIdeal p u) := by
-  let v (c : H ⧸ p.range) := Ideal.Quotient.mk (fiberIdeal p u) (single c.out (1 : R))
-  -- A monomial `x` is the product of the representative of its coset and of an element `p g`.
-  have hv (x : H) (r : R) :
-      Ideal.Quotient.mk (fiberIdeal p u) (single x r) ∈ Submodule.span R (Set.range v) := by
-    obtain ⟨⟨_, g, rfl⟩, h⟩ := QuotientGroup.mk_out_eq_mul p.range x
-    have hx : single x r =
-        single (p g⁻¹) r * single (QuotientGroup.mk (s := p.range) x).out (1 : R) := by
-      rw [single_mul_single, h, mul_one, map_inv, mul_comm x, inv_mul_cancel_left]
-    rw [hx, map_mul, mk_single_fiberIdeal, ← Algebra.smul_def]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  refine .of_fg_top (Submodule.fg_def.mpr ⟨Set.range v, Set.finite_range v, ?_⟩)
-  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => rw [map_zero]; exact zero_mem _
-  | add a b ha hb => rw [map_add]; exact add_mem ha hb
-  | single x r => exact hv x r
+  exact AlgHom.Finite.finite_quotient_map_ker (f := mapDomainAlgHom R R p)
+    (TauCeti.MonoidAlgebra.mapDomainRingHom_finite_of_finite_quotient R p) (point u)
 
 /-- The rank of each fibre of `D(H) → D(G)` is the order of the cokernel on characters, if the
 homomorphism on characters is injective. -/
 theorem finrank_quotient_fiberIdeal [Nontrivial R] (hp : Function.Injective p) :
     Module.finrank R (MonoidAlgebra R H ⧸ fiberIdeal p u) = Nat.card (H ⧸ p.range) :=
   Module.finrank_eq_nat_card_basis (nonempty_basis_quotient_fiberIdeal hp).some
-
-/-- **Surjectivity on geometric points.** Let `K` be algebraically closed and let `p : G →* H` be
-injective. Then each character `u : G →* Kˣ` has the form `t ∘ p`, because `Kˣ` is divisible. -/
-theorem exists_comp_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    (hp : Function.Injective p) (u : G →* Kˣ) : ∃ t : H →* Kˣ, t.comp p = u := by
-  obtain ⟨t, ht⟩ := (Module.Baer.of_isDivisibleBy (Additive Kˣ)).extension_property_addMonoidHom
-    (MonoidHom.toAdditive p) hp (MonoidHom.toAdditive u)
-  exact ⟨MonoidHom.toAdditive.symm t, MonoidHom.toAdditive.injective ht⟩
 
 end Fiber
 
@@ -247,7 +217,8 @@ end Fiber
 theorem exists_map_eq_zpow_mul_of_isAlgClosed {G : Type*} [CommGroup G] [IsMulTorsionFree G]
     {F : G →* G} {m : ℕ} {q : ℤ} {K : Type*} [Field K] [IsAlgClosed K] (hF : ∀ x, F^[m] x = x)
     (hq : q ^ m ≠ 1) (u : G →* Kˣ) : ∃ t : G →* Kˣ, ∀ x, t (F x) = t x ^ q * u x := by
-  obtain ⟨t, ht⟩ := exists_comp_eq_of_isAlgClosed (F.injective_div_zpowGroupHom hF hq) u
+  obtain ⟨t, ht⟩ := MonoidHom.exists_comp_eq_of_injective_of_isRootableBy
+    (F.injective_div_zpowGroupHom hF hq) u
   refine ⟨t, fun x ↦ ?_⟩
   rw [← ht, MonoidHom.comp_apply, MonoidHom.div_apply, zpowGroupHom_apply, map_div, map_zpow,
     mul_div_cancel]
