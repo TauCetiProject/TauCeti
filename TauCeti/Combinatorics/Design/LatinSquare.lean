@@ -19,11 +19,13 @@ bijection: every symbol occurs exactly once in each row and in each column. Two 
 of the same shape are **orthogonal** (`TauCeti.IsOrthogonalSquares`) if superposing them gives
 every ordered pair of symbols at most once, that is, if `(i, j) ↦ (L i j, M i j)` is injective.
 
-In an additive group `G` the addition table `(i, j) ↦ i + j` is a Latin square. In a ring `R` the
+In a group `G` the Cayley table `(i, j) ↦ i * j` is a Latin square, and so is the addition table
+`(i, j) ↦ i + j` of an additive group. In a ring `R` the
 square `(i, j) ↦ i + a j` is Latin exactly when `a` is a unit, and the squares `i + a j` and
-`i + b j` are orthogonal exactly when `a - b` is not a left zero divisor. Over a division ring, in
-particular over `ZMod p` for a prime `p`, the squares `(i, j) ↦ i + a j` for distinct nonzero `a`
-are therefore Latin and mutually orthogonal; in `ZMod 4` the square `i + 2 j` is not Latin.
+`i + b j` are orthogonal exactly when `a - b` is not a left zero divisor; in a ring without zero
+divisors this holds for all `a ≠ b`. Over a division ring, in particular over `ZMod p` for a prime
+`p`, the squares `(i, j) ↦ i + a j` for distinct nonzero `a` are therefore Latin and mutually
+orthogonal; in `ZMod 4` the square `i + 2 j` is not Latin.
 
 ## Main definitions
 
@@ -32,12 +34,14 @@ are therefore Latin and mutually orthogonal; in `ZMod 4` the square `i + 2 j` is
 
 ## Main results
 
-* `TauCeti.isLatinSquare_add`: the addition table of an additive group is a Latin square.
+* `TauCeti.isLatinSquare_mul`, `TauCeti.isLatinSquare_add`: the Cayley table of a group, and the
+  addition table of an additive group, are Latin squares.
 * `TauCeti.isLatinSquare_add_mul_iff`: `(i, j) ↦ i + a j` is Latin if and only if `a` is a unit.
 * `TauCeti.isOrthogonalSquares_add_mul_iff`: `i + a j` and `i + b j` are orthogonal if and only if
   `a - b` is not a left zero divisor.
-* `TauCeti.isLatinSquare_add_mul`, `TauCeti.isOrthogonalSquares_add_mul`: over a division ring,
-  the squares `i + a j` for distinct nonzero `a` are Latin and mutually orthogonal.
+* `TauCeti.isLatinSquare_add_mul`: over a division ring, `i + a j` is Latin for `a ≠ 0`.
+* `TauCeti.isOrthogonalSquares_add_mul`: in a ring without zero divisors, `i + a j` and `i + b j`
+  are orthogonal for `a ≠ b`.
 
 ## References
 
@@ -90,11 +94,18 @@ superposing them gives every ordered pair of symbols at most once: the map
 def IsOrthogonalSquares (L : ι → κ → β) (M : ι → κ → γ) : Prop :=
   Injective fun z : ι × κ ↦ (L z.1 z.2, M z.1 z.2)
 
+/-- The defining property of orthogonality: the superposition `(i, j) ↦ (L i j, M i j)` is
+injective. -/
+theorem isOrthogonalSquares_iff_injective {L : ι → κ → β} {M : ι → κ → γ} :
+    IsOrthogonalSquares L M ↔ Injective fun z : ι × κ ↦ (L z.1 z.2, M z.1 z.2) :=
+  Iff.rfl
+
 /-- Two arrays are orthogonal if and only if two cells carrying the same symbol in both arrays
 are the same cell. -/
 theorem isOrthogonalSquares_iff {L : ι → κ → β} {M : ι → κ → γ} :
     IsOrthogonalSquares L M ↔
       ∀ i i' j j', L i j = L i' j' → M i j = M i' j' → i = i' ∧ j = j' := by
+  rw [isOrthogonalSquares_iff_injective]
   refine ⟨fun h i i' j j' hL hM ↦ Prod.mk_inj.1 (@h (i, j) (i', j') (Prod.ext hL hM)),
     fun h z z' hz ↦ ?_⟩
   obtain ⟨hi, hj⟩ := h z.1 z'.1 z.2 z'.2 (Prod.ext_iff.1 hz).1 (Prod.ext_iff.1 hz).2
@@ -110,22 +121,20 @@ theorem isOrthogonalSquares_comm {L : ι → κ → β} {M : ι → κ → γ} :
     IsOrthogonalSquares L M ↔ IsOrthogonalSquares M L :=
   ⟨IsOrthogonalSquares.symm, IsOrthogonalSquares.symm⟩
 
-/-- The addition table `(i, j) ↦ i + j` of an additive group is a Latin square. -/
-theorem isLatinSquare_add (G : Type*) [AddGroup G] : IsLatinSquare fun i j : G ↦ i + j :=
-  ⟨fun i ↦ (Equiv.addLeft i).bijective, fun j ↦ (Equiv.addRight j).bijective⟩
+/-- The Cayley table `(i, j) ↦ i * j` of a group is a Latin square. -/
+@[to_additive isLatinSquare_add
+  /-- The addition table `(i, j) ↦ i + j` of an additive group is a Latin square. -/]
+theorem isLatinSquare_mul (G : Type*) [Group G] : IsLatinSquare fun i j : G ↦ i * j :=
+  isLatinSquare_iff.2
+    ⟨fun i ↦ (Equiv.mulLeft i).bijective, fun j ↦ (Equiv.mulRight j).bijective⟩
 
 /-- In a ring, the square `(i, j) ↦ i + a j` is Latin if and only if `a` is a unit. -/
 theorem isLatinSquare_add_mul_iff {R : Type*} [Ring R] {a : R} :
     IsLatinSquare (fun i j : R ↦ i + a * j) ↔ IsUnit a := by
-  refine ⟨fun h ↦ ?_, fun ha ↦ ⟨fun i ↦ ?_, fun j ↦ (Equiv.addRight (a * j)).bijective⟩⟩
-  · -- The row of `0` is `j ↦ a j`: surjectivity gives a right inverse `u`, and injectivity makes
-    -- it a left inverse, since `a (u a) = a`.
-    obtain ⟨u, hu⟩ := (h.bijective_row 0).2 1
-    simp only [zero_add] at hu
-    have hua : u * a = 1 := (h.bijective_row 0).1 (by simp only [zero_add, ← mul_assoc, hu,
-      one_mul, mul_one])
-    exact ⟨⟨a, u, hu, hua⟩, rfl⟩
-  · exact (Equiv.addLeft i).bijective.comp (Units.mulLeft ha.unit).bijective
+  refine ⟨fun h ↦ IsUnit.isUnit_iff_mulLeft_bijective.2 ?_, fun ha ↦ isLatinSquare_iff.2
+    ⟨fun i ↦ ?_, fun j ↦ (Equiv.addRight (a * j)).bijective⟩⟩
+  · simpa only [zero_add] using h.bijective_row 0
+  · exact (Equiv.addLeft i).bijective.comp (IsUnit.isUnit_iff_mulLeft_bijective.1 ha)
 
 /-- In a ring, the squares `(i, j) ↦ i + a j` and `(i, j) ↦ i + b j` are orthogonal if and only if
 `a - b` is not a left zero divisor. -/
@@ -150,11 +159,11 @@ theorem isLatinSquare_add_mul {K : Type*} [DivisionRing K] {a : K} (ha : a ≠ 0
     IsLatinSquare fun i j : K ↦ i + a * j :=
   isLatinSquare_add_mul_iff.2 (Ne.isUnit ha)
 
-/-- Over a division ring, the squares `(i, j) ↦ i + a j` and `(i, j) ↦ i + b j` with `a ≠ b` are
-orthogonal. -/
-theorem isOrthogonalSquares_add_mul {K : Type*} [DivisionRing K] {a b : K} (hab : a ≠ b) :
-    IsOrthogonalSquares (fun i j : K ↦ i + a * j) (fun i j ↦ i + b * j) :=
-  isOrthogonalSquares_add_mul_iff.2 ((mem_nonZeroDivisorsLeft_iff K).2 fun _ hd ↦
+/-- In a ring without zero divisors, the squares `(i, j) ↦ i + a j` and `(i, j) ↦ i + b j` with
+`a ≠ b` are orthogonal. -/
+theorem isOrthogonalSquares_add_mul {R : Type*} [Ring R] [NoZeroDivisors R] {a b : R}
+    (hab : a ≠ b) : IsOrthogonalSquares (fun i j : R ↦ i + a * j) (fun i j ↦ i + b * j) :=
+  isOrthogonalSquares_add_mul_iff.2 ((mem_nonZeroDivisorsLeft_iff R).2 fun _ hd ↦
     (mul_eq_zero.1 hd).resolve_left (sub_ne_zero.2 hab))
 
 end TauCeti
