@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
+import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConductorBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Host
@@ -163,6 +164,36 @@ theorem AdmissibleData.norm_πM {P : Parameters} {vacuumBound : ℝ≥0} {x : �
   simpa only [Int.cast_mul, Int.cast_natCast] using
     D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
 
+/-- At every complex embedding, the squared absolute value of the auxiliary norm witness
+is the product of the two auxiliary primes. -/
+theorem AdmissibleData.norm_embedding_πM_sq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (σ : P.baseField →+* ℂ) :
+    ‖σ (D.πM : P.baseField)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  have h := congrArg (fun z ↦ ‖(σ.comp (algebraMap (𝓞 P.baseField) P.baseField)) z‖)
+    D.πM_mul_conj
+  simpa only [map_mul, map_natCast, RingHom.comp_apply,
+    coe_ringOfIntegersComplexConj, complexEmbedding_complexConj,
+    Complex.norm_conj, norm_mul, Complex.norm_natCast, pow_two] using h
+
+/-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
+def AdmissibleData.auxiliaryLevelFactor {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 𝓞 (P.hostField (22 * D.e)) :=
+  algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+    (ringOfIntegersComplexConj P.baseField D.πM)
+
+/-- The image of the conjugate norm witness in the host. -/
+theorem AdmissibleData.auxiliaryLevelFactor_def {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.auxiliaryLevelFactor =
+    algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e)))
+      (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- The selected integral level factor is nonzero. -/
+theorem AdmissibleData.πN_ne_zero {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : D.πN ≠ 0 := by
+  apply left_ne_zero_of_mul (b := ringOfIntegersComplexConj _ D.πN)
+  rw [D.πN_mul_conj]
+  exact Nat.cast_ne_zero.mpr D.prime_N.ne_zero
+
 namespace AdmissibleData
 
 /-- Powers of the initial cutoff up to the separation exponent are bounded by the second cutoff. -/
@@ -200,9 +231,14 @@ theorem constantBound_le_log_b (D : AdmissibleData P vacuumBound x) :
     P.constantBound vacuumBound ≤ log (D.b : ℝ) :=
   P.constantBound_le_log vacuumBound D.constant_le
 
+/-- The logarithm of the large cutoff dominates `64` and both arithmetic parameters. -/
+theorem max_le_log_b (D : AdmissibleData P vacuumBound x) :
+    max 64 (max (P.d : ℝ) (P.q₀ : ℝ)) ≤ log (D.b : ℝ) :=
+  (P.max_le_constantBound vacuumBound).trans D.constantBound_le_log_b
+
 /-- The large cutoff of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
-  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans D.constantBound_le_log_b
+  (le_max_left _ _).trans D.max_le_log_b
 
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
@@ -218,9 +254,7 @@ theorem log_N_le (D : AdmissibleData P vacuumBound x) :
   have hL := D.sixty_four_le_log_b
   have hxx₁ := D.x_le_x₁_and_x₁_le_b.1
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
-    _ ≤ P.constantBound vacuumBound :=
-      (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
-    _ ≤ log (D.b : ℝ) := D.constantBound_le_log_b
+    _ ≤ log (D.b : ℝ) := (le_max_left _ _).trans ((le_max_right _ _).trans D.max_le_log_b)
     _ ≤ D.x₁ := D.log_b_le_cutoff.trans (Nat.cast_le.mpr hxx₁)
   have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
     exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
@@ -249,6 +283,12 @@ theorem log_auxiliaryModulus_le (D : AdmissibleData P vacuumBound x) :
       log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
         (mul_le_mul h₀ h₁ (by positivity) (by positivity))
     _ = 22 * log (D.b : ℝ) := by rw [← pow_add, log_pow]; norm_num
+
+/-- The admissibility bounds make the initial cutoff at least `(10^12)^4`. -/
+theorem ten_pow_twelve_pow_four_le_cutoff (D : AdmissibleData P vacuumBound x) :
+    (10 ^ 12 : ℝ) ^ 4 ≤ x :=
+  (pow_le_pow_left₀ (by positivity) (le_max_left _ _) 4).trans
+    (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
 
 /-- At admissible scales the short cutoff is at least `3 ^ 8`. -/
 theorem three_pow_eight_le_cutoff (D : AdmissibleData P vacuumBound x) : 3 ^ 8 ≤ x := by
@@ -281,6 +321,10 @@ theorem chainLength_le_cutoff (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^
   have hx₄ : 4 ≤ x := by omega
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   exact D.chainLength_sq_mem.2.trans (by nlinarith only [Nat.mul_le_mul_right x hx₄])
+
+/-- The dyadic chain length is at most the target rank. -/
+theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : (2 : ℕ) ^ D.e ≤ 3 ^ D.e' :=
+  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
 
 /-- The order `d * q₁` of the containing rational cyclotomic field is at most `x ^ 12`. -/
 theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
@@ -363,6 +407,88 @@ theorem p₁_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
 theorem N_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
     D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
   D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
+
+/-- The first scale separation in logarithmic form: `100 * log (log b) ≤ log x`,
+from the power-form field `log b ^ 100 ≤ x`. -/
+theorem hundred_mul_log_log_b_le_log (D : AdmissibleData P vacuumBound x) :
+    100 * log (log (D.b : ℝ)) ≤ log (x : ℝ) := by
+  have hb : (0 : ℝ) < log (D.b : ℝ) := by linarith [D.sixty_four_le_log_b]
+  have h := Real.le_log_of_pow_le hb D.log_b_pow_le
+  simpa only [Nat.cast_ofNat] using h
+
+/-- The second scale separation in logarithmic form: `10 ^ 6 * log x ≤ log x₁`,
+from the power-form field `x ^ (10 ^ 6) ≤ x₁`. -/
+theorem million_mul_log_le_log_x₁ (D : AdmissibleData P vacuumBound x) :
+    (10 ^ 6 : ℝ) * log (x : ℝ) ≤ log (D.x₁ : ℝ) := by
+  have hx : (0 : ℝ) < (x : ℝ) := Nat.cast_pos.mpr D.x_pos
+  have hpow : (x : ℝ) ^ (10 ^ 6 : ℕ) ≤ (D.x₁ : ℝ) := by exact_mod_cast D.pow_x_le_x₁
+  have h := Real.le_log_of_pow_le hx hpow
+  simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
+
+/-- The third scale separation in logarithmic form: `10 ^ 6 * log x₁ ≤ log b`,
+from the power-form field `x₁ ^ (10 ^ 6) ≤ b`. -/
+theorem million_mul_log_x₁_le_log_b (D : AdmissibleData P vacuumBound x) :
+    (10 ^ 6 : ℝ) * log (D.x₁ : ℝ) ≤ log (D.b : ℝ) := by
+  have hx₁ : (0 : ℝ) < (D.x₁ : ℝ) := Nat.cast_pos.mpr D.x₁_pos
+  have hpow : (D.x₁ : ℝ) ^ (10 ^ 6 : ℕ) ≤ (D.b : ℝ) := by exact_mod_cast D.pow_x₁_le_b
+  have h := Real.le_log_of_pow_le hx₁ hpow
+  simpa only [Nat.cast_pow, Nat.cast_ofNat] using h
+
+/-- The fourth scale separation in logarithmic form: `6 * log (log x₁) ≤ log (log b)`,
+from the power-form field `(log x₁) ^ 6 ≤ log b`. -/
+theorem six_mul_log_log_x₁_le_log_log_b (D : AdmissibleData P vacuumBound x) :
+    6 * log (log (D.x₁ : ℝ)) ≤ log (log (D.b : ℝ)) := by
+  have hx : 2 ≤ x := le_trans (by decide) D.three_pow_eight_le_cutoff
+  have hx₁ : (1 : ℝ) < (D.x₁ : ℝ) := by
+    have h1 : (1 : ℝ) < (x : ℝ) := by exact_mod_cast (lt_of_lt_of_le (by decide : 1 < 2) hx)
+    exact h1.trans_le (by exact_mod_cast D.x_le_x₁_and_x₁_le_b.1)
+  have hlog : (0 : ℝ) < log (D.x₁ : ℝ) := Real.log_pos hx₁
+  have h := Real.le_log_of_pow_le hlog D.log_x₁_pow_le
+  simpa only [Nat.cast_ofNat] using h
+
+/-- The two auxiliary primes as a `Fin 2`-family: index `0` is the first auxiliary
+prime and index `1` is the second. -/
+def auxiliaryPrime (D : AdmissibleData P vacuumBound x) : Fin 2 → ℕ := ![D.p₀, D.p₁]
+
+/-- The auxiliary prime family is the two-entry vector of the auxiliary primes. -/
+theorem auxiliaryPrime_def (D : AdmissibleData P vacuumBound x) :
+    D.auxiliaryPrime = ![D.p₀, D.p₁] := (rfl)
+
+/-- The auxiliary prime at index `0` is the first auxiliary prime. -/
+@[simp] theorem auxiliaryPrime_zero (D : AdmissibleData P vacuumBound x) :
+    D.auxiliaryPrime 0 = D.p₀ := by
+  simp [auxiliaryPrime]
+
+/-- The auxiliary prime at index `1` is the second auxiliary prime. -/
+@[simp] theorem auxiliaryPrime_one (D : AdmissibleData P vacuumBound x) :
+    D.auxiliaryPrime 1 = D.p₁ := by
+  simp [auxiliaryPrime]
+
+/-- The auxiliary prime family is injective, since the two auxiliary primes differ. -/
+theorem auxiliaryPrime_injective (D : AdmissibleData P vacuumBound x) :
+    Function.Injective D.auxiliaryPrime :=
+  Matrix.injective_pair_iff_ne.mpr D.p₀_ne_p₁
+
+/-- Every auxiliary prime is prime. -/
+theorem auxiliaryPrime_prime (D : AdmissibleData P vacuumBound x) (i : Fin 2) :
+    (D.auxiliaryPrime i).Prime := by
+  fin_cases i
+  · simpa using D.prime_p₀
+  · simpa using D.prime_p₁
+
+/-- Every auxiliary prime is congruent to `1` modulo the squared progression modulus. -/
+theorem auxiliaryPrime_modEq (D : AdmissibleData P vacuumBound x) (i : Fin 2) :
+    D.auxiliaryPrime i ≡ 1 [MOD P.q₂ (22 * D.e) ^ 2] := by
+  fin_cases i
+  · simpa using D.p₀_modEq
+  · simpa using D.p₁_modEq
+
+/-- Every auxiliary prime lies in the size interval `[b ^ 10, b ^ 11]`. -/
+theorem auxiliaryPrime_mem (D : AdmissibleData P vacuumBound x) (i : Fin 2) :
+    D.auxiliaryPrime i ∈ Set.Icc (D.b ^ 10) (D.b ^ 11) := by
+  fin_cases i
+  · simpa using D.p₀_mem
+  · simpa using D.p₁_mem
 
 end AdmissibleData
 

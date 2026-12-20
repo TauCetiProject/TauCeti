@@ -76,7 +76,7 @@ exactly when `v (u i j) ≤ v (t i / t j)` for all `i < j`; equivalently, `u` li
 `diag t * I₁ * (diag t)⁻¹`. -/
 theorem diagGL_inv_mul_mul_mem_map_iwahoriOne_iff {t : m → Kˣ} {u : GL m K}
     (hu : u ∈ upperUnitriangularGroup m K) :
-    (diagGL t)⁻¹ * u * diagGL t ∈
+    (GeneralLinearGroup.diagonal t)⁻¹ * u * GeneralLinearGroup.diagonal t ∈
         (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ↔
       ∀ ⦃i j⦄, i < j → A.valuation ((u : Matrix m m K) i j) ≤ A.valuation ((t i : K) / t j) := by
   -- Conjugation divides the entry `(i, j)` by `t i / t j`.
@@ -189,11 +189,11 @@ private theorem eq_of_valuation_inv_mul_classRep_sub_le {u : GL m K}
 private theorem mk_classRep_eq_mk_iff {k : (iwahoriOne m A).map
       (GeneralLinearGroup.map (algebraMap A K))} {u : GL m K}
     (hu : u ∈ upperUnitriangularGroup m K)
-    (hk : (diagGL t)⁻¹ * (u⁻¹ * k) * diagGL t ∈
+    (hk : (GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * k) * GeneralLinearGroup.diagonal t ∈
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))
     (c : Classes (A := A) t) :
     (QuotientGroup.mk ⟨classRep c, classRep_mem_map_iwahoriOne c⟩ :
-        _ ⧸ (ConjAct.toConjAct (diagGL t) •
+        _ ⧸ (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).subgroupOf
           ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))) =
         QuotientGroup.mk k ↔
@@ -202,10 +202,11 @@ private theorem mk_classRep_eq_mk_iff {k : (iwahoriOne m A).map
           A.valuation ((t p.val.1 : K) / t p.val.2) := by
   rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff]
   -- Factor the conjugate of `(classRep c)⁻¹ * k` through `u`.
-  have heq : (diagGL t)⁻¹ * (((⟨classRep c, classRep_mem_map_iwahoriOne c⟩ :
+  have heq : (GeneralLinearGroup.diagonal t)⁻¹ * (((⟨classRep c, classRep_mem_map_iwahoriOne c⟩ :
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))⁻¹ * k : _) : GL m K) *
-        diagGL t = ((diagGL t)⁻¹ * (u⁻¹ * classRep c) * diagGL t)⁻¹ *
-          ((diagGL t)⁻¹ * (u⁻¹ * k) * diagGL t) := by
+        GeneralLinearGroup.diagonal t = ((GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ *
+            classRep c) * GeneralLinearGroup.diagonal t)⁻¹ *
+          ((GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * k) * GeneralLinearGroup.diagonal t) := by
     simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     group
   rw [heq, Subgroup.mul_mem_cancel_right _ hk, inv_mem_iff,
@@ -219,14 +220,14 @@ private theorem exists_mk_classRep_eq_mk [Finite (Classes (A := A) t)]
     (k : (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
     ∃ c : Classes (A := A) t,
       (QuotientGroup.mk ⟨classRep c, classRep_mem_map_iwahoriOne c⟩ :
-        _ ⧸ (ConjAct.toConjAct (diagGL t) •
+        _ ⧸ (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).subgroupOf
           ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)))) =
         QuotientGroup.mk k := by
   -- By the Iwahori factorisation `k = u * l`, and the dominant `t` conjugates `l` into `I₁`.
   obtain ⟨u, hu, hu_mem, hlow⟩ :=
     A.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul k.property
-  have hk : (diagGL t)⁻¹ * (u⁻¹ * k) * diagGL t ∈
+  have hk : (GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * k) * GeneralLinearGroup.diagonal t ∈
       (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) :=
     diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular A ht
       (mul_mem (inv_mem hu_mem) k.property) hlow
@@ -254,7 +255,7 @@ subgroup `I₁` (the number of cosets `h I₁` in `I₁ t I₁`) is the product 
 the indices `[𝒪 : {x | v x ≤ v (t i / t j)}]`. -/
 theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
     (ht : Monotone fun i ↦ A.valuation (t i : K)) :
-    (ConjAct.toConjAct (diagGL t) •
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
       ∏ p : {p : m × m // p.1 < p.2},
@@ -263,7 +264,8 @@ theorem relIndex_toConjAct_diagGL_smul_map_iwahoriOne {t : m → Kˣ}
   classical
   set I : Subgroup (GL m K) := (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))
   -- The cosets of the representatives `classRep c`, over all families `c` of classes.
-  set f : Classes (A := A) t → I ⧸ (ConjAct.toConjAct (diagGL t) • I).subgroupOf I :=
+  set f : Classes (A := A) t → I ⧸ (ConjAct.toConjAct (GeneralLinearGroup.diagonal t) •
+      I).subgroupOf I :=
     fun c ↦ QuotientGroup.mk ⟨classRep c, classRep_mem_map_iwahoriOne c⟩
   have hf_inj : f.Injective := by
     intro c d hcd
@@ -304,7 +306,7 @@ Iwahori double-coset index of `i ↦ if P i then ϖ else 1` is
 `q ^ (card {i // P i} * card {i // ¬P i})`, where `q = Nat.card (IsLocalRing.ResidueField A)`. -/
 theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [DecidablePred P]
     (hP : ∀ ⦃a b : m⦄, a ≤ b → P b → P a) :
-    (ConjAct.toConjAct (diagGL fun i : m ↦ if P i then ϖ else 1) •
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) •
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
       Nat.card (IsLocalRing.ResidueField A) ^
@@ -333,9 +335,9 @@ theorem relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne (P : m → Prop) [Deci
   exact card_subtype_lt_and_not hP
 
 /-- For a uniformizer `ϖ : Kˣ` of `A` and `[OrderBot m]`, the pro-`p` Iwahori double-coset index
-of `diagGL (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
+of `GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)` is `q ^ (Fintype.card m - 1)`. -/
 theorem relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne [OrderBot m] :
-    (ConjAct.toConjAct (diagGL (Pi.mulSingle (⊥ : m) ϖ)) •
+    (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) •
           (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))).relIndex
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) =
       Nat.card (IsLocalRing.ResidueField A) ^ (Fintype.card m - 1) := by

@@ -49,6 +49,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
 * `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
   any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
 * `Ideal.prod_asIdeal_eq_of_squarefree`: for a squarefree ideal these factors occur once.
+* `IsDedekindDomain.HeightOneSpectrum.quotientEquivPiOfProdEq_mk_apply`: the coordinates of the
+  Dedekind-domain Chinese remainder equivalence are reduction modulo the respective prime powers.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -81,6 +83,11 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   has valuation at most `exp (-count K v I)` at `v`.
 * `FractionalIdeal.valuation_le_one_of_mem_of_count_nonneg`: nonnegative multiplicity makes
   every element of a fractional ideal integral at that prime.
+* `FractionalIdeal.le_one_of_forall_count_nonneg`: a fractional ideal with nonnegative
+  multiplicities is integral.
+* `FractionalIdeal.mem_iff_forall_valuation_le_exp_neg_count`: conversely to
+  `FractionalIdeal.valuation_le_exp_neg_count_of_mem`, an element of `K` lies in a nonzero
+  fractional ideal `I` once its valuation is at most `exp (-count K v I)` at every `v`.
 
 `le_count_associates_iff_le_pow` is adapted from Michael Stoll's elliptic-curves formalization
 (`github.com/MichaelStollBayreuth/EllipticCurves`, `EllipticCurves/Mathlib/Basic.lean:381` at
@@ -122,6 +129,17 @@ theorem pairwise_isCoprime_pow {ι : Type*} (P : ι → HeightOneSpectrum R)
     (hP : Function.Injective P) (a : ι → ℕ) :
     Pairwise (Function.onFun IsCoprime fun k ↦ (P k).asIdeal ^ a k) :=
   fun k l hkl ↦ (P k).isCoprime_pow_of_ne (P l) (fun h ↦ hkl (hP h)) _ _
+
+/-- The coordinate of the Dedekind-domain Chinese remainder equivalence at a prime power
+is the residue class of the representative modulo that prime power. -/
+@[simp] theorem quotientEquivPiOfProdEq_mk_apply {ι : Type*} [Fintype ι] (I : Ideal R)
+    (P : ι → HeightOneSpectrum R) (e : ι → ℕ) (hP : Pairwise fun i j ↦ P i ≠ P j)
+    (hprod : ∏ i, (P i).asIdeal ^ e i = I) (a : R) (i : ι) :
+    quotientEquivPiOfProdEq I P e hP hprod (Ideal.Quotient.mk I a) i =
+      Ideal.Quotient.mk ((P i).asIdeal ^ e i) a := by
+  simp only [quotientEquivPiOfProdEq, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+  -- The unfolded CRT carries a `Pairwise` proof that needs default transparency for rewriting.
+  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply]
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -445,6 +463,40 @@ theorem valuation_le_one_of_mem_of_count_nonneg {R K : Type*} [CommRing R]
     (I : FractionalIdeal R⁰ K) (v : HeightOneSpectrum R) (hI : 0 ≤ count K v I)
     {x : K} (hx : x ∈ I) : v.valuation K x ≤ 1 :=
   (valuation_le_exp_neg_count_of_mem v hx).trans (WithZero.exp_le_one_iff.mpr (by lia))
+
+/-- **A fractional ideal with nonnegative multiplicities is integral**: a nonzero one is the finite
+product `∏ᵥ v ^ count K v I` of prime powers with nonnegative exponents. -/
+theorem le_one_of_forall_count_nonneg {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K]
+    [Algebra R K] [IsFractionRing R K] {I : FractionalIdeal R⁰ K}
+    (h : ∀ v : HeightOneSpectrum R, 0 ≤ count K v I) : I ≤ 1 := by
+  rcases eq_or_ne I 0 with rfl | hI
+  · exact zero_le _
+  rw [← finprod_heightOneSpectrum_factorization' K hI]
+  exact finprod_induction (· ≤ 1) le_rfl (fun _ _ ↦ mul_le_one) fun v ↦
+    zpow_le_one₀ (bot_lt_iff_ne_bot.mpr (coeIdeal_ne_zero.mpr v.ne_bot)) coeIdeal_le_one (h v)
+
+/-- **Membership in a nonzero fractional ideal is read off from valuations**: `x ∈ I` exactly when
+`x` has valuation at most `exp (-count K v I)` at every height one prime `v`. One direction is
+`FractionalIdeal.valuation_le_exp_neg_count_of_mem`; the other fails for `I = 0`, whose
+multiplicities are all `0`. -/
+theorem mem_iff_forall_valuation_le_exp_neg_count {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Field K] [Algebra R K] [IsFractionRing R K] {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) {x : K} :
+    x ∈ I ↔ ∀ v : HeightOneSpectrum R, v.valuation K x ≤ WithZero.exp (-count K v I) := by
+  refine ⟨fun hx v ↦ valuation_le_exp_neg_count_of_mem v hx, fun h ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact zero_mem I
+  have hx : spanSingleton R⁰ x ≠ 0 := spanSingleton_ne_zero_iff.mpr hx0
+  -- `(x) I⁻¹` is integral, since its multiplicities `-log v(x) - count K v I` are nonnegative.
+  have hle : spanSingleton R⁰ x * I⁻¹ ≤ 1 := by
+    refine le_one_of_forall_count_nonneg fun v ↦ ?_
+    have hv := (WithZero.log_le_iff_le_exp ((v.valuation K).ne_zero_iff.mpr hx0)).mpr (h v)
+    rw [count_mul K v hx (inv_ne_zero hI), count_inv, count_spanSingleton_eq_neg_log_valuation]
+    lia
+  rw [← spanSingleton_le_iff_mem]
+  calc spanSingleton R⁰ x = spanSingleton R⁰ x * I⁻¹ * I := by
+        rw [mul_assoc, inv_mul_cancel₀ hI, mul_one]
+    _ ≤ 1 * I := mul_le_mul_left hle I
+    _ = I := one_mul I
 
 end FractionalIdeal
 

@@ -40,10 +40,9 @@ theorem coeff_pow_T_add_C_mul_T_neg_add_C_of_le (r s : R) (n : ℕ) (k : ℤ)
   | zero =>
       simp only [pow_zero, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
         Finsupp.single_apply, Nat.cast_zero]
-      simp [eq_comm]
   | succ n ih =>
       rw [pow_succ', add_mul, add_mul, mul_assoc]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, T_mul, coeff_mul_T,
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, T_mul, coeff_mul_T,
         coeff_C_mul]
       rw [ih (k - 1) (by omega), ih (k - -1) (by omega), ih k (by omega)]
       have h₁ : k - -1 ≠ (n : ℤ) := by omega
@@ -58,7 +57,7 @@ theorem coeff_eval₂_T_add_C_mul_T_neg_add_C (p : R[X]) (r s : R) :
     (Polynomial.eval₂ C (T 1 + C r * T (-1) + C s) p).coeff p.natDegree =
       p.leadingCoeff := by
   classical
-  rw [Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [Polynomial.eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, sum_apply]
   rw [Finset.sum_eq_single p.natDegree]
   · rw [coeff_C_mul,
       coeff_pow_T_add_C_mul_T_neg_add_C_of_le r s _ _ le_rfl]

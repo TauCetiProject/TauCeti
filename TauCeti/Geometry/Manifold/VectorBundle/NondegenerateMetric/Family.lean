@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Signature
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
@@ -172,6 +173,39 @@ def metric (p : P) : ContMDiffNondegenerateMetric (I := I) (M := M) where
 theorem metric_apply (p : P) (x : M) : g.metric p x = g (p, x) :=
   (rfl)
 
+/-- If the metric at parameter `p` is induced by a Riemannian metric, the family evaluates
+at `p` as the inner product of that Riemannian metric. -/
+theorem apply_eq_inner_of_metric_eq {p : P}
+    {r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    (hr : g.metric p = r.toNondegenerateMetric) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+    ∀ x (u v : TangentSpace I x), g (p, x) u v = inner ℝ u v := by
+  intro installedMetric x u v
+  rw [← g.metric_apply, hr]
+  exact r.toNondegenerateMetric_apply x u v
+
+section RiemannianBundle
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {p : P}
+
+/-- If a smooth metric family evaluates at the parameter `p` to the installed inner product, so does
+its member `g.metric p`. -/
+theorem metric_apply_eq_inner_of_apply_eq_inner
+    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) (y : M)
+    (u v : TangentSpace I y) : g.metric p y u v = inner ℝ u v := by
+  rw [metric_apply, hg]
+
+/-- A smooth metric family supplies smoothness of the fibre metric at any parameter where
+its evaluation agrees with that metric. -/
+theorem isContMDiffRiemannianBundle_of_apply_eq_inner
+    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v) :
+    IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) :=
+  ⟨g.metric p, (g.metric p).contMDiff, fun y u v ↦ by
+    rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply,
+      g.metric_apply_eq_inner_of_apply_eq_inner hg]⟩
+
+end RiemannianBundle
+
 /-- A jointly smooth family of Riemannian metrics gives a smooth family of nondegenerate
 metrics with the same metric at each parameter. -/
 theorem exists_metric_eq_toNondegenerateMetric
@@ -317,9 +351,7 @@ theorem contMDiffAt_chartMetric (a : M) {q : P × E}
     (hq : q.2 ∈ (extChartAt I a).target) (hint : q.2 ∈ interior (range I)) :
     ContMDiffAt (IP.prod 𝓘(ℝ, E)) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞
       (fun q : P × E ↦ (g.metric q.1).chartMetric a q.2) q := by
-  have htarget : (extChartAt I a).target ∈ 𝓝 q.2 := by
-    rw [← nhdsWithin_eq_nhds.2 (mem_interior_iff_mem_nhds.1 hint)]
-    exact extChartAt_target_mem_nhdsWithin_of_mem hq
+  have htarget := TauCeti.extChartAt_target_mem_nhds_of_mem_interior hq hint
   have hs := (contMDiffWithinAt_extChartAt_symm_target (n := ∞) a hq).contMDiffAt htarget
   simpa only [ContMDiffNondegenerateMetric.chartMetric_def,
     Function.comp_def] using (g.contMDiffAt_inCoordinates a

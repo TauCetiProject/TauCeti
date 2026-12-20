@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
-import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback
+import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 
 /-!
 # Euler-characteristic degree Riemann–Hurwitz formulas for curves

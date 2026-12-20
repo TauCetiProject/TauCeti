@@ -35,6 +35,8 @@ the composite, which sends a linear automorphism to its invertible matrix in the
   sends the column vector `x` to `e x`.
 * `Module.Basis.toGL_map`: mapping the basis by a linear automorphism conjugates the matrix,
   using `LinearMap.toMatrix_map_left` and `LinearMap.toMatrix_map_right`.
+* `Module.Basis.toGL_eq_conj_toGL_equiv` and `Module.Basis.conj_toGL_equiv_apply`: a change of basis
+  conjugates the matrix.
 * `Module.Basis.toGL_smulOfUnit`: multiplication by a unit has the scalar matrix of that unit.
 * `Module.Basis.finTwoProd_toGL_symm_apply`: in the standard basis of `R × R`, an invertible
   `2 × 2` matrix acts by multiplication of column vectors.
@@ -121,6 +123,21 @@ theorem toGL_map (b : Module.Basis ι k V) (e f : V ≃ₗ[k] V) :
   simp only [coe_toGL, LinearMap.toMatrix_map_left, LinearMap.toMatrix_map_right,
     LinearEquiv.symm_eq_inv, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp]
 
+/-- The matrices of `f` in two bases are conjugate by the matrix of the change of basis. -/
+theorem toGL_eq_conj_toGL_equiv (b b' : Module.Basis ι k V) (f : V ≃ₗ[k] V) :
+    b'.toGL f = MulAut.conj (b.toGL (b.equiv b' (Equiv.refl ι)))⁻¹ (b.toGL f) := by
+  rw [← toGL_map, map_equiv, Equiv.refl_symm, reindex_refl]
+
+open Matrix in
+/-- Let `P` be the matrix whose columns are the vectors of a basis `b` of `ι → k`. The entries of
+`P⁻¹ * A * P` are the coordinates in `b` of the images of the vectors of `b` under `A`. -/
+theorem conj_toGL_equiv_apply (b : Module.Basis ι k (ι → k)) (A : GL ι k) (i j : ι) :
+    (MulAut.conj ((Pi.basisFun k ι).toGL ((Pi.basisFun k ι).equiv b (Equiv.refl ι)))⁻¹ A).val i j =
+      b.repr (A.val *ᵥ b j) i := by
+  obtain ⟨f, rfl⟩ := (Pi.basisFun k ι).toGL.surjective A
+  rw [← toGL_eq_conj_toGL_equiv, coe_toGL, LinearMap.toMatrix_apply, val_toGL_basisFun_mulVec,
+    LinearEquiv.coe_toLinearMap]
+
 /-- Multiplication by a unit `a` has matrix the scalar matrix `a` in every basis. -/
 @[simp]
 theorem toGL_smulOfUnit (b : Module.Basis ι k V) (a : kˣ) :
@@ -160,7 +177,7 @@ theorem fin_two_basis_generators
   let e := (Matrix.GeneralLinearGroup.toLin' b γ).toLinearEquiv
   let c := b.map e
   have hc (i : Fin 2) : c i = γ 0 i • b 0 + γ 1 i • b 1 := by
-    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.single_eq_pi_single,
+    simp [c, e, Matrix.GeneralLinearGroup.toLin'_apply, Finsupp.coe_single,
       Fintype.linearCombination_apply, Fin.sum_univ_two]
   constructor
   · simpa only [hc] using c.ne_zero 0

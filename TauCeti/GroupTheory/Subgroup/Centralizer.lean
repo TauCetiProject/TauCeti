@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.Order.Minimal
 
 /-!
 # Centralizers under group homomorphisms
@@ -20,6 +23,12 @@ isomorphism `e : G ≃* G'` maps `C_G(s)` onto `C_{G'}(e(s))`, so restricts to a
 elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphism `e` of `G` gives
 `C_G(e • s) = e • C_G(s)`, so conjugate subsets have conjugate centralizers,
 `C_G(gsg⁻¹) = g C_G(s) g⁻¹`. The centralizer of a generating set of `G` is the centre of `G`.
+Consequently, conjugation on surjective homomorphisms into a centre-free group is free.
+
+The file also records a minimality statement for centralizers in a finite subgroup: among the
+subsets `s` of a set `E` whose centralizer `N ⊓ C_G(s)` in a nontrivial finite subgroup `N` is
+nontrivial, one with the smallest centralizer has the property that every element of `E` either
+centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
 
 ## Main definitions
 
@@ -39,11 +48,16 @@ elements, `C_G(g⁻¹ x g) = g⁻¹ C_G(x) g`. In pointwise form, an automorphis
   `H ⊓ C_G(H)`.
 * `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
   `C_G(K) ∩ H`.
+* `Subgroup.centralizer_subgroupOf_eq_bot`: for `K ≤ H`, a trivial centralizer of `K` in `G`
+  stays trivial in `H`.
 * `MulEquiv.map_centralizer`: a group isomorphism carries the centralizer of a set onto the
   centralizer of its image.
 * `MulEquiv.centralizer_image_eq_map`: a description `C_G(f(s)) = f(C_K(s))` of a centralizer is
   carried along an isomorphism and a homomorphism intertwining `f` with another homomorphism.
 * `Subgroup.centralizer_pointwise_smul`: `C_G(e • s) = e • C_G(s)` for an automorphism `e` of `G`.
+* `Subgroup.exists_subset_forall_disjoint_inf_centralizer`: for a nontrivial finite subgroup `N`,
+  some subset `s` of a given set `E` has a nontrivial centralizer `N ⊓ C_G(s)` such that every
+  element of `E` centralizes all of it or no nontrivial element of it.
 -/
 
 public section
@@ -53,6 +67,22 @@ open Subgroup
 namespace MonoidHom
 
 variable {G G' : Type*} [Group G] [Group G']
+
+/-- Conjugation by an element of a centre-free group fixes a surjective homomorphism only
+for the identity element. -/
+theorem conj_eq_self_iff_of_surjective {Γ : Type*} [MulOne Γ]
+    (φ : Γ →* G') (hφ : Function.Surjective φ) (hZ : center G' = ⊥) (a : G') :
+    (∀ γ, a * φ γ * a⁻¹ = φ γ) ↔ a = 1 := by
+  constructor
+  · intro h
+    have ha : a ∈ center G' := by
+      rw [mem_center_iff]
+      intro g
+      obtain ⟨γ, rfl⟩ := hφ g
+      exact (mul_inv_eq_iff_eq_mul.mp (h γ)).symm
+    simpa only [hZ, mem_bot] using ha
+  · rintro rfl
+    simp
 
 /-- The restriction of `f : G →* G'` to a homomorphism `C_G(s) →* C_{G'}(t)` of centralizers, for
 any subset `t` of the image `f(s)`. -/
@@ -113,6 +143,13 @@ theorem centralizer_subgroupOf_of_le {K H : Subgroup G} (hK : K ≤ H) :
     centralizer (K.subgroupOf H : Set H) = (centralizer (K : Set G)).subgroupOf H := by
   rw [← comap_centralizer_image_of_injective H.subtype_injective, ← coe_map,
     map_subgroupOf_eq_of_le hK, comap_subtype]
+
+/-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial centralizer in `H`. -/
+@[to_additive /-- For `K ≤ H`, if `K` has trivial centralizer in `G`, then it has trivial
+centralizer in `H`. -/]
+theorem centralizer_subgroupOf_eq_bot {K H : Subgroup G} (hK : K ≤ H)
+    (hC : centralizer (K : Set G) = ⊥) : centralizer (K.subgroupOf H : Set H) = ⊥ := by
+  rw [centralizer_subgroupOf_of_le hK, hC, bot_subgroupOf]
 
 /-- An isomorphism identifying a subgroup `S ≤ G` with `Subgroup.center H` when
 `(Subgroup.center H).map H.subtype = S`. -/
@@ -219,5 +256,67 @@ theorem centralizer_pointwise_smul (e : MulAut G) (s : Set G) :
     centralizer (e • s) = e • centralizer s := by
   rw [← Set.image_smul]
   exact (e.map_centralizer s).symm
+
+/-- Let `N` be a nontrivial finite subgroup of a group and `E` a set of elements of the group.
+Some subset `s` of `E` has a nontrivial centralizer `N ⊓ centralizer s` in `N` such that every
+element of `E` either centralizes `N ⊓ centralizer s` or centralizes none of its nontrivial
+elements. Any `s` for which `N ⊓ centralizer s` is nontrivial with as few elements as possible
+has this property. -/
+@[to_additive /-- Let `N` be a nontrivial finite additive subgroup of an additive group and `E` a
+set of elements of the group. Some subset `s` of `E` has a nontrivial centralizer
+`N ⊓ centralizer s` in `N` such that every element of `E` either centralizes `N ⊓ centralizer s`
+or centralizes none of its nontrivial elements. Any `s` for which `N ⊓ centralizer s` is
+nontrivial with as few elements as possible has this property. -/]
+theorem exists_subset_forall_disjoint_inf_centralizer {N : Subgroup G} [Finite N] (E : Set G)
+    (hN : N ≠ ⊥) :
+    ∃ s ⊆ E, ¬Disjoint N (centralizer s) ∧ ∀ c ∈ E,
+      c ∉ centralizer ((N ⊓ centralizer s : Subgroup G) : Set G) →
+        Disjoint (N ⊓ centralizer s) (centralizer {c}) := by
+  obtain ⟨s, hs⟩ := exists_minimalFor_of_wellFoundedLT
+    (fun s : Set G ↦ s ⊆ E ∧ ¬Disjoint N (centralizer s))
+    (fun s ↦ Nat.card ↥(N ⊓ centralizer s)) ⟨∅, Set.empty_subset _, by
+      rwa [centralizer_eq_top_iff_subset.mpr (Set.empty_subset _), disjoint_top]⟩
+  refine ⟨s, hs.prop.1, hs.prop.2, fun c hc hcC ↦ ?_⟩
+  have : Finite ↥(N ⊓ centralizer s) :=
+    Finite.of_injective _ (inclusion_injective (inf_le_left : N ⊓ centralizer s ≤ N))
+  -- Otherwise the centralizer of `insert c s` in `N` is nontrivial, hence all of `N ⊓ C(s)`.
+  by_contra hdis
+  have hdis' : ¬Disjoint N (centralizer (insert c s)) := fun h ↦
+    hdis (disjoint_def.mpr fun hn hnc ↦ disjoint_def.mp h hn.1 (mem_centralizer_iff.mpr
+      (Set.forall_mem_insert.mpr ⟨mem_centralizer_iff.mp hnc c rfl,
+        mem_centralizer_iff.mp hn.2⟩)))
+  have heq := eq_of_le_of_card_ge
+    (inf_le_inf_left N (centralizer_le (Set.subset_insert c s)))
+    (hs.le ⟨Set.insert_subset hc hs.prop.1, hdis'⟩)
+  refine hcC (mem_centralizer_iff.mpr fun y hy ↦ ?_)
+  have hy' : y ∈ N ⊓ centralizer (insert c s) := heq ▸ hy
+  exact (mem_centralizer_iff.mp hy'.2 c (Set.mem_insert c s)).symm
+
+variable {γ : G}
+
+/-- An element centralizes `γ` exactly when conjugation by it fixes `γ`. -/
+theorem mem_centralizer_singleton_iff_mul_mul_inv_eq {g : G} :
+    g ∈ centralizer {γ} ↔ g * γ * g⁻¹ = γ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, mul_inv_eq_iff_eq_mul]
+
+/-- Conjugating a subgroup centralizing `γ` gives a subgroup centralizing the conjugate of `γ`. -/
+theorem map_conj_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ}) (y : G) :
+    H.map (MulAut.conj y).toMonoidHom ≤ centralizer {y * γ * y⁻¹} := by
+  refine (map_mono hH).trans ?_
+  simpa using map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom
+
+/-- Left translation by a member of a subgroup centralizing `γ` preserves `x⁻¹ γ x`. -/
+theorem conj_smul_eq_of_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ})
+    (h : H) (x : G) : (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
+  calc
+    _ = x⁻¹ * ((h : G)⁻¹ * γ * h) * x := by simp [Subgroup.smul_def, mul_assoc]
+    _ = _ := by rw [(mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel]
+
+/-- The product `x * y` centralizes `γ` exactly when conjugation by `x⁻¹` and `y` agree on `γ`. -/
+theorem mul_mem_centralizer_singleton_iff {x y : G} :
+    x * y ∈ centralizer {γ} ↔ x⁻¹ * γ * x = y * γ * y⁻¹ := by
+  rw [mem_centralizer_singleton_iff, commute_iff_eq, eq_mul_inv_iff_mul_eq]
+  simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
+  exact eq_comm
 
 end Subgroup

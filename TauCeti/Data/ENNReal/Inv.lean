@@ -96,6 +96,19 @@ open scoped ENNReal NNReal
 
 namespace ENNReal
 
+/-- Compare two quotients by cross multiplication when both denominators are finite
+and nonzero. -/
+theorem div_le_div_iff {a b c d : ℝ≥0∞} (hb : b ≠ 0) (hb' : b ≠ ∞)
+    (hd : d ≠ 0) (hd' : d ≠ ∞) : a / b ≤ c / d ↔ a * d ≤ c * b := by
+  rw [ENNReal.div_le_iff_le_mul (.inl hb) (.inl hb'), mul_comm (_ / _),
+    ← mul_div_assoc, ENNReal.le_div_iff_mul_le (.inl hd) (.inl hd'), mul_comm b c]
+
+/-- A positive finite denominator cancels from the ratio of two quotients. -/
+theorem div_div_div_cancel_right {u v t : ℝ≥0∞} (ht : t ≠ 0) (ht' : t ≠ ∞) :
+    u / t / (v / t) = u / v := by
+  simpa only [div_eq_mul_inv] using
+    ENNReal.mul_div_mul_right u v (ENNReal.inv_ne_zero.mpr ht') (ENNReal.inv_ne_top.mpr ht)
+
 /-- Restricting a nonnegative function to the levels above `1 / (n + 1)` is monotone in `n`. -/
 theorem monotone_indicator_inv_natCast_add_one_le {X : Type*} (f : X → ℝ≥0∞) :
     Monotone (fun n : ℕ => {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}.indicator f) := by

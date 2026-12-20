@@ -102,7 +102,7 @@ theorem exists_isIdempotentElem_ker_eq_span {S T : Type*} [CommRing S] [CommRing
     [Algebra R S] [Algebra R T] [Algebra.FormallyUnramified R S] [Algebra.FinitePresentation R S]
     [Algebra.FormallyEtale R T] [Algebra.FinitePresentation R T] (f : S →ₐ[R] T)
     (hf : Function.Surjective f) :
-    ∃ e : S, IsIdempotentElem e ∧ RingHom.ker f = Ideal.span {e} := by
+    ∃ e : S, IsIdempotentElem e ∧ RingHom.ker (f : S →+* T) = Ideal.span {e} := by
   -- As in the proof of Mathlib's `Algebra.IsStandardEtale.of_surjective`: `T` is formally étale
   -- over `S`, so the kernel is an idempotent ideal, and it is finitely generated.
   let := f.toAlgebra

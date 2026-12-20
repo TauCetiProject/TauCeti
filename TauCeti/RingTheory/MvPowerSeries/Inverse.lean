@@ -7,14 +7,21 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Data.Finsupp.WellFounded
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Multiples
 
 /-!
-# Monoid homomorphisms and `invOfUnit`
+# Monoid homomorphisms, `invOfUnit` and geometric series
 
 `MvPowerSeries.invOfUnit D u` inverts a power series whose constant coefficient is the unit `u`.
 Monoid homomorphisms between power series rings preserve this inverse, provided the constant
 coefficient of the image is also a specified unit. The inverse of `1 - a Xᵢ` is the geometric
 series `∑ₙ aⁿ Xᵢⁿ`, so its coefficient at each power `Xᵢⁿ` is `aⁿ`.
+
+More generally, for a nonzero exponent `e` the inverse of `1 - Xᵉ` is the geometric series
+`∑ₙ Xⁿᵉ`, and for finitely many nonzero exponents `eₖ` the inverse of `∏ₖ (1 - X^(eₖ))` has
+coefficient at `t` the number of ways of writing `t = ∑ₖ mₖ eₖ` with natural numbers `mₖ`. Such
+products of geometric series are the generating functions of combinatorial objects built from
+finitely many kinds of pieces, each of which can be used any number of times.
 
 ## Main results
 
@@ -26,8 +33,14 @@ series `∑ₙ aⁿ Xᵢⁿ`, so its coefficient at each power `Xᵢⁿ` is `a�
   (without any hypothesis on `constantCoeff`), and field inverses `φ⁻¹`.
 * `PowerSeries.map_invOfUnit`, `PowerSeries.map_inv_aux`, `PowerSeries.map_invOfUnit_ringHom`,
   `PowerSeries.map_inv`: the corresponding statements in one variable.
+* `MvPowerSeries.invOfUnit_invOfUnit`, `PowerSeries.invOfUnit_invOfUnit`: inverting twice
+  recovers the series: if `constantCoeff φ = u`, then inverting `invOfUnit φ u` with respect to
+  `u⁻¹` gives back `φ`.
 * `MvPowerSeries.coeff_single_eq_pow_of_one_sub_C_mul_X_mul_eq_one`: a right inverse of
   `1 - a Xᵢ` has coefficient `aⁿ` at every power `Xᵢⁿ`.
+* `MvPowerSeries.mul_one_sub_monomial_eq_one_iff`: the inverse of `1 - Xᵉ` is `∑ₙ Xⁿᵉ`.
+* `MvPowerSeries.mul_prod_one_sub_monomial_eq_one_iff`: the coefficients of the inverse of
+  `∏ₖ (1 - X^(eₖ))` count the decompositions `t = ∑ₖ mₖ eₖ`.
 
 ## Implementation notes
 
@@ -124,6 +137,86 @@ theorem coeff_single_eq_pow_of_one_sub_C_mul_X_mul_eq_one {g : MvPowerSeries σ 
     rw [hg', map_add, coeff_C_mul, hX, ih, pow_succ']
     simp [coeff_one]
 
+/-- Inverting twice with `invOfUnit` returns the original power series: when
+`constantCoeff φ = u`, the `invOfUnit` of `invOfUnit φ u` with respect to `u⁻¹` is `φ`. -/
+theorem invOfUnit_invOfUnit {φ : MvPowerSeries σ R} {u : Rˣ} (h : constantCoeff φ = u) :
+    invOfUnit (invOfUnit φ u) u⁻¹ = φ :=
+  left_inv_eq_right_inv (invOfUnit_mul _ u⁻¹ (constantCoeff_invOfUnit φ u))
+    (invOfUnit_mul φ u h)
+
+section GeometricSeries
+
+/-! ### Products of geometric series of monomials -/
+
+open Finset
+
+variable {A : Type*}
+
+/-- **The inverse of `1 - Xᵉ` is the geometric series `∑ₙ Xⁿᵉ`**: for a nonzero exponent `e`, a
+power series `g` satisfies `g (1 - Xᵉ) = 1` exactly when its coefficient is `1` at the multiples of
+`e` and `0` elsewhere. -/
+theorem mul_one_sub_monomial_eq_one_iff [Ring A] {e : σ →₀ ℕ} (he : e ≠ 0)
+    {g : MvPowerSeries σ A} :
+    g * (1 - monomial e 1) = 1 ↔
+      ∀ u, coeff u g = if u ∈ AddSubmonoid.multiples e then 1 else 0 := by
+  classical
+  -- The geometric series `∑ₙ Xⁿᵉ`, given by its coefficients: a power series is the function
+  -- sending an exponent to its coefficient (`MvPowerSeries.coeff_apply`).
+  let geom : MvPowerSeries σ A := fun u => if u ∈ AddSubmonoid.multiples e then 1 else 0
+  have hc (u : σ →₀ ℕ) : coeff u geom = if u ∈ AddSubmonoid.multiples e then 1 else 0 :=
+    coeff_apply geom u
+  have hgeom : geom * (1 - monomial e 1) = 1 := by
+    ext u
+    simp only [mul_sub, mul_one, map_sub, coeff_mul_monomial, coeff_one, hc]
+    by_cases hu : u = 0
+    · subst hu
+      simp [he]
+    -- A nonzero multiple of `e` is `e` plus a multiple of `e`.
+    have key : u ∈ AddSubmonoid.multiples e ↔ e ≤ u ∧ u - e ∈ AddSubmonoid.multiples e := by
+      simp only [AddSubmonoid.mem_multiples_iff]
+      constructor
+      · rintro ⟨n, rfl⟩
+        obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (n := n) (by rintro rfl; simp at hu)
+        exact ⟨by simp [succ_nsmul], n, by rw [succ_nsmul, add_tsub_cancel_right]⟩
+      · rintro ⟨hle, n, hn⟩
+        exact ⟨n + 1, by rw [succ_nsmul, hn, tsub_add_cancel_of_le hle]⟩
+    by_cases hle : e ≤ u <;> simp [key, hle, hu]
+  -- `1 - Xᵉ` has constant coefficient `1`, so it is a unit and its inverse is unique.
+  have hunit : IsUnit (1 - monomial e (1 : A)) :=
+    isUnit_iff_constantCoeff.mpr <| by
+      simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff, coeff_monomial,
+        coeff_one, he.symm]
+  rw [← Eq.congr_right hgeom, hunit.mul_left_inj, MvPowerSeries.ext_iff]
+  simp only [hc]
+
+/-- **The inverse of a product of factors `1 - Xᵉ`**: for finitely many nonzero exponents `eₖ`, a
+power series `g` satisfies `g ∏ₖ (1 - X^(eₖ)) = 1` exactly when its coefficient at `t` is the number
+of families `(mₖ)` of natural numbers with `∑ₖ mₖ eₖ = t`. -/
+theorem mul_prod_one_sub_monomial_eq_one_iff [CommRing A] {ι : Type*} [Fintype ι]
+    {e : ι → σ →₀ ℕ} (he : ∀ k, e k ≠ 0) {g : MvPowerSeries σ A} :
+    g * ∏ k, (1 - monomial (e k) 1) = 1 ↔
+      ∀ t, coeff t g = Nat.card {m : ι → ℕ // ∑ k, m k • e k = t} := by
+  classical
+  -- The product of the geometric series `∑ₙ Xⁿᵉₖ`, each given by its coefficients.
+  let geom : ι → MvPowerSeries σ A := fun k u => if u ∈ AddSubmonoid.multiples (e k) then 1 else 0
+  have hc (k : ι) (u : σ →₀ ℕ) :
+      coeff u (geom k) = if u ∈ AddSubmonoid.multiples (e k) then 1 else 0 :=
+    coeff_apply (geom k) u
+  have hgeom : (∏ k, geom k) * ∏ k, (1 - monomial (e k) 1) = 1 := by
+    rw [← prod_mul_distrib]
+    exact prod_eq_one fun k _ => (mul_one_sub_monomial_eq_one_iff (he k)).mpr (hc k)
+  have hcoeff (t : σ →₀ ℕ) :
+      coeff t (∏ k, geom k) = Nat.card {m : ι → ℕ // ∑ k, m k • e k = t} := by
+    rw [coeff_prod]
+    simp only [hc, prod_boole, mem_univ, forall_const, sum_boole]
+    rw [Finset.natCard_eq_card_filter_finsuppAntidiag he]
+  -- `∏ₖ (1 - X^(eₖ))` is a unit, so its inverse is unique.
+  rw [← Eq.congr_right hgeom, (IsUnit.of_mul_eq_one_right _ hgeom).mul_left_inj,
+    MvPowerSeries.ext_iff]
+  simp only [hcoeff]
+
+end GeometricSeries
+
 end MvPowerSeries
 
 namespace PowerSeries
@@ -162,5 +255,11 @@ power series. -/
 protected theorem map_inv {k l : Type*} [Field k] [Field l] (f : k →+* l) (φ : k⟦X⟧) :
     map f φ⁻¹ = (map f φ)⁻¹ :=
   MvPowerSeries.map_inv f φ
+
+/-- Inverting twice with `invOfUnit` returns the original power series: when
+`constantCoeff φ = u`, the `invOfUnit` of `invOfUnit φ u` with respect to `u⁻¹` is `φ`. -/
+theorem invOfUnit_invOfUnit {φ : R⟦X⟧} {u : Rˣ} (h : constantCoeff φ = u) :
+    invOfUnit (invOfUnit φ u) u⁻¹ = φ :=
+  MvPowerSeries.invOfUnit_invOfUnit h
 
 end PowerSeries

@@ -39,8 +39,17 @@ containing `ω`. Distinct points therefore have running maxima at distance `1`, 
 set of positive measure of an atomless space to pairwise separated values is not strongly
 measurable (`TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`).
 
+Countably many coordinates suffice to compute the norms of a countable family of almost
+everywhere strongly measurable `ℓ^∞(ι)`-valued functions almost everywhere
+(`TauCeti.BoundedFn.exists_countable_ae_eNorm_eq_iSup`), because each of them almost surely takes
+values in a separable set. This reduces estimates for such families to countably many scalar
+coordinates.
+
 ## Main results
 
+* `TauCeti.BoundedFn.exists_countable_ae_eNorm_eq_iSup`: for a countable family of almost
+  everywhere strongly measurable functions, a countable set of coordinates computes all the
+  extended norms almost everywhere.
 * `TauCeti.BoundedFn.aestronglyMeasurable_iSupAbs_of_totallyBounded`: for a countable family of
   almost everywhere strongly measurable functions with almost surely totally bounded values, the
   coordinatewise supremum of absolute values is almost everywhere strongly measurable.
@@ -67,6 +76,20 @@ open scoped ENNReal Topology
 namespace TauCeti.BoundedFn
 
 variable {Ω ι κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- **Countably many coordinates norm a countable family almost everywhere.** For a countable
+family of almost everywhere strongly measurable functions with values in `ℓ^∞(ι)`, there is a
+countable set `ι₀` of coordinates such that, almost everywhere, the extended norm of every member
+of the family is the supremum of the extended norms of its coordinates in `ι₀`. -/
+theorem exists_countable_ae_eNorm_eq_iSup [Countable κ] {x : κ → Ω → BoundedFn ι}
+    (hx : ∀ k, AEStronglyMeasurable (x k) μ) :
+    ∃ ι₀ : Set ι, ι₀.Countable ∧ ∀ᵐ ω ∂μ, ∀ k, ‖x k ω‖ₑ = ⨆ i : ι₀, ‖x k ω i‖ₑ := by
+  choose S hS hxS using fun k ↦ (hx k).isSeparable_ae_range
+  obtain ⟨ι₀, hι₀, hnorm⟩ :=
+    exists_countable_eNorm_eq_iSup_of_isSeparable (TopologicalSpace.IsSeparable.iUnion hS)
+  refine ⟨ι₀, hι₀, ?_⟩
+  filter_upwards [ae_all_iff.2 hxS] with ω hω k
+  exact hnorm _ (mem_iUnion.2 ⟨k, hω k⟩)
 
 /-- **Coordinatewise suprema of totally bounded families are strongly measurable.** Let `x` be a
 countable family of almost everywhere strongly measurable functions with values in `ℓ^∞(ι)`.

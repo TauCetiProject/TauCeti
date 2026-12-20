@@ -452,8 +452,8 @@ theorem f4ModularChevalleyBasis_repr_coroot_inl
     (β γ : Fin 48) :
     f4ModularChevalleyBasis.repr (f4ModularCoroot β)
       (Sum.inl (f4KillingRootLabel γ)) = 0 := by
-  simp only [f4ModularCoroot_eq_sum_simple, map_sum, map_smul, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.smul_apply, f4ModularChevalleyBasis_repr_simpleCoroot_inl,
+  simp only [f4ModularCoroot_eq_sum_simple, map_sum, map_smul, FunLike.coe_sum,
+    Finset.sum_apply, smul_apply, f4ModularChevalleyBasis_repr_simpleCoroot_inl,
     smul_zero, Finset.sum_const_zero]
 
 /-- A root vector has zero coordinate at any different root label. -/
@@ -485,18 +485,18 @@ theorem f4_root_eq_add_of_repr_lie_rootVector_ne_zero
       exact f4KillingRoot_add_ne_zero_of_ne_opposite δ β hopp hsum
     simp only [← lie_skew (f4ModularRootVector (f4OppositeRootIndex β)),
       f4Modular_lie_rootVector_opposite, map_neg,
-      Finsupp.neg_apply, f4ModularChevalleyBasis_repr_coroot_inl, neg_zero, ne_eq,
+      neg_apply, f4ModularChevalleyBasis_repr_coroot_inl, neg_zero, ne_eq,
       not_true_eq_false] at hne
   by_cases hbot : rootSpace (F4.cartanSubalgebra valid_F4)
       ((f4KillingRoot δ : F4.cartanSubalgebra valid_F4 → ℚ) + f4KillingRoot β) = ⊥
   · simp only [f4Modular_lie_rootVector_eq_zero_of_rootSpace_add_eq_bot δ β hbot, map_zero,
-      Finsupp.zero_apply, ne_eq, not_true_eq_false] at hne
+      zero_apply, ne_eq, not_true_eq_false] at hne
   obtain ⟨ε, hε⟩ := exists_f4_root_eq_add_of_rootSpace_ne_bot δ β hsum hbot
   obtain ⟨z, -, hlie⟩ := exists_f4Modular_lie_rootVector_eq_smul_of_add δ β ε hε
   by_cases heq : ε = γ
   · subst heq
     exact hε
-  simp only [hlie, map_smul, Finsupp.smul_apply,
+  simp only [hlie, map_smul, smul_apply,
     f4ModularChevalleyBasis_repr_rootVector_inl_eq_zero ε γ heq, smul_zero, ne_eq,
     not_true_eq_false] at hne
 
@@ -507,7 +507,7 @@ theorem f4ModularChevalleyBasis_repr_lie_simpleCoroot_rootVector_self
       ⁅f4ModularSimpleCoroot i, f4ModularRootVector β⁆
       (Sum.inl (f4KillingRootLabel β)) =
       (f4Root β (Fin.cast rank_F4 i) : ZMod 2) := by
-  rw [f4Modular_lie_simpleCoroot_rootVector, map_smul, Finsupp.smul_apply,
+  rw [f4Modular_lie_simpleCoroot_rootVector, map_smul, smul_apply,
     f4ModularChevalleyBasis_repr_rootVector_self, smul_eq_mul, mul_one,
     f4SimplyConnectedRootDatum_pairing, f4Coroot_castAdd, dotProduct_single_one]
 
@@ -528,7 +528,7 @@ theorem f4ModularChevalleyBasis_repr_lie_simpleCoroot_rootVector_eq_zero
     f4ModularChevalleyBasis.repr
       ⁅f4ModularSimpleCoroot i, f4ModularRootVector β⁆
         (Sum.inl (f4KillingRootLabel γ)) = 0 := by
-  simp only [f4Modular_lie_simpleCoroot_rootVector, map_smul, Finsupp.smul_apply,
+  simp only [f4Modular_lie_simpleCoroot_rootVector, map_smul, smul_apply,
     f4ModularChevalleyBasis_repr_rootVector_inl_eq_zero β γ hβγ, smul_zero]
 
 /-- A root-vector bracket has zero coordinate at the second factor's root label. -/

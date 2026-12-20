@@ -324,10 +324,7 @@ theorem kroneckerTheta_zero_functional_equation (hh : ∀ i, 0 < h i) (Λ : Subm
   have := discreteTopology_alternatingDual Λ hh'
   have := isZLattice_alternatingDual Λ hh'
   -- `e(⟨z + λ, w⟩) = e(⟨z, w⟩) e(⟨λ, w⟩)`, and `e(⟨w, z⟩) e(⟨z, w⟩) = 1`.
-  have hphase : cexp (2 * π * I * (hermitianPairing h w z).im) *
-      cexp (2 * π * I * (hermitianPairing h z w).im) = 1 := by
-    rw [← Complex.exp_add, im_hermitianPairing_swap, ofReal_neg]
-    simp
+  have hphase := exp_mul_exp_im_hermitianPairing h z w
   have hshift : ∑' l : Λ, cexp (2 * π * I * (hermitianPairing h (z + l) w).im) *
         Real.exp (-π * (hermitianPairing h (z + l) (z + l)).re * t) =
       cexp (2 * π * I * (hermitianPairing h z w).im) *

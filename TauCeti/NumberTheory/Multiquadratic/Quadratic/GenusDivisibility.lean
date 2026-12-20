@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.TwoRank
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.NumberField.ClassGroupElementaryTwoQuotient
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 
@@ -51,6 +52,7 @@ Astérisque 121–122, p. 310, for the form `2 ^ (t - 1) ∣ h` used in effectiv
 public section
 
 open NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.Multiquadratic
 
@@ -89,6 +91,7 @@ theorem discr_eq_neg_four_or_eq_neg_eight_or_exists_prime_of_odd_classNumber
     (hK : Module.finrank ℚ K = 2) (hD : discr K < 0) (hh : Odd (classNumber K)) :
     discr K = -4 ∨ discr K = -8 ∨ ∃ p : ℕ, p.Prime ∧ p % 4 = 3 ∧ discr K = -p :=
   Int.IsFundamentalDiscr.eq_neg_four_or_eq_neg_eight_or_exists_prime_of_card_primeFactors_eq_one
-    (isFundamentalDiscr_discr hK) hD (card_primeFactors_discr_eq_one_of_odd_classNumber hK hD hh)
+    (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) hD
+    (card_primeFactors_discr_eq_one_of_odd_classNumber hK hD hh)
 
 end TauCeti.Multiquadratic

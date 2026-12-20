@@ -40,6 +40,8 @@ domain* hold for every such model `R`, not only for `𝓞 K` itself.
 * `TauCeti.classGroupAction G K`: for a group `G` acting on `K` by ring automorphisms, such as a
   Galois group `K ≃ₐ[F] K`, the induced action `G →* MulAut (ClassGroup (𝓞 K))`, with
   `TauCeti.classGroupAction_mk0`: `g` sends the class of `I` to the class of its image under `g`.
+  By `TauCeti.classGroupAction_eq_mulEquiv` it acts through the ring automorphism of `𝓞 K` it
+  induces, and by `TauCeti.classGroupAction_congr` it depends only on how `g` acts on `K`.
 * `RingEquiv.classNumber_eq`: isomorphic number fields have equal class numbers.
 * `RingEquiv.natCard_classGroup_eq_classNumber`: a ring isomorphic to `𝓞 K` has `classNumber K`
   ideal classes.
@@ -86,7 +88,7 @@ class of its image `I.map (mapRingEquiv e)` in `𝓞 L`. -/
 theorem classGroupEquiv_mk0 [IsDedekindDomain (𝓞 K)] [IsDedekindDomain (𝓞 L)] (e : K ≃+* L)
     (I : (Ideal (𝓞 K))⁰) :
     e.classGroupEquiv (ClassGroup.mk0 I) =
-      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv e),
+      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv e : 𝓞 K →+* 𝓞 L),
         mem_nonZeroDivisors_iff_ne_zero.mpr <|
           (Ideal.map_eq_bot_iff_of_injective (RingOfIntegers.mapRingEquiv e).injective).not.mpr
             (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ := by
@@ -136,12 +138,29 @@ theorem classGroupAction_apply (g : G) :
   exact congrArg _ <| RingEquiv.ext fun _ ↦ RingOfIntegers.ext rfl
 
 variable {G K} in
+/-- The element `g` acts on ideal classes through the class-group isomorphism of the ring
+automorphism of `𝓞 K` by which it acts. -/
+theorem classGroupAction_eq_mulEquiv (g : G) :
+    classGroupAction G K g = ClassGroup.mulEquiv (MulSemiringAction.toRingEquiv G (𝓞 K) g) := by
+  rw [classGroupAction, MonoidHom.comp_apply, ClassGroup.mulEquivHom_apply,
+    MulSemiringAction.toRingAut_apply]
+
+variable {G K} in
+/-- Elements of two groups acting on `K` by the same ring automorphism act on ideal classes in the
+same way. -/
+theorem classGroupAction_congr {G' : Type*} [Group G'] [MulSemiringAction G' K] {g : G} {g' : G'}
+    (h : ∀ x : K, g • x = g' • x) : classGroupAction G K g = classGroupAction G' K g' := by
+  rw [classGroupAction_apply, classGroupAction_apply]
+  exact congrArg _ <| RingEquiv.ext h
+
+variable {G K} in
 /-- The element `g` sends the class of a nonzero ideal `I` of `𝓞 K` to the class of its image
 under `g`. -/
 @[simp]
 theorem classGroupAction_mk0 [NumberField K] (g : G) (I : (Ideal (𝓞 K))⁰) :
     classGroupAction G K g (ClassGroup.mk0 I) =
-      ClassGroup.mk0 ⟨I.val.map (RingOfIntegers.mapRingEquiv (MulSemiringAction.toRingEquiv G K g)),
+      ClassGroup.mk0 ⟨I.val.map
+          (RingOfIntegers.mapRingEquiv (MulSemiringAction.toRingEquiv G K g) : 𝓞 K →+* 𝓞 K),
         mem_nonZeroDivisors_iff_ne_zero.mpr <|
           (Ideal.map_eq_bot_iff_of_injective (RingEquiv.injective _)).not.mpr
             (mem_nonZeroDivisors_iff_ne_zero.mp I.property)⟩ := by

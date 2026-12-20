@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Colimit.Ring.Basic
 public import TauCeti.RingTheory.TensorProduct.DirectLimit
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Category.Ring.DirectLimit
+import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.Algebra.Colimit.Ring.Cofinal
 
 /-!
@@ -19,7 +20,8 @@ Let `B i` be a directed system of `A`-algebras, indexed by a nonempty directed p
 `A`-algebra transition maps `f i j`, and let `DirectLimit B f` be its colimit, an `A`-algebra.
 This file shows that `Hom_A(S, -)` commutes with this colimit when `S` is finitely presented:
 
-* an `A`-algebra map from a finitely presented `S` into the colimit factors through some stage;
+* an `A`-algebra map from a finitely presented `S` into the colimit factors through some stage,
+  and so does one from an `S` of finite type when the transition maps are injective;
 * two `A`-algebra maps from an `A`-algebra `S` of finite type into a stage that agree in the
   colimit already agree at a later stage.
 
@@ -47,6 +49,8 @@ the concrete colimit `DirectLimit` of a directed system of algebras.
 * `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finitePresentation`: an `A`-algebra map from a
   finitely presented `A`-algebra into a directed colimit of `A`-algebras factors through some
   stage.
+* `TauCeti.DirectLimit.Algebra.exists_eq_comp_of_finiteType`: if the transition maps are
+  injective, the same holds for an `A`-algebra of finite type.
 * `RingHom.exists_of_comp_eq_of_finitePresentation`: for a directed system of commutative rings
   indexed by a nonempty directed preorder, a ring homomorphism from a finitely presented ring into
   `Ring.DirectLimit G f` factors through some stage.
@@ -112,6 +116,25 @@ theorem exists_comp_eq_comp_of_finiteType [Algebra.FiniteType A S] {j : ι}
   simp only [AlgHom.comp_apply]
   rw [← DirectedSystem.map_map' f (hjk ⟨x, hx⟩) (hkl ⟨x, hx⟩), hk]
   exact DirectedSystem.map_map' f _ _ _
+
+/-- An `A`-algebra map from an `A`-algebra of finite type into a directed colimit of `A`-algebras
+with injective transition maps factors through some stage. Without injectivity, finite type is
+not enough: see `exists_eq_comp_of_finitePresentation`. -/
+theorem exists_eq_comp_of_finiteType (hf : ∀ i j h, Function.Injective (f i j h))
+    [Algebra.FiniteType A S] (φ : S →ₐ[A] DirectLimit B f) :
+    ∃ i, ∃ ψ : S →ₐ[A] B i, φ = (of B f i).comp ψ := by
+  -- The images of finitely many generators of `S` come from a common stage `i`.
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := A) (A := S)
+  obtain ⟨i, x, hx⟩ := TauCeti.DirectLimit.Algebra.exists_lift fun y : s ↦ φ y
+  have hrange : φ.range ≤ (of B f i).range := by
+    rw [← Algebra.map_top, ← hs, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+    rintro _ ⟨y, hy, rfl⟩
+    exact ⟨x ⟨y, hy⟩, hx ⟨y, hy⟩⟩
+  -- As the transition maps are injective, so is `B i → colim B`, and `φ` lifts along it.
+  let e := AlgEquiv.ofInjective (of B f i) (of_injective hf i)
+  refine ⟨i, e.symm.toAlgHom.comp (φ.codRestrict _ fun y ↦ hrange ⟨y, rfl⟩), AlgHom.ext fun y ↦ ?_⟩
+  rw [AlgHom.comp_apply, ← AlgEquiv.ofInjective_apply _ (of_injective hf i)]
+  simp [e]
 
 variable (M : Type*) [Semiring M] [Algebra A M]
 
@@ -179,7 +202,7 @@ theorem exists_eq_comp_of_finitePresentation [Algebra.FinitePresentation A S]
     (φ : S →ₐ[A] DirectLimit B f) : ∃ i, ∃ ψ : S →ₐ[A] B i, φ = (of B f i).comp ψ := by
   classical
   obtain ⟨n, π, hπ, s, hs⟩ := Algebra.FinitePresentation.out (R := A) (A := S)
-  rw [AlgHom.toRingHom_eq_coe, RingHom.ker_coe_toRingHom] at hs
+  rw [AlgHom.toRingHom_eq_coe] at hs
   -- Lift the images of the generators to a common stage `i`.
   choose j x hx using fun k : Fin n ↦ DirectLimit.exists_eq_mk _ (φ (π (MvPolynomial.X k)))
   obtain ⟨i, hji⟩ := Finite.exists_le j
@@ -196,13 +219,15 @@ theorem exists_eq_comp_of_finitePresentation [Algebra.FinitePresentation A S]
   obtain ⟨l₀, hl₀⟩ := Finite.exists_le m
   obtain ⟨l, hil, hl₀l⟩ := exists_ge_ge i l₀
   have hml (r : s) : m r ≤ l := (hl₀ r).trans hl₀l
-  have hker : RingHom.ker π ≤ RingHom.ker ((f i l hil).comp ψ₀) := by
+  have hker : RingHom.ker (π : MvPolynomial (Fin n) A →+* S) ≤
+      RingHom.ker ((f i l hil).comp ψ₀ : MvPolynomial (Fin n) A →+* B l) := by
     rw [← hs, Ideal.span_le]
     intro r hr
     simp [← DirectedSystem.map_map' f (him ⟨r, hr⟩) (hml ⟨r, hr⟩), hm]
   -- The map `MvPolynomial (Fin n) A → B l` descends to `S ≃ MvPolynomial (Fin n) A ⧸ ker π`.
   let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-  have he : e.symm.toAlgHom.comp π = Ideal.Quotient.mkₐ A (RingHom.ker π) :=
+  have he : e.symm.toAlgHom.comp π =
+      Ideal.Quotient.mkₐ A (RingHom.ker (π : MvPolynomial (Fin n) A →+* S)) :=
     AlgHom.ext fun _ ↦ Ideal.quotientKerAlgEquivOfSurjective_symm_apply hπ _
   refine ⟨l, (Ideal.Quotient.liftₐ _ _ fun a ha ↦ RingHom.mem_ker.mp (hker ha)).comp
     e.symm.toAlgHom, (AlgHom.cancel_right hπ).mp ?_⟩
@@ -313,7 +338,7 @@ theorem RingHom.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap
     have ha : g (algebraMap (G i) S a) = of G (f · · ·) i a :=
       (RingHom.comp_apply ..).symm.trans (DFunLike.congr_fun hg a)
     -- Compute the two scalar maps in the tail colimit using its initial stage.
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       ha, he ⟨i, le_rfl⟩]
     rw [← (DirectLimit.Algebra.of _ T ⟨i, le_rfl⟩).commutes, halg]
     exact congrArg _ (DirectedSystem.map_self' f a).symm
@@ -323,7 +348,7 @@ theorem RingHom.exists_of_comp_eq_of_finitePresentation_of_comp_algebraMap
   · have hx := DFunLike.congr_fun h x
     have h₀ : g₀ x = e (g x) := by
       simp only [g₀, AlgHom.coe_mk, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-        RingEquiv.coe_toRingHom]
+        RingHom.coe_coe]
     rw [h₀, AlgHom.comp_apply] at hx
     rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, he]
     exact hx.symm

@@ -23,6 +23,7 @@ import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -888,8 +889,9 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
     rw [← _root_.sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hb, _root_.sub_apply]
   -- The low-frequency blocks `P₋ₖ u` sum to `w`, so the partial sums `∑_{a < j ≤ 0} Pⱼ u`
   -- converge to `w` as `a → -∞`.
-  have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (-k) u) (w : 𝓢'(E, F)) := by
-    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, hg] using
+  have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 - k) u)
+      (w : 𝓢'(E, F)) := by
+    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, zero_sub, hg] using
       hw.map (Lp.toTemperedDistributionCLM F volume ∞)
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
   have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
@@ -964,7 +966,7 @@ theorem exists_eLpNorm_eLpNorm_fourierMultiplierCLM_of_eq_homogeneousLittlewoodP
         dsimp only [Pi.zero_apply]
         rw [hL j k hk hm (x a) v hv, eLpNorm_congr_ae (Lp.coeFn_zero _ _ _), eLpNorm_zero]
     rw [eLpNorm_congr_ae h0, eLpNorm_zero]
-  · rw [ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top]
+  · rw [ENNReal.coe_toNNReal (φ.memLp_fourierInv_littlewoodPaley 0 1 one_ne_zero).eLpNorm_ne_top]
     exact eLpNorm_eLpNorm_apply_le (Lp.fourierMultiplierCLM G m).continuous
       (fun f ↦ φ.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le hm f hr) hx
 

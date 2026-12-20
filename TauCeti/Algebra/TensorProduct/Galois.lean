@@ -6,10 +6,12 @@ Authors: Codex
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
@@ -33,18 +35,23 @@ quotient; such a subspace is zero, because a nonzero element with fewest nonzero
 normalized to be fixed. No finiteness of `L / k` or of `V` is required. Closed subgroups of an
 affine group over `k` are recovered from their scalar extensions in this way.
 
-An algebra morphism between scalar extensions
-therefore descends uniquely if and only if it commutes with the scalar-factor action.
+A linear map between scalar extensions, and likewise an algebra morphism, therefore descends
+uniquely if and only if it commutes with the scalar-factor action.
 This supplies the underlying algebra map for descent of coordinate bialgebra morphisms.
+
+For integral extensions, each tensor also has an open stabilizer in the Krull topology.
 
 ## Main declarations
 
+* `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
   extension is the scalar extension of its intersection with the original space.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
+* `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
+  uniquely exactly when it is equivariant.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
 
@@ -57,6 +64,30 @@ This supplies the underlying algebra map for descent of coordinate bialgebra mor
 public section
 
 open scoped TensorProduct
+
+namespace TauCeti.ScalarAut
+
+/-- For an integral field extension, every tensor has an open stabilizer for the scalar-factor
+action of the Galois group. -/
+theorem stabilizer_isOpen_of_isIntegral {k K A : Type*} [Field k] [Field K] [Algebra k K]
+    [Algebra.IsIntegral k K] [AddCommMonoid A] [Module k A] (x : K ⊗[k] A) :
+    IsOpen (MulAction.stabilizer Gal(K/k) x : Set Gal(K/k)) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+      refine Subgroup.isOpen_mono (H₁ := MulAction.stabilizer Gal(K/k) a)
+        ?_ (_root_.stabilizer_isOpen_of_isIntegral a)
+      intro σ hσ
+      rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_tmul, hσ]
+  | add x y hx hy =>
+      refine Subgroup.isOpen_mono
+        (H₁ := MulAction.stabilizer Gal(K/k) x ⊓ MulAction.stabilizer Gal(K/k) y)
+        ?_ (hx.inter hy)
+      intro σ hσ
+      rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff] at hσ
+      rw [MulAction.mem_stabilizer_iff, smul_add_tensor, hσ.1, hσ.2]
+
+end TauCeti.ScalarAut
 
 namespace TauCeti.GaloisDescent
 
@@ -128,7 +159,7 @@ private theorem eq_bot_of_forall_map_mem (W : Submodule L (L ⊗[k] V))
     by_contra hne'
     set d := TensorProduct.map σ.toLinearMap LinearMap.id u - u
     have hrepr (j) : c.repr d j = σ (c.repr u j) - c.repr u j := by
-      simp only [d, map_sub, Finsupp.sub_apply, c, AlgEquiv.toLinearMap_apply,
+      simp only [d, map_sub, sub_apply, c, AlgEquiv.toLinearMap_apply,
         ← (Module.Free.chooseBasis k V).map_baseChange_repr σ.toLinearMap]
     have hsub : (c.repr d).support ⊂ (c.repr u).support := by
       refine (Finset.ssubset_iff_of_subset fun j hj ↦ ?_).mpr ⟨i, by rwa [hsupp], ?_⟩
@@ -197,6 +228,34 @@ theorem existsUnique_baseChange_eq_iff_forall_map_mem (W : Submodule L (L ⊗[k]
       baseChange_injective (hp.trans (W.baseChange_comap_eq_of_forall_map_mem hW).symm)⟩
 
 end Submodule
+
+namespace LinearMap
+
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an `L`-linear map
+between scalar extensions descends uniquely exactly when it commutes with the scalar-factor action
+of the automorphisms. No finiteness of `L / k`, `V` or `W` is required. -/
+theorem existsUnique_baseChange_eq_iff {k L V W : Type*} [Field k] [Field L] [Algebra k L]
+    [Algebra.IsInvariant k L (L ≃ₐ[k] L)] [AddCommGroup V] [Module k V] [AddCommGroup W]
+    [Module k W] (F : L ⊗[k] V →ₗ[L] L ⊗[k] W) :
+    (∃! f : V →ₗ[k] W, f.baseChange L = F) ↔
+      ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] V),
+        F (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+          TensorProduct.map σ.toLinearMap LinearMap.id (F x) := by
+  constructor
+  · rintro ⟨f, rfl, -⟩ σ x
+    induction x using TensorProduct.inductionOn with
+    | tmul a v => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  · intro hF
+    let c := Module.Free.chooseBasis k V
+    choose w hw using fun i ↦
+      (TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq
+        (F (1 ⊗ₜ[k] c i))).1 fun σ ↦ by rw [← hF σ]; simp
+    have h : (c.constr k w).baseChange L = F := (c.baseChange L).ext fun i ↦ by
+      rw [Module.Basis.baseChange_apply, baseChange_tmul, Module.Basis.constr_basis, hw]
+    exact ⟨_, h, fun f hf ↦ (LinearMap.baseChange_inj k V L).1 (hf.trans h.symm)⟩
+
+end LinearMap
 
 namespace AlgHom
 

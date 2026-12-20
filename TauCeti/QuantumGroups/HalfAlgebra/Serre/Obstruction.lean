@@ -69,7 +69,8 @@ private theorem serreForm_eq_zero_of_degree_ne (hq : IsGenericQuantumParameter q
   obtain ⟨j, hj⟩ : ∃ j, ν j ≠ μ j := by
     by_contra! h
     exact hne (Finsupp.ext h)
-  let φ := (AddChar.toMonoidHomEquiv.symm (powersHom K q)).compAddMonoidHom (Finsupp.applyAddHom j)
+  let φ := (AddChar.toMonoidHomEquiv.symm (powersHom K q)).compAddMonoidHom
+      (FunLike.evalAddMonoidHom (I →₀ ℕ) j)
   let s : Module.End K H := (σ φ).toAlgHom.toLinearMap
   have hs : LinearMap.IsAdjointPair (serreForm hfac) (serreForm hfac) s s :=
     serreForm_rescale hfac φ
@@ -123,7 +124,7 @@ private theorem eq_zero_of_degree_lt_two {ν : I →₀ ℕ} {x : H}
   have hsingle : ν ∈ Set.range (fun j : I => single j (1 : ℕ)) := by
     rwa [Finsupp.range_single_one]
   obtain ⟨i, rfl⟩ := hsingle
-  rw [halfSerreGradedPiece, GradedAlgebra.wordSpan_single_one] at hx
+  rw [halfSerreGradedPiece, SerrePresentation.gradedPiece, GradedAlgebra.wordSpan_single_one] at hx
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
   have ha := congrArg (fun y => halfPairing _ _ y (halfGenerator _ _ i)) hker
   have ha₀ : a = 0 := by simpa using ha

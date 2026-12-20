@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.GroupTheory.SemidirectProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: the counting argument passes through the quotient by the kernel.
 import Mathlib.GroupTheory.Coset.Card
@@ -45,6 +46,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.BlockTriangularGroup.reindexDiagBlock`: the diagonal block `a`, numbered by an
+  embedding `e` onto `{i | b i = a}`.
 * `TauCeti.BlockTriangularGroup.kerDiagBlocksEquiv`: its kernel is in bijection with the families
   of entries `(i, j)` with `b i < b j`, through the unit diagonal matrices
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
@@ -109,6 +112,37 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
     (diagBlock b a g : Matrix {i // b i = a} {i // b i = a} R) =
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
+
+/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
+def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
+  diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
+
+/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
+@[simp]
+theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
+    (leviDiagBlock hC a).val = C.val.toSquareBlock b a := by
+  rw [leviDiagBlock, coe_diagBlock]
+
+/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
+@[simp↓]
+theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
+    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
+  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+
+/-- The diagonal block `a` of an invertible block triangular matrix, with its indices numbered
+by `e`. -/
+def reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
+    (he : ∀ i, b i = a ↔ i ∈ Set.range e) : blockTriangularGroup R b →* GL r R :=
+  (((Equiv.subtypeEquivRight he).trans e.toEquivRange.symm).reindexGL R).toMonoidHom.comp
+    (diagBlock b a)
+
+/-- The diagonal block `a`, numbered by `e`, is the submatrix along `e`. -/
+@[simp]
+theorem coe_reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
+    (he : ∀ i, b i = a ↔ i ∈ Set.range e) (g : blockTriangularGroup R b) :
+    (reindexDiagBlock he g : Matrix r r R) = ((g : GL m R) : Matrix m m R).submatrix e e := by
+  ext i j
+  simp [reindexDiagBlock, toSquareBlock_def]
 
 /-- For the two blocks of `ι ⊕ κ` ranked by `Sum.isLeft`, the diagonal block at `true` has the
 determinant of the upper-left block. -/

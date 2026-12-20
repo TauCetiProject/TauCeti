@@ -374,7 +374,7 @@ theorem exists_isLinearSlice_of_eventually [ProperSMul G M] (d : Lie.EmbeddedLie
   have : CompleteSpace 𝔪 := h𝔪c.completeSpace_coe
   -- `(m, v) ↦ χ m • σ v` is a diffeomorphism `Φ` near `(0, 0)`, on a product `O × W₀`.
   obtain ⟨Φ, hsrc, -, hΦ⟩ := (isLocalDiffeomorphAt_smul_of_isCompl d h𝔪 hχ ht h0t hχ0 hdχ hσ hKx
-    hiso hinj hcompl).exists_partialDiffeomorph_eqOn isOpen_univ (mem_univ _)
+    hiso hinj hcompl).exists_partialDiffeomorph_eqOn Filter.univ_mem
   obtain ⟨O₀, hO₀, W₀, hW₀, hOW₀⟩ := mem_nhds_prod_iff.1 (Φ.open_source.mem_nhds hsrc)
   set O : Set 𝔪 := interior O₀ ∩ t
   have hO : IsOpen O := isOpen_interior.inter ht

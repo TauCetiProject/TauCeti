@@ -194,6 +194,18 @@ nightly. Find the newest snapshot with
 The channel is dormant until those four variables and the secret are set, and no nightly run
 is a `main-YYYY-MM-DD` candidate while it is. The shared channel's key cannot write this bucket.
 
+`lakefile.toml` declares this channel as TauCeti's `downloadCacheService` (service
+`TauCetiProject-TauCeti-trusted`, a name unlikely to collide with another
+package's service; endpoints
+`https://trusted-cache.taucetiproject.org/{artifacts,revisions}/TauCetiProject/TauCeti`), so `lake
+cache get --package=TauCeti` in a dependent project reads it with no configuration. Lake adds no
+repository scope to a declared service, so the endpoints' `TauCetiProject/TauCeti` suffix must stay
+equal to the publisher's `--repo`; change both together. The declaration does not affect CI or the
+contributor script, which name `tauceti-public` explicitly, and Lake never fetches the root
+package's own cache during `lake build`. A consumer trusts whatever this bucket serves: Lake before
+[lean4#17096](https://github.com/leanprover/lean4/pull/17096) does not reject artifact names in a
+revision map that escape its cache directory, so only the trusted publisher may write here.
+
 ## Why the upload is its own job
 
 `ci.yml` publishes in two jobs, both defined in TauCetiTools' reusable `ci.yml` and shown as

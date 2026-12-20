@@ -51,8 +51,12 @@ derivative applies.
 * `TauCeti.SmoothForm.contMDiffAt_apply_vectorField`,
   `TauCeti.SmoothForm.contMDiff_apply_vectorField`: a smooth real one-form evaluated on a vector
   field that is `C^n` at a point (resp. everywhere) is `C^n` there.
+  `TauCeti.SmoothForm.contMDiff_apply_vectorField_uncurry` is the same for a jointly `C^n`
+  parametrized family of vector fields, such as a time-dependent one.
 * `TauCeti.SmoothForm.degreeOneEquiv_apply_inj`: a smooth one-form at `x` is determined by its
   section at `x`.
+* `TauCeti.SmoothForm.tsupport_degreeOneEquiv`: a smooth one-form and its section have the same
+  closed support.
 * `TauCeti.SmoothForm.degreeOneEquiv_mpullback_apply`,
   `TauCeti.SmoothForm.degreeOneEquiv_mpullback`: the section of a pulled-back one-form evaluates a
   tangent vector through the differential of the map, so it is the original section composed with
@@ -101,7 +105,7 @@ theorem mdifferentiableAt_ofSubsingleton_iff
         (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) x (α x)) x₀ := by
   let L := (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := F)
     (ι := Fin 1) 0).toContinuousLinearEquiv
-  rw [mdifferentiableAt_totalSpace, mdifferentiableAt_hom_bundle]
+  rw [mdifferentiableAt_totalSpace_iff, mdifferentiableAt_hom_bundle]
   simp only [FiberBundle.trivializationAt_continuousAlternatingMap_apply,
     ContinuousAlternatingMap.inCoordinates_ofSubsingleton]
   refine and_congr Iff.rfl ⟨fun h ↦ ?_, fun h ↦ L.mdifferentiableAt.comp x₀ h⟩
@@ -366,6 +370,21 @@ theorem contMDiff_degreeOneEquiv_comp {EN HN N : Type*} [NormedAddCommGroup EN]
       (E := fun x : M ↦ TangentSpace I x →L[ℝ] F) (b y) (degreeOneEquiv α (b y))) :=
   fun y ↦ contMDiffAt_sectionAlong_degreeOneEquiv_iff.2 ((α.contMDiff.comp hb) y)
 
+/-- **A smooth real one-form evaluated on a jointly `C^n` family of vector fields is jointly
+`C^n`**, for `n ≤ ∞`. For a family `V` of vector fields on `M` parametrized by a manifold `N`,
+such as a time-dependent vector field, `(m, x) ↦ φ_x(V_m x)` is `C^n` on `N × M` when
+`(m, x) ↦ V_m x` is. -/
+theorem contMDiff_apply_vectorField_uncurry {EN HN N : Type*} [NormedAddCommGroup EN]
+    [NormedSpace ℝ EN] [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN} [TopologicalSpace N]
+    [ChartedSpace HN N] {n : WithTop ℕ∞} [ENat.LEInfty n] (φ : SmoothForm I M ℝ 1)
+    {V : N → Π x : M, TangentSpace I x}
+    (hV : ContMDiff (J.prod I) I.tangent n
+      (fun p : N × M ↦ (⟨p.2, V p.1 p.2⟩ : TangentBundle I M))) :
+    ContMDiff (J.prod I) 𝓘(ℝ) n (Function.uncurry fun m x ↦ φ.val x ![V m x]) := fun q ↦
+  ((φ.contMDiff_degreeOneEquiv_comp contMDiff_snd q).of_le ENat.LEInfty.out
+    |>.clm_bundle_apply_scalar (hV q)).congr_of_eventuallyEq
+      (.of_forall fun p ↦ (degreeOneEquiv_apply_apply_vec φ p.2 _).symm)
+
 /-- A smooth one-form sends the one-element family `![-v]` to minus its value on `![v]`. -/
 @[simp]
 theorem apply_neg_vec (φ : SmoothForm I M F 1) (x : M) (v : TangentSpace I x) :
@@ -411,6 +430,13 @@ theorem degreeOneEquiv_coe_eq_zero_iff {φ : SmoothForm I M F 1} {x : M} :
 theorem degreeOneEquiv_ne_zero {φ : SmoothForm I M F 1} {x : M} (h : φ.val x ≠ 0) :
     degreeOneEquiv φ x ≠ 0 := fun h' ↦
   h (degreeOneEquiv_coe_eq_zero_iff.1 (congrArg ContinuousLinearMap.toLinearMap h'))
+
+/-- The section of a smooth one-form vanishes exactly where the form does, so the two have the
+same closed support. -/
+theorem tsupport_degreeOneEquiv (φ : SmoothForm I M F 1) :
+    (degreeOneEquiv φ).tsupport = _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] F) φ.val := by
+  rw [ContMDiffSection.tsupport_def]
+  exact congrArg closure (Set.ext fun _ ↦ degreeOneEquiv_apply_eq_zero_iff.not)
 
 /-- If `ψ = c φ` at `x`, the sections of `ψ` and `φ` at `x` differ by the factor `c`. -/
 theorem degreeOneEquiv_eq_smul {φ ψ : SmoothForm I M F 1} {x : M} {c : ℝ}

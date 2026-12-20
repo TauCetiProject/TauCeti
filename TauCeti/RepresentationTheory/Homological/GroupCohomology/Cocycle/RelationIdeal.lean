@@ -110,7 +110,7 @@ theorem mem_ribetCocycles_iff_ker_lift_le (c : cocycles₁ (Rep.of ρ)) :
 `c g`. -/
 theorem asAlgebraHom_apply_eq_zero_of_mem_ribetCocycles {T : Set G} {c : cocycles₁ (Rep.of ρ)}
     (hc : ⇑c ∈ ribetCocycles k V (fun g ↦ u g - 1) (fun g ↦ ρ g) T) {a : MonoidAlgebra k G}
-    (ha : a ∈ RingHom.ker (MonoidAlgebra.lift k R G u)) (g : G) :
+    (ha : a ∈ RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R)) (g : G) :
     ρ.asAlgebraHom a (c g) = 0 := by
   -- `a ([g] - 1)` lies in `I_G ∩ ker u`.
   have hmem : (augmentationIdeal k G).ρ.asAlgebraHom a (singleSub k G 1 g) ∈
@@ -130,7 +130,8 @@ coboundary `g ↦ ρ g v - v` is a Ribet cocycle relative to `g ↦ u g - 1` exa
 theorem d₀₁_hom_mem_ribetCocycles_iff (v : V) :
     (d₀₁ (Rep.of ρ)).hom v ∈ ribetCocycles k V (fun g ↦ u g - 1) (fun g ↦ ρ g) ∅ ↔
       ∀ a ∈ RingHom.ker (MonoidAlgebra.augmentation k G) ⊓
-        RingHom.ker (MonoidAlgebra.lift k R G u), ρ.asAlgebraHom a v = 0 := by
+        RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R),
+          ρ.asAlgebraHom a v = 0 := by
   -- The homomorphism of the coboundary of `v` is `y ↦ y • v`.
   have hφ (y : augmentationIdeal k G) : (cocycles₁LinearEquivAugmentationIdealHom (Rep.of ρ)
       (d₀₁ToCocycles₁ (Rep.of ρ) v)).hom y = ρ.asAlgebraHom ((augmentationι k G).hom y) v := by
@@ -157,7 +158,8 @@ theorem mem_ribetCocycles_iff_of_comp_eq_d₀₁ {X : Rep.{u} k G} {f : Rep.of �
     (hc : f.hom ∘ ⇑c = (d₀₁ X).hom y) :
     ⇑c ∈ ribetCocycles k V (fun g ↦ u g - 1) (fun g ↦ ρ g) ∅ ↔
       ∀ a ∈ RingHom.ker (MonoidAlgebra.augmentation k G) ⊓
-        RingHom.ker (MonoidAlgebra.lift k R G u), X.ρ.asAlgebraHom a y = 0 := by
+        RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R),
+          X.ρ.asAlgebraHom a y = 0 := by
   rw [← d₀₁_hom_mem_ribetCocycles_iff (ρ := X.ρ), ← coe_d₀₁ToCocycles₁,
     mem_ribetCocycles_iff_linearCombination_eq_zero,
     mem_ribetCocycles_iff_linearCombination_eq_zero]
@@ -174,7 +176,7 @@ every `a ∈ k[G]` with coefficient sum `0` that is killed by the algebra map of
 theorem H1π_eq_zero_iff_of_mem_ribetCocycles {c : cocycles₁ (Rep.of ρ)}
     (hc : ⇑c ∈ ribetCocycles k V (fun g ↦ u g - 1) (fun g ↦ ρ g) ∅) :
     H1π (Rep.of ρ) c = 0 ↔ ∃ v : V, (∀ a ∈ RingHom.ker (MonoidAlgebra.augmentation k G) ⊓
-      RingHom.ker (MonoidAlgebra.lift k R G u), ρ.asAlgebraHom a v = 0) ∧
+      RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R), ρ.asAlgebraHom a v = 0) ∧
         (d₀₁ (Rep.of ρ)).hom v = ⇑c := by
   rw [H1π_eq_zero_iff]
   refine ⟨fun ⟨v, hv⟩ ↦ ⟨v, (d₀₁_hom_mem_ribetCocycles_iff (u := u) v).mp (hv ▸ hc), hv⟩,
@@ -184,9 +186,12 @@ theorem H1π_eq_zero_iff_of_mem_ribetCocycles {c : cocycles₁ (Rep.of ρ)}
 killed by the algebra map of `u` acts as `0` on `V`, then for every `v` the coboundary
 `g ↦ ρ g v - v` is a Ribet cocycle relative to `g ↦ u g - 1`. -/
 theorem d₀₁_hom_mem_ribetCocycles_of_ker_le
-    (h : RingHom.ker (MonoidAlgebra.lift k R G u) ≤ RingHom.ker ρ.asAlgebraHom) (v : V) :
+    (h : RingHom.ker (MonoidAlgebra.lift k R G u : MonoidAlgebra k G →+* R) ≤
+      RingHom.ker (ρ.asAlgebraHom : MonoidAlgebra k G →+* Module.End k V)) (v : V) :
     (d₀₁ (Rep.of ρ)).hom v ∈ ribetCocycles k V (fun g ↦ u g - 1) (fun g ↦ ρ g) ∅ :=
   (d₀₁_hom_mem_ribetCocycles_iff v).mpr fun _ ha ↦ by
-    rw [RingHom.mem_ker.mp (h (Submodule.mem_inf.mp ha).2), LinearMap.zero_apply]
+    have h0 := RingHom.mem_ker.mp (h (Submodule.mem_inf.mp ha).2)
+    rw [RingHom.coe_coe] at h0
+    rw [h0, LinearMap.zero_apply]
 
 end TauCeti

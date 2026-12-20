@@ -121,9 +121,36 @@ theorem MeasureTheory.MemLp.smul_comp_consEquivL_symm {n : ℕ} {p : ℝ≥0∞}
     (hg : MemLp g p volume) (hh : MemLp h p volume) :
     MemLp (fun y => g ((EuclideanSpace.consEquivL ℝ n).symm y).2 •
       h ((EuclideanSpace.consEquivL ℝ n).symm y).1) p volume := by
-  rw [memLp_iff, EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm hg.aestronglyMeasurable
-    hh.aestronglyMeasurable]
-  exact ENNReal.mul_lt_top hh.eLpNorm_lt_top hg.eLpNorm_lt_top
+  rcases eq_or_ne p 0 with rfl | hp0
+  swap
+  · rw [memLp_iff_eLpNorm_of_ne_zero hp0, EuclideanSpace.eLpNorm_smul_comp_consEquivL_symm
+      hg.aestronglyMeasurable hh.aestronglyMeasurable]
+    exact ENNReal.mul_lt_top hh.eLpNorm_lt_top hg.eLpNorm_lt_top
+  -- For `p = 0`, the support lies in the product of the supports of `g` and `h`.
+  have hmp : MeasurePreserving (fun y => ((EuclideanSpace.consEquivL ℝ n).symm y).swap) volume
+      ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ)) := by
+    have he : MeasurePreserving (EuclideanSpace.consEquivL ℝ n).toHomeomorph.toMeasurableEquiv
+        volume volume :=
+      EuclideanSpace.measurePreserving_consEquivL n
+    have he' := he.symm
+    rw [Measure.volume_eq_prod] at he'
+    exact Measure.measurePreserving_swap.comp he'
+  have hgh : MemLp (fun z : EuclideanSpace ℝ (Fin n) × ℝ => g z.1 • h z.2) 0
+      ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ)) := by
+    refine memLp_zero_iff.2
+      ⟨hg.aestronglyMeasurable.comp_fst.smul hh.aestronglyMeasurable.comp_snd, ?_⟩
+    calc _ ≤ ((volume : Measure (EuclideanSpace ℝ (Fin n))).prod (volume : Measure ℝ))
+          (toMeasurable volume (Function.support fun x => ‖g x‖ₑ) ×ˢ
+            toMeasurable volume (Function.support fun t => ‖h t‖ₑ)) := by
+          refine measure_mono fun z hz => ?_
+          have hz' : ‖g z.1‖ₑ * ‖h z.2‖ₑ ≠ 0 := by simpa [eNorm_smul] using hz
+          exact ⟨subset_toMeasurable _ _ (left_ne_zero_of_mul hz'),
+            subset_toMeasurable _ _ (right_ne_zero_of_mul hz')⟩
+      _ = volume (Function.support fun x => ‖g x‖ₑ) *
+          volume (Function.support fun t => ‖h t‖ₑ) := by
+          rw [Measure.prod_prod, measure_toMeasurable, measure_toMeasurable]
+      _ < ∞ := ENNReal.mul_lt_top hg.measure_support_lt_top hh.measure_support_lt_top
+  exact hgh.comp_measurePreserving hmp
 
 namespace EuclideanSpace
 

@@ -357,7 +357,7 @@ private theorem dvd_of_eisensteinNormSquareClass_eq_one (h2 : (2 : K) ≠ 0)
   have hr0 : r ≠ 0 := fun h0 ↦ by simp [h0] at hlt
   obtain ⟨ρ, hrv⟩ := exists_valuation_eq_pow_irreducible (valuation K) hr0 hc
   have hρlt : ρ < e - k - 1 := not_le.mp fun hge ↦ (hrv ▸ hvr₀ ▸ hlt).not_ge
-    (pow_le_pow_right_of_le_one' (Valuation.integer.v_irreducible_lt_one hc).le hge)
+    (pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hc).le hge)
   apply valuation_sq_sub_one_ne_pow_odd h2 hc (by omega : ρ < e) ξ
   rw [show ξ ^ 2 - 1 = (c : K) * (r : K) * ((r : K) - (r₀ : K)) by linear_combination -hξ',
     map_mul, map_mul, (valuation K).map_sub_eq_of_lt_left hlt, hrv, ← pow_succ', ← pow_add]
@@ -404,7 +404,7 @@ private theorem eisensteinNormSquareClass_eq_one_of_mem_pow (h2 : (2 : K) ≠ 0)
   · rw [map_mul, map_pow]
     refine (mul_le_mul' le_rfl (pow_le_pow_left₀ zero_le hrv 2)).trans ?_
     rw [← pow_mul, ← pow_succ']
-    exact pow_le_pow_right_of_le_one' (Valuation.integer.v_irreducible_lt_one hc).le (by omega)
+    exact pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hc).le (by omega)
 
 private theorem natCard_eisenstein_fiber_of_factor (h2 : (2 : K) ≠ 0) {t c r₀ : 𝒪[K]}
     (ht : t ∈ 𝓂[K]) (hc : Irreducible c) (hcr₀ : c * r₀ = t) {k : ℕ}

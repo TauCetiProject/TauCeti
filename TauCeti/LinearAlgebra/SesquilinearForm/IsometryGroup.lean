@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
+public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.Algebra.Module.Equiv.AutCongr
 public import TauCeti.Algebra.Ring.Involution
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -50,6 +53,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
+  isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`).
 * `LinearMap.normOneSubgroupToIsometryGroup`: for a form `B : M →ₛₗ[σ] M →ₗ[R] N`, scalar
   multiplication by the units `c` with `σ c * c = 1` (`TauCeti.normOneSubgroup σ`), as a
   homomorphism into the isometry group.
@@ -62,8 +67,12 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 
 * `LinearMap.range_isometryToSimilitude`: the isometries are exactly the similitudes of
   multiplier `1`.
+* `LinearMap.similitudeGroup_map_app_eq_algebraMap_mul`: for a form with values in an
+  `S`-algebra, a similitude with multiplier in `S` scales the form by the image of the multiplier.
 * `LinearMap.isometryGroup_neg`, `LinearMap.similitudeGroup_neg`: the forms `B` and `-B` have the
   same isometries and the same similitudes.
+* `LinearMap.isometryGroup_smul_def`: an isometry acts by its underlying linear equivalence.
+* `LinearMap.isometryGroup_apply_eq_of_mem_fixingSubgroup`: the stabilizer fixes each point.
 * `LinearMap.isometryGroup_smul`: the forms `B` and `c • B` have the same isometries for a unit `c`.
 * `LinearMap.isometryGroup_flip`: the forms `B` and `B.flip` have the same isometries.
 * `LinearMap.smulOfUnit_mem_isometryGroup`: multiplication by a unit `c` with `σ c * c = 1` is an
@@ -115,6 +124,18 @@ vectors. -/
 @[simp]
 theorem mem_isometryGroup_iff {e : M ≃ₗ[R] M} :
     e ∈ B.isometryGroup ↔ ∀ x y, B (e x) (e y) = B x y := Iff.rfl
+
+/-- The isometry group acts on vectors by the underlying linear equivalence. -/
+@[simp]
+theorem isometryGroup_smul_def (e : B.isometryGroup) (x : M) :
+    e • x = (e : M ≃ₗ[R] M) x := by
+  rw [MulAction.subgroup_smul_def, LinearEquiv.smul_def]
+
+/-- An isometry in the pointwise stabilizer of a set fixes each vector in that set. -/
+theorem isometryGroup_apply_eq_of_mem_fixingSubgroup {s : Set M} {g : B.isometryGroup} {x : M}
+    (hg : g ∈ fixingSubgroup B.isometryGroup s) (hx : x ∈ s) :
+    (g : M ≃ₗ[R] M) x = x := by
+  simpa only [isometryGroup_smul_def] using (mem_fixingSubgroup_iff _).mp hg x hx
 
 /-- An element of the isometry group preserves the form. -/
 theorem isometryGroup_map_app (e : B.isometryGroup) (x y : M) :
@@ -260,7 +281,64 @@ theorem similitudeMultiplier_surjective_of_eq_zero (hB : B = 0) :
   subst hB
   exact fun c ↦ ⟨⟨(1, c), by simp⟩, rfl⟩
 
+/-! ### Transport along a linear equivalence -/
+
+section Congr
+
+variable {M' : Type*} [AddCommMonoid M'] [Module R M'] {B} {B' : M' →ₛₗ[I₁] M' →ₛₗ[I₂] N}
+
+/-- If `e : M ≃ₗ[R] M'` carries `B` to `B'`, conjugation by `e` carries the isometry group of `B`
+onto that of `B'`. -/
+theorem map_isometryGroup_autCongr (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y) :
+    B.isometryGroup.map (LinearEquiv.autCongr e : _ →* _) = B'.isometryGroup := by
+  ext g
+  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
+  constructor
+  · rintro ⟨a, ha, rfl⟩ x y
+    obtain ⟨x, rfl⟩ := e.surjective x
+    obtain ⟨y, rfl⟩ := e.surjective y
+    simp only [LinearEquiv.autCongr_apply_apply, LinearEquiv.symm_apply_apply, h, ha]
+  · refine fun hg ↦ ⟨(LinearEquiv.autCongr e).symm g, fun x y ↦ ?_, MulEquiv.apply_symm_apply _ g⟩
+    rw [← h, ← h]
+    simpa only [LinearEquiv.autCongr_symm_apply_apply, LinearEquiv.apply_symm_apply] using
+      hg (e x) (e y)
+
+/-- If `e : M ≃ₗ[R] M'` carries `B` to `B'`, conjugation by `e` is an isomorphism from the
+isometry group of `B` onto that of `B'`. -/
+def isometryGroupCongr (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y) :
+    B.isometryGroup ≃* B'.isometryGroup :=
+  TauCeti.Subgroup.congrOfMapEq (LinearEquiv.autCongr e) (map_isometryGroup_autCongr e h)
+
+/-- Conjugation by `e` sends `g` to `x ↦ e (g (e⁻¹ x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y)
+    (g : B.isometryGroup) (x : M') :
+    (isometryGroupCongr e h g : M' ≃ₗ[R] M') x = e ((g : M ≃ₗ[R] M) (e.symm x)) := by
+  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
+
+/-- The inverse conjugation sends `g` to `x ↦ e⁻¹ (g (e x))`. -/
+@[simp]
+theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' (e x) (e y) = B x y)
+    (g : B'.isometryGroup) (x : M) :
+    ((isometryGroupCongr e h).symm g : M ≃ₗ[R] M) x = e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
+  simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+end Congr
+
 end AddCommMonoid
+
+section Algebra
+
+variable {S : Type*} [CommSemiring S] [Algebra S R] {I₁ I₂ : R →+* R} (B : M →ₛₗ[I₁] M →ₛₗ[I₂] R)
+
+/-- For a form with values in an `S`-algebra `R`, a similitude with multiplier in `S` scales the
+form by the image of its multiplier in `R`. -/
+theorem similitudeGroup_map_app_eq_algebraMap_mul (g : B.similitudeGroup S) (x y : M) :
+    B ((g : (M ≃ₗ[R] M) × Sˣ).1 x) ((g : (M ≃ₗ[R] M) × Sˣ).1 y) =
+      algebraMap S R (g : (M ≃ₗ[R] M) × Sˣ).2 * B x y := by
+  rw [B.similitudeGroup_map_app S g x y, Units.smul_def, Algebra.smul_def]
+
+end Algebra
 
 section AddCommGroup
 

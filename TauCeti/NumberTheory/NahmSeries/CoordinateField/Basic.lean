@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.NahmSeries.Algebraicity.PositiveSolution
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # The coordinate fields of the positive Nahm solution
@@ -51,6 +52,8 @@ powers `x i ^ (1 / d)`: for `d ≠ 0` the nonnegative `d`-th roots of the coordi
 * `TauCeti.coherentNahmField.gen_pow`, `TauCeti.coherentNahmField.one_sub_gen_pow_eq`: inside the
   coherent Nahm field, `y i ^ d = x i` for `d ≠ 0`, and the coherent equations hold when `x` is an
   actual solution, `d ≠ 0` and `d A` is integral.
+* `TauCeti.nahmField.one_sub_gen_pow_eq`: inside the Nahm field, `(1 - x i) ^ d = ∏ j, x j ^ M i j`
+  when `x` is an actual solution and `M = d A` is integral.
 * `TauCeti.coherentNahmField.inclusion_gen`: for `e * d ≠ 0`, the inclusion of the coherent Nahm
   field for `d` into the one for `e * d` sends each generator to the `e`-th power of the
   corresponding generator.
@@ -229,12 +232,22 @@ theorem coherentNahmField.one_sub_gen_pow_eq
     (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))) (hd : d ≠ 0)
     {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) (i : ι) :
     1 - coherentNahmField.gen A d i ^ d = ∏ j, coherentNahmField.gen A d j ^ M i j := by
-  have hM' : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A.map ((↑) : ℚ → ℝ) := by
-    have h := congrArg (Matrix.map · ((↑) : ℚ → ℝ)) hM
-    simp only [Matrix.map_map, Matrix.map_smul' _ _ _ (Rat.cast_mul (α := ℝ)),
-      Rat.cast_natCast] at h
-    simpa [Function.comp_def] using h
-  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_positiveRootLift_pow_eq hd hM' i)
+  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_positiveRootLift_pow_eq hd
+    (by simpa using Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul (R := ℝ) hM) i)
+  push_cast at h'
+  ext
+  push_cast
+  exact h'
+
+/-- **Powers of the Nahm equations in the Nahm field.** If the positive solution of the unsigned
+Nahm equations of `A` is an actual solution and `M = d A` is integral, then the generators `x i`
+of the Nahm field satisfy `(1 - x i) ^ d = ∏ j, x j ^ M i j`, with integer powers. -/
+theorem nahmField.one_sub_gen_pow_eq
+    (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ))))
+    {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) (i : ι) :
+    (1 - nahmField.gen A i) ^ d = ∏ j, nahmField.gen A j ^ M i j := by
+  have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_pow_eq
+    (by simpa using Matrix.map_intCast_eq_smul_map_of_map_intCast_eq_smul (R := ℝ) hM) i)
   push_cast at h'
   ext
   push_cast

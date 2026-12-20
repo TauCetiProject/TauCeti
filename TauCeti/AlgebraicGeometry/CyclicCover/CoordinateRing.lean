@@ -42,9 +42,15 @@ coprime. The Jacobian criterion for plane curves
 (`MvPolynomial.isDedekindDomain_quotient_span_singleton`) then makes the ring a Dedekind domain
 once the equation is irreducible.
 
+For `n ≠ 0`, reduction modulo `y` (`TauCeti.CyclicCover.reduceModY`) is the `K`-algebra map from
+the ring to `K[T]/(f(T))`, the algebra of functions on the points `(α, 0)` of the curve with
+`f(α) = 0`, sending `x` to `T` and `y` to `0`; its kernel is the ideal `(y)`.
+
 ## Main definitions
 
 * `TauCeti.CyclicCover.CoordinateRing K n f`: the ring `K[x][y] ⧸ (y ^ n - f(x))`.
+* `TauCeti.CyclicCover.reduceModY`: the reduction `K[x][y] ⧸ (y ^ n - f(x)) → K[T]/(f(T))`
+  modulo `y`.
 
 ## Main results
 
@@ -54,6 +60,7 @@ once the equation is irreducible.
   separable and `y ^ n - f(x)` is irreducible, then the ring is a Dedekind domain.
 * `TauCeti.CyclicCover.isDedekindDomain_coordinateRing_of_coprime`: in particular it is a Dedekind
   domain when `n` is invertible in `K`, `f` is separable and `n` is coprime to `deg f`.
+* `TauCeti.CyclicCover.ker_reduceModY`: the kernel of reduction modulo `y` is `(y)`.
 
 ## References
 
@@ -118,7 +125,7 @@ private theorem span_equivMvPolynomial_pderiv_eq_top (hn : (n : K) ≠ 0) (hf : 
       (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))))
       (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
   rw [h0, Bivariate.pderiv_one_equivMvPolynomial, ← Ideal.map_top
-    (Bivariate.equivMvPolynomial K), ← hJ, Ideal.map_span]
+    (Bivariate.equivMvPolynomial K : K[X][X] →+* MvPolynomial (Fin 2) K), ← hJ, Ideal.map_span]
   simp [Set.image_insert_eq]
 
 /-- **The affine ring of a smooth cyclic cover is a Dedekind domain.** If `n` is invertible in
@@ -145,6 +152,76 @@ theorem isDedekindDomain_coordinateRing_of_coprime (hn : (n : K) ≠ 0) (hf : f.
     IsDedekindDomain (CoordinateRing K n f) :=
   isDedekindDomain_coordinateRing hn hf
     (irreducible_X_pow_sub_C_of_coprime_natDegree (fun h ↦ hn (by rw [h, Nat.cast_zero])) hcop)
+
+section ReduceModY
+
+variable (K n f) [NeZero n]
+
+/-- **Reduction modulo `y`**: the `K`-algebra map from the affine ring `K[x][y]/(y ^ n - f(x))`
+to `K[T]/(f(T))` sending `x` to `T` and `y` to `0`: the quotient by `(y)` followed by
+`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv` and
+`Polynomial.quotientSpanAlgEquivAdjoinRoot`. Its kernel is the ideal `(y)`
+(`TauCeti.CyclicCover.ker_reduceModY`). -/
+noncomputable def reduceModY : CoordinateRing K n f →ₐ[K] AdjoinRoot f :=
+  (quotientSpanAlgEquivAdjoinRoot f).toAlgHom.comp
+    (((standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n)).toAlgHom.comp
+      (Ideal.Quotient.mkₐ K[X] _)).restrictScalars K)
+
+variable {K n f}
+
+/-- Reduction modulo `y` is the quotient by `(y)` followed by
+`TauCeti.standardTameCoverQuotientSpanRootAlgEquiv` and
+`Polynomial.quotientSpanAlgEquivAdjoinRoot`. -/
+theorem reduceModY_apply (r : CoordinateRing K n f) :
+    reduceModY K n f r = quotientSpanAlgEquivAdjoinRoot f
+      (standardTameCoverQuotientSpanRootAlgEquiv f (NeZero.ne n) (Ideal.Quotient.mk _ r)) := by
+  -- unfold the composite and the scalar restriction that define `reduceModY`
+  rfl
+
+/-- Reduction modulo `y` sends a polynomial `a(x)` to its class `a(T)`. -/
+@[simp]
+theorem reduceModY_of (a : K[X]) :
+    reduceModY K n f (AdjoinRoot.of _ a) = AdjoinRoot.mk f a := by
+  rw [reduceModY_apply, standardTameCoverQuotientSpanRootAlgEquiv_mk_of,
+    quotientSpanAlgEquivAdjoinRoot_mk]
+
+/-- Reduction modulo `y` sends `y` to `0`. -/
+@[simp]
+theorem reduceModY_root : reduceModY K n f (AdjoinRoot.root _) = 0 := by
+  rw [reduceModY_apply, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self _),
+    map_zero, map_zero]
+
+/-- Reduction modulo `y` sends the class of a polynomial in `y` to the class of its constant
+term. -/
+@[simp]
+theorem reduceModY_mk (P : K[X][X]) :
+    reduceModY K n f (AdjoinRoot.mk _ P) = AdjoinRoot.mk f (P.coeff 0) := by
+  conv_lhs => rw [← X_mul_divX_add P]
+  simp only [map_add, map_mul, AdjoinRoot.mk_X, AdjoinRoot.mk_C, reduceModY_root, reduceModY_of,
+    zero_mul, zero_add]
+
+/-- Reduction modulo `y` is the class of the coordinate of `r` at `1` in the basis
+`1, y, …, y ^ (n - 1)`. -/
+theorem reduceModY_eq_mk_repr_zero (r : CoordinateRing K n f) :
+    reduceModY K n f r = AdjoinRoot.mk f ((AdjoinRoot.basisXPowSubC n f).repr r 0) := by
+  rw [AdjoinRoot.apply_eq_apply_repr_zero_of_apply_root_eq_zero r (reduceModY K n f)
+    reduceModY_root, reduceModY_of]
+
+/-- Reduction modulo `y` is surjective: `a(T)` is the reduction of `a(x)`. -/
+theorem reduceModY_surjective : Function.Surjective (reduceModY K n f) := fun a ↦ by
+  obtain ⟨a, rfl⟩ := AdjoinRoot.mk_surjective a
+  exact ⟨AdjoinRoot.of _ a, reduceModY_of a⟩
+
+/-- The kernel of reduction modulo `y` is the ideal `(y)`. -/
+theorem ker_reduceModY :
+    RingHom.ker (reduceModY K n f : CoordinateRing K n f →+* AdjoinRoot f) =
+      Ideal.span {AdjoinRoot.root (X ^ n - C f)} := by
+  ext r
+  rw [RingHom.mem_ker, AlgHom.coe_toRingHom, reduceModY_apply,
+    map_eq_zero_iff _ (AlgEquiv.injective _), map_eq_zero_iff _ (AlgEquiv.injective _),
+    Ideal.Quotient.eq_zero_iff_mem]
+
+end ReduceModY
 
 end CyclicCover
 

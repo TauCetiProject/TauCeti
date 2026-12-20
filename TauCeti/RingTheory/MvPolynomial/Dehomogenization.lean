@@ -133,7 +133,7 @@ theorem coeff_dehomogenize_of_isHomogeneous {p : MvPolynomial (Fin (n + 1)) R} {
   · intro t ht hne
     refine ite_eq_right fun h ↦ hne ?_
     have hts : ∀ m, t (i.succAbove m) = s (i.succAbove m) := fun m ↦ by
-      simpa using DFunLike.congr_fun h m
+      simpa using (DFunLike.congr_fun h m).symm
     -- By homogeneity `t` has total degree `d`, which fixes its `i`-th entry.
     have ht' : t.degree = d := by
       rw [Finsupp.degree_eq_weight_one]
@@ -185,16 +185,8 @@ theorem exists_isHomogeneous_dehomogenize_eq (i : Fin (n + 1)) {p : MvPolynomial
     ∃ q : MvPolynomial (Fin (n + 1)) R, q.IsHomogeneous N ∧ dehomogenize i q = p := by
   set p' := rename i.succAbove p
   have hp' : p'.totalDegree ≤ N := (totalDegree_rename_le _ _).trans hp
-  refine ⟨∑ j ∈ Finset.range (N + 1), homogeneousComponent j p' * X i ^ (N - j),
-    IsHomogeneous.sum _ _ _ fun j hj ↦ ?_, ?_⟩
-  · have := (homogeneousComponent_isHomogeneous j p').mul (isHomogeneous_X_pow i (N - j))
-    rwa [Nat.add_sub_cancel' (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))] at this
-  · simp only [map_sum, map_mul, map_pow, dehomogenize_X, Fin.insertNth_apply_same, one_pow,
-      mul_one]
-    rw [← map_sum, ← Finset.sum_subset (Finset.range_subset_range.mpr (Nat.succ_le_succ hp')),
-      sum_homogeneousComponent, dehomogenize_rename_succAbove]
-    intro j _ hj
-    exact homogeneousComponent_eq_zero _ _ (by simpa [Nat.lt_succ_iff] using hj)
+  refine ⟨p'.homogenizeWith (X i) N, isHomogeneous_homogenizeWith (isHomogeneous_X R i), ?_⟩
+  rw [apply_homogenizeWith_eq_of_map_eq_one _ (by simp) hp', dehomogenize_rename_succAbove]
 
 /-- Changing coefficients commutes with dehomogenization. -/
 @[simp]

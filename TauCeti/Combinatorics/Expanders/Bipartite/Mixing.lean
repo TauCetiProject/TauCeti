@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Expanders.Bipartite.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The bipartite expander mixing lemma
@@ -26,10 +27,13 @@ codes on expanders rest on.
 * `TauCeti.card_edges_eq_sum`: `e(S, T)` is the sum over `T` of the number of ports whose edge
   ends in `S`.
 * `TauCeti.abs_card_edges_sub_le`: the bipartite expander mixing lemma.
+* `TauCeti.card_edges_le_add_secondSingularValue_mul`: the edge-count bound
+  `e(S, T) ≤ D |S| |T| / n + σ₂ (|S| + |T|) / 2`.
 
 ## References
 
-* D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 29.1.3.
+* D. A. Spielman, *Spectral and Algebraic Graph Theory*, draft of April 2, 2025, Theorem 29.1.3
+  and Corollary 29.1.4.
 * Y. Zhao, *Graph Theory and Additive Combinatorics*, Cambridge University Press, 2023,
   Theorem 3.2.9 and the proof of Theorem 3.2.4.
 -/
@@ -128,5 +132,18 @@ theorem abs_card_edges_sub_le {R : V × P → U × P} (hR : Function.Bijective R
       _ = secondSingularValue R ^ 2 * (#S * #T) := by ring
   rw [← hsum, ← Real.sqrt_sq hσ, ← Real.sqrt_mul (sq_nonneg _)]
   exact Real.abs_le_sqrt hsq
+
+/-- **The edge-count bound.** For a bijective `R` with `D` ports, `n` left vertices and second
+singular value `σ₂`, the number `e(S, T)` of edges with left end in `S` and right end in `T`
+satisfies `e(S, T) ≤ D |S| |T| / n + σ₂ (|S| + |T|) / 2`. For `S ∪ T` nonempty, multiply by
+`2 / (|S| + |T|)` to get a bound on the average degree of the subgraph spanned by `S ∪ T`. -/
+theorem card_edges_le_add_secondSingularValue_mul {R : V × P → U × P} (hR : Function.Bijective R)
+    (S : Finset U) (T : Finset V) :
+    (#{p : V × P | (R p).1 ∈ S ∧ p.1 ∈ T} : ℝ) ≤
+      Fintype.card P * #S * #T / Fintype.card U + secondSingularValue R * (#S + #T) / 2 := by
+  have h := (le_abs_self _).trans (abs_card_edges_sub_le hR S T)
+  have hsqrt : √((#S : ℝ) * #T) ≤ (#S + #T) / 2 := Real.sqrt_mul_le_half_add (by positivity)
+  have := mul_le_mul_of_nonneg_left hsqrt (secondSingularValue_nonneg R)
+  linarith
 
 end TauCeti

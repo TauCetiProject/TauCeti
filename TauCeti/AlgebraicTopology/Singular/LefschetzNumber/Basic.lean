@@ -62,7 +62,10 @@ is any set outside which the homology vanishes. This is the trace–determinant 
 `LinearMap.subst_exp_eq_prod_odd_mul_inv`, applied to the graded action of `f` on homology. When
 every iterate of `f` has only nondegenerate fixed points, the Lefschetz fixed point theorem
 identifies `L(fⁿ)` with the signed count of the fixed points of `fⁿ`, and `ζ_f` becomes the
-dynamical zeta function of `f`; that theorem is not proved here.
+dynamical zeta function of `f`: on a compact manifold this is
+`TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`, and on a compact
+Euclidean neighbourhood retract `ζ_f` is the fixed-point index zeta function
+(`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`).
 
 ## Main definitions
 

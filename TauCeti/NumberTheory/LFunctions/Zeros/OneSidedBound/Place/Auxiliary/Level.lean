@@ -14,10 +14,11 @@ import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
-# Residue fields of the auxiliary level factor
+# The auxiliary level factor and its residue fields
 
 The conjugate of the stored quadratic norm witness selects the places used for the auxiliary
-residue characters. Its ideal in the cyclotomic host has multiplicity one at each selected
+residue characters. Its squared absolute value at each complex embedding is the product of the
+two auxiliary primes. Its ideal in the cyclotomic host has multiplicity one at each selected
 prime. Reduction modulo this factor is simultaneous reduction to the prime fields of the
 selected places, with characteristics given by the two auxiliary primes.
 
@@ -37,13 +38,21 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The conjugate of the stored quadratic norm witness, viewed in the cyclotomic host. -/
-def auxiliaryLevelFactor : 𝓞 E :=
-  algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM)
+/-- In the host field, the auxiliary factor is the image of the conjugate of the witness. -/
+@[simp] theorem coe_auxiliaryLevelFactor : (D.auxiliaryLevelFactor : E) =
+    algebraMap P.baseField E (complexConj P.baseField (D.πM : P.baseField)) := by
+  rw [← coe_ringOfIntegersComplexConj]
+  simp only [D.auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
 
-/-- The image of the conjugate norm witness in the host. -/
-theorem auxiliaryLevelFactor_def : D.auxiliaryLevelFactor =
-    algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+/-- The squared absolute value of the auxiliary factor at any complex embedding of the host
+is the product of the two auxiliary primes. -/
+theorem norm_auxiliaryLevelFactor_sq (σ : E →+* ℂ) :
+    ‖σ (D.auxiliaryLevelFactor : E)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  rw [D.coe_auxiliaryLevelFactor, ← RingHom.comp_apply, complexEmbedding_complexConj,
+    Complex.norm_conj]
+  exact D.norm_embedding_πM_sq (σ.comp (algebraMap P.baseField E))
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
@@ -175,16 +184,13 @@ def auxiliaryPrimeResidueEquiv {w : HeightOneSpectrum (𝓞 E)}
 fields at the selected places. -/
 def auxiliaryLevelQuotientEquiv {W : Finset (HeightOneSpectrum (𝓞 E))}
     (hW : ∀ w, w ∈ W ↔ D.auxiliaryLevelFactor ∈ w.asIdeal) :
-    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm := by
-  have hcop : Pairwise fun w v : W ↦ IsCoprime w.val.asIdeal v.val.asIdeal :=
-    fun w v h ↦ w.val.isCoprime_of_ne v.val (Subtype.coe_injective.ne h)
-  have hprod : (⨅ w : W, w.val.asIdeal) = span {D.auxiliaryLevelFactor} := by
-    rw [← D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW, ← Finset.prod_coe_sort,
-      Ideal.prod_eq_iInf_of_pairwise_isCoprime]
-    · simp
-    · exact fun i _ j _ hij ↦ hcop hij
-  exact (Ideal.quotEquivOfEq hprod.symm).trans ((Ideal.quotientInfRingEquivPiQuotient _ hcop).trans
-    (RingEquiv.piCongrRight fun w : W ↦ (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm))
+    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm :=
+  (HeightOneSpectrum.quotientEquivPiOfProdEq _ (fun w : W ↦ w.val) (fun _ ↦ 1)
+    (Function.injective_iff_pairwise_ne.mp Subtype.val_injective)
+    (by simpa only [pow_one, Finset.prod_coe_sort] using
+      D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW)).trans
+    (RingEquiv.piCongrRight fun w : W ↦ (Ideal.quotEquivOfEq (pow_one _)).trans
+      (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm)
 
 /-- Each coordinate of simultaneous reduction is the ordinary residue class of the input,
 read in its prime field. -/
@@ -193,8 +199,6 @@ read in its prime field. -/
     D.auxiliaryLevelQuotientEquiv hW (Ideal.Quotient.mk _ z) w =
       (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm (Ideal.Quotient.mk _ z) := by
   simp only [auxiliaryLevelQuotientEquiv, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
-    Ideal.quotEquivOfEq_mk]
-  exact congrArg (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm
-    (Ideal.quotientInfRingEquivPiQuotient_mk_apply _ z w)
+    HeightOneSpectrum.quotientEquivPiOfProdEq_mk_apply, Ideal.quotEquivOfEq_mk]
 
 end TauCeti.OneSidedBound.AdmissibleData

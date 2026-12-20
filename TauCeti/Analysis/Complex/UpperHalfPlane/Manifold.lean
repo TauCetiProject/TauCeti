@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Polynomial.Coeff
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -47,7 +48,11 @@ roots `aᵢ` are holomorphic.
   Fréchet derivative of `extChartAt J (f τ) ∘ f ∘ ofComplex`.
 * `TauCeti.UpperHalfPlane.contMDiff_im` and `TauCeti.UpperHalfPlane.contMDiff_log_im` — `Im` and
   `log ∘ Im` are real-analytic on `ℍ`.
-* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex`.
+* `TauCeti.UpperHalfPlane.mdifferentiableAt_iff_differentiableAt_comp_ofComplex` and
+  `TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex` —
+  canonical complex-chart differentiability for normed-space targets, without completeness.
+* `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — analyticity of the canonical extension
+  for complete normed-space targets.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
   in two variables.
 * `TauCeti.UpperHalfPlane.mdifferentiable_coeff_prod_X_sub_C` — the coefficients of
@@ -62,6 +67,10 @@ roots `aᵢ` are holomorphic.
 * `TauCeti.UpperHalfPlane.not_accPt_zeros_comp_ofComplex` and
   `TauCeti.UpperHalfPlane.exists_isOpen_zeros_inter` — a subset's zeros isolate in an
   open neighbourhood.
+
+The two canonical complex-chart differentiability lemmas generalize and adapt Mathlib
+`UpperHalfPlane.mdifferentiableAt_iff` and `UpperHalfPlane.mdifferentiable_iff` from scalar
+complex targets to complex normed-space targets.
 
 ## References
 
@@ -163,11 +172,34 @@ theorem mdifferentiable_coeff_prod_X_sub_C {ι : Type*} (s : Finset ι) {a : ι 
   ext τ
   rw [Function.comp_apply, Finset.prod_coe_sort s fun i ↦ X - C (a i τ)]
 
-/-- A function holomorphic on `ℍ` composes with `ofComplex` to a function analytic at
-every point of the open upper half-plane. -/
-lemma analyticAt_comp_ofComplex {f : ℍ → ℂ} (hf : MDiff f) {w : ℂ} (hw : 0 < w.im) :
-    AnalyticAt ℂ (f ∘ ofComplex) w :=
-  (UpperHalfPlane.mdifferentiable_iff.mp hf).analyticAt
+/-- Vector-valued manifold differentiability is ordinary differentiability in the complex chart. -/
+theorem mdifferentiableAt_iff_differentiableAt_comp_ofComplex {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : UpperHalfPlane → E} {τ : UpperHalfPlane} :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, E) f τ ↔
+      DifferentiableAt ℂ (f ∘ ofComplex) (τ : ℂ) := by
+  rw [← mdifferentiableAt_iff_differentiableAt]
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · exact (ofComplex_apply τ ▸ hf).comp _ (mdifferentiableAt_ofComplex τ.im_pos)
+  · simpa only [Function.comp_def, ofComplex_apply] using hf.comp τ (mdifferentiable_coe τ)
+
+/-- Vector-valued manifold holomorphy is differentiability on the open upper half plane. -/
+theorem mdifferentiable_iff_differentiableOn_comp_ofComplex {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : UpperHalfPlane → E} :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f ↔ DifferentiableOn ℂ (f ∘ ofComplex) upperHalfPlaneSet :=
+  ⟨fun h z hz ↦
+      (mdifferentiableAt_iff_differentiableAt_comp_ofComplex.mp (h ⟨z, hz⟩)).differentiableWithinAt,
+    fun h ⟨z, hz⟩ ↦ mdifferentiableAt_iff_differentiableAt_comp_ofComplex.mpr <|
+      (h z hz).differentiableAt
+      <| isOpen_upperHalfPlaneSet.mem_nhds hz⟩
+
+/-- A manifold-holomorphic function into a complete complex normed space has an analytic
+canonical extension at every point of the open upper half plane. -/
+lemma analyticAt_comp_ofComplex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f : ℍ → E} (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f)
+    {w : ℂ} (hw : 0 < w.im) : AnalyticAt ℂ (f ∘ ofComplex) w :=
+  (TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex.mp hf).analyticAt
     (isOpen_upperHalfPlaneSet.mem_nhds hw)
 
 /-- The zeros of a nonzero holomorphic function's complex extension do not accumulate at

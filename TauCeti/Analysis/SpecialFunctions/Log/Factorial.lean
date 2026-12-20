@@ -41,6 +41,7 @@ every real `x ≥ 0`.
   for `1 ≤ x`.
 * `Real.abs_log_floor_factorial_sub_le`: `|log ⌊x⌋₊! - (x log x - x)| ≤ (1 / 2) log x + 1`
   for `1 ≤ x`.
+* `TauCeti.factorial_le_exp_one_mul_sqrt_mul_pow`: `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`.
 * `TauCeti.eventually_factorial_succ_mul_pow_le`: for `0 < d < e`, eventually
   `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`.
 * `Real.sum_log_div_le`: `∑_{1 ≤ k ≤ x} log (x / k) ≤ x` for `0 ≤ x`.
@@ -177,6 +178,14 @@ end Real
 namespace TauCeti
 
 open Filter
+
+open Real in
+/-- The upper Stirling bound `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`, with equality at `n = 1`. -/
+theorem factorial_le_exp_one_mul_sqrt_mul_pow {n : ℕ} (hn : n ≠ 0) :
+    (n ! : ℝ) ≤ exp 1 * √n * (n / exp 1) ^ n := by
+  rw [← log_le_log_iff (by positivity) (by positivity)]
+  simp (disch := positivity) only [log_mul, log_div, log_exp, Real.log_pow, log_sqrt]
+  linarith [log_factorial_le n]
 
 /-- For `0 < d < e`, eventually `(n + 1)! d ^ (n + 1) ≤ (n + 1) ^ (n + 1)`. -/
 theorem eventually_factorial_succ_mul_pow_le {d : ℝ} (hd : 0 < d) (hde : d < Real.exp 1) :

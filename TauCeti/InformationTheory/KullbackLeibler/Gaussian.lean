@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.Distributions.Gaussian.Location
 
 import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -65,6 +66,7 @@ of the coordinate divergences over the support (`TauCeti.klDiv_infinitePi`).
 * `TauCeti.klDiv_multivariateGaussian_smul_one`: the relative entropy between isotropic Gaussian
   laws on Euclidean space.
 * `TauCeti.klDiv_multivariateGaussian`: its case of a common variance.
+* `TauCeti.klDiv_gaussianLocationKernel`: the relative entropy in a Gaussian location experiment.
 * `TauCeti.llr_multivariateGaussian_ae_eq`: the log-likelihood ratio between isotropic Gaussian
   laws of a common variance.
 * `TauCeti.klDiv_multivariateGaussian_eq_add`: the relative entropy of a law with a first moment
@@ -198,6 +200,17 @@ theorem klDiv_multivariateGaussian {ι : Type*} [Fintype ι] [DecidableEq ι]
     klDiv (multivariateGaussian a (v • 1)) (multivariateGaussian b (v • 1)) =
       ENNReal.ofReal (‖a - b‖ ^ 2 / (2 * v)) := by
   simpa [hv.ne'] using klDiv_multivariateGaussian_smul_one a b hv hv
+
+/-- The relative entropy between two laws of the Gaussian location experiment on Euclidean space
+with a common scale `σ ≠ 0` is `‖a - b‖ ^ 2 / (2 σ ^ 2)`. -/
+theorem klDiv_gaussianLocationKernel {ι : Type*} [Fintype ι] {σ : ℝ} (hσ : σ ≠ 0)
+    (a b : EuclideanSpace ℝ ι) :
+    klDiv (gaussianLocationKernel (EuclideanSpace ℝ ι) σ a)
+        (gaussianLocationKernel (EuclideanSpace ℝ ι) σ b) =
+      ENNReal.ofReal (‖a - b‖ ^ 2 / (2 * σ ^ 2)) := by
+  classical
+  rw [gaussianLocationKernel_eq_multivariateGaussian,
+    gaussianLocationKernel_eq_multivariateGaussian, klDiv_multivariateGaussian a b (by positivity)]
 
 /-- **The log-likelihood ratio between isotropic Gaussian laws of a common variance.** For a
 variance `v > 0`, the log-likelihood ratio of `N(b, v • 1)` against `N(a, v • 1)` is

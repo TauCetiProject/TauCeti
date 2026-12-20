@@ -304,15 +304,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a log-logistic law has a density. -/
 theorem hasPDF_of_hasLaw_logLogisticMeasure (hX : HasLaw X (logLogisticMeasure a b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_logLogisticPDF a b).aemeasurable
-    (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+    (measurable_logLogisticPDF a b).aemeasurable
 
 /-- The density of a log-logistic law is `logLogisticPDF`. -/
 theorem pdf_eq_logLogisticPDF_of_hasLaw_logLogisticMeasure
     (hX : HasLaw X (logLogisticMeasure a b) P) :
     pdf X P volume =ᵐ[volume] logLogisticPDF a b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_logLogisticPDF a b).aemeasurable
-    (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [logLogisticMeasure_eq_withDensity] at hX)
+    (measurable_logLogisticPDF a b).aemeasurable
 
 end DensityCorollaries
 

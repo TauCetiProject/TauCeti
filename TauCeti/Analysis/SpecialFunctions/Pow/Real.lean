@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Basic.Real.ConjExponents
 
 /-!
 # Real powers
@@ -53,6 +55,9 @@ which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised
 power.
 For `n ≠ 0` and nonnegative `x`, a bound `n * x ^ (1 / n) ≤ t` on an `n`-th root gives
 `x ≤ (t / n) ^ n`, the power form of an arithmetic-geometric mean inequality.
+Conversely, for `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`, a bound
+`b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D` gives `m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)`, the
+root form of Hermite's inequality for the minimum of a form.
 
 Rescaling a power law: if `X ≤ N` and `C = C₀ N / R ^ α / 2`, then `C₀ (r / R) ^ α X ≤ 2 (C r ^ α)`
 for `r ≥ 0`, `R > 0` and `C₀ ≥ 0`.
@@ -106,6 +111,8 @@ A two-sided real exponential with positive decay rate is little-o of every real 
 `|x|` outside compact subsets of the real line.
 
 On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+On a normed group and for `x ≠ 0`, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is positive and
+continuous.
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
@@ -138,6 +145,9 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
+* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for a nonzero exponent,
+  including the convention `∞ ^ (1 / ∞) = 1`.
+
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
 * `Real.prod_rpow_le_rpow_sum`: for `0 ≤ p` and exponents of either sign,
@@ -166,6 +176,9 @@ with the corresponding integral of `q`-th powers.
   `n ≠ 0`.
 * `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for `0 ≤ x`
   and `n ≠ 0`.
+* `Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`:
+  `b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D → m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)` for
+  `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`.
 * `Real.pow_le_rpow_pow_of_le_mul`: `b ^ n ≤ (b ^ δ) ^ r` when `1 ≤ b` and `n ≤ δ r`.
 * `Real.pow_succ_rpow_mul_pow_rpow`: `(a ^ (n + 1)) ^ B * (a ^ n) ^ C = a ^ B * (a ^ (B + C)) ^ n`
   for `0 < a`.
@@ -184,6 +197,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_mul_rpow_neg_pow_of_rpow_mul_le`: `x ≤ K (b ^ (-s)) ^ j` when `b ^ (s j) x ≤ K` and
   `0 < b`.
 * `Real.rpow_le_rpow_abs`: `x ^ a ≤ R ^ |a|` for `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`.
+* `Real.rpow_le_rpow_abs_mul_rpow`: `a ^ p ≤ L ^ |p| b ^ p` for positive `a`, `b` with
+  `a ≤ L b` and `b ≤ L a`, and every real `p`.
 * `Real.rpow_le_one_add`: `x ^ y ≤ 1 + x` for `0 ≤ x` and `0 ≤ y ≤ 1`.
 * `Real.image_rpow_Ioo_zero_one`: a positive power maps the open unit interval onto itself.
 * `Real.tendsto_pow_div_mul_sub_pow_atTop`: `D ^ n / (n ω (D ^ n - ρ ^ n)) → (n ω)⁻¹` as `D → ∞`.
@@ -254,6 +269,8 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.max_norm_rpow_pos`: for `x ≠ 0` the truncated power `max ‖x‖ ‖y‖ ^ p` is positive.
+* `TauCeti.continuous_max_norm_rpow`: for `x ≠ 0` the map `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous.
 * `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
   infimum `0` on `(0, ∞)`.
 * `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
@@ -263,6 +280,15 @@ with the corresponding integral of `q`-th powers.
 public section
 
 open Filter Topology Asymptotics
+
+open scoped ENNReal Real in
+/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
+`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
+theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
+    0 < r.toReal ^ (r⁻¹).toReal := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp
+  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace Real
 
@@ -413,6 +439,22 @@ theorem le_div_pow_of_mul_rpow_inv_le {x t : ℝ} {k : ℕ} (hk : k ≠ 0) (hx :
   rw [← rpow_inv_natCast_pow hx hk]
   exact pow_le_pow_left₀ (rpow_nonneg hx _) ((le_div_iff₀' (by positivity)).2 h) _
 
+/-- Taking `n`-th roots in an inequality of Hermite's shape: if `0 < b`, `0 ≤ a`, `0 ≤ D`,
+`n ≠ 0` and `b ^ (n choose 2) * m ^ n ≤ a ^ (n choose 2) * D`, then
+`m ≤ (a / b) ^ ((n - 1) / 2) * D ^ (1 / n)`. With `a = 4` and `b = 3` this turns
+`3 ^ (n choose 2) (min A) ^ n ≤ 4 ^ (n choose 2) det A` into Hermite's bound on the minimum. -/
+theorem le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le {a b m D : ℝ} {n : ℕ} (hb : 0 < b)
+    (ha : 0 ≤ a) (hD : 0 ≤ D) (hn : n ≠ 0) (h : b ^ n.choose 2 * m ^ n ≤ a ^ n.choose 2 * D) :
+    m ≤ (a / b) ^ (((n : ℝ) - 1) / 2) * D ^ (1 / (n : ℝ)) := by
+  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
+  have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
+    rw [Nat.cast_choose_two]
+    ring
+  rw [mul_pow, ← rpow_mul_natCast (div_nonneg ha hb.le), ← rpow_mul_natCast hD, hexp,
+    one_div_mul_cancel (Nat.cast_ne_zero.mpr hn), rpow_one, rpow_natCast, div_pow,
+    div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
+  exact h
+
 /-- A natural power `b ^ n` with `1 ≤ b` and `n ≤ δ r` is at most `(b ^ δ) ^ r`. This converts a
 degree bound `n ≤ δ r` with a real factor `δ` into a bound by an `r`-th power. -/
 theorem pow_le_rpow_pow_of_le_mul {b δ : ℝ} (hb : 1 ≤ b) {n r : ℕ} (hn : (n : ℝ) ≤ δ * r) :
@@ -508,6 +550,14 @@ theorem rpow_le_rpow_abs {x R : ℝ} (hx : 0 ≤ x) (hxR : x ≤ R) (hinvR : x�
   · calc x ^ a = x⁻¹ ^ (-a) := by rw [← rpow_neg_eq_inv_rpow, neg_neg]
          _ ≤ R ^ (-a) := rpow_le_rpow (inv_nonneg.mpr hx) hinvR (neg_nonneg.mpr ha.le)
          _ = R ^ |a| := by rw [abs_of_neg ha]
+
+/-- Comparable positive numbers have comparable real powers: if `a ≤ L b` and `b ≤ L a` for
+positive `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
+theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≤ L * b)
+    (hba : b ≤ L * a) (p : ℝ) : a ^ p ≤ L ^ |p| * b ^ p := by
+  have h := Real.rpow_le_rpow_abs (div_pos ha hb).le ((div_le_iff₀ hb).2 hab)
+    (by rwa [inv_div, div_le_iff₀ ha]) p
+  rwa [Real.div_rpow ha.le hb.le, div_le_iff₀ (Real.rpow_pos_of_pos hb p)] at h
 
 /-- A power of a nonnegative real with exponent in `[0, 1]` is at most `1 + x`: `x ^ y ≤ 1` for
 `x ≤ 1` and `x ^ y ≤ x` for `1 ≤ x`. -/
@@ -1078,6 +1128,17 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
 
+/-- For `x ≠ 0` in a normed group, the truncated power `max ‖x‖ ‖y‖ ^ p` is positive. -/
+theorem max_norm_rpow_pos {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) (y : E) :
+    0 < max ‖x‖ ‖y‖ ^ p :=
+  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
+
+/-- For `x ≠ 0` in a normed group, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous. -/
+theorem continuous_max_norm_rpow {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) :
+    Continuous fun y : E ↦ max ‖x‖ ‖y‖ ^ p :=
+  (continuous_const.max continuous_norm).rpow_const fun _ ↦
+    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
+
 /-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
 `c ↦ c ^ a` maps `(0, ∞)` onto itself. -/
 theorem isGLB_mul_rpow_of_ne_zero {P a : ℝ} (ha : a ≠ 0) (hP : 0 ≤ P) :
@@ -1109,5 +1170,19 @@ theorem isGLB_mul_rpow_of_mul_le {a u B e : ℝ} (ha : 0 ≤ a) (hu : u < 0) (hB
     rintro _ ⟨c, ⟨hc, hBc⟩, rfl⟩
     exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hc
       ((le_div_iff₀ hB).2 (by rwa [mul_comm])) hu.le) ha
+
+/-- Raising a base greater than one to the conjugate exponent of `r > 1`
+strictly increases it. -/
+theorem self_lt_rpow_div_sub_one {x r : ℝ} (hx : 1 < x) (hr : 1 < r) :
+    x < x ^ (r / (r - 1)) := by
+  exact Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
+
+/-- The conjugate-power identity for a positive base, written as a product of powers.
+The identity holds for every real exponent other than one. -/
+theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
+    (x ^ (r / (r - 1))) ^ r = x ^ r * x ^ (r / (r - 1)) := by
+  rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
+  congr 1
+  rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
 
 end TauCeti

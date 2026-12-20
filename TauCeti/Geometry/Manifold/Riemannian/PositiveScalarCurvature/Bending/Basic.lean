@@ -278,10 +278,6 @@ private theorem bendAngle_of_nonpos {u : ℝ} (hu : u ≤ 0) : bendAngle θ₀ u
   simp [bendAngle, smoothTransition.zero_of_nonpos hu,
     smoothTransition.zero_of_nonpos (by linarith : u - 2 ≤ 0)]
 
-private theorem bendAngle_of_le_two {u : ℝ} (hu : u ≤ 2) :
-    bendAngle θ₀ u = θ₀ * smoothTransition u := by
-  simp [bendAngle, smoothTransition.zero_of_nonpos (by linarith : u - 2 ≤ 0)]
-
 private theorem bendAngle_of_three_le {u : ℝ} (hu : 3 ≤ u) : bendAngle θ₀ u = π / 2 := by
   simp only [bendAngle, smoothTransition.one_of_one_le (by linarith : 1 ≤ u),
     smoothTransition.one_of_one_le (by linarith : 1 ≤ u - 2)]

@@ -179,18 +179,22 @@ theorem coeff_succ_freeCumulantSeries (n : ℕ) :
     coeff (n + 1) (freeCumulantSeries φ a) = coeff n (rSeries φ a) := by
   rw [coeff_freeCumulantSeries, coeff_rSeries]
 
-/-- The free cumulant series depends only on the moment series: if `φ (a ^ n) = ψ (b ^ n)` for
-every `n`, then `a` and `b` have the same free cumulants. No normalisation is needed. -/
+/-- The free cumulant series depends only on the moments of positive degree: if
+`φ (a ^ n) = ψ (b ^ n)` for every `n ≠ 0`, then `a` and `b` have the same free cumulants, since the
+blocks of a partition are nonempty. No normalisation is needed. -/
 theorem freeCumulantSeries_congr {B : Type*} [Monoid B] {ψ : B → R} {b : B}
-    (h : momentSeries φ a = momentSeries ψ b) :
+    (h : ∀ n, n ≠ 0 → coeff n (momentSeries φ a) = coeff n (momentSeries ψ b)) :
     freeCumulantSeries φ a = freeCumulantSeries ψ b := by
   ext n
   simp_rw [coeff_freeCumulantSeries, freeCumulant_eq_sum_mu_mul_partitionMoment,
-    partitionMoment_const, ← coeff_momentSeries, h]
+    partitionMoment_const, ← coeff_momentSeries]
+  exact Finset.sum_congr rfl fun π _ => congrArg _ (Finset.prod_congr rfl fun s hs =>
+    h _ (π.val.nonempty_of_mem_parts hs).card_ne_zero)
 
-/-- The R-series depends only on the moment series. No normalisation is needed. -/
+/-- The R-series depends only on the moments of positive degree. No normalisation is needed. -/
 theorem rSeries_congr {B : Type*} [Monoid B] {ψ : B → R} {b : B}
-    (h : momentSeries φ a = momentSeries ψ b) : rSeries φ a = rSeries ψ b := by
+    (h : ∀ n, n ≠ 0 → coeff n (momentSeries φ a) = coeff n (momentSeries ψ b)) :
+    rSeries φ a = rSeries ψ b := by
   ext n
   rw [← coeff_succ_freeCumulantSeries, ← coeff_succ_freeCumulantSeries,
     freeCumulantSeries_congr φ a h]
@@ -260,7 +264,7 @@ same free cumulant series. -/
 theorem freeCumulantSeries_eq_iff_momentSeries_eq (hφ : φ 1 = 1) {B : Type*} [Monoid B]
     {ψ : B → R} {b : B} (hψ : ψ 1 = 1) :
     freeCumulantSeries φ a = freeCumulantSeries ψ b ↔ momentSeries φ a = momentSeries ψ b := by
-  refine ⟨fun h => ?_, freeCumulantSeries_congr φ a⟩
+  refine ⟨fun h => ?_, fun h => freeCumulantSeries_congr φ a fun n _ => congrArg (coeff n) h⟩
   -- Both moments are the noncrossing-partition sums of the common free cumulants.
   ext n
   have ha := apply_pow_eq_sum_prod_coeff_freeCumulantSeries a hφ (univ : Finset (Fin n))

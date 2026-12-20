@@ -50,6 +50,10 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   `TauCeti.WittVector.frobeniusMod_constantsMod`.
 * `TauCeti.WittVector.padicConstants_mem_span_pow_iff`: the `p`-adic constants reflect
   divisibility by `p^n`, yielding `TauCeti.WittVector.constantsMod_injective`.
+* `TauCeti.WittVector.toZModPow_equiv`: reducing `equiv p x ∈ ℤ_[p]` modulo `p ^ n` is
+  truncating `x` to length `n`.
+* `TauCeti.WittVector.truncate_padicConstants_eq_iff`: two `p`-adic constants agree at length
+  `n` exactly when they agree modulo `p^n` in `ℤ_[p]`.
 * `TauCeti.WittVector.frobenius_eq_self_iff` and `TauCeti.WittVector.range_padicConstants`:
   the Frobenius-fixed Witt vectors are exactly the `p`-adic constants.
 * `TauCeti.WittVector.map_frobenius_eq_self_iff_mem_lifts`: the same for polynomials.
@@ -90,7 +94,7 @@ variable {p k}
 corresponding to `z`. -/
 theorem padicConstants_apply (z : ℤ_[p]) :
     padicConstants p k z = map (ZMod.castHom dvd_rfl k) ((equiv p).symm z) := by
-  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- The `p`-adic constants of `W(𝔽_p)` are the identification `ℤ_[p] ≅ W(𝔽_p)` itself. -/
 @[simp]
@@ -219,6 +223,31 @@ theorem padicConstants_mem_span_pow_iff (n : ℕ) (z : ℤ_[p]) :
   · intro hz
     simpa only [Ideal.mem_span_singleton, map_pow, map_natCast] using
       map_dvd (padicConstants p k) (Ideal.mem_span_singleton.mp hz)
+
+omit [CharP k p] in
+/-- Reducing the `p`-adic integer of a Witt vector over `𝔽_p` modulo `p ^ n` is the same as
+truncating the Witt vector to length `n`, read in `ZMod (p ^ n)`. -/
+theorem toZModPow_equiv (n : ℕ) (x : 𝕎 (ZMod p)) :
+    PadicInt.toZModPow n (equiv p x) =
+      (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n x) := by
+  -- `equiv p` is `toPadicInt p = PadicInt.lift (toZModPow_compat p)`, and `toZModPow p n` is
+  -- `(zmodEquivTrunc p n).symm` composed with `truncate n`.
+  simp only [equiv, RingEquiv.coe_mk, Equiv.coe_fn_mk]
+  rw [toPadicInt, ← RingHom.comp_apply, PadicInt.lift_spec, toZModPow, RingHom.comp_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+
+/-- Two `p`-adic constants of a ring of characteristic `p` agree at length `n` exactly when the
+`p`-adic integers agree modulo `p ^ n`. -/
+theorem truncate_padicConstants_eq_iff (n : ℕ) {z z' : ℤ_[p]} :
+    truncate n (padicConstants p k z) = truncate n (padicConstants p k z') ↔
+      PadicInt.toZModPow n z = PadicInt.toZModPow n z' := by
+  have : Nontrivial k := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  have key (w : ℤ_[p]) : PadicInt.toZModPow n w =
+      (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n ((equiv p).symm w)) := by
+    rw [← toZModPow_equiv, RingEquiv.apply_symm_apply]
+  simp only [key, (TruncatedWittVector.zmodEquivTrunc p n).symm.injective.eq_iff,
+    padicConstants_apply, ← TruncatedWittVector.map_wittVector_truncate,
+    (TruncatedWittVector.map_injective n _ (ZMod.castHom dvd_rfl k).injective).eq_iff]
 
 /-- Over a ring of characteristic `p`, the finite constants embed in `W(k)/p^n`. -/
 theorem constantsMod_injective (n : ℕ) :

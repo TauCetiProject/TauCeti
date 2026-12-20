@@ -186,7 +186,7 @@ proportion `V_y(n) / n` of the times `1, …, n` spent at `y` converges almost s
 theorem ae_tendsto_visitCount_div_markovChainLaw (y : α) :
     ∀ᵐ x ∂markovChainLaw ν κ,
       Tendsto (fun n : ℕ => (visitCount (fun k => x (k + 1)) y n : ℝ) / n) atTop
-        (𝓝 (if hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤ then
+        (𝓝 (if Function.hittingAfter x {y} 0 ≠ ⊤ then
           (κ.meanReturnTime y)⁻¹.toReal else 0)) :=
   ae_tendsto_visitCount_div_of_ae_tendsto_dirac ν κ
     (κ.ae_tendsto_visitCount_div_markovChainLaw_dirac y)
@@ -197,7 +197,7 @@ theorem ae_tendsto_visitCount_div_markovChainLaw (y : α) :
 theorem tendsto_integral_visitCount_div_markovChainLaw (y : α) :
     Tendsto (fun n : ℕ => ∫ x, (visitCount (fun k => x (k + 1)) y n : ℝ) / n
         ∂markovChainLaw ν κ) atTop
-      (𝓝 ((markovChainLaw ν κ).real {x | hittingAfter (fun n x => x n) {y} 0 x ≠ ⊤} *
+      (𝓝 ((markovChainLaw ν κ).real {x | Function.hittingAfter x {y} 0 ≠ ⊤} *
         (κ.meanReturnTime y)⁻¹.toReal)) :=
   tendsto_integral_visitCount_div_of_ae_tendsto_dirac ν κ
     (κ.ae_tendsto_visitCount_div_markovChainLaw_dirac y)

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.LocallyConvex.HahnBanach
+import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 
 /-!
@@ -46,6 +47,9 @@ closed complement, and the bound is witnessed by a continuous projection `P` ont
 `‖x - P x‖ ≤ C' * ‖T x‖`. This is the abstract form of the Deny–Lions lemma: applied to the highest
 weak derivative of a Sobolev space with compact lower-order inclusion, it says that the quotient
 norm modulo the kernel of the top derivative is equivalent to the top seminorm.
+Conversely, over `ℝ` or `ℂ` an operator between Banach spaces with closed range and
+finite-dimensional kernel satisfies a compact-error estimate, with a projection onto its kernel as
+the compact error (`ContinuousLinearMap.exists_compact_estimate_of_isClosed_range`).
 
 An estimate `‖x‖ ≤ C * (‖T x‖ + ‖K x‖)`, the usual shape of an elliptic estimate, has this form
 after rescaling `K` (`ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm`).
@@ -357,6 +361,26 @@ theorem exists_projection_norm_sub_le_of_compact_estimate
   rw [← Submodule.projectionL_eq_self_sub_projectionL, le_inv_mul_iff₀ hc,
     ← T.apply_projectionL_ker h.symm x]
   exact hcX _ (Submodule.projectionL_apply_mem h.symm x)
+
+/-- **A closed-range operator with finite-dimensional kernel satisfies a compact-error estimate.**
+Over `ℝ` or `ℂ`, if `T` has closed range and finite-dimensional kernel between Banach spaces, then
+`‖x‖ ≤ C * ‖T x‖ + ‖P x‖` for a compact operator `P`: a continuous projection onto `ker T`, which
+is compact since it has finite rank. This is the converse of
+`ContinuousLinearMap.isClosed_range_of_compact_estimate` and
+`ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate`. -/
+theorem exists_compact_estimate_of_isClosed_range [CompleteSpace F] [FiniteDimensional 𝕜 T.ker]
+    (hT : IsClosed (T.range : Set F)) :
+    ∃ (C : ℝ) (P : E →L[𝕜] E), IsCompactOperator P ∧ ∀ x, ‖x‖ ≤ C * ‖T x‖ + ‖P x‖ := by
+  obtain ⟨P, C, -, -, hPrange, hbound⟩ :=
+    T.exists_projection_norm_le hT (Submodule.ClosedComplemented.of_finiteDimensional _)
+  have hP (x : E) : P x ∈ T.ker := hPrange ▸ LinearMap.mem_range_self _ x
+  have : LocallyCompactSpace 𝕜 := by
+    let _i := IsRCLikeNormedField.rclike 𝕜
+    infer_instance
+  have : ProperSpace T.ker := FiniteDimensional.proper 𝕜 _
+  -- The finite-rank projection factors through the finite-dimensional kernel, so it is compact.
+  exact ⟨C, P, (isCompactOperator_of_locallyCompactSpace_dom (P.codRestrict _ hP)).clm_comp
+    (Submodule.subtypeL _), hbound⟩
 
 end Projection
 

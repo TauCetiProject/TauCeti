@@ -33,6 +33,7 @@ part of the pinned type-`A` graph automorphism.
   `Matrix.GeneralLinearGroup.inverseTranspose_symm`: inverse transpose is involutive.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
+* `Matrix.GeneralLinearGroup.coe_inv_inverseTranspose`: the inverse of `(g⁻¹)ᵀ` is `gᵀ`.
 * `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
   symmetric exactly when it equals the inverse transpose of its inverse.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
@@ -44,7 +45,8 @@ part of the pinned type-`A` graph automorphism.
   image.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
-* `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
+* `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections, and
+  `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
 * `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
@@ -120,6 +122,11 @@ theorem unop_transposeMulEquiv_eq_inverseTranspose_inv {R : Type*} [CommRing R] 
     (transposeMulEquiv n g).unop = inverseTranspose g⁻¹ :=
   Units.ext <| by rw [coe_unop_transposeMulEquiv, coe_inverseTranspose, inv_inv]
 
+/-- The inverse of the inverse transpose of `g` is the transpose of `g`. -/
+theorem coe_inv_inverseTranspose (g : GL n A) :
+    (((inverseTranspose g)⁻¹ : GL n A) : Matrix n n A) = (g : Matrix n n A)ᵀ := by
+  rw [← map_inv, coe_inverseTranspose, inv_inv]
+
 /-- An invertible matrix is symmetric exactly when the inverse transpose of its inverse, which is
 its transpose, is the matrix itself. -/
 theorem inverseTranspose_inv_eq_iff_isSymm {g : GL n A} :
@@ -190,9 +197,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
 /-- Inverse transpose inverts the entries of an invertible diagonal matrix. -/
 @[simp]
 theorem inverseTranspose_diagGL [CommSemiring A] (d : n → Aˣ) :
-    Matrix.GeneralLinearGroup.inverseTranspose (diagGL d) = diagGL (fun i => (d i)⁻¹) := by
+    Matrix.GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal d) =
+        GeneralLinearGroup.diagonal (fun i => (d i)⁻¹) := by
   apply Units.ext
-  simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv, diagGL_coe]
+  simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv,
+      GeneralLinearGroup.coe_diagonal_apply]
 
 /-- Inverse transpose fixes every permutation matrix. -/
 @[simp]
@@ -212,6 +221,14 @@ theorem inverseTranspose_transvectionUnit [CommRing A] {i j : n} (hij : i ≠ j)
   rw [Matrix.GeneralLinearGroup.coe_inverseTranspose, transvectionUnit_inv,
     coe_transvectionUnit, coe_transvectionUnit]
   simp [Matrix.transvection, Matrix.transpose_add, Matrix.transpose_single]
+
+/-- The transpose of the elementary transvection `e_{i,j}(c)` is `e_{j,i}(c)`. -/
+@[simp]
+theorem unop_transposeMulEquiv_transvectionUnit [CommRing A] {i j : n} (hij : i ≠ j) (c : A) :
+    (Matrix.GeneralLinearGroup.transposeMulEquiv n (transvectionUnit hij c)).unop =
+      transvectionUnit hij.symm c := by
+  rw [Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
+    transvectionUnit_inv, inverseTranspose_transvectionUnit, neg_neg]
 
 /-- Over a commutative star ring, an invertible matrix is unitary exactly when its inverse
 transpose is its entrywise star. -/

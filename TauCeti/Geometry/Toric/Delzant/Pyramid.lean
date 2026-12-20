@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Analysis.Convex.Join
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
+public import TauCeti.Geometry.Toric.Delzant.Face.Quotient
 public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.MeasureTheory.Measure.Lebesgue.Triangle
+import TauCeti.MeasureTheory.Measure.Lebesgue.Cone
 
 /-!
 # Pyramid decompositions of polytopes
@@ -22,8 +22,9 @@ polytope, and `x₀` an interior point of `Δ`, lying strictly inside every cons
 `d j = ⟨x₀, u j⟩ - c j > 0` for every `j`. The *pyramid* over the facet
 `F j = {x ∈ Δ | ⟨x, u j⟩ = c j}` with apex `x₀` is the union of the segments from `x₀` to the points
 of `F j`, Mathlib's `convexJoin ℝ {x₀} (F j)`. This file cuts `Δ` into these pyramids and computes
-their volumes for polygons. This is the pyramid formula for the volume of a polytope, from which
-the volume of a Delzant polygon is read off its edges.
+their volumes in every rank. This is the pyramid formula for the volume of a polytope, which
+reduces the volume of a polytope to the volumes of its facets, and from which the volume of a
+Delzant polygon is read off its edges.
 
 **The pyramids.** In the gauge coordinates `g j y = ⟨x₀ - y, u j⟩ / d j` the polytope is
 `{y | g j y ≤ 1 for every j}`, and the facet `F j` is where moreover `g j y = 1`. A point `y` of
@@ -41,16 +42,29 @@ other facet, as every facet of a Delzant polytope does. Hence the pyramids overl
 for the lattice-normalized measure, and `vol(Δ) = ∑ j, vol(pyramid over F j)`
 (`TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`).
 
+**Pyramids in any rank.** Let the lattice `N` have rank `n + 1`, and let `b` be an integral basis
+of `N` whose first vector is `u j`, as the normals at any vertex of a Delzant polytope on `F j`
+provide. Its dual coordinates carry the lattice-normalized measure to Lebesgue measure, the first
+coordinate `⟨·, u j⟩` is constant on the hyperplane of `F j`, and the others,
+`⟨·, b (k + 1)⟩`, identify that hyperplane with `ℝⁿ`. In these coordinates the pyramid over
+`F j` is the cone with apex `x₀` over a subset of the hyperplane `{c j} × ℝⁿ`, of volume
+`|⟨x₀, u j⟩ - c j| vol(F j) / (n + 1)`, where `vol(F j)` is the Lebesgue measure of `F j` read in
+the coordinates `⟨·, b (k + 1)⟩`
+(`MeasureTheory.Measure.volume_prod_convexJoin_singleton_singleton_prod`,
+`TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`): the lattice distance of the apex
+from the hyperplane of the facet times the lattice-normalized volume of the facet, divided by the
+rank. When the vectors `b (k + 1)` map to an integral basis of the quotient lattice `N ⧸ ℤ u j`,
+this `vol(F j)` is the lattice-normalized volume of `F j` presented as a polyhedron of that
+quotient lattice (`TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`).
+
 **Polygons.** In rank two the facet `F j` through a vertex `v`, at which the facets `j` and `m`
 meet, is the edge `[v, w]` from `v` to the other end `w = v + t ε_m` of the edge leaving `v` off
 the facet `m` (`TauCeti.Toric.IsDelzant.edgeEnd`), with lattice length
-`t = ⟨w, u m⟩ - c m > 0`. The pyramid over `F j` is then the triangle with vertices `x₀`, `v` and
-`w`. In the coordinates `(⟨·, u j⟩, ⟨·, u m⟩)`, which carry the lattice-normalized measure to
-Lebesgue measure since `u j` and `u m` form a basis of the lattice, it is the triangle with
-vertices `(⟨x₀, u j⟩, ⟨x₀, u m⟩)`, `(c j, c m)` and `(c j, c m + t)`, of area
-`|(c j - ⟨x₀, u j⟩) t| / 2` (`TauCeti.volume_convexJoin_singleton_segment`). So its area is
-`|⟨x₀, u j⟩ - c j| t / 2` (`TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`): half the
-lattice length of the edge times the lattice distance of the apex from its line.
+`t = ⟨w, u m⟩ - c m > 0`. Since `u j` and `u m` form a basis of the lattice, the edge read in the
+coordinate `⟨·, u m⟩` of its line is the interval `[c m, c m + t]`, of length `t`. So the pyramid
+over `F j` has area `|⟨x₀, u j⟩ - c j| t / 2`
+(`TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`): half the lattice length of the edge
+times the lattice distance of the apex from its line.
 
 ## Main results
 
@@ -59,6 +73,12 @@ lattice length of the edge times the lattice distance of the apex from its line.
 * `TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`: the volume of a
   bounded polyhedron whose facets each have a point on no other facet is the sum of the volumes of
   the pyramids over its facets.
+* `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`: the pyramid over a facet with
+  apex at lattice distance `d` from its hyperplane has volume `d vol(F j) / (n + 1)` in rank
+  `n + 1`, with `vol(F j)` the volume of the facet in the dual coordinates of its hyperplane.
+* `TauCeti.Toric.volume_image_facetFace_eq_dualMeasure`: that volume of the facet, read in the
+  coordinates `⟨·, b (k + 1)⟩` of its hyperplane, is the lattice-normalized volume of the facet
+  presented in the quotient lattice `N ⧸ ℤ u j`.
 * `TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`: in rank two, the pyramid over an
   edge of lattice length `t`, with apex at lattice distance `d` from the line of the edge, has area
   `d t / 2`.
@@ -256,6 +276,130 @@ theorem dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin [Fintype ι] [
       fun j ↦ (hK j).measurableSet.nullMeasurableSet,
     tsum_fintype]
 
+/-! ### Pyramids in any rank -/
+
+omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
+/-- For an integral basis `b` whose first vector is the normal `u j`, the coordinates of `y` in
+the dual basis are `⟨y, u j⟩` followed by the coordinates `⟨y, b (k + 1)⟩`. -/
+private theorem dualBasis_equivFun_eq_cons {n : ℕ} (hi : IsIntegralLattice i)
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) (y : StrongDual ℝ V) :
+    (hi.dualBasis b).equivFun y = Fin.cons (y (i (u j))) (fun k : Fin n ↦ y (i (b k.succ))) := by
+  ext k
+  refine Fin.cases ?_ (fun k ↦ ?_) k <;> simp [hi.dualBasis_equivFun, hb]
+
+omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
+/-- A facet read in the dual coordinates `⟨·, b (k + 1)⟩` of its hyperplane, for an integral
+basis `b` whose first vector is its normal, is closed, hence measurable: it is the preimage of the
+facet under the continuous map sending `z` to the point with coordinates `(c j, z)`. -/
+private theorem measurableSet_image_facetFace {n : ℕ} (hi : IsIntegralLattice i)
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) :
+    MeasurableSet ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j}) := by
+  have := hi.finiteDimensional
+  set E := (hi.dualBasis b).equivFun
+  have hGF : (fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j} =
+      (fun z ↦ E.symm (Fin.cons (c j) z)) ⁻¹' facetFace i u c {j} := by
+    ext z
+    refine ⟨?_, fun hz ↦ ⟨_, hz, ?_⟩⟩
+    · rintro ⟨y, hy, rfl⟩
+      rw [mem_preimage, E.symm_apply_eq.2]
+      · exact hy
+      rw [dualBasis_equivFun_eq_cons hi b hb, (mem_facetFace.1 hy).2 j rfl]
+    · ext k
+      simpa [E, hi.dualBasis_equivFun] using congrFun (E.apply_symm_apply (Fin.cons (c j) z)) k.succ
+  rw [hGF]
+  exact ((isClosed_facetFace _).preimage (E.symm.toLinearMap.continuous_of_finiteDimensional.comp
+    (continuous_const.finCons continuous_id))).measurableSet
+
+/-- **The volume of a pyramid over a facet.** Let `b` be an integral basis of the lattice `N`, of
+rank `n + 1`, whose first vector is the normal `u j` of the facet `F j`. In the dual coordinates
+`⟨·, b (k + 1)⟩`, `k < n`, the hyperplane `⟨·, u j⟩ = c j` of the facet is a copy of `ℝⁿ`, and
+for every apex `x₀` the pyramid `convexJoin ℝ {x₀} (F j)` has lattice-normalized volume
+
+`|⟨x₀, u j⟩ - c j| vol(F j) / (n + 1)`,
+
+where `vol(F j)` is the Lebesgue measure of the facet read in these coordinates: the lattice
+distance of `x₀` from the hyperplane of the facet times the lattice-normalized volume of the facet,
+divided by the rank. No boundedness of the polyhedron is needed; if the facet has infinite volume,
+so does the pyramid, unless `x₀` lies on the hyperplane of the facet. -/
+theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegralLattice i)
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) (x₀ : StrongDual ℝ V) :
+    hi.dualMeasure (convexJoin ℝ {x₀} (facetFace i u c {j})) =
+      ENNReal.ofReal (|x₀ (i (u j)) - c j| / (n + 1)) *
+        volume ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j}) := by
+  have := hi.finiteDimensional
+  set F := facetFace i u c {j}
+  set G : StrongDual ℝ V → Fin n → ℝ := fun y k ↦ y (i (b k.succ))
+  set E := (hi.dualBasis b).equivFun
+  set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0
+  have hE (y : StrongDual ℝ V) : E y = Fin.cons (y (i (u j))) (G y) :=
+    dualBasis_equivFun_eq_cons hi b hb y
+  -- The coordinates `y ↦ (⟨y, u j⟩, G y)` are linear, and carry the facet to `{c j} × G(F j)`.
+  set L : StrongDual ℝ V →ₗ[ℝ] ℝ × (Fin n → ℝ) :=
+    (LinearMap.proj 0 ∘ₗ E.toLinearMap).prod
+      (LinearMap.pi (fun k : Fin n ↦ LinearMap.proj k.succ) ∘ₗ E.toLinearMap)
+  have hL (y : StrongDual ℝ V) : L y = (y (i (u j)), G y) := by
+    ext <;> simp [L, hE]
+  have heE : (fun y ↦ e (E y)) = L := by
+    ext y : 1
+    simp [e, hL, hE]
+  have hLF : L '' F = {c j} ×ˢ (G '' F) := by
+    ext ⟨r, z⟩
+    simp only [mem_image, hL, Prod.mk.injEq, mem_prod, mem_singleton_iff]
+    constructor
+    · rintro ⟨y, hy, rfl, rfl⟩
+      exact ⟨(mem_facetFace.1 hy).2 j rfl, y, hy, rfl⟩
+    · rintro ⟨rfl, y, hy, rfl⟩
+      exact ⟨y, hy, (mem_facetFace.1 hy).2 j rfl, rfl⟩
+  have hLP : L '' convexJoin ℝ {x₀} F = convexJoin ℝ {L x₀} (L '' F) := by
+    rw [← LinearMap.coe_toAffineMap, AffineMap.image_convexJoin, image_singleton]
+  calc hi.dualMeasure (convexJoin ℝ {x₀} F)
+      -- The lattice-normalized measure is Lebesgue measure in the dual-basis coordinates `E`.
+      _ = volume (E '' convexJoin ℝ {x₀} F) := by
+        rw [← hi.dualMeasure_preimage_dualBasis_equivFun b, preimage_image_eq _ E.injective]
+      -- Splitting off the first coordinate `⟨·, u j⟩` preserves Lebesgue measure.
+      _ = volume (L '' convexJoin ℝ {x₀} F) := by
+        rw [← preimage_image_eq (E '' convexJoin ℝ {x₀} F) e.injective,
+          (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) 0).measure_preimage_equiv, image_image,
+          heE]
+      -- In these coordinates the pyramid is the cone with apex `L x₀` over `{c j} × G(F j)`.
+      _ = (volume.prod volume) (convexJoin ℝ {L x₀} ({c j} ×ˢ (G '' F))) := by
+        rw [hLP, hLF, Measure.volume_eq_prod]
+      _ = ENNReal.ofReal (|c j - (L x₀).1| / (finrank ℝ (Fin n → ℝ) + 1)) * volume (G '' F) :=
+        Measure.volume_prod_convexJoin_singleton_singleton_prod _ _ _
+          (measurableSet_image_facetFace hi b hb)
+      _ = ENNReal.ofReal (|x₀ (i (u j)) - c j| / (n + 1)) * volume (G '' F) := by
+        rw [hL, finrank_fin_fun, abs_sub_comm]
+
+omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
+variable {N' V' : Type*} [AddCommGroup N'] [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {i' : N' →+ V'} {f : N →+ N'} {g : V →L[ℝ] V'} {j : ι} in
+/-- **The volume of a facet.** Present the facet `F j` in a quotient lattice `i' : N' →+ V'` as in
+`TauCeti.Toric.facetFace_eq_image_facetPolyhedron`, with `f (u j) = 0`, `g ∘ i = i' ∘ f` and a
+point `x₀` on `F j`. Let `b` be an integral basis of `N` indexed by `Fin (n + 1)` whose last
+vectors `b (k + 1)` map under `f` to an integral basis `b'` of `N'`. Read in the coordinates
+`⟨·, b (k + 1)⟩` of its hyperplane, `F j` has Lebesgue measure equal to the lattice-normalized
+volume of its quotient presentation. -/
+theorem volume_image_facetFace_eq_dualMeasure [Finite ι] [FiniteDimensional ℝ V']
+    [MeasurableSpace (StrongDual ℝ V')] [BorelSpace (StrongDual ℝ V')] {n : ℕ}
+    (hi' : IsIntegralLattice i') (b : Basis (Fin (n + 1)) ℤ N) (b' : Basis (Fin n) ℤ N')
+    (hb' : ∀ k, b' k = f (b k.succ)) (hfg : ∀ n, g (i n) = i' (f n)) (hf : f (u j) = 0)
+    (hg : LinearMap.ker g.toLinearMap ≤ Submodule.span ℝ ((fun l ↦ i (u l)) '' {j}))
+    (hF : (facetFace i u c {j}).Nonempty) (hx₀ : x₀ (i (u j)) = c j) :
+    volume ((fun y (k : Fin n) ↦ y (i (b k.succ))) '' facetFace i u c {j}) =
+      hi'.dualMeasure (facetPolyhedron i' (fun m : faceFacets i u c {j} ↦ f (u m))
+        fun m ↦ c m - x₀ (i (u m))) := by
+  set E := (hi'.dualBasis b').equivFun
+  -- In the coordinates of `F j`, the point `x₀ + y ∘ g` is a translate of the dual coordinates
+  -- of `y` for `b'`.
+  have hcomp : (fun y : StrongDual ℝ V' ↦ fun k : Fin n ↦ (x₀ + y.comp g) (i (b k.succ))) =
+      (fun z ↦ (fun k : Fin n ↦ x₀ (i (b k.succ))) + z) ∘ E := by
+    ext y k
+    simp [E, hb', hfg]
+  rw [facetFace_eq_image_facetPolyhedron hfg (forall_mem_singleton.2 hf) hg hF
+      (forall_mem_singleton.2 hx₀), image_image, hcomp,
+    image_comp, image_add_left, measure_preimage_add,
+    ← hi'.dualMeasure_preimage_dualBasis_equivFun b', preimage_image_eq _ E.injective]
+
 namespace IsDelzant
 
 variable (hΔ : IsDelzant i u c)
@@ -287,12 +431,8 @@ theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
   have hdiff := hv.activeSet_sdiff_singleton_eq hn hj m.property hjm
   have hF : facetFace i u c {j} = segment ℝ (v : StrongDual ℝ V) w := by
     rw [← hdiff, hΔ.facetFace_sdiff_singleton_eq_segment hi]
-  have hvj : (v : StrongDual ℝ V) (i (u j)) = c j := mem_activeSet_facetPairing.1 hj
   have hvm : (v : StrongDual ℝ V) (i (u m)) = c m := mem_activeSet_facetPairing.1 m.property
-  have hwj : w (i (u j)) = c j := mem_activeSet_facetPairing.1
-    (hΔ.sdiff_singleton_subset_activeSet_edgeEnd hi (hdiff ▸ mem_singleton j))
-  -- The normals `u j`, `u m` form a basis of the lattice, whose dual coordinates
-  -- `(⟨·, u j⟩, ⟨·, u m⟩)` carry the lattice-normalized measure to Lebesgue measure.
+  -- The normals `u j`, `u m` form a basis of the lattice.
   set f : Fin 2 → activeSet (facetPairing i u) c v := ![⟨j, hj⟩, m]
   have hf : Function.Bijective f := by
     refine ⟨fun a b hab ↦ ?_, fun l ↦ ?_⟩
@@ -301,21 +441,31 @@ theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
       · exact ⟨0, Subtype.ext h.symm⟩
       · exact ⟨1, Subtype.ext h.symm⟩
   set b := hv.basis.reindex (Equiv.ofBijective f hf).symm
-  set E := (hi.dualBasis b).equivFun
-  have hE (y : StrongDual ℝ V) : E y = ![y (i (u j)), y (i (u m))] := by
-    ext k
-    fin_cases k <;> simp [E, b, f]
-  -- In these coordinates the pyramid is the triangle with vertices `E x₀`, `E v` and `E w`.
-  have hEF : E '' convexJoin ℝ {x₀} (facetFace i u c {j}) =
-      convexJoin ℝ {E x₀} (segment ℝ (E v) (E w)) := by
-    simp only [hF, convexJoin_singleton_segment_eq_image, image_image, map_add, map_smul, map_sub]
-  rw [← preimage_image_eq (convexJoin ℝ {x₀} (facetFace i u c {j})) E.injective,
-    hi.dualMeasure_preimage_dualBasis_equivFun, hEF, volume_convexJoin_singleton_segment, hE, hE,
-    hE]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, hvj, hvm, hwj]
-  rw [show (c j - x₀ (i (u j))) * (w (i (u m)) - x₀ (i (u m))) -
-      (c j - x₀ (i (u j))) * (c m - x₀ (i (u m))) = (c j - x₀ (i (u j))) * t by ring,
-    abs_mul, abs_sub_comm, abs_of_pos ht]
+  have hb0 : b 0 = u j := by simp [b, f]
+  have hb1 : b 1 = u m := by simp [b, f]
+  -- Read in the coordinate `⟨·, u m⟩` of the line of the facet `j`, the edge `[v, w]` is the
+  -- interval `[c m, c m + t]`, of length `t`.
+  have hG : volume ((fun y (k : Fin 1) ↦ y (i (b k.succ))) '' facetFace i u c {j}) =
+      ENNReal.ofReal t := by
+    have himage : MeasurableEquiv.funUnique (Fin 1) ℝ ''
+        ((fun y (k : Fin 1) ↦ y (i (b k.succ))) '' facetFace i u c {j}) =
+          Icc (c m) (w (i (u m))) := by
+      trans (facetPairing i u m).toAffineMap '' segment ℝ (v : StrongDual ℝ V) w
+      · rw [image_image, hF]
+        congr 1
+        ext y
+        simp [hb1]
+      · rw [image_segment, segment_eq_Icc (by simp [hvm]; linarith)]
+        simp [hvm, w]
+    have h := (volume_preserving_funUnique (Fin 1) ℝ).measure_preimage_equiv
+      (MeasurableEquiv.funUnique (Fin 1) ℝ ''
+        ((fun y (k : Fin 1) ↦ y (i (b k.succ))) '' facetFace i u c {j}))
+    rwa [preimage_image_eq _ (MeasurableEquiv.funUnique (Fin 1) ℝ).injective, himage,
+      Real.volume_Icc] at h
+  rw [dualMeasure_convexJoin_facetFace_eq_mul_volume hi b hb0, hG,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
 
 end IsDelzant
 
