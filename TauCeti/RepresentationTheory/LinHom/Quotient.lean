@@ -29,8 +29,10 @@ noncomputable section
 
 namespace Representation
 
-variable {R G V M : Type*} [CommRing R] [Group G]
-  [AddCommGroup V] [Module R V] [AddCommGroup M] [Module R M]
+section
+
+variable {R G V M : Type*} [CommSemiring R] [Group G]
+  [AddCommMonoid V] [Module R V] [AddCommGroup M] [Module R M]
   (ρ : Representation R G V) (σ : Representation R G M) (e : V ≃ₗ[R] R) (g : G)
 
 /-- Evaluation at a basis vector takes the range of the conjugation difference onto
@@ -48,6 +50,12 @@ theorem map_range_linHom_sub_one :
       inv_mul_cancel, map_one, one_smul]
   rw [← LinearMap.range_comp, h, LinearEquiv.range_comp,
     LinearMap.range_smul_of_isUnit _ (isUnit_rankOneCharacter ρ e g⁻¹)]
+
+end
+
+variable {R G V M : Type*} [CommRing R] [Group G]
+  [AddCommMonoid V] [Module R V] [AddCommGroup M] [Module R M]
+  (ρ : Representation R G V) (σ : Representation R G M) (e : V ≃ₗ[R] R) (g : G)
 
 /-- Inverse rank-one twisting commutes with the quotient by the generator relation,
 turning the character-weighted relation into the ordinary one. -/
