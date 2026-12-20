@@ -235,7 +235,8 @@ theorem predistancePolynomial_spec {k : ℕ} (hk : G.IsRegularOfDegree k)
       pairing G.adjSpectralMeasure (G.predistancePolynomial k i) (G.predistancePolynomial k j) =
         (if i = j then (G.predistancePolynomial k i).eval (k : ℝ) else 0) ∧
       0 < (G.predistancePolynomial k i).eval (k : ℝ) := by
-  have hle : ∀ θ ∈ G.adjSpectrum, θ ≤ k := fun θ hθ ↦ hk.le_of_mem_adjSpectrum hθ
+  have hle : ∀ θ ∈ G.adjSpectrum, θ ≤ k := fun θ hθ ↦
+    (le_abs_self θ).trans (hk.abs_le_of_mem_adjSpectrum hθ)
   refine ⟨G.natDegree_predistancePolynomial hle hi, ?_, G.eval_predistancePolynomial_pos hle hi⟩
   split_ifs with hij
   · subst hij
