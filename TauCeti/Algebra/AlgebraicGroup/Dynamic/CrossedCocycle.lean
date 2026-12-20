@@ -58,7 +58,7 @@ variable (hα : ∀ γ x, α γ x = BialgHom.mapDomain (φ γ) x)
 
 include hφ hα in
 /-- The limit intertwines the parabolic action and the ambient action. -/
-theorem limit_parabolicAction (γ : Γ) (p : parabolic A l) :
+theorem limit_restrictMulAut (γ : Γ) (p : parabolic A l) :
     limit A l (α.restrictMulAut (parabolic A l) hP γ p) = α γ (limit A l p) := by
   rw [hα, BialgHom.mapDomain_limit_of_comp_eq _ (hφ γ)]
   apply congrArg (limit A l)
@@ -75,7 +75,7 @@ theorem exists_levi_smul_eq_of_parabolic
     ∃ q : parabolic A l, q.val ∈ levi A l ∧ q • c = d := by
   let q : parabolic A l := ⟨limit A l p, levi_le_parabolic (limit_mem_levi p)⟩
   refine ⟨q, limit_mem_levi p, CrossedCocycle.ext fun γ ↦ Subtype.ext ?_⟩
-  have he := limit_parabolicAction α hP φ hφ hα
+  have he := limit_restrictMulAut α hP φ hφ hα
   have h := CrossedCocycle.map_smul (limit A l) he p c
   rw [hp] at h
   have hγ := DFunLike.congr_fun h.symm γ
