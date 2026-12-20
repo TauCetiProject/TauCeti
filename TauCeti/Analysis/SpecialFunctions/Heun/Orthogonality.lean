@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -22,10 +23,10 @@ equation `D w = q w` of the operator
 
 On `(0, 1)`, with `p(t) = t ^ γ (1 - t) ^ δ (a - t) ^ ε` and
 `ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`, it satisfies the Lagrange identity
-`(p (g f' - f g'))' = ρ (g D f - f D g)`. If `f` and `g` solve the equation for `q ≠ q'` and are
-analytic on `[0, 1]`, including the singular points `0` and `1`, then for `Re γ > 0` and `Re δ > 0`
-the function `p (g f' - f g')` vanishes at both endpoints, and integration gives
-`(q - q') ∫₀¹ ρ f g = 0`.
+`(p (g f' - g' f))' = ρ (g D f - f D g)`, a case of `HasDerivAt.mul_wronskian`. If `f` and `g`
+solve the equation for `q ≠ q'` and are analytic on `[0, 1]`, including the singular points `0` and
+`1`, then for `Re γ > 0` and `Re δ > 0` the function `p (g f' - g' f)` vanishes at both endpoints,
+and integration gives `(q - q') ∫₀¹ ρ f g = 0`.
 
 For `1 < ‖a‖` this applies to the local solutions `Hl(a, q; α, β, γ, δ; ·)` at `0` that are also
 analytic at `1`, the Heun functions relative to `{0, 1}`.
@@ -69,14 +70,14 @@ variable {a q q' α β γ δ : ℂ}
 `p(t) = t ^ γ (1 - t) ^ δ (a - t) ^ ε` and
 `ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`. At a real `t` different from `0`, `1`
 and `a` at which the complex-valued functions `f` and `g` of a real variable are twice
-differentiable, `(p (g f' - f g'))' = ρ (g D f - f D g)`. The functions `f'` and `g'` need to be the
+differentiable, `(p (g f' - g' f))' = ρ (g D f - f D g)`. The functions `f'` and `g'` need to be the
 derivatives of `f` and `g` only at `t`. -/
 theorem hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian
     {f g f' g' : ℝ → ℂ} {f'' g'' : ℂ} {t : ℝ}
     (h0 : t ≠ 0) (h1 : t ≠ 1) (hat : a ≠ t) (hf : HasDerivAt f (f' t) t) (hf' : HasDerivAt f' f'' t)
     (hg : HasDerivAt g (g' t) t) (hg' : HasDerivAt g' g'' t) :
     HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ heunEps α β γ δ *
-        (g x * f' x - f x * g' x))
+        (g x * f' x - g' x * f x))
       ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) *
         (g t * (t * (t - 1) * (t - a) * f'' +
             (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) * f' t +
@@ -85,10 +86,10 @@ theorem hasDerivAt_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_wronskian
             (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) * g' t +
             α * β * t * g t))) t := by
   have h1' : (1 : ℂ) ≠ t := by exact_mod_cast h1.symm
-  refine ((hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow h0 h1' hat γ δ _).fun_mul
-    ((hg.fun_mul hf').fun_sub (hf.fun_mul hg'))).congr_deriv ?_
-  rw [cpow_mul_cpow_mul_cpow_eq_mul_cpow_sub_one (ofReal_ne_zero.mpr h0) (sub_ne_zero.mpr h1')
-    (sub_ne_zero.mpr hat) γ δ (heunEps α β γ δ)]
+  refine ((hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow h0 h1' hat γ δ _
+    ).mul_wronskian hg hg' hf hf').congr_deriv ?_
+  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr h0) γ, ← mul_cpow_sub_one (sub_ne_zero.mpr h1') δ,
+    ← mul_cpow_sub_one (sub_ne_zero.mpr hat) (heunEps α β γ δ)]
   ring
 
 /-! ### Orthogonality -/
@@ -114,13 +115,13 @@ theorem integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero
   have hcont {h : ℂ → ℂ} (hh : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ h t) :
       ContinuousOn (fun t : ℝ ↦ h t) (Icc 0 1) := fun t ht ↦
     ((hh t ht).continuousAt.comp continuous_ofReal.continuousAt).continuousWithinAt
-  -- `P = p (g f' - f g')` vanishes at `0` and at `1` and has the derivative `(q - q') ρ f g`.
+  -- `P = p (g f' - g' f)` vanishes at `0` and at `1` and has the derivative `(q - q') ρ f g`.
   set P : ℝ → ℂ := fun x ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ heunEps α β γ δ *
-    (g x * deriv f x - f x * deriv g x)
+    (g x * deriv f x - deriv g x * f x)
   have hP : ContinuousOn P (Icc 0 1) :=
     (continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow hγ hδ ha _).mul
     (((hcont hga).mul (hcont fun t ht ↦ (hfa t ht).deriv)).sub
-      ((hcont hfa).mul (hcont fun t ht ↦ (hga t ht).deriv)))
+      ((hcont fun t ht ↦ (hga t ht).deriv).mul (hcont hfa)))
   have hderiv (t : ℝ) (ht : t ∈ Ioo 0 1) : HasDerivAt P ((q - q') * ((t : ℂ) ^ (γ - 1) *
       (1 - t) ^ (δ - 1) * (a - t) ^ (heunEps α β γ δ - 1) * (f t * g t))) t := by
     have ht' := Ioo_subset_Icc_self ht
