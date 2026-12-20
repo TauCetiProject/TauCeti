@@ -56,10 +56,10 @@ arbitrary locally compact Hausdorff group `G`:
 
 ## Main results
 
-* `MeasureTheory.Integrable.smul_comp_inv_mul_swap_restrict_prod` and
-  `MeasureTheory.Integrable.smul_comp_inv_mul_swap_prod`: product integrability of the convolution
-  integrand on `(μ.restrict s).prod μ` (`μ s < ∞`, `1 ≤ p ≤ ∞`) and on `μ.prod μ` (`p = 1`) on
-  σ-compact locally compact Hausdorff groups.
+* `MeasureTheory.Integrable.smul_comp_inv_mul_swap_restrict_prod`: product integrability of the
+  convolution integrand on `(μ.restrict s).prod μ` (`μ s < ∞`, `1 ≤ p ≤ ∞`) on σ-compact locally
+  compact Hausdorff groups. Integrability on all of `μ.prod μ` for `p = 1` is
+  `MeasureTheory.Integrable.smul_comp_inv_mul_prod` below, which needs no `T2Space G`.
 * `MeasureTheory.Integrable.ae_integrable_smul_comp_inv_mul` and
   `MeasureTheory.Lp.ae_integrable_smul_comp_inv_mul`: on any locally compact Hausdorff group with a
   regular Haar measure `μ` and `1 ≤ p ≤ ∞`, `y ↦ h y • f (y⁻¹ * x)` is `μ`-integrable for
@@ -178,26 +178,6 @@ theorem Integrable.smul_comp_inv_mul_swap_restrict_prod {p : ℝ≥0∞} [Fact (
   exact ((integral_mono ((hfy y).smul (h y)).norm ((hfy y).norm.const_mul ‖h y‖) fun _ =>
     norm_smul_le _ _).trans_eq (integral_const_mul _ _)).trans
       (mul_le_mul_of_nonneg_left (hbound y) (norm_nonneg _))
-
-/-- On a σ-compact locally compact Hausdorff group with a regular Haar measure `μ`, the convolution
-integrand `(x, y) ↦ h y • f (y⁻¹ * x)` of two integrable functions is integrable on `μ.prod μ`. -/
-theorem Integrable.smul_comp_inv_mul_swap_prod {h : G → 𝕜} (hh : Integrable h μ) {f : G → E}
-    (hf : Integrable f μ) :
-    Integrable (fun q : G × G => h q.2 • f (q.2⁻¹ * q.1)) (μ.prod μ) := by
-  have hmeas : AEStronglyMeasurable (fun q : G × G => h q.2 • f (q.2⁻¹ * q.1)) (μ.prod μ) :=
-    (hh.aestronglyMeasurable.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd).smul
-      hf.aestronglyMeasurable.comp_inv_mul_swap_prod
-  refine ⟨hmeas, ?_⟩
-  rw [hasFiniteIntegral_def, lintegral_prod_symm _ hmeas.eNorm]
-  calc ∫⁻ y, ∫⁻ x, ‖h y • f (y⁻¹ * x)‖ₑ ∂μ ∂μ
-      ≤ ∫⁻ y, ∫⁻ x, ‖h y‖ₑ * ‖f (y⁻¹ * x)‖ₑ ∂μ ∂μ := by
-        gcongr with y x
-        exact eNorm_smul_le
-    _ = (∫⁻ y, ‖h y‖ₑ ∂μ) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
-        simp_rw [lintegral_const_mul'' _ (hf.comp_mul_left _).aestronglyMeasurable.eNorm,
-          lintegral_mul_left_eq_self (fun x => ‖f x‖ₑ)]
-        exact lintegral_mul_const'' _ hh.aestronglyMeasurable.eNorm
-    _ < ∞ := ENNReal.mul_lt_top hh.2 hf.2
 
 private theorem ae_integrable_smul_comp_inv_mul_of_sigmaCompact {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : MemLp f p μ) :
