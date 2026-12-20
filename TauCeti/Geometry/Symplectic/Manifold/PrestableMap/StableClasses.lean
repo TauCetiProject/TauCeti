@@ -8,10 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.DualGraph
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.MapGroupoid
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
-public import TauCeti.Analysis.Complex.RiemannSurface.Genus
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Effective
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Finite
 public import TauCeti.RingTheory.NovikovSeries.Basic
+import TauCeti.Analysis.Complex.RiemannSurface.Genus
 
 /-!
 # Effective classes of stable maps and their areas
