@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.AlternatingForm
-import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.AlmostKahler
 import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge
