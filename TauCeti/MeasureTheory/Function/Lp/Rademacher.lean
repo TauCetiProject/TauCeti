@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Embedding
 public import TauCeti.MeasureTheory.Function.Lp.Curry
-import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -64,18 +63,23 @@ theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E
       ENNReal.ofReal (rademacherMoment p.toReal g) ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  simp_rw [ofReal_rademacherMoment_rpow _ hq.le]
-  rw [lintegral_const_mul' _ _ (by simp),
-    lintegral_finsetSum' _ fun ε _ ↦ (by fun_prop)]
-  congr 1
-  refine Finset.sum_congr rfl fun ε _ ↦ ?_
-  let : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
-  rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (by fun_prop)]
-  simp_rw [Units.smul_def]
-  rw [← Lp.eNorm_sum_smul_eq_eLpNorm g Finset.univ (fun i ↦ (ε i : ℤ))]
-  -- The pointwise ℤ-module action on Lp is definitionally its additive group's zsmul;
-  -- its extended norms induced by NNNorm and the normed group also agree definitionally.
-  rfl
+  have hm := ofReal_rademacherMoment_toLp hp (fun i ↦ Lp.memLp (g i))
+  simp only [Lp.toLp_coeFn] at hm
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
+    (fun i ↦ Lp.aestronglyMeasurable (g i))] at hm
+  have hsign (ω : α) :
+      eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • g i ω) p (uniformOn Set.univ) =
+        ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) := by
+    simpa only [ENNReal.ofReal_toReal hp] using
+      eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hq (fun i ↦ g i ω)
+  simp_rw [hsign] at hm
+  have hmeas : AEStronglyMeasurable
+      (fun ω ↦ ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω)) μ := by
+    apply ENNReal.continuous_ofReal.comp_aestronglyMeasurable
+    simp only [rademacherMoment_def, Finset.expect_eq_sum_div_card]
+    fun_prop
+  simpa only [eNorm_eq_self, ← hm] using
+    lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hmeas
 
 end Pointwise
 
