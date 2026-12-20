@@ -234,6 +234,14 @@ theorem WeaklySubharmonicOn.rieszMeasure_eq (h : WeaklySubharmonicOn μ Ω u) {�
   Measure.ext_of_integral_eq_on_testFunction fun φ ↦
     (h.integral_laplacian_mul_eq_integral_rieszMeasure φ).symm.trans (hν φ)
 
+/-- **Identifying the Riesz measure from a distributional identity.** If `u` is locally integrable
+on `Ω` and a regular measure `ν` on `Ω` represents its distributional Laplacian, then `u` is
+weakly subharmonic on `Ω` and `ν` is its Riesz measure. -/
+theorem rieszMeasure_eq_of_locallyIntegrableOn (hu : LocallyIntegrableOn u Ω μ) {ν : Measure Ω}
+    [ν.Regular] (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x * u x ∂μ = ∫ x, φ x ∂ν) :
+    rieszMeasure μ Ω u = ν :=
+  ((weaklySubharmonicOn_iff_exists_regular hu).2 ⟨ν, inferInstance, hν⟩).rieszMeasure_eq hν
+
 /-- The Riesz measure of a weakly harmonic function is zero. -/
 @[simp]
 theorem WeaklyHarmonicOn.rieszMeasure_eq_zero (h : WeaklyHarmonicOn μ Ω u) :

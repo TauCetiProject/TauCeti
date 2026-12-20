@@ -406,7 +406,7 @@ theorem rieszMeasure_log_norm_sub (c : ℂ) :
   have hloc : LocallyIntegrableOn (fun z : ℂ ↦ Real.log ‖z - c‖) (⊤ : Opens ℂ) := by
     simpa only [norm_sub_rev] using
       (locallyIntegrable_log_norm_sub (μ := volume) c).locallyIntegrableOn _
-  exact ((weaklySubharmonicOn_iff_exists_regular hloc).2 ⟨_, this, hν⟩).rieszMeasure_eq hν
+  exact rieszMeasure_eq_of_locallyIntegrableOn hloc hν
 
 end LogNorm
 

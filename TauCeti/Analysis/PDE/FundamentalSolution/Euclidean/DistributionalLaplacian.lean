@@ -297,6 +297,6 @@ theorem rieszMeasure_norm_sub (a : EuclideanSpace ℝ (Fin 1)) :
   have hloc : LocallyIntegrableOn (fun x : EuclideanSpace ℝ (Fin 1) ↦ ‖x - a‖)
       (⊤ : Opens (EuclideanSpace ℝ (Fin 1))) :=
     ((continuous_id.sub continuous_const).norm.locallyIntegrable).locallyIntegrableOn _
-  exact ((weaklySubharmonicOn_iff_exists_regular hloc).2 ⟨_, this, hν⟩).rieszMeasure_eq hν
+  exact rieszMeasure_eq_of_locallyIntegrableOn hloc hν
 
 end TauCeti
