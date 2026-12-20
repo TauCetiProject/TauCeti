@@ -134,10 +134,10 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
   obtain ⟨_, hCM, hdim⟩ := P.isCohenMacaulay_localization_quotient_map p M m hM
   let φ : S →ₐ[R] Localization.AtPrime m :=
     Localization.localAlgHom Q m (IsScalarTower.toAlgHom R P.Ring A) rfl
-  let rs : List S :=
-    List.ofFn ((algebraMap P.Ring S ∘ P.relation) ∘ (Finite.equivFin σ).symm)
+  obtain ⟨rs, hrs, hspan⟩ :=
+    Ideal.exists_ofList_eq_span_range (algebraMap P.Ring S ∘ P.relation)
   have hker : RingHom.ker (φ : S →+* Localization.AtPrime m) = Ideal.ofList rs := by
-    simp only [rs, Ideal.ofList_ofFn, EquivLike.range_comp]
+    rw [hspan]
     exact P.ker_localAlgHom m
   have hker_le : Ideal.ofList rs ≤ maximalIdeal S := le_maximalIdeal (by
     rw [← hker]
@@ -156,7 +156,7 @@ private theorem flat_localization_atPrime_of_isMaximal (P : Presentation R A ι 
   have hle := (Ideal.ringKrullDim_quotient_quotient_map_ker
     (P.localAlgHom_surjective m) I).trans_le hB
   have hlen : (rs.map (algebraMap S (S ⧸ I))).length = Nat.card σ := by
-    simp only [rs, List.length_map, List.length_ofFn]
+    rw [List.length_map, hrs]
   have hreg : IsRegular (S ⧸ I) (rs.map (algebraMap S (S ⧸ I))) := by
     refine hCM.isRegular_of_ringKrullDim_quotient_add_length_le _ hmem ?_
     rw [hdim, hP, hlen, ← Ideal.map_ofList, ← hker, Nat.cast_add]

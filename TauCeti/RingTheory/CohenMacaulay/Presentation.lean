@@ -54,10 +54,10 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   let φ : Q →ₐ[k] B := Localization.localAlgHom q m (IsScalarTower.toAlgHom k P.Ring A) rfl
   let : Algebra Q B := φ.toRingHom.toAlgebra
   have hsurj : Function.Surjective (algebraMap Q B) := P.localAlgHom_surjective m
-  let rs : List Q :=
-    List.ofFn ((algebraMap P.Ring Q ∘ P.relation) ∘ (Finite.equivFin σ).symm)
+  obtain ⟨rs, hrs, hspan⟩ :=
+    Ideal.exists_ofList_eq_span_range (algebraMap P.Ring Q ∘ P.relation)
   have hker : RingHom.ker (algebraMap Q B) = Ideal.ofList rs := by
-    simp only [rs, Ideal.ofList_ofFn, EquivLike.range_comp]
+    rw [hspan]
     exact P.ker_localAlgHom m
   have hB : ringKrullDim B = P.dimension := by
     rw [IsLocalization.AtPrime.ringKrullDim_eq_height m B]
@@ -70,7 +70,7 @@ theorem isCohenMacaulay_localization_atMaximal (hcard : Nat.card σ ≤ Nat.card
   apply Module.IsCohenMacaulay.of_surjective_of_ringKrullDim_add_length_eq
     TauCeti.IsRegularLocalRing.isCohenMacaulay hsurj rs hker
   rw [hB, hQ]
-  simp only [rs, List.length_ofFn, dimension]
+  rw [hrs, dimension]
   norm_cast
   omega
 

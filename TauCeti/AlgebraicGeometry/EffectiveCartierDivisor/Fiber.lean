@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 import TauCeti.RingTheory.Flat.PrincipalQuotient
 import TauCeti.RingTheory.Flat.Fiber.FinitePresentation
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.Localization.Ideal
 
 /-!
