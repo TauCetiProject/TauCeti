@@ -41,6 +41,8 @@ solved.
 * `TauCeti.mul_deriv_outerCoeff_zero_add`, `TauCeti.mul_deriv_outerCoeff_succ_add`: the first-order
   equations.
 * `TauCeti.outerCoeff_zero_apply_one`, `TauCeti.outerCoeff_succ_apply_one`: the values at `1`.
+* `TauCeti.outerCoeff_zero_congr`: the leading coefficient on an order-connected set containing `1`
+  only depends on the data on that set.
 * `TauCeti.outerCoeff_spec`: for smooth data with `a ≠ 0` on `[0, 1]`, all of this on `[0, 1]`.
 
 ## References
@@ -90,6 +92,20 @@ theorem outerCoeff_zero_apply_one (a b f : ℝ → ℝ) (β : ℝ) : outerCoeff 
 theorem outerCoeff_succ_apply_one (a b f : ℝ → ℝ) (β : ℝ) (k : ℕ) :
     outerCoeff a b f β (k + 1) 1 = 0 := by
   simp [outerCoeff_succ_apply]
+
+/-- On an order-connected set containing `1`, the leading outer coefficient only depends on the
+values of the data on that set. -/
+theorem outerCoeff_zero_congr {a' b' f' : ℝ → ℝ} {J : Set ℝ} (hJc : J.OrdConnected)
+    (h1 : (1 : ℝ) ∈ J) (ha : EqOn a a' J) (hb : EqOn b b' J) (hf : EqOn f f' J) (β : ℝ) :
+    EqOn (outerCoeff a b f β 0) (outerCoeff a' b' f' β 0) J := by
+  intro x hx
+  have hsub {y : ℝ} (hy : y ∈ J) : uIcc x y ⊆ J := hJc.uIcc_subset hx hy
+  have hint {y : ℝ} (hy : y ∈ J) : ∫ s in x..y, b s / a s = ∫ s in x..y, b' s / a' s :=
+    intervalIntegral.integral_congr fun s hs ↦ by simp only [ha (hsub hy hs), hb (hsub hy hs)]
+  rw [outerCoeff_zero_apply, outerCoeff_zero_apply, hint h1]
+  congr 1
+  exact intervalIntegral.integral_congr fun r hr ↦ by
+    simp only [hint (hsub h1 hr), ha (hsub h1 hr), hf (hsub h1 hr)]
 
 /-- The leading outer coefficient in the form of the variation of constants formula. -/
 private theorem outerCoeff_zero_eq (a b f : ℝ → ℝ) (β : ℝ) :
