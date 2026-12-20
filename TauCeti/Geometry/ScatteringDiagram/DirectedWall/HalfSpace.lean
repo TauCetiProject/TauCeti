@@ -13,7 +13,7 @@ import TauCeti.Analysis.Convex.Halfspace
 
 Let `W` be a directed wall and `μ` an integral functional with real extension `ℓ`. If some
 support point `x` of `W` satisfies `a < ℓ x`, the cut `W.support ∩ {a ≤ ℓ}` is again the support
-of a directed wall with the normal, ray and label of `W` (`TauCeti.DirectedWall.cutHalfspace`). It
+of a directed wall with the normal, ray and label of `W` (`TauCeti.DirectedWall.cutHalfSpace`). It
 is a rational-normal polyhedron, and it spans the same affine subspace as `W.support`, because it
 contains a strictly feasible point (`AffineMap.affineSpan_inter_le_eq`). For example, cutting a
 full affine hyperplane by a functional nonconstant on it gives a half-hyperplane, and in
@@ -21,9 +21,9 @@ the plane a half-line.
 
 Incomingness asks that the support be preserved by the geometric degree direction `i(ρ w)`. A cut
 of an incoming wall is incoming exactly when `μ(ρ w) ≥ 0`
-(`TauCeti.DirectedWall.incoming_cutHalfspace_iff`). The condition is necessary for every cut, of an
+(`TauCeti.DirectedWall.incoming_cutHalfSpace_iff`). The condition is necessary for every cut, of an
 incoming wall or not: when `μ(ρ w) < 0`, the ray in direction `i(ρ w)` from a strictly feasible
-point leaves the half-space (`TauCeti.DirectedWall.nonneg_of_incoming_cutHalfspace`). In
+point leaves the half-space (`TauCeti.DirectedWall.nonneg_of_incoming_cutHalfSpace`). In
 particular, whether the cut of an incoming wall is incoming does not depend on the offset `a`.
 
 The directed walls and their incomingness follow T. Mandel, *Scattering diagrams, theta functions,
@@ -58,7 +58,7 @@ variable {Γ Λ R V L : Type*} [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup 
 /-- The wall `W` cut by the closed half-space `{x | a ≤ ℓ x}`, where `ℓ` is the real extension
 of the integral functional `μ` and some support point lies strictly inside the half-space. The
 normal, ray and label are those of `W`. -/
-def cutHalfspace (μ : Λ →+ ℤ) (a : ℝ) (hμ : ∃ x ∈ W.support, a < h.realCharacter μ x) :
+def cutHalfSpace (μ : Λ →+ ℤ) (a : ℝ) (hμ : ∃ x ∈ W.support, a < h.realCharacter μ x) :
     DirectedWall (d := d) h H where
   normal := W.normal
   normal_ne_zero := W.normal_ne_zero
@@ -94,24 +94,24 @@ variable (μ : Λ →+ ℤ) (a : ℝ) (hμ : ∃ x ∈ W.support, a < h.realChar
 
 /-- Cutting keeps the normal. -/
 @[simp]
-theorem cutHalfspace_normal : (W.cutHalfspace μ a hμ).normal = W.normal := (rfl)
+theorem cutHalfSpace_normal : (W.cutHalfSpace μ a hμ).normal = W.normal := (rfl)
 
 /-- Cutting keeps the supported ray. -/
 @[simp]
-theorem cutHalfspace_ray : (W.cutHalfspace μ a hμ).ray = W.ray := (rfl)
+theorem cutHalfSpace_ray : (W.cutHalfSpace μ a hμ).ray = W.ray := (rfl)
 
 /-- The support of the cut wall is the intersection with the closed half-space. -/
 @[simp]
-theorem cutHalfspace_support :
-    (W.cutHalfspace μ a hμ).support = W.support ∩ {x | a ≤ h.realCharacter μ x} := (rfl)
+theorem cutHalfSpace_support :
+    (W.cutHalfSpace μ a hμ).support = W.support ∩ {x | a ≤ h.realCharacter μ x} := (rfl)
 
 /-- Cutting keeps the label. -/
 @[simp]
-theorem cutHalfspace_label : (W.cutHalfspace μ a hμ).label = W.label := (rfl)
+theorem cutHalfSpace_label : (W.cutHalfSpace μ a hμ).label = W.label := (rfl)
 
 /-- If a cut wall is incoming, the cutting functional is nonnegative on the degree direction:
 otherwise the geometric ray from a strictly feasible support point leaves the half-space. -/
-theorem nonneg_of_incoming_cutHalfspace (hc : (W.cutHalfspace μ a hμ).Incoming) :
+theorem nonneg_of_incoming_cutHalfSpace (hc : (W.cutHalfSpace μ a hμ).Incoming) :
     0 ≤ μ (ρ W.ray.generator) := by
   obtain ⟨x, hx, hax⟩ := hμ
   by_contra hneg
@@ -121,17 +121,17 @@ theorem nonneg_of_incoming_cutHalfspace (hc : (W.cutHalfspace μ a hμ).Incoming
   have hsc : s * -(μ (ρ W.ray.generator) : ℝ) = h.realCharacter μ x - a :=
     div_mul_cancel₀ _ (by linarith)
   have hmem := (incoming_iff _).mp hc x ⟨hx, hax.le⟩ (s + 1) (by linarith)
-  simp only [cutHalfspace_support, cutHalfspace_ray, Set.mem_inter_iff,
+  simp only [cutHalfSpace_support, cutHalfSpace_ray, Set.mem_inter_iff,
     Set.mem_ofPred_eq, map_add, map_smul, h.realCharacter_apply, smul_eq_mul] at hmem
   nlinarith [hmem.2]
 
 /-- A cut of an incoming wall by a functional nonnegative on the degree direction is incoming. -/
-theorem Incoming.cutHalfspace {W : DirectedWall (d := d) h H} (hW : W.Incoming)
+theorem Incoming.cutHalfSpace {W : DirectedWall (d := d) h H} (hW : W.Incoming)
     {hμ : ∃ x ∈ W.support, a < h.realCharacter μ x} (h0 : 0 ≤ μ (ρ W.ray.generator)) :
-    (W.cutHalfspace μ a hμ).Incoming := by
+    (W.cutHalfSpace μ a hμ).Incoming := by
   rw [incoming_iff]
   intro x hx t ht
-  simp only [cutHalfspace_support, cutHalfspace_ray, Set.mem_inter_iff,
+  simp only [cutHalfSpace_support, cutHalfSpace_ray, Set.mem_inter_iff,
     Set.mem_ofPred_eq] at hx ⊢
   refine ⟨(incoming_iff W).mp hW x hx.1 t ht, ?_⟩
   have hc : (0 : ℝ) ≤ μ (ρ W.ray.generator) := by exact_mod_cast h0
@@ -140,8 +140,8 @@ theorem Incoming.cutHalfspace {W : DirectedWall (d := d) h H} (hW : W.Incoming)
 
 /-- A cut of an incoming wall is incoming exactly when the cutting functional is nonnegative on
 the degree direction. The offset of the half-space plays no role. -/
-theorem incoming_cutHalfspace_iff (hW : W.Incoming) :
-    (W.cutHalfspace μ a hμ).Incoming ↔ 0 ≤ μ (ρ W.ray.generator) :=
-  ⟨W.nonneg_of_incoming_cutHalfspace μ a hμ, hW.cutHalfspace μ a⟩
+theorem incoming_cutHalfSpace_iff (hW : W.Incoming) :
+    (W.cutHalfSpace μ a hμ).Incoming ↔ 0 ≤ μ (ρ W.ray.generator) :=
+  ⟨W.nonneg_of_incoming_cutHalfSpace μ a hμ, hW.cutHalfSpace μ a⟩
 
 end TauCeti.DirectedWall

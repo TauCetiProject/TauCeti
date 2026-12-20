@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import TauCeti.Algebra.PositiveDegrees.Basis
-public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Halfspace
+public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.HalfSpace
 
 /-!
 # Incoming walls with affine supports
@@ -19,7 +19,8 @@ standard basis), arbitrary wall spaces, and labels anywhere in the relevant wall
 
 * Take `ρ = id`, the plane `ℝ²` with lattice `ℤ²`, the ray `w = e₁` and the normal `m = e₂*`.
   The half-line `𝔡 = ℝ_{≥0} e₁` and its translate `𝔡 + 2e₁` are supports of incoming walls
-  (`TauCeti.DirectedWall.Examples.incoming_horizontalHalfLine`), since translation does not change
+  (see `TauCeti.DirectedWall.Examples.horizontalHalfLine_two_support_eq_vadd` and
+  `TauCeti.DirectedWall.Examples.incoming_horizontalHalfLine`), since translation does not change
   the recession cone. Yet `e₁ ∈ 𝔡` and `e₁ ∉ 𝔡 + 2e₁`
   (`TauCeti.DirectedWall.Examples.geometricDirection_mem_horizontalHalfLine_zero`,
   `TauCeti.DirectedWall.Examples.geometricDirection_notMem_horizontalHalfLine_two`). Incomingness
@@ -33,7 +34,7 @@ standard basis), arbitrary wall spaces, and labels anywhere in the relevant wall
   `TauCeti.DirectedWall.Examples.incoming_pointWall`).
 
 The walls are `TauCeti.DirectedWall.ofAffineHyperplane` and its half-space cuts
-`TauCeti.DirectedWall.cutHalfspace`. The directed walls and their incomingness follow T. Mandel,
+`TauCeti.DirectedWall.cutHalfSpace`. The directed walls and their incomingness follow T. Mandel,
 *Scattering diagrams, theta functions, and refined tropical curve counts*,
 [arXiv:1503.06183v5](https://arxiv.org/abs/1503.06183v5), §2.2 (Definition 2.2 and Remark 2.3),
 with affine supports, alongside M. Gross, P. Hacking, S. Keel and M. Kontsevich, *Canonical bases
@@ -120,7 +121,7 @@ normal `e₂*`: the horizontal axis cut by the half-plane `{a ≤ x}`. -/
 def horizontalHalfLine (a : ℝ) :
     DirectedWall (d := ℕ²)
       (isIntegralLattice_castAddHom.prod isIntegralLattice_castAddHom) H :=
-  (horizontalAxis g).cutHalfspace (AddMonoidHom.fst ℤ ℤ) a
+  (horizontalAxis g).cutHalfSpace (AddMonoidHom.fst ℤ ℤ) a
     ⟨(a + 1, 0), by simp [horizontalAxis_support], by simp⟩
 
 /-- The ray of `horizontalHalfLine`. -/
@@ -140,7 +141,7 @@ def horizontalHalfLine (a : ℝ) :
 theorem horizontalHalfLine_support (a : ℝ) :
     (horizontalHalfLine g a).support = (fun t : ℝ => (t, (0 : ℝ))) '' Set.Ici a := by
   ext ⟨x, y⟩
-  simp only [horizontalHalfLine, cutHalfspace_support, horizontalAxis_support,
+  simp only [horizontalHalfLine, cutHalfSpace_support, horizontalAxis_support,
     IsIntegralLattice.realCharacter_fst, Set.mem_inter_iff, Set.mem_ofPred_eq,
     LinearMap.fst_apply, Set.mem_image, Set.mem_Ici, Prod.mk.injEq]
   constructor
@@ -150,7 +151,7 @@ theorem horizontalHalfLine_support (a : ℝ) :
     exact ⟨rfl, ht⟩
 
 /-- The half-line starting at `2e₁` is the translate `𝔡 + 2e₁` of `𝔡 = ℝ_{≥0} e₁`. -/
-theorem horizontalHalfLine_two_support :
+theorem horizontalHalfLine_two_support_eq_vadd :
     (horizontalHalfLine g 2).support =
       ((2 : ℝ), (0 : ℝ)) +ᵥ (horizontalHalfLine g 0).support := by
   have hi : Set.Ici (2 : ℝ) = (fun t => 2 + t) '' Set.Ici 0 := by
@@ -163,7 +164,7 @@ theorem horizontalHalfLine_two_support :
 incoming horizontal axis by `{a ≤ x}` is incoming since `e₁*(e₁) = 1 ≥ 0`. In particular both
 `𝔡 = ℝ_{≥0} e₁` and its translate `𝔡 + 2e₁` are incoming. -/
 theorem incoming_horizontalHalfLine (a : ℝ) : (horizontalHalfLine g a).Incoming :=
-  ((horizontalAxis g).incoming_cutHalfspace_iff _ a _ (incoming_ofAffineHyperplane ..)).mpr
+  ((horizontalAxis g).incoming_cutHalfSpace_iff _ a _ (incoming_ofAffineHyperplane ..)).mpr
     (by simp [horizontalAxis])
 
 /-- The geometric degree direction `e₁` of the ray lies in the support `𝔡 = ℝ_{≥0} e₁`. -/
@@ -180,7 +181,7 @@ theorem geometricDirection_notMem_horizontalHalfLine_two :
         ((horizontalHalfLine g 2).ray.generator) ∉ (horizontalHalfLine g 2).support := by
   rw [horizontalHalfLine_support]
   rintro ⟨t, ht, he⟩
-  simp only [horizontalHalfLine, horizontalAxis, cutHalfspace_ray, ofAffineHyperplane_ray,
+  simp only [horizontalHalfLine, horizontalAxis, cutHalfSpace_ray, ofAffineHyperplane_ray,
     horizontalRay_generator] at he
   have he₁ : t = 1 := by simpa using congrArg Prod.fst he
   linarith [Set.mem_Ici.mp ht]
