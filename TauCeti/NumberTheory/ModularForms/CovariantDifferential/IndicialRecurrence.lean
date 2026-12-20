@@ -12,12 +12,14 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 import Mathlib.Tactic
 
 /-!
-# Formal indicial recurrences for modular differential operators
+# Formal indicial recurrences for iterated Serre-type operators
 
 This file isolates the triangular coefficient calculation for iterated Serre operators. Solutions
 are sought in Frobenius form `q^α · f`, with `f ∈ ℂ⟦X⟧`; consequently, `serreStep` and `operator`
 are the `q^α`-conjugated operators acting on `f`. The intended Serre series is `E₂`, although the
-formal recurrence is stated for any series with constant coefficient one.
+formal recurrence is stated for any series with constant coefficient one. Modular differential
+operators are the intended special case: `e = formalE2` and each coefficient `b j` is modular
+of weight `2 * (s - j)`. The recurrence itself does not impose these modularity conditions.
 
 The main results decompose every operator coefficient into its indicial diagonal term and an
 explicit lower-coefficient residual, characterize resonant coefficient equations, and construct
@@ -35,19 +37,17 @@ namespace MLDE
 open PowerSeries
 
 /-- The weight used by the `j`th Serre step, viewed as a complex scalar and divided by `12`. -/
-def serreWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
+def serreStepWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
 
-@[simp]
-theorem serreWeight_def (k : ℤ) (j : ℕ) :
-    serreWeight k j = ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 := by
-  rw [serreWeight]
+theorem serreStepWeight_def (k : ℤ) (j : ℕ) :
+    serreStepWeight k j = ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 := by
+  rw [serreStepWeight]
 
 /-- The diagonal coefficient of the `j`th Serre step at coefficient number `n`. -/
-def serreDiagonal (k : ℤ) (α : ℂ) (j n : ℕ) : ℂ := α + n - serreWeight k j
+def serreDiagonal (k : ℤ) (α : ℂ) (j n : ℕ) : ℂ := α + n - serreStepWeight k j
 
-@[simp]
 theorem serreDiagonal_def (k : ℤ) (α : ℂ) (j n : ℕ) :
-    serreDiagonal k α j n = α + n - serreWeight k j := by
+    serreDiagonal k α j n = α + n - serreStepWeight k j := by
   rw [serreDiagonal]
 
 /-- The `q^α`-conjugated formal operator `α + q d/dq - (w/12)e` at weight `w`. -/
@@ -88,7 +88,7 @@ theorem serreIterate_succ (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (j : ℕ) :
 /-- The product of the diagonal factors in the first `j` Serre steps. -/
 def indicialFactor (k : ℤ) : ℕ → ℂ → ℂ
   | 0, _ => 1
-  | j + 1, z => (z - serreWeight k j) * indicialFactor k j z
+  | j + 1, z => (z - serreStepWeight k j) * indicialFactor k j z
 
 @[simp]
 theorem indicialFactor_zero (k : ℤ) (z : ℂ) : indicialFactor k 0 z = 1 := by
@@ -96,14 +96,14 @@ theorem indicialFactor_zero (k : ℤ) (z : ℂ) : indicialFactor k 0 z = 1 := by
 
 @[simp]
 theorem indicialFactor_succ (k : ℤ) (j : ℕ) (z : ℂ) :
-    indicialFactor k (j + 1) z = (z - serreWeight k j) * indicialFactor k j z := by
+    indicialFactor k (j + 1) z = (z - serreStepWeight k j) * indicialFactor k j z := by
   rw [indicialFactor]
 
 /-- The explicit finite-convolution residual for the `j`fold iterated Serre operator. -/
 def iterateResidual (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) : ℕ → ℕ → (ℕ → ℂ) → ℂ
   | 0, _, _ => 0
   | j + 1, n, c =>
-      serreDiagonal k α j n * iterateResidual k α e j n c - serreWeight k j *
+      serreDiagonal k α j n * iterateResidual k α e j n c - serreStepWeight k j *
         lowerConvolution e (fun m ↦
           indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n
 
@@ -116,7 +116,7 @@ theorem iterateResidual_order_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (n : �
 theorem iterateResidual_order_succ (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j n : ℕ)
     (c : ℕ → ℂ) :
     iterateResidual k α e (j + 1) n c =
-      serreDiagonal k α j n * iterateResidual k α e j n c - serreWeight k j *
+      serreDiagonal k α j n * iterateResidual k α e j n c - serreStepWeight k j *
         lowerConvolution e (fun m ↦
           indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n := by
   rw [iterateResidual]
@@ -163,10 +163,12 @@ theorem coeff_serreIterate (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0
           iterateResidual k α e j m (fun r ↦ coeff r f))
         (fun m _ ↦ ih m)
       rw [hconv, iterateResidual, indicialFactor]
-      simp only [serreDiagonal, serreWeight]
+      simp only [serreDiagonal, serreStepWeight]
       ring
 
-/-- The `q^α`-conjugate of a monic formal modular differential operator of order `s`. -/
+/-- The `q^α`-conjugate of a monic formal Serre-type operator of order `s`, with arbitrary
+formal coefficients `b`. The modular case takes `e = formalE2` and each `b j` modular of
+weight `2 * (s - j)`; these are not hypotheses of this formal definition. -/
 noncomputable def operator (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (f : ℂ⟦X⟧) : ℂ⟦X⟧ :=
   serreIterate k α e s f + ∑ j : Fin s, b j * serreIterate k α e j f
@@ -423,7 +425,7 @@ theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
 /-- With order one and zero lower term, the indicial polynomial is `z - k / 12`. -/
 theorem indicialPolynomialEval_one_zero (k : ℤ) (z : ℂ) :
     indicialPolynomialEval k 1 (fun _ ↦ 0) z = z - (k : ℂ) / 12 := by
-  simp [indicialPolynomialEval, indicialFactor, serreWeight]
+  simp [indicialPolynomialEval, indicialFactor, serreStepWeight]
 
 /-- At the indicial root `k / 12`, the order-one formal `E₂` equation has one normalized
 solution for every prescribed constant term. -/

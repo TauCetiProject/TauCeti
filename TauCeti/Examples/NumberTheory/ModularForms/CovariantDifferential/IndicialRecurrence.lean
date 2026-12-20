@@ -35,20 +35,20 @@ theorem indicialPolynomialEval_resonantOrderTwo_zero_one :
     indicialPolynomialEval 12 2 resonantOrderTwoCoefficients 0 = 0 ∧
       indicialPolynomialEval 12 2 resonantOrderTwoCoefficients 1 = 0 := by
   rw [indicialPolynomialEval_def, indicialPolynomialEval_def]
-  norm_num [indicialFactor_zero, indicialFactor_succ, serreWeight_def,
+  norm_num [indicialFactor_zero, indicialFactor_succ, serreStepWeight_def,
     resonantOrderTwoCoefficients]
 
 private theorem iterateResidual_one_one {c : ℕ → ℂ} (hc : c 0 = 1) :
     iterateResidual 12 0 formalE2 1 1 c = 24 := by
   rw [iterateResidual_order_succ, iterateResidual_order_zero]
   rw [lowerConvolution_one, coeff_succ_formalE2]
-  norm_num [serreDiagonal_def, serreWeight_def, hc]
+  norm_num [serreDiagonal_def, serreStepWeight_def, hc]
 
 private theorem iterateResidual_two_one {c : ℕ → ℂ} (hc : c 0 = 1) :
     iterateResidual 12 0 formalE2 2 1 c = -32 := by
   rw [iterateResidual_order_succ, iterateResidual_one_one hc]
   rw [lowerConvolution_one, coeff_succ_formalE2]
-  norm_num [serreDiagonal_def, serreWeight_def, indicialFactor_zero, indicialFactor_succ,
+  norm_num [serreDiagonal_def, serreStepWeight_def, indicialFactor_zero, indicialFactor_succ,
     iterateResidual_one_one hc, hc]
 
 /-- A normalized constant prefix has nonzero residual at the resonant index one. -/
@@ -56,7 +56,7 @@ theorem operatorResidual_resonantOrderTwo_one {c : ℕ → ℂ} (hc : c 0 = 1) :
     operatorResidual 12 0 formalE2 2 resonantOrderTwoCoefficients 1 c = -4 := by
   rw [operatorResidual_def, iterateResidual_two_one hc]
   norm_num [resonantOrderTwoCoefficients, lowerConvolution_one, indicialFactor_zero,
-    indicialFactor_succ, iterateResidual_one_one hc, hc]
+    indicialFactor_succ, serreStepWeight_def, iterateResidual_one_one hc, hc]
 
 /-- No formal series with constant coefficient one solves this formal operator equation. -/
 theorem not_exists_coeff_zero_eq_one_and_operator_resonantOrderTwo_eq_zero :
