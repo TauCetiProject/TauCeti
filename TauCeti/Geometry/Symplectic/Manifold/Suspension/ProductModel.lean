@@ -328,8 +328,9 @@ label `e` be `a pr₂^* v + c t` modulo torsion with `c ≠ 0` and `d(e) = e · 
 canonical class `κ` of the suspension. Then `l = 2e - κ` pairs with the sign of `c` with every
 class `z` of `𝕜 ⊗[ℤ] H²((ℝ / ℤ) × T_(φ⁻¹); ℤ)` with `z · z > 0` and `z · t > 0`.
 
-For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, this says that the
-unperturbed equations of `e` lie in the chamber where the wall coordinate has the sign of `-c`. -/
+For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, normalized so that
+`z · t > 0`, this says that the unperturbed equations of `e` lie in the chamber where the wall
+coordinate has the sign of `-c`. -/
 theorem sign_baseChange_tmul_two_smul_sub_suspensionCanonicalClass_apply_of_pos
     {e : (TopCat.of (AddCircle (1 : ℝ)) ⊗
       TopCat.of (MappingTorus φ.toHomeomorph.symm)).integralCohomology 2} {a c : ℤ}

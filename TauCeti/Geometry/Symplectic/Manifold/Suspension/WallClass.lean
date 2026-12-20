@@ -303,8 +303,9 @@ the cup pairing be taken against `f_*[N]_ℤ = [ℝ / pℤ] × y` with `⟨v ⌣
 then `l = 2e - κ` pairs with the sign of `c` with every class `z` of `𝕜 ⊗[ℤ] H²` with `z · z > 0`
 and `z · t > 0`.
 
-For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, this says that the
-unperturbed equations of `e` lie in the chamber where the wall coordinate has the sign of `-c`. -/
+For `𝕜 = ℝ` and `z` the class of a self-dual harmonic form of a metric, normalized so that
+`z · t > 0`, this says that the unperturbed equations of `e` lie in the chamber where the wall
+coordinate has the sign of `-c`. -/
 theorem sign_baseChange_tmul_two_smul_sub_addCircleProd_apply_of_pos
     {E : Type} [T2Space F] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [ChartedSpace E F] [CompactSpace F] (oF : HomologicalOrientation F E 2)
