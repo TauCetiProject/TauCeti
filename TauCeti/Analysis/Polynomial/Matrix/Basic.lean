@@ -95,15 +95,6 @@ theorem IsPolynomialPath.exists_polynomial_linearMap [Finite ι] {Q : ℝ → ι
   conv_rhs => rw [pi_eq_sum_univ' (Q t), map_sum]
   simp only [map_smul, smul_eq_mul, w]
 
-/-- Linear measurements of a matrix path preserve the degree bound. -/
-theorem IsPolynomialPath.apply_matrix_linear [Finite ι] [Finite κ]
-    {M : ℝ → Matrix ι κ ℝ} (hM : IsPolynomialPath d (fun t ↦ Function.uncurry (M t)))
-    (f : Matrix ι κ ℝ →ₗ[ℝ] ℝ) :
-    ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (M t) := by
-  let e : (ι × κ → ℝ) ≃ₗ[ℝ] Matrix ι κ ℝ :=
-    (LinearEquiv.curry ℝ ℝ ι κ).trans (Matrix.ofLinearEquiv ℝ)
-  exact hM.exists_polynomial_linearMap (f.comp e.toLinearMap)
-
 /-- If a path in a subspace has polynomial coordinates in the ambient space,
 it has the same degree bound in any basis of the subspace. -/
 theorem IsPolynomialPath.submodule_coordinates [Finite ι] {E : Type*}

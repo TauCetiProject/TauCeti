@@ -68,21 +68,6 @@ theorem Continuous.eval_eq_of_polynomial_progressions {f : ℝ → ℝ} (hf : Co
 
 namespace TauCeti
 
-/-- A flow in a monoid takes zero to one if its value at zero is a unit. -/
-theorem flow_zero_of_isUnit {M : Type*} [Monoid M] {u : ℝ → M}
-    (hm : ∀ s t, u (s + t) = u s * u t) (hu : IsUnit (u 0)) : u 0 = 1 :=
-  hu.mul_left_cancel (by rw [← hm, add_zero, mul_one])
-
-/-- A flow in a group takes zero to the identity. -/
-theorem flow_zero {G : Type*} [Group G] {u : ℝ → G}
-    (hm : ∀ s t, u (s + t) = u s * u t) : u 0 = 1 :=
-  flow_zero_of_isUnit hm (Group.isUnit _)
-
-/-- Reversing time in a group flow gives the inverse. -/
-theorem flow_neg {G : Type*} [Group G] {u : ℝ → G}
-    (hm : ∀ s t, u (s + t) = u s * u t) (t : ℝ) : u (-t) = (u t)⁻¹ :=
-  eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, flow_zero hm])
-
 variable {A : Type*} [Ring A] {d : ℕ}
 
 /-- A continuous additive coordinate of a unipotent flow is the Newton polynomial
@@ -92,7 +77,7 @@ theorem eval_newtonPolyPow_flow {u : ℝ → A}
     (hd : (u 1 - 1) ^ d = 0) (f : A →+ ℝ) (hc : Continuous (f ∘ u)) (t : ℝ) :
     (newtonPolyPow d (u 1) f).eval t = f (u t) := by
   have hunit : IsUnit (u 0) := by simpa using (hn 0).isUnit_add_one
-  have h0 : u 0 = 1 := flow_zero_of_isUnit hm hunit
+  have h0 : u 0 = 1 := hunit.mul_left_cancel (by rw [← hm, add_zero, mul_one])
   have hp (s : ℝ) (n : ℕ) : u (n * s) = u s ^ n := by
     rw [← nsmul_eq_mul]
     exact (⟨u, h0, hm⟩ : AddChar ℝ A).map_nsmul_eq_pow n s

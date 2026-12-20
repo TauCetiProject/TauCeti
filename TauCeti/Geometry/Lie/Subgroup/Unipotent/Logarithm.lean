@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+import TauCeti.Geometry.Lie.Exponential.Units.Nilpotent
 
 /-!
 # Exponential coordinates for a unipotent subgroup
@@ -60,10 +61,7 @@ algebra belongs to the subgroup. -/
 theorem mem_of_log_mem_linearLieAlgebra [CompleteSpace R] (K : Subgroup Rˣ)
     {u : Rˣ} (hu : IsNilpotent (u.val - 1))
     (h : IsNilpotent.log u.val ∈ K.linearLieAlgebra) : u ∈ K := by
-  have he : TauCeti.expUnit (IsNilpotent.log u.val) = u := by
-    apply Units.ext
-    rw [TauCeti.expUnit_coe, hu.isNilpotent_log.normedSpace_exp_eq_exp, hu.exp_log]
   have hm := Subgroup.mem_linearLieAlgebra_iff.mp h 1
-  rwa [one_smul, he] at hm
+  rwa [one_smul, hu.expUnit_log] at hm
 
 end Subgroup

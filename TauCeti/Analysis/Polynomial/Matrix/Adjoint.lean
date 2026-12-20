@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Matrix.Flow
-import TauCeti.Analysis.Polynomial.ProperFlow
 public import TauCeti.Algebra.Algebra.Unipotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
@@ -44,8 +43,11 @@ include hρ hc hm hn
 theorem isPolynomialPath_conjLinear (B : Matrix ι ι ℝ) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry (Units.conjLinear ℝ (ρ (u t)) B)) := by
+  let ψ := MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd) (fun a b ↦ hm a.toAdd b.toAdd)
+  have hinv (t : ℝ) : u (-t) = (u t)⁻¹ := by
+    simpa [ψ] using map_inv ψ (Multiplicative.ofAdd t)
   have hi (t : ℝ) : ρ (u (-t)) = (ρ (u t))⁻¹ :=
-    by rw [flow_neg hm, map_inv]
+    by rw [hinv, map_inv]
   have h := isPolynomialPath_uncurry_conj_of_unipotent_flow (hρ.comp hc) hm hn B
   simpa only [hi, Units.conjLinear_apply, Units.inv_eq_val_inv] using h
 
@@ -87,6 +89,7 @@ theorem fixed_of_frequently_bounded_conjLinear_restrict [Fintype κ] {v : W} {R 
     b.repr.injective (Finsupp.ext fun i ↦ congrFun he i)
   rw [h]
   apply Subtype.ext
-  rw [LinearMap.coe_restrict_apply, flow_zero hm, map_one, map_one, one_apply_eq_self]
+  have h0 : u 0 = 1 := mul_left_cancel (a := u 0) (by rw [← hm, add_zero, mul_one])
+  rw [LinearMap.coe_restrict_apply, h0, map_one, map_one, one_apply_eq_self]
 
 end TauCeti.Polynomial

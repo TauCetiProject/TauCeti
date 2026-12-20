@@ -79,7 +79,10 @@ theorem isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow [Group G]
     (hn : ∀ s, IsNilpotent ((ρ (u s)).val - 1)) (g : G) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ matrixCoordinates ρ (u t * g * (u t)⁻¹)) := by
-  simp only [matrixCoordinates_def, ← flow_neg hm, map_mul, Units.val_mul]
+  have h0 : u 0 = 1 := mul_left_cancel (a := u 0) (by rw [← hm, add_zero, mul_one])
+  have hinv (t : ℝ) : (u t)⁻¹ = u (-t) :=
+    (eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0])).symm
+  simp only [matrixCoordinates_def, hinv, map_mul, Units.val_mul]
   exact isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn (ρ g).val
 
 end Polynomial

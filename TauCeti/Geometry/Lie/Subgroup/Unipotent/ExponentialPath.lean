@@ -10,7 +10,6 @@ public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Polynomial.UnipotentFlow
-import TauCeti.Geometry.Lie.Subgroup.Units
 
 /-!
 # Unipotent elements of a real algebraic subgroup
@@ -52,7 +51,7 @@ theorem exists_unipotent_path_of_algebraic
   let φ := expUnitHom X
   let f : ℝ → GeneralLinearGroup ι ℝ := φ ∘ Multiplicative.ofAdd
   have hf : Continuous f := φ.continuous.comp continuous_ofAdd
-  have hf₀ : f 0 = 1 := map_one φ
+  have hf₀ : f 0 = 1 := by simp [f]
   have hf₁ : f 1 = g := by simp [f, φ, hX]
   have heval (t : ℝ) : f t = expUnit (t • X) := expUnitHom_apply X t
   have hm (s t : ℝ) : f (s + t) = f s * f t := by
@@ -77,11 +76,11 @@ theorem exists_unipotent_path_of_algebraic
     rw [Subgroup.coe_ambientConnectedComponentOfOne]
     exact (isPreconnected_range hf).subset_connectedComponentIn ⟨0, hf₀⟩ hsub
   have hφ (t : Multiplicative ℝ) : IsNilpotent ((φ t).val - 1) := by
-    rw [show φ t = expUnit (t.toAdd • X) from expUnitHom_apply X t.toAdd]
+    rw [← ofAdd_toAdd t, show φ = expUnitHom X from rfl, expUnitHom_apply]
     exact hu t.toAdd
   refine ⟨φ, hf₁, hφ, ?_⟩
   rintro _ ⟨s, rfl⟩
-  exact hcc ⟨s.toAdd, rfl⟩
+  exact hcc ⟨s.toAdd, by simp [f]⟩
 
 /-- A unipotent element of a real algebraic matrix subgroup belongs to
 a connected unipotent subgroup of its identity component. -/

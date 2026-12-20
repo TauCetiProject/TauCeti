@@ -90,7 +90,7 @@ namespace TauCeti.Polynomial.IsPolynomialPath
 
 omit [Fintype ι] in
 /-- Two distinct values detect a coordinate of positive degree. -/
-theorem exists_positive_degree {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t) :
+theorem exists_degree_pos {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t) :
     ∃ (i : ι) (p : ℝ[X]), 0 < p.degree ∧ ∀ x, p.eval x = Q x i := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hst
   obtain ⟨p, _, hp⟩ := hQ.exists_polynomial i
@@ -101,11 +101,11 @@ theorem exists_positive_degree {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q 
 
 /-- A nonconstant polynomial path diverges along every sequence whose
 absolute times tend to infinity. -/
-theorem tendsto_norm_of_ne {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t)
+theorem tendsto_norm_atTop_of_ne {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t)
     {α : Type*} {l : Filter α} {z : α → ℝ}
     (hz : Tendsto (fun x ↦ ‖z x‖) l atTop) :
     Tendsto (fun x ↦ ‖Q (z x)‖) l atTop := by
-  obtain ⟨i, p, hp, he⟩ := hQ.exists_positive_degree hst
+  obtain ⟨i, p, hp, he⟩ := hQ.exists_degree_pos hst
   apply tendsto_atTop_mono _ (p.tendsto_norm_atTop hp hz)
   intro x
   rw [he]
@@ -115,7 +115,7 @@ theorem tendsto_norm_of_ne {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s �
 theorem eq_of_frequently_bounded (hQ : IsPolynomialPath d Q) {R : ℝ}
     (hb : ∃ᶠ t in atTop, ‖Q t‖ ≤ R) (s t : ℝ) : Q s = Q t := by
   by_contra h
-  have hd := hQ.tendsto_norm_of_ne h (z := id) tendsto_norm_atTop_atTop
+  have hd := hQ.tendsto_norm_atTop_of_ne h (z := id) tendsto_norm_atTop_atTop
   obtain ⟨x, hx, hx'⟩ := (hb.and_eventually (hd.eventually_gt_atTop R)).exists
   exact hx.not_gt hx'
 
@@ -143,18 +143,19 @@ theorem isProperMap_of_ne {Y : Type*} [TopologicalSpace Y] [T2Space Y]
     {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
     (hu : Continuous u) (hF : Continuous F) {s t : ℝ} (hst : F (u s) ≠ F (u t)) :
     IsProperMap u := by
-  obtain ⟨i, p, hp, he⟩ := hQ.exists_positive_degree (s := s) (t := t) hst
+  obtain ⟨i, p, hp, he⟩ := hQ.exists_degree_pos (s := s) (t := t) hst
   apply isProperMap_of_comp_of_t2 hu ((continuous_apply i).comp hF)
   have eq : ((fun v : ι → ℝ ↦ v i) ∘ F) ∘ u = fun x ↦ p.eval x := (_root_.funext he).symm
   rw [eq]
   exact p.isProperMap_eval hp
 
 omit [Fintype ι] in
-/-- Polynomial coordinates in an injective representation suffice to prove
-that a trajectory has closed image. -/
-theorem isClosedMap_of_injective {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+/-- If `F ∘ u` is a polynomial path and `F` is continuous and injective,
+then `u` is a closed map. -/
+theorem isClosedMap_of_injective {Y : Type*} [TopologicalSpace Y]
     {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
     (hu : Continuous u) (hF : Continuous F) (hi : Function.Injective F) : IsClosedMap u := by
+  have := T2Space.of_injective_continuous hi hF
   by_cases h : ∃ s, u s ≠ u 0
   · obtain ⟨s, hs⟩ := h
     exact (hQ.isProperMap_of_ne hu hF (s := s) (t := 0) (hi.ne hs)).isClosedMap
@@ -163,7 +164,7 @@ theorem isClosedMap_of_injective {Y : Type*} [TopologicalSpace Y] [T2Space Y]
   exact isClosedMap_const
 
 omit [Fintype ι] in
-/-- Every polynomial path has closed image, including the constant case. -/
+/-- Every polynomial path is a closed map. -/
 theorem isClosedMap (hQ : IsPolynomialPath d Q) : IsClosedMap Q :=
   isClosedMap_of_injective (F := id) hQ hQ.continuous continuous_id Function.injective_id
 
