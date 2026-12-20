@@ -389,7 +389,9 @@ by `ind`, be a compact Hausdorff charted space modelled on the quadrant
 `[0, ∞)^(ind x - ind y - 1)`, a compact topological manifold with corners. Suppose that:
 
 * when `ind y < ind x`, `μ x y ∈ H(M x y, ∂M x y; k)` is a fundamental class relative to the
-  boundary, such as the unique one (`TauCeti.existsUnique_isFundamentalClassRel_euclideanQuadrant`);
+  boundary, such as the unique one given in every dimension by
+  `TauCeti.existsUnique_isFundamentalClassRel` with the collar
+  `TauCeti.isCollared_compl_range_subtypeVal_interior_euclideanQuadrant`;
 * the composition maps `ι x z y : M x z × M z y → M x y` are associative, land in the boundary
   `∂M x y`, and are open embeddings into `∂M x y` on the products of the interiors;
 * the interiors of these faces are together dense in `∂M x y`, and the face of every other `z'`
