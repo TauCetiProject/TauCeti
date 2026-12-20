@@ -123,6 +123,10 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
   integrable on an open `U` containing `x - tsupport f`, then near `x` the convolution `f ⋆ g` only
   reads `g` on a compact neighbourhood of `x - tsupport f` in `U`.
+* `MeasureTheory.support_convolution_subset_cthickening` and
+  `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
+  `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
+  `tsupport g`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -602,6 +606,25 @@ theorem _root_.HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthic
   exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
     mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport f)
       ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then `f ⋆ g` is supported in the closed
+`δ`-neighbourhood of the support of `g`. -/
+theorem support_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    Function.support (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  refine mem_cthickening_of_dist_le _ b δ _ (subset_tsupport _ hb) ?_
+  simpa [dist_eq_norm] using (mem_ball_zero_iff.1 (hf ha)).le
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then the topological support of `f ⋆ g` lies in
+the closed `δ`-neighbourhood of the support of `g`. -/
+theorem tsupport_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    tsupport (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) :=
+  closure_minimal (support_convolution_subset_cthickening L hf) isClosed_cthickening
 
 section Indicator
 
