@@ -84,9 +84,7 @@ theorem epi_of_forall_comp_π_ne_zero {ι : Type*} [Finite ι] (L : ι → C)
         exact hg (e j)
     exact (epi_comp_iff_of_isIso g i.inv).mp inferInstance
   · intro _ L _ _ N g _
-    have hz : IsZero (⨁ L) :=
-      (IsZero.iff_id_eq_zero _).mpr (biproduct.hom_ext _ _ isEmptyElim)
-    exact Preadditive.epi_of_cancel_zero _ fun h _ ↦ hz.eq_of_src h 0
+    exact (isZero_biproduct_of_isEmpty L).epi g
   · intro α _ ih _ L _ hL N g hg
     let L' := L ∘ some
     have : ∀ j, Simple (L' j) := fun j ↦ inferInstanceAs (Simple (L (some j)))

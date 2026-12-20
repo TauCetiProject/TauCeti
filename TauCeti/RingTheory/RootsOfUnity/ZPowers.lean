@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti
 
-variable {𝕜 : Type*} [CommRing 𝕜]
+variable {𝕜 : Type*} [CommMonoid 𝕜]
 
 /-- Raising an integral power commutes with the given natural power. -/
 theorem zpow_pow_eq_of_pow_eq {G : Type*} [Group G] {p q : G} {r : ℕ}

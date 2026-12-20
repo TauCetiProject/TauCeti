@@ -81,20 +81,7 @@ private theorem rroHom_apply {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c�
 private theorem rroHom_ext {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ : 𝕜ˣ}
     {f g : ramifiedRankOne r p a₁ c₁ ⟶ ramifiedRankOne r p a₂ c₂}
     (h : rroHomVal f = rroHomVal g) : f = g :=
-  hom_ext (ModuleCat.hom_ext (LinearMap.ext fun x ↦ by
-    rw [rroHom_apply f x, rroHom_apply g x, h]))
-
-@[simp] private theorem rroHomVal_id {r : ℕ+} {p : 𝕜ˣ} {a : ℤ} {c : 𝕜ˣ} :
-    rroHomVal (𝟙 (ramifiedRankOne r p a c)) = 1 := by
-  rw [rroHomVal, id_hom_f]
-  exact ModuleCat.id_apply _ _
-
-@[simp] private theorem rroHomVal_zero {r : ℕ+} {p : 𝕜ˣ} {a : ℤ} {c : 𝕜ˣ} :
-    rroHomVal (0 : ramifiedRankOne r p a c ⟶ ramifiedRankOne r p a c) = 0 := by
-  rw [rroHomVal, zero_hom_f]
-  change (0 : (ramifiedRankOne r p a c).carrier ⟶ (ramifiedRankOne r p a c).carrier).hom
-    (1 : Ramified 𝕜 r) = 0
-  erw [ModuleCat.hom_zero, LinearMap.zero_apply]
+  hom_ext (ModuleCat.hom_ext (LinearMap.ext_ring h))
 
 @[simp] private theorem rroHomVal_add {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ : 𝕜ˣ}
     (f g : ramifiedRankOne r p a₁ c₁ ⟶ ramifiedRankOne r p a₂ c₂) :
@@ -245,6 +232,13 @@ def ramifiedRankOneIsoOfEqMul (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) {c₁ c₂ : �
   erw [ramifiedRankOneIsoOfEqMul, isoMkOfFrobenius_inv_hom_f, zpow_neg, mul_comm]
   rfl
 
+/-- Every ramified rank-one module is simple. -/
+theorem simple_ramifiedRankOne (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) (c : 𝕜ˣ) :
+    Simple (ramifiedRankOne r p a c) := by
+  have : Simple ((FrobeniusModuleCat.forget _).obj (ramifiedRankOne r p a c)) :=
+    simple_of_finrank_eq_one (k := Ramified 𝕜 r) (Module.finrank_self _)
+  exact (FrobeniusModuleCat.forget _).simple_of_simple_obj _
+
 /-- Two ramified rank-one modules are isomorphic if and only if they have the same slope `a` and
 their constants differ by an integral power of `p`. -/
 theorem nonempty_iso_ramifiedRankOne_iff (r : ℕ+) (p : 𝕜ˣ) (a₁ a₂ : ℤ) (c₁ c₂ : 𝕜ˣ) :
@@ -252,11 +246,8 @@ theorem nonempty_iso_ramifiedRankOne_iff (r : ℕ+) (p : 𝕜ˣ) (a₁ a₂ : �
       a₁ = a₂ ∧ c₂ * c₁⁻¹ ∈ Subgroup.zpowers p := by
   constructor
   · rintro ⟨e⟩
-    have hne : e.hom ≠ 0 := by
-      intro h0
-      have h := congrArg rroHomVal e.hom_inv_id
-      rw [h0, zero_comp, rroHomVal_zero, rroHomVal_id] at h
-      exact zero_ne_one h
+    have : Simple (ramifiedRankOne r p a₁ c₁) := simple_ramifiedRankOne r p a₁ c₁
+    have hne : e.hom ≠ 0 := fun h ↦ Simple.not_isZero _ (IsZero.of_mono_eq_zero e.hom h)
     have ha : a₁ = a₂ := by
       by_contra h
       exact hne ((subsingleton_hom_ramifiedRankOne_of_ne r p h c₁ c₂).elim e.hom 0)
@@ -328,6 +319,7 @@ def endRamifiedRankOneRingEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p)
   let hc : c = c * p ^ (0 : ℤ) := by simp
   let e := ramifiedRankOneHomAddEquiv r p hp a 0 hc
   AddEquiv.toRingEquiv (End.addEquiv.trans e) fun f g ↦ by
+      -- The composite additive equivalence first forgets the End wrapper.
       change e (f * g).asHom = e f.asHom * e g.asHom
       have hmul : (f * g).asHom = e.symm (e f.asHom * e g.asHom) := by
         refine rroHom_ext ?_
@@ -348,13 +340,6 @@ def endRamifiedRankOneRingEquiv (r : ℕ+) (p : 𝕜ˣ) (hp : ¬ IsOfFinOrder p)
     (hp : ¬ IsOfFinOrder p) (a : ℤ) (c : 𝕜ˣ) (s : 𝕜) :
     ((endRamifiedRankOneRingEquiv r p hp a c).symm s).asHom =
       (ramifiedRankOneHomAddEquiv r p hp a 0 (by simp : c = c * p ^ (0 : ℤ))).symm s := (rfl)
-
-/-- Every ramified rank-one module is simple. -/
-theorem simple_ramifiedRankOne (r : ℕ+) (p : 𝕜ˣ) (a : ℤ) (c : 𝕜ˣ) :
-    Simple (ramifiedRankOne r p a c) := by
-  have : Simple ((FrobeniusModuleCat.forget _).obj (ramifiedRankOne r p a c)) :=
-    simple_of_finrank_eq_one (k := Ramified 𝕜 r) (Module.finrank_self _)
-  exact (FrobeniusModuleCat.forget _).simple_of_simple_obj _
 
 end RamifiedRankOne
 
@@ -441,22 +426,16 @@ theorem subsingleton_hom_pureNormalForm_of_notMem_zpowers (q : 𝕜ˣ) (r : ℕ+
           (mem_rootsOfUnity _ _).mp (zpow_mem η.property a), mul_one] at this
         exact this⟩).elim (f η) (g η)⟩
 
-private theorem pureNormalForm_id_ne_zero [CompleteSpace 𝕜] (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+private theorem not_isZero_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ) :
-    𝟙 (pureNormalForm q r p hp a c) ≠ 0 := by
+    ¬ IsZero (pureNormalForm q r p hp a c) := by
+  let G := restrictScalars (algebraMap K (Ramified 𝕜 r))
+    (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
+  have : Simple (ramifiedRankOne r p a c) := simple_ramifiedRankOne r p a c
   intro h
-  have he := congrArg (fun f ↦ f.hom.f) h
-  rw [id_hom_f, zero_hom_f] at he
-  apply (pureNormalFormBasis q r p hp a c).ne_zero 0
-  simpa only [ModuleCat.id_apply, ModuleCat.hom_zero, LinearMap.zero_apply] using
-    ConcreteCategory.congr_hom he (pureNormalFormBasis q r p hp a c 0)
-
-private theorem iso_hom_ne_zero_pureNormalForm [CompleteSpace 𝕜]
-    {q : 𝕜ˣ} {r : ℕ+} {p : 𝕜ˣ} {hp : p ^ (r : ℕ) = q} {a b : ℤ} {c d : 𝕜ˣ}
-    (e : pureNormalForm q r p hp a c ≅ pureNormalForm q r p hp b d) : e.hom ≠ 0 := by
-  intro h
-  apply pureNormalForm_id_ne_zero q r p hp a c
-  rw [← e.hom_inv_id, h, zero_comp]
+  apply id_ne_zero (ramifiedRankOne r p a c)
+  rw [← G.map_eq_zero_iff, CategoryTheory.Functor.map_id]
+  exact h.eq_of_src _ _
 
 /-- For coprime `(a, r)`, two pure normal forms `E(r, a, c₁)` and `E(r, a, c₂)` are isomorphic if
 and only if `c₂^r * (c₁^r)⁻¹ ∈ ⟨q⟩`. -/
@@ -469,7 +448,7 @@ theorem nonempty_iso_pureNormalForm_iff (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp
   · rintro ⟨e⟩; by_contra hmem
     have h0 : e.hom = 0 :=
       (subsingleton_hom_pureNormalForm_of_notMem_zpowers q r p hp a hmem).elim e.hom 0
-    exact iso_hom_ne_zero_pureNormalForm e h0
+    exact not_isZero_pureNormalForm _ _ _ _ _ _ (IsZero.of_mono_eq_zero e.hom h0)
   · intro hc
     obtain ⟨η, k, hk⟩ := exists_rootsOfUnity_zpow_of_pow_mem_zpowers r hp hcop hc
     exact ⟨pureNormalFormIsoOfEqMul q r p hp a η k hk⟩
@@ -622,12 +601,14 @@ def endPureNormalFormRingEquiv (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r
         rroHomVal ((eqToIso (congrArg (ramifiedRankOne r p a) h)).inv ≫ g) = rroHomVal g := by
       rintro _ _ rfl g; simp
     dsimp only [rEnd, eHom]
-    rw [RingEquiv.trans_apply, endRamifiedRankOneRingEquiv_apply, pureNormalFormHomAddEquiv_apply,
-      ramifiedRankOneHomAddEquiv_apply, ramifiedRankOneHomAddEquiv_apply,
-      Iso.endRingEquiv_apply_asHom,
-      ← rroHomVal, ← rroHomVal,
-      hiso_val (by simp : c * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a = c) _, hproj]
+    simp only [RingEquiv.trans_apply, endRamifiedRankOneRingEquiv_apply,
+      pureNormalFormHomAddEquiv_apply, ramifiedRankOneHomAddEquiv_apply,
+      Iso.endRingEquiv_apply_asHom]
+    exact congrArg (fun x ↦ (laurentSeries (0 : 𝕜) (Ramified.ringEquivGerm 𝕜 r x)).coeff 0)
+      ((hiso_val (by simp : c * ((1 : rootsOfUnity (r : ℕ) 𝕜) : 𝕜ˣ) ^ a = c)
+        ((proj f).asHom ≫ iso1.hom)).trans (congrArg rroHomVal hproj))
   AddEquiv.toRingEquiv (End.addEquiv.trans eHom) fun f g ↦ by
+    -- The composite additive equivalence first forgets the End wrapper.
     change eHom (f * g).asHom = eHom f.asHom * eHom g.asHom
     rw [← hval, ← hval, ← hval, map_mul, map_mul]
 
@@ -657,7 +638,6 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
     [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (r : ℕ)] (hq : ¬ IsOfFinOrder q) {a : ℤ}
     (hcop : Nat.Coprime a.natAbs (r : ℕ)) (c : 𝕜ˣ) :
     Simple (pureNormalForm q r p hp a c) := by
-  let E := pureNormalForm q r p hp a c
   let F := extendScalars (algebraMap K (Ramified 𝕜 r)) (Ramified.algebraMap_comp_rescale 𝕜 r p hp)
   let e := extendScalarsPureNormalFormIso q r p hp a c
   let L : rootsOfUnity (r : ℕ) 𝕜 → _ := fun η ↦ ramifiedRankOne r p a (c * (η : 𝕜ˣ) ^ a)
@@ -668,9 +648,7 @@ theorem simple_pureNormalForm (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r 
     ModuleCat.preservesFiniteLimits_extendScalars_of_flat
       (RingHom.flat_algebraMap_iff.mpr inferInstance)
   refine ⟨fun {M} f _ ↦ ⟨fun _ h0 ↦ ?_, fun hf_ne ↦ ?_⟩⟩
-  · have hid : (𝟙 E : E ⟶ E) = 0 := by
-      have := congrArg (inv f ≫ ·) h0; rwa [IsIso.inv_hom_id, comp_zero] at this
-    exact pureNormalForm_id_ne_zero q r p hp a c hid
+  · exact not_isZero_pureNormalForm q r p hp a c (IsZero.of_epi_eq_zero f h0)
   · have hall_ne : ∀ η, (F.map f ≫ e.hom) ≫ biproduct.π L η ≠ 0 := by
       intro η hη
       let adj := extendRestrictScalarsAdj (algebraMap K (Ramified 𝕜 r))
@@ -714,7 +692,7 @@ theorem exists_equiv_eq_and_mem_zpowers_of_biproduct_pureNormalForm_iso (q : �
     by_contra hne
     have h0 : ei.hom = 0 :=
       (subsingleton_hom_pureNormalForm_of_ne q r p hp hne (c₁ i) (c₂ (σ i))).elim ei.hom 0
-    exact iso_hom_ne_zero_pureNormalForm ei h0
+    exact not_isZero_pureNormalForm _ _ _ _ _ _ (IsZero.of_mono_eq_zero ei.hom h0)
   exact ⟨ha, (nonempty_iso_pureNormalForm_iff q r p hp (hcop₁ i) (c₁ i) (c₂ (σ i))).mp
     ⟨ei ≪≫ eqToIso (by rw [ha])⟩⟩
 
