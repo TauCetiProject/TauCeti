@@ -373,13 +373,6 @@ theorem grpObjPointsMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
     grpObjPointsMulEquiv H X g = toConv g.unop.hom := by
   exact HopfAlgebra.pointsHomEquiv_apply H g.unop
 
-/-- The inverse point equivalence has the original algebra homomorphism as its underlying map. -/
-theorem grpObjPointsMulEquiv_symm_apply_unop_hom (K : _root_.CommHopfAlgCat.{u} R)
-    (X : (CommAlgCat.{u} R)ᵒᵖ) (p : HopfAlgebra.points (R := R) (H := K) X.unop) :
-    ((grpObjPointsMulEquiv K X).symm p).unop.hom = p.ofConv := by
-  apply toConv_injective
-  rw [← grpObjPointsMulEquiv_apply, MulEquiv.apply_symm_apply, toConv_ofConv]
-
 /-- The identity point corresponds to the convolution unit. -/
 @[simp]
 theorem grpObj_one_unop_hom

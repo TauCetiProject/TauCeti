@@ -87,7 +87,10 @@ private theorem comp_pointAct {B : Type u} [CommRing B] [Algebra R B] (φ : A �
     φ.comp (pointAct ρ g n) = pointAct ρ (φ.comp g) (φ.comp n) := by
   rw [pointAct, pointAct, ← AlgHom.comp_assoc]
   congr 1
-  exact Algebra.TensorProduct.ext' (by simp)
+  -- For a commutative target, productMap is the lift with the canonical commutation proof.
+  change φ.comp (Algebra.TensorProduct.productMap g n) =
+    Algebra.TensorProduct.productMap (φ.comp g) (φ.comp n)
+  exact Algebra.TensorProduct.comp_productMap g n φ
 
 /-- A constant point acts by composition with an automorphism. -/
 private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A) :
@@ -194,8 +197,14 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
   rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, BialgHom.mapDomain_apply,
     GrpObj.Action.act_def, action_hom, unop_hom_lift_comp,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom, ofConv_toConv, pointAct_eval]
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, ofConv_toConv]
+  -- The inverse of opEquiv sends each algebra morphism to its opposite.
+  change toConv (pointAct ρ
+    (CommAlgCat.ofHom ((Algebra.ofId R A).comp (eval R Γ γ))).op.unop.hom
+    (CommAlgCat.ofHom n.ofConv).op.unop.hom) = _
+  rw [Quiver.Hom.unop_op, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, CommAlgCat.hom_ofHom,
+    pointAct_eval]
 
 /-- The coordinate Hopf algebra of the semidirect product of the affine group scheme of `H` with a
 finite constant group scheme. -/
