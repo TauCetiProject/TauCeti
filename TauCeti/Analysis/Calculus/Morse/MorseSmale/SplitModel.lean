@@ -14,11 +14,11 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 # The split quadratic model is Morse–Smale
 
 On a product `Eₛ × Eᵤ` of real Hilbert spaces, the split quadratic function
-`q(x, y) = (‖x‖² - ‖y‖²) / 2` (`TauCeti.splitQuadratic`) has the origin as its only critical point.
+`Q(x, y) = (‖x‖² - ‖y‖²) / 2` (`TauCeti.splitQuadratic`) has the origin as its only critical point.
 Its negative gradient flow `(x, y) ↦ (e⁻ᵗ x, eᵗ y)` has the first factor `{y = 0}` as stable set
 and the second factor `{x = 0}` as unstable set of the origin. Only the pair `p = q = 0` enters
 the Morse–Smale condition, and there the two factors are linear subspaces which together span the
-whole space, so `q` is Morse–Smale (`TauCeti.isMorseSmale_splitQuadratic`). This is the local
+whole space, so `Q` is Morse–Smale (`TauCeti.isMorseSmale_splitQuadratic`). This is the local
 model of the Morse–Smale condition at a single critical point; on the plane it is the saddle
 `(x² - y²) / 2`, whose stable and unstable sets are the two coordinate axes.
 

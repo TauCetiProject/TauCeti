@@ -34,9 +34,9 @@ of these statements on small examples.
   rescaling (`TauCeti.isMorseSmale_const_smul_iff`).
 * **No saddle connections.** Along a trajectory between two saddles of the plane, both of Morse
   index `1`, the unstable curve of the first and the stable curve of the second contain the flow
-  direction, so their tangent lines coincide and do not span the plane. So a Morse–Smale function
-  on the plane has no trajectory between two distinct saddles; this is the case of equal indices of
-  `TauCeti.IsMorseSmale.unstableSet_inter_stableSet_eq_empty`.
+  direction, so their tangent lines coincide and do not span the plane. So a `C²` Morse–Smale
+  function on the plane has no trajectory between two distinct saddles; this is the case of equal
+  indices of `TauCeti.IsMorseSmale.unstableSet_inter_stableSet_eq_empty`.
 * **The regularity threshold.** The single-pair statement needs `C^r` regularity with
   `r ≥ max(ind p - ind q, 0) + 2`, with the index difference truncated at `0` in `ℕ`. For two
   saddles this is `2`, and for `ind p = 0` and `ind q = 1` it is again `2`, not `-1 + 2 = 1`: the

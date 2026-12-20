@@ -100,8 +100,8 @@ theorem IsMorseSmale.transverse_at {f : E → ℝ} {K : ℝ≥0} {hf : Lipschitz
 
 /-- **Characterization of `IsMorseSmale`.** A function is Morse–Smale exactly when, at every point
 `y` of `W^u(p) ∩ W^s(q)` for nondegenerate critical points `p` and `q`, the spans of the tangent
-cones of the unstable set of `p` and the stable set of `q` together span the whole space. Unlike
-the definition, this form lets the stable and unstable sets be rewritten. -/
+cones of the unstable set of `p` and the stable set of `q` together span the whole space. This
+packages the two membership hypotheses of the definition as membership in `W^u(p) ∩ W^s(q)`. -/
 theorem isMorseSmale_iff {f : E → ℝ} {K : ℝ≥0} {hf : LipschitzWith K (∇ f)} :
     IsMorseSmale f hf ↔
       ∀ ⦃p q y : E⦄, IsNondegenerateCriticalPoint f p → IsNondegenerateCriticalPoint f q →
