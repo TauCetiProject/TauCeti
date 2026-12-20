@@ -66,6 +66,14 @@ def kuhnCellVertices {n : ℕ} (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n))
     (kuhnCellVertices c).card = n + 1 := by
   simp [kuhnCellVertices, card_image_of_injective _ (kuhnVertex_injective c.1 c.2)]
 
+/-- An `n`-element subset of a staircase chain omitting a vertex is the facet opposite it. -/
+theorem eq_erase_kuhnCellVertices {n : ℕ} {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)}
+    {d : Finset (Fin (n + 1) → ℤ)} (hd : #d = n)
+    (hs : d ⊆ kuhnCellVertices c) {x : Fin (n + 1) → ℤ} (hx : x ∈ kuhnCellVertices c)
+    (hxd : x ∉ d) : d = (kuhnCellVertices c).erase x :=
+  eq_of_subset_of_card_le (subset_erase.2 ⟨hs, hxd⟩)
+    (by simp [card_erase_of_mem hx, hd])
+
 /-- The cells are exactly the pairs whose vertex sets are contained in the grid. -/
 theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
     {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :

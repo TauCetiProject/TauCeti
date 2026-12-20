@@ -10,13 +10,13 @@ public import Mathlib.Algebra.Ring.Parity
 import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.SetFamily.Shadow
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Doors in Sperner's lemma
 
-A door is a facet of a Kuhn cell carrying all labels except the last. We count each door
-once, even when shared between cells. A fully labelled cell has one door and every other
+Here a door is a facet of a Kuhn cell carrying all labels except the last. Unlike the proof
+in `Sperner`, which omits label zero and pairs cell–facet incidences, we work with the set
+of distinct facets. A fully labelled cell has one door and every other
 cell has zero or two. Thus the number of fully labelled cells has the same parity as the
 number of doors contained in an odd number of cells. This double count works for any labels.
 
@@ -60,16 +60,10 @@ private theorem erase_mem_spernerDoors (hc : c ∈ kuhnCells n N)
     (kuhnCellVertices c).erase x ∈ spernerDoors n N lab :=
   mem_spernerDoors.2 ⟨⟨c, hc, erase_subset ..⟩, by simp [card_erase_of_mem hx], h⟩
 
-private theorem eq_erase_kuhnCellVertices (hd : #d = n)
-    (hs : d ⊆ kuhnCellVertices c) {x : Fin (n + 1) → ℤ} (hx : x ∈ kuhnCellVertices c)
-    (hxd : x ∉ d) : d = (kuhnCellVertices c).erase x :=
-  eq_of_subset_of_card_le (subset_erase.2 ⟨hs, hxd⟩)
-    (by simp [card_erase_of_mem hx, hd])
-
 /-- A fully labelled cell has exactly one door, opposite the vertex with the last label. -/
 theorem card_filter_spernerDoors_of_mem_fullyLabelledCells (hc : c ∈ fullyLabelledCells n N lab) :
     #{d ∈ spernerDoors n N lab | d ⊆ kuhnCellVertices c} = 1 := by
-  obtain ⟨hc, him⟩ := mem_fullyLabelledCells.1 hc
+  obtain ⟨hc, him⟩ := mem_fullyLabelledCells_iff_image_eq_univ.1 hc
   obtain ⟨x, hx, hlast⟩ := mem_image.1 (him.symm ▸ mem_univ (Fin.last n) :
     Fin.last n ∈ (kuhnCellVertices c).image lab)
   have he : ((kuhnCellVertices c).erase x).image lab = univ.erase (Fin.last n) := by
@@ -108,7 +102,7 @@ theorem card_filter_spernerDoors_of_notMem_fullyLabelledCells (hc : c ∈ kuhnCe
     rw [← him, he, ← image_insert, insert_erase hx]
   have hne : lab x ≠ Fin.last n := by
     intro h
-    exact hn (mem_fullyLabelledCells.2 ⟨hc, by simp [hlabels, h]⟩)
+    exact hn (mem_fullyLabelledCells_iff_image_eq_univ.2 ⟨hc, by simp [hlabels, h]⟩)
   have hxlab : lab x ∈ d.image lab := by simp [him, hne]
   obtain ⟨y, hy, hyx⟩ := mem_image.1 hxlab
   have hyc := hs hy
@@ -140,13 +134,13 @@ theorem odd_card_fullyLabelledCells_iff_odd_card_filter_spernerDoors :
   have h : fullyLabelledCells n N lab =
       {c ∈ kuhnCells n N | Odd #((spernerDoors n N lab).bipartiteAbove r c)} := by
     ext c
-    rw [mem_fullyLabelledCells, mem_filter, bipartiteAbove, and_congr_right_iff]
+    rw [mem_fullyLabelledCells_iff_image_eq_univ, mem_filter, bipartiteAbove, and_congr_right_iff]
     intro hc
     simp only [r]
     by_cases hfull : c ∈ fullyLabelledCells n N lab
     · simp [card_filter_spernerDoors_of_mem_fullyLabelledCells hfull,
-        (mem_fullyLabelledCells.1 hfull).2]
-    · have hne := mt (fun h ↦ mem_fullyLabelledCells.2 ⟨hc, h⟩) hfull
+        (mem_fullyLabelledCells_iff_image_eq_univ.1 hfull).2]
+    · have hne := mt (fun h ↦ mem_fullyLabelledCells_iff_image_eq_univ.2 ⟨hc, h⟩) hfull
       rcases card_filter_spernerDoors_of_notMem_fullyLabelledCells hc hfull with h | h <;>
         simp [h, hne, Nat.odd_iff]
   rw [h, ← odd_sum_iff_odd_card_odd, sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow,
@@ -167,33 +161,10 @@ theorem IsSpernerLabelling.boundary_iff_forall_last_eq_zero (h : IsSpernerLabell
       (mem_kuhnCells_iff_kuhnCellVertices_subset.1 hc (hs hx)) (hi x hx)
   exact hil ▸ hi
 
-section Boundary
-
-variable {L : (Fin (n + 2) → ℤ) → Fin (n + 2)}
-
-/-- On the last coordinate hyperplane, dropping the last coordinate gives a Sperner labelling
-in one lower dimension. -/
-theorem IsSpernerLabelling.exists_restriction (h : IsSpernerLabelling (n + 1) N L) :
-    ∃ lab, IsSpernerLabelling n N lab ∧
-      ∀ x ∈ simplexGrid n N, L (Fin.snoc x 0) = (lab x).castSucc := by
-  have hne (x) (hx : x ∈ simplexGrid n N) :
-      (Fin.snoc x 0 : Fin (n + 2) → ℤ) (L (Fin.snoc x 0)) ≠ 0 := by
-    apply isSpernerLabelling_iff.1 h
-    obtain ⟨hx, hsum⟩ := mem_simplexGrid.1 hx
-    refine mem_simplexGrid.2 ⟨fun i ↦ ?_, ?_⟩
-    · exact Fin.lastCases (by simp) (fun j ↦ by simpa using hx j) i
-    · simpa [Fin.sum_univ_castSucc] using hsum
-  have hcast (x) (hx : x ∈ simplexGrid n N) : ∃ i : Fin (n + 1), i.castSucc = L (Fin.snoc x 0) := by
-    apply Fin.eq_castSucc_of_ne_last
-    intro he
-    exact hne x hx (by simp [he])
-  choose! lab hlab using hcast
-  refine ⟨lab, isSpernerLabelling_iff.2 fun x hx ↦ ?_, fun x hx ↦ (hlab x hx).symm⟩
-  simpa only [← hlab x hx, Fin.snoc_castSucc] using hne x hx
-
 /-- The boundary doors of a Sperner labelling are as numerous as the fully labelled cells
 of its restriction to the last coordinate hyperplane. -/
-theorem IsSpernerLabelling.card_boundary_spernerDoors (h : IsSpernerLabelling (n + 1) N L)
+theorem IsSpernerLabelling.card_boundary_spernerDoors {L : (Fin (n + 2) → ℤ) → Fin (n + 2)}
+    (h : IsSpernerLabelling (n + 1) N L)
     (hl : ∀ x ∈ simplexGrid n N, L (Fin.snoc x 0) = (lab x).castSucc) :
     #{d ∈ spernerDoors (n + 1) N L | ∃ i, ∀ x ∈ d, x i = 0} = #(fullyLabelledCells n N lab) := by
   have hN : 0 < N := by
@@ -214,7 +185,7 @@ theorem IsSpernerLabelling.card_boundary_spernerDoors (h : IsSpernerLabelling (n
   symm
   refine card_bij (fun c _ ↦ f c) ?_ (fun _ _ _ _ he ↦ hinj he) ?_
   · intro c hc
-    obtain ⟨hc, hfull⟩ := mem_fullyLabelledCells.1 hc
+    obtain ⟨hc, hfull⟩ := mem_fullyLabelledCells_iff_image_eq_univ.1 hc
     obtain ⟨hface, hz⟩ := (exists_kuhnCellVertices_image_snoc_iff (s := f c) hN).1 ⟨c, hc, rfl⟩
     exact mem_filter.2 ⟨mem_spernerDoors_iff_erase.2 ⟨hface, (him c hc).2 hfull⟩, _, hz⟩
   · intro d hd
@@ -222,8 +193,6 @@ theorem IsSpernerLabelling.card_boundary_spernerDoors (h : IsSpernerLabelling (n
     obtain ⟨hface, hlabels⟩ := mem_spernerDoors_iff_erase.1 hd
     obtain ⟨c, hc, rfl⟩ := (exists_kuhnCellVertices_image_snoc_iff hN).2
       ⟨hface, (h.boundary_iff_forall_last_eq_zero hd).1 hb⟩
-    exact ⟨c, mem_fullyLabelledCells.2 ⟨hc, (him c hc).1 hlabels⟩, rfl⟩
-
-end Boundary
+    exact ⟨c, mem_fullyLabelledCells_iff_image_eq_univ.2 ⟨hc, (him c hc).1 hlabels⟩, rfl⟩
 
 end TauCeti.TopologicalCombinatorics
