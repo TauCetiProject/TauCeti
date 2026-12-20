@@ -72,6 +72,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
+* `MeasureTheory.Measure.setIntegral_ball_comp_inv_smul_sub`: for `R > 0`, the Bochner integral
+  over `B(c, R)` of `y ↦ g (R⁻¹ • (y - c))` is `Rⁿ` times the integral of `g` over the unit ball.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
@@ -220,6 +222,28 @@ theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ)
   rw [setLIntegral_comp_sub_smul μ g x hr.ne',
     measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
     measure_mul_setLAverage _ measure_ball_lt_top.ne]
+
+open Metric in
+/-- **Affine scaling of a Bochner integral over a ball.** For `R > 0`, the substitution
+`z = R⁻¹ • (y - c)` maps the ball `B(c, R)` onto the unit ball, with Jacobian `R⁻ⁿ` where `n` is
+the dimension of the ambient space:
+`∫_{B(c, R)} g (R⁻¹ • (y - c)) dy = Rⁿ • ∫_{B(0, 1)} g(z) dz`. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable. -/
+theorem setIntegral_ball_comp_inv_smul_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
+    ∫ y in ball c R, g (R⁻¹ • (y - c)) ∂μ = R ^ finrank ℝ E • ∫ z in ball 0 1, g z ∂μ := by
+  have hmem (y : E) : R⁻¹ • (y - c) ∈ ball (0 : E) 1 ↔ y ∈ ball c R := by
+    rw [mem_ball_zero_iff, mem_ball_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg hR.le,
+      inv_mul_lt_iff₀ hR, mul_one]
+  have hind : (ball c R).indicator (fun y ↦ g (R⁻¹ • (y - c))) =
+      fun y ↦ (ball (0 : E) 1).indicator g (R⁻¹ • (y - c)) := by
+    ext y
+    by_cases hy : y ∈ ball c R
+    · rw [Set.indicator_of_mem hy, Set.indicator_of_mem ((hmem y).2 hy)]
+    · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem (mt (hmem y).1 hy)]
+  rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball, hind,
+    integral_sub_right_eq_self (fun z ↦ (ball (0 : E) 1).indicator g (R⁻¹ • z)) c,
+    integral_comp_inv_smul_of_nonneg μ _ hR.le]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
