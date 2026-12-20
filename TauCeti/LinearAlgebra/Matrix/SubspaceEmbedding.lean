@@ -17,10 +17,10 @@ import TauCeti.Data.Matrix.DotProduct
 A `k × d` real matrix `S` is an `ε`-subspace embedding of a subspace `V` of `ℝ^d` when it
 multiplies the squared Euclidean norm of every vector of `V` by a factor in `[1 - ε, 1 + ε]`:
 `(1 - ε) ‖y‖² ≤ ‖Sy‖² ≤ (1 + ε) ‖y‖²` for `y ∈ V`. This is the property of a sketching matrix
-that makes a least-squares problem solvable on the sketched data: if `S` is a subspace embedding
-of the span of the columns of `A` and of `b`, then every minimiser of the sketched residual
-`‖S(Ax - b)‖²` over a set `C` is, up to the factor `(1 + ε) / (1 - ε)`, a minimiser of the true
-residual `‖Ax - b‖²` over `C`.
+that makes a least-squares problem solvable on the sketched data: if `S` is an `ε`-subspace
+embedding, with `ε < 1`, of the span of the columns of `A` and of `b`, then every minimiser of
+the sketched residual `‖S(Ax - b)‖²` over a set `C` is, up to the factor `(1 + ε) / (1 - ε)`, a
+minimiser of the true residual `‖Ax - b‖²` over `C`.
 
 ## Main definitions
 
