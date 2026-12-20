@@ -66,13 +66,6 @@ namespace IsRelativeHopfModule
 
 open Comodule
 
-/-- On pure tensors the action multiplies the second factors. -/
-theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-    [Semiring A] [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-    (a : A) (h : H) (n : N) (h' : H) :
-    tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
-  simp
-
 variable {R H A N P Q : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
   [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
@@ -134,13 +127,22 @@ theorem _root_.LinearMap.hopfAverage_apply (f : N →ₗ[A] P) (φ : H →ₗ[R]
       integralRetraction P φ ((f.restrictScalars R).rTensor H (coact (R := R) (C := H) n)) :=
   (rfl)
 
+/-- The underlying linear map of the average factors through the cofree lift. -/
+theorem _root_.LinearMap.hopfAverage_restrictScalars (f : N →ₗ[A] P) (φ : H →ₗ[R] R) :
+    (f.hopfAverage φ).restrictScalars R =
+      integralRetraction P φ ∘ₗ (f.restrictScalars R).rTensor H ∘ₗ
+        coact (R := R) (C := H) (M := N) := by
+  ext n
+  exact LinearMap.hopfAverage_apply f φ n
+
 /-- **The average of an `A`-linear map is equivariant.** -/
 theorem coact_hopfAverage (hφ : φ.IsLeftInvariantIntegral) (f : N →ₗ[A] P) (n : N) :
     coact (R := R) (C := H) (f.hopfAverage φ n) =
       ((f.hopfAverage φ).restrictScalars R).rTensor H (coact n) := by
   let := Comodule.cofree R H P
   let F := Hom.cofreeLift (C := H) (f.restrictScalars R)
-  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ]
+  rw [LinearMap.hopfAverage_apply, coact_integralRetraction hφ,
+    LinearMap.hopfAverage_restrictScalars]
   -- The cofree coaction is cofreeCoact, and F applies the tensor extension of f to the
   -- coaction. Thus the underlying linear map of the average is integralRetraction composed
   -- with F.toLinearMap. These three identifications hold by definition.

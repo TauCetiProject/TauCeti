@@ -92,9 +92,8 @@ theorem integralRetraction_coact (p : P) :
   have h₃ : (φ ∘ₗ LinearMap.mul' R H) ∘ₗ TensorProduct.map .id (antipode R) ∘ₗ comul =
       φ 1 • counit := by
     ext x
-    rw [← LinearMap.lTensor_def, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      mul_antipode_lTensor_comul_apply, Algebra.algebraMap_eq_smul_one, map_smul,
-      LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+    simp [← LinearMap.lTensor_def, mul_antipode_lTensor_comul_apply,
+      Algebra.algebraMap_eq_smul_one, mul_comm]
   rw [h₁, ← h₂, ← LinearMap.lTensor_comp_apply, h₃, LinearMap.lTensor_smul, LinearMap.smul_apply,
     map_smul, rid_lTensor_counit_coact]
 

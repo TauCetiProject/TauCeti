@@ -295,18 +295,29 @@ theorem IsLeftInvariantIntegral.tensorComponent_comul_mulRight_antipode
   let F : H →ₗ[R] H := ∑ i ∈ a.index,
     (φ ∘ₗ LinearMap.mulLeft R (a.right i) ∘ₗ S).smulRight (a.left i)
   let G := Algebra.linearMap R H ∘ₗ φ ∘ₗ LinearMap.mulLeft R x ∘ₗ S
+  have hFx (y : H) : F y = ∑ i ∈ a.index, φ (a.right i * S y) • a.left i := by
+    simp [F]
+  have hGx (y : H) : G y = φ (x * S y) • (1 : H) := by
+    simp [G, Algebra.algebraMap_eq_smul_one]
   -- Apply left invariance to x * S y, whose second coproduct has reversed factors.
   have hFG : toConv F * toConv S = toConv G := by
     apply WithConv.ofConv_injective
     ext y
     have e := hφ.sum_sum_mul a (ℛ R y).antipode
-    simpa [F, G, S, (ℛ R y).convMul_apply, Finset.sum_mul, smul_mul_assoc,
-      Algebra.algebraMap_eq_smul_one] using e
+    rw [(ℛ R y).convMul_apply, hGx]
+    simp_rw [hFx, Finset.sum_mul, smul_mul_assoc]
+    rw [Finset.sum_comm]
+    simpa [S, Algebra.algebraMap_eq_smul_one] using e
   have hF : toConv F = toConv G * toConv LinearMap.id := by
     rw [← hFG, mul_assoc, LinearMap.antipode_mul_id, mul_one]
   have e := congrArg (fun u : WithConv (H →ₗ[R] H) ↦ u.ofConv h) hF
   rw [← a.eq]
-  simpa [F, G, S, r.convMul_apply, Algebra.algebraMap_eq_smul_one] using e
+  have hconv : (toConv G * toConv LinearMap.id).ofConv h =
+      ∑ i ∈ r.index, φ (x * S (r.left i)) • r.right i := by
+    rw [r.convMul_apply]
+    simp [hGx]
+  rw [hconv] at e
+  simpa [hFx, S] using e
 
 end Contraction
 
