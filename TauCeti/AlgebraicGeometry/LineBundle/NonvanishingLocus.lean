@@ -598,27 +598,6 @@ theorem basicOpen_eq_inf_nonvanishingLocus {U V : X.Opens} (i : V ⟶ U) (s : Γ
   rw [← inf_eq_left.mpr ((X.basicOpen_le f).trans he), ← nonvanishingLocus_smul, hf,
     nonvanishingLocus_map]
 
-/-- A scheme covered by affine nonvanishing loci of global sections of an invertible sheaf is
-quasi-separated: two such loci `X_s` and `X_t` meet in the basic open of `X_s` cut out by the
-function `t / s`, which is affine. -/
-theorem quasiSeparatedSpace_of_forall_isAffineOpen_nonvanishingLocus
-    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
-      IsAffineOpen (M.nonvanishingLocus s)) :
-    QuasiSeparatedSpace X := by
-  let S := {s : Γ(M, ⊤) // IsAffineOpen (M.nonvanishingLocus s)}
-  refine Scheme.quasiSeparatedSpace_of_isOpenCover (fun s : S ↦ M.nonvanishingLocus s.val)
-    (top_unique fun x _ ↦ ?_) (fun s ↦ s.property) fun s t ↦ ?_
-  · obtain ⟨s, hxs, hs⟩ := h x
-    exact Opens.mem_iSup.mpr ⟨⟨s, hs⟩, hxs⟩
-  -- On `X_s`, write `t = g • s`; then `X_s ∩ X_t` is the basic open of `g` in `X_s`.
-  let j : M.nonvanishingLocus s.val ⟶ ⊤ := homOfLE le_top
-  have hss : M.nonvanishingLocus s.val ≤ M.nonvanishingLocus (M.presheaf.map j.op s.val) := by
-    rw [nonvanishingLocus_map]
-    exact le_inf le_rfl le_rfl
-  obtain ⟨g, hg⟩ := surjective_smul_of_le_nonvanishingLocus hss (M.presheaf.map j.op t.val)
-  rw [← Opens.coe_inf, ← basicOpen_eq_inf_nonvanishingLocus j t.val hss hg]
-  exact (s.property.basicOpen g).isCompact
-
 /-- On the structure sheaf `𝒪_X`, regarded as an invertible sheaf, the nonvanishing locus of a
 regular function `r` is its basic open set `X_r`. -/
 @[simp]
@@ -749,6 +728,16 @@ theorem isSeparated_of_forall_isAffineOpen_nonvanishingLocus
   · obtain ⟨a, b, rfl⟩ := exists_eq_mul_of_isAffineOpen_nonvanishingLocus s.property f
     exact Subring.mul_mem _ (mem_of_le_of_mem le_sup_left ⟨a, rfl⟩)
       (mem_of_le_of_mem le_sup_right ⟨b, rfl⟩)
+
+/-- A scheme covered by affine nonvanishing loci of global sections of an invertible sheaf is
+quasi-separated, since it is even separated
+(`Scheme.Modules.isSeparated_of_forall_isAffineOpen_nonvanishingLocus`). -/
+theorem quasiSeparatedSpace_of_forall_isAffineOpen_nonvanishingLocus
+    (h : ∀ x : X, ∃ s : Γ(M, ⊤), x ∈ M.nonvanishingLocus s ∧
+      IsAffineOpen (M.nonvanishingLocus s)) :
+    QuasiSeparatedSpace X :=
+  have := isSeparated_of_forall_isAffineOpen_nonvanishingLocus h
+  inferInstance
 
 /-- The inclusion of the nonvanishing locus of a global section of an invertible sheaf is an
 affine morphism. -/

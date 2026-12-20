@@ -177,11 +177,13 @@ theorem Scheme.IsSeparated.of_iSup_eq_top_of_isAffineOpen {ι : Type*} (U : ι �
         (X.presheaf.map (homOfLE (inf_le_right : U i ⊓ U j ≤ U j)).op).hom.range = ⊤) :
     X.IsSeparated := by
   let 𝒰 := X.openCoverOfIsOpenCover U (.mk hU)
+  -- Each piece is affine, so it is separated over the terminal scheme.
   have : ∀ i, IsSeparated (𝒰.f i ≫ terminal.from X) := fun i ↦ by
-    have : IsAffine (U i) := hUa i
-    -- The pieces of `X.openCoverOfIsOpenCover U` are the open subschemes `U i`, by definition.
-    change IsSeparated ((U i).ι ≫ terminal.from X)
+    have : IsAffine (𝒰.X i) := hUa i
     infer_instance
+  -- `𝒰.f i` is `(U i).ι` by definition of `openCoverOfIsOpenCover`. Its `simps` lemma cannot
+  -- rewrite it inside `pullback.mapDesc`, whose implicit objects include the piece `𝒰.X i`, so the
+  -- claim is stated for `(U i).ι` and handed to `IsSeparated.of_openCover` up to this unfolding.
   suffices ∀ i j, i ≠ j →
       IsClosedImmersion (pullback.mapDesc (U i).ι (U j).ι (terminal.from X)) from
     ⟨IsSeparated.of_openCover (terminal.from X) 𝒰 this⟩
