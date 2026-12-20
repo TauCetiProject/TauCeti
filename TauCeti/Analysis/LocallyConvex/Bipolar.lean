@@ -30,8 +30,8 @@ adjoining zero matters for the empty set). This file derives consequences of it.
   expresses the bipolar theorem as a double-annihilator identity in polynormable spaces.
 * The weak topology `σ(E, F)` (`LinearMap.IsWeak`) is compatible with the pairing (Mathlib's
   instance `LinearMap.IsWeak.isCompatibleDual`) and polynormable, which gives
-  `LinearMap.IsWeak.flip_polar_polar` for an arbitrary, not necessarily separating, pairing with
-  no further topological hypotheses.
+  `LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero` for an arbitrary, not
+  necessarily separating, pairing with no further topological hypotheses.
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced.
@@ -61,8 +61,8 @@ its closure in the original locally convex topology. -/
 theorem bipolar_eq_closure {s : Set E} (hs : AbsConvex 𝕜 s) (hne : s.Nonempty) :
     (topDualPairing 𝕜 E).polar (StrongDual.polar 𝕜 s) = _root_.closure s := by
   have h := (topDualPairing 𝕜 E).flip.flip_polar_polar hne
-  rw [closedAbsConvexHull_eq_closure_absConvexHull, hs.absConvexHull_eq] at h
-  exact h
+  rwa [LinearMap.flip_flip, closedAbsConvexHull_eq_closure_absConvexHull,
+    hs.absConvexHull_eq] at h
 
 /-- A point outside the closure of a nonempty absolutely convex set is separated by a
 continuous linear functional whose absolute value is at most one on the set and
@@ -71,7 +71,7 @@ theorem exists_mem_polar_norm_apply_gt_one {s : Set E} (hs : AbsConvex 𝕜 s)
     (hne : s.Nonempty) {x : E} (hx : x ∉ _root_.closure s) :
     ∃ f ∈ StrongDual.polar 𝕜 s, 1 < ‖f x‖ := by
   rw [← hs.bipolar_eq_closure hne] at hx
-  simpa [LinearMap.polar] using hx
+  simpa [LinearMap.polar_mem_iff, topDualPairing_apply] using hx
 
 end AbsConvex
 
@@ -81,8 +81,9 @@ namespace StrongDual
 functionals bounded by one on the original nonempty set. -/
 theorem mem_closedAbsConvexHull_iff {s : Set E} (hne : s.Nonempty) {x : E} :
     x ∈ closedAbsConvexHull 𝕜 s ↔ ∀ f ∈ polar 𝕜 s, ‖f x‖ ≤ 1 := by
-  rw [← (topDualPairing 𝕜 E).flip.flip_polar_polar hne]
-  rfl
+  rw [← (topDualPairing 𝕜 E).flip.flip_polar_polar hne, LinearMap.flip_flip,
+    LinearMap.polar_mem_iff]
+  simp only [topDualPairing_apply, StrongDual.polar]
 
 end StrongDual
 
@@ -127,7 +128,8 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddC
 carry the weak topology `σ(E, F)` of `B` (`LinearMap.IsWeak`). For `s : Set E`, the bipolar
 `B.flip.polar (B.polar s)` is the closed absolutely convex hull of `insert 0 s`. The pairing need
 not be separating. For an arbitrary pairing `B`, apply this to `WeakBilin.pairing B`. -/
-theorem IsWeak.flip_polar_polar (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s : Set E) :
+theorem IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
+    [B.IsWeak] (s : Set E) :
     B.flip.polar (B.polar s) = closedAbsConvexHull 𝕜 (insert 0 s) := by
   have hB := IsWeak.withSeminorms B
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
