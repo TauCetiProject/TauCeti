@@ -94,6 +94,18 @@ private theorem Covers.mono {S T : Finset Nat.Primes} {a : ℚ} (h : Covers S a)
     Covers T a :=
   fun p hp ha ↦ hST (h p hp ha)
 
+/-- A set covering a product `a b` of natural numbers with `b ≠ 0` covers `a`, as the
+valuations of natural numbers are nonnegative. -/
+private theorem Covers.of_natCast_mul_left {S : Finset Nat.Primes} {a b : ℕ} (hb0 : (b : ℚ) ≠ 0)
+    (h : Covers S ((a * b : ℕ) : ℚ)) : Covers S a := by
+  intro p hp hva
+  have ha0 : (a : ℚ) ≠ 0 := fun h0 ↦ hva (by rw [h0, padicValRat.zero])
+  refine h p hp ?_
+  have := zero_le_padicValRat_of_nat (p := p) a
+  have := zero_le_padicValRat_of_nat (p := p) b
+  rw [Nat.cast_mul, padicValRat.mul ha0 hb0]
+  omega
+
 private theorem Covers.mul {S : Finset Nat.Primes} {a b : ℚ} (ha0 : a ≠ 0) (hb0 : b ≠ 0)
     (ha : Covers S a) (hb : Covers S b) : Covers S (a * b) := by
   intro p hp hab
@@ -119,9 +131,8 @@ private theorem realTerm_mul (a b : ℚˣ) :
     simp [toRealUnits]
   simp only [signBit, hilbertSymbol_real, hcast, Rat.cast_lt_zero]
   rcases (a.ne_zero).lt_or_gt with ha | ha <;> rcases (b.ne_zero).lt_or_gt with hb | hb
-  · rw [realTerm, realTerm, realTerm, Units.val_mul, ite_eq_left (mul_pos_of_neg_of_neg ha hb),
-      ite_eq_right ha.not_gt, ite_eq_right hb.not_gt, ite_eq_left (And.intro ha hb),
-      ite_eq_left rfl]
+  · simp only [realTerm, Units.val_mul, mul_pos_of_neg_of_neg ha hb, ↓reduceIte, ha.not_gt,
+      hb.not_gt, ha, hb, and_self]
     decide
   · simp [realTerm, ha, hb, ha.not_gt, hb.not_gt]
   · simp [realTerm, ha, hb, ha.not_gt, hb.not_gt]
@@ -142,14 +153,12 @@ private theorem defect_eq_of_subset {S T : Finset Nat.Primes} {a : ℚˣ} (h : C
 private theorem hilbertSymbol_toPadicUnits_eq_one {p : Nat.Primes} (hp : (p : ℕ) ≠ 2)
     {a b : ℚˣ} (ha : padicValRat p (a : ℚ) = 0) (hb : padicValRat p (b : ℚ) = 0) :
     hilbertSymbol (toPadicUnits p a) (toPadicUnits p b) = 1 := by
-  have hab : padicValRat p ((a * b : ℚˣ) : ℚ) = 0 := by
-    rw [Units.val_mul, padicValRat.mul a.ne_zero b.ne_zero, ha, hb, add_zero]
-  have h := padicExcess_mul hp (toPadicUnits p a) (toPadicUnits p b)
-  rw [← map_mul, padicExcess_toPadicUnits_eq_zero hab, padicExcess_toPadicUnits_eq_zero ha,
-    padicExcess_toPadicUnits_eq_zero hb] at h
-  refine (Int.units_eq_one_or _).resolve_right fun hneg ↦ ?_
-  rw [ite_eq_left hneg] at h
-  exact absurd h (by decide)
+  -- Both are `p ^ 0` times their unit parts, so Serre's formula gives `1`.
+  have hunit {x : ℚˣ} (hx : padicValRat p (x : ℚ) = 0) : (toPadicUnits p x : ℚ_[p]) =
+      (p : ℚ_[p]) ^ (0 : ℤ) * (padicUnitPart p (toPadicUnits p x) : ℤ_[p]) := by
+    simp [hx]
+  rw [Padic.hilbertSymbol_formula_of_ne_two hp (hunit ha) (hunit hb)]
+  simp
 
 /-- **The defect is multiplicative.** This is where Hilbert's product formula enters: the local
 defects of multiplicativity are the signs `(a, b)_v`, whose product over all places is `1`. -/
@@ -251,20 +260,8 @@ private theorem defect_natCast {S : Finset Nat.Primes} (hS : ∀ p ∈ S, (p : �
   | mul a b iha ihb =>
     have ha0 : (a : ℚ) ≠ 0 := fun h ↦ hn (by rw [Nat.cast_mul, h, zero_mul])
     have hb0 : (b : ℚ) ≠ 0 := fun h ↦ hn (by rw [Nat.cast_mul, h, mul_zero])
-    -- The valuations of natural numbers are nonnegative, so `S` covers both factors.
-    have hv (p : Nat.Primes) : padicValRat p ((a * b : ℕ) : ℚ) =
-        padicValRat p (a : ℚ) + padicValRat p (b : ℚ) := by
-      rw [Nat.cast_mul, padicValRat.mul ha0 hb0]
-    have hca : Covers S a := fun p hp hva ↦ hnS p hp (by
-      have := zero_le_padicValRat_of_nat (p := p) a
-      have := zero_le_padicValRat_of_nat (p := p) b
-      rw [hv]
-      omega)
-    have hcb : Covers S b := fun p hp hvb ↦ hnS p hp (by
-      have := zero_le_padicValRat_of_nat (p := p) a
-      have := zero_le_padicValRat_of_nat (p := p) b
-      rw [hv]
-      omega)
+    have hca : Covers S a := hnS.of_natCast_mul_left hb0
+    have hcb : Covers S b := Covers.of_natCast_mul_left ha0 (by rwa [mul_comm])
     rw [show Units.mk0 ((a * b : ℕ) : ℚ) hn = Units.mk0 (a : ℚ) ha0 * Units.mk0 (b : ℚ) hb0 from
       Units.ext (by simp), defect_mul hS hca hcb, iha ha0 hca, ihb hb0 hcb, add_zero]
 

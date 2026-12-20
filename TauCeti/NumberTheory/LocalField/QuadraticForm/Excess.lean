@@ -84,15 +84,20 @@ noncomputable def padicExcess (a : ℚ_[p]ˣ) : ZMod 8 :=
   else 0
 
 open Classical in
+/-- The defining formula of the `p`-excess, in terms of the valuation and the unit part. -/
+theorem padicExcess_def (a : ℚ_[p]ˣ) :
+    padicExcess p a = if Odd (a : ℚ_[p]).valuation then
+      (p : ZMod 8) - 1 + if IsSquare (padicUnitPart p a : ℤ_[p]) then 0 else 4
+    else 0 :=
+  (rfl)
+
+open Classical in
 /-- The `p`-excess of `p ^ α u`, for a unit `u` of `ℤ_p`. -/
 theorem padicExcess_of_eq {a : ℚ_[p]ˣ} {α : ℤ} {u : ℤ_[p]ˣ}
     (ha : (a : ℚ_[p]) = (p : ℚ_[p]) ^ α * (u : ℤ_[p])) :
     padicExcess p a =
       if Odd α then (p : ZMod 8) - 1 + if IsSquare (u : ℤ_[p]) then 0 else 4 else 0 := by
-  have hv : (a : ℚ_[p]).valuation = α := by
-    rw [ha, Padic.valuation_p_zpow_mul α (by simp), PadicInt.valuation_coe,
-      PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
-  rw [padicExcess, hv, padicUnitPart_apply_of_eq ha]
+  rw [padicExcess, valuation_eq_of_eq_zpow_mul ha, padicUnitPart_apply_of_eq ha]
 
 /-- The excess of a `p`-adic number of even valuation is zero; in particular units of `ℤ_p`
 have excess zero. -/
@@ -137,12 +142,10 @@ private theorem natCast_sub_one_add_natCast_sub_one (hp : p ≠ 2) :
   rcases Nat.even_or_odd ((p - 1) / 2) with he | ho
   · rw [he.neg_one_pow, ite_eq_right (by decide), show 2 * (p - 1) % 8 = 0 by
       obtain ⟨k, hk⟩ := he
-      omega]
-    rfl
+      omega, Nat.cast_zero]
   · rw [ho.neg_one_pow, ite_eq_left rfl, show 2 * (p - 1) % 8 = 4 by
       obtain ⟨k, hk⟩ := ho
-      omega]
-    rfl
+      omega, Nat.cast_ofNat]
 
 /-- **The defect of the `p`-excess is the Hilbert symbol.** At an odd prime `p`, for
 `a, b ∈ ℚ_pˣ`, the excess of `ab` is the sum of the excesses of `a` and `b`, plus four when the
@@ -194,16 +197,20 @@ noncomputable def padicTwoOddity (a : ℚ_[2]ˣ) : ZMod 8 :=
     if Odd (a : ℚ_[2]).valuation ∧ ZMod.χ₈ (toZModPow 3 (padicUnitPart 2 a : ℤ_[2])) = -1 then 4
     else 0
 
+/-- The defining formula of the oddity, in terms of the valuation and the unit part. -/
+theorem padicTwoOddity_def (a : ℚ_[2]ˣ) :
+    padicTwoOddity a = (toZModPow 3 (padicUnitPart 2 a : ℤ_[2]) : ZMod 8) +
+      if Odd (a : ℚ_[2]).valuation ∧ ZMod.χ₈ (toZModPow 3 (padicUnitPart 2 a : ℤ_[2])) = -1 then 4
+      else 0 :=
+  (rfl)
+
 /-- The oddity of `2 ^ α u`, for a unit `u` of `ℤ_2`. -/
 theorem padicTwoOddity_of_eq {a : ℚ_[2]ˣ} {α : ℤ} {u : ℤ_[2]ˣ}
     (ha : (a : ℚ_[2]) = 2 ^ α * (u : ℤ_[2])) :
     padicTwoOddity a = (toZModPow 3 (u : ℤ_[2]) : ZMod 8) +
       if Odd α ∧ ZMod.χ₈ (toZModPow 3 (u : ℤ_[2])) = -1 then 4 else 0 := by
   have ha' : (a : ℚ_[2]) = ((2 : ℕ) : ℚ_[2]) ^ α * (u : ℤ_[2]) := by exact_mod_cast ha
-  have hv : (a : ℚ_[2]).valuation = α := by
-    rw [ha', Padic.valuation_p_zpow_mul α (by simp), PadicInt.valuation_coe,
-      PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
-  rw [padicTwoOddity, hv, padicUnitPart_apply_of_eq ha']
+  rw [padicTwoOddity, valuation_eq_of_eq_zpow_mul ha', padicUnitPart_apply_of_eq ha']
 
 /-- **The oddity of `2 ^ i m`.** For an odd integer `m` and `i ≥ 0`, the oddity of `2 ^ i m` is
 `m`, plus four when `i` is odd and `χ₈(m) = -1`. This is the contribution of the rank-one
@@ -222,6 +229,11 @@ is `-1`. -/
 theorem padicTwoOddity_mul (a b : ℚ_[2]ˣ) :
     padicTwoOddity (a * b) = padicTwoOddity a + padicTwoOddity b - 1 +
       if hilbertSymbol a b = -1 then 4 else 0 := by
+  -- A bit of `ZMod 2` is the indicator of the condition for it to be `1`.
+  have hbit {x : ZMod 2} {P : Prop} [Decidable P] (h : x = 1 ↔ P) : x = if P then 1 else 0 := by
+    split_ifs with hP
+    · exact h.mpr hP
+    · exact (by decide : ∀ y : ZMod 2, y ≠ 1 → y = 0) x (mt h.mp hP)
   have ha := coe_eq_zpow_valuation_mul_padicUnitPart a
   have hb := coe_eq_zpow_valuation_mul_padicUnitPart b
   set α := (a : ℚ_[2]).valuation
@@ -236,23 +248,18 @@ theorem padicTwoOddity_mul (a b : ℚ_[2]ˣ) :
     ring
   rw [padicTwoOddity_of_eq hab, padicTwoOddity_of_eq ha', padicTwoOddity_of_eq hb',
     hilbertSymbol_padicTwo ha' hb']
+  -- The bits `ε` and `ω` are read off `u` and `v` modulo eight.
+  rw [hbit (serreEps_eq_one_iff u), hbit (serreEps_eq_one_iff v), hbit (serreOmega_eq_one_iff u),
+    hbit (serreOmega_eq_one_iff v)]
   simp only [Units.val_mul, map_mul, ← ZMod.intCast_eq_one_iff_odd, Int.cast_add]
   -- Everything is now read off `u` and `v` modulo eight and the parities of `α` and `β`.
   have hu := isUnit_iff_toZModPow_three_mul_self.mp u.isUnit
   have hv := isUnit_iff_toZModPow_three_mul_self.mp v.isUnit
-  have hεu := serreEps_eq_one_iff u
-  have hεv := serreEps_eq_one_iff v
-  have hωu := serreOmega_eq_one_iff u
-  have hωv := serreOmega_eq_one_iff v
-  generalize serreEps u = εu at hεu ⊢
-  generalize serreEps v = εv at hεv ⊢
-  generalize serreOmega u = ωu at hωu ⊢
-  generalize serreOmega v = ωv at hωv ⊢
-  generalize toZModPow 3 (u : ℤ_[2]) = r at hu hεu hωu ⊢
-  generalize toZModPow 3 (v : ℤ_[2]) = s at hv hεv hωv ⊢
+  generalize toZModPow 3 (u : ℤ_[2]) = r at hu ⊢
+  generalize toZModPow 3 (v : ℤ_[2]) = s at hv ⊢
   generalize (α : ZMod 2) = A
   generalize (β : ZMod 2) = B
-  revert r s A B εu εv ωu ωv
+  revert r s A B
   decide
 
 end TauCeti
