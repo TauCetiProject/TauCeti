@@ -52,8 +52,9 @@ the direction `ζ` (`TauCeti.squareDisc_apply_of_coe_eq_mul`). So it carries the
   `∂I²` inverse to the direction from the centre.
 * `TauCeti.circleDegree_eq_squareBoundaryDegree`: the degree around the boundary of the square is
   the degree of the map read on the circle of directions.
-* `TauCeti.cubeRadius_squareDisc`, `TauCeti.squareDisc_apply_of_coe_eq_mul`: `squareDisc z` has
-  `sup` radius `|z|` from the centre, in the direction of `z`.
+* `TauCeti.squareDisc_eq_cubeScale`, `TauCeti.squareDisc_apply_of_coe_eq_mul`,
+  `TauCeti.cubeRadius_squareDisc`: `squareDisc z` is the point of `∂I²` in the direction of `z`
+  rescaled by `|z|`, so it has `sup` radius `|z|` from the centre.
 * `TauCeti.squareDisc_injective`, `TauCeti.range_squareDisc`: `squareDisc` is a bijection of the
   open unit disc onto the open square.
 -/
@@ -204,9 +205,10 @@ theorem squareDisc_apply_of_coe_eq_mul {z : 𝔻} {ρ : ℝ} (hρ : 0 ≤ ρ) {�
   rw [squareDisc_apply, squareBoundaryPoint_apply]
   exact squareOfDisc_eq_cubeScale hρ hρ₁ _ _ hz
 
-/-- `TauCeti.squareDisc z` is the point of `∂I²` in the direction of `z` rescaled by `|z|` about
-the centre. -/
-private theorem squareDisc_eq_cubeScale (z : 𝔻) :
+/-- `TauCeti.squareDisc z` is the point of `∂I²` in the direction of `z`
+(`Complex.circleDirection`) rescaled by `|z|` about the centre. For a given polar form
+`z = ρ ζ`, see `TauCeti.squareDisc_apply_of_coe_eq_mul`. -/
+theorem squareDisc_eq_cubeScale (z : 𝔻) :
     squareDisc z = cubeScale ‖(z : ℂ)‖ (squareBoundaryPoint (z : ℂ).circleDirection) :=
   squareOfDisc_eq_cubeScale (norm_nonneg _) z.norm_lt_one.le (Circle.norm_coe _).le
     z.norm_lt_one.le (Complex.ofReal_norm_mul_circleDirection _).symm
