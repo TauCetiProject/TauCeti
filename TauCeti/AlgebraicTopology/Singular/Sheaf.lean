@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Singular.Relative
-public import TauCeti.Topology.Category.TopPair.OpenComplement
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Chains
 import TauCeti.Algebra.Homology.Adjunction
 
 /-!
@@ -46,20 +46,23 @@ variable [Preadditive C] (R : C)
 /-- The complex of presheaves assigning to an open set the relative singular chains of its
 complement in the ambient space. -/
 def singularChainPresheafComplex : ChainComplex (X.Presheaf C) ℕ :=
-  (X.openComplementPairFunctor ⋙ (TopPair.singularChainComplexFunctor C).obj R).asHomologicalComplex
+  (TauCeti.complPairDiagram (K := fun U : (Opens X)ᵒᵖ ↦ (U.unop : Set X))
+    (fun _ _ f ↦ f.unop.le) ⋙ (TopPair.singularChainComplexFunctor C).obj R).asHomologicalComplex
 
 /-- Sections in degree `n` are the relative singular chains in that degree. -/
 @[simp] lemma singularChainPresheafComplex_X_obj (U : (Opens X)ᵒᵖ) (n : ℕ) :
     ((X.singularChainPresheafComplex R).X n).obj U =
-      (((X.openComplementPairFunctor).obj U).singularChainComplex R).X n := by
+      ((TopPair.ofSubset (X := X) (U.unop : Set X)ᶜ).singularChainComplex R).X n := by
   rw [singularChainPresheafComplex, Functor.asHomologicalComplex_X_obj, Functor.comp_obj,
     TopPair.singularChainComplexFunctor_obj_obj]
+  rfl
 
 /-- Restriction of relative chains is induced by the map of complement pairs. -/
 @[simp] lemma singularChainPresheafComplex_X_map {U V : (Opens X)ᵒᵖ} (i : U ⟶ V) (n : ℕ) :
     ((X.singularChainPresheafComplex R).X n).map i =
       eqToHom (X.singularChainPresheafComplex_X_obj R U n) ≫
-        (TopPair.singularChainComplexMap ((X.openComplementPairFunctor).map i) R).f n ≫
+        (TopPair.singularChainComplexMap
+          (TopPair.ofSubsetMap (𝟙 X) (fun _ hx ↦ Set.compl_subset_compl.mpr i.unop.le hx)) R).f n ≫
         eqToHom (X.singularChainPresheafComplex_X_obj R V n).symm := by
   simp only [singularChainPresheafComplex, Functor.asHomologicalComplex_X_map, Functor.comp_map,
     TopPair.singularChainComplexFunctor_obj_map, HomologicalComplex.comp_f,
@@ -70,7 +73,7 @@ def singularChainPresheafComplex : ChainComplex (X.Presheaf C) ℕ :=
 @[simp] lemma singularChainPresheafComplex_d_app (U : (Opens X)ᵒᵖ) (i j : ℕ) :
     ((X.singularChainPresheafComplex R).d i j).app U =
       eqToHom (X.singularChainPresheafComplex_X_obj R U i) ≫
-        (((X.openComplementPairFunctor).obj U).singularChainComplex R).d i j ≫
+        ((TopPair.ofSubset (X := X) (U.unop : Set X)ᶜ).singularChainComplex R).d i j ≫
         eqToHom (X.singularChainPresheafComplex_X_obj R U j).symm := by
   apply (conj_eqToHom_iff_heq _ _ (X.singularChainPresheafComplex_X_obj R U i)
     (X.singularChainPresheafComplex_X_obj R U j)).2
