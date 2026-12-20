@@ -152,7 +152,7 @@ theorem exp_log_of_gelfandRadius_sub_one_lt_one {x : 𝔸}
 theorem exp_log_of_spectralRadius_sub_one_lt_one {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [CompleteSpace A] {x : A} (hx : spectralRadius ℂ (x - 1) < 1) : exp (log x) = x :=
   exp_log_of_gelfandRadius_sub_one_lt_one <| by
-    rwa [spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at hx
+    rwa [spectralRadius_eq_gelfandRadius, ENNReal.ofReal_lt_one] at hx
 
 end NormedSpace
 

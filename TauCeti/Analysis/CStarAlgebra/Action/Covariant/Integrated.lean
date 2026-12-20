@@ -151,8 +151,8 @@ Reducibility keeps the measure and its L¹ space unchanged. -/
 @[reducible] local instance : MeasurableSpace (Additive G) := ‹MeasurableSpace G›
 local instance : R1Space (Additive G) := ‹R1Space G›
 local instance : BorelSpace (Additive G) := ‹BorelSpace G›
-local instance : Measure.InnerRegularCompactLTTop (α := Additive G) μ :=
-  inferInstanceAs (Measure.InnerRegularCompactLTTop (α := G) μ)
+local instance : Measure.InnerRegularCompactLTTop (X := Additive G) μ :=
+  inferInstanceAs (Measure.InnerRegularCompactLTTop (X := G) μ)
 
 /-- On scalar multiples of a fixed coefficient, the integrated form factors through the existing
 scalar L¹ integrated form. The tagging equivalence permits an arbitrary multiplicative group.

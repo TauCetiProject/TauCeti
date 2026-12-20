@@ -121,8 +121,8 @@ a common positive exponent equal to one. -/
 theorem MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one
     {A B : Type*} [MulOneClass A] [CommMonoid B] (f : A →* B) :
     IsOfFinOrder f ↔ ∃ n, 0 < n ∧ ∀ x, f x ^ n = 1 := by
-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, MonoidHom.pow_apply,
-    MonoidHom.one_apply]
+  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
+    one_apply]
 
 /-- Every value of a homomorphism from a group to a monoid has finite order if the homomorphism
 has finite range. -/
@@ -143,7 +143,7 @@ trivial homomorphism. -/
 theorem MonoidHom.pow_natCard_eq_one {G M : Type*} [Group G] [CommMonoid M] (f : G →* M) :
     f ^ Nat.card G = 1 := by
   ext g
-  rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← map_pow, pow_card_eq_one', map_one]
+  rw [pow_apply, one_apply, ← map_pow, pow_card_eq_one', map_one]
 
 namespace SemiconjBy
 

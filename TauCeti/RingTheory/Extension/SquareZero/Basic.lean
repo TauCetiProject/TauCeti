@@ -143,9 +143,9 @@ theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
   AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
     0 E.ι E.π.toAddMonoidHom 0 0 F.ι F.π.toAddMonoidHom 0 (.id M) (.id M)
     f.toAlgHom.toAddMonoidHom (.id B) (.id B) (by ext; simp) (by ext; simp) (by ext; simp)
-    (by ext; simp) (fun _ ↦ by simp [eq_comm (a := (0 : M))]) E.exact
+    (by ext; simp) (fun _ ↦ by simp) E.exact
     (fun b ↦ iff_of_true rfl (E.π_surjective b))
-    (fun _ ↦ by simp [eq_comm (a := (0 : M))]) F.exact
+    (fun _ ↦ by simp) F.exact
     (fun b ↦ iff_of_true rfl (F.π_surjective b))
     Function.surjective_id Function.bijective_id Function.bijective_id Function.injective_id
 

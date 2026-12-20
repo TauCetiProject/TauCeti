@@ -104,8 +104,8 @@ vanishes on the ray only if both do. -/
 theorem addSaturated_rayCharacterFace (ρ : ToricRay σ) :
     (rayCharacterFace hi hσ ρ).AddSaturated := by
   intro a b hab
-  simp only [mem_rayCharacterFace, AddSubmonoid.coe_add, AddMonoidHom.add_apply] at hab ⊢
-  exact (add_eq_zero_iff_of_nonneg (apply_primitiveGenerator_nonneg hi hσ ρ a)
+  simp only [mem_rayCharacterFace, AddSubmonoid.coe_add, add_apply] at hab ⊢
+  exact (add_eq_zero_iff_of_nonneg_left (apply_primitiveGenerator_nonneg hi hσ ρ a)
     (apply_primitiveGenerator_nonneg hi hσ ρ b)).mp hab
 
 /-! ### The ray ideal -/
@@ -259,7 +259,7 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
   set t := ∑ ρ, s ρ
   have htS : t ∈ S := AddSubmonoid.sum_mem _ fun ρ _ ↦ hsS ρ
   have htpos (ρ : ToricRay σ) : 1 ≤ t.val (primitiveGenerator hi hσ ρ) := by
-    rw [AddSubmonoidClass.coe_finsetSum, AddMonoidHom.finsetSum_apply]
+    rw [AddSubmonoidClass.coe_finsetSum, sum_apply]
     exact (hspos ρ).trans_le (Finset.single_le_sum (fun ρ' _ ↦
       apply_primitiveGenerator_nonneg hi hσ ρ (s ρ')) (Finset.mem_univ ρ))
   -- A large multiple `k • t` differs from `m` by a character of the dual semigroup.
@@ -270,7 +270,7 @@ theorem exists_rayChartIdeal_le_of_single_mem (p : Ideal (affineChartRing R hi �
       Finset.single_le_sum (f := fun ρ ↦ (m.val (primitiveGenerator hi hσ ρ)).toNat)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ρ)
     have := htpos ρ
-    rw [AddMonoidHom.sub_apply, AddSubmonoidClass.coe_nsmul, AddMonoidHom.nsmul_apply,
+    rw [sub_apply, AddSubmonoidClass.coe_nsmul, smul_apply,
       nsmul_eq_mul, sub_nonneg]
     nlinarith [Int.self_le_toNat (m.val (primitiveGenerator hi hσ ρ)),
       (Int.ofNat_le.mpr hkρ : ((m.val (primitiveGenerator hi hσ ρ)).toNat : ℤ) ≤ k)]
@@ -300,7 +300,7 @@ theorem rayChartIdeal_eq_span_singleton (hρ : ρ.toPointedCone = σ) (a : dualS
     have hmem : m.val - a.val ∈ dualSemigroup hi σ := by
       refine (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).mpr fun ρ' ↦ ?_
       rw [ToricRay.eq_of_toPointedCone_le hσ.salient (ρ'.val.isFaceOf.le.trans hρ.ge),
-        AddMonoidHom.sub_apply, ha, sub_nonneg]
+        sub_apply, ha, sub_nonneg]
       omega
     have hsum : m = ⟨m.val - a.val, hmem⟩ + a := Subtype.ext (by simp)
     rw [Ideal.mem_span_singleton']

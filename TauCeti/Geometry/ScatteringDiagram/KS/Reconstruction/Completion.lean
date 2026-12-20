@@ -102,7 +102,7 @@ theorem transport_reconstruct (g : d.completedBCHGroup ℒ) :
     simpa only [CompletedDiagram.degreePoint_val, KSSpace.normal_apply] using
       s.normal_degreePoint_pos d hn hne
   · intro n hn hne
-    simpa only [CompletedDiagram.negDegreePoint_val, map_neg, AddMonoidHom.neg_apply, neg_lt_zero,
+    simpa only [CompletedDiagram.negDegreePoint_val, map_neg, neg_apply, neg_lt_zero,
       KSSpace.normal_apply] using s.normal_degreePoint_pos d hn hne
 
 end TauCeti.PositiveDegrees

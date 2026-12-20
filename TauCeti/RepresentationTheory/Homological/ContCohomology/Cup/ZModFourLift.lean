@@ -141,7 +141,7 @@ private noncomputable def carryFourCochain : (homogeneousCochains (trivialFp 2 G
   ⟨ContinuousMap.curry ⟨fun q : G × G ↦
       (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd (φ (q.1⁻¹ * q.2)))), by
       have hc : Continuous fun q : G × G ↦ q.1⁻¹ * q.2 := by fun_prop
-      exact (continuous_of_discreteTopology (α := Multiplicative (ZMod 4))
+      exact (continuous_of_discreteTopology (X := Multiplicative (ZMod 4))
         (f := fun z ↦ (trivialFpEquiv 2 G).symm (ZMod.carryFour (Multiplicative.toAdd z)))).comp
           (φ.continuous.comp hc)⟩, fun g ↦ by
     ext h k

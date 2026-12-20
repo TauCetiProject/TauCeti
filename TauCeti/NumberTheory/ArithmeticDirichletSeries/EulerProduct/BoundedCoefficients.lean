@@ -91,7 +91,7 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem IsDedekindDomain.HeightOneSpectrum.norm_div_absNorm_cpow (𝔭 : HeightOneSpectrum (𝓞 K))
     (x s : ℂ) :
     ‖x / (Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s‖ = ‖x‖ * (Ideal.absNorm 𝔭.asIdeal : ℝ) ^ (-s.re) := by
-  rw [norm_div, norm_natCast_cpow_of_pos (NumberField.HeightOneSpectrum.one_lt_absNorm 𝔭).pos,
+  rw [norm_div, norm_natCast_cpow_of_pos (Ideal.one_lt_absNorm 𝔭.ne_bot 𝔭.isPrime.ne_top).pos,
     Real.rpow_neg (Nat.cast_nonneg _), div_eq_mul_inv]
 
 /-- The norm power `N(𝔭) ^ s` never vanishes, since `N(𝔭) ≠ 0`. -/

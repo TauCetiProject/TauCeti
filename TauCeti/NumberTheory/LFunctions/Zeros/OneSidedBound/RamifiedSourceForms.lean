@@ -160,7 +160,7 @@ theorem scalingAction_pow_eq_one (w : D.levelPrimePlaces) :
     rw [coe_sourceScaling, integralScalar_scalingGenerator_pow_mem_sourceLevel_iff]
   have h := (X₀).algebraicModularFormsOfLevelCentralizerAction_pow_eq_smul D.sourceWeightRep 1
     (D.sourceScaling w) hz
-  rwa [MonoidHom.one_apply, one_smul] at h
+  rwa [_root_.one_apply, one_smul] at h
 
 /-- The period theorem of a scaling, stated at a level equal to the source level, holds at the
 source level. -/
