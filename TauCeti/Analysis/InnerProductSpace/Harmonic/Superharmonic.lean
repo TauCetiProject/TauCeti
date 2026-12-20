@@ -346,16 +346,21 @@ theorem IsSuperharmonicOn.ae_ne_top (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOp
   rintro y ⟨hy, hyB⟩
   exact fun h ↦ hy fun _ ↦ h hyB
 
+/-- On every closed ball in an open domain, a superharmonic function has integrable real part
+over the open ball and is finite almost everywhere there. -/
+private theorem IsSuperharmonicOn.integrableOn_ball_and_ae_ne_top (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : IsOpen Ω) (hsub : closedBall x r ⊆ Ω) :
+    IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ ∧ ∀ᵐ y ∂μ.restrict (ball x r), s y ≠ ⊤ :=
+  ⟨((hs.locallyIntegrableOn hΩ).integrableOn_compact_subset hsub
+      (isCompact_closedBall x r)).mono_set ball_subset_closedBall,
+    ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub) (hs.ae_ne_top hΩ)⟩
+
 /-- On every closed ball in an open domain, the mean of a superharmonic function is the Lebesgue
 average of its real part over the open ball. -/
 theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn s Ω μ)
     (hΩ : IsOpen Ω) (hsub : closedBall x r ⊆ Ω) :
     ballMean s x r μ = ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) := by
-  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) μ :=
-    ((hs.locallyIntegrableOn hΩ).integrableOn_compact_subset hsub
-      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
-  have hae := ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
-    (hs.ae_ne_top hΩ)
+  obtain ⟨hint, hae⟩ := hs.integrableOn_ball_and_ae_ne_top hΩ hsub
   exact (hs.lowerSemicontinuousOn.mono hsub).ballMean_eq_setAverage_toReal
     (fun y hy ↦ hs.ne_bot y (hsub hy))
     (ne_top_of_le_ne_top (EReal.coe_ne_top _) (ballMean_le_setAverage_toReal hint hae))
@@ -368,9 +373,8 @@ theorem IsSuperharmonicOn.setAverage_toReal_le (hs : IsSuperharmonicOn s Ω μ) 
     ((⨍ y in ball x r, (s y).toReal ∂μ : ℝ) : EReal) ≤ s x :=
   (hs.ballMean_eq_setAverage_toReal hΩ hsub).symm.trans_le (hs.ballMean_le hr hsub)
 
-/-- **The sum of two superharmonic functions is superharmonic** on an open set. Both are finite
-almost everywhere, so the real part of the sum is almost everywhere the sum of the real parts,
-whose averages over balls are dominated by the values at the centres. -/
+/-- **The sum of two superharmonic functions is superharmonic** on an open set `Ω` in a locally
+connected space. -/
 theorem IsSuperharmonicOn.add [LocallyConnectedSpace E] {t : E → EReal}
     (hs : IsSuperharmonicOn s Ω μ) (ht : IsSuperharmonicOn t Ω μ) (hΩ : IsOpen Ω) :
     IsSuperharmonicOn (fun x ↦ s x + t x) Ω μ where
@@ -378,23 +382,20 @@ theorem IsSuperharmonicOn.add [LocallyConnectedSpace E] {t : E → EReal}
     EReal.continuousAt_add (.inr (ht.ne_bot x hx)) (.inl (hs.ne_bot x hx))
   ne_bot x hx := EReal.add_ne_bot_iff.2 ⟨hs.ne_bot x hx, ht.ne_bot x hx⟩
   ballMean_le x r hr hsub := by
-    have hint {f : E → EReal} (hf : IsSuperharmonicOn f Ω μ) :
-        IntegrableOn (fun y ↦ (f y).toReal) (ball x r) μ :=
-      ((hf.locallyIntegrableOn hΩ).integrableOn_compact_subset hsub
-        (isCompact_closedBall x r)).mono_set ball_subset_closedBall
-    have hae {f : E → EReal} (hf : IsSuperharmonicOn f Ω μ) :
-        ∀ᵐ y ∂μ.restrict (ball x r), f y ≠ ⊤ :=
-      ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub) (hf.ae_ne_top hΩ)
-    -- Almost everywhere on the ball the real part of the sum is the sum of the real parts.
+    obtain ⟨hints, haes⟩ := hs.integrableOn_ball_and_ae_ne_top hΩ hsub
+    obtain ⟨hintt, haet⟩ := ht.integrableOn_ball_and_ae_ne_top hΩ hsub
+    -- Both functions are finite almost everywhere, so almost everywhere on the ball the real part
+    -- of the sum is the sum of the real parts, whose averages are dominated by the values at the
+    -- centre.
     have heq : (fun y ↦ (s y + t y).toReal) =ᵐ[μ.restrict (ball x r)]
         fun y ↦ (s y).toReal + (t y).toReal := by
-      filter_upwards [hae hs, hae ht, ae_restrict_mem measurableSet_ball] with y hsy hty hy
+      filter_upwards [haes, haet, ae_restrict_mem measurableSet_ball] with y hsy hty hy
       have hyΩ := hsub (ball_subset_closedBall hy)
       exact EReal.toReal_add hsy (hs.ne_bot y hyΩ) hty (ht.ne_bot y hyΩ)
     have hae' : ∀ᵐ y ∂μ.restrict (ball x r), s y + t y ≠ ⊤ := by
-      filter_upwards [hae hs, hae ht] with y hsy hty using EReal.add_ne_top hsy hty
-    refine (ballMean_le_setAverage_toReal (((hint hs).add (hint ht)).congr heq.symm) hae').trans ?_
-    rw [average_congr heq, average_fun_add (hint hs) (hint ht), EReal.coe_add]
+      filter_upwards [haes, haet] with y hsy hty using EReal.add_ne_top hsy hty
+    refine (ballMean_le_setAverage_toReal ((hints.add hintt).congr heq.symm) hae').trans ?_
+    rw [average_congr heq, average_fun_add hints hintt, EReal.coe_add]
     exact add_le_add (hs.setAverage_toReal_le hΩ hr hsub) (ht.setAverage_toReal_le hΩ hr hsub)
   exists_ne_top x hx := by
     -- The component of `x` is open, so it has positive measure and contains a point at which
