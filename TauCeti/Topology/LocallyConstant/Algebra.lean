@@ -35,6 +35,26 @@ namespace LocallyConstant
 
 variable {X Y A B : Type*} [TopologicalSpace X]
 
+/-- Writing locally constant functions multiplicatively is equivalent to writing their
+values multiplicatively. -/
+def multiplicativeEquiv (X A : Type*) [TopologicalSpace X] [Add A] :
+    Multiplicative (LocallyConstant X A) ≃* LocallyConstant X (Multiplicative A) where
+  toFun f := f.toAdd.map Multiplicative.ofAdd
+  invFun f := .ofAdd (f.map Multiplicative.toAdd)
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem multiplicativeEquiv_apply [Add A] (f : Multiplicative (LocallyConstant X A)) :
+    multiplicativeEquiv X A f = f.toAdd.map Multiplicative.ofAdd :=
+  (rfl)
+
+@[simp]
+theorem multiplicativeEquiv_symm_apply [Add A] (f : LocallyConstant X (Multiplicative A)) :
+    (multiplicativeEquiv X A).symm f = .ofAdd (f.map Multiplicative.toAdd) :=
+  (rfl)
+
 instance [SMul A B] [SMul A Y] [SMul B Y] [IsScalarTower A B Y] :
     IsScalarTower A B (LocallyConstant X Y) :=
   ⟨fun _ _ _ ↦ ext fun _ ↦ smul_assoc _ _ _⟩

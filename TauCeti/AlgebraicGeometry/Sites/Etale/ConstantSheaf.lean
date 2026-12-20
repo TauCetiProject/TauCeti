@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.AlgebraicGeometry.Sites.ConstantSheaf
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
-public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Small
 public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
+public import TauCeti.Topology.LocallyConstant.Algebra
 public import TauCeti.Topology.LocallyConstant.Basic
 
 import TauCeti.CategoryTheory.Sites.Sieves.Basic
@@ -518,6 +518,9 @@ noncomputable def constantSheafAbIsoEtaleLocallyConstantAbSheaf :
   haveI := isIso_homMk_sheafifyLift (F := etaleLocallyConstantAbSheaf S A) _ φ
   exact asIso (ObjectProperty.homMk (sheafifyLift _ φ (etaleLocallyConstantAbSheaf S A).property))
 
+instance : (etaleLocallyConstantAbSheaf S A).IsConstant S.smallEtaleTopology :=
+  Sheaf.isConstant_of_iso _ (constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).symm
+
 /-- The abelian comparison sends the class of `a` to the constant function with value `a`. -/
 @[simp]
 theorem constantSheafAbIsoEtaleLocallyConstantAbSheaf_hom_toSheafify
@@ -538,30 +541,20 @@ theorem constantSheafAbIsoEtaleLocallyConstantAbSheaf_inv_const (U : S.Etaleᵒ�
   exact ConcreteCategory.congr_hom
     (congr($((constantSheafAbIsoEtaleLocallyConstantAbSheaf S A).hom_inv_id).hom.app U)) _
 
-@[simps]
-private def etaleLocallyConstantMulEquiv (U : S.Etaleᵒᵖ) :
-    Multiplicative ((etaleLocallyConstantAbSheaf S A).obj.obj U) ≃*
-      (etaleLocallyConstantGrpSheaf S (Multiplicative A)).obj.obj U where
-  toFun f := f.toAdd.map Multiplicative.ofAdd
-  invFun f := .ofAdd (f.map Multiplicative.toAdd)
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-
 private def etaleLocallyConstantGrpIsoApp (U : S.Etaleᵒᵖ) :
     ((abelianSheafToGrpSheaf S.smallEtaleTopology).obj
       (etaleLocallyConstantAbSheaf S A)).obj.obj U ≅
       (etaleLocallyConstantGrpSheaf S (Multiplicative A)).obj.obj U :=
   ((abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U).symm.trans
-    (etaleLocallyConstantMulEquiv S A U)).toGrpIso
+    (LocallyConstant.multiplicativeEquiv U.unop.left A)).toGrpIso
 
 private theorem etaleLocallyConstantGrpIsoApp_hom_apply (U : S.Etaleᵒᵖ)
     (a : Multiplicative ((etaleLocallyConstantAbSheaf S A).obj.obj U)) :
     (etaleLocallyConstantGrpIsoApp S A U).hom (abelianSheafToGrpSheafObjEquiv _ U a) =
       a.toAdd.map Multiplicative.ofAdd := by
   simp only [etaleLocallyConstantGrpIsoApp, MulEquiv.toGrpIso_hom, GrpCat.hom_ofHom,
-    MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.symm_apply_apply,
-    etaleLocallyConstantMulEquiv_apply]
+    MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+  exact LocallyConstant.multiplicativeEquiv_apply (X := U.unop.left) (A := A) a
 
 /-- Writing the pointwise addition of sections multiplicatively amounts to writing each
 value multiplicatively. -/
@@ -596,7 +589,8 @@ theorem etaleLocallyConstantAbSheafToGrpSheafIso_inv_app (U : S.Etaleᵒᵖ)
     (f : LocallyConstant U.unop.left (Multiplicative A)) :
     (etaleLocallyConstantAbSheafToGrpSheafIso S A).inv.hom.app U f =
       abelianSheafToGrpSheafObjEquiv _ U (.ofAdd (f.map Multiplicative.toAdd)) :=
-  (rfl)
+  congrArg (abelianSheafToGrpSheafObjEquiv (etaleLocallyConstantAbSheaf S A) U)
+    (LocallyConstant.multiplicativeEquiv_symm_apply f)
 
 /-- The group sheaf underlying the constant abelian étale sheaf with value `A` is the
 sheaf of locally constant functions with values in `Multiplicative A`. This allows the
