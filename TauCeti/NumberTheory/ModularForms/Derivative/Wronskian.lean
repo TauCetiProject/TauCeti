@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.SerreIterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.NormalizedWronskian
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -23,6 +24,12 @@ of a vector-valued modular form of weight `k` for a representation `ρ`, i.e.
 determinant picks up the factor `det ρ(γ)` once, so `W` transforms like a scalar modular form of
 weight `∑_{j < s} (k + 2j) = s (k + s - 1)` with multiplier `det ρ`: it satisfies the
 corresponding slash law and is holomorphic on `ℍ`. Its behaviour at the cusp is not treated here.
+
+Since each Serre iterate `∂_k^[j] f` is `D^[j] f` plus lower iterates of the normalized
+derivative `D` with coefficients independent of `f`, the modular Wronskian equals the determinant
+`det (D^[j] f_i)` of a unit triangular change of columns. By the Wronskian criterion on `ℍ`, it is
+therefore not identically zero exactly when `f₁, …, f_s` are linearly independent over `ℂ`;
+it may still vanish at individual points.
 
 The same argument applies to any square determinant of Serre iterates, with an arbitrary choice
 of iterate in each column; its weight is the sum of the column weights. This also gives the
@@ -42,6 +49,11 @@ whose columns are all iterates up to order `s` with one omitted.
 * `TauCeti.mdifferentiable_modularWronskian`: the modular Wronskian is holomorphic.
 * `TauCeti.modularWronskian_slash`: the modular Wronskian has weight `s (k + s - 1)` and
   multiplier `det A`, where `A` is the matrix of the slash action on `F`.
+* `TauCeti.modularWronskian_eq_det_iterate_normalizedDerivOfComplex`: the modular Wronskian of
+  a holomorphic family is `det (D^[j] f_i)`.
+* `TauCeti.linearIndependent_iff_modularWronskian_ne_zero`, `TauCeti.modularWronskian_ne_zero`:
+  the modular Wronskian of a holomorphic family is not identically zero if and only if the
+  family is linearly independent.
 
 ## References
 
@@ -52,7 +64,7 @@ whose columns are all iterates up to order `s` with one omitted.
 public noncomputable section
 
 open UpperHalfPlane Matrix
-open scoped MatrixGroups Manifold ModularForm
+open scoped MatrixGroups Manifold ModularForm Derivative
 
 namespace TauCeti
 
@@ -153,5 +165,44 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
     funext (modularWronskian_apply k F)
   rw [hW, ← hw s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
+
+/-- **The modular Wronskian is the normalized-derivative Wronskian.** For a holomorphic family
+`F`, the modular Wronskian `det (∂_k^[j] F_i)` equals `det (D^[j] F_i)` at every point: by
+`TauCeti.serreIter_eq_sum`, its columns are obtained from those of `(D^[j] F_i)` by a unit upper
+triangular change of columns. In particular it does not depend on the weight `k`. -/
+theorem modularWronskian_eq_det_iterate_normalizedDerivOfComplex {s : ℕ} {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) (k : ℤ) (τ : ℍ) :
+    modularWronskian k F τ = (of fun i j : Fin s ↦ D^[j] (F i) τ).det := by
+  set U : Matrix (Fin s) (Fin s) ℂ := of fun t j : Fin s ↦ serreIterCoeff k j t τ with hU
+  have hmul : (of fun i j : Fin s ↦ serreIter k j (F i) τ) =
+      (of fun i j : Fin s ↦ D^[j] (F i) τ) * U := by
+    ext i j
+    rw [of_apply, serreIter_eq_sum (hF i), Matrix.mul_apply]
+    simp only [of_apply, hU, Finset.sum_apply, Pi.mul_apply]
+    rw [Fin.sum_univ_eq_sum_range (fun t ↦ D^[t] (F i) τ * serreIterCoeff k j t τ)]
+    -- The terms with `j < t < s` vanish.
+    refine Finset.sum_subset (by simp [j.isLt]) (fun t _ ht ↦ ?_) |>.trans
+      (Finset.sum_congr rfl fun t _ ↦ mul_comm _ _)
+    rw [serreIterCoeff_eq_zero_of_lt k (by simpa using ht), Pi.zero_apply, zero_mul]
+  have hU1 : U.det = 1 := by
+    rw [det_of_isUpperTriangular fun t j (h : j < t) ↦ by
+      simp [hU, serreIterCoeff_eq_zero_of_lt k (Fin.lt_def.mp h)]]
+    simp [hU]
+  rw [modularWronskian_apply, hmul, det_mul, hU1, mul_one]
+
+/-- **Wronskian criterion for the modular Wronskian.** A finite family of holomorphic functions
+on `ℍ` is linearly independent over `ℂ` if and only if its modular Wronskian, in any weight `k`,
+is not identically zero. -/
+theorem linearIndependent_iff_modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) (k : ℤ) :
+    LinearIndependent ℂ F ↔ modularWronskian k F ≠ 0 := by
+  rw [linearIndependent_iff_det_iterate_normalizedDerivOfComplex_ne_zero hF,
+    funext (modularWronskian_eq_det_iterate_normalizedDerivOfComplex hF k)]
+
+/-- The modular Wronskian of a linearly independent holomorphic family is not identically zero.
+It may still vanish at individual points of `ℍ`. -/
+theorem modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
+    (hli : LinearIndependent ℂ F) (k : ℤ) : modularWronskian k F ≠ 0 :=
+  (linearIndependent_iff_modularWronskian_ne_zero hF k).mp hli
 
 end TauCeti
