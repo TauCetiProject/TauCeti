@@ -17,7 +17,14 @@ A finite tuple of continuous scalar-valued linear maps on a normed vector space 
 product whose value on a tuple of vectors is the determinant of the matrix of pairings.
 Bundled as a continuous alternating map of the family of covectors, the construction has
 continuity, multilinearity and alternation in the covectors themselves. It applies over every
-nontrivially normed field.
+nontrivially normed field. The evaluation and pullback formulas are `wedgeCovectors_apply` and
+`wedgeCovectors_compContinuousLinearMap`.
+
+The coordinate expansion `eq_sum_wedgeCovectors` expresses a continuous alternating form on
+a finite product `I → 𝕜` as the sum over subsets of size `n`, ordered increasingly, of its
+values on the corresponding standard basis vectors times the wedges of the matching
+coordinate projections. It holds in every characteristic and supplies the coordinate
+description of differential forms.
 
 The determinant argument is adapted from HodgeConjecture's
 `HodgeConjecture/Mathlib/Analysis/NormedSpace/WedgeCovectors.lean`
@@ -94,13 +101,17 @@ theorem eq_sum_wedgeCovectors (ω : (I → 𝕜) [⋀^Fin n]→L[𝕜] 𝕜) :
   ext v
   simp only [sum_apply, smul_apply, smul_eq_mul, wedgeCovectors_apply]
   let X : Matrix I (Fin n) 𝕜 := Matrix.of fun i j ↦ v j i
-  have hv : (fun a ↦ X.col a) = v := rfl
+  have hv : (fun a ↦ X.col a) = v := by
+    funext a i
+    simp [X, Matrix.col]
   have h := ω.toAlternatingMap.map_col_eq_sum_det_submatrix X
   rw [hv] at h
   rw [← coe_toAlternatingMap, h]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [smul_eq_mul, mul_comm]
-  rfl
+  rw [smul_eq_mul, mul_comm, coe_toAlternatingMap]
+  -- The submatrix of X selects exactly the rows evaluated by the coordinate projections.
+  -- These entries agree by reducing Matrix.submatrix, Matrix.of and ContinuousLinearMap.proj.
+  congr 1
 
 
 end ContinuousAlternatingMap
