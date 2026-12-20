@@ -100,7 +100,7 @@ variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
 
 /-- Restriction to a fibre over a contractible base induces an isomorphism in every degree
 of relative singular cohomology, with inverse given by pullback along projection. -/
-@[expose] def prodThomPairFiberSingularCohomologyIso (b : B) (n : ℕ) :
+def prodThomPairFiberSingularCohomologyIso (b : B) (n : ℕ) :
     (prodThomPair B F).singularCohomology R k M n ≅
       (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularCohomology R k M n where
   hom := TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n
@@ -117,13 +117,13 @@ of relative singular cohomology, with inverse given by pullback along projection
 @[simp]
 theorem prodThomPairFiberSingularCohomologyIso_hom (b : B) (n : ℕ) :
     (prodThomPairFiberSingularCohomologyIso F R k M b n).hom =
-      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := rfl
+      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) n := (rfl)
 
 /-- The inverse map is cohomology of projection. -/
 @[simp]
 theorem prodThomPairFiberSingularCohomologyIso_inv (b : B) (n : ℕ) :
     (prodThomPairFiberSingularCohomologyIso F R k M b n).inv =
-      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := rfl
+      TopPair.singularCohomologyMap (prodThomPairSnd B F) n := (rfl)
 
 end ContractibleBase
 

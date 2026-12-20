@@ -295,7 +295,7 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 
 /-- Projection and inclusion of a fibre over a contractible base induce a homotopy equivalence
 on relative singular chain complexes. -/
-@[expose] def prodThomPairSingularChainHomotopyEquiv (R : C) (b : B) :
+def prodThomPairSingularChainHomotopyEquiv (R : C) (b : B) :
     HomotopyEquiv ((prodThomPair B F).singularChainComplex R)
       ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularChainComplex R) where
   hom := TopPair.singularChainComplexMap (prodThomPairSnd B F) R
@@ -308,11 +308,23 @@ on relative singular chain complexes. -/
     rw [← TopPair.singularChainComplexMap_comp, prodThomPairFiberMap_comp_prodThomPairSnd,
       TopPair.singularChainComplexMap_id])
 
+/-- The forward chain map is induced by projection to the fibre. -/
+@[simp]
+theorem prodThomPairSingularChainHomotopyEquiv_hom (R : C) (b : B) :
+    (prodThomPairSingularChainHomotopyEquiv F R b).hom =
+      TopPair.singularChainComplexMap (prodThomPairSnd B F) R := (rfl)
+
+/-- The inverse chain map is induced by inclusion of the fibre over `b`. -/
+@[simp]
+theorem prodThomPairSingularChainHomotopyEquiv_inv (R : C) (b : B) :
+    (prodThomPairSingularChainHomotopyEquiv F R b).inv =
+      TopPair.singularChainComplexMap (prodThomPairFiberMap F b) R := (rfl)
+
 variable [CategoryWithHomology C]
 
 /-- Projection onto the fibre over a contractible base induces an isomorphism in every degree of
 relative singular homology, inverse to inclusion of the fibre over `b`. -/
-@[expose] def prodThomPairSndSingularHomologyIso (R : C) (b : B) (n : ℕ) :
+def prodThomPairSndSingularHomologyIso (R : C) (b : B) (n : ℕ) :
     (prodThomPair B F).singularHomology R n ≅
       (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology R n :=
   (prodThomPairSingularChainHomotopyEquiv F R b).toHomologyIso n
@@ -321,13 +333,13 @@ relative singular homology, inverse to inclusion of the fibre over `b`. -/
 @[simp]
 theorem prodThomPairSndSingularHomologyIso_hom (R : C) (b : B) (n : ℕ) :
     (prodThomPairSndSingularHomologyIso F R b n).hom =
-      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := rfl
+      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := (rfl)
 
 /-- The inverse map is singular homology of fibre inclusion. -/
 @[simp]
 theorem prodThomPairSndSingularHomologyIso_inv (R : C) (b : B) (n : ℕ) :
     (prodThomPairSndSingularHomologyIso F R b n).inv =
-      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := rfl
+      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := (rfl)
 
 end ContractibleBase
 
