@@ -112,7 +112,7 @@ theorem compl_mem (hX : X ∈ S) : Xᶜ ∈ S :=
 /-- `Xᶜ ∈ S` iff `X ∈ S`. -/
 @[simp]
 theorem compl_mem_iff : Xᶜ ∈ S ↔ X ∈ S :=
-  ⟨fun hXc => by simpa using hS.compl_mem hXc, hS.compl_mem⟩
+  hS.mem_iff_of_turingEquivalent X.oracle_compl_turingEquivalent
 
 /-- `Set.univ` belongs to every Turing ideal. -/
 theorem univ_mem : Set.univ ∈ S := by
@@ -123,9 +123,9 @@ theorem union_mem (hX : X ∈ S) (hY : Y ∈ S) : X ∪ Y ∈ S :=
   hS.downward (hS.join_mem hX hY) Set.union_turingReducible_join
 
 /-- Every Turing ideal is closed under intersections. -/
-theorem inter_mem (hX : X ∈ S) (hY : Y ∈ S) : X ∩ Y ∈ S := by
-  rw [← compl_compl (X ∩ Y), Set.compl_inter]
-  exact hS.compl_mem (hS.union_mem (hS.compl_mem hX) (hS.compl_mem hY))
+theorem inter_mem (hX : X ∈ S) (hY : Y ∈ S) : X ∩ Y ∈ S :=
+  hS.downward (hS.join_mem hX hY)
+    (TuringReducible.inter_oracle Set.turingReducible_join_left Set.turingReducible_join_right)
 
 /-- Every Turing ideal is closed under set differences. -/
 theorem sdiff_mem (hX : X ∈ S) (hY : Y ∈ S) : X \ Y ∈ S := by
@@ -236,11 +236,10 @@ theorem isTuringIdeal_iUnion_principalTuringIdeal {ι : Type*} [Nonempty ι] {A 
 `A 0 ≤_T A 1 ≤_T ⋯` is a Turing ideal [DM, 4.6.5(3)]. -/
 theorem isTuringIdeal_iUnion_principalTuringIdeal_of_step {A : ℕ → Set ℕ}
     (hstep : ∀ i, TuringReducible (A i).oracle (A (i + 1)).oracle) :
-    IsTuringIdeal (⋃ i, (A i).principalTuringIdeal) := by
-  have hmono : Monotone fun i => toAntisymmetrization TuringReducible (A i).oracle :=
-    monotone_nat_of_le_succ fun i => TauCeti.turingDegree_le_iff.2 (hstep i)
-  exact isTuringIdeal_iUnion_principalTuringIdeal
-    (directed_of_isDirected_le fun _ _ hij => TauCeti.turingDegree_le_iff.1 (hmono hij))
+    IsTuringIdeal (⋃ i, (A i).principalTuringIdeal) :=
+  isTuringIdeal_iUnion_principalTuringIdeal
+    (directed_of_isDirected_le fun _ _ hij =>
+      Nat.rel_of_forall_rel_succ_of_le TuringReducible (f := fun i => (A i).oracle) hstep hij)
 
 /-- The intersection of any family of Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_sInter {ℱ : Set (Set (Set ℕ))} (hℱ : ∀ S ∈ ℱ, IsTuringIdeal S) :
