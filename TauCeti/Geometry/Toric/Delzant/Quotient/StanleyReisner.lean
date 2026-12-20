@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
 public import TauCeti.Geometry.Toric.Delzant.Quotient.FacetLine
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.EulerClass
+import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 
 /-!
 # The Stanley–Reisner relations among the facet classes of a Delzant toric manifold
@@ -70,6 +72,9 @@ cohomology ring with integral coefficients and the additive computation of
 * `TauCeti.Toric.IsDelzant.singularCohomologyMap_facetClass_eq_zero`: `D_j` restricts to zero off
   the facet divisor.
 * `TauCeti.Toric.IsDelzant.facetMonomial_eq_zero_of_isNonface`: the Stanley–Reisner relations.
+* `TauCeti.Toric.IsDelzant.facetMonomial_cons_eq_degreeTwoCupMultilinear`: the facet monomial of
+  a nonempty list is the iterated cup product `TopCat.degreeTwoCupMultilinear` of its facet
+  classes.
 
 ## References
 
@@ -202,6 +207,41 @@ theorem facetMonomial_cons (j : ι) (l : List ι) :
       (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom 2 (2 * l.length)
       (2 * (l.length + 1)) (by ring) (hΔ.facetClass hi j) (hΔ.facetMonomial hi l) :=
   (rfl)
+
+/-- **The facet monomial of a nonempty list is the iterated cup product of its facet classes.**
+The facet monomial `D_{j₀} ⌣ (D_{j₁} ⌣ ⋯ ⌣ (D_{j_r} ⌣ 1))` is
+`TopCat.degreeTwoCupMultilinear` of the facet classes `D_{j₀}, …, D_{j_r}`. -/
+theorem facetMonomial_cons_eq_degreeTwoCupMultilinear (j : ι) (l : List ι) :
+    hΔ.facetMonomial hi (j :: l) =
+      (TopCat.of (DelzantQuotient i u c)).degreeTwoCupMultilinear l.length
+        fun k ↦ hΔ.facetClass hi ((j :: l).get k) := by
+  induction l generalizing j with
+  | nil =>
+    -- The unit class is a right unit for the cup product along the multiplication of `ULift ℤ`.
+    have h := TopCat.singularCup_constSingularCocycle_right (TopCat.of (DelzantQuotient i u c)) ℤ
+      (u := (ModuleCat.uliftTensorSelfIso ℤ).inv) (μ := (ModuleCat.uliftTensorSelfIso ℤ).hom)
+      (e := 𝟙 _) (η := integralCoeffIso.inv) ?_ ?_ (p := 2) rfl (hΔ.facetClass hi j)
+    · rw [facetMonomial_cons, facetMonomial_nil]
+      exact h.trans (TopCat.degreeTwoCupMultilinear_zero_apply (TopCat.of (DelzantQuotient i u c))
+        (fun k ↦ hΔ.facetClass hi ([j].get k))).symm
+    · rw [MonoidalCategory.whiskerLeft_id, Category.comp_id]
+      ext a
+      rw [ModuleCat.uliftTensorSelfIso_inv_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
+        ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+        ModuleCat.MonoidalCategory.whiskerLeft_apply, integralCoeffIso_inv_apply]
+      -- `ULift ℤ` is free of rank one on `1`, so `1 ⊗ a = a ⊗ 1`.
+      have ha : a = a.down • (ULift.up 1 : ULift.{0} ℤ) := by ext; simp
+      rw [ha, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+    · refine ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ ?_
+      simp only [ConcreteCategory.comp_apply]
+      rw [ModuleCat.MonoidalCategory.whiskerLeft_apply, integralCoeffIso_inv_apply,
+        ModuleCat.uliftTensorSelfIso_hom_tmul, ModuleCat.MonoidalCategory.rightUnitor_hom_apply]
+      ext
+      simp [mul_comm]
+  | cons j' l ih =>
+    rw [facetMonomial_cons, ih]
+    exact (TopCat.degreeTwoCupMultilinear_succ_apply (TopCat.of (DelzantQuotient i u c)) l.length
+      (fun k ↦ hΔ.facetClass hi ((j :: j' :: l).get k))).symm
 
 /-- **The facet monomial is supported on the intersection of the facet divisors.** The product
 `D_{j₁} ⌣ ⋯ ⌣ D_{j_r}` is the image of a class of the cohomology of `M_Δ` relative to the union of
