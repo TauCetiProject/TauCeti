@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.SecondFactor
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Cone
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -40,9 +40,8 @@ action of `M ⊠ –` in its second factor; the first factor is
   `Y ⊕ Y'` with pairs of row vectors on `Y` and on `Y'`.
 * **Sums.** The only input of each such path that depends on `f` is the one at the crossing step,
   and the operations of `M` are multilinear, so `M ⊠ (f + g) = M ⊠ f + M ⊠ g`
-  (`TauCeti.TypeDAHom.typeABoxHom_add`); and `M ⊠ 0` has zero components
-  (`TauCeti.TypeDAHom.typeABoxMap_zero`), since the crossing step of each path reads a zero
-  coefficient.
+  (`TauCeti.TypeDAHom.typeABoxHom_add`); taking `f = g = 0`, `M ⊠ 0` has zero components
+  (`TauCeti.TypeDAHom.typeABoxMap_zero`).
 * **The identity.** If `M` is strictly unital for the idempotents of `B`
   (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital`), the identity of `P`
   (`TauCeti.TypeDAHom.id`) induces the strict morphism `ψ ↦ (y ↦ m₂(ψ y, ιB (idem y)))`
@@ -52,7 +51,7 @@ action of `M ⊠ –` in its second factor; the first factor is
   which form the box tensor product over the ring of idempotents.
 * **Boundedness.** When the coefficients of `P`, `P'` and `f` vanish from some arity on, so do the
   components of `M ⊠ f` (`TauCeti.TypeDAHom.exists_forall_ge_typeABoxHom_map_eq_zero`), so that
-  `M ⊠ f` can be composed and paired again.
+  `M ⊠ f` can be paired again in a further box tensor product.
 
 ## Main definitions
 
@@ -134,8 +133,8 @@ theorem typeABoxAct_cone_apply_inl {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k =
 operations of `M` vanish from arity `K` on, then on row vectors vanishing at the generators of `P`
 the operations of `M ⊠ cone f` at the generators of `P'` are those of `M ⊠ P'`: a path of
 generators of the mapping cone starting at those of `P'` stays there. -/
-theorem typeABoxAct_cone_sumElim_zero_apply_inr {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
-    (n : ℕ) (a : Fin n → A) (ψ : Y' → M) (y : Y') :
+private theorem typeABoxAct_cone_sumElim_zero_apply_inr {K : ℕ}
+    (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) (ψ : Y' → M) (y : Y') :
     f.cone.typeABoxAct Mm n a (Sum.elim 0 ψ) (.inr y) = P'.typeABoxAct Mm n a ψ y := by
   rw [f.cone.typeABoxAct_apply Mm hK, P'.typeABoxAct_apply Mm hK]
   simp only [Finset.sum_apply]
@@ -281,31 +280,16 @@ theorem typeABoxHom_add [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0
     rw [UngradedAInfinityRightModuleHom.add_map, typeABoxHom_map, typeABoxHom_map, typeABoxHom_map,
       typeABoxMap_add Mm hM f g n]
 
-/-- **`M ⊠ 0` has zero components**: along each path from the generators of `P` to those of `P'`,
-the block matrix of the mapping cone of `0` vanishes at a step crossing from the first to the
-second. -/
+/-- **`M ⊠ 0` has zero components**, the special case `0 + 0 = 0` of
+`TauCeti.TypeDAHom.typeABoxMap_add`. -/
 @[simp]
 theorem typeABoxMap_zero (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) :
     (0 : TypeDAHom P P').typeABoxMap Mm n = 0 := by
-  obtain ⟨K, hK⟩ := hM
+  have h00 : (0 : TypeDAHom P P') + 0 = 0 :=
+    TypeDAHom.ext <| funext fun k => by rw [add_coeff, zero_coeff, add_zero]
   refine MultilinearMap.ext fun a => LinearMap.ext fun φ => funext fun y => ?_
-  rw [typeABoxMap_apply_eq_sum _ _ hK, _root_.zero_apply, LinearMap.zero_apply,
-    Pi.zero_apply]
-  refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => ?_
-  split_ifs
-  · refine sum_eq_zero fun w _ => ?_
-    split_ifs with hw
-    · rcases hw₀ : w 0 with u | u
-      · obtain ⟨t, ht₁, ht₂⟩ := Fin.exists_isLeft_castSucc_and_isRight_succ w (by simp [hw₀])
-          (by simp [hw])
-        obtain ⟨b, hb⟩ := Sum.isLeft_iff.mp ht₁
-        obtain ⟨c, hc⟩ := Sum.isRight_iff.mp ht₂
-        rw [(Mm.act k).map_coord_zero t (by
-          simp only [hb, hc, blockMatrix_cone_inl_inr, zero_coeff, _root_.zero_apply,
-            Matrix.zero_apply, dite_eq_ite, ite_self]), LinearMap.zero_apply]
-      · simp
-    · rfl
-  · rfl
+  have h := congrArg (fun F => F a φ y) (typeABoxMap_add Mm hM (0 : TypeDAHom P P') 0 n)
+  simpa [h00] using h
 
 end Add
 
