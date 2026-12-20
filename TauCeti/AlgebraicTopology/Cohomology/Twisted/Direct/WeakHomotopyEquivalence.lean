@@ -157,7 +157,7 @@ private lemma mono_cohomologyPullback_of_forall (hf : f.hom.IsWeakHomotopyEquiva
   have hS := shortExact_homSystemEvalShortComplex L
   have := HomologicalComplex.HomologySequence.mono_homologyMap_τ₁
     (cochainComplexPullbackShortComplexHom f _) hS.map_cochainComplexFunctor
-    (hS.map_pullback f.hom).map_cochainComplexFunctor n
+    (hS.map_of_exact (pullback f.hom)).map_cochainComplexFunctor n
     (fun i _ ↦ have := isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L i; inferInstance)
     (fun i hi ↦ by
       rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₃]
@@ -177,7 +177,7 @@ private lemma isIso_cohomologyPullback_of_forall (hf : f.hom.IsWeakHomotopyEquiv
   have hS := shortExact_homSystemEvalShortComplex L
   have := HomologicalComplex.HomologySequence.isIso_homologyMap_τ₁
     (cochainComplexPullbackShortComplexHom f _) hS.map_cochainComplexFunctor
-    (hS.map_pullback f.hom).map_cochainComplexFunctor n
+    (hS.map_of_exact (pullback f.hom)).map_cochainComplexFunctor n
     (fun i _ ↦ have := isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L i; inferInstance)
     (fun i hi ↦ by rw [homologyMap_cochainComplexPullbackShortComplexHom_τ₃]; exact h i hi _)
     (isIso_homologyMap_τ₂_homSystemEvalShortComplex hf L n)

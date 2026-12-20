@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.LocalCoefficient
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 /-!
@@ -14,12 +13,12 @@ public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 
 Pulling back local coefficient systems along a continuous map `f : X → Y` precomposes with the
 induced functor of fundamental groupoids. Precomposition is computed objectwise, so it is additive
-(`TauCeti.LocalCoefficientSystem.pullback_additive`), preserves finite limits and colimits
+(`TauCeti.LocalCoefficientSystem.pullback_additive`) and preserves finite limits and colimits
 (`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
-`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`), and hence preserves
-short exact sequences (`CategoryTheory.ShortComplex.ShortExact.map_pullback`). This lets one
-compare the coefficient long exact sequence of a short exact sequence of local systems on `Y` with
-that of its pullback to `X`.
+`TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`). Hence Mathlib's
+`CategoryTheory.ShortComplex.ShortExact.map_of_exact` applies to it, so it preserves short exact
+sequences. This lets one compare the coefficient long exact sequence of a short exact sequence of
+local systems on `Y` with that of its pullback to `X`.
 
 ## Main results
 
@@ -27,8 +26,6 @@ that of its pullback to `X`.
 * `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteLimits`,
   `TauCeti.LocalCoefficientSystem.pullback_preservesFiniteColimits`: pullback of local systems is
   exact.
-* `CategoryTheory.ShortComplex.ShortExact.map_pullback`: pullback preserves short exact sequences
-  of local systems.
 -/
 
 public section
@@ -63,12 +60,5 @@ instance pullback_preservesFiniteColimits (f : C(Y, X)) :
     Limits.PreservesFiniteColimits (pullback.{u, w} (R := R) f) :=
   inferInstanceAs <| Limits.PreservesFiniteColimits
     ((Functor.whiskeringLeft _ _ (ModuleCat.{w} R)).obj (FundamentalGroupoid.map f))
-
-/-- Pulling back along a continuous map preserves short exact sequences of local systems, since
-it is exact. -/
-lemma _root_.CategoryTheory.ShortComplex.ShortExact.map_pullback (f : C(Y, X))
-    {S : ShortComplex (LocalCoefficientSystem.{u, v₁, w} R X)} (hS : S.ShortExact) :
-    (S.map (pullback f)).ShortExact :=
-  hS.map_of_exact (pullback f)
 
 end TauCeti.LocalCoefficientSystem

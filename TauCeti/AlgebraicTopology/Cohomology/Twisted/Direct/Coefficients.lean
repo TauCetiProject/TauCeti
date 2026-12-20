@@ -235,10 +235,11 @@ pulled-back short exact sequence. -/
 lemma cohomologyδ_comp_cohomologyPullback {Y : TopCat.{v}} (f : Y ⟶ X) (n m : ℕ)
     (h : n + 1 = m) :
     hS.cohomologyδ n m h ≫ cohomologyPullback f S.X₁ m =
-      cohomologyPullback f S.X₃ n ≫ (hS.map_pullback f.hom).cohomologyδ n m h := by
+      cohomologyPullback f S.X₃ n ≫ (hS.map_of_exact (pullback f.hom)).cohomologyδ n m h := by
   simpa only [cohomologyδ, homologyMap_cochainComplexPullbackShortComplexHom_τ₁,
     homologyMap_cochainComplexPullbackShortComplexHom_τ₃] using
     HomologicalComplex.HomologySequence.δ_naturality (cochainComplexPullbackShortComplexHom f S)
-      hS.map_cochainComplexFunctor (hS.map_pullback f.hom).map_cochainComplexFunctor n m h
+      hS.map_cochainComplexFunctor
+      (hS.map_of_exact (pullback f.hom)).map_cochainComplexFunctor n m h
 
 end CategoryTheory.ShortComplex.ShortExact
