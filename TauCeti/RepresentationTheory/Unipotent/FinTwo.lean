@@ -43,7 +43,10 @@ open Module Matrix
 
 namespace Representation
 
-variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+variable {k G V : Type*} [Field k]
+
+section Monoid
+variable [Monoid G] [AddCommGroup V] [Module k V]
 
 /-- A unipotent representation on a plane is simultaneously conjugate to upper transvections
 whose parameters form a homomorphism to the additive group of the field. -/
@@ -56,14 +59,16 @@ theorem exists_basis_upperRightHom_of_isUnipotent (ρ : Representation k G V)
   obtain ⟨n, b, hb⟩ := ρ.exists_basis_isUpperUnitriangular_of_isUnipotent hu
   rw [finrank_eq_card_basis b, Fintype.card_fin] at hd
   subst n
-  let f := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom
+  have hunit (g : G) : IsUnit (ρ g) := by
+    simpa using (hu g).isUnit_add_one
+  let f := (Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp (IsUnit.liftRight ρ hunit)
   let u := f.codRestrict (TauCeti.upperUnitriangularGroup (Fin 2) k) fun g ↦
     TauCeti.UpperUnitriangularGroup.mem_iff.mpr (hb g)
   refine ⟨b, TauCeti.UpperUnitriangularGroup.finTwoCoord.comp u, fun g ↦ ?_⟩
   rw [MonoidHom.comp_apply, TauCeti.UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord]
-  simp [u, f, asGroupHom_apply]
+  simp [u, f, IsUnit.coe_liftRight]
 
-/-- A group acting faithfully and unipotently on a plane embeds in the additive group of the
+/-- A monoid acting faithfully and unipotently on a plane embeds in the additive group of the
 ground field. -/
 theorem exists_injective_multiplicative_of_isUnipotent (ρ : Representation k G V)
     (hd : finrank k V = 2) (hinj : Function.Injective ρ) (hu : ∀ g, IsNilpotent (ρ g - 1)) :
@@ -72,7 +77,9 @@ theorem exists_injective_multiplicative_of_isUnipotent (ρ : Representation k G 
   refine ⟨χ, fun g h e ↦ hinj ((LinearMap.toMatrixAlgEquiv b).injective ?_)⟩
   rw [hχ, hχ, e]
 
-variable {p : ℕ}
+end Monoid
+
+variable [Group G] [AddCommGroup V] [Module k V] {p : ℕ}
 
 /-- A `p`-group acting faithfully on a plane in characteristic `p` is elementary abelian. -/
 theorem isMulCommutative_and_pow_eq_one_of_isPGroup [Fact p.Prime] [CharP k p]
