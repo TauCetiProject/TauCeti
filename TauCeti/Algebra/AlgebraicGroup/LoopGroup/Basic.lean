@@ -156,15 +156,15 @@ variable {k H}
 theorem mem_range_positiveLoopToLoop_app_iff {R : CommAlgCat.{w} k}
     {g : WithConv (H →ₐ[k] R⸨X⸩)} :
     g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔ ∀ h, ∀ n < 0, (g.ofConv h).coeff n = 0 := by
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The steps below give the types explicitly.
   have h1 : g ∈ ((positiveLoopToLoop k H).app R).hom.range ↔
-      g ∈ MonoidHom.mrange (AlgHom.mapValue (H := H)
-        (HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩)) :=
-    exists_congr fun p ↦ by
-      rw [positiveLoopToLoop_app_hom]
-      -- the elements of the group `LG(R)` are the points by definition
-      exact Iff.rfl
-  refine h1.trans ((AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).trans ?_)
-  exact forall_congr' fun h ↦ LaurentSeries.mem_range_ofPowerSeries_iff
+      ∃ p : WithConv (H →ₐ[k] R⟦X⟧), AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g :=
+    MonoidHom.mem_range.trans <| exists_congr fun p ↦
+      iff_of_eq (congrArg (· = g) (DFunLike.congr_fun (positiveLoopToLoop_app_hom k H R) p))
+  exact h1.trans <| MonoidHom.mem_mrange.symm.trans <|
+    (AlgHom.mem_mrange_mapValue_iff HahnSeries.ofPowerSeries_injective).trans <|
+      forall_congr' fun h ↦ LaurentSeries.mem_range_ofPowerSeries_iff
 
 /-- A morphism `f : R ⟶ S` acts on a loop `g` by applying `f` to each coefficient of the Laurent
 series `g(h)`. This is not a `simp` lemma, because `simp` unfolds `loopGroup` first. -/
