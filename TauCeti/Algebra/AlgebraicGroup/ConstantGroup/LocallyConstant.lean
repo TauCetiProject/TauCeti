@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 import TauCeti.RingTheory.Idempotents.Combination
-import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 import TauCeti.Topology.LocallyConstant.Connected
 
 /-!
@@ -37,7 +36,9 @@ locally constant map on `Spec S`.
 * `TauCeti.ConstantGroup.pointsEquivLocallyConstant_comp`: the isomorphism is natural in `S`.
 * `TauCeti.ConstantGroup.pointsEquivLocallyConstant_const`: the evaluation at `g` corresponds to
   the constant map with value `g`.
-* `TauCeti.ConstantGroup.bijective_ofId_comp_eval`: the points in an algebra with connected
+* `TauCeti.ConstantGroup.ofConv_pointsEquivLocallyConstant_symm_delta`: the point of a locally
+  constant map.
+* `TauCeti.ConstantGroup.ofId_comp_eval_bijective`: the points in an algebra with connected
   spectrum are the elements of `G`.
 
 ## References
@@ -56,28 +57,11 @@ universe u v w
 
 variable {R : Type u} [CommRing R] {G : Type v} [Finite G] {S : Type w} [CommRing S] [Algebra R S]
 
-/-- A function on `G` is the sum of its values times the indicator functions. -/
-private theorem eq_sum_smul_delta [Fintype G] (x : coordinateRing R G) :
-    x = ∑ g, functionAlgEquiv R G x g • delta R G g := by
-  classical
-  apply (functionAlgEquiv R G).injective
-  ext h
-  simp [Finset.sum_apply]
-
-private theorem completeOrthogonalIdempotents_map_delta [Fintype G]
-    (f : coordinateRing R G →ₐ[R] S) :
-    CompleteOrthogonalIdempotents fun g ↦ f (delta R G g) := by
-  classical
-  convert (CompleteOrthogonalIdempotents.single fun _ : G ↦ R).map
-    (f.comp (functionAlgEquiv R G).symm.toAlgHom).toRingHom using 1
-  ext g
-  simp [← functionAlgEquiv_delta]
-
 /-- The locally constant map of an algebra point. -/
 private noncomputable def toLocallyConstant (f : coordinateRing R G →ₐ[R] S) :
     LocallyConstant (PrimeSpectrum S) G :=
   have := Fintype.ofFinite G
-  ofCompleteOrthogonalIdempotents (completeOrthogonalIdempotents_map_delta f)
+  ofCompleteOrthogonalIdempotents (completeOrthogonalIdempotents_map_delta R G f)
 
 private theorem toLocallyConstant_eq_iff (f : coordinateRing R G →ₐ[R] S) (p : PrimeSpectrum S)
     (g : G) : toLocallyConstant f p = g ↔ f (delta R G g) ∉ p.asIdeal := by
@@ -92,7 +76,7 @@ private theorem map_delta_eq_fiberIdempotent (f : coordinateRing R G →ₐ[R] S
 private theorem apply_eq_sum_fiberIdempotent [Fintype G] (f : coordinateRing R G →ₐ[R] S)
     (x : coordinateRing R G) : f x = ∑ g, algebraMap R S (functionAlgEquiv R G x g) *
       fiberIdempotent (toLocallyConstant f).isLocallyConstant g := by
-  conv_lhs => rw [eq_sum_smul_delta x, map_sum]
+  conv_lhs => rw [eq_sum_smul_delta R G x, map_sum]
   simp only [map_smul, map_delta_eq_fiberIdempotent]
   simp only [Algebra.smul_def]
 
@@ -114,11 +98,6 @@ private theorem toLocallyConstant_surjective :
   rw [toLocallyConstant_eq_iff, AlgHom.comp_apply]
   simp [Pi.single_apply]
 
-section Monoid
-
-variable [Monoid G]
-
-omit [Monoid G] in
 /-- At a prime ideal, a point of the constant monoid specializes to the evaluation at its value. -/
 private theorem comp_eq_comp_eval (f : coordinateRing R G →ₐ[R] S) (p : PrimeSpectrum S) :
     (IsScalarTower.toAlgHom R S p.asIdeal.ResidueField).comp f =
@@ -129,6 +108,28 @@ private theorem comp_eq_comp_eval (f : coordinateRing R G →ₐ[R] S) (p : Prim
   rw [apply_eq_sum_fiberIdempotent f x, algebraMap_residueField_sum_mul_fiberIdempotent _
     (fun g ↦ algebraMap R S (functionAlgEquiv R G x g))]
   exact (IsScalarTower.algebraMap_apply R S p.asIdeal.ResidueField _).symm
+
+private theorem toLocallyConstant_ofId_comp_eval (g : G) :
+    toLocallyConstant ((Algebra.ofId R S).comp (eval R G g)) =
+      LocallyConstant.const (PrimeSpectrum S) g := by
+  classical
+  ext p
+  rw [toLocallyConstant_eq_iff, AlgHom.comp_apply, eval_apply, functionAlgEquiv_delta]
+  simpa using p.isPrime.one_notMem
+
+/-- If the spectrum of `S` is connected, then each algebra homomorphism from the coordinate ring to
+`S` is the evaluation at exactly one element of `G`. -/
+theorem ofId_comp_eval_bijective [ConnectedSpace (PrimeSpectrum S)] :
+    Function.Bijective fun g : G ↦ (Algebra.ofId R S).comp (eval R G g) := by
+  refine (Function.Bijective.of_comp_iff' (f := toLocallyConstant (R := R) (G := G) (S := S))
+    ⟨toLocallyConstant_injective, toLocallyConstant_surjective⟩ _).mp ?_
+  convert (LocallyConstant.constEquiv (PrimeSpectrum S) G).bijective using 1
+  exact funext fun g ↦ (toLocallyConstant_ofId_comp_eval g).trans
+    (LocallyConstant.constEquiv_apply _ _ g).symm
+
+section Monoid
+
+variable [Monoid G]
 
 private theorem toLocallyConstant_mul (f f' : WithConv (coordinateRing R G →ₐ[R] S)) :
     toLocallyConstant (f * f').ofConv =
@@ -143,19 +144,19 @@ private theorem toLocallyConstant_mul (f f' : WithConv (coordinateRing R G →�
   have h := congr(($(map_mul (AlgHom.mapValue (H := coordinateRing R G) κ) f f')).ofConv (delta R G
     (toLocallyConstant f.ofConv p * toLocallyConstant f'.ofConv p)))
   rw [hspec f, hspec f', ← map_mul, ← map_mul] at h
-  rw [toLocallyConstant_eq_iff, ← Ideal.algebraMap_residueField_eq_zero]
-  change κ _ ≠ 0
+  rw [mul_apply, toLocallyConstant_eq_iff, ← Ideal.algebraMap_residueField_eq_zero]
   simp only [AlgHom.mapValue_apply, toPoints_apply, ofConv_toConv, AlgHom.comp_apply, eval_apply,
-    functionAlgEquiv_delta, Pi.single_eq_same, map_one] at h
-  exact h ▸ one_ne_zero
+    functionAlgEquiv_delta, Pi.single_eq_same, map_one, κ, IsScalarTower.coe_toAlgHom'] at h
+  rw [h]
+  exact one_ne_zero
 
 /-- **Points of a finite constant monoid.** The points of `G_R` in an `R`-algebra `S` are the
 locally constant maps from the spectrum of `S` to `G`. -/
 noncomputable def pointsEquivLocallyConstant :
     WithConv (coordinateRing R G →ₐ[R] S) ≃* LocallyConstant (PrimeSpectrum S) G :=
   MulEquiv.ofBijective (⟨fun f ↦ toLocallyConstant f.ofConv, toLocallyConstant_mul⟩ : _ →ₙ* _)
-    ⟨fun _ _ h ↦ ofConv_injective (toLocallyConstant_injective h), fun φ ↦
-      (toLocallyConstant_surjective φ).imp' toConv fun _ h ↦ h⟩
+    (Function.Bijective.comp (g := toLocallyConstant) (f := ofConv)
+      ⟨toLocallyConstant_injective, toLocallyConstant_surjective⟩ ofConv_bijective)
 
 /-- The value of a point at a prime ideal `p` is the element `g` whose indicator function has a
 value outside `p`. -/
@@ -164,33 +165,44 @@ theorem pointsEquivLocallyConstant_apply_eq_iff (f : WithConv (coordinateRing R 
     pointsEquivLocallyConstant f p = g ↔ f.ofConv (delta R G g) ∉ p.asIdeal :=
   toLocallyConstant_eq_iff f.ofConv p g
 
+private theorem toLocallyConstant_ofConv_symm (φ : LocallyConstant (PrimeSpectrum S) G) :
+    toLocallyConstant ((pointsEquivLocallyConstant (R := R)).symm φ).ofConv = φ :=
+  pointsEquivLocallyConstant.apply_symm_apply φ
+
+/-- The point of a locally constant map `φ` sends the indicator function of `g` to the idempotent of
+the fibre of `φ` over `g`. -/
+@[simp]
+theorem ofConv_pointsEquivLocallyConstant_symm_delta (φ : LocallyConstant (PrimeSpectrum S) G)
+    (g : G) : ((pointsEquivLocallyConstant (R := R)).symm φ).ofConv (delta R G g) =
+      fiberIdempotent φ.isLocallyConstant g := by
+  rw [map_delta_eq_fiberIdempotent]
+  simp only [toLocallyConstant_ofConv_symm]
+
+/-- The point of a locally constant map, as a combination of the idempotents of the fibres. -/
+theorem ofConv_pointsEquivLocallyConstant_symm_apply [Fintype G]
+    (φ : LocallyConstant (PrimeSpectrum S) G) (x : coordinateRing R G) :
+    ((pointsEquivLocallyConstant (R := R)).symm φ).ofConv x =
+      ∑ g, algebraMap R S (functionAlgEquiv R G x g) * fiberIdempotent φ.isLocallyConstant g := by
+  rw [apply_eq_sum_fiberIdempotent]
+  simp only [toLocallyConstant_ofConv_symm]
+
 /-- The evaluation at `g` corresponds to the constant map with value `g`. -/
+@[simp]
 theorem pointsEquivLocallyConstant_const (g : G) :
     pointsEquivLocallyConstant (toConv ((Algebra.ofId R S).comp (eval R G g))) =
-      LocallyConstant.const (PrimeSpectrum S) g := by
-  classical
-  ext p
-  rw [pointsEquivLocallyConstant_apply_eq_iff, ofConv_toConv, AlgHom.comp_apply, eval_apply,
-    functionAlgEquiv_delta]
-  simpa using p.isPrime.one_notMem
+      LocallyConstant.const (PrimeSpectrum S) g :=
+  toLocallyConstant_ofId_comp_eval g
 
 /-- The isomorphism with locally constant maps is natural in the algebra. -/
+@[simp]
 theorem pointsEquivLocallyConstant_comp {S' : Type*} [CommRing S'] [Algebra R S'] (φ : S →ₐ[R] S')
     (f : WithConv (coordinateRing R G →ₐ[R] S)) (p : PrimeSpectrum S') :
     pointsEquivLocallyConstant (toConv (φ.comp f.ofConv)) p =
       pointsEquivLocallyConstant f (comap φ.toRingHom p) := by
   rw [pointsEquivLocallyConstant_apply_eq_iff]
-  exact (pointsEquivLocallyConstant_apply_eq_iff f (comap φ.toRingHom p) _).mp rfl
-
-/-- If the spectrum of `S` is connected, then each `S`-point of the constant monoid is the
-evaluation at exactly one element of `G`. -/
-theorem bijective_ofId_comp_eval [ConnectedSpace (PrimeSpectrum S)] :
-    Function.Bijective fun g : G ↦ (Algebra.ofId R S).comp (eval R G g) := by
-  refine (Function.Bijective.of_comp_iff' ((pointsEquivLocallyConstant (R := R) (G := G)
-    (S := S)).bijective.comp toConv_bijective) _).mp ?_
-  convert (LocallyConstant.constEquiv (PrimeSpectrum S) G).bijective using 1
-  exact funext fun g ↦ (pointsEquivLocallyConstant_const g).trans
-    (LocallyConstant.constEquiv_apply _ _ g).symm
+  simpa only [ofConv_toConv, AlgHom.comp_apply, comap_asIdeal, Ideal.mem_comap,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+      (pointsEquivLocallyConstant_apply_eq_iff f (comap φ.toRingHom p) _).mp rfl
 
 end Monoid
 
