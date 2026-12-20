@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Multiplicati
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.JordanChevalley
 public import TauCeti.RingTheory.Nilpotent.Log
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -686,13 +687,9 @@ theorem kroneckerHom_constantFundamentalSolution (C : GL m ℂ) (D : GL n ℂ) :
           constantTensorEllipticFactor q hq C D := by
           rw [mul_assoc, hcomm_u.symm.eq, ← mul_assoc, constantFundamentalSolution_def]
 
-/-- A right comparison factor between solutions of the same system is elliptic. -/
-theorem map_rescale_eq_of_mul {A Y F : GL n 𝓜}
-    (hY : GeneralLinearGroup.map (rescale q) Y = A * Y)
-    (hF : GeneralLinearGroup.map (rescale q) (Y * F) = A * (Y * F)) :
-    GeneralLinearGroup.map (rescale q) F = F := by
-  rw [map_mul, hY, mul_assoc] at hF
-  exact mul_left_cancel (mul_left_cancel hF)
+private theorem fixed_right_factor {G : Type*} [Group G] (φ : G →* G) {A Y F : G}
+    (hY : φ Y = A * Y) (hF : φ (Y * F) = A * (Y * F)) : φ F = F := by
+  simpa only [inv_mul_cancel_left] using φ.map_inv_mul_eq_self_of_map_eq_mul hY hF
 
 /-- The tensor elliptic comparison factor is fixed by `rescale q`. -/
 @[simp]
@@ -706,10 +703,12 @@ theorem map_rescale_constantTensorEllipticFactor (C : GL m ℂ) (D : GL n ℂ) :
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.kroneckerHom (C, D)) *
         GeneralLinearGroup.kroneckerHom (constantFundamentalSolution q hq C,
           constantFundamentalSolution q hq D) := by
-    simp only [GeneralLinearGroup.map_kroneckerHom, map_rescale_constantFundamentalSolution,
+    simp only [GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
       ← Prod.mk_mul_mk, map_mul]
   rw [kroneckerHom_constantFundamentalSolution] at h2
-  exact map_rescale_eq_of_mul q h1 h2
+  exact fixed_right_factor (G := GL (m × n) 𝓜)
+    (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h1 h2
 
 /-- The tensor elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
@@ -862,10 +861,12 @@ theorem map_rescale_constantDualEllipticFactor (C : GL n ℂ) :
       (GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C)) =
       GeneralLinearGroup.map (algebraMap ℂ 𝓜) (GeneralLinearGroup.inverseTranspose C) *
         GeneralLinearGroup.inverseTranspose (constantFundamentalSolution q hq C) := by
-    simp only [GeneralLinearGroup.map_inverseTranspose_apply,
-      map_rescale_constantFundamentalSolution, map_mul]
+    simp only [GeneralLinearGroup.map_eq_unitsMap, GeneralLinearGroup.map_inverseTranspose]
+    simp only [← GeneralLinearGroup.map_eq_unitsMap, map_rescale_constantFundamentalSolution,
+      map_mul]
   rw [constantFundamentalSolution_inverseTranspose] at h1
-  exact map_rescale_eq_of_mul q h2 h1
+  exact fixed_right_factor (G := GL n 𝓜)
+    (GeneralLinearGroup.map (rescale q : 𝓜 →+* 𝓜)) h2 h1
 
 /-- The dual elliptic comparison factor descends to the elliptic quotient
 `ℂˣ ⧸ Subgroup.zpowers q`. -/
