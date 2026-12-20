@@ -39,19 +39,10 @@ theorem hasDensity_gaussianReal (m : ℝ) (hv : v ≠ 0) :
   refine ⟨measurable_gaussianPDFReal _ _, ae_of_all _ (gaussianPDFReal_nonneg _ _), ?_⟩
   rw [gaussianReal_of_var_ne_zero _ hv, gaussianPDF_def]
 
-/-- Derivative of the Gaussian log likelihood in the location parameter. -/
-theorem hasDerivAt_log_gaussianPDFReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
-    HasDerivAt (fun t ↦ Real.log (gaussianPDFReal t v x)) ((x - m) / v) m := by
-  simp_rw [Probability.log_gaussianPDFReal]
-  have h := ((((hasDerivAt_id' m).const_sub x).pow 2).div_const (2 * (v : ℝ))).const_sub
-    (-Real.log (2 * Real.pi * v) / 2)
-  apply h.congr_deriv
-  ring
-
 /-- The location score of a single Gaussian observation. -/
 theorem likelihoodScore_gaussianReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
     likelihoodScore (fun t ↦ gaussianPDFReal t v) m x = (x - m) / v := by
-  rw [likelihoodScore_def, (hasDerivAt_log_gaussianPDFReal m v x).deriv]
+  rw [likelihoodScore_def, (Probability.hasDerivAt_log_gaussianPDFReal m v x).deriv]
 
 /-- At positive variance the location information is the Gaussian precision. -/
 theorem fisherInformation_gaussianReal (m : ℝ) (v : ℝ≥0) :
@@ -74,12 +65,26 @@ theorem likelihoodScore_gaussianSample (m : ℝ) (v : ℝ≥0) (x : ι → ℝ) 
   · simp [gaussianPDFReal_zero_var]
   simp_rw [Real.log_prod fun i _ ↦ (gaussianPDFReal_pos _ _ (x i) hv).ne']
   rw [(HasDerivAt.fun_sum (u := Finset.univ) fun i _ ↦
-    hasDerivAt_log_gaussianPDFReal m v (x i)).deriv]
+    Probability.hasDerivAt_log_gaussianPDFReal m v (x i)).deriv]
   rw [← Finset.sum_div, Finset.sum_sub_distrib, sum_eq_card_smul_finiteMean (R := ℝ) x]
   simp only [smul_eq_mul, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
 
 variable (ι)
+
+/-- The mean of a nonempty Gaussian sample is unbiased for the common mean. -/
+theorem integral_finiteMean_gaussianSample [Nonempty ι] (m : ℝ) (v : ℝ≥0) :
+    ∫ x, finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) = m := by
+  simpa only [id_eq, integral_id_gaussianReal] using
+    integral_finiteMean_pi (ι := ι) ((memLp_id_gaussianReal' (μ := m) (v := v) 2
+      (by simp)).integrable (by norm_num))
+
+/-- The variance of the Gaussian sample mean is the common variance divided by sample size. -/
+theorem variance_finiteMean_gaussianSample (m : ℝ) (v : ℝ≥0) :
+    variance (finiteMean ℝ) (Measure.pi fun _ : ι ↦ gaussianReal m v) =
+      (Fintype.card ι : ℝ)⁻¹ * v := by
+  simpa only [id_eq, variance_id_gaussianReal] using
+    variance_finiteMean_pi (ι := ι) (memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp))
 
 /-- The Fisher information for Gaussian location grows linearly with the sample size. -/
 theorem fisherInformation_gaussianSample (m : ℝ) (v : ℝ≥0) :
@@ -87,13 +92,9 @@ theorem fisherInformation_gaussianSample (m : ℝ) (v : ℝ≥0) :
       (fun t x ↦ ∏ i, gaussianPDFReal t v (x i)) m = Fintype.card ι / (v : ℝ) := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [fisherInformation_def, likelihoodScore_def]
-  have hL := memLp_id_gaussianReal' (μ := m) (v := v) 2 (by simp)
-  have h := variance_finiteMean_pi (ι := ι) hL
-  rw [variance_id_gaussianReal, variance_eq_integral (by
-    simp only [id_eq]
-    exact continuous_finiteMean.measurable.aemeasurable),
-    integral_finiteMean_pi (hL.integrable (by norm_num))] at h
-  simp only [id_eq, integral_id_gaussianReal] at h
+  have h := variance_finiteMean_gaussianSample ι m v
+  rw [variance_eq_integral continuous_finiteMean.measurable.aemeasurable,
+    integral_finiteMean_gaussianSample] at h
   simp_rw [fisherInformation_def, likelihoodScore_gaussianSample, mul_pow]
   rw [integral_const_mul, h]
   rcases eq_or_ne v 0 with rfl | hv
@@ -109,14 +110,8 @@ theorem sq_deriv_integral_finiteMean_eq_variance_mul_fisherInformation_gaussianS
       variance (finiteMean ℝ) (Measure.pi fun _ : ι ↦ gaussianReal m v) *
         fisherInformation (fun t ↦ Measure.pi fun _ : ι ↦ gaussianReal t v)
           (fun t x ↦ ∏ i, gaussianPDFReal t v (x i)) m := by
-  have hL (t : ℝ) := memLp_id_gaussianReal' (μ := t) (v := v) 2 (by simp)
-  have hmean (t : ℝ) :
-      ∫ x, finiteMean ℝ x ∂(Measure.pi fun _ : ι ↦ gaussianReal t v) = t := by
-    simpa only [id_eq, integral_id_gaussianReal] using
-      integral_finiteMean_pi (ι := ι) ((hL t).integrable (by norm_num))
-  have hvar := variance_finiteMean_pi (ι := ι) (hL m)
-  simp only [variance_id_gaussianReal, id_eq] at hvar
-  simp_rw [hmean, deriv_id'', hvar, fisherInformation_gaussianSample]
+  simp_rw [integral_finiteMean_gaussianSample, deriv_id'', variance_finiteMean_gaussianSample,
+    fisherInformation_gaussianSample]
   field_simp
 
 end TauCeti
