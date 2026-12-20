@@ -23,7 +23,7 @@ the action of `G` by change of gauge.
 
 ## Main definitions
 
-* `TauCeti.ComoduleAlgebra.pointAct`: the action of `G(S)` on `X(S)` for a comodule algebra.
+* `AlgHom.pointAct`: the action of `G(S)` on `X(S)` for a comodule algebra.
 * `TauCeti.ComoduleAlgebra.NaturalAction`: a natural right action of `G(S)` on `X(S)`.
 * `TauCeti.ComoduleAlgebra.NaturalAction.toComoduleAlgebra`: its comodule algebra.
 * `TauCeti.ComoduleAlgebra.equivNaturalAction`: the two notions are equivalent.
@@ -64,54 +64,54 @@ variable [ComoduleAlgebra R H A]
 
 /-- The right action of a point `g` of `Spec H` on a point `p` of `Spec A`, for a comodule algebra
 `A`: the function `a` takes the value `∑ p a₀ * g a₁` at `p · g`. -/
-noncomputable def pointAct (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) : A →ₐ[R] S :=
+noncomputable def _root_.AlgHom.pointAct (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) : A →ₐ[R] S :=
   (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp (coactAlgHom R H A)
 
 /-- The translate of a point as a composite of algebra homomorphisms. -/
-theorem pointAct_def (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
-    pointAct p g =
+theorem _root_.AlgHom.pointAct_def (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
+    p.pointAct g =
       (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp (coactAlgHom R H A) :=
   (rfl)
 
-theorem pointAct_apply (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) (a : A) :
-    pointAct p g a =
+theorem _root_.AlgHom.pointAct_apply (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) (a : A) :
+    p.pointAct g a =
       Algebra.TensorProduct.lift p g.ofConv (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
-  rw [pointAct, AlgHom.comp_apply, coactAlgHom_apply]
+  rw [AlgHom.pointAct, AlgHom.comp_apply, coactAlgHom_apply]
 
 /-- A coinvariant has the same value at a point and at each translate of this point. The values may
 be in any commutative algebra, in any universe. -/
 @[simp]
 theorem pointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvariants R H A) (p : A →ₐ[R] S)
-    (g : WithConv (H →ₐ[R] S)) : pointAct p g a = p a := by
-  rw [pointAct_apply, mem_coinvariants.mp ha]
+    (g : WithConv (H →ₐ[R] S)) : p.pointAct g a = p a := by
+  rw [AlgHom.pointAct_apply, mem_coinvariants.mp ha]
   simp
 
 /-- The action on points is natural in the algebra of values. -/
-theorem comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
-    φ.comp (pointAct p g) = pointAct (φ.comp p) (AlgHom.mapValue φ g) := by
-  rw [pointAct, pointAct, ← AlgHom.comp_assoc]
-  congr 1
-  ext <;> simp
+theorem _root_.AlgHom.comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
+    φ.comp (p.pointAct g) = (φ.comp p).pointAct (AlgHom.mapValue φ g) := by
+  rw [AlgHom.pointAct_def, AlgHom.pointAct_def, ← AlgHom.comp_assoc, AlgHom.mapValue_apply,
+    ofConv_toConv]
+  exact congrArg (AlgHom.comp · _) (Algebra.TensorProduct.comp_productMap p g.ofConv φ)
 
 @[simp]
-theorem pointAct_one (p : A →ₐ[R] S) : pointAct p (1 : WithConv (H →ₐ[R] S)) = p := by
+theorem _root_.AlgHom.pointAct_one (p : A →ₐ[R] S) : p.pointAct (1 : WithConv (H →ₐ[R] S)) = p := by
   ext a
   have h1 := LinearMap.congr_fun (lift_comp_lTensor_counit (H := H) p) (coact a)
   rw [LinearMap.comp_apply, Comodule.lTensor_counit_coact] at h1
-  rw [pointAct_apply]
+  rw [AlgHom.pointAct_apply]
   exact h1.symm.trans (by simp)
 
-theorem pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
-    pointAct p (g * h) = pointAct (pointAct p g) h := by
+theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
+    p.pointAct (g * h) = (p.pointAct g).pointAct h := by
   ext a
   have h1 := LinearMap.congr_fun (lift_comp_lTensor_comul p g h) (coact a)
   have h2 := LinearMap.congr_fun
     (lift_comp_assoc_comp_rTensor p g.ofConv h.ofConv (coactAlgHom R H A)) (coact a)
   have hc := congrArg (Algebra.TensorProduct.lift p
     (Algebra.TensorProduct.lift g.ofConv h.ofConv fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _)
-    (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a)
+    (Comodule.coassoc_apply (R := R) (C := H) a)
   rw [toLinearMap_coactAlgHom] at h2
-  rw [pointAct_apply, pointAct_apply]
+  rw [AlgHom.pointAct_apply, AlgHom.pointAct_apply]
   exact h1.symm.trans (hc.symm.trans h2)
 
 end PointAct
@@ -123,14 +123,15 @@ variable {R H A} in
 /-- The coaction is the action of the universal point of `Spec H` on the universal point of
 `Spec A`. -/
 theorem pointAct_includeLeft_includeRight [ComoduleAlgebra R H A] :
-    pointAct (includeLeft : A →ₐ[R] A ⊗[R] H) (toConv includeRight) = coactAlgHom R H A := by
-  simp only [pointAct, Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_comp]
+    (includeLeft : A →ₐ[R] A ⊗[R] H).pointAct (toConv includeRight) = coactAlgHom R H A := by
+  simp only [AlgHom.pointAct_def, Algebra.TensorProduct.lift_includeLeft_includeRight,
+    AlgHom.id_comp]
 
 /-- **Coinvariants are the invariant functions on points.** -/
 theorem mem_coinvariants_iff_forall_pointAct [ComoduleAlgebra R H A] {a : A} :
     a ∈ coinvariants R H A ↔
       ∀ (S : Type max v w) [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
-        (g : WithConv (H →ₐ[R] S)), pointAct p g a = p a := by
+        (g : WithConv (H →ₐ[R] S)), p.pointAct g a = p a := by
   refine ⟨fun h _ _ _ p g ↦ pointAct_apply_of_mem_coinvariants h p g, fun h ↦ ?_⟩
   rw [mem_coinvariants]
   have h := h (A ⊗[R] H) includeLeft (toConv includeRight)
@@ -174,10 +175,8 @@ theorem act_eq_lift_comp_coactAlgHom {S : Type max v w} [CommSemiring S] [Algebr
     α.act p g =
       (Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ .all _ _).comp α.coactAlgHom := by
   rw [coactAlgHom, α.comp_act, AlgHom.mapValue_apply, ofConv_toConv]
-  congr 1
-  · ext; simp
-  · apply ofConv_injective
-    ext; simp
+  rw [Algebra.TensorProduct.lift_comp_includeLeft, Algebra.TensorProduct.lift_comp_includeRight',
+    toConv_ofConv]
 
 private theorem lTensor_counit_coactAlgHom :
     Coalgebra.counit.lTensor A ∘ₗ α.coactAlgHom.toLinearMap = (TensorProduct.mk R A R).flip 1 := by
@@ -235,19 +234,19 @@ theorem coactAlgHom_toComoduleAlgebra :
 theorem pointAct_toComoduleAlgebra {S : Type max v w} [CommSemiring S] [Algebra R S]
     (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
     letI := α.toComoduleAlgebra
-    pointAct p g = α.act p g := by
+    p.pointAct g = α.act p g := by
   let := α.toComoduleAlgebra
-  rw [pointAct, coactAlgHom_toComoduleAlgebra, act_eq_lift_comp_coactAlgHom]
+  rw [AlgHom.pointAct_def, coactAlgHom_toComoduleAlgebra, act_eq_lift_comp_coactAlgHom]
 
 end NaturalAction
 
 /-- **Comodule algebra structures are natural actions on points.** -/
 noncomputable def equivNaturalAction : ComoduleAlgebra R H A ≃ NaturalAction R H A where
   toFun _ :=
-    { act := pointAct
-      act_one := pointAct_one
-      act_mul := pointAct_mul
-      comp_act := comp_pointAct }
+    { act := AlgHom.pointAct
+      act_one := AlgHom.pointAct_one
+      act_mul := AlgHom.pointAct_mul
+      comp_act := AlgHom.comp_pointAct }
   invFun α := α.toComoduleAlgebra
   left_inv c := by
     refine ComoduleAlgebra.ext (Comodule.ext (LinearMap.ext fun a ↦ ?_))
@@ -260,7 +259,7 @@ noncomputable def equivNaturalAction : ComoduleAlgebra R H A ≃ NaturalAction R
 @[simp]
 theorem equivNaturalAction_apply_act (c : ComoduleAlgebra R H A) {S : Type max v w}
     [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
-    (equivNaturalAction R H A c).act p g = pointAct p g :=
+    (equivNaturalAction R H A c).act p g = p.pointAct g :=
   (rfl)
 
 @[simp]

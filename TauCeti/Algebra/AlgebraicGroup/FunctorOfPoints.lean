@@ -337,8 +337,12 @@ end AlgHom
 
 namespace Algebra.TensorProduct
 
-variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-  [Semiring A] [Algebra R A] [CommSemiring S] [Algebra R S]
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+section Bialgebra
+
+variable [Bialgebra R H]
 
 /-- Evaluation at a point `p` of `A` after the counit of `H` is evaluation at `p` and at the unit of
 the convolution monoid of points of `H`. -/
@@ -358,9 +362,11 @@ theorem lift_comp_lTensor_comul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R]
       (lift p (g * h).ofConv fun _ _ ↦ .all _ _).toLinearMap :=
   _root_.TensorProduct.ext' fun a x ↦ by simp [AlgHom.convMul_apply]
 
+end Bialgebra
+
 /-- For an algebra map `c : A → A ⊗ H`, evaluation at `p`, `g` and `h` after `c ⊗ H` is evaluation
 at `h` and at the point `(p, g) ∘ c` of `A`. -/
-theorem lift_comp_assoc_comp_rTensor (p : A →ₐ[R] S) (g h : H →ₐ[R] S)
+theorem lift_comp_assoc_comp_rTensor [Algebra R H] (p : A →ₐ[R] S) (g h : H →ₐ[R] S)
     (c : A →ₐ[R] A ⊗[R] H) :
     (lift p
         (lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
