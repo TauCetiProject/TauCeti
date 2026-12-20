@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Prescribed
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Equivariant
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GroupAction.HomogeneousOrbit
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm

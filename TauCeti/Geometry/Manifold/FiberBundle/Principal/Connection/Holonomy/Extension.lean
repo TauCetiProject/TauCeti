@@ -17,9 +17,9 @@ fix a point `x₀` of the total space over `b₀`. Every point `y` of `P` is a r
 `y = z · k` of the parallel transport `z` of `x₀` along a smooth path from `b₀` to the base point
 of `y` (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Two paths give
 transports differing by the holonomy of the loop that runs out along the first and back along the
-second (`TauCeti.curveConcat`,
-`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_curveConcat`), so they give elements `k`
-and `h k` with `h` a based holonomy of `A` at `x₀` (`TauCeti.PrincipalBundle.holonomySet`). Hence
+second (`TauCeti.PrincipalBundle.exists_loop_forall_horizontalLift_eq_op_holonomy_smul`), a loop
+which does not depend on the connection. So the two paths give elements `k` and `h k` with `h` a
+based holonomy of `A` at `x₀` (`TauCeti.PrincipalBundle.holonomySet`), and
 a map `c : G → F` to any type with `c (h k) = c k` for every such `h` defines a map on the total
 space,
 
@@ -44,12 +44,8 @@ constant along horizontal lifts, whose velocities exhaust the horizontal vectors
 `s` has derivative zero on every horizontal vector
 (`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalExtension_apply_eq_zero`).
 
-Two choices of `c` give the parallel objects of a connection from their values at `x₀`: for `g`
-commuting with the holonomies, the conjugates `c k = k⁻¹ g k` give the gauge transformation fixing
-`A` with value `g` at `x₀` (in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy`); for `v` in the Lie
-algebra fixed by the adjoint action of the holonomies, `c k = Ad(k⁻¹) v` gives the parallel section
-of the adjoint bundle with value `v` at `x₀` (in
+For `v` in the Lie algebra fixed by the adjoint action of the holonomies, the choice
+`c k = Ad(k⁻¹) v` gives the parallel section of the adjoint bundle with value `v` at `x₀` (in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy`).
 
 ## Main definitions
@@ -59,6 +55,12 @@ of the adjoint bundle with value `v` at `x₀` (in
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.exists_loop_forall_horizontalLift_eq_op_holonomy_smul`: transports
+  along two paths with the same endpoints differ by the holonomy of a loop, the same loop for
+  every connection.
+* `TauCeti.PrincipalBundle.exists_rest_forall_horizontalLift_eq`: transport along a path between
+  two times is transport from time `0` to time `1` along a path at rest outside `[0, 1]`, the same
+  path for every connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_eq`: the value at `y = z · k` is
   `c k` for the transport `z` of `x₀` along any path.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_horizontalLift`: the horizontal
@@ -125,6 +127,85 @@ private theorem horizontalExtension_spec (y : ManifoldTotalSpace G P) :
   have h := (exists_contMDiff_curve (I := IB) (n := ⊤) (proj G P x₀) (proj G P y)).choose_spec
   ⟨_, h.1, h.2.1, h.2.2, _, rfl, rfl⟩
 
+omit [PreconnectedSpace B] in
+/-- **Transports along two paths differ by a holonomy.** Let `γ` and `γ'` be `C²` paths from the
+base point of `x₀` to a point `b`, resting at their endpoints before time `0` and after time `1`.
+There is a `C²` loop `δ` at the base point of `x₀`, running out along `γ` and back along `γ'`, such
+that for every connection form `A` the transport of `x₀` along `γ` is the right translate of its
+transport along `γ'` by the holonomy of `A` around `δ` based at `x₀`. The loop does not depend on
+the connection. -/
+theorem exists_loop_forall_horizontalLift_eq_op_holonomy_smul {x₀ : ManifoldTotalSpace G P}
+    {γ γ' : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {b : B}
+    (h₀ : ∀ t ≤ 0, γ t = proj G P x₀) (h₁ : ∀ t, 1 ≤ t → γ t = b)
+    (h'₀ : ∀ t ≤ 0, γ' t = proj G P x₀) (h'₁ : ∀ t, 1 ≤ t → γ' t = b) :
+    ∃ δ : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 δ ∧ δ 0 = proj G P x₀ ∧ δ 1 = δ 0 ∧
+      ∀ {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}, IsConnectionForm A →
+        horizontalLift A γ 0 x₀ 1 = op (holonomy A δ 0 1 x₀) • horizontalLift A γ' 0 x₀ 1 := by
+  have hx₀γ : proj G P x₀ = γ 0 := (h₀ 0 le_rfl).symm
+  have hx₀γ' : proj G P x₀ = γ' 0 := (h'₀ 0 le_rfl).symm
+  -- The loop `δ` runs out along `γ` and back along `γ'`.
+  set rev : ℝ → B := fun t ↦ γ' (1 - t)
+  have hrev : ContMDiff 𝓘(ℝ, ℝ) IB 2 rev :=
+    hγ'.comp (contMDiff_iff_contDiff.2 (by fun_prop : ContDiff ℝ 2 fun t : ℝ ↦ 1 - t))
+  have hrev₀ : ∀ t ≤ 0, rev t = b := fun t ht ↦ h'₁ _ (by linarith)
+  set δ := curveConcat γ rev with hδdef
+  have hδ0 : δ 0 = proj G P x₀ := by
+    rw [hδdef, curveConcat_of_le (by norm_num : (0 : ℝ) ≤ 2⁻¹), mul_zero, hx₀γ]
+  have hδ1 : δ 1 = δ 0 := by
+    rw [hδ0, hδdef, curveConcat_of_lt (by norm_num : (2⁻¹ : ℝ) < 1)]
+    exact h'₀ _ (by norm_num)
+  have hδ : ContMDiff 𝓘(ℝ, ℝ) IB 2 δ := hγ.curveConcat hrev h₁ hrev₀
+  refine ⟨δ, hδ, hδ0, hδ1, fun {A} hA ↦ ?_⟩
+  set z := horizontalLift A γ 0 x₀ 1 with hzdef
+  set z' := horizontalLift A γ' 0 x₀ 1 with hz'def
+  have hz : proj G P z = γ' 1 := by
+    rw [hA.proj_horizontalLift hγ hx₀γ, h₁ 1 le_rfl, h'₁ 1 le_rfl]
+  have hz' : proj G P z' = γ' 1 := hA.proj_horizontalLift hγ' hx₀γ' 1
+  obtain ⟨m, hm⟩ := exists_op_smul_eq_of_proj_eq (hz'.trans hz.symm)
+  -- Transport around `δ` is `x₀ ↦ x₀ · hol`: transport `x₀` out along `γ` to `z = z' · m`, then
+  -- back along `γ'`, which takes `z'` to `x₀` and hence `z' · m` to `x₀ · m`.
+  have h1 : horizontalLift A δ 0 x₀ 1 = op (holonomy A δ 0 1 x₀) • x₀ :=
+    hA.horizontalLift_eq_op_holonomy_smul hδ hδ0.symm hδ1
+  have h2 : horizontalLift A δ 0 x₀ 1 = horizontalLift A γ' 1 z 0 := by
+    rw [hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ hx₀γ, ← hzdef]
+    have hc := hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop) (s := 0)
+      (by rw [sub_zero]; exact hz)
+    have h := congrFun hc 1
+    simp only [comp_apply, sub_zero, sub_self] at h
+    exact h
+  have h3 : horizontalLift A γ' 1 z 0 = op m • x₀ := by
+    rw [← hm, hA.horizontalLift_op_smul hγ' hz', hz'def,
+      hA.horizontalLift_horizontalLift hγ' hx₀γ' 1]
+    dsimp only
+    rw [hA.horizontalLift_self hγ' hx₀γ']
+  rw [← hm, op_smul_eq_op_smul_iff.1 (h1.symm.trans (h2.trans h3))]
+
+variable (G IG P) in
+omit [PreconnectedSpace B] in
+/-- **Transport between two times is transport along a path at rest outside `[0, 1]`.** For a `C²`
+path `γ` and times `s` and `t`, there is a `C²` path `γ'`, resting at `γ s` up to time `0` and at
+`γ t` from time `1` on, such that for every connection form `A` and every point `y` over `γ s`,
+transport of `y` along `γ'` from time `0` to time `1` is transport of `y` along `γ` from time `s`
+to time `t`. The path `γ'` is the reparametrization of `γ` by a smooth transition from `s` to `t`;
+it does not depend on the connection. -/
+theorem exists_rest_forall_horizontalLift_eq {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (s t : ℝ) :
+    ∃ γ' : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' ∧ (∀ τ ≤ 0, γ' τ = γ s) ∧
+      (∀ τ, 1 ≤ τ → γ' τ = γ t) ∧
+      ∀ {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}, IsConnectionForm A →
+        ∀ y : ManifoldTotalSpace G P, proj G P y = γ s →
+          horizontalLift A γ' 0 y 1 = horizontalLift A γ s y t := by
+  set φ : ℝ → ℝ := fun τ ↦ s + Real.smoothTransition τ * (t - s)
+  have hφ : ContDiff ℝ 2 φ :=
+    contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
+  have hφ0 : φ 0 = s := by simp [φ]
+  have hφ1 : φ 1 = t := by simp [φ]
+  refine ⟨γ ∘ φ, hγ.comp (contMDiff_iff_contDiff.2 hφ),
+    fun τ hτ ↦ by simp [φ, Real.smoothTransition.zero_of_nonpos hτ],
+    fun τ hτ ↦ by simp [φ, Real.smoothTransition.one_of_one_le hτ], fun {A} hA y hy ↦ ?_⟩
+  have hy' : proj G P y = γ (φ 0) := by rw [hφ0]; exact hy
+  rw [hA.horizontalLift_comp hγ hφ hy' (s := 0), comp_apply, hφ0, hφ1]
+
 namespace IsConnectionForm
 
 /-- The horizontal extension does not depend on the path, for paths from time `0` to time `1`
@@ -138,70 +219,21 @@ private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
   obtain ⟨γ', hγ'i, h'₀, h'₁, k', hk'def, hdef⟩ :=
     horizontalExtension_spec (A := A) (x₀ := x₀) (c := c) y
   have hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' := hγ'i.of_le (by norm_cast)
-  have hx₀γ : proj G P x₀ = γ 0 := (h₀ 0 le_rfl).symm
   have hx₀γ' : proj G P x₀ = γ' 0 := (h'₀ 0 le_rfl).symm
-  set z := horizontalLift A γ 0 x₀ 1 with hzdef
-  set z' := horizontalLift A γ' 0 x₀ 1 with hz'def
-  have hz : proj G P z = γ' 1 := by
-    rw [hA.proj_horizontalLift hγ hx₀γ, h₁ 1 le_rfl, h'₁ 1 le_rfl]
+  set z' := horizontalLift A γ' 0 x₀ 1
   have hz' : proj G P z' = γ' 1 := hA.proj_horizontalLift hγ' hx₀γ' 1
   have hk' : op k' • z' = y := by
     rw [hk'def]
     exact op_inv_fiberCoord_mul_fiberCoord_smul (hz'.trans (h'₁ 1 le_rfl))
       (by rw [hz', h'₁ 1 le_rfl]; exact mem_baseSet_trivializationAt G P _)
-  -- The loop `δ` runs out along `γ` and back along `γ'`.
-  set rev : ℝ → B := fun t ↦ γ' (1 - t)
-  have hrev : ContMDiff 𝓘(ℝ, ℝ) IB 2 rev :=
-    hγ'.comp (contMDiff_iff_contDiff.2 (by fun_prop : ContDiff ℝ 2 fun t : ℝ ↦ 1 - t))
-  have hrev₀ : ∀ t ≤ 0, rev t = proj G P y := fun t ht ↦ h'₁ _ (by linarith)
-  set δ := curveConcat γ rev with hδdef
-  have hδ : ContMDiff 𝓘(ℝ, ℝ) IB 2 δ := hγ.curveConcat hrev h₁ hrev₀
-  have hδ0 : δ 0 = proj G P x₀ := by
-    rw [hδdef, curveConcat_of_le (by norm_num : (0 : ℝ) ≤ 2⁻¹), mul_zero, hx₀γ]
-  have hδ1 : δ 1 = δ 0 := by
-    rw [hδ0, hδdef, curveConcat_of_lt (by norm_num : (2⁻¹ : ℝ) < 1)]
-    exact h'₀ _ (by norm_num)
+  -- The transports along `γ` and `γ'` differ by the holonomy of a loop at the base point of `x₀`.
+  obtain ⟨δ, hδ, hδ0, hδ1, hδA⟩ :=
+    exists_loop_forall_horizontalLift_eq_op_holonomy_smul (IG := IG) hγ hγ' h₀ h₁ h'₀ h'₁
   set hol := holonomy A δ 0 1 x₀
-  -- Transport around `δ` is `x₀ ↦ x₀ · hol`, and also `x₀ ↦ x₀ · k' k⁻¹`.
-  have h1 : horizontalLift A δ 0 x₀ 1 = op hol • x₀ :=
-    hA.horizontalLift_eq_op_holonomy_smul hδ hδ0.symm hδ1
-  have h2 : horizontalLift A δ 0 x₀ 1 = horizontalLift A γ' 1 z 0 := by
-    rw [hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ hx₀γ, ← hzdef]
-    have hc := hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop) (s := 0)
-      (by rw [sub_zero]; exact hz)
-    have h := congrFun hc 1
-    simp only [comp_apply, sub_zero, sub_self] at h
-    exact h
-  have h3 : z = op (k' * k⁻¹) • z' := by
-    rw [op_mul, mul_smul, hk', ← hk, ← mul_smul, ← op_mul, mul_inv_cancel, op_one, one_smul]
-  have h4 : horizontalLift A γ' 1 z 0 = op (k' * k⁻¹) • x₀ := by
-    rw [h3, hA.horizontalLift_op_smul hγ' hz', hz'def,
-      hA.horizontalLift_horizontalLift hγ' hx₀γ' 1]
-    dsimp only
-    rw [hA.horizontalLift_self hγ' hx₀γ']
-  have hhol : hol = k' * k⁻¹ := op_smul_eq_op_smul_iff.1 (h1.symm.trans (h2.trans h4))
-  rw [hdef, show k' = hol * k by rw [hhol, inv_mul_cancel_right]]
+  have hhol : k' = hol * k := by
+    rw [← op_smul_eq_op_smul_iff (x := z'), hk', op_mul, mul_smul, ← hδA hA, hk]
+  rw [hdef, hhol]
   exact hc hol (mem_holonomySet.2 ⟨δ, 0, 1, hδ, hδ0, hδ1, rfl⟩) k
-
-omit [PreconnectedSpace B] in
-/-- Transport along a `C²` path `γ` from time `s` to time `t` is transport from time `0` to time
-`1` along a `C²` path resting at `γ s` before time `0` and at `γ t` after time `1`: the
-reparametrization of `γ` by a smooth transition from `s` to `t`. -/
-private theorem exists_rest_horizontalLift_eq (hA : IsConnectionForm A) {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {y : ManifoldTotalSpace G P} {s : ℝ} (hy : proj G P y = γ s)
-    (t : ℝ) :
-    ∃ γ' : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' ∧ (∀ τ ≤ 0, γ' τ = γ s) ∧
-      (∀ τ, 1 ≤ τ → γ' τ = γ t) ∧ horizontalLift A γ' 0 y 1 = horizontalLift A γ s y t := by
-  set φ : ℝ → ℝ := fun τ ↦ s + Real.smoothTransition τ * (t - s)
-  have hφ : ContDiff ℝ 2 φ :=
-    contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
-  have hφ0 : φ 0 = s := by simp [φ]
-  have hφ1 : φ 1 = t := by simp [φ]
-  have hy' : proj G P y = γ (φ 0) := by rw [hφ0]; exact hy
-  refine ⟨γ ∘ φ, hγ.comp (contMDiff_iff_contDiff.2 hφ),
-    fun τ hτ ↦ by simp [φ, Real.smoothTransition.zero_of_nonpos hτ],
-    fun τ hτ ↦ by simp [φ, Real.smoothTransition.one_of_one_le hτ], ?_⟩
-  rw [hA.horizontalLift_comp hγ hφ hy' (s := 0), comp_apply, hφ0, hφ1]
 
 /-- **The horizontal extension does not depend on the path.** Let `c` be invariant under left
 multiplication by the based holonomies of `A` at `x₀`. If `y = z · k`, where `z` is the transport of
@@ -214,9 +246,9 @@ theorem horizontalExtension_eq (hA : IsConnectionForm A)
     (hs : γ s = proj G P x₀) (ht : γ t = proj G P y) {k : G}
     (hk : op k • horizontalLift A γ s x₀ t = y) :
     horizontalExtension A x₀ c y = c k := by
-  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_horizontalLift_eq hA hγ hs.symm t
+  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_forall_horizontalLift_eq G IG P hγ s t
   exact horizontalExtension_eq_of_rest hA hc hγ' (fun τ hτ ↦ (h₀ τ hτ).trans hs)
-    (fun τ hτ ↦ (h₁ τ hτ).trans ht) (hlift ▸ hk)
+    (fun τ hτ ↦ (h₁ τ hτ).trans ht) (hlift hA x₀ hs.symm ▸ hk)
 
 variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
 
@@ -296,8 +328,8 @@ between any two times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P y = γ s) (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
-  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_horizontalLift_eq hA hγ hy t
-  rw [← hlift]
+  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_forall_horizontalLift_eq G IG P hγ s t
+  rw [← hlift hA y hy]
   exact horizontalExtension_horizontalLift_of_rest hA hc hγ' (fun τ hτ ↦ (h₀ τ hτ).trans hy.symm) h₁
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
