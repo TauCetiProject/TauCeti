@@ -26,6 +26,8 @@ only algebras in the universe of `k`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
 * `CommAlgCat.ofHom_isoEquivAlgEquiv` recovers the morphism of an isomorphism of algebras.
+* `CommAlgCat.reflectsIsomorphisms_forget₂AlgCat`: the forgetful functor to algebras reflects
+  isomorphisms.
 * `CommAlgCat.Hom.toRingHom_comp`: the ring map of a composite is the composite of the ring maps.
 * `CommAlgCat.forgetSMul`: scaling by `l ∈ k`, a natural endomorphism of `forget (CommAlgCat k)`.
 -/
@@ -73,6 +75,15 @@ theorem ofHom_isoEquivAlgEquiv {X Y : Type v} [CommRing X] [Algebra k X]
   have h := congrArg Iso.hom (isoEquivAlgEquiv.symm_apply_apply i)
   rw [isoEquivAlgEquiv_symm_apply, isoMk_hom] at h
   exact h
+
+/-- The forgetful functor from commutative algebras to algebras reflects isomorphisms: the inverse
+in `AlgCat k` is an algebra map between the same rings. -/
+instance reflectsIsomorphisms_forget₂AlgCat :
+    (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).ReflectsIsomorphisms :=
+  ⟨fun {X Y} f _ ↦
+    let e : X ≃ₐ[k] Y :=
+      Iso.toAlgEquiv (asIso ((forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).map f))
+    (CommAlgCat.isoMk e).isIso_hom⟩
 
 /-- The ring map underlying a composite of algebra maps is the composite of the ring maps. -/
 lemma Hom.toRingHom_comp (f : R ⟶ S) (g : S ⟶ T) :

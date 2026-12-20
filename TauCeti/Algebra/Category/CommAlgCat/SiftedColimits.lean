@@ -53,11 +53,13 @@ variable {F : J ⥤ CommAlgCat.{v} k} {c : Cocone (F ⋙ forget₂ (CommAlgCat.{
 
 /-- A sifted colimit of commutative algebras in the category of algebras is commutative. -/
 private lemma mul_comm_of_isColimit (hc : IsColimit c) (a b : c.pt) : a * b = b * a := by
-  obtain ⟨i, x, y, rfl, rfl⟩ := ModuleCat.exists_ι_apply_eq_pair_of_isSifted
-    (isColimitOfPreserves (forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) hc) a b
-  have hxy := mul_comm (G := F.obj i) x y
-  exact (map_mul (M := F.obj i) (c.ι.app i).hom x y).symm.trans
-    ((congrArg (c.ι.app i).hom hxy).trans (map_mul (M := F.obj i) (c.ι.app i).hom y x))
+  obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i),
+      (c.ι.app i).hom x = a ∧ (c.ι.app i).hom y = b :=
+    ModuleCat.exists_ι_apply_eq_pair_of_isSifted
+      (isColimitOfPreserves (forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) hc) a b
+  rw [← map_mul, ← map_mul]
+  -- The ring of the stage `i` is the one of the commutative algebra `F i`.
+  exact congrArg _ (mul_comm (G := F.obj i) x y)
 
 /-- (Implementation): the commutative ring structure on the colimit in the category of algebras. -/
 private abbrev commRingOfIsSifted (hc : IsColimit c) : CommRing c.pt :=
@@ -92,14 +94,6 @@ private def isColimitCoconeOfIsSifted (hc : IsColimit c) : IsColimit (coconeOfIs
 
 end
 
-private instance reflectsIsomorphisms_forget₂AlgCat :
-    (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).ReflectsIsomorphisms :=
-  ⟨fun {X Y} f _ ↦
-    -- The inverse in `AlgCat` is an algebra homomorphism between the same rings.
-    let e : X ≃ₐ[k] Y :=
-      Iso.toAlgEquiv (asIso ((forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)).map f))
-    (CommAlgCat.isoMk e).isIso_hom⟩
-
 /-- The forgetful functor from commutative algebras to algebras creates sifted colimits. -/
 @[no_expose] noncomputable instance forget₂AlgCatCreatesColimitsOfShape :
     CreatesColimitsOfShape J (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)) where
@@ -110,7 +104,7 @@ private instance reflectsIsomorphisms_forget₂AlgCat :
 /-- **Sifted colimits of commutative algebras are computed on underlying modules.** For a sifted
 category `J` such that modules have colimits of shape `J`, the forgetful functor from commutative
 `k`-algebras to `k`-modules preserves colimits of shape `J`. -/
-instance preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat :
+theorem preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat :
     PreservesColimitsOfShape J
       (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k) ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) :=
   inferInstance

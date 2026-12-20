@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Category.AlgCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.Limits.Sifted
-import Mathlib.CategoryTheory.ConcreteCategory.ReflectsIso
-
+import TauCeti.Algebra.Category.AlgCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 
 /-!
@@ -18,7 +17,7 @@ import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 
 The forgetful functor from algebras over a commutative ring to modules creates sifted colimits. The
 multiplications of the stages are compatible bilinear maps, so they induce a multiplication on the
-colimit of the underlying modules (`ModuleCat.exists_bilinear_of_isSifted`). The axioms hold because
+colimit of the underlying modules (`ModuleCat.bilinearOfIsSifted`). The axioms hold because
 finitely many elements come from one common stage.
 
 ## Main results
@@ -51,20 +50,32 @@ private abbrev leg (i : J) : F.obj i →ₗ[k] c.pt := (c.ι.app i).hom
 
 omit [IsSifted J] in
 private lemma leg_map {i j : J} (u : i ⟶ j) (x : F.obj i) : leg c j (F.map u x) = leg c i x :=
-  congr($(c.w u) x)
+  ModuleCat.ι_app_hom_map_apply c u x
 
-private lemma exists_mul (hc : IsColimit c) : ∃ m : c.pt →ₗ[k] c.pt →ₗ[k] c.pt,
-    ∀ (i : J) (x y : F.obj i), m (leg c i x) (leg c i y) = leg c i (x * y) :=
-  ModuleCat.exists_bilinear_of_isSifted hc hc c (fun t ↦ LinearMap.mul k (F.obj t))
-    fun w x y ↦ map_mul (M := F.obj _) (F.map w).hom x y
+-- The next two lemmas are the results on modules for elements `x : F i` of the algebra.
+private lemma exists_leg_eq (hc : IsColimit c) (a : c.pt) :
+    ∃ (i : J) (x : F.obj i), leg c i x = a :=
+  ModuleCat.exists_ι_apply_eq_of_isSifted hc a
+
+private lemma exists_leg_eq_pair (hc : IsColimit c) (a b : c.pt) :
+    ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
+  ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
+
+omit [IsSifted J] in
+/-- The multiplications of the stages are compatible with the transition maps. -/
+private lemma map_mul_apply {t t' : J} (w : t ⟶ t') (x y : F.obj t) :
+    (F ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)).map w (LinearMap.mul k (F.obj t) x y) =
+      LinearMap.mul k (F.obj t') (F.map w x) (F.map w y) :=
+  map_mul (F.map w).hom x y
 
 /-- The multiplication of the colimit of the underlying modules. -/
 private noncomputable def mulMap (hc : IsColimit c) : c.pt →ₗ[k] c.pt →ₗ[k] c.pt :=
-  (exists_mul hc).choose
+  ModuleCat.bilinearOfIsSifted hc hc c (fun t ↦ LinearMap.mul k (F.obj t)) map_mul_apply
 
 private lemma mulMap_leg (hc : IsColimit c) {i : J} (x y : F.obj i) :
     mulMap hc (leg c i x) (leg c i y) = leg c i (x * y) :=
-  (exists_mul hc).choose_spec i x y
+  ModuleCat.bilinearOfIsSifted_ι_apply hc hc c (fun t ↦ LinearMap.mul k (F.obj t)) map_mul_apply
+    i x y
 
 variable (c) in
 /-- The unit of the colimit: the class of the unit of one stage. -/
@@ -76,25 +87,20 @@ private lemma leg_one (i : J) : leg c i 1 = unit c := by
   rw [unit, ← leg_map u, ← leg_map v, map_one (F.map u).hom, map_one (F.map v).hom]
 
 private lemma mulMap_unit (hc : IsColimit c) (a : c.pt) : mulMap hc a (unit c) = a := by
-  obtain ⟨i, x, rfl⟩ := ModuleCat.exists_ι_apply_eq_of_isSifted hc a
-  exact (congrArg (mulMap hc (leg c i x)) (leg_one i).symm).trans
-    ((mulMap_leg hc x 1).trans (congrArg (leg c i) (mul_one (M := F.obj i) x)))
+  obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
+  rw [← leg_one i, mulMap_leg, mul_one]
 
 private lemma unit_mulMap (hc : IsColimit c) (a : c.pt) : mulMap hc (unit c) a = a := by
-  obtain ⟨i, x, rfl⟩ := ModuleCat.exists_ι_apply_eq_of_isSifted hc a
-  exact (congrArg (mulMap hc · (leg c i x)) (leg_one i).symm).trans
-    ((mulMap_leg hc 1 x).trans (congrArg (leg c i) (one_mul (M := F.obj i) x)))
+  obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
+  rw [← leg_one i, mulMap_leg, one_mul]
 
 private lemma mulMap_assoc (hc : IsColimit c) (a b d : c.pt) :
     mulMap hc (mulMap hc a b) d = mulMap hc a (mulMap hc b d) := by
-  obtain ⟨i, x, y, rfl, rfl⟩ := ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
-  obtain ⟨j, z, rfl⟩ := ModuleCat.exists_ι_apply_eq_of_isSifted hc d
+  obtain ⟨i, x, y, rfl, rfl⟩ := exists_leg_eq_pair hc a b
+  obtain ⟨j, z, rfl⟩ := exists_leg_eq hc d
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-  have key : mulMap hc (mulMap hc (leg c i x) (leg c i y)) (leg c j z) =
-      mulMap hc (leg c i x) (mulMap hc (leg c i y) (leg c j z)) := by
-    rw [← leg_map u x, ← leg_map u y, ← leg_map v z]
-    simp only [mulMap_leg, mul_assoc]
-  exact key
+  rw [← leg_map u x, ← leg_map u y, ← leg_map v z]
+  simp only [mulMap_leg, mul_assoc]
 
 /-- (Implementation): the ring structure on the colimit of the underlying modules. -/
 private noncomputable abbrev ringOfIsSifted (hc : IsColimit c) : Ring c.pt :=
@@ -144,12 +150,8 @@ private lemma descLinear_unit (hc : IsColimit c) (s : Cocone F) : descLinear hc 
 
 private lemma descLinear_mulMap (hc : IsColimit c) (s : Cocone F) (a b : c.pt) :
     descLinear hc s (mulMap hc a b) = descLinear hc s a * descLinear hc s b := by
-  obtain ⟨i, x, y, rfl, rfl⟩ := ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
-  have key : descLinear hc s (mulMap hc (leg c i x) (leg c i y)) =
-      descLinear hc s (leg c i x) * descLinear hc s (leg c i y) := by
-    simp only [mulMap_leg, descLinear_leg]
-    exact map_mul (M := F.obj i) (s.ι.app i).hom x y
-  exact key
+  obtain ⟨i, x, y, rfl, rfl⟩ := exists_leg_eq_pair hc a b
+  rw [mulMap_leg, descLinear_leg, descLinear_leg, descLinear_leg, map_mul]
 
 /-- The lifted cocone is colimiting. -/
 private noncomputable def isColimitCoconeOfIsSifted (hc : IsColimit c) :
@@ -164,12 +166,8 @@ private noncomputable def isColimitCoconeOfIsSifted (hc : IsColimit c) :
     exact descLinear_leg hc s i x
   uniq s m hm := by
     ext a
-    obtain ⟨i, x, rfl⟩ := ModuleCat.exists_ι_apply_eq_of_isSifted hc a
+    obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
     exact congr($(hm i) x).trans (descLinear_leg hc s i x).symm
-
-private instance reflectsIsomorphisms_forget₂ModuleCat :
-    (forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)).ReflectsIsomorphisms :=
-  reflectsIsomorphisms_forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)
 
 /-- The forgetful functor from algebras to modules creates sifted colimits. -/
 @[no_expose] noncomputable instance forget₂ModuleCatCreatesColimitsOfShape :
