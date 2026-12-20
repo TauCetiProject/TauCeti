@@ -44,6 +44,15 @@ variable {X : Scheme.{u}} [IsIntegral X]
 
 /-! ### Stalk embeddings and local lattices -/
 
+private theorem stalkToGenericFiber_compatible (E : FiniteLocallyFreeSheaf X) (x : X)
+    {U V : X.Opens} (i : U ⟶ V) (hx : x ∈ U) (s : Γ(E.obj, V)) :
+    have : Nonempty U := ⟨⟨x, hx⟩⟩
+    have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
+    sectionsToGenericFiber E U (E.obj.val.map i.op s) = sectionsToGenericFiber E V s := by
+  have : Nonempty U := ⟨⟨x, hx⟩⟩
+  have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
+  exact sectionsToGenericFiber_restrict E i s
+
 /-- The canonical map `E_x → E_η`, semilinear over `X.stalkSubringEquiv x`. -/
 def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
     E.obj.presheaf.stalk x →ₛₗ[(X.stalkSubringEquiv x : X.presheaf.stalk x →+* X.stalkSubring x)]
@@ -51,10 +60,8 @@ def stalkToGenericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
   let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
   (E.obj.val.stalkLiftCommRing (S := X.presheaf) x (fun U hx ↦
     have : Nonempty U := ⟨⟨x, hx⟩⟩
-    (sectionsToGenericFiber E U).toAddMonoidHom) (fun {U V} i hx s ↦ by
-      have : Nonempty U := ⟨⟨x, hx⟩⟩
-      have : Nonempty V := ⟨⟨x, i.le hx⟩⟩
-      exact sectionsToGenericFiber_restrict E i s) (fun U hx r s ↦ by
+    (sectionsToGenericFiber E U).toAddMonoidHom)
+      (stalkToGenericFiber_compatible E x) (fun U hx r s ↦ by
         have : Nonempty U := ⟨⟨x, hx⟩⟩
         refine ((sectionsToGenericFiber E U).map_smulₛₗ r s).trans ?_
         exact congrArg (· • _) (X.coe_stalkSubringEquiv_germ hx r).symm)
@@ -68,13 +75,11 @@ theorem stalkToGenericFiber_germ (E : FiniteLocallyFreeSheaf X) (x : X)
   let := Module.compHom ((genericFiber X).obj E).obj (X.stalkSubringEquiv x).toRingHom
   unfold stalkToGenericFiber
   dsimp only
+  -- The stalk uses E.obj.stalkModule and the target uses Module.compHom.
   erw [@LinearMap.coe_toSemilinearMapOfCompHom _ _ _ _ _ _ _ (E.obj.stalkModule x),
-    PresheafOfModules.stalkLiftCommRing_germ]
-  · rfl
-  · intro V W i hv t
-    have : Nonempty V := ⟨⟨x, hv⟩⟩
-    have : Nonempty W := ⟨⟨x, i.le hv⟩⟩
-    exact sectionsToGenericFiber_restrict E i t
+    PresheafOfModules.stalkLiftCommRing_germ (hf := stalkToGenericFiber_compatible E x)]
+  -- Applying the underlying additive hom agrees definitionally with the semilinear map.
+  rfl
 
 /-- `stalkToGenericFiber` is natural in morphisms of finite locally free sheaves. -/
 @[simp]
