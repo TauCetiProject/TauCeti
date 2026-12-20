@@ -41,8 +41,6 @@ by conjugation by `c γ'` in the first coordinate.
   from the crossed cocycles for `α` onto the crossed cocycles for the twisted action.
 * `TauCeti.CrossedCocycle.semidirectProductTwistEquiv`: the isomorphism
   `(x, γ) ↦ (x * (c γ)⁻¹, γ)` from `H ⋊[α] Γ` to the semidirect product for the twisted action.
-* `TauCeti.CrossedCocycle.twistMul`: the crossed cocycle `γ ↦ c' γ * c γ` for `α`, for a
-  crossed cocycle `c'` of the twisted action.
 
 ## Main results
 
@@ -50,10 +48,6 @@ by conjugation by `c γ'` in the first coordinate.
   splitting attached to `c`.
 * `TauCeti.CrossedCocycle.twistAction_smul`: gauge by `h` conjugates the twisted action by `h`.
 * `TauCeti.CrossedCocycle.divEquiv_smul`: division by `c` commutes with gauge.
-* `TauCeti.CrossedCocycle.twistAction_twistMul`: twisting by `c` and then by `c'` is twisting by
-  `c.twistMul c'`.
-* `TauCeti.CrossedCocycle.semidirectProductTwistEquiv_twistMul`: the twisting isomorphisms are
-  compatible with composition.
 * `TauCeti.CrossedCocycle.twistAction_ofMonoidHom`: for a homomorphism with fixed values, the
   twisted action is `γ ↦ α γ * MulAut.conj (c γ)`.
 
@@ -142,27 +136,6 @@ theorem divEquiv_smul (c c' : CrossedCocycle α) (h : H) :
     c.divEquiv (h • c') = h • c.divEquiv c' :=
   ext fun γ ↦ by simp [mul_assoc]
 
-/-- The crossed cocycle `γ ↦ c' γ * c γ` for `α`, where `c` is a crossed cocycle for `α` and `c'`
-is a crossed cocycle for the action `c.twistAction` twisted by `c`. -/
-def twistMul (c : CrossedCocycle α) (c' : CrossedCocycle c.twistAction) : CrossedCocycle α where
-  toFun γ := c' γ * c γ
-  map_mul' γ δ := by simp [c'.apply_mul, c.apply_mul, mul_assoc]
-
-@[simp]
-theorem twistMul_apply (c : CrossedCocycle α) (c' : CrossedCocycle c.twistAction) (γ : Γ) :
-    c.twistMul c' γ = c' γ * c γ :=
-  (rfl)
-
-/-- Twisting by the unit crossed cocycle of the twisted action gives back `c`. -/
-@[simp]
-theorem twistMul_one (c : CrossedCocycle α) : c.twistMul 1 = c :=
-  ext fun γ ↦ by simp
-
-/-- Twisting by `c` and then by `c'` is twisting once by the product `c.twistMul c'`. -/
-theorem twistAction_twistMul (c : CrossedCocycle α) (c' : CrossedCocycle c.twistAction) :
-    (c.twistMul c').twistAction = c'.twistAction :=
-  MonoidHom.ext fun γ ↦ MulEquiv.ext fun x ↦ by simp [mul_assoc]
-
 end Monoid
 
 /-! ### The twisted semidirect product -/
@@ -234,17 +207,6 @@ theorem rightHom_comp_semidirectProductTwistEquiv (c : CrossedCocycle α) {ψ : 
     (hψ : ∀ γ, ψ γ = c.twistAction γ) :
     rightHom.comp (c.semidirectProductTwistEquiv hψ : H ⋊[α] Γ →* H ⋊[ψ] Γ) = rightHom :=
   MonoidHom.ext fun x ↦ by simp
-
-/-- Twisting the semidirect product by `c` and then by `c'` is the same as twisting it once by
-the product `c.twistMul c'`. -/
-theorem semidirectProductTwistEquiv_twistMul (c : CrossedCocycle α)
-    (c' : CrossedCocycle c.twistAction) {ψ : Γ →* MulAut H} (hψ : ∀ γ, ψ γ = c'.twistAction γ) :
-    (c.twistMul c').semidirectProductTwistEquiv (ψ := ψ)
-        (fun γ ↦ (hψ γ).trans (DFunLike.congr_fun (twistAction_twistMul c c').symm γ)) =
-      (c.semidirectProductTwistEquiv (ψ := c.twistAction) fun _ ↦ rfl).trans
-        (c'.semidirectProductTwistEquiv hψ) := by
-  refine MulEquiv.ext fun x ↦ ?_
-  ext <;> simp [mul_assoc]
 
 end Group
 
