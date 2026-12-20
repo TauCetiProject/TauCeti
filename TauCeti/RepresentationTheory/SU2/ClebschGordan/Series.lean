@@ -53,13 +53,20 @@ writing the third as a signed conjugate (`conj_matrixElement`) and using Schur o
   (4.3.1), p. 60, and (4.6.2), p. 62.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.2.4, (1), p. 507.
-* J. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, (8.7.2), p. 305,
+* A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, (8.7.2), p. 305,
   and (8.7.7)–(8.7.8), p. 306.
 * NIST Digital Library of Mathematical Functions, §34.3, (34.3.19), <https://dlmf.nist.gov/34.3>.
 
-The Legendre linearization is proved by another route, through the Legendre series of a product,
-in the prior formalization lean-DLMF of B. Braams (<https://github.com/bjbraams/lean-DLMF>),
-file `WignerSymbols/ThreeJLegendre.lean`; the proofs here are new.
+The statements of `matrixElement_mul_matrixElement`, `character_mul_character` and
+`integral_matrixElement_mul_mul`, with these names, follow the prior formalization lean-SFVK of
+B. Braams (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), commit `2a512fe`, file
+`SFVK/ClebschGordan/Coupling.lean`. There `character_mul_character` is proved by another route,
+through the weights of the maximal torus, and the other two are stated without proof. The Legendre
+linearization is `legendrePolynomialP_mul_legendrePolynomialP` in `SFVK/ClebschGordan/ThreeJ.lean`
+of the same commit, for the Legendre polynomial of the prior formalization lean-DLMF of B. Braams
+(<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). It is deduced there from `linearization` in
+the lean-DLMF file `DLMF/WignerSymbols/LegendreProducts.lean` (commit `28bd7999`), which specializes
+the product formula of the Gegenbauer polynomials. The proofs here are new.
 -/
 
 noncomputable section
