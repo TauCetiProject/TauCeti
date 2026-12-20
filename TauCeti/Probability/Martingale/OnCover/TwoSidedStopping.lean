@@ -25,6 +25,13 @@ with simultaneous bounds for all `1 ≤ p ≤ ∞`. The supplied limit need not 
 we use the tail-measurable representative from
 `MeasureTheory.StronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot`.
 
+A martingale on a cover that is almost everywhere constant up to a time `a` has a version whose
+value at `a` is tail-measurable (`TauCeti.MartingaleOnCover.exists_ae_eq_stronglyMeasurable_iInf`):
+replace it up to time `a` by this backward limit. Holding this version constant before `a` and
+stopping it at a time `b ≥ a` gives a martingale on a cover that is constant up to time `a` and
+from time `b` on and agrees with the original one almost everywhere on `[a, b]`
+(`TauCeti.MartingaleOnCover.exists_ae_eq_window`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -40,9 +47,38 @@ namespace TauCeti.MartingaleOnCover
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [LinearOrder ι] [Countable ι] [Nonempty ι] [NoMinOrder ι] [SuccOrder ι] [IsSuccArchimedean ι]
-  {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → E} {u : Ω → E}
+  [LinearOrder ι] [Countable ι] [Nonempty ι] {ℱ : Filtration ι m} {f : ι → Ω → E} {u : Ω → E}
   {τ σ : Ω → WithBot (WithTop ι)}
+
+/-- A martingale on a cover that is almost everywhere constant up to time `a` has a version that
+is a martingale on a cover and whose value at time `a` is measurable for the tail σ-algebra:
+replace it up to time `a` by its backward limit `limUnder atBot (f · ω)`. -/
+theorem exists_ae_eq_stronglyMeasurable_iInf (hf : MartingaleOnCover f ℱ μ) {a : ι}
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    ∃ g : ι → Ω → E, MartingaleOnCover g ℱ μ ∧ (∀ j, f j =ᵐ[μ] g j) ∧
+      StronglyMeasurable[⨅ j, ℱ j] (g a) := by
+  set u : Ω → E := fun ω ↦ limUnder atBot (f · ω)
+  have hu : StronglyMeasurable[⨅ j, ℱ j] u :=
+    hf.stronglyAdapted.stronglyMeasurable_iInf_limUnder_atBot
+  have hflat : ∀ᵐ ω ∂μ, ∀ j : ι, j ≤ a → f j ω = f a ω := by
+    refine ae_all_iff.2 fun j ↦ ?_
+    by_cases hj : j ≤ a
+    · filter_upwards [hfa j hj] with ω hω using fun _ ↦ hω
+    · exact .of_forall fun _ h ↦ absurd h hj
+  set g : ι → Ω → E := fun j ↦ if j ≤ a then u else f j
+  have hfg (j : ι) : f j =ᵐ[μ] g j := by
+    by_cases hj : j ≤ a
+    · filter_upwards [hflat] with ω hω
+      simp only [g, hj, ↓reduceIte, u, hω j hj]
+      exact (tendsto_const_nhds.congr' ((eventually_le_atBot a).mono fun i hi ↦
+        by rw [hω i hi])).limUnder_eq.symm
+    · simp only [g, hj, ↓reduceIte, EventuallyEq.rfl]
+  refine ⟨g, hf.congr (fun j ↦ ?_) hfg, hfg, by simpa only [g, le_refl, ↓reduceIte] using hu⟩
+  by_cases hj : j ≤ a
+  · simpa only [g, hj, ↓reduceIte] using hu.mono (iInf_le _ j)
+  · simpa only [g, hj, ↓reduceIte] using hf.stronglyAdapted j
+
+variable [NoMinOrder ι] [SuccOrder ι] [IsSuccArchimedean ι] [SigmaFiniteFiltration μ ℱ]
 
 /-- On a σ-finite discrete filtration with no first time, stopping a martingale on a cover at a
 two-sided stopping time preserves the martingale property for any tail-measurable value at `−∞`.
@@ -110,5 +146,28 @@ theorem stop_start (hf : MartingaleOnCover f ℱ μ) (hτ : IsTwoSidedStoppingTi
     (eLpNorm_congr_ae (et' i)).trans_le (hf.eLpNorm_sub_stoppedPath_le hσ hσu hij hp),
     (eLpNorm_congr_ae (er' i)).trans_le (hf.eLpNorm_stoppedPath_sub_stoppedPath_le hτ (hτ.min hσ)
       (hu.mono fun _ h h' ↦ h (h'.elim .inl min_eq_bot.mp)) hij hp)⟩
+
+
+/-- **Finite tests from a window.** A martingale on a cover that is almost everywhere constant
+up to time `a` agrees almost everywhere on the window `[a, b]` with a martingale on a cover that
+is constant up to time `a` and from time `b` on. No integrability is required. -/
+theorem exists_ae_eq_window (hf : MartingaleOnCover f ℱ μ) {a b : ι} (hab : a ≤ b)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    ∃ G : ι → Ω → E, MartingaleOnCover G ℱ μ ∧ (∀ j ≤ a, G j = G a) ∧
+      (∀ j, b ≤ j → G j = G b) ∧ ∀ j, a ≤ j → j ≤ b → f j =ᵐ[μ] G j := by
+  -- Take a version `g` whose value at `a` is tail-measurable and use
+  -- `j ↦ g (min j b) - g (min j a) + g a`.
+  obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
+  have hconst : MartingaleOnCover (fun _ ↦ g a) ℱ μ := by
+    have hsp : stoppedPath (fun _ ↦ ⊥) (g a) g = fun _ ↦ g a := by
+      funext j ω
+      exact stoppedPath_of_eq_bot rfl
+    exact hsp ▸ hg.stoppedPath (isTwoSidedStoppingTime_const ℱ ⊥) hga
+  refine ⟨fun j ↦ g (min j b) - g (min j a) + g a,
+    ((hg.min_const b).sub (hg.min_const a)).add hconst, fun j hj ↦ ?_, fun j hj ↦ ?_,
+    fun j haj hjb ↦ ?_⟩
+  · simp only [min_eq_left (hj.trans hab), min_eq_left hj, min_eq_left hab, min_self, sub_self]
+  · simp only [min_eq_right hj, min_eq_right (hab.trans hj), min_eq_right hab, min_self]
+  · simpa only [min_eq_left hjb, min_eq_right haj, sub_add_cancel] using hfg j
 
 end TauCeti.MartingaleOnCover

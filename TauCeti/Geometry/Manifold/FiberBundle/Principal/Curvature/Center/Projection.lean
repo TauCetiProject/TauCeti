@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
+import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
 /-!
 # The central part of the curvature for a compact structure group
@@ -26,6 +28,12 @@ action on `𝔷` factors through the component group `K ⧸ K⁰`
 acts on `𝔷 = 𝔰𝔬(2)` by `-1`. So `𝔷_P` is a flat bundle that need not be trivial, and the results
 of `TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central`, which concern
 `Ad`-invariant maps, do not apply to `p_𝔷`.
+
+Under a bilinear form `κ` on `𝔨` invariant under the adjoint action, the centre is orthogonal to
+the derived algebra (`LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`). So the
+invariant pairing `κ(η ∧ ξ)_B` of a tensorial form `η` with a tensorial form `ξ` with central values
+only sees the central part of `η`, `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B`
+(`TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`).
 
 This file studies the **central part** `F^𝔷_A = p_𝔷 ∘ F_A` of the curvature of a connection
 form `A`, a tensorial two-form with central values.
@@ -68,9 +76,13 @@ form `A`, a tensorial two-form with central values.
   exactly when `η` has central values.
 * `TauCeti.PrincipalBundle.adCenterProjection_eq_zero_iff`: the central part of `η` vanishes
   exactly when `η` has values in the derived algebra.
+* `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`: `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` when
+  `ξ` has central values.
 * `TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`: `d^𝔷 = d` on central
   tensorial one-forms, for every connection.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantExtDeriv`: `p_𝔷 ∘ d_A = d^𝔷 ∘ p_𝔷`.
+* `TauCeti.PrincipalBundle.adCenterProjection_adCovariantDeriv`: `p_𝔷 ∘ d_A = d_A ∘ p_𝔷` on
+  sections of the adjoint bundle.
 * `TauCeti.PrincipalBundle.coe_adCenterProjection_adCurvature`: `F^𝔷_A = d(p_𝔷 ∘ A)`.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCurvature_add`:
   `F^𝔷_(A + a) = F^𝔷_A + d^𝔷 a_𝔷`.
@@ -185,6 +197,43 @@ theorem adCenterProjection_gaugePullback (u : gaugeGroup G P IB IG)
     rw [coe_adCenterProjection, coe_gaugePullback, coe_gaugePullback, coe_adCenterProjection]
     exact (SmoothForm.mpullback_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G) _ _ _).symm
 
+section Pairing
+
+variable [IB.Boundaryless] [IG.Boundaryless] {κ : EG →L[ℝ] EG →L[ℝ] ℝ}
+  {hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
+    (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v}
+
+/-- **An invariant pairing with a central form only sees the central part**: if `ξ` has central
+values, then `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` for every tensorial form `η`. -/
+theorem adPairing_adCenterProjection_left (η : adTensorialForms G P IB IG k) {l : ℕ}
+    {ξ : adTensorialForms G P IB IG l} (hξ : adCenterProjection G P IB IG l ξ = ξ) :
+    adPairing κ hκ (adCenterProjection G P IB IG k η) ξ = adPairing κ hκ η ξ := by
+  -- `κ (p_𝔷 X) (p_𝔷 Y) = κ X (p_𝔷 Y)`, as `p_𝔷 Y` is central.
+  have hp (X Y : GroupLieAlgebra IG G) :
+      κ (Lie.centerProjection IG G X) (Lie.centerProjection IG G Y) =
+        κ X (Lie.centerProjection IG G Y) := by
+    have h := LieAlgebra.apply_centerProjection_left_of_mem_center
+      (Lie.isCompl_center_derivedSeries_one_groupLieAlgebra IG G)
+      (Lie.lieInvariant_of_adjoint_invariant (b := κ) hκ) X
+      (Lie.centerProjection_apply_mem_center Y)
+    rw [← Lie.centerProjection_apply] at h
+    -- `exact` rather than `rw [ContinuousLinearMap.toBilinForm_apply]`: `h` reads `κ` as a form on
+    -- `GroupLieAlgebra IG G` and the goal as a form on `EG`, which agree only up to unfolding.
+    exact h
+  refine eq_adPairing_iff.2 ?_
+  rw [mpullback_proj_adPairing, ← hξ, coe_adCenterProjection, coe_adCenterProjection]
+  -- The type arguments are explicit, as `Lie.centerProjection` is typed on `GroupLieAlgebra IG G`.
+  refine (SmoothForm.mapCoeff_wedgeWith_mapCoeff (G₁ := EG) (G₂ := EG) κ
+    (Lie.centerProjection IG G) (Lie.centerProjection IG G) _ _).trans (.trans ?_
+      (SmoothForm.wedgeWith_mapCoeff_right (G₂ := EG) κ (Lie.centerProjection IG G) _ _).symm)
+  refine congrArg (fun μ : EG →L[ℝ] EG →L[ℝ] ℝ ↦ SmoothForm.wedgeWith μ
+    (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)
+    (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l)) ?_
+  ext X Y
+  exact hp X Y
+
+end Pairing
+
 section Connection
 
 variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
@@ -231,6 +280,24 @@ theorem adCenterProjection_adCovariantExtDeriv (hA : IsConnectionForm A)
       coe_adCovariantExtDeriv]
     exact mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ (F := EG) β _
       (centerProjection_bracket hβ) A b
+
+omit [IB.Boundaryless] in
+/-- **The central part intertwines the covariant derivatives of sections**:
+`p_𝔷 (d_A ξ) = d_A (p_𝔷 ξ)` for a section `ξ` of the adjoint bundle. Both sides are `d(p_𝔷 ξ)`:
+`p_𝔷` kills the bracket term `[A, ξ]`, and the central values of `p_𝔷 ξ` bracket to zero with
+`A`. -/
+theorem adCenterProjection_adCovariantDeriv (hA : IsConnectionForm A)
+    (ξ : adTensorialForms G P IB IG 0) :
+    adCenterProjection G P IB IG 1 (adCovariantDeriv hβ hA ξ) =
+      adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) :=
+  Subtype.ext <| Subtype.ext <| by
+  rw [coe_adCovariantDeriv, coe_adCenterProjection, coe_adCovariantDeriv,
+    mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ (F := EG) β _ (centerProjection_bracket hβ),
+    mextDerivₗ_apply, ← coe_adCenterProjection]
+  -- The central values of `p_𝔷 ξ` bracket to zero with `A`.
+  refine (gaugeCovariantDeriv_val_eq_mextDeriv β A fun x a ↦ ?_).symm
+  rw [adCenterProjection_val_apply]
+  exact (hβ _ _).trans (Lie.lie_centerProjection a _)
 
 /-- **The central curvature on the total space.** The central part of the curvature is the
 exterior derivative of the central part of the connection form, `F^𝔷_A = d(p_𝔷 ∘ A)`: the

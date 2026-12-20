@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -25,6 +26,8 @@ file states the first for an abstract finite Galois group and records consequenc
 
 * `IsGaloisGroup.algebraMap_trace_eq_sum`: for a finite Galois group `G` of `L/K`, the trace of
   `x` is the sum of the `g • x` over `g : G`.
+* `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
+  cyclic Galois extension is the sum of the powers of a generator.
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
@@ -83,6 +86,24 @@ theorem trace_eq_zero_of_apply_eq_neg [IsGalois K L] {τ : Gal(L/K)} (hτ : τ �
   · simpa using hτ
 
 end Algebra
+
+namespace AlgEquiv
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+
+/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
+theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
+    (hσ : orderOf σ = Module.finrank K L) (x : L) :
+    algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
+  classical
+  have htop : Subgroup.zpowers σ = ⊤ := by
+    apply Subgroup.eq_top_of_card_eq
+    rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
+  rw [trace_eq_sum_automorphisms, ← hσ]
+  exact (TauCeti.sum_range_orderOf_eq_sum σ (fun g ↦ htop ▸ Subgroup.mem_top g)
+    (fun τ ↦ τ x)).symm
+
+end AlgEquiv
 
 namespace MonoidHom
 

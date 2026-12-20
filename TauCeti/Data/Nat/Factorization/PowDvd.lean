@@ -43,7 +43,7 @@ theorem dvd_of_forall_pow_dvd_mul_pow {d c i : ℕ} (hc : c ≠ 0)
   have hm := (factorization_le_iff_dvd (pow_ne_zero _ hd)
     (mul_ne_zero hc (pow_ne_zero _ hi))).mpr (h (c.factorization p)) p
   rw [factorization_mul hc (pow_ne_zero _ hi), factorization_pow, factorization_pow] at hm
-  simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.add_apply] at hm
+  simp only [smul_apply, smul_eq_mul, add_apply] at hm
   by_contra hlt
   nlinarith [not_le.mp hlt]
 
@@ -61,8 +61,8 @@ theorem pow_dvd_of_pow_add_dvd_mul {ℓ n d e : ℕ} (hd : d ≠ 0)
   intro p
   have hp := h p
   have hdp := factorization_lt p hd
-  simp only [factorization_pow, factorization_mul hd he, Finsupp.smul_apply, smul_eq_mul,
-    Finsupp.add_apply] at hp ⊢
+  simp only [factorization_pow, factorization_mul hd he, smul_apply, smul_eq_mul,
+    add_apply] at hp ⊢
   rcases eq_zero_or_pos (ℓ.factorization p) with h0 | h0
   · simp [h0]
   nlinarith

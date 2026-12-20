@@ -7,10 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.List.Sort
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.List.OfFn
-import TauCeti.Data.Fin.Basic
+import TauCeti.Algebra.Group.Action.SemiconjBy
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.List.TakeDrop
+import TauCeti.Data.List.Zip
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -37,12 +42,17 @@ In a commutative monoid (and additively in an `AddCommMonoid`), products indexed
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
 replicated list to a `Finset.range` product (`List.prod_get_replicate`), and decompose a `flatMap`
 of replicated blocks along `List.range n` by block offsets
-(`List.prod_get_flatMap_replicate_range`).
+(`List.prod_get_flatMap_replicate_range`). Along a weakly decreasing list, a product over the
+positions `k` of terms depending on the entry `l[k]` and on the rank `#{j | l[k] ≤ l[j]} - k` of
+`k` from the end of its block of equal entries regroups by distinct entries
+(`List.SortedGE.prod_countP_sub_eq_prod_count`).
 
 In a commutative group, the quotients of consecutive entries of a list `a :: l` closed up by an
 end point `b` telescope: their product is `b / a` (`List.prod_zipWith_div_append_singleton_cons`).
 Additively, the differences of consecutive entries sum to `b - a`
 (`List.sum_zipWith_sub_append_singleton_cons`).
+For a function along a nonempty list, `List.prod_consecutivePairs_div_eq_div` and
+`List.sum_consecutivePairs_sub_eq_sub` telescope between its `head?` and `getLast?` endpoints.
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
@@ -58,6 +68,10 @@ and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` teles
 If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
 multiplied in reverse traversal order.
+
+The all-pairs product `List.pairProd c xs` multiplies `c x y` over all ordered pairs of positions
+in `xs` with `x` preceding `y`, and is permutation-invariant when `c` is symmetric into a
+commutative monoid.
 
 The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -82,9 +96,14 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_get_append`, `List.prod_get_replicate`, `List.prod_get_flatMap_replicate_range` (and
   their additive counterparts): position-indexed products over appended, replicated, and
   block-replicated lists.
+* `List.SortedGE.prod_countP_sub_eq_prod_count`: along a weakly decreasing list `l`, the position
+  `k` in a block of `m` equal entries `a` contributes the factor `g a (m - i)`, where `i` is the
+  offset of `k` in its block, so the product regroups as `∏_a ∏_{s < m} g a (s + 1)`.
 * `List.prod_zipWith_div_append_singleton_cons`, `List.sum_zipWith_sub_append_singleton_cons`:
   the quotients (differences) of consecutive entries of `a :: l`, closed up by `b`, have product
   `b / a` (sum `b - a`).
+* `List.prod_consecutivePairs_div_eq_div`, `List.sum_consecutivePairs_sub_eq_sub`: function
+  quotients (differences) along consecutive pairs telescope between the list's endpoints.
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
 * `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
@@ -98,8 +117,16 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
+* `MonoidHom.foldr_ofFn_mul_map`: the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple is the
+  ordered product of the `σ^[i] xᵢ`.
+* `MonoidHom.exists_ofFn_tail_mul_map`: the tails of this right fold satisfy the recurrence
+  `T j = x j * σ (T (j + 1))`, with `T 0` the ordered product and `T n = 1`.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
+* `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
+  positions in a list, and its invariance under permutations when `c` is symmetric.
+* `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
+  values.
 -/
 
 public section
@@ -265,6 +292,50 @@ theorem prod_get_flatMap_replicate_range (n : ℕ) (d : ℕ → ℕ) (val : ℕ 
     simpa [xs, List.length_flatMap, ← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
       using prod_get_replicate (d m) (val m) fun x r ↦ f x (xs.length + r)
 
+/-- **Regrouping a position-indexed product along a weakly decreasing list by its entries.** If
+`l` is weakly decreasing, the entries `j` with `l[k] ≤ l[j]` are those up to the end of the block
+of entries equal to `l[k]`, so `#{j | l[k] ≤ l[j]} - k` runs through `m, m - 1, …, 1` along a
+block of `m` entries equal to `a`. Hence the product of the `g l[k] (#{j | l[k] ≤ l[j]} - k)` is
+`∏_a ∏_{s < m_a} g a (s + 1)`, where `m_a` is the multiplicity of `a` in `l`. -/
+@[to_additive /-- **Regrouping a position-indexed sum along a weakly decreasing list by its
+entries.** Along a weakly decreasing list `l`, the sum of the
+`g l[k] (#{j | l[k] ≤ l[j]} - k)` is `∑_a ∑_{s < m_a} g a (s + 1)`, where `m_a` is the
+multiplicity of `a` in `l`. -/]
+theorem SortedGE.prod_countP_sub_eq_prod_count [LinearOrder α] {l : List α}
+    (hl : l.SortedGE) (g : α → ℕ → N) :
+    ∏ k : Fin l.length, g l[k] (l.countP (l[k] ≤ ·) - k) =
+      ∏ a ∈ l.toFinset, ∏ s ∈ Finset.range (l.count a), g a (s + 1) := by
+  induction l with
+  | nil => simp
+  | cons x t ih =>
+    rw [sortedGE_cons] at hl
+    -- The entries of `t` that are at least `x` are the copies of `x`.
+    have hx : t.countP (x ≤ ·) = t.count x := by
+      rw [count_eq_countP]
+      refine countP_congr fun y hy ↦ ?_
+      simp only [decide_eq_true_eq, beq_iff_eq]
+      exact ⟨fun h ↦ le_antisymm (hl.1 y hy) h, fun h ↦ h ▸ le_rfl⟩
+    -- Every later position also counts the new first entry `x`, which is at least its entry.
+    have hstep (k : Fin t.length) :
+        g (x :: t)[k.succ] ((x :: t).countP ((x :: t)[k.succ] ≤ ·) - k.succ) =
+          g t[k] (t.countP (t[k] ≤ ·) - k) := by
+      have hk : t[(k : ℕ)] ≤ x := hl.1 _ (getElem_mem _)
+      simp only [Fin.getElem_fin, Fin.val_succ, getElem_cons_succ, countP_cons, hk, decide_true,
+        ite_true, Nat.add_sub_add_right]
+    refine (Fin.prod_univ_succ (n := t.length) _).trans ?_
+    have h0 : (x :: t)[(0 : Fin (t.length + 1))] = x := getElem_cons_zero ..
+    rw [Finset.prod_congr rfl fun k _ ↦ hstep k, ih hl.2, h0, countP_cons, hx]
+    simp only [le_refl, decide_true, ite_true, Fin.val_zero, Nat.sub_zero]
+    -- On the right, the copy of `x` added at the front contributes the last factor of its block.
+    simp_rw [toFinset_cons, count_cons, Finset.prod_range_add, Finset.prod_mul_distrib]
+    rw [Finset.prod_subset (Finset.subset_insert x t.toFinset) fun a _ ha ↦ by
+      rw [count_eq_zero_of_not_mem (mt mem_toFinset.2 ha), Finset.prod_range_zero], mul_comm]
+    congr 1
+    have h (a : α) : ∏ s ∈ Finset.range (if x = a then 1 else 0), g a (t.count a + s + 1) =
+        if x = a then g a (t.count a + 1) else 1 := by
+      split_ifs <;> simp
+    simp [h]
+
 end Indexed
 
 section Telescope
@@ -281,6 +352,29 @@ theorem prod_zipWith_div_append_singleton_cons (a b : G) (l : List G) :
   | nil => simp
   | cons c l ih =>
     rw [cons_append, zipWith_cons_cons, prod_cons, ih c, mul_comm, div_mul_div_cancel]
+
+/-- The quotients of a function's values along consecutive pairs telescope to the quotient
+of its values at the last and first entries. -/
+@[to_additive
+  /-- The differences of a function's values along consecutive pairs telescope to the difference
+  between its values at the last and first entries. -/]
+theorem prod_consecutivePairs_div_eq_div {α : Type*} (f : α → G)
+    {l : List α} {a b : α} (ha : l.head? = some a) (hb : l.getLast? = some b) :
+    (l.consecutivePairs.map (fun e => f e.2 / f e.1)).prod = f b / f a := by
+  induction l generalizing a b with
+  | nil => simp at ha
+  | cons x l ih =>
+    have hxa : x = a := by simpa using ha
+    subst x
+    cases l with
+    | nil =>
+      have hab : a = b := by simpa using hb
+      subst b
+      simp [consecutivePairs]
+    | cons c t =>
+      have hlast : (c :: t).getLast? = some b := by simpa using hb
+      rw [consecutivePairs_cons_cons, map_cons, prod_cons,
+        ih (a := c) (b := b) (by simp) hlast, mul_comm, div_mul_div_cancel]
 
 end Telescope
 
@@ -460,7 +554,124 @@ theorem sum_comp_prod_ofFn {G A : Type*} [Group G] [Fintype G] [AddCommMonoid A]
 
 end OfFn
 
+section PairProd
+
+variable {α M : Type*} [Mul M] [One M]
+
+/-- The product of `c x y` over all pairs of positions in a list with `x` preceding `y`,
+ordered first by the position of `x` and then by that of `y`. -/
+def pairProd (c : α → α → M) : List α → M
+  | [] => 1
+  | x :: xs => (xs.map (c x)).prod * pairProd c xs
+
+@[simp] theorem pairProd_nil (c : α → α → M) : ([] : List α).pairProd c = 1 := (rfl)
+
+@[simp] theorem pairProd_cons (c : α → α → M) (x : α) (xs : List α) :
+    (x :: xs).pairProd c = (xs.map (c x)).prod * xs.pairProd c := (rfl)
+
+/-- The pair product of concatenated lists is the product of the two internal pair products
+and the product over all pairs with the first entry in the left list and the second in the
+right list. -/
+theorem pairProd_append {N : Type*} [CommMonoid N] (c : α → α → N) (u v : List α) :
+    (u ++ v).pairProd c = u.pairProd c * v.pairProd c *
+      ∏ i : Fin u.length, ∏ j : Fin v.length, c u[i] v[j] := by
+  induction u with
+  | nil => simp
+  | cons x u ih =>
+    simp only [List.cons_append, pairProd_cons, List.map_append, List.prod_append, ih,
+      List.length_cons, Fin.prod_univ_succ, Fin.getElem_fin, Fin.val_zero, Fin.val_succ,
+      List.getElem_cons_zero, List.getElem_cons_succ]
+    rw [Fin.prod_univ_fun_getElem v (c x)]
+    ac_rfl
+
+/-- Permuting a list preserves its pair product in a commutative monoid when the weight is
+symmetric on pairs of entries in the list. -/
+theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys : List α}
+    (h : xs.Perm ys) (hc : xs.Pairwise fun x y => c x y = c y x) :
+    xs.pairProd c = ys.pairProd c := by
+  induction h with
+  | nil => rfl
+  | cons x h ih =>
+    rw [pairProd_cons, pairProd_cons, ih (pairwise_cons.mp hc).2, (h.map (c x)).prod_eq]
+  | swap x y xs =>
+    have hxy := (pairwise_cons.mp hc).1 x mem_cons_self
+    simp only [pairProd_cons, List.map_cons, List.prod_cons, hxy]
+    ac_rfl
+  | trans h _ ih ih' => exact (ih hc).trans (ih' (hc.perm h fun hxy => hxy.symm))
+
+/-- Expresses the pair product as a product over all increasing pairs of indices. -/
+theorem pairProd_eq_prod_prod_Ioi {N : Type*} [CommMonoid N] (c : α → α → N) (w : List α) :
+    w.pairProd c = ∏ i : Fin w.length, ∏ j ∈ Finset.Ioi i, c w[i] w[j] := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    rw [pairProd_cons, ih]
+    simp only [length_cons]
+    rw [Fin.prod_univ_succ, Fin.prod_Ioi_zero]
+    simp only [Fin.prod_Ioi_succ]
+    exact congrArg (· * _) (Fin.prod_univ_fun_getElem w (c x)).symm
+
+/-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
+If crossing `a i` past `κ j` for each pair of positions with `i` before `j` contributes
+the scalar `c i j`, the total scalar is the pair product. -/
+theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [Monoid R] [Monoid A]
+    [MulAction R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    {a κ : α → A} {c : α → α → R}
+    (w : List α) (haκ : w.Pairwise fun i j => a i * κ j = c i j • (κ j * a i)) :
+    (w.map fun i => κ i * a i).prod = w.pairProd c • ((w.map κ).prod * (w.map a).prod) := by
+  have move (i : α) (v : List α) (hv : ∀ j ∈ v, a i * κ j = c i j • (κ j * a i)) :
+      a i * (v.map κ).prod = (v.map (c i)).prod • ((v.map κ).prod * a i) := by
+    induction v with
+    | nil => simp
+    | cons j v ih =>
+      simpa only [List.map_cons, List.prod_cons] using
+        TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right (hv j mem_cons_self)
+          (ih fun k hk => hv k (mem_cons_of_mem j hk))
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    obtain ⟨hi, hw⟩ := pairwise_cons.mp haκ
+    simp only [List.map_cons, List.prod_cons, ih hw, pairProd_cons]
+    rw [← mul_smul_comm (w.pairProd c), ← mul_assoc, mul_assoc (κ i), move i w hi,
+      mul_smul_comm _ (κ i), smul_mul_smul_comm]
+    simp only [mul_assoc]
+
+end PairProd
+
 end List
+
+namespace MonoidHom
+
+variable {M : Type*} [Monoid M]
+
+/-- For a monoid endomorphism `σ`, the right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a tuple `x` is the
+ordered product of the terms `σ^[i] (x i)`. -/
+theorem foldr_ofFn_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
+    (List.ofFn x).foldr (fun y acc ↦ y * σ acc) 1 =
+      (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod := by
+  induction n with
+  | zero => simp only [List.ofFn_zero, List.foldr_nil, List.prod_nil]
+  | succ n ih =>
+    simp only [List.ofFn_succ, List.foldr_cons, List.prod_cons]
+    rw [ih, map_list_prod, List.map_ofFn]
+    simp only [Fin.val_zero, Function.iterate_zero_apply, Fin.val_succ, Function.comp_def,
+      Function.iterate_succ_apply']
+
+/-- For a monoid endomorphism `σ` and a tuple `x : Fin n → M`, there are elements `T k` with
+`T 0` the ordered product of the `σ^[i] (x i)`, `T j = x j * σ (T (j + 1))` for each `j < n`, and
+`T n = 1`. -/
+theorem exists_ofFn_tail_mul_map (σ : M →* M) {n : ℕ} (x : Fin n → M) :
+    ∃ T : ℕ → M, T 0 = (List.ofFn fun i : Fin n ↦ (⇑σ)^[(i : ℕ)] (x i)).prod ∧
+      (∀ j : Fin n, T j = x j * σ (T ((j : ℕ) + 1))) ∧ T n = 1 := by
+  refine ⟨fun k ↦ ((List.ofFn x).drop k).foldr (fun y acc ↦ y * σ acc) 1, ?_, ?_, ?_⟩
+  · simpa only [List.drop_zero] using σ.foldr_ofFn_mul_map x
+  · intro j
+    have hj : (j : ℕ) < (List.ofFn x).length := by rw [List.length_ofFn]; exact j.isLt
+    simp only [List.drop_eq_getElem_cons hj, List.foldr_cons, List.getElem_ofFn, Fin.eta]
+  · have h : (List.ofFn x).drop n = [] := List.drop_eq_nil_of_le (Nat.le_of_eq List.length_ofFn)
+    simp only [h, List.foldr_nil]
+
+end MonoidHom
 
 namespace Prod
 
@@ -485,3 +696,12 @@ theorem snd_list_prod (l : List (M × N)) : l.prod.2 = (l.map Prod.snd).prod := 
   | cons a l ih => rw [List.prod_cons, snd_mul, ih, List.map_cons, List.prod_cons]
 
 end Prod
+
+namespace Units
+
+/-- The value of a product of units along a list is the product of their values. -/
+theorem val_list_prod_map {ι M : Type*} [Monoid M] (l : List ι) (f : ι → Mˣ) :
+    ((l.map f).prod : M) = (l.map fun j ↦ (f j : M)).prod := by
+  simp only [← Units.coeHom_apply, map_list_prod, List.map_map, Function.comp_def]
+
+end Units

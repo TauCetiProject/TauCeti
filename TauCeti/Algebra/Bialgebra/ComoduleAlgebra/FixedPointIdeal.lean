@@ -184,11 +184,11 @@ private theorem coeff_orbitMap (φ : A →ₐ[R] C) (a : A) (m : M) :
     (orbitMap φ a).coeff m = φ (weightProj R M A m a) := by
   simp only [orbitMap, AlgHom.comp_apply, coactAlgHom_apply, weightProj_apply]
   induction coact (R := R) (C := MonoidAlgebra R M) a using TensorProduct.inductionOn with
-  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hs, ht]
+  | add s t hs ht => simp only [map_add, MonoidAlgebra.coeff_add, add_apply, hs, ht]
   | tmul b p =>
     rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
       AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.comm_tmul, MonoidAlgebra.tensorAlgEquiv_tmul,
-      MonoidAlgebra.coeff_smul, Finsupp.smul_apply, MonoidAlgebra.coeff_mapAlgHom,
+      MonoidAlgebra.coeff_smul, smul_apply, MonoidAlgebra.coeff_mapAlgHom,
       LinearMap.tensorComponent_tmul, monoidCoeff_apply, map_smul, Algebra.ofId_apply,
       smul_eq_mul, Algebra.smul_def, mul_comm]
 

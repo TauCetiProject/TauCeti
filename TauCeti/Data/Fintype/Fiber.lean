@@ -11,9 +11,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.GroupTheory.Perm.DomMulAct
+import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
+public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Data.Fintype.Perm
 
 /-! # Occurrence counts in finite families
 
@@ -25,13 +28,18 @@ covering the range is weighted by its occurrence count.
 ## Main results
 
 * `Function.occCount_pos`: for a finite fiber, the count is positive exactly when it is nonempty.
+* `Function.card_occCount_pos_le`: a finite family has at most as many values of positive count
+  as indices.
+* `Function.occCount_of_subsingleton`: into a subsingleton, every count is the number of indices.
 * `Function.occCount_of_injective`: an injective function has count one on its range
   and zero outside.
 * `Function.occCount_le_of_comp`, `Function.occCount_lt_of_comp`: comparison along embeddings.
 * `Function.occCount_eq_card_preimage`: the count as the cardinality of a singleton preimage.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
-* `Function.occCount_castSucc`, `Function.occCount_succ`: split off the last or first position.
+* `Function.occCount_castSucc`, `Function.occCount_succ`, `Function.occCount_removeNth`: split off
+  the last, the first or any position;
+  `Function.occCount_append`: counts in a concatenation.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
@@ -53,6 +61,10 @@ covering the range is weighted by its occurrence count.
   `∏ y ∈ σ.toFinset, (σ.count y)!`.
 * `Nat.card_subtype_map_univ_eq_mul_prod_factorial`: the families on `X` with multiset of values
   `σ` number `(card X)! / ∏ y ∈ σ.toFinset, (σ.count y)!`.
+* `Function.card_filter_forall_even_occCount_le`: at most `(2k - 1)‼ |α|ᵏ` tuples of length `2k`
+  with values in `α` have every value occurring an even number of times.
+* `Function.card_filter_forall_occCount_eq_le`: at most `r! |α|ʳ` pairs of `r`-tuples with values
+  in `α` have equal occurrence counts.
 * `Function.occCount_sigma_snd`, `Setoid.exists_equiv_of_sigma_equiv`: occurrence counts on a
   constant sigma type `Σ _ : ι, X` and cancelling a finite nonempty factor from a
   `Setoid`-preserving bijection of sigma types.
@@ -62,6 +74,7 @@ covering the range is weighted by its occurrence count.
 public section
 
 open Finset
+open scoped Nat
 
 namespace Function
 
@@ -128,6 +141,20 @@ theorem occCount_of_notMem_range (f : X → S) (y : S) (h : y ∉ Set.range f) :
   rw [occCount_eq_card_preimage, Set.preimage_singleton_eq_empty.mpr h]
   exact Nat.card_of_isEmpty
 
+/-- A family on a finite index type has at most as many values of positive occurrence count
+as there are indices. -/
+theorem card_occCount_pos_le [Finite X] (f : X → S) :
+    Nat.card {y // 0 < occCount f y} ≤ Nat.card X :=
+  -- The values of positive count are exactly the range of `f`.
+  (Nat.card_congr (Equiv.subtypeEquivRight fun y =>
+    (occCount_pos f y).trans Set.mem_range.symm)).trans_le (Finite.card_range_le f)
+
+/-- Into a type with at most one element, the single value occurs at every index. -/
+@[simp]
+theorem occCount_of_subsingleton [Subsingleton S] (f : X → S) (y : S) :
+    occCount f y = Nat.card X := by
+  rw [occCount_def, Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => Subsingleton.elim _ _)]
+
 /-- An injective function gives occurrence count one precisely on its range. -/
 theorem occCount_of_injective (f : X → S) (hinj : Function.Injective f) (y : S)
     [Decidable (∃ x, f x = y)] :
@@ -175,6 +202,21 @@ segment together with a possible occurrence at the first position. -/
 theorem occCount_succ [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (a : S) :
     occCount (w ∘ Fin.succ) a + (if w 0 = a then 1 else 0) = occCount w a := by
   rw [occCount_eq_sum, occCount_eq_sum, Fin.sum_univ_succ, Nat.add_comm, Function.comp_def]
+
+/-- Splitting off any position: the occurrences of `a` in a word are those in the word
+`Fin.removeNth j w` of the other positions together with a possible occurrence at position `j`. -/
+theorem occCount_removeNth [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (j : Fin (n + 1))
+    (a : S) :
+    occCount (Fin.removeNth j w) a + (if w j = a then 1 else 0) = occCount w a := by
+  rw [funext (Fin.removeNth_apply j w), occCount_eq_sum, occCount_eq_sum,
+    Fin.sum_univ_succAbove _ j, Nat.add_comm]
+
+/-- The occurrences of `a` in a concatenation are those in the two parts. -/
+@[simp]
+theorem occCount_append {m n : ℕ} (u : Fin m → S) (v : Fin n → S) (a : S) :
+    occCount (Fin.append u v) a = occCount u a + occCount v a := by
+  classical
+  simp only [occCount_eq_sum, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
 
 /-- Two finite families with equal occurrence counts are related by a bijection of their
 index types. -/
@@ -256,6 +298,88 @@ theorem occCount_sigma_snd {ι : Type*} (f : X → S) (y : S) :
     ((Equiv.subtypeEquiv (Equiv.sigmaEquivProd ι X) fun _ ↦ Iff.rfl).trans
       (Equiv.subtypeProdEquivSigmaSubtype fun (_ : ι) (x : X) ↦ f x = y)).trans
       (Equiv.sigmaEquivProd ι {x : X // f x = y})
+
+/-- Removing a position `0` and a partner `j` with the same value from a tuple in which every
+value occurs an even number of times leaves such a tuple. -/
+private theorem card_filter_even_occCount_succ_succ_le {α : Type*} [Fintype α] (n : ℕ) :
+    #{t : Fin (n + 2) → α | ∀ v, Even (occCount t v)} ≤
+      (n + 1) * Fintype.card α * #{t : Fin n → α | ∀ v, Even (occCount t v)} := by
+  classical
+  -- a partner of position `0`, among the remaining positions
+  have hpartner (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
+      ∃ j, Fin.tail t j = t 0 := by
+    have h₁ := occCount_removeNth t 0 (t 0)
+    rw [Fin.removeNth_zero] at h₁
+    have : 0 < occCount t (t 0) := (occCount_pos _ _).2 ⟨0, rfl⟩
+    obtain ⟨m, hm⟩ := ht (t 0)
+    simp only [↓reduceIte] at h₁
+    exact (occCount_pos _ _).1 (by omega)
+  let J (t : Fin (n + 2) → α) : Fin (n + 1) :=
+    if h : ∃ j, Fin.tail t j = t 0 then h.choose else 0
+  have hJ (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) : Fin.tail t (J t) = t 0 := by
+    simp only [J, dite_eq_left (hpartner t ht)]
+    exact (hpartner t ht).choose_spec
+  let F (t : Fin (n + 2) → α) : Fin (n + 1) × α × (Fin n → α) :=
+    (J t, t 0, Fin.removeNth (J t) (Fin.tail t))
+  have hrec (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
+      Fin.cons (F t).2.1 (Fin.insertNth (F t).1 (F t).2.1 (F t).2.2) = t := by
+    have h : Fin.insertNth (J t) (t 0) (Fin.removeNth (J t) (Fin.tail t)) = Fin.tail t := by
+      rw [← hJ t ht]
+      exact Fin.insertNth_self_removeNth _ _
+    simp only [F, h]
+    exact Fin.cons_self_tail t
+  calc #{t : Fin (n + 2) → α | ∀ v, Even (occCount t v)}
+      ≤ #((univ : Finset (Fin (n + 1))) ×ˢ (univ : Finset α) ×ˢ
+          univ.filter fun t : Fin n → α ↦ ∀ v, Even (occCount t v)) := by
+        refine card_le_card_of_injOn F (fun t ht ↦ ?_) (fun t ht s hs hts ↦ ?_)
+        · have ht := (mem_filter.1 ht).2
+          refine mem_product.2 ⟨mem_univ _, mem_product.2 ⟨mem_univ _, mem_filter.2
+            ⟨mem_univ _, fun v ↦ ?_⟩⟩⟩
+          have h₁ := occCount_removeNth t 0 v
+          rw [Fin.removeNth_zero] at h₁
+          have h₂ := occCount_removeNth (Fin.tail t) (J t) v
+          rw [hJ t ht] at h₂
+          obtain ⟨m, hm⟩ := ht v
+          simp only [F]
+          rw [Nat.even_iff]
+          split_ifs at h₁ h₂ <;> omega
+        · rw [← hrec t (mem_filter.1 (mem_coe.1 ht)).2, ← hrec s (mem_filter.1 (mem_coe.1 hs)).2,
+            hts]
+    _ = (n + 1) * Fintype.card α * #{t : Fin n → α | ∀ v, Even (occCount t v)} := by
+        simp only [card_product, card_univ, Fintype.card_fin, mul_assoc]
+
+/-- There are at most `(2k - 1)‼ |α|ᵏ` tuples of length `2k` in which every value occurs an even
+number of times: such a tuple is constant on the pairs of one of the `(2k - 1)‼` perfect matchings
+of its positions. -/
+theorem card_filter_forall_even_occCount_le (α : Type*) [Fintype α] (k : ℕ) :
+    #{t : Fin (2 * k) → α | ∀ v, Even (occCount t v)} ≤ (2 * k - 1)‼ * Fintype.card α ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc #{t : Fin (2 * (k + 1)) → α | ∀ v, Even (occCount t v)}
+        ≤ (2 * k + 1) * Fintype.card α * #{t : Fin (2 * k) → α | ∀ v, Even (occCount t v)} :=
+          card_filter_even_occCount_succ_succ_le (2 * k)
+      _ ≤ (2 * k + 1) * Fintype.card α * ((2 * k - 1)‼ * Fintype.card α ^ k) := by gcongr
+      _ = (2 * (k + 1) - 1)‼ * Fintype.card α ^ (k + 1) := by
+        rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.doubleFactorial_add_one]
+        ring
+
+/-- There are at most `r! |α|ʳ` pairs of `r`-tuples in which every value occurs equally often:
+the second tuple is a rearrangement of the first. -/
+theorem card_filter_forall_occCount_eq_le (α : Type*) [Fintype α] (r : ℕ) :
+    #{bc : (Fin r → α) × (Fin r → α) | ∀ v, occCount bc.1 v = occCount bc.2 v} ≤
+      r ! * Fintype.card α ^ r := by
+  classical
+  calc #{bc : (Fin r → α) × (Fin r → α) | ∀ v, occCount bc.1 v = occCount bc.2 v}
+      ≤ #((univ : Finset ((Fin r → α) × Equiv.Perm (Fin r))).image
+          fun p ↦ (p.1 ∘ p.2, p.1)) := by
+        refine card_le_card fun bc hbc ↦ ?_
+        obtain ⟨σ, hσ⟩ := exists_perm_of_occCount_eq (mem_filter.1 hbc).2
+        exact mem_image.2 ⟨(bc.2, σ), mem_univ _, Prod.ext hσ rfl⟩
+    _ ≤ r ! * Fintype.card α ^ r := card_image_le.trans_eq <| by
+        simp only [card_univ, Fintype.card_prod, Fintype.card_perm, Fintype.card_fun,
+          Fintype.card_fin]
+        ring
 
 end Function
 

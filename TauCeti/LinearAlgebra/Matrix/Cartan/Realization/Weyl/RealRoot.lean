@@ -188,7 +188,7 @@ theorem eq_one_or_eq_neg_one_of_smul_mem_realRoots {β : Dual K H} {c : K}
     rw [map_smul, hg, Finsupp.linearCombination_single, one_smul, ← smul_comm, ← hv,
       inv_smul_smul]
   have hn := congrArg (· j) (R.root_linearIndependent hj)
-  simp only [Finsupp.mapRange_apply, Finsupp.single_eq_same, Finsupp.smul_apply,
+  simp only [Finsupp.mapRange_apply, Finsupp.single_eq_same, smul_apply,
     smul_eq_mul] at hm hn
   rw [← hm] at hn ⊢
   have hint : f i * g j = 1 := by exact_mod_cast hn
@@ -238,7 +238,7 @@ theorem weylSimple_smul_mem_posRootCone_of_mem_realRoots {β : Dual K H} (hβ : 
     rcases eq_or_ne k i with rfl | hk
     · simp
     · have h := congrArg (· k) hsum
-      simp only [Finsupp.add_apply, Finsupp.mapRange_apply, Finsupp.single_eq_of_ne hk] at h
+      simp only [add_apply, Finsupp.mapRange_apply, Finsupp.single_eq_of_ne hk] at h
       have : c k + d k = 0 := by exact_mod_cast h
       simp [Finsupp.single_eq_of_ne hk, Nat.eq_zero_of_add_eq_zero_right this]
   rw [hcoeff, Finsupp.linearCombination_single] at hc

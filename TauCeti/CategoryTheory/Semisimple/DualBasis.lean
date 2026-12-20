@@ -178,6 +178,7 @@ theorem comp_homDual (f : S ⟶ X) (i : ι) : f ≫ b.homDual i = b.repr f i •
 @[simp]
 theorem apply_comp_homDual (i j : ι) : b i ≫ b.homDual j = if i = j then 𝟙 S else 0 := by
   rw [comp_homDual, repr_self, Finsupp.single_apply]
+  simp only [@eq_comm _ j]
   split_ifs <;> simp
 
 /-- The coordinates of a morphism into `S` in the dual basis are its pairings with the basis. -/
@@ -193,7 +194,8 @@ theorem eq_homDual_iff (g : X ⟶ S) (j : ι) :
   refine ⟨by rintro rfl i; exact b.apply_comp_homDual i j, fun h ↦ b.homDual.ext_elem fun i ↦ ?_⟩
   rw [homDual_repr, homDual_repr, homPairing_homDual, repr_self, Finsupp.single_apply,
     homPairing_eq_iff, h i]
-  split_ifs <;> simp_all [eq_comm]
+  simp only [@eq_comm _ j]
+  split_ifs <;> simp_all
 
 end Dual
 

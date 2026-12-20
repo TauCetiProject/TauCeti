@@ -39,6 +39,8 @@ finite computations on the singular values.
   operator norm of `U f(|X|)` is the largest `|f(σᵢ)|` over the nonzero singular values.
 * `LinearMap.sq_frobenius_polarFactor_comp_cfc`: `‖U f(|X|)‖_F² = ∑ᵢ<r f(σᵢ)²`.
 * `LinearMap.traceInner_polarFactor_comp_cfc`: `⟪U f(|X|), X⟫ = ∑ᵢ<r σᵢ f(σᵢ)`.
+* `LinearMap.mul_nuclear_le_traceInner_polarFactor_comp_cfc`: if `κ ≤ f(σᵢ)` for `i < r`, then
+  `κ ‖X‖₁ ≤ ⟪U f(|X|), X⟫`.
 -/
 
 public section
@@ -183,5 +185,19 @@ theorem traceInner_polarFactor_comp_cfc :
   simp_rw [hterm]
   rw [X.sum_fin_singularValues (fun t ↦ t * f t) (zero_mul _), Finsupp.sum,
     support_singularValues]
+
+/-- **Lower bound for the alignment of `U f(|X|)` with `X`.** If `κ ≤ f(σ)` at every nonzero
+singular value `σ` of `X`, then `κ ‖X‖₁ ≤ ⟪U f(|X|), X⟫`, where `‖X‖₁` is the nuclear
+seminorm. -/
+theorem mul_nuclear_le_traceInner_polarFactor_comp_cfc {κ : ℝ}
+    (h : ∀ i, X.singularValues i ≠ 0 → κ ≤ f (X.singularValues i)) :
+    κ * nuclear 𝕜 E F X ≤ traceInner (X.polarFactor ∘ₗ X.isSymmetric_operatorAbs.cfc f) X := by
+  rw [traceInner_polarFactor_comp_cfc, nuclear_apply, Finsupp.sum, support_singularValues,
+    Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left
+    (h i (X.singularValues_ne_zero_iff_lt_finrank_range.2 (Finset.mem_range.1 hi)))
+    (X.singularValues_nonneg i)
 
 end LinearMap

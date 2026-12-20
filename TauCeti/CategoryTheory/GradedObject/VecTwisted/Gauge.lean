@@ -77,6 +77,8 @@ instance gaugeFunctorLinear (g : GradedObject.TwistingCocycle.Gauge c d) :
   map_smul _ _ := rfl
 
 /-- The equivalence of pointed graded categories associated to a normalized gauge cochain. -/
+-- Expose the gauge functors, which carry the monoidal structure, to users of the equivalence.
+@[expose]
 def gaugeEquivalence (g : GradedObject.TwistingCocycle.Gauge c d) :
     VecTwisted R G c ≌ VecTwisted R G d where
   functor := gaugeFunctor g

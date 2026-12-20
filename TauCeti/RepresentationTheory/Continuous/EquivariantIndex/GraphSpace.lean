@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
+public import TauCeti.RepresentationTheory.Continuous.HermitianDilation
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # The equivariant index of closed operators on a common domain
@@ -37,6 +39,13 @@ equivariant index on fixed Hilbert spaces into statements about the operators `A
   For elliptic operators of order `m` the norm of `D →L K` is that of operators
   `H^m → L²`, so the equivariant index is constant along homotopies of elliptic operators
   continuous from `H^m` to `L²`.
+
+For any closed densely defined equivariant operator `f`, Fredholm on its graph space, the
+equivariant index is the class of the kernel of `f` minus the class of the kernel of its adjoint
+(`LinearPMap.equivariantIndex_graphSndIntertwiningMap`): the kernel of `f.graphSnd` is that of
+`f` through the first projection (`LinearPMap.kerRepresentationGraphSndEquiv`), and its cokernel
+is the orthogonal complement of the range of `f`, which is `ker f†`
+(`LinearPMap.orthogonal_range_eq_ker_adjoint`).
 
 ## References
 
@@ -157,3 +166,54 @@ theorem isLocallyConstant_equivariantIndex_graphSndIntertwiningMap {X : Type*}
   rw [← hindex x (hS := hTx), heq, hindex x₀]
 
 end ContinuousLinearMap
+
+/-! ### The kernel of a closed operator and of its adjoint -/
+
+namespace LinearPMap
+
+open ContRepresentation TauCeti
+
+variable {𝕜 G E F : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [NormedAddCommGroup E]
+  [InnerProductSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+  [CompleteSpace F] {f : E →ₗ.[𝕜] F} {π : ContRepresentation 𝕜 G E}
+  {ρ : ContRepresentation 𝕜 G F}
+
+/-- **The equivariant index of a closed operator** is the class of its kernel minus the class of
+the kernel of its adjoint. Let `f` be a closed densely defined operator commuting with strongly
+continuous unitary representations `π` and `ρ` on Hilbert spaces, whose bounded realization
+`f.graphSnd` on its graph space is Fredholm. Then the equivariant index of the intertwining map
+`f.graphSnd` is `[ker f] - [ker f†]`, where `G` acts on `ker f` by restriction of `π` and on
+`ker f†` by restriction of `ρ`. The instance arguments, which hold for every such Fredholm `f`,
+are the ones needed to state the formula. -/
+theorem equivariantIndex_graphSndIntertwiningMap (hf : f.IsEquivariant π ρ) (hcl : f.IsClosed)
+    (hd : Dense (f.domain : Set E)) (hπu : π.IsUnitary) (hρu : ρ.IsUnitary)
+    (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hρ : ∀ w, Continuous fun g ↦ ρ g w) [FiniteDimensional 𝕜 f.ker] [FiniteDimensional 𝕜 f†.ker] :
+    (graphSndIntertwiningMap hf).equivariantIndex hF
+        (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ =
+      SplitK0.of (ContFDRep.ofContRepresentation hf.kerRepresentation
+          (hf.continuous_kerRepresentation hπ)) -
+        SplitK0.of (ContFDRep.ofContRepresentation (hf.adjoint hd hπu hρu).kerRepresentation
+          ((hf.adjoint hd hπu hρu).continuous_kerRepresentation hρ)) := by
+  have := hcl.completeSpace_graphSpace
+  have hGu := isUnitary_graphSpaceRepresentation hf hπu hρu
+  set T := graphSndIntertwiningMap hf
+  have : CompleteSpace T.toContinuousLinearMap.range := hF.isClosed_range.completeSpace_coe
+  -- The kernel of the adjoint of `f.graphSnd` is the orthogonal complement of the range of `f`.
+  have hker : (T.adjoint hGu hρu).toContinuousLinearMap.ker = f†.ker := by
+    rw [ContIntertwiningMap.toContinuousLinearMap_adjoint,
+      toContinuousLinearMap_graphSndIntertwiningMap, ← ContinuousLinearMap.orthogonal_range,
+      range_graphSnd, orthogonal_range_eq_ker_adjoint hd]
+  let e := kerRepresentationGraphSndEquiv hf
+  let e' := T.cokerEquivKerAdjoint hGu hρu
+  refine T.equivariantIndex_eq_sub_of_linearEquiv hF _ hρ _ _ _ _
+    e.toContinuousLinearEquiv.toLinearEquiv e.toContIntertwiningMap.isIntertwining
+    (e'.toContinuousLinearEquiv.toLinearEquiv.trans (LinearEquiv.ofEq _ _ hker))
+    fun g v ↦ Subtype.ext ?_
+  have h := congrArg Subtype.val (e'.toContIntertwiningMap.isIntertwining g v)
+  simp only [ContRepresentation.Equiv.coe_toContIntertwiningMap,
+    ContIntertwiningMap.coe_kerRepresentation_apply] at h
+  simpa [ContRepresentation.Equiv.toContinuousLinearEquiv_apply] using h
+
+end LinearPMap
