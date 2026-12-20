@@ -165,36 +165,46 @@ theorem genericFiber_map_mem_localLattice {E F : FiniteLocallyFreeSheaf X} (φ :
     ((genericFiber X).map φ).hom v ∈ localLattice F x := by
   obtain ⟨m, rfl⟩ := hv; exact ⟨φ.hom.stalkₗ x m, stalkToGenericFiber_naturality φ x m⟩
 
+/-- A generic isomorphism identifies two submodules exactly when it and its inverse
+preserve membership in the respective submodules. -/
+theorem map_submodule_genericFiber_eq_iff {E F : FiniteLocallyFreeSheaf X}
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) (x : X)
+    (L : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj)
+    (M : Submodule (X.stalkSubring x) ((genericFiber X).obj F).obj) :
+    L.map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) = M ↔
+      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) := by
+  refine ⟨fun h ↦ ⟨fun v hv ↦ h ▸ ⟨v, hv, rfl⟩, fun w hw ↦ ?_⟩, fun ⟨h, k⟩ ↦ ?_⟩
+  · obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp (h ▸ hw)
+    simpa only [LinearMap.restrictScalars_apply, genericFiber_hom_inv_id_apply] using hv
+  · exact le_antisymm (fun _ ⟨v, hv, hw⟩ ↦ hw ▸ h v hv)
+      (fun w hw ↦ ⟨e.inv.hom w, k w hw, genericFiber_inv_hom_id_apply e w⟩)
+
 /-- An isomorphism maps each local lattice onto the target local lattice. -/
 theorem map_localLattice_eq_of_iso {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F) (x : X) :
     (localLattice E x).map
         (((genericFiber X).map e.hom).hom.hom.restrictScalars (X.stalkSubring x)) =
       localLattice F x := by
-  ext w
-  refine ⟨fun hw ↦ ?_, fun hw ↦ ⟨((genericFiber X).map e.inv).hom w,
-    genericFiber_map_mem_localLattice e.inv x hw,
-    genericFiber_inv_hom_id_apply ((genericFiber X).mapIso e) w⟩⟩
-  obtain ⟨_, hv, rfl⟩ := Submodule.mem_map.mp hw
-  exact genericFiber_map_mem_localLattice e.hom x hv
+  apply (map_submodule_genericFiber_eq_iff ((genericFiber X).mapIso e) x _ _).mpr
+  rw [Functor.mapIso_hom, Functor.mapIso_inv]
+  exact ⟨fun _ ↦ genericFiber_map_mem_localLattice e.hom x,
+    fun _ ↦ genericFiber_map_mem_localLattice e.inv x⟩
 
 /-- On a nonempty affine open `U ∋ x`, a `Γ(X, U)`-basis of `Γ(E, U)` maps to a spanning set of
 `localLattice E x` over `X.stalkSubring x`. -/
 theorem localLattice_eq_span_of_basis (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
-    [Nonempty U] (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) {I : Type*} [Finite I]
+    [Nonempty U] (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) {I : Type*}
     (e : Module.Basis I Γ(X, U) Γ(E.obj, U)) :
     localLattice E x =
       Submodule.span (X.stalkSubring x)
         (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) := by
-  have := Fintype.ofFinite I
   let y : U := ⟨x, hx⟩
   let := X.presheaf.algebra_section_stalk y; let := E.obj.moduleSectionStalk y
-  have : IsScalarTower Γ(X, U) (X.presheaf.stalk y.val) (E.obj.presheaf.stalk y.val) :=
-    IsScalarTower.of_algebraMap_smul fun r m ↦ (E.obj.section_smul_stalk_def y r m).symm
+  let := E.obj.isScalarTower_sectionStalk y
   let ex := (E.obj.isBaseChange_germₗ y hU).basis e
   refine le_antisymm ?_ (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦
     hi ▸ sectionsToGenericFiber_mem_localLattice E hx (e i))
   rintro _ ⟨m, rfl⟩
-  rw [← ex.sum_repr m, map_sum]
+  rw [← ex.linearCombination_repr m, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
   exact Submodule.sum_mem _ fun i _ ↦ (stalkToGenericFiber E x).map_smulₛₗ _ _ ▸
     Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, by
       rw [(E.obj.isBaseChange_germₗ y hU).basis_apply e i,
@@ -335,15 +345,9 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_point {E F : FiniteLocall
         (localLattice E x).map (e.hom.hom.hom.restrictScalars (X.stalkSubring x)) =
           localLattice F x := by
   refine ⟨fun ⟨φ, hφ, _⟩ x ↦ hφ ▸ map_localLattice_eq_of_iso φ x, fun he ↦ ?_⟩
-  have hhom : ∀ x, ∀ v ∈ localLattice E x, e.hom.hom v ∈ localLattice F x :=
-    fun x v hv ↦ he x ▸ ⟨v, hv, rfl⟩
-  have hinv : ∀ x, ∀ w ∈ localLattice F x, e.inv.hom w ∈ localLattice E x := fun x w hw ↦ by
-    obtain ⟨v, hv, hv_eq⟩ := Submodule.mem_map.mp (he x ▸ hw)
-    rw [← hv_eq]
-    -- The image witness uses restrictScalars, whose underlying function is the same fiber map.
-    change e.inv.hom (e.hom.hom v) ∈ localLattice E x
-    rw [genericFiber_hom_inv_id_apply]
-    exact hv
+  have h x := (map_submodule_genericFiber_eq_iff e x _ _).mp (he x)
+  have hhom := fun x ↦ (h x).1
+  have hinv := fun x ↦ (h x).2
   obtain ⟨φ, hφ, -⟩ := (existsUnique_map_genericFiber_eq_iff_forall_point e.hom).mpr hhom
   obtain ⟨ψ, hψ, -⟩ := (existsUnique_map_genericFiber_eq_iff_forall_point e.inv).mpr hinv
   refine ⟨⟨φ, ψ, (genericFiber X).map_injective (by simp [hφ, hψ]),
@@ -366,8 +370,8 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_codimensionOnePoint
   · exact h ⟨x, h1⟩
   · rw [localLattice_eq_top_of_coheight_eq_zero E (Order.lt_one_iff.mp h0),
       localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]
-    exact eq_top_iff.mpr fun w _ ↦ ⟨e.inv.hom w, trivial,
-      genericFiber_inv_hom_id_apply e w⟩
+    rw [map_submodule_genericFiber_eq_iff]
+    simp
 
 /-! ### Pullback of local lattices -/
 

@@ -113,6 +113,14 @@ theorem exists_germToFunctionField_eq_iff_forall_mem_stalkSubring {U : X.Opens} 
     fun h ↦ TauCeti.AlgebraicGeometry.Scheme.exists_germToFunctionField_eq_of_forall_mem_range
       fun x hx ↦ (mem_stalkSubring_iff x _).mp (h x hx)⟩
 
+/-- A dominant map pulls rational functions regular at the image back to regular functions. -/
+theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IsIntegral Y]
+    (g : X ⟶ Y) [IsDominant g] (x : X) {f : Y.functionField} (hf : f ∈ Y.stalkSubring (g x)) :
+    g.functionFieldMap f ∈ X.stalkSubring x := by
+  obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp hf
+  apply (mem_stalkSubring_iff _ _).mpr
+  exact ⟨g.stalkMap x b, by rw [← hb, ← g.functionFieldMap_algebraMap_stalk x b]⟩
+
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/
 noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X ≅ Y) (x : X) :
@@ -121,18 +129,10 @@ noncomputable def stalkSubringEquivOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : X 
     simp [← Scheme.Hom.functionFieldMap_comp]
   have hc₂ : e.hom.functionFieldMap ≫ e.inv.functionFieldMap = 𝟙 Y.functionField := by
     simp [← Scheme.Hom.functionFieldMap_comp]
-  { toFun := fun a ↦ ⟨e.hom.functionFieldMap a.val, by
-      obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp a.property
-      apply (mem_stalkSubring_iff _ _).mpr
-      exact ⟨e.hom.stalkMap x b, by rw [← hb, ← e.hom.functionFieldMap_algebraMap_stalk x b]⟩⟩
+  { toFun := fun a ↦ ⟨e.hom.functionFieldMap a.val,
+      e.hom.functionFieldMap_mem_stalkSubring x a.property⟩
     invFun := fun a ↦ ⟨e.inv.functionFieldMap a.val, by
-      obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp a.property
-      apply (mem_stalkSubring_iff _ _).mpr
-      refine ⟨(asIso (e.hom.stalkMap x)).inv b, e.hom.functionFieldMap.hom.injective ?_⟩
-      rw [e.hom.functionFieldMap_algebraMap_stalk x]
-      exact (congrArg (algebraMap (X.presheaf.stalk x) X.functionField)
-        (ConcreteCategory.congr_hom (asIso (e.hom.stalkMap x)).inv_hom_id b)).trans
-        (hb.trans (ConcreteCategory.congr_hom hc₁ a.val).symm)⟩
+      exact e.inv.functionFieldMap_mem_stalkSubring (e.hom x) (by simp)⟩
     left_inv := fun a ↦ Subtype.ext (ConcreteCategory.congr_hom hc₂ a.val)
     right_inv := fun a ↦ Subtype.ext (ConcreteCategory.congr_hom hc₁ a.val)
     map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)

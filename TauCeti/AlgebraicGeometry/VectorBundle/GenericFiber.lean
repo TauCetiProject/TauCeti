@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
@@ -474,27 +475,16 @@ theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
 def pullbackGenericSemilinear {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsDominant g]
     (E : FiniteLocallyFreeSheaf X) :
     ((genericFiber X).obj E).obj →ₛₗ[g.functionFieldMap.hom]
-      ((genericFiber Y).obj ((pullback g).obj E)).obj where
-  toFun v := (genericFiberPullbackIso g E).hom
-    ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v)
-  map_add' u v := by
-    refine (congrArg (genericFiberPullbackIso g E).hom ?_).trans (map_add _ _ _)
-    exact TensorProduct.tmul_add (R := X.functionField) _ u v
-  map_smul' a v := by
-    refine (congrArg (genericFiberPullbackIso g E).hom ?_).trans
-      (map_smul (genericFiberPullbackIso g E).hom.hom (g.functionFieldMap.hom a) _)
-    refine (TensorProduct.smul_tmul (R := X.functionField)
-      (M := (ModuleCat.restrictScalars g.functionFieldMap.hom).obj
-        (ModuleCat.of Y.functionField Y.functionField)) a (1 : Y.functionField) v).symm.trans ?_
-    exact (ModuleCat.ExtendScalars.smul_tmul g.functionFieldMap.hom
-      (g.functionFieldMap.hom a) (1 : Y.functionField) v).symm
+      ((genericFiber Y).obj ((pullback g).obj E)).obj :=
+  ModuleCat.extendScalarsHomEquivSemilinearMap g.functionFieldMap.hom _ _
+    (genericFiberPullbackIso g E).hom
 
 /-- `pullbackGenericSemilinear g E` acts via `genericFiberPullbackIso g E` on `1 ⊗ v`. -/
 theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X)
     [IsDominant g] (E : FiniteLocallyFreeSheaf X) (v : ((genericFiber X).obj E).obj) :
     pullbackGenericSemilinear g E v = (genericFiberPullbackIso g E).hom
       ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
-  (rfl)
+  ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ _
 
 private theorem sectionsToGenericFiber_eq_symm (E : FiniteLocallyFreeSheaf X)
     (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U)) :

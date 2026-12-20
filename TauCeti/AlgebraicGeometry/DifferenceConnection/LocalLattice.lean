@@ -81,6 +81,8 @@ private theorem existsUnique_toWithRationalHom_mapIso_eq_iff_bundle
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
       ∃! ψ : E.bundle ≅ F.bundle, (genericFiber X).mapIso ψ = WithRationalHom.fiberIso e := by
+  -- The hom of mapIso is the mapped hom. On a regular morphism the forgetful
+  -- functor takes the bundle map, so both comparisons use its generic fiber.
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨(forgetBundle σ).mapIso φ, Iso.ext <|
       ((toWithRationalHom_map_fiberMap φ.hom).symm.trans (congrArg (fun α ↦
         WithRationalHom.fiberMap α.hom) hφ)).trans (WithRationalHom.fiberIso_hom e).symm,
@@ -167,29 +169,9 @@ theorem connectionIso_map_localLattice_eq_iff_frobenius
       ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x ↔
       E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) =
         (E.bundle.localLattice x : Set _) := by
-  have hle1 : (E.bundle.localLattice x).map
-        (E.connectionIso.hom.hom.hom.restrictScalars (X.stalkSubring x)) ≤
-      ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x ↔
-      (E.bundle.localLattice x : Set _) ⊆
-        E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) :=
-    Iff.trans ⟨fun h v hv ↦ h ⟨v, hv, rfl⟩, fun h _ ⟨v, hv, hw⟩ ↦ hw ▸ h v hv⟩
-      (connectionIso_maps_localLattice_iff_frobenius E x)
-  have hle2 : ((FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle).localLattice x ≤
-      (E.bundle.localLattice x).map
-        (E.connectionIso.hom.hom.hom.restrictScalars (X.stalkSubring x)) ↔
-      E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ⊆
-        (E.bundle.localLattice x : Set _) := by
-    rw [Set.image_subset_iff]
-    refine Iff.trans ?_ (connectionIso_inv_maps_localLattice_iff_frobenius E x)
-    refine ⟨fun h w hw ↦ ?_, fun h w hw ↦ ⟨E.connectionIso.inv.hom w, h w hw,
-      genericFiber_inv_hom_id_apply E.connectionIso w⟩⟩
-    obtain ⟨v, hv, hv_eq⟩ := h hw
-    have hinv : E.connectionIso.inv.hom w = v := by
-      rw [← hv_eq]
-      -- Restricting scalars leaves the underlying generic-fiber map unchanged.
-      exact genericFiber_hom_inv_id_apply E.connectionIso v
-    exact hinv ▸ hv
-  rw [le_antisymm_iff, Set.Subset.antisymm_iff]
-  exact (and_congr hle1 hle2).trans and_comm
+  rw [map_submodule_genericFiber_eq_iff, connectionIso_maps_localLattice_iff_frobenius,
+    connectionIso_inv_maps_localLattice_iff_frobenius, Set.Subset.antisymm_iff,
+    Set.image_subset_iff, and_comm]
+  rfl
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
