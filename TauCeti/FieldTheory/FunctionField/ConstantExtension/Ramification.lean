@@ -13,7 +13,6 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.RelativeRamification
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.RatFunc.Map
-import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # Ramification over the rational function field after extending constants
