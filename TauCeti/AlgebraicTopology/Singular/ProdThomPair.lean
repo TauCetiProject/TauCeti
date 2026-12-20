@@ -333,13 +333,17 @@ def prodThomPairSndSingularHomologyIso (R : C) (b : B) (n : ℕ) :
 @[simp]
 theorem prodThomPairSndSingularHomologyIso_hom (R : C) (b : B) (n : ℕ) :
     (prodThomPairSndSingularHomologyIso F R b n).hom =
-      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := (rfl)
+      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := by
+  rw [prodThomPairSndSingularHomologyIso, HomotopyEquiv.toHomologyIso_hom,
+    prodThomPairSingularChainHomotopyEquiv_hom]
 
 /-- The inverse map is singular homology of fibre inclusion. -/
 @[simp]
 theorem prodThomPairSndSingularHomologyIso_inv (R : C) (b : B) (n : ℕ) :
     (prodThomPairSndSingularHomologyIso F R b n).inv =
-      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := (rfl)
+      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := by
+  rw [prodThomPairSndSingularHomologyIso, HomotopyEquiv.toHomologyIso_inv,
+    prodThomPairSingularChainHomotopyEquiv_inv]
 
 end ContractibleBase
 
