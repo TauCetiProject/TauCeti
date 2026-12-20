@@ -177,13 +177,15 @@ instance : PrincipalBundle G (ρ.flatBundleCore hp).Fiber :=
   principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The preferred trivialization of the flat bundle at `b` is its chart indexed by `b`. -/
+@[simp]
 theorem trivializationAt_flatBundleCore (b : X) :
     trivializationAt G (ρ.flatBundleCore hp).Fiber b = (ρ.flatBundleCore hp).localTriv b :=
   trivializationAt_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _ _ b
 
 /-- The base set of the preferred trivialization of the flat bundle at `i` is the domain of the
-local inverse of `p` through the chosen point over `i`. -/
-@[simp]
+local inverse of `p` through the chosen point over `i`. Not a simp lemma: simp rewrites the left
+side by `MonoidHom.trivializationAt_flatBundleCore` and then
+`MonoidHom.flatBundleCore_localTriv_baseSet`. -/
 theorem baseSet_trivializationAt_flatBundleCore (i : X) :
     (trivializationAt G (ρ.flatBundleCore hp).Fiber i).baseSet =
       (hp.isLocalHomeomorph.localInverseAt (surjInv hp.surjective i)).source := by
@@ -236,6 +238,7 @@ theorem proj_flatBundleLift (e : E) :
     proj_preferredSection (mem_baseSet_trivializationAt G _ _)]
 
 /-- **Equivariance**: `[g • e, 1] = [e, 1] · ρ(g)⁻¹`. -/
+@[simp]
 theorem flatBundleLift_smul (g : Γ) (e : E) :
     ρ.flatBundleLift hp (g • e) = MulOpposite.op (ρ g)⁻¹ • ρ.flatBundleLift hp e := by
   have hge : p e ∈ (hp.isLocalHomeomorph.localInverseAt (g • e)).source := by
