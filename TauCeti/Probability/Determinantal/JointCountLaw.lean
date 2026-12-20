@@ -9,12 +9,9 @@ public import Mathlib.Probability.ProbabilityMassFunction.Basic
 public import TauCeti.Probability.Determinantal.GeneratingFunction
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Analytic.MultiIndex.Coeff
-import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.GeneratingFunction.Multivariate
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -335,15 +332,8 @@ theorem tendsto_countLawCoeff {ι : Type*} {l : Filter ι} [l.IsCountablyGenerat
     (by simpa using Real.summable_pow_mul_sqrt_mul_pow_div_factorial 0 _) (fun k ↦ ?_)
     (hb.mono fun i hi k ↦ norm_countLawTerm_le hs hi B a k)
   simp only [countLawTerm]
-  refine Tendsto.const_mul _ (tendsto_finsetSum _ fun e _ ↦ Tendsto.const_mul _ ?_)
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (√(k : ℝ) * |c|) ^ k)
-    (hm.mono fun i hi ↦ (measurable_det_submatrix hi).aestronglyMeasurable)
-    (hb.mono fun i hi ↦ ae_restrict_of_ae (ae_norm_det_submatrix_le hs
-      (fun x hx y hy ↦ (hi x hx y hy).trans (le_abs_self c)) k)) (integrable_const _)
-    (ae_restrict_of_ae ((Measure.ae_pi_of_ae (μ := fun _ : Fin k ↦ μ) fun _ ↦ hs).mono
-      fun x hx ↦ ?_))
-  refine (continuous_id.matrix_det.tendsto _).comp ?_
-  exact tendsto_pi_nhds.2 fun a ↦ tendsto_pi_nhds.2 fun b ↦ hlim _ (hx a) _ (hx b)
+  exact Tendsto.const_mul _ (tendsto_finsetSum _ fun e _ ↦
+    (tendsto_setIntegral_det_submatrix hs hm hb hlim _).const_mul _)
 
 /-! ### Joint count laws -/
 

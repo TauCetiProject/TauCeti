@@ -45,9 +45,11 @@ at most `(√n * c * μ(S)) ^ n / n!`. Since `nⁿ / n! ≤ eⁿ`, these bounds 
 `(e * c * μ(S) / √n) ^ n`, which are summable, so the series converges to `fredholmDet K μ`
 (`TauCeti.hasSum_fredholmDet`, through `Real.summable_pow_mul_sqrt_mul_pow_div_factorial`).
 The same domination gives the continuity of the Fredholm determinant: if measurable kernels `Kᵢ`
-are uniformly bounded on `s` and converge pointwise on `s` to `K`, then
-`det(I - Kᵢ) → det(I - K)` (`TauCeti.tendsto_fredholmDet`), and in particular under uniform
-convergence on `s` (`TendstoUniformlyOn.tendsto_fredholmDet`). Quantitatively, the Fredholm
+are uniformly bounded on `s` and converge pointwise on `s` to `K`, then the integrals of their
+kernel determinants over any set of tuples converge
+(`TauCeti.tendsto_setIntegral_det_submatrix`), and `det(I - Kᵢ) → det(I - K)`
+(`TauCeti.tendsto_fredholmDet`), in particular under uniform convergence on `s`
+(`TendstoUniformlyOn.tendsto_fredholmDet`). Quantitatively, the Fredholm
 determinant is Lipschitz in the sup norm of the kernel on `s`
 (`TauCeti.norm_fredholmDet_sub_le`).
 
@@ -79,6 +81,8 @@ determinantal point process. On measurable windows `B j` on which `‖φ‖²` i
 * `TauCeti.hasSum_fredholmDet`, `TauCeti.norm_fredholmDet_le`: convergence of the series for a
   finite measure and a bounded kernel, and the resulting bound.
 * `TauCeti.norm_fredholmDet_sub_le`: the Lipschitz bound in the sup norm of the kernel.
+* `TauCeti.tendsto_setIntegral_det_submatrix`: convergence of the integrals of the kernel
+  determinants under dominated pointwise convergence of the kernels.
 * `TauCeti.tendsto_fredholmDet`, `TendstoUniformlyOn.tendsto_fredholmDet`: continuity under
   dominated pointwise convergence and under uniform convergence of the kernels.
 * `TauCeti.fredholmDet_congr`, `TauCeti.fredholmDet_gauge`: the Fredholm determinant depends only
@@ -300,6 +304,26 @@ theorem norm_fredholmDet_sub_le [IsFiniteMeasure μ] {L : S → S → 𝕜}
   exact tsum_of_norm_bounded ((summable_lipschitz_const c measureReal_nonneg).mul_right ε).hasSum
     (norm_fredholm_term_sub_le hKm hLm hs hK hL hKL)
 
+/-- **Dominated convergence for integrals of kernel determinants.** Let the finite measure `μ` be
+carried by `s`, and let measurable kernels `Kᵢ` be eventually bounded by `c` on `s × s` and
+converge pointwise on `s × s` to `K`. Then for every set `A` of `n`-tuples,
+`∫_A det [Kᵢ (xₐ, x_b)] dμⁿ → ∫_A det [K (xₐ, x_b)] dμⁿ`. -/
+theorem tendsto_setIntegral_det_submatrix {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    [IsFiniteMeasure μ] {Kᵢ : ι → S → S → 𝕜} (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hm : ∀ᶠ i in l, Measurable (uncurry (Kᵢ i)))
+    (hb : ∀ᶠ i in l, ∀ x ∈ s, ∀ y ∈ s, ‖Kᵢ i x y‖ ≤ c)
+    (hlim : ∀ x ∈ s, ∀ y ∈ s, Tendsto (fun i ↦ Kᵢ i x y) l (𝓝 (K x y))) {n : ℕ}
+    (A : Set (Fin n → S)) :
+    Tendsto (fun i ↦ ∫ x in A, ((Matrix.of (Kᵢ i)).submatrix x x).det ∂(Measure.pi fun _ ↦ μ))
+      l (𝓝 (∫ x in A, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ))) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (√(n : ℝ) * c) ^ n)
+    (hm.mono fun i hi ↦ (measurable_det_submatrix hi).aestronglyMeasurable)
+    (hb.mono fun i hi ↦ ae_restrict_of_ae (ae_norm_det_submatrix_le hs hi n)) (integrable_const _)
+    (ae_restrict_of_ae ((Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ μ) fun _ ↦ hs).mono
+      fun x hx ↦ ?_))
+  refine (continuous_id.matrix_det.tendsto _).comp ?_
+  exact tendsto_pi_nhds.2 fun a ↦ tendsto_pi_nhds.2 fun b ↦ hlim _ (hx a) _ (hx b)
+
 /-- **Continuity of the Fredholm determinant under dominated convergence.** Let the finite
 measure `μ` be carried by `s`, and let measurable kernels `Kᵢ` be eventually bounded by `c` on
 `s × s` and converge pointwise on `s × s` to `K`. Then `det(I - Kᵢ) → det(I - K)`. -/
@@ -312,13 +336,8 @@ theorem tendsto_fredholmDet {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated
   refine tendsto_tsum_of_dominated_convergence
     (summable_sqrt_mul_pow_div_factorial (c * μ.real univ)) (fun n ↦ ?_)
     (hb.mono fun i hi n ↦ norm_fredholm_term_le hs hi n)
-  refine Tendsto.const_mul _ (tendsto_integral_filter_of_dominated_convergence
-    (fun _ ↦ (√(n : ℝ) * c) ^ n)
-    (hm.mono fun i hi ↦ (measurable_det_submatrix hi).aestronglyMeasurable)
-    (hb.mono fun i hi ↦ ae_norm_det_submatrix_le hs hi n) (integrable_const _)
-    ((Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ μ) fun _ ↦ hs).mono fun x hx ↦ ?_))
-  refine (continuous_id.matrix_det.tendsto _).comp ?_
-  exact tendsto_pi_nhds.2 fun a ↦ tendsto_pi_nhds.2 fun b ↦ hlim _ (hx a) _ (hx b)
+  simpa only [Measure.restrict_univ] using
+    (tendsto_setIntegral_det_submatrix hs hm hb hlim (n := n) univ).const_mul _
 
 /-- **Continuity of the Fredholm determinant under uniform convergence.** If the finite measure
 `μ` is carried by `s`, `K` is bounded on `s × s`, and measurable kernels `Kᵢ` converge to `K`

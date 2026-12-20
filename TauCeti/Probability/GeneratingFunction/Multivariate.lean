@@ -53,14 +53,6 @@ theorem hasSum_measureReal_singleton_mul_prod_pow (Q : Measure (ι → ℕ)) [Is
   simpa only [norm_mul, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg] using
     summable_measureReal_mul_norm_of_integrable hint
 
-/-- The masses of a finite measure on a space with measurable singletons are absolutely
-summable. -/
-private theorem summable_norm_measureReal_singleton {X : Type*} [MeasurableSpace X]
-    [MeasurableSingletonClass X] (Q : Measure X) [IsFiniteMeasure Q] :
-    Summable fun a : X ↦ ‖(Q.real {a} : 𝕜)‖ := by
-  simpa [abs_of_nonneg measureReal_nonneg] using
-    summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)
-
 /-- **The masses of a finite measure on `ℕᵐ` are the coefficients of its generating function.**
 If the coefficients `d a` are absolutely summable and
 `∫ ∏ⱼ z j ^ a j dQ(a) = ∑ₐ d a ∏ⱼ z j ^ a j` whenever `‖z j‖ < 1` for every `j`, then
@@ -71,7 +63,7 @@ theorem measureReal_singleton_eq_of_integral_prod_pow_eq_tsum (Q : Measure (ι �
     (a : ι → ℕ) : (Q.real {a} : 𝕜) = d a := by
   refine congrFun (TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq (𝕜 := 𝕜)
     (c := fun a ↦ (Q.real {a} : 𝕜)) one_pos
-    (by simpa using summable_norm_measureReal_singleton (𝕜 := 𝕜) Q) (by simpa using hd)
+    (by simpa using (summable_measureReal_singleton (ν := Q)).abs) (by simpa using hd)
     fun z hz ↦ ?_) a
   have hz' (j : ι) : ‖z j‖ < 1 := (norm_le_pi_norm z j).trans_lt (mem_ball_zero_iff.1 hz)
   simp only [smul_eq_mul, mul_comm (∏ j, z j ^ _)]
@@ -86,7 +78,7 @@ theorem Measure.ext_of_integral_prod_pow {Q Q' : Measure (ι → ℕ)} [IsFinite
     Q = Q' :=
   Measure.ext_of_measureReal_singleton fun a ↦ by
     exact_mod_cast measureReal_singleton_eq_of_integral_prod_pow_eq_tsum Q
-      (summable_norm_measureReal_singleton Q') (fun z hz ↦ (h z hz).trans
+      (by simpa using (summable_measureReal_singleton (ν := Q')).abs) (fun z hz ↦ (h z hz).trans
         (hasSum_measureReal_singleton_mul_prod_pow Q' fun j ↦ (hz j).le).tsum_eq.symm) a
 
 end MeasureTheory
