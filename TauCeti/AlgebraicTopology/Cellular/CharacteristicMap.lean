@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 public import TauCeti.Topology.CWComplex.Classical.OpenCells
 
 /-!
-# The characteristic maps of the `n`-cells induce isomorphisms on relative homology
+# The characteristic maps of the `n`-cells induce isomorphisms on relative homology and cohomology
 
 For a relative CW complex, the characteristic maps of the `n`-cells assemble into a map of pairs
 `TauCeti.characteristicPairMap C n : ∐ⱼ (Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)` from the disjoint union, over
@@ -280,6 +280,13 @@ private lemma excisive_sigmaOpenShellPairToShellPair :
     exact isOpen_lt (continuous_norm_sigma_snd ι n) continuous_const
   · rw [TopPair.range_ofSubset_map, coe_fst_sigmaOpenShellPairToShellPair] at hx
     rw [TopPair.range_ofSubset_map]
+    obtain ⟨i, y⟩ := x
+    -- Both shells are cut out by the norm of the coordinate, which the inclusion of the open
+    -- balls into the disks leaves unchanged.
+    rw [Sigma.map_mk] at hx
+    change 2⁻¹ < ‖((inclusion ball_subset_closedBall y : closedBall (0 : Fin n → ℝ) 1) :
+      Fin n → ℝ)‖ at hx
+    rw [coe_inclusion] at hx
     exact hx
   · rw [TopPair.range_ofSubset_map]
     exact isOpen_lt continuous_const (continuous_norm_sigma_snd ι n)
@@ -422,7 +429,7 @@ private lemma excisive_sigmaOpenShellPairToOpenNeighborhoodPair (n : ℕ) :
     rw [map_mem_skeletonOpenNeighborhood_iff j (mem_ball_zero_iff.1 y.property).le] at hy'
     exact ⟨⟨⟨j, y⟩, hy'⟩, rfl⟩
   · rw [TopPair.range_ofInclusion_map]
-    exact isOpen_skeletonOpenNeighborhood C n
+    exact isOpen_preimage_val_skeletonOpenNeighborhood C n
   · rw [range_fst_sigmaOpenShellPairToOpenNeighborhoodPair, TopPair.range_ofInclusion_map]
     refine eq_univ_of_forall fun (x : (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set X)) ↦ ?_
     by_cases hx : (x : X) ∈ (skeletonLT C n : Set X)
@@ -501,6 +508,17 @@ lemma cellularChainGroupIsoSigmaDiskPair_inv (n : ℕ) :
 
 end
 
+/-- The thickening of the skeletal pair is the identity of `Xⁿ`, so the local coefficient system
+it pulls `L` back to is `L`, up to the canonical isomorphism. -/
+private def pullbackSkeletonPairToOpenNeighborhoodIso {R : Type u} [Ring R] (n : ℕ)
+    (L : LocalCoefficientSystem.{u, w, v} R (skeletonPair C n).fst) :
+    (LocalCoefficientSystem.pullback
+      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom).obj L ≅ L :=
+  eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L)
+    (ContinuousMap.ext (skeletonPairToOpenNeighborhood_fst_apply C n) :
+      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom = ContinuousMap.id _)) ≪≫
+    (LocalCoefficientSystem.pullbackIdIso _).app L
+
 section LocalCoefficients
 
 open LocalCoefficientSystem
@@ -537,7 +555,7 @@ private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToShellPair (ι : Type 
   have ⟨hf, hsnd, hB, hcov⟩ := excisive_sigmaOpenShellPairToShellPair ι n
   isIso_twistedHomologyMap_of_isOpenEmbedding _ L hf hsnd hB hcov k
 
-/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonNeighborhood C n)`, read through the
+/-- **Excision of `Xⁿ⁻¹`** from `(Xⁿ, TauCeti.skeletonOpenNeighborhood C n)`, read through the
 characteristic maps of the open `n`-cells, with local coefficients. -/
 private lemma isIso_twistedHomologyMap_sigmaOpenShellPairToOpenNeighborhoodPair (n k : ℕ)
     (L : LocalCoefficientSystem.{u, w, max w v} R (skeletonOpenNeighborhoodPair C n).fst) :
@@ -577,15 +595,10 @@ instance isIso_twistedHomologyMap_characteristicPairMap (n k : ℕ)
   rw [TopPair.twistedHomologyMap_comp] at hcomp
   have := isIso_twistedHomologyMap_skeletonPairToOpenNeighborhood C n k L'
   rw [isIso_comp_left_iff, isIso_comp_right_iff] at hcomp
-  -- The thickening of the skeletal pair is the identity of `Xⁿ`, so the system it pulls `L` back
-  -- to is `L`, up to the canonical isomorphism, which the homology maps are natural in.
-  have hid : (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom = ContinuousMap.id _ :=
-    ContinuousMap.ext (skeletonPairToOpenNeighborhood_fst_apply C n)
-  let η : (LocalCoefficientSystem.pullback
-      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom).obj L' ≅ L :=
-    eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L') hid) ≪≫
-      (pullbackIdIso _).app L
-  exact (TopPair.isIso_twistedHomologyMap_iff_of_iso (characteristicPairMap C n) _ η k).1 hcomp
+  -- The system the thickening of the skeletal pair pulls `L` back to is `L`, up to the canonical
+  -- isomorphism, which the homology maps are natural in.
+  exact (TopPair.isIso_twistedHomologyMap_iff_of_iso (characteristicPairMap C n) _
+    (pullbackSkeletonPairToOpenNeighborhoodIso C n L) k).1 hcomp
 
 end LocalCoefficients
 
@@ -655,15 +668,10 @@ theorem quasiIso_directCochainComplexMap_characteristicPairMap (n : ℕ)
     infer_instance
   rw [TopPair.directCochainComplexMap_comp] at hcomp
   have hχ := (quasiIso_iff_comp_right _ _).1 ((quasiIso_iff_comp_left _ _).1 hcomp)
-  -- The thickening of the skeletal pair is the identity of `Xⁿ`, so the system it pulls `L` back
-  -- to is `L`, up to the canonical isomorphism, which the cochain maps are natural in.
-  have hid : (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom = ContinuousMap.id _ :=
-    ContinuousMap.ext (skeletonPairToOpenNeighborhood_fst_apply C n)
-  let η : (LocalCoefficientSystem.pullback
-      (TopPair.Hom.fst (skeletonPairToOpenNeighborhood C n)).hom).obj L' ≅ L :=
-    eqToIso (congrArg (fun g ↦ (LocalCoefficientSystem.pullback g).obj L') hid) ≪≫
-      (pullbackIdIso _).app L
-  rw [← quasiIso_iff_comp_left ((skeletonPair C n).directCochainComplexCoefficientMap η.hom),
+  -- The system the thickening of the skeletal pair pulls `L` back to is `L`, up to the canonical
+  -- isomorphism, which the cochain maps are natural in.
+  rw [← quasiIso_iff_comp_left ((skeletonPair C n).directCochainComplexCoefficientMap
+      (pullbackSkeletonPairToOpenNeighborhoodIso C n L).hom),
     TopPair.directCochainComplexMap_naturality]
   infer_instance
 

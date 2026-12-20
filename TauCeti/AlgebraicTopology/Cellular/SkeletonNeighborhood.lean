@@ -27,9 +27,10 @@ cohomology with values in a local system.  In particular the cellular chain grou
 
 The point of the replacement is excision: unlike `Xⁿ⁻¹`, the subspace
 `TauCeti.skeletonOpenNeighborhood C n` is open in `Xⁿ`
-(`TauCeti.isOpen_skeletonOpenNeighborhood`) and contains `Xⁿ⁻¹`, so `Xⁿ⁻¹` can be excised from the
-new pair, leaving the open `n`-cells relative to their open outer halves. Openness of the subspace
-is what excision for relative cohomology with values in a local system needs.
+(`TauCeti.isOpen_preimage_val_skeletonOpenNeighborhood`) and contains `Xⁿ⁻¹`, so `Xⁿ⁻¹` can be
+excised from the new pair, leaving the open `n`-cells relative to their open outer halves.
+Openness of the subspace is what excision for relative cohomology with values in a local system
+needs.
 
 ## Main results
 

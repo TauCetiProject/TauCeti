@@ -101,8 +101,8 @@ theorem isZero_directCohomology_sigmaDiskPair_of_ne (ι : Type u) {n k : ℕ} (h
   -- On the disjoint union of the Euclidean disk pairs, use additivity and the single disks.
   have h : IsZero ((TopPair.sigma fun _ : ι ↦ diskBoundaryPair.{u} n).directCohomology
       ((LocalCoefficientSystem.pullback (TopPair.Hom.fst e.hom).hom).obj L) k) :=
-    (IsZero.iff_id_eq_zero _).2 ((TopPair.isLimitFanDirectCohomology.{u, u, u} _ _ k).hom_ext
-      fun _ ↦ (TopPair.isZero_directCohomology_diskBoundaryPair_of_ne hk _).eq_of_tgt _ _)
+    (TopPair.isLimitFanDirectCohomology.{u, u, u} _ _ k).isZero_pt
+      (Functor.isZero _ fun _ ↦ TopPair.isZero_directCohomology_diskBoundaryPair_of_ne hk _)
   exact h.of_iso (asIso (TopPair.directCohomologyMap e.hom L k))
 
 variable {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]

@@ -395,6 +395,10 @@ private lemma isEmbedding_snd_toInterPair (hf : IsEmbedding (Hom.fst f)) :
     IsEmbedding (Hom.snd (toInterPair f)) := by
   refine IsEmbedding.of_comp (Hom.snd (toInterPair f)).hom.continuous
     (continuous_subtypeVal.comp continuous_subtypeVal) ?_
+  -- By the definition of `toInterPair`, the subspace component followed by the two inclusions
+  -- is the ambient component of `f` on the subspace of `P`.
+  have h : (Subtype.val ∘ Subtype.val) ∘ Hom.snd (toInterPair f) = Hom.fst f ∘ P.map := rfl
+  rw [h]
   exact hf.comp P.isEmbedding_map
 
 /-- When the subspace of `P` is the full preimage of that of `Q`, the map from `P` to `(A, A ∩ B)`
