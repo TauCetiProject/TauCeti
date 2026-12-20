@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Process.ContinuousAE
 
@@ -204,15 +205,6 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
         (((hBm (t (ks k) (i + 1))).sub
           (hBm (t (ks k) i))).pow_const 2)).aestronglyMeasurable
 
-/-- A pointwise bound `|X| ≤ K` makes `X` square integrable with second moment at most `K ^ 2`. -/
-private lemma memLp_two_and_integral_sq_le_of_abs_le [IsProbabilityMeasure P] {X : Ω → ℝ}
-    (hX : AEStronglyMeasurable X P) {K : ℝ} (h : ∀ ω, |X ω| ≤ K) :
-    MemLp X 2 P ∧ ∫ ω, X ω ^ 2 ∂P ≤ K ^ 2 :=
-  ⟨MemLp.of_bound hX K (ae_of_all _ fun ω ↦ by simpa only [Real.norm_eq_abs] using h ω),
-    (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (integrable_const _)
-      (ae_of_all _ fun ω ↦ by
-        simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (h ω) 2)).trans (by simp)⟩
-
 /-- Left-weighted Brownian quadratic sums with weights `g (B tᵢ)` converge in probability to the
 samplewise time integral of `g ∘ B`, for every continuous `g : ℝ → ℝ`, when `B` has almost
 surely continuous paths. No moment of `g ∘ B` is assumed: on the event that the path stays in
@@ -243,12 +235,12 @@ theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ
         rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
         exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
           fun h ↦ h.2.trans (le_max_left _ _))⟩) (fun g' hg' ⟨C, hC⟩ ↦ ?_) hg
-  have hH (u : ℝ≥0) := memLp_two_and_integral_sq_le_of_abs_le (P := P)
-    (hg'.measurable.comp (hBm u)).aestronglyMeasurable fun ω ↦ hC (B u ω)
   exact hB.tendstoInMeasure_sum_mul_sq_sub (H := fun u ω ↦ g' (B u ω)) (M := C ^ 2)
     (fun u _ ↦ hg'.measurable.comp (hB.adapted u))
     (hcont.mono fun ω hω ↦ (hg'.comp hω).continuousOn)
-    (fun u _ ↦ (hH u).1) (fun u _ ↦ (hH u).2) ht ha hb hmesh hlim
+    (fun u _ ↦ MemLp.of_bound (hg'.measurable.comp (hBm u)).aestronglyMeasurable C
+      (ae_of_all _ fun ω ↦ hC (B u ω)))
+    (fun u _ ↦ integral_sq_le_sq_of_abs_le (ae_of_all _ fun ω ↦ hC (B u ω))) ht ha hb hmesh hlim
 
 /-- Centered Brownian quadratic sums weighted by `cᵢ g (B tᵢ)` vanish in probability along
 vanishing-mesh deterministic grids up to a fixed horizon, for every continuous `g : ℝ → ℝ` and
@@ -276,11 +268,11 @@ theorem tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub (hB : IsFilteredPreBrownian
   have hbound k i (hi : i < n k) (ω : Ω) : |c k i * g' (B (t k i) ω)| ≤ C * D := by
     rw [abs_mul]
     exact mul_le_mul (hc k i hi) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hc k i hi))
-  have hH k i (hi : i < n k) := memLp_two_and_integral_sq_le_of_abs_le (P := P)
-    ((hg'.measurable.comp (hBm _)).const_mul _).aestronglyMeasurable (hbound k i hi)
   exact hB.tendstoInMeasure_sum_mul_sq_sub_sub ht (H := fun k i ω ↦ c k i * g' (B (t k i) ω))
     (fun k i _ ↦ (hg'.measurable.comp (hB.adapted _)).const_mul _)
-    (fun k i hi ↦ (hH k i hi).1) (M := (C * D) ^ 2) (fun k i hi ↦ (hH k i hi).2)
+    (fun k i hi ↦ MemLp.of_bound ((hg'.measurable.comp (hBm _)).const_mul _).aestronglyMeasurable
+      (C * D) (ae_of_all _ (hbound k i hi))) (M := (C * D) ^ 2)
+    (fun k i hi ↦ integral_sq_le_sq_of_abs_le (ae_of_all _ (hbound k i hi)))
     (L := T) (fun k ↦ (sub_le_self _ (t k 0).coe_nonneg).trans (NNReal.coe_le_coe.2 (hT k)))
     hmesh hlim
 

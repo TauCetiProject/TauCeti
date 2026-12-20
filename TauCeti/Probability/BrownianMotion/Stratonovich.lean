@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
-import TauCeti.Topology.MetricSpace.Pseudo.Constructions
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # Brownian Stratonovich sums
@@ -54,14 +54,6 @@ namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
-grid points. -/
-private theorem dist_succ_le_of_monotoneOn {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
-    (ht : MonotoneOn t (Iic n)) (hmesh : ∀ i < n, (t (i + 1) : ℝ) - t i ≤ δ) {i : ℕ}
-    (hi : i < n) : dist (t (i + 1)) (t i) ≤ δ :=
-  (dist_comm _ _).trans_le ((NNReal.dist_eq_sub_of_le
-    (ht (mem_Iic.2 hi.le) (mem_Iic.2 hi) (Nat.le_succ i))).trans_le (hmesh i hi))
-
 /-- Along nondecreasing grids from `a` to `b` whose mesh tends to zero, the Brownian quadratic
 sums `Σ (B_{tᵢ₊₁} - B_{tᵢ})²` converge in probability to the elapsed time `b - a`. -/
 private theorem tendstoInMeasure_sum_range_sq (hB : IsBrownianReal B P)
@@ -100,46 +92,8 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum (hB : IsBrownianReal B P)
   exact TauCeti.Probability.tendstoInMeasure_stratonovich_symmetric_sum
     (hB.cont.mono fun _ hω ↦ hω.continuousOn) hh hH
     (fun _ _ _ ↦ (hB.aemeasurable _).aestronglyMeasurable) hmem ha hb
-    (fun k _ hi ↦ dist_succ_le_of_monotoneOn (hgrid k) (hmesh k) hi) hδ
+    (fun k _ hi ↦ NNReal.dist_succ_le_of_monotoneOn (hgrid k) (hmesh k) hi) hδ
     (tendstoInMeasure_sum_range_sq hB hgrid ha hb hmesh hδ)
-
-/-- The refinement of a grid by the midpoints of its cells: it lists the grid points and the
-midpoints alternately. -/
-private noncomputable def midpointRefinement (t : ℕ → ℝ≥0) (j : ℕ) : ℝ≥0 :=
-  (t (j / 2) + t ((j + 1) / 2)) / 2
-
-private theorem midpointRefinement_two_mul (t : ℕ → ℝ≥0) (i : ℕ) :
-    midpointRefinement t (2 * i) = t i := by
-  simp only [midpointRefinement, show 2 * i / 2 = i by omega, show (2 * i + 1) / 2 = i by omega,
-    ← two_mul]
-  exact mul_div_cancel_left₀ _ two_ne_zero
-
-private theorem midpointRefinement_two_mul_add_one (t : ℕ → ℝ≥0) (i : ℕ) :
-    midpointRefinement t (2 * i + 1) = (t i + t (i + 1)) / 2 := by
-  simp only [midpointRefinement, show (2 * i + 1) / 2 = i by omega,
-    show (2 * i + 1 + 1) / 2 = i + 1 by omega]
-
-private theorem monotoneOn_midpointRefinement {t : ℕ → ℝ≥0} {n : ℕ}
-    (ht : MonotoneOn t (Iic n)) : MonotoneOn (midpointRefinement t) (Iic (2 * n)) :=
-  fun j hj j' hj' hjj' ↦ by
-    simp only [mem_Iic] at hj hj'
-    exact div_le_div_of_nonneg_right (add_le_add
-      (ht (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))
-      (ht (mem_Iic.2 (by omega)) (mem_Iic.2 (by omega)) (by omega))) zero_le_two
-
-private theorem midpointRefinement_succ_sub_le {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
-    (hmesh : ∀ i < n, (t (i + 1) : ℝ) - t i ≤ δ) {j : ℕ} (hj : j < 2 * n) :
-    (midpointRefinement t (j + 1) : ℝ) - midpointRefinement t j ≤ δ / 2 := by
-  obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' j
-  · have := hmesh i (by omega)
-    rw [midpointRefinement_two_mul_add_one, midpointRefinement_two_mul]
-    push_cast
-    linarith
-  · have := hmesh i (by omega)
-    rw [show 2 * i + 1 + 1 = 2 * (i + 1) by ring, midpointRefinement_two_mul,
-      midpointRefinement_two_mul_add_one]
-    push_cast
-    linarith
 
 /-- Refining a grid by the midpoints of its cells splits the temporal-midpoint sums into the
 symmetric-endpoint sums of the refined grid, half the alternating sum of the first-order residuals
@@ -147,7 +101,7 @@ symmetric-endpoint sums of the refined grid, half the alternating sum of the fir
 sums weighted by `h'`, and a quarter of the difference of the left-point and midpoint Riemann sums
 of `h' ∘ y`. -/
 private theorem sum_midpoint_eq (h h' : ℝ → ℝ) (y : ℝ≥0 → ℝ) (t : ℕ → ℝ≥0) (n : ℕ) :
-    let s := midpointRefinement t
+    let s := NNReal.midpointRefinement t
     ∑ i ∈ Finset.range n, h (y ((t i + t (i + 1)) / 2)) * (y (t (i + 1)) - y (t i)) =
       ∑ j ∈ Finset.range (2 * n),
           (h (y (s j)) + h (y (s (j + 1)))) / 2 * (y (s (j + 1)) - y (s j)) +
@@ -162,17 +116,17 @@ private theorem sum_midpoint_eq (h h' : ℝ → ℝ) (y : ℝ≥0 → ℝ) (t : 
   | succ n ih =>
     rw [Finset.sum_range_succ, ih, show 2 * (n + 1) = 2 * n + 1 + 1 by ring]
     simp only [Finset.sum_range_succ]
-    rw [show 2 * n + 1 + 1 = 2 * (n + 1) by ring, midpointRefinement_two_mul,
-      midpointRefinement_two_mul, midpointRefinement_two_mul_add_one]
+    rw [show 2 * n + 1 + 1 = 2 * (n + 1) by ring, NNReal.midpointRefinement_two_mul,
+      NNReal.midpointRefinement_two_mul, NNReal.midpointRefinement_two_mul_add_one]
     simp only [pow_succ, pow_mul, NNReal.coe_div, NNReal.coe_add, NNReal.coe_ofNat]
     ring
 
-/-- For a `C¹` function `h` with primitive `H`, the first-order residuals
+/-- For a `C¹` function `h`, the first-order residuals
 `(h(B_{sⱼ₊₁}) - h(B_{sⱼ}))(B_{sⱼ₊₁} - B_{sⱼ}) - h'(B_{sⱼ})(B_{sⱼ₊₁} - B_{sⱼ})²`, summed with
 alternating signs along vanishing-mesh grids, vanish in probability. -/
 private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianReal B P)
-    (hBm : ∀ t, Measurable (B t)) {h H : ℝ → ℝ} (hh : ContDiff ℝ 1 h)
-    (hH : ∀ y, HasDerivAt H (h y) y) {n : ℕ → ℕ} {s : ℕ → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ℕ → ℝ}
+    (hBm : ∀ t, Measurable (B t)) {h : ℝ → ℝ} (hh : ContDiff ℝ 1 h)
+    {n : ℕ → ℕ} {s : ℕ → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ℕ → ℝ}
     (hs : ∀ k, MonotoneOn (s k) (Iic (n k))) (ha : ∀ k, s k 0 = a) (hb : ∀ k, s k (n k) = b)
     (hmesh : ∀ k, ∀ j < n k, (s k (j + 1) : ℝ) - s k j ≤ δ k) (hδ : Tendsto δ atTop (𝓝 0)) :
     TendstoInMeasure P (fun k ω ↦ (∑ j ∈ Finset.range (n k), (-1) ^ j *
@@ -180,10 +134,6 @@ private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianRe
         deriv h (B (s k j) ω) * (B (s k (j + 1)) ω - B (s k j) ω) ^ 2)) / 2)
       atTop (fun _ ↦ 0) := by
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hderiv : deriv H = h := funext fun y ↦ (hH y).deriv
-  have hH2 : ContDiff ℝ 2 H := by
-    rw [← one_add_one_eq_two, contDiff_succ_iff_deriv, hderiv]
-    exact ⟨fun y ↦ (hH y).differentiableAt, by simp, hh⟩
   have hcont (j : ℕ) : Continuous fun p : ℝ × ℝ ↦ (-1 : ℝ) ^ j *
       ((h p.2 - h p.1) * (p.2 - p.1) - deriv h p.1 * (p.2 - p.1) ^ 2) := by
     have := hh.continuous
@@ -201,14 +151,14 @@ private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianRe
   have hk : Tendsto (fun j ↦ φ (ψ j)) atTop atTop := hφ.tendsto_atTop.comp hψ.tendsto_atTop
   have hsum := TauCeti.tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn
     (r := fun x y ↦ |(h y - h x) * (y - x) - deriv h x * (y - x) ^ 2|) (fun ε hε ↦ by
-      simpa only [hderiv, abs_abs] using
-        TauCeti.exists_pos_forall_abs_deriv_sub_mul_sub_le_of_isCompact (f := H)
-          (fun z _ ↦ hH2.contDiffAt) (isCompact_Icc.image hc) hε)
+      simpa only [abs_abs] using
+        TauCeti.exists_pos_forall_abs_sub_mul_sub_sub_deriv_mul_sq_le_of_isCompact
+          (fun z _ ↦ hh.contDiffAt) (isCompact_Icc.image hc) hε)
     isCompact_Icc hc.continuousOn (n := fun m ↦ n (φ (ψ m))) (t := fun m ↦ s (φ (ψ m)))
     (K := (b : ℝ) - a + 1) (Eventually.of_forall fun m j hj ↦ ⟨ha (φ (ψ m)) ▸
       hs _ (mem_Iic.2 (Nat.zero_le _)) (mem_Iic.2 hj) (Nat.zero_le j),
         hb (φ (ψ m)) ▸ hs _ (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj⟩)
-    (Eventually.of_forall fun m _ hj ↦ dist_succ_le_of_monotoneOn (hs _) (hmesh _) hj)
+    (Eventually.of_forall fun m _ hj ↦ NNReal.dist_succ_le_of_monotoneOn (hs _) (hmesh _) hj)
     (hδ.comp hk) (((tendsto_order.1 hQω).2 _ (lt_add_one _)).mono fun _ hm ↦ hm.le)
   rw [← zero_div (2 : ℝ)]
   exact (squeeze_zero_norm (fun m ↦ (norm_sum_le _ _).trans_eq
@@ -259,14 +209,14 @@ private theorem tendstoInMeasure_stratonovich_midpoint_sum_of_stronglyMeasurable
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   have hh' : Continuous (deriv h) := hh.continuous_deriv le_rfl
   -- Refine each grid by the midpoints of its cells; the refined mesh is half the original one.
-  let s (k : ℕ) := midpointRefinement (grid k)
+  let s (k : ℕ) := NNReal.midpointRefinement (grid k)
   have hsmono (k : ℕ) : MonotoneOn (s k) (Iic (2 * N k)) :=
-    monotoneOn_midpointRefinement (hgrid k)
+    NNReal.monotoneOn_midpointRefinement (hgrid k)
   have hsa (k : ℕ) : s k 0 = a := by
-    simpa only [mul_zero, ha] using midpointRefinement_two_mul (grid k) 0
-  have hsb (k : ℕ) : s k (2 * N k) = b := (midpointRefinement_two_mul _ _).trans (hb k)
+    simpa only [mul_zero, ha] using NNReal.midpointRefinement_two_mul (grid k) 0
+  have hsb (k : ℕ) : s k (2 * N k) = b := (NNReal.midpointRefinement_two_mul _ _).trans (hb k)
   have hsmesh (k j : ℕ) (hj : j < 2 * N k) : (s k (j + 1) : ℝ) - s k j ≤ δ k / 2 :=
-    midpointRefinement_succ_sub_le (hmesh k) hj
+    NNReal.midpointRefinement_succ_sub_le (hmesh k) hj
   have hδ2 : Tendsto (fun k ↦ δ k / 2) atTop (𝓝 0) := by simpa using hδ.div_const 2
   -- The symmetric-endpoint sums of the refined grids converge to the chain-rule limit, and the
   -- three corrections vanish: the residuals are `o` of the quadratic sums, the alternating
@@ -274,7 +224,7 @@ private theorem tendstoInMeasure_stratonovich_midpoint_sum_of_stronglyMeasurable
   -- midpoint Riemann sums of `h' ∘ B` have the same limit.
   have hsym := hB.tendstoInMeasure_stratonovich_symmetric_sum hh hH (N := fun k ↦ 2 * N k)
     (grid := s) hsmono hsa hsb hsmesh hδ2
-  have hE₁ := tendstoInMeasure_sum_neg_one_pow_mul_residual hB (fun t ↦ (hBm t).measurable) hh hH
+  have hE₁ := tendstoInMeasure_sum_neg_one_pow_mul_residual hB (fun t ↦ (hBm t).measurable) hh
     hsmono hsa hsb hsmesh hδ2
   have hE₂ := (hB.toIsPreBrownianReal.isFilteredPreBrownianReal_natural hBm)
     |>.tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub hB.cont hh' (n := fun k ↦ 2 * N k) (t := s)

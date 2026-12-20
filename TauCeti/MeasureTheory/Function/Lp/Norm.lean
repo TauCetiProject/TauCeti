@@ -755,6 +755,15 @@ theorem integral_norm_sq_le_sq_mul_of_norm_le {α E F : Type*} [MeasurableSpace 
   rw [← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) hx 2
 
+/-- A real function bounded by `K` almost everywhere has second moment at most `K ^ 2` under a
+probability measure. No measurability is needed. -/
+theorem integral_sq_le_sq_of_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsProbabilityMeasure μ] {f : α → ℝ} {K : ℝ} (h : ∀ᵐ x ∂μ, |f x| ≤ K) :
+    ∫ x, f x ^ 2 ∂μ ≤ K ^ 2 :=
+  (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _) (integrable_const _)
+    (h.mono fun x hx ↦ by
+      simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hx 2)).trans (by simp)
+
 /-- Applying continuous linear maps `B x` with `‖B x‖ ≤ c` almost everywhere to `f ∈ L²` gives
 `x ↦ B x (f x) ∈ L²`, with `∫ ‖B x (f x)‖² ≤ c² ∫ ‖f‖²`. -/
 theorem memLp_clm_apply_and_integral_norm_sq_le {α 𝕜 E F : Type*} [MeasurableSpace α]
