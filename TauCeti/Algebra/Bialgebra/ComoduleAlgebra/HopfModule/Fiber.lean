@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
+public import TauCeti.LinearAlgebra.TensorProduct.EvalBaseChange
 
 /-!
 # The action of arrows on the fibres of a relative Hopf module
@@ -29,7 +30,6 @@ bialgebra on the scalar extension of a comodule.
 
 ## Main definitions
 
-* `TauCeti.IsRelativeHopfModule.evalFiber`: the map `n ⊗ c ↦ l (c) ⊗ n` for a linear map `l`.
 * `TauCeti.IsRelativeHopfModule.fiberMap`: the action of an arrow on the fibres.
 
 ## Main results
@@ -55,47 +55,10 @@ namespace TauCeti.IsRelativeHopfModule
 
 open Comodule (coact)
 open ComoduleAlgebra (PointHom)
+open TauCeti.TensorProduct (evalBaseChange evalBaseChange_tmul evalBaseChange_comp
+  baseChange_evalBaseChange)
 
 variable {R H A S T U : Type*} [CommSemiring R]
-
-section Eval
-
-variable {C N : Type*} [AddCommMonoid C] [Module R C] [CommSemiring A] [Algebra R A]
-  [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
-  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-
-variable (A N) in
-/-- The map `N ⊗[R] C → T ⊗[A] N`, `n ⊗ c ↦ l (c) ⊗ n`, for a linear map `l : C → T` into an
-`A`-algebra. -/
-noncomputable def evalFiber (l : C →ₗ[R] T) : N ⊗[R] C →ₗ[R] T ⊗[A] N :=
-  TensorProduct.lift <| LinearMap.mk₂ R (fun n c ↦ l c ⊗ₜ[A] n)
-    (fun _ _ _ ↦ TensorProduct.tmul_add _ _ _) (fun _ _ _ ↦ TensorProduct.tmul_smul _ _ _)
-    (fun _ _ _ ↦ by rw [map_add, TensorProduct.add_tmul])
-    (fun _ _ _ ↦ by rw [map_smul, TensorProduct.smul_tmul'])
-
-/-- The value of `evalFiber l` on a pure tensor. -/
-@[simp]
-theorem evalFiber_tmul (l : C →ₗ[R] T) (n : N) (c : C) :
-    evalFiber A N l (n ⊗ₜ c) = l c ⊗ₜ[A] n :=
-  (rfl)
-
-/-- Evaluation at a composite `l ∘ f`. -/
-theorem evalFiber_comp {D : Type*} [AddCommMonoid D] [Module R D] (l : C →ₗ[R] T) (f : D →ₗ[R] C)
-    (w : N ⊗[R] D) : evalFiber A N (l ∘ₗ f) w = evalFiber A N l (f.lTensor N w) := by
-  induction w with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul n d => simp
-
-/-- Evaluation is natural in the module. -/
-theorem baseChange_evalFiber {N' : Type*} [AddCommMonoid N'] [Module R N'] [Module A N']
-    [IsScalarTower R A N'] (f : N →ₗ[A] N') (l : C →ₗ[R] T) (w : N ⊗[R] C) :
-    f.baseChange T (evalFiber A N l w) =
-      evalFiber A N' l ((f.restrictScalars R).rTensor C w) := by
-  induction w with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul n c => simp
-
-end Eval
 
 section Bialgebra
 
@@ -107,10 +70,10 @@ variable [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A] [ComoduleAl
   [IsRelativeHopfModule R H A N]
 
 /-- The evaluation of the coaction at a point `g` is semilinear for `a ↦ ∑ a₀ * g (a₁)`. -/
-theorem evalFiber_coact_smul (g : H →ₐ[R] T) (a : A) (n : N) :
-    evalFiber A N g.toLinearMap (coact (a • n)) =
+theorem evalBaseChange_coact_smul (g : H →ₐ[R] T) (a : A) (n : N) :
+    evalBaseChange A N g.toLinearMap (coact (a • n)) =
       productMap (IsScalarTower.toAlgHom R A T) g (coact (R := R) (C := H) a) •
-        evalFiber A N g.toLinearMap (coact n) := by
+        evalBaseChange A N g.toLinearMap (coact n) := by
   rw [coact_smul, Comodule.tensorCoact_tmul]
   induction coact (R := R) (C := H) a with
   | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, add_smul, hx, hy]
@@ -125,20 +88,20 @@ variable (N) in
 private noncomputable def fiberAddHom (x : PointHom R H A S T) : S ⊗[A] N →+ T ⊗[A] N :=
   TensorProduct.liftAddHom
     { toFun := fun s ↦ (DistribSMul.toAddMonoidHom (T ⊗[A] N) (x.toAlgHom s)).comp
-        (evalFiber A N x.point.toLinearMap ∘ₗ coact (R := R) (C := H)).toAddMonoidHom
+        (evalBaseChange A N x.point.toLinearMap ∘ₗ coact (R := R) (C := H)).toAddMonoidHom
       map_zero' := AddMonoidHom.ext fun n ↦ by simp
       map_add' := fun s t ↦ AddMonoidHom.ext fun n ↦ by simp [add_smul] }
     fun a s n ↦ by
       -- The compatibility field of `liftAddHom` states the goal for applied composites.
-      change x.toAlgHom (a • s) • evalFiber A N x.point.toLinearMap (coact n) =
-        x.toAlgHom s • evalFiber A N x.point.toLinearMap (coact (a • n))
-      rw [evalFiber_coact_smul, ← x.toAlgHom_algebraMap, smul_smul, ← map_mul, mul_comm,
+      change x.toAlgHom (a • s) • evalBaseChange A N x.point.toLinearMap (coact n) =
+        x.toAlgHom s • evalBaseChange A N x.point.toLinearMap (coact (a • n))
+      rw [evalBaseChange_coact_smul, ← x.toAlgHom_algebraMap, smul_smul, ← map_mul, mul_comm,
         Algebra.smul_def]
 
 /-- The value of the additive map on a pure tensor. -/
 private theorem fiberAddHom_tmul (x : PointHom R H A S T) (s : S) (n : N) :
     fiberAddHom N x (s ⊗ₜ n) =
-      x.toAlgHom s • evalFiber A N x.point.toLinearMap (coact (R := R) (C := H) n) :=
+      x.toAlgHom s • evalBaseChange A N x.point.toLinearMap (coact (R := R) (C := H) n) :=
   rfl
 
 variable (N) in
@@ -153,49 +116,57 @@ noncomputable def fiberMap (x : PointHom R H A S T) :
     | add z w hz hw => rw [smul_add, map_add, hz, hw, map_add, smul_add]
     | tmul s n =>
       rw [TensorProduct.smul_tmul', smul_eq_mul, fiberAddHom_tmul, fiberAddHom_tmul, map_mul,
-        mul_smul]
-      rfl
+        mul_smul, RingHom.coe_coe]
 
 /-- The action of an arrow on a pure tensor. -/
+@[simp]
 theorem fiberMap_tmul (x : PointHom R H A S T) (s : S) (n : N) :
     fiberMap N x (s ⊗ₜ n) =
-      x.toAlgHom s • evalFiber A N x.point.toLinearMap (coact (R := R) (C := H) n) :=
+      x.toAlgHom s • evalBaseChange A N x.point.toLinearMap (coact (R := R) (C := H) n) :=
   (rfl)
+
+omit [ComoduleAlgebra R H A] [IsRelativeHopfModule R H A N] in
+/-- The unit of the monoid of points acts as the identity: `∑ ε (n₁) ⊗ n₀ = 1 ⊗ n`. -/
+theorem evalBaseChange_one_coact (n : N) :
+    evalBaseChange A N (1 : WithConv (H →ₐ[R] T)).ofConv.toLinearMap (coact (R := R) (C := H) n) =
+      1 ⊗ₜ n := by
+  have h : (1 : WithConv (H →ₐ[R] T)).ofConv.toLinearMap =
+      Algebra.linearMap R T ∘ₗ Coalgebra.counit :=
+    LinearMap.ext AlgHom.convOne_apply
+  rw [h, evalBaseChange_comp, Comodule.lTensor_counit_coact]
+  simp
 
 /-- The identity arrow acts as the identity. -/
 @[simp]
 theorem fiberMap_refl [IsScalarTower R A S] (z : S ⊗[A] N) :
     fiberMap N (PointHom.refl R H A S) z = z := by
-  have h (w : N ⊗[R] H) :
-      evalFiber A N (T := S) (1 : WithConv (H →ₐ[R] S)).ofConv.toLinearMap w =
-        1 ⊗ₜ TensorProduct.rid R N ((Coalgebra.counit (R := R) (A := H)).lTensor N w) := by
-    induction w with
-    | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
-    | tmul n h =>
-      rw [evalFiber_tmul, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, TensorProduct.tmul_smul,
-        TensorProduct.smul_tmul', ← Algebra.algebraMap_eq_smul_one]
-      rfl
   induction z with
   | add x y hx hy => rw [map_add, hx, hy]
   | tmul s n =>
-    have hc := LinearMap.congr_fun
-      (Comodule.lTensor_counit_comp_coact (R := R) (C := H) (M := N)) n
-    rw [LinearMap.comp_apply] at hc
-    rw [fiberMap_tmul, PointHom.refl_point, h, hc]
-    simp [TensorProduct.smul_tmul']
+    rw [fiberMap_tmul, PointHom.refl_point, evalBaseChange_one_coact, TensorProduct.smul_tmul',
+      smul_eq_mul, mul_one, PointHom.refl_toAlgHom, AlgHom.id_apply]
 
-/-- The action of an arrow on an evaluated tensor. -/
-private theorem fiberMap_evalFiber (y : PointHom R H A T U) (g : H →ₐ[R] T) (w : N ⊗[R] H) :
-    fiberMap N y (evalFiber A N g.toLinearMap w) =
-      evalFiber A N (productMap y.point (y.toAlgHom.comp g)).toLinearMap
+/-- **The action on points is associative.** An arrow `(ψ, k)` moves the action of a point `g` to
+the action of the point `k * (ψ ∘ g)`. -/
+theorem fiberMap_evalBaseChange_coact (y : PointHom R H A T U) (g : H →ₐ[R] T) (n : N) :
+    fiberMap N y (evalBaseChange A N g.toLinearMap (coact (R := R) (C := H) n)) =
+      evalBaseChange A N (toConv y.point * toConv (y.toAlgHom.comp g)).ofConv.toLinearMap
+        (coact (R := R) (C := H) n) := by
+  have h₁ (w : N ⊗[R] H) : fiberMap N y (evalBaseChange A N g.toLinearMap w) =
+      evalBaseChange A N (productMap y.point (y.toAlgHom.comp g)).toLinearMap
         (TensorProduct.assoc R N H H ((coact (R := R) (C := H)).rTensor H w)) := by
-  induction w with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul n h =>
-    rw [evalFiber_tmul, fiberMap_tmul, LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := H) n with
-    | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, smul_add, hx, hy]
-    | tmul n' h' => simp [TensorProduct.smul_tmul', mul_comm]
+    induction w with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul n h =>
+      rw [evalBaseChange_tmul, fiberMap_tmul, LinearMap.rTensor_tmul]
+      induction coact (R := R) (C := H) n with
+      | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, smul_add, hx, hy]
+      | tmul n' h' => simp [TensorProduct.smul_tmul', mul_comm]
+  have h₂ : (toConv y.point * toConv (y.toAlgHom.comp g)).ofConv.toLinearMap =
+      (productMap y.point (y.toAlgHom.comp g)).toLinearMap ∘ₗ Coalgebra.comul :=
+    LinearMap.ext fun h ↦ AlgHom.convMul_apply _ _ h
+  rw [h₁, h₂, evalBaseChange_comp]
+  exact congrArg _ (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := N)) n)
 
 /-- **The action respects composition.** The composite of two arrows acts as the composite of their
 actions. -/
@@ -204,12 +175,8 @@ theorem fiberMap_trans (x : PointHom R H A S T) (y : PointHom R H A T U) (z : S 
   induction z with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul s n =>
-    have h : (x.trans y).point.toLinearMap =
-        (productMap y.point (y.toAlgHom.comp x.point)).toLinearMap ∘ₗ Coalgebra.comul :=
-      LinearMap.ext fun h ↦ AlgHom.convMul_apply _ _ h
-    have hc := LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := N)) n
-    rw [fiberMap_tmul, fiberMap_tmul, map_smulₛₗ, fiberMap_evalFiber, h, evalFiber_comp]
-    exact congrArg (y.toAlgHom (x.toAlgHom s) • evalFiber A N _ ·) hc.symm
+    rw [fiberMap_tmul, fiberMap_tmul, map_smulₛₗ, fiberMap_evalBaseChange_coact,
+      PointHom.trans_point, PointHom.trans_toAlgHom, AlgHom.comp_apply, RingHom.coe_coe]
 
 /-- **The action is natural.** It commutes with the scalar extensions of an `A`-linear map that
 respects the coactions. -/
@@ -221,7 +188,8 @@ theorem baseChange_fiberMap {N' : Type*} [AddCommMonoid N'] [Module R N'] [Modul
   induction z with
   | add z w hz hw => simp only [map_add, hz, hw]
   | tmul s n =>
-    rw [LinearMap.baseChange_tmul, fiberMap_tmul, fiberMap_tmul, map_smul, baseChange_evalFiber, hf]
+    rw [LinearMap.baseChange_tmul, fiberMap_tmul, fiberMap_tmul, map_smul,
+      baseChange_evalBaseChange, hf]
 
 end Bialgebra
 
@@ -230,7 +198,7 @@ theorem fiberMap_universal_one_tmul [CommSemiring H] [Bialgebra R H] [CommSemiri
     [ComoduleAlgebra R H A] {N : Type*} [AddCommMonoid N] [Module R N] [Module A N]
     [IsScalarTower R A N] [Comodule R H N] [IsRelativeHopfModule R H A N] (n : N) :
     fiberMap N (PointHom.universal R A (H := H)) (1 ⊗ₜ n) =
-      evalFiber A N (includeRight : H →ₐ[R] A ⊗[R] H).toLinearMap (coact n) := by
+      evalBaseChange A N (includeRight : H →ₐ[R] A ⊗[R] H).toLinearMap (coact n) := by
   rw [fiberMap_tmul, map_one, one_smul, PointHom.universal_point]
 
 /-- **Invertible arrows act by bijections.** If `H` is a Hopf algebra and the algebra morphism of

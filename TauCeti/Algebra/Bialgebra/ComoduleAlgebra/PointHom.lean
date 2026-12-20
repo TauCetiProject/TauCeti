@@ -19,9 +19,11 @@ with a point `g : H → T` of `G`, such that
 `φ (a) = ∑ a₀ * g (a₁)` for all `a` in `A`.
 
 So `g` moves the point of `T` to the composite of the point of `S` with `φ`. These are the arrows of
-the action groupoid over varying rings. For `φ = id` the arrow is a point of `G` that moves one
-`T`-valued point of `X` to another one. For `S = T` with the same `A`-algebra structure, the arrows
-are the elements of the stabilizer of the point, extended by the automorphisms of `T`.
+the action category over varying rings. If `H` is a Hopf algebra, then an arrow with a bijective `φ`
+is invertible, so the arrows with `φ = id` form the action groupoid. Such an arrow is a point of `G`
+that moves one `T`-valued point of `X` to another one. For `S = T` with the same `A`-algebra
+structure, the arrows are the elements of the stabilizer of the point, extended by the endomorphisms
+of `T`.
 
 ## Main definitions
 
@@ -84,7 +86,7 @@ theorem productMap_productMap_comp_coact (q : A →ₐ[R] T) (g k : H →ₐ[R] 
   exact congrArg (productMap q (productMap g k))
     (LinearMap.congr_fun (Comodule.coassoc (R := R) (C := H) (M := A)) a)
 
-/-- The unit of the group fixes each point: `∑ a₀ * ε (a₁) = a`. -/
+/-- The unit of the monoid of points fixes each point: `∑ a₀ * ε (a₁) = a`. -/
 theorem productMap_one_coact (q : A →ₐ[R] T) (a : A) :
     productMap q (1 : WithConv (H →ₐ[R] T)).ofConv (coact (R := R) (C := H) a) = q a := by
   have h (z : A ⊗[R] H) : productMap q (1 : WithConv (H →ₐ[R] T)).ofConv z =
@@ -92,9 +94,10 @@ theorem productMap_one_coact (q : A →ₐ[R] T) (a : A) :
     induction z with
     | add x y hx hy => simp only [map_add, hx, hy]
     | tmul a h =>
-      rw [productMap_apply_tmul, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, map_smul,
+      have h₁ : (1 : WithConv (H →ₐ[R] T)).ofConv h = algebraMap R T (Coalgebra.counit h) :=
+        AlgHom.convOne_apply h
+      rw [productMap_apply_tmul, h₁, LinearMap.lTensor_tmul, TensorProduct.rid_tmul, map_smul,
         Algebra.smul_def, mul_comm]
-      rfl
   have hc := LinearMap.congr_fun
     (Comodule.lTensor_counit_comp_coact (R := R) (C := H) (M := A)) a
   rw [LinearMap.comp_apply] at hc
@@ -112,9 +115,9 @@ structure PointHom [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A]
     [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T] where
   /-- The morphism of the rings of the two points. -/
   toAlgHom : S →ₐ[R] T
-  /-- The point of the group. -/
+  /-- The `T`-valued point of `G = Spec H`. -/
   point : H →ₐ[R] T
-  /-- The point of the group moves the point of `T` to the image of the point of `S`. -/
+  /-- The point of `G` moves the point of `T` to the image of the point of `S`. -/
   toAlgHom_algebraMap (a : A) : toAlgHom (algebraMap A S a) =
     productMap (IsScalarTower.toAlgHom R A T) point (coact (R := R) (C := H) a)
 
@@ -130,7 +133,7 @@ variable [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A] [ComoduleAl
   [CommSemiring U] [Algebra R U] [Algebra A U] [IsScalarTower R A U]
 
 variable (R H A S) in
-/-- The identity arrow of a point: the identity of `S` and the unit of the group. -/
+/-- The identity arrow of a point: the identity of `S` and the unit of the monoid of points. -/
 @[expose, simps]
 noncomputable def refl : PointHom R H A S S where
   toAlgHom := AlgHom.id R S
@@ -172,12 +175,11 @@ theorem trans_assoc {V : Type*} [CommSemiring V] [Algebra R V] [Algebra A V] [Is
     (x.trans y).trans z = x.trans (y.trans z) := by
   refine PointHom.ext (AlgHom.comp_assoc _ _ _) ?_
   simp only [trans_point, trans_toAlgHom, toConv_ofConv]
-  rw [AlgHom.comp_convMul_distrib, mul_assoc]
-  rfl
+  rw [AlgHom.comp_convMul_distrib, toConv_ofConv, mul_assoc, AlgHom.comp_assoc]
 
 variable (R H A) in
 /-- The universal arrow, from the point `id : A → A` to the point `a ↦ a ⊗ 1` of `A ⊗[R] H`. Its
-algebra morphism is the coaction, and its point of the group is `h ↦ 1 ⊗ h`. -/
+algebra morphism is the coaction, and its point of `G` is `h ↦ 1 ⊗ h`. -/
 @[expose, simps]
 noncomputable def universal {H : Type*} [CommSemiring H] [Bialgebra R H] [ComoduleAlgebra R H A] :
     PointHom R H A A (A ⊗[R] H) where
@@ -215,8 +217,7 @@ noncomputable def symm (x : PointHom R H A S T) (hx : Function.Bijective x.toAlg
         exact congrArg (_ * ·) ((AlgEquiv.ofBijective x.toAlgHom hx).apply_symm_apply _)
     refine hx.injective (((AlgEquiv.ofBijective x.toAlgHom hx).apply_symm_apply _).trans ?_)
     rw [← AlgHom.comp_apply, h, productMap_productMap_comp_coact, toConv_ofConv, mul_inv_cancel,
-      productMap_one_coact]
-    rfl
+      productMap_one_coact, IsScalarTower.toAlgHom_apply]
 
 /-- An arrow followed by its inverse is the identity. -/
 @[simp]
