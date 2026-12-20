@@ -68,6 +68,7 @@ theorem periodChange_self (L : PeriodPair) : L.periodChange L = ContinuousLinear
   torusFamilyParallelTransport_self periodMap injective_periodMap L
 
 /-- Successive period changes compose to the direct period change. -/
+@[simp]
 theorem periodChange_trans (L L' L'' : PeriodPair) :
     (L.periodChange L').trans (L'.periodChange L'') = L.periodChange L'' :=
   torusFamilyParallelTransport_trans periodMap injective_periodMap L L' L''

@@ -80,6 +80,7 @@ theorem periodMarking_self (τ : ℍ) : τ.periodMarking τ = Diffeomorph.refl _
   rw [periodMarking_mk, periodChange_self_apply, Diffeomorph.coe_refl, id_eq]
 
 /-- Consecutive changes of periods compose to the direct change of periods. -/
+@[simp]
 theorem periodMarking_trans (τ σ ρ : ℍ) :
     (τ.periodMarking σ).trans (σ.periodMarking ρ) = τ.periodMarking ρ := by
   ext x

@@ -84,6 +84,7 @@ theorem periodChange_self_apply (τ : ℍ) (z : ℂ) : τ.periodChange τ z = z 
   simp
 
 /-- Successive period changes compose to the direct period change. -/
+@[simp]
 theorem periodChange_trans (τ σ ρ : ℍ) :
     (τ.periodChange σ).trans (σ.periodChange ρ) = τ.periodChange ρ :=
   τ.periodPair.periodChange_trans σ.periodPair ρ.periodPair
