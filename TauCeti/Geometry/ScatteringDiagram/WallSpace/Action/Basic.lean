@@ -9,6 +9,7 @@ public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Group
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 public import TauCeti.Algebra.Lie.Filtered.BCH
 
+import TauCeti.Algebra.DirectSum.Component
 /-!
 # Wall actions on tangent coefficients
 
@@ -103,9 +104,7 @@ theorem DirectedWallSpaces.decompose_lie_eq_zero_of_mem_wall_of_normal_apply_eq_
     · rw [IsWallAnnihilating.lie_eq_zero (H := H) (𝒜 := 𝒜) hx a.property hp]; simp
     · have hne : n + p ≠ q := fun he =>
         hp (by simpa only [← he, map_add, hn, zero_add] using hq)
-      apply Subtype.ext
-      simpa only [ZeroMemClass.coe_zero] using
-        DirectSum.decompose_of_mem_ne 𝒜
+      exact TauCeti.decompose_apply_of_mem_ne 𝒜
           (SetLike.GradedBracket.bracket_mem (H.wall_le_piece n m hx) a.property) hne
   | add a b ha hb =>
     simp only [lie_add, DirectSum.decompose_add, DirectSum.add_apply, ha, hb, add_zero]
@@ -123,7 +122,7 @@ variable (H : DirectedWallSpaces ρ ℒ) (𝒜 : Γ → Submodule R M)
   [IsWallAnnihilating H 𝒜] {d : PositiveDegrees Γ}
 
 /-- The full supported-ray wall sum annihilates every coefficient tangent to its normal. -/
-theorem lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero {w : SupportedRay d}
+theorem lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero {w : SupportedRay d}
     {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) : ⁅x, a⁆ = 0 := by
   rw [raySubmodule_def] at hx
@@ -132,26 +131,26 @@ theorem lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero {w : SupportedRay d}
     (zero_lie a) (fun _ _ hx hy => by simp only [add_lie, hx, hy, add_zero])
 
 /-- Every supported-ray wall sum kills homogeneous pieces of zero geometric direction. -/
-theorem lie_eq_zero_of_mem_ray_of_direction_eq_zero {w : SupportedRay d}
+theorem lie_eq_zero_of_mem_raySubmodule_of_direction_eq_zero {w : SupportedRay d}
     {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hp : ρ p = 0) : ⁅x, a⁆ = 0 :=
-  H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx ha (by simp [hp])
+  H.lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero 𝒜 hx ha (by simp [hp])
 
 /-- A nilpotent wall exponential fixes every homogeneous coefficient tangent to its normal. -/
-theorem exp_apply_eq_self_of_mem_ray_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
+theorem exp_apply_eq_self_of_mem_raySubmodule_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     (hnil : IsNilpotent (LieModule.toEnd R L M x))
     {p : Γ} {a : M} (ha : a ∈ 𝒜 p) (hm : m (ρ p) = 0) :
     IsNilpotent.exp (LieModule.toEnd R L M x) a = a :=
   Module.End.exp_apply_of_apply_eq_zero _ hnil
-    (H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx ha hm)
+    (H.lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero 𝒜 hx ha hm)
 
 section Components
 
 variable [DecidableEq Γ] [DirectSum.Decomposition 𝒜] [SetLike.GradedBracket ℒ 𝒜]
 
 /-- A supported-ray wall action has no component at a degree tangent to its normal. -/
-theorem decompose_lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero
+theorem decompose_lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     {q : Γ} (hq : m (ρ q) = 0) (a : M) : DirectSum.decompose 𝒜 ⁅x, a⁆ q = 0 := by
   rw [raySubmodule_def] at hx
@@ -168,28 +167,25 @@ theorem decompose_exp_eq_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M
     (hq : m (ρ q) = 0) (a : M) :
     DirectSum.decompose 𝒜 (IsNilpotent.exp (LieModule.toEnd R L M x) a) q =
       DirectSum.decompose 𝒜 a q := by
-  let f : M →ₗ[R] M := (𝒜 q).subtype.comp
-    ((DirectSum.component R Γ (fun q => 𝒜 q) q).comp
-      (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap)
-  have hf_apply (b : M) : f b = (DirectSum.decompose 𝒜 b q : M) := by
-    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      DirectSum.decomposeLinearEquiv_apply, Submodule.subtype_apply, ← DirectSum.apply_eq_component]
+  let f := (𝒜 q).subtype ∘ₗ TauCeti.homogeneousProj 𝒜 q
   have hsem : Function.Semiconj f (LieModule.toEnd R L M x) (0 : Module.End R M) := fun b => by
-    rw [hf_apply, LieModule.toEnd_apply_apply,
-      H.decompose_lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hx hq b]
+    dsimp only [f]
+    rw [LinearMap.comp_apply, TauCeti.homogeneousProj_apply, LieModule.toEnd_apply_apply,
+      H.decompose_lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero 𝒜 hx hq b]
     simp
   apply Subtype.ext
-  simpa only [hf_apply, IsNilpotent.exp_zero, one_apply_eq_self] using
+  simpa only [f, LinearMap.comp_apply, TauCeti.homogeneousProj_apply, Submodule.subtype_apply,
+    IsNilpotent.exp_zero, one_apply_eq_self] using
     Module.End.map_exp _ hnil IsNilpotent.zero f hsem a
 
-/-- A nilpotent wall exponential has no off-diagonal component into a zero-direction piece. -/
-theorem decompose_exp_eq_zero_of_direction_eq_zero [LieModule R L M] [Module ℚ M]
+/-- A nilpotent wall exponential has no off-diagonal component into a piece tangent to the wall. -/
+theorem decompose_exp_eq_zero_of_normal_apply_eq_zero [LieModule R L M] [Module ℚ M]
     {w : SupportedRay d} {m : Λ →+ ℤ} {x : L} (hx : x ∈ H.raySubmodule w m)
     (hnil : IsNilpotent (LieModule.toEnd R L M x)) {p q : Γ}
-    {a : M} (ha : a ∈ 𝒜 p) (hpq : p ≠ q) (hq : ρ q = 0) :
+    {a : M} (ha : a ∈ 𝒜 p) (hpq : p ≠ q) (hq : m (ρ q) = 0) :
     DirectSum.decompose 𝒜 (IsNilpotent.exp (LieModule.toEnd R L M x) a) q = 0 := by
-  rw [H.decompose_exp_eq_of_normal_apply_eq_zero 𝒜 hx hnil (by simp [hq])]
-  exact Subtype.ext (DirectSum.decompose_of_mem_ne 𝒜 ha hpq)
+  rw [H.decompose_exp_eq_of_normal_apply_eq_zero 𝒜 hx hnil hq]
+  exact TauCeti.decompose_apply_of_mem_ne 𝒜 ha hpq
 
 end Components
 
@@ -218,7 +214,7 @@ theorem truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
   rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, PositiveDegrees.truncatedLieAction_mk,
     PositiveDegrees.quotientLieAction_mk,
-    H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hy ha hm]
+    H.lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero 𝒜 hy ha hm]
   exact Submodule.Quotient.mk_zero _
 
 variable [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -286,7 +282,7 @@ theorem algFiltration_truncatedExpLieAction_mk_eq_self_of_normal_apply_eq_zero [
   obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
   rw [LieHom.coe_toLinearMap, LieIdeal.mkQ_apply, AlgFiltration.truncatedLieAction_mk,
     AlgFiltration.quotientLieAction_mk,
-    H.lie_eq_zero_of_mem_ray_of_normal_apply_eq_zero 𝒜 hy ha hm, map_zero]
+    H.lie_eq_zero_of_mem_raySubmodule_of_normal_apply_eq_zero 𝒜 hy ha hm, map_zero]
 
 variable [Algebra ℚ R] [Module ℚ A] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
 

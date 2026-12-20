@@ -35,6 +35,13 @@ Lie algebra and their graded bracket instances on the positive algebra and the f
 
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
   Example 2.1(iii), for the positive subalgebra and its degree filtration.
+
+## Attribution
+
+Adapted from `Mei/Algebra/QuantumMonoidAlgebra/Lie.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
 -/
 
 public section
@@ -833,7 +840,7 @@ scoped instance instGradedBracketQuantumTorus :
       (by simpa only [vadd_eq_add, add_comm p n] using SetLike.GradedMul.mul_mem ha hx)
 
 /-- The positive subalgebra inclusion intertwines the commutator actions. -/
-@[simp] theorem coe_lie_positiveSubalgebra (x : strictlyPositiveSubmodule d u β)
+@[simp] theorem val_lie_positiveSubalgebra (x : strictlyPositiveSubmodule d u β)
     (a : positiveSubalgebra d.monoid u β) :
     (⁅x, a⁆ : positiveSubalgebra d.monoid u β).val = ⁅x, a.val⁆ := by
   rw [strictlyPositiveSubmodule_lie_eq, strictlyPositiveSubmodule_lie_quantumTorus_eq,
@@ -843,7 +850,7 @@ scoped instance instGradedBracketQuantumTorus :
 scoped instance instGradedBracketPositive :
     SetLike.GradedBracket (strictlyPositiveGrading d u β) (positiveGrading d.monoid u β) where
   bracket_mem {n p x a} hx ha := by
-    rw [mem_positiveGrading_iff, coe_lie_positiveSubalgebra]
+    rw [mem_positiveGrading_iff, val_lie_positiveSubalgebra]
     exact SetLike.GradedBracket.bracket_mem
       (ℒ := strictlyPositiveGrading d u β) (ℳ := grade R L u β) hx ha
 

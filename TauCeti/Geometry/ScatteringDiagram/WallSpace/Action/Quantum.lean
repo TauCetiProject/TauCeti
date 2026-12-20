@@ -33,8 +33,7 @@ wall-annihilation instances on the positive algebra and the full torus.
 
 ## Attribution
 
-Adapted from `Mei/Geometry/ScatteringDiagram/WallSpace/Quantum/Action.lean` and
-`Mei/Algebra/QuantumMonoidAlgebra/Lie.lean` in
+Adapted from `Mei/Geometry/ScatteringDiagram/WallSpace/Quantum/Action.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
@@ -82,7 +81,7 @@ scoped instance instIsWallAnnihilatingPositive (hβ : β.IsAlt) :
     IsWallAnnihilating (wallSpaces (R := R) d u β hβ) (positiveGrading d.monoid u β) where
   lie_eq_zero hx ha hm := by
     apply Subtype.ext
-    rw [coe_lie_positiveSubalgebra, Subalgebra.coe_zero]
+    rw [val_lie_positiveSubalgebra, Subalgebra.coe_zero]
     exact IsWallAnnihilating.lie_eq_zero (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β)
       hx ((mem_positiveGrading_iff _ _).mp ha) hm
 
@@ -95,7 +94,7 @@ instance instIsWallAnnihilatingStrictlyPositive (hβ : β.IsAlt) :
     apply Subtype.ext
     rw [val_lie_strictlyPositiveSubmodule, ← strictlyPositiveSubmodule_lie_eq]
     apply Subtype.ext
-    rw [coe_lie_positiveSubalgebra]
+    rw [val_lie_positiveSubalgebra]
     exact IsWallAnnihilating.lie_eq_zero
       (H := wallSpaces (R := R) d u β hβ) (𝒜 := grade R L u β) hx ha hm
 
