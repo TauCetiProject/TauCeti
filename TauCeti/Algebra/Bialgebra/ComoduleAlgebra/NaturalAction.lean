@@ -30,6 +30,8 @@ the action of `G` by change of gauge.
 
 ## Main results
 
+* `TauCeti.ComoduleAlgebra.pointAct_apply_of_mem_coinvariants`: a coinvariant is invariant on
+  points.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative algebra.
 
@@ -43,7 +45,8 @@ the action of `G` by change of gauge.
 public section
 
 open WithConv
-open Algebra.TensorProduct (includeLeft includeRight)
+open Algebra.TensorProduct (includeLeft includeRight lift_comp_lTensor_counit
+  lift_comp_lTensor_comul lift_comp_assoc_comp_rTensor)
 open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
@@ -57,39 +60,6 @@ section PointAct
 variable {R H A S T : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   [Semiring A] [Algebra R A] [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T]
 
-/-! The next three lemmas evaluate a point `p` of `Spec A` and points of `Spec H` on the two sides
-of the comodule axioms. -/
-
-private theorem lift_comp_lTensor_counit (p : A →ₐ[R] S) :
-    (Algebra.TensorProduct.lift p (Algebra.ofId R S) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        Coalgebra.counit.lTensor A =
-      (Algebra.TensorProduct.lift p (1 : WithConv (H →ₐ[R] S)).ofConv
-        fun _ _ ↦ .all _ _).toLinearMap :=
-  TensorProduct.ext' fun a x ↦ by simp [AlgHom.convOne_def]
-
-private theorem lift_comp_lTensor_comul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
-    (Algebra.TensorProduct.lift p (Algebra.TensorProduct.lift g.ofConv h.ofConv
-        fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        Coalgebra.comul.lTensor A =
-      (Algebra.TensorProduct.lift p (g * h).ofConv fun _ _ ↦ .all _ _).toLinearMap :=
-  TensorProduct.ext' fun a x ↦ by simp [AlgHom.convMul_apply]
-
-private theorem lift_comp_assoc_comp_rTensor (p : A →ₐ[R] S) (g h : H →ₐ[R] S)
-    (c : A →ₐ[R] A ⊗[R] H) :
-    (Algebra.TensorProduct.lift p
-        (Algebra.TensorProduct.lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        (TensorProduct.assoc R A H H).toLinearMap ∘ₗ c.toLinearMap.rTensor H =
-      (Algebra.TensorProduct.lift ((Algebra.TensorProduct.lift p g fun _ _ ↦ .all _ _).comp c) h
-        fun _ _ ↦ .all _ _).toLinearMap := by
-  have h1 : (Algebra.TensorProduct.lift p
-      (Algebra.TensorProduct.lift g h fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
-        (TensorProduct.assoc R A H H).toLinearMap =
-      (Algebra.TensorProduct.lift (Algebra.TensorProduct.lift p g fun _ _ ↦ .all _ _) h
-        fun _ _ ↦ .all _ _).toLinearMap :=
-    TensorProduct.ext_threefold fun a x y ↦ by simp [mul_assoc]
-  rw [← LinearMap.comp_assoc, h1]
-  exact TensorProduct.ext' fun a x ↦ by simp
-
 variable [ComoduleAlgebra R H A]
 
 /-- The right action of a point `g` of `Spec H` on a point `p` of `Spec A`, for a comodule algebra
@@ -101,6 +71,14 @@ theorem pointAct_apply (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) (a : A
     pointAct p g a =
       Algebra.TensorProduct.lift p g.ofConv (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
   rw [pointAct, AlgHom.comp_apply, coactAlgHom_apply]
+
+/-- A coinvariant has the same value at a point and at each translate of this point. The values may
+be in any commutative algebra, in any universe. -/
+@[simp]
+theorem pointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvariants R H A) (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] S)) : pointAct p g a = p a := by
+  rw [pointAct_apply, mem_coinvariants.mp ha]
+  simp
 
 /-- The action on points is natural in the algebra of values. -/
 theorem comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) :
@@ -147,8 +125,8 @@ theorem mem_coinvariants_iff_forall_pointAct [ComoduleAlgebra R H A] {a : A} :
     a ∈ coinvariants R H A ↔
       ∀ (S : Type max v w) [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
         (g : WithConv (H →ₐ[R] S)), pointAct p g a = p a := by
+  refine ⟨fun h _ _ _ p g ↦ pointAct_apply_of_mem_coinvariants h p g, fun h ↦ ?_⟩
   rw [mem_coinvariants]
-  refine ⟨fun h S _ _ p g ↦ by rw [pointAct_apply, h]; simp, fun h ↦ ?_⟩
   have h := h (A ⊗[R] H) includeLeft (toConv includeRight)
   rwa [pointAct_includeLeft_includeRight, coactAlgHom_apply] at h
 
