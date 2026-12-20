@@ -211,7 +211,8 @@ noncomputable def contractRight : LeftModuleAlgebra R (Coop B) A where
     · intro y; simpa using φ.convolutionAction_toConvAlgHom ra' y.val
     · simpa using φ.apply_mul_left (ℛ R b) x x'
 
-private theorem contractRight_action_mk (b : B) :
+/-- `b ⇀ ·` is the convolution action of `φ(·, b)` on the regular comodule `A`. -/
+theorem contractRight_action_eq_convolutionAction (b : B) :
     φ.contractRight.action (Coop.mk b) =
       Comodule.convolutionAction (R := R) (C := A) (M := A) (φ.toConvAlgHom b) := by
   simp [contractRight]
@@ -219,7 +220,7 @@ private theorem contractRight_action_mk (b : B) :
 /-- `b ⇀ a = Σ a₁ φ(a₂, b)` in any representation of `Δ a`. -/
 theorem contractRight_action {a : A} {ι : Type*} (r : Repr R a ι) (b : B) :
     φ.contractRight.action (Coop.mk b) a = ∑ i ∈ r.index, φ (r.right i) b • r.left i := by
-  rw [contractRight_action_mk, φ.convolutionAction_toConvAlgHom r]
+  rw [contractRight_action_eq_convolutionAction, φ.convolutionAction_toConvAlgHom r]
 
 /-- `Δ(b ⇀ a) = a₁ ⊗ (b ⇀ a₂)`. -/
 theorem comul_contractRight_action (b : B) (a : A) :
@@ -235,7 +236,7 @@ theorem comul_contractRight_action (b : B) (a : A) :
       rw [Comodule.coactComponent_apply, LinearMap.comp_apply, Comodule.instSelf_coact]
   have h := Comodule.coact_coactComponent (R := R) (C := A) (M := A) (φ.toLinearMap.flip b) a
   rw [Comodule.instSelf_coact, ← hc] at h
-  rw [contractRight_action_mk, hφ, h]
+  rw [contractRight_action_eq_convolutionAction, hφ, h]
 
 end Bialgebra
 
