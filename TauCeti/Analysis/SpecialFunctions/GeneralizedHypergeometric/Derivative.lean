@@ -249,16 +249,15 @@ private theorem thetaShift_regularizedGeneralizedHypergeometric_of_coeff {a b a'
   have hA' := analyticOnNhd_regularizedGeneralizedHypergeometric h'
   rw [hgDomain_congr_card ha hb] at hA'
   refine eqOn_hgDomain_of_eqOn_ball (g := fun w => d * regularizedGeneralizedHypergeometric a' b' w)
-    ((analyticOnNhd_id.mul hA.deriv).add (analyticOnNhd_const.mul hA))
-    (analyticOnNhd_const.mul hA') (fun w hw => ?_) hz
+    (hA.thetaShift c) (analyticOnNhd_const.mul hA') (fun w hw => ?_) hz
   rw [mem_ball_zero_iff] at hw
-  have e := regularizedGeneralizedHypergeometric_eventuallyEq (a := a) (b := b) hw
-  simp only [Pi.add_apply]
-  rw [e.deriv_eq, e.eq_of_nhds,
-    (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
-  refine ((hasSum_mul_deriv_regularizedHGFun
-    (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw)).add
-    ((hasSum_regularizedHGFun_of_card_le_add_one h hw).mul_left c)).unique
+  have hr := enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw
+  have e := (regularizedGeneralizedHypergeometric_eventuallyEq
+    (a := a) (b := b) hw).foldr_thetaShift [c]
+  simp only [List.foldr_cons, List.foldr_nil] at e
+  simp only [e.eq_of_nhds, (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
+  refine (((hasFPowerSeriesOnBall_regularizedHGFun (bot_le.trans_lt hr)).thetaShift
+    c).hasSum_ofScalars hr).unique
     (((hasSum_regularizedHGFun_of_card_le_add_one h' hw).mul_left d).congr_fun fun n => ?_)
   linear_combination w ^ n * hcoeff n
 
