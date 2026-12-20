@@ -166,11 +166,7 @@ theorem bmoSeminorm_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam
     (hlam : 0 < lam)
     (h : bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ ≤ ENNReal.ofReal (lam * δ)) :
     bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ ≤ ENNReal.ofReal δ := by
-  have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
-  rw [toEuclideanCLM_smul_apply, bmoSeminorm_const_smul, Real.eNorm_of_nonneg hlam']
-  calc ENNReal.ofReal lam⁻¹ * bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam', ← mul_assoc, inv_mul_cancel₀ hlam.ne', one_mul]
+  rw [toEuclideanCLM_smul_apply]
+  exact bmoSeminorm_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
 
 end Matrix
