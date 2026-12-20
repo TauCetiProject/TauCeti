@@ -348,23 +348,8 @@ theorem isSl2Triple_iff [NeZero (2 : K)] :
     exact t.f_ne_zero ((hF.associatedGradedMap_eq_zero_iff).2 hN)
   · intro hN
     refine hF.isSl2TripleOrZero.isSl2Triple fun hW => hN ((hF.associatedGradedMap_eq_zero_iff).1 ?_)
-    -- If the weight operator vanishes, then on `gr_a` both `a - c` and `a - 2 - c` kill the
-    -- image of `N`, hence so does their difference `2`.
-    have hkill : ∀ (a : ℤ) (z : GradedPiece F a), (a - c) • z = 0 := fun a z => by
-      have := LinearMap.congr_fun hW (lof K ℤ (fun b => GradedPiece F b) a z)
-      rwa [associatedGradedWeight_lof, LinearMap.zero_apply, lof_eq_of,
-        ← (of _ a).map_zero, (of_injective a).eq_iff] at this
-    refine DirectSum.linearMap_ext K fun a => LinearMap.ext fun z => ?_
-    rw [LinearMap.zero_comp, LinearMap.zero_apply, LinearMap.comp_apply, associatedGradedMap_lof]
-    have h2 : (2 : K) • N.gradedPieceMap hF.map_le a z = 0 := by
-      have := congrArg₂ (· - ·) (congrArg (N.gradedPieceMap hF.map_le a) (hkill a z))
-        (hkill (a - 2) (N.gradedPieceMap hF.map_le a z))
-      simp only [map_zsmul, map_zero, sub_zero, ← sub_smul, show a - c - (a - 2 - c) = 2 by ring]
-        at this
-      rwa [← Int.cast_smul_eq_zsmul K, Int.cast_ofNat] at this
-    rw [smul_eq_zero, or_iff_right (NeZero.ne _)] at h2
-    rw [h2, map_zero]
-
+    -- If the weight operator vanishes, then `0 = ⁅0, Y⁆ = -2Y`, so `Y = 0` as `2 ≠ 0`.
+    simpa [hW, NeZero.ne (2 : K)] using (hF.isSl2TripleOrZero.lie_lie_smul_f K).symm
 
 /-- In characteristic zero, an endomorphism `D` of the associated graded which commutes with `Y`
 and raises the weight by two kills the top `u ∈ gr_{c + r}` of each `N`-string. -/
