@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Probability.Reliability.CoherentSystem
-import Mathlib.Analysis.Convex.SpecificFunctions.Pow
-import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Algebra.Notation.Indicator
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # The power and product inequalities for the reliability function
@@ -35,8 +36,11 @@ On `{0, 1}^ι` the reliability function is the structure function
 `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, with
 `h (update p i 0) ≤ h (update p i 1)` by closure upwards, followed by an inequality for two
 numbers: for the power inequality,
-`(λ A + (1 - λ) B) ^ α ≤ λ ^ α A ^ α + (1 - λ ^ α) B ^ α` for `0 ≤ B ≤ A` and `λ ∈ [0, 1]`, which
-is the concavity of `x ↦ x ^ α` comparing the pairs `(λ A, B)` and `(λ B, λ A + B - λ B)`.
+`(λ A + (1 - λ) B) ^ α ≤ λ ^ α A ^ α + (1 - λ ^ α) B ^ α` for `0 ≤ B ≤ A` and `λ ∈ [0, 1]`
+(`Real.rpow_mul_add_mul_le`), which is the concavity of `x ↦ x ^ α` comparing the pairs `(λ A, B)`
+and `(λ B, λ A + B - λ B)`, and for the product inequality
+`λ μ A A' + (1 - λ μ) B B' ≤ (λ A + (1 - λ) B) (μ A' + (1 - μ) B')`
+(`TauCeti.mul_add_mul_le_mul`).
 
 ## Main statements
 
@@ -60,12 +64,6 @@ namespace TauCeti.Reliability
 
 variable {ι : Type*}
 
-/-- A vector with values in `{0, 1}` is the indicator vector of a set of coordinates. -/
-private theorem exists_eq_indicator_of_eq_zero_or_eq_one [Finite ι] {p : ι → ℝ}
-    (hp : ∀ i, p i = 0 ∨ p i = 1) : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
-  ⟨(Set.toFinite {i | p i = 1}).toFinset,
-    funext fun i ↦ by rcases hp i with h | h <;> simp [h]⟩
-
 /-- Setting coordinate `k` to `0` or `1` in a vector of `[0, 1]^ι` whose coordinates outside
 `insert k S` are `0` or `1` gives a vector of `[0, 1]^ι` whose coordinates outside `S` are `0` or
 `1`. -/
@@ -81,43 +79,6 @@ private theorem update_mem_Icc_and_eq_zero_or_eq_one [DecidableEq ι] {p : ι �
   · rwa [update_self]
   · rw [update_of_ne hik]
     exact hS i (by simp [hik, hi])
-
-/-- The step of the power inequality, Enger's two-number inequality in the form used with the
-pivotal decomposition: for `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
-`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`. -/
-private theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
-    (hl : l ∈ Set.Icc 0 1) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
-    (l * a + (1 - l) * b) ^ α ≤ l ^ α * a ^ α + (1 - l ^ α) * b ^ α := by
-  have hv : 0 ≤ l * b := mul_nonneg hl.1 hb
-  have hz : l * b ≤ l * a := mul_le_mul_of_nonneg_left hba hl.1
-  have hu : l * b ≤ b := mul_le_of_le_one_left hb hl.2
-  -- The pair `(l * a, b)` lies between `l * b` and `l * a + b - l * b`, with the same sum.
-  have hconv : ConvexOn ℝ (Set.Icc (l * b) (l * a + b - l * b)) (-fun x : ℝ ↦ x ^ α) :=
-    ((Real.concaveOn_rpow hα₀ hα₁).subset
-      (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 hv)) (convex_Icc _ _)).neg
-  have h := hconv.map_add_map_add_sub_le (x := l * a) ⟨hz, by linarith⟩
-  rw [show l * b + (l * a + b - l * b) - l * a = b by ring] at h
-  simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
-  rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
-  linarith
-
-/-- The step of the product inequality, in the form used with the pivotal decomposition: for
-`0 ≤ b ≤ a`, `0 ≤ b' ≤ a'` and `l, m ∈ [0, 1]`,
-`l m a a' + (1 - l m) b b' ≤ (l a + (1 - l) b) (m a' + (1 - m) b')`. -/
-private theorem mul_add_mul_le_mul {a b a' b' l m : ℝ} (hb : 0 ≤ b) (hba : b ≤ a) (hb' : 0 ≤ b')
-    (hba' : b' ≤ a') (hl : l ∈ Set.Icc 0 1) (hm : m ∈ Set.Icc 0 1) :
-    l * m * (a * a') + (1 - l * m) * (b * b') ≤
-      (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') := by
-  -- The difference is `l (1 - m) b' (a - b) + (1 - l) m b (a' - b') ≥ 0`.
-  have e : (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') -
-      (l * m * (a * a') + (1 - l * m) * (b * b')) =
-      l * (1 - m) * b' * (a - b) + (1 - l) * m * b * (a' - b') := by ring
-  have h₁ : 0 ≤ l * (1 - m) * b' * (a - b) :=
-    mul_nonneg (mul_nonneg (mul_nonneg hl.1 (sub_nonneg.2 hm.2)) hb') (sub_nonneg.2 hba)
-  have h₂ : 0 ≤ (1 - l) * m * b * (a' - b') :=
-    mul_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 hl.2) hm.1) hb) (sub_nonneg.2 hba')
-  rw [← sub_nonneg, e]
-  exact add_nonneg h₁ h₂
 
 variable [Fintype ι] [DecidableEq ι]
 
@@ -148,8 +109,10 @@ theorem rpow_reliability_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (
   induction S using Finset.induction_on with
   | empty =>
     intro p _ h01
-    obtain ⟨s, rfl⟩ :=
-      exists_eq_indicator_of_eq_zero_or_eq_one fun i ↦ h01 i (Finset.notMem_empty i)
+    obtain ⟨s, rfl⟩ : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
+      ⟨(Set.toFinite _).toFinset, by
+        rw [Set.Finite.coe_toFinset]
+        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ h01 i (Finset.notMem_empty i)⟩
     have hpow : (fun i ↦ (s : Set ι).indicator (1 : ι → ℝ) i ^ α) = (s : Set ι).indicator 1 :=
       funext fun i ↦ by
         by_cases hi : i ∈ s
@@ -175,7 +138,7 @@ theorem rpow_reliability_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (
       reliability_eq_mul_update_one_add_mul_update_zero W (fun i ↦ p i ^ α) k]
     calc _ ≤ p k ^ α * reliability W (update p k 1) ^ α +
           (1 - p k ^ α) * reliability W (update p k 0) ^ α :=
-          rpow_mul_add_mul_le (reliability_nonneg W hp₀)
+          Real.rpow_mul_add_mul_le (reliability_nonneg W hp₀)
             (reliability_update_zero_le_one hW fun j _ ↦ hp j) (hp k) hα₀.le hα₁
       _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left hA hpk)
           (mul_le_mul_of_nonneg_left hB (sub_nonneg.2 hpk₁))
@@ -195,10 +158,14 @@ theorem reliability_mul_le {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (F
   induction S using Finset.induction_on with
   | empty =>
     intro p q _ _ hp01 hq01
-    obtain ⟨s, rfl⟩ :=
-      exists_eq_indicator_of_eq_zero_or_eq_one fun i ↦ hp01 i (Finset.notMem_empty i)
-    obtain ⟨t, rfl⟩ :=
-      exists_eq_indicator_of_eq_zero_or_eq_one fun i ↦ hq01 i (Finset.notMem_empty i)
+    obtain ⟨s, rfl⟩ : ∃ s : Finset ι, p = (s : Set ι).indicator 1 :=
+      ⟨(Set.toFinite _).toFinset, by
+        rw [Set.Finite.coe_toFinset]
+        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ hp01 i (Finset.notMem_empty i)⟩
+    obtain ⟨t, rfl⟩ : ∃ t : Finset ι, q = (t : Set ι).indicator 1 :=
+      ⟨(Set.toFinite _).toFinset, by
+        rw [Set.Finite.coe_toFinset]
+        exact Set.eq_indicator_one_of_eq_zero_or_eq_one fun i ↦ hq01 i (Finset.notMem_empty i)⟩
     rw [← Set.inter_indicator_one, ← Finset.coe_inter]
     exact reliability_indicator_inter_le hW s t
   | insert k S _ ih =>
