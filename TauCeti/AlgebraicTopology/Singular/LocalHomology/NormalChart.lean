@@ -38,15 +38,14 @@ variable {M E F : Type u} [TopologicalSpace M]
   (e : OpenPartialHomeomorph M (E × F)) {b : M} {r : ℝ}
   (hr : 0 < r) (hball : ball (e b) r ⊆ e.target)
 
-/-- If a chart sends the support to the zero-normal plane and its centre lies in that plane,
-radial compression followed by the inverse chart identifies the product Thom pair with
-the chart ball relative to the complement of the support. -/
+/-- If a chart sends the support within the chart ball to the zero-normal plane and its centre
+lies in that plane, radial compression followed by the inverse chart identifies the product
+Thom pair with the chart ball relative to the complement of the support. -/
 def chartBallProdThomPairIso {S : Set M} (hzero : (e b).2 = 0)
-    (hS : ∀ x ∈ e.source, x ∈ S ↔ (e x).2 = 0) :
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) :
     TauCeti.prodThomPair E F ≅ TopPair.interPair (X := TopCat.of M) (e.chartBall b r) Sᶜ :=
   TopPair.ofSubsetIso (chartBallRadialHomeomorph e hr hball) fun v ↦ by
-    have hsource := e.chartBall_subset_source b r (chartBallRadialHomeomorph e hr hball v).property
-    have hcoord := hS _ hsource
+    have hcoord := hS _ (chartBallRadialHomeomorph e hr hball v).property
     rw [chartBallRadialHomeomorph_coordinates, univBall_apply hr, vadd_eq_add] at hcoord
     have hscalar : r / Real.sqrt (1 + ‖v‖ ^ 2) ≠ 0 := by positivity
     simp only [mem_ofPred_eq, mem_preimage, mem_compl_iff, hcoord, Prod.snd_add, hzero,
@@ -58,7 +57,7 @@ def chartBallProdThomPairIso {S : Set M} (hzero : (e b).2 = 0)
 /-- On the ambient space the Thom pair isomorphism is radial compression followed by the
 inverse chart. -/
 @[simp] lemma chartBallProdThomPairIso_hom_fst_apply {S : Set M} (hzero : (e b).2 = 0)
-    (hS : ∀ x ∈ e.source, x ∈ S ↔ (e x).2 = 0) (v : E × F) :
+    (hS : ∀ x ∈ e.chartBall b r, x ∈ S ↔ (e x).2 = 0) (v : E × F) :
     (show e.chartBall b r from
       TopPair.Hom.fst (chartBallProdThomPairIso e hr hball hzero hS).hom v).val =
       e.symm (univBall (e b) r v) := by
