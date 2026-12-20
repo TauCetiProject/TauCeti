@@ -167,14 +167,16 @@ with `𝒜 a` and with `𝒜' a` give a linear equivalence `𝒜 a ≃ₗ[R] �
 noncomputable def comparison (a : ℤ) : 𝒜 a ≃ₗ[R] 𝒜' a :=
   (h.gradedPieceEquiv a).symm.trans (h'.gradedPieceEquiv a)
 
-private theorem symm_comparison (a : ℤ) (c : 𝒜 a) :
+/-- The comparison commutes with the identifications of `𝒜 a` and `𝒜' a` with `gr^F_a M`: it induces
+the identity on `gr^F_a M`. -/
+theorem gradedPieceEquiv_symm_comparison (a : ℤ) (c : 𝒜 a) :
     (h'.gradedPieceEquiv a).symm (h.comparison h' a c) = (h.gradedPieceEquiv a).symm c := by
   rw [comparison, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
 /-- The comparison sends `c` to `c'` exactly when `c - c'` lies in `F (a - 1)`. -/
 theorem comparison_eq_iff {a : ℤ} {c : 𝒜 a} {c' : 𝒜' a} :
     h.comparison h' a c = c' ↔ (c : M) - c' ∈ F (a - 1) := by
-  rw [← (h'.gradedPieceEquiv a).symm.injective.eq_iff, symm_comparison,
+  rw [← (h'.gradedPieceEquiv a).symm.injective.eq_iff, gradedPieceEquiv_symm_comparison,
     gradedPieceEquiv_symm_apply, gradedPieceEquiv_symm_apply]
   exact Submodule.Subquotient.mk_eq_mk_iff _ _
 
@@ -202,20 +204,28 @@ theorem existsUnique_sub_mem (a : ℤ) :
 theorem comparison_self (a : ℤ) : h.comparison h a = LinearEquiv.refl R (𝒜 a) :=
   (h.eq_comparison_of_sub_mem h (LinearEquiv.refl R (𝒜 a)) fun c => by simp).symm
 
-/-- The comparison of `𝒜` with `𝒜''` is the comparison of `𝒜` with `𝒜'` followed by that of `𝒜'`
+/-- The comparison of `𝒜` with `𝒜'` followed by that of `𝒜'` with `𝒜''` is the comparison of `𝒜`
 with `𝒜''`. -/
+@[simp]
 theorem comparison_trans (a : ℤ) :
-    h.comparison h'' a = (h.comparison h' a).trans (h'.comparison h'' a) :=
-  (h.eq_comparison_of_sub_mem h'' ((h.comparison h' a).trans (h'.comparison h'' a)) fun c => by
-    have := add_mem (h.sub_comparison_mem h' c)
-      (h'.sub_comparison_mem h'' (h.comparison h' a c))
-    simpa only [sub_add_sub_cancel, LinearEquiv.trans_apply] using this).symm
+    (h.comparison h' a).trans (h'.comparison h'' a) = h.comparison h'' a :=
+  h.eq_comparison_of_sub_mem h'' _ fun c => by
+    simpa only [sub_add_sub_cancel, LinearEquiv.trans_apply] using
+      add_mem (h.sub_comparison_mem h' c) (h'.sub_comparison_mem h'' (h.comparison h' a c))
 
-/-- The comparison of `𝒜'` with `𝒜` is the inverse of the comparison of `𝒜` with `𝒜'`. -/
-theorem comparison_symm (a : ℤ) : h'.comparison h a = (h.comparison h' a).symm :=
-  (h'.eq_comparison_of_sub_mem h (h.comparison h' a).symm fun c => by
+/-- The pointwise form of `comparison_trans`. For `𝒜'' = 𝒜` the right side is `c`, by
+`comparison_self`. -/
+@[simp]
+theorem comparison_comparison (a : ℤ) (c : 𝒜 a) :
+    h'.comparison h'' a (h.comparison h' a c) = h.comparison h'' a c := by
+  rw [← h.comparison_trans h' h'', LinearEquiv.trans_apply]
+
+/-- The inverse of the comparison of `𝒜` with `𝒜'` is the comparison of `𝒜'` with `𝒜`. -/
+@[simp]
+theorem comparison_symm (a : ℤ) : (h.comparison h' a).symm = h'.comparison h a :=
+  h'.eq_comparison_of_sub_mem h _ fun c => by
     simpa only [neg_sub, LinearEquiv.apply_symm_apply] using
-      neg_mem (h.sub_comparison_mem h' ((h.comparison h' a).symm c))).symm
+      neg_mem (h.sub_comparison_mem h' ((h.comparison h' a).symm c))
 
 end comparison
 
