@@ -103,7 +103,7 @@ def prodUnitInterval :
 
 /-- The product collar in terms of the diffeomorphism `∂(Y × [0, 1]) ≅ Y × ∂[0, 1]`
 (`ModelWithCorners.prodIccBandBoundaryDiffeomorphProd`) and the interval collar. -/
-theorem prodUnitInterval_apply_eq :
+theorem prodUnitInterval_apply :
     letI := J.prodIccBandChartedSpace Y hn 0 1
     ∀ p : ↥((𝓡∂ (n + 1)).boundary (Y × Icc (0 : ℝ) 1)) × D,
       prodUnitInterval J Y hn k p =
@@ -118,7 +118,7 @@ theorem fst_prodUnitInterval_apply :
     ∀ p : ↥((𝓡∂ (n + 1)).boundary (Y × Icc (0 : ℝ) 1)) × D,
       (prodUnitInterval J Y hn k p).1 = (p.1 : Y × Icc (0 : ℝ) 1).1 := by
   intro p
-  simp [prodUnitInterval_apply_eq]
+  simp [prodUnitInterval_apply]
 
 /-- The interval coordinate of the product collar is the interval collar
 `(z, t) ↦ z + (1 - 2 z) t / 2` of the endpoint `z` of the face: `t / 2` on the lower face and
@@ -130,7 +130,7 @@ theorem coe_snd_prodUnitInterval_apply :
       ((prodUnitInterval J Y hn k p).2 : ℝ) = ((p.1 : Y × Icc (0 : ℝ) 1).2 : ℝ) +
         (1 - 2 * ((p.1 : Y × Icc (0 : ℝ) 1).2 : ℝ)) * ((p.2 : EuclideanHalfSpace 1).val 0 / 2) := by
   intro p
-  simp [prodUnitInterval_apply_eq, coe_unitInterval_apply]
+  simp [prodUnitInterval_apply, coe_unitInterval_apply]
 
 /-- The image of the product collar of `Y × [0, 1]` is the cylinder without its middle slice
 `Y × {1/2}`. -/
@@ -143,7 +143,7 @@ theorem range_prodUnitInterval :
   constructor
   · rintro ⟨p, rfl⟩
     have h : (prodUnitInterval J Y hn k p).2 ∈ range (unitInterval k) :=
-      ⟨_, (congrArg Prod.snd (prodUnitInterval_apply_eq J Y hn k p)).symm⟩
+      ⟨_, (congrArg Prod.snd (prodUnitInterval_apply J Y hn k p)).symm⟩
     rwa [range_unitInterval] at h
   · intro hx
     have hz : x.2 ∈ range (unitInterval k) := by
@@ -151,6 +151,6 @@ theorem range_prodUnitInterval :
       exact hx
     obtain ⟨⟨z, t⟩, hzt⟩ := hz
     refine ⟨(Ψ.symm (x.1, z), t), ?_⟩
-    rw [prodUnitInterval_apply_eq, Ψ.apply_symm_apply, hzt]
+    rw [prodUnitInterval_apply, Ψ.apply_symm_apply, hzt]
 
 end TauCeti.SmoothCollar
