@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.ContractingReturns
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.RestrictedFuture
 
 import TauCeti.Topology.Homeomorph.Semiconj

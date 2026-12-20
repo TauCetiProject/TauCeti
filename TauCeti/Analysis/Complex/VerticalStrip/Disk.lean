@@ -72,12 +72,12 @@ theorem stripToDisk_self (θ : ℝ) : stripToDisk θ θ = 0 := by
   simp [stripToDisk_def]
 
 /-- The centre `exp (π i θ)` of the Möbius factor lies in the open upper half-plane. -/
-private theorem exp_pi_mul_I_mul_ofReal_im_pos (hθ : θ ∈ Ioo 0 1) :
+theorem exp_pi_mul_I_mul_ofReal_im_pos (hθ : θ ∈ Ioo 0 1) :
     0 < (exp (π * I * θ)).im :=
   TauCeti.exp_pi_mul_I_mul_im_pos (by simpa using hθ)
 
 /-- The denominator of `stripToDisk θ` does not vanish on the closed strip. -/
-private theorem exp_pi_mul_I_mul_sub_conj_ne_zero (hθ : θ ∈ Ioo 0 1)
+theorem exp_pi_mul_I_mul_sub_conj_ne_zero (hθ : θ ∈ Ioo 0 1)
     (hz : z ∈ verticalClosedStrip 0 1) : exp (π * I * z) - conj (exp (π * I * θ)) ≠ 0 :=
   TauCeti.sub_conj_ne_zero_of_im_nonneg
     (TauCeti.exp_pi_mul_I_mul_im_nonneg (mem_verticalClosedStrip_iff.mp hz))

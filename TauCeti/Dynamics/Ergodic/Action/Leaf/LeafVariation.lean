@@ -16,7 +16,7 @@ set of representatives. The same geometric rate controls translation
 in every coordinate of the local box.
 -/
 
-@[expose] public section
+public section
 
 open TauCeti MeasureTheory Set Filter MulAction
 open scoped Topology
@@ -33,6 +33,11 @@ variable {G E ι X V : Type*} [Group G] [TopologicalSpace G]
 def HasRate (a : ℝ) : Prop :=
   ∀ g : G, Tendsto (fun n ↦ F.D^[n] g) atTop (𝓝 1) →
     ∀ n : ℕ, ‖C.coord (F.D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖
+
+theorem hasRate_iff (a : ℝ) :
+    C.HasRate a ↔
+      ∀ g : G, Tendsto (fun n ↦ F.D^[n] g) atTop (𝓝 1) →
+        ∀ n : ℕ, ‖C.coord (F.D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := Iff.rfl
 
 /-- Small stable displacements stay in the requested neighborhood, and
 the local representative varies geometrically whenever both points
@@ -51,7 +56,7 @@ theorem eventually_variation (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a)
   intro n
   have hcon : ‖C.coord (F.ι (A.D.symm^[n] v))‖ ≤ a ^ n * ‖C.coord (F.ι v)‖ := by
     rw [← F.commute_iterate]
-    exact h _ (F.contracting v) n
+    exact (C.hasRate_iff _).mp h _ (F.contracting v) n
   have hmem := hball _ ((hcon.trans
     (mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ ha.le ha1.le))).trans_lt
       (lt_min_iff.mp hv).1)
@@ -73,6 +78,7 @@ theorem eventually_variation (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a)
 along the contracting leaves inside the box. -/
 theorem stableCoordinateOn_scalar (ha : 0 < a) (ha1 : a < 1) (h : C.HasRate a) (i : ι) :
     StableCoordinateOn A a L.domain (C.scalar L i) := by
+  rw [stableCoordinateOn_iff]
   intro ε hε
   filter_upwards [C.eventually_variation L ha ha1 h univ_mem hε] with v hv
   intro j x hx hy

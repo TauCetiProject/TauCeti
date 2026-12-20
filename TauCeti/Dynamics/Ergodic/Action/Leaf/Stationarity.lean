@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Entropy
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.Average.Basic
 public import TauCeti.MeasureTheory.Integral.Lebesgue.NormalizedFiber
 
 /-!
@@ -25,22 +26,18 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- Sample a point and then sample its normalized leaf law. -/
-@[expose] noncomputable def leafAverage {X V Y : Type*} [MeasurableSpace X]
-    [Group V] [MulAction V X] [MeasurableSpace V] (μ : Measure X) (m : Measure V)
-    (a : X → Y) : Measure X :=
-  μ.bind (normalizedLeaf m a)
-
-variable {X G Y : Type*} [TopologicalSpace X] [T2Space X]
+variable {X G Y : Type*} [TopologicalSpace X]
   [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   [StandardBorelSpace X] [Nonempty X]
   [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V] [T2Space V]
   [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
   [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
-  {μ : Measure X} [IsProbabilityMeasure μ]
+  {μ : Measure X} [IsFiniteMeasure μ]
   (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
   (η : SubordinatePartition G μ V Y)
-  [∀ x : X, DiscreteTopology (stabilizer V x)]
+  (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
+
+include hfree
 
 /-- Averaging on each fine atom under the actual conditional law recovers
 the normalized law of the coarse atom. -/
@@ -53,13 +50,14 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
   have hb := ha.comp A.T.measurable
   rw [SubordinatePartition.increasing_iff] at hinc
   have h0 := η.ae_leafVolume_ne_zero m
-  have hf := η.ae_leafVolume_ne_top m A.ae_free
+  have hf := η.ae_leafVolume_ne_top m hfree
   have hp : ∀ᵐ x ∂μ, normalizedLeaf m η.label x ((η.label ∘ A.T) ⁻¹' {(η.label ∘ A.T) x}) ≠ 0 := by
     filter_upwards [hinc, hf, A.preserving.quasiMeasurePreserving.ae h0] with x h hx htx
     rw [A.normalizedLeaf_comp_atom m ha h]
     exact ENNReal.div_ne_zero.mpr ⟨htx, ENNReal.mul_ne_top A.factor_ne_top hx⟩
-  filter_upwards [η.ae_isProbabilityMeasure_normalizedLeaf m A.ae_free, η.ae_atom_subset_orbit,
-    he, ae_ae_conditionalMeasure_eq ha μ, ae_ae_conditionalMeasure_of_ae ha hp,
+  filter_upwards [η.ae_isProbabilityMeasure_normalizedLeaf m hfree, η.ae_atom_subset_orbit,
+    (sameFineLaw_iff A m η).mp he, ae_ae_conditionalMeasure_eq ha μ,
+    ae_ae_conditionalMeasure_of_ae ha hp,
     ae_ae_conditionalMeasure_of_ae ha hinc,
     ae_ae_conditionalMeasure_of_ae ha hf] with x hx ho heq hmem hn hi hf'
   have hpos : ∀ᵐ y ∂conditionalMeasure μ η.label x,
@@ -75,26 +73,27 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
 
 /-- Replacing each atom by its refinement leaves the average Haar law unchanged. -/
 theorem leafAverage_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
-    leafAverage μ m (η.label ∘ A.T) = leafAverage μ m η.label := by
+    Measure.leafAverage μ m (η.label ∘ A.T) = Measure.leafAverage μ m η.label := by
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
   ext s hs
-  rw [leafAverage, leafAverage, Measure.bind_apply hs (measurable_normalizedLeaf m hb).aemeasurable,
+  rw [Measure.leafAverage_def, Measure.leafAverage_def,
+    Measure.bind_apply hs (measurable_normalizedLeaf m hb).aemeasurable,
     Measure.bind_apply hs (measurable_normalizedLeaf m ha).aemeasurable,
     ← lintegral_conditionalMeasure ha
       (Measure.measurable_measure.mp (measurable_normalizedLeaf m hb) s hs)]
-  exact lintegral_congr_ae (ae_average_fine_eq A m η hinc he hs)
+  exact lintegral_congr_ae (ae_average_fine_eq A m η hfree hinc he hs)
 
 /-- The expanding map preserves the average Haar law. -/
 theorem measurePreserving_leafAverage (hinc : η.Increasing A.T) (he : SameFineLaw A m η) :
-    MeasurePreserving A.T (leafAverage μ m η.label) (leafAverage μ m η.label) := by
+    MeasurePreserving A.T (Measure.leafAverage μ m η.label) (Measure.leafAverage μ m η.label) := by
   refine ⟨A.T.measurable, ?_⟩
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
   ext s hs
   rw [Measure.map_apply A.T.measurable hs]
-  conv_lhs => rw [← leafAverage_fine_eq A m η hinc he]
-  rw [leafAverage, leafAverage, Measure.bind_apply (A.T.measurable hs)
+  conv_lhs => rw [← leafAverage_fine_eq A m η hfree hinc he]
+  rw [Measure.leafAverage_def, Measure.leafAverage_def, Measure.bind_apply (A.T.measurable hs)
     (measurable_normalizedLeaf m hb).aemeasurable,
     Measure.bind_apply hs (measurable_normalizedLeaf m ha).aemeasurable]
   simp_rw [A.normalizedLeaf_comp_preimage m η.label _ hs]

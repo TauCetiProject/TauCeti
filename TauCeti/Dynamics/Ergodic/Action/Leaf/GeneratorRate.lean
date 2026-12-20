@@ -18,37 +18,18 @@ two-sided labels generate by recurrence. The Kolmogorov–Sinai theorem
 then identifies its conditional entropy with total entropy.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory MeasurableSpace MulAction Set
 open scoped Topology ENNReal
 
 namespace TauCeti
 
-variable {X G Z : Type*} [MeasurableSpace X] [mZ : MeasurableSpace Z]
-  (T : X ≃ᵐ X) {b : X → Z}
-
-omit [MeasurableSpace Z] in
-private theorem twoSidedLabel_shift (b : X → Z) (x : X) (k : ℤ) :
-    b ((T.toEquiv ^ k) (T x)) = b ((T.toEquiv ^ (k + 1)) x) := by
-  rw [zpow_add, zpow_one]
-  rfl
-
-private theorem measurable_twoSidedLabel (hb : Measurable b) :
-    Measurable fun x k ↦ b ((T.toEquiv ^ (k : ℤ)) x) := by
-  apply measurable_pi_iff.mpr
-  intro k
-  cases k with
-  | ofNat n =>
-    rw [Int.ofNat_eq_natCast, zpow_natCast, Equiv.Perm.coe_pow]
-    exact hb.comp (T.measurable.iterate n)
-  | negSucc n =>
-    rw [zpow_negSucc, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.coe_inv]
-    exact hb.comp (T.symm.measurable.iterate _)
+variable {X V Z : Type*} [MeasurableSpace X] [mZ : MeasurableSpace Z] {b : X → Z}
 
 variable [TopologicalSpace X] [T2Space X] [SecondCountableTopology X]
   [OpensMeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
-  [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [ContinuousSMul V X]
+  [Group V] [TopologicalSpace V] [MulAction V X] [ContinuousSMul V X]
   {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V)
   [Countable Z] [MeasurableSingletonClass Z]
 
@@ -74,10 +55,8 @@ theorem ExpandingAction.measureEntropy_eq_partitionEntropyRate_of_support (hb : 
     rw [futureLabel_apply, futureLabel_apply]
     exact he
   have he : MeasurableSpace.comap a inferInstance = ⨆ k : ℤ,
-      mZ.comap (fun x ↦ b ((A.T.symm.toEquiv ^ k) x)) := by
-    rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-    simp only [MeasurableSpace.comap_comp]
-    rfl
+      mZ.comap (fun x ↦ b ((A.T.symm.toEquiv ^ k) x)) :=
+    MeasurableSpace.comap_process_pi (fun k : ℤ ↦ fun x ↦ b ((A.T.symm.toEquiv ^ k) x))
   apply TauCeti.measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator
     A.T.symm A.preserving_symm hb hfin
   rw [← he]
@@ -103,29 +82,32 @@ theorem ExpandingAction.conditionalLabelEntropy_future_eq_measureEntropy [Nonemp
   exact (partitionEntropyRate_eq_conditionalLabelEntropy_futureLabel_comp_symm
     A.T.symm A.preserving_symm hb hfin).symm
 
-/-- A finite-entropy observation with bounded future atoms and leaf
+variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {W : Subgroup G}
+  [ContinuousSMul W X] (B : ExpandingAction μ W)
+
+/-- B finite-entropy observation with bounded future atoms and leaf
 interiors gives an increasing subordinate partition of full entropy. -/
 theorem ExpandingAction.exists_subordinate_of_future [Nonempty Z] (hb : Measurable b)
     (hfin : TauCeti.countablePartitionEntropy μ b ≠ ∞)
-    (hk : ∀ᵐ x ∂μ, ∃ K : Set V, IsCompact K ∧
-      futureLabel A.T.symm b ⁻¹' {futureLabel A.T.symm b x} ⊆
-      (fun v : V ↦ v • x) '' K)
-    (hu : ∀ᵐ x ∂μ, leafSet V (futureLabel A.T.symm b) x ∈ 𝓝 1) :
-    ∃ η : SubordinatePartition G μ V (ℕ → Z), η.Increasing A.T ∧
-      conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm := by
-  let η : SubordinatePartition G μ V (ℕ → Z) :=
+    (hk : ∀ᵐ x ∂μ, ∃ K : Set W, IsCompact K ∧
+      futureLabel B.T.symm b ⁻¹' {futureLabel B.T.symm b x} ⊆
+      (fun v : W ↦ v • x) '' K)
+    (hu : ∀ᵐ x ∂μ, leafSet W (futureLabel B.T.symm b) x ∈ 𝓝 1) :
+    ∃ η : SubordinatePartition G μ W (ℕ → Z), η.Increasing B.T ∧
+      conditionalLabelEntropy μ (η.label ∘ B.T) η.label = TauCeti.measureEntropy μ B.T.symm := by
+  let η : SubordinatePartition G μ W (ℕ → Z) :=
     by
-      refine ⟨futureLabel A.T.symm b, measurable_futureLabel A.T.symm.measurable hb, ?_⟩
+      refine ⟨futureLabel B.T.symm b, measurable_futureLabel B.T.symm.measurable hb, ?_⟩
       filter_upwards [hk, hu] with x hx hux
       obtain ⟨U, hU, ho, h1⟩ := mem_nhds_iff.mp hux
       refine isSubordinateAt_iff.mpr ⟨hx, U, ho, h1, ?_⟩
       rintro _ ⟨v, hv, rfl⟩
       exact (mem_leafSet (v := v)).mp (hU hv)
-  refine ⟨η, ?_, A.conditionalLabelEntropy_future_eq_measureEntropy hb hfin
+  refine ⟨η, ?_, B.conditionalLabelEntropy_future_eq_measureEntropy hb hfin
     η.ae_atom_subset_orbit⟩
   rw [SubordinatePartition.increasing_iff]
   refine Filter.Eventually.of_forall fun x ↦ ?_
-  exact (preimage_futureLabel_comp_symm_singleton A.T.symm b x).trans_subset
+  exact (preimage_futureLabel_comp_symm_singleton B.T.symm b x).trans_subset
     Set.inter_subset_right
 
 end TauCeti

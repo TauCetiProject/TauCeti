@@ -65,6 +65,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   its weight is unique.
 * `TauCeti.IsWeilNumber.mul`, `TauCeti.IsWeilNumber.inv`, `TauCeti.IsWeilNumber.zpow`,
   `TauCeti.IsWeilNumber.multiset_prod`: weights add under products and are negated by inverses.
+* `TauCeti.isWeilNumber_ratCast_iff`: a rational number `r` is a Weil `q`-number of weight `n`
+  exactly when `1 < q` and `|r| = q ^ (n / 2)`.
 * `TauCeti.isWeilNumber_inv_iff`: `α⁻¹` is a Weil `q`-number of weight `n` if and only if `α` is
   one of weight `-n`.
 * `TauCeti.IsWeilNumber.conj_apply`: the complex conjugate of `σ α` is `q ^ n / σ α`.
@@ -347,13 +349,18 @@ of weight `-n`. -/
 theorem isWeilNumber_inv_iff : IsWeilNumber q n α⁻¹ ↔ IsWeilNumber q (-n) α :=
   ⟨fun h ↦ by simpa only [inv_inv] using h.inv, fun h ↦ by simpa only [neg_neg] using h.inv⟩
 
+/-- A rational number `r` is a Weil `q`-number of weight `n` exactly when `1 < q` and
+`|r| = q ^ (n / 2)`: its only conjugate is `r` itself. -/
+theorem isWeilNumber_ratCast_iff {r : ℚ} :
+    IsWeilNumber q n (r : K) ↔ 1 < q ∧ |(r : ℝ)| = q ^ ((n : ℝ) / 2) := by
+  rw [← map_ratCast (algebraMap ℚ K), isWeilNumber_map_iff, isWeilNumber_iff_forall_norm_apply_eq]
+  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
+  · simpa using h (Rat.castHom ℂ)
+  · simpa using h
+
 /-- A rational number `q > 1` is a Weil `q`-number of weight `2`. -/
-theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) := by
-  refine IsWeilNumber.of_aeval_eq_zero (P := X - C q) (by exact_mod_cast hq) (X_sub_C_ne_zero q)
-    (by simp) fun z hz ↦ ?_
-  rw [aroots_X_sub_C, Multiset.mem_singleton] at hz
-  rw [hz, eq_ratCast, Complex.norm_ratCast]
-  norm_num [(zero_lt_one.trans hq).le]
+theorem isWeilNumber_ratCast {q : ℚ} (hq : 1 < q) : IsWeilNumber (q : ℝ) 2 (q : K) :=
+  isWeilNumber_ratCast_iff.mpr ⟨by exact_mod_cast hq, by norm_num [(zero_lt_one.trans hq).le]⟩
 
 /-- If `q > 1` is rational, then `q ^ k` is a Weil `q`-number of weight `2 * k` for every integer
 `k`. -/

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.Leaf.RelativeProduct
+public import TauCeti.Dynamics.Ergodic.Action.Factor.RelativeProduct.Invariant
+public import TauCeti.Dynamics.Ergodic.Action.ExpandingAction
 import Mathlib.Dynamics.Ergodic.Conservative
 
 /-!
-# An invariant partition inside contracting orbits is the point partition
+# An invariant partition inside contracting orbits gives the point partition modulo null sets
 
 For the relative product, almost every pair is recurrent. Two recurrent
 points on the same contracting orbit coincide if they return together.
@@ -56,7 +57,7 @@ theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
     {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) :
     ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, x = y := by
-  have hp := measurePreserving_relativeProduct A.preserving_symm ha hi
+  have hp := MeasurePreserving.measurePreserving_relativeProduct A.preserving_symm ha hi
   have hr := Measure.ae_ae_of_ae_compProd hp.conservative.ae_frequently_mem_of_mem_nhds
   simp_rw [conditionalMeasure_def]
   filter_upwards [hr, hu, ae_ae_conditionalMeasure_of_ae ha hu, ae_ae_conditionalMeasure_eq ha μ]
@@ -77,7 +78,7 @@ theorem ExpandingAction.generating_of_orbit (ha : Measurable a)
     ((factorDisintegration a μ).measurable_coe hs) measurable_const
   refine ⟨a ⁻¹' zset, ⟨zset, hzset, rfl⟩, ?_⟩
   filter_upwards [A.ae_eq_conditional_of_orbit ha hi hu ho] with x hx
-  change x ∈ s ↔ factorDisintegration a μ (a x) s = 1
+  simp only [Set.mem_preimage, zset, Set.mem_ofPred_eq]
   rw [← conditionalMeasure_def]
   rw [← prob_compl_eq_zero_iff hs]
   refine Iff.trans (b := ∀ᵐ y ∂conditionalMeasure μ a x, y ∈ s) ?_ ae_iff

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.MeasureTheory.Integral.Indicator
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Group.MeasurableEquiv
 public import TauCeti.Topology.Algebra.Group.Conjugacy
@@ -173,5 +174,51 @@ theorem translate_label [SeparatelyContinuousMul G] (η : SubordinatePartition G
   (rfl)
 
 end SubordinatePartition
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter
+open scoped Topology
+
+namespace SubordinatePartition
+
+variable {G X Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
+  {mX : MeasurableSpace X} [MeasurableSpace Y] [StandardBorelSpace Y]
+  {μ : Measure X} {V : Subgroup G}
+
+/-- After applying `T`, the label refines the original partition almost everywhere. -/
+def Increasing (η : SubordinatePartition G μ V Y) (T : X → X) : Prop :=
+  ∀ᵐ x ∂μ, (η.label ∘ T) ⁻¹' {η.label (T x)} ⊆ η.label ⁻¹' {η.label x}
+
+/-- The atom of the translated label lies in the original atom almost everywhere. -/
+theorem increasing_iff {η : SubordinatePartition G μ V Y} {T : X → X} :
+    η.Increasing T ↔ ∀ᵐ x ∂μ, (η.label ∘ T) ⁻¹' {η.label (T x)} ⊆ η.label ⁻¹' {η.label x} :=
+  Iff.rfl
+
+end SubordinatePartition
+
+variable {X G Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
+  [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace Y]
+  {μ : Measure X} [IsFiniteMeasure μ] (η : SubordinatePartition G μ V Y)
+
+/-- The measure of leaving the current atom tends to zero under translations
+that tend to the identity. -/
+theorem SubordinatePartition.tendsto_measure_change [MeasurableConstSMul V X]
+    {v : ℕ → V} (hv : Tendsto v atTop (𝓝 1)) :
+    Tendsto (fun n ↦ μ {x | η.label (v n • x) ≠ η.label x}) atTop (𝓝 0) := by
+  let E (n : ℕ) := {x | η.label (v n • x) ≠ η.label x}
+  have hm (n : ℕ) : MeasurableSet (E n) :=
+    (measurableSet_eq_fun (η.measurable_label.comp (measurable_id.const_smul (v n)))
+      η.measurable_label).compl
+  have h : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ E n ↔ x ∈ (∅ : Set X) := by
+    filter_upwards [η.ae_isSubordinateAt] with x hx
+    obtain ⟨U, ho, h1, hu⟩ := (isSubordinateAt_iff.mp hx).2
+    filter_upwards [hv (ho.mem_nhds h1)] with n hn
+    have hstay : η.label (v n • x) = η.label x := hu ⟨v n, hn, rfl⟩
+    simp [E, hstay]
+  simpa only [measure_empty] using
+    tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop MeasurableSet.empty hm h
 
 end TauCeti

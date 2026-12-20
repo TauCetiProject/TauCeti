@@ -179,3 +179,30 @@ theorem measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator (e : X ≃�
     partitionEntropyRate_le_of_twoSidedGenerator e he hξ hgen hη
 
 end TauCeti
+
+namespace TauCeti
+
+variable {X Z : Type*} [MeasurableSpace X] [mZ : MeasurableSpace Z]
+  (T : X ≃ᵐ X) {b : X → Z}
+
+omit [MeasurableSpace Z] in
+/-- A shift of the starting point advances each two-sided label by one step. -/
+theorem twoSidedLabel_shift (b : X → Z) (x : X) (k : ℤ) :
+    b ((T.toEquiv ^ k) (T x)) = b ((T.toEquiv ^ (k + 1)) x) := by
+  rw [zpow_add, zpow_one]
+  rfl
+
+/-- The two-sided itinerary of a measurable label is measurable. -/
+theorem measurable_twoSidedLabel (hb : Measurable b) :
+    Measurable fun x k ↦ b ((T.toEquiv ^ (k : ℤ)) x) := by
+  apply measurable_pi_iff.mpr
+  intro k
+  cases k with
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast, zpow_natCast, Equiv.Perm.coe_pow]
+    exact hb.comp (T.measurable.iterate n)
+  | negSucc n =>
+    rw [zpow_negSucc, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.coe_inv]
+    exact hb.comp (T.symm.measurable.iterate _)
+
+end TauCeti

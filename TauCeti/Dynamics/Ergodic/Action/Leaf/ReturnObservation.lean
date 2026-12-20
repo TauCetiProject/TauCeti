@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.StableGrid
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.StableGrid
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Future
 import TauCeti.Algebra.Order.Floor.Ring
 
@@ -31,6 +31,7 @@ variable {X V ι : Type*} [MeasurableSpace X] [Group V] [TopologicalSpace V]
 
 private theorem stableCoordinateOn_indicator {g : X → ℝ} (h : StableCoordinateOn A a B g) :
     StableCoordinateOn A a B (B.indicator g) := by
+  rw [stableCoordinateOn_iff] at h ⊢
   intro ε hε
   filter_upwards [h ε hε] with v hv
   intro j x hx hy

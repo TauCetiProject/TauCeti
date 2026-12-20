@@ -47,7 +47,7 @@ theorem conditionalMeasure_congr {x y : X} (h : a y = a x) :
   rw [conditionalMeasure_def, conditionalMeasure_def, h]
 
 /-- Averaging the conditional law of the point over its label recovers the measure. -/
-theorem bind_conditionalMeasure (ha : Measurable a) :
+theorem _root_.Measurable.bind_conditionalMeasure (ha : Measurable a) :
     μ.bind (conditionalMeasure μ a) = μ := by
   have h : MeasurePreserving a μ (μ.map a) := ⟨ha, rfl⟩
   have he : (μ.map a).bind (factorDisintegration a μ) = μ := factorDisintegration_comp h

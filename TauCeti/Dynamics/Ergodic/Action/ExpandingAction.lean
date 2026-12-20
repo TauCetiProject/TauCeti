@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.ContractingReturns
-public import TauCeti.Dynamics.Ergodic.Action.LeafMeasure
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.Measure
 public import TauCeti.MeasureTheory.Group.Contracting
 
 /-!
@@ -17,7 +17,7 @@ automorphism `D` expands the leaf group. The finer label is `a ∘ T`.
 The volume factor in the entropy bound is therefore the Haar factor of `D`.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Filter
 open scoped Topology ENNReal
@@ -27,7 +27,7 @@ namespace TauCeti
 variable {V X Y : Type*} [Group V] [TopologicalSpace V] [MulAction V X]
   [MeasurableSpace X] {μ : Measure X}
 
-/-- An invertible probability-preserving map which expands the leaf group. -/
+/-- An invertible measure-preserving map which expands the leaf group. -/
 structure ExpandingAction (μ : Measure X) (V : Type*) [Group V] [TopologicalSpace V]
     [MulAction V X] where
   /-- The map that expands the leaf. -/
@@ -58,17 +58,19 @@ include A in
 theorem ae_free [IsFiniteMeasure μ] [TopologicalSpace X] [T2Space X]
     [OpensMeasurableSpace X] [T2Space V] [LocallyCompactSpace V]
     [SecondCountableTopology V] [ContinuousSMul V X]
-    [∀ x : X, DiscreteTopology (MulAction.stabilizer V x)] :
+    (hd : ∀ᵐ x ∂μ, DiscreteTopology (MulAction.stabilizer V x)) :
     ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x) := by
   filter_upwards [A.preserving_symm.conservative.ae_smul_left_injective_of_tendsto_iterate
-    A.equivariant_symm A.D.symm.injective A.contracting] with x hx
-  exact hx (isDiscrete_iff_discreteTopology.mpr inferInstance)
+    A.equivariant_symm A.D.symm.injective A.contracting, hd] with x hx hdx
+  exact hx (isDiscrete_iff_discreteTopology.mpr hdx)
 
 variable [IsTopologicalGroup V] [LocallyCompactSpace V]
   [MeasurableSpace V] [BorelSpace V] (m : Measure V) [m.IsHaarMeasure] [m.Regular]
 
 /-- Factor by which the expanding automorphism multiplies leaf volumes. -/
 noncomputable def factor : ℝ≥0∞ := mulEquivHaarChar A.D
+
+theorem factor_def : A.factor = mulEquivHaarChar A.D := (rfl)
 
 theorem factor_ne_zero : A.factor ≠ 0 := by
   unfold factor
@@ -88,7 +90,7 @@ private theorem measure_preimage_equiv (s : Set V) :
     m (A.D ⁻¹' s) = m s / A.factor := by
   have he := mulEquivHaarChar_smul_preimage m (X := s) A.D
   rw [ENNReal.smul_def, smul_eq_mul] at he
-  change A.factor * m (A.D ⁻¹' s) = m s at he
+  rw [← A.factor_def] at he
   rw [← he, mul_comm, ENNReal.mul_div_cancel_right A.factor_ne_zero A.factor_ne_top]
 
 /-- The Haar volume of a translated atom. -/

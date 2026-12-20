@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Bump
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.TotalEntropy
-import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 import TauCeti.Topology.Algebra.Group.SplitCoordinates.LocalBox
+import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -42,7 +42,7 @@ variable {X H G E ι : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSp
   [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι]
   {μ : Measure X} [IsProbabilityMeasure μ] {A : ExpandingAction μ V}
   (F : FullStableAction A G) (C : SplitCoordinates F.D E ι)
-  (hscale : ∀ i, 0 < C.scale i)
+  (hscale : ∀ i, C.scale i ≠ -1)
 
 omit [T2Space G] in
 include C hscale in
@@ -56,12 +56,13 @@ theorem FullStableAction.contracting_subordinate_entropy (hT : Ergodic A.T.symm 
   obtain ⟨z, hz⟩ := hs.exists
   obtain ⟨L, hL, hK, hU, hsmall⟩ := C.exists_localBox z
   obtain ⟨a, ha, ha1, hrate⟩ := C.exists_norm_coord_iterate_le_pow
+  have hrate : C.HasRate a := (C.hasRate_iff a).mpr hrate
   obtain ⟨r, hr, hreg⟩ := C.exists_stable_bump L ha ha1 hrate hK
   have hpos := C.measure_bump_one_ne_zero L (μ := μ) (hL.symm ▸ hz) hK
     (isOpenMap_smul_of_sigmaCompact L.center) hr
   obtain ⟨q, hq, hmesh⟩ := C.exists_iterate_div_lift_mem_of_abs_scalar_sub_lt L
   exact F.exists_subordinate_of_coordinates hT hq ha ha1 (C.exists_tendsto_of_isCompact
-    (fun i ↦ ne_of_gt (lt_trans neg_one_lt_zero (hscale i))) hU)
+    hscale hU)
     (C.measurable_bump L r) (C.bump_mem L r) hreg hpos (C.bump_pos_subset L r)
     (C.measurable_scalar L) (C.scalar_mem_Icc L hsmall) (C.stableCoordinateOn_scalar L ha ha1 hrate)
     (fun x _ y _ ↦ hmesh x y)
@@ -77,7 +78,8 @@ theorem FullStableAction.measureEntropy_bound_and_equality [T2Space V]
       SMulInvariantMeasure V X μ) := by
   obtain ⟨η, hinc, he⟩ := F.contracting_subordinate_entropy C hscale hT
   have (x : X) := F.closed.isEmbedding.discreteTopology_stabilizer F.action x
-  obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar η hinc
+  have hf := A.ae_free (Filter.Eventually.of_forall fun x ↦ inferInstance)
+  obtain ⟨hle, -, hiff⟩ := leaf_entropy_bound_and_equality A Measure.haar η hf hinc
   rw [← he]
   exact ⟨hle, hiff⟩
 

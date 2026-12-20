@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Convolution groups of algebra homomorphisms out of a Hopf algebra
@@ -62,6 +63,11 @@ the inverse.
   points valued in the factors.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
   `φ : A →ₐ[R] B` extends it to `B`.
+
+* `Algebra.TensorProduct.lift_comp_lTensor_counit`, `Algebra.TensorProduct.lift_comp_lTensor_comul`:
+  for `p : A →ₐ[R] S`, evaluation at `p` and at `Algebra.ofId R S` after `A ⊗ ε` is evaluation at
+  `p` and at the convolution unit `1`. Evaluation at `p`, `g` and `h` after `A ⊗ Δ` is evaluation at
+  `p` and at the convolution product `g * h`. Here `ε` is the counit and `Δ` the comultiplication.
 
 ## References
 
@@ -330,3 +336,39 @@ noncomputable instance convCommGroupOfSemiring : CommGroup (WithConv (H →ₐ[R
 end CommHopf
 
 end AlgHom
+
+namespace Algebra.TensorProduct
+
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+variable [Bialgebra R H]
+
+/-- Evaluation at a point `p` of `A` after the counit of `H` is evaluation at `p` and at the unit of
+the convolution monoid of points of `H`. -/
+theorem lift_comp_lTensor_counit (p : A →ₐ[R] S) :
+    (lift p (_root_.Algebra.ofId R S) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (counit (R := R) (A := H)).lTensor A =
+      (lift p (1 : WithConv (H →ₐ[R] S)).ofConv
+        fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    rw [AlgHom.convOne_def]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (_root_.Algebra.ofId R S) (Bialgebra.counitAlgHom R H))
+
+/-- Evaluation at `p`, `g` and `h` after the comultiplication of `H` is evaluation at `p` and at the
+convolution product `g * h`. -/
+theorem lift_comp_lTensor_comul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
+    (lift p (lift g.ofConv h.ofConv
+        fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (comul (R := R) (A := H)).lTensor A =
+      (lift p (g * h).ofConv fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    have hm : (g * h).ofConv =
+        (productMap g.ofConv h.ofConv).comp (Bialgebra.comulAlgHom R H) :=
+      AlgHom.ext fun x ↦ AlgHom.convMul_apply g h x
+    rw [hm]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (productMap g.ofConv h.ofConv) (Bialgebra.comulAlgHom R H))
+
+end Algebra.TensorProduct

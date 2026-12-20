@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Probability.HasLaw
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import Mathlib.Analysis.Normed.Group.Bounded
 
 public import TauCeti.Dynamics.Ergodic.Action.ExpandingAction
@@ -35,22 +36,23 @@ variable {X Ω : Type*} [MeasurableSpace X] [TopologicalSpace X] [T2Space X]
 
 /-- Two stationary marginals coincide if every compactly supported continuous
 test has asymptotically equal values on the coupled points. -/
-theorem eq_of_coupling_of_tendsto {T : X → X} (hμ : MeasurePreserving T μ μ)
+theorem _root_.MeasureTheory.MeasurePreserving.eq_of_coupling_of_tendsto {T : X → X}
+    (hμ : MeasurePreserving T μ μ)
     (hν : MeasurePreserving T ν ν) (hf : MeasurePreserving f π μ) (hg : MeasurePreserving g π ν)
     (hclose : ∀ H : CompactlySupportedContinuousMap X ℝ, ∀ᵐ p ∂π,
       Tendsto (fun n : ℕ ↦ H (T^[n] (f p)) - H (T^[n] (g p))) atTop (𝓝 0)) :
     μ = ν := by
-  have : IsFiniteMeasure μ := hf.map_eq ▸ Measure.isFiniteMeasure_map π f
-  have : IsFiniteMeasure ν := hg.map_eq ▸ Measure.isFiniteMeasure_map π g
+  have : IsFiniteMeasure μ := hf.isFiniteMeasure
+  have : IsFiniteMeasure ν := hg.isFiniteMeasure
   apply Measure.ext_of_integral_eq_on_compactlySupported
   intro H
   let u (n : ℕ) (p : Ω) := H (T^[n] (f p)) - H (T^[n] (g p))
   have hH : Continuous (H : X → ℝ) := H.continuous
   have h₁ (n : ℕ) : Integrable (fun p ↦ H (T^[n] (f p))) π :=
-    (((hμ.iterate n).comp hf).integrable_comp hH.aestronglyMeasurable).mpr
+    ((hμ.iterate n).comp hf).integrable_comp_of_integrable
       (hH.integrable_of_hasCompactSupport H.hasCompactSupport)
   have h₂ (n : ℕ) : Integrable (fun p ↦ H (T^[n] (g p))) π :=
-    (((hν.iterate n).comp hg).integrable_comp hH.aestronglyMeasurable).mpr
+    ((hν.iterate n).comp hg).integrable_comp_of_integrable
       (hH.integrable_of_hasCompactSupport H.hasCompactSupport)
   obtain ⟨C, hC⟩ := H.hasCompactSupport.exists_bound_of_continuous hH
   have hu : Tendsto (fun n ↦ ∫ p, u n p ∂π) atTop (𝓝 (∫ _p, (0 : ℝ) ∂π)) := by
@@ -75,7 +77,8 @@ theorem ExpandingAction.eq_of_orbit_coupling (A : ExpandingAction μ V)
     (hν : MeasurePreserving A.T ν ν) (hf : MeasurePreserving f π μ)
     (hg : MeasurePreserving g π ν) (ho : ∀ᵐ p ∂π, g p ∈ orbit V (f p)) :
     μ = ν := by
-  apply eq_of_coupling_of_tendsto A.preserving_symm (MeasurePreserving.symm A.T hν) hf hg
+  apply MeasurePreserving.eq_of_coupling_of_tendsto A.preserving_symm
+    (MeasurePreserving.symm A.T hν) hf hg
   intro H
   filter_upwards [ho] with p hp
   obtain ⟨v, hv⟩ := hp

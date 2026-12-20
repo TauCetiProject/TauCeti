@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Uniqueness
-import Mathlib.MeasureTheory.Integral.Indicator
 
 /-!
 # From a Haar average to global invariance
@@ -27,7 +26,7 @@ namespace TauCeti
 section Local
 
 variable {X V Y : Type*} [Group V] [MulAction V X] [MeasurableSpace X]
-  [MeasurableSpace Y] [MeasurableEq Y] {μ : Measure X} [IsProbabilityMeasure μ]
+  [MeasurableSpace Y] [MeasurableEq Y] {μ : Measure X} [IsFiniteMeasure μ]
 
 variable [MeasurableSpace V] [MeasurableMul V] [MeasurableSMul₂ V X]
   (m : Measure V) [m.IsMulLeftInvariant] [SFinite m] {a : X → Y}
@@ -44,14 +43,14 @@ private theorem normalizedLeaf_translate_le (ha : Measurable a) (v : V) (x : X)
   apply ENNReal.div_le_div_right
   apply measure_mono
   rintro g ⟨⟨hgs, hga⟩, hg⟩
-  change (v * g) • x ∈ s ∧ a ((v * g) • x) = a x
-  rw [mul_smul]
+  rw [Set.mem_preimage, Set.mem_ofPred_eq, mul_smul]
   exact ⟨hgs, hga.trans hg⟩
 
-omit [IsProbabilityMeasure μ] in
+omit [IsFiniteMeasure μ] in
 /-- The mass gained by translating a set is bounded by the probability
 of leaving the current atom, uniformly over all measurable sets. -/
-theorem measure_translate_le_add (ha : Measurable a) (he : leafAverage μ m a = μ)
+theorem _root_.MeasureTheory.Measure.measure_translate_le_add (ha : Measurable a)
+    (he : Measure.leafAverage μ m a = μ)
     (v : V) {s : Set X} (hs : MeasurableSet s) :
     μ ((fun y : X ↦ v • y) ⁻¹' s) ≤ μ s + μ {y | a (v • y) ≠ a y} := by
   have hv : Measurable (fun y : X ↦ v • y) := measurable_id.const_smul v
@@ -61,7 +60,7 @@ theorem measure_translate_le_add (ha : Measurable a) (he : leafAverage μ m a = 
     conv_lhs => rw [← he]
     conv_rhs => rw [← he]
     have hm := (measurable_normalizedLeaf m ha).aemeasurable (μ := μ)
-    rw [leafAverage, Measure.bind_apply hE hm, Measure.bind_apply hs hm]
+    rw [Measure.leafAverage_def, Measure.bind_apply hE hm, Measure.bind_apply hs hm]
     exact lintegral_mono fun x ↦ normalizedLeaf_translate_le m ha v x hs
   have hsub : (fun y : X ↦ v • y) ⁻¹' s ⊆ E ∪ {y | a (v • y) ≠ a y} := by
     intro y hy
@@ -74,33 +73,15 @@ end Local
 
 variable {X G Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
   [MeasurableSpace X] [MeasurableSpace Y] [StandardBorelSpace Y]
-  {μ : Measure X} [IsProbabilityMeasure μ] (η : SubordinatePartition G μ V Y)
-
-/-- The probability of a change of label tends to zero under translations
-that tend to the identity. -/
-theorem SubordinatePartition.tendsto_measure_change [MeasurableConstSMul V X]
-    {v : ℕ → V} (hv : Tendsto v atTop (𝓝 1)) :
-    Tendsto (fun n ↦ μ {x | η.label (v n • x) ≠ η.label x}) atTop (𝓝 0) := by
-  let E (n : ℕ) := {x | η.label (v n • x) ≠ η.label x}
-  have hm (n : ℕ) : MeasurableSet (E n) :=
-    (measurableSet_eq_fun (η.measurable_label.comp (measurable_id.const_smul (v n)))
-      η.measurable_label).compl
-  have h : ∀ᵐ x ∂μ, ∀ᶠ n in atTop, x ∈ E n ↔ x ∈ (∅ : Set X) := by
-    filter_upwards [η.ae_isSubordinateAt] with x hx
-    obtain ⟨U, ho, h1, hu⟩ := (isSubordinateAt_iff.mp hx).2
-    filter_upwards [hv (ho.mem_nhds h1)] with n hn
-    have hstay : η.label (v n • x) = η.label x := hu ⟨v n, hn, rfl⟩
-    simp [E, hstay]
-  simpa only [measure_empty] using
-    tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure atTop MeasurableSet.empty hm h
+  {μ : Measure X} [IsFiniteMeasure μ] (η : SubordinatePartition G μ V Y)
 
 variable (A : ExpandingAction μ V) [MeasurableSpace V] [MeasurableMul V] [MeasurableSMul₂ V X]
   (m : Measure V) [m.IsMulLeftInvariant] [SFinite m]
 
 include A in
-/-- A stationary probability which equals its Haar average is invariant under
+/-- A stationary finite measure which equals its Haar average is invariant under
 the full leaf group. -/
-theorem smulInvariantMeasure_of_leafAverage_eq (he : leafAverage μ m η.label = μ) :
+theorem smulInvariantMeasure_of_leafAverage_eq (he : Measure.leafAverage μ m η.label = μ) :
     SMulInvariantMeasure V X μ := by
   constructor
   intro v s hs
@@ -128,7 +109,7 @@ theorem smulInvariantMeasure_of_leafAverage_eq (he : leafAverage μ m η.label =
       change A.T^[n] (A.D.symm^[n] v • A.T.symm^[n] x) ∈ U ↔ v • x ∈ U
       have hinv : Function.LeftInverse A.T A.T.symm := A.T.apply_symm_apply
       rw [← iterate_smul_of_equivariant A.equivariant_symm, hinv.iterate n (v • x)]
-    have h := measure_translate_le_add m η.measurable_label he w hW
+    have h := Measure.measure_translate_le_add m η.measurable_label he w hW
     rw [h₁, h₂] at h
     exact h
   rw [← Measure.map_apply hv hs, hinv]

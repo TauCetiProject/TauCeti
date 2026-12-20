@@ -17,7 +17,7 @@ near almost every point. This gives one increasing subordinate partition
 of full entropy. No finite generator is assumed.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Set Filter MulAction
 open scoped ENNReal Topology
@@ -57,8 +57,9 @@ theorem FullStableAction.exists_subordinate_of_coordinates (hT : Ergodic A.T.sym
   obtain ⟨B, hB, hp, hBsub, hstay⟩ := exists_stable_return_box A ha ha1 hum hu hureg hpos
   have hBL := hBsub.trans hsub
   have hregB (i : ι) : StableCoordinateOn A a B (f i) := by
+    rw [stableCoordinateOn_iff]
     intro ε hε
-    filter_upwards [hreg i ε hε] with v hv
+    filter_upwards [(stableCoordinateOn_iff _ _ _ _).mp (hreg i) ε hε] with v hv
     exact fun j x hx hy ↦ hv j x (hBL hx) (hBL hy)
   obtain ⟨p, hpm, hfin, hclose, hleaf⟩ := exists_return_observation A hq ha ha1
     hB hstay hm hf hregB
