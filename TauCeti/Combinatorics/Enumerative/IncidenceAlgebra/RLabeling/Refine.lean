@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
+import TauCeti.Order.Chain
 
 /-!
 # The R-labeling theorem
@@ -639,7 +640,7 @@ private theorem mem_restrictChain {T : Finset ℕ} {c : Fin (grade ℕ (⊤ : P)
 
 private theorem isChain_restrictChain {T : Finset ℕ} {c : Fin (grade ℕ (⊤ : P) + 1) → P}
     (hc : IsSatChain c) : IsChain (· ≤ ·) (restrictChain T c : Set P) :=
-  hc.monotone.isChain_range.mono (by simp [restrictChain, Set.image_subset_range])
+  hc.monotone.isChain_range.mono (by simp [restrictChain])
 
 private theorem image_grade_restrictChain {T : Finset ℕ} (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P)))
     {c : Fin (grade ℕ (⊤ : P) + 1) → P} (hc : IsMaxChainFun c) :

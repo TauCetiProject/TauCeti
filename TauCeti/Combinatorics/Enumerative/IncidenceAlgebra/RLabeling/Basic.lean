@@ -11,7 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Order.Grade
-import TauCeti.Order.Chain
+
 
 /-!
 # R-labelings and flag vectors: definitions and basic results
