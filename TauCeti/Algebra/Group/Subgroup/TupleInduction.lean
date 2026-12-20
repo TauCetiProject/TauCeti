@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.GroupTheory.FreeGroup.Basic
-import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Data.Set.Finite.Range
 
 /-!
 # Induction on tuples of group elements by triple products
@@ -31,7 +30,8 @@ operator for words in some group elements to an excursion operator for the eleme
 ## Main declarations
 
 * `Subgroup.closure_tuple_induction`: the induction principle for a subset that contains `1`.
-* `FreeGroup.tuple_induction`: the case of a free group, with the generators and `1` as base.
+
+The case of a free group is in `TauCeti/GroupTheory/FreeGroup/TupleInduction.lean`.
 
 ## References
 
@@ -114,25 +114,3 @@ theorem closure_tuple_induction {S : Set G} (h1 : 1 ∈ S)
   exact key _ (Set.finite_range t) (Set.range_subset_iff.mpr ht) t fun j ↦ .inl ⟨j, rfl⟩
 
 end Subgroup
-
-namespace FreeGroup
-
-/-- **Induction on tuples of words by triple products.** A property of finite tuples of words holds
-for all tuples if it holds for the tuples whose entries are `1` or a generator, and if it passes
-from the concatenation of `a`, `b` and `c` to `a * b⁻¹ * c`. -/
-theorem tuple_induction {α : Type*} {P : ∀ {m : ℕ}, (Fin m → FreeGroup α) → Prop}
-    (base : ∀ {m : ℕ} (g : Fin m → Option α), P fun i ↦ (g i).elim 1 of)
-    (step : ∀ {m : ℕ} (a b c : Fin m → FreeGroup α),
-      P (Fin.append a (Fin.append b c)) → P (a * b⁻¹ * c))
-    {m : ℕ} (t : Fin m → FreeGroup α) : P t := by
-  refine Subgroup.closure_tuple_induction (S := Set.range fun o : Option α ↦ o.elim 1 of)
-    ⟨none, rfl⟩ (fun u hu ↦ ?_) step t fun i ↦ ?_
-  · choose g hg using hu
-    rw [show u = fun i ↦ (g i).elim 1 of from (funext hg).symm]
-    exact base g
-  · have h : Set.range (of : α → FreeGroup α) ⊆ Set.range fun o : Option α ↦ o.elim 1 of := by
-      rintro _ ⟨x, rfl⟩
-      exact ⟨some x, rfl⟩
-    exact Subgroup.closure_mono h (closure_range_of α ▸ Subgroup.mem_top _)
-
-end FreeGroup
