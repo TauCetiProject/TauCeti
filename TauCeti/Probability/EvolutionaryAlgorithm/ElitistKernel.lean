@@ -27,6 +27,8 @@ The two standard mutation laws are *standard bit mutation* with rate `p`, which 
 independently with probability `p`, and *random local search*, which flips one uniformly chosen
 bit. The two standard objectives are `oneMax`, the number of ones, and `leadingOnes`, the length
 of the longest all-ones prefix.
+If the first zero is at position `i`, the LeadingOnes value
+is `i` and only the mask bits before `i` determine whether mutation lowers that value.
 
 ## Main definitions
 
@@ -42,6 +44,10 @@ of the longest all-ones prefix.
 ## Main statements
 
 * `TauCeti.lt_leadingOnes_iff`: `i < leadingOnes x` exactly when `x j = true` for all `j ≤ i`.
+* `TauCeti.le_leadingOnes_iff` tests `i ≤ leadingOnes x` using only the bits before `i`.
+* `TauCeti.leadingOnes_eq_iff` identifies level `i < n` by the first zero at position `i`.
+* `LE.le.le_leadingOnes_symmDiff_iff` says that a prefix of ones survives mutation exactly
+  when the mask leaves every bit of that prefix unchanged.
 * `TauCeti.oneMax_eq_iff_forall_eq_true` and `TauCeti.leadingOnes_eq_iff_forall_eq_true`: both
   objectives take their largest value `n` exactly at the all-ones string.
 * `TauCeti.elitistKernel_apply_of_notMem`: started outside a set `s`, the elitist chain enters
@@ -131,15 +137,33 @@ theorem apply_eq_true_of_lt_leadingOnes {x : Fin n → Bool} {i : Fin n}
     (h : (i : ℕ) < leadingOnes x) : x i = true :=
   lt_leadingOnes_iff.1 h i le_rfl
 
+/-- A string has at least `i` leading ones exactly when every bit before `i` is a one. -/
+theorem le_leadingOnes_iff {i : Fin n} {x : Fin n → Bool} :
+    i.val ≤ leadingOnes x ↔ ∀ j < i, x j = true := by
+  refine ⟨fun h j hj => apply_eq_true_of_lt_leadingOnes ((Fin.lt_def.mp hj).trans_le h), ?_⟩
+  intro h
+  refine le_of_forall_lt fun k hk => ?_
+  lift k to Fin n using hk.trans i.isLt
+  exact lt_leadingOnes_iff.mpr fun j hj => h j (hj.trans_lt (Fin.lt_def.mpr hk))
+
+/-- Level `i` consists of the strings with their first zero at position `i`. -/
+theorem leadingOnes_eq_iff {i : Fin n} {x : Fin n → Bool} :
+    leadingOnes x = i.val ↔ (∀ j < i, x j = true) ∧ x i = false := by
+  rw [eq_comm, le_antisymm_iff, le_leadingOnes_iff, ← not_lt, lt_leadingOnes_iff]
+  grind
+
+/-- A prefix of `i` ones survives mutation exactly when the mask leaves all `i` bits alone. -/
+theorem _root_.LE.le.le_leadingOnes_symmDiff_iff {i : Fin n} {x m : Fin n → Bool}
+    (hx : i.val ≤ leadingOnes x) :
+    i.val ≤ leadingOnes (x ∆ m) ↔ ∀ j < i, m j = false := by
+  rw [le_leadingOnes_iff]
+  refine forall_congr' fun j => forall_congr' fun hj => ?_
+  simp [Bool.symmDiff_eq_xor, le_leadingOnes_iff.mp hx j hj]
+
 /-- The bit right after the leading block of ones is a zero. -/
 theorem apply_leadingOnes_eq_false {x : Fin n → Bool} (h : leadingOnes x < n) :
-    x ⟨leadingOnes x, h⟩ = false := by
-  have hi := (lt_leadingOnes_iff (x := x) (i := ⟨leadingOnes x, h⟩)).not.1 (lt_irrefl _)
-  push Not at hi
-  obtain ⟨j, hj, hxj⟩ := hi
-  rcases hj.lt_or_eq with hj | rfl
-  · simp [apply_eq_true_of_lt_leadingOnes (Fin.lt_def.1 hj)] at hxj
-  · simpa using hxj
+    x ⟨leadingOnes x, h⟩ = false :=
+  ((leadingOnes_eq_iff (x := x) (i := ⟨leadingOnes x, h⟩)).mp rfl).2
 
 /-- LeadingOnes takes its largest value `n` exactly at the all-ones string. -/
 @[simp]
