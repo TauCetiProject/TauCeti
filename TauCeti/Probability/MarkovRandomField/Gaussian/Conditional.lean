@@ -138,13 +138,11 @@ theorem hasGaussianFullConditionals_gaussianDensity (μ : S → ℝ) {C : Matrix
   -- A zero variance would make `diag(κ)` singular, its inverse zero, and `Q` zero.
   have hκ (i : S) : (κ i : ℝ) ≠ 0 := by
     intro h0
-    have hsing : ¬IsUnit (diagonal fun i ↦ (κ i : ℝ)).det := by
-      rw [det_diagonal, isUnit_iff_ne_zero, not_not]
-      exact Finset.prod_eq_zero (mem_univ i) h0
+    have hsing : ¬IsUnit (diagonal fun i ↦ (κ i : ℝ)).det :=
+      fun h ↦ (isUnit_det_diagonal_iff.1 h i).ne_zero h0
     simpa [hQdef, nonsing_inv_apply_not_isUnit _ hsing] using hQ.diag_pos (i := i)
-  have hMunit : IsUnit (diagonal fun i ↦ (κ i : ℝ)).det := by
-    rw [det_diagonal, isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.2 fun i _ ↦ hκ i
+  have hMunit : IsUnit (diagonal fun i ↦ (κ i : ℝ)).det :=
+    isUnit_det_diagonal_iff.2 fun i ↦ (hκ i).isUnit
   have hV : (1 - C)⁻¹ * diagonal (fun i ↦ (κ i : ℝ)) = Q⁻¹ := by
     rw [hQdef, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hMunit]
   have hentry (i j : S) : Q i j = (κ i : ℝ)⁻¹ * (1 - C) i j := by
