@@ -51,10 +51,15 @@ def conjugation {K : Subgroup E} (hK : K ≤ π.ker) : MulAction K (LiftThrough 
     have ht : π t.val = 1 := MonoidHom.mem_ker.mp (hK t.property)
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
       map_inv, ht, inv_one, mul_one, one_mul, apply_toHom]⟩
-  one_smul σ := ext fun γ ↦
-    DFunLike.congr_fun (map_one (MulAut.conj (G := E))) (σ.toHom γ)
-  mul_smul s t σ := ext fun γ ↦
-    DFunLike.congr_fun (map_mul (MulAut.conj (G := E)) s.val t.val) (σ.toHom γ)
+  one_smul σ := ext fun γ ↦ by
+    -- This is the defining value of the conjugation action in the preceding field.
+    change ((1 : K) : E) * σ.toHom γ * ((1 : K) : E)⁻¹ = σ.toHom γ
+    simp
+  mul_smul s t σ := ext fun γ ↦ by
+    -- Expand the defining value of the conjugation action before applying group laws.
+    change ((s * t : K) : E) * σ.toHom γ * ((s * t : K) : E)⁻¹ =
+      (s : E) * ((t : E) * σ.toHom γ * (t : E)⁻¹) * (s : E)⁻¹
+    simp [mul_assoc, mul_inv_rev]
 
 /-- The value of a lift conjugated by an element of any subgroup of the reduction kernel. -/
 theorem conjugation_toHom_smul {K : Subgroup E} (hK : K ≤ π.ker)
@@ -70,9 +75,10 @@ theorem toHom_smul (t : π.ker) (σ : LiftThrough π φ) (γ : Γ) :
     (t • σ).toHom γ = t.val * σ.toHom γ * t.val⁻¹ :=
   conjugation_toHom_smul le_rfl t σ γ
 
-/-- Lifts up to conjugation by the kernel. -/
-abbrev Classes (π : E →* G) (φ : Γ →* G) :=
-  MulAction.orbitRel.Quotient π.ker (LiftThrough π φ)
+/-- Lifts up to conjugation by a subgroup of the reduction kernel. -/
+abbrev ConjClasses (π : E →* G) (φ : Γ →* G) {K : Subgroup E} (hK : K ≤ π.ker) :=
+  letI := conjugation (φ := φ) hK
+  MulAction.orbitRel.Quotient K (LiftThrough π φ)
 
 end LiftThrough
 

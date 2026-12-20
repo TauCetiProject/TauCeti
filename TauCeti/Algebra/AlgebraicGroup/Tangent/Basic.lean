@@ -488,6 +488,14 @@ noncomputable def dualNumberConstantPoint :
   AlgHom.mapValue (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
     (Bialgebra.CounitAlgebra R A B))
 
+/-- The constant point is postcomposition with the inclusion into the dual numbers. -/
+lemma dualNumberConstantPoint_def (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    dualNumberConstantPoint R A B g = AlgHom.mapValue
+      (TrivSqZeroExt.inlAlgHom R (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)) g := by
+  unfold dualNumberConstantPoint
+  rfl
+
 @[simp]
 lemma dualNumberConstantPoint_apply (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B))
     (x : A) :
@@ -544,6 +552,22 @@ lemma _root_.WithConv.sndHom_comp_mapValue_inlAlgHom (g : WithConv (A →ₐ[R] 
         (AlgHom.mapValue (H := A) (TrivSqZeroExt.inlAlgHom R C C) g).ofConv.toLinearMap = 0 := by
   ext x
   simp [AlgHom.mapValue_apply]
+
+/-- The first component of a constant point is the original point. -/
+lemma _root_.WithConv.fstHom_comp_dualNumberConstantPoint {B : Type*} [CommSemiring B]
+    [Algebra R B] (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.fstHom R _ _).toLinearMap ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = g.ofConv.toLinearMap := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.fstHom_comp_mapValue_inlAlgHom g
+
+/-- The second component of a constant point is zero. -/
+lemma _root_.WithConv.sndHom_comp_dualNumberConstantPoint {B : Type*} [CommSemiring B]
+    [Algebra R B] (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (TrivSqZeroExt.sndHom _ _).restrictScalars R ∘ₗ
+        (dualNumberConstantPoint R A B g).ofConv.toLinearMap = 0 := by
+  rw [dualNumberConstantPoint_def]
+  exact WithConv.sndHom_comp_mapValue_inlAlgHom g
 
 end InclusionComponents
 
