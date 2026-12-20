@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Persistence.Uniqueness
-import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.AlgebraicTopology.Persistence.Interval
 import Mathlib.CategoryTheory.Idempotents.FunctorCategories
 import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
-import Mathlib.Data.Finset.Max
+import Mathlib.CategoryTheory.MorphismProperty.Retract
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.CategoryTheory.Idempotents.Split
@@ -77,44 +77,7 @@ namespace TauCeti
 
 variable {R : Type*} [Ring R]
 
-/-- A finite set `A` is a critical set for `V` if the structure map from `s` to `t` is an
-isomorphism whenever `(s, t]` avoids `A`. The set need not be minimal. -/
-public def PersistenceModule.IsCriticalSet (V : PersistenceModule R) (A : Finset ℝ) : Prop :=
-  ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))
-
-/-- The structure map condition characterizing a critical set. -/
-public theorem PersistenceModule.isCriticalSet_iff {V : PersistenceModule R} {A : Finset ℝ} :
-    V.IsCriticalSet A ↔ ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) →
-      IsIso (V.map (homOfLE h)) := Iff.rfl
-
-/-- A persistence module is of **finite type** if each fiber is finitely generated and
-the structure maps are isomorphisms across every interval `(s, t]` avoiding some fixed
-finite set of critical parameters. -/
-public def PersistenceModule.IsFiniteType (V : PersistenceModule R) : Prop :=
-  IsPFD V ∧ ∃ A, V.IsCriticalSet A
-
-/-- The pointwise finiteness and critical set conditions for finite type. -/
-public theorem PersistenceModule.isFiniteType_iff {V : PersistenceModule R} :
-    V.IsFiniteType ↔ IsPFD V ∧ ∃ A, V.IsCriticalSet A := Iff.rfl
-
 namespace PersistenceModule
-
-variable {V W : PersistenceModule R} {A B : Finset ℝ}
-
-/-- Every finite superset of a critical set is also a critical set. -/
-public theorem IsCriticalSet.mono (h : V.IsCriticalSet A) (hAB : A ⊆ B) :
-    V.IsCriticalSet B :=
-  fun s t hst hgap ↦ h s t hst fun a ha ↦ hgap a (hAB ha)
-
-/-- A critical set for a persistence module works for any isomorphic module. -/
-public theorem IsCriticalSet.of_iso (h : V.IsCriticalSet A) (e : V ≅ W) :
-    W.IsCriticalSet A :=
-  fun s t hst hgap ↦ (NatIso.isIso_map_iff e _).mp (h s t hst hgap)
-
-/-- Finite type is preserved by isomorphisms of persistence modules. -/
-public theorem IsFiniteType.of_iso (h : V.IsFiniteType) (e : V ≅ W) : W.IsFiniteType := by
-  obtain ⟨hV, A, hA⟩ := h
-  exact ⟨e.isPFD_congr.mp hV, A, hA.of_iso e⟩
 
 /-- Representatives for the cells cut out by `A`, including one before all cuts. -/
 private structure Grid where
@@ -123,6 +86,11 @@ private structure Grid where
   lt : ∀ a ∈ A, base < a
 
 namespace Grid
+
+private theorem exists_grid (A : Finset ℝ) : ∃ G : Grid, G.A = A := by
+  obtain ⟨b, hb⟩ := A.bddBelow
+  obtain ⟨u, hu⟩ := exists_lt b
+  exact ⟨⟨A, u, fun _ ha ↦ hu.trans_le (hb ha)⟩, rfl⟩
 
 variable (G : Grid)
 
@@ -152,10 +120,8 @@ private theorem le_sample_iff {a : ℝ} (ha : a ∈ G.A) (x : ℝ) :
 
 private theorem sample_mono : Monotone G.sample := by
   intro x y h
-  rcases G.sample_spec x with he | ⟨ha, hx⟩
-  · rw [he]
-    exact G.base_le_sample y
-  · exact (G.le_sample_iff ha y).mpr (hx.trans h)
+  exact Finset.max'_subset _ (Finset.insert_subset_insert G.base
+    (Finset.monotone_filter_right G.A fun _ _ ha ↦ ha.trans h))
 
 private theorem sample_eq {a : ℝ} (ha : a ∈ G.points) : G.sample a = a := by
   have hb : G.base ≤ a := (Finset.mem_insert.mp ha).elim
@@ -211,12 +177,12 @@ variable {V : PersistenceModule R}
 private def sampleIso (h : V.IsCriticalSet G.A) : V ≅ G.sample_mono.functor ⋙ V := by
   let q : ℝ → ℝ := fun x ↦ max x (G.sample x)
   have hq : Monotone q := monotone_id.max G.sample_mono
-  let α : V ⟶ hq.functor ⋙ V :=
-    { app x := V.map (homOfLE (le_max_left x (G.sample x)))
-      naturality := by intros; simp only [Functor.comp_map, ← V.map_comp]; congr 1 }
-  let β : G.sample_mono.functor ⋙ V ⟶ hq.functor ⋙ V :=
-    { app x := V.map (homOfLE (le_max_right x (G.sample x)))
-      naturality := by intros; simp only [Functor.comp_map, ← V.map_comp]; congr 1 }
+  let left : 𝟭 ℝ ⟶ hq.functor := { app x := homOfLE (le_max_left x (G.sample x)) }
+  let right : G.sample_mono.functor ⟶ hq.functor :=
+    { app x := homOfLE (le_max_right x (G.sample x)) }
+  let α := Functor.whiskerRight left V
+  let β := Functor.whiskerRight right V
+  rw [isCriticalSet_iff] at h
   have hα (x : ℝ) : IsIso (α.app x) := by
     refine h x _ (le_max_left _ _) fun a ha hx ↦ hx.1.not_ge ?_
     exact (le_max_iff.mp hx.2).elim id (G.le_sample_iff ha x).mp
@@ -363,9 +329,10 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
     have := isPFD_iff.mp hW x
     exact ((c.retract_right.trans e'.symm.retract).app x).moduleFinite
   refine ⟨hU, ?_, ?_⟩
-  · intro x y hxy hgap
+  · apply isCriticalSet_iff.mpr
+    intro x y hxy hgap
     have : IsIso (biprod.map (B.map (homOfLE hxy)) (U.map (homOfLE hxy))) := by
-      have hmap := h.of_iso e' x y hxy hgap
+      have hmap := isCriticalSet_iff.mp (h.of_iso e') x y hxy hgap
       rw [pointwiseBinaryBicone_pt_map] at hmap
       exact hmap
     exact isIso_right_of_isIso_biprod_map (B.map (homOfLE hxy)) _
@@ -437,18 +404,49 @@ isomorphism between them splits as a finite coproduct of interval modules. The b
 public theorem exists_intervalDecomposition_of_isFiniteType (V : PersistenceModule 𝕜)
     (hV : IsPFD V) (A : Finset ℝ) (hA : V.IsCriticalSet A) :
     ∃ D : IntervalDecomposition 𝕜 V, Finite D.ι ∧ ∀ j, (D.I j).IsFiniteTypeBar A := by
-  obtain ⟨b, hb⟩ := A.bddBelow
-  obtain ⟨u, hu⟩ := exists_lt b
-  let G : PersistenceModule.Grid := ⟨A, u, fun _ ha ↦ hu.trans_le (hb ha)⟩
+  obtain ⟨G, rfl⟩ := PersistenceModule.Grid.exists_grid A
   exact G.decompose V hV hA
 
-/-- Every interval decomposition of a finite-type persistence module over a division ring has
-only finitely many summands. -/
-public theorem IntervalDecomposition.finite_of_isFiniteType {V : PersistenceModule 𝕜}
-    (D : IntervalDecomposition 𝕜 V) (h : V.IsFiniteType) : Finite D.ι := by
+/-- Every interval decomposition of a finite-type persistence module over a nontrivial ring
+has only finitely many summands. -/
+public theorem IntervalDecomposition.finite_of_isFiniteType {R : Type} [Ring R] [Nontrivial R]
+    {V : PersistenceModule R} (D : IntervalDecomposition R V) (h : V.IsFiniteType) :
+    Finite D.ι := by
+  classical
   obtain ⟨hV, A, hA⟩ := PersistenceModule.isFiniteType_iff.mp h
-  obtain ⟨E, hf, _⟩ := exists_intervalDecomposition_of_isFiniteType V hV A hA
-  obtain ⟨e, _⟩ := D.exists_equiv E (Iso.refl V)
-  exact Finite.of_equiv _ e.symm
+  obtain ⟨G, rfl⟩ := PersistenceModule.Grid.exists_grid A
+  let F (i : D.ι) := intervalModule R (D.I i) (D.ordConnected i)
+  -- At each sample, the supports of finitely many generators cover the nonzero summands.
+  have fin (x : ℝ) : {i | ¬ IsZero ((F i).obj x)}.Finite := by
+    let M (i : D.ι) := (F i).obj x
+    let e := D.iso.app x ≪≫ sigmaObjIso F x ≪≫ ModuleCat.coprodIsoDirectSum M
+    obtain ⟨s, hs⟩ := Module.finite_def.mp ((isPFD_iff.mp hV x).equiv e.toLinearEquiv)
+    refine (s.finite_toSet.biUnion fun y _ ↦ DFinsupp.finite_support y).subset ?_
+    intro i hi
+    by_contra hn
+    have hz : DirectSum.component R D.ι (fun j ↦ M j) i = 0 := by
+      apply LinearMap.ext_on hs
+      intro y hy
+      exact of_not_not fun hne ↦ hn (Set.mem_biUnion hy hne)
+    have : Subsingleton (M i) := by
+      refine subsingleton_of_forall_eq 0 fun z ↦ ?_
+      rw [← DirectSum.component.lof_self (M := fun j ↦ ↥(M j)) R i z, hz, LinearMap.zero_apply]
+    exact hi (ModuleCat.isZero_of_subsingleton (M i))
+  -- Each interval is a nonzero retract, hence has a nonzero sample.
+  refine Finite.of_finite_univ ((G.points.finite_toSet.biUnion fun x _ ↦ fin x).subset ?_)
+  intro i _
+  let r : Retract (F i) (∐ F) := ⟨Sigma.ι F i, Sigma.π F i, by simp⟩
+  have hc : (F i).IsCriticalSet G.A := by
+    apply PersistenceModule.isCriticalSet_iff.mpr
+    intro s t hst hgap
+    exact (MorphismProperty.isomorphisms _).of_retract
+      (((evaluation ℝ (ModuleCat.{0} R)).map (homOfLE hst)).retractArrowApp r)
+      (PersistenceModule.isCriticalSet_iff.mp (hA.of_iso D.iso) s t hst hgap)
+  have hn : ¬ IsZero (F i) := by
+    obtain ⟨x, hx⟩ := D.nonempty i
+    exact fun hz ↦ intervalModule_map_ne_zero (R := R) (hI := D.ordConnected i) (𝟙 x) hx hx
+      ((hz.obj x).eq_of_src _ _)
+  obtain ⟨x, hx, hne, _⟩ := G.first_sample hc hn
+  exact Set.mem_biUnion hx hne
 
 end TauCeti
