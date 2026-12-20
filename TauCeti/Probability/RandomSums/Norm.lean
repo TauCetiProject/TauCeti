@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Moments of finite sums with a common coefficient law
@@ -18,7 +19,9 @@ independent coefficients of law `ν`. The product model makes sense for arbitrar
 including laws without finite moments. It provides the random norm used in type and
 cotype tests. A finite scalar moment makes every finite-vector test finite
 (`MeasureTheory.MemLp.lawNorm_ne_top`), and a tuple supported at one coordinate has the scalar
-moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`).
+moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`). Freezing the
+coefficients `z`, the random norm of `z • x` is measurable in `z`
+(`MeasureTheory.Measure.measurable_lawNorm_smul`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -127,6 +130,17 @@ theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : 
   exact eLpNorm_comp_measurePreserving
     measurable_id.stronglyMeasurable.aestronglyMeasurable
     (measurePreserving_eval (fun _ : ι ↦ ν) i)
+
+/-- The random norm of `z • x` is measurable in the frozen coefficients `z`, for every moment and
+every σ-finite coefficient law. -/
+theorem measurable_lawNorm_smul [SigmaFinite ν] (x : ι → E) :
+    Measurable fun z : ι → 𝕜 ↦ lawNorm ν s (z • x) := by
+  have hg : Measurable fun w : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, w.2 i • w.1 i • x i‖ₑ :=
+    (by fun_prop : Continuous fun w : (ι → 𝕜) × (ι → 𝕜) ↦ ‖∑ i, w.2 i • w.1 i • x i‖ₑ).measurable
+  convert hg.eLpNorm_prod_right (p := s) (ν := Measure.pi fun _ : ι ↦ ν) using 2 with z
+  rw [lawNorm_def, ← eLpNorm_eNorm _
+    (by fun_prop : Continuous fun u : ι → 𝕜 ↦ ∑ i, u i • (z • x) i).aestronglyMeasurable]
+  rfl
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/

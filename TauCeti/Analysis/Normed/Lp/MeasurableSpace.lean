@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+
 /-!
 # The `ℓ^p` product distance as a measurable function
 
@@ -34,7 +37,10 @@ coordinatewise masking of a `PiLp` vector onto a measurable set is measurable.
 * `TauCeti.measurable_edist_withLp_prod` — joint measurability of the `ℓ^p` product distance;
 * `PiLp.measurableSet_setOf_forall_mem` — a coordinate box with measurable sides is measurable;
 * `PiLp.measurable_single` — the inclusion of one coordinate is measurable;
-* `PiLp.measurable_coordIndicator` — measurability of coordinatewise masking.
+* `PiLp.measurable_coordIndicator` — measurability of coordinatewise masking;
+* `PiLp.measurable_norm_toLp` — the `ℓ^p` expression of a finite family of functions is
+  measurable for every exponent, including `0 < p < 1` where it is not a norm, as soon as the
+  norm of each member is.
 -/
 
 public section
@@ -115,5 +121,23 @@ theorem measurable_coordIndicator {p : ℝ≥0∞} {ι' α : Type*} [Zero α] [M
   refine (WithLp.measurable_toLp p (ι' → α)).comp (Measurable.of_eval fun i ↦ ?_)
   exact (measurable_id.indicator hs).comp
     ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p (ι' → α)))
+
+/-- The `ℓ^p` expression `‖WithLp.toLp p (f a)‖` of a finite family of functions is measurable
+for every exponent, including `0` and `0 < p < 1` where it is not a norm, as soon as the norm
+of each member is measurable. The factors need no measurable structure of their own. -/
+theorem measurable_norm_toLp {p : ℝ≥0∞} {ι α : Type*} [Fintype ι] [MeasurableSpace α]
+    {β : ι → Type*} [∀ i, Norm (β i)] {f : α → ∀ i, β i}
+    (hf : ∀ i, Measurable fun a ↦ ‖f a i‖) :
+    Measurable fun a ↦ ‖WithLp.toLp p (f a)‖ := by
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp_rw [norm_eq_card, Set.toFinite_toFinset, Set.toFinset_ofPred, Finset.card_filter,
+      Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
+    exact Finset.measurable_sum _ fun i _ ↦
+      Measurable.ite ((hf i) (measurableSet_singleton 0)).compl measurable_const measurable_const
+  · simp_rw [norm_eq_ciSup]
+    exact Measurable.iSup hf
+  · simp_rw [norm_eq_sum hp]
+    exact (Finset.measurable_sum _ fun i _ ↦ (hf i).pow_const _).pow_const _
 
 end PiLp

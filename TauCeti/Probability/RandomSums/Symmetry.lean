@@ -25,8 +25,9 @@ in the joint law. Both statements allow almost everywhere measurable representat
 measurable vector spaces with measurable scalar multiplication.
 
 For finite products of copies of one symmetric scalar law, coordinatewise multiplication by
-unimodular scalars is measure preserving (`TauCeti.SymmetricLaw.measurePreserving_mul_pi`), also
-when the multipliers are random and independent of the coefficients
+unimodular scalars is measure preserving (`TauCeti.SymmetricLaw.measurePreserving_mul_pi`). The
+same holds for a random tuple of multipliers, independent of the coefficients, whose joint law is
+arbitrary as long as almost every tuple is unimodular in every coordinate
 (`TauCeti.SymmetricLaw.measurePreserving_mul_prod_pi`).
 
 The product-law argument generalizes the sign-randomization construction in
@@ -94,19 +95,18 @@ theorem SymmetricLaw.measurePreserving_mul_pi {ν : Measure 𝕜} [SigmaFinite �
   measurePreserving_pi _ _ (f := fun i (c : 𝕜) ↦ a i * c) fun i ↦
     ⟨measurable_const_mul (a i), by simpa [smul_eq_mul] using (hν (a i) (ha i)).map_eq⟩
 
-/-- Coordinatewise multiplication by an independent tuple of unimodular scalars preserves a finite
-product of copies of a field-symmetric law. The unimodular coordinates need not be symmetric. -/
-theorem SymmetricLaw.measurePreserving_mul_prod_pi {μ ν : Measure 𝕜} [IsProbabilityMeasure μ]
-    [SigmaFinite ν] [Fintype ι] (hν : SymmetricLaw 𝕜 id ν) (hμ : ∀ᵐ a ∂μ, ‖a‖ = 1) :
+/-- Coordinatewise multiplication by an independent random tuple of scalars preserves a finite
+product of copies of a field-symmetric law, provided almost every tuple of the multiplier law `ρ`
+is unimodular in every coordinate. The multipliers may depend on one another, as for a single
+common random phase, and need not be symmetric. -/
+theorem SymmetricLaw.measurePreserving_mul_prod_pi {ρ : Measure (ι → 𝕜)} {ν : Measure 𝕜}
+    [IsProbabilityMeasure ρ] [SigmaFinite ν] [Fintype ι] (hν : SymmetricLaw 𝕜 id ν)
+    (hρ : ∀ᵐ a ∂ρ, ∀ i, ‖a i‖ = 1) :
     MeasurePreserving (fun w : (ι → 𝕜) × (ι → 𝕜) ↦ w.1 * w.2)
-      ((Measure.pi fun _ : ι ↦ μ).prod (Measure.pi fun _ : ι ↦ ν))
-      (Measure.pi fun _ : ι ↦ ν) := by
-  have hunit : ∀ᵐ a ∂Measure.pi (fun _ : ι ↦ μ), ∀ i, ‖a i‖ = 1 :=
-    ae_all_iff.2 fun i ↦ (measurePreserving_eval (fun _ : ι ↦ μ) i).quasiMeasurePreserving.ae hμ
-  have hp := (MeasurePreserving.id (Measure.pi fun _ : ι ↦ μ)).skew_product
+      (ρ.prod (Measure.pi fun _ : ι ↦ ν)) (Measure.pi fun _ : ι ↦ ν) :=
+  measurePreserving_snd.comp <| (MeasurePreserving.id ρ).skew_product
     (g := fun a z ↦ a * z) (by fun_prop)
-    (hunit.mono fun a ha ↦ (hν.measurePreserving_mul_pi ha).map_eq)
-  exact measurePreserving_snd.comp hp
+    (hρ.mono fun a ha ↦ (hν.measurePreserving_mul_pi ha).map_eq)
 
 end TauCeti
 
