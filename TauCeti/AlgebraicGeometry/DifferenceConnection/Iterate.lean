@@ -118,8 +118,8 @@ lemma ofId_map_hom (I : X.IdealSheafData) {E F : FiniteLocallyFreeSheaf X} (f : 
     ofId X I ⋙ forget (𝟙 X) I = 𝟭 (FiniteLocallyFreeSheaf X) :=
   (rfl)
 
-instance ofId_faithful (X : Scheme.{u}) (I : X.IdealSheafData) : (ofId X I).Faithful where
-  map_injective h := congrArg (fun f ↦ f.hom.hom) h
+instance ofId_faithful (X : Scheme.{u}) (I : X.IdealSheafData) : (ofId X I).Faithful :=
+  Functor.Faithful.of_comp_eq (ofId_comp_forget X I)
 
 instance ofId_additive (X : Scheme.{u}) (I : X.IdealSheafData) : (ofId X I).Additive where
   map_add := hom_ext rfl
@@ -247,8 +247,7 @@ lemma compIso_comm {σ₁ σ₂ : X ⟶ X} {I₁ I₂ : X.IdealSheafData} {E F :
       (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ₂) c)
       ((FiniteLocallyFreeSheaf.pullback r₂).map e₂E.hom)
       ((FiniteLocallyFreeSheaf.pullback r₂).map e₂F.hom) f).mpr ?_
-    simpa only [Functor.comp_map, Functor.map_comp] using
-      congrArg (FiniteLocallyFreeSheaf.pullback r₂).map h₂f
+    exact ((FiniteLocallyFreeSheaf.pullback r₂).map_commSq (CommSq.mk h₂f)).w
   have hstep₃ :
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).map (d.hom.app E) ≫
         (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι U)).map
@@ -426,6 +425,7 @@ lemma iterateIso_one_hom_comp_eqToHom (σ : X ⟶ X) (I : X.IdealSheafData)
     (pow_succ_asHom σ 0).symm (iterIdeal_succ' I σ 0).symm (by simp) (by rw [iterIdeal_one])
 
 /-- Every horizontal morphism intertwines the `n`-fold iterated connection isomorphisms. -/
+@[reassoc (attr := simp)]
 lemma iterateIso_comm (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
     (iterateIso σ I n E).hom ≫
@@ -478,8 +478,8 @@ lemma iterate_map_hom (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ)
   (rfl)
 
 instance iterate_faithful (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
-    (iterate σ I n).Faithful where
-  map_injective h := hom_ext (congrArg (fun f ↦ f.hom.hom) h)
+    (iterate σ I n).Faithful :=
+  Functor.Faithful.of_comp_eq (iterate_comp_forget σ I n)
 
 instance iterate_additive (σ : X ⟶ X) (I : X.IdealSheafData) (n : ℕ) :
     (iterate σ I n).Additive where

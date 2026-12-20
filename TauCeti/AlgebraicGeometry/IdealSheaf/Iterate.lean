@@ -62,11 +62,10 @@ theorem iterIdeal_succ' (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
 
 theorem iterIdeal_add (I : X.IdealSheafData) (σ : X ⟶ X) (m n : ℕ) :
     iterIdeal I σ (m + n) = iterIdeal I σ m * (iterIdeal I σ n).comap ((End.of σ) ^ m).asHom := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Nat.succ_add, iterIdeal_succ', iterIdeal_succ', ih, Scheme.IdealSheafData.comap_mul,
-      ← Scheme.IdealSheafData.comap_comp, ← pow_succ_asHom, mul_assoc]
+  rw [iterIdeal, Finset.prod_range_add, iterIdeal, iterIdeal, Scheme.IdealSheafData.comap_prod]
+  congr 1
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  rw [Nat.add_comm m k, pow_add, End.mul_asHom, Scheme.IdealSheafData.comap_comp]
 
 /-- Append the last pullback factor. -/
 theorem iterIdeal_succ (I : X.IdealSheafData) (σ : X ⟶ X) (n : ℕ) :
