@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
@@ -134,5 +135,4 @@ theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [Dec
   have h : (G : Matrix n n R) * M * (↑G⁻¹ : Matrix n n R) * G = G * M := by
     rw [mul_assoc, Units.inv_mul, mul_one]
   rw [← charmatrix_mul_map_C_of_mul_eq_mul h, mul_assoc _ ((G : Matrix n n R).map C),
-    ← Matrix.map_mul, Units.mul_inv,
-    Matrix.map_one C (map_zero C) (map_one C), mul_one]
+    Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv, mul_one]

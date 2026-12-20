@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
+import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
@@ -73,19 +74,17 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d → Matrix n n R) :
     charmatrixProd (fun i ↦ (G : Matrix n n R) * X i * (↑G⁻¹ : Matrix n n R)) =
       (G : Matrix n n R).map C * charmatrixProd X * (↑G⁻¹ : Matrix n n R).map C := by
-  have hinv : (↑G⁻¹ : Matrix n n R).map C * (G : Matrix n n R).map C = 1 := by
-    exact Units.inv_mul (Units.map ((C : R →+* R[X]).mapMatrix (m := n)).toMonoidHom G)
-  have hmul : (G : Matrix n n R).map C * (↑G⁻¹ : Matrix n n R).map C = 1 := by
-    exact Units.mul_inv (Units.map ((C : R →+* R[X]).mapMatrix (m := n)).toMonoidHom G)
   induction d with
-  | zero => rw [charmatrixProd_zero, charmatrixProd_zero, Matrix.mul_one, hmul]
+  | zero => rw [charmatrixProd_zero, charmatrixProd_zero, Matrix.mul_one,
+      Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv]
   | succ d ih =>
     rw [charmatrixProd_succ, charmatrixProd_succ, charmatrix_units_conj]
     have hcomp := ih (X ∘ Fin.succ)
     simp only [Function.comp_def] at hcomp ⊢
     rw [hcomp]
-    simp only [mul_assoc, ← mul_assoc ((↑G⁻¹ : Matrix n n R).map C) ((G : Matrix n n R).map C),
-      hinv, one_mul]
+    simp only [mul_assoc, Matrix.coe_units_inv]
+    rw [← mul_assoc ((G : Matrix n n R)⁻¹.map C) ((G : Matrix n n R).map C),
+      Matrix.GeneralLinearGroup.coe_map_inv_mul_map, one_mul]
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
@@ -120,7 +119,7 @@ private theorem list_ofFn_split_two {α : Type*} {d : ℕ} (f : Fin d → α) (i
   have hi : i.val + 1 < d := by have := i.isLt; omega
   have htake : (List.ofFn f).take (i.val + 2) =
       (List.ofFn f).take i.val ++ [f (strand i), f (strandSucc i)] := by
-    rw [Nat.add_succ, List.take_add_one, List.take_add_one]
+    rw [show i.val + 2 = i.val + 1 + 1 from rfl, List.take_add_one, List.take_add_one]
     simp [List.getElem?_eq_getElem (by simp; omega : i.val < (List.ofFn f).length),
       List.getElem?_eq_getElem (by simp; omega : i.val + 1 < (List.ofFn f).length),
       mk_eq_strand i, mk_eq_strandSucc i, List.append_assoc]

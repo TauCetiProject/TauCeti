@@ -20,8 +20,8 @@ For `σ : Equiv.Perm (Fin d)`, choosing `(permCoxeterSystem d).reducedWord σ` d
 `TauCeti.factorReorderPresentation`. It normalizes `1` and `transposition i`, preserves
 `TauCeti.charmatrixProd`, and permutes characteristic polynomials by `σ`. Under pairwise coprime
 characteristic polynomials it is unique, word-independent, and satisfies composition and inverse
-laws. It commutes with conjugation, acts blockwise on block-diagonal tuples, and is nonempty on
-diagonal tuples with distinct entries.
+laws. It commutes with conjugation and acts blockwise on block-diagonal tuples. Its domain
+contains diagonal tuples with pairwise disjoint spectra, on which it permutes the factors by `σ`.
 
 ## References
 
@@ -292,7 +292,8 @@ def CanReorder (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) : Prop :=
 theorem canReorder_iff (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
     CanReorder σ X ↔ CanWordSwap ((permCoxeterSystem d).reducedWord σ) X := Iff.rfl
 
-/-- Reorder `X` along `(permCoxeterSystem d).reducedWord σ`. -/
+/-- Reorder `X` along a reduced word for `σ`. On `CanReorder σ X`, this preserves
+`charmatrixProd X` and the characteristic polynomial at `k` is that of `X (σ k)`. -/
 noncomputable def factorReorder (σ : Equiv.Perm (Fin d)) (X : Fin d → Matrix n n K) :
     Fin d → Matrix n n K := wordSwap ((permCoxeterSystem d).reducedWord σ) X
 
