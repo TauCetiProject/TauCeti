@@ -16,8 +16,8 @@ The source action on coefficients is the pullback of the target action along `v`
 
 ## Main results
 
-* `MonoidHom.wordMap_comp` proves contravariant functoriality.
-* `MonoidHom.wordMap_comp_left` proves compatibility with equivariant coefficient maps.
+* `TauCeti.CrossedCocycle.wordMap_comp` proves contravariant functoriality.
+* `TauCeti.CrossedCocycle.wordMap_comp_left` proves compatibility with equivariant coefficient maps.
 
 ## References
 
@@ -27,9 +27,7 @@ The source action on coefficients is the pullback of the target action along `v`
 
 public section
 
-namespace MonoidHom
-
-open TauCeti TauCeti.CrossedCocycle
+namespace TauCeti.CrossedCocycle
 
 variable {H : Type*} [Group H] {I : Type*} {α : FreeGroup I →* MulAut H}
 
@@ -82,4 +80,4 @@ theorem wordMap_comp_left {K : Type*} [Group K] {β : FreeGroup I →* MulAut K}
 
 end Word
 
-end MonoidHom
+end TauCeti.CrossedCocycle
