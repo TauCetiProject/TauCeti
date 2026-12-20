@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.Mobius
-import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -120,7 +119,7 @@ theorem map_rescale_rightFactorGaugeRat [Fintype n] (q : Kˣ) (B : Matrix n n K)
   simp only [Matrix.map_apply, rightFactorGaugeRat_def, Matrix.sub_apply, Matrix.smul_apply,
     smul_eq_mul, map_sub, map_mul, map_inv₀, TauCeti.RatFunc.rescale_X, TauCeti.RatFunc.rescale_C,
     mul_inv]
-  rw [apply_one_apply]; ring
+  simp only [Matrix.one_apply, apply_ite, map_one, map_zero]; ring
 
 /-- The determinant of `I - X⁻¹ B` is `X^(-n) * B.charpoly`. -/
 theorem det_rightFactorGaugeRat [Fintype n] (B : Matrix n n K) :

@@ -171,9 +171,3 @@ theorem fractionRingQuotientComap_algebraMap_mk (f : A ≃+* B) (p : Ideal B) (a
   exact congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ a)
 
 end RingEquiv
-
-/-- An irreducible element stays nonzero in the fraction field. -/
-theorem Irreducible.algebraMap_ne_zero_of_isFractionRing {R K : Type*} [CommRing R] [Field K]
-    [Algebra R K] [IsFractionRing R K] {ϖ : R} (hϖ : Irreducible ϖ) :
-    algebraMap R K ϖ ≠ 0 :=
-  (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero

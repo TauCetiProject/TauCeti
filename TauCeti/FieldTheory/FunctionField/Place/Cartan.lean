@@ -30,16 +30,16 @@ theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   have ht1 : P.ord t = 1 := P.isUniformizer_iff_ord_eq_one.mp ht
   have ht0 := ht.ne_zero
-  obtain ⟨ϖ, π, hϖ, hπ, htπ⟩ := P.exists_irreducible_unit_of_isUniformizer ht
+  let ϖ : P.integers := ⟨t, P.mem_integers_iff.mpr ht.val_lt_one.le⟩
   obtain ⟨u, hu⟩ :=
     Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
-      (ϖ := ϖ) (π := π) hϖ hπ g
+      (ϖ := ϖ) (π := Units.mk0 t ht.ne_zero) (P.irreducible_of_isUniformizer ht) rfl g
   have hu_ne : ((u : P.integers) : F) ≠ 0 := fun h ↦ u.ne_zero (Subtype.ext h)
   have hu0 : P.ord ((u : P.integers) : F) = 0 :=
     (P.isUnit_iff_ord_eq_zero hu_ne).mp u.isUnit
   have hu_eq : algebraMap P.integers F u = ((u : P.integers) : F) := by
     rw [ValuationSubring.algebraMap_apply]
-  rw [hu, hu_eq, htπ, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
+  rw [hu, hu_eq, Units.val_mk0, P.ord_mul hu_ne (zpow_ne_zero _ ht0), hu0, zero_add, P.ord_zpow,
     ht1, mul_one]
 
 /-- An integral matrix with unit determinant has trivial Cartan exponents at the place. -/

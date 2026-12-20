@@ -87,7 +87,8 @@ noncomputable def cartanExponents (g : GL (Fin n) K) (R : Type*)
     Fin n → ℤ :=
   let h := IsDiscreteValuationRing.exists_irreducible R
   let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (h.choose_spec.algebraMap_ne_zero_of_isFractionRing)
+    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
   (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
     (Units.val_mk0 _).symm g).choose
 
@@ -95,7 +96,8 @@ private theorem cartanExponents_spec (g : GL (Fin n) K) (R : Type*)
     [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
     let h := IsDiscreteValuationRing.exists_irreducible R
     let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-      (h.choose_spec.algebraMap_ne_zero_of_isFractionRing)
+      (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+        (mem_nonZeroDivisors_of_ne_zero h.choose_spec.ne_zero))
     Monotone (g.cartanExponents R) ∧
       g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₀ ^ g.cartanExponents R i)
         (map (n := Fin n) (algebraMap R K)).range
@@ -135,7 +137,7 @@ theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ =
 private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
     (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
       g.cartanExponents R := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨x, hx, y, hy, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -162,7 +164,7 @@ theorem cartanExponents_diagonal_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R
 
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   simpa [map_one] using cartanExponents_diagonal_zpow (n := n) hϖ hπ (a := 0) monotone_const
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
@@ -185,7 +187,7 @@ theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap
 /-- The Cartan exponents of `g` are all zero if and only if `g` lies in the image of `GLₙ(R)`. -/
 theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
     g.cartanExponents R = 0 ↔ g ∈ (map (n := Fin n) (algebraMap R K)).range := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   rw [cartanExponents_eq_iff hϖ hπ]
   have h1 : (GeneralLinearGroup.diagonal fun _ : Fin n ↦ (1 : Kˣ)) = 1 := map_one _
   simp only [Pi.zero_apply, zpow_zero, h1]
@@ -205,7 +207,7 @@ image of `R`. -/
 theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
     (∀ i, 0 ≤ g.cartanExponents R i) ↔
       ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
   obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
     (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
@@ -224,7 +226,7 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
 /-- Inversion negates and reverses the Cartan exponents. -/
 theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
-  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_unit_image R K
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   set a := g.cartanExponents R with ha_def
   have hvec : g⁻¹.cartanExponents R = fun j ↦ -a (Fin.rev j) := by
     obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp

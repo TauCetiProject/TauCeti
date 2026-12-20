@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Matrix.Defs
 public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
@@ -45,8 +44,7 @@ variable {K n : Type*} [Field K] [DecidableEq n]
 
 private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
     (1 : Matrix n n (RatFunc K)) i j ∈ P.integers := by
-  rw [← apply_one_apply (algebraMap P.integers (RatFunc K))]
-  exact Subtype.property _
+  simp [Matrix.one_apply, apply_ite]
 
 private theorem rightFactorGaugeRat_mem_integers_of_inv_X_mem (P : Place K (RatFunc K))
     (hinv : (RatFunc.X : RatFunc K)⁻¹ ∈ P.integers) (B : Matrix n n K) (i j : n) :
@@ -82,8 +80,9 @@ theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
   rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
   have hone : (⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ :
       (Place.infty K).integers) = (1 : Matrix n n (Place.infty K).integers) i j :=
-    Subtype.ext (apply_one_apply (algebraMap (Place.infty K).integers (RatFunc K)) i j).symm
-  rw [hone, apply_one_apply]
+    Subtype.ext (by simp [Matrix.one_apply, apply_ite])
+  rw [hone]
+  simp [Matrix.one_apply, apply_ite]
 
 /-- Under the canonical identification of the residue field at `∞` with `K`, `rightFactorGaugeRat B`
 evaluates to the identity matrix. -/
@@ -93,7 +92,7 @@ theorem inftyResidueFieldEquiv_symm_eval_rightFactorGaugeRat (B : Matrix n n K) 
         ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩) =
       (1 : Matrix n n K) i j := by
   rw [eval_infty_rightFactorGaugeRat]
-  exact apply_one_apply _ i j
+  simp [Matrix.one_apply, apply_ite]
 
 /-- The right factor is integral at finite places away from zero. -/
 theorem rightFactorGaugeRat_mem_integers_adicOfIrreducible (B : Matrix n n K)
@@ -240,7 +239,8 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
   let P₀ : Place K (RatFunc K) := Place.adicOfIrreducible (irreducible_X (R := K))
   have hX_unif : P₀.valuation.IsUniformizer (RatFunc.X : RatFunc K) :=
     P₀.isUniformizer_iff_ord_eq_one.mpr Place.ord_adicOfIrreducible_X_self
-  obtain ⟨ϖ, π, hϖ, hπ, hπX⟩ := P₀.exists_irreducible_unit_of_isUniformizer hX_unif
+  let ϖ : P₀.integers := ⟨_, P₀.mem_integers_iff.mpr hX_unif.val_lt_one.le⟩
+  let π := Units.mk0 _ hX_unif.ne_zero
   let C : GL (Fin n) (RatFunc K) := (isUnit_charmatrix_map_ratFunc B).unit
   have hC_zero : C.cartanExponents P₀.integers = 0 := by
     refine cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero P₀ C (fun i j ↦ ?_) ?_
@@ -254,11 +254,11 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
     ext i j
     rw [coe_rightFactorGaugeGL, rightFactorGaugeRat_eq_inv_X_smul_charmatrix, Units.val_mul,
       Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.diagonal_mul,
-      Units.val_zpow_eq_zpow_val, _root_.zpow_neg_one, hπX, Matrix.smul_apply,
+      Units.val_zpow_eq_zpow_val, _root_.zpow_neg_one, Units.val_mk0, Matrix.smul_apply,
       smul_eq_mul, IsUnit.unit_spec]
   funext i
   rw [hfac, Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul (R := P₀.integers)
-    hϖ hπ (-1) C i, hC_zero]
+    (ϖ := ϖ) (π := π) (P₀.irreducible_of_isUniformizer hX_unif) rfl (-1) C i, hC_zero]
   simp
 
 /-- At a simple irreducible factor away from zero the last Smith exponent is one. -/

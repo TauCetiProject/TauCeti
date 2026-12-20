@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Fraction fields of discrete valuation rings
@@ -41,11 +40,3 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
   exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
-
-/-- Choose a uniformizer and its image as a unit in the fraction field. -/
-theorem IsDiscreteValuationRing.exists_irreducible_unit_image
-    (R K : Type*) [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K] :
-    ∃ (ϖ : R) (π : Kˣ), Irreducible ϖ ∧ algebraMap R K ϖ = π := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
-  exact ⟨ϖ, Units.mk0 _ (hϖ.algebraMap_ne_zero_of_isFractionRing), hϖ, rfl⟩
