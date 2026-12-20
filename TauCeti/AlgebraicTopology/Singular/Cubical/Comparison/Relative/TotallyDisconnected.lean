@@ -18,7 +18,9 @@ dimension (`TauCeti.NormalizedCubicalChain.instSubsingletonSuccOfTotallyDisconne
 relative `0`-chain of a pair `(X, A)` bounds only when it is a chain of `A`, and its coefficients
 off `A` are then zero. So two `0`-chains representing the same class of `H₀(X, A)` have the same
 coefficient at every point outside `A`
-(`TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative`).
+(`TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative`). Conversely, a `0`-chain with the same
+coefficients off `A` as a representative of a class represents it too
+(`TopPair.IsCubicalRepresentative.of_forall_zeroEquiv_apply_eq`).
 
 At a single point this identifies the generators of `H₀(X, X ∖ {r})`: a `0`-chain `a` represents
 a generator exactly when its coefficient `a(r)` is a unit
@@ -42,6 +44,8 @@ those giving every trajectory a unit coefficient, the coefficient `1` modulo two
 * `TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative`: two `0`-chains representing the same
   class of the relative cubical homology `H₀(X, A)` have the same coefficient at every point
   outside `A`.
+* `TopPair.IsCubicalRepresentative.of_forall_zeroEquiv_apply_eq`: conversely, a `0`-chain with the
+  same coefficients off `A` as a representative represents the same class.
 * `TopPair.span_eq_top_iff_isUnit_zeroEquiv_apply`: a `0`-chain represents a generator of the
   relative cubical homology `H₀(X, X ∖ {r})` exactly when its coefficient at `r` is a unit.
 * `TopPair.span_singularHomologyMap_eq_top_iff_isUnit_zeroEquiv_apply`: a `0`-chain represents a
@@ -93,6 +97,25 @@ theorem zeroEquiv_apply_eq_of_isCubicalRepresentative {A : Set X} {r : X} (hr : 
   rw [he', Finsupp.mapDomain_of_notMem_range _ _ fun ⟨y, hy⟩ ↦ hr (hy ▸ y.property)] at h
   simpa [sub_eq_zero] using h
 
+omit [TotallyDisconnectedSpace X] in
+/-- **Chains agreeing off `A` represent the same class of `H₀(X, A)`.** Let `A` be a subset of a
+space `X`. If a `0`-chain `b` of `X` represents a class `μ` of the relative cubical homology
+`H₀(X, A)`, then so does every `0`-chain `a` with the same coefficient as `b` at every point outside
+`A`: their difference is a chain of `A`. This is the converse of
+`TopPair.zeroEquiv_apply_eq_of_isCubicalRepresentative`. -/
+theorem IsCubicalRepresentative.of_forall_zeroEquiv_apply_eq {A : Set X}
+    {a b : NormalizedCubicalChain X k 0} {μ : ((ofSubset A).cubicalChainComplex k).homology 0}
+    (hb : (ofSubset A).IsCubicalRepresentative k b μ)
+    (h : ∀ r ∉ A, zeroEquiv X k a r = zeroEquiv X k b r) :
+    (ofSubset A).IsCubicalRepresentative k a μ := by
+  refine hb.of_sub_mem_range ?_
+  rw [NormalizedCubicalChain.range_map_eq_supportedIn_range k
+    (ofSubset A).isEmbedding_map.isInducing, range_ofSubset_map]
+  refine (NormalizedCubicalChain.mem_supportedIn_zero_iff k).2 fun x hx ↦ ?_
+  -- The chains of the pair's ambient space are those of `X`; read the coefficient in `X`.
+  change zeroEquiv X k (a - b) x = 0
+  rw [map_sub, sub_apply, h x hx, sub_self]
+
 end Ring
 
 variable [CommRing k]
@@ -120,16 +143,12 @@ theorem span_eq_top_iff_isUnit_zeroEquiv_apply {r : X} {a : NormalizedCubicalCha
     -- differ by a chain of `X ∖ {r}` and `ν = c • μ`.
     obtain ⟨b, hb⟩ : ∃ b : NormalizedCubicalChain X k 0, _ :=
       exists_isCubicalRepresentative k (ofSubset ({r}ᶜ : Set X)) ν
-    have hc : (zeroEquiv X k b r * ↑hu.unit⁻¹) • a - b ∈
-        LinearMap.range (NormalizedCubicalChain.map k (ofSubset ({r}ᶜ : Set X)).map.hom 0) := by
-      rw [NormalizedCubicalChain.range_map_eq_supportedIn_range k
-        (ofSubset ({r}ᶜ : Set X)).isEmbedding_map.isInducing, range_ofSubset_map]
-      refine (NormalizedCubicalChain.mem_supportedIn_zero_iff k).2 fun x hx ↦ ?_
-      -- The chains of the pair's ambient space are those of `X`; read the coefficient in `X`.
-      change zeroEquiv X k ((zeroEquiv X k b r * ↑hu.unit⁻¹) • a - b) x = 0
+    have hc : (ofSubset ({r}ᶜ : Set X)).IsCubicalRepresentative k
+        ((zeroEquiv X k b r * ↑hu.unit⁻¹) • a) ν := by
+      refine hb.of_forall_zeroEquiv_apply_eq fun x hx ↦ ?_
       rw [Set.mem_singleton_iff.1 (not_not.1 hx)]
       simp [mul_assoc, hu.val_inv_mul]
-    exact Submodule.mem_span_singleton.2 ⟨_, (ha.smul _).unique (hb.of_sub_mem_range hc)⟩
+    exact Submodule.mem_span_singleton.2 ⟨_, (ha.smul _).unique hc⟩
 
 /-- **The local generators of `H₀(X, X ∖ {r})` are the classes with a unit coefficient at `r`.**
 Let `r` be a point of a totally disconnected space `X`, outside a subset `A`. A `0`-chain `a` of

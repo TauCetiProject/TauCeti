@@ -145,18 +145,11 @@ theorem isCubicalRepresentative_cubicalFundamentalClassRel_ofUnits_iff
   obtain ⟨b, hb⟩ : ∃ b : NormalizedCubicalChain (TopCat.of X) ℤ 0, _ :=
     TopPair.exists_isCubicalRepresentative ℤ (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X)))
       ((ofUnits hF s).cubicalFundamentalClassRel hF hι hιg hg)
-  refine hb.of_sub_mem_range ?_
-  rw [NormalizedCubicalChain.range_map_eq_supportedIn_range ℤ
-    (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).isEmbedding_map.isInducing,
-    TopPair.range_ofSubset_map]
-  -- The chain `a - b` vanishes on `range ι`.
-  refine (NormalizedCubicalChain.mem_supportedIn_zero_iff ℤ).2 fun x hx ↦ ?_
+  -- The chains `a` and `b` agree on `range ι`.
+  refine hb.of_forall_zeroEquiv_apply_eq fun x hx ↦ ?_
   obtain ⟨w, rfl⟩ := not_not.1 hx
-  -- The subtraction `a - b` is that of the chains of the pair's ambient space; read it in `X`.
-  change zeroEquiv (TopCat.of X) ℤ (a - b) (ι w) = 0
-  rw [map_sub, sub_apply, ha w,
-    zeroEquiv_apply_eq_of_isCubicalRepresentative_cubicalFundamentalClassRel hF s hι hιg hg hb w,
-    sub_self]
+  rw [ha w,
+    zeroEquiv_apply_eq_of_isCubicalRepresentative_cubicalFundamentalClassRel hF s hι hιg hg hb w]
 
 end HomologicalOrientation
 
