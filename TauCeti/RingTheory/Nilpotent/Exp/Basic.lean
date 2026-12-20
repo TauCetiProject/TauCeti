@@ -292,8 +292,8 @@ theorem nilpotentExpUnit_neg {x : A} (hx : IsNilpotent x) :
 
 /-- Ring homomorphisms preserve exponential units of nilpotent elements. -/
 @[simp]
-theorem map_nilpotentExpUnit {B : Type*} [Ring B] [Module ℚ B] (f : A →+* B)
-    {x : A} (hx : IsNilpotent x) :
+theorem _root_.RingHom.map_nilpotentExpUnit {B : Type*} [Ring B] [Module ℚ B]
+    (f : A →+* B) {x : A} (hx : IsNilpotent x) :
     Units.map (f : A →* B) (nilpotentExpUnit hx) = nilpotentExpUnit (hx.map f) := by
   apply Units.ext
   rw [Units.coe_map, coe_nilpotentExpUnit, coe_nilpotentExpUnit]

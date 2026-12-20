@@ -410,13 +410,13 @@ theorem finitePart_zpow (u : Aˣ) (n : ℤ) : finitePart (u ^ n) = finitePart u 
   | negSucc n => simp [zpow_negSucc]
 
 /-- Compatibility of monodromy with a ring homomorphism implies compatibility of the finite part. -/
-theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (f : A →+* B)
-    (u : Aˣ) (hm : monodromy (Units.map (f : A →* B) u) = f (monodromy u)) :
+theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (u : Aˣ)
+    (f : A →+* B) (hm : monodromy (Units.map (f : A →* B) u) = f (monodromy u)) :
     finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) := by
   have hN := isNilpotent_monodromy u
   have h : nilpotentExpUnit (isNilpotent_monodromy (Units.map (f : A →* B) u)) =
       Units.map (f : A →* B) (nilpotentExpUnit hN) := by
-    rw [map_nilpotentExpUnit]
+    rw [RingHom.map_nilpotentExpUnit]
     congr 1
   rw [finitePart, finitePart, h, map_mul, map_inv]
 
@@ -424,13 +424,13 @@ theorem finitePart_map_of_monodromy_map {B : Type*} [Ring B] [Algebra ℚ B] (f 
 theorem finitePart_map {B : Type*} [Ring B] [Algebra ℚ B] {u : Aˣ} (hu : IsQuasiUnipotent u)
     (f : A →+* B) :
     finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) :=
-  finitePart_map_of_monodromy_map f u (monodromy_map hu f)
+  finitePart_map_of_monodromy_map u f (monodromy_map hu f)
 
 /-- The finite part commutes with injective ring maps. -/
 theorem finitePart_map_of_injective {B : Type*} [Ring B] [Algebra ℚ B] {f : A →+* B}
     (hf : Function.Injective f) (u : Aˣ) :
     finitePart (Units.map (f : A →* B) u) = Units.map (f : A →* B) (finitePart u) :=
-  finitePart_map_of_monodromy_map f u (monodromy_map_of_injective hf u)
+  finitePart_map_of_monodromy_map u f (monodromy_map_of_injective hf u)
 /-- The part of finite order of a conjugate. -/
 @[simp]
 theorem finitePart_conj (u v : Aˣ) : finitePart (v * u * v⁻¹) = v * finitePart u * v⁻¹ := by
