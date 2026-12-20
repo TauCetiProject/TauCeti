@@ -20,7 +20,8 @@ import TauCeti.Data.Int.Interval
 # Floors and decompositions into intervals
 
 A point of `[0, n)` in an ordered ring with a floor operation is the sum of an index in
-`Fin n` and a remainder in `[0, 1)`. This describes, for example, time along one of the
+`Fin n` and a remainder in `[0, 1)`, and the remainder is positive when the point is not an
+integer. This describes, for example, time along one of the
 finitely many edges in a polygonal boundary parametrization. In the same way, a `1`-periodic
 function is determined by its values on `[0, 1)`: it takes the same value at `t` and at the
 fractional part of `t`, and a function constant on each interval `[i - 1, i]` with `i : ℤ` is
@@ -51,6 +52,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
   a remainder in `[0, 1)`.
+* `TauCeti.exists_fin_mem_Ioo_of_mem_Ico`: a point of `[0, n)` that is not a natural number
+  lies strictly between `j` and `j + 1` for an index `j : Fin n`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
   its fractional part `Int.fract t`.
 * `TauCeti.apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one`: a function constant on every
@@ -134,6 +137,14 @@ theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
   ⟨⟨⌊t⌋₊, (Nat.floor_lt ht.1).2 ht.2⟩, t - ⌊t⌋₊,
     ⟨sub_nonneg.2 (Nat.floor_le ht.1),
       (sub_lt_iff_lt_add).2 (by simpa only [add_comm] using Nat.lt_floor_add_one t)⟩, by simp⟩
+
+/-- A point of `[0, n)` that is not a natural number lies strictly between `j` and `j + 1` for an
+index `j : Fin n`. -/
+theorem exists_fin_mem_Ioo_of_mem_Ico {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R]
+    {n : ℕ} {t : R} (ht : t ∈ Set.Ico (0 : R) n) (ht' : ∀ m : ℕ, (m : R) ≠ t) :
+    ∃ j : Fin n, t ∈ Set.Ioo ((j : ℕ) : R) (j + 1) :=
+  ⟨⟨⌊t⌋₊, (Nat.floor_lt ht.1).2 ht.2⟩,
+    (Nat.floor_le ht.1).lt_of_ne (ht' ⌊t⌋₊), Nat.lt_floor_add_one t⟩
 
 /-- A `1`-periodic function takes the same value at `t` and at its fractional part. -/
 theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrder R]

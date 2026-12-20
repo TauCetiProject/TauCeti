@@ -22,7 +22,8 @@ The *determinant line* of a module `V` of rank `n` is its top exterior power `�
 `e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr`), functorially. More generally, any linear map
 `f : V → W` between modules of the same rank induces `det f : det V → det W` by the
 exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; between
-finite-dimensional spaces over a field it is bijective exactly when `f` is. A module of rank zero
+finite-dimensional spaces over a field it is bijective exactly when `f` is, and zero otherwise
+(`LinearMap.detLineMap_eq_zero_of_not_bijective`). A module of rank zero
 has determinant line canonically `R`, the empty wedge product going to `1`
 (`TauCeti.detLineEquivOfFinrankEqZero`).
 
@@ -602,6 +603,20 @@ theorem detLineMap_bijective_iff (f : V →ₗ[K] W) (h : finrank K V = finrank 
     exact ⟨hf.2 hsurj, hsurj⟩
   · exact (b.linearIndependent.map' f (LinearMap.ker_eq_bot.2 hb.1)).comp _
       (Fin.cast_injective _)
+
+/-- A map of determinant lines induced by a map that is not bijective is zero: between lines, a
+nonzero map is bijective, and then so is the map it is induced by
+(`LinearMap.detLineMap_bijective_iff`). -/
+theorem detLineMap_eq_zero_of_not_bijective {f : V →ₗ[K] W} (h : finrank K V = finrank K W)
+    (hf : ¬ Function.Bijective f) : f.detLineMap h = 0 := by
+  by_contra hne
+  have hV := TauCeti.finrank_detLine K V
+  have hW := TauCeti.finrank_detLine K W
+  have : FiniteDimensional K (TauCeti.detLine K V) := Module.finite_of_finrank_eq_succ hV
+  have : FiniteDimensional K (TauCeti.detLine K W) := Module.finite_of_finrank_eq_succ hW
+  have hs := surjective_of_ne_zero_of_finrank_eq_one hW hne
+  exact hf ((detLineMap_bijective_iff f h).1
+    ⟨(injective_iff_surjective_of_finrank_eq_finrank (hV.trans hW.symm)).2 hs, hs⟩)
 
 end Field
 

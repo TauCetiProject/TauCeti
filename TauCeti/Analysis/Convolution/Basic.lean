@@ -46,7 +46,13 @@ convolution `ρ ⋆ u` with a continuous compactly supported `ψ` only involves 
 `tsupport ψ - tsupport ρ`, and Fubini moves the kernel outside:
 `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(x) u(x - t) dx) dt` for `u` locally integrable near that set.
 Swapping the factors, a locally integrable `K` convolved with an integrable compactly supported
-`g` pairs as `∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`.
+`g` pairs as `∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`. For integrable `ρ` and `f`, the
+same exchange with the indicator of a measurable set `s` gives
+`∫_s (ρ ⋆ f) = ∫ ρ(t) (∫_s f (z - t) dz) dt`
+(`MeasureTheory.setIntegral_convolution_eq_integral_mul_setIntegral_comp_sub`).
+The integral of `f` over `ball x r` is the convolution of `f` with the indicator of `ball 0 r`, so
+the same identity exchanges ball integrals:
+`∫ φ(x) (∫_{ball x r} g) dx = ∫ g(t) (∫_{ball t r} φ) dt`.
 
 Convolving an essentially bounded `g` with an integrable kernel `K` gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`, whose increments `(K ⋆ g) (x + h) - (K ⋆ g) x` are the convolutions of
@@ -119,6 +125,13 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_left_comp_sub`: the same
   identity with the pairing moved onto a locally integrable kernel,
   `∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`.
+* `MeasureTheory.setIntegral_ball_eq_convolution`: the integral over `ball x r` is the
+  convolution with the indicator of `ball 0 r`, evaluated at `x`.
+* `MeasureTheory.integral_mul_setIntegral_ball_eq`: the Fubini identity
+  `∫ φ(x) (∫_{ball x r} g) dx = ∫ g(t) (∫_{ball t r} φ) dt`.
+* `MeasureTheory.continuous_setIntegral_ball`, `MeasureTheory.hasCompactSupport_setIntegral_ball`
+  and `MeasureTheory.integrable_setIntegral_ball`: regularity of the ball integrals as a function
+  of the centre.
 * `MeasureTheory.norm_convolution_le_of_integral_eq_zero`: convolution with a kernel of integral
   zero is bounded by the oscillation of the other factor.
 * `MeasureTheory.enorm_sub_convolution_lsmul_le` and
@@ -622,7 +635,128 @@ theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite
   exact integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hg hgc
     (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
 
+omit [BorelSpace G] [SecondCountableTopology G] in
+/-- The integrand of `ρ ⋆ f` against the indicator of a measurable set `s`, on the product `G × G`.
+Its integral over the first factor at `t` is `ρ t` times the integral of `z ↦ f (z - t)` over
+`s`. -/
+private lemma integral_indicator_prod_convolution_integrand {s : Set G} (hs : MeasurableSet s)
+    (ρ f : G → ℝ) (t : G) :
+    ∫ z, (s ×ˢ Set.univ).indicator (fun q : G × G ↦ ρ q.2 * f (q.1 - q.2)) (z, t) ∂μ =
+      ρ t * ∫ z in s, f (z - t) ∂μ := by
+  have h : (fun z ↦ (s ×ˢ Set.univ).indicator (fun q : G × G ↦ ρ q.2 * f (q.1 - q.2))
+      (z, t)) = s.indicator fun z ↦ ρ t * f (z - t) := by
+    ext z
+    by_cases hz : z ∈ s <;> simp [hz]
+  rw [h, integral_indicator hs, integral_const_mul]
+
+/-- The integrand of `ρ ⋆ f` against the indicator of a measurable set is integrable on
+`G × G`. -/
+private lemma integrable_indicator_prod_convolution_integrand [SFinite μ]
+    [μ.IsAddRightInvariant] {ρ f : G → ℝ} (hρ : Integrable ρ μ) (hf : Integrable f μ) {s : Set G}
+    (hs : MeasurableSet s) :
+    Integrable ((s ×ˢ Set.univ).indicator fun q : G × G ↦ ρ q.2 * f (q.1 - q.2)) (μ.prod μ) := by
+  simpa only [lsmul_apply, smul_eq_mul] using (hρ.convolution_integrand (lsmul ℝ ℝ) hf).indicator
+    (hs.prod MeasurableSet.univ)
+
+/-- For integrable `ρ` and `f` and a measurable set `s`, the function
+`t ↦ ρ t * ∫_s f (z - t) dz` is integrable. -/
+theorem integrable_mul_setIntegral_comp_sub [SFinite μ] [μ.IsAddRightInvariant] {ρ f : G → ℝ}
+    (hρ : Integrable ρ μ) (hf : Integrable f μ) {s : Set G} (hs : MeasurableSet s) :
+    Integrable (fun t ↦ ρ t * ∫ z in s, f (z - t) ∂μ) μ :=
+  (integrable_indicator_prod_convolution_integrand hρ hf hs).integral_prod_right.congr
+    (.of_forall (integral_indicator_prod_convolution_integrand hs ρ f))
+
+/-- **Integrating a convolution over a set.** For integrable `ρ` and `f` and a measurable set `s`,
+Fubini gives `∫_s (ρ ⋆ f) = ∫ ρ(t) (∫_s f (z - t) dz) dt`: integrating the convolution over `s`
+averages the integrals of the translates of `f` over `s`. -/
+theorem setIntegral_convolution_eq_integral_mul_setIntegral_comp_sub [SFinite μ]
+    [μ.IsAddRightInvariant] {ρ f : G → ℝ} (hρ : Integrable ρ μ) (hf : Integrable f μ) {s : Set G}
+    (hs : MeasurableSet s) :
+    ∫ z in s, (ρ ⋆[lsmul ℝ ℝ, μ] f) z ∂μ = ∫ t, ρ t * ∫ z in s, f (z - t) ∂μ ∂μ := by
+  have hF := integrable_indicator_prod_convolution_integrand hρ hf hs
+  rw [← integral_indicator hs,
+    ← funext (integral_indicator_prod_convolution_integrand (μ := μ) hs ρ f),
+    ← integral_prod_symm _ hF, integral_prod _ hF]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  by_cases hz : z ∈ s <;> simp [hz, convolution_lsmul]
+
 end Fubini
+
+section BallIntegral
+
+variable {G F : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+open Set
+
+/-- The integral of `f` over `ball x r` is the convolution of `f` with the indicator of
+`ball 0 r`, evaluated at `x`. -/
+theorem setIntegral_ball_eq_convolution (f : G → F) (x : G) (r : ℝ) :
+    ∫ y in ball x r, f y ∂μ =
+      (f ⋆[(lsmul ℝ ℝ).flip, μ] (ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)) x := by
+  rw [convolution_def, ← integral_indicator measurableSet_ball]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  by_cases ht : t ∈ ball x r
+  · have ht' : x - t ∈ ball (0 : G) r := by
+      rwa [mem_ball_zero_iff, ← dist_eq_norm, dist_comm]
+    simp [ht, ht']
+  · have ht' : x - t ∉ ball (0 : G) r := by
+      rwa [mem_ball_zero_iff, ← dist_eq_norm, dist_comm]
+    simp [ht, ht']
+
+/-- **Exchanging ball integrals.** Pairing a continuous compactly supported `φ` with the ball
+integrals of an integrable compactly supported `g` is pairing `g` with the ball integrals of `φ`:
+`∫ φ(x) (∫_{ball x r} g) dx = ∫ g(t) (∫_{ball t r} φ) dt`. -/
+theorem integral_mul_setIntegral_ball_eq [SecondCountableTopology G] [IsLocallyFiniteMeasure μ]
+    [μ.IsAddRightInvariant] {φ g : G → ℝ} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    (hg : Integrable g μ) (hgc : HasCompactSupport g) (r : ℝ) :
+    ∫ x, φ x * ∫ y in ball x r, g y ∂μ ∂μ = ∫ t, g t * ∫ x in ball t r, φ x ∂μ ∂μ := by
+  set k := (ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)
+  have hkloc : LocallyIntegrableOn k univ μ :=
+    ((locallyIntegrable_const 1).indicator measurableSet_ball).locallyIntegrableOn _
+  -- For real functions, the flipped scalar multiplication is multiplication.
+  have hflip : ((lsmul ℝ ℝ).flip : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) = lsmul ℝ ℝ := by
+    ext
+    simp
+  simp only [setIntegral_ball_eq_convolution (μ := μ) g, setIntegral_ball_eq_convolution φ, hflip]
+  rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hφ hφc hg hgc hkloc
+    fun _ _ _ _ ↦ mem_univ _]
+  -- The indicator of `ball 0 r` is even, so `∫ φ(x) k(x - t) dx = (φ ⋆ k)(t)`.
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  simp only [convolution_lsmul, smul_eq_mul, k]
+  congr 1
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [indicator, mem_ball_zero_iff, norm_sub_rev x t]
+
+/-- The ball integrals of a continuous compactly supported function form a continuous function of
+the centre. -/
+theorem continuous_setIntegral_ball [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+    [IsLocallyFiniteMeasure μ] {φ : G → F} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    (r : ℝ) : Continuous fun t ↦ ∫ x in ball t r, φ x ∂μ := by
+  simp only [setIntegral_ball_eq_convolution (μ := μ) φ]
+  exact hφc.continuous_convolution_left _ hφ
+    ((locallyIntegrable_const 1).indicator measurableSet_ball)
+
+/-- The ball integrals of a compactly supported function form a compactly supported function of
+the centre. -/
+theorem hasCompactSupport_setIntegral_ball [ProperSpace G] {φ : G → F}
+    (hφc : HasCompactSupport φ) (r : ℝ) :
+    HasCompactSupport fun t ↦ ∫ x in ball t r, φ x ∂μ := by
+  have hkc : HasCompactSupport ((ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)) :=
+    HasCompactSupport.intro (isCompact_closedBall 0 r)
+      fun x hx ↦ indicator_of_notMem (fun h ↦ hx (ball_subset_closedBall h)) _
+  simp only [setIntegral_ball_eq_convolution (μ := μ) φ]
+  exact hφc.convolution _ hkc
+
+/-- The ball integrals of an integrable function form an integrable function of the centre. -/
+theorem integrable_setIntegral_ball [SFinite μ] [μ.IsAddRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] [ProperSpace G] {g : G → F} (hg : Integrable g μ) (r : ℝ) :
+    Integrable (fun x ↦ ∫ y in ball x r, g y ∂μ) μ := by
+  simp only [setIntegral_ball_eq_convolution (μ := μ) g]
+  exact hg.integrable_convolution _
+    ((integrableOn_const measure_ball_lt_top.ne).integrable_indicator measurableSet_ball)
+
+end BallIntegral
 
 section ZeroIntegral
 

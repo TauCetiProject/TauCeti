@@ -23,8 +23,8 @@ extension there. Locally all blocks lie in a fixed finite set, uniformly over th
 For countably many colours this gives a local bound by an initial coordinate segment, which
 is the finite-stage control needed for maps to the infinite Grassmannian with its final topology.
 
-The gap partition and glued gap charts supply these coordinates from an arbitrarily indexed
-subordinate partition of unity. No countability assumption on the original chart family is used.
+The gap partition and glued gap charts supply countably many such blocks from an arbitrarily
+indexed partition of unity. The same positive-set hypothesis suffices for the original charts.
 
 ## References
 
@@ -138,13 +138,13 @@ theorem locally_support_weightedFrameCoordinates_range
     (hy (ρ.support_weightedFrameCoordinates_subset e c b y v hn)))
 
 include c b in
-/-- An arbitrarily indexed subordinate partition supplies countably many weighted orthonormal
-coordinate blocks. Their weights are exactly the gap-colour weights; the coordinates are
-continuous even at their zero-weight boundaries and locally use one fixed finite initial segment.
-The squared block norms sum to the squared fibre norm. -/
+/-- If each chart contains the positive set of its weight, the gap partition supplies
+countably many weighted orthonormal coordinate blocks. They are continuous even at their
+zero-weight boundaries and locally use one fixed finite initial segment. The squared block
+norms sum to the squared fibre norm. -/
 theorem exists_gap_weightedFrameCoordinates [TauCeti.ContinuousFiberNorm F E]
     (ρ : PartitionOfUnity ι B univ)
-    (he : ρ.IsSubordinate fun i ↦ (e i).baseSet) :
+    (he : ∀ i, {x | 0 < ρ i x} ⊆ (e i).baseSet) :
     ∃ j : ∀ x, E x →ₗ[𝕜] (ℕ →₀ V),
       (∀ (x : B) (v : E x) (n : ℕ),
         ‖j x v n‖ ^ 2 =
@@ -154,9 +154,8 @@ theorem exists_gap_weightedFrameCoordinates [TauCeti.ContinuousFiberNorm F E]
       (∀ (x : B) (v : E x), ∑ᶠ n, ‖j x v n‖ ^ 2 = ‖v‖ ^ 2) ∧
       ∀ x, Injective (j x) := by
   let g := ρ.gapTrivialization e
-  have hg : ∀ n, {x | 0 < ρ.gapPartition n x} ⊆ (g n).baseSet := by
-    intro n
-    rw [ρ.gapTrivialization_baseSet e he]
+  have hg : ∀ n, {x | 0 < ρ.gapPartition n x} ⊆ (g n).baseSet :=
+    fun n ↦ (ρ.gapTrivialization_baseSet e he n).ge
   refine ⟨ρ.gapPartition.weightedFrameCoordinates g c b, ?_, ?_, ?_, ?_, ?_⟩
   · intro x v n
     rw [norm_weightedFrameCoordinates_apply_sq, gapPartition_apply]
@@ -180,7 +179,8 @@ theorem _root_.TauCeti.exists_countable_weightedFrameCoordinates [TauCeti.Contin
     (fun x ↦ (trivializationAt F E x).baseSet)
     (fun x ↦ (trivializationAt F E x).open_baseSet)
     (fun x _ ↦ mem_iUnion.2 ⟨x, mem_baseSet_trivializationAt F E x⟩)
-  obtain ⟨j, _, hj⟩ := ρ.exists_gap_weightedFrameCoordinates (trivializationAt F E) c b hρ
+  obtain ⟨j, _, hj⟩ := ρ.exists_gap_weightedFrameCoordinates (trivializationAt F E) c b
+    hρ.setOf_pos_subset
   exact ⟨j, hj⟩
 
 end PartitionOfUnity
