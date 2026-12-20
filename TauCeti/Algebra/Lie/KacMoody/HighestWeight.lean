@@ -283,6 +283,33 @@ theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_injective {N : Ty
   rw [← f.range.inf_iSup_kacMoodyWeightSpace, hN, inf_top_eq,
     Submodule.map_top, LieModuleHom.toSubmodule_range]
 
+/-- A surjective image of a weight module is a weight module. -/
+theorem _root_.LieModuleHom.iSup_kacMoodyWeightSpace_eq_top_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤) :
+    (⨆ μ, weightSpace R N μ) = ⊤ := by
+  have hmap : (⨆ μ, (weightSpace R M μ).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  rw [eq_top_iff, ← hmap]
+  exact iSup_mono fun μ => Submodule.map_le_iff_le_comap.mpr
+    fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+
+/-- A surjective homomorphism out of a weight module maps every weight space onto the
+corresponding weight space. No finite-dimensionality is required. -/
+theorem _root_.LieModuleHom.map_kacMoodyWeightSpace_of_surjective {N : Type*}
+    [AddCommGroup N] [Module K N] [LieRingModule (PresentedLieAlgebra R) N]
+    [LieModule K (PresentedLieAlgebra R) N] (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) (hM : (⨆ μ, weightSpace R M μ) = ⊤)
+    (μ : Module.Dual K H) :
+    (weightSpace R M μ).map (f : M →ₗ[K] N) = weightSpace R N μ := by
+  have hle (ν : Module.Dual K H) :
+      (weightSpace R M ν).map (f : M →ₗ[K] N) ≤ weightSpace R N ν :=
+    Submodule.map_le_iff_le_comap.mpr fun _ hm => f.apply_mem_kacMoodyWeightSpace hm
+  have hmap : (⨆ ν, (weightSpace R M ν).map (f : M →ₗ[K] N)) = ⊤ := by
+    rw [← Submodule.map_iSup, hM, Submodule.map_top, LinearMap.range_eq_top.mpr hf]
+  exact congr_fun (((iSupIndep_weightSpace R N).le_iff_eq_of_iSup_eq_top hmap).1 hle) μ
+
 /-- Mapping a submodule's weight space into the ambient module gives its intersection with
 the ambient weight space. -/
 theorem _root_.LieSubmodule.map_kacMoodyWeightSpace

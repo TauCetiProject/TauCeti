@@ -70,7 +70,7 @@ private theorem ord_functionFieldCharacter_rayGenericPoint_eq_ord_rayChartPoint 
         (rayChartPoint Φ.lattice (Φ.isToricCone ρ.toCone.property) R
           (Ray.toPointedCone_toToricRay Φ ρ ρ.toCone le_rfl)).val := by
   rw [Φ.coe_rayGenericPoint_eq_rayChartPoint R ρ,
-    ← Scheme.ord_functionFieldMap (Φ.affineChartι R ρ.toCone),
+    ← (Φ.affineChartι R ρ.toCone).ord_functionFieldMap_of_isIso_stalkMap,
     functionFieldMap_affineChartι_functionFieldCharacter]
 
 /-- A character of a ray chart taking value `1` on the primitive generator of `ρ` has order `1`
