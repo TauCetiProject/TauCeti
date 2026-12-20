@@ -196,6 +196,16 @@ theorem fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture) (c a : ℂ
     (TauCeti.Complex.hasFDerivAt_realChart ((hasDerivAt_const_mul a).const_add c)).differentiableAt
     ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
 
+/-- The derivative of the moved chart `A ∘ φ'_q` along `(1, 0)` is `a` times that of `φ'_q`, read as
+complex numbers. -/
+theorem fderiv_realChart_add_mul_comp_positiveEndChart_one_zero (q : Puncture) (c a : ℂ)
+    (ζ : ℝ × ℝ) :
+    fderiv ℝ (realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) ζ (1, 0) =
+      Complex.equivRealProdCLM
+        (a * Complex.equivRealProdCLM.symm (fderiv ℝ (positiveEndChart q) ζ (1, 0))) := by
+  rw [fderiv_realChart_add_mul_comp_positiveEndChart, ContinuousLinearMap.comp_apply,
+    TauCeti.Complex.fderiv_realChart_apply ((hasDerivAt_const_mul a).const_add c)]
+
 /-- The positive end chart of `q` moved by `w ↦ c + a w` is holomorphic. -/
 theorem isComplexLinearMap_fderiv_realChart_add_mul_comp_positiveEndChart (q : Puncture)
     (c a : ℂ) (ζ : ℝ × ℝ) :

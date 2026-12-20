@@ -88,7 +88,8 @@ theorem ofLaurentPolynomial_T (a : 𝕜) (n : ℤ) :
 theorem laurentSeries_ofLaurentPolynomial (a : 𝕜) (p : 𝕜[T;T⁻¹]) :
     laurentSeries a (ofLaurentPolynomial a p) = LaurentPolynomial.toLaurentSeries p := by
   rw [← ofRatFunc_laurentToRatFunc, laurentSeries_ofRatFunc,
-    laurentToRatFunc_eq 𝕜,
+    laurentEval_unique (Units.mk0 (RatFunc.X : RatFunc 𝕜) RatFunc.X_ne_zero)
+      (laurentToRatFunc 𝕜) (by simp),
     LaurentPolynomial.algebraMap_ratFunc_laurentEval]
   ext
   simp

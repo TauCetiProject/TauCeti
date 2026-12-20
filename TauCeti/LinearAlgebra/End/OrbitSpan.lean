@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Span.FiniteRange
 
 /-!
 # The span of the forward orbit of an endomorphism
@@ -36,6 +37,31 @@ theorem mapsTo_span_range_iterate {V : Type*} [AddCommMonoid V] [Module 𝕜 V]
     exact ⟨n + 1, Function.iterate_succ_apply' _ n v₀⟩)
 
 variable {𝕜 : Type*} [Field 𝕜]
+
+-- Construct the additive group from the field action before specializing to restricted scalars.
+-- This keeps the underlying additive monoid used by the orbit operator.
+/-- Vectors with finite-dimensional orbit span, transported by an additive equivalence. -/
+noncomputable def orbitAddSubmonoidOfEquiv {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
+    [AddCommGroup W] (T : Module.End 𝕜 V) (e : V ≃+ W) : AddSubmonoid W :=
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup 𝕜
+  let F := (TauCeti.finiteSpanRangeSubmodule (fun n : ℕ ↦ T ^ n)).toAddSubmonoid.comap
+    e.symm.toAddMonoidHom
+  F.copy {v | Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (e.symm v)))}
+    (Set.ext fun v ↦ by
+      unfold F
+      rw [SetLike.mem_coe, AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid,
+        TauCeti.mem_finiteSpanRangeSubmodule]
+      have h (n : ℕ) : (T ^ n) (e.symm.toAddMonoidHom v) = T^[n] (e.symm.toAddMonoidHom v) := by
+        rw [pow_apply_eq_iterate]
+      rw [funext h]
+      -- The group supplied by the module retains the original additive monoid on V.
+      rfl)
+
+theorem mem_orbitAddSubmonoidOfEquiv_iff {V W : Type*} [AddCommMonoid V] [Module 𝕜 V]
+    [AddCommGroup W] (T : Module.End 𝕜 V) (e : V ≃+ W) (w : W) :
+    w ∈ orbitAddSubmonoidOfEquiv T e ↔
+      Module.Finite 𝕜 (Submodule.span 𝕜 (Set.range fun n : ℕ ↦ T^[n] (e.symm w))) :=
+  Iff.rfl
 
 /-- A forward orbit spans a finite-dimensional space iff a nonzero polynomial kills its seed. -/
 theorem finite_span_range_iterate_iff_exists_aeval_eq_zero {V : Type*} [AddCommMonoid V]

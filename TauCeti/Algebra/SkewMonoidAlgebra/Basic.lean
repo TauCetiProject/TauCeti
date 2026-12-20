@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
+public import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Basic lemmas on the skew monoid algebra
@@ -23,6 +24,11 @@ coefficients commute with, and form a scalar tower over, multiplication in
 `SkewMonoidAlgebra.isScalarTower_self` from `R = k`. For a `k`-algebra `A` with an action of `G`
 commuting with scalars, they are the hypotheses on the module structure of `A ⋊ G` under which a
 corner of `A ⋊ G` is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
+Monomials with unit exponent and unit coefficient are units (`SkewMonoidAlgebra.isUnit_single`),
+and equivariant coefficient ring homomorphisms lift entrywise
+(`SkewMonoidAlgebra.mapRingHom`).
+A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients, so
+its `Module.finrank` is zero (`SkewMonoidAlgebra.finrank_eq_zero_of_infinite`).
 -/
 
 public section
@@ -72,6 +78,12 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
   rw [map_add, coeffAddEquiv_apply, coeffAddEquiv_apply, coeffAddEquiv_apply]
   exact Finsupp.filter_add_filter_not f.coeff p
 
+/-- A skew monoid algebra over an infinite monoid is infinite-dimensional over its coefficients,
+so its `Module.finrank` is zero. -/
+theorem finrank_eq_zero_of_infinite {k G : Type*} [Semiring k] [Nontrivial k] [Infinite G] :
+    Module.finrank k (SkewMonoidAlgebra k G) = 0 :=
+  (basisSingleOne (k := k) (G := G)).linearIndependent.finrank_eq_zero_of_infinite
+
 section ScalarTower
 
 variable {R : Type*} [DistribSMul R k]
@@ -106,5 +118,47 @@ instance smulCommClass_self [SMulCommClass R k k] [SMulCommClass G R k] :
     | add x x' hx hx' => simp only [smul_eq_mul, add_mul, smul_add] at hx hx' ⊢; rw [hx, hx']
 
 end ScalarTower
+
+/-- A monomial whose exponent and coefficient are units is a unit. -/
+theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] {a : G}
+    {c : R} (ha : IsUnit a) (hc : IsUnit c) : IsUnit (single a c) := by
+  have hmul : single a c = single (1 : G) c * single a (1 : R) := by
+    rw [single_mul_single, one_mul, one_smul, mul_one]
+  rw [hmul, ← of_apply]
+  exact (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
+
+/-- Apply an equivariant ring homomorphism to the coefficients of a skew monoid algebra. -/
+noncomputable def mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+*[G] S) :
+    SkewMonoidAlgebra R G →+* SkewMonoidAlgebra S G :=
+  liftNCRingHom (singleOneRingHom.comp (f : R →+* S)) (of S G) fun {x y} ↦ by
+    simp [singleOneRingHom, single_mul_single]
+
+/-- `SkewMonoidAlgebra.mapRingHom` applies the coefficient map to a monomial. -/
+@[simp]
+theorem mapRingHom_single {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+*[G] S) (g : G) (r : R) :
+    mapRingHom f (single g r) = single g (f r) := by
+  rw [mapRingHom, liftNCRingHom_single]
+  · simp [singleOneRingHom, single_mul_single]
+  · intro x y
+    simp [singleOneRingHom, single_mul_single]
+
+/-- `SkewMonoidAlgebra.mapRingHom` acts entrywise on coefficients. -/
+@[simp]
+theorem coeff_mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+*[G] S)
+    (P : SkewMonoidAlgebra R G) (g : G) :
+    (mapRingHom f P).coeff g = f (P.coeff g) := by
+  classical
+  induction P using induction_on with
+  | zero => simp
+  | single h r =>
+    rw [mapRingHom_single, coeff_single_apply, coeff_single_apply]
+    split_ifs <;> simp
+  | add P Q hP hQ => simp [hP, hQ]
 
 end SkewMonoidAlgebra

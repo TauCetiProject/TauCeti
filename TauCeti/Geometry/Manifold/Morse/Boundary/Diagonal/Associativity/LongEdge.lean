@@ -59,8 +59,10 @@ leaves by that of its root, and the indices add up to
   (`exists_mem_morseLeftBrokenTreeSet_of_tendsto_atBot`). These are the two broken binary products
   counted by `TauCeti.morseRightBrokenTreeSet` and `TauCeti.morseLeftBrokenTreeSet`.
 
-That every such broken tree is conversely the limit of exactly one end of the one-dimensional tree
-slice is the gluing half of the argument, and is not proved here.
+The converse, the gluing half of the argument, is in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Gluing`: near each broken tree
+there is exactly one tree of each large length, so the trees of a large length are as many as the
+broken trees.
 
 ## Main results
 

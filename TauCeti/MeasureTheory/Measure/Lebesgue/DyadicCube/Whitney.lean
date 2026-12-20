@@ -30,6 +30,11 @@ scale, as required when localizing Fourier multipliers to rectangular frequency 
 Half-open boundaries give unique membership even on the coordinate faces. The cubes use
 `TauCeti.dyadicCube`; only their finite set of positions is new.
 
+A dilation by `2 ^ j` composed with reflections of some coordinates maps each open Whitney cube
+into an open Whitney cube, whose shape reverses the indices of the reflected coordinates
+(`TauCeti.mem_interior_dyadicCube_reflectDyadicWhitneyShape`); reflections map noncentral
+shapes to noncentral shapes (`TauCeti.reflectDyadicWhitneyShape_mem_dyadicWhitneyShapes`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -51,6 +56,11 @@ def dyadicFrequencyCube (k : ℤ) : Set (ι → ℝ) :=
 /-- The cubic frequency shell with inner radius `2 ^ k` and outer radius `2 ^ (k + 1)`. -/
 def dyadicFrequencyShell (k : ℤ) : Set (ι → ℝ) :=
   dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k
+
+/-- A cubic frequency shell is the difference of the outer and inner central cubes. -/
+theorem dyadicFrequencyShell_eq_sdiff (k : ℤ) :
+    dyadicFrequencyShell (ι := ι) k =
+      dyadicFrequencyCube (k + 1) \ dyadicFrequencyCube k := (rfl)
 
 /-- The integer position of a shape in the standard dyadic grid. The four indices
 `0, 1, 2, 3` correspond to lower-corner coordinates `-2, -1, 0, 1`. -/
@@ -92,6 +102,44 @@ theorem mem_dyadicCube_whitneyPosition {k : ℤ} {s : ι → Fin 4} {x : ι → 
   have h (a : ℝ) : a - 2 + 1 = a - 1 := by ring
   simp only [h, mul_comm]
 
+/-- The shape of the Whitney cube onto which the coordinate reflections `σ`, with `|σ i| = 1`, map
+the cube of shape `s`: the coordinates with `σ i ≠ 1` are reflected, which reverses their index. -/
+def reflectDyadicWhitneyShape (σ : ι → ℝ) (s : ι → Fin 4) : ι → Fin 4 :=
+  fun i ↦ if σ i = 1 then s i else (s i).rev
+
+/-- A coordinate of a reflected shape is kept when `σ i = 1` and reversed otherwise. -/
+@[simp] theorem reflectDyadicWhitneyShape_apply (σ : ι → ℝ) (s : ι → Fin 4) (i : ι) :
+    reflectDyadicWhitneyShape σ s i = if σ i = 1 then s i else (s i).rev := (rfl)
+
+/-- The dilation by `2 ^ j` composed with the reflections `σ` of the coordinates, `|σ i| = 1`,
+maps the open Whitney cube of scale `2 ^ k` and shape `s` into the one of scale `2 ^ (k + j)` and
+shape `reflectDyadicWhitneyShape σ s`. -/
+theorem mem_interior_dyadicCube_reflectDyadicWhitneyShape [Finite ι] {σ : ι → ℝ}
+    (hσ : ∀ i, |σ i| = 1) (j : ℤ) {k : ℤ} {s : ι → Fin 4} {x : ι → ℝ}
+    (hx : x ∈ interior (dyadicCube k (dyadicWhitneyPosition s))) :
+    (fun i ↦ (2 : ℝ) ^ j * σ i * x i) ∈
+      interior (dyadicCube (k + j) (dyadicWhitneyPosition (reflectDyadicWhitneyShape σ s))) := by
+  rw [interior_dyadicCube] at hx ⊢
+  intro i _
+  obtain ⟨hl, hr⟩ := hx i (mem_univ i)
+  have hj : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
+  simp only [dyadicWhitneyPosition_apply, Int.cast_sub, Int.cast_natCast, Int.cast_ofNat] at hl hr
+  simp only [dyadicWhitneyPosition_apply, Int.cast_sub, Int.cast_natCast, Int.cast_ofNat,
+    zpow_add₀ (two_ne_zero' ℝ), reflectDyadicWhitneyShape_apply, mem_Ioo]
+  rcases (abs_eq zero_le_one).mp (hσ i) with h | h
+  · simp only [h, ↓reduceIte, mul_one]
+    constructor <;> nlinarith [mul_lt_mul_of_pos_right hl hj, mul_lt_mul_of_pos_right hr hj]
+  · have hne : σ i ≠ 1 := by rw [h]; norm_num
+    have hrev : ((Fin.rev (s i) : ℕ) : ℝ) = 3 - (s i : ℕ) := by
+      rw [Fin.val_rev]
+      have := (s i).isLt
+      rw [Nat.cast_sub (by omega)]
+      push_cast
+      ring
+    simp only [hne, ↓reduceIte, hrev]
+    rw [h]
+    constructor <;> nlinarith [mul_lt_mul_of_pos_right hl hj, mul_lt_mul_of_pos_right hr hj]
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The noncentral shapes in the four-by-four-by-… subdivision of the outer cube. -/
@@ -124,6 +172,14 @@ def dyadicWhitneyShapes : Finset (ι → Fin 4) :=
     Fintype.card_piFinset, hc, Finset.prod_const, Finset.card_univ]
   rw [Nat.mul_sub_one, ← mul_pow]
   norm_num
+
+/-- Coordinate reflections map noncentral shapes to noncentral shapes. -/
+theorem reflectDyadicWhitneyShape_mem_dyadicWhitneyShapes (σ : ι → ℝ) {s : ι → Fin 4}
+    (hs : s ∈ dyadicWhitneyShapes) : reflectDyadicWhitneyShape σ s ∈ dyadicWhitneyShapes := by
+  obtain ⟨i, hi⟩ := mem_dyadicWhitneyShapes.mp hs
+  refine mem_dyadicWhitneyShapes.mpr ⟨i, ?_⟩
+  rw [reflectDyadicWhitneyShape_apply]
+  split_ifs <;> rcases hi with hi | hi <;> simp [hi]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Every point of the outer frequency cube lies in a unique cube of its fourfold

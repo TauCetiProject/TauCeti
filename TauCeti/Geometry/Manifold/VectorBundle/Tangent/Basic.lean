@@ -78,6 +78,8 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.inTangentCoordinates_eq_self_of_eq`: a field of linear maps read in the tangent
   coordinates of a point with the same base points is unchanged, and
   `TauCeti.Manifold.inCoordinates_tangentSpace_self` is the same statement for a single map;
+  consequently a family of endomorphisms `L u q` continuous in tangent coordinates is continuous
+  in `u` for each fixed `q` (`TauCeti.Manifold.continuous_of_continuousAt_inTangentCoordinates`);
   `TauCeti.Manifold.inCoordinates_tangentSpace_congr` replaces the target base points by equal
   points.
 * `TauCeti.Manifold.localFrame_trivializationAt_self`: consequently its local frame at `x` is the
@@ -147,6 +149,8 @@ changes and trivializations. For disjoint unions see
   `TauCeti.Manifold.hasMFDerivAt_prod_right_comm` and
   `TauCeti.Manifold.mfderiv_prod_right_comm_apply` compute that differential as the same exchange
   of the components of a tangent vector.
+* `TauCeti.Manifold.hasMFDerivAt_prodAssoc`, `TauCeti.Manifold.mfderiv_prodAssoc`: the differential
+  of `Equiv.prodAssoc` is the reassociation of the model space.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_mfderiv_prodMap_id` and
   `TauCeti.Manifold.isInvertible_mfderiv_prodMap_id_left`: the differential of `(x, t) ↦ (x, φ t)`
   on `M × 𝕜` multiplies the `𝕜`-component by `φ' t`, so it is invertible where `φ' t ≠ 0`.
@@ -392,6 +396,21 @@ theorem inTangentCoordinates_eq_self_of_eq {E' H' M' N : Type*} [NormedAddCommGr
     (hf : f x = f x₀) (hg : g x = g x₀) :
     inTangentCoordinates I I' f g ϕ x₀ x = ϕ x := by
   rw [inTangentCoordinates, ← hf, ← hg, inCoordinates_tangentSpace_self]
+
+/-- **A family of endomorphisms continuous in tangent coordinates is continuous in time.** If the
+endomorphisms `L u q` of `T_{i q} M` are jointly continuous in `(u, q)` in tangent coordinates,
+then `u ↦ L u q` is continuous for each `q`: at points with the same `q`, reading in the tangent
+coordinates of `(u₀, q)` changes nothing. -/
+theorem continuous_of_continuousAt_inTangentCoordinates {T Q : Type*} [TopologicalSpace T]
+    [TopologicalSpace Q] {i : Q → M}
+    {L : T → (q : Q) → TangentSpace I (i q) →L[𝕜] TangentSpace I (i q)}
+    (hL : ∀ p₀ : T × Q, ContinuousAt
+      (inTangentCoordinates I I (fun p : T × Q ↦ i p.2) (fun p ↦ i p.2)
+        (fun p ↦ L p.1 p.2) p₀) p₀) (q : Q) :
+    Continuous fun u ↦ (L u q : E →L[𝕜] E) := continuous_iff_continuousAt.2 fun u₀ ↦
+  ((hL (u₀, q)).comp (f := fun u : T ↦ (u, q))
+    (continuous_id.prodMk continuous_const).continuousAt).congr
+    (Eventually.of_forall fun _ ↦ inTangentCoordinates_eq_self_of_eq _ _ _ rfl rfl)
 
 /-- The differential of the extended chart at `x₀`, at a point `x` of its source, is inverted by
 the inverse of the canonical tangent-bundle trivialization at `x₀`.  This is the inverse form of
@@ -1319,6 +1338,20 @@ theorem mfderiv_prod_right_comm_apply (q : (M × N) × M')
   -- Both sides live in the model space `(E × E') × F`, where the product equivalences of
   -- `hasMFDerivAt_prod_right_comm` act by definition as `((a, b), c) ↦ ((a, c), b)`.
   rfl
+
+/-- The differential of the reassociation `Equiv.prodAssoc : (M × N) × M' → M × (N × M')` is the
+reassociation `ContinuousLinearEquiv.prodAssoc` of the model space. -/
+theorem hasMFDerivAt_prodAssoc (q : (M × N) × M') :
+    HasMFDerivAt ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  ((hasMFDerivAt_fst q.1).comp q (hasMFDerivAt_fst q)).prodMk
+    (((hasMFDerivAt_snd q.1).comp q (hasMFDerivAt_fst q)).prodMk (hasMFDerivAt_snd q))
+
+/-- The differential of `Equiv.prodAssoc` is `ContinuousLinearEquiv.prodAssoc`. -/
+theorem mfderiv_prodAssoc (q : (M × N) × M') :
+    mfderiv ((I.prod J).prod I') (I.prod (J.prod I')) (Equiv.prodAssoc M N M') q =
+      (ContinuousLinearEquiv.prodAssoc 𝕜 E F E' : (E × F) × E' →L[𝕜] E × (F × E')) :=
+  (hasMFDerivAt_prodAssoc q).mfderiv
 
 end RightComm
 
