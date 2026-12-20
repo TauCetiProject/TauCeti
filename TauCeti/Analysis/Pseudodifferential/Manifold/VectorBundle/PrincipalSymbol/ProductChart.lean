@@ -36,12 +36,14 @@ holds for the approximations of the chart terms `θ s ⊠ Op_{e'}(b) u` of `1 �
 `1 ⊗ σ_m(Op_{e'}(b))(y, ξ')` and the second coordinate `P₂`
 (`TauCeti.sectionClassicalPrincipalSymbol_sectionChartQuantization_conicLift_lTensor`).
 
-Summed over the chart terms of `P` and a partition of unity `θⱼ` on `N`, the principal symbol of
-the classical approximation of `P ⊗ 1` is therefore `∑ᵢⱼ cᵢⱼ σ_m(Op_{eᵢ}(aᵢ)) ⊗ 1` with scalars
-`cᵢⱼ ≥ 0`, and likewise for `1 ⊗ Q`. Where the chart principal symbols are nonnegative multiples
-`ρᵢ σ_P` of the principal symbol of `P`, as for a decomposition of `P` by a partition of unity,
-this is `c σ_P ⊗ 1` with `c ≥ 0`: the rescaled form in which the external product block of the
-approximations is positive relative to the uncut block of `σ_P` and `σ_Q`
+These identities are the chart-level input for a global statement that this file does not
+prove: summing over the chart terms of `P` and a partition of unity `θⱼ` on `N`, one expects the
+principal symbol of a classical approximation of `P ⊗ 1` to be `∑ᵢⱼ cᵢⱼ σ_m(Op_{eᵢ}(aᵢ)) ⊗ 1`
+with scalars `cᵢⱼ ≥ 0`, and likewise for `1 ⊗ Q`. Establishing this still needs the global
+approximation itself, additivity of the principal symbol, and control of the smoothing residuals.
+Where the chart principal symbols are nonnegative multiples `ρᵢ σ_P` of the principal symbol of
+`P`, that sum would be `c σ_P ⊗ 1` with `c ≥ 0`: the rescaled form in which the external product
+block of the approximations is positive relative to the uncut block of `σ_P` and `σ_Q`
 (`ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`). That
 positivity is what the equivariant-index comparison
 `TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral` asks of the
