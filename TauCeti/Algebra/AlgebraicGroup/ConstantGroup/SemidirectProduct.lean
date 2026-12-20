@@ -94,15 +94,24 @@ private theorem pointAct_eval (ρ : Γ →* Aut H) (γ : Γ) (n : H →ₐ[R] A)
     pointAct ρ ((Algebra.ofId R A).comp (eval R Γ γ)) n =
       n.comp ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H) := by
   ext h
-  rw [pointAct, lift_eval_comp_ofId]
+  rw [pointAct, lift_ofId_comp_eval_left]
   simp
+
+private theorem ofId_comp_eval_one :
+    (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv =
+      (Algebra.ofId R A).comp (eval R Γ 1) := by
+  rw [eval_one_eq_counitAlgHom, AlgHom.convOne_def, ofConv_toConv]
+
+private theorem ofId_comp_eval_mul (a b : Γ) :
+    (toConv ((Algebra.ofId R A).comp (eval R Γ a)) *
+      toConv ((Algebra.ofId R A).comp (eval R Γ b))).ofConv =
+      (Algebra.ofId R A).comp (eval R Γ (a * b)) := by
+  rw [← toPoints_apply, ← toPoints_apply, ← toPoints_apply, map_mul,
+    AlgHom.comp_convMul_distrib]
 
 private theorem pointAct_one (ρ : Γ →* Aut H) (n : H →ₐ[R] A) :
     pointAct ρ (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv n = n := by
-  have h : (1 : WithConv (coordinateRing R Γ →ₐ[R] A)).ofConv =
-      (Algebra.ofId R A).comp (eval R Γ 1) := by
-    rw [eval_one_eq_counitAlgHom, AlgHom.convOne_def, ofConv_toConv]
-  rw [h, pointAct_eval]
+  rw [ofId_comp_eval_one, pointAct_eval]
   ext x
   simp
 
@@ -115,13 +124,9 @@ private theorem pointAct_mul (ρ : Γ →* Aut H) (g g' : WithConv (coordinateRi
     rw [AlgHom.comp_assoc, ha, ← AlgHom.comp_assoc, Algebra.comp_ofId]
   have hb' : (ψ.comp φ).comp g'.ofConv = (Algebra.ofId R C).comp (eval R Γ b) := by
     rw [AlgHom.comp_assoc, hb]
-  have hmul : (ψ.comp φ).comp (g * g').ofConv = (Algebra.ofId R C).comp (eval R Γ (a * b)) := by
-    rw [AlgHom.comp_convMul_distrib, ha', hb']
-    have h := map_mul (toPoints R Γ) a b
-    simpa only [toPoints_apply, AlgHom.comp_convMul_distrib, ofConv_toConv] using
-      congrArg (fun p ↦ (Algebra.ofId R C).comp p.ofConv) h.symm
-  rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, comp_pointAct, comp_pointAct, comp_pointAct, hmul,
-    ha', hb', pointAct_eval, pointAct_eval, pointAct_eval]
+  rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, comp_pointAct, comp_pointAct, comp_pointAct,
+    AlgHom.comp_convMul_distrib, ha', hb', ofId_comp_eval_mul,
+    pointAct_eval, pointAct_eval, pointAct_eval]
   ext x
   simp
 
@@ -212,7 +217,7 @@ theorem semidirectProductAlgEquiv_coordinateAlgEquiv_symm_tmul (ρ : Γ →* Aut
 
 /-- The point with components `n` and `γ` evaluates a function by applying `n` to its
 `γ`-component. -/
-theorem semidirectProductAlgEquiv_eval (ρ : Γ →* Aut H) {A : Type*} [CommSemiring A]
+theorem lift_ofId_comp_eval_coordinateAlgEquiv (ρ : Γ →* Aut H) {A : Type*} [CommSemiring A]
     [Algebra R A]
     (n : H →ₐ[R] A) (γ : Γ) (x : semidirectProductCoordinateHopfAlgebra ρ) :
     Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _)

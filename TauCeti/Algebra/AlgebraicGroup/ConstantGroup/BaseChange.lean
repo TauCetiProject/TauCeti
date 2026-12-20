@@ -35,7 +35,7 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 
 * `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv`: the identification with `H` on the left.
 * `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
-* `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_eval_comp_ofId`:
+* `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
   evaluation at one component in each tensor order.
 
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
@@ -97,7 +97,7 @@ theorem coordinateRingTensorAlgEquiv_tmul {R Γ H : Type*} [CommRing R] [Finite 
   simp [coordinateRingTensorAlgEquiv]
 
 /-- Evaluation with the coordinate ring as the first tensor factor. -/
-theorem lift_eval_comp_ofId {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
+theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
     [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
     Algebra.TensorProduct.lift ((Algebra.ofId R A).comp (eval R Γ γ)) n (fun _ _ ↦ .all _ _) =
       (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp

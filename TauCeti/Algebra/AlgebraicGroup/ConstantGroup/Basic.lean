@@ -369,14 +369,16 @@ theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →
   intro h
   apply (completeOrthogonalIdempotents_comp_delta g).bijective_pi.1
   funext γ
-  let I := Ideal.span {1 - g (delta R Γ γ)}
+  set I := Ideal.span {1 - g (delta R Γ γ)} with hI
   refine DFunLike.congr_fun (hf (A ⧸ I) (Ideal.Quotient.mkₐ R I) γ ?_) h
   ext x
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, Algebra.ofId_apply,
+    ← (Ideal.Quotient.mkₐ R I).commutes, Ideal.Quotient.mkₐ_eq_mk]
   apply Ideal.Quotient.eq.mpr
-  unfold I
   have he : IsIdempotentElem (g (delta R Γ γ)) :=
     (completeOrthogonalIdempotents_comp_delta g).idem γ
-  rw [← he.ker_toSpanSingleton_eq_span]
+  rw [hI, ← he.ker_toSpanSingleton_eq_span, LinearMap.mem_ker,
+    LinearMap.toSpanSingleton_apply, smul_eq_mul]
   exact hmul γ x
 
 end
