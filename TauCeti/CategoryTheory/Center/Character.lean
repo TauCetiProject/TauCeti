@@ -60,8 +60,9 @@ theorem catCenterCharacter_apply {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter 
 /-- The character is the only scalar by which a central element acts. -/
 theorem catCenterCharacter_eq_iff {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) (a : R) :
     e.catCenterCharacter z = a ↔ z.app X = a • 𝟙 X := by
-  rw [catCenterCharacter_apply, eq_comm, ← Algebra.algebraMap_self_apply a, e.algebraMap_eq_apply,
-    eq_comm, End.ext_iff, End.algebraMap_asHom, appAlgHom_asHom, Algebra.algebraMap_self_apply]
+  have h : e.symm a = algebraMap R (End X) a := by simpa using e.symm.commutes a
+  rw [catCenterCharacter_apply, ← e.eq_symm_apply, h]
+  simp [End.ext_iff]
 
 /-- A central element acts on an object with scalar endomorphisms by its character. -/
 theorem catCenter_app_eq_smul {X : C} (e : End X ≃ₐ[R] R) (z : CatCenter C) :
