@@ -14,6 +14,7 @@ public import TauCeti.Topology.FiberBundle.Separation
 public import Mathlib.Geometry.Manifold.Metrizable
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Neighborhood
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Smooth normal-exponential coordinates
@@ -43,7 +44,7 @@ smoothness of the inverse.
 
 public noncomputable section
 
-open Bundle Manifold Set Function Topology TopologicalSpace
+open Bundle Manifold Set Topology TopologicalSpace
 open scoped ContDiff Manifold Bundle
 
 namespace TauCeti.SmoothEmbedding
@@ -156,18 +157,17 @@ private theorem exists_diffeomorph_normalBundle_of_partialDiffeomorph
   obtain ⟨W₀, hW₀, Φ₀, -, hzero₀, r, hr, hΦ₀⟩ := TauCeti.exists_diffeomorph_subset_zeroSection
     (I := I) (n := ⊤) (F := P) (V := ν) Ψ.open_source hzero
   -- Restrict the partial diffeomorphism to the compressed bundle, then compose with Φ₀.
-  have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, P)) J ∞ (fun z : W₀ ↦ Ψ z) :=
-    fun z ↦ (TauCeti.isLocalDiffeomorph_subtype_val _).comp
-      (hg := Ψ.isLocalDiffeomorphAt _ _ _ (hW₀ z.property))
-  have hinj : Injective (fun z : W₀ ↦ Ψ z) := fun z w he ↦
-    Subtype.ext (Ψ.toPartialEquiv.injOn (hW₀ z.property) (hW₀ w.property) he)
-  let Φ := Φ₀.trans (hloc.diffeomorphOfInjective hinj)
-  have hΦ (p : TotalSpace P ν) : (Φ p : N) = f.normalExp hn (Φ₀ p).val := by
-    rw [← hΨ]
-    simp only [Φ, Diffeomorph.coe_trans, comp_apply,
-      IsLocalDiffeomorph.coe_diffeomorphOfInjective_apply]
-  refine ⟨hloc.image, ?_, Φ, fun x ↦ ?_, r, hr, fun x v ↦ ?_⟩
-  · rintro _ ⟨z, rfl⟩
+  obtain ⟨W, e, he⟩ := Ψ.exists_diffeomorph_opens_comp_eq
+    (Diffeomorph.refl (I.prod 𝓘(ℝ, P)) W₀ ∞) le_rfl (fun z ↦ hW₀ z.property)
+  let Φ := Φ₀.trans e
+  have he' (z : W₀) : (e z : N) = Ψ z := congrFun he z
+  have hΦ (p : TotalSpace P ν) : (Φ p : N) = f.normalExp hn (Φ₀ p).val :=
+    (he' (Φ₀ p)).trans (congrFun hΨ _)
+  refine ⟨W, ?_, Φ, fun x ↦ ?_, r, hr, fun x v ↦ ?_⟩
+  · intro y hy
+    obtain ⟨z, hz⟩ := e.surjective ⟨y, hy⟩
+    have hy' : Ψ z = y := (he' z).symm.trans (congrArg Subtype.val hz)
+    rw [← hy']
     exact htarget (Ψ.map_source (hW₀ z.property))
   · rw [hΦ, hzero₀, f.normalExp_zeroSection]
   -- Along the line through `v`, `Φ` is the normal exponential of the line reparametrized by

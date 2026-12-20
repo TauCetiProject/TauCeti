@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Basic
 public import TauCeti.Geometry.Manifold.Flow.Eulerian
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The velocity field of a diffeotopy
@@ -57,9 +58,9 @@ velocity field: the time derivative of `φ_t⁻¹ x` is carried by `dφ_t` to `-
   extension of the diffeotopy to all times.
 * `TauCeti.Diffeotopy.velocity_refl`: the constant diffeotopy has zero velocity.
 * `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`: the velocity field vanishes at the
-  points the motion fixes.
-* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: conversely, a point where the velocity
-  field vanishes at every time is fixed throughout the motion.
+  points the motion fixes, even for a continuous diffeotopy.
+* `TauCeti.Diffeotopy.apply_eq_self_of_velocity_eq_zero`: for a diffeotopy of positive order,
+  a point where the velocity field vanishes at every time is fixed throughout the motion.
 * `TauCeti.Diffeotopy.mfderiv_timeSlice_mfderiv_cylinderMap_symm`: the velocity of the inverse
   diffeotopy, `dφ_t (∂ₜ (φ_t⁻¹ x)) = -X_t x`.
 * `TauCeti.Diffeotopy.velocity_trans`: the product velocity identity `X_(ψ φ) = X_ψ + (ψ_t)_* X_φ`.
@@ -151,7 +152,7 @@ theorem curveVelocity_projIcc_eq_velocity (hn : 1 ≤ n) (x : M) {t : ℝ}
     one_smul]
 
 /-- **The velocity field is the Eulerian field of an extension.** Let `φ : ℝ → M ≃ M` be a family
-of bijections which agrees with the diffeotopy at the times of `[0, 1]`. Where the trajectory
+of bijections which agrees with a positive-order diffeotopy on `[0, 1]`. Where the trajectory
 `u ↦ φ_u (φ_t⁻¹ x)` is differentiable at `t`, the velocity field of the diffeotopy is the Eulerian
 velocity field `TauCeti.eulerianField` of the family. -/
 theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
@@ -165,47 +166,31 @@ theorem velocity_eq_eulerianField (hn : 1 ≤ n) {φ : ℝ → M ≃ M}
       exact (φ t).apply_symm_apply x
     rw [← hx, symm_apply_mk_apply]
   -- Along the time direction, the motion is the trajectory `u ↦ φ_u y` restricted to `[0, 1]`.
-  have htraj : (fun s : I ↦ Φ.cylinderMap (y, s)) = (fun u ↦ φ u y) ∘ Subtype.val :=
-    funext fun s ↦ by rw [cylinderMap_apply, Function.comp_apply, hφ]
+  have htraj : Function.curry Φ.cylinderMap y = (fun u ↦ φ u y) ∘ Subtype.val :=
+    funext fun s ↦ by rw [Function.curry_apply, cylinderMap_apply, Function.comp_apply, hφ]
   have hval : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : I → ℝ) t :=
     (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
   rw [velocity_def, hy, eulerianField_def, Manifold.curveVelocity_apply]
-  refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
-    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
-  refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
-  have hcomp := mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)
-  exact (congrArg (fun f : I → M ↦ (mfderiv (𝓡∂ 1) J f t (1 : TangentSpace (𝓡∂ 1) t) : E))
-    htraj).trans (hcomp.trans (congrArg _ (mfderiv_subtypeVal_Icc_one t)))
+  have hΦ := Φ.contMDiff_cylinderMap.mdifferentiableAt (x := (y, t))
+    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
+  refine (hΦ.mfderiv_uncurry_apply_zero_mk (f := Function.curry Φ.cylinderMap) 1).trans ?_
+  rw [htraj]
+  exact (mfderiv_comp_apply (t : I) hd hval (1 : TangentSpace (𝓡∂ 1) t)).trans
+    (congrArg _ (mfderiv_subtypeVal_Icc_one t))
+
+/-- **The velocity field vanishes where nothing moves.** If the motion fixes a point `x` at every
+time, then the velocity field vanishes at `x` at every time. This holds even at order zero,
+since the manifold derivative is zero wherever the motion is not differentiable. -/
+theorem velocity_eq_zero_of_forall_apply_eq {x : M} (h : ∀ s, Φ (s, x) = x)
+    (t : I) : Φ.velocity t x = 0 := by
+  rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
+  exact mfderiv_inr_eq_zero_of_forall_apply_eq (f := Φ.cylinderMap)
+    (fun s ↦ by rw [cylinderMap_apply, cylinderMap_apply, h, h]) 1
 
 /-- The constant diffeotopy has zero velocity. -/
 @[simp]
-theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 := by
-  have hcyl : (refl J n M).cylinderMap = Prod.fst := funext fun p ↦ by simp
-  funext x
-  rw [velocity_def, hcyl, mfderiv_fst]
-  -- The spatial component of `(0, ∂ₜ)` is `0`. The tangent space of the product is `E × ℝ¹` only
-  -- up to unfolding `TangentSpace`, so `ContinuousLinearMap.coe_fst'` does not rewrite here and
-  -- the projection is computed by `rfl`.
-  rfl
-
-/-- **The velocity field vanishes where nothing moves.** If the motion fixes a point `x` at every
-time, then the velocity field vanishes at `x` at every time. -/
-theorem velocity_eq_zero_of_forall_apply_eq (hn : 1 ≤ n) {x : M} (h : ∀ s, Φ (s, x) = x)
-    (t : I) : Φ.velocity t x = 0 := by
-  have htraj : (fun s : I ↦ Φ.cylinderMap (x, s)) = fun _ ↦ x :=
-    funext fun s ↦ by rw [cylinderMap_apply, h]
-  rw [velocity_def, Φ.symm_apply_eq_self_iff.2 (h t)]
-  refine (mfderiv_prod_eq_add_apply (Φ.contMDiff_cylinderMap.mdifferentiableAt
-    (zero_lt_one.trans_le (by exact_mod_cast hn)).ne')).trans ?_
-  -- The spatial component of the tangent vector `(0, ∂ₜ)` is zero, so its summand vanishes by
-  -- `map_zero`. As in `velocity_eq_eulerianField`, the product tangent space is a type synonym
-  -- which `rw [map_zero]` cannot see through, so the summand is dropped by `congrArg`.
-  refine ((congrArg (· + _) (map_zero _)).trans (zero_add _)).trans ?_
-  -- Only the time derivative of the trajectory `s ↦ φ_s x` remains, and it is constant. The zero
-  -- map applied to `∂ₜ` is `0` by definition; `zero_apply` does not apply, since the codomain
-  -- `TangentSpace J (φ_t x)` is only a type synonym of `TangentSpace J x` after rewriting.
-  rw [htraj, mfderiv_const]
-  rfl
+theorem velocity_refl (t : I) : (refl J n M).velocity t = 0 :=
+  funext fun x ↦ (refl J n M).velocity_eq_zero_of_forall_apply_eq (fun s ↦ refl_apply (s, x)) t
 
 /-- **The velocity of the inverse diffeotopy.** Differentiating `φ_t (φ_t⁻¹ x) = x` in time, the
 differential of `φ_t` carries the time derivative `∂ₜ (φ_t⁻¹ x)` of the inverse diffeotopy to
@@ -232,23 +217,22 @@ theorem mfderiv_timeSlice_mfderiv_cylinderMap_symm (hn : 1 ≤ n) (t : I) (x : M
 
 /-- **A diffeotopy fixes any point where its velocity vanishes at every time.** The inverse
 trajectory through that point has zero derivative, so it is constant on the whole interval.
-This is the converse of `TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`. -/
+At positive order this is the converse of
+`TauCeti.Diffeotopy.velocity_eq_zero_of_forall_apply_eq`. -/
 theorem apply_eq_self_of_velocity_eq_zero [IsManifold J 1 M] (hn : 1 ≤ n)
     {x : M} (hX : ∀ t, Φ.velocity t x = 0) (t : I) : Φ (t, x) = x := by
   have hn₀ : n ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
+  have hΦ (s : I) := Φ.symm.contMDiff_cylinderMap.mdifferentiableAt (x := (x, s)) hn₀
   have hd : MDifferentiable (𝓡∂ 1) J (fun s ↦ Φ.symm.cylinderMap (x, s)) :=
-    (Φ.symm.contMDiff_cylinderMap.mdifferentiable hn₀).comp
-      (mdifferentiable_const.prodMk mdifferentiable_id)
+    fun s ↦ (hΦ s).curry_right (f := Function.curry Φ.symm.cylinderMap)
   have hz (s : I) : mfderiv (𝓡∂ 1) J (fun u ↦ Φ.symm.cylinderMap (x, u)) s 1 = 0 := by
     -- The differential of the time slice sends the inverse velocity to `-X_s x`.
     have h := Φ.mfderiv_timeSlice_mfderiv_cylinderMap_symm hn s x
     rw [hX, neg_zero] at h
     have hv := ((Φ.timeSlice s).isInvertible_mfderiv hn₀ (x := Φ.symm (s, x))).injective
       (h.trans (map_zero _).symm)
-    have ht := mfderiv_prod_eq_add_apply (p := (x, s)) (I' := 𝓡∂ 1)
-      (v := ((0 : E), (1 : TangentSpace (𝓡∂ 1) s)))
-      (Φ.symm.contMDiff_cylinderMap.mdifferentiableAt hn₀)
-    exact ((congrArg (· + _) (map_zero _)).trans (zero_add _)).symm.trans (ht.symm.trans hv)
+    exact ((hΦ s).mfderiv_uncurry_apply_zero_mk
+      (f := Function.curry Φ.symm.cylinderMap) 1).symm.trans hv
   have hzero (s : I) : mfderiv (𝓡∂ 1) J (fun u ↦ Φ.symm.cylinderMap (x, u)) s = 0 := by
     -- Use the intrinsic unit tangent, whose chart coordinate changes sign at the right endpoint.
     have h1 : (1 : TangentSpace (𝓡∂ 1) s) ≠ 0 := by
