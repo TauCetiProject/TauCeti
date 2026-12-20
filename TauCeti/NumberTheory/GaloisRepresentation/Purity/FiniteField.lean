@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.NumberTheory.Padics.Cardinality
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 
 /-!
@@ -48,11 +47,14 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
 
 * `TauCeti.zHat.coe_padicCharacter_gen`, `TauCeti.zHat.eq_padicCharacter`: the character sends
   `zHat.gen` to `u`, and is the only continuous character to do so.
+* `Representation.isPureOutside_ofLinearCharacter_zHat_iff`,
+  `Representation.isIotaPureOutside_ofLinearCharacter_zHat_iff`: the purity predicates for the
+  line of a character `χ` of `ℤ̂` with values in any field, in terms of `χ gen`.
+* `Representation.isIotaPureOutside_ofLinearCharacter_zHat_iotaWeight`: that line is `ι`-pure of
+  the `ι`-weight of `χ gen`.
 * `Representation.isPureOutside_padicCharacter_iff`,
-  `Representation.isIotaPureOutside_padicCharacter_iff`: the purity predicates for the line of
-  `padicCharacter u`.
-* `Representation.isIotaPureOutside_padicCharacter_iotaWeight`: that line is `ι`-pure of the
-  `ι`-weight of `u`.
+  `Representation.isIotaPureOutside_padicCharacter_iff`,
+  `Representation.isIotaPureOutside_padicCharacter_iotaWeight`: the case of `padicCharacter u`.
 * `Representation.exists_padicCharacter_not_isPureOutside`: some continuous `ℓ`-adic character of
   `ℤ̂`, with Frobenius eigenvalue transcendental over `ℚ`, is pure of no integer weight, while it
   is `ι`-pure of a real weight for every `ι`.
@@ -115,12 +117,50 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] {q : ℕ}
 The finite field `𝔽_q` has a single place, with trivial inertia, Frobenius `zHat.gen` and residue
 size `q`, and no exceptional set. -/
 
+section LinearCharacter
+
+variable {E : Type*} [Field E]
+
+/-- The line of a character `χ` of `ℤ̂` with values in a field `E` of characteristic zero is pure of
+weight `w` exactly when `χ gen` is a Weil `q`-number of weight `w`. -/
+theorem isPureOutside_ofLinearCharacter_zHat_iff [Algebra ℚ E] (χ : zHat.{v} →* Eˣ) {w : ℤ} :
+    (ofLinearCharacter χ).IsPureOutside (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w ↔
+      IsWeilNumber (q : ℝ) w (χ gen : E) := by
+  simp [isPureOutside_ofLinearCharacter_iff]
+
+/-- The line of a character `χ` of `ℤ̂` is `ι`-pure of weight `r` exactly when
+`‖ι (χ gen)‖ = q ^ (r / 2)`. -/
+theorem isIotaPureOutside_ofLinearCharacter_zHat_iff (ι : E →+* ℂ) (χ : zHat.{v} →* Eˣ)
+    {r : ℝ} :
+    (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ r ↔
+      ‖ι (χ gen)‖ = (q : ℝ) ^ (r / 2) := by
+  simp [isIotaPureOutside_ofLinearCharacter_iff]
+
+/-- For `q > 1`, the line of a character `χ` of `ℤ̂` is `ι`-pure of the `ι`-weight
+`2 log_q ‖ι (χ gen)‖` of `χ gen`, for every embedding `ι : E →+* ℂ`. -/
+theorem isIotaPureOutside_ofLinearCharacter_zHat_iotaWeight (ι : E →+* ℂ) (χ : zHat.{v} →* Eˣ)
+    (hq : 1 < q) :
+    (ofLinearCharacter χ).IsIotaPureOutside ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅
+      (iotaWeight ι q (χ gen : E)) := by
+  have hq' : (1 : ℝ) < q := by exact_mod_cast hq
+  rw [isIotaPureOutside_ofLinearCharacter_zHat_iff]
+  exact norm_apply_eq_rpow_iotaWeight (zero_lt_one.trans hq') hq'.ne' (χ gen).ne_zero
+
+/-- If `χ gen` is transcendental over `ℚ`, the line of the character `χ` of `ℤ̂` is pure of no
+integer weight: a Weil number is algebraic. -/
+theorem not_isPureOutside_ofLinearCharacter_zHat_of_transcendental [Algebra ℚ E]
+    {χ : zHat.{v} →* Eˣ} (hχ : Transcendental ℚ (χ gen : E)) (w : ℤ) :
+    ¬(ofLinearCharacter χ).IsPureOutside (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w :=
+  fun h ↦ hχ ((isPureOutside_ofLinearCharacter_zHat_iff χ).mp h).isIntegral.isAlgebraic
+
+end LinearCharacter
+
 /-- The line of `padicCharacter u` is pure of weight `w` exactly when `u` is a Weil `q`-number of
 weight `w`. -/
 theorem isPureOutside_padicCharacter_iff (u : ℤ_[ℓ]ˣ) {w : ℤ} :
     (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside (fun _ : Unit ↦ ⊥)
       (fun _ ↦ gen) (fun _ ↦ q) ∅ w ↔ IsWeilNumber (q : ℝ) w ((u : ℤ_[ℓ]) : ℚ_[ℓ]) := by
-  simp [isPureOutside_ofLinearCharacter_iff]
+  simp [isPureOutside_ofLinearCharacter_zHat_iff]
 
 /-- The line of `padicCharacter u` is `ι`-pure of weight `r` exactly when
 `‖ι u‖ = q ^ (r / 2)`. -/
@@ -128,7 +168,7 @@ theorem isIotaPureOutside_padicCharacter_iff (ι : ℚ_[ℓ] →+* ℂ) (u : ℤ
     (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside ι
       (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ r ↔
         ‖ι ((u : ℤ_[ℓ]) : ℚ_[ℓ])‖ = (q : ℝ) ^ (r / 2) := by
-  simp [isIotaPureOutside_ofLinearCharacter_iff]
+  simp [isIotaPureOutside_ofLinearCharacter_zHat_iff]
 
 /-- For `q > 1`, the line of `padicCharacter u` is `ι`-pure of the `ι`-weight `2 log_q ‖ι u‖`
 of `u`, for every embedding `ι : ℚ_ℓ →+* ℂ`. -/
@@ -136,18 +176,16 @@ theorem isIotaPureOutside_padicCharacter_iotaWeight (ι : ℚ_[ℓ] →+* ℂ) (
     (hq : 1 < q) :
     (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside ι
       (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ (iotaWeight ι q ((u : ℤ_[ℓ]) : ℚ_[ℓ])) := by
-  have hq' : (1 : ℝ) < q := by exact_mod_cast hq
-  rw [isIotaPureOutside_padicCharacter_iff]
-  exact norm_apply_eq_rpow_iotaWeight (zero_lt_one.trans hq') hq'.ne'
-    (by simp)
+  simpa using isIotaPureOutside_ofLinearCharacter_zHat_iotaWeight ι
+    (padicCharacter.{v} u).toMonoidHom hq
 
 /-- If `u` is transcendental over `ℚ`, the line of `padicCharacter u` is pure of no integer
 weight: a Weil number is algebraic. -/
 theorem not_isPureOutside_padicCharacter_of_transcendental {u : ℤ_[ℓ]ˣ}
     (hu : Transcendental ℚ ((u : ℤ_[ℓ]) : ℚ_[ℓ])) (w : ℤ) :
     ¬(ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside (fun _ : Unit ↦ ⊥)
-      (fun _ ↦ gen) (fun _ ↦ q) ∅ w := fun h ↦
-  hu ((isPureOutside_padicCharacter_iff u).mp h).isIntegral.isAlgebraic
+      (fun _ ↦ gen) (fun _ ↦ q) ∅ w :=
+  not_isPureOutside_ofLinearCharacter_zHat_of_transcendental (by simpa using hu) w
 
 /-- **Continuous Frobenius eigenvalues need not be algebraic.** For `q > 1` there is a continuous
 `ℓ`-adic character of `ℤ̂`, the absolute Galois group of `𝔽_q`, namely `padicCharacter u` for a
@@ -159,7 +197,7 @@ theorem exists_padicCharacter_not_isPureOutside (hq : 1 < q) :
         (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ w) ∧
       ∀ ι : ℚ_[ℓ] →+* ℂ, (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside
         ι (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ (iotaWeight ι q ((u : ℤ_[ℓ]) : ℚ_[ℓ])) :=
-  have ⟨u, hu⟩ := Padic.exists_units_transcendental ℓ
+  have ⟨u, hu⟩ := PadicInt.exists_units_transcendental ℓ
   ⟨u, hu, not_isPureOutside_padicCharacter_of_transcendental hu, fun ι ↦
     isIotaPureOutside_padicCharacter_iotaWeight ι u hq⟩
 
