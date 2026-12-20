@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Convex.MonotoneSet
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Minty's theorem
@@ -27,16 +29,22 @@ functional, represented by a pair `(a, b)`, with `⟪a, y⟫ + ⟪b, v⟫ + ⟪y
 all `(y, v) ∈ Γ`. Hence `(-b, -a)` is monotonically related to `Γ`, so it lies in `Γ`, and
 evaluating at it forces `a + b = 0`.
 
+The file also records that a maximal monotone set is closed for the weak topology in the first and
+the norm topology in the second variable, along bounded families.
+
 ## Main results
 
 * `TauCeti.maximal_isMonotoneSet_of_forall_exists`: a monotone set with `ran (Id + Γ) = E` is
   maximal monotone.
 * `TauCeti.maximal_isMonotoneSet_iff`: **Minty's theorem**.
+* `TauCeti.mem_of_tendsto_toWeakSpace_of_frequently_exists_mem`: the weak–strong closedness of a
+  maximal monotone set.
 
 ## References
 
 * H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Theorem 21.1, p. 369.
+  For the weak–strong closedness see Chapter 20.
 * G. J. Minty, Monotone (nonlinear) operators in Hilbert space, *Duke Math. J.* 29 (1962),
   341–346.
 * S. Simons and C. Zălinescu, A new proof for Rockafellar's characterization of maximal monotone
@@ -45,7 +53,7 @@ evaluating at it forces `a + b = 0`.
 
 public section
 
-open Set
+open Filter Set Topology
 open scoped InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
@@ -101,6 +109,39 @@ private theorem exists_neg_fenchelConjugate_fitzpatrick_sub_nonneg
     _ ≤ _ := by
         rw [EReal.coe_add]
         exact add_le_add_left (le_fitzpatrick_of_maximal hΓ p) _
+
+/-- **Weak–strong closedness of maximal monotone sets.** Let `Γ` be maximal monotone in a real inner
+product space, and let `x i` be a bounded family converging weakly to `z`. If for every `ε > 0`
+there are frequently `u` with `(x i, u) ∈ Γ` and `‖u - v‖ < ε`, then `(z, v) ∈ Γ`. This applies in
+particular when `(x i, u i) ∈ Γ` and `u i` converges to `v` in norm along a nontrivial filter. -/
+theorem mem_of_tendsto_toWeakSpace_of_frequently_exists_mem
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) {ι : Type*} {l : Filter ι} {x : ι → E} {z v : E}
+    (hx : Tendsto (fun i ↦ toWeakSpace ℝ E (x i)) l (𝓝 (toWeakSpace ℝ E z))) {R : ℝ}
+    (hR : ∀ᶠ i in l, ‖x i‖ ≤ R)
+    (hv : ∀ ε > 0, ∃ᶠ i in l, ∃ u, (x i, u) ∈ Γ ∧ ‖u - v‖ < ε) : (z, v) ∈ Γ := by
+  refine (maximal_isMonotoneSet_iff_forall_mem.1 hΓ).2 (z, v) fun ⟨y, w⟩ hy ↦ ?_
+  have hlim : Tendsto (fun i ↦ ⟪v - w, x i - y⟫) l (𝓝 ⟪v - w, z - y⟫) := by
+    simpa only [innerSL_apply_apply, ← inner_sub_right] using
+      (tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hx (innerSL ℝ (v - w))).sub_const
+        ⟪v - w, y⟫
+  rw [innerₗ_apply_apply, real_inner_comm]
+  -- It suffices that the limit is at least `-δ` for every `δ > 0`.
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  have hB : 0 < |R| + ‖y‖ + 1 := by positivity
+  refine ge_of_tendsto_of_frequently (hlim.add_const δ)
+    (((hv _ (div_pos hδ hB)).and_eventually hR).mono ?_)
+  rintro i ⟨⟨u, hu, huv⟩, hi⟩
+  have hmono : 0 ≤ ⟪x i - y, u - w⟫ := by
+    simpa only [innerₗ_apply_apply] using hΓ.prop.nonneg hu hy
+  have hnorm : ‖x i - y‖ ≤ |R| + ‖y‖ + 1 := by
+    linarith [norm_sub_le (x i) y, le_abs_self R]
+  have hcs : ⟪x i - y, u - v⟫ ≤ δ := calc
+    ⟪x i - y, u - v⟫ ≤ ‖x i - y‖ * ‖u - v‖ := real_inner_le_norm _ _
+    _ ≤ (|R| + ‖y‖ + 1) * (δ / (|R| + ‖y‖ + 1)) := by gcongr
+    _ = δ := mul_div_cancel₀ δ hB.ne'
+  have hsplit : ⟪x i - y, u - w⟫ = ⟪v - w, x i - y⟫ + ⟪x i - y, u - v⟫ := by
+    rw [real_inner_comm (x i - y), ← inner_add_right, add_comm, sub_add_sub_cancel]
+  linarith
 
 variable [CompleteSpace E]
 
