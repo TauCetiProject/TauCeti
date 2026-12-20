@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Set.Finite.Lattice
+import Mathlib.Tactic.FinCases
 
 /-!
 # Connectedness and connected components
@@ -463,7 +465,7 @@ theorem Preconnected.subsingleton_of_edgeSet_eq_empty {V : Type*} {G : SimpleGra
   exact preconnected_bot_iff_subsingleton.1 hG
 
 /-- In a preconnected graph with an edge, if every edge has all its endpoints in `S`, then every
-vertex lies in `S`: every vertex has a neighbour, since the graph has at least two vertices. -/
+vertex lies in `S`. -/
 theorem Preconnected.mem_of_forall_edge_endpoints_mem {V : Type*} {G : SimpleGraph V}
     (hG : G.Preconnected) (hE : G.edgeSet.Nonempty) {S : Set V}
     (hS : ∀ e : G.edgeSet, ∀ x ∈ (e : Sym2 V), x ∈ S) (x : V) : x ∈ S := by
@@ -487,5 +489,98 @@ theorem nonempty_iso_of_edgeSet_eq_empty {V W : Type*} {G : SimpleGraph V} {H : 
   obtain rfl := edgeSet_eq_empty.1 h'
   intro a b
   simp [bot_adj]
+
+/-- Build a graph isomorphism `G ≃g H` from bijective `Fin n`-enumerations `f` of `V` and `g` of
+`W` that preserve adjacency. -/
+noncomputable def isoOfFin {n : ℕ} {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (f : Fin n → V) (g : Fin n → W)
+    (hf : Function.Bijective f) (hg : Function.Bijective g)
+    (hadj : ∀ i j : Fin n, H.Adj (g i) (g j) ↔ G.Adj (f i) (f j)) : G ≃g H where
+  toEquiv := (Equiv.ofBijective f hf).symm.trans (Equiv.ofBijective g hg)
+  map_rel_iff' {x y} := by
+    obtain ⟨i, rfl⟩ := hf.2 x
+    obtain ⟨j, rfl⟩ := hf.2 y
+    simpa using hadj i j
+
+/-- A preconnected graph whose edges are exactly the three sides of a triangle is isomorphic to
+`K₃`. -/
+theorem nonempty_iso_top_of_triangle {W : Type*} {H : SimpleGraph W} (hH : H.Preconnected)
+    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) {f₀ f₁ f₂ : H.edgeSet}
+    (h₀ : (f₀ : Sym2 W) = s(a, b)) (h₁ : (f₁ : Sym2 W) = s(a, c))
+    (h₂ : (f₂ : Sym2 W) = s(b, c))
+    (hcover : ∀ f : H.edgeSet, f = f₀ ∨ f = f₁ ∨ f = f₂) :
+    Nonempty (H ≃g (⊤ : SimpleGraph (Fin 3))) := by
+  have hverts : ∀ x : W, x = a ∨ x = b ∨ x = c :=
+    hH.mem_of_forall_edge_endpoints_mem ⟨f₀, f₀.property⟩
+      (S := {x | x = a ∨ x = b ∨ x = c}) fun f x hx => by
+        rcases hcover f with rfl | rfl | rfl
+        · rw [h₀, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inl)
+        · rw [h₁, Sym2.mem_iff] at hx; exact hx.elim Or.inl (Or.inr ∘ Or.inr)
+        · rw [h₂, Sym2.mem_iff] at hx; exact hx.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr)
+  have hadj : ∀ x y : W, H.Adj x y ↔ x ≠ y := fun x y => by
+    refine ⟨fun h => h.ne, fun hne => ?_⟩
+    rw [← mem_edgeSet]
+    rcases hverts x with rfl | rfl | rfl <;> rcases hverts y with rfl | rfl | rfl
+    · exact absurd rfl hne
+    · rw [← h₀]; exact f₀.property
+    · rw [← h₁]; exact f₁.property
+    · rw [Sym2.eq_swap, ← h₀]; exact f₀.property
+    · exact absurd rfl hne
+    · rw [← h₂]; exact f₂.property
+    · rw [Sym2.eq_swap, ← h₁]; exact f₁.property
+    · rw [Sym2.eq_swap, ← h₂]; exact f₂.property
+    · exact absurd rfl hne
+  have hf : Function.Bijective ![a, b, c] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => by
+       rcases hverts x with rfl | rfl | rfl
+       · exact ⟨0, rfl⟩
+       · exact ⟨1, rfl⟩
+       · exact ⟨2, rfl⟩⟩
+  exact ⟨isoOfFin ![a, b, c] id hf Function.bijective_id fun i j => by
+    simp [top_adj, hadj, hf.1.eq_iff]⟩
+
+/-- In a preconnected graph with a unique edge `s(a, b)`, every vertex is `a` or `b` and adjacency
+holds iff the pair is `{a, b}`. -/
+private theorem verts_and_adj_of_single_edge {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) (e0 : G.edgeSet) (hsub : G.edgeSet.Subsingleton)
+    {a b : V} (he0 : (e0 : Sym2 V) = s(a, b)) :
+    (∀ x : V, x = a ∨ x = b) ∧
+    (∀ x y : V, G.Adj x y ↔ (x = a ∧ y = b) ∨ (x = b ∧ y = a)) := by
+  refine ⟨hG.mem_of_forall_edge_endpoints_mem ⟨e0, e0.property⟩
+      (S := {x | x = a ∨ x = b}) fun e x hx => by
+        rw [hsub e.property e0.property, he0, Sym2.mem_iff] at hx; exact hx,
+    fun x y => ⟨fun hxy => ?_, ?_⟩⟩
+  · have h : s(x, y) = s(a, b) := (hsub ((mem_edgeSet G).2 hxy) e0.property).trans he0
+    exact Sym2.eq_iff.1 h
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · rw [← mem_edgeSet, ← he0]; exact e0.property
+    · rw [adj_comm, ← mem_edgeSet, ← he0]; exact e0.property
+
+/-- Preconnected graphs each having a unique edge are isomorphic. -/
+theorem nonempty_iso_of_edgeSet_nonempty_subsingleton {V W : Type*} {G : SimpleGraph V}
+    {H : SimpleGraph W} (hG : G.Preconnected) (hH : H.Preconnected)
+    (hGne : G.edgeSet.Nonempty) (hGsub : G.edgeSet.Subsingleton)
+    (hHne : H.edgeSet.Nonempty) (hHsub : H.edgeSet.Subsingleton) :
+    Nonempty (G ≃g H) := by
+  obtain ⟨e0, he0mem⟩ := hGne
+  obtain ⟨f0, hf0mem⟩ := hHne
+  obtain ⟨a, b, he0, hab⟩ : ∃ a b : V, e0 = s(a, b) ∧ a ≠ b := by
+    induction e0 using Sym2.inductionOn with
+    | mk a b => exact ⟨a, b, rfl, ((mem_edgeSet G).1 he0mem).ne⟩
+  obtain ⟨p, q, hf0, hpq⟩ : ∃ p q : W, f0 = s(p, q) ∧ p ≠ q := by
+    induction f0 using Sym2.inductionOn with
+    | mk p q => exact ⟨p, q, rfl, ((mem_edgeSet H).1 hf0mem).ne⟩
+  obtain ⟨hvertsG, hadjG⟩ := verts_and_adj_of_single_edge hG ⟨e0, he0mem⟩ hGsub he0
+  obtain ⟨hvertsH, hadjH⟩ := verts_and_adj_of_single_edge hH ⟨f0, hf0mem⟩ hHsub hf0
+  have hf : Function.Bijective ![a, b] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => (hvertsG x).elim (fun h => ⟨0, h.symm⟩) (fun h => ⟨1, h.symm⟩)⟩
+  have hg : Function.Bijective ![p, q] :=
+    ⟨fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [Ne.symm],
+     fun x => (hvertsH x).elim (fun h => ⟨0, h.symm⟩) (fun h => ⟨1, h.symm⟩)⟩
+  refine ⟨isoOfFin ![a, b] ![p, q] hf hg fun i j => ?_⟩
+  rw [hadjG, hadjH]
+  fin_cases i <;> fin_cases j <;> simp [hab, hab.symm, hpq, hpq.symm]
 
 end SimpleGraph

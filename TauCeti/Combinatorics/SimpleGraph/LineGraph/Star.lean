@@ -14,16 +14,16 @@ import TauCeti.Data.Sym.Sym2
 # Incidence-set stars in line graphs
 
 This file collects lemmas about the set of edges incident to a vertex
-(`SimpleGraph.incidenceSetEdges`), viewed as a clique in the line graph, and their images under a
-line-graph isomorphism when a 3-star maps onto a triangle. It is a stepping stone to Whitney's line
+(`SimpleGraph.incidenceSetEdges`), viewed as a clique in the line graph, and the star-preservation
+predicate for line-graph isomorphisms. It is a stepping stone to Whitney's line
 graph isomorphism theorem in `TauCeti.Combinatorics.SimpleGraph.LineGraph.Whitney`.
 
 ## Main definitions
 
 * `SimpleGraph.incidenceSetEdges`: the set of edges incident to a vertex, viewed as vertices of the
   line graph.
-* `SimpleGraph.StarPreserving`: a line-graph isomorphism mapping every `incidenceSetEdges G v` into
-  some `incidenceSetEdges H w`.
+* `SimpleGraph.StarPreserving`: predicate stating that a line-graph isomorphism maps every
+  `incidenceSetEdges G v` into some `incidenceSetEdges H w`.
 -/
 
 public section
@@ -39,6 +39,19 @@ def incidenceSetEdges (G : SimpleGraph V) (v : V) : Set G.edgeSet := {e | v ∈ 
 @[simp]
 theorem mem_incidenceSetEdges {v : V} {e : G.edgeSet} :
     e ∈ G.incidenceSetEdges v ↔ v ∈ (e : Sym2 V) := Iff.rfl
+
+/-- `incidenceSetEdges` is the preimage of `incidenceSet` along `Subtype.val`. -/
+theorem incidenceSetEdges_eq_preimage (v : V) :
+    G.incidenceSetEdges v = Subtype.val ⁻¹' G.incidenceSet v := by
+  ext ⟨e, he⟩
+  simp [incidenceSetEdges, incidenceSet]
+
+/-- The image of `incidenceSetEdges` under `Subtype.val` is `incidenceSet`. -/
+@[simp]
+theorem image_val_incidenceSetEdges (v : V) :
+    Subtype.val '' G.incidenceSetEdges v = G.incidenceSet v := by
+  ext e
+  exact ⟨fun ⟨⟨_, he⟩, hv, h⟩ => h ▸ ⟨he, hv⟩, fun ⟨he, hv⟩ => ⟨⟨e, he⟩, hv, rfl⟩⟩
 
 /-- Two distinct edges incident to a common vertex are adjacent in the line graph. -/
 theorem lineGraph_adj_of_mem_incidenceSetEdges {v : V} {e f : G.edgeSet}
@@ -243,7 +256,7 @@ section Iso
 
 variable {W : Type*} {H : SimpleGraph W}
 
-/-- A line-graph isomorphism maps each `incidenceSetEdges G v` into some
+/-- `φ` is star-preserving if it maps each `incidenceSetEdges G v` into some
 `incidenceSetEdges H w`. -/
 def StarPreserving (φ : G.lineGraph ≃g H.lineGraph) : Prop :=
   ∀ v : V, ∃ w : W, ∀ e ∈ G.incidenceSetEdges v, φ e ∈ H.incidenceSetEdges w
@@ -378,156 +391,6 @@ theorem exists_triangle_of_not_star [Nonempty W] (φ : G.lineGraph ≃g H.lineGr
       (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₁ hf)
       (eq_or_adj_apply_of_mem_incidenceSetEdges φ he₂ hf))
   · exact htri
-
-/-- An edge of `H` adjacent to the side `s(a, b)` of the triangle `a, b, c` and different from the
-sides is adjacent to `s(a, c)` or to `s(b, c)`. -/
-private theorem adj_or_adj_of_adj_triangle_side {a b c : W} {f₀ f₁ f₂ g : H.edgeSet}
-    (h₀ : (f₀ : Sym2 W) = s(a, b)) (h₁ : (f₁ : Sym2 W) = s(a, c))
-    (h₂ : (f₂ : Sym2 W) = s(b, c)) (hg₀ : H.lineGraph.Adj g f₀) (hg₁ : g ≠ f₁) (hg₂ : g ≠ f₂) :
-    H.lineGraph.Adj g f₁ ∨ H.lineGraph.Adj g f₂ := by
-  obtain ⟨-, x, hxg, hxf⟩ := lineGraph_adj_iff_exists.1 hg₀
-  rw [h₀, Sym2.mem_iff] at hxf
-  rcases hxf with rfl | rfl
-  · exact Or.inl (lineGraph_adj_iff_exists.2 ⟨hg₁, x, hxg, by rw [h₁]; exact Sym2.mem_mk_left _ _⟩)
-  · exact Or.inr (lineGraph_adj_iff_exists.2 ⟨hg₂, x, hxg, by rw [h₂]; exact Sym2.mem_mk_left _ _⟩)
-
-/-- In the exceptional configuration, an edge outside `incidenceSetEdges G v` that is adjacent to
-one edge of the star is adjacent to another one. -/
-private theorem adj_other_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V}
-    {e₀ e₁ e₂ : G.edgeSet} (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
-    (he₂ : e₂ ∈ G.incidenceSetEdges v)
-    (hcover : ∀ e ∈ G.incidenceSetEdges v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
-    {f e : G.edgeSet} (hf : f ∉ G.incidenceSetEdges v) (he : e ∈ G.incidenceSetEdges v)
-    (hfe : G.lineGraph.Adj f e) :
-    ∃ e' ∈ G.incidenceSetEdges v, e' ≠ e ∧ G.lineGraph.Adj f e' := by
-  have hnot : ∀ e' ∈ G.incidenceSetEdges v, φ f ≠ φ e' := fun e' he' h => hf (φ.injective h ▸ he')
-  have himg : H.lineGraph.Adj (φ f) (φ e) := φ.map_rel_iff.2 hfe
-  have back : ∀ e' : G.edgeSet, H.lineGraph.Adj (φ f) (φ e') → G.lineGraph.Adj f e' :=
-    fun _ h => φ.map_rel_iff.1 h
-  obtain ⟨d₀₁, d₀₂, d₁₂⟩ := ne_of_triangle_image φ hab hac hbc hφ₀ hφ₁ hφ₂
-  rcases hcover e he with rfl | rfl | rfl
-  · rcases adj_or_adj_of_adj_triangle_side hφ₀ hφ₁ hφ₂ himg (hnot e₁ he₁) (hnot e₂ he₂) with h | h
-    · exact ⟨e₁, he₁, d₀₁.symm, back _ h⟩
-    · exact ⟨e₂, he₂, d₀₂.symm, back _ h⟩
-  · rcases adj_or_adj_of_adj_triangle_side (a := a) (b := c) (c := b) hφ₁ hφ₀
-      (hφ₂.trans Sym2.eq_swap) himg (hnot e₀ he₀) (hnot e₂ he₂) with h | h
-    · exact ⟨e₀, he₀, d₀₁, back _ h⟩
-    · exact ⟨e₂, he₂, d₁₂.symm, back _ h⟩
-  · rcases adj_or_adj_of_adj_triangle_side (a := b) (b := c) (c := a) hφ₂
-      (hφ₀.trans Sym2.eq_swap) (hφ₁.trans Sym2.eq_swap) himg (hnot e₀ he₀) (hnot e₁ he₁) with h | h
-    · exact ⟨e₀, he₀, d₀₂, back _ h⟩
-    · exact ⟨e₁, he₁, d₁₂, back _ h⟩
-
-/-- An edge outside `incidenceSetEdges G v` adjacent to two distinct edges `e`, `e'` of the star
-joins the endpoints of `e` and `e'` other than `v`. -/
-private theorem eq_mk_other_of_adj_two {v : V} {f e e' : G.edgeSet} (hf : f ∉ G.incidenceSetEdges v)
-    (he : e ∈ G.incidenceSetEdges v) (he' : e' ∈ G.incidenceSetEdges v)
-    (hfe : G.lineGraph.Adj f e) (hfe' : G.lineGraph.Adj f e') (hne : e ≠ e') :
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he),
-      Sym2.Mem.other (mem_incidenceSetEdges.1 he')) := by
-  have hvf : v ∉ (f : Sym2 V) := mt mem_incidenceSetEdges.2 hf
-  have k := other_mem_of_notMem_of_lineGraph_adj hvf hfe (mem_incidenceSetEdges.1 he)
-  have k' := other_mem_of_notMem_of_lineGraph_adj hvf hfe' (mem_incidenceSetEdges.1 he')
-  have hne' : Sym2.Mem.other (mem_incidenceSetEdges.1 he) ≠
-      Sym2.Mem.other (mem_incidenceSetEdges.1 he') :=
-    other_ne_other_of_ne (mem_incidenceSetEdges.1 he) (mem_incidenceSetEdges.1 he') hne
-  exact (Sym2.mem_and_mem_iff hne').1 ⟨k, k'⟩
-
-/-- Every edge outside `incidenceSetEdges G v` that is adjacent to an edge of the star is a chord
-joining two of the three outer endpoints. -/
-private theorem chord_of_adj_star (φ : G.lineGraph ≃g H.lineGraph) {v : V} {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
-    (he₂ : e₂ ∈ G.incidenceSetEdges v)
-    (hcover : ∀ e ∈ G.incidenceSetEdges v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c))
-    {f : G.edgeSet} (hf : f ∉ G.incidenceSetEdges v) {e : G.edgeSet}
-    (he : e ∈ G.incidenceSetEdges v) (hfe : G.lineGraph.Adj f e) :
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₀),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₀),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₁),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)) := by
-  obtain ⟨e', he', hne, hfe'⟩ :=
-    adj_other_of_adj_star φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂ hf he hfe
-  have hchord := eq_mk_other_of_adj_two hf he he' hfe hfe' hne.symm
-  rcases hcover e he with rfl | rfl | rfl <;> rcases hcover e' he' with rfl | rfl | rfl
-  · exact absurd rfl hne.symm
-  · exact Or.inl hchord
-  · exact Or.inr (Or.inl hchord)
-  · exact Or.inl (hchord.trans Sym2.eq_swap)
-  · exact absurd rfl hne.symm
-  · exact Or.inr (Or.inr hchord)
-  · exact Or.inr (Or.inl (hchord.trans Sym2.eq_swap))
-  · exact Or.inr (Or.inr (hchord.trans Sym2.eq_swap))
-  · exact absurd rfl hne.symm
-
-/-- If `G` is preconnected, `e₀, e₁, e₂` are all edges at `v`, and `φ` maps them onto the sides
-`s(a, b)`, `s(a, c)`, `s(b, c)` of a triangle of `H`, then every edge of `G` is a spoke at `v` or
-a chord joining two of the outer endpoints. -/
-theorem eq_spoke_or_chord_of_triangle_image (hG : G.Preconnected) (φ : G.lineGraph ≃g H.lineGraph)
-    {v : V} {e₀ e₁ e₂ : G.edgeSet}
-    (he₀ : e₀ ∈ G.incidenceSetEdges v) (he₁ : e₁ ∈ G.incidenceSetEdges v)
-    (he₂ : e₂ ∈ G.incidenceSetEdges v)
-    (hcover : ∀ e ∈ G.incidenceSetEdges v, e = e₀ ∨ e = e₁ ∨ e = e₂)
-    {a b c : W} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
-    (hφ₀ : ((φ e₀ : H.edgeSet) : Sym2 W) = s(a, b))
-    (hφ₁ : ((φ e₁ : H.edgeSet) : Sym2 W) = s(a, c))
-    (hφ₂ : ((φ e₂ : H.edgeSet) : Sym2 W) = s(b, c)) (f : G.edgeSet) :
-    f = e₀ ∨ f = e₁ ∨ f = e₂ ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₀),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₀),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)) ∨
-    (f : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 he₁),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)) := by
-  let A₀ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₀)
-  let A₁ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₁)
-  let A₂ := Sym2.Mem.other (mem_incidenceSetEdges.1 he₂)
-  let P : G.edgeSet → Prop := fun f => f = e₀ ∨ f = e₁ ∨ f = e₂ ∨
-    (f : Sym2 V) = s(A₀, A₁) ∨ (f : Sym2 V) = s(A₀, A₂) ∨ (f : Sym2 V) = s(A₁, A₂)
-  have hstar : ∀ e ∈ G.incidenceSetEdges v, P e := fun e he =>
-    (hcover e he).elim Or.inl (fun h => h.elim (Or.inr ∘ Or.inl) (Or.inr ∘ Or.inr ∘ Or.inl))
-  have hchord : ∀ f : G.edgeSet, f ∉ G.incidenceSetEdges v → ∀ e ∈ G.incidenceSetEdges v,
-      G.lineGraph.Adj f e → P f := fun f hf e he hfe =>
-    (chord_of_adj_star φ he₀ he₁ he₂ hcover hab hac hbc hφ₀ hφ₁ hφ₂ hf he hfe).elim
-      (Or.inr ∘ Or.inr ∘ Or.inr ∘ Or.inl)
-      (fun h => h.elim (Or.inr ∘ Or.inr ∘ Or.inr ∘ Or.inr ∘ Or.inl)
-        (Or.inr ∘ Or.inr ∘ Or.inr ∘ Or.inr ∘ Or.inr))
-  have hmeet : ∀ {f e eₐ e_b : G.edgeSet} (_ : f ∉ G.incidenceSetEdges v)
-      (hfa : eₐ ∈ G.incidenceSetEdges v) (hfb : e_b ∈ G.incidenceSetEdges v),
-      (e : Sym2 V) = s(Sym2.Mem.other (mem_incidenceSetEdges.1 hfa),
-        Sym2.Mem.other (mem_incidenceSetEdges.1 hfb)) →
-      G.lineGraph.Adj f e → P f := by
-    intro f e eₐ e_b hfs hfa hfb he hfe
-    obtain ⟨-, y, hyf, hye⟩ := lineGraph_adj_iff_exists.1 hfe
-    rw [he, Sym2.mem_iff] at hye
-    rcases hye with rfl | rfl
-    · exact hchord f hfs eₐ hfa (lineGraph_adj_iff_exists.2
-        ⟨fun h => hfs (h ▸ hfa), _, hyf,
-          Sym2.other_mem (mem_incidenceSetEdges.1 hfa)⟩)
-    · exact hchord f hfs e_b hfb (lineGraph_adj_iff_exists.2
-        ⟨fun h => hfs (h ▸ hfb), _, hyf,
-          Sym2.other_mem (mem_incidenceSetEdges.1 hfb)⟩)
-  have hclosed : ∀ e f : G.edgeSet, P e → G.lineGraph.Adj f e → P f := by
-    intro e f he hfe
-    by_cases hfs : f ∈ G.incidenceSetEdges v
-    · exact hstar f hfs
-    rcases he with he | he | he | he | he | he
-    · exact hchord f hfs e₀ he₀ (he ▸ hfe)
-    · exact hchord f hfs e₁ he₁ (he ▸ hfe)
-    · exact hchord f hfs e₂ he₂ (he ▸ hfe)
-    · exact hmeet hfs he₀ he₁ he hfe
-    · exact hmeet hfs he₀ he₂ he hfe
-    · exact hmeet hfs he₁ he₂ he hfe
-  exact hG.forall_of_closed hstar hclosed f
 
 end Iso
 
