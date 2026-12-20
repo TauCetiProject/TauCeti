@@ -60,8 +60,9 @@ unit with weight `log 2` to the machine with `b = 0` brings the visible law `(1/
 `(2/5, 3/5)`, strictly closer to the law `(1/4, 3/4)` in relative entropy.
 
 On two visible units, the *parity law* `parityLaw` gives mass `1/2` to each of `00` and `11`. These
-two configurations differ at both units, so they lie on no common edge of the cube, but each lies on
-an edge, and the parity law needs exactly one hidden unit:
+two configurations differ at both units, so no edge of the cube contains both, but the parity law
+is concentrated on the union of the two edges `{00, 01}` and `{10, 11}`, so one hidden unit
+suffices (`exists_klDiv_lt_of_ae_exists_forall_ne_eq` with two edges). It needs exactly one:
 the visible laws of machines without hidden units stay at relative entropy at least `log 2` from
 it, while those of the machines `parityMachine a`, with one hidden unit, converge to it as
 `a → ∞`. Finally, one more hidden unit with weights `-a` and `log (g true) - log (g false)` and
