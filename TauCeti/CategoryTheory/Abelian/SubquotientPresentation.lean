@@ -9,9 +9,9 @@ public import Mathlib.CategoryTheory.Category.GaloisConnection
 public import Mathlib.Order.Bounds.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Subobject.Basic
+public import TauCeti.CategoryTheory.Subobject.Cokernel
 public import TauCeti.CategoryTheory.Subobject.Pullback
 import Mathlib.CategoryTheory.Abelian.Refinements
-import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.Limits
 
@@ -61,7 +61,8 @@ pages.
   pair `I ≤ K` of subobjects of `X`.
 * `TauCeti.SubquotientPresentation.refl`: the identity presentation `(⊥, ⊤)`; through it,
   `CategoryTheory.Subobject.cokernelOfLEIsoOfEqBotTop` identifies the cokernel of `B ≤ T` with
-  `X` when `B = ⊥` and `T = ⊤`.
+  `X` when `B = ⊥` and `T = ⊤`. It is induced by the arrow of `T`
+  (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfEqBotTop_hom`).
 * `TauCeti.SubquotientPresentation.mapIso`: transport along an isomorphism `X ≅ Y`.
 * `TauCeti.SubquotientPresentation.isoOfEq`: the isomorphism between two objects presented by the
   same subobjects.
@@ -1127,5 +1128,18 @@ noncomputable def cokernelOfLEIsoOfEqBotTop (hB : B = ⊥) (hT : T = ⊤) (h : B
   cokernelOfLEIsoOfEq (hB.trans SubquotientPresentation.refl_B.symm)
     (hT.trans SubquotientPresentation.refl_Z.symm) h (SubquotientPresentation.refl X).le ≪≫
       (SubquotientPresentation.refl X).iso
+
+lemma cokernelOfLEIsoOfEqBotTop_def (hB : B = ⊥) (hT : T = ⊤) (h : B ≤ T) :
+    cokernelOfLEIsoOfEqBotTop hB hT h =
+      cokernelOfLEIsoOfEq (hB.trans SubquotientPresentation.refl_B.symm)
+        (hT.trans SubquotientPresentation.refl_Z.symm) h (SubquotientPresentation.refl X).le ≪≫
+          (SubquotientPresentation.refl X).iso := (rfl)
+
+/-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEIsoOfEqBotTop` is induced by the arrow of
+`T`. -/
+@[reassoc (attr := simp)]
+lemma π_cokernelOfLEIsoOfEqBotTop_hom (hB : B = ⊥) (hT : T = ⊤) (h : B ≤ T) :
+    cokernel.π (ofLE B T h) ≫ (cokernelOfLEIsoOfEqBotTop hB hT h).hom = T.arrow := by
+  simp [cokernelOfLEIsoOfEqBotTop_def]
 
 end CategoryTheory.Subobject
