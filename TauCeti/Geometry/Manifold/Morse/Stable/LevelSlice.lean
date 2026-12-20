@@ -901,6 +901,32 @@ theorem lowerLevelPoint_eq_of_flow_eq {r x w : M} (hx : x ∈ hX.flow.stableSet 
   rw [hX.lowerLevelPoint_of_lt hcx, hX.levelPoint_eq hbr hxb (t := -t)
     (by rw [← ht, Flow.map_neg_apply_map, hw]), ← ht, Flow.map_neg_apply_map]
 
+/-- **The upper level point is the level point of any point of the orbit.** Below a level
+`c < f p`, the orbit of any point `z` of the orbit of a point `x` of `W^u(p)` meets the level, and
+the upper level point of `x` is the level point of `z`. -/
+theorem upperLevelPoint_eq_levelPoint_of_flow_eq {p x z : M}
+    (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p) (hxc : f x < c) {t : ℝ}
+    (ht : hX.flow t z = x) :
+    (∃ τ, f (hX.flow τ z) = c) ∧ hX.upperLevelPoint c x = hX.levelPoint c z := by
+  obtain ⟨s, hs⟩ := hX.exists_flow_eq_of_mem_unstableSet hx hcp hxc
+  have hex : ∃ τ, f (hX.flow τ z) = c := ⟨s + t, by rw [Flow.map_add, ht, hs]⟩
+  refine ⟨hex, hX.upperLevelPoint_eq_of_flow_eq hx hcp hxc (hX.apply_levelPoint hex)
+    (t := t - Flow.levelCrossingTime hX.flow f c z) ?_⟩
+  rw [levelPoint_def, ← Flow.map_add, sub_add_cancel, ht]
+
+/-- **The lower level point is the level point of any point of the orbit.** Above a level
+`c > f r`, the orbit of any point `z` of the orbit of a point `x` of `W^s(r)` meets the level, and
+the lower level point of `x` is the level point of `z`. -/
+theorem lowerLevelPoint_eq_levelPoint_of_flow_eq {r x z : M}
+    (hx : x ∈ hX.flow.stableSet r) {c : ℝ} (hrc : f r < c) (hcx : c < f x) {t : ℝ}
+    (ht : hX.flow t z = x) :
+    (∃ τ, f (hX.flow τ z) = c) ∧ hX.lowerLevelPoint c x = hX.levelPoint c z := by
+  obtain ⟨s, hs⟩ := hX.exists_flow_eq_of_mem_stableSet hx hrc hcx
+  have hex : ∃ τ, f (hX.flow τ z) = c := ⟨s + t, by rw [Flow.map_add, ht, hs]⟩
+  refine ⟨hex, hX.lowerLevelPoint_eq_of_flow_eq hx hrc hcx (hX.apply_levelPoint hex)
+    (t := t - Flow.levelCrossingTime hX.flow f c z) ?_⟩
+  rw [levelPoint_def, ← Flow.map_add, sub_add_cancel, ht]
+
 /-- **The upper level point lies on the level.** If a point `x` of `W^u(p)` lies below the level
 `c < f p`, its upper level point lies on that level. -/
 theorem apply_upperLevelPoint_of_mem_unstableSet {p x : M} (hx : x ∈ hX.flow.unstableSet p)

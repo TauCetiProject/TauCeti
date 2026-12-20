@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
@@ -13,7 +14,6 @@ import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.Morse.Gluing.Chain
 import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 import TauCeti.Geometry.Manifold.Morse.Prod
-import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Graph
 import TauCeti.Geometry.Manifold.TangentCone.Prod
@@ -130,33 +130,38 @@ attribute [local instance] isManifold_chartedSpaceProd
 
 namespace IsAdaptedPseudoGradient
 
-namespace IsMorseSmaleMap
+section ProdNeg
 
 variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
-  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {φ : M → M'} {p a a₁ y : M} {r b a₂ : M'}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+  (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
 
 /-- The unstable manifolds of the product field `(X₀, -X₁)` are the products
 `W^u_{X₀} × W^s_{X₁}`. -/
-private theorem unstableSet_prod_neg (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (c : M × M') :
+theorem unstableSet_prod_neg (c : M × M') :
     (hX₀.prod (hX₁.neg hf₁)).flow.unstableSet c =
       hX₀.flow.unstableSet c.1 ×ˢ hX₁.flow.stableSet c.2 := by
   rw [hX₀.unstableSet_prod (hX₁.neg hf₁), ← hX₁.stableSet_eq_unstableSet_neg hf₁]
 
 /-- The stable manifolds of the product field `(X₀, -X₁)` are the products
 `W^s_{X₀} × W^u_{X₁}`. -/
-private theorem stableSet_prod_neg (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (c : M × M') :
+theorem stableSet_prod_neg (c : M × M') :
     (hX₀.prod (hX₁.neg hf₁)).flow.stableSet c =
       hX₀.flow.stableSet c.1 ×ˢ hX₁.flow.unstableSet c.2 := by
   rw [hX₀.stableSet_prod (hX₁.neg hf₁), ← hX₁.unstableSet_eq_stableSet_neg hf₁]
 
 /-- The flow of the product field `(X₀, -X₁)` runs `X₀` forwards and `X₁` backwards. -/
-private theorem flow_prod_neg_apply (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (t : ℝ) (c : M × M') :
+theorem flow_prod_neg_apply (t : ℝ) (c : M × M') :
     (hX₀.prod (hX₁.neg hf₁)).flow t c = (hX₀.flow t c.1, hX₁.flow (-t) c.2) := by
   rw [hX₀.flow_prod_apply (hX₁.neg hf₁), hX₁.neg_flow hf₁, Flow.reverse_apply]
+
+end ProdNeg
+
+namespace IsMorseSmaleMap
+
+variable {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+  {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {φ : M → M'} {p a a₁ y : M} {r b a₂ : M'}
 
 /-- At `(y, φ y)` with `y ∈ W^u_{X₀}(a) ∩ φ⁻¹ W^s_{X₁}(b)`, a set whose tangent space is the graph
 of the differential of `φ` is transverse to the unstable manifold `W^u_{X₀}(a) × W^s_{X₁}(b)` of
@@ -170,7 +175,7 @@ private theorem span_mtangentConeAt_sup_eq_top_of_graph (h : IsMorseSmaleMap hX�
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E × E') Z (y, φ y)) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E × E')
         ((hX₀.prod (hX₁.neg hf₁)).flow.unstableSet (a, b)) (y, φ y)) = ⊤ := by
-  rw [hspan, unstableSet_prod_neg hX₀ hX₁ hf₁]
+  rw [hspan, hX₀.unstableSet_prod_neg hX₁ hf₁]
   refine eq_top_iff.2 ((codisjoint_iff.1 ((LinearMap.codisjoint_graph_prod_iff _).2
     (codisjoint_iff.2 (isMorseSmaleMap_iff.1 h hy)))).ge.trans (sup_le_sup_left ?_ _))
   have hle := prod_span_mtangentConeAt_le (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E')) (p := (y, φ y))
@@ -201,15 +206,15 @@ theorem exists_mem_unstableSet_inter_preimage_stableSet_flow_mem (h : IsMorseSma
   obtain ⟨⟨w, w'⟩, ⟨hwu, hwZ⟩, hwN, s, hws⟩ :=
     (h₀.prod (h₁.neg hf₁)).exists_mem_unstableSet_inter_flow_mem_of_isSliceChart
       (hf₀.comp_fst_add_comp_snd_chartedSpaceProd hf₁.neg) (p := (p, r)) (q := (a, b)) hne
-      (by rw [unstableSet_prod_neg hX₀ hX₁ hf₁, stableSet_prod_neg hX₀ hX₁ hf₁]
+      (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁, hX₀.stableSet_prod_neg hX₁ hf₁]
           exact ⟨⟨hz₁.1, hz₂.2⟩, ⟨hz₁.2, hz₂.1⟩⟩)
-      (by rw [unstableSet_prod_neg hX₀ hX₁ hf₁]; exact hy) hχ hZ hyχ hyZ
+      (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hy) hχ hZ hyχ hyZ
       (span_mtangentConeAt_sup_eq_top_of_graph h hf₁ hspan hy) hN₁
       (continuous_fst.continuousAt.preimage_mem_nhds hN)
   obtain rfl : w' = φ w := hZg _ hwZ
-  rw [unstableSet_prod_neg hX₀ hX₁ hf₁] at hwu
+  rw [hX₀.unstableSet_prod_neg hX₁ hf₁] at hwu
   refine ⟨w, hwu, hwN, s, ?_⟩
-  rwa [flow_prod_neg_apply hX₀ hX₁ hf₁] at hws
+  rwa [hX₀.flow_prod_neg_apply hX₁ hf₁] at hws
 
 /-- **Gluing at the source.** Let `X₀` and `X₁` be Morse–Smale pseudo-gradients adapted to Morse
 functions and `φ` a smooth Morse–Smale map, `a₁` a point of a trajectory of `X₀` from `p` to a
@@ -330,19 +335,19 @@ private theorem exists_homeomorph_Ico_fst_of_graph (hf₁ : IsMorse 𝓘(ℝ, E'
     rintro w (rfl | ⟨⟨hwu, hwZ⟩, hwf, t, ht⟩)
     · exact ⟨mem_insert _ _, rfl⟩
     have hw : w.2.2 = φ w.2.1 := hZg _ hwZ
-    rw [unstableSet_prod_neg hX₀ hX₁ hf₁] at hwu
-    rw [flow_prod_neg_apply hX₀ hX₁ hf₁] at ht
+    rw [hX₀.unstableSet_prod_neg hX₁ hf₁] at hwu
+    rw [hX₀.flow_prod_neg_apply hX₁ hf₁] at ht
     simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply] at hwf
     exact ⟨Or.inr ⟨⟨hwu.1, mem_preimage.2 (hw ▸ hwu.2)⟩, by linarith, t, congrArg Prod.fst ht,
       (congrArg Prod.snd ht).trans hw⟩, Prod.ext rfl (Prod.ext rfl hw.symm)⟩
   · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hOv] with v hv hvO
     rcases hv with rfl | ⟨hvS, hvf, t, ht₀, ht₁⟩
     · exact mem_insert _ _
-    refine Or.inr ⟨⟨by rw [unstableSet_prod_neg hX₀ hX₁ hf₁]; exact hvS, hOZ ⟨hvO, rfl⟩⟩, ?_, t,
+    refine Or.inr ⟨⟨by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hvS, hOZ ⟨hvO, rfl⟩⟩, ?_, t,
       ?_⟩
     · simp only [Pi.add_apply, Function.comp_apply, Pi.neg_apply]
       linarith
-    · rw [flow_prod_neg_apply hX₀ hX₁ hf₁]
+    · rw [hX₀.flow_prod_neg_apply hX₁ hf₁]
       exact Prod.ext ht₀ ht₁
 
 /-- **Half-open charts at a configuration broken once, read in the product.** Let `z` be a point
@@ -401,9 +406,9 @@ private theorem exists_homeomorph_Ico_of_prod (h : IsMorseSmaleMap hX₀ hX₁ �
     (h₀.prod (h₁.neg hf₁)).exists_homeomorph_Ico_of_isSliceChart
       (hf₀.comp_fst_add_comp_snd_chartedSpaceProd hf₁.neg) (p := (p, r)) (q := (a, b))
       (by dsimp only at hpr hab'; omega)
-      (by rw [unstableSet_prod_neg hX₀ hX₁ hf₁, stableSet_prod_neg hX₀ hX₁ hf₁]
+      (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁, hX₀.stableSet_prod_neg hX₁ hf₁]
           exact ⟨⟨hz₁.1, hz₂.2⟩, ⟨hz₁.2, hz₂.1⟩⟩)
-      (by rw [unstableSet_prod_neg hX₀ hX₁ hf₁]; exact hy) hχ hZ hyχ hyZ
+      (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hy) hχ hZ hyχ hyZ
       (by rw [hL, Module.finrank_prod]; dsimp only at hab'; omega)
       (span_mtangentConeAt_sup_eq_top_of_graph h hf₁ hspan hy)
   -- Forget the second component `φ x` of the records, which the first one determines.

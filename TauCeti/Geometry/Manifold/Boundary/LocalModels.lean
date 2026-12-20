@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
+import TauCeti.Topology.Closure
 import TauCeti.Topology.Instances.Real.IcoScale
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
@@ -41,7 +42,11 @@ of a set `P` near `ι a`, a half-open model of `R` at `a` gives one of the closu
 on `[0, δ)` of `TauCeti.Topology.Instances.Real.IcoScale`. Likewise a half-open model of `R` at `a`
 gives one of a set `S` at `π a`, when `π` sends `R` into `S` and a map continuous on `S` inverts it
 near `π a` (`TauCeti.exists_homeomorph_Ico_image_of_homeomorph_Ico`), as when a component of the
-records which the others determine is forgotten.
+records which the others determine is forgotten. A half-open model restricts to any neighbourhood
+of its endpoint (`TauCeti.exists_homeomorph_Ico_inter`), and transports along maps that are only
+local inverses near the endpoints, continuous away from them and tending to them
+(`TauCeti.exists_homeomorph_Ico_closure_of_tendsto`), as when two ways of recording the points of
+a compactified space agree only on the unbroken points.
 
 When a set `P` is open in a larger set `B`, for instance its closure, and is a copy of a
 one-dimensional manifold, `B` is locally homeomorphic to open subsets of `ℝ` at the points of `P`
@@ -66,7 +71,7 @@ public section
 
 noncomputable section
 
-open Function Set Topology
+open Filter Function Set Topology
 
 open scoped Manifold
 
@@ -469,6 +474,103 @@ theorem exists_homeomorph_Ico_image_of_homeomorph_Ico {Y W : Type*} [Topological
     (hι _ (hR a ha).1).preimage_mem_nhdsWithin (by rw [(hR a ha).2]; exact hU.mem_nhds haU)
   filter_upwards [hS, hιU, self_mem_nhdsWithin] with v hvR hvU hvS
   exact ⟨ι v, hUN ⟨hvU, hvR⟩, hπι v hvS⟩
+
+/-- **Restricting a half-open local model to a neighbourhood.** A half-open chart at `a` among the
+points of `R` restricts to one among the points of `R ∩ U`, for any neighbourhood `U` of `a`. -/
+theorem exists_homeomorph_Ico_inter {Y : Type*} [TopologicalSpace Y] {R N U : Set Y}
+    {a : Y} {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
+    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = a) (hNR : N ⊆ R) (hN : N ∈ 𝓝[R] a) (hU : U ∈ 𝓝 a) :
+    ∃ (N' : Set Y) (δ' : ℝ) (hδ' : 0 < δ') (e' : Ico (0 : ℝ) δ' ≃ₜ N'),
+      (e' ⟨0, left_mem_Ico.2 hδ'⟩ : Y) = a ∧ N' ⊆ R ∩ U ∧ N' ∈ 𝓝[R ∩ U] a := by
+  set g : Ico (0 : ℝ) δ → Y := fun s ↦ e s
+  have hg : Continuous g := continuous_subtypeVal.comp e.continuous
+  -- On a shorter interval `[0, δ')`, the arc stays in `U`.
+  obtain ⟨ε, hε, hεU⟩ := exists_pos_forall_lt_mem hδ hg (he.symm ▸ hU)
+  set δ' := min ε δ
+  have hδ' : 0 < δ' := lt_min hε hδ
+  let incl : Ico (0 : ℝ) δ' → Ico (0 : ℝ) δ := inclusion (Ico_subset_Ico_right (min_le_right _ _))
+  have hF : IsEmbedding (g ∘ incl) :=
+    (IsEmbedding.subtypeVal.comp e.isEmbedding).comp (IsEmbedding.inclusion _)
+  -- The image of `[0, δ')` is open in `N`, so it is a neighbourhood of `a` in `R`.
+  obtain ⟨O, hO, hOe⟩ := isOpen_induced_iff.1
+    (e.isOpenMap {s | (s : ℝ) < δ'} (isOpen_lt continuous_subtypeVal continuous_const))
+  have haO : a ∈ O := by
+    have : e ⟨0, left_mem_Ico.2 hδ⟩ ∈ e '' {s | (s : ℝ) < δ'} := mem_image_of_mem _ hδ'
+    rw [← hOe, mem_preimage, he] at this
+    exact this
+  refine ⟨range (g ∘ incl), δ', hδ', hF.toHomeomorph, he, ?_, ?_⟩
+  · rintro _ ⟨s, rfl⟩
+    exact ⟨hNR (e _).property, hεU _ (s.property.2.trans_le (min_le_left _ _))⟩
+  · refine mem_of_superset (nhdsWithin_mono _ inter_subset_left
+      (inter_mem hN (mem_nhdsWithin_of_mem_nhds (hO.mem_nhds haO)))) ?_
+    rintro v ⟨hvN, hvO⟩
+    have hv : (⟨v, hvN⟩ : N) ∈ e '' {s | (s : ℝ) < δ'} := by
+      rw [← hOe]
+      exact hvO
+    obtain ⟨s, hs, hsv⟩ := hv
+    exact ⟨⟨s, s.property.1, hs⟩, congrArg Subtype.val hsv⟩
+
+/-- **Transporting a half-open chart along local inverses.** Let `a ∉ T` be a point of `Y` with a
+half-open chart among the points of `insert a T`, and `b ∉ P` a point of `Z`. Let `κ : Y → Z` and
+`ρ : Z → Y` be continuous on `T` and on `P`, with `κ` sending `T` into `P`, and inverse to each
+other near `a` and `b`: `ρ ∘ κ` is the identity on `T` near `a`, and the points of `P` near `b` are
+`κ (ρ q)` with `ρ q ∈ T`. If `κ` tends to `b` at `a` and `ρ` tends to `a` at `b`, and the closure of
+`P` adds finitely many points to `P`, then `b` lies in the closure of `P` and has a half-open chart
+there. -/
+theorem exists_homeomorph_Ico_closure_of_tendsto {Y Z : Type*} [TopologicalSpace Y]
+    [TopologicalSpace Z] [T1Space Y] [T1Space Z] {T : Set Y} {P : Set Z} {a : Y} {b : Z}
+    (κ : Y → Z) (ρ : Z → Y) {U : Set Y} (hU : U ∈ 𝓝 a) (haT : a ∉ T) (hbP : b ∉ P)
+    (hκ : ContinuousOn κ T) (hκT : MapsTo κ T P) (hκa : Tendsto κ (𝓝[T] a) (𝓝 b))
+    (hρ : ContinuousOn ρ P) (hρa : Tendsto ρ (𝓝[P] b) (𝓝 a))
+    (hρκ : ∀ v ∈ T ∩ U, ρ (κ v) = v) (hcov : ∀ᶠ q in 𝓝[P] b, ρ q ∈ T ∧ κ (ρ q) = q)
+    (hcl : (closure P \ P).Finite) {N : Set Y} {δ : ℝ} (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N)
+    (he : (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = a) (hNR : N ⊆ insert a T)
+    (hN : N ∈ 𝓝[insert a T] a) :
+    ∃ hb : b ∈ closure P, ∃ N' ∈ 𝓝 (⟨b, hb⟩ : closure P), ∃ (δ' : ℝ) (hδ' : 0 < δ')
+      (e' : Ico (0 : ℝ) δ' ≃ₜ N'), (e' ⟨0, left_mem_Ico.2 hδ'⟩ : closure P) = ⟨b, hb⟩ := by
+  classical
+  -- Extend `κ` by `b` at `a`, and `ρ` by `a` at `b`.
+  set κ' := update κ a b
+  set ρ' := update ρ b a
+  have hκ'T {v : Y} (hv : v ∈ T) : κ' v = κ v := update_of_ne (ne_of_mem_of_not_mem hv haT) _ _
+  have hρ'P {q : Z} (hq : q ∈ P) : ρ' q = ρ q := update_of_ne (ne_of_mem_of_not_mem hq hbP) _ _
+  have hκ'a : κ' a = b := update_self _ _ _
+  have hρ'κ' (v : Y) (hv : v ∈ insert a T ∩ U) : ρ' (κ' v) = v := by
+    obtain ⟨rfl | hv, hvU⟩ := hv
+    · rw [hκ'a]
+      exact update_self _ _ _
+    · rw [hκ'T hv, hρ'P (hκT hv), hρκ v ⟨hv, hvU⟩]
+  have hκ'R : κ' '' (insert a T ∩ U) ⊆ insert b P := by
+    rintro _ ⟨v, ⟨rfl | hv, -⟩, rfl⟩
+    exacts [Or.inl hκ'a, Or.inr ((hκ'T hv).symm ▸ hκT hv)]
+  -- Both extensions are continuous where needed.
+  have hκ' : ContinuousOn κ' (insert a T ∩ U) :=
+    (continuousOn_update_iff.2 ⟨by rwa [insert_sdiff_self_of_notMem haT],
+      fun _ ↦ by rwa [insert_sdiff_self_of_notMem haT]⟩).mono inter_subset_left
+  have hρ' : ContinuousOn ρ' (κ' '' (insert a T ∩ U)) :=
+    (continuousOn_update_iff.2 ⟨by rwa [insert_sdiff_self_of_notMem hbP],
+      fun _ ↦ by rwa [insert_sdiff_self_of_notMem hbP]⟩).mono hκ'R
+  -- Restrict the chart to `U`, carry it to the images under `κ'`, and these to the closure.
+  obtain ⟨N₁, δ₁, hδ₁, e₁, he₁, hN₁R, hN₁⟩ := exists_homeomorph_Ico_inter hδ e he hNR hN hU
+  obtain ⟨N₂, e₂, he₂, hN₂R, hN₂⟩ := exists_homeomorph_Ico_image_of_homeomorph_Ico κ' ρ' hκ' hρ'
+    (fun v hv ↦ ⟨mem_image_of_mem _ hv, hρ'κ' v hv⟩)
+    (by rintro _ ⟨v, hv, rfl⟩; rw [hρ'κ' v hv])
+    (eventually_nhdsWithin_of_forall (by rintro _ ⟨v, hv, rfl⟩; rwa [hρ'κ' v hv]))
+    hδ₁ e₁ he₁ hN₁R hN₁
+  rw [hκ'a] at he₂ hN₂
+  refine exists_homeomorph_Ico_closure_of_homeomorph_Ico id id continuous_id continuousOn_id
+    (fun _ _ ↦ rfl) rfl (eventually_nhdsWithin_of_forall fun q hq ↦ ?_) ?_ hδ₁ e₂ he₂ hN₂R hN₂
+  · rcases hκ'R hq.1 with h | h
+    exacts [(hq.2 h).elim, h]
+  · -- Near `b`, the closure of `P` adds no point other than `b`, and the points of `P` are the
+    -- images of points of `T` near `a`.
+    have hev : ∀ᶠ q in 𝓝[insert b P] b, q ∈ κ' '' (insert a T ∩ U) := by
+      rw [nhdsWithin_insert, eventually_sup, eventually_pure]
+      refine ⟨⟨a, ⟨mem_insert _ _, mem_of_mem_nhds hU⟩, hκ'a⟩, ?_⟩
+      filter_upwards [hcov, hρa hU] with q hq hqU
+      exact ⟨ρ q, ⟨Or.inr hq.1, hqU⟩, (hκ'T hq.1).trans hq.2⟩
+    filter_upwards [nhdsWithin_closure_le_nhdsWithin_insert hcl b hev] with q hq
+    exact ⟨hq, rfl⟩
 
 /-- **A half-open chart from a line in a chart.** Let `q` be a chart around `z` and `φ` a linear
 form with `φ w = 1`. If for `|t| < ε` the line `q z + t • w` stays in the target of `q`, with its
