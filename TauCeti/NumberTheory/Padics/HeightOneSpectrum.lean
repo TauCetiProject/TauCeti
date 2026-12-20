@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 
 /-!
 # Height-one primes of rings of integers of `ℚ`
@@ -41,8 +40,8 @@ along `Rat.IsIntegralClosure.intEquiv R`).
   when `natGenerator v` divides neither its numerator nor its denominator.
 * `Rat.HeightOneSpectrum.valuation_intCast_div_le_one` and
   `Rat.HeightOneSpectrum.valuation_intCast_div_pow_le_one`: the rational number `a / b` is integral
-  at `w` whenever `natGenerator w ∤ b` (specializing
-  `IsDedekindDomain.HeightOneSpectrum.valuation_div_le_one_of_notMem`), and in particular
+  at `w` whenever `natGenerator w ∤ b` (via Mathlib's
+  `IsDedekindDomain.HeightOneSpectrum.valuation_div_le_one_iff`), and in particular
   `a / p ^ k` is integral at every height-one prime other than the one corresponding to `p`.
 -/
 
@@ -87,11 +86,8 @@ the rational prime `natGenerator v` belongs to `P`. -/
 theorem liesOver_asIdeal_iff {S : Type*} [Semiring S] [Algebra R S] {P : Ideal S}
     (hP : P ≠ ⊤) (v : HeightOneSpectrum R) :
     P.LiesOver v.asIdeal ↔ (natGenerator v : S) ∈ P := by
-  have : IsDomain R := (IsIntegralClosure.intEquiv R).toMulEquiv.isDomain ℤ
-  have : Ring.KrullDimLE 1 R := by
-    rw [Ring.krullDimLE_iff, ringKrullDim_eq_of_ringEquiv (IsIntegralClosure.intEquiv R)]
-    exact Ring.krullDimLE_iff.mp inferInstance
-  have hmax : v.asIdeal.IsMaximal := v.isPrime.isMaximal_of_ne_bot v.ne_bot
+  have := Ring.DimensionLEOne.of_ringEquiv (IsIntegralClosure.intEquiv R)
+  have hmax := v.isPrime.isMaximal v.ne_bot
   rw [Ideal.liesOver_iff, hmax.eq_iff_le (Ideal.comap_ne_top _ hP), asIdeal_eq_span_natGenerator]
   simp
 
@@ -100,6 +96,8 @@ section PrimesEquiv
 variable [IsDedekindDomain R]
 
 /-- The rational prime corresponding to `v` under `primesEquiv` is `natGenerator v`. -/
+-- Deliberately `(rfl)` rather than `rfl` so `dsimp` does not rewrite inside dependent arguments
+-- such as `Set.unit {v | (primesEquiv v : ℕ) ∈ S} ℚ`.
 @[simp]
 theorem coe_primesEquiv (v : HeightOneSpectrum R) : (primesEquiv v : ℕ) = natGenerator v :=
   (rfl)
@@ -147,7 +145,9 @@ theorem valuation_intCast_div_le_one (w : HeightOneSpectrum R) (a : ℤ) {b : �
     rw [← Ideal.apply_mem_of_equiv_iff (f := IsIntegralClosure.intEquiv R), map_intCast,
       ← span_natGenerator, Ideal.mem_span_singleton]
     exact hb
-  simpa only [map_intCast] using w.valuation_div_le_one_of_notMem (K := ℚ) (a : R) hb'
+  simpa only [map_intCast] using
+    (w.valuation_div_le_one_iff ℚ (a : R) (b := (b : R)) (fun h ↦ hb' (h ▸ w.asIdeal.zero_mem))
+      (absurd · hb')).2 hb'
 
 /-- The rational number `a / p ^ k` is integral at every height-one prime `w` of `R` other than
 the one corresponding to the prime `p`. -/
