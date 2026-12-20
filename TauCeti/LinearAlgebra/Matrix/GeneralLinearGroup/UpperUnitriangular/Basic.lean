@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!

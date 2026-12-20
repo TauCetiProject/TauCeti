@@ -5,15 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
+public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 import TauCeti.Topology.Instances.EReal
 
 /-!
-# The Poisson inequality for superharmonic functions on the unit ball
+# The Poisson inequality and the Poisson remainder for superharmonic functions on balls
 
 Let `s : ℝⁿ → EReal` be superharmonic (`TauCeti.IsSuperharmonicOn`) on a set containing the
 closed unit ball, `n ≠ 0`. This file shows that `s` dominates in the open ball the Poisson
@@ -36,6 +40,21 @@ by `(s(x) - c)⁺`. This lower-integral form needs no integrability and holds ev
 has a pole. Since `K(x, ·)` is bounded below by a positive constant on `S`, it gives
 integrability of `s` on `S` whenever `s(x)` is finite.
 
+The results carry over to a ball `B(c, R)` of any centre and radius, with the Poisson integral
+`P_{c,R} = TauCeti.rescaledBallPoissonIntegral c R` and the boundary values `θ ↦ s(c + R • θ)`
+parametrized by the unit sphere: superharmonicity is invariant under the homothety
+`y ↦ c + R • y` (`TauCeti.IsSuperharmonicOn.comp_add_smul`), which maps the closed unit ball onto
+`closedBall c R`, and `P_{c,R}[g](x)` is by definition the unit-ball Poisson integral of
+`θ ↦ g(c + R • θ)` at `R⁻¹ • (x - c)`.
+
+On any ball `ball c R`, the Poisson integral `P_{c,R}[g]` of any boundary data is harmonic, so the
+Poisson remainder `s - P_{c,R}[s]` is again superharmonic there. In the subharmonic sign, for an
+upper semicontinuous subharmonic `u` (`TauCeti.ESubharmonicOn`), this is the superharmonic function
+`P_{c,R}[u] - u`. In the Riesz representation `u = P_{c,R}[u] - ∫ G_{c,R}(·, y) dμ_u(y)` it is the
+Green potential of the Riesz measure, and its superharmonicity lets an identity between
+superharmonic functions proved almost everywhere pass to every point
+(`TauCeti.IsSuperharmonicOn.eqOn_of_ae_eq`).
+
 ## Main statements
 
 * `TauCeti.IsSuperharmonicOn.ballPoissonIntegral_le_of_continuous`: `s` dominates the Poisson
@@ -49,11 +68,26 @@ integrability of `s` on `S` whenever `s(x)` is finite.
   `P[s|_S] ≤ s` in the open ball.
 * `TauCeti.IsSuperharmonicOn.average_sphere_toReal_le`: its case at the centre, the
   super-mean-value inequality over the unit sphere.
+* `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le_of_continuousOn`,
+  `TauCeti.IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul`,
+  `TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`,
+  `TauCeti.IsSuperharmonicOn.rescaledBallPoissonIntegral_le` and
+  `TauCeti.IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le`: the same statements on
+  `ball c R`.
+* `TauCeti.IsSuperharmonicOn.sub_rescaledBallPoissonIntegral`: `s - P_{c,R}[g]` is
+  superharmonic on `ball c R` for any boundary data `g`, in particular the Poisson remainder
+  `s - P_{c,R}[s]`.
+* `TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub_of_ball_subset`: for
+  `u` upper semicontinuous subharmonic on an open set containing `ball c R`, `P_{c,R}[g] - u` is
+  superharmonic on `ball c R`, in particular the Poisson remainder `P_{c,R}[u] - u`. For `u`
+  subharmonic on the ball itself and `g` its boundary values this is
+  `TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub`.
 
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4: the Poisson-integral
-  form of the mean-value inequality in Theorem-Definition 4.12, and integrability in Theorem 4.17.
+  form of the mean-value inequality in Theorem-Definition 4.12, integrability in Theorem 4.17, and
+  the Riesz representation in Proposition 4.22.
 -/
 
 public section
@@ -275,5 +309,129 @@ theorem IsSuperharmonicOn.average_sphere_toReal_le (hn : n ≠ 0) (hs : IsSuperh
       s 0 := by
   rw [← ballPoissonIntegral_apply_zero hn]
   exact hs.ballPoissonIntegral_le hn hΩ (mem_ball_self one_pos)
+
+/-! ### Balls of any centre and radius -/
+
+section Rescaled
+
+variable {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+
+/-- In the coordinates `y = c + R • θ` of `ball c R`, a superharmonic function is superharmonic on
+a neighbourhood of the closed unit ball. -/
+private theorem IsSuperharmonicOn.comp_add_smul_closedBall (hs : IsSuperharmonicOn s Ω)
+    (hR : 0 < R) (hΩ : closedBall c R ⊆ Ω) :
+    IsSuperharmonicOn (fun y ↦ s (c + R • y)) ((fun y ↦ c + R • y) ⁻¹' Ω) ∧
+      closedBall 0 1 ⊆ (fun y ↦ c + R • y) ⁻¹' Ω :=
+  ⟨hs.comp_add_smul c hR.ne', fun _ hy ↦
+    hΩ (by simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hy)⟩
+
+/-- **Superharmonic functions dominate Poisson integrals of continuous minorants on `ball c R`.**
+If `s` is superharmonic on a set containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, and `g` is
+continuous on `sphere c R` with `g ≤ s` there, then the Poisson integral of `g` over `ball c R` is
+at most `s` in the open ball. -/
+theorem IsSuperharmonicOn.rescaledBallPoissonIntegral_le_of_continuousOn (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω)
+    {g : EuclideanSpace ℝ (Fin n) → ℝ} (hg : ContinuousOn g (sphere c R))
+    (hgs : ∀ y ∈ sphere c R, (g y : EReal) ≤ s y) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : x ∈ ball c R) :
+    (rescaledBallPoissonIntegral c R g x : EReal) ≤ s x := by
+  have hR : 0 < R := pos_of_mem_ball hx
+  obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
+  have hmem (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : c + R • (θ : _) ∈ sphere c R :=
+    add_smul_mem_sphere_one hR.le θ.property
+  have h := ht.ballPoissonIntegral_le_of_continuous hn hΩ'
+    (hg.comp_continuous (by fun_prop) hmem) (fun θ ↦ hgs _ (hmem θ))
+    (inv_smul_sub_mem_ball_zero_one hx)
+  rw [smul_inv_smul₀ hR.ne', add_sub_cancel] at h
+  rw [rescaledBallPoissonIntegral_def]
+  exact h
+
+/-- **A superharmonic function is finite almost everywhere on `sphere c R`.** If `s` is
+superharmonic on a set containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, and finite at some point of
+`ball c R`, then `s (c + R • θ)` is finite for almost every `θ` in the unit sphere. -/
+theorem IsSuperharmonicOn.ae_ne_top_sphere_comp_add_smul (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)}
+    (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
+    ∀ᵐ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ∂volume.toSphere, s (c + R • (θ : _)) ≠ ⊤ := by
+  have hR : 0 < R := pos_of_mem_ball hx₀
+  obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
+  exact ht.ae_ne_top_sphere hn hΩ' (inv_smul_sub_mem_ball_zero_one hx₀)
+    (by rwa [smul_inv_smul₀ hR.ne', add_sub_cancel])
+
+/-- **A superharmonic function is integrable on `sphere c R`.** If `s` is superharmonic on a set
+containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, and finite at some point of `ball c R`, then
+`θ ↦ s (c + R • θ)` is integrable on the unit sphere. These are the boundary data of the Poisson
+integral `TauCeti.rescaledBallPoissonIntegral c R`. -/
+theorem IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x₀ : EuclideanSpace ℝ (Fin n)}
+    (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
+    Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (s (c + R • (θ : _))).toReal)
+      volume.toSphere := by
+  have hR : 0 < R := pos_of_mem_ball hx₀
+  obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
+  exact ht.integrable_toReal_sphere hn hΩ' (inv_smul_sub_mem_ball_zero_one hx₀)
+    (by rwa [smul_inv_smul₀ hR.ne', add_sub_cancel])
+
+/-- **The Poisson inequality on `ball c R`.** A function `s` superharmonic on a set containing
+`closedBall c R` in `ℝⁿ`, `n ≠ 0`, dominates in `ball c R` the Poisson integral of its values on
+`sphere c R`. Where `s` is finite these values are integrable on the sphere
+(`TauCeti.IsSuperharmonicOn.integrable_toReal_sphere_comp_add_smul`); where `s` is `⊤` the
+inequality is trivial. -/
+theorem IsSuperharmonicOn.rescaledBallPoissonIntegral_le (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) {x : EuclideanSpace ℝ (Fin n)}
+    (hx : x ∈ ball c R) :
+    (rescaledBallPoissonIntegral c R (fun y ↦ (s y).toReal) x : EReal) ≤ s x := by
+  have hR : 0 < R := pos_of_mem_ball hx
+  obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
+  have h := ht.ballPoissonIntegral_le hn hΩ' (inv_smul_sub_mem_ball_zero_one hx)
+  rw [smul_inv_smul₀ hR.ne', add_sub_cancel] at h
+  rw [rescaledBallPoissonIntegral_def]
+  exact h
+
+/-- **The super-mean-value inequality on `sphere c R`.** A function `s` superharmonic on a set
+containing `closedBall c R` in `ℝⁿ`, `n ≠ 0`, `0 < R`, is at the centre at least its average over
+`sphere c R`, parametrized by the unit sphere. This is the Poisson inequality at the centre. -/
+theorem IsSuperharmonicOn.average_sphere_comp_add_smul_toReal_le (hn : n ≠ 0)
+    (hs : IsSuperharmonicOn s Ω) (hR : 0 < R) (hΩ : closedBall c R ⊆ Ω) :
+    ((⨍ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (s (c + R • (θ : _))).toReal
+        ∂volume.toSphere : ℝ) : EReal) ≤ s c := by
+  obtain ⟨ht, hΩ'⟩ := hs.comp_add_smul_closedBall hR hΩ
+  simpa using ht.average_sphere_toReal_le hn hΩ'
+
+end Rescaled
+
+/-! ### The Poisson remainder on a ball -/
+
+/-- **The Poisson remainder of a superharmonic function is superharmonic.** If `s` is
+superharmonic on an open set containing the ball `ball c R` of `ℝⁿ`, then `s` minus the Poisson
+integral of `ball c R` of any boundary data `g` is superharmonic on `ball c R`. The Poisson
+remainder `s - P_{c,R}[s]` is the case `g = fun y ↦ (s y).toReal`. -/
+theorem IsSuperharmonicOn.sub_rescaledBallPoissonIntegral (hs : IsSuperharmonicOn s Ω)
+    (hΩ : IsOpen Ω) {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} (hsub : ball c R ⊆ Ω)
+    (g : EuclideanSpace ℝ (Fin n) → ℝ) :
+    IsSuperharmonicOn (fun x ↦ s x - rescaledBallPoissonIntegral c R g x) (ball c R) := by
+  refine (hs.mono hΩ isOpen_ball hsub).sub_harmonicOnNhd ?_
+  rcases lt_or_ge R 0 with hR | hR
+  · rw [ball_eq_empty.2 hR.le]
+    exact fun _ hx ↦ hx.elim
+  · exact (harmonicOnNhd_rescaledBallPoissonIntegral c hR _).mono
+      sphere_disjoint_ball.symm.subset_compl_right
+
+/-- **The Poisson remainder of a subharmonic function is superharmonic.** Let `u` be upper
+semicontinuous subharmonic on an open set `U` containing the ball `ball c R` of `ℝⁿ`, and finite
+somewhere on each connected component of `U`. Then the Poisson integral of `ball c R` of any
+boundary data `g`, minus `u`, is superharmonic on `ball c R`. The Poisson remainder
+`P_{c,R}[u] - u` is the case `g = fun y ↦ (u y).toReal`. -/
+theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub_of_ball_subset
+    {u : EuclideanSpace ℝ (Fin n) → EReal} {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) {c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hsub : ball c R ⊆ U) (g : EuclideanSpace ℝ (Fin n) → ℝ) :
+    IsSuperharmonicOn (fun x ↦ (rescaledBallPoissonIntegral c R g x : EReal) - u x)
+      (ball c R) := by
+  refine ((hu.isSuperharmonicOn_neg hfin).sub_rescaledBallPoissonIntegral hU hsub
+    ((-1 : ℝ) • g)).congr fun x _ ↦ ?_
+  simp only [rescaledBallPoissonIntegral_smul]
+  simp [sub_eq_add_neg, add_comm]
 
 end TauCeti

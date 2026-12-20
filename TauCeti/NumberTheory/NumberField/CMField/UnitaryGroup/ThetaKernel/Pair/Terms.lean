@@ -43,6 +43,8 @@ terms has moderate growth in `h`: `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h)
 ## Main results
 
 * `TauCeti.IsotropicSplitting.hasSum_thetaTerm`: `θ(ω_{a,b}(g, h) f) = ∑_ξ θ_ξ(f; g, h)`.
+* `TauCeti.IsotropicSplitting.HasIntegrableTerms.summable_norm_integral`: for data with integrable
+  terms, `∑_ξ |∫ θ_ξ(f; g, h) y(h) dν(h)| < ∞`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.integral_mul_eq_tsum`:
   `∫ θ(ω_{a,b}(g, h) f) y(h) dν(h) = ∑_ξ ∫ θ_ξ(f; g, h) y(h) dν(h)` for data with integrable terms.
 * `TauCeti.IsotropicSplitting.thetaTerm_mul_rationalEmbedding_mul`:
@@ -128,6 +130,24 @@ theorem hasIntegrableTerms_iff (ν : Measure (adelicUnitaryGroup E s'))
     D.HasIntegrableTerms T W μ θ θ₀ a b h₄ h₇ ν f g y ↔
       ∫⁻ h, ∑' ξ : Matrix n' p E, ‖D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h‖ₑ ∂ν < ∞ :=
   Iff.rfl
+
+/-- If `f` has integrable terms at `g` against a measurable weight `y`, the integrals
+`∫ θ_ξ(f; g, h) y(h) dν(h)` of the terms are absolutely summable over the rational `n′ × p`
+matrices `ξ`. -/
+theorem HasIntegrableTerms.summable_norm_integral [OpensMeasurableSpace (adelicUnitaryGroup E s')]
+    {ν : Measure (adelicUnitaryGroup E s')} {f : W.spaceOfData (pairSigns s' s)}
+    {g : adelicUnitaryGroup E s} {y : adelicUnitaryGroup E s' → ℂ}
+    (hf : D.HasIntegrableTerms T W μ θ θ₀ a b h₄ h₇ ν f g y) (hy : AEStronglyMeasurable y ν) :
+    Summable fun ξ : Matrix n' p E ↦ ‖∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν‖ := by
+  have h_meas (ξ : Matrix n' p E) :
+      AEStronglyMeasurable (fun h ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h) ν :=
+    (D.continuous_thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ).aestronglyMeasurable.mul hy
+  have hne : ∑' ξ : Matrix n' p E,
+      ‖∫ h, D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ h * y h ∂ν‖ₑ ≠ ⊤ := by
+    refine ne_top_of_le_ne_top ((D.hasIntegrableTerms_iff T W μ θ θ₀ a b h₄ h₇ ν f g y).mp hf).ne ?_
+    rw [lintegral_tsum fun ξ ↦ (h_meas ξ).eNorm]
+    exact tsum_le_tsum fun ξ ↦ eNorm_integral_le_lintegral_eNorm _
+  simpa only [toReal_eNorm] using ENNReal.summable_toReal hne
 
 end Integrable
 
