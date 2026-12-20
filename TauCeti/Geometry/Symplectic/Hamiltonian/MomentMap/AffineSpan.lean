@@ -61,6 +61,9 @@ Neither closedness of `σ` nor equivariance of `μ` is used, and `M` need not be
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_dualCoannihilator_vectorSpan_range_iff`: for a group
   action, `ξ` annihilates the direction of the affine span of `μ(M)` exactly when every
   `exp (t ξ)` acts trivially.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq`: a
+  left-invariant derivation lies in the Lie algebra of the kernel of the action exactly when the
+  component of `μ` along its value at the identity is constant.
 * `IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
   `TauCeti.SmoothTwoForm`: for a group action, the affine span of `μ(M)` has dimension
   `dim G - dim K`, where `K` is the kernel of the action.
@@ -223,6 +226,24 @@ theorem mem_dualCoannihilator_vectorSpan_range_iff
   rw [h.dualCoannihilator_vectorSpan_range hσ,
     InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff]
 
+/-- **The Lie algebra of the kernel of a Hamiltonian action.** For a moment map of a smooth action
+of a Lie group `G` on a preconnected manifold with a nondegenerate form, a left-invariant
+derivation `D`, with value `ξ` at the identity, lies in the Lie algebra of the kernel `⋂ₓ G_x` of
+the action exactly when the component `⟨μ, ξ⟩` of the moment map is constant. -/
+theorem mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
+    {D : LeftInvariantDerivation I G} :
+    D ∈ Lie.lieSubalgebraOfSubgroup (I := I) (MulAction.toPermHom G M).ker ↔
+      ∀ x y, μ x (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint D) = μ y (leftInvariantDerivationEquivGroupLieAlgebra
+          (I := I) (G := G) BoundarylessManifold.isInteriorPoint D) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hK : IsClosed ((MulAction.toPermHom G M).ker : Set G) := isClosed_ker_toPermHom G M fun x ↦
+    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous
+  rw [← h.eq_zero_iff_forall_apply_eq hσ, ← InfinitesimalAction.mem_ker_toLinearMap_iff,
+    InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff, Lie.mem_lieSubalgebraOfSubgroup hK]
+  simp [Equiv.Perm.ext_iff, lieExp_eq_mulInvariantExp]
+
 /-- **The dimension of the affine support of a group moment map.** For a moment map of a smooth
 action of a Lie group `G` on a preconnected manifold with a nondegenerate form, the affine span of
 the image of the moment map has dimension `dim G - dim K`, where `K` is the kernel `⋂ₓ G_x` of the
@@ -233,8 +254,6 @@ theorem finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker
       Module.finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) (MulAction.toPermHom G M).ker) =
         Module.finrank ℝ (GroupLieAlgebra I G) := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have hK : IsClosed ((MulAction.toPermHom G M).ker : Set G) := isClosed_ker_toPermHom G M fun x ↦
-    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   -- Under `e`, the Lie algebra of `K` is the kernel of the infinitesimal action.
@@ -242,9 +261,10 @@ theorem finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker
       (LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap).comap
         (e : LeftInvariantDerivation I G ≃ₗ[ℝ] GroupLieAlgebra I G).toLinearMap := by
     ext X
-    rw [LieSubalgebra.mem_toSubmodule, Lie.mem_lieSubalgebraOfSubgroup hK, Submodule.mem_comap,
-      InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff]
-    simp [Equiv.Perm.ext_iff, lieExp_eq_mulInvariantExp, e]
+    rw [LieSubalgebra.mem_toSubmodule, h.mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq hσ,
+      Submodule.mem_comap, InfinitesimalAction.mem_ker_toLinearMap_iff,
+      h.eq_zero_iff_forall_apply_eq hσ]
+    simp [e, leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
   have hfin : Module.finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I)
       (MulAction.toPermHom G M).ker) =
       Module.finrank ℝ (LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap) :=
