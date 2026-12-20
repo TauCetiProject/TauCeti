@@ -32,9 +32,6 @@ In particular, the integral closure `C` of a Noetherian domain `R` in a module-f
 
 ## Main results
 
-* `Submodule.fg_of_forall_exists_dual_ne_zero`: over a Noetherian domain `R` with fraction field
-  `K`, an `R`-submodule of a finite-dimensional `K`-vector space whose `R`-dual separates points is
-  finitely generated.
 * `Submodule.fg_iff_injective_dual_eval` and `Submodule.finite_iff_injective_dual_eval`: the
   resulting equivalence for submodules.
 * `LinearMap.finite_iff_injective_dual_eval_of_injective` and
@@ -56,14 +53,6 @@ variable {R : Type*} [CommRing R] [IsNoetherianRing R] (K : Type*) [Field K]
   [Algebra R K] [IsFractionRing R K] {V : Type*} [AddCommGroup V] [Module K V] [Module R V]
   [IsScalarTower R K V] [FiniteDimensional K V]
 include K
-
-/-- **Linear-functional finiteness criterion** ([bosch-guntzer-remmert], §4.1, Proposition 4).
-Let `R` be a Noetherian domain with fraction field `K` and `V` a finite-dimensional `K`-vector
-space. An `R`-submodule `N ⊆ V` whose `R`-linear dual separates nonzero elements is finitely
-generated. -/
-theorem Submodule.fg_of_forall_exists_dual_ne_zero {N : Submodule R V}
-    (hsep : ∀ x : N, x ≠ 0 → ∃ φ : Module.Dual R N, φ x ≠ 0) : N.FG :=
-  (Submodule.fg_iff_forall_exists_dual_submodule_ne_zero K N).mpr hsep
 
 /-- Over a Noetherian domain `R` with fraction field `K`, an `R`-submodule `N` of a
 finite-dimensional `K`-vector space is finitely generated if and only if `Module.Dual.eval R N` is
