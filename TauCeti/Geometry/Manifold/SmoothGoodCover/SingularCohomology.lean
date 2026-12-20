@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cech.LocallyConstantSheaf
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.ConstantSheaf
 
 /-!
@@ -23,6 +24,13 @@ of a smooth principal circle bundle trivialized over the members of `C` lives
 (`TauCeti.SmoothGoodCover.transitionClass`), so this isomorphism carries transition classes to
 singular cohomology classes in `H²(M; ℤ)`.
 
+The singular class of a transition class does not depend on the good cover: restricting a cocycle
+to a refining good cover does not change it
+(`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine`).
+It is natural under smooth maps: pulling a cocycle back along `f : N → M` and restricting it to a
+good cover of `N` gives the pullback `f^*` of its singular class
+(`cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap`).
+
 ## References
 
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in Mathematics
@@ -34,6 +42,7 @@ public section
 noncomputable section
 
 open CategoryTheory TopologicalSpace
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -81,6 +90,58 @@ theorem cechHomologyLocallyConstantIsoSingularCohomology_def (R : Type) [Ring R]
       TopCat.cechHomologyLocallyConstantIsoSingularCohomology R C.iUnion_openSet
         (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) n :=
   (rfl)
+
+/-! ### Transition classes in singular cohomology -/
+
+variable {C} in
+/-- **The singular transition class does not depend on the good cover.** For a refinement `φ` of a
+smooth good cover `C` by a smooth good cover `C'`, the singular class in `H²(M; ℤ)` of the
+transition class of a cocycle on `C` is that of its restriction to `C'`. -/
+theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine
+    {C' : SmoothGoodCover I (M := M)}
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _ C.openSet)
+    (x : NonabelianCechH1 I (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    (C'.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom
+        (C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) x)) =
+      (C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x) := by
+  have h :=
+    TopCat.homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom ℤ φ
+      C.iUnion_openSet (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a)
+      C'.iUnion_openSet (fun _ a ↦ C'.contractibleSpace_openCoverTupleIntersection a) 2
+  rw [← cechHomologyLocallyConstantIsoSingularCohomology_def,
+    ← cechHomologyLocallyConstantIsoSingularCohomology_def] at h
+  rw [transitionClass_refine, ← ConcreteCategory.comp_apply, h]
+
+variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] {HN : Type*}
+  [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type} [TopologicalSpace N]
+  [ChartedSpace HN N]
+
+variable {C} in
+/-- **The singular transition class is natural under smooth pullback.** Let `f : N → M` be a
+smooth map, `C` and `C'` smooth good covers of `M` and `N`, and `φ` a refinement of the
+inverse-image cover `f⁻¹(C)` by `C'`. Then the singular class in `H²(N; ℤ)` of the transition class
+of a cocycle on `C`, pulled back along `f` and restricted along `φ`, is the pullback `f^*` of the
+singular class in `H²(M; ℤ)` of its transition class. -/
+theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap
+    {C' : SmoothGoodCover IN (M := N)} {f : N → M} (hf : ContMDiff IN I ∞ f)
+    (φ : Limits.FormalCoproduct.mk _ C'.openSet ⟶ Limits.FormalCoproduct.mk _
+      fun i ↦ (Opens.map (_root_.TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i))
+    (x : NonabelianCechH1 I (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
+    (C'.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom
+        (C'.transitionClass
+          (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) (x.comap hf))) =
+      (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
+        (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ)
+          (M := ModuleCat.of ℤ ℤ) (_root_.TopCat.ofHom ⟨f, hf.continuous⟩) 2)
+        ((C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x)) := by
+  have h :=
+    TopCat.homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+      ℤ (_root_.TopCat.ofHom ⟨f, hf.continuous⟩) φ C.iUnion_openSet
+      (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) C'.iUnion_openSet
+      (fun _ a ↦ C'.contractibleSpace_openCoverTupleIntersection a) 2
+  rw [← cechHomologyLocallyConstantIsoSingularCohomology_def,
+    ← cechHomologyLocallyConstantIsoSingularCohomology_def] at h
+  rw [transitionClass_refine_comap, ← ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply]
 
 end SmoothGoodCover
 
