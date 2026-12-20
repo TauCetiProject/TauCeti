@@ -219,17 +219,7 @@ private theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine [IsAf
     (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
   have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
-  -- As in `TauCeti.DescentDatum.exists_isAffine_baseChange_hom_isIso_of_quasiCompact`, name the
-  -- locality and identity instances explicitly.
-  have : IsZariskiLocalAtSource (@Etale.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  obtain ⟨T, q, hsurj, hetale, haffine⟩ :=
-    S'.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
-  have : Surjective q := hsurj
-  have : Etale q := hetale
-  have : IsAffine T := haffine
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
   -- Refine the cover by the affine scheme `T`, pulling back the line bundle and its datum.
   obtain ⟨Y, f, hf⟩ := exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine_of_isAffine
     (D.refine q) ((InvertibleSheaf.pullback (pullback.fst X.hom q)).obj L) (φ.refine q) (by

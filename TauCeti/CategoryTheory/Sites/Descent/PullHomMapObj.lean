@@ -25,12 +25,22 @@ comparison `k` of the two such spaces, becomes an isomorphism over the space of 
 construction is compatible with composition and identities
 (`CategoryTheory.Pseudofunctor.pullHomMapObj_comp`, `CategoryTheory.Pseudofunctor.pullHomMapObj_id`)
 and with further restriction (`CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`), so cocycle and
-unit conditions on `φ` give cocycle and unit conditions on its restriction.
+unit conditions on `φ` give cocycle and unit conditions on its restriction. An isomorphism `φ`
+gives an isomorphism (`CategoryTheory.Pseudofunctor.pullHomMapObjIso`).
+
+The construction follows Mathlib's `CategoryTheory.Pseudofunctor.DescentData.pullFunctorObjHom`,
+the same composite of comparison isomorphisms around a restriction, which
+`CategoryTheory.Pseudofunctor.DescentData.pullFunctorObj` uses to transport the identity and
+composition conditions of a descent datum. The difference is that `pullFunctorObjHom` restricts
+the whole family of morphisms of a `CategoryTheory.Pseudofunctor.DescentData` along a map of
+covering families, whereas here a single local morphism `pullHom φ k` is restricted, with no
+family or cover in the statement.
 
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.pullHomMapObj`: the restriction of `φ` along `k`, read on the
   pullbacks of `M` and `N` along `g`.
+* `CategoryTheory.Pseudofunctor.pullHomMapObjIso`: the same construction for an isomorphism `φ`.
 * `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`: restricting it further along `h` is
   restricting `φ` along `h ≫ k`.
 -/
@@ -101,19 +111,33 @@ lemma pullHomMapObj_pullHom {P₀ : C} {e₁ e₂ : P₀ ⟶ X}
   simp only [pullHomMapObj, pullHom_pullHom]
 
 /-- Restricting along `h` a restriction along `k` read on pulled-back objects is reading the
-restriction along `k' = h ≫ k`. -/
+restriction along `h ≫ k`. -/
+@[simp]
 lemma pullHom_pullHomMapObj
     (φ : (F.map f₁.op.toLoc).toFunctor.obj M ⟶ (F.map f₂.op.toLoc).toFunctor.obj N)
     (k : Q ⟶ P) (a b : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g) {Q' : C}
-    (h : Q' ⟶ Q) (k' : Q' ⟶ P) (a' b' : Q' ⟶ X₁) (hk : h ≫ k = k') (ha' : h ≫ a = a')
-    (hb' : h ≫ b = b') :
+    (h : Q' ⟶ Q) (a' b' : Q' ⟶ X₁) (ha' : h ≫ a = a') (hb' : h ≫ b = b') :
     pullHom (pullHomMapObj g φ k a b ha hb) h a' b' ha' hb' =
-      pullHomMapObj g φ k' a' b' (by rw [← hk, ← ha', Category.assoc, ha, Category.assoc])
-        (by rw [← hk, ← hb', Category.assoc, hb, Category.assoc]) := by
-  subst hk ha' hb'
+      pullHomMapObj g φ (h ≫ k) a' b' (by rw [← ha', Category.assoc, ha, Category.assoc])
+        (by rw [← hb', Category.assoc, hb, Category.assoc]) := by
+  subst ha' hb'
+  -- Restrict each of the three factors of `pullHomMapObj` along `h`. The result is the defining
+  -- composite of `pullHomMapObj` along `h ≫ k`, which the final unfolding closes.
   rw [pullHomMapObj, pullHom_comp _ _ h _ ((h ≫ a) ≫ g) _ rfl (by simp) rfl,
     pullHom_comp _ _ h _ ((h ≫ b) ≫ g) _ (by simp) (by simp) rfl,
-    pullHom_mapComp'_inv, pullHom_mapComp'_hom, pullHom_pullHom, pullHomMapObj]
-  all_goals rfl
+    pullHom_mapComp'_inv (hk := rfl), pullHom_mapComp'_hom (hk := rfl), pullHom_pullHom,
+    pullHomMapObj]
+
+/-- The restriction of an isomorphism `e : f₁^* M ≅ f₂^* N` along `k`, read on the pullbacks of
+`M` and `N` along `g`: the isomorphism `a^* (g^* M) ≅ b^* (g^* N)` with components
+`CategoryTheory.Pseudofunctor.pullHomMapObj` of `e.hom` and of `e.inv`. -/
+@[expose, simps]
+def pullHomMapObjIso
+    (e : (F.map f₁.op.toLoc).toFunctor.obj M ≅ (F.map f₂.op.toLoc).toFunctor.obj N)
+    (k : Q ⟶ P) (a b : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g) :
+    (F.map a.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj M) ≅
+      (F.map b.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj N) where
+  hom := pullHomMapObj g e.hom k a b ha hb
+  inv := pullHomMapObj g e.inv k b a hb ha
 
 end CategoryTheory.Pseudofunctor

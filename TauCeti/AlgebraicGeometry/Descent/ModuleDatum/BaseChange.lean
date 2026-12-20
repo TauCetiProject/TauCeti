@@ -131,20 +131,6 @@ private lemma ε_comp : ε' ≫ c = g ≫ ε := by
   · simp [hc₁, hg]
   · simp [hc₂]
 
-/-- The restrictions of the two components of an isomorphism compose to the identity. -/
-private lemma pullHomMapObj_hom_comp_inv {Y Q : Scheme.{u}} {f₁ f₂ : Y ⟶ X.left}
-    (e : (Scheme.Modules.pullback f₁).obj M ≅ (Scheme.Modules.pullback f₂).obj M) (k : Q ⟶ Y)
-    (a b : Q ⟶ X₁.left) (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g) :
-    Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := M) (f₁ := f₁)
-        (f₂ := f₂) g e.hom k a b ha hb ≫
-      Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := M) (f₁ := f₂)
-        (f₂ := f₁) g e.inv k b a hb ha = 𝟙 _ := by
-  refine (Pseudofunctor.pullHomMapObj_comp (F := modulesPseudofunctor) g e.hom e.inv k a b a ha hb
-    ha).trans ?_
-  -- Composition in the categories of `modulesPseudofunctor` is that of sheaves of modules.
-  exact (congrArg (fun t ↦ Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) g t k a a ha ha)
-    e.hom_inv_id).trans (Pseudofunctor.pullHomMapObj_id _ _ _ _)
-
 include hστ hg hc₁ in
 /-- **Pulling back a descent datum on a sheaf of modules.** Let `D` be a descent datum relative to
 `p : S' ⟶ S` on `X ⟶ S'` and `D₁` one relative to `p₁ : S'₁ ⟶ S₁` on `X₁ ⟶ S'₁`, and let
@@ -157,13 +143,8 @@ restriction of `φ` along `c`, read on the pullbacks along `g`
 (`CategoryTheory.Pseudofunctor.pullHomMapObj`). -/
 def comap (hact : D₁.act ≫ g = c ≫ D.act) (φ : D.ModuleDatum M) :
     D₁.ModuleDatum ((Scheme.Modules.pullback g).obj M) where
-  iso :=
-    { hom := Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := M)
-        (f₁ := D.act) (f₂ := pr₂) g φ.iso.hom c D₁.act pr₂' hact.symm hc₂
-      inv := Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) (M := M) (N := M)
-        (f₁ := pr₂) (f₂ := D.act) g φ.iso.inv c pr₂' D₁.act hc₂ hact.symm
-      hom_inv_id := pullHomMapObj_hom_comp_inv g φ.iso c _ _ hact.symm hc₂
-      inv_hom_id := pullHomMapObj_hom_comp_inv g φ.iso.symm c _ _ hc₂ hact.symm }
+  iso := Pseudofunctor.pullHomMapObjIso (F := modulesPseudofunctor) (M := M) (N := M)
+    (f₁ := D.act) (f₂ := pr₂) g φ.iso c D₁.act pr₂' hact.symm hc₂
   cocycle := by
     have hμ := comp_comparison₂_μ σ τ hστ g c hc₁ hc₂ hact
     have hq := comp_comparison₂_q₂ σ τ hστ c hc₁
@@ -181,23 +162,30 @@ def comap (hact : D₁.act ≫ g = c ≫ D.act) (φ : D.ModuleDatum M) :
     refine Eq.trans ?_ ((Pseudofunctor.pullHomMapObj_comp (F := modulesPseudofunctor) g _ _
       (comparison₂ σ τ hστ c hc₁) (μ' ≫ D₁.act) (μ' ≫ pr₂') (q₂' ≫ pr₂') hA hB hC).trans
         (H.trans ?_))
+    -- After restricting, replace each composite map of iterated action spaces by its
+    -- factorisation through the comparison of twice-iterated action spaces (`simp only [hμ]`
+    -- and so on). In the first two factors, the closing `rfl` identifies the projection `D₁.1`
+    -- with `D₁.act` and the limit cone projection with `pullback.snd`, which unification leaves
+    -- unfolded in the restricted maps.
     · exact congrArg₂ (· ≫ ·)
-        ((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ _ hμ rfl rfl).trans
+        (((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ rfl rfl).trans
+          (by simp only [hμ]; rfl)).trans
           (Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _ hA hB).symm)
-        ((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ _ hq
-          (pullback.lift_snd _ _ _).symm rfl).trans
+        (((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _
+          (pullback.lift_snd _ _ _).symm rfl).trans (by simp only [hq]; rfl)).trans
           (Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _ hB hC).symm)
     · exact (Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _ hA hC).trans
-        (Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ _ hρ D₁.act_assoc.symm
-          (pullback.lift_snd _ _ _)).symm
+        (((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ D₁.act_assoc.symm
+          (pullback.lift_snd _ _ _)).trans (by simp only [hρ])).symm)
   unit := by
     have hε := ε_comp σ g hg c hc₁ hc₂
     have h : g ≫ 𝟙 X.left = 𝟙 X₁.left ≫ g := by simp
     have H := congrArg (fun t ↦ Pseudofunctor.pullHomMapObj (F := modulesPseudofunctor) g t g
       (𝟙 X₁.left) (𝟙 X₁.left) h h) φ.unit
-    exact (Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ _ hε D₁.lift_act
-      (pullback.lift_snd _ _ _)).trans ((Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _
-        h h).symm.trans (H.trans (Pseudofunctor.pullHomMapObj_id _ _ _ _)))
+    exact ((Pseudofunctor.pullHom_pullHomMapObj _ _ _ _ _ _ _ _ _ _ D₁.lift_act
+      (pullback.lift_snd _ _ _)).trans (by simp only [hε])).trans
+        ((Pseudofunctor.pullHomMapObj_pullHom _ _ _ _ _ _ _ _ h h).symm.trans
+          (H.trans (Pseudofunctor.pullHomMapObj_id _ _ _ _)))
 
 /-- The isomorphism of `TauCeti.DescentDatum.ModuleDatum.comap` is the restriction of that of `φ`
 along the map of action spaces, read on the pullbacks along `g`. -/
