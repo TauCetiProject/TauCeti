@@ -90,6 +90,9 @@ theorem δ_fixedLinearHomEquiv_symm_eq_zero_iff (W : ComoduleCat.{u, v, max v w}
       ∃ b : W ⟶ S.X₂, b ≫ S.g = c := by
   refine (δ_zero_eq_zero_iff (ComoduleCat.shortExact_map_linearHomFunctor W hS)
     ((fixedLinearHomEquiv (R := R) (H := H) (M := W) (N := S.X₃)).symm c)).trans ?_
+  -- ShortComplex.map uses postcomposition by S.g for the linear Hom functor.
+  -- On underlying comodule maps, b ≫ S.g is (hom S.g).comp (hom b).
+  rw [← Set.mem_range]
   exact Comodule.Hom.mem_range_fixedMap_iff_exists_comp_eq
     (ComoduleCat.hom R H S.g) (ComoduleCat.hom R H c)
 

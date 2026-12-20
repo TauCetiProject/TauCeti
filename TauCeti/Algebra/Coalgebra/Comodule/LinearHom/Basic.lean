@@ -294,7 +294,9 @@ theorem Hom.exists_rightInverse_of_linearHomPostcomp_fixedMap_surjective
     (f : Hom R H N M)
     (hfixed : Function.Surjective (f.linearHomPostcomp (M := M)).fixedMap) :
     ∃ s : Hom R H M N, f.comp s = Hom.id R H M := by
-  exact (f.mem_range_fixedMap_iff_exists_comp_eq (Hom.id R H M)).mp (hfixed _)
+  exact (f.mem_range_fixedMap_iff_exists_comp_eq (Hom.id R H M)).mp (by
+    rw [Set.mem_range]
+    exact hfixed _)
 
 end Fixed
 
