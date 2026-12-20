@@ -154,9 +154,8 @@ theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing 
     (unitriangularSubgroup lev S).comap (GeneralLinearGroup.map f) =
       unitriangularSubgroup lev R := by
   ext g
-  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, blockUnitriangular_iff,
-    GeneralLinearGroup.map_apply, BlockTriangular, Matrix.map_apply,
-    ← Matrix.map_one f (map_zero f) (map_one f), map_eq_zero_iff f hf, hf.eq_iff]
+  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply,
+    blockUnitriangular_map_iff f hf]
 
 variable {lev}
 

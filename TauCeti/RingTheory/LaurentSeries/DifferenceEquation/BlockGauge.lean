@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Mathlib.Basic.Finite.Prod
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -80,17 +81,25 @@ theorem toSquareBlock_scaleRowsBySlope [CommSemiring R] (μ : ι → ℤ) (C : M
     Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, HahnSeries.C_apply,
     HahnSeries.single_mul_single, add_zero, one_mul]
 
+/-- Row scaling is multiplication by a diagonal matrix of Laurent monomials. -/
+theorem scaleRowsBySlope_eq_diagonal_mul [CommSemiring R] [Fintype ι] [DecidableEq ι]
+    (μ : ι → ℤ) (C : Matrix ι ι R) :
+    scaleRowsBySlope μ C =
+      Matrix.diagonal (fun i ↦ HahnSeries.single (-μ i) (1 : R)) * C.map HahnSeries.C := by
+  ext i j
+  simp only [scaleRowsBySlope_apply, Matrix.diagonal_mul, Matrix.map_apply,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero, one_mul]
+
 /-- Scaling rows by powers of `X` preserves invertibility of a constant invertible matrix. -/
 theorem isUnit_scaleRowsBySlope [CommRing R] [Fintype ι] [DecidableEq ι] (μ : ι → ℤ)
     (C : GL ι R) : IsUnit (scaleRowsBySlope μ C.val) := by
   let z : ι → R⸨X⸩ˣ := fun i ↦ unitX ^ (-μ i)
   have heq : scaleRowsBySlope μ C.val =
       (Matrix.GeneralLinearGroup.diagonal z).val * C.val.map HahnSeries.C := by
+    rw [scaleRowsBySlope_eq_diagonal_mul]
+    congr 1
     refine Matrix.ext fun i j ↦ ?_
-    simp only [z, val_unitX_zpow, scaleRowsBySlope_apply,
-      Matrix.GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.diagonal_mul, Matrix.map_apply, HahnSeries.C_apply, HahnSeries.single_mul_single,
-      add_zero, one_mul]
+    simp only [z, Matrix.GeneralLinearGroup.coe_diagonal_apply, val_unitX_zpow]
   have hCmap : IsUnit (C.val.map (HahnSeries.C (Γ := ℤ) (R := R))) := by
     rw [← Matrix.GeneralLinearGroup.val_map_apply (f := HahnSeries.C (Γ := ℤ) (R := R))]
     exact (Matrix.GeneralLinearGroup.map (HahnSeries.C (Γ := ℤ) (R := R)) C).isUnit
@@ -105,23 +114,14 @@ theorem conj_scaleRowsBySlope_of_mem_leviSubgroup [CommRing R] [Fintype ι] [Dec
         D⁻¹.val.map (algebraMap R R⸨X⸩) =
       scaleRowsBySlope μ (D.val * C * D⁻¹.val) := by
   rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
-  have hD_off : ∀ i k, μ i ≠ μ k → D.val i k = 0 := (mem_leviSubgroup μ).mp hD
-  refine Matrix.ext fun i j ↦ ?_
-  rw [Matrix.mul_apply, scaleRowsBySlope_apply]
-  have hsum : (∑ l, (D.val.map (HahnSeries.C (Γ := ℤ) (R := R)) * scaleRowsBySlope μ C) i l *
-        D⁻¹.val.map (HahnSeries.C (Γ := ℤ) (R := R)) l j) =
-      ∑ l, ∑ k, HahnSeries.single (-μ i) (D.val i k * C k l * D⁻¹.val l j) := by
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [Matrix.mul_apply, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hik : μ i = μ k
-    · simp only [Matrix.map_apply, scaleRowsBySlope_apply, HahnSeries.C_apply,
-        HahnSeries.single_mul_single, zero_add, add_zero, hik]
-    · simp only [Matrix.map_apply, hD_off i k hik, map_zero, zero_mul]
-  rw [hsum, Matrix.mul_apply]
-  -- Use the additive homomorphism so that map_sum can move single through the finite sum.
-  have hs (r : R) : HahnSeries.single (-μ i) r = HahnSeries.single.addMonoidHom (-μ i) r := rfl
-  simp only [Matrix.mul_apply, Finset.sum_mul, hs, map_sum]
+  have hcomm : Commute (Matrix.diagonal (fun i ↦ HahnSeries.single (-μ i) (1 : R)))
+      (D.val.map HahnSeries.C) := by
+    apply TauCeti.commute_diagonal_of_apply_eq_zero
+    intro i j hij
+    rw [Matrix.map_apply, (mem_leviSubgroup μ).mp hD i j (fun h ↦ hij (by rw [h])), map_zero]
+  rw [scaleRowsBySlope_eq_diagonal_mul, scaleRowsBySlope_eq_diagonal_mul,
+    Matrix.map_mul, Matrix.map_mul, ← Matrix.mul_assoc, ← hcomm.eq]
+  simp only [Matrix.mul_assoc]
 
 section
 variable {R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
