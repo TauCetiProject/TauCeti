@@ -49,8 +49,8 @@ theorem normalizedRealAddVal_add_different_le_normalizedTrace_add (x : L) :
       w.normalizedRealAddVal (algebraMap K L (Module.finrank K L : K)) +
         w.normalizedRealAddVal (algebraMap K L (Algebra.normalizedTrace K L x)) +
           (e - 1 : ℕ) := by
-  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
-  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   rw [← AddValuation.map_mul, ← map_mul,
     ← TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace]
   exact Valuation.normalizedRealAddVal_add_different_le_trace_add v w x
@@ -65,8 +65,8 @@ theorem ord_add_different_le_normalizedTrace_add {x : L} :
         Valuation.ord w.discreteNormalization (algebraMap K L (Module.finrank K L : K)) +
           Valuation.ord w.discreteNormalization (algebraMap K L (Algebra.normalizedTrace K L x)) +
             (e - 1 : ℕ) := by
-  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
-  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   intro ht
   have hx : x ≠ 0 := fun h ↦ ht (h ▸ map_zero _)
   have hv := normalizedRealAddVal_add_different_le_normalizedTrace_add v w x
@@ -86,8 +86,8 @@ theorem mul_normalizedTrace_le_of_different_loss (c : K) :
     w.normalizedRealAddVal (algebraMap K L (Module.finrank K L : K)) + (e - 1 : ℕ) ≤
       (d : WithTop ℝ) + w.normalizedRealAddVal (algebraMap K L c) →
       ∀ x : L, w (algebraMap K L (c * Algebra.normalizedTrace K L x)) ≤ w x := by
-  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
-  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   intro h x
   have hv := normalizedRealAddVal_add_different_le_normalizedTrace_add v w x
   rw [← w.normalizedRealAddVal_le_normalizedRealAddVal_iff, map_mul, AddValuation.map_mul]
@@ -95,6 +95,6 @@ theorem mul_normalizedTrace_le_of_different_loss (c : K) :
   apply hv.trans
   have hh := add_le_add h (le_refl (w.normalizedRealAddVal
     (algebraMap K L (Algebra.normalizedTrace K L x))))
-  convert hh using 1 <;> ac_rfl
+  simpa only [add_assoc, add_left_comm, add_comm] using hh
 
 end Valuation

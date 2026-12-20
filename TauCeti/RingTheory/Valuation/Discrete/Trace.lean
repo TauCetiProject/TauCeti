@@ -62,8 +62,8 @@ theorem exists_trace_eq_iff_le_normalizedRealAddVal [Algebra.IsSeparable K L] (m
     (∃ x : L, ((m : ℝ) : WithTop ℝ) ≤ w.normalizedRealAddVal x ∧
       Algebra.trace K L x = y) ↔
       (((((m + d) / e : ℤ) : ℝ) : WithTop ℝ)) ≤ v.normalizedRealAddVal y := by
-  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
-  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   simp only [← mem_maximalIdeal_zpow_iff_le_normalizedRealAddVal]
   rw [← FractionalIdeal.mem_trace (A := v.valuationSubring),
     TauCeti.trace_maximalIdeal_zpow, ramificationIdx_eq_ideal_ramificationIdx v w]
@@ -75,8 +75,8 @@ theorem normalizedRealAddVal_add_different_le_trace_add (x : L) :
     haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
     w.normalizedRealAddVal x + d ≤
       w.normalizedRealAddVal (algebraMap K L (Algebra.trace K L x)) + (e - 1 : ℕ) := by
-  haveI : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
-  haveI : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
+  have : Module.Finite K L := v.moduleFinite_of_moduleFinite_valuationSubring w
+  have : w.IsRankOneDiscrete := Valuation.IsRankOneDiscrete.of_finite v w
   rcases eq_or_ne (Algebra.trace K L x) 0 with ht | ht
   · simp [ht]
   have : Algebra.IsSeparable K L := by

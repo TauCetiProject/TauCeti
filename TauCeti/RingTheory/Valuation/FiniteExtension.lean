@@ -28,6 +28,7 @@ variable {K Γ L Δ : Type*} [Field K] [Field L] [LinearOrderedCommGroupWithZero
   [LinearOrderedCommGroupWithZero Δ] [Algebra K L] (v : Valuation K Γ) (w : Valuation L Δ)
   [v.HasExtension w] [Module.Finite v.valuationSubring w.valuationSubring]
 
+include v w in
 /-- A finite extension of compatible valuation subrings gives a finite extension of their
 fraction fields. -/
 theorem moduleFinite_of_moduleFinite_valuationSubring : Module.Finite K L := by
