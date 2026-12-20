@@ -647,8 +647,8 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoL
     exact (hwconv k hk).congr_right fun z hz ↦
       ((eventuallyEq_of_mem (Ω.isOpen.mem_nhds hz) heq).iteratedFDeriv ℝ k).eq_of_nhds
   obtain ⟨_, -, hv, hvsol, -⟩ := hsub id strictMono_id
-  exact ⟨hv, hvsol, fun k hk ↦ tendstoLocallyUniformlyOn_of_forall_exists_subseq Ω.isOpen
-    fun ψ hψ ↦ (hsub ψ hψ).imp fun _ h ↦ ⟨h.1, h.2.2.2 k hk⟩⟩
+  exact ⟨hv, hvsol, fun k hk ↦ tendstoLocallyUniformlyOn_of_forall_exists_subseq
+    Ω.isOpen.isLocallyClosed fun ψ hψ ↦ (hsub ψ hψ).imp fun _ h ↦ ⟨h.1, h.2.2.2 k hk⟩⟩
 
 /-- **Full-sequence convergence for data on an open product.** This is
 `forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn` for

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.Algebra.Category.ModuleCat.Finsupp
 public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -29,6 +30,10 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
 ## Main results
 
 * `TauCeti.groupHomology.chainsFunctorAdditive`: the chains functor is additive.
+* `TauCeti.groupHomology.chainsFunctorCompEvalIso`: the chains in degree `n` are the finitely
+  supported functions on `Gⁿ`, naturally in the representation.
+* `TauCeti.groupHomology.functorIsoChainsFunctorComp`: `Hₙ(G, -)` is the chains functor followed by
+  homology in degree `n`.
 * `TauCeti.groupHomology.map_comp_eqToHom_subgroup`: compatible pairs into the homology of two
   equal subgroups induce the same map after transport between the targets.
 * `groupHomology.map_id_nsmul_id`: so `Hₙ(G, -)` sends `c • 𝟙` to multiplication by `c`.
@@ -81,6 +86,46 @@ noncomputable instance chainsFunctorAdditive :
     simp only [Rep.add_hom, Representation.IntertwiningMap.add_toLinearMap,
       LinearMap.add_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
       Finsupp.single_add]
+
+variable (R G) in
+/-- The degree `n` inhomogeneous chains are the finitely supported functions from `Gⁿ` to the
+representation, naturally in the representation. -/
+def chainsFunctorCompEvalIso (n : ℕ) :
+    _root_.groupHomology.chainsFunctor R G ⋙ HomologicalComplex.eval _ _ n ≅
+      forget₂ (Rep R G) (ModuleCat R) ⋙ ModuleCat.finsuppFunctor R (Fin n → G) :=
+  -- The degree `n` chains of `A` are the module `(Fin n → G) →₀ A` by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
+    ModuleCat.hom_ext (_root_.groupHomology.chainsMap_id_f_hom_eq_mapRange n f)
+
+@[simp]
+theorem chainsFunctorCompEvalIso_hom_app (n : ℕ) (A : Rep R G) :
+    (chainsFunctorCompEvalIso R G n).hom.app A = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+theorem chainsFunctorCompEvalIso_inv_app (n : ℕ) (A : Rep R G) :
+    (chainsFunctorCompEvalIso R G n).inv.app A = 𝟙 _ :=
+  (rfl)
+
+variable (R G) in
+/-- `Hₙ(G, -)` is the functor of inhomogeneous chains followed by the homology in degree `n`. -/
+def functorIsoChainsFunctorComp (n : ℕ) :
+    _root_.groupHomology.functor R G n ≅
+      _root_.groupHomology.chainsFunctor R G ⋙
+        HomologicalComplex.homologyFunctor (ModuleCat R) _ n :=
+  -- `groupHomology A n` is the homology of the chain complex of `A`, and `groupHomology.map` is the
+  -- map on homology of the chain map, both by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
+@[simp]
+theorem functorIsoChainsFunctorComp_hom_app (n : ℕ) (A : Rep R G) :
+    (functorIsoChainsFunctorComp R G n).hom.app A = 𝟙 (groupHomology A n) :=
+  (rfl)
+
+@[simp]
+theorem functorIsoChainsFunctorComp_inv_app (n : ℕ) (A : Rep R G) :
+    (functorIsoChainsFunctorComp R G n).inv.app A = 𝟙 (groupHomology A n) :=
+  (rfl)
 
 /-- Two compatible pairs into the homology of equal subgroups define the same
 `groupHomology.map` after transporting between the targets if their group homomorphisms agree on
