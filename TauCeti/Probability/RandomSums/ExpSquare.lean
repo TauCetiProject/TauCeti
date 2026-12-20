@@ -120,7 +120,7 @@ theorem integrable_exp_mul_norm_sq_sum_smul
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt prob_le_one (h2 ▸ hfin) hmom
+  exact hS.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) hmom
     (h2 ▸ hsmall)
 
 /-- **Exponential square bound for Rademacher and Gaussian sums.** If the coefficients `aᵢ` are
@@ -135,7 +135,7 @@ theorem integral_exp_mul_norm_sq_sum_smul_le
       (1 - 2 * exp 1 * δ * (ν.lawNorm 2 x).toReal ^ 2)⁻¹ := by
   have : IsProbabilityMeasure μ := hi.isProbabilityMeasure
   obtain ⟨hS, h2, hfin, hmom⟩ := hypercontractive_sum_smul hν hi ha x
-  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt prob_le_one (h2 ▸ hfin) hmom hδ
+  have h := hS.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one (h2 ▸ hfin) hmom hδ
     (h2 ▸ hsmall)
   rwa [h2] at h
 

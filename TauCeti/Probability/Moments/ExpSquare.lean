@@ -34,8 +34,8 @@ factorially with `c = 2e ‖Z‖₂²`. Therefore `exp (δ ‖Z‖²)` is integr
 
 * `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le`: factorial growth of the
   even moments bounds the exponential square moment.
-* `MeasureTheory.AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt`,
-  `MeasureTheory.AEStronglyMeasurable.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt`: the
+* `MeasureTheory.AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul`,
+  `MeasureTheory.AEStronglyMeasurable.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul`: the
   exponential square bound for a random vector with hypercontractive moments.
 
 ## References
@@ -93,25 +93,11 @@ theorem lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le
 
 end AEMeasurable
 
-/-- The elementary bound `(2k - 1) ^ k ≤ (2e) ^ k k!`, from `k ^ k ≤ k! e ^ k`. -/
-private theorem two_mul_sub_one_pow_le (k : ℕ) :
-    (2 * k - 1 : ℝ) ^ k ≤ k ! * (2 * exp 1) ^ k := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · simp
-  calc (2 * k - 1 : ℝ) ^ k ≤ (2 * k : ℝ) ^ k := by
-        gcongr
-        · have : (1 : ℝ) ≤ k := by exact_mod_cast hk0
-          linarith
-        · linarith
-    _ = 2 ^ k * (k : ℝ) ^ k := mul_pow _ _ _
-    _ ≤ 2 ^ k * (k ! * exp 1 ^ k) := by gcongr; exact TauCeti.pow_le_factorial_mul_exp_one_pow k
-    _ = k ! * (2 * exp 1) ^ k := by ring
-
 namespace MeasureTheory.AEStronglyMeasurable
 
 /-- Hypercontractive moments `‖Z‖_{2k} ≤ √(2k - 1) ‖Z‖₂` give factorial growth
 `𝔼 ‖Z‖ ^ (2k) ≤ k! (2e ‖Z‖₂²) ^ k` of the even moments. -/
-private theorem lintegral_pow_le_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable Z μ)
+private theorem lintegral_pow_le_of_eLpNorm_le_sqrt_mul (hZ : AEStronglyMeasurable Z μ)
     (hμ : μ Set.univ ≤ 1) (h2 : eLpNorm Z 2 μ ≠ ∞)
     (hmom : ∀ k : ℕ, 1 ≤ k →
       eLpNorm Z (2 * k) μ ≤ ENNReal.ofReal √(2 * k - 1) * eLpNorm Z 2 μ) (k : ℕ) :
@@ -135,10 +121,10 @@ private theorem lintegral_pow_le_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable Z
         refine ENNReal.ofReal_le_ofReal ?_
         rw [mul_pow, ← mul_assoc]
         gcongr
-        exact two_mul_sub_one_pow_le k
+        exact TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow k
 
 /-- The exponential square moment of a random vector with hypercontractive moments, in `ℝ≥0∞`. -/
-private theorem lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt
+private theorem lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul
     (hZ : AEStronglyMeasurable Z μ) (hμ : μ Set.univ ≤ 1) (h2 : eLpNorm Z 2 μ ≠ ∞)
     (hmom : ∀ k : ℕ, 1 ≤ k →
       eLpNorm Z (2 * k) μ ≤ ENNReal.ofReal √(2 * k - 1) * eLpNorm Z 2 μ)
@@ -148,13 +134,13 @@ private theorem lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt
   have hc : δ * (2 * exp 1 * (eLpNorm Z 2 μ).toReal ^ 2) =
       2 * exp 1 * δ * (eLpNorm Z 2 μ).toReal ^ 2 := by ring
   have h := hZ.eNorm.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le hδ (by positivity)
-    (hc ▸ hsmall) (lintegral_pow_le_of_eLpNorm_le_sqrt hZ hμ h2 hmom)
+    (hc ▸ hsmall) (lintegral_pow_le_of_eLpNorm_le_sqrt_mul hZ hμ h2 hmom)
   rwa [hc] at h
 
 /-- **Exponential square integrability under hypercontractive moments.** Let `μ` have total mass
 at most `1`. If `‖Z‖_{2k} ≤ √(2k - 1) ‖Z‖₂ < ∞` for every `k ≥ 1`, then `exp (δ ‖Z‖²)` is
 integrable for every real `δ` with `2e δ ‖Z‖₂² < 1`. -/
-theorem integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable Z μ)
+theorem integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul (hZ : AEStronglyMeasurable Z μ)
     (hμ : μ Set.univ ≤ 1) (h2 : eLpNorm Z 2 μ ≠ ∞)
     (hmom : ∀ k : ℕ, 1 ≤ k →
       eLpNorm Z (2 * k) μ ≤ ENNReal.ofReal √(2 * k - 1) * eLpNorm Z 2 μ)
@@ -164,7 +150,7 @@ theorem integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable
   rcases le_or_gt 0 δ with hδ | hδ
   · refine ⟨continuous_exp.comp_aestronglyMeasurable ((hZ.norm.pow 2).const_mul δ),
       (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (exp_pos _).le)).2 ?_⟩
-    exact (lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt hZ hμ h2 hmom hδ
+    exact (lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul hZ hμ h2 hmom hδ
       hsmall).trans_lt ENNReal.ofReal_lt_top
   · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (hZ.norm.pow 2).aemeasurable
       (.of_forall fun _ ↦ sq_nonneg _)
@@ -172,7 +158,7 @@ theorem integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable
 /-- **Exponential square bound under hypercontractive moments.** Let `μ` have total mass at most
 `1`. If `‖Z‖_{2k} ≤ √(2k - 1) ‖Z‖₂ < ∞` for every `k ≥ 1`, then
 `𝔼 exp (δ ‖Z‖²) ≤ (1 - 2e δ ‖Z‖₂²)⁻¹` for every `0 ≤ δ` with `2e δ ‖Z‖₂² < 1`. -/
-theorem integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurable Z μ)
+theorem integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul (hZ : AEStronglyMeasurable Z μ)
     (hμ : μ Set.univ ≤ 1) (h2 : eLpNorm Z 2 μ ≠ ∞)
     (hmom : ∀ k : ℕ, 1 ≤ k →
       eLpNorm Z (2 * k) μ ≤ ENNReal.ofReal √(2 * k - 1) * eLpNorm Z 2 μ)
@@ -180,8 +166,8 @@ theorem integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt (hZ : AEStronglyMeasurabl
     ∫ ω, exp (δ * ‖Z ω‖ ^ 2) ∂μ ≤ (1 - 2 * exp 1 * δ * (eLpNorm Z 2 μ).toReal ^ 2)⁻¹ := by
   rw [← ENNReal.ofReal_le_ofReal_iff (inv_nonneg.2 (sub_pos.2 hsmall).le),
     ofReal_integral_eq_lintegral_ofReal
-      (hZ.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt hμ h2 hmom hsmall)
+      (hZ.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul hμ h2 hmom hsmall)
       (.of_forall fun _ ↦ (exp_pos _).le)]
-  exact lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt hZ hμ h2 hmom hδ hsmall
+  exact lintegral_ofReal_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul hZ hμ h2 hmom hδ hsmall
 
 end MeasureTheory.AEStronglyMeasurable
