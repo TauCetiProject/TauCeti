@@ -149,14 +149,11 @@ theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedFie
   rw [meromorphicGerms.coe_mk, meromorphicGerms.scaleRowsBySlope_apply]
   exact (meromorphicGerms.coe_smul_coordinate_zpow (C i j) (-μ i)).symm
 
-private lemma differentiableOn_zpow_ne_zero (k : ℤ) : DifferentiableOn ℂ (fun z : ℂ ↦ z ^ k) {0}ᶜ :=
-  differentiableOn_id.zpow (Or.inl fun _ hz ↦ hz)
-
 /-- Graded model entries are holomorphic off zero. -/
 theorem differentiableOn_scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m ℂ) (i j : m) :
     DifferentiableOn ℂ (fun z ↦ scaleRowsBySlopeEval μ C z i j) {0}ᶜ := by
   simp_rw [scaleRowsBySlopeEval_apply]
-  exact (differentiableOn_zpow_ne_zero _).const_mul (C i j)
+  exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul (C i j)
 
 /-- The germ at `0` of `birkhoffGuentherEval` equals `meromorphicGerms.birkhoffGuentherMatrix`. -/
 @[simp] theorem meromorphicGerms_mk_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -186,9 +183,10 @@ theorem differentiableOn_birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m �
     DifferentiableOn ℂ (fun z ↦ birkhoffGuentherEval μ C u z i j) {0}ᶜ := by
   rcases lt_trichotomy (μ i) (μ j) with h | h | h
   · simp_rw [birkhoffGuentherEval_apply_of_lt _ _ _ _ h]
-    exact DifferentiableOn.fun_sum fun _ _ ↦ (differentiableOn_zpow_ne_zero _).const_mul _
+    exact DifferentiableOn.fun_sum fun _ _ ↦
+      (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
   · simp_rw [birkhoffGuentherEval_apply_of_eq _ _ _ _ h]
-    exact (differentiableOn_zpow_ne_zero _).const_mul _
+    exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
   · simp_rw [birkhoffGuentherEval_apply_of_gt _ _ _ _ h]; exact differentiableOn_const 0
 
 end PointwiseModels
@@ -244,7 +242,7 @@ private theorem differentiableOn_thetaConjSystem {q : ℂˣ} (hq : ‖(q : ℂ)�
   · simp only [thetaConjSystem, Matrix.of_apply, h, ↓reduceIte]
     have hθ : DifferentiableOn ℂ (fun z ↦ multTheta (q : ℂ) (z / c)) {0}ᶜ := fun z hz ↦
       (analyticAt_multTheta_div hq (Units.ne_zero c) hz).differentiableAt.differentiableWithinAt
-    exact (((differentiableOn_zpow_ne_zero _).const_mul _).mul (hθ.pow _)).mul
+    exact (((differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _).mul (hθ.pow _)).mul
       (hA i k)
   · simp only [thetaConjSystem, Matrix.of_apply, h, ↓reduceIte]; exact differentiableOn_const 0
 
@@ -260,9 +258,12 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     (thetaConjSystem q μ c A z).toSquareBlock μ a = (c : ℂ) ^ (-a) • (leviDiagBlock hC a).val := by
   ext i j
   have hij : μ i.val = μ j.val := i.property.trans j.property.symm
-  simp [thetaConjSystem, hA_diag _ _ hij, i.property, j.property, scaleRowsBySlopeEval_apply]
-  have hzz := inv_mul_cancel₀ (zpow_ne_zero a hz)
-  linear_combination ((c : ℂ) ^ a)⁻¹ * C.val i.val j.val * hzz
+  simp only [Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply,
+    ite_eq_left le_rfl, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
+    sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
+    leviDiagBlock_val_apply]
+  have hzz := zpow_neg_mul_zpow_self a hz
+  linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
     {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
@@ -309,7 +310,7 @@ private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
   have hF : F ((q : ℂ) * z) =
       diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ μ i) * H ((q : ℂ) * z) *
         diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)) :=
-    eq_diagonal_zpow_mul_mul_diagonal_neg_zpow (fun _ ↦ hθq) hHqz
+    eq_diagonal_zpow_mul_mul_diagonal_zpow_neg (fun _ ↦ hθq) hHqz
   have hc1 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ multTheta (q : ℂ) (z / c) ^ (-a))
   have hc2 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ (c : ℂ) ^ (-a))
   rw [hF, scaleRowsBySlopeEval_eq_diagonal_mul]
@@ -338,18 +339,18 @@ private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
   let Dc : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ μ i)
   let Dci : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ (-μ i))
   have hDθi (w : ℂ) (hw : multTheta (q : ℂ) (w / c) ≠ 0) : Dθi w * Dθ w = 1 :=
-    diagonal_neg_zpow_mul_diagonal_zpow _ _ fun _ ↦ hw
-  have hDc : Dc * Dci = 1 := diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ Units.ne_zero c
-  have hDci : Dci * Dc = 1 := diagonal_neg_zpow_mul_diagonal_zpow _ _ fun _ ↦ Units.ne_zero c
+    diagonal_zpow_neg_mul_diagonal_zpow _ _ fun _ ↦ hw
+  have hDc : Dc * Dci = 1 := diagonal_zpow_mul_diagonal_zpow_neg _ _ fun _ ↦ Units.ne_zero c
+  have hDci : Dci * Dc = 1 := diagonal_zpow_neg_mul_diagonal_zpow _ _ fun _ ↦ Units.ne_zero c
   have hLHS : F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z =
       Dθ ((q : ℂ) * z) * (H ((q : ℂ) * z) * C.val) * Dci * Dθi z :=
     thetaConj_gauge_lhs hC hz hHqz
   have hRHS : A z * F z = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
     have hFz : F z = Dθ z * H z * Dθi z :=
-      eq_diagonal_zpow_mul_mul_diagonal_neg_zpow (fun _ ↦ hθ) hHz
+      eq_diagonal_zpow_mul_mul_diagonal_zpow_neg (fun _ ↦ hθ) hHz
     calc
       A z * F z = (Dθ ((q : ℂ) * z) * Dθi ((q : ℂ) * z)) * A z * (Dθ z * H z * Dθi z) := by
-        rw [diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hθq, Matrix.one_mul, hFz]
+        rw [diagonal_zpow_mul_diagonal_zpow_neg _ _ fun _ ↦ hθq, Matrix.one_mul, hFz]
       _ = Dθ ((q : ℂ) * z) * ((Dθi ((q : ℂ) * z) * A z * Dθ z) * H z) * Dθi z := by
             simp only [Matrix.mul_assoc]
       _ = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
@@ -382,16 +383,12 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       by_cases hpk : μ k < μ p
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
-  have hsq : (diagonal (fun k ↦ (c : ℂ) ^ μ k)).toSquareBlock μ b =
-      (c : ℂ) ^ b • (1 : Matrix {t // μ t = b} {t // μ t = b} ℂ) := by
-    ext p t; by_cases h : p = t
-    · subst h; simp [p.property]
-    · simp [h, Subtype.coe_ne_coe.mpr h]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
   rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
-    hsq, toSquareBlock_thetaConjSystem q c hC hz hA_diag a]
+    Matrix.toSquareBlock_diagonal_comp μ (fun x ↦ (c : ℂ) ^ x) b,
+    toSquareBlock_thetaConjSystem q c hC hz hA_diag a]
   simp only [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, smul_smul,
     ← zpow_add₀ (Units.ne_zero c), sub_eq_add_neg, coe_leviDiagBlock hC b]
 
@@ -413,9 +410,8 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
     (hD_eq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
       (H₁ ((q : ℂ) * z) - H₂ ((q : ℂ) * z)) * C.val =
         thetaConjSystem q μ c A z * (H₁ z - H₂ z) * diagonal (fun j ↦ (c : ℂ) ^ μ j)) :
-    ∀ N : ℕ, ∀ z ≠ 0, ∀ i j, μ j - μ i ≤ N → H₁ z i j = H₂ z i j := by
-  intro N z hz i j hij
-  suffices ∀ z ≠ 0, H₁ z i j = H₂ z i j from this z hz
+    ∀ N : ℕ, ∀ i j, μ j - μ i ≤ N → ∀ z ≠ 0, H₁ z i j = H₂ z i j := by
+  intro N i j hij
   refine sub_le_induction μ (fun i j ↦ ∀ z ≠ 0, H₁ z i j = H₂ z i j) ?_ ?_ N i j hij
   · intro i j hij z _
     rw [blockUnitriangular_iff_forall_le.mp (hH₁_bu z) i j (by omega),
@@ -434,10 +430,10 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
         (f := fun u ↦
           (X ((q : ℂ) * u) * (leviDiagBlock hC b).val -
             ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) * X u) r s) ?_ ?_ w hw
-      · exact (DifferentiableOn.matrix_mul_apply (N := fun _ ↦ (leviDiagBlock hC b).val)
-          (DifferentiableOn.matrix_rescale_apply q hX_diff)
+      · exact (differentiableOn_matrix_mul_apply (N := fun _ ↦ (leviDiagBlock hC b).val)
+          (differentiableOn_matrix_apply_const_mul q hX_diff)
           (fun _ _ ↦ differentiableOn_const _) r s).sub
-          (DifferentiableOn.matrix_mul_apply
+          (differentiableOn_matrix_mul_apply
             (M := fun _ ↦ (c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val)
             (fun _ _ ↦ differentiableOn_const _) hX_diff r s)
       · intro u hu
@@ -486,8 +482,7 @@ theorem eqOn_of_hasSlopePoleBound_of_rescale_mul_eq (q c : ℂˣ) {μ : m → �
     intro z hz
     have hHz : H₁ z = H₂ z := Matrix.ext fun i j ↦
       eq_of_thetaConj_gauge_eq hq hC hc hA_diag hH₁_bu hH₂_bu hH₁_diff hH₂_diff hD_eq
-        N z (ne_zero_of_mem_admissibleDomain hz) i j
-        (hN i j)
+        N i j (hN i j) z (ne_zero_of_mem_admissibleDomain hz)
     ext i j
     have hij := congrArg (fun M : Matrix m m ℂ ↦ M i j)
       ((hH₁_eq z hz).symm.trans (hHz ▸ hH₂_eq z hz))
@@ -543,11 +538,11 @@ private theorem step_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)�
     H ((q : ℂ) * z) * C.val
   have hB_diff := differentiableOn_thetaConjSystem hq μ c hA_diff
   have hR_diff (i j : m) : DifferentiableOn ℂ (fun z ↦ R z i j) {0}ᶜ :=
-    (DifferentiableOn.matrix_mul_apply (N := fun _ ↦ diagonal fun k ↦ (c : ℂ) ^ μ k)
-      (DifferentiableOn.matrix_mul_apply hB_diff hH_diff)
+    (differentiableOn_matrix_mul_apply (N := fun _ ↦ diagonal fun k ↦ (c : ℂ) ^ μ k)
+      (differentiableOn_matrix_mul_apply hB_diff hH_diff)
       (fun _ _ ↦ differentiableOn_const _) i j).sub
-      (DifferentiableOn.matrix_mul_apply (N := fun _ ↦ C.val)
-        (DifferentiableOn.matrix_rescale_apply q hH_diff)
+      (differentiableOn_matrix_mul_apply (N := fun _ ↦ C.val)
+        (differentiableOn_matrix_apply_const_mul q hH_diff)
         (fun _ _ ↦ differentiableOn_const _) i j)
   choose X hX_diff hX_eq using fun a : ℤ ↦
     exists_differentiableOn_rescale_mul_sub_mul_eq hq

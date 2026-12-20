@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
+public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.AlgebraicGeometry.Restrict
@@ -173,6 +174,34 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
+
+open IsLocalRing in
+/-- Pulling the maximal ideal back to an affine open gives the prime ideal of the
+image `l (closedPoint R)` of the closed point. -/
+theorem IsAffineOpen.comap_maximalIdeal_germ_stalkClosedPointTo {Y : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (l : Spec R ⟶ Y)
+    {U : Y.Opens} (hU : IsAffineOpen U) (hy : l (closedPoint R) ∈ U) :
+    (maximalIdeal R).comap (Y.presheaf.germ U _ hy ≫ Scheme.stalkClosedPointTo l).hom =
+      (hU.primeIdealOf ⟨_, hy⟩).asIdeal := by
+  let := Y.presheaf.algebra_section_stalk ⟨_, hy⟩
+  have := hU.isLocalization_stalk ⟨_, hy⟩
+  rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
+  exact IsLocalization.AtPrime.under_maximalIdeal (Y.presheaf.stalk (l (closedPoint R))) _
+
+/-- On an affine open, a germ is a fraction with denominator outside the point's prime. -/
+theorem IsAffineOpen.exists_mul_germ_eq_germ
+    {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    {y : X} (hy : y ∈ U) (g : X.presheaf.stalk y) :
+    ∃ x s : Γ(X, U), s ∉ (hU.primeIdealOf ⟨y, hy⟩).asIdeal ∧
+      IsUnit (X.presheaf.germ U y hy s) ∧
+      g * X.presheaf.germ U y hy s = X.presheaf.germ U y hy x := by
+  let _ := X.presheaf.algebra_section_stalk (U := U) ⟨y, hy⟩
+  have := hU.isLocalization_stalk ⟨y, hy⟩
+  obtain ⟨⟨x, ⟨s, hs⟩⟩, h⟩ := IsLocalization.surj (hU.primeIdealOf ⟨y, hy⟩).asIdeal.primeCompl g
+  refine ⟨x, s, hs, ?_, ?_⟩
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using
+      IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
+  · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using h
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :

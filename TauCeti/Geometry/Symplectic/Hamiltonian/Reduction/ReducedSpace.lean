@@ -92,6 +92,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   reduced space.
 * `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`: **the Marsden–Weinstein–Meyer
   theorem**, the unique reduced symplectic form.
+* `mpullback_quotientMk_comp_eq`: a map into the level, read in the reduced space, pulls a
+  two-form `τ` with `π^* τ = i^* σ`, such as the reduced form, back to the pullback of `σ`.
 * `finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator`: when the level is nonempty,
   the reduced space has dimension `dim M - dim 𝔤 - dim 𝔤_c`.
 
@@ -744,6 +746,45 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback (hσ : σ.Is
     (fun z z' hzz' ↦
       MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact hzz'.symm)))
     Subtype.val fun k z ↦ SubMulAction.val_smul k z
+
+/-- **Maps into the level, read in the reduced space.** Let `τ` be a two-form on the reduced
+space `μ⁻¹(c) / G_c` with `π^* τ = i^* σ`, such as the reduced symplectic form. For a map `t` from
+a manifold `X` into the level `μ⁻¹(c)`, smooth at `x` as a map into `M`, the map `π ∘ t` into the
+reduced space pulls `τ` back to the pullback of `σ` along `i ∘ t` at `x`. -/
+theorem mpullback_quotientMk_comp_eq
+    {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    (τ : letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      haveI := h.isManifold_orbitRelQuotient hreg hn d
+      SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+          (h.levelSubMulAction c)))
+    (hτ : letI := h.levelSubMulActionChartedSpace c hreg hn
+      letI := h.orbitRelQuotientChartedSpace c hreg hn d
+      haveI := h.isManifold_levelSubMulAction hreg hn
+      haveI := h.isManifold_orbitRelQuotient hreg hn d
+      SmoothForm.mpullback _ (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff τ =
+        SmoothForm.mpullback Subtype.val
+          (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff σ)
+    {t : X → h.levelSubMulAction c} {x : X}
+    (ht : ContMDiffAt IX I' ∞ (Subtype.val ∘ t) x) :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    TauCeti.mpullback IX 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ))
+        (Quotient.mk _ ∘ t) τ.val x =
+      TauCeti.mpullback IX I' (Subtype.val ∘ t) σ.val x := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  have := h.isManifold_levelSubMulAction hreg hn
+  have := h.isManifold_orbitRelQuotient hreg hn d
+  have hemb := h.isSmoothEmbedding_coe_levelSubMulAction hreg hn
+  have hπ := (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff
+  -- `t` is smooth into the level, since the level is embedded.
+  have htZ : MDifferentiableAt IX 𝓘(ℝ, Fin n → ℝ) t x :=
+    (hemb.contMDiffAt_iff_comp.2 ht).mdifferentiableAt (by simp)
+  have hτ' := congrArg Subtype.val hτ
+  simp only [SmoothForm.coe_mpullback] at hτ'
+  rw [mpullback_comp_at htZ ((hπ _).mdifferentiableAt (by simp)), hτ',
+    ← mpullback_comp_at htZ ((hemb.contMDiff _).mdifferentiableAt (by simp))]
 
 include hreg hn d in
 /-- **The dimension of the reduced space.** If the form is nondegenerate and the level `μ⁻¹(c)` is
