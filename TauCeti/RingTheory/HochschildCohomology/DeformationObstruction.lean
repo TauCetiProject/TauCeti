@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Order.Monotone.Splice
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
 import Mathlib.Tactic.FinCases
