@@ -478,6 +478,102 @@ theorem constantFundamentalSolution_fromBlocksGL (C : GL m ℂ) (D : GL n ℂ) :
   simp only [constantFundamentalSolution_def, constantSemisimpleSolution_fromBlocksGL,
     constantUnipotentSolution_fromBlocksGL, ← map_mul, Prod.mk_mul_mk]
 
+/-! ### Scalar scaling -/
+
+private theorem commute_map_semisimplePart_constantUnipotentSolution (C : GL n ℂ) :
+    Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantUnipotentSolution q hq C) := by
+  apply Units.ext
+  rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply,
+    coe_constantUnipotentSolution]
+  exact (commute_smul_matrix
+    ((GeneralLinearGroup.commute_semisimplePart_log_unipotentPart C).map
+      (algebraMap ℂ 𝓜).mapMatrix) (qLogFun q hq)).nilpotentExp_right
+
+/-- The scalar image of `C.semisimplePart` commutes with `constantFundamentalSolution q hq C`. -/
+theorem commute_map_semisimplePart_constantFundamentalSolution (C : GL n ℂ) :
+    Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantFundamentalSolution q hq C) := by
+  have hs : Commute (GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart)
+      (constantSemisimpleSolution q hq C) := by
+    apply Units.ext
+    rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply,
+      coe_constantSemisimpleSolution]
+    exact Matrix.commute_map_scalarOn (Commute.refl (C.semisimplePart : Matrix n n ℂ)) _
+  rw [constantFundamentalSolution_def]
+  exact hs.mul_right (commute_map_semisimplePart_constantUnipotentSolution q hq C)
+
+/-- Scaling a constant matrix does not change its unipotent fundamental solution. -/
+@[simp]
+theorem constantUnipotentSolution_scalar_mul (c : ℂˣ) (C : GL n ℂ) :
+    constantUnipotentSolution q hq (GeneralLinearGroup.scalar n c * C) =
+      constantUnipotentSolution q hq C := by
+  apply Units.ext
+  rw [coe_constantUnipotentSolution, coe_constantUnipotentSolution,
+    GeneralLinearGroup.unipotentPart_scalar_mul]
+
+/-- Scaling a constant matrix by `q` multiplies its semisimple fundamental solution by
+`z` and by `C.semisimplePart`. -/
+theorem constantSemisimpleSolution_scalar_q_mul (C : GL n ℂ) :
+    constantSemisimpleSolution q hq (GeneralLinearGroup.scalar n q * C) =
+      GeneralLinearGroup.scalar n
+          (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero) *
+        constantSemisimpleSolution q hq C *
+        GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart := by
+  apply Units.ext
+  have hmem (c : ℂˣ) (v : n → ℂ)
+      (hv : v ∈ maxGenEigenspace
+        ((GeneralLinearGroup.scalar n q * C : GL n ℂ) : Matrix n n ℂ).mulVecLin (c : ℂ)) :
+      v ∈ maxGenEigenspace (C : Matrix n n ℂ).mulVecLin ((q⁻¹ * c : ℂˣ) : ℂ) := by
+    have hsmul : ((GeneralLinearGroup.scalar n q * C : GL n ℂ) : Matrix n n ℂ).mulVecLin =
+        (q : ℂ) • (C : Matrix n n ℂ).mulVecLin := by
+      ext x i; simp
+    rw [hsmul] at hv
+    obtain ⟨k, hk⟩ := (mem_maxGenEigenspace _ _ _).mp hv
+    refine (mem_maxGenEigenspace _ _ _).mpr ⟨k, ?_⟩
+    have hsub : (C : Matrix n n ℂ).mulVecLin - ((q⁻¹ * c : ℂˣ) : ℂ) • 1 =
+        (q : ℂ)⁻¹ • ((q : ℂ) • (C : Matrix n n ℂ).mulVecLin - (c : ℂ) • 1) := by
+      rw [smul_sub, smul_smul, smul_smul, inv_mul_cancel₀ q.ne_zero, one_smul,
+        Units.val_mul, Units.val_inv_eq_inv_val]
+    rw [hsub, smul_pow, LinearMap.smul_apply, hk, smul_zero]
+  rw [eq_comm, eq_constantSemisimpleSolution_iff]
+  intro c v hv
+  have hv' := hmem c v hv
+  have h1 := coe_constantSemisimpleSolution_mulVec_of_mem_maxGenEigenspace q hq C hv'
+  have h2 : ((GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart : GL n 𝓜) :
+      Matrix n n 𝓜) *ᵥ (algebraMap ℂ 𝓜 ∘ v) =
+      algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) • (algebraMap ℂ 𝓜 ∘ v) := by
+    have hcs := GeneralLinearGroup.semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace C hv'
+    funext i
+    simpa [GeneralLinearGroup.val_map_apply, Matrix.mulVec, dotProduct, map_sum, map_mul] using
+      congrArg (algebraMap ℂ 𝓜) (congrFun hcs i)
+  have hmul : algebraMap ℂ 𝓜 ((q⁻¹ * c : ℂˣ) : ℂ) * restrictRatFunc RatFunc.X *
+      qCharFun q hq (q⁻¹ * c) = qCharFun q hq c := by
+    have hps := qCharFun_mul_param_left q hq (q⁻¹ * c)
+    rw [mul_inv_cancel_left] at hps
+    exact hps.symm
+  rw [Units.val_mul, Units.val_mul, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
+    h2, Matrix.mulVec_smul, h1, Matrix.mulVec_smul, Matrix.mulVec_smul,
+    GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
+  funext i
+  simp only [Pi.smul_apply, smul_eq_mul, Units.val_mk0, Matrix.mulVec_diagonal,
+    Function.comp_apply]
+  rw [← hmul]
+  ring
+
+/-- Scaling a constant matrix by `q` multiplies its fundamental solution by `z` and by
+`C.semisimplePart`. -/
+theorem constantFundamentalSolution_scalar_q_mul (C : GL n ℂ) :
+    constantFundamentalSolution q hq (GeneralLinearGroup.scalar n q * C) =
+      GeneralLinearGroup.scalar n
+          (Units.mk0 (restrictRatFunc RatFunc.X) restrictRatFunc_X_ne_zero) *
+        constantFundamentalSolution q hq C *
+        GeneralLinearGroup.map (algebraMap ℂ 𝓜) C.semisimplePart := by
+  have hcu := (commute_map_semisimplePart_constantUnipotentSolution q hq C).symm
+  rw [constantFundamentalSolution_def, constantSemisimpleSolution_scalar_q_mul,
+    constantUnipotentSolution_scalar_mul, constantFundamentalSolution_def]
+  simp only [mul_assoc, hcu.eq]
+
 /-! ### Tensor (Kronecker) comparison -/
 
 /-- `constantUnipotentSolution` preserves Kronecker products. -/
