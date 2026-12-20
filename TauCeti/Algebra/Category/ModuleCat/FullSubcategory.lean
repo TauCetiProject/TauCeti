@@ -26,8 +26,12 @@ theorem fullSubcategory_map_submodule_eq_iff (e : P ≅ Q) {R : Type*} [Semiring
     [SMul R K] [Module R P.obj] [Module R Q.obj] [IsScalarTower R K P.obj]
     [IsScalarTower R K Q.obj] (L : Submodule R P.obj) (M : Submodule R Q.obj) :
     L.map (e.hom.hom.hom.restrictScalars R) = M ↔
-      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) :=
-  Submodule.map_equiv_eq_iff_mapsTo (M := P.obj) (M₂ := Q.obj)
+      (∀ v ∈ L, e.hom.hom v ∈ M) ∧ (∀ w ∈ M, e.inv.hom w ∈ L) := by
+  have h := Submodule.map_equiv_eq_iff_mapsTo (M := P.obj) (M₂ := Q.obj)
     (LinearEquiv.restrictScalars (M := P.obj) (M₂ := Q.obj) R (C.ι.mapIso e).toLinearEquiv) L M
+  simpa only [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
+    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.restrictScalars_apply,
+    Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply, Iso.symm_hom, Functor.mapIso_hom,
+    Functor.mapIso_inv, ObjectProperty.ι_map] using h
 
 end ModuleCat
