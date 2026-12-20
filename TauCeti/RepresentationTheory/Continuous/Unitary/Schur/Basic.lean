@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
+import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 /-!
@@ -29,10 +30,16 @@ A von Neumann algebra is the norm closure of the span of its star projections
 (`VonNeumannAlgebra.closure_span_isStarProjection`), so the commutant lies in the closed line
 spanned by `1`.
 
+Conversely, a unitary representation on a nonzero Hilbert space whose commutant consists of
+scalars is topologically irreducible, because the orthogonal projection onto a closed invariant
+subspace lies in the commutant.
+
 ## Main statements
 
 * `ContRepresentation.IsTopologicallyIrreducible.exists_eq_smul_one`: **Schur's lemma**, an
   operator commuting with an irreducible unitary representation is a scalar.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one`: the
+  converse, over `ℝ` or `ℂ`.
 -/
 
 public section
@@ -69,5 +76,26 @@ theorem exists_eq_smul_one (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUn
   exact ⟨c, hc.symm⟩
 
 end IsTopologicallyIrreducible
+
+/-- **Converse of Schur's lemma**: a unitary representation on a nonzero real or complex Hilbert
+space is topologically irreducible if every bounded operator commuting with it is a scalar multiple
+of the identity. -/
+theorem IsUnitary.isTopologicallyIrreducible_of_forall_exists_eq_smul_one {𝕜 G H : Type*}
+    [RCLike 𝕜] [Group G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+    [Nontrivial H] {π : ContRepresentation 𝕜 G H} (hπ : π.IsUnitary)
+    (h : ∀ T : H →L[𝕜] H, (∀ g, π g * T = T * π g) → ∃ c : 𝕜, T = c • 1) :
+    π.IsTopologicallyIrreducible := by
+  refine π.isTopologicallyIrreducible_iff_forall_closed_invariant.2 ⟨inferInstance,
+    fun W hW hinv ↦ ?_⟩
+  have : CompleteSpace W := hW.completeSpace_coe
+  obtain ⟨c, hc⟩ := h W.starProjection fun g ↦
+    ContinuousLinearMap.ext fun v ↦ (hπ.starProjection_apply_comm hinv g v).symm
+  have hcv (v : H) : c • v ∈ W := by
+    simpa [hc] using W.starProjection_apply_mem v
+  rcases eq_or_ne c 0 with rfl | hc0
+  · left
+    rw [← W.range_starProjection, hc]
+    simp
+  · exact .inr <| Submodule.eq_top_iff'.2 fun v ↦ (W.smul_mem_iff hc0).1 (hcv v)
 
 end ContRepresentation
