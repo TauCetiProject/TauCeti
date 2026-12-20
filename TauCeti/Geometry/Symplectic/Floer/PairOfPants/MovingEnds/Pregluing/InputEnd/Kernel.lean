@@ -454,12 +454,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffi
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-  have : FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-    rw [hker]
-    infer_instance
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv
+    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   rw [floerConformalSobolevOperator_def] at hQu
   rw [floerSobolevOperator_def] at hQv
   -- The gluing isomorphism of the kernels at the input end `i`, for the coefficient fields of

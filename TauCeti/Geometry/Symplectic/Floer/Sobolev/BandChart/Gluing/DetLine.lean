@@ -23,12 +23,16 @@ followed by the rotation of `J_t(v)` by a continuous field `c` of unit vectors
 (`TauCeti.AlmostComplexStructure.rotation`), the unit tangent of the end. At an end of the pair of
 pants this is the rotation of its end chart (`TauCeti.Floer.endModelRotation`), at the end of the
 PSS plane it is `TauCeti.Floer.PSSPlane.endRotation`, and at an input end of a sphere with moving
-input ends it is the rotation by `TauCeti.Floer.movingEndsInputUnitTangent`. This file treats a
-general field `c`, in the namespace `TauCeti.SymplecticForm`:
+input ends it is the rotation by `TauCeti.Floer.movingEndsInputUnitTangent`. That the rotated
+operator has the kernel of `D_v`, and so a finite-dimensional kernel when `D_v` has, is proved in
+`TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization`
+(`TauCeti.SymplecticForm.ker_jetOperator_rotation_comp_floerJetCoeff` and
+`TauCeti.SymplecticForm.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff`, next to
+`TauCeti.SymplecticForm.memLp_rotation_and_floerJetCoeff`). This file treats a general field `c`,
+in the namespace `TauCeti.SymplecticForm`:
 
-* **The rotated operator.** It has the kernel of `D_v`
-  (`TauCeti.SymplecticForm.ker_jetOperator_rotation_comp_floerJetCoeff`), and it is onto when `D_v`
-  is (`TauCeti.SymplecticForm.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`).
+* **The rotated operator is onto** when `D_v` is
+  (`TauCeti.SymplecticForm.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`).
 * **The isomorphism** (`TauCeti.SymplecticForm.rotationEndGluingDetLineEquiv`). For regular pieces,
   `D_u` and `D_v` onto, and a right inverse `Q` of the operator `D_w` along a glued map `w` such
   that the pregluing of the kernels followed by the projection `p ↦ p - Q (D_w p)` is a bijection
@@ -211,11 +215,7 @@ noncomputable def rotationEndGluingDetLineEquiv (ω : SymplecticForm V) {Hv : �
           ConformalSobolev.H1 V U ρ →L[ℝ] Lp V 2 (volume.restrict U)) :
           ConformalSobolev.H1 V U ρ →ₗ[ℝ] Lp V 2 (volume.restrict U)).detLine :=
   have hRot := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB
-  have : FiniteDimensional ℝ ((jetOperator 2 StripSobolev.stripMeasure fun ζ ↦
-      ((Jq ζ.2 (v ζ)).rotation (c ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker :=
-    (ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB).symm ▸ inferInstance
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff U
     ρ ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   (TensorProduct.congr
@@ -577,8 +577,7 @@ theorem detLineEquivOfSurjective_rotationEndGluingDetLineEquiv (ω : SymplecticF
             (LinearMap.detLineEquivOfSurjective hDv).symm b)) =
       (ConformalBandChart.endPreglueKerEquiv Tr R hQ h).detLineCongr
         (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)) := by
-  have := Module.Finite.equiv (LinearEquiv.ofEq _ _
-    (ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB).symm)
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJq hv hcc hc hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff U
     ρ ω (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
   obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hcc hc hvB

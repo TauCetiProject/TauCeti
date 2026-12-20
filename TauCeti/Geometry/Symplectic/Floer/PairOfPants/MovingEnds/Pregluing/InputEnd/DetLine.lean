@@ -236,8 +236,7 @@ theorem eventually_forall_exists_pos_rotationEndGluingDetLineEquiv_apply_eq_smul
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
     (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-  have := Module.Finite.equiv (LinearEquiv.ofEq _ _
-    (ω.ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv hτc hτ hvB).symm)
+  have := ω.finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff hHv hJi hv hτc hτ hvB
   -- The right inverses of the pieces stabilized by the zero maps on `Unit`, the one of `D_v` read
   -- in the chart of the input end.
   rw [floerConformalSobolevOperator_def] at hQu
