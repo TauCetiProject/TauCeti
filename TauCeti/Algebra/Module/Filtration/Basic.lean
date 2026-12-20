@@ -100,13 +100,14 @@ noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p)
 theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) (x : F p) :
     GradedPiece.map u hu p (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk ⟨u x, hu p x.property⟩ :=
-  (rfl)
+  GradedPiece.mapOfLE_mk u (hu p) (hu (p - 1)) x
 
 /-- The identity induces the identity on graded pieces. -/
 @[simp]
 theorem GradedPiece.map_id (hu : ∀ p, F p ≤ (F p).comap LinearMap.id := fun _ ↦ le_rfl)
     (p : ℤ) : GradedPiece.map LinearMap.id hu p = LinearMap.id := by
-  ext; rfl
+  ext x
+  simp [GradedPiece.map_mk]
 
 /-- The zero map induces the zero map on graded pieces. -/
 @[simp]
@@ -126,7 +127,8 @@ theorem GradedPiece.map_comp {O : Type*} [AddCommGroup O] [Module R O] {H : ℤ 
     (hgf : ∀ p, F p ≤ (H p).comap (g ∘ₗ f) := fun p ↦ (hf p).trans (Submodule.comap_mono (hg p)))
     (p : ℤ) :
     GradedPiece.map (g ∘ₗ f) hgf p = GradedPiece.map g hg p ∘ₗ GradedPiece.map f hf p := by
-  ext; rfl
+  ext x
+  simp [GradedPiece.map_mk]
 
 /-- Filtered linear maps with composite zero induce maps of the graded pieces with composite
 zero. -/

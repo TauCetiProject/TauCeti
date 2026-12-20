@@ -127,7 +127,6 @@ namespace MapsTo
 variable {B : Section R M} {C : Section R N} {A : Section R P} {f g : M →ₗ[R] N}
 
 /-- The action of a map preserving a section on its factor. -/
-@[expose]
 def factorMap (h : B.MapsTo C f) : B.Factor →ₗ[R] C.Factor :=
   Subquotient.map f h.snd_le h.fst_le
 
@@ -136,15 +135,27 @@ theorem factorMap_mk (h : B.MapsTo C f) (x : B.snd) :
     h.factorMap (Quotient.mk x) = Quotient.mk (⟨f x, h.snd_le x.property⟩ : C.snd) :=
   Subquotient.map_mk f h.snd_le h.fst_le x
 
+/-- The induced map is injective exactly when membership in the target lower
+endpoint reflects membership in the source lower endpoint on the upper piece. -/
+theorem factorMap_injective_iff (h : B.MapsTo C f) :
+    Function.Injective h.factorMap ↔ B.snd ⊓ C.fst.comap f ≤ B.fst :=
+  Subquotient.map_injective_iff f h.snd_le h.fst_le
+
+/-- Surjectivity on a section factor means that the image of the upper
+endpoint generates the target upper endpoint modulo its lower endpoint. -/
+theorem factorMap_surjective_iff (h : B.MapsTo C f) :
+    Function.Surjective h.factorMap ↔ C.snd ≤ B.snd.map f ⊔ C.fst :=
+  Subquotient.map_surjective_iff f h.snd_le h.fst_le
+
 @[simp]
 theorem factorMap_id (B : Section R M) : (id B).factorMap = LinearMap.id := by
   ext x
-  rfl
+  simp [factorMap_mk]
 
 @[simp]
 theorem factorMap_zero (B : Section R M) (C : Section R N) : (zero B C).factorMap = 0 := by
   ext x
-  rfl
+  simp [factorMap_mk]
 
 /-- Passing to factors respects composition. -/
 theorem factorMap_comp {k : N →ₗ[R] P} (hk : C.MapsTo A k) (hf : B.MapsTo C f) :

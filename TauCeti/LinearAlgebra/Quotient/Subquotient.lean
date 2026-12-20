@@ -75,7 +75,6 @@ variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
 
 /-- A linear map preserving the two submodules induces a map on subquotients.
 Neither pair of submodules needs to be nested. -/
-@[expose]
 def map : p.Subquotient q →ₗ[R] p'.Subquotient q' :=
   mapQ _ _ (f.restrict fun _ hx ↦ hp hx) fun _ hx ↦ hq hx
 

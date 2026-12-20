@@ -205,8 +205,8 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
     C.mem_relFlat_iff_of_shift LinearMap.id.graph
       (by rwa [relComp_graph_id]) (by rwa [graph_id_relComp]) h
 
-/-- The factor of the regular section C♭ ≤ C♯. Keep the explicit endpoints so that
-representative simp lemmas match the existing quotient notation. -/
+-- Explicit endpoints let the representative simp lemmas match the existing quotient notation.
+/-- The regular quotient C♯/C♭ of a linear relation, the factor of `relRegularSection`. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
 
 /-- Transport regular quotients along equality of relations, for example when

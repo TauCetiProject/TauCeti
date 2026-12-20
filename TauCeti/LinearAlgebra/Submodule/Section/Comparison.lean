@@ -37,18 +37,6 @@ namespace MapsTo
 
 variable {B D : Section R M} {C E : Section R N}
 
-/-- The induced map is injective exactly when membership in the target lower
-endpoint reflects membership in the source lower endpoint on the upper piece. -/
-theorem factorMap_injective_iff (h : B.MapsTo C f) :
-    Function.Injective h.factorMap ↔ B.snd ⊓ C.fst.comap f ≤ B.fst :=
-  Subquotient.map_injective_iff f h.snd_le h.fst_le
-
-/-- Surjectivity on a section factor means that the image of the upper
-endpoint generates the target upper endpoint modulo its lower endpoint. -/
-theorem factorMap_surjective_iff (h : B.MapsTo C f) :
-    Function.Surjective h.factorMap ↔ C.snd ≤ B.snd.map f ⊔ C.fst :=
-  Subquotient.map_surjective_iff f h.snd_le h.fst_le
-
 /-- Injectivity on a paired factor gives injectivity on the iterated factor. -/
 theorem induced_factorMap_injective (h : B.MapsTo C f) (k : D.MapsTo E f)
     (hi : Function.Injective (h.pair k).factorMap) :
