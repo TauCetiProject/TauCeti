@@ -79,7 +79,8 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0
     have hb : ((M + N : ℕ) : ℂ) + 1 / 2 = (b : ℂ) := by simp [b]
     -- unfold `halfIntegerApprox` by its equation, naming its cutoff `a` so `ring` sees one atom
     rw [halfIntegerApprox.eq_1, ← ha_def]
-    rw [hζ, hb, hIcc, ← Finset.sum_Ioc_consecutive _ (Nat.zero_le N) (Nat.le_add_left N M), ← hIcc]
+    rw [hζ, hb, hIcc (M + N),
+      ← Finset.sum_Ioc_consecutive _ (Nat.zero_le N) (Nat.le_add_left N M), ← hIcc N]
     field_simp [sub_ne_zero.mpr hs₁, sub_ne_zero.mpr hs₁.symm]
     ring
   rw [heq]
