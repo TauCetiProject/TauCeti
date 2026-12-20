@@ -90,6 +90,10 @@ variable (D : DirectedDiagram (d := d) h H ι)
   rw [mem_active, mem_active, restrictScalars_wall, ne_eq,
     DirectedWall.projection_restrictScalars_label_eq_one_iff]
 
+/-- Undoing scalar restriction leaves the active walls at each cutoff unchanged. -/
+@[simp] theorem active_ofRestrictScalars (k : ℕ) : D'.ofRestrictScalars.active k = D'.active k := by
+  rw [← active_restrictScalars (K := K), restrictScalars_ofRestrictScalars]
+
 variable (K) in
 /-- Paths avoiding the active walls of `D` avoid those of its restriction, keeping vertices. -/
 def restrictScalarsLevelPath (k : ℕ) :
@@ -126,6 +130,7 @@ theorem levelPathProduct_restrictScalars (k : ℕ)
     (Quiver.Path.map_wallPathProduct _ _ _ F p).symm
   simp only [F, MulEquiv.coe_toMonoidHom, restrictScalars_wall, DirectedWall.restrictScalars_label,
     PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm]
+  -- The equivalence of active sets preserves the underlying wall index by definition.
   rfl
 
 /-- A finite path product of the restriction is computed by the corresponding path of `D`. -/
@@ -228,6 +233,7 @@ theorem mem_active_mapRestrictScalars_iff (k : ℕ) (j : ι) :
   rw [← active_restrictScalars (K := K), restrictScalars_mapRestrictScalars, mem_active,
     projection_map_wall, restrictScalars_wall, DirectedWall.restrictScalars_label,
     PositiveDegrees.projection_completedBCHRestrictScalarsTransEquiv_symm]
+  -- Both sides now test the same projected label under the restricted truncated map.
   exact Iff.rfl
 
 /-- Changing the coefficient ring can only drop walls whose projected labels become trivial. -/

@@ -231,6 +231,7 @@ theorem projection_completedBCHRestrictScalarsTransEquiv (k : ℕ)
     (x : d.completedBCHGroup ℒₜᵣ) :
     projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) =
       d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k (projection k x) := by
+  -- Projection lands in the tower object at k, definitionally the truncated BCH group.
   erw [completedBCHRestrictScalarsTransEquiv_apply,
     truncatedBCHRestrictScalarsTransEquiv_apply, projection_completedBCHRestrictScalarsEquiv_symm,
     projection_completedBCHRestrictScalarsEquiv, projection_completedBCHRestrictScalarsEquiv]
@@ -241,6 +242,7 @@ theorem projection_completedBCHRestrictScalarsTransEquiv_symm (k : ℕ)
     (x : d.completedBCHGroup ℒᵣ) :
     projection k ((d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x) =
       (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm (projection k x) := by
+  -- Projection lands in the tower object at k, definitionally the truncated BCH group.
   erw [completedBCHRestrictScalarsTransEquiv_symm_apply,
     truncatedBCHRestrictScalarsTransEquiv_symm_apply,
     projection_completedBCHRestrictScalarsEquiv_symm,
