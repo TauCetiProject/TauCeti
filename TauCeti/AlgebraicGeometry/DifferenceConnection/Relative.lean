@@ -118,6 +118,35 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 @[ext] lemma hom_ext {E F : RelativeDifferenceConnection σ I} {f g : E ⟶ F}
     (h : f.hom.hom = g.hom.hom) : f = g := ObjectProperty.hom_ext _ (Inserter.hom_ext h)
 
+/-- Construct an isomorphism of relative difference connections from an isomorphism of underlying
+sheaves intertwining the connection isomorphisms away from the pole divisor. -/
+def isoMk {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h : E.iso.hom ≫ (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map e.hom) =
+      (pullback (Scheme.Opens.ι I.support.compl)).map e.hom ≫ F.iso.hom) : E ≅ F where
+  hom := homMk e.hom h
+  inv := homMk e.inv <| by
+    have h' := congrArg (fun k ↦ (pullback (Scheme.Opens.ι I.support.compl)).map e.inv ≫ k ≫
+      (pullback (Scheme.Opens.ι I.support.compl)).map ((pullback σ).map e.inv)) h
+    simpa [← CategoryTheory.Functor.map_comp_assoc, ← CategoryTheory.Functor.map_comp] using
+      h'.symm
+  hom_inv_id := hom_ext e.hom_inv_id
+  inv_hom_id := hom_ext e.inv_hom_id
+
+@[simp] lemma isoMk_hom_hom_hom {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h) : (isoMk e h).hom.hom.hom = e.hom := (rfl)
+
+@[simp] lemma isoMk_inv_hom_hom {E F : RelativeDifferenceConnection σ I} (e : E.sheaf ≅ F.sheaf)
+    (h) : (isoMk e h).inv.hom.hom = e.inv := (rfl)
+
+/-- Composing horizontal morphisms with `isoMk` commutes whenever the underlying sheaf square
+commutes. -/
+lemma comp_isoMk_hom {E₁ E₂ F₁ F₂ : RelativeDifferenceConnection σ I}
+    (f : E₁ ⟶ E₂) (g : F₁ ⟶ F₂) (e₁ : E₁.sheaf ≅ F₁.sheaf) (e₂ : E₂.sheaf ≅ F₂.sheaf)
+    (h₁ h₂) (hsq : f.hom.hom ≫ e₂.hom = e₁.hom ≫ g.hom.hom) :
+    f ≫ (isoMk e₂ h₂).hom = (isoMk e₁ h₁).hom ≫ g :=
+  hom_ext (by simpa only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+    isoMk_hom_hom_hom] using hsq)
+
 -- The functor body must reduce in the public forget_map statement to type its right side.
 variable (σ I) in
 /-- The forgetful functor from relative difference connections to finite locally free sheaves. -/
