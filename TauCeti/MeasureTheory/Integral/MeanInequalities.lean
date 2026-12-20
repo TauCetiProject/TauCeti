@@ -78,6 +78,8 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
+* `TauCeti.integral_norm_sq_le_two_mul_sq_mul_add`: `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)` when
+  `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost everywhere.
 * `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner` and
   `TauCeti.integral_mul_norm_sq_le_of_mul_le_integral_mul_inner_of_le`: weighted coercivity
   `δ ∫ w ‖η‖² ≤ ∫ w ⟪G, η⟫` bounds `∫ w ‖η‖²` by `δ⁻² ∫ w ‖G‖²`, also after changing to a
@@ -533,6 +535,22 @@ theorem setAverage_le_of_setIntegral_le_add_sq_mul_norm_sq {E : Type*} [NormedAd
   rw [inv_pow]
   field_simp
   ring
+
+/-- **Squared integral bound from a pointwise bound by a sum.** If `‖f‖ ≤ c (‖g‖ + ‖h‖)` almost
+everywhere, with `‖g‖²` and `‖h‖²` integrable, then `∫ ‖f‖² ≤ 2 c² (∫ ‖g‖² + ∫ ‖h‖²)`. The
+functions are sections of families of seminormed groups, such as the fibres of a vector bundle. -/
+theorem integral_norm_sq_le_two_mul_sq_mul_add {c : ℝ} {E₁ E₂ E₃ : β → Type*}
+    [∀ x, SeminormedAddCommGroup (E₁ x)] [∀ x, SeminormedAddCommGroup (E₂ x)]
+    [∀ x, SeminormedAddCommGroup (E₃ x)] {f : (x : β) → E₁ x} {g : (x : β) → E₂ x}
+    {h : (x : β) → E₃ x} (hg : Integrable (fun x ↦ ‖g x‖ ^ 2) ν)
+    (hh : Integrable (fun x ↦ ‖h x‖ ^ 2) ν) (hf : ∀ᵐ x ∂ν, ‖f x‖ ≤ c * (‖g x‖ + ‖h x‖)) :
+    ∫ x, ‖f x‖ ^ 2 ∂ν ≤ 2 * c ^ 2 * (∫ x, ‖g x‖ ^ 2 ∂ν + ∫ x, ‖h x‖ ^ 2 ∂ν) := by
+  rw [← integral_add hg hh, ← integral_const_mul]
+  refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) ((hg.add hh).const_mul _) ?_
+  filter_upwards [hf] with x hx
+  have hsq : ‖f x‖ ^ 2 ≤ (c * (‖g x‖ + ‖h x‖)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+  nlinarith [sq_nonneg (‖g x‖ - ‖h x‖)]
+
 end TauCeti
 
 namespace MeasureTheory

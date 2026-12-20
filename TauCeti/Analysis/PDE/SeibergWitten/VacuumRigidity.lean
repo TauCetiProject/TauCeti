@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.L2Bounds
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Rigidity of the vacuum at large parameter: labels of nonpositive area
@@ -42,7 +43,7 @@ the Hilbert–Schmidt sense.
 * **The Dirac equation.** Since `D_{A₀} u₀ = 0`
   (`TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`), the Dirac equation
   bounds `∂bar_a α` by `c (|∇β| + |β|)`; integrated, this is
-  `TauCeti.SeibergWitten.integral_norm_sq_le_two_mul_sq_mul_add`.
+  `TauCeti.integral_norm_sq_le_two_mul_sq_mul_add`.
 * **The projected Weitzenböck inequality for `β`**,
   `-Δ|β|² / 2 + |∇β|² + (r / 4) (s + t + 1) t ≤ c |β| (|∇_a α| + |β|)`. With Taubes's
   perturbation the error of the `β` equation has no term in `α` alone, since the canonical pair
@@ -62,16 +63,17 @@ constant, survives: the coarse bounds alone only give these quantities to order 
 
 * `TauCeti.SeibergWitten.ae_norm_eq_zero_and_norm_eq_one_of_integral_one_sub_add_nonpos`: on a
   finite measure space, the inputs above, with `∫ (1 - s + t) ≤ 0` in place of the pairing, force
-  `∇_a α = 0`, `∇β = 0`, `β = 0` and `|α| = 1` almost everywhere.
+  `|∇_a α| = 0`, `|∇β| = 0`, `|β| = 0` and `|α| = 1` almost everywhere.
 * `TauCeti.SeibergWitten.`
   `norm_eq_zero_and_norm_eq_one_and_poincarePairing_eq_zero_of_poincarePairing_nonpos`: on a
-  closed oriented Riemannian four-manifold, if `⟨[F], [ω]⟩ ≤ 0` then `∇_a α = 0`, `∇β = 0`,
-  `β = 0` and `|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`.
+  closed oriented Riemannian four-manifold, if `⟨[F], [ω]⟩ ≤ 0` then `|∇_a α| = 0`, `|∇β| = 0`,
+  `|β| = 0` and `|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`.
 
 The Kähler identity, the Dirac bound and the Weitzenböck inequality enter as hypotheses: this file
 is the absorption argument that turns them into the vacuum. Only the pointwise norms of the
 sections enter, so `α`, `β` and their derivatives are sections of arbitrary families of seminormed
-groups.
+groups, and the conclusions are that their seminorms vanish. When the fibres are normed, as for a
+Hermitian vector bundle, this says that `∇_a α`, `∇β` and `β` vanish.
 
 ## References
 
@@ -148,9 +150,8 @@ private theorem integral_eq_zero_of_integral_one_sub_add_nonpos [IsFiniteMeasure
     ∫ x, ‖Dα x‖ ^ 2 ∂μ = 0 ∧ ∫ x, ‖Dβ x‖ ^ 2 ∂μ = 0 ∧ ∫ x, ‖β x‖ ^ 2 ∂μ = 0 ∧
       ∫ x, (1 - ‖α x‖ ^ 2) ^ 2 ∂μ = 0 := by
   have hr : 0 < r := by linarith
-  have hB := integral_norm_sq_add_mul_integral_norm_sq_le_mul_integral_norm_sq hr hcr hg hg0 hDα
-    hβ hDβ hW
-  have hZ := integral_norm_sq_le_two_mul_sq_mul_add hβ hDβ hdirac
+  have hB := integral_norm_sq_add_mul_integral_norm_sq_le_mul_integral_norm_sq hr hcr hg hg0 hDα hW
+  have hZ := integral_norm_sq_le_two_mul_sq_mul_add hDβ hβ hdirac
   have hA := integral_one_sub_add_mul_le hα hβ hαα hβα hS hαK
   set T := ∫ x, ‖Dα x‖ ^ 2 ∂μ
   set P := ∫ x, ‖Dβ x‖ ^ 2 ∂μ
@@ -197,7 +198,8 @@ zero, standing for `Δ|β|²`. Suppose that `8 ≤ r`, `16 c ≤ r`, `0 ≤ K` a
 * `∫ |∇_a α|² ≤ 2 ∫ |∂bar_a α|² + (r / 4) ∫ (1 - |α|² + |β|²) |α|²`;
 * `∫ (1 - |α|² + |β|²) ≤ 0`.
 
-Then `∇_a α = 0`, `∇β = 0`, `β = 0` and `|α| = 1` almost everywhere. With
+Then `|∇_a α| = 0`, `|∇β| = 0`, `|β| = 0` and `|α| = 1` almost everywhere; when the fibres are
+normed, `∇_a α`, `∇β` and `β` vanish almost everywhere. With
 `⟨ω, F⟩ = (r / 4) (1 - |α|² + |β|²)`, the last two hypotheses are the Kähler identity and the
 sign `⟨[F], [ω]⟩ ≤ 0` of the Poincaré pairing. -/
 theorem ae_norm_eq_zero_and_norm_eq_one_of_integral_one_sub_add_nonpos [IsFiniteMeasure μ]
@@ -278,8 +280,9 @@ with `|α|²`, `|∇_a α|²`, `|∇β|²` continuous and `|β|²` of class `C²
 * `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²)`,
 
 and that the Kähler identity holds in the form `∫ |∇_a α|² ≤ 2 ∫ |∂bar_a α|² + ∫ ⟨ω, F⟩ |α|²`.
-If the Poincaré pairing satisfies `⟨[F], [ω]⟩ ≤ 0`, then `∇_a α = 0`, `∇β = 0`, `β = 0` and
-`|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`.
+If the Poincaré pairing satisfies `⟨[F], [ω]⟩ ≤ 0`, then `|∇_a α| = 0`, `|∇β| = 0`, `|β| = 0`
+and `|α| = 1` everywhere, and `⟨[F], [ω]⟩ = 0`; when the fibres are normed, `∇_a α`, `∇β` and `β`
+vanish.
 
 For `F` the curvature of a connection on `E`, `⟨[F], [ω]⟩ = 2π ⟨c₁(E) ∪ [ω], [M]⟩`: a label of
 negative area admits no such solution, and on a label of area zero a solution is the vacuum. -/
