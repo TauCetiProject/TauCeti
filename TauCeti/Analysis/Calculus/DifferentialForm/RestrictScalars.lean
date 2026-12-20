@@ -10,10 +10,10 @@ public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 /-!
 # Exterior differentiation and restriction of scalars
 
-Differentiating a differentiable form and restricting its alternating map to a smaller scalar
-field commutes with forming the exterior derivative. In particular a closed holomorphic form on
-a complex normed space is closed when regarded as a real form with complex values. This lets the
-real Poincaré homotopy computation apply to holomorphic differential forms.
+For a form differentiable over the larger field, restricting the scalars of its values commutes
+with the exterior derivative, within a set at points of unique differentiation over the smaller
+field. This compares the holomorphic exterior derivative in complex charts with the exterior
+derivative of the associated real forms with complex values in the holomorphic de Rham complex.
 
 The mathematical motivation is the radial homotopy in HodgeConjecture's
 `HodgeConjecture/Mathlib/Analysis/Calculus/DifferentialForm/Poincare.lean`
@@ -45,7 +45,7 @@ theorem DifferentiableWithinAt.extDerivWithin_restrictScalars
   simp [ContinuousAlternatingMap.alternatizeUncurryFin_apply, R]
 
 /-- Exterior differentiation commutes with restricting the scalar field of a differentiable form.
-A complex closed form, for instance, remains closed as a real form with complex values. -/
+A closed holomorphic form, for instance, remains closed as a real form with complex values. -/
 theorem DifferentiableAt.extDeriv_restrictScalars (hω : DifferentiableAt 𝕜' ω x) :
     extDeriv (fun y ↦ (ω y).restrictScalars 𝕜) x = (extDeriv ω x).restrictScalars 𝕜 := by
   simpa only [extDerivWithin_univ] using
