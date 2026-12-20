@@ -75,10 +75,17 @@ theorem isIso_singularCohomologyMap_preimage_snd_compl_of_starConvex (hK : StarC
     ((ContinuousMap.HomotopyEquiv.refl B).prodCongr
         ((starConvex_singleton y).complSphereHomotopyEquiv rfl hyr)).trans
       (Homeomorph.Set.preimageSnd {y}ᶜ).symm.toHomotopyEquiv
-  have he₁ (x : B × sphere y r) : (e₁ x : B × F) = (x.1, (x.2 : F)) :=
-    Prod.ext rfl (hK.coe_complSphereHomotopyEquiv_apply hy hKr x.2)
-  have he₂ (x : B × sphere y r) : (e₂ x : B × F) = (x.1, (x.2 : F)) :=
-    Prod.ext rfl ((starConvex_singleton y).coe_complSphereHomotopyEquiv_apply rfl hyr x.2)
+  have he₁ (x : B × sphere y r) : (e₁ x : B × F) = (x.1, (x.2 : F)) := by
+    simp only [e₁, ContinuousMap.HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+      ContinuousMap.HomotopyEquiv.prodCongr_apply, ContinuousMap.HomotopyEquiv.refl_apply]
+    rw [← Function.comp_apply (f := Subtype.val), Homeomorph.Set.subtypeVal_comp_preimageSnd_symm]
+    exact congrArg (Prod.mk x.1) (hK.coe_complSphereHomotopyEquiv_apply hy hKr x.2)
+  have he₂ (x : B × sphere y r) : (e₂ x : B × F) = (x.1, (x.2 : F)) := by
+    simp only [e₂, ContinuousMap.HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+      ContinuousMap.HomotopyEquiv.prodCongr_apply, ContinuousMap.HomotopyEquiv.refl_apply]
+    rw [← Function.comp_apply (f := Subtype.val), Homeomorph.Set.subtypeVal_comp_preimageSnd_symm]
+    exact congrArg (Prod.mk x.1)
+      ((starConvex_singleton y).coe_complSphereHomotopyEquiv_apply (mem_singleton y) hyr x.2)
   exact TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv _ e₁ e₂
     (fun x ↦ (he₁ x).trans (he₂ x).symm) R k M n
 
