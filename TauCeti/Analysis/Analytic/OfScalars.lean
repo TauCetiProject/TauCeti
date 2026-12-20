@@ -13,6 +13,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Analytic.ConvergenceRadius
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Finset.Basic
 
@@ -96,6 +98,19 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 public section
 
 open scoped BigOperators ENNReal NNReal
+
+namespace TauCeti
+
+/-- Over any topological field `𝕜`, the one-variable series `TauCeti.mkPiRingSeries 𝕜 c` coincides
+with `FormalMultilinearSeries.ofScalars 𝕜 c`. -/
+theorem mkPiRingSeries_eq_ofScalars {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
+    [IsTopologicalRing 𝕜] (c : ℕ → 𝕜) :
+    mkPiRingSeries 𝕜 c = FormalMultilinearSeries.ofScalars 𝕜 c := by
+  ext1 n
+  rw [mkPiRingSeries_def, ← (FormalMultilinearSeries.ofScalars 𝕜 c n).mkPiRing_apply_one_eq_self]
+  simp [FormalMultilinearSeries.ofScalars]
+
+end TauCeti
 
 namespace FormalMultilinearSeries
 
@@ -404,9 +419,10 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
 then `‖z‖₊` is at most the radius of convergence. -/
 theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
-  (ofScalars 𝕜 c).le_radius_of_tendsto (r := ‖z‖₊) (l := 0)
-    (by simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm)
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius := by
+  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
+  exact TauCeti.le_radius_mkPiRingSeries_of_summable_at
+    (by simpa only [smul_eq_mul, mul_comm] using h)
 
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence
@@ -414,14 +430,9 @@ at least the radius of that disk. -/
 theorem le_radius_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜] (a : ℕ → 𝕜)
     {r : ℝ≥0∞} (h : ∀ z : 𝕜, z ≠ 0 → ‖z‖ₑ < r → Summable fun n : ℕ ↦ a n * z ^ n) :
     r ≤ (ofScalars 𝕜 a).radius := by
-  refine ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ?_
-  obtain ⟨u, htu, hur⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp ht
-  obtain ⟨z, htz, hzu⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp htu)
-  have hz0 : z ≠ 0 := by
-    rintro rfl
-    simp at htz
-  exact (ENNReal.coe_le_coe.mpr htz.le).trans
-    (le_radius_ofScalars_of_summable_at (h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)))
+  rw [← TauCeti.mkPiRingSeries_eq_ofScalars]
+  exact TauCeti.le_radius_mkPiRingSeries_of_summable a fun z hz0 hz ↦ by
+    simpa only [smul_eq_mul, mul_comm] using h z hz0 hz
 
 /-- **Zero-freeness of the analytic sum forces the disk into the disk of convergence.** Over a
 densely normed field, if the sum of a scalar series, which is `0` where the series does not
@@ -512,9 +523,9 @@ theorem hasFPowerSeriesOnBall_of_hasSum_mul_pow {𝕜 : Type*} [DenselyNormedFie
     {c : ℕ → 𝕜} {G : 𝕜 → 𝕜} {ρ : ℝ≥0∞} (hρ : 0 < ρ)
     (hG : ∀ z ∈ Metric.eball (0 : 𝕜) ρ, HasSum (fun n ↦ c n * z ^ n) (G z)) :
     HasFPowerSeriesOnBall G (ofScalars 𝕜 c) 0 ρ := by
-  refine ⟨le_radius_ofScalars_of_summable c (fun z _ hz ↦
-    (hG z (mem_eball_zero_iff.mpr hz)).summable), hρ, fun {z} hz ↦ ?_⟩
-  simpa only [ofScalars_apply_eq, smul_eq_mul, zero_add] using hG z hz
+  rw [← mkPiRingSeries_eq_ofScalars]
+  exact hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hρ fun z hz ↦ by
+    simpa only [smul_eq_mul, mul_comm, zero_add] using hG z hz
 
 open scoped Topology in
 open Filter in
@@ -693,15 +704,6 @@ theorem hasFPowerSeriesOnBall_inverse_one_sub_pow (𝕜 A : Type*) [Nontrivially
     convert hasSum_choose_mul_geometric_of_norm_lt_one' k hy using 1
     ext n
     rw [FormalMultilinearSeries.ofScalars_apply_eq, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
-
-/-- Over any topological field `𝕜`, the one-variable series `TauCeti.mkPiRingSeries 𝕜 c` coincides
-with `FormalMultilinearSeries.ofScalars 𝕜 c`. -/
-theorem mkPiRingSeries_eq_ofScalars {𝕜 : Type*} [Field 𝕜] [TopologicalSpace 𝕜]
-    [IsTopologicalRing 𝕜] (c : ℕ → 𝕜) :
-    mkPiRingSeries 𝕜 c = FormalMultilinearSeries.ofScalars 𝕜 c := by
-  ext1 n
-  rw [mkPiRingSeries_def, ← (FormalMultilinearSeries.ofScalars 𝕜 c n).mkPiRing_apply_one_eq_self]
-  simp [FormalMultilinearSeries.ofScalars]
 
 /-- Multiplying a real sequence by the index `s` preserves weighted summability strictly inside
 the radius `R`. -/
