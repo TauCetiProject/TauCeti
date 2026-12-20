@@ -116,6 +116,17 @@ lemma objectCode_congr {X Y : C} (e : X ≅ Y) : objectCode X = objectCode Y :=
 
 lemma objectCode_surjective : Function.Surjective (objectCode : C → ObjectCode C) :=
   fun c => ⟨objectCodeOut c, objectCode_objectCodeOut c⟩
+variable {D : Type u'} [Category.{v'} D] [EssentiallySmall.{w'} D]
+
+/-- The function on small object codes induced by the functor on skeletons. -/
+noncomputable def ObjectCode.map (F : C ⥤ D) (x : ObjectCode.{w} C) : ObjectCode.{w'} D :=
+  equivShrink _ (F.mapSkeleton.obj ((equivShrink _).symm x))
+
+@[simp] theorem ObjectCode.map_objectCode (F : C ⥤ D) (X : C) :
+    ObjectCode.map.{w, w'} F (objectCode X) = objectCode (F.obj X) := by
+  rw [ObjectCode.map, objectCode, Equiv.symm_apply_apply, Functor.mapSkeleton_obj_toSkeleton,
+    objectCode]
+
 
 end ObjectCode
 

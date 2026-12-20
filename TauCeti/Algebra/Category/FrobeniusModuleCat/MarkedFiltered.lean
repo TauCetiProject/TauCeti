@@ -847,19 +847,6 @@ theorem induction {motive : MarkedFormalTypeClasses P → Prop}
   obtain ⟨M, rfl⟩ := mk_surjective x
   exact h M
 
-/-- Lift a function on marked filtered modules that is constant on isomorphism classes. -/
-def lift {α : Sort*} (f : MarkedFilteredModule P → α)
-    (_hf : ∀ M N : MarkedFilteredModule P, Nonempty (M ≅ N) → f M = f N) :
-    MarkedFormalTypeClasses P → α :=
-  fun x ↦ f (Function.surjInv mk_surjective x)
-
-@[simp]
-theorem lift_mk {α : Sort*} (f : MarkedFilteredModule P → α)
-    (hf : ∀ M N : MarkedFilteredModule P, Nonempty (M ≅ N) → f M = f N)
-    (M : MarkedFilteredModule P) :
-    lift f hf (mk M) = f M := by
-  exact hf _ _ (mk_eq_mk_iff.mp (Function.surjInv_eq mk_surjective (mk M)))
-
 /-- The distinguished basepoint given by the split marked filtered module. -/
 def basepoint (P : Fin n → FrobeniusModuleCat σ) [∀ i, Module.Projective R (P i).carrier] :
     MarkedFormalTypeClasses P :=
@@ -877,14 +864,14 @@ def map {S : Type u} [CommRing S] {τ : S →+* S}
     {m : ℕ} {U : Fin m → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
     (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) :
     MarkedFormalTypeClasses P → MarkedFormalTypeClasses U :=
-  lift (fun M ↦ mk (F.obj M)) fun _ _ h ↦ mk_eq_mk_iff.mpr (h.map F.mapIso)
+  TauCeti.ObjectCode.map F
 
 @[simp] theorem map_mk {S : Type u} [CommRing S] {τ : S →+* S}
     [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} τ)]
     {m : ℕ} {U : Fin m → FrobeniusModuleCat τ} [∀ i, Module.Projective S (U i).carrier]
     (F : MarkedFilteredModule P ⥤ MarkedFilteredModule U) (M : MarkedFilteredModule P) :
     map F (mk M) = mk (F.obj M) :=
-  lift_mk _ _ M
+  TauCeti.ObjectCode.map_objectCode F M
 
 /-- Transport isomorphism classes along graded isomorphisms `e i : P i ≅ Q i`. -/
 def mapGrading (e : ∀ i, P i ≅ Q i) :
@@ -1140,30 +1127,6 @@ namespace MarkedFilteredModule
 @[simp] theorem ofCocycle_proj_one (c : P₁.carrier →ₗ[R] P₀.carrier) :
     (ofCocycle P₀ P₁ c).proj 1 = cocycleExtensionSnd P₀ P₁ c := (rfl)
 
-/-- A horizontal section of the extension projection splits the marked filtration. -/
-def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
-    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    split ![P₀, P₁] ≅ ofCocycle P₀ P₁ c :=
-  splitIsoOfShortExactSection (cocycleExtensionShortComplex_shortExact P₀ P₁ c) s hs
-
-@[simp] theorem splitIsoOfSection_hom_stepMap_zero (c : P₁.carrier →ₗ[R] P₀.carrier)
-    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    (splitIsoOfSection P₀ P₁ c s hs).hom.stepMap 0 =
-      𝟙 0 := by
-  rfl
-
-@[simp] theorem splitIsoOfSection_hom_stepMap_one (c : P₁.carrier →ₗ[R] P₀.carrier)
-    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    (splitIsoOfSection P₀ P₁ c s hs).hom.stepMap 1 =
-      biprod.snd := by
-  rfl
-
-@[simp] theorem splitIsoOfSection_hom_stepMap_two (c : P₁.carrier →ₗ[R] P₀.carrier)
-    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    (splitIsoOfSection P₀ P₁ c s hs).hom.stepMap 2 =
-      biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s := by
-  rfl
-
 /-- The zero cocycle represents the split marked filtration. -/
 theorem nonempty_ofCocycle_zero_iso_split :
     Nonempty (ofCocycle P₀ P₁ 0 ≅ split ![P₀, P₁]) := by
@@ -1172,7 +1135,7 @@ theorem nonempty_ofCocycle_zero_iso_split :
     (cocycleExtensionShortComplex_g_comp_inr P₀ P₁ 0)
   rw [splittingCocycle_cocycleExtension] at h
   obtain ⟨s, hs⟩ := h.mp (Submodule.Quotient.mk_zero _)
-  exact ⟨(splitIsoOfSection P₀ P₁ 0 s hs).symm⟩
+  exact ⟨(splitIsoOfShortExactSection (cocycleExtensionShortComplex_shortExact P₀ P₁ 0) s hs).symm⟩
 
 end MarkedFilteredModule
 
