@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.NumberTheory.NumberField.Basic
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.RingTheory.Frobenius
 public import TauCeti.RingTheory.Ideal.WildInertia
 
@@ -200,5 +201,131 @@ variable {F Q}
 theorem isArithFrobAtIntegralPrime_iff {σ : Field.absoluteGaloisGroup F} :
     IsArithFrobAtIntegralPrime σ Q ↔ (toIntegralClosure F σ).toAlgHom.IsArithFrobAt Q := by
   rw [toAlgHom_toIntegralClosure]
+
+/-- The inertia group `I_Q` viewed inside the decomposition group `D_Q` is a normal subgroup. -/
+instance instNormalInertiaGroupSubgroupOfDecompositionGroup :
+    ((inertiaGroup F Q).subgroupOf (decompositionGroup F Q)).Normal := by
+  constructor
+  intro ⟨n, hnD⟩ hn ⟨g, hgD⟩
+  rw [Subgroup.mem_subgroupOf] at hn ⊢
+  have hmem : g * n * g⁻¹ ∈ (inertiaGroup F Q).map (MulAut.conj g) :=
+    ⟨n, hn, by simp [MulAut.conj_apply]⟩
+  rwa [← Ideal.inertia_smul, MulAction.mem_stabilizer_iff.mp hgD] at hmem
+
+/-! ### Transport by ring automorphisms of `F^alg` -/
+
+private theorem mem_integralClosure_map_ringEquiv {E : Type*} [Field E]
+    (e : AlgebraicClosure E ≃+* AlgebraicClosure E) {x : AlgebraicClosure E}
+    (hx : x ∈ integralClosure (𝓞 E) (AlgebraicClosure E)) :
+    e x ∈ integralClosure (𝓞 E) (AlgebraicClosure E) := by
+  rw [mem_integralClosure_iff] at hx ⊢
+  exact ((isIntegral_trans (R := ℤ) _ hx).map e.toRingHom.toIntAlgHom).tower_top
+
+/-- A ring automorphism `c` of `E^alg` restricts to a ring automorphism of the integral closure of
+`𝓞 E` in `E^alg`. -/
+def integralClosureRingEquiv {E : Type*} [Field E]
+    (c : AlgebraicClosure E ≃+* AlgebraicClosure E) :
+    integralClosure (𝓞 E) (AlgebraicClosure E) ≃+*
+      integralClosure (𝓞 E) (AlgebraicClosure E) :=
+  c.restrict (integralClosure (𝓞 E) (AlgebraicClosure E))
+    (integralClosure (𝓞 E) (AlgebraicClosure E)) fun x ↦
+    ⟨mem_integralClosure_map_ringEquiv c, fun hx ↦ by
+      simpa only [RingEquiv.symm_apply_apply] using mem_integralClosure_map_ringEquiv c.symm hx⟩
+
+/-- `integralClosureRingEquiv c` acts on `integralClosure (𝓞 E) E^alg` as `c` acts on `E^alg`. -/
+@[simp]
+theorem coe_integralClosureRingEquiv {E : Type*} [Field E]
+    (c : AlgebraicClosure E ≃+* AlgebraicClosure E)
+    (x : integralClosure (𝓞 E) (AlgebraicClosure E)) :
+    ((integralClosureRingEquiv c x : integralClosure (𝓞 E) (AlgebraicClosure E)) :
+      AlgebraicClosure E) = c x :=
+  RingEquiv.restrict_apply_coe c _ _ _ x
+
+/-- The inverse of `integralClosureRingEquiv c` is `integralClosureRingEquiv c.symm`. -/
+@[simp]
+theorem integralClosureRingEquiv_symm {E : Type*} [Field E]
+    (c : AlgebraicClosure E ≃+* AlgebraicClosure E) :
+    (integralClosureRingEquiv c).symm = integralClosureRingEquiv c.symm := by
+  ext x
+  apply c.injective
+  rw [← coe_integralClosureRingEquiv c, RingEquiv.apply_symm_apply,
+    coe_integralClosureRingEquiv c.symm, RingEquiv.apply_symm_apply]
+
+/-- `integralClosureRingEquiv` sends the identity automorphism to the identity. -/
+@[simp]
+theorem integralClosureRingEquiv_refl (E : Type*) [Field E] :
+    integralClosureRingEquiv (RingEquiv.refl (AlgebraicClosure E)) = RingEquiv.refl _ := by
+  ext x
+  exact coe_integralClosureRingEquiv _ x
+
+/-- `integralClosureRingEquiv` respects composition of ring automorphisms. -/
+@[simp]
+theorem integralClosureRingEquiv_trans {E : Type*} [Field E]
+    (c₁ c₂ : AlgebraicClosure E ≃+* AlgebraicClosure E) :
+    integralClosureRingEquiv (c₁.trans c₂) =
+      (integralClosureRingEquiv c₁).trans (integralClosureRingEquiv c₂) := by
+  ext x
+  simp
+
+/-- Pulling back `Q.map (integralClosureRingEquiv c)` to `𝓞 E` gives the image of `Q.under (𝓞 E)`
+under `RingOfIntegers.mapRingEquiv τ`. -/
+theorem under_map_integralClosureRingEquiv {E : Type*} [Field E]
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (τ x))
+    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) :
+    (Q.map (integralClosureRingEquiv c).toRingHom).under (𝓞 E) =
+      (Q.under (𝓞 E)).map (RingOfIntegers.mapRingEquiv τ : 𝓞 E →+* 𝓞 E) := by
+  set cO := integralClosureRingEquiv c
+  have hc_int (b : 𝓞 E) :
+      cO (algebraMap (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E)) b) =
+        algebraMap (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+          (RingOfIntegers.mapRingEquiv τ b) := by
+    apply Subtype.ext
+    rw [coe_integralClosureRingEquiv, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
+      IsScalarTower.algebraMap_apply (𝓞 E) E (AlgebraicClosure E),
+      IsScalarTower.algebraMap_apply (𝓞 E) E (AlgebraicClosure E),
+      ← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap, hc,
+      RingOfIntegers.mapRingEquiv_apply]
+  ext y
+  obtain ⟨x, rfl⟩ := (RingOfIntegers.mapRingEquiv τ).surjective y
+  rw [Ideal.apply_mem_of_equiv_iff, Ideal.mem_under, Ideal.mem_under, ← hc_int,
+    RingEquiv.toRingHom_eq_coe, Ideal.apply_mem_of_equiv_iff]
+
+/-- **Arithmetic Frobenius transports along a ring automorphism.** Let `c` be a ring automorphism of
+`E^alg` restricting to `τ : E ≃+* E`, `Q` an ideal of `integralClosure (𝓞 E) E^alg`, and `Q'` the
+image of `Q` under `c`. Then `τ.algAutCongr c hc φ` is an arithmetic Frobenius at `Q'` whenever
+`φ` is an arithmetic Frobenius at `Q`. -/
+theorem IsArithFrobAtIntegralPrime.algAutCongr {E : Type*} [Field E]
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
+      algebraMap E (AlgebraicClosure E) (τ x))
+    {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
+    {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
+    IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
+      (Q.map (integralClosureRingEquiv c).toRingHom) := by
+  set cO := integralClosureRingEquiv c
+  set Q' := Q.map cO.toRingHom
+  have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
+    rw [under_map_integralClosureRingEquiv hc Q]
+    exact Nat.card_congr
+      (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
+  let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
+  intro y
+  obtain ⟨x, rfl⟩ := cO.surjective y
+  have hsmul : MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      (τ.algAutCongr c hc φe) (cO x) = cO (MulSemiringAction.toAlgHom (𝓞 E)
+        (integralClosure (𝓞 E) (AlgebraicClosure E)) φe x) := by
+    apply Subtype.ext
+    rw [MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
+      coe_integralClosureRingEquiv, coe_integralClosureRingEquiv, MulSemiringAction.toAlgHom_apply,
+      integralClosure.coe_smul, AlgEquiv.smul_def]
+    exact (τ.semiconj_algAutCongr c hc φe x.val).symm
+  rw [hcard]
+  have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
+      φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
+    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
+  rw [map_sub, map_pow, ← hsmul] at hmem
+  exact hmem
 
 end TauCeti.GaloisRep
