@@ -46,7 +46,7 @@ theorem exists_gt_ext_ne_zero (h : IsPrestandardlyStratified D)
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hS N x
     (Ext.eq_zero_of_projective _) (add_comm 1 n)
   have hK := (isPrestandardlyStratified_def D).mp h i
-  apply exists_standard_ext_ne_zero hK (x := y)
+  apply exists_standardQuotient_ext_ne_zero hK (x := y)
   intro hzero
   rw [hzero, Ext.comp_zero] at hy
   exact hx hy.symm

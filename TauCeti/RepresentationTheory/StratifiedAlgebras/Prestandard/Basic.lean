@@ -71,7 +71,7 @@ theorem IsPrestandardlyStratified.hasFiniteFlag_P
     (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (Set.Ici i)) (D.P i) :=
   hasFiniteFlag_of_standardKernel D.P Set.self_mem_Ici
     ((ExactStructure.abelian _).hasFiniteFlag_monotone
-      (standardObjects_mono D.P Set.Ioi_subset_Ici_self) _ (h i))
+      (standardObjects_monotone D.P Set.Ioi_subset_Ici_self) _ (h i))
 
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
@@ -87,7 +87,7 @@ theorem isPrestandardlyStratified_iff :
   constructor
   · intro h
     exact ⟨fun i ↦ (ExactStructure.abelian _).hasFiniteFlag_monotone
-      (standardObjects_mono D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_P i),
+      (standardObjects_monotone D.P (Set.subset_univ _)) _ (h.hasFiniteFlag_P i),
       fun i _ hij ↦ ext_eq_zero_of_hasFiniteFlag D.P (h i) hij⟩
   · rintro ⟨hp, he⟩ i
     exact hasFiniteFlag_standardObjects_Ioi_standardKernel_of_ext_eq_zero D.P i

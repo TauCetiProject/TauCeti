@@ -60,14 +60,14 @@ theorem hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects (h : IsPrestan
   rw [hasProjectiveDimensionLT_iff]
   intro n hn N x
   by_contra hx
-  obtain ⟨j, hj, y, hy⟩ := exists_standard_ext_ne_zero hM hx
+  obtain ⟨j, hj, y, hy⟩ := exists_standardQuotient_ext_ne_zero hM hx
   have := h.hasProjectiveDimensionLT_standardQuotient (i := j) (d := d)
     (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
   exact hy (y.eq_zero_of_hasProjectiveDimensionLT d hn)
 
 /-- The number of strata, rather than the number of individual labels, is a strict
 upper bound on the projective dimension of every standard-filtered object. -/
-theorem hasProjectiveDimensionLT_card_strata (h : IsPrestandardlyStratified D)
+theorem hasProjectiveDimensionLT_natCard_antisymmetrization (h : IsPrestandardlyStratified D)
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M) :
     HasProjectiveDimensionLT M (Nat.card (Antisymmetrization I (· ≤ ·))) := by
   have := D.finite

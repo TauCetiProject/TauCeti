@@ -66,7 +66,7 @@ instance (s : Set I) : (standardObjects P s).IsClosedUnderIsomorphisms where
     exact ⟨j, hj, ⟨e.symm ≪≫ f⟩⟩
 
 /-- Enlarging the allowed label set preserves membership in the standard family. -/
-theorem standardObjects_mono : Monotone (standardObjects P) := by
+theorem standardObjects_monotone : Monotone (standardObjects P) := by
   rintro s t h M ⟨j, hj, e⟩
   exact ⟨j, h hj, e⟩
 

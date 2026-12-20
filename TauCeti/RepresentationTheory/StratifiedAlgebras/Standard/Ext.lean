@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Flag
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
-import TauCeti.CategoryTheory.Exact.ExtOrthogonal
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 
 /-!
 # First extensions between standard quotients
@@ -46,22 +46,15 @@ variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- A nonzero extension from a standard-filtered object is detected, in the same
 degree, by some allowed standard. This includes degree zero. -/
-theorem exists_standard_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {s : Set I}
+theorem exists_standardQuotient_ext_ne_zero [LE I] {P : I → ModuleCat.{v} R} {s : Set I}
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M)
     {x : Ext.{t} M N n} (hx : x ≠ 0) :
     ∃ i ∈ s, ∃ y : Ext.{t} (standardQuotient P i) N n, y ≠ 0 := by
+  obtain ⟨Z, hZ, y, hy⟩ := hM.exists_ext_ne_zero hx
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hZ
+  refine ⟨i, hi, ?_⟩
   by_contra! h
-  let Q := ObjectProperty.singleton N
-  have hle : standardObjects P s ≤ Q.extLeftOrthogonal n := by
-    intro X hX
-    obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff _).mp hX
-    rw [ObjectProperty.extLeftOrthogonal_iff]
-    intro Y hY
-    obtain rfl := (ObjectProperty.singleton_iff N Y).mp hY
-    exact ext_eq_zero_of_iso e (h i hi)
-  have ho := ExactStructure.hasFiniteFlag_le (Q.isExtensionClosed_extLeftOrthogonal n) hle M hM
-  exact hx (ObjectProperty.extLeftOrthogonal_iff.mp ho
-    ((ObjectProperty.singleton_iff N N).mpr rfl) x)
+  exact hy (ext_eq_zero_of_iso e h y)
 
 end
 
