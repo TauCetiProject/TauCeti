@@ -374,12 +374,14 @@ theorem grpObjPointsMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
   exact HopfAlgebra.pointsHomEquiv_apply H g.unop
 
 /-- The identity point corresponds to the convolution unit. -/
+@[simp]
 theorem grpObj_one_unop_hom (K : _root_.CommHopfAlgCat.{u} R) (X : (CommAlgCat.{u} R)ᵒᵖ) :
     (1 : X ⟶ CommHopfAlgCat.grpObj K).unop.hom = (1 : WithConv (K →ₐ[R] X.unop)).ofConv :=
   toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X 1).symm.trans
     (map_one (CommHopfAlgCat.grpObjPointsMulEquiv K X)))
 
 /-- Multiplication of points corresponds to convolution. -/
+@[simp]
 theorem grpObj_mul_unop_hom {K : _root_.CommHopfAlgCat.{u} R} {X : (CommAlgCat.{u} R)ᵒᵖ}
     (f g : X ⟶ CommHopfAlgCat.grpObj K) :
     (f * g).unop.hom = (toConv f.unop.hom * toConv g.unop.hom).ofConv := by

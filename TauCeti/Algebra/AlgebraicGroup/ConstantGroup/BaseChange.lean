@@ -58,6 +58,15 @@ noncomputable def tensorFunctionAlgEquiv (R S : Type*) [CommRing R] [CommSemirin
   exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv R Γ)).trans
     (Algebra.TensorProduct.piScalarRight R S H Γ)
 
+@[simp]
+theorem tensorFunctionAlgEquiv_tmul {R : Type*} (S : Type*) [CommRing R] [CommSemiring S]
+    [Algebra R S] {H Γ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] (h : H) (f : coordinateRing R Γ) (γ : Γ) :
+    tensorFunctionAlgEquiv R S H Γ (h ⊗ₜ[R] f) γ = functionAlgEquiv R Γ f γ • h := by
+  classical
+  let := Fintype.ofFinite Γ
+  simp [tensorFunctionAlgEquiv]
+
 /-- The tensor product with the coordinate ring of a finite constant group is an algebra of
 functions. -/
 noncomputable def tensorAlgEquiv (R Γ H : Type*) [CommRing R] [Finite Γ] [Semiring H]
@@ -68,9 +77,7 @@ noncomputable def tensorAlgEquiv (R Γ H : Type*) [CommRing R] [Finite Γ] [Semi
 theorem tensorAlgEquiv_tmul {R Γ H : Type*} [CommRing R] [Finite Γ] [Semiring H] [Algebra R H]
     (f : coordinateRing R Γ) (h : H) (γ : Γ) :
     tensorAlgEquiv R Γ H (f ⊗ₜ[R] h) γ = functionAlgEquiv R Γ f γ • h := by
-  classical
-  let := Fintype.ofFinite Γ
-  simp [tensorAlgEquiv, tensorFunctionAlgEquiv]
+  simp [tensorAlgEquiv]
 
 
 section BialgEquiv
@@ -88,9 +95,7 @@ private theorem functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul (a : K)
     (f : coordinateRing k G) (g : G) :
     functionAlgEquiv K G (baseChangeCoordinateAlgEquiv k K G (a ⊗ₜ[k] f)) g =
       a * algebraMap k K (functionAlgEquiv k G f g) := by
-  classical
-  let := Fintype.ofFinite G
-  simp [baseChangeCoordinateAlgEquiv, tensorFunctionAlgEquiv, Algebra.smul_def, mul_comm,
+  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm,
     -functionAlgEquiv_apply]
 
 private theorem ofConv_baseChangeCoordinateAlgEquiv_tmul_single (a : K)

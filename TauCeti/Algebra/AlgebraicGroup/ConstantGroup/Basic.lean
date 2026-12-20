@@ -335,7 +335,7 @@ universe w₁
 variable {R Γ : Type*} {A : Type w₁} [CommRing R] [CommRing A] [Algebra R A]
 
 /-- Images of the delta functions form a complete family of orthogonal idempotents. -/
-theorem completeOrthogonalIdempotents_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
+theorem completeOrthogonalIdempotents_comp_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
     CompleteOrthogonalIdempotents (g ∘ delta R Γ) := by
   classical
   have he := (CompleteOrthogonalIdempotents.single (fun _ : Γ ↦ R)).map
@@ -343,11 +343,6 @@ theorem completeOrthogonalIdempotents_delta [Fintype Γ] (g : coordinateRing R �
   convert he using 1
   funext γ
   simp [← functionAlgEquiv_delta]
-
-/-- The images of the delta functions sum to one. -/
-theorem sum_delta [Fintype Γ] (g : coordinateRing R Γ →ₐ[R] A) :
-    ∑ γ, g (delta R Γ γ) = 1 :=
-  (completeOrthogonalIdempotents_delta g).complete
 
 variable [Finite Γ] {H : Type*} [Semiring H] [Algebra R H]
 
@@ -367,7 +362,7 @@ theorem algHom_ext_of_pieces (g : coordinateRing R Γ →ₐ[R] A) {f f' : H →
     rcases eq_or_ne γ' γ with rfl | h <;> simp [*]
   apply AlgHom.ext
   intro h
-  apply (completeOrthogonalIdempotents_delta g).bijective_pi.1
+  apply (completeOrthogonalIdempotents_comp_delta g).bijective_pi.1
   funext γ
   let I := Ideal.span {1 - g (delta R Γ γ)}
   refine DFunLike.congr_fun (hf (A ⧸ I) (Ideal.Quotient.mkₐ R I) γ ?_) h
