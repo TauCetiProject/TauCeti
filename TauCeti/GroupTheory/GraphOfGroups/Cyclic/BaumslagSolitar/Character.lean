@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
-public import TauCeti.GroupTheory.GraphOfGroups.Cyclic.BaumslagSolitarAbelianization
+public import TauCeti.GroupTheory.GraphOfGroups.Cyclic.BaumslagSolitar.Abelianization
 
 /-!
 # Characters of the discrete tame group
