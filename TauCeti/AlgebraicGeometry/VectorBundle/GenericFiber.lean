@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
@@ -299,62 +300,6 @@ private theorem genericFiber_μ_hom_aux (Z : Scheme.{u}) [IsIntegral Z]
     pullback_μ_hom]
   rfl
 
-open scoped MonoidalCategory in
-private lemma genericFiberCompιIso_hom_unit (Z : Scheme.{u}) [IsIntegral Z] :
-    Functor.LaxMonoidal.ε (genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι) ≫
-        (genericFiberCompιIso Z).hom.app (𝟙_ (FiniteLocallyFreeSheaf Z)) =
-      Functor.LaxMonoidal.ε ((Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
-        Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙
-          moduleSpecΓFunctor (R := Z.functionField)) := by
-  rw [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map, Category.id_comp,
-    genericFiber_ε_hom_aux]
-  simp only [genericFiberCompιIso_hom_app]
-  -- Align the codomain across semireducible `genericFiber`/`finiteProjectiveEquiv.inverse`.
-  change (Functor.LaxMonoidal.ε (moduleSpecΓFunctor (R := Z.functionField)) ≫
-      moduleSpecΓFunctor.map ((Scheme.Modules.pullbackObjUnitIso _).inv ≫
-        eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z))
-          (MonoidalCategoryStruct.tensorUnit _)).symm)) ≫
-      eqToHom (congrArg moduleSpecΓFunctor.obj
-        (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z))
-          (MonoidalCategoryStruct.tensorUnit _))) = _
-  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, Scheme.Modules.pullback_ε,
-    CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id,
-    Category.assoc, eqToHom_map, eqToHom_trans, eqToHom_refl, Category.comp_id]
-
-open scoped MonoidalCategory in
-private lemma genericFiberCompιIso_hom_tensor (Z : Scheme.{u}) [IsIntegral Z]
-    (E F : FiniteLocallyFreeSheaf Z) :
-    Functor.LaxMonoidal.μ (genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι) E F ≫
-        (genericFiberCompιIso Z).hom.app (E ⊗ F) =
-      ((genericFiberCompιIso Z).hom.app E ⊗ₘ (genericFiberCompιIso Z).hom.app F) ≫
-        Functor.LaxMonoidal.μ ((Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
-          Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙
-            moduleSpecΓFunctor (R := Z.functionField)) E F := by
-  -- The lifted tensor and the underlying tensor agree after unfolding the composite.
-  erw [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map, Category.id_comp,
-    genericFiber_μ_hom_aux]
-  simp only [genericFiberCompιIso_hom_app]
-  -- Align the codomain across semireducible `genericFiber`/`finiteProjectiveEquiv.inverse`.
-  change (Functor.LaxMonoidal.μ (moduleSpecΓFunctor (R := Z.functionField)) _ _ ≫
-      moduleSpecΓFunctor.map
-        (MonoidalCategoryStruct.tensorHom
-            (eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z)) E))
-            (eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z)) F)) ≫
-          Functor.LaxMonoidal.μ (Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)))
-            E.obj F.obj ≫
-          eqToHom (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z))
-            (MonoidalCategoryStruct.tensorObj E F)).symm)) ≫
-      eqToHom (congrArg moduleSpecΓFunctor.obj
-        (pullback_obj_obj (Z.fromSpecStalk (genericPoint Z))
-          (MonoidalCategoryStruct.tensorObj E F))) = _
-  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_obj,
-    CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_id,
-    Category.assoc, eqToHom_map, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  rw [← Functor.LaxMonoidal.μ_natural_assoc, eqToHom_map, eqToHom_map]
-  -- Both tensor factors transport along the images of pullback_obj_obj, which are
-  -- exactly the object identifications used by genericFiberCompιIso.
-  rfl
-
 section Comparisons
 
 open MonoidalCategory Functor.LaxMonoidal Functor.OplaxMonoidal
@@ -390,10 +335,23 @@ the image of the pullback unit. -/
 
 end Comparisons
 
+open scoped MonoidalCategory in
+private lemma genericFiberCompιIso_hom_tensor (Z : Scheme.{u}) [IsIntegral Z]
+    (E F : FiniteLocallyFreeSheaf Z) :
+    Functor.LaxMonoidal.μ (genericFiber Z ⋙ (finiteProjectiveModules Z.functionField).ι) E F ≫
+        (genericFiberCompιIso Z).hom.app (E ⊗ F) =
+      ((genericFiberCompιIso Z).hom.app E ⊗ₘ (genericFiberCompιIso Z).hom.app F) ≫
+        Functor.LaxMonoidal.μ ((Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
+          Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z)) ⋙
+            moduleSpecΓFunctor (R := Z.functionField)) E F := by
+  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
+    ObjectProperty.ι_obj, genericFiberCompιIso_hom_app, genericFiber_μ_hom,
+    CategoryTheory.Functor.map_id, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+  exact Category.id_comp _
+
 private instance isMonoidal_genericFiberCompιIso_hom (Z : Scheme.{u}) [IsIntegral Z] :
-    NatTrans.IsMonoidal (genericFiberCompιIso Z).hom where
-  unit := genericFiberCompιIso_hom_unit Z
-  tensor := genericFiberCompιIso_hom_tensor Z
+    NatTrans.IsMonoidal (genericFiberCompιIso Z).hom :=
+  NatTrans.IsMonoidal.of_tensor _ (genericFiberCompιIso_hom_tensor Z)
 
 /-- The generic-fiber pullback comparison `genericFiberPullbackNatIso g` is monoidal. -/
 instance isMonoidal_genericFiberPullbackNatIso_hom :

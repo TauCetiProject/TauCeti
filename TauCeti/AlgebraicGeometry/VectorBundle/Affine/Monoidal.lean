@@ -44,65 +44,52 @@ noncomputable section
 
 variable (R : CommRingCat.{u})
 
-/-- The affine equivalence preserves tensor products and the tensor unit, using the canonical
-comparisons of the associated-sheaf functor. -/
-@[instance_reducible]
-def finiteProjectiveEquivFunctorMonoidal : (finiteProjectiveEquiv R).functor.Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := ObjectProperty.isoMk _ (Functor.Monoidal.εIso (tilde.functor R))
-      μIso M N := ObjectProperty.isoMk _ (Functor.Monoidal.μIso (tilde.functor R) M.obj N.obj)
-      μIso_hom_natural_left f N := by
-        apply ObjectProperty.hom_ext
-        exact μ_natural_left (tilde.functor R) f.hom N.obj
-      μIso_hom_natural_right M f := by
-        apply ObjectProperty.hom_ext
-        exact μ_natural_right (tilde.functor R) M.obj f.hom
-      associativity M N P := by
-        apply ObjectProperty.hom_ext
-        exact Functor.LaxMonoidal.associativity (tilde.functor R) M.obj N.obj P.obj
-      left_unitality M := by
-        apply ObjectProperty.hom_ext
-        exact Functor.LaxMonoidal.left_unitality (tilde.functor R) M.obj
-      right_unitality M := by
-        apply ObjectProperty.hom_ext
-        exact Functor.LaxMonoidal.right_unitality (tilde.functor R) M.obj }
-
-/-- The associated-sheaf functor on finite projective modules preserves the symmetric braiding. -/
-instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided :=
-  letI := finiteProjectiveEquivFunctorMonoidal R
-  { toMonoidal := finiteProjectiveEquivFunctorMonoidal R
-    braided M N := ObjectProperty.hom_ext _ <| by
-      -- Unfold the full-subcategory monoidal comparison to match `tilde.functor R`.
-      change μ (tilde.functor R) M.obj N.obj ≫ (tilde.functor R).map (β_ M.obj N.obj).hom =
-        (β_ ((tilde.functor R).obj M.obj) ((tilde.functor R).obj N.obj)).hom ≫
-          μ (tilde.functor R) N.obj M.obj
-      exact Functor.Braided.braided (F := tilde.functor R) M.obj N.obj }
+/-- The associated-sheaf functor inherits the braiding from its full-subcategory lift. -/
+instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided := by
+  unfold finiteProjectiveEquiv
+  exact ObjectProperty.braidedLift _ ((finiteProjectiveModules R).ι ⋙ tilde.functor R) _
 
 /-- The underlying unit comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_ε_hom :
-    (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) :=
-  (rfl)
+    (ε (finiteProjectiveEquiv R).functor).hom = ε (tilde.functor R) := by
+  unfold finiteProjectiveEquiv
+  -- Match the braided lift with its underlying monoidal structure.
+  erw [ObjectProperty.lift_ε_hom]
+  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, CategoryTheory.Functor.map_id]
+  exact Category.comp_id _
 
 /-- The underlying tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_μ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
-    (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj :=
-  (rfl)
+    (μ (finiteProjectiveEquiv R).functor M N).hom = μ (tilde.functor R) M.obj N.obj := by
+  unfold finiteProjectiveEquiv
+  -- Match the braided lift with its underlying monoidal structure.
+  erw [ObjectProperty.lift_μ_hom]
+  simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, CategoryTheory.Functor.map_id]
+  exact Category.comp_id _
 
 /-- The underlying oplax unit comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_η_hom :
-    (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) :=
-  (rfl)
+    (η (finiteProjectiveEquiv R).functor).hom = η (tilde.functor R) := by
+  unfold finiteProjectiveEquiv
+  -- Match the braided lift with its underlying monoidal structure.
+  erw [ObjectProperty.lift_η_hom]
+  simp only [Functor.OplaxMonoidal.comp_η, ObjectProperty.ι_η, CategoryTheory.Functor.map_id]
+  exact Category.id_comp _
 
 /-- The underlying oplax tensor comparison is that of the associated-sheaf functor. -/
 @[simp]
 theorem finiteProjectiveEquiv_functor_δ_hom
     (M N : (finiteProjectiveModules R).FullSubcategory) :
-    (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj :=
-  (rfl)
+    (δ (finiteProjectiveEquiv R).functor M N).hom = δ (tilde.functor R) M.obj N.obj := by
+  unfold finiteProjectiveEquiv
+  -- Match the braided lift with its underlying monoidal structure.
+  erw [ObjectProperty.lift_δ_hom]
+  simp only [Functor.OplaxMonoidal.comp_δ, ObjectProperty.ι_δ, CategoryTheory.Functor.map_id]
+  exact Category.id_comp _
 
 /-- Global sections on finite locally free sheaves preserves the symmetric braiding. -/
 instance finiteProjectiveEquivInverseBraided : (finiteProjectiveEquiv R).inverse.Braided :=

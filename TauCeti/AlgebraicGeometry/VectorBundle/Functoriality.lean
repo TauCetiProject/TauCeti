@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
@@ -209,18 +210,13 @@ theorem pullback_ε_hom :
   simp only [pullback_η_hom, IsIso.inv_comp, IsIso.Iso.inv_hom, inv_eqToHom]
 
 instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
-    NatTrans.IsMonoidal (pullbackCompιIso f).hom where
-  unit := by
-    simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
-      Category.id_comp, pullbackCompιIso_hom_app, pullback_ε_hom, Scheme.Modules.pullback_ε,
-      Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-    rw [CategoryTheory.Functor.map_id, Category.comp_id]
-  tensor E F := by
+    NatTrans.IsMonoidal (pullbackCompιIso f).hom :=
+  NatTrans.IsMonoidal.of_tensor _ (fun E F ↦ by
     simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
       ObjectProperty.ι_obj, pullbackCompιIso_hom_app, pullback_μ_hom,
       Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
     rw [CategoryTheory.Functor.map_id, Category.comp_id]
-    exact Category.id_comp _
+    exact Category.id_comp _)
 
 end Monoidal
 

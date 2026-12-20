@@ -40,7 +40,7 @@ at `N = R`, hence everywhere (`TauCeti.ModuleCat.isIso_of_isIso_app_self`).
 
 * `tildeBraided` and `moduleSpecΓFunctorLaxBraided` equip sheafification and global sections
   with braided structures.
-* `isMonoidal_tildeAdjunction` shows their adjunction is monoidal.
+* Mathlib supplies monoidality for the induced right-adjoint structure.
 
 ## References
 
@@ -186,12 +186,6 @@ instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraid
   letI := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
   { toLaxMonoidal := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
     braided := (tilde.adjunction (R := R)).rightAdjointLaxBraided.braided }
-
-/-- The tilde--global sections adjunction is monoidal for `tildeBraided` and
-`moduleSpecΓFunctorLaxBraided`. -/
-instance isMonoidal_tildeAdjunction : (tilde.adjunction (R := R)).IsMonoidal where
-  leftAdjoint_ε := rfl
-  leftAdjoint_μ _ _ := rfl
 
 /-- The canonical identification with sections of the associated sheaf is monoidal. -/
 instance isMonoidal_toTildeΓNatIso_hom :
