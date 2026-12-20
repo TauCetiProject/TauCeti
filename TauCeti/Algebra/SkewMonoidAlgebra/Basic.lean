@@ -23,7 +23,9 @@ coefficients commute with, and form a scalar tower over, multiplication in
 `SkewMonoidAlgebra.isScalarTower_self` from `R = k`. For a `k`-algebra `A` with an action of `G`
 commuting with scalars, they are the hypotheses on the module structure of `A ⋊ G` under which a
 corner of `A ⋊ G` is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
-Monomials with unit exponent and unit coefficient are units (`SkewMonoidAlgebra.isUnit_single`).
+Monomials with unit exponent and unit coefficient are units (`SkewMonoidAlgebra.isUnit_single`),
+and equivariant coefficient ring homomorphisms lift entrywise
+(`SkewMonoidAlgebra.mapRingHom`).
 -/
 
 public section
@@ -115,5 +117,39 @@ theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G
     rw [single_mul_single, one_mul, one_smul, mul_one]
   rw [hmul, ← of_apply]
   exact (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
+
+/-- Apply an equivariant ring homomorphism to the coefficients of a skew monoid algebra. -/
+noncomputable def mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r) :
+    SkewMonoidAlgebra R G →+* SkewMonoidAlgebra S G :=
+  liftNCRingHom (singleOneRingHom.comp f) (of S G) fun {x y} ↦ by
+    simp [singleOneRingHom, single_mul_single, hf]
+
+/-- `SkewMonoidAlgebra.mapRingHom` applies the coefficient map to a monomial. -/
+@[simp]
+theorem mapRingHom_single {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r) (g : G) (r : R) :
+    mapRingHom f hf (single g r) = single g (f r) := by
+  unfold mapRingHom
+  generalize_proofs h_comm
+  rw [liftNCRingHom_single _ _ h_comm]
+  simp [singleOneRingHom, single_mul_single]
+
+/-- `SkewMonoidAlgebra.mapRingHom` acts entrywise on coefficients. -/
+@[simp]
+theorem coeff_mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
+    [MulSemiringAction G R] [MulSemiringAction G S]
+    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r)
+    (P : SkewMonoidAlgebra R G) (g : G) :
+    (mapRingHom f hf P).coeff g = f (P.coeff g) := by
+  classical
+  induction P using induction_on with
+  | zero => simp
+  | single h r =>
+    rw [mapRingHom_single, coeff_single_apply, coeff_single_apply]
+    split_ifs <;> simp
+  | add P Q hP hQ => simp [hP, hQ]
 
 end SkewMonoidAlgebra
