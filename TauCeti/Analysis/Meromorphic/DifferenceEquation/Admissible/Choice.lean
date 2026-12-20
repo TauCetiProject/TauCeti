@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible
+public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible.Basic
+import TauCeti.GroupTheory.QuotientGroup.Countable
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.Analysis.Complex.Cardinality
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
@@ -13,9 +14,9 @@ import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 /-!
 # Choosing common admissible directions
 
-A countable family of finite block systems over an uncountable field admits a common
+A countable family of countable block systems over an uncountable field admits a common
 direction outside any prescribed countable set of classes modulo `q^ℤ`. Each system
-excludes finitely many classes by `finite_forbiddenDirections`.
+excludes countably many classes by `countable_forbiddenDirections`.
 
 For the diagonal blocks of a Levi matrix only the slopes in the image of the grading
 need to be checked. In particular a countable family of such matrices over `ℂ` admits
@@ -31,38 +32,29 @@ public section
 
 open Matrix Set TauCeti.BlockTriangularGroup
 
-namespace TauCeti
+open TauCeti
+
+namespace Units
 
 variable {K : Type*} [Field K]
 
-/-- Over an uncountable field, no countable set of classes modulo powers of a unit
-contains the classes of all nonzero scalars. -/
-theorem exists_mk_notMem_of_countable [Uncountable K] {q : Kˣ}
-    {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
-    ∃ c : Kˣ, QuotientGroup.mk c ∉ s := by
-  by_contra! h
-  have : Countable (Kˣ ⧸ Subgroup.zpowers q) := countable_univ_iff.mp
-    (hs.mono fun x _ ↦ by
-      obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
-      exact h c)
-  have : Countable Kˣ :=
-    (Subgroup.groupEquivQuotientProdSubgroup (s := Subgroup.zpowers q)).countable_iff.mpr
-      inferInstance
-  apply not_countable_univ (α := K)
-  refine ((countable_range (Units.val : Kˣ → K)).insert 0).mono fun x _ ↦ ?_
-  by_cases hx : x = 0
-  · exact Or.inl hx
-  · exact Or.inr ⟨Units.mk0 x hx, rfl⟩
-
-/-- A countable family of finite systems admits a common direction avoiding any
+/-- A countable family of countable systems admits a common direction avoiding any
 prescribed countable set of direction classes. -/
 theorem exists_forall_isAdmissibleDirection [Uncountable K] {J ι : Type*}
-    [Countable J] [Finite ι] {r : ι → Type*} [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+    [Countable J] [Countable ι] {r : ι → Type*} [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
     (q : Kˣ) (μ : ι → ℤ) {C : J → ∀ i, Matrix (r i) (r i) K} (hC : ∀ j i, IsUnit (C j i))
     {s : Set (Kˣ ⧸ Subgroup.zpowers q)} (hs : s.Countable) :
     ∃ c : Kˣ, QuotientGroup.mk c ∉ s ∧ ∀ j, IsAdmissibleDirection q μ (C j) c := by
-  have hf := countable_iUnion fun j ↦ (finite_forbiddenDirections q μ (hC j)).countable
-  obtain ⟨c, hc⟩ := exists_mk_notMem_of_countable (hs.union hf)
+  have : Uncountable Kˣ := by
+    constructor
+    intro h
+    apply not_countable_univ (α := K)
+    refine ((countable_range (Units.val : Kˣ → K)).insert 0).mono fun x _ ↦ ?_
+    by_cases hx : x = 0
+    · exact Or.inl hx
+    · exact Or.inr ⟨Units.mk0 x hx, rfl⟩
+  have hf := countable_iUnion fun j ↦ countable_forbiddenDirections q μ (hC j)
+  obtain ⟨c, hc⟩ := (hs.union hf).exists_mk_notMem
   exact ⟨c, fun h ↦ hc (.inl h), fun j ↦ mk_notMem_forbiddenDirections_iff.mp
     fun h ↦ hc (.inr (mem_iUnion.mpr ⟨j, h⟩))⟩
 
@@ -109,4 +101,4 @@ theorem exists_isAdmissibleDirection_toSquareBlock (q : ℂˣ) (μ : m → ℤ)
     (C := fun _ : Unit ↦ C) (fun _ ↦ hC) countable_empty
   exact ⟨c, h ()⟩
 
-end TauCeti
+end Units

@@ -194,6 +194,19 @@ theorem finite_forbiddenDirections [Finite ι] [∀ i, Fintype (r i)] [∀ i, De
   exact Set.mem_biUnion (Set.mem_univ i)
     (Set.mem_biUnion hij ⟨c, rfl, α, hα, β, hβ, k, hk⟩)
 
+/-- Countably many invertible blocks exclude at most countably many directions. -/
+theorem countable_forbiddenDirections [Countable ι] [∀ i, Fintype (r i)] [∀ i, DecidableEq (r i)]
+    (q : Kˣ) (μ : ι → ℤ) {C : ∀ i, Matrix (r i) (r i) K} (hC : ∀ i, IsUnit (C i)) :
+    (forbiddenDirections q μ C).Countable := by
+  refine ((Set.countable_univ.biUnion fun i _ ↦
+    (Set.to_countable {j : ι | μ i < μ j}).biUnion fun j hij ↦
+      (finite_pair_forbidden q μ hC hij).countable)).mono ?_
+  rintro x ⟨c, rfl, hc⟩
+  simp only [isAdmissibleDirection_iff, not_forall, not_ne_iff] at hc
+  obtain ⟨i, j, hij, α, hα, β, hβ, k, hk⟩ := hc
+  exact Set.mem_biUnion (Set.mem_univ i)
+    (Set.mem_biUnion hij ⟨c, rfl, α, hα, β, hβ, k, hk⟩)
+
 end Admissible
 
 /-! ### Admissible domains -/
