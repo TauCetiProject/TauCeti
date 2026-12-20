@@ -11,18 +11,20 @@ public import TauCeti.Analysis.PDE.PoissonIntegral.Rescaled
 /-!
 # The Poisson integral of a subharmonic function minus the function
 
-Let `u : ℝⁿ → EReal` be subharmonic on the ball `ball c R` in the sense of functions with values
-in `[-∞, ∞)` (`TauCeti.ESubharmonicOn`), and finite somewhere in the ball. Write
+Let `u : ℝⁿ → EReal` be subharmonic, in the sense of functions with values in `[-∞, ∞)`
+(`TauCeti.ESubharmonicOn`), on an open set `U` containing the ball `ball c R`, and finite somewhere
+on each connected component of `U` (for `U = ball c R`: finite somewhere in the ball). Write
 `P_{c,R}[u] = TauCeti.rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal)` for the Poisson
 integral of the restriction of `u` to the sphere `sphere c R`. This file shows that
 
 `P_{c,R}[u] - u`
 
-is superharmonic on `ball c R`
+is superharmonic on `ball c R`, and more generally so is `P_{c,R}[g] - u` for any boundary data `g`
 (`TauCeti.ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub`): the Poisson
-integral is harmonic in the ball (`TauCeti.harmonicOnNhd_rescaledBallPoissonIntegral`), and a
-harmonic function minus a subharmonic function finite somewhere on each connected component is
-superharmonic (`TauCeti.ESubharmonicOn.isSuperharmonicOn_sub`).
+integral is harmonic in the ball (`TauCeti.harmonicOnNhd_rescaledBallPoissonIntegral`), hence
+superharmonic, `-u` is superharmonic on `U` (`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`) and
+so on the open subset `ball c R` (`TauCeti.IsSuperharmonicOn.mono`), and the sum of two
+superharmonic functions is superharmonic (`TauCeti.IsSuperharmonicOn.add`).
 
 In the Riesz representation `u = P_{c,R}[u] - ∫ G_{c,R}(·, y) dμ_u(y)` of a subharmonic function on
 a ball, both `P_{c,R}[u] - u` and the Green potential `∫ G_{c,R}(·, y) dμ_u(y)` are superharmonic
@@ -44,21 +46,23 @@ open InnerProductSpace Metric
 variable {n : ℕ}
 
 /-- **The Poisson integral of a subharmonic function minus the function is superharmonic.** Let
-`u` be subharmonic on `ball c R` in `ℝⁿ`, in the sense of functions with values in `[-∞, ∞)`, and
-finite at some point of the ball. Then `P_{c,R}[u] - u` is superharmonic on `ball c R`, where
-`P_{c,R}[u]` is the Poisson integral of the ball of the real part of `u`. -/
+`u` be subharmonic on an open set `U` of `ℝⁿ` containing the ball `ball c R`, in the sense of
+functions with values in `[-∞, ∞)`, and finite somewhere on each connected component of `U`. Then
+the Poisson integral of `ball c R` of any boundary data `g`, minus `u`, is superharmonic on
+`ball c R`. The Poisson remainder `P_{c,R}[u] - u` is the case `g = fun y ↦ (u y).toReal`; for
+`U = ball c R`, which is connected, the component condition says that `u` is finite at some point
+of the ball. -/
 theorem ESubharmonicOn.isSuperharmonicOn_rescaledBallPoissonIntegral_sub
-    {u : EuclideanSpace ℝ (Fin n) → EReal} {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    (hu : ESubharmonicOn u (ball c R)) (hfin : ∃ y ∈ ball c R, u y ≠ ⊥) :
-    IsSuperharmonicOn
-      (fun x ↦ (rescaledBallPoissonIntegral c R (fun y ↦ (u y).toReal) x : EReal) - u x)
+    {u : EuclideanSpace ℝ (Fin n) → EReal} {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) {c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hsub : ball c R ⊆ U) (g : EuclideanSpace ℝ (Fin n) → ℝ) :
+    IsSuperharmonicOn (fun x ↦ (rescaledBallPoissonIntegral c R g x : EReal) - u x)
       (ball c R) :=
-  hu.isSuperharmonicOn_sub
-    (fun x hx ↦ harmonicOnNhd_rescaledBallPoissonIntegral c (pos_of_mem_ball hx).le _ x
-      (mem_ball.1 hx).ne)
-    isOpen_ball fun x hx ↦ by
-      -- The ball is connected, so `u` is finite somewhere on the component of each point.
-      rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
-      exact hfin
+  (HarmonicOnNhd.isSuperharmonicOn (fun x hx ↦
+      harmonicOnNhd_rescaledBallPoissonIntegral c (pos_of_mem_ball hx).le g x
+        (mem_ball.1 hx).ne)).add
+    ((hu.isSuperharmonicOn_neg hfin).mono hU isOpen_ball hsub) isOpen_ball |>.congr
+    fun _ _ ↦ (sub_eq_add_neg _ _).symm
 
 end TauCeti
