@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerConjugation
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 
 /-!
@@ -28,6 +29,7 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 * `CommHopfAlgCat.innerConjugationIso`: the corresponding coordinate Hopf-algebra
   automorphism.
 * `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula.
+* `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
 * `CommHopfAlgCat.mapPointsFunctor_innerConjugationIso_hom`: its natural action on
@@ -108,6 +110,26 @@ theorem innerConjugationIso_inv_point
   rw [← Iso.trans_hom, ← innerConjugationIso_mul, inv_mul_cancel,
     innerConjugationIso_one, Iso.refl_hom]
 
+/-- The action of the group `G(R)` on the coordinate ring by inner automorphisms. On points, `g`
+acts by `x ↦ g x g⁻¹`, see
+`TauCeti.CommHopfAlgCat.pointsAction_innerAut`. -/
+noncomputable def innerAut : WithConv (H →ₐ[R] R) →* Aut H where
+  toFun g := .of (H.innerConjugationIso g⁻¹)
+  map_one' := by
+    ext1
+    rw [inv_one]
+    exact H.innerConjugationIso_one
+  map_mul' g h := by
+    ext1
+    rw [mul_inv_rev]
+    exact H.innerConjugationIso_mul h⁻¹ g⁻¹
+
+/-- The isomorphism of `innerAut g` is the pullback along the conjugation with `g⁻¹`. -/
+@[simp]
+theorem innerAut_asIso (g : WithConv (H →ₐ[R] R)) :
+    (H.innerAut g).asIso = H.innerConjugationIso g⁻¹ :=
+  (rfl)
+
 /-- The inverse coordinate algebra map is point conjugation by the inverse point. -/
 theorem innerConjugationIso_inv_toAlgHom
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
@@ -155,3 +177,44 @@ theorem mapPointsFunctor_innerConjugationIso_inv
     HopfAlgebra.innerConjugationPointNatIso_inv_point, Iso.symm_hom]
 
 end CommHopfAlgCat
+
+open CategoryTheory WithConv
+open _root_.CommHopfAlgCat (innerAut innerAut_asIso)
+
+namespace TauCeti.CommHopfAlgCat
+
+universe w w'
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R} {Θ : Type w} [Monoid Θ]
+
+/-- The inner automorphism of `g` acts on points by conjugation with `g`. -/
+@[simp]
+theorem pointsAction_innerAut (A : Type w') [CommRing A] [Algebra R A] (g : WithConv (H →ₐ[R] R))
+    (x : WithConv (H →ₐ[R] A)) :
+    pointsAction H.innerAut A g x =
+      AlgHom.mapValue (Algebra.ofId R A) g * x * (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  rw [← HopfAlgebra.comp_pointConjugationAlgHom]
+  ext h
+  rw [pointsAction_apply_apply, ← map_inv H.innerAut, innerAut_asIso, inv_inv, ofConv_toConv,
+    AlgHom.comp_apply,
+    ← H.innerConjugationIso_hom_toAlgHom, BialgHom.coe_toAlgHom]
+
+/-- The inner automorphism of the point `θ g` is the conjugate with `θ` of the inner automorphism
+of `g`. -/
+theorem innerAut_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (g : WithConv (H →ₐ[R] R)) :
+    H.innerAut (pointsAction ρ R θ g) * ρ θ = ρ θ * H.innerAut g := by
+  have hg : BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom g⁻¹ = (pointsAction ρ R θ g)⁻¹ := by
+    rw [← map_inv (pointsAction ρ R θ)]
+    exact (pointsAction_apply ρ θ g⁻¹).symm
+  have hpt := ((_root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_apply ((ρ θ)⁻¹).asIso.hom
+    (CommAlgCat.of R R) g⁻¹).trans (BialgHom.mapDomain_apply _ _).symm).trans hg
+  have h' : (ρ θ)⁻¹ * H.innerAut (pointsAction ρ R θ g) = H.innerAut g * (ρ θ)⁻¹ := by
+    ext1
+    apply Iso.ext
+    simp only [Aut.mul_asIso, Iso.trans_hom, innerAut_asIso]
+    exact
+      (congrArg (fun x ↦ (H.innerConjugationIso x).hom ≫ ((ρ θ)⁻¹).asIso.hom) hpt).symm.trans
+        (_root_.CommHopfAlgCat.Hom.innerConjugationIso_hom_comp ((ρ θ)⁻¹).asIso.hom g⁻¹)
+  rw [← mul_right_inj (ρ θ)⁻¹, ← mul_assoc, h', inv_mul_cancel_right, inv_mul_cancel_left]
+
+end TauCeti.CommHopfAlgCat

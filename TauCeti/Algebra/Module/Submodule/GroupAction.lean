@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.GroupTheory.GroupAction.ConjAct
+import Mathlib.Algebra.Pointwise.Stabilizer
 
 /-!
 # Submodules invariant under a monoid action
@@ -201,30 +203,24 @@ open scoped Pointwise
 
 variable {R V G : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
   [Group G] [DistribMulAction G V] [SMulCommClass G R V]
-  {P : Subgroup G} {g : G} {D M : Submodule R V}
-
-/-- An element that preserves two submodules preserves their sum. -/
-theorem mem_stabilizer_sup (hd : g ∈ MulAction.stabilizer G D)
-    (hm : g ∈ MulAction.stabilizer G M) : g ∈ MulAction.stabilizer G (D ⊔ M) := by
-  rw [MulAction.mem_stabilizer_iff, Submodule.smul_sup',
-    MulAction.mem_stabilizer_iff.mp hd, MulAction.mem_stabilizer_iff.mp hm]
+  {P : Subgroup G} {g : G} {M : Submodule R V}
 
 /-- If an element normalizes the acting subgroup and stabilizes a submodule,
 it stabilizes the invariant core of that submodule. -/
 theorem mem_stabilizer_invariantCore (hn : g ∈ Subgroup.normalizer (P : Set G))
     (hg : g ∈ MulAction.stabilizer G M) :
     g ∈ MulAction.stabilizer G (M.invariantCore P) := by
-  have h (a : G) (ha : a ∈ Subgroup.normalizer (P : Set G))
-      (hm : a ∈ MulAction.stabilizer G M) : a • M.invariantCore P ≤ M.invariantCore P := by
-    rw [Submodule.pointwise_smul_def, Submodule.map_le_iff_le_comap]
-    intro x hx
-    apply Submodule.mem_comap.mpr
-    refine Submodule.mem_invariantCore.mpr fun p ↦ ?_
-    have hp := (Subgroup.mem_normalizer_iff''.mp ha p.val).mp p.property
-    have ht := Submodule.mem_invariantCore.mp hx (⟨_, hp⟩ : P)
-    have hu := (mem_stabilizer_iff_smul_le.mp hm).1 (smul_mem_pointwise_smul _ a _ ht)
-    change a • ((a⁻¹ * p.val * a) • x) ∈ M at hu
-    simpa only [Subgroup.smul_def, DistribSMul.toLinearMap_apply, mul_smul, smul_inv_smul] using hu
-  exact mem_stabilizer_iff_smul_le.mpr ⟨h g hn hg, h _ (inv_mem hn) (inv_mem hg)⟩
+  have hcore (x : V) : x ∈ M.invariantCore P ↔ MulAction.orbit P x ⊆ (M : Set V) := by
+    rw [mem_invariantCore, MulAction.orbit, Set.range_subset_iff]
+    rfl
+  rw [Submodule.stabilizer_coe, MulAction.mem_stabilizer_set]
+  intro x
+  rw [SetLike.mem_coe, SetLike.mem_coe, hcore, hcore,
+    TauCeti.MulAction.orbit_smul_of_conjAct_smul_eq
+      (Subgroup.conjAct_pointwise_smul_eq_self hn)]
+  have he := MulAction.mem_stabilizer_iff.mp
+    (show g ∈ MulAction.stabilizer G (M : Set V) by rwa [← Submodule.stabilizer_coe])
+  simpa only [he] using (Set.smul_set_subset_smul_set_iff (a := g)
+    (s := MulAction.orbit P x) (t := (M : Set V)))
 
 end Submodule

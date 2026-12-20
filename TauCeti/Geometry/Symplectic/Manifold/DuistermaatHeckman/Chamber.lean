@@ -57,11 +57,12 @@ height function on the sphere over the open interval of heights
 `ℂ` over the positive values, for which `μ⁻¹[0, R]` has area `2πR`
 (`Module.Basis.duistermaatHeckmanMeasure_weightMomentMap_neg`).
 
-When `μ` is proper, the oriented reduced volumes are given by one polynomial over a star-shaped
-set of regular values (`exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval`, in the
-namespace `TauCeti.SmoothTwoForm.IsMomentMap`). Identifying them with the reduced Liouville volumes
-here, so that the density is a polynomial on such sets, and showing that the critical values form a
-null set are not part of this file.
+When `μ` is proper and the levels are connected, the Liouville volumes of the reduced spaces
+`P ⧸ G` of presentations `P` of the levels are given by one polynomial over a star-shaped set of
+regular values (`exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval`, in the namespace
+`TauCeti.SmoothTwoForm.IsMomentMap`). Reading the density here through these reduced spaces, so
+that it is a polynomial on such sets, and showing that the critical values form a null set are not
+part of this file.
 
 ## Main results
 

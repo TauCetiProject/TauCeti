@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Units.Conjugation
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
@@ -37,7 +36,7 @@ variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E]
 
 /-- In a complete algebra the commutator criterion holds for each closed subspace. -/
 theorem mem_linearLieAlgebra_spaceStabilizer_iff [CompleteSpace E]
-    {D : Submodule ℝ E} (hD : IsClosed (D : Set E)) {x : E} :
+    (D : Submodule ℝ E) (hD : IsClosed (D : Set E)) {x : E} :
     x ∈ D.spaceStabilizer.linearLieAlgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
   rw [mem_linearLieAlgebra_iff,
     ← TauCeti.Lie.forall_exp_smul_mul_mem_iff_forall_commutator_mem x hD]
@@ -62,7 +61,7 @@ theorem mem_linearLieAlgebra_spaceStabilizer_iff [CompleteSpace E]
     x ∈ D.spaceStabilizer.linearLieSubalgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
   have := FiniteDimensional.completeSpace ℝ E
   have hD : IsClosed (D : Set E) := D.isClosed_of_finiteDimensional
-  rw [mem_linearLieSubalgebra_iff (isClosed_spaceStabilizer hD),
-    mem_linearLieAlgebra_spaceStabilizer_iff hD]
+  rw [mem_linearLieSubalgebra_iff (isClosed_spaceStabilizer D hD),
+    mem_linearLieAlgebra_spaceStabilizer_iff D hD]
 
 end Submodule

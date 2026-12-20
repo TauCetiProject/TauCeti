@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Units.Conjugation
-public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -68,7 +67,7 @@ theorem TauCeti.continuous_pow_conjLinear_sub_one (R : Type*) {A : Type*}
 
 /-- The stabilizer of a closed subspace under conjugation is closed. -/
 theorem Submodule.isClosed_spaceStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
-    [Algebra R E] [TopologicalSpace E] [ContinuousMul E] {D : Submodule R E}
+    [Algebra R E] [TopologicalSpace E] [ContinuousMul E] (D : Submodule R E)
     (hD : IsClosed (D : Set E)) : IsClosed (D.spaceStabilizer : Set Eˣ) := by
   let : TopologicalSpace (ConjAct Eˣ) := inferInstanceAs (TopologicalSpace Eˣ)
   let : ContinuousInv (ConjAct Eˣ) := inferInstanceAs (ContinuousInv Eˣ)
@@ -77,7 +76,7 @@ theorem Submodule.isClosed_spaceStabilizer {R E : Type*} [CommSemiring R] [Semir
     have h := (continuous_id (X := Eˣ)).conjLinear_apply R (continuous_const (y := y))
     simp only [Units.conjLinear_apply] at h
     exact h
-  have h := TauCeti.isClosed_stabilizer_of_isClosed hD hc
+  have h := hD.stabilizer hc
   rw [← Submodule.stabilizer_coe] at h
-  rw [Submodule.spaceStabilizer_eq_comap]
-  exact h
+  erw [Submodule.spaceStabilizer_eq_comap, Subgroup.coe_comap]
+  exact h.preimage (show Continuous (ConjAct.toConjAct : Eˣ → ConjAct Eˣ) from continuous_id)

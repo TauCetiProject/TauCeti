@@ -113,7 +113,7 @@ open Topology
 open scoped Pointwise
 
 /-- The stabilizer of a closed set is closed if all orbit maps and inversion are continuous. -/
-theorem isClosed_stabilizer_of_isClosed {G X : Type*} [Group G] [MulAction G X]
+theorem _root_.IsClosed.stabilizer {G X : Type*} [Group G] [MulAction G X]
     [TopologicalSpace G] [ContinuousInv G] [TopologicalSpace X] {s : Set X} (hs : IsClosed s)
     (hc : ∀ x ∈ s, Continuous fun g : G ↦ g • x) :
     IsClosed (MulAction.stabilizer G s : Set G) := by
@@ -121,7 +121,7 @@ theorem isClosed_stabilizer_of_isClosed {G X : Type*} [Group G] [MulAction G X]
     hs.setOfPred_mapsTo hc
   convert h.inter (h.preimage continuous_inv) using 1
   ext g
-  exact mem_stabilizer_set_iff_mapsTo
+  exact TauCeti.mem_stabilizer_set_iff_mapsTo
 
 /-- A map equal to the action of a fixed scalar is continuous. -/
 theorem continuous_of_eq_smul {G M : Type*} [TopologicalSpace M] [SMul G M]

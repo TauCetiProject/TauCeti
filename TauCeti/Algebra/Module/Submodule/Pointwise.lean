@@ -206,6 +206,14 @@ theorem mem_stabilizer_iff_smul_le {R M G : Type*} [Semiring R] [AddCommMonoid M
   · calc N = g • g⁻¹ • N := (smul_inv_smul g N).symm
       _ ≤ g • N := pointwise_smul_le_pointwise_smul_iff.mpr h'
 
+/-- An element that preserves two submodules preserves their sum. -/
+theorem mem_stabilizer_sup {R V G : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [Group G] [DistribMulAction G V] [SMulCommClass G R V]
+    {g : G} {D M : Submodule R V} (hd : g ∈ MulAction.stabilizer G D)
+    (hm : g ∈ MulAction.stabilizer G M) : g ∈ MulAction.stabilizer G (D ⊔ M) := by
+  rw [MulAction.mem_stabilizer_iff, Submodule.smul_sup',
+    MulAction.mem_stabilizer_iff.mp hd, MulAction.mem_stabilizer_iff.mp hm]
+
 /-- Translating two submodules by the same element of a group preserves and reflects strict
 inclusion. -/
 @[simp]

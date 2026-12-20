@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Basic
-public import Mathlib.Algebra.Module.Submodule.Basic
 public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Algebra.Module.Submodule.GroupAction
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Units acting trivially on a subquotient
@@ -83,6 +82,11 @@ open scoped Pointwise
 variable {R E : Type*} [CommSemiring R] [Semiring E] [Algebra R E]
   {P : Subgroup Eˣ} {D M : Submodule R E} {g : Eˣ}
 
+private theorem conjLinear_eq_smul (g : Eˣ) (x : E) :
+    Units.conjLinear R g x = ConjAct.toConjAct.toMonoidHom g • x := by
+  rw [Units.conjLinear_apply]
+  rfl
+
 namespace Submodule
 
 /-- The subgroup of units whose conjugation action preserves a subspace. -/
@@ -93,19 +97,14 @@ theorem spaceStabilizer_eq_comap (D : Submodule R E) :
     D.spaceStabilizer =
       (MulAction.stabilizer (ConjAct Eˣ) D).comap ConjAct.toConjAct.toMonoidHom := (rfl)
 
-theorem mem_spaceStabilizer_iff :
+@[simp] theorem mem_spaceStabilizer_iff :
     g ∈ D.spaceStabilizer ↔ (∀ y ∈ D, Units.conjLinear R g y ∈ D) ∧
       (∀ y ∈ D, Units.conjLinear R g⁻¹ y ∈ D) := by
-  rw [spaceStabilizer, Subgroup.mem_comap, mem_stabilizer_iff_smul_le]
-  rw [pointwise_smul_def, pointwise_smul_def, map_le_iff_le_comap, map_le_iff_le_comap]
-  simp only [Units.conjLinear_apply]
-  exact ⟨fun h ↦ ⟨fun _ hx ↦ h.1 hx, fun _ hx ↦ h.2 hx⟩,
-    fun h ↦ ⟨fun x hx ↦ h.1 x hx, fun x hx ↦ h.2 x hx⟩⟩
-
-/-- Conjugation preserves the sum of two subspaces that it preserves separately. -/
-theorem mem_spaceStabilizer_sup (hd : g ∈ D.spaceStabilizer) (hm : g ∈ M.spaceStabilizer) :
-    g ∈ (D ⊔ M).spaceStabilizer :=
-  mem_stabilizer_sup (g := ConjAct.toConjAct g) (D := D) (M := M) hd hm
+  erw [spaceStabilizer_eq_comap, Subgroup.mem_comap, Submodule.stabilizer_coe,
+    TauCeti.mem_stabilizer_set_iff_mapsTo]
+  simp only [Set.MapsTo, SetLike.mem_coe, conjLinear_eq_smul, map_inv]
+  -- Only the implicit binders of Set.MapsTo differ.
+  exact Iff.rfl
 
 end Submodule
 
@@ -115,35 +114,31 @@ namespace Subgroup
 def invariantCore (P : Subgroup Eˣ) (M : Submodule R E) : Submodule R E :=
   M.invariantCore ↥(P.map (ConjAct.toConjAct : Eˣ ≃* ConjAct Eˣ).toMonoidHom)
 
+theorem invariantCore_def (P : Subgroup Eˣ) (M : Submodule R E) :
+    invariantCore P M =
+      M.invariantCore ↥(P.map (ConjAct.toConjAct : Eˣ ≃* ConjAct Eˣ).toMonoidHom) := (rfl)
+
 @[simp] theorem mem_invariantCore {x : E} :
     x ∈ invariantCore P M ↔ ∀ p ∈ P, Units.conjLinear R p x ∈ M := by
-  rw [invariantCore, Submodule.mem_invariantCore]
-  simp only [Units.conjLinear_apply]
-  constructor
-  · exact fun h p hp ↦ h ⟨_, Subgroup.mem_map_of_mem _ hp⟩
-  · rintro h ⟨_, p, hp, rfl⟩
-    exact h p hp
+  rw [invariantCore_def, Submodule.mem_invariantCore]
+  simp only [Subgroup.smul_def, Subtype.forall, Subgroup.mem_map, forall_exists_index,
+    and_imp, forall_apply_eq_imp_iff₂, conjLinear_eq_smul]
 
 theorem invariantCore_le (P : Subgroup Eˣ) (M : Submodule R E) :
     invariantCore P M ≤ M := by
-  rw [invariantCore]
+  rw [invariantCore_def]
   exact M.invariantCore_le _
 
 theorem le_spaceStabilizer_invariantCore (P : Subgroup Eˣ) (M : Submodule R E) :
     P ≤ (invariantCore P M).spaceStabilizer := by
   have h (p : Eˣ) (hp : p ∈ P) (x : E) (hx : x ∈ invariantCore P M) :
       Units.conjLinear R p x ∈ invariantCore P M := by
-    rw [Units.conjLinear_apply]
-    unfold invariantCore at hx ⊢
-    exact Submodule.smul_mem_invariantCore
+    rw [conjLinear_eq_smul]
+    rw [invariantCore_def] at hx ⊢
+    simpa only [Subgroup.smul_def] using Submodule.smul_mem_invariantCore
       (⟨_, Subgroup.mem_map_of_mem _ hp⟩ :
         ↥(P.map (ConjAct.toConjAct : Eˣ ≃* ConjAct Eˣ).toMonoidHom)) hx
   exact fun p hp ↦ Submodule.mem_spaceStabilizer_iff.mpr ⟨h p hp, h _ (P.inv_mem hp)⟩
-
-theorem le_invariantCore_iff_forall_mem :
-    D ≤ invariantCore P M ↔ ∀ p ∈ P, ∀ x ∈ D, Units.conjLinear R p x ∈ M :=
-  ⟨fun h p hp _ hx ↦ mem_invariantCore.mp (h hx) p hp,
-   fun h x hx ↦ mem_invariantCore.mpr fun p hp ↦ h p hp x hx⟩
 
 /-- An invariant subspace contained in `M` lies in the invariant core of `M`. -/
 theorem le_invariantCore (hd : D ≤ M) (hp : P ≤ D.spaceStabilizer) :
@@ -158,7 +153,9 @@ end Subgroup
 
 /-- Conjugation by a normalizing unit preserves the core of a subspace it preserves. -/
 theorem Submodule.mem_spaceStabilizer_invariantCore (hn : g ∈ Subgroup.normalizer (P : Set Eˣ))
-    (hg : g ∈ M.spaceStabilizer) : g ∈ (Subgroup.invariantCore P M).spaceStabilizer :=
-  Submodule.mem_stabilizer_invariantCore (G := ConjAct Eˣ) (g := ConjAct.toConjAct g)
+    (hg : g ∈ M.spaceStabilizer) : g ∈ (Subgroup.invariantCore P M).spaceStabilizer := by
+  erw [Submodule.spaceStabilizer_eq_comap, Subgroup.mem_comap] at hg ⊢
+  rw [Subgroup.invariantCore_def]
+  exact Submodule.mem_stabilizer_invariantCore (G := ConjAct Eˣ) (g := ConjAct.toConjAct g)
     (M := M)
     (P.le_normalizer_map ConjAct.toConjAct.toMonoidHom (Subgroup.mem_map_of_mem _ hn)) hg
