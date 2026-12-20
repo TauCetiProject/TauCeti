@@ -64,7 +64,7 @@ theorem nonempty_homologicalOrientation_of_ne_zero (hn : finrank ℝ E = n)
   obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := M)
   obtain ⟨z⟩ := LocalOrientation.nonempty hn x
   refine (nonempty_homologicalOrientation_iff hn x).2 (MonoidHom.ext fun γ ↦ ?_)
-  rw [MonoidHom.one_apply, orientationCharacter_eq_one_iff hn γ z]
+  rw [one_apply, orientationCharacter_eq_one_iff hn γ z]
   -- The local orientation `z` is the image of a global class, hence fixed by transport.
   obtain ⟨ν, hν⟩ := singularHomologyToLocalHomology_surjective_of_ne_zero
     (ModuleCat.of ℤ (ULift.{0} ℤ)) ULift.moduleEquiv hn x hμ z.val

@@ -238,7 +238,7 @@ theorem realLayerInv_cohomologyRes (w : InfinitePlace K) (hw : w.IsReal)
         have hdegree := T.degree_mul_relativeDegree
         rw [small.degree_eq_one_of_top_eq_ground hsmall, degree_realLayer] at hdegree
         omega
-      rw [realLayerInv_of_top_eq_ground w hw small hsmall, AddMonoidHom.zero_apply,
+      rw [realLayerInv_of_top_eq_ground w hw small hsmall, zero_apply,
         hrel]
       have hx : realLayerInv w hw
           (NormalLayer.ofOpenNormal (realOpenNormalSubgroup w hw)) x ∈

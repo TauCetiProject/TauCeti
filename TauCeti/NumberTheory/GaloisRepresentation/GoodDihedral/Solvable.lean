@@ -88,7 +88,7 @@ theorem apply_eq_one_of_ker_le [CommSemiring K] {ρ : G →* GL (Fin 2) K}
     (ht.odd_of_ne_two (by omega)).pow
   -- `ρ` kills `x ^ (t ^ a)`, since it acts there by `diag(ψ, ψ^q)` and `ψ ^ (t ^ a) = 1`.
   have hψx : ψ (x ^ t ^ a) = 1 := by
-    rw [map_pow, ← hψ, ← MonoidHom.pow_apply, pow_orderOf_eq_one, MonoidHom.one_apply]
+    rw [map_pow, ← hψ, ← pow_apply, pow_orderOf_eq_one, one_apply]
   have hρx : ρ (ι q (x ^ t ^ a)) = 1 := by
     have hconj : B⁻¹ * ρ (ι q (x ^ t ^ a)) * B = 1 := by
       ext i j

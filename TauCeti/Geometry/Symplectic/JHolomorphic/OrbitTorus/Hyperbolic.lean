@@ -663,7 +663,7 @@ private theorem bijective_torusCauchyRiemannSobolevL_const {a c : ℝ} (hp : 1 <
     (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e
     (by simpa using he₁) (by simpa using he₂) 0
   rw [torusTwistSign_zero, Module.Ray.detLineSign_eq_zero_iff, orbitTorusTwistSign_def] at h
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true, pow_one,
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true, pow_one,
     sign_eq_zero_iff] at h
   by_contra hb
   exact hdet (h.1 hb)
@@ -855,7 +855,7 @@ private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha
       (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
   rw [torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂, hSc,
     ← constLoopReturn_def, orbitTorusTwistSign_def]
-  simp only [AddMonoidHom.zero_comp, AddMonoidHom.zero_apply, ite_true]
+  simp only [AddMonoidHom.zero_comp, zero_apply, ite_true]
   rw [sign_neg (det_one_sub_constLoopReturn_neg
     (sq_lt_sq' (by linarith only [ha, hab]) hab) hd)]
 

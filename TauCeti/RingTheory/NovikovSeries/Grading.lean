@@ -522,7 +522,7 @@ theorem forall_finite_image_support_iff [IsAddTorsionFree ι] :
   refine or_congr_right ⟨fun hδ => AddMonoidHom.ext fun C => ?_, fun hδ => ?_⟩
   · -- A class `C` of nonzero degree has the infinitely many distinct multiples `n δ(C)` as degrees.
     by_contra hC
-    rw [AddMonoidHom.zero_apply] at hC
+    rw [zero_apply] at hC
     refine (infinite_range_of_injective (IsAddTorsionFree.nsmul_left_injective hC)).mono ?_ hδ
     rintro _ ⟨n, rfl⟩
     exact ⟨n • C, map_nsmul δ n C⟩

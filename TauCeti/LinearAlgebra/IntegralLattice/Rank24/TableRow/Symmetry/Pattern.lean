@@ -89,7 +89,7 @@ theorem coupledPatternIsometryHom_literal {r : RootfulNiemeierType} (word : List
     (hp : GluePattern.literal word ∈ r.gluePatterns) :
     coupledPatternIsometryHom hp = 1 := by
   ext g
-  rw [Subsingleton.elim g 1, map_one, MonoidHom.one_apply]
+  rw [Subsingleton.elim g 1, map_one, one_apply]
 
 /-- **Every pattern symmetry group across all 23 rootful Niemeier rows embeds faithfully into the
 isometry group of its row's lattice.** -/

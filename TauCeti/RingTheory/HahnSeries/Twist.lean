@@ -129,13 +129,13 @@ theorem twist_single (χ : Multiplicative Γ →* R) (g : Γ) (a : A) :
 @[simp]
 theorem twist_one : twist (1 : Multiplicative Γ →* R) = AlgHom.id R (HahnSeries Γ A) := by
   ext x g
-  rw [coeff_twist, MonoidHom.one_apply, one_smul, AlgHom.id_apply]
+  rw [coeff_twist, one_apply, one_smul, AlgHom.id_apply]
 
 /-- Twisting by a product of characters is the composite of the twists. -/
 theorem twist_mul (χ ψ : Multiplicative Γ →* R) :
     (twist (χ * ψ) : HahnSeries Γ A →ₐ[R] HahnSeries Γ A) = (twist χ).comp (twist ψ) := by
   ext x g
-  rw [coeff_twist, AlgHom.comp_apply, coeff_twist, coeff_twist, MonoidHom.mul_apply, mul_smul]
+  rw [coeff_twist, AlgHom.comp_apply, coeff_twist, coeff_twist, mul_apply, mul_smul]
 
 /-- The twists by unit-valued characters, as a homomorphism to the `R`-algebra automorphisms of
 `HahnSeries Γ A`: the automorphism attached to `χ` multiplies the coefficient of `t ^ g` by
@@ -180,7 +180,7 @@ coefficient of `t ^ g` by the inverse of `χ g`. -/
 @[simp]
 theorem coeff_twistEquiv_symm (χ : Multiplicative Γ →* Rˣ) (x : HahnSeries Γ A) (g : Γ) :
     ((twistEquiv χ).symm x).coeff g = (((χ (.ofAdd g))⁻¹ : Rˣ) : R) • x.coeff g := by
-  rw [twistEquiv_symm, coeff_twistEquiv, MonoidHom.inv_apply]
+  rw [twistEquiv_symm, coeff_twistEquiv, inv_apply]
 
 /-- Twisting by a unit-valued character preserves the support. -/
 @[simp]

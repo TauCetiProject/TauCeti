@@ -713,7 +713,7 @@ private theorem cexp_sub_intCast_smul_imCLM {e : ℤ × ℤ ≃+ Λ} {q n : ℕ}
       (((-1 : ℤˣ) ^ ((k * n * n' : ℤ) : ZMod 2) : ℤˣ) : ℂ) := by
     rw [← Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, uzpow_intCast_eq_negOnePow,
       ← Int.negOnePow_neg, Int.cast_negOnePow]
-  rw [hexp, Complex.exp_add, hc, hsign, AddMonoidHom.add_apply, hι, uzpow_add, Units.val_mul]
+  rw [hexp, Complex.exp_add, hc, hsign, add_apply, hι, uzpow_add, Units.val_mul]
   exact (Int.cast_mul _ _).symm
 
 /-- **The twisted signs in a rotating frame.** Let `ℂ ⧸ Λ` be the cover with periods
