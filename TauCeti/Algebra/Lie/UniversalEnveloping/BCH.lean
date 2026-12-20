@@ -30,6 +30,9 @@ satisfies `Δ u = 1 ⊗ u + u ⊗ 1` modulo filtration order `c + 1`. Its homoge
 degree at most `c` are then primitive, hence Lie elements, because over a rational algebra
 primitive elements of an enveloping algebra are exactly the image of the Lie algebra.
 
+For integer-valued degree maps with nonnegative support, coarsening the grading reduces
+the truncated criterion to the natural-degree case.
+
 ## Main results
 
 * `TauCeti.UniversalEnvelopingAlgebra.exists_ι_sub_mem_of_comul_sub_mem`: over a commutative
@@ -38,6 +41,8 @@ primitive elements of an enveloping algebra are exactly the image of the Lie alg
 * `TauCeti.UniversalEnvelopingAlgebra.exists_exp_ι_eq_exp_mul_exp`: in the truncated enveloping
   algebra of a positively graded rational Lie algebra, a product of two exponentials of Lie
   elements is the exponential of a Lie element.
+* `TauCeti.UniversalEnvelopingAlgebra.exists_ι_sub_mem_of_comul_sub_mem_of_nonneg`:
+  the truncated criterion also holds for integer degrees with nonnegative support.
 
 ## References
 
@@ -45,16 +50,6 @@ primitive elements of an enveloping algebra are exactly the image of the Lie alg
   Math. 6 (1953).
 * C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993), §3.1, for the derivation
   of the Baker–Campbell–Hausdorff formula from Friedrichs' criterion.
-
-## Attribution
-
-The coarsening argument was developed for the Tau Ceti adaptation of
-`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
-`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
-grading to the natural-number grading used by the Tau Ceti lemmas.
-The original copyright and author credit are retained.
 -/
 
 public section

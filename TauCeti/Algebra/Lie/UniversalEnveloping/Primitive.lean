@@ -100,7 +100,7 @@ algebra. -/
 @[simp]
 theorem coe_primitiveEquiv_apply (x : L) : (primitiveEquiv R L x : U) = ι x := (rfl)
 
-/-- The canonical Lie map over a rational algebra is injective by the primitive comparison. -/
+/-- Over a commutative rational algebra, `ι : L → U(L)` is injective. -/
 theorem ι_injective_of_rat : Function.Injective (ι : L → U) := fun _ _ h =>
   (primitiveEquiv R L).injective (Subtype.ext <| by simpa only [coe_primitiveEquiv_apply])
 

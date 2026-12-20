@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Mei contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Mei contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: The Tau Ceti contributors, Codex
 -/
 module
 
@@ -14,15 +14,9 @@ public import TauCeti.Algebra.Module.GradedModule.Coarsen
 If all negative components vanish, truncating the integer degree to a natural number
 preserves the graded bracket.
 
-## Attribution
-
-The coarsening argument was developed for the Tau Ceti adaptation of
-`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
-`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
-grading to the natural-number grading used by the Tau Ceti lemmas.
-The original copyright and author credit are retained.
+The reduction to natural degrees is specific to Tau Ceti. It was introduced here to apply
+the natural-degree results to the completed enveloping algebra. This file was split from
+the Tau Ceti adaptation of Mei’s `DegreeFiltration.lean` and keeps its author credits.
 -/
 
 public section

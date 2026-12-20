@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Mei contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors and Mei contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: The Tau Ceti contributors, Codex
 -/
 module
 
@@ -31,12 +31,8 @@ Adapted from `Mei/Algebra/Lie/UniversalEnveloping/DegreeFiltration.lean` in
 `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0). Original copyright and author credit
 are retained.
 
-The coarsening argument was developed for the Tau Ceti adaptation of
-`Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean` and
-`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
-`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). It reduces the nonnegative
-grading to the natural-number grading used by the Tau Ceti lemmas.
+The comparison with the coarsened grading is a Tau Ceti addition to the filtration
+results above. It identifies the two filtrations by comparing their homogeneous pieces.
 -/
 
 public section
