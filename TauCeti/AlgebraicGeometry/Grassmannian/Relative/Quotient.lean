@@ -8,10 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.Cover.Directed
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.HopfIdeal
-public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # Sections of the relative Grassmannian defined by quotients
@@ -49,20 +48,6 @@ noncomputable section
 universe u
 
 open CategoryTheory Limits AlgebraicGeometry TensorProduct Module.Grassmannian
-
-namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
-variable {X : Scheme.{u}} (Q : FiniteLocallyFreeSheaf X) {k : ℕ}
-
-/-- The Grassmannian of full-rank quotients of a vector bundle is the base scheme. -/
-theorem isIso_grassmannianToBase_of_rank_eq (hk : ∀ x, Q.rank x = k) :
-    IsIso (Scheme.Modules.grassmannianToBase Q.obj k) :=
-  Scheme.Modules.isIso_grassmannianToBase_of_rankAtStalk_eq
-    (fun U ↦ ((Q.obj.isFiniteLocallyFree_iff_forall_isAffineOpen).1
-      Q.property U U.property).2)
-    ((Q.forall_rankAtStalk_sections_iff (P := (· = k))).2 hk)
-
-end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 namespace AlgebraicGeometry.Scheme.Modules.Hom
 
@@ -236,12 +221,8 @@ theorem existsUnique_grassmannianHopfSection
         ((p.grassmannianQuotientPoint hk U).baseChange Γ(X, U))).hopfIdealLocus = ⊥) :
     ∃! s : X ⟶ (grassmannianHopfIdealLocus E k H e φ hφ).subscheme,
       s ≫ (grassmannianHopfIdealLocus E k H e φ hφ).subschemeι = p.grassmannianSection hk := by
-  have hker : (grassmannianHopfIdealLocus E k H e φ hφ).subschemeι.ker ≤
-      (p.grassmannianSection hk).ker := by
-    rw [IdealSheafData.ker_subschemeι]
-    exact (grassmannianHopfIdealLocus_le_ker_grassmannianSection_iff p hk H e φ hφ).2 h
-  exact ⟨IsClosedImmersion.lift _ _ hker, IsClosedImmersion.lift_fac _ _ hker,
-    fun s hs ↦ (cancel_mono _).1 (hs.trans (IsClosedImmersion.lift_fac _ _ hker).symm)⟩
+  apply (IdealSheafData.existsUnique_lift_iff_le_ker _ _).2
+  exact (grassmannianHopfIdealLocus_le_ker_grassmannianSection_iff p hk H e φ hφ).2 h
 
 end HopfIdeal
 
