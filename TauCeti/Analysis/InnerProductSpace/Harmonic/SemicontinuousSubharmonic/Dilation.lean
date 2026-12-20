@@ -74,12 +74,7 @@ theorem ESubharmonicOn.comp_const_add_smul (hu : ESubharmonicOn u U) (x : E) (c 
   rcases hc.lt_or_gt with hneg | hpos
   · -- For `c < 0`, the parametrization is composed with `θ ↦ -θ`, which preserves the surface
     -- measure.
-    have hneg' (f : sphere (0 : E) 1 → EReal) :
-        erealIntegral (volume : Measure E).toSphere (fun θ ↦ f (-θ)) =
-          erealIntegral (volume : Measure E).toSphere f := by
-      rw [erealIntegral_def, erealIntegral_def, lintegral_neg_eq_self fun θ ↦ (f θ).toENNReal,
-        lintegral_neg_eq_self fun θ ↦ (-f θ).toENNReal]
-    rw [← hneg' fun θ ↦ u (x + c • (z + r • (θ : E)))]
+    rw [← erealIntegral_neg_eq_self fun θ : sphere (0 : E) 1 ↦ u (x + c • (z + r • (θ : E)))]
     congr 1
     ext θ
     simp only [coe_neg_sphere, smul_add, smul_neg, smul_smul, abs_of_neg hneg, add_assoc,
