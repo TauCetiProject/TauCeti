@@ -15,7 +15,7 @@ Let `X` be a frame whose Gram matrix `Xᴴ diag(ε) X` for the form `diag ε` is
 semidefinite, and let `ε` have at least as many negative signs as the columns of `X` and of a test
 matrix together. Then `X` can be moved by an element `u` of `U(ε)` so that, for every test matrix
 `Y`, the maximal compact subgroup `K_ε` contains the rotations of a negative line killing `Y` that
-fix `u X` (`TauCeti.Fock.exists_forall_exists_maxCompact_rotation`).
+fix `u X` (`Matrix.exists_forall_exists_maxCompact_rotation`).
 
 This is `Matrix.exists_indefiniteUnitaryGroup_forall_exists_negativeLineRotation_mul_eq_self`,
 stated for `U(p, q)`, transported to `U(ε)` for any signs `ε` along the sorting isomorphism
@@ -23,7 +23,7 @@ stated for `U(p, q)`, transported to `U(ε)` for any signs `ε` along the sortin
 
 ## Main results
 
-* `TauCeti.Fock.exists_forall_exists_maxCompact_rotation`: the compact stabilizer of a moved frame
+* `Matrix.exists_forall_exists_maxCompact_rotation`: the compact stabilizer of a moved frame
   contains the negative-line rotations that fix any given test matrix of the right size.
 
 ## Attribution
@@ -60,8 +60,8 @@ negative signs of `ε` be at least as many as the columns of `X` and of a test m
 Then there is `u ∈ U(ε)` such that for every test matrix `Y` some matrix `D`, supported on the
 negative block, kills `Y`, and for every `η` on the unit circle the maximal compact subgroup
 contains `1 + (η - 1) • D`, of determinant `η`, fixing `u X`. -/
-theorem exists_forall_exists_maxCompact_rotation {a b : Type*} [Fintype a] [Fintype b]
-    (X : Matrix R b ℂ) (hX : ¬ (-(Xᴴ * signMatrix ε * X)).PosSemidef)
+theorem _root_.Matrix.exists_forall_exists_maxCompact_rotation {a b : Type*} [Fintype a]
+    [Fintype b] (X : Matrix R b ℂ) (hX : ¬ (-(Xᴴ * signMatrix ε * X)).PosSemidef)
     (hcard : Fintype.card b + Fintype.card a ≤ Fintype.card {i // ε i = -1}) :
     ∃ u : unitaryGroup ε, ∀ Y : Matrix R a ℂ, ∃ D : Matrix R R ℂ,
       (∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → D i j = 0) ∧ D * Y = 0 ∧

@@ -26,7 +26,7 @@ not negative semidefinite, once `X` is moved by a suitable element of `U(ε)`, p
 least as many negative signs as the columns of `X` and the negative columns of the matrices
 together (`TauCeti.Fock.exists_forall_pairWeil_left_apply_eq_imp_eq_zero`). The element of
 `U(ε)` and the rotations in the stabilizer come from
-`TauCeti.Fock.exists_forall_exists_maxCompact_rotation`.
+`Matrix.exists_forall_exists_maxCompact_rotation`.
 
 ## Main results
 
@@ -44,7 +44,7 @@ descends from https://github.com/lsernau/grh-lean). The source works with the Fo
 infinite places of a CM field and a group element placed at one of them; here the statement is for
 the Fock space of one place and any signs `ε`. The source asks `ε` to have exactly `card b` more
 negative signs than the columns; here an inequality suffices. The source chooses `u` by Witt's
-theorem; here it comes from `TauCeti.Fock.exists_forall_exists_maxCompact_rotation`.
+theorem; here it comes from `Matrix.exists_forall_exists_maxCompact_rotation`.
 -/
 
 public section
@@ -143,7 +143,7 @@ theorem exists_forall_pairWeil_left_apply_eq_imp_eq_zero {b : Type*} [Fintype b]
         ((g : GL R ℂ) : Matrix R R ℂ) * (((u : GL R ℂ) : Matrix R R ℂ) * X) =
           ((u : GL R ℂ) : Matrix R R ℂ) * X →
         ∀ v, l (pairWeil ε ε' γ γ' (g, 1) v) = l v) → l = 0 := by
-  obtain ⟨u, hu⟩ := exists_forall_exists_maxCompact_rotation X hX hcard
+  obtain ⟨u, hu⟩ := X.exists_forall_exists_maxCompact_rotation hX hcard
   refine ⟨u, fun l hl ↦ ?_⟩
   set Y : Matrix R b ℂ := ((u : GL R ℂ) : Matrix R R ℂ) * X
   -- The compact stabilizer of `u X`.
