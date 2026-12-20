@@ -55,8 +55,10 @@ variable {C D : Type*} [Category.{v₁} C] [Category.{v₂} D] [MonoidalCategory
 @[simp↓] theorem liftedMonadHom_freeModAdjunction_app (X : C) :
     (adj.liftedMonadHom (TauCeti.freeModAdjunction A)).app X =
       A ◁ adj.unit.app X ≫ (U.obj (F.obj X)).mod.smul := by
-  erw [liftedMonadHom_app, TauCeti.freeModAdjunction_homEquiv,
-    TauCeti.freeModHomEquiv_symm_apply]
+  rw [liftedMonadHom_app, TauCeti.freeModAdjunction_homEquiv]
+  -- Normalize the carrier of the forgotten module before rewriting the Hom equivalence.
+  dsimp +instances only [Mod.forget]
+  rw [TauCeti.freeModHomEquiv_symm_apply]
   exact TauCeti.freeModDesc_hom _ (U.obj (F.obj X)) (adj.unit.app X)
 
 end

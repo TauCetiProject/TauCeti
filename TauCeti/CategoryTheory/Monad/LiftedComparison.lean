@@ -29,6 +29,12 @@ section
 variable {C D E : Type*} [Category.{v₁} C] [Category.{v₂} D] [Category.{v₃} E]
   {L : C ⥤ E} {R : E ⥤ C} {F : C ⥤ D} {U : D ⥤ E} (adj : F ⊣ U ⋙ R) (b : L ⊣ R)
 
+/-- The mate of the identity commutes with the two counits. -/
+private theorem liftedMate_counit (Y : D) :
+    ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app
+        (R.obj (U.obj Y)) ≫ U.map (adj.counit.app Y) = b.counit.app (U.obj Y) := by
+  simpa using (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) Y).symm
+
 /-- The mate of the identity on the lifted right adjoint induces a morphism of monads. -/
 def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
   app X := R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X)
@@ -43,9 +49,7 @@ def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
   app_μ X := by
     let e := (mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))
     have hc : e.app (R.obj (U.obj (F.obj X))) ≫ U.map (adj.counit.app (F.obj X)) =
-        b.counit.app (U.obj (F.obj X)) := by
-      simpa [e] using (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b
-        (𝟙 (U ⋙ R)) (F.obj X)).symm
+        b.counit.app (U.obj (F.obj X)) := liftedMate_counit adj b (F.obj X)
     have h : b.counit.app (L.obj X) ≫ e.app X =
         (L.map (R.map (e.app X)) ≫ e.app (R.obj (U.obj (F.obj X)))) ≫
           U.map (adj.counit.app (F.obj X)) := by
@@ -59,24 +63,32 @@ def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
 theorem liftedMonadHom_app (X : C) :
     (adj.liftedMonadHom b).app X =
       R.map ((b.homEquiv X (U.obj (F.obj X))).symm (adj.unit.app X)) := by
-  simp [liftedMonadHom, mateEquiv, Adjunction.homEquiv_counit]
-  rfl
+  have h : b.homEquiv X (U.obj (F.obj X))
+      (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = adj.unit.app X := by
+    rw [Adjunction.homEquiv_unit]
+    exact (unit_mateEquiv_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) X).symm.trans
+      (Category.comp_id (adj.unit.app X))
+  -- Project the underlying natural transformation of the monad morphism defined above.
+  change R.map (((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app X) = _
+  rw [← h, Equiv.symm_apply_apply]
 
 /-- Comparison after lifting agrees with restriction along the induced monad morphism. -/
 def liftedComparisonIso :
     U ⋙ Monad.comparison b ≅
       Monad.comparison adj ⋙ Monad.algebraFunctorOfMonadHom (adj.liftedMonadHom b) :=
   NatIso.ofComponents (fun Y ↦ Monad.Algebra.isoMk (Iso.refl (R.obj (U.obj Y))) (by
-    have h := (mateEquiv_counit_symm (G := 𝟭 C) (H := U) adj b (𝟙 (U ⋙ R)) Y).symm
-    have hc : ((mateEquiv (G := 𝟭 C) (H := U) adj b).symm (𝟙 (U ⋙ R))).app _ ≫
-        U.map (adj.counit.app Y) = b.counit.app (U.obj Y) := by simpa using h
-    have hm := congrArg R.map hc
+    have hm := congrArg R.map (liftedMate_counit adj b Y)
     rw [R.map_comp] at hm
+    -- The algebra comparison wraps the monad action and the counit as structure fields.
+    -- Expose these fields; the identity is on the definitionally equal underlying carriers,
+    -- so rewriting the two unit compositions needs this transparency.
     change b.toMonad.toFunctor.map (𝟙 _) ≫ _ = _ ≫ 𝟙 _
     erw [Functor.map_id, Category.id_comp, Category.comp_id]
     exact hm))
     fun f ↦ by
       ext
+      -- Project the algebra morphisms through comparison and restriction of scalars. The
+      -- identity components have definitionally equal carrier types in those wrappers.
       change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
       erw [Category.comp_id, Category.id_comp]
       -- Both comparison functors act on the underlying morphism by R.map (U.map f).
