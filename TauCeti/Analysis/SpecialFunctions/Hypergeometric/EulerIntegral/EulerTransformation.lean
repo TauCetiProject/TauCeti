@@ -18,10 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 `Complex.regularizedGaussHGFun_euler` proves Euler's transformation for the regularized Gauss
 function by applying Pfaff's transformation twice on a real segment and then
 continuing analytically.
-`Complex.ordinaryHypergeometric_euler` gives the ordinary form when the lower parameter is not a
-nonpositive integer, and `Complex.ordinaryHypergeometric_pfaff` gives the ordinary form of Pfaff's
-transformation. `Real.ordinaryHypergeometric_euler` and `Real.ordinaryHypergeometric_pfaff` are the
-two transformations for real parameters and argument.
+`Complex.ordinaryHypergeometric_euler` and `Real.ordinaryHypergeometric_euler` give the ordinary
+form for complex and real arguments when the lower parameter is not a nonpositive integer.
 
 ## References
 
@@ -114,18 +112,6 @@ theorem ordinaryHypergeometric_euler (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c 
   rw [h₁, h₂, regularizedGaussHGFun_euler a b c hz]
   ring
 
-/-- Pfaff's transformation (DLMF 15.8.1) for `₂F₁` on the part `re z < 1/2` of the unit disc, for
-`c ∉ −ℕ`. -/
-theorem ordinaryHypergeometric_pfaff (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) {z : ℂ}
-    (hz : ‖z‖ < 1) (hre : z.re < 1 / 2) :
-    ₂F₁ a b c z = (1 - z) ^ (-a) * ₂F₁ a (c - b) c (z / (z - 1)) := by
-  have hΓ : Gamma c ≠ 0 := Gamma_ne_zero hc
-  have h₁ := ordinaryHypergeometric_div_Gamma_eq (a := a) (b := b) (z := z) hc
-  have h₂ := ordinaryHypergeometric_div_Gamma_eq (a := a) (b := c - b) (z := z / (z - 1)) hc
-  rw [div_eq_iff hΓ] at h₁ h₂
-  rw [h₁, h₂, regularizedGaussHGFun_pfaff_of_re_lt_half a b c hz hre]
-  ring
-
 end Complex
 
 namespace Real
@@ -137,18 +123,6 @@ theorem ordinaryHypergeometric_euler (a b : ℝ) {c : ℝ} (hc : ∀ k : ℕ, c 
   have h := Complex.ordinaryHypergeometric_euler a b (c := c) (fun k => mod_cast hc k) (z := x)
     (by rwa [Complex.norm_real, norm_eq_abs])
   have h1 : 0 ≤ 1 - x := by linarith [(abs_lt.1 hx).2]
-  apply Complex.ofReal_injective
-  push_cast [Complex.ofReal_cpow h1]
-  exact h
-
-/-- Pfaff's transformation (DLMF 15.8.1) for the real `₂F₁` on `-1 < x < 1/2`, for `c ∉ −ℕ`. -/
-theorem ordinaryHypergeometric_pfaff (a b : ℝ) {c : ℝ} (hc : ∀ k : ℕ, c ≠ -k) {x : ℝ}
-    (hx : -1 < x) (hx' : x < 1 / 2) :
-    ₂F₁ a b c x = (1 - x) ^ (-a) * ₂F₁ a (c - b) c (x / (x - 1)) := by
-  have h := Complex.ordinaryHypergeometric_pfaff a b (c := c) (fun k => mod_cast hc k) (z := x)
-    (by rw [Complex.norm_real, norm_eq_abs]; exact abs_lt.2 ⟨hx, by linarith⟩)
-    (by rwa [Complex.ofReal_re])
-  have h1 : 0 ≤ 1 - x := by linarith
   apply Complex.ofReal_injective
   push_cast [Complex.ofReal_cpow h1]
   exact h

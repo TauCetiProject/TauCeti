@@ -57,6 +57,7 @@ transformations, are proved.
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
+* `TauCeti.ordinaryHypergeometricCoefficient_self_add_one`: coefficients of `₂F₁(a, c; a + 1; ·)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_self_one_self_add_one`,
   `TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one`: the coefficients and series of
   `₂F₁(a, 1; a + 1; z)`.
@@ -167,6 +168,17 @@ theorem ordinaryHypergeometricCoefficient_self_one_self_add_one {K : Type*} [Fie
     push_cast
     field_simp
     ring
+
+/-- The hypergeometric coefficients of `₂F₁(a, c; a + 1; ·)` are `a / (a + n) · (c)ₙ / n!`
+when `a` is none of `0, -1, …, -n`. -/
+theorem ordinaryHypergeometricCoefficient_self_add_one {K : Type*} [Field K] [CharZero K]
+    {a : K} {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) (c : K) :
+    ordinaryHypergeometricCoefficient a c (a + 1) n = a / (a + n) * Ring.multichoose c n := by
+  have hfac : (n.factorial : K) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  rw [← ordinaryHypergeometricCoefficient_self_one_self_add_one ha,
+    Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ordinaryHypergeometricCoefficient,
+    ordinaryHypergeometricCoefficient, ascPochhammer_eval_one]
+  field_simp
 
 /-- The hypergeometric coefficient recurrence without division:
 `cₙ₊₁ ((n + 1) (c + n)) = (a + n) (b + n) cₙ` when `n + 1` and `c + n` are nonzero in `K`. -/
