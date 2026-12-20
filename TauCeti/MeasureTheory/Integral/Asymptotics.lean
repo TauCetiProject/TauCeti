@@ -46,8 +46,10 @@ A locally integrable exponential weight with sufficient logarithmic growth is in
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
 
 A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
-whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while for `0 < p < ∞` a function
-bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
+whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`); in particular a continuous
+function vanishing on a left half-line and `O(t⁻¹)` at `+∞` lies in `Lᵖ(ℝ)` for `1 < p < ∞`
+(`Continuous.memLp_of_forall_lt_eq_zero_of_isBigO_inv`). On the other hand, for `0 < p < ∞`, a
+function bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
 (`Asymptotics.IsBigO.not_memLp_Ioi`).
 -/
 
@@ -207,6 +209,22 @@ theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommG
   · refine (hO.norm_left.rpow ENNReal.toReal_nonneg ?_).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
     · filter_upwards [eventually_ge_atTop 0] with t ht using Real.rpow_nonneg ht r
     · filter_upwards [eventually_ge_atTop 0] with t ht using (Real.rpow_mul ht r _).symm
+
+/-- A continuous function vanishing on `(-∞, b)` with `f(t) = O(t⁻¹)` at `+∞` lies in `Lᵖ(ℝ)` for
+`1 < p < ∞`. -/
+theorem _root_.Continuous.memLp_of_forall_lt_eq_zero_of_isBigO_inv {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} (hc : Continuous f) {b : ℝ} (hb : ∀ t < b, f t = 0)
+    (hO : f =O[atTop] fun t ↦ t⁻¹) {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) : MemLp f p volume := by
+  have hsupp : (Ici b).indicator f = f :=
+    indicator_eq_self.2 fun t ht ↦ not_lt.1 fun htb ↦ ht (hb t htb)
+  rw [← hsupp, memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
+    ← Measure.restrict_congr_set Ioi_ae_eq_Ici]
+  refine hc.continuousOn.memLp_Ioi_of_isBigO_rpow (r := -1) ?_ ?_
+  · exact hO.trans_eventuallyEq
+      ((eventually_gt_atTop 0).mono fun t _ ↦ (Real.rpow_neg_one t).symm)
+  · have : 1 < p.toReal := by
+      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
+    linarith
 
 /-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
 `1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/
