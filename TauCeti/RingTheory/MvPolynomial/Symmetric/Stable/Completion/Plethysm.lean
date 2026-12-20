@@ -202,9 +202,9 @@ theorem plethysm_toGradedCompletion {g : gradedCompletion ℬ} (hg : coeff 0 (g 
 degree `1`, the term of degree `d` of `f[a]` is the plethysm `f_d[a]` of the component `f_d` of
 degree `d` of `f`. -/
 theorem coeff_plethysm_toGradedCompletion_of_mem_one {a : B} (ha : a ∈ ℬ 1)
-    (hg : coeff 0 (toGradedCompletion ℬ a : PowerSeries B) = 0)
     (f : CompletedSymmetricFunction R) (d : ℕ) :
-    coeff d (plethysm hΛ (toGradedCompletion ℬ a) hg f : PowerSeries B) =
+    coeff d (plethysm hΛ (toGradedCompletion ℬ a)
+      (coeff_toGradedCompletion_of_mem_ne ha one_ne_zero) f : PowerSeries B) =
       SymmetricFunction.plethysm R Λ a (coeff d (f : PowerSeries (SymmetricFunction R))) := by
   classical
   have hmem (n : ℕ) :
@@ -245,15 +245,14 @@ variable {A : Type*} [CommRing A] {Λ : PreLambdaStructure A}
 /-- The image of `X = p₁` in the completion has no term of degree `0`. -/
 theorem coeff_zero_toGradedCompletion_stablePsum_one :
     coeff 0 ((toGradedCompletion _ (of _ 1 (stablePsum A one_ne_zero)) :
-      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
-  rw [coeff_toGradedCompletion, decompose_of_mem_ne _ (of_mem_summand 1 _) one_ne_zero]
+      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 :=
+  coeff_toGradedCompletion_of_mem_ne (of_mem_summand 1 _) one_ne_zero
 
 /-- For `c ∈ A`, the image of `c X = c p₁` in the completion has no term of degree `0`. -/
 theorem coeff_zero_toGradedCompletion_smul_stablePsum_one (c : A) :
     coeff 0 ((toGradedCompletion _ (c • of _ 1 (stablePsum A one_ne_zero)) :
-      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
-  rw [coeff_toGradedCompletion,
-    decompose_of_mem_ne _ (Submodule.smul_mem _ c (of_mem_summand 1 _)) one_ne_zero]
+      CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 :=
+  coeff_toGradedCompletion_of_mem_ne (Submodule.smul_mem _ c (of_mem_summand 1 _)) one_ne_zero
 
 /-- **Plethysm with `X = p₁` is the identity** of the completion, if `1` is a line element of the
 coefficients. -/
