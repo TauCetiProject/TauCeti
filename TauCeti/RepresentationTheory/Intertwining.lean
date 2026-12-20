@@ -115,8 +115,8 @@ theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
     (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
   apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
   intro v
-  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub]
-  exact congrArg (· - e v) (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
+  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, toLinearEquiv_apply,
+    IntertwiningMap.isIntertwining]
 
 end Generator
 
