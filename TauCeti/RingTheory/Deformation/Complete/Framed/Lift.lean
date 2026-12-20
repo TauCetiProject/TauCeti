@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RingTheory.Deformation.Complete.StrictClass
 public import TauCeti.RingTheory.Deformation.Framed.Lift
 
@@ -242,34 +243,37 @@ theorem forgetFraming_surjective : Function.Surjective
 
 /-- With an empty frame set, forgetting frames is a bijection. -/
 def forgetFramingEquivOfIsEmpty [IsEmpty T] :
-    ContinuousFramedStrictClass ρbar T A ≃ ContinuousStrictClass ρbar A where
-  toFun := forgetFraming
-  invFun := ContinuousStrictClass.lift (fun ρ ↦ mk ⟨ρ, isEmptyElim⟩) fun b ρ ↦
-    .trans (congrArg mk (ContinuousFramedLift.ext rfl (funext isEmptyElim) :
-      (⟨b • ρ, isEmptyElim⟩ : ContinuousFramedLift ρbar T A) = b • ⟨ρ, isEmptyElim⟩)) (mk_smul b _)
-  left_inv c := by
-    obtain ⟨x, rfl⟩ := mk_surjective c
-    rw [forgetFraming_mk, ContinuousStrictClass.lift_mk]
-    exact congrArg mk (ContinuousFramedLift.ext rfl (funext isEmptyElim))
-  right_inv c := by
-    obtain ⟨ρ, rfl⟩ := ContinuousStrictClass.mk_surjective c
-    rw [ContinuousStrictClass.lift_mk, forgetFraming_mk]
+    ContinuousFramedStrictClass ρbar T A ≃ ContinuousStrictClass ρbar A :=
+  MulAction.orbitRelQuotientCongr (MulEquiv.refl (A.strictKernel n))
+    { toFun := ContinuousFramedLift.toContinuousLift
+      invFun := fun ρ ↦ ⟨ρ, isEmptyElim⟩
+      left_inv := fun _ ↦ ContinuousFramedLift.ext rfl (funext isEmptyElim)
+      right_inv := fun _ ↦ rfl }
+    (fun _ _ ↦ rfl)
 
 @[simp]
 theorem forgetFramingEquivOfIsEmpty_apply [IsEmpty T] (c : ContinuousFramedStrictClass ρbar T A) :
-    forgetFramingEquivOfIsEmpty c = c.forgetFraming := (rfl)
+    forgetFramingEquivOfIsEmpty c = c.forgetFraming := by
+  obtain ⟨x, rfl⟩ := mk_surjective c
+  rw [forgetFraming_mk, ContinuousStrictClass.mk_eq_quotient_mk, forgetFramingEquivOfIsEmpty, mk]
+  exact MulAction.orbitRelQuotientCongr_mk (MulEquiv.refl (A.strictKernel n))
+    (Y := ContinuousLift ρbar A) _ _ x
 
 /-- With no frames, a continuous strict class carries at most one framing. -/
 theorem forgetFraming_injective_of_isEmpty [IsEmpty T] :
     Function.Injective
-      (forgetFraming : ContinuousFramedStrictClass ρbar T A → ContinuousStrictClass ρbar A) :=
-  forgetFramingEquivOfIsEmpty.injective
+      (forgetFraming : ContinuousFramedStrictClass ρbar T A → ContinuousStrictClass ρbar A) := by
+  intro c c' h
+  apply forgetFramingEquivOfIsEmpty.injective
+  simpa only [forgetFramingEquivOfIsEmpty_apply] using h
 
 @[simp]
 theorem forgetFramingEquivOfIsEmpty_symm_mk [IsEmpty T] (ρ : ContinuousLift ρbar A) :
     (forgetFramingEquivOfIsEmpty.symm (ContinuousStrictClass.mk ρ) :
-      ContinuousFramedStrictClass ρbar T A) = mk ⟨ρ, isEmptyElim⟩ :=
-  ContinuousStrictClass.lift_mk _ _ ρ
+      ContinuousFramedStrictClass ρbar T A) = mk ⟨ρ, isEmptyElim⟩ := by
+  rw [forgetFramingEquivOfIsEmpty, ContinuousStrictClass.mk_eq_quotient_mk, mk]
+  exact MulAction.orbitRelQuotientCongr_symm_mk (MulEquiv.refl (A.strictKernel n))
+    (X := ContinuousFramedLift ρbar T A) _ _ ρ
 
 /-- Reindexing the frames of a continuous deformation. -/
 def comapFrame (e : T' → T) :
@@ -441,25 +445,17 @@ namespace FramedStrictClass
 
 /-- Continuous framed deformations over an Artinian algebra are its original framed deformations. -/
 def equivContinuousFramedStrictClass : FramedStrictClass ρbar T A ≃
-    ContinuousFramedStrictClass ρbar T ((toCompleteLocalAlg Λ k).obj A) where
-  toFun := lift (fun x ↦ ContinuousFramedStrictClass.mk (FramedLift.equivContinuousFramedLift x))
-    fun b x ↦ by rw [FramedLift.equivContinuousFramedLift_smul,
-      ContinuousFramedStrictClass.mk_smul]
-  invFun := ContinuousFramedStrictClass.lift
-    (fun x ↦ mk (FramedLift.equivContinuousFramedLift.symm x)) fun b x ↦ by
-      obtain ⟨b, rfl⟩ := (strictKernelEquivComplete A).surjective b
-      rw [FramedLift.equivContinuousFramedLift_symm_smul, mk_smul]
-  left_inv c := by
-    obtain ⟨x, rfl⟩ := mk_surjective c
-    simp only [lift_mk, ContinuousFramedStrictClass.lift_mk, Equiv.symm_apply_apply]
-  right_inv c := by
-    obtain ⟨x, rfl⟩ := ContinuousFramedStrictClass.mk_surjective c
-    simp only [ContinuousFramedStrictClass.lift_mk, lift_mk, Equiv.apply_symm_apply]
+    ContinuousFramedStrictClass ρbar T ((toCompleteLocalAlg Λ k).obj A) :=
+  MulAction.orbitRelQuotientCongr (strictKernelEquivComplete A)
+    FramedLift.equivContinuousFramedLift FramedLift.equivContinuousFramedLift_smul
 
 @[simp]
 theorem equivContinuousFramedStrictClass_mk (x : FramedLift ρbar T A) :
     equivContinuousFramedStrictClass (mk x) =
-      ContinuousFramedStrictClass.mk (FramedLift.equivContinuousFramedLift x) := lift_mk _ _ x
+      ContinuousFramedStrictClass.mk (FramedLift.equivContinuousFramedLift x) := by
+  rw [equivContinuousFramedStrictClass, mk_eq_quotient_mk, ContinuousFramedStrictClass.mk]
+  exact MulAction.orbitRelQuotientCongr_mk (strictKernelEquivComplete A)
+    FramedLift.equivContinuousFramedLift FramedLift.equivContinuousFramedLift_smul x
 
 @[simp]
 theorem equivContinuousFramedStrictClass_symm_mk

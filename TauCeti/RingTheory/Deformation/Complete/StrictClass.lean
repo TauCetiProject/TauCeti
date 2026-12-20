@@ -228,6 +228,9 @@ namespace ContinuousStrictClass
 /-- The strict class of a continuous lift. -/
 def mk (ρ : ContinuousLift ρbar A) : ContinuousStrictClass ρbar A := Quotient.mk'' ρ
 
+/-- The named strict-class constructor agrees with the orbit-quotient constructor. -/
+theorem mk_eq_quotient_mk (ρ : ContinuousLift ρbar A) : mk ρ = Quotient.mk'' ρ := (rfl)
+
 theorem mk_surjective :
     Function.Surjective (mk : ContinuousLift ρbar A → ContinuousStrictClass ρbar A) :=
   Quotient.mk''_surjective
