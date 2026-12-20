@@ -316,7 +316,7 @@ theorem blockDiffOp_injective (q : 𝕜ˣ) {m n : ℤ} (hmn : m < n)
   have he := congrArg (fun M ↦ M.map (laurentSeries 0)) h
   rw [map_laurentSeries_blockDiffOp, map_laurentSeries_blockDiffOp] at he
   have hh := (LaurentSeries.blockDiffOp_bijective q hmn A B).injective he
-  exact Matrix.ext fun i j ↦ laurentSeries_injective (a := 0) (congrFun (congrFun hh i) j)
+  exact Matrix.map_injective (laurentSeries_injective (a := 0)) hh
 
 /-- If the block difference of a matrix germ is an interval Laurent polynomial,
 then the matrix germ is zero. -/
@@ -437,7 +437,7 @@ private theorem blockTriangular_scaleRowsBySlope_add {μ : ι → ℤ} {C : GL �
       ∀ i j, μ i = μ j →
         (scaleRowsBySlope μ C.val + U) i j = scaleRowsBySlope μ C.val i j :=
   ⟨(blockTriangular_scaleRowsBySlope μ
-        (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))).add
+        (blockTriangular_val_of_mem_leviSubgroup hC)).add
       hU.blockTriangular,
     fun _ _ h ↦ by rw [Matrix.add_apply, hU h.ge, add_zero]⟩
 
@@ -628,7 +628,7 @@ private theorem exists_birkhoffGuenther_upto [CompleteSpace 𝕜] (q : 𝕜ˣ) (
     rcases hij.lt_or_eq with hlt | heq
     · rw [hA_tri (by omega),
       (blockTriangular_scaleRowsBySlope μ
-        (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC))) (by omega)]
+        (blockTriangular_val_of_mem_leviSubgroup hC)) (by omega)]
     · exact hA_diag i j (by omega)
   | succ N ih =>
     obtain ⟨G, U, hG_uni, hU_tri, hU_bg, h_eq⟩ := ih

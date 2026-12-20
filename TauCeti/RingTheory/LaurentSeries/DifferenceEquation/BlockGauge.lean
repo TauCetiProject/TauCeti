@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 import Mathlib.Basic.Finite.Prod
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
+import TauCeti.Data.Matrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
@@ -489,16 +491,9 @@ theorem formalGauge_inv_map_rescale_mul (q : Kˣ) {μ : ι → ℤ} {C : GL ι K
       scaleRowsBySlope μ C.val * (formalGauge q hC hA_tri hA_diag)⁻¹ := by
   let F := formalGauge q hC hA_tri hA_diag
   have hdet : IsUnit F.det := (blockUnitriangular_formalGauge q hC hA_tri hA_diag).isUnit_det
-  have hcancel : F⁻¹.map (rescale q) * F.map (rescale q) = 1 := by
-    exact Matrix.map_mul_map_eq_one _ _ (Matrix.nonsing_inv_mul F hdet)
-  calc
-    F⁻¹.map (rescale q) * A
-        = F⁻¹.map (rescale q) * (A * F) * F⁻¹ := by
-            simp [Matrix.mul_assoc, Matrix.mul_nonsing_inv F hdet]
-    _ = F⁻¹.map (rescale q) * (F.map (rescale q) * scaleRowsBySlope μ C.val) * F⁻¹ := by
-            rw [← formalGauge_map_rescale_mul q hC hA_tri hA_diag]
-    _ = scaleRowsBySlope μ C.val * F⁻¹ := by
-            rw [← Matrix.mul_assoc, hcancel, Matrix.one_mul]
+  exact Matrix.map_mul_eq_mul_of_mul_eq_one (rescale q)
+    (Matrix.nonsing_inv_mul F hdet) (Matrix.mul_nonsing_inv F hdet)
+    (formalGauge_map_rescale_mul q hC hA_tri hA_diag)
 
 /-- For two systems sharing the same graded diagonal blocks, `F₂ * F₁⁻¹` gauges `A₁` to `A₂`. -/
 theorem formalGauge_mul_inv_map_rescale_mul (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
@@ -510,8 +505,9 @@ theorem formalGauge_mul_inv_map_rescale_mul (q : Kˣ) {μ : ι → ℤ} {C : GL 
     (formalGauge q hC hA₂_tri hA₂_diag * (formalGauge q hC hA₁_tri hA₁_diag)⁻¹).map (rescale q) *
         A₁ =
       A₂ * (formalGauge q hC hA₂_tri hA₂_diag * (formalGauge q hC hA₁_tri hA₁_diag)⁻¹) := by
-  rw [Matrix.map_mul, Matrix.mul_assoc, formalGauge_inv_map_rescale_mul q hC hA₁_tri hA₁_diag,
-    ← Matrix.mul_assoc, formalGauge_map_rescale_mul q hC hA₂_tri hA₂_diag, Matrix.mul_assoc]
+  exact Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq (rescale q)
+    (formalGauge_inv_map_rescale_mul q hC hA₁_tri hA₁_diag)
+    (formalGauge_map_rescale_mul q hC hA₂_tri hA₂_diag)
 
 /-- Any block upper unitriangular formal gauge from `A₁` to `A₂` equals `F₂ * F₁⁻¹`. -/
 theorem eq_formalGauge_mul_inv (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
@@ -540,8 +536,8 @@ theorem formalGauge_eq_mul_of_gauge (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
     formalGauge q hC hA₂_tri hA₂_diag = G * formalGauge q hC hA₁_tri hA₁_diag := by
   refine (eq_formalGauge q hC hA₂_tri hA₂_diag
     (hG.mul (blockUnitriangular_formalGauge q hC hA₁_tri hA₁_diag)) ?_).symm
-  rw [Matrix.map_mul, Matrix.mul_assoc, formalGauge_map_rescale_mul q hC hA₁_tri hA₁_diag,
-    ← Matrix.mul_assoc, heq, Matrix.mul_assoc]
+  exact Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq (rescale q)
+    (formalGauge_map_rescale_mul q hC hA₁_tri hA₁_diag) heq
 
 /-- Conjugating a system by a constant Levi element `D ∈ leviSubgroup μ K` conjugates its
 `formalGauge` by `D`. -/
@@ -568,12 +564,11 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
   have heq : (D' * F * Di').map (rescale q) * scaleRowsBySlope μ (D * C * D⁻¹).val =
       (D' * A * Di') * (D' * F * Di') := by
     have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' := by
-      have hfix (M : Matrix ι ι K) : (M.map (algebraMap K K⸨X⸩)).map (rescale q) =
-          M.map (algebraMap K K⸨X⸩) := by
-        rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
-        let : Algebra K K⸨X⸩ := HahnSeries.instAlgebra
-        exact Matrix.ext fun i j ↦ (rescale q).commutes (M i j)
-      rw [Matrix.map_mul, Matrix.map_mul, hfix, hfix]
+      unfold D' Di'
+      rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+      let : Algebra K K⸨X⸩ := HahnSeries.instAlgebra
+      exact Matrix.map_map_algebraMap_mul_mul_map_algebraMap
+        (rescale q).toLinearMap D.val F D⁻¹.val
     rw [Units.val_mul, Units.val_mul, ← conj_scaleRowsBySlope_of_mem_leviSubgroup C.val hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Defs
 import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
@@ -102,7 +103,7 @@ theorem map_laurentSeries_map_rescale {m n : Type*}
     (q : 𝕜ˣ) (M : Matrix m n (meromorphicGerms 𝕜 0)) :
     (M.map (rescale q)).map (laurentSeries 0) =
       (M.map (laurentSeries 0)).map (LaurentSeries.rescale q) :=
-  Matrix.ext fun i j ↦ laurentSeries_rescale q (M i j)
+  Matrix.map_comm M (laurentSeries_rescale q)
 
 /-- Rescaling preserves the meromorphic order, including for the zero germ. -/
 @[simp]
