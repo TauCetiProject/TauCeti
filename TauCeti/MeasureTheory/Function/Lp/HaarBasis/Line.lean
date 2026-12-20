@@ -475,23 +475,23 @@ theorem stronglyMeasurable_indicator_dyadicGridAvg (b : ℤ → ℝ) (k lo hi : 
     stronglyMeasurable_const.indicator (measurableSet_dyadicGridCell b k j)
 
 /-- **Contractivity of the averages**: on a union of intervals of generation `k`, the average over
-generation `k` does not increase the `Lᵖ` norm, `1 ≤ p < ∞`. -/
-theorem eLpNorm_indicator_dyadicGridAvg_le (b : ℤ → ℝ) (k lo hi : ℤ) (h : ℝ → E) {p : ℝ}
+generation `k` does not increase the `Lᵖ` norm, `1 ≤ p ≤ ∞`. -/
+theorem eLpNorm_indicator_dyadicGridAvg_le (b : ℤ → ℝ) (k lo hi : ℤ) (h : ℝ → E) {p : ℝ≥0∞}
     (hp : 1 ≤ p) :
     eLpNorm ((Ico (dyadicGridPoint b k lo) (dyadicGridPoint b k hi)).indicator
-      (dyadicGridAvg b k h)) (ENNReal.ofReal p) volume ≤ eLpNorm h (ENNReal.ofReal p) volume := by
+      (dyadicGridAvg b k h)) p volume ≤ eLpNorm h p volume := by
   -- In an incomplete space all Bochner integrals, hence all averages, are `0`.
   by_cases hE : CompleteSpace E
   swap
   · have h0 : dyadicGridAvg b k h = 0 := funext fun x ↦ by
       simp [dyadicGridAvg_def, setAverage_eq, integral_of_not_completeSpace hE]
     simp [h0]
-  rcases eq_top_or_lt_top (eLpNorm h (ENNReal.ofReal p) volume) with htop | hlt
+  rcases eq_top_or_lt_top (eLpNorm h p volume) with htop | hlt
   · exact le_top.trans_eq htop.symm
-  have hh' : MemLp h (ENNReal.ofReal p) volume :=
-    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne').mpr hlt
+  have hh' : MemLp h p volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').mpr hlt
   -- On the cells of the generation, the average is the cell averaging operator.
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp⟩
+  have : Fact (1 ≤ p) := ⟨hp⟩
   have hs (j : Finset.Ico lo hi) : MeasurableSet (dyadicGridCell b k j) :=
     measurableSet_dyadicGridCell b k j
   have hμs (j : Finset.Ico lo hi) : volume (dyadicGridCell b k j) ≠ ∞ := by
@@ -644,8 +644,8 @@ theorem IsDyadicOffset.eLpNorm_sub_sum_gridPiece_le [CompleteSpace E] {b : ℤ �
     exact eLpNorm_sub_indicator_dyadicGridAvg_le b (K + M) _ _ p hg hgU hη
   have e3 : eLpNorm (U.indicator (dyadicGridAvg b (K + M) (f - g))) P volume ≤
       eLpNorm (f - g) P volume := by
-    rw [hUN]; exact eLpNorm_indicator_dyadicGridAvg_le b (K + M) _ _ _ hp
-  have e4 := eLpNorm_indicator_dyadicGridAvg_le b K lo hi (f - g) hp
+    rw [hUN]; exact eLpNorm_indicator_dyadicGridAvg_le b (K + M) _ _ _ hP
+  have e4 := eLpNorm_indicator_dyadicGridAvg_le b K lo hi (f - g) hP
   have e5 := eLpNorm_indicator_dyadicGridAvg_le_integral_norm b K lo hi hg p
   rw [hsplit]
   set E := eLpNorm (f - g) P volume
