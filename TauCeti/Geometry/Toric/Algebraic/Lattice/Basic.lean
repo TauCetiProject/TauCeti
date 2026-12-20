@@ -764,4 +764,16 @@ theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
   isIntegralLattice_intCast_compLeft (Fin n)
 
+/-- The first coordinate character on the standard plane is the first projection. -/
+theorem IsIntegralLattice.realCharacter_fst
+    (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
+    h.realCharacter (AddMonoidHom.fst ℤ ℤ) = LinearMap.fst ℝ ℝ ℝ :=
+  (h.eq_realCharacter (fun _ => by simp)).symm
+
+/-- The second coordinate character on the standard plane is the second projection. -/
+theorem IsIntegralLattice.realCharacter_snd
+    (h : IsIntegralLattice ((Int.castAddHom ℝ).prodMap (Int.castAddHom ℝ))) :
+    h.realCharacter (AddMonoidHom.snd ℤ ℤ) = LinearMap.snd ℝ ℝ ℝ :=
+  (h.eq_realCharacter (fun _ => by simp)).symm
+
 end TauCeti.Toric

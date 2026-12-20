@@ -90,9 +90,6 @@ theorem affineSpan_inter_le_eq {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] 
       linarith
     have hty : lineMap x y t ∈ A :=
       subset_affineSpan 𝕜 _ ⟨hP.lineMap_mem hx hy ⟨ht0.le, ht1.le⟩, hgt.le⟩
-    have hv := A.vsub_mem_direction hty hxA
-    rw [lineMap_vsub_left] at hv
-    have hyx : y -ᵥ x ∈ A.direction := (Submodule.smul_mem_iff A.direction ht0.ne').mp hv
-    simpa only [vsub_vadd, A, SetLike.mem_coe] using A.vadd_mem_of_mem_direction hyx hxA
+    simpa [AffineMap.lineMap_lineMap_right, ht0.ne'] using AffineMap.lineMap_mem t⁻¹ hxA hty
 
 end AffineMap

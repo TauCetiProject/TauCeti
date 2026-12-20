@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Basic
-public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Projection
+import TauCeti.Geometry.ScatteringDiagram.WallSpace.Group
+import TauCeti.Geometry.ScatteringDiagram.WallSpace.RestrictScalars
 import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
@@ -16,8 +17,8 @@ A wall for projected geometric directions lifts to a wall on the product space: 
 acquires an unrestricted second factor and its normal pulls back along the first projection
 (`TauCeti.DirectedWall.cylinder`). The degree ray, completed label and cutoff orders are retained.
 Incomingness and outgoingness are equivalent before and after lifting, even when the projected
-degree direction vanishes (`TauCeti.DirectedWall.cylinder_incoming_iff`,
-`TauCeti.DirectedWall.cylinder_outgoing_iff`).
+degree direction vanishes (`TauCeti.DirectedWall.incoming_cylinder_iff`,
+`TauCeti.DirectedWall.outgoing_cylinder_iff`).
 
 This is the geometric cylinder construction used in the principal realization of M. Gross,
 P. Hacking, S. Keel and M. Kontsevich, *Canonical bases for cluster algebras*,
@@ -75,15 +76,13 @@ def cylinder : DirectedWall (d := d) (h.prod h') H where
       Toric.IsRationalLinearMap.fst h h'
     apply isRationalNormalPolyhedron_iff.mpr
     refine ⟨P.preimage f hf, (P.carrier_preimage f hf).trans ?_⟩
-    rw [hP]
-    ext x
-    simp [f]
+    rw [hP, Set.prod_univ]
+    rfl
   direction_support := by
-    have hpre : W.support ×ˢ (univ : Set E) = (LinearMap.fst ℝ V E) ⁻¹' W.support := by
-      ext x
-      simp
-    rw [hpre, (LinearMap.fst ℝ V E).direction_affineSpan_preimage
-      (fun v => ⟨(v, 0), rfl⟩) W.support_nonempty, W.direction_support,
+    rw [Set.prod_univ]
+    change (affineSpan ℝ ((LinearMap.fst ℝ V E) ⁻¹' W.support)).direction = _
+    rw [(LinearMap.fst ℝ V E).direction_affineSpan_preimage
+        LinearMap.fst_surjective W.support_nonempty, W.direction_support,
       (h.prod h').realCharacter_comp h (AddMonoidHom.fst Λ K)
         (LinearMap.fst ℝ V E) (fun _ => rfl)]
     ext x
@@ -125,7 +124,7 @@ theorem fst_cylinder_direction : (W.cylinder h').direction.1 = W.direction := by
 /-- Cylinder lifting preserves and reflects incomingness, including zero projected directions. The
 unrestricted coordinate creates no recession condition. -/
 @[simp]
-theorem cylinder_incoming_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
+theorem incoming_cylinder_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
   rw [incoming_iff, incoming_iff]
   constructor
   · intro hw x hx t ht
@@ -135,11 +134,7 @@ theorem cylinder_incoming_iff : (W.cylinder h').Incoming ↔ W.Incoming := by
 
 /-- Cylinder lifting also preserves and reflects outgoingness. -/
 @[simp]
-theorem cylinder_outgoing_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
-  have h1 : (W.cylinder h').Outgoing ↔ ¬(W.cylinder h').Incoming := by
-    simp only [outgoing_iff, incoming_iff, not_forall, exists_prop]
-  have h2 : W.Outgoing ↔ ¬W.Incoming := by
-    simp only [outgoing_iff, incoming_iff, not_forall, exists_prop]
-  rw [h1, h2, cylinder_incoming_iff]
+theorem outgoing_cylinder_iff : (W.cylinder h').Outgoing ↔ W.Outgoing := by
+  rw [outgoing_iff_not_incoming, outgoing_iff_not_incoming, incoming_cylinder_iff]
 
 end TauCeti.DirectedWall

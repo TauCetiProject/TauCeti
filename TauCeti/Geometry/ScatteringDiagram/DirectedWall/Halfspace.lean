@@ -16,7 +16,8 @@ support point `x` of `W` satisfies `a < ℓ x`, the cut `W.support ∩ {a ≤ �
 of a directed wall with the normal, ray and label of `W` (`TauCeti.DirectedWall.cutHalfspace`). It
 is a rational-normal polyhedron, and it spans the same affine subspace as `W.support`, because it
 contains a strictly feasible point (`AffineMap.affineSpan_inter_le_eq`). For example, cutting a
-full affine hyperplane gives a half-hyperplane, and in the plane a half-line.
+full affine hyperplane by a functional nonconstant on it gives a half-hyperplane, and in
+the plane a half-line.
 
 Incomingness asks that the support be preserved by the geometric degree direction `i(ρ w)`. A cut
 of an incoming wall is incoming exactly when `μ(ρ w) ≥ 0`
