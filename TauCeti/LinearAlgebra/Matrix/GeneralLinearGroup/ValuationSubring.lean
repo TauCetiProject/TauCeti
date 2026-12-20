@@ -25,6 +25,8 @@ Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring 
   `GL m K` with integral entries and determinant of valuation `1` lifts to `GL m A`.
 * `ValuationSubring.valuation_det_map_eq_one`: the image of any element of `GL m A` in `GL m K`
   has determinant of valuation `1`.
+* `Valuation.mem_range_map_valuationSubring_iff`: an explicit valuation characterizes the image of
+  the integral general linear group by its entries and determinant.
 * `Valuation.IsEquiv.map_mem_range_map_algebraMap_iff`: pullback characterization of `GL m B`
   under equivalent valuations.
 * `ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff`: entrywise maximal-ideal
@@ -118,6 +120,29 @@ theorem mem_map_ker_residue_iff {m : Type*} [Fintype m] [DecidableEq m] {g : GL 
       simp [GeneralLinearGroup.map_apply, hM]
 
 end ValuationSubring
+
+namespace Valuation
+
+/-- An invertible matrix over a valued field lies in the image of the general linear group of
+the valuation subring exactly when its entries are integral and its determinant has valuation one. -/
+theorem mem_range_map_valuationSubring_iff {K Γ n : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ]
+    [Fintype n] [DecidableEq n] (w : Valuation K Γ) (g : GL n K) :
+    (g ∈ (GeneralLinearGroup.map (algebraMap w.valuationSubring K)).range) ↔
+      (∀ i j, w (g i j) ≤ 1) ∧ w g.val.det = 1 := by
+  let A := w.valuationSubring
+  have hle (x : K) : A.valuation x ≤ 1 ↔ w x ≤ 1 :=
+    (A.valuation_le_one_iff x).trans (w.mem_valuationSubring_iff x)
+  have hdet : A.valuation g.val.det = 1 ↔ w g.val.det = 1 :=
+    w.isEquiv_valuation_valuationSubring.symm.eq_one_iff_eq_one
+  constructor
+  · rintro ⟨k, rfl⟩
+    exact ⟨fun i j ↦ (k i j).property,
+      (w.isEquiv_valuation_valuationSubring.eq_one_iff_eq_one).2 (A.valuation_det_map_eq_one k)⟩
+  · rintro ⟨hg, hd⟩
+    exact A.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one
+      (fun i j ↦ (hle _).2 (hg i j)) (hdet.2 hd)
+
+end Valuation
 
 namespace Valuation.IsEquiv
 
