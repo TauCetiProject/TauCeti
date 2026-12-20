@@ -45,6 +45,46 @@ coefficient modules. The carrier universe contains those of the ring and coalgeb
 instance : EnoughInjectives (ComoduleCat.{u, v, max u v w} R C) :=
   EnoughInjectives.of_adjunction (cofreeAdjunction.{u, v, max u w} R C)
 
+section Retractions
+
+attribute [local instance] Comodule.cofree
+
+variable {k : Type u} [CommRing k]
+variable {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
+
+/-- An injective comodule admits a retraction of its coaction. -/
+theorem exists_retraction_of_injective (V : ComoduleCat.{u, v, max v w} k C) [Injective V] :
+    ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
+      ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
+  let η : V ⟶ cofree k C (ModuleCat.of k V) := (cofreeAdjunction k C).unit.app V
+  have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
+    LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
+  have : Mono η := inferInstanceAs (Mono ((cofreeAdjunction k C).unit.app V))
+  let r := Injective.factorThru (𝟙 V) η
+  refine ⟨ComoduleCat.hom k C r, fun x ↦ ?_⟩
+  have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
+  rw [ComoduleCat.comp_apply, ComoduleCat.id_apply, hη] at h
+  exact h
+
+/-- A retract of the cofree comodule on an injective module is injective for a flat coalgebra. -/
+theorem injective_of_exists_retraction [Module.Flat k C]
+    (V : ComoduleCat.{u, v, max v w} k C) [Injective (ModuleCat.of k V)]
+    (h : ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
+      ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x) : Injective V := by
+  obtain ⟨r, hr⟩ := h
+  let η : V ⟶ cofree k C (ModuleCat.of k V) := (cofreeAdjunction k C).unit.app V
+  have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
+    LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
+  have : Injective (cofree k C (ModuleCat.of k V)) :=
+    Injective.injective_of_adjoint (cofreeAdjunction k C) (ModuleCat.of k V)
+  exact Retract.injective
+      { i := η
+        r := ofHom (R := k) (C := C) r
+        retract := ComoduleCat.hom_ext k C fun x ↦ by
+          rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, hη, hr, ComoduleCat.id_apply] }
+
+end Retractions
+
 section Semisimple
 
 attribute [local instance] Comodule.cofree
@@ -57,26 +97,9 @@ coaction has a retraction. -/
 theorem injective_iff_exists_retraction (V : ComoduleCat.{u, v, max v w} k C) :
     Injective V ↔ ∃ r : Comodule.Hom k C (V ⊗[k] C) V,
       ∀ x : V, r (Comodule.coact (R := k) (C := C) x) = x := by
-  let η : V ⟶ cofree k C (ModuleCat.of k V) := (cofreeAdjunction k C).unit.app V
-  have hη (x : V) : η x = Comodule.coact (R := k) (C := C) x :=
-    LinearMap.congr_fun (cofreeAdjunction_unit_app_toLinearMap k C V) x
-  have : Mono η := inferInstanceAs (Mono ((cofreeAdjunction k C).unit.app V))
-  refine ⟨fun _ ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
-  · let r := Injective.factorThru (𝟙 V) η
-    refine ⟨ComoduleCat.hom k C r, fun x ↦ ?_⟩
-    have h := congrArg (fun g : V ⟶ V ↦ g x) (Injective.comp_factorThru (𝟙 V) η)
-    rw [ComoduleCat.comp_apply, ComoduleCat.id_apply, hη] at h
-    exact h
-  · have : Module.Projective k C := Module.projective_of_isSemisimpleRing k C
-    have : Module.Flat k C := Module.Flat.of_projective
-    have h (M : ModuleCat.{max v w} k) [Injective M] : Injective (cofree k C M) :=
-      inferInstance
-    have := h (ModuleCat.of k V)
-    exact Retract.injective
-      { i := η
-        r := ofHom (R := k) (C := C) r
-        retract := ComoduleCat.hom_ext k C fun x ↦ by
-          rw [ComoduleCat.comp_apply, ComoduleCat.ofHom_apply, hη, hr, ComoduleCat.id_apply] }
+  have : Module.Projective k C := Module.projective_of_isSemisimpleRing k C
+  have : Module.Flat k C := Module.Flat.of_projective
+  exact ⟨fun _ ↦ exists_retraction_of_injective V, injective_of_exists_retraction V⟩
 
 end Semisimple
 

@@ -75,3 +75,18 @@ theorem ext_map_component {z w : (⨁ i, M₁ i) ⊗[R] ⨁ j, M₂ j}
     LinearMap.lTensor_comp_rTensor, h]
 
 end TensorProduct
+
+namespace TensorProduct
+
+open scoped TensorProduct DirectSum
+
+/-- Distribution carries a tensored summand inclusion to the corresponding inclusion. -/
+@[simp]
+theorem directSumLeft_rTensor_lof {R ι : Type*} [CommSemiring R] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {C : Type*} [AddCommMonoid C] [Module R C] (i : ι) (t : M i ⊗[R] C) :
+    directSumLeft R R M C ((DirectSum.lof R ι M i).rTensor C t) =
+      DirectSum.lof R ι (fun j ↦ M j ⊗[R] C) i t := by
+  rw [← directSumLeft_symm_of R R, LinearEquiv.apply_symm_apply, DirectSum.lof_eq_of]
+
+end TensorProduct

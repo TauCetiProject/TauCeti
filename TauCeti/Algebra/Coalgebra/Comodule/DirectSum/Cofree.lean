@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
-public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
+public import TauCeti.LinearAlgebra.DirectSum.TensorProduct
 
 /-!
 # Cofree comodules and direct sums
@@ -32,45 +32,37 @@ variable (M : ι → Type*) [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
 attribute [local instance] directSum
 
-private theorem lmap_directSumLeft_rTensor_lof (r : ∀ i, Hom R C (M i ⊗[R] C) (M i))
-    (i : ι) (t : M i ⊗[R] C) :
-    (DirectSum.lmap (fun i ↦ (r i).toLinearMap) ∘ₗ
-      (TensorProduct.directSumLeft R R M C).toLinearMap) ((DirectSum.lof R ι M i).rTensor C t) =
-        DirectSum.lof R ι M i (r i t) := by
-  rw [← TensorProduct.directSumLeft_symm_of R R, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, DirectSum.lmap_of,
-    Hom.coe_toLinearMap, DirectSum.lof_eq_of]
-
 /-- A family of morphisms `Mᵢ ⊗ C → Mᵢ` out of the cofree comodules gives a morphism
 `(⨁ Mᵢ) ⊗ C → ⨁ Mᵢ`. -/
 noncomputable def directSumCofreeDesc (r : ∀ i, Hom R C (M i ⊗[R] C) (M i)) :
-    Hom R C ((⨁ i, M i) ⊗[R] C) (⨁ i, M i) where
-  toLinearMap := DirectSum.lmap (fun i ↦ (r i).toLinearMap) ∘ₗ
+    Hom R C ((⨁ i, M i) ⊗[R] C) (⨁ i, M i) := by
+  let ρ := DirectSum.lmap (fun i ↦ (r i).toLinearMap) ∘ₗ
     (TensorProduct.directSumLeft R R M C).toLinearMap
-  map_coact := by
-    let ρ := DirectSum.lmap (fun i ↦ (r i).toLinearMap) ∘ₗ
-      (TensorProduct.directSumLeft R R M C).toLinearMap
-    have key := lmap_directSumLeft_rTensor_lof M r
-    have h (i : ι) (t : M i ⊗[R] C) :
-        ρ.rTensor C (coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t)) =
-          coact (R := R) (C := C) (ρ ((DirectSum.lof R ι M i).rTensor C t)) := by
-      have h₁ := LinearMap.congr_fun (cofreeCoact_comp_rTensor (R := R) (C := C)
-        (DirectSum.lof R ι M i)) t
-      have h₂ : (r i).toLinearMap.rTensor C (coact (R := R) (C := C) t) =
-          coact (R := R) (C := C) (r i t) := (r i).map_coact_apply t
-      rw [key, directSum_coact, directSumCoact_lof, ← h₂]
-      simp only [cofree_coact]
-      rw [← cofreeCoact_def]
-      refine (congrArg (ρ.rTensor C) h₁).trans ?_
-      rw [LinearMap.comp_apply, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply]
-      have hρ : ρ ∘ₗ (DirectSum.lof R ι M i).rTensor C =
-          DirectSum.lof R ι M i ∘ₗ (r i).toLinearMap := LinearMap.ext (key i)
-      rw [hρ, cofreeCoact_def]
-    refine TensorProduct.ext' fun x c ↦ ?_
-    induction x using DirectSum.induction_on with
-    | zero => simp only [TensorProduct.zero_tmul, map_zero]
-    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
-    | of i m => exact h i (m ⊗ₜ c)
+  have hρ (i : ι) : ρ ∘ₗ (DirectSum.lof R ι M i).rTensor C =
+      DirectSum.lof R ι M i ∘ₗ (r i).toLinearMap := by
+    apply LinearMap.ext
+    intro t
+    simp only [ρ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      TensorProduct.directSumLeft_rTensor_lof, DirectSum.lof_eq_of, DirectSum.lmap_of]
+  refine ⟨ρ, ?_⟩
+  have h (i : ι) (t : M i ⊗[R] C) :
+      ρ.rTensor C (coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t)) =
+        coact (R := R) (C := C) (ρ ((DirectSum.lof R ι M i).rTensor C t)) := by
+    have hc : ((DirectSum.lof R ι M i).rTensor C).rTensor C
+        (coact (R := R) (C := C) t) =
+        coact (R := R) (C := C) ((DirectSum.lof R ι M i).rTensor C t) :=
+      (Hom.cofreeMap (C := C) (DirectSum.lof R ι M i)).map_coact_apply t
+    have hri : (r i).toLinearMap.rTensor C (coact (R := R) (C := C) t) =
+        coact (R := R) (C := C) (r i t) := (r i).map_coact_apply t
+    rw [← hc, ← LinearMap.rTensor_comp_apply, hρ, LinearMap.rTensor_comp_apply,
+      hri, ← LinearMap.comp_apply ρ, hρ, LinearMap.comp_apply,
+      directSum_coact, directSumCoact_lof, Hom.coe_toLinearMap]
+  refine TensorProduct.ext' fun x c ↦ ?_
+  induction x using DirectSum.induction_on with
+  | zero => simp only [TensorProduct.zero_tmul, map_zero]
+  | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+  | of i m => exact h i (m ⊗ₜ c)
+
 
 /-- The underlying linear map of the cofree direct-sum descendent. -/
 @[simp]
@@ -83,7 +75,9 @@ theorem directSumCofreeDesc_toLinearMap (r : ∀ i, Hom R C (M i ⊗[R] C) (M i)
 theorem directSumCofreeDesc_rTensor_lof (r : ∀ i, Hom R C (M i ⊗[R] C) (M i)) (i : ι)
     (t : M i ⊗[R] C) : directSumCofreeDesc M r ((DirectSum.lof R ι M i).rTensor C t) =
       DirectSum.lof R ι M i (r i t) := by
-  exact lmap_directSumLeft_rTensor_lof M r i t
+  rw [← Hom.coe_toLinearMap, directSumCofreeDesc_toLinearMap, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, TensorProduct.directSumLeft_rTensor_lof,
+    DirectSum.lof_eq_of, DirectSum.lmap_of, Hom.coe_toLinearMap, DirectSum.lof_eq_of]
 
 /-- The cofree direct-sum morphism on a pure tensor in one summand. -/
 @[simp]
