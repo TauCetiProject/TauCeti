@@ -188,14 +188,12 @@ def directSumComponent (i : ι) :
     Hom R C (⨁ j, M j) (M i) :=
   directSumDesc M fun j ↦ if h : j = i then h ▸ Hom.id R C (M j) else 0
 
-@[simp]
 theorem directSumComponent_lof_self (i : ι) (m : M i) :
     letI := directSum (R := R) (C := C) M
     directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M i m) = m := by
   let := directSum (R := R) (C := C) M
   rw [directSumComponent, directSumDesc_lof, dite_eq_left rfl, Hom.id_apply]
 
-@[simp]
 theorem directSumComponent_lof_of_ne {i j : ι} (h : j ≠ i) (m : M j) :
     letI := directSum (R := R) (C := C) M
     directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M j m) = 0 := by
@@ -208,13 +206,20 @@ theorem directSumComponent_toLinearMap (i : ι) :
     (directSumComponent (R := R) (C := C) M i).toLinearMap = DirectSum.component R ι M i := by
   let := directSum (R := R) (C := C) M
   refine DirectSum.linearMap_ext R fun j ↦ LinearMap.ext fun m ↦ ?_
-  change directSumComponent (R := R) (C := C) M i (DirectSum.lof R ι M j m) =
-    DirectSum.component R ι M i (DirectSum.lof R ι M j m)
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.coe_toLinearMap]
   rw [DirectSum.component.of]
   by_cases h : j = i
   · subst j
     rw [directSumComponent_lof_self, dite_eq_left rfl]
   · rw [directSumComponent_lof_of_ne M h, dite_eq_right h]
+
+@[simp]
+theorem directSumComponent_apply (i : ι) (m : ⨁ j, M j) :
+    letI := directSum (R := R) (C := C) M
+    directSumComponent (R := R) (C := C) M i m = m i := by
+  let := directSum (R := R) (C := C) M
+  rw [DirectSum.apply_eq_component R m i, ← directSumComponent_toLinearMap (C := C),
+    Hom.coe_toLinearMap]
 
 end
 

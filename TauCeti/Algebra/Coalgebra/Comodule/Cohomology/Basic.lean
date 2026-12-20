@@ -411,16 +411,6 @@ theorem isZero_cohomology_succ_iff (n : ℕ) :
   (HomologicalComplex.exactAt_iff_isZero_homology _ _).symm.trans
     (exactAt_hochschildComplex_succ_iff R H M n)
 
-
-/-- The cochains of a subsingleton comodule are subsingletons in every degree. -/
-instance [Subsingleton M] (n : ℕ) :
-    Subsingleton (hochschildCochains.{u, v, max v w} R H M n) := by
-  induction n with
-  | zero => exact inferInstanceAs (Subsingleton M)
-  | succ k ih =>
-    -- The successor cochain module is the tensor product bundled by `ModuleCat.of`.
-    exact inferInstanceAs (Subsingleton (hochschildCochains.{u, v, max v w} R H M k ⊗[R] H))
-
 end Vanishing
 
 end TauCeti.Comodule.Cohomology
