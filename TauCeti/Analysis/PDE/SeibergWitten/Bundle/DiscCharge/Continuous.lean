@@ -178,7 +178,7 @@ private theorem degree_toBasedLoop_eq_of_homotopy_of_frames [IsContinuousRiemann
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
       (fun ζ ↦ ContinuousMap.coe_normalizeToCircle_apply _ _ ζ)
   -- The boundary circle is nullhomotopic in the closed disc.
-  have hγ := circleLoop_nullhomotopic hr
+  have hγ := nullhomotopic_circleLoop hr
   -- At either end, `w` is a frame along `σ`, respectively `g`, once moved to the same base point.
   have hend (t : unitInterval) {u : ℂ → M} (hu : ∀ z : closedBall (0 : ℂ) r, Ψ (t, z) = u z)
       {a : Π z, V (u z)} (ha : ContinuousOn (fun z ↦ TotalSpace.mk' F (E := V) (u z) (a z))
@@ -256,7 +256,7 @@ theorem exists_int_eventually_degree_toBasedLoop_eq [FiniteDimensional ℝ E] [T
     simp only [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Circle.norm_coe, mul_one,
       Real.norm_of_nonneg hr.le]
     exact ⟨by linarith, le_rfl⟩
-  obtain ⟨d', hd'⟩ := exists_continuousMap_frameCoordinate (hL k) (hα k) hg he'
+  obtain ⟨d', hd'⟩ := exists_continuousMap_frameCoord (hL k) (hα k) hg he'
     (γ := fun ζ : Circle ↦ (r : ℂ) * ζ) (continuous_const.mul continuous_subtypeVal)
     (fun ζ ↦ (hkv _ (hgO _ (hmem ζ).2)).1) fun ζ ↦ he'₁ _ (hbW (hmem ζ).1)
   have hcharge := integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree (hL k) hg hr

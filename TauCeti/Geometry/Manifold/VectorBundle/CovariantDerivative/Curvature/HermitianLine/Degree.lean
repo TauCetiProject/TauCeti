@@ -63,7 +63,7 @@ constant along a homotopy of loops on which the section has no zero
 (`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_homotopy`).
 
 The local degree `deg d_p` is the degree of the boundary loop of `σ` in a unit frame
-(`CovariantDerivative.IsHermitianLine.exists_continuousMap_frameCoordinate`). Its
+(`CovariantDerivative.IsHermitianLine.exists_continuousMap_frameCoord`). Its
 identification with the local index of `σ` at `p`, which would identify `∑_p deg d_p` with the
 Euler number `⟨e(V), [M]⟩ = c₁(V)[M]`, is not made here.
 
@@ -178,11 +178,11 @@ theorem degree_toBasedLoop_eq_of_nullhomotopic (hL : cov.IsHermitianLine J) {X :
       rw [hq, hL.conj_frameCoord_mul_frameCoord, Complex.real_smul, ← mul_assoc]
       push_cast
       rw [inv_mul_cancel₀ (by exact_mod_cast hpos.ne'), one_mul]
-    have ht : (((‖a (γ ζ)‖ ^ 2)⁻¹ : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (inv_pos.2 hpos).ne'
-    rw [hdb, hcb, mul_apply, Circle.coe_mul, hda, norm_smul, norm_mul,
-      Real.norm_of_nonneg (inv_pos.2 hpos).le, Complex.real_smul, Complex.ofReal_mul,
-      Complex.ofReal_mul, mul_div_mul_left _ _ ht, ← div_mul_div_comm]
-    simp [dq]
+    have ha' : (‖a (γ ζ)‖ : ℂ) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 (ha₀ (γ ζ))).ne'
+    -- Rescaling by the positive real `(‖a‖ ^ 2)⁻¹` keeps the direction, and the direction of a
+    -- product is the product of the directions.
+    rw [hdb, hcb, mul_apply, Circle.coe_mul, hda]
+    simp [dq, Complex.real_smul, mul_div_mul_left, ha', div_mul_div_comm]
   rw [Circle.degree_toBasedLoop, Circle.degree_toBasedLoop, hmul, ContinuousMap.circleDegree_mul,
     hdq, zero_add]
 
@@ -227,7 +227,7 @@ continuous map `γ : Y → N` on which `σ ∘ u` does not vanish and `e` has le
 `⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` (`TauCeti.frameCoord`) form a
 continuous map `d` to the unit circle. For `Y` the circle, `d` is a loop; for `Y = P × S¹` it is a
 family of loops. -/
-theorem exists_continuousMap_frameCoordinate (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
+theorem exists_continuousMap_frameCoord (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
     (hσ : CMDiff ∞ (T% σ)) {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
     [ChartedSpace H' N] {u : N → M} (hu : ContMDiff I' I ∞ u) {e : Π z : N, V (u z)}

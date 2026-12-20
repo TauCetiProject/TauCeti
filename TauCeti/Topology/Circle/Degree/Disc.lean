@@ -35,7 +35,7 @@ construction of them.
   (`Circle.exists_mem_ball_eq_zero_of_degree_toBasedLoop_ne_zero`).
 
 The boundary circle `ζ ↦ r ζ` of the closed disc of radius `r`, as a loop in that disc
-(`TauCeti.circleLoop`), is nullhomotopic there (`TauCeti.circleLoop_nullhomotopic`).
+(`TauCeti.circleLoop`), is nullhomotopic there (`TauCeti.nullhomotopic_circleLoop`).
 
 When `f ∘ circleMap c r` is `C¹`, the degree is the contour winding number of `f` along the circle
 (`TauCeti.Contour.windingNumber_comp_circleMap_eq_degree_toBasedLoop`).
@@ -138,7 +138,7 @@ theorem coe_circleLoop {r : ℝ} (hr : 0 ≤ r) (ζ : Circle) : (circleLoop hr �
   (rfl)
 
 /-- The boundary circle of a closed disc is nullhomotopic in the disc, which is contractible. -/
-theorem circleLoop_nullhomotopic {r : ℝ} (hr : 0 ≤ r) : (circleLoop hr).Nullhomotopic := by
+theorem nullhomotopic_circleLoop {r : ℝ} (hr : 0 ≤ r) : (circleLoop hr).Nullhomotopic := by
   have := contractibleSpace_closedBall (x := (0 : ℂ)) hr
   simpa using (id_nullhomotopic (closedBall (0 : ℂ) r)).comp_left (circleLoop hr)
 
