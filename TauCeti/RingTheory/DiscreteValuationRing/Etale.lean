@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.LocalRing.Etale
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Flat
 import TauCeti.RingTheory.Spectrum.Prime.Finite
@@ -96,6 +99,34 @@ theorem irreducible_algebraMap_of_map_maximalIdeal_eq [IsDomain S] [IsDiscreteVa
     Irreducible (algebraMap R S π) := by
   rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, ← h, hπ.maximalIdeal_eq,
     Ideal.map_span, Set.image_singleton]
+
+section Extension
+
+variable [IsDomain S] [IsDiscreteValuationRing S]
+  (hm : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S)
+include hm
+
+/-- A map of discrete valuation rings preserving a uniformizer is faithfully flat. -/
+theorem faithfullyFlat_of_map_maximalIdeal_eq : Module.FaithfullyFlat R S := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
+  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).mpr
+    (injective_of_map_ne_zero _ hπ (irreducible_algebraMap_of_map_maximalIdeal_eq hm hπ).ne_zero)
+  have : Module.IsTorsionFree R S := FaithfulSMul.to_isTorsionFree ..
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae _).out 1 3).mpr hm.le
+  exact .of_flat_of_isLocalHom
+
+/-- A map of discrete valuation rings preserving a uniformizer preserves normalized
+additive valuations, including the value at zero. -/
+theorem addVal_algebraMap_of_map_maximalIdeal_eq (x : R) :
+    _root_.IsDiscreteValuationRing.addVal S (algebraMap R S x) =
+      _root_.IsDiscreteValuationRing.addVal R x := by
+  have := faithfullyFlat_of_map_maximalIdeal_eq hm
+  have : IsLocalHom (algebraMap R S) := ((local_hom_tfae _).out 1 3).mpr hm.le
+  have he : (maximalIdeal S).ramificationIdx R = 1 :=
+    ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, hm])
+  rw [addVal_algebraMap, he, one_smul]
+
+end Extension
 
 /-- **A local étale extension of a discrete valuation ring is a discrete valuation ring.** If `S`
 is an étale `R`-algebra which is a local ring, and `R → S` is a local homomorphism, then `S` is a
