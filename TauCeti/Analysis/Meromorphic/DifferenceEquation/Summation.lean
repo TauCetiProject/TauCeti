@@ -119,10 +119,7 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     (thetaConjSystem q μ c A z).toSquareBlock μ a = (c : ℂ) ^ (-a) • (leviDiagBlock hC a).val := by
   ext i j
   have hij : μ i.val = μ j.val := i.property.trans j.property.symm
-  simp only [Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply, hA_diag _ _ hij,
-    scaleRowsBySlopeEval_apply, i.property, j.property, ite_eq_left le_rfl, sub_self,
-    Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul, leviDiagBlock_val_apply]
-  rw [zpow_neg z]
+  simp [thetaConjSystem, hA_diag _ _ hij, i.property, j.property]
   field_simp
 
 private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ}
@@ -241,8 +238,11 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       · rw [blockTriangular_thetaConjSystem q μ c A z hpk, zero_mul]
       · rw [hD₂ k t (by omega), mul_zero]
   have hC_bt := blockTriangular_val_of_mem_leviSubgroup hC
-  rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
-    ← Matrix.toBlock_def, ← Matrix.toBlock_def]
+  have hsub (U V : Matrix m m ℂ) :
+      (U - V).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = b) =
+        U.toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = b) -
+          V.toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = b) := Matrix.ext fun _ _ ↦ by simp
+  rw [hsub]
   rw [hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,

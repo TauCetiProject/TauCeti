@@ -499,10 +499,11 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       blockDiffOp q m n (leviDiagBlock hC m).val (leviDiagBlock hC n).val
         (X.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n)) -
           Y.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := by
-  rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
-    ← Matrix.toBlock_def, ← Matrix.toBlock_def]
-  rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
-    ← Matrix.toBlock_def, ← Matrix.toBlock_def]
+  have hsub (U V : Matrix ι ι K) :
+      (U - V).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
+        U.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
+          V.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) := Matrix.ext fun _ _ ↦ by simp
+  rw [hsub, hsub]
   rw [toBlock_map_rescale_mul_of_left_support q hA m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
