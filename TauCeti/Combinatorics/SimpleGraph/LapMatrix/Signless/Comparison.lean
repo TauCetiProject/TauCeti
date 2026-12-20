@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
@@ -26,8 +25,8 @@ that vanish exactly on the edges with `u_x u_y ≤ 0`. For a unit eigenvector `u
 this gives `ν₁ ≤ |u|ᵀ Q |u| ≤ q₁`. If `G` is connected and `ν₁ = q₁`, then `|u|` is an
 eigenvector of the irreducible nonnegative matrix `Q`, so it is strictly positive by the
 Perron–Frobenius theorem, and the sign of `u` is a proper `2`-colouring. Conversely, for a
-bipartite graph `L` and `Q` are conjugate by a diagonal sign matrix, so they have the same sorted
-eigenvalues.
+bipartite graph `L` and `Q` have the same sorted eigenvalues
+(`SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`).
 
 ## Main results
 
@@ -36,10 +35,6 @@ eigenvalues.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_le_signlessLapMatrix_abs`: `uᵀ L u ≤ |u|ᵀ Q |u|`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff`: equality holds exactly
   when `u_x u_y ≤ 0` along every edge `xy`.
-* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_le`: the Rayleigh bound
-  `uᵀ Q u ≤ q₁ uᵀ u`.
-* `SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`: a bipartite graph has the
-  same sorted Laplacian and signless Laplacian eigenvalues.
 * `SimpleGraph.largestLapEigenvalue_le_signlessLapEigenvalues`: `ν₁ ≤ q₁`, with equality for a
   connected graph if and only if it is bipartite.
 
@@ -112,32 +107,6 @@ theorem dotProduct_mulVec_lapMatrix_eq_signlessLapMatrix_abs_iff (u : V → R) :
 end Abs
 
 /-! ### Comparison of the spectra -/
-
-/-- **The variational upper bound for the largest signless Laplacian eigenvalue.** For every real
-vector `x`, the quadratic form `xᵀ Q x` is at most `q₁ · xᵀ x`. -/
-theorem dotProduct_mulVec_signlessLapMatrix_le [Nonempty V] (x : V → ℝ) :
-    x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) ≤
-      G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ * (x ⬝ᵥ x) := by
-  simpa [signlessLapEigenvalues_def] using
-    ((G.isHermitian_signlessLapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
-
-variable {G} in
-/-- **Bipartite graphs are Laplacian–signless cospectral.** A bipartite graph has the same sorted
-Laplacian and signless Laplacian eigenvalues, since `L` and `Q` are conjugate by the diagonal
-sign matrix of a proper `2`-colouring. -/
-theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite) :
-    G.lapEigenvalues = G.signlessLapEigenvalues := by
-  obtain ⟨c⟩ := hG
-  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
-  have hS : diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) *
-      diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    funext x
-    split_ifs <;> norm_num
-  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff,
-    ← G.signDiagonal_mul_lapMatrix_mul_signDiagonal ℝ c', charpoly_mul_comm, ← Matrix.mul_assoc,
-    hS, Matrix.one_mul]
 
 variable {G} in
 /-- A connected graph is bipartite if it carries a nonzero vector `u` with `u_x u_y ≤ 0` along

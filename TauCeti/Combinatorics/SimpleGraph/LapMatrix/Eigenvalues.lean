@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -55,7 +55,9 @@ Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the e
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
-`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`.
+`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`. A bipartite
+graph has the same sorted Laplacian and signless Laplacian eigenvalues
+(`SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`).
 
 ## Laplacian spectrum
 
@@ -250,6 +252,24 @@ theorem lapEigenvalues_eq_of_lapSpectrum_eq {f : ℕ → ℝ} (hf : Antitone f)
     · rw [← Multiset.coe_eq_coe, ← Fin.univ_val_map, ← Fin.univ_val_map,
         ← lapSpectrum_eq_map_lapEigenvalues, h, Fin.univ_val_map_eq_map_range]
   exact congrFun (List.ofFn_injective hl) j
+
+variable {G} in
+/-- **Bipartite graphs are Laplacian–signless cospectral.** A bipartite graph has the same sorted
+Laplacian and signless Laplacian eigenvalues, since `L` and `Q` are conjugate by the diagonal
+sign matrix of a proper `2`-colouring. -/
+theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite) :
+    G.lapEigenvalues = G.signlessLapEigenvalues := by
+  obtain ⟨c⟩ := hG
+  let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
+  have hS : diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) *
+      diagonal (fun x ↦ if c' x then (-1 : ℝ) else 1) = 1 := by
+    rw [diagonal_mul_diagonal, ← diagonal_one]
+    congr 1
+    funext x
+    split_ifs <;> norm_num
+  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff,
+    ← G.signDiagonal_mul_lapMatrix_mul_signDiagonal ℝ c', charpoly_mul_comm, ← Matrix.mul_assoc,
+    hS, Matrix.one_mul]
 
 /-! ### The largest eigenvalue -/
 

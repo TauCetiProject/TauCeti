@@ -86,6 +86,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.degMatrix_sub_signedAdjMatrix_eq_sum`: for a signing `s`, `D - A_s` is the sum of
   the edge Laplacians of the edges signed `1` and the signless edge contributions of the others.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
+* `SimpleGraph.dotProduct_mulVec_signlessLapMatrix_le`: the Rayleigh bound `xᵀ Q x ≤ q₁ xᵀ x`.
 
 The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
 `ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
@@ -525,6 +526,14 @@ theorem signlessLapSpectrum_eq_map_signlessLapEigenvalues :
 theorem signlessLapEigenvalues_nonneg (i : Fin (Fintype.card V)) :
     0 ≤ G.signlessLapEigenvalues i :=
   (G.posSemidef_signlessLapMatrix ℝ).eigenvalues₀_nonneg i
+
+/-- **The variational upper bound for the largest signless Laplacian eigenvalue.** For every real
+vector `x`, the quadratic form `xᵀ Q x` is at most `q₁ · xᵀ x`. -/
+theorem dotProduct_mulVec_signlessLapMatrix_le [Nonempty V] (x : V → ℝ) :
+    x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) ≤
+      G.signlessLapEigenvalues ⟨0, Fintype.card_pos⟩ * (x ⬝ᵥ x) := by
+  simpa [signlessLapEigenvalues_def] using
+    ((G.isHermitian_signlessLapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
 /-- Each sorted eigenvalue of `G.signlessLapMatrix ℝ` is at most twice the maximum vertex degree.
 See Brouwer–Haemers, *Spectra of Graphs*, Corollary 3.9.2. -/
