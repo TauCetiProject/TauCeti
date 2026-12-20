@@ -168,23 +168,6 @@ section DirichletGreen
 
 variable [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V] {B : Finset V}
 
-/-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
-`x` and `0` elsewhere: the potential is harmonic outside `B ∪ {x}` and sends the current
-`cap({x}, B)` out of `x`. No connectivity is assumed. -/
-theorem laplacian_mulVec_hitBefore_singleton_comp_val (x : {x // x ∉ B}) :
-    (N.laplacian *ᵥ N.hitBefore {(x : V)} B) ∘ Subtype.val =
-      N.capacity {(x : V)} B • Pi.single x 1 := by
-  funext w
-  rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
-  by_cases hw : w = x
-  · subst hw
-    rw [laplacian_mulVec_apply, Pi.single_eq_same, mul_one, capacity_singleton_left,
-      ← sum_cond_mul_sub_hitBefore (Set.disjoint_singleton_left.2 w.property)
-        (Set.mem_singleton _)]
-  · rw [Pi.single_eq_of_ne hw, mul_zero,
-      ← harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
-    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 (Subtype.coe_ne_coe.2 hw)) w.property
-
 /-- **The Green function through capacities.** If every vertex can reach `B`, as on a preconnected
 network with `B` nonempty, then for vertices `x` and `y` outside `B`,
 `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`. -/

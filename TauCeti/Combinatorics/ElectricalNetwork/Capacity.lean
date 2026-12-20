@@ -103,6 +103,24 @@ theorem capacity_singleton_left (x : V) (B : Finset V) :
     N.capacity {x} B = N.weight x * N.escapeProb {x} B x := by
   simp [capacity_def]
 
+open Matrix in
+/-- Outside `B`, the Laplacian of the equilibrium potential `P_·(τ_x < τ_B)` is `cap({x}, B)` at
+`x` and `0` elsewhere: the potential is harmonic outside `B ∪ {x}` and sends the current
+`cap({x}, B)` out of `x`. No connectivity is assumed. -/
+theorem laplacian_mulVec_hitBefore_singleton_comp_val [DecidableEq V] (x : {x // x ∉ B}) :
+    (N.laplacian *ᵥ N.hitBefore {(x : V)} B) ∘ Subtype.val =
+      N.capacity {(x : V)} B • Pi.single x 1 := by
+  funext w
+  rw [Function.comp_apply, Pi.smul_apply, smul_eq_mul]
+  by_cases hw : w = x
+  · subst hw
+    rw [laplacian_mulVec_apply, Pi.single_eq_same, mul_one, capacity_singleton_left,
+      ← sum_cond_mul_sub_hitBefore (Set.disjoint_singleton_left.2 w.property)
+        (Set.mem_singleton _)]
+  · rw [Pi.single_eq_of_ne hw, mul_zero,
+      ← harmonicAt_iff_laplacian_mulVec_apply_eq_zero]
+    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 (Subtype.coe_ne_coe.2 hw)) w.property
+
 /-- The capacity from the empty set vanishes. -/
 @[simp]
 theorem capacity_empty_left (B : Finset V) : N.capacity ∅ B = 0 := by
