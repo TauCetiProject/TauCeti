@@ -26,8 +26,8 @@ import TauCeti.Topology.Algebra.Module.Quotient
 # Holomorphic coverings by the complex plane
 
 Deck transformations of a holomorphic covering by `ℂ` are translations. Indeed, they are
-injective entire maps and hence affine. An affine map with linear coefficient different from
-`1` has a fixed point, and uniqueness of lifts then makes it the identity. The translation
+injective entire maps and hence affine. If its linear coefficient differs from `1`, a deck
+transformation has a fixed point. Uniqueness of lifts then makes it the identity. The translation
 periods thus describe the fibers. For any plane covering, the periods form a discrete subgroup
 because they lie in the fiber over the image of zero. For a surjective holomorphic covering,
 `IsLocalDiffeomorph.diffeomorphOfSameFibers` gives a biholomorphism from the quotient by the periods
@@ -39,8 +39,10 @@ to the base. If the base is also compact, the periods span `ℂ` over `ℝ`.
 * `IsCoveringMap.apply_eq_add_apply_zero_of_comp_eq` expresses a deck transformation as
   translation by its value at zero.
 * `IsCoveringMap.apply_eq_iff_sub_mem_periods` characterizes the fibers in terms of periods.
-* `IsCoveringMap.exists_biholomorph_periods` gives a biholomorphism from the quotient by the
+* `IsCoveringMap.periodsBiholomorph` gives a biholomorphism from the quotient by the
   translation periods of a surjective holomorphic plane covering to the base.
+* `IsCoveringMap.periodsBiholomorph_mk` sends the class of a point to its image under the covering.
+* `IsCoveringMap.periodsBiholomorph_symm_apply` sends the image of a point back to its class.
 * `IsCoveringMap.isZLattice_periods` gives the lattice property when the base is compact.
 
 ## References
@@ -113,22 +115,42 @@ theorem apply_eq_iff_sub_mem_periods (hp : IsCoveringMap p)
   exact congrFun hpf u
 
 /-- The given surjective holomorphic covering by the plane induces a biholomorphism from the
-quotient by its translation periods. -/
-theorem exists_biholomorph_periods (hp : IsCoveringMap p)
+orbit quotient by its translation periods to the base. -/
+def periodsBiholomorph (hp : IsCoveringMap p)
     (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) :
-    letI _hL := hp.discreteTopology_periods
-    ∃ e : AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X,
-      ∀ z : ℂ, e (Quotient.mk _ z) = p z := by
-  let hL := hp.discreteTopology_periods
+    letI := hp.discreteTopology_periods
+    AddAction.orbitRel.Quotient (Function.periods p).toIntSubmodule ℂ ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ X := by
+  letI := hp.discreteTopology_periods
   let L := (Function.periods p).toIntSubmodule
   let q : ℂ → AddAction.orbitRel.Quotient L ℂ := Quotient.mk _
-  have hfiber (z w : ℂ) : p z = p w ↔ q z = q w :=
-    (hp.apply_eq_iff_sub_mem_periods ha).trans (L.orbitRelQuotient_mk_eq_mk_iff).symm
+  have hfiber (z w : ℂ) : p z = p w ↔ q z = q w := by
+    dsimp only [q]
+    rw [L.orbitRelQuotient_mk_eq_mk_iff]
+    dsimp only [L]
+    rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
+    exact hp.apply_eq_iff_sub_mem_periods ha
   have hq : IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) 1 q :=
     TauCeti.isLocalDiffeomorph_addQuotientMk (G := L)
   have hp' := ha.isLocalDiffeomorph_of_isLocallyInjective hp.isLocalHomeomorph.isLocallyInjective
-  exact ⟨IsLocalDiffeomorph.diffeomorphOfSameFibers Quotient.mk_surjective hfiber hs hq hp',
-    IsLocalDiffeomorph.diffeomorphOfSameFibers_apply Quotient.mk_surjective hfiber hs hq hp'⟩
+  exact IsLocalDiffeomorph.diffeomorphOfSameFibers Quotient.mk_surjective hfiber hs hq hp'
+
+/-- The period quotient biholomorphism sends the class of `z` to its covering image `p z`. -/
+@[simp]
+theorem periodsBiholomorph_mk (hp : IsCoveringMap p)
+    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) (z : ℂ) :
+    letI := hp.discreteTopology_periods
+    hp.periodsBiholomorph ha hs (Quotient.mk _ z) = p z := by
+  let := hp.discreteTopology_periods
+  rw [periodsBiholomorph, IsLocalDiffeomorph.diffeomorphOfSameFibers_apply]
+
+/-- The inverse period quotient biholomorphism sends `p z` to the class of `z`. -/
+@[simp]
+theorem periodsBiholomorph_symm_apply (hp : IsCoveringMap p)
+    (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) (z : ℂ) :
+    letI := hp.discreteTopology_periods
+    (hp.periodsBiholomorph ha hs).symm (p z) = Quotient.mk _ z := by
+  let := hp.discreteTopology_periods
+  rw [periodsBiholomorph, IsLocalDiffeomorph.diffeomorphOfSameFibers_symm_apply]
 
 /-- The translation periods of a surjective holomorphic plane covering of a compact surface
 form a lattice spanning `ℂ` over `ℝ`. -/
@@ -136,11 +158,13 @@ theorem isZLattice_periods [CompactSpace X] (hp : IsCoveringMap p)
     (ha : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) p) (hs : Surjective p) :
     letI := hp.discreteTopology_periods
     IsZLattice ℝ (Function.periods p).toIntSubmodule := by
-  let _hL := hp.discreteTopology_periods
+  let := hp.discreteTopology_periods
   let L := (Function.periods p).toIntSubmodule
-  obtain ⟨e, -⟩ := hp.exists_biholomorph_periods ha hs
-  let : CompactSpace (ℂ ⧸ L.toAddSubgroup) :=
-    (e.symm.toHomeomorph.trans L.orbitRelQuotientContinuousAddEquiv.toHomeomorph).compactSpace
+  let e := hp.periodsBiholomorph ha hs
+  -- The quotients by `L` and `L.toAddSubgroup` have definitionally equal types and topologies.
+  let eQuot : AddAction.orbitRel.Quotient L ℂ ≃ₜ (ℂ ⧸ L.toAddSubgroup) :=
+    L.orbitRelQuotientContinuousAddEquiv.toHomeomorph
+  let : CompactSpace (ℂ ⧸ L.toAddSubgroup) := (e.symm.toHomeomorph.trans eQuot).compactSpace
   refine ⟨?_⟩
   simpa only [Submodule.coe_toAddSubgroup] using
     AddSubgroup.span_eq_top_of_compactSpace_quotient (𝕜 := ℝ) L.toAddSubgroup
