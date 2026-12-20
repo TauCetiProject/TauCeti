@@ -54,7 +54,9 @@ measurable test functions.
   factor of the local energy.
 * `TauCeti.Probability.papangelou_gibbsWeight`: at a configuration of nonzero weight and a point
   outside it, the Papangelou intensity of `z^{n(x)} e^{-β H x}` is the conditional intensity.
-* `TauCeti.Probability.lintegral_sum_erase_gibbsLaw`: the Georgii–Nguyen–Zessin formula.
+* `TauCeti.Probability.lintegral_sum_erase_withDensity_gibbsWeight`,
+  `TauCeti.Probability.lintegral_sum_erase_gibbsLaw`: the Georgii–Nguyen–Zessin formula for the
+  unnormalised and for the normalised Gibbs measure.
 * `TauCeti.Probability.eq_gibbsLaw_of_gnz`: a probability measure that satisfies the formula is the
   Gibbs measure.
 * `TauCeti.Probability.map_eq_gibbsLaw_iff_gnz`: the characterisation of the law of a random finite
@@ -201,6 +203,7 @@ theorem measurable_pow_card_mul_gibbsWeight [MeasurableEq S] (hH : IsEnergyMeasu
 theorem isProbabilityMeasure_gibbsLaw (h0 : partitionFunction μ Λ z β H ≠ 0)
     (htop : partitionFunction μ Λ z β H ≠ ∞) : IsProbabilityMeasure (gibbsLaw μ Λ z β H) := by
   rw [partitionFunction_def] at h0 htop
+  rw [gibbsLaw_def]
   exact isProbabilityMeasure_configLaw h0 htop
 
 /-- On a window of finite mass, the Gibbs measure of a non-degenerate stable energy at `β ≥ 0` is
@@ -243,6 +246,24 @@ theorem gibbsLaw_zero [MeasurableEq S] (μ : Measure S) {Λ : Set S}
   congr with x
   rw [hd, div_eq_mul_inv, ENNReal.eq_inv_of_mul_eq_one_left h1, mul_comm]
 
+/-- **The Georgii–Nguyen–Zessin formula for the unnormalised Gibbs measure**, the measure with
+density `z^{n(x)} e^{-β H x}` against the Poisson reference law: for a hereditary measurable energy
+and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,
+`∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) = ∫_Λ ∫ g(ξ, x) gibbsIntensity z β H x ξ dμ(ξ)`, the inner integrals
+being against that measure. -/
+theorem lintegral_sum_erase_withDensity_gibbsWeight [DecidableEq S] [MeasurableEq S]
+    [NullSingletonClass (μ.restrict Λ)] (hher : IsHereditaryEnergy H) (hH : IsEnergyMeasurable H)
+    (z : ℝ≥0) (β : ℝ) {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ n, Measurable fun p : S × (Fin n → S) ↦ g p.1 (toConfig p.2)) :
+    ∫⁻ x, ∑ ξ ∈ x, g ξ (x.erase ξ) ∂(poissonConfigLaw μ Λ).withDensity
+        (fun x ↦ ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞)) =
+      ∫⁻ ξ in Λ, ∫⁻ x, g ξ x * gibbsIntensity z β H x ξ ∂(poissonConfigLaw μ Λ).withDensity
+        (fun x ↦ ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞)) ∂μ :=
+  lintegral_sum_erase_withDensity_poissonConfigLaw μ
+    (l := fun x ξ ↦ gibbsIntensity z β H x ξ)
+    (fun n ↦ (measurable_gibbsIntensity_toConfig hH z β n).coe_nnreal_ennreal)
+    (fun x ξ hξ ↦ by exact_mod_cast hher.gibbsIntensity_mul z β hξ) hg
+
 /-- **The Georgii–Nguyen–Zessin formula for the Gibbs measure.** For a hereditary measurable
 energy and a window `Λ` on which `μ` has no atoms, and for `g` measurable on every tuple space,
 `∫ ∑_{ξ ∈ x} g(ξ, x ∖ {ξ}) = ∫_Λ ∫ g(ξ, x) gibbsIntensity z β H x ξ dμ(ξ)`, the inner integrals
@@ -256,15 +277,13 @@ theorem lintegral_sum_erase_gibbsLaw [DecidableEq S] [MeasurableEq S]
   by_cases hZ : partitionFunction μ Λ z β H = 0
   · have h0 : gibbsLaw μ Λ z β H = 0 := by
       rw [partitionFunction_def] at hZ
+      rw [gibbsLaw_def]
       exact configLaw_eq_zero_of_lintegral_eq_zero
         (measurable_pow_card_mul_gibbsWeight hH z β).aemeasurable hZ
     simp [h0]
   simp_rw [gibbsLaw_eq_smul hZ, lintegral_smul_measure, smul_eq_mul]
   rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hZ),
-    lintegral_sum_erase_withDensity_poissonConfigLaw μ
-      (l := fun x ξ ↦ gibbsIntensity z β H x ξ)
-      (fun n ↦ (measurable_gibbsIntensity_toConfig hH z β n).coe_nnreal_ennreal)
-      (fun x ξ hξ ↦ by exact_mod_cast hher.gibbsIntensity_mul z β hξ) hg]
+    lintegral_sum_erase_withDensity_gibbsWeight hher hH z β hg]
 
 /-- **The Georgii–Nguyen–Zessin formula characterises the Gibbs measure.** Let `μ` have no atoms
 on the window `Λ` of finite mass, in a space with measurable diagonal, and let `H` be a
@@ -285,9 +304,9 @@ theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
     ((z ^ x.card * gibbsWeight β H x : ℝ≥0) : ℝ≥0∞) with hR
   -- The unnormalised measure `R` satisfies the same formula and has positive finite mass at `∅`.
   have hRempty : R {∅} = gibbsWeight β H ∅ * ENNReal.expNeg (μ Λ) := by
-    rw [hR, withDensity_apply _ measurableSet_singleton_empty, Measure.restrict_singleton,
-      lintegral_smul_measure, lintegral_dirac' _ hf, poissonConfigLaw_singleton_empty]
-    simp [mul_comm]
+    rw [hR, withDensity_apply _ measurableSet_singleton_empty, lintegral_singleton' hf,
+      poissonConfigLaw_singleton_empty]
+    simp
   have hR0 : R {∅} ≠ 0 := by
     simp [hRempty, hΛ, isNonDegenerate_iff.1 hnd]
   have hRtop : R {∅} ≠ ∞ := by
@@ -296,16 +315,15 @@ theorem eq_gibbsLaw_of_gnz [DecidableEq S] [MeasurableEq S]
   have hb : ((Q {∅} / R {∅}).toNNReal : ℝ≥0∞) = Q {∅} / R {∅} :=
     ENNReal.coe_toNNReal (ENNReal.div_ne_top (measure_ne_top _ _) hR0)
   have h : (1 : ℝ≥0) • Q = (Q {∅} / R {∅}).toNNReal • R := by
-    refine smul_eq_smul_of_gnz (l := fun x ξ ↦ gibbsIntensity z β H x ξ) hQ (fun g hg ↦
-      lintegral_sum_erase_withDensity_poissonConfigLaw μ
-        (fun n ↦ (measurable_gibbsIntensity_toConfig hH z β n).coe_nnreal_ennreal)
-        (fun x ξ hξ ↦ by exact_mod_cast hher.gibbsIntensity_mul z β hξ) hg) ?_
+    refine smul_eq_smul_of_gnz (l := fun x ξ ↦ gibbsIntensity z β H x ξ) hQ
+      (fun _ hg ↦ lintegral_sum_erase_withDensity_gibbsWeight hher hH z β hg) ?_
     rw [hb, ENNReal.coe_one, one_mul, ENNReal.div_mul_cancel hR0 hRtop]
   rw [one_smul] at h
   -- The factor is the inverse of the partition function, since `Q` has total mass one.
   have hmass : ((Q {∅} / R {∅}).toNNReal : ℝ≥0∞) * partitionFunction μ Λ z β H = 1 := by
-    rw [partitionFunction_def, ← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
-      ← hR, ← Measure.coe_nnreal_smul_apply, ← h, measure_univ]
+    have hZ : partitionFunction μ Λ z β H = R Set.univ := by
+      rw [partitionFunction_def, hR, withDensity_apply _ .univ, setLIntegral_univ]
+    rw [hZ, ← Measure.coe_nnreal_smul_apply, ← h, measure_univ]
   rw [gibbsLaw_eq_smul (right_ne_zero_of_mul_eq_one hmass),
     ← ENNReal.eq_inv_of_mul_eq_one_left hmass]
   exact h

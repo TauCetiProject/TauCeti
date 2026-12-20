@@ -42,7 +42,6 @@ the part on those with `n` points.
   measurable in the configuration.
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
-* `TauCeti.measurable_of_forall_notMem_mul_eq`: a density is measurable when its intensity is.
 * `TauCeti.lintegral_sum_erase_withDensity_poissonConfigLaw`: the Georgii–Nguyen–Zessin formula
   for a measure `f · poissonConfigLaw μ W` and an intensity `l` with `l x ξ * f x = f (x ∪ {ξ})`
   for `ξ ∉ x`.
@@ -136,33 +135,6 @@ theorem lintegral_sum_erase_poissonConfigLaw (μ : Measure S) {W : Set S}
   rw [lintegral_pi_sum_erase hg, ← mul_assoc, ENNReal.div_factorial_succ_mul,
     lintegral_const_mul _ (hg n).lintegral_prod_right']
 
-/-- A function `f` on finite configurations with `l x ξ * f x = f (x ∪ {ξ})` for `ξ ∉ x` is
-measurable as soon as the intensity `l` is measurable on every tuple space: the values of `f` are
-built up from `f ∅` one point at a time. -/
-theorem measurable_of_forall_notMem_mul_eq {f : Finset S → ℝ≥0∞} {l : Finset S → S → ℝ≥0∞}
-    (hl : ∀ n, Measurable fun z : S × (Fin n → S) ↦ l (toConfig z.2) z.1)
-    (hlf : ∀ x ξ, ξ ∉ x → l x ξ * f x = f (insert ξ x)) : Measurable f := by
-  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have htail : Measurable fun x : Fin (n + 1) → S ↦ (Fin.tail x : Fin n → S) :=
-      Measurable.of_eval fun i ↦ measurable_pi_apply i.succ
-    have hmem : MeasurableSet {x : Fin (n + 1) → S | x 0 ∈ toConfig (Fin.tail x)} := by
-      simp only [mem_toConfig, Fin.tail]
-      exact measurableSet_setOfPred.2 <| Measurable.exists fun i ↦
-        (measurable_pi_apply i.succ).eq (measurable_pi_apply 0)
-    have h (x : Fin (n + 1) → S) : f (toConfig x) =
-        if x 0 ∈ toConfig (Fin.tail x) then f (toConfig (Fin.tail x))
-        else l (toConfig (Fin.tail x)) (x 0) * f (toConfig (Fin.tail x)) := by
-      conv_lhs => rw [← Fin.cons_self_tail x, toConfig_cons]
-      split_ifs with hx
-      · rw [Finset.insert_eq_of_mem hx]
-      · exact (hlf _ _ hx).symm
-    simp_rw [h]
-    exact Measurable.ite hmem (ih.comp htail)
-      (((hl n).comp ((measurable_pi_apply 0).prodMk htail)).mul (ih.comp htail))
-
 /-- **The Georgii–Nguyen–Zessin formula for a density.** Let `f` be a density against the Poisson
 reference law on a window `W` without atoms, and let the intensity `l` satisfy
 `l x ξ * f x = f (x ∪ {ξ})` at every configuration `x` and every point `ξ ∉ x`. Then the measure
@@ -236,9 +208,7 @@ private theorem succ_mul_smul_apply_inter_card_of_gnz {Q : Measure (Finset S)} {
       · have hn : (x.erase ξ).card ≠ n := by omega
         simp [g, hn, hx]
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
-    by_cases hx : x.card = n + 1
-    · simp [hx]
-    · simp [hx]
+    by_cases hx : x.card = n + 1 <;> simp [hx]
   have hgl (ξ : S) (x : Finset S) : g ξ x * l x ξ =
       {x | x.card = n}.indicator (fun x ↦ E.indicator 1 (insert ξ x) * l x ξ) x :=
     (Set.indicator_mul_left {x | x.card = n} (fun x ↦ E.indicator 1 (insert ξ x))
