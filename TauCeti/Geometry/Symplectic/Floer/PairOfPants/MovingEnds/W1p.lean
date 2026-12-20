@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a sphere with moving input ends and their Sobolev embedding
@@ -51,6 +52,11 @@ with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that
 (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_movingEnds`, from
 `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane`).
 
+Such `Lᵖ` norms are estimated piece by piece: for nonzero scales `a i` of the input ends and
+`T ≥ 0`, the `Lᵖ(ρ ds dt)` norm of a function is at most the sum of its norms on the compact
+truncation `Σ_T` and beyond the height `T` on each end
+(`TauCeti.Floer.eLpNorm_le_indicator_puncturedSphereTruncation_add_sum`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Appendix B.1,
@@ -60,7 +66,9 @@ with orthonormal jet in `Lᵖ(ρ ds dt)`, `1 ≤ p < ∞`, has the class of that
 
 public section
 
-open Metric Set
+open Metric Set MeasureTheory
+open TauCeti.ThricePuncturedSphere (puncturedSphereTruncation
+  isCompact_preimage_puncturedSphereTruncation)
 open scoped ENNReal
 
 namespace TauCeti.Floer
@@ -152,5 +160,41 @@ theorem toLp_orthonormalJet_mem_W1p_movingEnds {V : Type*} [NormedAddCommGroup V
   ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_puncturedPlane (isWeight_movingEndsWeight c)
     (inv_sqrt_movingEndsWeight_le c) (fun _ i hz ↦ inv_sqrt_movingEndsWeight_le_norm_sub i hz) hpt
     hξ hj
+
+/-- **The truncation and the ends cover the sphere with moving input ends**: for a function `F`,
+nonzero scales and `T ≥ 0`, the `Lᵖ(U, ρ ds dt)` norm of `F` is at most the sum of its norms on the
+truncation `Σ_T` and beyond the height `T` on each end, for `1 ≤ p`. -/
+theorem eLpNorm_le_indicator_puncturedSphereTruncation_add_sum {c a : ι → ℂ} {E : Type*}
+    [NormedAddCommGroup E] (ha : ∀ i, a i ≠ 0) (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] {T : ℝ}
+    (hT : 0 ≤ T) :
+    eLpNorm F p (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) ≤
+      eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T).indicator F) p
+          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) +
+        ∑ e, eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p
+          (ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)) := by
+  set μ := ConformalSobolev.areaMeasure (movingEndsDomain c) (movingEndsWeight c)
+  set K := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T
+  set D : Option ι → Set (ℝ × ℝ) := fun e ↦ {z | T < movingEndCoord c a e z}
+  have hKm : MeasurableSet K :=
+    (isCompact_preimage_puncturedSphereTruncation c a T).isClosed.measurableSet
+  have hDm (e : Option ι) : MeasurableSet (D e) :=
+    measurableSet_lt measurable_const (measurable_movingEndCoord c a e)
+  -- A point of `U` off `Σ_T` lies beyond the height `T` on some end.
+  have hcover : movingEndsDomain c ⊆ ⋃ o : Option (Option ι), o.elim K D := fun z hz ↦ by
+    by_cases hzK : z ∈ K
+    · exact mem_iUnion.2 ⟨none, hzK⟩
+    · obtain ⟨e, he⟩ : ∃ e, T < movingEndCoord c a e z := by
+        by_contra! h
+        exact hzK ((mem_preimage_puncturedSphereTruncation_iff ha hT).2 ⟨hz, h⟩)
+      exact mem_iUnion.2 ⟨some e, he⟩
+  have hμ : μ.restrict (movingEndsDomain c) = μ := Measure.restrict_eq_self_of_ae_mem
+    (ConformalSobolev.ae_areaMeasure_mem (isOpen_movingEndsDomain c).measurableSet)
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet]
+  have hD (e : Option ι) : eLpNorm ({z | T < movingEndCoord c a e z}.indicator F) p μ =
+      eLpNorm F p (μ.restrict (D e)) :=
+    eLpNorm_indicator_eq_eLpNorm_restrict (hDm e).nullMeasurableSet
+  simp only [hD]
+  simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
 
 end TauCeti.Floer
