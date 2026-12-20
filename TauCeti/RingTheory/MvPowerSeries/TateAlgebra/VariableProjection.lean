@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 public import TauCeti.RingTheory.MvPowerSeries.VariableProjection
+-- Proof-only: restrictedness of a series of shifted coefficients.
+import TauCeti.RingTheory.MvPowerSeries.Expand
 
 /-!
 # Splitting restricted power series along the exponent of one variable
@@ -184,20 +186,18 @@ section VarCoeff
 
 variable [IsUltrametricDist R] [∀ i, Fact (0 < c i)]
 
-/-- The series of the coefficients of `Xᵢᵐ` in `f` is restricted: its weighted coefficient at an
-exponent `t` with `tᵢ = 0` is `cᵢ⁻ᵐ` times the weighted coefficient of `f` at `t + m eᵢ`. -/
+/-- The series of the coefficients of `Xᵢᵐ` in `f` is restricted: its coefficients are those of
+the restricted shifted series `μ ↦ [X^(μ + m eᵢ)] f`, cut off away from `tᵢ = 0`. -/
 private theorem isRestricted_varCoeff (i : σ) (m : ℕ) (f : IsRestricted.subring (R := R) c) :
-    IsRestricted c (varCoeff i m (f : _root_.MvPowerSeries σ R)) := by
-  have hc : 0 < c i ^ m := pow_pos Fact.out m
-  have hf := ((f.property.comp (add_left_injective (single i m)).tendsto_cofinite).const_mul
-    (c i ^ m)⁻¹)
-  rw [mul_zero] at hf
-  refine squeeze_zero (fun t ↦ mul_nonneg (norm_nonneg _) (prod_pow_pos t).le) (fun t ↦ ?_) hf
-  rw [coeff_varCoeff, Function.comp_apply, prod_pow_add, prod_pow_single]
-  split_ifs
-  · exact le_of_eq (by field_simp)
-  · simpa using mul_nonneg (inv_nonneg.2 hc.le)
-      (mul_nonneg (norm_nonneg _) (mul_nonneg (prod_pow_pos _).le hc.le))
+    IsRestricted c (varCoeff i m (f : _root_.MvPowerSeries σ R)) :=
+  IsRestricted.of_norm_coeff_le (C := 1)
+    (by simpa only [one_smul] using
+      f.property.coeff_nsmul_add one_ne_zero (fun _ ↦ pow_one _) (single i m))
+    fun t ↦ by
+      rw [coeff_varCoeff]
+      split_ifs
+      · exact (one_mul _).symm.le
+      · simp
 
 /-- The coefficients of `Xᵢᵐ` have norm at most `cᵢ⁻ᵐ ‖f‖`. -/
 private theorem norm_varCoeff_le (i : σ) (m : ℕ) (f : IsRestricted.subring (R := R) c) :

@@ -55,17 +55,8 @@ series whose exponents lie in `S`. -/
 noncomputable def restrictSupport (S : Set (σ →₀ ℕ)) :
     MvPowerSeries σ R →ₗ[R] MvPowerSeries σ R where
   toFun f := S.indicator fun t ↦ coeff t f
-  map_add' f g := funext fun t ↦ by
-    classical
-    change S.indicator (fun t ↦ coeff t (f + g)) t =
-      S.indicator (fun t ↦ coeff t f) t + S.indicator (fun t ↦ coeff t g) t
-    simp only [Set.indicator_apply]
-    split_ifs <;> simp
-  map_smul' a f := funext fun t ↦ by
-    classical
-    change S.indicator (fun t ↦ coeff t (a • f)) t = a • S.indicator (fun t ↦ coeff t f) t
-    simp only [Set.indicator_apply]
-    split_ifs <;> simp
+  map_add' _ _ := Set.indicator_add S _ _
+  map_smul' a _ := Set.indicator_const_smul S a _
 
 /-- The coefficients of the restriction of the support to `S`. -/
 @[simp]
