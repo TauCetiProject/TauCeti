@@ -19,15 +19,17 @@ which is compatible with equivariant change of coefficients and with gauge.
 
 ## Main results
 
-* `TauCeti.CrossedCocycle.ofZPow`: the crossed cocycle with prescribed value at `ofAdd 1`. Its
+* `TauCeti.CrossedCocycle.ofMint`: the crossed cocycle with prescribed value at `ofAdd 1`. Its
   value at `n` is the first coordinate of the power `(a, ofAdd 1) ^ n` in `H ⋊[α] ℤ`
-  (`TauCeti.CrossedCocycle.ofZPow_apply`).
-* `TauCeti.CrossedCocycle.ext_ofAdd_one`: crossed cocycles with the same value at `ofAdd 1` agree.
-* `TauCeti.CrossedCocycle.zpowEquiv`: evaluation at `ofAdd 1` is an equivalence
+  (`TauCeti.CrossedCocycle.ofMint_apply`).
+* `TauCeti.CrossedCocycle.ext_mint`: crossed cocycles with the same value at `ofAdd 1` agree.
+* `TauCeti.CrossedCocycle.ofMint_apply_ofAdd_one`: a crossed cocycle is the extension of its value
+  at `ofAdd 1`.
+* `TauCeti.CrossedCocycle.mintEquiv`: evaluation at `ofAdd 1` is an equivalence
   `CrossedCocycle α ≃ H`.
-* `TauCeti.CrossedCocycle.map_ofZPow`: the equivalence commutes with equivariant change of
+* `TauCeti.CrossedCocycle.map_ofMint`: the equivalence commutes with equivariant change of
   coefficients.
-* `TauCeti.CrossedCocycle.smul_ofZPow`: gauge by `h` sends the cocycle with value `a` to the
+* `TauCeti.CrossedCocycle.smul_ofMint`: gauge by `h` sends the cocycle with value `a` to the
   cocycle with value `h * a * (α (ofAdd 1) h)⁻¹`.
 
 ## References
@@ -47,63 +49,70 @@ variable {H H' : Type*} [Group H] [Group H'] {α : Multiplicative ℤ →* MulAu
 
 /-- The crossed cocycle for `α` with value `a` at the generator `ofAdd 1`: the first coordinate
 of the image of `n` under the homomorphism `n ↦ (a, ofAdd 1) ^ n` to `H ⋊[α] ℤ`. -/
-def ofZPow (a : H) : CrossedCocycle α :=
+def ofMint (a : H) : CrossedCocycle α :=
   ofSemidirectHom (β := α) (η := MonoidHom.id _)
     (zpowersHom (H ⋊[α] Multiplicative ℤ) ⟨a, ofAdd 1⟩)
     (MonoidHom.ext_mint (by simp))
 
 /-- The value at `n` is the first coordinate of `(a, ofAdd 1) ^ n` in `H ⋊[α] ℤ`. -/
-theorem ofZPow_apply (a : H) (n : Multiplicative ℤ) :
-    ofZPow (α := α) a n = ((⟨a, ofAdd 1⟩ : H ⋊[α] Multiplicative ℤ) ^ n.toAdd).left := by
-  rw [ofZPow, ofSemidirectHom_apply (β := α) (η := MonoidHom.id (Multiplicative ℤ)),
+theorem ofMint_apply (a : H) (n : Multiplicative ℤ) :
+    ofMint (α := α) a n = ((⟨a, ofAdd 1⟩ : H ⋊[α] Multiplicative ℤ) ^ n.toAdd).left := by
+  rw [ofMint, ofSemidirectHom_apply (β := α) (η := MonoidHom.id (Multiplicative ℤ)),
     zpowersHom_apply]
 
 /-- The extension takes the prescribed value at the generator. -/
 @[simp]
-theorem ofZPow_ofAdd_one (a : H) : ofZPow (α := α) a (ofAdd 1) = a := by
-  rw [ofZPow_apply]
+theorem ofMint_ofAdd_one (a : H) : ofMint (α := α) a (ofAdd 1) = a := by
+  rw [ofMint_apply]
   simp
 
 /-- Two crossed cocycles on `Multiplicative ℤ` are equal if they agree at the generator. -/
-theorem ext_ofAdd_one {c c' : CrossedCocycle α} (h : c (ofAdd 1) = c' (ofAdd 1)) : c = c' := by
+theorem ext_mint {c c' : CrossedCocycle α} (h : c (ofAdd 1) = c' (ofAdd 1)) : c = c' := by
   apply toSemidirectHom_injective (β := α) (η := MonoidHom.id (Multiplicative ℤ))
   refine MonoidHom.ext_mint (SemidirectProduct.ext ?_ ?_)
   · simpa only [left_toSemidirectHom] using h
   · simp only [right_toSemidirectHom]
 
+/-- A crossed cocycle is the extension of its value at the generator. -/
+@[simp]
+theorem ofMint_apply_ofAdd_one (c : CrossedCocycle α) : ofMint (c (ofAdd 1)) = c :=
+  ext_mint (by simp)
+
 /-- The extension of the value `1` is the unit crossed cocycle. -/
 @[simp]
-theorem ofZPow_one : ofZPow (α := α) (1 : H) = 1 :=
-  ext_ofAdd_one (by simp)
+theorem ofMint_one : ofMint (α := α) (1 : H) = 1 :=
+  ext_mint (by simp)
 
 /-- Evaluation at the generator `ofAdd 1` identifies crossed cocycles for `α` with elements
 of `H`. -/
-def zpowEquiv : CrossedCocycle α ≃ H where
+def mintEquiv : CrossedCocycle α ≃ H where
   toFun c := c (ofAdd 1)
-  invFun := ofZPow
-  left_inv c := ext_ofAdd_one (ofZPow_ofAdd_one (α := α) (c (ofAdd 1)))
-  right_inv a := ofZPow_ofAdd_one a
+  invFun := ofMint
+  left_inv := ofMint_apply_ofAdd_one
+  right_inv a := ofMint_ofAdd_one a
 
 /-- The forward equivalence evaluates the cocycle at the generator. -/
 @[simp]
-theorem zpowEquiv_apply (c : CrossedCocycle α) : zpowEquiv c = c (ofAdd 1) :=
+theorem mintEquiv_apply (c : CrossedCocycle α) : mintEquiv c = c (ofAdd 1) :=
   (rfl)
 
 /-- The inverse equivalence extends the prescribed value at the generator. -/
 @[simp]
-theorem zpowEquiv_symm_apply (a : H) : (zpowEquiv (α := α)).symm a = ofZPow a :=
+theorem mintEquiv_symm_apply (a : H) : (mintEquiv (α := α)).symm a = ofMint a :=
   (rfl)
 
 /-- An equivariant homomorphism sends the cocycle with value `a` to the cocycle with value
 `f a`. -/
-theorem map_ofZPow (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (a : H) :
-    (ofZPow (α := α) a).map f hf = ofZPow (f a) :=
-  ext_ofAdd_one (by simp)
+@[simp]
+theorem map_ofMint (f : H →* H') (hf : ∀ γ x, f (α γ x) = α' γ (f x)) (a : H) :
+    (ofMint (α := α) a).map f hf = ofMint (f a) :=
+  ext_mint (by simp)
 
 /-- Gauge by `h` sends the cocycle with value `a` to the cocycle with value
 `h * a * (α (ofAdd 1) h)⁻¹`. -/
-theorem smul_ofZPow (h a : H) :
-    h • ofZPow (α := α) a = ofZPow (h * a * (α (ofAdd 1) h)⁻¹) :=
-  ext_ofAdd_one (by simp)
+@[simp]
+theorem smul_ofMint (h a : H) :
+    h • ofMint (α := α) a = ofMint (h * a * (α (ofAdd 1) h)⁻¹) :=
+  ext_mint (by simp)
 
 end TauCeti.CrossedCocycle
