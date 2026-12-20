@@ -655,6 +655,20 @@ theorem ExtendScalars.coe_basisSpanImageOneTmul_apply {M : ModuleCat.{w} R}
   -- `LinearEquiv.ofEq` and `Submodule.toBaseChange` act on `1 ⊗ bᵢ` as the identity of elements.
   rfl
 
+/-- The canonical map into scalar extension is injective for a flat module and a
+faithful scalar action. -/
+theorem ExtendScalars.oneTmul_injective (N : ModuleCat.{w} R) [Algebra R S]
+    [FaithfulSMul R S] [Module.Flat R N] :
+    Function.Injective (ExtendScalars.oneTmul (algebraMap R S) N) := by
+  intro x y he
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply] at he
+  let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
+  apply Module.Flat.tensorProduct_mk_injective R N S
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply]
+  apply (ModuleCat.mono_iff_injective i.inv).mp inferInstance
+  rw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul]
+  exact he
+
 end Cyclic
 
 section Comp
@@ -935,28 +949,3 @@ theorem homologyTensorIso_hom_naturality {K L : HomologicalComplex (ModuleCat.{w
     ModuleCat.extendScalarsAlgebraMapIso_inv_naturality_assoc]
 
 end HomologicalComplex
-
-namespace ModuleCat
-
-open scoped TensorProduct ChangeOfRings
-
-variable {R S : Type*} [CommRing R] [CommRing S] (N : ModuleCat R)
-
-noncomputable section
-
-/-- The canonical map into scalar extension is injective for a flat module and a
-faithful scalar action. -/
-theorem ExtendScalars.oneTmul_injective [Algebra R S] [FaithfulSMul R S] [Module.Flat R N] :
-    Function.Injective (ExtendScalars.oneTmul (algebraMap R S) N) := by
-  intro x y he
-  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply] at he
-  let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
-  apply Module.Flat.tensorProduct_mk_injective R N S
-  rw [TensorProduct.mk_apply, TensorProduct.mk_apply]
-  apply (ModuleCat.mono_iff_injective i.inv).mp inferInstance
-  rw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul]
-  exact he
-
-end
-
-end ModuleCat

@@ -157,7 +157,6 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
   let y : L ⊗[K] M.carrier := e.hom x
   have hinv (i : _) (g : G) : g • ((b.baseChange L).repr y i) = (b.baseChange L).repr y i := by
     have h1 := ModuleCat.extendScalarsRepEnd_baseChange_repr G M.carrier b g y i
-    dsimp only at h1
     have h2 : e.inv y = x := ModuleCat.inv_hom_apply e x
     have h3 : ModuleCat.extendScalarsRepEnd (L := L) G M.carrier g x = x := hx g
     rw [h2, h3] at h1

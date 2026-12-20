@@ -75,6 +75,7 @@ theorem extendScalarsRepEnd_map_smul (g : G) (a : L)
     (motive := fun w ↦ extendScalarsRepEnd (L := L) G N g (a • w) =
       (g • a) • extendScalarsRepEnd (L := L) G N g w)
     (fun x y hx hy ↦ by
+      -- rw cannot match addition on the restricted carrier with the original L-module.
       erw [smul_add, map_add, hx, hy, map_add, smul_add])
     (fun b m ↦ by
       have hsm (c d : L) :
@@ -110,6 +111,7 @@ theorem extendScalarsRepEnd_mul (g₁ g₂ : G) :
   rw [mul_apply_eq_comp]
   induction v using extendScalars_induction N with
   | hadd x y hx hy =>
+    -- The composite adds in the restricted carrier, definitionally the same L-module.
     erw [map_add, hx, hy, map_add, map_add]
   | htmul a m => rw [extendScalarsRepEnd_inv_tmul, extendScalarsRepEnd_inv_tmul,
       extendScalarsRepEnd_inv_tmul, mul_smul]
@@ -132,14 +134,14 @@ theorem extendScalarsRepEnd_mul (g₁ g₂ : G) :
 /-- Scalar extension acts on each coordinate of the base-changed basis. -/
 theorem extendScalarsRepEnd_baseChange_repr {ι : Type*} (b : Module.Basis ι K N)
     (g : G) (x : L ⊗[K] N) (i : ι) :
-    let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
     (b.baseChange L).repr
-        (e.hom (extendScalarsRepEnd (L := L) G N g (e.inv x))) i =
+        ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).hom
+          (extendScalarsRepEnd (L := L) G N g
+            ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N).inv x))) i =
       g • ((b.baseChange L).repr x i) := by
   let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) N
   induction x using TensorProduct.inductionOn with
   | tmul a m =>
-    dsimp only
     have hstep : extendScalarsRepEnd (L := L) G N g (e.inv (a ⊗ₜ[K] m)) =
         e.inv ((g • a) ⊗ₜ[K] m) :=
       extendScalarsRepEnd_inv_tmul G N g a m
@@ -147,15 +149,7 @@ theorem extendScalarsRepEnd_baseChange_repr {ι : Type*} (b : Module.Basis ι K 
       Module.Basis.baseChange_repr_tmul, Module.Basis.baseChange_repr_tmul]
     exact (smul_comm g (b.repr m i) a).symm
   | add x y hx hy =>
-    dsimp only
-    have hstep : e.hom (extendScalarsRepEnd (L := L) G N g (e.inv (x + y))) =
-        e.hom (extendScalarsRepEnd (L := L) G N g (e.inv x)) +
-          e.hom (extendScalarsRepEnd (L := L) G N g (e.inv y)) := by
-      have hi : e.inv (x + y) = e.inv x + e.inv y := e.inv.hom.map_add x y
-      have hr := map_add (extendScalarsRepEnd (L := L) G N g)
-      exact (congrArg (fun z ↦ e.hom (extendScalarsRepEnd (L := L) G N g z)) hi).trans <|
-        (congrArg e.hom (hr _ _)).trans (e.hom.hom.map_add _ _)
-    exact (congrArg (fun z ↦ (b.baseChange L).repr z i) hstep).trans <| by
-      rw [map_add, add_apply, map_add, add_apply, smul_add, hx, hy]
+    -- The action is K-linear on the restriction of the L-module used by the two isomorphisms.
+    erw [map_add, map_add, map_add, map_add, add_apply, map_add, add_apply, smul_add, hx, hy]
 
 end ModuleCat
