@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.TransferInstance
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
@@ -159,6 +160,50 @@ theorem toSemidirectHom_map {H' Q' : Type*} [Group H'] [Group Q'] {β' : Q' →*
       (SemidirectProduct.map f g
         (fun q ↦ MonoidHom.ext (hf q))).comp c.toSemidirectHom := by
   ext γ <;> simp
+
+/-- Conjugation by `H` on homomorphisms lifting the fixed projection, transported from the
+crossed-cocycle action. -/
+instance instMulActionSemidirectLift :
+    MulAction H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} :=
+  (semidirectHomEquiv (β := β) (η := η)).symm.mulAction H
+
+/-- The gauge action on crossed cocycles is equivariant for the action on lifts. -/
+@[simp]
+theorem semidirectHomEquiv_smul (h : H) (c : CrossedCocycle (β.comp η)) :
+    semidirectHomEquiv (h • c) = h • semidirectHomEquiv c := by
+  simp [Equiv.smul_def]
+
+/-- The action on a lift by a point of `H` is conjugation by its left inclusion. -/
+@[simp]
+theorem semidirectLift_smul_apply (h : H)
+    (s : {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}) (γ : Γ) :
+    (h • s).val γ = inl h * s.val γ * (inl h)⁻¹ := by
+  obtain ⟨c, rfl⟩ := semidirectHomEquiv.surjective s
+  rw [← semidirectHomEquiv_smul]
+  simpa only [coe_semidirectHomEquiv_apply] using toSemidirectHom_smul h c γ
+
+/-- The existing equivalence from crossed cocycles to lifts as an equivariant map. -/
+def semidirectHomEquivariant :
+    CrossedCocycle (β.comp η) →[H] {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} where
+  toFun := semidirectHomEquiv
+  map_smul' := semidirectHomEquiv_smul
+
+/-- The equivariant map has the same value as the underlying equivalence. -/
+@[simp]
+theorem semidirectHomEquivariant_apply (c : CrossedCocycle (β.comp η)) :
+    semidirectHomEquivariant c = semidirectHomEquiv c := (rfl)
+
+/-- Taking the first coordinate of the lift is the inverse equivariant map. -/
+def semidirectHomEquivariantInv :
+    {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} →[H] CrossedCocycle (β.comp η) :=
+  semidirectHomEquivariant.inverse semidirectHomEquiv.symm
+    semidirectHomEquiv.symm_apply_apply semidirectHomEquiv.apply_symm_apply
+
+/-- The inverse equivariant map has the same value as the inverse equivalence. -/
+@[simp]
+theorem semidirectHomEquivariantInv_apply
+    (s : {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}) :
+    semidirectHomEquivariantInv s = semidirectHomEquiv.symm s := (rfl)
 
 end SemidirectHom
 

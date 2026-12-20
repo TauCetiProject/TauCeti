@@ -266,6 +266,19 @@ theorem mapEquivalence_inverse [MulAction M Y] (e : X →[M] Y) (d : Y → X)
     (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) :
     (mapEquivalence e d hd he).inverse = map (MonoidHom.id M) (e.inverse d hd he) := by
   simp [mapEquivalence, Equivalence.mk]
+
+@[simp]
+theorem mapEquivalence_unit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M X) :
+    ((mapEquivalence e d hd he).unit.app a).hom = (1 : M) := by
+  simp [mapEquivalence, Equivalence.mk, Equivalence.unit, Equivalence.adjointifyη]
+
+@[simp]
+theorem mapEquivalence_counit_app_hom [MulAction M Y] (e : X →[M] Y) (d : Y → X)
+    (hd : Function.LeftInverse d e) (he : Function.RightInverse d e) (a : ActionCategory M Y) :
+    ((mapEquivalence e d hd he).counit.app a).hom = (1 : M) := by
+  simp [mapEquivalence, Equivalence.mk]
+
 section SingleObj
 
 variable {K : Type*} [Monoid K] (φ : K →* M) (x : X) (hx : ∀ k, φ k • x = x)
