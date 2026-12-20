@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
-public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 
 /-!
 # Membership in a thick subcategory up to a power of an endomorphism
