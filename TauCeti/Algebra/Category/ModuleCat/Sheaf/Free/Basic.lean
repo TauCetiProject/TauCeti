@@ -68,7 +68,7 @@ lemma ιFree_val_app_eq_smul_freeSection.{u, v₁, u₁} {C : Type u₁} [Catego
     [J.WEqualsLocallyBijective AddCommGrpCat.{u}] {R : Sheaf J RingCat.{u}}
     {I : Type u} (i : I) (U : Cᵒᵖ) (r : R.obj.obj U) :
     (ιFree (R := R) i).val.app U r = r • (freeSection (R := R) i).eval U := by
-  -- The tautological section is the image of 1 in the unit module.
+  -- In the unit module scalar multiplication is ring multiplication, and 1 maps to freeSection.
   exact (congrArg ((ιFree (R := R) i).val.app U) (mul_one r).symm).trans
     (((ιFree (R := R) i).val.app U).hom.map_smul r (1 : R.obj.obj U))
 
@@ -303,13 +303,8 @@ lemma freePUnitIsoUnit_hom_val_app {S : Sheaf J CommRingCat.{u}} (U : Cᵒᵖ)
   have h := (freeBasis (R := S) PUnit U).sum_repr t
   rw [Fintype.sum_unique, ← ιFree_val_app_eq_smul_freeBasis, ← freePUnitIsoUnit_inv] at h
   conv_lhs => rw [← h]
-  let c := (freeBasis (R := S) PUnit U).repr t PUnit.unit
-  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
-  have e := congrArg (fun g ↦ g.val.app U (show (unit (ringCatSheaf S)).val.obj U from c))
-    (freePUnitIsoUnit (ringCatSheaf S)).inv_hom_id
-  rw [comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply, id_val,
-    PresheafOfModules.id_app, ModuleCat.id_apply] at e
-  exact e
+  exact ((_root_.SheafOfModules.evaluation _ U).mapIso
+    (freePUnitIsoUnit (ringCatSheaf S))).inv_hom_id_apply _
 
 /-- The restriction maps of a finite free sheaf preserve the members of `freeBasis`. -/
 theorem freeBasis_map {W W' : Cᵒᵖ} (f : W ⟶ W') (i : I) :

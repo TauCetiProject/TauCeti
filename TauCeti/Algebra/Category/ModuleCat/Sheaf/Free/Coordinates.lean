@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
@@ -43,21 +43,21 @@ lemma pullbackObjFreeIso_hom_val_app_unit_ιFree {I : Type u} (i : I) (U : Cᵒ�
       (((pullbackPushforwardAdjunction φ).unit.app (free I)).val.app U
         ((ιFree i).val.app U r)) =
       (ιFree (R := R) i).val.app (F.op.obj U) (φ.hom.app U r) := by
-  have h := (pullbackPushforwardAdjunction φ).homEquiv_naturality_left
-    (ιFree i) (pullbackObjFreeIso φ I).hom
-  rw [pullback_map_ιFree_comp_pullbackObjFreeIso_hom, Adjunction.homEquiv_naturality_right,
-    pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitToUnit,
-    Adjunction.homEquiv_unit] at h
-  -- For ModuleCat.comp_apply to match, view the coefficient as a section of the unit module.
-  have e := congrArg (fun g ↦ g.val.app U (show (unit S).val.obj U from r)) h.symm
-  rw [comp_val, comp_val, comp_val, PresheafOfModules.comp_app, PresheafOfModules.comp_app,
-    PresheafOfModules.comp_app, ModuleCat.comp_apply, ModuleCat.comp_apply,
-    ModuleCat.comp_apply, pushforward_map_val] at e
-  refine (PresheafOfModules.pushforward_map_app_apply φ.hom
-    (pullbackObjFreeIso φ I).hom.val U _).symm.trans (e.trans ?_)
-  exact (PresheafOfModules.pushforward_map_app_apply φ.hom (ιFree i).val U _).trans
-    (congrArg ((ιFree (R := R) i).val.app (F.op.obj U))
-      (unitToPushforwardObjUnit_val_app_apply φ r))
+  have h := (pullbackPushforwardAdjunction φ).unit.naturality (ιFree (R := S) i)
+  rw [Functor.id_map, Functor.comp_map] at h
+  let a : (unit S).val.obj U := r
+  have e := congrArg (fun g ↦ g.val.app U a) h
+  let x : ((pullback φ).obj (unit S)).val.obj (F.op.obj U) :=
+    ((pullbackPushforwardAdjunction φ).unit.app (unit S)).val.app U r
+  have f := congrArg (fun g ↦ g.val.app (F.op.obj U) x)
+    (pullback_map_ιFree_comp_pullbackObjFreeIso_hom φ i)
+  simp only [comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply] at e f
+  rw [pushforward_map_val] at e
+  have en := e.trans (PresheafOfModules.pushforward_map_app_apply φ.hom
+    ((pullback φ).map (ιFree i)).val U _)
+  refine (congrArg ((pullbackObjFreeIso φ I).hom.val.app (F.op.obj U)) en).trans (f.trans ?_)
+  exact congrArg ((ιFree (R := R) i).val.app (F.op.obj U))
+    (pullbackObjUnitToUnit_val_app_unit_val_app φ U r)
 
 /-- The free-sheaf comparison sends each pulled-back basis section to its namesake. -/
 lemma pullbackObjFreeIso_hom_val_app_unit_freeSection {I : Type u} (i : I) (U : Cᵒᵖ) :
