@@ -44,6 +44,8 @@ sets, so their offset modules are interleaved by the Hausdorff distance.
 
 * `TauCeti.isInterleaved_setFiltrationModule`: filtrations `F` and `G` with `F t ⊆ G (t + δ)` and
   `G t ⊆ F (t + δ)` have `δ`-interleaved persistent homology in every degree.
+* `TauCeti.rankInv_setFiltrationModule_le`: if the inclusion `F s ⊆ F t` factors through
+  `G s' ⊆ G t'`, the rank invariant of `F` at `(s, t)` is at most that of `G` at `(s', t')`.
 * `TauCeti.isInterleaved_sublevelModule`: functions with `|f x - g x| ≤ δ` everywhere have
   `δ`-interleaved sublevel modules in every degree.
 * `TauCeti.interleavingDist_sublevelModule_le`: the interleaving distance between the sublevel
@@ -172,6 +174,35 @@ theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F
     hG.functor_comp_subsetDiagram] at I
   -- `I` interleaves the homology of `subsetDiagram` of `id ∘ F` and `id ∘ G`
   exact I.isInterleaved
+
+/-- Let `K` be a diagram of modules over a preorder `P` and `F, G : ℝ → P` monotone. If
+`F s ≤ G s' ≤ G t' ≤ F t`, the structure map of `F` from `s` to `t` factors through that of `G`
+from `s'` to `t'`. -/
+private theorem rankInv_functor_comp_le {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
+    {F G : ℝ → P} (hF : Monotone F) (hG : Monotone G) {s s' t t' : ℝ} (hs : F s ≤ G s')
+    (hst : s' ≤ t') (ht : G t' ≤ F t) :
+    rankInv (hF.functor ⋙ K) s t ≤ rankInv (hG.functor ⋙ K) s' t' := by
+  rcases lt_or_ge t s with h | h
+  · simp [h]
+  have hcomp : (hF.functor ⋙ K).map (homOfLE h) =
+      K.map (homOfLE hs) ≫ (hG.functor ⋙ K).map (homOfLE hst) ≫ K.map (homOfLE ht) := by
+    simp only [Functor.comp_map, ← K.map_comp]
+    -- morphisms of a preorder are unique
+    congr 1
+  rw [rankInv_of_le _ h, rankInv_of_le _ hst, hcomp]
+  exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
+    (LinearMap.rank_comp_le_right _ _))
+
+/-- If `F s ⊆ G s'` and `G t' ⊆ F t` with `s' ≤ t'`, the inclusion `F s ⊆ F t` factors through
+`G s' ⊆ G t'`, so the rank of `H_p(F s) → H_p(F t)` is at most that of `H_p(G s') → H_p(G t')`. -/
+theorem rankInv_setFiltrationModule_le {F G : ℝ → Set X} (hF : Monotone F) (hG : Monotone G)
+    {s s' t t' : ℝ} (hs : F s ⊆ G s') (hst : s' ≤ t') (ht : G t' ⊆ F t) (p : ℕ) :
+    rankInv (setFiltrationModule R F hF p) s t ≤ rankInv (setFiltrationModule R G hG p) s' t' := by
+  have h := rankInv_functor_comp_le R (subsetDiagram (X := TopCat.of X) (U := id)
+    monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
+    hF hG hs hst ht
+  rwa [← Functor.assoc, ← Functor.assoc, hF.functor_comp_subsetDiagram,
+    hG.functor_comp_subsetDiagram] at h
 
 /-- **Sublevel interleaving.** If `|f x - g x| ≤ δ` for every `x`, the inclusions
 `{f ≤ t} ⊆ {g ≤ t + δ}` and `{g ≤ t} ⊆ {f ≤ t + δ}` give a `δ`-interleaving of the sublevel
