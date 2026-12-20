@@ -90,7 +90,8 @@ theorem ESubharmonicOn.comp_const_add_smul (hu : ESubharmonicOn u U) (x : E) (c 
 
 /-- **Subharmonicity is invariant under translations and nonzero dilations.** For `c ≠ 0`, the
 function `z ↦ u (x + c • z)` is subharmonic on the preimage of `U` exactly when `u` is subharmonic
-on `U`. For `c = 0` only the forward implication holds: the left side is then a constant. -/
+on `U`. For `c = 0` only the implication from `ESubharmonicOn u U` holds
+(`ESubharmonicOn.comp_const_add_smul`): the composite is then constant. -/
 theorem eSubharmonicOn_comp_const_add_smul_iff (x : E) {c : ℝ} (hc : c ≠ 0) :
     ESubharmonicOn (fun z ↦ u (x + c • z)) ((fun z ↦ x + c • z) ⁻¹' U) ↔ ESubharmonicOn u U := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp_const_add_smul x c⟩
