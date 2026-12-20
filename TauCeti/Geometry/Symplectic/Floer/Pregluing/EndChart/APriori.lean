@@ -49,8 +49,13 @@ Floer cylinders near a broken trajectory,
 in which the maps are Floer cylinders on the whole of `ℝ × ℝ`. Their readings in end charts are
 the neck bounds of the pair of pants, in the namespace `TauCeti.SymplecticForm`,
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
+of the output end of the pair of pants recentred at `c`, in the same namespace,
+`exists_pos_eventually_norm_positiveEndChart_inf_add_sub_add_norm_fderiv_sub_smulRight_le_of_neck`,
 and of the PSS plane, in the namespace `TauCeti.Floer.PSSPlane`,
 `exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_neck`.
+
+The neck bounds of an end that breaks and the bounds on a set of ends that do not break hold with
+one choice of the constants (`TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`).
 
 ## References
 
@@ -85,9 +90,9 @@ private theorem exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder {ι : 
     (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 v = v →
       v = 0)
     {w : ι → ℝ × ℝ → V} {R₁ : ℝ} (hw : ∀ k, ContDiffOn ℝ 3 (w k) {ζ : ℝ × ℝ | R₁ < ζ.1})
-    (hwper : ∀ k s, R₁ ≤ s → Periodic (fun t ↦ w k (s, t)) 1)
-    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → w k ζ ∈ K)
-    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hwper : ∀ k s, R₁ < s → Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → w k ζ ∈ K)
+    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J ζ.2 (w k ζ)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) ζ : ℝ × ℝ →ₗ[ℝ] V)) :
     ∃ δ > 0, ∃ ρ > 0, ∃ κ > 0, ∃ C ≥ 0, ∀ k a b, R₁ < a →
       (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖w k z - y z.2‖ ≤ δ) →
@@ -104,9 +109,9 @@ private theorem exists_pos_forall_norm_sub_add_le_mul_exp_of_halfCylinder {ι : 
   refine ⟨δ, hδ, ρ, hρ, κ, hκ, max C 0, le_max_right _ _,
     fun k a b ha hclose hE s hs κ' hκ' d hd₀ hd t ht ↦ ?_⟩
   refine (hdec (isOpen_lt continuous_const continuous_fst) (hw k)
-    (fun ζ hζ ↦ ha.trans_le hζ.1.1) (fun σ hσ ↦ hwper k σ (ha.le.trans hσ.1))
-    (fun σ hσ τ ↦ hwK k (σ, τ) (ha.le.trans hσ.1))
-    (fun z hz ↦ hwF k z (ha.le.trans hz.1.1)) hclose hE s hs t ht).trans ?_
+    (fun ζ hζ ↦ ha.trans_le hζ.1.1) (fun σ hσ ↦ hwper k σ (ha.trans_le hσ.1))
+    (fun σ hσ τ ↦ hwK k (σ, τ) (ha.trans_le hσ.1))
+    (fun z hz ↦ hwF k z (ha.trans_le hz.1.1)) hclose hE s hs t ht).trans ?_
   exact mul_le_mul (le_max_left _ _)
     (exp_le_exp.2 (neg_le_neg (mul_le_mul hκ' hd hd₀ hκ.le))) (exp_pos _).le (le_max_right _ _)
 
@@ -134,9 +139,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
       v = 0)
     {w : ι → ℝ × ℝ → V} {c : ι → ℝ} (hc : ∀ᶠ k in l, 0 ≤ c k)
     {R₁ : ℝ} (hw : ∀ k, ContDiffOn ℝ 3 (w k) {ζ : ℝ × ℝ | R₁ < ζ.1})
-    (hwper : ∀ k s, R₁ ≤ s → Periodic (fun t ↦ w k (s, t)) 1)
-    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → w k ζ ∈ K)
-    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hwper : ∀ k s, R₁ < s → Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → w k ζ ∈ K)
+    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J ζ.2 (w k ζ)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) ζ : ℝ × ℝ →ₗ[ℝ] V))
     (hend : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l, ∀ b,
       (∀ z ∈ Icc (c k + T) b ×ˢ Icc 0 1, ‖w k z - y z.2‖ ≤ δ) ∧
@@ -191,9 +196,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
       dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (xp t)) 1 v = v → v = 0)
     {w : ι → ℝ × ℝ → V} {R : ι → ℝ} (hR : ∀ᶠ k in l, 0 ≤ R k)
     {R₁ : ℝ} (hw : ∀ k, ContDiffOn ℝ 3 (w k) {ζ : ℝ × ℝ | R₁ < ζ.1})
-    (hwper : ∀ k s, R₁ ≤ s → Periodic (fun t ↦ w k (s, t)) 1)
-    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → w k ζ ∈ K)
-    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hwper : ∀ k s, R₁ < s → Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → w k ζ ∈ K)
+    (hwF : ∀ k, ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J ζ.2 (w k ζ)) (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) ζ : ℝ × ℝ →ₗ[ℝ] V))
     (hneck : ∀ δ > 0, ∀ᶠ T in atTop, ∀ᶠ k in l,
       (∀ z ∈ Icc T (2 * R k - T) ×ˢ Icc 0 1, ‖w k z - x z.2‖ ≤ δ) ∧
@@ -241,8 +246,8 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfC
   · -- Beyond the neck, at the smaller rate and the larger constant.
     filter_upwards [hfar] with k hk s hs t ht
     have hρ := le_max_right (Tx + ρx) ρp
-    exact (hk s (by linarith) t ht).trans (mul_le_mul ((le_max_left _ _).trans (le_max_right _ _))
-      (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith))))
-      (exp_pos _).le ((le_max_right _ _).trans (le_max_right _ _)))
+    exact (hk s (by linarith) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+      ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))
+      (min_le_right _ _) (by linarith))
 
 end TauCeti.SymplecticForm

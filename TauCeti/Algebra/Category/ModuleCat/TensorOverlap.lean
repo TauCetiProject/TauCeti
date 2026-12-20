@@ -31,8 +31,13 @@ this file transports them along the identification
 the coaction `CategoryTheory.Comonad.Coalgebra.tensorCoaction` of a coalgebra read on `S ⊗_R N`
 from `TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comonad`.
 
-When `S` is faithfully flat over `R`, Mathlib's `ModuleCat.comonadicExtendScalars` makes these
-coalgebras equivalent to `R`-modules, so tensor-overlap descent data are then effective.
+Every `R`-module `M` has a *canonical* tensor-overlap datum on `S ⊗_R M`, with
+`θ ((s ⊗ m) ⊗ t) = s ⊗ (t ⊗ m)`, functorially in `M` (`TauCeti.ModuleOverlapDatum.canonical`).
+Under the equivalence above it is Mathlib's comparison functor `CategoryTheory.Comonad.comparison`
+of the adjunction, whose coaction is `s ⊗ m ↦ s ⊗ (1 ⊗ m)`
+(`TauCeti.ModuleOverlapDatum.canonicalCompToCoalgebraIso`). When `S` is faithfully flat over `R`,
+Mathlib's `ModuleCat.comonadicExtendScalars` makes the comparison functor an equivalence, so
+tensor-overlap descent data are then effective.
 
 ## Main definitions
 
@@ -41,6 +46,9 @@ coalgebras equivalent to `R`-modules, so tensor-overlap descent data are then ef
 * `TauCeti.ModuleOverlapDatum.toCoalgebra`, `TauCeti.ModuleOverlapDatum.ofCoalgebra`: the
   functors between tensor-overlap descent data and scalar-extension coalgebras.
 * `TauCeti.ModuleOverlapDatum.coalgebraEquivalence`: the equivalence of categories.
+* `TauCeti.ModuleOverlapDatum.canonical`: the canonical tensor-overlap datum of an `R`-module.
+* `TauCeti.ModuleOverlapDatum.canonicalCompToCoalgebraIso`: the coalgebra of the canonical datum
+  is Mathlib's comparison coalgebra.
 
 ## References
 
@@ -384,6 +392,98 @@ theorem toCoalgebra_comp_forget :
         Comonad.forget (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad =
       forget R S :=
   rfl
+
+/-! ### The canonical tensor-overlap datum of an `R`-module -/
+
+/-- The adjunction between extension and restriction of scalars along `algebraMap R S`. -/
+local notation3 "𝒜" => ModuleCat.extendRestrictScalarsAdj (algebraMap R S)
+
+/-- The extension of scalars `S ⊗_R M` of an `R`-module `M` along `algebraMap R S`. -/
+local notation3 "𝓔" M:max => (ModuleCat.extendScalars (algebraMap R S)).obj M
+
+variable (R S) in
+/-- The *canonical tensor-overlap descent datum* of an `R`-module
+([Stacks, Section 35.3](https://stacks.math.columbia.edu/tag/023F), the canonical descent datum
+after Lemma 35.3.2), as a functor. An `R`-module `M` goes to `N = S ⊗_R M` with overlap
+isomorphism `θ ((s ⊗ m) ⊗ t) = s ⊗ (t ⊗ m)` (`TauCeti.ModuleOverlapDatum.canonical_obj_θ_tmul`),
+and an `R`-linear map `h` goes to its extension of scalars `s ⊗ m ↦ s ⊗ h m`. No flatness of `S`
+over `R` is assumed.
+
+It is Mathlib's comparison functor `CategoryTheory.Comonad.comparison` into scalar-extension
+coalgebras, read as tensor-overlap data through `TauCeti.ModuleOverlapDatum.ofCoalgebra`. -/
+@[expose] def canonical : ModuleCat.{u} R ⥤ ModuleOverlapDatum R S :=
+  Comonad.comparison 𝒜 ⋙ ofCoalgebra R S
+
+/-- The underlying `S`-module of the canonical datum of `M` is the extension of scalars of `M`. -/
+theorem canonical_obj_N (M : ModuleCat.{u} R) : ((canonical R S).obj M).N = 𝓔 M :=
+  rfl
+
+/-- The morphism of canonical data induced by an `R`-linear map `h` is the extension of scalars
+of `h`. -/
+@[simp]
+theorem canonical_map_hom {M M' : ModuleCat.{u} R} (h : M ⟶ M') :
+    ((canonical R S).map h).hom = (ModuleCat.extendScalars (algebraMap R S)).map h :=
+  rfl
+
+variable (R S) in
+/-- Forgetting the overlap isomorphism of the canonical datum gives extension of scalars. -/
+theorem canonical_comp_forget :
+    canonical R S ⋙ forget R S = ModuleCat.extendScalars (algebraMap R S) :=
+  rfl
+
+/-- The overlap isomorphism of the canonical datum of `M` sends `(s ⊗ m) ⊗ t` to `s ⊗ (t ⊗ m)`:
+it keeps `s` in the first factor and moves `t` into the second. -/
+@[simp]
+theorem canonical_obj_θ_tmul (M : ModuleCat.{u} R) (s t : S) (m : M) :
+    ((canonical R S).obj M).θ
+        ((s ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N) ⊗ₜ t) =
+      s ⊗ₜ[R] (t ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N) := by
+  -- The overlap isomorphism is the transition map `n ⊗ t ↦ (1 ⊗ t) • d n` of the comparison
+  -- coaction `d`, and `d (s ⊗ m) = s ⊗ (1 ⊗ m)`.
+  simp only [canonical, Functor.comp_obj]
+  refine ((TensorOverlap.transitionEquiv_apply _ _ _).trans
+    (TensorOverlap.transition_tmul _ _ _)).trans ?_
+  rw [Comonad.Coalgebra.tensorCoaction_comparison_obj_tmul]
+  -- `(1 ⊗ t) • (s ⊗ (1 ⊗ m)) = s ⊗ (t ⊗ m)`.
+  exact (LinearMap.baseChange_tmul _ _ _).trans (congrArg (s ⊗ₜ ·)
+    ((ModuleCat.ExtendScalars.smul_tmul _ t 1 m).trans
+      (congrArg (· ⊗ₜ[R, algebraMap R S] m) (mul_one t))))
+
+/-- The inverse of the overlap isomorphism of the canonical datum of `M` sends `s ⊗ (t ⊗ m)` to
+`(s ⊗ m) ⊗ t`. -/
+@[simp]
+theorem canonical_obj_θ_symm_tmul (M : ModuleCat.{u} R) (s t : S) (m : M) :
+    ((canonical R S).obj M).θ.symm
+        (s ⊗ₜ[R] (t ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N)) =
+      (s ⊗ₜ[R, algebraMap R S] m : res ((canonical R S).obj M).N) ⊗ₜ t :=
+  (LinearEquiv.symm_apply_eq _).2 (canonical_obj_θ_tmul M s t m).symm
+
+/-- The coaction of the canonical datum of `M` is the extension of scalars of the unit
+`m ↦ 1 ⊗ m` of the adjunction: the coaction of Mathlib's comparison coalgebra of `M`. -/
+@[simp]
+theorem canonical_obj_coaction (M : ModuleCat.{u} R) :
+    ((canonical R S).obj M).coaction =
+      (ModuleCat.extendScalars (algebraMap R S)).map ((𝒜).unit.app M) :=
+  coaction_ofCoalgebra_obj ((Comonad.comparison 𝒜).obj M)
+
+variable (R S) in
+/-- **The canonical datum is the comparison coalgebra.** The coalgebra of the canonical
+tensor-overlap datum of an `R`-module `M` is Mathlib's comparison coalgebra
+`(CategoryTheory.Comonad.comparison _).obj M`, naturally in `M`, with identity underlying
+`S`-linear maps. No flatness hypothesis is needed. -/
+def canonicalCompToCoalgebraIso : canonical R S ⋙ toCoalgebra R S ≅ Comonad.comparison 𝒜 :=
+  Functor.isoWhiskerLeft (Comonad.comparison 𝒜) (coalgebraEquivalence R S).counitIso ≪≫
+    Functor.rightUnitor _
+
+@[simp]
+theorem canonicalCompToCoalgebraIso_hom_app_f (M : ModuleCat.{u} R) :
+    ((canonicalCompToCoalgebraIso R S).hom.app M).f = 𝟙 (𝓔 M) :=
+  (Category.comp_id _).trans (coalgebraEquivalence_counitIso_hom_app_f _)
+
+@[simp]
+theorem canonicalCompToCoalgebraIso_inv_app_f (M : ModuleCat.{u} R) :
+    ((canonicalCompToCoalgebraIso R S).inv.app M).f = 𝟙 (𝓔 M) :=
+  (Category.id_comp _).trans (coalgebraEquivalence_counitIso_inv_app_f _)
 
 end ModuleOverlapDatum
 

@@ -23,7 +23,8 @@ The difference of the two products of block matrices can be computed block by bl
 or unital coefficient ring.
 
 The block-diagonal matrix `Matrix.fromBlocks e 0 0 f` is the direct sum of the square matrices `e`
-and `f`. It is idempotent when `e` and `f` are, which is how direct sums of idempotent matrices,
+and `f`, bundled as the ring homomorphism `Matrix.fromBlocksRingHom`. It is idempotent when `e`
+and `f` are, which is how direct sums of idempotent matrices,
 and hence the addition of algebraic `K₀`, are formed. The direct sum of two matrix representations
 `ρ₁ : R →ₐ[A] Matrix n₁ n₁ A` and `ρ₂ : R →ₐ[A] Matrix n₂ n₂ A` is the block-diagonal
 representation `AlgHom.fromBlocks ρ₁ ρ₂`. Regrouped along `Equiv.sumSumSumComm`, the direct sum of
@@ -555,6 +556,24 @@ public theorem diagonal_mem_span_range_blockDiagonal' {K M o : Type*} [CommSemir
   rw [← Set.range_comp] at h
   simpa [Function.comp_def] using h
 
+/-- The block-diagonal ring homomorphism `(A, B) ↦ Matrix.fromBlocks A 0 0 B`. -/
+public def fromBlocksRingHom (m n R : Type*) [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [NonAssocSemiring R] :
+    Matrix m m R × Matrix n n R →+* Matrix (m ⊕ n) (m ⊕ n) R where
+  toFun p := fromBlocks p.1 0 0 p.2
+  map_one' := by simp
+  map_mul' p q := by simp [fromBlocks_multiply]
+  map_zero' := by simp
+  map_add' p q := by simp [fromBlocks_add]
+
+/-- Applying `Matrix.fromBlocksRingHom` forms the block-diagonal matrix. -/
+@[simp]
+public theorem fromBlocksRingHom_apply {m n R : Type*} [Fintype m] [DecidableEq m]
+    [Fintype n] [DecidableEq n] [NonAssocSemiring R]
+    (p : Matrix m m R × Matrix n n R) :
+    fromBlocksRingHom m n R p = fromBlocks p.1 0 0 p.2 :=
+  (rfl)
+
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
 `Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
 public def fromBlocks₁₁NonUnitalStarAlgHom (R α l m : Type*) [Fintype l] [Fintype m]
@@ -585,11 +604,7 @@ variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R]
 the direct sum of `ρ₁` and `ρ₂`. -/
 public def fromBlocks (ρ₁ : R →ₐ[A] Matrix n₁ n₁ A) (ρ₂ : R →ₐ[A] Matrix n₂ n₂ A) :
     R →ₐ[A] Matrix (n₁ ⊕ n₂) (n₁ ⊕ n₂) A where
-  toFun x := Matrix.fromBlocks (ρ₁ x) 0 0 (ρ₂ x)
-  map_one' := by simp
-  map_mul' x y := by simp [Matrix.fromBlocks_multiply]
-  map_zero' := by simp
-  map_add' x y := by simp [Matrix.fromBlocks_add]
+  __ := (Matrix.fromBlocksRingHom n₁ n₂ A).comp (ρ₁.toRingHom.prod ρ₂.toRingHom)
   commutes' a := by
     simp [Algebra.algebraMap_eq_smul_one, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul]
 

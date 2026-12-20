@@ -16,7 +16,7 @@ sums. Renaming the letters of words along a primitive-recursive map is an instan
 on a sum along maps depending primitive recursively on a parameter (`Sum.elim`) is primitive
 recursive, jointly in the parameter and the element of the sum (`Primrec₂.sumElim`). Selecting
 one of two paired values by the parity of a first component is primitive recursive
-(`Primrec.unpair_parity_select`).
+(`Primrec.unpair_parity_select`), and so is `Bool.toNat` (`Primrec.bool_toNat`).
 -/
 
 public section
@@ -34,6 +34,10 @@ theorem prodMap {f : α → γ} {g : β → δ} (hf : Primrec f) (hg : Primrec g
 theorem sumMap {f : α → γ} {g : β → δ} (hf : Primrec f) (hg : Primrec g) :
     Primrec (Sum.map f g) :=
   sumCasesOn .id (sumInl.comp (hf.comp snd)).to₂ (sumInr.comp (hg.comp snd)).to₂
+
+/-- `Bool.toNat` is primitive recursive. -/
+theorem bool_toNat : Primrec Bool.toNat :=
+  (cond .id (const 1) (const 0)).of_eq fun b => by cases b <;> rfl
 
 /-- **Selection by parity.** On `Nat.pair n (Nat.pair a b)`, returning `a` for even `n` and `b`
 for odd `n` is primitive recursive. -/

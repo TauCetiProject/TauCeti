@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic
+public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Arnold
 import TauCeti.RingTheory.Grassmannian.Chart.Arnold
-import TauCeti.RingTheory.Grassmannian.Chart.Isotropic
+import TauCeti.RingTheory.Grassmannian.Chart.Isotropic.Basic
 
 /-!
 # Arnold charts on the isotropic Grassmannian

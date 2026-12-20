@@ -14,7 +14,7 @@ import Mathlib.Algebra.NeZero
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Insert
 import Mathlib.Order.Interval.Set.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Insertions and appends in tuples

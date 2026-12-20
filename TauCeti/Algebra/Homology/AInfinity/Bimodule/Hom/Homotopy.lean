@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Cohomology
+public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Complex
 
 /-!
 # Homotopies of A-infinity bimodule morphisms
@@ -15,7 +16,11 @@ bar bicomodules with `F - G = b_N H + H b_M`. The right coaction commutes with `
 the left coaction commutes with it with the Koszul twist on the left coalgebra factor.
 Omitting this twist would incorrectly require odd maps to commute with left inputs.
 
-Homotopies are determined by their two-counit Taylor maps. Their unary components are
+Homotopies are determined by their two-counit Taylor maps. Conversely, a Taylor map of degree
+`-1` extends to the bar bicomodules, and when the extension satisfies the homotopy equation after
+both counits it is a homotopy (`TauCeti.AInfinityBimoduleHom.Homotopy.ofTaylor`): the difference of
+the two sides is a bar cochain of degree `0` of the bimodule morphism complex, determined by its
+Taylor map. Their unary components are
 chain homotopies, so homotopic bimodule morphisms induce the same map on cohomology.
 We provide reversal, concatenation, and composition with bimodule morphisms on both sides.
 These are the homotopies used in two-sided bar constructions and bimodule comparisons.
@@ -303,6 +308,86 @@ theorem barMap_compLeft (h : Homotopy f g) (l : AInfinityBimoduleHom LL MM) :
 theorem taylor_compLeft (h : Homotopy f g) (l : AInfinityBimoduleHom LL MM) :
     (h.compLeft l).taylor = h.taylor ∘ₗ l.barMap := by
   simp only [taylor_def, barMap_compLeft, LinearMap.comp_assoc]
+
+/-! ### Homotopies from their Taylor maps -/
+
+/-- For a bar cochain `H` of degree `-1`, the homotopy equation `f - g = b_N H + H b_M` is
+equivalent to its projection to the two counits: both sides are bar cochains of degree `0`, which
+are determined by their Taylor maps. -/
+theorem barMap_sub_barMap_iff (H : homCochains MM NN (-1)) :
+    f.barMap - g.barMap = NN.barDifferential ∘ₗ (H : _ →ₗ[R] _) +
+        (H : _ →ₗ[R] _) ∘ₗ MM.barDifferential ↔
+      f.taylor - g.taylor = NN.taylor ∘ₗ (H : _ →ₗ[R] _) +
+        homCochains.taylor H ∘ₗ MM.barDifferential := by
+  refine ⟨fun e ↦ ?_, fun h ↦ ?_⟩
+  · have e' := congrArg (fun F ↦ taylorProj R A B N ∘ₗ F) e
+    simpa only [LinearMap.comp_sub, LinearMap.comp_add, LinearMap.comp_assoc,
+      AInfinityBimoduleHom.taylor_def, AInfinityBimodule.taylor_def, homCochains.taylor_def]
+      using e'
+  -- The cochain differential of `H` is `b_N H + H b_M`, since `H` is odd.
+  have hD : (homDifferential MM NN (-1) H : _ →ₗ[R] _) =
+      NN.barDifferential ∘ₗ (H : _ →ₗ[R] _) + (H : _ →ₗ[R] _) ∘ₗ MM.barDifferential := by
+    rw [coe_homDifferential]
+    simp only [Int.negOnePow_neg, Int.negOnePow_one, Units.val_neg, Units.val_one, Int.cast_neg,
+      Int.cast_one]
+    module
+  let F : homCochains MM NN (-1 + 1) := ⟨f.barMap - g.barMap, by
+    rw [neg_add_cancel]
+    exact sub_mem f.barMap_mem_homCochains g.barMap_mem_homCochains⟩
+  have hF : F = homDifferential MM NN (-1) H := homCochains.ext_taylor <| by
+    have hFt : homCochains.taylor F = f.taylor - g.taylor := by
+      simp only [homCochains.taylor_def, F, LinearMap.comp_sub, AInfinityBimoduleHom.taylor_def]
+    rw [hFt, h, homCochains.taylor_def (homDifferential MM NN (-1) H), hD,
+      homCochains.taylor_def H]
+    simp only [LinearMap.comp_add, AInfinityBimodule.taylor_def, LinearMap.comp_assoc]
+  rw [← hD, ← hF]
+
+/-- **A homotopy of bimodule morphisms from its Taylor map.** A map
+`φ : Tᶜ(sA) ⊗ sM ⊗ Tᶜ(sB) → sN` of degree `-1` determines the bar map of a homotopy, the right
+cofree lift of `φ` after the left coaction with the Koszul twist of an odd map on the left word.
+When this bar map satisfies the homotopy equation after both counits,
+`f.taylor - g.taylor = NN.taylor ∘ H + φ ∘ MM.barDifferential`, it is a homotopy from `f` to `g`
+with Taylor map `φ` (`TauCeti.AInfinityBimoduleHom.Homotopy.taylor_ofTaylor`). This is the
+counterpart for homotopies of `TauCeti.AInfinityBimoduleHom.ofTaylor`. -/
+noncomputable def ofTaylor (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N)
+    (hφ : LinearMap.IsHomogeneous φ (barGrading AA BB MM.grading).piece
+      (NN.grading.shift 1).piece (-1))
+    (h : f.taylor - g.taylor = NN.taylor ∘ₗ (Comodule.Hom.cofreeLift
+        (TensorProduct.map ((TensorWords.grading (AA.grading.shift 1)).koszulTwist (-1)) φ ∘ₗ
+          Comodule.leftCoactRTensor (TensorWords R B)
+            (Comodule.leftCofreeCoact R (TensorWords R A) M))).toLinearMap +
+      φ ∘ₗ MM.barDifferential) : Homotopy f g where
+  barHomotopy := Comodule.Hom.cofreeLift
+    (TensorProduct.map ((TensorWords.grading (AA.grading.shift 1)).koszulTwist (-1)) φ ∘ₗ
+      Comodule.leftCoactRTensor (TensorWords R B)
+        (Comodule.leftCofreeCoact R (TensorWords R A) M))
+  leftCoact_comp_barMap := homCochains.leftCoact_comp ⟨_, cofreeLift_mem_homCochains hφ⟩
+  isHomogeneous_barHomotopy := homCochains.isHomogeneous ⟨_, cofreeLift_mem_homCochains hφ⟩
+  barMap_sub_barMap := (barMap_sub_barMap_iff ⟨_, cofreeLift_mem_homCochains hφ⟩).2 <| by
+    rw [homCochains.taylor_def]
+    simpa only [taylorProj_comp_cofreeLift] using h
+
+/-- The bar map of the homotopy built from a Taylor map `φ` is the signed extension of `φ`. -/
+@[simp]
+theorem barMap_ofTaylor (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N) (hφ h) :
+    (ofTaylor (f := f) (g := g) φ hφ h).barMap = (Comodule.Hom.cofreeLift
+      (TensorProduct.map ((TensorWords.grading (AA.grading.shift 1)).koszulTwist (-1)) φ ∘ₗ
+        Comodule.leftCoactRTensor (TensorWords R B)
+          (Comodule.leftCofreeCoact R (TensorWords R A) M))).toLinearMap :=
+  (rfl)
+
+/-- The Taylor map of the homotopy built from a Taylor map `φ` is `φ`. -/
+@[simp]
+theorem taylor_ofTaylor (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N) (hφ h) :
+    (ofTaylor (f := f) (g := g) φ hφ h).taylor = φ := by
+  rw [taylor_def, barMap_ofTaylor, taylorProj_comp_cofreeLift]
+
+/-- Every homotopy is reconstructed from its Taylor map. -/
+@[simp]
+theorem ofTaylor_self (h : Homotopy f g) :
+    ofTaylor h.taylor h.isHomogeneous_taylor
+      (by rw [← h.barMap_eq_cofreeLift]; exact h.taylor_sub_taylor) = h :=
+  ext (taylor_ofTaylor _ _ _)
 
 /-! ### The bar map on pure words -/
 

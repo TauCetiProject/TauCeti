@@ -70,10 +70,16 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
   set, and `MeasureTheory.Measure.setLIntegral_ball_comp_sub_smul`: over a ball `B(0, R)` it gives
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
+* `MeasureTheory.Measure.setIntegral_comp_add_smul`: the Bochner counterpart of
+  `setLIntegral_comp_add_smul`, on any set and for every `r`, and
+  `MeasureTheory.Measure.setIntegral_ball_comp_add_smul`: the substitution `y = c + R • ζ` from the
+  unit ball to `B(c, R)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
+* `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
+  `L > 0`.
 * `TauCeti.integral_comp_mul_pi`: `∫ x, F (fun i ↦ cᵢ xᵢ) = |∏ᵢ cᵢ|⁻¹ • ∫ y, F y` on `ℝ^ι`.
 * `TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul`: for `ε > 0` the dilation `k_ε` has the
   same integral as `k`.
@@ -219,6 +225,35 @@ theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ)
     measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
     measure_mul_setLAverage _ measure_ball_lt_top.ne]
 
+/-- **Affine scaling of a set Bochner integral.** Precomposing with `y ↦ c + r • y` and integrating
+over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over `s`, where `n` is the
+dimension of the ambient space. Neither `f` nor `s` need be measurable, `f` need not be integrable,
+and, unlike `setLIntegral_comp_add_smul`, `r` may be `0`. This is the scalar case of
+`LinearMap.integral_preimage_affine`. -/
+theorem setIntegral_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : E → F) (c : E) (r : ℝ) (s : Set E) :
+    ∫ y in (fun y ↦ c + r • y) ⁻¹' s, f (c + r • y) ∂μ =
+      |(r ^ finrank ℝ E)⁻¹| • ∫ z in s, f z ∂μ := by
+  have h := (r • LinearMap.id : E →ₗ[ℝ] E).integral_preimage_affine c f s μ
+  simp only [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.det_smul, LinearMap.det_id,
+    mul_one] at h
+  rw [h, abs_inv]
+
+open Metric in
+/-- **Affine change of variables on balls.** For `R > 0`, substituting `y = c + R • ζ` turns the
+integral over the unit ball `B(0, 1)` of `ζ ↦ f (c + R • ζ)` into `(R ^ n)⁻¹` times the integral of
+`f` over `B(c, R)`, where `n` is the dimension of the ambient space. The function `f` need not be
+integrable. This is the ball case of
+`MeasureTheory.Measure.setIntegral_comp_add_smul`. -/
+theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (f : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
+    ∫ ζ in ball 0 1, f (c + R • ζ) ∂μ = (R ^ finrank ℝ E)⁻¹ • ∫ y in ball c R, f y ∂μ := by
+  have hpre : (fun ζ ↦ c + R • ζ) ⁻¹' ball c R = ball 0 1 := by
+    ext ζ
+    simp only [Set.mem_preimage, mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero, norm_smul,
+      Real.norm_of_nonneg hR.le, mul_lt_iff_lt_one_right hR]
+  rw [← hpre, setIntegral_comp_add_smul μ f c R, abs_of_pos (by positivity)]
+
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
 private theorem mul_pi_eq_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
@@ -281,6 +316,13 @@ theorem integral_deriv_sq_comp_div (φ : ℝ → ℝ) {L : ℝ} (hLp : 0 < L) :
   rw [integral_const_mul, Measure.integral_comp_div (fun y ↦ deriv φ y ^ 2) L,
     abs_of_pos hLp, smul_eq_mul]
   field_simp
+
+/-- Affine change of variables `y = b + L u`, `L > 0`, in a Bochner integral on the line. -/
+theorem integral_eq_smul_integral_add_mul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (F : ℝ → X) {L : ℝ} (hL : 0 < L) (b : ℝ) :
+    ∫ y, F y = L • ∫ u, F (b + L * u) := by
+  rw [Measure.integral_comp_mul_left (fun v ↦ F (b + v)) L, integral_add_left_eq_self,
+    abs_of_pos (inv_pos.2 hL), smul_smul, mul_inv_cancel₀ hL.ne', one_smul]
 
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
