@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.Complex.IteratedDeriv
 
@@ -20,8 +21,10 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius. We also record uniqueness of entire functions from their formal Taylor
-series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
+boundary or a finite radius. Hence a scalar power series that sums to `f` near `0` sums to `f` on
+every disc about `0` on which `f` is holomorphic
+(`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). We also record uniqueness of entire functions
+from their formal Taylor series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
 `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -79,6 +82,30 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (n ! : ℂ)⁻¹ * iteratedDeriv n f z₀) z₀ r := by
   simpa only [smul_eq_mul, TauCeti.mkPiRingSeries_eq_ofScalars] using
     hf.hasFPowerSeriesOnBall_eball hr
+
+/-- A power series that sums to a holomorphic function on a small disc about `0` does so on every
+larger disc on which the function is holomorphic: if `f` is complex differentiable on `ball 0 r`
+and `f z = ∑ₙ cₙ z^{n+m}` for `‖z‖ < ρ`, where `0 < ρ`, then the same holds for `‖z‖ < r`. -/
+theorem DifferentiableOn.hasSum_mul_pow_add_of_hasSum {f : ℂ → ℂ} {c : ℕ → ℂ} {m : ℕ} {r ρ : ℝ}
+    (hf : DifferentiableOn ℂ f (ball 0 r)) (hρ : 0 < ρ)
+    (h : ∀ z ∈ ball (0 : ℂ) ρ, HasSum (fun n ↦ c n * z ^ (n + m)) (f z)) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) r) : HasSum (fun n ↦ c n * z ^ (n + m)) (f z) := by
+  -- pad the coefficients with `m` zeros
+  have hpad (w : ℂ) : HasSum (fun n ↦ Function.extend (· + m) c 0 n * w ^ n) (f w) ↔
+      HasSum (fun n ↦ c n * w ^ (n + m)) (f w) := by
+    refine ((add_left_injective m).hasSum_iff fun n hn ↦ ?_).symm.trans
+      (iff_of_eq (congrArg (HasSum · (f w)) (funext fun n ↦ ?_)))
+    · rw [Function.extend_apply' _ _ _ hn, Pi.zero_apply, zero_mul]
+    · rw [Function.comp_apply, (add_left_injective m).extend_apply]
+  have hr : 0 < r := pos_of_mem_ball hz
+  rw [← eball_ofReal] at hf
+  have h₁ := hf.hasFPowerSeriesOnBall_ofScalars_eball (ENNReal.ofReal_pos.2 hr)
+  have h₂ := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow (ENNReal.ofReal_pos.2 hρ)
+    fun w hw ↦ (hpad w).2 (h w (by rwa [eball_ofReal] at hw))
+  rw [h₁.hasFPowerSeriesAt.eq_formalMultilinearSeries h₂.hasFPowerSeriesAt] at h₁
+  have h₃ := h₁.hasSum (by rwa [eball_ofReal])
+  rw [← hpad]
+  simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] using h₃
 
 /-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
 with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/
