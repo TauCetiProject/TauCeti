@@ -233,20 +233,27 @@ private theorem tensorComparisonPureNatIso_hom_app_app (P Q : LinearTensor k C C
               (((tensorEmbeddingIso k C).app Q).inv.app Z) := by
   -- Keep restriction comparisons intact while expanding the transported comparison.
   simp only [Functor.comp_obj, Functor.whiskeringLeft_obj_obj, Functor.whiskeringRight_obj_obj,
-    curriedTensor_obj_obj, tensorComparisonPureNatIso, bifunctorComp₂₃Functor_obj, bifunctorComp₂₃FunctorObj_obj,
-    Functor.mapIso_symm, Iso.trans_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.mapIso_hom,
-    NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskeringRight_obj_map, Functor.associator_hom_app,
-    Functor.whiskerLeft_app, Category.id_comp, Mat_.embeddingTensorNatIso_hom_app_app, Mat_.embedding_μ,
+    curriedTensor_obj_obj, tensorComparisonPureNatIso, bifunctorComp₂₃Functor_obj,
+    bifunctorComp₂₃FunctorObj_obj,
+    Functor.mapIso_symm, Iso.trans_hom, Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
+    Functor.mapIso_hom,
+    NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskeringRight_obj_map,
+    Functor.associator_hom_app,
+    Functor.whiskerLeft_app, Category.id_comp, Mat_.embeddingTensorNatIso_hom_app_app,
+    Mat_.embedding_μ,
     twoSidedTensorFunctor_map, Mat_.tensorObj_ι, Mat_.tensorObj_X, LinearTensor.lift_obj,
     Mat_.embeddingTensorIso_hom_apply, Functor.whiskeringRightObjCompIso_hom_app_app,
     Functor.whiskeringRight_map_app_app, Category.assoc, eqToHom_app, Iso.app_hom,
-    twoSidedLinearTensorAction_actionAssocIso_hom, twoSidedTensorPairAssocIso_hom_app, whiskerLeft_comp, Iso.app_inv]
+    twoSidedLinearTensorAction_actionAssocIso_hom, twoSidedTensorPairAssocIso_hom_app,
+    whiskerLeft_comp, Iso.app_inv]
   -- Evaluate the remaining composition-bifunctor comparisons through their curried carriers.
   repeat' first | erw [Iso.trans_hom] | erw [NatTrans.comp_app]
   simp only [LinearTensor.lift_obj, Mat_.embeddingLiftIso_hom_app, bifunctorComp₂₃_obj,
     bifunctorComp₂₃Obj_obj_obj, Functor.comp_obj, Functor.whiskeringRight_obj_obj,
-    MonoidalLeftAction.actionAssocNatIso_hom_app_app_app, twoSidedLinearTensorAction_actionAssocIso_hom,
-    twoSidedTensorPairAssocIso_hom_app, whiskerLeft_comp, Mat_.embeddingLiftIso_inv_app, Functor.whiskeringLeft_obj_obj,
+    MonoidalLeftAction.actionAssocNatIso_hom_app_app_app,
+    twoSidedLinearTensorAction_actionAssocIso_hom,
+    twoSidedTensorPairAssocIso_hom_app, whiskerLeft_comp, Mat_.embeddingLiftIso_inv_app,
+    Functor.whiskeringLeft_obj_obj,
     bifunctorComp₂₃FunctorObj, Iso.symm_hom, Functor.mapIso_inv, Category.assoc, Functor.map_comp]
   -- Normalize the remaining restriction map under F and reassociate its components.
   erw [tensorEmbeddingIso]
