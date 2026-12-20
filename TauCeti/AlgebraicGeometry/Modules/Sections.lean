@@ -205,12 +205,6 @@ lemma isScalarTower_sections (M : X.Modules) (U : X.Opens) :
 abbrev sectionsBaseModule (M : X.Modules) (W : X.Opens) : Module R Γ(M, W) :=
   Module.compHom Γ(M, W) ((X.baseRingToStructurePresheaf R).app (op W)).hom
 
-/-- The base ring acts on sections via the structure presheaf. -/
-lemma sectionsBaseModule_smul_def (M : X.Modules) (W : X.Opens) (r : R) (x : Γ(M, W)) :
-    letI := sectionsBaseModule R M W
-    r • x = (X.baseRingToStructurePresheaf R).app (op W) r • x := by
-  rfl
-
 /-- Restriction of sections commutes with the action of the base ring through
 `Scheme.baseRingToStructurePresheaf`. -/
 lemma presheaf_map_baseRingToStructurePresheaf_smul (M : X.Modules) {W V : X.Opens}

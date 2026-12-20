@@ -207,11 +207,11 @@ private def affineD (p : ℕ) (U : X.affineOpens) :
   let e := differentialFormsSectionsEquiv R X U p
   let e' := differentialFormsSectionsEquiv R X U (p + 1)
   haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val) :=
-    .of_algebraMap_smul fun r x ↦ (Scheme.Modules.sectionsBaseModule_smul_def R _ U.val r x).symm
+    IsScalarTower.of_compHom R Γ(X, U) _
   haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) (p + 1), U.val) :=
-    .of_algebraMap_smul fun r x ↦ (Scheme.Modules.sectionsBaseModule_smul_def R _ U.val r x).symm
-  ModuleCat.ofHom (((e'.restrictScalars R).toLinearMap.comp (TauCeti.DeRham.d R Γ(X, U) p)).comp
-    (e.restrictScalars R).symm.toLinearMap)
+    IsScalarTower.of_compHom R Γ(X, U) _
+  ModuleCat.ofHom
+    ((e.restrictScalars R).arrowCongr (e'.restrictScalars R) (TauCeti.DeRham.d R Γ(X, U) p))
 
 private lemma affineD_apply (p : ℕ) (U : X.affineOpens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val)) :
