@@ -97,6 +97,15 @@ theorem tsupport_prodEuclideanCutoff_subset (ψ : 𝓓(⟨e.target, e.open_targe
   rw [h, tsupport_comp_eq_preimage]
   exact preimage_mono (TestFunction.tsupport_prodSMulCLM_subset ψ)
 
+/-- If the product chart carries the support of the product cutoff into `s`, then every point of
+its source at which the product cutoff is nonzero lies in `s`. -/
+theorem mem_of_prodEuclideanCutoff_ne_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {φ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} {s : Set (M × N)}
+    (hs : (e.prodEuclidean e').symm '' tsupport (e.prodEuclideanCutoff e' ψ φ) ⊆ s) {p : M × N}
+    (hp : p ∈ (e.prodEuclidean e').source) (h : ψ (e p.1) * φ (e' p.2) ≠ 0) : p ∈ s :=
+  hs ⟨e.prodEuclidean e' p, subset_tsupport _ (by simpa [prodEuclidean_apply] using h),
+    (e.prodEuclidean e').left_inv hp⟩
+
 variable [ChartedSpace (CoordinateSpace n) M] [ChartedSpace (CoordinateSpace m) N]
 
 attribute [local instance] prodEuclideanChartedSpace
