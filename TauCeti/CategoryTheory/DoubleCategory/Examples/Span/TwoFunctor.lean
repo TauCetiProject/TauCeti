@@ -30,11 +30,29 @@ universe u₁ v₁ u₂ v₂ u₃ v₃
 
 namespace TauCeti.SpanDbl
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits CategoryTheory.Span
 
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
   {D : Type u₂} [Category.{v₂} D] [HasPullbacks D]
   {E : Type u₃} [Category.{v₃} E] [HasPullbacks E]
+
+-- Compare a whiskered span transformation with the image of a natural transformation:
+-- transport the endpoints once, then test tight components and apex maps.
+private theorem mapNatTrans_eq_eqToHom_conj {F G : C ⥤ D} (α : F ⟶ G)
+    {F' G' : OplaxDoubleFunctor (SpanDbl C) (SpanDbl D)}
+    (hF : mapOplax F = F') (hG : mapOplax G = G') (τ : F' ⟶ G')
+    (happ : ∀ a, HEq (τ.app a) ((mapNatTrans α).app a))
+    (hloose : ∀ {a b} (m : PseudoDoubleCategoryStruct.Loose a b),
+      HEq (FramedHom.hom (τ.appLoose m)) (α.app m.apex)) :
+    mapNatTrans α = eqToHom hF ≫ τ ≫ eqToHom hG.symm := by
+  subst hF hG
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  symm
+  refine OplaxTightTrans.ext (fun a ↦ eq_of_heq (happ a)) ?_
+  intro a b m
+  apply cell_ext
+  rw [cell_cast_hom, mapNatTrans_appLoose_hom]
+  exact eq_of_heq (hloose m)
 
 /-- The action on natural transformations respects left whiskering. -/
 theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
@@ -42,29 +60,17 @@ theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
       eqToHom (mapOplax_comp F G) ≫
         OplaxTightTrans.whiskerLeft (mapOplax F) (mapNatTrans α) ≫
           eqToHom (mapOplax_comp F H).symm := by
-  apply OplaxTightTrans.ext_toPrelax
-  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans]
-  symm
-  refine PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ ?_ ?_
+  refine mapNatTrans_eq_eqToHom_conj _ (mapOplax_comp F G) (mapOplax_comp F H) _ ?_ ?_
   · intro a
     simp only [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerLeft_toNatTrans, mapNatTrans_toNatTrans]
+    -- Left whiskering evaluates α at F.obj a.of; ofCat wraps this same component.
     rfl
   · intro a b m
     rw [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
-      PrelaxTightTrans.whiskerLeft_appLoose]
-    refine (PseudoDoubleCategoryStruct.Cell.cast_eq_iff_heq _ _ ?_ ?_).mp ?_
-    · apply InducedCategory.hom_ext
-      simp only [mapNatTrans_app_hom]
-      rfl
-    · apply InducedCategory.hom_ext
-      simp only [mapNatTrans_app_hom]
-      rfl
-    · apply cell_ext
-      rw [cell_cast_hom, mapNatTrans_appLoose_hom, mapNatTrans_appLoose_hom]
-      -- The apex of the image span is the image of its apex.
-      rfl
+      PrelaxTightTrans.whiskerLeft_appLoose, mapNatTrans_appLoose_hom]
+    -- Span.map has apex F.obj m.apex, where the left-whiskered α is evaluated.
+    rfl
 
 /-- The action on natural transformations respects right whiskering. -/
 theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
@@ -72,35 +78,23 @@ theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
       eqToHom (mapOplax_comp F H) ≫
         OplaxTightTrans.whiskerRight (mapNatTrans α) (mapOplax H) ≫
           eqToHom (mapOplax_comp G H).symm := by
-  apply OplaxTightTrans.ext_toPrelax
-  simp only [OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans]
-  symm
-  refine PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ ?_ ?_
+  refine mapNatTrans_eq_eqToHom_conj _ (mapOplax_comp F H) (mapOplax_comp G H) _ ?_ ?_
   · intro a
     simp only [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerRight_toNatTrans, mapNatTrans_toNatTrans]
+    -- mapPrelax H maps the wrapped component by H.map, as does right whiskering.
     rfl
   · intro a b m
     rw [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
       PrelaxTightTrans.whiskerRight_appLoose]
-    refine (PseudoDoubleCategoryStruct.Cell.cast_eq_iff_heq _ _ ?_ ?_).mp ?_
-    · apply InducedCategory.hom_ext
-      simp only [mapNatTrans_toNatTrans]
-      rfl
-    · apply InducedCategory.hom_ext
-      simp only [mapNatTrans_toNatTrans]
-      rfl
-    · apply cell_ext
-      rw [cell_cast_hom, mapNatTrans_appLoose_hom]
-      exact (mapPrelax_mapCell_hom H ((mapNatTrans α).appLoose m)).trans
-        (congrArg H.map (mapNatTrans_appLoose_hom α m))
+    exact ((mapPrelax_mapCell_hom H ((mapNatTrans α).appLoose m)).trans
+      (congrArg H.map (mapNatTrans_appLoose_hom α m))).heq
 
 /-- The strict 2-functor sending a category with pullbacks to its span double category.
 Every functor induces a normal oplax double functor, without a preservation hypothesis. -/
 -- Exposed so the endpoints of mapped functors and natural transformations compute.
 @[expose]
-noncomputable def twoFunctor :
+noncomputable def strictPseudofunctor :
     StrictPseudofunctor
       (Bicategory.InducedBicategory Cat.{v₁, u₁} PullbackCat.toCat)
       DblCatOplax.{u₁, v₁, max u₁ v₁, v₁} :=
@@ -128,20 +122,20 @@ noncomputable def twoFunctor :
 variable {A B : Bicategory.InducedBicategory Cat.{v₁, u₁} PullbackCat.toCat}
 
 @[simp]
-theorem twoFunctor_obj (A : Bicategory.InducedBicategory Cat.{v₁, u₁} PullbackCat.toCat) :
-    twoFunctor.obj A = DblCatOplax.of (SpanDbl A) := (rfl)
+theorem strictPseudofunctor_obj (A : Bicategory.InducedBicategory Cat.{v₁, u₁} PullbackCat.toCat) :
+    strictPseudofunctor.obj A = DblCatOplax.of (SpanDbl A) := (rfl)
 
 @[simp]
-theorem twoFunctor_map (F : A ⟶ B) :
-    twoFunctor.map F = mapOplax F.hom.toFunctor := (rfl)
+theorem strictPseudofunctor_map (F : A ⟶ B) :
+    strictPseudofunctor.map F = mapOplax F.hom.toFunctor := (rfl)
 
 @[simp]
-theorem twoFunctor_map₂ {F G : A ⟶ B} (α : F ⟶ G) :
-    twoFunctor.map₂ α = mapNatTrans α.hom.toNatTrans := (rfl)
+theorem strictPseudofunctor_map₂ {F G : A ⟶ B} (α : F ⟶ G) :
+    strictPseudofunctor.map₂ α = mapNatTrans α.hom.toNatTrans := (rfl)
 
 /-- The span 2-functor sends every functor to a normal oplax double functor. -/
-instance (F : A ⟶ B) : (twoFunctor.map F).IsNormal := by
-  rw [twoFunctor_map]
+instance (F : A ⟶ B) : (strictPseudofunctor.map F).IsNormal := by
+  rw [strictPseudofunctor_map]
   exact isNormal_mapOplax F.hom.toFunctor
 
 end TauCeti.SpanDbl
