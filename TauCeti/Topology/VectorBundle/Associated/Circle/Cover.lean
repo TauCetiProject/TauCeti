@@ -94,7 +94,7 @@ theorem singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_z
   let U (j : ι) : SubMulAction G X :=
     if hj : j ∈ l then nonvanishingSubMulAction (χ := χ j) (hFχ j hj) else ⊤
   have hU (j : ι) (hj : j ∈ l) : (U j : Set X) = {x | F j x ≠ 0} := by
-    simp [U, hj, coe_nonvanishingSubMulAction]
+    simp [U, hj]
   refine AssociatedBundle.singularCohomologyAlgHom_projHom_list_prod_eq_zero
     (F' := fun j ↦ U j) (fun j ↦ (U j).subtype) (fun j hj ↦ ?_) (fun x ↦ ?_) (fun j hj ↦ ?_)
   · -- Each piece is an open subset.

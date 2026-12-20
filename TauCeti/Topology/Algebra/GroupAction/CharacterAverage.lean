@@ -186,6 +186,7 @@ theorem mem_nonvanishingSubMulAction (hFχ : ∀ (g : T) (x : X), F (g • x) = 
     x ∈ nonvanishingSubMulAction hFχ ↔ F x ≠ 0 :=
   Iff.rfl
 
+@[simp]
 theorem coe_nonvanishingSubMulAction (hFχ : ∀ (g : T) (x : X), F (g • x) = χ g * F x) :
     (nonvanishingSubMulAction hFχ : Set X) = {x | F x ≠ 0} :=
   Set.ext fun _ ↦ mem_nonvanishingSubMulAction hFχ

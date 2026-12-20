@@ -116,14 +116,13 @@ theorem exists_forall_ne_zero_singularCohomologyAlgHom_projHom_list_prod_eq_zero
     fun v _ t ht ↦ (hχ v t).trans (haH v t ht)
   refine ⟨s.toList.map a, ?_, fun n ↦ ?_⟩
   · simpa using fun v _ ↦ ha v
-  · rw [List.map_map]
-    convert
+  · -- Each weight class is the first Chern class of the line of the weight's character.
+    simp_rw [← characterFirstChernClass_torusModel_prod_zpow, List.map_map]
+    refine
       PrincipalBundle.singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_zero
       (MapFiber (torusModelProj ι n)) χ (F := fun v ↦ F v) (l := s.toList)
-      (fun v _ ↦ (F v).continuous) (fun v hv ↦ hFχ v (Finset.mem_toList.1 hv))
-      (fun x ↦ ?_) using 4 with v
-    · simp [χ, Function.comp_def]
-    · obtain ⟨v, hv, hx⟩ := hcover x (Set.mem_univ x)
-      exact ⟨v, Finset.mem_toList.2 hv, hx⟩
+      (fun v _ ↦ (F v).continuous) (fun v hv ↦ hFχ v (Finset.mem_toList.1 hv)) fun x ↦ ?_
+    obtain ⟨v, hv, hx⟩ := hcover x (Set.mem_univ x)
+    exact ⟨v, Finset.mem_toList.2 hv, hx⟩
 
 end TauCeti.ComplexProjectiveSpace
