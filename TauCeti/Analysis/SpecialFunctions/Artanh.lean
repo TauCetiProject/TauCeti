@@ -67,6 +67,8 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`.
 * `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
   `(1 - u) e^u ≤ (1 + u) e^{-u}` for `0 ≤ u`.
+* `Real.le_exp_sub_one_mul_one_sub_div_two` — the same bound for `u ≤ 0` in the form
+  `u ≤ (e^u - 1) (1 - u / 2)`.
 * `Real.one_add_mul_exp_neg_le_exp_mul_one_sub_mul_exp` — a converse up to a cubic factor,
   `(1 + u) e^{-u} ≤ e^{(8 / 3) u³} (1 - u) e^u` for `0 ≤ u ≤ 1 / 2`.
 
@@ -363,6 +365,19 @@ theorem _root_.Real.one_sub_mul_exp_le_one_add_mul_exp_neg {u : ℝ} (hu : 0 ≤
   rw [Real.tanh_eq_sinh_div_cosh, div_le_iff₀ (Real.cosh_pos u), Real.sinh_eq,
     Real.cosh_eq] at h
   linarith
+
+/-- For `u ≤ 0`, `u ≤ (e^u - 1) (1 - u / 2)`: this is
+`Real.one_sub_mul_exp_le_one_add_mul_exp_neg` at `-u / 2`, multiplied by `e^{u / 2}`. -/
+theorem _root_.Real.le_exp_sub_one_mul_one_sub_div_two {u : ℝ} (hu : u ≤ 0) :
+    u ≤ (Real.exp u - 1) * (1 - u / 2) := by
+  have h := Real.one_sub_mul_exp_le_one_add_mul_exp_neg (u := -(u / 2)) (by linarith)
+  rw [neg_neg] at h
+  have he : Real.exp (u / 2) * Real.exp (u / 2) = Real.exp u := by
+    rw [← Real.exp_add, add_halves]
+  have hq : Real.exp (-(u / 2)) * Real.exp (u / 2) = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  have h' := mul_le_mul_of_nonneg_right h (Real.exp_pos (u / 2)).le
+  linear_combination h' - (1 + u / 2) * hq + (1 - u / 2) * he
 
 /-- For `0 ≤ u ≤ 1 / 2`, `(1 + u) e^{-u} ≤ e^{(8 / 3) u³} (1 - u) e^u`: a converse of
 `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` up to the factor `e^{(8 / 3) u³}`, from the bound

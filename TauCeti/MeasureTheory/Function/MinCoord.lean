@@ -20,6 +20,8 @@ linearly ordered additive commutative monoid with monotone addition.
 * `Finset.integrable_maxCoord_sum` gives integrability for finite measures when the components
   of each selected vector are integrable and take values in a normed additive group with
   solid norm.
+* `MeasureTheory.integrable_maxCoord` is the underlying fact for any function into finitely many
+  coordinates, each of which is integrable.
 * `Finset.ae_maxCoord_sum_le_sum` shows that if each selected vector has an almost sure
   upper bound on all its coordinates, the largest coordinate of the sum is almost surely
   at most the sum of these bounds. The measures need not be finite.
@@ -28,6 +30,15 @@ linearly ordered additive commutative monoid with monotone addition.
 public section
 
 open MeasureTheory TauCeti
+
+/-- For values in a linearly ordered normed additive commutative group with solid norm, the
+largest coordinate of a function with integrable coordinates is integrable. -/
+theorem MeasureTheory.integrable_maxCoord {Ω T α : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [Fintype T] [Nonempty T] [NormedAddCommGroup α] [LinearOrder α] [HasSolidNorm α]
+    [IsOrderedAddMonoid α] {f : Ω → T → α} (hf : ∀ s, Integrable (fun x ↦ f x s) μ) :
+    Integrable (fun x ↦ maxCoord (f x)) μ := by
+  simp only [maxCoord_def]
+  exact integrable_finset_sup' Finset.univ_nonempty (f := fun s x ↦ f x s) fun s _ ↦ hf s
 
 namespace Finset
 
@@ -41,9 +52,7 @@ theorem integrable_maxCoord_sum [NormedAddCommGroup α] [LinearOrder α] [HasSol
     [IsOrderedAddMonoid α] [∀ i, IsFiniteMeasure (Q i)] (u : Finset ι)
     (hI : ∀ i ∈ u, ∀ s, Integrable (fun y ↦ y s) (Q i)) :
     Integrable (fun x ↦ maxCoord (∑ i ∈ u, x i)) (Measure.pi Q) := by
-  simp only [maxCoord_def]
-  refine integrable_finset_sup' univ_nonempty
-    (f := fun s (x : ι → T → α) ↦ (∑ i ∈ u, x i) s) fun s _ ↦ ?_
+  refine integrable_maxCoord fun s ↦ ?_
   simp only [Finset.sum_apply]
   refine integrable_finsetSum u (f := fun i (x : ι → T → α) ↦ x i s) fun i hi ↦ ?_
   exact integrable_comp_eval (μ := Q) (i := i) (f := fun y ↦ y s) (hI i hi s)
