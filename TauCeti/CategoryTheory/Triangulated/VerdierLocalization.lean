@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Localization.Triangulated
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 
 /-!
 # Verdier localizations: kernels and comparison functors
@@ -201,10 +202,14 @@ end Approximation
 
 end TrWLocalization
 
-/-- Let `f : X ⟶ Y` be a morphism with cone in a triangulated subcategory `P`. If `g ≫ f` factors
-through an object of `P`, then so does `g`. The octahedral axiom is not necessary. -/
-theorem FactorsThrough.of_comp_of_trW [P.IsTriangulated] {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y}
-    (h : P.FactorsThrough (g ≫ f)) (hf : P.trW f) : P.FactorsThrough g := by
+/-- Let `P` be closed under extensions and under the shift by `-1`, and let `f : X ⟶ Y` be a
+morphism with cone in `P`. If `g ≫ f` factors through an object of `P`, then so does `g`. The
+octahedral axiom is not necessary. -/
+theorem FactorsThrough.of_comp_of_trW [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)]
+    {W X Y : C} {g : W ⟶ X} {f : X ⟶ Y} (h : P.FactorsThrough (g ≫ f)) (hf : P.trW f) :
+    P.FactorsThrough g := by
+  have : P.IsTriangulatedClosed₁ := ⟨fun _ hT h₂ h₃ ↦
+    P.ext_of_isTriangulatedClosed₂' _ (inv_rot_of_distTriang _ hT) (P.le_shift (-1) _ h₃) h₂⟩
   obtain ⟨A, hA, u, v, huv⟩ := (P.factorsThrough_iff _).1 h
   obtain ⟨K, a, b, hT, hK⟩ := hf
   -- The fibre `B` of `v ≫ a : A ⟶ K` is in `P`. The morphisms `u` and `B ⟶ A ⟶ Y` lift to it and
@@ -229,9 +234,11 @@ theorem FactorsThrough.of_comp_of_trW [P.IsTriangulated] {W X Y : C} {g : W ⟶ 
   rw [← e.hom_inv_id_assoc q, ← Category.assoc]
   exact P.factorsThrough_comp hZ' _ _
 
-/-- Let `f : X ⟶ Y` be a morphism with cone in a thick subcategory `P`. Then `f` factors through an
+/-- Let `P` be closed under extensions, under retracts and under the shift by `-1`, for example a
+thick subcategory. Let `f : X ⟶ Y` be a morphism with cone in `P`. Then `f` factors through an
 object of `P` if and only if `X` is in `P`. -/
-theorem factorsThrough_iff_of_trW [P.IsTriangulated] [P.IsStableUnderRetracts]
+theorem factorsThrough_iff_of_trW [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)]
+    [P.IsStableUnderRetracts]
     {X Y : C} {f : X ⟶ Y} (hf : P.trW f) : P.FactorsThrough f ↔ P X := by
   refine ⟨fun h ↦ (P.factorsThrough_id_iff X).1 (.of_comp_of_trW P (g := 𝟙 X) (f := f) ?_ hf),
     fun h ↦ (P.factorsThrough_iff f).mpr ⟨X, h, 𝟙 X, f, (Category.id_comp f).symm⟩⟩

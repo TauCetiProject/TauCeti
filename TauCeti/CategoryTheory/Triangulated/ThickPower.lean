@@ -10,9 +10,10 @@ public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 /-!
 # Membership in a thick subcategory up to a power of an endomorphism
 
-Let `P` be a thick subcategory of a pretriangulated category: it is closed under shifts, cones and
-retracts. Let `f` be an endomorphism of `X` with cone in `P`. This file proves that `X` is in `P` if
-and only if some power of `f` factors through an object of `P`.
+Let `P` be a class of objects of a pretriangulated category that is closed under extensions, under
+retracts and under the shift by `-1`. For example, `P` is a thick subcategory. Let `f` be an
+endomorphism of `X` with cone in `P`. This file proves that `X` is in `P` if and only if some power
+of `f` factors through an object of `P`.
 
 The main case is the multiplication by an integer `ℓ`. Suppose that the cone of `ℓ • 𝟙 X` is in `P`,
 and that `X` is a retract of an object of `P` up to a power of `ℓ`. Then `X` is in `P`. This reduces
@@ -42,11 +43,12 @@ open Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] (P : ObjectProperty C)
-  [P.IsTriangulated] [P.IsStableUnderRetracts]
+  [P.IsTriangulatedClosed₂] [P.IsStableUnderShiftBy (-1 : ℤ)]
+  [P.IsStableUnderRetracts]
 
 /-- **Membership up to a power of an endomorphism.** Let `f` be an endomorphism of `X` with cone in
-a thick subcategory `P`. Then `X` is in `P` if and only if some power of `f` factors through an
-object of `P`. -/
+`P`, where `P` is closed under extensions, retracts and the shift by `-1`. Then `X` is in `P` if and
+only if some power of `f` factors through an object of `P`. -/
 theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asHom) :
     P X ↔ ∃ n : ℕ, P.FactorsThrough (f ^ n).asHom := by
   refine ⟨fun h ↦ ⟨0, (P.factorsThrough_id_iff X).2 h⟩, fun ⟨n, h⟩ ↦ ?_⟩
@@ -57,8 +59,8 @@ theorem prop_iff_exists_factorsThrough_pow {X : C} {f : End X} (hf : P.trW f.asH
     exact ih (h.of_comp_of_trW P hf)
 
 /-- **Membership up to a power of an integer.** Let `X` be an object such that the cone of an
-integer `ℓ` on `X` is in a thick subcategory `P`. Then `X` is in `P` if and only if some power of
-`ℓ` on `X` factors through an object of `P`. -/
+integer `ℓ` on `X` is in `P`, where `P` is closed under extensions, retracts and the shift by `-1`.
+Then `X` is in `P` if and only if some power of `ℓ` on `X` factors through an object of `P`. -/
 theorem prop_iff_exists_factorsThrough_pow_zsmul_id {X : C} {ℓ : ℤ} (hℓ : P.trW (ℓ • 𝟙 X)) :
     P X ↔ ∃ n : ℕ, P.FactorsThrough (ℓ ^ n • 𝟙 X) := by
   have h (n : ℕ) : ((ℓ • 1 : End X) ^ n).asHom = ℓ ^ n • 𝟙 X := by
