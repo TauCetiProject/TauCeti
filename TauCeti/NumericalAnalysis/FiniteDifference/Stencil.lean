@@ -110,7 +110,8 @@ theorem analyticOnNhd_stencilSymbol (a : ℤ →₀ ℂ) : AnalyticOnNhd ℝ (st
   have h : AnalyticAt ℂ (fun z : ℂ => a.sum fun m c => c * Complex.exp (m * z * Complex.I)) θ := by
     unfold Finsupp.sum
     fun_prop
-  exact (h.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt (θ : ℝ))
+  simpa only [Function.comp_def, Complex.ofRealCLM_apply] using
+    (h.restrictScalars (𝕜 := ℝ)).comp (Complex.ofRealCLM.analyticAt θ)
 
 /-- The symbol of a stencil has period `2π`. -/
 theorem stencilSymbol_periodic (a : ℤ →₀ ℂ) : Function.Periodic (stencilSymbol a) (2 * π) := by

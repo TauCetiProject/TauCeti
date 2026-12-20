@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteDifference.Stencil
-import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.NumericalAnalysis.FiniteDifference.Amplification
 
 /-!
@@ -20,10 +19,9 @@ singular). The scheme is *stable on periodic grids* if the `ℓ²` operator norm
 
 Von Neumann's criterion characterizes this by the symbols: the scheme is stable on periodic
 grids exactly when `|ρ_a(θ)| ≤ |ρ_b(θ)|` for every real `θ`, that is, when the amplification
-factor `ρ_a / ρ_b` has modulus at most one, and then all the powers have norm at most one. The
-only hypothesis is `ρ_b(0) ≠ 0`, which cannot be dropped: the frequency `0` lies on every grid,
-so if `ρ_b(0) = 0` then `B` is singular on every grid, `(B⁻¹ A) ^ n = 0` for `n ≥ 1`, and every
-such scheme is stable.
+factor `ρ_a / ρ_b` has modulus at most one. The only hypothesis is `ρ_b(0) ≠ 0`, which cannot
+be dropped: the frequency `0` lies on every grid, so if `ρ_b(0) = 0` then `B` is singular on every
+grid, `(B⁻¹ A) ^ n = 0` for `n ≥ 1`, and every such scheme is stable.
 
 ## Main results
 
@@ -55,11 +53,9 @@ theorem exists_forall_norm_pow_le_iff (a b : ℤ →₀ ℂ) (hb : stencilSymbol
       ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ)
         (((stencilMatrix b N)⁻¹ * stencilMatrix a N) ^ n)‖ ≤ K) ↔
       ∀ θ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖ := by
-  have hfin := (analyticOnNhd_stencilSymbol b).finite_setOf_mem_and_eq_zero_of_isCompact
-    isPreconnected_univ (mem_univ 0) hb (isCompact_Icc (a := 0) (b := 2 * π)) (subset_univ _)
-  rw [← exists_forall_norm_sampled_div_pow_le_iff two_pi_pos (continuous_stencilSymbol a)
-    (continuous_stencilSymbol b) (stencilSymbol_periodic a) (stencilSymbol_periodic b) hb
-    (hfin.subset fun _ h ↦ ⟨Ico_subset_Icc_self h.1, h.2⟩)]
+  rw [← exists_forall_norm_sampled_div_pow_le_iff_of_analyticOnNhd two_pi_pos
+    (continuous_stencilSymbol a) (analyticOnNhd_stencilSymbol b) (stencilSymbol_periodic a)
+    (stencilSymbol_periodic b) hb]
   constructor
   · rintro ⟨K, hK⟩
     refine ⟨K, fun N _ hreg n ↦ ?_⟩

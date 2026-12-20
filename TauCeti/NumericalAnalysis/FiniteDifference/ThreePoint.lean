@@ -33,7 +33,7 @@ the uniform boundedness of the `ℓ²` operator norms of the powers of the step 
 
 * `TauCeti.threePointStencil l c r`: the stencil with coefficients `l`, `c`, `r` at `-1`, `0`, `1`.
 * `TauCeti.heatStepStencil r`: the stencil `δ₀ + rΔ` of one explicit heat step.
-* `TauCeti.upwindStencil ν`, `TauCeti.laxWendroffStencil ν`, `TauCeti.centredStencil ν`: the
+* `TauCeti.upwindStencil ν`, `TauCeti.laxWendroffStencil ν`, `TauCeti.centeredStencil ν`: the
   three explicit schemes for the transport equation.
 
 ## Main results
@@ -46,7 +46,7 @@ the uniform boundedness of the `ℓ²` operator norms of the powers of the step 
   `0 ≤ ν ≤ 1`.
 * `TauCeti.laxWendroff_exists_forall_norm_pow_le_iff`: the Lax–Wendroff scheme is stable exactly
   when `|ν| ≤ 1`.
-* `TauCeti.centred_exists_forall_norm_pow_le_iff`: the centred explicit scheme is stable exactly
+* `TauCeti.centered_exists_forall_norm_pow_le_iff`: the centred explicit scheme is stable exactly
   when `ν = 0`.
 
 ## References
@@ -72,13 +72,19 @@ function `u` to `j ↦ l u (j - 1) + c u j + r u (j + 1)`. -/
 noncomputable def threePointStencil (l c r : ℝ) : ℤ →₀ ℂ :=
   Finsupp.single (-1) (l : ℂ) + Finsupp.single 0 (c : ℂ) + Finsupp.single 1 (r : ℂ)
 
+/-- The coefficients of a three-point stencil. -/
+theorem threePointStencil_def (l c r : ℝ) :
+    threePointStencil l c r =
+      Finsupp.single (-1) (l : ℂ) + Finsupp.single 0 (c : ℂ) + Finsupp.single 1 (r : ℂ) :=
+  (rfl)
+
 /-- The matrix of a three-point stencil on `ZMod N` sends `u` to
 `j ↦ l u (j - 1) + c u j + r u (j + 1)`. -/
 theorem stencilMatrix_threePointStencil_mulVec_apply {N : ℕ} [NeZero N] (l c r : ℝ)
     (u : ZMod N → ℂ) (j : ZMod N) :
     (stencilMatrix (threePointStencil l c r) N *ᵥ u) j =
       l * u (j - 1) + c * u j + r * u (j + 1) := by
-  simp [threePointStencil, add_mulVec, stencilMatrix_mulVec_apply, sub_eq_add_neg]
+  simp [threePointStencil_def, add_mulVec, stencilMatrix_mulVec_apply, sub_eq_add_neg]
 
 /-- The symbol of a three-point stencil is `c + (l + r) cos θ + i (r - l) sin θ`. -/
 @[simp]
@@ -87,7 +93,7 @@ theorem stencilSymbol_threePointStencil (l c r θ : ℝ) :
       ((c + (l + r) * cos θ : ℝ) : ℂ) + ((r - l) * sin θ : ℝ) * Complex.I := by
   have hneg : ((-1 : ℤ) : ℂ) * θ * Complex.I = ((-θ : ℝ) : ℂ) * Complex.I := by push_cast; ring
   have hpos : ((1 : ℤ) : ℂ) * θ * Complex.I = (θ : ℂ) * Complex.I := by push_cast; ring
-  simp only [threePointStencil, stencilSymbol_add, stencilSymbol_single, hneg, hpos,
+  simp only [threePointStencil_def, stencilSymbol_add, stencilSymbol_single, hneg, hpos,
     Int.cast_zero, zero_mul, Complex.exp_zero, mul_one, Complex.exp_mul_I, ← Complex.ofReal_cos,
     ← Complex.ofReal_sin, cos_neg, sin_neg]
   push_cast
@@ -108,13 +114,25 @@ second difference with coefficients `1, -2, 1` at `-1, 0, 1`. The weighted schem
 noncomputable def heatStepStencil (r : ℝ) : ℤ →₀ ℂ :=
   threePointStencil r (1 - 2 * r) r
 
+/-- The stencil `δ₀ + rΔ` as a three-point stencil. -/
+theorem heatStepStencil_def (r : ℝ) : heatStepStencil r = threePointStencil r (1 - 2 * r) r :=
+  (rfl)
+
+/-- The stencil of one explicit heat step is `δ₀ + rΔ`, written with `Finsupp.single`. -/
+theorem heatStepStencil_eq (r : ℝ) :
+    heatStepStencil r = Finsupp.single 0 1 +
+      (r : ℂ) • (Finsupp.single (-1) 1 + Finsupp.single 0 (-2) + Finsupp.single 1 1) := by
+  ext m
+  simp only [heatStepStencil_def, threePointStencil_def, add_apply, smul_apply,
+    Finsupp.single_apply, smul_eq_mul]
+  split_ifs <;> first | omega | push_cast; ring
+
 /-- The symbol of the stencil `δ₀ + rΔ` is `1 + r (2 cos θ - 2)`. -/
 @[simp]
 theorem stencilSymbol_heatStepStencil (r θ : ℝ) :
     stencilSymbol (heatStepStencil r) θ = heatStepSymbol r θ := by
-  rw [heatStepStencil, stencilSymbol_threePointStencil, heatStepSymbol_def, sub_self, zero_mul,
-    Complex.ofReal_zero, zero_mul, add_zero]
-  congr 1
+  simp only [heatStepStencil_def, stencilSymbol_threePointStencil, heatStepSymbol_def]
+  push_cast
   ring
 
 /-- **Stability of the weighted heat scheme.** For a real weight `w` and a mesh ratio `μ ≥ 0`, the
@@ -142,25 +160,64 @@ noncomputable def laxWendroffStencil (ν : ℝ) : ℤ →₀ ℂ :=
 
 /-- The centred explicit stencil for `u_t + a u_x = 0` with Courant number `ν`, which sends `u` to
 `j ↦ u j - (ν / 2) (u (j + 1) - u (j - 1))`. -/
-noncomputable def centredStencil (ν : ℝ) : ℤ →₀ ℂ :=
+noncomputable def centeredStencil (ν : ℝ) : ℤ →₀ ℂ :=
   threePointStencil (ν / 2) 1 (-(ν / 2))
+
+/-- The upwind stencil as a three-point stencil. -/
+theorem upwindStencil_def (ν : ℝ) : upwindStencil ν = threePointStencil ν (1 - ν) 0 := (rfl)
+
+/-- The Lax–Wendroff stencil as a three-point stencil. -/
+theorem laxWendroffStencil_def (ν : ℝ) :
+    laxWendroffStencil ν = threePointStencil ((ν + ν ^ 2) / 2) (1 - ν ^ 2) ((ν ^ 2 - ν) / 2) :=
+  (rfl)
+
+/-- The centered explicit stencil as a three-point stencil. -/
+theorem centeredStencil_def (ν : ℝ) : centeredStencil ν = threePointStencil (ν / 2) 1 (-(ν / 2)) :=
+  (rfl)
+
+/-- The upwind symbol is `1 - ν + ν e^(-iθ)`. -/
+@[simp]
+theorem stencilSymbol_upwindStencil (ν θ : ℝ) :
+    stencilSymbol (upwindStencil ν) θ =
+      ((1 - ν : ℝ) : ℂ) + (ν : ℂ) * Complex.exp (-(θ : ℂ) * Complex.I) := by
+  rw [upwindStencil_def, stencilSymbol_threePointStencil, ← Complex.ofReal_neg, Complex.exp_mul_I,
+    ← Complex.ofReal_cos, ← Complex.ofReal_sin, cos_neg, sin_neg]
+  push_cast
+  ring
+
+/-- The Lax–Wendroff symbol is `1 - ν²(1 - cos θ) - iν sin θ`. -/
+@[simp]
+theorem stencilSymbol_laxWendroffStencil (ν θ : ℝ) :
+    stencilSymbol (laxWendroffStencil ν) θ =
+      ((1 - ν ^ 2 * (1 - cos θ) : ℝ) : ℂ) - ((ν * sin θ : ℝ) : ℂ) * Complex.I := by
+  rw [laxWendroffStencil_def, stencilSymbol_threePointStencil]
+  push_cast
+  ring
+
+/-- The centered symbol is `1 - iν sin θ`. -/
+@[simp]
+theorem stencilSymbol_centeredStencil (ν θ : ℝ) :
+    stencilSymbol (centeredStencil ν) θ = 1 - ((ν * sin θ : ℝ) : ℂ) * Complex.I := by
+  rw [centeredStencil_def, stencilSymbol_threePointStencil]
+  push_cast
+  ring
 
 /-- The squared modulus of the upwind symbol is `1 - 2ν(1 - ν)(1 - cos θ)`. -/
 theorem norm_stencilSymbol_upwindStencil_sq (ν θ : ℝ) :
     ‖stencilSymbol (upwindStencil ν) θ‖ ^ 2 = 1 - 2 * ν * (1 - ν) * (1 - cos θ) := by
-  rw [upwindStencil, norm_stencilSymbol_threePointStencil_sq]
+  rw [upwindStencil_def, norm_stencilSymbol_threePointStencil_sq]
   linear_combination ν ^ 2 * sin_sq_add_cos_sq θ
 
 /-- The squared modulus of the Lax–Wendroff symbol is `1 - ν²(1 - ν²)(1 - cos θ)²`. -/
 theorem norm_stencilSymbol_laxWendroffStencil_sq (ν θ : ℝ) :
     ‖stencilSymbol (laxWendroffStencil ν) θ‖ ^ 2 = 1 - ν ^ 2 * (1 - ν ^ 2) * (1 - cos θ) ^ 2 := by
-  rw [laxWendroffStencil, norm_stencilSymbol_threePointStencil_sq]
+  rw [laxWendroffStencil_def, norm_stencilSymbol_threePointStencil_sq]
   linear_combination ν ^ 2 * sin_sq_add_cos_sq θ
 
-/-- The squared modulus of the centred symbol is `1 + ν² sin² θ`. -/
-theorem norm_stencilSymbol_centredStencil_sq (ν θ : ℝ) :
-    ‖stencilSymbol (centredStencil ν) θ‖ ^ 2 = 1 + ν ^ 2 * sin θ ^ 2 := by
-  rw [centredStencil, norm_stencilSymbol_threePointStencil_sq]
+/-- The squared modulus of the centered symbol is `1 + ν² sin² θ`. -/
+theorem norm_stencilSymbol_centeredStencil_sq (ν θ : ℝ) :
+    ‖stencilSymbol (centeredStencil ν) θ‖ ^ 2 = 1 + ν ^ 2 * sin θ ^ 2 := by
+  rw [centeredStencil_def, norm_stencilSymbol_threePointStencil_sq]
   ring
 
 /-- **Stability of the upwind scheme.** The upwind scheme for `u_t + a u_x = 0` with Courant
@@ -200,12 +257,12 @@ theorem laxWendroff_exists_forall_norm_pow_le_iff (ν : ℝ) :
 
 /-- **Instability of the centred scheme.** The centred explicit scheme for `u_t + a u_x = 0`
 with Courant number `ν` is stable on periodic grids only in the trivial case `ν = 0`. -/
-theorem centred_exists_forall_norm_pow_le_iff (ν : ℝ) :
+theorem centered_exists_forall_norm_pow_le_iff (ν : ℝ) :
     (∃ K : ℝ, ∀ (N : ℕ) [NeZero N] (n : ℕ),
-      ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (stencilMatrix (centredStencil ν) N ^ n)‖ ≤ K) ↔
+      ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (stencilMatrix (centeredStencil ν) N ^ n)‖ ≤ K) ↔
       ν = 0 := by
   simp only [exists_forall_norm_stencilMatrix_pow_le_iff, ← sq_le_one_iff₀ (norm_nonneg _),
-    norm_stencilSymbol_centredStencil_sq]
+    norm_stencilSymbol_centeredStencil_sq]
   constructor
   · intro h
     have hπ := h (π / 2)
