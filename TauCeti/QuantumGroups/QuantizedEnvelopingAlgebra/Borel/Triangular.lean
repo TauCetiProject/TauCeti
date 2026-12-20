@@ -41,6 +41,10 @@ with the `wⱼ` distinct, and likewise for `B₋`.
   the coordinates of `z(E) a(K)` and `x(F) a(K)` are `z ⊗ a` and `x ⊗ a`, with the generator cases
   `positiveBorelEquiv_symm_e`, `positiveBorelEquiv_symm_k`, `negativeBorelEquiv_symm_f` and
   `negativeBorelEquiv_symm_k`.
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveBorelMap_positiveBorelEquiv_symm`,
+  `negativeBorelMap_negativeBorelEquiv_symm`: every element of `B₊` or `B₋` is reconstructed from
+  its coordinates, and `positiveBorelEquiv_symm_positiveBorelMap`,
+  `negativeBorelEquiv_symm_negativeBorelMap` give the coordinates of any image.
 
 ## References
 
@@ -229,6 +233,36 @@ theorem coe_negativeBorelEquiv_apply (hq : q ≠ 0) (v : H ⊗[K] AddMonoidAlgeb
     (negativeBorelEquiv hq v : U) = negativeBorelMap D q v := by
   rw [negativeBorelEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearEquiv.ofInjective_apply]
+
+/-- Every element of `B₊` is reconstructed from its coordinates. -/
+@[simp]
+theorem positiveBorelMap_positiveBorelEquiv_symm (hq : q ≠ 0) (u : positiveBorel D q) :
+    positiveBorelMap D q ((positiveBorelEquiv hq).symm u) = u := by
+  rw [← coe_positiveBorelEquiv_apply hq, LinearEquiv.apply_symm_apply]
+
+/-- Every element of `B₋` is reconstructed from its coordinates. -/
+@[simp]
+theorem negativeBorelMap_negativeBorelEquiv_symm (hq : q ≠ 0) (u : negativeBorel D q) :
+    negativeBorelMap D q ((negativeBorelEquiv hq).symm u) = u := by
+  rw [← coe_negativeBorelEquiv_apply hq, LinearEquiv.apply_symm_apply]
+
+/-- The coordinates of `positiveBorelMap v ∈ B₊` are `v`. -/
+@[simp]
+theorem positiveBorelEquiv_symm_positiveBorelMap (hq : q ≠ 0) (v : H ⊗[K] AddMonoidAlgebra K Y)
+    (h : positiveBorelMap D q v ∈ positiveBorel D q) :
+    (positiveBorelEquiv hq).symm ⟨_, h⟩ = v := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_positiveBorelEquiv_apply]
+
+/-- The coordinates of `negativeBorelMap v ∈ B₋` are `v`. -/
+@[simp]
+theorem negativeBorelEquiv_symm_negativeBorelMap (hq : q ≠ 0) (v : H ⊗[K] AddMonoidAlgebra K Y)
+    (h : negativeBorelMap D q v ∈ negativeBorel D q) :
+    (negativeBorelEquiv hq).symm ⟨_, h⟩ = v := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext
+  rw [coe_negativeBorelEquiv_apply]
 
 /-- The coordinates of `z(E) a(K) ∈ B₊` are `z ⊗ a`. -/
 @[simp]
