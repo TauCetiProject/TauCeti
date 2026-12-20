@@ -114,4 +114,12 @@ theorem Base.height_baseChange (i : ι) : (b.baseChange S).height i = b.height i
 theorem Base.isPos_baseChange_iff (i : ι) : (b.baseChange S).IsPos i ↔ b.IsPos i := by
   simp only [Base.isPos_iff, Base.height_baseChange]
 
+open TauCeti in
+/-- The extended base has the same positive roots. -/
+@[simp]
+theorem posRootsFinset_baseChange [Finite ι] :
+    posRootsFinset (P.baseChange S) (b.baseChange S) = posRootsFinset P b := by
+  ext i
+  simp [mem_posRootsFinset, mem_posRoots]
+
 end RootPairing

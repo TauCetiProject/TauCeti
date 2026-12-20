@@ -98,11 +98,10 @@ theorem linearIndependent_degreePrincipalExtension (d : ExchangeData 𝕂 row) :
     simp [e, LinearMap.funLeft_apply, ExchangeMatrix.principal_matrix]
 
 /-- Rational column independence of the degree-principal extension persists along all words. -/
-theorem linearIndependent_mutationWord_degreePrincipalExtension [DecidableEq I] [Finite I]
+theorem linearIndependent_mutationWord_degreePrincipalExtension [DecidableEq I]
     (d : ExchangeData 𝕂 row) (w : List K) :
     LinearIndependent ℚ
       (((d.degreePrincipalExtension.mutationWord c w).exchange.matrix).map ((↑) : ℤ → ℚ)).col := by
-  let : Finite K := Finite.of_injective row row.injective
   rw [mutationWord_exchange, ExchangeMatrix.mutationWord_matrix,
     ExchangeMatrix.linearIndependent_col_matrixMutationWord_iff]
   exact d.linearIndependent_degreePrincipalExtension

@@ -83,6 +83,8 @@ is used in the affine Dynkin classification.
   `fromBlocks A 0 0 D`.
 * `Matrix.PosSemidef.toBlocks₁₂_mulVec_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_mulVec_eq_zero`: block null-vector constraints.
+* `Matrix.PosSemidef.add_apply_eq_zero_of_two_rows`: two columns that cancel on their two
+  principal rows cancel on every row.
 * `Matrix.PosSemidef.toBlocks₁₂_eq_zero_of_toBlocks₂₂_eq_zero` and
   `Matrix.PosSemidef.toBlocks₂₁_eq_zero_of_toBlocks₂₂_eq_zero`: zero off-diagonal blocks
   when the lower-right diagonal block is zero.
@@ -91,6 +93,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
+  positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
   trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
@@ -381,6 +385,16 @@ theorem toNNReal_re_dotProduct_div_two_eq_zero_iff [Fintype α] {A : Matrix α �
   rw [← NNReal.coe_eq_zero, hA.coe_toNNReal_re_dotProduct_div_two]
   simp
 
+/-- A nonzero positive-semidefinite matrix has positive trace. -/
+theorem trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < A.trace :=
+  hA.trace_nonneg.lt_of_ne (Ne.symm (mt hA.trace_eq_zero_iff.1 h))
+
+/-- A nonzero positive-semidefinite matrix has positive real trace. -/
+theorem re_trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < RCLike.re A.trace :=
+  (RCLike.pos_iff.1 (hA.trace_pos h)).1
+
 variable {R ι κ : Type*} [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [IsProperStar R] {S : Matrix (ι ⊕ κ) (ι ⊕ κ) R}
 
@@ -438,6 +452,23 @@ theorem toBlocks₂₁_mulVec_eq_zero [Fintype ι] (hS : S.PosSemidef)
   rw [← fromBlocks_toBlocks S, fromBlocks_submatrix_sum_swap_sum_swap,
     toBlocks_fromBlocks₂₂, toBlocks_fromBlocks₁₂] at h
   exact h hx
+
+/-- If two columns of a positive-semidefinite matrix sum to zero on the two rows indexed by
+those columns, they sum to zero on every row. The index type need not be finite. -/
+theorem add_apply_eq_zero_of_two_rows {J : Type*} {A : Matrix J J R}
+    (hA : A.PosSemidef) (i j k : J)
+    (hi : A i i + A i j = 0) (hj : A j i + A j j = 0) : A k i + A k j = 0 := by
+  let f : Fin 2 ⊕ Unit → J := Sum.elim ![i, j] fun _ ↦ k
+  let B := A.submatrix f f
+  have hB : B.PosSemidef := hA.submatrix f
+  have htop : B.toBlocks₁₁ *ᵥ (fun _ ↦ 1) = 0 := by
+    apply funext
+    rw [Fin.forall_fin_two]
+    constructor
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hi
+    · simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₁₁, Fin.sum_univ_two] using hj
+  have h := congrFun (hB.toBlocks₂₁_mulVec_eq_zero htop) ()
+  simpa [B, f, Matrix.mulVec, dotProduct, Matrix.toBlocks₂₁, Fin.sum_univ_two] using h
 
 /-- If `B - A` is positive semidefinite, the quadratic form of `A` is bounded above
 by that of `B` at every vector. Neither matrix needs to be positive semidefinite. -/

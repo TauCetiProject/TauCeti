@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Section
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+public import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
@@ -33,7 +35,7 @@ If `M` is moreover connected, a transport-invariant family is determined by its 
 by the transport along every loop at `x`
 (`TauCeti.mem_range_localHomologySystemCone_π_app_iff`), with no connectedness needed. In
 particular, for a compact simply connected manifold the restriction is an isomorphism
-(`TauCeti.isIso_localHomologySystemCone_π_app`), so that `Hₙ(M; N) ≅ N` for `n > 0`
+(`TauCeti.isIso_localHomologySystemCone_π_app`), so that `Hₙ(M; N) ≅ N`
 (`TauCeti.singularHomologyIsoOfSimplyConnectedSpace`). With coefficients `N` free of rank one over
 a domain, the restriction is an isomorphism as soon as `Hₙ(M; N)` is nonzero
 (`TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`): transport along a loop acts on the
@@ -72,9 +74,14 @@ coefficient theorem needs for the vanishing of the cohomology of `M` above its d
   `TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`: for compact connected `M`, with
   coefficients free of rank one over a domain, the map `Hₙ(M; N) → Hₙ(M, M ∖ {x}; N)` is surjective,
   hence bijective, as soon as `Hₙ(M; N)` is nonzero.
-* `TauCeti.isIso_localHomologySystemCone_π_app` and
+* `TauCeti.isIso_localHomologySystemCone_π_app`,
+  `TauCeti.singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace` and
   `TauCeti.singularHomologyIsoOfSimplyConnectedSpace`: for compact simply connected `M`,
   `Hₙ(M) ≅ Hₙ(M, M ∖ {x}) ≅ N`.
+* `TauCeti.singularHomologyTopAddEquivOfBijective` identifies `Hₙ(M; ℤ)` with `ℤ` via the
+  transported chart at `z` whenever restriction to local homology at `z` is bijective.
+  `TauCeti.singularHomologyTopAddEquivOfSimplyConnectedSpace` gives this integer coordinate
+  for every compact simply connected `M`.
 * `TauCeti.exists_finset_hom_ext_localHomologySystemCone`: for compact `M`, restrictions to
   finitely many points detect the top homology.
 * `TauCeti.projective_localHomology_univ` and `TauCeti.projective_singularHomology_of_compactSpace`:
@@ -298,30 +305,114 @@ theorem isIso_localHomologySystemCone_π_app [CompactSpace M] [SimplyConnectedSp
   exact ConcreteCategory.id_apply z
 
 /-- **The top homology of a compact simply connected manifold.** For a compact simply connected
-Hausdorff space modelled on a real normed space of finite dimension `n + 1`, the singular homology
-`Hₙ₊₁(M; N)` is a copy of `N`. The isomorphism is the quotient map to `Hₙ₊₁(M, M ∖ M; N)`, followed
+Hausdorff space modelled on a real normed space of finite dimension `n`, the singular homology
+`Hₙ(M; N)` is a copy of `N`. The isomorphism is the quotient map to `Hₙ(M, M ∖ M; N)`, followed
 by restriction to the local homology at `x` and the chart computation of local homology there. -/
 def singularHomologyIsoOfSimplyConnectedSpace [CompactSpace M] [SimplyConnectedSpace M] {n : ℕ}
-    (hn : finrank ℝ E = n + 1) (x : M) :
-    (TopCat.toSSet.obj (TopCat.of M)).homology N (n + 1) ≅ N := by
+    (hn : finrank ℝ E = n) (x : M) :
+    (TopCat.toSSet.obj (TopCat.of M)).homology N n ≅ N := by
   have := isIso_localHomologySystemCone_π_app N hn (FundamentalGroupoid.mk x)
-  let e := asIso ((TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N
-    (n + 1))
-  let e' := asIso ((localHomologySystemCone N M E (n + 1)).π.app (FundamentalGroupoid.mk x))
-  exact e ≪≫ e' ≪≫
-    singularHomologyComplSingletonIsoOfFinrankEq N (chartAt E x) (mem_chart_source E x) hn
+  let e := asIso ((TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N n)
+  let e' := asIso ((localHomologySystemCone N M E n).π.app (FundamentalGroupoid.mk x))
+  exact e ≪≫ e' ≪≫ localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn
 
-/-- The isomorphism `Hₙ₊₁(M; N) ≅ N` of a compact simply connected manifold is the quotient map to
+/-- The isomorphism `Hₙ(M; N) ≅ N` of a compact simply connected manifold is the quotient map to
 relative homology, followed by restriction to the local homology at `x` and the chart computation
 of local homology. -/
 theorem singularHomologyIsoOfSimplyConnectedSpace_hom [CompactSpace M] [SimplyConnectedSpace M]
-    {n : ℕ} (hn : finrank ℝ E = n + 1) (x : M) :
+    {n : ℕ} (hn : finrank ℝ E = n) (x : M) :
     (singularHomologyIsoOfSimplyConnectedSpace N hn x).hom =
-      (TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N (n + 1) ≫
-        localHomologyRestriction N (subset_univ {x}) (n + 1) ≫
-          (singularHomologyComplSingletonIsoOfFinrankEq N (chartAt E x) (mem_chart_source E x)
-            hn).hom :=
+      (TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N n ≫
+        localHomologyRestriction N (subset_univ {x}) n ≫
+          (localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn).hom :=
   (rfl)
+
+/-- The top homology isomorphism evaluates a class by restricting to local homology at `x`
+and applying the chart isomorphism there. -/
+theorem singularHomologyIsoOfSimplyConnectedSpace_hom_apply [CompactSpace M]
+    [SimplyConnectedSpace M] {n : ℕ} (hn : finrank ℝ E = n) (x : M)
+    (a : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} Λ)) :
+    (singularHomologyIsoOfSimplyConnectedSpace N hn x).hom a =
+      (localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn).hom
+        (singularHomologyToLocalHomology N x n a) := by
+  rw [singularHomologyIsoOfSimplyConnectedSpace_hom, singularHomologyToLocalHomology_apply]
+  exact (ModuleCat.comp_apply _ _ _).trans (ModuleCat.comp_apply _ _ _)
+
+section Integral
+
+open AlgebraicTopology
+
+variable {M : Type u} {E : Type*} [TopologicalSpace M]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+
+/-- If restriction to local homology at `z` is bijective, the transported chart of
+`TauCeti.localHomologySingletonIntAddEquiv` identifies integral top homology with the integers.
+The sign depends on the choice of `ContinuousLinearEquiv.ofFinrankEq` as well as the chart.
+On a connected closed manifold a nonzero top class suffices by
+`TauCeti.singularHomologyToLocalHomology_bijective_of_ne_zero`. -/
+def singularHomologyTopAddEquivOfBijective [T1Space M] (hd : finrank ℝ E = d) (z : M)
+    (h : Function.Bijective (singularHomologyToLocalHomology
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d)) :
+    (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ :=
+  let res := LinearEquiv.ofBijective _ h
+  ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d).trans
+    (res.toAddEquiv.trans (localHomologySingletonIntAddEquiv hd z))
+
+/-- The integer coordinate evaluates a class by changing coefficients, restricting to `z`
+and applying the transported chart coordinate on local homology. -/
+theorem singularHomologyTopAddEquivOfBijective_apply [T1Space M] (hd : finrank ℝ E = d) (z : M)
+    (h : Function.Bijective (singularHomologyToLocalHomology
+      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d))
+    (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) :
+    singularHomologyTopAddEquivOfBijective hd z h a =
+      localHomologySingletonIntAddEquiv hd z (singularHomologyToLocalHomology
+        (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d
+        ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) :=
+  (rfl)
+
+variable [T2Space M] [CompactSpace M]
+
+/-- On a closed simply connected manifold of dimension `d`, restriction
+`H_d(M; N) → H_d(M, M ∖ {z}; N)` is bijective at every point `z`. -/
+theorem singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace
+    {Λ : Type u} [Ring Λ] (N : ModuleCat.{u} Λ) [SimplyConnectedSpace M]
+    (hd : finrank ℝ E = d) (z : M) :
+    Function.Bijective (singularHomologyToLocalHomology N z d) := by
+  let F := ULift.{u} (Fin d) → ℝ
+  let : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
+  have h := isIso_localHomologySystemCone_π_app N (E := F) (n := d) (by simp [F])
+    (FundamentalGroupoid.mk z)
+  -- Restriction from ordinary homology is the quotient map followed by the cone projection.
+  rw [funext (singularHomologyToLocalHomology_apply N z (k := d))]
+  rw [localHomologySystemCone_π_app] at h
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 h).comp
+    (singularHomologyπ_compl_univ_bijective M N d)
+
+/-- On a closed simply connected manifold, restriction to `z` is bijective and gives an
+integer coordinate on integral top homology. Its sign uses `chartAt E z` transported by
+`ContinuousLinearEquiv.ofFinrankEq` as in `TauCeti.localHomologySingletonIntAddEquiv`. -/
+def singularHomologyTopAddEquivOfSimplyConnectedSpace [SimplyConnectedSpace M]
+    (hd : finrank ℝ E = d) (z : M) :
+    (((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ :=
+  singularHomologyTopAddEquivOfBijective hd z
+    (singularHomologyToLocalHomology_bijective_of_simplyConnectedSpace _ hd z)
+
+/-- The simply connected coordinate evaluates a class by restricting to local homology at `z`
+after changing coefficients and then applying the transported chart coordinate. -/
+theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply [SimplyConnectedSpace M]
+    (hd : finrank ℝ E = d) (z : M)
+    (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) d).obj
+      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) :
+    singularHomologyTopAddEquivOfSimplyConnectedSpace hd z a =
+      localHomologySingletonIntAddEquiv hd z (singularHomologyToLocalHomology
+        (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)) z d
+        ((TopCat.of M).singularHomologyUliftAddEquiv ℤ d a)) :=
+  (rfl)
+
+end Integral
 
 /-- **Finitely many points detect the top homology of a compact manifold.** For a compact
 Hausdorff space modelled on a real normed space of finite dimension `n`, there is a finite set `F`

@@ -49,7 +49,8 @@ Floer strip contributes to its energy when the boundary Lagrangians move.
 
 ## Main declarations
 
-* `TauCeti.pathIntegral φ γ a b`: the integral of the `1`-form `φ` along `γ` from `a` to `b`.
+* `TauCeti.pathIntegral φ γ a b`: the integral of the `1`-form `φ` along `γ` from `a` to `b`;
+  `TauCeti.pathIntegralₗ`: along a `C¹` curve, the same integral as a linear map on smooth forms.
 * `TauCeti.continuousAt_apply_curveVelocity` and
   `TauCeti.IsSmoothForm.continuous_apply_curveVelocity`: the integrand is continuous at every
   parameter where the curve is `C¹` and the form is continuous at the point of the curve, so for
@@ -321,6 +322,23 @@ theorem IsSmoothForm.intervalIntegrable_apply_curveVelocity {φ : RoughForm I M 
     (hφ : IsSmoothForm I 0 φ) {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
     IntervalIntegrable (fun t ↦ φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t) volume a b :=
   (hφ.continuous_apply_curveVelocity hγ).intervalIntegrable a b
+
+/-- The line integral along a `C¹` curve `γ` over the oriented interval `a..b`, as a linear map
+on smooth `1`-forms (`TauCeti.pathIntegralₗ_apply`). -/
+def pathIntegralₗ {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ) :
+    SmoothForm I M F 1 →ₗ[ℝ] F where
+  toFun φ := pathIntegral φ.val γ a b
+  map_add' φ ψ := pathIntegral_add
+    ((φ.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity hγ a b)
+    ((ψ.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity hγ a b)
+  map_smul' c φ := pathIntegral_smul c φ.val γ a b
+
+/-- The linear map `TauCeti.pathIntegralₗ hγ a b` is the line integral along `γ` over `a..b`. -/
+@[simp]
+theorem pathIntegralₗ_apply {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I 1 γ) (a b : ℝ)
+    (φ : SmoothForm I M F 1) :
+    pathIntegralₗ hγ a b φ = pathIntegral φ.val γ a b :=
+  (rfl)
 
 /-- A form continuous at the points of a `C¹` arc is interval integrable along the arc.
 The curve only needs to be `C¹` within the closed interval, including at its endpoints. -/

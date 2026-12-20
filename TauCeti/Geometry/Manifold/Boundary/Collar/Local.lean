@@ -58,6 +58,8 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
+* `TauCeti.EuclideanHalfSpace.isCompact_setOf_normalCoord_le`: the part `[0, t]` of the open
+  segment `[0, 1)` is compact for `t < 1`.
 * `TauCeti.EuclideanHalfSpace.isLocalDiffeomorphAt_normalRay`: the normal ray is a local
   diffeomorphism at every positive parameter.
 * `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
@@ -244,6 +246,16 @@ instance (ε : ℝ) : PreconnectedSpace (normalIioOpens ε) :=
   have := Subtype.preconnectedSpace (isPreconnected_Ico (a := (0 : ℝ)) (b := ε))
   (homeomorphNormalIioOpens ε).symm.surjective.denseRange.preconnectedSpace
     (homeomorphNormalIioOpens ε).symm.continuous
+
+/-- The part `[0, t]` of the depth parameter `[0, 1)` is compact for `t < 1`. -/
+theorem isCompact_setOf_normalCoord_le {t : ℝ} (ht : t < 1) :
+    IsCompact {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≤ t} := by
+  have hI : IsCompact (((↑) : Ico (0 : ℝ) 1 → ℝ) ⁻¹' Icc 0 t) :=
+    IsInducing.subtypeVal.isCompact_preimage' isCompact_Icc fun s hs ↦
+      ⟨⟨s, hs.1, hs.2.trans_lt ht⟩, rfl⟩
+  convert (homeomorphNormalIioOpens 1).isCompact_preimage.2 hI using 1
+  ext s
+  simp [(s : EuclideanHalfSpace 1).property]
 
 /-- The open embedding `t ↦ eᵗ` of the real line onto the open part `(0, ∞)` of the
 one-dimensional half-space. -/

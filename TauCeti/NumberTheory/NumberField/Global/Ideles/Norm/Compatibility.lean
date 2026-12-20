@@ -97,6 +97,12 @@ theorem ideleNorm_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
   simp only [coe_ideleNorm]
   rw [prod_infiniteFactors_ideleNormMap, prod_finiteFactors_ideleNormMap]
 
+/-- A relative norm-one idele has absolute norm one. -/
+@[simp]
+theorem ideleNorm_eq_one_of_normOneIdeles (x : normOneIdeles K L) :
+    ideleNorm x.val = 1 := by
+  rw [← ideleNorm_ideleNormMap (K := K) x.val, mem_normOneIdeles_iff.mp x.property, map_one]
+
 /-- The relative norm of idele classes preserves their global norm. In particular it sends
 norm-one classes to norm-one classes. -/
 @[simp]

@@ -68,6 +68,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
+* `AlgHom.instModuleFiniteRange`: the range of an algebra homomorphism out of a finite module is
+  finite.
 * `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
   `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
@@ -264,12 +266,18 @@ theorem AlgHom.algEquivOfFinrankEq_apply (f : L →ₐ[K] M)
 
 end FinrankEq
 
-/-! ### Ranges of composition maps -/
+/-! ### Ranges of algebra homomorphisms and of composition maps -/
 
 section Ranges
 
 variable {k A R S : Type*} [CommSemiring k]
   [Semiring A] [Algebra k A] [Semiring R] [Algebra k R] [Semiring S] [Algebra k S]
+
+/-- The range of an algebra homomorphism out of a finite module is finite. This is the
+`Subalgebra` form of Mathlib's `Module.Finite.range` for linear maps. -/
+instance AlgHom.instModuleFiniteRange [Module.Finite k R] (f : R →ₐ[k] S) :
+    Module.Finite k f.range :=
+  .of_surjective f.rangeRestrict.toLinearMap f.rangeRestrict_surjective
 
 /-- A homomorphism lifts through an injective coefficient map exactly when all its values lie
 in the image. -/

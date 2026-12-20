@@ -85,6 +85,12 @@ theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
     cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
   simp
 
+/-- For `q ≠ 0`, the bicharacter at `q⁻¹` is the pointwise inverse of the bicharacter at `q`. -/
+theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) (i j : ι) :
+    cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
+  rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
+  exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
+
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
 

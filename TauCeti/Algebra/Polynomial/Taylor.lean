@@ -36,6 +36,8 @@ subleading coefficient moves by `p.natDegree * p.leadingCoeff * r`. Over a ring 
 for the Tschirnhaus shift: if `u = p.natDegree * p.leadingCoeff` is a unit, then translating by
 `r = -u⁻¹ * p.nextCoeff` removes the subleading coefficient. This applies for instance over a field
 in which `(p.natDegree : R) ≠ 0`. Over a semiring without negation such an `r` need not exist.
+Since translation preserves the leading coefficient, over a ring in which `2 a = 0` forces `a = 0`
+the map `q ↦ q(X + c) + q(X)` is injective.
 
 Collecting the Hasse derivatives of order below `n` at `r` gives the Taylor coordinates
 `TauCeti.taylorJet r n : R[X] →ₗ[R] Fin n → R`. Over any ring they are surjective, and their
@@ -94,6 +96,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   expansion and the Hasse derivatives of a rescaled polynomial `p(a X)`.
 * `Polynomial.nextCoeff_taylor`: the subleading coefficient of the Taylor expansion of `p` at `r`
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
+* `Polynomial.comp_X_add_C_add_self_injective`: over a ring without `2`-torsion, the map
+  `q ↦ q(X + c) + q(X)` is injective.
 * `TauCeti.taylorJet_sum_smul_X_sub_C_pow`, `TauCeti.taylorJet_surjective`: the coordinates `c`
   are attained by `∑ k, c k • (X - C r) ^ k`, over any ring.
 * `TauCeti.taylorJet_eq_zero_iff`, `TauCeti.ker_taylorJet`: the Taylor coordinates of order below
@@ -238,6 +242,21 @@ theorem nextCoeff_taylor {R : Type*} [Semiring R] (p : R[X]) (r : R) :
   obtain ⟨d, hd⟩ : ∃ d, p.natDegree = d + 1 := ⟨_, (Nat.succ_pred_eq_of_pos h).symm⟩
   simp only [eval_add, eval_C_mul, eval_X, eval_C, hasseDeriv_coeff]
   simp [leadingCoeff, hd, add_comm 1 d, add_comm (p.coeff d)]
+
+/-- Over a ring without `2`-torsion, the map `q ↦ q(X + c) + q(X)` is injective: it multiplies the
+leading coefficient by `2`. With `2`-torsion it is not: if `a + a = 0`, it sends the constant
+polynomial `a` to `0`. -/
+theorem comp_X_add_C_add_self_injective {S : Type*} [Ring S] (h2 : IsSMulRegular S (2 : ℕ))
+    (c : S) : Function.Injective fun q : S[X] ↦ q.comp (X + C c) + q := by
+  have hzero (q : S[X]) (hq : q.comp (X + C c) + q = 0) : q = 0 := by
+    have hlead := congrArg (fun r : S[X] ↦ r.coeff q.natDegree) hq
+    simp only [coeff_add, ← taylor_apply, coeff_taylor_natDegree, coeff_zero, coeff_natDegree,
+      ← two_nsmul] at hlead
+    exact leadingCoeff_eq_zero.1 (h2 (hlead.trans (smul_zero 2).symm))
+  intro p q hpq
+  refine sub_eq_zero.1 (hzero _ ?_)
+  rw [sub_comp, sub_add_sub_comm]
+  exact sub_eq_zero.2 hpq
 
 /-- The Hasse derivative of order `i` of `(X - r) ^ m` is `1` at `r` if `i = m`, and `0`
 otherwise: the Taylor expansion of `(X - r) ^ m` at `r` is `X ^ m`. -/

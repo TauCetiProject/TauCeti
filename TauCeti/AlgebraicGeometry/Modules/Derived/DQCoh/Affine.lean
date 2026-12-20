@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
@@ -34,10 +35,14 @@ on unbounded complexes.
 * The equivalence is compatible with the standard `t`-structures. Its functor `M ↦ M~` is exact, so
   it commutes with cohomology and, being faithful, preserves and reflects complexes with cohomology
   in degrees `≤ n` or `≥ n` (`Functor.isLE_mapDerivedCategory_obj_iff`,
-  `Functor.isGE_mapDerivedCategory_obj_iff`). Dually, on `D_QCoh(𝒪_{Spec A})` derived global
-  sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))` (`DQCoh.homologyDerivedModuleSpecΓIso`)
-  and are `t`-exact (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`,
-  `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
+  `Functor.isGE_mapDerivedCategory_obj_iff`). Since the functor induced by an exact functor is
+  `t`-exact (`Functor.tExact_mapDerivedCategory`), so is its factorization through
+  `D_QCoh(𝒪_{Spec A})` (`ObjectProperty.tExact_lift`): the functor of `DQCoh.affineEquiv` is a
+  `t`-exact triangulated functor for the standard `t`-structure `DQCoh.tStructure (Spec A)` of
+  `D_QCoh(𝒪_{Spec A})` (`DQCoh.affineEquiv_functor_tExact`). Dually, on `D_QCoh(𝒪_{Spec A})`
+  derived global sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))`
+  (`DQCoh.homologyDerivedModuleSpecΓIso`) and are `t`-exact
+  (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`, `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -380,6 +385,36 @@ lemma DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A
     asIso ((tildeDerivedAdjunction A).counit.app K)
   rw [← (tilde.functor A).isGE_mapDerivedCategory_obj_iff]
   exact ⟨fun _ ↦ TStructure.t.isGE_of_iso e n, fun _ ↦ TStructure.t.isGE_of_iso e.symm n⟩
+
+variable (A) in
+/-- The functor of `DQCoh.affineEquiv`, induced by `M ↦ M~`, commutes with shifts: it is the
+functor `D(A) ⥤ D(𝒪_{Spec A})` induced by `M ↦ M~`, with values in `D_QCoh(𝒪_{Spec A})`. -/
+noncomputable instance DQCoh.commShiftAffineEquivFunctor :
+    (DQCoh.affineEquiv A).functor.CommShift ℤ :=
+  inferInstanceAs (((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).CommShift ℤ)
+
+/-- The identification `DQCoh.affineEquivFunctorIso` of the functor of `DQCoh.affineEquiv` with
+the functor `D(A) ⥤ D(𝒪_{Spec A})` induced by `M ↦ M~` is compatible with the shifts. -/
+instance DQCoh.affineEquivFunctorIso_hom_commShift :
+    NatTrans.CommShift (DQCoh.affineEquivFunctorIso A).hom ℤ :=
+  inferInstanceAs (NatTrans.CommShift ((DQCoh (Spec A)).liftCompιIso
+    (tilde.functor A).mapDerivedCategory (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).hom ℤ)
+
+variable (A) in
+/-- The functor of `DQCoh.affineEquiv`, induced by `M ↦ M~`, is a triangulated functor. -/
+instance DQCoh.affineEquiv_functor_isTriangulated : (DQCoh.affineEquiv A).functor.IsTriangulated :=
+  inferInstanceAs ((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).IsTriangulated
+
+variable (A) in
+/-- **The affine equivalence is `t`-exact**: the functor of `DQCoh.affineEquiv A`, induced by
+`M ↦ M~`, is `t`-exact for the standard `t`-structure of `D(A)` and the standard `t`-structure
+`DQCoh.tStructure (Spec A)` of `D_QCoh(𝒪_{Spec A})`, because `M ↦ M~` is exact. -/
+instance DQCoh.affineEquiv_functor_tExact :
+    (DQCoh.affineEquiv A).functor.TExact TStructure.t (DQCoh.tStructure (Spec A)) :=
+  inferInstanceAs (((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).TExact TStructure.t (DQCoh.tStructure (Spec A)))
 
 end AffineEquiv
 

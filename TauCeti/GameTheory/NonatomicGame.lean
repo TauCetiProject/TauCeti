@@ -41,6 +41,10 @@ The sums defining total latency and Beckmann's potential use a finite resource t
 * `NonatomicGame.isMinOn_of_isWardrop` and `NonatomicGame.latency_load_eq_of_isWardrop`:
   for nondecreasing latencies, even with jumps, equilibria minimize the potential and
   agree on resource, route and total latencies. Strict increase also gives equal loads.
+* `NonatomicGame.totalLatency_le_of_affine` bounds the total latency of a Wardrop equilibrium
+  by `4/3` times that of any feasible flow for affine latencies with nonnegative coefficients.
+  `NonatomicGame.totalLatency_le_of_affine_on_loads` only requires this formula at the two
+  loads of each resource appearing on a route.
 
 Regularity is needed only for resources appearing on some route and only between zero
 and aggregate demand.
@@ -54,6 +58,8 @@ and aggregate demand.
   Corollary 2.5.3. We use the least-latency condition directly, which can differ from the
   small-shift condition for discontinuous latencies.
 * T. Roughgarden, *CS364A: Algorithmic Game Theory* (2013), Lecture 11, §§4–5 and Lecture 13, §2.
+* T. Roughgarden and É. Tardos, *How Bad Is Selfish Routing?* (2002), for the affine bound.
+  See also Roughgarden, *Selfish Routing*, Theorem 3.2.6.
 -/
 
 public section
@@ -357,6 +363,40 @@ theorem IsWardrop.sum_latency_mul_sub_nonneg [Fintype E] (hf : G.IsWardrop f)
     (hg : G.IsFeasible g) :
     0 ≤ ∑ e, G.latency e (G.load f e) * (G.load g e - G.load f e) :=
   hf.sum_latency_mul_sub_nonneg_of_subset hg (subset_univ _)
+
+/-! ## Price of anarchy -/
+
+/-- A Wardrop equilibrium `f` costs at most `4/3` times as much as a feasible flow `g` if,
+for each resource appearing on a route, an affine function with nonnegative coefficients
+agrees with its latency at both the load of `f` and the load of `g`. -/
+theorem totalLatency_le_of_affine_on_loads [Fintype E] (α β : E → ℝ)
+    (hα : ∀ e ∈ G.resources, 0 ≤ α e) (hβ : ∀ e ∈ G.resources, 0 ≤ β e)
+    (hG : ∀ e ∈ G.resources, ∀ x ∈ ({G.load f e, G.load g e} : Set ℝ),
+      G.latency e x = α e * x + β e)
+    (hf : G.IsWardrop f) (hg : G.IsFeasible g) :
+    G.totalLatency f ≤ 4 / 3 * G.totalLatency g := by
+  have h : G.totalLatency f ≤ G.totalLatency g + G.totalLatency f / 4 := by
+    refine (hf.totalLatency_le_sum_load_mul hg).trans ?_
+    simp only [totalLatency_def, Finset.sum_div, ← sum_add_distrib]
+    refine sum_le_sum fun e _ ↦ ?_
+    by_cases he : e ∈ G.resources
+    case neg => simp [G.load_eq_zero_of_notMem_resources _ he]
+    rw [hG e he (G.load f e) (by simp), hG e he (G.load g e) (by simp)]
+    linarith only [mul_le_mul_of_nonneg_left
+      (two_mul_le_add_sq (G.load f e / 2) (G.load g e)) (hα e he),
+      mul_nonneg (hf.load_mem_Icc e).1 (hβ e he)]
+  linarith only [h]
+
+/-- The Roughgarden–Tardos bound. For affine latencies with nonnegative coefficients, the
+total latency of a Wardrop equilibrium is at most `4/3` times that of any feasible flow. -/
+theorem totalLatency_le_of_affine {K E : Type*} {P : K → Type*} [Fintype K]
+    [∀ k, Fintype (P k)] [Fintype E] [DecidableEq E] (G : NonatomicGame K E P)
+    (α β : E → ℝ) (hα : ∀ e, 0 ≤ α e) (hβ : ∀ e, 0 ≤ β e)
+    (hG : ∀ e x, G.latency e x = α e * x + β e) {f g : ∀ k, P k → ℝ}
+    (hf : G.IsWardrop f) (hg : G.IsFeasible g) :
+    G.totalLatency f ≤ 4 / 3 * G.totalLatency g :=
+  G.totalLatency_le_of_affine_on_loads α β (fun e _ ↦ hα e) (fun e _ ↦ hβ e)
+    (fun e _ x _ ↦ hG e x) hf hg
 
 /-! ## Uniqueness -/
 

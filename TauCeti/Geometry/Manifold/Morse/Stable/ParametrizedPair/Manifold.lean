@@ -231,11 +231,8 @@ private theorem exists_isSliceChart_univ_prod_unstableSet (hX₀ : IsAdaptedPseu
         (univ ×ˢ hX₀.flow.unstableSet a) := by
   obtain ⟨L, φ, -, hzφ, hφ, hs⟩ :=
     hX₀.exists_isSliceChart_unstableSet hf₀ (hX₀.mfderiv_eq_zero_of_mem_unstableSet hz) hz
-  refine ⟨L, (OpenPartialHomeomorph.refl ℝ).prod φ, ⟨mem_univ _, hzφ⟩,
-    IsManifold.maximalAtlas_subset_of_le (by simp) (IsManifold.mem_maximalAtlas_prod ?_ hφ), ?_⟩
-  · simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ)) (n := ∞) (0 : ℝ)
-  · rw [Submodule.prod_coe, Submodule.top_coe]
-    exact (isSliceChart_univ_iff.2 (subset_univ _)).prod hs
+  obtain ⟨q, hzq, hq, hqs⟩ := exists_isSliceChart_univ_prod hφ hs (x := z) hzφ
+  exact ⟨L, q, hzq, IsManifold.maximalAtlas_subset_of_le (by simp) hq, hqs⟩
 
 /-- The tangent space of `ℝ × W^u_{X₀}(a)` at `z` is `ℝ × T W^u_{X₀}(a)`. -/
 private theorem span_mtangentConeAt_univ_prod_unstableSet (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
@@ -275,21 +272,15 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_ma
             ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') F z).toLinearMap : ℝ × E →ₗ[ℝ] E') :
             Submodule ℝ (ℝ × E)) : Set (ℝ × E))
         (univ ×ˢ hX₀.flow.unstableSet a ∩ F ⁻¹' hY.flow.stableSet c) := by
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `exists_isSliceChart_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
     hY.exists_isSliceChart_stableSet (hY.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁ hF hW htr
-  obtain ⟨q, hzq, hq, hs⟩ := exists_isSliceChart_inter_preimage_of_map_sup_eq_top le_rfl hF hq₁ hs₁
-    hzq₁ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂ hyψ hzs
-    (by rw [hW]; exact htr)
-  rw [hW, modelWithCornersSelf_prod] at hs
-  rw [modelWithCornersSelf_prod] at hq
-  exact ⟨q, hzq, hq, hs⟩
+  have h := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hF hq₁ hs₁
+    hzq₁ ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ)
+    hs₂ hyψ hzs (by rw [hW]; exact htr)
+  rw [hW] at h
+  exact h.1
 
 /-- **A transverse parametrized cut away from the edges is a manifold.** Let `F : ℝ × M → M'` be of
 class `C¹`, `X₀` a pseudo-gradient adapted to the Morse function `f₀` on `M` and `Y` a
@@ -392,20 +383,15 @@ theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
         (univ ×ˢ hX₀.flow.unstableSet a ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet b) z) =
       hX₀.parametrizedPairTangent hX₁ Φ a b z := by
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
-  -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting theorem
-  -- `span_mtangentConeAt_inter_preimage_of_map_sup_eq_top` needs.
-  let _ := chartedSpaceProd ℝ E ℝ M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   obtain ⟨L₂, ψ, -, hyψ, hψ, hs₂⟩ :=
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hzs) hzs
   have hW := span_mtangentConeAt_univ_prod_unstableSet hX₀ hzu
-  rw [← modelWithCornersSelf_prod] at hq₁ hΦ hW htr
-  have h := span_mtangentConeAt_inter_preimage_of_map_sup_eq_top le_rfl hΦ hq₁ hs₁ hzq₁
-    ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ) hs₂
-    hyψ hzs (by rw [hW]; exact htr)
-  rw [hW, modelWithCornersSelf_prod] at h
-  exact h
+  have h := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁ hs₁
+    hzq₁ ⟨mem_univ _, hzu⟩ (IsManifold.maximalAtlas_subset_of_le (m := 1) (n := ∞) (by simp) hψ)
+    hs₂ hyψ hzs (by rw [hW]; exact htr)
+  rw [hW] at h
+  exact h.2
 
 namespace IsParametrizedMorseSmalePair
 
