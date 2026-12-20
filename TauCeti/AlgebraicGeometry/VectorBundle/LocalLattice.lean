@@ -370,6 +370,7 @@ theorem existsUnique_mapIso_genericFiber_eq_iff_forall_point {E F : FiniteLocall
   have hinv : ∀ x, ∀ w ∈ localLattice F x, e.inv.hom w ∈ localLattice E x := fun x w hw ↦ by
     obtain ⟨v, hv, hv_eq⟩ := Submodule.mem_map.mp (he x ▸ hw)
     rw [← hv_eq]
+    -- The image witness uses restrictScalars, whose underlying function is the same fiber map.
     change e.inv.hom (e.hom.hom v) ∈ localLattice E x
     rw [genericFiber_hom_inv_id_apply]
     exact hv
