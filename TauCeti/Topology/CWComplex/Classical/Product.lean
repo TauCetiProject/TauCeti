@@ -37,14 +37,16 @@ condition is automatic (`Topology.CWComplex.mkFinite`).
   of a product cell are described by `TauCeti.map_cellProdEquiv_symm_apply`,
   `TauCeti.openCell_cellProdEquiv_symm`, `TauCeti.closedCell_cellProdEquiv_symm` and
   `TauCeti.cellFrontier_cellProdEquiv_symm`.
-* `TauCeti.skeletonLT_cwComplexProd`: the `(< n)`-skeleton of `C ×ˢ D` is the union of the
-  products `skeleton C p ×ˢ skeleton D q` with `p + q < n`.
+* `TauCeti.skeletonLT_cwComplexProd`, `TauCeti.skeleton_cwComplexProd`: the `(< n)`-skeleton
+  (`m`-skeleton) of `C ×ˢ D` is the union of the products `skeleton C p ×ˢ skeleton D q` with
+  `p + q < n` (`p + q ≤ m`).
 * `TauCeti.nat_card_cell_prod`: `C ×ˢ D` has `∑_{p + q = n} #(p-cells of C) · #(q-cells of D)`
   cells of dimension `n`.
 * `TauCeti.cwComplexProdOfLocallyCompactSpace`: the product CW structure on `C ×ˢ D` for `D`
   locally compact, with its cells `TauCeti.cellProdEquivOfLocallyCompactSpace` and the same
   descriptions of characteristic maps, open cells, closed cells, boundaries and skeleta
-  (`TauCeti.skeletonLT_cwComplexProdOfLocallyCompactSpace`). It is not an instance, since it
+  (`TauCeti.skeletonLT_cwComplexProdOfLocallyCompactSpace`,
+  `TauCeti.skeleton_cwComplexProdOfLocallyCompactSpace`). It is not an instance, since it
   agrees with `TauCeti.cwComplexProd` on finite complexes only up to unfolding
   (`TauCeti.cwComplexProdOfLocallyCompactSpace_eq_cwComplexProd`).
 * `TauCeti.FiniteCWType.prod`: a product of two spaces of finite CW type has finite CW type.
@@ -343,6 +345,16 @@ theorem skeletonLT_cwComplexProd (n : ℕ∞) :
   skeletonLT_prod cellProdEquiv (fun _ ↦ openCell_cellProdEquiv_symm) n
 
 omit c in
+variable [T2Space X] [T2Space Y] in
+/-- The skeleta of `TauCeti.cwComplexProd` are the product-cell skeleta: a point lies in the
+`m`-skeleton of `C ×ˢ D` iff it lies in `skeleton C p ×ˢ skeleton D q` for some `p + q ≤ m`. -/
+theorem skeleton_cwComplexProd (m : ℕ∞) :
+    (skeleton (C ×ˢ D) m : Set (X × Y)) =
+      ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) ≤ m),
+        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) := by
+  simp_rw [skeleton, skeletonLT_cwComplexProd, ENat.natCast_lt_add_one_iff]
+
+omit c in
 /-- The number of `n`-cells of `C ×ˢ D` is `∑_{p + q = n} #(p-cells of C) · #(q-cells of D)`. -/
 theorem nat_card_cell_prod (n : ℕ) :
     Nat.card (cell (C ×ˢ D) n) =
@@ -477,6 +489,16 @@ theorem skeletonLT_cwComplexProdOfLocallyCompactSpace (n : ℕ∞) :
         (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) :=
   skeletonLT_prod cellProdEquivOfLocallyCompactSpace
     (fun _ ↦ openCell_cellProdEquivOfLocallyCompactSpace_symm) n
+
+omit c in
+/-- The skeleta of `TauCeti.cwComplexProdOfLocallyCompactSpace` are the product-cell skeleta: a
+point lies in the `m`-skeleton of `C ×ˢ D` iff it lies in `skeleton C p ×ˢ skeleton D q` for some
+`p + q ≤ m`. -/
+theorem skeleton_cwComplexProdOfLocallyCompactSpace (m : ℕ∞) :
+    (skeleton (C ×ˢ D) m : Set (X × Y)) =
+      ⋃ (p : ℕ) (q : ℕ) (_ : ((p + q : ℕ) : ℕ∞) ≤ m),
+        (skeleton C p : Set X) ×ˢ (skeleton D q : Set Y) := by
+  simp_rw [skeleton, skeletonLT_cwComplexProdOfLocallyCompactSpace, ENat.natCast_lt_add_one_iff]
 
 end LocallyCompact
 
