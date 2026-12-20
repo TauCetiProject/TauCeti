@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.CartanChart
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
 import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Group.Compact.Endomorphism
@@ -142,11 +143,9 @@ theorem eq_of_le_of_map_conj_eq_map_conj {K L : Subgroup G} (hK : IsCompact (K :
     (h : L.map (MulAut.conj g).toMonoidHom = K.map (MulAut.conj g').toMonoidHom) : L = K := by
   -- `L` is the conjugate of `K` by `g⁻¹ g'`, which is contained in `K`, hence equal to it.
   have hL : L = K.map (MulAut.conj (g⁻¹ * g')).toMonoidHom := by
-    ext y
-    have hy : y ∈ L ↔ MulAut.conj g y ∈ L.map (MulAut.conj g).toMonoidHom := by
-      rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply]
-    rw [hy, h, Subgroup.mem_map_equiv, Subgroup.mem_map_equiv]
-    simp only [MulAut.conj_symm_apply, MulAut.conj_apply, mul_inv_rev, inv_inv, mul_assoc]
+    have h' := congrArg (fun S : Subgroup G ↦ S.map (MulAut.conj g⁻¹).toMonoidHom) h
+    simp only [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
+    exact (Subgroup.map_id L).symm.trans h'
   exact hL.trans (map_conj_eq_of_map_conj_le (I := I) hK _ (hL ▸ hLK))
 
 end TauCeti.Lie
