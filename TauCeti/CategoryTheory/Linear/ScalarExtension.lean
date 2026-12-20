@@ -54,6 +54,8 @@ has a `k`-linear structure, and for `E = k` with the algebra structure of an end
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
   `TauCeti.LinearScalarExtension.isoExt`, `TauCeti.LinearScalarExtension.hom_ext` and
   `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
+* `TauCeti.LinearScalarExtension.incl_comp_map_smul` and `TauCeti.LinearScalarExtension.isoLift`:
+  the converse, an `E`-linear functor restricts to a semilinear one and is its extension.
 
 ## References
 
@@ -289,11 +291,16 @@ category which is semilinear along `k → E` extends to the extension of scalars
 @[expose] def lift : LinearScalarExtension k E C ⥤ D :=
   let φ (X Y : C) : ((mk X : LinearScalarExtension k E C) ⟶ mk Y) →+ (F.obj X ⟶ F.obj Y) :=
     (TensorProduct.liftAddHom ((AddMonoidHom.compHom' F.mapAddHom).comp (smulAddHom E _))
+      -- `show` evaluates the composite of bundled homomorphisms. Their types contain `(mk X).obj`
+      -- in place of `X`, so `simp` with the lemmas on the composites makes no progress.
       fun r a f ↦ show (r • a) • F.map f = a • F.map (r • f) by
         rw [hF, Algebra.smul_def, mul_smul, smul_comm]).comp
       (homEquiv (mk X) (mk Y)).toAddMonoidHom
-  -- `homEquiv` is the identity, and `liftAddHom` is computed on pure tensors by definition
-  have hφ {X Y : C} (a : E) (f : X ⟶ Y) : φ X Y (tmul a f) = a • F.map f := by exact rfl
+  have hφ {X Y : C} (a : E) (f : X ⟶ Y) : φ X Y (tmul a f) = a • F.map f := by
+    -- `homEquiv` is the identity, and `liftAddHom` is computed on pure tensors by definition. The
+    -- lemmas `homEquiv_tmul` and `liftAddHom_tmul` do not apply, because `φ` has `F.obj X` in place
+    -- of `F.obj (mk X).obj`.
+    exact rfl
   -- an object `X` is `mk X.obj` by definition, see `mk_obj`
   { obj X := F.obj X.obj
     map {X Y} t := φ X.obj Y.obj t
@@ -311,6 +318,7 @@ theorem lift_map_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
   (rfl)
 
 instance : (lift F hF).Additive where
+  -- on the morphisms from `X` to `Y`, `lift F hF` is an additive homomorphism by definition
   map_add {_ _} t t' := by exact AddMonoidHom.map_add _ t t'
 
 private theorem lift_map_smul {X Y : C} (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y) (a : E) :
@@ -329,6 +337,9 @@ instance : (lift F hF).Linear E where
 /-- The extension of `F` restricts to `F`. -/
 def inclCompLiftIso : incl k E C ⋙ lift F hF ≅ F :=
   NatIso.ofComponents (fun X ↦ Iso.refl (F.obj X)) fun f ↦ by
+    -- `(incl k E C ⋙ lift F hF).map f` is `(lift F hF).map (tmul 1 f)`, and the components are
+    -- identities, both by definition. `simp` does not close the goal, because the objects are
+    -- `F.obj (mk X).obj` on one side and `F.obj X` on the other side.
     have h : (lift F hF).map (tmul 1 f) = F.map f :=
       (lift_map_tmul F hF 1 f).trans (one_smul E (F.map f))
     exact (Category.comp_id _).trans (h.trans (Category.id_comp _).symm)
@@ -417,6 +428,14 @@ theorem isoWhiskerLeft_isoExt (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') :
     Functor.isoWhiskerLeft (incl k E C) (isoExt α) = α :=
   Iso.ext (whiskerLeft_natTransExt α.hom)
 
+omit [G.Additive] in
+variable (G) in
+/-- The restriction to `C` of an `E`-linear functor on the extension of scalars is semilinear along
+`k → E`. This is the converse of the extension `lift`. -/
+theorem incl_comp_map_smul {X Y : C} (r : k) (f : X ⟶ Y) :
+    (incl k E C ⋙ G).map (r • f) = algebraMap k E r • (incl k E C ⋙ G).map f := by
+  rw [Functor.comp_map, incl_map_smul, G.map_smul, Functor.comp_map]
+
 /-- **Uniqueness of the extension**: an `E`-linear functor on the extension of scalars whose
 restriction to `C` is isomorphic to `F` is isomorphic to `lift F hF`. -/
 def liftUnique (F : C ⥤ D) [F.Additive]
@@ -432,6 +451,18 @@ theorem isoWhiskerLeft_liftUnique (F : C ⥤ D) [F.Additive]
     (α : incl k E C ⋙ G ≅ F) :
     Functor.isoWhiskerLeft (incl k E C) (liftUnique F hF α) = α ≪≫ (inclCompLiftIso F hF).symm :=
   isoWhiskerLeft_isoExt _
+
+variable (G) in
+/-- An `E`-linear functor on the extension of scalars is the extension of its restriction to `C`. -/
+def isoLift : G ≅ lift (incl k E C ⋙ G) (incl_comp_map_smul G) :=
+  liftUnique _ _ (Iso.refl _)
+
+/-- The isomorphism `isoLift G` restricts to the inverse of `inclCompLiftIso`. -/
+@[simp]
+theorem isoWhiskerLeft_isoLift :
+    Functor.isoWhiskerLeft (incl k E C) (isoLift G) =
+      (inclCompLiftIso (incl k E C ⋙ G) (incl_comp_map_smul G)).symm :=
+  (isoWhiskerLeft_liftUnique _ _ _).trans (Iso.refl_trans _)
 
 end Universal
 
