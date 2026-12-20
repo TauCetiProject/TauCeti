@@ -64,11 +64,11 @@ theorem IsBasicObject.of_iso (hX : IsBasicObject X) (e : X ≅ Y) : IsBasicObjec
   exact ⟨n, P, hP, h, ⟨e.symm ≪≫ φ⟩⟩
 
 /-- A zero object is basic by the empty decomposition. -/
-theorem isBasicObject_of_isZero (hX : IsZero X) : IsBasicObject X := by
+theorem _root_.CategoryTheory.Limits.IsZero.isBasicObject (hX : IsZero X) :
+    IsBasicObject X := by
   let P : Fin 0 → C := Fin.elim0
-  have hP : IsZero (⨁ P) :=
-    (IsZero.iff_id_eq_zero _).2 (biproduct.hom_ext _ _ fun i ↦ Fin.elim0 i)
-  exact ⟨0, P, fun i ↦ Fin.elim0 i, Function.injective_of_subsingleton _, ⟨hX.iso hP⟩⟩
+  exact ⟨0, P, fun i ↦ Fin.elim0 i, Function.injective_of_subsingleton _,
+    ⟨hX.iso (isZero_biproduct_of_isEmpty P)⟩⟩
 
 /-- An indecomposable object is basic by its one-term decomposition. -/
 theorem _root_.CategoryTheory.Indecomposable.isBasicObject (hX : Indecomposable X) :
