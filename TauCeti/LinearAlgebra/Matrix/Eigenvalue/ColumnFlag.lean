@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
-import TauCeti.LinearAlgebra.Matrix.Triangular.Flag
+import TauCeti.LinearAlgebra.Basis.Flag
+import TauCeti.LinearAlgebra.Basis.Triangular
 
 /-!
 # Column flags of the QR algorithm
