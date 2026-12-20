@@ -227,6 +227,9 @@ instance braidedLift [BraidedCategory C] [BraidedCategory D] [F.Braided] :
     (P.lift F hF).Braided where
   braided X Y := P.hom_ext (Functor.LaxBraided.braided (F := F) X Y)
 
+@[simp] lemma braidedLift_toMonoidal [BraidedCategory C] [BraidedCategory D] [F.Braided] :
+    (P.braidedLift F hF).toMonoidal = P.monoidalLift F hF := (rfl)
+
 variable [F.Monoidal]
 
 /-- The unit comparison of the lift of `F` is that of `F`. -/

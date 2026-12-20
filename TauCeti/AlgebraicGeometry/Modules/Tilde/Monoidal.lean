@@ -187,6 +187,22 @@ instance moduleSpecΓFunctorLaxBraided : (moduleSpecΓFunctor (R := R)).LaxBraid
   { toLaxMonoidal := (tilde.adjunction (R := R)).rightAdjointLaxMonoidal
     braided := (tilde.adjunction (R := R)).rightAdjointLaxBraided.braided }
 
+/-- The unit of global sections is the adjoint of the associated sheaf unit comparison. -/
+theorem moduleSpecΓFunctor_ε :
+    ε (moduleSpecΓFunctor (R := R)) =
+      (tilde.adjunction (R := R)).unit.app _ ≫ moduleSpecΓFunctor.map (η (tilde.functor R)) := by
+  simp only [Adjunction.rightAdjointLaxMonoidal_ε,
+    Adjunction.homEquiv_unit]
+
+/-- The tensor comparison of global sections is the mate of the sheaf tensor comparison. -/
+theorem moduleSpecΓFunctor_μ (E F : (Spec R).Modules) :
+    μ (moduleSpecΓFunctor (R := R)) E F =
+      (tilde.adjunction (R := R)).unit.app _ ≫ moduleSpecΓFunctor.map
+        (δ (tilde.functor R) _ _ ≫ ((tilde.adjunction (R := R)).counit.app E ⊗ₘ
+          (tilde.adjunction (R := R)).counit.app F)) := by
+  simp only [Adjunction.rightAdjointLaxMonoidal_μ,
+    Adjunction.homEquiv_unit]
+
 /-- The canonical identification with sections of the associated sheaf is monoidal. -/
 instance isMonoidal_toTildeΓNatIso_hom :
     NatTrans.IsMonoidal (tilde.toTildeΓNatIso (R := R)).hom := by

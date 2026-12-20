@@ -298,10 +298,10 @@ variable {X} {Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- Pullback of finite locally free sheaves along any scheme morphism is strong symmetric
 monoidal, lifted from `Scheme.Modules.pullbackBraided`. -/
-instance pullbackBraided : (pullback f).Braided := by
-  -- The public instance cannot unfold the unexposed pullback definition directly.
-  rw [pullback_def]
-  exact ObjectProperty.braidedLift _ _ _
+instance pullbackBraided : (pullback f).Braided :=
+  inferInstanceAs (((Scheme.Modules.isFiniteLocallyFree X).lift
+    ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
+    (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property)).Braided)
 
 instance isMonoidal_pullbackCompιIso_hom {X' Y' : Scheme.{u}} (f : X' ⟶ Y') :
     NatTrans.IsMonoidal (pullbackCompιIso f).hom :=
@@ -317,11 +317,10 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
       eqToHom (pullback_obj_obj f (E ⊗ F)) ≫
         δ (Scheme.Modules.pullback f) E.obj F.obj ≫
         (eqToHom (pullback_obj_obj f E).symm ⊗ₘ eqToHom (pullback_obj_obj f F).symm) := by
-  -- The lifted functor acts by the ambient comparison, and the object transports
-  -- along `pullback_obj_obj` reduce to identities in this defining module.
-  change δ ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) E F =
-    𝟙 _ ≫ δ (Scheme.Modules.pullback f) E.obj F.obj ≫ (𝟙 _ ⊗ₘ 𝟙 _)
-  simp [Functor.OplaxMonoidal.comp_δ]
+  unfold pullback
+  erw [ObjectProperty.lift_δ_hom]
+  erw [eqToHom_refl, eqToHom_refl, eqToHom_refl]
+  simp [Functor.OplaxMonoidal.comp_δ, Scheme.Modules.pullback_δ]
 
 /-- The inverse unit comparison of pullback of finite locally free sheaves is
 `Scheme.Modules.pullbackObjUnitIso`. -/
@@ -329,10 +328,9 @@ theorem pullback_δ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_η_hom :
     (η (pullback f)).hom =
       eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
-  -- The lifted functor acts by the ambient comparison, and the object transports
-  -- along `pullback_obj_obj` reduce to identities in this defining module.
-  change η ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f) =
-    𝟙 _ ≫ (Scheme.Modules.pullbackObjUnitIso f).hom
+  unfold pullback
+  erw [ObjectProperty.lift_η_hom]
+  erw [eqToHom_refl]
   simp [Functor.OplaxMonoidal.comp_η, Scheme.Modules.pullback_η]
 
 end Monoidal
