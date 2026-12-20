@@ -90,8 +90,8 @@ theorem pseudocharacterMonoidAlgebraEquiv_apply {d : ℕ}
 theorem pseudocharacterMonoidAlgebraEquiv_symm_apply {d : ℕ}
     (τ : {τ : Γ → A // (∀ x y, τ (x * y) = τ (y * x)) ∧ τ 1 = d ∧
       ∀ γ : Fin (d + 1) → Γ, cycleSum τ γ = 0}) :
-    ((pseudocharacterMonoidAlgebraEquiv A Γ d).symm τ).val = (basis Γ A).constr A τ.val :=
-  (rfl)
+    ((pseudocharacterMonoidAlgebraEquiv A Γ d).symm τ).val = (basis Γ A).constr A τ.val := by
+  simp [pseudocharacterMonoidAlgebraEquiv]
 
 /-- **Change of coefficients.** If the linear extension of `τ` to `A[Γ]` is a pseudocharacter, then
 the linear extension of `f ∘ τ` to `B[Γ]` is a pseudocharacter, for a ring homomorphism
