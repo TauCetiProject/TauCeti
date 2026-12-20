@@ -66,6 +66,9 @@ near the injective point gives a positive pairing
 
 * `TauCeti.isZeroOneForm_structureVariationForm`: it is a `(0,1)`-form for `B` anticommuting with
   `J`.
+* `TauCeti.continuous_structureVariationForm`: the variation form of a smooth section of `End(TN)`
+  is a continuous one-form.
+* `TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`: it vanishes where `df = 0`.
 * `TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`: a
   one-form orthogonal to the variation forms vanishes at injective points.
 * `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: for a
@@ -157,6 +160,20 @@ theorem structureVariationForm_apply (z : S)
   -- The composite is applied factor by factor.
   rfl
 
+variable {f} in
+/-- **The variation form vanishes where `df = 0`.** At a point where the differential of `f`
+vanishes, as everywhere for a constant map, the one-form `½ B ∘ df_z ∘ j_z` is zero for every
+endomorphism `B`, so varying `J` does not move the Cauchy–Riemann section there. -/
+theorem structureVariationForm_eq_zero_of_mfderiv_eq_zero {z : S}
+    (hf : mfderiv 𝓘(ℝ, ℂ) I f z = 0) (B : TangentSpace I (f z) →L[ℝ] TangentSpace I (f z)) :
+    structureVariationForm f J z B = 0 := by
+  ext v
+  apply ((Jf).fiberEquiv z).injective
+  rw [fiberEquiv_structureVariationForm_apply, hf]
+  simp only [zero_apply, map_zero, smul_zero]
+  -- The fibre of `f *ᵖ TN` at `z` is `T_{f z} N`, with the same zero.
+  rfl
+
 variable {f J}
 
 /-- **The variation form is a `(0,1)`-form** at a point where `f` is pseudoholomorphic, for a
@@ -197,27 +214,51 @@ variable [FiniteDimensional ℝ E] {G : Type*} [NormedAddCommGroup G] [NormedSpa
 /-- `f^*(TN, J)` as a real vector bundle, by restriction of scalars. -/
 local instance : VectorBundle ℝ G (Jf).Fiber := VectorBundle.restrictScalars ℝ ℂ G (Jf).Fiber
 
-/-- Applying a smooth section `Y` of `End(TN)` to the image under `df` of a continuous tangent
-field `w` of `S`, read in `f^*(TN, J)`, gives a continuous section. -/
-private theorem continuousAt_fiberEquiv_symm_apply
+/-- Applying a smooth section `Y` of `End(TN)` to the image under `df` of a continuously varying
+tangent vector `g x` of `S`, read in `f^*(TN, J)` over the base point of `g x`, is continuous. -/
+private theorem continuousAt_fiberEquiv_symm_apply {X : Type*} [TopologicalSpace X]
     (Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯)
-    {w : Π y : S, TangentSpace 𝓘(ℝ, ℂ) y} {z : S}
-    (hw : ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y (w y)) z) :
-    ContinuousAt (fun y ↦ TotalSpace.mk' G (E := (Jf).Fiber) y
-      (((Jf).fiberEquiv y).symm (Y (f y) (mfderiv 𝓘(ℝ, ℂ) I f y (w y))))) z := by
-  have h₁ : ContinuousAt (fun y ↦ (⟨f y, mfderiv 𝓘(ℝ, ℂ) I f y (w y)⟩ : TangentBundle I N)) z :=
-    (f.contMDiff.continuous_tangentMap (by simp)).continuousAt.comp hw
-  have h₂ : ContinuousAt (fun y ↦
-      (⟨f y, Y (f y) (mfderiv 𝓘(ℝ, ℂ) I f y (w y))⟩ : TangentBundle I N)) z :=
+    {g : X → TangentBundle 𝓘(ℝ, ℂ) S} {x : X} (hg : ContinuousAt g x) :
+    ContinuousAt (fun x ↦ TotalSpace.mk' G (E := (Jf).Fiber) (g x).proj
+      (((Jf).fiberEquiv (g x).proj).symm
+        (Y (f (g x).proj) (mfderiv 𝓘(ℝ, ℂ) I f (g x).proj (g x).snd)))) x := by
+  have hp : ContinuousAt (fun x ↦ (g x).proj) x :=
+    (FiberBundle.continuous_proj ℂ (TangentSpace 𝓘(ℝ, ℂ))).continuousAt.comp hg
+  have h₁ : ContinuousAt (fun x ↦
+      (⟨f (g x).proj, mfderiv 𝓘(ℝ, ℂ) I f (g x).proj (g x).snd⟩ : TangentBundle I N)) x :=
+    (f.contMDiff.continuous_tangentMap (by simp)).continuousAt.comp hg
+  have h₂ : ContinuousAt (fun x ↦ (⟨f (g x).proj,
+      Y (f (g x).proj) (mfderiv 𝓘(ℝ, ℂ) I f (g x).proj (g x).snd)⟩ : TangentBundle I N)) x :=
     (Y.contMDiff.continuous.continuousAt.comp
-      f.contMDiff.continuous.continuousAt).clm_bundle_apply h₁
-  have h₃ : ContinuousAt (fun y ↦ TotalSpace.mk' E (E := (f : S → N) *ᵖ (TangentSpace I)) y
-      (Y (f y) (mfderiv 𝓘(ℝ, ℂ) I f y (w y)))) z :=
-    (inducing_pullbackTotalSpaceEmbedding E (TangentSpace I) f).continuousAt_iff.2
-      (continuousAt_id.prodMk h₂)
+      (f.contMDiff.continuous.continuousAt.comp hp)).clm_bundle_apply h₁
+  have h₃ : ContinuousAt (fun x ↦ TotalSpace.mk' E (E := (f : S → N) *ᵖ (TangentSpace I))
+      (g x).proj (Y (f (g x).proj) (mfderiv 𝓘(ℝ, ℂ) I f (g x).proj (g x).snd))) x :=
+    (inducing_pullbackTotalSpaceEmbedding E (TangentSpace I) f).continuousAt_iff.2 (hp.prodMk h₂)
   simpa only [Function.comp_def,
     Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply] using
     ((Jf).totalSpaceHomeomorph G).symm.continuous.continuousAt.comp h₃
+
+variable (f J G) in
+/-- **The variation form is continuous.** For a smooth section `Y` of `End(TN)`, the
+`f^*(TN, J)`-valued one-form `z ↦ ½ Y(f z) ∘ df_z ∘ j_z` (`TauCeti.structureVariationForm`) is a
+continuous section of the bundle of one-forms. -/
+theorem continuous_structureVariationForm
+    (Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
+    Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z
+        (structureVariationForm f J z (Y (f z))) := by
+  rw [continuous_hom_bundle_iff]
+  -- On the tangent bundle of `S`, the vector `v` at `z` goes to `½ Y(f z) (df_z (j_z v))`, read in
+  -- `f^*(TN, J)`.
+  have hj : Continuous fun q : TangentBundle 𝓘(ℝ, ℂ) S ↦
+      (⟨q.proj, (ofComplexManifold ℂ S).toEndomorphism q.proj q.snd⟩ : TangentBundle 𝓘(ℝ, ℂ) S) :=
+    ((ofComplexManifold ℂ S).toEndomorphism.contMDiff.continuous.comp
+      (FiberBundle.continuous_proj ℂ (TangentSpace 𝓘(ℝ, ℂ)))).clm_bundle_apply continuous_id
+  convert continuous_iff_continuousAt.2 fun q ↦
+    continuousAt_fiberEquiv_symm_apply ((2⁻¹ : ℝ) • Y) hj.continuousAt using 2 with q
+  rw [structureVariationForm_apply]
+  congr 1
+  exact (map_smul ((Jf).fiberEquiv q.proj).symm (2⁻¹ : ℝ) _).symm
 
 variable [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
   [RiemannianBundle (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Equivalence
 
+import Mathlib.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.AbsoluteValue.Rpow
 

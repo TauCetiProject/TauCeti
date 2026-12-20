@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Dominated random multipliers of unconditionally convergent series
@@ -46,17 +47,9 @@ theorem norm_sum_compLp_toSpanSingleton_le (s : Finset ι) (v : ι → E) (a : �
     (ha : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖a i ω‖ ≤ ‖G ω‖) :
     ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (v i)).compLp (a i)‖ ≤ 4 * C * ‖G‖ := by
   refine (Lp.norm_le_mul_norm_of_ae_le_mul (g := G) (c := 4 * C) ?_).trans_eq (by ring)
-  filter_upwards [Lp.coeFn_fun_finsetSum s fun i ↦
-    (ContinuousLinearMap.toSpanSingleton 𝕜 (v i)).compLp (a i),
-    (eventually_all_finset s).2 fun i _ ↦
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (v i)).coeFn_compLp (a i),
-    (eventually_all_finset s).2 ha] with ω hsum hterm hbound
+  filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp s a v,
+    (eventually_all_finset s).2 ha] with ω hsum hbound
   rw [hsum]
-  have heq : (∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (v i)).compLp (a i) ω) =
-      ∑ i ∈ s, a i ω • v i :=
-    Finset.sum_congr rfl fun i hi ↦ by
-      simpa only [ContinuousLinearMap.toSpanSingleton_apply] using hterm i hi
-  rw [heq]
   exact (TauCeti.norm_sum_smul_le_four_mul hC (norm_nonneg (G ω)) hbound).trans_eq (by ring)
 
 end Finset

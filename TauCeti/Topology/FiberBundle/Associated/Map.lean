@@ -21,7 +21,9 @@ fibres induces an embedding of associated total spaces
 invariant subspace of the fibre is a subspace of the associated bundle. Its image consists of the
 classes `[p, v]` with `v` in the image of the fibre map
 (`TauCeti.AssociatedBundle.mk_mem_range_totalSpaceMap_iff`), so an equivariant closed embedding
-induces a closed embedding (`TauCeti.AssociatedBundle.isClosedEmbedding_totalSpaceMap`).
+induces a closed embedding (`TauCeti.AssociatedBundle.isClosedEmbedding_totalSpaceMap`), and an
+equivariant open embedding an open embedding
+(`TauCeti.AssociatedBundle.isOpenEmbedding_totalSpaceMap`).
 
 The fibre maps use the existing glued carriers. Their formula in every preferred chart is
 `(b, v) ↦ (b, f v)`, so they preserve the original topologies and trivializations.
@@ -177,16 +179,28 @@ theorem mk_mem_range_totalSpaceMap_iff (f : F →[G] F') {b : B} (p : P b) (v : 
   rw [totalSpaceMap_mk, TotalSpace.mk_inj, mk_eq_mk_iff] at h
   exact ⟨(PrincipalBundle.division G q p)⁻¹ • u, by rw [map_smul, h, inv_smul_smul]⟩
 
+/-- The preimage of the image of the map induced by `f` under the class map `(p, v) ↦ [p, v]` is
+the set of pairs with `v` in the image of `f`. -/
+private theorem preimage_range_totalSpaceMap (f : F →[G] F') :
+    (fun x : TotalSpace G P × F' ↦
+      (⟨x.1.proj, mk G x.1.snd x.2⟩ : TotalSpace F' (AssociatedBundle G P F'))) ⁻¹'
+        Set.range (totalSpaceMap (P := P) f) = Prod.snd ⁻¹' Set.range f :=
+  Set.ext fun x ↦ mk_mem_range_totalSpaceMap_iff f x.1.snd x.2
+
 /-- The map induced by an equivariant map with closed image has closed image: it consists of the
 classes `[p, v]` with `v` in the image of the fibre map. -/
 theorem isClosed_range_totalSpaceMap (f : F →[G] F') (hf : IsClosed (Set.range f)) :
     IsClosed (Set.range (totalSpaceMap (P := P) f)) := by
-  rw [← (isOpenQuotientMap_totalSpaceMk_mk G P F').isQuotientMap.isClosed_preimage]
-  have hpre : (fun x : TotalSpace G P × F' ↦
-      (⟨x.1.proj, mk G x.1.snd x.2⟩ : TotalSpace F' (AssociatedBundle G P F'))) ⁻¹'
-        Set.range (totalSpaceMap (P := P) f) = Prod.snd ⁻¹' Set.range f :=
-    Set.ext fun x ↦ mk_mem_range_totalSpaceMap_iff f x.1.snd x.2
-  rw [hpre]
+  rw [← (isOpenQuotientMap_totalSpaceMk_mk G P F').isQuotientMap.isClosed_preimage,
+    preimage_range_totalSpaceMap]
+  exact hf.preimage continuous_snd
+
+/-- The map induced by an equivariant map with open image has open image: it consists of the
+classes `[p, v]` with `v` in the image of the fibre map. -/
+theorem isOpen_range_totalSpaceMap (f : F →[G] F') (hf : IsOpen (Set.range f)) :
+    IsOpen (Set.range (totalSpaceMap (P := P) f)) := by
+  rw [← (isOpenQuotientMap_totalSpaceMk_mk G P F').isQuotientMap.isOpen_preimage,
+    preimage_range_totalSpaceMap]
   exact hf.preimage continuous_snd
 
 /-- An equivariant closed embedding of fibres induces a closed embedding of associated total
@@ -195,6 +209,13 @@ of the associated bundle. -/
 theorem isClosedEmbedding_totalSpaceMap (f : F →[G] F') (hf : IsClosedEmbedding f) :
     IsClosedEmbedding (totalSpaceMap (P := P) f) :=
   ⟨isEmbedding_totalSpaceMap f hf.isEmbedding, isClosed_range_totalSpaceMap f hf.isClosed_range⟩
+
+/-- An equivariant open embedding of fibres induces an open embedding of associated total spaces,
+so the bundle associated with an open invariant subspace of the fibre is an open subspace of the
+associated bundle. -/
+theorem isOpenEmbedding_totalSpaceMap (f : F →[G] F') (hf : IsOpenEmbedding f) :
+    IsOpenEmbedding (totalSpaceMap (P := P) f) :=
+  ⟨isEmbedding_totalSpaceMap f hf.isEmbedding, isOpen_range_totalSpaceMap f hf.isOpen_range⟩
 
 /-- An equivariant homeomorphism induces a homeomorphism of associated total spaces. -/
 def homeomorph (f : F ≃ₜ F') (hf : ∀ (g : G) v, f (g • v) = g • f v) :
