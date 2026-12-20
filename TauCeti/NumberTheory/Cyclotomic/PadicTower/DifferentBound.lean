@@ -40,12 +40,13 @@ open ClassFieldTheory
 
 variable (p : ℕ) [Fact p.Prime]
 variable (L : IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]))
-  [Module.Finite ℚ_[p] L] [IsGalois ℚ_[p] L]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension ℚ_[p] L]
+  [Module.Finite ℚ_[p] L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [ValuativeExtension ℚ_[p] L]
 
 variable (M N : Type*) [Field M] [ValuativeRel M] [TopologicalSpace M]
   [IsNonarchimedeanLocalField M] [Field N] [ValuativeRel N] [TopologicalSpace N]
-  [IsNonarchimedeanLocalField N] [Algebra L M] [ValuativeExtension L M] [Module.Finite L M]
+  [IsNonarchimedeanLocalField N] [Algebra L M] [ValuativeExtension L M]
   [Algebra ℚ_[p] M] [IsScalarTower ℚ_[p] L M] [Algebra ℚ_[p] N]
   [ValuativeExtension ℚ_[p] N] [Module.Finite ℚ_[p] N] [Algebra N M]
   [IsScalarTower ℚ_[p] N M] [IsGalois ℚ_[p] N]
@@ -58,12 +59,16 @@ theorem differentExponent_div_absoluteRamificationIndex_le_of_le_cyclotomicTower
     (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p]))
     (hsup : (IsScalarTower.toAlgHom ℚ_[p] L M).fieldRange ⊔
       (IsScalarTower.toAlgHom ℚ_[p] N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup ℚ_[p] N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    (n : ℕ)
+    (hN : upperRamificationGroup ℚ_[p] N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    haveI : Module.Finite L M := finite_of_valuativeExtension L M
     haveI : Module.Finite ℚ_[p] M := Module.Finite.trans L M
     haveI : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
     (differentExponent L M : ℝ) / (absoluteRamificationIndex M p : ℝ) ≤
       ((n : ℝ) * ((unitsPrincipal p n).index : ℝ) + 1) /
         (absoluteRamificationIndex L p : ℝ) := by
+  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  haveI : Module.Finite L M := finite_of_valuativeExtension L M
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
   refine (differentExponent_div_absoluteRamificationIndex_le_of_upperRamificationGroup_eq_bot
@@ -78,7 +83,9 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
     (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p]))
     (hsup : (IsScalarTower.toAlgHom ℚ_[p] L M).fieldRange ⊔
       (IsScalarTower.toAlgHom ℚ_[p] N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup ℚ_[p] N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    (n : ℕ)
+    (hN : upperRamificationGroup ℚ_[p] N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    haveI : Module.Finite L M := finite_of_valuativeExtension L M
     haveI : Module.Finite ℚ_[p] M := Module.Finite.trans L M
     haveI : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
     ∃ (x : M) (r : ℤ), Algebra.trace L M x = 1 ∧
@@ -86,6 +93,8 @@ theorem exists_trace_eq_one_and_neg_le_div_absoluteRamificationIndex_of_le_cyclo
       -(((n : ℝ) * ((unitsPrincipal p n).index : ℝ) + 1) /
         (absoluteRamificationIndex L p : ℝ)) ≤
           (r : ℝ) / (absoluteRamificationIndex M p : ℝ) := by
+  haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  haveI : Module.Finite L M := finite_of_valuativeExtension L M
   have : Module.Finite ℚ_[p] M := Module.Finite.trans L M
   have : ValuativeExtension ℚ_[p] M := ValuativeExtension.trans ℚ_[p] L M
   have : IsGalois ℚ_[p] M :=

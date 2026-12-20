@@ -731,7 +731,7 @@ theorem psiNat_le_mul_index_upperRamificationGroup (n : ℕ) :
     exact ramificationGroup_antitone G S (by exact_mod_cast (Finset.mem_Icc.mp hi).2)
   have hc (i : ℕ) (hi : i ∈ Finset.Icc 1 m) :
       Nat.card U ≤ Nat.card (ramificationGroup G S i) :=
-    Nat.card_le_card_of_injective (Subgroup.inclusion (hsub i hi)) (Subgroup.inclusion_injective _)
+    Subgroup.card_le_of_le (hsub i hi)
   have hsum : (∑ i ∈ Finset.Icc 1 m, Nat.card (ramificationGroup G S i)) =
       n * Nat.card (ramificationGroup G S 0) := (psiNat_eq_iff G S).1 rfl
   have h₁ : m * Nat.card U ≤ n * Nat.card (ramificationGroup G S 0) := by
@@ -739,7 +739,7 @@ theorem psiNat_le_mul_index_upperRamificationGroup (n : ℕ) :
       _ = ∑ _i ∈ Finset.Icc 1 m, Nat.card U := by simp [Nat.card_Icc]
       _ ≤ _ := hsum ▸ (Finset.sum_le_sum fun i hi ↦ hc i hi)
   have h₂ : Nat.card (ramificationGroup G S 0) ≤ Nat.card G :=
-    Nat.card_le_card_of_injective Subtype.val Subtype.val_injective
+    (ramificationGroup G S 0).card_le_card_group
   have h₃ : m * Nat.card U ≤ (n * U.index) * Nat.card U := by
     calc
       _ ≤ n * Nat.card G := h₁.trans (Nat.mul_le_mul_left n h₂)

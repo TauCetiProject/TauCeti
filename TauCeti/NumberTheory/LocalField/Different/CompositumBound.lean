@@ -43,7 +43,7 @@ variable (K L M N : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField M] [Field N] [ValuativeRel N] [TopologicalSpace N]
   [IsNonarchimedeanLocalField N]
   [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
-  [Algebra L M] [ValuativeExtension L M] [Module.Finite L M]
+  [Algebra L M] [ValuativeExtension L M]
   [Algebra K M] [IsScalarTower K L M]
   [Algebra K N] [ValuativeExtension K N] [Module.Finite K N]
   [Algebra N M] [IsScalarTower K N M]
@@ -55,8 +55,10 @@ integral inverse Herbrand value of `L/K` at `n`. -/
 theorem differentExponent_le_ramificationIndex_mul_psiNat_add_one_of_upperRamificationGroup_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    (n : ℕ)
+    (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
     differentExponent L M ≤ ramificationIndex L M * (psiNat K L n + 1) := by
+  haveI : Module.Finite L M := finite_of_valuativeExtension L M
   have : Module.Finite K M := Module.Finite.trans L M
   have : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom K L M)
     (IsScalarTower.toAlgHom K N M) hsup
@@ -74,7 +76,8 @@ The relative ramification index cancels from the bound. -/
 theorem differentExponent_div_absoluteRamificationIndex_le_of_upperRamificationGroup_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    (n : ℕ)
+    (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
     (differentExponent L M : ℝ) / (absoluteRamificationIndex M p : ℝ) ≤
       ((psiNat K L n : ℝ) + 1) / (absoluteRamificationIndex L p : ℝ) := by
   have he : 0 < (ramificationIndex L M : ℝ) := by

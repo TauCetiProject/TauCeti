@@ -57,8 +57,9 @@ variable {K L : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
   [IsGalois K L]
 
-/-- If the upper ramification group is trivial at an integral depth, the different
-exponent is determined exactly by that depth and its inverse Herbrand value. -/
+/-- If the upper ramification group is trivial at an integral depth `n`, the different
+exponent `d`, relative ramification index `e` and inverse Herbrand value `ψ(n)` satisfy
+`d + ψ(n) + 1 = e * (n + 1)`. -/
 theorem differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot {n : ℕ}
     (h : upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
     differentExponent K L + (psiNat K L n + 1) = ramificationIndex K L * (n + 1) := by

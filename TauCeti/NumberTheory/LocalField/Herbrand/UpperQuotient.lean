@@ -214,7 +214,7 @@ variable (K L M N : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField M] [Field N] [ValuativeRel N] [TopologicalSpace N]
   [IsNonarchimedeanLocalField N]
   [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
-  [Algebra L M] [ValuativeExtension L M] [Module.Finite L M]
+  [Algebra L M] [ValuativeExtension L M]
   [Algebra K M] [IsScalarTower K L M]
   [Algebra K N] [ValuativeExtension K N] [Module.Finite K N]
   [Algebra N M] [IsScalarTower K N M]
@@ -227,12 +227,14 @@ theorem upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
     (v : RamificationIndexDomain) (hN : upperRamificationGroup K N v = ⊥) :
+    haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
     haveI : Module.Finite K M := Module.Finite.trans L M
     haveI : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top
       (IsScalarTower.toAlgHom K L M)
       (IsScalarTower.toAlgHom K N M) hsup
     haveI := IsGalois.tower_top_of_isGalois K L M
     upperRamificationGroup L M (inverseHerbrand K L v) = ⊥ := by
+  haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
   have : Module.Finite K M := Module.Finite.trans L M
   have : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom K L M)
     (IsScalarTower.toAlgHom K N M) hsup
@@ -245,11 +247,9 @@ theorem upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_
   let γ := (AlgEquiv.restrictScalarsHom (S := L) K) τ
   have hNfix : γ ∈ (IsScalarTower.toAlgHom K N M).fieldRange.fixingSubgroup := by
     rw [← AlgEquiv.ker_restrictNormalHom N]
-    have hmem : AlgEquiv.restrictNormalHom N γ ∈
-        (upperRamificationGroup K M v).map (AlgEquiv.restrictNormalHom N) :=
-      Subgroup.mem_map_of_mem _ hτ
-    rw [map_restrictNormalHom_upperRamificationGroup K N M, hN] at hmem
-    exact MonoidHom.mem_ker.mpr (Subgroup.mem_bot.mp hmem)
+    have hmap : (upperRamificationGroup K M v).map (AlgEquiv.restrictNormalHom N) = ⊥ := by
+      rw [map_restrictNormalHom_upperRamificationGroup K N M, hN]
+    exact ((upperRamificationGroup K M v).map_eq_bot_iff.mp hmap) hτ
   have hLfix : γ ∈ (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup := by
     rw [← TauCeti.embeddingSubgroup_def,
       ← TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup]
@@ -268,7 +268,9 @@ theorem upperRamificationGroup_inverseHerbrand_eq_bot_of_upperRamificationGroup_
 theorem upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot
     (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
-    (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    (n : ℕ)
+    (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
     haveI : Module.Finite K M := Module.Finite.trans L M
     haveI : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top
       (IsScalarTower.toAlgHom K L M)
@@ -276,6 +278,7 @@ theorem upperRamificationGroup_psiNat_eq_bot_of_upperRamificationGroup_eq_bot
     haveI := IsGalois.tower_top_of_isGalois K L M
     upperRamificationGroup L M ⟨psiNat K L n,
       Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ = ⊥ := by
+  haveI : Module.Finite L M := TauCeti.finite_of_valuativeExtension L M
   have : Module.Finite K M := Module.Finite.trans L M
   have : IsGalois K M := IsGalois.of_fieldRange_sup_fieldRange_eq_top (IsScalarTower.toAlgHom K L M)
     (IsScalarTower.toAlgHom K N M) hsup
