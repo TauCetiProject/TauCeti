@@ -41,9 +41,10 @@ noncomputable def ghostPullback : TruncatedWittVector p 2 R →+*
       (Ideal.Quotient.mk (span {(p : R)})) :=
   RingHom.pullbackLift _ _ (ghostComponent 0) (ghostComponent 1) (by
     ext x
-    rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.powMk_apply,
-      ghostComponent_zero, ghostComponent_one, eq_comm, Ideal.Quotient.eq, add_sub_cancel_left]
-    exact Ideal.mem_span_singleton.mpr (dvd_mul_right _ _))
+    symm
+    simp only [RingHom.comp_apply, Ideal.Quotient.powMk_apply, ghostComponent_zero,
+      ghostComponent_one, Ideal.Quotient.eq, Ideal.mem_span_singleton, add_sub_cancel_left,
+      dvd_mul_right])
 
 variable {p R}
 
@@ -65,8 +66,7 @@ theorem ghostPullback_surjective : Function.Surjective (ghostPullback p R) := by
 /-- Vanishing in the fibre product is simultaneous vanishing of the two ghosts. -/
 theorem ghostPullback_eq_zero_iff (x : TruncatedWittVector p 2 R) :
     ghostPullback p R x = 0 ↔ ghostComponent 0 x = 0 ∧ ghostComponent 1 x = 0 := by
-  rw [← Subtype.coe_inj, coe_ghostPullback_apply, Subring.coe_zero, Prod.mk.injEq,
-    Prod.fst_zero, Prod.snd_zero]
+  simp [Subtype.ext_iff]
 
 /-- The kernel consists of vectors `(0,a)` with `p * a = 0`. -/
 theorem mem_ker_ghostPullback_iff (x : TruncatedWittVector p 2 R) :
@@ -79,21 +79,18 @@ noncomputable def torsionByEquivKerGhostPullback :
     Submodule.torsionBy R R (p : R) ≃+ RingHom.ker (ghostPullback p R) where
   toFun a := ⟨verschiebung 1 ((oneEquiv p R).symm a.val), by
     rw [mem_ker_ghostPullback_iff]
-    refine ⟨verschiebung_coeff_zero _ _, ?_⟩
-    rw [← Fin.succ_zero_eq_one, verschiebung_coeff_succ, oneEquiv_symm_apply_coeff]
-    exact (Submodule.mem_torsionBy_iff ..).mp a.property⟩
+    simpa using (Submodule.mem_torsionBy_iff ..).mp a.property⟩
   invFun x := ⟨x.val.coeff 1, (Submodule.mem_torsionBy_iff ..).mpr
     ((mem_ker_ghostPullback_iff _).mp x.property).2⟩
   left_inv a := by
     apply Subtype.ext
-    dsimp only
-    rw [← Fin.succ_zero_eq_one, verschiebung_coeff_succ, oneEquiv_symm_apply_coeff]
+    simp
   right_inv x := by
     apply Subtype.ext
     ext i
     fin_cases i
     · exact (verschiebung_coeff_zero _ _).trans ((mem_ker_ghostPullback_iff _).mp x.property).1.symm
-    · exact (verschiebung_coeff_succ 1 _ (0 : Fin 1)).trans (oneEquiv_symm_apply_coeff _)
+    · simp
   map_add' a b := by
     apply Subtype.ext
     simp
