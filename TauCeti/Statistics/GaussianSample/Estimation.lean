@@ -62,6 +62,10 @@ private theorem gaussianSample_eq_exponentialFamilyMeasure [Nonempty ι]
   rw [exponentialFamilyMeasure_finiteMean_gaussianSample, mul_div_cancel_right₀ _ (by positivity),
     mul_div_cancel₀ _ (by exact_mod_cast hv)]
 
+private theorem gaussianSample_zero_var (m : ℝ) :
+    (Measure.pi fun _ : ι ↦ gaussianReal m 0) = Measure.dirac (fun _ ↦ m) := by
+  simp only [gaussianReal_zero_var, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
+
 /-- The sample mean is complete in the Gaussian location model with known variance. -/
 theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
     IsCompleteStatistic (fun m ↦ Measure.pi fun _ : ι ↦ gaussianReal m v) (finiteMean ℝ) := by
@@ -72,8 +76,8 @@ theorem isCompleteStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
       Filter.eventually_pure] using (hzero m).2
   by_cases hv : v = 0
   · subst v
-    simpa only [gaussianReal_zero_var, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac,
-      integral_dirac, ae_dirac_eq, Filter.eventually_pure] using (hzero m).2
+    simpa only [gaussianSample_zero_var, integral_dirac, ae_dirac_eq, Filter.eventually_pure]
+      using (hzero m).2
   have hN : Set.univ ⊆ naturalParameterSpace (Measure.pi fun _ : ι ↦ gaussianReal 0 v)
       (finiteMean ℝ) := by
     intro η _
@@ -100,7 +104,8 @@ theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
     refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
       (d := fun m _ ↦ m) (by fun_prop) ?_
     intro m
-    simp [gaussianReal_zero_var, ← Measure.infinitePi_eq_pi, Filter.EventuallyEq,
+    rw [gaussianSample_zero_var]
+    simp [Filter.EventuallyEq,
       finiteMean_eq_inv_smul_sum, ← Nat.cast_smul_eq_nsmul ℝ]
   let μ := Measure.pi fun _ : ι ↦ gaussianReal 0 v
   let η (m : ℝ) := m / v * Fintype.card ι
@@ -115,7 +120,7 @@ theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
   refine hasDensity_def.mpr ⟨(hg m).1.comp hT, Filter.Eventually.of_forall fun x ↦
     (hg m).2 (finiteMean ℝ x), ?_⟩
   rw [gaussianSample_eq_exponentialFamilyMeasure hv, exponentialFamilyMeasure_def, Measure.tilted]
-  rfl
+  simp only [g, Z, η, μ, Function.comp_def]
 
 /-- **Gaussian Lehmann–Scheffé theorem.** For any known variance, the mean of a nonempty
 Gaussian sample is a uniformly minimum variance unbiased estimator of the population mean. -/
