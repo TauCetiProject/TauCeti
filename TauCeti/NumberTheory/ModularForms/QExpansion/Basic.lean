@@ -569,7 +569,7 @@ theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh :
     AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
       ∀ᶠ τ in 𝓝 (ofComplex (Function.Periodic.invQParam h q)),
         MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) f τ := by
-  change AnalyticAt ℂ (Function.Periodic.cuspFunction h (f ∘ ofComplex)) q ↔ _
+  rw [_root_.UpperHalfPlane.cuspFunction]
   rw [TauCeti.Periodic.analyticAt_cuspFunction_iff hh.ne' hq,
     Complex.analyticAt_iff_eventually_differentiableAt]
   have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 (slitPlane_ne_zero hq)

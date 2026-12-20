@@ -198,7 +198,8 @@ theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : �
       b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
         k / 12 * TauCeti.eulerDeriv e q := (rfl)
 
-/-- The modular indicial polynomial in its cusp product form. -/
+/-- Unfolding the modular indicial polynomial as the sum of its shifted quadratic,
+linear and constant terms. -/
 theorem modularIndicialPolynomial_def (k b₁₀ b₀₀ ρ : ℂ) :
     modularIndicialPolynomial k b₁₀ b₀₀ ρ =
       (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀ := (rfl)
@@ -265,8 +266,9 @@ theorem coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirs
     simpa only [mul_one] using
       ((hS.sub tendsto_const_nhds).add (hE.const_mul ((k + 1) / 6))).congr' heq
   have hB : cuspFunction 1 B₁ 0 = fs 0 - 1 + (k + 1) / 6 := by
+    rw [UpperHalfPlane.cuspFunction]
     exact (Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne
-      1 (_ ∘ UpperHalfPlane.ofComplex)).trans hlim.limUnder_eq
+      1 (B₁ ∘ UpperHalfPlane.ofComplex)).trans hlim.limUnder_eq
   constructor
   · linear_combination -hB
   · simpa only [← hB] using hlim
@@ -314,8 +316,9 @@ theorem coeff_zero_eq_of_hasSum_sq_mul_modularOrdinaryZeroCoeff
         (hEuler.const_mul (k / 12))).congr' heq
   have hB : cuspFunction 1 B₀ 0 =
       gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144 := by
+    rw [UpperHalfPlane.cuspFunction]
     exact (Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne
-      1 (_ ∘ UpperHalfPlane.ofComplex)).trans hlim.limUnder_eq
+      1 (B₀ ∘ UpperHalfPlane.ofComplex)).trans hlim.limUnder_eq
   linear_combination -hB
 
 /-- The constant coefficients of the ordinary equation give the modular indicial polynomial
@@ -492,8 +495,8 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       hroot hN ha hb hb'
       (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
         c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
-    apply modular_solution_of_ordinary_series k (by simpa using hreg.1)
-      (by simpa using hreg.2.1) (by simpa using hreg.2.2)
+    simp only [sub_zero] at hreg
+    apply modular_solution_of_ordinary_series k hreg.1 hreg.2.1 hreg.2.2
     intro q hq
     exact hseries q hq.1 hq.2.1 hq.2.2
   · exact modular_solution_of_nonpositive_radius k hr b
@@ -534,9 +537,12 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       · subst s
         simp [hroot]
       · exact ha s (Nat.one_le_iff_ne_zero.mpr hs)
-    simpa using regularSingular_log_modular_solution k ρ ρ 0 0 hf hg hρ (by simp)
-      ha (by intro s hs; omega) (by simpa using hb')
-      (by intro q hq hqr hq1; simpa using hseries q hq hqr hq1)
+    simpa only [zero_mul, add_zero] using
+      regularSingular_log_modular_solution k ρ ρ 0 0 hf hg hρ
+        (by simp only [Nat.cast_zero, add_zero]) ha (by intro s hs; omega)
+        (by simpa only [Nat.cast_zero, add_zero, zero_mul, sub_zero] using hb')
+        (by intro q hq hqr hq1
+            simpa only [zero_mul, add_zero] using hseries q hq hqr hq1)
   · exact modular_solution_of_nonpositive_radius k hr a
 
 end TauCeti.ModularCovariantDifferentialEquations
