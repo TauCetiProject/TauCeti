@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
 # The small-slope region of `GL₂`
 
 This file computes the small-slope region `TauCeti.plusSmallSlopeRegion` of higher Coleman theory
-for `GL₂` and the weights `κ = (0, k)` with `k ≥ 2`, in the conventions of
+for `GL₂` and the weights `κ = (κ₀, κ₁)` with `κ₁ - κ₀ ≥ 2`, in the conventions of
 `TauCeti.NumberTheory.HigherColeman.SplitUnitary`: the rational root pairing
 `TauCeti.GeneralLinear.rationalRootPairing 1`, with the simple root `e₀ - e₁` and the Weyl
 vector `ρ = (1/2, -1/2)`, on which the Weyl group `W = {1, s}` acts by permuting the coordinates.
@@ -29,29 +29,34 @@ these two pairings: `λ ≤ λ'` exactly when the central components agree and
 `⟨λ, (1, 0)⟩ ≤ ⟨λ', (1, 0)⟩`.
 
 On the stratum `w`, the small-slope region is bounded by `A_w = w⁻¹ w₀,M (κ + ρ) + ρ`, which is
-`A_{w_0} = κ + 2ρ = (1, k - 1)` and `A_{w_1} = s(κ + ρ) + ρ = (k, 0)`, of slopes `1` and `k` along
-`(1, 0)`. For `k ≥ 2` the stratum compatible with `κ` is `w_0`
+`A_{w_0} = κ + 2ρ = (κ₀ + 1, κ₁ - 1)` and `A_{w_1} = s(κ + ρ) + ρ = (κ₁, κ₀)`. For
+`κ₁ - κ₀ ≥ 2` the stratum compatible with `κ` is `w_0`
 (`TauCeti.SplitUnitary.plusCompatibleStrata_one_of_two_le`), so `A_{w_1}` alone bounds the
-region: `λ` lies in it exactly when `λ ≥ (k, 0)` fails, that is, when a central component `k`
-forces `⟨λ, (1, 0)⟩ < k`. Among the slopes of central component `k`, the slope `k` along `(1, 0)`
-is excluded and the slope `k - 1` is admitted. For slopes shifted by `1`, as for an operator
-renormalized by `p⁻¹`, the endpoint is `k - 1`; for `k = 2` the two endpoints are `2` and `1`.
+region: `λ` lies in it exactly when `λ ≥ (κ₁, κ₀)` fails, that is, when a central component
+`κ₀ + κ₁` forces `⟨λ, (1, 0)⟩ < κ₁`.
+
+For `κ = (0, k)` with `k ≥ 2`, among the slopes of central component `k`, the slope `k` along
+`(1, 0)` is excluded and the slope `k - 1` is admitted. For slopes shifted by `1`, as for an
+operator renormalized by `p⁻¹`, the endpoint is `k - 1`; for `k = 2` the two endpoints are `2`
+and `1`.
 
 ## Main results
 
 * `TauCeti.SplitUnitary.inv_kostantRep_one_one_mul_leviLongestElement_smul_add_weylVector`:
   `A_{w_1} = (κ₁, κ₀)` for `κ = (κ₀, κ₁)`.
-* `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_iff_not_rootConeLE`: for `k ≥ 2` the
-  small-slope region of `(0, k)` consists of the `λ` with `λ ≥ (k, 0)` false, and
+* `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_iff_not_rootConeLE`: for `κ₁ - κ₀ ≥ 2` the
+  small-slope region of `κ` consists of the `λ` with `λ ≥ (κ₁, κ₀)` false, and
   `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_iff`: of the `λ` for which a central
-  component `k` forces `⟨λ, (1, 0)⟩ < k`.
+  component `κ₀ + κ₁` forces `⟨λ, (1, 0)⟩ < κ₁`.
+* `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_zero_iff`: for `κ = (0, k)` with `k ≥ 2`, a
+  central component `k` forces `⟨λ, (1, 0)⟩ < k`.
 * `TauCeti.SplitUnitary.integralWeight_notMem_plusSmallSlopeRegion_one`,
   `TauCeti.SplitUnitary.integralWeight_sub_one_mem_plusSmallSlopeRegion_one`: the weight
   `(k, 0)` of slope `k` is excluded, and the weight `(k - 1, 1)` of slope `k - 1` is admitted.
-* `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_iff_sub_one`: for slopes shifted by `1` the
-  endpoint is `k - 1`, and `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_two_iff`,
-  `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_two_iff_sub_one`: for `k = 2` the endpoints
-  are `2` and `1`.
+* `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_zero_iff_sub_one`: for slopes shifted by `1`
+  the endpoint is `k - 1`, and `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_zero_two_iff`,
+  `TauCeti.SplitUnitary.mem_plusSmallSlopeRegion_one_zero_two_iff_sub_one`: for `k = 2` the
+  endpoints are `2` and `1`.
 
 ## References
 
@@ -92,19 +97,19 @@ theorem inv_kostantRep_one_one_mul_leviLongestElement_smul_add_weylVector (x : F
   funext a
   fin_cases a <;> simp [Equiv.swap_apply_left, Equiv.swap_apply_right]
 
-/-- **The small-slope region of `κ = (0, k)` for `GL₂`**, for `k ≥ 2`: as the stratum `w_0 = 1` is
-compatible with `κ`, the region is bounded by the stratum `w_1` alone, and consists of the slopes
-`λ` for which `λ ≥ A_{w_1} = (k, 0)` fails. -/
-theorem mem_plusSmallSlopeRegion_one_iff_not_rootConeLE {k : ℤ} (hk : 2 ≤ k)
+/-- **The small-slope region of a weight `κ = (κ₀, κ₁)` of `GL₂` with `κ₁ - κ₀ ≥ 2`**: as the
+stratum `w_0 = 1` is compatible with `κ`, the region is bounded by the stratum `w_1`, the simple
+reflection, alone, and consists of the slopes `λ` for which `λ ≥ A_{w_1} = (κ₁, κ₀)` fails. -/
+theorem mem_plusSmallSlopeRegion_one_iff_not_rootConeLE {x : Fin 2 → ℤ} (hx : 2 ≤ x 1 - x 0)
     (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
     s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
-        (integralWeight ![0, k]) ↔
-      ¬ (rationalRootPairing.{u} 1).rootConeLE (rationalRootBase 1) (integralWeight ![k, 0]) s := by
-  have hA := inv_kostantRep_one_one_mul_leviLongestElement_smul_add_weylVector.{u} ![0, k]
-  simp only [Matrix.cons_val_one, Matrix.cons_val_zero] at hA
-  rw [mem_plusSmallSlopeRegion, plusCompatibleStrata_one_of_two_le (by simpa using hk)]
+        (integralWeight x) ↔
+      ¬ (rationalRootPairing.{u} 1).rootConeLE (rationalRootBase 1)
+        (integralWeight ![x 1, x 0]) s := by
+  have hA := inv_kostantRep_one_one_mul_leviLongestElement_smul_add_weylVector.{u} x
+  rw [mem_plusSmallSlopeRegion, plusCompatibleStrata_one_of_two_le hx]
   refine ⟨fun hs ↦ ?_, fun hs w hw hwC ↦ ?_⟩
-  · -- The stratum `w_1` is not compatible with `κ`, and its bound is `(k, 0)`.
+  · -- The stratum `w_1` is not compatible with `κ`, and its bound is `(κ₁, κ₀)`.
     rw [← hA]
     exact hs _ ((isMinimalCosetRep_inv_iff _).2 ⟨1, rfl⟩) (kostantRep_injective.ne (by decide))
   · -- The strata are `w_0` and `w_1`, and `w_0` is compatible with `κ`.
@@ -115,38 +120,46 @@ theorem mem_plusSmallSlopeRegion_one_iff_not_rootConeLE {k : ℤ} (hk : 2 ≤ k)
     · -- After `fin_cases`, `r` is the literal `⟨1, _⟩`, which is `1`.
       exact hA ▸ hs
 
+/-- **The small-slope region of a weight `κ = (κ₀, κ₁)` of `GL₂` with `κ₁ - κ₀ ≥ 2`, in terms of
+slopes**: a slope `λ` lies in it exactly when, if its central component `⟨λ, (1, 1)⟩` is
+`κ₀ + κ₁`, that of `A_{w_1} = (κ₁, κ₀)`, then its slope `⟨λ, (1, 0)⟩` along `t ↦ diag(t, 1)` is
+less than `κ₁`, that of `A_{w_1}`. -/
+theorem mem_plusSmallSlopeRegion_one_iff {x : Fin 2 → ℤ} (hx : 2 ≤ x 1 - x 0)
+    (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
+    s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
+        (integralWeight x) ↔
+      ((rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) = x 0 + x 1 →
+        (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) < x 1) := by
+  rw [mem_plusSmallSlopeRegion_one_iff_not_rootConeLE hx, rootConeLE_one_iff,
+    toLinearMap_integralWeight_one_tmul_one, toLinearMap_integralWeight_one_tmul_single_zero,
+    not_and, not_le]
+  simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
+  rw [add_comm (x 1 : ℚ)]
+  exact imp_congr_left eq_comm
+
 /-- **The small-slope region of `κ = (0, k)` for `GL₂` in terms of slopes**, for `k ≥ 2`: a slope
-`λ` lies in it exactly when, if its central component `⟨λ, (1, 1)⟩` is `k`, that of
-`A_{w_1} = (k, 0)`, then its slope `⟨λ, (1, 0)⟩` along `t ↦ diag(t, 1)` is less than `k`. -/
-theorem mem_plusSmallSlopeRegion_one_iff {k : ℤ} (hk : 2 ≤ k)
+`λ` lies in it exactly when, if its central component `⟨λ, (1, 1)⟩` is `k`, then its slope
+`⟨λ, (1, 0)⟩` along `t ↦ diag(t, 1)` is less than `k`. -/
+theorem mem_plusSmallSlopeRegion_one_zero_iff {k : ℤ} (hk : 2 ≤ k)
     (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
     s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
         (integralWeight ![0, k]) ↔
       ((rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) = k →
         (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) < k) := by
-  -- The weight `(k, 0)` has central component `k` and slope `k` along `(1, 0)`.
-  have h₁ : (rationalRootPairing.{u} 1).toLinearMap (integralWeight ![k, 0]) (1 ⊗ₜ 1) = k := by
-    rw [toLinearMap_integralWeight_tmul]
-    simp [Fin.sum_univ_succ]
-  have h₂ : (rationalRootPairing.{u} 1).toLinearMap (integralWeight ![k, 0])
-      (1 ⊗ₜ Pi.single (ULift.up 0) 1) = k := by
-    rw [toLinearMap_integralWeight_tmul]
-    simp [Pi.single_apply]
-  rw [mem_plusSmallSlopeRegion_one_iff_not_rootConeLE hk, rootConeLE_one_iff, h₁, h₂, not_and,
-    not_le]
-  exact imp_congr_left eq_comm
+  have h := mem_plusSmallSlopeRegion_one_iff.{u} (x := ![0, k]) (by simpa using hk) s
+  simpa only [Matrix.cons_val_one, Matrix.cons_val_zero, Int.cast_zero, zero_add] using h
 
 /-- **The small-slope region of `κ = (0, k)` for slopes shifted by `1`**, as for an operator
 renormalized by `p⁻¹`: for `k ≥ 2`, a slope `λ` lies in it exactly when, if its central component
 is `k`, then `⟨λ, (1, 0)⟩ - 1 < k - 1`. The endpoint is `k - 1`. -/
-theorem mem_plusSmallSlopeRegion_one_iff_sub_one {k : ℤ} (hk : 2 ≤ k)
+theorem mem_plusSmallSlopeRegion_one_zero_iff_sub_one {k : ℤ} (hk : 2 ≤ k)
     (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
     s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
         (integralWeight ![0, k]) ↔
       ((rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) = k →
         (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) - 1 <
           k - 1) := by
-  rw [mem_plusSmallSlopeRegion_one_iff hk, sub_lt_sub_iff_right]
+  rw [mem_plusSmallSlopeRegion_one_zero_iff hk, sub_lt_sub_iff_right]
 
 /-- **The slope `k` is excluded**: for `k ≥ 2`, the weight `(k, 0)`, of central component `k` and of
 slope `k` along `(1, 0)`, is not in the small-slope region of `κ = (0, k)`, being the bound
@@ -154,7 +167,9 @@ slope `k` along `(1, 0)`, is not in the small-slope region of `κ = (0, k)`, bei
 theorem integralWeight_notMem_plusSmallSlopeRegion_one {k : ℤ} (hk : 2 ≤ k) :
     integralWeight ![k, 0] ∉ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1)
       (leviLongestElement 1) (integralWeight ![0, k]) := by
-  rw [mem_plusSmallSlopeRegion_one_iff_not_rootConeLE hk, not_not]
+  rw [mem_plusSmallSlopeRegion_one_iff_not_rootConeLE (x := ![0, k]) (by simpa using hk),
+    not_not]
+  simp only [Matrix.cons_val_one, Matrix.cons_val_zero]
   exact rootConeLE_refl _ _ _
 
 /-- **The slope `k - 1` is admitted**: for `k ≥ 2`, the weight `(k - 1, 1)`, of central component
@@ -162,28 +177,29 @@ theorem integralWeight_notMem_plusSmallSlopeRegion_one {k : ℤ} (hk : 2 ≤ k) 
 theorem integralWeight_sub_one_mem_plusSmallSlopeRegion_one {k : ℤ} (hk : 2 ≤ k) :
     integralWeight ![k - 1, 1] ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1)
       (leviLongestElement 1) (integralWeight ![0, k]) := by
-  rw [mem_plusSmallSlopeRegion_one_iff hk, toLinearMap_integralWeight_tmul,
-    toLinearMap_integralWeight_tmul]
-  norm_num [Fin.sum_univ_succ, Pi.single_apply]
+  rw [mem_plusSmallSlopeRegion_one_zero_iff hk, toLinearMap_integralWeight_one_tmul_one,
+    toLinearMap_integralWeight_one_tmul_single_zero]
+  norm_num
 
 /-- **The small-slope region of `κ = (0, 2)`**: a slope `λ` of central component `2` lies in it
 exactly when `⟨λ, (1, 0)⟩ < 2`. -/
-theorem mem_plusSmallSlopeRegion_one_two_iff (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
+theorem mem_plusSmallSlopeRegion_one_zero_two_iff (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
     s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
         (integralWeight ![0, 2]) ↔
       ((rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) = 2 →
         (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) < 2) := by
-  simpa only [Int.cast_ofNat] using mem_plusSmallSlopeRegion_one_iff (k := 2) le_rfl s
+  simpa only [Int.cast_ofNat] using mem_plusSmallSlopeRegion_one_zero_iff (k := 2) le_rfl s
 
 /-- **The small-slope region of `κ = (0, 2)` for slopes shifted by `1`**, as for an operator
 renormalized by `p⁻¹`: a slope `λ` of central component `2` lies in it exactly when
 `⟨λ, (1, 0)⟩ - 1 < 1`. The endpoint is `1`. -/
-theorem mem_plusSmallSlopeRegion_one_two_iff_sub_one (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
+theorem mem_plusSmallSlopeRegion_one_zero_two_iff_sub_one
+    (s : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
     s ∈ plusSmallSlopeRegion _ (rationalRootBase.{u} 1) (leviSupport 1) (leviLongestElement 1)
         (integralWeight ![0, 2]) ↔
       ((rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) = 2 →
         (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) - 1 < 1) := by
-  have h := mem_plusSmallSlopeRegion_one_iff_sub_one (k := 2) le_rfl s
+  have h := mem_plusSmallSlopeRegion_one_zero_iff_sub_one (k := 2) le_rfl s
   rwa [Int.cast_ofNat, show (2 : ℚ) - 1 = 1 by norm_num] at h
 
 end TauCeti.SplitUnitary

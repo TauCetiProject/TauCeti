@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
-import TauCeti.LinearAlgebra.RootSystem.Dominance.Coweight
 
 /-!
 # The dominance order on coweights and weights of the general linear group
@@ -38,7 +37,8 @@ On the rational weights of `GL₂`, the order of the cone of nonnegative rationa
 simple root `e₀ - e₁` (`RootPairing.rootConeLE`) is read off from two cocharacters: `s ≤ s'`
 exactly when `s` and `s'` have the same pairing with the cocharacter `(1, 1)` of the scalar
 matrices, their central component, and the pairing of `s` with the cocharacter `(1, 0)`,
-`t ↦ diag(t, 1)`, is at most that of `s'`. Agreement on the coroots does not suffice: `(0, 0)`
+`t ↦ diag(t, 1)`, is at most that of `s'`. On an integral weight `x` these two pairings are
+`x₀ + x₁` and `x₀`. Agreement on the coroots does not suffice: `(0, 0)`
 and `(1, 1)` both take the value `0` on every coroot, but they are incomparable, as their central
 components `0` and `2` differ.
 
@@ -130,6 +130,21 @@ theorem dominates_of_forall_pairing_le {n : ℕ} {x y : Multiplicative (ULift.{u
 
 open scoped TensorProduct
 
+/-- The pairing of a weight `x` of `GL₂` with the cocharacter `(1, 1)` of the scalar matrices, its
+central component, is `x₀ + x₁`. -/
+theorem toLinearMap_integralWeight_one_tmul_one (x : Fin 2 → ℤ) :
+    (rationalRootPairing.{u} 1).toLinearMap (integralWeight x) (1 ⊗ₜ 1) = x 0 + x 1 := by
+  rw [toLinearMap_integralWeight_tmul]
+  simp [Fin.sum_univ_succ]
+
+/-- The pairing of a weight `x` of `GL₂` with the cocharacter `(1, 0)`, `t ↦ diag(t, 1)`, is
+`x₀`. -/
+theorem toLinearMap_integralWeight_one_tmul_single_zero (x : Fin 2 → ℤ) :
+    (rationalRootPairing.{u} 1).toLinearMap (integralWeight x)
+      (1 ⊗ₜ Pi.single (ULift.up 0) 1) = x 0 := by
+  rw [toLinearMap_integralWeight_tmul]
+  simp [Pi.single_apply]
+
 /-- **Cone dominance on the rational weights of `GL₂`**: `s ≤ s'` exactly when `s` and `s'` have the
 same central component, their pairing with the cocharacter `(1, 1)` of the scalar matrices, and the
 pairing of `s` with the cocharacter `(1, 0)`, `t ↦ diag(t, 1)`, is at most that of `s'`. Both
@@ -152,13 +167,12 @@ theorem rootConeLE_one_iff (s s' : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) 
     obtain ⟨c', rfl⟩ := exists_eq_sum_smul_integralWeight_single s'
     -- In coordinates, `h₁` and `h₂` read `c₀ + c₁ = c'₀ + c'₁` and `c₀ ≤ c'₀`,
     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, map_add, map_smul,
-      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, toLinearMap_integralWeight_tmul]
+      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      toLinearMap_integralWeight_one_tmul_one, toLinearMap_integralWeight_one_tmul_single_zero]
       at h₁ h₂
-    simp only [Fin.isValue, Nat.reduceAdd, Fin.succ_zero_eq_one, Pi.single_eq_same,
-      Pi.single_eq_of_ne, ne_eq, one_ne_zero, zero_ne_one, not_false_eq_true, ULift.up.injEq,
-      Pi.one_apply, Int.cast_one, Int.cast_zero, mul_one, mul_zero, add_zero, zero_add] at h₁ h₂
+    norm_num [Pi.single_apply] at h₁ h₂
     -- so `s' - s = (c'₀ - c₀) (e₀ - e₁)` is a nonnegative multiple of the simple root.
-    refine (rootConeLE_iff_exists_nonneg _ _).2 ⟨fun _ ↦ c' 0 - c 0, fun _ _ ↦ sub_nonneg.2 h₂, ?_⟩
+    refine (rootConeLE_iff_exists_nonneg _ _).2 ⟨fun _ ↦ c' 0 - c 0, fun _ _ ↦ by linarith, ?_⟩
     have hα : integralWeight.{u} ![1, -1] =
         integralWeight (Pi.single 0 1) - integralWeight (Pi.single 1 1) := by
       rw [← map_sub]
@@ -184,8 +198,9 @@ theorem forall_coroot'_eq_and_incompRel_integralWeight_zero_zero_one_one :
     rw [coroot'_integralWeight, coroot'_integralWeight]
     fin_cases i <;> fin_cases j <;> simp
   all_goals
-    rw [rootConeLE_one_iff]
-    simp only [toLinearMap_integralWeight_tmul, Fin.sum_univ_succ, Fin.sum_univ_zero]
+    rw [rootConeLE_one_iff, toLinearMap_integralWeight_one_tmul_one,
+      toLinearMap_integralWeight_one_tmul_one, toLinearMap_integralWeight_one_tmul_single_zero,
+      toLinearMap_integralWeight_one_tmul_single_zero]
     norm_num
 
 end TauCeti.GeneralLinear
