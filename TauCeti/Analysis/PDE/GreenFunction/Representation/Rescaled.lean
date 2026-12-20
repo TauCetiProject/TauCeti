@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Green's representation formula on a ball of any centre and radius
@@ -48,7 +49,9 @@ Green potential with the weak solution
 (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`): the
 kernel is symmetric and `|G(x, y)| ≤ |Φ(x - y)| + C` on the ball
 (`TauCeti.exists_abs_rescaledBallGreenKernel_le`), so the Green operator acts on `L¹(B)`
-(`TauCeti.integrable_rescaledBallGreenKernel_mul`).
+(`TauCeti.integrable_rescaledBallGreenKernel_mul`). In the coordinates `y = c + R • z` of the unit
+ball, the Green potential on `B` is `R²` times a Green potential of `TauCeti.ballGreenKernel`
+(`TauCeti.setIntegral_rescaledBallGreenKernel_mul_eq`).
 
 For `c = 0` and `R = 1` these are the statements of
 `TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic` for `TauCeti.ballGreenKernel`
@@ -85,6 +88,32 @@ theorem integrable_rescaledBallGreenKernel_mul {c : EuclideanSpace ℝ (Fin (n +
   exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball
     (measurable_rescaledBallGreenKernel _ c R).aestronglyMeasurable hC hg
+
+/-- **The Green potential of `ball c R` in the coordinates of the unit ball.** For `0 ≤ R`, the
+substitution `y = c + R • z` turns the Green potential of `g` on `ball c R` into `R²` times the
+Green potential on the unit ball `B` of `z ↦ g (c + R • z)`:
+
+`∫_{B(c,R)} G_{c,R}(x, y) g(y) dy = R² ∫_B G(R⁻¹ • (x - c), z) g(c + R • z) dz`,
+
+where `G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` and `G = TauCeti.ballGreenKernel n`. No
+integrability of `g` is needed. -/
+theorem setIntegral_rescaledBallGreenKernel_mul_eq {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hR : 0 ≤ R) (g : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    ∫ y in ball c R, rescaledBallGreenKernel n c R x y * g y =
+      R ^ 2 * ∫ z in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z) := by
+  rcases hR.eq_or_lt with rfl | hR
+  · simp
+  set F : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ rescaledBallGreenKernel n c R x y * g y
+  have hsub := Measure.setIntegral_ball_comp_add_smul volume F c hR 1
+  have hF (z : EuclideanSpace ℝ (Fin n)) : F (c + R • z) =
+      R ^ (2 - (n : ℝ)) * (ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z)) := by
+    simp only [F, rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,
+      inv_smul_smul₀ hR.ne', mul_assoc]
+  simp only [hF, integral_const_mul, smul_eq_mul, mul_one, finrank_euclideanSpace_fin] at hsub
+  have hRn : (R ^ n : ℝ) ≠ 0 := pow_ne_zero n hR.ne'
+  rw [eq_inv_mul_iff_mul_eq₀ hRn] at hsub
+  rw [← hsub, ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel,
+    Real.rpow_two]
 
 end Integrals
 
