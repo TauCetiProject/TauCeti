@@ -9,10 +9,10 @@ public import Mathlib.RingTheory.IsGaloisGroup.Defs
 public import Mathlib.RingTheory.Norm.Transitivity
 public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -99,13 +99,9 @@ theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
   have htop : Subgroup.zpowers σ = ⊤ := by
     apply Subgroup.eq_top_of_card_eq
     rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
-  have himage := IsCyclic.image_range_orderOf (a := σ) (fun g ↦ by
-    rw [htop]
-    exact Subgroup.mem_top g)
-  rw [trace_eq_sum_automorphisms, ← hσ, ← himage]
-  apply Finset.sum_image
-  intro i hi j hj hij
-  exact pow_injOn_Iio_orderOf (Finset.mem_range.mp hi) (Finset.mem_range.mp hj) hij
+  rw [trace_eq_sum_automorphisms, ← hσ]
+  exact (TauCeti.sum_range_orderOf_eq_sum σ (fun g ↦ htop ▸ Subgroup.mem_top g)
+    (fun τ ↦ τ x)).symm
 
 end AlgEquiv
 
