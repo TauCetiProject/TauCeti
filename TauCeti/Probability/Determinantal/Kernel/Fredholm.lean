@@ -538,25 +538,21 @@ variable {w : S → ℝ≥0}
 /-- An entry of a kernel with `‖k‖ ≤ c * a * b` is recovered from `k / (a * b)`. -/
 private theorem mul_div_mul_mul_eq {k : 𝕜} {a b : ℝ≥0} (h : ‖k‖ ≤ c * a * b) :
     ((a : ℝ) : 𝕜) * (k / (((a : ℝ) : 𝕜) * ((b : ℝ) : 𝕜))) * ((b : ℝ) : 𝕜) = k := by
-  rcases eq_or_ne ((a : ℝ) * b) 0 with hab | hab
-  · have hk : k = 0 := norm_le_zero_iff.1 (by simpa [mul_assoc, hab] using h)
-    simp [hk]
-  · have ha : ((a : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (left_ne_zero_of_mul hab)
-    have hb : ((b : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 (right_ne_zero_of_mul hab)
-    field_simp
+  rw [mul_right_comm ((a : ℝ) : 𝕜)]
+  refine mul_div_cancel_of_imp' fun hab ↦ norm_le_zero_iff.1 (h.trans_eq ?_)
+  rw [← RCLike.ofReal_mul, RCLike.ofReal_eq_zero] at hab
+  rw [mul_assoc, hab, mul_zero]
 
 /-- If `‖k‖ ≤ c * a * b`, then `‖k / (a * b)‖ ≤ |c|`. -/
 private theorem norm_div_mul_le {k : 𝕜} {a b : ℝ≥0} (h : ‖k‖ ≤ c * a * b) :
     ‖k / (((a : ℝ) : 𝕜) * ((b : ℝ) : 𝕜))‖ ≤ |c| := by
-  rcases eq_or_ne ((a : ℝ) * b) 0 with hab | hab
-  · rw [← RCLike.ofReal_mul, hab, RCLike.ofReal_zero, div_zero, norm_zero]
-    exact abs_nonneg c
-  · have hpos : 0 < (a : ℝ) * b := lt_of_le_of_ne (by positivity) hab.symm
-    rw [norm_div, ← RCLike.ofReal_mul, RCLike.norm_ofReal, abs_of_pos hpos, div_le_iff₀ hpos]
-    calc ‖k‖ ≤ c * a * b := h
-      _ ≤ |c| * (a * b) := by
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_right (le_abs_self c) hpos.le
+  have hab : 0 ≤ (a : ℝ) * b := by positivity
+  rw [norm_div, ← RCLike.ofReal_mul, RCLike.norm_ofReal, abs_of_nonneg hab]
+  refine div_le_of_le_mul₀ hab (abs_nonneg c) ?_
+  calc ‖k‖ ≤ c * a * b := h
+    _ ≤ |c| * (a * b) := by
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_right (le_abs_self c) hab
 
 /-- Under a weighted bound `‖K x y‖ ≤ c * w x * w y` on a set carrying `μ`, the kernel
 determinants of `K` integrate against `μⁿ` as those of `K x y / (w x * w y)` integrate against
@@ -583,10 +579,6 @@ private theorem fredholmDet_div_withDensity [SigmaFinite μ] (hw : AEMeasurable 
       (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) = fredholmDet K μ := by
   simp only [fredholmDet_def, integral_det_submatrix_div_withDensity hw hs hK]
 
-private theorem isFiniteMeasure_withDensity_sq (hw2 : ∫⁻ x, (w x : ℝ≥0∞) ^ 2 ∂μ ≠ ∞) :
-    IsFiniteMeasure (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
-  isFiniteMeasure_withDensity (by simpa only [ENNReal.coe_pow] using hw2)
-
 /-- **Convergence of the Fredholm series under a weighted bound.** Let `μ` be σ-finite and
 carried by `s`, and let `‖K x y‖ ≤ c * w x * w y` on `s × s` for a weight `w ≥ 0` with
 `∫ w² dμ < ∞`. Then the Fredholm series of `K` converges to `fredholmDet K μ`, even when `μ` is
@@ -597,7 +589,8 @@ theorem hasSum_fredholmDet_of_norm_le_mul [SigmaFinite μ] (hw : AEMeasurable w 
     HasSum (fun n : ℕ ↦ (-1 : 𝕜) ^ n / n.factorial *
       ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ))
       (fredholmDet K μ) := by
-  have := isFiniteMeasure_withDensity_sq hw2
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
+    isFiniteMeasure_withDensity hw2
   have h := hasSum_fredholmDet (K := fun y z ↦ K y z / (((w y : ℝ) : 𝕜) * ((w z : ℝ) : 𝕜)))
     (μ := μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞))
     ((withDensity_absolutelyContinuous μ _).ae_le hs) fun x hx y hy ↦ norm_div_mul_le (hK x hx y hy)
@@ -619,7 +612,8 @@ theorem tendsto_fredholmDet_of_norm_le_mul {ι : Type*} {l : Filter ι} [l.IsCou
   · exact tendsto_bot
   have hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c * w x * w y := fun x hx y hy ↦
     le_of_tendsto (hlim x hx y hy).norm (hb.mono fun i hi ↦ hi x hx y hy)
-  have := isFiniteMeasure_withDensity_sq hw2
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ((w x ^ 2 : ℝ≥0) : ℝ≥0∞)) :=
+    isFiniteMeasure_withDensity hw2
   have hwm : Measurable fun p : S × S ↦ ((w p.1 : ℝ) : 𝕜) * ((w p.2 : ℝ) : 𝕜) := by fun_prop
   rw [← fredholmDet_div_withDensity hw.aemeasurable hs hK]
   refine (tendsto_fredholmDet (c := |c|)

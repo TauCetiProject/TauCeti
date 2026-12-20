@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
 
 /-!
 # The Tracy–Widom distribution function `F₂`
@@ -143,16 +144,6 @@ private theorem norm_airyKernelCut_le (s x y : ℝ) : ‖airyKernelCut s x y‖ 
   rw [airyKernelCut]
   exact norm_indicator_mul_mul_indicator_le airyKernel (Ioi s) x y
 
-/-- Away from `s₀`, the indicator of `(s, ∞)` at `x` is eventually constant as `s → s₀`. -/
-private theorem eventually_indicator_Ioi_eq {s₀ x : ℝ} (hx : x ≠ s₀) :
-    ∀ᶠ s in 𝓝 s₀, (Ioi s).indicator (1 : ℝ → ℝ) x = (Ioi s₀).indicator 1 x := by
-  rcases hx.lt_or_gt with hx | hx
-  · filter_upwards [Ioi_mem_nhds hx] with s hs
-    rw [indicator_of_notMem (notMem_Ioi.2 (mem_Ioi.1 hs).le),
-      indicator_of_notMem (notMem_Ioi.2 hx.le)]
-  · filter_upwards [Iio_mem_nhds hx] with s hs
-    rw [indicator_of_mem (mem_Ioi.2 hs), indicator_of_mem (mem_Ioi.2 hx)]
-
 /-- **Continuity of the Tracy–Widom distribution function** `F₂`. -/
 theorem continuous_tracyWidomTwo : Continuous tracyWidomTwo := by
   refine continuous_iff_continuousAt.2 fun s₀ ↦ ?_
@@ -164,10 +155,13 @@ theorem continuous_tracyWidomTwo : Continuous tracyWidomTwo := by
       fun x hx ↦ ⟨hx.1, hx.2⟩
   have hlim : ∀ x ∈ Ioi (s₀ - 1) \ {s₀}, ∀ y ∈ Ioi (s₀ - 1) \ {s₀},
       Tendsto (fun s ↦ airyKernelCut s x y) (𝓝 s₀) (𝓝 (airyKernelCut s₀ x y)) := by
+    -- Away from `s₀`, `1_{(s, ∞)}(z) = 1_{(-∞, z)}(s)` is locally constant in `s`.
+    have hind {z : ℝ} (hz : z ≠ s₀) :
+        ∀ᶠ s in 𝓝 s₀, (Ioi s).indicator (1 : ℝ → ℝ) z = (Ioi s₀).indicator 1 z :=
+      indicator_Ioi_const_eventuallyEq (α := ℝᵒᵈ) hz.symm (1 : ℝ)
     intro x hx y hy
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_indicator_Ioi_eq hx.2, eventually_indicator_Ioi_eq hy.2]
-      with s h1 h2
+    filter_upwards [hind hx.2, hind hy.2] with s h1 h2
     simp only [airyKernelCut, h1, h2]
   have h := tendsto_fredholmDet_of_norm_le_mul measurable_airyWeight
     (lintegral_airyWeight_sq_ne_top _) hs

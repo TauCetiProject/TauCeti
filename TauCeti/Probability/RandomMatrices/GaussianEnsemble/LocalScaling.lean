@@ -233,15 +233,11 @@ private theorem tendsto_fredholmDet_indicator_Ioc_hermiteKernel {c : ℝ} (hc : 
   set K : ℝ → ℝ → ℝ := fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z) with hK
   have hc0 : 0 ≤ |c|⁻¹ := inv_nonneg.2 (abs_nonneg c)
   have hK0 (y : ℝ) : 0 ≤ K y y := mul_nonneg hc0 (hermiteKernel_self_nonneg n _)
-  have hKm : Measurable (Function.uncurry K) := by
-    simp only [hK, hermiteKernel_eq_sum]
-    exact Continuous.measurable (by fun_prop)
-  have hdiag : Continuous fun y ↦ K y y := by
-    simp only [hK, hermiteKernel_eq_sum]
-    fun_prop
+  have hKm : Measurable (Function.uncurry K) :=
+    (isDeterminantal_ofTuple_mul_sub_orderedEigenvalues_gueMeasure (n := n) hc a).measurable_kernel
   let w : ℝ → ℝ≥0 := fun y ↦ (√(K y y)).toNNReal
   have hwc (y : ℝ) : (w y : ℝ) = √(K y y) := Real.coe_toNNReal _ (Real.sqrt_nonneg _)
-  have hw : Measurable w := hdiag.measurable.sqrt.real_toNNReal
+  have hw : Measurable w := (hKm.comp measurable_diag).sqrt.real_toNNReal
   have hw2 : ∫⁻ y, (w y : ℝ≥0∞) ^ 2 ∂volume.restrict (Ioi s) ≠ ∞ := by
     have h (y : ℝ) : (w y : ℝ≥0∞) ^ 2 = ENNReal.ofReal (K y y) := by
       rw [← ENNReal.ofReal_coe_nnreal, hwc, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),

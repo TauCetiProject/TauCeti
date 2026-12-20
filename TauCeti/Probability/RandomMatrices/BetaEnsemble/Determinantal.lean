@@ -165,8 +165,8 @@ theorem hermiteKernel_comm (n : ℕ) (x y : ℝ) : hermiteKernel n x y = hermite
 
 /-- The diagonal of the Hermite kernel is nonnegative: `Kₙ(x, x) = ∑_{k<n} φₖ(x)²`. -/
 theorem hermiteKernel_self_nonneg (n : ℕ) (x : ℝ) : 0 ≤ hermiteKernel n x x := by
-  rw [hermiteKernel_eq_sum]
-  exact Finset.sum_nonneg fun k _ ↦ mul_self_nonneg _
+  simpa only [hermiteKernel_def, RCLike.re_to_real] using
+    re_finiteRankKernel_self_nonneg (fun k : Fin n ↦ hermiteEnsembleFunction n k) x
 
 /-- **Cauchy–Schwarz for the Hermite kernel**: `|Kₙ(x, y)| ≤ √(Kₙ(x, x)) √(Kₙ(y, y))`. -/
 theorem abs_hermiteKernel_le (n : ℕ) (x y : ℝ) :
