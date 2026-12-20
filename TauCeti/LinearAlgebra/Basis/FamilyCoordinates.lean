@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import TauCeti.LinearAlgebra.Pi
 

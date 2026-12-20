@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.RepresentationTheory.Intertwining
-import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.ConjAct
 public import TauCeti.LinearAlgebra.Basis.FamilyCoordinates
 

@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.ZariskiClosure
 public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.Matrix.ConjugationOrbit
 public import TauCeti.RingTheory.Semisimple.Criteria
 import TauCeti.Algebra.MonoidAlgebra.BlockDiagonal
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -133,19 +133,18 @@ theorem familyCoordinates_sub_mul_add_mul_mem_zariskiClosure_conjugationOrbit
   -- the scaling `d t` of the range of `p` by `t`.
   refine mem_zeroLocus_vanishingIdeal_of_forall_add_smul_mem (v := b.familyCoordinates D)
     fun t ht ↦ ?_
-  let d (r : k) : Module.End k V := 1 + (r - 1) • p
+  let d (r : k) : Module.End k V := r • p + (1 - p)
   have hd (r s : k) (hrs : r * s = 1) : d r * d s = 1 := by
-    have : d r * d s = 1 + (r * s - 1) • p := by
-      simp only [d, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, hp]
-      module
-    rw [this, hrs, sub_self, zero_smul, add_zero]
+    dsimp only [d]
+    rw [IsIdempotentElem.smul_add_one_sub_mul_smul_add_one_sub hp, hrs, one_smul]
+    abel
   let e : V ≃ₗ[k] V := .ofLinearMap (d t) (d t⁻¹) (hd _ _ (mul_inv_cancel₀ ht))
     (hd _ _ (inv_mul_cancel₀ ht))
   have he (g : G) : e.conjAlgEquiv k (ρ g) = d t * ρ g * d t⁻¹ :=
     LinearMap.ext fun v ↦ by simp [e, LinearEquiv.conjAlgEquiv_apply]
   have hdg (g : G) : d t * ρ g = (ρ g - p * ρ g + ρ g * p + t • D g) * d t := by
-    simp only [d, D, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm, sub_mul,
-      h, mul_assoc, hp, sub_self, smul_zero, add_zero]
+    simp only [d, D, add_mul, mul_add, one_mul, mul_one, smul_mul_assoc, mul_smul_comm,
+      sub_mul, mul_sub, h, mul_assoc, hp, sub_self, smul_zero, add_zero]
     module
   have hconj (g : G) : e.conjAlgEquiv k (ρ g) = ρ g - p * ρ g + ρ g * p + t • D g := by
     rw [he, hdg, mul_assoc, hd _ _ (mul_inv_cancel₀ ht), mul_one]
