@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Ising.Basic
-import TauCeti.MeasureTheory.Constructions.Cylinder.FiniteCoordinates
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 
 /-!
 # Local functions of the Ising configurations
