@@ -283,6 +283,16 @@ lemma adj_tri_iff (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) (v : Vert Γ m) :
     · exact Or.inl ⟨i, p, q, g, rfl, rfl, hqp.symm⟩
     · exact Or.inr (Or.inl ⟨i, p, g, rfl, rfl⟩)
 
+lemma adj_iff_of_not_isTri {x : Vert Γ m} (hx : ¬ x.isTri) (v : Vert Γ m) :
+    (fruchtGraph s).Adj x v ↔ ∃ i p g, v = .tri i p g ∧ extNbr s i p g = x := by
+  constructor
+  · rintro (⟨_, _, _, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩ | ⟨i, p, g, rfl, heq⟩)
+    · exact absurd trivial hx
+    · exact absurd trivial hx
+    · exact ⟨i, p, g, rfl, heq.symm⟩
+  · rintro ⟨i, p, g, rfl, heq⟩
+    exact Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)
+
 lemma extNbr_eq_z1_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h g : Γ) :
     extNbr s i p h = .z1 g ↔
       h = g ∧ ((i.val = 0 ∧ p = .c) ∨ (i.val = 3 ∧ p = .c) ∨
@@ -316,19 +326,17 @@ lemma adj_z1_iff (g : Γ) (v : Vert Γ m) :
       v = .tri ⟨0, by omega⟩ .c g ∨
       v = .tri ⟨3, by omega⟩ .c g ∨
       v = .tri ⟨5 + 3 * m, by omega⟩ .b g := by
+  rw [adj_iff_of_not_isTri s (Vert.not_isTri_z1 g)]
   constructor
-  · rintro (⟨_, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨i, p, h, rfl, heq⟩)
-    · cases h
-    · cases h
-    · have heq' := (extNbr_eq_z1_iff s i p h g).1 heq.symm
-      rcases heq' with ⟨rfl, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨hi, rfl⟩⟩
-      · exact Or.inl (by simp [Fin.ext_iff, hi])
-      · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
-      · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
+  · rintro ⟨i, p, h, rfl, heq⟩
+    rcases (extNbr_eq_z1_iff s i p h g).1 heq with ⟨rfl, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨hi, rfl⟩⟩
+    · exact Or.inl (by simp [Fin.ext_iff, hi])
+    · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
+    · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
   · rintro (rfl | rfl | rfl)
-    · exact Or.inr (Or.inr ⟨⟨0, by omega⟩, .c, g, rfl, (extNbr_zero_c s g).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨3, by omega⟩, .c, g, rfl, (extNbr_three_c s g).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨5 + 3 * m, by omega⟩, .b, g, rfl, (extNbr_last_b s g).symm⟩)
+    · exact ⟨_, _, _, rfl, extNbr_zero_c s g⟩
+    · exact ⟨_, _, _, rfl, extNbr_three_c s g⟩
+    · exact ⟨_, _, _, rfl, extNbr_last_b s g⟩
 
 lemma extNbr_eq_z2_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h g : Γ) :
     extNbr s i p h = .z2 g ↔
@@ -357,19 +365,17 @@ lemma adj_z2_iff (g : Γ) (v : Vert Γ m) :
       v = .tri ⟨1, by omega⟩ .c g ∨
       v = .tri ⟨4, by omega⟩ .c g ∨
       v = .tri ⟨5 + 3 * m, by omega⟩ .c g := by
+  rw [adj_iff_of_not_isTri s (Vert.not_isTri_z2 g)]
   constructor
-  · rintro (⟨_, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨i, p, h, rfl, heq⟩)
-    · cases h
-    · cases h
-    · have heq' := (extNbr_eq_z2_iff s i p h g).1 heq.symm
-      rcases heq' with ⟨rfl, rfl, hi | hi | hi⟩
-      · exact Or.inl (by simp [Fin.ext_iff, hi])
-      · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
-      · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
+  · rintro ⟨i, p, h, rfl, heq⟩
+    rcases (extNbr_eq_z2_iff s i p h g).1 heq with ⟨rfl, rfl, hi | hi | hi⟩
+    · exact Or.inl (by simp [Fin.ext_iff, hi])
+    · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
+    · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
   · rintro (rfl | rfl | rfl)
-    · exact Or.inr (Or.inr ⟨⟨1, by omega⟩, .c, g, rfl, (extNbr_one_c s g).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨4, by omega⟩, .c, g, rfl, (extNbr_four_c s g).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨5 + 3 * m, by omega⟩, .c, g, rfl, (extNbr_last_c s g).symm⟩)
+    · exact ⟨_, _, _, rfl, extNbr_one_c s g⟩
+    · exact ⟨_, _, _, rfl, extNbr_four_c s g⟩
+    · exact ⟨_, _, _, rfl, extNbr_last_c s g⟩
 
 lemma extNbr_eq_w_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h : Γ) (k : Fin m) (g : Γ) :
     extNbr s i p h = .w k g ↔
@@ -418,25 +424,17 @@ lemma adj_w_iff (k : Fin m) (g : Γ) (v : Vert Γ m) :
       v = .tri ⟨5 + 3 * k.val, by omega⟩ .c g ∨
       v = .tri ⟨6 + 3 * k.val, by omega⟩ .c g ∨
       v = .tri ⟨7 + 3 * k.val, by omega⟩ .c (g * s k) := by
+  rw [adj_iff_of_not_isTri s (Vert.not_isTri_w k g)]
   constructor
-  · rintro (⟨_, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨i, p, h, rfl, heq⟩)
-    · cases h
-    · cases h
-    · have heq' := (extNbr_eq_w_iff s i p h k g).1 heq.symm
-      rcases heq' with ⟨rfl, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨hi, rfl⟩⟩
-      · exact Or.inl (by simp [Fin.ext_iff, hi])
-      · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
-      · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
+  · rintro ⟨i, p, h, rfl, heq⟩
+    rcases (extNbr_eq_w_iff s i p h k g).1 heq with ⟨rfl, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨hi, rfl⟩⟩
+    · exact Or.inl (by simp [Fin.ext_iff, hi])
+    · exact Or.inr (Or.inl (by simp [Fin.ext_iff, hi]))
+    · exact Or.inr (Or.inr (by simp [Fin.ext_iff, hi]))
   · rintro (rfl | rfl | rfl)
-    · exact Or.inr (Or.inr ⟨⟨5 + 3 * k.val, by omega⟩, .c, g, rfl,
-        ((extNbr_eq_w_iff s ⟨5 + 3 * k.val, by omega⟩ .c g k g).2
-          ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨6 + 3 * k.val, by omega⟩, .c, g, rfl,
-        ((extNbr_eq_w_iff s ⟨6 + 3 * k.val, by omega⟩ .c g k g).2
-          ⟨rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩).symm⟩)
-    · exact Or.inr (Or.inr ⟨⟨7 + 3 * k.val, by omega⟩, .c, g * s k, rfl,
-        ((extNbr_eq_w_iff s ⟨7 + 3 * k.val, by omega⟩ .c (g * s k) k g).2
-          ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩).symm⟩)
+    · exact ⟨_, _, _, rfl, (extNbr_eq_w_iff s _ _ _ _ _).2 ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩⟩
+    · exact ⟨_, _, _, rfl, (extNbr_eq_w_iff s _ _ _ _ _).2 ⟨rfl, Or.inr (Or.inl ⟨rfl, rfl⟩)⟩⟩
+    · exact ⟨_, _, _, rfl, (extNbr_eq_w_iff s _ _ _ _ _).2 ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl⟩)⟩⟩
 
 
 lemma neighborSet_tri (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
@@ -488,11 +486,8 @@ lemma fruchtGraph_ncard_neighborSet (v : Vert Γ m) :
       by simp [Fin.ext_iff], hset⟩
 
 lemma fruchtGraph_isRegularOfDegree [Fintype Γ] [DecidableRel (fruchtGraph s).Adj] :
-    (fruchtGraph s).IsRegularOfDegree 3 := by
-  intro v
-  have h := fruchtGraph_ncard_neighborSet s v
-  rwa [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card,
-    SimpleGraph.card_neighborSet_eq_degree] at h
+    (fruchtGraph s).IsRegularOfDegree 3 :=
+  fun v => (ncard_neighborSet (fruchtGraph s) v).symm.trans (fruchtGraph_ncard_neighborSet s v)
 
 /-- Left multiplication by `h : Γ` on `Vert Γ m`. -/
 def mulLeft (h : Γ) : Vert Γ m → Vert Γ m
@@ -675,52 +670,41 @@ lemma same_tri_of_common_neighbor {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : 
 lemma eq_of_adj_tri_of_not_isTri {x : Vert Γ m} {i : Fin (6 + 3 * m)} {p r : TriPos} {g : Γ}
     (hx : ¬ x.isTri) (hp : (fruchtGraph s).Adj x (.tri i p g))
     (hr : (fruchtGraph s).Adj x (.tri i r g)) : p = r := by
+  obtain ⟨_, _, _, h1, hp⟩ := (adj_iff_of_not_isTri s hx _).1 hp; cases h1
+  obtain ⟨_, _, _, h2, hr⟩ := (adj_iff_of_not_isTri s hx _).1 hr; cases h2
   cases x with
   | tri => exact absurd trivial hx
   | z1 g' =>
-    rw [adj_z1_iff] at hp hr
-    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
-      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
-      first
-      | (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
-      | omega
+    rw [extNbr_eq_z1_iff] at hp hr
+    rcases hp.2 with ⟨hi1, rfl⟩ | ⟨hi1, rfl⟩ | ⟨hi1, rfl⟩ <;>
+      rcases hr.2 with ⟨hi2, rfl⟩ | ⟨hi2, rfl⟩ | ⟨hi2, rfl⟩ <;> first | rfl | omega
   | z2 g' =>
-    rw [adj_z2_iff] at hp hr
-    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
-      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
-      (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
+    rw [extNbr_eq_z2_iff] at hp hr
+    exact hp.2.1.trans hr.2.1.symm
   | w k g' =>
-    rw [adj_w_iff] at hp hr
-    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
-      simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr <;>
-      (obtain ⟨-, rfl, -⟩ := hp; obtain ⟨-, rfl, -⟩ := hr; rfl)
+    rw [extNbr_eq_w_iff] at hp hr
+    exact hp.1.trans hr.1.symm
 
 lemma no_common_neighbor_extNbr (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ¬ ∃ t, (fruchtGraph s).Adj (.tri i p g) t ∧ (fruchtGraph s).Adj (extNbr s i p g) t := by
   rintro ⟨t, h1, h2⟩
   rw [adj_tri_iff] at h1
   rcases h1 with ⟨r, hrp, rfl⟩ | rfl
-  · cases heq : extNbr s i p g with
-    | tri j q h =>
-      rw [heq] at h2
-      have hcom : ∃ t, (fruchtGraph s).Adj (.tri i p g) t ∧
-          (fruchtGraph s).Adj (.tri j q h) t :=
-        ⟨.tri i r g, Or.inl ⟨i, p, r, g, rfl, rfl, hrp.symm⟩, h2⟩
-      have ⟨hij, _⟩ := same_tri_of_common_neighbor s
-        (Or.inr (Or.inl ⟨i, p, g, rfl, heq.symm⟩)) hcom
-      exact extNbr_ne_same_tri s heq hij
-    | z1 g' =>
-      rw [heq] at h2
-      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
-        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
-    | z2 g' =>
-      rw [heq] at h2
-      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
-        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
-    | w k g' =>
-      rw [heq] at h2
-      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
-        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
+  · by_cases hx : (extNbr s i p g).isTri
+    · cases heq : extNbr s i p g with
+      | tri j q h =>
+        rw [heq] at h2
+        have hcom : ∃ t, (fruchtGraph s).Adj (.tri i p g) t ∧
+            (fruchtGraph s).Adj (.tri j q h) t :=
+          ⟨.tri i r g, (adj_tri_iff s i p g _).2 (Or.inl ⟨r, hrp, rfl⟩), h2⟩
+        have ⟨hij, _⟩ := same_tri_of_common_neighbor s
+          ((adj_tri_iff s i p g _).2 (Or.inr heq.symm)) hcom
+        exact extNbr_ne_same_tri s heq hij
+      | z1 _ => simp [heq] at hx
+      | z2 _ => simp [heq] at hx
+      | w _ _ => simp [heq] at hx
+    · exact hrp (eq_of_adj_tri_of_not_isTri s hx h2
+        ((adj_iff_of_not_isTri s hx _).2 ⟨i, p, g, rfl, rfl⟩))
   · exact (fruchtGraph s).loopless.irrefl _ h2
 
 lemma all_extNbr_isTri_iff (i : Fin (6 + 3 * m)) (g : Γ) :
@@ -989,31 +973,31 @@ lemma map_tri_last_bc (g : Γ) :
     rw [extNbr_last_b, extNbr_last_c, map_z1] at he; cases he
   exact ⟨hφb, map_tri_third φ (by decide) (by decide) (by decide) ha hφb⟩
 
-lemma map_tri_zero_c (g : Γ) :
-    φ (.tri ⟨0, by omega⟩ .c g) = .tri ⟨0, by omega⟩ .c (grpMap φ g) := by
-  have hadj : (fruchtGraph s).Adj (.z1 g) (.tri ⟨0, by omega⟩ .c g) :=
-    (adj_z1_iff s g _).2 (Or.inl rfl)
+lemma map_eq_of_adj_three {x x' y a b c b₀ c₀ : Vert Γ m}
+    (hx : φ x = x') (hadj : (fruchtGraph s).Adj x y)
+    (hnbr : ∀ v, (fruchtGraph s).Adj x' v → v = a ∨ v = b ∨ v = c)
+    (hb : φ b₀ = b) (hc : φ c₀ = c) (hyb : y ≠ b₀) (hyc : y ≠ c₀) :
+    φ y = a := by
   have hadj' := φ.map_rel_iff.2 hadj
-  rw [map_z1, adj_z1_iff] at hadj'
-  rcases hadj' with h | h | h
+  rw [hx] at hadj'
+  rcases hnbr (φ y) hadj' with h | h | h
   · exact h
-  · rw [← map_tri_chain_c φ 3 (by omega) (by omega) g] at h
-    have := φ.injective h; simp only [Vert.tri.injEq, Fin.ext_iff] at this; omega
-  · rw [← (map_tri_last_bc φ g).1] at h
-    have := φ.injective h; simp only [Vert.tri.injEq, Fin.ext_iff] at this; omega
+  · exact absurd (φ.injective (h.trans hb.symm)) hyb
+  · exact absurd (φ.injective (h.trans hc.symm)) hyc
+
+lemma map_tri_zero_c (g : Γ) :
+    φ (.tri ⟨0, by omega⟩ .c g) = .tri ⟨0, by omega⟩ .c (grpMap φ g) :=
+  map_eq_of_adj_three φ (map_z1 φ g) ((adj_z1_iff s g _).2 (Or.inl rfl))
+    (fun _ h => (adj_z1_iff s (grpMap φ g) _).1 h)
+    (map_tri_chain_c φ 3 (by omega) (by omega) g) (map_tri_last_bc φ g).1
+    (by simp [Fin.ext_iff]) (by simp)
 
 lemma map_tri_one_c (g : Γ) :
-    φ (.tri ⟨1, by omega⟩ .c g) = .tri ⟨1, by omega⟩ .c (grpMap φ g) := by
-  have hadj : (fruchtGraph s).Adj (.z2 g) (.tri ⟨1, by omega⟩ .c g) :=
-    (adj_z2_iff s g _).2 (Or.inl rfl)
-  have hadj' := φ.map_rel_iff.2 hadj
-  rw [map_z2, adj_z2_iff] at hadj'
-  rcases hadj' with h | h | h
-  · exact h
-  · rw [← map_tri_chain_c φ 4 (by omega) (by omega) g] at h
-    have := φ.injective h; simp only [Vert.tri.injEq, Fin.ext_iff] at this; omega
-  · rw [← (map_tri_last_bc φ g).2] at h
-    have := φ.injective h; simp only [Vert.tri.injEq, Fin.ext_iff] at this; omega
+    φ (.tri ⟨1, by omega⟩ .c g) = .tri ⟨1, by omega⟩ .c (grpMap φ g) :=
+  map_eq_of_adj_three φ (map_z2 φ g) ((adj_z2_iff s g _).2 (Or.inl rfl))
+    (fun _ h => (adj_z2_iff s (grpMap φ g) _).1 h)
+    (map_tri_chain_c φ 4 (by omega) (by omega) g) (map_tri_last_bc φ g).2
+    (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega)
 
 lemma map_tri_zero_ab (g : Γ) :
     φ (.tri ⟨0, by omega⟩ .a g) = .tri ⟨0, by omega⟩ .a (grpMap φ g) ∧
