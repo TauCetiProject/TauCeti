@@ -195,16 +195,10 @@ private lemma isDominant_boundaryStratum_subschemeMap (R : Type u) [CommRing R] 
     have hpb := D.isPullback_comap_subschemeι (Φ.affineChartι R σ)
     obtain ⟨w, _, hιy⟩ := Scheme.exists_preimage_of_isPullback hpb z x hz
     have hface := Φ.isFaceOf_of_le σ.property τ.property hτσ
-    have hle : D.comap (Φ.affineChartι R σ) ≤
-        (D.comap (Φ.affineChartι R τ)).map (faceAffineChartMap R Φ.lattice hface) :=
-      IdealSheafData.le_map_iff_comap_le.mpr <| by
-        rw [← IdealSheafData.comap_comp, Φ.faceAffineChartMap_comp_affineChartι R hface]
-    let ψ := IdealSheafData.subschemeMap (D.comap (Φ.affineChartι R τ))
-      (D.comap (Φ.affineChartι R σ)) (faceAffineChartMap R Φ.lattice hface) hle
-    have hcomp : ψ ≫ ι σ = ι τ := by
-      rw [← cancel_mono D.subschemeι, Category.assoc, IdealSheafData.subschemeMap_subschemeι,
-        IdealSheafData.subschemeMap_subschemeι_assoc,
-        Φ.faceAffineChartMap_comp_affineChartι R hface, IdealSheafData.subschemeMap_subschemeι]
+    obtain ⟨ψ, -, hcomp⟩ := hpb.exists_lift
+      ((D.comap (Φ.affineChartι R τ)).subschemeι ≫ faceAffineChartMap R Φ.lattice hface) (ι τ)
+      (by rw [Category.assoc, Φ.faceAffineChartMap_comp_affineChartι R hface,
+        IdealSheafData.subschemeMap_subschemeι])
     have : IsOpenImmersion (ι τ) :=
       MorphismProperty.of_isPullback (D.isPullback_comap_subschemeι _) inferInstance
     have : IsOpenImmersion (ψ ≫ ι σ) := hcomp.symm ▸ ‹IsOpenImmersion (ι τ)›
@@ -511,20 +505,22 @@ theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom_π (hΦ : Φ.IsSimplici
         Sigma.ι (fun i ↦ ((Φ.boundarySNCData R).comp i).subscheme)
           ((Φ.boundarySNCIndexEquiv R).symm (c.val j)) := by
   rw [hΦ.sigmaι_sigmaIsoBranchTuple_hom_assoc, Scheme.SNCData.sigmaι_branchTupleIso_hom_π]
-  simp only [← Category.assoc]
-  congr 1
   let b := Φ.rayBranchEquiv R J c.val
   let C := Φ.boundarySNCData R
   let D := Φ.boundaryStratum R (Finset.univ.map c.val)
   have he : D = C.stratum (Finset.univ.map b) := (Φ.stratum_rayBranchEquiv R c.val).symm
-  have hle : C.comp (b j) ≤ C.stratum (Finset.univ.map b) :=
-    C.comp_le_stratum (Finset.mem_map.mpr ⟨j, Finset.mem_univ _, rfl⟩)
-  have h : eqToHom (congrArg IdealSheafData.subscheme he) ≫ IdealSheafData.inclusion hle =
-      IdealSheafData.inclusion (he.symm ▸ hle : C.comp (b j) ≤ D) := by
+  have h (k : C.ι) (hk : b j = k) (hle : C.comp k ≤ D) :
+      eqToHom (congrArg IdealSheafData.subscheme he) ≫
+          IdealSheafData.inclusion (C.comp_le_stratum_map b j) ≫
+          Sigma.ι (fun l ↦ (C.comp l).subscheme) (b j) =
+        IdealSheafData.inclusion hle ≫ Sigma.ι (fun l ↦ (C.comp l).subscheme) k := by
+    subst k
+    rw [← Category.assoc]
+    congr 1
     apply (cancel_mono (C.comp (b j)).subschemeι).mp
     rw [Category.assoc, IdealSheafData.inclusion_subschemeι,
       IdealSheafData.eqToHom_subschemeι he, IdealSheafData.inclusion_subschemeι]
-  exact h
+  exact h _ (Φ.rayBranchEquiv_apply R c.val j) _
 
 /-- Forgetting branches restricts the component indexing injection. -/
 @[reassoc (attr := simp)]
@@ -537,8 +533,9 @@ theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom_map (hΦ : Φ.IsSimplic
       IdealSheafData.inclusion (show
         Φ.boundaryStratum R (Finset.univ.map (e.trans c.val)) ≤
           Φ.boundaryStratum R (Finset.univ.map c.val) from by
-        simp only [Φ.boundaryStratum_def, ← Finset.sup_eq_iSup, ← Finset.map_map]
-        exact Finset.sup_mono (Finset.map_subset_map.mpr (Finset.subset_univ _))) ≫
+        rw [← Φ.stratum_rayBranchEquiv R (e.trans c.val), ← Φ.stratum_rayBranchEquiv R c.val,
+          Φ.rayBranchEquiv_trans]
+        exact (Φ.boundarySNCData R).stratum_univ_map_trans_le e (Φ.rayBranchEquiv R J c.val)) ≫
         Sigma.ι (fun a : {a : J' ↪ Φ.Ray // (⨆ j : J', (a j).toCone.val) ∈ Φ.cones} ↦
           (Φ.boundaryStratum R (Finset.univ.map a.val)).subscheme) ⟨e.trans c.val, by
           have h := (hΦ.exists_cone_forall_le_iff_iSup_mem_cones

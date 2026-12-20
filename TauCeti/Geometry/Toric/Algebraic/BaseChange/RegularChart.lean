@@ -453,7 +453,7 @@ instance etale_regularChartToAffineSpace {σ : PointedCone ℝ V}
     (AffineSpace.specMvPolynomialIsoAffineSpaceULift R (Fin (r + l))).hom.left))
 
 /-- The pullback of a coordinate is the image of its polynomial generator in global sections. -/
-lemma regularChartToAffineSpace_appTop_coord_apply {σ : PointedCone ℝ V}
+@[simp] lemma regularChartToAffineSpace_appTop_coord_apply {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ)
     (j : Fin (r + l)) :
@@ -489,26 +489,6 @@ lemma regularChartToAffineSpace_over {σ : PointedCone ℝ V}
   exact (Category.assoc f g _).trans ((congrArg (f ≫ ·) h).trans
     (Spec.map_algHom_comp_map_algebraMap (regularChartCoord R hi hσ hb e)))
 
-@[simp] lemma regularChartToAffineSpace_appTop_coord {σ : PointedCone ℝ V}
-    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
-    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) (j : Fin r) :
-    (regularChartToAffineSpace hi R hσ hb e).appTop
-      (AffineSpace.coord (Spec (.of R)) (ULift.up (Fin.castLE (Nat.le_add_right r l) j))) =
-      (ΓSpecIso (.of (affineChartRing R hi σ))).inv
-        ((regularChartRingEquiv R hi hσ hb).symm (boundaryCoordinate R (Fin l →₀ ℤ) (e j))) := by
-  rw [regularChartToAffineSpace_appTop_coord_apply]
-  simp
-
-@[simp] lemma regularChartToAffineSpace_appTop_coord_natAdd {σ : PointedCone ℝ V}
-    (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
-    (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) (j : Fin l) :
-    (regularChartToAffineSpace hi R hσ hb e).appTop
-      (AffineSpace.coord (Spec (.of R)) (ULift.up (Fin.natAdd r j))) =
-      (ΓSpecIso (.of (affineChartRing R hi σ))).inv
-        ((regularChartRingEquiv R hi hσ hb).symm (single (0, Finsupp.single j 1) 1)) := by
-  rw [regularChartToAffineSpace_appTop_coord_apply]
-  simp
-
 lemma comap_regularChartToAffineSpace_coordHyperplane {σ : PointedCone ℝ V}
     (hσ : IsToricCone i σ) {r l : ℕ} {b : Module.Basis (ToricRay σ ⊕ Fin l) ℤ N}
     (hb : ∀ ρ, IsPrimitiveGenerator i ρ (b (Sum.inl ρ))) (e : Fin r ≃ ToricRay σ) (j : Fin r) :
@@ -517,8 +497,8 @@ lemma comap_regularChartToAffineSpace_coordHyperplane {σ : PointedCone ℝ V}
         (regularChartToAffineSpace hi R hσ hb e) =
       IdealSheafData.ofIdealSpec (R := .of (affineChartRing R hi σ))
         (rayChartIdeal hi hσ R (e j)) := by
-  rw [AffineSpace.comap_coordHyperplane_eq_ofIdealTop, regularChartToAffineSpace_appTop_coord,
-    IdealSheafData.ofIdealSpec,
+  rw [AffineSpace.comap_coordHyperplane_eq_ofIdealTop, regularChartToAffineSpace_appTop_coord_apply,
+    regularChartCoord_X_castLE, IdealSheafData.ofIdealSpec,
     ← span_symm_boundaryCoordinate R hi hσ hb (e j), Ideal.map_span, Set.image_singleton]
 
 end AffineSpace
