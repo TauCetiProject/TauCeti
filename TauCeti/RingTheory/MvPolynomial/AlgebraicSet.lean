@@ -103,6 +103,11 @@ theorem isAlgebraicSet_iff_exists :
   refine mem_affineZeroLocus.mpr fun p ↦ hx p.val fun y hy ↦ ?_
   exact mem_affineZeroLocus.mp hy p
 
+/-- The zero set of one polynomial in the given coordinates is algebraic. -/
+theorem isAlgebraicSet_setOf_eval_eq_zero (c : G → ι → R) (p : MvPolynomial ι R) :
+    IsAlgebraicSet c {x | eval (c x) p = 0} :=
+  isAlgebraicSet_iff.mpr fun _ h ↦ h p fun _ hx ↦ hx
+
 theorem isAlgebraicSet_univ (c : G → ι → R) : IsAlgebraicSet c Set.univ := fun _ _ ↦ trivial
 
 theorem isAlgebraicSet_iInter {κ : Sort*} {s : κ → Set G} (h : ∀ i, IsAlgebraicSet c (s i)) :

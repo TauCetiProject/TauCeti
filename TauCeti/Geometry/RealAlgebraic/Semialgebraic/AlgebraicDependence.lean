@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
 public import Mathlib.Topology.Algebra.MvPolynomial
-public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Instances.Sign
-public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 import Mathlib.Order.Preorder.Finite
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet
 
 /-!
 # Polynomial relations on semialgebraic sets and relative interior
@@ -46,8 +45,7 @@ private theorem exists_maximal_eval_support [Nontrivial R] {m : ℕ} (p : Fin m 
       ∀ i, eval (c x) (p i) = 0 → eval y (p i) = 0 := by
   classical
   let I (y : σ → R) := Finset.univ.filter fun i ↦ eval y (p i) ≠ 0
-  obtain ⟨_, ⟨x, hx, rfl⟩, hmax⟩ :=
-    ((I ∘ c) '' S).toFinite.exists_maximal (hne.image _)
+  obtain ⟨x, hx, hmax⟩ := Set.Finite.exists_maximalFor' (I ∘ c) S (Set.toFinite _) hne
   refine ⟨x, hx, fun y hy h i hi ↦ ?_⟩
   have hp : ∏ j ∈ I y, p j ∉ coordVanishingIdeal c S := by
     intro hq
@@ -60,9 +58,8 @@ private theorem exists_maximal_eval_support [Nontrivial R] {m : ℕ} (p : Fin m 
   rw [map_prod] at hprod
   have hyz : I y ⊆ I (c z) := fun j hj ↦ Finset.mem_filter.mpr
     ⟨Finset.mem_univ _, Finset.prod_ne_zero_iff.mp hprod j hj⟩
-  have hxy : I (c x) ⊆ I y := fun j hj ↦ Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _, h j (Finset.mem_filter.mp hj).2⟩
-  have hzx : I (c z) ⊆ I (c x) := hmax (mem_image_of_mem _ hz) (hxy.trans hyz)
+  have hxy : I (c x) ⊆ I y := Finset.monotone_filter_right _ (fun j _ ↦ h j)
+  have hzx : I (c z) ⊆ I (c x) := hmax hz (hxy.trans hyz)
   by_contra hne'
   exact (Finset.mem_filter.mp (hzx (hyz (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hne'⟩)))).2 hi
 
@@ -97,14 +94,15 @@ theorem IsSemialgebraic.exists_mem_nhdsWithin_affineZeroLocus
   rw [hpres] at hx' ⊢
   simpa only [mem_ofPred_eq, _root_.funext he] using hx'
 
-/-- A real semialgebraic set with empty interior satisfies a nonzero polynomial equation.
+/-- A semialgebraic set with empty interior satisfies a nonzero polynomial equation.
 The index type need not be finite: a semialgebraic presentation uses only finitely many
 polynomials, each involving only finitely many coordinates. -/
-theorem IsSemialgebraic.exists_ne_zero_polynomial_of_interior_eq_empty {σ : Type*}
-    {s : Set (σ → ℝ)} (hs : IsSemialgebraic s) (hint : interior s = ∅) :
-    ∃ p : MvPolynomial σ ℝ, p ≠ 0 ∧ ∀ x ∈ s, eval x p = 0 := by
+theorem IsSemialgebraic.exists_ne_zero_polynomial_of_interior_eq_empty
+    [Nontrivial R] [TopologicalSpace R] [IsTopologicalRing R] [OrderTopology R]
+    {s : Set (σ → R)} (hs : IsSemialgebraic s) (hint : interior s = ∅) :
+    ∃ p : MvPolynomial σ R, p ≠ 0 ∧ ∀ x ∈ s, eval x p = 0 := by
   by_contra hbad
-  have h (p : MvPolynomial σ ℝ) (hp : p ≠ 0) (hz : ∀ x ∈ s, eval x p = 0) : False :=
+  have h (p : MvPolynomial σ R) (hp : p ≠ 0) (hz : ∀ x ∈ s, eval x p = 0) : False :=
     hbad ⟨p, hp, hz⟩
   have hne : s.Nonempty := by
     by_contra he
