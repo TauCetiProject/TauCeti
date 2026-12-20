@@ -41,6 +41,11 @@ involution `F_α ↦ F_(αᶜ)` of quasisymmetric functions, which restricts to 
 functions, behind the antipode formula `S(F_α) = (-1)ⁿ F_(αᵗ)`, and behind the identity
 `ω r_α = r_(αᵗ)` for ribbon Schur functions.
 
+The sum of `(-1)^ℓ(β)` over the common refinements `β` of two compositions `α` and `γ` of `n` is
+`(-1)ⁿ` if `γ` refines `αᶜ` and `0` otherwise
+(`Composition.sum_neg_one_pow_length_common_refinement`). Applied to `α` and `γʳ`, this is the
+inclusion–exclusion step in the antipode formula `S(F_α) = (-1)ⁿ F_(αᵗ)`.
+
 ## References
 
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, the paragraph before
@@ -297,6 +302,46 @@ theorem conjugate_single (hn : 0 < n) : (single n hn).conjugate = ones n := by
 theorem length_add_length_conjugate (c : Composition n) (hn : n ≠ 0) :
     c.length + c.conjugate.length = n + 1 := by
   rw [← reverse_complement, length_reverse, c.length_add_length_complement hn]
+
+/-! ### Common refinements -/
+
+/-- **The signed count of the common refinements of two compositions**: the sum of `(-1)^ℓ(β)`
+over the compositions `β` refining both `α` and `γ` is `(-1)ⁿ` if `γ` refines `αᶜ`, that is, if
+every interior point is a boundary of `α` or of `γ`, and `0` otherwise. The common refinements of
+`α` and `γ` are the refinements of the composition whose boundaries are those of `α` and those of
+`γ`, so this is the Möbius function of refinement
+(`Composition.sum_neg_one_pow_length_sub_length_right`) from that composition to `(1, …, 1)`. -/
+theorem sum_neg_one_pow_length_common_refinement {R : Type*} [Ring R] (α γ : Composition n) :
+    ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ γ.boundaries ⊆ β.boundaries,
+        (-1 : R) ^ β.length =
+      if α.complement.boundaries ⊆ γ.boundaries then (-1) ^ n else 0 := by
+  -- The composition `δ` whose boundaries are those of `α` and those of `γ`.
+  let δ : Composition n := CompositionAsSet.toComposition
+    ⟨α.boundaries ∪ γ.boundaries, Finset.mem_union_left _ α.zero_mem_boundaries,
+      Finset.mem_union_left _ α.last_mem_boundaries⟩
+  have hδ : δ.boundaries = α.boundaries ∪ γ.boundaries :=
+    CompositionAsSet.toComposition_boundaries _
+  -- `γ` refines `αᶜ` exactly when every point is a boundary of `α` or of `γ`.
+  have hcond : α.complement.boundaries ⊆ γ.boundaries ↔ δ = ones n := by
+    rw [← boundaries_injective.eq_iff, hδ, boundaries_ones, Finset.eq_univ_iff_forall]
+    simp only [Finset.subset_iff, mem_boundaries_complement, Finset.mem_union]
+    refine ⟨fun h j => (em _).imp_right fun hj => h (Or.inr (Or.inr hj)), ?_⟩
+    rintro h j (rfl | rfl | hj)
+    · exact γ.zero_mem_boundaries
+    · exact γ.last_mem_boundaries
+    · exact (h j).resolve_left hj
+  calc ∑ β : Composition n with α.boundaries ⊆ β.boundaries ∧ γ.boundaries ⊆ β.boundaries,
+        (-1 : R) ^ β.length
+      = ∑ β : Composition n with
+          δ.boundaries ⊆ β.boundaries ∧ β.boundaries ⊆ (ones n).boundaries,
+          (-1) ^ n * (-1 : R) ^ ((ones n).length - β.length) := by
+        refine Finset.sum_congr (Finset.filter_congr fun β _ => ?_) fun β _ => ?_
+        · simp [hδ, Finset.union_subset_iff]
+        · rw [ones_length, ← pow_add]
+          exact neg_one_pow_congr (by grind [β.length_le])
+    _ = if α.complement.boundaries ⊆ γ.boundaries then (-1) ^ n else 0 := by
+        rw [← Finset.mul_sum, sum_neg_one_pow_length_sub_length_right, if_congr hcond rfl rfl,
+          mul_ite, mul_one, mul_zero]
 
 /-! ### Descent compositions -/
 

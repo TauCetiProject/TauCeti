@@ -279,6 +279,12 @@ theorem eq_of_cons_mem_basepointDivisor {a b : α} {s : Sym α n} (ha : a ∉ s)
     (h : b ::ₛ s ∈ basepointDivisor a) : b = a :=
   ((Sym.mem_cons.1 h).resolve_right ha).symm
 
+/-- If adjoining `k` copies of the point `b` to a tuple `s` not containing `a` gives a tuple
+containing `a`, then `b = a`. -/
+theorem eq_of_replicate_append_mem_basepointDivisor {a b : α} {k : ℕ} {s : Sym α n} (ha : a ∉ s)
+    (h : (Sym.replicate k b).append s ∈ basepointDivisor a) : b = a :=
+  ((Sym.mem_replicate.1 ((Sym.mem_append_iff.1 h).resolve_right ha)).2).symm
+
 section LinearOrder
 
 variable [LinearOrder α]
