@@ -214,7 +214,7 @@ wall is cooriented by the normal of the generator of its ray. -/
 def levelPathProduct (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
-  D.toCompletedWallFamily.product D.commute_projection_of_affineSpan_eq k p
+  D.toCompletedWallFamily.levelPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- The grouped wall-family product characterizes finite-order transport, independently of which
 proof of coplanar commutation is used. -/
@@ -225,14 +225,15 @@ theorem levelPathProduct_eq_wallPathProduct (k : ℕ)
         Commute (projection k (D.wall a).label) (projection k (D.wall b).label)) :
     D.levelPathProduct k p = p.wallPathProduct (fun j : D.active k =>
       s.normal (D.wall j).ray.generator) (fun j => projection k (D.wall j).label) comm :=
-  D.toCompletedWallFamily.product_eq_wallPathProduct D.commute_projection_of_affineSpan_eq k p
+  D.toCompletedWallFamily.levelPathProduct_eq_wallPathProduct
+    D.commute_projection_of_affineSpan_eq k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ)
     (x : WallComplement (fun j : D.active k => (D.wall j).support)) :
     D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
-  D.toCompletedWallFamily.product_nil D.commute_projection_of_affineSpan_eq k x
+  D.toCompletedWallFamily.levelPathProduct_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- Concatenated paths multiply with the second transport on the left. -/
 @[simp]
@@ -240,14 +241,14 @@ theorem levelPathProduct_comp (k : ℕ)
     {x y z : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
-  D.toCompletedWallFamily.product_comp D.commute_projection_of_affineSpan_eq k p q
+  D.toCompletedWallFamily.levelPathProduct_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing a path inverts its finite-order transport. -/
 @[simp]
 theorem levelPathProduct_reverse (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)} (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
-  D.toCompletedWallFamily.product_reverse D.commute_projection_of_affineSpan_eq
+  D.toCompletedWallFamily.levelPathProduct_reverse D.commute_projection_of_affineSpan_eq
     (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff projects transport and forgets exactly the walls that become inactive. -/
@@ -257,7 +258,7 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (fun j : D.active l => (D.wall j).support)
           (Set.inclusion (D.active_mono hkl))).mapPath p) :=
-  D.toCompletedWallFamily.map_product D.commute_projection_of_affineSpan_eq hkl p
+  D.toCompletedWallFamily.map_levelPathProduct D.commute_projection_of_affineSpan_eq hkl p
 
 end IndexedWallPresentation
 

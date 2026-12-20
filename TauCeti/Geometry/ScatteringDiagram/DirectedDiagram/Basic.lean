@@ -233,7 +233,7 @@ theorem exists_levelPath (k : ℕ) (x y : WallComplement (D.levelSupport k)) :
 def levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) :=
-  D.toCompletedWallFamily.product D.commute_projection_of_affineSpan_eq k p
+  D.toCompletedWallFamily.levelPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- Finite-order transport is the wall-family product on the active supports. -/
 theorem levelPathProduct_def (k : ℕ) {x y : WallComplement (D.levelSupport k)}
@@ -241,27 +241,28 @@ theorem levelPathProduct_def (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     D.levelPathProduct k p =
       p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal)
         (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k) :=
-  D.toCompletedWallFamily.product_eq_wallPathProduct D.commute_projection_of_affineSpan_eq k p
+  D.toCompletedWallFamily.levelPathProduct_eq_wallPathProduct
+    D.commute_projection_of_affineSpan_eq k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
-  D.toCompletedWallFamily.product_nil D.commute_projection_of_affineSpan_eq k x
+  D.toCompletedWallFamily.levelPathProduct_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- The later path's product is the left factor of the concatenated product. -/
 @[simp]
 theorem levelPathProduct_comp (k : ℕ) {x y z : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
-  D.toCompletedWallFamily.product_comp D.commute_projection_of_affineSpan_eq k p q
+  D.toCompletedWallFamily.levelPathProduct_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing an admissible path inverts its transport. -/
 @[simp]
 theorem levelPathProduct_reverse (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
-  D.toCompletedWallFamily.product_reverse D.commute_projection_of_affineSpan_eq
+  D.toCompletedWallFamily.levelPathProduct_reverse D.commute_projection_of_affineSpan_eq
     (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff restricts a path to the surviving walls and projects its transport. -/
@@ -272,7 +273,7 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (D.levelSupport l)
           (Set.inclusion (D.active_mono hkl))).mapPath p) :=
-  D.toCompletedWallFamily.map_product D.commute_projection_of_affineSpan_eq hkl p
+  D.toCompletedWallFamily.map_levelPathProduct D.commute_projection_of_affineSpan_eq hkl p
 
 /-- A directed diagram is consistent at order `k` if transport depends only on the endpoints. -/
 def IsLevelConsistent (k : ℕ) : Prop :=

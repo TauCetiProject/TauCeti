@@ -73,42 +73,45 @@ variable (comm : ∀ k (a b : D.active k),
     Commute (projection k (D.label a)) (projection k (D.label b)))
 
 /-- Transport along a path at an order with finitely many active supports. -/
-def product (k : ℕ) {x y : WallComplement (fun j : D.active k => D.support j)}
+def levelPathProduct (k : ℕ) {x y : WallComplement (fun j : D.active k => D.support j)}
     (p : AdmissiblePLPath x y) : F.obj (op k) :=
   p.wallPathProduct (fun j : D.active k => D.normal j)
     (fun j => projection k (D.label j)) (comm k)
 
 /-- Finite-order transport is the path product of the active projected labels. -/
-theorem product_eq_wallPathProduct (k : ℕ)
+theorem levelPathProduct_eq_wallPathProduct (k : ℕ)
     {x y : WallComplement (fun j : D.active k => D.support j)} (p : AdmissiblePLPath x y) :
-    D.product comm k p = p.wallPathProduct (fun j : D.active k => D.normal j)
+    D.levelPathProduct comm k p = p.wallPathProduct (fun j : D.active k => D.normal j)
       (fun j => projection k (D.label j)) (comm k) := (rfl)
 
 /-- The constant path has identity transport. -/
-@[simp] theorem product_nil (k : ℕ)
+@[simp] theorem levelPathProduct_nil (k : ℕ)
     (x : WallComplement (fun j : D.active k => D.support j)) :
-    D.product comm k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+    D.levelPathProduct comm k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
   Quiver.Path.wallPathProduct_nil _ _ _
 
 /-- Concatenation multiplies transports in reverse order. -/
-@[simp] theorem product_comp (k : ℕ)
+@[simp] theorem levelPathProduct_comp (k : ℕ)
     {x y z : WallComplement (fun j : D.active k => D.support j)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
-    D.product comm k (p.comp q) = D.product comm k q * D.product comm k p :=
+    D.levelPathProduct comm k (p.comp q) =
+      D.levelPathProduct comm k q * D.levelPathProduct comm k p :=
   p.wallPathProduct_comp _ _ _ q
 
 /-- Reversal inverts transport when the normal kernels lie in the wall directions. -/
-theorem product_reverse (hν : ∀ j, (D.normal j).ker ≤ (affineSpan ℝ (D.support j)).direction)
+theorem levelPathProduct_reverse
+    (hν : ∀ j, (D.normal j).ker ≤ (affineSpan ℝ (D.support j)).direction)
     (k : ℕ) {x y : WallComplement (fun j : D.active k => D.support j)}
-    (p : AdmissiblePLPath x y) : D.product comm k p.reverse = (D.product comm k p)⁻¹ :=
+    (p : AdmissiblePLPath x y) :
+    D.levelPathProduct comm k p.reverse = (D.levelPathProduct comm k p)⁻¹ :=
   p.wallPathProduct_reverse (fun j : D.active k => D.normal j)
     (fun j => projection k (D.label j)) (comm k) (fun j => hν j.val)
 
 /-- Lowering the cutoff projects transport and forgets exactly the walls that become inactive. -/
-theorem map_product {k l : ℕ} (hkl : k ≤ l)
+theorem map_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
     {x y : WallComplement (fun j : D.active l => D.support j)} (p : AdmissiblePLPath x y) :
-    (F.map (homOfLE hkl).op).hom (D.product comm l p) =
-      D.product comm k
+    (F.map (homOfLE hkl).op).hom (D.levelPathProduct comm l p) =
+      D.levelPathProduct comm k
         ((WallComplement.restrictPrefunctor (fun j : D.active l => D.support j)
           (Set.inclusion (D.active_mono hkl))).mapPath p) := by
   let f := Set.inclusion (D.active_mono hkl)

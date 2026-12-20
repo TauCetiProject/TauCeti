@@ -234,6 +234,12 @@ theorem log_label_mem_rayLieSubalgebra [HasUniqueDiv N] (P : C.walls)
   rw [← D.orthogonalLieSubalgebra_eq_rayLieSubalgebra _ P hw]
   exact (s.mem_labelSubgroup_iff_log_mem d ℒ).mp (D.label_mem P)
 
+private theorem pos_iff_of_ker_le {W : Type*} [AddCommGroup W] [Module ℝ W]
+    {f g : W →ₗ[ℝ] ℝ} {r : W} (v : W) (hf : 0 < f r) (hg : 0 < g r)
+    (h : f.ker ≤ g.ker) : 0 < f v ↔ 0 < g v := by
+  rw [← mul_pos_iff_of_pos_left hg,
+    ← Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker h r v, mul_pos_iff_of_pos_left hf]
+
 /-- Equal nonidentity wall labels have coorientations with the same sign on every vector, even
 when the walls belong to different complexes. -/
 theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSComplex s d ℒ C' k)
@@ -250,8 +256,9 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
     by_contra hnot
     have hbot := IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) m
       ((not_and_or.mp hnot).imp_right not_not.mp)
-    exact hm (by simpa [hbot] using
-      (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log (D.label P)) m).property)
+    have hx := (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log (D.label P)) m).property
+    simp only [hbot, Submodule.mem_bot] at hx
+    exact hm hx
   have hker {C'' : FinitePolyhedralComplex h} (F : KSComplex s d ℒ C'' k) (R' : C''.walls)
       (hR : D.label P = F.label R') :
       LinearMap.ker (s.normal (F.degree R')) ≤ LinearMap.ker (s.normal m) := by
@@ -259,11 +266,9 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
     exact s.vectorSpan_le_ker_normal fun x hx => by
       by_contra hne0
       exact hm ((s.mem_labelSubgroup_iff d ℒ).mp (hR ▸ F.label_mem R') x hx m hne0)
-  have hmulP := Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker (hker D P rfl) (s.degreePoint d) v
-  have hmulQ := Module.Dual.mul_apply_eq_mul_apply_of_ker_le_ker (hker E Q heq) (s.degreePoint d) v
   have hdm := s.normal_degreePoint_pos d hm_pos.1 hm_pos.2
-  rw [← mul_pos_iff_of_pos_left hdm, ← hmulP, mul_pos_iff_of_pos_left (D.normal_degreePoint_pos P),
-    ← mul_pos_iff_of_pos_left (E.normal_degreePoint_pos Q), hmulQ, mul_pos_iff_of_pos_left hdm]
+  exact (pos_iff_of_ker_le v (D.normal_degreePoint_pos P) hdm (hker D P rfl)).trans
+    (pos_iff_of_ker_le v (E.normal_degreePoint_pos Q) hdm (hker E Q heq)).symm
 
 /-- With abelian rays, any two elements of the label subgroup of a wall commute. -/
 theorem commute_of_mem_labelSubgroup [HasUniqueDiv N] [IsAbelianRays d ℒ]
