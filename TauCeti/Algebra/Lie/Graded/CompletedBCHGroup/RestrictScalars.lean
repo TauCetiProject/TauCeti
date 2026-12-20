@@ -150,13 +150,8 @@ theorem completedBCHRestrictScalarsEquiv_mem_degreeFiltration_iff (a : ℕ)
 theorem hasFiniteSupport_completedBCHRestrictScalarsEquiv {ι : Type*}
     (x : ι → d.completedBCHGroup ℒᵣ) (hx : CompletedGroup.HasFiniteSupport x) :
     CompletedGroup.HasFiniteSupport
-      (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i)) := by
-  simp only [completedBCHRestrictScalarsEquiv,
-    CompletedGroup.congr_apply (F := d.bchTower ℒᵣ) (G := d.bchTower ℒ)
-      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ)
-      (d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := R) ℒ)]
-  exact hx.map (G := d.bchTower ℒ) OrderHom.id _
-    (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ)
+      (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i)) :=
+  hx.congr _ (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ)
 
 /-- Scalar restriction commutes with ordered products that converge at every cutoff. -/
 @[simp]
@@ -165,13 +160,8 @@ theorem completedBCHRestrictScalarsEquiv_orderedProd {ι : Type*} [LinearOrder �
     d.completedBCHRestrictScalarsEquiv (R := R) ℒ (CompletedGroup.orderedProd x hx) =
       CompletedGroup.orderedProd
         (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i))
-        (d.hasFiniteSupport_completedBCHRestrictScalarsEquiv ℒ x hx) := by
-  simp only [completedBCHRestrictScalarsEquiv,
-    CompletedGroup.congr_apply (F := d.bchTower ℒᵣ) (G := d.bchTower ℒ)
-      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ)
-      (d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := R) ℒ)]
-  exact CompletedGroup.map_orderedProd (F := d.bchTower ℒᵣ) (G := d.bchTower ℒ) OrderHom.id _
-    (d.isCompatible_truncatedBCHRestrictScalarsEquiv (R := R) ℒ) x hx
+        (d.hasFiniteSupport_completedBCHRestrictScalarsEquiv ℒ x hx) :=
+  CompletedGroup.congr_orderedProd _ (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ) x hx
 
 section Trans
 
