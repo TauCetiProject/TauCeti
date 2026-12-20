@@ -52,6 +52,13 @@ namespace StabilityFunction
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 
+/-- The central charge of an object vanishes exactly when the object is zero. -/
+@[simp]
+theorem centralCharge_eq_zero_iff (Z : StabilityFunction C) {X : C} :
+    Z.centralCharge (AbelianK0.of X) = 0 ↔ IsZero X :=
+  ⟨fun h => not_not.1 fun hX => (Z.arg_pos X hX).ne' (by rw [h, Complex.arg_zero]),
+    fun h => by rw [AbelianK0.of_eq_zero_of_isZero h, map_zero]⟩
+
 /-- The phase of an object is the argument of its central charge divided by `π`. -/
 noncomputable def phase (Z : StabilityFunction C) (X : C) : ℝ :=
   (Z.centralCharge (AbelianK0.of X)).arg / Real.pi

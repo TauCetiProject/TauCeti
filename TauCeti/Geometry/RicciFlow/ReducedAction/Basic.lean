@@ -128,6 +128,14 @@ theorem regularizedReducedActionDensity_def (T : ℝ) (α : ℝ → M) :
         2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := (rfl)
 
 variable (g) in
+/-- At zero square time, the density is half the squared speed in the terminal metric. -/
+@[simp] theorem regularizedReducedActionDensity_zero (T : ℝ) (α : ℝ → M) :
+    regularizedReducedActionDensity g T α 0 =
+      (g T).inner (α 0) (curveVelocity I α 0) (curveVelocity I α 0) / 2 := by
+  simp only [regularizedReducedActionDensity_def, zero_pow (by norm_num : 2 ≠ 0), sub_zero,
+    mul_zero, zero_mul, add_zero]
+
+variable (g) in
 /-- The square-time density at a parameter depends only on the germ of the spatial curve. -/
 theorem regularizedReducedActionDensity_congr {T s : ℝ} {γ δ : ℝ → M}
     (h : γ =ᶠ[𝓝 s] δ) :

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # The Sobolev spaces `W^{1,p}` of the pair of pants and their Sobolev embedding
@@ -45,14 +46,12 @@ cutoff at the height `1` this gives the **far-end transfer on `W^{1,p}`**
 the `W^{1,2}` far-end transfer `TauCeti.Floer.farEndTransfer`, independently of `p`
 (`TauCeti.Floer.norm_farEndTransferW1p_apply_le`).
 
-Conversely, `Lᵖ` norms of orthonormal jets on an end are read in its end chart. At `φ'_q(ζ)` the
-orthonormal jet `(f, ρ^(-1/2) ∂s f, ρ^(-1/2) ∂t f)` of a map `f` is the jet of `f ∘ φ'_q` at `ζ`
-under the `W^{1,p}` jet coefficient of the transfer with the cutoff `1`, divided by the area scale
-(`TauCeti.Floer.orthonormalJet_positiveEndChart`). On the part `s ≥ 0` of the chart the conformal
-factor `r √ρ` lies between `2π` and `√20 π`, so this coefficient is at most `5π (5π + 2)`
-(`TauCeti.Floer.norm_areaTransferCoeff_positiveEndBandChart_one_le`). Hence beyond a height
-`T ≥ 0` of the end, the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most
-`5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'_q` beyond `T`, for
+Conversely, `Lᵖ` norms of orthonormal jets on an end are read in its end chart
+(`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). On the part `s ≥ 0` of the
+chart the conformal factor `r √ρ` lies between `2π` and `5π`
+(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). Hence
+beyond a height `T ≥ 0` of the end, the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at
+most `5π (5π + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ'_q` beyond `T`, for
 `1 ≤ p < ∞` (`TauCeti.Floer.eLpNorm_indicator_orthonormalJet_le`). Together with the truncation
 `S_T`, these parts of the three ends cover `S`, so for `1 ≤ p` the `Lᵖ(S, ρ ds dt)` norm of any
 function is at most its norm on `S_T` plus its norms beyond the height `T` on the three ends
@@ -197,74 +196,6 @@ open TauCeti.ConformalSobolev (orthonormalJet orthonormalJet_apply areaMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- **The orthonormal jet in an end chart.** At a point `φ'_q(ζ)` of the pair of pants where `f`
-is differentiable, the orthonormal jet `(f, ρ^(-1/2) ∂s f, ρ^(-1/2) ∂t f)` of `f` for the
-cylindrical weight `ρ` is the image of the jet of `f ∘ φ'_q` at `ζ` under the `W^{1,p}` jet
-coefficient of the transfer with the cutoff `1`, divided by the area scale. -/
-theorem orthonormalJet_positiveEndChart (q : Puncture) (p : ℝ≥0∞) {f : ℝ × ℝ → V}
-    {ζ : ℝ × ℝ} (hf : DifferentiableAt ℝ f (positiveEndChart q ζ)) :
-    orthonormalJet cylindricalWeight f (positiveEndChart q ζ) =
-      ((positiveEndBandChart q).areaScale p cylindricalWeight ζ)⁻¹ •
-        (positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ
-          (jet (f ∘ positiveEndChart q) ζ) := by
-  have hρ : 0 < cylindricalWeight (positiveEndChart q ζ) :=
-    Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
-  rw [← positiveEndBandChart_chart q] at hf hρ ⊢
-  set Φ := positiveEndBandChart q
-  have hc : Φ.chart ζ ≠ Φ.center := Φ.chart_ne_center ζ
-  -- Away from the center, reading `f ∘ φ'_q` in the band coordinates gives back `f`.
-  have he : (f ∘ Φ.chart) ∘ Φ.bandCoord =ᶠ[𝓝 (Φ.chart ζ)] f := by
-    filter_upwards [isOpen_ne.mem_nhds hc] with z hz
-    rw [Function.comp_apply, Function.comp_apply, Φ.chart_bandCoord hz]
-  have hT : Φ.transferSection (fun _ ↦ 1) (f ∘ Φ.chart) =ᶠ[𝓝 (Φ.chart ζ)] f := by
-    filter_upwards [Φ.transferSection_eventuallyEq (fun _ ↦ 1) (f ∘ Φ.chart) hc, he]
-      with z hz hz'
-    rw [hz, one_smul]
-    exact hz'
-  have h := Φ.orthonormalJet_transferSection_chart (p := p) (ρ := cylindricalWeight)
-    (β := fun _ ↦ 1) (ξ := f ∘ Φ.chart)
-    (fun s t ↦ by simp only [Function.comp_apply, Φ.chart_add_one])
-    (he.differentiableAt_iff.2 hf) (differentiableAt_const (1 : ℝ)) hρ
-  rw [orthonormalJet_apply, hT.eq_of_nhds, hT.fderiv_eq] at h
-  rw [orthonormalJet_apply]
-  exact h
-
-/-- On the part `s ≥ 0` of an end chart, the `W^{1,p}` jet coefficient of the transfer with the
-cutoff `1` is at most `5π (5π + 2)`: there the conformal factor `r √ρ` of the cylindrical metric
-read in the chart lies between `1` and `5π`. -/
-theorem norm_areaTransferCoeff_positiveEndBandChart_one_le (q : Puncture) {p : ℝ≥0∞}
-    [Fact (1 ≤ p)] {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    ‖(positiveEndBandChart q).areaTransferCoeff (V := V) p cylindricalWeight (fun _ ↦ 1) ζ‖ ≤
-      5 * π * (5 * π + 2) := by
-  set Φ := positiveEndBandChart q
-  set c := Φ.scale ζ * √(cylindricalWeight (Φ.chart ζ)) with hc
-  have hc1 : 1 ≤ c := (by linarith [Real.two_le_pi] : (1 : ℝ) ≤ 2 * π).trans
-    (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-  have hc5 : c ≤ 5 * π := by
-    have h := cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ
-    have hsq : c ^ 2 ≤ (5 * π) ^ 2 := by
-      rw [hc, mul_pow, Real.sq_sqrt (cylindricalWeight_nonneg _)]
-      simp only [Φ, positiveEndBandChart_chart, positiveEndBandChart_scale]
-      nlinarith [Real.pi_pos]
-    exact (pow_le_pow_iff_left₀ (by linarith) (by positivity) two_ne_zero).1 hsq
-  -- The exponent `2 / p - 1` is at most `1`, also for `p = ∞`, where `2 / p.toReal = 0`.
-  have hexp : 2 / p.toReal - 1 ≤ 1 := by
-    rcases eq_or_ne p ∞ with rfl | hp
-    · simp
-    · have h1 : 1 ≤ p.toReal := by
-        simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
-      linarith [div_le_self (zero_le_two : (0 : ℝ) ≤ 2) h1]
-  have hpow : c ^ (2 / p.toReal - 1) ≤ c := by
-    simpa using Real.rpow_le_rpow_of_exponent_le hc1 hexp
-  have h := Φ.norm_areaTransferCoeff_le (V := V) (p := p) (ρ := cylindricalWeight)
-    (fun _ ↦ 1) ζ
-  rw [show fderiv ℝ (fun _ : ℝ × ℝ ↦ (1 : ℝ)) (Φ.chart ζ) = 0 from fderiv_const_apply 1] at h
-  simp only [abs_one, mul_one, norm_zero, mul_zero, add_zero] at h
-  calc _ ≤ c ^ (2 / p.toReal - 1) * (c + 2) := h
-    _ ≤ 5 * π * (5 * π + 2) := by
-      have : 0 ≤ c ^ (2 / p.toReal - 1) := Real.rpow_nonneg (by linarith) _
-      nlinarith
-
 /-- **`Lᵖ` norms on an end, from the strip.** Far out on the end `q`, beyond the height `T ≥ 0`,
 the `Lᵖ(S, ρ ds dt)` norm of the orthonormal jet of `f` is at most `5π (5π + 2)` times the `Lᵖ`
 norm on the strip of the jet of `f ∘ φ'_q` beyond the same height, for `1 ≤ p < ∞`. -/
@@ -279,73 +210,47 @@ theorem eLpNorm_indicator_orthonormalJet_le (q : Puncture) {p : ℝ≥0∞} [Fac
       ENNReal.ofReal (5 * π * (5 * π + 2)) *
         eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator (jet (f ∘ positiveEndChart q))) p
           stripMeasure := by
-  set Φ := positiveEndBandChart q
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have ha := Φ.isLpScale_areaScale isWeight_cylindricalWeight hp₀ hp
-  have hEm : MeasurableSet {z : ℝ × ℝ | T < (positiveEndCoord q z).1} :=
-    measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst
-  rw [← ha.eLpNorm_smul_comp_chart (hfm.indicator hEm)]
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-    (ha.aemeasurable.aestronglyMeasurable.smul ((hfm.indicator hEm).comp_quasiMeasurePreserving
-      ha.quasiMeasurePreserving_chart)) (.of_forall fun ζ ↦ ?_) p
-  have hφ : (positiveEndCoord q (Φ.chart ζ)).1 = ζ.1 := by
-    rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart]
-  rw [Pi.smul_apply', Function.comp_apply]
-  by_cases hTζ : T < ζ.1
-  · have hmem : Φ.chart ζ ∈ {z : ℝ × ℝ | T < (positiveEndCoord q z).1} := by
-      rw [Set.mem_ofPred_eq, hφ]; exact hTζ
-    have hρ : 0 < cylindricalWeight (Φ.chart ζ) := by
-      simpa only [Φ, positiveEndBandChart_chart] using
-        Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
-    have ha0 : Φ.areaScale p cylindricalWeight ζ ≠ 0 := (Φ.areaScale_pos hρ).ne'
-    rw [indicator_of_mem hmem, indicator_of_mem (show ζ ∈ {ζ : ℝ × ℝ | T < ζ.1} from hTζ),
-      positiveEndBandChart_chart, orthonormalJet_positiveEndChart q p (hf ζ hTζ),
-      smul_inv_smul₀ ha0]
-    exact (le_opNorm _ _).trans (mul_le_mul_of_nonneg_right
-      (norm_areaTransferCoeff_positiveEndBandChart_one_le q (hT.trans hTζ.le)) (norm_nonneg _))
-  · have hnot : Φ.chart ζ ∉ {z : ℝ × ℝ | T < (positiveEndCoord q z).1} := by
-      rw [Set.mem_ofPred_eq, hφ]; exact hTζ
-    rw [indicator_of_notMem hnot, smul_zero, norm_zero]
-    positivity
+  rw [← positiveEndBandChart_chart q] at hf ⊢
+  -- The chart reads the part of the end beyond the height `T` as the part `s > T` of the strip,
+  -- where the conformal factor `r √ρ` lies between `2π` and `5π`.
+  refine (positiveEndBandChart q).eLpNorm_indicator_orthonormalJet_le isWeight_cylindricalWeight hp
+    (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
+    (fun ζ ↦ by rw [Set.mem_ofPred_eq, positiveEndBandChart_chart,
+      fst_positiveEndCoord_positiveEndChart]) (fun ζ hζ ↦ ⟨?_, ?_⟩) hfm hf
+  · exact one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
+  · exact positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi q (hT.trans hζ.le)
 
 /-- **The core and the ends cover the pair of pants**: for a function `F` on `S`, the `Lᵖ(S)` norm
 of `F` is at most the sum of its `Lᵖ(S)` norms on the truncation `S_T` and beyond the height `T`
 on each of the three ends, for `1 ≤ p`. -/
 theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCommGroup E]
-    {F : ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ)
-    (hF : AEStronglyMeasurable F (areaMeasure thricePuncturedSphereReal cylindricalWeight)) :
+    (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ) :
     eLpNorm F p (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
       eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation T).indicator F) p
           (areaMeasure thricePuncturedSphereReal cylindricalWeight) +
         ∑ r, eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator F) p
           (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
+  set μ := areaMeasure thricePuncturedSphereReal cylindricalWeight
   set K := Complex.equivRealProdCLM.symm ⁻¹' truncation T
   set D : Puncture → Set (ℝ × ℝ) := fun r ↦ {z | T < (positiveEndCoord r z).1}
   have hKm : MeasurableSet K := (isCompact_preimage_truncation T).isClosed.measurableSet
   have hDm (r : Puncture) : MeasurableSet (D r) :=
     measurableSet_lt measurable_const (measurable_positiveEndCoord r).fst
   -- Every point of `S` lies in `S_T` or beyond the height `T` on some end.
-  have hcover : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ‖F z‖ ≤ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖ := by
-    filter_upwards [ConformalSobolev.ae_areaMeasure_mem
-      isOpen_thricePuncturedSphereReal.measurableSet] with z hz
+  have hcover : thricePuncturedSphereReal ⊆ ⋃ i : Option Puncture, i.elim K D := fun z hz ↦ by
     by_cases hzK : z ∈ K
-    · rw [indicator_of_mem hzK]
-      exact le_add_of_nonneg_right (Finset.sum_nonneg fun r _ ↦ norm_nonneg _)
+    · exact mem_iUnion.2 ⟨none, hzK⟩
     · obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-      have hle := Finset.single_le_sum (f := fun r ↦ ‖(D r).indicator F z‖)
-        (fun r _ ↦ norm_nonneg _) (Finset.mem_univ r)
-      rw [indicator_of_mem (show z ∈ D r from hr)] at hle
-      exact hle.trans (le_add_of_nonneg_left (norm_nonneg _))
-  refine (eLpNorm_mono_ae_real hF hcover).trans ?_
-  have hsplit : (fun z ↦ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖) =
-      (fun z ↦ ‖K.indicator F z‖) + ∑ r, fun z ↦ ‖(D r).indicator F z‖ := by
-    funext z
-    simp only [Pi.add_apply, Finset.sum_apply]
-  rw [hsplit]
-  exact (eLpNorm_add_le Fact.out).trans (add_le_add (eLpNorm_norm _ (hF.indicator hKm)).le
-    ((eLpNorm_sum_le Fact.out).trans (Finset.sum_le_sum fun r _ ↦
-      (eLpNorm_norm _ (hF.indicator (hDm r))).le)))
+      exact mem_iUnion.2 ⟨some r, hr⟩
+  have hμ : μ.restrict thricePuncturedSphereReal = μ := Measure.restrict_eq_self_of_ae_mem
+    (ConformalSobolev.ae_areaMeasure_mem isOpen_thricePuncturedSphereReal.measurableSet)
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet]
+  have hD (r : Puncture) : eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator F) p μ =
+      eLpNorm F p (μ.restrict (D r)) :=
+    eLpNorm_indicator_eq_eLpNorm_restrict (hDm r).nullMeasurableSet
+  simp only [hD]
+  simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
 
 end EndChart
 

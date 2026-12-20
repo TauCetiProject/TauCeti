@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.ForgetGrading
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.OfUngraded
+import TauCeti.Algebra.BigOperators.Fin.SplitAt
 import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Multilinear.Flip
@@ -169,13 +170,9 @@ theorem IsIntGraded.comp [CharP R 2] (hg : g.IsIntGraded 𝒜 ℳ' ℳ'') (hf : 
     (fun i ↦ ha _) (hf.map_mem (e := fun i : Fin k ↦ e ⟨i, by have := i.isLt; omega⟩)
       (fun i ↦ ha _) hx)
   have hk : (k : ℕ) ≤ n := Nat.le_of_lt_succ k.isLt
-  -- Split the degrees into those of the first `k` inputs and those of the last `n - k`.
-  have hs : ∑ i, e i = ∑ i : Fin k, e ⟨i, by omega⟩ + ∑ i : Fin (n - k), e ⟨k + i, by omega⟩ := by
-    rw [← Fin.sum_congr' e (Nat.add_sub_cancel' hk), Fin.sum_univ_add]
-    refine congrArg₂ (· + ·) ?_ ?_ <;>
-      exact Finset.sum_congr rfl fun i _ ↦ congrArg e (Fin.ext (by simp))
   convert h using 2
-  rw [hs]
+  -- Split the degrees into those of the first `k` inputs and those of the last `n - k`.
+  rw [Fin.sum_univ_eq_sum_add_sum_of_le hk e]
   push_cast [Nat.cast_sub hk]
   ring
 

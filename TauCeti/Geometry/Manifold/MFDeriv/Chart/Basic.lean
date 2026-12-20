@@ -42,9 +42,11 @@ The preferred-chart identifications used here are in
   - `TauCeti.fderivWithin_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
-    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`, and
-    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`: chart-coordinate derivatives and compact-set
-    bounds for maps out of or into a manifold.
+    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
+    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
+    `ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv`:
+    chart-coordinate derivatives, variations of families of maps in tangent coordinates, and
+    compact-set bounds for maps out of or into a manifold.
   - `TauCeti.tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp`: convergence of
     `mfderiv` in the tangent bundle, at fixed or moving points, follows from convergence of the
     coordinate derivatives in one chart.
@@ -378,6 +380,23 @@ theorem ContinuousAt.symmL_fderiv_extChartAt_comp_apply {Q : F → M} {z : F} {�
   rw [hQc.fderiv_extChartAt_comp_apply hz,
     ← TangentBundle.continuousLinearMapAt_trivializationAt (by rwa [← extChartAt_source I])]
   exact Bundle.Trivialization.symmL_continuousLinearMapAt _ hb _
+
+/-- **Variations of a family of maps in tangent coordinates.** Let `Φ t`, `t ∈ F`, be maps
+`M' → M` such that `Φ t₀` is continuous at `x` and, for `y` near `x`, `t ↦ Φ t y` is continuous at
+`t₀`. Near `x`, the variation `∂ₜ Φ t y` at `t = t₀` in the direction `v` is the tangent vector at
+`Φ t₀ y` whose coordinates in the tangent trivialization at `Φ t₀ x` are the `t`-derivative of the
+family read in the chart at `Φ t₀ x`. Both sides are `0` where `t ↦ Φ t y` is not differentiable,
+so no differentiability is assumed. -/
+theorem ContinuousAt.eventually_trivializationAt_symm_fderiv_extChartAt_comp_eq_mfderiv
+    {Φ : F → M' → M} {t₀ : F} {x : M'} (hg : ContinuousAt (Φ t₀) x)
+    (hΦ : ∀ᶠ y in 𝓝 x, ContinuousAt (fun t ↦ Φ t y) t₀) (v : F) :
+    ∀ᶠ y in 𝓝 x, (trivializationAt E (TangentSpace I) (Φ t₀ x)).symm (Φ t₀ y)
+      (fderiv 𝕜 (extChartAt I (Φ t₀ x) ∘ fun t ↦ Φ t y) t₀ v) =
+      mfderiv 𝓘(𝕜, F) I (fun t ↦ Φ t y) t₀ v := by
+  filter_upwards [hΦ, hg.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (Φ t₀ x))]
+    with y hy hys
+  rw [← hy.symmL_fderiv_extChartAt_comp_apply hys v, Bundle.Trivialization.symmL_apply]
+  rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
 
 namespace TauCeti
 

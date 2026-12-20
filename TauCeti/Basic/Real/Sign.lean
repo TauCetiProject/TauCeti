@@ -154,6 +154,30 @@ theorem sign_sub_sub_sign_sub_div_two {a b : ℝ} (hab : a < b) (t : ℝ) :
   · simp [sign_of_neg (sub_neg.2 h), hab.ne']
   · simp [sign_of_neg (sub_neg.2 h'), sign_of_neg (sub_neg.2 h), h.ne', h'.ne', h'.not_gt]
 
+/-- Peeling a level `m` off two reals `a` and `b` whose nonzero absolute values are at least
+`m`: `|a + b| = |(a - m sign a) + (b - m sign b)| + m |sign a + sign b|`. -/
+theorem abs_add_eq_abs_add_sub_sign {a b m : ℝ} (ha : a ≠ 0 → m ≤ |a|)
+    (hb : b ≠ 0 → m ≤ |b|) :
+    |a + b| = |a - m * sign a + (b - m * sign b)| + m * |sign a + sign b| := by
+  have key {c : ℝ} (hc : c ≠ 0 → m ≤ |c|) : (sign c = -1 ∧ c < 0 ∧ m ≤ -c) ∨
+      (sign c = 0 ∧ c = 0) ∨ (sign c = 1 ∧ 0 < c ∧ m ≤ c) := by
+    rcases lt_trichotomy c 0 with h | rfl | h
+    · exact .inl ⟨sign_of_neg h, h, abs_of_neg h ▸ hc h.ne⟩
+    · exact .inr (.inl ⟨sign_zero, rfl⟩)
+    · exact .inr (.inr ⟨sign_of_pos h, h, abs_of_pos h ▸ hc h.ne'⟩)
+  have hsa := key ha
+  have hsb := key hb
+  -- Resolve the three absolute values, then substitute the signs: every case is linear.
+  rcases abs_cases (a + b) with ⟨h₁, h₁'⟩ | ⟨h₁, h₁'⟩ <;>
+  rcases abs_cases (a - m * sign a + (b - m * sign b)) with ⟨h₂, h₂'⟩ | ⟨h₂, h₂'⟩ <;>
+  rcases abs_cases (sign a + sign b) with ⟨h₃, h₃'⟩ | ⟨h₃, h₃'⟩ <;>
+  rw [h₁, h₂, h₃] <;>
+  generalize sign a = s at * <;>
+  generalize sign b = t at * <;>
+  rcases hsa with ⟨rfl, ha₁, ha₂⟩ | ⟨rfl, ha₁⟩ | ⟨rfl, ha₁, ha₂⟩ <;>
+  rcases hsb with ⟨rfl, hb₁, hb₂⟩ | ⟨rfl, hb₁⟩ | ⟨rfl, hb₁, hb₂⟩ <;>
+  linarith
+
 end Real
 
 namespace TauCeti

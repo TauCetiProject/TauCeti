@@ -12,6 +12,7 @@ import TauCeti.Probability.Distributions.Stable.CompensatedIntegral
 import TauCeti.Probability.Distributions.Stable.LaplaceIntegral
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.Transforms
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace transforms of totally skewed stable laws
@@ -58,43 +59,31 @@ theorem tendsto_mgf_stableCompensatedPoissonMeasure_invTwoPow
     Tendsto (fun n : ℕ ↦ mgf id
       (stableCompensatedPoissonMeasure α β ((2 : ℝ)⁻¹ ^ n)) t) atTop
       (𝓝 (mgf id (stableMeasure α β 1 0) t)) := by
-  let g : ℝ → ℝ≥0 := fun x ↦ (exp (t * x)).toNNReal
   let C : ℝ≥0 := (exp (∫ x, |exp ((2 * t) * x) - 1 - (2 * t) * sin x|
     ∂stableLevyMeasure α β)).toNNReal
   have ht2 : β * (2 * t) ≤ 0 := by nlinarith
   have hae := ae_mul_nonpos_stableLevyMeasure (α := α) hβ ht2
   have hlim := tendsto_stableCompensatedPoissonMeasure_invTwoPow hα hβ.le
-  -- The bound at twice the parameter controls the square of the exponential integrand.
+  -- The bound at twice the parameter controls the tails of the exponential integrand.
   have hsq : ∀ᶠ n : ℕ in atTop,
-      ∫⁻ x, (g x : ℝ≥0∞) ^ 2
+      ∫⁻ x, ENNReal.ofReal (exp (2 * t * x))
         ∂stableCompensatedPoissonMeasure α β ((2 : ℝ)⁻¹ ^ n) ≤ C := by
     apply Eventually.of_forall
     intro n
-    have heq (x : ℝ) : (g x : ℝ≥0∞) ^ 2 = ENNReal.ofReal (exp ((2 * t) * x)) := by
-      rw [← ENNReal.coe_pow, ENNReal.coe_nnreal_eq, NNReal.coe_pow]
-      simp only [g, Real.coe_toNNReal _ (exp_pos _).le, ← exp_natCast_mul]
-      congr 2
-      ring
-    simp_rw [heq]
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      (integrable_exp_mul_stableCompensatedPoissonMeasure hae)
-      (ae_of_all _ fun x ↦ (exp_pos _).le)]
-    simpa only [C, ENNReal.ofReal, mgf, id_eq] using ENNReal.ofReal_le_ofReal
+    refine (ofReal_mgf_eq_lintegral (X := id)
+      (integrable_exp_mul_stableCompensatedPoissonMeasure hae)).symm.trans_le ?_
+    simpa only [C, ENNReal.ofReal] using ENNReal.ofReal_le_ofReal
       (mgf_stableCompensatedPoissonMeasure_le (ε := (2 : ℝ)⁻¹ ^ n)
         (by positivity) hae)
-  have hlin := tendsto_lintegral_of_rpow_bound (g := g) (by fun_prop)
-    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hlim) one_lt_two
-    (by simp_rw [ENNReal.rpow_two]; exact hsq)
+  have hlin := tendsto_lintegral_ofReal_exp_mul_of_bound
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds atTop).1 hlim) hsq
   -- Transfer the extended integrals first, then use finiteness to pass to real transforms.
-  have hfinite : ∫⁻ x, (g x : ℝ≥0∞) ∂stableMeasure α β 1 0 ≠ ∞ := by
-    simpa only [ENNReal.coe_nnreal_eq, g, Real.coe_toNNReal _ (exp_pos _).le] using
-      ((hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (exp_pos (t * x)).le)).1
-        (integrable_exp_mul_stableMeasure (α := α) hβ 1 0 ht).hasFiniteIntegral).ne
+  have hfinite : ∫⁻ x, ENNReal.ofReal (exp (t * x)) ∂stableMeasure α β 1 0 ≠ ∞ :=
+    ((hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (exp_pos (t * x)).le)).1
+      (integrable_exp_mul_stableMeasure (α := α) hβ 1 0 ht).hasFiniteIntegral).ne
   have hreal := (ENNReal.continuousAt_toReal hfinite).tendsto.comp hlin
-  have heq (μ : Measure ℝ) :
-      (∫⁻ x, (g x : ℝ≥0∞) ∂μ).toReal = mgf id μ t := by
-    rw [← integral_toReal (by fun_prop) (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)]
-    simp only [ENNReal.coe_toReal, g, Real.coe_toNNReal _ (exp_pos _).le, mgf, id_eq]
+  have heq (μ : Measure ℝ) : (∫⁻ x, ENNReal.ofReal (exp (t * x)) ∂μ).toReal = mgf id μ t :=
+    (mgf_eq_toReal_lintegral aemeasurable_id t).symm
   simp only [Function.comp_def, heq] at hreal
   convert hreal using 1
   funext n

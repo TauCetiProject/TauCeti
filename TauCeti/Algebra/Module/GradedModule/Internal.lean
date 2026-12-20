@@ -1298,6 +1298,12 @@ def quadraticExponent (p : ℤ) : ℤ := Ring.choose p 2
 theorem quadraticExponent_zero : quadraticExponent 0 = 0 := by
   norm_num [quadraticExponent]
 
+/-- The quadratic exponent vanishes in degree one. -/
+@[simp]
+theorem quadraticExponent_one : quadraticExponent 1 = 0 := by
+  rw [quadraticExponent, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, Ring.choose_natCast]
+  simp
+
 /-- The quadratic exponent turns addition into addition plus the bilinear cross term. -/
 theorem quadraticExponent_add (p q : ℤ) :
     quadraticExponent (p + q) = quadraticExponent p + quadraticExponent q + p * q := by

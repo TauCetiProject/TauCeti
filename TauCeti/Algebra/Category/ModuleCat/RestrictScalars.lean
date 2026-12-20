@@ -382,6 +382,30 @@ instance isScalarTower_restrictScalars_algebraMap (N : ModuleCat.{v} S) :
     IsScalarTower R S ((restrictScalars (algebraMap R S)).obj N) :=
   IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
 
+namespace RestrictedAction
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- The original coefficient action on the carrier of a restricted module. -/
+scoped instance module (V : ModuleCat.{v} L) :
+    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
+instance synthesis does not unify that action with the one in the global statement. -/
+scoped instance (V : ModuleCat.{v} L) :
+    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
+scoped instance (V : ModuleCat.{v} L) :
+    SMulCommClass L K ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ⟨fun a c x ↦ by
+    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
+    exact smul_comm a (algebraMap K L c) (x : V)⟩
+
+end RestrictedAction
+
 /-- For an `S`-module `M` whose `R`-module structure factors through `algebraMap R S`,
 restricting the scalars of `M` along `algebraMap R S` gives back `M` as an `R`-module. -/
 noncomputable def restrictScalarsAlgebraMapIso (M : Type v) [AddCommGroup M] [Module R M]
