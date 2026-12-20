@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Determinantal.Correlation
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.ExponentialMoment
+public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.Map
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Probability.Determinantal.GeneratingFunction
@@ -32,6 +33,14 @@ eigenvalue is the Fredholm series `∑ₖ (-1)ᵏ / k! ∫_{Bᵏ} det [K'ₙ(x�
 kernel, the finite-`n` form of the gap probabilities whose limits are Fredholm determinants of the
 sine and Airy kernels.
 
+The same holds for the half-line `(s, ∞)`, although it has infinite measure: the probability
+that no rescaled eigenvalue exceeds `s` is the Fredholm determinant `det(I - K'ₙ)` on `L²(s, ∞)`.
+By Cauchy–Schwarz `|K'ₙ(y, z)| ≤ K'ₙ(y, y) ^ (1/2) K'ₙ(z, z) ^ (1/2)`, and the diagonal is
+integrable, so the Fredholm determinants on the windows `(s, R]` converge to it as `R → ∞`, as do
+the gap probabilities. For `c > 0` this is the distribution function of the rescaled largest
+eigenvalue `c (λ_max - a)`, which at the soft edge `a = 2`, `c = n ^ (2/3)` is the finite-`n`
+counterpart of the Tracy–Widom distribution function `TauCeti.tracyWidomTwo`.
+
 ## Main results
 
 * `TauCeti.Probability.isDeterminantal_ofTuple_orderedEigenvalues_gueMeasure`: the GUE eigenvalue
@@ -42,6 +51,12 @@ sine and Airy kernels.
   law of the rescaled eigenvalues is the count law of the rescaled Hermite ensemble.
 * `measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_tsum`: the gap
   probability of the rescaled eigenvalues as a Fredholm series.
+* `measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_Ioi_eq_zero_eq_fredholmDet`:
+  the gap probability of a half-line as a Fredholm determinant.
+* `TauCeti.Probability.measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet`
+  and `TauCeti.Probability.measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet`:
+  the distribution function of the rescaled largest eigenvalue, for the GUE measure and for GUE
+  matrices in Gaussian coordinates.
 
 ## References
 
@@ -54,7 +69,7 @@ public section
 noncomputable section
 
 open MeasureTheory Matrix Set Module selfAdjoint
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -157,5 +172,166 @@ theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_
   ext H
   simp only [mem_ofPred_eq, PointMeasure.count_ofTuple _ hB, Nat.cast_eq_zero,
     particleCount_def]
+
+
+/-- The gap probability of a window `(s, R]` as a Fredholm determinant on `L²(s, ∞)` of the
+rescaled Hermite kernel cut off by `1_{(s, R]}`. -/
+private theorem measureReal_gueMeasure_particleCount_Ioc_eq_zero {c : ℝ} (hc : c ≠ 0)
+    (a s R : ℝ) :
+    (gueMeasure n).real
+      {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (Ioc s R) = 0} =
+      fredholmDet (fun y z ↦ (Ioc s R).indicator 1 y *
+        (|c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) * (Ioc s R).indicator 1 z)
+        (volume.restrict (Ioi s)) := by
+  rw [measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_eq_zero_eq_tsum
+      measurableSet_Ioc (Metric.isBounded_Ioc s R).isCompact_closure hc a,
+    ← fredholmDet_restrict_eq_indicator _ measurableSet_Ioc,
+    Measure.restrict_restrict measurableSet_Ioc, inter_eq_left.2 Ioc_subset_Ioi_self,
+    fredholmDet_restrict]
+  simp only [volume_pi]
+
+/-- The gap probabilities of the windows `(s, R]` tend to that of `(s, ∞)` as `R → ∞`. -/
+private theorem tendsto_measureReal_gueMeasure_particleCount_Ioc (c a s : ℝ) :
+    Filter.Tendsto (fun R : ℕ ↦ (gueMeasure n).real
+      {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (Ioc s R) = 0})
+      Filter.atTop (nhds ((gueMeasure n).real
+        {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (Ioi s) = 0})) := by
+  have hmeas (B : Set ℝ) (hB : MeasurableSet B) : MeasurableSet
+      {H | particleCount (fun i ↦ c * (orderedEigenvalues (𝕜 := ℂ) (n := n) H i - a)) B = 0} := by
+    have hF : Measurable fun x : Fin n → ℝ ↦ particleCount (fun i ↦ c * (x i - a)) B :=
+      (measurable_particleCount hB).comp (by fun_prop)
+    exact measurableSet_eq_fun (hF.comp continuous_orderedEigenvalues.measurable) measurable_const
+  have hanti : Antitone fun R : ℕ ↦
+      {H | particleCount (fun i ↦ c * (orderedEigenvalues (𝕜 := ℂ) (n := n) H i - a))
+        (Ioc s R) = 0} := fun R R' hRR' H hH ↦ by
+    simp only [mem_ofPred_eq, particleCount_eq_zero_iff] at hH ⊢
+    exact fun i hi ↦ hH i (Ioc_subset_Ioc_right (Nat.cast_le.2 hRR') hi)
+  have h := tendsto_measure_iInter_atTop (μ := gueMeasure n)
+    (fun R ↦ (hmeas _ measurableSet_Ioc).nullMeasurableSet) hanti ⟨0, measure_ne_top _ _⟩
+  -- A point above `s` lies in `(s, R]` for `R` large, so the windows exhaust `(s, ∞)`.
+  have hI : (⋂ R : ℕ, {H | particleCount
+      (fun i ↦ c * (orderedEigenvalues (𝕜 := ℂ) (n := n) H i - a)) (Ioc s R) = 0}) =
+      {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (Ioi s) = 0} := by
+    ext H
+    simp only [mem_iInter, mem_ofPred_eq, particleCount_eq_zero_iff]
+    refine ⟨fun hH i hi ↦ ?_, fun hH R i hi ↦ hH i (Ioc_subset_Ioi_self hi)⟩
+    obtain ⟨R, hR⟩ := exists_nat_ge (c * (orderedEigenvalues H i - a))
+    exact hH R i ⟨hi, hR⟩
+  rw [hI] at h
+  simpa only [Function.comp_def, measureReal_def] using
+    (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp h
+
+/-- The Fredholm determinants on `L²(s, ∞)` of the rescaled Hermite kernel cut off by
+`1_{(s, R]}` tend to that of the rescaled Hermite kernel, by domination with the weight
+`√(K'(y, y))`, whose square is integrable. -/
+private theorem tendsto_fredholmDet_indicator_Ioc_hermiteKernel {c : ℝ} (hc : c ≠ 0) (a s : ℝ) :
+    Filter.Tendsto (fun R : ℕ ↦ fredholmDet (fun y z ↦ (Ioc s R).indicator 1 y *
+      (|c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)) * (Ioc s R).indicator 1 z)
+        (volume.restrict (Ioi s))) Filter.atTop
+      (nhds (fredholmDet (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
+        (volume.restrict (Ioi s)))) := by
+  set K : ℝ → ℝ → ℝ := fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z) with hK
+  have hc0 : 0 ≤ |c|⁻¹ := inv_nonneg.2 (abs_nonneg c)
+  have hK0 (y : ℝ) : 0 ≤ K y y := mul_nonneg hc0 (hermiteKernel_self_nonneg n _)
+  have hKm : Measurable (Function.uncurry K) := by
+    simp only [hK, hermiteKernel_eq_sum]
+    exact Continuous.measurable (by fun_prop)
+  have hdiag : Continuous fun y ↦ K y y := by
+    simp only [hK, hermiteKernel_eq_sum]
+    fun_prop
+  let w : ℝ → ℝ≥0 := fun y ↦ (√(K y y)).toNNReal
+  have hwc (y : ℝ) : (w y : ℝ) = √(K y y) := Real.coe_toNNReal _ (Real.sqrt_nonneg _)
+  have hw : Measurable w := hdiag.measurable.sqrt.real_toNNReal
+  have hw2 : ∫⁻ y, (w y : ℝ≥0∞) ^ 2 ∂volume.restrict (Ioi s) ≠ ∞ := by
+    have h (y : ℝ) : (w y : ℝ≥0∞) ^ 2 = ENNReal.ofReal (K y y) := by
+      rw [← ENNReal.ofReal_coe_nnreal, hwc, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+        Real.sq_sqrt (hK0 y)]
+    simp_rw [h]
+    exact (((integrable_hermiteKernel_self n).comp_add_left a).comp_mul_left'
+      (inv_ne_zero hc)).const_mul |c|⁻¹ |>.restrict.lintegral_lt_top.ne
+  -- Cauchy–Schwarz: `|K'(y, z)| ≤ √(K'(y, y)) √(K'(z, z))`.
+  have hb (y z : ℝ) : ‖K y z‖ ≤ 1 * w y * w z := by
+    rw [one_mul, hwc, hwc, Real.norm_eq_abs]
+    simp only [hK, abs_mul, abs_inv, abs_abs, Real.sqrt_mul hc0]
+    have h := Real.mul_self_sqrt hc0
+    calc |c|⁻¹ * |hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z)| ≤
+          |c|⁻¹ * (√(hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * y)) *
+            √(hermiteKernel n (a + c⁻¹ * z) (a + c⁻¹ * z))) :=
+          mul_le_mul_of_nonneg_left (abs_hermiteKernel_le n _ _) hc0
+      _ = _ := by
+          linear_combination (-(√(hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * y)) *
+            √(hermiteKernel n (a + c⁻¹ * z) (a + c⁻¹ * z)))) * h
+  refine tendsto_fredholmDet_of_norm_le_mul hw hw2 (ae_restrict_mem measurableSet_Ioi)
+    (Filter.Eventually.of_forall fun R ↦ (((measurable_one.indicator measurableSet_Ioc).comp
+      measurable_fst).mul hKm).mul ((measurable_one.indicator measurableSet_Ioc).comp
+        measurable_snd))
+    (Filter.Eventually.of_forall fun R y _ z _ ↦
+      (norm_indicator_mul_mul_indicator_le K _ y z).trans (hb y z)) fun y hy z hz ↦ ?_
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop y,
+    tendsto_natCast_atTop_atTop.eventually_ge_atTop z] with R hyR hzR
+  rw [indicator_of_mem (show y ∈ Ioc s (R : ℝ) from ⟨hy, hyR⟩),
+    indicator_of_mem (show z ∈ Ioc s (R : ℝ) from ⟨hz, hzR⟩)]
+  simp only [hK, Pi.one_apply, one_mul, mul_one]
+
+/-- **The gap probability of a half-line**: for `c ≠ 0`, the probability that no eigenvalue of
+the GUE of size `n`, rescaled by `λ ↦ c (λ - a)`, lies in `(s, ∞)` is the Fredholm determinant
+`det(I - K')` on `L²(s, ∞)` of the rescaled Hermite kernel
+`K'(y, z) = |c|⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)` (Anderson–Guionnet–Zeitouni, (3.1.6) and §3.4).
+Fredholm's series converges although `(s, ∞)` has infinite measure. -/
+theorem measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_Ioi_eq_zero_eq_fredholmDet
+    {c : ℝ} (hc : c ≠ 0) (a s : ℝ) :
+    (gueMeasure n).real {H | particleCount (fun i ↦ c * (orderedEigenvalues H i - a)) (Ioi s) = 0} =
+      fredholmDet (fun y z ↦ |c|⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
+        (volume.restrict (Ioi s)) :=
+  tendsto_nhds_unique (tendsto_measureReal_gueMeasure_particleCount_Ioc c a s)
+    ((tendsto_fredholmDet_indicator_Ioc_hermiteKernel hc a s).congr fun R ↦
+      (measureReal_gueMeasure_particleCount_Ioc_eq_zero hc a s R).symm)
+
+/-- **The distribution function of the rescaled largest GUE eigenvalue** at finite `n`: for
+`c > 0`, the probability that `c (λᵢ - a) ≤ s` for every eigenvalue `λᵢ` of the GUE of size `n`
+is the Fredholm determinant `det(I - K')` on `L²(s, ∞)` of the rescaled Hermite kernel
+`K'(y, z) = c⁻¹ Kₙ(a + c⁻¹ y, a + c⁻¹ z)`. At the soft edge, `a = 2` and `c = n ^ (2/3)`. -/
+theorem measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet {c : ℝ}
+    (hc : 0 < c) (a s : ℝ) :
+    (gueMeasure n).real {H | ∀ i, c * (orderedEigenvalues H i - a) ≤ s} =
+      fredholmDet (fun y z ↦ c⁻¹ * hermiteKernel n (a + c⁻¹ * y) (a + c⁻¹ * z))
+        (volume.restrict (Ioi s)) := by
+  have h :=
+    measureReal_gueMeasure_particleCount_mul_sub_orderedEigenvalues_Ioi_eq_zero_eq_fredholmDet
+      (n := n) hc.ne' a s
+  rw [abs_of_pos hc] at h
+  rw [← h]
+  congr 1
+  ext H
+  simp only [mem_ofPred_eq, particleCount_eq_zero_iff, mem_Ioi, not_lt]
+
+
+/-- **The distribution function of the rescaled largest GUE eigenvalue, in Gaussian
+coordinates.** Let `G` have independent standard Gaussian coordinates, so that
+`gaussianEnsemble 2 (n + 1) G` is a GUE matrix of size `N = n + 1`. For `c > 0`, the probability
+that its largest eigenvalue `λ_max` satisfies `c (λ_max - a) ≤ s` is the Fredholm determinant
+`det(I - K')` on `L²(s, ∞)` of the rescaled Hermite kernel
+`K'(y, z) = c⁻¹ K_N(a + c⁻¹ y, a + c⁻¹ z)`. At the soft edge, `a = 2` and `c = N ^ (2/3)`. -/
+theorem measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_eq_fredholmDet {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
+    (hG : ProbabilityTheory.HasLaw G (Measure.pi fun _ ↦ ProbabilityTheory.gaussianReal 0 1) P)
+    {c : ℝ} (hc : 0 < c) (a s : ℝ) :
+    P.real {ω | c * ((⨆ i, (isHermitian_gaussianEnsemble 2 (n + 1) (G ω)).eigenvalues i) - a) ≤ s} =
+      fredholmDet (fun y z ↦ c⁻¹ * hermiteKernel (n + 1) (a + c⁻¹ * y) (a + c⁻¹ * z))
+        (volume.restrict (Ioi s)) := by
+  rw [← measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet hc a s]
+  have hF : Measurable fun x : Fin (n + 1) → ℝ ↦ particleCount (fun i ↦ c * (x i - a)) (Ioi s) :=
+    (measurable_particleCount measurableSet_Ioi).comp (by fun_prop)
+  have h := measureReal_comp_eigenvalues_gaussianEnsemble_mem hG hF
+    (fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ c * (x i - a)) (Ioi s))
+    (measurableSet_singleton 0)
+  simp only [mem_singleton_iff, particleCount_eq_zero_iff, mem_Ioi, not_lt] at h
+  rw [← h]
+  congr 1
+  ext ω
+  -- `c (λ_max - a) ≤ s` exactly when `c (λᵢ - a) ≤ s` for every eigenvalue.
+  simp only [mem_ofPred_eq, ← le_div_iff₀' hc, sub_le_iff_le_add]
+  exact ciSup_le_iff (Finite.bddAbove_range _)
 
 end TauCeti.Probability

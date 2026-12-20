@@ -55,6 +55,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
   Gaussian coordinates, in particular for their empirical spectral measures.
+* `TauCeti.Probability.measureReal_comp_eigenvalues_gaussianEnsemble_mem`: the probability of
+  a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n` under any law with
+  independent standard Gaussian coordinates is its probability under the GUE measure.
 * `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
   `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
@@ -320,6 +323,32 @@ theorem map_comp_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 
     rw [h, ← Measure.map_map (hF.comp continuous_orderedEigenvalues.measurable)
       (measurable_gueMatrix n), ← gueMeasure_def, map_comp_orderedEigenvalues_gueMeasure hF hFσ,
       Nat.cast_ofNat]
+
+/-- **Symmetric eigenvalue events of GUE matrices in Gaussian coordinates.** Let `G` have
+independent standard Gaussian coordinates, so that `TauCeti.Probability.gaussianEnsemble 2 n G` is
+a GUE matrix. For a measurable statistic `F` of the eigenvalues that does not depend on their
+order and a measurable set `B`, the probability that `F` of its eigenvalues lies in `B` is the
+probability under the GUE measure that `F` of the ordered eigenvalues does. -/
+theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
+    (hB : MeasurableSet B) :
+    P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
+      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
+  have hlaw : HasLaw (fun g ↦ F (isHermitian_gaussianEnsemble 2 n g).eigenvalues)
+      ((gueMeasure n).map (F ∘ orderedEigenvalues)) (Measure.pi fun _ ↦ gaussianReal 0 1) := by
+    have h := map_comp_eigenvalues_gaussianEnsemble (Or.inr rfl) hF hFσ
+    rw [Nat.cast_ofNat] at h
+    rw [map_comp_orderedEigenvalues_gueMeasure hF hFσ, ← h]
+    exact hasLaw_map (hF.comp (measurable_eigenvalues.comp (measurable_gaussianEnsemble.subtype_mk
+      (h := isHermitian_gaussianEnsemble 2 n)))).aemeasurable
+  have hcomp := hlaw.comp hG
+  have hP := map_measureReal_apply_of_aemeasurable hcomp.aemeasurable hB
+  rw [hcomp.map_eq, map_measureReal_apply (hF.comp continuous_orderedEigenvalues.measurable) hB]
+    at hP
+  exact hP.symm
 
 /-- **Law of the empirical spectral measure of the Gaussian ensembles.** For `β = 1` (GOE) and
 `β = 2` (GUE) and independent standard Gaussian coordinates, the empirical spectral measure of
