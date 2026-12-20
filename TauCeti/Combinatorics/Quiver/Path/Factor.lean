@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Quiver.TotalPath
+
+/-!
+# Contiguous factors of quiver paths
+
+An endpoint-indexed version of membership in the paths containing a given path.
+The last-pair decomposition detects factors introduced by appending an arrow.
+-/
+
+public section
+
+namespace TauCeti
+
+open _root_.Quiver
+
+universe u v
+
+section Factor
+
+variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
+
+/-- A specified contiguous factor, with both its endpoints retained. -/
+@[expose] def IsWordFactor (p : Path i j) (q : Path a b) : Prop :=
+  ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r
+
+/-- Translate the endpoint-indexed factor test to the total path API. -/
+theorem isWordFactor_iff_mem_pathsContaining {p : Path i j} {q : Path a b} :
+    IsWordFactor p q ↔ (⟨a, b, q⟩ : Quiver.TotalPath V) ∈
+      Quiver.TotalPath.pathsContaining {⟨i, j, p⟩} := by
+  simp [IsWordFactor]
+
+namespace IsWordFactor
+
+variable {p : Path i j} {q : Path a b} {r : Path c d}
+
+/-- A prefix is a factor. -/
+theorem «prefix» (l : Path a b) (t : Path b c) : IsWordFactor l (l.comp t) :=
+  ⟨.nil, t, by rw [Path.nil_comp]⟩
+
+/-- A suffix is a factor. -/
+theorem suffix (l : Path a b) (t : Path b c) : IsWordFactor t (l.comp t) :=
+  ⟨l, .nil, rfl⟩
+
+/-- A factor of a factor is a factor. -/
+theorem trans (h : IsWordFactor p q) (g : IsWordFactor q r) : IsWordFactor p r := by
+  obtain ⟨l, t, rfl⟩ := h
+  obtain ⟨u, v, rfl⟩ := g
+  exact ⟨u.comp l, t.comp v, by simp only [Path.comp_assoc]⟩
+
+/-- A factor is at most as long as the original word. -/
+theorem length_le (h : IsWordFactor p q) : p.length ≤ q.length := by
+  obtain ⟨l, t, rfl⟩ := h
+  rw [Path.length_comp, Path.length_comp]
+  omega
+
+/-- Reversal interchanges the left and right contexts. -/
+theorem reverse [HasReverse V] (h : IsWordFactor p q) :
+    IsWordFactor p.reverse q.reverse := by
+  obtain ⟨l, t, rfl⟩ := h
+  exact ⟨t.reverse, l.reverse, by rw [Path.reverse_comp, Path.reverse_comp, Path.comp_assoc]⟩
+
+end IsWordFactor
+
+end Factor
+
+section
+
+variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
+
+/-- A factor involving the new last letter is a suffix. -/
+theorem IsWordFactor.cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
+    IsWordFactor q (p.cons e) ↔ IsWordFactor q p ∨
+      ∃ (h : j = c) (l : Path a i), p.cons e = (l.comp q).cast rfl h := by
+  constructor
+  · rintro ⟨l, r, hr⟩
+    cases r with
+    | nil => exact .inr ⟨rfl, l, hr⟩
+    | cons r f =>
+      rw [Path.comp_cons] at hr
+      cases hr
+      exact .inl ⟨l, r, rfl⟩
+  · rintro (h | ⟨rfl, l, hl⟩)
+    · exact h.trans (.prefix p e.toPath)
+    · exact ⟨l, .nil, hl⟩
+
+/-- A factor of a word ending in two letters lies in the prefix, lies in the final
+letter, or contains the entire final pair. -/
+theorem IsWordFactor.lastPair {q : Path i j} {p : Path a b} {e : b ⟶ c} {f : c ⟶ d}
+    (h : IsWordFactor q ((p.cons e).cons f)) :
+    IsWordFactor q (p.cons e) ∨ IsWordFactor q f.toPath ∨ IsWordFactor (e.toPath.cons f) q := by
+  rcases cons_iff.mp h with h | ⟨rfl, l, hl⟩
+  · exact .inl h
+  right
+  cases q with
+  | nil => exact .inl ⟨f.toPath, .nil, rfl⟩
+  | cons q g =>
+    rw [Path.cast_rfl_rfl, Path.comp_cons] at hl
+    cases q with
+    | nil =>
+      rw [Path.comp_nil] at hl
+      cases hl
+      exact .inl (.prefix _ .nil)
+    | cons q g =>
+      rw [Path.comp_cons] at hl
+      cases hl
+      exact .inr ⟨q, .nil, rfl⟩
+
+end
+
+section
+
+variable {V : Type u} [Quiver.{v} V] {i j a b : V}
+
+/-- A factor of full length is the original word, including its endpoints. -/
+theorem IsWordFactor.eq_totalPath_of_length_eq {p : Path i j} {q : Path a b}
+    (h : IsWordFactor p q) (hl : p.length = q.length) :
+    (⟨i, j, p⟩ : Quiver.TotalPath V) = ⟨a, b, q⟩ := by
+  obtain ⟨l, r, rfl⟩ := h
+  rw [Path.length_comp, Path.length_comp] at hl
+  cases l <;> cases r <;> simp_all [Path.length_cons]
+  omega
+
+end
+
+end TauCeti
