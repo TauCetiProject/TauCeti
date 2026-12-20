@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -27,6 +30,9 @@ one-sided at the endpoints.
   (`TauCeti.norm_sub_sub_smul_apply_add_le_of_lipschitzOnWith`). Asymptotically, it suffices
   that `w` be differentiable near `s` with `w' r - w' s = O(r - s)` as `r → s`: then
   `w (s + h) - w s - h • w' s = O(h²)` as `h → 0` (`TauCeti.isBigO_add_sub_sub_smul_sq`).
+* First order, for the `k`-th derivative within `[a, b]` of a function whose `(k + 2)`-th one has
+  norm at most `M` there: the same bound `M (u - s)² / 2`
+  (`ContDiffOn.norm_iteratedDerivWithin_sub_sub_smul_le`).
 * Second order, `w'` with derivative `w''` and `w''` `M`-Lipschitz:
   `‖w u - w s - (u - s) • w' s - ((u - s)² / 2) • w'' s‖ ≤ M |u - s|³ / 6`
   (`TauCeti.norm_sub_sub_smul_sub_smul_le_of_lipschitzOnWith`).
@@ -85,6 +91,27 @@ theorem norm_sub_sub_smul_le_of_lipschitzOnWith
   convert key using 1
   · rw [sub_self, zero_smul, sub_zero, sub_right_comm]
   · norm_num [sq_abs]
+
+/-- **The first-order Taylor residual of an iterated derivative.** If `f` is `C^n` on `[a, b]` with
+`k + 2 ≤ n` and its `(k + 2)`-th derivative within `[a, b]` has norm at most `M` there, then the
+`k`-th derivative within `[a, b]` differs at `u` from its first-order Taylor polynomial at `s` by at
+most `M (u - s) ^ 2 / 2`, for `s`, `u` in `[a, b]` in either order. -/
+theorem _root_.ContDiffOn.norm_iteratedDerivWithin_sub_sub_smul_le {f : ℝ → E} {C : ℝ}
+    {n : WithTop ℕ∞} {k : ℕ} (hf : ContDiffOn ℝ n f (Icc a b)) (hk : (k + 2 : ℕ) ≤ n)
+    (hC : ∀ r ∈ Icc a b, ‖iteratedDerivWithin (k + 2) f (Icc a b) r‖ ≤ C) {s u : ℝ}
+    (hs : s ∈ Icc a b) (hu : u ∈ Icc a b) :
+    ‖iteratedDerivWithin k f (Icc a b) u - iteratedDerivWithin k f (Icc a b) s -
+      (u - s) • iteratedDerivWithin (k + 1) f (Icc a b) s‖ ≤ C * (u - s) ^ 2 / 2 := by
+  rcases le_or_gt b a with hba | hab
+  · -- A degenerate interval has at most one point.
+    obtain rfl : u = s := by linarith [hu.1, hu.2, hs.1, hs.2]
+    simp
+  have hI := uniqueDiffOn_Icc hab
+  lift C to ℝ≥0 using (norm_nonneg _).trans (hC s hs)
+  have hd {j : ℕ} (hj : j < k + 2) (r : ℝ) (hr : r ∈ Icc a b) :=
+    hf.hasDerivWithinAt_iteratedDerivWithin ((Nat.cast_lt.2 hj).trans_le hk) hI hr
+  exact norm_sub_sub_smul_le_of_lipschitzOnWith (hd (by omega))
+    ((convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (hd (by omega)) hC) hs hu
 
 /-- **The backward Taylor residual.** If `w` has derivative `w' r` within `[a, b]` at every
 `r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `t` and `t + h` in `[a, b]`,

@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
-import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -32,8 +31,8 @@ tridiagonal system whose rows are the continuity of `s'` at the breakpoints and 
 conditions; by Taylor's theorem the second derivatives `f''(x i)` satisfy the same system up to a
 defect of order `L h³`, so that `|s''(x i) - f''(x i)| ≤ (3 / 4) L h²`. On each piece `s''` is
 the linear interpolant of its values at the ends, which gives the bounds for `k = 2` and `k = 3`,
-and the bounds for `k = 1` and `k = 0` follow from Rolle's theorem and the mean value inequality,
-since `f - s` vanishes at the breakpoints.
+and the bounds for `k = 1` and `k = 0` follow from the residuals of linear interpolation, since
+`f - s` vanishes at the breakpoints.
 
 ## Main results
 
@@ -90,29 +89,6 @@ private theorem eval_derivative_cubic {p : ℝ[X]} (hp : p.natDegree ≤ 3) {u v
 
 variable {f s : ℝ → ℝ} {a b M : ℝ}
 
-/-- The second derivative of a `C⁴` function on `[a, b]` whose fourth derivative is bounded by `M`
-differs from its tangent line at `y` by at most `M (u - y)² / 2`. -/
-private theorem abs_iteratedDerivWithin_two_sub_le (hf : ContDiffOn ℝ 4 f (Icc a b))
-    (hM : ∀ r ∈ Icc a b, |iteratedDerivWithin 4 f (Icc a b) r| ≤ M) {y u : ℝ}
-    (hy : y ∈ Icc a b) (hu : u ∈ Icc a b) :
-    |iteratedDerivWithin 2 f (Icc a b) u - iteratedDerivWithin 2 f (Icc a b) y -
-      (u - y) * iteratedDerivWithin 3 f (Icc a b) y| ≤ M * (u - y) ^ 2 / 2 := by
-  rcases le_or_gt b a with hba | hab
-  · -- A degenerate interval has at most one point.
-    obtain rfl : u = y := by linarith [hu.1, hu.2, hy.1, hy.2]
-    simp
-  have hI := uniqueDiffOn_Icc hab
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM y hy)
-  have hlip : LipschitzOnWith M.toNNReal (iteratedDerivWithin 3 f (Icc a b)) (Icc a b) :=
-    (convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
-      (fun r hr ↦ hf.hasDerivWithinAt_iteratedDerivWithin (k := 3) (by norm_num) hI hr)
-      fun r hr ↦ by
-        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, Real.coe_toNNReal _ hM0]
-        exact hM r hr
-  simpa only [smul_eq_mul, Real.norm_eq_abs, Real.coe_toNNReal _ hM0, Nat.reduceAdd] using
-    norm_sub_sub_smul_le_of_lipschitzOnWith
-      (fun r hr ↦ hf.hasDerivWithinAt_iteratedDerivWithin (k := 2) (by norm_num) hI hr) hlip hy hu
-
 /-- The defect of the second derivatives of `f` in the moment equation of a cubic spline on the
 segment from `u` to `v`: it is at most `M |v - u|³ / 8`. -/
 private theorem abs_moment_defect_le (hf : ContDiffOn ℝ 4 f (Icc a b))
@@ -126,7 +102,8 @@ private theorem abs_moment_defect_le (hf : ContDiffOn ℝ 4 f (Icc a b))
     hu (by rwa [add_sub_cancel]) hd hf
   rw [add_sub_cancel] at hT hξ
   have h₄ := hM ξ ((convex_Icc a b).ordConnected.uIcc_subset hu hv (uIoo_subset_uIcc_self hξ))
-  have h₂ := abs_iteratedDerivWithin_two_sub_le hf hM hu hv
+  have h₂ := hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num) hM hu hv
+  simp only [smul_eq_mul, Real.norm_eq_abs, Nat.reduceAdd] at h₂
   have key : (v - u) / 3 * iteratedDerivWithin 2 f (Icc a b) u +
       (v - u) / 6 * iteratedDerivWithin 2 f (Icc a b) v -
       ((f v - f u) / (v - u) - derivWithin f (Icc a b) u) =
@@ -140,10 +117,11 @@ private theorem abs_moment_defect_le (hf : ContDiffOn ℝ 4 f (Icc a b))
   calc _ ≤ |(v - u) / 6 * (iteratedDerivWithin 2 f (Icc a b) v -
           iteratedDerivWithin 2 f (Icc a b) u - (v - u) * iteratedDerivWithin 3 f (Icc a b) u)| +
         |iteratedDerivWithin 4 f (Icc a b) ξ * (v - u) ^ 3 / 24| := abs_sub _ _
-    _ ≤ |v - u| / 6 * (M * (v - u) ^ 2 / 2) + M * |v - u| ^ 3 / 24 := by
-        rw [abs_mul, abs_div, abs_div, abs_mul, abs_pow, abs_of_pos (by norm_num : (0 : ℝ) < 6),
-          abs_of_pos (by norm_num : (0 : ℝ) < 24)]
-        gcongr
+    _ = |v - u| / 6 * |iteratedDerivWithin 2 f (Icc a b) v - iteratedDerivWithin 2 f (Icc a b) u -
+          (v - u) * iteratedDerivWithin 3 f (Icc a b) u| +
+        |iteratedDerivWithin 4 f (Icc a b) ξ| * |v - u| ^ 3 / 24 := by
+        simp only [abs_mul, abs_div, abs_pow, Nat.abs_ofNat]
+    _ ≤ |v - u| / 6 * (M * (v - u) ^ 2 / 2) + M * |v - u| ^ 3 / 24 := by gcongr
     _ = M * |v - u| ^ 3 / 8 := by rw [← sq_abs (v - u)]; ring
 
 /-! ### The moment equations -/
@@ -236,65 +214,71 @@ private theorem abs_le_of_forall_exists_abs_two_mul_add_le {d : Fin (n + 1) → 
   rw [abs_mul, abs_two] at h₂
   exact (hmax i (Finset.mem_univ _)).trans (by linarith)
 
+/-- Let `d`, `e` satisfy the rows of the moment equations, up to `M (xₖ - xᵢ)³ / 8`, for both orders
+`(i, k)` of the ends of every piece of `x 0 < ⋯ < x (n + 1)`, the pieces being at most `h` long, and
+let `e` vanish at both ends. Then `d` satisfies at every breakpoint a diagonally dominant
+inequality. -/
+private theorem exists_abs_two_mul_add_le_of_rows {x d e : Fin (n + 1 + 1) → ℝ} {h : ℝ}
+    (hx : StrictMono x) (hh : ∀ j : Fin (n + 1), x j.succ - x j.castSucc ≤ h)
+    (hrow : ∀ (j : Fin (n + 1)) (i k), (i = j.castSucc ∧ k = j.succ) ∨
+        (i = j.succ ∧ k = j.castSucc) →
+      |(x k - x i) / 3 * d i + (x k - x i) / 6 * d k + e i| ≤ M * |x k - x i| ^ 3 / 8)
+    (he₀ : e 0 = 0) (he₁ : e (Fin.last (n + 1)) = 0) (i : Fin (n + 1 + 1)) :
+    ∃ j k : Fin (n + 1 + 1), ∃ μ : ℝ, 0 ≤ μ ∧ μ ≤ 1 ∧
+      |2 * d i + (μ * d j + (1 - μ) * d k)| ≤ 3 / 4 * M * h ^ 2 := by
+  have hh0 : 0 ≤ h := (sub_pos.2 (hx (Fin.castSucc_lt_succ (i := 0)))).le.trans (hh _)
+  -- The neighbour on the left, or `x 0` itself at the left end.
+  obtain ⟨a, hah, ha, ha0, rowL⟩ : ∃ a, -h ≤ x a - x i ∧ x a ≤ x i ∧ (i ≠ 0 → x a < x i) ∧
+      |(x a - x i) / 3 * d i + (x a - x i) / 6 * d a + e i| ≤ M * |x a - x i| ^ 3 / 8 := by
+    cases i using Fin.cases with
+    | zero => exact ⟨0, by simpa, le_rfl, (absurd rfl ·), by simp [he₀]⟩
+    | succ j =>
+      have hj := hx j.castSucc_lt_succ
+      exact ⟨_, by linarith [hh j], hj.le, fun _ ↦ hj, hrow j _ _ (.inr ⟨rfl, rfl⟩)⟩
+  -- The neighbour on the right, or `x (n + 1)` itself at the right end.
+  obtain ⟨b, hbh, hb, hb0, rowR⟩ : ∃ b, x b - x i ≤ h ∧ x i ≤ x b ∧
+      (i ≠ Fin.last (n + 1) → x i < x b) ∧
+      |(x b - x i) / 3 * d i + (x b - x i) / 6 * d b + e i| ≤ M * |x b - x i| ^ 3 / 8 := by
+    cases i using Fin.lastCases with
+    | last => exact ⟨Fin.last (n + 1), by simpa, le_rfl, (absurd rfl ·), by simp [he₁]⟩
+    | cast j =>
+      have hj := hx j.castSucc_lt_succ
+      exact ⟨_, hh j, hj.le, fun _ ↦ hj, hrow j _ _ (.inl ⟨rfl, rfl⟩)⟩
+  have hab : x a < x b := by
+    rcases eq_or_ne i 0 with rfl | hi
+    · exact ha.trans_lt (hb0 (Fin.last_pos).ne)
+    · exact (ha0 hi).trans_le hb
+  exact ⟨a, b, exists_abs_two_mul_add_le (sub_nonpos.2 ha) (sub_nonneg.2 hb)
+    (sub_lt_sub_right hab _) hah hbh rowL rowR⟩
+
 /-- **The moments of the complete spline.** The second derivatives of the complete cubic spline
-interpolant at the breakpoints differ from those of `f` by at most `(3 / 4) M h²`. -/
-private theorem abs_iteratedDerivWithin_two_sub_le_of_complete (hx : StrictMono x) (hn : 0 < n)
-    (hf : ContDiffOn ℝ 4 f (Icc (x 0) (x (Fin.last n))))
-    (hM : ∀ r ∈ Icc (x 0) (x (Fin.last n)),
-      |iteratedDerivWithin 4 f (Icc (x 0) (x (Fin.last n))) r| ≤ M)
-    {h : ℝ} (hh : ∀ j : Fin n, x j.succ - x j.castSucc ≤ h)
+interpolant at the breakpoints `x 0 < ⋯ < x (n + 1)` differ from those of `f` by at most
+`(3 / 4) M h²`. -/
+private theorem abs_iteratedDerivWithin_two_sub_le_of_complete {x : Fin (n + 1 + 1) → ℝ}
+    (hx : StrictMono x) (hf : ContDiffOn ℝ 4 f (Icc (x 0) (x (Fin.last (n + 1)))))
+    (hM : ∀ r ∈ Icc (x 0) (x (Fin.last (n + 1))),
+      |iteratedDerivWithin 4 f (Icc (x 0) (x (Fin.last (n + 1)))) r| ≤ M)
+    {h : ℝ} (hh : ∀ j : Fin (n + 1), x j.succ - x j.castSucc ≤ h)
     (hs : IsCubicSpline x s) (hfs : ∀ i, s (x i) = f (x i))
-    (hend : (EndCondition.complete (derivWithin f (Icc (x 0) (x (Fin.last n))) (x 0))
-      (derivWithin f (Icc (x 0) (x (Fin.last n))) (x (Fin.last n)))).Holds
-        (x 0) (x (Fin.last n)) s) (i : Fin (n + 1)) :
-    |iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i) -
-      iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x i)| ≤ 3 / 4 * M * h ^ 2 := by
-  have hh0 : 0 ≤ h :=
-    (sub_pos.2 (hx (Fin.castSucc_lt_succ (i := (⟨0, hn⟩ : Fin n))))).le.trans (hh _)
-  have row := abs_moment_row_le hx hf hM hs hfs
+    (hend : (EndCondition.complete (derivWithin f (Icc (x 0) (x (Fin.last (n + 1)))) (x 0))
+      (derivWithin f (Icc (x 0) (x (Fin.last (n + 1)))) (x (Fin.last (n + 1))))).Holds
+        (x 0) (x (Fin.last (n + 1))) s) (i : Fin (n + 1 + 1)) :
+    |iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last (n + 1)))) (x i) -
+      iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last (n + 1)))) (x i)| ≤ 3 / 4 * M * h ^ 2 := by
   rw [EndCondition.holds_complete] at hend
-  -- The row on the left of `x i`, with a piece of length `0` at the left end.
-  have hleft (i : Fin (n + 1)) : ∃ a : Fin (n + 1), ∃ σ : ℝ, -h ≤ σ ∧ σ ≤ 0 ∧ (i ≠ 0 → σ < 0) ∧
-      |σ / 3 * (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i) -
-          iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x i)) +
-        σ / 6 * (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x a) -
-          iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x a)) +
-        (derivWithin s (Icc (x 0) (x (Fin.last n))) (x i) -
-          derivWithin f (Icc (x 0) (x (Fin.last n))) (x i))| ≤ M * |σ| ^ 3 / 8 := by
-    rcases eq_or_ne i 0 with rfl | hi
-    · exact ⟨0, 0, neg_nonpos.2 hh0, le_rfl, fun hi ↦ absurd rfl hi, by simp [hend.1]⟩
-    obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hi
-    have hj := hx.monotone (Fin.castSucc_le_succ j)
-    refine ⟨j.castSucc, x j.castSucc - x j.succ, by linarith [hh j], by linarith,
-      fun _ ↦ by linarith [hx j.castSucc_lt_succ], ?_⟩
-    exact row j (right_mem_Icc.2 hj) (left_mem_Icc.2 hj) j.castSucc_lt_succ.ne'
-  -- The row on the right of `x i`, with a piece of length `0` at the right end.
-  have hright (i : Fin (n + 1)) : ∃ b : Fin (n + 1), ∃ σ : ℝ, 0 ≤ σ ∧ σ ≤ h ∧
-      (i ≠ Fin.last n → 0 < σ) ∧
-      |σ / 3 * (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i) -
-          iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x i)) +
-        σ / 6 * (iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x b) -
-          iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x b)) +
-        (derivWithin s (Icc (x 0) (x (Fin.last n))) (x i) -
-          derivWithin f (Icc (x 0) (x (Fin.last n))) (x i))| ≤ M * |σ| ^ 3 / 8 := by
-    rcases eq_or_ne i (Fin.last n) with rfl | hi
-    · exact ⟨Fin.last n, 0, le_rfl, hh0, fun hi ↦ absurd rfl hi, by simp [hend.2]⟩
-    obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hi
-    have hj := hx.monotone (Fin.castSucc_le_succ j)
-    refine ⟨j.succ, x j.succ - x j.castSucc, by linarith [hx j.castSucc_lt_succ], hh j,
-      fun _ ↦ by linarith [hx j.castSucc_lt_succ], ?_⟩
-    exact row j (left_mem_Icc.2 hj) (right_mem_Icc.2 hj) j.castSucc_lt_succ.ne
   refine abs_le_of_forall_exists_abs_two_mul_add_le
-    (d := fun i ↦ iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) (x i) -
-      iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) (x i)) (fun i ↦ ?_) i
-  obtain ⟨a, σL, hLh, hL, hL0, rowL⟩ := hleft i
-  obtain ⟨b, σR, hR, hRh, hR0, rowR⟩ := hright i
-  have hLR : σL < σR := by
-    rcases eq_or_ne i 0 with rfl | hi
-    · exact hL.trans_lt (hR0 fun h0 ↦ hn.ne' (by simpa using (congrArg Fin.val h0).symm))
-    · exact (hL0 hi).trans_le hR
-  obtain ⟨μ, hμ⟩ := exists_abs_two_mul_add_le hL hR hLR hLh hRh rowL rowR
-  exact ⟨a, b, μ, hμ⟩
+    (d := fun i ↦ iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last (n + 1)))) (x i) -
+      iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last (n + 1)))) (x i))
+    (exists_abs_two_mul_add_le_of_rows (e := fun i ↦
+      derivWithin s (Icc (x 0) (x (Fin.last (n + 1)))) (x i) -
+        derivWithin f (Icc (x 0) (x (Fin.last (n + 1)))) (x i)) hx hh (fun j i k hik ↦ ?_)
+      (sub_eq_zero.2 hend.1) (sub_eq_zero.2 hend.2)) i
+  have hj := hx.monotone (Fin.castSucc_le_succ j)
+  rcases hik with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact abs_moment_row_le hx hf hM hs hfs j (left_mem_Icc.2 hj) (right_mem_Icc.2 hj)
+      j.castSucc_lt_succ.ne
+  · exact abs_moment_row_le hx hf hM hs hfs j (right_mem_Icc.2 hj) (left_mem_Icc.2 hj)
+      j.castSucc_lt_succ.ne'
 
 /-! ### The error on a piece -/
 
@@ -347,8 +331,9 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   have hsub := hx.monotone.Icc_castSucc_succ_subset j
   have ha := left_mem_Icc.2 hlt.le
   have hb := right_mem_Icc.2 hlt.le
-  have hRa := abs_iteratedDerivWithin_two_sub_le hf hM (hsub hy) (hsub ha)
-  have hRb := abs_iteratedDerivWithin_two_sub_le hf hM (hsub hy) (hsub hb)
+  have hR {z : ℝ} (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :=
+    hf.norm_iteratedDerivWithin_sub_sub_smul_le (k := 2) (by norm_num) hM (hsub hy) (hsub hz)
+  simp only [smul_eq_mul, Real.norm_eq_abs, Nat.reduceAdd] at hR
   have hBa := hB j.castSucc
   have hBb := hB j.succ
   have hS {z : ℝ} (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :
@@ -361,13 +346,17 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   have hQ : 0 ≤ y - x j.castSucc := sub_nonneg.2 hy.1
   obtain ⟨hBa₁, hBa₂⟩ := abs_le.1 hBa
   obtain ⟨hBb₁, hBb₂⟩ := abs_le.1 hBb
-  obtain ⟨hRa₁, hRa₂⟩ := abs_le.1 hRa
-  obtain ⟨hRb₁, hRb₂⟩ := abs_le.1 hRb
+  obtain ⟨hRa₁, hRa₂⟩ := abs_le.1 (hR ha)
+  obtain ⟨hRb₁, hRb₂⟩ := abs_le.1 (hR hb)
   have hPQ : (x j.succ - y) * (y - x j.castSucc) ≤ (x j.succ - x j.castSucc) ^ 2 / 4 := by
     nlinarith [sq_nonneg (x j.succ - y - (y - x j.castSucc))]
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM _ (hsub hy))
+  -- Both estimates are proved after multiplication by the length of the piece.
+  have hmul (z : ℝ) : |z| * (x j.succ - x j.castSucc) = |z * (x j.succ - x j.castSucc)| := by
+    rw [abs_mul, abs_of_pos hδ]
   constructor
-  · rw [← mul_le_mul_iff_of_pos_right hδ, ← abs_of_pos hδ, ← abs_mul, abs_of_pos hδ, abs_le]
+  · refine le_of_mul_le_mul_right ?_ hδ
+    rw [hmul, abs_le]
     constructor <;> nlinarith [mul_le_mul_of_nonneg_left hBa₂ hP, mul_le_mul_of_nonneg_left hBa₁ hP,
       mul_le_mul_of_nonneg_left hBb₂ hQ, mul_le_mul_of_nonneg_left hBb₁ hQ,
       mul_le_mul_of_nonneg_left hRa₂ hP, mul_le_mul_of_nonneg_left hRa₁ hP,
@@ -377,53 +366,8 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
         (x j.succ - x j.castSucc) = 6 * c₃ := by
       field_simp
       ring
-    rw [h₃, le_div_iff₀ hδ, ← abs_of_pos hδ, ← abs_mul, abs_of_pos hδ, abs_le]
+    rw [h₃, le_div_iff₀ hδ, hmul, abs_le]
     constructor <;> nlinarith [mul_nonneg hM0 (mul_nonneg hP hQ)]
-
-/-- Two functions of class `C²` on `[a, b]` that agree at the ends of a subinterval `[c, d]`, and
-whose second derivatives within `[a, b]` differ by at most `C` on `[c, d]`, have first derivatives
-differing by at most `C (d - c)` and values differing by at most `C (d - c)²` on `[c, d]`. -/
-private theorem abs_sub_le_of_abs_iteratedDerivWithin_two_sub_le {c d C : ℝ} (hcd : c < d)
-    (hsub : Icc c d ⊆ Icc a b) (hf : ContDiffOn ℝ 2 f (Icc a b))
-    (hs : ContDiffOn ℝ 2 s (Icc a b)) (hc : f c = s c) (hd : f d = s d)
-    (hC : ∀ y ∈ Icc c d,
-      |iteratedDerivWithin 2 f (Icc a b) y - iteratedDerivWithin 2 s (Icc a b) y| ≤ C)
-    {y : ℝ} (hy : y ∈ Icc c d) :
-    |derivWithin f (Icc a b) y - derivWithin s (Icc a b) y| ≤ C * (d - c) ∧
-      |f y - s y| ≤ C * (d - c) ^ 2 := by
-  have hI := uniqueDiffOn_Icc
-    ((hsub (left_mem_Icc.2 hcd.le)).1.trans_lt (hcd.trans_le (hsub (right_mem_Icc.2 hcd.le)).2))
-  have h₁ {g : ℝ → ℝ} (hg : ContDiffOn ℝ 2 g (Icc a b)) {r : ℝ} (hr : r ∈ Icc c d) :
-      HasDerivWithinAt g (derivWithin g (Icc a b) r) (Icc c d) r :=
-    ((hg.differentiableOn (by norm_num) r (hsub hr)).hasDerivWithinAt).mono hsub
-  have h₂ {g : ℝ → ℝ} (hg : ContDiffOn ℝ 2 g (Icc a b)) {r : ℝ} (hr : r ∈ Icc c d) :
-      HasDerivWithinAt (derivWithin g (Icc a b)) (iteratedDerivWithin 2 g (Icc a b) r)
-        (Icc c d) r := by
-    simpa only [iteratedDerivWithin_one] using
-      (hg.hasDerivWithinAt_iteratedDerivWithin (k := 1) (by norm_num) hI (hsub hr)).mono hsub
-  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC c (left_mem_Icc.2 hcd.le))
-  obtain ⟨ξ, hξ, hξ0⟩ := exists_hasDerivAt_eq_zero hcd
-    (fun r hr ↦ ((h₁ hf hr).sub (h₁ hs hr)).continuousWithinAt)
-    (by simp only [Pi.sub_apply, hc, hd, sub_self])
-    fun r hr ↦ ((h₁ hf (Ioo_subset_Icc_self hr)).sub
-      (h₁ hs (Ioo_subset_Icc_self hr))).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
-  have hd₁ {r : ℝ} (hr : r ∈ Icc c d) :
-      |derivWithin f (Icc a b) r - derivWithin s (Icc a b) r| ≤ C * (d - c) := by
-    have h := (convex_Icc c d).norm_image_sub_le_of_norm_hasDerivWithin_le
-      (fun r hr ↦ (h₂ hf hr).sub (h₂ hs hr)) (fun r hr ↦ hC r hr) (Ioo_subset_Icc_self hξ) hr
-    rw [Pi.sub_apply, Pi.sub_apply, hξ0, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at h
-    exact h.trans (mul_le_mul_of_nonneg_left
-      (abs_sub_le_iff.2 ⟨by linarith [hr.2, hξ.1], by linarith [hr.1, hξ.2]⟩) hC0)
-  refine ⟨hd₁ hy, ?_⟩
-  have h := (convex_Icc c d).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun r hr ↦ (h₁ hf hr).sub (h₁ hs hr)) (fun r hr ↦ hd₁ hr) (left_mem_Icc.2 hcd.le) hy
-  rw [Pi.sub_apply, Pi.sub_apply, hc, sub_self, sub_zero, Real.norm_eq_abs,
-    Real.norm_eq_abs] at h
-  calc |f y - s y| ≤ C * (d - c) * |y - c| := h
-    _ ≤ C * (d - c) * (d - c) := by
-        gcongr
-        exact abs_sub_le_iff.2 ⟨by linarith [hy.2], by linarith [hy.1]⟩
-    _ = C * (d - c) ^ 2 := by ring
 
 /-! ### The error bounds -/
 
@@ -432,8 +376,6 @@ bounds every step and `h ≤ K` times every step, then no step is positive. So `
 empty or a single breakpoint, where `f` and `s` agree and all derivatives within it vanish, and
 every open piece is empty. -/
 private theorem completeSpline_error_le_two_of_le {L h K : ℝ}
-    (hL : ∀ y ∈ Icc (x 0) (x (Fin.last n)),
-      |iteratedDerivWithin 4 f (Icc (x 0) (x (Fin.last n))) y| ≤ L)
     (hh : ∀ i : Fin n, x i.succ - x i.castSucc ≤ h)
     (hK : ∀ i : Fin n, h ≤ K * (x i.succ - x i.castSucc)) (hfs : ∀ i, s (x i) = f (x i))
     {i₀ : Fin n} (hi₀ : x i₀.succ ≤ x i₀.castSucc) :
@@ -454,25 +396,22 @@ private theorem completeSpline_error_le_two_of_le {L h K : ℝ}
     (not_lt.2 (hanti (Fin.castSucc_le_succ i)))⟩
   have hl : x (Fin.last n) = x 0 := le_antisymm (hanti (Fin.zero_le _)) (hy.1.trans hy.2)
   obtain rfl : y = x 0 := le_antisymm (hy.2.trans hl.le) hy.1
-  -- All breakpoints coincide, so `0 ≤ h`.
+  -- All breakpoints coincide, so `h = 0`.
   have hc (i : Fin (n + 1)) : x i = x 0 :=
     le_antisymm (hanti (Fin.zero_le i)) (hl ▸ hanti (Fin.le_last i))
-  have hh0 : 0 ≤ h := by linarith [hh i₀, hc i₀.succ, hc i₀.castSucc]
-  have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL _ hy)
+  have hstep : x i₀.succ - x i₀.castSucc = 0 := by rw [hc i₀.succ, hc i₀.castSucc, sub_self]
+  obtain rfl : h = 0 :=
+    le_antisymm (by simpa [hstep] using hK i₀) (by simpa [hstep] using hh i₀)
   -- A single point has no accumulation point, so derivatives within it vanish.
   have hacc : ¬AccPt (x 0) (Filter.principal {x 0}) := fun h ↦
     (accPt_iff_frequently.1 h).exists.elim fun y hy ↦ hy.1 hy.2
   have hz (g : ℝ → ℝ) (m : ℕ) : iteratedDerivWithin (m + 1) g {x 0} (x 0) = 0 := by
     rw [iteratedDerivWithin_succ]
     exact derivWithin_zero_of_not_accPt hacc
-  rw [hl, Icc_self]
-  interval_cases k
-  · simp only [iteratedDerivWithin_zero, hfs 0, sub_self, abs_zero]
-    positivity
-  · rw [hz, hz, sub_self, abs_zero]
-    positivity
-  · rw [hz, hz, sub_self, abs_zero]
-    positivity
+  rw [hl, Icc_self, zero_pow (by omega), mul_zero]
+  cases k with
+  | zero => simp [hfs 0]
+  | succ m => simp [hz]
 
 /-- **Error of complete cubic spline interpolation.** Let `s` be a cubic spline on breakpoints
 `x 0, …, x n`, `n ≥ 1`, interpolating a function `f` of class `C⁴` on `[x 0, x n]` with the
@@ -502,45 +441,45 @@ theorem completeSpline_error_le_two (hn : 0 < n) {L h K : ℝ}
   by_cases hpos : ∀ i : Fin n, x i.castSucc < x i.succ
   swap
   · obtain ⟨i₀, hi₀⟩ := not_forall.1 hpos
-    exact completeSpline_error_le_two_of_le hL hh hK hfs (not_lt.1 hi₀)
+    exact completeSpline_error_le_two_of_le hh hK hfs (not_lt.1 hi₀)
   have hx : StrictMono x := Fin.strictMono_iff_lt_succ.2 hpos
   have hab := hx.zero_lt_last hn
   have hL0 : 0 ≤ L := (abs_nonneg _).trans (hL _ (left_mem_Icc.2 hab.le))
-  have hpiece := abs_iteratedDerivWithin_sub_le_of_piece hx hf hL hs
-    (abs_iteratedDerivWithin_two_sub_le_of_complete hx hn hf hL hh hs hfs hend)
+  have hpiece := abs_iteratedDerivWithin_sub_le_of_piece hx hf hL hs (B := 3 / 4 * L * h ^ 2) <| by
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 hn
+    exact abs_iteratedDerivWithin_two_sub_le_of_complete hx hf hL hh hs hfs hend
+  have hh0 : 0 ≤ h := (sub_pos.2 (hpos ⟨0, hn⟩)).le.trans (hh _)
   refine ⟨fun k hk y hy ↦ ?_, fun i y hy ↦ ?_⟩
   · obtain ⟨j, hj⟩ := exists_mem_Icc_castSucc_succ x hn.ne' hy
     have hlt := hx j.castSucc_lt_succ
     have hδh := hh j
     have hδ := sub_pos.2 hlt
-    have hh0 : 0 ≤ h := hδ.le.trans hδh
     have hδ2 : (x j.succ - x j.castSucc) ^ 2 ≤ h ^ 2 := pow_le_pow_left₀ hδ.le hδh 2
     have h₂ (z : ℝ) (hz : z ∈ Icc (x j.castSucc) (x j.succ)) :
         |iteratedDerivWithin 2 f (Icc (x 0) (x (Fin.last n))) z -
           iteratedDerivWithin 2 s (Icc (x 0) (x (Fin.last n))) z| ≤ L * h ^ 2 :=
       (hpiece j hz).1.trans (by nlinarith [mul_le_mul_of_nonneg_left hδ2 hL0])
-    obtain ⟨h₁, h₀⟩ := abs_sub_le_of_abs_iteratedDerivWithin_two_sub_le hlt
-      (hx.monotone.Icc_castSucc_succ_subset j) (hf.of_le (by norm_num)) hs.contDiffOn
+    have hf₂ := hf.of_le (m := 2) (by norm_num)
+    have hsub := hx.monotone.Icc_castSucc_succ_subset j
+    have h₁ := hf₂.norm_derivWithin_sub_le_of_norm_iteratedDerivWithin_two_sub_le hs.contDiffOn hlt
+      hsub (hfs _).symm (hfs _).symm h₂ hj
+    have h₀ := hf₂.norm_sub_le_of_norm_iteratedDerivWithin_two_sub_le hs.contDiffOn hsub
       (hfs _).symm (hfs _).symm h₂ hj
+    rw [Real.norm_eq_abs] at h₁ h₀
     have hLh : 0 ≤ L * h ^ 2 := by positivity
     interval_cases k
-    · calc |iteratedDerivWithin 0 f (Icc (x 0) (x (Fin.last n))) y -
-            iteratedDerivWithin 0 s (Icc (x 0) (x (Fin.last n))) y| ≤
-            L * h ^ 2 * (x j.succ - x j.castSucc) ^ 2 := by
-            simpa only [iteratedDerivWithin_zero] using h₀
-        _ ≤ L * h ^ 2 * h ^ 2 := by gcongr
-        _ ≤ 2 * L * h ^ (4 - 0) := by norm_num; nlinarith [mul_nonneg hLh (sq_nonneg h)]
-    · calc |iteratedDerivWithin 1 f (Icc (x 0) (x (Fin.last n))) y -
-            iteratedDerivWithin 1 s (Icc (x 0) (x (Fin.last n))) y| ≤
-            L * h ^ 2 * (x j.succ - x j.castSucc) := by
-            simpa only [iteratedDerivWithin_one] using h₁
-        _ ≤ L * h ^ 2 * h := by gcongr
-        _ ≤ 2 * L * h ^ (4 - 1) := by norm_num; nlinarith [mul_nonneg hLh hh0]
+    · simp only [iteratedDerivWithin_zero]
+      refine h₀.trans ((by gcongr : _ ≤ L * h ^ 2 * h ^ 2 / 8).trans ?_)
+      norm_num
+      nlinarith [mul_nonneg hLh (sq_nonneg h)]
+    · simp only [iteratedDerivWithin_one]
+      refine h₁.trans ((by gcongr : _ ≤ L * h ^ 2 * h / 2).trans ?_)
+      norm_num
+      nlinarith [mul_nonneg hLh hh0]
     · exact (h₂ y hj).trans (by norm_num; nlinarith)
   · have hlt := hx i.castSucc_lt_succ
     have hδh := hh i
     have hδ := sub_pos.2 hlt
-    have hh0 : 0 ≤ h := hδ.le.trans hδh
     rw [hs.iteratedDeriv_three_eq hx i hy]
     refine (hpiece i (Ioo_subset_Icc_self hy)).2.trans ?_
     rw [div_le_iff₀ hδ]
