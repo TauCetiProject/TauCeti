@@ -58,20 +58,18 @@ theorem polarizedCovariance_skew {n : ℕ} (v : Fin n → H × H) (i j : Fin n) 
 /-- An increasing injective position map preserves the positional covariance.
 Injectivity is essential here: individual fields may have nonzero self-contractions. -/
 theorem polarizedCovariance_restrict {n k : ℕ} (v : Fin n → H × H)
-    (e : Fin k → Fin n) (he : StrictMono e) (i j : Fin k) :
-    polarizedCovariance (𝕜 := 𝕜) v (e i) (e j) =
-      polarizedCovariance (𝕜 := 𝕜) (v ∘ e) i j := by
-  have h : (polarizedCovariance (𝕜 := 𝕜) v).submatrix e e =
+    (e : Fin k → Fin n) (he : StrictMono e) :
+    (polarizedCovariance (𝕜 := 𝕜) v).submatrix e e =
       polarizedCovariance (𝕜 := 𝕜) (v ∘ e) := by
-    apply Matrix.ext_of_lt_of_transpose_eq_neg
-      (Matrix.transpose_submatrix_of_transpose_eq_neg
-        (Matrix.transpose_ofStrictUpper _) e) (Matrix.transpose_ofStrictUpper _)
-      (fun a => polarizedCovariance_diagonal v (e a))
-      (fun a => polarizedCovariance_diagonal (v ∘ e) a)
-    intro a b hab
-    exact (polarizedCovariance_upper v (he hab)).trans
-      (polarizedCovariance_upper (v ∘ e) hab).symm
-  exact congrFun (congrFun h i) j
+  apply Matrix.ext_of_lt_of_transpose_eq_neg
+    (Matrix.transpose_submatrix_of_transpose_eq_neg
+      (Matrix.transpose_ofStrictUpper _) e) (Matrix.transpose_ofStrictUpper _)
+    (fun a => polarizedCovariance_diagonal v (e a))
+    (fun a => polarizedCovariance_diagonal (v ∘ e) a)
+  intro a b hab
+  exact (polarizedCovariance_upper v (he hab)).trans
+    (polarizedCovariance_upper (v ∘ e) hab).symm
+
 
 
 end PositionalCovariance
@@ -267,18 +265,15 @@ theorem annihilation_fieldWordVector (f : H) (xs : List (H × H)) :
   | cons pq xs ih =>
     rw [fieldWordVector_cons, annihilation_polarizedField, ih]
     simp only [List.zipIdx_cons', List.map_cons, List.map_map,
-      List.eraseIdx_cons_zero, pow_zero, one_mul, List.sum_cons]
-    rw [sub_eq_add_neg]
+      List.eraseIdx_cons_zero, pow_zero, one_mul, List.sum_cons,
+      map_list_sum, List.sum_neg, Function.comp_def, sub_eq_add_neg]
     congr 1
-    rw [map_list_sum]
-    simp only [List.map_map]
-    rw [List.sum_neg]
-    simp only [List.map_map, Function.comp_def]
-    congr 1
+    apply congrArg List.sum
     apply List.map_congr_left
     intro p _
     simp [List.eraseIdx_cons_succ, fieldWordVector_cons, pow_succ,
       map_smul, mul_smul]
+
 
 /-- The Wick recurrence of actual bounded vacuum matrix elements. Equal
 vectors may occur at several positions; erasure is always by position. -/
@@ -315,45 +310,33 @@ there is no distinctness, basis, finite-dimensionality or completeness hypothesi
 theorem polarizedVacuumMoment_ofFn_eq_pfaffian {n : ℕ} (v : Fin n → H × H) :
     polarizedVacuumMoment R (List.ofFn v) =
       Matrix.pfaffian (polarizedCovariance (𝕜 := 𝕜) v) := by
-  have h : ∀ n : ℕ, ∀ v : Fin n → H × H,
-      polarizedVacuumMoment R (List.ofFn v) =
-        Matrix.pfaffian (polarizedCovariance (𝕜 := 𝕜) v) := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | ind n ih =>
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
       cases n with
       | zero =>
-        intro v
-        simp
+        have hodd : Odd (Fintype.card (Fin 1)) := by simp
+        rw [Matrix.pfaffian_eq_zero_of_odd_card (polarizedCovariance (𝕜 := 𝕜) v) hodd]
+        rw [List.ofFn_succ, List.ofFn_zero]
+        exact polarizedVacuumMoment_singleton R (v 0).1 (v 0).2
       | succ n =>
-        cases n with
-        | zero =>
-          intro v
-          have hodd : Odd (Fintype.card (Fin 1)) := by simp
-          rw [Matrix.pfaffian_eq_zero_of_odd_card (polarizedCovariance (𝕜 := 𝕜) v) hodd]
-          rw [List.ofFn_succ, List.ofFn_zero]
-          exact polarizedVacuumMoment_singleton R (v 0).1 (v 0).2
-        | succ n =>
-          intro v
-          rw [polarizedVacuumMoment_ofFn_recurrence, Matrix.pfaffian_succ_row]
-          apply Finset.sum_congr rfl
-          intro j _
-          let e : Fin n → Fin (n + 2) := fun i => (j.succAbove i).succ
-          have he : StrictMono e := by
-            intro i k hik
-            simpa [e] using Fin.strictMono_succAbove j hik
-          have hkernel : Matrix.submatrix (polarizedCovariance (𝕜 := 𝕜) v) e e =
-              polarizedCovariance (𝕜 := 𝕜) (v ∘ e) := by
-            funext i k
-            exact polarizedCovariance_restrict (𝕜 := 𝕜) v e he i k
-          have hupper : polarizedCovariance (𝕜 := 𝕜) v 0 j.succ =
-              ⟪(v 0).1, (v j.succ).2⟫_𝕜 :=
-            polarizedCovariance_upper (𝕜 := 𝕜) v (Fin.succ_pos j)
-          rw [hupper, hkernel]
-          exact congrArg (fun x : 𝕜 => (-1 : 𝕜) ^ j.val *
-              ⟪(v 0).1, (v j.succ).2⟫_𝕜 * x)
-            (ih n (by omega) (v ∘ e))
-  exact h n v
+        rw [polarizedVacuumMoment_ofFn_recurrence, Matrix.pfaffian_succ_row]
+        apply Finset.sum_congr rfl
+        intro j _
+        let e : Fin n → Fin (n + 2) := fun i => (j.succAbove i).succ
+        have he : StrictMono e := by
+          intro i k hik
+          simpa [e] using Fin.strictMono_succAbove j hik
+        have hupper : polarizedCovariance (𝕜 := 𝕜) v 0 j.succ =
+            ⟪(v 0).1, (v j.succ).2⟫_𝕜 :=
+          polarizedCovariance_upper (𝕜 := 𝕜) v (Fin.succ_pos j)
+        rw [hupper, polarizedCovariance_restrict v e he]
+        exact congrArg (fun x : 𝕜 => (-1 : 𝕜) ^ j.val *
+            ⟪(v 0).1, (v j.succ).2⟫_𝕜 * x)
+          (ih n (by omega) (v ∘ e))
+
 
 /-- The canonical Pfaffian formula for an arbitrary actual list of polarized fields. -/
 theorem polarizedVacuumMoment_eq_pfaffian (xs : List (H × H)) :
