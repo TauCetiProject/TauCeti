@@ -15,6 +15,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.MarkovChain.Dobrushin
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.RestrictedBoltzmannMachine.Approximation
 
@@ -229,9 +230,8 @@ theorem visibleChain_standardExample_real_singleton (v v' : Unit → Bool) :
 
 /-- The minorization constant of the standard example is `2 * sigmoid (-log 3) = 1/2`. -/
 theorem minorizationConst_standardExample : minorizationConst standardExample = 1 / 2 := by
-  simp [minorizationConst_def, visibleFieldBound_def,
+  norm_num [minorizationConst_def, visibleFieldBound_def,
     abs_of_pos (log_pos (by norm_num : (1 : ℝ) < 3)), sigmoid_neg, sigmoid_log]
-  norm_num
 
 /-- In the standard example a probability measure `μ` on the visible configurations is at total
 variation distance `2 * |μ {1} - 2/3|` from the visible law. -/
@@ -292,7 +292,7 @@ theorem dobrushinCoeff_visibleChain_standardExample :
     rw [tvDist_eq_two_mul_abs_measureReal_const_true (by simp)]
     simp only [visibleChain_standardExample_real_singleton]
     cases z.1 () <;> cases z.2 () <;> norm_num
-  rw [Kernel.dobrushinCoeff, Kernel.tvBetweenStarts_def, pow_one]
+  rw [Kernel.dobrushinCoeff_eq_iSup]
   refine le_antisymm (ciSup_le fun z ↦ ?_) ?_
   · rw [hval]
     split_ifs <;> norm_num

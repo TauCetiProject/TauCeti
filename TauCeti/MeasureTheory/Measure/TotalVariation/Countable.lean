@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
-import TauCeti.Data.Fintype.Pi
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 
 /-!
 # Total variation distance and event excess on countable spaces
@@ -172,14 +172,15 @@ difference of their masses at the constant map `true`. -/
 theorem tvDist_eq_two_mul_abs_measureReal_const_true {ι : Type*} [Unique ι]
     {μ ν : Measure (ι → Bool)} [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ) :
     tvDist μ ν = 2 * |μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}| := by
-  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ Set.univ⟩
-  have huniv : μ.real Set.univ = ν.real Set.univ := by simp only [measureReal_def, h]
-  classical
-  rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, Fintype.sum_fun_of_unique, Fintype.sum_bool,
-    measureReal_singleton_const_false (μ := μ), measureReal_singleton_const_false (μ := ν), huniv,
-    show ν.real Set.univ - μ.real {fun _ ↦ true} - (ν.real Set.univ - ν.real {fun _ ↦ true}) =
-      -(μ.real {fun _ ↦ true} - ν.real {fun _ ↦ true}) by ring,
-    abs_neg, two_mul]
+  let e := MeasurableEquiv.funUnique ι Bool
+  have hsingle (ρ : Measure (ι → Bool)) : (ρ.map e).real {true} = ρ.real {fun _ ↦ true} := by
+    rw [map_measureReal_apply e.measurable (measurableSet_singleton _)]
+    congr 1
+    ext v
+    simp [e, funext_iff, Unique.forall_iff]
+  have hmap : μ.map e Set.univ = ν.map e Set.univ := by
+    simp only [e.map_apply, Set.preimage_univ, h]
+  rw [← e.tvDist_map, tvDist_eq_two_mul_abs_measureReal_true hmap, hsingle, hsingle]
 
 section Excess
 
