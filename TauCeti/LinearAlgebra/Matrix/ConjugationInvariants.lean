@@ -37,6 +37,10 @@ over its cycles, of the traces of the products of the matrices along the cycle.
 
 * `Matrix.mem_adjoin_trace_of_map_eq`: the statement for invariance under rational matrices.
 * `Matrix.mem_adjoin_trace_of_smul_eq`: the statement for an action of `GL n k`.
+* `Matrix.mem_adjoin_trace_monoidHom_of_smul_eq`: the invariants of a representation of a group are
+  polynomials in the values of its character.
+* `Matrix.mem_adjoin_trace_freeGroup_of_smul_eq`: the invariants of a tuple of invertible matrices
+  and their inverses are polynomials in the traces of words.
 
 ## References
 
@@ -302,6 +306,49 @@ theorem mem_adjoin_trace_of_smul_eq {k : Type*} [Field k] [CharZero k] [Algebra 
   have h1 := hY (ψ g) h
   rw [← map_inv] at h1
   exact h1.trans (by rw [← e, ← e]; rfl)
+
+/-- **Invariants of a representation are polynomials in its character.** Let `ρ` be a homomorphism
+from a group to the invertible matrices over a `k`-algebra `A`, and let `GL n k` act on `A` such
+that it conjugates all `ρ γ`. Then each invariant polynomial in the entries of the `ρ γ` is a
+polynomial in the traces of the `ρ γ`. The entries of inverse matrices are included. -/
+theorem mem_adjoin_trace_monoidHom_of_smul_eq {k Γ : Type*} [Field k] [CharZero k] [Algebra k A]
+    [MulSemiringAction (GL (Fin n) k) A] [SMulCommClass (GL (Fin n) k) k A] [Group Γ]
+    (ρ : Γ →* GL (Fin n) A)
+    (hρ : ∀ (g : GL (Fin n) k) γ, (ρ γ).val.map (g • ·) =
+      (g⁻¹).val.map (algebraMap k A) * (ρ γ).val * g.val.map (algebraMap k A))
+    {f : A} (hf : f ∈ Algebra.adjoin k {a | ∃ γ i j, a = (ρ γ).val i j})
+    (hfix : ∀ g : GL (Fin n) k, g • f = f) :
+    f ∈ Algebra.adjoin k (Set.range fun γ ↦ trace (ρ γ).val) := by
+  refine Algebra.adjoin_mono ?_ (mem_adjoin_trace_of_smul_eq (fun γ ↦ (ρ γ).val) hρ hf hfix)
+  rintro _ ⟨l, rfl⟩
+  refine ⟨l.prod, congrArg trace ?_⟩
+  simpa [Function.comp_def] using map_list_prod ((Units.coeHom _).comp ρ) l
+
+/-- **The first fundamental theorem for tuples of invertible matrices** over a field `k` of
+characteristic zero. If `GL n k` acts on `A` and conjugates the invertible matrices `X i`, then each
+invariant polynomial in the entries of the `X i` and of their inverses is a polynomial in the traces
+of the words in the `X i` and their inverses. -/
+theorem mem_adjoin_trace_freeGroup_of_smul_eq {k I : Type*} [Field k] [CharZero k] [Algebra k A]
+    [MulSemiringAction (GL (Fin n) k) A] [SMulCommClass (GL (Fin n) k) k A]
+    (X : I → GL (Fin n) A)
+    (hX : ∀ (g : GL (Fin n) k) i, (X i).val.map (g • ·) =
+      (g⁻¹).val.map (algebraMap k A) * (X i).val * g.val.map (algebraMap k A))
+    {f : A} (hf : f ∈ Algebra.adjoin k
+      ({a | ∃ l i j, a = (X l).val i j} ∪ {a | ∃ l i j, a = (X l)⁻¹.val i j}))
+    (hfix : ∀ g : GL (Fin n) k, g • f = f) :
+    f ∈ Algebra.adjoin k (Set.range fun w : FreeGroup I ↦ trace (FreeGroup.lift X w).val) := by
+  refine mem_adjoin_trace_monoidHom_of_smul_eq (FreeGroup.lift X) (fun g w ↦ ?_)
+    (Algebra.adjoin_mono ?_ hf) hfix
+  · let c := GeneralLinearGroup.map (n := Fin n) (algebraMap k A) g
+    have e : ⇑(MulSemiringAction.toRingHom (GL (Fin n) k) A g) = (g • ·) := rfl
+    have h : (GeneralLinearGroup.map (MulSemiringAction.toRingHom (GL (Fin n) k) A g)).comp
+        (FreeGroup.lift X) = (MulAut.conj c⁻¹).toMonoidHom.comp (FreeGroup.lift X) := by
+      refine FreeGroup.ext_hom _ _ fun i ↦ Units.ext ?_
+      simpa [c, e, ← map_inv] using hX g i
+    simpa [c, e, ← map_inv] using congrArg Units.val (DFunLike.congr_fun h w)
+  · rintro _ (⟨l, i, j, rfl⟩ | ⟨l, i, j, rfl⟩)
+    · exact ⟨FreeGroup.of l, i, j, by simp⟩
+    · exact ⟨(FreeGroup.of l)⁻¹, i, j, by rw [map_inv, FreeGroup.lift_apply_of]⟩
 
 end Conj
 
