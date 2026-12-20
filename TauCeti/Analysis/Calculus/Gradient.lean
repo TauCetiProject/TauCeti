@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 
 /-!
 # The gradient is an isometric conjugate-linear image of the Fréchet derivative
@@ -93,6 +94,9 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.inner_fderiv_gradient`: over `ℝ`,
   `⟪fderiv ℝ (∇ f) x v, w⟫ = iteratedFDeriv ℝ 2 f x ![v, w]`.
 * `TauCeti.norm_fderiv_gradient`: over `ℝ`, `‖fderiv ℝ (∇ f) x‖ = ‖iteratedFDeriv ℝ 2 f x‖`.
+* `ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le`: over `ℝ`, a polynomial bound
+  on the second derivative of a `C²` function bounds its gradient and its Hessian polynomially,
+  with a common constant and exponent.
 * `TauCeti.fderiv_apply_neg_gradient`: over `ℝ`, `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`, with
   `TauCeti.fderiv_apply_neg_gradient_nonpos` and `TauCeti.mul_norm_neg_gradient_le_neg_fderiv`:
   `f` is nonincreasing along `-∇ f`, and decreases at a rate at least `c ‖-∇ f x‖` where
@@ -561,6 +565,25 @@ theorem norm_fderiv_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpa
   rw [gradient_eq_toDual_symm_comp_fderiv, LinearIsometryEquiv.comp_fderiv,
     ContinuousLinearMap.opNorm_linearIsometryEquiv_comp, ← norm_iteratedFDeriv_one,
     norm_iteratedFDeriv_fderiv]
+
+/-- Over `ℝ`, if the second derivative of a `Cⁿ` function `f` with `2 ≤ n` satisfies
+`‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m`, then its gradient and its Hessian `fderiv ℝ (∇ f)` are bounded by
+`K (1 + ‖x‖) ^ k`, with a common constant `K` and exponent `k`. -/
+theorem _root_.ContDiff.exists_norm_gradient_le_and_norm_fderiv_gradient_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {n : WithTop ℕ∞}
+    {f : E → ℝ} (hf : ContDiff ℝ n f) (hn : 2 ≤ n) {C : ℝ} {m : ℕ}
+    (hC : ∀ x, ‖iteratedFDeriv ℝ 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) :
+    ∃ (K : ℝ) (k : ℕ), (∀ x, ‖∇ f x‖ ≤ K * (1 + ‖x‖) ^ k) ∧
+      ∀ x, ‖fderiv ℝ (∇ f) x‖ ≤ K * (1 + ‖x‖) ^ k := by
+  have hd : Differentiable ℝ (fderiv ℝ f) :=
+    (hf.fderiv_right (m := 1) hn).differentiable one_ne_zero
+  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
+  refine ⟨‖fderiv ℝ f 0‖ + C, m + 1, fun x ↦ ?_, fun x ↦ ?_⟩
+  · rw [norm_gradient_eq_norm_fderiv]
+    exact hd.norm_fderiv_le_mul_one_add_norm_pow_succ hC x
+  · rw [norm_fderiv_gradient]
+    exact (hC x).trans (mul_le_mul (le_add_of_nonneg_left (norm_nonneg _))
+      (pow_le_pow_right₀ (by simp) (by omega)) (by positivity) (by positivity))
 
 /-- For a C² real function, differentiating its gradient in a fixed direction gives the
 gradient of the derivative in that direction. -/

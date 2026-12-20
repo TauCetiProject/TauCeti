@@ -449,23 +449,6 @@ private lemma continuous_integral_steinFactorDeriv (hg : ContDiff ℝ 2 g) {K : 
   filter_upwards [ae_norm_steinFactorDeriv_le hG hH x₀] with p hp
   exact hp x hx
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- A polynomial bound on the second derivative gives polynomial bounds, with a common constant
-and exponent, on the gradient and on its derivative. -/
-private lemma exists_norm_gradient_le (hg : ContDiff ℝ 2 g) {C : ℝ} {m : ℕ}
-    (hC : ∀ x, ‖iteratedFDeriv ℝ 2 g x‖ ≤ C * (1 + ‖x‖) ^ m) :
-    ∃ (K : ℝ) (k : ℕ), (∀ z, ‖gradient g z‖ ≤ K * (1 + ‖z‖) ^ k) ∧
-      ∀ z, ‖fderiv ℝ (gradient g) z‖ ≤ K * (1 + ‖z‖) ^ k := by
-  have hd : Differentiable ℝ (fderiv ℝ g) :=
-    (hg.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero
-  have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-  refine ⟨‖fderiv ℝ g 0‖ + C, m + 1, fun z ↦ ?_, fun z ↦ ?_⟩
-  · rw [norm_gradient_eq_norm_fderiv]
-    exact hd.norm_fderiv_le_mul_one_add_norm_pow_succ hC z
-  · rw [norm_fderiv_gradient]
-    refine (hC z).trans (mul_le_mul (le_add_of_nonneg_left (norm_nonneg _))
-      (pow_le_pow_right₀ (by simp) (by omega)) (by positivity) (by positivity))
-
 private lemma contDiff_gaussianSteinFactor_of_le (hg : ContDiff ℝ 2 g) {K : ℝ} {k : ℕ}
     (hG : ∀ z, ‖gradient g z‖ ≤ K * (1 + ‖z‖) ^ k)
     (hH : ∀ z, ‖fderiv ℝ (gradient g) z‖ ≤ K * (1 + ‖z‖) ^ k) :
@@ -479,7 +462,7 @@ theorem contDiff_gaussianSteinFactor (hg : ContDiff ℝ 2 g)
     (hg2 : ∃ (C : ℝ) (m : ℕ), ∀ x, ‖iteratedFDeriv ℝ 2 g x‖ ≤ C * (1 + ‖x‖) ^ m) :
     ContDiff ℝ 1 (gaussianSteinFactor g) := by
   obtain ⟨C, m, hC⟩ := hg2
-  obtain ⟨K, k, hG, hH⟩ := exists_norm_gradient_le hg hC
+  obtain ⟨K, k, hG, hH⟩ := hg.exists_norm_gradient_le_and_norm_fderiv_gradient_le le_rfl hC
   exact contDiff_gaussianSteinFactor_of_le hg hG hH
 
 /-- The derivative of the Stein factor grows at most polynomially. -/
@@ -608,7 +591,7 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
       9 / 4 * √(∫ x, ‖iteratedFDeriv ℝ 2 g x‖ ^ 4 ∂stdGaussian E) *
         √(∫ x, ‖fderiv ℝ g x‖ ^ 4 ∂stdGaussian E) := by
   obtain ⟨C, m, hC⟩ := hg2
-  obtain ⟨K, k, hG, hH⟩ := exists_norm_gradient_le hg hC
+  obtain ⟨K, k, hG, hH⟩ := hg.exists_norm_gradient_le_and_norm_fderiv_gradient_le le_rfl hC
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
   have hHc := hg.continuous_fderiv_gradient le_rfl
   have haK := abs_norm_le_of_norm_le hH
@@ -671,7 +654,7 @@ theorem integral_abs_sub_gaussianSteinFactor_le (hg : ContDiff ℝ 2 g)
       3 / 2 * (∫ x, ‖iteratedFDeriv ℝ 2 g x‖ ^ 4 ∂stdGaussian E) ^ (1 / 4 : ℝ) *
         (∫ x, ‖fderiv ℝ g x‖ ^ 4 ∂stdGaussian E) ^ (1 / 4 : ℝ) := by
   obtain ⟨C, m, hC⟩ := hg2
-  obtain ⟨K, k, hG, hH⟩ := exists_norm_gradient_le hg hC
+  obtain ⟨K, k, hG, hH⟩ := hg.exists_norm_gradient_le_and_norm_fderiv_gradient_le le_rfl hC
   set v := ∫ y, g y ^ 2 ∂stdGaussian E
   set α := ∫ x, ‖iteratedFDeriv ℝ 2 g x‖ ^ 4 ∂stdGaussian E
   set β := ∫ x, ‖fderiv ℝ g x‖ ^ 4 ∂stdGaussian E
