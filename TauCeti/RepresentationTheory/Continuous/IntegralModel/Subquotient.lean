@@ -40,6 +40,8 @@ compactness of the acting group.
 * `TauCeti.GaloisLattice.IntegralModel.quotientLatticeEquiv`: the lattice quotient isomorphism.
 * `TauCeti.GaloisLattice.IntegralModel.range_submodelInclusion_eq_ker_quotientProjection`:
   exactness of the lattice inclusion and projection.
+* `TauCeti.GaloisLattice.IntegralModel.isTorsionFree_quotient_range_submodelInclusion`:
+  the quotient by the image of the submodel is torsion-free.
 * `TauCeti.GaloisLattice.IntegralModel.exists_linearEquiv_submodel_prod_quotientModel`:
   a splitting over a Dedekind domain compatible with both maps.
 
@@ -205,6 +207,12 @@ theorem range_submodelInclusion_eq_ker_quotientProjection
     LinearMap.range (Λ.submodelInclusion W hW) =
       LinearMap.ker (Λ.quotientProjection W hW) := by
   rw [range_submodelInclusion, ker_quotientProjection]
+
+/-- The image of the submodel is saturated in the original lattice. -/
+instance isTorsionFree_quotient_range_submodelInclusion [IsFractionRing O E] [IsNoetherianRing O] :
+    Module.IsTorsionFree O (Λ.lattice ⧸ LinearMap.range (Λ.submodelInclusion W hW)) := by
+  rw [range_submodelInclusion]
+  infer_instance
 
 /-- Over a Dedekind domain the submodel and quotient model give a product decomposition
 of the original lattice, identifying the inclusion and projection with the standard maps.
