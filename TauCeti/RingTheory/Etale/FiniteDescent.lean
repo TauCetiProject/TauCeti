@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.RingHom.Finite
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Finite étale algebras under faithfully flat base change
@@ -20,11 +21,22 @@ descent along faithfully flat ring maps, `RingHom.Finite.codescendsAlong_faithfu
 after a faithfully flat extension of the base, for instance after completing a Noetherian local
 ring.
 
+Split algebras descend together with their rank: if `T ⊗[R] S ≃ₐ[T] (ι → T)` for a faithfully flat
+`R`-algebra `T`, then `S` is a finite étale `R`-algebra of constant rank `Nat.card ι`. Étaleness and
+finiteness descend by `Algebra.Etale.of_etale_tensorProduct_of_faithfullyFlat` and
+`Module.Finite.of_finite_tensorProduct_of_faithfullyFlat`. The rank descends because every prime
+of `R` lies under a prime of `T`, where the rank of `S` is that of `ι → T`. This is the converse
+of `TauCeti.Algebra.exists_faithfullyFlat_etale_algEquiv_pi`, which splits a finite étale algebra
+of constant rank after a faithfully flat finite étale extension.
+
 ## Main results
 
 * `CommRingCat.finite_and_etale_iff_of_isPushout_of_faithfullyFlat`: across a pushout square in
   `CommRingCat` whose base extension is faithfully flat, a ring map is finite étale if and only if
   its base change is.
+* `TauCeti.Algebra.etale_and_finite_and_rankAtStalk_eq_of_algEquiv_pi`: an algebra that becomes
+  isomorphic to `ι → T` after a faithfully flat base change `R → T` is finite étale of constant
+  rank `Nat.card ι`.
 -/
 
 public section
@@ -50,3 +62,29 @@ theorem finite_and_etale_iff_of_isPushout_of_faithfullyFlat {R S R' S' : CommRin
       RingHom.Etale.codescendsAlong_faithfullyFlat hg h.2⟩⟩
 
 end CommRingCat
+
+namespace TauCeti.Algebra
+
+open scoped TensorProduct
+
+/-- **Faithfully flat descent of split finite étale algebras.** If `T ⊗[R] S ≃ₐ[T] (ι → T)` for a
+faithfully flat `R`-algebra `T`, then `S` is a finite étale `R`-algebra of constant stalk rank
+`Nat.card ι`. -/
+theorem etale_and_finite_and_rankAtStalk_eq_of_algEquiv_pi {R S T : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [CommRing T] [Algebra R T] [Module.FaithfullyFlat R T] {ι : Type*}
+    [Finite ι] (e : T ⊗[R] S ≃ₐ[T] (ι → T)) :
+    Algebra.Etale R S ∧ Module.Finite R S ∧ Module.rankAtStalk (R := R) S = Nat.card ι := by
+  have : Algebra.Etale T (T ⊗[R] S) := .of_equiv e.symm
+  have : Module.Finite T (T ⊗[R] S) := .equiv e.symm.toLinearEquiv
+  have : Algebra.Etale R S := .of_etale_tensorProduct_of_faithfullyFlat T
+  have : Module.Finite R S := .of_finite_tensorProduct_of_faithfullyFlat T
+  refine ⟨inferInstance, inferInstance, funext fun p ↦ ?_⟩
+  -- Every prime of `R` lies under a prime of `T`, where the rank is that of `ι → T`.
+  obtain ⟨q, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := T) p
+  have : Nontrivial T := q.nontrivial
+  cases nonempty_fintype ι
+  rw [← Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_of_equiv e.toLinearEquiv,
+    Module.rankAtStalk_eq_finrank_of_free, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card, Pi.natCast_apply, Pi.natCast_apply]
+
+end TauCeti.Algebra
