@@ -25,6 +25,13 @@ universe u
 
 variable (R : Type u) [CommRing R]
 
+/-- The algebra of sections uses the scalar map from the structure presheaf. -/
+lemma algebraMap_sections_eq_baseRingToStructurePresheaf (X : Scheme.{u})
+    [X.Over (Spec (.of R))] (U : X.Opens) :
+    letI := (X ↘ Spec (.of R)).sectionsAlgebra U
+    algebraMap R Γ(X, U) = ((X.baseRingToStructurePresheaf R).app (op U)).hom := by
+  simp only [Scheme.Hom.algebraMap_sections, baseRingToStructurePresheaf_app_eq_appLE]
+
 /-- Use a map of section algebras with the scalar structures from the structure presheaf.
 These are defined through the structure presheaf and agree by
 `Scheme.baseRingToStructurePresheaf_app_eq_appLE`. -/
@@ -45,8 +52,8 @@ def sectionsAlgHomOfOver {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spe
   { toRingHom := g
     commutes' r := by
       have h := hc r
-      simp only [Scheme.Hom.algebraMap_sections] at h
-      simpa only [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_eq_appLE]
+      simp only [algebraMap_sections_eq_baseRingToStructurePresheaf] at h
+      simpa only [RingHom.algebraMap_toAlgebra]
         using! h }
 
 /-- Changing the description of the scalar structures leaves the map on functions unchanged. -/
