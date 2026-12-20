@@ -31,6 +31,8 @@ Loewner order — equivalently by inclusion of ranges:
 * the meet `p ⊓ q` (and `⨅ i, p i`) is the orthogonal projection onto the intersection of ranges;
 * the join `p ⊔ q` (and `⨆ i, p i`) is the orthogonal projection onto the closed linear span of
   ranges;
+* the join of two projections with orthogonal ranges is their sum
+  (`VonNeumannAlgebra.Projection.coe_sup_of_mul_eq_zero`);
 * the orthocomplement `pᶜ` is `1 - p`, projecting onto `(range p)ᗮ`, satisfying De Morgan's laws via
   the order isomorphism `VonNeumannAlgebra.Projection.complOrderIso`;
 * inclusions `M ≤ N` induce order embeddings `VonNeumannAlgebra.Projection.inclusion hMN` and
@@ -580,6 +582,27 @@ theorem complOrderIso_apply (M : VonNeumannAlgebra H) (p : M.Projection) :
 theorem le_compl_iff_mul_eq_zero {p q : M.Projection} :
     p ≤ qᶜ ↔ (p : H →L[ℂ] H) * q = 0 := by
   rw [le_iff_mul_eq_left, coe_compl, mul_sub, mul_one, sub_eq_self]
+
+/-- Subprojections of projections with orthogonal ranges have orthogonal ranges. -/
+theorem mul_eq_zero_of_le_of_le {p q e f : M.Projection} (hpe : p ≤ e) (hqf : q ≤ f)
+    (hef : (e : H →L[ℂ] H) * f = 0) : (p : H →L[ℂ] H) * q = 0 :=
+  le_compl_iff_mul_eq_zero.1 <|
+    hpe.trans <| (le_compl_iff_mul_eq_zero.2 hef).trans (compl_le_compl_iff.2 hqf)
+
+/-- The join of two projections with orthogonal ranges (`p * q = 0`) is their sum. -/
+theorem coe_sup_of_mul_eq_zero {p q : M.Projection} (h : (p : H →L[ℂ] H) * q = 0) :
+    ((p ⊔ q : M.Projection) : H →L[ℂ] H) = p + q := by
+  have hqp : (q : H →L[ℂ] H) * p = 0 := by
+    simpa only [star_mul, star_coe, star_zero] using congrArg star h
+  let s : M.Projection :=
+    ⟨p + q, p.isStarProjection.add q.isStarProjection h, add_mem p.coe_mem q.coe_mem⟩
+  suffices p ⊔ q = s from congrArg Projection.val this
+  refine le_antisymm (sup_le (le_iff_mul_eq_right.2 ?_) (le_iff_mul_eq_right.2 ?_))
+    (le_iff_mul_eq_right.2 ?_)
+  · simp only [s, add_mul, mul_self, hqp, add_zero]
+  · simp only [s, add_mul, mul_self, h, zero_add]
+  · simp only [s, mul_add, le_iff_mul_eq_right.1 le_sup_left,
+      le_iff_mul_eq_right.1 le_sup_right]
 
 @[simp]
 theorem compl_bot : (⊥ : M.Projection)ᶜ = ⊤ :=
