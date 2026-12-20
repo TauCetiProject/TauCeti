@@ -10,7 +10,6 @@ public import TauCeti.Analysis.PDE.GreenFunction.Greenian
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
-import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Integral.Average.Ball
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
@@ -55,9 +54,10 @@ of measures appear in `TauCeti.Analysis.PDE.GreenFunction.Representation.L1`.
   (`TauCeti.setAverage_ball_newtonianKernel_sub_le`), and the corrector, harmonic in
   `B`, has the mean-value property. By Tonelli's theorem the potential inherits the inequality,
   which bounds its ball means (`TauCeti.ballMean_coe_ennreal_le_setLAverage`).
-* **Finiteness somewhere.** Since `G(z, y) ≤ Φ(z - y)` and `Φ` is locally integrable, the
-  integral of `G(·, y)` over `B` is bounded uniformly in `y ∈ B`, so by Tonelli's theorem the
-  potential is integrable on `B`, hence finite at some point of the connected set `B`.
+* **Finiteness somewhere.** Since `G(z, y) ≤ Φ(z - y)` and Newton's potential of the ball is
+  bounded on it, the integral of `G(·, y)` over `B` is bounded uniformly in `y ∈ B`, so by
+  Tonelli's theorem the potential is integrable on `B`, hence finite at some point of the
+  connected set `B`.
 
 In dimension one `Φ` is bounded near the origin, so the value `⊤` of `G` on the diagonal is not
 lower semicontinuous there. In the plane the Green kernel of a disc is the logarithmic
@@ -231,13 +231,9 @@ private theorem lowerSemicontinuousOn_setLIntegral_greenFunction_ball (hn : 3 �
     (fun _ ↦ ((measurable_greenKernelAux (by omega)).comp measurable_prodMk_left).aemeasurable)
     ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦
       (continuousAt_greenKernelAux hn hx hy).lowerSemicontinuousAt)
-  have heq : (fun x ↦ ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν) =ᶠ[𝓝 x]
-      fun x ↦ ∫⁻ y in ball c R, greenKernelAux n c R x y ∂ν :=
-    eventually_of_mem (isOpen_ball.mem_nhds hx) fun x' hx' ↦
-      setLIntegral_greenFunction_ball_eq_greenKernelAux hn ν hx'
-  refine (lowerSemicontinuousAt_iff_le_liminf.2 ?_).lowerSemicontinuousWithinAt _
-  rw [heq.eq_of_nhds, liminf_congr heq]
-  exact lowerSemicontinuousAt_iff_le_liminf.1 h
+  exact (h.lowerSemicontinuousWithinAt _).congr_of_eventuallyEq hx
+    (eventually_nhdsWithin_of_forall fun x' hx' ↦
+      (setLIntegral_greenFunction_ball_eq_greenKernelAux hn ν hx').symm)
 
 /-- The Green potential satisfies the super-mean-value inequality, in integral form, by Tonelli's
 theorem and `TauCeti.setLIntegral_ball_greenFunction_ball_le`. -/
@@ -262,8 +258,9 @@ private theorem setLIntegral_ball_setLIntegral_greenFunction_ball_le (hn : 3 ≤
         rw [lintegral_const_mul' _ _ measure_ball_lt_top.ne, mul_comm]
 
 /-- The Green potential of a measure finite on the ball has finite integral over the ball: since
-`G(z, y) ≤ Φ(z - y)`, the integral of `G(·, y)` over the ball is at most that of the Newtonian
-kernel over `B(0, 2R)`, uniformly in `y`. -/
+`G(z, y) ≤ Φ(z - y)`, the integral of `G(·, y)` over the ball is at most Newton's potential of the
+ball at `y` (`TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`), which is bounded
+uniformly in `y`. -/
 private theorem setLIntegral_setLIntegral_greenFunction_ball_ne_top (hn : 3 ≤ n)
     {ν : Measure (EuclideanSpace ℝ (Fin n))} (hν : ν (ball c R) ≠ ∞) :
     ∫⁻ z in ball c R, ∫⁻ y in ball c R, greenFunction (ball c R) z y ∂ν ≠ ∞ := by
@@ -271,11 +268,8 @@ private theorem setLIntegral_setLIntegral_greenFunction_ball_ne_top (hn : 3 ≤ 
   have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
   rcases le_or_gt R 0 with hR | hR
   · simp [ball_eq_empty.2 hR]
-  have hC : ∫⁻ w in ball 0 (2 * R), ENNReal.ofReal (newtonianKernel n w) ≠ ∞ :=
-    (((locallyIntegrable_newtonianKernel n).integrableOn_isCompact
-      (isCompact_closedBall 0 (2 * R))).mono_set ball_subset_closedBall).lintegral_lt_top.ne
   have hbound : ∀ y ∈ ball c R, ∫⁻ z in ball c R, greenKernelAux n c R z y ≤
-      ∫⁻ w in ball 0 (2 * R), ENNReal.ofReal (newtonianKernel n w) := by
+      ENNReal.ofReal (R ^ 2 / (n * (n - 2)) + R ^ 2 / (2 * n)) := by
     intro y hy
     calc ∫⁻ z in ball c R, greenKernelAux n c R z y
         ≤ ∫⁻ z in ball c R, ENNReal.ofReal (newtonianKernel n (z - y)) := by
@@ -286,19 +280,20 @@ private theorem setLIntegral_setLIntegral_greenFunction_ball_ne_top (hn : 3 ≤ 
             greenFunction_ball (by omega) hz hy hzy, newtonianKernel_sub_comm]
           exact ENNReal.ofReal_le_ofReal
             (rescaledBallGreenKernel_le_newtonianKernel_sub (by omega) c hR.le z y)
-      _ ≤ ∫⁻ z in ball y (2 * R), ENNReal.ofReal (newtonianKernel n (z - y)) :=
-          lintegral_mono_set (ball_subset_ball' (by rw [dist_comm]; linarith [mem_ball.1 hy]))
-      _ = ∫⁻ w in ball 0 (2 * R), ENNReal.ofReal (newtonianKernel n w) := by
-          rw [← lintegral_indicator measurableSet_ball, ← lintegral_indicator measurableSet_ball]
-          conv_rhs => rw [← lintegral_sub_right_eq_self _ y]
-          congr 1 with z
-          classical
-          simp only [indicator_apply, mem_ball, dist_eq_norm, sub_zero]
+      _ = ENNReal.ofReal (R ^ 2 / (n * (n - 2)) + (R ^ 2 - ‖y - c‖ ^ 2) / (2 * n)) := by
+          simp_rw [newtonianKernel_sub_comm n _ y]
+          rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_ball_newtonianKernel_sub y c R)
+              (ae_of_all _ fun _ ↦ newtonianKernel_nonneg n hn _),
+            setIntegral_ball_newtonianKernel_sub_of_norm_sub_le (by omega)
+              (mem_ball_iff_norm.1 hy).le]
+      _ ≤ ENNReal.ofReal (R ^ 2 / (n * (n - 2)) + R ^ 2 / (2 * n)) := by
+          gcongr
+          nlinarith [norm_nonneg (y - c)]
   rw [setLIntegral_congr_fun measurableSet_ball fun z hz ↦
       setLIntegral_greenFunction_ball_eq_greenKernelAux hn ν hz,
     lintegral_lintegral_swap (measurable_greenKernelAux (by omega)).aemeasurable]
-  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hC hν) ?_
-  exact (setLIntegral_mono' measurableSet_ball hbound).trans_eq (setLIntegral_const _ _)
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν)
+    ((setLIntegral_mono' measurableSet_ball hbound).trans_eq (setLIntegral_const _ _))
 
 /-- **Green potentials on a ball are superharmonic.** For `n ≥ 3` and a measure `ν` finite on the
 ball `B = B(c, R)`, the Green potential `x ↦ ∫_B G(x, y) dν(y)` of `ν`, with `G` the Green
