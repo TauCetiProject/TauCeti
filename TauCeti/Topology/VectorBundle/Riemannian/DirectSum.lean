@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Constructions
+public import TauCeti.Topology.VectorBundle.BundleMap
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -52,6 +53,11 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum.norm_toProd_fst_le`, `TauCeti.HermitianSum.norm_toProd_snd_le`: the
   components of a vector have norm at most its norm.
 * `TauCeti.HermitianSum.inl_add_inr`: a vector is the sum of the inclusions of its components.
+* `TauCeti.HermitianSum.isContinuousBundleMap_fstL`,
+  `TauCeti.HermitianSum.isContinuousBundleMap_sndL`,
+  `TauCeti.HermitianSum.isContinuousBundleMap_inl`,
+  `TauCeti.HermitianSum.isContinuousBundleMap_inr`: the projections and the inclusions are bundle
+  maps continuous in charts over the identity of the base.
 -/
 
 public section
@@ -350,6 +356,40 @@ theorem continuous_totalSpaceMk_inr :
   (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous_iff.2
     (((Trivialization.continuous_zeroSection (R := 𝕜) (F := V₁) (E := E₁)).comp
       (FiberBundle.continuous_proj V₂ E₂)).prodMk continuous_id)
+
+-- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, embedded in the product of the
+-- total spaces of the summands.
+/-- The projection onto the fibres of `E₁` is a bundle map continuous in charts over the identity
+of the base. -/
+theorem isContinuousBundleMap_fstL :
+    IsContinuousBundleMap 𝕜 (V₁ × V₂) V₁ id (fstL 𝕜 E₁ E₂) :=
+  isContinuousBundleMap_id_of_continuous
+    ((continuous_fst.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
+      fun _ ↦ by rw [fstL_apply]; rfl)
+
+/-- The projection onto the fibres of `E₂` is a bundle map continuous in charts over the identity
+of the base. -/
+theorem isContinuousBundleMap_sndL :
+    IsContinuousBundleMap 𝕜 (V₁ × V₂) V₂ id (sndL 𝕜 E₁ E₂) :=
+  isContinuousBundleMap_id_of_continuous
+    ((continuous_snd.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
+      fun _ ↦ by rw [sndL_apply]; rfl)
+
+variable (E₂ V₂) in
+/-- The inclusion `v ↦ (v, 0)` of `E₁` into `HermitianSum 𝕜 E₁ E₂` is a bundle map continuous in
+charts over the identity of the base. -/
+theorem isContinuousBundleMap_inl :
+    IsContinuousBundleMap 𝕜 V₁ (V₁ × V₂) (E := E₁) (E' := HermitianSum 𝕜 E₁ E₂) id
+      fun x ↦ (inl 𝕜 E₂ x).toContinuousLinearMap :=
+  isContinuousBundleMap_id_of_continuous (continuous_totalSpaceMk_inl V₂)
+
+variable (E₁ V₁) in
+/-- The inclusion `v ↦ (0, v)` of `E₂` into `HermitianSum 𝕜 E₁ E₂` is a bundle map continuous in
+charts over the identity of the base. -/
+theorem isContinuousBundleMap_inr :
+    IsContinuousBundleMap 𝕜 V₂ (V₁ × V₂) (E := E₂) (E' := HermitianSum 𝕜 E₁ E₂) id
+      fun x ↦ (inr 𝕜 E₁ x).toContinuousLinearMap :=
+  isContinuousBundleMap_id_of_continuous (continuous_totalSpaceMk_inr V₁)
 
 end Inclusion
 

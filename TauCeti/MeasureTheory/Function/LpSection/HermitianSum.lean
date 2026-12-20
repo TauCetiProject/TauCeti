@@ -34,8 +34,9 @@ moves operators between the two descriptions.
 
 The fibrewise projections `TauCeti.HermitianSum.fstL`, `TauCeti.HermitianSum.sndL` onto the
 summands and the isometric inclusions `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr` are
-continuous on total spaces, so they are bundle maps continuous in charts over the identity of the
-base (`TauCeti.isContinuousBundleMap_id_of_continuous`), and the unitary is assembled from
+bundle maps continuous in charts over the identity of the base
+(`TauCeti.HermitianSum.isContinuousBundleMap_fstL`, `TauCeti.HermitianSum.isContinuousBundleMap_inl`
+and their counterparts for the second summand), and the unitary is assembled from
 the transports along them (`TauCeti.LpSection.compBundleMap`,
 `TauCeti.LpSection.compBundleMapₗᵢ`): a section is sent to its transports along the projections,
 and a pair of sections to the sum of their transports along the inclusions. In the same way the
@@ -65,6 +66,8 @@ noncomputable section
 
 open Bundle MeasureTheory Set
 open scoped InnerProductSpace
+open TauCeti.HermitianSum (isContinuousBundleMap_fstL isContinuousBundleMap_sndL
+  isContinuousBundleMap_inl isContinuousBundleMap_inr)
 
 namespace TauCeti
 
@@ -72,38 +75,12 @@ variable {𝕜 B : Type*} [RCLike 𝕜] {E₁ E₂ : B → Type*} [∀ x, Normed
   [∀ x, InnerProductSpace 𝕜 (E₁ x)] [∀ x, NormedAddCommGroup (E₂ x)]
   [∀ x, InnerProductSpace 𝕜 (E₂ x)]
 
-/-! ### The projections and inclusions as bundle maps -/
+/-! ### Norm bounds of the projections -/
 
 variable [TopologicalSpace B] {V₁ V₂ : Type*} [NormedAddCommGroup V₁] [NormedSpace 𝕜 V₁]
   [NormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] [TopologicalSpace (TotalSpace V₁ E₁)]
   [TopologicalSpace (TotalSpace V₂ E₂)] [FiberBundle V₁ E₁] [FiberBundle V₂ E₂]
   [VectorBundle 𝕜 V₁ E₁] [VectorBundle 𝕜 V₂ E₂]
-
--- The total space of `HermitianSum 𝕜 E₁ E₂` is that of `E₁ ×ᵇ E₂`, embedded in the product of the
--- total spaces of the summands.
-private theorem isContinuousBundleMap_fstL :
-    IsContinuousBundleMap 𝕜 (V₁ × V₂) V₁ id (HermitianSum.fstL 𝕜 E₁ E₂) :=
-  isContinuousBundleMap_id_of_continuous
-    ((continuous_fst.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
-      fun _ ↦ by rw [HermitianSum.fstL_apply]; rfl)
-
-private theorem isContinuousBundleMap_sndL :
-    IsContinuousBundleMap 𝕜 (V₁ × V₂) V₂ id (HermitianSum.sndL 𝕜 E₁ E₂) :=
-  isContinuousBundleMap_id_of_continuous
-    ((continuous_snd.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous).congr
-      fun _ ↦ by rw [HermitianSum.sndL_apply]; rfl)
-
-variable (E₂ V₂) in
-private theorem isContinuousBundleMap_inl :
-    IsContinuousBundleMap 𝕜 V₁ (V₁ × V₂) (E := E₁) (E' := HermitianSum 𝕜 E₁ E₂) id
-      fun x ↦ (HermitianSum.inl 𝕜 E₂ x).toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous (HermitianSum.continuous_totalSpaceMk_inl V₂)
-
-variable (E₁ V₁) in
-private theorem isContinuousBundleMap_inr :
-    IsContinuousBundleMap 𝕜 V₂ (V₁ × V₂) (E := E₂) (E' := HermitianSum 𝕜 E₁ E₂) id
-      fun x ↦ (HermitianSum.inr 𝕜 E₁ x).toContinuousLinearMap :=
-  isContinuousBundleMap_id_of_continuous (HermitianSum.continuous_totalSpaceMk_inr V₁)
 
 variable [MeasurableSpace B] [OpensMeasurableSpace B] [SecondCountableTopology B] {μ : Measure B}
 
