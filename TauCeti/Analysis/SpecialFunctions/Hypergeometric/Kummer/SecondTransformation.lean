@@ -6,8 +6,11 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
 
 /-!
 # Kummer's second transformation of the regularized Kummer function
@@ -21,7 +24,9 @@ regularized form) states
 
 for all complex `x`, whenever `a + ½` is not a nonpositive integer, with Mathlib's convention
 `Γ(−n) = 0`, so that both sides vanish when `2a` is a nonpositive even integer. When `a + ½` is a
-nonpositive integer the right side is `0` while the left side is not identically zero.
+nonpositive integer the right side is `0` while the left side is not identically zero. By the
+duplication formula the factor `Γ(a + ½) Γ(2a)⁻¹` is the value of the entire function
+`2^(1 − 2a) √π / Γ(a)`, and with this factor the transformation holds for all complex `a`.
 
 Both sides are entire and solve `x f'' + 2a f' − x f = 0`, the left side by Kummer's equation for
 `𝐌` and the right side by the contiguous relation of `₀F₁`, and they agree at `0`. Hence they are
@@ -32,6 +37,8 @@ in the remaining case.
 ## Main results
 
 * `Complex.exp_neg_mul_kummer_two_mul`: Kummer's second transformation.
+* `Complex.exp_neg_mul_kummer_two_mul_eq_div_Gamma`: the same transformation with the factor
+  `2^(1 − 2a) √π / Γ(a)`, for all complex `a`.
 
 ## References
 
@@ -49,7 +56,7 @@ public section
 
 noncomputable section
 
-open scoped Nat
+open scoped Nat Real
 
 namespace Complex
 
@@ -73,8 +80,6 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   have hb (n : ℕ) : 2 * a + n ≠ 0 := fun h => hpole n (by linear_combination h)
   have hΓ : Gamma (a + 1 / 2) ≠ 0 := Gamma_ne_zero ha
   set u := fun x => cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) with hu
-  have hM : Differentiable ℂ (regularizedHGFun {a} {2 * a}) := fun y =>
-    (hasDerivAt_regularizedHGFun_singleton a (2 * a) y).differentiableAt
   have hud : Differentiable ℂ u := by fun_prop
   have hFode (x : ℂ) := exp_neg_mul_regularizedHGFun_singleton_ode a (2 * a) 1 x
   simp only [neg_mul, one_mul, mul_one, one_pow, ← hu] at hFode
@@ -110,5 +115,38 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   simp only [Pi.zero_apply, sub_eq_zero] at hx
   rw [div_eq_inv_mul (x ^ 2)]
   exact hx
+
+/-- **Kummer's second transformation for every parameter**:
+`e^{−x} 𝐌(a, 2a, 2x) = (2^{1−2a} √π / Γ(a)) 𝐅(a + ½, x²/4)` for all complex `a` and `x`. When `a` is
+a nonpositive integer both sides are `0`. -/
+theorem exp_neg_mul_kummer_two_mul_eq_div_Gamma (a x : ℂ) :
+    cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) =
+      2 ^ (1 - 2 * a) * √π / Gamma a * regularizedHGFun 0 {a + 1 / 2} (x ^ 2 / 4) := by
+  -- Both sides are continuous in `t = 2a`, and they agree off the integers.
+  have hL : Continuous fun t : ℂ => cexp (-x) * regularizedHGFun {t / 2} {2 * (t / 2)} (2 * x) :=
+    continuous_const.mul (Differentiable.regularizedHGFun_singleton (by fun_prop) (by fun_prop)
+      (by fun_prop)).continuous
+  have hG : Continuous fun t : ℂ => (Gamma (t / 2))⁻¹ :=
+    differentiable_one_div_Gamma.continuous.comp (by fun_prop)
+  have hF : Continuous fun t : ℂ => regularizedHGFun 0 {t / 2 + 1 / 2} (x ^ 2 / 4) :=
+    (Differentiable.regularizedHGFun_zero_singleton (by fun_prop) (by fun_prop)).continuous
+  have hP : Continuous fun t : ℂ => (2 : ℂ) ^ (1 - 2 * (t / 2)) :=
+    (by fun_prop : Continuous fun t : ℂ => 1 - 2 * (t / 2)).const_cpow (Or.inl two_ne_zero)
+  have hR : Continuous fun t : ℂ => 2 ^ (1 - 2 * (t / 2)) * √π * (Gamma (t / 2))⁻¹ *
+      regularizedHGFun 0 {t / 2 + 1 / 2} (x ^ 2 / 4) :=
+    ((hP.mul continuous_const).mul hG).mul hF
+  have h := congrFun (hL.ext_on dense_integerComplement hR fun t ht => ?_) (2 * a)
+  · simpa only [mul_div_cancel_left₀ a (two_ne_zero (α := ℂ)), div_eq_mul_inv] using h
+  have ht' (n : ℤ) : t ≠ n := fun hn => mem_integerComplement_iff.1 ht ⟨n, hn.symm⟩
+  have hG₁ : Gamma (t / 2) ≠ 0 := Gamma_ne_zero fun k hk =>
+    ht' (-(2 * k)) (by push_cast; linear_combination 2 * hk)
+  have hG₂ : Gamma (2 * (t / 2)) ≠ 0 := Gamma_ne_zero fun k hk =>
+    ht' (-k) (by push_cast; linear_combination hk)
+  beta_reduce
+  rw [exp_neg_mul_kummer_two_mul fun k hk =>
+    ht' (-(2 * k + 1)) (by push_cast; linear_combination 2 * hk)]
+  congr 1
+  rw [← div_eq_mul_inv, div_eq_div_iff hG₂ hG₁, mul_comm, Gamma_mul_Gamma_add_half]
+  ring
 
 end Complex
