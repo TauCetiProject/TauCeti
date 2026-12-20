@@ -87,7 +87,7 @@ theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
 namespace TauCeti
 
 /-- The opposite Fourier modes on the circle of length `2π` sum to twice a cosine. -/
-theorem fourier_add_neg_two_pi (n : ℤ) (θ : ℝ) :
+theorem fourier_add_fourier_neg_two_pi (n : ℤ) (θ : ℝ) :
     AddCircle.fourier n (θ : AddCircle (2 * π)) + AddCircle.fourier (-n) (θ : AddCircle (2 * π)) =
       2 * (Real.cos (n * θ) : ℂ) := by
   rw [AddCircle.fourier_coe_two_pi, AddCircle.fourier_coe_two_pi, ofReal_cos, two_cos]

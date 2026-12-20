@@ -480,7 +480,7 @@ theorem fourierCoeffOn_comp_cos {g : ℝ → E}
     have hneg : AddCircle.fourier (-n) (-(θ : AddCircle (2 * π))) =
         AddCircle.fourier n (θ : AddCircle (2 * π)) := by
       simp only [AddCircle.fourier_apply, neg_smul, smul_neg, neg_neg]
-    rw [hneg, ← add_smul, add_comm, fourier_add_neg_two_pi, smul_smul, ← Complex.coe_smul]
+    rw [hneg, ← add_smul, add_comm, fourier_add_fourier_neg_two_pi, smul_smul, ← Complex.coe_smul]
     simp
   have hi : IntervalIntegrable (fun θ ↦ G (2 * π - θ)) volume 0 π := by
     simpa only [sub_self, hπ] using

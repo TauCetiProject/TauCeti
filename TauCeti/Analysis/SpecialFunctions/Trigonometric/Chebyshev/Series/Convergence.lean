@@ -88,7 +88,7 @@ private theorem hasSum_chebyshevCoeff_real {f : ℝ → ℝ} (hf : Continuous f)
   · funext k
     rcases eq_or_ne k 0 with rfl | hk
     · simp [h₀]
-    · rw [(hcoe hk).1, (hcoe hk).2, ← add_smul, sub_zero, fourier_add_neg_two_pi]
+    · rw [(hcoe hk).1, (hcoe hk).2, ← add_smul, sub_zero, fourier_add_fourier_neg_two_pi]
       simp only [hk, ite_false, sub_zero, smul_eq_mul, Int.cast_natCast]
       push_cast
       ring
