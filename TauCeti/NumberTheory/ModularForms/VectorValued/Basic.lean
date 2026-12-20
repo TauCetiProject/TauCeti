@@ -17,13 +17,13 @@ semisimplicity of `rho T`, together with componentwise holomorphy, the full repr
 and strip-local exponential growth, with constants depending on the strip.  The growth bound is
 deliberately not uniform in `Re τ`: a component with a non-unitary `rho T` eigenvalue grows in
 the real direction at fixed imaginary part.  `vectorComponent F j` is the `j`-th coordinate
-function, with the rewrite lemmas that make the closure proofs and their consumers free of
-`change` and `show ... by rfl` steps.
+function, with its zero, addition, scalar-multiplication and `Fin 1` rewrite lemmas.
 
 The vector-valued Sturm comparison in
-`TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound` takes the same conditions as
-hypotheses rather than as a predicate; this module supplies the predicate and its zero,
-addition and scalar-multiplication closure.
+`TauCeti.NumberTheory.ModularForms.VectorValued.SturmBound` takes holomorphy, covariance for a
+representation of a subgroup `Γ` and exponential growth as hypotheses, without the `rho (-1) = 1`
+and semisimplicity conditions; this module supplies the full predicate and its zero, addition
+and scalar-multiplication closure.
 
 ## Main declarations
 

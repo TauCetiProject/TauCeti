@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.GCD
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
-public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Basic
 
 /-!
@@ -52,18 +52,6 @@ open scoped MatrixGroups ModularForm Manifold
 namespace TauCeti
 
 /-! ## Native rational cuspidal expansions -/
-
-/-- Moving a positive period `h` to the least common multiple of `h` and `g` multiplies it by a
-positive factor. -/
-theorem lcm_div_left_pos {h g : ℕ} (hh : 0 < h) (hg : 0 < g) : 0 < Nat.lcm h g / h :=
-  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hh.ne' hg.ne'))
-    (Nat.dvd_lcm_left h g)) hh
-
-/-- Moving a positive period `g` to the least common multiple of `h` and `g` multiplies it by a
-positive factor. -/
-theorem lcm_div_right_pos {h g : ℕ} (hh : 0 < h) (hg : 0 < g) : 0 < Nat.lcm h g / g :=
-  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hh.ne' hg.ne'))
-    (Nat.dvd_lcm_right h g)) hg
 
 /-- `F` has a cuspidal expansion over the embedding `iota` at the positive integral period `h`.
 The native `UpperHalfPlane.qExpansion` of each component is the supplied `K`-power series read
@@ -210,11 +198,11 @@ theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
     (hb : HasCuspidalExpansionOver iota G g b) :
     HasCuspidalExpansionOver iota (fun tau j ↦ F tau j + G tau j) (Nat.lcm h g)
       (fun j ↦ PowerSeries.expand (Nat.lcm h g / h)
-          (lcm_div_left_pos ha.period_pos hb.period_pos).ne' (a j) +
+          (Nat.lcm_div_left_pos ha.period_pos hb.period_pos).ne' (a j) +
         PowerSeries.expand (Nat.lcm h g / g)
-          (lcm_div_right_pos ha.period_pos hb.period_pos).ne' (b j)) := by
-  have ha' := ha.nat_mul (lcm_div_left_pos ha.period_pos hb.period_pos)
-  have hb' := hb.nat_mul (lcm_div_right_pos ha.period_pos hb.period_pos)
+          (Nat.lcm_div_right_pos ha.period_pos hb.period_pos).ne' (b j)) := by
+  have ha' := ha.nat_mul (Nat.lcm_div_left_pos ha.period_pos hb.period_pos)
+  have hb' := hb.nat_mul (Nat.lcm_div_right_pos ha.period_pos hb.period_pos)
   rw [Nat.div_mul_cancel (Nat.dvd_lcm_left h g)] at ha'
   rw [Nat.div_mul_cancel (Nat.dvd_lcm_right h g)] at hb'
   exact ha'.add hb'
@@ -228,9 +216,9 @@ theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {n : �
     HasCuspidalExpansionOver iota
       (fun tau j ↦ iota c • F tau j + iota d • G tau j) (Nat.lcm h g)
       (fun j ↦ PowerSeries.expand (Nat.lcm h g / h)
-          (lcm_div_left_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C c * a j) +
+          (Nat.lcm_div_left_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C c * a j) +
         PowerSeries.expand (Nat.lcm h g / g)
-          (lcm_div_right_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C d * b j)) :=
+          (Nat.lcm_div_right_pos ha.period_pos hb.period_pos).ne' (PowerSeries.C d * b j)) :=
   (ha.smul c).add_lcm (hb.smul d)
 
 /-! ## The full space of rational cuspidal vector-valued forms -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.DeficientPlace
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
@@ -56,13 +57,13 @@ theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
       (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) h a := by
   rintro ⟨a, ha⟩
   have hpos : (0 : ℝ) < (h : ℝ) := by exact_mod_cast ha.period_pos
-  have hzero := ha.qExpansion_coeff_zero 0
-  rw [vectorComponent_fin_one_const (ModularForm.E₄ : ℍ → ℂ) 0] at hzero
-  rw [qExpansion_coeff_zero hpos
+  refine not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne iota _ h 0 ?_ ⟨a, ha⟩
+  rw [vectorComponent_fin_one_const (ModularForm.E₄ : ℍ → ℂ) 0,
+    qExpansion_coeff_zero hpos
       (by simpa [vectorComponent_fin_one_const] using ha.analytic 0)
       (by simpa [vectorComponent_fin_one_const] using ha.periodic 0),
-    valueAtInfty_E4] at hzero
-  exact one_ne_zero hzero
+    valueAtInfty_E4]
+  exact one_ne_zero
 
 /-- The inverse modular discriminant, viewed as a one-coordinate function, has no cuspidal
 expansion at any integral period because the actual function is unbounded at `i∞`. -/

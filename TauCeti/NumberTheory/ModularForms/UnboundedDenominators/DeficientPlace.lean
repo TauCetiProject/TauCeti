@@ -207,7 +207,6 @@ structure InfiniteDeficiencyWitness {K : Type*} [Field K] {n : ℕ}
   unbounded : InfinitePlaceCoefficientUnbounded v weight epsilon (coeff component)
 
 /-- Changing to a positive multiple of the period preserves a finite deficiency witness. -/
-@[expose]
 def FiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] [NumberField K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : FinitePlace K} (w : FiniteDeficiencyWitness rho iota v)
@@ -229,29 +228,28 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_weight :
-    (w.natMulPeriod r hr).weight = w.weight := rfl
+    (w.natMulPeriod r hr).weight = w.weight := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_form :
-    (w.natMulPeriod r hr).form = w.form := rfl
+    (w.natMulPeriod r hr).form = w.form := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_period :
-    (w.natMulPeriod r hr).period = r * w.period := rfl
+    (w.natMulPeriod r hr).period = r * w.period := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_coeff :
-    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := rfl
+    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.natMulPeriod_component :
-    (w.natMulPeriod r hr).component = w.component := rfl
+    (w.natMulPeriod r hr).component = w.component := (rfl)
 
 end FiniteNatMulPeriod
 
 /-- Changing to a positive multiple of the period preserves an infinite deficiency witness,
 with the same usual infinite-place modulus and the same epsilon. -/
-@[expose]
 def InfiniteDeficiencyWitness.natMulPeriod {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
@@ -274,32 +272,31 @@ variable {K : Type*} [Field K] {n : ℕ}
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_weight :
-    (w.natMulPeriod r hr).weight = w.weight := rfl
+    (w.natMulPeriod r hr).weight = w.weight := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_form :
-    (w.natMulPeriod r hr).form = w.form := rfl
+    (w.natMulPeriod r hr).form = w.form := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_period :
-    (w.natMulPeriod r hr).period = r * w.period := rfl
+    (w.natMulPeriod r hr).period = r * w.period := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_coeff :
-    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := rfl
+    (w.natMulPeriod r hr).coeff = fun j ↦ PowerSeries.expand r hr.ne' (w.coeff j) := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_component :
-    (w.natMulPeriod r hr).component = w.component := rfl
+    (w.natMulPeriod r hr).component = w.component := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.natMulPeriod_epsilon :
-    (w.natMulPeriod r hr).epsilon = w.epsilon := rfl
+    (w.natMulPeriod r hr).epsilon = w.epsilon := (rfl)
 
 end InfiniteNatMulPeriod
 
 /-- A nonzero `K`-scalar multiple of a finite deficiency witness is again a witness. -/
-@[expose]
 def FiniteDeficiencyWitness.smul {K : Type*} [Field K] [NumberField K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : FinitePlace K} (w : FiniteDeficiencyWitness rho iota v)
@@ -320,27 +317,26 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ}
   (w : FiniteDeficiencyWitness rho iota v) {c : K} (hc : c ≠ 0)
 
 @[simp]
-theorem FiniteDeficiencyWitness.smul_weight : (w.smul c hc).weight = w.weight := rfl
+theorem FiniteDeficiencyWitness.smul_weight : (w.smul c hc).weight = w.weight := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.smul_form :
-    (w.smul c hc).form = fun tau j ↦ iota c • w.form tau j := rfl
+    (w.smul c hc).form = fun tau j ↦ iota c • w.form tau j := (rfl)
 
 @[simp]
-theorem FiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period := rfl
+theorem FiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.smul_coeff :
-    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := rfl
+    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := (rfl)
 
 @[simp]
-theorem FiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := rfl
+theorem FiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := (rfl)
 
 end FiniteSmul
 
 /-- A nonzero `K`-scalar multiple of an infinite deficiency witness is again a witness, with
 the same epsilon and the usual (unsquared) infinite-place modulus. -/
-@[expose]
 def InfiniteDeficiencyWitness.smul {K : Type*} [Field K] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ} {iota : K →+* ℂ}
     {v : InfinitePlace K} (w : InfiniteDeficiencyWitness rho iota v)
@@ -362,31 +358,30 @@ variable {K : Type*} [Field K] {n : ℕ}
   (w : InfiniteDeficiencyWitness rho iota v) {c : K} (hc : c ≠ 0)
 
 @[simp]
-theorem InfiniteDeficiencyWitness.smul_weight : (w.smul c hc).weight = w.weight := rfl
+theorem InfiniteDeficiencyWitness.smul_weight : (w.smul c hc).weight = w.weight := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.smul_form :
-    (w.smul c hc).form = fun tau j ↦ iota c • w.form tau j := rfl
+    (w.smul c hc).form = fun tau j ↦ iota c • w.form tau j := (rfl)
 
 @[simp]
-theorem InfiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period := rfl
+theorem InfiniteDeficiencyWitness.smul_period : (w.smul c hc).period = w.period := (rfl)
 
 @[simp]
 theorem InfiniteDeficiencyWitness.smul_coeff :
-    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := rfl
+    (w.smul c hc).coeff = fun j ↦ PowerSeries.C c * w.coeff j := (rfl)
 
 @[simp]
-theorem InfiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := rfl
+theorem InfiniteDeficiencyWitness.smul_component : (w.smul c hc).component = w.component := (rfl)
 
 @[simp]
-theorem InfiniteDeficiencyWitness.smul_epsilon : (w.smul c hc).epsilon = w.epsilon := rfl
+theorem InfiniteDeficiencyWitness.smul_epsilon : (w.smul c hc).epsilon = w.epsilon := (rfl)
 
 end InfiniteSmul
 
 /-- Transport a finite deficiency witness to an extension field using an explicitly supplied
 power normalization comparison between the two finite places.  Its exponent is automatically
 positive by evaluating the comparison at zero. -/
-@[expose]
 def FiniteDeficiencyWitness.mapOfPowEq
     {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] {n : ℕ}
     {rho : SL(2, ℤ) →* Matrix (Fin n) (Fin n) ℂ}
@@ -414,24 +409,24 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] {n : 
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_weight :
-    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).weight = u.weight := rfl
+    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).weight = u.weight := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_form :
-    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).form = u.form := rfl
+    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).form = u.form := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_period :
-    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).period = u.period := rfl
+    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).period = u.period := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_coeff :
     (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).coeff =
-      fun j ↦ (u.coeff j).map phi := rfl
+      fun j ↦ (u.coeff j).map phi := (rfl)
 
 @[simp]
 theorem FiniteDeficiencyWitness.mapOfPowEq_component :
-    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).component = u.component := rfl
+    (u.mapOfPowEq (iotaL := iotaL) (w := w) phi hcompat e hnorm).component = u.component := (rfl)
 
 end MapOfPowEq
 

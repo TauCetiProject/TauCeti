@@ -18,7 +18,8 @@ For `q ≠ 0` and `N ≠ 0`, the natural numbers `q` and `q ^ N - 1` are coprime
 divisor of `q` and `q ^ N - 1` also divides `q ^ N - (q ^ N - 1) = 1`. This is the coprimality
 needed to view `q` as a unit of `ZMod (q ^ N - 1)`.
 
-The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance.
+The least common multiple of two nonzero naturals is nonzero, also as a `NeZero` instance, and
+the factor `lcm m n / m` by which it enlarges either argument is positive.
 
 For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`.
 
@@ -148,6 +149,16 @@ theorem dvd_mul_left_iff_div_gcd_dvd {m n k : ℕ} (hm : m ≠ 0) :
   rw [← Nat.gcd_eq_left_iff_dvd, Nat.gcd_mul_right_div_gcd, ← Nat.gcd_eq_left_iff_dvd]
   conv_lhs => rhs; rw [← Nat.mul_div_cancel' (Nat.gcd_dvd_left m n)]
   exact mul_right_inj' hg.ne'
+
+/-- Moving a positive `m` up to `Nat.lcm m n` multiplies it by a positive factor. -/
+theorem lcm_div_left_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) : 0 < Nat.lcm m n / m :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hm.ne' hn.ne'))
+    (Nat.dvd_lcm_left m n)) hm
+
+/-- Moving a positive `n` up to `Nat.lcm m n` multiplies it by a positive factor. -/
+theorem lcm_div_right_pos {m n : ℕ} (hm : 0 < m) (hn : 0 < n) : 0 < Nat.lcm m n / n :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.lcm_ne_zero hm.ne' hn.ne'))
+    (Nat.dvd_lcm_right m n)) hn
 
 /-- `m * (n / gcd m n) = lcm m n`. -/
 theorem mul_div_gcd_eq_lcm (m n : ℕ) : m * (n / m.gcd n) = m.lcm n := by
