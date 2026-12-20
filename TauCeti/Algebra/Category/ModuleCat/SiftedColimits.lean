@@ -91,9 +91,7 @@ private lemma exists_bilinear_of_isSifted [IsSiftedOrEmpty J] {cF : Cocone F} (h
       map_id i := by ext x; simp
       map_comp f g := by
         apply ModuleCat.hom_ext
-        apply TensorProduct.ext'
-        intro x y
-        simp }
+        simp [TensorProduct.map_comp] }
   let s : Cocone (Functor.diag J ⋙ T) :=
     { pt := ModuleCat.of R P
       ι := { app i := ModuleCat.ofHom (TensorProduct.lift (β i))
@@ -130,7 +128,10 @@ private lemma exists_bilinear_of_isSifted [IsSiftedOrEmpty J] {cF : Cocone F} (h
   rw [← ConcreteCategory.comp_apply, hF.fac]
   simp only [v, ModuleCat.hom_ofHom, LinearMap.flip_apply]
   rw [← ConcreteCategory.comp_apply, hG.fac]
-  exact congr($(eq) (TensorProduct.tmul R x y))
+  simp only [u, b, ModuleCat.hom_ofHom, LinearMap.flip_apply, TensorProduct.curry_apply]
+  have hl : TensorProduct.lift (β i) (TensorProduct.tmul R x y) = β i x y := by
+    rw [TensorProduct.lift.tmul]
+  exact (congr($(eq) (TensorProduct.tmul R x y))).trans hl
 
 /-- **Bilinear maps on sifted colimits.** Let `β t : F t → G t → P` be bilinear maps that are
 compatible with the transition maps of two diagrams of modules over a category that is sifted or

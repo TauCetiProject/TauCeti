@@ -42,14 +42,17 @@ theorem iSup_algHom_range_eq_top (hc : IsColimit c) :
       ι := { app i := AlgCat.ofHom ((c.ι.app i).hom.codRestrict S (hS i))
              naturality i j u := by
                ext x
-               exact Subtype.ext congr($(c.w u) x) } }
+               exact Subtype.ext (c.w_apply u x) } }
   -- The identity of the vertex factors through the subalgebra.
   have e : hc.desc s ≫ AlgCat.ofHom S.val = 𝟙 c.pt := hc.hom_ext fun i ↦ by
     rw [hc.fac_assoc, Category.comp_id]
     apply AlgCat.hom_ext
     simp only [s, AlgCat.hom_comp, AlgCat.hom_ofHom, AlgHom.val_comp_codRestrict]
   refine eq_top_iff.2 fun a _ ↦ ?_
-  have ha : ((hc.desc s).hom a : c.pt) = a := congr($e a)
+  have ha : ((hc.desc s).hom a : c.pt) = a := by
+    have h := congr($e a)
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at h
+    exact h
   exact ha ▸ ((hc.desc s).hom a).property
 
 end CategoryTheory.Limits.IsColimit
