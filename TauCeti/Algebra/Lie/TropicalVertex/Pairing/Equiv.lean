@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.TropicalVertex.Pairing.Map
+public import TauCeti.Algebra.Lie.TropicalVertex.Pairing.Composition
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
 public import TauCeti.Algebra.Group.Submonoid.Operations
 
@@ -111,7 +111,7 @@ variable [CommRing R] (T : Γ ≃+ Γ') (S : Λ ≃+ Λ')
 include hP hρ in
 /-- The inverse coordinates intertwine the degree maps on the target monoid. -/
 theorem symm_compatible : ∀ n ∈ e.monoid, ρ (T.symm n) = S.symm (ρ' n) :=
-  T.apply_symm_eq_symm_apply_of_map_eq S.toEquiv hP hρ
+  T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ
 
 /-- The graded Lie homomorphism in the forward coordinates, on all characters. -/
 def ofEquivGradedLieHom [DecidableEq Γ] :
@@ -170,20 +170,14 @@ theorem ofEquivSymmGradedLieHom_comp_ofEquivGradedLieHom [DecidableEq Γ] [Decid
     (ofEquivSymmGradedLieHom T S hP hρ (R := R)).toLieHom.comp
       (ofEquivGradedLieHom T S hP hρ (R := R)).toLieHom = LieHom.id := by
   unfold ofEquivSymmGradedLieHom ofEquivGradedLieHom
+  rw [← codRestrictGradedLieHom_comp, ← codRestrictGradedLieHom_id]
   apply LieHom.ext
   intro x
-  induction x using characterSubalgebra_induction_on with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simpa only [map_add] using congrArg₂ (· + ·) hx hy
-  | single n m =>
-    rw [LieHom.comp_apply, GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom,
-      codRestrictGradedLieHom_restrictedSingle, codRestrictGradedLieHom_restrictedSingle,
-      LieHom.id_apply]
-    apply Subtype.ext
-    rw [coe_restrictedSingle, coe_restrictedSingle]
-    refine single_congr d ρ (by simp) ?_
-    ext v
-    simp
+  apply Subtype.ext
+  rw [GradedLieHom.coe_toLieHom, GradedLieHom.coe_toLieHom, coe_codRestrictGradedLieHom,
+    coe_codRestrictGradedLieHom]
+  exact LieHom.congr_fun (gradedLieHom_toLieHom_congr _ _ (by intro n; simp)
+    (by intro m; ext v; simp)) x
 
 /-- Compatible coordinate isomorphisms carrying `d.monoid` onto `e.monoid` induce a Lie algebra
 isomorphism on the full character-restricted tropical vertex Lie algebras. -/
@@ -193,6 +187,7 @@ def lieEquivOfEquiv [DecidableEq Γ] [DecidableEq Γ'] :
     invFun := ofEquivSymmGradedLieHom T S hP hρ (R := R)
     left_inv := fun x ↦ LieHom.congr_fun
       (ofEquivSymmGradedLieHom_comp_ofEquivGradedLieHom T S hP hρ) x
+    -- The reverse map for the inverse coordinates reduces to the original forward map.
     right_inv := fun y ↦ LieHom.congr_fun
       (ofEquivSymmGradedLieHom_comp_ofEquivGradedLieHom T.symm S.symm (T.map_symm_of_map_eq hP)
         (symm_compatible T S hP hρ)) y }
@@ -238,6 +233,7 @@ def completedEquivOfEquiv :
   (ofEquivGradedLieHom T S hP hρ (R := R)).completedMap.toMulEquiv
     (ofEquivSymmGradedLieHom T S hP hρ (R := R)).completedMap
     (completedMap_ofEquivSymmGradedLieHom_comp_completedMap_ofEquivGradedLieHom T S hP hρ)
+    -- Double inversion of both coordinate equivalences recovers the forward map.
     (completedMap_ofEquivSymmGradedLieHom_comp_completedMap_ofEquivGradedLieHom T.symm S.symm
       (T.map_symm_of_map_eq hP)
       (symm_compatible T S hP hρ))

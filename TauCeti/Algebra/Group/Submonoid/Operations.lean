@@ -65,12 +65,12 @@ theorem map_symm_of_map_eq (T : Γ ≃* Γ') (hP : P.map T = Q) : Q.map T.symm =
 
 /-- An intertwining identity on a submonoid reverses on its image. -/
 @[to_additive]
-theorem apply_symm_eq_symm_apply_of_map_eq (T : Γ ≃* Γ') (S : Λ ≃ Λ')
-    {ρ : Γ → Λ} {ρ' : Γ' → Λ'} (hP : P.map T = Q)
+theorem apply_symm_eq_symm_apply_of_le_map (T : Γ ≃* Γ') (S : Λ ≃ Λ')
+    {ρ : Γ → Λ} {ρ' : Γ' → Λ'} (hP : Q ≤ P.map T)
     (hρ : ∀ n ∈ P, ρ' (T n) = S (ρ n)) :
     ∀ n' ∈ Q, ρ (T.symm n') = S.symm (ρ' n') := by
-  rw [← hP]
-  rintro _ ⟨n, hn, rfl⟩
+  intro n' hn'
+  obtain ⟨n, hn, rfl⟩ := hP hn'
   rw [T.symm_apply_apply, hρ n hn, S.symm_apply_apply]
 
 end MulEquiv
