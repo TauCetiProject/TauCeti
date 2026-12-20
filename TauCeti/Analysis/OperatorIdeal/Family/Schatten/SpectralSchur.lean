@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
+import TauCeti.Analysis.Fourier.Multiplier.TrigonometricSum
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 
