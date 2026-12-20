@@ -10,11 +10,11 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.RingTheory.Nilpotent.Annihilator
 
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
-import Mathlib.Order.CompleteLattice.Finset
 import Mathlib.Order.OrderIsoNat
+import TauCeti.CategoryTheory.Preadditive.ModCat.Artinian
 import TauCeti.CategoryTheory.Preadditive.ModCat.Noetherian
-import TauCeti.CategoryTheory.Subobject.Equivalence
+import TauCeti.Data.List.ProdOfFn
+import TauCeti.Order.ModularLattice.ChainCondition
 
 /-!
 # Nil subsets of endomorphism rings of Artinian and Noetherian modules
@@ -45,7 +45,8 @@ Fisher's selection lemma:
   `x i * pₙ = 0` for `i < n`, cannot exist: once the kernels of the `pₙ` stabilize, each `x i` is
   injective on `pᵢ F` and kills the later `pₙ F`, so the images `pᵢ F` form an independent family
   of nonzero submodules, contradicting the ascending chain condition. Formally this is the order
-  dual of the lattice argument for the Artinian case. Hence `I` is right T-nilpotent, and the
+  dual of the lattice argument for the Artinian case
+  (`TauCeti/Order/ModularLattice/ChainCondition.lean`). Hence `I` is right T-nilpotent, and the
   ring-theoretic half applies in `(End F)ᵐᵒᵖ`.
 
 Fisher states his theorems for nil subrings; the selection lemma and both module arguments only
@@ -53,8 +54,6 @@ multiply members of `I`, so they apply to multiplicatively closed nil subsets.
 
 ## Main results
 
-* `TauCeti.ModCat.isArtinianObject_iff_wellFoundedLT_submodule`: a module is Artinian exactly when
-  its concrete submodules satisfy the descending chain condition.
 * `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end`: the left annihilators of `End F` satisfy
   the ascending chain condition when `F` is Artinian.
 * `TauCeti.ModCat.wellFoundedGT_leftAnnihilator_end_mulOpposite`: the right annihilators of
@@ -81,12 +80,6 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- A module is Artinian exactly when its concrete submodules satisfy the descending chain
-condition. -/
-theorem isArtinianObject_iff_wellFoundedLT_submodule (F : ModCat.{w} C) :
-    IsArtinianObject F ↔ WellFoundedLT (Submodule F) :=
-  isArtinianObject_iff_of_orderIso (Submodule.orderIsoSubobject F).symm
-
 variable {F : ModCat.{w} C}
 
 open _root_.TauCeti.ModCat.Submodule (range ker)
@@ -95,24 +88,23 @@ open _root_.TauCeti.ModCat.Submodule (range ker)
 of `a`. -/
 private theorem mul_eq_zero_iff_range_le_ker {a b : End F} :
     a * b = 0 ↔ range b.asHom ≤ ker a.asHom := by
-  rw [Submodule.range_le_ker_iff, End.ext_iff, End.mul_asHom]
-  rfl
+  rw [Submodule.range_le_ker_iff, End.ext_iff, End.mul_asHom, End.zero_asHom]
 
 /-- **The left annihilators of the endomorphism ring of an Artinian module satisfy the ascending
 chain condition** [Fisher 1972, Lemma 1.1]: a left annihilator `L` consists of the endomorphisms
 whose kernel contains `⋂_{a ∈ L} ker a`, and this intersection shrinks strictly as `L` grows. -/
 theorem wellFoundedGT_leftAnnihilator_end [IsArtinianObject F] :
-    WellFoundedGT (Set.range (leftAnnihilator (S := End F))) := by
+    WellFoundedGT (Set.range (Set.leftAnnihilator (S := End F))) := by
   have := (isArtinianObject_iff_wellFoundedLT_submodule F).1 inferInstance
-  let K (L : Set.range (leftAnnihilator (S := End F))) : Submodule F :=
+  let K (L : Set.range (Set.leftAnnihilator (S := End F))) : Submodule F :=
     ⨅ a ∈ (L : Set (End F)), ker a.asHom
-  have hK (L : Set.range (leftAnnihilator (S := End F))) (a : End F) :
+  have hK (L : Set.range (Set.leftAnnihilator (S := End F))) (a : End F) :
       a ∈ (L : Set (End F)) ↔ K L ≤ ker a.asHom := by
     obtain ⟨_, X, rfl⟩ := L
-    refine ⟨fun ha ↦ iInf₂_le a ha, fun h ↦ mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
+    refine ⟨fun ha ↦ iInf₂_le a ha, fun h ↦ Set.mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
     rw [mul_eq_zero_iff_range_le_ker]
     exact le_trans
-      (le_iInf₂ fun b hb ↦ mul_eq_zero_iff_range_le_ker.1 (mem_leftAnnihilator.1 hb x hx)) h
+      (le_iInf₂ fun b hb ↦ mul_eq_zero_iff_range_le_ker.1 (Set.mem_leftAnnihilator.1 hb x hx)) h
   refine StrictAnti.wellFoundedGT (f := K) fun L₁ L₂ hlt ↦ ?_
   refine lt_of_le_of_ne (le_iInf₂ fun a ha ↦ iInf₂_le a (hlt.le ha)) fun heq ↦ hlt.ne ?_
   ext a
@@ -123,60 +115,24 @@ chain condition**, stated for the left annihilators of the opposite ring: a righ
 consists of the endomorphisms whose range lies in `⨆_{y ∈ R} y F`, and this supremum grows
 strictly with `R`. -/
 theorem wellFoundedGT_leftAnnihilator_end_mulOpposite [IsNoetherianObject F] :
-    WellFoundedGT (Set.range (leftAnnihilator (S := (End F)ᵐᵒᵖ))) := by
+    WellFoundedGT (Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) := by
   have := (isNoetherianObject_iff_wellFoundedGT_submodule F).1 inferInstance
-  let W (L : Set.range (leftAnnihilator (S := (End F)ᵐᵒᵖ))) : Submodule F :=
+  let W (L : Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) : Submodule F :=
     ⨆ y ∈ (L : Set (End F)ᵐᵒᵖ), range y.unop.asHom
-  have hW (L : Set.range (leftAnnihilator (S := (End F)ᵐᵒᵖ))) (a : (End F)ᵐᵒᵖ) :
+  have hW (L : Set.range (Set.leftAnnihilator (S := (End F)ᵐᵒᵖ))) (a : (End F)ᵐᵒᵖ) :
       a ∈ (L : Set (End F)ᵐᵒᵖ) ↔ range a.unop.asHom ≤ W L := by
     obtain ⟨_, X, rfl⟩ := L
     refine ⟨fun ha ↦ le_iSup₂ (f := fun y _ ↦ range y.unop.asHom) a ha,
-      fun h ↦ mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
+      fun h ↦ Set.mem_leftAnnihilator.2 fun x hx ↦ ?_⟩
     rw [← MulOpposite.unop_inj, MulOpposite.unop_mul, MulOpposite.unop_zero,
       mul_eq_zero_iff_range_le_ker]
     refine h.trans (iSup₂_le fun b hb ↦ mul_eq_zero_iff_range_le_ker.1 ?_)
-    rw [← MulOpposite.unop_mul, mem_leftAnnihilator.1 hb x hx, MulOpposite.unop_zero]
+    rw [← MulOpposite.unop_mul, Set.mem_leftAnnihilator.1 hb x hx, MulOpposite.unop_zero]
   refine StrictMono.wellFoundedGT (f := W) fun L₁ L₂ hlt ↦ ?_
   refine lt_of_le_of_ne (iSup₂_le fun a ha ↦ le_iSup₂ (f := fun y _ ↦ range y.unop.asHom) a
     (hlt.le ha)) fun heq ↦ hlt.ne ?_
   ext a
   rw [hW, hW, heq]
-
-/-- **Fisher's descending chain**, in lattice form [Fisher 1972, proof of Thm. 1.5]. In a complete
-modular lattice with the descending chain condition, let `a b : ℕ → L` satisfy `a i ⊔ b i = ⊤` for
-`i ≥ k` and `b i ≤ a n` for `i < n`. Then some `a j` is `⊤`: the meets `a k ⊓ ⋯ ⊓ a (j - 1)`
-stabilize, so they lie below `a j` for some `j ≥ k`, and the modular law moves the lower end of
-the meet up to `j`. -/
-private theorem exists_eq_top_of_sup_eq_top {L : Type*} [CompleteLattice L] [IsModularLattice L]
-    [WellFoundedLT L] (a b : ℕ → L) (k : ℕ) (hsup : ∀ i, k ≤ i → a i ⊔ b i = ⊤)
-    (hle : ∀ i n, i < n → b i ≤ a n) : ∃ j, a j = ⊤ := by
-  let H (i j : ℕ) : L := ⨅ l ∈ Finset.Ico i j, a l
-  obtain ⟨j₀, hj₀⟩ := WellFoundedLT.antitone_chain_condition (f := H k)
-    fun _ _ hab ↦ biInf_mono fun _ hl ↦ Finset.Ico_subset_Ico_right hab hl
-  set j := max j₀ k
-  have hHj : H k j ≤ a j := by
-    rw [(hj₀ j (le_max_left _ _)).symm.trans (hj₀ (j + 1) (by omega))]
-    exact iInf₂_le j (Finset.mem_Ico.2 ⟨le_max_right _ _, by omega⟩)
-  -- By the modular law, `H i j ≤ a j` propagates from `i = k` up to `i = j`.
-  have key (d : ℕ) (hd : k + d ≤ j) : H (k + d) j ≤ a j := by
-    induction d with
-    | zero => simpa using hHj
-    | succ d ih =>
-      have hlt : k + d < j := by omega
-      have h := ih (by omega)
-      rw [show H (k + d) j = a (k + d) ⊓ H (k + d + 1) j by
-        simp only [H, ← Finset.insert_Ico_add_one_left_eq_Ico hlt, Finset.iInf_insert]] at h
-      have hb : b (k + d) ≤ H (k + d + 1) j :=
-        le_iInf₂ fun l hl ↦ hle _ _ (by rw [Finset.mem_Ico] at hl; omega)
-      rw [← add_assoc]
-      calc H (k + d + 1) j
-          = (b (k + d) ⊔ a (k + d)) ⊓ H (k + d + 1) j := by
-            rw [sup_comm, hsup _ (by omega), top_inf_eq]
-        _ = b (k + d) ⊔ a (k + d) ⊓ H (k + d + 1) j := sup_inf_assoc_of_le _ hb
-        _ ≤ a j := sup_le (hle _ _ hlt) h
-  have htop := key (j - k) (by omega)
-  rw [Nat.add_sub_cancel' (le_max_right _ _), show H j j = ⊤ by simp [H], top_le_iff] at htop
-  exact ⟨j, htop⟩
 
 /-- **Fisher's descending chain** [Fisher 1972, proof of Thm. 1.5]. Over a module with the
 descending chain condition on submodules, no sequence of endomorphisms `x` has nonzero initial
@@ -191,21 +147,23 @@ private theorem false_of_seq_of_wellFoundedLT [WellFoundedLT (Submodule F)] (x :
     (antitone_nat_of_succ_le fun n ↦ by
       simp only [hs, End.mul_asHom]
       exact Submodule.range_comp_le _ _)
-  have hk' (m : ℕ) (hm : k ≤ m) : range (s m).asHom = range (s k).asHom := (hk m hm).symm
   -- Hence `ker sᵢ ⊔ x i F = F` for `i ≥ k`.
   have hsup (i : ℕ) (hi : k ≤ i) : ker (s i).asHom ⊔ range (x i).asHom = ⊤ := by
     refine eq_top_iff.2 (Submodule.le_def.2 fun X m _ ↦ ?_)
-    obtain ⟨m', hm'⟩ := (Submodule.mem_range _).1 <|
-      show (s i).asHom.hom.app X m ∈ (range (s (i + 1)).asHom).carrier X by
-        rw [hk' (i + 1) (by omega), ← hk' i hi]
-        exact (Submodule.mem_range _).2 ⟨m, rfl⟩
+    have hm : (s i).asHom.hom.app X m ∈ (range (s (i + 1)).asHom).carrier X := by
+      rw [← hk (i + 1) (by omega), hk i hi]
+      exact (Submodule.mem_range _).2 ⟨m, rfl⟩
+    obtain ⟨m', hm'⟩ := (Submodule.mem_range _).1 hm
+    rw [hs, End.mul_asHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ConcreteCategory.comp_apply] at hm'
     refine Submodule.mem_sup.2 ⟨m - (x i).asHom.hom.app X m', ?_, _,
       (Submodule.mem_range _).2 ⟨m', rfl⟩, sub_add_cancel _ _⟩
-    rw [Submodule.mem_ker, map_sub, ← hm', sub_eq_zero, hs]
-    rfl
-  obtain ⟨j, hj⟩ := exists_eq_top_of_sup_eq_top (fun n ↦ ker (s n).asHom)
-    (fun i ↦ range (x i).asHom) k hsup fun i n h ↦ mul_eq_zero_iff_range_le_ker.1 (hx i n h)
-  exact hne j (End.ext (by rw [(Submodule.ker_eq_top_iff _).1 hj, End.zero_asHom]))
+    rw [Submodule.mem_ker, map_sub, hm', sub_self]
+  obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_top_of_sup_eq_top
+    (fun n ↦ ker (s (k + n)).asHom) (fun i ↦ range (x (k + i)).asHom)
+    (fun i ↦ hsup _ (Nat.le_add_right k i))
+    fun i n h ↦ mul_eq_zero_iff_range_le_ker.1 (hx _ _ (Nat.add_lt_add_left h k))
+  exact hne (k + j) (End.ext (by rw [(Submodule.ker_eq_top_iff _).1 hj, End.zero_asHom]))
 
 /-- **The dual of Fisher's descending chain**, for Small's theorem. Over a module with the
 ascending chain condition on submodules, no sequence of endomorphisms `x i` has nonzero products
@@ -221,11 +179,9 @@ private theorem false_of_seq_of_wellFoundedGT [WellFoundedGT (Submodule F)] (x :
     rw [← mul_eq_zero_iff_range_le_ker, ← MulOpposite.unop_mul, hx i n h, MulOpposite.unop_zero]
   -- The kernels of the `pₙ` increase, so they are constant from some `k` on.
   obtain ⟨k, hk⟩ := WellFoundedGT.monotone_chain_condition
-    ⟨fun n ↦ ker (p n).asHom, monotone_nat_of_le_succ fun n ↦ Submodule.le_def.2 fun X m hm ↦ by
-      rw [Submodule.mem_ker] at hm ⊢
+    ⟨fun n ↦ ker (p n).asHom, monotone_nat_of_le_succ fun n ↦ by
       rw [hp, End.mul_asHom]
-      simp [hm]⟩
-  have hk' (m : ℕ) (hm : k ≤ m) : ker (p m).asHom = ker (p k).asHom := (hk m hm).symm
+      exact Submodule.ker_le_ker_comp _ _⟩
   -- Hence `x i` is injective on `pᵢ F` for `i ≥ k`.
   have hinj (i : ℕ) (hi : k ≤ i) : range (p i).asHom ⊓ ker (x i).unop.asHom = ⊥ := by
     refine eq_bot_iff.2 (Submodule.le_def.2 fun X y hy ↦ ?_)
@@ -234,18 +190,19 @@ private theorem false_of_seq_of_wellFoundedGT [WellFoundedGT (Submodule F)] (x :
     obtain ⟨m, rfl⟩ := (Submodule.mem_range _).1 hy
     have hm' : m ∈ (ker (p (i + 1)).asHom).carrier X := by
       rw [Submodule.mem_ker] at hm ⊢
-      rw [hp, End.mul_asHom]
-      exact hm
-    rw [hk' (i + 1) (by omega), ← hk' i hi, Submodule.mem_ker] at hm'
+      rwa [hp, End.mul_asHom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+        ConcreteCategory.comp_apply]
+    have hker : ker (p (i + 1)).asHom = ker (p i).asHom :=
+      (hk (i + 1) (by omega)).symm.trans (hk i hi)
+    rw [hker, Submodule.mem_ker] at hm'
     rw [hm']
     exact zero_mem _
-  -- In the order dual of the submodule lattice, `exists_eq_top_of_sup_eq_top` finds `p_j F = 0`.
-  obtain ⟨j, hj⟩ := exists_eq_top_of_sup_eq_top (L := (Submodule F)ᵒᵈ)
-    (fun n ↦ OrderDual.toDual (range (p n).asHom))
-    (fun i ↦ OrderDual.toDual (ker (x i).unop.asHom)) k hinj hkill
-  refine hne j (MulOpposite.unop_injective ?_)
-  exact End.ext (by rw [MulOpposite.unop_zero, End.zero_asHom]; exact
-    (Submodule.range_eq_bot_iff _).1 hj)
+  obtain ⟨j, hj⟩ := IsModularLattice.exists_eq_bot_of_inf_eq_bot
+    (fun n ↦ range (p (k + n)).asHom) (fun i ↦ ker (x (k + i)).unop.asHom)
+    (fun i ↦ hinj _ (Nat.le_add_right k i)) fun i n h ↦ hkill _ _ (Nat.add_lt_add_left h k)
+  refine hne (k + j) (MulOpposite.unop_injective (End.ext ?_))
+  rw [MulOpposite.unop_zero, End.zero_asHom]
+  exact (Submodule.range_eq_bot_iff _).1 hj
 
 /-- **Multiplicatively closed nil sets of endomorphisms of an Artinian or Noetherian module are
 nilpotent.** If `F` is Artinian or Noetherian and `I ⊆ End F` is closed under multiplication and
@@ -271,12 +228,9 @@ theorem exists_prod_eq_zero_of_isNilpotent (hF : IsArtinianObject F ∨ IsNoethe
       obtain ⟨x, -, hne, hx⟩ := exists_seq_of_not_isLeftTNilpotent hI' hnil' h
       exact false_of_seq_of_wellFoundedGT x hne hx)
     refine ⟨n, fun a ha ↦ MulOpposite.op_injective ?_⟩
-    rw [MulOpposite.op_list_prod, MulOpposite.op_zero,
-      ← hn (fun i ↦ MulOpposite.op (a i.rev)) fun i ↦ ha _]
-    congr 1
-    refine List.ext_getElem (by simp) fun i h₁ h₂ ↦ ?_
-    simp only [List.getElem_reverse, List.getElem_map, List.getElem_ofFn, List.length_map,
-      List.length_ofFn, Fin.rev]
-    exact congrArg _ (congrArg a (Fin.ext (by simp; omega)))
+    have hrev := List.op_prod_ofFn_unop_rev fun i ↦ MulOpposite.op (a i.rev)
+    simp only [Fin.rev_rev, MulOpposite.unop_op] at hrev
+    rw [hrev, MulOpposite.op_zero]
+    exact hn _ fun i ↦ ha _
 
 end TauCeti.ModCat

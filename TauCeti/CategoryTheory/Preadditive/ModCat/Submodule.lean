@@ -66,6 +66,8 @@ module has a maximal proper subobject.
 * `TauCeti.ModCat.Submodule.nonempty_orderIsoSubobject`: the submodules and the subobjects of
   `F` form isomorphic orders.
 * `TauCeti.ModCat.Submodule.range_le_ker_iff`: `range φ ≤ ker ψ` exactly when `φ ≫ ψ = 0`.
+* `TauCeti.ModCat.Submodule.orderIsoSubobject_ker`: the pointwise kernel corresponds to the
+  categorical kernel subobject.
 * `TauCeti.ModCat.Submodule.cokernel_π_app_surjective`,
   `TauCeti.ModCat.Submodule.cokernel_π_app_eq_zero_iff`: the quotient `F ⟶ F ⧸ S`, the cokernel
   of `S.ι`, is surjective at each object, and its kernel there is `S(X)`.
@@ -558,11 +560,25 @@ theorem mem_ker {G : ModCat.{w} C} (φ : F ⟶ G) {X : Cᵒᵖ} {x : F.obj.obj X
 theorem range_le_ker_iff {A G : ModCat.{w} C} (φ : A ⟶ F) (ψ : F ⟶ G) :
     range φ ≤ ker ψ ↔ φ ≫ ψ = 0 := by
   rw [← range_eq_bot_iff, eq_bot_iff, le_def, le_def]
-  refine forall_congr' fun X ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rintro _ ⟨a, rfl⟩
-    exact h ⟨a, rfl⟩
-  · rintro _ ⟨a, rfl⟩
-    exact h ⟨a, rfl⟩
+  refine forall_congr' fun X ↦ ?_
+  -- Both sides say that `ψ` kills `φ a` for every `a ∈ A(X)`.
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_range, mem_ker, carrier_bot, AddSubgroup.mem_bot,
+    forall_exists_index, forall_apply_eq_imp_iff, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+/-- Postcomposition enlarges the kernel. -/
+theorem ker_le_ker_comp {G H : ModCat.{w} C} (φ : F ⟶ G) (ψ : G ⟶ H) :
+    ker φ ≤ ker (φ ≫ ψ) := by
+  rw [← range_ι (ker φ), range_le_ker_iff, ← Category.assoc,
+    (range_le_ker_iff _ _).1 (range_ι (ker φ)).le, zero_comp]
+
+/-- The pointwise kernel represents the categorical kernel subobject. -/
+theorem orderIsoSubobject_ker {G : ModCat.{w} C} (φ : F ⟶ G) :
+    orderIsoSubobject F (ker φ) = kernelSubobject φ := by
+  rw [orderIsoSubobject_apply]
+  refine le_antisymm (le_kernelSubobject _ _ ?_) ((le_mk_ι_iff _ _).2 ?_)
+  · rw [← range_le_ker_iff, range_mk_ι_arrow]
+  · rw [range_le_ker_iff, kernelSubobject_arrow_comp]
 
 /-- The kernel of a module map is everything exactly when the map is zero. -/
 @[simp]
