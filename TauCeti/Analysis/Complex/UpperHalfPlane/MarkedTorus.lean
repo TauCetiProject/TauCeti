@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.Complex
 public import TauCeti.AlgebraicTopology.Singular.Torus.PeriodLoop
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Change
 
 /-!
 # Complex tori with ordered periods
@@ -22,6 +22,8 @@ the affine multiplier, so preservation of the first class forces this multiplier
 * `UpperHalfPlane.ComplexTorus`: the quotient by `ℤ + τ ℤ`.
 * `UpperHalfPlane.torusPeriod`, `UpperHalfPlane.torusPeriodClass`: the ordered period basis and
   the first homology classes of its loops.
+* `UpperHalfPlane.map_lattice_periodChange`: the period change maps the source lattice onto
+  the target lattice.
 * `UpperHalfPlane.exists_biholomorph_preserving_torusPeriodClass_iff`: ordered marking rigidity.
 * `UpperHalfPlane.not_exists_biholomorph_shear_torusPeriodClass`: nonzero shears of the marking
   cannot be realized by biholomorphic automorphisms.
@@ -30,7 +32,10 @@ the affine multiplier, so preservation of the first class forces this multiplier
 
 * Y. Imayoshi and M. Taniguchi, *An Introduction to Teichmüller Spaces*, §1.2.
 * [Ordered marked tori in Lean Low-Dimensional Topology][normalized-ordered-marked-torus].
+* The period change transports the lattice as in [OriginalGenusOneParameterSupport]
+  in Lean Low-Dimensional Topology (Apache 2.0).
 
+[OriginalGenusOneParameterSupport]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/OriginalGenusOneParameterSupport.lean#L37-L43
 [normalized-ordered-marked-torus]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/NormalizedOrderedMarkedTorus.lean
 -/
 
@@ -55,6 +60,17 @@ def torusPeriod (τ : ℍ) : Module.Basis (Fin 2) ℤ τ.periodPair.lattice :=
 @[simp]
 theorem coe_torusPeriod (τ : ℍ) (i : Fin 2) : (τ.torusPeriod i : ℂ) = ![1, (τ : ℂ)] i := by
   fin_cases i <;> simp [torusPeriod, Module.Basis.reindex_apply]
+
+/-- The period change carries each ordered lattice basis vector to the matching vector. -/
+theorem periodChange_torusPeriod (τ σ : ℍ) (i : Fin 2) :
+    τ.periodChange σ (τ.torusPeriod i : ℂ) = (σ.torusPeriod i : ℂ) := by
+  fin_cases i <;> simp
+
+/-- The period change maps the source integral lattice onto the target integral lattice. -/
+theorem map_lattice_periodChange (τ σ : ℍ) :
+    τ.periodPair.lattice.map ((τ.periodChange σ).toLinearEquiv.restrictScalars ℤ).toLinearMap =
+      σ.periodPair.lattice := by
+  simp [PeriodPair.lattice, Submodule.map_span]
 
 /-- The first homology class of the period loop at index `i`, with `1` at index zero and
 `τ` at index one. -/
