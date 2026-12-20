@@ -37,7 +37,7 @@ theorem RealJordanDecomposition.exists_isCompact_modulo (d : RealJordanDecomposi
     (hh : d.hyperbolic (ofAdd 1) ∈ U) (hu : d.unipotent (ofAdd 1) ∈ U) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
       ∀ n : ℤ, ∃ u ∈ U, g ^ n * u ∈ K := by
-  obtain ⟨K, hk, he⟩ := d.exists_isCompact_zpow_mem
+  obtain ⟨K, hk, he⟩ := d.exists_isCompact_forall_zpow_mem
   refine ⟨K, hk, fun n ↦ ⟨_, U.inv_mem (U.zpow_mem (U.mul_mem hh hu) n), ?_⟩⟩
   rw (occs := .pos [1]) [d.eq_mul]
   rw [((d.commute_elliptic_hyperbolic 1).mul_right (d.commute_elliptic_unipotent 1)).mul_zpow,

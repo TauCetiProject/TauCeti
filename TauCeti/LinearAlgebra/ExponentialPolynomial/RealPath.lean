@@ -29,6 +29,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {g : GeneralLinearGroup ι ℝ} {F : Point →* Matrix ι ι ℂ}
   (hf : IsRegularMatrixFamily F) (hg : F generator = Complex.ofRealHom.mapMatrix g.val)
 
+/-- Two invertible real matrices are equal if their complexifications are equal. -/
+theorem eq_of_complexify_eq {x y : GeneralLinearGroup ι ℝ}
+    (h : Complex.ofRealHom.mapMatrix x.val = Complex.ofRealHom.mapMatrix y.val) : x = y := by
+  have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
+    Matrix.map_injective Complex.ofReal_injective
+  exact Units.ext (hinj h)
+
+/-- An invertible real matrix maps to the unit from a matrix family precisely when
+its complexification is the corresponding value of the family. -/
+theorem map_ofReal_eq_toHomUnits_iff {x : GeneralLinearGroup ι ℝ} {z : Point} :
+    GeneralLinearGroup.map Complex.ofRealHom x = F.toHomUnits z ↔
+      Complex.ofRealHom.mapMatrix x.val = F z := by
+  rw [Units.ext_iff, GeneralLinearGroup.val_map_apply, MonoidHom.coe_toHomUnits,
+    RingHom.mapMatrix_apply]
+
 include hg in
 /-- A matrix family that represents the generator also represents each natural power. -/
 theorem map_generator_pow (n : ℕ) :

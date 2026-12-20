@@ -45,7 +45,7 @@ noncomputable section
 
 namespace TauCeti.KLR
 
-open _root_.MvPolynomial TauCeti.MvPolynomial Module
+open _root_.MvPolynomial TauCeti.MvPolynomial Module BraidGroup
 
 variable {I k : Type*} {ν : I →₀ ℕ}
 
@@ -68,6 +68,14 @@ def contentPolynomialInvariants (ν : I →₀ ℕ) (k : Type*) [CommSemiring k]
 theorem mem_contentPolynomialInvariants {f : Seq ν → MvPolynomial (Fin ν.degree) k} :
     f ∈ contentPolynomialInvariants ν k ↔
       ∀ (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν), f (w • i) = rename w (f i) := Iff.rfl
+
+/-- Invariance of fixed-content families can be tested on adjacent strand exchanges. -/
+theorem mem_contentPolynomialInvariants_iff_adjacent
+    {f : Seq ν → MvPolynomial (Fin ν.degree) k} :
+    f ∈ contentPolynomialInvariants ν k ↔
+      ∀ (r : Fin (ν.degree - 1)) (i : Seq ν),
+        f (transposition r • i) = rename (transposition r) (f i) :=
+  TauCeti.MvPolynomial.family_equivariant_iff_adjacent
 
 /-- Restrict an invariant family on all colour sequences to the sequences of content `ν`. -/
 def restrictInvariantPolynomialFamilies : invariantPolynomialFamilies I (Fin ν.degree) k →ₐ[k]

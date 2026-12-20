@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.ExponentialPolynomial.Split
 public import TauCeti.LinearAlgebra.ExponentialPolynomial.Unipotent
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Connected.TypeTags
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Real multiplicative Jordan decomposition
@@ -51,7 +50,7 @@ structure RealJordanDecomposition (g : GeneralLinearGroup ι ℝ) where
   /-- The product of the three factors is `g`. -/
   eq_mul : g = elliptic * (hyperbolic (ofAdd 1) * unipotent (ofAdd 1))
   /-- The integer powers of the elliptic factor stay in a compact set. -/
-  exists_isCompact_zpow_mem :
+  exists_isCompact_forall_zpow_mem :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, elliptic ^ n ∈ K
   /-- Subtracting the identity on the unipotent path gives a nilpotent matrix. -/
   isNilpotent_unipotent_sub_one : ∀ t : ℝ, IsNilpotent ((unipotent (ofAdd t)).val - 1)
@@ -68,10 +67,6 @@ structure RealJordanDecomposition (g : GeneralLinearGroup ι ℝ) where
       Complex.ofRealHom.mapMatrix elliptic.val = F phase ∧
       (∀ t, Complex.ofRealHom.mapMatrix (hyperbolic (ofAdd t)).val = F (dilation t)) ∧
       ∀ t, Complex.ofRealHom.mapMatrix (unipotent (ofAdd t)).val = F (translation t)
-
-private theorem eq_of_complexify_eq {x y : GeneralLinearGroup ι ℝ}
-    (h : Complex.ofRealHom.mapMatrix x.val = Complex.ofRealHom.mapMatrix y.val) : x = y :=
-  GeneralLinearGroup.map_injective (f := Complex.ofRealHom) Complex.ofReal_injective (Units.ext h)
 
 private theorem commute_of_complexify_eq {F : Point →* Matrix ι ι ℂ}
     {x y : GeneralLinearGroup ι ℝ} {z w : Point}
@@ -95,22 +90,19 @@ theorem nonempty_realJordanDecomposition (g : GeneralLinearGroup ι ℝ) :
   let e := g * (h (ofAdd 1) * u (ofAdd 1))⁻¹
   have hprod : e * (h (ofAdd 1) * u (ofAdd 1)) = g := inv_mul_cancel_right _ _
   have ee : Complex.ofRealHom.mapMatrix e.val = F phase := by
-    let φ := GeneralLinearGroup.map (n := ι) Complex.ofRealHom
-    let ψ := MonoidHom.toHomUnits (G := Point) (M := Matrix ι ι ℂ) F
-    have hφ : φ g = ψ generator := Units.ext hg.symm
-    have hφh : φ (h (ofAdd 1)) = ψ (dilation 1) := Units.ext (he 1)
-    have hφu : φ (u (ofAdd 1)) = ψ (translation 1) := Units.ext (ue 1)
-    suffices φ e = ψ phase from congrArg Units.val this
-    apply mul_right_cancel (b := φ (h (ofAdd 1) * u (ofAdd 1)))
-    rw [← map_mul, hprod, hφ, map_mul, hφh, hφu, ← map_mul, ← map_mul,
-      phase_mul_dilation_one_mul_translation_one]
+    apply map_ofReal_eq_toHomUnits_iff.mp
+    apply mul_right_cancel (b :=
+      GeneralLinearGroup.map Complex.ofRealHom (h (ofAdd 1) * u (ofAdd 1)))
+    rw [← map_mul, hprod, map_ofReal_eq_toHomUnits_iff.mpr hg.symm, map_mul,
+      map_ofReal_eq_toHomUnits_iff.mpr (he 1), map_ofReal_eq_toHomUnits_iff.mpr (ue 1),
+      ← map_mul, ← map_mul, phase_mul_dilation_one_mul_translation_one]
   refine ⟨{
     elliptic := e
     hyperbolic := h
     unipotent := u
     exists_basis := ⟨b, d, hd, hb⟩
     eq_mul := hprod.symm
-    exists_isCompact_zpow_mem := exists_isCompact_forall_zpow_mem_of_phase hf ee
+    exists_isCompact_forall_zpow_mem := exists_isCompact_forall_zpow_mem_of_phase hf ee
     isNilpotent_unipotent_sub_one := fun t ↦
       isNilpotent_sub_one_of_mapMatrix_eq_translation hf (ue t)
     commute_elliptic_hyperbolic := fun t ↦ commute_of_complexify_eq ee (he t)

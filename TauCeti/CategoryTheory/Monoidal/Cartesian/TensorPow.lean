@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -234,6 +235,29 @@ theorem lift_comp_tensorPowSuccIso_inv {T X : C} (n : ℕ)
     lift (n + 1) x ≫ (tensorPowSuccIso X n).inv =
       CartesianMonoidalCategory.lift (lift n fun i ↦ x i.castSucc) (x (Fin.last n)) := by
   rw [← lift_comp_tensorPowSuccIso_hom n x, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+
+section Over
+
+attribute [local instance] Over.cartesianMonoidalCategory
+
+variable {D : Type*} [Category* D] [Limits.HasPullbacks D] {S : D}
+
+/-- The base and coordinate projections jointly detect maps into a fibre power. -/
+theorem left_hom_ext {T : D} {X : Over S} {m : ℕ}
+    {a b : T ⟶ (tensorPow X m).left} (hb : a ≫ (tensorPow X m).hom = b ≫ (tensorPow X m).hom)
+    (hp : ∀ i, a ≫ (tensorPow.π X m i).left = b ≫ (tensorPow.π X m i).left) : a = b := by
+  let a' : Over.mk (a ≫ (tensorPow X m).hom) ⟶ tensorPow X m := Over.homMk a
+  let b' : Over.mk (a ≫ (tensorPow X m).hom) ⟶ tensorPow X m := Over.homMk b hb.symm
+  exact congrArg CommaMorphism.left (tensorPow.hom_ext m a' b' fun i ↦
+    Over.OverMorphism.ext (hp i))
+
+/-- The underlying coordinate of a lift in a slice category is the given map. -/
+@[reassoc (attr := simp)] theorem lift_left_comp_π_left {T X : Over S} (m : ℕ)
+    (x : Fin m → (T ⟶ X)) (i : Fin m) :
+    (tensorPow.lift m x).left ≫ (tensorPow.π X m i).left = (x i).left :=
+  congrArg CommaMorphism.left (tensorPow.lift_comp_π m x i)
+
+end Over
 
 end TauCeti.tensorPow
 

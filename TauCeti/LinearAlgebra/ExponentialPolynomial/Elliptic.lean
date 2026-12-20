@@ -51,13 +51,8 @@ theorem exists_isCompact_forall_zpow_mem_of_phase {F : Point →* Matrix ι ι �
     {x : GeneralLinearGroup ι ℝ} (hx : Complex.ofRealHom.mapMatrix x.val = F phase) :
     ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧ ∀ n : ℤ, x ^ n ∈ K := by
   have he (n : ℤ) : Complex.ofRealHom.mapMatrix (x ^ n).val = F (phase ^ n) := by
-    let φ := GeneralLinearGroup.map (n := ι) Complex.ofRealHom
-    let ψ := MonoidHom.toHomUnits (G := Point) (M := Matrix ι ι ℂ) F
-    have hm : φ x = ψ phase := Units.ext hx
-    suffices φ (x ^ n) = ψ (phase ^ n) from congrArg Units.val this
-    have h := congrArg (fun a ↦ a ^ n) hm
-    rw [← map_zpow, ← map_zpow] at h
-    exact h
+    rw [← map_ofReal_eq_toHomUnits_iff, map_zpow, map_ofReal_eq_toHomUnits_iff.mpr hx]
+    exact (map_zpow (MonoidHom.toHomUnits (M := Matrix ι ι ℂ) F) phase n).symm
   apply GeneralLinearGroup.exists_isCompact_forall_zpow_mem_of_bounded_entries
   intro i j
   obtain ⟨C, hc⟩ := ((isRegularMatrixFamily_iff.mp hf) i j).bounded_phase

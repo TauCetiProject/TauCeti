@@ -39,12 +39,12 @@ private theorem eq_semisimplePart_and_eq_unipotentPart (d : RealJordanDecomposit
   · rw [Units.val_mul, map_mul, ee, he, map_mul]
 
 /-- The elliptic factor times the time-one hyperbolic factor is the semisimple part. -/
-theorem elliptic_mul_hyperbolic_one (d : RealJordanDecomposition g) :
+theorem elliptic_mul_hyperbolic_ofAdd_one_eq_semisimplePart (d : RealJordanDecomposition g) :
     d.elliptic * d.hyperbolic (ofAdd 1) = g.semisimplePart :=
   (eq_semisimplePart_and_eq_unipotentPart d).1
 
 /-- The time-one unipotent factor is the unipotent part. -/
-theorem unipotent_one (d : RealJordanDecomposition g) :
+theorem unipotent_ofAdd_one_eq_unipotentPart (d : RealJordanDecomposition g) :
     d.unipotent (ofAdd 1) = g.unipotentPart :=
   (eq_semisimplePart_and_eq_unipotentPart d).2
 
