@@ -16,11 +16,11 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 /-!
 # The Gaussian major arc
 
-The *saddle cone* `TauCeti.saddleCone = {z : ℂ | 0 < Re z, |Im z| ≤ Re z}` is the closed cone of
+The *saddle cone* `TauCeti.saddleCone = {z : ℂ | 0 < Re z, |Im z| ≤ Re z}` is the cone of
 the right half-plane along which the major arcs `z = t + iθ`, `|θ| ≤ t`, of the circle method
 approach `0`. For a generating function `F(z) = ∑ aₙ e^{-nz}` of modular type,
 `F(z) ≈ C z^β e^{A/z}` as `z → 0` in the cone, and the major-arc part of Cauchy's integral for
-`aₙ`, on the circle of the saddle-point radius `tₙ = √(A/n)`, is the integral below.
+`aₙ`, on the circle `|q| = e^{-tₙ}` with `tₙ = √(A/n)`, is the integral below.
 
 Let `A > 0`, `β` real, and `h` continuous on the cone with `h(z) → c` as `z → 0` in the cone.
 With `tₙ = √(A/n)` and `z = tₙ + iθ`, the normalized integral
@@ -40,13 +40,14 @@ convergence with `∫ e^{-u²} du = √π` gives the claim.
 
 ## Main definitions
 
-* `TauCeti.saddleCone`: the closed cone `{z | 0 < Re z, |Im z| ≤ Re z}`.
+* `TauCeti.saddleCone`: the cone `{z | 0 < Re z, |Im z| ≤ Re z}`.
 
 ## Main results
 
 * `TauCeti.mem_saddleCone`, `TauCeti.zero_notMem_saddleCone`, `TauCeti.add_mul_I_mem_saddleCone`:
   membership in the cone; the points `t + iθ` with `t > 0` and `|θ| ≤ t` of the major arc lie in
   it, and its apex `0` does not.
+* `TauCeti.zero_mem_closure_saddleCone`: the positive real axis approaches the apex in the cone.
 * `TauCeti.tendsto_integral_majorArc`: the normalized major-arc integral tends to `√π c`.
 * `TauCeti.isEquivalent_integral_majorArc`: the Gaussian major arc for `c = 1`.
 
@@ -66,7 +67,7 @@ open scoped Real
 
 namespace TauCeti
 
-/-- The closed cone `{z | 0 < Re z, |Im z| ≤ Re z}` of the right half-plane, along which the
+/-- The cone `{z | 0 < Re z, |Im z| ≤ Re z}` of the right half-plane, along which the
 major arcs of the circle method approach `0`. Its apex `0` is not in the cone. -/
 def saddleCone : Set ℂ :=
   {z | 0 < z.re ∧ |z.im| ≤ z.re}
@@ -83,6 +84,18 @@ theorem zero_notMem_saddleCone : (0 : ℂ) ∉ saddleCone := by
 theorem add_mul_I_mem_saddleCone {t θ : ℝ} (ht : 0 < t) (hθ : |θ| ≤ t) :
     (t + θ * I : ℂ) ∈ saddleCone := by
   simpa using ⟨ht, hθ⟩
+
+/-- The positive real axis approaches the apex within the saddle cone. -/
+theorem zero_mem_closure_saddleCone : (0 : ℂ) ∈ closure saddleCone := by
+  have ht : Tendsto ofReal (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa using (continuous_ofReal.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto ht ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  simpa using add_mul_I_mem_saddleCone (θ := 0) ht (by simpa using le_of_lt ht)
+
+/-- Limits at the apex within the saddle cone are taken along a nontrivial filter. -/
+instance : (𝓝[saddleCone] (0 : ℂ)).NeBot :=
+  mem_closure_iff_nhdsWithin_neBot.mp zero_mem_closure_saddleCone
 
 /-- The points `t (1 + iv)` with `t > 0` and `|v| ≤ 1` lie in the saddle cone. -/
 theorem ofReal_mul_one_add_mul_I_mem_saddleCone {t v : ℝ} (ht : 0 < t) (hv : |v| ≤ 1) :
@@ -104,18 +117,24 @@ private theorem norm_one_add_mul_I_le_two {v : ℝ} (hv : |v| ≤ 1) : ‖(1 + v
   simp only [norm_one, norm_mul, norm_real, Real.norm_eq_abs, norm_I, mul_one]
   linarith
 
+/-- `|u / s| ≤ 1` for `|u| ≤ s`. -/
+private theorem abs_div_le_one {u s : ℝ} (hs : 0 < s) (hu : |u| ≤ s) : |u / s| ≤ 1 := by
+  rw [abs_div, abs_of_pos hs, div_le_one hs]
+  exact hu
+
+private theorem one_add_mul_I_mem_slitPlane (v : ℝ) : (1 + v * I : ℂ) ∈ slitPlane := by
+  simp [mem_slitPlane_iff]
+
 /-- **Gaussian domination of the major-arc integrand**: for `|u| ≤ s` and `‖h(t w)‖ ≤ M`,
 `‖w^β e^{-u²/w} h(t w)‖ ≤ 2^|β| M e^{-u²/2}`. -/
 private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : ℝ} (hs : 0 < s)
     (hu : |u| ≤ s) (hM : ‖h (t * (1 + (u / s : ℝ) * I))‖ ≤ M) :
     ‖majorArcKernel β h t s u‖ ≤ 2 ^ |β| * M * Real.exp (-u ^ 2 / 2) := by
   set v := u / s
-  have hv : |v| ≤ 1 := by
-    rw [abs_div, abs_of_pos hs, div_le_one hs]
-    exact hu
+  have hv : |v| ≤ 1 := abs_div_le_one hs hu
   have hv2 : v ^ 2 ≤ 1 := by nlinarith [sq_abs v, abs_nonneg v]
   set w : ℂ := 1 + v * I
-  have hw0 : w ≠ 0 := fun h0 ↦ by simpa [w] using congrArg Complex.re h0
+  have hw0 : w ≠ 0 := slitPlane_ne_zero (one_add_mul_I_mem_slitPlane v)
   have hw1 : 1 ≤ ‖w‖ := by simpa [w] using Complex.re_le_norm w
   -- `‖w^β‖ = ‖w‖^β ≤ 2^|β|`.
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
@@ -137,11 +156,6 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
         ‖h (t * w)‖ := by simp only [majorArcKernel, norm_mul, w, v]
     _ ≤ 2 ^ |β| * Real.exp (-u ^ 2 / 2) * M := by gcongr
     _ = 2 ^ |β| * M * Real.exp (-u ^ 2 / 2) := by ring
-
-/-- `|u / s| ≤ 1` for `|u| ≤ s`. -/
-private theorem abs_div_le_one {u s : ℝ} (hs : 0 < s) (hu : |u| ≤ s) : |u / s| ≤ 1 := by
-  rw [abs_div, abs_of_pos hs, div_le_one hs]
-  exact hu
 
 /-- **Pointwise limit of the major-arc integrand**: if `t → 0⁺` and `s → ∞`, then
 `w^β e^{-u²/w} h(t w) → e^{-u²} c` for every real `u`. -/
@@ -184,13 +198,11 @@ private theorem continuousOn_majorArcKernel {β : ℝ} {h : ℂ → ℂ}
     (hcont : ContinuousOn h saddleCone) {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
     ContinuousOn (majorArcKernel β h t s) (Set.Icc (-s) s) := by
   have hwc : Continuous fun u : ℝ ↦ (1 + (u / s : ℝ) * I : ℂ) := by fun_prop
-  have hw0 (u : ℝ) : (1 + (u / s : ℝ) * I : ℂ) ≠ 0 := fun h0 ↦ by
-    simpa using congrArg Complex.re h0
   refine ContinuousOn.mul (ContinuousOn.mul ?_ ?_) ?_
-  · exact fun u _ ↦ ((continuousAt_cpow_const (by simp [mem_slitPlane_iff])).comp
-      hwc.continuousAt).continuousWithinAt
+  · exact fun u _ ↦ ((continuousAt_cpow_const (one_add_mul_I_mem_slitPlane (u / s))).comp
+      (f := fun x : ℝ ↦ (1 + (x / s : ℝ) * I : ℂ)) hwc.continuousAt).continuousWithinAt
   · exact (Complex.continuous_exp.comp ((by fun_prop : Continuous fun u : ℝ ↦ -(u : ℂ) ^ 2).div
-      hwc hw0)).continuousOn
+      hwc (fun u ↦ slitPlane_ne_zero (one_add_mul_I_mem_slitPlane (u / s))))).continuousOn
   · refine hcont.comp (by fun_prop : Continuous fun u : ℝ ↦
       (t : ℂ) * (1 + (u / s : ℝ) * I)).continuousOn fun u hu ↦ ?_
     exact ofReal_mul_one_add_mul_I_mem_saddleCone ht (abs_div_le_one hs (abs_le.mpr hu))
@@ -280,16 +292,8 @@ private theorem integrand_majorArc_eq {A β : ℝ} (h : ℂ → ℂ) {n : ℕ} {
 `n^{β/2+3/4} (t/s) t^β = A^{β/2+1/4}`. -/
 private theorem rpow_mul_majorArc_eq {A β n : ℝ} (hA : 0 < A) (hn : 0 < n) :
     n ^ (β / 2 + 3 / 4) * (√(A / n) / √(n * √(A / n)) * √(A / n) ^ β) = A ^ (β / 2 + 1 / 4) := by
-  have ht : 0 < √(A / n) := Real.sqrt_pos.mpr (div_pos hA hn)
-  have hs : 0 < √(n * √(A / n)) := Real.sqrt_pos.mpr (mul_pos hn ht)
-  rw [← Real.exp_log (by positivity : 0 < n ^ (β / 2 + 3 / 4) *
-      (√(A / n) / √(n * √(A / n)) * √(A / n) ^ β)), ← Real.exp_log (by positivity :
-      0 < A ^ (β / 2 + 1 / 4))]
-  congr 1
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_div ht.ne' hs.ne', Real.log_rpow hn, Real.log_rpow ht, Real.log_rpow hA,
-    Real.log_sqrt (div_pos hA hn).le, Real.log_sqrt (mul_pos hn ht).le,
-    Real.log_mul hn.ne' ht.ne', Real.log_sqrt (div_pos hA hn).le, Real.log_div hA.ne' hn.ne']
+  apply Real.log_injOn_pos (Set.mem_Ioi.mpr (by positivity)) (Set.mem_Ioi.mpr (by positivity))
+  simp (disch := positivity) only [Real.log_mul, Real.log_div, Real.log_rpow, Real.log_sqrt]
   ring
 
 /-- **The normalized Gaussian major arc.** Let `A > 0`, `β` real and `h` continuous on the saddle
