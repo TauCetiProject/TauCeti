@@ -92,12 +92,10 @@ def completedWallFunction : F.completionˣ where
     (F.mem_completion_iff _).mpr (WallFunctionCompatible.inv F 𝒜 f hf)⟩
   val_inv := completion_mul_eq_one_of_projection F fun k => by
     rw [F.projection_apply, F.projection_apply]
-    exact (map_mul (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) _ _).symm.trans
-      ((congrArg _ (Units.mul_inv (f k))).trans (map_one _))
+    exact Units.mul_inv (Units.map (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))).toMonoidHom (f k))
   inv_val := completion_mul_eq_one_of_projection F fun k => by
     rw [F.projection_apply, F.projection_apply]
-    exact (map_mul (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))) _ _).symm.trans
-      ((congrArg _ (Units.inv_mul (f k))).trans (map_one _))
+    exact Units.inv_mul (Units.map (algebraMap (𝒜 k 0) (A ⧸ F.ideal (k + 1))).toMonoidHom (f k))
 
 /-- A completed wall function has the specified weight-zero finite-order value. -/
 @[simp]

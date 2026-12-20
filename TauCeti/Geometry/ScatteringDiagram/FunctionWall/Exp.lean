@@ -86,6 +86,16 @@ theorem functionWallDerivation_pow_eq_zero (f : (𝒜 0)ˣ) {k : ℕ}
   (gradingDerivation 𝒜 (AddMonoidHom.id ℤ)).smul_toLinearMap_pow_eq_zero
     (gradingDerivation_log 𝒜 f) (IsNilpotent.pow_log_eq_zero hf)
 
+private theorem algebraMap_zpow_eq_exp (f : (𝒜 0)ˣ)
+    (hf : IsNilpotent (algebraMap (𝒜 0) A (f : 𝒜 0) - 1)) (i : ℤ) :
+    algebraMap (𝒜 0) A ↑(f ^ i) =
+      IsNilpotent.exp (i • IsNilpotent.log (algebraMap (𝒜 0) A (f : 𝒜 0))) := by
+  -- Units.exp_zsmul_log needs a rational algebra. Algebra.ofModule uses the given ℚ-action.
+  let : Algebra ℚ A := Algebra.ofModule smul_mul_assoc mul_smul_comm
+  have he := Units.exp_zsmul_log (Units.map (algebraMap (𝒜 0) A).toMonoidHom f) hf i
+  rw [← map_zpow (Units.map (algebraMap (𝒜 0) A).toMonoidHom)] at he
+  exact he.symm
+
 /-- The function-wall automorphism is the finite exponential of its logarithmic weight derivation.
 The unipotence hypothesis is on the ambient algebra, so the result applies directly to
 finite-order coefficient quotients. -/
@@ -93,8 +103,6 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
     (hf : IsNilpotent (algebraMap (𝒜 0) A (f : 𝒜 0) - 1)) :
     (functionWallAction 𝒜 f).toLinearMap =
       IsNilpotent.exp (functionWallDerivation 𝒜 f).toLinearMap := by
-  -- Units.exp_zsmul_log needs a rational algebra. Algebra.ofModule uses the given ℚ-action.
-  let : Algebra ℚ A := Algebra.ofModule smul_mul_assoc mul_smul_comm
   ext a
   induction a using DirectSum.Decomposition.inductionOn 𝒜 with
   | zero => simp
@@ -106,10 +114,7 @@ theorem functionWallAction_eq_exp (f : (𝒜 0)ˣ)
         (gradingDerivation_log 𝒜 f) (IsNilpotent.isNilpotent_log hf) hci
         (by simp [zsmul_eq_mul])]
     rw [← zsmul_eq_mul]
-    have he := Units.exp_zsmul_log (Units.map (algebraMap (𝒜 0) A).toMonoidHom f) hf i
-    rw [← map_zpow (Units.map (algebraMap (𝒜 0) A).toMonoidHom)] at he
-    have hmul := congrArg (· * (a : A)) he.symm
-    simpa [-map_zpow, mul_comm] using hmul
+    rw [algebraMap_zpow_eq_exp 𝒜 f hf, mul_comm]
   | add a b ha hb => simp_all
 
 end TauCeti.GradedAlgebra
