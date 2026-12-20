@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Matroid.Sum
 public import TauCeti.Combinatorics.Matroid.Initial.Flag
 public import TauCeti.Combinatorics.Matroid.Minor.Contract
 import Mathlib.Order.Disjointed
+import Mathlib.Order.WellFoundedSet
 import TauCeti.Order.Chain
 
 /-!
@@ -64,13 +65,10 @@ theorem pairwise_disjoint_flagMinor_ground (M : Matroid α)
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) :
     Pairwise (Disjoint on fun F ↦ (M.flagMinor 𝓕 F).E) := by
   classical
+  let : LinearOrder 𝓕 := h𝓕.lt_of_le.linearOrder
   let := LocallyFiniteOrderBot.ofIic 𝓕 (fun F ↦ (Iic F).toFinset) (by simp)
-  intro F G hne
-  simp only [Function.onFun, flagMinor_ground_eq_disjointed]
-  have h : F ≤ G ∨ G ≤ F := h𝓕.total F.property G.property
-  rcases h with hFG | hGF
-  · exact disjoint_disjointed_of_lt _ (lt_of_le_of_ne hFG hne)
-  · exact (disjoint_disjointed_of_lt _ (lt_of_le_of_ne hGF hne.symm)).symm
+  simp_rw [flagMinor_ground_eq_disjointed]
+  exact disjoint_disjointed _
 
 /-- The layers cover the union of the original family, even without comparability. -/
 theorem iUnion_flagMinor_ground (M : Matroid α) (𝓕 : Finset (Set α)) :
@@ -80,15 +78,60 @@ theorem iUnion_flagMinor_ground (M : Matroid α) (𝓕 : Finset (Set α)) :
   simp_rw [flagMinor_ground_eq_disjointed]
   exact iUnion_disjointed
 
+/-- A base of a layer avoids the predecessor and extends a fixed maximal independent
+subset of the predecessor to one of `F`. The members need not lie in the ground set. -/
+theorem flagMinor_isBase_iff_isBasis' (F : 𝓕) {I J : Set α}
+    (hI : M.IsBasis' I (⋃₀ (↑𝓕 ∩ Iio F.val))) :
+    (M.flagMinor 𝓕 F).IsBase J ↔
+      M.IsBasis' (J ∪ I) F.val ∧ Disjoint J (⋃₀ (↑𝓕 ∩ Iio F.val)) := by
+  have h : (M ↾ F.val).IsBasis I (⋃₀ (↑𝓕 ∩ Iio F.val)) :=
+    isBasis_restrict_iff'.2 ⟨hI.isBasis_inter_ground, sUnion_subset fun _ h ↦ h.2.le⟩
+  rw [flagMinor_def, h.contract_isBase_iff, isBase_restrict_iff']
+
+/-- A base of a layer is precisely a set disjoint from the predecessor that completes
+a fixed basis of the predecessor to a basis of `F`. -/
+theorem flagMinor_isBase_iff (F : 𝓕) (hF : F.val ⊆ M.E) {I J : Set α}
+    (hI : M.IsBasis I (⋃₀ (↑𝓕 ∩ Iio F.val))) :
+    (M.flagMinor 𝓕 F).IsBase J ↔
+      M.IsBasis (J ∪ I) F.val ∧ Disjoint J (⋃₀ (↑𝓕 ∩ Iio F.val)) := by
+  rw [flagMinor_isBase_iff_isBasis' F hI.isBasis', isBasis'_iff_isBasis hF]
+
+/-- If `B` meets the predecessor in a maximal independent set, it does so in `F` exactly
+when its intersection with the new layer is a base of the minor. -/
+theorem flagMinor_isBase_inter_ground_iff_isBasis' (F : 𝓕)
+    (hB : M.IsBasis' (B ∩ ⋃₀ (↑𝓕 ∩ Iio F.val)) (⋃₀ (↑𝓕 ∩ Iio F.val))) :
+    (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis' (B ∩ F.val) F.val := by
+  have hsub : ⋃₀ (↑𝓕 ∩ Iio F.val) ⊆ F.val := sUnion_subset fun _ h ↦ h.2.le
+  rw [flagMinor_isBase_iff_isBasis' F hB, flagMinor_ground,
+    and_iff_left (disjoint_sdiff_left.mono_left inter_subset_right),
+    ← inter_union_distrib_left, sdiff_union_of_subset hsub]
+
 /-- Once `B` meets the predecessor of `F` in a basis, the part of `B` on the new layer is a
 base of the minor precisely when `B` meets `F` in a basis. -/
 theorem flagMinor_isBase_inter_ground_iff (F : 𝓕) (hF : F.val ⊆ M.E)
     (hB : M.IsBasis (B ∩ ⋃₀ (↑𝓕 ∩ Iio F.val)) (⋃₀ (↑𝓕 ∩ Iio F.val))) :
     (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis (B ∩ F.val) F.val := by
-  have hsub : ⋃₀ (↑𝓕 ∩ Iio F.val) ⊆ F.val := sUnion_subset fun _ h ↦ h.2.le
-  rw [flagMinor_ground, flagMinor_def, (hB.isBasis_restrict_of_subset hsub).contract_isBase_iff,
-    and_iff_left (disjoint_sdiff_left.mono_left inter_subset_right),
-    ← inter_union_distrib_left, sdiff_union_of_subset hsub, isBase_restrict_iff hF]
+  rw [flagMinor_isBase_inter_ground_iff_isBasis' F hB.isBasis', isBasis'_iff_isBasis hF]
+
+/-- A set meets every member of a finite chain in a maximal independent subset
+exactly when it meets every layer in a base of its minor. -/
+theorem forall_isBasis'_inter_iff_forall_flagMinor_isBase
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) :
+    (∀ F ∈ 𝓕, M.IsBasis' (B ∩ F) F) ↔
+      ∀ F : 𝓕, (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) := by
+  have step (F : 𝓕) (ih : ∀ G ∈ 𝓕, G ⊂ F.val → M.IsBasis' (B ∩ G) G) :
+      (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis' (B ∩ F.val) F.val := by
+    apply flagMinor_isBase_inter_ground_iff_isBasis' F
+    rcases (↑𝓕 ∩ Iio F.val : Set (Set α)).eq_empty_or_nonempty with h | h
+    · simp [h, isBasis'_iff_isBasis_inter_ground]
+    have hc := h𝓕.mono (inter_subset_left (t := Iio F.val))
+    obtain ⟨G, hG⟩ := hc.exists_isGreatest (𝓕.finite_toSet.inter_of_left _) h
+    rw [← Set.sSup_eq_sUnion, hG.isLUB.sSup_eq]
+    exact ih G hG.1.1 hG.1.2
+  refine ⟨fun h F ↦ (step F fun G hG _ ↦ h G hG).2 (h _ F.property), fun h ↦ ?_⟩
+  intro F hF
+  exact 𝓕.isWF.induction hF (P := fun G ↦ M.IsBasis' (B ∩ G) G) fun G hG ih ↦
+    (step ⟨G, hG⟩ ih).1 (h _)
 
 /-- Meeting each member of a chain in a basis is equivalent to choosing a base independently
 in each successive minor. The chain need not cover the ground set. -/
@@ -96,22 +139,8 @@ theorem forall_isBasis_inter_iff_forall_flagMinor_isBase
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hE : ∀ F ∈ 𝓕, F ⊆ M.E) :
     (∀ F ∈ 𝓕, M.IsBasis (B ∩ F) F) ↔
       ∀ F : 𝓕, (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) := by
-  have step (F : 𝓕) (ih : ∀ G ∈ 𝓕, G ⊂ F.val → M.IsBasis (B ∩ G) G) :
-      (M.flagMinor 𝓕 F).IsBase (B ∩ (M.flagMinor 𝓕 F).E) ↔ M.IsBasis (B ∩ F.val) F.val := by
-    apply flagMinor_isBase_inter_ground_iff F (hE _ F.property)
-    rcases (↑𝓕 ∩ Iio F.val : Set (Set α)).eq_empty_or_nonempty with h | h
-    · simp [h]
-    have hc := h𝓕.mono (inter_subset_left (t := Iio F.val))
-    obtain ⟨G, hG⟩ := hc.exists_isGreatest (𝓕.finite_toSet.inter_of_left _) h
-    rw [← Set.sSup_eq_sUnion, hG.isLUB.sSup_eq]
-    exact ih G hG.1.1 hG.1.2
-  refine ⟨fun h F ↦ (step F fun G hG _ ↦ h G hG).2 (h _ F.property), fun h ↦ ?_⟩
-  -- At a minimal failure the predecessor already has a basis, so the layer forces success.
-  by_contra! hbad
-  obtain ⟨F, ⟨hF, hf⟩, hmin⟩ :=
-    (𝓕.finite_toSet.sep fun G ↦ ¬ M.IsBasis (B ∩ G) G).exists_minimal hbad
-  refine hf ((step ⟨F, hF⟩ ?_).1 (h _))
-  exact fun G hG hlt ↦ by_contra fun hn ↦ hlt.2 (hmin ⟨hG, hn⟩ hlt.1)
+  rw [← forall_isBasis'_inter_iff_forall_flagMinor_isBase h𝓕]
+  exact forall₂_congr fun F hF ↦ (isBasis'_iff_isBasis (hE F hF)).symm
 
 variable [M.Finite]
 
