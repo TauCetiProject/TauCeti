@@ -64,8 +64,9 @@ the inverse.
   `φ : A →ₐ[R] B` extends it to `B`.
 
 * `Algebra.TensorProduct.lift_comp_lTensor_counit`, `Algebra.TensorProduct.lift_comp_lTensor_comul`:
-  for `p : B →ₐ[R] S` and `g h : H →ₐ[R] S`, evaluation of `B ⊗ H` at `p` and `g`, or of `B ⊗ H ⊗ H`
-  at `p`, `g` and `h`, after `B ⊗ ε` or `B ⊗ Δ`, for the counit `ε` and the comultiplication `Δ`.
+  for `p : A →ₐ[R] S`, evaluation at `p` and at `Algebra.ofId R S` after `A ⊗ ε` is evaluation at
+  `p` and at the convolution unit `1`. Evaluation at `p`, `g` and `h` after `A ⊗ Δ` is evaluation at
+  `p` and at the convolution product `g * h`. Here `ε` is the counit and `Δ` the comultiplication.
 
 ## References
 

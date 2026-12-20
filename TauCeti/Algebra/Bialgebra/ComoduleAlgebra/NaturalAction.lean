@@ -36,7 +36,8 @@ the action of `G` by change of gauge.
 * `TauCeti.ComoduleAlgebra.pointAct_apply_of_mem_coinvariants`: a coinvariant is invariant on
   points.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
-  functions which are invariant on points with values in every commutative algebra.
+  functions which are invariant on points with values in every commutative `R`-algebra in
+  `Type (max v w)`.
 
 ## References
 
