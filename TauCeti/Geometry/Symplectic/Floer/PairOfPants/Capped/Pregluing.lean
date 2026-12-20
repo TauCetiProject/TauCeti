@@ -68,8 +68,8 @@ space target `(V, ω)`.
   `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le`),
   by the same decomposition into the errors on the three necks, each read back on `S` in the
   weighted norm (`TauCeti.Floer.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator`).
-  The `t`-derivative `ρ^(-1/2) ∂t w_R` is bounded independently of `R` (in the same namespace,
-  `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le`):
+  The `t`-derivative `ρ^(-1/2) ∂t w_R` is bounded independently of `R`
+  (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le`):
   on each end the pre-glued map is the map pre-glued at that end alone, whose derivative is
   bounded (`TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le`),
   and below the height `0` of every end it is `u`.
@@ -103,9 +103,8 @@ a family of maps with fixed structures.
 * `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le` (in the
   namespace `TauCeti.SymplecticForm`): the capped pre-gluing error is exponentially small in `Lᵖ`
   of the cylindrical metric.
-* `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le` (in the namespace
-  `TauCeti.SymplecticForm`): the `t`-derivative of the pre-glued map is bounded in the
-  cylindrical metric, uniformly in `R`.
+* `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le`: the
+  `t`-derivative of the pre-glued map is bounded in the cylindrical metric, uniformly in `R`.
 
 ## References
 
@@ -235,6 +234,59 @@ theorem contDiffOn_preglueEnds {n : ℕ∞} (hx : ∀ q, ContDiff ℝ n (x q))
   contDiffOn_preglueEnd (hx inf) (hxp inf) (contDiffOn_preglueEnd (hx one) (hxp one)
     (contDiffOn_preglueEnd (hx zero) (hxp zero) hu (hv zero) (hvp zero) hR) (hv one) (hvp one) hR)
     (hv inf) (hvp inf) hR
+
+/-- **The `t`-derivative of the map pre-glued at all three ends is bounded in the metric.** Let `u`
+be differentiable on `S` with derivative at most `B` in the cylindrical metric `ρ (ds² + dt²)`, and
+for each end `q` let `v_q` be differentiable with derivative at most `B`, of period one in `t`, and
+`x_q` a loop of period one. Suppose that `u ∘ φ'_q` converges to `x_q` in `C¹` at the exponential
+rate `κ ≥ 0` as `s → ∞`, and `v_q` to `x_q` in `C⁰` as `s → -∞`. Then `ρ^(-1/2) ∂t w_R` is bounded
+on `S` independently of `R`, for the pair of pants pre-glued at all three ends
+`w_R = preglueEnds x u v R`. Together with the small defect (in the namespace
+`TauCeti.SymplecticForm`,
+`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le`) this is the
+input of the Newton iteration in the cylindrical metric that the maps `w_R` need besides uniformly
+bounded right inverses. -/
+theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le
+    {X : Puncture → ℝ → V} (hx : ∀ q t, HasDerivAt (x q) (X q t) t)
+    (hxp : ∀ q, Periodic (x q) 1) (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
+    (hv : ∀ q, Differentiable ℝ (v q)) (hvp : ∀ q s, Periodic (fun t ↦ v q (s, t)) 1)
+    {B C κ : ℝ} (hκ : 0 ≤ κ)
+    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ q z, ‖fderiv ℝ (v q) z‖ ≤ B)
+    (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart q) (s, t) - x q t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        (X q t)‖ ≤ C * Real.exp (-(κ * s)))
+    (hvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖v q (s, t) - x q t‖ ≤ C * Real.exp (κ * s)) :
+    ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnds x u v R) z (0, 1)‖ ≤ B' := by
+  -- On each end the map pre-glued at all three ends is the map pre-glued at that end.
+  have hend (q : Puncture) := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
+    (q := q) (hx q) (hxp q) hu (hv q) (hvp q) hκ huB (hvB q) (hux q) (hdux q) (hvx q)
+  choose B' hB' using hend
+  refine ⟨max B 0 + ∑ q, max (B' q) 0, ?_⟩
+  filter_upwards [eventually_all.2 hB', eventually_gt_atTop 1] with R hR hR1 z hz
+  have hsum (q : Puncture) : max (B' q) 0 ≤ ∑ q, max (B' q) 0 :=
+    Finset.single_le_sum (fun q _ ↦ le_max_right (B' q) 0) (Finset.mem_univ q)
+  by_cases hq : ∃ q, 0 < (positiveEndCoord q z).1
+  · -- Beyond the height `0` of the end `q`, use the bound for the map pre-glued at `q`.
+    obtain ⟨q, hq⟩ := hq
+    rw [(preglueEnds_eventuallyEq_preglueEnd hz hq hR1).fderiv_eq]
+    exact (hR q z hz).trans ((le_max_left _ _).trans ((hsum q).trans
+      (le_add_of_nonneg_left (le_max_right B 0))))
+  · -- Below the height `0` of every end, the pre-glued map is `u` near `z`.
+    push Not at hq
+    rw [(preglueEnds_eventuallyEq_of_forall_lt hz fun q ↦ by linarith [hq q]).fderiv_eq]
+    have h01 : ‖((0 : ℝ), (1 : ℝ))‖ = 1 := by simp
+    calc ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖
+        = ‖((√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) (0, 1)‖ :=
+          congrArg norm (smul_apply _ _ _).symm
+      _ ≤ ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ * ‖((0 : ℝ), (1 : ℝ))‖ := le_opNorm _ _
+      _ ≤ max B 0 := by rw [h01, mul_one]; exact (huB z hz).trans (le_max_left B 0)
+      _ ≤ max B 0 + ∑ q, max (B' q) 0 :=
+        le_add_of_nonneg_right (Finset.sum_nonneg fun q _ ↦ le_max_right (B' q) 0)
 
 end Floer
 
@@ -636,6 +688,21 @@ private theorem exists_eventually_ae_eq_sum_and_norm_scaledEndError_le (ω : Sym
     exact floerOperator_preglueEnds_eq_sum ω hH hHs (hJp R) (hJv R) hJpe hx₁ hxp hu hv hvp huF hvF
       hRT hz
 
+/-- If `f` is almost everywhere a finite sum `∑ i, g i` of functions in `Lᵖ`, `1 ≤ p`, with
+`‖g i‖_p ≤ b i * e`, then `f` is in `Lᵖ` with `‖f‖_p ≤ (∑ i, b i) * e`. This closes both the `L²`
+and the `Lᵖ` estimates of the capped pre-gluing error below. -/
+private theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {α E ι : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [Fintype ι] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p) {f : α → E}
+    {g : ι → α → E} (hfg : f =ᵐ[μ] ∑ i, g i) {b : ι → ℝ} {e : ℝ}
+    (hg : ∀ i, MemLp (g i) p μ ∧ (eLpNorm (g i) p μ).toReal ≤ b i * e) :
+    MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ (∑ i, b i) * e := by
+  refine ⟨(memLp_finsetSum' _ fun i _ ↦ (hg i).1).ae_eq hfg.symm, ?_⟩
+  rw [eLpNorm_congr_ae hfg]
+  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ ↦ (hg i).1.eLpNorm_ne_top)
+    (eLpNorm_sum_le hp)).trans ?_
+  rw [ENNReal.toReal_sum fun i _ ↦ (hg i).1.eLpNorm_ne_top, Finset.sum_mul]
+  exact Finset.sum_le_sum fun i _ ↦ (hg i).2
+
 /-- **The capped pre-gluing error in `L²`.** Let `u` be `C¹` on `S = ℂ ∖ {0, 1}` and solve there
 the Floer equation of the pair-of-pants perturbation of `C²` Hamiltonians `H_q` of period one, for
 structures `J_p`, and for each end `q` let `v_q` be `C¹`, of period one in `t`, and solve on the
@@ -703,12 +770,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le (ω : S
   -- Each term `λ⁻¹ 1_N Φ_q` has `L²` norm at most `2 c_q e^{-κ R}`.
   have hG (q : Puncture) := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (hΦ q).1 (hΦ q).2
     EventuallyEq.rfl
-  refine ⟨(memLp_finsetSum' _ fun q _ ↦ (hG q).1).ae_eq hae.symm, ?_⟩
-  rw [eLpNorm_congr_ae hae]
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun q _ ↦ (hG q).1.eLpNorm_ne_top)
-    (eLpNorm_sum_le one_le_two)).trans ?_
-  rw [ENNReal.toReal_sum fun q _ ↦ (hG q).1.eLpNorm_ne_top, Finset.sum_mul]
-  exact Finset.sum_le_sum fun q _ ↦ (hG q).2.trans_eq (by ring)
+  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum one_le_two hae fun q ↦
+    ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
 
 /-- **The capped pre-gluing error in `Lᵖ` of the cylindrical metric.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`, for every
@@ -793,66 +856,8 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
           (endBandCoord q z) := by
     filter_upwards [hae'] with z hz
     rw [hz, Finset.sum_apply, Finset.sum_apply, Finset.smul_sum]
-  have hp : (1 : ℝ≥0∞) ≤ p := Fact.out
-  refine ⟨(memLp_finsetSum' _ fun q _ ↦ (hG q).1).ae_eq hsum.symm, ?_⟩
-  rw [eLpNorm_congr_ae hsum]
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun q _ ↦ (hG q).1.eLpNorm_ne_top)
-    (eLpNorm_sum_le hp)).trans ?_
-  rw [ENNReal.toReal_sum fun q _ ↦ (hG q).1.eLpNorm_ne_top, Finset.sum_mul]
-  exact Finset.sum_le_sum fun q _ ↦ (hG q).2.trans_eq (by ring)
-
-omit [FiniteDimensional ℝ V] in
-/-- **The `t`-derivative of the map pre-glued at all three ends is bounded in the metric.** Let `u`
-be differentiable on `S` with derivative at most `B` in the cylindrical metric `ρ (ds² + dt²)`, and
-for each end `q` let `v_q` be differentiable with derivative at most `B`, of period one in `t`, and
-`x_q` a loop of period one. Suppose that `u ∘ φ'_q` converges to `x_q` in `C¹` at the exponential
-rate `κ ≥ 0` as `s → ∞`, and `v_q` to `x_q` in `C⁰` as `s → -∞`. Then `ρ^(-1/2) ∂t w_R` is bounded
-on `S` independently of `R`, for the pair of pants pre-glued at all three ends
-`w_R = preglueEnds x u v R`. Together with the small defect (in the namespace
-`TauCeti.SymplecticForm`,
-`exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnds_le`) this is the
-input of the Newton iteration in the cylindrical metric that the maps `w_R` need besides uniformly
-bounded right inverses. -/
-theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnds_apply_le
-    {X : Puncture → ℝ → V} (hx : ∀ q t, HasDerivAt (x q) (X q t) t)
-    (hxp : ∀ q, Periodic (x q) 1) (hu : DifferentiableOn ℝ u thricePuncturedSphereReal)
-    (hv : ∀ q, Differentiable ℝ (v q)) (hvp : ∀ q s, Periodic (fun t ↦ v q (s, t)) 1)
-    {B C κ : ℝ} (hκ : 0 ≤ κ)
-    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
-    (hvB : ∀ q z, ‖fderiv ℝ (v q) z‖ ≤ B)
-    (hux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - x q t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ q, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (X q t)‖ ≤ C * Real.exp (-(κ * s)))
-    (hvx : ∀ q, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖v q (s, t) - x q t‖ ≤ C * Real.exp (κ * s)) :
-    ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnds x u v R) z (0, 1)‖ ≤ B' := by
-  -- On each end the map pre-glued at all three ends is the map pre-glued at that end.
-  have hend (q : Puncture) := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    (q := q) (hx q) (hxp q) hu (hv q) (hvp q) hκ huB (hvB q) (hux q) (hdux q) (hvx q)
-  choose B' hB' using hend
-  refine ⟨max B 0 + ∑ q, max (B' q) 0, ?_⟩
-  filter_upwards [eventually_all.2 hB', eventually_gt_atTop 1] with R hR hR1 z hz
-  have hsum (q : Puncture) : max (B' q) 0 ≤ ∑ q, max (B' q) 0 :=
-    Finset.single_le_sum (fun q _ ↦ le_max_right (B' q) 0) (Finset.mem_univ q)
-  by_cases hq : ∃ q, 0 < (positiveEndCoord q z).1
-  · -- Beyond the height `0` of the end `q`, use the bound for the map pre-glued at `q`.
-    obtain ⟨q, hq⟩ := hq
-    rw [(preglueEnds_eventuallyEq_preglueEnd hz hq hR1).fderiv_eq]
-    exact (hR q z hz).trans ((le_max_left _ _).trans ((hsum q).trans
-      (le_add_of_nonneg_left (le_max_right B 0))))
-  · -- Below the height `0` of every end, the pre-glued map is `u` near `z`.
-    push Not at hq
-    rw [(preglueEnds_eventuallyEq_of_forall_lt hz fun q ↦ by linarith [hq q]).fderiv_eq]
-    have h01 : ‖((0 : ℝ), (1 : ℝ))‖ = 1 := by simp
-    calc ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖
-        = ‖((√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) (0, 1)‖ := rfl
-      _ ≤ ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ * ‖((0 : ℝ), (1 : ℝ))‖ := le_opNorm _ _
-      _ ≤ max B 0 := by rw [h01, mul_one]; exact (huB z hz).trans (le_max_left B 0)
-      _ ≤ max B 0 + ∑ q, max (B' q) 0 :=
-        le_add_of_nonneg_right (Finset.sum_nonneg fun q _ ↦ le_max_right (B' q) 0)
+  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum Fact.out hsum fun q ↦
+    ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
 
 end SymplecticForm
 
