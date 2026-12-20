@@ -146,7 +146,6 @@ theorem scalingAction_def (w : D.levelPrimePlaces) : D.scalingAction w =
   (rfl)
 
 /-- On values, the chosen scaling acts by right translation by its scalar matrix. -/
-@[simp]
 theorem scalingAction_apply (w : D.levelPrimePlaces) (f : D.sourceForms)
     (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
     (D.scalingAction w f).val.val g =

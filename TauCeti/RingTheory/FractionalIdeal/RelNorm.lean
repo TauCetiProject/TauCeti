@@ -213,11 +213,21 @@ theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M
       exact congrArg _ (Subtype.ext (by simp only [Ideal.coe_relNorm0, Ideal.relNorm_relNorm]))
   exact DFunLike.congr_fun h I
 
+section AbsNorm
+
+variable [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B] [Module.Finite ℤ B]
+
+/-- The absolute norms of fractional ideals of `A` need finite quotients, which `A` has as a
+finite `ℤ`-module. -/
+local instance : Ring.HasFiniteQuotients A := .of_module_finite ℤ A
+
+/-- The absolute norms of fractional ideals of `B` need finite quotients, which `B` has as a
+finite `ℤ`-module. -/
+local instance : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
+
 /-- **The relative norm preserves the absolute norm** of an invertible fractional ideal. -/
-theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B]
-    [Module.Finite ℤ B] (I : (FractionalIdeal B⁰ L)ˣ) :
+theorem absNorm_relNorm (I : (FractionalIdeal B⁰ L)ˣ) :
     absNorm (relNorm A K I : FractionalIdeal A⁰ K) = absNorm (I : FractionalIdeal B⁰ L) := by
-  have : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
   -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.absNorm_relNorm`
   have h := units_hom_ext (K := L)
     (f := ((absNorm : FractionalIdeal A⁰ K →*₀ ℚ) : FractionalIdeal A⁰ K →* ℚ).comp
@@ -229,6 +239,8 @@ theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free �
         coe_mk0, Ideal.coe_relNorm0]
       rw [coeIdeal_absNorm, coeIdeal_absNorm, Ideal.absNorm_relNorm]
   exact DFunLike.congr_fun h I
+
+end AbsNorm
 
 end FractionalIdeal
 

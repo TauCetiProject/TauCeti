@@ -152,7 +152,7 @@ theorem exists_equivariant_diffeomorph_fix_eventually_mpullback_eq {σ₀ σ₁ 
       rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     simp [SmoothForm.measureAverage_apply, mextDerivₗ_apply, hpull]
   -- An invariant cut-off supported where `dβ' = σ₁ - σ₀` and the path is nondegenerate.
-  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
+  obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hnd
   obtain ⟨ρ, hρ, hρ1, hρc, hρW, -, hρG⟩ :=
     hK.exists_contMDiff_one_nhds_tsupport_subset_of_smul_mem I IG
       ((TauCeti.isOpen_setOf_forall_smul_mem (G := G) hU).inter hN)
@@ -258,8 +258,8 @@ theorem exists_equivariant_diffeomorph_fix_embedding_eventually_mpullback_eq_of_
   have := ContMDiffSMul.continuousSMul (I := IG) (I' := I) (G := G) (M := M) ∞
   -- A primitive of `σ₁ - σ₀` on a neighbourhood `W` of `f(Q)`, vanishing along `f(Q)`, with zero
   -- first jet wherever `σ₁ - σ₀` vanishes.
-  obtain ⟨W, hfW, βW, hβW, hdβW, hβW0, hβW1⟩ :=
-    exists_relative_primitive_sub_of_mpullback_eq f h₀ h₁ hf
+  obtain ⟨W, -, hfW, βW, hβW, hdβW, hβW0, hβW1⟩ :=
+    exists_relative_primitive_sub_of_mpullback_eq f h₀ h₁ hf isOpen_univ (subset_univ _)
   -- Moser's argument runs on the largest invariant open subset `W'` of `W`, which still contains
   -- the invariant set `f(Q)`, with the restricted action and primitive.
   let W' := W.invariantCore G
