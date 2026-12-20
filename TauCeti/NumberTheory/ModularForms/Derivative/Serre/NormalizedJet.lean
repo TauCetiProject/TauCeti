@@ -60,8 +60,8 @@ theorem normalizedCovariantJetMatrix_eq_zero (k : ℤ) (s : ℕ) (τ : ℍ)
 /-- The normalized jet coordinate change has determinant one. -/
 @[simp] theorem normalizedCovariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
     (normalizedCovariantJetMatrix k s τ).det = 1 := by
-  rw [Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le
-    (fun i j h ↦ normalizedCovariantJetMatrix_eq_zero k s τ i j (lt_of_not_ge h))]
+  rw [Matrix.det_of_isLowerTriangular _
+    (fun i j h ↦ normalizedCovariantJetMatrix_eq_zero k s τ i j h)]
   simp only [normalizedCovariantJetMatrix_diagonal, Finset.prod_const_one]
 
 /-- The normalized-to-covariant initial jet coordinate equivalence. -/

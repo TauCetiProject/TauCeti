@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
-public import TauCeti.LinearAlgebra.Matrix.Triangular
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
@@ -145,11 +145,11 @@ def covariantJetMatrix (k : ℤ) (s : ℕ) (τ : ℍ) : Matrix (Fin s) (Fin s) �
 theorem covariantJetMatrix_det (k : ℤ) (s : ℕ) (τ : ℍ) :
     (covariantJetMatrix k s τ).det =
       ∏ j : Fin s, ((2 * Real.pi * Complex.I)⁻¹ : ℂ) ^ (j : ℕ) := by
-  rw [Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le (fun i j hij ↦ ?_)]
-  · apply Finset.prod_congr rfl
-    intro j _
-    exact congrFun (serreOrdinaryCoeff_diagonal k j) τ
-  · exact congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from lt_of_not_ge hij)) τ
+  calc
+    _ = ∏ j : Fin s, covariantJetMatrix k s τ j j :=
+      Matrix.det_of_isLowerTriangular _ (fun i j hij ↦
+        congrFun (serreOrdinaryCoeff_eq_zero k (show (i : ℕ) < j from hij)) τ)
+    _ = _ := Finset.prod_congr rfl fun j _ ↦ congrFun (serreOrdinaryCoeff_diagonal k j) τ
 
 /-- Covariant initial jets and ordinary initial jets have an invertible coordinate change. -/
 theorem covariantJetMatrix_det_ne_zero (k : ℤ) (s : ℕ) (τ : ℍ) :
