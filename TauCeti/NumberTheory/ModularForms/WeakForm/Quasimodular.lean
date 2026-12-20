@@ -6,7 +6,7 @@ Authors: Jincheng Guu
 module
 
 public import TauCeti.NumberTheory.ModularForms.DirectSum
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.NumberTheory.ModularForms.QExpansionInjective
