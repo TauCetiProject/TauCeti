@@ -395,8 +395,8 @@ theorem tangentScalarExtensionEquiv_adjointComodule_endOfPoint
 
 /-- **A commutative group acts trivially on its Lie algebra.** If the coordinate Hopf algebra is
 cocommutative, each point acts on the scalar extension of the adjoint comodule as the identity. -/
-theorem adjointComodule_endOfPoint_eq_self_of_isCocomm [_root_.Coalgebra.IsCocomm R H]
-    {A : Type w} [CommRing A] [Algebra R A] (g : H →ₐ[R] A)
+theorem _root_.AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm
+    [_root_.Coalgebra.IsCocomm R H] {A : Type w} [CommRing A] [Algebra R A] (g : H →ₐ[R] A)
     (x : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     (letI := adjointComodule (R := R) (H := H)
      Comodule.endOfPoint (Module.Dual R (Bialgebra.CotangentSpace R H)) g x) = x :=

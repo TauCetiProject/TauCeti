@@ -110,7 +110,7 @@ theorem eq_zero_of_endOfPoint_eq_mul_of_isCocomm [Coalgebra.IsCocomm R H] {A : T
     (hc : IsLeftRegular (c - 1)) : ψ = 0 := by
   ext x
   have h := hg x
-  rw [Derivation.adjointComodule_endOfPoint_eq_self_of_isCocomm, LinearMap.liftBaseChange_tmul,
+  rw [g.adjointComodule_endOfPoint_eq_self_of_isCocomm, LinearMap.liftBaseChange_tmul,
     one_smul] at h
   exact hc.mul_left_eq_zero_iff.mp (by rw [sub_mul, ← h, one_mul, sub_self])
 
