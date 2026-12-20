@@ -31,15 +31,15 @@ universe u
 
 variable {R : Type u} [CommRing R]
 
-local notation "H₀(" A ")" =>
+local notation "H⁰𝒪(1)(" A ")" =>
   Scheme.Modules.Cohomology (Proj.twistingSheaf (homogeneousSubmodule A (Fin 3 → A)) (1 : ℤ)) 0
 
 /-- Coefficients of the linear form corresponding to a global section of `𝒪(1)` on the plane. -/
-def coeffEquiv (R : Type u) [CommRing R] : H₀(R) ≃ₗ[R] (Fin 3 → R) :=
+def coeffEquiv (R : Type u) [CommRing R] : H⁰𝒪(1)(R) ≃ₗ[R] (Fin 3 → R) :=
   (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3))).trans
     (homogeneousSubmoduleOneEquiv R (Fin 3 → R))
 
-theorem coeffEquiv_apply (x : H₀(R)) :
+theorem coeffEquiv_apply (x : H⁰𝒪(1)(R)) :
     coeffEquiv R x = homogeneousSubmoduleOneEquiv R (Fin 3 → R)
       (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3)) x) :=
   LinearEquiv.trans_apply _
@@ -51,7 +51,7 @@ theorem coeffEquiv_symm_apply (x : Fin 3 → R) :
 
 /-- The coefficients recover the degree-one form corresponding to the section. -/
 @[simp]
-theorem ι_coeffEquiv_apply (x : H₀(R)) :
+theorem ι_coeffEquiv_apply (x : H⁰𝒪(1)(R)) :
     SymmetricAlgebra.ι R (Fin 3 → R) (coeffEquiv R x) =
       (cohomologyZeroTwistingSheafLinearEquiv 1 (Pi.basisFun R (Fin 3)) x).val := by
   rw [coeffEquiv_apply, ι_homogeneousSubmoduleOneEquiv_apply]
@@ -135,7 +135,7 @@ theorem finrank_quotient_range_evaluation [DecidableEq K] (t : K) :
   rw [LinearMap.finrank_quotient_range_eq_finrank_ker, finrank_ker_evaluation]
 
 /-- The submodule of global sections of `𝒪(1)` whose forms vanish on all three points. -/
-def vanishingSections (t : R) : Submodule R H₀(R) :=
+def vanishingSections (t : R) : Submodule R H⁰𝒪(1)(R) :=
   LinearMap.ker ((evaluation t).comp (coeffEquiv R).toLinearMap)
 
 -- `LinearMap.ker_comp` holds by `rfl`, so the membership test and `ofSubmodule'` below
@@ -143,7 +143,7 @@ def vanishingSections (t : R) : Submodule R H₀(R) :=
 /-- A section vanishes on the three points precisely when its coefficients are in the
 evaluation kernel. -/
 @[simp]
-theorem mem_vanishingSections_iff (t : R) (x : H₀(R)) :
+theorem mem_vanishingSections_iff (t : R) (x : H⁰𝒪(1)(R)) :
     x ∈ vanishingSections t ↔ coeffEquiv R x ∈ LinearMap.ker (evaluation t) := Iff.rfl
 
 /-- Passing to coefficients identifies the vanishing sections with the evaluation kernel. -/
@@ -166,11 +166,11 @@ theorem finrank_vanishingSections [DecidableEq K] (t : K) :
     Module.finrank K (vanishingSections t) = if t = 0 then 1 else 0 := by
   rw [(vanishingSectionsEquiv t).finrank_eq, finrank_ker_evaluation]
 
-/-- Over the polynomial base no nonzero linear form vanishes along the family. -/
-theorem vanishingSections_X (R : Type u) [CommRing R] :
-    vanishingSections (X : R[X]) = ⊥ := by
+/-- For a regular parameter, only the zero section vanishes on all three points. -/
+theorem vanishingSections_eq_bot {t : R} (ht : IsLeftRegular t) :
+    vanishingSections t = ⊥ := by
   rw [vanishingSections, LinearMap.ker_comp_of_ker_eq_bot _
-    (ker_evaluation_eq_bot isRegular_X.left), LinearEquiv.ker]
+    (ker_evaluation_eq_bot ht), LinearEquiv.ker]
 
 /-- For any `R[X]`-algebra structure on `R`, no function from the base change of the global
 kernel to the kernel on the fibre at zero is surjective. -/
@@ -180,7 +180,7 @@ theorem not_surjective_tensor_vanishingSections_X_vanishingSections_zero
     ¬ Function.Surjective f := by
   intro hf
   have : Subsingleton (vanishingSections (X : R[X])) := by
-    rw [vanishingSections_X]
+    rw [vanishingSections_eq_bot isRegular_X.left]
     infer_instance
   have := hf.subsingleton
   exact not_subsingleton R
