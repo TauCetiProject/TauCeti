@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.MeasureTheory.Order.Lattice
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -221,8 +223,7 @@ theorem hoffmannJorgensen {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
   -- Superlevel sets of almost everywhere equal functions have the same outer measure.
   have hcongr {f g : Ω → ℝ≥0} (hfg : f =ᵐ[μ] g) (u : ℝ≥0) :
       μ {ω | u < f ω} = μ {ω | u < g ω} :=
-    measure_congr <| Filter.Eventually.set_eq <| hfg.mono fun ω hω ↦ by
-      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hω]
+    measure_congr (hfg.preimage (Set.Ioi u))
   have hM : (fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) =ᵐ[μ]
       fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊ :=
     hS.mono fun ω hω ↦ Finset.sup_congr rfl fun k hk ↦ by
@@ -244,21 +245,10 @@ section Moment
 private theorem measure_lt_le_of_sInf_le {A : Ω → ℝ≥0∞} {δ : ℝ≥0∞} {T : ℝ≥0}
     (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) :
     μ {ω | (T : ℝ≥0∞) < A ω} ≤ δ := by
-  have hU : {ω | (T : ℝ≥0∞) < A ω} = ⋃ n : ℕ, {ω | (T : ℝ≥0∞) + (n : ℝ≥0∞)⁻¹ < A ω} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-    refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ le_self_add.trans_lt hn⟩
-    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (tsub_pos_of_lt h).ne'
-    exact ⟨n, lt_tsub_iff_left.1 hn⟩
-  have hmono : Monotone fun n : ℕ ↦ {ω | (T : ℝ≥0∞) + (n : ℝ≥0∞)⁻¹ < A ω} :=
-    fun m n hmn ω hω ↦
-      Set.mem_ofPred.2 ((add_le_add le_rfl (ENNReal.inv_le_inv.2 (Nat.cast_le.2 hmn))).trans_lt
-        (Set.mem_ofPred.1 hω))
-  rw [hU, hmono.measure_iUnion]
-  refine iSup_le fun n ↦ ?_
-  obtain ⟨t, ⟨-, ht⟩, htn⟩ := sInf_lt_iff.1 (hT.trans_lt (ENNReal.lt_add_right
-    ENNReal.coe_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))))
-  exact (measure_mono fun ω hω ↦ htn.trans hω).trans ht
+  by_contra! h
+  obtain ⟨u, hTu, hu⟩ := μ.exists_lt_lt_measure_setOf_lt h
+  obtain ⟨t, ⟨-, ht⟩, htu⟩ := sInf_lt_iff.1 (hT.trans_lt hTu)
+  exact hu.not_ge ((measure_mono fun ω hω ↦ htu.trans hω).trans ht)
 
 /-- The integration step of the moment form. Let `A`, `Y` be almost everywhere measurable with
 `μ {4 v < A} ≤ μ {v < A} ^ 2 + μ {v < Y}` for every level `v`, let `p ≥ 0`, and let `T` bound
@@ -296,8 +286,7 @@ private theorem lintegral_rpow_div_le_of_measure_four_mul_lt_le {A Y : Ω → �
     · rw [max_eq_left h]
       exact le_self_add
   have hdiv : (∫⁻ ω, A ω ^ p ∂μ) / 4 ^ p = ∫⁻ ω, (A ω / 4) ^ p ∂μ := by
-    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hp, div_eq_mul_inv]
-    exact (lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity))).symm
+    rw [lintegral_div_const_rpow A (by norm_num) hp, ENNReal.div_eq_inv_mul]
   rw [hdiv, add_assoc]
   exact (lintegral_div_rpow_le_of_measure_lt_le hA (hY.max aemeasurable_const) hp hdom).trans
     (add_le_add le_rfl hB)
