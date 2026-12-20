@@ -21,7 +21,7 @@ over the integers of `[a, b]` has norm at most `(cot (π α / 2) + cot (π β / 
 
 ## Main results
 
-* `TauCeti.norm_intervalExpSum_le_cot_of_monotoneOn_diff`: the bound for monotone differences.
+* `TauCeti.norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff`: the bound for monotone differences.
 
 ## References
 
@@ -121,7 +121,7 @@ private theorem norm_sum_range_expTwoPiI_le_cot {g : ℕ → ℝ} {α β : ℝ} 
 `α + β ≤ 1` and `k : ℤ`, if the consecutive differences `n ↦ f (n + 1) - f n` are monotone on
 `Set.Ico ⌈a⌉ ⌊b⌋` and satisfy `α ≤ f (n + 1) - f n - k ≤ 1 - β` there, then
 `‖intervalExpSum f a b‖ ≤ (cot (π α / 2) + cot (π β / 2)) / 2`. -/
-theorem norm_intervalExpSum_le_cot_of_monotoneOn_diff {f : ℝ → ℝ} {a b α β : ℝ} {k : ℤ}
+theorem norm_intervalExpSum_le_cot_of_monotoneOn_fwdDiff {f : ℝ → ℝ} {a b α β : ℝ} {k : ℤ}
     (hα : 0 < α) (hβ : 0 < β) (hαβ : α + β ≤ 1)
     (hmono : MonotoneOn (fun n : ℤ ↦ f (n + 1) - f n) (Ico ⌈a⌉ ⌊b⌋))
     (hbd : ∀ n : ℤ, n ∈ Ico ⌈a⌉ ⌊b⌋ →
