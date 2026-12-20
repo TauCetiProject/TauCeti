@@ -13,8 +13,8 @@ import TauCeti.CategoryTheory.Comma.Over
 /-!
 # Relative normal crossings of the polynomial coordinate divisor
 
-The first `r` coordinate variables cut out a relative strict normal crossings divisor
-on the spectrum of the polynomial algebra over any commutative ring.
+The product of the first `r` coordinate variables cuts out a relative strict normal crossings
+divisor on the spectrum of the polynomial algebra over any commutative ring.
 -/
 
 public section
