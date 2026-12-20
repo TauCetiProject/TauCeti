@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.ODE.TurningPoint.Langer.Variable
 import TauCeti.Analysis.ODE.Liouville.Transformation
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # The coefficient `ψ` of the Langer transformation
