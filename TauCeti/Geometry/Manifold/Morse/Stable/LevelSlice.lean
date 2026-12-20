@@ -111,7 +111,9 @@ vector space.
   resp. `min (f x) c` (`TauCeti.IsAdaptedPseudoGradient.apply_upperLevelPoint_eq_max`,
   `TauCeti.IsAdaptedPseudoGradient.apply_lowerLevelPoint_eq_min`), the only such points
   (`TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_eq_of_apply_eq_max`,
-  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`), and depend continuously
+  `TauCeti.IsAdaptedPseudoGradient.lowerLevelPoint_eq_of_apply_eq_min`; so moving up to a level
+  through a lower one is moving up to it directly,
+  `TauCeti.IsAdaptedPseudoGradient.upperLevelPoint_upperLevelPoint`), and depend continuously
   on `x` there
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_upperLevelPoint`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_lowerLevelPoint`), as do the crossing times
@@ -986,6 +988,21 @@ theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
   obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
   rw [ht]
   exact Flow.apply_mem_stableSet_iff _ _
+
+/-- **Moving up to a level through a lower one.** For a point `q` of `W^u(p)` and levels
+`c₁ ≤ c₂ < f p`, the upper level point on `c₂` of the upper level point of `q` on `c₁` is the upper
+level point of `q` on `c₂`. -/
+theorem upperLevelPoint_upperLevelPoint {p q : M} (hq : q ∈ hX.flow.unstableSet p) {c₁ c₂ : ℝ}
+    (hc : c₁ ≤ c₂) (hc₂ : c₂ < f p) :
+    hX.upperLevelPoint c₂ (hX.upperLevelPoint c₁ q) = hX.upperLevelPoint c₂ q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c₁ q
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow c₂ q
+  have hu : hX.upperLevelPoint c₁ q ∈ hX.flow.unstableSet p :=
+    ht ▸ (Flow.apply_mem_unstableSet_iff _ t).2 hq
+  refine hX.upperLevelPoint_eq_of_apply_eq_max hu hc₂ (t := s - t) ?_ ?_
+  · rw [ht, ← Flow.map_add, sub_add_cancel, hs]
+  · rw [hX.apply_upperLevelPoint_eq_max hq hc₂,
+      hX.apply_upperLevelPoint_eq_max hq (hc.trans_lt hc₂), max_assoc, max_eq_right hc]
 
 /-- **Moving up to a level along a trajectory.** On a trajectory from `p` to `r`, the upper level
 point on a level `c'` below `f p` of the point on a lower level `v` above `f r` is the point of the

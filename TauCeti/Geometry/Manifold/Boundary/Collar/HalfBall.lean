@@ -32,8 +32,9 @@ file states the two facts proved there in this case, the one that once-broken tr
   collaring theorem (`TauCeti.IsLocallyCollared`).
 
 Together they produce local collars of a boundary from an injective reading of a compact
-neighbourhood of a point of the boundary by coordinates, which is how compactified spaces of
-trajectories are shown to be collared along their once-broken trajectories.
+neighbourhood of a point of the boundary by coordinates (`TauCeti.exists_isCollar_of_injOn`),
+which is how compactified spaces of trajectories are shown to be collared along their once-broken
+trajectories.
 
 ## References
 
@@ -92,5 +93,38 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
   exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
     (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq_Ico_prod_ball δ) hNw hNc hcont hinj hnonneg hw0
     hΛ hΞΛ
+
+
+/-- **Local collars from a half-ball reading.** Let `B ⊆ L`, `w` a point of `B`, and
+`Ξ : L → ℝ × F` continuous and injective on a compact neighbourhood `N` of `w`, with nonnegative
+first coordinate on `N`, such that a point of `N` lies in `B` exactly when the first coordinate of
+`Ξ` vanishes there. If the points `s` of positive first coordinate near `0` are values
+`Ξ (Λ s) = s`, where `Λ s` tends to `w` as `s` tends to `0`, then `w` has an open neighbourhood `U`
+in `B` with a collar `U × [0, 1) → L`, in the sense of `TauCeti.IsCollar`, whose points of
+positive depth lie outside `B`. This is the condition of M. Brown's local collars
+(`TauCeti.IsLocallyCollared`) at `w`. -/
+theorem exists_isCollar_of_injOn {B : Set L} {Ξ : L → ℝ × F} {w : B} {N : Set L}
+    (hNw : N ∈ 𝓝 (w : L)) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
+    (hnonneg : ∀ ρ ∈ N, 0 ≤ (Ξ ρ).1) (hB : ∀ ρ ∈ N, ρ ∈ B ↔ (Ξ ρ).1 = 0)
+    {Λ : ℝ × F → L} (hΛ : Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 w))
+    (hΞΛ : ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) :
+    ∃ U : Set B, IsOpen U ∧ w ∈ U ∧
+      ∃ col : U × Ico (0 : ℝ) 1 → L, IsCollar (Subtype.val ∘ ((↑) : U → B)) col ∧
+        ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
+  -- `Ξ w = 0`: `Ξ (Λ s) = s` tends both to `Ξ w` and to `0`, since the open half-space accumulates
+  -- at `0`, along the points `(t, 0)` with `t > 0`.
+  have : (𝓝[{s : ℝ × F | 0 < s.1}] 0).NeBot :=
+    (tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun t : ℝ ↦ ((t, 0) : ℝ × F)).tendsto' 0 0
+      (by simp)).mono_left nhdsWithin_le_nhds,
+      eventually_nhdsWithin_of_forall fun t (ht : 0 < t) ↦ ht⟩ :
+        Tendsto (fun t : ℝ ↦ ((t, 0) : ℝ × F)) (𝓝[>] 0) _).neBot
+  have hw0 : Ξ w = 0 :=
+    tendsto_nhds_unique (((hcont w (mem_of_mem_nhds hNw)).continuousAt hNw).tendsto.comp hΛ)
+      ((tendsto_id.mono_left nhdsWithin_le_nhds).congr' (hΞΛ.mono fun _ h ↦ h.symm))
+  obtain ⟨O, δ, χ, hO, hwO, hON, -, hχ⟩ :=
+    exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
+  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ
+    fun ρ ↦ (hB ρ (hON ρ.property)).trans (by rw [hχ])
+  exact ⟨_, hO.preimage continuous_subtypeVal, hwO, col, hcol, hpos⟩
 
 end TauCeti

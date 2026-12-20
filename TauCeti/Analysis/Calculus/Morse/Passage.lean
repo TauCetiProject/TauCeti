@@ -65,7 +65,9 @@ the `L²` product norm carried by `WithLp 2` plays no role.
   `TauCeti.eq_zero_of_norm_snd_splitQuadraticFlow_eq`: off the stable plane, `‖y‖` determines the
   point of an orbit.
 * `TauCeti.splitEntryTime`, `TauCeti.splitExitTime`: the entry and exit times, characterized by
-  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`.
+  `TauCeti.norm_fst_splitQuadraticFlow_le_iff` and `TauCeti.norm_snd_splitQuadraticFlow_le_iff`,
+  and `TauCeti.splitQuadraticFlow_splitEntryTime_toLp_smul`: the orbit of `(σ x₀, y)`, with
+  `‖x₀‖ = ε`, enters the box at `(x₀, σ y)`.
 * `TauCeti.splitPassage`: the passage map from the entrance face to the exit face.
 * `TauCeti.fst_splitPassage`, `TauCeti.snd_splitPassage`, `TauCeti.norm_fst_splitPassage`: its
   explicit form, and `TauCeti.fst_splitPassage_symm`, `TauCeti.snd_splitPassage_symm`,
@@ -249,6 +251,24 @@ theorem splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
       WithLp.toLp 2 ((ε / ‖z.fst‖) • z.fst, (‖z.fst‖ / ε) • z.snd) := by
   rw [splitQuadraticFlow_apply, splitEntryTime, Real.exp_neg,
     Real.exp_log (div_pos (norm_pos_iff.2 hz) hε), inv_div]
+
+/-- At the entry time, the second coordinate of the orbit is `(‖x‖ / ε) y`. -/
+theorem snd_splitQuadraticFlow_splitEntryTime (hε : 0 < ε) (hz : z.fst ≠ 0) :
+    (splitQuadraticFlow (splitEntryTime ε z) z).snd = (‖z.fst‖ / ε) • z.snd := by
+  rw [splitQuadraticFlow_splitEntryTime hε hz, WithLp.toLp_snd]
+
+/-- **The entry point of `(σ x₀, y)`.** For `σ > 0` and `x₀` on the sphere `‖x₀‖ = ε`, the orbit
+of `(σ x₀, y)` enters the box at `(x₀, σ y)`. -/
+theorem splitQuadraticFlow_splitEntryTime_toLp_smul {σ : ℝ} (hσ : 0 < σ) {x₀ : Eₛ}
+    (hx₀ : ‖x₀‖ = ε) (hε : 0 < ε) (y : Eᵤ) :
+    splitQuadraticFlow (splitEntryTime ε (WithLp.toLp 2 (σ • x₀, y)))
+        (WithLp.toLp 2 (σ • x₀, y)) = WithLp.toLp 2 (x₀, σ • y) := by
+  have hx : (WithLp.toLp 2 (σ • x₀, y)).fst ≠ 0 := by
+    rw [WithLp.toLp_fst, smul_ne_zero_iff]
+    exact ⟨hσ.ne', norm_ne_zero_iff.1 (hx₀.trans_ne hε.ne')⟩
+  have h₁ : ε / (σ * ε) * σ = 1 := by field_simp
+  rw [splitQuadraticFlow_splitEntryTime hε hx, WithLp.toLp_fst, WithLp.toLp_snd, norm_smul,
+    Real.norm_of_nonneg hσ.le, hx₀, smul_smul, h₁, one_smul, mul_div_cancel_right₀ _ hε.ne']
 
 /-- At the exit time, the second coordinate of the orbit has norm `ε`. -/
 theorem norm_snd_splitQuadraticFlow_splitExitTime (hε : 0 < ε) (hz : z.snd ≠ 0) :
