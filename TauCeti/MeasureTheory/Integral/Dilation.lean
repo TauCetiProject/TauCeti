@@ -63,8 +63,11 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
 * `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
   substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
+* `MeasureTheory.Measure.map_addHaar_const_add_smul`: the image of an additive Haar measure under
+  the affine map `y ↦ c + r • y`, `r ≠ 0`, is the measure scaled by `|(r ^ n)⁻¹|`.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the `lintegral_comp_smul` law for the
-  affine map `y ↦ c + r • y`, on the preimage of any set.
+  affine map `y ↦ c + r • y`, on the preimage of any set, and
+  `MeasureTheory.Measure.setIntegral_comp_add_smul`: its Bochner counterpart.
 * `MeasureTheory.Measure.lintegral_comp_mul_add`: the `ℝ` specialization for `t ↦ a * t + b`,
   `a ≠ 0`, with factor `|a⁻¹|`.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
@@ -160,6 +163,17 @@ theorem integral_pow_finrank_smul_comp_add_smul_sub {F : Type*} [NormedAddCommGr
   rw [integral_smul, integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
     mul_inv_cancel₀ (by positivity), one_smul]
 
+/-- **The image of an additive Haar measure under an affine dilation.** For `r ≠ 0`, pushing an
+additive Haar measure forward along `y ↦ c + r • y` multiplies it by `|(r ^ n)⁻¹|`, where `n` is the
+dimension of the ambient space. -/
+theorem map_addHaar_const_add_smul (c : E) {r : ℝ} (hr : r ≠ 0) :
+    μ.map (fun y ↦ c + r • y) = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| • μ := by
+  calc μ.map (fun y ↦ c + r • y) = (μ.map (r • ·)).map (c + ·) :=
+        (Measure.map_map (measurable_const_add c) (measurable_const_smul r)).symm
+    _ = _ := by
+        rw [map_addHaar_smul μ hr, Measure.map_smul _ (measurable_const_add c).aemeasurable,
+          map_add_left_eq_self]
+
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over
 `s`, where `n` is the dimension of the ambient space. Neither `g` nor `s` need be measurable. -/
@@ -168,14 +182,22 @@ theorem setLIntegral_comp_add_smul (g : E → ℝ≥0∞) (c : E) {r : ℝ} (hr 
       ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| * ∫⁻ z in s, g z ∂μ := by
   have he : MeasurableEmbedding fun y : E ↦ c + r • y :=
     (measurableEmbedding_addLeft c).comp (measurableEmbedding_const_smul₀ hr)
-  have hmap : μ.map (fun y ↦ c + r • y) = ENNReal.ofReal |(r ^ finrank ℝ E)⁻¹| • μ := by
-    calc μ.map (fun y ↦ c + r • y) = (μ.map (r • ·)).map (c + ·) :=
-          (Measure.map_map (measurable_const_add c) (measurable_const_smul r)).symm
-      _ = _ := by
-          rw [map_addHaar_smul μ hr, Measure.map_smul _ (measurable_const_add c).aemeasurable,
-            map_add_left_eq_self]
-  rw [← he.lintegral_map, ← he.restrict_map, hmap, Measure.restrict_smul, lintegral_smul_measure,
-    smul_eq_mul]
+  rw [← he.lintegral_map, ← he.restrict_map, map_addHaar_const_add_smul μ c hr,
+    Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul]
+
+/-- **Affine scaling of a set Bochner integral.** Precomposing with `y ↦ c + r • y`, `r ≠ 0`, and
+integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over `s`, where
+`n` is the dimension of the ambient space. This is the Bochner counterpart of
+`MeasureTheory.Measure.setLIntegral_comp_add_smul`; neither `g` nor `s` need be measurable, and
+`g` need not be integrable. -/
+theorem setIntegral_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (c : E) {r : ℝ} (hr : r ≠ 0) (s : Set E) :
+    ∫ y in (fun y ↦ c + r • y) ⁻¹' s, g (c + r • y) ∂μ =
+      |(r ^ finrank ℝ E)⁻¹| • ∫ z in s, g z ∂μ := by
+  have he : MeasurableEmbedding fun y : E ↦ c + r • y :=
+    (measurableEmbedding_addLeft c).comp (measurableEmbedding_const_smul₀ hr)
+  rw [← he.setIntegral_map, map_addHaar_const_add_smul μ c hr, Measure.restrict_smul,
+    integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- **Affine scaling of the lower Lebesgue integral on `ℝ`.** Precomposing with `t ↦ a * t + b`,
 `a ≠ 0`, rescales a lower Lebesgue integral against an additive Haar measure on `ℝ` by `|a⁻¹|`.
