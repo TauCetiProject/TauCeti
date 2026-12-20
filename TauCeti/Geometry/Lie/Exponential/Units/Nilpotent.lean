@@ -1,0 +1,35 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Exponential.Units.Basic
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+
+/-!
+# One-parameter subgroups through unipotent units
+
+The logarithm of a unipotent unit is nilpotent. Exponentiating its real
+multiples gives a continuous one-parameter group of unipotent units.
+-/
+
+public section
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+namespace TauCeti
+
+/-- Each unipotent unit is the exponential of an element whose real multiples
+also exponentiate to unipotent units. -/
+theorem exists_unipotent_exp_path {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+    {g : Rˣ} (hn : IsNilpotent (g.val - 1)) :
+    ∃ X : R, expUnit X = g ∧ ∀ t : ℝ, IsNilpotent ((expUnit (t • X)).val - 1) := by
+  refine ⟨IsNilpotent.log g.val, Units.ext ?_, fun t ↦ ?_⟩
+  · rw [expUnit_coe, hn.isNilpotent_log.normedSpace_exp_eq_exp, hn.exp_log]
+  · have h := hn.isNilpotent_log.smul t
+    rw [expUnit_coe, h.normedSpace_exp_eq_exp]
+    exact h.isNilpotent_exp_sub_one
+
+end TauCeti

@@ -6,65 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.Matrix.Flow
-public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import TauCeti.Analysis.Polynomial.ProperFlow
 public import TauCeti.Algebra.Algebra.Unipotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Conjugation on invariant subspaces
 
 A unipotent flow acts on the matrix algebra by conjugation. This action
 has polynomial matrix entries on each invariant subspace. The degree
-bound is independent of the subspace and its basis.
+bound is independent of the subspace and its basis. A vector in the subspace
+is fixed if its orbit returns to a bounded set at arbitrarily large times.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Lemmas 3.1 and 3.3
+  and Proposition 3.2, pp. 356–358.
 -/
 
 public section
 
 open Filter Polynomial Matrix TauCeti.Polynomial
 
-variable {ι κ σ : Type*} {d : ℕ}
+variable {ι κ σ : Type*}
 
 namespace TauCeti.Polynomial
-
-/-- A linear measurement of a matrix path has the same degree bound. -/
-theorem IsPolynomialPath.apply_matrix_linear [Finite ι] [Finite κ]
-    {M : ℝ → Matrix ι κ ℝ} (hM : IsPolynomialPath d (fun t ↦ Function.uncurry (M t)))
-    (f : Matrix ι κ ℝ →ₗ[ℝ] ℝ) :
-    ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (M t) := by
-  classical
-  let _ := Fintype.ofFinite ι
-  let _ := Fintype.ofFinite κ
-  let w : ι × κ → ℝ := fun ij ↦ f (single ij.1 ij.2 1)
-  obtain ⟨p, hp, he⟩ := hM.exists_polynomial_dotProduct (IsPolynomialPath.const w)
-  refine ⟨p, hp, fun t ↦ ?_⟩
-  rw [he, _root_.dotProduct, Fintype.sum_prod_type]
-  conv_rhs => rw [matrix_eq_sum_single (M t), map_sum]
-  apply Finset.sum_congr rfl
-  intro i _
-  rw [map_sum]
-  apply Finset.sum_congr rfl
-  intro j _
-  change M t i j * f (single i j 1) = _
-  rw [← smul_eq_mul, ← map_smul, smul_single, smul_eq_mul, mul_one]
-
-/-- A matrix path lying in a subspace has the same degree bound in every
-linear coordinate system on the subspace. -/
-theorem IsPolynomialPath.submodule_coordinates [Finite ι] [Finite κ]
-    {W : Submodule ℝ (Matrix ι κ ℝ)} {v : ℝ → W}
-    (hv : IsPolynomialPath d (fun t ↦ Function.uncurry (v t).val))
-    (b : Module.Basis σ ℝ W) :
-    IsPolynomialPath d (fun t i ↦ b.repr (v t) i) := by
-  refine ⟨fun i ↦ ?_⟩
-  obtain ⟨f, hf⟩ := (b.coord i).exists_extend
-  obtain ⟨p, hp, he⟩ := hv.apply_matrix_linear f
-  refine ⟨p, hp, fun t ↦ ?_⟩
-  exact (he t).trans (congrArg (fun g : W →ₗ[ℝ] ℝ ↦ g (v t)) hf)
-
-end TauCeti.Polynomial
-
-namespace Polynomial
 
 variable [Fintype ι] [DecidableEq ι] {G : Type*} [Group G] [TopologicalSpace G]
   {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} (hρ : Continuous ρ)
@@ -77,9 +44,8 @@ include hρ hc hm hn
 theorem isPolynomialPath_conjLinear (B : Matrix ι ι ℝ) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry (Units.conjLinear ℝ (ρ (u t)) B)) := by
-  have h0 : u 0 = 1 := mul_eq_left.mp ((hm 0 0).symm.trans (by rw [add_zero]))
   have hi (t : ℝ) : ρ (u (-t)) = (ρ (u t))⁻¹ :=
-    eq_inv_of_mul_eq_one_left (by rw [← map_mul, ← hm, neg_add_cancel, h0, map_one])
+    by rw [flow_neg hm, map_inv]
   have h := isPolynomialPath_uncurry_conj_of_unipotent_flow (hρ.comp hc) hm hn B
   simpa only [hi, Units.conjLinear_apply, Units.inv_eq_val_inv] using h
 
@@ -94,6 +60,7 @@ theorem isPolynomialPath_conjLinear_restrict (v : W) :
       (fun t i ↦ b.repr ((Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v) i) :=
   IsPolynomialPath.submodule_coordinates (v := fun t ↦
     (Units.conjLinear ℝ (ρ (u t))).restrict (hW t) v)
+    ((Matrix.ofLinearEquiv ℝ).symm.trans (LinearEquiv.curry ℝ ℝ ι ι).symm)
     (isPolynomialPath_conjLinear hρ hc hm hn v.val) b
 
 /-- The matrices of the restricted adjoint representation satisfy the same
@@ -120,8 +87,6 @@ theorem fixed_of_frequently_bounded_conjLinear_restrict [Fintype κ] {v : W} {R 
     b.repr.injective (Finsupp.ext fun i ↦ congrFun he i)
   rw [h]
   apply Subtype.ext
-  change Units.conjLinear ℝ (ρ (u 0)) v.val = v.val
-  have h0 : u 0 = 1 := mul_eq_left.mp ((hm 0 0).symm.trans (by rw [add_zero]))
-  rw [h0, map_one, map_one, one_apply_eq_self]
+  rw [LinearMap.coe_restrict_apply, flow_zero hm, map_one, map_one, one_apply_eq_self]
 
-end Polynomial
+end TauCeti.Polynomial

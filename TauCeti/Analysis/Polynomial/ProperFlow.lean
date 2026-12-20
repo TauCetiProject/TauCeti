@@ -13,126 +13,33 @@ public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 
 A nonconstant polynomial path leaves every bounded set in both time directions.
 Thus a return to a bounded set at arbitrarily large times forces the trajectory
-to be constant.
+to be constant. Nonconstant polynomial paths are proper. In a Hausdorff
+topological group with a faithful continuous representation, each nontrivial
+continuous unipotent one-parameter subgroup is a closed embedding and has
+closed conjugation orbits.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Lemmas 3.1 and 3.3
+  and Proposition 3.2, pp. 356–358.
 -/
 
 public section
 
 open Filter Polynomial Set Topology TauCeti.Polynomial
 
-variable {ι : Type*} [Fintype ι] {d : ℕ} {Q : ℝ → ι → ℝ}
+variable {ι : Type*} [Fintype ι]
 
-namespace TauCeti.Polynomial.IsPolynomialPath
-
-omit [Fintype ι] in
-/-- Two distinct values detect a coordinate of positive degree. -/
-theorem exists_positive_degree {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t) :
-    ∃ (i : ι) (p : ℝ[X]), 0 < p.degree ∧ ∀ x, p.eval x = Q x i := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hst
-  obtain ⟨p, _, hp⟩ := hQ.exists_polynomial i
-  refine ⟨i, p, ?_, hp⟩
-  by_contra! h
-  apply hi
-  rw [← hp, ← hp, eq_C_of_degree_le_zero h, eval_C, eval_C]
-
-/-- A nonconstant polynomial path diverges along every sequence whose
-absolute times tend to infinity. -/
-theorem tendsto_norm_of_ne {s t : ℝ} (hQ : IsPolynomialPath d Q) (hst : Q s ≠ Q t)
-    {α : Type*} {l : Filter α} {z : α → ℝ}
-    (hz : Tendsto (fun x ↦ ‖z x‖) l atTop) :
-    Tendsto (fun x ↦ ‖Q (z x)‖) l atTop := by
-  obtain ⟨i, p, hp, he⟩ := hQ.exists_positive_degree hst
-  apply tendsto_atTop_mono _ (p.tendsto_norm_atTop hp hz)
-  intro x
-  rw [he]
-  exact norm_le_pi_norm _ _
-
-/-- Arbitrarily late bounded returns force all values to agree. -/
-theorem eq_of_frequently_bounded (hQ : IsPolynomialPath d Q) {R : ℝ}
-    (hb : ∃ᶠ t in atTop, ‖Q t‖ ≤ R) (s t : ℝ) : Q s = Q t := by
-  by_contra h
-  have hd := hQ.tendsto_norm_of_ne h (z := id) tendsto_norm_atTop_atTop
-  obtain ⟨x, hx, hx'⟩ := (hb.and_eventually (hd.eventually_gt_atTop R)).exists
-  exact hx.not_gt hx'
-
-omit [Fintype ι] in
-/-- A nonzero period of a polynomial path forces all values to agree. -/
-theorem eq_of_periodic (hQ : IsPolynomialPath d Q) {r : ℝ} (hr : r ≠ 0)
-    (hper : Function.Periodic Q r) (s t : ℝ) : Q s = Q t := by
-  funext i
-  obtain ⟨p, _, hp⟩ := hQ.exists_polynomial i
-  have he : p = C (Q 0 i) := by
-    apply eq_of_infinite_eval_eq
-    have hinj : Function.Injective (fun n : ℕ ↦ (n : ℝ) * r) :=
-      fun _ _ h ↦ Nat.cast_injective (mul_right_cancel₀ hr h)
-    apply (Set.infinite_range_of_injective hinj).mono
-    rintro _ ⟨n, rfl⟩
-    change p.eval _ = _
-    have h := hper.nat_mul n 0
-    rw [zero_add] at h
-    rw [hp, h, eval_C]
-  rw [← hp, ← hp, he, eval_C, eval_C]
-
-omit [Fintype ι] in
-/-- A nonconstant polynomial coordinate makes the entire map proper. -/
-theorem isProperMap_of_ne {Y : Type*} [TopologicalSpace Y] [T2Space Y]
-    {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
-    (hu : Continuous u) (hF : Continuous F) {s t : ℝ} (hst : F (u s) ≠ F (u t)) :
-    IsProperMap u := by
-  obtain ⟨i, p, hp, he⟩ := hQ.exists_positive_degree (s := s) (t := t) hst
-  apply isProperMap_of_comp_of_t2 hu ((continuous_apply i).comp hF)
-  have eq : ((fun v : ι → ℝ ↦ v i) ∘ F) ∘ u = fun x ↦ p.eval x := (_root_.funext he).symm
-  rw [eq]
-  exact p.isProperMap_eval hp
-
-omit [Fintype ι] in
-/-- Polynomial coordinates in an injective representation suffice to prove
-that a trajectory has closed image. -/
-theorem isClosedMap_of_injective {Y : Type*} [TopologicalSpace Y] [T2Space Y]
-    {u : ℝ → Y} {F : Y → ι → ℝ} (hQ : IsPolynomialPath d (F ∘ u))
-    (hu : Continuous u) (hF : Continuous F) (hi : Function.Injective F) : IsClosedMap u := by
-  by_cases h : ∃ s, u s ≠ u 0
-  · obtain ⟨s, hs⟩ := h
-    exact (hQ.isProperMap_of_ne hu hF (s := s) (t := 0) (hi.ne hs)).isClosedMap
-  push Not at h
-  rw [show u = fun _ ↦ u 0 from _root_.funext h]
-  exact isClosedMap_const
-
-omit [Fintype ι] in
-/-- Every polynomial path has closed image, including the constant case. -/
-theorem isClosedMap (hQ : IsPolynomialPath d Q) : IsClosedMap Q :=
-  isClosedMap_of_injective (F := id) hQ hQ.continuous continuous_id Function.injective_id
-
-end TauCeti.Polynomial.IsPolynomialPath
-
-namespace Polynomial
+namespace TauCeti.Polynomial
 
 variable [DecidableEq ι] {G : Type*} [Group G] [TopologicalSpace G]
   {ρ : G →* Matrix.GeneralLinearGroup ι ℝ}
   {u : ℝ → G}
 
-omit [TopologicalSpace G] in
-private theorem injective_entries (hi : Function.Injective ρ) :
-    Function.Injective (fun g ↦ Function.uncurry (ρ g : Matrix ι ι ℝ)) := by
-  intro a b h
-  apply hi
-  apply Units.ext
-  exact Matrix.ext fun i j ↦ congrFun h (i, j)
-
-private theorem continuous_entries (hρ : Continuous ρ) :
-    Continuous (fun g ↦ Function.uncurry (ρ g : Matrix ι ι ℝ)) := by
-  apply continuous_pi
-  rintro ⟨i, j⟩
-  exact (Units.continuous_val.comp hρ).matrix_elem i j
-
 variable (hρ : Continuous ρ) (hc : Continuous u)
   (hm : ∀ s t, u (s + t) = u s * u t)
   (hn : ∀ s, IsNilpotent ((ρ (u s) : Matrix ι ι ℝ) - 1))
-
-omit [TopologicalSpace G] in
-include hm in
-private theorem flow_zero : u 0 = 1 :=
-  mul_left_cancel (a := u 0) (by rw [← hm, add_zero, mul_one])
 
 include hρ hc hm hn
 
@@ -166,8 +73,8 @@ theorem commute_of_frequently_bounded_conj_matrix {B : Matrix ι ι ℝ} {R : �
     ext i j
     simpa [flow_zero hm, Function.uncurry] using congrFun he (i, j)
   have hi : (ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ) = 1 := by
-    rw [← Matrix.GeneralLinearGroup.coe_mul, ← map_mul, ← hm, neg_add_cancel, flow_zero hm, map_one]
-    rfl
+    rw [← Matrix.GeneralLinearGroup.coe_mul, ← map_mul, flow_neg hm, inv_mul_cancel,
+      map_one, Matrix.GeneralLinearGroup.coe_one]
   calc
     _ = (ρ (u s) : Matrix ι ι ℝ) * B *
         ((ρ (u (-s)) : Matrix ι ι ℝ) * (ρ (u s) : Matrix ι ι ℝ)) := by rw [hi, mul_one]
@@ -180,12 +87,11 @@ include hi
 arbitrarily large times then the element centralizes the whole flow. -/
 theorem commute_of_frequently_mem_compact_conj {g : G} {K : Set G} (hK : IsCompact K)
     (hb : ∃ᶠ t in atTop, u t * g * (u t)⁻¹ ∈ K) (s : ℝ) : Commute (u s) g := by
-  obtain ⟨R, hR⟩ := hK.bddAbove_image (continuous_entries hρ).norm.continuousOn
+  obtain ⟨R, hR⟩ := hK.bddAbove_image (continuous_matrixCoordinates hρ).norm.continuousOn
   have hp := isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow (hρ.comp hc) hm hn g
-  simp only [TauCeti.matrixCoordinates_def] at hp
   have he := hp.eq_of_frequently_bounded (R := R)
     (hb.mono fun t ht ↦ hR (mem_image_of_mem _ ht)) s 0
-  have hh := injective_entries hi he
+  have hh := matrixCoordinates_injective hi he
   rw [flow_zero hm, one_mul, inv_one, mul_one] at hh
   exact mul_inv_eq_iff_eq_mul.mp hh
 
@@ -202,12 +108,11 @@ theorem injective_of_unipotent (hne : ∃ t, u t ≠ 1) : Function.Injective u :
       rw [← hm, sub_add_cancel, one_mul, he]
     rw [h, mul_one]
   have hq := isPolynomialPath_matrixCoordinates_of_unipotent_flow (hρ.comp hc) hm hn
-  simp only [TauCeti.matrixCoordinates_def] at hq
   apply ht
   rw [← flow_zero hm]
-  apply injective_entries hi
+  apply matrixCoordinates_injective hi
   exact hq.eq_of_periodic (sub_ne_zero.mpr hne)
-    (fun s ↦ congrArg (fun g ↦ Function.uncurry (ρ g : Matrix ι ι ℝ)) (hp s)) t 0
+    (fun s ↦ congrArg (matrixCoordinates ρ) (hp s)) t 0
 
 /-- Conjugation by a one-parameter unipotent group has closed orbits
 in the ambient group. -/
@@ -215,26 +120,25 @@ theorem isClosed_range_unipotent_conj [T2Space G] [IsTopologicalGroup G] (g : G)
     IsClosed (range (fun t ↦ u t * g * (u t)⁻¹)) := by
   apply IsClosedMap.isClosed_range
   apply IsPolynomialPath.isClosedMap_of_injective
-    (d := 2 * (Fintype.card ι - 1)) _ (by fun_prop) (continuous_entries hρ)
-    (injective_entries hi)
-  simpa only [TauCeti.matrixCoordinates_def, Function.comp_def] using
+    (d := 2 * (Fintype.card ι - 1)) _ (by fun_prop) (continuous_matrixCoordinates hρ)
+    (matrixCoordinates_injective hi)
+  simpa only [Function.comp_def] using
     isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow (hρ.comp hc) hm hn g
 
-/-- A nontrivial unipotent parameter is a closed embedding into the group.
-This only requires continuity and injectivity of the representation. -/
+/-- In a Hausdorff group with a faithful continuous representation, a
+nontrivial continuous unipotent one-parameter subgroup is a closed embedding. -/
 theorem isClosedEmbedding_of_unipotent [T2Space G] (hne : ∃ t, u t ≠ 1) :
     IsClosedEmbedding u := by
   apply IsClosedEmbedding.of_continuous_injective_isClosedMap hc
     (injective_of_unipotent hρ hc hm hn hi hne)
   obtain ⟨s, hs⟩ := hne
   have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow (hρ.comp hc) hm hn
-  simp only [TauCeti.matrixCoordinates_def] at hp
   apply IsProperMap.isClosedMap
   apply IsPolynomialPath.isProperMap_of_ne (u := u)
-    (F := fun g ↦ Function.uncurry (ρ g : Matrix ι ι ℝ)) (s := s) (t := 0) hp hc
-    (continuous_entries hρ)
+    (F := matrixCoordinates ρ) (s := s) (t := 0) hp hc
+    (continuous_matrixCoordinates hρ)
   rw [flow_zero hm]
-  exact (injective_entries hi).ne hs
+  exact (matrixCoordinates_injective hi).ne hs
 
 /-- The range is closed also when the flow is trivial. -/
 theorem isClosed_range_of_unipotent [T2Space G] : IsClosed (range u) := by
@@ -245,4 +149,4 @@ theorem isClosed_range_of_unipotent [T2Space G] : IsClosed (range u) := by
   rw [he, range_const]
   exact isClosed_singleton
 
-end Polynomial
+end TauCeti.Polynomial
