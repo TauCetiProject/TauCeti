@@ -60,7 +60,7 @@ theorem stokesTransition_analyticOnNhd (hq : ‖(q : ℂ)‖ < 1)
 
 /-- Two gauges from `B` to `A` give a horizontal transition for `B` wherever the first
 gauge is invertible at the point and its shift. -/
-theorem stokesTransition_gauge_eq (hF : HasSlopePoleBound q μ c F) {A B : Matrix ι ι ℂ}
+theorem stokesTransition_mul_eq_mul_stokesTransition (hF : HasSlopePoleBound q μ c F) {A B : Matrix ι ι ℂ}
     {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ))
     (hf : F ((q : ℂ) * z) * B = A * F z) (hg : G ((q : ℂ) * z) * B = A * G z) :
     stokesTransition F G ((q : ℂ) * z) * B = B * (stokesTransition F G z) := by
@@ -68,16 +68,15 @@ theorem stokesTransition_gauge_eq (hF : HasSlopePoleBound q μ c F) {A B : Matri
   exact Matrix.nonsing_inv_mul_mul_eq_mul_nonsing_inv_mul hf hg
     (hF.blockUnitriangular hz).isUnit_det (hF.blockUnitriangular hqz).isUnit_det
 
-/-- The transitions satisfy the cocycle identity as functions on every triple overlap. -/
+/-- The transitions satisfy the cocycle identity on the domain of the middle gauge. -/
 theorem stokesTransition_cocycle (hG : HasSlopePoleBound q μ d G)
-    (F H : ℂ → Matrix ι ι ℂ) (c e : ℂˣ) :
+    (F H : ℂ → Matrix ι ι ℂ) :
     Set.EqOn (fun z ↦ stokesTransition F G z * stokesTransition G H z)
       (stokesTransition F H)
-      (admissibleDomain (q : ℂ) (c : ℂ) ∩ admissibleDomain (q : ℂ) (d : ℂ) ∩
-        admissibleDomain (q : ℂ) (e : ℂ)) := by
+      (admissibleDomain (q : ℂ) (d : ℂ)) := by
   intro z hz
   simp only [stokesTransition_apply, ← Matrix.mul_assoc,
-    Matrix.mul_nonsing_inv_cancel_right _ _ (hG.blockUnitriangular hz.1.2).isUnit_det]
+    Matrix.mul_nonsing_inv_cancel_right _ _ (hG.blockUnitriangular hz).isUnit_det]
 
 end HasSlopePoleBound
 
