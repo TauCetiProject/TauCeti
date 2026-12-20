@@ -78,10 +78,10 @@ the adjoint residual `T' - zT`. -/
 private theorem dgHeatForm_self_scaled_adjoint_sub {q : ℕ} {z : ℝ} (Q : degreeLT ℝ q)
     (hQ : ∀ p : degreeLT ℝ q, dgHeatForm z p Q = (p : ℝ[X]).eval 1)
     (T : degreeLT ℝ q) :
-    let E : ℝ[X] := (T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T
-    dgHeatForm z E E =
-      ∫ t in (0 : ℝ)..1, E.eval t * ((T : ℝ[X]).derivative.eval t - z * (T : ℝ[X]).eval t) := by
-  dsimp only
+    dgHeatForm z ((T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T)
+        ((T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T) =
+      ∫ t in (0 : ℝ)..1, ((T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T).eval t *
+        ((T : ℝ[X]).derivative.eval t - z * (T : ℝ[X]).eval t) := by
   let E : degreeLT ℝ q := (T : ℝ[X]).eval 1 • Q - T
   have h := hQ E
   rw [Submodule.coe_sub, Submodule.coe_smul] at h
@@ -104,10 +104,9 @@ the squared integral norm of the normalized adjoint residual `(T' - zT) / z`.
 Here `Q` represents right endpoint evaluation in the adjoint dG form. -/
 theorem integral_sq_scaled_adjoint_sub_le {q : ℕ} {z : ℝ} (hz : 0 < z) (Q : degreeLT ℝ q)
     (hQ : ∀ p : degreeLT ℝ q, dgHeatForm z p Q = (p : ℝ[X]).eval 1) (T : degreeLT ℝ q) :
-    let E : ℝ[X] := (T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T
-    (∫ t in (0 : ℝ)..1, E.eval t ^ 2) ≤
+    (∫ t in (0 : ℝ)..1, ((T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T).eval t ^ 2) ≤
       ∫ t in (0 : ℝ)..1, (((T : ℝ[X]).derivative.eval t - z * (T : ℝ[X]).eval t) / z) ^ 2 := by
-  intro E
+  let E : ℝ[X] := (T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T
   let R := fun t ↦ ((T : ℝ[X]).derivative.eval t - z * (T : ℝ[X]).eval t) / z
   have hB : dgHeatForm z E E = z * ∫ t in (0 : ℝ)..1, E.eval t * R t := by
     rw [← intervalIntegral.integral_const_mul, dgHeatForm_self_scaled_adjoint_sub Q hQ T]
