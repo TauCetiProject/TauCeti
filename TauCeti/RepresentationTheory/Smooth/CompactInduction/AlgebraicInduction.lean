@@ -39,8 +39,9 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
   `Representation.compactInductionToInd_compactInductionUnit`: the value of
   `compactInductionToInd` on an identity-coset vector.
 * `Representation.compactInductionToInd_natural`: `compactInductionToInd` is natural in `σ`.
-* `Representation.compactInductionEquivInd_apply_compactInductionUnit`,
-  `Representation.compactInductionEquivInd_symm_mk`: values of the equivalence and its inverse.
+* `Representation.indToCompactInduction_comp_compactInductionToInd`,
+  `Representation.compactInductionToInd_comp_indToCompactInduction`: the two comparison maps are
+  inverse to each other.
 
 ## References
 
@@ -79,6 +80,7 @@ identity-coset vector of `w`. -/
 theorem indToCompactInduction_mk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
     indToCompactInduction hH (IndV.mk H.subtype σ x w) =
       σ.compactInduction.toRepresentation x⁻¹ (compactInductionUnit hH w) := by
+  -- The coercion of the structure `indToCompactInduction` reduces to its field `toLinearMap`.
   have h := IndV.lift_mk (B := σ.compactInduction.toSubmodule) (ρ := σ)
     (τ := σ.compactInduction.toRepresentation) H.subtype
     (compactInductionUnit (τ := σ) hH).toLinearMap
@@ -101,6 +103,7 @@ theorem compactInductionToInd_compactInductionOfSmooth (hH : IsOpen (H : Set G))
     (hw : IsOpen (σ.stabilizer w : Set H)) :
     compactInductionToInd hH (compactInductionOfSmooth hH hw) = IndV.mk H.subtype σ 1 w := by
   rw [compactInductionToInd, IntertwiningMap.compactInductionLift_apply_compactInductionOfSmooth]
+  -- The coercion of the structure literal in `compactInductionToInd` reduces to `IndV.mk _ _ 1`.
   rfl
 
 /-- The comparison map from compact induction sends the identity-coset vector of `w` to
@@ -111,30 +114,45 @@ theorem compactInductionToInd_compactInductionUnit (hH : IsOpen (H : Set G)) (w 
   rw [compactInductionUnit_apply hH w (IsSmooth.isOpen_stabilizer w),
     compactInductionToInd_compactInductionOfSmooth]
 
-private theorem indToCompactInduction_comp_compactInductionToInd (hH : IsOpen (H : Set G)) :
+/-- The comparison map to algebraic induction followed by the comparison map back is the identity of
+compact induction. -/
+@[simp]
+theorem indToCompactInduction_comp_compactInductionToInd (hH : IsOpen (H : Set G)) :
     (indToCompactInduction hH).comp (compactInductionToInd hH) =
       IntertwiningMap.id σ.compactInduction.toRepresentation := by
-  -- Both sides extend the identity-coset embedding, which determines them uniquely.
-  have h := IntertwiningMap.compactInductionLift_unique (compactInductionUnit (τ := σ) hH) hH
-    (F := (indToCompactInduction hH).comp (compactInductionToInd hH)) fun w hw ↦ by
-      rw [← compactInductionUnit_apply hH w hw, IntertwiningMap.comp_apply,
-        compactInductionToInd_compactInductionUnit, indToCompactInduction_mk]
-      simp
-  have h' := IntertwiningMap.compactInductionLift_unique (compactInductionUnit (τ := σ) hH) hH
-    (F := IntertwiningMap.id σ.compactInduction.toRepresentation) fun w hw ↦
-      (compactInductionUnit_apply hH w hw).symm
-  exact h.trans h'.symm
+  refine IntertwiningMap.compactInduction_ext hH fun w hw ↦ ?_
+  rw [← compactInductionUnit_apply hH w hw, IntertwiningMap.comp_apply,
+    compactInductionToInd_compactInductionUnit, indToCompactInduction_mk]
+  simp
 
-private theorem compactInductionToInd_comp_indToCompactInduction (hH : IsOpen (H : Set G)) :
+/-- The comparison map to compact induction followed by the comparison map back is the identity of
+algebraic induction. -/
+@[simp]
+theorem compactInductionToInd_comp_indToCompactInduction (hH : IsOpen (H : Set G)) :
     (compactInductionToInd hH).comp (indToCompactInduction hH) =
       IntertwiningMap.id (σ.ind H.subtype) := by
   -- Algebraic induction is spanned by the classes `⟦x ⊗ w⟧`.
   refine IntertwiningMap.ext (IndV.hom_ext H.subtype σ fun x ↦ LinearMap.ext fun w ↦ ?_)
-  -- Both composites unfold to the stated values by definition of `comp` and `id`.
-  change compactInductionToInd hH (indToCompactInduction hH (IndV.mk H.subtype σ x w)) =
-    IndV.mk H.subtype σ x w
-  rw [indToCompactInduction_mk, IntertwiningMap.isIntertwining,
-    compactInductionToInd_compactInductionUnit, ind_mk, one_mul, inv_inv]
+  rw [IntertwiningMap.toLinearMap_id, LinearMap.id_comp, LinearMap.comp_apply,
+    IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply, indToCompactInduction_mk,
+    IntertwiningMap.isIntertwining, compactInductionToInd_compactInductionUnit, ind_mk, one_mul,
+    inv_inv]
+
+/-- The comparison map from algebraic induction is a left inverse of the one from compact
+induction. -/
+@[simp]
+theorem indToCompactInduction_compactInductionToInd (hH : IsOpen (H : Set G))
+    (f : σ.compactInduction.toSubmodule) :
+    indToCompactInduction hH (compactInductionToInd hH f) = f :=
+  DFunLike.congr_fun (indToCompactInduction_comp_compactInductionToInd hH) f
+
+/-- The comparison map from compact induction is a left inverse of the one from algebraic
+induction. -/
+@[simp]
+theorem compactInductionToInd_indToCompactInduction (hH : IsOpen (H : Set G))
+    (z : IndV H.subtype σ) :
+    compactInductionToInd hH (indToCompactInduction hH z) = z :=
+  DFunLike.congr_fun (compactInductionToInd_comp_indToCompactInduction hH) z
 
 /-- **Compact induction from an open subgroup is algebraic induction.** For an open subgroup `H`
 of `G` and a smooth representation `σ` of `H` over a commutative ring, compact induction
@@ -162,17 +180,18 @@ theorem coe_compactInductionEquivInd_symm (hH : IsOpen (H : Set G)) :
     ⇑(compactInductionEquivInd (σ := σ) hH).symm = indToCompactInduction hH :=
   (rfl)
 
-/-- The equivalence sends the identity-coset vector of `w` to `⟦1 ⊗ w⟧`. -/
-theorem compactInductionEquivInd_apply_compactInductionUnit (hH : IsOpen (H : Set G)) (w : V) :
-    compactInductionEquivInd hH (compactInductionUnit hH w) = IndV.mk H.subtype σ 1 w :=
-  compactInductionToInd_compactInductionUnit hH w
+/-- As an intertwining map, the equivalence is the comparison map `compactInductionToInd`. -/
+@[simp]
+theorem toIntertwiningMap_compactInductionEquivInd (hH : IsOpen (H : Set G)) :
+    (compactInductionEquivInd (σ := σ) hH).toIntertwiningMap = compactInductionToInd hH :=
+  (rfl)
 
-/-- The inverse of the equivalence sends `⟦x ⊗ w⟧` to the translate by `x⁻¹` of the
-identity-coset vector of `w`. -/
-theorem compactInductionEquivInd_symm_mk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
-    (compactInductionEquivInd hH).symm (IndV.mk H.subtype σ x w) =
-      σ.compactInduction.toRepresentation x⁻¹ (compactInductionUnit hH w) :=
-  indToCompactInduction_mk hH x w
+/-- As an intertwining map, the inverse of the equivalence is the comparison map
+`indToCompactInduction`. -/
+@[simp]
+theorem toIntertwiningMap_compactInductionEquivInd_symm (hH : IsOpen (H : Set G)) :
+    (compactInductionEquivInd (σ := σ) hH).symm.toIntertwiningMap = indToCompactInduction hH :=
+  (rfl)
 
 omit [IsSmooth σ] in
 /-- **Naturality in `σ`.** The comparison map from compact induction to algebraic induction
@@ -182,18 +201,10 @@ need not be smooth. -/
 theorem compactInductionToInd_natural (hH : IsOpen (H : Set G)) (φ : σ.IntertwiningMap τ) :
     (compactInductionToInd hH).comp (compactInductionMap φ) =
       (φ.ind H.subtype).comp (compactInductionToInd hH) := by
-  classical
   refine IntertwiningMap.compactInduction_ext hH fun w hw ↦ ?_
   have hw' : IsOpen (τ.stabilizer (φ w) : Set H) := Subgroup.isOpen_mono (φ.stabilizer_le w) hw
-  -- Compact induction of `φ` sends the identity-coset vector of `w` to that of `φ w`.
-  have hφ : compactInductionMap φ (compactInductionOfSmooth hH hw) =
-      compactInductionOfSmooth hH hw' := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    rw [compactInductionMap_apply_apply, compactInductionOfSmooth_apply,
-      compactInductionOfSmooth_apply]
-    by_cases hx : x ∈ H
-    · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
-    · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
-  rw [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, hφ,
+  rw [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+    compactInductionMap_compactInductionOfSmooth hH φ hw hw',
     compactInductionToInd_compactInductionOfSmooth, compactInductionToInd_compactInductionOfSmooth]
   exact (IntertwiningMap.ind_mk H.subtype φ 1 w).symm
 
