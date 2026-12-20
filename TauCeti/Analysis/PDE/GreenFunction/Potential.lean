@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.GreenFunction.Greenian
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 
 /-!
 # Green potentials of a ball are superharmonic
@@ -82,10 +83,10 @@ public section
 
 noncomputable section
 
-namespace TauCeti
-
 open InnerProductSpace MeasureTheory Metric Filter Topology Set
 open scoped ENNReal
+
+namespace TauCeti
 
 variable {n : ℕ} {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
 
@@ -363,11 +364,10 @@ theorem ae_setLIntegral_greenFunction_ball_eq_ofReal_setIntegral (hn : n ≠ 2) 
   -- The atoms of `ν` in the ball form a countable, hence Lebesgue-null, set.
   have hatom : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin n))),
       ν.restrict (ball c R) {x} = 0 := by
-    have hc : {x | 0 < ν.restrict (ball c R) {x}}.Countable :=
-      Measure.countable_meas_pos_of_disjoint_iUnion (fun x ↦ measurableSet_singleton x)
-        fun x y hxy ↦ disjoint_singleton.2 hxy
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (hc.measure_zero volume)] with x hx
-    simpa [pos_iff_ne_zero] using hx
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1
+      ((Measure.countable_positiveSingletons (ν.restrict (ball c R))).measure_zero volume)]
+      with x hx
+    simpa using hx
   -- The potential is finite almost everywhere in the ball.
   have hfin : ∀ᵐ x ∂volume.restrict (ball c R),
       ∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν < ∞ :=
