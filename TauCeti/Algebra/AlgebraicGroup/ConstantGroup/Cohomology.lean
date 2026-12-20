@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Representation
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.RingTheory.QuotSMulTop
@@ -99,24 +100,19 @@ section Evaluation
 variable (R : Type u) [CommRing R] {G : Type v} [Finite G]
 variable {V : Type (max u v w)} [AddCommGroup V] [Module R V]
 
-/-- Evaluation on a reassociated tensor contracts the last two coordinate factors and scales
-the evaluation on the remaining entries. -/
-private theorem evalCochains_assoc_symm (n : ℕ)
-    (c : hochschildCochains.{u, max u v, max u v w} R (coordinateRing R G) V n)
-    (t : coordinateRing R G ⊗[R] coordinateRing R G) (g : Fin (n + 2) → G) :
-    evalCochains.{u, v, w} R G V (n + 2)
-        ((TensorProduct.assoc R (hochschildCochains.{u, max u v, max u v w} R
-          (coordinateRing R G) V n) (coordinateRing R G) (coordinateRing R G)).symm (c ⊗ₜ[R] t)) g =
-      Algebra.TensorProduct.lift (eval R G (g (Fin.last n).castSucc))
-        (eval R G (g (Fin.last (n + 1)))) (fun _ _ ↦ .all _ _) t •
-          evalCochains.{u, v, w} R G V n c (Fin.init (Fin.init g)) := by
-  induction t with
-  | add t t' h h' =>
-    simp only [TensorProduct.tmul_add, map_add, Pi.add_apply, add_smul, h, h']
-  | tmul x y =>
-    rw [TensorProduct.assoc_symm_tmul, Algebra.TensorProduct.lift_tmul, eval_apply, eval_apply,
-      mul_comm, mul_smul]
-    exact (evalCochains_succ_tmul ..).trans (congrArg _ (evalCochains_succ_tmul ..))
+/-- Evaluation in successor degree contracts the last tensor factor against the
+last group element before evaluating the remaining cochain. -/
+theorem evalCochains_succ (n : ℕ)
+    (c : hochschildCochains.{u, max u v, max u v w} R (coordinateRing R G) V (n + 1))
+    (g : Fin (n + 1) → G) :
+    evalCochains.{u, v, w} R G V (n + 1) c g =
+      evalCochains.{u, v, w} R G V n
+        (LinearMap.tensorComponent (eval R G (g (Fin.last n))).toLinearMap c) (Fin.init g) := by
+  induction c using TensorProduct.inductionOn with
+  | add c d hc hd => simp only [map_add, Pi.add_apply, hc, hd]
+  | tmul c h =>
+    rw [evalCochains_succ_tmul, LinearMap.tensorComponent_tmul, map_smul, Pi.smul_apply,
+      AlgHom.toLinearMap_apply, eval_apply]
 
 variable [Monoid G] [Comodule R (coordinateRing R G) V]
 
@@ -136,23 +132,27 @@ theorem evalCochains_hochschildCoface_succ (n : ℕ) (j : Fin (n + 1))
     | zero => exact j.elim0
     | succ n ih =>
       rw [Fin.succ_castSucc]
-      induction c using TensorProduct.inductionOn with
-      | add c c' h h' => simp only [map_add, Pi.add_apply, h, h']
-      | tmul c h =>
-        induction j using Fin.lastCases with
-        | last =>
-          rw [Fin.succ_last, hochschildCoface_succ_castSucc_last_tmul, evalCochains_assoc_symm,
-            evalCochains_succ_tmul, Fin.contractNth_castSucc_last_apply_last,
-            Fin.init_contractNth_castSucc,
-            Fin.contractNth_last]
-          refine congrArg (· • _) ?_
-          rw [← AlgHom.convMul_apply, ← eval_mul, eval_apply]
-        | cast j =>
-          rw [Fin.succ_castSucc, hochschildCoface_succ_castSucc_castSucc,
-            LinearMap.rTensor_tmul, evalCochains_succ_tmul, evalCochains_succ_tmul,
-            Fin.contractNth_castSucc_castSucc_apply_last, Fin.init_contractNth_castSucc]
-          exact congrArg _ ((congrArg (evalCochains.{u, v, w} R G V (n + 1) · (Fin.init g))
-            (by rw [Fin.succ_castSucc])).trans (ih c (Fin.init g) j))
+      induction j using Fin.lastCases with
+      | last =>
+        rw [Fin.succ_last, hochschildCoface_succ_castSucc_last, cofreeCoact_def,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+        rw [evalCochains_succ, LinearMap.tensorComponent_assoc_symm, evalCochains_succ,
+          evalCochains_succ R (n := n) c, Fin.contractNth_castSucc_last_apply_last,
+          Fin.init_contractNth_castSucc, Fin.contractNth_last]
+        let f := WithConv.toConv (eval R G (g (Fin.last n).castSucc))
+        let h := WithConv.toConv (eval R G (g (Fin.last (n + 1))))
+        have he := LinearMap.tensorComponent_lTensor_comul
+          (WithConv.toConv f.ofConv.toLinearMap) (WithConv.toConv h.ofConv.toLinearMap) c
+        rw [← AlgHom.toLinearMap_convMul] at he
+        dsimp only [f, h] at he
+        rw [← eval_mul] at he
+        exact congrArg (fun t ↦ evalCochains.{u, v, w} R G V n t (Fin.init (Fin.init g))) he
+      | cast j =>
+        rw [Fin.succ_castSucc, hochschildCoface_succ_castSucc_castSucc, evalCochains_succ,
+          LinearMap.tensorComponent_rTensor, evalCochains_succ R (n := n) c,
+          Fin.contractNth_castSucc_castSucc_apply_last, Fin.init_contractNth_castSucc]
+        rw [← Fin.succ_castSucc]
+        exact ih _ (Fin.init g) j
 
 end Evaluation
 
@@ -173,24 +173,16 @@ theorem evalCochains_hochschildCoface_zero (n : ℕ)
   induction n with
   | zero =>
     refine (congrArg (evalCochains.{u, v, w} R G V 1 · g)
-      ((LinearMap.congr_fun (hochschildCoface_zero_castSucc R (coordinateRing R G) V 0) c).trans
-        (representationComodule_coact_apply R ρ c))).trans ?_
-    rw [map_sum, Finset.sum_apply, Finset.sum_eq_single (g 0)]
-    · exact (evalCochains_succ_tmul ..).trans (by simp; rfl)
-    · intro h _ hh
-      exact (evalCochains_succ_tmul ..).trans (by simp [hh.symm])
-    · simp
+      (LinearMap.congr_fun (hochschildCoface_zero_castSucc R (coordinateRing R G) V 0) c)).trans ?_
+    rw [evalCochains_succ, evalCochains_zero_apply, evalCochains_zero_apply]
+    have h := basePointsRepresentation_toPoints R ρ (g 0) c
+    rw [Comodule.basePointsRepresentation_apply_eq_tensorComponent, toPoints_apply] at h
+    exact h
   | succ n ih =>
     have h0 : (0 : Fin (n + 3)) = (0 : Fin (n + 1)).castSucc.castSucc := rfl
-    rw [h0, hochschildCoface_succ_castSucc_castSucc]
-    induction c using TensorProduct.inductionOn with
-    | add c c' h h' => simp only [map_add, Pi.add_apply, h, h']
-    | tmul c h =>
-      rw [LinearMap.rTensor_tmul]
-      refine (evalCochains_succ_tmul ..).trans ?_
-      refine (congrArg _ (ih c (Fin.init g))).trans ?_
-      exact ((ρ (g 0)).map_smul _ _).symm.trans
-        (congrArg (ρ (g 0)) (evalCochains_succ_tmul R G V n c h fun i ↦ g i.succ).symm)
+    rw [h0, hochschildCoface_succ_castSucc_castSucc, evalCochains_succ,
+      LinearMap.tensorComponent_rTensor, evalCochains_succ R (n := n) c]
+    exact ih _ (Fin.init g)
 
 /-- The Hochschild differential is the inhomogeneous differential of group cohomology. -/
 theorem evalCochains_hochschildDifferential (n : ℕ)
