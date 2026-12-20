@@ -425,8 +425,9 @@ namespace Subgroup
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The projection onto the quotient by a normal subgroup, carrying the quotient topology, as a
-continuous homomorphism. -/
-def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
+continuous homomorphism. The definition is exposed, so that the restriction of a representation
+along it is definitionally the restriction along `QuotientGroup.mk' N`. -/
+@[expose] def quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] : G →ₜ* G ⧸ N where
   __ := QuotientGroup.mk' N
   continuous_toFun := continuous_quot_mk
 

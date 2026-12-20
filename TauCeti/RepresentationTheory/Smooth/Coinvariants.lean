@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Coinvariants of smooth representations
@@ -30,8 +31,7 @@ Levi factor `M` of a parabolic subgroup `P = M ⋉ N`, taking `G = P`.
 
 ## Main results
 
-* `Representation.instIsSmoothToCoinvariants`, `Representation.instIsSmoothQuotientToCoinvariants`:
-  coinvariants of a smooth representation are smooth.
+* `Representation.instIsSmoothToCoinvariants`: coinvariants of a smooth representation are smooth.
 * `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_obj_obj`,
   `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_comp_ι`,
   `TauCeti.SmoothRep.quotientToCoinvariantsFunctor_map_hom_hom_apply_mk`: the functor agrees with
@@ -66,12 +66,6 @@ variable {k G V : Type*} [CommRing k] [Group G] [TopologicalSpace G] [Separately
 smooth: the quotient map onto them is a surjective intertwining map. -/
 instance instIsSmoothToCoinvariants [IsSmooth ρ] : IsSmooth (ρ.toCoinvariants S) :=
   IsSmooth.of_surjective (ρ := ρ) (ρ.toCoinvariantsMkQ S) (Coinvariants.mk_surjective _)
-
-/-- The `S`-coinvariants of a smooth representation of `G`, as a representation of `G ⧸ S` in the
-quotient topology, are smooth. -/
-instance instIsSmoothQuotientToCoinvariants [IsSmooth ρ] :
-    IsSmooth (ρ.quotientToCoinvariants S) :=
-  instIsSmoothOfQuotient (ρ := ρ.toCoinvariants S) S
 
 end Representation
 
@@ -120,7 +114,7 @@ theorem quotientToCoinvariantsFunctor_map_hom_hom_apply_mk {V W : SmoothRep.{w} 
 /-- **The projection `V ⟶ V_N`.** It is a morphism of smooth representations of `G`, where the
 target is the coinvariants restricted along the quotient map `G → G ⧸ N`. -/
 noncomputable def quotientToCoinvariantsMkQ (V : SmoothRep.{w} A G) :
-    V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj
+    V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj
       ((quotientToCoinvariantsFunctor A N).obj V) :=
   -- The restriction of the coinvariants along `mk'` is the `G`-representation `toCoinvariants`.
   ObjectProperty.homMk (Rep.toCoinvariantsMkQ V.obj N)
@@ -136,7 +130,7 @@ theorem quotientToCoinvariantsMkQ_hom_hom_apply (V : SmoothRep.{w} A G) (v : V.o
 theorem quotientToCoinvariantsMkQ_naturality {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
     f ≫ quotientToCoinvariantsMkQ A N W =
       quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).map
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
           ((quotientToCoinvariantsFunctor A N).map f) :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun _ ↦ rfl
 
@@ -148,9 +142,9 @@ variable {A N}
 theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
     {W : SmoothRep.{w} A (G ⧸ N)} {f g : (quotientToCoinvariantsFunctor A N).obj V ⟶ W}
     (h : quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).map f =
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f =
       quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).map g) : f = g :=
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map g) : f = g :=
   ObjectProperty.hom_ext _ <| (Rep.quotientToCoinvariantsHomEquiv N V.obj W.obj).injective <|
     Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
       ((Rep.quotientToCoinvariantsHomEquiv_apply_hom_apply N V.obj W.obj f.hom v).trans
@@ -160,7 +154,7 @@ theorem quotientToCoinvariantsFunctor_hom_ext {V : SmoothRep.{w} A G}
 /-- **The universal property of the coinvariants.** A morphism from `V` to the restriction of a
 smooth representation `W` of `G ⧸ N` factors through the projection `V ⟶ V_N`. -/
 noncomputable def quotientToCoinvariantsDesc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
-    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj W) :
+    (f : V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W) :
     (quotientToCoinvariantsFunctor A N).obj V ⟶ W :=
   ObjectProperty.homMk ((Rep.quotientToCoinvariantsHomEquiv N V.obj W.obj).symm f.hom)
 
@@ -168,7 +162,7 @@ noncomputable def quotientToCoinvariantsDesc {V : SmoothRep.{w} A G} {W : Smooth
 @[simp]
 theorem quotientToCoinvariantsDesc_hom_hom_apply_mk {V : SmoothRep.{w} A G}
     {W : SmoothRep.{w} A (G ⧸ N)}
-    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj W)
+    (f : V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W)
     (v : V.obj) :
     (quotientToCoinvariantsDesc f).hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
       f.hom.hom v :=
@@ -178,9 +172,9 @@ theorem quotientToCoinvariantsDesc_hom_hom_apply_mk {V : SmoothRep.{w} A G}
 `quotientToCoinvariantsFunctor_hom_ext`, this characterizes the induced morphism. -/
 @[reassoc (attr := simp)]
 theorem quotientToCoinvariantsMkQ_desc {V : SmoothRep.{w} A G} {W : SmoothRep.{w} A (G ⧸ N)}
-    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj W) :
+    (f : V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W) :
     quotientToCoinvariantsMkQ A N V ≫
-      (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).map
+      (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map
         (quotientToCoinvariantsDesc f) = f :=
   ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun v ↦
     quotientToCoinvariantsDesc_hom_hom_apply_mk f v
@@ -193,7 +187,7 @@ ones. The unit is the projection `V ⟶ V_N`, and the counit is the morphism ind
 identity. -/
 noncomputable def quotientToCoinvariantsAdjunction :
     quotientToCoinvariantsFunctor.{w} A N ⊣
-      resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩ :=
+      resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N) :=
   -- Both functors commute with the inclusion into all representations by definition.
   (Rep.quotientToCoinvariantsAdjunction A N).restrictFullyFaithful
     (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
@@ -209,7 +203,7 @@ theorem quotientToCoinvariantsAdjunction_unit_app (V : SmoothRep.{w} A G) :
       (Rep.quotientToCoinvariantsAdjunction A N).unit.app V.obj ≫
         (Rep.resFunctor (QuotientGroup.mk' N)).map (𝟙 (V.obj.quotientToCoinvariants N)) ≫ 𝟙 _ :=
     Adjunction.map_restrictFullyFaithful_unit_app (L := quotientToCoinvariantsFunctor A N)
-      (R := resFunctor A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩)
+      (R := resFunctor A (Subgroup.quotientMkContinuousMonoidHom N))
       (Rep.quotientToCoinvariantsAdjunction A N)
       (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
       V
@@ -226,14 +220,14 @@ theorem quotientToCoinvariantsAdjunction_homEquiv_apply {V : SmoothRep.{w} A G}
     {W : SmoothRep.{w} A (G ⧸ N)} (f : (quotientToCoinvariantsFunctor A N).obj V ⟶ W) :
     (quotientToCoinvariantsAdjunction A N).homEquiv V W f =
       quotientToCoinvariantsMkQ A N V ≫
-        (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).map f := by
+        (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).map f := by
   rw [Adjunction.homEquiv_unit, quotientToCoinvariantsAdjunction_unit_app]
 
 /-- The inverse of the adjunction is the morphism given by the universal property. -/
 @[simp]
 theorem quotientToCoinvariantsAdjunction_homEquiv_symm_apply {V : SmoothRep.{w} A G}
     {W : SmoothRep.{w} A (G ⧸ N)}
-    (f : V ⟶ (resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj W) :
+    (f : V ⟶ (resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W) :
     ((quotientToCoinvariantsAdjunction A N).homEquiv V W).symm f =
       quotientToCoinvariantsDesc f := by
   rw [Equiv.symm_apply_eq, quotientToCoinvariantsAdjunction_homEquiv_apply,
@@ -244,7 +238,7 @@ theorem quotientToCoinvariantsAdjunction_homEquiv_symm_apply {V : SmoothRep.{w} 
 theorem quotientToCoinvariantsAdjunction_counit_app (W : SmoothRep.{w} A (G ⧸ N)) :
     (quotientToCoinvariantsAdjunction A N).counit.app W =
       quotientToCoinvariantsDesc
-        (𝟙 ((resFunctor.{w} A ⟨QuotientGroup.mk' N, QuotientGroup.continuous_mk⟩).obj W)) := by
+        (𝟙 ((resFunctor.{w} A (Subgroup.quotientMkContinuousMonoidHom N)).obj W)) := by
   rw [← Adjunction.homEquiv_symm_id, quotientToCoinvariantsAdjunction_homEquiv_symm_apply]
 
 instance : (quotientToCoinvariantsFunctor.{w} A N).IsLeftAdjoint :=
