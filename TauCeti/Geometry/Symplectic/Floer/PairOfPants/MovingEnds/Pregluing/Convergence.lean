@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 
