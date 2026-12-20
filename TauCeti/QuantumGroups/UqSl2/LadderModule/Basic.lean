@@ -12,7 +12,6 @@ public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
 
-import TauCeti.Algebra.Field.Basic
 
 import Mathlib.Tactic
 

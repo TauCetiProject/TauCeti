@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
 public import TauCeti.RingTheory.Semisimple.Schur
 
-import TauCeti.Algebra.Field.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
