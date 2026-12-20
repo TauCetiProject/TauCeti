@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.Data.Nat.Factorial.Field
+import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -59,6 +60,11 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   `f : Fin n → ι` of `∏ᵢ cᵢ #(f⁻¹ {i})`.
 * `TauCeti.factorial_mul_coeff_egf_pow`: if `c 0 = 0`, then `n! [Xⁿ] (egf c)^k` is `k!` times the
   sum over the partitions of `Fin n` into `k` blocks of `∏ B, c #B`.
+* `Finset.factorial_card_mul_coeff_egf_pow`: the same on a finite set `s`: if `c 0 = 0`, then
+  `(#s)! [X^#s] (egf c)^k` is `k!` times the sum over the partitions of `s` into `k` blocks of
+  `∏ B, c #B`.
+* `Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow`: if `c 0 = 0` and `k! egf a = (egf c)^k`,
+  then the sum over the partitions of `s` into `k` blocks of `∏ B, c #B` is `a #s`.
 * `TauCeti.egf_blockProductSum`: the exponential formula
   `egf (blockProductSum c) = exp (egf c)` for `c 0 = 0`.
 * `TauCeti.factorial_smul_egf_eq_pow`: the recurrence `a(n+1, k+1) = a(n, k) + c n a(n, k+1)`
@@ -252,6 +258,39 @@ theorem factorial_mul_coeff_egf_pow (c : ℕ → R) (hc : c 0 = 0) (n k : ℕ) :
     (fun B : Finset (Fin n) => c #B) (by simpa using hc)
   rw [Fintype.card_fin] at h
   rw [h, ← factorial_mul_coeff_prod_egf, prod_const, card_univ, Fintype.card_fin]
+
+/-- **The exponential formula with `k` blocks, on a finite set.** If `c 0 = 0`, then for every
+finite set `s`, `(#s)!` times the coefficient of `X^#s` in `(egf c)^k` is `k!` times the sum,
+over the partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B`. -/
+theorem _root_.Finset.factorial_card_mul_coeff_egf_pow {α : Type*} [DecidableEq α] (s : Finset α)
+    (c : ℕ → R) (hc : c 0 = 0) (k : ℕ) :
+    ((#s)! : R) * coeff #s (egf c ^ k) =
+      k ! * ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B := by
+  -- Transport to `Fin n` along an enumeration of `s`.
+  obtain ⟨n, f, hf, rfl⟩ : ∃ (n : ℕ) (f : Fin n → α), Function.Injective f ∧ univ.image f = s :=
+    ⟨#s, (↑) ∘ s.equivFin.symm, Subtype.val_injective.comp s.equivFin.symm.injective, by
+      rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]⟩
+  rw [card_image_of_injective _ hf, card_univ, Fintype.card_fin,
+    factorial_mul_coeff_egf_pow c hc, sum_filter, sum_filter]
+  congr 1
+  -- Pulling back along `f` matches the partitions and preserves the block sizes.
+  refine (Fintype.sum_bijective _ (Finpartition.comap_bijective_of_injOn hf.injOn) _ _
+    fun P => ?_).symm
+  rw [Finpartition.card_parts_comap, Finpartition.prod_parts_comap]
+  refine if_congr Iff.rfl (prod_congr rfl fun C hC => ?_) rfl
+  rw [← card_image_of_injective _ hf, Finpartition.image_filter_mem_of_mem_parts hC]
+
+/-- **Reading off a count from the exponential formula with `k` blocks.** If `c 0 = 0` and the
+sequence `a` satisfies `k! egf a = (egf c)^k`, then for every finite set `s` the sum, over the
+partitions `P` of `s` into exactly `k` blocks, of `∏ B ∈ P.parts, c #B` is `a #s`. -/
+theorem _root_.Finset.sum_finpartition_prod_eq_of_smul_egf_eq_pow {α : Type*} [DecidableEq α]
+    (s : Finset α) {a c : ℕ → R} {k : ℕ} (hc : c 0 = 0) (h : (k ! : ℚ) • egf a = egf c ^ k) :
+    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, c #B = a #s := by
+  have hk : IsUnit (k ! : R) :=
+    .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
+  refine hk.mul_left_cancel ?_
+  rw [← factorial_card_mul_coeff_egf_pow s c hc, ← h, coeff_smul, mul_smul_comm,
+    factorial_mul_coeff_egf, Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
 
 end CommSemiring
 

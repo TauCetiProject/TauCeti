@@ -345,6 +345,16 @@ section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- If a function takes values in a closed interval almost everywhere for a finite
+nonzero measure, its average belongs to that interval. -/
+theorem laverage_mem_Icc
+    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, g x ∈ Set.Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Set.Icc a b := by
+  constructor
+  · exact (laverage_const (μ := μ) a).symm.trans_le
+      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
+  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
+
 /-- A finite constant factor comes out of the lower average, as it does out of the average
 (`MeasureTheory.average_const_mul`). -/
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BorelCoproduct
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.Group.AddChar.Nat
