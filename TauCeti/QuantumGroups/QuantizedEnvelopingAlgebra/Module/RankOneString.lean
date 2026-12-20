@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.Data.Finsupp.PointwiseScalar
+import TauCeti.Data.Finsupp.Pointwise.Scalar
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 
 /-!
@@ -634,8 +634,9 @@ theorem IsStringDecomposition.unique_normalizedF {i : ι}
   let : SMul (ℕ → K) (ℕ →₀ M) := Finsupp.pointwiseScalar
   let g := stringScalar D q i lam
   have h := ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • us)
-      fun _ => rfl).mp hus).unique_f hgen
-    ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • vs) fun _ => rfl).mp hvs)
+      (Finsupp.pointwiseScalar_smul_apply g us)).mp hus).unique_f hgen
+    ((isStringDecomposition_normalizedF_iff i hgen.ne_zero (us := g • vs)
+      (Finsupp.pointwiseScalar_smul_apply g vs)).mp hvs)
   ext n
   have hn := DFunLike.congr_fun h n
   rw [Finsupp.pointwiseScalar_smul_apply, Finsupp.pointwiseScalar_smul_apply] at hn
