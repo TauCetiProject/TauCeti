@@ -20,8 +20,11 @@ A linear form `φ` on a module `M` over a commutative semiring `R` extends uniqu
 `SymmetricAlgebra.pderiv φ` of the symmetric algebra `Sym M`, sending each generator `ι m` to
 the scalar `φ m`. For the polynomial functions `Sym(V*)` on a vector space `V`, the derivative
 along the evaluation at `v ∈ V` is the directional derivative along `v`. In the coordinates of a
-basis `b` of `M`, the derivative along the coordinate form `b.coord j` is Mathlib's partial
-derivative `MvPolynomial.pderiv j` (`SymmetricAlgebra.equivMvPolynomial_pderiv_coord`).
+basis `b` of `M`, differentiation along any linear form `φ` is the polynomial derivation
+sending `MvPolynomial.X i` to `MvPolynomial.C (φ (b i))`
+(`SymmetricAlgebra.equivMvPolynomial_pderiv`). Differentiation along the coordinate form
+`b.coord j` specializes this to Mathlib's partial derivative `MvPolynomial.pderiv j`
+(`SymmetricAlgebra.equivMvPolynomial_pderiv_coord`).
 
 ## Main definitions
 
@@ -35,7 +38,9 @@ derivative `MvPolynomial.pderiv j` (`SymmetricAlgebra.equivMvPolynomial_pderiv_c
   fixed polynomial evaluated at an eigenpoint.
 * `SymmetricAlgebra.pderiv_eq_sum`: a derivative along a linear form expands along the
   derivatives along the coordinate forms of a finite basis.
-* `SymmetricAlgebra.equivMvPolynomial_pderiv_coord`: in coordinates, the derivatives along the
+* `SymmetricAlgebra.equivMvPolynomial_pderiv`: in any basis, differentiation along `φ` is the
+  polynomial derivation sending `X i` to `C (φ (b i))`.
+* `SymmetricAlgebra.equivMvPolynomial_pderiv_coord`: as a specialization, the derivatives along the
   coordinate forms are the partial derivatives of polynomials.
 
 ## References

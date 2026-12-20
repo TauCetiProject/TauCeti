@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import TauCeti.RingTheory.MvPolynomial.Derivation
 
 /-!
 # The polynomial Heisenberg Fock action in any chosen basis
@@ -65,12 +66,6 @@ namespace TauCeti.HeisenbergFockSpace
 
 variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
 
-/-- The constructor equivalence applies by the same derivation constructor.
-This equation keeps its anonymous implementation out of the positive-mode proof. -/
-private theorem mkDerivationEquiv_apply (f : (Σ _ : ℕ, I) → MvPolynomial (Σ _ : ℕ, I) R) :
-    (MvPolynomial.mkDerivationEquiv R) f = MvPolynomial.mkDerivation R f :=
-  (rfl)
-
 private def polynomialAnnihilation (b : Module.Basis I R H) (B : LinearMap.BilinForm R H)
     (j : ℕ) : H →ₗ[R] Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
       (MvPolynomial (Σ _ : ℕ, I) R) :=
@@ -128,7 +123,7 @@ theorem polynomialModeOperator_ofNat_succ (b : Module.Basis I R H)
       else 0)) h = (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) := by
     funext ia
     by_cases hj : ia.1 = j <;> simp [hj, LinearMap.pi_apply]
-  simp [polynomialModeOperator, polynomialAnnihilation, mkDerivationEquiv_apply, hpi]
+  simp [polynomialModeOperator, polynomialAnnihilation, MvPolynomial.mkDerivationEquiv_apply, hpi]
 
 /-- The positive mode `j + 1` is `j + 1` times the Gram contraction derivation. -/
 theorem polynomialModeOperator_natCast_add_one (b : Module.Basis I R H)
@@ -192,6 +187,16 @@ theorem polynomialModeOperator_neg_natCast_sub_one_apply_fintype [Fintype I]
       (∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩) * p := by
   rw [show -(j : ℤ) - 1 = Int.negSucc j by omega, polynomialModeOperator_negSucc_fintype,
     LinearMap.mulLeft_apply]
+
+/-- Every positive mode is the weighted Gram contraction derivation on arbitrary states. -/
+@[simp low]
+theorem polynomialModeOperator_natCast_add_one_apply (b : Module.Basis I R H)
+    (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) (p : MvPolynomial (Σ _ : ℕ, I) R) :
+    polynomialModeOperator b B ((j : ℤ) + 1) h p =
+      ((j : R) + 1) • MvPolynomial.mkDerivation R
+        (fun ia : Σ _ : ℕ, I => if ia.1 = j then B h (b ia.2) • 1 else 0) p := by
+  rw [polynomialModeOperator_natCast_add_one]
+  rfl
 
 /-- Every positive mode in a finite basis is the weighted full partial-derivative sum. -/
 @[simp]
