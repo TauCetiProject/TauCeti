@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Algebra.GroupWithZero.Action.Units
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.RingTheory.Nilpotent.Basic
+import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Geometric sums of unipotent elements
@@ -29,6 +30,8 @@ line.
 
 ## Main results
 
+* `Units.isNilpotent_conj_sub_one_iff`: a conjugate of a unit is unipotent if and only if
+  the unit is unipotent.
 * `IsNilpotent.isNilpotent_pow_sub_one`: a power of a unipotent element is unipotent.
 * `IsNilpotent.isUnit_geom_sum`: the geometric sum `∑ i < n, x ^ i` of a unipotent `x` is a unit
   when `n` is a unit.
@@ -72,3 +75,13 @@ theorem pow_smul_eq_self_iff {M : Type*} [AddCommGroup M] [Module A M]
   exact (hx.isUnit_geom_sum hn).smul_eq_zero
 
 end IsNilpotent
+
+/-- A conjugate of a unit is unipotent if and only if the unit is unipotent. -/
+@[simp]
+theorem Units.isNilpotent_conj_sub_one_iff {A : Type*} [Ring A] (v w : Aˣ) :
+    IsNilpotent ((v : A) * w * (v⁻¹ : Aˣ) - 1) ↔ IsNilpotent ((w : A) - 1) := by
+  have conj (v w : Aˣ) (h : IsNilpotent ((w : A) - 1)) :
+      IsNilpotent ((v : A) * w * (v⁻¹ : Aˣ) - 1) := by
+    simpa [ConjAct.units_smul_def, smul_sub] using
+      h.map (MulSemiringAction.toRingHom (ConjAct Aˣ) A (ConjAct.toConjAct v))
+  exact ⟨fun h ↦ by simpa [mul_assoc] using conj v⁻¹ (v * w * v⁻¹) (by simpa using h), conj v w⟩

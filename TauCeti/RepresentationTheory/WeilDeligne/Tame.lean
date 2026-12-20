@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Nilpotent.QuasiUnipotent
+
+/-!
+# Weil–Deligne data of the tame group
+
+Let `A` be a ring that is an algebra over the rational numbers. The group with the generators `τ`
+and `F` and the relation `F * τ * F⁻¹ = τ ^ q` is the discrete tame group. A homomorphism from it to
+the units of `A` is a pair `(u, F)` with `F * u * F⁻¹ = u ^ q`. The pairs with `u` quasi-unipotent
+correspond to triples `(u₀, F, N)`: a pair with the tame relation, where `u₀` has finite order, and
+a nilpotent element `N` with `F * N * F⁻¹ = q • N` that commutes with `u₀`. These triples are the
+Weil–Deligne parameters of the tame group with values in `A`, in terms of the generators.
+
+## Main declarations
+
+* `Units.tamePairEquiv`: pairs with the tame relation and Weil–Deligne data.
+
+## References
+
+* P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, in
+  *Modular functions of one variable II*, Lecture Notes in Math. 349 (1973), §8.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Definition VIII.2.4 and Proposition VIII.2.5.
+-/
+
+public section
+
+open TauCeti
+
+namespace Units
+
+variable {A : Type*} [Ring A] [Algebra ℚ A] {q : ℕ}
+
+/-- **Weil–Deligne data of the tame group.** Pairs `(u, F)` of units with the tame relation
+`F * u * F⁻¹ = u ^ q` and `u` quasi-unipotent correspond to triples `(u₀, F, N)`: a pair with the
+tame relation such that `u₀` has finite order, and a nilpotent element `N` that commutes with `u₀`
+and satisfies `F * N * F⁻¹ = q • N`. -/
+noncomputable def tamePairEquiv (q : ℕ) :
+    {z : Aˣ × Aˣ // z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1} ≃
+      {z : (Aˣ × Aˣ) × A // (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
+        IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2} where
+  toFun z := ⟨((finitePart z.val.1, z.val.2), monodromy z.val.1),
+    ⟨conj_finitePart_of_conj_eq_pow z.property.1, isOfFinOrder_finitePart z.property.2⟩,
+    isNilpotent_monodromy _, commute_finitePart_monodromy _,
+    conj_monodromy_of_conj_eq_pow z.property.1⟩
+  invFun z := ⟨(z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2),
+    conj_mul_exp_of_conj_eq_pow z.property.2.1 z.property.2.2.1 z.property.1.1 z.property.2.2.2,
+    isQuasiUnipotent_mul_exp z.property.1.2 z.property.2.1 z.property.2.2.1⟩
+  left_inv z := Subtype.ext (Prod.ext (finitePart_mul_exp_monodromy _) rfl)
+  right_inv z := by
+    obtain ⟨⟨⟨v, F⟩, x⟩, ⟨h, hv⟩, hx, hc, hF⟩ := z
+    exact Subtype.ext (Prod.ext (Prod.ext (finitePart_mul_exp hv hx hc) rfl)
+      (monodromy_mul_exp hv hx hc))
+
+/-- The Weil–Deligne data of a pair: the part of finite order, `F` and the monodromy operator. -/
+@[simp]
+theorem coe_tamePairEquiv_apply
+    (z : {z : Aˣ × Aˣ // z.2 * z.1 * z.2⁻¹ = z.1 ^ q ∧ IsQuasiUnipotent z.1}) :
+    (tamePairEquiv q z : (Aˣ × Aˣ) × A) = ((finitePart z.val.1, z.val.2), monodromy z.val.1) :=
+  (rfl)
+
+/-- The pair of the Weil–Deligne data `(u₀, F, N)` is `(u₀ * exp N, F)`. -/
+@[simp]
+theorem coe_tamePairEquiv_symm_apply
+    (z : {z : (Aˣ × Aˣ) × A // (z.1.2 * z.1.1 * z.1.2⁻¹ = z.1.1 ^ q ∧ IsOfFinOrder z.1.1) ∧
+      IsNilpotent z.2 ∧ Commute (z.1.1 : A) z.2 ∧ z.1.2 * z.2 * (z.1.2⁻¹ : Aˣ) = q • z.2}) :
+    ((tamePairEquiv q).symm z : Aˣ × Aˣ) =
+      (z.val.1.1 * nilpotentExpUnit z.property.2.1, z.val.1.2) :=
+  (rfl)
+
+end Units
