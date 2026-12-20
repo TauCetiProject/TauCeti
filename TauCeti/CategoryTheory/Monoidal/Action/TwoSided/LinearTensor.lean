@@ -80,6 +80,22 @@ noncomputable def twoSidedLinearTensorFunctorIso :
     (fun P ↦ eqToIso ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
       (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)))
 
+/-- The forward object-copy comparison is the prescribed object transport. -/
+@[simp]
+theorem twoSidedLinearTensorFunctorIso_hom_app (P : LinearTensor k C Cᴹᵒᵖ) :
+    (twoSidedLinearTensorFunctorIso k C).hom.app P =
+      eqToHom ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
+        (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)) := by
+  rfl
+
+/-- The inverse object-copy comparison is the reverse prescribed object transport. -/
+@[simp]
+theorem twoSidedLinearTensorFunctorIso_inv_app (P : LinearTensor k C Cᴹᵒᵖ) :
+    (twoSidedLinearTensorFunctorIso k C).inv.app P =
+      eqToHom ((LinearTensor.lift_obj (k := k) (twoSidedTensorBifunctor C) P).trans
+        (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)).symm := by
+  rfl
+
 instance : (twoSidedLinearTensorFunctor k C).Additive :=
   Functor.additive_of_iso (twoSidedLinearTensorFunctorIso k C)
 

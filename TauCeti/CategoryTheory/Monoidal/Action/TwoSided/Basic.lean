@@ -106,9 +106,14 @@ theorem twoSidedTensorBifunctor_obj_map_app (X : C) {Y Y' : Cᴹᵒᵖ} (g : Y �
   change X ◁ (Z ◁ g.unmop) = 𝟙 _ ≫ X ◁ (Z ◁ g.unmop) ≫ 𝟙 _
   simp only [Category.id_comp, Category.comp_id]
 
-instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive := by
-  let G := unmopFunctor C ⋙ (curriedTensor C).flip
-  exact inferInstanceAs (G ⋙ (Functor.whiskeringRight C C C).obj (tensorLeft X)).Additive
+instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Additive where
+  map_add := by
+    intro Y Y' f g
+    apply NatTrans.ext
+    funext Z
+    simp only [NatTrans.app_add, twoSidedTensorBifunctor_obj_map_app,
+      unmop_add, MonoidalPreadditive.whiskerLeft_add, Preadditive.comp_add,
+      Preadditive.add_comp]
 
 instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
   map_smul := by
@@ -119,10 +124,15 @@ instance (X : C) : ((twoSidedTensorBifunctor C).obj X).Linear k where
     change X ◁ (Z ◁ (a • f).unmop) = a • X ◁ (Z ◁ f.unmop)
     rw [unmop_smul, MonoidalLinear.whiskerLeft_smul, MonoidalLinear.whiskerLeft_smul]
 
-instance : (twoSidedTensorBifunctor C).Additive := by
-  let G := unmopFunctor C ⋙ (curriedTensor C).flip
-  exact inferInstanceAs (curriedTensor C ⋙ Functor.whiskeringRight C C C ⋙
-    (Functor.whiskeringLeft _ _ _).obj G).Additive
+instance : (twoSidedTensorBifunctor C).Additive where
+  map_add := by
+    intro X X' f g
+    apply NatTrans.ext
+    funext Y
+    apply NatTrans.ext
+    funext Z
+    simp only [NatTrans.app_add, twoSidedTensorBifunctor_map_app_app,
+      MonoidalPreadditive.add_whiskerRight, Preadditive.comp_add, Preadditive.add_comp]
 
 instance : (twoSidedTensorBifunctor C).Linear k where
   map_smul := by

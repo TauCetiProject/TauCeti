@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
-import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -824,26 +823,13 @@ def natTransOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
 theorem natTransOfEmbedding_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
     (α : embedding C ⋙ F ⟶ embedding C ⋙ G) (X : C) :
     (natTransOfEmbedding α).app ((embedding C).obj X) = α.app X := by
-  let M := (embedding C).obj X
-  let a (i : M.ι) : F.obj ((embedding C).obj (M.X i)) ⟶
-      G.obj ((embedding C).obj (M.X i)) := α.app (M.X i)
-  apply (cancel_mono (M.objIsoBiproductEmbedding G).hom).1
-  change (((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a ≫
-    (M.objIsoBiproductEmbedding G).inv) ≫ (M.objIsoBiproductEmbedding G).hom) =
-    α.app X ≫ (M.objIsoBiproductEmbedding G).hom
-  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  apply biproduct.hom_ext
-  intro i
-  obtain rfl : i = default := Subsingleton.elim _ _
-  change ((M.objIsoBiproductEmbedding F).hom ≫ biproduct.map a) ≫
-      biproduct.π (fun i ↦ G.obj ((embedding C).obj (M.X i))) default =
-    (α.app X ≫ (M.objIsoBiproductEmbedding G).hom) ≫
-      biproduct.π (fun i ↦ G.obj ((embedding C).obj (M.X i))) default
-  rw [Category.assoc, biproduct.map_π, ← Category.assoc]
-  -- The one-term family has the original object as its default entry.
-  erw [objIsoBiproductEmbedding_hom_π_default, Category.id_comp,
-    Category.assoc, objIsoBiproductEmbedding_hom_π_default, Category.comp_id]
-  rfl
+  dsimp only [natTransOfEmbedding]
+  rw [Iso.inv_ext (objIsoBiproductEmbedding_hom_π_default X G)]
+  -- The default entry of the one-term family is definitionally X.
+  erw [biproduct.map_π]
+  erw [← Category.assoc (((embedding C).obj X).objIsoBiproductEmbedding F).hom
+      (biproduct.π _ default) (α.app X),
+    objIsoBiproductEmbedding_hom_π_default X F, Category.id_comp]
 
 /-- Extend an isomorphism between restrictions of additive functors to all finite families. -/
 def natIsoOfEmbedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]

@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Multifunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.TwoSided.LinearTensor
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
-import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 -- Compute the restriction comparisons and pure action data in the coherence proofs.
 import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Basic
@@ -114,15 +113,8 @@ theorem tensorEmbeddingIso_hom_app (P : LinearTensor k C Cᴹᵒᵖ) :
       eqToHom (twoSidedTensorFunctor_obj k C ((Mat_.embedding _).obj P)) ≫
         biproduct.desc (fun _ : PUnit ↦
           eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)) := by
-  -- The defining object comparison is identity at the lifted biproduct carrier.
-  change (Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C))).hom.app P ≫
-    eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd) = 𝟙 _ ≫ biproduct.desc _
-  erw [Mat_.embeddingLiftIso_hom_app, Category.id_comp]
-  apply biproduct.hom_ext'
-  intro i
-  -- Check the projection formula after precomposing with each summand inclusion.
-  erw [biproduct.ι_desc_assoc, biproduct.ι_desc, Category.id_comp]
-  exact (Eq.refl _).symm
+  rcases P with ⟨X, Y⟩
+  exact twoSidedTensorPairIso_hom k C X Y
 
 /-- The inverse restriction comparison includes the summand with its inverse object transport. -/
 @[simp]
@@ -131,17 +123,8 @@ theorem tensorEmbeddingIso_inv_app (P : LinearTensor k C Cᴹᵒᵖ) :
       biproduct.lift (fun _ : PUnit ↦
         eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd).symm) ≫
           eqToHom (twoSidedTensorFunctor_obj k C ((Mat_.embedding _).obj P)).symm := by
-  -- The defining object comparison is identity at the lifted biproduct carrier.
-  change eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd).symm ≫
-    (Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C))).inv.app P =
-      biproduct.lift _ ≫ 𝟙 _
-  erw [Mat_.embeddingLiftIso_inv_app, Category.comp_id]
-  apply biproduct.hom_ext
-  intro i
-  -- Check the inverse formula after postcomposing with each summand projection.
-  erw [Category.assoc, biproduct.lift_π, Category.comp_id]
-  repeat' erw [eqToHom_refl]
-  exact (Eq.refl _).symm
+  rcases P with ⟨X, Y⟩
+  exact twoSidedTensorPairIso_inv k C X Y
 
 open scoped MonoidalLeftAction
 /-- Use the complete pure action while transporting its associativity comparison. -/
