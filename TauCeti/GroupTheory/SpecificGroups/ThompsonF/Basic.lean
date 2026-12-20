@@ -363,6 +363,18 @@ theorem apply_zero : (f : ℝ ≃o ℝ) 0 = 0 :=
 theorem apply_one : (f : ℝ ≃o ℝ) 1 = 1 :=
   OrderIso.apply_eq_self_of_isGreatest f.property.1 (isGreatest_Icc zero_le_one)
 
+/-- An element of `F` fixes every point of `(-∞, 0]`. -/
+theorem apply_of_nonpos {t : ℝ} (ht : t ≤ 0) : (f : ℝ ≃o ℝ) t = t := by
+  rcases ht.lt_or_eq with ht | rfl
+  · exact apply_of_notMem f fun h ↦ ht.not_ge h.1
+  · exact apply_zero f
+
+/-- An element of `F` fixes every point of `[1, ∞)`. -/
+theorem apply_of_one_le {t : ℝ} (ht : 1 ≤ t) : (f : ℝ ≃o ℝ) t = t := by
+  rcases ht.lt_or_eq with ht | rfl
+  · exact apply_of_notMem f fun h ↦ ht.not_ge h.2
+  · exact apply_one f
+
 @[simp]
 theorem zero_le_apply_iff {t : ℝ} : 0 ≤ (f : ℝ ≃o ℝ) t ↔ 0 ≤ t := by
   conv_lhs => rw [← apply_zero f]

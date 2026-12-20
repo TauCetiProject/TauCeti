@@ -12,6 +12,8 @@ public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 # Closed contraction groups in split coordinates
 
 The contraction group is the common zero set of the neutral and expanding coordinates.
+If the initial points tend to one, each limit of forward iterates has zero coordinates
+at all scales of absolute value at most one. The inverse automorphism contracts this limit.
 -/
 
 public section

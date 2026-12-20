@@ -17,9 +17,9 @@ Let `M` and `N` be manifolds modelled on `ℝⁿ` and `ℝⁿ'`, charted togethe
 product charts `c = e.prodEuclidean e'` (`TauCeti.prodEuclideanChartedSpace`). Let `E₀`, `E₁` be
 smooth complex bundles over `M` and `F` one over `N`. A chart term `Op_e(a)` of an operator
 `P : Γ(E₀) → Γ(E₁)`, localized in a chart `e'` of `N` by a cutoff `θ`, acts on pure tensors by
-`s ⊠ u ↦ Op_e(a) s ⊠ θ u`. In the readings of the product chart `c`, this term is
-`O(ε ^ m)`-close to the chart quantization `Q_ε` in `c` of the lift of `a ⊗ 1` cut off near the
-axis of the first factor
+`s ⊠ u ↦ Op_e(a) s ⊠ θ u`, and linearly on their finite sums. In the readings of the product
+chart `c`, this term is `O(ε ^ m)`-close to the chart quantization `Q_ε` in `c` of the lift of
+`a ⊗ 1` cut off near the axis of the first factor
 (`TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rTensor_le`).
 This file carries that comparison to the Sobolev spaces `H^r(M × N; E₀ ⊠ F)` of any chart and frame
 data of `M × N` (`TauCeti.sectionChartReading`; on the source side, with cutoffs adding up to `1`
@@ -29,31 +29,33 @@ unity on `N`. The same is done for the chart terms `s ⊠ u ↦ θ s ⊠ Op_{e'}
 * **One chart term**
   (`TauCeti.exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_rTensor_le`).
   For `m ≥ 0` and charts `e`, `e'` whose sources lie in the base sets of the frames, there is `C`
-  such that for every pure tensor `σ = s ⊠ u`,
+  such that for every finite sum of pure tensors `σ = ∑ₖ sₖ ⊠ uₖ`,
 
-  `‖Op_e(a) s ⊠ θ u - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
+  `‖∑ₖ Op_e(a) sₖ ⊠ θ uₖ - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
 
-  uniformly in the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`.
+  uniformly in the conic cutoff, the frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and `σ`.
 * **The sum over the charts**
   (`TauCeti.exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_rTensor_le`).
   Let `Op_{eᵢ}(aᵢ)` be finitely many chart quantizations and `θⱼ` cutoffs in charts `e'ⱼ` of `N`
   whose pullbacks add up to `1`. Then the classical operator `Q_ε = ∑ᵢ ∑ⱼ Q_{ε,ij}` on `M × N`
-  satisfies the same estimate against `(∑ᵢ Op_{eᵢ}(aᵢ)) s ⊠ u`. On a compact `M` every classical
-  operator `P` is such a sum up to an operator of order `-∞`
+  satisfies the same estimate against `∑ₖ (∑ᵢ Op_{eᵢ}(aᵢ)) sₖ ⊠ uₖ`. On a compact `M` every
+  classical operator `P` is such a sum up to an operator of order `-∞`
   (`exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`),
-  with charts whose sources lie in the base sets of the frames, so this compares `P ⊗ 1` on pure
-  tensors `s ⊠ u`, modulo the order `-∞` remainder of `P` (not treated here), with a classical
+  with charts whose sources lie in the base sets of the frames, so this compares `P ⊗ 1` on finite
+  sums of pure tensors, modulo the order `-∞` remainder of `P` (not treated here), with a classical
   operator on `M × N`.
 * **The second factor**
   (`TauCeti.exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_lTensor_le`,
   `TauCeti.exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le`).
-  The same two estimates hold for `θ s ⊠ Op_{e'}(b) u` and `s ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) u`, with the
+  The same two estimates hold for `∑ₖ θ sₖ ⊠ Op_{e'}(b) uₖ` and `∑ₖ sₖ ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) uₖ`,
+  with the
   lifts of `1 ⊗ b` cut off near the axis of the second factor and a partition of unity on `M`.
 
-For `m = 1` and `r = 1` this is the bound `C ε ‖s ⊠ u‖_{H¹(M × N)}` on pure tensors `s ⊠ u` for
-the `L²(M × N)` norm of the difference between the chart terms of operators of order `1`, amplified
-to `M × N`, and classical operators of order `1` on `M × N`. Extending it from pure tensors to all
-of `H¹(M × N)` is not done here.
+For `m = 1` and `r = 1` this is the bound `C ε ‖σ‖_{H¹(M × N)}` on the finite sums `σ` of pure
+tensors for the `L²(M × N)` norm of the difference between the chart terms of operators of order
+`1`, amplified to `M × N`, and classical operators of order `1` on `M × N`, with one constant for
+all such `σ`. The amplified chart terms enter only through the hypothesis on `σ'`, on these finite
+sums; extending the estimate to their closure in `H¹(M × N)` is not done here.
 
 Behind these is a transfer from one chart to the manifold
 (`TauCeti.exists_norm_sectionChartReading_le_of_eLpNorm_fourier_le`): a section `D` that lives where
@@ -147,12 +149,13 @@ Let `Q_ε` be the chart quantization in the product chart `c = e.prodEuclidean e
 (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E₀ ⊠ F) → Γ(E₁ ⊠ F)` of order
 `m` on `M × N`. Read sections of `E₀ ⊠ F` and of `E₁ ⊠ F` with any chart and frame data of
 `M × N`, those of `E₀ ⊠ F` with cutoffs adding up to `1` and frame cutoffs equal to `1` over
-them. For every real `r` there is `C` such that, for every pure tensor `σ = s ⊠ u` and
-`σ' = Op_e(a) s ⊠ θ u`,
+them. For every real `r` there is `C` such that, for every finite sum of pure tensors
+`σ = ∑ₖ sₖ ⊠ uₖ` and `σ' = ∑ₖ Op_e(a) sₖ ⊠ θ uₖ`,
 
 `‖σ' - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
 
-uniformly in the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
+uniformly in the conic cutoff, the frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and the finite
+sum. -/
 theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_rTensor_le
     (hm : 0 ≤ m) (hE₀ : e.source ⊆ t₀.baseSet) (hE₁ : e.source ⊆ t₁.baseSet)
     (hτ : e'.source ⊆ τ.baseSet) (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -162,15 +165,16 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_r
     (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
           ExternalTensor ℂ E₁ F⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p)) →
-        (∀ p, σ' p = (e.sectionChartQuantization he t₀ t₁ φ ψ
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p)) →
+        (∀ p, σ' p = ∑ k ∈ S, (e.sectionChartQuantization he t₀ t₁ φ ψ
           ((e.symm_image_tsupport_subset_source φ).trans hE₁)
-          ((e.symm_image_tsupport_subset_source ψ).trans hE₀) a s p.1 ⊗ₜ[ℂ]
-          (e'.cutoffPullback he' θ 1 p.2 • u p.2) : ExternalTensor ℂ E₁ F p)) →
+          ((e.symm_image_tsupport_subset_source ψ).trans hE₀) a (s k) p.1 ⊗ₜ[ℂ]
+          (e'.cutoffPullback he' θ 1 p.2 • u k p.2) : ExternalTensor ℂ E₁ F p)) →
         ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) (σ' -
           (e.prodEuclidean e').sectionChartQuantization
             (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas he he')
@@ -210,15 +214,16 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_r
     (t := T₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (φ := ψ₁) (t' := T₁) (χ := ρ₁) (hχ := hρ₁)
     (b' := b₁) hψ₀ hρψ₀ hc hc₁E Ξ Ξ'
     (((e.prodEuclidean e').symm_image_tsupport_subset_source _).trans hc₀E) r (r - m)
-  refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
+  refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
   -- The difference lives where `Ξ`, read on `M × N`, is `1`.
   refine (hKest _ σ _ (by positivity)
     (cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero he he'
       _ hΞ₁ hΞ₂ fun p h ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq (by ring)
   rw [hσ'] at h
+  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
-      he _ _ _ _ _ _ a s fun h₀ ↦ h (by rw [h₀]; exact ExternalTensor.zero_tmul _),
-    fun h₀ ↦ h (by rw [h₀, zero_smul]; exact ExternalTensor.tmul_zero _)⟩
+      he _ _ _ _ _ _ a (s k) fun h₀ ↦ hk (by rw [h₀]; exact ExternalTensor.zero_tmul _),
+    fun h₀ ↦ hk (by rw [h₀, zero_smul]; exact ExternalTensor.tmul_zero _)⟩
 
 /-- **The chart terms of `P ⊗ 1` summed, in the Sobolev norms of `M × N`.** Let `Op_{eᵢ}(aᵢ)` be
 finitely many chart quantizations of symbols `aᵢ` of order `m ≥ 0` in charts `eᵢ` of `M` and
@@ -229,11 +234,13 @@ the frames. Let `Q_ε = ∑ᵢ ∑ⱼ Q_{ε,ij}` be the sum of the chart quantiz
 near the axis of the first factor, a classical operator `Γ(E₀ ⊠ F) → Γ(E₁ ⊠ F)` of order `m` on
 `M × N`. Read sections of `E₀ ⊠ F` and of `E₁ ⊠ F` with any chart and frame data of `M × N`, those
 of `E₀ ⊠ F` with cutoffs adding up to `1` and frame cutoffs equal to `1` over them. For every real
-`r` there is `C` such that, for every pure tensor `σ = s ⊠ u` and `σ' = (∑ᵢ Op_{eᵢ}(aᵢ)) s ⊠ u`,
+`r` there is `C` such that, for every finite sum of pure tensors `σ = ∑ₖ sₖ ⊠ uₖ` and
+`σ' = ∑ₖ (∑ᵢ Op_{eᵢ}(aᵢ)) sₖ ⊠ uₖ`,
 
 `‖σ' - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
 
-uniformly in the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
+uniformly in the conic cutoff, the frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and the finite
+sum. -/
 theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_rTensor_le
     (hm : 0 ≤ m) {ι ι' : Type*} [Fintype ι] [Fintype ι']
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -253,15 +260,16 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
     (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₀, E₀⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, F⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₀ G, ExternalTensor ℂ E₀ F⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
           ExternalTensor ℂ E₁ F⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E₀ F p)) →
-        (∀ p, σ' p = ((∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i)
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E₀ F p)) →
+        (∀ p, σ' p = ∑ k ∈ S, ((∑ i, (e i).sectionChartQuantization (he i) (t₀ i) (t₁ i) (φ i) (ψ i)
           (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE₁ i))
-          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i)) s p.1 ⊗ₜ[ℂ]
-          u p.2 : ExternalTensor ℂ E₁ F p)) →
+          (((e i).symm_image_tsupport_subset_source (ψ i)).trans (hE₀ i)) (a i)) (s k) p.1 ⊗ₜ[ℂ]
+          u k p.2 : ExternalTensor ℂ E₁ F p)) →
         ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) (σ' - ∑ i, ∑ j,
           ((e i).prodEuclidean (e' j)).sectionChartQuantization
             (OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he i) (he' j))
@@ -282,30 +290,35 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
       (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm
       (hE₀ ij.1) (hE₁ ij.1) (hτ ij.2) (φ ij.1) (ψ ij.1) (hθθ' ij.2) (a ij.1) hψ₀ hρψ₀ r
   refine ⟨∑ ij, C ij, Finset.sum_nonneg fun ij _ ↦ hC0 ij,
-    fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
-  -- The pieces `σ'ᵢⱼ = Op_{eᵢ}(aᵢ) s ⊠ θⱼ u` of `σ'`, as smooth sections of `E₁ ⊠ F`.
+    fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
+  -- The pieces `σ'ᵢⱼ = ∑ₖ Op_{eᵢ}(aᵢ) sₖ ⊠ θⱼ uₖ` of `σ'`, as smooth sections of `E₁ ⊠ F`.
   set σ'' : ι × ι' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V₁ G,
-      ExternalTensor ℂ E₁ F⟯ := fun ij ↦
+      ExternalTensor ℂ E₁ F⟯ := fun ij ↦ ∑ k ∈ S,
     (((e ij.1).sectionChartQuantization (he ij.1) (t₀ ij.1) (t₁ ij.1) (φ ij.1) (ψ ij.1)
       (((e ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hE₁ ij.1))
       (((e ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hE₀ ij.1)) (a ij.1)
-        s).externalTensorComplex
-      ((e' ij.2).cutoffPullback (he' ij.2) (θ ij.2) 1 • u)).prodEuclideanChartedSpace
+        (s k)).externalTensorComplex
+      ((e' ij.2).cutoffPullback (he' ij.2) (θ ij.2) 1 • u k)).prodEuclideanChartedSpace
     with hσ''
-  have hσ''p (ij : ι × ι') (p : M × N) : σ'' ij p = ((e ij.1).sectionChartQuantization (he ij.1)
-      (t₀ ij.1) (t₁ ij.1) (φ ij.1) (ψ ij.1)
+  have hσ''p (ij : ι × ι') (p : M × N) : σ'' ij p = ∑ k ∈ S, ((e ij.1).sectionChartQuantization
+      (he ij.1) (t₀ ij.1) (t₁ ij.1) (φ ij.1) (ψ ij.1)
       (((e ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hE₁ ij.1))
-      (((e ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hE₀ ij.1)) (a ij.1) s p.1 ⊗ₜ[ℂ]
-        ((e' ij.2).cutoffPullback (he' ij.2) (θ ij.2) 1 p.2 • u p.2) :
+      (((e ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hE₀ ij.1)) (a ij.1) (s k)
+        p.1 ⊗ₜ[ℂ] ((e' ij.2).cutoffPullback (he' ij.2) (θ ij.2) 1 p.2 • u k p.2) :
         ExternalTensor ℂ E₁ F p) := by
-    rw [hσ'', ContMDiffSection.prodEuclideanChartedSpace_apply,
+    rw [hσ'', ContMDiffSection.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
       ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
   -- Since the `θⱼ` add up to `1`, `σ'` is the sum of the pieces.
   have hsum : σ' = ∑ i, ∑ j, σ'' (i, j) := by
     ext p
     rw [hσ' p, ContMDiffSection.coe_sum, Finset.sum_apply]
     simp_rw [ContMDiffSection.coe_sum, Finset.sum_apply, hσ''p]
-    conv_lhs => rw [← one_smul ℝ (u p.2), ← hθ p.2, Finset.sum_smul]
+    conv_rhs => enter [2, i]; rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    conv_lhs => rw [← one_smul ℝ (u k p.2), ← hθ p.2, Finset.sum_smul]
     rw [LinearMap.sum_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
       ExternalTensor.sum_tmul]
     simp_rw [ExternalTensor.tmul_sum]
@@ -389,12 +402,13 @@ Let `Q_ε` be the chart quantization in the product chart `c = e.prodEuclidean e
 (`TauCeti.ClassicalSymbol.conicLift`), a classical operator `Γ(E ⊠ F₀) → Γ(E ⊠ F₁)` of order
 `m` on `M × N`. Read sections of `E ⊠ F₀` and of `E ⊠ F₁` with any chart and frame data of
 `M × N`, those of `E ⊠ F₀` with cutoffs adding up to `1` and frame cutoffs equal to `1` over
-them. For every real `r` there is `C` such that, for every pure tensor `σ = s ⊠ u` and
-`σ' = θ s ⊠ Op_{e'}(b) u`,
+them. For every real `r` there is `C` such that, for every finite sum of pure tensors
+`σ = ∑ₖ sₖ ⊠ uₖ` and `σ' = ∑ₖ θ sₖ ⊠ Op_{e'}(b) uₖ`,
 
 `‖σ' - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
 
-uniformly in the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
+uniformly in the conic cutoff, the frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and the finite
+sum. -/
 theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_lTensor_le
     (hm : 0 ≤ m) (hE : e.source ⊆ t.baseSet) (hτ₀ : e'.source ⊆ τ₀.baseSet)
     (hτ₁ : e'.source ⊆ τ₁.baseSet) (φ ψ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
@@ -404,15 +418,16 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_l
     (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
           ExternalTensor ℂ E F₁⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p)) →
-        (∀ p, σ' p = ((e.cutoffPullback he θ 1 p.1 • s p.1) ⊗ₜ[ℂ]
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p)) →
+        (∀ p, σ' p = ∑ k ∈ S, ((e.cutoffPullback he θ 1 p.1 • s k p.1) ⊗ₜ[ℂ]
           e'.sectionChartQuantization he' τ₀ τ₁ φ ψ
             ((e'.symm_image_tsupport_subset_source φ).trans hτ₁)
-            ((e'.symm_image_tsupport_subset_source ψ).trans hτ₀) b u p.2 :
+            ((e'.symm_image_tsupport_subset_source ψ).trans hτ₀) b (u k) p.2 :
           ExternalTensor ℂ E F₁ p)) →
         ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) (σ' -
           (e.prodEuclidean e').sectionChartQuantization
@@ -451,15 +466,16 @@ theorem exists_norm_sectionChartReading_sub_sectionChartQuantization_conicLift_l
     (t := T₀) (hρ := hρ₀) (b := b₀) (he' := hc₁) (φ := ψ₁) (t' := T₁) (χ := ρ₁) (hχ := hρ₁)
     (b' := b₁) hψ₀ hρψ₀ hc hc₁E Ξ Ξ'
     (((e.prodEuclidean e').symm_image_tsupport_subset_source _).trans hc₀E) r (r - m)
-  refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
+  refine ⟨K * C, by positivity, fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
   -- The difference lives where `Ξ`, read on `M × N`, is `1`.
   refine (hKest _ σ _ (by positivity)
     (cutoffPullback_prodEuclideanCutoff_eq_one_of_sub_sectionChartQuantization_apply_ne_zero he he'
       _ hΞ₁ hΞ₂ fun p h ↦ ?_) (hest χ f hε hR₁ hR hσ hσ')).trans_eq (by ring)
   rw [hσ'] at h
-  exact ⟨fun h₀ ↦ h (by rw [h₀, zero_smul]; exact ExternalTensor.zero_tmul _),
+  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨fun h₀ ↦ hk (by rw [h₀, zero_smul]; exact ExternalTensor.zero_tmul _),
     OpenPartialHomeomorph.cutoffPullback_ne_zero_of_sectionChartQuantization_apply_ne_zero
-      he' _ _ _ _ _ _ b u fun h₀ ↦ h (by rw [h₀]; exact ExternalTensor.tmul_zero _)⟩
+      he' _ _ _ _ _ _ b (u k) fun h₀ ↦ hk (by rw [h₀]; exact ExternalTensor.tmul_zero _)⟩
 
 /-- **The chart terms of `1 ⊗ Q` summed, in the Sobolev norms of `M × N`.** Let `Op_{e'ᵢ}(bᵢ)` be
 finitely many chart quantizations of symbols `bᵢ` of order `m ≥ 0` in charts `e'ᵢ` of `N` and
@@ -470,11 +486,13 @@ frames. Let `Q_ε = ∑ᵢ ∑ⱼ Q_{ε,ij}` be the sum of the chart quantizatio
 near the axis of the second factor, a classical operator `Γ(E ⊠ F₀) → Γ(E ⊠ F₁)` of order `m` on
 `M × N`. Read sections of `E ⊠ F₀` and of `E ⊠ F₁` with any chart and frame data of `M × N`, those
 of `E ⊠ F₀` with cutoffs adding up to `1` and frame cutoffs equal to `1` over them. For every real
-`r` there is `C` such that, for every pure tensor `σ = s ⊠ u` and `σ' = s ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) u`,
+`r` there is `C` such that, for every finite sum of pure tensors `σ = ∑ₖ sₖ ⊠ uₖ` and
+`σ' = ∑ₖ sₖ ⊠ (∑ᵢ Op_{e'ᵢ}(bᵢ)) uₖ`,
 
 `‖σ' - Q_ε σ‖_{H^{r - m}(M × N)} ≤ C ε ^ m ‖σ‖_{H^r(M × N)}`,
 
-uniformly in the conic cutoff, the frequency cutoff, `ε > 0` and `R ≥ max 1 ε⁻¹`. -/
+uniformly in the conic cutoff, the frequency cutoff, `ε > 0`, `R ≥ max 1 ε⁻¹` and the finite
+sum. -/
 theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLift_lTensor_le
     (hm : 0 ≤ m) {ι ι' : Type*} [Fintype ι] [Fintype ι']
     {e' : ι → OpenPartialHomeomorph N (CoordinateSpace n')}
@@ -493,14 +511,16 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
     (hρψ₀ : ∀ k, ∀ z ∈ tsupport (ψ₀ k), ρ₀ k ((c₀ k).symm z) = 1) (r : ℝ) :
     ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (f : FrequencyCutoff (CoordinateSpace (n + n'))) {ε R : ℝ}
       (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R →
-      ∀ {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
+      ∀ {κ : Type*} {S : Finset κ} {s : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+        {u : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G₀, F₀⟯}
         {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₀, ExternalTensor ℂ E F₀⟯}
         {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
           ExternalTensor ℂ E F₁⟯},
-        (∀ p, σ p = (s p.1 ⊗ₜ[ℂ] u p.2 : ExternalTensor ℂ E F₀ p)) →
-        (∀ p, σ' p = (s p.1 ⊗ₜ[ℂ] (∑ i, (e' i).sectionChartQuantization (he' i) (τ₀ i) (τ₁ i)
-          (φ i) (ψ i) (((e' i).symm_image_tsupport_subset_source (φ i)).trans (hτ₁ i))
-          (((e' i).symm_image_tsupport_subset_source (ψ i)).trans (hτ₀ i)) (b i)) u p.2 :
+        (∀ p, σ p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] u k p.2 : ExternalTensor ℂ E F₀ p)) →
+        (∀ p, σ' p = ∑ k ∈ S, (s k p.1 ⊗ₜ[ℂ] (∑ i, (e' i).sectionChartQuantization (he' i)
+          (τ₀ i) (τ₁ i) (φ i) (ψ i)
+          (((e' i).symm_image_tsupport_subset_source (φ i)).trans (hτ₁ i))
+          (((e' i).symm_image_tsupport_subset_source (ψ i)).trans (hτ₀ i)) (b i)) (u k) p.2 :
           ExternalTensor ℂ E F₁ p)) →
         ‖sectionChartReading hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ (r - m) (σ' - ∑ i, ∑ j,
           ((e j).prodEuclidean (e' i)).sectionChartQuantization
@@ -522,21 +542,23 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
       (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hm
       (hE ij.2) (hτ₀ ij.1) (hτ₁ ij.1) (φ ij.1) (ψ ij.1) (hθθ' ij.2) (b ij.1) hψ₀ hρψ₀ r
   refine ⟨∑ ij, C ij, Finset.sum_nonneg fun ij _ ↦ hC0 ij,
-    fun χ f ε R hε hR₁ hR s u σ σ' hσ hσ' ↦ ?_⟩
-  -- The pieces `σ'ᵢⱼ = θⱼ s ⊠ Op_{e'ᵢ}(bᵢ) u` of `σ'`, as smooth sections of `E ⊠ F₁`.
+    fun χ f ε R hε hR₁ hR κ S s u σ σ' hσ hσ' ↦ ?_⟩
+  -- The pieces `σ'ᵢⱼ = ∑ₖ θⱼ sₖ ⊠ Op_{e'ᵢ}(bᵢ) uₖ` of `σ'`, as smooth sections of `E ⊠ F₁`.
   let σ'' : ι × ι' → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ V G₁,
-      ExternalTensor ℂ E F₁⟯ := fun ij ↦
-    (((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 • s).externalTensorComplex
+      ExternalTensor ℂ E F₁⟯ := fun ij ↦ ∑ k ∈ S,
+    (((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 • s k).externalTensorComplex
       ((e' ij.1).sectionChartQuantization (he' ij.1) (τ₀ ij.1) (τ₁ ij.1) (φ ij.1) (ψ ij.1)
         (((e' ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hτ₁ ij.1))
         (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1)
-        u)).prodEuclideanChartedSpace
+        (u k))).prodEuclideanChartedSpace
   have hσ''p (ij : ι × ι') (p : M × N) : σ'' ij p =
-      (((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 p.1 • s p.1) ⊗ₜ[ℂ]
+      ∑ k ∈ S, (((e ij.2).cutoffPullback (he ij.2) (θ ij.2) 1 p.1 • s k p.1) ⊗ₜ[ℂ]
         (e' ij.1).sectionChartQuantization (he' ij.1) (τ₀ ij.1) (τ₁ ij.1) (φ ij.1) (ψ ij.1)
         (((e' ij.1).symm_image_tsupport_subset_source (φ ij.1)).trans (hτ₁ ij.1))
-        (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1) u p.2 :
-        ExternalTensor ℂ E F₁ p) := by
+        (((e' ij.1).symm_image_tsupport_subset_source (ψ ij.1)).trans (hτ₀ ij.1)) (b ij.1) (u k)
+          p.2 : ExternalTensor ℂ E F₁ p) := by
+    rw [ContMDiffSection.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [ContMDiffSection.prodEuclideanChartedSpace_apply,
       ContMDiffSection.externalTensorComplex_apply, ContMDiffSection.smul_apply]
   -- Since the `θⱼ` add up to `1`, `σ'` is the sum of the pieces.
@@ -544,7 +566,10 @@ theorem exists_norm_sectionChartReading_sub_sum_sectionChartQuantization_conicLi
     ext p
     rw [hσ' p, ContMDiffSection.coe_sum, Finset.sum_apply]
     simp_rw [ContMDiffSection.coe_sum, Finset.sum_apply, hσ''p]
-    conv_lhs => rw [← one_smul ℝ (s p.1), ← hθ p.1, Finset.sum_smul]
+    conv_rhs => enter [2, i]; rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    conv_lhs => rw [← one_smul ℝ (s k p.1), ← hθ p.1, Finset.sum_smul]
     rw [LinearMap.sum_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
       ExternalTensor.tmul_sum]
     simp_rw [ExternalTensor.sum_tmul]

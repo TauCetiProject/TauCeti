@@ -9,13 +9,12 @@ public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Contracting
 import TauCeti.Dynamics.FixedPoints.FirstExit
 
 /-!
-# Contraction under the inverse automorphism at a limit of forward iterates
+# Contracted nonidentity limits from first exits
 
-If the initial points tend to the identity, every limit of forward iterates has
-zero coordinates at all scales of absolute value at most one. The inverse
-automorphism therefore contracts that limit. In a locally compact group, if infinitely
-many orbits leave each compact set, first exits give a nonidentity limit in any
-prescribed neighborhood of one.
+In a locally compact group with a split automorphism, consider points that tend to one.
+If infinitely many of their forward orbits leave each compact set, first exits give a
+nonidentity limit in any prescribed neighborhood of one. The inverse automorphism
+contracts this limit.
 
 ## References
 

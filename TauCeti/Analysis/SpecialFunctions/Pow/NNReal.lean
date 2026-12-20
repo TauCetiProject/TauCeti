@@ -621,6 +621,13 @@ theorem ofReal_mul_rpow {a : ℝ} (ha : 0 ≤ a) (r d : ℝ) :
     ENNReal.ofReal (a * r) ^ d = ENNReal.ofReal a ^ d * ENNReal.ofReal r ^ d := by
   rw [ofReal_mul ha, mul_rpow_of_ne_top ofReal_ne_top ofReal_ne_top]
 
+/-- Squaring `ENNReal.ofReal (x ^ s) * b` doubles the exponent of the real weight `x ≥ 0`. -/
+theorem sq_ofReal_rpow_mul {x : ℝ} (hx : 0 ≤ x) (s : ℝ) (b : ℝ≥0∞) :
+    (ENNReal.ofReal (x ^ s) * b) ^ 2 = ENNReal.ofReal (x ^ (2 * s)) * b ^ 2 := by
+  rw [mul_pow, ← ofReal_pow (Real.rpow_nonneg hx s), mul_comm (2 : ℝ)]
+  congr 2
+  exact (Real.rpow_mul_natCast hx s 2).symm
+
 /-- For nonnegative bases and exponents, `ENNReal.ofReal` commutes with a product of real powers
 `a ^ p * b ^ q`. -/
 theorem ofReal_rpow_mul_ofReal_rpow {a b p q : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hp : 0 ≤ p)

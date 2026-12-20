@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.Basic
 public import TauCeti.Topology.EMetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.Instances.Real.Lemmas
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Uniform convergence through a terminal time
@@ -20,6 +21,10 @@ theorem requires no topology on `V` and no compactness. The compact-set theorem 
 rectangles from compact interior convergence, allowing a separate final interval and bound for
 each compact spatial set. Both statements preserve the original filter and allow pseudoemetric
 targets, including infinite distances.
+
+A common time-Lipschitz bound `L` on a parameter set upgrades pointwise left limits at `T` to
+uniform convergence (`TauCeti.tendstoUniformlyOn_nhdsLT_of_lipschitzOnWith`), using the endpoint
+estimate `L * edist s T` from `TauCeti.Topology.EMetricSpace.Lipschitz`.
 
 The native metric consumer is in
 `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Terminal`: it extends the actual coordinate
@@ -38,6 +43,23 @@ open Set Filter
 open scoped Topology NNReal ENNReal
 
 namespace TauCeti
+
+/-- Pointwise left limits are uniform on a parameter set with a common time-Lipschitz bound. -/
+theorem tendstoUniformlyOn_nhdsLT_of_lipschitzOnWith {Y X : Type*} [PseudoEMetricSpace Y]
+    {a T : ℝ} (haT : a < T)
+    {f : ℝ → X → Y} {g : X → Y} {K : Set X} {L : ℝ≥0}
+    (hf : ∀ x ∈ K, LipschitzOnWith L (fun t ↦ f t x) (Ico a T))
+    (hg : ∀ x ∈ K, Tendsto (fun t ↦ f t x) (𝓝[<] T) (𝓝 (g x))) :
+    TendstoUniformlyOn f g (𝓝[<] T) K := by
+  have hid : Tendsto (fun s : ℝ ↦ s) (𝓝[<] T) (𝓝 T) :=
+    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  have hconst : Tendsto (fun _ : ℝ ↦ T) (𝓝[<] T) (𝓝 T) := tendsto_const_nhds
+  have hr : Tendsto (fun s : ℝ ↦ (L : ℝ≥0∞) * edist s T) (𝓝[<] T) (𝓝 0) := by
+    simpa only [edist_self, mul_zero] using
+      ENNReal.Tendsto.const_mul (a := (L : ℝ≥0∞)) (hid.edist hconst) (Or.inr ENNReal.coe_ne_top)
+  exact tendstoUniformlyOn_of_edist_le hr (eventually_of_mem (Ico_mem_nhdsLT haT)
+    fun s hs x hx ↦ (hf x hx).edist_le_mul_edist_of_tendsto_nhdsLT hs (hg x hx))
+
 
 variable {ι X Y : Type*} {l : Filter ι} [PseudoEMetricSpace Y]
   {f : ι → ℝ × X → Y} {g : ℝ × X → Y} {a b : ℝ} {V : Set X} {L : ℝ≥0}

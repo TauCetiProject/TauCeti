@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.MeasureTheory.Integral.Average.Ball
 public import TauCeti.Topology.Semicontinuity.Regularization
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.EReal.Affine
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -42,6 +43,10 @@ point rules out entire components of poles.
   satisfies it at almost every point (`IsSuperharmonicOn.ae_setAverage_toReal_le`). Since these
   averages add, the sum of two superharmonic functions on an open set is superharmonic
   (`IsSuperharmonicOn.add`).
+* `IsSuperharmonicOn.mono`: superharmonicity on an open set passes to every open subset, because
+  the poles are too few to fill a connected component of the subset.
+* `IsSuperharmonicOn.sub_harmonicOnNhd`: subtracting a harmonic function preserves
+  superharmonicity, by the mean-value property of the harmonic function.
 * `IsOpen.not_isSuperharmonicOn_indicator_top` shows that the function equal to `⊤` on an open
   set and to `0` off it is not superharmonic near the frontier of that set, because ball means do
   not discard poles.
@@ -392,6 +397,21 @@ private theorem IsSuperharmonicOn.integrableOn_ball_and_ae_ne_top (hs : IsSuperh
       (isCompact_closedBall x r)).mono_set ball_subset_closedBall,
     ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub) (hs.ae_ne_top hΩ)⟩
 
+/-- **Restriction to an open subset.** A superharmonic function on an open set is superharmonic
+on every open subset. Its poles form a null set, so every connected component of the subset, being
+open and nonempty, contains a point where the function is finite. -/
+theorem IsSuperharmonicOn.mono [LocallyConnectedSpace E] {V : Set E}
+    (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω) (hV : IsOpen V) (hVΩ : V ⊆ Ω) :
+    IsSuperharmonicOn s V μ where
+  lowerSemicontinuousOn := hs.lowerSemicontinuousOn.mono hVΩ
+  ne_bot y hy := hs.ne_bot y (hVΩ hy)
+  ballMean_le _ _ hr hsub := hs.ballMean_le hr (hsub.trans hVΩ)
+  exists_ne_top y hy :=
+    Measure.exists_mem_of_measure_ne_zero_of_ae
+      (hV.connectedComponentIn.measure_ne_zero μ ⟨y, mem_connectedComponentIn hy⟩)
+      (ae_restrict_of_ae_restrict_of_subset ((connectedComponentIn_subset V y).trans hVΩ)
+        (hs.ae_ne_top hΩ))
+
 /-- On every closed ball in an open domain, the mean of a superharmonic function is the Lebesgue
 average of its real part over the open ball. -/
 theorem IsSuperharmonicOn.ballMean_eq_setAverage_toReal (hs : IsSuperharmonicOn s Ω μ)
@@ -480,6 +500,24 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.isSuperharmonicOn {E : Type*}
     rw [(hf.continuousOn.mono hsub).ballMean_coe_eq_setAverage,
       (hf.mono hsub).setAverage_ball_eq hr]
   exists_ne_top _ hx := ⟨_, mem_connectedComponentIn hx, EReal.coe_ne_top _⟩
+
+/-- Subtracting a harmonic function from a superharmonic function gives a superharmonic
+function. -/
+theorem IsSuperharmonicOn.sub_harmonicOnNhd {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {s : E → EReal} {h : E → ℝ} {Ω : Set E}
+    (hs : IsSuperharmonicOn s Ω μ) (hh : HarmonicOnNhd h Ω) :
+    IsSuperharmonicOn (fun x ↦ s x - h x) Ω μ where
+  lowerSemicontinuousOn :=
+    hs.lowerSemicontinuousOn.ereal_sub_coe hh.continuousOn.upperSemicontinuousOn
+  ne_bot x hx := by
+    simpa [sub_eq_add_neg, ← EReal.coe_neg] using hs.ne_bot x hx
+  ballMean_le x r hr hsub := by
+    rw [(hh.continuousOn.mono hsub).ballMean_sub_coe, (hh.mono hsub).setAverage_ball_eq hr]
+    exact EReal.sub_le_sub (hs.ballMean_le hr hsub) le_rfl
+  exists_ne_top x hx := by
+    obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
+    exact ⟨y, hy, by simpa [sub_eq_add_neg, ← EReal.coe_neg] using hfin⟩
 
 section Envelope
 
