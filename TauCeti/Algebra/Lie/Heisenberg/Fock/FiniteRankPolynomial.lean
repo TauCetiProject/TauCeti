@@ -3,7 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
--- Prepared by jcguu95@gmail.com, aided by Muse Spark and Codex.
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
@@ -39,10 +39,6 @@ theorem finiteRankPolynomialEquiv_apply (p : HeisenbergFockSpace R (Fin r → R)
           (Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)) p) := by
   simp only [finiteRankPolynomialEquiv, AlgEquiv.trans_apply, MvPolynomial.renameEquiv_apply]
 
-/-- The vacuum has constant polynomial coordinates. -/
-@[simp] theorem finiteRankPolynomialEquiv_one : finiteRankPolynomialEquiv R r 1 = 1 :=
-  map_one _
-
 /-- Each standard creation state is its corresponding polynomial variable. -/
 @[simp] theorem finiteRankPolynomialEquiv_ι_single_basis (j : ℕ) (a : Fin r) :
     finiteRankPolynomialEquiv R r
@@ -76,14 +72,10 @@ theorem finiteRankPolynomialEquiv_comp_ι :
       SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R)) =
         (Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)).constr R
           (fun z : Σ _ : ℕ, Fin r => MvPolynomial.X (z.1, z.2)) := by
-  apply (Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)).ext
+  symm
+  apply Module.Basis.constr_eq
   intro z
-  change finiteRankPolynomialEquiv R r
-    (SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R))
-      ((Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)) z)) = _
-  rw [Module.Basis.constr_basis]
-  rw [Finsupp.coe_basis]
-  dsimp only
-  rw [Pi.basisFun_apply, finiteRankPolynomialEquiv_ι_single_basis]
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Finsupp.coe_basis,
+    Pi.basisFun_apply, finiteRankPolynomialEquiv_ι_single_basis]
 
 end TauCeti.HeisenbergFockSpace
