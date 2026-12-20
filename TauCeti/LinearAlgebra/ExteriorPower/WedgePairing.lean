@@ -7,8 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
--- Private: the exterior algebra basis is used only inside the proof of
--- `Set.powersetCard.sign_mul_sign_compl`.
+-- The exterior algebra basis is used in the proofs of the signs for disjoint products.
 import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -53,6 +52,27 @@ theorem wedge_ιMulti (u : Fin k → M) (v : Fin l → M) :
     wedge R M k l (ιMulti R k u) (ιMulti R l v) = ιMulti R (k + l) (Fin.append u v) := by
   apply Subtype.ext
   simp only [coe_wedge, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
+
+/-- The wedge of two disjoint exterior basis vectors is the basis vector of their union after
+multiplying the first vector by the shuffle sign. The result is viewed in the exterior algebra to
+allow any degree indexing the union. -/
+theorem coe_wedge_signed_basis_of_disjoint {ι : Type*} [LinearOrder ι]
+    (b : Module.Basis ι R M) {n : ℕ} (I : Set.powersetCard ι n)
+    (K : Set.powersetCard ι k) (J : Set.powersetCard ι l) (hdisj : Disjoint K.val J.val)
+    (hunion : K.val ∪ J.val = I.val) :
+    (wedge R M k l (((Set.powersetCard.permOfDisjoint hdisj).sign : ℤ) • b.exteriorPower k K)
+      (b.exteriorPower l J) : ExteriorAlgebra R M) =
+      (b.exteriorPower n I : ExteriorAlgebra R M) := by
+  let ε := (Set.powersetCard.permOfDisjoint hdisj).sign
+  have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R M) * b.ExteriorAlgebra J.val =
+      (ε : ℤ) • b.ExteriorAlgebra I.val := by
+    have h := ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
+    rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, hunion] at h
+    simpa [ε, Units.smul_def] using h
+  have hsign_sq : (ε : ℤ) * (ε : ℤ) = 1 := congrArg Units.val (Int.units_mul_self ε)
+  rw [coe_wedge, Submodule.coe_smul_of_tower, ← ExteriorAlgebra.basis_eq_coe_basis b K,
+    ← ExteriorAlgebra.basis_eq_coe_basis b J, ← ExteriorAlgebra.basis_eq_coe_basis b I,
+    smul_mul_assoc, hmul, smul_smul, hsign_sq, one_smul]
 
 /-- **Laplace expansion along the last vector**: the pairing of `g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` is
 `∑ⱼ (-1) ^ (n + j) gⱼ(v) ⟨g₀ ∧ ⋯ ∧ ĝⱼ ∧ ⋯ ∧ gₙ, θ⟩`. -/

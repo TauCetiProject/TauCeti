@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.RingTheory.DeRham.FormallyEtale
 
 /-!
@@ -294,12 +294,8 @@ theorem prod_smul_logWedgeDlog [DecidableEq ι] {k l : ℕ} (α : Forms A R k) (
 theorem d_logWedgeDlog {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
     (d A T (k + l) (logWedgeDlog A R T x s α v hv) : ExteriorAlgebra T Ω[T⁄A]) =
       (logWedgeDlog A R T x s (d A R k α) v hv : ExteriorAlgebra T Ω[T⁄A]) := by
-  rw [coe_d, coe_logWedgeDlog,
-    TauCeti.KaehlerDeRham.extDeriv_mul_of_mem_exteriorPower
-      (pullback (IsScalarTower.toAlgHom A R T) k α).property]
-  have hd : KaehlerDeRham.extDeriv A T (dlogProd A R T x s v hv) = 0 := by
-    rw [← coe_d, d_dlogProd, ZeroMemClass.coe_zero]
-  rw [hd, mul_zero, smul_zero, add_zero, ← coe_d, ← pullback_d, coe_logWedgeDlog]
+  rw [logWedgeDlog_def, d_leibniz, d_dlogProd, ZeroMemClass.coe_zero, mul_zero, smul_zero, add_zero,
+    ← pullback_d, coe_logWedgeDlog]
 
 /-- Every `logWedgeDlog` generator is logarithmic along `∏ i ∈ s, x i`. -/
 theorem logWedgeDlog_mem_logForms {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
@@ -362,13 +358,11 @@ theorem exists_smul_logWedgeDlog_eq_logWedgeDlog_succAbove {k m : ℕ}
   have hpull_dxr : (pullback (IsScalarTower.toAlgHom A R T) 1 dxr : ExteriorAlgebra T Ω[T⁄A]) =
       algebraMap R T (x (v r)) •
         (dlogForm A T (branchUnit T x s (hv r)) : ExteriorAlgebra T Ω[T⁄A]) := by
-    rw [← coe_branchUnit T x s (hv r), ← Submodule.coe_smul_of_tower, unit_smul_dlogForm]
-    have hdxr : dxr = exteriorPower.ιMulti R 1 ![D A R (x (v r))] :=
-      congrArg (exteriorPower.ιMulti R 1) (funext fun j ↦ by fin_cases j; rfl)
-    rw [hdxr, pullback_ιMulti]
-    congr 1; apply congrArg (exteriorPower.ιMulti T 1); funext j
-    simp only [show j = 0 from Subsingleton.elim _ _, Function.comp_apply, Matrix.cons_val_zero,
-      mapSemilinear_D, IsScalarTower.coe_toAlgHom', coe_branchUnit]
+    let vr : Fin 1 ↪ ι := ⟨fun _ ↦ v r, fun _ _ _ ↦ Subsingleton.elim _ _⟩
+    have hr := prod_smul_dlogProd (A := A) (T := T) (x := x) (s := s) vr (fun _ ↦ hv r)
+    rw [Fin.prod_univ_one, dlogProd_fin_one] at hr
+    rw [IsScalarTower.algebraMap_smul (R := R) (A := T), ← Submodule.coe_smul_of_tower]
+    exact congrArg Subtype.val hr.symm
   have hpull_eq :
       (pullback (IsScalarTower.toAlgHom A R T) (k + 1)
         (((Equiv.Perm.sign σ : ℤ) : R) • exteriorPower.wedge R Ω[R⁄A] k 1 α dxr) :
@@ -486,12 +480,14 @@ theorem weightFiltration_zero (n : ℕ) :
     subst hl0
     have hkn : k = n := by omega
     subst hkn
-    exact ⟨α, Subtype.ext (by
-      rw [pullbackTowerLinear_apply, heq, coe_logWedgeDlog, coe_dlogProd]; simp)⟩
+    refine ⟨α, Subtype.ext ?_⟩
+    rw [pullbackTowerLinear_apply, heq, logWedgeDlog_fin_zero]
   · rintro _ ⟨α, rfl⟩
-    exact Submodule.subset_span ⟨n, 0, rfl, le_rfl, α,
-      ⟨Fin.elim0, fun a ↦ a.elim0⟩, fun j ↦ j.elim0, by
-        rw [pullbackTowerLinear_apply, coe_logWedgeDlog, coe_dlogProd]; simp⟩
+    rw [pullbackTowerLinear_apply]
+    have h := logWedgeDlog_mem_weightFiltration (A := A) (T := T) (x := x) (s := s)
+      (le_rfl : 0 ≤ 0) α (Function.Embedding.ofIsEmpty : Fin 0 ↪ ι) (fun j ↦ j.elim0)
+    rw [logWedgeDlog_fin_zero] at h
+    exact h
 
 /-- The de Rham differential preserves each step of the weight filtration. -/
 theorem d_mem_weightFiltration {m n : ℕ} {η : Forms A T n}
@@ -613,10 +609,11 @@ noncomputable def weightComplexInclusion (m : ℕ) :
     weightComplex A R T x s m ⟶ logComplex A R T (∏ i ∈ s, x i) :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_le_logForms m n)).restrictScalars A)) fun n ↦ by
-    rw [weightComplex_d, logComplex_d]; ext η
-    exact Subtype.ext <| (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m n η).trans
-      (coe_logD (A := A) (R := R) (T := T) (∏ i ∈ s, x i) n
-        ⟨η.val, weightFiltration_le_logForms m n η.property⟩).symm
+    simp only [weightComplex, logComplex, CochainComplex.of_X, CochainComplex.of_d]
+    ext η
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+      LinearMap.restrictScalars_apply, Submodule.coe_inclusion, coe_weightD, coe_logD]
+
 /-- In degree `n`, `weightComplexInclusion` is the submodule inclusion into `logForms`. -/
 theorem weightComplexInclusion_f (m n : ℕ) :
     (weightComplexInclusion A R T x s m).f n = ModuleCat.ofHom
@@ -638,10 +635,11 @@ noncomputable def weightComplexTransition {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂)
     weightComplex A R T x s m₁ ⟶ weightComplex A R T x s m₂ :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom
       ((Submodule.inclusion (weightFiltration_mono hm n)).restrictScalars A)) fun n ↦ by
-    rw [weightComplex_d, weightComplex_d]; ext η
-    exact Subtype.ext <| (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m₁ n η).trans
-      (coe_weightD (A := A) (R := R) (T := T) (x := x) (s := s) m₂ n
-        ⟨η.val, weightFiltration_mono hm n η.property⟩).symm
+    simp only [weightComplex, CochainComplex.of_X, CochainComplex.of_d]
+    ext η
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+      LinearMap.restrictScalars_apply, Submodule.coe_inclusion, coe_weightD]
+
 /-- In degree `n`, `weightComplexTransition` is the submodule inclusion `W_{m₁} ↪ W_{m₂}`. -/
 theorem weightComplexTransition_f {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) (n : ℕ) :
     (weightComplexTransition A R T x s hm).f n = ModuleCat.ofHom
@@ -740,39 +738,6 @@ end ZeroWeight
 variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T]
 
-private theorem exteriorPower_wedge_dlog_eq_basis [LinearOrder ι]
-    (hs : ∀ i, D A R (x i) = b i) {n k l : ℕ} (I : Set.powersetCard ι n)
-    (K : Set.powersetCard ι k) (J : Set.powersetCard ι l)
-    (hdisj : Disjoint K.val J.val)
-    (hunion : K.val ∪ J.val = I.val) :
-    let v : Fin l ↪ ι := (Set.powersetCard.ofFinEmbEquiv.symm J).toEmbedding
-    let α : Forms A R k :=
-      ((Set.powersetCard.permOfDisjoint hdisj).sign : ℤ) • b.exteriorPower k K
-    (exteriorPower.wedge R Ω[R⁄A] k l α
-        (exteriorPower.ιMulti R l fun j ↦ D A R (x (v j))) : ExteriorAlgebra R Ω[R⁄A]) =
-      (b.exteriorPower n I : ExteriorAlgebra R Ω[R⁄A]) := by
-  intro v α
-  let ε : ℤˣ := (Set.powersetCard.permOfDisjoint hdisj).sign
-  have hJ_eq : (exteriorPower.ιMulti R l fun j ↦ D A R (x (v j)) :
-      ExteriorAlgebra R Ω[R⁄A]) = b.ExteriorAlgebra J.val := by
-    rw [_root_.ExteriorAlgebra.basis_eq_coe_basis b J]
-    congr 1
-    rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family]
-    congr 1; funext j
-    rw [hs]
-    simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply, RelEmbedding.coe_toEmbedding,
-      Function.comp_apply]
-  have hmul : (b.ExteriorAlgebra K.val : ExteriorAlgebra R Ω[R⁄A]) * b.ExteriorAlgebra J.val =
-      (ε : ℤ) • b.ExteriorAlgebra I.val := by
-    have := _root_.ExteriorAlgebra.basis_mul_of_disjoint b K J hdisj
-    rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, hunion] at this
-    simpa [ε, Units.smul_def] using this
-  have hsign_sq : (ε : ℤ) * (ε : ℤ) = 1 := congrArg Units.val (Int.units_mul_self ε)
-  rw [exteriorPower.coe_wedge, Submodule.coe_smul_of_tower, hJ_eq,
-    ← _root_.ExteriorAlgebra.basis_eq_coe_basis b K,
-    ← _root_.ExteriorAlgebra.basis_eq_coe_basis b I,
-    smul_mul_assoc, hmul, smul_smul, hsign_sq, one_smul]
-
 /-- A basis vector `logFormsBasis ... n I` lies in `W_m` whenever `I` meets `s` in at most `m`
 indices. -/
 theorem logFormsBasis_mem_weightFiltration [LinearOrder ι]
@@ -808,9 +773,16 @@ theorem logFormsBasis_mem_weightFiltration [LinearOrder ι]
     simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply]
     exact Finset.image_orderEmbOfFin_univ J.val J.prop
   have hsdiff : s \ J.val = s \ I.val := Finset.sdiff_inter_self_right s I.val
+  have hJ : exteriorPower.ιMulti R _ (fun j ↦ D A R (x (v j))) = b.exteriorPower _ J := by
+    rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family]
+    congr 1
+    funext j
+    rw [hs]
+    simp only [v, Set.powersetCard.ofFinEmbEquiv_symm_apply, RelEmbedding.coe_toEmbedding,
+      Function.comp_apply]
   rw [himg, hsdiff, pullback_toAlgHom_smul, pullback_toAlgHom_smul,
     Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower, coe_pullback, coe_pullback,
-    exteriorPower_wedge_dlog_eq_basis b x hs I K J hdisj hunion]
+    hJ, exteriorPower.coe_wedge_signed_basis_of_disjoint b I K J hdisj hunion]
 
 /-- In normal crossings coordinates, `W_m Ωⁿ(log D) = Ωⁿ(log D)` whenever `n ≤ m`. -/
 theorem weightFiltration_eq_logForms_of_le
@@ -836,17 +808,6 @@ theorem weightFiltration_self (hs : ∀ i, D A R (x i) = b i)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     weightFiltration A R T x s n n = logForms A R T (∏ i ∈ s, x i) n :=
   weightFiltration_eq_logForms_of_le b x s hs hreg hx le_rfl
-private theorem repr_sum_basis_smul_eq [LinearOrder ι] {n : ℕ}
-    (c : Set.powersetCard ι n →₀ R) (I : Set.powersetCard ι n) :
-    (b.exteriorPower n).repr
-      (c.sum fun J r ↦ r • ((∏ i ∈ s \ J.val, x i) • b.exteriorPower n J)) I =
-      c I * ∏ i ∈ s \ I.val, x i := by
-  rw [Finsupp.sum]
-  simp only [smul_smul]
-  exact (b.exteriorPower n).repr_finsetSum_smul_self_apply c.support
-    (fun J ↦ c J * ∏ i ∈ s \ J.val, x i) fun hI ↦ by
-      rw [Finsupp.notMem_support_iff.mp hI, zero_mul]
-
 private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
     (hs : ∀ i, D A R (x i) = b i) (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
@@ -883,7 +844,8 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
     (hlhs.symm.trans (prod_smul_logWedgeDlog α v hv))
   rw [repr_pullback_exteriorPower b, repr_pullback_exteriorPower b] at hpull_eq
   have hR := hinj hpull_eq
-  rw [repr_sum_basis_smul_eq b x s c I, map_smul, FunLike.coe_smul, Pi.smul_apply,
+  rw [(b.exteriorPower (k + l)).repr_finsuppSum_smul_apply c (fun J ↦ ∏ i ∈ s \ J.val, x i) I,
+    map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul] at hR
   have hdvd : x i₀ ∣ (∏ i ∈ s \ I.val, x i) * c I := by
     rw [mul_comm, hR]
