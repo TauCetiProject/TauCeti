@@ -6,7 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
-import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
 
 /-!
@@ -96,7 +96,7 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   have hM0 : regularizedHGFun {a} {2 * a} (2 * 0) = (Gamma (2 * a))⁻¹ := by simp
   have hF0 : regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * 0 ^ 2) = (Gamma (a + 1 / 2))⁻¹ := by
     simp [regularizedHGFunCoeff_zero_singleton]
-  have h := eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul (c := -1)
+  have h := eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul (c := 0) (d := -1)
     (w := fun x => cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) -
       K * regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2))
     (w' := fun x => deriv u x - K * G' x) (w'' := fun x => deriv (deriv u) x - K * deriv G' x) hb

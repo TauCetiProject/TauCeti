@@ -79,7 +79,8 @@ Conversely, at the exponent `0` the Taylor coefficients of an entire solution of
 `z w'' + b w' + (c + d z) w = 0` satisfy the Frobenius recursion
 (`TauCeti.iteratedDeriv_zero_recurrence_of_ode`), which determines them from `w(0)` when `b` is not
 a nonpositive integer, so that `w` is the sum of its Frobenius series
-(`TauCeti.hasSum_mul_pow_of_ode`).
+(`TauCeti.hasSum_mul_pow_of_ode`). In particular such a solution vanishing at `0` vanishes
+identically (`Complex.eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul`).
 
 ## Implementation notes
 
@@ -1405,3 +1406,21 @@ theorem hasSum_mul_pow_of_ode {w : ℂ → ℂ} {b c d : ℂ} {α : ℕ → ℂ}
   field_simp
 
 end TauCeti
+
+namespace Complex
+
+/-- An entire solution of `z w'' + b w' + (c + d z) w = 0` that vanishes at `0` vanishes
+identically, when `b` is not a nonpositive integer: it is the sum of the zero Frobenius series
+(`TauCeti.hasSum_mul_pow_of_ode`). The derivatives are given as `w'` and `w''`. -/
+theorem eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul {w w' w'' : ℂ → ℂ} {b c d : ℂ}
+    (hb : ∀ n : ℕ, b + n ≠ 0) (hw : ∀ z, HasDerivAt w (w' z) z)
+    (hw' : ∀ z, HasDerivAt w' (w'' z) z)
+    (hode : ∀ z, z * w'' z + b * w' z + (c + d * z) * w z = 0) (h0 : w 0 = 0) : w = 0 := by
+  have hd : deriv w = w' := funext fun z ↦ (hw z).deriv
+  have hd' : deriv w' = w'' := funext fun z ↦ (hw' z).deriv
+  funext z
+  exact (TauCeti.hasSum_mul_pow_of_ode (α := 0) (fun z ↦ (hw z).differentiableAt)
+    (fun z ↦ by rw [hd, hd']; exact hode z) (fun n ↦ by rw [add_comm]; exact hb n)
+    (by simpa using h0) (by simp) (by simp) z).unique (by simp)
+
+end Complex
