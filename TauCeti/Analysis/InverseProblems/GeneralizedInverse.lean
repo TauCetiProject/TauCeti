@@ -54,6 +54,8 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
 * `TauCeti.generalizedInverse_moorePenrose`: `K K† y` is the orthogonal projection of `y` onto
   the closure of the range, and `K† K x` is the orthogonal projection of `x` onto `(ker K)ᗮ`
   whenever `K x` is in the domain of `K†` (always, for complete `X`).
+* `TauCeti.isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse`: a linear map on all
+  of `Y` satisfies the four Penrose conditions exactly when its graph lies in the graph of `K†`.
 * `TauCeti.isClosed_generalizedInverse`: `K†` has a closed graph.
 * `TauCeti.continuous_generalizedInverse_iff`: for complete `X` and `Y`, `K†` is continuous on its
   domain exactly when the range of `K` is closed.
@@ -340,6 +342,45 @@ theorem generalizedInverse_moorePenrose
         (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x :=
   ⟨apply_generalizedInverse, generalizedInverse_apply_apply⟩
 
+/-- **The Penrose conditions and the generalized inverse.** A linear map `B` defined on all of `Y`
+satisfies the four Penrose conditions for `K` if and only if `B y = K† y` for every `y`, in the
+sense that `(y, B y)` lies in the graph of `K†`. -/
+theorem isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse {B : Y →ₗ[𝕜] X} :
+    LinearMap.IsMoorePenroseInverse (K : X →ₗ[𝕜] Y) B ↔
+      ∀ y, (y, B y) ∈ (generalizedInverse K).graph := by
+  simp only [mem_graph_generalizedInverse_iff]
+  refine ⟨fun h y ↦ ⟨?_, ?_⟩, fun h ↦ ?_⟩
+  · exact (Submodule.mem_orthogonal _ _).2 fun k hk ↦
+      Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self B y)
+        (h.symm.apply_eq_zero_iff.mp (LinearMap.mem_ker.mp hk))
+  · exact h.apply_eq_zero_iff.mp (by rw [map_sub, ← ContinuousLinearMap.coe_coe K,
+      h.apply_apply_apply', sub_self])
+  -- `K B K x = K x`: the difference lies in the range of `K` and is orthogonal to it.
+  have hKBK (x : X) : K (B (K x)) = K x := by
+    have hx := (h (K x)).2
+    rw [← map_sub] at hx
+    have h0 := LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range
+      (X := (K : X →ₗ[𝕜] Y)) (b := x - B (K x)) (by simpa using hx)
+    exact (sub_eq_zero.1 (by simpa using h0)).symm
+  refine ⟨LinearMap.ext fun x ↦ hKBK x, LinearMap.ext fun y ↦ ?_, fun y z ↦ ?_, fun x z ↦ ?_⟩
+  · exact LinearMap.eq_of_mem_orthogonal_ker (h (K (B y))).1 (h y).1 (hKBK (B y))
+  · -- Both sides equal `⟪K B y, K B z⟫`.
+    have hz := Submodule.inner_right_of_mem_orthogonal
+      (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) (B y)) (h z).2
+    have hy := Submodule.inner_left_of_mem_orthogonal
+      (LinearMap.mem_range_self (K : X →ₗ[𝕜] Y) (B z)) (h y).2
+    rw [inner_sub_right, sub_eq_zero] at hz
+    rw [inner_sub_left, sub_eq_zero] at hy
+    exact hz.trans hy.symm
+  · -- Both sides equal `⟪B K x, B K z⟫`, since `x - B K x` and `z - B K z` lie in the kernel.
+    have hker (u : X) : u - B (K u) ∈ LinearMap.ker (K : X →ₗ[𝕜] Y) := by
+      rw [LinearMap.mem_ker, map_sub, ContinuousLinearMap.coe_coe, hKBK, sub_self]
+    have hz := Submodule.inner_left_of_mem_orthogonal (hker z) (h (K x)).1
+    have hx := Submodule.inner_right_of_mem_orthogonal (hker x) (h (K z)).1
+    rw [inner_sub_right, sub_eq_zero] at hz
+    rw [inner_sub_left, sub_eq_zero] at hx
+    exact hz.trans hx.symm
+
 /-! ### Closed graph and boundedness -/
 
 /-- **The closed graph of `K†`.** The generalized inverse of a bounded operator is a closed
@@ -408,22 +449,8 @@ theorem exists_isMoorePenroseInverse_generalizedInverse (hK : IsClosed (Set.rang
       ((continuous_generalizedInverse_iff K).mpr hK).comp (continuous_id.subtype_mk hmem)⟩
   -- `B y` is `K†` at `y` viewed in the domain, by `LinearEquiv.ofTop_symm_apply`, which is `rfl`.
   have hB (y : Y) : B y = generalizedInverse K ⟨y, hmem y⟩ := rfl
-  have hBK (x : X) : B (K x) = (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection x := by
-    rw [hB, generalizedInverse_apply_apply]
-  have hKB (y : Y) :
-      K (B y) = (LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.starProjection y := by
-    rw [hB, apply_generalizedInverse]
-  refine ⟨B, ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_, fun a b ↦ ?_, fun a b ↦ ?_⟩,
-    fun y ↦ hB y⟩
-  · simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hBK,
-      K.apply_starProjection_orthogonal_ker]
-  · have hy : B y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
-      rw [hB]
-      exact (generalizedInverse_apply_mem _).1
-    simp [hBK, starProjection_eq_self_iff.mpr hy]
-  · simpa [hKB] using
-      (LinearMap.range (K : X →ₗ[𝕜] Y)).topologicalClosure.starProjection_isSymmetric a b
-  · simpa [hBK] using (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ.starProjection_isSymmetric a b
+  refine ⟨B, isMoorePenroseInverse_iff_forall_mem_graph_generalizedInverse.mpr ?_, fun y ↦ hB y⟩
+  exact fun y ↦ (generalizedInverse K).mem_graph ⟨y, hmem y⟩
 
 end Bounded
 
