@@ -53,7 +53,6 @@ Frobenius eigenvalues algebraic, nor give them an integer weight:
 * `Representation.isIotaPureOutside_ofLinearCharacter_zHat_iotaWeight`: that line is `ι`-pure of
   the `ι`-weight of `χ gen`.
 * `Representation.isPureOutside_padicCharacter_iff`,
-  `Representation.isIotaPureOutside_padicCharacter_iff`,
   `Representation.isIotaPureOutside_padicCharacter_iotaWeight`: the case of `padicCharacter u`.
 * `Representation.exists_padicCharacter_not_isPureOutside`: some continuous `ℓ`-adic character of
   `ℤ̂`, with Frobenius eigenvalue transcendental over `ℚ`, is pure of no integer weight, while it
@@ -161,14 +160,6 @@ theorem isPureOutside_padicCharacter_iff (u : ℤ_[ℓ]ˣ) {w : ℤ} :
     (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsPureOutside (fun _ : Unit ↦ ⊥)
       (fun _ ↦ gen) (fun _ ↦ q) ∅ w ↔ IsWeilNumber (q : ℝ) w ((u : ℤ_[ℓ]) : ℚ_[ℓ]) := by
   simp [isPureOutside_ofLinearCharacter_zHat_iff]
-
-/-- The line of `padicCharacter u` is `ι`-pure of weight `r` exactly when
-`‖ι u‖ = q ^ (r / 2)`. -/
-theorem isIotaPureOutside_padicCharacter_iff (ι : ℚ_[ℓ] →+* ℂ) (u : ℤ_[ℓ]ˣ) {r : ℝ} :
-    (ofLinearCharacter (padicCharacter.{v} u).toMonoidHom).IsIotaPureOutside ι
-      (fun _ : Unit ↦ ⊥) (fun _ ↦ gen) (fun _ ↦ q) ∅ r ↔
-        ‖ι ((u : ℤ_[ℓ]) : ℚ_[ℓ])‖ = (q : ℝ) ^ (r / 2) := by
-  simp [isIotaPureOutside_ofLinearCharacter_zHat_iff]
 
 /-- For `q > 1`, the line of `padicCharacter u` is `ι`-pure of the `ι`-weight `2 log_q ‖ι u‖`
 of `u`, for every embedding `ι : ℚ_ℓ →+* ℂ`. -/
