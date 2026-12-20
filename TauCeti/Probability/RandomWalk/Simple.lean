@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Int
+import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Simple random walks
@@ -17,6 +18,8 @@ for integer steps. `IsSimpleRandomWalk.hasLaw_steps_fin` gives the joint law of 
 `n` steps using Mathlib's `iIndepFun.hasLaw_pi`.
 `IsSimpleRandomWalk.neg` and `IsSimpleRandomWalk.precomp` say that negated steps and steps
 taken along an injective reindexing again drive a simple random walk.
+`isSimpleRandomWalk_floor` turns independent real random variables with the Rademacher law
+`rademacherMeasure` into the steps of a simple random walk, by taking integer parts.
 -/
 
 public section
@@ -62,5 +65,16 @@ theorem precomp (h : IsSimpleRandomWalk P ξ) {f : ℕ → ℕ} (hf : f.Injectiv
   indep := h.indep.precomp hf
 
 end IsSimpleRandomWalk
+
+/-- The integer parts of independent real random variables with the Rademacher law drive a simple
+random walk. -/
+theorem isSimpleRandomWalk_floor {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) : IsSimpleRandomWalk P fun i ω ↦ ⌊X i ω⌋ where
+  hasLaw i := by
+    refine HasLaw.comp (Y := Int.floor) ⟨Int.measurable_floor.aemeasurable, ?_⟩ (hX i)
+    rw [← signLaw_map_intCast, Measure.map_map Int.measurable_floor measurable_from_top]
+    simp [Function.comp_def]
+  indep := hindep.comp (fun _ ↦ Int.floor) fun _ ↦ Int.measurable_floor
 
 end TauCeti.Probability

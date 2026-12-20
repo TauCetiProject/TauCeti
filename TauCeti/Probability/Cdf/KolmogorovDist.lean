@@ -64,7 +64,9 @@ distance is then the uniform distance between these junk functions.
 * `ProbabilityTheory.abs_measureReal_singleton_sub_le_two_mul_kolmogorovDist` and
   `ProbabilityTheory.measureReal_singleton_div_two_le_kolmogorovDist`: the jump bound, which gives
   `μ.real {x} / 2 ≤ kolmogorovDist μ ν` for a probability measure `μ` when `cdf ν` is continuous
-  at `x`.
+  at `x`;
+* `ProbabilityTheory.abs_measureReal_Ioo_sub_le_two_mul_kolmogorovDist`: the masses of an open
+  interval under two probability measures differ by at most twice the distance.
 
 ## References
 
@@ -304,5 +306,24 @@ theorem measureReal_singleton_div_two_le_kolmogorovDist (μ ν : Measure ℝ) [I
   rw [hl] at h₂
   rw [Measure.measureReal_singleton_eq_cdf_sub_leftLim]
   linarith
+
+/-- For probability measures, the masses of an open interval differ by at most twice the Kolmogorov
+distance. In particular, if `μ` gives no mass to the interval, then the distance is at least half
+the mass that `ν` gives to it. -/
+theorem abs_measureReal_Ioo_sub_le_two_mul_kolmogorovDist (μ ν : Measure ℝ)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a b : ℝ) :
+    |μ.real (Ioo a b) - ν.real (Ioo a b)| ≤ 2 * kolmogorovDist μ ν := by
+  rcases le_or_gt b a with hab | hab
+  · simpa [Ioo_eq_empty hab.not_gt] using (abs_nonneg _).trans
+      (abs_cdf_sub_cdf_le_kolmogorovDist μ ν a)
+  have h (ρ : Measure ℝ) [IsProbabilityMeasure ρ] :
+      ρ.real (Ioo a b) = ρ.real (Iio b) - ρ.real (Iic a) := by
+    rw [← measureReal_sdiff (Iic_subset_Iio.2 hab) measurableSet_Iic]
+    congr 1
+    ext x
+    simp
+  rw [h, h, sub_sub_sub_comm, two_mul]
+  exact (abs_sub _ _).trans (add_le_add (abs_measureReal_Iio_sub_le_kolmogorovDist μ ν b)
+    (abs_measureReal_Iic_sub_le_kolmogorovDist μ ν a))
 
 end ProbabilityTheory
