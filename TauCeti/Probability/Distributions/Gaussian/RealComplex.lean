@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.LpSpan
 import TauCeti.Analysis.SpecialFunctions.Airy.Coefficients
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Scalar real and circular Gaussian moment comparison
@@ -62,36 +61,8 @@ theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_properComplexGaussianScalar :
       (eLpNorm id (ENNReal.ofReal p) (gaussianReal 0 1)).toReal /
         (eLpNorm id (ENNReal.ofReal p) properComplexGaussianScalar).toReal)
       atTop (𝓝 (Real.sqrt 2)) := by
-  have hquot : Tendsto (fun p : ℝ ↦ Real.airyChi p / Real.sqrt (Real.pi * p / 2))
-      atTop (𝓝 1) :=
-    (Asymptotics.isEquivalent_iff_tendsto_one (by
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
-      positivity)).1 Real.isEquivalent_airyChi
-  have hsqrt : Tendsto (fun p : ℝ ↦
-      (Real.pi / 2 * p) ^ (Real.pi / 4 / (1 * (Real.pi / 2 * p) + 0))) atTop (𝓝 1) :=
-    (tendsto_rpow_div_mul_add (Real.pi / 4) 1 0 one_ne_zero.symm).comp
-      (tendsto_id.const_mul_atTop (by positivity))
-  have hroot : Tendsto (fun p : ℝ ↦ Real.airyChi p ^ p⁻¹) atTop (𝓝 1) := by
-    have h := (hquot.rpow tendsto_inv_atTop_zero (Or.inl one_ne_zero)).mul hsqrt
-    rw [Real.one_rpow, one_mul] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp
-    have hs : 0 < Real.sqrt (Real.pi * p / 2) := by positivity
-    have hχ : 0 ≤ Real.airyChi p := by
-      rw [Real.airyChi_def]
-      have := Real.Gamma_pos_of_pos (by positivity : 0 < p / 2 + 1)
-      have := Real.Gamma_pos_of_pos (by positivity : 0 < p / 2 + 1 / 2)
-      positivity
-    -- The power `(πp/2)^(π/(4 · πp/2))` is the `p`-th root of `√(πp/2)`.
-    have hexp : (Real.pi / 2 * p) ^ (Real.pi / 4 / (1 * (Real.pi / 2 * p) + 0)) =
-        Real.sqrt (Real.pi * p / 2) ^ p⁻¹ := by
-      have hb : Real.pi / 2 * p = Real.pi * p / 2 := by ring
-      have he : Real.pi / 4 / (1 * (Real.pi / 2 * p) + 0) = 1 / 2 * p⁻¹ := by
-        field_simp
-        ring
-      rw [he, hb, Real.rpow_mul (by positivity), ← Real.sqrt_eq_rpow]
-    rw [hexp, ← Real.mul_rpow (div_nonneg hχ hs.le) hs.le, div_mul_cancel₀ _ hs.ne']
-  have hlim := (tendsto_const_nhds (x := Real.sqrt 2)).div hroot one_ne_zero
+  have hlim := (tendsto_const_nhds (x := Real.sqrt 2)).div
+    Real.tendsto_airyChi_rpow_inv_atTop one_ne_zero
   rw [div_one] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with p hp

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Coefficients of the Airy asymptotic expansions
@@ -23,8 +24,9 @@ argument, and the Gamma-function multiplier `χ` of their error bounds (DLMF 9.7
   for `k ≥ 1`;
 * `Real.airyChi`: `χ(x) = π^{1/2} Γ(x/2 + 1) / Γ(x/2 + ½)`, with `χ(0) = 1`,
   `χ(1) = π/2`, `χ(2) = 2`, strictly increasing on `(-1, ∞)`
-  (`Real.strictMonoOn_airyChi`) and `χ(x) ∼ (πx/2)^{1/2}` as `x → ∞`
-  (`Real.isEquivalent_airyChi`, DLMF 9.7.4).
+  (`Real.strictMonoOn_airyChi`), positive on `(-1, ∞)` (`Real.airyChi_pos`) and
+  `χ(x) ∼ (πx/2)^{1/2}` as `x → ∞` (`Real.isEquivalent_airyChi`, DLMF 9.7.4), so that
+  `χ(x)^{1/x} → 1` (`Real.tendsto_airyChi_rpow_inv_atTop`).
 
 The asymptotic form of `χ` and its monotonicity come from Wendel's inequalities and the strict
 monotonicity of `Γ(x + c)/Γ(x)`, both consequences of the log-convexity of `Γ`.
@@ -47,7 +49,7 @@ public section
 noncomputable section
 
 open Filter Asymptotics Finset
-open scoped Nat Real
+open scoped Nat Real Topology
 
 namespace TauCeti
 
@@ -166,6 +168,13 @@ theorem airyChi_two : airyChi 2 = 2 := by
   norm_num [airyChi_def, Real.Gamma_three_halves]
   field_simp
 
+/-- `χ` is positive on `(-1, ∞)`. -/
+theorem airyChi_pos {x : ℝ} (hx : -1 < x) : 0 < airyChi x := by
+  have h₁ := Real.Gamma_pos_of_pos (by linarith : 0 < x / 2 + 1)
+  have h₂ := Real.Gamma_pos_of_pos (by linarith : 0 < x / 2 + 1 / 2)
+  rw [airyChi_def]
+  positivity
+
 /-- `χ` is strictly increasing on `(-1, ∞)`, in particular on `(0, ∞)`. -/
 theorem strictMonoOn_airyChi : StrictMonoOn airyChi (Set.Ioi (-1)) := by
   intro x hx y hy hxy
@@ -190,5 +199,31 @@ theorem isEquivalent_airyChi : airyChi ~[atTop] fun x => √(π * x / 2) := by
     have hx : π * x / 2 = π * (x / 2) := by ring
     rw [hx, Real.sqrt_mul Real.pi_pos.le, Real.sqrt_eq_rpow (x / 2)]
     norm_num
+
+/-- The `x`-th root of `χ(x)` tends to `1` as `x → ∞`. -/
+theorem tendsto_airyChi_rpow_inv_atTop : Tendsto (fun x => airyChi x ^ x⁻¹) atTop (𝓝 1) := by
+  have hquot : Tendsto (fun x => airyChi x / √(π * x / 2)) atTop (𝓝 1) :=
+    (isEquivalent_iff_tendsto_one (by
+      filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+      positivity)).1 isEquivalent_airyChi
+  -- The `x`-th root of `√(πx/2)` tends to `1`.
+  have hsqrt : Tendsto (fun x => √(π * x / 2) ^ x⁻¹) atTop (𝓝 1) := by
+    have hc : Tendsto (fun x : ℝ => (π / 2) ^ x⁻¹) atTop (𝓝 1) := by
+      simpa using (tendsto_const_nhds (x := π / 2)).rpow tendsto_inv_atTop_zero
+        (Or.inl (by positivity))
+    have hx : Tendsto (fun x : ℝ => x ^ x⁻¹) atTop (𝓝 1) := by
+      simpa [one_div] using tendsto_rpow_div
+    refine (by simpa using (hc.mul hx).sqrt :
+      Tendsto (fun x : ℝ => √((π / 2) ^ x⁻¹ * x ^ x⁻¹)) atTop (𝓝 1)).congr' ?_
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+    rw [← mul_rpow (by positivity) hx.le, sqrt_eq_rpow, sqrt_eq_rpow, ← rpow_mul (by positivity),
+      ← rpow_mul (by positivity), mul_comm x⁻¹, div_mul_eq_mul_div]
+  have h := (hquot.rpow tendsto_inv_atTop_zero (Or.inl one_ne_zero)).mul hsqrt
+  rw [one_rpow, one_mul] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  have hs : 0 < √(π * x / 2) := by positivity
+  rw [← mul_rpow (div_nonneg (airyChi_pos (by linarith)).le hs.le) hs.le,
+    div_mul_cancel₀ _ hs.ne']
 
 end Real
