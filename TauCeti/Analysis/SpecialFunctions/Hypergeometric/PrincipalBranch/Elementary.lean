@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import TauCeti.Analysis.Complex.Sqrt
-public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
-import Mathlib.Analysis.Analytic.Uniqueness
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary
@@ -45,8 +45,9 @@ side of 15.4.7 is `0` while the right side is `−1/3`.
 
 Each identity is the disk version (in `TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary`
 and `TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary`) extended by the
-identity theorem, since both sides are holomorphic on the domain, which is connected. 15.4.3 and
-15.4.5 are 15.4.2 at `i z` and 15.4.4 at `−i z`.
+identity theorem on the domain (`Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`,
+`Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`), where both sides are
+holomorphic. 15.4.3 and 15.4.5 are 15.4.2 at `i z` and 15.4.4 at `−i z`.
 
 ## Main results
 
@@ -63,8 +64,6 @@ identity theorem, since both sides are holomorphic on the domain, which is conne
 * `Complex.gaussHypergeometric_sq_15_4_7`: DLMF 15.4.7.
 * `Complex.mul_gaussHypergeometric_sq_15_4_9`, `Complex.gaussHypergeometric_sq_15_4_9`:
   DLMF 15.4.9.
-* `Complex.eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball`: the identity theorem on
-  `{z | 1 − zᵐ ∈ slitPlane}`.
 
 ## References
 
@@ -85,31 +84,11 @@ namespace Complex
 
 open Set
 
-/-- **Identity theorem on `{z | 1 − zᵐ ∈ slitPlane}`**: two functions analytic there that agree
-on the open unit disk agree there. For `m = 2` the set is the doubly cut plane
-`ℂ \ ((−∞, −1] ∪ [1, ∞))`; for `m = 0` it is empty. -/
-theorem eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {m : ℕ} {f g : ℂ → E}
-    (hf : AnalyticOnNhd ℂ f {z | 1 - z ^ m ∈ slitPlane})
-    (hg : AnalyticOnNhd ℂ g {z | 1 - z ^ m ∈ slitPlane}) (h : EqOn f g (Metric.ball 0 1)) :
-    EqOn f g {z | 1 - z ^ m ∈ slitPlane} := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [zero_notMem_slitPlane]
-  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hf hg
-    (isConnected_setOf_one_sub_pow_mem_slitPlane hm).isPreconnected
-    (by simp [zero_pow hm.ne', one_mem_slitPlane])
-    (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
-
 /-- `z ↦ F(a, b; c; z²)` is holomorphic where `1 − z² ∈ slitPlane`. -/
 private theorem analyticOnNhd_gaussHypergeometric_sq (a b c : ℂ) :
     AnalyticOnNhd ℂ (fun z => gaussHypergeometric a b c (z ^ 2)) {z | 1 - z ^ 2 ∈ slitPlane} :=
   fun z hz => (analyticOnNhd_gaussHypergeometric a b c (z ^ 2) hz).comp
     (f := fun z : ℂ => z ^ 2) (by fun_prop)
-
-/-- On the unit disk, `z²` is in the unit disk. -/
-private theorem norm_sq_lt_one {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) : ‖z ^ 2‖ < 1 := by
-  rw [norm_pow]
-  exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.1 hz) two_ne_zero
 
 /-- **DLMF 15.4.1** on the cut plane, multiplied out: `z F(1, 1; 2; z) = −log (1 − z)` for
 `1 − z ∈ slitPlane`. -/
@@ -146,7 +125,7 @@ theorem two_mul_mul_gaussHypergeometric_one_half_one_three_halves_sq {z : ℂ}
     (fun w hw => ?_) hz
   dsimp only
   rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ (ne_neg_natCast_of_re_pos (by norm_num))
-    (norm_sq_lt_one hw),
+    (TauCeti.norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero),
     two_mul_mul_ordinaryHypergeometric_one_half_one_three_halves_sq (mem_ball_zero_iff.1 hw)]
 
 /-- **DLMF 15.4.2** on the doubly cut plane:
@@ -203,7 +182,7 @@ theorem mul_gaussHypergeometric_one_half_one_half_three_halves_sq {z : ℂ}
     (fun w hw => ?_) hz
   dsimp only
   rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ (ne_neg_natCast_of_re_pos (by norm_num))
-    (norm_sq_lt_one hw),
+    (TauCeti.norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero),
     mul_ordinaryHypergeometric_one_half_one_half_three_halves_sq (mem_ball_zero_iff.1 hw)]
 
 /-- **DLMF 15.4.4** on the doubly cut plane:
@@ -261,7 +240,8 @@ theorem gaussHypergeometric_sq_15_4_7 (a : ℂ) {z : ℂ} (hz : 1 - z ^ 2 ∈ sl
     (fun w hw => ?_) hz
   dsimp only
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
-    (norm_sq_lt_one hw), add_comm (1 / 2) a, neg_mul_eq_neg_mul,
+    (TauCeti.norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero), add_comm (1 / 2) a,
+    neg_mul_eq_neg_mul,
     Gamma_one_half_mul_regularizedGaussHGFun_add_one_half_one_half_sq a (mem_ball_zero_iff.1 hw)]
 
 /-- **DLMF 15.4.9** on the doubly cut plane, multiplied out:
@@ -282,7 +262,8 @@ theorem mul_gaussHypergeometric_sq_15_4_9 (a : ℂ) {z : ℂ} (hz : 1 - z ^ 2 �
   dsimp only
   rw [← Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_sq a
     (mem_ball_zero_iff.1 hw), gaussHypergeometric_def,
-    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ (norm_sq_lt_one hw),
+    regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _
+      (TauCeti.norm_pow_lt_one (mem_ball_zero_iff.1 hw) two_ne_zero),
     add_comm (1 / 2) a, Gamma_three_halves_eq_Gamma_one_half_div_two]
   ring
 
