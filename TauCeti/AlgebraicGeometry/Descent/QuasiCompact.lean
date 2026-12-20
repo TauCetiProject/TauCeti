@@ -23,12 +23,14 @@ then so is `f`. No flatness is needed. For quasi-compactness, the base change `X
 surjective and its composite with `f` is quasi-compact, so `f` is quasi-compact
 (`AlgebraicGeometry.QuasiCompact.of_comp_surjective`). Quasi-separatedness is quasi-compactness
 of the diagonal, and Mathlib's diagonal descent instance in
-`Mathlib.CategoryTheory.MorphismProperty.Descent` transfers the first statement to diagonals.
+`Mathlib.CategoryTheory.MorphismProperty.Descent` transfers the first statement to diagonals; it
+is applied through `AlgebraicGeometry.descendsAlong_diagonal`, which states it for an explicit
+property of morphisms of schemes, because instance search cannot apply it to `@QuasiCompact`.
 
 Combined with Mathlib's descent of local finite type along fpqc morphisms
 (`Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent`), this shows that being of finite type,
 `@LocallyOfFiniteType ⊓ @QuasiCompact`, descends along fpqc morphisms
-(`AlgebraicGeometry.descendsAlong_locallyOfFiniteType_inf_quasiCompact`).
+(`descendsAlong_locallyOfFiniteType_inf_quasiCompact_surjective_inf_flat_inf_quasiCompact`).
 
 ## References
 
@@ -60,23 +62,28 @@ instance QuasiCompact.descendsAlong_surjective_inf_quasiCompact :
     have : QuasiCompact (snd ≫ g) := h.w ▸ inferInstance
     exact .of_comp_surjective snd g
 
+/-- **Diagonals descend.** If `P` descends along `Q`, then so does its diagonal. This is Mathlib's
+diagonal descent instance from `Mathlib.CategoryTheory.MorphismProperty.Descent`, stated for
+schemes with `P` and `Q` explicit. Instance search cannot apply that instance to a concrete
+property such as `@QuasiCompact` or `@IsClosedImmersion`: their type
+`{X Y : Scheme} → (X ⟶ Y) → Prop` is `MorphismProperty Scheme` only after unfolding
+`MorphismProperty`, which it does not do when assigning the instance's argument `P`. -/
+theorem descendsAlong_diagonal (P Q : MorphismProperty Scheme.{u}) [DescendsAlong P Q]
+    [P.RespectsIso] [Q.IsStableUnderBaseChange] : DescendsAlong (diagonal P) Q :=
+  inferInstance
+
 /-- **Quasi-separatedness descends along quasi-compact surjections.** If `p : S' ⟶ S` is
 surjective and quasi-compact, and the base change along `p` of `f : X ⟶ S` is quasi-separated,
 then `f` is quasi-separated. -/
 instance QuasiSeparated.descendsAlong_surjective_inf_quasiCompact :
     DescendsAlong @QuasiSeparated.{u} (@Surjective ⊓ @QuasiCompact) := by
   rw [quasiSeparated_eq_diagonal_is_quasiCompact]
-  -- At default transparency, stability of the intersection needs an explicit witness.
+  -- As for `descendsAlong_diagonal`, instance search cannot assign `@Surjective` and
+  -- `@QuasiCompact` to the `MorphismProperty` arguments of `IsStableUnderBaseChange.inf` and
+  -- `IsStableUnderBaseChange.respectsIso`, so these witnesses are given explicitly.
   have : IsStableUnderBaseChange (@Surjective.{u} ⊓ @QuasiCompact) := IsStableUnderBaseChange.inf
-  -- Match Mathlib's diagonal descent instance before specializing the property.
-  have diagonalDescends (P : MorphismProperty Scheme.{u})
-      [DescendsAlong P (@Surjective ⊓ @QuasiCompact)] [P.RespectsIso] :
-      DescendsAlong (diagonal P) (@Surjective ⊓ @QuasiCompact) := by
-    infer_instance
-  -- Instance search does not find that quasi-compactness respects isomorphisms.
-  have : RespectsIso @QuasiCompact.{u} :=
-    respectsIso_of_isStableUnderComposition fun _ _ _ (_ : IsIso _) ↦ inferInstance
-  exact diagonalDescends @QuasiCompact
+  have : RespectsIso @QuasiCompact.{u} := IsStableUnderBaseChange.respectsIso
+  exact descendsAlong_diagonal @QuasiCompact _
 
 /-- Quasi-compactness descends along surjective, flat, quasi-compact morphisms. -/
 instance QuasiCompact.descendsAlong_surjective_inf_flat_inf_quasiCompact :
@@ -91,7 +98,7 @@ instance QuasiSeparated.descendsAlong_surjective_inf_flat_inf_quasiCompact :
 /-- **Being of finite type descends along surjective, flat, quasi-compact morphisms**: if the base
 change along such a morphism of `f : X ⟶ S` is locally of finite type and quasi-compact, then so
 is `f`. -/
-instance descendsAlong_locallyOfFiniteType_inf_quasiCompact :
+instance descendsAlong_locallyOfFiniteType_inf_quasiCompact_surjective_inf_flat_inf_quasiCompact :
     DescendsAlong (@LocallyOfFiniteType.{u} ⊓ @QuasiCompact)
       (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   DescendsAlong.inf (P := @LocallyOfFiniteType) (W := @QuasiCompact)

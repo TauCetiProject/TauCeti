@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Torsor
 
+import TauCeti.AlgebraicGeometry.Descent.Morphism
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 /-!
@@ -84,21 +84,13 @@ theorem exists_openCover_comp_eq_comp_of_isPullback_sigmaDesc
     refine hP.hom_ext ?_ ?_
     · simp only [Category.assoc, hσπ, hab]
     · simp only [Category.assoc, hσs, hb, reassoc_of% ha]
-  -- Pull back the cover of `∐ᵢ U` by its components along `(a ≫ s, b ≫ s) : T ⟶ ∐ᵢ U`. The
-  -- members of `sigmaOpenCover` are by definition the coproduct inclusions, and its index type
-  -- is `ι`, so `pullbackHom_map` is the hypothesis of `key`.
+  -- Pull back the cover of `∐ᵢ U` by its components along `(a ≫ s, b ≫ s) : T ⟶ ∐ᵢ U`, adapting
+  -- the argument of `TauCeti.AlgebraicGeometry.Spaces.quotientSheaf.relSieve_mem_of_isPullback`.
+  -- The members of `sigmaOpenCover` are by definition the coproduct inclusions, and its index
+  -- type is `ι`, so `pullbackHom_map` is the hypothesis of `key`.
   let 𝒰 := sigmaOpenCover fun _ : ι ↦ U
   exact ⟨𝒰.pullback₁ (hpb.lift _ _ hs), fun (k : ι) ↦
     ⟨k, key _ (𝒰.pullbackHom _ k) k (𝒰.pullbackHom_map _ k)⟩⟩
-
-/-- The base change `π : P ⟶ X` of a surjective, flat, quasi-compact morphism `q : U ⟶ M` is an
-effective epimorphism. -/
-theorem effectiveEpi_of_isPullback_of_flat [Flat q] [Surjective q] [QuasiCompact q]
-    (hP : IsPullback π s f q) : EffectiveEpi π := by
-  have : Flat π := MorphismProperty.of_isPullback hP.flip ‹_›
-  have : Surjective π := MorphismProperty.of_isPullback hP.flip ‹_›
-  have : QuasiCompact π := MorphismProperty.of_isPullback hP.flip ‹_›
-  infer_instance
 
 /-- **Descent of invariant morphisms along a quotient whose kernel pair is made of graphs.** Let
 the kernel pair of `q : U ⟶ M` be the disjoint union of the graphs of `ρ i`, let `P` be the base
