@@ -58,13 +58,16 @@ theorem injective_directSum {ι : Type w} [DecidableEq ι]
     [∀ i, Injective (V i)] : Injective (of k C (⨁ i, V i)) := by
   choose r hr using fun i ↦ (injective_iff_exists_retraction.{u, v, max w x} (V i)).mp inferInstance
   refine (injective_iff_exists_retraction.{u, v, max w x} (of k C (⨁ i, V i))).mpr
-    ⟨Comodule.directSumCofreeDesc (R := k) (C := C) (fun i ↦ V i) r, fun x ↦ ?_⟩
+    ⟨Comodule.directSumCofreeDesc (R := k) (C := C) (fun i ↦ V i)
+      (fun i ↦ (Comodule.directSumLof (R := k) (C := C) (fun j ↦ V j) i).comp (r i)),
+      fun x ↦ ?_⟩
   induction x using DirectSum.induction_on with
   | zero => simp only [map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
   | of i m =>
     rw [← DirectSum.lof_eq_of k, Comodule.directSum_coact, Comodule.directSumCoact_lof,
-      Comodule.directSumCofreeDesc_rTensor_lof, hr]
+      Comodule.directSumCofreeDesc_rTensor_lof, Comodule.Hom.comp_apply,
+      Comodule.directSumLof_apply, hr]
 
 end ComoduleCat
 
