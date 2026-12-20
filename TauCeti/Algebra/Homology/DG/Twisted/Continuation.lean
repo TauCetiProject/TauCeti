@@ -604,6 +604,15 @@ theorem comp_ν (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
     (ν₂ : ContinuationCocycle mQ mS) : (ν₁.comp h ν₂).ν = Matrix.of ν₁.ν * Matrix.of ν₂.ν :=
   (rfl)
 
+/-- The entries of the composite of continuation cocycles: the entry at `x` and `z` is the sum
+over the middle generators `y` of `ν₁ x y * ν₂ y z`. Unlike `comp_ν`, this stays valid under
+rewriting the entries of `ν₁` or `ν₂` by matrices such as the identity matrix. -/
+theorem comp_ν_apply (h : IsDGAlgebra 𝒜 d) (ν₁ : ContinuationCocycle mP mQ)
+    (ν₂ : ContinuationCocycle mQ mS) (x : P) (z : S) :
+    (ν₁.comp h ν₂).ν x z = ∑ y, ν₁.ν x y * ν₂.ν y z := by
+  rw [comp_ν, Matrix.mul_apply]
+  simp only [Matrix.of_apply]
+
 /-- The Kronecker continuation cocycle is a left identity for the composition. -/
 @[simp]
 theorem refl_comp [DecidableEq P] (h : IsDGAlgebra 𝒜 d) (ν : ContinuationCocycle mP mQ) :

@@ -32,6 +32,8 @@ one of `TauCeti.Algebra.Homology.DG.Twisted.Complex`.
 * `TauCeti.homotopyMap h ℳ`: the map `(P → M) →ₗ[R] (Q → M)` of a matrix `h`.
 * `TauCeti.ParametrizedCocycle ν₀ ν₁`: parametrized cocycles between continuation cocycles, and
   `TauCeti.ParametrizedCocycle.ofEq`: the zero parametrized cocycle between equal ones.
+* `TauCeti.ParametrizedCocycle.congr`: a parametrized cocycle read between continuation cocycles
+  with the same entries, over twisting cocycles with the same entries.
 * `TauCeti.ParametrizedCocycle.symm`, `TauCeti.ParametrizedCocycle.trans`: parametrized cocycles
   reverse and compose, so being joined by one is an equivalence relation.
 * `TauCeti.ParametrizedCocycle.compRight`, `TauCeti.ParametrizedCocycle.compLeft`: parametrized
@@ -336,6 +338,27 @@ def ofEq (hν : ν₀ = ν₁) : ParametrizedCocycle ν₀ ν₁ where
 
 @[simp]
 theorem ofEq_h (hν : ν₀ = ν₁) : (ofEq hν).h = 0 :=
+  (rfl)
+
+/-- A parametrized cocycle between `ν₀` and `ν₁`, read as one between continuation cocycles `ν₀'`
+and `ν₁'` with the same entries, over twisting cocycles with the same entries. The entries of the
+two pairs of continuation cocycles need only agree as matrices, so this applies when the twisting
+cocycles in their types are not syntactically equal. -/
+def congr {mP' : TwistingCocycle 𝒜 d P ind} {mQ' : TwistingCocycle 𝒜 d Q indQ}
+    {ν₀' ν₁' : ContinuationCocycle mP' mQ'} (η : ParametrizedCocycle ν₀ ν₁) (hP : mP.m = mP'.m)
+    (hQ : mQ.m = mQ'.m) (h₀ : ν₀.ν = ν₀'.ν) (h₁ : ν₁.ν = ν₁'.ν) :
+    ParametrizedCocycle ν₀' ν₁' where
+  h := η.h
+  mem_graded := η.mem_graded
+  parametrized x y := by
+    rw [← hP, ← hQ, ← h₀, ← h₁]
+    exact η.parametrized x y
+
+@[simp]
+theorem congr_h {mP' : TwistingCocycle 𝒜 d P ind} {mQ' : TwistingCocycle 𝒜 d Q indQ}
+    {ν₀' ν₁' : ContinuationCocycle mP' mQ'} (η : ParametrizedCocycle ν₀ ν₁) (hP : mP.m = mP'.m)
+    (hQ : mQ.m = mQ'.m) (h₀ : ν₀.ν = ν₀'.ν) (h₁ : ν₁.ν = ν₁'.ν) :
+    (η.congr hP hQ h₀ h₁).h = η.h :=
   (rfl)
 
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a parametrized cocycle has no

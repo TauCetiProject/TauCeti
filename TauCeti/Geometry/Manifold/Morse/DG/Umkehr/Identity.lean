@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullbackId
+public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullback
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -210,30 +210,19 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
         (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
       (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
         (by rw [loopChainMap_id, TwistingCocycle.map_id])) :=
-  let η' := (η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
-    (loopChainOpReversal Y y₀ R)
-  { h := η'.h
-    mem_graded := η'.mem_graded
-    parametrized := fun z x ↦ by
-      have h' := η'.parametrized z x
-      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op] at h'
-      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
-      have hκ : loopChainOpReversal Y y₀ R
-          (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-            (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
-              (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).ν z x) =
-          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        rw [ContinuationCocycle.transpose_ν, ContinuationCocycle.refl_ν, map_zsmul_unit,
-          loopChainOpReversal_op, Matrix.one_apply, Matrix.one_apply]
-        by_cases hxz : x = z
-        · subst hxz
-          simp
-        · simp [hxz, Ne.symm hxz]
-      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
-        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
-        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def, ← hκ]
-      exact h' }
+  ((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+    (loopChainOpReversal Y y₀ R)).congr
+    (by rw [barraudCorneaCochainCocycle_def])
+    -- The direct cocycle of the identity is stated over `id ∘ θ`, which `id_comp` reads as `θ`.
+    (by
+      rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]
+      simp only [ContinuousMap.id_comp])
+    (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm
+    -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
+    (by
+      rw [ContinuationCocycle.ofEq_ν]
+      exact ContinuationCocycle.map_ν_eq_one _
+        (ContinuationCocycle.transpose_ν_eq_one (ContinuationCocycle.refl_ν _ _)))
 
 include K Γ hε in
 /-- **The DG Morse cochain pullback along the identity is homotopic to the identity.** Over a

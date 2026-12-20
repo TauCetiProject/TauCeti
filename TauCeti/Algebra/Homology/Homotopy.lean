@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
+public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
@@ -112,6 +113,10 @@ have homotopic inverses and induce the same isomorphism on homology
 (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), and
 `HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` records the induced naturality of
 `(e.toHomologyIso i).inv` on homology.
+
+`CochainComplex.homotopyCompShiftFunctorAdd'InvApp` conjugates a homotopy
+`f ≫ c ∼ f₁ ≫ f₂` by isomorphisms `Nᵢ ≅ Cᵢ⟦dᵢ⟧` with shifted complexes, read through the
+identifications `X⟦a⟧⟦b⟧ ≅ X⟦a + b⟧` of the shifts.
 
 `HomotopyEquiv.ofKernel` splits off a contractible direct summand: the kernel of an idempotent
 endomorphism `p` of a complex that is homotopic to zero is a deformation retract of the complex,
@@ -822,3 +827,71 @@ lemma ofKernel_inv_comp_kernel_ι (hp : p ≫ p = p) (h : Homotopy p 0) :
 end OfKernel
 
 end HomotopyEquiv
+
+namespace CochainComplex
+
+section ShiftConjugation
+
+variable {V : Type*} [Category V] [Preadditive V]
+
+/-- **Conjugating a homotopy by isomorphisms with shifted complexes.** Let `Dᵢ : Nᵢ ≅ Cᵢ⟦dᵢ⟧`
+and `D₀' : N₀' ≅ C₀'⟦d₀⟧` be isomorphisms, let `f : C₂ ⟶ C₀`, `c : C₀ ⟶ C₀'`, `f₁ : C₂ ⟶ C₁` and
+`f₂ : C₁ ⟶ C₀'` come with a homotopy `hf` from `f ≫ c` to `f₁ ≫ f₂`, and let `n : N₀ ⟶ N₀'` match
+`c` under `D₀` and `D₀'`. This is the homotopy, obtained from `hf` by shifting by `d₂` and
+conjugating, from the conjugate `D₀⁻¹ ∘ f ∘ D₂` of `f`, followed by `n`, to the composite of the
+conjugates `D₁⁻¹ ∘ f₁ ∘ D₂` and `D₀'⁻¹ ∘ f₂ ∘ D₁`, each shifted back by the difference of the
+degrees and read through the identifications `X⟦a⟧⟦b⟧ ≅ X⟦a + b⟧` of
+`shiftFunctorAdd'`. This transfers a composition law up to homotopy to maps defined by conjugation
+with dualities that shift degrees, such as Poincaré duality. -/
+def homotopyCompShiftFunctorAdd'InvApp (d₀ d₁ d₂ : ℤ)
+    {N₂ N₁ N₀ N₀' C₂ C₁ C₀ C₀' : CochainComplex V ℤ}
+    (D₂ : N₂ ≅ C₂⟦d₂⟧) (D₁ : N₁ ≅ C₁⟦d₁⟧) (D₀ : N₀ ≅ C₀⟦d₀⟧) (D₀' : N₀' ≅ C₀'⟦d₀⟧)
+    (f : C₂ ⟶ C₀) (c : C₀ ⟶ C₀') (f₁ : C₂ ⟶ C₁) (f₂ : C₁ ⟶ C₀') (n : N₀ ⟶ N₀')
+    (hn : n ≫ D₀'.hom = D₀.hom ≫ c⟦d₀⟧') (hf : Homotopy (f ≫ c) (f₁ ≫ f₂)) :
+    Homotopy
+      ((D₂.hom ≫ f⟦d₂⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
+          (add_sub_cancel _ _)).hom.app C₀ ≫ D₀.inv⟦d₂ - d₀⟧') ≫ n⟦d₂ - d₀⟧')
+      ((D₂.hom ≫ f₁⟦d₂⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
+          (add_sub_cancel _ _)).hom.app C₁ ≫ D₁.inv⟦d₂ - d₁⟧') ≫
+        (D₁.hom ≫ f₂⟦d₁⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₁ - d₀) d₁
+          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₁ - d₀⟧')⟦d₂ - d₁⟧' ≫
+        (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
+          (sub_add_sub_cancel' _ _ _)).inv.app N₀') :=
+  have hn' : D₀.inv ≫ n = c⟦d₀⟧' ≫ D₀'.inv := by
+    rw [Iso.inv_comp_eq, ← Category.assoc, ← hn, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  have eL : (D₂.hom ≫ f⟦d₂⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
+          (add_sub_cancel _ _)).hom.app C₀ ≫ D₀.inv⟦d₂ - d₀⟧') ≫ n⟦d₂ - d₀⟧' =
+      D₂.hom ≫ (f ≫ c)⟦d₂⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
+          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₂ - d₀⟧' := by
+    have hnat := (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
+      (add_sub_cancel _ _)).hom.naturality c
+    simp only [Functor.comp_map] at hnat
+    rw [Category.assoc, Category.assoc, Category.assoc, ← Functor.map_comp, hn', Functor.map_comp,
+      ← reassoc_of% hnat, Functor.map_comp, Category.assoc]
+  have eR : (D₂.hom ≫ f₁⟦d₂⟧' ≫
+          (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
+          (add_sub_cancel _ _)).hom.app C₁ ≫ D₁.inv⟦d₂ - d₁⟧') ≫
+        (D₁.hom ≫ f₂⟦d₁⟧' ≫ (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₁ - d₀) d₁
+          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₁ - d₀⟧')⟦d₂ - d₁⟧' ≫
+        (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁) (d₂ - d₀)
+          (sub_add_sub_cancel' _ _ _)).inv.app N₀' =
+      D₂.hom ≫ (f₁ ≫ f₂)⟦d₂⟧' ≫
+          (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₀ (d₂ - d₀) d₂
+          (add_sub_cancel _ _)).hom.app C₀' ≫ D₀'.inv⟦d₂ - d₀⟧' := by
+    have hnat₁ := (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) d₁ (d₂ - d₁) d₂
+      (add_sub_cancel _ _)).hom.naturality f₂
+    have hnat₂ := (CategoryTheory.shiftFunctorAdd' (CochainComplex V ℤ) (d₁ - d₀) (d₂ - d₁)
+      (d₂ - d₀) (sub_add_sub_cancel' _ _ _)).inv.naturality D₀'.inv
+    simp only [Functor.comp_map] at hnat₁ hnat₂
+    -- Cancel `D₁`, then move `f₂` and `D₀'⁻¹` past the identifications by naturality.
+    simp only [Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc, ← reassoc_of% hnat₁,
+      hnat₂]
+    -- What is left is the associativity coherence of `shiftFunctorAdd'` for
+    -- `d₀ + (d₁ - d₀) + (d₂ - d₁) = d₂`.
+    simp [CategoryTheory.shiftFunctorAdd'_assoc_hom_app_assoc]
+  (Homotopy.ofEq eL).trans ((((hf.shift d₂).compRight _).compLeft _).trans
+    (Homotopy.ofEq eR.symm))
+
+end ShiftConjugation
+
+end CochainComplex

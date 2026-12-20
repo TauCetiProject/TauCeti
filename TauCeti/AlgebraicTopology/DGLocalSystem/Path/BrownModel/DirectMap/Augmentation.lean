@@ -58,6 +58,11 @@ no homotopy as input.
   `TauCeti.BrownModel.homologyMap_directMap_id_of_augmentation_eq`,
   `TauCeti.BrownModel.homologyMap_directMap_comp_of_augmentation_eq`: under this condition, direct
   maps in homology are independent of the cocycle and functorial.
+* `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq`,
+  `TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_comp_of_augmentation_eq`: under this
+  condition, a lift of the identity and a lift of a composite are joined by parametrized cocycles to
+  the identity cocycle and to the composite of the lifts, which can be transposed for the dual
+  constructions on cochains.
 * `TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`:
   under this condition, the direct map of a commutative square is the map of total spaces under
   the isomorphisms of Brown's theorem.
@@ -269,6 +274,49 @@ theorem exists_rowFiniteParametrizedCocycle_refl_of_augmentation_eq (M : BrownMo
     exists_rowFiniteContinuationCocycle_map_homotopy_id.{_, 0} M
   exact ⟨ν', hν', M.nonempty_rowFiniteParametrizedCocycle_of_map_homotopy M ν ν' hk_mem hk hk'_mem
     hk'⟩
+
+/-- **A lift of a composite preserving augmentations is joined to the composite of the lifts.**
+For Brown models `M`, `N`, `O` at `b`, `b'`, `b''`, maps `φ : B → B'` and `ψ : B' → B''` with
+`φ b = b'` and `ψ b' = b''`, and continuation cocycles `νφ`, `νψ` and `ν` along `φ`, `ψ` and `ψ ∘ φ`
+which preserve the augmentations of the generators of index zero, there is a parametrized cocycle
+from `ν` to a continuation cocycle with the rows of the composite of `C_*(Ωψ) ∘ νφ` and `νψ`. Unlike
+the equality of direct maps in homology, a parametrized cocycle can be transposed, which gives the
+composition law of the dual constructions on cochains. -/
+theorem exists_rowFiniteParametrizedCocycle_comp_of_augmentation_eq (M : BrownModel B b H R P ind)
+    (N : BrownModel B' b' H R Q indQ) (O : BrownModel B'' b'' H R S indS) {φ : C(B, B')}
+    {hb : φ b = b'} {ψ : C(B', B'')} {hb' : ψ b' = b''}
+    (νφ : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hb)) N.cocycle)
+    (νψ : RowFiniteContinuationCocycle (N.cocycle.map (loopChainMap R ψ hb')) O.cocycle)
+    (ν : RowFiniteContinuationCocycle
+      (M.cocycle.map (loopChainMap R (ψ.comp φ) (by rw [ContinuousMap.comp_apply, hb, hb'])))
+      O.cocycle)
+    (hεφ : ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+        cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+          (linearCombination (loopChainAlgebra B' b' R) N.comparison (νφ.ν x)))
+    (hεψ : ∀ y, indQ y = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B' b') H R (N.comparison y) =
+        cubicalChainModuleAugmentation (MoorePathFrom B'' b'') H R
+          (linearCombination (loopChainAlgebra B'' b'' R) O.comparison (νψ.ν y)))
+    (hε : ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+        cubicalChainModuleAugmentation (MoorePathFrom B'' b'') H R
+          (linearCombination (loopChainAlgebra B'' b'' R) O.comparison (ν.ν x))) :
+    ∃ ν' : RowFiniteContinuationCocycle
+        (M.cocycle.map (loopChainMap R (ψ.comp φ) (by rw [ContinuousMap.comp_apply, hb, hb'])))
+        O.cocycle,
+      ν'.ν = ((νφ.map (loopChainMap R ψ hb')).comp νψ (loopChain_isDGAlgebra B'' b'' R)).ν ∧
+        Nonempty (RowFiniteParametrizedCocycle ν ν') := by
+  obtain ⟨kφ, hkφ_mem, hkφ⟩ := M.exists_homotopy_of_augmentation_eq N νφ hεφ
+  obtain ⟨kψ, hkψ_mem, hkψ⟩ := N.exists_homotopy_of_augmentation_eq O νψ hεψ
+  obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq O ν hε
+  -- The direct-map clause of the composite lift is not used; its universe of coefficients is
+  -- fixed to `0`.
+  obtain ⟨ν', k', hk'_mem, hk', hν', -⟩ :=
+    exists_rowFiniteContinuationCocycle_map_homotopy_comp.{_, 0} M N O νφ hkφ_mem hkφ νψ hkψ_mem
+      hkψ
+  exact ⟨ν', hν', M.nonempty_rowFiniteParametrizedCocycle_of_map_homotopy O ν ν' hk_mem hk
+    hk'_mem hk'⟩
 
 /-- **Direct maps preserving augmentations compose in homology.** For Brown models `M`, `N`, `O` at
 `b`, `b'`, `b''`, maps `φ : B → B'` and `ψ : B' → B''` with `φ b = b'` and `ψ b' = b''`, and
