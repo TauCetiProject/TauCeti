@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
+public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Probability.MarkovChain.KilledVisits
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.Distributions.Geometric.Basic
@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.ENat
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
-# Green functions of an electrical network
+# The diagonal Green function of an electrical network
 
 Start the walk at `a` and stop it when it first reaches a different vertex `z`. Each visit
 to `a`, including time zero, gives the walk a fresh chance to escape to `z` before returning.
@@ -22,42 +22,19 @@ with parameter `escapeProb {a} {z} a`. Its expectation, the diagonal Green funct
 weight of `a` times the effective resistance between the vertices. A loop at `a` is a one-step
 return.
 
-The Green function `g_B = TauCeti.ElectricalNetwork.dirichletGreen B` of the Dirichlet problem
-outside a finite set `B` of vertices is the inverse of the Laplacian with the rows and the columns
-of `B` deleted. When every vertex can reach `B`, its columns are equilibrium potentials divided by
-capacities: the potential `P_·(τ_x < τ_B)` vanishes on `B`, is harmonic outside `B ∪ {x}`, and
-sends the current `cap({x}, B)` out of `x`, so `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`.
-
-## Main results
-
-* `TauCeti.ElectricalNetwork.lintegral_encard_before_hittingAfter`: the expected number of visits
-  to `a` before reaching `z` is `c(a) R(a ↔ z)`.
-* `TauCeti.ElectricalNetwork.dirichletGreen_apply`: **the Green function through capacities**,
-  `g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`.
-* `TauCeti.ElectricalNetwork.dirichletGreen_apply_self`: the diagonal entries of the Green function
-  are the inverse capacities `1 / cap({x}, B)`.
-
-## References
-
-* D. A. Levin and Y. Peres, *Markov chains and mixing times*, second edition, §9.4,
-  Lemma 9.6 and equation (9.17).
-* A. Bovier, M. Eckhoff, V. Gayrard and M. Klein, *Metastability and low lying spectra in
-  reversible Markov chains*, Comm. Math. Phys. 228 (2002), 219–255, Theorem 3.1.
+See Levin and Peres, *Markov chains and mixing times*, second edition, §9.4,
+Lemma 9.6 and equation (9.17).
 -/
+
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability Matrix
+open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped ENNReal
 
 namespace TauCeti.ElectricalNetwork
 
-variable {V : Type*} [Fintype V] {N : ElectricalNetwork V}
-
-/-! ### Visits before hitting a vertex -/
-
-section Visits
-
-variable [MeasurableSpace V] [MeasurableSingletonClass V] {a z : V}
+variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
+  {N : ElectricalNetwork V} {a z : V}
 
 /-- Every vertex is positive recurrent, even in a disconnected network. Vertices of
 weight zero are absorbing. -/
@@ -159,42 +136,5 @@ theorem lintegral_encard_before_hittingAfter [DecidableEq V] (hN : N.graph.Preco
     exact measurableSet_lt measurable_const
       (measurable_encard_before_hittingAfter (measurableSet_singleton a)
         (measurableSet_singleton z) 0)
-
-end Visits
-
-/-! ### The Green function through capacities -/
-
-section DirichletGreen
-
-variable [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V] {B : Finset V}
-
-/-- **The Green function through capacities.** If every vertex can reach `B`, as on a preconnected
-network with `B` nonempty, then for vertices `x` and `y` outside `B`,
-`g_B x y = P_y(τ_x < τ_B) / cap({x}, B)`. -/
-theorem dirichletGreen_apply (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x y : {x // x ∉ B}) :
-    N.dirichletGreen B x y = N.hitBefore {(x : V)} B y / N.capacity {(x : V)} B := by
-  -- The column of `x` of `g_B`, scaled by `cap({x}, B)`, is the equilibrium potential.
-  have hcol := dirichletGreen_mulVec_laplacian_mulVec hB (f := N.hitBefore {(x : V)} B)
-    fun b hb => hitBefore_eq_zero_of_mem (Finset.mem_coe.2 hb)
-  rw [laplacian_mulVec_hitBefore_singleton_comp_val, mulVec_smul, mulVec_single_one] at hcol
-  have happ (w : {x // x ∉ B}) :
-      N.capacity {(x : V)} B * N.dirichletGreen B w x = N.hitBefore {(x : V)} B w :=
-    congrFun hcol w
-  -- At `x` the potential is `1`, so the capacity does not vanish.
-  have hcap : N.capacity {(x : V)} B ≠ 0 := by
-    intro h
-    have := happ x
-    rw [h, zero_mul, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property] at this
-    exact zero_ne_one this
-  rw [dirichletGreen_apply_comm, eq_div_iff hcap, mul_comm, happ]
-
-/-- The diagonal entries of the Green function are the inverse capacities:
-`g_B x x = 1 / cap({x}, B)` when every vertex can reach `B`. -/
-theorem dirichletGreen_apply_self (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
-    (x : {x // x ∉ B}) : N.dirichletGreen B x x = (N.capacity {(x : V)} B)⁻¹ := by
-  rw [dirichletGreen_apply hB, hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton _) x.property,
-    one_div]
-
-end DirichletGreen
 
 end TauCeti.ElectricalNetwork
