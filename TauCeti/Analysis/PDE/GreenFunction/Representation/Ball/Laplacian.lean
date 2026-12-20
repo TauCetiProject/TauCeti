@@ -288,6 +288,14 @@ private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_add_smul (hR : 0 
     ← integral_const_mul]
   simp only [mul_left_comm]
 
+/-- If `v` is `C²` at every point of `closedBall c R`, `R ≥ 0`, then `w ↦ v (c + R • w)` is `C²`
+at every point of the closed unit ball. -/
+private theorem contDiffAt_comp_add_smul_of_closedBall (hR : 0 ≤ R)
+    (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x) :
+    ∀ w ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1, ContDiffAt ℝ 2 (fun w ↦ v (c + R • w)) w :=
+  fun w hw ↦ (hv _ (by simpa only [mul_one] using add_smul_mem_closedBall hR hw)).comp w
+    (contDiff_const.add (contDiff_const_smul R)).contDiffAt
+
 /-- **Green's representation formula on `B(c, R)`.** Let `n = 1` or `n ≥ 3`, let `R > 0`, let `v`
 be `C²` on a neighbourhood of the closed ball `closedBall c R` of `ℝⁿ`, and let `h` be harmonic
 in the open ball, continuous on the closed ball and equal to `v` on the sphere. Then at every
@@ -307,7 +315,7 @@ theorem eq_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian (hn : n ≠ 2) 
   -- Read the unit-ball formula for `w ↦ v (c + R • w)` at the point `R⁻¹ • (x - c)`.
   have key := eq_sub_setIntegral_ballGreenKernel_mul_laplacian hn hn0
     (v := fun w ↦ v (c + R • w))
-    (fun w hw ↦ (hv _ (hmem hw)).comp w (contDiff_const.add (contDiff_const_smul R)).contDiffAt)
+    (contDiffAt_comp_add_smul_of_closedBall hR.le hv)
     ((harmonicOnNhd_comp_const_add_smul_ball_iff c hR).2 hh)
     (hhc.comp (continuous_const.add (continuous_const_smul R)).continuousOn fun _ ↦ hmem)
     (fun w hw ↦ hhv (add_smul_mem_sphere_one hR.le hw))
@@ -330,12 +338,10 @@ theorem eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_m
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball c R) :
     v x = rescaledBallPoissonIntegral c R v x -
       ∫ y in ball c R, rescaledBallGreenKernel n c R x y * Δ v y := by
-  have hmem {w : EuclideanSpace ℝ (Fin n)} (hw : w ∈ closedBall 0 1) : c + R • w ∈ closedBall c R :=
-    by simpa only [mul_one] using add_smul_mem_closedBall hR.le hw
   -- Read the unit-ball formula for `w ↦ v (c + R • w)` at the point `R⁻¹ • (x - c)`.
   have key := eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian hn hn0
     (v := fun w ↦ v (c + R • w))
-    (fun w hw ↦ (hv _ (hmem hw)).comp w (contDiff_const.add (contDiff_const_smul R)).contDiffAt)
+    (contDiffAt_comp_add_smul_of_closedBall hR.le hv)
     (inv_smul_sub_mem_ball_zero_one hx)
   beta_reduce at key
   rwa [smul_inv_smul₀ hR.ne', add_sub_cancel, ← rescaledBallPoissonIntegral_def,

@@ -124,9 +124,11 @@ theorem setIntegral_rescaledBallGreenKernel_mul_eq_sq_mul_setIntegral_ballGreenK
     (fun y ↦ rescaledBallGreenKernel n c R x y * g y) c hR.ne' (ball c R)
   simp only [hpre, hker, integral_const_mul, finrank_euclideanSpace_fin,
     abs_of_pos (inv_pos.2 (pow_pos hR n)), smul_eq_mul] at hcov
-  rw [← mul_inv_cancel_left₀ (pow_pos hR n).ne' (∫ y in ball c R, _), ← hcov, ← mul_assoc,
-    ← Real.rpow_natCast, ← Real.rpow_add hR]
-  norm_num
+  -- The Jacobian `Rⁿ` and the kernel factor `R ^ (2 - n)` combine to `R²`.
+  have hexp : R ^ n * R ^ (2 - (n : ℝ)) = R ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel, Real.rpow_two]
+  rw [eq_inv_mul_iff_mul_eq₀ (pow_pos hR n).ne', ← mul_assoc, hexp] at hcov
+  exact hcov.symm
 
 end Integrals
 
