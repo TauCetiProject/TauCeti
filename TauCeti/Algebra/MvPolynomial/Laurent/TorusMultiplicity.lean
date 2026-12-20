@@ -181,8 +181,9 @@ theorem torusMultiplicity_map_algEquiv {K' : Type*} (e : LaurentRing k K ≃ₐ[
     (f : ι → LaurentRing k K) {x : K' → kˣ} {y : K → kˣ}
     (hxy : (aeval x).comp e.toAlgHom = aeval y) :
     torusMultiplicity (fun j ↦ e (f j)) x = torusMultiplicity f y := by
+  -- Stated for `e.toRingEquiv.toRingHom`, the form `Localization.localRingEquiv` expects.
   have hcomap :
-      (torusIdeal x).comap (e : LaurentRing k K →+* LaurentRing k K') = torusIdeal y := by
+      (torusIdeal x).comap e.toRingEquiv.toRingHom = torusIdeal y := by
     ext p
     simp [← hxy]
   -- The isomorphism `e` induces one of the local rings at `y` and at `x`, which carries
@@ -195,8 +196,7 @@ theorem torusMultiplicity_map_algEquiv {K' : Type*} (e : LaurentRing k K ≃ₐ[
     rw [Ideal.map_map, Ideal.map_span, Ideal.map_span, ← Set.range_comp, ← Set.range_comp]
     congr 2
     ext j
-    exact (Localization.localRingHom_to_map (torusIdeal y) (torusIdeal x)
-      (e : LaurentRing k K →+* LaurentRing k K') hcomap.symm (f j)).symm
+    simp [φ, Localization.localRingHom_to_map]
   rw [torusMultiplicity_def, torusMultiplicity_def, hJ]
   exact Ideal.length_quotient_map_ringEquiv _ φ
 
