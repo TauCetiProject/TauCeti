@@ -44,6 +44,7 @@ theorem RandomBound.gaussianComplexification (h : RandomBound X upper p C) :
 
 /-- The admissible real-sign randomized constants of the Gaussian complexification and the
 original real Banach space coincide, separately for both one-sided bounds. -/
+@[simp]
 theorem randomBound_gaussianComplexification_iff :
     RandomBound (GaussianComplexification p X) upper p C ↔ RandomBound X upper p C :=
   ⟨fun h ↦ h.finitelyRepresentable GaussianComplexification.ofRealLI.finitelyRepresentable,
@@ -56,7 +57,6 @@ theorem betaRandom_gaussianComplexification :
     betaRandom (GaussianComplexification p X) upper p = betaRandom X upper p := by
   apply le_antisymm
   · exact le_betaRandom_iff.mpr fun _ h ↦ h.gaussianComplexification.betaRandom_le
-  · exact le_betaRandom_iff.mpr fun _ h ↦
-      (randomBound_gaussianComplexification_iff.mp h).betaRandom_le
+  · exact GaussianComplexification.ofRealLI.finitelyRepresentable.betaRandom_le upper p
 
 end TauCeti.UMD
