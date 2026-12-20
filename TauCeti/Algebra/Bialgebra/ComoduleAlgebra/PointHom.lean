@@ -54,7 +54,7 @@ variable {R H A S T U : Type*} [CommSemiring R]
 
 section Eval
 
-variable [Semiring H] [Bialgebra R H] [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+variable [Semiring H] [Bialgebra R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
   [CommSemiring T] [Algebra R T]
 
 /-- The action on points is associative: `∑ (a₀₀ * g (a₀₁)) * k (a₁) = ∑ a₀ * (g * k) (a₁)`. -/

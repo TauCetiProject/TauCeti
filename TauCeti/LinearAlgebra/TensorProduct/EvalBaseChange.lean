@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 /-!
 # Evaluation into a scalar extension
 
-Let `N` be a module over a commutative `R`-algebra `A`, let `T` be a commutative `A`-algebra, and
-let `l : C → T` be an `R`-linear map. This file defines the map `N ⊗[R] C → T ⊗[A] N`,
+Let `N` be a module over a commutative `R`-algebra `A`, let `T` be an `A`-algebra, and let
+`l : C → T` be an `R`-linear map. This file defines the map `N ⊗[R] C → T ⊗[A] N`,
 `n ⊗ c ↦ l (c) ⊗ n`, and proves that it is natural in `C` and in `N`.
 
 If `C` is a coalgebra that coacts on `N`, then its composite with the coaction `N → N ⊗[R] C` gives
@@ -30,7 +30,7 @@ namespace TauCeti.TensorProduct
 
 variable {R A T C N : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
   [CommSemiring A] [Algebra R A]
-  [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
+  [Semiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T]
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
 
 variable (A N) in
