@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
@@ -63,11 +62,10 @@ noncomputable instance homModule (M N : FrobeniusModuleCat σ) :
   have hsmul (c : σ.eqLocus (RingHom.id S)) (f : M ⟶ N) :
       (ModuleCat.extendScalars σ).map ((c : S) • f.hom.f) ≫ N.linearization.hom =
         M.linearization.hom ≫ ((c : S) • f.hom.f) := by
-    have hc : σ (c : S) = (c : S) := c.property
-    have hfac : ((c : S) • f.hom.f) = ((c : S) • 𝟙 M.carrier) ≫ f.hom.f := by
-      rw [Linear.smul_comp, Category.id_comp]
-    rw [hfac, Functor.map_comp, ModuleCat.extendScalars_map_smul_id]
-    simp [hc]
+    let H := homSubmodule (σ.eqLocus (RingHom.id S)) (fun a ↦ a.property) M N
+    have hf : f.hom.f.hom ∈ H := (mem_homSubmodule_iff _ _ M N).mpr (map_frobenius f)
+    exact (map_comp_linearization_hom_iff _).mpr
+      ((mem_homSubmodule_iff _ _ M N).mp (H.smul_mem c hf))
   letI : SMul (σ.eqLocus (RingHom.id S)) (M ⟶ N) :=
     ⟨fun c f ↦ homMk ((c : S) • f.hom.f) (hsmul c f)⟩
   exact Function.Injective.module (σ.eqLocus (RingHom.id S))

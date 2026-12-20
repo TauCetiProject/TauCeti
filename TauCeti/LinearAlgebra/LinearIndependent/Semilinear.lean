@@ -26,7 +26,9 @@ injectivity half of Galois descent for vector spaces (Speiser's lemma): vectors 
 that are linearly independent over `F` stay linearly independent over `E`. The equalizer
 form also covers `E`-linear maps `f : V → W` intertwining a `σ`-semilinear map `φ` whose range
 spans `V` with a `σ`-semilinear map `ψ` of `W` (`f ∘ φ = ψ ∘ f`), taking `P g = ψ ∘ g` and
-`Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence an `F`-subspace of such
+`Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence
+when `V` and `W` are finite-dimensional
+over `E`, an `F`-subspace of such
 intertwiners has dimension at most `dim_E V · dim_E W` (`TauCeti.rank_le_of_intertwining`).
 These two results generalize the argument of Lawrence–Venkatesh, Lemma 2.1, from endomorphisms
 commuting with a Frobenius to intertwiners between two semilinear maps.

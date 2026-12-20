@@ -58,9 +58,10 @@ theorem homSubmodule_self (M : FrobeniusModuleCat σ)
 private theorem forget_end_apply (M : FrobeniusModuleCat σ) (f : End M) :
     ((ModuleCat.endRingEquiv M.carrier).toRingHom.comp ((forget σ).mapEndRingHom M)) f =
       f.asHom.hom.f.hom := by
-  change ((forget σ).mapEndRingHom M f).asHom.hom = _
-  rw [Functor.mapEndRingHom_apply_asHom]
-  rfl
+  refine (RingHom.comp_apply (ModuleCat.endRingEquiv M.carrier).toRingHom
+    ((forget σ).mapEndRingHom M) f).trans ?_
+  refine (ModuleCat.endRingEquiv_apply M.carrier (((forget σ).mapEndRingHom M) f)).trans ?_
+  rw [Functor.mapEndRingHom_apply_asHom, forget_map]
 
 /-- Ring isomorphism between `End M` and the semilinear centralizer of `M.frobenius`. -/
 noncomputable def endRingEquivSemilinearCentralizer (M : FrobeniusModuleCat σ)
@@ -118,9 +119,8 @@ noncomputable def endAlgEquivSemilinearCentralizer (M : FrobeniusModuleCat σ) :
       ((endRingEquivSemilinearCentralizer _ hfix M).eq_symm_apply).mp (End.ext (hom_ext (by
         rw [endRingEquivSemilinearCentralizer_symm_algebraMap_asHom_hom_f,
           Algebra.algebraMap_eq_smul_one]
-        change (a • (𝟙 M : M ⟶ M)).hom.f = _
-        rw [smul_hom_f, id_hom_f]
-        rfl)))
+        rw [End.smul_asHom, End.one_asHom, smul_hom_f, id_hom_f,
+          Algebra.algebraMap_ofSubsemiring_apply])))
 
 @[simp] theorem coe_endAlgEquivSemilinearCentralizer_apply (M : FrobeniusModuleCat σ)
     (f : End M) :
@@ -193,7 +193,8 @@ section Dimension
 variable {F : Type*} {K : Type u} [CommRing F] [Field K] [Algebra F K] {σ : K →+* K}
 
 /-- Cardinal rank bound `rank_F B ≤ (dim_K M)²` for any `F`-algebra realizing `End M` compatibly
-with `F`. No ambient `Module F M.carrier` instance is required. -/
+with `F`. Assume `M` is finite-dimensional over `K` and the image of `F` equals the fixed field
+of `σ`. No ambient `Module F M.carrier` instance is required. -/
 theorem rank_le_of_ringEquiv_end
     (hσ : ∀ a : F, σ (algebraMap F K a) = algebraMap F K a)
     (hfix : ∀ x : K, σ x = x → x ∈ (algebraMap F K).range)
@@ -227,7 +228,8 @@ theorem finiteDimensional_of_ringEquiv_end
     ((rank_le_of_ringEquiv_end hσ hfix M e he).trans_lt Cardinal.natCast_lt_aleph0)
 
 /-- Dimension bound `dim_F B ≤ (dim_K M)²` for any `F`-algebra realizing `End M` compatibly with
-`F`. No ambient `Module F M.carrier` instance is required. -/
+`F`. Assume `M` is finite-dimensional over `K` and the image of `F` equals the fixed field
+of `σ`. No ambient `Module F M.carrier` instance is required. -/
 theorem finrank_le_of_ringEquiv_end
     (hσ : ∀ a : F, σ (algebraMap F K a) = algebraMap F K a)
     (hfix : ∀ x : K, σ x = x → x ∈ (algebraMap F K).range)
