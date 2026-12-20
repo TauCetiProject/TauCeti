@@ -12,7 +12,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.ProductMeasure
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Tilted
-import TauCeti.Statistics.Sufficiency.Factorization
+import TauCeti.Statistics.ExponentialFamily.Sufficiency
 
 /-!
 # Optimal unbiased estimation of a Gaussian mean
@@ -105,22 +105,13 @@ theorem isSufficientStatistic_finiteMean_gaussianSample (v : ℝ≥0) :
       (d := fun m _ ↦ m) (by fun_prop) ?_
     intro m
     rw [gaussianSample_zero_var]
-    simp [Filter.EventuallyEq,
-      finiteMean_eq_inv_smul_sum, ← Nat.cast_smul_eq_nsmul ℝ]
-  let μ := Measure.pi fun _ : ι ↦ gaussianReal 0 v
-  let η (m : ℝ) := m / v * Fintype.card ι
-  let Z (m : ℝ) := ∫ x, Real.exp ⟪η m, finiteMean ℝ x⟫ ∂μ
-  let g (m t : ℝ) := Real.exp ⟪η m, t⟫ / Z m
-  have hg (m : ℝ) : Measurable (g m) ∧ ∀ t, 0 ≤ g m t := by
-    have hZ : 0 ≤ Z m := integral_nonneg fun _ ↦ (Real.exp_pos _).le
-    exact ⟨by unfold g; fun_prop, fun _ ↦ div_nonneg (Real.exp_pos _).le hZ⟩
-  refine isSufficientStatistic_of_exists_factorization _ μ (fun m ↦ g m ∘ finiteMean ℝ)
-    ?_ _ hT g (fun _ ↦ 1) hg measurable_const (by simp)
-  intro m
-  refine hasDensity_def.mpr ⟨(hg m).1.comp hT, Filter.Eventually.of_forall fun x ↦
-    (hg m).2 (finiteMean ℝ x), ?_⟩
-  rw [gaussianSample_eq_exponentialFamilyMeasure hv, exponentialFamilyMeasure_def, Measure.tilted]
-  simp only [g, Z, η, μ, Function.comp_def]
+    have hmean : finiteMean ℝ (fun _ : ι ↦ m) = m := by
+      rw [finiteMean_def]
+      exact Finset.centerMass_const (by simp) m
+    simp [Filter.EventuallyEq, hmean]
+  exact isSufficientStatistic_exponentialFamilyMeasure
+    (Measure.pi fun _ : ι ↦ gaussianReal 0 v) hT (fun m ↦ m / v * Fintype.card ι)
+    (gaussianSample_eq_exponentialFamilyMeasure hv)
 
 /-- **Gaussian Lehmann–Scheffé theorem.** For any known variance, the mean of a nonempty
 Gaussian sample is a uniformly minimum variance unbiased estimator of the population mean. -/
