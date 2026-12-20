@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang
 public import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.MeasureTheory.Function.L2Space.Integral
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
@@ -44,8 +42,9 @@ meets the shape condition.
 The weight bound uses `g` itself as a test polynomial. Writing `ĝ = g ∘ F_K` and `M = max |ĝ|` on
 `S`, the reference estimate gives `M² ≤ C ∫_S ĝ²`, the cell map changes `∫ ĝ²` (the squared `L²`
 norm) by at most `‖J_K⁻¹‖ᵐ` because it is `‖J_K⁻¹‖`-antilipschitz, and reproduction gives
-`∫_F g² = g(a) / c ≤ M / c` for the measure `c μH[m]`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`, and
-`‖J_K⁻¹‖ ≲ h_K⁻¹` under shape regularity.
+`∫_F g² d(c μH[m]) = g(a)`. Since reproduction of the constant polynomial `1` forces
+`c > 0`, this gives `∫_F g² dμH[m] = g(a) / c ≤ M / c`. Hence `M ≤ C ‖J_K⁻¹‖ᵐ / c`,
+and `‖J_K⁻¹‖ ≲ h_K⁻¹` under shape regularity.
 
 ## References
 
@@ -198,22 +197,15 @@ theorem exists_lpNorm_polynomial_moment_weight_map_cellMap_le
           ENNReal.ofReal_coe_nnreal,
           ENNReal.ofReal_mul (pow_nonneg (mul_nonneg d.cast_nonneg K.cellDiam_nonneg) m),
           ENNReal.ofReal_toReal hA]
-  have : IsFiniteMeasure ν := ⟨hmass.trans_lt ENNReal.ofReal_lt_top⟩
-  have hgq : MemLp g q ν := by
-    have h := (S.map K.cellMap K.cellMap_injective).memLp_hausdorffMeasure_of_mem_polynomialsDegLE
-      hg q
-    rw [closedInterior_map] at h
-    simpa only [ν, Measure.restrict_smul] using h.smul_measure_nnreal (c := c)
   have hae : ∀ᵐ x ∂ν, ‖g x‖ ≤ C / K.cellDiam ^ m := by
     refine ae_restrict_of_forall_mem ?_ fun x hx ↦
       (Real.norm_eq_abs _).trans_le (hbound K hK ha hg hrep x hx)
     exact (S.isCompact_closedInterior.image K.cellMap.continuous_of_finiteDimensional).isClosed
       |>.measurableSet
-  have hnorm := hgq.norm_toLp_le_of_ae_bound
+  have hnorm := lpNorm_le_of_ae_bound_of_ae_compl_eq_zero (s := univ) (p := q)
+    (hmass.trans_lt ENNReal.ofReal_lt_top).ne (ae_of_all ν fun x hx ↦ (hx (mem_univ x)).elim)
     (div_nonneg hC (pow_nonneg K.cellDiam_nonneg _)) hae
-  have hν : (measureUnivNNReal ν : ℝ) = (ν univ).toReal := by
-    rw [← coe_measureUnivNNReal ν, ENNReal.coe_toReal]
-  rw [Lp.norm_toLp, toReal_eLpNorm, hν, ← ENNReal.toReal_inv] at hnorm
+  rw [← ENNReal.toReal_rpow, ← ENNReal.toReal_inv] at hnorm
   calc
     lpNorm g q ν ≤ (ν univ).toReal ^ t * (C / K.cellDiam ^ m) := hnorm
     _ ≤ (B * K.cellDiam ^ m) ^ t * (C / K.cellDiam ^ m) := by

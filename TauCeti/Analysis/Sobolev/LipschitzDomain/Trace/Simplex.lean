@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+public import TauCeti.Geometry.Euclidean.Volume.Simplex
 
 /-!
 # Sobolev traces on simplex facets
@@ -38,18 +39,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 variable [MeasurableSpace F] [BorelSpace F]
   {μ : Measure F} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The intrinsic measure on a closed facet is dominated by the frontier measure
-of its full-dimensional open cell. -/
-theorem restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier
-    (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1) (i : Fin (n + 2)) :
-    (μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior ≤
-      (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (K.cellOpen : Set F)) := by
-  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
-  simpa only [hF, Nat.add_sub_cancel, coe_cellOpen] using
-    Measure.restrict_mono_set (μHE[n] : Measure F)
-    (K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior
-      (K.affineSpan_eq_top hF) i)
 
 /-- The trace onto a closed facet of a full-dimensional simplex of dimension n + 1,
 for 1 ≤ p < ∞, using normalized Hausdorff measure on the facet. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate

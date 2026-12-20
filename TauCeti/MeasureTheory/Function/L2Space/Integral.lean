@@ -61,8 +61,8 @@ theorem memLp_two_indicator {g : α → ℝ} {s : Set α} (hs : MeasurableSet s)
   exact (memLp_indicator_iff_restrict hs.nullMeasurableSet).2
     (MemLp.of_bound hg.restrict C (ae_restrict_of_forall_mem hs hC))
 
-/-- Suppose the square of a real function at every point of a set is bounded by `C`
-times the integral of its square over that set. If this integral equals the function's
+/-- Suppose `C ≥ 0` and the square of a real function at every point of a set is bounded
+by `C` times the integral of its square over that set. If this integral equals the function's
 value at a point of the set, its absolute value is at most `C` at every point of the set. -/
 theorem abs_apply_le_of_setIntegral_sq_eq {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {s : Set X} {g : X → ℝ} {C : ℝ} (hC : 0 ≤ C)

@@ -24,8 +24,9 @@ vertices. This affine subspace has dimension at most `n - 2`, so it is null for 
 (`Affine.Simplex.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero`). Since the
 closed facet opposite a vertex `vᵢ` lies where the `i`-th coordinate vanishes, two distinct closed
 facets meet in an `Hⁿ⁻¹`-null set, which is what makes the boundary integral over a simplex the sum
-of its facet integrals. For a full-dimensional simplex, normalized Hausdorff measure
-restricted to the closed simplex agrees with volume restricted to its interior.
+of its facet integrals. The normalized Hausdorff measure on each closed facet is dominated by
+the corresponding measure on the cell frontier. For a full-dimensional simplex, normalized
+Hausdorff measure restricted to the closed simplex agrees with volume restricted to its interior.
 -/
 
 public section
@@ -36,7 +37,21 @@ open scoped NNReal
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-  {n : ℕ} (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
+  {n : ℕ}
+
+/-- The intrinsic measure on a closed facet is dominated by the frontier measure
+of its full-dimensional open cell. -/
+theorem restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier
+    (K : Simplex ℝ E (n + 1)) (hE : finrank ℝ E = n + 1) (i : Fin (n + 2)) :
+    (μHE[n] : Measure E).restrict (K.faceOpposite i).closedInterior ≤
+      (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (K.cellOpen : Set E)) := by
+  let : FiniteDimensional ℝ E := .of_finrank_eq_succ hE
+  simpa only [hE, Nat.add_sub_cancel, coe_cellOpen] using
+    Measure.restrict_mono_set (μHE[n] : Measure E)
+    (K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior
+      (K.affineSpan_eq_top hE) i)
+
+variable (K : Simplex ℝ E n) (hK : affineSpan ℝ (range K.points) = ⊤)
 
 /-- **Faces of codimension two are surface-null.** For an `n`-simplex spanning the space and
 distinct indices `i ≠ j`, the points whose `i`-th and `j`-th barycentric coordinates vanish form the
