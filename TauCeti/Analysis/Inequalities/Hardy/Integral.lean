@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Inequalities.Hardy.Interval
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -34,9 +35,11 @@ for functions valued in a finite-dimensional real normed space.
 * `TauCeti.hardy_deriv_tail_le`: the companion inequality for a function vanishing at `∞`.
 * `TauCeti.hardy_deriv_Ioi_le`, `TauCeti.hardy_eLpNorm_Ioi_inv_smul_sub_le`: Hardy's inequality
   on a half-line `(b, ∞)` with `b ≥ 0` for the increment `F(x) - F(b)`, in `ℝ≥0∞` and in `Lᵖ`
-  form.
+  form, the limit of `TauCeti.hardy_deriv_Ioc_sub_le` on `(b, b + n]`.
 * `TauCeti.hardy_eLpNorm_Ioi_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value
   `F(b)`.
+* `TauCeti.continuousOn_Ioi_of_absolutelyContinuousOnInterval`: a function absolutely continuous
+  on every `[b, x]` is continuous on `(b, ∞)`.
 
 ## Method
 
@@ -60,6 +63,15 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- A function absolutely continuous on every interval `[b, x]` is continuous on `(b, ∞)`. -/
+theorem continuousOn_Ioi_of_absolutelyContinuousOnInterval {G : Type*} [SeminormedAddCommGroup G]
+    {b : ℝ} {F : ℝ → G} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+    ContinuousOn F (Ioi b) := fun x (hx : b < x) ↦ by
+  have hbx : b ≤ x + 1 := hx.le.trans (lt_add_one x).le
+  have hc := (hF (x + 1) hbx).continuousOn
+  rw [uIcc_of_le hbx] at hc
+  exact (hc.continuousAt (Icc_mem_nhds hx (lt_add_one x))).continuousWithinAt
 
 section Deriv
 
@@ -107,26 +119,19 @@ theorem hardy_deriv_Ioi_le {p : ℝ} (hp : 1 < p) {b : ℝ} (hb : 0 ≤ b) {F : 
     (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
     ∫⁻ x in Ioi b, (‖F x - F b‖ₑ / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi b, ‖deriv F x‖ₑ ^ p := by
-  have hp0 : 0 < p := zero_lt_one.trans hp
-  -- Hardy's inequality on `(0, ∞)` for `‖F'‖` cut off outside `(b, ∞)`.
-  set g : ℝ → ℝ≥0∞ := (Ioi b).indicator fun t ↦ ‖deriv F t‖ₑ with hg
-  have h := hardy_le hp (f := g)
-    ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioi)
-  have hgp : (fun x ↦ g x ^ p) = (Ioi b).indicator fun x ↦ ‖deriv F x‖ₑ ^ p := by
+  -- Monotone convergence over the intervals `(b, b + n]`, on each of which
+  -- `TauCeti.hardy_deriv_Ioc_sub_le` applies.
+  have hU : ⋃ n : ℕ, Ioc b (b + n) = Ioi b := by
     ext x
-    by_cases hx : x ∈ Ioi b <;> simp [hg, hx, ENNReal.zero_rpow_of_pos hp0]
-  rw [hgp, setLIntegral_indicator measurableSet_Ioi,
-    inter_eq_left.2 (Ioi_subset_Ioi hb)] at h
-  refine le_trans ?_ ((lintegral_mono_set (Ioi_subset_Ioi hb)).trans h)
-  refine setLIntegral_mono' measurableSet_Ioi fun x (hx : b < x) ↦ ?_
-  -- On `(b, ∞)`, `‖F x - F b‖ ≤ ∫_b^x ‖F'‖`, and `∫_b^x ‖F'‖ = ∫_b^x g ≤ ∫_0^x g`.
-  have hFx : ‖F x - F b‖ₑ ≤ ∫⁻ t in Ioc 0 x, g t := by
-    have h' := (hF x hx.le).eNorm_sub_le_lintegral_deriv
-    rw [uIcc_of_le hx.le, ← restrict_Ioc_eq_restrict_Icc] at h'
-    refine h'.trans (le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_)
-      (lintegral_mono_set (Ioc_subset_Ioc_left hb)))
-    rw [hg, indicator_of_mem (show t ∈ Ioi b from ht.1)]
+    simp only [mem_iUnion, mem_Ioc, mem_Ioi]
+    exact ⟨fun ⟨_, hx, _⟩ ↦ hx, fun hx ↦
+      let ⟨n, hn⟩ := exists_nat_ge (x - b); ⟨n, hx, by linarith⟩⟩
+  have hd : Directed (· ⊆ ·) fun n : ℕ ↦ Ioc b (b + n) :=
+    Monotone.directed_le fun m n hmn ↦ Ioc_subset_Ioc_right (by gcongr)
+  rw [← hU, setLIntegral_iUnion_of_directed _ hd]
+  refine iSup_le fun n ↦ (hardy_deriv_Ioc_sub_le hp hb (hF _ (by simp))).trans ?_
   gcongr
+  exact subset_iUnion (fun n : ℕ ↦ Ioc b (b + n)) n
 
 /-- **Hardy's inequality on a half-line, in `Lᵖ` form**: for `1 < p < ∞`, `b ≥ 0` and `F`
 absolutely continuous on every interval `[b, x]`,
@@ -140,11 +145,7 @@ theorem hardy_eLpNorm_Ioi_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
   have hp₀ : 0 < p.toReal := zero_lt_one.trans hp₁
   have hpne : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  -- `F` is continuous on `(b, ∞)`, being continuous on each `[b, x + 1]`.
-  have hFc : ContinuousOn F (Ioi b) := fun x (hx : b < x) ↦
-    ((uIcc_of_le (hx.le.trans (lt_add_one x).le) ▸
-      (hF (x + 1) (hx.le.trans (lt_add_one x).le)).continuousOn).continuousAt
-        (Icc_mem_nhds hx (lt_add_one x))).continuousWithinAt
+  have hFc := continuousOn_Ioi_of_absolutelyContinuousOnInterval hF
   have hm : AEStronglyMeasurable (fun x ↦ x⁻¹ • (F x - F b)) (volume.restrict (Ioi b)) :=
     ((continuousOn_inv₀.mono (show Ioi b ⊆ {0}ᶜ from fun x (hx : b < x) ↦
       mem_compl_singleton_iff.2 (hb.trans_lt hx).ne')).smul

@@ -361,10 +361,8 @@ theorem eLpNorm_longitudinal_tailWeight_le [CompleteSpace E] (hq : 1 < q)
   -- `α` is continuous on the tail, being continuous on each `[b, s + 1]`, and differentiable
   -- almost everywhere on each `[b, b + n]`, hence almost everywhere on the tail.
   have hαm : AEStronglyMeasurable α (volume.restrict (Ioi b)) :=
-    ContinuousOn.aestronglyMeasurable (fun s (hs : b < s) ↦
-      ((uIcc_of_le (hs.le.trans (lt_add_one s).le) ▸
-        (hαac (s + 1) (hs.le.trans (lt_add_one s).le)).continuousOn).continuousAt
-          (Icc_mem_nhds hs (lt_add_one s))).continuousWithinAt) measurableSet_Ioi
+    (continuousOn_Ioi_of_absolutelyContinuousOnInterval hαac).aestronglyMeasurable
+      measurableSet_Ioi
   have hα : ∀ᵐ s ∂(volume.restrict (Ioi b)), DifferentiableAt ℝ α s := by
     rw [ae_restrict_iff' measurableSet_Ioi]
     filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hαac (b + n) (by simp)).ae_differentiableAt]
