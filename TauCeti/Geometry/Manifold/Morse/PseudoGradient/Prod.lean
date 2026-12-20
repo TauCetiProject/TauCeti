@@ -47,6 +47,9 @@ along `modelWithCornersSelf_prod`.
   separated sum.
 * `TauCeti.IsAdaptedPseudoGradient.prod_chartedSpaceSelf`: the same on a product `E × E'` of normed
   spaces, with the charts of the normed space `E × E'`.
+* `TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_prod_neg_add`: the Morse index of
+  `f ∘ Prod.fst + (-g) ∘ Prod.snd`, the function of the product field `(X, -Y)`, at a pair of
+  critical points.
 * `TauCeti.IsAdaptedPseudoGradient.flow_prod` and `TauCeti.IsAdaptedPseudoGradient.flow_prod_apply`:
   on compact Hausdorff manifolds, its flow is the product of the flows (`Flow.prod`).
 * `TauCeti.IsAdaptedPseudoGradient.stableSet_prod` and
@@ -145,6 +148,24 @@ theorem prod_chartedSpaceSelf {f : E → ℝ} {g : E' → ℝ} {X : (z : E) → 
     rintro c m rfl h
     exact h
   exact key _ _ chartedSpaceSelf_prod (hX.prod hY)
+
+/-- **The Morse index of the function of the product field `(X, -Y)`** at a pair `d` of critical
+points of `f` and `g` is `ind d.1 + (dim N - ind d.2)`: the index of
+`f ∘ Prod.fst + (-g) ∘ Prod.snd` at `d`, plus the index of `g` at `d.2`, is the index of `f` at
+`d.1` plus the dimension of `E'`. -/
+theorem manifoldMorseIndex_prod_neg_add [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+    (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient g Y)
+    (hg : IsMorse 𝓘(ℝ, E') g) {d : M × N} (hd₀ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f d.1 = 0)
+    (hd₁ : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) g d.2 = 0) :
+    manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + (-g) ∘ Prod.snd) d +
+        manifoldMorseIndex 𝓘(ℝ, E') g d.2 =
+      manifoldMorseIndex 𝓘(ℝ, E) f d.1 + Module.finrank ℝ E' := by
+  have hd₁' : ContMDiffAt 𝓘(ℝ, E') 𝓘(ℝ) 2 (-g) d.2 :=
+    (hY.contMDiffAt_of_mfderiv_eq_zero hd₁).neg.of_le (by simp)
+  rw [manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
+    ((hX.contMDiffAt_of_mfderiv_eq_zero hd₀).of_le (by simp)) hd₁', add_assoc,
+    (hg.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
+      hd₁).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
 
 /-! ### The flow, stable and unstable manifolds of a product -/
 

@@ -424,23 +424,11 @@ private theorem mem_of_tendsto_upperLevelPoint_prod_neg {a y : M} {b : M'}
       (𝓝 w)) :
     (w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧
       w.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r) ∧ f₀ w.1 - f₁ w.2 = c := by
-  -- The Morse index of `f₀ ∘ fst - f₁ ∘ snd` at a pair of critical points `d` is
-  -- `ind d.1 + (dim M' - ind d.2)`.
-  have hind (d : M × M') (hd₀ : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ d.1 = 0)
-      (hd₁ : mfderiv 𝓘(ℝ, E') 𝓘(ℝ) f₁ d.2 = 0) :
-      manifoldMorseIndex 𝓘(ℝ, E × E') (f₀ ∘ Prod.fst + (-f₁) ∘ Prod.snd) d +
-          manifoldMorseIndex 𝓘(ℝ, E') f₁ d.2 =
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ d.1 + Module.finrank ℝ E' := by
-    have hd₁' : ContMDiffAt 𝓘(ℝ, E') 𝓘(ℝ) 2 (-f₁) d.2 :=
-      (hX₁.contMDiffAt_of_mfderiv_eq_zero hd₁).neg.of_le (by simp)
-    rw [manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-      ((hX₀.contMDiffAt_of_mfderiv_eq_zero hd₀).of_le (by simp)) hd₁', add_assoc,
-      (hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
-        hd₁).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
-  have hpr := hind (p, r) (hX₀.mfderiv_eq_zero_of_mem_unstableSet (hx 0).1)
+  have hpr := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (p, r))
+    (hX₀.mfderiv_eq_zero_of_mem_unstableSet (hx 0).1)
     (hX₁.mfderiv_eq_zero_of_mem_stableSet (hx 0).2)
-  have hab := hind (a, b) (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1)
-    (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2)
+  have hab := hX₀.manifoldMorseIndex_prod_neg_add hX₁ hf₁ (d := (a, b))
+    (hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1) (hX₁.mfderiv_eq_zero_of_mem_stableSet hy.2)
   obtain ⟨hmem, hwc⟩ := (h₀.prod (h₁.neg hf₁)).mem_of_tendsto_upperLevelPoint_of_mem_unstableSet
     (hf₀.comp_fst_add_comp_snd_chartedSpaceProd hf₁.neg) (p := (p, r)) (a := (a, b))
     (by dsimp only at hpr hab; omega) (by rw [hX₀.unstableSet_prod_neg hX₁ hf₁]; exact hy)
