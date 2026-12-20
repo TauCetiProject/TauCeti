@@ -73,16 +73,11 @@ to the balanced tensor product `M ⊗_B N`, on which `A` acts through `M`, and a
 @[expose]
 def bimodLeftFunctor : ModuleCat.{v} B ⥤ ModuleCat.{v} A where
   obj N := ModuleCat.of A (BalancedTensorProduct ℤ B M N)
-  map {N N'} g := ModuleCat.ofHom
-    { toFun := lTensor ℤ M g.hom
-      map_add' := map_add _
-      map_smul' a z := by
-        induction z using induction_on with
-        | ht m n => simp
-        | ha x y hx hy => simp [hx, hy] }
-  map_id _ := ModuleCat.hom_ext <| LinearMap.ext fun z ↦ LinearMap.congr_fun lTensor_id z
-  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun z ↦
-    LinearMap.congr_fun (lTensor_comp f.hom g.hom) z
+  map g := ModuleCat.ofHom (lTensorLeft ℤ M A g.hom)
+  map_id _ := ModuleCat.hom_ext <| LinearMap.ext fun z ↦
+    (lTensorLeft_apply ℤ M A _ z).trans (LinearMap.congr_fun lTensor_id z)
+  map_comp f g := ModuleCat.hom_ext <| LinearMap.ext fun z ↦ by
+    simp [lTensor_comp]
 
 /-- `A` acts on `M ⊗_B N` through `M`. -/
 theorem bimodLeftFunctor_obj_smul_tmul (N : ModuleCat.{v} B) (a : A) (m : M) (n : N) :
@@ -93,7 +88,7 @@ theorem bimodLeftFunctor_obj_smul_tmul (N : ModuleCat.{v} B) (a : A) (m : M) (n 
 @[simp]
 theorem bimodLeftFunctor_map_hom_tmul {N N' : ModuleCat.{v} B} (g : N ⟶ N') (m : M) (n : N) :
     ((bimodLeftFunctor A B M).map g).hom (tmul ℤ B m n) = tmul ℤ B m (g.hom n) :=
-  lTensor_tmul g.hom m n
+  (lTensorLeft_apply ℤ M A g.hom _).trans (lTensor_tmul g.hom m n)
 
 /-- `b ↦ (f ↦ f ∘ (op b • -))`, the ring map through which `B` acts on `Hom_A(M, X)`. -/
 private def toDomMulAct : B →+* (Bᵐᵒᵖ)ᵈᵐᵃ where
@@ -371,9 +366,9 @@ private theorem smallAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (
     ModuleCat.Hom.hom (A := N) (B := (bimodHomRight A B M).obj ((bimodLeftFunctor A B M).obj N))
       ((smallAdjunction A B M).unit.app N) n m = tmul ℤ B (M := M) (N := N) m n := by
   -- Reduce to the unit of `tensorLeftHomAdjunction`, followed by the two comparison isomorphisms.
-  simp only [Functor.id_obj, Functor.comp_obj, smallAdjunction, Adjunction.ofNatIsoRight,
-    Equivalence.symm_inverse, Adjunction.ofNatIsoLeft, Equivalence.symm_functor, Category.assoc,
-    NatTrans.comp_app, Adjunction.comp_unit_app, Equivalence.toAdjunction_unit,
+  simp only [Functor.id_obj, Functor.comp_obj, smallAdjunction, Adjunction.ofNatIsoRight_unit,
+    Equivalence.symm_inverse, Adjunction.ofNatIsoLeft_unit, Equivalence.symm_functor,
+    Category.assoc, NatTrans.comp_app, Adjunction.comp_unit_app, Equivalence.toAdjunction_unit,
     Equivalence.symm_unit, Functor.comp_map, Functor.whiskerRight_app, Iso.compInverseIso_hom_app,
     Functor.map_comp, Equivalence.fun_inv_map, Equivalence.counitInv_functor_comp,
     Category.comp_id, Functor.whiskerLeft_app, Iso.symm_hom, cancelIso, ModuleCat.hom_comp,
@@ -384,10 +379,9 @@ private theorem smallAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (
   let τ := (tensorLeftIsoBimodLeftFunctor A B M).hom.app N
   let η := (ModCat.Bimod.tensorLeftHomAdjunction P).unit.app
     ((moduleCatEquivModCat B).functor.obj N)
-  -- Mathlib has no lemmas for the units of `Adjunction.ofNatIsoLeft` and `ofNatIsoRight`, so the
-  -- `simp only` call above unfolds them, leaving the composite of the preadditive unit `η`, the
-  -- map `(homCovLeft P).map τ` and the comparison of `Hom(P, -)` with `Hom_A(M, -)` at the unique
-  -- object. That comparison is `homValueAddEquiv` by definition; `change` states the goal with it.
+  -- The goal is now the composite of the preadditive unit `η`, the map `(homCovLeft P).map τ` and
+  -- the comparison of `Hom(P, -)` with `Hom_A(M, -)` at the unique object. That comparison is
+  -- `homValueAddEquiv` by definition; `change` states the goal with it.
   change homValueAddEquiv A B M star ((bimodLeftFunctor A B M).obj N)
     (((ModCat.Bimod.homCovLeft P).map τ).hom.app star (η.hom.app star n)) m = _
   refine (congrArg (fun ψ ↦ sliceLeftHomAddEquiv A B M star.unop _ ψ m)

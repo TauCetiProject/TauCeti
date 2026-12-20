@@ -25,6 +25,10 @@ Hermite polynomials.
 The proof starts with Mathlib's `fourierIntegral_gaussian` and uses integration
 by parts together with the three-term Hermite recurrence.
 
+The same integrability, `TauCeti.integrable_pow_mul_cexp_neg_sq_div_two_add_mul`, holds for the
+Gaussian `exp (-s²/2 + js)` with an arbitrary complex linear term `j`, whose exponent has real part
+`-s²/2 + re(j) s` (`TauCeti.re_neg_sq_div_two_add_mul`).
+
 ## References
 
 * NIST DLMF, [18.10.10](https://dlmf.nist.gov/18.10#E10), after rescaling from
@@ -61,6 +65,22 @@ theorem integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul (n : ℕ) (y : ℂ) :
     _ = _ := by
       rw [sub_eq_add_neg, Real.exp_add, neg_mul]
       ring
+
+/-- The real part of the Gaussian exponent `-s² / 2 + j s` with a complex linear term. -/
+theorem re_neg_sq_div_two_add_mul (j : ℂ) (s : ℝ) :
+    (-(s : ℂ) ^ 2 / 2 + j * s).re = -s ^ 2 / 2 + j.re * s := by
+  simp only [← Complex.ofReal_pow, Complex.add_re, Complex.neg_re, Complex.div_ofNat_re,
+    Complex.re_mul_ofReal, Complex.ofReal_re]
+
+/-- A monomial times the Gaussian `exp (-s² / 2 + j s)` with a complex linear term is integrable;
+this is `TauCeti.integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul` at the frequency `I * j`. -/
+theorem integrable_pow_mul_cexp_neg_sq_div_two_add_mul (n : ℕ) (j : ℂ) :
+    Integrable (fun s : ℝ => (s : ℂ) ^ n * Complex.exp (-(s : ℂ) ^ 2 / 2 + j * s)) := by
+  refine (integrable_pow_mul_cexp_neg_sq_div_two_sub_I_mul n (I * j)).congr
+    (ae_of_all _ fun s ↦ ?_)
+  simp only
+  congr 2
+  linear_combination (-(j * s)) * I_sq
 
 private theorem integral_pow_mul_cexp_recurrence (n : ℕ) (y : ℂ) :
     (∫ s : ℝ, (s : ℂ) ^ (n + 1) * Complex.exp (-(s : ℂ) ^ 2 / 2 - I * y * s)) =

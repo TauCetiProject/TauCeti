@@ -57,11 +57,15 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `IsFiniteLength.prod`, `IsFiniteLength.pi`: finite products of modules of finite length have
   finite length.
 * `TauCeti.length_quotient_anti`: `M ⧸ Q` is no longer than `M ⧸ P` when `P ≤ Q`.
-* `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length.
+* `LinearMap.length_eq_length_ker_add_length_range`: rank-nullity for length, and
+  `LinearMap.length_toNat_eq_length_ker_toNat_add_length_range_toNat`, its form with natural-number
+  lengths for a module of finite length.
 * `LinearMap.length_quotient_range_eq_length_ker`: an endomorphism of a module of finite length
   has a cokernel and a kernel of the same length.
 * `TauCeti.length_le_add_of_exact`: the middle term of an exact sequence `N ⟶ M ⟶ P` is no longer
   than `N` and `P` together.
+* `TauCeti.length_quotient_smul_ideal_le_add`: `A ⧸ a • I` is no longer than `A ⧸ I` and
+  `A ⧸ (a)` together.
 * `TauCeti.length_add_length_add_length_eq_of_exact`: along an exact sequence
   `0 ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ 0`, `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
@@ -181,6 +185,16 @@ theorem length_eq_length_ker_add_length_range (f : M →ₗ[A] N) :
     Module.length A M = Module.length A (ker f) + Module.length A (range f) :=
   Module.length_eq_add_of_exact _ _ (ker f).injective_subtype f.surjective_rangeRestrict
     (exact_iff.mpr (by rw [ker_rangeRestrict, Submodule.range_subtype]))
+
+/-- **Rank-nullity for length**, with natural-number lengths: for `M` of finite length, the
+length of `M` is the length of the kernel of a linear map out of `M` plus the length of its
+image. -/
+theorem length_toNat_eq_length_ker_toNat_add_length_range_toNat (f : M →ₗ[A] N)
+    (hM : Module.length A M ≠ ⊤) :
+    (Module.length A M).toNat =
+      (Module.length A (ker f)).toNat + (Module.length A (range f)).toNat := by
+  rw [f.length_eq_length_ker_add_length_range] at hM ⊢
+  exact ENat.toNat_add (WithTop.add_ne_top.1 hM).1 (WithTop.add_ne_top.1 hM).2
 
 /-- An endomorphism of a module of finite length has a cokernel and a kernel of the same length. -/
 theorem length_quotient_range_eq_length_ker (f : M →ₗ[A] M) (hM : Module.length A M ≠ ⊤) :
@@ -686,6 +700,15 @@ theorem _root_.IsLocalizedModule.isFiniteLength_ker [IsNoetherianRing A] [Ring.K
 theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisors A) (n : ℕ) :
     Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
   rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
+
+/-- Multiplying an ideal `I` by `a` raises its colength by at most the colength of `(a)`:
+`A ⧸ a • I` is an extension of `A ⧸ (a)` by the image of multiplication by `a` on `A ⧸ I`. Mathlib's
+`Ring.ord_mul` proves the equality for a non-zero-divisor `a` and a principal ideal `I` from the
+same exact sequence. -/
+theorem length_quotient_smul_ideal_le_add (a : A) (I : Ideal A) :
+    Module.length A (A ⧸ a • I) ≤
+      Module.length A (A ⧸ I) + Module.length A (A ⧸ Ideal.span {a}) :=
+  length_le_add_of_exact (Ideal.exact_mulQuot_quotOfMul I)
 
 end CommRing
 

@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+import TauCeti.MeasureTheory.Measure.Haar.Quotient
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.FundamentalDomain
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
@@ -27,6 +30,8 @@ a right inverse.
   `𝔸^q / E^q` of the mean over `𝔸^p / E^p`.
 * `TauCeti.integral_out_adelicMulVec`: the mean over `𝔸^p / E^p` can be computed over `𝔸^q / E^q`
   through a rational matrix `C : E^q → E^p` with a right inverse.
+* `TauCeti.exists_isProbabilityMeasure_integral_add_eq_integral_out`: a probability measure `κ` on
+  `𝔸^p` averages every translate of a continuous periodic function to its mean over `𝔸^p / E^p`.
 
 ## References
 
@@ -129,10 +134,8 @@ theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C
   set M :=
     Prod.adelicMulVec (C.map (algebraMap E (InfiniteAdeleRing E)), C.map (algebraMap E 𝔸ᶠ[E]))
   have h_rat (γ : q → E) : M ((FramedHermitianSpace.standard E q).rationalVectors γ) =
-      (FramedHermitianSpace.standard E p).rationalVectors (C *ᵥ γ) := by
-    simp only [M, Prod.adelicMulVec_apply, FramedHermitianSpace.rationalVectors_standard]
-    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-      exact (RingHom.map_mulVec _ C γ i).symm
+      (FramedHermitianSpace.standard E p).rationalVectors (C *ᵥ γ) :=
+    FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard C γ
   have hM (c : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
       M (Prod.adelicMulVec (C'.map (algebraMap E _), C'.map (algebraMap E _)) c) = c := by
     simp only [M, Prod.adelicMulVec_apply, mulVec_mulVec, ← Matrix.map_mul, hC,
@@ -158,5 +161,67 @@ theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C
   dsimp only
   conv_rhs => rw [← QuotientAddGroup.out_eq' r, QuotientAddGroup.map_mk]
   exact (QuotientAddGroup.apply_out_mk hper _).symm
+
+/-- **An averaging probability measure on `𝔸^p`.** There is a probability measure `κ` on `𝔸^p` such
+that, for every continuous function `G` on `𝔸^p` periodic under `E^p` and every `c ∈ 𝔸^p`, the
+translate `b ↦ G (b + c)` is `κ`-integrable with integral the mean of `G` over `𝔸^p / E^p`, for
+the invariant probability measure `μ`. -/
+theorem exists_isProbabilityMeasure_integral_add_eq_integral_out :
+    ∃ κ : Measure ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])), IsProbabilityMeasure κ ∧
+      ∀ {G : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) → F}, Continuous G →
+        (∀ c, ∀ γ ∈ (FramedHermitianSpace.standard E p).rationalVectors.range,
+          G (c + γ) = G c) →
+        ∀ c, Integrable (fun b ↦ G (b + c)) κ ∧ ∫ b, G (b + c) ∂κ = ∫ r, G (Quotient.out r) ∂μ := by
+  -- `κ` is a Haar measure restricted to a fundamental domain `𝓕` of `E^p`, normalised.
+  let ν : Measure ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) := Measure.addHaar
+  obtain ⟨𝓕, -, h𝓕⟩ :=
+    (FramedHermitianSpace.standard E p).exists_isAddFundamentalDomain_range_rationalVectors ν
+  have : Countable (FramedHermitianSpace.standard E p).rationalVectors.range :=
+    (Set.countable_range _).to_subtype
+  have h𝓕_top : ν 𝓕 ≠ ⊤ := h𝓕.measure_lt_top_of_compactSpace_quotientAddGroup.ne
+  have h𝓕_zero : ν 𝓕 ≠ 0 := h𝓕.measure_ne_zero (NeZero.ne ν)
+  have hκ : IsProbabilityMeasure ((ν 𝓕)⁻¹ • ν.restrict 𝓕) :=
+    ⟨by simp [ENNReal.inv_mul_cancel h𝓕_zero h𝓕_top]⟩
+  refine ⟨(ν 𝓕)⁻¹ • ν.restrict 𝓕, hκ, fun {G} hG hper c ↦ ?_⟩
+  have hπc : Continuous (QuotientAddGroup.mk : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) →
+      _ ⧸ (FramedHermitianSpace.standard E p).rationalVectors.range) :=
+    continuous_quotient_mk'
+  have hπ := hπc.measurable
+  -- The image of `κ` in `𝔸^p / E^p` is an invariant probability measure, so it is `μ`.
+  have := h𝓕.isAddLeftInvariant_addQuotientMeasure
+  have : (((ν 𝓕)⁻¹ • ν.restrict 𝓕).map (QuotientAddGroup.mk : _ → _ ⧸
+      (FramedHermitianSpace.standard E p).rationalVectors.range)).IsAddLeftInvariant := by
+    rw [Measure.map_smul]
+    exacts [inferInstance, hπ.aemeasurable]
+  -- The translate of `G` by `c` is periodic, so it is a continuous function on the quotient.
+  have hper_c : ∀ b, ∀ γ ∈ (FramedHermitianSpace.standard E p).rationalVectors.range,
+      G (b + γ + c) = G (b + c) := fun b γ hγ ↦ by
+    rw [add_right_comm, hper _ γ hγ]
+  have hGc : Continuous fun r : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E p).rationalVectors.range ↦ G (Quotient.out r + c) :=
+    QuotientAddGroup.continuous_apply_out (g := fun b ↦ G (b + c)) (by fun_prop) hper_c
+  have h_out (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+      G (Quotient.out (QuotientAddGroup.mk b :
+        _ ⧸ (FramedHermitianSpace.standard E p).rationalVectors.range) + c) = G (b + c) :=
+    QuotientAddGroup.apply_out_mk (f := fun b ↦ G (b + c)) hper_c b
+  refine ⟨?_, ?_⟩
+  · simpa only [Function.comp_def, h_out] using
+      (integrable_map_measure hGc.aestronglyMeasurable hπ.aemeasurable).1
+        (integrableOn_univ.1 (hGc.continuousOn.integrableOn_compact isCompact_univ))
+  calc ∫ b, G (b + c) ∂((ν 𝓕)⁻¹ • ν.restrict 𝓕)
+      = ∫ b, G (Quotient.out (QuotientAddGroup.mk b :
+          _ ⧸ (FramedHermitianSpace.standard E p).rationalVectors.range) + c)
+          ∂((ν 𝓕)⁻¹ • ν.restrict 𝓕) := by
+        simp only [h_out]
+    _ = ∫ r, G (Quotient.out r + c) ∂μ := by
+        rw [← integral_map hπ.aemeasurable hGc.aestronglyMeasurable]
+        exact Measure.integral_comp_eq_of_isAddRightInvariant _ μ (AddMonoidHom.id _)
+          measurable_id Function.surjective_id hGc.aestronglyMeasurable
+    _ = ∫ r, G (Quotient.out (r + QuotientAddGroup.mk c)) ∂μ := by
+        refine integral_congr_ae (.of_forall fun r ↦ ?_)
+        dsimp only
+        rw [QuotientAddGroup.add_mk_eq_mk_out_add, QuotientAddGroup.apply_out_mk hper]
+    _ = ∫ r, G (Quotient.out r) ∂μ :=
+        integral_add_right_eq_self (μ := μ) (fun r ↦ G (Quotient.out r)) _
 
 end TauCeti

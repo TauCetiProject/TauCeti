@@ -25,9 +25,13 @@ inequalities.
 ## Main results
 
 * `TauCeti.norm_cexp_sum_mul_le`: `‖exp (∑ v, w v * z v)‖ ≤ exp ((∑ v, ‖w v‖) * ‖z‖)`.
+* `TauCeti.sum_norm_sum_natCast_mul_le`: the `ℓ¹`-norm of a frequency `∑ᵢ tᵢ xᵢ` with natural
+  multipliers `tᵢ ≤ T`.
 * `TauCeti.norm_prod_pow_mul_cexp_le`: growth bound for a single exponential monomial.
 * `TauCeti.norm_prod_pow_mul_cexp_le_of_le`: uniform growth bound for an exponential monomial of
   total degree at most `D` and frequency `ℓ¹`-norm at most `B` on `‖z‖ ≤ R`.
+* `TauCeti.norm_prod_pow_mul_cexp_le_pow_mul_exp`: the sharper bound `R ^ D * exp (B * R)` for
+  radii `R ≥ 1`.
 * `TauCeti.norm_sum_mul_prod_pow_mul_cexp_le_of_le` and
   `TauCeti.norm_sum_mul_prod_pow_mul_cexp_le`: uniform growth bounds for finite linear
   combinations of exponential monomials.
@@ -54,6 +58,18 @@ theorem norm_cexp_sum_mul_le {ι : Type*} [Fintype ι] (w z : ι → ℂ) :
   refine (norm_sum_le _ _).trans (sum_le_sum fun v _ ↦ ?_)
   rw [norm_mul]
   exact mul_le_mul_of_nonneg_left (norm_le_pi_norm z v) (norm_nonneg _)
+
+/-- A frequency `∑ᵢ tᵢ xᵢ` with natural multipliers `tᵢ ≤ T` has coordinate norms summing to at
+most `T ∑ᵢ ∑_v ‖x_{i,v}‖`. -/
+theorem sum_norm_sum_natCast_mul_le {ι κ : Type*} [Fintype ι] [Fintype κ] (x : κ → ι → ℂ)
+    {t : κ → ℕ} {T : ℕ} (ht : ∀ i, t i ≤ T) :
+    ∑ v, ‖∑ i, (t i : ℂ) * x i v‖ ≤ T * ∑ i, ∑ v, ‖x i v‖ := by
+  calc ∑ v, ‖∑ i, (t i : ℂ) * x i v‖ ≤ ∑ v, ∑ i, (T : ℝ) * ‖x i v‖ := by
+        refine sum_le_sum fun v _ ↦ (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
+        rw [norm_mul, Complex.norm_natCast]
+        gcongr
+        exact_mod_cast ht i
+    _ = T * ∑ i, ∑ v, ‖x i v‖ := by rw [sum_comm]; simp only [mul_sum]
 
 /-- **Growth bound for a multivariate exponential monomial.** On `ι → ℂ` with the supremum norm,
 `‖(∏ v, z v ^ τ v) * exp (∑ v, w v * z v)‖ ≤ (1 + ‖z‖) ^ (∑ v, τ v) * exp ((∑ v, ‖w v‖) * ‖z‖)`.
@@ -83,6 +99,25 @@ theorem norm_prod_pow_mul_cexp_le_of_le {ι : Type*} [Fintype ι] {τ : ι → �
   refine mul_le_mul ?_ (Real.exp_le_exp.2 ?_) (Real.exp_nonneg _) (by positivity)
   · exact (pow_le_pow_left₀ (by positivity) (by linarith) _).trans
       (pow_le_pow_right₀ (by linarith) hτ)
+  · exact mul_le_mul hw hz (norm_nonneg z) hB
+
+/-- Uniform growth bound for an exponential monomial of total degree at most `D` and frequency
+`ℓ¹`-norm at most `B` on `‖z‖ ≤ R`, for a radius `R ≥ 1`: the polynomial factor is then at most
+`R ^ D` rather than `(1 + R) ^ D`. -/
+theorem norm_prod_pow_mul_cexp_le_pow_mul_exp {ι : Type*} [Fintype ι] {τ : ι → ℕ} {D : ℕ}
+    (hτ : ∑ v, τ v ≤ D) {w : ι → ℂ} {B : ℝ} (hw : ∑ v, ‖w v‖ ≤ B) {z : ι → ℂ} {R : ℝ}
+    (hR : 1 ≤ R) (hz : ‖z‖ ≤ R) :
+    ‖(∏ v, z v ^ τ v) * Complex.exp (∑ v, w v * z v)‖ ≤ R ^ D * Real.exp (B * R) := by
+  have hB : 0 ≤ B := (sum_nonneg fun _ _ ↦ norm_nonneg _).trans hw
+  rw [norm_mul, norm_prod]
+  refine mul_le_mul ?_ ((norm_cexp_sum_mul_le w z).trans (Real.exp_le_exp.2 ?_))
+    (norm_nonneg _) (by positivity)
+  · calc ∏ v, ‖z v ^ τ v‖ ≤ ∏ v, R ^ τ v := by
+          gcongr with v
+          rw [norm_pow]
+          exact pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm z v).trans hz) _
+      _ = R ^ ∑ v, τ v := prod_pow_eq_pow_sum _ _ _
+      _ ≤ R ^ D := pow_le_pow_right₀ hR hτ
   · exact mul_le_mul hw hz (norm_nonneg z) hB
 
 /-- Uniform growth bound for a finite linear combination of exponential monomials on `‖z‖ ≤ R`.

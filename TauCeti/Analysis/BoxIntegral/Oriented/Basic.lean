@@ -367,10 +367,25 @@ theorem _root_.IntervalIntegrable.hasHenstockIntervalIntegral (hf : IntervalInte
   · rw [hasHenstockIntervalIntegral_iff_of_gt hba, ← intervalIntegral.integral_symm]
     exact hf.symm.hasBoxIntegral hba _ rfl
 
+/-- A function Lebesgue integrable on `[a, b]`, `a ≤ b`, has its Lebesgue integral on `[a, b]`
+as Henstock–Kurzweil integral. -/
+theorem _root_.MeasureTheory.IntegrableOn.hasHenstockIntervalIntegral_setIntegral_Icc
+    (hab : a ≤ b) (hf : IntegrableOn f (Icc a b)) :
+    HasHenstockIntervalIntegral f a b (∫ x in Icc a b, f x) := by
+  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab]
+  exact (hf.mono_set (uIcc_of_le hab).subset).intervalIntegrable.hasHenstockIntervalIntegral
+
 /-- Under genuine Bochner integrability, the oriented gauge value agrees with `intervalIntegral`. -/
 theorem HasHenstockIntervalIntegral.eq_intervalIntegral (h : HasHenstockIntervalIntegral f a b y)
     (hf : IntervalIntegrable f volume a b) : y = ∫ t in a..b, f t :=
   h.unique hf.hasHenstockIntervalIntegral
+
+/-- For a function Lebesgue integrable on `[a, b]`, `a ≤ b`, the Henstock–Kurzweil integral is
+the Lebesgue integral on `[a, b]`. -/
+theorem HasHenstockIntervalIntegral.setIntegral_Icc_eq (hab : a ≤ b)
+    (h : HasHenstockIntervalIntegral f a b y) (hf : IntegrableOn f (Icc a b)) :
+    ∫ x in Icc a b, f x = y :=
+  (h.unique (hf.hasHenstockIntervalIntegral_setIntegral_Icc hab)).symm
 
 private theorem restrict_of_lt (hab : a < b) (h : HasHenstockIntervalIntegral f a b y)
     (hcd : uIcc c d ⊆ Icc a b) : HenstockIntervalIntegrable f c d := by

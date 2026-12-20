@@ -101,19 +101,8 @@ theorem perturbationPullback_exchangeMap_cappedExchangePerturbation_add (hL : 2 
   have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hK := perturbationPullback_exchangeMap_cappedExchangePerturbation (H := H) hL hc₀ hc₁ v y x
   -- The perturbation is untouched by `Φ_c`.
-  have hδ : (fderiv ℝ (exchangeMap c) y v).1 * δs (exchangeMap c y) x +
-      (fderiv ℝ (exchangeMap c) y v).2 * δt (exchangeMap c y) x =
-        v.1 * δs y x + v.2 * δt y x := by
-    rcases lt_or_ge ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
-    · -- Near the disc `|w| < 3`, `Φ_c` is the identity.
-      rw [(exchangeMap_eventuallyEq_id h₃).fderiv_eq, exchangeMap_of_norm_le h₃.le]
-      simp
-    · -- Off it, neither `y` nor `Φ_c y` lies in `D`: a point of `D` is fixed by `Φ_c`.
-      have hy : y ∉ D := fun hy ↦ (hD y hy).not_ge h₃
-      have hΦy : exchangeMap c y ∉ D := fun hΦy ↦ hy <| by
-        rwa [injective_exchangeMap hc (exchangeMap_of_norm_le (c := c) (hD _ hΦy).le)] at hΦy
-      simp [hs _ hy, ht _ hy, hs _ hΦy, ht _ hΦy]
-  simp only [perturbationPullback_apply] at hK ⊢
+  have hδ := perturbationPullback_exchangeMap_of_support hc hD hs ht v y x
+  simp only [perturbationPullback_apply] at hK hδ ⊢
   linear_combination hK + hδ
 
 end TauCeti.Floer
@@ -126,7 +115,7 @@ open Floer CategoryTheory AlgebraicTopology HomotopyGroup
 -- opened, and smoothness `∞` is written out.
 variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
@@ -140,7 +129,8 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  [T2Space M] in
 /-- The core-perturbed member `K_c + δ` of the capped family and the core-perturbed capping datum
 `K_0 + δ` at `0`, as one-forms `K₁` and `K₀` on `ℂ`, have components `K_c + δ_s`, `K_c + δ_t` and
 `K_0 + δ_s`, `K_0 + δ_t`; both are `C¹` on `S × M`, the pullback of `K₁` along `Φ_c` is `K₀`, and
@@ -331,9 +321,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_add_eq_action_add
   rw [← himage] at hE
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hS hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu₁ hw
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu₁ hS subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
-  simp only [eval₂_mfderiv_stdComplexLine ω] at hAv
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu₁ hA
   rw [hK₀s, hK₀t] at hEv
   -- The energy identity of the perturbed capping datum at `0` for `u ∘ Φ_c`.
   have key :=
@@ -424,8 +412,7 @@ theorem integrableOn_floerEnergyDensity_cappedExchangePerturbation_add_of_isComp
     rw [hEc w hw]
     exact mul_nonneg (det_fderiv_exchangeMap_nonneg hc w)
       (floerEnergyDensity_nonneg hω (hJ _ (hΦS w hw)) (hfloer _ (hΦS w hw)))
-  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hS subset_rfl).1
-    (by simpa only [eval₂_mfderiv_stdComplexLine ω, himage] using hA)
+  have hAv := ω.integrableOn_area_comp_exchangeMap hc hu hA
   have hR := hω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf_add (q := zero)
     (by decide) hH hHs hL hδs hδt hD hU hDU hcore hs ht
     (continuousOn_comp_exchangeMap hc hu.continuousOn)
@@ -441,7 +428,8 @@ theorem integrableOn_floerEnergyDensity_cappedExchangePerturbation_add_of_isComp
     (fun t ↦ tendsto_comp_exchangeMap_comp_endChart_inf (hγ t))
   exact (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK₀ hKH
     (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH zero)
-    (contMDiffOn_comp_exchangeMap hc hu) he hAv hR hh).integrableOn
+    (contMDiffOn_comp_exchangeMap hc hu) he
+    (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hAv) hR hh).integrableOn
 
 /-- **The energy cutoff of the core-perturbed input-exchange family capped at `0` at cap
 classes.** Under the hypotheses of

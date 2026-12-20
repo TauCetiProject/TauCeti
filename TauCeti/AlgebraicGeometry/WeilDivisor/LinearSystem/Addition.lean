@@ -99,7 +99,7 @@ lemma sum_mem_completeLinearSystem (s : Finset ι) {D E : ι → WeilDivisor X}
   refine ⟨?_, ?_⟩
   · rw [nonneg_iff]
     intro x
-    rw [coeff, Finset.sum_apply']
+    rw [coeff, sum_apply]
     exact Finset.sum_nonneg fun i hi =>
       coeff_nonneg (S.nonneg_of_mem_completeLinearSystem (h i hi)) x
   · rw [map_sum, map_sum]

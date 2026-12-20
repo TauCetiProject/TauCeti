@@ -92,6 +92,13 @@ lemma ihomSwapEquiv_symm (A B X : C) [Closed A] [Closed B] :
   rw [ihomSwapEquiv_symm_apply, ihomSwapEquiv_apply,
     ← SymmetricCategory.braiding_swap_eq_inv_braiding]
 
+/-- A lift after swapping the source and exponent gives a lift before swapping. -/
+lemma comp_ihomSwapEquiv_eq_of_comp_pre {A A' B X : C} [Closed A] [Closed A'] [Closed B]
+    (f : A' ⟶ A) {l : B ⟶ (ihom A).obj X} {g : A' ⟶ (ihom B).obj X}
+    (hl : l ≫ (pre f).app X = ihomSwapEquiv _ _ _ g) :
+    f ≫ ihomSwapEquiv _ _ _ l = g := by
+  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+
 end Symmetric
 
 end CategoryTheory.MonoidalClosed

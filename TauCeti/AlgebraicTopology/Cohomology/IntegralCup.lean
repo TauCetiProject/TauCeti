@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.DegreeZero
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import TauCeti.CategoryTheory.Linear.Int
@@ -169,6 +170,12 @@ theorem integralCoeffIso_hom_apply (n : ModuleCat.of ℤ (ULift.{0} ℤ)) :
 theorem integralCoeffIso_inv_apply (n : 𝟙_ (ModuleCat.{0} ℤ)) :
     integralCoeffIso.inv n = (⟨n⟩ : ULift ℤ) :=
   (rfl)
+
+/-- The coefficient change `TauCeti.integralCoeffIso` to the unit object forgets the lift, like
+`TauCeti.uliftIntIso`, the coefficient change of singular homology from `ULift ℤ` to `ℤ`. -/
+theorem uliftIntIso_hom_eq_integralCoeffIso_hom : uliftIntIso.hom = integralCoeffIso.hom := by
+  ext n
+  rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
 
 /-- Through `integralCoeffIso`, the diagonal `n ↦ n (1 ⊗ 1)` of `ULift ℤ` is the inverse of the left
 unitor of `ℤ`. -/

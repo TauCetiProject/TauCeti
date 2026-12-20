@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Fredholm.LevelSet.Basic
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.Analysis.Fredholm.LevelSet.Smooth
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Energy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -54,7 +55,9 @@ point; `G y` need not even be symmetric. The Euclidean results of
   namespace `IsIntegralCurve`).
 * **Transverse trajectories.** If `D_γ` is onto, the implicit function theorem for the section
   parametrizes the trajectories of `-V` near `γ` by an open subset of `ℝ^(ind p - ind q)`
-  (`IsIntegralCurve.exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient`).
+  (`IsIntegralCurve.exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient`). For
+  `f` of class `C^(n+2)` and `G` of class `C^(n+1)` the parametrization is `C^(n+1)` into
+  `W^{1,2}(ℝ, E)`, with derivative at `γ` an isomorphism onto the kernel of `D_γ`.
 
 In a chart of a Riemannian manifold the metric is positive definite at every point, so it is
 coercive on every compact set, in particular on the closure of the range of `γ`. The chart
@@ -342,19 +345,21 @@ theorem morseIndex_lt_morseIndex_of_surjective_trajectoryOperator_fderiv_metricG
   omega
 
 /-- **Near a transverse metric gradient trajectory, the trajectories are parametrized by
-`ℝ^(ind p - ind q)`.** Let `f` be a `C²` function and `G` a `C¹` field of invertible operators on
-a finite-dimensional real inner product space, and let `γ` be a trajectory of `-V`,
-`V = metricGradient G f`, from a nondegenerate critical point `p` at `-∞` to a nondegenerate
-critical point `q` at `+∞`, at which `G` is coercive, along which the linearized operator
-`ξ ↦ ξ' + DV(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective. Then a neighbourhood of `0`
-in the set of paths `ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a trajectory of `-V` is
-homeomorphic to an open subset of `ℝ^(ind p - ind q)`, by a chart sending `0` to `0`. These paths
-are the zeros of the trajectory section `TauCeti.WeakDerivStep.boundedTrajectorySection` of `-V`
-around `γ` (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`), to which the implicit
-function theorem applies. -/
-theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -metricGradient G f x)) (hf : ContDiff ℝ 2 f)
-    (hG : ContDiff ℝ 1 G) (hGinv : ∀ y, (G y).IsInvertible)
+`ℝ^(ind p - ind q)`.** Let `f` be a `C^(n+2)` function and `G` a `C^(n+1)` field of invertible
+operators, `n ≤ ∞`, on a finite-dimensional real inner product space, and let `γ` be a trajectory
+of `-V`, `V = metricGradient G f`, from a nondegenerate critical point `p` at `-∞` to a
+nondegenerate critical point `q` at `+∞`, at which `G` is coercive, along which the linearized
+operator `D_γ ξ = ξ' + DV(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective. Then a
+neighbourhood of `0` in the set of paths `ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a
+trajectory of `-V` is homeomorphic to an open subset of `ℝ^(ind p - ind q)`, by a chart sending `0`
+to `0`. Its inverse, followed by the inclusion into `W^{1,2}(ℝ, E)`, is `C^(n+1)` at `0`, with
+derivative there an isomorphism of `ℝ^(ind p - ind q)` onto the kernel of `D_γ`. These paths are
+the zeros of the trajectory section `TauCeti.WeakDerivStep.boundedTrajectorySection` of `-V` around
+`γ` (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`), to which the implicit function
+theorem applies. -/
+theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient {n : ℕ∞}
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -metricGradient G f x)) (hf : ContDiff ℝ (n + 2) f)
+    (hG : ContDiff ℝ (n + 1) G) (hGinv : ∀ y, (G y).IsInvertible)
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     {c : ℝ} (hc : 0 < c) (hGp : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪G p v, v⟫_ℝ)
     (hGq : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪G q v, v⟫_ℝ)
@@ -369,18 +374,27 @@ theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
           IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
             fun _ x ↦ -metricGradient G f x}
         (Fin (morseIndex f p - morseIndex f q) → ℝ),
-      ⟨0, by simpa using hγ⟩ ∈ e.source ∧ e ⟨0, by simpa using hγ⟩ = 0 := by
+      ⟨0, by simpa using hγ⟩ ∈ e.source ∧ e ⟨0, by simpa using hγ⟩ = 0 ∧
+      ContDiffAt ℝ (n + 1) (fun v ↦ (e.symm v).val) 0 ∧
+      ∃ L : (Fin (morseIndex f p - morseIndex f q) → ℝ) ≃L[ℝ]
+          (trajectoryOperator (p := 2) AL).ker,
+        HasStrictFDerivAt (fun v ↦ (e.symm v).val)
+          ((trajectoryOperator (p := 2) AL).ker.subtypeL ∘L
+            (L : (Fin (morseIndex f p - morseIndex f q) → ℝ) →L[ℝ]
+              (trajectoryOperator (p := 2) AL).ker)) 0 := by
+  have hf2 : ContDiff ℝ 2 f := hf.of_le (by simp)
+  have hG1 : ContDiff ℝ 1 G := hG.of_le (by simp)
   -- The range of `γ` is bounded, and at `ξ₀ = 0` the coefficient is `DV` along `γ`.
   have hb : Bornology.IsBounded (range γ) :=
     hγ.continuous.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop.isBigO_one ℝ, hbot.isBigO_one ℝ⟩
-  have hV := hf.locallyLipschitz_neg_metricGradient hG hGinv
-  have hS := hf.hasStrictFDerivAt_boundedTrajectorySection_neg_metricGradient hG hGinv
+  have hV := hf2.locallyLipschitz_neg_metricGradient hG1 hGinv
+  have hS := hf2.hasStrictFDerivAt_boundedTrajectorySection_neg_metricGradient hG1 hGinv
     hγ.continuous.aestronglyMeasurable hb (r := 2) ENNReal.ofNat_ne_top (ξ₀ := 0) (by
       filter_upwards [hAL] with s hs
       rw [hs, map_zero, zero_apply, add_zero])
-  have hFred := isFredholm_trajectoryOperator_fderiv_metricGradient hγ hf hG hGinv hp hq hc hGp hGq
-    hbot htop hAL
-  have hindex := index_trajectoryOperator_fderiv_metricGradient hγ hf hG hGinv hp hq hc hGp hGq
+  have hFred := isFredholm_trajectoryOperator_fderiv_metricGradient hγ hf2 hG1 hGinv hp hq hc hGp
+    hGq hbot htop hAL
+  have hindex := index_trajectoryOperator_fderiv_metricGradient hγ hf2 hG1 hGinv hp hq hc hGp hGq
     hbot htop hAL
   rw [ContinuousLinearMap.index_of_surjective _ hsurj] at hindex
   have hn : Module.finrank ℝ (trajectoryOperator (p := 2) AL).ker =
@@ -397,8 +411,14 @@ theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
   have h0 : (Homeomorph.setCongr hset).symm ⟨0, by simpa using hγ⟩ =
       ⟨0, boundedTrajectorySection_zero _ _ _ _⟩ :=
     Subtype.ext rfl
-  refine ⟨(Homeomorph.setCongr hset).symm.toOpenPartialHomeomorph.trans e, ?_, ?_⟩
+  refine ⟨(Homeomorph.setCongr hset).symm.toOpenPartialHomeomorph.trans e, ?_, ?_, ?_,
+    ((trajectoryOperator (p := 2) AL).kerModelEquiv hFred.finite_ker hn).symm, ?_⟩
   · simpa [h0] using mem_levelSetChartModel_source _ _ _ _ _ _
   · simpa [h0] using levelSetChartModel_apply_self _ _ _ _ _ _
+  -- The inverse chart is the inverse of the model chart of the zero set of the section.
+  · exact contDiffAt_coe_levelSetChartModel_symm hS
+      (hf.contDiff_boundedTrajectorySection_neg_metricGradient hG hGinv hγ.continuous hb
+        (r := 2) ENNReal.ofNat_ne_top).contDiffAt _ _ _ _ _
+  · exact hasStrictFDerivAt_coe_levelSetChartModel_symm hS _ _ _ _ _
 
 end IsIntegralCurve

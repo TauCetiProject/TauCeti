@@ -117,6 +117,14 @@ theorem vec_coe (i : Fin (m + 1)) : vec q m ε i = basis q m ε i := by
   · congr
   · omega
 
+/-- The zeroth ladder vector is the zeroth basis vector. -/
+theorem vec_zero : vec q m ε 0 = basis q m ε 0 := by
+  simpa using (vec_coe (q := q) (m := m) (ε := ε) (0 : Fin (m + 1)))
+
+/-- The first ladder vector is the first basis vector when the ladder has positive weight. -/
+theorem vec_one : vec q (m + 1) ε 1 = basis q (m + 1) ε 1 := by
+  simpa using (vec_coe (q := q) (m := m + 1) (ε := ε) (1 : Fin (m + 2)))
+
 /-- The ladder vectors vanish exactly outside the range `0 ≤ j ≤ m`. -/
 @[simp]
 theorem vec_eq_zero_iff {j : ℤ} : vec q m ε j = 0 ↔ j < 0 ∨ (m : ℤ) < j := by
@@ -146,7 +154,7 @@ theorem basis_repr_vec (j : ℤ) (i : Fin (m + 1)) :
   · obtain ⟨k, rfl⟩ : ∃ k : Fin (m + 1), (k : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
     rw [vec_coe, Basis.repr_self, Finsupp.single_apply]
     exact if_congr (by rw [eq_comm, Fin.ext_iff]; omega) rfl rfl
-  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, FunLike.coe_zero, Pi.zero_apply,
       ite_eq_right (by omega)]
 
 /-- The complex dimension of `L_m^ε` is `m + 1`. -/

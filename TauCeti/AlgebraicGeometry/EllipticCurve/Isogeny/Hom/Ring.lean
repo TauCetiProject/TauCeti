@@ -112,6 +112,16 @@ noncomputable def pointMapHom (f : Hom W₁ W₂) : W₁.Point →+ W₂.Point :
 theorem pointMapHom_apply (f : Hom W₁ W₂) (P : W₁.Point) : f.pointMapHom P = f.pointMap P :=
   (rfl)
 
+/-- Over a separably closed field, the kernel of a separable isogeny on points has
+cardinality equal to its degree. -/
+@[simp↓] theorem _root_.TauCeti.Isogeny.card_ker_pointMapHom_ofIsogeny
+    [IsSepClosed F] (φ : Isogeny W₁ W₂)
+    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+    Nat.card (Hom.ofIsogeny φ).pointMapHom.ker = φ.degree := by
+  have h : (Hom.ofIsogeny φ).pointMapHom = φ.toPointHom :=
+    AddMonoidHom.ext fun P ↦ by rw [Hom.pointMapHom_apply, Hom.pointMap_ofIsogeny_eq_toPointHom]
+  rw [h, card_ker_toPointHom_eq_degree]
+
 /-- The identity morphism induces the identity point homomorphism. -/
 @[simp]
 theorem id_pointMapHom : (id W₁).pointMapHom = AddMonoidHom.id W₁.Point := by
@@ -129,6 +139,12 @@ theorem comp_pointMapHom [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W�
 theorem mem_ker_pointMapHom_iff (f : Hom W₁ W₂) (P : W₁.Point) :
     P ∈ f.pointMapHom.ker ↔ f.pointMap P = 0 := by
   rw [AddMonoidHom.mem_ker, pointMapHom_apply]
+
+/-- A morphism sends the underlying point of each element of its kernel to zero. -/
+@[simp↓]
+theorem pointMap_coe_ker (f : Hom W₁ W₂) (P : f.pointMapHom.ker) :
+    f.pointMap (P : W₁.Point) = 0 :=
+  (f.mem_ker_pointMapHom_iff _).mp P.property
 
 /-- The underlying function of `f.pointMapHom` is `f.pointMap`. -/
 theorem coe_pointMapHom (f : Hom W₁ W₂) : ⇑f.pointMapHom = f.pointMap :=

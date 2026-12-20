@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.Algebra.Polynomial.Derivative
-public import Mathlib.RingTheory.Ideal.Operations
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
+import TauCeti.Data.Finsupp.DivMod
+import TauCeti.Data.Finsupp.Pointwise
 
 /-!
 # Partial derivatives of multivariate polynomials: chain rule, degree and coefficients
@@ -83,8 +85,21 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
 * `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
   `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
+* `MvPolynomial.mul_eval_pderiv_eq_sum`: expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of
+  `P`.
+* `MvPolynomial.coeff_pderiv_nonneg`, `MvPolynomial.eval_pderiv_nonneg_of_coeff_nonneg`,
+  `MvPolynomial.mul_eval_pderiv_nonneg`, `MvPolynomial.mul_eval_pderiv_pos_of_pos`,
+  `MvPolynomial.coord_pos_of_coeff_mul_prod_pow_pos`: partial derivatives of a polynomial with
+  nonnegative coefficients have nonnegative coefficients and values at nonnegative points, and
+  positivity of a monomial term implies positivity of its variables and weighted partial
+  derivatives.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
+* `MvPolynomial.degreeOf_pderiv_le'`, `MvPolynomial.degreeOf_add_sum_C_mul_pderiv_le`: partial
+  differentiation and linear combinations of partial derivatives do not increase `degreeOf i`.
+* `MvPolynomial.aeval_update_of_degreeOf_le_one`,
+  `MvPolynomial.aeval_add_pderiv_of_degreeOf_le_one`: polynomials of degree at most `1` in
+  distinguished variables satisfy exact affine evaluation formulas via `pderiv`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
   degree at most `degreeOf i p - k` in `Xᵢ`.
 * `MvPolynomial.iterate_pderiv_eq_zero_of_degreeOf_lt`: the `k`-th iterated partial derivative
@@ -94,6 +109,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.iterate_pderiv_map`: iterated partial derivatives commute with coefficient maps.
 * `MvPolynomial.iterate_pderiv_monomial`: the `k`-th iterated partial derivative along `Xᵢ` of the
   monomial `a X^m` is `a mᵢ (mᵢ - 1) ⋯ (mᵢ - k + 1) X^(m - k eᵢ)`.
+* `MvPolynomial.eval_iterate_pderiv_X_pow_mul`: where `Xᵢ` vanishes, `∂ⁿ/∂Xᵢⁿ (Xᵢⁿ q)` takes the
+  value `n! q`.
 * `MvPolynomial.iterate_pderiv_prod_aeval_X`: on a separated product `∏ⱼ Qⱼ(Xⱼ)` of one-variable
   polynomials, the `k`-th iterated partial derivative along `Xᵢ` is `Qᵢ⁽ᵏ⁾(Xᵢ) ∏_{j ≠ i} Qⱼ(Xⱼ)`.
 * `MvPolynomial.pderiv_surjective`: over a `ℚ≥0`-algebra every polynomial has an antiderivative
@@ -112,6 +129,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   along the translates `a + d • b` at points of an algebra over the coefficient ring.
 * `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
   `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
+* `MvPolynomial.mem_range_expand_of_forall_pderiv_eq_zero`: over a commutative semiring of
+  characteristic `p` without zero divisors, a polynomial with zero partial derivatives is a
+  polynomial in the `X i ^ p`.
 * `MvPolynomial.pderiv.ext`: over a commutative ring with `HasUniqueDiv`, a polynomial is
   determined by its formal partial derivatives and its constant coefficient.
 * `MvPolynomial.eq_C_constantCoeff_of_forall_pderiv_eq_zero`,
@@ -192,7 +212,7 @@ theorem vars_pderiv_subset (i : σ) (p : MvPolynomial σ R) : (pderiv i p).vars 
   rw [mem_support_iff, coeff_pderiv] at hm
   refine (mem_vars_iff_mem_support j).2
     ⟨m + Finsupp.single i 1, mem_support_iff.2 (left_ne_zero_of_mul hm), ?_⟩
-  simp only [Finsupp.mem_support_iff, Finsupp.add_apply] at hjm ⊢
+  simp only [Finsupp.mem_support_iff, add_apply] at hjm ⊢
   omega
 
 /-- Partial derivatives vanish outside the finitely many variables of a polynomial, so any family
@@ -254,6 +274,20 @@ theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
   rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
   simp
 
+/-- Expansion of `x j * (∂P/∂Xⱼ)(x)` over the monomials of `P`. -/
+theorem mul_eval_pderiv_eq_sum (P : MvPolynomial σ R) (x : σ → R) (j : σ) :
+    x j * eval x (pderiv j P) =
+      ∑ m ∈ P.support, P.coeff m * (m j : R) * ∏ k ∈ m.support, x k ^ m k := by
+  have h : X j * pderiv j P = ∑ m ∈ P.support, m j • monomial m (P.coeff m) := by
+    conv_lhs => rw [P.as_sum]
+    rw [map_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun m _ ↦ X_mul_pderiv_monomial
+  have hev := congrArg (eval x) h
+  simp only [map_mul, eval_X, map_sum, nsmul_eq_mul, map_natCast, eval_monomial,
+    Finsupp.prod] at hev
+  rw [hev]
+  exact Finset.sum_congr rfl fun m _ ↦ by rw [mul_left_comm, mul_assoc]
+
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
     (pderiv i p).totalDegree ≤ p.totalDegree - 1 := by
@@ -282,8 +316,87 @@ theorem degreeOf_pderiv_le (i : σ) (p : MvPolynomial σ R) :
   refine degreeOf_le_iff.2 fun m hm ↦ ?_
   rw [mem_support_iff, coeff_pderiv] at hm
   have h := monomial_le_degreeOf i (mem_support_iff.2 (left_ne_zero_of_mul hm))
-  simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
+  simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same] at h
   omega
+
+/-- Partial differentiation along `Xⱼ` does not increase the degree in `Xᵢ`. -/
+theorem degreeOf_pderiv_le' (i j : σ) (p : MvPolynomial σ R) :
+    (pderiv j p).degreeOf i ≤ p.degreeOf i := by
+  classical
+  have h := factorial_smul_hasseDeriv_single j 1 p
+  simp only [Nat.factorial_one, one_smul, Function.iterate_one] at h
+  rw [← h]
+  exact (degreeOf_hasseDeriv_le (Finsupp.single j 1) p i).trans (Nat.sub_le _ _)
+
+/-- Adding a linear combination of partial derivatives does not increase `degreeOf i`. -/
+theorem degreeOf_add_sum_C_mul_pderiv_le {ι : Type*} (i : σ) (s : Finset ι) (c : ι → R)
+    (j : ι → σ) (p : MvPolynomial σ R) :
+    (p + ∑ t ∈ s, C (c t) * pderiv (j t) p).degreeOf i ≤ p.degreeOf i :=
+  (degreeOf_add_le i _ _).trans <| max_le le_rfl <| (degreeOf_sum_le i s _).trans <|
+    Finset.sup_le fun t _ ↦
+      (degreeOf_C_mul_le (pderiv (j t) p) i (c t)).trans (degreeOf_pderiv_le' i (j t) p)
+
+private theorem monomial_aeval_update_of_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] (m : σ →₀ ℕ) (r : R) {w : σ} (hmw : m w ≤ 1)
+    {z : σ → S} (hzw : z w = 0) (c : S) :
+    aeval (Function.update z w c) (monomial m r) =
+      aeval z (monomial m r) + c * aeval z (pderiv w (monomial m r)) := by
+  simp only [pderiv_monomial, aeval_monomial]
+  rcases (by omega : m w = 0 ∨ m w = 1) with h0 | h1
+  · have hprod : (m.prod fun s k ↦ (Function.update z w c s) ^ k) = m.prod fun s k ↦ z s ^ k :=
+      Finset.prod_congr rfl fun s hs ↦ by
+        have hsw : s ≠ w := fun h ↦ (Finsupp.mem_support_iff.1 hs) (h ▸ h0)
+        simp [hsw]
+    simp [h0, hprod]
+  · have hw_mem : w ∈ m.support := by simp [Finsupp.mem_support_iff, h1]
+    have hzero : (m.prod fun s k ↦ z s ^ k) = 0 :=
+      Finset.prod_eq_zero (i := w) hw_mem (by simp [h1, hzw])
+    have hsub :
+        c * ((m - Finsupp.single w (1 : ℕ)).prod fun s k ↦ z s ^ k) =
+          m.prod fun s k ↦ (Function.update z w c s) ^ k := by
+      rw [Finsupp.prod_of_support_subset (m - Finsupp.single w (1 : ℕ)) Finsupp.support_tsub
+        (fun s k ↦ z s ^ k) (fun _ _ ↦ pow_zero _), Finsupp.prod,
+        ← Finset.mul_prod_erase m.support (fun s ↦ (Function.update z w c s) ^ m s) hw_mem,
+        ← Finset.mul_prod_erase m.support (fun s ↦ z s ^ (m - Finsupp.single w (1 : ℕ)) s) hw_mem]
+      simp only [Function.update_self, h1, pow_one, Finsupp.tsub_apply, Finsupp.single_eq_same,
+        Nat.sub_self, pow_zero, one_mul]
+      congr 1
+      refine Finset.prod_congr rfl fun s hs ↦ ?_
+      have hsw : s ≠ w := (Finset.mem_erase.1 hs).1
+      simp [hsw]
+    rw [hzero, mul_zero, zero_add, h1, Nat.cast_one, mul_one, ← mul_left_comm, hsub]
+
+/-- A polynomial of degree at most `1` in `X_w` is affine in that coordinate: changing a zero
+coordinate `z w = 0` to `c` adds `c * (∂f/∂X_w)(z)`. -/
+theorem aeval_update_of_degreeOf_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] {f : MvPolynomial σ R} {w : σ} (hw : f.degreeOf w ≤ 1)
+    {z : σ → S} (hzw : z w = 0) (c : S) :
+    aeval (Function.update z w c) f = aeval z f + c * aeval z (pderiv w f) := by
+  conv_lhs => rw [f.as_sum]
+  conv_rhs => rw [f.as_sum]
+  simp only [map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun m hm ↦
+    monomial_aeval_update_of_le_one m (f.coeff m) (degreeOf_le_iff.1 hw m hm) hzw c
+
+/-- Evaluating `f + C α * ∂f/∂X_u + C β * ∂f/∂X_v` (with `α + β = 1`) at a point `z` with
+`z u = z v = 0`, for `f` of degree at most `1` in `X_u` and `X_v`, yields the affine combination
+of evaluating `f` with `u` or `v` updated to `1`. -/
+theorem aeval_add_pderiv_of_degreeOf_le_one {S : Type*} [CommSemiring S] [Algebra R S]
+    [DecidableEq σ] {f : MvPolynomial σ R} {u v : σ}
+    (hu : f.degreeOf u ≤ 1) (hv : f.degreeOf v ≤ 1) {α β : R} (hαβ : α + β = 1)
+    {z : σ → S} (hzu : z u = 0) (hzv : z v = 0) :
+    aeval z (f + C α * pderiv u f + C β * pderiv v f) =
+      algebraMap R S α * aeval (Function.update z u 1) f +
+        algebraMap R S β * aeval (Function.update z v 1) f := by
+  rw [aeval_update_of_degreeOf_le_one hu hzu 1, aeval_update_of_degreeOf_le_one hv hzv 1]
+  have h1 : algebraMap R S α + algebraMap R S β = 1 := by rw [← map_add, hαβ, map_one]
+  simp only [map_add, map_mul, aeval_C, one_mul, mul_add]
+  calc aeval z f + algebraMap R S α * aeval z (pderiv u f) +
+        algebraMap R S β * aeval z (pderiv v f)
+      = (algebraMap R S α + algebraMap R S β) * aeval z f +
+        algebraMap R S α * aeval z (pderiv u f) +
+        algebraMap R S β * aeval z (pderiv v f) := by rw [h1, one_mul]
+    _ = _ := by ring
 
 /-- The `k`-th iterated partial derivative along `Xᵢ` lowers the degree in `Xᵢ` by at least
 `k`. -/
@@ -350,6 +463,24 @@ theorem iterate_pderiv_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
     simp [Nat.descFactorial_succ]
     ring
 
+/-- At a point where `Xᵢ` vanishes, `∂ⁿ/∂Xᵢⁿ (Xᵢⁿ q)` takes the value `n! q`. -/
+theorem eval_iterate_pderiv_X_pow_mul {i : σ} {a : σ → R} (ha : a i = 0) (n : ℕ)
+    (q : MvPolynomial σ R) :
+    eval a ((pderiv i)^[n] (X i ^ n * q)) = n.factorial • eval a q := by
+  classical
+  induction q using MvPolynomial.induction_on' with
+  | monomial m c =>
+    simp only [X_pow_eq_monomial, monomial_mul_monomial, one_mul, iterate_pderiv_monomial,
+      add_tsub_cancel_left, eval_monomial, add_apply, Finsupp.single_eq_same]
+    obtain hm | hm := eq_or_ne (m i) 0
+    · simp only [hm, add_zero, Nat.descFactorial_self, nsmul_eq_mul]
+      ring
+    -- The monomial `X ^ m` contains `Xᵢ`, so it vanishes at `a`.
+    have h0 : m.prod (fun j e => a j ^ e) = 0 :=
+      Finset.prod_eq_zero (Finsupp.mem_support_iff.2 hm) (by simp [ha, hm])
+    simp [h0]
+  | add p q hp hq => rw [mul_add, iterate_map_add, map_add, hp, hq, map_add, smul_add]
+
 /-- Iterated partial differentiation along `Xᵢ` of a one-variable polynomial in `Xᵢ` is iterated
 differentiation of the polynomial. -/
 theorem iterate_pderiv_aeval_X_self (i : σ) (k : ℕ) (p : Polynomial R) :
@@ -397,6 +528,66 @@ theorem pderiv_surjective [Algebra ℚ≥0 R] (i : σ) : Function.Surjective (pd
     simp
 
 end CommSemiring
+
+section OrderedCommSemiring
+
+variable {R σ : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+
+/-- Every partial derivative of a polynomial with nonnegative coefficients has nonnegative
+coefficients. -/
+theorem coeff_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m) (j : σ)
+    (m : σ →₀ ℕ) : 0 ≤ (pderiv j P).coeff m := by
+  rw [coeff_pderiv]
+  exact mul_nonneg (hP _) (add_nonneg (Nat.cast_nonneg _) zero_le_one)
+
+/-- Evaluating a partial derivative of a polynomial with nonnegative coefficients at a nonnegative
+vector yields a nonnegative value. -/
+theorem eval_pderiv_nonneg_of_coeff_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ eval x (pderiv j P) :=
+  eval_nonneg_of_coeff_nonneg (coeff_pderiv_nonneg hP j) hx
+
+/-- Multiplying a nonnegative coordinate by the partial derivative of a polynomial with nonnegative
+coefficients at a nonnegative vector yields a nonnegative value. -/
+theorem mul_eval_pderiv_nonneg {P : MvPolynomial σ R} (hP : ∀ m, 0 ≤ P.coeff m)
+    {x : σ → R} (hx : ∀ k, 0 ≤ x k) (j : σ) : 0 ≤ x j * eval x (pderiv j P) :=
+  mul_nonneg (hx j) (eval_pderiv_nonneg_of_coeff_nonneg hP hx j)
+
+omit [IsOrderedRing R] in
+/-- If a monomial term `P.coeff m * ∏ k ∈ m.support, x k ^ m k` of a polynomial `P` with
+nonnegative coefficients is positive at a nonnegative vector `x`, then
+`0 < x j * eval x (pderiv j P)` for every `j ∈ m.support`. -/
+theorem mul_eval_pderiv_pos_of_pos [IsStrictOrderedRing R] {P : MvPolynomial σ R}
+    (hP : ∀ m, 0 ≤ P.coeff m) {x : σ → R} (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ}
+    (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k) {j : σ} (hj : j ∈ m.support) :
+    0 < x j * eval x (pderiv j P) := by
+  have hm : m ∈ P.support := mem_support_iff.mpr (left_ne_zero_of_mul htm.ne')
+  have hmj : (0 : R) < (m j : R) :=
+    Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
+  rw [P.mul_eval_pderiv_eq_sum]
+  have hterm_j : 0 < P.coeff m * (m j : R) * ∏ k ∈ m.support, x k ^ m k := by
+    rw [mul_right_comm, mul_comm (P.coeff m * _)]
+    exact mul_pos hmj htm
+  exact lt_of_lt_of_le hterm_j (Finset.single_le_sum
+    (f := fun n ↦ P.coeff n * (n j : R) * ∏ k ∈ n.support, x k ^ n k)
+    (fun n _ ↦ by
+      rw [mul_right_comm]
+      exact mul_nonneg (coeff_mul_prod_pow_nonneg hP hx n) (Nat.cast_nonneg _)) hm)
+
+omit [IsOrderedRing R] in
+/-- If a monomial term `P.coeff m * ∏ k ∈ m.support, x k ^ m k` is positive at a nonnegative vector
+`x`, then every variable `j ∈ m.support` has `0 < x j`. -/
+theorem coord_pos_of_coeff_mul_prod_pow_pos {P : MvPolynomial σ R} {x : σ → R}
+    (hx : ∀ k, 0 ≤ x k) {m : σ →₀ ℕ} (htm : 0 < P.coeff m * ∏ k ∈ m.support, x k ^ m k)
+    {j : σ} (hj : j ∈ m.support) : 0 < x j := by
+  rcases (hx j).eq_or_lt with hx0 | hpos
+  · exfalso
+    have hprod : ∏ k ∈ m.support, x k ^ m k = 0 :=
+      Finset.prod_eq_zero hj (by rw [← hx0, zero_pow (Finsupp.mem_support_iff.mp hj)])
+    rw [hprod, mul_zero] at htm
+    exact lt_irrefl 0 htm
+  · exact hpos
+
+end OrderedCommSemiring
 
 section CommRing
 
@@ -548,6 +739,29 @@ theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
   rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
 
 end CommRing
+
+/-- Over a commutative semiring of characteristic `p` without zero divisors, a polynomial
+whose partial derivatives vanish is a polynomial in the `X i ^ p`. In characteristic zero,
+the image of expansion consists of constants. See Carbery and Iliopoulou, *Counting joints
+in vector spaces over arbitrary fields*, Lemma 2.4. -/
+theorem mem_range_expand_of_forall_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
+    [NoZeroDivisors R] (f : MvPolynomial σ R) (p : ℕ) [CharP R p]
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range := by
+  rw [f.as_sum]
+  refine sum_mem fun m hm ↦ ?_
+  have hdvd (i : σ) : p ∣ m i := by
+    by_cases hi : m i = 0
+    · simp [hi]
+    -- Read the coefficient one degree lower in variable i.
+    obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
+    have h := coeff_pderiv (i := i) f a
+    simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
+    have hz := (mul_eq_zero.mp h.symm).resolve_left (mem_support_iff.mp hm)
+    simpa [← CharP.cast_eq_zero_iff R p, add_comm] using hz
+  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) hdvd
+  rw [Finsupp.const_pointwise_smul] at ha
+  rw [AlgHom.mem_range]
+  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
 
 section UniqueDiv
 

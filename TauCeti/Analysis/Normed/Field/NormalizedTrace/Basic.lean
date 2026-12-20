@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.NormalizedTrace
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Topology.Algebra.UniformRing
+public import TauCeti.FieldTheory.Trace
+import TauCeti.Analysis.Normed.Field.NormalizedTrace.Bound
 
 /-!
 # Bounded normalized traces on completions
@@ -19,6 +21,11 @@ kernel. This construction applies at complete stages of a tower satisfying the s
 hypotheses, once their algebraic trace bound is known.
 
 Compatibility with continuous algebra homomorphisms allows comparison between subextensions.
+The same completion construction applies to the bounded normalized trace from one intermediate
+field to another complete intermediate field, with the original trace kernel viewed as a
+subspace of the ambient field. `IntermediateField.normalizedTraceKerCompletionEquiv` identifies
+the completion of the algebraic trace kernel isometrically with the completed trace kernel
+when `E ≤ F`.
 Invariance under completed automorphisms over an ultrametric base is developed in
 `TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois`.
 -/
@@ -117,33 +124,28 @@ private noncomputable def normalizedTraceKerEquiv :
 /-- The isometric inclusion of the algebraic normalized-trace kernel in the completed kernel. -/
 noncomputable def normalizedTraceKerToCompletion :
     (normalizedTrace K L).ker →ₗᵢ[K] (normalizedTraceCompletion K L C h).ker :=
-  ((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
-    (normalizedTraceKerEquiv K L C h).toLinearIsometry
+  ((normalizedTrace K L).mkContinuous C h).kerToCompletionOfEquiv
+    (normalizedTraceKerEquiv K L C h)
 
 /-- On underlying vectors the kernel inclusion is the completion coercion. -/
 @[simp]
 theorem coe_normalizedTraceKerToCompletion (x : (normalizedTrace K L).ker) :
     (normalizedTraceKerToCompletion K L C h x : Completion L) = (x : L) := by
-  -- Unfold the completed trace in the implicit kernel type before rewriting the composition.
-  change (((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
-    (normalizedTraceKerEquiv K L C h).toLinearIsometry x : Completion L) = (x : L)
-  rw [LinearIsometry.coe_comp, Function.comp_apply,
-    LinearIsometryEquiv.coe_toLinearIsometry, ContinuousLinearMap.coe_kerToCompletion]
+  -- Unfold the completed trace in the implicit kernel type before rewriting the inclusion.
+  change (((normalizedTrace K L).mkContinuous C h).kerToCompletionOfEquiv
+    (normalizedTraceKerEquiv K L C h) x : Completion L) = (x : L)
+  rw [ContinuousLinearMap.coe_kerToCompletionOfEquiv]
   simp only [normalizedTraceKerEquiv, LinearIsometryEquiv.coe_ofEq_apply]
 
 /-- The algebraic normalized-trace kernel is dense in the completed trace kernel. -/
 theorem denseRange_normalizedTraceKerToCompletion :
     DenseRange (normalizedTraceKerToCompletion K L C h) := by
-  have hd : DenseRange ((normalizedTrace K L).mkContinuous C h).kerToCompletion := by
-    apply ContinuousLinearMap.denseRange_kerToCompletion
-    refine ⟨1, fun y _ ↦ ⟨algebraMap K L y, ?_, by simp⟩⟩
-    rw [LinearMap.mkContinuous_apply, normalizedTrace_algebraMap_apply_eq_self]
-  -- As above, expose the completed trace in the implicit codomain kernel before rewriting.
-  change DenseRange (((normalizedTrace K L).mkContinuous C h).kerToCompletion.comp
-    (normalizedTraceKerEquiv K L C h).toLinearIsometry)
-  rw [LinearIsometry.coe_comp, LinearIsometryEquiv.coe_toLinearIsometry]
-  exact hd.comp (normalizedTraceKerEquiv K L C h).surjective.denseRange
-    ((normalizedTrace K L).mkContinuous C h).kerToCompletion.continuous
+  -- Expose the completed trace in the implicit codomain kernel.
+  change DenseRange (((normalizedTrace K L).mkContinuous C h).kerToCompletionOfEquiv
+    (normalizedTraceKerEquiv K L C h))
+  apply ContinuousLinearMap.denseRange_kerToCompletionOfEquiv
+  refine ⟨1, fun y _ ↦ ⟨algebraMap K L y, ?_, by simp⟩⟩
+  rw [LinearMap.mkContinuous_apply, normalizedTrace_algebraMap_apply_eq_self]
 
 end
 
@@ -155,10 +157,133 @@ variable (K L : Type*) [NontriviallyNormedField K] [CompleteSpace K] [CharZero K
 theorem norm_normalizedTraceCompletion_le :
     ‖normalizedTraceCompletion K L C h‖ ≤ C := by
   rw [normalizedTraceCompletion, ContinuousLinearMap.norm_fromCompletion]
-  have hC : (1 : ℝ) ≤ C := by
-    have h1 := h (algebraMap K L 1)
-    rw [normalizedTrace_algebraMap_apply_eq_self] at h1
-    simpa using h1
+  have hC := one_le_of_norm_normalizedTrace_one_le K L (h 1)
   exact (normalizedTrace K L).mkContinuous_norm_le (zero_le_one.trans hC) h
 
 end Algebra
+
+namespace IntermediateField
+
+variable {K L : Type*} [NormedField K] [NormedField L] [NormedAlgebra K L]
+  [CharZero K] [Algebra.IsAlgebraic K L]
+  (E F : IntermediateField K L)
+  (htrace : ∃ R : ℝ, ∀ x : F, ‖Algebra.normalizedTrace E L (x : L)‖ ≤ R * ‖x‖)
+
+include htrace in
+private theorem normalizedTraceCLM_hasBound :
+    ∃ R : ℝ, ∀ x : F,
+      ‖(((Algebra.normalizedTrace E L).restrictScalars K).comp F.val.toLinearMap) x‖ ≤ R * ‖x‖ := by
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
+    IntermediateField.coe_val] using htrace
+
+/-- The continuous normalized trace on an intermediate field, assuming it is bounded. -/
+noncomputable def normalizedTraceCLM : F →L[K] E :=
+  LinearMap.mkContinuousOfExistsBound
+    (((Algebra.normalizedTrace E L).restrictScalars K).comp F.val.toLinearMap)
+    (E.normalizedTraceCLM_hasBound F htrace)
+
+/-- The bounded realization agrees with the algebraic normalized trace. -/
+@[simp]
+theorem normalizedTraceCLM_apply (x : F) :
+    E.normalizedTraceCLM F htrace x = Algebra.normalizedTrace E L (x : L) := by
+  simp [normalizedTraceCLM]
+
+variable [CompleteSpace E]
+
+/-- The normalized trace from the completion of an intermediate field to a complete
+intermediate field, assuming the algebraic trace is bounded. -/
+noncomputable def normalizedTraceCompletion : Completion F →L[K] E :=
+  (E.normalizedTraceCLM F htrace).fromCompletion
+
+/-- The completed trace agrees with the bounded algebraic trace. -/
+@[simp]
+theorem normalizedTraceCompletion_coe (x : F) :
+    E.normalizedTraceCompletion F htrace (x : Completion F) =
+      E.normalizedTraceCLM F htrace x :=
+  ContinuousLinearMap.fromCompletion_apply_coe _ _
+
+private noncomputable def normalizedTraceKerEquiv :
+    E.normalizedTraceKer F ≃ₗᵢ[K] (E.normalizedTraceCLM F htrace).ker
+    where
+  toLinearEquiv :=
+    { toFun := fun x ↦
+        let hx := (E.mem_normalizedTraceKer F).mp x.property
+        ⟨⟨x, hx.1⟩, LinearMap.mem_ker.mpr (by
+          simpa only [ContinuousLinearMap.coe_coe, normalizedTraceCLM_apply] using
+            hx.2)⟩
+      invFun := fun x ↦ ⟨x.val, (E.mem_normalizedTraceKer F).mpr
+        ⟨x.val.property, by
+          simpa only [ContinuousLinearMap.coe_coe, normalizedTraceCLM_apply] using
+            LinearMap.mem_ker.mp x.property⟩⟩
+      -- Both maps only change subtype membership proofs, with all operations inherited from L.
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  norm_map' := fun _ ↦ rfl
+
+omit [CompleteSpace E] in
+@[simp]
+private theorem coe_normalizedTraceKerEquiv_apply (x : E.normalizedTraceKer F) :
+    (E.normalizedTraceKerEquiv F htrace x : F) =
+      ⟨x, ((E.mem_normalizedTraceKer F).mp x.property).1⟩ := rfl
+
+/-- The algebraic normalized trace kernel embeds isometrically in the completed kernel. -/
+noncomputable def normalizedTraceKerToCompletion :
+    E.normalizedTraceKer F →ₗᵢ[K]
+      (E.normalizedTraceCompletion F htrace).ker :=
+  -- The target kernel is definitionally that of `(E.normalizedTraceCLM F htrace).fromCompletion`,
+  -- by `normalizedTraceCompletion`.
+  (E.normalizedTraceCLM F htrace).kerToCompletionOfEquiv
+    (E.normalizedTraceKerEquiv F htrace)
+
+/-- On underlying elements the kernel inclusion is completion coercion. -/
+@[simp]
+theorem coe_normalizedTraceKerToCompletion
+    (x : E.normalizedTraceKer F) :
+    (E.normalizedTraceKerToCompletion F htrace x : Completion F) =
+      (⟨x, ((E.mem_normalizedTraceKer F).mp x.property).1⟩ : F) := by
+  -- Expose the completed trace in the implicit kernel type before using the generic inclusion.
+  change ((E.normalizedTraceCLM F htrace).kerToCompletionOfEquiv
+    (E.normalizedTraceKerEquiv F htrace) x : Completion F) = _
+  rw [ContinuousLinearMap.coe_kerToCompletionOfEquiv]
+  simp only [coe_normalizedTraceKerEquiv_apply]
+
+omit [CompleteSpace E] in
+private theorem normalizedTraceCLM_bounded_lifts (hEF : E ≤ F) :
+    ∃ C : ℝ, ∀ y ∈ Set.range (E.normalizedTraceCLM F htrace),
+      ∃ x, E.normalizedTraceCLM F htrace x = y ∧ ‖x‖ ≤ C * ‖y‖ := by
+  refine ⟨1, fun y _ ↦ ⟨⟨y, hEF y.property⟩, ?_, ?_⟩⟩
+  · rw [normalizedTraceCLM_apply]
+    exact Subtype.ext (TauCeti.Algebra.normalizedTrace_eq_self_of_mem y.property)
+  · rw [one_mul]
+    exact le_rfl
+
+/-- If the complete target field lies in the source field, the algebraic trace kernel is
+dense in the completed kernel. -/
+theorem denseRange_normalizedTraceKerToCompletion (hEF : E ≤ F) :
+    DenseRange (E.normalizedTraceKerToCompletion F htrace) := by
+  -- Expose the completed trace in the implicit codomain kernel.
+  change DenseRange ((E.normalizedTraceCLM F htrace).kerToCompletionOfEquiv
+    (E.normalizedTraceKerEquiv F htrace))
+  exact ContinuousLinearMap.denseRange_kerToCompletionOfEquiv _ _
+    (E.normalizedTraceCLM_bounded_lifts F htrace hEF)
+
+/-- The completion of the algebraic trace kernel identifies isometrically with the kernel of
+the completed normalized trace. -/
+noncomputable def normalizedTraceKerCompletionEquiv (hEF : E ≤ F) :
+    Completion (E.normalizedTraceKer F) ≃ₗᵢ[K]
+      (E.normalizedTraceCompletion F htrace).ker :=
+  (E.normalizedTraceCLM F htrace).kerCompletionEquiv
+    (E.normalizedTraceKerEquiv F htrace)
+    (E.normalizedTraceCLM_bounded_lifts F htrace hEF)
+
+/-- On algebraic elements the completion equivalence is the kernel inclusion. -/
+@[simp]
+theorem normalizedTraceKerCompletionEquiv_coe (hEF : E ≤ F)
+    (x : E.normalizedTraceKer F) :
+    E.normalizedTraceKerCompletionEquiv F htrace hEF x =
+      E.normalizedTraceKerToCompletion F htrace x :=
+  ContinuousLinearMap.kerCompletionEquiv_coe _ _ _ _
+
+end IntermediateField

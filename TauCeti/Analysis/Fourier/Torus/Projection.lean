@@ -40,6 +40,8 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.proj`: the projection `ℝᵈ → 𝕋ᵈ`, as a continuous additive homomorphism.
 * `TauCeti.UnitAddTorus.proj_eq_zero_iff`, `TauCeti.UnitAddTorus.proj_eq_proj_iff`: its kernel
   is the lattice `ℤᵈ`.
+* `TauCeti.UnitAddTorus.quasiMeasurePreserving_proj`: preimages of null sets are null, so
+  almost-everywhere representatives of torus functions lift to `ℝᵈ`.
 * `TauCeti.UnitAddTorus.mFourier_proj`: the Fourier modes read on `ℝᵈ` are plane waves.
 * `UnitAddTorus.toEuclideanSpaceIoc`, `UnitAddTorus.proj_toEuclideanSpaceIoc`,
   `UnitAddTorus.toEuclideanSpaceIoc_proj`, `TauCeti.UnitAddTorus.proj_surjective`: the
@@ -60,8 +62,8 @@ representative map takes a point of the torus, so it and its lemmas live in Math
   representatives, a function on `ℝᵈ` has `Lᵖ` norm `R^(-d/p)` times its `Lᵖ` norm on that cube.
 * `TauCeti.UnitAddTorus.setLIntegral_cube_comp_proj_add`,
   `TauCeti.UnitAddTorus.setLIntegral_box_comp_proj_le`: a periodic function integrates over every
-  translate of the unit cube to its integral over the torus, and over the box `(-1, 2]ᵈ` to at
-  most `3ᵈ` times it.
+  translate of the unit cube to its integral over the torus. Over the half-open cube `(a, b]ᵈ`
+  with integers `a, b`, the integral is at most the number of unit cells times it.
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint`: unfolding, the integral
   over `ℝᵈ` is the integral over the half-open unit cube `(0, 1]ᵈ` of the sum over the lattice
   translates, since these translates of the cube tile `ℝᵈ`.
@@ -113,6 +115,11 @@ def proj : EuclideanSpace ℝ d →ₜ+ UnitAddTorus d where
 theorem proj_apply (v : EuclideanSpace ℝ d) (i : d) : proj v i = (v i : UnitAddCircle) :=
   (rfl)
 
+/-- The torus projection is coordinatewise reduction modulo one. -/
+theorem proj_eq_coe (x : EuclideanSpace ℝ d) :
+    proj x = fun i ↦ (x i : UnitAddCircle) :=
+  funext (proj_apply x)
+
 /-- The kernel of the projection is the lattice `ℤᵈ`. -/
 theorem proj_eq_zero_iff {v : EuclideanSpace ℝ d} :
     proj v = 0 ↔ ∃ n : d → ℤ, latticePoint n = v := by
@@ -135,8 +142,7 @@ theorem proj_eq_proj_iff {v w : EuclideanSpace ℝ d} :
 /-- The Fourier mode `eₙ`, read on `ℝᵈ`, is the plane wave `y ↦ 𝐞 ⟪y, n⟫`. -/
 theorem mFourier_proj [Fintype d] (n : d → ℤ) (y : EuclideanSpace ℝ d) :
     mFourier n (proj y) = (𝐞 ⟪y, latticePoint n⟫ : ℂ) := by
-  have hy : proj y = fun i ↦ (WithLp.ofLp y i : UnitAddCircle) := funext (proj_apply y)
-  rw [hy, mFourier_coe_apply, Real.fourierChar_apply]
+  rw [proj_eq_coe, mFourier_coe_apply, Real.fourierChar_apply]
   congr 1
   simp only [PiLp.inner_apply, latticePoint_apply, RCLike.inner_apply, conj_trivial]
   push_cast
@@ -314,28 +320,9 @@ theorem eLpNorm_comp_smul_toEuclideanSpaceIoc_sub [Fintype d] {E : Type*} [Norme
 section Integral
 
 -- The torus carries the product of the Haar probability measures on its circle factors, the
--- measure on which Mathlib's `mFourierBasis` is defined; Mathlib records with a file-local
--- instance that it is a Haar measure.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
-local instance projectionIsAddHaarMeasureVolume :
-    Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
-
-/-- The box `(-1, 2]ᵈ` is covered by the `3ᵈ` translates of the unit cube by the integer vectors
-with coordinates in `{-1, 0, 1}`. -/
-private theorem exists_sub_latticePoint_mem_cube {y : EuclideanSpace ℝ d}
-    (hy : ∀ i, y i ∈ Ioc (-1 : ℝ) 2) :
-    ∃ ℓ : d → ℤ, (∀ i, ℓ i ∈ ({-1, 0, 1} : Finset ℤ)) ∧ ∀ i, (y - latticePoint ℓ) i ∈ Icc 0 1 := by
-  refine ⟨fun i ↦ ⌈y i⌉ - 1, fun i ↦ ?_, fun i ↦ ?_⟩
-  · have hc₁ : 0 ≤ ⌈y i⌉ := Int.ceil_nonneg_of_neg_one_lt (hy i).1
-    have hc₂ : ⌈y i⌉ ≤ 2 := Int.ceil_le.2 (by exact_mod_cast (hy i).2)
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    omega
-  · simp only [PiLp.sub_apply, latticePoint_apply, Int.cast_sub, Int.cast_one, mem_Icc]
-    constructor
-    · linarith [Int.ceil_lt_add_one (y i)]
-    · linarith [Int.le_ceil (y i)]
+-- measure on which Mathlib's `mFourierBasis` is defined; the scope also records that it is a Haar
+-- measure.
+open scoped TauCeti.UnitAddTorus.Haar
 
 variable [Fintype d]
 
@@ -349,43 +336,7 @@ theorem setLIntegral_cube_comp_proj_add (H : UnitAddTorus d → ℝ≥0∞) (z :
   simp_rw [map_add, proj_toEuclideanSpaceIoc]
   exact lintegral_add_right_eq_self H (proj z)
 
-/-- A periodic function integrates over the box `(-1, 2]ᵈ` to at most `3ᵈ` times its integral
-over the torus. -/
-theorem setLIntegral_box_comp_proj_le (H : UnitAddTorus d → ℝ≥0∞) :
-    ∫⁻ y in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (-1 : ℝ) 2}, H (proj y) ≤
-      3 ^ Fintype.card d * ∫⁻ t, H t := by
-  classical
-  set cube := {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1}
-  set S := Fintype.piFinset fun _ : d ↦ ({-1, 0, 1} : Finset ℤ)
-  have hcover : {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (-1 : ℝ) 2} ⊆
-      ⋃ ℓ : S, (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube := fun y hy ↦ by
-    obtain ⟨ℓ, hℓ, h⟩ := exists_sub_latticePoint_mem_cube hy
-    exact mem_iUnion.2 ⟨⟨ℓ, Fintype.mem_piFinset.2 hℓ⟩, h⟩
-  have htrans (ℓ : d → ℤ) : ∫⁻ y in (fun y ↦ y - latticePoint ℓ) ⁻¹' cube, H (proj y) =
-      ∫⁻ t, H t := by
-    have h := (measurePreserving_sub_right volume (latticePoint ℓ)).setLIntegral_comp_preimage_emb
-      (MeasurableEquiv.subRight (latticePoint ℓ)).measurableEmbedding
-      (fun w ↦ H (proj (w + latticePoint ℓ))) cube
-    simp only [sub_add_cancel] at h
-    rw [h, setLIntegral_cube_comp_proj_add]
-  have hcard : (S.card : ℝ≥0∞) = 3 ^ Fintype.card d := by
-    simp [S, Fintype.card_piFinset, Finset.prod_const]
-  calc ∫⁻ y in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (-1 : ℝ) 2}, H (proj y)
-      ≤ ∫⁻ y in ⋃ ℓ : S, (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube, H (proj y) :=
-        lintegral_mono_set hcover
-    _ ≤ ∑' ℓ : S, ∫⁻ y in (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube, H (proj y) :=
-        lintegral_iUnion_le _ _
-    _ = ∑ ℓ ∈ S, ∫⁻ t, H t := by
-        rw [Finset.tsum_subtype S fun ℓ ↦
-          ∫⁻ y in (fun y ↦ y - latticePoint ℓ) ⁻¹' cube, H (proj y)]
-        exact Finset.sum_congr rfl fun ℓ _ ↦ htrans ℓ
-    _ = 3 ^ Fintype.card d * ∫⁻ t, H t := by rw [Finset.sum_const, nsmul_eq_mul, hcard]
-
 end Integral
-
-/-! ### Unfolding integrals over `ℝᵈ` to the torus -/
-
-section Unfolding
 
 /-- A point lies in the translate of the half-open unit cube `(0, 1]ᵈ` by the lattice point `n`
 exactly when each `nᵢ` is the ceiling of its `i`-th coordinate minus one. -/
@@ -396,6 +347,53 @@ private theorem forall_sub_latticePoint_mem_Ioc_iff {y : EuclideanSpace ℝ d} {
   rw [eq_sub_iff_add_eq, eq_comm, Int.ceil_eq_iff]
   simp only [PiLp.sub_apply, latticePoint_apply, mem_Ioc, Int.cast_add, Int.cast_one]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+
+section IntegralBox
+
+variable [Fintype d]
+
+/-- The integral of a periodic nonnegative function over the half-open cube `(a, b]ᵈ`,
+with integers `a, b`, is bounded by the number of unit cells times its Haar integral. -/
+theorem setLIntegral_box_comp_proj_le (H : UnitAddTorus d → ℝ≥0∞) (a b : ℤ) :
+    ∫⁻ y in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (a : ℝ) b}, H (proj y) ≤
+      ((b - a).toNat : ℝ≥0∞) ^ Fintype.card d * ∫⁻ t, H t := by
+  classical
+  let cube := {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1}
+  let S := Fintype.piFinset fun _ : d ↦ Finset.Ico a b
+  have hcover : {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (a : ℝ) b} ⊆
+      ⋃ ℓ : S, (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube := by
+    intro y hy
+    refine mem_iUnion.mpr ⟨⟨fun i ↦ ⌈y i⌉ - 1, Fintype.mem_piFinset.mpr fun i ↦ ?_⟩, ?_⟩
+    · have h₁ : a < ⌈y i⌉ := Int.lt_ceil.mpr (by exact_mod_cast (hy i).1)
+      have h₂ : ⌈y i⌉ ≤ b := Int.ceil_le.mpr (by exact_mod_cast (hy i).2)
+      simp only [Finset.mem_Ico]
+      omega
+    · exact fun i ↦ Ioc_subset_Icc_self (forall_sub_latticePoint_mem_Ioc_iff.2 rfl i)
+  have htrans (ℓ : d → ℤ) : ∫⁻ y in (fun y ↦ y - latticePoint ℓ) ⁻¹' cube, H (proj y) =
+      ∫⁻ t, H t := by
+    have h := (measurePreserving_sub_right volume (latticePoint ℓ)).setLIntegral_comp_preimage_emb
+      (MeasurableEquiv.subRight (latticePoint ℓ)).measurableEmbedding
+      (fun w ↦ H (proj (w + latticePoint ℓ))) cube
+    simp only [sub_add_cancel] at h
+    rw [h, volume_eq_pi_haarAddCircle]
+    exact setLIntegral_cube_comp_proj_add H (latticePoint ℓ)
+  calc
+    _ ≤ ∫⁻ y in ⋃ ℓ : S, (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube, H (proj y) :=
+      lintegral_mono_set hcover
+    _ ≤ ∑' ℓ : S, ∫⁻ y in (fun y ↦ y - latticePoint (ℓ : d → ℤ)) ⁻¹' cube, H (proj y) :=
+      lintegral_iUnion_le _ _
+    _ = _ := by
+      simp_rw [htrans]
+      have hcard : S.card = (b - a).toNat ^ Fintype.card d := by
+        simp only [S, Fintype.card_piFinset, Int.card_Ico, Finset.prod_const, Finset.card_univ]
+      simp only [tsum_fintype, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
+        Fintype.card_coe, hcard, Nat.cast_pow]
+
+end IntegralBox
+
+/-! ### Unfolding integrals over `ℝᵈ` to the torus -/
+
+section Unfolding
 
 variable [Fintype d]
 
@@ -451,10 +449,20 @@ theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) 
   have h := setLIntegral_cube_comp_proj_add H 0
   simp only [add_zero] at h
   rw [Measure.restrict_congr_set setOf_forall_mem_Ioc_ae_eq_Icc, h, volume_eq_pi_haarAddCircle]
-  -- `setLIntegral_cube_comp_proj_add` is stated for the section-local instance
+  -- `setLIntegral_cube_comp_proj_add` is stated for the instance its section opens,
   -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
   -- on `UnitAddCircle`, whose product measure is by definition the measure above.
   rfl
+
+/-- Reducing Euclidean coordinates modulo one preserves null sets. In particular arbitrary
+almost-everywhere representatives of torus functions can be lifted to Euclidean space. -/
+theorem quasiMeasurePreserving_proj :
+    QuasiMeasurePreserving (proj (d := d)) volume volume := by
+  have hp : Measurable (proj (d := d)) := proj.continuous.measurable
+  let : (Measure.map (proj (d := d)) volume).IsAddLeftInvariant :=
+    isAddLeftInvariant_map proj.toAddMonoidHom.toAddHom hp proj_surjective
+  exact ⟨hp.aemeasurable, absolutelyContinuous_of_isAddLeftInvariant _ _
+    (IsProbabilityMeasure.ne_zero volume)⟩
 
 end Unfolding
 

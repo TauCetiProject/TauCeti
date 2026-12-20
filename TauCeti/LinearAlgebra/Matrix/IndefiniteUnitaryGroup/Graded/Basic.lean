@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Data.Fin.Rev
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Graded hermitian forms, the shift and the string map
@@ -86,6 +88,12 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
   string lengths.
 * `TauCeti.gradedGram_eq_submatrix_splitGram`, `TauCeti.reindex_gradedGram`: for odd length the
   graded Gram matrix is the split form `splitGram ϱ (middleGram N)`, reordered.
+* `TauCeti.unitaryGroupOf_gradedGram_apply_mid_eq_zero`,
+  `TauCeti.unitaryGroupOf_gradedGram_apply_col_mid_eq_zero`: when `star N - N` is left-regular,
+  isometries of an odd graded Gram matrix vanish off the diagonal in the middle row and column.
+* `TauCeti.conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero`: for any isometry `g` of
+  `gradedGram X s N` and `2 * k ≤ s`, the first `k` string columns of `g` form a totally isotropic
+  family.
 * `TauCeti.raisesDegree_gradedShift`, `TauCeti.stringMap_apply_eq_zero_of_ne`: the shift lowers
   the grade by two and the string map by one.
 * `TauCeti.trace_gradedShift_mul_mul`: additivity of the trace against the shift on matrices
@@ -728,7 +736,128 @@ theorem two_mul_splitLevel_gradedSplitEquiv (ϱ : ℕ) (k : X ⊕ Fin (2 * ϱ + 
       push_cast
       omega
 
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, the `i`-th Bessel frame index of the odd graded string maps to
+the `i`-th Bessel frame index `besselFrame i` of the split form. -/
+theorem gradedSplitEquiv_gradedBesselFrameIndex {ϱ : ℕ} (i : Fin (ϱ + 1)) :
+    gradedSplitEquiv X ϱ (gradedBesselFrameIndex X (2 * ϱ + 1) ⟨i, by omega⟩) =
+      besselFrame i := by
+  induction i using Fin.lastCases with
+  | last =>
+    simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, besselFrame_last, BesselIndex.z]
+  | cast a =>
+    simp [gradedBesselFrameIndex_apply, gradedSplitEquiv_inr, a.isLt]
+
+omit [Zero R] [One R] [Neg R] [DecidableEq X] in
+/-- Along `gradedSplitEquiv X ϱ`, a string index `a : Fin (2 * ϱ + 1)` with `a.val ≤ ϱ` maps to
+the split Bessel frame index `besselFrame ⟨a.val, by omega⟩`. -/
+theorem gradedSplitEquiv_inr_eq_besselFrame {ϱ : ℕ} {a : Fin (2 * ϱ + 1)} (ha : a.val ≤ ϱ) :
+    gradedSplitEquiv X ϱ (.inr a) = besselFrame ⟨a.val, by omega⟩ := by
+  simpa [gradedBesselFrameIndex_apply] using
+    gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a.val, by omega⟩
+
 end Split
+
+section SplitUnitary
+
+variable [CommRing R] [StarRing R] [DecidableEq X] {N : R}
+
+private lemma gradedGram_sub_conjTranspose {ϱ : ℕ} :
+    gradedGram X (2 * ϱ + 1) N - (gradedGram X (2 * ϱ + 1) N)ᴴ =
+      Matrix.single (.inr ⟨ϱ, by omega⟩) (.inr ⟨ϱ, by omega⟩) (star N - N) := by
+  ext (x | a) (y | b)
+  · by_cases hxy : x = y <;> simp [hxy, eq_comm]
+  · simp
+  · simp
+  · simp only [Matrix.sub_apply, Matrix.conjTranspose_apply, gradedGram_inr_inr,
+      Matrix.single_apply, Sum.inr.injEq]
+    by_cases hab : a.rev = b
+    · subst hab; by_cases ha : a = ⟨ϱ, by omega⟩
+      · subst ha
+        simp [sub_eq_add_neg, add_comm]
+      · have hne : a.rev ≠ a := mt (Fin.rev_eq_self_iff_eq_mid a).mp ha
+        simp [hne, hne.symm, Ne.symm ha]
+    · have hba : b.rev ≠ a := fun h ↦ hab (by rw [← h, Fin.rev_rev])
+      have hnot : ¬ (⟨ϱ, by omega⟩ = a ∧ ⟨ϱ, by omega⟩ = b) := by
+        rintro ⟨rfl, rfl⟩; exact hab Fin.rev_mid
+      simp [hab, hba, hnot]
+
+variable [Fintype X]
+
+/-- When `star N - N` is left-regular, every element of
+`unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)` has zero off-diagonal entries in the middle row
+`e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_mid_eq_zero {ϱ : ℕ} (hNs : IsLeftRegular (star N - N))
+    (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) {i : X ⊕ Fin (2 * ϱ + 1)}
+    (hi : i ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) (.inr ⟨ϱ, by omega⟩) i = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let B : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hgS : (g : GL (X ⊕ Fin (2 * ϱ + 1)) R) ∈
+      unitaryGroupOf (Matrix.single z z (star N - N)) := by
+    have h1 : Bᴴ * J * B = J := by
+      simpa [B, J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+    have h2 : Bᴴ * Jᴴ * B = Jᴴ := by
+      simpa [Matrix.conjTranspose_mul, Matrix.mul_assoc] using congrArg Matrix.conjTranspose h1
+    rw [mem_unitaryGroupOf_iff, Matrix.star_eq_conjTranspose, ← gradedGram_sub_conjTranspose,
+      Matrix.mul_sub, Matrix.sub_mul, h1, h2]
+  have hcomm := congrFun (congrFun (Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf hgS) i) z
+  rw [Matrix.single_mul_apply_of_ne _ _ _ _ _ hi, Matrix.mul_single_apply_same,
+    Matrix.star_eq_conjTranspose, Matrix.conjTranspose_apply] at hcomm
+  exact star_eq_zero.mp (hNs (by simpa [B, z, mul_comm] using hcomm.symm))
+
+/-- When `star N - N` is left-regular, every element of
+`unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)` has zero off-diagonal entries in the middle column
+`e_ϱ`. -/
+theorem unitaryGroupOf_gradedGram_apply_col_mid_eq_zero {ϱ : ℕ}
+    (hNs : IsLeftRegular (star N - N)) (g : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N))
+    {k : X ⊕ Fin (2 * ϱ + 1)} (hk : k ≠ .inr ⟨ϱ, by omega⟩) :
+    ((g : GL (X ⊕ Fin (2 * ϱ + 1)) R) :
+        Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr ⟨ϱ, by omega⟩) = 0 := by
+  let J := gradedGram X (2 * ϱ + 1) N
+  let A : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑(g : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let Y : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R :=
+    ↑((g⁻¹ : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) : GL (X ⊕ Fin (2 * ϱ + 1)) R)
+  let z : X ⊕ Fin (2 * ϱ + 1) := .inr ⟨ϱ, by omega⟩
+  have hYA : J * A = Yᴴ * J := by
+    simpa [J, A, Y, Matrix.star_eq_conjTranspose] using
+      Matrix.mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf g⁻¹.property
+  have hpair (l : X ⊕ Fin (2 * ϱ + 1)) (hl : l ≠ z) : (J * A) l z = 0 := by
+    rw [hYA, Matrix.mul_apply, Finset.sum_eq_single z (fun m _ hm ↦ ?_) (by simp)]
+    · simp only [Y, z, Matrix.conjTranspose_apply,
+        unitaryGroupOf_gradedGram_apply_mid_eq_zero hNs g⁻¹ hl, star_zero, zero_mul]
+    · rcases m with x | b
+      · simp [J, z]
+      · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hm (by rw [h])
+        simp [J, z, gradedGram_inr_inr, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])]
+  rcases k with x | b
+  · simpa [J, gradedGram_mul_apply_inl] using hpair (.inl x) (by simp [z])
+  · have hne : b ≠ ⟨ϱ, by omega⟩ := fun h ↦ hk (by rw [h])
+    have hne' : b.rev ≠ b := mt (Fin.rev_eq_self_iff_eq_mid b).mp hne
+    simpa [J, gradedGram_mul_apply_inr, Fin.rev_rev, hne'] using
+      hpair (.inr b.rev) (by simp [z, Fin.rev_ne_iff.mpr (by rwa [Fin.rev_mid])])
+
+end SplitUnitary
+
+/-- The first `k` string columns of any isometry of `gradedGram X s N` form a totally isotropic
+family for `gradedGram X s N` whenever `2 * k ≤ s`. -/
+theorem conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero [Ring R] [StarRing R]
+    [Fintype X] [DecidableEq X] {k : ℕ} (hk : 2 * k ≤ s) {N : R}
+    (g : unitaryGroupOf (gradedGram X s N)) :
+    let V := (g : GL (X ⊕ Fin s) R).val.submatrix id (fun a : Fin k ↦ .inr ⟨a, by omega⟩)
+    Vᴴ * gradedGram X s N * V = 0 := by
+  intro V
+  let J := gradedGram X s N
+  have hgram : (g : GL (X ⊕ Fin s) R).valᴴ * J * (g : GL (X ⊕ Fin s) R).val = J := by
+    simpa only [J, Matrix.star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.property
+  rw [Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id, hgram]
+  ext a b
+  rw [Matrix.submatrix_apply, Matrix.zero_apply]
+  exact gradedGram_apply_eq_zero_of_add_ne_zero N (by simp only [gradedGrade_inr]; omega)
 
 /-! ### Grades -/
 
