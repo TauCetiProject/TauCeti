@@ -127,7 +127,7 @@ theorem iterate_restrictedPDeriv_eq_zero_iff_exists_sum {i : σ} {k : ℕ}
     refine iterate_pderiv_eq_zero_iff_exists_sum.mpr ⟨fun m ↦ g m, fun m ↦ ?_, ?_⟩
     · rw [← coe_restrictedPDeriv, hg m, ZeroMemClass.coe_zero]
     · rw [AddSubmonoidClass.coe_finsetSum]
-      rfl
+      simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow]
 
 end VarCoeff
 

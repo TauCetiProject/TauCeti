@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.RowCompact
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius
-import Mathlib.RingTheory.MvPowerSeries.Trunc
 import Mathlib.Topology.WithTopology
 import TauCeti.Analysis.SpecificLimits.MonomialWeight
 import TauCeti.Order.Filter.Cofinite.Basic
@@ -92,34 +91,6 @@ theorem not_isCompletelyContinuous_id_isRestrictedSubring [Nontrivial R] [Comple
 
 end Finiteness
 
-section Truncation
-
-variable {r : σ → ℝ} [∀ i, Fact (0 < r i)]
-
-/-- A truncation to the monomials with exponents in a finite set `S` has finite rank: its values
-are combinations of the monomials indexed by `S`. -/
-private theorem isFiniteRank_restrictedRestrictSupport (S : Finset (σ →₀ ℕ)) :
-    ((restrictedRestrictSupport (S : Set (σ →₀ ℕ)) :
-      IsRestricted.subring (R := R) r →L[R] IsRestricted.subring (R := R) r) :
-      IsRestricted.subring (R := R) r →ₗ[R] IsRestricted.subring (R := R) r).IsFiniteRank := by
-  classical
-  refine LinearMap.isFiniteRank_iff_forall_mem.2
-    ⟨_, Submodule.fg_span (S.finite_toSet.image
-      fun t ↦ polynomialToRestricted r (MvPolynomial.monomial t (1 : R))), fun f ↦ ?_⟩
-  have hf : restrictedRestrictSupport (S : Set (σ →₀ ℕ)) f =
-      polynomialToRestricted r (truncFinset R S (f : MvPowerSeries σ R)) :=
-    Subtype.ext <| MvPowerSeries.ext fun t ↦ by
-      rw [coeff_restrictedRestrictSupport, coe_polynomialToRestricted, MvPolynomial.coeff_coe]
-      by_cases ht : t ∈ S
-      · rw [ite_eq_left (Finset.mem_coe.2 ht), coeff_truncFinset_of_mem _ ht]
-      · rw [ite_eq_right (Finset.mem_coe.not.2 ht), coeff_truncFinset_eq_zero _ ht]
-  rw [ContinuousLinearMap.coe_coe, hf, truncFinset_apply, map_sum]
-  refine Submodule.sum_mem _ fun t ht ↦ ?_
-  rw [← mul_one (coeff t _), ← smul_eq_mul, ← MvPolynomial.smul_monomial, map_smul]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, ht, rfl⟩)
-
-end Truncation
-
 section RadiusRestriction
 
 variable {r s : σ → ℝ} [∀ i, Fact (0 < r i)] [∀ i, Fact (0 < s i)]
@@ -137,13 +108,13 @@ theorem isCompletelyContinuous_restrictedRadiusCLM [Finite σ] (hrs : ∀ i, r i
   have hS := eventually_cofinite.1 ((Finsupp.tendsto_prod_pow_cofinite_nhds_zero
     (w := fun i ↦ r i / s i) (fun i ↦ div_nonneg (Fact.out : 0 < r i).le (hs i).le)
     fun i ↦ (div_lt_one (hs i)).2 (hrs i)).eventually (ge_mem_nhds hε))
-  refine ⟨(restrictedRestrictSupport (hS.toFinset : Set (σ →₀ ℕ))).comp
+  refine ⟨(restrictedFilterSupport (hS.toFinset : Set (σ →₀ ℕ))).comp
     (restrictedRadiusCLM fun i ↦ (hrs i).le),
-    (isFiniteRank_restrictedRestrictSupport _).comp_right _, fun f ↦ ?_⟩
+    (isFiniteRank_restrictedFilterSupport _).comp_right _, fun f ↦ ?_⟩
   rw [norm_le_iff]
   intro t
   simp only [AddSubgroupClass.coe_sub, map_sub, ContinuousLinearMap.comp_apply,
-    coeff_restrictedRestrictSupport, Set.Finite.coe_toFinset,
+    coeff_restrictedFilterSupport, Set.Finite.coe_toFinset,
     restrictedRadiusCLM_apply, coe_restrictedRadiusHom, Set.mem_ofPred_eq]
   -- The truncation keeps exactly the coefficients whose weight ratio exceeds `ε`.
   split_ifs with ht

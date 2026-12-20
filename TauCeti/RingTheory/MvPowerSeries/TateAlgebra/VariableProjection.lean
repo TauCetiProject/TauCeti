@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 public import TauCeti.RingTheory.MvPowerSeries.VariableProjection
 -- Proof-only: restrictedness of a series of shifted coefficients.
@@ -14,11 +15,11 @@ import TauCeti.RingTheory.MvPowerSeries.Expand
 # Splitting restricted power series along the exponent of one variable
 
 Let `R` be an ultrametric normed commutative ring and `c` a positive polyradius. This file
-restricts the formal operations `MvPowerSeries.restrictSupport`, `MvPowerSeries.varTrunc` and
+restricts the formal operations `MvPowerSeries.filterSupport`, `MvPowerSeries.varTrunc` and
 `MvPowerSeries.varCoeff` to the ring `R{X/c}` of restricted series.
 
 The **restriction of the support to a set `S` of exponents**,
-`TauCeti.MvPowerSeries.restrictedRestrictSupport S`, keeps the monomials of a series whose
+`TauCeti.MvPowerSeries.restrictedFilterSupport S`, keeps the monomials of a series whose
 exponents lie in `S`. It is a continuous linear map of norm at most one, and restricting to `T` and
 then to `S` restricts to `S ∩ T`. The **truncation below degree `k` in `Xᵢ`**,
 `TauCeti.MvPowerSeries.restrictedVarTrunc i k`, is the case of the exponents in which `Xᵢ` has
@@ -31,7 +32,7 @@ stay inside `R{X/c}`.
 
 ## Main definitions
 
-* `TauCeti.MvPowerSeries.restrictedRestrictSupport`: the restriction of the support to a set of
+* `TauCeti.MvPowerSeries.restrictedFilterSupport`: the restriction of the support to a set of
   exponents.
 * `TauCeti.MvPowerSeries.restrictedVarTrunc`: the truncation below degree `k` in `Xᵢ`.
 * `TauCeti.MvPowerSeries.restrictedVarCoeff`: the coefficient of `Xᵢᵐ`, a restricted series not
@@ -39,11 +40,16 @@ stay inside `R{X/c}`.
 
 ## Main results
 
-* `TauCeti.MvPowerSeries.norm_restrictedRestrictSupport_le`,
-  `TauCeti.MvPowerSeries.restrictedRestrictSupport_restrictedRestrictSupport`: the restriction of
+* `TauCeti.MvPowerSeries.norm_restrictedFilterSupport_le`,
+  `TauCeti.MvPowerSeries.restrictedFilterSupport_restrictedFilterSupport`: the restriction of
   the support has norm at most one, and restrictions compose by intersecting the sets.
-* `TauCeti.MvPowerSeries.restrictedRestrictSupport_eq_zero_iff`: the kernel of the restriction to
+* `TauCeti.MvPowerSeries.restrictedFilterSupport_eq_zero_iff`: the kernel of the restriction to
   `S` consists of the series with no monomial whose exponent lies in `S`.
+* `TauCeti.MvPowerSeries.restrictedFilterSupport_eq_self_iff`: the restriction to `S` fixes
+  exactly the series supported in `S`.
+* `TauCeti.MvPowerSeries.restrictedFilterSupport_coe_finset`,
+  `TauCeti.MvPowerSeries.isFiniteRank_restrictedFilterSupport`: for a finite set of exponents,
+  the restriction of the support is Mathlib's `MvPowerSeries.truncFinset`, so it has finite rank.
 * `TauCeti.MvPowerSeries.norm_restrictedVarTrunc_le`,
   `TauCeti.MvPowerSeries.restrictedVarTrunc_restrictedVarTrunc`: the truncation is an idempotent
   of norm at most one.
@@ -61,79 +67,109 @@ open _root_.MvPowerSeries Finsupp
 
 variable {σ R : Type*} [NormedCommRing R] {c : σ → ℝ}
 
-section RestrictSupport
+section FilterSupport
 
 variable [IsUltrametricDist R]
 
 /-- The monomials of a restricted series whose exponents lie in `S` form a restricted series. -/
-private theorem isRestricted_restrictSupport (S : Set (σ →₀ ℕ))
+private theorem isRestricted_filterSupport (S : Set (σ →₀ ℕ))
     (f : IsRestricted.subring (R := R) c) :
-    IsRestricted c (restrictSupport S (f : _root_.MvPowerSeries σ R)) :=
+    IsRestricted c (filterSupport S (f : _root_.MvPowerSeries σ R)) :=
   IsRestricted.of_norm_coeff_le (C := 1) f.property fun t ↦ by
     classical
-    rw [coeff_restrictSupport, one_mul]
+    rw [coeff_filterSupport, one_mul]
     split_ifs <;> simp
 
 variable [∀ i, Fact (0 < c i)]
 
 /-- Restricting the support does not increase the Gauss norm. -/
-private theorem norm_restrictSupport_le (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c) :
-    ‖(⟨_, isRestricted_restrictSupport S f⟩ : IsRestricted.subring (R := R) c)‖ ≤ ‖f‖ :=
+private theorem norm_filterSupport_le (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c) :
+    ‖(⟨_, isRestricted_filterSupport S f⟩ : IsRestricted.subring (R := R) c)‖ ≤ ‖f‖ :=
   norm_le_iff.2 fun t ↦ by
     classical
-    rw [coeff_restrictSupport]
+    rw [coeff_filterSupport]
     split_ifs
     · exact norm_coeff_mul_prod_le f t
     · simp
 
 /-- The **restriction of the support to `S`**: the continuous linear projection of `R{X/c}`
 keeping the monomials whose exponents lie in `S`, the restriction of
-`MvPowerSeries.restrictSupport S`. It has norm at most one
-(`TauCeti.MvPowerSeries.norm_restrictedRestrictSupport_le`). -/
-noncomputable def restrictedRestrictSupport (S : Set (σ →₀ ℕ)) :
+`MvPowerSeries.filterSupport S`. It has norm at most one
+(`TauCeti.MvPowerSeries.norm_restrictedFilterSupport_le`). -/
+noncomputable def restrictedFilterSupport (S : Set (σ →₀ ℕ)) :
     IsRestricted.subring (R := R) c →L[R] IsRestricted.subring (R := R) c :=
   LinearMap.mkContinuous
-    { toFun f := ⟨_, isRestricted_restrictSupport S f⟩
-      map_add' f g := Subtype.ext (map_add (restrictSupport S) (f : _root_.MvPowerSeries σ R) g)
+    { toFun f := ⟨_, isRestricted_filterSupport S f⟩
+      map_add' f g := Subtype.ext (map_add (filterSupport S) (f : _root_.MvPowerSeries σ R) g)
       map_smul' a f := Subtype.ext <| by
         simp only [coe_smul_isRestrictedSubring, map_smul, RingHom.id_apply] }
-    1 fun f ↦ (one_mul ‖f‖).symm ▸ norm_restrictSupport_le S f
+    1 fun f ↦ (one_mul ‖f‖).symm ▸ norm_filterSupport_le S f
 
 /-- The restriction of the support of a restricted series is the formal one. -/
 @[simp]
-theorem coe_restrictedRestrictSupport (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c) :
-    (restrictedRestrictSupport S f : _root_.MvPowerSeries σ R) = restrictSupport S f :=
+theorem coe_restrictedFilterSupport (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c) :
+    (restrictedFilterSupport S f : _root_.MvPowerSeries σ R) = filterSupport S f :=
   (rfl)
 
 /-- The coefficients of the restriction of the support to `S`. -/
-theorem coeff_restrictedRestrictSupport (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c)
+theorem coeff_restrictedFilterSupport (S : Set (σ →₀ ℕ)) (f : IsRestricted.subring (R := R) c)
     (t : σ →₀ ℕ) [Decidable (t ∈ S)] :
-    coeff t (restrictedRestrictSupport S f : _root_.MvPowerSeries σ R) =
+    coeff t (restrictedFilterSupport S f : _root_.MvPowerSeries σ R) =
       if t ∈ S then coeff t (f : _root_.MvPowerSeries σ R) else 0 :=
-  coeff_restrictSupport S _ t
+  coeff_filterSupport S _ t
 
 /-- Restricting the support does not increase norms. -/
-theorem norm_restrictedRestrictSupport_le (S : Set (σ →₀ ℕ))
+theorem norm_restrictedFilterSupport_le (S : Set (σ →₀ ℕ))
     (f : IsRestricted.subring (R := R) c) :
-    ‖restrictedRestrictSupport S f‖ ≤ ‖f‖ :=
-  norm_restrictSupport_le S f
+    ‖restrictedFilterSupport S f‖ ≤ ‖f‖ :=
+  norm_filterSupport_le S f
 
 /-- Restricting the support to `T` and then to `S` restricts it to `S ∩ T`. -/
 @[simp]
-theorem restrictedRestrictSupport_restrictedRestrictSupport (S T : Set (σ →₀ ℕ))
+theorem restrictedFilterSupport_restrictedFilterSupport (S T : Set (σ →₀ ℕ))
     (f : IsRestricted.subring (R := R) c) :
-    restrictedRestrictSupport S (restrictedRestrictSupport T f) =
-      restrictedRestrictSupport (S ∩ T) f :=
+    restrictedFilterSupport S (restrictedFilterSupport T f) =
+      restrictedFilterSupport (S ∩ T) f :=
   Subtype.ext <| by simp
 
 /-- The kernel of the restriction of the support to `S`: it vanishes exactly on the series with
 no monomial whose exponent lies in `S`. -/
-theorem restrictedRestrictSupport_eq_zero_iff {S : Set (σ →₀ ℕ)}
+theorem restrictedFilterSupport_eq_zero_iff {S : Set (σ →₀ ℕ)}
     {f : IsRestricted.subring (R := R) c} :
-    restrictedRestrictSupport S f = 0 ↔ ∀ t ∈ S, coeff t (f : _root_.MvPowerSeries σ R) = 0 := by
-  rw [← ZeroMemClass.coe_eq_zero, coe_restrictedRestrictSupport, restrictSupport_eq_zero_iff]
+    restrictedFilterSupport S f = 0 ↔ ∀ t ∈ S, coeff t (f : _root_.MvPowerSeries σ R) = 0 := by
+  rw [← ZeroMemClass.coe_eq_zero, coe_restrictedFilterSupport, filterSupport_eq_zero_iff]
 
-end RestrictSupport
+/-- The fixed points of the restriction of the support to `S`: it fixes exactly the series all of
+whose monomials have exponents in `S`. -/
+theorem restrictedFilterSupport_eq_self_iff {S : Set (σ →₀ ℕ)}
+    {f : IsRestricted.subring (R := R) c} :
+    restrictedFilterSupport S f = f ↔ ∀ t ∉ S, coeff t (f : _root_.MvPowerSeries σ R) = 0 := by
+  rw [Subtype.ext_iff, coe_restrictedFilterSupport, filterSupport_eq_self_iff]
+
+/-- Restricting the support to a finite set `s` of exponents is Mathlib's truncation
+`MvPowerSeries.truncFinset` to `s`, viewed as a restricted series. -/
+theorem restrictedFilterSupport_coe_finset (s : Finset (σ →₀ ℕ))
+    (f : IsRestricted.subring (R := R) c) :
+    restrictedFilterSupport (s : Set (σ →₀ ℕ)) f =
+      polynomialToRestricted c (truncFinset R s (f : _root_.MvPowerSeries σ R)) :=
+  Subtype.ext <| by rw [coe_restrictedFilterSupport, coe_polynomialToRestricted,
+    filterSupport_coe_finset]
+
+/-- Restricting the support to a finite set `s` of exponents has finite rank: its values are
+combinations of the monomials indexed by `s`. -/
+theorem isFiniteRank_restrictedFilterSupport (s : Finset (σ →₀ ℕ)) :
+    ((restrictedFilterSupport (s : Set (σ →₀ ℕ)) :
+      IsRestricted.subring (R := R) c →L[R] IsRestricted.subring (R := R) c) :
+      IsRestricted.subring (R := R) c →ₗ[R] IsRestricted.subring (R := R) c).IsFiniteRank := by
+  refine LinearMap.isFiniteRank_iff_forall_mem.2
+    ⟨_, Submodule.fg_span (s.finite_toSet.image
+      fun t ↦ polynomialToRestricted c (MvPolynomial.monomial t (1 : R))), fun f ↦ ?_⟩
+  rw [ContinuousLinearMap.coe_coe, restrictedFilterSupport_coe_finset, truncFinset_apply, map_sum]
+  refine Submodule.sum_mem _ fun t ht ↦ ?_
+  rw [← mul_one (coeff t _), ← smul_eq_mul, ← MvPolynomial.smul_monomial, map_smul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, ht, rfl⟩)
+
+end FilterSupport
 
 section VarTrunc
 
@@ -145,14 +181,22 @@ keeping the monomials in which `Xᵢ` has exponent less than `k`, the restrictio
 norm at most one (`TauCeti.MvPowerSeries.norm_restrictedVarTrunc_le`). -/
 noncomputable def restrictedVarTrunc (i : σ) (k : ℕ) :
     IsRestricted.subring (R := R) c →L[R] IsRestricted.subring (R := R) c :=
-  restrictedRestrictSupport {t | t i < k}
+  restrictedFilterSupport {t | t i < k}
+
+/-- The truncation below degree `k` in `Xᵢ` is the restriction of the support to the exponents in
+which `Xᵢ` has exponent less than `k`. -/
+theorem restrictedVarTrunc_eq_restrictedFilterSupport (i : σ) (k : ℕ) :
+    (restrictedVarTrunc i k :
+      IsRestricted.subring (R := R) c →L[R] IsRestricted.subring (R := R) c) =
+      restrictedFilterSupport {t | t i < k} :=
+  (rfl)
 
 /-- The truncation below degree `k` in `Xᵢ` is the formal truncation. -/
 @[simp]
 theorem coe_restrictedVarTrunc (i : σ) (k : ℕ) (f : IsRestricted.subring (R := R) c) :
     (restrictedVarTrunc i k f : _root_.MvPowerSeries σ R) = varTrunc i k f := by
-  rw [varTrunc_eq_restrictSupport]
-  exact coe_restrictedRestrictSupport _ f
+  rw [restrictedVarTrunc_eq_restrictedFilterSupport, coe_restrictedFilterSupport,
+    varTrunc_eq_filterSupport]
 
 /-- The coefficients of the truncation below degree `k` in `Xᵢ`. -/
 theorem coeff_restrictedVarTrunc (i : σ) (k : ℕ) (f : IsRestricted.subring (R := R) c)
@@ -164,7 +208,7 @@ theorem coeff_restrictedVarTrunc (i : σ) (k : ℕ) (f : IsRestricted.subring (R
 /-- The truncation below degree `k` in `Xᵢ` does not increase norms. -/
 theorem norm_restrictedVarTrunc_le (i : σ) (k : ℕ) (f : IsRestricted.subring (R := R) c) :
     ‖restrictedVarTrunc i k f‖ ≤ ‖f‖ :=
-  norm_restrictedRestrictSupport_le _ f
+  norm_restrictedFilterSupport_le _ f
 
 /-- Truncating twice in the same variable is truncating once, at the smaller degree. -/
 @[simp]
@@ -248,7 +292,7 @@ theorem restrictedVarTrunc_eq_sum (i : σ) (k : ℕ) (f : IsRestricted.subring (
       restrictedVarCoeff i m f * ⟨X i, isRestricted_monomial c (single i 1) 1⟩ ^ m :=
   Subtype.ext <| by
     rw [coe_restrictedVarTrunc, varTrunc_eq_sum, AddSubmonoidClass.coe_finsetSum]
-    rfl
+    simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow, coe_restrictedVarCoeff]
 
 end VarCoeff
 

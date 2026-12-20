@@ -63,12 +63,8 @@ variable [IsAddTorsionFree R]
 torsion, the truncation below degree `k` in `Xᵢ` fixes `f` exactly when `∂ᵢᵏ f = 0`. -/
 theorem varTrunc_eq_self_iff {i : σ} {k : ℕ} {f : MvPowerSeries σ R} :
     varTrunc i k f = f ↔ (pderiv i)^[k] f = 0 := by
-  rw [iterate_pderiv_eq_zero_iff, MvPowerSeries.ext_iff]
-  refine forall_congr' fun n ↦ ?_
-  rw [coeff_varTrunc]
-  split_ifs with h
-  · simp [Nat.not_le.mpr h]
-  · simp [Nat.not_lt.mp h, eq_comm]
+  rw [iterate_pderiv_eq_zero_iff, varTrunc_eq_filterSupport, filterSupport_eq_self_iff]
+  simp only [Set.mem_ofPred_eq, not_lt]
 
 /-- Over a semiring without additive torsion, the image of the truncation below degree `k` in
 `Xᵢ` is the kernel of `∂ᵢᵏ`. -/
