@@ -55,9 +55,11 @@ A compact set meets only finitely many left cosets of an open subgroup
   `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
   σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
-* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjInterHom`: the
-  open subgroup `U ∩ gUg⁻¹` of an open subgroup `U`, its invariance under right multiplication by
-  `U`, and its continuous conjugation homomorphism `u ↦ g⁻¹ * u * g` into `U`.
+* `OpenSubgroup.conjInter`, `OpenSubgroup.conjInter_mul_mem`, `OpenSubgroup.conjInterHom`,
+  `OpenSubgroup.conjInterMulLeftEquiv`: the open subgroup `U ∩ gUg⁻¹` of an open subgroup `U`,
+  its invariance under right multiplication by `U`, its continuous conjugation homomorphism
+  `u ↦ g⁻¹ * u * g` into `U`, and the coset equivalence
+  `U ⧸ U.conjInter (b * g) ≃ U ⧸ U.conjInter g`.
 * `Subgroup.isClosed_of_isOpen_subgroupOf`, `AddSubgroup.isClosed_of_isOpen_addSubgroupOf`: a
   subgroup open in a closed subgroup is closed.
 -/
@@ -315,5 +317,50 @@ theorem continuous_conjInterHom (U : OpenSubgroup G) (g : G) :
     Continuous (U.conjInterHom g) :=
   (((continuous_mul_const g).comp (continuous_const_mul g⁻¹)).comp
     (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _
+
+/-- Right multiplication by `b ∈ U` identifies the coset spaces `U ⧸ U.conjInter (b * g)` and
+`U ⧸ U.conjInter g`. -/
+def conjInterMulLeftEquiv (U : OpenSubgroup G) (b : U.toSubgroup) (g : G) :
+    U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup ≃
+      U.toSubgroup ⧸ (U.conjInter g).toSubgroup where
+  toFun := Quotient.map' (fun a ↦ a * b) fun a₁ a₂ hab ↦ by
+    rw [QuotientGroup.leftRel_apply] at hab ⊢
+    simpa [mem_conjInter, mul_assoc] using hab
+  invFun := Quotient.map' (fun a ↦ a * b⁻¹) fun a₁ a₂ hab ↦ by
+    rw [QuotientGroup.leftRel_apply] at hab ⊢
+    have h : (b * g)⁻¹ * (((a₁ * b⁻¹)⁻¹ * (a₂ * b⁻¹) : U.toSubgroup) : G) * (b * g) =
+        g⁻¹ * ((a₁⁻¹ * a₂ : U.toSubgroup) : G) * g := by
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_rev, inv_inv, mul_assoc,
+        inv_mul_cancel_left]
+    rw [mem_toSubgroup, mem_conjInter, h]
+    exact mem_conjInter.mp hab
+  left_inv q := by
+    induction q using QuotientGroup.induction_on with | H _ =>
+    rw [Quotient.map'_mk'', Quotient.map'_mk'']
+    simp
+  right_inv q := by
+    induction q using QuotientGroup.induction_on with | H _ =>
+    rw [Quotient.map'_mk'', Quotient.map'_mk'']
+    simp
+
+/-- `OpenSubgroup.conjInterMulLeftEquiv` acts on coset representatives by right multiplication by
+`b`. -/
+@[simp]
+theorem conjInterMulLeftEquiv_mk (U : OpenSubgroup G) (b : U.toSubgroup) (g : G)
+    (a : U.toSubgroup) :
+    U.conjInterMulLeftEquiv b g (a : U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup) =
+      ((a * b : U.toSubgroup) : U.toSubgroup ⧸ (U.conjInter g).toSubgroup) := by
+  dsimp only [conjInterMulLeftEquiv, Equiv.coe_fn_mk]
+  exact Quotient.map'_mk'' _ _ a
+
+/-- The inverse of `OpenSubgroup.conjInterMulLeftEquiv` acts on coset representatives by right
+multiplication by `b⁻¹`. -/
+@[simp]
+theorem conjInterMulLeftEquiv_symm_mk (U : OpenSubgroup G) (b : U.toSubgroup) (g : G)
+    (a : U.toSubgroup) :
+    (U.conjInterMulLeftEquiv b g).symm (a : U.toSubgroup ⧸ (U.conjInter g).toSubgroup) =
+      ((a * b⁻¹ : U.toSubgroup) : U.toSubgroup ⧸ (U.conjInter (b * g)).toSubgroup) := by
+  dsimp only [conjInterMulLeftEquiv, Equiv.coe_fn_symm_mk]
+  exact Quotient.map'_mk'' _ _ a
 
 end OpenSubgroup

@@ -384,16 +384,11 @@ theorem restrict_map_eq_map_restrict
   have := hS.finite_left.fintype
   conv_lhs => rw [← sum_of_mul_map_restrict R hH hS x]
   rw [map_sum, map_sum]
-  have hcomp : e.comp H.subtype = H'.subtype.comp eH := MonoidHom.ext fun k ↦ (hcomm k).symm
-  have hmap_comp :
-      (map R e he).comp (map R H.subtype H.continuous_subtype) =
-        (map R H'.subtype H'.continuous_subtype).comp (map R eH heH) := by
-    rw [← map_comp, ← map_comp]
-    congr 2
   have hmap (r : completedGroupAlgebra R H) :
       map R e he (map R H.subtype H.continuous_subtype r) =
-        map R H'.subtype H'.continuous_subtype (map R eH heH r) :=
-    AlgHom.congr_fun hmap_comp r
+        map R H'.subtype H'.continuous_subtype (map R eH heH r) := by
+    rw [map_map, map_map]
+    exact AlgHom.congr_fun (map_congr R fun k ↦ (hcomm k).symm) r
   rw [Finset.sum_eq_single (⟨1, h1S⟩ : S)
       (fun s _ hs ↦ ?_) (fun h ↦ (h (Finset.mem_univ _)).elim)]
   · simp only [map_one, inv_one, one_mul, hmap, restrict_map]

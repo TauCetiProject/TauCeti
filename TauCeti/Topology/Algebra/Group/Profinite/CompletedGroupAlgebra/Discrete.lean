@@ -37,6 +37,8 @@ The trivial group is the extreme case: there `R[[Γ]]` is `R` itself, that is, t
 
 * `TauCeti.completedGroupAlgebra.equivMonoidAlgebra R Γ`: for a discrete group `Γ`, the
   `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[Γ]`.
+* `TauCeti.completedGroupAlgebra.equivBaseRingOfSubsingleton R Γ`: for a trivial group `Γ`, the
+  canonical `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R`.
 
 ## Main results
 
@@ -51,6 +53,9 @@ The trivial group is the extreme case: there `R[[Γ]]` is `R` itself, that is, t
   `R[[Γ]] → (Γ → R)`.
 * `TauCeti.completedGroupAlgebra.algebraMap_bijective_of_subsingleton`: for the trivial group,
   the structure map `R → R[[Γ]]` is bijective.
+* `TauCeti.completedGroupAlgebra.equivBaseRingOfSubsingleton_symm_apply`,
+  `TauCeti.completedGroupAlgebra.equivBaseRingOfSubsingleton_of`: evaluation lemmas for
+  `equivBaseRingOfSubsingleton`.
 
 ## References
 
@@ -192,6 +197,27 @@ theorem algebraMap_bijective_of_subsingleton :
     congrArg AlgHom.toRingHom (Subsingleton.elim (Algebra.ofId R _) e.symm.toAlgHom)
   rw [h]
   exact e.symm.bijective
+
+/-- For the trivial group `Γ`, the completed group algebra `R[[Γ]]` is canonically `R`-algebra
+isomorphic to `R`. -/
+noncomputable def equivBaseRingOfSubsingleton : completedGroupAlgebra R Γ ≃ₐ[R] R :=
+  (AlgEquiv.ofBijective (Algebra.ofId R (completedGroupAlgebra R Γ))
+    (algebraMap_bijective_of_subsingleton R Γ)).symm
+
+variable {R Γ}
+
+/-- The inverse of `equivBaseRingOfSubsingleton` is the structure map `R → R[[Γ]]`. -/
+@[simp]
+theorem equivBaseRingOfSubsingleton_symm_apply (r : R) :
+    (equivBaseRingOfSubsingleton R Γ).symm r = algebraMap R (completedGroupAlgebra R Γ) r :=
+  AlgEquiv.ofBijective_apply (Algebra.ofId R (completedGroupAlgebra R Γ))
+    (algebraMap_bijective_of_subsingleton R Γ) r
+
+/-- `equivBaseRingOfSubsingleton` sends every group element of a trivial group to `1`. -/
+@[simp]
+theorem equivBaseRingOfSubsingleton_of (γ : Γ) :
+    equivBaseRingOfSubsingleton R Γ (of R Γ γ) = 1 := by
+  rw [Subsingleton.elim γ 1, map_one, map_one]
 
 end Subsingleton
 

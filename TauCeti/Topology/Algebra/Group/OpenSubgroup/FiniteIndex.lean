@@ -53,7 +53,8 @@ This needs no compactness.
   compact group is compact.
 * `Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact`: an open subgroup has finite index in every
   compact subgroup; `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact` is the same fact as a
-  `Subgroup.IsFiniteRelIndex` statement.
+  `Subgroup.IsFiniteRelIndex` statement, and `OpenSubgroup.finiteIndex_subgroupOf` installs it as
+  a `Subgroup.FiniteIndex` instance on `V.toSubgroup.subgroupOf U`.
 * `Subgroup.Commensurable.of_isCompact_of_isOpen`: two compact open subgroups are commensurable.
 * `Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen`: a compact open subgroup is
   commensurated by every element of the group.
@@ -113,6 +114,17 @@ theorem Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {U U' : Subgroup G}
     (hU' : IsOpen (U' : Set G)) (hU : IsCompact (U : Set G)) : U'.IsFiniteRelIndex U :=
   ⟨relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+
+/-- **An open subgroup has finite index in any compact subgroup.** Its intersection with the
+compact subgroup is open there, hence of finite index. -/
+@[to_additive /-- **An open additive subgroup has finite index in any compact additive
+subgroup.** Its intersection with the compact additive subgroup is open there, hence of finite
+index. -/]
+instance OpenSubgroup.finiteIndex_subgroupOf {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (V : OpenSubgroup G) (U : Subgroup G) [CompactSpace U] :
+    (V.toSubgroup.subgroupOf U).FiniteIndex :=
+  (Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact V.isOpen
+    (isCompact_iff_compactSpace.mpr inferInstance)).to_finiteIndex_subgroupOf
 
 /-- **Compact open subgroups are commensurable.** Each of `U` and `V` is open, so it has finite
 index in the other, which is compact. -/

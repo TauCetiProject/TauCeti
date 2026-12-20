@@ -108,7 +108,8 @@ series of a profinite group.
 * `Subgroup.instCompactSpace_of_isClosed`: a closed subgroup of a compact group is compact.
 * `Subgroup.topContinuousMulEquiv`: the top subgroup is isomorphic to the group as a topological
   group.
-* `ContinuousMulEquiv.subgroupCongr`: equal subgroups are isomorphic as topological groups.
+* `Subgroup.continuousMulEquivMapOfIsEmbedding`: a topological embedding of groups restricts to a
+  topological group isomorphism from any subgroup onto its image.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
   subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
@@ -253,30 +254,44 @@ theorem coe_topContinuousMulEquiv_symm_apply (g : G) :
     (topContinuousMulEquiv.symm g : G) = g :=
   (rfl)
 
-/-- Equal subgroups are isomorphic as topological groups. This is the topological version of
-`MulEquiv.subgroupCongr`. -/
-@[to_additive /-- Equal additive subgroups are isomorphic as topological additive groups. This is
-the topological version of `AddEquiv.addSubgroupCongr`. -/]
-def _root_.ContinuousMulEquiv.subgroupCongr {H K : Subgroup G} (h : H = K) : H ≃ₜ* K where
-  __ := MulEquiv.subgroupCongr h
-  continuous_toFun := continuous_subtypeVal.subtype_mk _
-  continuous_invFun := continuous_subtypeVal.subtype_mk _
+omit [TopologicalSpace G] in
+@[to_additive]
+private theorem apply_coe_equivMapOfInjective_symm {N : Type*} [Group N] (H : Subgroup G)
+    (f : G →* N) (hf : Function.Injective f) (w : H.map f) :
+    f ((H.equivMapOfInjective f hf).symm w : G) = (w : N) :=
+  congrArg (fun x : H.map f ↦ (x : N)) ((H.equivMapOfInjective f hf).apply_symm_apply w)
 
-/-- `ContinuousMulEquiv.subgroupCongr` preserves the underlying element of the ambient group. -/
-@[to_additive (attr := simp) /-- `ContinuousAddEquiv.addSubgroupCongr` preserves the underlying
-element of the ambient group. -/]
-theorem _root_.ContinuousMulEquiv.coe_subgroupCongr_apply {H K : Subgroup G} (h : H = K) (g : H) :
-    (ContinuousMulEquiv.subgroupCongr h g : G) = g :=
+/-- A topological embedding of groups restricts to a topological group isomorphism from any
+subgroup onto its image. This is the topological version of `Subgroup.equivMapOfInjective`. -/
+@[to_additive /-- A topological embedding of additive groups restricts to a topological additive
+group isomorphism from any additive subgroup onto its image. This is the topological version of
+`AddSubgroup.equivMapOfInjective`. -/]
+noncomputable def continuousMulEquivMapOfIsEmbedding {N : Type*} [Group N] [TopologicalSpace N]
+    (H : Subgroup G) (f : G →* N) (hf : Topology.IsEmbedding f) : H ≃ₜ* H.map f where
+  __ := H.equivMapOfInjective f hf.injective
+  continuous_toFun := continuous_induced_rng.mpr (hf.continuous.comp continuous_subtypeVal)
+  continuous_invFun := continuous_induced_rng.mpr <| hf.isInducing.continuous_iff.mpr <|
+    continuous_subtypeVal.congr fun w ↦
+      (apply_coe_equivMapOfInjective_symm H f hf.injective w).symm
+
+/-- `Subgroup.continuousMulEquivMapOfIsEmbedding` applies the embedding to the underlying
+element. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.continuousAddEquivMapOfIsEmbedding` applies the
+embedding to the underlying element. -/]
+theorem coe_continuousMulEquivMapOfIsEmbedding_apply {N : Type*} [Group N] [TopologicalSpace N]
+    (H : Subgroup G) (f : G →* N) (hf : Topology.IsEmbedding f) (g : H) :
+    (H.continuousMulEquivMapOfIsEmbedding f hf g : N) = f g :=
   (rfl)
 
-/-- The inverse of `ContinuousMulEquiv.subgroupCongr` preserves the underlying element of the
-ambient group. -/
-@[to_additive (attr := simp) /-- The inverse of `ContinuousAddEquiv.addSubgroupCongr` preserves
-the underlying element of the ambient group. -/]
-theorem _root_.ContinuousMulEquiv.coe_subgroupCongr_symm_apply {H K : Subgroup G} (h : H = K)
-    (g : K) :
-    ((ContinuousMulEquiv.subgroupCongr h).symm g : G) = g :=
-  (rfl)
+/-- Applying the embedding to the inverse of `Subgroup.continuousMulEquivMapOfIsEmbedding` recovers
+the underlying element. -/
+@[to_additive (attr := simp) /-- Applying the embedding to the inverse of
+`AddSubgroup.continuousAddEquivMapOfIsEmbedding` recovers the underlying element. -/]
+theorem apply_coe_continuousMulEquivMapOfIsEmbedding_symm {N : Type*} [Group N]
+    [TopologicalSpace N] (H : Subgroup G) (f : G →* N) (hf : Topology.IsEmbedding f)
+    (w : H.map f) :
+    f ((H.continuousMulEquivMapOfIsEmbedding f hf).symm w : G) = (w : N) :=
+  apply_coe_equivMapOfInjective_symm H f hf.injective w
 
 /-- A homomorphism of subgroups is continuous if its values are those of a continuous
 homomorphism of the ambient groups. -/

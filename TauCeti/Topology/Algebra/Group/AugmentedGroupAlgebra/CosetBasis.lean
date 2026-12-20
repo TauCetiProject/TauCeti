@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.AugmentedGroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Discrete
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RingTheory.Flat.Balanced.Projective
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Coset bases and special cases of the augmented group algebra
@@ -183,7 +184,7 @@ private noncomputable def leftCoordinates {S : Set G}
     map_smul' c f := by
       ext s
       rw [op_smul_eq_mul_ofCompleted, RingHom.id_apply, coeffFinsupp_apply,
-        coeff_mul_ofCompleted, Finsupp.smul_apply, coeffFinsupp_apply, smul_eq_mul,
+        coeff_mul_ofCompleted, smul_apply, coeffFinsupp_apply, smul_eq_mul,
         MulOpposite.op_mul, MulOpposite.op_unop]
     left_inv := leftCoordinates_left_inv R U hS
     right_inv := leftCoordinates_right_inv R U hS }
@@ -261,7 +262,8 @@ private theorem bijective_ofCompleted_of_eq_top (hU : U.toSubgroup = ⊤) :
 noncomputable def equivCompletedOfEqTop (hU : U.toSubgroup = ⊤) :
     augmentedGroupAlgebra R U ≃ₐ[R] completedGroupAlgebra R G :=
   let e : U.toSubgroup ≃ₜ* G :=
-    (ContinuousMulEquiv.subgroupCongr hU).trans Subgroup.topContinuousMulEquiv
+    ((ContinuousMulEquiv.refl G).ofSubgroups U.toSubgroup ⊤
+      (Subgroup.ext fun x ↦ by simp [hU])).trans Subgroup.topContinuousMulEquiv
   (AlgEquiv.ofBijective (ofCompleted R U) (bijective_ofCompleted_of_eq_top R U hU)).symm.trans
     (completedGroupAlgebra.domCongr R e)
 
@@ -306,57 +308,63 @@ private theorem discreteToMA_ofGroup [DiscreteTopology U.toSubgroup] (g : G) :
   rw [ofGroup_eq_tmul, discreteToMA, liftLinear_tmul, LinearMap.comp_apply,
     LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply, map_one, mul_one]
 
+private theorem discreteToMA_comp_ofMonoidAlgebra [DiscreteTopology U.toSubgroup] :
+    (discreteToMA R U).comp (ofMonoidAlgebra R U).toLinearMap = LinearMap.id := by
+  apply MonoidAlgebra.lhom_ext'
+  intro g
+  refine LinearMap.ext fun r ↦ ?_
+  simp [ofMonoidAlgebra_single, discreteToMA_ofGroup, MonoidAlgebra.smul_single]
+
+private theorem ofMonoidAlgebra_comp_toMAAlg [DiscreteTopology U.toSubgroup] :
+    (ofMonoidAlgebra R U).comp (toMAAlg R U) = ofCompleted R U := by
+  refine AlgHom.ext fun x ↦ ?_
+  let y := completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup x
+  have hx : x = (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup).symm y :=
+    (AlgEquiv.symm_apply_apply _ x).symm
+  have halg :
+      ((ofMonoidAlgebra R U).comp
+          (MonoidAlgebra.mapDomainAlgHom R R U.toSubgroup.subtype)).toLinearMap =
+        ((ofCompleted R U).comp
+          (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup).symm.toAlgHom
+          ).toLinearMap := by
+    apply MonoidAlgebra.lhom_ext'
+    intro u
+    refine LinearMap.ext fun r ↦ ?_
+    simp [ofMonoidAlgebra_single, completedGroupAlgebra.equivMonoidAlgebra_symm_single,
+      ofGroup_coe]
+  rw [hx]
+  simpa [toMAAlg] using LinearMap.congr_fun halg y
+
+private theorem ofMonoidAlgebra_comp_discreteToMA [DiscreteTopology U.toSubgroup] :
+    (ofMonoidAlgebra R U).toLinearMap.comp (discreteToMA R U) = LinearMap.id :=
+  linearMap_ext fun g x ↦ by
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply,
+      discreteToMA, liftLinear_tmul, LinearMap.mulLeft_apply, map_mul,
+      ofMonoidAlgebra_single, one_smul]
+    rw [show ofMonoidAlgebra R U (toMAAlg R U x) = ofCompleted R U x from
+      AlgHom.congr_fun (ofMonoidAlgebra_comp_toMAAlg R U) x, ofGroup_mul_ofCompleted]
+
 /-- When `U` has the discrete topology, `ofMonoidAlgebra R U : R[G] →ₐ[R] R⟨G, U⟩` is an
 `R`-algebra isomorphism, giving `R⟨G, U⟩ ≃ₐ[R] R[G]`. -/
 noncomputable def equivMonoidAlgebra [DiscreteTopology U.toSubgroup] :
     augmentedGroupAlgebra R U ≃ₐ[R] MonoidAlgebra R G :=
-  AlgEquiv.symm
-    { toFun := ofMonoidAlgebra R U
-      invFun := discreteToMA R U
-      left_inv a := by
-        have hid : (discreteToMA R U).comp (ofMonoidAlgebra R U).toLinearMap = LinearMap.id := by
-          apply MonoidAlgebra.lhom_ext'
-          intro g
-          refine LinearMap.ext fun r ↦ ?_
-          simp [ofMonoidAlgebra_single, discreteToMA_ofGroup, MonoidAlgebra.smul_single]
-        exact LinearMap.congr_fun hid a
-      right_inv f := by
-        have hid : (ofMonoidAlgebra R U).toLinearMap.comp (discreteToMA R U) = LinearMap.id :=
-          linearMap_ext fun g x ↦ by
-            let y := completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup x
-            have hx : x = (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup).symm y :=
-              (AlgEquiv.symm_apply_apply _ x).symm
-            have halg :
-                ((ofMonoidAlgebra R U).comp
-                    (MonoidAlgebra.mapDomainAlgHom R R U.toSubgroup.subtype)).toLinearMap =
-                  ((ofCompleted R U).comp
-                    (completedGroupAlgebra.equivMonoidAlgebra R U.toSubgroup).symm.toAlgHom
-                    ).toLinearMap := by
-              apply MonoidAlgebra.lhom_ext'
-              intro u
-              refine LinearMap.ext fun r ↦ ?_
-              simp [ofMonoidAlgebra_single, completedGroupAlgebra.equivMonoidAlgebra_symm_single,
-                ofGroup_coe]
-            have hcomp : (ofMonoidAlgebra R U) (toMAAlg R U x) = ofCompleted R U x := by
-              rw [hx]; simpa [toMAAlg] using LinearMap.congr_fun halg y
-            simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply,
-              discreteToMA, liftLinear_tmul, LinearMap.mulLeft_apply, map_mul,
-              ofMonoidAlgebra_single, one_smul]
-            rw [hcomp, ofGroup_mul_ofCompleted]
-        exact LinearMap.congr_fun hid f
-      map_mul' := map_mul (ofMonoidAlgebra R U)
-      map_add' := map_add (ofMonoidAlgebra R U)
-      map_smul' := map_smul (ofMonoidAlgebra R U) }
+  (AlgEquiv.ofLinearEquiv
+    (LinearEquiv.ofLinearMap (ofMonoidAlgebra R U).toLinearMap (discreteToMA R U)
+      (ofMonoidAlgebra_comp_discreteToMA R U) (discreteToMA_comp_ofMonoidAlgebra R U))
+    (map_mul (ofMonoidAlgebra R U))).symm
 
 @[simp]
 theorem equivMonoidAlgebra_symm_apply [DiscreteTopology U.toSubgroup] (a : MonoidAlgebra R G) :
-    (equivMonoidAlgebra R U).symm a = ofMonoidAlgebra R U a :=
-  (rfl)
+    (equivMonoidAlgebra R U).symm a = ofMonoidAlgebra R U a := by
+  rw [equivMonoidAlgebra, AlgEquiv.symm_symm]
+  rfl
 
 @[simp]
 theorem equivMonoidAlgebra_ofGroup [DiscreteTopology U.toSubgroup] (g : G) :
-    equivMonoidAlgebra R U (ofGroup R U g) = MonoidAlgebra.single g 1 :=
-  discreteToMA_ofGroup R U g
+    equivMonoidAlgebra R U (ofGroup R U g) = MonoidAlgebra.single g 1 := by
+  have h : (equivMonoidAlgebra R U).symm (MonoidAlgebra.single g 1) = ofGroup R U g := by
+    rw [equivMonoidAlgebra_symm_apply, ofMonoidAlgebra_single, one_smul]
+  rw [← h, AlgEquiv.apply_symm_apply]
 
 @[simp]
 theorem equivMonoidAlgebra_ofMonoidAlgebra [DiscreteTopology U.toSubgroup]
@@ -410,13 +418,11 @@ under the canonical isomorphism `R[[U]] ≃ₐ[R] R`. -/
 theorem equivBaseRingOfSubsingleton_ofCompleted [Subsingleton G]
     (x : completedGroupAlgebra R U.toSubgroup) :
     equivBaseRingOfSubsingleton R U (ofCompleted R U x) =
-      (AlgEquiv.ofBijective (Algebra.ofId R (completedGroupAlgebra R U.toSubgroup))
-        (completedGroupAlgebra.algebraMap_bijective_of_subsingleton R U.toSubgroup)).symm x := by
+      completedGroupAlgebra.equivBaseRingOfSubsingleton R U.toSubgroup x := by
   obtain ⟨r, hr⟩ :=
     (completedGroupAlgebra.algebraMap_bijective_of_subsingleton R U.toSubgroup).surjective x
-  rw [← hr, AlgHom.commutes, ← equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply]
-  exact (AlgEquiv.ofBijective_symm_apply_apply
-    (Algebra.ofId R (completedGroupAlgebra R U.toSubgroup)) _ r).symm
+  rw [← hr, AlgHom.commutes, ← equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply,
+    ← completedGroupAlgebra.equivBaseRingOfSubsingleton_symm_apply, AlgEquiv.apply_symm_apply]
 
 end SpecialCases
 
