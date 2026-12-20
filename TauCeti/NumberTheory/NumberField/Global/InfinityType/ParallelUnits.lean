@@ -80,9 +80,10 @@ theorem exists_equiv_unitWeightCharacter_ker
   classical
   let D := algebraicClosure ℚ K
   let ι : D →+* ℂ := (IsAlgClosed.lift : D →ₐ[ℚ] ℂ).toRingHom
-  let l : (F →+* K) → (F →+* D) := liftEmbedding
+  let l : (F →+* K) → (F →+* D) := RingHom.codRestrictAlgebraicClosure
   let b : (F →+* K) → (F →+* ℂ) := fun σ ↦ ι.comp (l σ)
-  have hl (σ : F →+* K) (x : F) : (l σ x : K) = σ x := coe_liftEmbedding_apply σ x
+  have hl (σ : F →+* K) (x : F) : (l σ x : K) = σ x :=
+    σ.coe_codRestrictAlgebraicClosure_apply x
   have hb : Function.Bijective b := by
     apply (Fintype.bijective_iff_injective_and_card b).2
     refine ⟨?_, ?_⟩
