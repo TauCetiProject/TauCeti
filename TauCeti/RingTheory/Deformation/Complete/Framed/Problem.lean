@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.Complete.Framed
+public import TauCeti.RingTheory.Deformation.Complete.Framed.Lift
 public import TauCeti.RingTheory.Deformation.DeformationType
 
 /-!
@@ -103,27 +103,13 @@ theorem forgetContinuousFraming_app_surjective (T : Type w) (A : CompleteLocalAl
 theorem forgetContinuousFraming_app_injective (T : Type w) [IsEmpty T]
     (A : CompleteLocalAlg Λ k) : Function.Injective ((D.forgetContinuousFraming T).app A) := by
   intro c c' h
-  apply Subtype.ext
-  apply ContinuousFramedStrictClass.forgetFramingEquivOfIsEmpty.injective
-  rw [ContinuousFramedStrictClass.forgetFramingEquivOfIsEmpty_apply c.val,
-    ContinuousFramedStrictClass.forgetFramingEquivOfIsEmpty_apply c'.val]
-  have h' := congrArg Subtype.val h
-  simp only [coe_forgetContinuousFraming_app_apply] at h'
-  exact h'
+  exact Subtype.ext (ContinuousFramedStrictClass.forgetFraming_injective_of_isEmpty
+    (congrArg Subtype.val h))
 
 /-- With an empty framing set the continuous framed and unframed functors of `D` agree. -/
 instance (T : Type w) [IsEmpty T] : IsIso (D.forgetContinuousFraming T) :=
   (NatTrans.isIso_iff_isIso_app _).mpr fun A ↦ (isIso_iff_bijective _).mpr
     ⟨D.forgetContinuousFraming_app_injective T A, D.forgetContinuousFraming_app_surjective T A⟩
-
-/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
-the original problem. -/
-theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type w'} [Monoid H] [TopologicalSpace H]
-    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
-    {ρ : ContinuousLift ρbar A} :
-    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
-      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
-  simp
 
 /-- The continuous local representative satisfies a local problem exactly when the framed
 class satisfies its pullback. -/
@@ -137,30 +123,6 @@ theorem continuousLocalLift_mem_iff {H : Type w'} [Monoid H] [TopologicalSpace H
     D'.smul_mem_continuousLiftSubfunctor_obj_iff,
     mk_mem_continuousFramedStrictClassSubfunctor_obj_iff,
     mem_comap_continuousLiftSubfunctor_obj_iff]
-
-/-- A determinant condition on every Artinian truncation is the determinant condition over
-the complete ring. -/
-theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
-    (hχ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g))
-    {ρ : ContinuousLift ρbar A} :
-    ρ ∈ (fixedDet χ hχ).continuousLiftSubfunctor.obj A ↔
-      ∀ g, GeneralLinearGroup.det (ρ g) = Units.map (algebraMap Λ A.obj.left) (χ g) := by
-  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_fixedDet_obj_iff, mem_fixedDetLifts_iff]
-  constructor
-  · intro h g
-    apply Units.ext
-    apply CompleteLocalAlg.eq_of_forall_toTruncation_eq
-    intro m
-    have hm := congrArg Units.val (h m g)
-    -- The truncation carrier and the quotient ring coincide.
-    erw [ContinuousLift.truncation_apply_eq_map, GeneralLinearGroup.map_det] at hm
-    exact ((A.toTruncation_hom_left_hom_apply m _).trans hm).trans
-      ((A.toTruncation m).hom.left.hom.commutes (χ g : Λ)).symm
-  · intro h m g
-    -- The truncation carrier and the quotient ring coincide.
-    erw [ContinuousLift.truncation_apply_eq_map, GeneralLinearGroup.map_det, h g]
-    apply Units.ext
-    exact (Ideal.Quotient.mkₐ Λ _).commutes (χ g : Λ)
 
 /-- There is at most one continuous framed deformation satisfying `D` over the residue field. -/
 instance (T : Type y) : Subsingleton

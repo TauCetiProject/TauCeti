@@ -163,12 +163,6 @@ theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : ContinuousLift ρbar
     map f (a • ρ) = CompleteLocalAlg.strictKernelMap n f a • map f ρ :=
   ext fun g ↦ by simp
 
-/-- Reduction of a continuous lift is entrywise reduction of its matrices. -/
-theorem truncation_apply_eq_map (ρ : ContinuousLift ρbar A) (m : ℕ) (g : G) :
-    ρ.truncation m g = GeneralLinearGroup.map
-      (Ideal.Quotient.mk (IsLocalRing.maximalIdeal A.obj.left ^ (m + 1))) (ρ g) :=
-  GeneralLinearGroup.ext fun i j ↦ truncation_apply ρ m g i j
-
 /-- Strict conjugation commutes with reduction to an Artinian truncation. -/
 @[simp]
 theorem truncation_smul (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) (m : ℕ) :
@@ -193,6 +187,19 @@ def restrict (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) :
 theorem restrict_apply (ι : H →ₜ* G) (ρ : ContinuousLift ρbar A) (h : H) :
     ρ.restrict ι h = ρ (ι h) :=
   (rfl)
+
+/-- Restriction along the identity is the identity. -/
+@[simp]
+theorem restrict_id (ρ : ContinuousLift ρbar A) :
+    ρ.restrict (ContinuousMonoidHom.id G) = ρ :=
+  ext fun _ ↦ rfl
+
+/-- Restricting along `ι` and then along `ι'` is restricting along `ι ∘ ι'`. -/
+@[simp]
+theorem restrict_restrict {H' : Type*} [Monoid H'] [TopologicalSpace H']
+    (ι : H →ₜ* G) (ι' : H' →ₜ* H) (ρ : ContinuousLift ρbar A) :
+    (ρ.restrict ι).restrict ι' = ρ.restrict (ι.comp ι') :=
+  ext fun _ ↦ rfl
 
 /-- Restriction commutes with pushforward. -/
 theorem restrict_map (ι : H →ₜ* G) (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
@@ -247,6 +254,15 @@ theorem lift_mk {β : Sort*} (f : ContinuousLift ρbar A → β)
     (hf : ∀ (a : A.strictKernel n) ρ, f (a • ρ) = f ρ) (ρ : ContinuousLift ρbar A) :
     lift f hf (mk ρ) = f ρ :=
   (rfl)
+
+/-- The descent of an invariant function to continuous strict classes is unique. -/
+theorem lift_unique {β : Sort*} (f : ContinuousLift ρbar A → β)
+    (hf : ∀ (a : A.strictKernel n) ρ, f (a • ρ) = f ρ)
+    (g : ContinuousStrictClass ρbar A → β) (hg : ∀ ρ, g (mk ρ) = f ρ) :
+    g = lift f hf :=
+  funext fun c ↦ by
+    obtain ⟨ρ, rfl⟩ := mk_surjective c
+    exact hg ρ
 
 /-- Pushforward of strict classes along complete coefficient morphisms. -/
 def map (f : A ⟶ B) : ContinuousStrictClass ρbar A → ContinuousStrictClass ρbar B :=
@@ -309,6 +325,39 @@ theorem smul_mem_continuousLiftSubfunctor_obj_iff (a : A.strictKernel n)
     a • ρ ∈ D.continuousLiftSubfunctor.obj A ↔ ρ ∈ D.continuousLiftSubfunctor.obj A := by
   simp only [mem_continuousLiftSubfunctor_obj_iff, ContinuousLift.truncation_smul,
     D.smul_mem_iff]
+
+/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
+the original problem. -/
+theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type w'} [Monoid H] [TopologicalSpace H]
+    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
+    {ρ : ContinuousLift ρbar A} :
+    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
+      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
+  simp
+
+/-- A determinant condition on every Artinian truncation is the determinant condition over
+the complete ring. -/
+theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
+    (hχ : ∀ g, GeneralLinearGroup.det (ρbar g) = Units.map (algebraMap Λ k) (χ g))
+    {ρ : ContinuousLift ρbar A} :
+    ρ ∈ (fixedDet χ hχ).continuousLiftSubfunctor.obj A ↔
+      ∀ g, GeneralLinearGroup.det (ρ g) = Units.map (algebraMap Λ A.obj.left) (χ g) := by
+  simp only [mem_continuousLiftSubfunctor_obj_iff, mem_fixedDet_obj_iff, mem_fixedDetLifts_iff]
+  constructor
+  · intro h g
+    apply Units.ext
+    apply CompleteLocalAlg.eq_of_forall_toTruncation_eq
+    intro m
+    have hm := congrArg Units.val (h m g)
+    -- The truncation carrier and the quotient ring coincide.
+    erw [ContinuousLift.truncation_apply_eq_map, GeneralLinearGroup.map_det] at hm
+    exact ((A.toTruncation_hom_left_hom_apply m _).trans hm).trans
+      ((A.toTruncation m).hom.left.hom.commutes (χ g : Λ)).symm
+  · intro h m g
+    -- The truncation carrier and the quotient ring coincide.
+    erw [ContinuousLift.truncation_apply_eq_map, GeneralLinearGroup.map_det, h g]
+    apply Units.ext
+    exact (Ideal.Quotient.mkₐ Λ _).commutes (χ g : Λ)
 
 /-- Strict classes satisfying `D` over complete coefficient algebras. -/
 def continuousStrictClassSubfunctor : Subfunctor (continuousStrictClassFunctor Λ ρbar) :=

@@ -190,6 +190,15 @@ theorem lift_mk {β : Sort*} (f : ContinuousFramedLift ρbar T A → β)
     (hf : ∀ (b : A.strictKernel n) x, f (b • x) = f x) (x : ContinuousFramedLift ρbar T A) :
     lift f hf (mk x) = f x := (rfl)
 
+/-- The descent of an invariant function to continuous framed strict classes is unique. -/
+theorem lift_unique {β : Sort*} (f : ContinuousFramedLift ρbar T A → β)
+    (hf : ∀ (b : A.strictKernel n) x, f (b • x) = f x)
+    (g : ContinuousFramedStrictClass ρbar T A → β) (hg : ∀ x, g (mk x) = f x) :
+    g = lift f hf :=
+  funext fun c ↦ by
+    obtain ⟨x, rfl⟩ := mk_surjective c
+    exact hg x
+
 /-- Pushforward of continuous framed classes. -/
 def map (f : A ⟶ B) : ContinuousFramedStrictClass ρbar T A → ContinuousFramedStrictClass ρbar T B :=
   lift (fun x ↦ mk (x.map f)) fun b x ↦ by rw [ContinuousFramedLift.map_smul, mk_smul]
@@ -249,6 +258,18 @@ def forgetFramingEquivOfIsEmpty [IsEmpty T] :
 @[simp]
 theorem forgetFramingEquivOfIsEmpty_apply [IsEmpty T] (c : ContinuousFramedStrictClass ρbar T A) :
     forgetFramingEquivOfIsEmpty c = c.forgetFraming := (rfl)
+
+/-- With no frames, a continuous strict class carries at most one framing. -/
+theorem forgetFraming_injective_of_isEmpty [IsEmpty T] :
+    Function.Injective
+      (forgetFraming : ContinuousFramedStrictClass ρbar T A → ContinuousStrictClass ρbar A) :=
+  forgetFramingEquivOfIsEmpty.injective
+
+@[simp]
+theorem forgetFramingEquivOfIsEmpty_symm_mk [IsEmpty T] (ρ : ContinuousLift ρbar A) :
+    (forgetFramingEquivOfIsEmpty.symm (ContinuousStrictClass.mk ρ) :
+      ContinuousFramedStrictClass ρbar T A) = mk ⟨ρ, isEmptyElim⟩ :=
+  ContinuousStrictClass.lift_mk _ _ ρ
 
 /-- Reindexing the frames of a continuous deformation. -/
 def comapFrame (e : T' → T) :
