@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
 # The monodromy operator of a quasi-unipotent unit
@@ -58,13 +59,6 @@ variable {A : Type*} [Ring A]
 def IsQuasiUnipotent (u : Aˣ) : Prop :=
   ∃ m : ℕ, m ≠ 0 ∧ IsNilpotent (((u ^ m : Aˣ) : A) - 1)
 
-/-- A power of a unipotent unit is unipotent. -/
-private theorem isNilpotent_pow_sub_one {w : Aˣ} (hw : IsNilpotent ((w : A) - 1)) (k : ℕ) :
-    IsNilpotent (((w ^ k : Aˣ) : A) - 1) := by
-  rw [Units.val_pow_eq_pow_val, ← mul_geom_sum]
-  refine Commute.isNilpotent_mul_right (Commute.sum_right _ _ _ fun i _ ↦ ?_) hw
-  exact ((Commute.refl (w : A)).sub_left (Commute.one_left _)).pow_right i
-
 /-- A conjugate of a unipotent unit is unipotent. -/
 private theorem isNilpotent_conj_sub_one {w : Aˣ} (hw : IsNilpotent ((w : A) - 1)) (v : Aˣ) :
     IsNilpotent (((v * w * v⁻¹ : Aˣ) : A) - 1) := by
@@ -115,7 +109,7 @@ theorem monodromy_pow {u : Aˣ} (hu : IsQuasiUnipotent u) (q : ℕ) :
   obtain ⟨m, hm, h⟩ := hu
   have h' : IsNilpotent ((((u ^ q) ^ m : Aˣ) : A) - 1) := by
     rw [pow_right_comm]
-    exact isNilpotent_pow_sub_one h q
+    simpa only [Units.val_pow_eq_pow_val] using h.isNilpotent_pow_sub_one q
   rw [monodromy_eq hm h', monodromy_eq hm h, pow_right_comm, ← zpow_natCast (u ^ m) q,
     log_zpow _ h, natCast_zsmul, smul_comm]
 
@@ -144,13 +138,10 @@ private theorem conj_nilpotentExpUnit (v : Aˣ) {x y : A} (hx : IsNilpotent x) (
   rw [← exp_log hn, Units.val_mul, Units.val_mul, log_conj, coe_nilpotentExpUnit, log_exp hx, h,
     coe_nilpotentExpUnit]
 
-/-- The exponential of the monodromy operator and the unit have a common power. -/
+/-- A power of the exponential unit is the exponential of the multiple. -/
 private theorem nilpotentExpUnit_pow {x : A} (hx : IsNilpotent x) (m : ℕ) :
     ((nilpotentExpUnit hx ^ m : Aˣ) : A) = exp (m • x) := by
-  have h : IsNilpotent ((nilpotentExpUnit hx : A) - 1) := by
-    rw [coe_nilpotentExpUnit]
-    exact isNilpotent_exp_sub_one hx
-  rw [← zpow_natCast, ← exp_zsmul_log _ h, coe_nilpotentExpUnit, log_exp hx, natCast_zsmul]
+  rw [← expSMulHom_ofAdd_natCast ℚ hx m, coe_expSMulHom, toAdd_ofAdd, Nat.cast_smul_eq_nsmul]
 
 /-- **The part of finite order of a quasi-unipotent unit**: the product of `u` and the inverse of
 the exponential of its monodromy operator. -/
