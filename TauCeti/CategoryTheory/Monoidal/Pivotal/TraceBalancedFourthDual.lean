@@ -28,9 +28,6 @@ that the candidate maps are invertible.
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
   Theorems 7.19.1 and 7.21.7
-* P. Etingof, D. Nikshych, V. Ostrik, *An analogue of Radford's S⁴ formula for finite tensor
-  categories*, Int. Math. Res. Not. 2004, no. 54,
-  [arXiv:math/0404504](https://arxiv.org/abs/math/0404504), Theorem 7.3
 -/
 
 public section

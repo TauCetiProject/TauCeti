@@ -190,6 +190,7 @@ theorem doubleDualTrace_rightAdjointMate_iso
     Category.id_comp]
 
 /-- Taking the right adjoint mate twice preserves the double-dual trace. -/
+@[simp]
 theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
     {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
     doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
@@ -566,7 +567,7 @@ theorem normalizedDoubleDualIso_rightDual_hom_of_trace (X : C) [Simple X]
     apply eq_normalizedDoubleDualIso k
     -- The local isomorphism has explicitly chosen scalar-rescaled inverse data.
     change doubleDualTrace ((γ⁻¹ • a.homᘁ)ᘁ) = _
-    simp [rightAdjointMate_smul, doubleDualTrace_rightAdjointMate_rightAdjointMate, hγ,
+    simp [rightAdjointMate_smul, hγ,
       smul_smul, hγ0]
   exact (congrArg Iso.hom hb).symm
 

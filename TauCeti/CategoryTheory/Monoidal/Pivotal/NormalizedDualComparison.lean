@@ -14,11 +14,15 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 # Natural normalized double-dual comparison
 
 Normalized double-dual isomorphisms on simple classes extend uniquely to a natural isomorphism.
-The comparison on a simple right dual is the inverse right-adjoint mate scaled by the trace
-scalar; its squared norm and forward trace agree with those on the original simple object.
-The unit component is the double-dual unit comparison. Monoidality is not asserted.
-Additivity and simple endomorphism finiteness come from the generic
+This module gives its components at simple objects and uniqueness under trace normalization.
+Monoidality is not asserted. Additivity and simple endomorphism finiteness come from the
 rigid and simple-class APIs.
+
+The right-dual inverse-mate formula, squared-norm identity and unit component are in
+`TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm`: see
+`TauCeti.normalizedDoubleDualIso_rightDual_hom_of_trace`,
+`TauCeti.squaredNorm_normalizedDoubleDualIso_rightDual`, and
+`TauCeti.normalizedDoubleDualIso_unit`.
 
 ## References
 
