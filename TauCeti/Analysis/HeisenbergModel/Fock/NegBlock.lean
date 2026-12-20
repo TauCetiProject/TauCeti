@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 
 /-!
-# The block of sign `−1` for the signs `(+1, −1)` on `p ⊕ q`
+# Determinants of the block of sign `−1`
 
 For the signs `+1` on `p` and `−1` on `q`, the block `u₋₋` of a matrix `u` on `p ⊕ q` on the
 coordinates of sign `−1` has the determinant of the lower right block of `u`.
 
+For `g ∈ U(ε)`, the block of sign `−1` for the opposite signs `−ε` is the block `g₊₊` of `g` on
+the coordinates of sign `+1`. By Jacobi's complementary-minor identity
+(`Matrix.det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl`) its determinant is
+`det g` times that of the block of `g⁻¹` of sign `−1`, which is `(g₋₋)ᴴ`.
+
 ## Main results
 
 * `TauCeti.Fock.det_negBlock_sumElim`: `det (negBlock (Sum.elim 1 (-1)) u) = det u₂₂`.
+* `TauCeti.Fock.det_negBlock_neg`: `det g₊₊ = det g · conj (det g₋₋)` for `g ∈ U(ε)`.
 
 ## References
 
@@ -28,6 +35,7 @@ descended from https://github.com/lsernau/grh-lean).
 public section
 
 open Matrix
+open scoped ComplexConjugate
 
 namespace TauCeti.Fock
 
@@ -46,6 +54,41 @@ theorem det_negBlock_sumElim {p q : Type*} [Fintype p] [Fintype q] [DecidableEq 
   ext i j
   rw [submatrix_apply, negBlock_apply, he, he]
   simp only [toBlocks₂₂, of_apply]
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+
+/-- **Jacobi's complementary minor for `U(ε)`.** For `g ∈ U(ε)`, the block of `g` on the indices
+of sign `1`, which is the negative block for the signs `-ε`, has determinant
+`det g · conj (det g₋₋)`. -/
+theorem det_negBlock_neg (g : unitaryGroup ε) :
+    (negBlock (-ε) ((g : GL ι ℂ) : Matrix ι ι ℂ)).det =
+      ((g : GL ι ℂ) : Matrix ι ι ℂ).det * conj (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det := by
+  set e := Equiv.sumCompl fun i ↦ ε i = -1
+  -- Jacobi: the minor of `g` off the indices of sign `-1` is `det g` times the complementary
+  -- minor of `g⁻¹`, which is `(g₋₋)ᴴ` by `negBlock_inv`.
+  have hJ := det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl
+    ((g : GL ι ℂ) : Matrix ι ι ℂ) (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)
+    (by rw [Subgroup.coe_inv, Units.mul_inv]) e 1 1
+  simp only [Equiv.Perm.sign_one, Units.val_one, Int.cast_one, one_mul] at hJ
+  -- The indices of sign `-1` for `-ε` are those of sign other than `-1` for `ε`.
+  have hσ (i : ι) : ¬ε i = -1 ↔ (-ε) i = -1 := by
+    rw [Pi.neg_apply, neg_eq_iff_eq_neg]
+    exact Int.units_ne_iff_eq_neg
+  have hneg : (negBlock (-ε) ((g : GL ι ℂ) : Matrix ι ι ℂ)).submatrix
+      (Equiv.subtypeEquivRight hσ) (Equiv.subtypeEquivRight hσ) =
+        ((g : GL ι ℂ) : Matrix ι ι ℂ).submatrix (⇑(1 : Equiv.Perm ι) ∘ ⇑e ∘ Sum.inr)
+          (⇑(1 : Equiv.Perm ι) ∘ ⇑e ∘ Sum.inr) := by
+    ext i j
+    simp only [Pi.neg_apply, submatrix_apply, negBlock_apply, Equiv.subtypeEquivRight_apply_coe,
+      Equiv.Perm.coe_one, CompTriple.comp_eq, Function.comp_apply, Equiv.sumCompl_apply_inr, e]
+  have hinv : (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).submatrix
+      (⇑(1 : Equiv.Perm ι) ∘ ⇑e ∘ Sum.inl) (⇑(1 : Equiv.Perm ι) ∘ ⇑e ∘ Sum.inl) =
+        negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) := by
+    ext i j
+    simp only [InvMemClass.coe_inv, coe_units_inv, Equiv.Perm.coe_one, CompTriple.comp_eq,
+      submatrix_apply, Function.comp_apply, Equiv.sumCompl_apply_inl, negBlock_apply, e]
+  rw [← det_submatrix_equiv_self (Equiv.subtypeEquivRight hσ), hneg, hJ, hinv, negBlock_inv,
+    det_conjTranspose, Complex.star_def]
 
 end TauCeti.Fock
 
