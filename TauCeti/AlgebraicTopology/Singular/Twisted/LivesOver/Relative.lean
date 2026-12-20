@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
 import TauCeti.AlgebraicTopology.Singular.Twisted.HomotopyInvariance.Relative
-import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Pair
 
 /-!
 # Classes with local coefficients living over the fundamental class of a base with boundary
