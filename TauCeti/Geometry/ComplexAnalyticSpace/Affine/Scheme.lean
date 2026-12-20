@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Polynomial.Closed
 public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Algebra.Field.ULift
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+import TauCeti.Algebra.Algebra.ULift
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
@@ -449,12 +450,6 @@ open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
 attribute [local instance] ULift.algebra'
 
--- Mathlib's lifted algebra map applies the original scalar map to the lowered element.
-private theorem algebraMap_ulift_eq (I : Ideal 𝒫) :
-    algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)) =
-      (algebraMap ℂ (𝒫 ⧸ I)).ulift :=
-  RingHom.ext fun _ ↦ rfl
-
 private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
     ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ where
   toRingHom := ULift.ringEquiv.symm.toRingHom.comp (evalAtPoint I x)
@@ -489,7 +484,7 @@ private theorem evalAtPointAlgHom_specMap (I : Ideal 𝒫)
       (toComplexAnalyticSpacePointEquiv I x).val := by
   apply AlgebraicGeometry.ext_of_apply_closedPoint_eq
     (Spec.map (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift))
-  · rw [← algebraMap_ulift_eq I]
+  · rw [← ULift.algebraMap_ulift]
     exact Spec.map_algHom_comp_map_algebraMap_self (evalAtPointAlgHom I x)
   · exact (toComplexAnalyticSpacePointEquiv I x).property
   · rw [toComplexAnalyticSpacePointEquiv_apply_closedPoint]
@@ -551,7 +546,7 @@ private theorem pointTopologyPoint_property (I : Ideal 𝒫)
   change y.val ≫ Spec.map (CommRingCat.ofHom
     (algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I)))) =
       Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℂ) (ULift.{u} ℂ))) at hy
-  rw [algebraMap_ulift_eq I, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] at hy
+  rw [ULift.algebraMap_ulift, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id] at hy
   exact hy
 
 private theorem evalAtPointMap_surjective (I : Ideal 𝒫) :
