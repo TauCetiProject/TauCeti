@@ -22,7 +22,8 @@ set form an open set. In a topological monoid, the pointwise powers of a compact
 next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
-homomorphisms with commuting images.
+homomorphisms with commuting images. For open sets `U` and `W` and an open map `f`, the
+pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form an open set.
 
 ## Main definitions
 
@@ -32,6 +33,8 @@ homomorphisms with commuting images.
   `ContinuousMap.compSwapShearMulRight_apply_apply` its pointwise formula.
 
 ## Main results
+
+* `IsOpenMap.isOpen_exists_mem_mul_mem` proves that this set of pairs is open.
 
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.

@@ -14,6 +14,7 @@ import TauCeti.Topology.Algebra.Monoid
 For a measure-preserving action with an open orbit map, we compare
 the volumes of two injective charts. We integrate the volume of the
 orbit image of `U ∩ (g * ·) ⁻¹' W` over the translation parameter `g`.
+Integration in the opposite order measures the set of translations for each point.
 -/
 
 public section
@@ -67,7 +68,43 @@ theorem lintegral_measure_image_inter_preimage_mul_left (f : G → X)
     exact hy ⟨u, hu, he⟩
   rw [he, measure_empty]
 
-variable [MulAction G X] [m.IsInvInvariant] [SMulInvariantMeasure G X μ]
+variable [MulAction G X] [SMulInvariantMeasure G X μ]
+
+section
+
+variable [m.IsMulLeftInvariant]
+
+omit [m.IsMulRightInvariant] in
+/-- For an open orbit map injective on `W`, integrate the measure of translations
+that send some representative in `U` of a given point into `W`. The integral is
+the inverse measure of `U` times the measure of the orbit image of `W`. -/
+theorem lintegral_measure_exists_smul_eq_mul_mem (x : X)
+    (ho : IsOpenMap (fun h : G ↦ h • x)) (hU : IsOpen U) (hW : IsOpen W)
+    (hi : InjOn (fun g : G ↦ g • x) W) :
+    (∫⁻ y, m {g | ∃ u ∈ U, u • x = y ∧ g * u ∈ W} ∂μ) =
+      m.inv U * μ ((fun g : G ↦ g • x) '' W) := by
+  let S := {p : G × X | ∃ u ∈ U, u • x = p.2 ∧ p.1 * u ∈ W}
+  have hS : IsOpen S := ho.isOpen_exists_mem_mul_mem hU hW
+  have hsec (y : X) : (fun g ↦ (g, y)) ⁻¹' S = {g | ∃ u ∈ U, u • x = y ∧ g * u ∈ W} :=
+    rfl
+  simp_rw [← hsec]
+  rw [← Measure.prod_apply_symm hS.measurableSet, Measure.prod_apply hS.measurableSet,
+    ← lintegral_measure_image_inter_preimage_mul_left m.inv μ _ ho hW hU hi]
+  rw [Measure.inv_def, ← MeasurableEquiv.inv_apply, lintegral_map_equiv]
+  apply lintegral_congr
+  intro g
+  rw [← measure_smul μ g (Prod.mk g ⁻¹' S)]
+  congr 1
+  ext y
+  constructor
+  · rintro ⟨_, ⟨u, hu, rfl, hgu⟩, rfl⟩
+    exact ⟨g * u, ⟨hgu, by simpa⟩, mul_smul ..⟩
+  · rintro ⟨w, ⟨hw, hgw⟩, rfl⟩
+    exact ⟨_, ⟨g⁻¹ * w, hgw, rfl, by simpa⟩, by simp [mul_smul]⟩
+
+end
+
+variable [m.IsInvInvariant]
 
 /-- Two injective orbit charts at the same point satisfy a cross-multiplied
 volume identity. Each chart volume is multiplied by the parameter measure

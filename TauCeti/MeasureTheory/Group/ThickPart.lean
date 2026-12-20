@@ -19,6 +19,9 @@ For a continuous transitive action with a finite nonzero invariant measure,
 neighborhood `U` of the identity. This is the set of points whose stabilizer
 has no nonidentity element in `U`.
 
+The lemma `exists_isCompact_injOn_smul_of_notMem_thinPart` gives a compact
+identity neighborhood. Its interior gives injective orbit charts on the thick
+part with images of positive measure.
 -/
 
 public section
