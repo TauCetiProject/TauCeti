@@ -252,21 +252,19 @@ theorem sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one [Subsinglet
 
 open Classical in
 /-- **The augmentation of an entry leaving a minimum** when `1` is the only unit of the
-coefficients, as over `ZMod 2`. Let `T` represent fundamental classes `μ` of the continuation spaces
-relative to their boundaries, and `p` a critical point of index `0` of `f₀`. The augmentation of the
-entry of the continuation cocycle along `φ` from `p` to a critical point `r` of `f₁` is `1` when the
-stable manifold of `r` for `X₁` contains `φ p`, and `0` otherwise: in degree zero the continuation
-map along `φ` sends the minimum `p` to the minimum whose basin of attraction contains `φ p`. -/
+coefficients, as over `ZMod 2`. Let `T` represent classes `μ` of the continuation spaces relative to
+their boundaries, `p` a critical point of index `0` of `f₀` and `r` a critical point of `f₁` with
+`μ p r` a fundamental class. The augmentation of the entry of the continuation cocycle along `φ`
+from `p` to `r` is `1` when the stable manifold of `r` for `X₁` contains `φ p`, and `0` otherwise:
+in degree zero the continuation map along `φ` sends the minimum `p` to the minimum whose basin of
+attraction contains `φ p`. -/
 theorem loopChainAugmentation_morseContinuationCocycle_ν_eq_ite [Subsingleton Rˣ]
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
         TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
       (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
-    (hμ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
-      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μ x y))
     {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
-    (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    (r : criticalPoints 𝓘(ℝ, E') f₁) (hμ : IsFundamentalClassRel (μ p r)) :
     loopChainAugmentation Y y₀ R
         ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
           T).ν p r) =
@@ -274,9 +272,8 @@ theorem loopChainAugmentation_morseContinuationCocycle_ν_eq_ite [Subsingleton R
   have hne := h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
     (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (r := r) hp
   split_ifs with hpr
-  · have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ (hne.2 hpr)
-    exact isUnit_iff_eq_one.1 (h.isUnit_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀
-      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T ψ hφ hT hp hpr (hμ p r (by exact_mod_cast hr)))
+  · exact isUnit_iff_eq_one.1 (h.isUnit_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀
+      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T ψ hφ hT hp hpr hμ)
   · -- The continuation space from `p` to `r` is empty, so its chain vanishes.
     have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :=
       not_nonempty_iff.1 fun h ↦ hpr (hne.1 h)

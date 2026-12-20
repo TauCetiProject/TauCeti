@@ -16,9 +16,10 @@ as the point `ℝ⁰`, and let `f₁` be a Morse function on a compact boundaryl
 Morse–Smale pseudo-gradient `X₁` adapted to it. Every function `f₀` on `M` is a Morse function all
 of whose critical points have index `0`, and every vector field `X₀` on `M` is a Morse–Smale
 pseudo-gradient adapted to it, with stable and unstable manifolds the points themselves
-(`TauCeti.Geometry.Manifold.Morse.PseudoGradient.DimensionZero`). A map `φ : M → M'` is then the
-inclusion of finitely many points, and for a single point `b` it is the inclusion `i : {b} → M'`
-whose shriek map `i_!` detects the classes living over the fundamental class of `M'`
+(`TauCeti.Geometry.Manifold.Morse.PseudoGradient.DimensionZero`). A map `φ : M → M'` then picks
+finitely many points of `M'`, possibly with repetitions. When `φ` is injective it is the inclusion
+of these points, and for a single point `b` it is the inclusion `i : {b} → M'` whose shriek map
+`i_!` detects the classes living over the fundamental class of `M'`
 (Barraud–Damian–Humilière–Oancea).
 
 This file supplies the Morse data along such a map.
@@ -28,11 +29,14 @@ This file supplies the Morse data along such a map.
   every point `y` of `M` with `φ y ∈ W^s_{X₁}(b)`. That tangent space has dimension `n - ind b`,
   so this says that `φ` sends every point into the stable manifold of a critical point of index
   `0`, the basin of attraction of a minimum
-  (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_iff_of_subsingleton`). In particular the
-  inclusion of a set of critical points of index `0` is Morse–Smale
+  (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_iff_of_subsingleton`). In particular a map
+  onto critical points of index `0` is Morse–Smale
   (`TauCeti.IsAdaptedPseudoGradient.isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints`),
-  and so is the inclusion of almost every point
-  (`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_not_isMorseSmaleMap_const`).
+  and so is the constant map at almost every point
+  (`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_not_isMorseSmaleMap_const`). These live with
+  the rest of the Morse–Smale map API, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold` and
+  `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic`.
 * **Representing continuation chain systems.** Every critical point of `f₀` has index `0`, so every
   continuation space along `φ` is rigid, and a map out of a discrete space is smooth. So, with
   coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, the continuation
@@ -47,10 +51,6 @@ This file supplies the Morse data along such a map.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `isMorseSmaleMap_iff_of_subsingleton`: a map out of a zero-dimensional manifold is Morse–Smale
-  exactly when it sends every point into the stable manifold of a critical point of index `0` only.
-* `isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints`: the inclusion of critical points
-  of index `0` is Morse–Smale.
 * `IsMorseSmaleMap.exists_continuationChainSystem_isRepresenting_of_subsingleton`: along a
   Morse–Smale map out of a zero-dimensional manifold, the continuation spaces have fundamental
   classes, represented by a continuation chain system between any two twisting chain systems.
@@ -75,61 +75,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-section Transversality
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [Subsingleton E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
-  [CompactSpace M'] [T2Space M']
-  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {φ : M → M'}
-
-/-- **Morse–Smale maps out of a zero-dimensional manifold.** Let `M` be modelled on a
-zero-dimensional space, `X₀` a pseudo-gradient on `M` adapted to `f₀` and `X₁` one on `M'` adapted
-to `f₁`. A map `φ : M → M'` is Morse–Smale for `(X₀, X₁)` exactly when every critical point `b` of
-`f₁` whose stable manifold contains a point `φ y` has index `0`: since the tangent spaces of `M`
-are zero, transversality asks the tangent space of `W^s_{X₁}(b)`, of dimension `n - ind b`, to be
-all of the tangent space of `M'`. -/
-theorem isMorseSmaleMap_iff_of_subsingleton (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) :
-    IsMorseSmaleMap hX₀ hX₁ φ ↔
-      ∀ (y : M) (b : M'), φ y ∈ hX₁.flow.stableSet b → manifoldMorseIndex 𝓘(ℝ, E') f₁ b = 0 := by
-  -- The tangent space of `W^s_{X₁}(b)` at `φ y` is everything exactly when `ind b = 0`.
-  have hspan {y : M} {b : M'} (hy : φ y ∈ hX₁.flow.stableSet b) :
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (φ y)) = ⊤ ↔
-        manifoldMorseIndex 𝓘(ℝ, E') f₁ b = 0 := by
-    have hn := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy
-    refine ⟨fun h ↦ ?_, fun h ↦ Submodule.eq_top_of_finrank_eq (by omega)⟩
-    rw [h, finrank_top] at hn
-    -- The tangent space of `M'` at `φ y` is the model space `E'`.
-    change Module.finrank ℝ E' + _ = Module.finrank ℝ E' at hn
-    omega
-  rw [isMorseSmaleMap_iff]
-  refine ⟨fun h y b hy ↦ (hspan hy).1 (top_unique ?_), fun h a b y hy ↦ ?_⟩
-  · rw [← h ⟨(hX₀.unstableSet_flow_of_subsingleton y).symm ▸ mem_singleton y, hy⟩]
-    refine sup_le (fun z hz ↦ ?_) le_rfl
-    -- The image of the zero tangent space of `M` is zero.
-    obtain ⟨v, -, rfl⟩ := Submodule.mem_map.1 hz
-    rw [show v = 0 from Subsingleton.elim (α := E) v 0]
-    exact (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') φ y).map_zero ▸ zero_mem _
-  · rw [(hspan hy.2).2 (h y b hy.2), sup_top_eq]
-
-/-- **The inclusion of minima is Morse–Smale.** Let `M` be modelled on a zero-dimensional space. A
-map `φ : M → M'` sending every point to a critical point of index `0` of `f₁`, such as the
-inclusion of a minimum of `f₁`, is Morse–Smale for every pseudo-gradient `X₀` on `M` and every
-pseudo-gradient `X₁` adapted to `f₁`: a critical point lies only on its own stable manifold. -/
-theorem isMorseSmaleMap_of_subsingleton_of_forall_mem_criticalPoints
-    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
-    (hφ : ∀ y, φ y ∈ criticalPoints 𝓘(ℝ, E') f₁)
-    (hind : ∀ y, manifoldMorseIndex 𝓘(ℝ, E') f₁ (φ y) = 0) : IsMorseSmaleMap hX₀ hX₁ φ :=
-  (isMorseSmaleMap_iff_of_subsingleton hX₀ hX₁).2 fun y _ hy ↦
-    hX₁.eq_of_mem_stableSet_of_mfderiv_eq_zero
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 (hφ y)) hy ▸ hind y
-
-end Transversality
 
 section Representing
 
