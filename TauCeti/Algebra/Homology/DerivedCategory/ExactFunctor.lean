@@ -131,9 +131,13 @@ noncomputable def mapDerivedCategoryPlusFactorsh :
     DerivedCategory.Plus.Qh ⋙ F.mapDerivedCategoryPlus ≅
       F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh :=
   ((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimageIso
-    (show (DerivedCategory.Plus.Qh ⋙ F.mapDerivedCategoryPlus) ⋙ DerivedCategory.Plus.ι ≅
-      (F.mapHomotopyCategoryPlus ⋙ DerivedCategory.Plus.Qh) ⋙ DerivedCategory.Plus.ι from
-      associator _ _ _ ≪≫
+    (isoWhiskerLeft (HomotopyCategory.Plus.ι C₁) F.mapDerivedCategoryFactorsh)
+
+/-- The bounded below localization comparison is the original comparison after inclusion. -/
+@[reassoc]
+lemma whiskerRight_mapDerivedCategoryPlusFactorsh_hom_ι :
+    whiskerRight F.mapDerivedCategoryPlusFactorsh.hom DerivedCategory.Plus.ι =
+      (associator _ _ _ ≪≫
       isoWhiskerLeft _ F.mapDerivedCategoryPlusCompιIso ≪≫
       (associator _ _ _).symm ≪≫
       isoWhiskerRight (DerivedCategory.Plus.QhCompιIsoιCompQh C₁) _ ≪≫
@@ -142,14 +146,27 @@ noncomputable def mapDerivedCategoryPlusFactorsh :
       isoWhiskerRight F.mapHomotopyCategoryPlusCompι.symm _ ≪≫
       associator _ _ _ ≪≫
       isoWhiskerLeft _ (DerivedCategory.Plus.QhCompιIsoιCompQh C₂).symm ≪≫
-      (associator _ _ _).symm)
+      (associator _ _ _).symm).hom := by
+  unfold mapDerivedCategoryPlusFactorsh
+  -- Whiskering right is the map on transformations of the fully faithful inclusion.
+  change ((Functor.whiskeringRight (HomotopyCategory.Plus C₁) (DerivedCategory.Plus C₂)
+    (DerivedCategory C₂)).obj DerivedCategory.Plus.ι).map
+    (((DerivedCategory.TStructure.t (C := C₂)).plus.fullyFaithfulι.whiskeringRight _).preimage
+      _) = _
+  rw [Functor.FullyFaithful.map_preimage]
+  ext K
+  simp only [whiskeringRight_obj_obj, comp_obj, ObjectProperty.ι_obj, isoWhiskerLeft_hom,
+    whiskerLeft_app, Iso.trans_hom, Iso.symm_hom, isoWhiskerRight_hom, NatTrans.comp_app,
+    associator_hom_app, associator_inv_app, whiskerRight_app, mapHomotopyCategory_obj,
+    Category.comp_id, Category.id_comp, mapDerivedCategoryPlusCompιIso, mapDerivedCategoryPlus,
+    DerivedCategory.Plus.QhCompιIsoιCompQh, Functor.mapHomotopyCategoryPlusCompι,
+    ObjectProperty.liftCompιIso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app]
+  erw [Functor.map_id, Category.id_comp, Functor.map_id, Category.comp_id, Category.comp_id]
 
 /-- An exact functor induces an additive functor on bounded below derived categories. -/
 instance : F.mapDerivedCategoryPlus.Additive := by
-  let : (F.mapDerivedCategoryPlus ⋙ DerivedCategory.Plus.ι).Additive :=
-    Functor.additive_of_iso
-      F.mapDerivedCategoryPlusCompιIso.symm
-  exact Functor.additive_of_comp_faithful _ DerivedCategory.Plus.ι
+  unfold mapDerivedCategoryPlus
+  infer_instance
 
 /-- The homology of `F.mapDerivedCategory.obj K` vanishes exactly where that of `K` does, for a
 faithful exact functor `F`. -/
