@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.FreeOrthogonal.Cup
 public import TauCeti.CategoryTheory.Dagger.Standard
 
-public import Mathlib.Basic.Real.Sign
+public import TauCeti.Analysis.Real.Sqrt
 
 /-! # Standardness of the signed SUq(2) fundamental pairing
 
@@ -23,8 +23,9 @@ category, not intrinsic standardness in the SUq(2) representation category.
 
 * `exists_exactPairing_suq2FundamentalMatrix_iff` — existence exactly for q ≠ 0.
 * `suq2FundamentalMatrix_conjTranspose_mul`, `suq2FundamentalMatrix_mul_conjTranspose` —
-  the two characteristic Gram matrices, including both signed endpoints.
-* `suq2FundamentalMatrix_isStandard_iff` — ambient standardness exactly for |q| = 1.
+  the Gram matrices are diag(|q|⁻¹, |q|) and diag(|q|, |q|⁻¹).
+* `isStandard_iff_abs_eq_one_of_coevaluation_eq_suq2FundamentalMatrix_cup` — any exact
+  pairing with this coevaluation is ambient Hilbert-standard precisely when |q| = 1.
 
 ## References
 
@@ -50,38 +51,19 @@ theorem suq2FundamentalMatrix_def (q : ℝ) :
     suq2FundamentalMatrix q =
       !![0, -((q / Real.sqrt |q| : ℝ) : ℂ); (Real.sqrt |q| : ℂ)⁻¹, 0] := (rfl)
 
-private theorem suq2_ratio_sq (q : ℝ) : (q / Real.sqrt |q|) ^ 2 = |q| := by
-  by_cases hq : q = 0
-  · subst q; simp
-  rw [div_pow, Real.sq_sqrt (abs_nonneg q)]
-  apply (div_eq_iff (abs_ne_zero.2 hq)).2
-  nlinarith [sq_abs q]
-
-private theorem suq2_ratio_mul_inv (q : ℝ) :
-    q / Real.sqrt |q| * (Real.sqrt |q|)⁻¹ = Real.sign q := by
-  by_cases hq : q = 0
-  · subst q; simp
-  have hs : Real.sqrt |q| ≠ 0 := (Real.sqrt_pos.2 (abs_pos.2 hq)).ne'
-  have he : q / Real.sqrt |q| = Real.sign q * Real.sqrt |q| := by
-    apply (div_eq_iff hs).2
-    rw [mul_assoc, Real.mul_self_sqrt (abs_nonneg q)]
-    rcases lt_or_gt_of_ne hq with hn | hp
-    · simp [Real.sign_of_neg hn, abs_of_neg hn]
-    · simp [Real.sign_of_pos hp, abs_of_pos hp]
-  rw [he, mul_assoc, mul_inv_cancel₀ hs, mul_one]
-
 /-- The conjugate square of the actual signed fundamental matrix. -/
 theorem suq2FundamentalMatrix_mul_map_star (q : ℝ) :
     suq2FundamentalMatrix q * (suq2FundamentalMatrix q).map star =
       ((-Real.sign q : ℝ) : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   have he : (q : ℂ) / (Real.sqrt |q| : ℂ) * (Real.sqrt |q| : ℂ)⁻¹ =
-      (Real.sign q : ℂ) := by exact_mod_cast suq2_ratio_mul_inv q
+      (Real.sign q : ℂ) := by exact_mod_cast Real.div_sqrt_abs_mul_inv_sqrt_abs q
   ext i j
   fin_cases i <;> fin_cases j
   all_goals simp [suq2FundamentalMatrix_def, Matrix.mul_apply, Fin.sum_univ_two,
     Matrix.map_apply, Matrix.smul_apply, he, mul_comm]
 
 /-- At the excluded parameter q = 0 the matrix vanishes. -/
+@[simp]
 theorem suq2FundamentalMatrix_zero : suq2FundamentalMatrix 0 = 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [suq2FundamentalMatrix_def]
@@ -112,7 +94,7 @@ private theorem suq2FundamentalMatrix_entry_sq (q : ℝ) :
     ((q : ℂ) / (Real.sqrt |q| : ℂ)) ^ 2 = ((|q| : ℝ) : ℂ) ∧
       (Real.sqrt |q| : ℂ)⁻¹ ^ 2 = ((|q| : ℝ) : ℂ)⁻¹ := by
   constructor
-  · exact_mod_cast suq2_ratio_sq q
+  · exact_mod_cast Real.div_sqrt_abs_sq q
   · rw [inv_pow]
     congr 1
     exact_mod_cast Real.sq_sqrt (abs_nonneg q)
@@ -166,7 +148,7 @@ theorem exists_exactPairing_suq2FundamentalMatrix_iff (q : ℝ) :
 
 /-- An exact pairing with fundamental coevaluation is ambient Hilbert-standard
 precisely at both signed endpoints |q| = 1. -/
-theorem suq2FundamentalMatrix_isStandard_iff (q : ℝ)
+theorem isStandard_iff_abs_eq_one_of_coevaluation_eq_suq2FundamentalMatrix_cup (q : ℝ)
     (P : ExactPairing (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2)))
       (FDHilbertCat.of ℂ (EuclideanSpace ℂ (Fin 2))))
     (hη : @ExactPairing.coevaluation (FDHilbertCat.{0, 0} ℂ) _ _ _ _ P =
