@@ -11,8 +11,9 @@ public import Mathlib.Topology.ContinuousMap.Basic
 # Continuous maps on products
 
 The bundled product `ContinuousMap.piMap f` of a family of continuous maps acts as the product
-map `Pi.map` of their underlying functions (`ContinuousMap.coe_piMap`). Precomposition with a cast
-between equal tuple lengths preserves a continuous map up to heterogeneous equality.
+map `Pi.map` of their underlying functions (`ContinuousMap.coe_piMap`). The projection `Fin.tail`
+forgetting the first entry of a tuple is bundled as `ContinuousMap.finTail`. Precomposition with a
+cast between equal tuple lengths preserves a continuous map up to heterogeneous equality.
 -/
 
 public section
@@ -25,6 +26,17 @@ underlying functions. -/
 theorem coe_piMap {I : Type*} {X Y : I → Type*} [∀ i, TopologicalSpace (X i)]
     [∀ i, TopologicalSpace (Y i)] (f : ∀ i, C(X i, Y i)) : ⇑(piMap f) = Pi.map fun i ↦ f i :=
   rfl
+
+/-- The projection `Fin.tail` forgetting the first entry of a tuple, as a continuous map. -/
+@[expose] def finTail {n : ℕ} (A : Fin (n + 1) → Type*) [∀ i, TopologicalSpace (A i)] :
+    C((i : Fin (n + 1)) → A i, (i : Fin n) → A i.succ) where
+  toFun := Fin.tail
+  continuous_toFun := continuous_id.finTail
+
+@[simp]
+theorem finTail_apply {n : ℕ} (A : Fin (n + 1) → Type*) [∀ i, TopologicalSpace (A i)]
+    (w : (i : Fin (n + 1)) → A i) : finTail A w = Fin.tail w :=
+  (rfl)
 
 /-- Precomposing with the cast between equal tuple lengths preserves the continuous map
 up to heterogeneous equality. -/

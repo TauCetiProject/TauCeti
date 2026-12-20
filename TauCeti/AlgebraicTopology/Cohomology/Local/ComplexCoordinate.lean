@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import TauCeti.AlgebraicTopology.Cohomology.Local.OrientedProduct
 public import TauCeti.AlgebraicTopology.Cohomology.Local.ZeroClass
+public import TauCeti.Topology.ContinuousMap.Pi
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Extension
 
 /-!
@@ -33,7 +34,7 @@ the product orientation (`Orientation.complZeroPairCross_localCohomologyClass_re
 For a continuous map `G : B → ℂⁿ⁺¹` nonzero off a set `Z`, the pull-back of `κₙ` along
 `G : (B, B ∖ Z) ⟶ (ℂⁿ⁺¹, ℂⁿ⁺¹ ∖ {0})` is the **zero class of `G`** (`ContinuousMap.piZeroClass`),
 a class of `H²ⁿ⁺²(B, B ∖ Z; ℤ)` supported on the zeros of `G`. It is the relative cup product of
-the zero classes of the coordinate functions of `G` (`ContinuousMap.piZeroClass_zero`,
+the zero classes of the coordinate functions of `G` (`ContinuousMap.piZeroClass_fin_one`,
 `ContinuousMap.piZeroClass_succ`), so its image in `H²ⁿ⁺²(B; ℤ)` is the cup product of their
 images (`ContinuousMap.singularCohomologyπ_piZeroClass_succ`). When
 `G` is an open embedding vanishing at `x`, its zero class generates the local cohomology
@@ -60,8 +61,10 @@ application is not made here.
 * `TauCeti.exists_complexCoordinateClass_eq_localCohomologyClass`,
   `TauCeti.span_complexCoordinateClass_eq_top`: the product of the zero classes of the coordinates
   is the generator selected by an orientation of `ℂⁿ⁺¹`, so it generates the local cohomology.
-* `ContinuousMap.piZeroClass_zero`, `ContinuousMap.piZeroClass_succ`: the zero class of `G` is the
-  relative cup product of the zero classes of its coordinate functions.
+* `ContinuousMap.piZeroClass_fin_one`, `ContinuousMap.piZeroClass_succ`: the zero class of `G` is
+  the relative cup product of the zero classes of its coordinate functions.
+* `ContinuousMap.piZeroClass_id`: the zero class of the identity of `ℂⁿ⁺¹` is
+  `TauCeti.complexCoordinateClass`.
 * `ContinuousMap.singularCohomologyMap_piZeroClass`: naturality.
 * `ContinuousMap.span_piZeroClass_eq_top_of_isOpenEmbedding`: the zero class of an open embedding
   vanishing at `x` generates the local cohomology at `x`.
@@ -92,30 +95,22 @@ local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 /-- The generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation of `ℂ`. -/
 local notation "γ" => Complex.orientation.localCohomologyClass Complex.finrank_real_complex
 
-/-- A vector of `ℂ¹` is nonzero exactly when its coordinate is. -/
+variable {V : Type*} [TopologicalSpace V] [Zero V]
+
+/-- A nonzero vector of `V¹` has nonzero coordinate. -/
 theorem mapsTo_eval_zero_compl_zero :
-    MapsTo (ContinuousMap.eval 0 : C(Fin 1 → ℂ, ℂ)) ({0}ᶜ : Set (Fin 1 → ℂ)) {0}ᶜ :=
+    MapsTo (ContinuousMap.eval 0 : C(Fin 1 → V, V)) ({0}ᶜ : Set (Fin 1 → V)) {0}ᶜ :=
   fun w hw h0 ↦ hw (funext fun i ↦ by rw [Subsingleton.elim i 0]; exact h0)
 
-/-- The projection `ℂⁿ⁺² → ℂⁿ⁺¹` forgetting the first coordinate. -/
-def finTailContinuousMap (n : ℕ) : C(Fin (n + 2) → ℂ, Fin (n + 1) → ℂ) where
-  toFun := Fin.tail
-  continuous_toFun := continuous_id.finTail
-
-@[simp]
-theorem finTailContinuousMap_apply (n : ℕ) (w : Fin (n + 2) → ℂ) :
-    finTailContinuousMap n w = Fin.tail w :=
-  (rfl)
-
-/-- A nonzero vector of `ℂⁿ⁺²` has a nonzero first coordinate or a nonzero tail. -/
+/-- A nonzero vector of `Vⁿ⁺²` has a nonzero first coordinate or a nonzero tail. -/
 theorem compl_zero_subset_eval_zero_union_finTail (n : ℕ) :
-    ({0}ᶜ : Set (Fin (n + 2) → ℂ)) ⊆
-      (ContinuousMap.eval 0 : C(Fin (n + 2) → ℂ, ℂ)) ⁻¹' {0}ᶜ ∪
-        finTailContinuousMap n ⁻¹' {0}ᶜ := by
+    ({0}ᶜ : Set (Fin (n + 2) → V)) ⊆
+      (ContinuousMap.eval 0 : C(Fin (n + 2) → V, V)) ⁻¹' {0}ᶜ ∪
+        ContinuousMap.finTail (fun _ : Fin (n + 2) ↦ V) ⁻¹' {0}ᶜ := by
   intro w hw
   by_contra h
   simp only [mem_union, mem_preimage, mem_compl_singleton_iff, not_or, not_not,
-    ContinuousMap.eval_apply, finTailContinuousMap_apply] at h
+    ContinuousMap.eval_apply, ContinuousMap.finTail_apply] at h
   have h0 : w 0 = 0 := h.1
   refine hw (funext fun i ↦ Fin.cases h0 (fun j ↦ ?_) i)
   exact congrFun h.2 j
@@ -134,7 +129,8 @@ def complexCoordinateClass : (n : ℕ) →
       (TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.eval 0)) mapsTo_eval_zero_compl_zero) 2 γ
   | n + 1 => TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
       (ModuleCat.uliftTensorSelfIso ℤ).hom (TopCat.ofHom (ContinuousMap.eval 0))
-      (TopCat.ofHom (finTailContinuousMap n)) isOpen_compl_singleton isOpen_compl_singleton
+      (TopCat.ofHom (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ)) isOpen_compl_singleton
+      isOpen_compl_singleton
       (compl_zero_subset_eval_zero_union_finTail n) 2 (2 * n + 2) (2 * (n + 1) + 2) (by ring) γ
       (complexCoordinateClass n)
 
@@ -151,7 +147,8 @@ projection forgetting the first coordinate. -/
 theorem complexCoordinateClass_succ (n : ℕ) :
     complexCoordinateClass (n + 1) = TopCat.singularRelativeCupPullback ℤ
       (ModuleCat.uliftTensorSelfIso ℤ).inv (ModuleCat.uliftTensorSelfIso ℤ).hom
-      (TopCat.ofHom (ContinuousMap.eval 0)) (TopCat.ofHom (finTailContinuousMap n))
+      (TopCat.ofHom (ContinuousMap.eval 0))
+      (TopCat.ofHom (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ))
       isOpen_compl_singleton isOpen_compl_singleton (compl_zero_subset_eval_zero_union_finTail n) 2
       (2 * n + 2) (2 * (n + 1) + 2) (by ring) γ (complexCoordinateClass n) :=
   (rfl)
@@ -255,13 +252,13 @@ local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 /-- The generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation of `ℂ`. -/
 local notation "γ" => Complex.orientation.localCohomologyClass Complex.finrank_real_complex
 
-variable {B : Type} [TopologicalSpace B] {n : ℕ}
+variable {B : Type} [TopologicalSpace B] {n : ℕ} {V : Type*} [TopologicalSpace V] [Zero V]
 
 /-- **The zero class of a map to `ℂⁿ⁺¹`.** For a continuous `G : B → ℂⁿ⁺¹` nonzero off `Z`, the
 pull-back along the map of pairs `G : (B, B ∖ Z) ⟶ (ℂⁿ⁺¹, ℂⁿ⁺¹ ∖ {0})` of the product
 `κₙ = w₀^* γ ⌣ ⋯ ⌣ wₙ^* γ` of the zero classes of the coordinates
 (`TauCeti.complexCoordinateClass`), a class of `H²ⁿ⁺²(B, B ∖ Z; ℤ)`. It is the relative cup
-product of the zero classes of the coordinate functions of `G` (`ContinuousMap.piZeroClass_zero`,
+product of the zero classes of the coordinate functions of `G` (`ContinuousMap.piZeroClass_fin_one`,
 `ContinuousMap.piZeroClass_succ`). -/
 def piZeroClass (G : C(B, Fin (n + 1) → ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, G b ≠ 0) :
     (TopPair.ofSubset (Zᶜ : Set (TopCat.of B))).singularCohomology 𝐙 ℤ 𝐙 (2 * n + 2) :=
@@ -274,6 +271,16 @@ theorem piZeroClass_def (G : C(B, Fin (n + 1) → ℂ)) {Z : Set B} (hZ : ∀ b 
       (TopPair.ofSubsetMap (TopCat.ofHom G) (G.mapsTo_compl_compl_zero hZ)) (2 * n + 2)
       (complexCoordinateClass n) :=
   (rfl)
+
+/-- The zero class of the identity of `ℂⁿ⁺¹`, nonzero off the origin, is the product
+`κₙ = w₀^* γ ⌣ ⋯ ⌣ wₙ^* γ` of the zero classes of the coordinates
+(`TauCeti.complexCoordinateClass`). -/
+@[simp]
+theorem piZeroClass_id :
+    (ContinuousMap.id (Fin (n + 1) → ℂ)).piZeroClass (Z := {0}) (fun _ hz ↦ by simpa using hz) =
+      complexCoordinateClass n := by
+  rw [piZeroClass_def, show TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.id _)) _ = 𝟙 _ from
+    TopPair.ofSubsetMap_id _, TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
 
 /-- **Naturality of the zero class of a map to `ℂⁿ⁺¹`.** Pulling the zero class of `G` back along
 a map of pairs `h : (B', B' ∖ Z') ⟶ (B, B ∖ Z)` gives the zero class of `G ∘ h`. -/
@@ -288,14 +295,14 @@ theorem singularCohomologyMap_piZeroClass {B' : Type} [TopologicalSpace B'] (h :
     TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g'' := TopCat.ofHom (G.comp h)) _ _
       ((G.comp h).mapsTo_compl_compl_zero hZ') (by ext; rfl)]
 
-/-- A map to `ℂ¹` is nonzero exactly where its coordinate is. -/
-theorem eval_zero_comp_ne_zero (G : C(B, Fin 1 → ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, G b ≠ 0) :
+/-- A map to `V¹` nonzero off `Z` has coordinate nonzero off `Z`. -/
+theorem eval_zero_comp_ne_zero (G : C(B, Fin 1 → V)) {Z : Set B} (hZ : ∀ b ∉ Z, G b ≠ 0) :
     ∀ b ∉ Z, (ContinuousMap.eval 0).comp G b ≠ 0 :=
-  fun b hb h0 ↦ hZ b hb (funext fun i ↦ by rw [Subsingleton.elim i 0]; exact h0)
+  fun b hb ↦ mapsTo_eval_zero_compl_zero (hZ b hb)
 
 /-- **The zero class of a map to `ℂ¹`** is the zero class of its coordinate. -/
 @[simp]
-theorem piZeroClass_zero (G : C(B, Fin 1 → ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, G b ≠ 0) :
+theorem piZeroClass_fin_one (G : C(B, Fin 1 → ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z, G b ≠ 0) :
     G.piZeroClass hZ = ((ContinuousMap.eval 0).comp G).zeroClass (G.eval_zero_comp_ne_zero hZ) := by
   rw [piZeroClass_def, complexCoordinateClass_zero, zeroClass_def,
     ← TopPair.singularCohomologyMap_comp_apply,
@@ -304,12 +311,12 @@ theorem piZeroClass_zero (G : C(B, Fin 1 → ℂ)) {Z : Set B} (hZ : ∀ b ∉ Z
       (((ContinuousMap.eval 0).comp G).mapsTo_compl_compl_zero (G.eval_zero_comp_ne_zero hZ))
       (by ext; rfl)]
 
-/-- A map to `ℂⁿ⁺²` nonzero off `Z` has, at each point off `Z`, a nonzero first coordinate or
+/-- A map to `Vⁿ⁺²` nonzero off `Z` has, at each point off `Z`, a nonzero first coordinate or
 nonzero remaining coordinates. -/
-theorem mapsTo_compl_eval_zero_union_finTail (G : C(B, Fin (n + 2) → ℂ)) {Z : Set B}
+theorem mapsTo_compl_eval_zero_union_finTail (G : C(B, Fin (n + 2) → V)) {Z : Set B}
     (hZ : ∀ b ∉ Z, G b ≠ 0) :
     MapsTo (𝟙 (TopCat.of B)) Zᶜ ({b | (ContinuousMap.eval 0).comp G b = 0}ᶜ ∪
-      {b | (finTailContinuousMap n).comp G b = 0}ᶜ) := by
+      {b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ V).comp G b = 0}ᶜ) := by
   intro b hb
   exact compl_zero_subset_eval_zero_union_finTail n (show G b ∈ ({0}ᶜ : Set _) from hZ b hb)
 
@@ -325,17 +332,18 @@ theorem piZeroClass_succ (G : C(B, Fin (n + 2) → ℂ)) {Z : Set B} (hZ : ∀ b
       (TopCat.singularRelativeCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom
         ({b | (ContinuousMap.eval 0).comp G b = 0}ᶜ : Set (TopCat.of B))
-        ({b | (finTailContinuousMap n).comp G b = 0}ᶜ : Set (TopCat.of B))
+        ({b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G b = 0}ᶜ : Set (TopCat.of B))
         (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion 𝐙 ℤ 𝐙 _ _
           ((isOpen_ne_fun ((ContinuousMap.eval 0).comp G).continuous continuous_const).preimage
             continuous_subtypeVal)
-          ((isOpen_ne_fun ((finTailContinuousMap n).comp G).continuous continuous_const).preimage
-            continuous_subtypeVal))
+          ((isOpen_ne_fun ((ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G).continuous
+            continuous_const).preimage continuous_subtypeVal))
         2 (2 * n + 2) (2 * (n + 1) + 2) (by ring)
         (((ContinuousMap.eval 0).comp G).zeroClass
           (Z := {b | (ContinuousMap.eval 0).comp G b = 0}) fun _ hb ↦ hb)
-        (((finTailContinuousMap n).comp G).piZeroClass
-          (Z := {b | (finTailContinuousMap n).comp G b = 0}) fun _ hb ↦ hb)) := by
+        (((ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G).piZeroClass
+          (Z := {b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G b = 0})
+          fun _ hb ↦ hb)) := by
   rw [piZeroClass_def, piZeroClass_def, zeroClass_def, complexCoordinateClass_succ]
   refine (TopCat.singularCohomologyMap_singularRelativeCupPullback ℤ _ _ _ _ _ _ _ (TopCat.ofHom G)
     _ (fun b hb ↦ compl_zero_subset_eval_zero_union_finTail n (show G b ∈ {0}ᶜ from hZ b hb)) _ _
@@ -357,9 +365,10 @@ theorem singularCohomologyπ_piZeroClass_succ (G : C(B, Fin (n + 2) → ℂ)) {Z
         ((TopPair.ofSubset ({b | (ContinuousMap.eval 0).comp G b = 0}ᶜ :
           Set (TopCat.of B))).singularCohomologyπ 𝐙 ℤ 𝐙 2
           (((ContinuousMap.eval 0).comp G).zeroClass fun _ hb ↦ hb))
-        ((TopPair.ofSubset ({b | (finTailContinuousMap n).comp G b = 0}ᶜ :
+        ((TopPair.ofSubset ({b | (ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G b = 0}ᶜ :
           Set (TopCat.of B))).singularCohomologyπ 𝐙 ℤ 𝐙 (2 * n + 2)
-          (((finTailContinuousMap n).comp G).piZeroClass fun _ hb ↦ hb)) := by
+          (((ContinuousMap.finTail fun _ : Fin (n + 2) ↦ ℂ).comp G).piZeroClass
+            fun _ hb ↦ hb)) := by
   rw [piZeroClass_succ, TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap,
     TopCat.singularCohomologyMap_id, ConcreteCategory.id_apply,
     TopCat.singularCohomologyπ_singularRelativeCup]
