@@ -11,7 +11,6 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
-import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Superharmonic
 import TauCeti.MeasureTheory.Integral.Average.Ball
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
@@ -53,7 +52,7 @@ of measures appear in `TauCeti.Analysis.PDE.GreenFunction.Representation.L1`.
   the pole this is the super-mean-value property of the real kernel
   (`TauCeti.setAverage_ball_rescaledBallGreenKernel_le`): the Newtonian part satisfies it by
   Newton's computation of the potential of a uniform ball
-  (`TauCeti.setAverage_ball_fundamentalSolutionKernel_sub_le`), and the corrector, harmonic in
+  (`TauCeti.setAverage_ball_newtonianKernel_sub_le`), and the corrector, harmonic in
   `B`, has the mean-value property. By Tonelli's theorem the potential inherits the inequality,
   which bounds its ball means (`TauCeti.ballMean_coe_ennreal_le_setLAverage`).
 * **Finiteness somewhere.** Since `G(z, y) ≤ Φ(z - y)` and `Φ` is locally integrable, the
@@ -159,27 +158,25 @@ theorem setAverage_ball_rescaledBallGreenKernel_le (hr : 0 < r)
     (hxr : closedBall x r ⊆ ball c R) (hy : ‖y - c‖ ≤ R) (hxy : x ≠ y) :
     ⨍ z in ball x r, rescaledBallGreenKernel n c R z y ≤ rescaledBallGreenKernel n c R x y := by
   -- Newton's computation for the Newtonian part, the mean-value property for the corrector.
-  have hΦ : ⨍ z in ball x r, newtonianKernel n (y - z) ≤ newtonianKernel n (y - x) := by
-    rcases eq_or_ne n 2 with rfl | hn
-    · simp [newtonianKernel_two]
-    have h := setAverage_ball_fundamentalSolutionKernel_sub_le hxy hr
-    simp_rw [fundamentalSolutionKernel_of_ne_two hn, newtonianKernel_sub_comm n _ y] at h
-    exact h
   simp_rw [rescaledBallGreenKernel_def]
   rw [setAverage_fun_sub (integrableOn_ball_newtonianKernel_sub y x r)
       (integrableOn_ball_rescaledBallGreenCorrector hxr hy),
     ((harmonicOnNhd_rescaledBallGreenCorrector_left hy).mono hxr).setAverage_ball_eq hr]
-  exact sub_le_sub_right hΦ _
+  exact sub_le_sub_right (setAverage_ball_newtonianKernel_sub_le hxy.symm hr) _
 
-/-- **The super-mean-value inequality of the Green function in its pole.** For `n ≠ 0, 2`, a
-pole `y` of the ball `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)`,
-`∫_{B(x, r)} G(z, y) dz ≤ |B(x, r)| G(x, y)`. -/
-theorem setLIntegral_ball_greenFunction_ball_le (hn2 : n ≠ 2) (hn0 : n ≠ 0)
+/-- **The super-mean-value inequality of the Green function in its pole.** For `n ≠ 2`, a pole
+`y` of the ball `B(c, R)` and a closed ball `closedBall x r ⊆ B(c, R)`,
+`∫_{B(x, r)} G(z, y) dz ≤ |B(x, r)| G(x, y)`. In dimension zero the space is a point and this is
+an equality. -/
+theorem setLIntegral_ball_greenFunction_ball_le (hn2 : n ≠ 2)
     (hxr : closedBall x r ⊆ ball c R) (hy : y ∈ ball c R) :
     ∫⁻ z in ball x r, greenFunction (ball c R) z y ≤
       volume (ball x r) * greenFunction (ball c R) x y := by
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
+  rcases eq_or_ne n 0 with rfl | hn0
+  · rw [setLIntegral_congr_fun (g := fun _ ↦ greenFunction (ball c R) x y) measurableSet_ball
+      fun z _ ↦ by rw [Subsingleton.elim z x], setLIntegral_const, mul_comm]
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn0⟩⟩
   have hx : x ∈ ball c R := hxr (mem_closedBall_self hr.le)
   rcases eq_or_ne x y with rfl | hxy
@@ -260,7 +257,7 @@ private theorem setLIntegral_ball_setLIntegral_greenFunction_ball_le (hn : 3 ≤
         refine setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_
         rw [← setLIntegral_congr_fun measurableSet_ball fun z hz ↦
           greenFunction_ball_eq_greenKernelAux hn (hxr (ball_subset_closedBall hz)) hy]
-        exact setLIntegral_ball_greenFunction_ball_le (by omega) (by omega) hxr hy
+        exact setLIntegral_ball_greenFunction_ball_le (by omega) hxr hy
     _ = (∫⁻ y in ball c R, greenFunction (ball c R) x y ∂ν) * volume (ball x r) := by
         rw [lintegral_const_mul' _ _ measure_ball_lt_top.ne, mul_comm]
 
