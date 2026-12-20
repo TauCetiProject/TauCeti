@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+public import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -17,7 +18,20 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 A finite-dimensional family of holomorphic vector-valued functions with fixed periodic
 meromorphic gauges is determined by finitely many Laurent coefficients.  The selected
 coefficients may be chosen as a nonsingular square minor, and hence recover every member of the
-family exactly.
+family exactly. The period `w` is a positive cusp width, not the modular weight.
+The hypotheses require holomorphy on the upper half-plane, periodicity after removing each
+coordinate shift, and meromorphy of those gauges at the cusp. No modular transformation law
+is assumed, and the chosen upper coefficient bound depends on the actual family.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  [arXiv:1310.4458v1](https://arxiv.org/abs/1310.4458v1), §2.2, printed pp. 5–6,
+  Definition 2.2 and equation (12), for the convention `X = q^λ ∑ X(n) q^n` and the
+  periodic gauge `q^(-λ) X`. The finite-family separation and inverse-matrix reconstruction
+  below are proved independently; they do not assert the full admissible-multiplier theory.
+
+This contribution was aided by Muse Spark and Codex.
 -/
 
 public noncomputable section
@@ -30,7 +44,6 @@ namespace TauCeti.UpperHalfPlane
 variable {I : Type*}
 
 /-- The scalar gauge attached to coordinate `i` and shift `r i`. -/
-@[expose]
 def shiftedGauge (w : ℝ) (r : I → ℂ) (F : ℍ → I → ℂ) (i : I) : ℍ → ℂ :=
   fun τ ↦ Complex.exp ((-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * (τ : ℂ)) * F τ i
 
@@ -38,7 +51,7 @@ def shiftedGauge (w : ℝ) (r : I → ℂ) (F : ℍ → I → ℂ) (i : I) : ℍ
 theorem shiftedGauge_apply (w : ℝ) (r : I → ℂ) (F : ℍ → I → ℂ) (i : I) (τ : ℍ) :
     shiftedGauge w r F i τ =
       Complex.exp ((-2 * (Real.pi : ℂ) * Complex.I * r i / (w : ℂ)) * (τ : ℂ)) * F τ i :=
-  rfl
+  by simp only [shiftedGauge]
 
 @[simp]
 theorem shiftedGauge_zero (w : ℝ) (r : I → ℂ) (i : I) :
@@ -71,14 +84,14 @@ structure FiniteCoefficientFamily (w : ℝ) (r : I → ℂ)
 variable {w : ℝ} {r : I → ℂ} {E : Submodule ℂ (ℍ → I → ℂ)}
 
 /-- The Laurent coefficient at coordinate `i` and exponent `n`. -/
-@[expose]
 def familyCoefficient (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) : ℂ :=
   (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n
 
 /-- The actual Laurent coefficient represented by the family coefficient API. -/
 theorem familyCoefficient_eq (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) :
     familyCoefficient w r F i n =
-      (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n := rfl
+      (laurentQExpansion w (shiftedGauge w r F.val i)).coeff n := by
+  simp only [familyCoefficient]
 
 /-- Coefficient extraction is complex-linear on the actual family. -/
 def familyCoefficientLinearMap (H : FiniteCoefficientFamily w r E) (i : I) (n : ℤ) :
@@ -125,22 +138,9 @@ private theorem shiftedGauge_eq_zero_of_laurentQExpansion_eq_zero
     (laurentQExpansion_eq_laurentQExpansion_iff H.width_pos (H.periodic F i)
       (by intro z; rfl) (H.meromorphic F i)
       (meromorphicAt_cuspFunction_const (h := w) 0)).mp (by simpa using hzero)
-  change {z | shiftedGauge w r F.val i z = 0} ∈ atImInfty at htail
-  rcases (atImInfty_mem _).mp htail with ⟨A, hA⟩
-  let τ : ℍ := ⟨(max A 0 + 1) * Complex.I, by
-    simpa using add_pos_of_nonneg_of_pos (le_max_right A 0) zero_lt_one⟩
-  have hτ : A < τ.im := by
-    simp [τ]
-    linarith [le_max_left A 0]
-  have hlocal : ∀ᶠ z : ℍ in 𝓝 τ, A ≤ z.im :=
-    Filter.Eventually.mono
-      ((isOpen_lt continuous_const UpperHalfPlane.continuous_im).mem_nhds hτ)
-      fun _ hz ↦ hz.le
-  have hpunctured : ∀ᶠ (z : ℍ) in 𝓝[≠] τ, shiftedGauge w r F.val i z = 0 := by
-    filter_upwards [hlocal.filter_mono inf_le_left] with z hz
-    exact hA z hz
-  exact UpperHalfPlane.eq_zero_of_frequently (mdifferentiable_shiftedGauge H F i)
-    (hpunctured.frequently)
+  exact eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp (mdifferentiable_shiftedGauge H F i)).analyticOnNhd
+      isOpen_upperHalfPlaneSet) analyticOnNhd_const htail
 
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
@@ -190,7 +190,7 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
     exists_neg_le_meromorphicOrderAt_cuspFunction w (shiftedGauge w r (b p.1).val p.2)
   let K : ℕ := Finset.univ.sup k
   refine ⟨-(K : ℤ), neg_nonpos.mpr (by positivity), fun F i n hn ↦ ?_⟩
-  change familyCoefficientLinearMap H i n F = 0
+  rw [← familyCoefficientLinearMap_apply H F i n]
   rw [← b.sum_repr F, map_sum]
   apply Finset.sum_eq_zero
   intro j _hj
@@ -255,27 +255,16 @@ theorem exists_injective_familyCoefficient_positions (H : FiniteCoefficientFamil
       intro j
       rw [← hq j]
       have hj := congrFun hFG j
-      change familyCoefficientLinearMap H (q j).val.1 (q j).val.2 F =
-        familyCoefficientLinearMap H (q j).val.1 (q j).val.2 G at hj
-      change familyCoefficientLinearMap H (q j).val.1 (q j).val.2 (F - G) = 0
+      dsimp only [LinearMap.pi_apply] at hj
+      dsimp only [c, admissibleCoefficientMap]
       rw [map_sub, hj, sub_self]
-    apply eq_zero_of_forall_familyCoefficient_eq_zero H (F - G)
-    intro i n
-    have hmem : familyCoefficientLinearMap H i n ∈ Submodule.span ℂ (Set.range f) := by
-      rw [hfspan]
-      trivial
-    change familyCoefficientLinearMap H i n (F - G) = 0
-    refine Submodule.span_induction (p := fun K _ ↦ K (F - G) = 0) ?_ ?_ ?_ ?_ hmem
-    · rintro K ⟨j, rfl⟩
-      exact hselected j
-    · simp
-    · intro x y hx hy hx0 hy0
-      simp [hx0, hy0]
-    · intro a x hx hx0
-      simp [hx0]
+    have hker : Submodule.span ℂ (Set.range f) ≤
+        LinearMap.ker (Module.Dual.eval ℂ E (F - G)) :=
+      Submodule.span_le.mpr (Set.range_subset_iff.mpr hselected)
+    rw [hfspan] at hker
+    exact (Module.forall_dual_apply_eq_zero_iff ℂ (F - G)).mp fun φ ↦ hker trivial
 
 /-- The square coefficient minor attached to a basis and a list of coefficient positions. -/
-@[expose]
 def familyCoefficientMatrix (w : ℝ) (r : I → ℂ)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ) :
@@ -288,8 +277,8 @@ theorem familyCoefficientMatrix_apply (w : ℝ) (r : I → ℂ)
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (j k : Fin (Module.finrank ℂ E)) :
-    familyCoefficientMatrix w r b p j k = familyCoefficient w r (b k) (p j).1 (p j).2 :=
-  rfl
+    familyCoefficientMatrix w r b p j k = familyCoefficient w r (b k) (p j).1 (p j).2 := by
+  simp only [familyCoefficientMatrix]
 
 omit [FiniteDimensional ℂ E] in
 /-- An injective selected coefficient map gives a nonsingular square coefficient minor in every
@@ -336,36 +325,13 @@ theorem reconstructFamilyMember_selectedCoefficients (H : FiniteCoefficientFamil
   have hcoeff : (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) =
       A.mulVec (b.repr F) := by
     funext j
-    change familyCoefficientLinearMap H (p j).1 (p j).2 F = _
+    rw [← familyCoefficientLinearMap_apply H F (p j).1 (p j).2]
     rw [← b.sum_repr F, map_sum]
     simp [A, familyCoefficientMatrix, Matrix.mulVec, dotProduct, map_smul, mul_comm]
   rw [reconstructFamilyMember, hcoeff]
   have hinv : (A⁻¹).mulVec (A.mulVec (b.repr F)) = b.repr F := by
     rw [Matrix.mulVec_mulVec, A.nonsing_inv_mul hunit, Matrix.one_mulVec]
   rw [hinv, b.sum_repr]
-
-/-- An explicit family-dependent upper end for a finite list of positions. -/
-def selectedCoefficientUpperBound (L : ℤ) {D : ℕ} (p : Fin D → I × ℤ) : ℤ :=
-  L + (∑ j, Int.natAbs ((p j).2 - L) : ℕ)
-
-theorem selectedCoefficient_exponent_le_upperBound (L : ℤ) {D : ℕ}
-    (p : Fin D → I × ℤ) (j : Fin D) :
-    (p j).2 ≤ selectedCoefficientUpperBound L p := by
-  by_cases hp : L ≤ (p j).2
-  · have hle : Int.natAbs ((p j).2 - L) ≤ ∑ k, Int.natAbs ((p k).2 - L) :=
-      Finset.single_le_sum (f := fun k ↦ Int.natAbs ((p k).2 - L))
-        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-    have hnonneg : 0 ≤ (p j).2 - L := sub_nonneg.mpr hp
-    have habs : (Int.natAbs ((p j).2 - L) : ℤ) = (p j).2 - L := by
-      simp [Int.natAbs_of_nonneg hnonneg]
-    have _hle' : (Int.natAbs ((p j).2 - L) : ℤ) ≤
-        (∑ k, Int.natAbs ((p k).2 - L) : ℕ) := by exact_mod_cast hle
-    simp only [selectedCoefficientUpperBound]
-    omega
-  · have hLU : L ≤ selectedCoefficientUpperBound L p := by
-      have hsum : (0 : ℤ) ≤ (∑ k, Int.natAbs ((p k).2 - L) : ℕ) := by positivity
-      simpa only [selectedCoefficientUpperBound, le_add_iff_nonneg_right] using hsum
-    exact (le_of_not_ge hp).trans hLU
 
 /-- Coordinate-exponent pairs in the complete finite coefficient window `[L, U]`. -/
 abbrev finiteCoefficientWindow (I : Type*) (L U : ℤ) :=
@@ -396,9 +362,9 @@ theorem familyCoefficientWindowLinearMap_injective (H : FiniteCoefficientFamily 
   apply hp
   funext j
   have hj := congrFun hFG ⟨p j, hpBounds j⟩
-  change familyCoefficientLinearMap H (p j).1 (p j).2 F =
-    familyCoefficientLinearMap H (p j).1 (p j).2 G at hj
-  exact hj
+  simpa only [familyCoefficientWindowLinearMap_apply, LinearMap.pi_apply,
+    familyCoefficientLinearMap_apply]
+    using hj
 
 omit [FiniteDimensional ℂ E] in
 /-- Reconstruct a family member from a full window by reading the selected nonsingular minor. -/
@@ -453,8 +419,8 @@ theorem selectedCoefficients_reconstructFamilyMember (H : FiniteCoefficientFamil
     rw [Matrix.mulVec_mulVec, A.mul_nonsing_inv hunit, Matrix.one_mulVec]
   funext j
   have hj := congrFun hmatrix j
-  change familyCoefficientLinearMap H (p j).1 (p j).2
-    (reconstructFamilyMember w r b p v) = v j
+  rw [← familyCoefficientLinearMap_apply H (reconstructFamilyMember w r b p v)
+    (p j).1 (p j).2]
   rw [reconstructFamilyMember, map_sum]
   simpa [A, familyCoefficientMatrix, Matrix.mulVec, dotProduct, map_smul, mul_comm] using hj
 
@@ -478,14 +444,14 @@ theorem exists_finite_familyCoefficient_reconstruction [Finite I]
   let _ : FiniteDimensional ℂ E := b.finiteDimensional_of_finite
   obtain ⟨L, hL0, hL⟩ := exists_common_familyCoefficient_lowerBound H
   obtain ⟨p, hp, hpL, hpinj⟩ := exists_injective_familyCoefficient_positions H L hL
-  let U := selectedCoefficientUpperBound L p
+  obtain ⟨M, hM⟩ := Finite.exists_le fun j ↦ (p j).2
+  let U := max L M
   have hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U := fun j ↦
-    ⟨hpL j, selectedCoefficient_exponent_le_upperBound L p j⟩
+    ⟨hpL j, (hM j).trans (le_max_right L M)⟩
   refine ⟨L, U, p, hL0, ?_, hL, hp, hpBounds,
     familyCoefficientWindowLinearMap_injective H L U p hpBounds hpinj,
     familyCoefficientMatrix_det_ne_zero H b p hpinj, ?_, ?_⟩
-  · simp only [U, selectedCoefficientUpperBound, le_add_iff_nonneg_right]
-    exact_mod_cast Nat.zero_le (∑ j, Int.natAbs ((p j).2 - L))
+  · exact le_max_left L M
   · exact fun F ↦ reconstructFamilyMember_selectedCoefficients H b p hpinj F
   · exact fun v ↦ selectedCoefficients_reconstructFamilyMember H b p hpinj v
 
