@@ -55,32 +55,6 @@ section Cube
 open Scheme.Modules (pullback pullbackCompIsoOfCommSq)
 open Scheme.Hom (resLE_comp_ι)
 
-private lemma pullbackCompIsoOfCommSq_cube_side {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
-    (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {U Uσ : X.Opens} {V Vσ' : X'.Opens}
-    (hUσ : Uσ ≤ σ ⁻¹ᵁ U) (hV : V ≤ h ⁻¹ᵁ U) (hVσ' : Vσ' ≤ σ' ⁻¹ᵁ V) (hVh : Vσ' ≤ h ⁻¹ᵁ Uσ)
-    (hfront : h.resLE Uσ Vσ' hVh ≫ σ.resLE U Uσ hUσ = σ'.resLE V Vσ' hVσ' ≫ h.resLE U V hV)
-    (K : X.Modules) :
-    (pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ' hVσ'⟩).inv.app ((pullback h).obj K) ≫
-      (pullback (σ'.resLE V Vσ' hVσ')).map
-        ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).inv.app K) =
-    (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm⟩).inv.app K) ≫
-      (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hVh⟩).inv.app ((pullback σ).obj K) ≫
-      (pullback (h.resLE Uσ Vσ' hVh)).map
-        ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ hUσ⟩).inv.app K) ≫
-      (pullbackCompIsoOfCommSq ⟨hfront⟩).hom.app ((pullback (ι U)).obj K) := by
-  let sqU := CommSq.mk (resLE_comp_ι σ hUσ); let sqV := CommSq.mk (resLE_comp_ι σ' hVσ')
-  let sqH := CommSq.mk (resLE_comp_ι h hV); let sqHσ := CommSq.mk (resLE_comp_ι h hVh)
-  let sqA := CommSq.mk hfront
-  have hc := Scheme.Modules.pullbackCompIsoOfCommSq_cube_comm sqU sqV sqH ⟨hcomm⟩ sqA sqHσ K
-  rw [← cancel_epi ((pullbackCompIsoOfCommSq sqV).hom.app _),
-    ← cancel_mono ((pullbackCompIsoOfCommSq sqA).inv.app _ ≫
-      (pullback (h.resLE Uσ Vσ' hVh)).map ((pullbackCompIsoOfCommSq sqU).hom.app K) ≫
-      (pullbackCompIsoOfCommSq sqHσ).hom.app ((pullback σ).obj K))]
-  simp only [Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp_assoc,
-    Iso.inv_hom_id_app, Functor.comp_obj, CategoryTheory.Functor.map_id, Category.id_comp,
-    Category.comp_id]
-  exact hc.symm
-
 private lemma pullbackCompIsoOfCommSq_conjugate_cube {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) {U Uσ : X.Opens} {V Vσ' : X'.Opens}
     (hUσ : Uσ ≤ σ ⁻¹ᵁ U) (hV : V ≤ h ⁻¹ᵁ U) (hVσ' : Vσ' ≤ σ' ⁻¹ᵁ V) (hVh : Vσ' ≤ h ⁻¹ᵁ Uσ)
@@ -101,7 +75,15 @@ private lemma pullbackCompIsoOfCommSq_conjugate_cube {X X' : Scheme.{u}} {σ : X
       (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).inv.app N) := by
   have hfront : h.resLE Uσ Vσ' hVh ≫ σ.resLE U Uσ hUσ = σ'.resLE V Vσ' hVσ' ≫ h.resLE U V hV := by
     rw [← cancel_mono (ι U)]; simp [Category.assoc, resLE_comp_ι, hcomm]
-  have hside := pullbackCompIsoOfCommSq_cube_side h hcomm hUσ hV hVσ' hVh hfront
+  let sqU := CommSq.mk (resLE_comp_ι σ hUσ)
+  let sqV := CommSq.mk (resLE_comp_ι σ' hVσ')
+  let sqH := CommSq.mk (resLE_comp_ι h hV)
+  let sqHσ := CommSq.mk (resLE_comp_ι h hVh)
+  let sqA := CommSq.mk hfront
+  have hside (K : X.Modules) :=
+    Scheme.Modules.pullbackCompIsoOfCommSq_cube_comm sqU.flip sqV.flip ⟨hcomm⟩ sqH sqHσ sqA K
+  simp only [← Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip sqV,
+    ← Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip sqU] at hside
   have hside_inv (K : X.Modules) :
       (pullback (σ'.resLE V Vσ' hVσ')).map
           ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).hom.app K) ≫
@@ -111,16 +93,14 @@ private lemma pullbackCompIsoOfCommSq_conjugate_cube {X X' : Scheme.{u}} {σ : X
           ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ hUσ⟩).hom.app K) ≫
         (pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hVh⟩).hom.app ((pullback σ).obj K) ≫
         (pullback (ι Vσ')).map ((pullbackCompIsoOfCommSq ⟨hcomm⟩).hom.app K) := by
-    apply (cancel_epi ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι σ' hVσ'⟩).inv.app _ ≫
-      (pullback (σ'.resLE V Vσ' hVσ')).map
-        ((pullbackCompIsoOfCommSq ⟨resLE_comp_ι h hV⟩).inv.app K))).1
-    simp only [Category.assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app, Functor.comp_obj,
-      CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id_app_assoc,
-      reassoc_of% (hside K), Iso.hom_inv_id_app_assoc, ← Functor.map_comp]
-  have hnat := (pullbackCompIsoOfCommSq ⟨hfront⟩).hom.naturality φ
+    simpa only [IsIso.inv_comp, ← Functor.map_inv, NatIso.inv_hom_app,
+      NatIso.inv_inv_app, Category.assoc] using
+      IsIso.inv_eq_inv.mpr (hside K)
+  have hnat (Z : (↑Vσ' : Scheme).Modules) :=
+    NatIso.naturality_2_assoc (pullbackCompIsoOfCommSq ⟨hfront⟩) φ (Z := Z)
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   simp only [Functor.map_comp, Category.assoc]
-  rw [reassoc_of% (hside M), hside_inv N, ← reassoc_of% hnat, Iso.hom_inv_id_app_assoc,
+  rw [reassoc_of% (hside M), hside_inv N, hnat,
     ← Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hcomm⟩ M,
     Scheme.Modules.pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hcomm.symm⟩ N]
 
@@ -197,11 +177,9 @@ lemma restrictOpenHom_comp (h : V ≤ U) {G : FiniteLocallyFreeSheaf X}
   simp [restrictOpenHom]
 @[simp] lemma restrictOpenHom_map (h : V ≤ U) (f : E ⟶ F) :
     restrictOpenHom h ((pullback (ι U)).map f) = (pullback (ι V)).map f := by
-  simp only [restrictOpenHom]
-  have hnat := ((eqToIso (congrArg (fun k ↦ pullback k) (X.homOfLE_ι h))).symm ≪≫
-    (pullbackComp (X.homOfLE h) (ι U)).symm).hom.naturality f
-  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
-  rw [← Category.assoc, ← hnat, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+  let c := (eqToIso (congrArg (fun k ↦ pullback k) (X.homOfLE_ι h))).symm ≪≫
+    (pullbackComp (X.homOfLE h) (ι U)).symm
+  exact NatIso.naturality_2 c f
 lemma restrictOpenHom_injective {K : X.IdealSheafData}
     (h : K.support.compl ≤ U) (hK : K.IsEffectiveCartier) :
     Function.Injective (restrictOpenHom (E := E) (F := F) h) := by
@@ -244,11 +222,7 @@ lemma pullbackOpenHom_comp (hle : V ≤ g ⁻¹ᵁ U) {G : FiniteLocallyFreeShea
   simp [pullbackOpenHom]
 @[simp] lemma pullbackOpenHom_map (hle : V ≤ g ⁻¹ᵁ U) (f : E ⟶ F) :
     pullbackOpenHom g hle ((pullback (ι U)).map f) = (pullback (ι V)).map ((pullback g).map f) := by
-  simp only [pullbackOpenHom]
-  have hnat := (pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).symm.hom.naturality f
-  dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
-  rw [← Category.assoc, ← hnat, Category.assoc, Iso.hom_inv_id_app]
-  exact Category.comp_id _
+  exact NatIso.naturality_2 (pullbackCompIsoOfCommSq ⟨Scheme.Hom.resLE_comp_ι g hle⟩).symm f
 lemma restrictOpenHom_pullbackOpenHom {V' : X'.Opens} (hV : V' ≤ V) (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) :
     restrictOpenHom hV (pullbackOpenHom g hle f) = pullbackOpenHom g (hV.trans hle) f :=
@@ -370,11 +344,8 @@ def relativeEffectiveCartier {S : Scheme.{u}} (f : X ⟶ S) (σ : X ⟶ X) [Flat
 private lemma flat_pullback_map_of_flat {B S X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B)
     (σ : X ⟶ X) [Flat σ] (hσ : σ ≫ f = f) :
     Flat (Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)) := by
-  let σS := Limits.pullback.map f s f s σ (𝟙 S) (𝟙 B) (by simp [hσ]) (by simp)
-  have hpb : IsPullback σS (Limits.pullback.fst f s) (Limits.pullback.fst f s) σ :=
-    IsPullback.of_right (by simpa [σS, hσ] using (IsPullback.of_hasPullback f s).flip)
-      (by simp [σS]) (IsPullback.of_hasPullback f s).flip
-  exact MorphismProperty.of_isPullback hpb.flip inferInstance
+  exact MorphismProperty.pullbackMap (P := @Flat) inferInstance inferInstance
+    hσ.symm (Category.id_comp s).symm
 /-- Relative effective Cartier pole divisors on a base change `X ×_B S`. -/
 def relativeOnPullback {B S X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (σ : X ⟶ X)
     [Flat σ] (hσ : σ ≫ f = f) :
@@ -524,19 +495,12 @@ def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F 
   hom := restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_left) r₁.hom ≫
     restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_right) r₂.hom
   horizontal := by
-    let K := r₁.bound * r₂.bound
-    have h₁ : (K * K.comap σ).support.compl ≤ (r₁.bound * r₁.bound.comap σ).support.compl := by
-      simp only [K, compl_support_mul, compl_support_comap]
-      exact inf_le_inf inf_le_left (Set.preimage_mono inf_le_left)
-    have h₂ : (K * K.comap σ).support.compl ≤ (r₂.bound * r₂.bound.comap σ).support.compl := by
-      simp only [K, compl_support_mul, compl_support_comap]
-      exact inf_le_inf inf_le_right (Set.preimage_mono inf_le_right)
-    have e₁ := congrArg (restrictOpenHom h₁) r₁.horizontal
-    have e₂ := congrArg (restrictOpenHom h₂) r₂.horizontal
-    rw [restrictOpenHom_comp, restrictOpenHom_comp] at e₁ e₂
-    simp only [restrictOpenHom_trans, restrictOpenHom_pullbackOpenHom, pullbackOpenHom_comp,
-      restrictOpenHom_comp, pullbackOpenHom_restrictOpenHom] at e₁ e₂ ⊢
-    rw [← Category.assoc, e₁, Category.assoc, e₂, Category.assoc]
+    have hK := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
+    have e₁ := (r₁.restrict hK ((compl_support_mul _ _).le.trans inf_le_left)).horizontal
+    have e₂ := (r₂.restrict hK ((compl_support_mul _ _).le.trans inf_le_right)).horizontal
+    dsimp only [HomRep.restrict] at e₁ e₂
+    simp only [pullbackOpenHom_comp, restrictOpenHom_comp]
+    erw [← Category.assoc, e₁, Category.assoc, e₂, Category.assoc]
 
 /-- Composition of representatives respects `HomRep.Rel`. -/
 lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
@@ -761,22 +725,22 @@ private lemma exists_comp_eq_iff_range_subset {M N P : X.Modules}
   have hinj (W : X.Opensᵒᵖ) : Function.Injective (i.val.app W) :=
     _root_.PresheafOfModules.injective_of_mono ((Scheme.Modules.toPresheafOfModules X).map i) W
   refine ⟨fun ⟨f, hf⟩ W _ ⟨m, hm⟩ ↦ ⟨f.app W m, by simpa [← hf] using hm⟩, fun hsub ↦ ?_⟩
-  have hk_ex (W : X.Opensᵒᵖ) (m : M.val.obj W) : ∃ n : N.val.obj W, i.val.app W n = g.val.app W m :=
-    hsub W.unop ⟨m, rfl⟩
-  choose k hk using hk_ex
+  let gRange (W : X.Opensᵒᵖ) :=
+    (g.val.app W).hom.codRestrict (LinearMap.range (i.val.app W).hom)
+      (fun m ↦ hsub W.unop ⟨m, rfl⟩)
+  let k (W : X.Opensᵒᵖ) :=
+    (LinearEquiv.ofInjective (i.val.app W).hom (hinj W)).symm.toLinearMap.comp (gRange W)
+  have hk (W : X.Opensᵒᵖ) (m : M.val.obj W) : i.val.app W (k W m) = g.val.app W m :=
+    LinearEquiv.ofInjective_symm_apply (i.val.app W).hom (h := hinj W) (gRange W m)
   let f : M ⟶ N :=
     { val :=
-        { app W := ModuleCat.ofHom
-            { toFun := k W
-              map_add' := fun m₁ m₂ ↦ hinj W <| by rw [hk, map_add, map_add, hk, hk]
-              map_smul' := fun r m ↦ hinj W <| by
-                rw [RingHom.id_apply, hk, map_smul, map_smul, hk] }
+        { app W := ModuleCat.ofHom (k W)
           naturality := fun {W₁ W₂} α ↦ by
             ext m; apply hinj W₂
             have hn₁ := congrArg (fun φ ↦ φ (k W₁ m)) (i.val.naturality α)
             have hn₂ := congrArg (fun φ ↦ φ m) (g.val.naturality α)
-            dsimp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-              LinearMap.coe_mk, AddHom.coe_mk] at hn₁ hn₂ ⊢
+            dsimp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
+              at hn₁ hn₂ ⊢
             exact (hk W₂ _).trans (hn₂.trans ((congrArg _ (hk W₁ m).symm).trans hn₁.symm)) } }
   exact ⟨f, Scheme.Modules.hom_ext _ _ fun W ↦ by ext m; exact hk (.op W) m⟩
 
