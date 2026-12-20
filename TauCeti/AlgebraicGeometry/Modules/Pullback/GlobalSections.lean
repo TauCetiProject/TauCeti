@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import Mathlib.CategoryTheory.Adjunction.Mates
 
 /-!
 # Affine base change of global sections

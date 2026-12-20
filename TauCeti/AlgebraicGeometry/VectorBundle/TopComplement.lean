@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+public import TauCeti.AlgebraicGeometry.IdealSheaf.TopComplement
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
 /-!
@@ -38,5 +38,42 @@ def pullbackTopComplInvComp (X : Scheme.{u}) :
       𝟭 _ :=
   FiniteLocallyFreeSheaf.pullbackCompIsoId (by
     rw [← topComplIso_hom, (topComplIso X).hom_inv_id])
+
+/-- The forward component of `pullbackTopComplCompInv` is the pullback composition comparison. -/
+@[simp] lemma pullbackTopComplCompInv_hom_app (X : Scheme.{u})
+    (E : FiniteLocallyFreeSheaf X) :
+    (pullbackTopComplCompInv X).hom.app E =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId (by
+        rw [← topComplIso_hom, (topComplIso X).inv_hom_id])).hom.app E := (rfl)
+
+/-- The inverse component of `pullbackTopComplCompInv` is the pullback composition comparison. -/
+@[simp] lemma pullbackTopComplCompInv_inv_app (X : Scheme.{u})
+    (E : FiniteLocallyFreeSheaf X) :
+    (pullbackTopComplCompInv X).inv.app E =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId (by
+        rw [← topComplIso_hom, (topComplIso X).inv_hom_id])).inv.app E := (rfl)
+
+/-- The forward component of `pullbackTopComplInvComp` is the pullback composition comparison. -/
+@[simp] lemma pullbackTopComplInvComp_hom_app (X : Scheme.{u})
+    (E : FiniteLocallyFreeSheaf ((⊤ : X.IdealSheafData).support.compl : Scheme.{u})) :
+    (pullbackTopComplInvComp X).hom.app E =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId (by
+        rw [← topComplIso_hom, (topComplIso X).hom_inv_id])).hom.app E := (rfl)
+
+/-- The inverse component of `pullbackTopComplInvComp` is the pullback composition comparison. -/
+@[simp] lemma pullbackTopComplInvComp_inv_app (X : Scheme.{u})
+    (E : FiniteLocallyFreeSheaf ((⊤ : X.IdealSheafData).support.compl : Scheme.{u})) :
+    (pullbackTopComplInvComp X).inv.app E =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId (by
+        rw [← topComplIso_hom, (topComplIso X).hom_inv_id])).inv.app E := (rfl)
+
+/-- Pullback along the inverse open isomorphism, with restriction as its inverse equivalence. -/
+@[expose]
+def pullbackTopComplEquiv (X : Scheme.{u}) :
+    FiniteLocallyFreeSheaf ((⊤ : X.IdealSheafData).support.compl : Scheme.{u}) ≌
+      FiniteLocallyFreeSheaf X :=
+  CategoryTheory.Equivalence.mk (FiniteLocallyFreeSheaf.pullback (topComplIso X).inv)
+    (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (⊤ : X.IdealSheafData).support.compl))
+    (pullbackTopComplInvComp X).symm (pullbackTopComplCompInv X)
 
 end AlgebraicGeometry.Scheme

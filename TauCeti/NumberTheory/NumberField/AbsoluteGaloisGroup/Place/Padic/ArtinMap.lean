@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.GeometricArtinMap
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
+import TauCeti.Algebra.Group.Pow
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
 
 /-!
 # The local Artin map at a place of an algebraic closure
@@ -38,8 +40,17 @@ Art_A = geometricArtinMapAt K e : K_vˣ →* D_A^ab,
 with values in the topological abelianization of `D_A`. Its normalization is inherited from
 `TauCeti.ClassFieldTheory.geometricArtinMap`: a uniformizer goes to the class of the image of the
 inverse of an arithmetic Frobenius lift in `G_{K_v}`
-(`TauCeti.ClassFieldTheory.isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`). The
-comparison with Frobenius elements at `A` is not made here.
+(`TauCeti.ClassFieldTheory.isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer`).
+
+The isomorphism `G_{K_v} ≃ D_A` carries arithmetic Frobenius lifts to elements acting on the
+residue field of `A` as `y ↦ y ^ q_v`, with `q_v` the order of the residue field of `K_v`, and the
+inertia subgroup of `G_{K_v}` into the inertia group `I_A`. Both are read off on `ℚ_pᵃˡᵍ` from the
+roots of unity of order `q_v ^ m - 1`, which a Frobenius lift raises to the `q_v`-th power and an
+inertia element fixes (`TauCeti.isArithFrobeniusLift_iff`,
+`TauCeti.mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self`,
+`TauCeti.PadicAlgCl.isFrob_of_smul_rootOfUnity`). So for a uniformizer `π`, `Art_A(π)` is the
+class of `s⁻¹` for such an `s`, and for a unit `u` of the valuation ring of `K_v` (that is,
+`v(u) = 1`), `Art_A(u)` is the class of an element of `I_A`.
 
 The statements use the `ℚ_p`-algebra structure on `K_v` given by
 `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`, activated locally.
@@ -61,6 +72,13 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   `τ ∈ G_{K_v}` in `D_A` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt_eq_mk`: `Art_A(x)` is the class of the image in `D_A` of
   any representative of the geometric local Artin symbol of `x`.
+* `TauCeti.PadicAlgCl.residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow`,
+  `TauCeti.PadicAlgCl.absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup`: Frobenius
+  lifts and inertia in `G_{K_v}` go to Frobenius elements and inertia at `A`.
+* `TauCeti.PadicAlgCl.exists_residue_smul_eq_pow_and_geometricArtinMapAt_eq_inv`,
+  `TauCeti.PadicAlgCl.exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq`: `Art_A` sends a
+  uniformizer to the class of an inverse Frobenius element at `A`, and a unit of the valuation
+  ring of `K_v` (that is, `v(u) = 1`) to the class of an element of `I_A`.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
 
@@ -68,7 +86,10 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 
 The construction is the counterpart, for the decomposition groups of `Mathlib`'s valuation subrings
 and Tau Ceti's geometric local Artin map, of `New.artinAt` and
-`New.IsPlaceOver.denseRange_localArtin` in `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
+`New.IsPlaceOver.denseRange_localArtin`, and the Frobenius and inertia results are those of
+`New.IsPlaceOver.exists_isFrob_localArtin_eq_inv` and
+`New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, in
+`grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
 `TauCeti.PadicAlgCl.decompositionSubgroupEquiv` and `AlgEquiv.restrictScalarsAutCongr`; the proofs
@@ -184,6 +205,64 @@ theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
 
 end Galois
 
+section FrobeniusInertia
+
+open _root_.ValuativeRel
+
+variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
+  [Algebra K Ω] (e : Ω →+* PadicAlgCl p)
+
+local notation "Kᵥ" =>
+  HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p)
+
+/-- If `τ ∈ G_{K_v}` sends every root of every `X ^ (q_v ^ f) - X`, `f ≠ 0`, to its `n`-th power,
+then `ι ∘ τ ∘ ι⁻¹` is an `n`-Frobenius element for the integers of `ℚ_pᵃˡᵍ`. -/
+private theorem isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup Kᵥ} {n : ℕ}
+    (hn : n ≠ 0) (hτ : ∀ (x : AlgebraicClosure Kᵥ) (f : ℕ), f ≠ 0 → x ^ Nat.card 𝓀[Kᵥ] ^ f = x →
+      DFunLike.coe (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ x = x ^ n) :
+    (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) n
+      ((algebraicClosureEquiv K e).restrictScalarsAutCongr Kᵥ τ :
+        PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+  have hq := natCard_residueField_eq_pow_inertiaDegree p Kᵥ
+  refine isFrob_of_smul_rootOfUnity (inertiaDegree_pos (K := ℚ_[p]) (L := Kᵥ)).ne' hn
+    fun m ζ hm hζ ↦ ?_
+  rw [← hq] at hζ
+  have hx : (algebraicClosureEquiv K e).symm ζ ^ Nat.card 𝓀[Kᵥ] ^ m =
+      (algebraicClosureEquiv K e).symm ζ := by
+    rw [← map_pow, TauCeti.pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m Nat.card_pos.ne') hζ]
+  rw [AlgEquiv.smul_def]
+  refine (AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ ζ).trans ?_
+  rw [hτ _ m hm hx, map_pow, AlgEquiv.apply_symm_apply]
+
+variable [Normal K Ω] [IsAlgClosed Ω]
+
+/-- **Frobenius lifts go to Frobenius elements at `A`.** The image in `D_A` of an arithmetic
+Frobenius lift `τ ∈ G_{K_v}` acts on the residue field of `A` as `y ↦ y ^ q_v`, where `q_v` is the
+order of the residue field of `K_v`. -/
+theorem residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow
+    {τ : Field.absoluteGaloisGroup Kᵥ} (hτ : IsArithFrobeniusLift Kᵥ τ)
+    (y : (integerValuationSubring p).comap e) :
+    IsLocalRing.residue _ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ • y) =
+      IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ] := by
+  refine (isFrob_decompositionSubgroupEquiv_iff K e _ _).mp ?_ y
+  rw [coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
+  exact isFrob_restrictScalarsAutCongr K e Nat.card_pos.ne' (isArithFrobeniusLift_iff.mp hτ)
+
+/-- **Inertia goes to inertia.** The image in `D_A` of an element of the inertia subgroup of
+`G_{K_v}` lies in the inertia group `I_A`. -/
+theorem absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup
+    {τ : Field.absoluteGaloisGroup Kᵥ} (hτ : τ ∈ TauCeti.inertiaSubgroup Kᵥ) :
+    absoluteGaloisGroupEquivDecompositionSubgroup K e τ ∈
+      ((integerValuationSubring p).comap e).inertiaSubgroup K := by
+  rw [← decompositionSubgroupEquiv_mem_inertiaGroup_iff,
+    coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup,
+    ValuationSubring.mem_inertiaGroup_iff]
+  exact isFrob_restrictScalarsAutCongr K e one_ne_zero fun x f hf hx ↦ by
+    rw [pow_one]
+    exact mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.mp hτ x f hf hx
+
+end FrobeniusInertia
+
 section ArtinMap
 
 variable {p : ℕ} [Fact p.Prime] (K : Type) [Field K] [NumberField K] {Ω : Type*} [Field Ω]
@@ -229,6 +308,35 @@ theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
 theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
+
+open _root_.ValuativeRel in
+/-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
+is the class of `s⁻¹` for some `s ∈ D_A` acting on the residue field of `A` as `y ↦ y ^ q_v`,
+where `q_v` is the order of the residue field of `K_v`. -/
+theorem exists_residue_smul_eq_pow_and_geometricArtinMapAt_eq_inv {π : (Kᵥ)ˣ}
+    (hπ : IsUniformizer Kᵥ π) :
+    ∃ s : ((integerValuationSubring p).comap e).decompositionSubgroup K,
+      (∀ y : (integerValuationSubring p).comap e,
+        IsLocalRing.residue _ (s • y) = IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ]) ∧
+      geometricArtinMapAt K e π = (s⁻¹ : TopologicalAbelianization _) := by
+  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (ClassFieldTheory.geometricArtinMap Kᵥ π)
+  refine ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ⁻¹,
+    residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow K e
+      (ClassFieldTheory.isArithFrobeniusLift_inv_of_mk_eq_geometricArtinMap_uniformizer Kᵥ hπ τ hτ),
+    ?_⟩
+  rw [map_inv, QuotientGroup.mk_inv, inv_inv]
+  exact geometricArtinMapAt_eq_mk K e hτ
+
+/-- **Units go into inertia.** For a unit `u` of the valuation ring of `K_v` (that is, `v(u) = 1`),
+`Art_A(u)` is the class of an element of the inertia group `I_A`. -/
+theorem exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq {u : (Kᵥ)ˣ}
+    (hu : ValuativeRel.valuation Kᵥ (u : Kᵥ) = 1) :
+    ∃ g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K,
+      geometricArtinMapAt K e u = (g : TopologicalAbelianization _) := by
+  obtain ⟨τ, hτ⟩ := QuotientGroup.mk_surjective (ClassFieldTheory.geometricArtinMap Kᵥ u)
+  exact ⟨_, absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e
+    (ClassFieldTheory.mem_inertiaSubgroup_of_mk_eq_geometricArtinMap Kᵥ u hu τ hτ),
+    geometricArtinMapAt_eq_mk K e hτ⟩
 
 end ArtinMap
 

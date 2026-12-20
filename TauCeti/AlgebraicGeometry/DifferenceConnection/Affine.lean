@@ -44,6 +44,31 @@ universe u
 
 noncomputable section
 
+/-- The affine base-change comparison for the global sections of finite locally free sheaves. -/
+private def moduleSpecΓPullbackFiniteLocallyFreeIso {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor) ⋙
+        ModuleCat.extendScalars f.hom ≅
+      (FiniteLocallyFreeSheaf.pullback (Spec.map f) ⋙
+        (Scheme.Modules.isFiniteLocallyFree (Spec S)).ι) ⋙ moduleSpecΓFunctor :=
+  (NatIso.ofComponents
+    (G := ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙
+      Scheme.Modules.pullback (Spec.map f)) ⋙ moduleSpecΓFunctor)
+    (fun E ↦ f.moduleSpecΓPullbackIso E.obj) fun {E F} g ↦ by
+      simpa only [Functor.comp_map, ObjectProperty.ι_map,
+        CommRingCat.Hom.moduleSpecΓPullbackIso_hom] using f.moduleSpecΓPullback.naturality g.hom) ≪≫
+    Functor.isoWhiskerRight (pullbackCompιIso (Spec.map f)).symm moduleSpecΓFunctor
+
+private lemma moduleSpecΓPullbackFiniteLocallyFreeIso_app {R S : CommRingCat.{u}} (f : R ⟶ S)
+    (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (moduleSpecΓPullbackFiniteLocallyFreeIso f).app E =
+      f.moduleSpecΓPullbackIso E.obj ≪≫
+        moduleSpecΓFunctor.mapIso (eqToIso (pullback_obj_obj (Spec.map f) E).symm) := by
+  ext1
+  simp only [moduleSpecΓPullbackFiniteLocallyFreeIso, Iso.trans_hom, Iso.app_hom,
+    NatTrans.comp_app, NatIso.ofComponents_hom_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, Iso.symm_hom, pullbackCompιIso_inv_app,
+    Functor.mapIso_hom, eqToIso.hom]
+
 section Affine
 
 variable {R : CommRingCat.{u}} (σ : R ⟶ R)
@@ -67,22 +92,20 @@ def affineToFrobeniusModule :
         (FiniteLocallyFreeSheaf.finite_projective_moduleSpecΓ E.sheaf)⟩
   map {E F} f := ObjectProperty.homMk <| FrobeniusModuleCat.homMk
     (moduleSpecΓFunctor.map f.hom.hom.hom) <| by
-      have hnat := σ.moduleSpecΓPullback.naturality f.hom.hom.hom
-      dsimp only [Functor.comp_map, Iso.trans_hom, CommRingCat.Hom.moduleSpecΓPullbackIso_hom,
-        Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map] at hnat ⊢
-      have hgi : E.globalIso.inv.hom ≫ f.hom.hom.hom =
-          ((FiniteLocallyFreeSheaf.pullback (Spec.map σ)).map f.hom.hom).hom ≫
-            F.globalIso.inv.hom := by
-        have h : E.globalIso.inv ≫ f.hom.hom =
-            (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).map f.hom.hom ≫ F.globalIso.inv := by
-          exact (CommSq.mk (comm_globalIso f)).horiz_inv.w
-        exact congrArg
-          (fun k : (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).obj E.sheaf ⟶ F.sheaf ↦ k.hom) h
-      simp only [CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
-      rw [reassoc_of% hnat, Category.assoc, ← Functor.map_comp, ← Functor.map_comp]
-      congr 1
-      rw [Category.assoc, hgi, ← Category.assoc]
-      simp [FiniteLocallyFreeSheaf.pullback_map_hom, eqToHom_map]
+      have hnat := (moduleSpecΓPullbackFiniteLocallyFreeIso σ).hom.naturality f.hom.hom
+      simp only [Functor.comp_map, ObjectProperty.ι_map, ← Iso.app_hom,
+        moduleSpecΓPullbackFiniteLocallyFreeIso_app, Iso.trans_hom, Functor.mapIso_hom,
+        eqToIso.hom] at hnat
+      have hgi := congrArg (fun k :
+          (FiniteLocallyFreeSheaf.pullback (Spec.map σ)).obj E.sheaf ⟶ F.sheaf ↦ k.hom)
+        (CommSq.mk (comm_globalIso f)).horiz_inv.w
+      simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map,
+        eqToIso.hom, Functor.map_comp, Category.assoc]
+      rw [reassoc_of% hnat]
+      simpa only [Category.assoc, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom]
+        using congrArg (fun k ↦ (σ.moduleSpecΓPullbackIso E.sheaf.obj).hom ≫
+          moduleSpecΓFunctor.map (eqToHom (pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫ k))
+          hgi.symm
   map_id _ := ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <|
     (FrobeniusModuleCat.homMk_hom_f _ _).trans (moduleSpecΓFunctor.map_id _)
   map_comp f g := ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <|
@@ -111,11 +134,12 @@ theorem affineToFrobeniusModule_obj_frobenius
         (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
           E.globalIso.inv.hom)
         ((Spec.map σ).pullbackSections E.sheaf.obj ⊤ m) := by
+  let a := moduleSpecΓFunctor.map
+    (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
+      E.globalIso.inv.hom)
   refine (FrobeniusModuleCat.frobenius_apply ((affineToFrobeniusModule σ).obj E).obj m).trans ?_
-  exact congrArg (moduleSpecΓFunctor.map
-      (eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map σ) E.sheaf).symm ≫
-        E.globalIso.inv.hom))
-    (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul σ E.sheaf.obj m)
+  refine (ModuleCat.comp_apply (σ.moduleSpecΓPullbackIso E.sheaf.obj).hom a _).trans ?_
+  exact congrArg a (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul σ E.sheaf.obj m)
 
 -- Exposed so sheaf projections reduce in the equivalence proofs below.
 /-- The quasi-inverse functor sending a finite projective linearized Frobenius module `(M, L)` over
@@ -411,8 +435,10 @@ private lemma pullbackSections_commSq_step
   refine (congrArg (fun x ↦ (moduleSpecΓFunctor.map (eqToHom p.symm))
     ((Spec.map f).pullbackSections E.obj ⊤ x))
     (AlgebraicGeometry.moduleSpecΓFunctor_map_apply u _)).trans ?_
-  exact (congrArg (moduleSpecΓFunctor.map (eqToHom p.symm)) hnat.symm).trans <|
-      (AlgebraicGeometry.moduleSpecΓFunctor_map_apply (eqToHom p.symm) _).trans h1.symm
+  refine (congrArg (moduleSpecΓFunctor.map (eqToHom p.symm)) hnat.symm).trans <|
+    (AlgebraicGeometry.moduleSpecΓFunctor_map_apply (eqToHom p.symm) _).trans ?_
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at h1 ⊢
+  exact h1.symm
 
 /-- Compatibility of the global-sections base-change isomorphism with the Frobenius operators on
 `affineToFrobeniusModule`. -/
@@ -488,30 +514,20 @@ def affineEquivalencePullbackIso :
         affineToFrobeniusModule τ :=
   NatIso.ofComponents
     (fun E ↦ ObjectProperty.isoMk _ <| FrobeniusModuleCat.isoMkOfFrobenius
-      (f.moduleSpecΓPullbackIso E.sheaf.obj ≪≫
-        moduleSpecΓFunctor.mapIso (eqToIso
-          (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm))
-      (FrobeniusModuleCat.map_extendScalars_frobenius f.hom _ _ fun m ↦
-        affineToFrobeniusModulePullbackIso_frobenius f σ τ h E m))
+      ((moduleSpecΓPullbackFiniteLocallyFreeIso f).app E.sheaf)
+      (FrobeniusModuleCat.map_extendScalars_frobenius f.hom _ _ fun m ↦ by
+        erw [moduleSpecΓPullbackFiniteLocallyFreeIso_app]
+        exact affineToFrobeniusModulePullbackIso_frobenius f σ τ h E m))
     fun {X Y} g ↦ ObjectProperty.hom_ext _ <| FrobeniusModuleCat.hom_ext <| by
-      have hnat :
-          (ModuleCat.extendScalars f.hom).map (moduleSpecΓFunctor.map g.hom.hom.hom) ≫
-            (f.moduleSpecΓPullbackIso Y.sheaf.obj).hom =
-          (f.moduleSpecΓPullbackIso X.sheaf.obj).hom ≫
-            moduleSpecΓFunctor.map ((Scheme.Modules.pullback (Spec.map f)).map g.hom.hom.hom) := by
-        rw [CommRingCat.Hom.moduleSpecΓPullbackIso_hom, CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
-        exact f.moduleSpecΓPullback.naturality g.hom.hom.hom
+      have hnat := (moduleSpecΓPullbackFiniteLocallyFreeIso f).hom.naturality g.hom.hom
+      simp only [Functor.comp_map, ObjectProperty.ι_map] at hnat
       simp only [Functor.comp_map, ObjectProperty.FullSubcategory.comp_hom,
         FrobeniusModuleCat.comp_hom_f, FrobeniusModuleCat.extendScalarsFiniteProjective_map_hom,
         FrobeniusModuleCat.extendScalars_map_hom_f, ObjectProperty.isoMk_hom,
-        ObjectProperty.homMk_hom, FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f,
-        affineToFrobeniusModule_map_hom_hom_f, pullbackTop_map_hom,
-        FiniteLocallyFreeSheaf.pullback_map_hom]
-      -- The two functor projections reduce to the same module of global sections.
-      erw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom,
-        eqToIso.hom, eqToIso.hom, reassoc_of% hnat, Category.assoc, ← moduleSpecΓFunctor.map_comp,
-        ← moduleSpecΓFunctor.map_comp, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-      rfl
+        ObjectProperty.homMk_hom, affineToFrobeniusModule_map_hom_hom_f, pullbackTop_map_hom]
+      erw [FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f,
+        FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f]
+      exact hnat
 
 @[simp]
 lemma affineEquivalencePullbackIso_hom_app_hom_hom_f
@@ -521,8 +537,9 @@ lemma affineEquivalencePullbackIso_hom_app_hom_hom_f
         moduleSpecΓFunctor.map (eqToHom
           (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf).symm) := by
   simp only [affineEquivalencePullbackIso, NatIso.ofComponents_hom_app,
-    ObjectProperty.isoMk, ObjectProperty.homMk_hom,
-    FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f]
+    ObjectProperty.isoMk, ObjectProperty.homMk_hom]
+  erw [FrobeniusModuleCat.isoMkOfFrobenius_hom_hom_f]
+  rw [moduleSpecΓPullbackFiniteLocallyFreeIso_app]
   exact Iso.trans_hom _ _
 
 @[simp]
@@ -533,8 +550,9 @@ lemma affineEquivalencePullbackIso_inv_app_hom_hom_f
         (FiniteLocallyFreeSheaf.pullback_obj_obj (Spec.map f) E.sheaf)) ≫
         (f.moduleSpecΓPullbackIso E.sheaf.obj).inv := by
   simp only [affineEquivalencePullbackIso, NatIso.ofComponents_inv_app,
-    ObjectProperty.isoMk, ObjectProperty.homMk_hom,
-    FrobeniusModuleCat.isoMkOfFrobenius_inv_hom_f]
+    ObjectProperty.isoMk, ObjectProperty.homMk_hom]
+  erw [FrobeniusModuleCat.isoMkOfFrobenius_inv_hom_f]
+  rw [moduleSpecΓPullbackFiniteLocallyFreeIso_app]
   exact Iso.trans_inv _ _
 
 end BaseChange
