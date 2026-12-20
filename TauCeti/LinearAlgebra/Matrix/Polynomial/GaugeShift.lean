@@ -196,7 +196,7 @@ theorem rightFactorGaugeRat_rescale_mul_eq [Fintype n] (q : Kˣ) (M : Matrix n n
     Matrix.map_mul, Matrix.map_mul, smul_mul_assoc, mul_smul_comm, ← Matrix.mul_assoc]
 
 /-- Gauge transformation formula `R(q X) (M(X) (X I - B)) R(X)⁻¹ = (X I - q⁻¹ B) M(X)`. -/
-theorem rightFactorGaugeRat_gauge_eq [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
+theorem map_rescale_rightFactorGaugeRat_mul_mul_inv [Fintype n] (q : Kˣ) (M : Matrix n n K[X])
     (B : Matrix n n K) :
     (rightFactorGaugeRat B).map (TauCeti.RatFunc.rescale q) *
         (M * charmatrix B).map (algebraMap K[X] (RatFunc K)) *

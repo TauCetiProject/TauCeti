@@ -25,7 +25,8 @@ namespace Matrix.GeneralLinearGroup
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
 
 /-- A uniformizer yields an irreducible integer and a compatible unit of the field. -/
-theorem exists_irreducible_unit_of_isUniformizer (P : Place K F) {t : F}
+theorem _root_.TauCeti.Place.exists_irreducible_unit_of_isUniformizer
+    (P : Place K F) {t : F}
     (ht : P.valuation.IsUniformizer t) :
     ∃ (ϖ : P.integers) (π : Fˣ), Irreducible ϖ ∧ algebraMap P.integers F ϖ = π ∧ (π : F) = t := by
   have ht1 := P.isUniformizer_iff_ord_eq_one.mp ht
@@ -38,7 +39,7 @@ theorem sum_cartanExponents_eq_ord_det (P : Place K F) (g : GL (Fin n) F) :
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   have ht1 : P.ord t = 1 := P.isUniformizer_iff_ord_eq_one.mp ht
   have ht0 : t ≠ 0 := fun h ↦ by simp [h] at ht1
-  obtain ⟨ϖ, π, hϖ, hπ, htπ⟩ := exists_irreducible_unit_of_isUniformizer P ht
+  obtain ⟨ϖ, π, hϖ, hπ, htπ⟩ := P.exists_irreducible_unit_of_isUniformizer ht
   obtain ⟨u, hu⟩ :=
     Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents (R := P.integers)
       (ϖ := ϖ) (π := π) hϖ hπ g

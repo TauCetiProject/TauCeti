@@ -86,7 +86,7 @@ theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
 
 /-- Under the canonical identification of the residue field at `∞` with `K`, `rightFactorGaugeRat B`
 evaluates to the identity matrix. -/
-theorem inftyResidue_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
+theorem inftyResidueFieldEquiv_symm_eval_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
     (Place.inftyResidueFieldEquiv K).symm
       ((Place.infty K).eval
         ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩) =
@@ -242,7 +242,7 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
   have hX_mem : (RatFunc.X : RatFunc K) ∈ P₀.integers :=
     P₀.mem_integers_iff_ord_nonneg.mpr
       (by rw [Place.ord_adicOfIrreducible_X_self]; exact zero_le_one)
-  obtain ⟨ϖ, π, hϖ, hπ, hπX⟩ := exists_irreducible_unit_of_isUniformizer P₀ hX_unif
+  obtain ⟨ϖ, π, hϖ, hπ, hπX⟩ := P₀.exists_irreducible_unit_of_isUniformizer hX_unif
   let C : GL (Fin n) (RatFunc K) := (isUnit_charmatrix_map_ratFunc B).unit
   have hC_zero : C.cartanExponents P₀.integers = 0 := by
     refine cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero P₀ C (fun i j ↦ ?_) ?_

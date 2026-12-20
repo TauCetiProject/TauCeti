@@ -23,13 +23,15 @@ public noncomputable section
 
 open Polynomial TauCeti
 
-namespace Matrix
+open Matrix
+
+namespace TauCeti.MatrixDifferenceSystem
 
 variable {K : Type*} [Field K]
 
 /-- Effect of `rightFactorGaugeGL B` on a `MatrixDifferenceSystem` whose matrix is
 `M(X) (X I - B)`. -/
-theorem gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m) K[X])
+theorem matrix_gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m) K[X])
     (B : Matrix (Fin m) (Fin m) K) (A : GL (Fin m) (RatFunc K))
     (hA : (A : Matrix (Fin m) (Fin m) (RatFunc K)) =
       (M * charmatrix B).map (algebraMap K[X] (RatFunc K))) :
@@ -43,6 +45,6 @@ theorem gauge_rightFactorGaugeGL {m : ℕ} (q : Kˣ) (M : Matrix (Fin m) (Fin m)
   -- Matching Units.val_mul and val_map_apply needs both definitional reductions.
   erw [MatrixDifferenceSystem.gauge_matrix, Units.val_mul, Units.val_mul,
     Matrix.GeneralLinearGroup.val_map_apply, coe_rightFactorGaugeGL, hinv, hA]
-  exact rightFactorGaugeRat_gauge_eq q M B
+  exact map_rescale_rightFactorGaugeRat_mul_mul_inv q M B
 
-end Matrix
+end TauCeti.MatrixDifferenceSystem

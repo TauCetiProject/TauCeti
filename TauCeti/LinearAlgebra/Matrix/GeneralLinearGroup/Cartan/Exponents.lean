@@ -101,13 +101,22 @@ noncomputable def cartanExponents (g : GL (Fin n) K) (R : Type*)
   (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
     (Units.val_mk0 _).symm g).choose
 
-/-- The Cartan exponents of `g` are monotone. -/
-theorem monotone_cartanExponents (g : GL (Fin n) K) : Monotone (g.cartanExponents R) := by
-  let h := IsDiscreteValuationRing.exists_irreducible R
-  let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (algebraMap_ne_zero_of_irreducible h.choose_spec)
+private theorem cartanExponents_spec (g : GL (Fin n) K) (R : Type*)
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
+    let h := IsDiscreteValuationRing.exists_irreducible R
+    let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
+      (algebraMap_ne_zero_of_irreducible h.choose_spec)
+    Monotone (g.cartanExponents R) ∧
+      g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₀ ^ g.cartanExponents R i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range := by
+  intro h π₀
   exact (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
-    (Units.val_mk0 _).symm g).choose_spec.1
+    (Units.val_mk0 _).symm g).choose_spec
+
+/-- The Cartan exponents of `g` are monotone. -/
+theorem monotone_cartanExponents (g : GL (Fin n) K) : Monotone (g.cartanExponents R) :=
+  (cartanExponents_spec g R).1
 
 /-- For any uniformizer `ϖ` of `R` with image `π` in `Kˣ`, `g` lies in the `GLₙ(R)` double coset
 of `diag(π^(g.cartanExponents R))`. -/
@@ -117,10 +126,7 @@ theorem mem_doubleCoset_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ)
       (map (n := Fin n) (algebraMap R K)).range
       (map (n := Fin n) (algebraMap R K)).range := by
   let h := IsDiscreteValuationRing.exists_irreducible R
-  let π₀ : Kˣ := Units.mk0 (algebraMap R K h.choose)
-    (algebraMap_ne_zero_of_irreducible h.choose_spec)
-  have hmem := (exists_monotone_mem_doubleCoset_diagGL_zpow (π := π₀) h.choose_spec
-    (Units.val_mk0 _).symm g).choose_spec.2
+  have hmem := (cartanExponents_spec g R).2
   rw [doubleCoset_diagGL_zpow_eq_of_irreducible h.choose_spec hϖ (Units.val_mk0 _).symm hπ] at hmem
   exact hmem
 
