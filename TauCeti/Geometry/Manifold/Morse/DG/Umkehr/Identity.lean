@@ -212,12 +212,11 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
   ((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
     (loopChainOpReversal Y y₀ R)).congr
     (by rw [barraudCorneaCochainCocycle_def])
-    (by rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]; rfl)
-    (funext₂ fun z x ↦ by
-      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ
-        hθ hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x,
-        ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op])
+    -- The direct cocycle of the identity is stated over `id ∘ θ`, which `id_comp` reads as `θ`.
+    (by
+      rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]
+      simp only [ContinuousMap.id_comp])
+    (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm
     -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
     (by
       rw [ContinuationCocycle.ofEq_ν]

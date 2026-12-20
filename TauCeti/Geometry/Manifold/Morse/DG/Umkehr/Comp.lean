@@ -408,10 +408,8 @@ private theorem morseDirectCocycleComp_transpose_map_ν :
       H' Tm₁ T').transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
         (loopChainOpReversal Y₂ z₀ R)).ν =
       (hX₁.morseDirectCochainCocycle ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg'
-        H' Tm₁ T').ν := by
-    funext y x
-    rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-      loopChainOpReversal_op, morseDirectCochainCocycle_ν]
+        H' Tm₁ T').ν :=
+    (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm
   have hφ : ((((hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
       H Tm₀ T).map (loopChainMap R g' hg')).transpose
         (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
@@ -454,9 +452,7 @@ private noncomputable def morseDirectCochainParametrizedCocycleComp
       simp only [TwistingCocycle.map_m, TwistingCocycle.transpose_m, map_neg, map_zsmul_unit,
         loopChainOpReversal_op, map_loopChainMap_barraudCorneaCochainCocycle,
         barraudCorneaCochainCocycle_m])
-    (funext₂ fun z x ↦ by
-      rw [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op, morseDirectCochainCocycle_ν])
+    (morseDirectCochainCocycle_ν_eq_map_transpose ..).symm
     (morseDirectCocycleComp_transpose_map_ν h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁
       hdense₂ hθ₀ hθ hθ₂ hθφ hθψ g hg g' hg' H H' Tm₀ Tm₁ T T')
 
@@ -698,9 +694,9 @@ theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
     hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁
     Γ₂ hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
   rw [dgMorseComplexUmkehrHom_def, dgMorseComplexUmkehrHom_def, dgMorseComplexUmkehrHom_def]
-  exact CochainComplex.nonempty_homotopy_comp_shiftFunctorAdd'_inv_app _ _ _ _ _ _ _ _ _ _ _ _
+  exact ⟨CochainComplex.homotopyCompShiftFunctorAdd'InvApp _ _ _ _ _ _ _ _ _ _ _ _
     (hX₀.dgMorsePoincareDualityIso_hom_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) hP
+      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) hP⟩
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The DG Morse Umkehr map along a composite is the composite of the Umkehr maps, in
