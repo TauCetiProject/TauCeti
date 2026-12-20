@@ -198,7 +198,7 @@ def cohomologyRestrict (φ : H →ₐc[R] K) (n : ℕ) :
   HomologicalComplex.homologyMap (cochainComplexRestrict.{u, v, w} M φ) n
 
 /-- The restriction map is the map that the restriction of cochain complexes induces on homology. -/
-theorem cohomologyRestrict_eq (φ : H →ₐc[R] K) (n : ℕ) :
+theorem cohomologyRestrict_def (φ : H →ₐc[R] K) (n : ℕ) :
     letI := Corestrict (M := M) φ.toCoalgHom
     cohomologyRestrict.{u, v, w} M φ n =
       HomologicalComplex.homologyMap (cochainComplexRestrict.{u, v, w} M φ) n :=
