@@ -29,9 +29,6 @@ locus `zeroLocus K (Ideal.span {P})` of the ideal `(P)`.
 
 ## Main results
 
-* `MvPolynomial.finrank_map_restrictTotalDegree_add_le`: a linear map killing the ideal `(P, Q)`
-  of two relatively prime polynomials has rank on `V_{n + D + E}` at most
-  `dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}`.
 * `MvPolynomial.card_lines_subset_inter_le`: the Bézout bound for lines.
 * `MvPolynomial.finite_setOf_lines_subset_inter`, `MvPolynomial.ncard_setOf_lines_subset_inter_le`:
   the same bound for the set of all common lines.
@@ -47,8 +44,8 @@ space `V_m` of polynomials of total degree at most `m`.
 * Upper bound. Evaluation at `X` kills `P V_{m - D} + Q V_{m - E}`, where `D = deg P` and
   `E = deg Q`, and these two subspaces meet in `P Q V_{m - D - E}` because `P` and `Q` are
   relatively prime. In three variables and for `m ≥ D + E` the rank is therefore at most
-  `D E m + 2 D E` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le`, stated in any finite
-  number of variables).
+  `D E m + 2 D E` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le` in
+  `TauCeti.RingTheory.MvPolynomial.Finrank`, stated in any finite number of variables).
 * Lower bound. Given `L` lines and `N` values of a linear form that is nonconstant on each line,
   avoiding the values at the points where two of the lines meet, the `L N` points of the lines at
   these values are separated by products of `L - 1 + N - 1` affine forms. So evaluation at them
@@ -69,89 +66,6 @@ public section
 open Module Finset
 
 namespace MvPolynomial
-
-section HilbertFunction
-
-variable {σ k : Type*} [Field k]
-
-/-- For relatively prime `P` and `Q ≠ 0` of total degrees `D` and `E`, the multiples
-`P V_{n + E}` and `Q V_{n + D}` of polynomials of bounded total degree meet in `P Q V_n`: if
-`P a = Q b`, then `Q ∣ a`. -/
-private theorem map_mulLeft_inf_map_mulLeft_le {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q)
-    (hQ : Q ≠ 0) (n : ℕ) :
-    (restrictTotalDegree σ k (n + Q.totalDegree)).map (LinearMap.mulLeft k P) ⊓
-        (restrictTotalDegree σ k (n + P.totalDegree)).map (LinearMap.mulLeft k Q) ≤
-      (restrictTotalDegree σ k n).map (LinearMap.mulLeft k (P * Q)) := by
-  rintro _ ⟨⟨a, ha, rfl⟩, b, -, hab⟩
-  obtain ⟨c, rfl⟩ : Q ∣ a := hPQ.symm.dvd_of_dvd_mul_left ⟨b, by simpa [eq_comm] using hab⟩
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  refine ⟨c, (mem_restrictTotalDegree _ _ _).mpr ?_, by simp⟩
-  have := (mem_restrictTotalDegree _ _ _).mp ha
-  rw [totalDegree_mul_of_isDomain hQ hc] at this
-  omega
-
-/-- A linear map `f` on polynomials over a field that kills the ideal `(P, Q)` of two relatively
-prime polynomials of total degrees `D` and `E` has rank at most
-`dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}` on the space `V_{n + D + E}` of
-polynomials of total degree at most `n + D + E`. -/
-theorem finrank_map_restrictTotalDegree_add_le [Finite σ] {M : Type*} [AddCommGroup M]
-    [Module k M] {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q) (f : MvPolynomial σ k →ₗ[k] M)
-    (hfP : ∀ A, f (P * A) = 0) (hfQ : ∀ B, f (Q * B) = 0) (n : ℕ) :
-    finrank k ((restrictTotalDegree σ k (n + P.totalDegree + Q.totalDegree)).map f) +
-        finrank k (restrictTotalDegree σ k (n + Q.totalDegree)) +
-        finrank k (restrictTotalDegree σ k (n + P.totalDegree)) ≤
-      finrank k (restrictTotalDegree σ k (n + P.totalDegree + Q.totalDegree)) +
-        finrank k (restrictTotalDegree σ k n) := by
-  -- If `P` or `Q` is `0`, the other one is a unit and `f = 0`.
-  have hzero : ∀ {U : MvPolynomial σ k}, IsUnit U → (∀ A, f (U * A) = 0) →
-      ∀ m, (restrictTotalDegree σ k m).map f = ⊥ := fun {U} hU hfU m ↦ by
-    refine eq_bot_iff.mpr ?_
-    rintro _ ⟨x, -, rfl⟩
-    simpa [← mul_assoc] using hfU (↑hU.unit⁻¹ * x)
-  rcases eq_or_ne P 0 with rfl | hP
-  · rw [hzero (isRelPrime_zero_left.mp hPQ) hfQ, totalDegree_zero]
-    simp [add_comm]
-  rcases eq_or_ne Q 0 with rfl | hQ
-  · rw [hzero (isRelPrime_zero_right.mp hPQ) hfP, totalDegree_zero]
-    simp [add_comm]
-  set D := P.totalDegree
-  set E := Q.totalDegree
-  let V := restrictTotalDegree σ k
-  let A := (V (n + E)).map (LinearMap.mulLeft k P)
-  let B := (V (n + D)).map (LinearMap.mulLeft k Q)
-  have hA : finrank k A = finrank k (V (n + E)) :=
-    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hP) _).finrank_eq.symm
-  have hB : finrank k B = finrank k (V (n + D)) :=
-    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hQ) _).finrank_eq.symm
-  have hPQ0 : P * Q ≠ 0 := mul_ne_zero hP hQ
-  have hPQV : finrank k ((V n).map (LinearMap.mulLeft k (P * Q))) = finrank k (V n) :=
-    (Submodule.equivMapOfInjective _ (mul_right_injective₀ hPQ0) _).finrank_eq.symm
-  have hinf : A ⊓ B ≤ (V n).map (LinearMap.mulLeft k (P * Q)) :=
-    map_mulLeft_inf_map_mulLeft_le hPQ hQ n
-  -- `P V_{n + E} + Q V_{n + D} ⊆ V_{n + D + E} ∩ ker f`.
-  have hsup : A ⊔ B ≤ V (n + D + E) ⊓ LinearMap.ker f := by
-    refine sup_le ?_ ?_ <;> rintro _ ⟨a, ha, rfl⟩ <;>
-      refine ⟨(mem_restrictTotalDegree _ _ _).mpr ((totalDegree_mul _ _).trans ?_), ?_⟩
-    · have := (mem_restrictTotalDegree _ _ _).mp ha
-      omega
-    · exact hfP a
-    · have := (mem_restrictTotalDegree _ _ _).mp ha
-      omega
-    · exact hfQ a
-  -- Rank–nullity for `f` on `V_{n + D + E}`.
-  have hrn := (f.domRestrict (V (n + D + E))).finrank_range_add_finrank_ker
-  rw [LinearMap.range_domRestrict] at hrn
-  have hker : finrank k ↥(A ⊔ B) ≤ finrank k (LinearMap.ker (f.domRestrict (V (n + D + E)))) := by
-    rw [← (Submodule.comapSubtypeEquivOfLe (hsup.trans inf_le_left)).finrank_eq]
-    refine Submodule.finrank_mono fun x hx ↦ ?_
-    simpa using (hsup hx).2
-  have hsupinf := Submodule.finrank_sup_add_finrank_inf_eq A B
-  have hinf' := Submodule.finrank_mono hinf
-  simp only [V] at *
-  omega
-
-end HilbertFunction
 
 section Lines
 
@@ -280,8 +194,7 @@ theorem card_lines_subset_inter_le [Infinite K] (P Q : MvPolynomial (Fin 3) K)
     (LinearMap.pi fun x : X ↦ (aeval (x : Fin 3 → K)).toLinearMap)
     (fun A ↦ funext fun x ↦ by simp [(hzero x).1]) (fun B ↦ funext fun x ↦ by simp [(hzero x).2])
     (L + t)
-  rw [show L + t + D + E = L + (t + D + E) by ring, finrank_map_pi_aeval_eq_card hXsep, hXcard]
-    at key
+  rw [add_assoc L t D, add_assoc L (t + D) E, finrank_map_pi_aeval_eq_card hXsep, hXcard] at key
   simp only [TauCeti.finrank_restrictTotalDegree, Fintype.card_fin] at key
   -- Compare: `L (t + D + E) ≤ D E (L + t) + D E (D + E) / 2 + 2 D E`, false for `L > D E`.
   have h6 := Nat.mul_le_mul_left 6 key
