@@ -18,7 +18,7 @@ The monoid `H × K` acts on `G` by `(h, k) • g = φ h * g * (ψ k)⁻¹`.
 * `TauCeti.TwoSidedAct φ ψ`: the group `G` with the two-sided action of `H × K`.
 * `TauCeti.TwoSidedAct.mem_orbit_iff`: the orbits are double cosets of the images.
 * `TauCeti.TwoSidedAct.mem_stabilizer_iff`: `(h, k)` stabilizes `g` iff `φ h * g = g * ψ k`.
-* `TauCeti.TwoSidedAct.stabilizerOneMulEquiv`: for one injective map on both sides,
+* `TauCeti.TwoSidedAct.mulEquivStabilizerOne`: for one injective map on both sides,
   the stabilizer of the identity is the diagonal copy of the source group.
 * `TauCeti.TwoSidedAct.map`: the equivariant map of a compatible homomorphism.
 -/
@@ -52,11 +52,9 @@ theorem val_smul (p : H × K) (g : TwoSidedAct φ ψ) :
   (rfl)
 
 /-- **The two-sided action** `(h, k) • g = φ h * g * (ψ k)⁻¹`. -/
-instance : MulAction (H × K) (TwoSidedAct φ ψ) := by
-  letI := MulAction.prodOfSMulCommClass G Gᵐᵒᵖ G
-  letI := MulAction.compHom G (φ.prodMap ((MulEquiv.inv' G).toMonoidHom.comp ψ))
-  exact Function.Injective.mulAction val (fun _ _ h ↦ TwoSidedAct.ext h)
-    (fun p g ↦ mul_assoc (φ p.1) g.val (ψ p.2)⁻¹)
+instance : MulAction (H × K) (TwoSidedAct φ ψ) where
+  one_smul g := TwoSidedAct.ext (by simp)
+  mul_smul p q g := TwoSidedAct.ext (by simp [mul_assoc])
 
 /-- A homomorphism `γ : G →* G'` that is compatible with `a : H →* H'` and `b : K →* K'` is
 equivariant for the two-sided actions. -/
@@ -113,7 +111,7 @@ theorem mem_stabilizer_iff {p : H × K} {g : TwoSidedAct φ ψ} :
 
 /-- If `H` acts on the two sides through the same injective homomorphism, then the stabilizer of `1`
 is `H`, embedded as the pairs `(h, h)`. -/
-def stabilizerOneMulEquiv (hφ : Function.Injective φ) :
+def mulEquivStabilizerOne (hφ : Function.Injective φ) :
     H ≃* MulAction.stabilizer (H × H) (⟨1⟩ : TwoSidedAct φ φ) where
   toFun h := ⟨(h, h), mem_stabilizer_iff.2 (by simp)⟩
   invFun p := p.val.1
@@ -124,14 +122,14 @@ def stabilizerOneMulEquiv (hφ : Function.Injective φ) :
   map_mul' _ _ := rfl
 
 @[simp]
-theorem coe_stabilizerOneMulEquiv (hφ : Function.Injective φ) (h : H) :
-    (stabilizerOneMulEquiv hφ h : H × H) = (h, h) :=
+theorem coe_mulEquivStabilizerOne_apply (hφ : Function.Injective φ) (h : H) :
+    (mulEquivStabilizerOne hφ h : H × H) = (h, h) :=
   (rfl)
 
 @[simp]
-theorem stabilizerOneMulEquiv_symm_apply (hφ : Function.Injective φ)
+theorem mulEquivStabilizerOne_symm_apply (hφ : Function.Injective φ)
     (p : MulAction.stabilizer (H × H) (⟨1⟩ : TwoSidedAct φ φ)) :
-    (stabilizerOneMulEquiv hφ).symm p = (p : H × H).1 :=
+    (mulEquivStabilizerOne hφ).symm p = (p : H × H).1 :=
   (rfl)
 
 end TwoSidedAct

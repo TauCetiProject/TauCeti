@@ -25,7 +25,7 @@ the local Hecke stack.
 
 ## Main definitions
 
-* `TauCeti.TwoSidedAct.autOneMulEquiv`: the automorphisms of `1` are the diagonal pairs.
+* `TauCeti.TwoSidedAct.mulEquivAutOne`: the automorphisms of `1` are the diagonal pairs.
 * `CategoryTheory.NatTrans.twoSidedActionGroupoid i j`: the two-sided action groupoid functor.
 
 ## Main results
@@ -71,23 +71,23 @@ variable {H : Type*} [Group H] {φ : H →* G}
 /-- **The automorphisms of `1` are the diagonal pairs.** If `H` acts on the two sides through the
 same injective homomorphism, then the automorphism group of `1` in the action groupoid is `H`, and
 the label of the automorphism of `h` is `(h, h)`. -/
-def autOneMulEquiv (hφ : Function.Injective φ) :
+def mulEquivAutOne (hφ : Function.Injective φ) :
     H ≃* Aut (ActionCategory.objEquiv (H × H) (TwoSidedAct φ φ) ⟨1⟩) :=
-  (stabilizerOneMulEquiv hφ).trans (ActionCategory.stabilizerMulEquivAut (H × H) _)
+  (mulEquivStabilizerOne hφ).trans (ActionCategory.stabilizerMulEquivAut (H × H) _)
 
 @[simp]
-theorem autOneMulEquiv_apply_hom_hom (hφ : Function.Injective φ) (h : H) :
-    (autOneMulEquiv hφ h).asIso.hom.hom = (h, h) := by
-  rw [autOneMulEquiv, MulEquiv.trans_apply, ActionCategory.stabilizerMulEquivAut_apply_hom_hom,
-    coe_stabilizerOneMulEquiv]
+theorem mulEquivAutOne_apply_hom_hom (hφ : Function.Injective φ) (h : H) :
+    (mulEquivAutOne hφ h).asIso.hom.hom = (h, h) := by
+  rw [mulEquivAutOne, MulEquiv.trans_apply, ActionCategory.stabilizerMulEquivAut_apply_hom_hom,
+    coe_mulEquivStabilizerOne_apply]
 
 -- Read the arrow label of `SingleObj (H × H)` as a pair in `H × H`.
 @[simp]
-theorem autOneMulEquiv_symm_apply (hφ : Function.Injective φ)
+theorem mulEquivAutOne_symm_apply (hφ : Function.Injective φ)
     (e : Aut (ActionCategory.objEquiv (H × H) (TwoSidedAct φ φ) ⟨1⟩)) :
-    (autOneMulEquiv hφ).symm e = (e.asIso.hom.hom : H × H).1 := by
-  obtain ⟨h, rfl⟩ := (autOneMulEquiv hφ).surjective e
-  rw [MulEquiv.symm_apply_apply, autOneMulEquiv_apply_hom_hom]
+    (mulEquivAutOne hφ).symm e = (e.asIso.hom.hom : H × H).1 := by
+  obtain ⟨h, rfl⟩ := (mulEquivAutOne hφ).surjective e
+  rw [MulEquiv.symm_apply_apply, mulEquivAutOne_apply_hom_hom]
 
 end TwoSidedAct
 
