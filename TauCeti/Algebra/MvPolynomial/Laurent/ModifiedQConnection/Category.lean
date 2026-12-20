@@ -104,7 +104,8 @@ semilinear over the integer coordinate scaling by `a`
 (`TauCeti.LaurentRing.ModifiedQConnection.latticeAut_smul`). -/
 def latticeAut : ScalingLattice K q →* (M ≃ₗ[ℤ] M) :=
   (freeAbelianLift (fun i ↦ (Γ.gamma i).toAddEquiv.toIntLinearEquiv) fun i j ↦
-    show Commute _ _ from LinearEquiv.ext fun m ↦ Γ.gamma_comm i j m).comp
+    -- `*` on `M ≃ₗ[ℤ] M` is composition, so `Γ_i * Γ_j = Γ_j * Γ_i` is `gamma_comm` pointwise.
+    (commute_iff_eq _ _).2 <| LinearEquiv.ext fun m ↦ Γ.gamma_comm i j m).comp
     (ScalingLattice.equiv K q).toMonoidHom
 
 /-- The standard generator `e_i` acts by `Γ_i`. -/
