@@ -14,18 +14,32 @@ import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 import TauCeti.Topology.Homotopy.Homotopic.Translation
 
 /-!
-# The action of holomorphic maps of complex tori on first homology
+# The action on first homology of maps of complex tori with affine lifts
 
-Under the lattice equivalence for integral first homology, a holomorphic map of complex tori acts
-by the linear part of its affine lift. Translation on the target is homotopic to the identity,
-so removing the translation reduces the result to the naturality of the lattice equivalence.
+For any continuous map of discrete-submodule quotients with a specified affine lift
+`z ↦ a * z + b`, the action on integral first homology is multiplication by `a` under the
+lattice equivalences. Translation on the target is homotopic to the identity, reducing the
+formula to naturality. For holomorphic maps from full-lattice tori, affine classification
+supplies the lift. A holomorphic self-map homotopic to the identity is then a translation.
 
-## Main declaration
+## Main declarations
 
 * `ContinuousMap.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add`: the homology action of a
   specified affine lift.
 * `ContMDiff.exists_singularHomologyMap_eq_mul`: the affine multiplier gives the induced map
   on lattice displacements.
+* `ContMDiff.exists_eq_add_of_homotopic_id`: a holomorphic self-map homotopic to the identity
+  is a translation.
+
+## References
+
+* Imayoshi and Taniguchi, *An Introduction to Teichmüller Spaces*, §1.2.
+* shuxuezhuyi's Lean Low-Dimensional Topology development:
+  [TorusAffineLift](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/TorusAffineLift.lean)
+  and [TorusMarkedHomotopy](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/TorusMarkedHomotopy.lean),
+  released under the [Apache License 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
+  These formal sources motivate affine lifts and homotopy invariance of period displacements;
+  the proofs here use Tau Ceti's affine classification and singular homology equivalence.
 -/
 
 public section
@@ -76,3 +90,24 @@ theorem ContMDiff.exists_singularHomologyMap_eq_mul
       a * (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
   obtain ⟨a, b, -, hf_mk⟩ := hf.exists_apply_mk_eq_mul_add hn
   exact ⟨a, f.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add hf_mk⟩
+
+/-- A holomorphic self-map of a full-lattice complex torus which is homotopic to the identity
+is translation by a point of the torus. -/
+theorem ContMDiff.exists_eq_add_of_homotopic_id
+    {L : Submodule ℤ ℂ} [DiscreteTopology L] [IsZLattice ℝ L] {n : ℕ∞ω}
+    {f : C(AddAction.orbitRel.Quotient L ℂ, AddAction.orbitRel.Quotient L ℂ)}
+    (hf : ContMDiff 𝓘(ℂ) 𝓘(ℂ) n f) (hn : n ≠ 0)
+    (h : (ContinuousMap.id _).Homotopic f) :
+    ∃ p : AddAction.orbitRel.Quotient L ℂ, ∀ x, f x = x + p := by
+  obtain ⟨a, b, -, hfa⟩ := hf.exists_apply_mk_eq_mul_add hn
+  have hL : L ≠ ⊥ := fun hL ↦ by
+    simpa [hL] using (IsZLattice.span_top (K := ℝ) (L := L))
+  obtain ⟨l, hl, hl0⟩ := L.ne_bot_iff.mp hL
+  let e := L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+  have hmap := f.singularHomologyMap_eq_mul_of_apply_mk_eq_mul_add hfa (e.symm ⟨l, hl⟩)
+  rw [← ContinuousMap.singularHomologyMap_eq_of_homotopic ℤ 1 h,
+    ContinuousMap.singularHomologyMap_id] at hmap
+  have ha : a = 1 := mul_right_cancel₀ hl0 (by simpa [e] using hmap.symm)
+  refine ⟨_root_.Quotient.mk _ b, fun x ↦ ?_⟩
+  induction x using Quotient.inductionOn with | h z =>
+    simpa only [ha, one_mul, L.orbitRelQuotient_mk_add] using hfa z
