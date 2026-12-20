@@ -122,4 +122,25 @@ theorem unipotent_eq_comap_of_surjective (φ : H →ₐc[R] K) (hφ : Function.S
   ext g
   exact mem_unipotent_iff_of_surjective φ hφ l g
 
+/-- A coordinate map fixing the cocharacter preserves the dynamic parabolic. -/
+theorem mapDomain_mem_parabolic_of_comp_eq (ψ : H →ₐc[R] H)
+    {l : H →ₐc[R] LaurentPolynomial R} (h : l.comp ψ = l)
+    {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
+    BialgHom.mapDomain ψ g ∈ parabolic A l := by
+  simpa only [h] using mapDomain_mem_parabolic ψ l hg
+
+/-- A coordinate map fixing the cocharacter commutes with the dynamic limit. -/
+theorem mapDomain_limit_of_comp_eq (ψ : H →ₐc[R] H)
+    {l : H →ₐc[R] LaurentPolynomial R} (h : l.comp ψ = l) (g : parabolic A l) :
+    BialgHom.mapDomain ψ (limit A l g) =
+      limit A l ⟨BialgHom.mapDomain ψ g.val,
+        mapDomain_mem_parabolic_of_comp_eq ψ h g.property⟩ := by
+  rw [mapDomain_limit]
+  have transport (l' : H →ₐc[R] LaurentPolynomial R) (e : l' = l)
+      (x : WithConv (H →ₐ[R] A)) (hx : x ∈ parabolic A l') :
+      limit A l' ⟨x, hx⟩ = limit A l ⟨x, e ▸ hx⟩ := by
+    subst l'
+    rfl
+  exact transport _ h _ (mapDomain_mem_parabolic ψ l g.property)
+
 end BialgHom
