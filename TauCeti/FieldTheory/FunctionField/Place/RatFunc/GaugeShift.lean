@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.RingTheory.Polynomial.Roots
 
