@@ -766,18 +766,10 @@ the row `q = 0`. Only the first differential, from `[eₖ₊₁]` to `[eₖ]`, c
 theorem degeneratesAt_two_filteredSpaceHomologicalSpectralSequence_projectiveMomentFunction :
     (filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) R
       ((sublevel_mono (projectiveMomentFunction ℝ fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ))).comp
-        ha)).DegeneratesAt 2 := by
-  refine (SpectralSequence.degeneratesAt_iff _ 2).2 fun r hr pq pq' ↦ ?_
-  by_cases hrel : (ComplexShape.up' ((-r, r - 1) : ℤ × ℤ)).Rel pq pq'
-  · obtain ⟨p, q⟩ := pq
-    simp only [ComplexShape.up', Prod.mk_add_mk] at hrel
-    subst hrel
-    by_cases hq : q = 0
-    · exact (isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction R ha
-        hlt hle r (by lia) _ (by lia)).eq_of_tgt _ _
-    · exact (isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction R ha
-        hlt hle r (by lia) p hq).eq_of_src _ _
-  · exact HomologicalComplex.shape _ _ _ hrel
+        ha)).DegeneratesAt 2 :=
+  SpectralSequence.degeneratesAt_two_of_oneRow _ (by lia) 0 fun pq hq ↦
+    isZero_filteredSpaceHomologicalSpectralSequence_page_X_projectiveMomentFunction R ha hlt hle 1
+      le_rfl pq.1 hq
 
 end HomologicalPage
 
