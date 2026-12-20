@@ -92,17 +92,12 @@ theorem factor_truncatedAction (hQ : d.monoid ≤ Q) {k l : ℕ} (h : k ≤ l)
   exact (d.coefficientFiltration Q R).factor_truncatedBCHAction d ℒ h g f
 
 /-- Integration of the tropical vertex Lie action on the completion of the coefficient algebra. -/
+@[expose]
 def completedAction (hQ : d.monoid ≤ Q) :
     tropicalVertexGroup (R := R) d ρ →*
       ((d.coefficientFiltration Q R).completion ≃ₐ[R] (d.coefficientFiltration Q R).completion) :=
   letI : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   (d.coefficientFiltration Q R).completedBCHAction d ℒ
-
-/-- With the coefficient inclusion available as a fact, the tropical vertex action agrees
-with the filtered BCH action on the coefficient algebra. -/
-theorem completedAction_eq_completedBCHAction (hQ : d.monoid ≤ Q) [Fact (d.monoid ≤ Q)] :
-    completedAction (R := R) d ρ Q hQ = (d.coefficientFiltration Q R).completedBCHAction d ℒ :=
-  (rfl)
 
 /-- At each cutoff the tropical vertex action is the finite BCH action on the coefficient
 quotient. -/

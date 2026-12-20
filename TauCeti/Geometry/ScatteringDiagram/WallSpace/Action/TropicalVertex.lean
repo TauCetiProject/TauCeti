@@ -91,7 +91,6 @@ theorem completedAction_toCompletion_eq_self_of_normal_apply_eq_zero
     completedAction d ρ Q hQ g ((d.coefficientFiltration Q R).toCompletion a) =
       (d.coefficientFiltration Q R).toCompletion a := by
   let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
-  rw [completedAction_eq_completedBCHAction]
   exact (wallSpaces (R := R) d ρ).completedBCHAction_toCompletion_eq_self_of_normal_apply_eq_zero
     (gradeBy R Q.subtype) (d.coefficientFiltration Q R) hg ha hm
 

@@ -191,16 +191,11 @@ variable (d : PositiveDegrees L) (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) [Dec
 
 /-- The completed BCH group of `strictlyPositiveSubmodule d u Λ` acts on the completed
 positive subalgebra by `R`-algebra automorphisms. -/
+@[expose]
 noncomputable def completedConjugationAction :
     d.completedBCHGroup (fun n ↦ (strictlyPositiveGrading d u Λ n).restrictScalars ℚ) →*
       ((positiveFiltration d u Λ).completion ≃ₐ[R] (positiveFiltration d u Λ).completion) :=
   (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ)
-
-/-- The completed conjugation action is the BCH action for the positive filtration. -/
-theorem completedConjugationAction_eq_completedBCHAction :
-    completedConjugationAction d u Λ =
-      (positiveFiltration d u Λ).completedBCHAction d (strictlyPositiveGrading d u Λ) :=
-  by unfold completedConjugationAction; rfl
 
 /-- At order `k`, the completed conjugation action is the truncated BCH action of the order-`k`
 projection of the group element on the order-`k` projection. -/
