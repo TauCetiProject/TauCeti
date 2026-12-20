@@ -166,8 +166,7 @@ private theorem exists_contMDiffOn_sym_two_mem_iff {Ω : Set ℂ} (hΩo : IsOpen
   obtain ⟨v, hvc, hvu⟩ :=
     exists_contMDiffOn_sym_mem_iff hΩo hSo hSc hud huΩ hp hb hcard₁ two_pos hcard₂
   -- the double point, and elsewhere the two points are distinct
-  refine ⟨v, hvc, hvu, Sym.eq_replicate_of_forall_mem_of_subset_singleton
-    (fun a ha => (hvu _ (huΩ hb) a).1 ha) hcard₁.subset,
+  refine ⟨v, hvc, hvu, Sym.eq_replicate_iff.2 fun a ha => hcard₁.subset ((hvu _ (huΩ hb) a).1 ha),
     fun z hz hzb => Sym.nodup_of_forall_mem_iff (hvu z hz) (hcard₂ z hz hzb), fun p => ?_⟩
   -- the domain: every point of `Ω` lies over the strip
   rw [basepointIntersectionNumber_eq_indicator_of_forall_mem_iff hΩo hSo hSc hud huΩ hp hb

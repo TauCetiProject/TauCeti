@@ -313,8 +313,8 @@ private theorem sym_eq_of_forall_mem_iff_fiber {Ω : Set ℂ} {u : ℂ → ℂ} 
     (h₂ : ∀ w, w ∈ s₂ ↔ w ∈ Ω ∧ u w = z) : s₁ = s₂ := by
   by_cases hzb : z = u b
   · subst hzb
-    rw [Sym.eq_replicate_of_forall_mem_of_subset_singleton (fun w hw => (h₁ w).1 hw) hb₁.subset,
-      Sym.eq_replicate_of_forall_mem_of_subset_singleton (fun w hw => (h₂ w).1 hw) hb₁.subset]
+    rw [Sym.eq_replicate_iff.2 fun w hw => hb₁.subset ((h₁ w).1 hw),
+      Sym.eq_replicate_iff.2 fun w hw => hb₁.subset ((h₂ w).1 hw)]
   · exact Sym.eq_of_forall_mem_iff h₁ h₂ (hn₂ hzb)
 
 /-- **The domain of the unordered fibres of a proper map between open subsets of `ℂ`.** Let `u`
