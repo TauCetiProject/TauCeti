@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.DimensionZero
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
+import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.DimensionZero
 
 /-!
 # Continuation along a map out of a zero-dimensional manifold
