@@ -196,6 +196,12 @@ theorem active_mono : Monotone D.active := by
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
 
+/-- The affine span of each active support is a proper subspace. -/
+theorem affineSpan_levelSupport_ne_top (k : ℕ) (j : D.active k) :
+    affineSpan ℝ (D.levelSupport k j) ≠ ⊤ :=
+  (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+    (D.wall j).finrank_direction_add_one
+
 /-- The real conormal of an active wall at a given cutoff. -/
 abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
   h.realCharacter (D.wall j).normal
@@ -420,9 +426,7 @@ theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
     D.LevelTransportEquiv F k := by
   apply (D.levelTransportEquiv_iff F k).mpr
   intro x y x' y' p q hx hy
-  have hne (j : E.active k) : affineSpan ℝ (E.levelSupport k j) ≠ ⊤ :=
-    (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-      (E.wall j).finrank_direction_add_one
+  have hne := E.affineSpan_levelSupport_ne_top k
   obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ :=
     D.exists_levelTransportShift (E.levelSupport k) hne F k x x' hx
   obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ :=

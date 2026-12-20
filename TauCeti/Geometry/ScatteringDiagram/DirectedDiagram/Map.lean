@@ -206,10 +206,8 @@ private theorem exists_mapTransportShift {E : DirectedDiagram (d := d) h H κ} (
   obtain ⟨z, u, v, p, q, hu, hv, hp, hq⟩ :=
     (D.map f hf).exists_levelTransportShift (Sum.elim (D.levelSupport k) (E.levelSupport k))
       (Sum.rec
-        (fun j => (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-          (D.wall j).finrank_direction_add_one)
-        (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-          (E.wall j).finrank_direction_add_one)) (E.map f hf) k x x' hx
+        (D.affineSpan_levelSupport_ne_top k)
+        (E.affineSpan_levelSupport_ne_top k)) (E.map f hf) k x x' hx
   let zD : WallComplement (D.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inl j)⟩
   let zE : WallComplement (E.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inr j)⟩
   have hu' : u = (D.mapLevelPath f hf k).obj zD := WallComplement.ext hu
