@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
@@ -218,17 +218,15 @@ theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
     dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
       weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l := by
   let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  let I : Set.powersetCard ι l := ⟨Finset.univ.map v, by simp⟩
+  classical
+  let I : Set.powersetCard ι l := Set.powersetCard.ofCard
+    ((Finset.card_image_of_injective Finset.univ v.injective).trans (Finset.card_fin l))
   have hI : I.val ⊆ s := by
     intro i hi
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hi
     exact hv j
   let σ : Equiv.Perm (Fin l) := Tuple.sort v
-  have hmono : StrictMono (v ∘ σ) :=
-    (Tuple.monotone_sort v).strictMono_of_injective (v.injective.comp σ.injective)
-  have hord : v ∘ σ = I.val.orderEmbOfFin I.prop :=
-    Finset.orderEmbOfFin_unique I.prop
-      (fun j ↦ Finset.mem_map_of_mem v (Finset.mem_univ (σ j))) hmono
+  have hord : v ∘ σ = I.val.orderEmbOfFin I.prop := Tuple.comp_sort_eq_orderEmbOfFin v.injective
   intro h
   apply dlogProd_notMem_weightFiltration_of_ordered (A := A) (T := T) s I hI
     (σ.toEmbedding.trans v) (fun j ↦ hv (σ j)) _ hm
