@@ -412,6 +412,13 @@ namespace integralAdelicUnitaryGroup
 
 open finiteAdelicUnitaryGroup
 
+/-- The action of `K₀` on the quotient of `G_f` by a subgroup `H`, by left multiplication.
+Instance search can run out of time looking for it over a concrete CM field, so it is named here
+for use as a local instance. -/
+noncomputable abbrev mulActionQuotient (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+    MulAction (integralAdelicUnitaryGroup E ι) (finiteAdelicUnitaryGroup E ι ⧸ H) :=
+  inferInstance
+
 /-- The determinant of `k ∈ K₀` is an everywhere-integral finite idele. -/
 theorem det_mem_integralUnits (k : integralAdelicUnitaryGroup E ι) :
     GeneralLinearGroup.det ((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) ∈
@@ -869,6 +876,15 @@ theorem adelicUnitaryGroup.ofInfinite_infinitePart_mul {s : ι → ℤˣ}
     adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g * h) =
       g * adelicUnitaryGroup.ofInfinite E s h *
         adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹ :=
+  Subtype.ext <| Prod.ext (by simp) (by simp)
+
+/-- Embedding the product of `g_f` and `k ∈ G_f` into `G(s)` factors through `g` and the inverse
+of its archimedean part: `(1, g_f k) = g (1, k) (g_∞⁻¹, 1)`. -/
+theorem adelicUnitaryGroup.ofFinite_finitePart_mul {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) (k : finiteAdelicUnitaryGroup E ι) :
+    adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g * k) =
+      g * adelicUnitaryGroup.ofFinite E s k *
+        adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g)⁻¹ :=
   Subtype.ext <| Prod.ext (by simp) (by simp)
 
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite

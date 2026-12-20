@@ -33,7 +33,9 @@ enter the integration of forms over oriented rectifiable sets.
 
 In an orthonormal basis `t, e₁, …, eₖ` indexed by `Option ι`, a two-form satisfies
 `f(t, u) = ⟪∑ᵢ conj (f(t, eᵢ)) eᵢ, u⟫` (`AlternatingMap.apply_vecCons_eq_inner_sum`), so
-`∑ᵢ conj (f(t, eᵢ)) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`.
+`∑ᵢ conj (f(t, eᵢ)) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`. Dually, expanding the
+first argument of a real alternating map in an orthonormal basis `(eⱼ)` gives
+`∑ⱼ ⟪eⱼ, y⟫ α(eⱼ, r) = α(y, r)` (`OrthonormalBasis.sum_inner_smul_apply_vecCons`).
 
 ## References
 
@@ -196,3 +198,21 @@ theorem apply_vecCons_eq_inner_sum {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddC
   simp [hL, htt, sum_inner, inner_smul_left, mul_comm]
 
 end AlternatingMap
+
+namespace OrthonormalBasis
+
+open scoped RealInnerProductSpace
+
+/-- **Expanding the first vector in an orthonormal basis**: for a continuous alternating map `α`
+and an orthonormal basis `(eⱼ)`, `∑ⱼ ⟪eⱼ, y⟫ α(eⱼ, r) = α(y, r)`. -/
+theorem sum_inner_smul_apply_vecCons {E ι F : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (b : OrthonormalBasis ι ℝ E) {k : ℕ} (α : E [⋀^Fin (k + 1)]→L[ℝ] F) (y : E)
+    (r : Fin k → E) :
+    ∑ j, ⟪b j, y⟫ • α (Matrix.vecCons (b j) r) = α (Matrix.vecCons y r) := by
+  have h := congrArg (fun z ↦ α.curryLeft z r) (b.sum_repr' y)
+  simp only [map_sum, map_smul, sum_apply, smul_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply] at h
+  exact h
+
+end OrthonormalBasis

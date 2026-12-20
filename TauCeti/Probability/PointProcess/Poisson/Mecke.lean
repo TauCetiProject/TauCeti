@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.Palm
+import TauCeti.MeasureTheory.Integral.Measurable
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Law
@@ -39,11 +43,19 @@ measure `C(B × L) = 𝔼[N(B) 1{N ∈ L}]` on `X × Measure X`, as the image of
 * `TauCeti.Probability.IsPoissonRandomMeasure.campbellMeasure_eq_map`: the Campbell measure of a
   Poisson random measure with σ-finite intensity.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_mecke`: the Mecke equation.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`: almost surely no two
+  distinct atoms of `N` form a pair in a given `Λ ⊗ Λ`-null set.
+
+Applied to `f(x, μ) = μ({y ≠ x | (x, y) ∈ B})`, the Mecke equation bounds the mean of
+`∫ f(x, N) N(dx)`, which counts the ordered pairs of distinct atoms in a set `B` of pairs, by
+`(Λ ⊗ Λ)(B)`: adding `δ_x` to `N` gives no mass to the points `y ≠ x`. So when `B` is
+`Λ ⊗ Λ`-null, almost surely no two distinct atoms form a pair in `B`. This is how general position
+of Poisson processes is proved: the exceptional configurations are null sets of pairs.
 
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
-  Theorem 4.1, p. 27.
+  Theorem 4.1, p. 27, and, for the second factorial moment measure `Λ ⊗ Λ`, Corollary 4.10, p. 34.
 -/
 
 public section
@@ -243,5 +255,100 @@ theorem IsPoissonRandomMeasure.lintegral_mecke [SigmaFinite Λ] (h : IsPoissonRa
   have hC := Measure.lintegral_campbellMeasure (P := P) hN.aemeasurable hf
   rw [h.campbellMeasure_eq_map, lintegral_map hf hm] at hC
   exact hC.symm.trans (lintegral_prod _ (hf.comp hm).aemeasurable)
+
+/-- The mass that `μ` restricted to `S` gives to the partners `y` of `x` in `T`, scaled by
+`(1 + μ S)⁻¹` so that it is the evaluation of a finite kernel. -/
+private def pairMass (S : Set X) (T : Set (X × X)) (x : X) (μ : Measure X) : ℝ≥0∞ :=
+  (1 + μ S)⁻¹ * μ.restrict S (Prod.mk x ⁻¹' T)
+
+/-- `pairMass S T` is jointly measurable: it is the evaluation on the sections of `T` of a finite
+kernel. -/
+private theorem measurable_pairMass {S : Set X} (hS : MeasurableSet S) {T : Set (X × X)}
+    (hT : MeasurableSet T) : Measurable (uncurry (pairMass S T)) := by
+  let κ : Kernel (Measure X) X := (Kernel.mk _ (Measure.measurable_restrict hS)).normalize
+  have h := Kernel.measurable_kernel_prodMk_left (κ := Kernel.prodMkLeft X κ)
+    (t := {p : (X × Measure X) × X | (p.1.1, p.2) ∈ T})
+    ((measurable_fst.fst.prodMk measurable_snd) hT)
+  convert h using 1
+  ext ⟨x, μ⟩
+  simp [pairMass, κ, Kernel.normalize_apply, preimage]
+
+/-- By the Mecke equation, for a set `T` of pairs off the diagonal, the mean of
+`∫ pairMass S T x N N(dx)` is at most `(Λ ⊗ Λ)(T)`: adding the point `x` to `N` adds no partner
+of `x`. -/
+private theorem IsPoissonRandomMeasure.lintegral_lintegral_pairMass_le [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {S : Set X} (hS : MeasurableSet S) {T : Set (X × X)}
+    (hT : MeasurableSet T) (hdiag : ∀ x, (x, x) ∉ T) :
+    ∫⁻ ω, ∫⁻ x, pairMass S T x (N ω) ∂N ω ∂P ≤ Λ.prod Λ T := by
+  rw [h.lintegral_mecke (measurable_pairMass hS hT), Measure.prod_apply hT]
+  refine lintegral_mono fun x ↦ ?_
+  rw [← h.lintegral_apply (measurable_prodMk_left hT)]
+  refine lintegral_mono fun ω ↦ ?_
+  rw [pairMass]
+  refine (mul_le_of_le_one_left' (ENNReal.inv_le_one.2 le_self_add)).trans ?_
+  refine (Measure.restrict_le_self _).trans ?_
+  simp [Measure.dirac_apply' _ (measurable_prodMk_left hT), hdiag x]
+
+/-- Inside a measurable set `S` of finite intensity, almost surely no two distinct atoms of a
+Poisson random measure with σ-finite intensity `Λ` form a pair in a measurable `Λ ⊗ Λ`-null set. -/
+private theorem IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero_of_mem [SigmaFinite Λ]
+    [MeasurableEq X] (h : IsPoissonRandomMeasure P N Λ) {S : Set X} (hS : MeasurableSet S)
+    (hΛS : Λ S ≠ ∞) {T : Set (X × X)} (hT : MeasurableSet T) (hΛT : Λ.prod Λ T = 0) :
+    ∀ᵐ ω ∂P, ∀ x ∈ (N ω).positiveSingletons, ∀ y ∈ (N ω).positiveSingletons, x ∈ S → y ∈ S →
+      x ≠ y → (x, y) ∉ T := by
+  have := h.isProbabilityMeasure
+  -- Only the pairs of points of `S` off the diagonal matter.
+  set T' : Set (X × X) := (T ∩ S ×ˢ S) \ diagonal X
+  have hT' : MeasurableSet T' := (hT.inter (hS.prod hS)).diff measurableSet_diagonal
+  have hmean : ∫⁻ ω, ∫⁻ x, pairMass S T' x (N ω) ∂N ω ∂P = 0 :=
+    nonpos_iff_eq_zero.mp ((h.lintegral_lintegral_pairMass_le hS hT' fun x hx ↦ hx.2 rfl).trans
+      ((measure_mono (sdiff_subset.trans inter_subset_left)).trans hΛT.le))
+  have hfin : ∀ᵐ ω ∂P, N ω S ≠ ∞ := by
+    refine (MeasureTheory.ae_lt_top ((Measure.measurable_coe hS).comp h.measurable) ?_).mono
+      fun _ h ↦ h.ne
+    rwa [Function.comp_def, h.lintegral_apply hS]
+  -- The integrand vanishes off `S`, so the inner integral only sees `N ω` restricted to `S`, whose
+  -- mass is almost surely finite; this makes the inner integral almost everywhere measurable.
+  have hmeas : AEMeasurable (fun ω ↦ ∫⁻ x, pairMass S T' x (N ω) ∂N ω) P := by
+    refine (Measurable.aemeasurable_lintegral_measure (μ := fun ω ↦ (N ω).restrict S)
+      (f := fun ω x ↦ pairMass S T' x (N ω))
+      ((measurable_pairMass hS hT').comp (measurable_snd.prodMk (h.measurable.comp measurable_fst)))
+      (h.restrict hS).measurable (hfin.mono fun ω hω ↦ by rwa [Measure.restrict_apply_univ])).congr
+      (.of_forall fun ω ↦ setLIntegral_eq_of_support_subset fun x hx ↦ ?_)
+    by_contra hxS
+    have : Prod.mk x ⁻¹' T' = ∅ := eq_empty_of_forall_notMem fun y hy ↦ hxS hy.1.2.1
+    exact hx (by simp [pairMass, this])
+  filter_upwards [(lintegral_eq_zero_iff' hmeas).1 hmean, hfin] with ω hω hωS x hx y hy hxS hyS
+    hxy hxyT
+  -- The atom `x` contributes `pairMass S T' x (N ω) * N ω {x}` to an integral that vanishes, while
+  -- both factors are positive: the first because the atom `y` is a partner of `x`.
+  have hle : pairMass S T' x (N ω) * N ω {x} ≤ 0 := by
+    rw [← lintegral_singleton (μ := N ω) (fun z ↦ pairMass S T' z (N ω)) x]
+    exact (setLIntegral_le_lintegral _ _).trans_eq hω
+  have hy' : y ∈ Prod.mk x ⁻¹' T' := ⟨⟨hxyT, hxS, hyS⟩, hxy⟩
+  have hpos : pairMass S T' x (N ω) ≠ 0 := by
+    refine mul_ne_zero (ENNReal.inv_ne_zero.2 (by simp [hωS])) fun h0 ↦
+      (Measure.mem_positiveSingletons_iff _ _).1 hy ?_
+    rw [Measure.restrict_apply (measurable_prodMk_left hT')] at h0
+    exact measure_mono_null (singleton_subset_iff.2 (mem_inter hy' hyS)) h0
+  exact mul_ne_zero hpos ((Measure.mem_positiveSingletons_iff _ _).1 hx)
+    (nonpos_iff_eq_zero.mp hle)
+
+/-- **Distinct atoms avoid null sets of pairs.** For a Poisson random measure `N` with σ-finite
+intensity `Λ` on a space with measurable diagonal, and a set `B` of pairs with
+`(Λ ⊗ Λ)(B) = 0`, almost surely no two distinct atoms `x ≠ y` of `N` form a pair `(x, y) ∈ B`. -/
+theorem IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero [SigmaFinite Λ] [MeasurableEq X]
+    (h : IsPoissonRandomMeasure P N Λ) {B : Set (X × X)} (hB : Λ.prod Λ B = 0) :
+    ∀ᵐ ω ∂P, ∀ x ∈ (N ω).positiveSingletons, ∀ y ∈ (N ω).positiveSingletons, x ≠ y →
+      (x, y) ∉ B := by
+  obtain ⟨T, hBT, hT, hΛT⟩ := exists_measurable_superset_of_null hB
+  have hn (n : ℕ) := h.ae_notMem_of_prod_eq_zero_of_mem (measurableSet_spanningSets Λ n)
+    (measure_spanningSets_lt_top Λ n).ne hT hΛT
+  filter_upwards [ae_all_iff.2 hn] with ω hω x hx y hy hxy hxyB
+  -- Both atoms lie in the spanning set whose index is the larger of theirs.
+  have hmono := monotone_spanningSets Λ
+  exact hω (max (spanningSetsIndex Λ x) (spanningSetsIndex Λ y)) x hx y hy
+    (hmono (le_max_left _ _) (mem_spanningSetsIndex Λ x))
+    (hmono (le_max_right _ _) (mem_spanningSetsIndex Λ y)) hxy (hBT hxyB)
 
 end TauCeti.Probability

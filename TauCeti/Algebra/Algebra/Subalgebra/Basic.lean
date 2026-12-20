@@ -47,6 +47,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   different base rings, with the same underlying set.
 * `Subalgebra.coe_ringEquivOfSetEq_apply` and `Subalgebra.coe_ringEquivOfSetEq_symm_apply`: the
   isomorphism and its inverse commute with the inclusions into `A`.
+* `Subalgebra.inclusion_comp_inclusion`: successive subalgebra inclusions compose to the
+  inclusion given by transitivity.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
   exactly when it contains `t`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
@@ -64,6 +66,14 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 public section
 
 namespace Subalgebra
+
+/-- Two subalgebra inclusions compose to the inclusion given by transitivity. -/
+@[simp]
+theorem inclusion_comp_inclusion {R B : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] {A C D : Subalgebra R B} (hAC : A ≤ C) (hCD : C ≤ D) :
+    (Subalgebra.inclusion hCD).comp (Subalgebra.inclusion hAC) =
+      Subalgebra.inclusion (hAC.trans hCD) :=
+  AlgHom.ext (Subalgebra.inclusion_inclusion hAC hCD)
 
 section Transport
 

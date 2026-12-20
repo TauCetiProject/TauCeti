@@ -83,20 +83,20 @@ noncomputable def hyperbolic (hM : Function.Injective (Module.Dual.eval K M)) :
     SpinPolarizationData (QuadraticForm.dualProd K M) :=
   ofIsComplOfPairing (Submodule.isCompl_fst_snd K (Module.Dual K M) M).symm
     (isTotallyIsotropic_iff.mpr fun v hv => by
-      rw [QuadraticForm.dualProd_apply, Submodule.mem_snd_iff.mp hv, LinearMap.zero_apply])
+      rw [QuadraticForm.dualProd_apply, Submodule.mem_snd.mp hv, LinearMap.zero_apply])
     (isTotallyIsotropic_iff.mpr fun v hv => by
-      rw [QuadraticForm.dualProd_apply, Submodule.mem_fst_iff.mp hv, map_zero])
+      rw [QuadraticForm.dualProd_apply, Submodule.mem_fst.mp hv, map_zero])
     ((Submodule.fstEquiv K (Module.Dual K M) M) ≪≫ₗ
       (Submodule.sndEquiv K (Module.Dual K M) M).dualMap)
     (fun y x => by
-      rw [polar_dualProd, Submodule.mem_snd_iff.mp x.property, LinearMap.zero_apply, zero_add,
+      rw [polar_dualProd, Submodule.mem_snd.mp x.property, LinearMap.zero_apply, zero_add,
         LinearEquiv.trans_apply, LinearEquiv.dualMap_apply, Submodule.fstEquiv_apply,
         Submodule.sndEquiv_apply])
     (fun x hx => by
-      refine Subtype.ext (Prod.ext (Submodule.mem_snd_iff.mp x.property)
+      refine Subtype.ext (Prod.ext (Submodule.mem_snd.mp x.property)
         ((injective_iff_map_eq_zero _).mp hM _ (LinearMap.ext fun f => ?_)))
-      have := hx ⟨(f, 0), Submodule.mem_fst_iff.mpr rfl⟩
-      rwa [polar_dualProd, Submodule.mem_snd_iff.mp x.property, LinearMap.zero_apply,
+      have := hx ⟨(f, 0), Submodule.mem_fst.mpr rfl⟩
+      rwa [polar_dualProd, Submodule.mem_snd.mp x.property, LinearMap.zero_apply,
           zero_add] at this)
 
 variable (hM : Function.Injective (Module.Dual.eval K M))
