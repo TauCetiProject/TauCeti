@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 public import TauCeti.Geometry.ScatteringDiagram.FiniteWallDiagram.Basic
-import TauCeti.Data.List.Forall2
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Coarsening
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
 
