@@ -53,10 +53,8 @@ form an almost everywhere measurable function. -/
 theorem aemeasurable_ofReal_rademacherMoment_rpow (g : ι → Lp E p μ) :
     AEMeasurable (fun ω ↦ ENNReal.ofReal (rademacherMoment p.toReal fun i ↦ g i ω) ^ p.toReal)
       μ := by
-  have hsum (ε : ι → ℤˣ) : AEStronglyMeasurable (fun ω ↦ ∑ i, ε i • g i ω) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (Lp.aestronglyMeasurable (g i)).const_smul _
   simp_rw [ofReal_rademacherMoment_rpow _ ENNReal.toReal_nonneg]
-  exact (Finset.aemeasurable_fun_sum _ fun ε _ ↦ (hsum ε).eNorm.pow_const _).const_mul _
+  fun_prop
 
 /-- Fubini's identity for Rademacher moments in `Lᵖ`, `1 ≤ p < ∞`: the `p`-th power of the
 Rademacher `p`-th moment of a finite family `g` in `Lᵖ(μ; E)` is the integral of the `p`-th powers
@@ -66,18 +64,16 @@ theorem lintegral_ofReal_rademacherMoment_rpow (hp : p ≠ ∞) (g : ι → Lp E
       ENNReal.ofReal (rademacherMoment p.toReal g) ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have hsum (ε : ι → ℤˣ) : AEStronglyMeasurable (fun ω ↦ ∑ i, ε i • g i ω) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (Lp.aestronglyMeasurable (g i)).const_smul _
   simp_rw [ofReal_rademacherMoment_rpow _ hq.le]
   rw [lintegral_const_mul' _ _ (by simp),
-    lintegral_finsetSum' _ fun ε _ ↦ (hsum ε).eNorm.pow_const _]
+    lintegral_finsetSum' _ fun ε _ ↦ (by fun_prop)]
   congr 1
   refine Finset.sum_congr rfl fun ε _ ↦ ?_
   let : IsBoundedSMul ℤ E := .of_norm_smul_le norm_zsmul_le
-  rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (hsum ε)]
+  rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (by fun_prop)]
   simp_rw [Units.smul_def]
   rw [← Lp.eNorm_sum_smul_eq_eLpNorm g Finset.univ (fun i ↦ (ε i : ℤ))]
-  congr 2
+  rfl
 
 end Pointwise
 
