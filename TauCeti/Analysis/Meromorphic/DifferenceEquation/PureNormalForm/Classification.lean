@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PureNormalForm.Basic
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Linear.Biproduct
+import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Category.ModuleCat.Simple
 import TauCeti.CategoryTheory.Preadditive.BiproductEnd
 import TauCeti.RingTheory.RootsOfUnity.ZPowers
@@ -75,8 +76,7 @@ private theorem rroHom_apply {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c�
     (f : ramifiedRankOne r p a₁ c₁ ⟶ ramifiedRankOne r p a₂ c₂) (x : Ramified 𝕜 r) :
     (f.hom.f x : Ramified 𝕜 r) = x * rroHomVal f := by
   let g : Ramified 𝕜 r →ₗ[Ramified 𝕜 r] Ramified 𝕜 r := f.hom.f.hom
-  have h : g x = x • g 1 := by simpa only [smul_eq_mul, mul_one] using g.map_smul x 1
-  exact h.trans (smul_eq_mul x (g 1))
+  exact (Dual.apply_one_mul_eq g x).symm.trans (mul_comm _ _)
 
 private theorem rroHom_ext {r : ℕ+} {p : 𝕜ˣ} {a₁ a₂ : ℤ} {c₁ c₂ : 𝕜ˣ}
     {f g : ramifiedRankOne r p a₁ c₁ ⟶ ramifiedRankOne r p a₂ c₂}
