@@ -64,8 +64,8 @@ namespace CoalgHom
 section
 
 variable {R C D W : Type*} [CommSemiring R]
-variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
-variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable [AddCommMonoid C] [Module R C] [CoalgebraStruct R C]
+variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
 /-- The map `(f ⊗ g) ∘ Δ : C → D ⊗ W`, `c ↦ ∑ f c₁ ⊗ g c₂`, for a morphism of coalgebras
@@ -81,6 +81,15 @@ theorem mapComul_def (f : C →ₗc[R] D) (g : C →ₗ[R] W) :
 theorem mapComul_apply (f : C →ₗc[R] D) (g : C →ₗ[R] W) (c : C) :
     mapComul f g c = TensorProduct.map (f : C →ₗ[R] D) g (Coalgebra.comul (R := R) c) :=
   (rfl)
+
+end
+
+section
+
+variable {R C D W : Type*} [CommSemiring R]
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
+variable [AddCommMonoid W] [Module R W]
 
 /-- The counit of `D` recovers `g` from `(f ⊗ g) ∘ Δ`. -/
 @[simp]

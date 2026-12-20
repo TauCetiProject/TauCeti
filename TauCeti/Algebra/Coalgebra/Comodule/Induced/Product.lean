@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Adjunction
-public import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 
 /-!
@@ -62,10 +60,8 @@ variable {f : C →ₗc[R] D} {g : C →ₗ[R] W}
 private theorem bijective_lTensor_mapComul (hg : Function.Bijective (mapComul f g))
     (X : Type*) [AddCommMonoid X] [Module R X] :
     Function.Bijective ((mapComul f g).lTensor X) := by
-  let e := LinearEquiv.ofBijective _ hg
-  have he : e.toLinearMap = mapComul f g := (rfl)
-  rw [← he, ← LinearEquiv.coe_lTensor]
-  exact LinearEquiv.bijective _
+  exact TensorProduct.map_bijective
+    (Function.bijective_id : Function.Bijective (LinearMap.id : X →ₗ[R] X)) hg
 
 variable [Module.Flat R C]
 
@@ -86,8 +82,8 @@ private theorem mem_induced_of_lTensor_mapComul (hg : Function.Bijective (mapCom
     t ∈ induced f V := by
   rw [mem_induced_iff]
   apply (bijective_lTensor_mapComul hg (V ⊗[R] D)).injective
-  rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm, ht, rTensor_coact_assoc, ← ht,
-    ← LinearMap.lTensor_comp_apply]
+  rw [LinearMap.lTensor_assoc_symm, LinearMap.lTensor_rTensor_comm, ht,
+    TensorProduct.rTensor_coact_assoc, ← ht, ← LinearMap.lTensor_comp_apply]
   congr 3
   exact LinearMap.ext fun c ↦ (lTensor_mapComul f g c).symm
 

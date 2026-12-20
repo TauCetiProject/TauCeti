@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Hom
-public import Mathlib.RingTheory.Coalgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 
 /-!
@@ -284,7 +283,7 @@ open TauCeti.Comodule
 
 variable {R C D W : Type*} [CommSemiring R]
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
-variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable [AddCommMonoid D] [Module R D] [CoalgebraStruct R D]
 variable [AddCommMonoid W] [Module R W]
 
 /-- The map `(f ⊗ g) ∘ Δ` is a morphism of left `D`-comodules. -/

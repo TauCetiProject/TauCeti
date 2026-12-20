@@ -436,13 +436,15 @@ end LinearMap
 
 open scoped TensorProduct
 
-namespace TauCeti.Comodule
+open TauCeti.Comodule
+
+namespace TensorProduct
 
 section
 
 variable {R D V W : Type*} [CommSemiring R]
 variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
-variable [AddCommMonoid V] [Module R V] [Comodule R D V]
+variable [AddCommMonoid V] [Module R V] [TauCeti.Comodule R D V]
 variable [AddCommMonoid W] [Module R W]
 
 /-- Coassociativity of `V`, with a factor `W` on the right. -/
@@ -472,4 +474,4 @@ theorem rTensor_coact_assoc (x : V ⊗[R] W) :
 
 end
 
-end TauCeti.Comodule
+end TensorProduct
