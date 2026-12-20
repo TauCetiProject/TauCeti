@@ -173,7 +173,13 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   have hχ : χ ∈ f.semiInvariantFunctionals h VW := by
     have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C VW V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C VW W) ψ.property)
-    -- LinearMap.coprod is the sum of the two functionals composed with the projections.
+    have hsum : φ.val.coprod ψ.val = φ.val ∘ₗ (prodFst : Hom R C (V × W) V).toLinearMap +
+        ψ.val ∘ₗ (prodSnd : Hom R C (V × W) W).toLinearMap := by
+      apply LinearMap.ext
+      intro x
+      simp only [LinearMap.coprod_apply, LinearMap.add_apply, LinearMap.comp_apply,
+        Hom.coe_toLinearMap, prodFst_apply, prodSnd_apply]
+    rw [show χ = φ.val.coprod ψ.val from rfl, hsum]
     exact hadd
   obtain ⟨U, hU, q, ε, hq, hp⟩ := Φ.exists_pairing_eq_pairing_shrink_range hC VW ⟨χ, hχ⟩
   have hqij : (q.comp i) m = (q.comp j) n := by
