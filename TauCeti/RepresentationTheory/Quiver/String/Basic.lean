@@ -30,7 +30,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (IsWordFactor)
+open _root_.Quiver.Path (IsInfix)
 
 universe u v w
 
@@ -39,13 +39,13 @@ variable {k : Type w} [Semiring k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
 /-- A finite string avoids backtracking and the zero paths in either orientation. -/
 structure IsString (I : Ideal (pathAlgebra k Q)) {a b : Symmetrify Q} (w : Path a b) : Prop where
   /-- No arrow is immediately followed by its formal inverse. -/
-  reduced : ∀ {i j : Symmetrify Q} (e : i ⟶ j), ¬ IsWordFactor (e.toPath.cons (reverse e)) w
+  reduced : ∀ {i j : Symmetrify Q} (e : i ⟶ j), ¬ IsInfix (e.toPath.cons (reverse e)) w
   /-- Direct factors survive. -/
   direct : ∀ {i j : Q} (p : Path i j), p.length ≠ 0 →
-    IsWordFactor (Symmetrify.of.mapPath p) w → (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I
+    IsInfix (Symmetrify.of.mapPath p) w → (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I
   /-- Inverses of reversed factors survive. -/
   inverse : ∀ {i j : Q} (p : Path i j), p.length ≠ 0 →
-    IsWordFactor (Symmetrify.of.mapPath p).reverse w → (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I
+    IsInfix (Symmetrify.of.mapPath p).reverse w → (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I
 
 namespace IsString
 
@@ -66,7 +66,7 @@ theorem of_le (h : IsString I p) (hle : J ≤ I) : IsString J p where
   inverse q hn hf hq := h.inverse q hn hf (hle hq)
 
 /-- Every contiguous factor of a string is a string. -/
-theorem factor (h : IsString I p) {q : Path c d} (hf : IsWordFactor q p) : IsString I q where
+theorem factor (h : IsString I p) {q : Path c d} (hf : IsInfix q p) : IsString I q where
   reduced e he := h.reduced e (he.trans hf)
   direct r hn hr := h.direct r hn (hr.trans hf)
   inverse r hn hr := h.inverse r hn (hr.trans hf)

@@ -25,50 +25,54 @@ section Factor
 variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
 
 /-- A specified contiguous factor, with both its endpoints retained. -/
-def IsWordFactor (p : Path i j) (q : Path a b) : Prop :=
+def IsInfix (p : Path i j) (q : Path a b) : Prop :=
   ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r
 
-theorem isWordFactor_def {p : Path i j} {q : Path a b} :
-    IsWordFactor p q ↔ ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r :=
+theorem isInfix_def {p : Path i j} {q : Path a b} :
+    IsInfix p q ↔ ∃ (l : Path a i) (r : Path j b), q = (l.comp p).comp r :=
   Iff.rfl
 
 /-- Translate the endpoint-indexed factor test to the total path API. -/
-theorem isWordFactor_iff_mem_pathsContaining {p : Path i j} {q : Path a b} :
-    IsWordFactor p q ↔ (⟨a, b, q⟩ : TauCeti.Quiver.TotalPath V) ∈
+theorem isInfix_iff_mem_pathsContaining {p : Path i j} {q : Path a b} :
+    IsInfix p q ↔ (⟨a, b, q⟩ : TauCeti.Quiver.TotalPath V) ∈
       TauCeti.Quiver.TotalPath.pathsContaining {⟨i, j, p⟩} := by
-  simp [IsWordFactor]
+  simp [IsInfix]
 
-namespace IsWordFactor
+namespace IsInfix
 
 variable {p : Path i j} {q : Path a b} {r : Path c d}
 
+/-- Every path is an infix of itself. -/
+@[refl, simp]
+theorem refl (p : Path i j) : IsInfix p p := ⟨.nil, .nil, by simp⟩
+
 /-- A prefix is a factor. -/
-theorem «prefix» (l : Path a b) (t : Path b c) : IsWordFactor l (l.comp t) :=
+theorem «prefix» (l : Path a b) (t : Path b c) : IsInfix l (l.comp t) :=
   ⟨.nil, t, by rw [Path.nil_comp]⟩
 
 /-- A suffix is a factor. -/
-theorem suffix (l : Path a b) (t : Path b c) : IsWordFactor t (l.comp t) :=
+theorem suffix (l : Path a b) (t : Path b c) : IsInfix t (l.comp t) :=
   ⟨l, .nil, rfl⟩
 
 /-- A factor of a factor is a factor. -/
-theorem trans (h : IsWordFactor p q) (g : IsWordFactor q r) : IsWordFactor p r := by
+theorem trans (h : IsInfix p q) (g : IsInfix q r) : IsInfix p r := by
   obtain ⟨l, t, rfl⟩ := h
   obtain ⟨u, v, rfl⟩ := g
   exact ⟨u.comp l, t.comp v, by simp only [Path.comp_assoc]⟩
 
 /-- A factor is at most as long as the original word. -/
-theorem length_le (h : IsWordFactor p q) : p.length ≤ q.length := by
+theorem length_le (h : IsInfix p q) : p.length ≤ q.length := by
   obtain ⟨l, t, rfl⟩ := h
   rw [Path.length_comp, Path.length_comp]
   omega
 
 /-- Reversal interchanges the left and right contexts. -/
-theorem reverse [HasReverse V] (h : IsWordFactor p q) :
-    IsWordFactor p.reverse q.reverse := by
+theorem reverse [HasReverse V] (h : IsInfix p q) :
+    IsInfix p.reverse q.reverse := by
   obtain ⟨l, t, rfl⟩ := h
   exact ⟨t.reverse, l.reverse, by rw [Path.reverse_comp, Path.reverse_comp, Path.comp_assoc]⟩
 
-end IsWordFactor
+end IsInfix
 
 end Factor
 
@@ -77,8 +81,8 @@ section
 variable {V : Type u} [Quiver.{v} V] {i j a b c d : V}
 
 /-- A factor involving the new last letter is a suffix. -/
-theorem IsWordFactor.cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
-    IsWordFactor q (p.cons e) ↔ IsWordFactor q p ∨
+theorem IsInfix.cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
+    IsInfix q (p.cons e) ↔ IsInfix q p ∨
       ∃ (h : j = c) (l : Path a i), p.cons e = (l.comp q).cast rfl h := by
   constructor
   · rintro ⟨l, r, hr⟩
@@ -94,9 +98,9 @@ theorem IsWordFactor.cons_iff {q : Path i j} {p : Path a b} {e : b ⟶ c} :
 
 /-- A factor of a word ending in two letters lies in the prefix, lies in the final
 letter, or contains the entire final pair. -/
-theorem IsWordFactor.lastPair {q : Path i j} {p : Path a b} {e : b ⟶ c} {f : c ⟶ d}
-    (h : IsWordFactor q ((p.cons e).cons f)) :
-    IsWordFactor q (p.cons e) ∨ IsWordFactor q f.toPath ∨ IsWordFactor (e.toPath.cons f) q := by
+theorem IsInfix.lastPair {q : Path i j} {p : Path a b} {e : b ⟶ c} {f : c ⟶ d}
+    (h : IsInfix q ((p.cons e).cons f)) :
+    IsInfix q (p.cons e) ∨ IsInfix q f.toPath ∨ IsInfix (e.toPath.cons f) q := by
   rcases cons_iff.mp h with h | ⟨rfl, l, hl⟩
   · exact .inl h
   right
@@ -108,7 +112,7 @@ theorem IsWordFactor.lastPair {q : Path i j} {p : Path a b} {e : b ⟶ c} {f : c
     | nil =>
       rw [Path.comp_nil] at hl
       cases hl
-      exact .inl (.prefix _ .nil)
+      exact .inl (.refl _)
     | cons q g =>
       rw [Path.comp_cons] at hl
       cases hl
@@ -121,13 +125,17 @@ section
 variable {V : Type u} [Quiver.{v} V] {i j a b : V}
 
 /-- A factor of full length is the original word, including its endpoints. -/
-theorem IsWordFactor.eq_totalPath_of_length_eq {p : Path i j} {q : Path a b}
-    (h : IsWordFactor p q) (hl : p.length = q.length) :
+theorem IsInfix.eq_totalPath_of_length_eq {p : Path i j} {q : Path a b}
+    (h : IsInfix p q) (hl : p.length = q.length) :
     (⟨i, j, p⟩ : TauCeti.Quiver.TotalPath V) = ⟨a, b, q⟩ := by
   obtain ⟨l, r, rfl⟩ := h
   rw [Path.length_comp, Path.length_comp] at hl
-  cases l <;> cases r <;> simp_all [Path.length_cons]
-  omega
+  cases l with
+  | nil =>
+    cases r with
+    | nil => simp
+    | cons => rw [Path.length_cons] at hl; omega
+  | cons => rw [Path.length_cons] at hl; omega
 
 end
 
@@ -136,10 +144,10 @@ section
 variable {V : Type u} [Quiver.{v} V] {i j a b : V}
 
 /-- A final pair which is not a cancellation cannot be a factor of a cancellation. -/
-theorem not_factor_backtrack [HasReverse V] {c : V}
+theorem not_isInfix_toPath_cons_reverse [HasReverse V] {c : V}
     {e : a ⟶ b} {f : b ⟶ c}
     (hne : (⟨c, f⟩ : Σ t : V, b ⟶ t) ≠ ⟨a, Quiver.reverse e⟩) (g : i ⟶ j) :
-    ¬ IsWordFactor (e.toPath.cons f) (g.toPath.cons (Quiver.reverse g)) := by
+    ¬ IsInfix (e.toPath.cons f) (g.toPath.cons (Quiver.reverse g)) := by
   intro h
   have he := h.eq_totalPath_of_length_eq rfl
   obtain ⟨h₁, h₂⟩ := (TauCeti.Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff ..).mp he

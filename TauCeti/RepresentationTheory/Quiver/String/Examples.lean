@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Quiver.String.Directed
-public import TauCeti.RepresentationTheory.Quiver.Radical
+public import TauCeti.RepresentationTheory.Quiver.String.Truncation
 public import TauCeti.RepresentationTheory.Quiver.OneLoop.Basic
 
 /-!
-# Strings in truncated path algebras
+# Strings in the cubic truncation of the one-loop quiver
 
-A directed word of positive length survives truncation precisely below the cutoff.
 On the one-loop quiver the cubic cutoff gives a string presentation in which checking
 only pairs of adjacent letters misses a forbidden word.
 -/
@@ -23,21 +21,9 @@ namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
 
-universe u v w
+universe w
 
 variable (k : Type w) [CommSemiring k] [Nontrivial k]
-
-/-- At every truncation, including the unit ideal, the empty word remains a string.
-For all other directed words the cutoff is strict. -/
-theorem isString_mapPath_arrowIdeal_pow_iff {Q : Type u} [Quiver.{v} Q] [Finite Q]
-    {a b : Q} (p : Path a b) (n : ℕ) :
-    IsString (arrowIdeal k Q ^ n) (Symmetrify.of.mapPath p) ↔
-      p.length = 0 ∨ p.length < n := by
-  cases p with
-  | nil => simp
-  | cons p e =>
-    have hp : (p.cons e).length ≠ 0 := by simp
-    rw [isString_mapPath_iff _ _ hp, ofPath_mem_arrowIdeal_pow_iff, not_le, or_iff_right hp]
 
 open TauCeti.Quiver (OneLoop)
 open TauCeti.Quiver.OneLoop (loop)

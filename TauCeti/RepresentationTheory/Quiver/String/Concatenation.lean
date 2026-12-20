@@ -21,7 +21,7 @@ public section
 namespace TauCeti.PathAlgebra
 
 open _root_.Quiver
-open _root_.Quiver.Path (isWordFactor_def not_factor_backtrack)
+open _root_.Quiver.Path (isInfix_def not_isInfix_toPath_cons_reverse)
 
 universe u v w
 
@@ -40,14 +40,14 @@ theorem isString_cons_cons_iff_of_turn
     refine ⟨h.factor (.prefix (p.cons e) f.toPath), h.factor (.suffix (p.cons e) f.toPath), ?_⟩
     intro he
     cases he
-    exact h.reduced e (isWordFactor_def.mpr ⟨p, .nil, rfl⟩)
+    exact h.reduced e (isInfix_def.mpr ⟨p, .nil, rfl⟩)
   rintro ⟨hp, hf, hne⟩
   constructor
   · intro i j g hg
     rcases hg.lastPair with h | h | h
     · exact hp.reduced g h
     · exact hf.reduced g h
-    · exact not_factor_backtrack hne g h
+    · exact not_isInfix_toPath_cons_reverse hne g h
   · intro i j q hn hq
     rcases hq.lastPair with h | h | h
     · exact hp.direct q hn h

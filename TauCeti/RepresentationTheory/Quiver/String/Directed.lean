@@ -11,10 +11,11 @@ public import TauCeti.RepresentationTheory.Quiver.Symmetrify
 /-!
 # Directed strings
 
-Embedding an ordinary path into the double preserves and reflects contiguous factors.
-Its reverse-arrow count is zero, excluding cancellations and nontrivial inverse factors.
-For a left ideal every nonempty directed factor must survive. For a two-sided ideal
-it suffices to test the whole nonempty path, even for relations of length greater than two.
+For a left ideal a directed word is a string precisely when each nonempty factor survives
+(`isString_mapPath_iff_forall_factor`). The one-letter criteria `isString_toPos_iff` and
+`isString_toNeg_iff` test the original arrow. For a two-sided ideal, `isString_mapPath_iff`
+reduces the test to the whole nonempty path. The factor and weight lemmas used here come
+from `TauCeti.RepresentationTheory.Quiver.Symmetrify`.
 
 See M. C. R. Butler and C. M. Ringel, *Auslander–Reiten sequences with few middle terms
 and applications to string algebras* (1987), §3.
@@ -23,8 +24,8 @@ and applications to string algebras* (1987), §3.
 public section
 
 open _root_.Quiver
-open _root_.Quiver.Path (IsWordFactor isWordFactor_def isWordFactor_mapPath_iff
-  weight_reverse_mapPath)
+open _root_.Quiver.Path (IsInfix isInfix_def isInfix_mapPath_iff
+  addWeight_reverseArrowWeight_reverse_mapPath)
 
 universe u v w
 
@@ -37,21 +38,21 @@ variable {k : Type w} [Semiring k] [Finite Q]
 /-- Without two-sidedness, test each nontrivial directed factor individually. -/
 theorem isString_mapPath_iff_forall_factor (I : Ideal (pathAlgebra k Q)) (p : Path a b) :
     IsString I (Symmetrify.of.mapPath p) ↔
-      ∀ {i j : Q} (q : Path i j), q.length ≠ 0 → IsWordFactor q p →
+      ∀ {i j : Q} (q : Path i j), q.length ≠ 0 → IsInfix q p →
         (ofPath ⟨i, j, q⟩ : pathAlgebra k Q) ∉ I := by
   constructor
   · intro h i j q hn hq
-    exact h.direct q hn ((isWordFactor_mapPath_iff q p).mpr hq)
+    exact h.direct q hn ((isInfix_mapPath_iff q p).mpr hq)
   intro h
   constructor
   · intro x y e he
     have hw := he.addWeight_reverseArrowWeight_eq_zero
     cases e <;> simp [Path.addWeight_cons] at hw
   · intro x y q hn hq
-    exact h q hn ((isWordFactor_mapPath_iff q p).mp hq)
+    exact h q hn ((isInfix_mapPath_iff q p).mp hq)
   · intro x y q hq he
     have hw := he.addWeight_reverseArrowWeight_eq_zero
-    exact (hq ((weight_reverse_mapPath q).symm.trans hw)).elim
+    exact (hq ((addWeight_reverseArrowWeight_reverse_mapPath q).symm.trans hw)).elim
 
 /-- Single-letter strings are precisely the arrows surviving the relations. -/
 @[simp]
@@ -62,7 +63,7 @@ theorem isString_toPos_iff (I : Ideal (pathAlgebra k Q)) (u : a ⟶ b) :
   rw [← hm, ofArrow_eq_ofPath]
   refine (isString_mapPath_iff_forall_factor I u.toPath).trans ?_
   constructor
-  · exact fun h => h u.toPath (by simp) (.prefix _ .nil)
+  · exact fun h => h u.toPath (by simp) (.refl _)
   intro h i j q hn hq
   have hl := hq.length_le
   have he := hq.eq_totalPath_of_length_eq (by simp at hl ⊢; omega)
@@ -83,10 +84,10 @@ theorem isString_mapPath_iff (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided]
     (p : Path a b) (hp : p.length ≠ 0) :
     IsString I (Symmetrify.of.mapPath p) ↔ (ofPath ⟨a, b, p⟩ : pathAlgebra k Q) ∉ I := by
   constructor
-  · exact fun h => h.direct p hp (.prefix _ .nil)
+  · exact fun h => h.direct p hp (.refl _)
   rw [isString_mapPath_iff_forall_factor]
   intro h x y q _ hq hmem
-  obtain ⟨l, r, rfl⟩ := isWordFactor_def.mp hq
+  obtain ⟨l, r, rfl⟩ := isInfix_def.mp hq
   apply h
   rw [← ofPath_mul_ofPath_of_comp, ← ofPath_mul_ofPath_of_comp]
   exact I.mul_mem_left _ (I.mul_mem_right _ hmem)

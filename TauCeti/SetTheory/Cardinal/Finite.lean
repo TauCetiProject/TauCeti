@@ -53,6 +53,8 @@ ring.
 
 * `ENat.card_subtype_natCast_lt`: the naturals strictly below `k : ℕ∞` have extended
   cardinality `k`.
+* `ENat.subsingleton_subtype_of_card_le_two`: excluding one of at most two elements leaves
+  at most one element.
 * `Finite.eq_or_eq_of_card_le_two`: two distinct elements exhaust a finite type of
   cardinality at most two.
 * `Fintype.sum_eq_add_of_natCard_le_two`: so a sum over such a type is the sum of the values at
@@ -292,6 +294,19 @@ theorem isUnit_natCard_pi_iff {ι : Type*} [Finite ι] {X : ι → Type*} {R : T
   rw [Nat.card_pi, Nat.cast_prod, IsUnit.prod_univ_iff]
 
 end TauCeti
+
+namespace ENat
+
+/-- Excluding one element from a type of cardinality at most two leaves at most one choice. -/
+theorem subsingleton_subtype_of_card_le_two {α : Type*} {P : α → Prop}
+    (h : card α ≤ 2) (a : α) (ha : ¬ P a) : Subsingleton {b // P b} := by
+  have : Finite α := card_lt_top.mp (h.trans_lt (natCast_lt_top 2))
+  rw [card_eq_coe_natCard] at h
+  have hcard : Nat.card α ≤ 2 := natCast_le_natCast.mp h
+  exact Finite.card_le_one_iff_subsingleton.mp (Nat.le_of_lt_succ
+    ((Finite.card_subtype_lt ha).trans_le hcard))
+
+end ENat
 
 namespace Finite
 

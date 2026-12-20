@@ -25,6 +25,10 @@ The reverse-arrow weight counts formal reverse arrows in paths, without finitene
 Its weight-zero paths are exactly the images of paths in the original quiver, and any intermediate
 weight is attained by a prefix.
 
+The inclusion is injective on paths and preserves and reflects contiguous factors
+(`Quiver.Path.IsInfix`). Every such factor of an included path has weight zero.
+Reversing the included path gives weight equal to its original length.
+
 ## Main results
 
 * `TauCeti.card_symmetrify_hom`: the doubled quiver has as many arrows from `i` to `j` as `Q`
@@ -34,6 +38,9 @@ weight is attained by a prefix.
 * `TauCeti.reverseArrowWeight`: original arrows have weight zero, formal reverses one.
 * `Quiver.Path.addWeight_reverseArrowWeight_eq_zero_iff`: weight zero characterizes original paths.
 * `Quiver.Path.exists_eq_comp_of_le_reverseArrowWeight`: split a path at any reverse-arrow count.
+* `Quiver.Symmetrify.of_mapPath_injective`: the inclusion distinguishes paths.
+* `Quiver.Path.isInfix_mapPath_iff`: the inclusion preserves and reflects infixes.
+* `Quiver.Path.addWeight_reverseArrowWeight_reverse_mapPath`: reversal counts every arrow.
 -/
 
 public section
@@ -196,18 +203,18 @@ private theorem factor_weights {x y : Symmetrify Q} {q : Path x y} {p : Path a b
     Nat.add_eq_zero_iff] at hw
 
 /-- All factors of a directed path have reverse-arrow count zero. -/
-theorem IsWordFactor.addWeight_reverseArrowWeight_eq_zero {x y : Symmetrify Q}
-    {q : Path x y} {p : Path a b} (h : IsWordFactor q (Symmetrify.of.mapPath p)) :
+theorem IsInfix.addWeight_reverseArrowWeight_eq_zero {x y : Symmetrify Q}
+    {q : Path x y} {p : Path a b} (h : IsInfix q (Symmetrify.of.mapPath p)) :
     q.addWeight reverseArrowWeight = 0 := by
-  obtain ⟨l, r, he⟩ := isWordFactor_def.mp h
+  obtain ⟨l, r, he⟩ := isInfix_def.mp h
   exact (factor_weights he).1.2
 
 /-- An occurrence of a directed path in another directed path in the double
 is already an occurrence in the original quiver. -/
 @[simp]
-theorem isWordFactor_mapPath_iff (q : Path i j) (p : Path a b) :
-    IsWordFactor (Symmetrify.of.mapPath q) (Symmetrify.of.mapPath p) ↔ IsWordFactor q p := by
-  rw [isWordFactor_def, isWordFactor_def]
+theorem isInfix_mapPath_iff (q : Path i j) (p : Path a b) :
+    IsInfix (Symmetrify.of.mapPath q) (Symmetrify.of.mapPath p) ↔ IsInfix q p := by
+  rw [isInfix_def, isInfix_def]
   constructor
   · rintro ⟨l, r, h⟩
     obtain ⟨⟨hl, _⟩, hr⟩ := factor_weights h
@@ -224,7 +231,7 @@ theorem isWordFactor_mapPath_iff (q : Path i j) (p : Path a b) :
 
 /-- Reversing a directed path makes each of its letters a reverse arrow. -/
 @[simp]
-theorem weight_reverse_mapPath (p : Path a b) :
+theorem addWeight_reverseArrowWeight_reverse_mapPath (p : Path a b) :
     (Symmetrify.of.mapPath p).reverse.addWeight reverseArrowWeight = p.length := by
   induction p with
   | nil => simp
