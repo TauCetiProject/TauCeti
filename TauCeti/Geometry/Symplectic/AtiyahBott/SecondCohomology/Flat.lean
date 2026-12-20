@@ -169,7 +169,7 @@ private theorem exists_forall_apply_mk_baseFormSMul_eq (hκ' : ∀ u, (∀ z, κ
   set θ' : SmoothForm IB B ℝ 2 := θ.val
   -- The functional `v ↦ λ [(π^* θ) ζ_v]` is `κ(w, ·)` for some `w`.
   let φ : Module.Dual ℝ EG := l ∘ₗ adCohomologyTwo.mk hβ hA ∘ₗ baseFormSMulₗ θ' ∘ₗ C.Z
-  have hN := κ.nondegenerate_toBilinForm_of_forall_apply_eq_zero hκ'
+  have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
   set w := (κ.toBilinForm.toDual hN).symm φ
   have hw (v : EG) : κ w v = l (adCohomologyTwo.mk hβ hA (baseFormSMul θ' (C.Z v))) := by
     rw [← baseFormSMulₗ_apply]
@@ -461,7 +461,7 @@ theorem exists_mem_ker_forall_apply_mk_eq (hκs : ∀ u v, κ u v = κ v u)
   refine ⟨ξ, hξ, fun c ↦ ?_⟩
   -- Decompose `c` in the parallel frames, with a basis `e` and its `κ`-dual vectors `e'`.
   let e := Module.finBasis ℝ EG
-  have hN := κ.nondegenerate_toBilinForm_of_forall_apply_eq_zero hκ'
+  have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
   let e' := κ.toBilinForm.dualBasis hN e
   have he' (j : Fin (finrank ℝ EG)) (z : EG) : κ (e' j) z = e.coord j z := by
     have h : κ.toBilinForm (e' j) = e.coord j := e.ext fun k ↦ by
