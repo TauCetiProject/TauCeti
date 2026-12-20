@@ -61,10 +61,12 @@ a closed ball, gives the sub-mean-value inequality on balls. For the extended-re
 follows because, on the compact closed ball, that integral is the infimum of the integrals of the
 continuous majorants. Tested against continuous minorants of `-u`, it says that `-u` satisfies the
 super-mean-value inequality of `TauCeti.IsSuperharmonicOn`, whose minimum principles then give the
-maximum principles for `u`. The strong maximum principle needs a preconnected domain: on two
-disjoint open sets, the function equal to `0` on one and to `-1` on the other is harmonic, attains
-its maximum and is not constant. Upper semicontinuity bounds the sphere means from above near the
+maximum principles for `u`. Upper semicontinuity bounds the sphere means from above near the
 centre, so they tend to the value there.
+
+The strong maximum principle needs a preconnected domain: on two disjoint nonempty open sets, the
+function equal to `0` on one and to `-1` on the other is harmonic, attains its maximum and is not
+constant.
 
 ## Main declarations
 
@@ -549,8 +551,7 @@ theorem ESubharmonicOn.eqOn_const_of_isMaxOn (hu : ESubharmonicOn u U) (hU : IsO
 
 /-- The strong maximum principle characterizes preconnected open sets: an open set is
 preconnected exactly when every subharmonic function on it that attains its maximum is constant
-there. On an open set that is not preconnected, the function equal to `0` on one of two separating
-open sets and to `-1` on the other is harmonic, attains its maximum and is not constant. -/
+there. -/
 theorem _root_.IsOpen.isPreconnected_iff_forall_eSubharmonicOn_isMaxOn_eqOn_const
     (hU : IsOpen U) :
     IsPreconnected U ↔ ∀ u : E → EReal, ESubharmonicOn u U → ∀ a ∈ U,
