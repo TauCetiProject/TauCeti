@@ -101,7 +101,8 @@ theorem mk_coordChange_tensor (hP : ∀ i, U i ⊆ (trivializationAt A P (u i)).
     mk (fun i j x ↦ (trivializationAt A (Tensor A P Q) (u i)).coordChange
           (trivializationAt A (Tensor A P Q) (u j)) x 1)
         (isContMDiffGroupCocycle_coordChange IB IA n _ fun i ↦
-          (subset_inter (hP i) (hQ i)).trans (Tensor.baseSet_trivializationAt A (u i)).ge) =
+          (subset_inter (hP i) (hQ i)).trans
+            (Extend.baseSet_trivializationAt (G := A × A) (P := FiberProd P Q) _ _ (u i)).ge) =
       mk (fun i j x ↦ (trivializationAt A P (u i)).coordChange (trivializationAt A P (u j)) x 1)
           (isContMDiffGroupCocycle_coordChange IB IA n _ hP) *
         mk (fun i j x ↦ (trivializationAt A Q (u i)).coordChange (trivializationAt A Q (u j)) x 1)

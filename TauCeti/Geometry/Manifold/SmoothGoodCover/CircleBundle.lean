@@ -590,7 +590,8 @@ theorem transitionClass_mk_coordChange_tensor
         (fun a b x ↦ (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u a)).coordChange
           (trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u b)) x 1)
         (isContMDiffGroupCocycle_coordChange IM (𝓡 1) ∞ _ fun a ↦ (Set.subset_inter (hP a)
-          (hQ a)).trans (PrincipalBundle.Tensor.baseSet_trivializationAt Circle (u a)).ge)) =
+          (hQ a)).trans (PrincipalBundle.Extend.baseSet_trivializationAt (G := Circle × Circle)
+            (P := PrincipalBundle.FiberProd P Q) _ _ (u a)).ge)) =
       C.transitionClass (NonabelianCechH1.mk
           (fun a b x ↦ (trivializationAt Circle P (u a)).coordChange
             (trivializationAt Circle P (u b)) x 1)
