@@ -7,21 +7,26 @@ module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
+public import TauCeti.CategoryTheory.Preadditive.SingleObj
 
 /-!
 # Extension of scalars of a linear category
 
 Let `C` be a `k`-linear category and let `E` be a commutative `k`-algebra. The **extension of
-scalars** `LinearScalarExtension k E C` has the objects of `C`, and its morphisms are
+scalars** `LinearScalarExtension k E C` is the linear tensor product
+`TauCeti.LinearTensor k (SingleObj E) C` of `C` with the one-object category of `E`. So it has the
+objects of `C`, and its morphisms are
 
 `(X ⟶ Y) = E ⊗[k] (X ⟶ Y)`,
 
-with composition `(a ⊗ f) ≫ (b ⊗ g) = (a * b) ⊗ (f ≫ g)`. It is an `E`-linear category. The functor
+with composition `(a ⊗ f) ≫ (b ⊗ g) = (a * b) ⊗ (f ≫ g)`. It is an `E`-linear category, because
+`E` is commutative. The functor
 `LinearScalarExtension.incl k E C`, `f ↦ 1 ⊗ f`, is additive and semilinear along `k → E`, and it is
 universal with these properties: an additive functor `F` from `C` to an `E`-linear category with
 `F (r f) = r F f` for `r : k` extends to an `E`-linear functor on the extension of scalars, and the
-extension is unique up to a unique isomorphism that is compatible with the restriction to `C`.
+extension is unique up to a unique isomorphism that is compatible with the restriction to `C`
+(`LinearScalarExtension.isoExt` and `LinearScalarExtension.hom_ext`).
 
 The semilinearity is stated for the structure map `k → E`, and no `k`-linear structure is chosen on
 the target. So the construction applies to an endomorphism of `k`: when `E` is `k` with the algebra
@@ -32,8 +37,12 @@ Another example is the category of representations `V` of a group scheme with th
 `E ⊗ Hom(V, W)` for the ring `E` of invariant functions on an affine scheme with an action. It maps
 to the category of equivariant vector bundles `V ⊗ 𝒪`.
 
-The category `TauCeti.LinearTensor k C (SingleObj E)` has the same morphism modules, but only a
-`k`-linear structure, and its objects are pairs.
+## Implementation notes
+
+`LinearScalarExtension k E C` is a type synonym and not an abbreviation. The linear tensor product
+has a `k`-linear structure, and for `E = k` with the algebra structure of an endomorphism the
+`E`-linear structure is a different one. The lemmas about pure tensors state the ones of
+`LinearTensor` for a scalar of `E` in place of a morphism of `SingleObj E`.
 
 ## Main declarations
 
@@ -43,8 +52,8 @@ The category `TauCeti.LinearTensor k C (SingleObj E)` has the same morphism modu
 * `TauCeti.LinearScalarExtension.homEquiv`: the morphism modules.
 * `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`.
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
-  `TauCeti.LinearScalarExtension.ext` and `TauCeti.LinearScalarExtension.liftUnique`: the universal
-  property.
+  `TauCeti.LinearScalarExtension.isoExt`, `TauCeti.LinearScalarExtension.hom_ext` and
+  `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
 
 ## References
 
@@ -52,7 +61,7 @@ The category `TauCeti.LinearTensor k C (SingleObj E)` has the same morphism modu
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §X.1.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -62,78 +71,80 @@ universe w w' v₁ v₂ u₁ u₂
 
 namespace TauCeti
 
-/-- The objects of the extension of scalars of the `k`-linear category `C` to the `k`-algebra `E`:
-the objects of `C`. The rings only enter through the morphisms. -/
-structure LinearScalarExtension (k : Type w) (E : Type w') (C : Type u₁) where
-  /-- The underlying object of `C`. -/
-  obj : C
+/-- The extension of scalars of the `k`-linear category `C` to the `k`-algebra `E`: the linear
+tensor product of `C` with the one-object category of `E`. -/
+@[expose] def LinearScalarExtension (k : Type w) (E : Type w') (C : Type u₁) : Type u₁ :=
+  LinearTensor k (SingleObj E) C
 
 namespace LinearScalarExtension
 
 section Category
 
+/-- The object of the extension of scalars that is given by an object of `C`. -/
+@[expose] def mk {k : Type w} {E : Type w'} {C : Type u₁} (X : C) : LinearScalarExtension k E C :=
+  LinearTensor.mk (SingleObj.star E) X
+
+/-- The underlying object of `C`. -/
+@[expose] def obj {k : Type w} {E : Type w'} {C : Type u₁} (X : LinearScalarExtension k E C) : C :=
+  LinearTensor.snd X
+
+@[simp]
+theorem obj_mk {k : Type w} {E : Type w'} {C : Type u₁} (X : C) :
+    (mk X : LinearScalarExtension k E C).obj = X :=
+  (rfl)
+
+@[simp]
+theorem mk_obj {k : Type w} {E : Type w'} {C : Type u₁} (X : LinearScalarExtension k E C) :
+    mk X.obj = X :=
+  (rfl)
+
 variable {k : Type w} [CommSemiring k] {E : Type w'} [CommRing E] [Algebra k E]
   {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
 
-/-- The morphisms `X ⟶ Y` of the extension of scalars: the extension of scalars of the module of
-morphisms in `C`. -/
-abbrev Hom (X Y : LinearScalarExtension k E C) : Type (max w' v₁) :=
-  E ⊗[k] (X.obj ⟶ Y.obj)
+instance : Category.{max w' v₁} (LinearScalarExtension k E C) :=
+  inferInstanceAs (Category (LinearTensor k (SingleObj E) C))
 
-/-- Composition in the extension of scalars as an `E`-bilinear map. -/
-def compₗ (X Y Z : LinearScalarExtension k E C) : Hom X Y →ₗ[E] Hom Y Z →ₗ[E] Hom X Z :=
-  LinearMap.liftBaseChange E
-    ((LinearMap.baseChangeHom k E _ _).comp (Linear.comp X.obj Y.obj Z.obj))
+instance : Preadditive (LinearScalarExtension k E C) :=
+  inferInstanceAs (Preadditive (LinearTensor k (SingleObj E) C))
 
-private theorem compₗ_tmul {X Y Z : LinearScalarExtension k E C} (a b : E) (f : X.obj ⟶ Y.obj)
-    (g : Y.obj ⟶ Z.obj) : compₗ X Y Z (a ⊗ₜ f) (b ⊗ₜ g) = (a * b) ⊗ₜ (f ≫ g) := by
-  rw [compₗ, LinearMap.liftBaseChange_tmul, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearMap.baseChangeHom_apply, LinearMap.baseChange_tmul, TensorProduct.smul_tmul',
-    smul_eq_mul]
-  -- `Linear.comp` is composition, written as a bilinear map
-  rfl
+/-- The pure tensor `a ⊗ f : X ⟶ Y` of a scalar `a` and a morphism `f : X ⟶ Y` of `C`. -/
+def tmul {X Y : C} (a : E) (f : X ⟶ Y) : (mk X : LinearScalarExtension k E C) ⟶ mk Y :=
+  LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f
 
-instance : Category.{max w' v₁} (LinearScalarExtension k E C) where
-  Hom := Hom
-  id X := ((1 : E) ⊗ₜ 𝟙 X.obj : Hom X X)
-  comp t t' := compₗ _ _ _ t t'
-  id_comp {X Y} t := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a f => rw [compₗ_tmul, one_mul, Category.id_comp]
-    | add t t' ht ht' => simp only [map_add, ht, ht']
-  comp_id {X Y} t := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a f => rw [compₗ_tmul, mul_one, Category.comp_id]
-    | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
-  assoc {X Y Z T} t t' t'' := by
-    induction t using TensorProduct.inductionOn with
-    | add t₁ t₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-    | tmul a f =>
-      induction t' using TensorProduct.inductionOn with
-      | add t₁ t₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-      | tmul b g =>
-        induction t'' using TensorProduct.inductionOn with
-        | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-        | tmul c h =>
-          rw [compₗ_tmul, compₗ_tmul, compₗ_tmul, compₗ_tmul, mul_assoc, Category.assoc]
+/-- Pure tensors compose by the product of the scalars and the composite of the morphisms. -/
+@[reassoc (attr := simp)]
+theorem tmul_comp_tmul {X Y Z : C} (a b : E) (f : X ⟶ Y) (g : Y ⟶ Z) :
+    tmul (k := k) a f ≫ tmul b g = tmul (a * b) (f ≫ g) :=
+  (LinearTensor.tmul_comp_tmul (X := SingleObj.star E) (X' := SingleObj.star E)
+    (X'' := SingleObj.star E) a f b g).trans <| by
+      rw [SingleObj.comp_as_mul, mul_comm b a, tmul]
 
-instance (X Y : LinearScalarExtension k E C) : AddCommGroup (X ⟶ Y) :=
-  inferInstanceAs <| AddCommGroup (Hom X Y)
+/-- The identity of `X` is the pure tensor `1 ⊗ 𝟙 X`. -/
+@[simp]
+theorem tmul_one_id (X : C) : tmul (k := k) (1 : E) (𝟙 X) = 𝟙 _ :=
+  LinearTensor.tmul_id_id (SingleObj.star E) X
+
+@[simp]
+theorem add_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
+    tmul (k := k) (a + b) f = tmul a f + tmul b f :=
+  LinearTensor.add_tmul (X := SingleObj.star E) (X' := SingleObj.star E) a b f
+
+@[simp]
+theorem tmul_add {X Y : C} (a : E) (f g : X ⟶ Y) :
+    tmul (k := k) a (f + g) = tmul a f + tmul a g :=
+  LinearTensor.tmul_add (X := SingleObj.star E) (X' := SingleObj.star E) a f g
+
+/-- Induction on morphisms of the extension of scalars: a property which holds for pure tensors and
+is stable under addition holds for all morphisms. -/
+@[elab_as_elim]
+theorem tmul_induction {X Y : C} {motive : ((mk X : LinearScalarExtension k E C) ⟶ mk Y) → Prop}
+    (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y)
+    (tmul : ∀ (a : E) (f : X ⟶ Y), motive (tmul a f))
+    (add : ∀ t t', motive t → motive t' → motive (t + t')) : motive t :=
+  LinearTensor.hom_induction_on (motive := motive) t tmul add
 
 instance (X Y : LinearScalarExtension k E C) : Module E (X ⟶ Y) :=
-  inferInstanceAs <| Module E (Hom X Y)
-
-/-- Composition in the extension of scalars is the bilinear map `compₗ`. -/
-theorem comp_def {X Y Z : LinearScalarExtension k E C} (t : X ⟶ Y) (t' : Y ⟶ Z) :
-    t ≫ t' = compₗ X Y Z t t' := (rfl)
-
-instance : Preadditive (LinearScalarExtension k E C) where
-  add_comp X Y Z t t' t'' := by simp only [comp_def, LinearMap.map_add₂]
-  comp_add X Y Z t t' t'' := by simp only [comp_def, map_add]
-
-instance : Linear E (LinearScalarExtension k E C) where
-  smul_comp X Y Z r t t' := by simp only [comp_def, LinearMap.map_smul₂]
-  comp_smul X Y Z t r t' := by simp only [comp_def, map_smul]
+  inferInstanceAs (Module E (E ⊗[k] (X.obj ⟶ Y.obj)))
 
 /-- The morphism modules of the extension of scalars are the extensions of scalars of the morphism
 modules. -/
@@ -141,44 +152,21 @@ def homEquiv (X Y : LinearScalarExtension k E C) :
     (X ⟶ Y) ≃ₗ[E] E ⊗[k] (X.obj ⟶ Y.obj) :=
   LinearEquiv.refl E _
 
-/-- The pure tensor `a ⊗ f : X ⟶ Y` of a scalar `a` and a morphism `f : X ⟶ Y` of `C`. -/
-def tmul {X Y : C} (a : E) (f : X ⟶ Y) : (⟨X⟩ : LinearScalarExtension k E C) ⟶ ⟨Y⟩ :=
-  a ⊗ₜ f
-
 @[simp]
 theorem homEquiv_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
-    homEquiv _ _ (tmul (k := k) a f) = a ⊗ₜ f :=
+    homEquiv (mk X) (mk Y) (tmul (k := k) a f) = a ⊗ₜ f :=
   (rfl)
 
 @[simp]
 theorem homEquiv_symm_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
-    (homEquiv (k := k) ⟨X⟩ ⟨Y⟩).symm (a ⊗ₜ f) = tmul a f :=
+    (homEquiv (k := k) (mk X) (mk Y)).symm (a ⊗ₜ f) = tmul a f :=
   (rfl)
 
-/-- Pure tensors compose by the product of the scalars and the composite of the morphisms. -/
-@[reassoc (attr := simp)]
-theorem tmul_comp_tmul {X Y Z : C} (a b : E) (f : X ⟶ Y) (g : Y ⟶ Z) :
-    tmul (k := k) a f ≫ tmul b g = tmul (a * b) (f ≫ g) :=
-  compₗ_tmul a b f g
-
-/-- The identity of `X` is the pure tensor `1 ⊗ 𝟙 X`. -/
+/-- A scalar multiplies the first factor of a pure tensor: `a • (b ⊗ f) = (a * b) ⊗ f`. -/
 @[simp]
-theorem tmul_one_id (X : C) : tmul (k := k) (1 : E) (𝟙 X) = 𝟙 _ :=
-  (rfl)
-
-@[simp]
-theorem add_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
-    tmul (k := k) (a + b) f = tmul a f + tmul b f :=
-  TensorProduct.add_tmul a b f
-
-@[simp]
-theorem tmul_add {X Y : C} (a : E) (f g : X ⟶ Y) :
-    tmul (k := k) a (f + g) = tmul a f + tmul a g :=
-  TensorProduct.tmul_add a f g
-
-/-- A pure tensor is the multiple of `1 ⊗ f` by its scalar. -/
 theorem smul_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
     a • tmul (k := k) b f = tmul (a * b) f :=
+  -- the action of `E` on the morphisms is the one on the tensor product, see `homEquiv`
   TensorProduct.smul_tmul' a b f
 
 /-- A scalar of `k` acts on the second factor through the structure map `k → E`. -/
@@ -186,16 +174,31 @@ theorem smul_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
 theorem tmul_smul {X Y : C} (r : k) (a : E) (f : X ⟶ Y) :
     tmul (k := k) a (r • f) = algebraMap k E r • tmul a f := by
   rw [smul_tmul, ← Algebra.smul_def]
-  exact (TensorProduct.smul_tmul r a f).symm
+  exact (LinearTensor.tmul_smul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).trans
+    (LinearTensor.smul_tmul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).symm
 
-/-- Induction on morphisms of the extension of scalars: a property which holds for pure tensors and
-is stable under addition holds for all morphisms. -/
-@[elab_as_elim]
-theorem tmul_induction {X Y : C} {motive : ((⟨X⟩ : LinearScalarExtension k E C) ⟶ ⟨Y⟩) → Prop}
-    (t : (⟨X⟩ : LinearScalarExtension k E C) ⟶ ⟨Y⟩)
-    (tmul : ∀ (a : E) (f : X ⟶ Y), motive (tmul a f))
-    (add : ∀ t t', motive t → motive t' → motive (t + t')) : motive t :=
-  TensorProduct.inductionOn (motive := motive) t tmul add
+private theorem smul_comp_mk {X Y Z : C} (r : E) (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y)
+    (t' : (mk Y : LinearScalarExtension k E C) ⟶ mk Z) : (r • t) ≫ t' = r • t ≫ t' := by
+  induction t using tmul_induction with
+  | add t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
+  | tmul a f =>
+    induction t' using tmul_induction with
+    | add t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
+    | tmul b g => rw [smul_tmul, tmul_comp_tmul, tmul_comp_tmul, smul_tmul, mul_assoc]
+
+private theorem comp_smul_mk {X Y Z : C} (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y) (r : E)
+    (t' : (mk Y : LinearScalarExtension k E C) ⟶ mk Z) : t ≫ (r • t') = r • t ≫ t' := by
+  induction t using tmul_induction with
+  | add t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
+  | tmul a f =>
+    induction t' using tmul_induction with
+    | add t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
+    | tmul b g => rw [smul_tmul, tmul_comp_tmul, tmul_comp_tmul, smul_tmul, mul_left_comm]
+
+/-- The extension of scalars is linear over `E`, because `E` is commutative. -/
+instance : Linear E (LinearScalarExtension k E C) where
+  smul_comp X Y Z := by exact smul_comp_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
+  comp_smul X Y Z := by exact comp_smul_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
 
 end Category
 
@@ -205,15 +208,16 @@ variable (k : Type w) [CommSemiring k] (E : Type w') [CommRing E] [Algebra k E]
   (C : Type u₁) [Category.{v₁} C] [Preadditive C] [Linear k C]
 
 /-- The functor from `C` to its extension of scalars, `f ↦ 1 ⊗ f`. -/
-def incl : C ⥤ LinearScalarExtension k E C where
-  obj X := ⟨X⟩
+@[expose] def incl : C ⥤ LinearScalarExtension k E C where
+  obj X := mk X
   map f := tmul 1 f
+  map_id X := tmul_one_id X
   map_comp f g := by rw [tmul_comp_tmul, one_mul]
 
 variable {k E C}
 
 @[simp]
-theorem incl_obj (X : C) : (incl k E C).obj X = ⟨X⟩ :=
+theorem incl_obj (X : C) : (incl k E C).obj X = mk X :=
   (rfl)
 
 @[simp]
@@ -236,39 +240,44 @@ variable (F : C ⥤ D) [F.Additive]
   (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
 
 /-- The action of `lift` on morphisms: the `E`-linear map with `a ⊗ f ↦ a • F f`. -/
-def homDesc (X Y : C) : E ⊗[k] (X ⟶ Y) →ₗ[E] (F.obj X ⟶ F.obj Y) :=
+def homDesc (X Y : C) :
+    ((mk X : LinearScalarExtension k E C) ⟶ mk Y) →ₗ[E] (F.obj X ⟶ F.obj Y) :=
   -- `k` acts on the morphisms of `D` through `E`
   letI : Module k (F.obj X ⟶ F.obj Y) := Module.compHom _ (algebraMap k E)
   haveI : IsScalarTower k E (F.obj X ⟶ F.obj Y) :=
     ⟨fun r a g ↦ by rw [Algebra.smul_def, mul_smul]; rfl⟩
-  LinearMap.liftBaseChange E { F.mapAddHom with map_smul' := hF }
+  LinearMap.liftBaseChange E { F.mapAddHom with map_smul' := hF } ∘ₗ
+    (homEquiv (mk X) (mk Y)).toLinearMap
 
+@[simp]
 theorem homDesc_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
-    homDesc F hF X Y (a ⊗ₜ f) = a • F.map f :=
+    homDesc F hF X Y (tmul a f) = a • F.map f :=
   (rfl)
+
+private theorem homDesc_id (X : C) : homDesc F hF X X (𝟙 (mk X)) = 𝟙 (F.obj X) := by
+  rw [← tmul_one_id, homDesc_tmul, one_smul, F.map_id]
+
+private theorem homDesc_comp {X Y Z : C} (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y)
+    (t' : (mk Y : LinearScalarExtension k E C) ⟶ mk Z) :
+    homDesc F hF X Z (t ≫ t') = homDesc F hF X Y t ≫ homDesc F hF Y Z t' := by
+  induction t using tmul_induction with
+  | add t₁ t₂ h₁ h₂ => simp only [Preadditive.add_comp, map_add, h₁, h₂]
+  | tmul a f =>
+    induction t' using tmul_induction with
+    | add t₁ t₂ h₁ h₂ => simp only [Preadditive.comp_add, map_add, h₁, h₂]
+    | tmul b g =>
+      rw [tmul_comp_tmul, homDesc_tmul, homDesc_tmul, homDesc_tmul, F.map_comp]
+      rw [Linear.smul_comp, Linear.comp_smul, mul_smul]
 
 /-- **The extension of a semilinear functor.** An additive functor `F` from `C` to an `E`-linear
 category which is semilinear along `k → E` extends to the extension of scalars, with
 `a ⊗ f ↦ a • F f`. -/
-def lift : LinearScalarExtension k E C ⥤ D where
+@[expose] def lift : LinearScalarExtension k E C ⥤ D where
   obj X := F.obj X.obj
   map {X Y} t := homDesc F hF X.obj Y.obj t
-  map_id X := by
-    rw [← F.map_id, ← one_smul E (F.map (𝟙 X.obj))]
-    exact homDesc_tmul F hF 1 (𝟙 X.obj)
-  map_comp {X Y Z} t t' := by
-    obtain ⟨X⟩ := X
-    obtain ⟨Y⟩ := Y
-    obtain ⟨Z⟩ := Z
-    induction t using tmul_induction with
-    | add t₁ t₂ h₁ h₂ => simp only [Preadditive.add_comp, map_add, h₁, h₂]
-    | tmul a f =>
-      induction t' using tmul_induction with
-      | add t₁ t₂ h₁ h₂ => simp only [Preadditive.comp_add, map_add, h₁, h₂]
-      | tmul b g =>
-        rw [tmul_comp_tmul]
-        simp only [tmul, homDesc_tmul]
-        rw [F.map_comp, Linear.smul_comp, Linear.comp_smul, mul_smul]
+  map_id X := by exact homDesc_id F hF X.obj
+  map_comp {X Y Z} := by
+    exact homDesc_comp F hF (X := X.obj) (Y := Y.obj) (Z := Z.obj)
 
 @[simp]
 theorem lift_obj (X : LinearScalarExtension k E C) : (lift F hF).obj X = F.obj X.obj :=
@@ -277,7 +286,7 @@ theorem lift_obj (X : LinearScalarExtension k E C) : (lift F hF).obj X = F.obj X
 @[simp]
 theorem lift_map_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
     (lift F hF).map (tmul a f) = a • F.map f :=
-  (rfl)
+  homDesc_tmul F hF a f
 
 instance : (lift F hF).Additive where
   map_add {X Y} t t' := map_add (homDesc F hF X.obj Y.obj) t t'
@@ -305,46 +314,73 @@ end Lift
 variable {G G' : LinearScalarExtension k E C ⥤ D} [G.Additive] [G.Linear E] [G'.Additive]
   [G'.Linear E]
 
+private theorem naturality_mk (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') {X Y : C}
+    (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y) (αX : G.obj (mk X) ⟶ G'.obj (mk X))
+    (αY : G.obj (mk Y) ⟶ G'.obj (mk Y)) (hX : α.app X = αX) (hY : α.app Y = αY) :
+    G.map t ≫ αY = αX ≫ G'.map t := by
+  induction t using tmul_induction with
+  | add t₁ t₂ h₁ h₂ =>
+    simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, h₁, h₂]
+  | tmul a f =>
+    have h : G.map (tmul 1 f) ≫ αY = αX ≫ G'.map (tmul 1 f) := by
+      subst hX hY
+      exact α.naturality f
+    rw [← mul_one a, ← smul_tmul, G.map_smul, G'.map_smul, Linear.smul_comp, Linear.comp_smul, h]
+
 /-- A natural transformation between the restrictions to `C` of two `E`-linear functors is natural
 on the extension of scalars. -/
 def natTransExt (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') : G ⟶ G' where
   app X := α.app X.obj
-  naturality X Y t := by
-    obtain ⟨X⟩ := X
-    obtain ⟨Y⟩ := Y
-    -- the components of `α` are morphisms between the values of `G` and `G'`
-    let αX : G.obj ⟨X⟩ ⟶ G'.obj ⟨X⟩ := α.app X
-    let αY : G.obj ⟨Y⟩ ⟶ G'.obj ⟨Y⟩ := α.app Y
-    have key : G.map t ≫ αY = αX ≫ G'.map t := by
-      induction t using tmul_induction with
-      | add t₁ t₂ h₁ h₂ =>
-        simp only [Functor.map_add, Preadditive.add_comp, Preadditive.comp_add, h₁, h₂]
-      | tmul a f =>
-        have h : G.map (tmul 1 f) ≫ αY = αX ≫ G'.map (tmul 1 f) := α.naturality f
-        rw [← mul_one a, ← smul_tmul, G.map_smul, G'.map_smul, Linear.smul_comp,
-          Linear.comp_smul, h]
-    exact key
+  naturality X Y t := by exact naturality_mk α (X := X.obj) (Y := Y.obj) t _ _ rfl rfl
 
 @[simp]
-theorem natTransExt_app (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') (X : LinearScalarExtension k E C) :
-    (natTransExt α).app X = α.app X.obj :=
+theorem natTransExt_app (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') (X : C) :
+    (natTransExt α).app (mk X) = α.app X :=
   (rfl)
 
+omit [Preadditive D] [Linear E D] [G.Additive] [G.Linear E] [G'.Additive] [G'.Linear E] in
+/-- A natural transformation between functors on the extension of scalars is determined by its
+restriction to `C`. -/
+theorem hom_ext {β β' : G ⟶ G'}
+    (h : Functor.whiskerLeft (incl k E C) β = Functor.whiskerLeft (incl k E C) β') : β = β' :=
+  NatTrans.ext (funext fun X ↦ NatTrans.congr_app h X.obj)
+
+@[simp]
+theorem whiskerLeft_natTransExt (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') :
+    Functor.whiskerLeft (incl k E C) (natTransExt α) = α :=
+  NatTrans.ext (funext fun X ↦ natTransExt_app α X)
+
+@[simp]
+theorem natTransExt_whiskerLeft (β : G ⟶ G') :
+    natTransExt (Functor.whiskerLeft (incl k E C) β) = β :=
+  hom_ext (whiskerLeft_natTransExt _)
+
 /-- Two `E`-linear functors on the extension of scalars whose restrictions to `C` are isomorphic are
-isomorphic, with the same components. -/
-@[simps]
-def ext (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : G ≅ G' where
+isomorphic. By `hom_ext` this isomorphism is the only one with the given restriction. -/
+def isoExt (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : G ≅ G' where
   hom := natTransExt α.hom
   inv := natTransExt α.inv
-  hom_inv_id := NatTrans.ext (funext fun X ↦ α.hom_inv_id_app X.obj)
-  inv_hom_id := NatTrans.ext (funext fun X ↦ α.inv_hom_id_app X.obj)
+  hom_inv_id := hom_ext <| by
+    rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.hom_inv_id,
+      Functor.whiskerLeft_id']
+  inv_hom_id := hom_ext <| by
+    rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.inv_hom_id,
+      Functor.whiskerLeft_id']
+
+@[simp]
+theorem isoExt_hom (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (isoExt α).hom = natTransExt α.hom :=
+  (rfl)
+
+@[simp]
+theorem isoExt_inv (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (isoExt α).inv = natTransExt α.inv :=
+  (rfl)
 
 /-- **Uniqueness of the extension**: an `E`-linear functor on the extension of scalars whose
 restriction to `C` is isomorphic to `F` is isomorphic to `lift F hF`. -/
 def liftUnique (F : C ⥤ D) [F.Additive]
     (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
     (α : incl k E C ⋙ G ≅ F) : G ≅ lift F hF :=
-  ext (α ≪≫ (inclCompLiftIso F hF).symm)
+  isoExt (α ≪≫ (inclCompLiftIso F hF).symm)
 
 end Universal
 
