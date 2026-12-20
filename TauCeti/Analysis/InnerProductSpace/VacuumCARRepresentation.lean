@@ -377,7 +377,6 @@ theorem polarizedVacuumMoment_eq_zero_of_odd (xs : List (H × H))
 
 
 /-- Two actual polarized fields form their ordered bounded operator product. -/
-@[simp]
 theorem polarizedWordOperator_pair (fg hk : H × H) :
     polarizedWordOperator R [fg, hk] =
       polarizedField R fg.1 fg.2 * polarizedField R hk.1 hk.2 := by
