@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Order.MonotoneConvergence
 public import TauCeti.Combinatorics.Tree.Cutset
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
 # Max-flow min-cut to infinity on a locally finite plane tree

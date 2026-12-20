@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Data.Set.Card
+import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
 # Locally finite plane trees
@@ -437,18 +438,6 @@ theorem generationSize_succ (n : ℕ) :
   rw [natCast_generationSize, setOf_isVertex_length_succ, Nat.cast_sum, Finset.set_encard_biUnion]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [natCast_generationSize, List.cons_injective.injOn.encard_image]
-  · intro i _ j _ hij
-    refine Set.disjoint_left.2 ?_
-    rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
-    exact hij (List.cons_eq_cons.1 hw).1.symm
-
-/-- A sum over a finite union of sets of words, the `j`-th prefixed by the letter `j`, splits as a
-sum over the letters `j`. -/
-theorem tsum_biUnion_image_cons (f : List ℕ → ℝ≥0∞) (s : Finset ℕ) (t : ℕ → Set (List ℕ)) :
-    ∑' x : ⋃ j ∈ s, (j :: ·) '' t j, f x = ∑ j ∈ s, ∑' u : t j, f (j :: u) := by
-  rw [← Finset.set_biUnion_coe, tsum_biUnion,
-    Finset.tsum_subtype' s fun j ↦ ∑' x : (j :: ·) '' t j, f x]
-  · exact Finset.sum_congr rfl fun j _ ↦ tsum_image f List.cons_injective.injOn
   · intro i _ j _ hij
     refine Set.disjoint_left.2 ?_
     rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
