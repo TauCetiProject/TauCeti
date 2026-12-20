@@ -380,16 +380,8 @@ theorem intervalModulus_le_modulusOfSmoothness_indicator (t : ℝ) :
     intervalModulus p r a b f t ≤ volume.modulusOfSmoothness p r ((Icc a b).indicator f) t := by
   refine intervalModulus_le_iff.2 fun h hh ↦ ?_
   -- on `[a, b - r h]` the differences only see `[a, b]`, where `f` and its extension agree
-  have heq : Δ_[h]^[r] f =ᵐ[volume.restrict (Icc a (b - r * h))]
-      Δ_[h]^[r] ((Icc a b).indicator f) := by
-    refine ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_
-    simp only [fwdDiff_iter_eq_sum_shift]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk' : (k : ℝ) ≤ r := by exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-    rw [indicator_of_mem]
-    rw [nsmul_eq_mul]
-    constructor <;> nlinarith [hx.1, hx.2, hh.1]
-  rw [eLpNorm_congr_ae heq]
+  rw [eLpNorm_congr_ae ((indicator_ae_eq_restrict measurableSet_Icc.nullMeasurableSet).symm
+    |>.fwdDiff_iter_restrict_Icc hh.1.le r)]
   exact Measure.eLpNorm_fwdDiff_iter_restrict_le_modulusOfSmoothness
     ((Real.norm_of_nonneg hh.1.le).trans_le hh.2) _
 
