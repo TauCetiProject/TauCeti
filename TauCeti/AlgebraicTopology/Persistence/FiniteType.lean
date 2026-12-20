@@ -35,21 +35,41 @@ noncomputable section
 
 open CategoryTheory Limits
 
+/-- A nonempty bar of a finite-type persistence module with finite endpoints in `A`.
+It includes its left endpoint and excludes its right endpoint whenever they exist. -/
+public def Set.IsFiniteTypeBar (I : Set ℝ) (A : Finset ℝ) : Prop :=
+  (∃ a ∈ A, ∃ b ∈ A, a < b ∧ I = Set.Ico a b) ∨ (∃ a ∈ A, I = Set.Ici a) ∨
+    (∃ b ∈ A, I = Set.Iio b) ∨ I = Set.univ
+
+/-- The four possible shapes of a finite-type bar with finite endpoints in `A`. -/
+public theorem Set.isFiniteTypeBar_iff {I : Set ℝ} {A : Finset ℝ} :
+    I.IsFiniteTypeBar A ↔
+      (∃ a ∈ A, ∃ b ∈ A, a < b ∧ I = Set.Ico a b) ∨ (∃ a ∈ A, I = Set.Ici a) ∨
+        (∃ b ∈ A, I = Set.Iio b) ∨ I = Set.univ := Iff.rfl
+
 namespace TauCeti
 
 variable {R : Type*} [Ring R]
+
+/-- A finite set `A` is a critical set for `V` if the structure map from `s` to `t` is an
+isomorphism whenever `(s, t]` avoids `A`. The set need not be minimal. -/
+public def PersistenceModule.IsCriticalSet (V : PersistenceModule R) (A : Finset ℝ) : Prop :=
+  ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))
+
+/-- The structure map condition characterizing a critical set. -/
+public theorem PersistenceModule.isCriticalSet_iff {V : PersistenceModule R} {A : Finset ℝ} :
+    V.IsCriticalSet A ↔ ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) →
+      IsIso (V.map (homOfLE h)) := Iff.rfl
 
 /-- A persistence module is of **finite type** if each fiber is finitely generated and
 the structure maps are isomorphisms across every interval `(s, t]` avoiding some fixed
 finite set of critical parameters. -/
 public def PersistenceModule.IsFiniteType (V : PersistenceModule R) : Prop :=
-  IsPFD V ∧ ∃ A : Finset ℝ, ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) →
-    IsIso (V.map (homOfLE h))
+  IsPFD V ∧ ∃ A, V.IsCriticalSet A
 
 /-- The pointwise finiteness and critical set conditions for finite type. -/
 public theorem PersistenceModule.isFiniteType_iff {V : PersistenceModule R} :
-    V.IsFiniteType ↔ IsPFD V ∧ ∃ A : Finset ℝ, ∀ s t (h : s ≤ t),
-      (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h)) := Iff.rfl
+    V.IsFiniteType ↔ IsPFD V ∧ ∃ A, V.IsCriticalSet A := Iff.rfl
 
 namespace PersistenceModule
 
@@ -113,14 +133,9 @@ private theorem left_mem_bar {s t : ℝ} (hs : s ∈ G.points) (hst : s ≤ t) :
 private theorem connected (s t : ℝ) : (G.bar s t).OrdConnected :=
   Set.ordConnected_Icc.preimage_mono G.sample_mono
 
-/-- Allowed supports for this critical set. -/
-private def IsBar (I : Set ℝ) : Prop :=
-  (∃ a ∈ G.A, ∃ b ∈ G.A, a < b ∧ I = Set.Ico a b) ∨ (∃ a ∈ G.A, I = Set.Ici a) ∨
-    (∃ b ∈ G.A, I = Set.Iio b) ∨ I = Set.univ
-
 /-- Pulling back a closed interval of samples includes the whole last cell. -/
-private theorem isBar_bar {s t : ℝ} (hs : s ∈ G.points) (hst : s ≤ t) :
-    G.IsBar (G.bar s t) := by
+private theorem isFiniteTypeBar_bar {s t : ℝ} (hs : s ∈ G.points) (hst : s ≤ t) :
+    (G.bar s t).IsFiniteTypeBar G.A := by
   have hbase := (G.base_le_sample s).trans (G.left_mem_bar hs hst).2
   let B := G.A.filter (t < ·)
   by_cases h : B.Nonempty
@@ -149,11 +164,8 @@ private theorem isBar_bar {s t : ℝ} (hs : s ∈ G.points) (hst : s ≤ t) :
 
 variable {V : PersistenceModule R}
 
-private def ConstantOnCells (V : PersistenceModule R) : Prop :=
-  ∀ s t (h : s ≤ t), (∀ a ∈ G.A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))
-
 /-- Both the parameter and its sample map isomorphically to their maximum. -/
-private def sampleIso (h : G.ConstantOnCells V) : V ≅ G.sample_mono.functor ⋙ V := by
+private def sampleIso (h : V.IsCriticalSet G.A) : V ≅ G.sample_mono.functor ⋙ V := by
   let q : ℝ → ℝ := fun x ↦ max x (G.sample x)
   have hq : Monotone q := monotone_id.max G.sample_mono
   let α : V ⟶ hq.functor ⋙ V :=
@@ -247,7 +259,7 @@ private theorem inclusion_projection (hst : s ≤ t)
     exact (ModuleCat.isZero_of_subsingleton _).eq_of_src _ _
 
 /-- A nonzero module has a first nonzero sample. -/
-private theorem first_sample (h : G.ConstantOnCells W) (hn : ¬ IsZero W) :
+private theorem first_sample (h : W.IsCriticalSet G.A) (hn : ¬ IsZero W) :
     ∃ s ∈ G.points, ¬ IsZero (W.obj s) ∧ ∀ u ∈ G.points, u < s → IsZero (W.obj u) := by
   classical
   let S := G.points.filter fun s ↦ ¬ IsZero (W.obj s)
@@ -296,8 +308,8 @@ private def weight (W : PersistenceModule 𝕜) : ℕ :=
 
 /-- The complement stays constant on the cells, and its dimension drops at least at `s`. -/
 private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst : s ≤ t)
-    (hW : IsPFD W) (h : G.ConstantOnCells W) (e : W ≅ G.summand 𝕜 s t ⊞ U) :
-    IsPFD U ∧ G.ConstantOnCells U ∧ G.weight U < G.weight W := by
+    (hW : IsPFD W) (h : W.IsCriticalSet G.A) (e : W ≅ G.summand 𝕜 s t ⊞ U) :
+    IsPFD U ∧ U.IsCriticalSet G.A ∧ G.weight U < G.weight W := by
   let B := G.summand 𝕜 s t
   let c := pointwiseBinaryBicone B U
   let e' : W ≅ c.pt :=
@@ -331,8 +343,8 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
 /-- Adjoin the split summand to a finite barcode for the complement. -/
 private theorem prepend {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst : s ≤ t)
     (e : W ≅ G.summand 𝕜 s t ⊞ U) (D : IntervalDecomposition 𝕜 U)
-    (hf : Finite D.ι) (hD : ∀ j, G.IsBar (D.I j)) :
-    ∃ E : IntervalDecomposition 𝕜 W, Finite E.ι ∧ ∀ j, G.IsBar (E.I j) := by
+    (hf : Finite D.ι) (hD : ∀ j, (D.I j).IsFiniteTypeBar G.A) :
+    ∃ E : IntervalDecomposition 𝕜 W, Finite E.ι ∧ ∀ j, (E.I j).IsFiniteTypeBar G.A := by
   have : HasFiniteBiproducts (PersistenceModule 𝕜) := .of_hasFiniteCoproducts
   let J : Option D.ι → Set ℝ := fun j ↦ j.elim (G.bar s t) D.I
   have hJ : ∀ j, (J j).OrdConnected := by
@@ -350,12 +362,12 @@ private theorem prepend {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst 
     biproduct.isoCoproduct F
   refine ⟨⟨Option D.ι, J, hne, hJ, a⟩, inferInstanceAs (Finite (Option D.ι)), ?_⟩
   rintro (_ | j)
-  · exact G.isBar_bar hs hst
+  · exact G.isFiniteTypeBar_bar hs hst
   · exact hD j
 
 /-- Induction on the sum of the fiber dimensions over the grid. -/
-private theorem decompose (W : PersistenceModule 𝕜) (hW : IsPFD W) (h : G.ConstantOnCells W) :
-    ∃ D : IntervalDecomposition 𝕜 W, Finite D.ι ∧ ∀ j, G.IsBar (D.I j) := by
+private theorem decompose (W : PersistenceModule 𝕜) (hW : IsPFD W) (h : W.IsCriticalSet G.A) :
+    ∃ D : IntervalDecomposition 𝕜 W, Finite D.ι ∧ ∀ j, (D.I j).IsFiniteTypeBar G.A := by
   have : HasFiniteBiproducts (PersistenceModule 𝕜) := .of_hasFiniteCoproducts
   induction hnwt : G.weight W using Nat.strong_induction_on generalizing W with
   | ind n ih =>
@@ -386,11 +398,8 @@ of allowed critical parameters, a pointwise finite-dimensional module constant u
 isomorphism between them splits as a finite coproduct of interval modules. The bars are
 `[a, b)`, `[a, ∞)`, `(-∞, b)` or the whole line, with all finite endpoints in `A`. -/
 public theorem exists_intervalDecomposition_of_isFiniteType (V : PersistenceModule 𝕜)
-    (hV : IsPFD V) (A : Finset ℝ)
-    (hA : ∀ s t (h : s ≤ t), (∀ a ∈ A, a ∉ Set.Ioc s t) → IsIso (V.map (homOfLE h))) :
-    ∃ D : IntervalDecomposition 𝕜 V, Finite D.ι ∧ ∀ j,
-      (∃ a ∈ A, ∃ b ∈ A, a < b ∧ D.I j = Set.Ico a b) ∨ (∃ a ∈ A, D.I j = Set.Ici a) ∨
-        (∃ b ∈ A, D.I j = Set.Iio b) ∨ D.I j = Set.univ := by
+    (hV : IsPFD V) (A : Finset ℝ) (hA : V.IsCriticalSet A) :
+    ∃ D : IntervalDecomposition 𝕜 V, Finite D.ι ∧ ∀ j, (D.I j).IsFiniteTypeBar A := by
   obtain ⟨b, hb⟩ := A.bddBelow
   obtain ⟨u, hu⟩ := exists_lt b
   let G : PersistenceModule.Grid := ⟨A, u, fun _ ha ↦ hu.trans_le (hb ha)⟩
