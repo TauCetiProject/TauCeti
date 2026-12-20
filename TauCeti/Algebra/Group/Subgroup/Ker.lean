@@ -16,8 +16,7 @@ This file supplies the characteristic membership equation for the subgroup equal
 invariance of the range of a group homomorphism under precomposition with a surjection, the
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
-into a commutative group, the invariance of the kernel under postcomposition with an injective
-monoid homomorphism, the kernel of a pointwise product of homomorphisms, the kernel of a
+into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
 homomorphism into a product, the kernel of a homomorphism into `Multiplicative A` as an additive
 homomorphism, componentwise kernel subgroups `MonoidHom.kerOn` (with their lattice laws and
 invariance under compatible endomorphisms `MonoidHom.map_mem_kerOn_compl`), and the homomorphism
@@ -28,6 +27,8 @@ For a commutative source group, if the integer power map is bijective on the ker
 with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a preimage.
 
 ## Main results
+
+* `MonoidHom.mul_inv_section_mem_ker`: division by the lift of the image lies in the kernel.
 
 * `MonoidHom.mem_eqLocus`: membership in the equality locus is pointwise equality.
 * `MonoidHom.range_comp_of_surjective`: precomposition with a surjection preserves the range.
@@ -41,8 +42,6 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
   pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
-* `MonoidHom.ker_comp_of_injective_of_monoid`: postcomposing with an injective homomorphism of
-  monoids does not change the kernel.
 * `MonoidHom.ker_compl₂_compr₂_of_injective`, `AddMonoidHom.ker_compl₂_compr₂_of_injective`:
   postcomposing a bimultiplicative or biadditive pairing with an injective homomorphism on its
   target preserves the kernel of precomposition in the second slot.
@@ -73,6 +72,14 @@ with image `x ^ n` has a unique `n`-th root with image `x` whenever `x` has a pr
 public section
 
 namespace MonoidHom
+
+/-- Division of an element by the lift of its image gives an element of the kernel. The section `s`
+is not assumed to be a homomorphism. -/
+theorem mul_inv_section_mem_ker {G H : Type*} [Group G] [MulOneClass H] (f : G →* H) {s : H → G}
+    (hs : Function.RightInverse s f) (g : G) : g * (s (f g))⁻¹ ∈ f.ker := by
+  rw [← div_eq_mul_inv, f.div_mem_ker_iff]
+  exact (hs (f g)).symm
+
 
 variable {G M : Type*} [Group G] [Monoid M]
 
@@ -160,17 +167,6 @@ additive group has the same kernel. -/]
 theorem ker_inv {H : Type*} [CommGroup H] (f : G →* H) : f⁻¹.ker = f.ker := by
   ext x
   simp
-
-/-- Postcomposing a homomorphism out of a group with an injective homomorphism of monoids does not
-change the kernel. Unlike `MonoidHom.ker_comp_of_injective`, the middle monoid need not be a
-group. -/
-@[to_additive /-- Postcomposing a homomorphism out of an additive group with an injective
-homomorphism of additive monoids does not change the kernel. Unlike
-`AddMonoidHom.ker_comp_of_injective`, the middle additive monoid need not be an additive group. -/]
-theorem ker_comp_of_injective_of_monoid {N : Type*} [MulOneClass N] (f : G →* M) (g : M →* N)
-    (hg : Function.Injective g) : (g.comp f).ker = f.ker := by
-  ext x
-  simp [hg.eq_iff' (map_one g)]
 
 /-- Postcomposing a bimultiplicative pairing with an injective monoid homomorphism on its target
 preserves the kernel of precomposition in the second slot. -/

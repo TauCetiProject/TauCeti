@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.NoncommCoprod
 
 /-!
@@ -23,12 +23,6 @@ public section
 
 namespace MonoidHom
 
-/-- Division of an element by the lift of its image gives an element of the kernel. The section `s`
-is not assumed to be a homomorphism. -/
-theorem mul_inv_section_mem_ker {G H : Type*} [Group G] [MulOneClass H] (f : G →* H) {s : H → G}
-    (hs : Function.RightInverse s f) (g : G) : g * (s (f g))⁻¹ ∈ f.ker := by
-  rw [← div_eq_mul_inv, f.div_mem_ker_iff]
-  exact (hs (f g)).symm
 
 variable {G H : Type*} [Group G] [Group H] (f : G →* H) (s : H →* G)
   (hs : Function.RightInverse s f) (hc : ∀ (x : f.ker) y, Commute (s y) (x : G))

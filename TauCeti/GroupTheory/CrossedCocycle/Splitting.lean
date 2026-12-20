@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 public import Mathlib.GroupTheory.GroupExtension.Basic
-public import TauCeti.Algebra.Group.Subgroup.SplitKernel
+public import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Crossed cocycles and sections of semidirect products
@@ -304,7 +304,7 @@ theorem ofKer_apply (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
   (rfl)
 
 @[simp]
-theorem ofKer_apply_of_mem (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
+theorem ofKer_apply_coe (hs : p.comp s = MonoidHom.id G) (t : p.ker →* A)
     (ht : ∀ g (n : p.ker), t (MulAut.conjNormal (s g) n) = χ g (t n))
     (n : p.ker) : ofKer hs t ht n = t n := by
   have hn : p n = 1 := p.mem_ker.mp n.property
