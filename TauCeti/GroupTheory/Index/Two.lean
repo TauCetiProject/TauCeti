@@ -280,15 +280,9 @@ theorem indexTwoCharacter_eq_one_iff (hN : N.index = 2) {γ : G} :
 theorem ker_indexTwoCharacter (hN : N.index = 2) : (N.indexTwoCharacter hN).ker = N :=
   Subgroup.ext fun _ => (MonoidHom.mem_ker).trans (indexTwoCharacter_eq_one_iff hN)
 
-
-/-- A subgroup of relative index `2` in `K` is normal in `K`. -/
-theorem normal_subgroupOf_of_relIndex_eq_two {H K : Subgroup G} (hidx : H.relIndex K = 2) :
-    (H.subgroupOf K).Normal :=
-  Subgroup.normal_of_index_eq_two hidx
-
 /-- A subgroup of relative index `2` in `K` is closed under conjugation by elements of `K`. -/
 theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
     (hidx : H.relIndex K = 2) {k h : G} (hk : k ∈ K) (hh : h ∈ H) : k * h * k⁻¹ ∈ H :=
-  (normal_subgroupOf_of_relIndex_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
+  (Subgroup.normal_of_index_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end Subgroup
