@@ -16,6 +16,8 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.Involution
@@ -89,40 +91,19 @@ section Group
 
 variable {K G : Type*} [Field K] [Monoid G]
 
-/-- The `K`-linear extension of a function `T : G → K` to the monoid algebra. -/
-private noncomputable def traceLin (T : G → K) : K[G] →ₗ[K] K :=
-  (Finsupp.linearCombination K T).comp (MonoidAlgebra.coeffLinearEquiv K).toLinearMap
-
-omit [Monoid G] in
-private lemma traceLin_apply (T : G → K) (u : K[G]) :
-    traceLin T u = Finsupp.linearCombination K T u.coeff := rfl
-
-omit [Monoid G] in
-private lemma traceLin_single (T : G → K) (g : G) (r : K) :
-    traceLin T (MonoidAlgebra.single g r) = r * T g := by
-  rw [traceLin_apply, MonoidAlgebra.coeff_single, Finsupp.linearCombination_single, smul_eq_mul]
-
-private lemma traceLin_of (T : G → K) (g : G) : traceLin T (MonoidAlgebra.of K G g) = T g := by
-  rw [MonoidAlgebra.of_apply, traceLin_single, one_mul]
-
 /-- The rank-two trace identities of `T` on `G` make its linearization on `K[G]` a
 `2`-dimensional pseudocharacter. -/
-private lemma isPseudocharacter_traceLin {T : G → K} (h_one : T 1 = 2)
+private lemma isPseudocharacter_constr {T : G → K} (h_one : T 1 = 2)
     (h_comm : ∀ g h : G, T (g * h) = T (h * g))
     (h_trace : ∀ g h k : G,
       T (g * h * k) + T (g * k * h) - T (g * k) * T h - T (k * h) * T g -
         T (h * g) * T k + T g * T h * T k = 0) :
-    IsPseudocharacter (traceLin T) 2 where
-  map_mul_comm u v := by
-    induction u using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add u₁ u₂ h₁ h₂ => simp [add_mul, mul_add, h₁, h₂]
-    | single g r =>
-      induction v using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add v₁ v₂ h₁ h₂ => simp [add_mul, mul_add, h₁, h₂]
-      | single h s => simp [MonoidAlgebra.single_mul_single, traceLin_single, h_comm g h, mul_comm]
-  map_one := by rw [MonoidAlgebra.one_def, traceLin_single, one_mul, h_one, Nat.cast_ofNat]
+    IsPseudocharacter ((MonoidAlgebra.basis G K).constr K T) 2 where
+  map_mul_comm :=
+    ((MonoidAlgebra.basis G K).constr K T).forall_map_mul_comm_monoidAlgebra_iff.mpr (by
+      simpa using h_comm)
+  map_one := by
+    rw [MonoidAlgebra.one_def, MonoidAlgebra.basis_constr_single, one_smul, h_one, Nat.cast_ofNat]
   cycleSum_eq_zero x := by
     rw [cycleSum_fin_three]
     generalize x 0 = u, x 1 = v, x 2 = w
@@ -138,7 +119,8 @@ private lemma isPseudocharacter_traceLin {T : G → K} (h_one : T 1 = 2)
         | zero => simp
         | add w₁ w₂ h₁ h₂ => simp only [add_mul, mul_add, map_add]; linear_combination h₁ + h₂
         | single k t =>
-          simp only [MonoidAlgebra.single_mul_single, traceLin_single]
+          simp only [MonoidAlgebra.single_mul_single, MonoidAlgebra.basis_constr_single,
+            smul_eq_mul]
           linear_combination (r * s * t) * (h_trace g h k + T g * h_comm k h + T k * h_comm h g)
 
 /-- The idempotent `(1 + c) / 2` of `K[G]` attached to an involution `c`. -/
@@ -157,13 +139,14 @@ private lemma isIdempotentElem_halfOnePlus (h2 : (2 : K) ≠ 0) {c : G} (hc : c 
   congr 1
   field_simp
 
-private lemma traceLin_halfOnePlus {T : G → K} (h2 : (2 : K) ≠ 0) (h_one : T 1 = 2) {c : G}
-    (h_odd : T c = 0) : traceLin T (halfOnePlus c) = 1 := by
-  simp [halfOnePlus, MonoidAlgebra.one_def, traceLin_single, h_one, h_odd, h2]
+private lemma constr_halfOnePlus {T : G → K} (h2 : (2 : K) ≠ 0) (h_one : T 1 = 2) {c : G}
+    (h_odd : T c = 0) : (MonoidAlgebra.basis G K).constr K T (halfOnePlus c) = 1 := by
+  simp [halfOnePlus, MonoidAlgebra.one_def, MonoidAlgebra.basis_constr_single, h_one, h_odd, h2]
 
-private lemma continuous_traceLin_mul_of_mul [TopologicalSpace G] [ContinuousMul G]
+private lemma continuous_constr_mul_of_mul [TopologicalSpace G] [ContinuousMul G]
     [TopologicalSpace K] [IsTopologicalSemiring K] {T : G → K} (hT : Continuous T)
-    (u v : K[G]) : Continuous fun g => traceLin T (u * MonoidAlgebra.of K G g * v) := by
+    (u v : K[G]) : Continuous fun g =>
+      (MonoidAlgebra.basis G K).constr K T (u * MonoidAlgebra.of K G g * v) := by
   induction u using MonoidAlgebra.induction_linear with
   | zero => simpa using continuous_const
   | add u₁ u₂ h₁ h₂ => simp only [add_mul, map_add]; exact h₁.add h₂
@@ -172,8 +155,8 @@ private lemma continuous_traceLin_mul_of_mul [TopologicalSpace G] [ContinuousMul
     | zero => simpa using continuous_const
     | add v₁ v₂ h₁ h₂ => simp only [mul_add, map_add]; exact h₁.add h₂
     | single k s =>
-      simp only [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single, traceLin_single,
-        mul_one]
+      simp only [MonoidAlgebra.of_apply, MonoidAlgebra.single_mul_single,
+        MonoidAlgebra.basis_constr_single, smul_eq_mul, mul_one]
       exact continuous_const.mul
         (hT.comp ((continuous_const.mul continuous_id).mul continuous_const))
 
@@ -391,7 +374,7 @@ private lemma diagonal_of_offDiag_mul_eq_zero {ρ : Representation K G V}
 /-- The representation built from the matrix model: a rank-two trace with an odd involution is the
 character of a semisimple representation on `K²`, each of whose matrix entries is
 `g ↦ τ (u g v) * r` for the linear extension `τ` of `T` and some `u v : K[G]`, `r : K`. -/
-private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 : K) ≠ 0)
+private lemma exists_isSemisimpleRepresentation_character_eq_constr (h2 : (2 : K) ≠ 0)
     (T : G → K) (h_one : T 1 = 2)
     (h_trace : ∀ g h k : G,
       T (g * h * k) + T (g * k * h) - T (g * k) * T h - T (k * h) * T g -
@@ -399,15 +382,18 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
     {c : G} (hc : c * c = 1) (h_odd : T c = 0) :
     ∃ ρ : Representation K G (Fin 2 → K), ρ.IsSemisimpleRepresentation ∧ ρ.character = T ∧
       ∀ i j : Fin 2, ∃ (u v : K[G]) (r : K),
-        ∀ g, ρ g (Pi.single j 1) i = traceLin T (u * MonoidAlgebra.of K G g * v) * r := by
+        ∀ g, ρ g (Pi.single j 1) i =
+          (MonoidAlgebra.basis G K).constr K T (u * MonoidAlgebra.of K G g * v) * r := by
   have h_comm (g h : G) : T (g * h) = T (h * g) := by
     have := h_trace g h 1
     rw [mul_one, mul_one, one_mul, h_one] at this
     exact mul_left_cancel₀ h2 (by linear_combination this)
-  have hτ := isPseudocharacter_traceLin h_one h_comm h_trace
+  have hτ := isPseudocharacter_constr h_one h_comm h_trace
   have he := isIdempotentElem_halfOnePlus (K := K) h2 hc
-  have he1 := traceLin_halfOnePlus h2 h_one h_odd
-  set τ := traceLin T
+  have he1 := constr_halfOnePlus h2 h_one h_odd
+  set τ := (MonoidAlgebra.basis G K).constr K T with hτ_def
+  have hτ_of (g : G) : τ (MonoidAlgebra.of K G g) = T g := by
+    rw [hτ_def, MonoidAlgebra.of_apply, MonoidAlgebra.basis_constr_single, one_smul]
   set e : K[G] := halfOnePlus c
   -- Normalize the off-diagonal entries by a nonzero value of the pairing, if there is one.
   obtain ⟨y₀, z₀, hx⟩ : ∃ y₀ z₀ : K[G], IsUnit (τ (e * y₀ * (1 - e) * z₀)) ∨
@@ -429,7 +415,7 @@ private lemma exists_isSemisimpleRepresentation_character_eq_traceLin (h2 : (2 :
     (hτ.matrixModel_offDiag_iff he he1 hx), ?_, fun i j => ?_⟩
   · ext g
     rw [Representation.character, hρ, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq,
-      hτ.trace_matrixModel, traceLin_of]
+      hτ.trace_matrixModel, hτ_of]
   · simp only [hρ, Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_single_one,
       Matrix.col_apply]
     fin_cases i <;> fin_cases j <;> simp only [M, IsPseudocharacter.matrixModel_apply]
@@ -452,7 +438,7 @@ public theorem exists_isSemisimpleRepresentation_character_eq_of_odd_involution
     {c : G} (hc : c * c = 1) (h_odd : T c = 0) :
     ∃ ρ : Representation K G (Fin 2 → K), ρ.IsSemisimpleRepresentation ∧ ρ.character = T :=
   let ⟨ρ, hss, hchar, _⟩ :=
-    exists_isSemisimpleRepresentation_character_eq_traceLin h2 T h_one h_trace hc h_odd
+    exists_isSemisimpleRepresentation_character_eq_constr h2 T h_one h_trace hc h_odd
   ⟨ρ, hss, hchar⟩
 
 /-- **Odd-involution field descent: existence, continuous version.** If, in
@@ -471,11 +457,11 @@ public theorem exists_continuous_isSemisimpleRepresentation_character_eq_of_odd_
       Continuous (fun g => fun i j : Fin 2 => ρ g (Pi.single j 1) i) ∧
       ρ.character = T := by
   obtain ⟨ρ, hss, hchar, hent⟩ :=
-    exists_isSemisimpleRepresentation_character_eq_traceLin h2 T h_one h_trace hc h_odd
+    exists_isSemisimpleRepresentation_character_eq_constr h2 T h_one h_trace hc h_odd
   refine ⟨ρ, hss, continuous_pi fun i => continuous_pi fun j => ?_, hchar⟩
   obtain ⟨u, v, r, h⟩ := hent i j
   simp only [h]
-  exact (continuous_traceLin_mul_of_mul hT u v).mul continuous_const
+  exact (continuous_constr_mul_of_mul hT u v).mul continuous_const
 
 end Group
 

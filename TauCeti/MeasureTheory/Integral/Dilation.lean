@@ -72,8 +72,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
 * `MeasureTheory.Measure.setIntegral_comp_add_smul`: the Bochner counterpart of
   `setLIntegral_comp_add_smul`, on any set and for every `r`, and
-  `MeasureTheory.Measure.setIntegral_ball_comp_add_smul`: the substitution `y = c + R • ζ` from the
-  unit ball to `B(c, R)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
+  `MeasureTheory.Measure.setIntegral_ball_comp_add_smul`: the substitution `y = c + R • ζ` from
+  `B(0, r)` to `B(c, R r)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
@@ -241,17 +241,17 @@ theorem setIntegral_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpac
 
 open Metric in
 /-- **Affine change of variables on balls.** For `R > 0`, substituting `y = c + R • ζ` turns the
-integral over the unit ball `B(0, 1)` of `ζ ↦ f (c + R • ζ)` into `(R ^ n)⁻¹` times the integral of
-`f` over `B(c, R)`, where `n` is the dimension of the ambient space. The function `f` need not be
-integrable. This is the ball case of
+integral over the ball `B(0, r)` of `ζ ↦ f (c + R • ζ)` into `(R ^ n)⁻¹` times the integral of
+`f` over `B(c, R r)`, where `n` is the dimension of the ambient space. The function `f` need not
+be integrable. This is the ball case of
 `MeasureTheory.Measure.setIntegral_comp_add_smul`. -/
 theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (f : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
-    ∫ ζ in ball 0 1, f (c + R • ζ) ∂μ = (R ^ finrank ℝ E)⁻¹ • ∫ y in ball c R, f y ∂μ := by
-  have hpre : (fun ζ ↦ c + R • ζ) ⁻¹' ball c R = ball 0 1 := by
+    (f : E → F) (c : E) {R : ℝ} (hR : 0 < R) (r : ℝ) :
+    ∫ ζ in ball 0 r, f (c + R • ζ) ∂μ = (R ^ finrank ℝ E)⁻¹ • ∫ y in ball c (R * r), f y ∂μ := by
+  have hpre : (fun ζ ↦ c + R • ζ) ⁻¹' ball c (R * r) = ball 0 r := by
     ext ζ
     simp only [Set.mem_preimage, mem_ball, dist_eq_norm, add_sub_cancel_left, sub_zero, norm_smul,
-      Real.norm_of_nonneg hR.le, mul_lt_iff_lt_one_right hR]
+      Real.norm_of_nonneg hR.le, mul_lt_mul_iff_right₀ hR]
   rw [← hpre, setIntegral_comp_add_smul μ f c R, abs_of_pos (by positivity)]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
