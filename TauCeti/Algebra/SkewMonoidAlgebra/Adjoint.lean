@@ -49,7 +49,9 @@ private theorem adjoint_comm (R : Type*) [CommSemiring R] [MulSemiringAction G R
     adjointCoeffHom R (y • x) * adjointGroupHom R y =
       adjointGroupHom R y * adjointCoeffHom R x := by
   apply MulOpposite.unop_injective
-  have hf : ∀ r : R, (adjointCoeffHom R r).unop = single (1 : G) r := fun _ ↦ rfl
+  have hf : ∀ r : R, (adjointCoeffHom R r).unop = single (1 : G) r := by
+    intro r
+    simp [adjointCoeffHom, singleOneRingHom]
   rw [MulOpposite.unop_mul, MulOpposite.unop_mul, hf, hf]
   simp [adjointGroupHom, single_mul_single]
 
@@ -79,21 +81,21 @@ def adjoint (R : Type*) [CommSemiring R] [MulSemiringAction G R] :
 
 /-- The formal adjoint sends a monomial `a * g` to `(g⁻¹ • a) * g⁻¹`. -/
 @[simp]
-theorem adjoint_single_unop (R : Type*) [CommSemiring R] [MulSemiringAction G R]
+theorem unop_adjoint_single (R : Type*) [CommSemiring R] [MulSemiringAction G R]
     (g : G) (a : R) :
     (adjoint R (single g a)).unop = single g⁻¹ (g⁻¹ • a) :=
   adjointHom_single R g a
 
 /-- The `g`-coefficient of the formal adjoint is `g` applied to the `g⁻¹`-coefficient. -/
 @[simp]
-theorem coeff_adjoint_unop (R : Type*) [CommSemiring R] [MulSemiringAction G R]
+theorem coeff_unop_adjoint (R : Type*) [CommSemiring R] [MulSemiringAction G R]
     (P : SkewMonoidAlgebra R G) (g : G) :
     (adjoint R P).unop.coeff g = g • P.coeff g⁻¹ := by
   classical
   induction P using induction_on with
   | zero => simp
   | single h a =>
-    rw [adjoint_single_unop, coeff_single_apply, coeff_single_apply]
+    rw [unop_adjoint_single, coeff_single_apply, coeff_single_apply]
     by_cases hgh : g = h⁻¹
     · subst hgh
       simp
@@ -101,24 +103,5 @@ theorem coeff_adjoint_unop (R : Type*) [CommSemiring R] [MulSemiringAction G R]
       simp [hgh, hgh']
   | add P Q hP hQ =>
     simp [hP, hQ, smul_add]
-
-/-- The formal adjoint sends zero to zero and nothing else. -/
-theorem adjoint_unop_eq_zero_iff (R : Type*) [CommSemiring R] [MulSemiringAction G R]
-    {P : SkewMonoidAlgebra R G} :
-    (adjoint R P).unop = 0 ↔ P = 0 := by
-  rw [← MulOpposite.op_inj, MulOpposite.op_unop, MulOpposite.op_zero, RingInvo.map_eq_zero_iff]
-
-/-- The formal adjoint preserves and reflects units. -/
-@[simp]
-theorem isUnit_adjoint_unop_iff (R : Type*) [CommSemiring R] [MulSemiringAction G R]
-    {P : SkewMonoidAlgebra R G} :
-    IsUnit (adjoint R P).unop ↔ IsUnit P := by
-  have mp : ∀ Q : SkewMonoidAlgebra R G, IsUnit Q → IsUnit (adjoint R Q).unop := fun Q hQ ↦ by
-    obtain ⟨u, rfl⟩ := hQ
-    exact isUnit_iff_exists.mpr ⟨(adjoint R ↑u⁻¹).unop, by
-      rw [← MulOpposite.unop_mul, ← map_mul, Units.inv_mul, map_one, MulOpposite.unop_one], by
-      rw [← MulOpposite.unop_mul, ← map_mul, Units.mul_inv, map_one, MulOpposite.unop_one]⟩
-  refine ⟨fun h ↦ ?_, mp P⟩
-  simpa only [RingInvo.involution] using mp (adjoint R P).unop h
 
 end SkewMonoidAlgebra

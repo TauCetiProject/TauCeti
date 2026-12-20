@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 
 /-!
@@ -121,29 +122,30 @@ theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G
 /-- Apply an equivariant ring homomorphism to the coefficients of a skew monoid algebra. -/
 noncomputable def mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     [MulSemiringAction G R] [MulSemiringAction G S]
-    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r) :
+    (f : R →+*[G] S) :
     SkewMonoidAlgebra R G →+* SkewMonoidAlgebra S G :=
-  liftNCRingHom (singleOneRingHom.comp f) (of S G) fun {x y} ↦ by
-    simp [singleOneRingHom, single_mul_single, hf]
+  liftNCRingHom (singleOneRingHom.comp f.toRingHom) (of S G) fun {x y} ↦ by
+    simp [singleOneRingHom, single_mul_single]
 
 /-- `SkewMonoidAlgebra.mapRingHom` applies the coefficient map to a monomial. -/
 @[simp]
 theorem mapRingHom_single {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     [MulSemiringAction G R] [MulSemiringAction G S]
-    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r) (g : G) (r : R) :
-    mapRingHom f hf (single g r) = single g (f r) := by
+    (f : R →+*[G] S) (g : G) (r : R) :
+    mapRingHom f (single g r) = single g (f r) := by
   unfold mapRingHom
   generalize_proofs h_comm
   rw [liftNCRingHom_single _ _ h_comm]
   simp [singleOneRingHom, single_mul_single]
+  rfl
 
 /-- `SkewMonoidAlgebra.mapRingHom` acts entrywise on coefficients. -/
 @[simp]
 theorem coeff_mapRingHom {R S G : Type*} [Semiring R] [Semiring S] [Monoid G]
     [MulSemiringAction G R] [MulSemiringAction G S]
-    (f : R →+* S) (hf : ∀ (g : G) (r : R), f (g • r) = g • f r)
+    (f : R →+*[G] S)
     (P : SkewMonoidAlgebra R G) (g : G) :
-    (mapRingHom f hf P).coeff g = f (P.coeff g) := by
+    (mapRingHom f P).coeff g = f (P.coeff g) := by
   classical
   induction P using induction_on with
   | zero => simp

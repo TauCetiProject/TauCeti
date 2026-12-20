@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
+public import TauCeti.Algebra.SkewMonoidAlgebra.Adjoint
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
@@ -844,5 +845,72 @@ theorem exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
   simpa [neg_mul, add_assoc] using hc'.ge
 
 end DivisionRing
+
+/-! ### Adjoint and coefficient-map behavior -/
+
+section AdjointAndMap
+
+/-- For a valuation-invariant action, the formal adjoint reflects Newton faces across zero,
+negating both the geometric slope and the contact indices. -/
+@[simp]
+theorem newtonFace_unop_adjoint {K : Type*} [CommRing K]
+    [MulSemiringAction (Multiplicative ℤ) K] {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (adjoint K P).unop.newtonFace v σ = Neg.neg '' P.newtonFace v (-σ) := by
+  have hface : (adjoint K P).unop.newtonFace v σ = (invReverse K P).newtonFace v σ := by
+    simp only [newtonFace, coeff_unop_adjoint, hv, coeff_invReverse]
+  rw [hface, newtonFace_invReverse]
+
+
+/-- For a valuation-invariant action, the formal adjoint negates geometric slopes while
+preserving their multiplicities. -/
+@[simp]
+theorem newtonSlopeMultiplicity_unop_adjoint {K : Type*} [CommRing K]
+    [MulSemiringAction (Multiplicative ℤ) K] {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (adjoint K P).unop.newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v (-σ) := by
+  rw [newtonSlopeMultiplicity_def, newtonFace_unop_adjoint hv,
+    ← newtonFace_invReverse, ← newtonSlopeMultiplicity_def, newtonSlopeMultiplicity_invReverse]
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton faces after scaling the geometric slope by `r`. -/
+theorem newtonFace_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonFace vL (r * σ) = P.newtonFace vK σ := by
+  have hne (x : K) : vL (f x) ≠ ⊤ ↔ vK x ≠ ⊤ := by
+    rw [hval]; cases vK x with
+    | top => simp
+    | coe a => simp only [WithTop.map_coe, ne_eq, WithTop.coe_ne_top, not_false_eq_true]
+  have huntop (x : K) (hx : vK x ≠ ⊤) : (vL (f x)).untop₀ = r * (vK x).untop₀ := by
+    rw [hval]; cases h : vK x with | top => exact absurd h hx | coe a => simp
+  ext i
+  rw [← neg_neg (r * σ), ← neg_neg σ, mem_newtonFace_neg_iff_upper, mem_newtonFace_neg_iff_upper]
+  simp only [coeff_mapRingHom, hne, neg_neg]
+  refine and_congr_right fun hi ↦ forall_congr' fun n ↦ imp_congr_right fun hn ↦ ?_
+  rw [huntop _ hn, huntop _ hi]
+  have hL : -(r * (vK (P.coeff (ofAdd n))).untop₀) - -(r * σ) * (n : ℝ) =
+      r * (-(vK (P.coeff (ofAdd n))).untop₀ - -σ * (n : ℝ)) := by ring
+  have hR : -(r * (vK (P.coeff (ofAdd i))).untop₀) - -(r * σ) * (i : ℝ) =
+      r * (-(vK (P.coeff (ofAdd i))).untop₀ - -σ * (i : ℝ)) := by ring
+  rw [hL, hR]; exact mul_le_mul_iff_right₀ hr
+
+/-- An equivariant coefficient map that scales valuations by a positive factor `r` preserves
+Newton slope multiplicities after scaling the geometric slope by `r`. -/
+theorem newtonSlopeMultiplicity_mapRingHom {K L : Type*} [Ring K] [Ring L]
+    [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
+    (f : K →+*[Multiplicative ℤ] L)
+    {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
+    {r : ℝ} (hr : 0 < r) (hval : ∀ x : K, vL (f x) = (vK x).map (r * ·))
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (σ : ℝ) :
+    (mapRingHom f P).newtonSlopeMultiplicity vL (r * σ) = P.newtonSlopeMultiplicity vK σ := by
+  rw [newtonSlopeMultiplicity_def, newtonSlopeMultiplicity_def, newtonFace_mapRingHom f hr hval]
+
+end AdjointAndMap
 
 end SkewMonoidAlgebra

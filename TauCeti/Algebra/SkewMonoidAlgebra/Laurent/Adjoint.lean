@@ -28,39 +28,31 @@ local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
 
 /-- The formal adjoint negates the greatest exponent to give the least exponent. -/
 @[simp]
-theorem laurentInfDegree_adjoint_unop (P : D) :
+theorem laurentInfDegree_unop_adjoint (P : D) :
     (adjoint R P).unop.laurentInfDegree = -P.laurentSupDegree := by
   by_cases hP : P = 0
   · simp [hP]
   have hP' : (adjoint R P).unop ≠ 0 := by simpa using hP
   rw [laurentInfDegree_eq_iff hP']
   refine ⟨?_, fun i hi ↦ ?_⟩
-  · rw [coeff_adjoint_unop, ← ofAdd_neg, neg_neg]
+  · rw [coeff_unop_adjoint, ← ofAdd_neg, neg_neg]
     exact fun h ↦ coeff_laurentSupDegree_ne_zero hP
       (by simpa [inv_smul_smul] using congrArg ((ofAdd (-P.laurentSupDegree))⁻¹ • ·) h)
-  · rw [coeff_adjoint_unop, ← ofAdd_neg,
+  · rw [coeff_unop_adjoint, ← ofAdd_neg,
       coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (Or.inr (by omega)), smul_zero]
 
 /-- The formal adjoint negates the least exponent to give the greatest exponent. -/
 @[simp]
-theorem laurentSupDegree_adjoint_unop (P : D) :
+theorem laurentSupDegree_unop_adjoint (P : D) :
     (adjoint R P).unop.laurentSupDegree = -P.laurentInfDegree := by
-  by_cases hP : P = 0
-  · simp [hP]
-  have hP' : (adjoint R P).unop ≠ 0 := by simpa using hP
-  rw [laurentSupDegree_eq_iff hP']
-  refine ⟨?_, fun i hi ↦ ?_⟩
-  · rw [coeff_adjoint_unop, ← ofAdd_neg, neg_neg]
-    exact fun h ↦ coeff_laurentInfDegree_ne_zero hP
-      (by simpa [inv_smul_smul] using congrArg ((ofAdd (-P.laurentInfDegree))⁻¹ • ·) h)
-  · rw [coeff_adjoint_unop, ← ofAdd_neg,
-      coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (Or.inl (by omega)), smul_zero]
+  simpa only [RingInvo.involution, neg_neg] using
+    (congrArg Neg.neg (laurentInfDegree_unop_adjoint (adjoint R P).unop)).symm
 
 /-- The formal adjoint preserves the support width of a skew Laurent operator. -/
 @[simp]
-theorem degWidth_adjoint_unop (P : D) :
+theorem degWidth_unop_adjoint (P : D) :
     (adjoint R P).unop.degWidth = P.degWidth := by
-  rw [degWidth_eq_toNat_sub, degWidth_eq_toNat_sub, laurentSupDegree_adjoint_unop,
-    laurentInfDegree_adjoint_unop, neg_sub_neg]
+  rw [degWidth_eq_toNat_sub, degWidth_eq_toNat_sub, laurentSupDegree_unop_adjoint,
+    laurentInfDegree_unop_adjoint, neg_sub_neg]
 
 end SkewMonoidAlgebra
