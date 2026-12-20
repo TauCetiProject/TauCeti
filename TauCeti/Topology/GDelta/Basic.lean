@@ -30,8 +30,8 @@ generality in which Mathlib defines `disjointed`.
   `Topology.IsOpenEmbedding.isOpen_iff_image_isOpen`.
 * `TauCeti.isGδ_compl_disjointed`: disjointifying a family of sets that are `Gδ` with `Gδ`
   complement leaves every piece with `Gδ` complement.
-* `TauCeti.exists_isClosed_iUnion_eq_of_isGδ_compl`: a set with `Gδ` complement is a countable
-  union of closed sets.
+* `IsGδ.exists_isClosed_iUnion_eq_compl`: the complement of a `Gδ` set is a countable union of
+  closed sets.
 -/
 
 public section
@@ -82,11 +82,11 @@ theorem isGδ_compl_disjointed {ι : Type*} [Preorder ι] [LocallyFiniteOrderBot
   rw [heq]
   exact (hBc i).union (IsGδ.biUnion (Finset.Iio i).finite_toSet fun j _ ↦ hB j)
 
-/-- A set whose complement is `Gδ` is a countable union of closed sets. -/
-theorem exists_isClosed_iUnion_eq_of_isGδ_compl {F : Set X} (hF : IsGδ Fᶜ) :
-    ∃ K : ℕ → Set X, (∀ i, IsClosed (K i)) ∧ ⋃ i, K i = F := by
-  obtain ⟨U, hU, hFU⟩ := hF.eq_iInter_nat
+/-- The complement of a `Gδ` set is a countable union of closed sets. -/
+theorem _root_.IsGδ.exists_isClosed_iUnion_eq_compl {s : Set X} (hs : IsGδ s) :
+    ∃ K : ℕ → Set X, (∀ i, IsClosed (K i)) ∧ ⋃ i, K i = sᶜ := by
+  obtain ⟨U, hU, hsU⟩ := hs.eq_iInter_nat
   refine ⟨fun i ↦ (U i)ᶜ, fun i ↦ (hU i).isClosed_compl, ?_⟩
-  rw [← compl_iInter, ← hFU, compl_compl]
+  rw [← compl_iInter, ← hsU]
 
 end TauCeti

@@ -18,16 +18,15 @@ public import Mathlib.Tactic.Positivity
 /-!
 # Disjoint Fσ partitions with points close together
 
-In a separable pseudometric space a set `F` whose complement is `Gδ` splits into countably many
-pairwise disjoint pieces, each again with `Gδ` complement, each with closure inside `F`, with union
-`F`, and with any two points of a piece at distance less than a prescribed `ε`. Writing `F` as a
-countable union of closed sets, disjointifying it, and intersecting with a disjointified cover by
-balls of radius `ε / 3` produces the pieces.
+In a separable pseudometric space the complement `sᶜ` of a `Gδ` set splits into countably many
+pairwise disjoint pieces, each again with `Gδ` complement, each with closure inside `sᶜ`, with
+union `sᶜ`, and with any two points of a piece at distance less than a prescribed `ε`. Writing
+`sᶜ` as a countable union of closed sets, disjointifying it, and intersecting with a disjointified
+cover by balls of radius `ε / 3` produces the pieces.
 
 ## Main results
 
-* `TauCeti.exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl`: the splitting step
-  described above.
+* `IsGδ.exists_pairwise_disjoint_partition_dist_lt`: the splitting step described above.
 
 ## References
 
@@ -55,16 +54,16 @@ private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
   obtain ⟨i, hi⟩ := hu.exists_dist_lt x (by positivity : 0 < ε / 3)
   exact ⟨i, hi⟩
 
-/-- The construction behind `exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl` when
-`X` has a point: disjointify a countable closed cover of the set and intersect it with a
+/-- The construction behind `IsGδ.exists_pairwise_disjoint_partition_dist_lt` when `X` has a
+point: disjointify a countable closed cover of the complement and intersect it with a
 disjointified cover by balls of radius `ε / 3`. -/
-private theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl_of_nonempty
-    [Nonempty X] {F : Set X} (hF : IsGδ Fᶜ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ F) ∧
-      Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = F ∧
+private theorem _root_.IsGδ.exists_pairwise_disjoint_partition_dist_lt_of_nonempty
+    [Nonempty X] {s : Set X} (hs : IsGδ s) {ε : ℝ} (hε : 0 < ε) :
+    ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ sᶜ) ∧
+      Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = sᶜ ∧
       ∀ i x y, x ∈ V i → y ∈ V i → dist x y < ε := by
   classical
-  obtain ⟨K, hK, hKF⟩ := exists_isClosed_iUnion_eq_of_isGδ_compl hF
+  obtain ⟨K, hK, hKF⟩ := hs.exists_isClosed_iUnion_eq_compl
   obtain ⟨u, hu⟩ := exists_ball_cover (X := X) hε
   let B : ℕ → Set X := fun i ↦ Metric.ball (u i) (ε / 3)
   let V : ℕ → Set X := fun i ↦ disjointed K (Nat.unpair i).1 ∩
@@ -74,7 +73,7 @@ private theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl_of_non
   have hVB i : IsGδ (disjointed B i)ᶜ := isGδ_compl_disjointed
     (fun j ↦ Metric.isOpen_ball.isGδ)
     (fun j ↦ Metric.isOpen_ball.isClosed_compl.isGδ) i
-  have hKsub i : K i ⊆ F := by
+  have hKsub i : K i ⊆ sᶜ := by
     rw [← hKF]
     exact subset_iUnion K i
   refine ⟨V, ?_, ?_, ?_, ?_, ?_⟩
@@ -108,24 +107,24 @@ private theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl_of_non
       simpa only [dist_comm] using Metric.mem_ball.1 (disjointed_subset B _ hy.2)
     linarith [dist_triangle x (u (Nat.unpair i).2) y]
 
-/-- A set whose complement is `Gδ` has a partition into countably many pairwise disjoint pieces,
-each again with `Gδ` complement, each with closure inside the set, and each with any two of its
-points at distance less than `ε`. -/
-theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl {F : Set X}
-    (hF : IsGδ Fᶜ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ F) ∧
-      Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = F ∧
+/-- The complement of a `Gδ` set has a partition into countably many pairwise disjoint pieces,
+each again with `Gδ` complement, each with closure inside that complement, and each with any two
+of its points at distance less than `ε`. -/
+theorem _root_.IsGδ.exists_pairwise_disjoint_partition_dist_lt {s : Set X}
+    (hs : IsGδ s) {ε : ℝ} (hε : 0 < ε) :
+    ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ sᶜ) ∧
+      Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = sᶜ ∧
       ∀ i x y, x ∈ V i → y ∈ V i → dist x y < ε := by
   cases isEmpty_or_nonempty X with
   | inl hX =>
     -- With no points at all the empty family already meets every requirement.
-    have hF0 : F = ∅ := by ext x; exact isEmptyElim x
+    have hs0 : sᶜ = ∅ := by ext x; exact isEmptyElim x
     refine ⟨fun _ ↦ ∅, fun i ↦ ?_, fun i ↦ ?_, fun i j _ ↦ ?_, ?_, fun i x ↦ isEmptyElim x⟩
     · simp
     · simp
     · simp
-    · simp [hF0]
-  | inr hX => exact exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl_of_nonempty hF hε
+    · simp [hs0]
+  | inr hX => exact hs.exists_pairwise_disjoint_partition_dist_lt_of_nonempty hε
 
 end Metric
 

@@ -35,7 +35,7 @@ variable {X : Type*} [MetricSpace X] [SeparableSpace X]
 private noncomputable def fsScheme : List ℕ → {F : Set X // IsGδ Fᶜ}
   | [] => ⟨univ, by simp⟩
   | a :: l =>
-    let h := exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl (fsScheme l).property
+    let h := (fsScheme l).property.exists_pairwise_disjoint_partition_dist_lt
       (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length)
     ⟨Classical.choose h a, (Classical.choose_spec h).1 a⟩
 
@@ -49,9 +49,11 @@ private theorem fsScheme_spec (l : List ℕ) :
         y ∈ (fsScheme (a :: l)).val → dist x y < (1 / 2 : ℝ) ^ l.length := by
   -- Unfold the cons equation of `fsScheme` explicitly: its `a`-th child at `l` is the `a`-th
   -- piece of the splitting step, so the specification is that choice's `Classical.choose_spec`.
-  simp only [fsScheme]
-  exact (Classical.choose_spec (exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl
-    (fsScheme l).property (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
+  -- The step partitions the complement of the node's `Gδ` complement, which `compl_compl`
+  -- identifies with the node itself.
+  simpa only [fsScheme, compl_compl] using
+    (Classical.choose_spec ((fsScheme l).property.exists_pairwise_disjoint_partition_dist_lt
+      (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
 
 /-- The geometric diameter bounds make the recursive scheme shrink along every branch. -/
 private theorem fsScheme_vanishingDiam :
