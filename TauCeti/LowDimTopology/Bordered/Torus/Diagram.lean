@@ -34,8 +34,9 @@ square into two hexagons: the region `0` on its left, containing `z`, and the re
 right, which meets the boundary circle along the intervals `2` and `3`. The arc `α₀` runs from
 `0` to `2`, the arc `α₁` from `3` to `1`, and `β` runs upwards.
 
-**Generators and domains.** The diagram has a single generator, the intersection point, which
-occupies the arc `α₀` (`TauCeti.BorderedHeegaardRegionSystem.occupied_solidTorus`). The boundary
+**Generators and domains.** Like every genus-one diagram with a single intersection point and no
+`α`-circle, the diagram has a single generator, the intersection point, which occupies the arc `α₀`
+(`TauCeti.BorderedHeegaardRegionSystem.occupied_solidTorus`). The boundary
 of each region consists of whole curves and a part of the boundary circle, so every domain connects
 the generator to itself (`TauCeti.BorderedHeegaardRegionSystem.isDomainBetween_solidTorus`), and
 the periodic domains are the multiples of the region `1`
@@ -79,12 +80,9 @@ both, the periodic domains are again the multiples of the region `1`
 
 * `TauCeti.BorderedHeegaardRegionSystem.solidTorus`: the bordered Heegaard diagram of the solid
   torus.
-* `TauCeti.BorderedHeegaardRegionSystem.solidTorusGenerator`: its generator.
 * `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus`,
   `TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorus`: the bordered Heegaard diagrams of the
   dual and of the mirror solid torus, with the arcs running on from those of `solidTorus`.
-* `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorusGenerator`,
-  `TauCeti.BorderedHeegaardRegionSystem.mirrorSolidTorusGenerator`: their generators.
 
 ## Main results
 
@@ -251,23 +249,10 @@ theorem borderClass_solidTorus (D : Fin 2 → ℤ) :
 
 /-! ### The generator -/
 
-/-- The generator of the solid-torus diagram: its intersection point. -/
-def solidTorusGenerator : solidTorus.Generator where
-  point _ := ()
-  beta_point _ := Subsingleton.elim _ _
-  alpha_comp_point_injective := Function.injective_of_subsingleton _
-  exists_alpha_point_eq_inr c := c.elim
-
-/-- The solid-torus diagram has exactly one generator. -/
-instance : Unique solidTorus.Generator where
-  default := solidTorusGenerator
-  uniq _ := BorderedHeegaardIntersectionSystem.Generator.ext (Subsingleton.elim _ _)
-
 /-- The generator occupies the arc `0`, through which the `β`-circle passes. -/
 @[simp]
-theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x = {0} := by
-  ext a
-  simp [eq_comm]
+theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x = {0} :=
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
 
 /-- The generator leaves the arc `1` unoccupied. -/
 theorem compl_occupied_solidTorus (x : solidTorus.Generator) : (solidTorus.occupied x)ᶜ = {1} := by
@@ -562,25 +547,12 @@ theorem dualSolidTorus_borderRegion : dualSolidTorus.borderRegion = ![0, 0, 1, 1
 theorem dualSolidTorus_borderRegion_zero : dualSolidTorus.borderRegion 0 = 0 :=
   (rfl)
 
-/-- The generator of the dual solid-torus diagram: its intersection point. -/
-def dualSolidTorusGenerator : dualSolidTorus.Generator where
-  point _ := ()
-  beta_point _ := Subsingleton.elim _ _
-  alpha_comp_point_injective := Function.injective_of_subsingleton _
-  exists_alpha_point_eq_inr c := c.elim
-
-/-- The dual solid-torus diagram has exactly one generator. -/
-instance : Unique dualSolidTorus.Generator where
-  default := dualSolidTorusGenerator
-  uniq _ := BorderedHeegaardIntersectionSystem.Generator.ext (Subsingleton.elim _ _)
-
 /-- The generator of the dual solid-torus diagram occupies the arc `1`, the arc left unoccupied
 by the generator of `TauCeti.BorderedHeegaardRegionSystem.solidTorus`. -/
 @[simp]
 theorem occupied_dualSolidTorus (x : dualSolidTorus.Generator) :
-    dualSolidTorus.occupied x = {1} := by
-  ext a
-  simp [eq_comm]
+    dualSolidTorus.occupied x = {1} :=
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
 
 /-- **The periodic domains of the dual solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/
@@ -704,25 +676,12 @@ theorem mirrorSolidTorus_borderRegion : mirrorSolidTorus.borderRegion = ![0, 1, 
 theorem mirrorSolidTorus_borderRegion_zero : mirrorSolidTorus.borderRegion 0 = 0 :=
   (rfl)
 
-/-- The generator of the mirror solid-torus diagram: its intersection point. -/
-def mirrorSolidTorusGenerator : mirrorSolidTorus.Generator where
-  point _ := ()
-  beta_point _ := Subsingleton.elim _ _
-  alpha_comp_point_injective := Function.injective_of_subsingleton _
-  exists_alpha_point_eq_inr c := c.elim
-
-/-- The mirror solid-torus diagram has exactly one generator. -/
-instance : Unique mirrorSolidTorus.Generator where
-  default := mirrorSolidTorusGenerator
-  uniq _ := BorderedHeegaardIntersectionSystem.Generator.ext (Subsingleton.elim _ _)
-
 /-- The generator of the mirror solid-torus diagram occupies the arc `0`, as does the generator of
 `TauCeti.BorderedHeegaardRegionSystem.solidTorus`. -/
 @[simp]
 theorem occupied_mirrorSolidTorus (x : mirrorSolidTorus.Generator) :
-    mirrorSolidTorus.occupied x = {0} := by
-  ext a
-  simp [eq_comm]
+    mirrorSolidTorus.occupied x = {0} :=
+  BorderedHeegaardIntersectionSystem.occupied_eq_singleton rfl x
 
 /-- **The periodic domains of the mirror solid-torus diagram** are the multiples of the region `1`:
 the domains with multiplicity zero at the region of the basepoint. -/
