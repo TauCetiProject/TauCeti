@@ -85,17 +85,6 @@ private theorem reverse_alternatingWord_succ (i j : K) (m : ℕ) :
   rw [CoxeterSystem.alternatingWord_succ', List.reverse_cons]
   rfl
 
-omit [DecidableEq K] in
-private theorem mem_alternatingWord {i j k : K} {m : ℕ}
-    (hk : k ∈ CoxeterSystem.alternatingWord j i m) : k = i ∨ k = j := by
-  induction m with
-  | zero => simp [CoxeterSystem.alternatingWord] at hk
-  | succ m ih =>
-    rw [CoxeterSystem.alternatingWord_succ', List.mem_cons] at hk
-    rcases hk with rfl | h
-    · by_cases hm : Even m <;> simp [hm]
-    · exact ih h
-
 private structure AltSeedData {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
     [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} [Field F]
     [Algebra R F] (t : Seed c row 1 F) (i j : K) (m : ℕ) where
@@ -329,7 +318,7 @@ private theorem altCoord_exchange_eq (t : Seed c row 1 F) {i j : K} (hij : i ≠
   have hmon (v : I →₀ ℤ) (hvi : v (row i) = 0) (hvj : v (row j) = 0) :
       (d.seed.chart.monomial v : F) = (t.chart.monomial v : F) := by
     refine congrArg Units.val (d.isWord.monomial_eq_of_apply_eq_zero fun x hx ↦ ?_)
-    rcases mem_alternatingWord (List.mem_reverse.mp hx) with rfl | rfl <;> assumption
+    rcases eq_or_eq_of_mem_alternatingWord (List.mem_reverse.mp hx) with rfl | rfl <;> assumption
   have hx2 : altCoord t hij hdi hdj hb hc hpos hneg (m + 2) = d.seed.exchangeElement k := by
     simpa [altCoord] using (altSeedSeq_isMutation t hij hdi hdj hb hc hpos hneg m).coordinate_eq
   have hu₀_eq : (u₀ : R) = c.toScalar ((d.seed.state.polynomial k).coeff 0) := rfl

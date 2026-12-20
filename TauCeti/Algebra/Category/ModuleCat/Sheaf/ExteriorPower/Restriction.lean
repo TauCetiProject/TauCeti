@@ -57,10 +57,14 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
   (ψ : ringCatSheaf R ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj (ringCatSheaf S))
-  (H₁ : Functor.whiskerRight (NatTrans.op adj.counit) (ringCatSheaf R).obj =
-    ψ.hom ≫ G.op.whiskerLeft φ.hom)
-  (H₂ : φ.hom ≫ F.op.whiskerLeft ψ.hom ≫
-    Functor.whiskerRight (NatTrans.op adj.unit) (ringCatSheaf S).obj = 𝟙 (ringCatSheaf S).obj)
+  (H₁ : haveI := Functor.isContinuous_comp G F K J K
+    _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf R) ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app (ringCatSheaf R) =
+      _root_.SheafOfModules.pushforwardCompHom ψ φ)
+  (H₂ : haveI := Functor.isContinuous_comp F G J K J
+    _root_.SheafOfModules.pushforwardCompHom φ ψ ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app (ringCatSheaf S) =
+      _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf S))
 
 -- Adapted from `TauCeti.SheafOfModules.pushforwardPushforwardAdj_unit_app_symmetricPower`.
 /-- The unit `⋀ⁿ M ⟶ ψ_* φ_* (⋀ⁿ M)` of the adjunction between pushforwards is the exterior

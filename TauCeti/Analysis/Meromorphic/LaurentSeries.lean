@@ -252,6 +252,12 @@ theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 :
   rw [coordinate_eq_mk a, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
 
+/-- The Laurent expansion of an integer power of the coordinate is a single monomial. -/
+@[simp↓]
+theorem laurentSeries_coordinate_zpow (d : ℤ) :
+    laurentSeries a (coordinate a ^ d) = single d 1 := by
+  rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
+
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
 its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
 theorem laurentSeries_eq_zpow {f u : 𝕜 → 𝕜} {hf : MeromorphicAt f a} {m : ℤ}

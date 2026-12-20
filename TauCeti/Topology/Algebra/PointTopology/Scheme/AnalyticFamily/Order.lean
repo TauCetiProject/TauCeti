@@ -321,7 +321,7 @@ theorem germ_dvd_germ_iff_meromorphicOrderAt_nonneg
     ← LinearOrderedAddCommGroupWithTop.sub_self_eq_zero_of_ne_top hB,
     LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top hB,
     ← IsDiscreteValuationRing.addVal_le_iff_dvd]
-  exact (WithTop.map_le_iff _ Nat.cast_le).symm
+  exact (WithTop.map_le_map_iff _ Nat.cast_le).symm
 
 variable [IsIntegral X]
 

@@ -229,6 +229,16 @@ theorem grassmannianSchemeHom_comp :
 
 end Comp
 
+variable (k) in
+-- Simplify before `LinearEquiv.refl_toLinearMap` changes the implicit linear map.
+/-- The identity linear equivalence induces the identity on the Grassmannian scheme. -/
+@[simp↓]
+theorem grassmannianSchemeHom_refl :
+    (ofEquiv (LinearEquiv.refl R M)).grassmannianSchemeHom k = 𝟙 _ := by
+  refine scheme_hom_ext fun A _ _ N ↦ ?_
+  rw [toSchemeHom_comp_grassmannianSchemeHom, grassmannianEquiv_apply, cancelBaseChange_ofEquiv]
+  simp
+
 end Scheme
 
 end IsBaseChange

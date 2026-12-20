@@ -24,8 +24,11 @@ through `θ`. For `M' = M` and `φ` the identity it is the comparison of two cho
 with `φ` smooth and transverse to the stable manifolds of `X₁` for a general `φ`, it models the
 direct map `φ_*` of Barraud, Damian, Humilière and Oancea. This file computes how it acts on the
 component at the maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`), the Morse-side
-counterpart of the shriek map `i_!` of the inclusion of a point; its identification with the
-shriek map is not made here.
+counterpart of the shriek map `i_!` of the inclusion of a point. The two are related in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`: when every other critical point of top index
+has zero entry of the continuation cocycle into the point and the class of the entry from the
+maximum is a unit, `i_! α` vanishes exactly when the component of `α` at the maximum does
+(`TauCeti.IsAdaptedPseudoGradient.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_forall_eq`).
 
 Suppose that `M` and `M'` have the same dimension `n`, let `x₀` and `x₁` be critical points of
 index `n` of `f₀` and of `f₁`, and suppose that no other
@@ -56,8 +59,8 @@ one preimage under `φ`, as for the identity, then `N(x₀, x₁)` is a single p
 so a `0`-chain on it with unit coefficients is a unit multiple of that point
 (`dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_existsUnique`).
 For a general `φ` the element need not be a unit: for fundamental chains its augmentation counts,
-with signs, the configurations from `x₀` to `x₁`, which for a transverse `φ` is the degree of `φ`;
-this remark is not formalized here.
+with signs, the configurations from `x₀` to `x₁`, which for a transverse `φ` is the degree of `φ`.
+Modulo two this is `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Degree`.
 
 If `M` has smaller dimension than `M'`, every critical point of `f₀` has index less than the index
 `n'` of the maximum of `f₁`, and the continuation map kills the component at the maximum

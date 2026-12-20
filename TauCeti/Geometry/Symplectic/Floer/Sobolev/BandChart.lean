@@ -224,6 +224,21 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
   · linear_combination hdet
   · ring
 
+/-- **Read along a conformal band chart, the coefficient field does not depend on the weight.**
+The weight `ρ` enters the coefficient field on conformal jets only through the factor
+`ρ^(-1/2)` of its zeroth-order part, and the jet coefficient of the transfer only through the
+factor `√ρ` of the value of a jet. So at a point `φ(ζ)` of the chart where two weights are
+positive, the coefficient fields of any Floer data for the two weights, composed with the jet
+coefficients of the transfer for the same weights and the same cutoff, agree. -/
+theorem floerConformalJetCoeff_comp_transferCoeff_eq_of_pos {ρ₁ ρ₂ : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (β : ℝ × ℝ → ℝ)
+    {ζ : ℝ × ℝ} (h₁ : 0 < ρ₁ (Φ.chart ζ)) (h₂ : 0 < ρ₂ (Φ.chart ζ)) :
+    (ω.floerConformalJetCoeff ρ₁ J Ks Kt u (Φ.chart ζ)).comp (Φ.transferCoeff ρ₁ β ζ) =
+      (ω.floerConformalJetCoeff ρ₂ J Ks Kt u (Φ.chart ζ)).comp (Φ.transferCoeff ρ₂ β ζ) := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def]
+  refine Φ.firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq _ _ ?_
+  rw [inv_mul_cancel₀ (Real.sqrt_pos.2 h₁).ne', inv_mul_cancel₀ (Real.sqrt_pos.2 h₂).ne']
+
 variable {c : ℝ}
 
 variable

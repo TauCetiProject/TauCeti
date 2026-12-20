@@ -148,6 +148,13 @@ theorem pairKernel_apply (p : S × Y) : M.pairKernel p = M.transKernel p.1 ⊗�
   refine congrArg _ (Kernel.ext fun s' ↦ ?_)
   rw [Kernel.sectR_apply, Kernel.comap_apply]
 
+/-- The pair kernel gives the rectangle `{s} ×ˢ C` the probability of moving to `s` times the
+emission probability of `C` in the state `s`. -/
+theorem pairKernel_apply_singleton_prod (p : S × Y) (s : S) {C : Set Y} (hC : MeasurableSet C) :
+    M.pairKernel p ({s} ×ˢ C) = M.trans p.1 s * M.emitKernel s C := by
+  rw [pairKernel_apply, Measure.compProd_apply_prod (measurableSet_singleton s) hC,
+    lintegral_singleton, transKernel_apply_singleton, mul_comm]
+
 instance : IsMarkovKernel M.pairKernel := by
   unfold pairKernel
   infer_instance

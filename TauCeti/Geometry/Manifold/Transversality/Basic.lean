@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.Incidence.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
@@ -39,7 +40,8 @@ Transversality at `x` depends only on the germ of `g` at `x`
 one diffeomorphism of `V`, in particular by an affine isomorphism
 (`Diffeomorph.isTransverseAt_diffeomorph_comp_iff`), and when either source is reparametrized by a
 diffeomorphism (`Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
-`Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`). When the model dimensions satisfy
+`Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`), or the first source by a local
+diffeomorphism (`IsLocalDiffeomorphAt.isTransverseAt_comp_iff`). When the model dimensions satisfy
 `dim E + dim F < dim V`, transversality at `x` means that `g x` avoids the range of `j`
 (`TauCeti.isTransverseAt_iff_notMem_range`).
 
@@ -55,6 +57,8 @@ diffeomorphism (`Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
 * `Diffeomorph.isTransverseAt_diffeomorph_comp_iff`,
   `Diffeomorph.isTransverseAt_comp_diffeomorph_iff`,
   `Diffeomorph.isTransverseAt_comp_diffeomorph_right_iff`: invariance under diffeomorphisms.
+* `IsLocalDiffeomorphAt.isTransverseAt_comp_iff`: invariance under local diffeomorphisms of the
+  first source.
 * `TauCeti.isTransverseAt_iff_notMem_range`: dimension-counting avoidance.
 
 ## References
@@ -244,12 +248,20 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
 
+/-- **Invariance under local diffeomorphisms of the first source.** If `ψ : M' → M` is a `C^n`
+local diffeomorphism at `x` with `n ≠ 0`, then `g ∘ ψ` is transverse to `j` at `x` exactly when `g`
+is transverse to `j` at `ψ x`. For instance, transversality on an open submanifold is
+transversality in the ambient manifold. -/
+theorem _root_.IsLocalDiffeomorphAt.isTransverseAt_comp_iff {ψ : M' → M} {x : M'}
+    (hψ : IsLocalDiffeomorphAt I' I n ψ x) (hn : n ≠ 0) :
+    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) := by
+  simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply, hψ.range_mvfderiv_comp hn]
+
 /-- **Invariance under diffeomorphisms of the first source.** For a diffeomorphism `ψ : M' → M`,
 `g ∘ ψ` is transverse to `j` at `x` exactly when `g` is transverse to `j` at `ψ x`. -/
 theorem isTransverseAt_comp_diffeomorph_iff (ψ : M' ≃ₘ^n⟮I', I⟯ M) (hn : n ≠ 0) {x : M'} :
-    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) := by
-  simp only [isTransverseAt_iff_range_sup_eq_top, comp_apply,
-    (ψ.isLocalDiffeomorph x).range_mvfderiv_comp hn]
+    IsTransverseAt I' J (g ∘ ψ) j x ↔ IsTransverseAt I J g j (ψ x) :=
+  (ψ.isLocalDiffeomorph x).isTransverseAt_comp_iff hn
 
 /-- **Invariance under diffeomorphisms of the second source.** For a diffeomorphism `ψ : N' → N`,
 `g` is transverse to `j ∘ ψ` at `x` exactly when it is transverse to `j` at `x`. -/

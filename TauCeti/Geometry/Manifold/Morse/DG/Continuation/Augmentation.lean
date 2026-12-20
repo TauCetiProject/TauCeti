@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation
@@ -36,7 +36,9 @@ for a continuation chain system representing fundamental classes of the continua
 relative to their boundaries, the augmentations of the entries leaving `p` add up to a unit
 (`IsMorseSmaleMap.isUnit_sum_loopChainAugmentation_morseContinuationCocycle_ν`), to `1` when `1`
 is the only unit of the coefficients, as over `ZMod 2`
-(`IsMorseSmaleMap.sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one`).
+(`IsMorseSmaleMap.sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one`), and then each entry
+has augmentation `1` at `r₀` and `0` elsewhere
+(`IsMorseSmaleMap.loopChainAugmentation_morseContinuationCocycle_ν_eq_ite`).
 
 A continuation cocycle between Brown models lifts a based map as soon as it satisfies the
 degree-zero condition `ε(g(x)) = ε(g'(ν x))` at the generators `x` of index `0`
@@ -61,6 +63,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmaleMap.sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one`: the augmentations
   of the entries leaving a critical point of index `0` add up to a unit, to `1` when `1` is the
   only unit.
+* `IsMorseSmaleMap.loopChainAugmentation_morseContinuationCocycle_ν_eq_ite`: when `1` is the only
+  unit, the augmentation of the entry from a critical point `p` of index `0` to `r` is `1` if the
+  stable manifold of `r` contains `φ p`, and `0` otherwise.
 
 ## References
 
@@ -159,16 +164,11 @@ theorem isUnit_augment_of_isFundamentalClassRel {k : Type u} [CommRing k]
   have hu : u ∉ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p r := by
     rw [h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ (by omega)]
     exact notMem_empty u
-  rw [isRepresentingChain_iff] at ha
-  obtain ⟨a, rfl, ha⟩ := ha
-  have hμu := (isFundamentalClassRel_iff μ).1 hμ u hu
-  clear hμ
   -- The class has degree `(ind p - ind r).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f₀ p : ℤ) -
-    manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat = n at μ a ha hμu
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ r).toNat = n at μ ha hμ
   obtain rfl : n = 0 := by omega
-  rw [cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-  exact TopPair.isUnit_augment_of_span_singularHomologyMap_eq_top hu ha hμu
+  exact ha.isUnit_augment_of_isFundamentalClassRel hμ hu
 
 variable {μ : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
   ((TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
@@ -249,6 +249,36 @@ theorem sum_loopChainAugmentation_morseContinuationCocycle_ν_eq_one [Subsinglet
         T).ν p r) = 1 :=
   isUnit_iff_eq_one.1 (h.isUnit_sum_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀ hc₀
     hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T ψ hφ hT hμ hp)
+
+open Classical in
+/-- **The augmentation of an entry leaving a minimum** when `1` is the only unit of the
+coefficients, as over `ZMod 2`. Let `T` represent classes `μ` of the continuation spaces relative to
+their boundaries, `p` a critical point of index `0` of `f₀` and `r` a critical point of `f₁` with
+`μ p r` a fundamental class. The augmentation of the entry of the continuation cocycle along `φ`
+from `p` to `r` is `1` when the stable manifold of `r` for `X₁` contains `φ p`, and `0` otherwise:
+in degree zero the continuation map along `φ` sends the minimum `p` to the minimum whose basin of
+attraction contains `φ p`. -/
+theorem loopChainAugmentation_morseContinuationCocycle_ν_eq_ite [Subsingleton Rˣ]
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    {p : criticalPoints 𝓘(ℝ, E) f₀} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
+    (r : criticalPoints 𝓘(ℝ, E') f₁) (hμ : IsFundamentalClassRel (μ p r)) :
+    loopChainAugmentation Y y₀ R
+        ((hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ ψ hφ
+          T).ν p r) =
+      if φ p ∈ hX₁.flow.stableSet r then 1 else 0 := by
+  have hne := h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) (r := r) hp
+  split_ifs with hpr
+  · exact isUnit_iff_eq_one.1 (h.isUnit_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀
+      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T ψ hφ hT hp hpr hμ)
+  · -- The continuation space from `p` to `r` is empty, so its chain vanishes.
+    have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :=
+      not_nonempty_iff.1 fun h ↦ hpr (hne.1 h)
+    rw [loopChainAugmentation_morseContinuationCocycle_ν, Subsingleton.elim (T.chain p r) 0]
+    simp
 
 end IsMorseSmaleMap
 

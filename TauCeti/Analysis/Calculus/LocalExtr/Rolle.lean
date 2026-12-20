@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Data.Finset.Max
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.Algebra.Order.UpperLower
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
-# Rolle's theorem for finitely many zeros
+# Rolle's theorem on open sets and for finitely many zeros
 
 Rolle's theorem places a zero of `f'` strictly between any two zeros of a function `f : ℝ → ℝ`
 continuous between them. Applied to consecutive points of a finite set `Z` of zeros of `f`, it
@@ -37,6 +38,8 @@ Hermite interpolation, where values and derivatives are prescribed at each node.
 
 ## Main results
 
+* `TauCeti.exists_hasDerivAt_eq_zero_of_tendsto_cocompact`: Rolle's theorem on an open set,
+  including a half-line, with the same limiting value at infinity as on the boundary.
 * `TauCeti.exists_finset_deriv_eq_zero`: a nonempty finite set `Z` of zeros of `f`, continuous on
   `[min Z, max Z]`, is separated by a set of `#Z - 1` zeros of `deriv f`.
 * `TauCeti.exists_card_le_card_add_of_hasDerivAt`: on an interval `t`, if `F 0` is continuous and
@@ -57,6 +60,36 @@ public section
 open Finset
 
 namespace TauCeti
+
+open Filter Set in
+open scoped Topology in
+/-- **Rolle's theorem on a possibly unbounded open set.** If a continuous function on the
+closure takes the same value on the boundary and at infinity, its derivative vanishes
+somewhere in the open set. -/
+theorem exists_hasDerivAt_eq_zero_of_tendsto_cocompact {s : Set ℝ} {f f' : ℝ → ℝ} {c : ℝ}
+    (hs : IsOpen s) (hne : s.Nonempty) (hc : ContinuousOn f (closure s))
+    (hb : ∀ x ∈ frontier s, f x = c) (hl : Tendsto f (cocompact ℝ ⊓ 𝓟 (closure s)) (𝓝 c))
+    (hd : ∀ x ∈ s, HasDerivAt f (f' x) x) : ∃ x ∈ s, f' x = 0 := by
+  by_cases h : ∀ x ∈ s, f x = c
+  · obtain ⟨x, hx⟩ := hne
+    have he : f =ᶠ[𝓝 x] fun _ ↦ c := (hs.eventually_mem hx).mono h
+    exact ⟨x, hx, (hd x hx).unique ((hasDerivAt_const x c).congr_of_eventuallyEq he)⟩
+  push Not at h
+  obtain ⟨z, hz, hzc⟩ := h
+  -- The squared distance to the boundary value has a positive interior maximum.
+  have hp := sq_pos_of_ne_zero (sub_ne_zero.mpr hzc)
+  have ht : Tendsto (fun y ↦ (f y - c) ^ 2) (cocompact ℝ ⊓ 𝓟 (closure s)) (𝓝 0) := by
+    simpa using (hl.sub_const c).pow 2
+  obtain ⟨x, hx, hm⟩ := ((hc.sub continuousOn_const).pow 2).exists_isMaxOn'
+    isClosed_closure (subset_closure hz) (ht.eventually (ge_mem_nhds hp))
+  have hpos : 0 < (f x - c) ^ 2 := hp.trans_le (hm (subset_closure hz))
+  have hxc : f x - c ≠ 0 := fun he ↦ by simp [he] at hpos
+  have hxs : x ∈ s := by
+    by_contra hn
+    exact hxc (sub_eq_zero.mpr (hb x ⟨hx, fun hi ↦ hn (interior_subset hi)⟩))
+  have hmax := hm.isLocalMax (mem_of_superset (hs.mem_nhds hxs) subset_closure)
+  have he := hmax.hasDerivAt_eq_zero (((hd x hxs).sub_const c).pow 2)
+  exact ⟨x, hxs, by simpa [hxc] using he⟩
 
 /-- **Rolle's theorem for finitely many zeros.** If a function `f : ℝ → ℝ`, continuous between
 the smallest and largest points of a nonempty finite set `Z`, vanishes on `Z`, then `deriv f`

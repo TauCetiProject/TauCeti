@@ -172,7 +172,7 @@ theorem coe_lid_rTensor_lcoeff_gamma_toFun_sum_X_tmul (d : ℕ) {ι : Type*} [Fi
     DirectSum.decompose_of_mem_same _ <| prod_dp_mem_homogeneousSubmodule_of_sum_eq m k h
   rw [gamma_toFun_sum_tmul]
   simp +contextual [hX, MvPolynomial.coeff_monomial, ite_smul,
-    apply_ite (Subtype.val : homogeneousSubmodule (R := R) (M := M) d → _), Finset.sum_ite_eq',
+    apply_ite (Subtype.val : homogeneousSubmodule (R := R) (M := M) d → _), Finset.sum_ite_eq,
     Finset.mem_finsuppAntidiag, hdec]
 
 /-- The universal homogeneous law is natural in its source module. -/
