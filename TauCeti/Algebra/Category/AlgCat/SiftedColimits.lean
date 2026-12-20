@@ -48,21 +48,24 @@ variable (c) in
 /-- The leg of the cocone of modules at the stage `i`, as a linear map on the algebra `F i`. -/
 private abbrev leg (i : J) : F.obj i →ₗ[k] c.pt := (c.ι.app i).hom
 
+/-- The multiplication of the stage `t`, with values in the colimit of the underlying modules. -/
+private abbrev mulLeg (c : Cocone (F ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k))) (t : J) :
+    F.obj t →ₗ[k] F.obj t →ₗ[k] c.pt :=
+  (LinearMap.mul k (F.obj t)).compr₂ (leg c t)
+
 omit [IsSifted J] in
 /-- The multiplications of the stages are compatible with the transition maps. -/
-private lemma map_mul_apply {t t' : J} (w : t ⟶ t') (x y : F.obj t) :
-    (F ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)).map w (LinearMap.mul k (F.obj t) x y) =
-      LinearMap.mul k (F.obj t') (F.map w x) (F.map w y) :=
-  map_mul (F.map w).hom x y
+private lemma mulLeg_map {t t' : J} (w : t ⟶ t') (x y : F.obj t) :
+    mulLeg c t' (F.map w x) (F.map w y) = mulLeg c t x y :=
+  (congrArg (leg c t') (map_mul (F.map w).hom x y).symm).trans (c.w_apply w (x * y : F.obj t))
 
 /-- The multiplication of the colimit of the underlying modules. -/
 private noncomputable def mulMap (hc : IsColimit c) : c.pt →ₗ[k] c.pt →ₗ[k] c.pt :=
-  ModuleCat.bilinearOfIsSifted hc hc c (fun t ↦ LinearMap.mul k (F.obj t)) map_mul_apply
+  ModuleCat.bilinearOfIsSifted hc hc (mulLeg c) mulLeg_map
 
 private lemma mulMap_leg (hc : IsColimit c) {i : J} (x y : F.obj i) :
     mulMap hc (leg c i x) (leg c i y) = leg c i (x * y) :=
-  ModuleCat.bilinearOfIsSifted_ι_apply hc hc c (fun t ↦ LinearMap.mul k (F.obj t)) map_mul_apply
-    i x y
+  ModuleCat.bilinearOfIsSifted_ι_apply hc hc (mulLeg c) mulLeg_map i x y
 
 variable (c) in
 /-- The unit of the colimit: the class of the unit of one stage. -/
@@ -89,7 +92,7 @@ private lemma unit_mulMap (hc : IsColimit c) (a : c.pt) : mulMap hc (unit c) a =
 private lemma mulMap_assoc (hc : IsColimit c) (a b d : c.pt) :
     mulMap hc (mulMap hc a b) d = mulMap hc a (mulMap hc b d) := by
   obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
-    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
+    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc hc a b
   obtain ⟨j, z, rfl⟩ : ∃ (j : J) (z : F.obj j), leg c j z = d :=
     ModuleCat.exists_ι_apply_eq_of_isSifted hc d
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
@@ -148,7 +151,7 @@ private lemma descLinear_unit (hc : IsColimit c) (s : Cocone F) : descLinear hc 
 private lemma descLinear_mulMap (hc : IsColimit c) (s : Cocone F) (a b : c.pt) :
     descLinear hc s (mulMap hc a b) = descLinear hc s a * descLinear hc s b := by
   obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
-    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
+    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc hc a b
   rw [mulMap_leg, descLinear_leg, descLinear_leg, descLinear_leg, map_mul]
 
 /-- The lifted cocone is colimiting. -/
