@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 public import TauCeti.Algebra.Homology.HomotopyCategory.Linear
-public import TauCeti.Algebra.Homology.CochainComplex.Plus.Linear
 public import TauCeti.CategoryTheory.Linear.LinearFunctor
 
 /-!
