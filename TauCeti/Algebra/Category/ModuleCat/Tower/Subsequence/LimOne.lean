@@ -286,6 +286,13 @@ theorem limOneSubsequenceEquiv_mk (hφ : ∀ n, ∃ m, n ≤ φ m) (x : F.Produc
       Submodule.Quotient.mk (F.subsequenceSum φ x) := by
   rw [limOneSubsequenceEquiv, LinearEquiv.ofBijective_apply, limOneSubsequenceMap_mk]
 
+/-- Surjectivity of the shift passes to every cofinal subsequence. -/
+theorem subsequence_shift_surjective (hφ : ∀ n, ∃ m, n ≤ φ m)
+    (h : Function.Surjective F.shift) : Function.Surjective (F.subsequence φ).shift :=
+  (F.subsequence φ).subsingleton_limOne_iff.mp
+    ((F.limOneSubsequenceEquiv φ hφ).toEquiv.subsingleton_congr.mp
+      (F.subsingleton_limOne_iff.mpr h))
+
 end Subsequence
 
 section Naturality

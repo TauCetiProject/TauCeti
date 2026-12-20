@@ -119,6 +119,11 @@ theorem deg_eq_zero_iff {α : Ω} : P.deg α = 0 ↔ α = P.one :=
 theorem deg_pos_iff {α : Ω} : 0 < P.deg α ↔ α ≠ P.one := by
   rw [Nat.pos_iff_ne_zero, Ne, P.deg_eq_zero_iff]
 
+/-- The coordinates of `1` in the distinguished basis. -/
+@[simp]
+theorem repr_one : P.basis.repr 1 = Finsupp.single P.one 1 := by
+  rw [← P.basis_one, Module.Basis.repr_self]
+
 /-! ### The orthonormal forms -/
 
 /-- The symmetric bilinear form `⟪x, y⟫` on `H` making `P.basis` orthonormal. -/
@@ -165,6 +170,17 @@ theorem inner_self_nonneg (x : H) : 0 ≤ P.inner x x :=
 theorem inner_self_eq_zero_iff {x : H} : P.inner x x = 0 ↔ x = 0 :=
   letI := Classical.decEq Ω
   ⟨P.basis.posDef_toQuadraticMap_toDual.anisotropic x, fun h => by simp [h]⟩
+
+/-- Elements of a PSH-algebra are determined by their pairings. -/
+theorem ext_inner_right {x y : H} (h : ∀ z, P.inner x z = P.inner y z) : x = y :=
+  P.basis.ext_elem fun α => by simpa using h (P.basis α)
+
+/-- Positivity of the form on the positive cone: if `x` and `y` have nonnegative coordinates and
+share a basis element in their supports, then `⟪x, y⟫ > 0`. -/
+theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α)
+    {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y :=
+  letI := Classical.decEq Ω
+  P.basis.toDual_pos hx hy hxα hyα
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
