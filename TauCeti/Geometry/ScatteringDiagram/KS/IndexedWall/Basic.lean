@@ -214,6 +214,7 @@ wall is cooriented by the normal of the generator of its ray. -/
 def levelPathProduct (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) : BCHGroup (d.truncatedLie ℒ k) :=
+  -- The tower object is the bundled BCH group (`PositiveDegrees.bchTower_obj`).
   D.toCompletedWallFamily.levelPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- The grouped wall-family product characterizes finite-order transport, independently of which
@@ -233,6 +234,7 @@ theorem levelPathProduct_eq_wallPathProduct (k : ℕ)
 theorem levelPathProduct_nil (k : ℕ)
     (x : WallComplement (fun j : D.active k => (D.wall j).support)) :
     D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+  -- The tower identity is the BCH identity (`PositiveDegrees.bchTower_obj`).
   D.toCompletedWallFamily.levelPathProduct_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- Concatenated paths multiply with the second transport on the left. -/
@@ -241,6 +243,7 @@ theorem levelPathProduct_comp (k : ℕ)
     {x y z : WallComplement (fun j : D.active k => (D.wall j).support)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
+  -- Tower multiplication is BCH multiplication (`PositiveDegrees.bchTower_obj`).
   D.toCompletedWallFamily.levelPathProduct_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing a path inverts its finite-order transport. -/
@@ -248,6 +251,7 @@ theorem levelPathProduct_comp (k : ℕ)
 theorem levelPathProduct_reverse (k : ℕ)
     {x y : WallComplement (fun j : D.active k => (D.wall j).support)} (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
+  -- Tower inversion is BCH inversion (`PositiveDegrees.bchTower_obj`).
   D.toCompletedWallFamily.levelPathProduct_reverse D.commute_projection_of_affineSpan_eq
     (fun j => (D.wall j).direction_support.symm.le) k p
 
@@ -257,8 +261,11 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
     BCHGroup.truncationMap d ℒ hkl (D.levelPathProduct l p) =
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (fun j : D.active l => (D.wall j).support)
-          (Set.inclusion (D.active_mono hkl))).mapPath p) :=
-  D.toCompletedWallFamily.map_levelPathProduct D.commute_projection_of_affineSpan_eq hkl p
+          (Set.inclusion (D.active_mono hkl))).mapPath p) := by
+  have hproj := D.toCompletedWallFamily.map_levelPathProduct D.commute_projection_of_affineSpan_eq
+    hkl p
+  simp only [PositiveDegrees.bchTower_map] at hproj
+  exact hproj
 
 end IndexedWallPresentation
 
