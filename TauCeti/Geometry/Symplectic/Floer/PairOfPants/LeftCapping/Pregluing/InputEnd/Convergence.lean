@@ -136,7 +136,7 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueEnd
     mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
   have hT₁ := le_max_left T₁ 2
   have hT₂ := le_max_right T₁ 2
-  obtain ⟨hwu', hdwu'⟩ := (hwu.mono hS).smul_of_contDiffOn (hdwu.mono hS)
+  obtain ⟨hwu', hdwu'⟩ := (hwu.mono hS).smul_and_fderiv_smul_of_contDiffOn (hdwu.mono hS)
     isOpen_thricePuncturedSphereReal contDiff_cappedCutoff.contDiffOn
     ((hu.mono hS).differentiableOn one_ne_zero)
     (.of_forall fun k ↦ ((hw k).mono hS).differentiableOn one_ne_zero)

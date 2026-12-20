@@ -25,7 +25,7 @@ by a fixed scalar function bounded with bounded derivative on the set, provided 
 converge uniformly, by the product rule (`TendstoUniformlyOn.fderiv_smul`). No completeness is
 required. On an open subset of a locally compact space, multiplication by a fixed `C¹` scalar
 function therefore preserves locally uniform convergence of values and derivatives together
-(`TendstoLocallyUniformlyOn.smul_of_contDiffOn`).
+(`TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn`).
 
 ## References
 
@@ -124,7 +124,7 @@ theorem TendstoUniformlyOn.fderiv_smul
 /-- If differentiable maps and their derivatives converge locally uniformly on an open set `U` of a
 locally compact space, then after multiplying by a fixed scalar function `c`, `C¹` on `U`, the
 values and the derivatives still converge locally uniformly, to `c • f` and its derivative. -/
-theorem TendstoLocallyUniformlyOn.smul_of_contDiffOn
+theorem TendstoLocallyUniformlyOn.smul_and_fderiv_smul_of_contDiffOn
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [LocallyCompactSpace E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]

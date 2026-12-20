@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Complex.EquivRealProd
 
 /-!
 # Cutting maps on the capped surface off at the capped point
@@ -185,12 +186,8 @@ theorem mem_compl_cappedDisc {z : ℝ × ℝ} :
   rw [mem_compl_iff, mem_cappedDisc, not_le]
 
 /-- The disc around the capped point is compact. -/
-theorem isCompact_cappedDisc : IsCompact cappedDisc := by
-  have h := Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-    (isCompact_closedBall (0 : ℂ) (1 / 2))
-  convert h using 1
-  ext z
-  simp [mem_cappedDisc]
+theorem isCompact_cappedDisc : IsCompact cappedDisc :=
+  isCompact_setOf_norm_equivRealProdCLM_symm_le _
 
 /-- The disc around the capped point lies in the capped surface: it misses the puncture `1`. -/
 theorem cappedDisc_subset_cappedDomain : cappedDisc ⊆ cappedDomain := fun z hz ↦
