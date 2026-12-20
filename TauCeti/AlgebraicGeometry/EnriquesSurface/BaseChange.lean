@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.BaseChange
 public import TauCeti.AlgebraicGeometry.EnriquesSurface.Basic
 import TauCeti.AlgebraicGeometry.Descent.Field
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Canonical
 
 /-!
 # Descent of Enriques surfaces along field extensions
@@ -78,14 +79,9 @@ theorem isEnriques_of_isPullback
     H h.smoothOfRelativeDimension h.isProper h.geometricallyIntegral
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of k))
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated (X ↘ Spec (.of k))
-  -- The canonical class of `X'` is the pullback of the canonical class of `X`.
-  have hcan : LineBundleClass.pullback g (LineBundleClass.mk (X.canonicalBundle k 2)) =
-      LineBundleClass.mk (X'.canonicalBundle K 2) := by
-    rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff, InvertibleSheaf.pullback_obj_obj,
-      Scheme.canonicalBundle_obj, Scheme.canonicalBundle_obj]
-    exact ⟨differentialFormsBaseChangeIso H 2⟩
   refine ⟨‹_›, ‹_›, ‹_›, NumericallyEquivalent.of_pullback H ?_, ?_⟩
-  · rw [hcan, LineBundleClass.pullback_one]
+  · -- The canonical class of `X'` is the pullback of the canonical class of `X`.
+    rw [LineBundleClass.pullback_mk_canonicalBundle H, LineBundleClass.pullback_one]
     exact h.numericallyEquivalent_canonicalBundle_one
   · rw [← LineBundleClass.eulerCharBelow_pullback H, LineBundleClass.pullback_one]
     exact h.eulerCharBelow_one
@@ -94,14 +90,11 @@ theorem isEnriques_of_isPullback
 isomorphism `e : X' ⟶ X` of schemes over `k`, `X'` is an Enriques surface exactly when `X` is. -/
 theorem isEnriques_iff_of_isIso [X'.Over (Spec (.of k))] (e : X' ⟶ X) [IsIso e]
     [e.IsOver (Spec (.of k))] : IsEnriques k X' ↔ IsEnriques k X := by
-  have hid : Spec.map (CommRingCat.ofHom (algebraMap k k)) = 𝟙 _ := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
   -- A commutative square over the identity of `Spec k` whose top side is an isomorphism is
   -- cartesian, so `isEnriques_of_isPullback` applies with `K = k`, in both directions.
   refine ⟨isEnriques_of_isPullback (g := e) ?_, isEnriques_of_isPullback (g := inv e) ?_⟩
-  · rw [hid]
-    exact IsPullback.of_horiz_isIso ⟨by simp⟩
-  · rw [hid]
-    exact IsPullback.of_horiz_isIso ⟨by simp⟩
+  · simpa using isPullback_of_isIso_of_algebraMap_self e (X ↘ Spec (.of k))
+  · simpa [IsIso.inv_comp_eq] using
+      isPullback_of_isIso_of_algebraMap_self (inv e) (X' ↘ Spec (.of k))
 
 end TauCeti.AlgebraicGeometry

@@ -140,13 +140,11 @@ isomorphism of schemes `e : X' ⟶ X` and `f : X ⟶ Spec k`, the composite `e �
 exactly when `f` is. -/
 theorem isK3_comp_iff (e : X' ⟶ X) [IsIso e] (f : X ⟶ Spec (.of k)) :
     IsK3 k (e ≫ f) ↔ IsK3 k f := by
-  have hid : Spec.map (CommRingCat.ofHom (algebraMap k k)) = 𝟙 _ := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
   -- A commutative square over the identity of `Spec k` whose top side is an isomorphism is
   -- cartesian, so `IsK3.of_isPullback` applies with `K = k`.
   have key {Y Y' : Scheme.{u}} (e : Y' ⟶ Y) [IsIso e] (f : Y ⟶ Spec (.of k)) (h : IsK3 k f) :
       IsK3 k (e ≫ f) :=
-    h.of_isPullback (g := e) (by rw [hid]; exact IsPullback.of_horiz_isIso ⟨by simp⟩)
+    h.of_isPullback (isPullback_of_isIso_of_algebraMap_self e f)
   refine ⟨fun h ↦ ?_, key e f⟩
   simpa using key (inv e) _ h
 

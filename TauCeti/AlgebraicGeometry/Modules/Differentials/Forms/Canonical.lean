@@ -18,7 +18,10 @@ the composite of the maps, up to the composition comparison of line-bundle pullb
 
 The class of the canonical line bundle in the group of line-bundle classes is the class of the
 determinant `det Ω_{X/R}` of the sheaf of relative differentials
-(`TauCeti.AlgebraicGeometry.LineBundleClass.mk_canonicalBundle_eq_mk_det`).
+(`TauCeti.AlgebraicGeometry.LineBundleClass.mk_canonicalBundle_eq_mk_det`), and along a base
+change of the affine base ring the class of the canonical line bundle pulls back to the class of
+the canonical line bundle of the base change
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_mk_canonicalBundle`).
 
 Adapted from [QPainleve (Apache-2.0)][QPainleve].
 
@@ -100,5 +103,20 @@ theorem LineBundleClass.mk_canonicalBundle_eq_mk_det :
   haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
   LineBundleClass.mk_eq_mk_iff.2
     ⟨eqToIso (Scheme.canonicalBundle_obj R X n) ≪≫ differentialFormsIsoDet R X n⟩
+
+variable {R n} in
+/-- **The canonical class commutes with base change.** For a cartesian square
+`X' = X ×_{Spec R} Spec S` along a ring homomorphism `R → S`, with projection `g : X' ⟶ X`, the
+pullback along `g` of the class of the canonical line bundle `Ωⁿ_{X/R}` is the class of the
+canonical line bundle `Ωⁿ_{X'/S}`. -/
+theorem LineBundleClass.pullback_mk_canonicalBundle {S : Type u} [CommRing S] [Algebra R S]
+    {X' : Scheme.{u}} [X'.Over (Spec (.of S))] [SmoothOfRelativeDimension n (X' ↘ Spec (.of S))]
+    {g : X' ⟶ X} (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    LineBundleClass.pullback g (LineBundleClass.mk (X.canonicalBundle R n)) =
+      LineBundleClass.mk (X'.canonicalBundle S n) := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff, InvertibleSheaf.pullback_obj_obj,
+    Scheme.canonicalBundle_obj, Scheme.canonicalBundle_obj]
+  exact ⟨differentialFormsBaseChangeIso H n⟩
 
 end TauCeti.AlgebraicGeometry
