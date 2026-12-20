@@ -82,6 +82,9 @@ theorem productActorExchange_naturality
     productActorExchange c (𝟙_ D) =
       (λ_ ((c, 𝟙_ D) : C × D)) ≪≫ (ρ_ ((c, 𝟙_ D) : C × D)).symm := by
   unfold productActorExchange
+  rw [productActorExchangeNatIso_app]
+  -- The product unitors on the right are defined componentwise. This conversion
+  -- exposes their two Iso.prod components so unitors_equal in D applies.
   change (Iso.prod (λ_ c) (ρ_ (𝟙_ D))) ≪≫ (Iso.prod (ρ_ c) (λ_ (𝟙_ D))).symm =
     (Iso.prod (λ_ c) (λ_ (𝟙_ D))) ≪≫ (Iso.prod (ρ_ c) (ρ_ (𝟙_ D))).symm
   rw [show λ_ (𝟙_ D) = ρ_ (𝟙_ D) from Iso.ext unitors_equal]
@@ -91,6 +94,9 @@ theorem productActorExchange_naturality
     productActorExchange (𝟙_ C) d =
       (ρ_ ((𝟙_ C, d) : C × D)) ≪≫ (λ_ ((𝟙_ C, d) : C × D)).symm := by
   unfold productActorExchange
+  rw [productActorExchangeNatIso_app]
+  -- The product unitors on the right are defined componentwise. This conversion
+  -- exposes their two Iso.prod components so unitors_equal in C applies.
   change (Iso.prod (λ_ (𝟙_ C)) (ρ_ d)) ≪≫ (Iso.prod (ρ_ (𝟙_ C)) (λ_ d)).symm =
     (Iso.prod (ρ_ (𝟙_ C)) (ρ_ d)) ≪≫ (Iso.prod (λ_ (𝟙_ C)) (λ_ d)).symm
   rw [show λ_ (𝟙_ C) = ρ_ (𝟙_ C) from Iso.ext unitors_equal]

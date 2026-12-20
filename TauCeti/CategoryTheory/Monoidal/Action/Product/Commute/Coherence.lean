@@ -74,35 +74,6 @@ def productDActionTensor (d d' : D) :
   unfold productDActionTensor
   rfl
 
-variable {A : Type u₄} [Category.{v₄} A] [MonoidalCategory A]
-
-private theorem restrictedActionTensor_naturality (F : A ⥤ C × D) [F.Monoidal]
-    {a a₁ b b₁ : A} {m m₁ : M} (f : a ⟶ a₁) (g : b ⟶ b₁) (τ : m ⟶ m₁) :
-    (F.map (f ⊗ₘ g) ⊙ₗₘ τ) ≫
-      (Functor.Monoidal.μIso F a₁ b₁).inv ⊵ₗ m₁ ≫
-        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom =
-    (Functor.Monoidal.μIso F a b).inv ⊵ₗ m ≫ (αₗ (F.obj a) (F.obj b) m).hom ≫
-      (F.map f ⊙ₗₘ (F.map g ⊙ₗₘ τ)) := by
-  let := actionOfMonoidalFunctorToEndofunctorMop (F ⋙ curriedActionMop (C × D) M)
-  have h := actionAssocIso_hom_naturality f g τ
-  -- The induced action constructor has the composite tensorator as its associator.
-  have hα (x y : A) (n : M) :
-      (αₗ x y n).hom =
-        (Functor.Monoidal.μIso (F ⋙ curriedActionMop (C × D) M) x y).inv.unmop.app n := rfl
-  rw [hα, hα] at h
-  -- The curried action tensorator is the original action associator component.
-  have hδ (x y : C × D) (n : M) :
-      (Functor.OplaxMonoidal.δ (curriedActionMop (C × D) M) x y).unmop.app n =
-        (αₗ x y n).hom := rfl
-  simp only [Functor.Monoidal.μIso_inv, Functor.OplaxMonoidal.comp_δ,
-    unmop_comp, NatTrans.comp_app, curriedActionMop_map_unmop_app,
-    hδ] at h
-  -- Reduce only the remaining induced-action object and map constructor fields.
-  dsimp at h
-  simpa only [actionHom_def, Category.assoc, curriedActionMop, curriedAction,
-    mopFunctor, Functor.comp_obj, Functor.Monoidal.μIso_inv] using h
-
-
 /-- The C tensor action comparison is jointly natural in both actors and arbitrary M maps. -/
 theorem productCActionTensor_naturality {c c₁ c' c₁' : C} {m m₁ : M}
     (f : c ⟶ c₁) (f' : c' ⟶ c₁') (τ : m ⟶ m₁) :

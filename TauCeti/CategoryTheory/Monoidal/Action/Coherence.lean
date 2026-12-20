@@ -4,8 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
+/- AI assistance: aided by Muse Spark, Codex, Claude -/
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
@@ -48,6 +50,43 @@ noncomputable def actionTensorLeftIso (m : M) (Y : C) :
     (actionTensorLeftIso m Y).inv.app T = (αₗ Y T m).inv := by
   simp only [actionTensorLeftIso]
   rfl
+
+section Restriction
+
+universe v₃ u₃
+variable {A : Type u₃} [Category.{v₃} A] [MonoidalCategory A]
+
+attribute [local instance] endofunctorMonoidalCategory
+
+/-- Restriction along a strong monoidal functor is jointly natural in both actors and maps. -/
+theorem restrictedActionTensor_naturality (F : A ⥤ C) [F.Monoidal]
+    {a a₁ b b₁ : A} {m m₁ : M} (f : a ⟶ a₁) (g : b ⟶ b₁) (τ : m ⟶ m₁) :
+    (F.map (f ⊗ₘ g) ⊙ₗₘ τ) ≫
+      (Functor.Monoidal.μIso F a₁ b₁).inv ⊵ₗ m₁ ≫
+        (αₗ (F.obj a₁) (F.obj b₁) m₁).hom =
+    (Functor.Monoidal.μIso F a b).inv ⊵ₗ m ≫ (αₗ (F.obj a) (F.obj b) m).hom ≫
+      (F.map f ⊙ₗₘ (F.map g ⊙ₗₘ τ)) := by
+  let := actionOfMonoidalFunctorToEndofunctorMop (F ⋙ curriedActionMop C M)
+  have h := actionAssocIso_hom_naturality f g τ
+  -- The induced action constructor has the composite tensorator as its associator.
+  have hα (x y : A) (n : M) :
+      (αₗ x y n).hom =
+        (Functor.Monoidal.μIso (F ⋙ curriedActionMop C M) x y).inv.unmop.app n := rfl
+  rw [hα, hα] at h
+  -- The curried action tensorator is the original action associator component.
+  have hδ (x y : C) (n : M) :
+      (Functor.OplaxMonoidal.δ (curriedActionMop C M) x y).unmop.app n =
+        (αₗ x y n).hom := rfl
+  simp only [Functor.Monoidal.μIso_inv, Functor.OplaxMonoidal.comp_δ,
+    unmop_comp, NatTrans.comp_app, curriedActionMop_map_unmop_app,
+    hδ] at h
+  -- Reduce only the remaining induced-action object and map constructor fields.
+  dsimp at h
+  simpa only [actionHom_def, Category.assoc, curriedActionMop, curriedAction,
+    mopFunctor, Functor.comp_obj, Functor.Monoidal.μIso_inv] using h
+
+
+end Restriction
 
 /-- The action pentagon with the first and last associators inverted. -/
 @[reassoc] theorem associator_actionHom_hom_inv (X Y Z : C) (m : M) :

@@ -59,6 +59,20 @@ variable [MonoidalLeftAction (C × D) M]
     letI := productFirstLeftAction C D M
     actionLeft M c = actionLeft (C := C × D) M (c, 𝟙_ D) := by rfl
 
+/-- Actor morphisms of the first restriction act through the first product section. -/
+@[simp] theorem productFirstLeft_actionHomLeft_eq {c c' : C} (f : c ⟶ c') (m : M) :
+    letI := productFirstLeftAction C D M
+    f ⊵ₗ m = (Prod.mkHom f (𝟙 (𝟙_ D))) ⊵ₗ m := by rfl
+
+/-- Joint actor and module morphisms are the product action through the first section.
+The native constructor already has a simp projection, so this equation is not a simp rule. -/
+theorem productFirstLeft_actionHom_eq {c c' : C} (f : c ⟶ c')
+    {m m' : M} (τ : m ⟶ m') :
+    letI := productFirstLeftAction C D M
+    f ⊙ₗₘ τ = (Prod.mkHom f (𝟙 (𝟙_ D))) ⊙ₗₘ τ := by
+  simp only [MonoidalLeftAction.actionHom_def]
+  rfl
+
 /-- The actual native left restriction associator as a whole endofunctor Iso. -/
 def productRestrictedCActionTensor (c c' : C) :
     actionLeft M (c ⊗ c', 𝟙_ D) ≅
@@ -155,6 +169,21 @@ variable [MonoidalLeftAction (C × Dᴹᵒᵖ) M]
     letI := productSecondRightAction C D M
     MonoidalRightAction.actionRight M d =
       actionLeft (C := C × Dᴹᵒᵖ) M (𝟙_ C, MonoidalOpposite.mop d) := by rfl
+
+/-- Actor morphisms of the right restriction act through the opposite second section. -/
+@[simp] theorem productSecondRight_actionHomRight_eq {d d' : D} (g : d ⟶ d') (m : M) :
+    letI := productSecondRightAction C D M
+    m ⊴ᵣ g = (Prod.mkHom (𝟙 (𝟙_ C)) g.mop) ⊵ₗ m := by rfl
+
+/-- Joint module and actor morphisms are the opposite second product action. -/
+@[simp] theorem productSecondRight_actionHom_eq {m m' : M} (τ : m ⟶ m')
+    {d d' : D} (g : d ⟶ d') :
+    letI := productSecondRightAction C D M
+    τ ⊙ᵣₘ g = (Prod.mkHom (𝟙 (𝟙_ C)) g.mop) ⊙ₗₘ τ := by
+  -- The opposite-left constructor uses the actor-first left action composition.
+  change (Prod.mkHom (𝟙 (𝟙_ C)) g.mop) ⊵ₗ m ≫
+      (𝟙_ C, MonoidalOpposite.mop d') ⊴ₗ τ = _
+  rw [MonoidalLeftAction.actionHom_def]
 
 /-- The actual native right restriction associator, with reversed opposite arguments. -/
 def productRestrictedDActionTensor (d d' : D) :
