@@ -24,9 +24,9 @@ of the rank of the relative Frobenius of a smooth morphism.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_etale_affineSpace`: étale coordinates
   for a morphism smooth of relative dimension `n`.
 * `AlgebraicGeometry.Smooth.exists_etale_affineSpace`: étale coordinates for a smooth morphism.
-* `AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_etale_aeval`: over an affine base `Spec R`,
-  étale coordinates as elements `x₁, …, x_n` of an affine open `Spec A`, with `A` étale over
-  `R[X₁, …, X_n]` through them.
+* `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval`: over an affine
+  base `Spec R`, étale coordinates as elements `x₁, …, x_d` of an affine open `Spec A`, with `A`
+  étale over `R[X₁, …, X_d]` through them.
 
 ## References
 
@@ -34,8 +34,8 @@ of the rank of the relative Frobenius of a smooth morphism.
 * `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
   `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declaration
   `New.Variety.exists_etale_coordinates_of_smooth`, the source of
-  `AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_etale_aeval`); Apache 2.0, Copyright 2026
-  Anthropic, PBC.
+  `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval`); Apache 2.0,
+  Copyright 2026 Anthropic, PBC.
 
 The ring-theoretic input is Mathlib's
 `RingHom.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial`: a standard smooth ring
@@ -111,13 +111,12 @@ theorem Smooth.exists_etale_affineSpace [Smooth f] (x : X) :
   obtain ⟨n, φ, hφC, hφ⟩ := hf.exists_etale_mvPolynomial
   exact ⟨V, hV, hx, n, exists_etale_affineSpace_ulift_of_appLE hU hV e φ hφC hφ⟩
 
-namespace Scheme.Hom
-
 /-- **Étale coordinates on a smooth scheme.** If `f : Y ⟶ Spec R` is smooth of relative dimension
 `d`, every point `y` of `Y` lies in the image of an open immersion `j : Spec A ⟶ Y` over `Spec R`,
 for an `R`-algebra `A` with elements `x₁, …, x_d` making `A` étale over `R[X₁, …, X_d]`. -/
-theorem exists_isOpenImmersion_etale_aeval {R : Type u} [CommRing R] {Y : Scheme.{u}}
-    (f : Y ⟶ Spec (CommRingCat.of R)) (d : ℕ) [SmoothOfRelativeDimension d f] (y : Y) :
+theorem SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval {R : Type u} [CommRing R]
+    {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of R)) (d : ℕ) [SmoothOfRelativeDimension d f]
+    (y : Y) :
     ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (j : Spec (CommRingCat.of A) ⟶ Y)
       (_ : IsOpenImmersion j) (x : Fin d → A), y ∈ j.opensRange ∧
         j ≫ f = Spec.algebraMap R A ∧ (MvPolynomial.aeval (R := R) x).toRingHom.Etale := by
@@ -140,12 +139,8 @@ theorem exists_isOpenImmersion_etale_aeval {R : Type u} [CommRing R] {Y : Scheme
       (fun r ↦ (MvPolynomial.aeval_C _ r).trans (RingHom.congr_fun hg r).symm)
       fun i ↦ MvPolynomial.aeval_X _ i
   refine ⟨Γ(Y, V), inferInstance, inferInstance, hV.fromSpec, inferInstance,
-    fun i ↦ g (MvPolynomial.X i), by rwa [hV.opensRange_fromSpec], ?_, ?_⟩
-  · rw [← hU.SpecMap_appLE_fromSpec f hV hVU, ← hρ, ← Spec.map_comp]
-    rfl
-  · rw [hag]
-    exact hg_etale
-
-end Scheme.Hom
+    fun i ↦ g (MvPolynomial.X i), by rwa [hV.opensRange_fromSpec], ?_, hag.symm ▸ hg_etale⟩
+  rw [← hU.SpecMap_appLE_fromSpec f hV hVU, ← hρ, ← Spec.map_comp, Spec.algebraMap,
+    RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
 
 end AlgebraicGeometry
