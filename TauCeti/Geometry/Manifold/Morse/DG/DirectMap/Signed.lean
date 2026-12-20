@@ -26,8 +26,8 @@ system and `ε` is the augmentation. Over a ring whose only unit is `1` this hol
 fundamental classes. This file derives it from orientations, over any commutative ring, for the
 continuation chain systems along the identity of `M` whose `0`-chains count every rigid
 continuation configuration with the sign of its end for `𝔬₀` and `𝔬₁`
-(`TauCeti.IsAdaptedPseudoGradient.pairSign`). The only such systems known so far have integral
-coefficients and need every continuation space to have dimension at most one: they are those of
+(`TauCeti.IsAdaptedPseudoGradient.pairSign`). Over `ℤ`, when every continuation space has
+dimension at most one, such systems are provided by
 `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`, in the
 namespace `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -52,9 +52,9 @@ namespace `TauCeti.IsAdaptedPseudoGradient`.
   (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_pairSign`). This holds for every
   continuation chain system with this sign condition, whereas the version for chains of
   fundamental classes (`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`) needs `1` to be the
-  only unit. For a single function, the only known source of such systems is
-  `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`, over `ℤ`
-  and when every continuation space has dimension at most one.
+  only unit. For a single function, such systems exist over `ℤ` when every continuation space
+  has dimension at most one, by
+  `IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`.
 
 ## Main results
 
@@ -371,9 +371,9 @@ any commutative ring, whose `0`-chains from the critical points of index `0` giv
 configuration the sign of its end for one orientation `𝔬`, at both ends. Then the direct map along
 the identity of `M` and the identity of `Y`, for any homotopy `H` from `θ` to itself and any marked
 homotopy `Tm`, with the coefficient morphism `𝓕 → id^* 𝓕` of `TauCeti.DGLocalSystem.pullbackId`,
-is the identity of the DG Morse homology `H_n(M; 𝓕)`. The only known source of such `T` is
-`IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`, over `ℤ` and
-when every continuation space has dimension at most one. -/
+is the identity of the DG Morse homology `H_n(M; 𝓕)`. Such `T` exist over `ℤ` when every
+continuation space has dimension at most one, by
+`IsMorseSmalePair.exists_continuationChainSystem_isRepresenting_of_morseOrientation`. -/
 theorem homologyMap_dgMorseComplexDirectMap_id_of_pairSign
     (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = 0 →
       ∀ (y : criticalPoints 𝓘(ℝ, E) f)
