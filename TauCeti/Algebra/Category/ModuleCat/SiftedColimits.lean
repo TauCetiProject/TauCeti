@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Limits.Sifted
 public import Mathlib.LinearAlgebra.BilinearMap
 
-import Mathlib.CategoryTheory.IsConnected
+import Mathlib.LinearAlgebra.TensorProduct.Map
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.CategoryTheory.Limits.Sifted
 
@@ -21,8 +21,8 @@ come from one common stage, also for two diagrams over different rings. These ar
 theorems for more general index categories in `TauCeti.Algebra.Category.ModuleCat.Colimits`.
 
 Over a sifted category, a family of bilinear maps on the stages with values in one module,
-compatible with the transition maps, induces a bilinear map on the colimits: the value does not
-depend on the common stage, because the common stages of two objects form a connected category. In
+compatible with the transition maps, induces a bilinear map on the colimits by extending the cocone
+of maps on tensor products along the final diagonal and descending in each variable. In
 particular, a family of bilinear maps `M j × N j → P j` natural in `j` induces a bilinear map of the
 colimits. This is how products on the members of a directed system, such as cup products on the Čech
 cohomologies of the covers of a space, pass to the colimit.
@@ -54,9 +54,6 @@ section Ring
 
 variable {R : Type*} [Ring R] {F : J ⥤ ModuleCat.{w} R}
 
-/-- The leg of a cocone at the stage `i`, as a linear map to the vertex. -/
-private abbrev leg (c : Cocone F) (i : J) : F.obj i →ₗ[R] c.pt := (c.ι.app i).hom
-
 /-- Every element of a sifted colimit of modules comes from one stage. -/
 theorem exists_ι_apply_eq_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColimit c) (a : c.pt) :
     ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a :=
@@ -80,73 +77,61 @@ variable {R : Type*} [CommRing R]
 
 variable {F G : J ⥤ ModuleCat.{w} R} {P : Type w} [AddCommGroup P] [Module R P]
 
-/-- The value `β (u x) (v y)` does not depend on the common stage that is used. -/
-private lemma bilinear_map_eq [IsSiftedOrEmpty J] (β : ∀ t, F.obj t →ₗ[R] G.obj t →ₗ[R] P)
-    (hβ : ∀ {t t' : J} (w : t ⟶ t') (x : F.obj t) (y : G.obj t),
-      β t' (F.map w x) (G.map w y) = β t x y)
-    {i j t t' : J} (u : i ⟶ t) (v : j ⟶ t) (u' : i ⟶ t') (v' : j ⟶ t')
-    (x : F.obj i) (y : G.obj j) :
-    β t (F.map u x) (G.map v y) = β t' (F.map u' x) (G.map v' y) := by
-  -- The common stages of `i` and `j` are the objects of a connected category.
-  refine constant_of_preserves_morphisms
-    (fun Z : StructuredArrow (i, j) (Functor.diag J) ↦
-      β Z.right (F.map (Y := Z.right) Z.hom.1 x) (G.map (Y := Z.right) Z.hom.2 y))
-    (fun Z Z' w ↦ ?_) (StructuredArrow.mk (u, v)) (StructuredArrow.mk (u', v'))
-  have h₁ : Z.hom.1 ≫ w.right = Z'.hom.1 := congrArg _root_.Prod.fst (StructuredArrow.w w)
-  have h₂ : Z.hom.2 ≫ w.right = Z'.hom.2 := congrArg _root_.Prod.snd (StructuredArrow.w w)
-  rw [← hβ w.right, ← h₁, ← h₂]
-  simp
-
-/-- An element `x` of one stage of `F` gives a linear map on the colimit of `G`. -/
-private lemma exists_linearMap_leg [IsSiftedOrEmpty J] {cG : Cocone G} (hG : IsColimit cG)
-    (β : ∀ t, F.obj t →ₗ[R] G.obj t →ₗ[R] P)
-    (hβ : ∀ {t t' : J} (w : t ⟶ t') (x : F.obj t) (y : G.obj t),
-      β t' (F.map w x) (G.map w y) = β t x y) (i : J) (x : F.obj i) :
-    ∃ f : cG.pt →ₗ[R] P, ∀ (j t : J) (u : i ⟶ t) (v : j ⟶ t) (y : G.obj j),
-      f (leg cG j y) = β t (F.map u x) (G.map v y) := by
-  choose t u v _ using TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs i
-  let f (j : J) : G.obj j →ₗ[R] P := β (t j) (F.map (u j) x) ∘ₗ (G.map (v j)).hom
-  have hf (j j' : J) (g : j ⟶ j') (y : G.obj j) : f j' (G.map g y) = f j y := by
-    have h := bilinear_map_eq β hβ (u j') (g ≫ v j') (u j) (v j) x y
-    simpa [f] using h
-  let s : Cocone G :=
-    { pt := ModuleCat.of R P
-      ι := { app j := ModuleCat.ofHom (f j)
-             naturality j j' g := ModuleCat.hom_ext (LinearMap.ext (hf j j' g)) } }
-  exact ⟨(hG.desc s).hom, fun j t' u' v' y ↦ congr($(hG.fac s j) y).trans
-    (bilinear_map_eq β hβ (u j) (v j) u' v' x y)⟩
-
-/-- Compatible bilinear maps on the stages induce a bilinear map on the colimits. -/
+/-- Extend across the final diagonal before descending in each variable. The monoidal instance
+used by `IsColimit.tensor` requires the ring and modules to live in the same universe. -/
 private lemma exists_bilinear_of_isSifted [IsSiftedOrEmpty J] {cF : Cocone F} (hF : IsColimit cF)
     {cG : Cocone G} (hG : IsColimit cG) (β : ∀ t, F.obj t →ₗ[R] G.obj t →ₗ[R] P)
     (hβ : ∀ {t t' : J} (w : t ⟶ t') (x : F.obj t) (y : G.obj t),
       β t' (F.map w x) (G.map w y) = β t x y) :
     ∃ m : cF.pt →ₗ[R] cG.pt →ₗ[R] P, ∀ (i : J) (x : F.obj i) (y : G.obj i),
       m ((cF.ι.app i).hom x) ((cG.ι.app i).hom y) = β i x y := by
-  cases isEmpty_or_nonempty J
-  · exact ⟨0, isEmptyElim⟩
-  have : IsSifted J := {}
-  choose L hL using exists_linearMap_leg hG β hβ
-  choose R' hR using exists_linearMap_leg hF (fun t ↦ (β t).flip) fun w x y ↦ hβ w y x
-  -- `L i x` and `R' j y` are the two partial maps of the bilinear map.
-  have hLR (i j : J) (x : F.obj i) (y : G.obj j) : L i x (leg cG j y) = R' j y (leg cF i x) := by
-    obtain ⟨t, u, v, -⟩ := TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs i j
-    rw [hL i x j t u v y, hR j y i t v u x, LinearMap.flip_apply]
-  have hex (a : cF.pt) : ∃ f : cG.pt →ₗ[R] P, ∀ j y, f (leg cG j y) = R' j y a := by
-    obtain ⟨i, x, rfl⟩ := hF.exists_ι_apply_eq_of_isSifted a
-    exact ⟨L i x, fun j y ↦ hLR i j x y⟩
-  choose m hm using hex
-  have hext {f g : cG.pt →ₗ[R] P} (h : ∀ j y, f (leg cG j y) = g (leg cG j y)) : f = g := by
-    refine LinearMap.ext fun b ↦ ?_
-    obtain ⟨j, y, rfl⟩ := hG.exists_ι_apply_eq_of_isSifted b
-    exact h j y
-  refine ⟨{ toFun := m
-            map_add' a b := hext fun j y ↦ by simp only [hm, LinearMap.add_apply, map_add]
-            map_smul' r a := hext fun j y ↦ by
-              simp only [hm, LinearMap.smul_apply, map_smul, RingHom.id_apply] },
-    fun i x y ↦ ?_⟩
-  have h := (hm (leg cF i x) i y).trans (hR i y i i (𝟙 i) (𝟙 i) x)
-  simpa using h
+  let T : J × J ⥤ ModuleCat.{w} R :=
+    { obj z := ModuleCat.of R (TensorProduct R (F.obj z.1) (G.obj z.2))
+      map f := ModuleCat.ofHom (TensorProduct.map (F.map f.1).hom (G.map f.2).hom)
+      map_id i := by ext x; simp
+      map_comp f g := by
+        apply ModuleCat.hom_ext
+        apply TensorProduct.ext'
+        intro x y
+        simp }
+  let s : Cocone (Functor.diag J ⋙ T) :=
+    { pt := ModuleCat.of R P
+      ι := { app i := ModuleCat.ofHom (TensorProduct.lift (β i))
+             naturality i j f := by
+               apply ModuleCat.hom_ext
+               apply TensorProduct.ext'
+               intro x y
+               simp [T, hβ] } }
+  let t : Cocone T := Functor.Final.extendCocone.obj s
+  let b (i j : J) : F.obj i →ₗ[R] G.obj j →ₗ[R] P :=
+    TensorProduct.curry (t.ι.app (i, j)).hom
+  have hb {i j k l : J} (f : i ⟶ k) (g : j ⟶ l) (x : F.obj i) (y : G.obj j) :
+      b k l (F.map f x) (G.map g y) = b i j x y := by
+    -- The product morphism needs its source and target to determine the category.
+    simpa [b, T] using congr($(t.w (show (i, j) ⟶ (k, l) from (f, g))) (TensorProduct.tmul R x y))
+  let u (i : J) : Cocone G :=
+    { pt := ModuleCat.of R (F.obj i →ₗ[R] P)
+      ι := { app j := ModuleCat.ofHom (b i j).flip
+             naturality j k g := by
+               refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ LinearMap.ext fun x ↦ ?_)
+               simpa using hb (𝟙 i) g x y } }
+  let v : Cocone F :=
+    { pt := ModuleCat.of R (cG.pt →ₗ[R] P)
+      ι := { app i := ModuleCat.ofHom (hG.desc (u i)).hom.flip
+             naturality i k f := by
+               refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_)
+               have : Nonempty J := ⟨i⟩
+               have : IsSifted J := {}
+               obtain ⟨j, z, rfl⟩ := hG.exists_ι_apply_eq_of_isSifted y
+               simpa [u, ← ConcreteCategory.comp_apply] using hb f (𝟙 j) x z } }
+  refine ⟨(hF.desc v).hom, fun i x y ↦ ?_⟩
+  have eq := Functor.Final.extendCocone_obj_ι_app' s (𝟙 ((Functor.diag J).obj i))
+  simp only [Functor.map_id, Category.id_comp] at eq
+  rw [← ConcreteCategory.comp_apply, hF.fac]
+  -- The leg of v is the flip of the map obtained by descent along G.
+  change (hG.desc (u i)).hom ((cG.ι.app i).hom y) x = _
+  rw [← ConcreteCategory.comp_apply, hG.fac]
+  exact congr($(eq) (TensorProduct.tmul R x y))
 
 /-- **Bilinear maps on sifted colimits.** Let `β t : F t → G t → P` be bilinear maps that are
 compatible with the transition maps of two diagrams of modules over a category that is sifted or
