@@ -32,6 +32,8 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
   structure.
 * `RingHom.commAlgCatRestrictScalarsId` and `RingHom.commAlgCatRestrictScalarsComp`: identity
   and composition natural isomorphisms for `CommAlgCat.restrictScalars`.
+* `CommAlgCat.restrictScalarsEquivalenceOfRingEquiv`: a ring isomorphism induces an equivalence of
+  categories of commutative algebras.
 -/
 
 public section
@@ -201,3 +203,47 @@ lemma commAlgCatRestrictScalarsComp_inv_app_hom_apply {L : Type*} [CommRing L] (
   (rfl)
 
 end RingHom
+
+namespace CommAlgCat
+
+universe x u w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
+
+/-- A ring isomorphism induces an equivalence of categories of commutative algebras by restricting
+scalars along the isomorphism and its inverse. This is the commutative counterpart of Mathlib's
+`AlgCat.restrictScalarsEquivalenceOfRingEquiv`. -/
+noncomputable def restrictScalarsEquivalenceOfRingEquiv (e : k ≃+* K) :
+    CommAlgCat.{x} K ≌ CommAlgCat.{x} k where
+  functor := restrictScalars.{x} e.toRingHom
+  inverse := restrictScalars.{x} e.symm.toRingHom
+  unitIso := (RingHom.commAlgCatRestrictScalarsId.{x} _ rfl).symm ≪≫
+    RingHom.commAlgCatRestrictScalarsComp.{x} _ _ _ e.toRingHom_comp_symm_toRingHom.symm
+  counitIso :=
+    (RingHom.commAlgCatRestrictScalarsComp.{x} _ _ _ e.symm_toRingHom_comp_toRingHom.symm).symm ≪≫
+    RingHom.commAlgCatRestrictScalarsId.{x} _ rfl
+
+/-- The forward functor of `restrictScalarsEquivalenceOfRingEquiv e` is restriction of scalars
+along `e`. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_functor (e : k ≃+* K) :
+    (restrictScalarsEquivalenceOfRingEquiv.{x} e).functor = restrictScalars.{x} e.toRingHom :=
+  (rfl)
+
+/-- The inverse functor of `restrictScalarsEquivalenceOfRingEquiv e` is restriction of scalars
+along `e.symm`. -/
+@[simp]
+lemma restrictScalarsEquivalenceOfRingEquiv_inverse (e : k ≃+* K) :
+    (restrictScalarsEquivalenceOfRingEquiv.{x} e).inverse =
+      restrictScalars.{x} e.symm.toRingHom :=
+  (rfl)
+
+/-- Restricting scalars along a ring isomorphism is an equivalence of categories. -/
+instance (e : k ≃+* K) : (restrictScalars.{x} e.toRingHom).IsEquivalence :=
+  inferInstanceAs <| (restrictScalarsEquivalenceOfRingEquiv.{x} e).functor.IsEquivalence
+
+/-- Restricting scalars along the inverse of a ring isomorphism is an equivalence of categories. -/
+instance (e : k ≃+* K) : (restrictScalars.{x} e.symm.toRingHom).IsEquivalence :=
+  inferInstanceAs <| (restrictScalarsEquivalenceOfRingEquiv.{x} e).inverse.IsEquivalence
+
+end CommAlgCat

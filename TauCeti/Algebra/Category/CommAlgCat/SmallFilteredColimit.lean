@@ -13,41 +13,114 @@ public import Mathlib.CategoryTheory.Limits.Final
 public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.Algebra.Algebra.Shrink
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 /-!
 # Small filtered colimits of commutative algebras
 
-An essentially small algebra-valued diagram has a colimit algebra with canonical stage maps and
-a descent map for each cocone. The stage maps generate the colimit algebra, so algebra maps out of
-it into a target in any universe are determined stagewise. When the indexing category is also
-filtered, every element of the colimit comes from some stage and every finite family comes from a
-common stage. A compatible family of stage maps into a target in any universe descends to the
-colimit algebra, and any colimit cocone on the diagram inherits this stagewise extensionality and
-descent via its canonical isomorphism with the colimit algebra. These interfaces are shared by the
-henselization, strict-henselization, and ind-étale lifting constructions.
+An essentially small algebra-valued diagram whose base ring is small in the algebra universe has a
+colimit algebra with canonical stage maps and a descent map for each cocone. More generally, the
+legs of any colimit cocone generate its apex (`adjoin_range_ι_eq_top_of_isColimit`), so algebra
+maps out of any colimit into a target in any universe are determined stagewise
+(`hom_ext_of_isColimit`, `hom_ext`). When the indexing category is also filtered, every element of
+the colimit comes from some stage and every finite family comes from a common stage. A compatible
+family of stage maps into a target in any universe descends to the colimit algebra, and any
+colimit cocone on the diagram inherits this descent via its canonical isomorphism with the colimit
+algebra. These interfaces are shared by the henselization, strict-henselization, and ind-étale
+lifting constructions.
 -/
 
 public section
 
 open CategoryTheory Limits
 
-universe u v v' w
+universe u u' v v' w
 
 namespace TauCeti.SmallFilteredAlgebraColimit
 
 variable {Base : Type u} [CommRing Base]
 variable {Index : Type v} [Category.{v'} Index]
-variable [EssentiallySmall.{u} Index]
-variable (functor : Index ⥤ CommAlgCat.{u} Base)
+variable (functor : Index ⥤ CommAlgCat.{u'} Base)
 
-/-- Essentially small diagrams of commutative algebras have colimits. -/
+/-- The legs of any colimit cocone generate the colimit algebra. -/
+theorem adjoin_range_ι_eq_top_of_isColimit {functor : Index ⥤ CommAlgCat.{u'} Base}
+    {cocone : Cocone functor} (hc : IsColimit cocone) :
+    Algebra.adjoin Base (A := cocone.pt)
+      (Set.range fun p : Σ object, functor.obj object => (cocone.ι.app p.1).hom p.2) = ⊤ := by
+  set S := Algebra.adjoin Base (A := cocone.pt)
+    (Set.range fun p : Σ object, functor.obj object => (cocone.ι.app p.1).hom p.2)
+  -- The legs factor through `S`, giving a cocone with apex `S` whose descent is a section of the
+  -- inclusion `S ⟶ cocone.pt`.
+  let subCocone : Cocone functor :=
+    { pt := CommAlgCat.of Base S
+      ι :=
+        { app object := CommAlgCat.ofHom
+            (((cocone.ι.app object).hom : functor.obj object →ₐ[Base] cocone.pt).codRestrict S
+              fun element ↦ Algebra.subset_adjoin ⟨⟨object, element⟩, rfl⟩)
+          naturality {first second} morphism := by
+            ext element
+            apply Subtype.ext
+            have hleg := congrArg (fun k ↦ k.hom element) (cocone.w morphism)
+            simpa only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id,
+              CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, AlgHom.comp_apply,
+              AlgHom.coe_codRestrict] using hleg } }
+  have hsection : CommAlgCat.ofHom (S.val.comp (hc.desc subCocone).hom) = 𝟙 cocone.pt := by
+    refine hc.hom_ext fun object ↦ ?_
+    ext element
+    have hfac := congrArg (fun k ↦ k.hom element) (hc.fac subCocone object)
+    simpa only [CommAlgCat.hom_comp, CommAlgCat.hom_ofHom, CommAlgCat.hom_id, AlgHom.comp_apply,
+      AlgHom.id_apply, AlgHom.coe_codRestrict, Subalgebra.coe_val, subCocone] using
+      congrArg Subtype.val hfac
+  refine top_unique fun element _ ↦ ?_
+  have h : (((hc.desc subCocone).hom element : S) : cocone.pt) = element := by
+    have := congrArg CommAlgCat.Hom.hom hsection
+    simp only [CommAlgCat.hom_ofHom, CommAlgCat.hom_id] at this
+    exact DFunLike.congr_fun this element
+  rw [← h]
+  exact ((hc.desc subCocone).hom element).property
+
+/-- Algebra maps out of any colimit cocone apex into a target in any universe agree when they agree
+on each stage. -/
+theorem hom_ext_of_isColimit {functor : Index ⥤ CommAlgCat.{u'} Base}
+    {cocone : Cocone functor} (hc : IsColimit cocone)
+    {Target : Type w} [Semiring Target] [Algebra Base Target]
+    {first second : cocone.pt →ₐ[Base] Target}
+    (hequal : ∀ object, first.comp (cocone.ι.app object).hom =
+      second.comp (cocone.ι.app object).hom) :
+    first = second :=
+  AlgHom.ext_of_adjoin_eq_top (adjoin_range_ι_eq_top_of_isColimit hc) <| by
+    rintro _ ⟨⟨object, value⟩, rfl⟩
+    exact DFunLike.congr_fun (hequal object) value
+
+variable [EssentiallySmall.{u'} Index]
+
+/-- The restriction of the diagram to a small model of the indexing category. -/
+noncomputable abbrev diagram : SmallModel.{u'} Index ⥤ CommAlgCat.{u'} Base :=
+  (equivSmallModel.{u'} Index).inverse ⋙ functor
+
+/-- The forgetful functor preserves colimits indexed by an essentially small filtered category. -/
+private theorem preservesColimitsOfShape_forget [IsFiltered Index] :
+    PreservesColimitsOfShape Index (forget (CommAlgCat.{u'} Base)) :=
+  let equivalence := equivSmallModel.{u'} Index
+  let _ : IsFiltered (SmallModel.{u'} Index) := IsFiltered.of_equivalence equivalence
+  preservesColimitsOfShape_of_equiv equivalence.symm _
+
+variable [Small.{u'} Base]
+
+/-- Essentially small diagrams of commutative algebras have colimits whenever the base ring is
+small in the algebra universe. -/
 noncomputable instance : HasColimit functor :=
-  have := hasColimitsOfShape_of_essentiallySmall.{u} Index (CommAlgCat.{u} Base)
+  have : HasColimits (CommAlgCat.{u'} Base) :=
+    Adjunction.has_colimits_of_equivalence
+      (CommAlgCat.restrictScalarsEquivalenceOfRingEquiv.{u'}
+        (Shrink.ringEquiv.{u'} Base)).functor
+  have := hasColimitsOfShape_of_essentiallySmall.{u'} Index (CommAlgCat.{u'} Base)
   inferInstance
 
 /-- The colimit algebra of an essentially small diagram. -/
-noncomputable def algebra : CommAlgCat.{u} Base := colimit functor
+noncomputable def algebra : CommAlgCat.{u'} Base := colimit functor
 
 /-- The canonical algebra map from the value of the diagram at an index object to the colimit
 algebra. -/
@@ -100,30 +173,19 @@ theorem desc_stage_apply (cocone : Cocone functor) (object : Index)
     desc functor cocone (stage functor object element) = (cocone.ι.app object).hom element :=
   DFunLike.congr_fun (desc_comp_stage functor cocone object) element
 
-/-- The restriction of the diagram to a small model of the indexing category. -/
-noncomputable abbrev diagram : SmallModel.{u} Index ⥤ CommAlgCat.{u} Base :=
-  (equivSmallModel.{u} Index).inverse ⋙ functor
-
 /-- The colimit over the whole indexing category is the colimit over its small model. -/
 noncomputable def algebraIsoColimitDiagram : algebra functor ≅ colimit (diagram functor) :=
-  (Functor.Final.colimitIso (equivSmallModel.{u} Index).inverse functor).symm
+  (Functor.Final.colimitIso (equivSmallModel.{u'} Index).inverse functor).symm
 
 /-- The comparison with the small-model colimit is compatible with the stage maps. -/
 @[simp]
-theorem algebraIsoColimitDiagram_inv_comp_ι (smallObject : SmallModel.{u} Index) :
+theorem algebraIsoColimitDiagram_inv_comp_ι (smallObject : SmallModel.{u'} Index) :
     (algebraIsoColimitDiagram functor).inv.hom.comp (colimit.ι (diagram functor) smallObject).hom =
-      stage functor ((equivSmallModel.{u} Index).inverse.obj smallObject) := by
+      stage functor ((equivSmallModel.{u'} Index).inverse.obj smallObject) := by
   have hleg := congrArg CommAlgCat.Hom.hom
-    (Functor.Final.ι_colimitIso_hom (equivSmallModel.{u} Index).inverse functor smallObject)
+    (Functor.Final.ι_colimitIso_hom (equivSmallModel.{u'} Index).inverse functor smallObject)
   rw [CommAlgCat.hom_comp] at hleg
   exact hleg
-
-/-- The forgetful functor preserves colimits indexed by an essentially small filtered category. -/
-private theorem preservesColimitsOfShape_forget [IsFiltered Index] :
-    PreservesColimitsOfShape Index (forget (CommAlgCat.{u} Base)) :=
-  let equivalence := equivSmallModel.{u} Index
-  let _ : IsFiltered (SmallModel.{u} Index) := IsFiltered.of_equivalence equivalence
-  preservesColimitsOfShape_of_equiv equivalence.symm _
 
 /-- Each colimit element is represented by an element of a stage. -/
 theorem exists_stage_eq [IsFiltered Index] (element : algebra functor) :
@@ -143,35 +205,8 @@ theorem exists_stage_family [IsFiltered Index] {ι : Type*} [Finite ι]
 /-- The stage maps generate the colimit algebra. -/
 theorem adjoin_range_stage_eq_top :
     Algebra.adjoin Base (Set.range fun p : Σ object, functor.obj object =>
-      stage functor p.1 p.2) = ⊤ := by
-  set S := Algebra.adjoin Base (Set.range fun p : Σ object, functor.obj object =>
-    stage functor p.1 p.2)
-  -- The stage maps factor through `S`, giving a cocone with apex `S` whose descent is a section of
-  -- the inclusion `S ⟶ algebra functor`.
-  let cocone : Cocone functor :=
-    { pt := CommAlgCat.of Base S
-      ι :=
-        { app object := CommAlgCat.ofHom ((stage functor object).codRestrict S
-            fun element ↦ Algebra.subset_adjoin ⟨⟨object, element⟩, rfl⟩)
-          naturality {first second} morphism := by
-            ext element
-            apply Subtype.ext
-            simp } }
-  have hsection : CommAlgCat.ofHom (S.val.comp (desc functor cocone)) = 𝟙 (algebra functor) := by
-    refine colimit.hom_ext fun object ↦ ?_
-    ext element
-    -- Read both sides at the stage of `element`.
-    change S.val (desc functor cocone (stage functor object element)) =
-      stage functor object element
-    rw [desc_stage_apply]
-    simp [cocone]
-  refine top_unique fun element _ ↦ ?_
-  have h : ((desc functor cocone element : S) : algebra functor) = element := by
-    have := congrArg CommAlgCat.Hom.hom hsection
-    simp only [CommAlgCat.hom_ofHom] at this
-    exact DFunLike.congr_fun this element
-  rw [← h]
-  exact (desc functor cocone element).property
+      stage functor p.1 p.2) = ⊤ :=
+  adjoin_range_ι_eq_top_of_isColimit (colimit.isColimit functor)
 
 /-- Algebra maps out of the colimit into a target in any universe agree when they agree on each
 stage. -/
@@ -182,28 +217,27 @@ theorem hom_ext {Target : Type w}
     (hequal : ∀ object, first.comp (stage functor object) =
       second.comp (stage functor object)) :
     first = second :=
-  AlgHom.ext_of_adjoin_eq_top (adjoin_range_stage_eq_top functor) <| by
-    rintro _ ⟨⟨object, value⟩, rfl⟩
-    exact DFunLike.congr_fun (hequal object) value
+  hom_ext_of_isColimit (colimit.isColimit functor) hequal
 
 section DescOfCompatible
 
 variable {Target : Type w} [CommRing Target] [Algebra Base Target]
 
 /-- The `Base`-subalgebra of `Target` generated by the images of a family of stage maps over the
-small model of the indexing category. It is `u`-small and contains the image of every stage map
+small model of the indexing category. It is `u'`-small and contains the image of every stage map
 of a compatible family. -/
 private noncomputable abbrev familyRange (stageMap : ∀ object, functor.obj object →ₐ[Base] Target) :
     Subalgebra Base Target :=
   Algebra.adjoin Base (Set.range fun p : Σ j, (diagram functor).obj j ↦
-    stageMap ((equivSmallModel.{u} Index).inverse.obj p.1) p.2)
+    stageMap ((equivSmallModel.{u'} Index).inverse.obj p.1) p.2)
 
+omit [Small.{u'} Base] in
 private theorem stageMap_mem (stageMap : ∀ object, functor.obj object →ₐ[Base] Target)
     (hcompat : ∀ {first second : Index} (morphism : first ⟶ second),
       (stageMap second).comp (functor.map morphism).hom = stageMap first)
     (object : Index) (element : functor.obj object) :
     stageMap object element ∈ familyRange functor stageMap := by
-  let equivalence := equivSmallModel.{u} Index
+  let equivalence := equivSmallModel.{u'} Index
   have hmem : stageMap (equivalence.inverse.obj (equivalence.functor.obj object))
       ((functor.map (equivalence.unitIso.hom.app object)).hom element) ∈
         familyRange functor stageMap :=
@@ -220,7 +254,7 @@ private noncomputable def familyCocone (stageMap : ∀ object, functor.obj objec
     (hcompat : ∀ {first second : Index} (morphism : first ⟶ second),
       (stageMap second).comp (functor.map morphism).hom = stageMap first) :
     Cocone functor where
-  pt := CommAlgCat.of Base (Shrink.{u} (familyRange functor stageMap))
+  pt := CommAlgCat.of Base (Shrink.{u'} (familyRange functor stageMap))
   ι :=
     { app object := CommAlgCat.ofHom <|
         (Shrink.algEquiv Base (familyRange functor stageMap)).symm.toAlgHom.comp <|
@@ -236,7 +270,7 @@ private noncomputable def familyCocone (stageMap : ∀ object, functor.obj objec
 private noncomputable def descRange (stageMap : ∀ object, functor.obj object →ₐ[Base] Target)
     (hcompat : ∀ {first second : Index} (morphism : first ⟶ second),
       (stageMap second).comp (functor.map morphism).hom = stageMap first) :
-    algebra functor →ₐ[Base] Shrink.{u} (familyRange functor stageMap) :=
+    algebra functor →ₐ[Base] Shrink.{u'} (familyRange functor stageMap) :=
   desc functor (familyCocone functor stageMap hcompat)
 
 /-- The leg of `familyCocone` at an object, evaluated at an element, is the image of the stage map
@@ -261,14 +295,14 @@ private theorem descRange_stage_apply (stageMap : ∀ object, functor.obj object
     (familyCocone_ι_app_apply functor stageMap hcompat object element)
 
 /-- A compatible family of algebra maps from the stages into a target in any universe descends to
-the colimit algebra. The colimit lives in the universe of `Base`, so the cocone is built on a small
-model of the subalgebra of `Target` generated by the images of the stages. -/
+the colimit algebra. The colimit lives in the algebra universe `u'`, so the cocone is built on a
+`u'`-small model of the subalgebra of `Target` generated by the images of the stages. -/
 noncomputable def descOfCompatible (stageMap : ∀ object, functor.obj object →ₐ[Base] Target)
     (hcompat : ∀ {first second : Index} (morphism : first ⟶ second),
       (stageMap second).comp (functor.map morphism).hom = stageMap first) :
     algebra functor →ₐ[Base] Target :=
   ((familyRange functor stageMap).val.comp
-    (Shrink.algEquiv.{u} Base (familyRange functor stageMap)).toAlgHom).comp
+    (Shrink.algEquiv.{u'} Base (familyRange functor stageMap)).toAlgHom).comp
     (descRange functor stageMap hcompat)
 
 /-- The descent of a compatible family restricts to the family at every stage. -/
@@ -335,21 +369,6 @@ theorem coconePointAlgEquiv_symm_stage_apply (hc : IsColimit cocone) (object : I
     (coconePointAlgEquiv hc).symm (stage functor object element) =
       cocone.ι.app object element :=
   DFunLike.congr_fun (coconePointAlgEquiv_symm_comp_stage hc object) element
-
-/-- Algebra maps out of any colimit cocone apex into a target in any universe agree when they agree
-on each stage. -/
-theorem hom_ext_of_isColimit (hc : IsColimit cocone) {Target : Type w}
-    [Semiring Target] [Algebra Base Target] {first second : cocone.pt →ₐ[Base] Target}
-    (hequal : ∀ object, first.comp (cocone.ι.app object).hom =
-      second.comp (cocone.ι.app object).hom) :
-    first = second := by
-  have h : first.comp (coconePointAlgEquiv hc).symm.toAlgHom =
-      second.comp (coconePointAlgEquiv hc).symm.toAlgHom :=
-    hom_ext functor fun object ↦ by
-      rw [AlgHom.comp_assoc, AlgHom.comp_assoc, coconePointAlgEquiv_symm_comp_stage]
-      exact hequal object
-  ext x
-  simpa using DFunLike.congr_fun h (coconePointAlgEquiv hc x)
 
 /-- A compatible family of algebra maps from the stages into a target in any universe descends to
 the apex of any colimit cocone. -/
