@@ -109,8 +109,7 @@ theorem cornerCount_fingerMove_inr_one : (H.fingerMove hP).cornerCount (Sum.inr 
     exact Sum.inl_ne_inr
   simp only [cornerCount_eq_card, Finset.card_filter, Fintype.sum_prod_type,
     Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_four]
-  simp [cornerRegion_eq, -fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl,
-    H.fingerMoveAlphaLeft_ne_inr_one, H.fingerMoveAlphaRight_eq_inr_one_iff, hsymm]
+  simp [cornerRegion_eq, -fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl, hsymm]
 
 /-- The numbers of corners of the regions after the finger move, weighted by a transported domain:
 the point measures of the transported domain add up to those of the original one plus

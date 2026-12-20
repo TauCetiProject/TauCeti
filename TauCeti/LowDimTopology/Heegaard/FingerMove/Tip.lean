@@ -262,6 +262,17 @@ theorem betaBoundary_fingerMove_single_inr_one :
       simp [h₁, h₂]
   · fin_cases k <;> simp
 
+/-- The tip of the finger has no corner at an old point, so its point measure there is `0`. -/
+theorem pointMeasure_fingerMove_single_inr_one_inl (q : Point) :
+    (H.fingerMove hP).pointMeasure (Pi.single (Sum.inr 1) 1) (Sum.inl q) = 0 := by
+  simp [Equiv.symm_apply_eq, -fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl]
+
+/-- The tip of the finger fills one of the four corners at each new point, so its point measure
+there is `1/4`. -/
+theorem pointMeasure_fingerMove_single_inr_one_inr (k : Fin 2) :
+    (H.fingerMove hP).pointMeasure (Pi.single (Sum.inr 1) 1) (Sum.inr k) = 1 / 4 := by
+  fin_cases k <;> simp [-fingerMoveAlphaLeft_inl, -fingerMoveAlphaRight_inl]
+
 variable {H hP} {y : (H.fingerMove hP).Generator}
   {hy : y.1 (H.alpha P.alphaStart) = H.beta P.betaStart}
 
@@ -330,22 +341,14 @@ one corner at each new point, and the generator uses exactly one of them. -/
 theorem generatorPointMeasure_fingerMove_single_inr_one (k : Fin 2) :
     (H.fingerMove hP).generatorPointMeasure (H.fingerMoveTipGenerator hP y hy k)
       (Pi.single (Sum.inr 1) 1) = 1 / 4 := by
-  have hpm (p : Point ⊕ Fin 2) : (H.fingerMove hP).pointMeasure (Pi.single (Sum.inr 1) 1) p =
-      ((if p = Sum.inr 1 then 1 else 0) + if p = Sum.inr 0 then 1 else 0) / 4 := by
-    simp only [pointMeasure_apply, fingerMove_alphaLeft, fingerMove_alphaRight,
-      fingerMove_alphaNext, Pi.single_apply, H.fingerMoveAlphaLeft_ne_inr_one,
-      H.fingerMoveAlphaRight_eq_inr_one_iff, Equiv.symm_apply_eq, fingerMoveAlphaNext_inr_zero,
-      ↓reduceIte]
-    push_cast
-    ring
   rw [generatorPointMeasure_apply, Finset.sum_eq_single (H.alpha P.alphaStart)]
-  · rw [HeegaardIntersectionSystem.point_apply, fingerMoveTipGenerator_val_alpha, hpm]
-    fin_cases k <;> norm_num
+  · rw [HeegaardIntersectionSystem.point_apply, fingerMoveTipGenerator_val_alpha,
+      pointMeasure_fingerMove_single_inr_one_inr]
   · intro i _ hi
     have hα := (H.fingerMove hP).alpha_coe (H.fingerMoveTipGenerator hP y hy k) i
-    rw [HeegaardIntersectionSystem.point_apply, hpm]
+    rw [HeegaardIntersectionSystem.point_apply]
     rcases hq : ((H.fingerMoveTipGenerator hP y hy k).2 i : Point ⊕ Fin 2) with q | j
-    · simp
+    · exact H.pointMeasure_fingerMove_single_inr_one_inl hP q
     · rw [hq] at hα
       exact absurd (by simpa using hα.symm) hi
   · simp
