@@ -726,8 +726,13 @@ theorem saturationIndex_dvd : C.saturationIndex ∣ n :=
 theorem saturationIndex_pos : 0 < C.saturationIndex :=
   Nat.pos_of_dvd_of_pos C.saturationIndex_dvd (NeZero.pos n)
 
+/-- A cycle shorter than nine has saturation index at most two. -/
+theorem saturationIndex_le_two_of_lt_nine (hn : n < 9) : C.saturationIndex ≤ 2 := by
+  have := Nat.le_of_dvd (NeZero.pos n) C.saturationIndex_sq_dvd
+  nlinarith
+
 /-- Saturating the cycle span preserves the rank of the quotient by its radical. -/
-theorem finrank_saturatedCycleQuotientLattice :
+@[simp] theorem finrank_saturatedCycleQuotientLattice :
     Module.finrank ℤ C.saturatedCycleQuotientLattice = n - 1 := by
   rw [C.saturatedCycleQuotientLattice.finrank_carrier,
     ← C.cycleToSaturatedIsometry.toLinearEquiv.finrank_eq,

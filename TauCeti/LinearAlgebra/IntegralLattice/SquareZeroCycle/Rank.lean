@@ -58,17 +58,9 @@ theorem finrank_isotropicQuotientCycle :
     rw [LinearMap.mem_ker, LinearMap.mem_ker]
     constructor
     · intro hx
-      by_contra hn
-      have hlt := C.cycleQuotientLattice.isNegDef_iff.mp C.isNegDef_cycleQuotientLattice
-        _ (Submodule.coe_eq_zero.not.mpr hn)
-      have he : C.cycleQuotientLattice.integralForm (C.toCycleQuotient x)
-          (C.toCycleQuotient x) = (L.isotropicQuotient C.nullClass).integralForm (f x) (f x) :=
-        (L.integralForm_restrictRadicalQuotientMap _ x x).trans
-          (L.integralForm_restrictRadicalQuotientMap P (Submodule.inclusion hle x)
-            (Submodule.inclusion hle x)).symm
-      rw [← C.cycleQuotientLattice.integralForm_cast, he, hx, map_zero,
-        Int.cast_zero] at hlt
-      exact lt_irrefl _ hlt
+      exact (L.restrictRadicalQuotientMap_eq_zero_iff_forall _ x).mpr fun y ↦
+        (L.restrictRadicalQuotientMap_eq_zero_iff_forall P (Submodule.inclusion hle x)).mp hx
+          (Submodule.inclusion hle y)
     · intro hx
       obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((C.toCycleQuotient_eq_zero_iff x).mp hx)
       have he : Submodule.inclusion hle x = k • (⟨C.nullClass,

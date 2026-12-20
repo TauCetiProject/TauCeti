@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.UnitNorm
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 import TauCeti.LinearAlgebra.BilinearForm.Even.Basic
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular
@@ -86,6 +87,21 @@ theorem exists_isPrimitive_integralNorm_eq_zero (hiso : ¬ L.norm.Anisotropic) :
     rw [← hcoe, QuadraticMap.map_smul, hx, smul_zero]
   simpa [integralNorm_apply, integralForm_cast, ← norm_apply, hd.ne'] using hnorm
 
+/-- A nonzero isotropic vector has the same orthogonal complement as a primitive
+isotropic vector. -/
+theorem exists_isPrimitive_isotropic_orthogonal_eq (L : IntegralLattice V)
+    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
+    ∃ p : L, IsPrimitive p ∧ L.integralForm p p = 0 ∧
+      L.integralForm.orthogonal (ℤ ∙ δ) = L.integralForm.orthogonal (ℤ ∙ p) := by
+  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
+  have hp0 : L.integralForm p p = 0 := by
+    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
+  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
+    ext x
+    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
+    simp [hd.ne']
+  exact ⟨p, hp, hp0, hperp⟩
+
 /-! ### The plane of an isotropic vector and a partner -/
 
 section IsotropicPair
@@ -103,11 +119,6 @@ omit hv hvw in
 private theorem isUnit_det_pair : IsUnit !![(0 : ℤ), 1; 1, L.integralForm w w].det := by
   simp [Matrix.det_fin_two_of]
 
-/-- An isotropic vector and a partner pairing to `1` with it are linearly independent. -/
-theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
-  LinearMap.BilinForm.linearIndependent_of_isUnit_det (one_mem _) (L.integralForm_pair hv hvw)
-    L.isUnit_det_pair
-
 /-- The integral form restricted to the plane spanned by an isotropic vector and a partner is
 bijective onto the dual, since its Gram matrix is invertible over `ℤ`. -/
 theorem bijective_restrict_span_pair :
@@ -117,14 +128,18 @@ theorem bijective_restrict_span_pair :
 
 end IsotropicPair
 
-/-! ### Splitting off a hyperbolic plane -/
+section NonorthogonalPair
 
-section HyperbolicPair
+variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w ≠ 0)
 
-variable {v w : L} (hv : L.integralForm v v = 0) (hw : L.integralForm w w = 0)
-  (hvw : L.integralForm v w = 1)
+include hv hvw in
+/-- An isotropic vector and a nonorthogonal partner are linearly independent. -/
+theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] := by
+  apply L.integralForm.linearIndependent_of_det_ne_zero
+  rw [Matrix.det_fin_two]
+  simp [hv, L.isSymm_integralForm.eq w v, hvw]
 
-/-- The integral basis of the span of an isotropic vector and a partner pairing to one. -/
+/-- The integral basis of the span of an isotropic vector and a partner with nonzero pairing. -/
 noncomputable def spanPairBasis :
     Basis (Fin 2) ℤ
       (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
@@ -142,12 +157,46 @@ theorem coe_spanPairBasis (i : Fin 2) :
 theorem gramMatrix_spanPairBasis :
     (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
       (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))).gramMatrix
-        (spanPairBasis L hv hvw) = !![0, 1; 1, L.integralForm w w] := by
+        (spanPairBasis L hv hvw) = !![0, L.integralForm v w;
+          L.integralForm v w, L.integralForm w w] := by
   ext i j
   apply Int.cast_injective (α := ℚ)
-  have h := L.integralForm_pair hv hvw i j
-  simp [gramMatrix_apply, integralForm_cast, coe_spanPairBasis, LinearMap.BilinForm.restrict_apply,
-    h]
+  have hwv := L.isSymm_integralForm.eq w v
+  fin_cases i <;> fin_cases j <;>
+    simp [gramMatrix_apply, integralForm_cast, coe_spanPairBasis,
+      LinearMap.BilinForm.restrict_apply,
+      hv, hwv]
+
+end NonorthogonalPair
+
+/-- The plane spanned by an isotropic vector `v` and a partner `w` with `v · w ≠ 0` has signature
+`(1, 0, 1)`. -/
+theorem signature_restrict_span_pair (L : IntegralLattice V) {v w : L}
+    (hv : L.integralForm v v = 0) (hvw : L.integralForm v w ≠ 0) :
+    (L.restrict (Submodule.span ℤ (Set.range ![v, w]))).signature = (1, 0, 1) := by
+  let S := Submodule.span ℤ (Set.range ![v, w])
+  have hdet : (L.restrict S).determinant < 0 := by
+    rw [restrict_def, determinant_eq_gramDet _ (L.spanPairBasis hv hvw), gramDet_def,
+      L.gramMatrix_spanPairBasis hv hvw, Matrix.det_fin_two_of]
+    simpa [sq] using sq_pos_of_ne_zero hvw
+  have hnd := (L.restrict S).determinant_ne_zero_iff.mp hdet.ne
+  have hnull := (L.restrict S).sigNull_eq_zero_of_nondegenerate hnd
+  have hsum : (L.restrict S).sigPos + (L.restrict S).sigNull + (L.restrict S).sigNeg = 2 := by
+    rw [(L.restrict S).signature_sum_eq_finrank, ← (L.restrict S).finrank_carrier,
+      restrict_def, Module.finrank_eq_card_basis (L.spanPairBasis hv hvw)]; simp
+  have hsign := (L.restrict S).determinant_eq_neg_one_pow_sigNeg_mul_discriminant
+  rw [hsign] at hdet
+  have hneg : (L.restrict S).sigNeg = 1 := by
+    have hle : (L.restrict S).sigNeg ≤ 2 := by omega
+    interval_cases (L.restrict S).sigNeg <;> norm_num at hdet ⊢ <;> omega
+  exact Prod.ext (show (L.restrict S).sigPos = 1 by omega) (Prod.ext hnull hneg)
+
+/-! ### Splitting off a hyperbolic plane -/
+
+section HyperbolicPair
+
+variable {v w : L} (hv : L.integralForm v v = 0) (hw : L.integralForm w w = 0)
+  (hvw : L.integralForm v w = 1)
 
 include hw in
 /-- The hyperbolic plane is carried onto the rationalized span of a hyperbolic pair, sending the
@@ -156,8 +205,8 @@ private noncomputable def spanPairIsometry :
     Isometry hyperbolicPlane
       (ofIntegralForm (L.integralForm.restrict (span ℤ (Set.range ![v, w])))
         (L.isSymm_integralForm.restrict (span ℤ (Set.range ![v, w])))) :=
-  Isometry.ofGramMatrixEq hyperbolicPlaneBasis (spanPairBasis L hv hvw)
-    (by rw [gramMatrix_hyperbolicPlaneBasis, gramMatrix_spanPairBasis L hv hvw, hw])
+  Isometry.ofGramMatrixEq hyperbolicPlaneBasis (spanPairBasis L hv (ne_zero_of_eq_one hvw))
+    (by rw [gramMatrix_hyperbolicPlaneBasis, gramMatrix_spanPairBasis, hvw, hw])
 
 private theorem spanPairIsometry_apply (x : Fin 2 → ℚ) :
     spanPairIsometry L hv hw hvw x =

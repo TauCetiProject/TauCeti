@@ -33,6 +33,8 @@ theorem isAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
     IsAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
   Iff.rfl
 
+/-- A root pairs with the chain sum to give one at each endpoint and zero in the
+interior. In a singleton chain the two endpoints coincide and the pairing is two. -/
 theorem IsAChain.integralForm_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) (k : Fin m) : M.integralForm (β k) (∑ l : Fin m, β l) =
       2 - (if k.val + 1 < m then 1 else 0) - (if 0 < k.val then 1 else 0) := by
@@ -44,6 +46,7 @@ theorem IsAChain.integralForm_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m 
   rw [hs]
   split_ifs <;> omega
 
+/-- The sum has norm two for a nonempty chain and norm zero for the empty chain. -/
 theorem IsAChain.integralForm_sum_sum {M : IntegralLattice W} {m : ℕ} {β : Fin m → M}
     (hβ : IsAChain M β) :
     M.integralForm (∑ k : Fin m, β k) (∑ k : Fin m, β k) = if m = 0 then 0 else 2 := by

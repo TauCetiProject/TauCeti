@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
-import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Chain
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
@@ -103,29 +102,21 @@ private theorem sum_negChainComp (M : IntegralLattice W) (n : ℕ) [NeZero n]
     (β : Fin (n - 1) → M) :
     ∑ i : ZMod n, negChainComp M n β i =
       orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) := by
-  have hn : 1 ≤ n := NeZero.pos n
-  have hcast : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-  rw [← (ZMod.finEquiv n).toEquiv.sum_comp]
-  simp only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv]
-  rw [(Equiv.sum_comp (finCongr hcast.symm) _).symm]
-  simp only [finCongr_apply]
-  rw [Fin.sum_univ_castSucc, show ∑ k : Fin (n - 1),
-      negChainComp M n β (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)) =
-      orthogonalSumInr hyperbolicPlane (-M) (∑ k : Fin (n - 1), β k) by
-    rw [map_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hv : (ZMod.finEquiv n (Fin.cast hcast.symm k.castSucc)).val = k.val := by
-      simpa using ZMod.val_natCast_of_lt (a := k.val) (n := n) (by have := k.isLt; omega)
-    simp only [negChainComp, hv, k.isLt, ↓reduceDIte]]
-  have hlast : (ZMod.finEquiv n (Fin.cast hcast.symm (Fin.last (n - 1)))).val = n - 1 := by
-    simp
-  simp only [negChainComp, hlast, lt_self_iff_false, ↓reduceDIte, map_neg]; abel
+  let f := fun i : ℕ ↦ if h : i < n - 1 then orthogonalSumInr hyperbolicPlane (-M) (β ⟨i, h⟩)
+    else orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) +
+      orthogonalSumInr hyperbolicPlane (-M) (-(∑ k : Fin (n - 1), β k))
+  change ∑ i : ZMod n, f i.val = _
+  rw [ZMod.sum_val_eq_sum_range f, show Finset.range n = Finset.range (n - 1 + 1) by
+    rw [Nat.sub_add_cancel (NeZero.pos n)], Finset.sum_range_succ, Finset.sum_range]
+  simp only [f, Fin.isLt, ↓reduceDIte, Fin.eta, ← map_sum, lt_self_iff_false, map_neg]
+  abel
 
 private theorem negChainComp_isPrimitive_sum (M : IntegralLattice W) (n : ℕ) [NeZero n]
     (β : Fin (n - 1) → M) : IsPrimitive (∑ i : ZMod n, negChainComp M n β i) := by
   rw [sum_negChainComp]
-  exact isPrimitive_def.mpr
-    ⟨(hyperbolicPlaneBasis.coord 0).comp (orthogonalSumFst hyperbolicPlane (-M)), by
-      simp [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same]⟩
+  apply IsPrimitive.of_map (g := orthogonalSumFst hyperbolicPlane (-M))
+  simpa using hyperbolicPlaneBasis.isPrimitive 0
+
 
 /-- Complete the negative chain by subtracting its sum from a primitive isotropic vector. -/
 noncomputable def ofNegativeChain {M : IntegralLattice W} {n : ℕ} [NeZero n]
@@ -259,9 +250,9 @@ theorem saturationIndex_ofNegativeChain_eq_two {M : IntegralLattice W} {n : ℕ}
     obtain ⟨_, z, hz, hzy⟩ := mem_spanSubmodule_ofNegativeChain_mp hβ
       (AddSubgroup.relIndex_eq_one.mp (C.saturationIndex_eq_relIndex.symm.trans h1) hxsat)
     exact hy ((Subtype.ext (by simpa [x] using hzy : (z : W) = (y : W))) ▸ hz)
-  have hle : C.saturationIndex ^ 2 ≤ n := Nat.le_of_dvd (NeZero.pos n) C.saturationIndex_sq_dvd
-  have hpos := C.saturationIndex_pos; dsimp only [C] at hne1 hle hpos
-  have : (ofNegativeChain hβ).saturationIndex ≤ 2 := by nlinarith
+  have hle := C.saturationIndex_le_two_of_lt_nine hn
+  have hpos := C.saturationIndex_pos
+  change C.saturationIndex = 2
   omega
 
 end TauCeti.IntegralLattice.SquareZeroCycle

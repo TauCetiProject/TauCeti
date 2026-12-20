@@ -297,21 +297,6 @@ private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL 
     simp [e])
   exact g.isUnimodular_iff.mp hL
 
-/-- A nonzero isotropic vector has the same orthogonal complement as a primitive
-isotropic vector. -/
-theorem exists_isPrimitive_isotropic_orthogonal_eq (L : IntegralLattice V)
-    {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
-    ∃ p : L, IsPrimitive p ∧ L.integralForm p p = 0 ∧
-      L.integralForm.orthogonal (ℤ ∙ δ) = L.integralForm.orthogonal (ℤ ∙ p) := by
-  obtain ⟨d, p, hd, hp, rfl⟩ := exists_eq_zsmul_isPrimitive hδ
-  have hp0 : L.integralForm p p = 0 := by
-    simpa [map_zsmul, smul_eq_mul, hd.ne'] using h0
-  have hperp : L.integralForm.orthogonal (ℤ ∙ d • p) = L.integralForm.orthogonal (ℤ ∙ p) := by
-    ext x
-    simp only [LinearMap.BilinForm.mem_orthogonal_iff, Submodule.mem_span_singleton]
-    simp [hd.ne']
-  exact ⟨p, hp, hp0, hperp⟩
-
 /-- In a unimodular lattice, the radical quotient of the orthogonal complement of any isotropic
 vector is unimodular. -/
 theorem isUnimodular_isotropicQuotient (L : IntegralLattice V) (hL : L.IsUnimodular)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.IntegralLattice.Characteristic.EvenSublattice
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Rank
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.NegativeChain
@@ -81,8 +82,7 @@ theorem even_sub_one_of_isEven_of_saturationIndex_sq_eq
 the saturation index must be `1`. -/
 theorem saturationIndex_eq_one_of_four_of_isEven {C : SquareZeroCycle L 4}
     (heven : C.saturatedCycleQuotientLattice.IsEven) : C.saturationIndex = 1 := by
-  have hle : C.saturationIndex ≤ 2 := by
-    nlinarith [Nat.le_of_dvd (by decide) C.saturationIndex_sq_dvd, C.saturationIndex_pos]
+  have hle := C.saturationIndex_le_two_of_lt_nine (by decide)
   by_contra hne
   have hs : C.saturationIndex = 2 := by have := C.saturationIndex_pos; omega
   have hev := C.even_sub_one_of_isEven_of_saturationIndex_sq_eq heven (by rw [hs]; decide)
@@ -127,7 +127,7 @@ theorem mem_multiplicativeNumericalPairs_of_isEven (hL : L.IsUnimodular)
   have hspos := C.saturationIndex_pos; have hdvd := C.saturationIndex_sq_dvd
   have hle : C.saturationIndex ^ 2 ≤ n := Nat.le_of_dvd hn1 hdvd
   have hs12 : n ≤ 8 → C.saturationIndex = 1 ∨ C.saturationIndex = 2 := fun _ ↦ by
-    have : C.saturationIndex ≤ 2 := by nlinarith
+    have := C.saturationIndex_le_two_of_lt_nine (by omega)
     omega
   by_cases h3 : n ≤ 3
   · rw [show C.saturationIndex = 1 by nlinarith]; interval_cases n <;> decide
@@ -304,16 +304,15 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
       ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![1, 0, 1], by
         apply (unitLatticeCarrierEquiv (Fin 8)).symm.injective; ext j
         simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y]; revert j; decide⟩)⟩
-  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hy
-  have hev : Even (∑ j : Fin 8, (unitLatticeCarrierEquiv (Fin 8)).symm y j) := by
-    rw [← hc, map_sum]; simp_rw [Finset.sum_apply]; rw [Finset.sum_comm]
-    refine Finset.even_sum _ fun k _ ↦ ?_
-    simp only [map_zsmul, β, LinearEquiv.symm_apply_apply, Pi.smul_apply, smul_eq_mul,
-      ← Finset.mul_sum]
-    exact (by fin_cases k <;> decide : Even (∑ j : Fin 8, oddFourTwoCoords k j)).mul_left _
-  have h1 : ∑ j : Fin 8, (unitLatticeCarrierEquiv (Fin 8)).symm y j = 1 := by
-    simp [y, Pi.single_apply]
-  exact Int.not_even_one (h1 ▸ hev)
+  have hle : Submodule.span ℤ (Set.range β) ≤ (unitLattice (Fin 8)).evenSubmodule := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨k, rfl⟩
+    change β k ∈ (unitLattice (Fin 8)).evenSubmodule
+    rw [mem_evenSubmodule_iff, integralNorm_apply, isAChain_iff.mp hβ]
+    simp [CartanMatrix.A]
+  have hev := ((unitLattice (Fin 8)).mem_evenSubmodule_iff y).mp (hle hy)
+  rw [integralNorm_apply, integralForm_unitLatticeCarrierEquiv] at hev
+  simp [Pi.single_apply] at hev
 
 end Realization
 

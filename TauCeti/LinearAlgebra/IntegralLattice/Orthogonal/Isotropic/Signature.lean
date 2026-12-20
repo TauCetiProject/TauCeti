@@ -9,13 +9,14 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotien
 
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Basic
-import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+import TauCeti.LinearAlgebra.BilinearForm.NullHyperplane
+import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 
 /-!
 # Signature and definiteness of isotropic quotients
 
-For a nonzero isotropic vector `δ`, we compute the signature of the plane spanned by `δ` and
-a partner pairing to `1`, the drop of `sigPos` and `sigNeg` by `1` for a nondegenerate lattice,
+For a nonzero isotropic vector `δ`, we compute the drop of
+`sigPos` and `sigNeg` by `1` for a nondegenerate lattice,
 and negative definiteness of `L.isotropicQuotient δ` when `L` is nondegenerate with `L.sigPos = 1`.
 
 ## References
@@ -34,31 +35,6 @@ universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
-/-- The plane spanned by an isotropic vector `v` and a partner `w` with `v · w = 1` has signature
-`(1, 0, 1)`. -/
-theorem signature_restrict_span_pair (L : IntegralLattice V) {v w : L}
-    (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
-    (L.restrict (Submodule.span ℤ (Set.range ![v, w]))).signature = (1, 0, 1) := by
-  let S := Submodule.span ℤ (Set.range ![v, w])
-  have hdet : (L.restrict S).determinant = -1 := by
-    rw [restrict_def, determinant_eq_gramDet _ (L.spanPairBasis hv hvw), gramDet_def,
-      L.gramMatrix_spanPairBasis hv hvw, Matrix.det_fin_two_of]
-    norm_num
-  have hdisc : (L.restrict S).discriminant = 1 := by
-    rw [(L.restrict S).discriminant_def, hdet]; decide
-  have hnd : (L.restrict S).form.Nondegenerate :=
-    ((L.restrict S).isUnimodular_iff_discriminant_eq_one.mpr hdisc).nondegenerate
-  have hnull := (L.restrict S).sigNull_eq_zero_of_nondegenerate hnd
-  have hsum : (L.restrict S).sigPos + (L.restrict S).sigNull + (L.restrict S).sigNeg = 2 := by
-    rw [(L.restrict S).signature_sum_eq_finrank, ← (L.restrict S).finrank_carrier,
-      restrict_def, Module.finrank_eq_card_basis (L.spanPairBasis hv hvw)]; simp
-  have hsign := (L.restrict S).determinant_eq_neg_one_pow_sigNeg_mul_discriminant
-  rw [hdet, hdisc, Nat.cast_one, mul_one] at hsign
-  have hneg : (L.restrict S).sigNeg = 1 := by
-    have hle : (L.restrict S).sigNeg ≤ 2 := by omega
-    interval_cases (L.restrict S).sigNeg <;> norm_num at hsign; rfl
-  exact Prod.ext (show (L.restrict S).sigPos = 1 by omega) (Prod.ext hnull hneg)
-
 private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNondegenerate]
     {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
     (L.isotropicQuotient δ).sigPos + 1 = L.sigPos ∧
@@ -67,33 +43,27 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNonde
   let S := L.integralForm.orthogonal (ℤ ∙ δ)
   let W := LinearMap.range (L.restrictMap S)
   let Q := L.form.toQuadraticMap
-  have hW : finrank ℚ W + 1 = finrank ℚ V := by
-    rw [L.finrank_range_restrictMap S, ← L.finrank_carrier]
-    exact L.finrank_orthogonal_span_singleton_add_one_of_ne_zero hδ
+  have hd := L.form_nondegenerate
+  have hn : L.form.IsNull (δ : V) := LinearMap.BilinForm.isNull_iff.mpr
+    ⟨by rw [← L.integralForm_cast, h0, Int.cast_zero], Submodule.coe_eq_zero.not.mpr hδ⟩
+  have hξ : L.form (δ : V) ≠ 0 := fun h ↦ hn.ne_zero (hd.1 _ (fun x ↦ by rw [h]; rfl))
+  have hs := LinearMap.BilinForm.sigPos_sigNeg_restrict_ker_of_null hd L.isSymm hξ
+    (by change L.form ((L.form.toDual hd).symm (L.form.toDual hd δ))
+          ((L.form.toDual hd).symm (L.form.toDual hd δ)) = 0
+        rw [LinearEquiv.symm_apply_apply]; exact (LinearMap.BilinForm.isNull_iff.mp hn).1)
+  rw [← L.range_restrictMap_orthogonal_span_singleton_eq_ker δ] at hs
+  obtain ⟨hn', hp'⟩ := hn.sigNeg_pos_and_sigPos_pos L.isSymm hd
   have hQ : (Q.restrict W).comp (L.restrictMap S).rangeRestrict =
       (L.restrict S).form.toQuadraticMap := by
     ext x
     exact L.form_restrictMap S x x
-  have hp := QuadraticForm.sigPos_le_sigPos_restrict_add Q W
-  have hn := QuadraticForm.sigNeg_le_sigNeg_restrict_add Q W
-  rw [← QuadraticForm.sigPos_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
-    hQ] at hp
-  rw [← QuadraticForm.sigNeg_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
-    hQ] at hn
-  have hL := L.signature_sum_eq_finrank
-  have hE := (L.isotropicQuotient δ).signature_sum_eq_finrank
-  have hr := L.finrank_isotropicQuotient_add_two hδ h0
-  rw [finrank_carrier, finrank_carrier] at hr
-  have hz := L.sigNull_eq_zero_of_nondegenerate L.form_nondegenerate
-  have he := (L.isotropicQuotient δ).radical_eq_bot_iff_sigNull_eq_zero.mp
-    (L.restrict S).radical_radicalQuotient_eq_bot
-  rw [show (L.isotropicQuotient δ).sigPos = (L.restrict S).sigPos from
-    (L.restrict S).sigPos_radicalQuotient, show (L.isotropicQuotient δ).sigNeg =
-    (L.restrict S).sigNeg from (L.restrict S).sigNeg_radicalQuotient] at hE ⊢
-  -- The lattice indices abbreviate the quadratic indices, and Q is the ambient form.
-  change L.sigPos ≤ (L.restrict S).sigPos + (finrank ℚ V - finrank ℚ W) at hp
-  change L.sigNeg ≤ (L.restrict S).sigNeg + (finrank ℚ V - finrank ℚ W) at hn
-  omega
+  unfold isotropicQuotient
+  rw [sigPos_radicalQuotient, sigNeg_radicalQuotient]
+  change _root_.sigPos ((L.restrict S).form.toQuadraticMap) + 1 = _ ∧
+    _root_.sigNeg ((L.restrict S).form.toQuadraticMap) + 1 = _
+  rw [← hQ, QuadraticForm.sigPos_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
+    QuadraticForm.sigNeg_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict]
+  exact ⟨hs.1.symm ▸ Nat.sub_add_cancel hp', hs.2.symm ▸ Nat.sub_add_cancel hn'⟩
 
 /-- In a nondegenerate lattice, forming `L.isotropicQuotient δ` for a nonzero isotropic vector `δ`
 decreases the positive index of inertia by `1`. -/
