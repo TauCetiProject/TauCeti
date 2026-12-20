@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.LinearFactor.Reorder
+import TauCeti.GroupTheory.Perm.Coxeter
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 
@@ -51,12 +52,6 @@ def twistMatrix (q : Rˣ) (L : (Matrix n n R)ˣ) (M : Matrix n n R) : Matrix n n
     twistMatrix q₁ L₁ (twistMatrix q₂ L₂ M) = twistMatrix (q₁ * q₂) (L₁ * L₂) M := by
   simp [twistMatrix, smul_smul, mul_assoc]
 
-theorem twistMatrix_inv_twistMatrix (q : Rˣ) (L : (Matrix n n R)ˣ) (M : Matrix n n R) :
-    twistMatrix q⁻¹ L⁻¹ (twistMatrix q L M) = M := by simp
-
-theorem twistMatrix_twistMatrix_inv (q : Rˣ) (L : (Matrix n n R)ˣ) (M : Matrix n n R) :
-    twistMatrix q L (twistMatrix q⁻¹ L⁻¹ M) = M := by simp
-
 @[simp] theorem charpoly_twistMatrix (q : Rˣ) (L : (Matrix n n R)ˣ) (M : Matrix n n R) :
     (twistMatrix q L M).charpoly = ((q : R) • M).charpoly := by
   rw [twistMatrix, show (q : R) • ((L : Matrix n n R) * M * (↑L⁻¹ : Matrix n n R)) =
@@ -72,42 +67,24 @@ noncomputable def twistPoly (q : Rˣ) (L : (Matrix n n R)ˣ) (m : ℕ)
 
 theorem twistPoly_charmatrixProd {d : ℕ} (q : Rˣ) (L : (Matrix n n R)ˣ)
     (X : Fin d → Matrix n n R) :
-    twistPoly q L d (charmatrixProd X) = charmatrixProd (fun i ↦ twistMatrix q L (X i)) :=
-  charmatrixProd_map_comp_C_mul_X q L X
-
-private lemma map_C_mul_inv (L : (Matrix n n R)ˣ) :
-    (L : Matrix n n R).map C * (↑L⁻¹ : Matrix n n R).map C = 1 := by
-  rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one C (map_zero C) (map_one C)]
-
-private lemma map_C_inv_mul (L : (Matrix n n R)ˣ) :
-    (↑L⁻¹ : Matrix n n R).map C * (L : Matrix n n R).map C = 1 := by
-  rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one C (map_zero C) (map_one C)]
-
-theorem charmatrix_mul_map_C_L (q : Rˣ) (L : (Matrix n n R)ˣ) (M : Matrix n n R) :
-    (L : Matrix n n R).map C * (twistMatrix q⁻¹ L⁻¹ M).charmatrix =
-      (((q⁻¹ : Rˣ) : R) • M).charmatrix * (L : Matrix n n R).map C := by
-  have h := Matrix.charmatrix_units_conj L⁻¹ (((q⁻¹ : Rˣ) : R) • M)
-  rw [inv_inv] at h
-  calc (L : Matrix n n R).map C * (twistMatrix q⁻¹ L⁻¹ M).charmatrix
-      = (L : Matrix n n R).map C *
-          ((↑L⁻¹ : Matrix n n R) * (((q⁻¹ : Rˣ) : R) • M) * (L : Matrix n n R)).charmatrix := by
-        simp [twistMatrix]
-    _ = ((L : Matrix n n R).map C * (↑L⁻¹ : Matrix n n R).map C) *
-          (((q⁻¹ : Rˣ) : R) • M).charmatrix * (L : Matrix n n R).map C := by
-        rw [h]; simp only [mul_assoc]
-    _ = (((q⁻¹ : Rˣ) : R) • M).charmatrix * (L : Matrix n n R).map C := by
-        rw [map_C_mul_inv, one_mul]
+    twistPoly q L d (charmatrixProd X) = charmatrixProd (fun i ↦ twistMatrix q L (X i)) := by
+  unfold twistPoly twistMatrix
+  have hconj := charmatrixProd_units_conj L (fun i ↦ (q : R) • X i)
+  have hterm : (fun i ↦ (L : Matrix n n R) * ((q : R) • X i) * (↑L⁻¹ : Matrix n n R)) =
+      fun i ↦ (q : R) • ((L : Matrix n n R) * X i * (↑L⁻¹ : Matrix n n R)) := by
+    funext i; simp
+  rw [hterm] at hconj
+  rw [hconj, ← charmatrixProd_map_comp_C_mul_X q X, Matrix.mul_smul, Matrix.smul_mul]
 
 theorem charmatrixProd_twistMatrix_mul_map_C {d : ℕ} (q : Rˣ) (L : (Matrix n n R)ˣ)
     (X : Fin d → Matrix n n R) :
     (L : Matrix n n R).map C * charmatrixProd (fun i ↦ twistMatrix q⁻¹ L⁻¹ (X i)) =
       charmatrixProd (fun i ↦ ((q⁻¹ : Rˣ) : R) • X i) * (L : Matrix n n R).map C := by
-  induction d with
-  | zero => simp [charmatrixProd_zero]
-  | succ d ih =>
-    rw [charmatrixProd_succ, charmatrixProd_succ, ← mul_assoc, charmatrix_mul_map_C_L, mul_assoc,
-      mul_assoc]
-    exact congrArg ((((q⁻¹ : Rˣ) : R) • X 0).charmatrix * ·) (ih (fun i ↦ X i.succ))
+  have hc := charmatrixProd_units_conj L⁻¹ (fun i ↦ ((q⁻¹ : Rˣ) : R) • X i)
+  simp only [inv_inv, Matrix.mul_smul, Matrix.smul_mul] at hc
+  simp only [twistMatrix, inv_inv]
+  rw [hc, ← mul_assoc, ← mul_assoc, Matrix.coe_units_inv,
+    Matrix.GeneralLinearGroup.coe_map_mul_map_inv, one_mul]
 
 end Twist
 
@@ -237,48 +214,15 @@ section ShiftWord
 /-- The cyclic shift word `[0, 1, ..., d - 2]` moving index `0` to `d - 1` by adjacent swaps. -/
 def shiftWord (d : ℕ) : List (Fin (d - 1)) := List.finRange (d - 1)
 
-private theorem wordProd_shiftWord_aux (d m : ℕ) (hm : m < d) (k : Fin d) :
-    (permCoxeterSystem d).wordProd ((List.finRange m).map fun j ↦ ⟨j.val, by omega⟩) k =
-      if h : k.val < m then ⟨k.val + 1, by omega⟩
-      else if k.val = m then ⟨0, Nat.zero_lt_of_lt hm⟩ else k := by
-  induction m generalizing k with
-  | zero =>
-    simp only [List.finRange_zero, List.map_nil, CoxeterSystem.wordProd_nil, Equiv.Perm.one_apply,
-      Nat.not_lt_zero, ↓reduceDIte]
-    split_ifs with h
-    · exact Fin.ext h
-    · rfl
-  | succ m ih =>
-    rw [List.finRange_succ_last, List.map_append, List.map_singleton, List.map_map,
-      CoxeterSystem.wordProd_append, CoxeterSystem.wordProd_singleton, permCoxeterSystem_simple,
-      Equiv.Perm.mul_apply,
-      show (fun j : Fin (m + 1) ↦ (⟨j.val, by omega⟩ : Fin (d - 1))) ∘ Fin.castSucc =
-        fun j : Fin m ↦ ⟨j.val, by omega⟩ from rfl,
-      ih (by omega), transposition_eq_swap]
-    have h1 : (strand ⟨(Fin.last m).val, by omega⟩ : Fin d) = ⟨m, by omega⟩ := Fin.ext (by simp)
-    have h2 : (strandSucc ⟨(Fin.last m).val, by omega⟩ : Fin d) = ⟨m + 1, by omega⟩ :=
-      Fin.ext (by simp)
-    rw [h1, h2]
-    by_cases hkm : k.val = m
-    · rw [show k = ⟨m, by omega⟩ from Fin.ext hkm]; simp
-    · by_cases hk1 : k.val = m + 1
-      · rw [show k = ⟨m + 1, by omega⟩ from Fin.ext hk1]; simp
-      · rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ hkm (congrArg Fin.val h))
-          (fun h ↦ hk1 (congrArg Fin.val h))]
-        by_cases hlt : k.val < m
-        · rw [dite_eq_left hlt, dite_eq_left (Nat.lt_succ_of_lt hlt)]
-        · rw [dite_eq_right hlt, dite_eq_right (by omega), ite_eq_right hkm, ite_eq_right hk1]
-
 theorem wordProd_shiftWord {d : ℕ} [NeZero d] (k : Fin d) :
     (permCoxeterSystem d).wordProd (shiftWord d) k =
       if h : k.val + 1 < d then ⟨k.val + 1, h⟩ else ⟨0, NeZero.pos d⟩ := by
-  have hd := NeZero.pos d
-  have heq : shiftWord d = (List.finRange (d - 1)).map (fun j ↦ ⟨j.val, j.isLt⟩) := by
-    simp [shiftWord]
-  rw [heq, wordProd_shiftWord_aux d (d - 1) (by omega) k]
-  by_cases h : k.val + 1 < d
-  · rw [dite_eq_left h, dite_eq_left (by omega)]
-  · rw [dite_eq_right h, dite_eq_right (by omega), ite_eq_left (by omega)]
+  rw [shiftWord, permCoxeterSystem_wordProd_finRange]
+  obtain ⟨m, rfl⟩ : ∃ m, d = m + 1 := ⟨d - 1, by have := NeZero.pos d; omega⟩
+  apply Fin.ext
+  rw [coe_finRotate]
+  simp only [Fin.ext_iff, Fin.val_last]
+  split_ifs <;> first | rfl | omega
 
 end ShiftWord
 
@@ -326,7 +270,8 @@ theorem twistedWindow_untwistWindow (q : Rˣ) (L : (Matrix n n R)ˣ)
     have hj : ¬ (j.val : ℤ) < a + d := by dsimp [j]; omega
     rw [show a + k.val = (j.val : ℤ) - d by dsimp [j]; omega,
       twistedSeq_sub_nat, twistedSeq_coe_fin]
-    simp only [untwistWindow, unwinPow, hj, ↓reduceIte, zpow_one, twistMatrix_inv_twistMatrix]
+    simp only [untwistWindow, unwinPow, hj, ↓reduceIte, zpow_ofNat, pow_one,
+      twistMatrix_twistMatrix, inv_mul_cancel, twistMatrix_one]
     congr 1; ext; dsimp [unwinIdx, j]; omega
   · let j : Fin d := ⟨(a + k.val).toNat, by omega⟩
     have hj : (j.val : ℤ) < a + d := by dsimp [j]; omega
@@ -566,6 +511,18 @@ theorem charpoly_schlesingerStepInv (q : Kˣ) (L : (Matrix n n K)ˣ) (i : Fin d)
     exact this.symm
   · rw [ite_eq_right hji] at h1 ⊢; exact h1.symm
 
+private lemma eq_of_shifted_entries_eq {I J : Type*} {a : I → J → K} {q : Kˣ}
+    (h : ∀ i j α β (m : ℤ), ((q ^ m : Kˣ) : K) * a i α = a j β → i = j ∧ m = 0)
+    {i₁ i₂ : I} {α β : J} {m₁ m₂ : ℤ}
+    (heq : ((q ^ m₁ : Kˣ) : K) * a i₁ α = ((q ^ m₂ : Kˣ) : K) * a i₂ β) :
+    i₁ = i₂ ∧ m₁ = m₂ := by
+  have hmul : ((q ^ (-m₂) : Kˣ) : K) * (((q ^ m₁ : Kˣ) : K) * a i₁ α) =
+      ((q ^ (-m₂) : Kˣ) : K) * (((q ^ m₂ : Kˣ) : K) * a i₂ β) := congrArg _ heq
+  rw [← mul_assoc, ← mul_assoc, ← Units.val_mul, ← Units.val_mul, ← zpow_add, ← zpow_add,
+    neg_add_cancel, zpow_zero, Units.val_one, one_mul, show -m₂ + m₁ = m₁ - m₂ by ring] at hmul
+  obtain ⟨rfl, hm⟩ := h i₁ i₂ α β (m₁ - m₂) hmul
+  exact ⟨rfl, sub_eq_zero.mp hm⟩
+
 /-- A diagonal tuple with disjoint shifted spectra lies in `CanSchlesingerStep q 1 i`. -/
 theorem canSchlesingerStep_diagonal (q : Kˣ) (i : Fin d) {a : Fin d → n → K}
     (h : ∀ r s α β (m : ℤ), ((q ^ m : Kˣ) : K) * a r α = a s β → r = s ∧ m = 0) :
@@ -576,19 +533,10 @@ theorem canSchlesingerStep_diagonal (q : Kˣ) (i : Fin d) {a : Fin d → n → K
       (diagonal (a (winIdx ((i : ℤ) - d) (step_bounds i).1 (step_bounds i).2.1 k)))) =
       fun k ↦ diagonal fun α ↦ ((q ^ winPow ((i : ℤ) - d) k : Kˣ) : K) *
         a (winIdx ((i : ℤ) - d) (step_bounds i).1 (step_bounds i).2.1 k) α := by
-    funext k; ext α β; by_cases hab : α = β <;> simp [twistMatrix, hab, diagonal_apply_ne]
+    funext k
+    simp [twistMatrix, ← Matrix.diagonal_smul, Pi.smul_def]
   rw [hdiag]; refine List.canWordFactorSwap_diagonal _ fun k₁ k₂ hk α β heq ↦ ?_
-  have hmul : ((q ^ (-winPow ((i : ℤ) - d) k₂) : Kˣ) : K) *
-      (((q ^ winPow ((i : ℤ) - d) k₁ : Kˣ) : K) *
-        a (winIdx ((i : ℤ) - d) (step_bounds i).1 (step_bounds i).2.1 k₁) α) =
-      ((q ^ (-winPow ((i : ℤ) - d) k₂) : Kˣ) : K) *
-      (((q ^ winPow ((i : ℤ) - d) k₂ : Kˣ) : K) *
-        a (winIdx ((i : ℤ) - d) (step_bounds i).1 (step_bounds i).2.1 k₂) β) := congrArg _ heq
-  rw [← mul_assoc, ← mul_assoc, ← Units.val_mul, ← Units.val_mul, ← zpow_add, ← zpow_add,
-    neg_add_cancel, zpow_zero, Units.val_one, one_mul,
-    show -winPow ((i : ℤ) - d) k₂ + winPow ((i : ℤ) - d) k₁ =
-      winPow ((i : ℤ) - d) k₁ - winPow ((i : ℤ) - d) k₂ by ring] at hmul
-  have hv := congrArg Fin.val (h _ _ α β _ hmul).1
+  have hv := congrArg Fin.val (eq_of_shifted_entries_eq h heq).1
   apply hk; ext; dsimp [winIdx] at hv; split_ifs at hv <;> omega
 
 end SchlesingerStep
@@ -610,19 +558,14 @@ theorem hasSeparatedOrbits_diagonal {K : Type*} [Field K] (q : Kˣ) {a : Fin d �
   intro ⟨i₁, m₁⟩ ⟨i₂, m₂⟩ hne
   have hsm (i : Fin d) (m : ℤ) : (((q ^ m : Kˣ) : K) • diagonal (a i)).charpoly =
       ∏ α : n, (Polynomial.X - C (((q ^ m : Kˣ) : K) * a i α)) := by
-    rw [show ((q ^ m : Kˣ) : K) • diagonal (a i) =
-      diagonal fun α ↦ ((q ^ m : Kˣ) : K) * a i α by ext α β; simp [Matrix.diagonal_apply],
-      charpoly_diagonal]
+    rw [← Matrix.diagonal_smul, charpoly_diagonal]
+    rfl
   rw [hsm, hsm]
   refine IsCoprime.prod_left fun α _ ↦ IsCoprime.prod_right fun β _ ↦
     Polynomial.isCoprime_X_sub_C_of_isUnit_sub
       (isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr fun heq ↦ ?_))
-  have hmul : ((q ^ (-m₂) : Kˣ) : K) * (((q ^ m₁ : Kˣ) : K) * a i₁ α) =
-      ((q ^ (-m₂) : Kˣ) : K) * (((q ^ m₂ : Kˣ) : K) * a i₂ β) := congrArg _ heq
-  rw [← mul_assoc, ← mul_assoc, ← Units.val_mul, ← Units.val_mul, ← zpow_add, ← zpow_add,
-    neg_add_cancel, zpow_zero, Units.val_one, one_mul, show -m₂ + m₁ = m₁ - m₂ by ring] at hmul
-  obtain ⟨rfl, hm⟩ := h i₁ i₂ α β (m₁ - m₂) hmul
-  exact hne (Prod.ext rfl (sub_eq_zero.mp hm))
+  obtain ⟨hi, hm⟩ := eq_of_shifted_entries_eq h heq
+  exact hne (Prod.ext hi hm)
 
 variable {K : Type*} [Field K]
 
@@ -681,7 +624,8 @@ theorem schlesingerStep_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
         have h2 := map_C_mul_twistedProd_sub_nat q L (schlesingerStep q L i X) (i.val + 1) i.isLt
         simp only [Nat.cast_add, Nat.cast_one] at h1 h2
         rw [h1, ← heq, schlesingerStep_eq q L i hcan, ← h2]
-    simpa only [← mul_assoc, map_C_inv_mul, one_mul] using
+    simpa only [← mul_assoc, Matrix.coe_units_inv,
+      Matrix.GeneralLinearGroup.coe_map_inv_mul_map, one_mul] using
       congrArg ((↑L⁻¹ : Matrix n n K).map C * ·) hL
   refine eq_of_twistedWindow_eq q L (step_bounds i).2.2.1 (step_bounds i).2.2.2 ?_
   refine eq_of_charmatrixProd_eq hprod (fun k ↦ ?_) (fun k₁ k₂ hk ↦ ?_)
@@ -691,19 +635,14 @@ theorem schlesingerStep_unique {q : Kˣ} {L : (Matrix n n K)ˣ} {i : Fin d}
     exact charpoly_smul_congr ((hchar _).trans (charpoly_schlesingerStep q L i hcan _).symm) _
   · rw [twistedWindow_eq_reindex q L (step_bounds i).2.2.1 (step_bounds i).2.2.2]
     simp only [charpoly_twistMatrix]
-    let jOf (k : Fin d) := winIdx ((i : ℤ) + 1 - d) (step_bounds i).2.2.1 (step_bounds i).2.2.2 k
-    let p (k : Fin d) : Fin d × ℤ :=
-      (jOf k, winPow ((i : ℤ) + 1 - d) k + if jOf k = i then -1 else 0)
-    have he (k : Fin d) :
-        (((q ^ winPow ((i : ℤ) + 1 - d) k : Kˣ) : K) • Y (jOf k)).charpoly =
-        (((q ^ (p k).2 : Kˣ) : K) • X (p k).1).charpoly := by
-      rw [charpoly_smul_congr (hchar (jOf k))]; dsimp only [p]
-      by_cases hji : jOf k = i
-      · simp only [hji, ↓reduceIte, smul_smul, ← Units.val_mul, ← zpow_neg_one, ← zpow_add]
-      · simp [hji]
-    rw [he k₁, he k₂]; refine hsep fun heq' ↦ hk ?_
-    have hv := congrArg Fin.val (congrArg Prod.fst heq')
-    dsimp [p, jOf, winIdx] at hv; ext; split_ifs at hv <;> omega
+    have hy : HasSeparatedOrbits q Y := hasSeparatedOrbits_of_shift hsep i (-1)
+      (by simpa only [zpow_neg_one] using hchar)
+    let pair (k : Fin d) : Fin d × ℤ :=
+      (winIdx ((i : ℤ) + 1 - d) (step_bounds i).2.2.1 (step_bounds i).2.2.2 k,
+        winPow ((i : ℤ) + 1 - d) k)
+    refine hy (i := pair k₁) (j := pair k₂) fun he ↦ hk ?_
+    have hv := congrArg Fin.val (congrArg Prod.fst he)
+    dsimp [pair, winIdx] at hv; ext; split_ifs at hv <;> omega
 
 private lemma charmatrixProd_eq_one_of_eq_zero {m : ℕ} (hm : m = 0) (Y : Fin m → Matrix n n K) :
     charmatrixProd Y = 1 := by
@@ -752,7 +691,8 @@ theorem schlesingerStepPrefix_self_eq_twistMatrix {q : Kˣ} {L : (Matrix n n K)�
     have hL : (L : Matrix n n K).map C * charmatrixProd (fun j ↦ twistMatrix q⁻¹ L⁻¹ (X j)) =
         (L : Matrix n n K).map C * charmatrixProd (schlesingerStepPrefix q L X d le_rfl) := by
       rw [charmatrixProd_twistMatrix_mul_map_C]; exact hprod
-    simpa only [← mul_assoc, map_C_inv_mul, one_mul] using
+    simpa only [← mul_assoc, Matrix.coe_units_inv,
+      Matrix.GeneralLinearGroup.coe_map_inv_mul_map, one_mul] using
       congrArg ((↑L⁻¹ : Matrix n n K).map C * ·) hL.symm
   refine eq_of_charmatrixProd_eq hcprod (fun j ↦ by simpa [j.isLt] using hch j) (fun j₁ j₂ hj ↦ ?_)
   dsimp only

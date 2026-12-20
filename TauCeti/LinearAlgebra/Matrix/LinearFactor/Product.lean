@@ -63,17 +63,10 @@ theorem charmatrixProd_succ_last {d : ℕ} (X : Fin (d + 1) → Matrix n n R) :
 theorem charmatrixProd_append {d₁ d₂ : ℕ} (X : Fin d₁ → Matrix n n R)
     (Y : Fin d₂ → Matrix n n R) :
     charmatrixProd (Fin.append X Y) = charmatrixProd X * charmatrixProd Y := by
-  rw [charmatrixProd_def, charmatrixProd_def, charmatrixProd_def, ← List.prod_append]
-  congr 1
-  refine List.ext_getElem (by simp) fun i hi₁ hi₂ ↦ ?_
-  simp only [List.getElem_ofFn, List.getElem_append, List.length_ofFn]
-  split_ifs with h
-  · exact congrArg Matrix.charmatrix (Fin.append_left X Y ⟨i, h⟩)
-  · have := Fin.append_right X Y ⟨i - d₁, by simp at hi₂; omega⟩
-    have hi : (⟨i, by simp at hi₁; omega⟩ : Fin (d₁ + d₂)) =
-        Fin.natAdd d₁ ⟨i - d₁, by simp at hi₂; omega⟩ := by
-      ext; simp; omega
-    simpa only [hi] using congrArg Matrix.charmatrix this
+  unfold charmatrixProd
+  rw [List.ofFn_comp' (Fin.append X Y) Matrix.charmatrix, List.ofFn_fin_append,
+    List.map_append, List.map_ofFn, List.map_ofFn, List.prod_append]
+  rfl
 
 /-- The determinant of `charmatrixProd X` is the product of the characteristic polynomials. -/
 @[simp] theorem det_charmatrixProd {d : ℕ} (X : Fin d → Matrix n n R) :
@@ -100,14 +93,12 @@ theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d �
   rw [Function.comp_apply, hsmul]
   exact charmatrix_units_conj G (X i)
 
-/-- Rescaling the indeterminate by `q⁻¹` and conjugating by `L` transforms `charmatrixProd X`
-into `charmatrixProd` of the twisted matrices. -/
-theorem charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ) (L : (Matrix n n R)ˣ)
-    (X : Fin d → Matrix n n R) :
-    ((q : R) ^ d) • ((L : Matrix n n R).map C *
-        (charmatrixProd X).map (Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * Polynomial.X)) *
-        (↑L⁻¹ : Matrix n n R).map C) =
-      charmatrixProd fun i ↦ (q : R) • ((L : Matrix n n R) * X i * (↑L⁻¹ : Matrix n n R)) := by
+/-- Rescaling the indeterminate by `q⁻¹` gives the product of the scaled linear factors
+after restoring the monic leading coefficient. -/
+theorem charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ) (X : Fin d → Matrix n n R) :
+    ((q : R) ^ d) • (charmatrixProd X).map
+      (Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * Polynomial.X)) =
+      charmatrixProd (fun i ↦ (q : R) • X i) := by
   let φ := Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * (Polynomial.X : R[X]))
   have hsingle (M : Matrix n n R) : (q : R) • M.charmatrix.map φ = ((q : R) • M).charmatrix := by
     refine Matrix.ext fun i j ↦ ?_
@@ -134,12 +125,7 @@ theorem charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ) (L : (Matrix n n R)�
         change φ.mapMatrix ((Y 0).charmatrix * charmatrixProd (Y ∘ Fin.succ)) = _
         rw [map_mul]; rfl
       rw [pow_succ', hmul, charmatrixProd_succ, ← smul_mul_smul_comm, hsingle, ih]; rfl
-  have hconj := charmatrixProd_units_conj L (fun i ↦ (q : R) • X i)
-  have hterm : (fun i ↦ (L : Matrix n n R) * ((q : R) • X i) * (↑L⁻¹ : Matrix n n R)) =
-      fun i ↦ (q : R) • ((L : Matrix n n R) * X i * (↑L⁻¹ : Matrix n n R)) := by
-    funext i; simp
-  rw [hterm] at hconj
-  rw [hconj, ← hscale X, Matrix.mul_smul, Matrix.smul_mul]
+  exact hscale X
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]
