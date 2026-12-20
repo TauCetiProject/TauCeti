@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
-public import TauCeti.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 /-!
@@ -110,7 +109,7 @@ end HasOrder
 
 section PointGraphCount
 
-open Finset TauCeti
+open Finset
 
 variable [Fintype V] {c : G.Coloring Bool} {b : Bool}
 
