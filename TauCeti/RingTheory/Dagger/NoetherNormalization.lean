@@ -40,6 +40,9 @@ This is the algebraic normalisation used to study residue fields and morphisms o
   `TauCeti.Dagger.IsDaggerAlgebra.finite_quotient_of_isMaximal_radical` and
   `TauCeti.Dagger.IsDaggerAlgebra.finite_quotient_pow_of_isMaximal_radical`: the same finiteness
   for dagger algebras, which are finite over a Monsky–Washnitzer algebra through a presentation.
+* `TauCeti.Dagger.washnitzerAlgebra.algHom_ext`: `K`-algebra homomorphisms from `K⟨X⟩†` into a
+  dagger algebra are determined by the coordinate variables, with no continuity assumed (deduced
+  from `TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`).
 
 ## References
 
@@ -216,5 +219,16 @@ theorem finite_quotient_pow_of_isMaximal_radical (q : Ideal A) [q.radical.IsMaxi
     exact finite_quotient_of_isMaximal_radical K _
 
 end IsDaggerAlgebra
+
+/-- **Homomorphisms into a dagger algebra are determined by the variables**, with no continuity
+assumed. -/
+@[ext]
+theorem washnitzerAlgebra.algHom_ext {σ : Type*} [Finite σ]
+    {B : Type*} [CommRing B] [Algebra K B] [IsDaggerAlgebra K B]
+    {φ ψ : W σ →ₐ[K] B} (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ :=
+  have := IsDaggerAlgebra.isNoetherianRing (K := K) (A := B)
+  algHom_ext_of_forall_isMaximal_isIntegral (fun m _ ↦
+    have := IsDaggerAlgebra.finite_quotient_of_isMaximal K m
+    inferInstance) h
 
 end TauCeti.Dagger

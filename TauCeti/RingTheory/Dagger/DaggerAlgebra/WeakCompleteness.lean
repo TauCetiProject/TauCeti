@@ -27,12 +27,11 @@ file shows that `C` is *weakly complete*: for elements `x₁, …, xₙ ∈ C` w
 `K⟨X⟩† → C` are the same as families of elements of the unit ball of `|·|sup`, and no continuity
 needs to be imposed on them.
 
-*Uniqueness.* Two homomorphisms agreeing on the variables agree modulo every power `m ^ k` of a
-maximal ideal of `C`, since `C ⧸ m ^ k` is finite-dimensional over `K` and homomorphisms into it
-are determined by the variables (`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_isIntegral`).
-Krull's intersection theorem (`Ideal.iInf_isMaximal_pow_eq_bot`) gives equality. This holds for
-every noetherian target whose residue fields at maximal ideals are integral over `K`
-(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`).
+*Uniqueness.* Two homomorphisms agreeing on the variables are equal
+(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext` in
+`TauCeti.RingTheory.Dagger.NoetherNormalization`), proved from the general noetherian case
+(`TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`) and the
+finiteness of residue fields of dagger algebras.
 
 *Existence.* Choose a presentation `π : W_m ↠ C` with kernel `I`, and let `f ∈ C` with
 `|f|sup ≤ 1`.
@@ -62,9 +61,6 @@ Adjoining the elements one at a time and substituting variables
 
 ## Main results
 
-* `TauCeti.Dagger.washnitzerAlgebra.algHom_ext`: homomorphisms from `K⟨X⟩†` into a dagger
-  algebra are determined by the variables; this is the case of a dagger algebra of
-  `TauCeti.Dagger.washnitzerAlgebra.algHom_ext_of_forall_isMaximal_isIntegral`.
 * `TauCeti.Dagger.washnitzerAlgebra.supSeminorm_apply_X_le_one`: homomorphisms into a dagger
   algebra send the variables into the unit ball of `|·|sup`.
 * `TauCeti.Dagger.washnitzerAlgebra.exists_monic_eval₂_eq_zero_of_supSeminorm_le_one`: for a
@@ -85,22 +81,6 @@ public section
 namespace TauCeti.Dagger.washnitzerAlgebra
 
 open _root_.MvPowerSeries Polynomial
-
-section Ext
-
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
-  {σ : Type*} [Finite σ] {B : Type*} [CommRing B] [Algebra K B]
-
-/-- **Homomorphisms into a dagger algebra are determined by the variables.** -/
-@[ext]
-theorem algHom_ext [IsDaggerAlgebra K B] {φ ψ : washnitzerAlgebra σ K →ₐ[K] B}
-    (h : ∀ i, φ (X σ K i) = ψ (X σ K i)) : φ = ψ :=
-  have := IsDaggerAlgebra.isNoetherianRing (K := K) (A := B)
-  algHom_ext_of_forall_isMaximal_isIntegral (fun m _ ↦
-    have := IsDaggerAlgebra.finite_quotient_of_isMaximal K m
-    inferInstance) h
-
-end Ext
 
 section Lift
 
