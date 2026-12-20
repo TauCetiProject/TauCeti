@@ -125,9 +125,9 @@ theorem exists_contDiffAt_halfspaceEndpointVariation (hl : l ≤ 𝓝 0) (hab : 
       (∀ s, G s a = σ s) ∧ (∀ s, G s b = γ b) ∧
       ∀ᶠ s in l, MapsTo (G s) (uIcc a b) ({y | 0 ≤ L y} ∩ V) :=
   exists_contDiffAt_endpointVariation_of_add_mem hl hab
-    (C := (ConvexCone.positive ℝ ℝ).comap L)
+    (C := (ConvexCone.nonneg ℝ ℝ).comap L)
     (fun x hx v hv ↦ by
-      simp only [mem_ofPred_eq, ConvexCone.mem_comap, ConvexCone.mem_positive] at hx hv ⊢
+      simp only [mem_ofPred_eq, ConvexCone.mem_comap, ConvexCone.mem_nonneg] at hx hv ⊢
       rw [map_add]
       exact add_nonneg hx hv)
     hV hγ hσ hγσ hγLV (hσL.mono fun s hs ↦ by simpa [sub_nonneg] using hs)

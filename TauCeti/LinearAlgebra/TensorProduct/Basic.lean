@@ -48,11 +48,14 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   an element of the kernel of `f ⊗ 𝟙`.
 * `TauCeti.tensorProductMulLeft`: multiply the first two algebra factors in `S ⊗ (S ⊗ M)`.
 * `LinearMap.tensorComponent`: contraction against the right factor of a tensor product.
+* `LinearMap.lTensor_smulRight_apply`: the rank-one endomorphism `u ↦ φ u • n` acting on the
+  right factor is contraction against `φ` followed by `· ⊗ n`.
 * `LinearMap.tensorComponentEquiv`: tensors as linear maps from the dual of a finite projective
   right factor.
 * `LinearMap.sum_tensorComponent_tmul`: reconstruct a tensor from a dual family.
 * `LinearMap.tensorComponent_eq_liftBaseChange`: contraction as scalar-linear extension.
-* `LinearMap.tensorComponent_map`: naturality of contraction under `TensorProduct.map`.
+* `LinearMap.tensorComponent_map`, `LinearMap.tensorComponent_rTensor` and
+  `LinearMap.tensorComponent_lTensor`: naturality of contraction under `TensorProduct.map`.
 * `LinearMap.tensorComponent_assoc_symm`: contraction commutes with reassociation.
 * `LinearMap.comp_tensorComponent`: contraction commutes with a functional on the left.
 * `LinearMap.tensorComponent_comp_tensorComponent`: successive contractions combine after
@@ -250,6 +253,14 @@ theorem tensorComponent_tmul (phi : N →ₗ[R] R) (m : M) (n : N) :
     tensorComponent (R := R) (M := M) phi (m ⊗ₜ[R] n) = phi n • m := by
   simp [tensorComponent]
 
+/-- The endomorphism `u ↦ φ u • n` acting on the right factor of `M ⊗ N` contracts that factor
+against `φ` and puts `n` in its place. -/
+theorem lTensor_smulRight_apply (phi : N →ₗ[R] R) (n : N) (z : M ⊗[R] N) :
+    (phi.smulRight n).lTensor M z = tensorComponent phi z ⊗ₜ[R] n := by
+  induction z using TensorProduct.inductionOn with
+  | tmul m u => simp [TensorProduct.smul_tmul]
+  | add z z' hz hz' => simp [hz, hz', TensorProduct.add_tmul]
+
 /-- For a finite projective right factor, contraction identifies tensors with linear maps
 from its dual. This is `dualTensorHomEquiv` transported through `Module.evalEquiv` and
 `TensorProduct.comm`. -/
@@ -306,6 +317,14 @@ theorem tensorComponent_rTensor {M' : Type x} [AddCommMonoid M'] [Module R M']
     (phi : N →ₗ[R] R) (f : M →ₗ[R] M') (t : M ⊗[R] N) :
     tensorComponent phi (f.rTensor N t) = f (tensorComponent phi t) := by
   simp [rTensor_def]
+
+/-- Taking a right tensor component after a map on the right factor is taking the component
+against the pulled-back functional. -/
+@[simp]
+theorem tensorComponent_lTensor {N' : Type y} [AddCommMonoid N'] [Module R N']
+    (phi : N' →ₗ[R] R) (g : N →ₗ[R] N') (t : M ⊗[R] N) :
+    tensorComponent phi (g.lTensor M t) = tensorComponent (phi ∘ₗ g) t := by
+  simp [lTensor_def]
 
 section
 

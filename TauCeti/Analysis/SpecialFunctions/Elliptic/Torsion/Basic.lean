@@ -130,6 +130,16 @@ theorem torsionEquivCoordinates_apply_symm_mk
         (L.latticeBasis.repr l i : ZMod N) := by
   simp [torsionEquivCoordinates, Module.Basis.equivFun_apply]
 
+/-- Integer lifts of the two coordinates give the division point of the corresponding
+integer combination of the basis periods. This works for any lifts, including at level one. -/
+theorem torsionEquivCoordinates_symm_intCast (a b : ℤ) :
+    (L.torsionEquivCoordinates N).symm ![a, b] =
+      (L.torsionEquivLatticeQuotient N).symm
+        (Submodule.Quotient.mk (a • L.latticeBasis 0 + b • L.latticeBasis 1)) := by
+  apply (L.torsionEquivCoordinates N).symm_apply_eq.mpr
+  ext i
+  fin_cases i <;> simp
+
 /-- Computing a division point from residues uses their least nonnegative representatives.
 Changing these representatives by multiples of `N` adds lattice periods. -/
 @[simp]

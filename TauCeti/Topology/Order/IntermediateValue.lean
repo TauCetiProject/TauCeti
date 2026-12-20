@@ -38,6 +38,9 @@ uniform order statements:
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
+* `ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul`: a continuous function with
+  `|g x| = k * x` on a preconnected set is `x ↦ k * x` on the whole set or `x ↦ -k * x` on the
+  whole set.
 * `IsPreconnected.subsingleton_of_interior_eq_empty`: a preconnected subset of a linearly ordered
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
@@ -52,10 +55,12 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
-A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
-`b` along a monotone family of points of `(a, ∞)`,
+A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
+has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
+level and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`,
+the mirror image on the order dual.
+A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
+an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -114,19 +119,19 @@ theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
     StrictMono f :=
   (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
 
-/-- If a continuous function starts at or below `c` and ends above it, there is a point
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a point
 where it equals `c` and stays at or above `c` for the rest of the interval. -/
-theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+theorem ContinuousOn.exists_last_eq_of_le_of_le {α β : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
-    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
     ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
   let S := Icc a b ∩ f ⁻¹' Iic c
   have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
     (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
   obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
   have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb⟩
   have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
   have htc : f t = c := le_antisymm hut hu.1 ▸ huc
   refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
@@ -134,6 +139,20 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- If a continuous function starts at or above `c` and ends at or below it, there is a point
+where it equals `c` and stays at or above `c` before it on the interval. -/
+theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c ≤ f a) (hb : f b ≤ c) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc a t, c ≤ f s := by
+  -- the last crossing of `f` on the order dual, where `[a, b]` is traversed from `b` to `a`
+  obtain ⟨t, ht, htc, hle⟩ := ContinuousOn.exists_last_eq_of_le_of_le (α := αᵒᵈ)
+    (f := f ∘ OrderDual.ofDual) (a := OrderDual.toDual b) (b := OrderDual.toDual a)
+    (hf.comp continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩) hab hb ha
+  exact ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc,
+    fun s hs ↦ hle (OrderDual.toDual s) ⟨hs.2, hs.1⟩⟩
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
 and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
@@ -270,6 +289,23 @@ theorem ContinuousOn.nonneg_or_nonpos_of_antitoneOn_abs
     (hm : AntitoneOn (fun x ↦ |g x|) s) :
     (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) :=
   ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs (X := Xᵒᵈ) hg hs hm.dual_left
+
+/-- A continuous function `g` on a preconnected set `s` with `|g x| = k * x` for `x ∈ s` is the
+linear function `x ↦ k * x` on all of `s` or `x ↦ -k * x` on all of `s`. -/
+theorem ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+    {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [TopologicalSpace R]
+    [OrderClosedTopology R] {s : Set R} {g : R → R} {k : R} (hg : ContinuousOn g s)
+    (hs : IsPreconnected s) (h : ∀ x ∈ s, |g x| = k * x) :
+    (∀ x ∈ s, g x = k * x) ∨ ∀ x ∈ s, g x = -k * x := by
+  have hsign : (∀ x ∈ s, 0 ≤ g x) ∨ ∀ x ∈ s, g x ≤ 0 := by
+    rcases le_total 0 k with hk | hk
+    · refine hg.nonneg_or_nonpos_of_monotoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonneg_left hxy hk
+    · refine hg.nonneg_or_nonpos_of_antitoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonpos_left hxy hk
+  refine hsign.imp (fun hg0 x hx ↦ ?_) fun hg0 x hx ↦ ?_
+  · rw [← h x hx, abs_of_nonneg (hg0 x hx)]
+  · rw [neg_mul, ← h x hx, abs_of_nonpos (hg0 x hx), neg_neg]
 
 /-- A preconnected subset with empty interior of a linearly ordered space has at most one
 point. -/

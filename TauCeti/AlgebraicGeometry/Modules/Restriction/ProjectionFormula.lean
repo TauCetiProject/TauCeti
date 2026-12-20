@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero
+public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Closed
 import TauCeti.CategoryTheory.Monoidal.Closed.ProjectionFormula
 

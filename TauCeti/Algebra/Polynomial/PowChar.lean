@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.ZMod.Basic
 
 /-!
 # `p`-th powers of polynomials in characteristic `p`
@@ -33,6 +34,7 @@ modulo `p`.
 * `Polynomial.coeff_pow_pow_sub_one_div_two`: for `deg g ≤ 4` and odd `p`, the coefficient of
   `X ^ (p ^ k - 1)` in `g ^ ((p ^ k - 1) / 2)` is that of `X ^ (p - 1)` in `g ^ ((p - 1) / 2)`,
   raised to the power `1 + p + ⋯ + p ^ (k - 1)`.
+* `Polynomial.eval_natCast_X_pow_sub_X`: `X ^ p - X` vanishes at every natural number.
 * `TauCeti.sum_pow_mul_C_add_C_mul_X_pow`: `∑_{i < p} gᵢ ^ p (a + b X ^ p) ^ i` written in the
   monomials `a ^ m b ^ j` with `m, j < p`.
 
@@ -125,6 +127,18 @@ theorem coeff_pow_pow_sub_one_div_two {g : R[X]} (hg : g.natDegree ≤ 4) (hp : 
     rw [h1] at ih ⊢
     rw [h3, h4, pow_add, pow_mul', coeff_mul_pow_expChar_pow hdeg, ← h2, ih, sum_range_succ,
       pow_add]
+
+/-- In exponential characteristic `p` the polynomial `X ^ p - X` vanishes at every natural number:
+the image of `ℕ` is that of `ZMod p`, which the Frobenius endomorphism fixes. The ring need not be
+commutative. -/
+theorem eval_natCast_X_pow_sub_X {S : Type*} [Ring S] (p : ℕ) [hp : ExpChar S p] (k : ℕ) :
+    (X ^ p - X : S[X]).eval (k : S) = 0 := by
+  rw [eval_sub, eval_X_pow, eval_X, sub_eq_zero]
+  rcases hp with _ | ⟨hp⟩
+  · rw [pow_one]
+  · have := Fact.mk hp
+    have h := congrArg (ZMod.castHom (dvd_refl p) S) (map_natCast (frobenius (ZMod p) p) k)
+    rwa [frobenius_def, map_pow, map_natCast] at h
 
 end Polynomial
 

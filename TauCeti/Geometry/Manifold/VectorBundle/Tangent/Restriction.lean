@@ -22,7 +22,8 @@ vectors as the ambient one does
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
 bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
 sections restricted to open products and for restricted vector fields
-(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`). Likewise a field of linear maps between
+(`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`,
+`TauCeti.Manifold.contMDiff_restrictOpen_vectorField`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
 (`TauCeti.Manifold.contMDiff_pullback_codRestrict`) or restricted to an open subset of their source
@@ -415,6 +416,13 @@ theorem contMDiffAt_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, Tange
   rw [hw, ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyU),
     ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyM)]
   exact Trivialization.continuousLinearMapAt_symmL _ hyU _
+
+/-- Restricting a `C^n` vector field to an open submanifold, through the canonical tangent-space
+identification, gives a `C^n` vector field. -/
+theorem contMDiff_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, TangentSpace I x}
+    (hX : ContMDiff I I.tangent n (T% X)) (U : Opens M) :
+    ContMDiff I I.tangent n (T% fun y : U ↦ (tangentSpaceOpenEquiv (I := I) y).symm (X y)) :=
+  fun x ↦ contMDiffAt_restrictOpen_vectorField (hX x)
 
 /-- Restrict a vector field to the tangent bundle of an open submanifold, using the
 differential of the inclusion to identify its tangent spaces with the ambient ones. -/

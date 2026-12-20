@@ -45,6 +45,9 @@ under `e` through `g`.
 
 * `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
   kernels and ranges across a pair of intertwining semilinear equivalences.
+* `LinearEquiv.ker_arrowCongr` and `LinearEquiv.range_arrowCongr`: transporting `f` along linear
+  equivalences `e₁` and `e₂` of its domain and codomain maps its kernel by `e₁` and its range
+  by `e₂`.
 * `LinearEquiv.conjRingEquiv_apply_eq_conj`: over commutative semirings, the ring isomorphism
   `LinearEquiv.conjRingEquiv` agrees with the semilinear equivalence `LinearEquiv.conj`.
 * `LinearEquiv.conj_pow` and `LinearEquiv.ker_conj`: conjugation by a semilinear equivalence
@@ -232,6 +235,22 @@ theorem map_range_of_intertwine
     exact ⟨e b, h b⟩
   · rintro ⟨b, rfl⟩
     exact ⟨f (e.symm b), ⟨e.symm b, rfl⟩, by rw [← h, e.apply_symm_apply]⟩
+
+/-- The kernel of `e₂ ∘ f ∘ e₁⁻¹` is the image under `e₁` of the kernel of `f`. -/
+@[simp]
+theorem ker_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommSemiring S] [AddCommMonoid M₁]
+    [Module S M₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₁] [Module S N₁]
+    [AddCommMonoid N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂) (f : M₁ →ₗ[S] N₁) :
+    LinearMap.ker (e₁.arrowCongr e₂ f) = (LinearMap.ker f).map (e₁ : M₁ →ₗ[S] M₂) :=
+  (map_ker_of_intertwine e₁ e₂ f (e₁.arrowCongr e₂ f) fun d ↦ by simp).symm
+
+/-- The range of `e₂ ∘ f ∘ e₁⁻¹` is the image under `e₂` of the range of `f`. -/
+@[simp]
+theorem range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommSemiring S] [AddCommMonoid M₁]
+    [Module S M₁] [AddCommMonoid M₂] [Module S M₂] [AddCommMonoid N₁] [Module S N₁]
+    [AddCommMonoid N₂] [Module S N₂] (e₁ : M₁ ≃ₗ[S] M₂) (e₂ : N₁ ≃ₗ[S] N₂) (f : M₁ →ₗ[S] N₁) :
+    LinearMap.range (e₁.arrowCongr e₂ f) = (LinearMap.range f).map (e₂ : N₁ →ₗ[S] N₂) :=
+  (map_range_of_intertwine e₁ e₂ f (e₁.arrowCongr e₂ f) fun d ↦ by simp).symm
 
 end Intertwining
 

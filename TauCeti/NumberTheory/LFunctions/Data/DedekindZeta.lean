@@ -120,7 +120,7 @@ theorem dedekindZetaData_hasMeromorphicContinuation :
   · simp
   · simp
   · simp
-  · simp [Finsupp.single_apply, eq_comm (a := (0 : ℂ)), eq_comm (a := (1 : ℂ)),
+  · simp [Finsupp.single_apply,
       map_eq_one_iff _ (starRingEnd ℂ).injective]
 
 /-- The completed card satisfies `Λ(s) = Λ(1 - s)`, with root number one. -/
@@ -130,10 +130,10 @@ theorem dedekindZetaData_hasFunctionalEquation : (dedekindZetaData K).HasFunctio
     have hconj (z : ℂ) : (dedekindZetaData K).polarOrder (conj z) =
         (dedekindZetaData K).polarOrder z := by
       rw [← AnalyticLFunctionData.dual_polarOrder_apply, dedekindZetaData_dual]
-    have h0 : (0 : ℂ) = 1 - s ↔ 1 = s := by rw [eq_comm, sub_eq_zero]
-    have h1 : (1 : ℂ) = 1 - s ↔ 0 = s := by rw [eq_comm, sub_eq_self, eq_comm]
+    have h0 : 1 - s = (0 : ℂ) ↔ s = 1 := by rw [sub_eq_zero, eq_comm]
+    have h1 : 1 - s = (1 : ℂ) ↔ s = 0 := sub_eq_self
     rw [← map_one (starRingEnd ℂ), ← map_sub, hconj]
-    simp only [dedekindZetaData_polarOrder, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [dedekindZetaData_polarOrder, add_apply, Finsupp.single_apply,
       h0, h1, add_comm]
   completed_eq s _ _ := by
     simp [completedDedekindZeta_one_sub]
