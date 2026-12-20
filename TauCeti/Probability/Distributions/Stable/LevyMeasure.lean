@@ -158,10 +158,8 @@ theorem stableLevyDensity_neg (α β x : ℝ) :
 /-- Reflecting the stable Lévy measure negates its skewness. -/
 theorem map_neg_stableLevyMeasure (α β : ℝ) :
     (stableLevyMeasure α β).map (fun x ↦ -x) = stableLevyMeasure α (-β) := by
-  have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.neg ℝ) volume
-    (fun x ↦ ENNReal.ofReal (stableLevyDensity α β x))
-  simpa only [MeasurableEquiv.neg_apply, Measure.map_neg_eq_self,
-    MeasurableEquiv.symm_neg, stableLevyDensity_neg, stableLevyMeasure_def] using h
+  simp only [← Measure.neg_def, stableLevyMeasure_def, Measure.neg_withDensity,
+    Measure.neg_eq_self, stableLevyDensity_neg]
 
 /-- Above a positive cutoff, the stable Lévy measure is a finite multiple of a Pareto law.
 This includes zero positive-tail mass at skewness `-1`. -/

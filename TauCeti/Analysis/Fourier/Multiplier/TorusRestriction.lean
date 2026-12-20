@@ -17,6 +17,7 @@ import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Fourier.Torus.Averaging.Continuous
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Covering.Affine
 
 /-!
 # Restricting Euclidean Fourier multipliers to the torus
@@ -32,6 +33,12 @@ constant:
 need not be continuous, each lattice point need only be a Lebesgue point for the vector tested
 there, and no reflexivity, separability or UMD property of the fibres is assumed. This is the
 restriction half of the transference between Euclidean and periodic multipliers.
+
+The same bound holds on any invertible affine image of the integer lattice, written in
+period coordinates. In particular choosing the frequency map to be the inverse transpose
+of a period basis gives restriction to the dual lattice, without a covolume factor.
+The Lebesgue-point hypotheses are imposed in the original Euclidean coordinates; they
+are transported through the linear map rather than replaced by continuity assumptions.
 
 ## Implementation notes
 
@@ -229,9 +236,8 @@ private theorem tendsto_integral_norm_mul_norm_symbol_sub (h : IsFourierSymbol v
     (ψ : 𝓢(EuclideanSpace ℝ d, ℂ)) {k : EuclideanSpace ℝ d} {x : X}
     (hk : Tendsto (fun r ↦ ⨍ ξ in ball k r, ‖m ξ x - m k x‖) (𝓝[>] 0) (𝓝 0)) :
     Tendsto (fun R : ℝ ↦ ∫ η, ‖ψ η‖ * ‖m (k + R⁻¹ • η) x - m k x‖) atTop (𝓝 0) := by
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h
   exact (SchwartzMap.tendsto_integral_norm_mul_norm_comp_add_smul_sub volume ψ le_top
-    (memLp_top_of_bound (hmeas x) (B * ‖x‖) (hB.mono fun ξ hξ ↦ (m ξ).le_of_opNorm_le hξ x))
+    (h.memLp_top_apply x)
     hk).comp tendsto_inv_atTop_nhdsGT_zero
 
 /-- **Restriction of Euclidean multipliers to the torus.** Let `m` satisfy a Fourier multiplier
@@ -271,5 +277,24 @@ theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_latticePoint_le
     ← ofReal_lpNorm (by simpa only [P, ContinuousMap.coe_mk] using P.memLp volume ℂ),
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal (le_of_mul_le_mul_left (by linarith) hφ)
+
+/-- **Restriction to an affine lattice in period coordinates.** Sampling at `A k + b`, where
+`A` is any invertible linear frequency map, preserves a Euclidean multiplier bound on finite
+torus polynomials. Each sampled point need only be a Lebesgue point on the vector tested there.
+For a period basis with matrix `B`, take `A = B⁻ᵀ` and `b = 0` to obtain the dual-lattice bound
+with Haar probability in period coordinates. -/
+theorem FourierMultiplierBound.eLpNorm_sum_mFourier_smul_symbol_affine_latticePoint_le
+    (h : FourierMultiplierBound p m C) (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (A : EuclideanSpace ℝ d ≃L[ℝ] EuclideanSpace ℝ d) (b : EuclideanSpace ℝ d)
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → X)
+    (hc : ∀ k ∈ s, Tendsto (fun r ↦ ⨍ ξ in ball (A (latticePoint k) + b) r,
+      ‖m ξ (c k) - m (A (latticePoint k) + b) (c k)‖) (𝓝[>] 0) (𝓝 0)) :
+    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • m (A (latticePoint k) + b) (c k)) p volume ≤
+      C * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume := by
+  apply (h.comp_affine A b).eLpNorm_sum_mFourier_smul_symbol_latticePoint_le hp hp' s c
+  intro k hk
+  have hmk := h.isFourierSymbol.memLp_top_apply (c k)
+  exact A.tendsto_setAverage_ball_norm_sub_comp_affine volume b
+    (hmk.locallyIntegrable le_top _) (hc k hk)
 
 end TauCeti

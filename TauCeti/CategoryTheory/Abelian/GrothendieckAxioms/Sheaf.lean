@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.AB
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+public import Mathlib.CategoryTheory.Sites.LeftExact
 
 /-!
-# Grothendieck abelian sheaf categories on essentially small sites
+# Grothendieck abelian sheaf categories
 
 Mathlib shows that sheaves on a small site with values in a Grothendieck abelian category form a
 Grothendieck abelian category, and transports this to an essentially small site `C` under the
@@ -17,6 +20,9 @@ assumption that presheaves on the small model of `C` can be sheafified
 `HasLimitsOfShape` hypothesis over `StructuredArrow`s. Here the only assumption is instead that
 presheaves on `C` itself can be sheafified: sheafification transports to the small model, and the
 conclusion transports back along the equivalence of sheaf categories.
+
+Sheaves of abelian groups are Grothendieck abelian on any site, with coefficients in the universe
+`max u v` of its objects and morphisms.
 -/
 
 public section
@@ -41,5 +47,13 @@ theorem isGrothendieckAbelian_of_essentiallySmall_of_hasSheafify
     (equivSmallModel C).symm.hasSheafify _ J A
   IsGrothendieckAbelian.of_equivalence
     ((equivSmallModel C).sheafCongr J ((equivSmallModel C).inverse.inducedTopology J) A).symm
+
+/-- Sheaves of abelian groups on any site form a Grothendieck abelian category in the maximum of
+the object and morphism universes of the site. -/
+instance instIsGrothendieckAbelianAddCommGrpCat {C : Type u} [Category.{v} C]
+    (J : GrothendieckTopology C) :
+    IsGrothendieckAbelian.{max u v} (Sheaf J AddCommGrpCat.{max u v}) :=
+  have : EssentiallySmall.{max u v} C := essentiallySmallSelf.{0} C
+  Sheaf.isGrothendieckAbelian_of_essentiallySmall _ _
 
 end CategoryTheory.Sheaf

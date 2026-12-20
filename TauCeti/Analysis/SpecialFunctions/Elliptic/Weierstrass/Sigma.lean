@@ -424,6 +424,11 @@ theorem analyticAt_weierstrassSigma_mul_add (a b z : ℂ) :
   (L.differentiable_weierstrassSigma.comp (by fun_prop : Differentiable ℂ fun w ↦ a * w + b))
     |>.analyticAt z
 
+/-- `z ↦ σ(z - w)` is analytic everywhere. -/
+theorem analyticAt_weierstrassSigma_sub (w z : ℂ) :
+    AnalyticAt ℂ (fun u ↦ L.weierstrassSigma (u - w)) z := by
+  simpa [sub_eq_add_neg] using L.analyticAt_weierstrassSigma_mul_add 1 (-w) z
+
 open scoped Classical in
 /-- For `a ≠ 0`, `σ(a w + b)` vanishes at `z` exactly when `a z + b ∈ Λ`, and then simply. -/
 theorem analyticOrderAt_weierstrassSigma_mul_add {a : ℂ} (ha : a ≠ 0) (b z : ℂ) :

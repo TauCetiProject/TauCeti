@@ -49,8 +49,8 @@ while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal su
 coefficient map, acts on `H²` as multiplication by `#N`.
 
 This is functoriality of the *explicit* model: the carriers are the quotients `Z¹/B¹` and `Z²/B²`
-of plain continuous cochains. Mathlib's `ContinuousCohomology.map` is the compatible-pair pullback
-on the canonical bundled carrier, and it is what the sibling file
+of plain continuous cochains. Mathlib's `ContinuousCohomology.resMap` is the compatible-pair
+pullback on the canonical bundled carrier, and it is what the sibling file
 `TauCeti/RepresentationTheory/Homological/ContCohomology/Functoriality.lean` specialises to
 restriction, inflation and coefficient maps. The comparison with the canonical model lives in
 `TauCeti/RepresentationTheory/Homological/ContCohomology/CohomologyComparison.lean`.
@@ -858,6 +858,19 @@ section Additive
 
 variable {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
   [DistribMulAction G N] [ContinuousSMul G N]
+
+variable {G M} in
+/-- For trivial actions, changing coefficients in explicit `H¹` postcomposes the associated
+continuous character with the coefficient map. -/
+theorem H1EquivOfSmulEqSelf_explicitCoeff1 (hM : ∀ (g : G) (m : M), g • m = m)
+    (hN : ∀ (g : G) (n : N), g • n = n) (f : M →+[G] N) (hf : Continuous f)
+    (x : H1 G M) (g : G) :
+    (Additive.toMul (H1EquivOfSmulEqSelf hN (explicitCoeff1 G M f hf x)) g).toAdd =
+      f (Additive.toMul (H1EquivOfSmulEqSelf hM x) g).toAdd := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    simp only [explicitCoeff1_mk, H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply]
+    exact cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) f hf (map_smul f) c g
 
 /-- A coefficient map which is the pointwise sum of two coefficient maps induces the sum of their
 maps on explicit `H¹`. -/
