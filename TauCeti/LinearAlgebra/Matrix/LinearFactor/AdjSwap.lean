@@ -61,10 +61,8 @@ theorem canAdjFactorSwap_iff (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
 /-- Swap `(strand i, strandSucc i)` of `X` via `Matrix.factorSwap`, fixing other entries. -/
 noncomputable def adjFactorSwap (i : Fin (d - 1)) (X : Fin d → Matrix n n K) : Fin d →
   Matrix n n K :=
-  fun k ↦
-    if k = strand i then (factorSwap (X (strand i)) (X (strandSucc i))).1
-    else if k = strandSucc i then (factorSwap (X (strand i)) (X (strandSucc i))).2
-    else X k
+  let pair := factorSwap (X (strand i)) (X (strandSucc i))
+  Function.update (Function.update X (strandSucc i) pair.2) (strand i) pair.1
 
 @[simp] theorem adjFactorSwap_strand (i : Fin (d - 1)) (X : Fin d → Matrix n n K) :
     adjFactorSwap i X (strand i) = (factorSwap (X (strand i)) (X (strandSucc i))).1 :=
@@ -95,11 +93,10 @@ private theorem strand_cases (i : Fin (d - 1)) (k : Fin d) :
 theorem charpoly_adjFactorSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
     (h : CanAdjFactorSwap i X) (k : Fin d) :
     (adjFactorSwap i X k).charpoly = (X (transposition i k)).charpoly := by
-  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
-  · subst h₁; rw [adjFactorSwap_strand, transposition_apply_strand, charpoly_factorSwap_fst h]
-  · subst h₂; rw [adjFactorSwap_strandSucc, transposition_apply_strandSucc,
-    charpoly_factorSwap_snd h]
-  rw [adjFactorSwap_of_ne i X h₁ h₂, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+  change (Matrix.charpoly ∘ adjFactorSwap i X) k = ((Matrix.charpoly ∘ X) ∘ transposition i) k
+  rw [transposition_eq_swap, Equiv.comp_swap_eq_update, adjFactorSwap, Function.comp_update,
+    Function.comp_update, charpoly_factorSwap_fst h, charpoly_factorSwap_snd h]
+  rfl
 
 /-- `CanAdjFactorSwap i` is preserved by `adjFactorSwap i`. -/
 theorem canAdjFactorSwap_adjFactorSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
@@ -110,13 +107,11 @@ theorem canAdjFactorSwap_adjFactorSwap {i : Fin (d - 1)} {X : Fin d → Matrix n
 /-- On `CanAdjFactorSwap i X`, `adjFactorSwap i` is involutive. -/
 theorem adjFactorSwap_adjFactorSwap {i : Fin (d - 1)} {X : Fin d → Matrix n n K}
     (h : CanAdjFactorSwap i X) : adjFactorSwap i (adjFactorSwap i X) = X := by
-  funext k
-  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
-  · subst h₁; rw [adjFactorSwap_strand, adjFactorSwap_strand, adjFactorSwap_strandSucc,
-    factorSwap_factorSwap h]
-  · subst h₂; rw [adjFactorSwap_strandSucc, adjFactorSwap_strand, adjFactorSwap_strandSucc,
-    factorSwap_factorSwap h]
-  rw [adjFactorSwap_of_ne i _ h₁ h₂, adjFactorSwap_of_ne i _ h₁ h₂]
+  rw [adjFactorSwap, adjFactorSwap_strand, adjFactorSwap_strandSucc, factorSwap_factorSwap h,
+    adjFactorSwap]
+  dsimp only
+  rw [Function.update_comm (strand_ne_strandSucc i), Function.update_idem]
+  simp
 
 /-- Simultaneous conjugation preserves and reflects `CanAdjFactorSwap i`. -/
 theorem canAdjFactorSwap_units_conj_iff (G : (Matrix n n K)ˣ) (i : Fin (d - 1))
@@ -130,11 +125,11 @@ theorem adjFactorSwap_units_conj (G : (Matrix n n K)ˣ) (i : Fin (d - 1))
     (X : Fin d → Matrix n n K) :
     adjFactorSwap i (fun k ↦ (G : Matrix n n K) * X k * (↑G⁻¹ : Matrix n n K)) =
       fun k ↦ (G : Matrix n n K) * adjFactorSwap i X k * (↑G⁻¹ : Matrix n n K) := by
-  funext k
-  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
-  · subst h₁; rw [adjFactorSwap_strand, adjFactorSwap_strand, factorSwap_units_conj]
-  · subst h₂; rw [adjFactorSwap_strandSucc, adjFactorSwap_strandSucc, factorSwap_units_conj]
-  rw [adjFactorSwap_of_ne i _ h₁ h₂, adjFactorSwap_of_ne i _ h₁ h₂]
+  let f (A : Matrix n n K) := (G : Matrix n n K) * A * (↑G⁻¹ : Matrix n n K)
+  change adjFactorSwap i (fun k ↦ f (X k)) = f ∘ adjFactorSwap i X
+  unfold adjFactorSwap f
+  rw [Function.comp_update, Function.comp_update, factorSwap_units_conj]
+  rfl
 
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
@@ -164,13 +159,12 @@ theorem adjFactorSwap_fromBlocks {i : Fin (d - 1)}
     adjFactorSwap i (fun k ↦ fromBlocks (X₁ k) 0 0 (X₂ k)) =
       fun k ↦ fromBlocks (adjFactorSwap i X₁ k) 0 0 (adjFactorSwap i X₂ k) := by
   funext k
-  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
-  · subst h₁; rw [adjFactorSwap_strand, adjFactorSwap_strand, adjFactorSwap_strand,
-    factorSwap_fromBlocks h]
-  · subst h₂
-    rw [adjFactorSwap_strandSucc, adjFactorSwap_strandSucc, adjFactorSwap_strandSucc,
-      factorSwap_fromBlocks h]
-  rw [adjFactorSwap_of_ne i _ h₁ h₂, adjFactorSwap_of_ne i _ h₁ h₂, adjFactorSwap_of_ne i _ h₁ h₂]
+  unfold adjFactorSwap
+  rw [factorSwap_fromBlocks h]
+  symm
+  exact (Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B) _ _ _ _ _ k).trans
+    (congrArg (fun Z ↦ Function.update Z (strand i) _ k)
+      (funext fun j ↦ Function.apply_update₂ (fun _ A B ↦ fromBlocks A 0 0 B) _ _ _ _ _ j))
 
 end Blocks
 
@@ -183,11 +177,8 @@ theorem canAdjFactorSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
 theorem adjFactorSwap_diagonal {i : Fin (d - 1)} {a : Fin d → n → K}
     (h : ∀ r s, a (strand i) r ≠ a (strandSucc i) s) :
     adjFactorSwap i (fun k ↦ diagonal (a k)) = fun k ↦ diagonal (a (transposition i k)) := by
-  funext k
-  rcases strand_cases i k with h₁ | h₂ | ⟨h₁, h₂⟩
-  · subst h₁; rw [adjFactorSwap_strand, transposition_apply_strand, factorSwap_diagonal h]
-  · subst h₂; rw [adjFactorSwap_strandSucc, transposition_apply_strandSucc, factorSwap_diagonal h]
-  rw [adjFactorSwap_of_ne i _ h₁ h₂, transposition_eq_swap, Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+  change adjFactorSwap i (fun k ↦ diagonal (a k)) = (fun k ↦ diagonal (a k)) ∘ transposition i
+  rw [transposition_eq_swap, Equiv.comp_swap_eq_update, adjFactorSwap, factorSwap_diagonal h]
 
 end Field
 
@@ -213,9 +204,9 @@ noncomputable def adjFactorSwapPresentation (d : ℕ) (n R : Type*) [CommRing R]
   let corr := (Δ * Δ) • A.adjugate
   { denom := denom
     num := fun p ↦
-      if p.1 = strand i then (denom • X + corr) p.2.1 p.2.2
-      else if p.1 = strandSucc i then (denom • Y - corr) p.2.1 p.2.2
-      else denom * MvPolynomial.X p }
+      Function.update
+        (Function.update (fun k ↦ denom • coordMatrix d n R k) (strandSucc i) (denom • Y - corr))
+        (strand i) (denom • X + corr) p.1 p.2.1 p.2.2 }
 
 theorem adjFactorSwapPresentation_denom (d : ℕ) (n R : Type*) [CommRing R] [Fintype n]
     [DecidableEq n] (i : Fin (d - 1)) :
@@ -232,9 +223,9 @@ theorem adjFactorSwapPresentation_num (d : ℕ) (n R : Type*) [CommRing R] [Fint
       let Δ := sylvesterDet Y X
       let corr := (Δ * Δ) • (sylvesterAdj Y X).adjugate
       let denom := (adjFactorSwapPresentation d n R i).denom
-      if p.1 = strand i then (denom • X + corr) p.2.1 p.2.2
-      else if p.1 = strandSucc i then (denom • Y - corr) p.2.1 p.2.2
-      else denom * MvPolynomial.X p := (rfl)
+      Function.update
+        (Function.update (fun k ↦ denom • coordMatrix d n R k) (strandSucc i) (denom • Y - corr))
+        (strand i) (denom • X + corr) p.1 p.2.1 p.2.2 := (rfl)
 
 variable {K n : Type*} [CommRing K] [Fintype n] [DecidableEq n] {d : ℕ}
 

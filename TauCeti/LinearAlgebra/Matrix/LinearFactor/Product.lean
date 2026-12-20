@@ -111,8 +111,8 @@ theorem charmatrixProd_diagonal {d : ℕ} (a : Fin d → n → R) :
   rw [Function.comp_apply, Matrix.diagonalRingHom_apply]
   exact charmatrix_diagonal (a i)
 
-/-- **Multi-factor uniqueness.** Two ordered products of monic linear matrix factors with the
-same product and matching pairwise coprime characteristic polynomials coincide. -/
+/-- Two ordered factorizations of the same matrix polynomial with matching pairwise coprime
+characteristic polynomials agree factor by factor. -/
 theorem eq_of_charmatrixProd_eq {d : ℕ} {X Y : Fin d → Matrix n n R}
     (hprod : charmatrixProd X = charmatrixProd Y)
     (hchar : ∀ i, (X i).charpoly = (Y i).charpoly)
