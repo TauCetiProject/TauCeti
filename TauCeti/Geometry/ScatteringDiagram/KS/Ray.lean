@@ -94,8 +94,8 @@ theorem rayLieSubalgebra_le_orthogonalLieSubalgebra
   rintro _ ⟨θ, hθ, rfl⟩
   exact s.evaluation_eq_zero_of_mem_rayDegrees hn hm (hσ θ hθ)
 
-/-- If the vector span of `σ` contains the kernel of the normal of a degree on a supported ray,
-the Lie algebra orthogonal to `σ` is the Lie algebra of that ray. -/
+/-- If `σ` lies in the kernel of the normal of a degree on a supported ray and its vector span
+contains that kernel, the Lie algebra orthogonal to `σ` is the Lie algebra of the ray. -/
 theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
     [HasUniqueDiv N] [IsPositiveGrading d ℒ]
     {σ : Set V} {w : SupportedRay d} {n : N} (hn : n ∈ w.rayDegrees)
@@ -108,7 +108,8 @@ theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
   intro m hmem hm0 hm
   obtain ⟨_, b, -, hb, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
     (SupportedRay.mem_rayDegrees.mp hn).1 hmem hm0 (hker.trans
-      (vectorSpan_le_ker_of_forall_eq_zero (s.normal m) (by simpa only [normal_apply] using hm)))
+      (LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
+        (by simpa only [normal_apply] using hm)))
   exact le_rayLieSubalgebra ℒ (SupportedRay.mem_rayDegrees_of_nsmul_eq_nsmul hn hmem hb hab)
 
 /-- With abelian rays, elements of a nilpotent BCH group whose logarithms lie in the Lie algebra
@@ -124,7 +125,7 @@ theorem commute_of_log_mem_orthogonalLieSubalgebra
   by_cases hex : ∃ m ∈ d.monoid, m ≠ 0 ∧ ∀ θ ∈ σ, s.evaluation θ m = 0
   · obtain ⟨m, hm, hm0, hσm⟩ := hex
     let := h.finiteDimensional
-    have hle := hker.trans (vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
+    have hle := hker.trans (LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m)
       (by simpa only [normal_apply] using hσm))
     have hn0 : s.normal n ≠ 0 := fun hz => s.normal_ne_zero d hm hm0 <|
       LinearMap.ker_eq_top.mp (top_unique ((by rw [hz, LinearMap.ker_zero] : ⊤ ≤ _).trans hle))
@@ -223,7 +224,7 @@ theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSCompl
       (hR : D.label P = F.label R') :
       LinearMap.ker (s.normal (F.degree R')) ≤ LinearMap.ker (s.normal m) := by
     rw [F.ker_normal R', direction_affineSpan]
-    exact vectorSpan_le_ker_of_forall_eq_zero (s.normal m) fun x hx => by
+    exact LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m) fun x hx => by
       rw [KSSpace.normal_apply]
       by_contra hne0
       exact hm ((s.mem_labelSubgroup_iff d ℒ).mp (hR ▸ F.label_mem R') x hx m hne0)
@@ -248,17 +249,18 @@ theorem commute_label [HasUniqueDiv N] [IsAbelianRays d ℒ]
     (E : KSComplex s d ℒ C k) (P : C.walls) : Commute (D.label P) (E.label P) :=
   D.commute_of_mem_labelSubgroup P (D.label_mem P) (E.label_mem P)
 
-/-- With abelian rays, wall labels of a KS complex commute when their walls have the same
+/-- With abelian rays, wall labels in two KS complexes commute when their walls have the same
 affine span. -/
 theorem commute_label_of_affineSpan_eq [HasUniqueDiv N] [IsAbelianRays d ℒ]
-    (P P' : C.walls) (hPP' : affineSpan ℝ (P : Set V) = affineSpan ℝ (P' : Set V)) :
-    Commute (D.label P) (D.label P') := by
-  have hray : D.wallRay P = D.wallRay P' := s.eq_of_mem_rayDegrees_of_ker_normal_le
-    (D.degree_mem_wallRay P) (D.degree_mem_wallRay P')
-    (by rw [D.ker_normal P, D.ker_normal P', hPP'])
+    {C' : FinitePolyhedralComplex h} (E : KSComplex s d ℒ C' k) (P : C.walls) (Q : C'.walls)
+    (hPQ : affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V)) :
+    Commute (D.label P) (E.label Q) := by
+  have hray : D.wallRay P = E.wallRay Q := s.eq_of_mem_rayDegrees_of_ker_normal_le
+    (D.degree_mem_wallRay P) (E.degree_mem_wallRay Q)
+    (by rw [D.ker_normal P, E.ker_normal Q, hPQ])
   exact BCHGroup.commute_of_lie_log_eq_zero (LieSubalgebra.lie_eq_zero_of_mem
     (D.log_label_mem_rayLieSubalgebra P (D.degree_mem_wallRay P))
-    (hray ▸ D.log_label_mem_rayLieSubalgebra P' (D.degree_mem_wallRay P')))
+    (hray ▸ E.log_label_mem_rayLieSubalgebra Q (E.degree_mem_wallRay Q)))
 
 end KSComplex
 

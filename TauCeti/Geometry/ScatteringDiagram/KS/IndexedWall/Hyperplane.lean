@@ -58,6 +58,8 @@ theorem isRationalNormalPolyhedron_ker_normal (n : N) :
       s.normal_eq_realCharacter n
     rw [heq]
     exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
+  have he : (LinearMap.ker (s.normal n) : Set V) = {x | ℓ x = 0} := by ext; simp [ℓ]
+  rw [he]
   exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
 
 end Rational
