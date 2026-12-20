@@ -182,20 +182,21 @@ theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.
   have hdiv :
       (∏ i ∈ Finset.univ.map idx, AffineSpace.coordHyperplane (Spec (.of K)) i).comap ψ =
       ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by
+    rw [← c.divisor_sncData, SNCData.divisor_def, comap_prod, Finset.prod_map]
+    refine Fintype.prod_equiv Equiv.ulift.symm
+      (fun i ↦ (AffineSpace.coordHyperplane (Spec (.of K)) (idx i)).comap ψ)
+      c.sncData.comp fun i ↦ ?_
+    refine Eq.trans ?_ (c.sncData_comp (Equiv.ulift.symm i)).symm
     simp only [AffineSpace.coordHyperplane_def, comap_ofIdealTop, Ideal.map_span,
-      Set.image_singleton, ← ofIdealTop_prod, Ideal.prod_span_singleton]
-    rw [show ψ.appTop.hom (∏ i ∈ Finset.univ.map idx, AffineSpace.coord (Spec (.of K)) i) =
-      (Scheme.ΓSpecIso R).inv c.generator by
-        rw [map_prod, Finset.prod_map, c.generator_eq_prod, map_prod]
-        exact Finset.prod_congr rfl fun i _ ↦ by
-          unfold ψ
-          rw [hidx, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
-          unfold η
-          -- Match the underlying schemes of the slice objects by definitional equality.
-          erw [AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
-            Spec.map_appTop_ΓSpecIso_inv, boundaryCoord_def]
-          simp]
-    conv_rhs => rw [c.ideal_eq_span_generator, Ideal.map_span, Set.image_singleton]
+      Set.image_singleton, Equiv.ulift_symm_apply, ULift.down_up]
+    congr 2
+    unfold ψ
+    rw [hidx, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+    unfold η
+    -- Match the underlying schemes of the slice objects by definitional equality.
+    erw [AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord,
+      Spec.map_appTop_ΓSpecIso_inv, boundaryCoord_def]
+    rfl
   exact hdiv ▸ hbase
 
 end AlgebraicChart

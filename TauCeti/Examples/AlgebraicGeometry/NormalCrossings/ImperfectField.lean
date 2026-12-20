@@ -17,9 +17,12 @@ import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 import TauCeti.FieldTheory.RatFunc.Valuation
 
@@ -56,29 +59,31 @@ theorem isStrictNormalCrossings_powSubC {p : ℕ} (hp : p.Prime) {a : k}
   let I : Ideal (Polynomial k) := Ideal.span {Polynomial.X ^ p - Polynomial.C a}
   have hirr := irreducible_X_pow_sub_C_of_prime hp ha
   have hmax : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hirr
-  let pt : PrimeSpectrum (Polynomial k) := ⟨I, hmax.isPrime⟩
+  let pt : Spec (.of (Polynomial k)) := (⟨I, hmax.isPrime⟩ : PrimeSpectrum (Polynomial k))
   have hI_ne : I ≠ ⊥ := by simpa [I, Ideal.span_singleton_eq_bot] using hirr.ne_zero
+  have hD : powSubCDivisor p a =
+      vanishingIdeal (X := Spec (.of (Polynomial k))) ⟨closure {pt}, isClosed_closure⟩ :=
+    (vanishingIdeal_closure_singleton_eq_ofIdealTop (R := .of (Polynomial k)) pt).symm
+  have hclosed : IsClosed ({pt} : Set (Spec (.of (Polynomial k)))) :=
+    (PrimeSpectrum.isClosed_singleton_iff_isMaximal pt).mpr hmax
   have hpt : ∀ x ∈ (powSubCDivisor p a).support, x = pt := fun x hx ↦ by
-    rw [← SetLike.mem_coe, powSubCDivisor, ofIdealSpec, coe_support_ofIdealTop, Spec_zeroLocus,
-      ← Ideal.coe_comap, Ideal.comap_map_of_bijective _
-        (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)] at hx
-    exact PrimeSpectrum.ext (hmax.eq_of_le x.isPrime.ne_top hx).symm
+    rw [← SetLike.mem_coe, hD, coe_support_vanishingIdeal] at hx
+    change x ∈ closure {pt} at hx
+    rw [hclosed.closure_eq] at hx
+    exact Set.mem_singleton_iff.mp hx
+  have hstalk : (powSubCDivisor p a).stalkIdeal pt =
+      IsLocalRing.maximalIdeal ((Spec (.of (Polynomial k))).presheaf.stalk pt) := by
+    rw [hD, stalkIdeal_vanishingIdeal_closure_singleton_self]
   have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain (Polynomial k) hI_ne
-    (Localization.AtPrime pt.asIdeal)
+    (Localization.AtPrime I)
   let e_st := (Spec.stalkIso (.of (Polynomial k)) pt).commRingCatIsoToRingEquiv
   have hsub_pt (y : (powSubCDivisor p a).subscheme) : (powSubCDivisor p a).subschemeι y = pt :=
     hpt _ (by rw [← SetLike.mem_coe, ← (powSubCDivisor p a).range_subschemeι]; exact ⟨y, rfl⟩)
   have hsub_field (y : (powSubCDivisor p a).subscheme) :
       IsField ((powSubCDivisor p a).subscheme.presheaf.stalk y) := by
     have hst := (powSubCDivisor p a).stalkQuotientStalkIdealEquiv y
-    rw [hsub_pt y, stalkIdeal_ofIdealTop_map_ΓSpecIso_inv] at hst
-    have : (I.map (algebraMap (Polynomial k) (Localization.AtPrime pt.asIdeal))).IsMaximal := by
-      rw [Localization.AtPrime.map_eq_maximalIdeal]; exact IsLocalRing.maximalIdeal.isMaximal _
-    exact MulEquiv.isField (Ideal.Quotient.field _).toIsField
-      ((Ideal.quotientEquiv (I.map (algebraMap (Polynomial k) (Localization.AtPrime pt.asIdeal))) _
-        (Spec.stalkIso (.of (Polynomial k)) pt).symm.commRingCatIsoToRingEquiv (by
-          rw [Iso.commRingCatIsoToRingEquiv_toRingHom,
-            Iso.symm_hom])).trans hst).symm.toMulEquiv
+    rw [hsub_pt y, hstalk] at hst
+    exact MulEquiv.isField (Ideal.Quotient.field _).toIsField hst.symm.toMulEquiv
   have := LocallyOfFiniteType.isLocallyNoetherian (powSubCDivisor p a).subschemeι
   have : TauCeti.AlgebraicGeometry.IsRegular (powSubCDivisor p a).subscheme :=
     ⟨fun y ↦ by let := (hsub_field y).toField; infer_instance⟩
@@ -102,18 +107,13 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
   intro hred
   let P : Polynomial k := Polynomial.X ^ p - Polynomial.C a
   let g := Spec.algebraMap k L
-  let := Polynomial.algebra k L
-  have hpb : IsPullback
-      (Spec.map (CommRingCat.ofHom (algebraMap (Polynomial k) (Polynomial L))))
-      (Spec.map (CommRingCat.ofHom (algebraMap L (Polynomial L))))
-      (Spec.algebraMap k k[X]) g := (isPullback_SpecMap_of_isPushout _ _ _ _
-    (CommRingCat.isPushout_of_isPushout k L _ _)).flip
+  have hpb := TauCeti.AlgebraicGeometry.isPullback_SpecMap_polynomial k L
   let J : Ideal (CommRingCat.of (Polynomial L)) := Ideal.span {P.map (algebraMap k L)}
   have hcomap : ((powSubCDivisor p a).comap (pullback.fst (Spec.algebraMap k k[X]) g)).comap
       hpb.isoPullback.hom = ofIdealSpec J := by
     rw [← comap_comp, hpb.isoPullback_hom_fst, powSubCDivisor, comap_ofIdealSpec,
       Ideal.map_span, Set.image_singleton]
-    simp only [J, CommRingCat.hom_ofHom, Polynomial.algebraMap_def, Polynomial.coe_mapRingHom, P]
+    simp only [J, CommRingCat.hom_ofHom, Polynomial.coe_mapRingHom, P]
   let v := subschemeMap (ofIdealSpec J) _ hpb.isoPullback.hom (le_map_iff_comap_le.mpr hcomap.le)
   have : IsIso v := ((powSubCDivisor p a).comap _).isIso_subschemeMap_of_comap_eq _ hcomap
     (by rw [Set.range_eq_univ.mpr hpb.isoPullback.hom.surjective]; exact Set.subset_univ _)
@@ -126,8 +126,8 @@ theorem not_isReduced_baseChange_powSubC {p : ℕ} (hp : p.Prime) [CharP k p] {a
     (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv) (I := J) ▸ hrad.comap _
   have : CharP L p := charP_of_injective_ringHom (algebraMap k L).injective p
   have : Fact p.Prime := ⟨hp⟩
-  have hfac : P.map (algebraMap k L) = (Polynomial.X - Polynomial.C b) ^ p := by
-    rw [sub_pow_char]; simp [P, ← map_pow, hroot]
+  have hfac : P.map (algebraMap k L) = (Polynomial.X - Polynomial.C b) ^ p :=
+    Polynomial.map_X_pow_sub_C_eq_X_sub_C_pow p hroot
   have hmem : Polynomial.X - Polynomial.C b ∈ J :=
     hJrad ⟨p, by rw [← hfac]; exact Ideal.subset_span rfl⟩
   rw [show J = Ideal.span {P.map (algebraMap k L)} from rfl,
