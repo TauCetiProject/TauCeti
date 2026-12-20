@@ -43,15 +43,15 @@ is a retract of the cofree `D`-comodule on `V ⊗ W`. -/
 noncomputable def corestrictRetractCofree
     (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
     (V : ComoduleCat.{u, v, max v w y z} k C) [Injective V] :
-    Retract ((corestrict f).obj V) (cofree k D (V ⊗[k] W)) := by
+    Retract ((corestrict f).obj V) (cofree k D (V ⊗[k] W)) :=
   let r := retractCofree.{u, v, max w y z} V
   let F := corestrict.{u, v, w, max v w y z} f
   letI := Comodule.Corestrict (M := V ⊗[k] C) f
   let φ : F.obj (cofree k C V) ⟶ cofree k D (V ⊗[k] W) :=
     ofHom (R := k) (C := D) (Comodule.corestrictCofreeHom V f g)
-  have : IsIso φ := (ConcreteCategory.isIso_iff_bijective φ).mpr
+  haveI : IsIso φ := (ConcreteCategory.isIso_iff_bijective φ).mpr
     (Comodule.corestrictCofreeHom_bijective V f g h)
-  exact (r.map F).trans (Retract.ofIso (asIso φ))
+  (r.map F).trans (Retract.ofIso (asIso φ))
 
 @[simp]
 theorem corestrictRetractCofree_i
@@ -64,9 +64,8 @@ theorem corestrictRetractCofree_i
     let φ : F.obj (cofree k C V) ⟶ cofree k D (V ⊗[k] W) :=
       ofHom (R := k) (C := D) (Comodule.corestrictCofreeHom V f g)
     (corestrictRetractCofree.{u, v, w, y, z} h V).i = F.map η ≫ φ := by
-  dsimp only
-  rw [← retractCofree_i.{u, v, max w y z} V]
-  rfl
+  simp only [corestrictRetractCofree, Retract.trans_i, Retract.map_i, retractCofree_i,
+    Retract.ofIso, asIso]
 
 end
 
