@@ -18,10 +18,9 @@ Let `a : ι → M` be a family in an additive commutative monoid and write
 `A u = ∑ i, u i • a i` (`Finsupp.linearCombination ℕ a u`) for the value of an exponent
 `u : ι →₀ ℕ`. Over a commutative ring, every element `g` of a reduced monic Gröbner basis
 of the toric ideal `TauCeti.toricIdeal R a` is a binomial `X^u - X^w`, where `u` is the leading
-exponent of `g` and `w` is the standard monomial of the fibre of `u`. The argument combines the
-fibrewise coefficient test for the toric ideal with the fact that every fibre contains at most one
-standard monomial: the exponents of `g` other than `u` are standard, so `g` has at most one of them
-in each fibre, and its coefficients on each fibre sum to zero.
+exponent of `g` and `w` is a standard monomial in the fibre of `u`. Indeed, `u` is not standard,
+so it differs from `w`, and `g - (X^u - X^w)` lies in the toric ideal and is supported on the
+standard monomials, as every exponent of `g` other than `u` is standard; such a polynomial is `0`.
 
 For the columns of an integer matrix `A`, the two exponents of `g` have disjoint supports, so
 `g = X^(v⁺) - X^(v⁻)` is the binomial `TauCeti.moveBinomial R v` of the move `v = u - w`, and `v`
@@ -65,26 +64,6 @@ section Monoid
 
 variable {M : Type*} [AddCommMonoid M] {a : ι → M}
 
-/-- Over a nontrivial ring, every exponent `c` of an element `g` of a reduced Gröbner basis of the
-toric ideal, other than the leading exponent `u` of `g`, lies in the fibre of `u`: otherwise `c`
-is the only exponent of `g` in its fibre, as all exponents other than `u` are standard, and the
-coefficients of `g` on that fibre could not sum to zero. -/
-private theorem IsReducedGroebnerBasis.linearCombination_eq_of_mem_support_toricIdeal
-    [Nontrivial R] (hG : m.IsReducedGroebnerBasis G (toricIdeal R a)) (hg : g ∈ G)
-    {c : ι →₀ ℕ} (hc : c ∈ g.support) (hcu : c ≠ m.degree g) :
-    Finsupp.linearCombination ℕ a c = Finsupp.linearCombination ℕ a (m.degree g) := by
-  classical
-  by_contra hne
-  have h := mem_toricIdeal_iff_sum_coeff_eq_zero.1 (hG.isGroebnerBasis.subset hg) c
-  rw [Finset.sum_eq_single_of_mem c (Finset.mem_filter.2 ⟨hc, rfl⟩ : c ∈ g.support.filter fun w ↦
-    Finsupp.linearCombination ℕ a w = Finsupp.linearCombination ℕ a c) fun w hw hwc ↦ ?_] at h
-  · exact mem_support_iff.1 hc h
-  · obtain ⟨hw, hwA⟩ := Finset.mem_filter.1 hw
-    have hwu : w ≠ m.degree g := by rintro rfl; exact hne hwA.symm
-    exact (hwc (m.eq_of_mem_standardMonomials_toricIdeal
-      (hG.mem_standardMonomials_of_mem_support hg hw hwu)
-      (hG.mem_standardMonomials_of_mem_support hg hc hcu) hwA)).elim
-
 /-- **Reduced Gröbner bases of toric ideals consist of binomials.** Over a commutative ring, an
 element `g` of a reduced monic Gröbner basis of the toric ideal of `a` is `X^u - X^w`,
 where `u` is the leading exponent of `g` and `w ≠ u` is a standard monomial of the toric ideal with
@@ -95,49 +74,22 @@ theorem IsReducedGroebnerBasis.exists_eq_monomial_sub_monomial_toricIdeal
       Finsupp.linearCombination ℕ a w = Finsupp.linearCombination ℕ a (m.degree g) ∧
       g = monomial (m.degree g) 1 - monomial w 1 := by
   classical
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact (hG.ne_zero g hg (Subsingleton.elim _ _)).elim
-  set u := m.degree g
-  have hsum := mem_toricIdeal_iff_sum_coeff_eq_zero.1 (hG.isGroebnerBasis.subset hg)
-  have hstd {c} (hc : c ∈ g.support) (hcu : c ≠ u) : c ∈ m.standardMonomials (toricIdeal R a) :=
-    hG.mem_standardMonomials_of_mem_support hg hc hcu
-  have hu : g.coeff u = 1 := (hG.monic g hg).coeff_degree
-  have hmem {c c'} (hc : c ∈ g.support)
-      (h : Finsupp.linearCombination ℕ a c = Finsupp.linearCombination ℕ a c') :
-      c ∈ g.support.filter fun w ↦
-        Finsupp.linearCombination ℕ a w = Finsupp.linearCombination ℕ a c' :=
-    Finset.mem_filter.2 ⟨hc, h⟩
-  -- The exponents of `g` other than `u` are standard and lie in the fibre of `u`, so they are all
-  -- equal to the standard monomial of that fibre.
-  have hfib {c} (hc : c ∈ g.support) (hcu : c ≠ u) :
-      Finsupp.linearCombination ℕ a c = Finsupp.linearCombination ℕ a u :=
-    hG.linearCombination_eq_of_mem_support_toricIdeal hg hc hcu
-  have huniq {c c'} (hc : c ∈ g.support) (hcu : c ≠ u) (hc' : c' ∈ g.support) (hc'u : c' ≠ u) :
-      c = c' :=
-    m.eq_of_mem_standardMonomials_toricIdeal (hstd hc hcu) (hstd hc' hc'u)
-      ((hfib hc hcu).trans (hfib hc' hc'u).symm)
-  have hu_mem : u ∈ g.support := m.degree_mem_support (hG.ne_zero g hg)
-  -- There is such an exponent, since the coefficient `1` of `g` at `u` must be cancelled.
-  obtain ⟨w, hw, hwu⟩ : ∃ w ∈ g.support, w ≠ u := by
-    by_contra! H
-    have h := hsum u
-    rw [Finset.sum_eq_single_of_mem u (hmem hu_mem rfl)
-      fun w hw hwu ↦ (hwu (H w (Finset.mem_filter.1 hw).1)).elim, hu] at h
-    exact one_ne_zero h
-  have hw1 : g.coeff w = -1 := by
-    have h := hsum u
-    rw [Finset.sum_eq_add_of_mem u w (hmem hu_mem rfl) (hmem hw (hfib hw hwu)) hwu.symm
-      fun c hc hc' ↦ (hc'.2 (huniq (Finset.mem_filter.1 hc).1 hc'.1 hw hwu)).elim, hu] at h
-    exact eq_neg_of_add_eq_zero_right h
-  refine ⟨w, hstd hw hwu, hwu, hfib hw hwu, MvPolynomial.ext _ _ fun c ↦ ?_⟩
-  by_cases hcu : c = u
-  · subst hcu
-    simp [coeff_monomial, hu, hwu.symm]
-  by_cases hcw : c = w
-  · subst hcw
-    simp [coeff_monomial, hw1, hwu]
-  have hc : c ∉ g.support := fun hc ↦ hcw (huniq hc hcu hw hwu)
-  simp [coeff_monomial, hcu, hcw, notMem_support_iff.1 hc]
+  have hgI := hG.isGroebnerBasis.subset hg
+  obtain ⟨w, hw, hwu⟩ := m.exists_mem_standardMonomials_toricIdeal R a (m.degree g)
+  -- The leading exponent of `g` is not standard, so it differs from `w`.
+  have hne : m.degree g ≠ w := fun h ↦
+    mem_standardMonomials_iff.1 (h ▸ hw) g hgI (hG.ne_zero g hg) le_rfl
+  -- `g - (X^u - X^w)` lies in the toric ideal and is supported on standard monomials, so it is `0`.
+  refine ⟨w, hw, hne.symm, hwu, sub_eq_zero.1 <| Submodule.disjoint_def.1
+    (disjoint_restrictSupport_standardMonomials m (toricIdeal R a)) _ ?_
+    ((Submodule.restrictScalars_mem _ _ _).2
+      (sub_mem hgI (monomial_sub_monomial_mem_toricIdeal hwu.symm)))⟩
+  refine (mem_restrictSupport_iff R).2 fun c hc ↦ ?_
+  rcases Finset.mem_union.1 (support_sub_monomial_sub_monomial_subset g _ w 1 hne
+    (hG.monic g hg).coeff_degree hc) with hc | hc
+  · exact hG.mem_standardMonomials_of_mem_support hg (Finset.mem_erase.1 hc).2
+      (Finset.mem_erase.1 hc).1
+  · exact Finset.mem_singleton.1 hc ▸ hw
 
 end Monoid
 
@@ -155,10 +107,8 @@ private theorem IsReducedGroebnerBasis.degree_inf_eq_zero_toricIdeal [Nontrivial
   by_contra hd
   have hdu : d ≤ u := inf_le_left
   have hdw : d ≤ w := inf_le_right
-  have hlt : u - d < u := tsub_le_self.lt_of_ne fun h ↦ by
-    have h' := tsub_add_cancel_of_le hdu
-    rw [h] at h'
-    exact hd (add_eq_left.1 h')
+  have hlt : u - d < u := by
+    simpa only [tsub_zero] using tsub_lt_tsub_left_of_le hdu (pos_of_ne_zero hd)
   have hfib' : Finsupp.linearCombination ℕ a (w - d) =
       Finsupp.linearCombination ℕ a (u - d) := by
     refine add_right_cancel (b := Finsupp.linearCombination ℕ a d) ?_
