@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.L1SignEmbedding
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Sum
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Transport
-public import TauCeti.Probability.Distributions.Rademacher.Realization
 import Mathlib.Data.Nat.Log
 
 /-!
@@ -48,16 +46,9 @@ theorem ofReal_rpow_le_typeAt_pi {κ : Type*} [Fintype κ] {n : ℕ}
   let T := ((PiLp.equivₗᵢ (𝕜 := ℝ) _).toLinearIsometry.comp
     ((LinearIsometry.piLpExtendByZero ∞ ℝ ℝ e).comp
       (PiLp.equivₗᵢ (𝕜 := ℝ) _).symm.toLinearIsometry)).comp J
-  refine le_trans ?_ (T.typeAt_le (ν := rademacherMeasure)
-    (p := .ofReal p) (s := .ofReal s) (n := n + 1))
-  have h := div_le_typeAt (ν := rademacherMeasure) (p := .ofReal p) (s := .ofReal s)
-    (fun i : Fin (n + 1) ↦ PiLp.single 1 i (1 : ℝ))
-  rw [lawNorm_rademacherMeasure hs, rademacherMoment_piLp_one_single hs.ne',
-    norm_toLp_piLp_single_one hp, Fintype.card_fin] at h
-  have hn : (0 : ℝ) < n + 1 := by positivity
-  rw [Real.rpow_sub hn, Real.rpow_one,
-    ENNReal.ofReal_div_of_pos (Real.rpow_pos_of_pos hn _)]
-  simpa only [Nat.cast_add, Nat.cast_one] using h
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+    (ofReal_rpow_le_typeAt_piLp_one (κ := Fin (n + 1)) (𝕜 := ℝ) hp hs).trans
+      T.typeAt_le
 
 /-- The uniform real-sign type constant of a nonzero finite supremum space has a logarithmic
 lower bound, at every positive finite random moment and positive finite sequence exponent. -/
