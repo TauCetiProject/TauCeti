@@ -132,6 +132,7 @@ noncomputable def stabilizer [Algebra A T] [IsScalarTower R A T] :
     rw [h, toConv_ofConv, toConv_ofConv] at h'
     exact h'.symm.trans (hk a)
 
+@[simp]
 theorem mem_stabilizer [Algebra A T] [IsScalarTower R A T] {g : WithConv (H →ₐ[R] T)} :
     g ∈ stabilizer R H A T ↔ ∀ a, productMap (IsScalarTower.toAlgHom R A T) g.ofConv
       (coact (R := R) (C := H) a) = algebraMap A T a :=

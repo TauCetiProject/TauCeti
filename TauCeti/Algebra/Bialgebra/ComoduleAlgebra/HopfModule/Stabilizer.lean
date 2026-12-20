@@ -17,8 +17,8 @@ on the fibre `T ⊗[A] N`. This file defines the representation and proves one h
 criterion for descent to the quotient: if the coinvariants of `N` generate `N`, then each
 stabilizer acts trivially on the fibre.
 
-The triviality can be checked after a change of the ring of the point, because
-`TauCeti.IsRelativeHopfModule.fiberMap_ofAlgHom_tmul` identifies the two fibres.
+A morphism `ψ : S → T` of `A`-algebras changes the ring of a point. Its arrow acts on the fibres by
+`s ⊗ n ↦ ψ (s) ⊗ n` (`TauCeti.IsRelativeHopfModule.fiberMap_ofAlgHom_tmul`).
 
 ## Main definitions
 
@@ -79,16 +79,15 @@ noncomputable def fiberRepresentation : Representation T (stabilizer R H A T) (T
   toFun g :=
     { toFun := fiberMap N (PointHom.ofStabilizer g)
       map_add' := map_add _
-      map_smul' := fun t z ↦ (map_smulₛₗ _ t z).trans <|
-        congrArg (· • fiberMap N (PointHom.ofStabilizer g) z)
-          (DFunLike.congr_fun (PointHom.ofStabilizer_toAlgHom g) t) }
+      map_smul' := fun t z ↦ by
+        simp only [map_smulₛₗ, RingHom.coe_coe, PointHom.ofStabilizer_toAlgHom, AlgHom.id_apply,
+          RingHom.id_apply] }
   map_one' := LinearMap.ext fun z ↦ by
     rw [LinearMap.coe_mk, AddHom.coe_mk, PointHom.ofStabilizer_one, fiberMap_refl,
       one_apply_eq_self]
   map_mul' g k := LinearMap.ext fun z ↦ by
-    rw [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk, PointHom.ofStabilizer_mul,
-      fiberMap_trans]
-    rfl
+    simp only [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk]
+    rw [PointHom.ofStabilizer_mul, fiberMap_trans]
 
 /-- The action of the stabilizer is the action of its arrows. -/
 theorem fiberRepresentation_apply (g : stabilizer R H A T) (z : T ⊗[A] N) :

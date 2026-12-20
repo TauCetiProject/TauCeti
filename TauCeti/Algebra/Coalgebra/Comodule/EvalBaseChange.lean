@@ -49,6 +49,7 @@ theorem evalBaseChange_counit_coact {C : Type*} [AddCommMonoid C] [Module R C] [
   simp
 
 /-- The unit of the monoid of points acts as the identity: `∑ ε (n₁) ⊗ n₀ = 1 ⊗ n`. -/
+@[simp]
 theorem evalBaseChange_one_coact {H : Type*} [Semiring H] [Bialgebra R H] [Comodule R H N]
     [CommSemiring T] [Algebra R T] [Algebra A T] [IsScalarTower R A T] (n : N) :
     evalBaseChange A N (1 : WithConv (H →ₐ[R] T)).ofConv.toLinearMap (coact (R := R) (C := H) n) =
