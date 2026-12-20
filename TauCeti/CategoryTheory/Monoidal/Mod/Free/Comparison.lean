@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monad.Monadicity
 public import TauCeti.CategoryTheory.Monad.LiftedComparison
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 import TauCeti.CategoryTheory.Monoidal.Mod.Free.Monad

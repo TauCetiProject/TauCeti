@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monad.Monadicity
+public import Mathlib.CategoryTheory.Monad.Adjunction
 import TauCeti.CategoryTheory.Adjunction.RightComparison
 
 /-!
@@ -44,11 +44,11 @@ def liftedMonadHom : b.toMonad ⟶ adj.toMonad where
     let e (Z : C) := (b.homEquiv Z (U.obj (F.obj Z))).symm (adj.unit.app Z)
     have h : b.counit.app (L.obj X) ≫ e X =
         (L.map (R.map (e X)) ≫ e (R.obj (U.obj (F.obj X)))) ≫
-          U.map (adj.counit.app (F.obj X)) :=
-      (b.counit.naturality (e X)).symm.trans
-        ((congrArg (L.map (R.map (e X)) ≫ ·)
-          (adj.homEquiv_symm_unit_comp_map_counit b (F.obj X)).symm).trans
-            (Category.assoc _ _ _).symm)
+          U.map (adj.counit.app (F.obj X)) := by
+      rw [Category.assoc]
+      refine (b.counit.naturality (e X)).symm.trans ?_
+      exact congrArg (L.map (R.map (e X)) ≫ ·)
+        (adj.homEquiv_symm_unit_comp_map_counit b (F.obj X)).symm
     exact (R.map_comp _ _).symm.trans ((congrArg R.map h).trans
       ((R.map_comp _ _).trans (congrArg (· ≫ _) (R.map_comp _ _))))
 
