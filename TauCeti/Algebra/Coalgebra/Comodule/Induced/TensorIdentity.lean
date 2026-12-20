@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Shear
+public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
@@ -35,7 +36,7 @@ of the same form. Flatness of `M` is used only to keep the equalizer exact after
 ## Main results
 
 * `TauCeti.Comodule.coe_tensorInducedHom_tmul`: the formula for the morphism on pure tensors.
-* `TauCeti.Comodule.bijective_tensorInducedHom`: the morphism is bijective if `M` is flat.
+* `TauCeti.Comodule.tensorInducedHom_bijective`: the morphism is bijective if `M` is flat.
 
 ## References
 
@@ -45,6 +46,7 @@ of the same form. Flatness of `M` is used only to keep the equalizer exact after
 public section
 
 open scoped TensorProduct
+open CategoryTheory
 open LinearMap (lTensor rTensor)
 
 namespace TauCeti.Comodule
@@ -53,148 +55,26 @@ universe u v w x y z
 
 noncomputable section
 
-section Twist
-
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C]
-variable {M : Type x} [AddCommGroup M] [Module R M] [Comodule R C M]
-variable {X : Type y} [AddCommGroup X] [Module R X]
-
-/-- The map `(m ⊗ c) ⊗ x ↦ m ⊗ h c x`. -/
-private def actRight (M : Type x) [AddCommGroup M] [Module R M] (h : C →ₗ[R] Module.End R X) :
-    (M ⊗[R] C) ⊗[R] X →ₗ[R] M ⊗[R] X :=
-  (TensorProduct.lift h).lTensor M ∘ₗ (TensorProduct.assoc R M C X).toLinearMap
-
-/-- The map `m ⊗ x ↦ ∑ m₀ ⊗ h(m₁) x`. -/
-private def twist (M : Type x) [AddCommGroup M] [Module R M] [Comodule R C M]
-    (h : C →ₗ[R] Module.End R X) : M ⊗[R] X →ₗ[R] M ⊗[R] X :=
-  actRight M h ∘ₗ (coact (R := R) (C := C) (M := M)).rTensor X
-
-omit [Comodule R C M] in
-private theorem actRight_tmul (h : C →ₗ[R] Module.End R X) (m : M) (c : C) (x : X) :
-    actRight M h ((m ⊗ₜ c) ⊗ₜ x) = m ⊗ₜ[R] h c x := by
-  simp [actRight]
-
-private theorem twist_tmul (h : C →ₗ[R] Module.End R X) (m : M) (x : X) :
-    twist M h (m ⊗ₜ x) = actRight M h (coact (R := R) (C := C) m ⊗ₜ[R] x) := by
-  simp [twist]
-
-/-- Two twists compose to the twist by the convolution product. -/
-private theorem twist_twist (h k : C →ₗ[R] Module.End R X) (t : M ⊗[R] X) :
-    twist M h (twist M k t) =
-      twist M (LinearMap.mul' R (Module.End R X) ∘ₗ TensorProduct.map h k ∘ₗ
-        Coalgebra.comul) t := by
-  induction t with
-  | add t t' ht ht' => simp only [map_add, ht, ht']
-  | tmul m x =>
-    rw [twist_tmul, twist_tmul]
-    let Q : C ⊗[R] C →ₗ[R] X :=
-      LinearMap.applyₗ x ∘ₗ LinearMap.mul' R (Module.End R X) ∘ₗ TensorProduct.map h k
-    have h₁ (s : M ⊗[R] C) : twist M h (actRight M k (s ⊗ₜ[R] x)) =
-        Q.lTensor M (TensorProduct.assoc R M C C ((coact (R := R) (C := C)).rTensor C s)) := by
-      induction s with
-      | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-      | tmul m c =>
-        rw [actRight_tmul, twist_tmul, LinearMap.rTensor_tmul]
-        induction coact (R := R) (C := C) m with
-        | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-        | tmul m c => simp [actRight_tmul, Q]
-    have h₂ (s : M ⊗[R] C) : actRight M
-        (LinearMap.mul' R (Module.End R X) ∘ₗ TensorProduct.map h k ∘ₗ Coalgebra.comul)
-          (s ⊗ₜ[R] x) = Q.lTensor M (Coalgebra.comul.lTensor M s) := by
-      induction s with
-      | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-      | tmul m c => simp [actRight_tmul, Q]
-    rw [h₁, h₂, coassoc_apply]
-
-/-- The twist by an algebra morphism is bijective, with inverse the twist by its composition with
-the antipode. -/
-private theorem bijective_twist (g : C →ₐ[R] Module.End R X) :
-    Function.Bijective (twist M g.toLinearMap) := by
-  have h1 (t : M ⊗[R] X) : twist M (Algebra.linearMap R (Module.End R X) ∘ₗ Coalgebra.counit
-      (R := R) (A := C)) t = t := by
-    induction t with
-    | add t t' ht ht' => rw [map_add, ht, ht']
-    | tmul m x =>
-      have h (s : M ⊗[R] C) : actRight M (Algebra.linearMap R (Module.End R X) ∘ₗ
-          Coalgebra.counit (R := R) (A := C)) (s ⊗ₜ[R] x) =
-            TensorProduct.rid R M (Coalgebra.counit.lTensor M s) ⊗ₜ[R] x := by
-        induction s with
-        | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-        | tmul m c => simp [actRight_tmul, TensorProduct.smul_tmul, Algebra.algebraMap_eq_smul_one]
-      rw [twist_tmul, h, rid_lTensor_counit_coact]
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨twist M (g.toLinearMap ∘ₗ HopfAlgebra.antipode R), fun t ↦ ?_, fun t ↦ ?_⟩
-  · rw [twist_twist]
-    refine (congrArg (twist M · t) (LinearMap.ext fun c ↦ ?_)).trans (h1 t)
-    have h := congrArg g.convPostcomp (LinearMap.antipode_mul_id (R := R) (C := C))
-    rw [map_mul, map_one, LinearMap.convMul_def, LinearMap.convOne_def] at h
-    exact DFunLike.congr_fun (congrArg WithConv.ofConv h) c
-  · rw [twist_twist]
-    refine (congrArg (twist M · t) (LinearMap.ext fun c ↦ ?_)).trans (h1 t)
-    have h := congrArg g.convPostcomp (LinearMap.id_mul_antipode (R := R) (C := C))
-    rw [map_mul, map_one, LinearMap.convMul_def, LinearMap.convOne_def] at h
-    exact DFunLike.congr_fun (congrArg WithConv.ofConv h) c
-
-end Twist
-
-section Shear
-
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C]
-variable {M : Type x} [AddCommGroup M] [Module R M] [Comodule R C M]
-variable {V : Type y} [AddCommGroup V] [Module R V]
-variable {E : Type z} [Ring E] [Algebra R E]
-
-/-- The bijection `m ⊗ (v ⊗ e) ↦ ∑ (m₀ ⊗ v) ⊗ φ(m₁) e`, for an algebra morphism `φ`. -/
-private def shear (M : Type x) [AddCommGroup M] [Module R M] [Comodule R C M] (V : Type y)
-    [AddCommGroup V] [Module R V] (φ : C →ₐ[R] E) : M ⊗[R] (V ⊗[R] E) →ₗ[R] (M ⊗[R] V) ⊗[R] E :=
-  (TensorProduct.assoc R M V E).symm.toLinearMap ∘ₗ
-    twist M (((Module.End.lTensorAlgHom R E V).comp (Algebra.lmul R E)).comp φ).toLinearMap
-
-private theorem bijective_shear (φ : C →ₐ[R] E) : Function.Bijective (shear M V φ) :=
-  (TensorProduct.assoc R M V E).symm.bijective.comp (bijective_twist _)
-
-private theorem shear_tmul (φ : C →ₐ[R] E) (m : M) (v : V) (e : E) :
-    shear M V φ (m ⊗ₜ (v ⊗ₜ e)) = TensorProduct.map ((TensorProduct.mk R M V).flip v)
-      (LinearMap.mulRight R e ∘ₗ φ.toLinearMap) (coact (R := R) (C := C) m) := by
-  rw [shear, LinearMap.comp_apply, twist_tmul]
-  induction coact (R := R) (C := C) m with
-  | add s s' hs hs' => simp only [TensorProduct.add_tmul, map_add, hs, hs']
-  | tmul m c =>
-    rw [actRight_tmul]
-    rfl
-
-private theorem shear_tmul_combine (φ : C →ₐ[R] E) (m : M) (y : V ⊗[R] E) :
-    shear M V φ (m ⊗ₜ[R] y) = tensorCombine
-      (TensorProduct.map LinearMap.id φ.toLinearMap (coact (R := R) (C := C) m) ⊗ₜ[R] y) := by
-  induction y with
-  | add y y' h h' => simp only [TensorProduct.tmul_add, map_add, h, h']
-  | tmul v e =>
-    rw [shear_tmul]
-    induction coact (R := R) (C := C) m with
-    | add s s' h h' => simp only [TensorProduct.add_tmul, map_add, h, h']
-    | tmul m c => simp
-
-end Shear
-
 section Induced
 
-variable {R : Type u} [CommRing R] {C : Type v} [Ring C] [HopfAlgebra R C] [Module.Flat R C]
-variable {D : Type w} [Ring D] [Bialgebra R D] (f : C →ₐc[R] D)
-variable (M : Type x) [AddCommGroup M] [Module R M] [Comodule R C M]
-variable (V : Type y) [AddCommGroup V] [Module R V] [Comodule R D V]
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [Bialgebra R C] [Module.Flat R C]
+variable {D : Type w} [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+variable (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R C M]
+variable (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V]
 
 /-- The algebra morphism `(f ⊗ id) ∘ Δ : C → D ⊗ C`. -/
 private def comulLeft : C →ₐ[R] D ⊗[R] C :=
   (Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C)).comp (Bialgebra.comulAlgHom R C)
 
 /-- The first map of the equalizer that defines the induced comodule. -/
-private def coactLeft (V : Type y) [AddCommGroup V] [Module R V] [Comodule R D V] :
+private def coactLeft (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V] :
     V ⊗[R] C →ₗ[R] V ⊗[R] (D ⊗[R] C) :=
   (TensorProduct.assoc R V D C).toLinearMap ∘ₗ (coact (R := R) (C := D) (M := V)).rTensor C
 
 private theorem mem_induced_iff_coactLeft {t : V ⊗[R] C} :
     t ∈ induced f.toCoalgHom V ↔ coactLeft V t = (comulLeft f).toLinearMap.lTensor V t := by
   rw [mem_induced_iff, LinearEquiv.eq_symm_apply]
+  -- The linear map underlying `comulLeft` is the comultiplication followed by `f ⊗ id`.
   rfl
 
 variable {M V}
@@ -274,24 +154,6 @@ private theorem coactLeft_shear (x : M ⊗[R] (V ⊗[R] C)) :
 
 attribute [local instance] cofree
 
-private theorem shear_mem_induced_iff (x : M ⊗[R] (V ⊗[R] C)) :
-    letI : Comodule R D M := Corestrict f.toCoalgHom
-    letI : Comodule R D (M ⊗[R] V) := tensor R D M V
-    shear M V (AlgHom.id R C) x ∈ induced f.toCoalgHom (M ⊗[R] V) ↔
-      (coactLeft V - (comulLeft f).toLinearMap.lTensor V).lTensor M x = 0 := by
-  let : Comodule R D M := Corestrict f.toCoalgHom
-  let : Comodule R D (M ⊗[R] V) := tensor R D M V
-  rw [mem_induced_iff_coactLeft, coactLeft_shear, lTensor_comulLeft_shear,
-    (bijective_shear (comulLeft f)).injective.eq_iff, LinearMap.lTensor_sub, LinearMap.sub_apply,
-    sub_eq_zero]
-
-private theorem exact_subtype_induced :
-    Function.Exact (SMulMemClass.subtype (induced f.toCoalgHom V))
-    (coactLeft V - (comulLeft f).toLinearMap.lTensor V : V ⊗[R] C →ₗ[R] V ⊗[R] (D ⊗[R] C)) := by
-  intro t
-  rw [LinearMap.sub_apply, sub_eq_zero, ← mem_induced_iff_coactLeft f V]
-  exact ⟨fun h ↦ ⟨⟨t, h⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.property⟩
-
 private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
     letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
     Hom.cofreeLift (C := C)
@@ -319,8 +181,8 @@ private theorem cofreeLift_eq_shear (x : M ⊗[R] induced f.toCoalgHom V) :
 
 variable (M V)
 
-/-- **The comparison map of the tensor identity.** For a morphism `f : C → D` of a Hopf algebra to
-a bialgebra, a `C`-comodule `M` and a `D`-comodule `V`, it is the morphism of `C`-comodules
+/-- **The comparison map of the tensor identity.** For a morphism `f : C → D` of bialgebras,
+a `C`-comodule `M` and a `D`-comodule `V`, it is the morphism of `C`-comodules
 `M ⊗ Ind_f V → Ind_f (M ⊗ V)` that corresponds to `id ⊗ ε` under Frobenius reciprocity. The factor
 `M` on the right is the corestriction along `f`. -/
 def tensorInducedHom :
@@ -335,9 +197,14 @@ def tensorInducedHom :
     ((cofreeCounit R C V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V)).lTensor M)).codRestrict
       (induced f.toCoalgHom (M ⊗[R] V)) (by
         intro x
-        rw [cofreeLift_eq_shear, shear_mem_induced_iff, ← LinearMap.comp_apply,
-          ← LinearMap.lTensor_comp, (exact_subtype_induced f).linearMap_comp_eq_zero,
-          LinearMap.lTensor_zero, LinearMap.zero_apply])
+        rw [cofreeLift_eq_shear, mem_induced_iff_coactLeft, coactLeft_shear,
+          lTensor_comulLeft_shear]
+        have he : coactLeft V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) =
+            (comulLeft f).toLinearMap.lTensor V ∘ₗ SMulMemClass.subtype (induced f.toCoalgHom V) :=
+          LinearMap.ext fun t ↦ (mem_induced_iff_coactLeft f V).mp t.property
+        apply congrArg
+        rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, he, LinearMap.lTensor_comp,
+          LinearMap.comp_apply])
 
 variable {M V}
 
@@ -355,19 +222,49 @@ theorem coe_tensorInducedHom_tmul (m : M) (t : induced f.toCoalgHom V) :
   rw [coe_tensorInducedHom, LinearMap.lTensor_tmul, shear_tmul_combine, SMulMemClass.subtype_apply]
   simp only [AlgHom.toLinearMap_id, TensorProduct.map_id, LinearMap.id_apply]
 
+end Induced
+
+section Induced
+
+variable {R : Type u} [CommRing R] {C : Type v} [Semiring C] [HopfAlgebra R C] [Module.Flat R C]
+variable {D : Type w} [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+variable (M : Type x) [AddCommMonoid M] [Module R M] [Comodule R C M]
+variable (V : Type y) [AddCommMonoid V] [Module R V] [Comodule R D V]
+
+variable {M V}
+
+attribute [local instance] cofree
+
 /-- **The tensor identity.** If `M` is flat over the base ring, the comparison map
 `M ⊗ Ind_f V → Ind_f (M ⊗ V)` is bijective. -/
-theorem bijective_tensorInducedHom [Module.Flat R M] :
+theorem tensorInducedHom_bijective [Module.Flat R M] :
     Function.Bijective (tensorInducedHom f M V) := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup (induced f.toCoalgHom V) := Module.addCommMonoidToAddCommGroup R
+  have hex : Function.Exact (SMulMemClass.subtype (induced f.toCoalgHom V))
+      (coactLeft V - (comulLeft f).toLinearMap.lTensor V : V ⊗[R] C →ₗ[R] V ⊗[R] (D ⊗[R] C)) := by
+    intro t
+    rw [LinearMap.sub_apply, sub_eq_zero, ← mem_induced_iff_coactLeft f V]
+    exact ⟨fun h ↦ ⟨⟨t, h⟩, rfl⟩, by rintro ⟨y, rfl⟩; exact y.property⟩
   refine ⟨fun x y h ↦ ?_, fun t ↦ ?_⟩
   · have h' := congrArg (Subtype.val) h
     rw [coe_tensorInducedHom, coe_tensorInducedHom] at h'
     exact Module.Flat.lTensor_preserves_injective_linearMap _
       (SMulMemClass.subtype_injective (induced f.toCoalgHom V))
-      ((bijective_shear _).injective h')
-  · obtain ⟨x, hx⟩ := (bijective_shear (M := M) (V := V) (AlgHom.id R C)).surjective t.val
-    have h := (shear_mem_induced_iff f x).mp (hx ▸ t.property)
-    obtain ⟨y, rfl⟩ := (Module.Flat.lTensor_exact M (exact_subtype_induced f) x).mp h
+      ((shear_bijective _).injective h')
+  · obtain ⟨x, hx⟩ := (shear_bijective (M := M) (V := V) (AlgHom.id R C)).surjective t.val
+    let : Comodule R D M := Corestrict f.toCoalgHom
+    let : Comodule R D (M ⊗[R] V) := tensor R D M V
+    have h := (mem_induced_iff_coactLeft f (M ⊗[R] V)).mp t.property
+    rw [← hx, coactLeft_shear, lTensor_comulLeft_shear,
+      (shear_bijective (comulLeft f)).injective.eq_iff] at h
+    have hexM := Module.Flat.lTensor_exact M (f := SMulMemClass.subtype (induced f.toCoalgHom V))
+      (g := coactLeft V - (comulLeft f).toLinearMap.lTensor V) hex
+    obtain ⟨y, rfl⟩ := (hexM x).mp (by
+      rw [LinearMap.lTensor_sub, LinearMap.sub_apply, sub_eq_zero]; exact h)
     exact ⟨y, Subtype.ext ((coe_tensorInducedHom f y).trans hx)⟩
 
 variable (M V)
@@ -381,7 +278,7 @@ def tensorInducedEquiv [Module.Flat R M] :
   letI : Comodule R D (M ⊗[R] V) := tensor R D M V
   letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
   LinearEquiv.ofBijective (tensorInducedHom f M V).toLinearMap (by
-    exact bijective_tensorInducedHom f)
+    exact tensorInducedHom_bijective f)
 
 variable {M V}
 
@@ -390,6 +287,46 @@ variable {M V}
 theorem tensorInducedEquiv_apply [Module.Flat R M] (x : M ⊗[R] induced f.toCoalgHom V) :
     tensorInducedEquiv f M V x = tensorInducedHom f M V x :=
   (rfl)
+
+variable (M V) in
+/-- The tensor identity as an isomorphism of comodules. -/
+noncomputable def tensorInducedIso [Module.Flat R M] :
+    letI : Comodule R D M := Corestrict f.toCoalgHom
+    letI : Comodule R D (M ⊗[R] V) := tensor R D M V
+    letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+    ComoduleCat.of R C (M ⊗[R] induced f.toCoalgHom V) ≅
+      ComoduleCat.of R C (induced f.toCoalgHom (M ⊗[R] V)) :=
+  letI : Comodule R D M := Corestrict f.toCoalgHom
+  letI : Comodule R D (M ⊗[R] V) := tensor R D M V
+  letI : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+  ComoduleCat.isoOfLinearEquiv (R := R) (C := C) (tensorInducedEquiv f M V)
+    (tensorInducedHom f M V).map_coact
+
+/-- The forward map of the tensor identity is the comparison morphism. -/
+@[simp]
+theorem tensorInducedIso_hom_apply [Module.Flat R M] (x : M ⊗[R] induced f.toCoalgHom V) :
+    dsimp% (tensorInducedIso f M V).hom x = tensorInducedHom f M V x := by
+  let : Comodule R D M := Corestrict f.toCoalgHom
+  let : Comodule R D (M ⊗[R] V) := tensor R D M V
+  let : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+  exact (ComoduleCat.isoOfLinearEquiv_hom_apply (R := R) (C := C)
+    (M := ComoduleCat.of R C (M ⊗[R] induced f.toCoalgHom V))
+    (N := ComoduleCat.of R C (induced f.toCoalgHom (M ⊗[R] V))) _ _ x).trans
+      (tensorInducedEquiv_apply f x)
+
+/-- The inverse of the tensor identity is the inverse linear equivalence. -/
+@[simp]
+theorem tensorInducedIso_inv_apply [Module.Flat R M]
+    (x : letI : Comodule R D M := Corestrict f.toCoalgHom
+         letI : Comodule R D (M ⊗[R] V) := tensor R D M V
+         induced f.toCoalgHom (M ⊗[R] V)) :
+    dsimp% (tensorInducedIso f M V).inv x = (tensorInducedEquiv f M V).symm x := by
+  let : Comodule R D M := Corestrict f.toCoalgHom
+  let : Comodule R D (M ⊗[R] V) := tensor R D M V
+  let : Comodule R C (M ⊗[R] induced f.toCoalgHom V) := tensor R C M _
+  exact ComoduleCat.isoOfLinearEquiv_inv_apply (R := R) (C := C)
+    (M := ComoduleCat.of R C (M ⊗[R] induced f.toCoalgHom V))
+    (N := ComoduleCat.of R C (induced f.toCoalgHom (M ⊗[R] V))) _ _ x
 
 end Induced
 
