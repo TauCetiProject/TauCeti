@@ -103,9 +103,10 @@ private def shiftFun (f : ThompsonF) : ThompsonF :=
 
 private theorem shiftFun_apply (f : ThompsonF) (t : ℝ) :
     (shiftFun f : ℝ ≃o ℝ) t = ((f : ℝ ≃o ℝ) (2 * t - 1) + 1) / 2 := by
+  rw [shiftFun]
   by_cases ht : t ∈ Icc (0 : ℝ) 1
   · exact ofIsDyadicPL_apply_of_mem _ _ _ ht
-  · rw [shiftFun, ofIsDyadicPL_apply_of_notMem _ _ _ ht]
+  · rw [ofIsDyadicPL_apply_of_notMem _ _ _ ht]
     simp only [mem_Icc, not_and_or, not_le] at ht
     rcases ht with ht | ht
     · rw [apply_of_nonpos f (by linarith)]
@@ -119,7 +120,7 @@ def shift : ThompsonF →* ThompsonF :=
   MonoidHom.mk' shiftFun fun f g ↦ by
     ext t
     simp only [Subgroup.coe_mul, RelIso.mul_apply, shiftFun_apply]
-    ring_nf
+    rw [show 2 * (((g : ℝ ≃o ℝ) (2 * t - 1) + 1) / 2) - 1 = (g : ℝ ≃o ℝ) (2 * t - 1) by ring]
 
 /-- The value of `shift f` at `t` is `(f (2 t - 1) + 1) / 2`. -/
 @[simp]
@@ -196,8 +197,9 @@ theorem shift_x (n : ℕ) : shift (x n) = x (n + 1) := by
   rw [x]
 
 private theorem x_zero_apply {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    (x 0 : ℝ ≃o ℝ) t = xZeroFun t :=
-  ofIsDyadicPL_apply_of_mem _ _ _ ht
+    (x 0 : ℝ ≃o ℝ) t = xZeroFun t := by
+  rw [x]
+  exact ofIsDyadicPL_apply_of_mem _ _ _ ht
 
 private theorem x_succ_apply (n : ℕ) (t : ℝ) :
     (x (n + 1) : ℝ ≃o ℝ) t = ((x n : ℝ ≃o ℝ) (2 * t - 1) + 1) / 2 := by
@@ -307,7 +309,7 @@ theorem inv_x_mul_x_mul_x {k n : ℕ} (hkn : k < n) : (x k)⁻¹ * x n * x k = x
 theorem commute_of_forall_apply_eq_or {f g : ThompsonF}
     (h : ∀ t, (f : ℝ ≃o ℝ) t = t ∨ (g : ℝ ≃o ℝ) t = t) : Commute f g := by
   have hc := Equiv.Perm.Disjoint.commute (f := (f : ℝ ≃o ℝ).toEquiv)
-    (g := (g : ℝ ≃o ℝ).toEquiv) h
+    (g := (g : ℝ ≃o ℝ).toEquiv) fun t ↦ by simpa using h t
   ext t
   simpa [Equiv.Perm.mul_apply] using congr($hc t)
 
