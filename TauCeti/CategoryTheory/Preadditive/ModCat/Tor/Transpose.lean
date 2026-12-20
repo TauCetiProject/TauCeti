@@ -16,6 +16,7 @@ import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Exact.Abelian
 import TauCeti.CategoryTheory.Exact.Projective
 import TauCeti.CategoryTheory.Linear.LinearFunctor
+import TauCeti.CategoryTheory.Preadditive.ModCat.Stable.Transpose
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 
 /-!
@@ -33,8 +34,12 @@ transpose `TauCeti.ModCat.transpose`. The isomorphism is also natural in the pre
 (`TauCeti.ModCat.stableHomAddEquivTorTranspose_naturality_left`): a morphism of presentations
 `a : g ⟶ f` induces `u : coker g ⟶ coker f` and `Tr a : Tr f ⟶ Tr g`, and the isomorphisms
 intertwine precomposition with `u` and `Tor₁(Tr a, N)`. Since `Tor_{n+1}(-, N)` vanishes on
-projectives, `Tor_{n+1}(Tr a, N)` only depends on the class of `u` in the projective stable
-category (`TauCeti.ModCat.tor_map_transposeMap_eq`). Here the stable Hom group is the group of
+projectives, it is defined on stable maps of right modules
+(`TauCeti.ModCat.tor_map_eq_of_projectiveStableFunctor_map_eq`). The stable class of `Tr a`
+determines and is determined by that of `u`
+(`TauCeti.ModCat.projectiveStableFunctor_map_transposeMap_eq_iff`), so `Tor_{n+1}(Tr a, N)` only
+depends on the class of `u` in the projective stable category
+(`TauCeti.ModCat.tor_map_transposeMap_eq`). Here the stable Hom group is the group of
 morphisms in the projective stable category of `ModCat C`, that is, morphisms modulo those
 factoring through a projective module. Consequently, a finitely presented module `X = coker f` with
 `Tor₁(Tr f, X) = 0` is projective (`TauCeti.ModCat.projective_of_isZero_tor_transpose`): its stable
@@ -185,6 +190,29 @@ private theorem connecting_comp (hS : S.ShortExact) (hS' : S'.ShortExact) (α : 
     _ (by rw [Category.assoc, α.comm₁₂, connectingKer_comp_assoc])
 
 end Connecting
+
+/-- **The transpose of a stable map is well defined.** Let `a b : g ⟶ f` be morphisms of
+presentations inducing `u u' : coker g ⟶ coker f`. Then `Tr a` and `Tr b` have the same class in
+the projective stable category exactly when `u` and `u'` do. -/
+theorem projectiveStableFunctor_map_transposeMap_eq_iff
+    {f g : Arrow (proj C).FullSubcategory} {a b : g ⟶ f}
+    {u u' : cokernel g.hom.hom ⟶ cokernel f.hom.hom}
+    (hu : cokernel.π g.hom.hom ≫ u = a.right.hom ≫ cokernel.π f.hom.hom)
+    (hu' : cokernel.π g.hom.hom ≫ u' = b.right.hom ≫ cokernel.π f.hom.hom) :
+    (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map (transposeMap a) =
+        (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map (transposeMap b) ↔
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u =
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u' := by
+  obtain rfl : u = (ofFinitelyPresented C).map ((presentationCokernel C).map a) :=
+    coequalizer.hom_ext (hu.trans (π_presentationCokernel_map a).symm)
+  obtain rfl : u' = (ofFinitelyPresented C).map ((presentationCokernel C).map b) :=
+    coequalizer.hom_ext (hu'.trans (π_presentationCokernel_map b).symm)
+  have h := ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff (a - b).op
+  rw [op_sub, Functor.map_sub, Functor.map_sub, sub_eq_zero, unop_sub, Functor.map_sub,
+    sub_eq_zero] at h
+  rw [transposeMap_def, transposeMap_def]
+  exact (StableFP.ofPresentationFunctor_map_eq_iff _ _).symm.trans
+    (h.trans (StableFP.ofPresentationFunctor_map_eq_iff a b))
 
 section Formula
 
@@ -372,79 +400,54 @@ theorem stableHomAddEquivTorTranspose_naturality_left {f g : Arrow (proj C).Full
       ((tor 1).map (transposeMap a)).app N (stableHomAddEquivTorTranspose f.hom N φ) := by
   obtain ⟨φ, rfl⟩ :=
     (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map_surjective φ
-  let S := Projective.kernelShortComplex N
-  have hS : S.ShortExact := Projective.kernelShortComplex_shortExact N
-  have := hS.mono_f
-  -- Lift `P₀ ⟶ coker f ⟶ N` to the projective cover of `N`, and restrict the lift along `f`.
-  let ψ : f.right.obj ⟶ S.X₂ := Projective.factorThru (cokernel.π f.hom.hom ≫ φ) S.g
-  have hψ : ψ ≫ S.g = cokernel.π f.hom.hom ≫ φ := Projective.factorThru_comp _ _
-  let κ : f.left.obj ⟶ S.X₁ := hS.exact.lift (f.hom.hom ≫ ψ) (by simp [hψ])
-  have hκ : κ ≫ S.f = f.hom.hom ≫ ψ := hS.exact.lift_f _ _
+  have hS := Projective.kernelShortComplex_shortExact N
   have hw : a.left.hom ≫ f.hom.hom = g.hom.hom ≫ a.right.hom :=
     congrArg InducedCategory.Hom.hom (Arrow.w a)
-  -- Both sides have the same image `a.left ≫ κ` under the injective boundary map.
-  apply (AddCommGrpCat.mono_iff_injective _).1 (hS.mono_torConnectingToTensorObj
-    (transpose g.hom) (isZero_tor_succ_of_projective _ S.X₂ 0))
-  apply (transposeTensorObjAddEquiv g.hom S.X₁).injective
+  -- Both sides have the same image, the class of `a.left ≫ connectingKer f.hom hS φ`, under the
+  -- injective boundary map.
+  apply torConnectingToTensorObj_injective g.hom hS
+  apply (transposeTensorObjAddEquiv g.hom _).injective
   have hf := (AddEquiv.eq_symm_apply _).2
-    (transposeTensorObjAddEquiv_stableHomAddEquivTorTranspose f.hom hS φ ψ hψ κ hκ)
+    (transposeTensorObjAddEquiv_stableHomAddEquivTorTranspose f.hom hS φ _
+      (connectingLift_comp f.hom hS φ) _ (connectingKer_comp f.hom hS φ))
   have hn := ConcreteCategory.congr_hom (hS.torConnectingToTensorObj_naturality (transposeMap a))
     (stableHomAddEquivTorTranspose f.hom N
       ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map φ))
   simp only [ConcreteCategory.comp_apply] at hn
   rw [← Functor.map_comp, transposeTensorObjAddEquiv_stableHomAddEquivTorTranspose g.hom hS
-      (u ≫ φ) (a.right.hom ≫ ψ) (by rw [Category.assoc, hψ, reassoc_of% hu])
-      (a.left.hom ≫ κ) (by rw [Category.assoc, hκ, reassoc_of% hw]),
+      (u ≫ φ) (a.right.hom ≫ connectingLift f.hom hS φ)
+      (by rw [Category.assoc, connectingLift_comp, reassoc_of% hu])
+      (a.left.hom ≫ connectingKer f.hom hS φ)
+      (by rw [Category.assoc, connectingKer_comp, reassoc_of% hw]),
     hn, hf, transposeTensorObjAddEquiv_transposeMap_symm_mk]
+
+/-- **`Tor` in positive degrees is defined on stable maps of right modules.** Two morphisms of
+right modules with the same class in the projective stable category induce the same map on
+`Tor_{n+1}(-, N)`, since their difference factors through a projective module. -/
+theorem tor_map_eq_of_projectiveStableFunctor_map_eq {G G' : ModCat.{v} Cᵒᵖ} {x y : G ⟶ G'}
+    (h : (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map x =
+      (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map y) (n : ℕ) :
+    (tor (C := C) (n + 1)).map x = (tor (n + 1)).map y := by
+  rw [MorphismIdeal.quotientFunctor_map_eq_iff, ExactStructure.mem_projectiveStableIdeal_iff,
+    ObjectProperty.factorsThrough_iff] at h
+  obtain ⟨Q, hQ, i, p, hip⟩ := h
+  have := (ExactStructure.abelian_isProjective_iff Q).1 hQ
+  rw [← sub_eq_zero, ← Functor.map_sub, hip, Functor.map_comp,
+    (Functor.isZero _ fun N ↦ isZero_tor_succ_of_projective_right Q N n).eq_zero_of_tgt
+      ((tor (n + 1)).map i), zero_comp]
 
 /-- **`Tor` of the transpose is well defined on stable maps.** If two morphisms of presentations
 `a b : g ⟶ f` induce maps `u u' : coker g ⟶ coker f` with the same class in the projective stable
-category, then `Tr a` and `Tr b` induce the same map on `Tor_{n+1}(-, N)`. Indeed `Tr a - Tr b`
-factors through the projective dual `(g.left)^∨`. -/
+category, then `Tr a` and `Tr b` induce the same map on `Tor_{n+1}(-, N)`. -/
 theorem tor_map_transposeMap_eq {f g : Arrow (proj C).FullSubcategory} {a b : g ⟶ f}
     {u u' : cokernel g.hom.hom ⟶ cokernel f.hom.hom}
     (hu : cokernel.π g.hom.hom ≫ u = a.right.hom ≫ cokernel.π f.hom.hom)
     (hu' : cokernel.π g.hom.hom ≫ u' = b.right.hom ≫ cokernel.π f.hom.hom)
     (h : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u =
       (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map u') (n : ℕ) :
-    (tor (n + 1)).map (transposeMap a) = (tor (n + 1)).map (transposeMap b) := by
-  -- `u - u'` lifts along the projective cover `f.right ⟶ coker f`.
-  obtain ⟨t, ht⟩ := (ExactStructure.mem_projectiveStableIdeal_iff_of_isDeflation
-    ((ExactStructure.abelian_isDeflation_iff (cokernel.π f.hom.hom)).2 inferInstance)
-    ((ExactStructure.abelian_isProjective_iff f.right.obj).2 inferInstance) (u - u')).1
-    ((MorphismIdeal.quotientFunctor_map_eq_iff _).1 h)
-  -- Hence `a.right - b.right` agrees with `s ≫ f` after precomposition with `g`.
-  have hz : (a.right.hom - b.right.hom - cokernel.π g.hom.hom ≫ t) ≫ cokernel.π f.hom.hom = 0 := by
-    simp only [Preadditive.sub_comp, Category.assoc, ht, Preadditive.comp_sub, ← hu, ← hu',
-      sub_self]
-  let s : g.right ⟶ f.left :=
-    ObjectProperty.homMk ((ShortComplex.exact_cokernel f.hom.hom).liftFromProjective _ hz)
-  have hs : g.hom ≫ s ≫ f.hom = g.hom ≫ a.right - g.hom ≫ b.right := by
-    refine (proj C).ι.map_injective ?_
-    have := (ShortComplex.exact_cokernel f.hom.hom).liftFromProjective_comp _ hz
-    simp only [Functor.map_comp, Functor.map_sub]
-    simp only [ObjectProperty.ι_map, s, ObjectProperty.homMk_hom, this, Preadditive.comp_sub,
-      cokernel.condition_assoc, zero_comp, sub_zero]
-  -- Dually, `Tr a - Tr b` factors through `(g.left)^∨`.
-  let d := (projDualFunctor C).map a.left.op - (projDualFunctor C).map b.left.op -
-    (projDualFunctor C).map s.op ≫ (projDualFunctor C).map g.hom.op
-  have hw : (projDualFunctor C).map f.hom.op ≫ d = 0 := by
-    simp only [d, Preadditive.comp_sub, ← Functor.map_comp, ← op_comp, Arrow.w, Category.assoc, hs,
-      op_sub, Functor.map_sub, sub_self]
-  have hfac : transposeMap a - transposeMap b =
-      cokernel.desc _ d.hom (congrArg InducedCategory.Hom.hom hw) ≫
-        cokernel.π ((projDualFunctor C).map g.hom.op).hom := by
-    have hd : d.hom = ((projDualFunctor C).map a.left.op).hom -
-        ((projDualFunctor C).map b.left.op).hom -
-          ((projDualFunctor C).map s.op).hom ≫ ((projDualFunctor C).map g.hom.op).hom := by
-      simp only [d, ← ObjectProperty.ι_map, Functor.map_sub, Functor.map_comp]
-    refine coequalizer.hom_ext ?_
-    rw [cokernel.π_desc_assoc, hd]
-    simp only [Preadditive.comp_sub, π_transposeMap, Preadditive.sub_comp, Category.assoc,
-      cokernel.condition, comp_zero, sub_zero]
-  rw [← sub_eq_zero, ← Functor.map_sub, hfac, Functor.map_comp,
-    (Functor.isZero _ fun N ↦ isZero_tor_succ_of_projective_right _ N n).eq_zero_of_src
-      ((tor (n + 1)).map (cokernel.π ((projDualFunctor C).map g.hom.op).hom)), comp_zero]
+    (tor (n + 1)).map (transposeMap a) = (tor (n + 1)).map (transposeMap b) :=
+  tor_map_eq_of_projectiveStableFunctor_map_eq
+    ((projectiveStableFunctor_map_transposeMap_eq_iff hu hu').2 h) n
 
 /-- **Projectivity test.** If `Tor₁(Tr f, coker f)` vanishes, then `coker f` is projective. -/
 theorem projective_of_isZero_tor_transpose

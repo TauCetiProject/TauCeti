@@ -59,17 +59,21 @@ def transposeMap {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
     transpose f.hom ⟶ transpose g.hom :=
   (ofFinitelyPresented Cᵒᵖ).map ((presentationCokernel Cᵒᵖ).map ((projDualArrow C).map a.op))
 
+/-- The map of transposes is the map of cokernels of the dual presentations, the functor from which
+the stable transpose duality `TauCeti.ModCat.stableTransposeEquivalence` is built. -/
+theorem transposeMap_def {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
+    transposeMap a =
+      (ofFinitelyPresented Cᵒᵖ).map ((presentationCokernel Cᵒᵖ).map ((projDualArrow C).map a.op)) :=
+  (rfl)
+
 /-- On the cokernel projections, the map of transposes induced by `a : g ⟶ f` is the dual of the
 source component `a.left : g.left ⟶ f.left`. -/
 @[reassoc (attr := simp)]
 theorem π_transposeMap {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
     cokernel.π ((projDualFunctor C).map f.hom.op).hom ≫ transposeMap a =
       ((projDualFunctor C).map a.left.op).hom ≫
-        cokernel.π ((projDualFunctor C).map g.hom.op).hom := by
-  refine ObjectProperty.hom_ext _ ?_
-  simpa only [transposeMap, ObjectProperty.ιOfLE_map, presentationCokernel_map_hom,
-    projDualArrow_map_right, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom]
-    using congrArg InducedCategory.Hom.hom (cokernel.π_desc _ _ _)
+        cokernel.π ((projDualFunctor C).map g.hom.op).hom :=
+  π_presentationCokernel_map ((projDualArrow C).map a.op)
 
 /-- The identity morphism of presentations induces the identity of the transpose. -/
 @[simp]
@@ -77,6 +81,7 @@ theorem transposeMap_id (f : Arrow (proj C).FullSubcategory) : transposeMap (�
   coequalizer.hom_ext (by simp)
 
 /-- The transpose is contravariant in the presentation. -/
+@[simp, reassoc]
 theorem transposeMap_comp {f g h : Arrow (proj C).FullSubcategory} (a : h ⟶ g) (b : g ⟶ f) :
     transposeMap (a ≫ b) = transposeMap b ≫ transposeMap a :=
   coequalizer.hom_ext (by simp)

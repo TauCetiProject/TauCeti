@@ -298,6 +298,18 @@ theorem ofPresentationFunctor_map_eq_zero_iff {f g : Arrow (proj C).FullSubcateg
     exact ObjectProperty.hom_ext _
       (congrArg (fun φ : cokernel f.hom.hom ⟶ cokernel g.hom.hom ↦ φ.hom) h)
 
+/-- Two morphisms of presentations agree in the finite stable category exactly when the maps of
+cokernels they induce agree in the projective stable category of all modules. -/
+theorem ofPresentationFunctor_map_eq_iff {f g : Arrow (proj C).FullSubcategory} (a b : f ⟶ g) :
+    (ofPresentationFunctor C).map a = (ofPresentationFunctor C).map b ↔
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map ((presentationCokernel C).map a)) =
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map ((presentationCokernel C).map b)) := by
+  rw [ofPresentationFunctor_eq, Functor.comp_map, Functor.comp_map,
+    MorphismIdeal.quotientFunctor_map_eq_iff, MorphismIdeal.quotientFunctor_map_eq_iff,
+    projInMod_factorIdeal_eq_comap, MorphismIdeal.mem_comap_hom, Functor.map_sub]
+
 end StableFP
 
 end TauCeti.ModCat
