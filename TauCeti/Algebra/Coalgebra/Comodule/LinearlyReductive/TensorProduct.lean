@@ -49,19 +49,13 @@ linearly reductive exactly when both factors are. -/
 theorem isLinearlyReductive_tensorProduct_iff :
     IsLinearlyReductive.{u, max v w, u} k (H ⊗[k] K) ↔
       IsLinearlyReductive.{u, v, u} k H ∧ IsLinearlyReductive.{u, w, u} k K := by
-  have : Module.Flat k H := let := Algebra.semiringToRing k (A := H); inferInstance
-  have : Module.Flat k K := let := Algebra.semiringToRing k (A := K); inferInstance
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hH, hK⟩ ↦ ?_⟩
-  · refine h.of_injective (Bialgebra.TensorProduct.includeLeft (H₂ := K)).toCoalgHom ?_
-    rw [BialgHom.coe_toCoalgHom, ← BialgHom.coe_toAlgHom,
-      Bialgebra.TensorProduct.includeLeft_toAlgHom]
-    exact Algebra.TensorProduct.includeLeft_injective
-      (Function.LeftInverse.injective (Bialgebra.counit_algebraMap (R := k) (A := K)))
-  · refine h.of_injective (Bialgebra.TensorProduct.includeRight (H₁ := H)).toCoalgHom ?_
-    rw [BialgHom.coe_toCoalgHom, ← BialgHom.coe_toAlgHom,
-      Bialgebra.TensorProduct.includeRight_toAlgHom]
-    exact Algebra.TensorProduct.includeRight_injective
-      (Function.LeftInverse.injective (Bialgebra.counit_algebraMap (R := k) (A := H)))
+  · exact h.of_injective (Bialgebra.TensorProduct.includeLeft (H₂ := K)).toCoalgHom
+      (Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectLeft (R := k))
+        (DFunLike.congr_fun Bialgebra.TensorProduct.projectLeft_comp_includeLeft))
+  · exact h.of_injective (Bialgebra.TensorProduct.includeRight (H₁ := H)).toCoalgHom
+      (Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectRight (R := k))
+        (DFunLike.congr_fun Bialgebra.TensorProduct.projectRight_comp_includeRight))
   · obtain ⟨φ, hφ, h1⟩ := isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hH
     obtain ⟨ψ, hψ, h2⟩ := isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hK
     refine isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mpr
