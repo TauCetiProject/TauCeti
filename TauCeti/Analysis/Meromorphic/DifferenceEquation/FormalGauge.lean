@@ -90,10 +90,9 @@ theorem existsUnique_blockUnitriangular_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι
     (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
     ∃! F : Matrix ι ι 𝕜⸨X⸩,
       F.BlockUnitriangular μ ∧
-        F.map (LaurentSeries.rescale q) * (scaleRowsBySlope μ C.val).map (laurentSeries 0) =
-          A.map (laurentSeries 0) * F := by
-  rw [map_laurentSeries_scaleRowsBySlope]
-  exact LaurentSeries.existsUnique_blockUnitriangular_map_rescale_mul_eq q hC
+        F.map (LaurentSeries.rescale q) * LaurentSeries.scaleRowsBySlope μ C.val =
+          A.map (laurentSeries 0) * F :=
+  LaurentSeries.existsUnique_blockUnitriangular_map_rescale_mul_eq q hC
     (LaurentSeries.blockTriangular_scaleRowsBySlope μ hC) (fun _ _ _ ↦ rfl)
     (hA_tri.map (laurentSeries 0)) (map_laurentSeries_apply_of_eq hA_diag)
 

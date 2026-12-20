@@ -98,6 +98,12 @@ theorem rescale_single (a : Rˣ) (n : ℤ) (c : R) :
   · simp
   · simp [coeff_single_of_ne h]
 
+/-- Rescaling fixes Laurent series coming from the coefficient ring. -/
+@[simp] theorem rescale_algebraMap (q : Rˣ) (x : R) :
+    rescale q (algebraMap R R⸨X⸩ x) = algebraMap R R⸨X⸩ x := by
+  simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+    HahnSeries.C_apply, rescale_single, zpow_zero, Units.val_one, one_mul]
+
 /-- On power series, rescaling Laurent series is `PowerSeries.rescale`. -/
 @[simp]
 theorem rescale_coe (a : Rˣ) (f : R⟦X⟧) :

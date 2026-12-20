@@ -24,7 +24,7 @@ type `ι`. For a constant matrix `C`, the formal graded model `scaleRowsBySlope 
 `X ^ (-μ i) * C i j` over the formal Laurent series field `K⸨X⸩`.
 
 This file constructs the formal single-block `q`-difference operator
-`X ↦ X(qX) (X^(-n) B) - (X^(-m) A) X(X)` (`blockDiffOp`), records its coefficientwise forward
+`Y ↦ Y(qX) (X^(-n) B) - (X^(-m) A) Y(X)` (`blockDiffOp`), records its coefficientwise forward
 recurrence (`coeff_blockDiffOp_apply`), and proves that for `m < n` and invertible `B` it is a
 bijection on `Matrix α β K⸨X⸩` (`blockDiffOp_bijective`, `blockDiffEquiv`) by reduction to
 `Matrix.rescale_map_sub_mul_mul_bijective`.
@@ -162,7 +162,7 @@ section BlockDiffOp
 variable {R α β : Type*} [CommRing R] [Fintype α] [Fintype β]
 
 /-- The formal linear block difference operator
-`X ↦ X(qX) (X^(-n) B) - (X^(-m) A) X(X)` on `α × β` matrices over `R⸨X⸩`. -/
+`Y ↦ Y(qX) (X^(-n) B) - (X^(-m) A) Y(X)` on `α × β` matrices over `R⸨X⸩`. -/
 def blockDiffOp (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix β β R) :
     Matrix α β R⸨X⸩ →ₗ[R] Matrix α β R⸨X⸩ :=
   (mulRightLinearMap α R
@@ -190,8 +190,9 @@ theorem single_smul_blockDiffOp (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : 
   rw [blockDiffOp_apply, Matrix.mul_smul, Matrix.smul_mul, smul_sub, smul_smul, smul_smul,
     hcancel, one_smul, HahnSeries.single_mul_single, mul_one, ← sub_eq_add_neg, Matrix.smul_mul]
 
-/-- In Laurent degree `k`, the formal block difference operator acts by
-`X_{k + n} ↦ q ^ (k + n) X_{k + n} B - A X_{k + m}`, giving a forward recurrence when `m < n`. -/
+/-- If `Y_ℓ` is the coefficient matrix of the input in degree `ℓ`, the degree-`k` coefficient
+of the output is `q ^ (k + n) Y_{k + n} B - A Y_{k + m}`. This gives a forward recurrence
+when `m < n`. -/
 theorem coeff_blockDiffOp_apply (q : Rˣ) (m n : ℤ) (A : Matrix α α R) (B : Matrix β β R)
     (X : Matrix α β R⸨X⸩) (i : α) (j : β) (k : ℤ) :
     (blockDiffOp q m n A B X i j).coeff k =
@@ -592,10 +593,7 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
     -- The Laurent algebra here factors through power series.
     let ψ : K⸨X⸩ →ₐ[K] K⸨X⸩ :=
       { (rescale q).toRingEquiv.toRingHom with
-        commutes' := fun x ↦ by
-          change rescale q _ = _
-          simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
-            HahnSeries.C_apply, rescale_single, zpow_zero, Units.val_one, one_mul] }
+        commutes' := rescale_algebraMap q }
     have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' :=
       Matrix.map_map_algebraMap_mul_mul_map_algebraMap
         ψ D.val F D⁻¹.val
