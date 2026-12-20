@@ -28,22 +28,25 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 
 * `CategoryTheory.Pseudofunctor.pushHom`: the transport of a morphism `F a X ⟶ F b Y` along `c`, as
   a morphism `F (a ≫ c) X ⟶ F (b ≫ c) Y`.
-* `CategoryTheory.FilteredTwoColimit`: the category that models the 2-colimit.
-* `CategoryTheory.FilteredTwoColimit.homMk`: the morphism given by a morphism at a stage.
-* `CategoryTheory.FilteredTwoColimit.Hom.lift`: a function on morphisms, given at the stages.
-* `CategoryTheory.FilteredTwoColimit.ι`: the functor from a stage to the 2-colimit.
-* `CategoryTheory.FilteredTwoColimit.ιCompIso`: the isomorphism `F a ⋙ ι j ≅ ι i` for `a : i ⟶ j`.
+* `TauCeti.CategoryTheory.FilteredTwoColimit`: the category that models the 2-colimit.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.homMk`: the morphism given by a morphism at a stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.Hom.lift`: a function on morphisms, given at the
+  stages.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.ι`: the functor from a stage to the 2-colimit.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso`: the isomorphism `F a ⋙ ι j ≅ ι i` for
+  `a : i ⟶ j`.
 
 ## Main results
 
-* `CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
-* `CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are equal
-  exactly when they agree at a later stage.
-* `CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
-  `CategoryTheory.FilteredTwoColimit.ιCompIso_comp_hom_app`: the isomorphisms `ιCompIso` are
+* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are
+  equal exactly when they agree at a later stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_comp_hom_app`: the isomorphisms `ιCompIso` are
   compatible with the coherence isomorphisms of `F`.
-* `CategoryTheory.FilteredTwoColimit.faithful_ι`, `CategoryTheory.FilteredTwoColimit.full_ι`: the
-  functor from a stage is faithful (full) if the transition functors out of that stage are.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.faithful_ι`,
+  `TauCeti.CategoryTheory.FilteredTwoColimit.full_ι`: the functor from a stage is faithful (full) if
+  the transition functors out of that stage are.
 
 ## References
 
@@ -136,10 +139,18 @@ lemma pushHom_map {X' : F.obj (.mk i)} (f : X ⟶ X') {a : i ⟶ k} (c : k ⟶ l
 
 end Pseudofunctor
 
+end CategoryTheory
+
+namespace TauCeti.CategoryTheory
+
+open _root_.CategoryTheory Bicategory Pseudofunctor
+
+variable {J : Type u} [Category.{v} J] {F : LocallyDiscrete J ⥤ᵖ Cat.{v', u'}}
+
 variable (F) in
 /-- The type of objects of the category that models the 2-colimit of a pseudofunctor `F` from a
 filtered category `J` to `Cat`: pairs of a stage `j` and an object of `F j`. The category structure
-is `CategoryTheory.FilteredTwoColimit.instCategory`. -/
+is `TauCeti.CategoryTheory.FilteredTwoColimit.instCategory`. -/
 structure FilteredTwoColimit where
   /-- The stage at which the object is given. -/
   stage : J
@@ -432,7 +443,8 @@ def Hom.lift {α : Sort*}
     rintro r s ⟨l, c, d, ac, bc, hr, hr', hs, hs', h⟩
     rw [← hg r.a r.b r.φ c ac bc hr hr', h, hg])
 
-/-- The value of `CategoryTheory.FilteredTwoColimit.Hom.lift` on a morphism given at a stage. -/
+/-- The value of `TauCeti.CategoryTheory.FilteredTwoColimit.Hom.lift` on a morphism given at a
+stage. -/
 @[simp]
 theorem Hom.lift_homMk {α : Sort*}
     (g : ∀ ⦃k : J⦄ (a : X.stage ⟶ k) (b : Y.stage ⟶ k),
@@ -491,7 +503,7 @@ morphisms out of `(ι F j).obj X` mention the stage and the object of `(ι F j).
 def ι (j : J) : F.obj (.mk j) ⥤ FilteredTwoColimit F where
   obj X := ⟨j, X⟩
   map f := homMk (𝟙 j) (𝟙 j) ((F.map (𝟙 j).toLoc).toFunctor.map f)
-  map_id X := by rw [Functor.map_id]; exact homMk_id (X := ⟨j, X⟩) (𝟙 j)
+  map_id X := by rw [CategoryTheory.Functor.map_id]; exact homMk_id (X := ⟨j, X⟩) (𝟙 j)
   map_comp f g := by rw [Functor.map_comp, homMk_comp_homMk]
 
 variable {i j : J}
@@ -590,9 +602,10 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
     ι_map_eq_homMk _ (𝟙 k), homMk_comp_homMk, homMk_comp_homMk]
   refine congrArg (homMk (X := ⟨k, (F.map ab.toLoc).toFunctor.obj X⟩) (Y := ⟨i, X⟩) (𝟙 k) ab) ?_
   rw [← F.map_compIso_inv_comp_compIso_inv a b (𝟙 k) ab b ab h (Category.comp_id b)
-    (Category.comp_id ab) h, ← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id,
+    (Category.comp_id ab) h, ← Functor.map_comp_assoc, Iso.hom_inv_id,
+      CategoryTheory.Functor.map_id,
     Category.id_comp]
 
 end FilteredTwoColimit
 
-end CategoryTheory
+end TauCeti.CategoryTheory
