@@ -80,9 +80,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`, over any coefficient ring:
   the evaluated Latour cells of the critical points of index `0`;
   `augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq` is the
   same statement for `rowFiniteMorseDirectCocycle`.
-* `homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq`:
-  under the same condition, the direct map of a commutative square of fibrations is the map of
-  total spaces under Brown's isomorphisms.
+* Under the same condition, the direct map of a commutative square of fibrations is the map of
+  total spaces under Brown's isomorphisms
+  (`homologyMap_fibrationDirectMap_morseBrownModelDirectCocycle_fibrationHomologyIso_hom_of_augment_eq`).
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
 only unit is `1`, for chains of fundamental classes:
