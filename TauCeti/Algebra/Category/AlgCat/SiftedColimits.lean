@@ -49,19 +49,6 @@ variable (c) in
 private abbrev leg (i : J) : F.obj i →ₗ[k] c.pt := (c.ι.app i).hom
 
 omit [IsSifted J] in
-private lemma leg_map {i j : J} (u : i ⟶ j) (x : F.obj i) : leg c j (F.map u x) = leg c i x :=
-  congr($(c.w u) x)
-
--- The next two lemmas are the results on modules for elements `x : F i` of the algebra.
-private lemma exists_leg_eq (hc : IsColimit c) (a : c.pt) :
-    ∃ (i : J) (x : F.obj i), leg c i x = a :=
-  ModuleCat.exists_ι_apply_eq_of_isSifted hc a
-
-private lemma exists_leg_eq_pair (hc : IsColimit c) (a b : c.pt) :
-    ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
-  ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
-
-omit [IsSifted J] in
 /-- The multiplications of the stages are compatible with the transition maps. -/
 private lemma map_mul_apply {t t' : J} (w : t ⟶ t') (x y : F.obj t) :
     (F ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)).map w (LinearMap.mul k (F.obj t) x y) =
@@ -84,22 +71,32 @@ private noncomputable def unit : c.pt := leg c (IsSifted.nonempty : Nonempty J).
 /-- The unit of each stage has the class `unit c`. -/
 private lemma leg_one (i : J) : leg c i 1 = unit c := by
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i (IsSifted.nonempty : Nonempty J).some
-  rw [unit, ← leg_map u, ← leg_map v, map_one (F.map u).hom, map_one (F.map v).hom]
+  have hu : leg c t (F.map u 1) = leg c i 1 := c.w_apply u (1 : F.obj i)
+  have hv : leg c t (F.map v 1) = unit c :=
+    c.w_apply v (1 : F.obj (IsSifted.nonempty : Nonempty J).some)
+  rw [← hu, ← hv, map_one (F.map u).hom, map_one (F.map v).hom]
 
 private lemma mulMap_unit (hc : IsColimit c) (a : c.pt) : mulMap hc a (unit c) = a := by
-  obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
+  obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
+    ModuleCat.exists_ι_apply_eq_of_isSifted hc a
   rw [← leg_one i, mulMap_leg, mul_one]
 
 private lemma unit_mulMap (hc : IsColimit c) (a : c.pt) : mulMap hc (unit c) a = a := by
-  obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
+  obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
+    ModuleCat.exists_ι_apply_eq_of_isSifted hc a
   rw [← leg_one i, mulMap_leg, one_mul]
 
 private lemma mulMap_assoc (hc : IsColimit c) (a b d : c.pt) :
     mulMap hc (mulMap hc a b) d = mulMap hc a (mulMap hc b d) := by
-  obtain ⟨i, x, y, rfl, rfl⟩ := exists_leg_eq_pair hc a b
-  obtain ⟨j, z, rfl⟩ := exists_leg_eq hc d
+  obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
+    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
+  obtain ⟨j, z, rfl⟩ : ∃ (j : J) (z : F.obj j), leg c j z = d :=
+    ModuleCat.exists_ι_apply_eq_of_isSifted hc d
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-  rw [← leg_map u x, ← leg_map u y, ← leg_map v z]
+  have hx : leg c t (F.map u x) = leg c i x := c.w_apply u x
+  have hy : leg c t (F.map u y) = leg c i y := c.w_apply u y
+  have hz : leg c t (F.map v z) = leg c j z := c.w_apply v z
+  rw [← hx, ← hy, ← hz]
   simp only [mulMap_leg, mul_assoc]
 
 /-- (Implementation): the ring structure on the colimit of the underlying modules. -/
@@ -134,7 +131,7 @@ private noncomputable def coconeOfIsSifted (hc : IsColimit c) : Cocone F where
     AlgCat.ofHom (AlgHom.ofLinearMap (leg c i) (leg_one i) fun x y ↦ (mulMap_leg hc x y).symm)
   ι.naturality i j u := by
     ext x
-    exact leg_map u x
+    exact c.w_apply u x
 
 /-- The linear map from the colimit to the vertex of a cocone of algebras. -/
 private noncomputable def descLinear (hc : IsColimit c) (s : Cocone F) : c.pt →ₗ[k] s.pt :=
@@ -150,7 +147,8 @@ private lemma descLinear_unit (hc : IsColimit c) (s : Cocone F) : descLinear hc 
 
 private lemma descLinear_mulMap (hc : IsColimit c) (s : Cocone F) (a b : c.pt) :
     descLinear hc s (mulMap hc a b) = descLinear hc s a * descLinear hc s b := by
-  obtain ⟨i, x, y, rfl, rfl⟩ := exists_leg_eq_pair hc a b
+  obtain ⟨i, x, y, rfl, rfl⟩ : ∃ (i : J) (x y : F.obj i), leg c i x = a ∧ leg c i y = b :=
+    ModuleCat.exists_ι_apply_eq_pair_of_isSifted hc a b
   rw [mulMap_leg, descLinear_leg, descLinear_leg, descLinear_leg, map_mul]
 
 /-- The lifted cocone is colimiting. -/
@@ -166,7 +164,8 @@ private noncomputable def isColimitCoconeOfIsSifted (hc : IsColimit c) :
     exact descLinear_leg hc s i x
   uniq s m hm := by
     ext a
-    obtain ⟨i, x, rfl⟩ := exists_leg_eq hc a
+    obtain ⟨i, x, rfl⟩ : ∃ (i : J) (x : F.obj i), leg c i x = a :=
+      ModuleCat.exists_ι_apply_eq_of_isSifted hc a
     exact congr($(hm i) x).trans (descLinear_leg hc s i x).symm
 
 /-- The forgetful functor from algebras to modules creates sifted colimits. -/

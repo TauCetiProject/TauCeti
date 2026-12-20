@@ -49,11 +49,6 @@ variable {R : Type*} [Ring R] {F : J ⥤ ModuleCat.{w} R}
 /-- The leg of a cocone at the stage `i`, as a linear map to the vertex. -/
 private abbrev leg (c : Cocone F) (i : J) : F.obj i →ₗ[R] c.pt := (c.ι.app i).hom
 
-/-- The legs of a cocone are compatible with the transition maps, on elements. -/
-private theorem leg_map (c : Cocone F) {i j : J} (u : i ⟶ j) (x : F.obj i) :
-    (c.ι.app j).hom (F.map u x) = (c.ι.app i).hom x :=
-  congr($(c.w u) x)
-
 /-- Every element of a sifted colimit of modules comes from one stage. -/
 theorem exists_ι_apply_eq_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColimit c) (a : c.pt) :
     ∃ (i : J) (x : F.obj i), (c.ι.app i).hom x = a := by
@@ -65,8 +60,8 @@ theorem exists_ι_apply_eq_of_isSifted [IsSifted J] {c : Cocone F} (hc : IsColim
       add_mem' := by
         rintro _ _ ⟨i, x, rfl⟩ ⟨j, y, rfl⟩
         obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-        exact ⟨t, F.map u x + F.map v y, by
-          rw [map_add, leg_map, leg_map]⟩
+        exact ⟨t, F.map u x + F.map v y, 
+          (map_add (leg c t) _ _).trans (congrArg₂ (· + ·) (c.w_apply u x) (c.w_apply v y))⟩
       smul_mem' := by
         rintro r _ ⟨i, x, rfl⟩
         exact ⟨i, r • x, map_smul _ _ _⟩ }
@@ -82,7 +77,7 @@ theorem exists_ι_apply_eq_pair_of_isSifted [IsSifted J] {c : Cocone F} (hc : Is
   obtain ⟨i, x, rfl⟩ := exists_ι_apply_eq_of_isSifted hc a
   obtain ⟨j, y, rfl⟩ := exists_ι_apply_eq_of_isSifted hc b
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-  exact ⟨t, F.map u x, F.map v y, leg_map c u x, leg_map c v y⟩
+  exact ⟨t, F.map u x, F.map v y, c.w_apply u x, c.w_apply v y⟩
 
 end Ring
 
@@ -105,7 +100,8 @@ private lemma leg_bilinear_eq [IsSifted J] (cH : Cocone H)
     (fun Z Z' w ↦ ?_) (StructuredArrow.mk (u, v)) (StructuredArrow.mk (u', v'))
   have h₁ : Z.hom.1 ≫ w.right = Z'.hom.1 := congrArg _root_.Prod.fst (StructuredArrow.w w)
   have h₂ : Z.hom.2 ≫ w.right = Z'.hom.2 := congrArg _root_.Prod.snd (StructuredArrow.w w)
-  rw [← leg_map cH w.right, hβ, ← h₁, ← h₂]
+  refine (cH.w_apply w.right _).symm.trans ?_
+  rw [hβ, ← h₁, ← h₂]
   simp
 
 /-- An element `x` of one stage of `F` gives a linear map between the colimits of `G` and `H`. -/
@@ -170,7 +166,9 @@ theorem bilinear_ext_of_isSifted [IsSifted J] {cF : Cocone F} (hF : IsColimit cF
   obtain ⟨i, x, rfl⟩ := exists_ι_apply_eq_of_isSifted hF a
   obtain ⟨j, y, rfl⟩ := exists_ι_apply_eq_of_isSifted hG b
   obtain ⟨t, u, v, -⟩ := IsSiftedOrEmpty.cocone_objs i j
-  rw [← leg_map cF u x, ← leg_map cG v y, h]
+  have hx : leg cF t (F.map u x) = leg cF i x := cF.w_apply u x
+  have hy : leg cG t (G.map v y) = leg cG j y := cG.w_apply v y
+  rw [← hx, ← hy, h]
 
 /-- **Bilinear maps on sifted colimits.** Let `β t : F t → G t → H t` be bilinear maps that are
 compatible with the transition maps of three diagrams of modules over a sifted category. This is the
