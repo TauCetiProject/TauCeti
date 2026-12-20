@@ -16,10 +16,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 Let `V` be a Riemannian vector bundle with a metric connection `∇`, let `φ` be a field of real
 two-forms on `V`, and let `K` be the field of endomorphisms metric-dual to it,
-`φ(u, w) = ⟪K u, w⟫`; then `K` is skew-adjoint. On an almost Hermitian manifold with `V` the
-tangent bundle and `φ = F` the real curvature form of a connection on a line bundle, `K` is the
-skew endomorphism of `F`, and the Hermitian part `B(v, w) = (F(v, J w) + F(w, J v)) / 2` of `F`
-is the symmetric endomorphism `-(J K + K J) / 2` of
+`φ(u, w) = ⟪K u, w⟫`; then `K` is skew-adjoint
+(`ContinuousAlternatingMap.inner_apply_eq_neg_inner_apply_of_apply_vecCons_eq_inner`). On an
+almost Hermitian manifold with `V` the tangent bundle and `φ = F` the real curvature form of a
+connection on a line bundle, `K` is the skew endomorphism of `F`, and the Hermitian part
+`B(v, w) = (F(v, J w) + F(w, J v)) / 2` of `F` is the symmetric endomorphism `-(J K + K J) / 2` of
 `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.HermitianPart`.
 
 Since the metric is parallel, the identification `φ ↔ K` commutes with covariant
@@ -36,7 +37,9 @@ differentiation. For the connections induced on two-forms
   (`CovariantDerivative.IsMetricCompatible.roughLaplacian_continuousAlternatingMap_apply_eq_inner`).
 
 For a skew-adjoint `J` the Hermitian part of `K` is read off `φ` along `J`,
-`-⟪(J K + K J) u, u⟫ / 2 = φ(u, J u)`, and likewise for `∇*∇K` and `∇*∇φ`. So Hamilton's maximum
+`-⟪(J K + K J) u, u⟫ / 2 = φ(u, J u)`
+(`ContinuousAlternatingMap.neg_inner_comp_add_comp_apply_self_div_two_eq_apply_vecCons`), and
+likewise for `∇*∇K` and `∇*∇φ`. So Hamilton's maximum
 principle for the Hermitian part with a non-parallel `J`
 (`CovariantDerivative.IsMetricCompatible.forall_le_neg_inner_comp_add_comp_apply_self_div_two`)
 can be stated with the rough Laplacian of the form itself: if at every unit vector `v` minimizing
@@ -72,6 +75,29 @@ open Bundle FiberBundle Module
 open scoped ContDiff Manifold RealInnerProductSpace
 
 noncomputable section
+
+namespace ContinuousAlternatingMap
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+
+/-- **The metric dual of a two-form is skew-adjoint.** If `ψ(p, q) = ⟪L p, q⟫` for a two-form `ψ`
+and an endomorphism `L`, then `⟪L u, w⟫ = -⟪u, L w⟫`. -/
+theorem inner_apply_eq_neg_inner_apply_of_apply_vecCons_eq_inner (ψ : W [⋀^Fin 2]→L[ℝ] ℝ)
+    {L : W →L[ℝ] W} (h : ∀ p q, ψ ![p, q] = ⟪L p, q⟫) (u w : W) : ⟪L u, w⟫ = -⟪u, L w⟫ := by
+  rw [← h, ψ.apply_vecCons_swap, h, real_inner_comm]
+
+/-- **The Hermitian part of the metric dual of a two-form, read off along `J`.** If
+`ψ(p, q) = ⟪L p, q⟫` for a two-form `ψ` and an endomorphism `L`, and `J` is skew-adjoint, then
+`-⟪(J L + L J) u, u⟫ / 2 = ψ(u, J u)`. -/
+theorem neg_inner_comp_add_comp_apply_self_div_two_eq_apply_vecCons (ψ : W [⋀^Fin 2]→L[ℝ] ℝ)
+    {L J : W →L[ℝ] W} (h : ∀ p q, ψ ![p, q] = ⟪L p, q⟫) (hJ : ∀ p q, ⟪J p, q⟫ = -⟪p, J q⟫)
+    (u : W) : -⟪(J.comp L + L.comp J) u, u⟫ / 2 = ψ ![u, J u] := by
+  have h₁ : ⟪J (L u), u⟫ = -ψ ![u, J u] := by rw [hJ, h, real_inner_comm]
+  have h₂ : ⟪L (J u), u⟫ = -ψ ![u, J u] := by rw [← h, ψ.apply_vecCons_swap]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, inner_add_left, h₁, h₂]
+  ring
+
+end ContinuousAlternatingMap
 
 namespace CovariantDerivative.IsMetricCompatible
 
@@ -188,26 +214,18 @@ theorem forall_le_apply_vecCons_self_apply (hcov : cov.IsMetricCompatible)
           2 * finrank ℝ E * ‖cov.hom cov J x‖ * ‖cov.hom cov K x‖ <
         (cov.continuousAlternatingMap (Fin 2) (trivial ℝ)).roughLaplacian
           (leviCivitaConnection I M) φ x ![v, J x v])
-    (x : M) (u : V x) : -C * ‖u‖ ^ 2 ≤ φ x ![u, J x u] := by
-  -- For a two-form `ψ` with endomorphism `L`, the Hermitian part of `L` is read off `ψ(·, J ·)`.
-  have key (x : M) (ψ : V x [⋀^Fin 2]→L[ℝ] ℝ) (L : V x →L[ℝ] V x)
-      (h : ∀ p q, ψ ![p, q] = ⟪L p, q⟫) (u : V x) :
-      -⟪((J x).comp L + L.comp (J x)) u, u⟫ / 2 = ψ ![u, J x u] := by
-    have h₁ : ⟪J x (L u), u⟫ = -ψ ![u, J x u] := by rw [hJs, h, real_inner_comm]
-    have h₂ : ⟪L (J x u), u⟫ = -ψ ![u, J x u] := by
-      rw [← h, ContinuousAlternatingMap.apply_vecCons_swap]
-    simp only [add_apply, ContinuousLinearMap.comp_apply, inner_add_left, h₁, h₂]
-    ring
-  have hKs (x : M) (u w : V x) : ⟪K x u, w⟫ = -⟪u, K x w⟫ := by
-    rw [← hrel, ContinuousAlternatingMap.apply_vecCons_swap, hrel, real_inner_comm]
+    (x : M) : ∀ u : V x, -C * ‖u‖ ^ 2 ≤ φ x ![u, J x u] := by
+  intro u
   have hB (y : M) (w : V y) :
       -⟪((J y).comp (K y) + (K y).comp (J y)) w, w⟫ / 2 = φ y ![w, J y w] :=
-    key y (φ y) (K y) (hrel y) w
-  refine (hcov.forall_le_neg_inner_comp_add_comp_apply_self_div_two hJ hK hJs hKs hpar
+    (φ y).neg_inner_comp_add_comp_apply_self_div_two_eq_apply_vecCons (hrel y) (hJs y) w
+  refine (hcov.forall_le_neg_inner_comp_add_comp_apply_self_div_two hJ hK hJs
+    (fun y ↦ (φ y).inner_apply_eq_neg_inner_apply_of_apply_vecCons_eq_inner (hrel y)) hpar
     (fun x v hv hmin hlt ↦ ?_) x u).trans_eq (hB x u)
   simp only [hB] at hmin hlt
-  rw [key x _ _ fun p q ↦ roughLaplacian_continuousAlternatingMap_apply_eq_inner hcov
-    (leviCivitaConnection I M) hrel hφ hK x p q]
+  rw [ContinuousAlternatingMap.neg_inner_comp_add_comp_apply_self_div_two_eq_apply_vecCons _
+    (fun p q ↦ roughLaplacian_continuousAlternatingMap_apply_eq_inner hcov
+      (leviCivitaConnection I M) hrel hφ hK x p q) (hJs x)]
   exact hΔ x v hv hmin hlt
 
 end MaximumPrinciple
