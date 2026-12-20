@@ -62,6 +62,7 @@ variable {R C D : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalge
 /-- A morphism of comodules takes semi-invariant vectors to semi-invariant vectors. -/
 theorem map_mem_semiInvariants (i : Hom R C V W) {m : V} (hm : m ∈ f.semiInvariants g V) :
     i m ∈ f.semiInvariants g W :=
-  i.lTensor_coact_apply_eq_tmul hm
+  LinearMap.mem_semiInvariants.mpr
+    (i.lTensor_coact_apply_eq_tmul (LinearMap.mem_semiInvariants.mp hm))
 
 end TauCeti.Comodule.Hom
