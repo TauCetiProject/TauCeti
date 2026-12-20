@@ -116,6 +116,15 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [A
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [Invertible (2 : K)] {d : ι → ℕ}
   (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] {b : P.Base}
 
+omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] in
+/-- At a dominant integral weight `x`, every simple coroot is positive on `x + ρ`: a case of
+`TauCeti.add_weylVector_mem_openDominantChamber`. -/
+private theorem coroot'_add_weylVector_pos_of_integral [Finite ι] {x : M}
+    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) :
+    ∀ i ∈ b.support, 0 < P.coroot' i (x + weylVector P b) :=
+  (mem_openDominantChamber P b _).mp <| add_weylVector_mem_openDominantChamber P b <|
+    (mem_dominantChamber P b x).mpr fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; rw [hn]; positivity
+
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number does not divide
 `ℓ`**: if every `d_β` is prime to `ℓ`, a weight lies in `C_ℓ` exactly when it is dominant
 integral and `λ + ρ` lies in the fundamental alcove of `P_ℓ`. -/
@@ -125,30 +134,22 @@ theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime (hm : ¬b.lacingNum
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
     P.mem_fundamentalAlcove_levelPairing_iff_of_coprime hd ℓ b h]
-  refine ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, (mem_openDominantChamber P b _).mp ?_, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
-  refine add_weylVector_mem_openDominantChamber P b ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)
-  obtain ⟨n, hn⟩ := hx i hi
-  rw [hn]
-  positivity
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
 if every `d_β` divides `ℓ`, `d_β β^∨` is the image of `β` under a linear map and `d_θ` is the
 lacing number, a weight lies in `C_ℓ` exactly when it is dominant integral and `λ + ρ` lies in the
 fundamental alcove of `P_ℓ`. -/
-theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (hm : b.lacingNumber ∣ (ℓ : ℤ))
-    (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N} (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
+theorem mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd (h : ∀ i, d i ∣ ℓ) {ψ : M →ₗ[K] N} (hψ : ∀ i, ψ (P.root i) = (d i : K) • P.coroot i)
     (hθ : (d b.highestRoot : ℤ) = b.lacingNumber) {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
+  have hm : b.lacingNumber ∣ (ℓ : ℤ) := hθ ▸ Int.natCast_dvd_natCast.mpr (h b.highestRoot)
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
   rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h hψ,
     hθ']
-  refine ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, (mem_openDominantChamber P b _).mp ?_, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
-  refine add_weylVector_mem_openDominantChamber P b ((mem_dominantChamber P b x).mpr fun i hi ↦ ?_)
-  obtain ⟨n, hn⟩ := hx i hi
-  rw [hn]
-  positivity
 
 end RootPairing.Base

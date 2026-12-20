@@ -29,9 +29,10 @@ semisimplified category of tilting modules over the quantum group `U_q(𝔤)` (S
 The conditions above are the explicit form of the condition that `λ + ρ` lie in the open
 fundamental alcove of the affine Weyl group `W_ℓ`. That identification is proved in
 `TauCeti.QuantumGroups.RootOfUnity.LevelAlcove`, phrased with the fundamental alcove of the
-level-`ℓ` pairing `P_ℓ`, when every `d_β` is prime to `ℓ`
-(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime`) and when every `d_β`
-divides `ℓ` (`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`). The two cases
+level-`ℓ` pairing `P_ℓ` of a symmetrizer `d`: when `m ∤ ℓ` and every `d_β` is prime to `ℓ`
+(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_coprime`), and when every `d_β`
+divides `ℓ`, `d_β β^∨ = ψ β` for a linear map `ψ` and `d_θ = m`, so that `m ∣ ℓ`
+(`RootPairing.Base.mem_levelAlcove_iff_mem_fundamentalAlcove_of_dvd`). The two cases
 reflect the structure of `W_ℓ`: its translation lattice is `ℓ` times the root lattice when `m ∤ ℓ`
 and `ℓ` times the coroot lattice, through the normalized invariant form, when `m ∣ ℓ` (Sawin,
 Lemma 1). For instance,
