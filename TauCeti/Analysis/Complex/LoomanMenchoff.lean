@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.LineDeriv.Increment
-public import TauCeti.Analysis.Complex.HasPrimitives.Rectangle
+public import TauCeti.Analysis.Complex.HasPrimitives.Basic
 import TauCeti.Analysis.Complex.Conformal.Morera
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -33,7 +33,7 @@ public section
 
 open Complex Set Topology
 
-namespace TauCeti
+namespace IsOpen
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
   {f : ℂ → E} {U D : Set ℂ}
@@ -52,20 +52,14 @@ theorem exists_rectangle_wedgeIntegral_add_ne_zero_of_not_differentiableOn
       ∃ z w : ℂ, z.re < w.re ∧ z.im < w.im ∧ Rectangle z w ⊆ Ioo a b ×ℂ Ioo c d ∧
         wedgeIntegral z w f + wedgeIntegral w z f ≠ 0 := by
   let S := U ∩ {x | AnalyticAt ℂ f x}ᶜ
-  have hS : S.Nonempty := by
-    by_contra hempty
-    apply hbad
-    intro x hx
-    have ha : AnalyticAt ℂ f x := by
-      by_contra hn
-      exact hempty ⟨x, hx, hn⟩
-    exact ha.differentiableAt.differentiableWithinAt
+  have hS : S.Nonempty :=
+    Set.nonempty_of_not_subset (mt (Complex.analyticOnNhd_iff_differentiableOn hU).mp hbad)
   have hloc : IsLocallyClosed S :=
     hU.isLocallyClosed.inter (isOpen_analyticAt ℂ f).isClosed_compl.isLocallyClosed
   let : LocallyCompactSpace S := hloc.locallyCompactSpace
   obtain ⟨n, V, hn, hV, ⟨x, hx, hxV⟩, hbound⟩ :=
-    hf.exists_open_norm_sub_le_mul_of_lineDifferentiableAt hU inter_subset_left hS hD
-      (fun y hy => hd y hy.1 hy.2)
+    hf.exists_open_norm_sub_le_mul_of_lineDifferentiableWithinAt (𝕜 := ℝ) hU inter_subset_left hS hD
+      (fun y hy v hv => (hd y hy.1 hy.2 v hv).lineDifferentiableWithinAt)
   -- Shrink the ambient patch in product coordinates, retaining the bad point inside.
   have hp : equivRealProdCLM.symm ⁻¹' (U ∩ V) ∈ 𝓝 (x.re, x.im) :=
     equivRealProdCLM.symm.continuous.continuousAt.preimage_mem_nhds
@@ -77,13 +71,14 @@ theorem exists_rectangle_wedgeIntegral_add_ne_zero_of_not_differentiableOn
     fun y hy => hbox (a := (y.re, y.im)) ⟨ha hy.1, hc hy.2⟩
   refine ⟨n, a, b, c, d, hn, hclosed.trans inter_subset_left, ?_, ?_⟩
   · intro y hy hna
-    exact hbound y ⟨⟨(hclosed hy).1, hna⟩, (hclosed hy).2⟩
+    simpa only [Real.norm_eq_abs] using
+      hbound y ⟨⟨(hclosed hy).1, hna⟩, (hclosed hy).2⟩
   · rw [← mem_interior_iff_mem_nhds, interior_Icc] at hab hcd
     have hopen : IsOpen (Ioo a b ×ℂ Ioo c d) := isOpen_Ioo.reProdIm isOpen_Ioo
     have hsub : Ioo a b ×ℂ Ioo c d ⊆ U :=
       fun y hy => (hclosed ⟨Ioo_subset_Icc_self hy.1, Ioo_subset_Icc_self hy.2⟩).1
     by_contra! hzero
-    have hcons := isConservativeOn_iff_wedgeIntegral_add_eq_zero.mpr hzero
-    exact hx.2 ((morera hopen (hf.mono hsub) hcons).analyticAt (hopen.mem_nhds ⟨hab, hcd⟩))
+    have hcons := TauCeti.isConservativeOn_iff_wedgeIntegral_add_eq_zero.mpr hzero
+    exact hx.2 ((TauCeti.morera hopen (hf.mono hsub) hcons).analyticAt (hopen.mem_nhds ⟨hab, hcd⟩))
 
-end TauCeti
+end IsOpen
