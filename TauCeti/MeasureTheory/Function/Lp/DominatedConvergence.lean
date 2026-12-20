@@ -389,10 +389,10 @@ theorem tendsto_eLpNorm_cutoff_smul_add_sub {E : Type*} [NormedAddCommGroup E] [
         hk.aestronglyMeasurable
     refine h.congr (ae_of_all _ fun s ↦ ?_)
     simp only [smul_smul, mul_inv_cancel₀ (show (1 : ℝ) + |s| ≠ 0 by positivity), one_smul]
-  set C' : ℝ≥0 := ⟨2 + |C|, by positivity⟩
   refine tendsto_eLpNorm_sub_of_ae_tendsto hq (Eventually.of_forall fun n ↦
       ((hρm n).smul hg.aestronglyMeasurable).add ((hρ'm n).smul hk_meas))
-    (hg.norm.add hk.norm) (C := C') (Eventually.of_forall fun n ↦ ae_of_all _ fun s ↦ ?_)
+    (hg.norm.add hk.norm) (C := (2 + |C|).toNNReal)
+    (Eventually.of_forall fun n ↦ ae_of_all _ fun s ↦ ?_)
     (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ((hlim s).mono fun n hn ↦ by
       simp [hn.1, hn.2]))
   have hb : 0 ≤ ‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖ := by positivity
@@ -401,9 +401,8 @@ theorem tendsto_eLpNorm_cutoff_smul_add_sub {E : Type*} [NormedAddCommGroup E] [
         (ofReal_norm (ρ n s • g s + ρ' n s • k s - g s)).symm
     _ ≤ ENNReal.ofReal ((2 + |C|) * (‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖)) :=
         ENNReal.ofReal_le_ofReal (norm_smul_add_smul_sub_le (hρ n s) (hρ' n s) (g s) (k s))
-    _ = C' * ‖‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖‖ₑ := by
+    _ = (2 + |C|).toNNReal * ‖‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖‖ₑ := by
         rw [ENNReal.ofReal_mul (by positivity), ← ofReal_norm (‖g s‖ + _),
-          Real.norm_of_nonneg hb, ENNReal.ofReal_eq_coe_nnreal (by positivity)]
-        rfl
+          Real.norm_of_nonneg hb, ENNReal.ofNNReal_toNNReal]
 
 end TauCeti

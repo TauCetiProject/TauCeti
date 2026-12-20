@@ -251,8 +251,7 @@ private lemma isBigO_tailWeight_smul_deriv_starProjection (hv : ContDiff ℝ ∞
         tailWeight v c a s • (ℝ ∙ v s).starProjection (deriv f s) := by
     ext s
     rw [(((hv.differentiable (by simp) s).hasDerivAt).starProjection_span_singleton_apply
-      (hne s) (hf s).hasDerivAt).deriv, smul_add]
-    rfl
+      (hne s) (hf s).hasDerivAt).deriv, smul_add, smul_apply]
   rw [hderiv]
   refine IsBigO.add ((hP'.clm_apply hfO).trans ?_) (((isBigO_tailWeight hfold).smul hPfO).trans ?_)
   · simpa only [pow_one] using isBigO_pow_mul_inv_pow_atTop (show 1 < 2 by norm_num)
@@ -291,29 +290,30 @@ theorem exists_mem_weightedSobolev_ofVelocity (hq : 1 < q) (hq' : q ≠ ⊤) (hv
   have hfd : Differentiable ℝ f := hf.differentiable (by simp)
   -- the four weighted components of `f` are continuous, vanish on `(-∞, b)` and are `O(s⁻¹)`
   have h₀ : MemLp (fun s ↦ √(tailWeight v c a s) • f s) q volume :=
-    hg.continuous.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b) (fun s hs ↦ by simp [hfb s hs])
+    hg.continuous.continuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
+      (fun s hs ↦ by simp [hfb s hs])
       (((isBigO_sqrt_tailWeight hfold).smul hfO).trans (by
         simpa only [pow_one, smul_eq_mul] using
           isBigO_pow_mul_inv_pow_atTop (show 1 < 2 by norm_num)))
       hq hq'
   have h₁ : MemLp (deriv fun s ↦ √(tailWeight v c a s) • f s) q volume :=
-    (hg.continuous_deriv (by simp)).memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
+    (hg.continuous_deriv (by simp)).continuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
       (fun s hs ↦ deriv_eq_zero_of_forall_lt_eq (c := 0) (fun r hr ↦ by simp [hfb r hr]) hs)
       (isBigO_deriv_sqrt_tailWeight_smul hv hne hc hfold hfold' hfd hfO hf'O) hq hq'
   have h₂ : MemLp (fun s ↦
       tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s) q volume :=
-    Continuous.memLp_of_forall_lt_eq_zero_of_isBigO_inv (f := fun s ↦
+    ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b) (f := fun s ↦
         tailWeight v c a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (f s)) s)
-      (hσ.continuous.smul (hPf.continuous_deriv (by simp))) (b := b) (fun s hs ↦ by
+      (hσ.continuous.smul (hPf.continuous_deriv (by simp))).continuousOn (fun s hs ↦ by
         rw [deriv_eq_zero_of_forall_lt_eq (c := 0) (fun r hr ↦ by simp [hfb r hr]) hs, smul_zero])
       (isBigO_tailWeight_smul_deriv_starProjection hv hne hfold hfold' hfd hfO hf'O) hq hq'
   have h₃ : MemLp (fun s ↦ (1 + |s|)⁻¹ • tailWeight v c a s • (ℝ ∙ v s).starProjection (f s)) q
       volume :=
-    Continuous.memLp_of_forall_lt_eq_zero_of_isBigO_inv
+    ContinuousOn.memLp_of_forall_lt_eq_zero_of_isBigO_inv (b := b)
       (f := fun s ↦ (1 + |s|)⁻¹ • tailWeight v c a s • (ℝ ∙ v s).starProjection (f s))
       (((by fun_prop : Continuous fun s : ℝ ↦ 1 + |s|).inv₀
-      fun s ↦ (show (0 : ℝ) < 1 + |s| by positivity).ne').smul (hσ.continuous.smul hPf.continuous))
-      (b := b) (fun s hs ↦ by simp [hfb s hs])
+      fun s ↦ (show (0 : ℝ) < 1 + |s| by positivity).ne').smul
+        (hσ.continuous.smul hPf.continuous)).continuousOn (fun s hs ↦ by simp [hfb s hs])
       (isBigO_inv_smul_tailWeight_smul_starProjection hfold hfO) hq hq'
   obtain ⟨x, hx, hx₀, hx₁, hx₂⟩ := (ofVelocity v c a hv hne hc).exists_mem_weightedSobolev_ae_eq q
     hq' hf (by simpa only [ofVelocity_weight] using h₀) (by simpa only [ofVelocity_weight] using h₁)

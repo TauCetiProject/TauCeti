@@ -451,17 +451,11 @@ theorem isBigO_foldReferenceGerm_sub :
   filter_upwards [eventually_gt_atTop s₁, eventually_gt_atTop s₂] with s hs₁ hs₂
   have hs₁' : s - s₁ ≠ 0 := sub_ne_zero.2 hs₁.ne'
   have hs₂' : s - s₂ ≠ 0 := sub_ne_zero.2 hs₂.ne'
-  have hd : (s - s₂)⁻¹ - (s - s₁)⁻¹ = (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹) := by
-    rw [inv_sub_inv hs₂' hs₁', div_eq_mul_inv, mul_inv]
-    ring
-  simp only [foldReferenceGerm_def, div_eq_mul_inv]
-  rw [show a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹) = a * (s - s₂)⁻¹ - a * (s - s₁)⁻¹ by
-      rw [mul_assoc, ← hd]; ring,
+  simp only [foldReferenceGerm_def]
+  rw [show a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹) = a / (s - s₂) - a / (s - s₁) by
+      field_simp; ring,
     show a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ * ((s - s₂)⁻¹ + (s - s₁)⁻¹)) =
-      (a * (s - s₂)⁻¹) ^ 2 - (a * (s - s₁)⁻¹) ^ 2 by
-      rw [show (a * (s - s₂)⁻¹) ^ 2 - (a * (s - s₁)⁻¹) ^ 2 =
-        a ^ 2 * ((s - s₂)⁻¹ - (s - s₁)⁻¹) * ((s - s₂)⁻¹ + (s - s₁)⁻¹) by ring, hd]
-      ring]
+      (a / (s - s₂)) ^ 2 - (a / (s - s₁)) ^ 2 by field_simp; ring]
   module
 
 /-- **The velocity of a change of origin is `O(s⁻³)`.** The derivative of the difference of two
@@ -493,23 +487,12 @@ theorem isBigO_deriv_foldReferenceGerm_sub :
   have hs₂' : s - s₂ ≠ 0 := sub_ne_zero.2 hs₂.ne'
   rw [show deriv (fun s ↦ foldReferenceGerm a s₂ e h s - foldReferenceGerm a s₁ e h s) s = _ from
     ((hasDerivAt_foldReferenceGerm hs₂.ne').sub (hasDerivAt_foldReferenceGerm hs₁.ne')).deriv]
-  have hd : (s - s₂)⁻¹ - (s - s₁)⁻¹ = (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹) := by
-    rw [inv_sub_inv hs₂' hs₁', div_eq_mul_inv, mul_inv]
-    ring
-  set x := (s - s₂)⁻¹ with hx_def
-  set y := (s - s₁)⁻¹ with hy_def
-  have hx2 : a / (s - s₂) ^ 2 = a * x * x := by rw [hx_def]; field_simp
-  have hy2 : a / (s - s₁) ^ 2 = a * y * y := by rw [hy_def]; field_simp
-  have hx1 : a / (s - s₂) = a * x := by rw [hx_def, div_eq_mul_inv]
-  have hy1 : a / (s - s₁) = a * y := by rw [hy_def, div_eq_mul_inv]
-  rw [hx2, hy2, hx1, hy1]
-  rw [show -a * (s₂ - s₁) * (x * y * (x + y)) = -(a * x * x) - -(a * y * y) by
-      rw [show -(a * x * x) - -(a * y * y) = -a * (x - y) * (x + y) by ring, hd]; ring,
-    show -2 * a ^ 2 * (s₂ - s₁) * (x * y * (x * x + x * y + y * y)) =
-      2 * (a * x) * -(a * x * x) - 2 * (a * y) * -(a * y * y) by
-      rw [show 2 * (a * x) * -(a * x * x) - 2 * (a * y) * -(a * y * y) =
-        -2 * a ^ 2 * (x - y) * (x * x + x * y + y * y) by ring, hd]
-      ring]
+  rw [show -a * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ * ((s - s₂)⁻¹ + (s - s₁)⁻¹)) =
+      -(a / (s - s₂) ^ 2) - -(a / (s - s₁) ^ 2) by field_simp; ring,
+    show -2 * a ^ 2 * (s₂ - s₁) * ((s - s₂)⁻¹ * (s - s₁)⁻¹ *
+      ((s - s₂)⁻¹ * (s - s₂)⁻¹ + (s - s₂)⁻¹ * (s - s₁)⁻¹ + (s - s₁)⁻¹ * (s - s₁)⁻¹)) =
+      2 * (a / (s - s₂)) * -(a / (s - s₂) ^ 2) - 2 * (a / (s - s₁)) * -(a / (s - s₁) ^ 2) by
+      field_simp; ring]
   module
 
 /-- **A smooth cut-off of a change of origin.** For `b > max s₁ s₂`, the difference of the fold

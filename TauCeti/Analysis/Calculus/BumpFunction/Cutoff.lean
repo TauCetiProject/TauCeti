@@ -1276,7 +1276,8 @@ theorem exists_expanding_cutoff_abs_deriv_le :
       positivity
     rw [(hd n s).hasDerivAt.deriv]
     rcases lt_or_ge (2 * ((n : ℝ) + 1)) |s| with hs' | hs'
-    · have h0 : ρ' n s 1 = 0 := by rw [hd0 n s (by rwa [Real.dist_0_eq_abs])]; rfl
+    · have h0 : ρ' n s 1 = 0 := by
+        rw [hd0 n s (by rwa [Real.dist_0_eq_abs]), zero_apply]
       rw [h0, abs_zero]
       positivity
     -- on the annulus `n + 1 ≤ |s| ≤ 2 (n + 1)`, `C / (n + 1) ≤ 3 C / (1 + |s|)`
