@@ -30,6 +30,10 @@ base change (`Module.Grassmannian.hopfIdealLocus_map`). Over an affine open `U` 
 ideal of the closed subscheme is `hopfIdealLocus` of the point over `Γ(G(k, H), U)` classifying the
 inclusion of `U`.
 
+For `H` finite over `R`, the Hopf-ideal equations are finitely generated, so the inclusion of
+the locus is of finite presentation. When `H` is finitely presented as an `R`-module, the locus
+is also of finite presentation over `Spec R`, and is proper over it.
+
 The closed subscheme commutes with base change along `Spec R' ⟶ Spec R`,
 because the ideal `hopfIdealLocus` of a point of the Grassmannian of `R' ⊗[R] H` agrees with that of
 its image in the Grassmannian of `H` (`IsBaseChange.hopfIdealLocus_grassmannianEquiv`).
@@ -155,6 +159,14 @@ closed subscheme of the proper Grassmannian scheme. -/
 instance isProper_subschemeι_schemeHopfIdealLocus_toSpec [Module.Finite R H] :
     IsProper ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) :=
   inferInstance
+
+/-- For a finite Hopf algebra, the Hopf-ideal equations define a closed immersion of finite
+presentation into the Grassmannian, over any commutative base ring. -/
+instance locallyOfFinitePresentation_schemeHopfIdealLocus_subschemeι [Module.Finite R H] :
+    LocallyOfFinitePresentation (schemeHopfIdealLocus R H k).subschemeι := by
+  rw [schemeHopfIdealLocus]
+  exact locallyOfFinitePresentation_schemeIdealLocus_subschemeι (R := R) (M := H) (k := k)
+    (fun N ↦ N.hopfIdealLocus) hopfIdealLocus_map fun N ↦ hopfIdealLocus_fg N
 
 /-- **Transport of the closed subscheme of Hopf ideals along a linear equivalence.** For an
 `R`-module `M` and a linear equivalence `e : M ≃ₗ[R] H`, the inverse image of the closed subscheme

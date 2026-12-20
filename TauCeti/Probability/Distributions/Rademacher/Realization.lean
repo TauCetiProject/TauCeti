@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
+public import TauCeti.Probability.RandomSums.Realization
 
 /-!
 # Realizations of Rademacher moments
@@ -16,7 +18,10 @@ uniform cube of integer signs. Consequently, a sum with any independent realizat
 real Rademacher coefficients has exactly the finite-average `TauCeti.rademacherMoment`.
 The identities include exponents below one and require neither completeness nor a
 measurable-space structure on the target. They allow finite-average moment estimates to
-be applied directly to random sums on an arbitrary probability space.
+be applied directly to random sums on an arbitrary probability space. In the language of
+coefficient laws, `MeasureTheory.Measure.lawNorm_rademacherMeasure` says that the random norm
+`rademacherMeasure.lawNorm` is the Rademacher moment; at exponent two it is the Rademacher
+second moment (`MeasureTheory.Measure.lawNorm_rademacherMeasure_two`).
 
 The product-law calculation uses the integer sign law and its real pushforward from
 `TauCeti.Probability.Distributions.Rademacher.Int`, and the cube moment identity from
@@ -69,6 +74,31 @@ theorem eLpNorm_sum_smul_pi_rademacherMeasure_eq
       simpa only [Int.cast_smul_eq_zsmul, Units.smul_def, U] using
         eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp x
 
+/-- The second moment of a sum with independent real Rademacher coefficients is the
+finite-average Rademacher second moment. -/
+theorem eLpNorm_two_sum_smul_pi_rademacherMeasure_eq
+    {ι E : Type*} [Fintype ι] [DecidableEq ι]
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : ι → E) :
+    eLpNorm (fun z : ι → ℝ ↦ ∑ i, z i • x i) 2 (Measure.pi fun _ : ι ↦ rademacherMeasure) =
+      ENNReal.ofReal (rademacherSecondMoment x) := by
+  simpa [rademacherMoment_two] using eLpNorm_sum_smul_pi_rademacherMeasure_eq two_pos x
+
+/-- The random norm with independent real Rademacher coefficients is the finite-average
+Rademacher moment at every positive finite exponent. -/
+theorem _root_.MeasureTheory.Measure.lawNorm_rademacherMeasure
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {p : ℝ} (hp : 0 < p) (x : ι → E) :
+    rademacherMeasure.lawNorm (.ofReal p) x = ENNReal.ofReal (rademacherMoment p x) := by
+  rw [Measure.lawNorm_def, eLpNorm_sum_smul_pi_rademacherMeasure_eq hp x]
+
+/-- The random `L²` norm with independent real Rademacher coefficients is the Rademacher second
+moment. -/
+theorem _root_.MeasureTheory.Measure.lawNorm_rademacherMeasure_two
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : ι → E) :
+    rademacherMeasure.lawNorm 2 x = ENNReal.ofReal (rademacherSecondMoment x) := by
+  rw [← rademacherMoment_two, ← Measure.lawNorm_rademacherMeasure two_pos, ENNReal.ofReal_ofNat]
+
 end TauCeti
 
 /-- A finite sum with independent real Rademacher coefficients has exactly the
@@ -82,8 +112,4 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_ofReal_rademacherMoment
     {p : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ω ↦ ∑ i, r i ω • x i) (.ofReal p) μ =
       ENNReal.ofReal (TauCeti.rademacherMoment p x) := by
-  have hsum : Continuous (fun z : ι → ℝ ↦ ∑ i, z i • x i) := by fun_prop
-  have hlaw := hi.hasLaw_pi hr
-  rw [← TauCeti.eLpNorm_sum_smul_pi_rademacherMeasure_eq hp x, ← hlaw.map_eq]
-  exact (eLpNorm_map_measure (by simpa only [hlaw.map_eq] using hsum.aestronglyMeasurable)
-    hlaw.aemeasurable).symm
+  rw [hi.eLpNorm_sum_smul_eq_lawNorm hr, Measure.lawNorm_rademacherMeasure hp]

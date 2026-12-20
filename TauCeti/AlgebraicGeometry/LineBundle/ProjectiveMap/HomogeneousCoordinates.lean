@@ -22,8 +22,8 @@ homogeneous coordinates separate the points.
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.comp_projectiveMap_eq_of_isHomogeneousCoordinates`:
-  two points with a common vector of homogeneous coordinates have the same image under the
-  projective map.
+  two points with a common vector of homogeneous coordinates, possibly of two schemes with a line
+  bundle and sections each, have the same image under the projective maps.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates`: if the projective
   map is a monomorphism, two points with a common vector of homogeneous coordinates are equal.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.eq_of_isHomogeneousCoordinates_of_comp_eq`: the same
@@ -52,13 +52,16 @@ variable {X T : Scheme.{u}} (L : InvertibleSheaf X) {R I : Type u} [CommRing R]
   {s : I → Γ(L.obj, ⊤)} (c : R →+* Γ(X, ⊤)) (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
   {x y : T ⟶ X} {v : I → Γ(T, ⊤)}
 
-/-- Two points of `X` with a common vector of homogeneous coordinates for the sections `s i` of
-`L`, and with the same composite with the coefficient map, have the same image under the
-projective map of the `s i`. -/
+/-- A point `x` of `X` and a point `y'` of `Y` with a common vector of homogeneous coordinates, for
+the sections `s i` of `L` on `X` and for the sections `s' i` of `L'` on `Y`, and with the same
+composite with the coefficient maps, have the same image under the projective maps of the `s i`
+and of the `s' i`. -/
 theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
-    (hxy : x.appTop.hom.comp c = y.appTop.hom.comp c)
-    (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y.IsHomogeneousCoordinates L.obj s v) :
-    x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover := by
+    {Y : Scheme.{u}} (L' : InvertibleSheaf Y) {s' : I → Γ(L'.obj, ⊤)} (c' : R →+* Γ(Y, ⊤))
+    (hcover' : ⨆ i, L'.obj.nonvanishingLocus (s' i) = ⊤) {y' : T ⟶ Y}
+    (hxy : x.appTop.hom.comp c = y'.appTop.hom.comp c')
+    (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y'.IsHomogeneousCoordinates L'.obj s' v) :
+    x ≫ L.projectiveMap s c hcover = y' ≫ L'.projectiveMap s' c' hcover' := by
   obtain ⟨Φ, hΦ, hΦv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hx
   obtain ⟨Ψ, hΨ, hΨv⟩ := Scheme.Hom.isHomogeneousCoordinates_iff.1 hy
   obtain ⟨ex, hex⟩ := Scheme.Hom.isSectionLift_iff.1 hΦ
@@ -69,7 +72,7 @@ theorem comp_projectiveMap_eq_of_isHomogeneousCoordinates
   have hv : ⨆ i, (𝟙_ (InvertibleSheaf T)).obj.nonvanishingLocus (v i) = ⊤ :=
     (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans
       (hx.iSup_basicOpen_eq_top hcover)
-  rw [L.comp_projectiveMap s c hcover x, L.comp_projectiveMap s c hcover y, ← hxy]
+  rw [L.comp_projectiveMap s c hcover x, L'.comp_projectiveMap s' c' hcover' y', ← hxy]
   exact (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ex
       fun i ↦ (hex _).symm.trans (hΦv i)).trans
     (projectiveMap_eq_of_iso (N := 𝟙_ (InvertibleSheaf T)) _ _ _ _ hv ey
@@ -83,7 +86,7 @@ theorem eq_of_isHomogeneousCoordinates [Mono (L.projectiveMap s c hcover)]
     (hx : x.IsHomogeneousCoordinates L.obj s v) (hy : y.IsHomogeneousCoordinates L.obj s v) :
     x = y :=
   (cancel_mono (L.projectiveMap s c hcover)).1
-    (L.comp_projectiveMap_eq_of_isHomogeneousCoordinates c hcover hxy hx hy)
+    (L.comp_projectiveMap_eq_of_isHomogeneousCoordinates c hcover L c hcover hxy hx hy)
 
 /-- If the projective map over `f : X ⟶ Spec R` of the sections `s i` of `L` is a monomorphism,
 two points of `X` over the same point of `Spec R` with a common vector of homogeneous coordinates

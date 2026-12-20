@@ -39,6 +39,9 @@ subset of a space is a genus-`g` handlebody when it is homeomorphic to `TauCeti.
 
 * `TauCeti.isCompact_handlebody`: the standard handlebodies are compact.
 * `TauCeti.isClosed_handlebody`: the standard handlebodies are closed.
+* `TauCeti.planarSurface_subset_closure_interior`,
+  `TauCeti.closure_interior_handlebody`: the closed disc with `g` holes and the standard handlebody
+  are contained in the closure of their interiors.
 * `TauCeti.handlebody_zero`: the genus-zero handlebody is the closed unit ball of `ℂ × ℝ`.
 * `TauCeti.nonempty_homeomorph_handlebody_zero`: the closed unit ball of any real normed space of
   dimension three is homeomorphic to the genus-zero handlebody.
@@ -57,7 +60,7 @@ public section
 
 noncomputable section
 
-open Metric Set
+open Filter Metric Set Topology
 
 namespace TauCeti
 
@@ -174,6 +177,96 @@ theorem nonempty_homeomorph_handlebody_zero {F : Type*} [NormedAddCommGroup F] [
   have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
   ⟨(closedBallHomeomorphOfFinrankEq (F := ℂ × ℝ) (by simp [hF])).trans
     (Homeomorph.setCongr handlebody_zero.symm)⟩
+
+/-- A point strictly inside the outer boundary circle and strictly outside every hole is an
+interior point of the closed disc with `g` holes. -/
+theorem mem_interior_planarSurface_of_norm_lt {g : ℕ} {z : ℂ} (h₁ : ‖z‖ < g + 1)
+    (h₂ : ∀ k : Fin g, 2⁻¹ < ‖z - holeCenter g k‖) : z ∈ interior (planarSurface g) := by
+  refine mem_interior.2 ⟨ball 0 (g + 1) ∩ ⋂ k : Fin g, (closedBall (holeCenter g k : ℂ) 2⁻¹)ᶜ,
+    fun w hw ↦ ?_,
+    isOpen_ball.inter (isOpen_iInter_of_finite fun _ ↦ isClosed_closedBall.isOpen_compl), ?_⟩
+  · simp only [mem_inter_iff, mem_ball_zero_iff, mem_iInter, mem_compl_iff, mem_closedBall,
+      dist_eq_norm, not_le] at hw
+    exact mem_planarSurface.2 ⟨hw.1.le, fun k ↦ (hw.2 k).le⟩
+  · simp only [mem_inter_iff, mem_ball_zero_iff, mem_iInter, mem_compl_iff, mem_closedBall,
+      dist_eq_norm, not_le]
+    exact ⟨h₁, h₂⟩
+
+/-- Points moved radially off the boundary circle of a hole, away from its centre, are interior
+points of the closed disc with `g` holes. -/
+private theorem add_smul_sub_holeCenter_mem_interior {g : ℕ} {z : ℂ} {k : Fin g}
+    (hk : ‖z - holeCenter g k‖ = 2⁻¹) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    z + t • (z - holeCenter g k) ∈ interior (planarSurface g) := by
+  have hn : ‖z + t • (z - holeCenter g k) - holeCenter g k‖ = (1 + t) * 2⁻¹ := by
+    rw [show z + t • (z - holeCenter g k) - holeCenter g k = (1 + t) • (z - holeCenter g k) by
+      module, norm_smul, hk, Real.norm_of_nonneg (by linarith [ht.1])]
+  refine mem_interior_planarSurface_of_norm_lt ?_ fun j ↦ ?_
+  · have := norm_le_norm_add_norm_sub' (z + t • (z - holeCenter g k)) (holeCenter g k : ℂ)
+    linarith [norm_holeCenter_le k, ht.2]
+  · rcases eq_or_ne j k with rfl | hjk
+    · rw [hn]
+      linarith [ht.1]
+    · have := norm_sub_le_norm_sub_add_norm_sub (holeCenter g j : ℂ)
+        (z + t • (z - holeCenter g k)) (holeCenter g k)
+      rw [norm_sub_rev (holeCenter g j : ℂ) (z + t • (z - holeCenter g k))] at this
+      linarith [two_le_norm_holeCenter_sub hjk, ht.2]
+
+/-- Points moved radially inwards off the outer boundary circle, by less than `1`, are interior
+points of the closed disc with `g` holes. -/
+private theorem sub_smul_mem_interior {g : ℕ} {z : ℂ} (hz : ‖z‖ = g + 1) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) : z - (t * (g + 1 : ℝ)⁻¹) • z ∈ interior (planarSurface g) := by
+  have hg : (0 : ℝ) < g + 1 := by positivity
+  have hd : ‖(t * (g + 1 : ℝ)⁻¹) • z‖ = t := by
+    rw [norm_smul, hz, Real.norm_of_nonneg (mul_pos ht.1 (inv_pos.2 hg)).le, mul_assoc,
+      inv_mul_cancel₀ hg.ne', mul_one]
+  refine mem_interior_planarSurface_of_norm_lt ?_ fun k ↦ ?_
+  · rw [show z - (t * (g + 1 : ℝ)⁻¹) • z = (1 - t * (g + 1 : ℝ)⁻¹) • z by module, norm_smul, hz]
+    have : t * (g + 1 : ℝ)⁻¹ < 1 := by
+      rw [← div_eq_mul_inv, div_lt_one hg]
+      linarith [ht.2]
+    rw [Real.norm_of_nonneg (by linarith)]
+    nlinarith [ht.1, mul_pos ht.1 (inv_pos.2 hg)]
+  · have h₁ := norm_sub_norm_le z (holeCenter g k : ℂ)
+    have h₂ := norm_sub_le_norm_sub_add_norm_sub z (z - (t * (g + 1 : ℝ)⁻¹) • z) (holeCenter g k)
+    rw [sub_sub_cancel, hd] at h₂
+    linarith [norm_holeCenter_le k, ht.2]
+
+/-- Every point of the closed disc with `g` holes is a limit of interior points: a point of a
+boundary circle is a limit of points moved radially off that circle into the surface. -/
+theorem planarSurface_subset_closure_interior (g : ℕ) :
+    planarSurface g ⊆ closure (interior (planarSurface g)) := by
+  intro z hz
+  obtain ⟨hz₁, hz₂⟩ := mem_planarSurface.1 hz
+  -- `z` is a limit of the open segment from `z` to any `w`; choose one inside the interior.
+  suffices ∃ w, ∀ t ∈ Ioo (0 : ℝ) 1, z + t • (w - z) ∈ interior (planarSurface g) by
+    obtain ⟨w, hw⟩ := this
+    refine closure_mono ?_ (segment_subset_closure_openSegment (left_mem_segment ℝ z w))
+    rw [openSegment_eq_image']
+    rintro _ ⟨t, ht, rfl⟩
+    exact hw t ht
+  by_cases hk : ∃ k, ‖z - holeCenter g k‖ = 2⁻¹
+  · -- On the boundary circle of a hole, move radially away from its centre.
+    obtain ⟨k, hk⟩ := hk
+    exact ⟨z + (z - holeCenter g k), fun t ht ↦ by
+      simpa using add_smul_sub_holeCenter_mem_interior hk ht⟩
+  push Not at hk
+  rcases hz₁.lt_or_eq with hz₁ | hz₁
+  · -- An interior point is its own limit.
+    have hk' : ∀ k, 2⁻¹ < ‖z - holeCenter g k‖ := fun k ↦ (hz₂ k).lt_of_ne (hk k).symm
+    exact ⟨z, fun t _ ↦ by simpa using mem_interior_planarSurface_of_norm_lt hz₁ hk'⟩
+  · -- On the outer boundary circle, move radially towards the origin.
+    refine ⟨(1 - (g + 1 : ℝ)⁻¹) • z, fun t ht ↦ ?_⟩
+    rw [show z + t • ((1 - (g + 1 : ℝ)⁻¹) • z - z) = z - (t * (g + 1 : ℝ)⁻¹) • z by module]
+    exact sub_smul_mem_interior hz₁ ht
+
+/-- **The standard handlebody is the closure of its interior** in `ℂ × ℝ`: each point of its
+boundary surface is a limit of interior points. -/
+theorem closure_interior_handlebody (g : ℕ) :
+    closure (interior (handlebody g)) = handlebody g := by
+  have hH : handlebody g = planarSurface g ×ˢ Icc (-1) 1 := rfl
+  refine (closure_minimal interior_subset (isClosed_handlebody g)).antisymm ?_
+  rw [hH, interior_prod_eq, closure_prod_eq, closure_interior_Icc (by norm_num)]
+  exact prod_mono (planarSurface_subset_closure_interior g) subset_rfl
 
 /-! ### The genus-one handlebody -/
 
