@@ -26,7 +26,7 @@ are inputs. The projection formula can then be used to prove that each component
 ## Main results
 
 * `CategoryTheory.Adjunction.liftedMonadHom_freeModAdjunction_app` computes the comparison.
-* `CategoryTheory.Adjunction.isEquivalence_of_hasPreservesReflectsGSplitCoequalizers`
+* `CategoryTheory.Adjunction.isEquivalence_of_freeMod_hasPreservesReflectsGSplitCoequalizers`
   applies Beck's criterion.
 
 ## References
@@ -68,7 +68,7 @@ variable {C D : Type*} [Category.{v₁} C] [Category.{v₁} D] [MonoidalCategory
 /-- **Comparison by functor-split coequalizers.** Write `G = U ⋙ Mod.forget A`.
 Suppose `D` admits coequalizers of every `G`-split pair and `G` preserves and reflects them.
 If the free-module comparison is invertible, the lifted functor is an equivalence. -/
-theorem isEquivalence_of_hasPreservesReflectsGSplitCoequalizers
+theorem isEquivalence_of_freeMod_hasPreservesReflectsGSplitCoequalizers
     [Monad.HasCoequalizerOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
     [Monad.PreservesColimitOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
     [Monad.ReflectsColimitOfIsSplitPair (U ⋙ Mod.forget (D := C) A)]
