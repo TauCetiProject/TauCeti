@@ -54,8 +54,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   on average over the group.
 * `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
   `|X| · #{g | g • x ∈ t} = |G| · |t|`.
-* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: if every translate `g • C` meets
-  `B` in at least `k` points, then `k · |X| ≤ |B| · |C|`.
+* `Finset.mul_card_le_card_mul_card_of_forall_le_card_inter`: for a transitive action, if every
+  translate `g • C` meets `B` in at least `k` points, then `k · |X| ≤ |B| · |C|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
@@ -325,7 +325,8 @@ theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finse
     have hg := h g
     rw [inter_comm, ← filter_mem_eq_inter, smul_finset_def, filter_image,
       card_image_of_injective _ (MulAction.injective g)] at hg
-    exact hg
+    simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, MulAction.toPermHom_apply,
+      MulAction.toPerm_apply] using hg
   have hsum := TauCeti.sum_card_filter_smul_mem_mul_natCard (G := H) id C B
   rw [Nat.card_eq_fintype_card] at hsum
   have hlow : Fintype.card H * k ≤ ∑ σ : H, #{y ∈ C | σ • y ∈ B} := by

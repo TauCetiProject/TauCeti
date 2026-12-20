@@ -31,10 +31,10 @@ import Mathlib.Data.Rat.Cast.Order
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
   type) shares its value under a map with another element, every fiber over the image has at least
   two elements.
-* `Finset.card_union_inter_add_card_union_inter_of_partition`: for two three-part covers
-  `X, T_X, X'` and `Y, T_Y, Y'` with `X ⊥ X'` and `Y ⊥ Y'`, the cardinalities of the two
-  opposite unions `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and
-  `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to `#T_X + #T_Y`.
+* `Finset.card_union_inter_add_card_union_inter_of_partition`: given `T_X ⊆ Y ∪ T_Y ∪ Y'`,
+  `T_Y ⊆ X ∪ T_X ∪ X'`, `X ⊥ X'`, and `Y ⊥ Y'`, the cardinalities of the two opposite unions
+  `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to
+  `#T_X + #T_Y`.
 * `Finset.card_le_card_sdiff_add_card_inter`: if `s ⊆ t ∪ u` and `s` is disjoint from `r`,
   then `#s ≤ #(t \ r) + #(s ∩ u)`.
 * `TauCeti.two_mul_card_image_le_of_no_singleton_fiber`: a map with no singleton fiber has
@@ -481,11 +481,10 @@ end TauCeti
 
 namespace Finset
 
-/-- For two three-part covers `X, T_X, X'` and `Y, T_Y, Y'` with `X` disjoint from `X'` and
-`Y` disjoint from `Y'`, the cardinalities of the two opposite unions
-`(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and `(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to
-`#T_X + #T_Y` (counting each element of `T_X` once and each element of `T_Y` once, hence
-`T_X ∩ T_Y` twice). -/
+/-- Given `T_X ⊆ Y ∪ T_Y ∪ Y'`, `T_Y ⊆ X ∪ T_X ∪ X'`, `X ⊥ X'`, and `Y ⊥ Y'`, the
+cardinalities of the two opposite unions `(T_X ∩ Y) ∪ (T_X ∩ T_Y) ∪ (X ∩ T_Y)` and
+`(T_X ∩ Y') ∪ (T_X ∩ T_Y) ∪ (X' ∩ T_Y)` sum to `#T_X + #T_Y` (counting each element of `T_X`
+once and each element of `T_Y` once, hence `T_X ∩ T_Y` twice). -/
 theorem card_union_inter_add_card_union_inter_of_partition {α : Type*} [DecidableEq α]
     {X T_X X' Y T_Y Y' : Finset α}
     (hTX : T_X ⊆ Y ∪ T_Y ∪ Y') (hTY : T_Y ⊆ X ∪ T_X ∪ X')

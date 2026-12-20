@@ -65,7 +65,7 @@ theorem IsVertexTransitive.exists_isCycle_three_mul_card_le_length_sq [Fintype V
     have h2conn : G.IsVertexConnected 2 := h3conn.anti (by exact_mod_cast (by omega : 2 ≤ 3))
     obtain ⟨c, hc, -⟩ := h2conn.exists_isCycle_mem_support hv₁.symm
     exact ⟨v₀, c, hc⟩
-  obtain ⟨u, c, hc, hmax⟩ := exists_isCycle_forall_length_le hex
+  obtain ⟨u, c, hc, hmax⟩ := exists_isCycle_forall_isCycle_length_le_length hex
   refine ⟨u, c, hc, ?_⟩
   have hcard : #c.support.toFinset = c.length := hc.card_support_toFinset
   have : MulAction.IsPretransitive (G ≃g G) V := isVertexTransitive_iff_isPretransitive.1 hvt

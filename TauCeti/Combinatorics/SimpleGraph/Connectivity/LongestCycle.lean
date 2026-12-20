@@ -26,7 +26,7 @@ two longest cycles in a `3`-vertex-connected finite graph share at least three v
   finite graph share at least one vertex.
 * `SimpleGraph.Walk.IsCycle.isCutVertex_of_longest_cycles_inter_singleton`: if two longest cycles
   meet in a single vertex `x`, then `x` is a cut vertex.
-* `SimpleGraph.Walk.IsCycle.isSeparator_of_longest_cycles_inter_two`: if two longest cycles meet
+* `SimpleGraph.Walk.IsCycle.isSeparator_of_longest_cycles_inter_pair`: if two longest cycles meet
   in exactly
   two vertices `u` and `v`, then `{u, v}` separates every other vertex of the first cycle from
   every other vertex of the second.
@@ -89,7 +89,7 @@ theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVe
       (List.disjoint_iff_ne.mp hdisj _ (ha 1) _ (hb 1)))
   -- Glue the longer arcs `C₁`, `D₁⁻¹` and the two connecting paths `P 1`, `(P 0)⁻¹` into a cycle.
   have hcycle :=
-    hC₁.isCycle_of_bridge_arcs (hP 1).reverse hD₁.reverse (hP 0)
+    hC₁.isCycle_append_reverse_append_append_reverse (hP 1).reverse hD₁.reverse (hP 0)
       (fun h ↦ hdisj (hC₁c _ h) (hb 1))
       (fun h ↦ hdisj (ha 1) (hD₁d _ (by simpa using h)))
       (fun z hzC hzP ↦ by
@@ -209,7 +209,8 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
   -- First cycle: `P[x..v] ++ S⁻¹ ++ R[u..y] ++ p⁻¹`.
   have hcyc1 : ((((P.dropUntil x hxP).append S.reverse).append (R.takeUntil y hyR)).append
       p.reverse).IsCycle := by
-    refine (hP.dropUntil hxP).isCycle_of_bridge_arcs hS (hR.takeUntil hyR) hp
+    refine (hP.dropUntil hxP).isCycle_append_reverse_append_append_reverse
+      hS (hR.takeUntil hyR) hp
       (hP.start_notMem_support_dropUntil hxP hxu)
       (R.endpoint_notMem_support_takeUntil hR hyR hyv.symm)
       (fun w hw1 hw2 ↦ Walk.internallyDisjoint_def.1 hPS w
@@ -233,7 +234,8 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
   -- Second cycle: `P[u..x]⁻¹ ++ Q ++ R[y..v]⁻¹ ++ p⁻¹`.
   have hcyc2 : (((((P.takeUntil x hxP).reverse).append Q).append
       (R.dropUntil y hyR).reverse).append p.reverse).IsCycle := by
-    have hcyc2' := ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP)).isCycle_of_bridge_arcs
+    have hcyc2' := Walk.IsPath.isCycle_append_reverse_append_append_reverse
+      ((Walk.isPath_reverse_iff _).2 (hP.takeUntil hxP))
       ((Walk.isPath_reverse_iff _).2 hQ)
       ((Walk.isPath_reverse_iff _).2 (hR.dropUntil hyR))
       hp
@@ -282,7 +284,7 @@ private theorem false_of_bridge_other_cycle {u v x y : V}
 /-- **Two longest cycles meeting in exactly two vertices.** If two longest cycles meet exactly in
 two vertices `u` and `v`, then `{u, v}` separates every other vertex of the first cycle from
 every other vertex of the second. -/
-theorem Walk.IsCycle.isSeparator_of_longest_cycles_inter_two
+theorem Walk.IsCycle.isSeparator_of_longest_cycles_inter_pair
     {a b u v x y : V} {c : G.Walk a a} {d : G.Walk b b} (hc : c.IsCycle) (hd : d.IsCycle)
     (hmax : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ c.length)
     (hmax' : ∀ (w : V) (e : G.Walk w w), e.IsCycle → e.length ≤ d.length)
@@ -377,7 +379,7 @@ theorem IsVertexConnected.three_le_card_inter_of_longest_cycles [Finite V] [Deci
       (t := d.support.toFinset)
       (by rw [hd.card_support_toFinset]; have := hd.three_le_length; omega)
     rw [hI, mem_insert, mem_singleton, not_or] at haI hbI
-    have hsep := hc.isSeparator_of_longest_cycles_inter_two hd hmax hmax'
+    have hsep := hc.isSeparator_of_longest_cycles_inter_pair hd hmax hmax'
       ⟨List.mem_toFinset.1 (mem_inter.1 hxI).1, List.mem_toFinset.1 (mem_inter.1 hxI).2⟩
       ⟨List.mem_toFinset.1 (mem_inter.1 hyI).1, List.mem_toFinset.1 (mem_inter.1 hyI).2⟩
       hxy

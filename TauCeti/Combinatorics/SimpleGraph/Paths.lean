@@ -48,8 +48,10 @@ This file collects general facts about paths and cycles in a simple graph, compl
   lemmas for cycles.
 * `SimpleGraph.Walk.IsTrail.exists_mem_support_ne_ne_of_two_le_length`: a trail of length at
   least two has an internal vertex.
-* `SimpleGraph.Walk.IsPath.isCycle_of_bridge_arcs`: gluing three arcs and a bridge of total
-  length at least three forms a cycle.
+* `SimpleGraph.Walk.IsPath.isCycle_append_reverse_append_append_reverse`: gluing three paths
+  `P₁ : x ⇝ v`, `S : u ⇝ v`, `R₁ : u ⇝ y` (meeting each other only at `u`/`v`, with `u ∉ P₁`
+  and `v ∉ R₁`) and a connecting path `p : x ⇝ y` meeting them only at `x`/`y`, of total length
+  at least three, forms a cycle.
 * `SimpleGraph.Walk.IsPath.append_of_inter`,
   `SimpleGraph.Walk.IsPath.isCycle_append_reverse_of_internallyDisjoint`,
   `SimpleGraph.Walk.IsPath.start_notMem_support_dropUntil`, and
@@ -57,8 +59,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
   formation from internally disjoint paths, drop-until, and longest-path endpoint lemmas.
 * `SimpleGraph.Walk.length_takeUntil_add_length_dropUntil`: splitting a walk at an intermediate
   vertex preserves its total length.
-* `SimpleGraph.exists_isCycle_forall_length_le`: an edge-finite graph containing a cycle has a
-  longest cycle.
+* `SimpleGraph.exists_isCycle_forall_isCycle_length_le_length`: an edge-finite graph containing
+  a cycle has a longest cycle.
 -/
 
 public section
@@ -529,8 +531,10 @@ theorem IsPath.isCycle_append_reverse_of_internallyDisjoint {u v : V} {P Q : G.W
   · omega
 
 /-- Gluing a path `P₁ : x ⇝ v`, the reverse of `S : u ⇝ v`, a path `R₁ : u ⇝ y`, and the
-reverse of a bridge `p : x ⇝ y` of total length at least three produces a cycle. -/
-theorem IsPath.isCycle_of_bridge_arcs {u v x y : V}
+reverse of a connecting path `p : x ⇝ y` produces a cycle, provided `u ∉ P₁.support`,
+`v ∉ R₁.support`, the three arcs meet each other only at `u` or `v`, `p` meets the three arcs
+only at its endpoints `x` or `y`, and the total length is at least three. -/
+theorem IsPath.isCycle_append_reverse_append_append_reverse {u v x y : V}
     {P₁ : G.Walk x v} {S : G.Walk u v} {R₁ : G.Walk u y} {p : G.Walk x y}
     (hP₁ : P₁.IsPath) (hS : S.IsPath) (hR₁ : R₁.IsPath) (hp : p.IsPath)
     (huP₁ : u ∉ P₁.support) (hvR₁ : v ∉ R₁.support)
@@ -617,7 +621,7 @@ theorem Path.sigma_eq_of_concat_eq {u v w z : V} (p : G.Path u v) (q : G.Path u 
   rfl
 
 /-- An edge-finite graph with a cycle has a longest cycle. -/
-theorem exists_isCycle_forall_length_le [Finite G.edgeSet]
+theorem exists_isCycle_forall_isCycle_length_le_length [Finite G.edgeSet]
     (h : ∃ (u : V) (c : G.Walk u u), c.IsCycle) :
     ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧
       ∀ (w : V) (d : G.Walk w w), d.IsCycle → d.length ≤ c.length := by
