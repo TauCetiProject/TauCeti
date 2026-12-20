@@ -87,9 +87,9 @@ recursion `αₖ * p'(a) = -[tᵏ] P(α mod tᵏ)`, which holds for every root o
   so is every power series in `R⟦t⟧`.
 * `PowerSeries.exists_smul_pow_eq`: a series `D` whose order `N` is invertible in `K` is `c ωᴺ`
   for its leading coefficient `c` and a series `ω = t + O(t²)`.
-* `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a field `K` with `(2 : K) ≠ 0`,
-  a unit of `K⟦X⟧` is a square if and only if its constant coefficient, viewed as a unit of `K`,
-  is a square. This is the square-root case of the Hensel lifting result above.
+* `TauCeti.isSquare_powerSeries_unit_iff_constantCoeff`: over a commutative ring `R` in which `2`
+  is a unit, a unit of `R⟦X⟧` is a square if and only if its constant unit is a square.
+  The monic simple-root lifting theorem above applies because the derivative `2c` is a unit.
 * `TauCeti.not_isSquare_powerSeries_one_add_X_of_two_eq_zero`: over a nontrivial commutative
   ring `R` with `(2 : R) = 0`, the unit `1 + X` is not a square. Its degree-one coefficient
   obstructs a square root, so the hypothesis excluding characteristic two is necessary.
@@ -541,18 +541,27 @@ open _root_.PowerSeries
 
 /-! ## Squares of power-series units -/
 
-/-- A power-series unit is square exactly when its constant unit is square, away from two. -/
-theorem isSquare_powerSeries_unit_iff_constantCoeff {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)
-    (u : (PowerSeries k)ˣ) :
+/-- A power-series unit is square exactly when its constant unit is square, if two is a unit. -/
+theorem isSquare_powerSeries_unit_iff_constantCoeff {R : Type*} [CommRing R]
+    (h2 : IsUnit (2 : R)) (u : (PowerSeries R)ˣ) :
     IsSquare u ↔ IsSquare (Units.map constantCoeff.toMonoidHom u) := by
   constructor
   · exact fun hu ↦ hu.map (Units.map constantCoeff.toMonoidHom)
   · rintro ⟨c, hc⟩
-    obtain ⟨g, hg, _⟩ := PowerSeries.exists_pow_eq_of_constantCoeff_eq_pow
-      (n := 2) h2 c.ne_zero
-      (by simpa [pow_two] using congrArg Units.val hc)
-    have hu : IsUnit (g * g) := by rw [← pow_two, hg]; exact u.isUnit
-    obtain ⟨v, hv⟩ := isUnit_of_mul_isUnit_left hu
+    have hc2 : (c : R) ^ 2 = constantCoeff (u : PowerSeries R) := by
+      simpa [pow_two] using (congrArg Units.val hc).symm
+    let P : Polynomial (PowerSeries R) := Polynomial.X ^ 2 - Polynomial.C (u : PowerSeries R)
+    have hP : P.Monic := Polynomial.monic_X_pow_sub_C _ (by decide)
+    have hroot : (P.map constantCoeff).IsRoot (c : R) := by
+      simp [P, Polynomial.IsRoot, hc2]
+    have hunit : IsUnit ((P.map constantCoeff).derivative.eval (c : R)) := by
+      simpa [P, Polynomial.derivative_X_pow, one_add_one_eq_two] using h2.mul c.isUnit
+    obtain ⟨g, H, hg0, _, _, hgH⟩ :=
+      hP.exists_X_sub_C_mul_eq_of_isUnit_eval_derivative hroot hunit
+    have hg : g ^ 2 = (u : PowerSeries R) := by
+      have he := congrArg (Polynomial.eval g) hgH
+      simpa [P, sub_eq_zero] using he.symm
+    obtain ⟨v, hv⟩ := isUnit_iff_constantCoeff.mpr (hg0 ▸ c.isUnit)
     refine ⟨v, ?_⟩
     apply Units.ext
     rw [Units.val_mul]
@@ -600,6 +609,6 @@ theorem forall_isSquare_powerSeries_units_iff {k : Type*} [Field k] :
       rw [← hu]
       exact congrArg Units.val hv
   · rintro ⟨hk, hc⟩ u
-    exact (isSquare_powerSeries_unit_iff_constantCoeff (Ring.two_ne_zero hc) u).mpr (hk _)
+    exact (isSquare_powerSeries_unit_iff_constantCoeff (Ring.two_ne_zero hc).isUnit u).mpr (hk _)
 
 end TauCeti
