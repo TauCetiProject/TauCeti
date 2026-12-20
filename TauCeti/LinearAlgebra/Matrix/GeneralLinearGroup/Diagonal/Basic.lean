@@ -96,6 +96,8 @@ element (`TauCeti.diagGL_const`).
 * `TauCeti.diagGL_const` and `TauCeti.notMem_range_scalar_diagGL`: the diagonal embedding sends a
   constant family to the corresponding scalar element, and it is scalar *only* there.
 * `TauCeti.diagGL_const_mul`: scaling all diagonal entries by `a` multiplies by the scalar `a`.
+* `Matrix.GeneralLinearGroup.conj_diagonal_mul_diagGL`: scaling the columns of `V` by
+  coordinatewise units leaves `V * Matrix.diagonal a * V⁻¹` unchanged.
 
 ## References
 
@@ -593,3 +595,26 @@ theorem map_det_diagonalTorus [NeZero n] :
   · simp [det_diagGL, Finset.prod_update_of_mem]
 
 end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+/-- Scaling the columns of `V` by coordinatewise units leaves `V * Matrix.diagonal a * V⁻¹`
+unchanged. -/
+theorem conj_diagonal_mul_diagGL {R ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+    (V : GL ι R) (a : ι → R) (c : ι → Rˣ) :
+    (V * GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+        (V * GeneralLinearGroup.diagonal c)⁻¹.val =
+      V.val * Matrix.diagonal a * V⁻¹.val := by
+  have hdiag : (GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+      (GeneralLinearGroup.diagonal c)⁻¹.val = Matrix.diagonal a := by
+    rw [coe_diagonal_apply, (commute_diagonal _ a).eq, ← coe_diagonal_apply,
+      Units.mul_inv_cancel_right]
+  calc
+    (V * GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+        (V * GeneralLinearGroup.diagonal c)⁻¹.val
+        = V.val * ((GeneralLinearGroup.diagonal c).val * Matrix.diagonal a *
+            (GeneralLinearGroup.diagonal c)⁻¹.val) * V⁻¹.val := by
+          simp [mul_assoc]
+    _ = V.val * Matrix.diagonal a * V⁻¹.val := by rw [hdiag]
+
+end Matrix.GeneralLinearGroup

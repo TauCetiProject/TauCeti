@@ -41,7 +41,8 @@ equivariant maps and invariant subsets live in
 * `TauCeti.MulAction.subsingleton_orbitRelQuotient`: a pretransitive action has at most one
   orbit, so its orbit space is finite.
 * `TauCeti.MulAction.card_orbitRelQuotient_eq_one`: a pretransitive action on a nonempty type
-  has exactly one orbit.
+  has exactly one orbit, and `TauCeti.MulAction.card_orbitRelQuotient_eq_one_iff`: conversely,
+  an action with exactly one orbit is a pretransitive action on a nonempty type.
 * `TauCeti.MulAction.card_orbitRelQuotient_anti`: if there are finitely many `H`-orbits,
   enlarging the acting subgroup `H` can only decrease the number of orbits.
 * `TauCeti.MulAction.orbitRelQuotientMapOfLE_bot_eq_iff`: equality after the bottom-to-`H`
@@ -248,6 +249,13 @@ theorem MulAction.card_orbitRelQuotient_eq_one [Nonempty X] [MulAction.IsPretran
     Nat.card (MulAction.orbitRel.Quotient G X) = 1 :=
   let _ := ((MulAction.pretransitive_iff_unique_quotient_of_nonempty G X).mp ‹_›).some
   Nat.card_unique
+
+/-- **An action has exactly one orbit iff it is a pretransitive action on a nonempty type.** -/
+theorem MulAction.card_orbitRelQuotient_eq_one_iff :
+    Nat.card (MulAction.orbitRel.Quotient G X) = 1 ↔
+      Nonempty X ∧ MulAction.IsPretransitive G X := by
+  rw [Nat.card_eq_one_iff_unique, and_comm, nonempty_quotient_iff,
+    MulAction.pretransitive_iff_subsingleton_quotient]
 
 /-- If there are finitely many `H`-orbits, enlarging the acting subgroup from `H` to `K` can only
 decrease the number of orbits. Finiteness is needed because `Nat.card` of an infinite type is

@@ -35,8 +35,8 @@ monotone along the vertices of every simplex.
 * `SSet.yonedaEquiv_symm_comp_app_δ`: evaluation of a postcomposed simplex on a face.
 * `SSet.yonedaEquiv_const_one`, `SSet.const_app_one`: the constant map `Δ[1] ⟶ X` at a vertex
   `x` is the degenerate edge at `x`, and every constant map at `x` sends `1`-simplices to it.
-* `SSet.lift_id_const_app_one`: the graph `W ⟶ W ⊗ X` of a constant map at `x` sends a
-  `1`-simplex `e` to the pair of `e` and the degenerate edge at `x`.
+* `SSet.lift_id_const_app_one`, `SSet.lift_const_id_app_one`: the graphs of a constant map at `x`
+  send a `1`-simplex `e` to the pair of `e` and the degenerate edge at `x`, in either order.
 -/
 
 public section
@@ -109,7 +109,8 @@ lemma monotone_map_const {P : Type*} [Preorder P] (g : X _⦋0⦌ → P)
     rfl
 
 /-- Evaluating a represented simplex on a coface gives the corresponding face. -/
-@[simp]
+-- Match the coface before the general yonedaEquiv_symm_app expands it.
+@[simp↓]
 lemma yonedaEquiv_symm_app_δ {n : ℕ} (σ : X _⦋n + 1⦌) (k : Fin (n + 2)) :
     (yonedaEquiv.symm σ).app _ (yonedaEquiv (stdSimplex.δ k)) = X.δ k σ := by
   rw [← yonedaEquiv_comp (stdSimplex.δ k) (yonedaEquiv.symm σ),
@@ -173,5 +174,12 @@ lemma lift_id_const_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
     (lift (𝟙 W) (const x)).app _ e = (e, (Edge.id x).edge) :=
   -- A simplex of `W ⊗ X` is a pair, and the first component of the graph is the identity.
   Prod.ext rfl (const_app_one x e)
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The graph `W ⟶ X ⊗ W` of a constant map at a vertex `x` sends a `1`-simplex `e` to the pair
+of the degenerate edge at `x` and `e`. -/
+lemma lift_const_id_app_one {W : SSet.{u}} (x : X _⦋0⦌) (e : W _⦋1⦌) :
+    (lift (const x) (𝟙 W)).app _ e = ((Edge.id x).edge, e) :=
+  Prod.ext (const_app_one x e) rfl
 
 end SSet

@@ -124,7 +124,7 @@ private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) �
   let u (n : ℕ) : Ω → ℝ := fun ω ↦ ((min ((n : ℝ≥0) : WithTop ℝ≥0) (τ ω)).untopA : ℝ)
   have hlin_tend := lintegral_tendsto_of_tendsto_of_monotone
     (f := fun n ω ↦ ENNReal.ofReal (u n ω)) (F := fun ω ↦ ENNReal.ofReal ((τ ω).untopA : ℝ))
-    (fun _ ↦ ((measurable_subtypeVal.comp
+    (fun _ ↦ ((measurable_coe_nnreal_real.comp
       (measurable_const.min hτ_meas).untopA).ennreal_ofReal).aemeasurable)
     (.of_forall fun ω _ _ hmn ↦ ENNReal.ofReal_le_ofReal
       (NNReal.coe_le_coe.mpr ((τ ω).monotone_untopA_min_coe (Nat.mono_cast hmn))))
@@ -142,7 +142,7 @@ private theorem integrable_intervalExit_of_mem_Icc {a b : ℝ} (h0 : (0 : ℝ) �
               (zero_le : (0 : ℝ≥0) ≤ n) (by simpa only [hW0 ω] using h0 : W 0 ω ∈ Icc a b)
             rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]
             exact pow_le_pow_left₀ (abs_nonneg _) (abs_le_max_abs_abs hmem.1 hmem.2) 2)
-  refine ⟨(measurable_subtypeVal.comp hτ_meas.untopA).aestronglyMeasurable, ?_⟩
+  refine ⟨(measurable_coe_nnreal_real.comp hτ_meas.untopA).aestronglyMeasurable, ?_⟩
   rw [HasFiniteIntegral, lintegral_congr fun _ ↦ Real.eNorm_eq_ofReal (NNReal.coe_nonneg _)]
   exact (le_of_tendsto hlin_tend (.of_forall hlin_le)).trans_lt ENNReal.ofReal_lt_top
 

@@ -35,7 +35,8 @@ rational function field.
   polynomials;
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
-  `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`.
+  `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`, whose order at
+  infinity is `-1` (`TauCeti.Place.ord_infty_X_sub_C`).
 * `TauCeti.Place.ord_adicOfIrreducible_one_sub_X_div_C`: for `u ≠ 0`, the function `1 - X/u`,
   which is `-u⁻¹ (X - u)` (`TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C`), is also a
   uniformizer at the place `X = u`. In filtration form,
@@ -180,6 +181,12 @@ theorem ord_adicOfIrreducible_X_sub_C_self (a : k) :
     ord_adicOfIrreducible_algebraMap_irreducible _ (irreducible_X_sub_C a),
     ite_eq_left (Associated.refl _)]
 
+/-- `X - a` has a simple pole at infinity: `ord_∞(X - a) = -1`. This is not a simp lemma, since
+`TauCeti.Place.ord_infty` rewrites its left-hand side first. -/
+theorem ord_infty_X_sub_C (a : k) : (infty k).ord (RatFunc.X - RatFunc.C a) = -1 := by
+  rw [ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
+    RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
+
 /-- `X - a` vanishes to order at least one at the place `X = a`. -/
 theorem X_sub_C_mem_filtration_one_adicOfIrreducible (a : k) :
     RatFunc.X - RatFunc.C a ∈ (adicOfIrreducible (irreducible_X_sub_C a)).filtration 1 := by
@@ -248,10 +255,7 @@ theorem ord_X_sub_C_pos_iff {a : k} {P : Place k (RatFunc k)} :
   refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
   by_contra hPa
   by_cases hPinf : P = infty k
-  · have h1 : (RatFunc.X - RatFunc.C a : RatFunc k).intDegree = 1 := by
-      rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub, RatFunc.intDegree_polynomial,
-        natDegree_X_sub_C, Nat.cast_one]
-    rw [hPinf, ord_infty, h1] at h
+  · rw [hPinf, ord_infty_X_sub_C] at h
     omega
   · rw [ord_X_sub_C_eq_zero_of_ne a hPa hPinf] at h
     exact h.false
@@ -328,11 +332,9 @@ theorem ord_adicOfIrreducible_X_sub_one_algebraMap_mul_X_zpow_mul_X_sub_one_zpow
 theorem ord_infty_algebraMap_mul_X_zpow_mul_X_sub_one_zpow {c : k} (hc : c ≠ 0) (a b : ℤ) :
     (infty k).ord (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) =
       -(a + b) := by
-  have h1 : (RatFunc.X - 1 : RatFunc k).intDegree = 1 := by
-    rw [← RatFunc.algebraMap_X, ← map_one (algebraMap k[X] (RatFunc k)), ← map_sub, ← C_1,
-      RatFunc.intDegree_polynomial, natDegree_X_sub_C, Nat.cast_one]
-  rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, ord_infty, ord_infty, RatFunc.intDegree_X,
-    h1]
+  have h1 := ord_infty_X_sub_C (1 : k)
+  rw [map_one RatFunc.C] at h1
+  rw [ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow _ hc, h1, ord_infty, RatFunc.intDegree_X]
   ring
 
 /-- If `n` is coprime to one of `a`, `b` and `a + b`, then it is coprime to the order of

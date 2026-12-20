@@ -41,6 +41,8 @@ of the symmetric functions.
   is the dot product of the coordinates of `x` and `y`.
 * `Module.Basis.posDef_toQuadraticMap_toDual`: over a linearly ordered semiring, `b.toDual x x > 0`
   for every `x ≠ 0`.
+* `Module.Basis.toDual_pos`: over an ordered semiring, `b.toDual x y > 0` when `x` and `y` have
+  nonnegative coordinates and a common basis vector in their supports.
 * `Module.Basis.toDual_self_eq_one_iff`: for a basis over `ℤ`, `b.toDual x x = 1` exactly when
   `x = b i` or `x = -b i` for some `i`.
 * `Module.Basis.lid_rTensor_toDual_sum_tmul_self`,
@@ -98,6 +100,16 @@ theorem posDef_toQuadraticMap_toDual [LinearOrder R] [IsStrictOrderedRing R] [Ex
   exact Finset.sum_pos' (fun j _ => mul_self_nonneg _)
     ⟨i, Finsupp.mem_support_iff.mpr hi, mul_self_pos.mpr hi⟩
 
+/-- **The bilinear form of a basis is positive on the positive cone**: if `x` and `y` have
+nonnegative coordinates and share a basis vector in their supports, then `b.toDual x y > 0`. -/
+theorem toDual_pos [PartialOrder R] [IsStrictOrderedRing R] {x y : M}
+    (hx : ∀ i, 0 ≤ b.repr x i) (hy : ∀ i, 0 ≤ b.repr y i) {i : ι} (hxi : 0 < b.repr x i)
+    (hyi : 0 < b.repr y i) : 0 < b.toDual x y := by
+  rw [toDual_apply_eq_finsuppSum]
+  refine lt_of_lt_of_le (mul_pos hxi hyi) ?_
+  exact Finset.single_le_sum (f := fun j => b.repr x j * b.repr y j)
+    (fun j _ => mul_nonneg (hx j) (hy j)) (Finsupp.mem_support_iff.2 hxi.ne')
+
 /-- A linear equivalence matching two bases up to reindexing transports their orthonormal
 bilinear forms. -/
 theorem toDual_comp_of_basis {N κ : Type*} [AddCommMonoid N] [Module R N] [DecidableEq κ]
@@ -154,11 +166,12 @@ theorem sum_tmul_eq_sum_tmul_self_iff (u v : ι → M) :
       b.toMatrix u * (b.toMatrix v)ᵀ = 1 := by
     rw [← (equivFinsuppOfBasisLeft b).injective.eq_iff, Finsupp.ext_iff, ← Matrix.ext_iff]
     refine forall_congr' fun k => ?_
-    simp only [map_sum, Finsupp.finsetSum_apply, equivFinsuppOfBasisLeft_apply_tmul_apply,
+    simp only [map_sum, sum_apply, equivFinsuppOfBasisLeft_apply_tmul_apply,
       repr_self, Finsupp.single_apply, ite_smul, one_smul, zero_smul]
     rw [← b.repr.injective.eq_iff, Finsupp.ext_iff]
     refine forall_congr' fun l => ?_
-    simp [Matrix.mul_apply, toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
+    simp [Matrix.mul_apply, toMatrix_apply, Matrix.one_apply, Finsupp.single_apply,
+      eq_comm (a := l)]
   rw [hcoord, mul_eq_one_comm, ← Matrix.transpose_inj, Matrix.transpose_mul,
     Matrix.transpose_transpose, Matrix.transpose_one, transpose_toMatrix_mul_toMatrix,
     ← Matrix.ext_iff]

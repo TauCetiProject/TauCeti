@@ -120,7 +120,7 @@ theorem multiplicity_factorial_add_le {p : ℕ} [hp : Fact p.Prime] (i j : ℕ) 
   simp only [Nat.multiplicity_eq_factorization hp.out]
   rw [← Nat.add_choose_mul_factorial_mul_factorial i j,
     Nat.factorization_mul (Nat.mul_ne_zero hc (Nat.factorial_ne_zero _)) (Nat.factorial_ne_zero _),
-    Nat.factorization_mul hc (Nat.factorial_ne_zero _), Finsupp.add_apply, Finsupp.add_apply]
+    Nat.factorization_mul hc (Nat.factorial_ne_zero _), add_apply, add_apply]
   omega
 
 /-- Splitting a factorial into three summands loses at most twice the base-prime logarithm

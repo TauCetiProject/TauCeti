@@ -102,7 +102,7 @@ theorem coordinateInclusion_comp_extendByZero_castLE {m n : ℕ} (h : m ≤ n) :
 
 /-- The coordinate restriction `ℕ →₀ M → M^n`, keeping the first `n` coordinates. -/
 noncomputable def coordinateRestriction (n : ℕ) : (ℕ →₀ M) →ₗ[R] (Fin n → M) :=
-  LinearMap.pi fun i : Fin n ↦ Finsupp.lapply (i : ℕ)
+  LinearMap.pi fun i : Fin n ↦ FunLike.evalLinearMap R (ℕ →₀ M) (i : ℕ)
 
 @[simp]
 theorem coordinateRestriction_apply (n : ℕ) (v : ℕ →₀ M) (i : Fin n) :

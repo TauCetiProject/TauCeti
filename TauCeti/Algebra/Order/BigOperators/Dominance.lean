@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Interval.Finset.Fin
@@ -39,6 +40,10 @@ natural numbers. The differences `eᵢ - eᵢ₊₁` are the simple coroots of `
 cocharacters dominance is the coroot order (`TauCeti.GeneralLinear.dominates_iff_rootLE_flip`). On
 vectors of length one, dominance is equality.
 
+Reversing the order of the coordinates and changing their signs preserves dominance in both
+directions (`TauCeti.dominates_neg_comp_rev_iff`). The leading partial sum of length `k` of the
+new vector is the partial sum of length `n - k` of the old one, minus the common total.
+
 For vectors of natural numbers, `TauCeti.dominanceDefect g` sums the defects of the leading partial
 sums of `g` from its total. It strictly decreases down the dominance order, so induction on it
 is induction along that order.
@@ -61,6 +66,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.add_right`, `TauCeti.Dominates.of_add_right`: dominance is compatible with
   adding a common vector.
 * `TauCeti.dominates_iff_forall_prefixSum_le`: dominance compares prefix sums of every length.
+* `TauCeti.Dominates.neg_comp_rev`, `TauCeti.dominates_neg_comp_rev_iff`: dominance is preserved
+  by reversing the coordinates and changing their signs, and this operation is an involution.
 * `TauCeti.dominates_iff_exists_nonneg_sub_eq_sum`, `TauCeti.dominates_iff_exists_nat_sub_eq_sum`:
   dominance is the order of nonnegative combinations of consecutive differences `eᵢ - eᵢ₊₁`.
 * `TauCeti.dominates_iff_eq_fin_one`, `TauCeti.dominates_iff_fin_two`: on vectors of length one,
@@ -318,6 +325,28 @@ theorem twoRhoPairing_smul {R : Type*} [Monoid R] [DistribMulAction R M] (c : R)
     (ν : Fin n → M) : twoRhoPairing (c • ν) = c • twoRhoPairing ν := by
   simp only [twoRhoPairing_def, Pi.smul_apply, ← smul_sub, smul_sum]
 
+section Average
+
+open scoped BigOperators NNRat
+
+variable {W G : Type*} [Fintype W] [Fintype G] [Module ℚ≥0 M]
+
+/-- Pairing with the sum of the positive roots of `GL n` commutes with finite averages. -/
+theorem twoRhoPairing_expect (μ : G → Fin n → M) :
+    twoRhoPairing (fun i ↦ 𝔼 g, μ g i) = 𝔼 g, twoRhoPairing (μ g) := by
+  simp only [twoRhoPairing_def, Finset.expect_sum_comm, Finset.expect_sub_distrib]
+
+/-- Averaging over permutations of the factors preserves the total pairing with `2ρ`. -/
+theorem sum_twoRhoPairing_expect_perm [Nonempty G] (σ : G → Equiv.Perm W)
+    (μ : W → Fin n → M) :
+    ∑ w, twoRhoPairing (fun i ↦ 𝔼 g, μ (σ g w) i) = ∑ w, twoRhoPairing (μ w) := by
+  simp_rw [twoRhoPairing_expect]
+  rw [← Finset.expect_sum_comm]
+  exact (Finset.expect_congr rfl fun g _ ↦
+    Equiv.sum_comp (σ g) (fun w ↦ twoRhoPairing (μ w))).trans (Fintype.expect_const _)
+
+end Average
+
 /-- **The coordinates of `2ρ`.** `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`. These coefficients are the
 coordinates of the root-datum vector `2ρ` of the diagonal torus, computed for `GL_(n+1)` in
 `TauCeti.GeneralLinear.twoWeylVector_diagonalRootBase_apply`. -/
@@ -450,5 +479,32 @@ theorem sum_twoRhoPairing_eq_sum_twoRhoPairing_iff {W : Type*} [Fintype W]
   exact forall_congr' fun w ↦ by rw [(h w).twoRhoPairing_eq_iff, imp_iff_right (mem_univ w)]
 
 end Monotone
+
+/-! ### Reversal with a change of sign -/
+
+section Reversal
+
+variable [AddCommGroup M] [LE M] [AddRightMono M] {a g : Fin n → M}
+
+/-- **Reversal with a change of sign preserves dominance.** If `a` dominates `g`, then the vector
+`i ↦ -a (n - 1 - i)` dominates `i ↦ -g (n - 1 - i)`. The leading partial sum of length `k` of
+`i ↦ -x (n - 1 - i)` is the partial sum of length `n - k` of `x` minus the total of `x`. -/
+theorem Dominates.neg_comp_rev (h : Dominates a g) :
+    Dominates (fun i : Fin n ↦ -a i.rev) (fun i : Fin n ↦ -g i.rev) := by
+  have tot (x : Fin n → M) : ∑ i : Fin n, -x i.rev = -∑ i, x i := by
+    simpa using Equiv.sum_comp Fin.revPerm x
+  obtain ⟨htot, hle⟩ := dominates_iff_forall_prefixSum_le.mp h
+  refine dominates_iff_forall_prefixSum_le.mpr ⟨?_, fun k ↦ ?_⟩
+  · exact (tot g).trans ((congrArg Neg.neg htot).trans (tot a).symm)
+  · rw [prefixSum_neg_comp_rev, prefixSum_neg_comp_rev, htot]
+    exact sub_le_sub_right (hle _) _
+
+/-- Reversal with a change of sign is an involution that preserves and reflects dominance:
+`a` dominates `g` exactly when `i ↦ -a (n - 1 - i)` dominates `i ↦ -g (n - 1 - i)`. -/
+theorem dominates_neg_comp_rev_iff :
+    Dominates (fun i : Fin n ↦ -a i.rev) (fun i : Fin n ↦ -g i.rev) ↔ Dominates a g :=
+  ⟨fun h ↦ by simpa only [neg_neg, Fin.rev_rev] using h.neg_comp_rev, Dominates.neg_comp_rev⟩
+
+end Reversal
 
 end TauCeti

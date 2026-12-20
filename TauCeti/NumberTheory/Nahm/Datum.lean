@@ -54,6 +54,8 @@ denominator is a strong period. A strong period need not be divisible by a denom
 * `TauCeti.exists_isQuadraticDenominator`: every rational quadratic exponent has a denominator.
 * `TauCeti.IsQuadraticDenominator.isQuadraticStrongPeriod_two_mul`: twice a denominator is a
   strong period, for every rational matrix, symmetric or not.
+* `TauCeti.IsQuadraticDenominator.intCast_num_mul_quadraticExponent`: for a denominator `d` and an
+  integer tuple `n`, the number `d Q(n)` is equal to its numerator.
 
 ## References
 
@@ -112,6 +114,18 @@ theorem quadraticExponent_add (x y : ι → K) :
 theorem quadraticExponent_smul (c : K) (x : ι → K) :
     quadraticExponent A B C (c • x) = c ^ 2 * (x ⬝ᵥ A *ᵥ x) / 2 + c * (B ⬝ᵥ x) + C := by
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
+  ring
+
+/-- Scaling a quadratic exponent by `c` and subtracting `b` times the coordinate sum gives a
+quadratic exponent again: `c Q(x) - b ∑ i, x i` is the quadratic exponent of `(c A, c B - b, c C)`.
+-/
+theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
+    c * quadraticExponent A B C x - b * ∑ i, x i =
+      quadraticExponent (c • A) (c • B - fun _ ↦ b) (c * C) x := by
+  rw [quadraticExponent_def, quadraticExponent_def, Matrix.smul_mulVec, dotProduct_smul,
+    sub_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+  have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
+  rw [this]
   ring
 
 /-- Transposing `A` does not change the quadratic exponent. -/
@@ -481,6 +495,13 @@ theorem fromBlocks {A' : Matrix κ κ ℚ} {B' : κ → ℚ} {C' : ℚ} (h : IsQ
   rw [quadraticExponent_fromBlocks_intCast]
   push_cast
   linear_combination hk + hk'
+
+/-- If `d` is a denominator of `Q`, then the rational number `d Q(n)` is equal to its numerator. -/
+theorem intCast_num_mul_quadraticExponent (h : IsQuadraticDenominator A B C d) (n : ι → ℤ) :
+    ((d * quadraticExponent A B C (Int.cast ∘ n)).num : ℚ) =
+      d * quadraticExponent A B C (Int.cast ∘ n) := by
+  obtain ⟨k, hk⟩ := h.exists_intCast_eq n
+  rw [← hk, Rat.num_intCast]
 
 end IsQuadraticDenominator
 

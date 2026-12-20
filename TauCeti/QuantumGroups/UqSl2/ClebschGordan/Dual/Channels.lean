@@ -110,6 +110,27 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_vec (hq : IsGenericQuantumPara
     map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
+/-- The pairing of an included reversed channel with any tensor depends only on
+its matching forward projection, for arbitrary channel vectors. -/
+theorem dualEquiv_ladderTensorDualEquiv_inclusion_eq_projection
+    (hq : IsGenericQuantumParameter q)
+    (i : Fin (min n m + 1)) (j : Fin (min m n + 1))
+    (hij : (i : ℕ) = (j : ℕ))
+    (x : LadderModule q (n + m - 2 * i) (δ * ε))
+    (y : Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ)) :
+    dualEquiv ℂ (UqSl2 q) _
+        (ladderTensorDualEquiv hq (clebschGordanInclusion hq i x)) y =
+      contragredientEquiv hq (clebschGordanDualChannel hq i j x)
+        (clebschGordanProjection hq j y) := by
+  conv_lhs => rw [← sum_clebschGordanInclusion_projection hq y]
+  rw [map_sum]
+  simp only [dualEquiv_ladderTensorDualEquiv_inclusion]
+  apply Finset.sum_eq_single j
+  · intro k _ hkj
+    have hik : (i : ℕ) ≠ (k : ℕ) := fun h => hkj (Fin.ext (h.symm.trans hij))
+    simp [clebschGordanDualChannel_eq_zero hq hik]
+  · simp
+
 /-- Pairing with a reversed channel extracts precisely its matching forward projection. -/
 theorem dualEquiv_ladderTensorDualEquiv_inclusion_projection
     (hq : IsGenericQuantumParameter q)
@@ -119,14 +140,9 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_projection
         (ladderTensorDualEquiv hq (clebschGordanInclusion hq i (vec q _ _ l))) y =
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) (clebschGordanProjection hq j y) := by
-  conv_lhs => rw [← sum_clebschGordanInclusion_projection hq y]
-  rw [map_sum]
-  simp only [dualEquiv_ladderTensorDualEquiv_inclusion_vec]
-  apply Finset.sum_eq_single j
-  · intro k _ hkj
-    have hik : (i : ℕ) ≠ (k : ℕ) := fun h => hkj (Fin.ext (h.symm.trans hij))
-    simp [clebschGordanDualScalar_eq_zero hq hik]
-  · simp
+  rw [dualEquiv_ladderTensorDualEquiv_inclusion_eq_projection hq i j hij,
+    apply_vec_eq_schurScalar_smul hq, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  rfl
 
 /-- The normalization coefficient is the pairing of the highest vector of the reversed
 channel with the lowest vector of the forward channel. -/

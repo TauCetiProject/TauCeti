@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.GraphFixedPoints
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Graph.FixedPoints
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Canonical.Graph.Points
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Frobenius
 

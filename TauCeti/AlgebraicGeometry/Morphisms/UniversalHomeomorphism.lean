@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Integral
-public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 
 /-!
 # Universal homeomorphisms of schemes

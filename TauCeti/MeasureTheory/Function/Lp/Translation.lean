@@ -24,6 +24,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -85,6 +86,10 @@ for a `C¹` function, and needs no integrability of the function itself.
   infinity tend to zero in `Lᵖ` on every ball, for `p < ∞`.
 * `MeasureTheory.MemLp.ae_eq_zero_of_tendsto_eLpNorm_comp_add_sub`: translates of a nonzero `Lᵖ`
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
+* `MeasureTheory.Integrable.tendsto_setIntegral_norm_sub_of_norm_le_comp_sub`: dominated
+  convergence in `L¹` with translates `k (· - c i)` of one integrable function as moving bounds,
+  for translations `c i` converging to `b`, when `k` is continuous at `x - b` for almost every
+  `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
@@ -186,6 +191,13 @@ theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCom
       (L.coeFn_compLpL f)] with x hL htr htrL hLtr
   rw [hL, htr, htrL]
   exact hLtr.symm
+
+/-- Translation commutes with scalar multiplication on the target space. -/
+@[simp]
+theorem translateLp_smul {R : Type*} [NormedRing R] [Module R F] [IsBoundedSMul R F]
+    (mu : Measure E) [mu.IsAddRightInvariant] (h : E) (c : R) (f : Lp F p mu) :
+    translateLp mu p h (c • f) = c • translateLp mu p h f := by
+  simp only [translateLp, Lp.compMeasurePreservingₗᵢEquiv_apply, Lp.compMeasurePreserving_smul]
 
 /-- Translating by `h₁ + h₂` is translating by `h₂` and then by `h₁`, so these
 equivalences give a left action even when addition is not commutative. -/
@@ -629,16 +641,65 @@ theorem Integrable.tendsto_integral_norm_translate_sub
   simpa only [Function.comp_def, sub_self, norm_zero, integral_zero] using
     (hk.continuous_integral_norm_translate_sub b).continuousAt.tendsto.comp hc
 
+open Filter Topology in
+/-- **Dominated convergence with translated bounds.** Let `k` be integrable for a right-invariant
+measure `μ` and let `c i → b` along a countably generated filter. Suppose that
+`‖f i x‖ ≤ k (x - c i)` and `‖g x‖ ≤ k (x - b)` for almost every `x ∈ s`, that `f i → g` almost
+everywhere on `s`, and that `k` is continuous at `x - b` for almost every `x ∈ s`. Then `f i → g`
+in `L¹(s)`.
+
+The bounds move with `i`, so dominated convergence does not apply directly; but the translates
+`k (· - c i)` converge to `k (· - b)` both in `L¹` and almost everywhere on `s`, which is enough
+(`MeasureTheory.tendsto_integral_norm_of_norm_le_of_tendsto_integral`). A typical `k` is a
+locally integrable kernel with a singularity at `0`, cut off outside a large ball, and `f i` a
+kernel with its pole at `c i`. -/
+theorem Integrable.tendsto_setIntegral_norm_sub_of_norm_le_comp_sub
+    {G E ι : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+    [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E] {μ : Measure G}
+    [μ.IsAddRightInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+    {k : G → ℝ} (hk : Integrable k μ) {s : Set G} {l : Filter ι} [l.IsCountablyGenerated]
+    {c : ι → G} {b : G} (hc : Tendsto c l (𝓝 b))
+    (hkc : ∀ᵐ x ∂μ.restrict s, ContinuousAt k (x - b)) {f : ι → G → E} {g : G → E}
+    (hf : ∀ᶠ i in l, AEStronglyMeasurable (f i) (μ.restrict s))
+    (hg : AEStronglyMeasurable g (μ.restrict s))
+    (hfk : ∀ᶠ i in l, ∀ᵐ x ∂μ.restrict s, ‖f i x‖ ≤ k (x - c i))
+    (hgk : ∀ᵐ x ∂μ.restrict s, ‖g x‖ ≤ k (x - b))
+    (hfg : ∀ᵐ x ∂μ.restrict s, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) :
+    Tendsto (fun i ↦ ∫ x in s, ‖f i x - g x‖ ∂μ) l (𝓝 0) := by
+  have hkt (a : G) : Integrable (fun x ↦ k (x - a)) (μ.restrict s) :=
+    (hk.comp_sub_right a).restrict
+  -- The translated bounds converge in `L¹(μ)`, hence their integrals over `s` converge.
+  have hint : Tendsto (fun i ↦ ∫ x in s, k (x - c i) ∂μ) l (𝓝 (∫ x in s, k (x - b) ∂μ)) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ ?_)
+      (hk.tendsto_integral_norm_translate_sub hc)
+    rw [← integral_sub (hkt (c i)) (hkt b)]
+    refine (norm_integral_le_integral_norm _).trans ?_
+    exact setIntegral_le_integral (((hk.comp_sub_right _).sub (hk.comp_sub_right b)).norm)
+      (.of_forall fun _ ↦ norm_nonneg _)
+  refine tendsto_integral_norm_of_norm_le_of_tendsto_integral
+    (g := fun i x ↦ k (x - c i) + k (x - b)) (G := fun x ↦ k (x - b) + k (x - b))
+    (hf.mono fun i hi ↦ hi.sub hg) (.of_forall fun i ↦ (hkt (c i)).add (hkt b))
+    ((hkt b).add (hkt b)) (hfk.mono fun i hi ↦ ?_) (hfg.mono fun x hx ↦ ?_)
+    (hkc.mono fun x hx ↦ ?_) ?_
+  · filter_upwards [hi, hgk] with x hx hgx
+    exact (norm_sub_le _ _).trans (add_le_add hx hgx)
+  · simpa using hx.sub_const (g x)
+  · exact (hx.tendsto.comp (tendsto_const_nhds.sub hc)).add_const _
+  · simp_rw [integral_add (hkt _) (hkt b)]
+    exact hint.add_const _
+
 /-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable kernel
 gives a Bochner-integrable `Lᵖ`-valued function of `y`. The kernel may take values in any normed
-field acting on `F`, for instance `ℝ` or `ℂ`. -/
+field acting on `F`, for instance `ℝ` or `ℂ`. The integrating measure may differ from the
+translation-invariant measure defining the `Lᵖ` space. -/
 theorem _root_.TauCeti.integrable_smul_translateLp {G F 𝕜 : Type*} [AddGroup G]
     [TopologicalSpace G] [ContinuousAdd G] [ContinuousNeg G] [R1Space G]
     [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup F]
     [NormedSpace ℝ F] [NormedField 𝕜] [NormedSpace 𝕜 F] {μ : Measure G} [μ.IsAddRightInvariant]
     [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) {k : G → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
-    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
+    (hp : p ≠ ∞) {ν : Measure G} {k : G → 𝕜} (hk : Integrable k ν) (f : Lp F p μ) :
+    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) ν :=
   hk.smul_of_top_left <| memLp_top_of_bound
     ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
     (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)

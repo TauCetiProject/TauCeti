@@ -22,6 +22,10 @@ Applied to the differences of points of a separable set in a real or complex nor
 gives a sequence of functionals of norm at most one separating the points of that set
 (`TopologicalSpace.IsSeparable.exists_seq_dual_injOn`).
 
+On a compact set, finitely many functionals detect all vectors outside a given norm ball
+(`IsCompact.exists_finset_dual_detect_norm`). This allows scalar convergence tests to control
+norm tails when the laws are uniformly tight.
+
 A finite-dimensional subspace of a real or complex normed space has a finite norming set of
 functionals in the dual unit ball, with any prescribed loss `A > 1`
 (`Submodule.exists_finset_strongDual_norming`). This is the dual form of the operator statement
@@ -120,6 +124,34 @@ theorem TopologicalSpace.IsSeparable.exists_seq_dual_injOn {F : Type*} [NormedAd
     obtain ⟨n, rfl⟩ : φ ∈ range f := hf ▸ mem_insert_of_mem 0 hφ
     simp [congrFun hxy n]
   exact sub_eq_zero.1 (norm_le_zero_iff.1 hxy0)
+
+variable (𝕜) in
+/-- On a compact set, finitely many functionals from the dual unit ball detect every vector
+whose norm is at least `ε`, with any threshold `c < ε`. -/
+theorem IsCompact.exists_finset_dual_detect_norm {K : Set E} (hK : IsCompact K)
+    {c ε : ℝ} (hc : c < ε) :
+    ∃ s : Finset (StrongDual 𝕜 E), (∀ φ ∈ s, ‖φ‖ ≤ 1) ∧
+      ∀ x ∈ K, ε ≤ ‖x‖ → ∃ φ ∈ s, c < ‖φ x‖ := by
+  classical
+  let D := {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1}
+  obtain ⟨s, hs⟩ :=
+    (hK.inter_right (isClosed_le continuous_const continuous_norm)).elim_finite_subcover
+    (fun φ : D ↦ {x | c < ‖φ.val x‖})
+    (fun φ ↦ isOpen_lt continuous_const φ.val.continuous.norm) (by
+      rintro x ⟨_, hxε⟩
+      obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' 𝕜 x
+      refine mem_iUnion.2 ⟨⟨φ, hφ⟩, ?_⟩
+      simpa only [mem_ofPred_eq, hφx, RCLike.norm_ofReal, Real.norm_eq_abs,
+        abs_norm] using hc.trans_le hxε)
+  refine ⟨s.image Subtype.val, ?_, ?_⟩
+  · intro φ hφ
+    obtain ⟨ψ, -, rfl⟩ := Finset.mem_image.1 hφ
+    exact ψ.property
+  · intro x hxK hxε
+    have hx := hs ⟨hxK, hxε⟩
+    simp only [mem_iUnion, mem_ofPred_eq] at hx
+    obtain ⟨φ, hφ, hxφ⟩ := hx
+    exact ⟨φ.val, Finset.mem_image_of_mem _ hφ, hxφ⟩
 
 end RCLike
 

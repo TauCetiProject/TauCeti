@@ -83,6 +83,8 @@ namespace TauCeti.ModularSymbol
 
 open ModularSymbols
 
+attribute [local instance] cuspMulAction
+
 variable {R V : Type} [CommRing R] [AddCommGroup V] [Module R V] {Γ : Subgroup SL(2, ℤ)}
 
 /-! ### The cocycle of a modular symbol -/
@@ -208,6 +210,45 @@ theorem mem_cuspStabilizer_iff {c : OnePoint ℚ} {γ : Γ} :
     γ ∈ cuspStabilizer Γ c ↔ mapGL ℚ (γ : SL(2, ℤ)) • c = c :=
   Iff.rfl
 
+/-- For the Möbius action on cusps, the action stabilizer is the cusp stabilizer. -/
+theorem stabilizer_eq_cuspStabilizer (c : OnePoint ℚ) :
+    MulAction.stabilizer Γ c = cuspStabilizer Γ c := by
+  ext γ
+  simp only [MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def,
+    MonoidHom.comp_apply, Subgroup.coe_subtype, mem_cuspStabilizer_iff]
+
+section
+
+variable {S W : Type*} [CommRing S] [AddCommGroup W] [Module S W]
+  (ρ : Representation S Γ W)
+
+/-- The coefficient action identifies cusp invariants with stabilizer fixed points. -/
+def cuspFixedPointsEquivInvariants (x : OnePoint ℚ) :
+    letI : MulAction Γ W := MulAction.compHom W ρ
+    MulAction.fixedPoints (MulAction.stabilizer Γ x) W ≃
+      invariants (ρ.comp (cuspStabilizer Γ x).subtype) := by
+  letI : MulAction Γ W := MulAction.compHom W ρ
+  exact Equiv.subtypeEquivRight fun v ↦ by
+    rw [stabilizer_eq_cuspStabilizer]
+    simp only [MulAction.mem_fixedPoints, mem_invariants, Subtype.forall,
+      Subgroup.smul_def, MulAction.compHom_smul_def, MonoidHom.comp_apply,
+      Subgroup.coe_subtype, Module.End.smul_def]
+
+@[simp]
+theorem coe_cuspFixedPointsEquivInvariants_apply (x : OnePoint ℚ) :
+    letI : MulAction Γ W := MulAction.compHom W ρ
+    ∀ v : MulAction.fixedPoints (MulAction.stabilizer Γ x) W,
+      (cuspFixedPointsEquivInvariants ρ x v : W) = v :=
+  (fun _ ↦ rfl)
+
+@[simp]
+theorem coe_cuspFixedPointsEquivInvariants_symm_apply (x : OnePoint ℚ)
+    (v : invariants (ρ.comp (cuspStabilizer Γ x).subtype)) :
+    ((cuspFixedPointsEquivInvariants ρ x).symm v : W) = v :=
+  (rfl)
+
+end
+
 /-- The stabiliser of the cusp `γ c` is the conjugate `γ Γ_c γ⁻¹` of the stabiliser of `c`. -/
 theorem cuspStabilizer_smul_eq_map_conj (γ : Γ) (c : OnePoint ℚ) :
     cuspStabilizer Γ (mapGL ℚ (γ : SL(2, ℤ)) • c) =
@@ -238,12 +279,9 @@ theorem mem_range_toH1_iff (y : H1 (Rep.of ρ)) :
   induction y using H1_induction_on with | h f => ?_
   -- Integrate the cocycle along the action of `Γ` on the cusps through `mapGL ℚ`, whose
   -- stabilisers are the cusp stabilisers `Γ_c`.
-  let : MulAction Γ (OnePoint ℚ) := MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
   obtain ⟨F, hF⟩ := (exists_forall_apply_smul_eq_iff (X := OnePoint ℚ) f).2 fun c ↦ by
     obtain ⟨v, hv⟩ := (resNatTrans_app_H1π_eq_zero_iff _ f).1 (h c)
-    exact ⟨v, fun γ hγ ↦ hv γ (by
-      rw [MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def] at hγ
-      exact mem_cuspStabilizer_iff.2 hγ)⟩
+    exact ⟨v, fun γ hγ ↦ hv γ (by rwa [stabilizer_eq_cuspStabilizer] at hγ)⟩
   have hF' (γ : Γ) (c : OnePoint ℚ) :
       F (mapGL ℚ (γ : SL(2, ℤ)) • c) = ρ γ (F c) + f γ := by
     simpa only [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype]

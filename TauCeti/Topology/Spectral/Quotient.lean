@@ -9,7 +9,7 @@ public import TauCeti.Topology.Maps.OpenQuotient
 public import TauCeti.Topology.Spectral.LocallyProConstructible
 import TauCeti.Topology.Sober
 import TauCeti.Topology.Spectral.Limits.Basic
-import TauCeti.Topology.Spectral.PatchCriterion
+import TauCeti.Topology.Spectral.SurjectiveDescent
 
 /-!
 # Quotients of spectral and locally spectral spaces by pro-constructible equivalence relations
@@ -335,20 +335,7 @@ theorem spectralSpace_quotient [SpectralSpace X] {r : Setoid X}
   refine ⟨?_, isSpectralMap_of_isTopologicalBasis hB continuous_quot_mk hpre,
     generalizingMap_quotientMk hX hR.isLocallyProConstructible hs⟩
   have hT0 : T0Space (Quotient r) := t0Space_quotient hX hR.isLocallyProConstructible hs
-  have htB : instTopologicalSpaceQuotient (s := r) = generateFrom B := hB.eq_generateFrom
-  have hopen (b : Set (Quotient r)) (hb : b ∈ B) : IsOpen (Quotient.mk r ⁻¹' b) :=
-    (hB.isOpen hb).preimage continuous_quot_mk
-  let t' : TopologicalSpace (Quotient r) := coinduced (Quotient.mk r) (constructibleTopology X)
-  have hcomp : @CompactSpace (Quotient r) t' :=
-    @Function.Surjective.compactSpace X (Quotient r) (constructibleTopology X) t'
-      (Quotient.mk r) (@continuous_coinduced_rng X (Quotient r) (Quotient.mk r)
-        (constructibleTopology X)) (compactSpace_constructibleTopology X) Quotient.mk_surjective
-  refine @spectralSpace_of_isClopen_generateFrom (Quotient r) B t'
-    (instTopologicalSpaceQuotient (s := r)) htB hcomp ?_ hT0
-  intro b hb
-  have hcl : @IsClopen X (constructibleTopology X) (Quotient.mk r ⁻¹' b) :=
-    (hpre b hb).isClopen_constructibleTopology_of_isOpen (hopen b hb)
-  exact ⟨isClosed_coinduced.mpr hcl.1, isOpen_coinduced.mpr hcl.2⟩
+  exact spectralSpace_of_isTopologicalBasis continuous_quot_mk Quotient.mk_surjective hB hpre
 
 /-! ### Open-projection quotients -/
 

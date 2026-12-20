@@ -185,10 +185,24 @@ theorem mem_centre_iff (f : X ⟶ Y) {y : Y} :
 theorem isClosed_centre (f : X ⟶ Y) : IsClosed f.centre :=
   f.isoLocus.isOpen.isClosed_compl
 
+/-- A singleton center of a morphism is a closed point. -/
+theorem isClosed_singleton_of_centre_eq_singleton (f : X ⟶ Y) {y : Y} (h : f.centre = {y}) :
+    IsClosed ({y} : Set Y) := h ▸ f.isClosed_centre
+
 /-- `f` is an isomorphism over the complement of its centre. -/
 @[simp]
 theorem compl_centre (f : X ⟶ Y) : f.centreᶜ = f.isoLocus :=
   compl_compl _
+
+/-- The isomorphism locus consists of the points outside the centre. -/
+theorem mem_isoLocus_iff_notMem_centre (f : X ⟶ Y) {y : Y} :
+    y ∈ f.isoLocus ↔ y ∉ f.centre := by
+  rw [← SetLike.mem_coe, ← f.compl_centre, Set.mem_compl_iff]
+
+/-- A morphism with singleton centre is an isomorphism away from that point. -/
+theorem mem_isoLocus_of_centre_eq_singleton (f : X ⟶ Y) {q y : Y}
+    (hc : f.centre = {q}) (hy : y ≠ q) : y ∈ f.isoLocus :=
+  f.mem_isoLocus_iff_notMem_centre.mpr (by rw [hc]; exact hy)
 
 /-- An open avoids the centre of `f` exactly when `f` is an isomorphism over it. -/
 theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
@@ -206,6 +220,15 @@ theorem image_subset_isoLocus_iff (f : X ⟶ Y) {s : Set X} :
 theorem injOn_preimage_isoLocus (f : X ⟶ Y) : Set.InjOn f (f ⁻¹' (f.isoLocus : Set Y)) :=
   fun _ hx _ _ hxy ↦ (f.existsUnique_apply_eq_of_isIso_morphismRestrict f.isoLocus hx).unique
     rfl hxy.symm
+
+/-- The fibre over a point in the isomorphism locus has at most one point. -/
+theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : (f ⁻¹' {y}).Subsingleton := by
+  intro a ha b hb
+  simp only [Set.mem_preimage, Set.mem_singleton_iff] at ha hb
+  have h : f a ∈ f.isoLocus := ha.symm ▸ hy
+  have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
+  exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
@@ -276,5 +299,28 @@ theorem le_isoLocus_of_isDominant_of_comp_eq_ι (f : X ⟶ Y) [IsReduced X] [IsS
   have : IsDominant (t ≫ (f ⁻¹ᵁ U).ι) := ht ▸ ‹IsDominant s›
   have : IsDominant t := IsDominant.of_comp_of_isOpenImmersion t (f ⁻¹ᵁ U).ι
   exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id (s := t) (H.lift_snd _ _ _))
+
+end AlgebraicGeometry.Scheme.Hom
+
+open CategoryTheory TopologicalSpace
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- Two points have the same image under a morphism with singleton centre if and only if
+they are equal or both belong to the fibre over that centre. -/
+theorem apply_eq_iff_of_centre_eq_singleton {X Y : Scheme.{u}} (c : X ⟶ Y) {q : Y}
+    (hc : c.centre = {q}) (x y : X) :
+    c x = c y ↔ x = y ∨ (x ∈ c ⁻¹' {q} ∧ y ∈ c ⁻¹' {q}) := by
+  simp only [Set.mem_preimage, Set.mem_singleton_iff]
+  constructor
+  · intro hxy
+    by_cases hxq : c x = q
+    · exact Or.inr ⟨hxq, hxy ▸ hxq⟩
+    · left
+      have hxiso := c.mem_isoLocus_of_centre_eq_singleton hc hxq
+      exact c.subsingleton_preimage_singleton_of_mem_isoLocus hxiso rfl hxy.symm
+  · rintro (rfl | ⟨hx, hy⟩)
+    · rfl
+    · exact hx.trans hy.symm
 
 end AlgebraicGeometry.Scheme.Hom

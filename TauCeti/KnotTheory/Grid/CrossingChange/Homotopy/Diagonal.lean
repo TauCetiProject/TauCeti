@@ -425,7 +425,7 @@ theorem unblockedDifferential_crossingChangeHomotopy_add_single_apply_self [Char
       G.crossingChangeAnnulusWeight R C t +
         (G.swapColumns a b).commutationMap R (C.withTurnRow t)
           (G.commutationMap R C (Finsupp.single x 1)) x := by
-  rw [Finsupp.add_apply, unblockedDifferential_crossingChangeHomotopy_single_apply,
+  rw [add_apply, unblockedDifferential_crossingChangeHomotopy_single_apply,
     crossingChangeHomotopy_unblockedDifferential_single_apply,
     sum_crossingChangeHexagonCoefficient_mul_unblockedCoefficient_self G R C t hX,
     sum_unblockedCoefficient_mul_crossingChangeHexagonCoefficient_self G R C t hX,

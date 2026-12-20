@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Topology.Discrete
 
 /-!

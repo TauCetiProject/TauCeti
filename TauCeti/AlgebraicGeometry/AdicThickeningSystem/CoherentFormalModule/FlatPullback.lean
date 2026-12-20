@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Abelian
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.Algebra.Category.ModuleCat.Tower.ArtinRees
 import TauCeti.AlgebraicGeometry.Modules.Pullback.KernelSections
 import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
-# Monomorphisms of coherent formal modules on `spf I` and flat base change
+# Monomorphisms of coherent formal modules on `spf I` and exactness of flat base change
 
 Let `I` be an ideal of a commutative ring `R`. A morphism `f : M ⟶ N` of coherent formal modules
 on `spf I` is a family of maps `fₙ` between finitely presented modules on the levels
@@ -35,9 +38,19 @@ the kernel of `fₙ`. Hence, over a noetherian ring, this pullback preserves mon
 computed levelwise. The coordinate ring `S` of an affine open subscheme of `Spec R` is flat over
 `R`, so this is the algebraic form of the statement that restricting coherent formal modules on the
 formal completion of an affine noetherian scheme to an affine open subscheme preserves
-monomorphisms. That compatibility of kernels with restriction to smaller affine opens is what
-gluing the kernels of coherent formal modules on affine formal completions along an affine open
-cover of a noetherian scheme requires (Stacks, Lemma 30.23.2).
+monomorphisms.
+
+As this pullback also preserves cokernels, it is exact when `S` is noetherian as well: it preserves
+finite limits, in particular kernels, between the abelian categories of coherent formal modules on
+`spf I` and `spf (I S)` (`preservesFiniteLimits_pullback_spfMap`). Through the identification of
+the formal completion of an affine scheme with such a system, under which the morphism of formal
+completions induced by `Spec S ⟶ Spec R` is `spfMap` (`formalCompletion.spfMap_specIso_inv`), the
+same holds for restriction along a flat morphism `f : Y ⟶ X` of affine locally noetherian schemes:
+pullback along `Y/V(f⁻¹ I) ⟶ X/V(I)` preserves finite limits
+(`formalCompletion.preservesFiniteLimits_pullback_map`). For the inclusion of an affine open
+subscheme, this compatibility of kernels with restriction to smaller affine opens is what gluing
+the kernels of coherent formal modules on affine formal completions along an affine open cover of a
+noetherian scheme requires (Stacks, Lemma 30.23.2).
 
 ## Main results
 
@@ -49,6 +62,11 @@ cover of a noetherian scheme requires (Stacks, Lemma 30.23.2).
   flat base change preserves pro-zero levelwise kernels.
 * `CoherentFormalModule.mono_pullback_spfMap_map`: over a noetherian ring, pullback along
   `spf (I S) ⟶ spf I` for a flat `R`-algebra `S` preserves monomorphisms.
+* `CoherentFormalModule.preservesFiniteLimits_pullback_spfMap`: for a flat noetherian algebra `S`
+  over a noetherian ring, pullback along `spf (I S) ⟶ spf I` preserves finite limits.
+* `AlgebraicGeometry.Scheme.formalCompletion.preservesFiniteLimits_pullback_map`: for a flat
+  morphism `f : Y ⟶ X` of affine locally noetherian schemes, pullback along the induced morphism
+  `Y/V(f⁻¹ I) ⟶ X/V(I)` of formal completions preserves finite limits.
 
 ## References
 
@@ -203,8 +221,82 @@ instance [IsNoetherianRing R] [Module.Flat R S] :
     (pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I)))).PreservesMonomorphisms where
   preserves f _ := mono_pullback_spfMap_map f
 
+/-- **Flat base change of coherent formal modules is exact.** For a flat algebra `S` over a
+noetherian ring `R`, with `S` noetherian, and an ideal `I` of `R`, pullback along
+`spf (I S) ⟶ spf I` preserves finite limits, in particular kernels, of coherent formal modules. -/
+instance preservesFiniteLimits_pullback_spfMap [IsNoetherianRing R] [IsNoetherianRing S]
+    [Module.Flat R S] :
+    Limits.PreservesFiniteLimits
+      (pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I)))) :=
+  have := Functor.preservesHomology_of_preservesMonos_and_cokernels
+    (pullback (spfMap (algebraMap R S) (Ideal.le_comap_map (I := I))))
+  Functor.preservesFiniteLimits_of_preservesHomology _
+
 end Flat
 
 end
 
 end TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule
+
+/-! ### Restriction to flat affine noetherian schemes -/
+
+namespace AlgebraicGeometry.Scheme.formalCompletion
+
+open TauCeti.AlgebraicGeometry.AdicThickeningSystem IdealSheafData
+
+/-- The case `X = Spec R`, `Y = Spec S` of `preservesFiniteLimits_pullback_map`, through the
+identification `specIso` of the formal completions with `spf J` and `spf (J S)`. -/
+private lemma preservesFiniteLimits_pullback_map_Spec_map {R S : Type u} [CommRing R]
+    [CommRing S] [Algebra R S] [IsNoetherianRing R] [IsNoetherianRing S] [Module.Flat R S]
+    (J : Ideal R) :
+    Limits.PreservesFiniteLimits (CoherentFormalModule.pullback
+      (map (Spec.map (CommRingCat.ofHom (algebraMap R S)))
+        (comap_ofIdealSpec (CommRingCat.ofHom (algebraMap R S)) J).le)) := by
+  have h := spfMap_specIso_inv (algebraMap R S) J
+  rw [Iso.eq_inv_comp] at h
+  rw [← h]
+  exact Limits.preservesFiniteLimits_of_natIso
+    (Functor.isoWhiskerRight (CoherentFormalModule.pullbackComp _ _) _ ≪≫
+      CoherentFormalModule.pullbackComp _ _)
+
+/-- **Restricting coherent formal modules along a flat morphism of affine noetherian schemes is
+exact.** For a flat morphism `f : Y ⟶ X` of affine locally noetherian schemes and an ideal sheaf
+`I` on `X`, pullback along the induced morphism `Y/V(f⁻¹ I) ⟶ X/V(I)` of formal completions
+preserves finite limits, in particular kernels, of coherent formal modules. For the inclusion of an
+affine open subscheme `Y ⊆ X`, this says that kernels of coherent formal modules on `X/V(I)`
+restrict to kernels on `Y/V(I|_Y)`, the compatibility along which kernels on the affine opens of a
+noetherian scheme glue (Stacks, Lemma 30.23.2). -/
+instance preservesFiniteLimits_pullback_map {X Y : Scheme.{u}} [IsAffine X] [IsAffine Y]
+    [IsLocallyNoetherian X] [IsLocallyNoetherian Y] (f : Y ⟶ X) [Flat f] (I : X.IdealSheafData) :
+    Limits.PreservesFiniteLimits (CoherentFormalModule.pullback (map f (le_refl (I.comap f)))) := by
+  have : IsNoetherianRing Γ(X, ⊤) :=
+    IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩
+  have : IsNoetherianRing Γ(Y, ⊤) :=
+    IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top Y⟩
+  let := f.appTop.hom.toAlgebra
+  have : Module.Flat Γ(X, ⊤) Γ(Y, ⊤) := f.flat_appTop
+  -- Under `X.isoSpec`, `I` is cut out by an ideal `J` of `Γ(X, ⊤)`, and `f⁻¹ I` under `Y.isoSpec`
+  -- by its extension to `Γ(Y, ⊤)`; `map f` factors through `map (Spec.map f.appTop)`.
+  obtain ⟨J, hJ⟩ := exists_ofIdealTop_eq (I.comap X.isoSpec.inv)
+  have hX : I.comap X.isoSpec.symm.hom = ofIdealTop (J.map (ΓSpecIso Γ(X, ⊤)).inv.hom) :=
+    hJ.symm
+  have hY : (ofIdealTop ((J.map (algebraMap Γ(X, ⊤) Γ(Y, ⊤))).map
+      (ΓSpecIso Γ(Y, ⊤)).inv.hom)).comap Y.isoSpec.hom = I.comap f := by
+    rw [RingHom.algebraMap_toAlgebra, ← ofIdealSpec, ← comap_ofIdealSpec f.appTop J,
+      ofIdealSpec, hJ, ← comap_comp, ← comap_comp, Category.assoc,
+      Scheme.isoSpec_inv_naturality, Iso.hom_inv_id_assoc]
+  have hf : map f (le_refl (I.comap f)) = (mapIso Y.isoSpec hY).hom ≫
+      map (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, ⊤) Γ(Y, ⊤))))
+        (comap_ofIdealSpec (CommRingCat.ofHom (algebraMap Γ(X, ⊤) Γ(Y, ⊤))) J).le ≫
+          (mapIso X.isoSpec.symm hX).hom := by
+    rw [mapIso_hom, mapIso_hom, map_comp, map_comp]
+    congr 1
+    rw [Iso.symm_hom, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom,
+      Scheme.isoSpec_inv_naturality, Iso.hom_inv_id_assoc]
+  have := preservesFiniteLimits_pullback_map_Spec_map (R := Γ(X, ⊤)) (S := Γ(Y, ⊤)) J
+  rw [hf]
+  exact Limits.preservesFiniteLimits_of_natIso
+    (Functor.isoWhiskerRight (CoherentFormalModule.pullbackComp _ _) _ ≪≫
+      CoherentFormalModule.pullbackComp _ _)
+
+end AlgebraicGeometry.Scheme.formalCompletion
