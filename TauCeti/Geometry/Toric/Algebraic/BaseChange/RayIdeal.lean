@@ -160,10 +160,12 @@ lemma addSaturated_biInf_rayCharacterFace (J : Set (ToricRay σ)) :
     (⨅ ρ ∈ J, rayCharacterFace hi hσ ρ).AddSaturated :=
   .iInf fun ρ ↦ .iInf fun _ ↦ addSaturated_rayCharacterFace hi hσ ρ
 
+/-- A supremum of ray ideals is the ideal of the intersection of their character faces. -/
 lemma biSup_rayChartIdeal_eq_faceIdeal (J : Set (ToricRay σ)) :
     (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ) = (⨅ ρ ∈ J, rayCharacterFace hi hσ ρ).faceIdeal R := by
   simp_rw [rayChartIdeal, ← AddSubmonoid.faceIdeal_iInf]
 
+/-- Over a nontrivial coefficient semiring, a supremum of ray ideals is proper. -/
 lemma biSup_rayChartIdeal_ne_top [Nontrivial R] (J : Set (ToricRay σ)) :
     (⨆ ρ ∈ J, rayChartIdeal hi hσ R ρ) ≠ ⊤ := by
   rw [biSup_rayChartIdeal_eq_faceIdeal,
@@ -177,13 +179,14 @@ theorem IsToricCone.isPrime_biSup_rayChartIdeal [NoZeroDivisors R] [Nontrivial R
   rw [biSup_rayChartIdeal_eq_faceIdeal]
   exact AddSubmonoid.faceIdeal_isPrime _ (addSaturated_biInf_rayCharacterFace hi hσ J)
 
+/-- Over a reduced coefficient ring, a supremum of ray ideals is radical. -/
 theorem IsToricCone.isRadical_biSup_rayChartIdeal (S : Type*) [CommRing S] [IsReduced S]
     (J : Set (ToricRay σ)) : (⨆ ρ ∈ J, rayChartIdeal hi hσ S ρ).IsRadical := by
   rw [biSup_rayChartIdeal_eq_faceIdeal]
   exact AddSubmonoid.faceIdeal_isRadical _ (addSaturated_biInf_rayCharacterFace hi hσ J)
 
-/-- Pulling a sum of ray ideals back along a face map gives the sum for the embedded rays.
-This generalizes the coefficient proof of comap_faceAffineChartRingMap_rayChartIdeal below. -/
+/-- The preimage of a supremum of ray ideals along a face map is the supremum of the
+ray ideals of the embedded rays. -/
 lemma comap_faceAffineChartRingMap_biSup_rayChartIdeal (hτσ : τ.IsFaceOf σ)
     (S : Set (ToricRay τ)) :
     (⨆ ρ ∈ S, rayChartIdeal hi (hσ.of_isFaceOf hτσ) R ρ).comap (faceAffineChartRingMap R hi hτσ) =

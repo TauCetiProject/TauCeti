@@ -187,6 +187,7 @@ theorem IsRegularCone.isSimplicial (hi : IsIntegralLattice i) (hσ : IsRegularCo
   rw [← Set.range_comp]
   exact (linearIndepOn_id_range_iff hli.injective).2 hli
 
+/-- A regular fan is simplicial. -/
 theorem Fan.IsRegular.isSimplicial {Φ : Fan i} (hΦ : Φ.IsRegular) : Φ.IsSimplicial :=
   Fan.isSimplicial_iff.mpr fun σ hσ ↦ (Fan.isRegular_iff.mp hΦ σ hσ).isSimplicial Φ.lattice
 

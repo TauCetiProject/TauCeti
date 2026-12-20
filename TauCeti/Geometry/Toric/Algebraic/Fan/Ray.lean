@@ -426,6 +426,17 @@ theorem IsSimplicial.exists_cone_forall_le_iff_iSup_mem_cones {Φ : Fan i} (hΦ 
     let τ : Φ.cones := ⟨_, h⟩
     exact ⟨τ, fun ρ hρ ↦ Subtype.mk_le_mk.mpr (le_biSup (fun r : Φ.Ray ↦ r.toCone.val) hρ)⟩
 
+/-- On a simplicial fan, an embedded finite family of rays lies in a common cone iff its
+supremum belongs to the fan. -/
+theorem IsSimplicial.exists_cone_forall_le_univ_map_iff {Φ : Fan i}
+    (hΦ : Φ.IsSimplicial)
+    {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
+    (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔
+      (⨆ j, (c j).toCone.val) ∈ Φ.cones := by
+  rw [hΦ.exists_cone_forall_le_iff_iSup_mem_cones, ← Finset.sup_eq_iSup, Finset.sup_map,
+    Finset.sup_univ_eq_iSup, Function.comp_def]
+
+/-- Rays lying in a common simplicial cone number at most the lattice rank. -/
 theorem card_le_finrank_of_forall_le {Φ : Fan i} {J : Finset Φ.Ray}
     {σ : Φ.cones} (hσ : σ.val.IsSimplicial) (hle : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     J.card ≤ Module.finrank ℤ N := by

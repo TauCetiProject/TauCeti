@@ -25,6 +25,9 @@ normal crossings theorems are in `Boundary.Strata`.
 * `TauCeti.Toric.Fan.boundaryIdealSheaf`, `TauCeti.Toric.Fan.boundarySNCData`, and
   `TauCeti.Toric.Fan.boundaryStratum`: the toric boundary ideal sheaf `⨅ ρ, D_ρ`, the boundary SNC
   datum, and boundary strata `D_J = ⨆ ρ ∈ J, D_ρ`, all stable under arbitrary ring base change.
+* `TauCeti.Toric.Fan.rayIdealSheaf_ne_top` and `TauCeti.Toric.Fan.rayIdealSheaf_injective`:
+  over a nontrivial ring the global ray ideal sheaves are proper and pairwise distinct.
+* `TauCeti.Toric.Fan.boundarySNCIndexEquiv`: the indices of the boundary SNC datum are the rays.
 
 ## References
 
@@ -324,8 +327,9 @@ theorem Fan.comap_affineChartι_boundaryStratum_of_forall_le (J : Finset Φ.Ray)
       Fan.Ray.toToricRay_ofToricRay Φ σ τ hle] at hstep
 
 open _root_.AlgebraicGeometry.Scheme in
-theorem Fan.comap_boundaryStratum_ne_top [Nontrivial R] (J : Finset Φ.Ray) (σ : Φ.cones)
-    (hσ : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
+/-- Over a nontrivial ring, `D_J` restricts to a proper ideal on a chart containing its rays. -/
+theorem Fan.comap_affineChartι_boundaryStratum_ne_top_of_forall_le [Nontrivial R]
+    (J : Finset Φ.Ray) (σ : Φ.cones) (hσ : ∀ ρ ∈ J, ρ.toCone ≤ σ) :
     (Φ.boundaryStratum R J).comap (Φ.affineChartι R σ) ≠ ⊤ := by
   rw [Φ.comap_affineChartι_boundaryStratum_of_forall_le R J σ hσ]
   intro h
@@ -333,22 +337,23 @@ theorem Fan.comap_boundaryStratum_ne_top [Nontrivial R] (J : Finset Φ.Ray) (σ 
     (IdealSheafData.ofIdealSpec_injective (h.trans IdealSheafData.ofIdealSpec_top.symm))
 
 open _root_.AlgebraicGeometry.Scheme in
-theorem Fan.comap_rayIdealSheaf_ne_top [Nontrivial R] (ρ : Φ.Ray) :
+/-- Over a nontrivial ring, a ray ideal sheaf restricts to a proper ideal on its ray chart. -/
+theorem Fan.comap_affineChartι_rayIdealSheaf_ne_top [Nontrivial R] (ρ : Φ.Ray) :
     (Φ.rayIdealSheaf R ρ).comap (Φ.affineChartι R ρ.toCone) ≠ ⊤ := by
   simpa only [Φ.boundaryStratum_singleton] using
-    Φ.comap_boundaryStratum_ne_top R {ρ} ρ.toCone (by simp)
+    Φ.comap_affineChartι_boundaryStratum_ne_top_of_forall_le R {ρ} ρ.toCone (by simp)
 
 /-- Over a nontrivial ring, every ray ideal sheaf `Φ.rayIdealSheaf R ρ` is proper. -/
 theorem Fan.rayIdealSheaf_ne_top [Nontrivial R] (ρ : Φ.Ray) :
     Φ.rayIdealSheaf R ρ ≠ ⊤ := fun htop ↦
-  Φ.comap_rayIdealSheaf_ne_top R ρ <| by rw [htop, Scheme.IdealSheafData.comap_top]
+  Φ.comap_affineChartι_rayIdealSheaf_ne_top R ρ <| by rw [htop, Scheme.IdealSheafData.comap_top]
 
 /-- Over a nontrivial ring, distinct rays define distinct global ray ideal sheaves. -/
 theorem Fan.rayIdealSheaf_injective [Nontrivial R] :
     Function.Injective (Φ.rayIdealSheaf R) := fun ρ₁ ρ₂ h ↦ by
   have hle {a b : Φ.Ray} (hab : Φ.rayIdealSheaf R a = Φ.rayIdealSheaf R b) :
       b.toCone ≤ a.toCone := by_contra fun hnot ↦
-    Φ.comap_rayIdealSheaf_ne_top R a <| by
+    Φ.comap_affineChartι_rayIdealSheaf_ne_top R a <| by
       rw [hab, Φ.comap_affineChartι_rayIdealSheaf_of_not_le R b a.toCone hnot]
   exact Subtype.ext (le_antisymm (hle h.symm) (hle h))
 

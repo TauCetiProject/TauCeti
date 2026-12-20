@@ -310,11 +310,13 @@ lemma ofIdealSpecSubschemeIso_inv_subschemeι {A : CommRingCat.{u}} (I : Ideal A
       Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
   rw [Iso.inv_comp_eq, ofIdealSpecSubschemeIso_hom_specMap]
 
+/-- The subscheme of `Spec A` cut out by a radical ideal is reduced. -/
 lemma isReduced_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) (hI : I.IsRadical) :
     IsReduced (IdealSheafData.ofIdealSpec I).subscheme := by
   have := (Ideal.isRadical_iff_quotient_reduced I).mp hI
   exact isReduced_of_isOpenImmersion (ofIdealSpecSubschemeIso I).hom
 
+/-- The subscheme of `Spec A` cut out by a prime ideal is integral. -/
 instance isIntegral_ofIdealSpec_subscheme {A : CommRingCat.{u}} (I : Ideal A) [I.IsPrime] :
     IsIntegral (IdealSheafData.ofIdealSpec I).subscheme :=
   IsIntegral.of_isIso (ofIdealSpecSubschemeIso I).inv
