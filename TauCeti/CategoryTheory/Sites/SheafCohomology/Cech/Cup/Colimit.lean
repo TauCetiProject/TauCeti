@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Filtered.Final
 public import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cofinal

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.AlgCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
-public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.Limits.Sifted
 import Mathlib.CategoryTheory.ConcreteCategory.ReflectsIso
 import TauCeti.Algebra.Category.ModuleCat.SiftedColimits

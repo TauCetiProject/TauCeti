@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Colimits
-public import Mathlib.CategoryTheory.Limits.Creates
 public import TauCeti.Algebra.Category.AlgCat.SiftedColimits
 public import TauCeti.Algebra.Category.CommAlgCat.Colimits
 public import TauCeti.CategoryTheory.Limits.Sifted
-
 
 /-!
 # Sifted colimits of commutative algebras are computed on underlying modules
@@ -28,9 +25,8 @@ algebras uses that the forgetful functor to algebras is fully faithful.
 
 * `TauCeti.CommAlgCat.forget₂AlgCatCreatesColimitsOfShape` specializes the creation criterion in
   `TauCeti.Algebra.Category.CommAlgCat.Colimits` to a category that is sifted or empty.
-* `TauCeti.CommAlgCat.preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat`: for a sifted
-  category `J` such that modules have colimits of shape `J`, the forgetful functor from commutative
-  algebras to modules preserves colimits of shape `J`.
+* For sifted `J` with `HasColimitsOfShape J (ModuleCat k)`, use `inferInstance` to prove
+  that the forgetful functor to modules preserves these colimits.
 
 ## References
 
@@ -44,24 +40,19 @@ open CategoryTheory Limits
 
 universe v u
 
+noncomputable section
+
 namespace TauCeti.CommAlgCat
 
 variable {k : Type u} [CommRing k] {J : Type*} [Category* J]
 
 /-- For a category `J` that is sifted or empty, the forgetful functor from commutative `k`-algebras
 to `k`-algebras creates colimits of shape `J`. -/
-noncomputable instance forget₂AlgCatCreatesColimitsOfShape [IsSiftedOrEmpty J] :
+instance forget₂AlgCatCreatesColimitsOfShape [IsSiftedOrEmpty J] :
     CreatesColimitsOfShape J (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k)) :=
   forget₂AlgCatCreatesColimitsOfShapeOfCoconeObjs
     TauCeti.CategoryTheory.IsSiftedOrEmpty.cocone_objs
 
-/-- **Sifted colimits of commutative algebras are computed on underlying modules.** For a sifted
-category `J` such that modules have colimits of shape `J`, the forgetful functor from commutative
-`k`-algebras to `k`-modules preserves colimits of shape `J`. -/
-theorem preservesColimitsOfShape_forget₂AlgCat_comp_forget₂ModuleCat [IsSifted J]
-    [HasColimitsOfShape J (ModuleCat.{v} k)] :
-    PreservesColimitsOfShape J
-      (forget₂ (CommAlgCat.{v} k) (AlgCat.{v} k) ⋙ forget₂ (AlgCat.{v} k) (ModuleCat.{v} k)) :=
-  inferInstance
-
 end TauCeti.CommAlgCat
+
+end

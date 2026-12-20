@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Limits.Sifted
-public import Mathlib.LinearAlgebra.BilinearMap
 
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import TauCeti.Algebra.Category.ModuleCat.Colimits

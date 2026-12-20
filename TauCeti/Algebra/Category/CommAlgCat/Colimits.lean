@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Creates
 public import TauCeti.Algebra.Category.CommAlgCat.Basic
 
 import TauCeti.Algebra.Category.AlgCat.Colimits

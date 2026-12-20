@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.AlgCat.Basic
-public import Mathlib.CategoryTheory.Limits.IsLimit
 
 /-!
 # Colimits of algebras
