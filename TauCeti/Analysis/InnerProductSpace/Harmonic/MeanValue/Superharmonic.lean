@@ -15,13 +15,14 @@ import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 
 /-!
-# Sphere means of superharmonic functions
+# Sphere and ball means of superharmonic functions
 
 Let `s` be superharmonic on `Ω` (`TauCeti.IsSuperharmonicOn`), possibly with poles of value `⊤`,
 and let `closedBall x R ⊆ Ω`. Its means over the spheres about `x`, taken by continuous minorants
 (`TauCeti.sphereMean`), are nonincreasing in the radius on `(0, R]`, bounded by `s x`, and tend to
 `s x` as the radius tends to `0`. In the sign of subharmonic functions `u = -s`, these are the
-nondecreasing sphere means of `u` with limit `u x`.
+nondecreasing sphere means of `u` with limit `u x`. The means of `s` over the balls `ball x r`
+(`TauCeti.ballMean`) are nonincreasing in the radius on `(0, R]` as well.
 
 The comparison uses the Dirichlet problem on the ball. A continuous minorant `φ` of `s` on
 `sphere x R` has a harmonic extension `h` to `ball x R`, continuous up to the sphere. The comparison
@@ -142,8 +143,7 @@ theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmoni
 
 /-- **Monotonicity of the ball means.** If a superharmonic function `s` on an open set `Ω` has
 `closedBall x R` in its domain, its means over the balls `ball x r` are nonincreasing in
-`r ∈ (0, R]`. The real part of `s` is locally integrable with the super-mean-value property, so
-this is `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`. -/
+`r ∈ (0, R]`. -/
 theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω μ) (hΩ : IsOpen Ω)
     (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r μ) (Ioc 0 R) := by
   intro r hr R' hR' hrR'
