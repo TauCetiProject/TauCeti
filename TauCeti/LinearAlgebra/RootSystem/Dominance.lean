@@ -35,7 +35,12 @@ scalars cancel), and it is antisymmetric because the simple roots are linearly i
 integral comparison implies it; in particular every positive root lies in the cone
 (`RootPairing.root_mem_hull_of_mem_posRoots`). The weights below a given weight form a convex set
 (`RootPairing.convex_setOf_rootConeLE`), and a coweight nonnegative on the simple roots is
-increasing along it (`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
+increasing along it (`RootPairing.toLinearMap_apply_le_of_rootConeLE`). A coweight vanishing on the
+simple roots is then constant along it, so comparable weights have the same central component
+(`RootPairing.toLinearMap_apply_eq_of_rootConeLE`). In simple-root coordinates it compares the
+coefficients: `∑ᵢ dᵢ αᵢ ≥ 0` exactly when every `dᵢ ≥ 0`
+(`RootPairing.rootConeLE_zero_sum_smul_root_iff`), so a negative coefficient is not made up for
+by another one (`RootPairing.not_rootConeLE_zero_smul_root_add_smul_root`).
 
 ## References
 
@@ -399,6 +404,33 @@ theorem rootConeLE_antisymm_iff (x y : M) :
   · rintro rfl
     simp
 
+/-- **Cone dominance in simple-root coordinates**: `∑ᵢ dᵢ αᵢ ≥ 0` exactly when every coefficient
+`dᵢ` is nonnegative, as the simple roots are linearly independent. -/
+theorem rootConeLE_zero_sum_smul_root_iff (d : ι → R) :
+    P.rootConeLE b 0 (∑ i ∈ b.support, d i • P.root i) ↔ ∀ i ∈ b.support, 0 ≤ d i := by
+  refine ⟨fun h ↦ ?_, fun hd ↦ (P.rootConeLE_iff_exists_nonneg b).2 ⟨d, hd, sub_zero _⟩⟩
+  obtain ⟨c, hc, hdc⟩ := (P.rootConeLE_iff_exists_nonneg b).1 h
+  rw [sub_zero] at hdc
+  -- The two expansions of the same weight in the simple roots have the same coefficients.
+  have heq := (linearIndepOn_iff'.mp b.linearIndepOn_root) b.support (d - c) subset_rfl
+    (by simp [sub_smul, Finset.sum_sub_distrib, hdc])
+  exact fun i hi ↦ (hc i hi).trans (sub_eq_zero.mp (heq i hi)).ge
+
+/-- **A negative simple-root coordinate is not made up for by another one**: for distinct simple
+roots `αᵢ` and `αⱼ` and `a < 0`, the weight `a αᵢ + t αⱼ` is not `≥ 0`, however large `t` is. -/
+theorem not_rootConeLE_zero_smul_root_add_smul_root {i j : ι} (hi : i ∈ b.support)
+    (hj : j ∈ b.support) (hij : i ≠ j) {a : R} (ha : a < 0) (t : R) :
+    ¬ P.rootConeLE b 0 (a • P.root i + t • P.root j) := by
+  classical
+  have h : a • P.root i + t • P.root j =
+      ∑ l ∈ b.support, (Pi.single i a + Pi.single j t : ι → R) l • P.root l := by
+    simp [add_smul, Finset.sum_add_distrib, Pi.single_apply, hi, hj]
+  rw [h, rootConeLE_zero_sum_smul_root_iff]
+  intro hd
+  have hi' := hd i hi
+  simp only [Pi.add_apply, Pi.single_eq_same, Pi.single_eq_of_ne hij, add_zero] at hi'
+  exact (ha.trans_le hi').false
+
 /-- **A coweight nonnegative on the simple roots is monotone for cone dominance**: if `x ≤ y` in
 cone dominance, then `⟨x, c⟩ ≤ ⟨y, c⟩`, because `y - x` is a nonnegative combination of simple
 roots. -/
@@ -409,6 +441,14 @@ theorem toLinearMap_apply_le_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c
   refine Finset.sum_nonneg fun i hi ↦ ?_
   rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
   exact mul_nonneg (ha i hi) (hc i hi)
+
+/-- **Comparable weights have the same central component**: if `x ≤ y` in cone dominance, then
+`⟨x, c⟩ = ⟨y, c⟩` for every coweight `c` vanishing on the simple roots, since `c` and `-c` are
+both nonnegative on them. -/
+theorem toLinearMap_apply_eq_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c : N}
+    (hc : ∀ i ∈ b.support, P.root' i c = 0) : P.toLinearMap x c = P.toLinearMap y c := by
+  refine le_antisymm (P.toLinearMap_apply_le_of_rootConeLE b h fun i hi ↦ (hc i hi).ge) ?_
+  simpa using P.toLinearMap_apply_le_of_rootConeLE b h (c := -c) fun i hi ↦ by simp [hc i hi]
 
 end Cone
 

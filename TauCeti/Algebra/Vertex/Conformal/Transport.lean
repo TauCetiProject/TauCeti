@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.Graded.Transport
 public import TauCeti.Algebra.Vertex.VertexOperatorAlgebra
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.Algebra.Module.Submodule.Map
 /-! # Transport of complete bounded-below vertex operator algebras
 
 A linear equivalence transports all integer weight spaces, their finite-dimensionality,
@@ -114,8 +115,8 @@ def transport (A : CFTTypeVertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
     CFTTypeVertexOperatorAlgebraAxioms K W where
   toVertexOperatorAlgebraAxioms := A.toVertexOperatorAlgebraAxioms.transport e
   grading_zero := by
-    rw [VertexOperatorAlgebraAxioms.transport_grading, A.grading_zero, Submodule.map_span]
-    simp only [Set.image_singleton, LinearEquiv.coe_toLinearMap,
+    rw [VertexOperatorAlgebraAxioms.transport_grading, A.grading_zero, Submodule.map_span_singleton]
+    simp only [LinearEquiv.coe_toLinearMap,
       VertexOperatorAlgebraAxioms.transport_toFormalVertexAxioms,
       FormalVertexAxioms.transport_vacuum]
   grading_eq_bot_of_neg d hd := by

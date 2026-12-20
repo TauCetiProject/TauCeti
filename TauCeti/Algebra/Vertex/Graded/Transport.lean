@@ -6,6 +6,7 @@ Authors: jcguu95
 -- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.Algebra.Module.Submodule.Map
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.Transport
 
@@ -30,7 +31,7 @@ def transport (A : GradedFormalVertexAxioms R V) (e : V ≃ₗ[R] W) :
   grading p := (A.grading p).map e.toLinearMap
   isInternal_grading := A.isInternal_grading.map_linearEquiv e
   grading_zero := by
-    simpa only [← Submodule.span_image, Set.image_singleton,
+    simpa only [Submodule.map_span_singleton,
       LinearEquiv.coe_toLinearMap, FormalVertexAxioms.transport_vacuum]
       using congrArg (Submodule.map e.toLinearMap) A.grading_zero
   ncoeff_field_apply_mem_grading := by
