@@ -108,7 +108,8 @@ centre, so they tend to the value there.
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4,
   Theorem-Definition 4.12 and the maximum principle 4.14; the local criterion is the
-  implication e) ⇒ b) of 4.12.
+  implication e) ⇒ b) of 4.12. Local integrability is Theorem 4.17, and the monotone ball means
+  are part of Theorem 4.18.
 -/
 
 public section
