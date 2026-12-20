@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CutVertex
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
+public import TauCeti.Combinatorics.SimpleGraph.Finite
 public import TauCeti.Data.ENat.Lattice
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Sum
@@ -83,10 +84,10 @@ ed., Graduate Texts in Mathematics 173, Springer, 2017, Section 1.4.
   `ENat.card V - 1`.
 * `SimpleGraph.vertexConnectivity_completeBipartiteGraph`: the complete bipartite graph on
   `V ⊕ W` has vertex connectivity `min (ENat.card V) (ENat.card W)`.
-* `SimpleGraph.le_vertexConnectivity_iff_forall_le_card`: on a nonempty finite vertex type,
-  `k` is at most the vertex connectivity if and only if there are more than `k` vertices and
-  every nonempty vertex set with a vertex outside its closed neighbourhood has at least `k`
-  neighbours outside it.
+* `SimpleGraph.le_vertexConnectivity_iff_forall_le_card_vertexBoundary`: on a nonempty finite
+  vertex type, `k` is at most the vertex connectivity if and only if there are more than `k`
+  vertices and every nonempty vertex set with nonempty exterior `(F ∪ G.vertexBoundary F)ᶜ` has
+  at least `k` vertices in its vertex boundary.
 * `SimpleGraph.IsVertexConnected.isEdgeConnected`,
   `SimpleGraph.vertexConnectivity_le_edgeConnectivity`: **Whitney's inequality**: a
   `k`-vertex-connected graph is `k`-edge-connected, so vertex connectivity is at most edge
@@ -803,28 +804,28 @@ theorem vertexConnectivity_le_edgeConnectivity : G.vertexConnectivity ≤ G.edge
   iSup₂_le fun _ hk ↦ isEdgeConnected_iff_le_edgeConnectivity.1 hk.isEdgeConnected
 
 /-- On a nonempty finite vertex type, `k` is at most the vertex connectivity if and only if
-there are more than `k` vertices and every nonempty vertex set `F` with a vertex outside `F`
-adjacent to no vertex of `F` has at least `k` neighbours outside `F`. -/
-theorem le_vertexConnectivity_iff_forall_le_card [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
-    [Nonempty V] {k : ℕ} :
+there are more than `k` vertices and every nonempty vertex set `F` with nonempty exterior
+`(F ∪ G.vertexBoundary F)ᶜ` has at least `k` vertices in its vertex boundary. -/
+theorem le_vertexConnectivity_iff_forall_le_card_vertexBoundary [Fintype V] [DecidableEq V]
+    [G.LocallyFinite] [Nonempty V] {k : ℕ} :
     (k : ℕ∞) ≤ G.vertexConnectivity ↔
       k + 1 ≤ Fintype.card V ∧
-        ∀ F : Finset V, F.Nonempty → (∃ z ∉ F, ∀ x ∈ F, ¬G.Adj x z) →
-          k ≤ #{y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y} := by
+        ∀ F : Finset V, F.Nonempty → (F ∪ G.vertexBoundary F)ᶜ.Nonempty →
+          k ≤ #(G.vertexBoundary F) := by
   rw [← isVertexConnected_iff_le_vertexConnectivity]
   constructor
   · intro hvc
     refine ⟨by have := hvc.1; rw [ENat.card_eq_coe_fintype_card] at this; exact_mod_cast this,
-      fun F ⟨u, hu⟩ ⟨z, hz, hza⟩ ↦ ?_⟩
-    let N : Finset V := {y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y}
+      fun F ⟨u, hu⟩ ⟨z, hz⟩ ↦ ?_⟩
+    simp only [mem_compl, mem_union, not_or] at hz
     by_contra! hlt
-    have hNcard : (N : Set V).encard < k := by
+    have hNcard : (G.vertexBoundary F : Set V).encard < k := by
       rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hlt
-    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hvc.2 u z) hNcard (by simp [N, hu])
-      (fun h ↦ by obtain ⟨-, -, x, hx, hxz⟩ := mem_filter.1 (mem_coe.1 h); exact hza x hx hxz)
-    obtain ⟨d, hd, hdF, hdF'⟩ := p.exists_boundary_dart (F : Set V) hu hz
+    obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hvc.2 u z) hNcard
+      (by simp [hu]) (by simp [hz.2])
+    obtain ⟨d, hd, hdF, hdF'⟩ := p.exists_boundary_dart (F : Set V) hu hz.1
     exact hp d.snd (p.dart_snd_mem_support_of_mem_darts hd)
-      (mem_coe.2 (mem_filter.2 ⟨mem_univ _, hdF', d.fst, hdF, d.adj⟩))
+      (mem_coe.2 (mem_vertexBoundary.2 ⟨hdF', d.fst, hdF, d.adj⟩))
   · rintro ⟨hcard, hmin⟩
     refine isVertexConnected_def.2
       ⟨by rw [ENat.card_eq_coe_fintype_card]; exact_mod_cast hcard,
@@ -832,9 +833,9 @@ theorem le_vertexConnectivity_iff_forall_le_card [Fintype V] [DecidableEq V] [De
     classical
     by_contra hnr
     let F : Finset V := {x | ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩}
-    have hsub : ({y | y ∉ F ∧ ∃ x ∈ F, G.Adj x y} : Finset V) ⊆ s.toFinset := by
+    have hsub : G.vertexBoundary F ⊆ s.toFinset := by
       intro y hy
-      obtain ⟨-, hyF, x, hxF, hxy⟩ := mem_filter.1 hy
+      obtain ⟨hyF, x, hxF, hxy⟩ := mem_vertexBoundary.1 hy
       rw [Set.mem_toFinset]
       by_contra hys
       obtain ⟨_, hr⟩ : ∃ hx : x ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨x, hx⟩ := by
@@ -845,8 +846,8 @@ theorem le_vertexConnectivity_iff_forall_le_card [Fintype V] [DecidableEq V] [De
       obtain ⟨_, hr⟩ : ∃ hx : v ∉ s, (G.induce sᶜ).Reachable ⟨u, hu⟩ ⟨v, hx⟩ := by simpa [F] using h
       exact hr)
     have h1 := hmin F ⟨u, by simp [F, hu]⟩
-      ⟨v, hvF, fun x hx hxv ↦
-        hv (Set.mem_toFinset.1 (hsub (mem_filter.2 ⟨mem_univ _, hvF, x, hx, hxv⟩)))⟩
+      ⟨v, mem_compl.2 (mem_union.not.2
+        (not_or.2 ⟨hvF, fun hvN ↦ hv (Set.mem_toFinset.1 (hsub hvN))⟩))⟩
     have h2 := card_le_card hsub
     have h3 : #s.toFinset < k := by rw [Set.encard_eq_coe_toFinset_card] at hs; exact_mod_cast hs
     omega
