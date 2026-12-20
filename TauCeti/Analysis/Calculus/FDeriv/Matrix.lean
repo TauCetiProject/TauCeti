@@ -486,8 +486,9 @@ theorem TauCeti.differentiableOn_matrix_mul_apply {𝕜 : Type*} [NontriviallyNo
     {M : 𝕜 → Matrix I J 𝕜} {N : 𝕜 → Matrix J K 𝕜}
     (hM : ∀ i j, DifferentiableOn 𝕜 (fun z ↦ M z i j) s)
     (hN : ∀ j k, DifferentiableOn 𝕜 (fun z ↦ N z j k) s) (i : I) (k : K) :
-    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s :=
-  DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
+    DifferentiableOn 𝕜 (fun z ↦ (M z * N z) i k) s := by
+  simp_rw [Matrix.mul_apply]
+  exact DifferentiableOn.fun_sum fun j _ ↦ (hM i j).mul (hN j k)
 
 /-- Precomposing matrix entries with nonzero scaling preserves differentiability off zero. -/
 theorem TauCeti.differentiableOn_matrix_apply_const_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

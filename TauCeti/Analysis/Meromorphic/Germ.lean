@@ -252,9 +252,8 @@ theorem coe_smul_coordinate_zpow {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     (a : 𝕜) (n : ℤ) :
     ((a • meromorphicGerms.coordinate (0 : 𝕜) ^ n : meromorphicGerms 𝕜 0) :
         Filter.Germ (𝓝[≠] (0 : 𝕜)) 𝕜) = ↑(fun z : 𝕜 ↦ a * z ^ n) := by
-  rw [Algebra.smul_def, Subring.coe_mul, meromorphicGerms.coe_zpow,
-    meromorphicGerms.coordinate_eq_mk, meromorphicGerms.coe_mk]
-  exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun _ ↦ by simp)
+  rw [coe_smul, coe_zpow, coe_coordinate, ← Filter.Germ.coe_pow, ← Filter.Germ.coe_smul]
+  exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun _ ↦ by simp [smul_eq_mul])
 
 /-- Coercion of a finite Laurent sum to the germ of its pointwise evaluation. -/
 theorem coe_sum_smul_coordinate_zpow {𝕜 ι : Type*} [NontriviallyNormedField 𝕜]
@@ -268,7 +267,7 @@ theorem coe_sum_smul_coordinate_zpow {𝕜 ι : Type*} [NontriviallyNormedField 
     (fun r ↦ fun z : 𝕜 ↦ u r * z ^ n r) s
   rw [Filter.Germ.coe_coeRingHom] at h
   refine h.symm.trans ?_
-  exact congrArg (Filter.Germ.coeRingHom _) (funext fun z ↦ Finset.sum_apply _ _ _)
+  exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦ Finset.sum_apply _ _ _)
 
 end meromorphicGerms
 

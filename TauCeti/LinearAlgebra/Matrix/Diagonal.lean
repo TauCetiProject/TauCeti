@@ -96,15 +96,17 @@ variable {m K : Type*} [Fintype m] [DecidableEq m] [DivisionSemiring K]
 /-- Diagonal powers of nonzero entries cancel against the opposite powers. -/
 theorem diagonal_zpow_mul_diagonal_zpow_neg (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
     diagonal (fun i ↦ f i ^ μ i) * diagonal (fun i ↦ f i ^ (-μ i)) = 1 := by
-  rw [Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with i
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
   simpa only [neg_neg] using zpow_neg_mul_zpow_self (-μ i) (h i)
 
 /-- The same cancellation with the negative powers on the left. -/
 theorem diagonal_zpow_neg_mul_diagonal_zpow (f : m → K) (μ : m → ℤ) (h : ∀ i, f i ≠ 0) :
     diagonal (fun i ↦ f i ^ (-μ i)) * diagonal (fun i ↦ f i ^ μ i) = 1 := by
-  rw [Matrix.diagonal_mul_diagonal]
-  convert Matrix.diagonal_one with i
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
   exact zpow_neg_mul_zpow_self _ (h i)
 
 /-- Solve an intertwining identity by right multiplication by the inverse diagonal. -/
