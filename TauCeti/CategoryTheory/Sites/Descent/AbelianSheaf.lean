@@ -87,7 +87,9 @@ variable {D} {T : Over S}
 instance : Zero (GlueSection (forgetDescentData D) T) where
   zero :=
     { val _ _ _ _ := 0
+      -- After composition with forget, restriction is the underlying function of D’s restriction.
       map_val i _ _ a _ _ := map_zero ((D.obj i).obj.map a.op).hom
+      -- The overlap map likewise reduces to the underlying function of D.hom at W.
       hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W _ _ :=
         map_zero ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom }
 
@@ -95,8 +97,10 @@ instance : Zero (GlueSection (forgetDescentData D) T) where
 instance : Add (GlueSection (forgetDescentData D) T) where
   add s s' :=
     { val i Z g hg := s.val i Z g hg + s'.val i Z g hg
+      -- Forgetting leaves the restriction function unchanged, so map_add applies before map_val.
       map_val i _ _ a g hg := (map_add ((D.obj i).obj.map a.op).hom _ _).trans
         (congrArg₂ (· + ·) (s.map_val a g hg) (s'.map_val a g hg))
+      -- On overlaps, sheafCompose with forget acts by the component of D.hom at W.
       hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W g hg :=
         (map_add ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom _ _).trans
           (congrArg₂ (· + ·) (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg)
@@ -106,8 +110,10 @@ instance : Add (GlueSection (forgetDescentData D) T) where
 instance : Neg (GlueSection (forgetDescentData D) T) where
   neg s :=
     { val i Z g hg := -s.val i Z g hg
+      -- Restriction in forgetDescentData is definitionally D’s restriction on elements.
       map_val i _ _ a g hg := (map_neg ((D.obj i).obj.map a.op).hom _).trans
         (congrArg (- ·) (s.map_val a g hg))
+      -- The forgotten overlap map evaluates by definition as D.hom at W.
       hom_val _ q _ _ f₁ f₂ hf₁ hf₂ W g hg :=
         (map_neg ((D.hom q f₁ f₂ hf₁ hf₂).hom.app (op W)).hom _).trans
           (congrArg (- ·) (s.hom_val q f₁ f₂ hf₁ hf₂ W g hg)) }
@@ -219,10 +225,12 @@ def GlueSection.mapAddMonoidHom
   map_zero' := by
     ext i Z g hg
     rw [GlueSection.val_map]
+    -- Composing φ with forget gives the underlying function of φ.hom i at Z.
     exact map_zero ((φ.hom i).hom.app (op Z)).hom
   map_add' s s' := by
     ext i Z g hg
     simp only [GlueSection.val_map, GlueSection.add_val]
+    -- The component after sheafCompose with forget still acts by φ.hom i at Z.
     exact map_add ((φ.hom i).hom.app (op Z)).hom _ _
 
 variable (J f) in
@@ -338,10 +346,12 @@ def toGlueSectionAddMonoidHom (T : Over S) :
   map_zero' := by
     ext i Z g hg
     rw [map_toGlueSection_val, GlueSection.zero_val]
+    -- The zero in the forgotten slice sheaf is definitionally zero in M over the image of Z.
     exact map_zero (M.obj.map _).hom
   map_add' m m' := by
     ext i Z g hg
     simp only [GlueSection.add_val, map_toGlueSection_val]
+    -- Addition in the forgotten slice sheaf is inherited from M over the image of Z.
     exact map_add (M.obj.map _).hom _ _
 
 /-- The values of the glued section of a section of `M` are its restrictions. -/
