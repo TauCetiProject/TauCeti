@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Elementary
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialRootPerm
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.SpecialMap.RootPerm
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant.CharTwo
 
@@ -198,26 +198,6 @@ end Table
 
 /-! ## Steinberg's relations under the special substitution -/
 
-private theorem notMem_range_root_B_two (ht : (B 2).Valid) {v : Fin 2 → ℤ}
-    (h : ∀ e, b2Root e ≠ v) : v ∉ Set.range ((B 2).simplyConnectedRootDatum ht).root := by
-  rw [mem_range_root_B_two_iff]
-  rintro ⟨e, he⟩
-  exact h e he
-
-private theorem forall_ne_of_notMem_range_root_B_two (ht : (B 2).Valid) {v : Fin 2 → ℤ}
-    (h : v ∉ Set.range ((B 2).simplyConnectedRootDatum ht).root) : ∀ e, b2Root e ≠ v := by
-  rw [mem_range_root_B_two_iff] at h
-  exact fun e he => h ⟨e, he⟩
-
-private theorem nsmul_add_nsmul_notMem_range_root_b2RootIndex (ht : (B 2).Valid)
-    (a b : Fin 8) (m n : ℕ) (h : ∀ e, b2Root e ≠ m • b2Root a + n • b2Root b) :
-    m • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
-        n • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ∉
-          Set.range ((B 2).simplyConnectedRootDatum ht).root := by
-  rw [nsmul_add_nsmul_mem_range_root_B_two_iff]
-  rintro ⟨e, he⟩
-  exact h e he
-
 private theorem pairing_b2RootIndex (ht : (B 2).Valid) (a b : Fin 8) :
     ((B 2).simplyConnectedRootDatum ht).pairing (b2RootIndex a) (b2RootIndex b) =
       b2Root a ⬝ᵥ b2Coroot b := by
@@ -230,7 +210,7 @@ private theorem chainBotCoeff_b2RootIndex_eq_zero (ht : (B 2).Valid) {a b : Fin 
     ((B 2).simplyConnectedRootDatum ht).chainBotCoeff (b2RootIndex a) (b2RootIndex b) = 0 :=
   RootPairing.chainBotCoeff_eq_zero_iff.2 (Or.inr (by
     rw [root_b2RootIndex, root_b2RootIndex]
-    exact notMem_range_root_B_two ht h))
+    exact (mem_range_root_B_two_iff ht).not.2 (not_exists.2 h)))
 
 namespace ChevalleyDatum
 
@@ -243,7 +223,9 @@ private theorem commute_b2RootIndex {a b : Fin 8} (h : ∀ e, b2Root e ≠ b2Roo
     Commute (D.rootSubgroupPoints (b2RootIndex a) A (ofAdd x))
       (D.rootSubgroupPoints (b2RootIndex b) A (ofAdd y)) :=
   D.commute_rootSubgroup
-    (by rw [root_b2RootIndex, root_b2RootIndex]; exact notMem_range_root_B_two ht h)
+    (by
+      rw [root_b2RootIndex, root_b2RootIndex]
+      exact (mem_range_root_B_two_iff ht).not.2 (not_exists.2 h))
     (by rw [root_b2RootIndex, root_b2RootIndex]; exact h₀) A x y
 
 variable [CharP A 2]
@@ -263,18 +245,13 @@ private theorem commutatorElement_b2Image_eq_one {a b : Fin 8}
     obtain ⟨c, hc⟩ := hr
     obtain ⟨horth, h2a, h2b⟩ := hsum c hc
     have hc' :=
-      (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-        (b2SpecialIsogenyTableIndex b) c 1 1).2 (by simpa only [one_smul] using hc)
-    simp only [one_smul] at hc'
+      (root_b2RootIndex_eq_add_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) c).2 hc
     rw [D.commutatorElement_rootSubgroup_of_root_eq_add hc'
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 2 1 (by simpa only [one_smul] using h2a))
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 1 2 (by simpa only [one_smul] using h2b)) A x y,
+      ((nsmul_add_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 2).not.2 (not_exists.2 h2a))
+      ((add_nsmul_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 2).not.2 (not_exists.2 h2b)) A x y,
       intCast_structureConstant_eq_zero_of_pairingIn_eq_zero (ht := ht)
         (by rw [RootPairing.pairingIn_eq_pairing, pairing_b2RootIndex]; exact horth),
       zero_mul, ofAdd_zero, map_one]
@@ -333,11 +310,9 @@ private theorem lift_b2Special_commutator_two_nsmul_add {a b c d : Fin 8}
   obtain ⟨hcd, hcd₀⟩ := b2Table_two_nsmul_add_image_commute a b c d hc hd
   simp only [b2ImageRoot] at hd' hc' hc'' h2a h3b hba' hcd hcd₀
   -- The source coefficients `N_{α,β}` and `N_{α,β} N_{α,α+β} / 2` are `1` in characteristic two.
-  have hγ := (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht a b c 1 1).2
-    (by simpa only [one_smul] using hc)
-  have hδ := (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht a c d 1 1).2
-    (by simp only [one_smul, hd, hc, two_smul]; abel)
-  simp only [one_smul] at hγ hδ
+  have hγ := (root_b2RootIndex_eq_add_iff ht a b c).2 hc
+  have hδ := (root_b2RootIndex_eq_add_iff ht a c d).2
+    (by simp only [hd, hc, two_smul]; abel)
   have hbot := chainBotCoeff_b2RootIndex_eq_zero ht hba
   simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of,
     b2SpecialRootPerm_b2RootIndex, b2SpecialRootExponent_b2RootIndex, hqa, hqb, hqc, hqd,
@@ -345,27 +320,19 @@ private theorem lift_b2Special_commutator_two_nsmul_add {a b c d : Fin 8}
     intCast_structureConstant_mul_structureConstant_div_two_eq_one hγ hδ]
   -- The image pair `(α', β')` is long-short with root string `α', α' + β', α' + 2β'`.
   have hγ' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex d) 1 1).2
-      (by simpa only [one_smul] using hd')
+    (root_b2RootIndex_eq_add_iff ht (b2SpecialIsogenyTableIndex a)
+      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex d)).2 hd'
   have hδ' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex c) 1 2).2
-      (by simpa only [one_smul] using hc')
+    (root_b2RootIndex_eq_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
+      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex c) 2).2 hc'
   have hδ'' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex b)
-      (b2SpecialIsogenyTableIndex d) (b2SpecialIsogenyTableIndex c) 1 1).2
-      (by simpa only [one_smul] using hc'')
-  simp only [one_smul] at hγ' hδ' hδ''
+    (root_b2RootIndex_eq_add_iff ht (b2SpecialIsogenyTableIndex b)
+      (b2SpecialIsogenyTableIndex d) (b2SpecialIsogenyTableIndex c)).2 hc''
   rw [D.commutatorElement_rootSubgroup_of_root_eq_add_two_nsmul hγ' hδ'
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 2 1 (by simpa only [one_smul] using h2a))
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 1 3 (by simpa only [one_smul] using h3b)),
+      ((nsmul_add_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 2).not.2 (not_exists.2 h2a))
+      ((add_nsmul_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 3).not.2 (not_exists.2 h3b)),
     intCast_structureConstant_eq_one_of_chainBotCoeff_eq_zero ⟨_, hγ'⟩
       (chainBotCoeff_b2RootIndex_eq_zero ht hba'), Int.cast_neg,
     intCast_structureConstant_mul_structureConstant_div_two_eq_one (hγ'.trans (add_comm _ _))
@@ -393,11 +360,9 @@ private theorem lift_b2Special_commutator_add_two_nsmul {a b c d : Fin 8}
   obtain ⟨hcd, hcd₀⟩ := b2Table_add_two_nsmul_image_commute a b c d hc hd
   simp only [b2ImageRoot] at hd' hc' hc'' h3a h2b hba' hcd hcd₀
   -- The source coefficients `N_{α,β}` and `N_{β,α} N_{β,α+β} / 2` are `1` in characteristic two.
-  have hγ := (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht b a c 1 1).2
-    (by simpa only [one_smul, add_comm] using hc)
-  have hδ := (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht b c d 1 1).2
-    (by simp only [one_smul, hd, hc, two_smul]; abel)
-  simp only [one_smul] at hγ hδ
+  have hγ := (root_b2RootIndex_eq_add_iff ht b a c).2 (hc.trans (add_comm _ _))
+  have hδ := (root_b2RootIndex_eq_add_iff ht b c d).2
+    (by simp only [hd, hc, two_smul]; abel)
   simp only [map_mul, map_inv, map_commutatorElement, FreeGroup.lift_apply_of,
     b2SpecialRootPerm_b2RootIndex, b2SpecialRootExponent_b2RootIndex, hqa, hqb, hqc, hqd,
     intCast_structureConstant_eq_one_of_chainBotCoeff_eq_zero
@@ -405,28 +370,20 @@ private theorem lift_b2Special_commutator_add_two_nsmul {a b c d : Fin 8}
     Int.cast_neg, intCast_structureConstant_mul_structureConstant_div_two_eq_one hγ hδ]
   -- The image pair `(α', β')` is short-long with root string `β', α' + β', 2α' + β'`.
   have hγ' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex d) 1 1).2
-      (by simpa only [one_smul] using hd')
+    (root_b2RootIndex_eq_add_iff ht (b2SpecialIsogenyTableIndex a)
+      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex d)).2 hd'
   have hδ' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex c) 2 1).2
-      (by simpa only [one_smul] using hc')
+    (root_b2RootIndex_eq_nsmul_add_iff ht (b2SpecialIsogenyTableIndex a)
+      (b2SpecialIsogenyTableIndex b) (b2SpecialIsogenyTableIndex c) 2).2 hc'
   have hδ'' :=
-    (root_b2RootIndex_eq_nsmul_add_nsmul_iff ht (b2SpecialIsogenyTableIndex a)
-      (b2SpecialIsogenyTableIndex d) (b2SpecialIsogenyTableIndex c) 1 1).2
-      (by simpa only [one_smul] using hc'')
-  simp only [one_smul] at hγ' hδ' hδ''
+    (root_b2RootIndex_eq_add_iff ht (b2SpecialIsogenyTableIndex a)
+      (b2SpecialIsogenyTableIndex d) (b2SpecialIsogenyTableIndex c)).2 hc''
   have hbot' := chainBotCoeff_b2RootIndex_eq_zero ht hba'
   rw [D.commutatorElement_rootSubgroup_of_root_eq_two_nsmul_add hγ' hδ'
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 3 1 (by simpa only [one_smul] using h3a))
-      (by
-        simpa only [one_smul] using
-          nsmul_add_nsmul_notMem_range_root_b2RootIndex ht (b2SpecialIsogenyTableIndex a)
-            (b2SpecialIsogenyTableIndex b) 1 2 (by simpa only [one_smul] using h2b)),
+      ((nsmul_add_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 3).not.2 (not_exists.2 h3a))
+      ((add_nsmul_mem_range_root_B_two_iff ht (b2SpecialIsogenyTableIndex a)
+        (b2SpecialIsogenyTableIndex b) 2).not.2 (not_exists.2 h2b)),
     intCast_structureConstant_eq_one_of_chainBotCoeff_eq_zero ⟨_, hγ'⟩ hbot',
     intCast_structureConstant_mul_structureConstant_div_two_eq_one hγ' hδ'',
     mul_inv_eq_one, (D.commute_b2RootIndex hcd hcd₀ _ _).eq]
@@ -450,15 +407,16 @@ theorem lift_b2Special_eq_one_of_isSteinbergRelator {r : FreeGroup (Fin (B 2).nu
     obtain ⟨b, rfl⟩ := b2RootIndex_surjective β
     rw [root_b2RootIndex, root_b2RootIndex] at h h₀
     simp only [map_commutatorElement, FreeGroup.lift_apply_of, b2SpecialRootPerm_b2RootIndex]
-    exact D.commutatorElement_b2Image_eq_one (forall_ne_of_notMem_range_root_B_two ht h) h₀ _ _
+    exact D.commutatorElement_b2Image_eq_one
+      (not_exists.1 ((mem_range_root_B_two_iff ht).not.1 h)) h₀ _ _
   | @commutator_add _ _ α β γ hγ hα hβ u v =>
     obtain ⟨a, rfl⟩ := b2RootIndex_surjective α
     obtain ⟨b, rfl⟩ := b2RootIndex_surjective β
     obtain ⟨c, rfl⟩ := b2RootIndex_surjective γ
     rw [root_b2RootIndex, root_b2RootIndex, root_b2RootIndex] at hγ
     rw [root_b2RootIndex, root_b2RootIndex] at hα hβ
-    exact D.lift_b2Special_commutator_add hγ (forall_ne_of_notMem_range_root_B_two ht hα)
-      (forall_ne_of_notMem_range_root_B_two ht hβ) u v
+    exact D.lift_b2Special_commutator_add hγ (not_exists.1 ((mem_range_root_B_two_iff ht).not.1 hα))
+      (not_exists.1 ((mem_range_root_B_two_iff ht).not.1 hβ)) u v
   | @commutator_two_nsmul_add _ _ α β γ δ hγ hδ _ _ u v =>
     obtain ⟨a, rfl⟩ := b2RootIndex_surjective α
     obtain ⟨b, rfl⟩ := b2RootIndex_surjective β

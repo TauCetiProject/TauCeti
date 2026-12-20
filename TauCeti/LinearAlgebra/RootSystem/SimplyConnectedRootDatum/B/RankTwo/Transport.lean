@@ -63,4 +63,54 @@ theorem nsmul_add_nsmul_mem_range_root_B_two_iff (ht : (B 2).Valid) (a b : Fin 8
   simp +instances only [b2RootIndex, simplyConnectedRootDatum_B, rank, numRoots, root_b2Index,
     range_root_typeBSimplyConnectedRootDatum_two]
 
+/-- An equation between an assembled root and a sum is an equation in the coordinate table. -/
+theorem root_b2RootIndex_eq_add_iff (ht : (B 2).Valid) (a b c : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex c) =
+        ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+          ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ↔
+      b2Root c = b2Root a + b2Root b := by
+  simpa only [one_smul] using root_b2RootIndex_eq_nsmul_add_nsmul_iff ht a b c 1 1
+
+/-- An assembled root equals a root plus a multiple exactly when its table coordinates do. -/
+theorem root_b2RootIndex_eq_add_nsmul_iff (ht : (B 2).Valid) (a b c : Fin 8) (n : ℕ) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex c) =
+        ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+          n • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ↔
+      b2Root c = b2Root a + n • b2Root b := by
+  simpa only [one_smul] using root_b2RootIndex_eq_nsmul_add_nsmul_iff ht a b c 1 n
+
+/-- An assembled root equals a multiple plus a root exactly when its table coordinates do. -/
+theorem root_b2RootIndex_eq_nsmul_add_iff (ht : (B 2).Valid) (a b c : Fin 8) (m : ℕ) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex c) =
+        m • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+          ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ↔
+      b2Root c = m • b2Root a + b2Root b := by
+  simpa only [one_smul] using root_b2RootIndex_eq_nsmul_add_nsmul_iff ht a b c m 1
+
+/-- A sum of assembled roots is a root exactly when its coordinates are tabulated. -/
+theorem add_mem_range_root_B_two_iff (ht : (B 2).Valid) (a b : Fin 8) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+        ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ∈
+          Set.range ((B 2).simplyConnectedRootDatum ht).root ↔
+      b2Root a + b2Root b ∈ Set.range b2Root := by
+  simpa only [one_smul] using nsmul_add_nsmul_mem_range_root_B_two_iff ht a b 1 1
+
+/-- A root plus a multiple of an assembled root is a root exactly when its coordinates are
+tabulated. -/
+theorem add_nsmul_mem_range_root_B_two_iff (ht : (B 2).Valid) (a b : Fin 8) (n : ℕ) :
+    ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+        n • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ∈
+          Set.range ((B 2).simplyConnectedRootDatum ht).root ↔
+      b2Root a + n • b2Root b ∈ Set.range b2Root := by
+  simpa only [one_smul] using nsmul_add_nsmul_mem_range_root_B_two_iff ht a b 1 n
+
+/-- A multiple of an assembled root plus a root is a root exactly when its coordinates are
+tabulated. -/
+theorem nsmul_add_mem_range_root_B_two_iff (ht : (B 2).Valid) (a b : Fin 8) (m : ℕ) :
+    m • ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex a) +
+        ((B 2).simplyConnectedRootDatum ht).root (b2RootIndex b) ∈
+          Set.range ((B 2).simplyConnectedRootDatum ht).root ↔
+      m • b2Root a + b2Root b ∈ Set.range b2Root := by
+  simpa only [one_smul] using nsmul_add_nsmul_mem_range_root_B_two_iff ht a b m 1
+
 end TauCeti.DynkinType

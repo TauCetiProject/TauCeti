@@ -80,12 +80,6 @@ private theorem reflectionPerm_b2RootIndex_self (ht : (B 2).Valid) (a : Fin 8) :
     ext i
     rfl)
 
-private theorem simpleIndex_eq_b2RootIndex (ht : (B 2).Valid) (i : Fin (B 2).rank) :
-    (B 2).simpleIndex ht i = b2RootIndex (Fin.castLE (by decide) i) := by
-  apply Fin.ext
-  rw [val_simpleIndex]
-  fin_cases i <;> simp [b2RootIndex_def, b2Index, typeBSimpleIndex_val]
-
 /-- The special permutation is an involution. This is not a `simp` lemma: `simp` rewrites the
 index type `Fin (B 2).numRoots` with `TauCeti.DynkinType.numRoots_B`, so the left-hand side is not
 in normal form. -/
@@ -127,33 +121,30 @@ theorem b2SpecialRootExponent_mul_b2SpecialRootExponent (γ : Fin (B 2).numRoots
       (b2SpecialIsogenyExponent_pos (b2SpecialIsogenyIndexEquiv γ)).le).symm.trans
       (congrArg Int.toNat (b2SpecialIsogenyExponent_mul_exponent γ)))
 
-/-- A special node permutation of `B₂` exchanges the two nodes. -/
-private theorem val_apply_of_isSpecialNodePerm_B_two {σ : Equiv.Perm (Fin (B 2).rank)}
-    (hσ : (B 2).IsSpecialNodePerm σ) (i : Fin (B 2).rank) : (σ i : ℕ) = 1 - i := by
-  have h := hσ.isLongSimpleRoot_apply i
-  have hi := i.isLt
-  have hσi := (σ i).isLt
-  simp only [isLongSimpleRoot_B, rank] at h hi hσi
-  omega
-
 /-- On the simple roots, the special permutation is the length-exchanging permutation of the two
 nodes of `B₂`. -/
 theorem b2SpecialRootPerm_simpleIndex (ht : (B 2).Valid) {σ : Equiv.Perm (Fin (B 2).rank)}
     (hσ : (B 2).IsSpecialNodePerm σ) (i : Fin (B 2).rank) :
     b2SpecialRootPerm ((B 2).simpleIndex ht i) = (B 2).simpleIndex ht (σ i) := by
-  rw [simpleIndex_eq_b2RootIndex, simpleIndex_eq_b2RootIndex, b2SpecialRootPerm_b2RootIndex]
-  congr 1
-  apply Fin.ext
-  rw [Fin.val_castLE, val_apply_of_isSpecialNodePerm_B_two hσ, b2SpecialIsogenyTableIndex_def]
-  fin_cases i <;> rfl
+  rw [hσ.unique ht isSpecialNodePerm_B2]
+  exact (b2SpecialRootPerm_apply _).trans
+    (((congrArg b2SpecialIsogenyIndexEquiv (simpleIndex_B 2 ht i)).trans
+      (b2SpecialIsogenyIndexEquiv_typeBSimpleIndex i)).trans (simpleIndex_B 2 ht _).symm)
 
 /-- On the simple roots, the exponent of the special isogeny is `1` at the long and `2` at the
 short simple root. -/
 theorem b2SpecialRootExponent_simpleIndex (ht : (B 2).Valid) (i : Fin (B 2).rank) :
     b2SpecialRootExponent ((B 2).simpleIndex ht i) =
       if (B 2).IsLongSimpleRoot i then 1 else 2 := by
-  rw [simpleIndex_eq_b2RootIndex, b2SpecialRootExponent_b2RootIndex, b2SpecialIsogenyTableIndex_def]
-  fin_cases i <;> simp [b2Length]
+  have h := (congrArg b2SpecialIsogenyExponent
+    ((b2SpecialRootPerm_simpleIndex ht isSpecialNodePerm_B2 i).trans
+      (simpleIndex_B 2 ht _))).trans (b2SpecialIsogenyExponent_typeBSimpleIndex _)
+  have hlength : (lengthPermRankTwo i).val = 2 - (i.val + 1) :=
+    (congrArg (fun j : Fin 2 => j.val) (lengthPermRankTwo_apply i)).trans (Fin.val_rev i)
+  have hi : (i : ℕ) < 2 := i.isLt
+  rw [b2SpecialRootExponent_def, h, rootLength_B]
+  simp only [isLongSimpleRoot_B]
+  split_ifs <;> norm_num <;> omega
 
 /-- In characteristic two, raising to an exponent of the special isogeny of type `B₂` is
 additive. -/
