@@ -318,6 +318,14 @@ theorem externalTensor_symm_apply_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t
   -- definition, so both sides are the same pure tensor.
   rfl
 
+/-- Over the product of the base sets, the trivialization of `V ⊠ W` induced by `t` and `t'`
+reads a multiple `c • (v ⊗ w)` of a pure tensor of model vectors back as `c • (t⁻¹ v ⊗ t'⁻¹ w)`. -/
+theorem externalTensor_symm_apply_smul_tmul {p : M × N} (hp : p ∈ t.baseSet ×ˢ t'.baseSet)
+    (c : 𝕜) (v : F) (w : G) :
+    (t.externalTensor 𝕜 t').symm p (c • ProjectiveTensor.mk (v ⊗ₜ[𝕜] w)) =
+      c • (t.symm p.1 v ⊗ₜ[𝕜] t'.symm p.2 w : ExternalTensor 𝕜 V W p) := by
+  rw [symm_apply_smul _ (by rwa [baseSet_externalTensor]), externalTensor_symm_apply_tmul hp]
+
 variable (t t') in
 /-- Over the product of the base sets of trivializations `t` of `V` and `t'` of `W`, the local
 frame of `V ⊠ W` induced by `t.externalTensor 𝕜 t'` and the basis `bᵢ ⊗ b'ⱼ` of the model fibre
