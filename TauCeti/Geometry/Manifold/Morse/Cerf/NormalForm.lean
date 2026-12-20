@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeathChart
+public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeath.Chart
 public import TauCeti.Geometry.Manifold.Morse.Cerf.Basic
 public import TauCeti.Geometry.Manifold.Morse.Index
 -- Private: used only inside proofs.

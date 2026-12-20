@@ -31,7 +31,8 @@ Cauchy–Schwarz inequality. For a real statistic, integrals under the law are r
 divided by the moment-generating function. Off the natural parameter space the family is the zero
 measure (`TauCeti.exponentialFamilyMeasure_of_notMem`), and off its interior the family vanishes at
 parameters arbitrarily close by. Changing the natural parameter is an
-exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`).
+exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`), whose
+exponential is integrable (`TauCeti.integrable_exp_inner_sub_exponentialFamilyMeasure`).
 
 ## References
 
@@ -110,6 +111,16 @@ theorem integrable_exponentialFamilyMeasure_iff {F : Type*} [NormedAddCommGroup 
     Integrable g (exponentialFamilyMeasure ν T η) ↔
       Integrable (fun x ↦ exp ⟪η, T x⟫ • g x) ν := by
   rw [exponentialFamilyMeasure_def, integrable_tilted_iff (mem_naturalParameterSpace.mp hη)]
+
+/-- The likelihood ratio `exp ⟪p - p₀, T ·⟫` of two natural parameters is integrable under the
+law at `p₀`. -/
+theorem integrable_exp_inner_sub_exponentialFamilyMeasure {p₀ p : E}
+    (hp₀ : p₀ ∈ naturalParameterSpace ν T) (hp : p ∈ naturalParameterSpace ν T) :
+    Integrable (fun x ↦ exp ⟪p - p₀, T x⟫) (exponentialFamilyMeasure ν T p₀) := by
+  rw [integrable_exponentialFamilyMeasure_iff hp₀]
+  refine (mem_naturalParameterSpace.mp hp).congr (ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [smul_eq_mul, ← exp_add, ← inner_add_left, add_sub_cancel]
 
 /-- On the natural parameter space, an observable with values in a real normed space has
 vanishing Bochner integral under the exponential-family measure iff its product with the

@@ -56,6 +56,10 @@ Floer equation of `(J, H)`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift`),
 so the bounds are again those along a cylindrical end.
 
+That the neck and the end of a sequence of planes converging to a broken PSS plane are thin is
+proved in `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.ThinNeck`, by the energy accounting
+and the isolation of the orbits along the sequence.
+
 ## References
 
 * S. Piunikhin, D. Salamon and M. Schwarz, *Symplectic Floer–Donaldson theory and quantum

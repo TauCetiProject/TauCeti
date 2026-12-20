@@ -78,6 +78,7 @@ def pullbackSections : Γ(M, U) →ₛₗ[(g.app U).hom]
 /-- Pullback of sections is the component of the pullback--pushforward adjunction unit. -/
 lemma pullbackSections_apply (s : Γ(M, U)) :
     pullbackSections g M U s = ((pullbackPushforwardAdjunction g).unit.app M).app U s := (rfl)
+
 /-- Pullback of sections is natural in the coefficient sheaf. -/
 lemma pullbackSections_naturality {N : X.Modules} (f : M ⟶ N) (s : Γ(M, U)) :
     ((pullback g).map f).app (g ⁻¹ᵁ U) (pullbackSections g M U s) =

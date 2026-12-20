@@ -75,8 +75,9 @@ Public formalization references:
 * `TauCeti.setIntegral_ball_zero_eq_integral_Ioo`,
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
-* `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`: a lower bound on the
-  sphere integrals at every smaller radius gives the same lower bound on the ball integral.
+* `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
+  `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
+  the sphere integrals at every smaller radius gives the same bound on the ball integral.
 * `TauCeti.setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo`: integration over a spherical
   shell about the origin in polar coordinates.
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
@@ -446,6 +447,21 @@ theorem mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere {f : E �
   exact setIntegral_mono_on (hpow.mul_const _)
     ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) measurableSet_Ioo
     fun s hs ↦ mul_le_mul_of_nonneg_left (h s hs) (pow_nonneg hs.1.le _)
+
+/-- **From spheres to balls, upper bound.** If `f` is continuous on `closedBall 0 R` and its
+integral over the sphere of every radius `s ∈ (0, R)` about the origin is at most the total
+surface measure times `c`, then its integral over `ball 0 R` is at most the measure of the ball
+times `c`. -/
+theorem setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le {f : E → ℝ} {R c : ℝ}
+    (hfc : ContinuousOn f (closedBall (0 : E) R))
+    (h : ∀ s ∈ Ioo 0 R,
+      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere ≤ μ.toSphere.real univ * c) :
+    ∫ x in ball (0 : E) R, f x ∂μ ≤ μ.real (ball (0 : E) R) * c := by
+  -- Apply the lower bound to `-f` and `-c`.
+  have h' := mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere (μ := μ) (c := -c)
+    hfc.neg fun s hs ↦ by
+      simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h s hs
+  simpa only [Pi.neg_apply, integral_neg, mul_neg, neg_le_neg_iff] using h'
 
 /-- **Integrability of a radial function about a point.** A function `x ↦ f ‖x - c‖` of the
 distance to `c` is integrable on `ball c r` if and only if `y ↦ y ^ (d - 1) • f y` is integrable
