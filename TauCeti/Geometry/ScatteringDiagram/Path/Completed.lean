@@ -11,8 +11,16 @@ public import TauCeti.GroupTheory.CompletedGroup.OrderedProduct
 /-!
 # Finite-order transport for completed labels
 
+`CompletedWallFamily` bundles supports, normals and completed labels.
 Only finitely many labels survive each projection. Lowering the order deletes walls
 whose labels project to the identity, so transport commutes with the transition maps.
+
+Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean` at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` and
+`Mei/Geometry/ScatteringDiagram/KS/IndexedWall.lean` at commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei)
+(Apache 2.0, copyright 2026 Mei contributors).
 -/
 
 public section

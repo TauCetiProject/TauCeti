@@ -19,7 +19,7 @@ therefore an indexed wall (`TauCeti.IndexedWall.hyperplane`). Its support contai
 When two positive multiples of a common lattice vector `m` lie in supported rays `v` and `w` (for
 instance `2 • m` and `3 • m` when `m` itself is outside the allowed monoid), the corresponding
 hyperplane indexed walls share one hyperplane support and, under `TauCeti.IsAbelianRays`, their
-labels commute.
+labels commute by `TauCeti.IndexedWall.commute_label_of_nsmul_mem_rayDegrees`.
 
 ## References
 
@@ -39,29 +39,6 @@ noncomputable section
 
 namespace TauCeti
 
-namespace KSSpace
-
-variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
-  [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
-  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
-
-/-- The kernel of any degree normal is a rational polyhedron. -/
-theorem isRationalNormalPolyhedron_ker_normal (n : N) :
-    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
-  let := h.finiteDimensional
-  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
-  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
-    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
-      s.normal_eq_realCharacter n
-    rw [heq]
-    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
-  have he : (LinearMap.ker (s.normal n) : Set V) = {x | ℓ x ≤ 0} ∩ {x | (-ℓ) x ≤ -0} := by
-    ext x; simp [ℓ, le_antisymm_iff]
-  rw [he]
-  exact (isRationalNormalPolyhedron_setOf_le ℓ hℓ 0).inter
-    (isRationalNormalPolyhedron_setOf_le (-ℓ) (by simpa using hℓ.neg) (-0))
-
-end KSSpace
 
 namespace IndexedWall
 
@@ -115,7 +92,7 @@ theorem hyperplane_support_eq_of_nsmul_mem_rayDegrees
     (hyperplane s v g hg).support = (hyperplane s w g' hg').support := by
   have aux {r : SupportedRay d} {a : ℕ} (hr : a • m ∈ r.rayDegrees) (θ : V) :
       s.evaluation θ r.generator = 0 ↔ s.evaluation θ m = 0 := by
-    have ha : a ≠ 0 := fun h0 => by simp [h0] at hr
+    have ha := (SupportedRay.pos_of_nsmul_mem_rayDegrees hr).ne'
     obtain ⟨-, b, hb, he⟩ := SupportedRay.mem_rayDegrees.mp hr
     simpa [zsmul_eq_mul, nsmul_eq_mul, ha, hb.ne'] using
       (show s.evaluation θ (b • r.generator) = 0 ↔ s.evaluation θ (a • m) = 0 by rw [he])

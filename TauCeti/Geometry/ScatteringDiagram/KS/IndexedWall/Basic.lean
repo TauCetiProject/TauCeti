@@ -94,7 +94,7 @@ theorem isConvexPolyhedron : IsConvexPolyhedron W.support :=
   W.rational_support.isConvexPolyhedron
 
 /-- The support has a presentation by linear inequalities with zero offsets. -/
-theorem exists_presentation_map_zero :
+theorem exists_rationalAffinePolyhedron_offset_zero :
     ∃ P : RationalAffinePolyhedron h, P.carrier = W.support ∧ ∀ j, P.inequality j 0 = 0 := by
   obtain ⟨σ, hσ⟩ := W.isCone
   have hC : IsRationalNormalPolyhedron h (σ : Set V) := hσ ▸ W.rational_support
@@ -134,7 +134,8 @@ theorem ray_eq_of_affineSpan_eq [HasUniqueDiv N] (W W' : IndexedWall s d ℒ)
   rw [W.ker_normal_of_mem_rayDegrees hn, W'.ker_normal_of_mem_rayDegrees hm, hWW']
 
 /-- With abelian rays, the labels of indexed walls with the same affine span commute. -/
-theorem commute_label [HasUniqueDiv N] [IsAbelianRays d ℒ] (W W' : IndexedWall s d ℒ)
+theorem commute_label_of_affineSpan_eq [HasUniqueDiv N] [IsAbelianRays d ℒ]
+    (W W' : IndexedWall s d ℒ)
     (hWW' : affineSpan ℝ W.support = affineSpan ℝ W'.support) : Commute W.label W'.label :=
   d.commute_of_mem_completedRaySubgroup ℒ W.label_mem
     (W.ray_eq_of_affineSpan_eq W' hWW' ▸ W'.label_mem)
@@ -144,10 +145,7 @@ supported ray, even when that vector lies outside the allowed monoid. -/
 theorem ray_eq_of_nsmul_mem_rayDegrees [HasUniqueDiv N] (W W' : IndexedWall s d ℒ)
     {m : N} {p q : ℕ} (hW : p • m ∈ W.ray.rayDegrees) (hW' : q • m ∈ W'.ray.rayDegrees) :
     W.ray = W'.ray := by
-  have hp : 0 < p := Nat.pos_of_ne_zero fun hp0 => by simp [hp0] at hW
-  have hq : 0 < q := Nat.pos_of_ne_zero fun hq0 => by simp [hq0] at hW'
-  exact SupportedRay.eq_of_mem_rayDegrees (SupportedRay.nsmul_mem_rayDegrees hW hq)
-    (smul_comm q p m ▸ SupportedRay.nsmul_mem_rayDegrees hW' hp)
+  exact SupportedRay.eq_of_nsmul_mem_rayDegrees hW hW'
 
 /-- With abelian rays, the labels of indexed walls whose rays contain natural multiples of a common
 lattice vector commute, even when that vector lies outside the allowed monoid. -/
@@ -180,6 +178,18 @@ def toCompletedWallFamily : CompletedWallFamily (d.bchTower ℒ) ι V where
   label j := (D.wall j).label
   finite_active := D.finite_active
 
+/-- The family preserves the wall supports. -/
+@[simp] theorem toCompletedWallFamily_support (j : ι) :
+    D.toCompletedWallFamily.support j = (D.wall j).support := (rfl)
+
+/-- The family uses the given coorienting normals. -/
+@[simp] theorem toCompletedWallFamily_normal (j : ι) :
+    D.toCompletedWallFamily.normal j = s.normal (D.wall j).ray.generator := (rfl)
+
+/-- The family preserves the completed labels. -/
+@[simp] theorem toCompletedWallFamily_label (j : ι) :
+    D.toCompletedWallFamily.label j = (D.wall j).label := (rfl)
+
 /-- The indices whose labels survive the order-`k` projection. -/
 def active (k : ℕ) : Set ι :=
   D.toCompletedWallFamily.active k
@@ -203,7 +213,7 @@ variable [HasUniqueDiv N] [IsAbelianRays d ℒ]
 theorem activeLabels_commute (k : ℕ) (a b : D.active k)
     (hab : affineSpan ℝ (D.wall a).support = affineSpan ℝ (D.wall b).support) :
     Commute (projection k (D.wall a).label) (projection k (D.wall b).label) :=
-  ((D.wall a).commute_label (D.wall b) hab).map (projection k)
+  ((D.wall a).commute_label_of_affineSpan_eq (D.wall b) hab).map (projection k)
 
 /-- The order-`k` transport along a path admissible for the finite active wall family. Each
 wall is cooriented by the normal of the generator of its ray. -/

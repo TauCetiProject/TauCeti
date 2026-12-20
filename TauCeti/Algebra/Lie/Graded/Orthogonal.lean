@@ -45,6 +45,13 @@ theorem orthogonalLieSubalgebra_def (S : Set (N →+ A)) :
       supportedLieSubalgebra ℒ (⨅ θ ∈ S, (AddMonoidHom.mker θ).toAddSubsemigroup) :=
   (rfl)
 
+/-- To bound the orthogonal Lie algebra, it suffices to bound the homogeneous pieces
+whose degrees are killed by all characters in the set. -/
+theorem orthogonalLieSubalgebra_le_iff (S : Set (N →+ A)) (K : LieSubalgebra R L) :
+    orthogonalLieSubalgebra ℒ S ≤ K ↔ ∀ n, (∀ θ ∈ S, θ n = 0) → ℒ n ≤ K.toSubmodule := by
+  simp only [orthogonalLieSubalgebra_def, supportedLieSubalgebra_le_iff,
+    AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker]
+
 /-- Any homogeneous piece whose degree annihilates all characters in the set is contained in
 the orthogonal subalgebra. -/
 theorem le_orthogonalLieSubalgebra {S : Set (N →+ A)} {n : N}

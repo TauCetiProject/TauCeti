@@ -46,6 +46,17 @@ theorem mem_rayDegrees_of_nsmul_eq_nsmul [HasUniqueDiv N] {w : SupportedRay d}
   have hm' : p • m ∈ w.rayDegrees := h ▸ nsmul_mem_rayDegrees hn hq
   exact mem_rayDegrees.mpr ⟨hm, exists_pos_zsmul_generator_of_nsmul_mem_rayDegrees hm'⟩
 
+/-- A natural multiple on a supported ray has positive multiplier. -/
+theorem pos_of_nsmul_mem_rayDegrees {w : SupportedRay d} {m : N} {p : ℕ}
+    (h : p • m ∈ w.rayDegrees) : 0 < p :=
+  Nat.pos_of_ne_zero fun hp ↦ by simp [hp] at h
+
+/-- Two supported rays containing natural multiples of the same vector coincide. -/
+theorem eq_of_nsmul_mem_rayDegrees [HasUniqueDiv N] {v w : SupportedRay d}
+    {m : N} {p q : ℕ} (hv : p • m ∈ v.rayDegrees) (hw : q • m ∈ w.rayDegrees) : v = w :=
+  eq_of_mem_rayDegrees (nsmul_mem_rayDegrees hv (pos_of_nsmul_mem_rayDegrees hw))
+    (smul_comm q p m ▸ nsmul_mem_rayDegrees hw (pos_of_nsmul_mem_rayDegrees hv))
+
 end SupportedRay
 
 /-- Two allowed lattice vectors lie on a unique common supported ray when the first is nonzero

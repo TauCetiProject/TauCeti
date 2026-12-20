@@ -142,6 +142,18 @@ def toCompletedWallFamily :
   label j := (D.wall j).label
   finite_active := D.finite_active
 
+/-- The family preserves the wall supports. -/
+@[simp] theorem toCompletedWallFamily_support (j : ι) :
+    D.toCompletedWallFamily.support j = (D.wall j).support := (rfl)
+
+/-- The family uses the given coorienting normals. -/
+@[simp] theorem toCompletedWallFamily_normal (j : ι) :
+    D.toCompletedWallFamily.normal j = h.realCharacter (D.wall j).normal := (rfl)
+
+/-- The family preserves the completed labels. -/
+@[simp] theorem toCompletedWallFamily_label (j : ι) :
+    D.toCompletedWallFamily.label j = (D.wall j).label := (rfl)
+
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=
   D.toCompletedWallFamily.active k

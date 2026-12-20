@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Graded.Ray.Abelian
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
-import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
+public import TauCeti.Algebra.PositiveDegrees.Ray.Commensurable
 
 /-!
 # Label groups of KS walls are supported-ray groups
@@ -49,17 +49,37 @@ namespace KSSpace
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
 
+section Rational
+
+variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+
+/-- The kernel of any degree normal is a rational polyhedron. -/
+theorem isRationalNormalPolyhedron_ker_normal (n : N) :
+    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
+  let := h.finiteDimensional
+  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
+  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
+    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
+      s.normal_eq_realCharacter n
+    rw [heq]
+    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
+  exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
+
+end Rational
+
 variable {d : PositiveDegrees N}
 
 /-- Degrees on two supported rays whose normals have nested kernels lie on the same ray. -/
 theorem eq_of_mem_rayDegrees_of_ker_normal_le [HasUniqueDiv N] {v w : SupportedRay d}
     {n m : N} (hn : n ∈ v.rayDegrees) (hm : m ∈ w.rayDegrees)
     (hker : LinearMap.ker (s.normal n) ≤ LinearMap.ker (s.normal m)) : v = w := by
-  obtain ⟨a, b, ha, hb, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
+  obtain ⟨a, b, ha, -, hab⟩ := s.exists_nsmul_eq_nsmul_of_ker_normal_le d
     (SupportedRay.mem_rayDegrees.mp hn).1 (SupportedRay.mem_rayDegrees.mp hm).1
     (SupportedRay.ne_zero_of_mem_rayDegrees hm) hker
-  exact SupportedRay.eq_of_mem_rayDegrees (SupportedRay.nsmul_mem_rayDegrees hn hb)
-    (hab ▸ SupportedRay.nsmul_mem_rayDegrees hm ha)
+  apply SupportedRay.eq_of_nsmul_mem_rayDegrees (m := n) (p := 1) (q := b)
+  · simpa using hn
+  · rw [← hab]
+    exact SupportedRay.nsmul_mem_rayDegrees hm ha
 
 /-- Every degree on a supported ray vanishes at a point where one degree of the ray vanishes. -/
 theorem evaluation_eq_zero_of_mem_rayDegrees {w : SupportedRay d} {n m : N}
@@ -107,10 +127,9 @@ theorem orthogonalLieSubalgebra_eq_rayLieSubalgebra
     (hker : LinearMap.ker (s.normal n) ≤ vectorSpan ℝ σ) :
     orthogonalLieSubalgebra ℒ (s.evaluation '' σ) = rayLieSubalgebra ℒ w := by
   refine le_antisymm ?_ (s.rayLieSubalgebra_le_orthogonalLieSubalgebra ℒ hn hσ)
-  rw [orthogonalLieSubalgebra_def, supportedLieSubalgebra_le_iff]
+  rw [orthogonalLieSubalgebra_le_iff]
   intro m hm
-  simp only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker,
-    Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
+  simp only [Set.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at hm
   by_cases hm0 : m ∉ d.monoid ∨ m = 0
   · rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) m hm0]; exact bot_le
   simp only [not_or, not_not] at hm0
@@ -178,6 +197,11 @@ theorem degree_mem_wallRay [HasUniqueDiv N] (P : C.walls) :
     (D.degree P : N) ∈ (D.wallRay P).rayDegrees := by
   have := s.free
   exact (d.exists_supportedRay (D.degree P).property.1 (D.degree P).property.2).choose_spec
+
+/-- The ray of a wall is determined by membership of its coorienting degree. -/
+theorem wallRay_eq_of_mem_rayDegrees [HasUniqueDiv N] (P : C.walls) {w : SupportedRay d}
+    (hw : (D.degree P : N) ∈ w.rayDegrees) : D.wallRay P = w :=
+  SupportedRay.eq_of_mem_rayDegrees (D.degree_mem_wallRay P) hw
 
 /-- The Lie algebra orthogonal to a wall of a KS complex is the Lie algebra of the supported ray
 of its coorienting degree, for every positive grading. -/

@@ -20,6 +20,10 @@ the real normal that coorients a wall. The cutoff functional determines a point 
 side of every hyperplane indexed by a nonzero allowed degree.
 For a finite free degree group, an integral lattice indexed by its dual determines such a model.
 
+Nested kernels of degree normals give a positive integral relation between the two
+degrees. This identifies supported rays from wall directions and allows labels with
+the same supporting hyperplane to be compared.
+
 ## References
 
 * T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*, §2,
@@ -159,11 +163,8 @@ theorem exists_pos_nsmul_eq_zero_of_normal_eq_zero {n : N} (hn : s.normal n = 0)
     let φ : N →+ ℝ := (Rat.castHom ℝ).toAddMonoidHom.comp
       (f.toAddMonoidHom.comp (TensorProduct.mk ℤ ℚ N 1).toAddMonoidHom)
     have he := LinearMap.congr_fun hn (s.evaluation.symm φ)
-    simp only [normal_apply, LinearEquiv.apply_symm_apply, LinearMap.zero_apply, φ,
-      AddMonoidHom.coe_comp, Function.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass, Rat.coe_castHom, Rat.cast_eq_zero,
-      LinearMap.toAddMonoidHom_coe, TensorProduct.mk_apply] at he
-    exact hf he
+    apply hf
+    simpa [φ] using he
   obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors ℤ)
     (TensorProduct.mk ℤ ℚ N 1)).mp htmul
   have hc0 : (c : ℤ) ≠ 0 := nonZeroDivisors.ne_zero c.property
