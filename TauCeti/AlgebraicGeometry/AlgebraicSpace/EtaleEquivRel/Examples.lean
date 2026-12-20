@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.PolynomialAlgebra
-public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel
 public import TauCeti.AlgebraicGeometry.Cover.Open
 public import TauCeti.RingTheory.Localization.Away.NegX
@@ -246,17 +245,21 @@ theorem not_isIso_coprodDesc_gmNeg_comp_gmToAffineLine [Nontrivial k] :
     ¬ IsIso (coprod.desc (𝟙 _) (gmNeg k ≫ gmToAffineLine k)) :=
   fun _ ↦ not_mono_coprodDesc (gmNeg k ≫ gmToAffineLine k) inferInstance
 
+/-- The structure morphism `𝔸¹_k = Spec k[X] ⟶ Spec k`. -/
+noncomputable abbrev affineLineToSpec : Spec (.of k[X]) ⟶ Spec (.of k) :=
+  Spec.map (CommRingCat.ofHom (algebraMap k k[X]))
+
 /-- `𝔸¹_k ×_k 𝔸¹_k` is an equivalence relation on `𝔸¹_k`: it is the kernel pair of the structure
 morphism. -/
 theorem isEquivalenceRelation_pullback_affineLine :
-    IsEquivalenceRelation (pullback.fst (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X]))
-      (pullback.snd (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) :=
-  IsKernelPair.isEquivalenceRelation (f := Spec.algebraMap k k[X]) (IsPullback.of_hasPullback _ _)
+    IsEquivalenceRelation (pullback.fst (affineLineToSpec k) (affineLineToSpec k))
+      (pullback.snd (affineLineToSpec k) (affineLineToSpec k)) :=
+  IsKernelPair.isEquivalenceRelation (f := affineLineToSpec k) (IsPullback.of_hasPullback _ _)
 
 /-- For nontrivial `k`, the first projection `𝔸¹_k ×_k 𝔸¹_k ⟶ 𝔸¹_k` is not étale: as a
 `k[X]`-algebra, `k[X] ⊗_k k[X] ≅ k[X][Y]` has nonzero Kähler differentials. -/
 theorem not_etale_pullback_fst_affineLine [Nontrivial k] :
-    ¬ Etale (pullback.fst (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) := by
+    ¬ Etale (pullback.fst (affineLineToSpec k) (affineLineToSpec k)) := by
   intro h
   have : Etale (Spec.map (CommRingCat.ofHom (algebraMap k[X] (k[X] ⊗[k] k[X])))) := by
     rw [← pullbackSpecIso_inv_fst']
@@ -269,7 +272,7 @@ theorem not_etale_pullback_fst_affineLine [Nontrivial k] :
 
 /-- For nontrivial `k`, the second projection `𝔸¹_k ×_k 𝔸¹_k ⟶ 𝔸¹_k` is not étale. -/
 theorem not_etale_pullback_snd_affineLine [Nontrivial k] :
-    ¬ Etale (pullback.snd (Spec.algebraMap k k[X]) (Spec.algebraMap k k[X])) := by
+    ¬ Etale (pullback.snd (affineLineToSpec k) (affineLineToSpec k)) := by
   intro h
   refine not_etale_pullback_fst_affineLine k ?_
   rw [← pullbackSymmetry_hom_comp_snd]
