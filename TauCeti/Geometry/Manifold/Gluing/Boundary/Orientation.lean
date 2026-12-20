@@ -76,24 +76,23 @@ namespace BoundaryPushout
 /-- The standard orientation of the signed depths `(-1, 1)`, in which the positive direction of
 `ℝ` is positive. -/
 def signedDepthOrientation : Manifold.Orientation 𝓘(ℝ) signedDepth (Fin 1) :=
-  (Manifold.Orientation.model (I := 𝓘(ℝ)) (Module.Basis.singleton (Fin 1) ℝ).orientation
-    (by simp)).restrict signedDepth
+  Manifold.Orientation.real.restrict signedDepth
 
-private theorem normalIioOrientation_eq : normalIioOrientation =
-    (Manifold.Orientation.model (I := 𝓡∂ 1) (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis.orientation
-      (by simp)).restrict (normalIioOpens 1) := by
-  ext x
-  rw [orientationAt_normalIioOrientation, orientationAt_restrict, orientationAt_model]
+/-- At every signed depth, the standard orientation is the one of the unit vector `1`. -/
+@[simp]
+theorem orientationAt_signedDepthOrientation (t : signedDepth) :
+    signedDepthOrientation.orientationAt t = (Module.Basis.singleton (Fin 1) ℝ).orientation := by
+  rw [signedDepthOrientation, orientationAt_restrict, orientationAt_real]
 
 /-- At a positive signed depth, `depthPos` preserves orientations. -/
 theorem isOrientationPreservingAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)) :
     IsOrientationPreservingAt signedDepthOrientation normalIioOrientation depthPos t := by
-  rw [signedDepthOrientation, normalIioOrientation_eq,
+  rw [signedDepthOrientation, normalIioOrientation_def,
     isOrientationPreservingAt_restrict_iff_of_comp_eq (A := normalRay)
       (funext fun s ↦ coe_depthPos s)]
   refine (isOrientationPreservingAt_iff_of_coe_eq _ _ _ _
     (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm (mfderiv_normalRay ht).symm).2 ?_
-  rw [orientationAt_model, orientationAt_model]
+  rw [orientationAt_model, orientationAt_real]
   -- The tangent spaces are the model spaces, and the orientation of `ℝ` is the one of its unit
   -- basis; `change` restates the goal with those types.
   change _root_.Orientation.map (Fin 1)
@@ -109,7 +108,7 @@ theorem isOrientationPreservingAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)
 /-- At a negative signed depth, `depthNeg` reverses orientations. -/
 theorem isOrientationReversingAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0) :
     IsOrientationReversingAt signedDepthOrientation normalIioOrientation depthNeg t := by
-  rw [signedDepthOrientation, normalIioOrientation_eq,
+  rw [signedDepthOrientation, normalIioOrientation_def,
     isOrientationReversingAt_restrict_iff_of_comp_eq (A := fun s : ℝ ↦ normalRay (-s))
       (funext fun s ↦ coe_depthNeg s)]
   set L : ℝ ≃L[ℝ] EuclideanSpace ℝ (Fin 1) := (PiLp.equivOfUnique 2 ℝ fun _ : Fin 1 ↦ ℝ).symm
@@ -133,7 +132,7 @@ theorem isOrientationReversingAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0)
     simp
   refine (isOrientationReversingAt_iff_of_coe_eq _ _ _ _
     ((ContinuousLinearEquiv.neg ℝ).trans L) hd.symm).2 ?_
-  rw [orientationAt_model, orientationAt_model]
+  rw [orientationAt_model, orientationAt_real]
   -- The tangent spaces are the model spaces, and the orientation of `ℝ` is the one of its unit
   -- basis; `change` restates the goal with those types.
   change _root_.Orientation.map (Fin 1)
