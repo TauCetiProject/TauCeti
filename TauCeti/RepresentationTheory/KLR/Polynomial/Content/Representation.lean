@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.Idempotents.Corner.Retract
 The corner algebra `R(ν)` acts on polynomial families indexed by `Seq ν`. Its sequence
 idempotents project onto individual summands, its dots multiply by variables, and its
 crossings exchange summands by the coloured polynomial crossing operators. The action
-is unital: the content idempotent acts as the identity on precisely these summands.
+is unital: the content idempotent acts as the identity on summands of content `ν`
+and as zero on all others.
 
 We restrict the all-sequence polynomial representation using the corner of an
 endomorphism ring associated to a retract. This avoids checking the defining relations
@@ -42,7 +43,7 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   (F : I → I → MvPolynomial (Fin 2) k)
   (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
 
-/-- The content idempotent projects onto exactly the polynomial summands of its content. -/
+/-- The content idempotent acts as the identity on its content and as zero elsewhere. -/
 @[simp]
 theorem polynomialRepresentation_contentIdempotent_apply {n : ℕ}
     (f : (Fin n → I) → MvPolynomial (Fin n) k) (i : Fin n → I) :
@@ -64,10 +65,7 @@ private def restrictContentPolynomials :
 omit [Fintype I] [DecidableEq I] in
 private theorem restrict_include_contentPolynomials :
     restrictContentPolynomials (k := k) ν ∘ₗ includeContentPolynomials ν = LinearMap.id := by
-  apply LinearMap.ext
-  intro f
-  funext i
-  exact Seq.coe_injective.extend_apply f 0 i
+  exact LinearMap.ext (fun f => Function.extend_comp Seq.coe_injective f 0)
 
 private theorem polynomialRepresentation_contentIdempotent :
     polynomialRepresentation P ν.degree F hF (contentIdempotent ν) =
@@ -76,19 +74,10 @@ private theorem polynomialRepresentation_contentIdempotent :
   intro f
   funext i
   rw [polynomialRepresentation_contentIdempotent_apply]
-  by_cases hi : content i = ν
-  · simp only [ite_eq_left hi, LinearMap.comp_apply, includeContentPolynomials,
-      Function.ExtendByZero.linearMap_apply]
-    have h := Seq.coe_injective.extend_apply (restrictContentPolynomials ν f) 0
-      (Seq.ofContent i hi)
-    simpa only [restrictContentPolynomials, LinearMap.funLeft_apply, Seq.coe_ofContent]
-      using h.symm
-  · simp only [ite_eq_right hi, LinearMap.comp_apply, includeContentPolynomials,
-      Function.ExtendByZero.linearMap_apply]
-    symm
-    apply Function.extend_apply'
-    rintro ⟨j, rfl⟩
-    exact hi j.content_coe
+  have h := extendContentFamily_eq ν (restrictContentPolynomials ν f) i
+  by_cases hi : content i = ν <;>
+    simpa [extendContentFamily_def, restrictContentPolynomials, includeContentPolynomials,
+      hi, Seq.coe_ofContent] using h.symm
 
 /-- The polynomial representation of the fixed-content corner `R(ν)` on its polynomial
 summands. The crossing factors are any factorization of the relation polynomials. -/
@@ -175,7 +164,7 @@ theorem contentPolynomialRepresentation_polynomialFamilyMap_apply
     contentPolynomialRepresentation P ν F hF (contentPolynomialFamilyMap P ν p) f = p * f := by
   let g := Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) p 0
   have hg : (fun i : Seq ν => g i) = p :=
-    funext fun i => Seq.coe_injective.extend_apply p 0 i
+    Function.extend_comp Seq.coe_injective p 0
   have hp := contentPolynomialFamilyMap_restrict P ν g
   rw [hg] at hp
   funext i
