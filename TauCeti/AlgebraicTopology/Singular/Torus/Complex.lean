@@ -58,8 +58,8 @@ theorem ContMDiff.exists_singularHomologyMap_eq_mul
   obtain ⟨a, b, -, hf_mk⟩ := hf.exists_apply_mk_eq_mul_add hn
   refine ⟨a, fun c ↦ ?_⟩
   simpa only [AddMonoidHom.coe_mulLeft] using
-    L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine L'.toAddSubgroup
-      (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) f b hf_mk c
+    L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine
+      L'.toAddSubgroup (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) f b hf_mk c
 
 /-- A holomorphic self-map of a full-lattice complex torus which is homotopic to the identity
 is translation by a point of the torus. -/
