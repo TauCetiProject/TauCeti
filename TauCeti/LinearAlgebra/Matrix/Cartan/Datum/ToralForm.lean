@@ -20,9 +20,10 @@ two Borel halves of the quantized enveloping algebra pairs the toral generators 
 symmetric rational form `b` on `Y` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`: after clearing denominators by
 `N > 0` and adjoining `t` with `tᴺ = q`, `β(y, z) = t^(N b(y, z))`.
 
-A `CartanDatum.ToralForm` records the integer form `B = N b` and the scale `N`: a symmetric
-`ℤ`-bilinear form on `Y` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Such a form is consistent on the span of the
-`dᵢhᵢ` because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`; away from that span it is a choice, and
+A `CartanDatum.ToralForm` records the integer form `B = N b` and a positive scale `N > 0`: a
+symmetric `ℤ`-bilinear form on `Y` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Such a form is consistent on the
+span of the `dᵢhᵢ` because `⟨αᵢ, dⱼhⱼ⟩ = dⱼaⱼᵢ = dᵢaᵢⱼ = ⟨αⱼ, dᵢhᵢ⟩`; away from that span it is a
+choice, and
 it may be degenerate. For a unit `t` of a commutative monoid, `ToralForm.bichar` is the bicharacter
 `β(y, z) = t^B(y, z)`. It is symmetric, takes the values `u^⟨αᵢ, y⟩` at `(dᵢhᵢ, y)` and at
 `(y, dᵢhᵢ)` when `tᴺ = u`, and, when `t` has infinite order, `β(y, ·)` is trivial exactly when `y`
@@ -60,13 +61,15 @@ namespace CartanDatum
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
 
 /-- A **toral form** of a Cartan datum: a symmetric integer form `B` on the coweight lattice and a
-scale `N` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. For `N > 0` it is `N` times a symmetric rational form `b`
-with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`. -/
+positive scale `N > 0` with `B(dᵢhᵢ, y) = N⟨αᵢ, y⟩`. Equivalently, `B` is `N` times a symmetric
+rational form `b` with `b(dᵢhᵢ, y) = ⟨αᵢ, y⟩`. -/
 structure ToralForm where
   /-- The integer form `B = N b`. -/
   form : LinearMap.BilinForm ℤ Y
-  /-- The scale `N` clearing the denominators of `b`. -/
+  /-- The positive scale `N` clearing the denominators of `b`. -/
   scale : ℕ
+  /-- The scale is positive. -/
+  scale_pos : 0 < scale
   /-- The form is symmetric. -/
   isSymm : form.IsSymm
   /-- On the simple toral directions the form is `N` times the root pairing. -/
