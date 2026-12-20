@@ -238,8 +238,8 @@ theorem toralBinomial_smul_of_k_smul_zpow {M : Type*} [AddCommMonoid M] [Module 
     toralBinomial D (laurentParameter K) (laurentParameter K) y c m • w =
       algebraMap ℤ[T;T⁻¹] K (signedLaurentQuantumBinomial (N + c) m) • w := by
   have hw' : k D (laurentParameter K) y • w =
-      (((Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ N : Kˣ)) : K) • w := by
-    rw [Units.val_zpow_eq_zpow_val, Units.val_mk0, hw]
+      ((laurentParameterUnit K ^ N : Kˣ) : K) • w := by
+    rw [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit, hw]
   rw [toralBinomial_smul_of_k_smul D _ hw',
     laurentEval_zpow_toralBinomialPolynomial_laurentParameter N c hm]
 
