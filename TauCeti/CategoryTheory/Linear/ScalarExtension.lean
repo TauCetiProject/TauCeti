@@ -26,7 +26,7 @@ with composition `(a ⊗ f) ≫ (b ⊗ g) = (a * b) ⊗ (f ≫ g)`. It is an `E`
 universal with these properties: an additive functor `F` from `C` to an `E`-linear category with
 `F (r f) = r F f` for `r : k` extends to an `E`-linear functor on the extension of scalars, and the
 extension is unique up to a unique isomorphism that is compatible with the restriction to `C`
-(`LinearScalarExtension.isoExt` and `LinearScalarExtension.hom_ext`).
+(`LinearScalarExtension.ext` and `LinearScalarExtension.natTrans_ext`).
 
 The semilinearity is stated for the structure map `k → E`, and no `k`-linear structure is chosen on
 the target. So the construction applies to an endomorphism of `k`: when `E` is `k` with the algebra
@@ -52,7 +52,7 @@ has a `k`-linear structure, and for `E = k` with the algebra structure of an end
 * `TauCeti.LinearScalarExtension.homEquiv`: the morphism modules.
 * `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`.
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
-  `TauCeti.LinearScalarExtension.isoExt`, `TauCeti.LinearScalarExtension.hom_ext` and
+  `TauCeti.LinearScalarExtension.ext`, `TauCeti.LinearScalarExtension.natTrans_ext` and
   `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
 * `TauCeti.LinearScalarExtension.incl_comp_map_smul` and `TauCeti.LinearScalarExtension.isoLift`:
   the converse, an `E`-linear functor restricts to a semilinear one and is its extension.
@@ -174,7 +174,7 @@ theorem homEquiv_symm_tmul {X Y : C} (a : E) (f : X ⟶ Y) :
 
 /-- A scalar multiplies the first factor of a pure tensor: `a • (b ⊗ f) = (a * b) ⊗ f`. -/
 @[simp]
-theorem smul_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
+theorem smul_tmul' {X Y : C} (a b : E) (f : X ⟶ Y) :
     a • tmul (k := k) b f = tmul (a * b) f :=
   -- the action of `E` on the morphisms is the one on the tensor product, see `homEquiv`
   TensorProduct.smul_tmul' a b f
@@ -183,7 +183,7 @@ theorem smul_tmul {X Y : C} (a b : E) (f : X ⟶ Y) :
 @[simp]
 theorem tmul_smul {X Y : C} (r : k) (a : E) (f : X ⟶ Y) :
     tmul (k := k) a (r • f) = algebraMap k E r • tmul a f := by
-  rw [smul_tmul, ← Algebra.smul_def]
+  rw [smul_tmul', ← Algebra.smul_def]
   exact (LinearTensor.tmul_smul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).trans
     (LinearTensor.smul_tmul (X := SingleObj.star E) (X' := SingleObj.star E) r a f).symm
 
@@ -208,14 +208,14 @@ private theorem tmul_induction₂ {X Y Z : C}
 private theorem smul_comp_mk {X Y Z : C} (r : E) (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y)
     (t' : (mk Y : LinearScalarExtension k E C) ⟶ mk Z) : (r • t) ≫ t' = r • t ≫ t' := by
   induction t, t' using tmul_induction₂ with
-  | tmul a f b g => rw [smul_tmul, tmul_comp_tmul, tmul_comp_tmul, smul_tmul, mul_assoc]
+  | tmul a f b g => rw [smul_tmul', tmul_comp_tmul, tmul_comp_tmul, smul_tmul', mul_assoc]
   | add_left t₁ t₂ t' h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
   | add_right t t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
 
 private theorem comp_smul_mk {X Y Z : C} (t : (mk X : LinearScalarExtension k E C) ⟶ mk Y) (r : E)
     (t' : (mk Y : LinearScalarExtension k E C) ⟶ mk Z) : t ≫ (r • t') = r • t ≫ t' := by
   induction t, t' using tmul_induction₂ with
-  | tmul a f b g => rw [smul_tmul, tmul_comp_tmul, tmul_comp_tmul, smul_tmul, mul_left_comm]
+  | tmul a f b g => rw [smul_tmul', tmul_comp_tmul, tmul_comp_tmul, smul_tmul', mul_left_comm]
   | add_left t₁ t₂ t' h₁ h₂ => simp only [smul_add, Preadditive.add_comp, h₁, h₂]
   | add_right t t₁ t₂ h₁ h₂ => simp only [smul_add, Preadditive.comp_add, h₁, h₂]
 
@@ -326,7 +326,7 @@ private theorem lift_map_smul {X Y : C} (t : (mk X : LinearScalarExtension k E C
   induction t using tmul_induction with
   | add t₁ t₂ h₁ h₂ => simp only [smul_add, Functor.map_add, h₁, h₂]
   | tmul b f =>
-    rw [smul_tmul]
+    rw [smul_tmul']
     exact (lift_map_tmul F hF (a * b) f).trans <| (mul_smul a b (F.map f)).trans <|
       congrArg (a • ·) (lift_map_tmul F hF b f).symm
 
@@ -371,7 +371,7 @@ private theorem naturality_mk (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') {X Y
     have h : G.map (tmul 1 f) ≫ αY = αX ≫ G'.map (tmul 1 f) := by
       subst hX hY
       exact α.naturality f
-    rw [← mul_one a, ← smul_tmul, G.map_smul, G'.map_smul, Linear.smul_comp, Linear.comp_smul, h]
+    rw [← mul_one a, ← smul_tmul', G.map_smul, G'.map_smul, Linear.smul_comp, Linear.comp_smul, h]
 
 /-- A natural transformation between the restrictions to `C` of two `E`-linear functors is natural
 on the extension of scalars. -/
@@ -388,7 +388,7 @@ theorem natTransExt_app (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') (X : C) :
 omit [Preadditive D] [Linear E D] [G.Additive] [G.Linear E] [G'.Additive] [G'.Linear E] in
 /-- A natural transformation between functors on the extension of scalars is determined by its
 restriction to `C`. -/
-theorem hom_ext {β β' : G ⟶ G'}
+theorem natTrans_ext {β β' : G ⟶ G'}
     (h : Functor.whiskerLeft (incl k E C) β = Functor.whiskerLeft (incl k E C) β') : β = β' :=
   NatTrans.ext (funext fun X ↦ NatTrans.congr_app h X.obj)
 
@@ -400,32 +400,32 @@ theorem whiskerLeft_natTransExt (α : incl k E C ⋙ G ⟶ incl k E C ⋙ G') :
 @[simp]
 theorem natTransExt_whiskerLeft (β : G ⟶ G') :
     natTransExt (Functor.whiskerLeft (incl k E C) β) = β :=
-  hom_ext (whiskerLeft_natTransExt _)
+  natTrans_ext (whiskerLeft_natTransExt _)
 
 /-- Two `E`-linear functors on the extension of scalars whose restrictions to `C` are isomorphic are
-isomorphic. By `hom_ext` this isomorphism is the only one with the given restriction. -/
-def isoExt (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : G ≅ G' where
+isomorphic. By `natTrans_ext` this isomorphism is the only one with the given restriction. -/
+def ext (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : G ≅ G' where
   hom := natTransExt α.hom
   inv := natTransExt α.inv
-  hom_inv_id := hom_ext <| by
+  hom_inv_id := natTrans_ext <| by
     rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.hom_inv_id,
       Functor.whiskerLeft_id']
-  inv_hom_id := hom_ext <| by
+  inv_hom_id := natTrans_ext <| by
     rw [Functor.whiskerLeft_comp, whiskerLeft_natTransExt, whiskerLeft_natTransExt, α.inv_hom_id,
       Functor.whiskerLeft_id']
 
 @[simp]
-theorem isoExt_hom (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (isoExt α).hom = natTransExt α.hom :=
+theorem ext_hom (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (ext α).hom = natTransExt α.hom :=
   (rfl)
 
 @[simp]
-theorem isoExt_inv (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (isoExt α).inv = natTransExt α.inv :=
+theorem ext_inv (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') : (ext α).inv = natTransExt α.inv :=
   (rfl)
 
-/-- The isomorphism `isoExt α` restricts to `α`. -/
+/-- The isomorphism `ext α` restricts to `α`. -/
 @[simp]
-theorem isoWhiskerLeft_isoExt (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') :
-    Functor.isoWhiskerLeft (incl k E C) (isoExt α) = α :=
+theorem isoWhiskerLeft_ext (α : incl k E C ⋙ G ≅ incl k E C ⋙ G') :
+    Functor.isoWhiskerLeft (incl k E C) (ext α) = α :=
   Iso.ext (whiskerLeft_natTransExt α.hom)
 
 omit [G.Additive] in
@@ -441,7 +441,7 @@ restriction to `C` is isomorphic to `F` is isomorphic to `lift F hF`. -/
 def liftUnique (F : C ⥤ D) [F.Additive]
     (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
     (α : incl k E C ⋙ G ≅ F) : G ≅ lift F hF :=
-  isoExt (α ≪≫ (inclCompLiftIso F hF).symm)
+  ext (α ≪≫ (inclCompLiftIso F hF).symm)
 
 /-- The isomorphism `liftUnique F hF α` restricts to `α`, followed by the inverse of
 `inclCompLiftIso F hF`. -/
@@ -450,7 +450,7 @@ theorem isoWhiskerLeft_liftUnique (F : C ⥤ D) [F.Additive]
     (hF : ∀ {X Y : C} (r : k) (f : X ⟶ Y), F.map (r • f) = algebraMap k E r • F.map f)
     (α : incl k E C ⋙ G ≅ F) :
     Functor.isoWhiskerLeft (incl k E C) (liftUnique F hF α) = α ≪≫ (inclCompLiftIso F hF).symm :=
-  isoWhiskerLeft_isoExt _
+  isoWhiskerLeft_ext _
 
 variable (G) in
 /-- An `E`-linear functor on the extension of scalars is the extension of its restriction to `C`. -/
