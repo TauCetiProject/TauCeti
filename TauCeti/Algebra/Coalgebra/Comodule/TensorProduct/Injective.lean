@@ -123,7 +123,7 @@ theorem tensorCofreeEquiv_symm_tmul (m : M) (w : W) (c : C) :
     (tensorCofreeEquiv C M W).symm ((m ⊗ₜ[R] w) ⊗ₜ[R] c) =
       (TensorProduct.comm R C W).lTensor M
         ((TensorProduct.assoc R M C W)
-          (((TensorProduct.comm R C M).toLinearMap
+          ((TensorProduct.comm R C M
             (antipodeShear R C M (coact (R := R) (C := C) m ⊗ₜ[R] c))) ⊗ₜ[R] w)) := by
   simp [tensorCofreeEquiv, mulCoactEquiv_symm_tmul]
 
@@ -164,17 +164,12 @@ theorem tensorCofreeIso_hom (M : ComoduleCat.{u, v, max v w} R C)
   ComoduleCat.hom_ext (R := R) (C := C) fun x ↦
     Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
 
-/-- The cofree tensor isomorphism acts by the comparison morphism. -/
-theorem tensorCofreeIso_hom_apply (M : ComoduleCat.{u, v, max v w} R C)
-    (W : SemimoduleCat.{max v w} R)
-    (x : M ⊗[R] (W ⊗[R] C)) : (tensorCofreeIso M W).hom x = Comodule.tensorCofreeHom C M W x :=
-  Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
-
 /-- The inverse cofree tensor isomorphism acts by the inverse linear equivalence. -/
+@[simp]
 theorem tensorCofreeIso_inv_apply (M : ComoduleCat.{u, v, max v w} R C)
     (W : SemimoduleCat.{max v w} R)
     (x : (M ⊗[R] W) ⊗[R] C) :
-    (tensorCofreeIso M W).inv x = (Comodule.tensorCofreeEquiv C M W).symm x := by
+    dsimp% (tensorCofreeIso M W).inv x = (Comodule.tensorCofreeEquiv C M W).symm x := by
   let := Comodule.tensor R C M (W ⊗[R] C)
   unfold tensorCofreeIso
   exact isoOfLinearEquiv_inv_apply (R := R) (C := C)
