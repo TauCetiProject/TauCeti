@@ -97,13 +97,12 @@ theorem costandardLift_simpleSocleEndHom_surjective [Simple (L i)] [Injective (E
   have := hi.mono
   let g := Injective.factorThru (a.asHom ≫ ι i) (ι i)
   have hg : ι i ≫ g = a.asHom ≫ ι i := Injective.comp_factorThru _ _
-  have hk (j : I) (hj : ¬j ≤ i) (k : E i ⟶ E j) : (costandardι E i ≫ g) ≫ k = 0 := by
-    rw [Category.assoc]
-    exact (existsUnique_comp_costandardι_iff E i _ (costandardι E i)).mp
-      ⟨𝟙 _, Category.id_comp _, fun _ he ↦ (cancel_mono _).mp (by rw [he, Category.id_comp])⟩
-      j hj _
-  refine ⟨End.of (costandardLift E i _ hk), (cancel_mono (costandardι E i)).mp ?_⟩
-  simp only [Category.assoc, costandardLift_ι, costandardLift_ι_assoc, hg]
+  refine ⟨End.of (Module.cotraceSubmoduleMap (fun j : {j // ¬j ≤ i} ↦ E j) g),
+    (cancel_mono (costandardι E i)).mp ?_⟩
+  dsimp only
+  rw [Category.assoc, ← cotraceι_eq_costandardι,
+    Module.cotraceSubmoduleMap_ι, cotraceι_eq_costandardι, costandardLift_ι_assoc,
+    hg, Category.assoc, costandardLift_ι]
 
 /-- For the diagonal test, detecting endomorphisms on the socle is equivalent
 to the division condition on the endomorphism ring. -/

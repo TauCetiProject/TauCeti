@@ -125,8 +125,7 @@ private theorem isIso_of_socle_comp_ne_zero (ei : IsEssentialMono (ι i)) (hji :
     apply hf
     apply Limits.zero_of_comp_mono (costandardι E j)
     rw [Category.assoc, ha, Limits.zero_comp]
-  have := mono_of_ne_zero_from_simple hn
-  have := isIso_of_mono_of_ne_zero hn
+  have := isIso_of_hom_simple hn
   let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
   have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
   have he : ι i ≫ g = a ≫ ι j := by

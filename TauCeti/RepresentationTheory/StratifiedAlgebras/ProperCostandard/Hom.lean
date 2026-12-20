@@ -81,21 +81,29 @@ theorem properCostandardHomEquiv_comp [Simple (L i)] [Simple (L j)]
       properCostandardSocle ι i ≫ f :=
   (isEssentialMono_properCostandardSocle ι j hj.isEssentialMono).simpleSocleHom_comp _ f
 
+@[reassoc (attr := simp)]
+theorem properCostandardSocle_properCostandardHomEquiv_symm [Simple (L i)] [Simple (L j)]
+    [Mono (ι i)] (hj : IsInjectiveEnvelope (ι j).hom) (hij : i ≤ j) (a : L i ⟶ L j) :
+    properCostandardSocle ι i ≫ (properCostandardHomEquiv hj hij).symm a =
+      a ≫ properCostandardSocle ι j := by
+  rw [← properCostandardHomEquiv_comp hj hij, AddEquiv.apply_symm_apply]
+
 /-- Restriction to the socle identifies the two endomorphism rings. -/
 noncomputable def properCostandardSocleEndEquiv [Simple (L i)]
     (hi : IsInjectiveEnvelope (ι i).hom) :
     End (properCostandard ι i) ≃+* End (L i) := by
-  have := hi.injective_obj
+  have := hi.isEssentialMono.mono
   have hu := isEssentialMono_properCostandardSocle ι i hi.isEssentialMono
-  refine RingEquiv.ofBijective hu.simpleSocleEndHom ⟨?_,
-    hu.simpleSocleEndHom_surjective_of_extension fun a ↦ ?_⟩
-  · rw [injective_iff_map_eq_zero]
-    intro f hf
-    exact End.ext ((properCostandardSocle_comp_eq_zero_iff (lt_irrefl i) f.asHom).mp
-      ((hu.simpleSocleEndHom_eq_zero_iff_comp_eq_zero f).mp hf))
-  · have := hi.isEssentialMono.mono
-    obtain ⟨f, hf⟩ := exists_properCostandard_hom (ι := ι) le_rfl a.asHom
-    exact ⟨End.of f, hf⟩
+  let e := End.addEquiv.trans ((properCostandardHomEquiv hi le_rfl).trans End.addEquiv.symm)
+  refine RingEquiv.ofBijective hu.simpleSocleEndHom ?_
+  have he : ⇑hu.simpleSocleEndHom = ⇑e := by
+    funext f
+    apply End.ext
+    apply (cancel_mono (properCostandardSocle ι i)).mp
+    exact (hu.simpleSocleEndHom_comp f).trans
+      (properCostandardHomEquiv_comp hi le_rfl f.asHom).symm
+  rw [he]
+  exact e.bijective
 
 @[reassoc (attr := simp)]
 theorem properCostandardSocleEndEquiv_comp [Simple (L i)] (hi : IsInjectiveEnvelope (ι i).hom)
@@ -103,5 +111,12 @@ theorem properCostandardSocleEndEquiv_comp [Simple (L i)] (hi : IsInjectiveEnvel
     (properCostandardSocleEndEquiv hi f).asHom ≫ properCostandardSocle ι i =
       properCostandardSocle ι i ≫ f.asHom :=
   (isEssentialMono_properCostandardSocle ι i hi.isEssentialMono).simpleSocleEndHom_comp f
+
+@[reassoc (attr := simp)]
+theorem properCostandardSocle_properCostandardSocleEndEquiv_symm [Simple (L i)]
+    (hi : IsInjectiveEnvelope (ι i).hom) (a : End (L i)) :
+    properCostandardSocle ι i ≫ ((properCostandardSocleEndEquiv hi).symm a).asHom =
+      a.asHom ≫ properCostandardSocle ι i := by
+  rw [← properCostandardSocleEndEquiv_comp hi, RingEquiv.apply_symm_apply]
 
 end TauCeti.StratifiedAlgebras

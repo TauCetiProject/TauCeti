@@ -38,6 +38,12 @@ def properCostandardSubmodule : Submodule R (E i) :=
   let p := LinearMap.range (ι i).hom
   (Module.cotraceFamily R (fun j : {j // ¬j < i} ↦ ↥(E j)) (E i ⧸ p)).comap p.mkQ
 
+theorem properCostandardSubmodule_def :
+    properCostandardSubmodule ι i =
+      let p := LinearMap.range (ι i).hom
+      (Module.cotraceFamily R (fun j : {j // ¬j < i} ↦ ↥(E j)) (E i ⧸ p)).comap p.mkQ :=
+  (rfl)
+
 /-- The proper costandard as a bundled module. -/
 abbrev properCostandard : ModuleCat.{v} R :=
   ModuleCat.of R (properCostandardSubmodule ι i)
