@@ -50,12 +50,7 @@ theorem corestrict_mulCoalgHom_obj_externalTensor_coact
       Comodule.externalTensor_coact
   have hm := Comodule.lTensor_mulCoalgHom_comp_externalCoact
     (R := R) (H := H) (M := M) (N := N)
-  refine (corestrict_obj_coact (Bialgebra.mulCoalgHom R H)
-    (externalTensor R H H M N)).trans ?_
-  refine (Comodule.corestrictCoact_eq_lTensor _).trans ?_
-  refine (congrArg (fun l ↦ (Bialgebra.mulCoalgHom R H).toLinearMap.lTensor
-    (M ⊗[R] N) ∘ₗ l) he).trans ?_
-  rw [hm, tensor_coact]
+  rw [corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor, he, hm, tensor_coact]
 
 /-- Restriction of an external tensor product along the diagonal, identified with the tensor
 product of two finite comodules by the identity of their tensor-product module. -/
@@ -102,10 +97,16 @@ noncomputable def diagonalFusionIso :
   NatIso.ofComponents (fun P ↦ diagonalFusion R H P.1 P.2) fun {P Q} f ↦ by
     rw [Functor.comp_map, externalTensorBifunctor_map, tensorBifunctor_map]
     apply hom_ext_toLinearMap
-    refine (toLinearMap_comp _ (diagonalFusion R H Q.1 Q.2).hom).trans ?_
-    refine Eq.trans ?_ (toLinearMap_comp (diagonalFusion R H P.1 P.2).hom
-      (tensorMap f.1 f.2)).symm
+    -- The bifunctor objects and the explicitly bundled tensor products have equal carriers.
+    -- Rewriting composition directly fails on the second bundled object, so apply the two
+    -- composition formulas explicitly. Both components are identity maps on those carriers.
+    have hLeft := toLinearMap_comp
+      ((corestrict (Bialgebra.mulCoalgHom R H)).map (externalTensorMap f.1 f.2))
+      (diagonalFusion R H Q.1 Q.2).hom
+    have hRight := toLinearMap_comp (diagonalFusion R H P.1 P.2).hom (tensorMap f.1 f.2)
+    refine hLeft.trans (Eq.trans ?_ hRight.symm)
     rw [diagonalFusion_hom_toLinearMap, diagonalFusion_hom_toLinearMap]
+    -- Corestriction preserves linear maps, so both sides are the same tensor product of maps.
     refine (corestrict_map_toLinearMap (Bialgebra.mulCoalgHom R H)
       (externalTensorMap f.1 f.2)).trans ?_
     exact (Comodule.Hom.externalTensorMap_toLinearMap f.1.hom f.2.hom).trans

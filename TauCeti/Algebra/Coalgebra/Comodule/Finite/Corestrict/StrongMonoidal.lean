@@ -59,9 +59,7 @@ noncomputable instance instMonoidalCorestrict :
         have h : Comodule.coact (R := R) (C := D) (M := R) =
             Comodule.corestrictCoact (R := R) (C := C) (D := D) (M := R) f.toCoalgHom :=
           Eq.symm (Comodule.corestrictCoact_trivial (R := R) (M := R) f)
-        simp only [LinearEquiv.refl_toLinearMap]
-        -- Both sides are the same coaction on the common carrier, up to unfolding `corestrict`.
-        exact h
+        exact map_refl_comp_coact_of_eq (R₀ := R) (C₀ := D) (M := R) h
       μIso M N := isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) <| by
         -- The tensor notation hides the named objects required by tensor_coact.
         have h : Comodule.coact (R := R) (C := D)
