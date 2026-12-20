@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import TauCeti.RingTheory.DeRham.Logarithmic.Basic
 public import TauCeti.RingTheory.DeRham.Logarithmic.WeightFiltration
-import TauCeti.Algebra.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Algebra.MvPolynomial.Division
 
 /-!
@@ -115,31 +115,6 @@ theorem invSelf_X_notMem_logForms_zero {A T : Type*} [CommRing A] [Nontrivial A]
     rw [map_mul, map_one, heq, mul_comm, IsLocalization.Away.mul_invSelf]
   exact MvPolynomial.not_isUnit_X () (IsUnit.of_mul_eq_one_right _ h0)
 
-private theorem dlogProd_eq_mvPolynomialLogFormsBasis {A T ι : Type*} [CommRing A] [CommRing T]
-    [Fintype ι] [LinearOrder ι] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i : ι, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    {l : ℕ} (hcard : Fintype.card ι = l) (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ (Finset.univ : Finset ι))
-    (hord : ⇑v = ⇑(Finset.univ.orderEmbOfFin hcard)) :
-    dlogProd A (MvPolynomial ι A) T MvPolynomial.X Finset.univ v hv =
-      (mvPolynomialLogFormsBasis (A := A) (T := T) Finset.univ l ⟨Finset.univ, hcard⟩ :
-        Forms A T l) := by
-  apply (IsLocalization.Away.algebraMap_isUnit (S := T)
-    (∏ i : ι, (MvPolynomial.X i : MvPolynomial ι A))).smul_left_cancel.mp
-  rw [IsScalarTower.algebraMap_smul (R := MvPolynomial ι A) (A := T),
-    IsScalarTower.algebraMap_smul (R := MvPolynomial ι A) (A := T),
-    prod_smul_coe_mvPolynomialLogFormsBasis]
-  simp only [Finset.sdiff_self, Finset.prod_empty, one_smul]
-  have hprod : ∏ i : ι, (MvPolynomial.X i : MvPolynomial ι A) =
-      ∏ j : Fin l, MvPolynomial.X (v j) :=
-    by
-      let e := Equiv.ofBijective v ((Fintype.bijective_iff_injective_and_card v).mpr
-        ⟨v.injective, by simp [hcard]⟩)
-      exact (Equiv.prod_comp e (fun i ↦ (MvPolynomial.X i : MvPolynomial ι A))).symm
-  rw [hprod, prod_smul_dlogProd]; congr 1
-  rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family]
-  congr 1; funext j; rw [hord]; exact (KaehlerDifferential.mvPolynomialBasis_apply A _ _).symm
-
 /-- The zeroth weight piece for a coordinate divisor consists of regular forms. -/
 noncomputable def mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*} [CommRing A]
     [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
@@ -147,8 +122,9 @@ noncomputable def mvPolynomialWeightFiltrationZeroEquiv {A T ι : Type*} [CommRi
     [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T] (n : ℕ) :
     weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s 0 n ≃ₗ[MvPolynomial ι A]
       Forms A (MvPolynomial ι A) n :=
-  weightFiltrationZeroEquiv (T := T) (KaehlerDifferential.mvPolynomialBasis A ι)
-    MvPolynomial.X s (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors) n
+  letI := Module.Free.of_basis (KaehlerDifferential.mvPolynomialBasis A ι)
+  weightFiltrationZeroEquiv (T := T) (A := A) (R := MvPolynomial ι A)
+    MvPolynomial.X s (fun i _ ↦ (MvPolynomial.isRegular_X (R := A) (n := i)).mem_nonZeroDivisors) n
 
 /-- For the empty divisor `s = ∅`, `W_0 Ω⁰(log ∅)` is linearly equivalent to `MvPolynomial ι A`. -/
 noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [CommRing A]
@@ -172,55 +148,59 @@ noncomputable def mvPolynomialWeightFiltrationEmptyZeroEquiv {A T ι : Type*} [C
     mvPolynomialWeightFiltrationZeroEquiv, coe_weightFiltrationZeroEquiv_symm]
 
 private theorem dlogProd_notMem_weightFiltration_of_ordered {A T ι : Type*}
-    [CommRing A] [Nontrivial A]
-    [CommRing T] [Fintype ι] [LinearOrder ι] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i : ι, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    {l : ℕ} (hcard : Fintype.card ι = l) (v : Fin l ↪ ι)
-    (hv : ∀ j, v j ∈ (Finset.univ : Finset ι))
-    (hord : ⇑v = ⇑(Finset.univ.orderEmbOfFin hcard)) {m : ℕ} (hm : m < l) :
-    dlogProd A (MvPolynomial ι A) T MvPolynomial.X Finset.univ v hv ∉
-      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X Finset.univ m l := by
+    [CommRing A] [Nontrivial A] [CommRing T] [LinearOrder ι] [Algebra A T]
+    [Algebra (MvPolynomial ι A) T] [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {l : ℕ} (I : Set.powersetCard ι l) (hI : I.val ⊆ s)
+    (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s)
+    (hord : ∀ j, v j = Set.powersetCard.ofFinEmbEquiv.symm I j) {m : ℕ} (hm : m < l) :
+    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l := by
   intro hmem
-  let I : Set.powersetCard ι l := Set.powersetCard.ofCard (Finset.card_univ.trans hcard)
   have hrep := repr_mem_ideal_of_mem_weightFiltration (KaehlerDifferential.mvPolynomialBasis A ι)
-    MvPolynomial.X Finset.univ (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
+    MvPolynomial.X s (fun i ↦ (KaehlerDifferential.mvPolynomialBasis_apply A _ i).symm)
     (fun i _ ↦ (MvPolynomial.isRegular_X (n := i)).mem_nonZeroDivisors)
     (fun _ _ _ _ hi _ ↦ (MvPolynomial.X_dvd_prod_X_mul_iff hi).mp) hmem I
-    (by simpa [I, hcard] using hm)
+    (by rwa [Finset.inter_eq_left.mpr hI, I.prop])
   have heq : (⟨_, weightFiltration_le_logForms m l hmem⟩ :
-      logForms A (MvPolynomial ι A) T (∏ i : ι, MvPolynomial.X i) l) =
-      mvPolynomialLogFormsBasis (A := A) (T := T) Finset.univ l I :=
-    Subtype.ext (dlogProd_eq_mvPolynomialLogFormsBasis hcard v hv hord)
-  have h1 : (mvPolynomialLogFormsBasis (A := A) (T := T) Finset.univ l).repr
-      ⟨_, weightFiltration_le_logForms m l hmem⟩ I = 1 := by
-    rw [heq, Module.Basis.repr_self, Finsupp.single_eq_same]
-  -- The polynomial basis specializes logFormsBasis to the coordinate differentials.
-  change (mvPolynomialLogFormsBasis (A := A) (T := T) Finset.univ l).repr _ I ∈ _ at hrep
-  exact MvPolynomial.one_notMem_span_X _ (h1 ▸ hrep)
+      logForms A (MvPolynomial ι A) T (∏ i ∈ s, MvPolynomial.X i) l) =
+      mvPolynomialLogFormsBasis (A := A) (T := T) s l I := by
+    apply Subtype.ext
+    apply Subtype.ext
+    rw [coe_dlogProd, mvPolynomialLogFormsBasis, coe_logFormsBasis_eq_prod]
+    congr 1
+    apply List.ofFn_inj.mpr
+    funext j
+    rw [← hord j, coe_logFormsBasisOne_of_mem _ _ _ _ _ _ (hv j)]
+  change (mvPolynomialLogFormsBasis (A := A) (T := T) s l).repr _ I ∈ _ at hrep
+  rw [heq, Module.Basis.repr_self, Finsupp.single_eq_same] at hrep
+  exact MvPolynomial.one_notMem_ideal_span_X_image _ hrep
 
-/-- The product of logarithmic differentials of all coordinates has full weight,
-independently of the chosen enumeration. -/
-theorem dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*} [CommRing A] [Nontrivial A]
-    [CommRing T] [Fintype ι] [Algebra A T] [Algebra (MvPolynomial ι A) T]
-    [IsScalarTower A (MvPolynomial ι A) T]
-    [IsLocalization.Away (∏ i : ι, (MvPolynomial.X i : MvPolynomial ι A)) T]
-    {l : ℕ} (hcard : Fintype.card ι = l) (v : Fin l ↪ ι)
-    (hv : ∀ j, v j ∈ (Finset.univ : Finset ι)) {m : ℕ} (hm : m < l) :
-    dlogProd A (MvPolynomial ι A) T MvPolynomial.X Finset.univ v hv ∉
-      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X Finset.univ m l := by
+/-- A product of logarithmic differentials of distinct branches of a coordinate divisor
+has full weight, independently of their order. -/
+theorem mvPolynomial_dlogProd_notMem_weightFiltration_of_lt {A T ι : Type*}
+    [CommRing A] [Nontrivial A] [CommRing T] [Algebra A T] [Algebra (MvPolynomial ι A) T]
+    [IsScalarTower A (MvPolynomial ι A) T] (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, (MvPolynomial.X i : MvPolynomial ι A)) T]
+    {l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) {m : ℕ} (hm : m < l) :
+    dlogProd A (MvPolynomial ι A) T MvPolynomial.X s v hv ∉
+      weightFiltration A (MvPolynomial ι A) T MvPolynomial.X s m l := by
   let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  let e := Equiv.ofBijective v ((Fintype.bijective_iff_injective_and_card v).mpr
-    ⟨v.injective, by simp [hcard]⟩)
-  let w := Finset.univ.orderEmbOfFin (α := ι) hcard
-  let σ := (Equiv.ofBijective w ((Fintype.bijective_iff_injective_and_card w).mpr
-    ⟨w.injective, by simp [hcard]⟩)).trans e.symm
+  let I : Set.powersetCard ι l := ⟨Finset.univ.map v, by simp⟩
+  have hI : I.val ⊆ s := by
+    intro i hi
+    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp hi
+    exact hv j
+  let e : Fin l ≃ I.val := (Equiv.subtypeUnivEquiv (Finset.mem_univ (α := Fin l))).symm.trans
+    (Finset.equivMap v Finset.univ)
+  let σ : Equiv.Perm (Fin l) := (I.val.orderIsoOfFin I.prop).toEquiv.trans e.symm
   intro h
-  apply dlogProd_notMem_weightFiltration_of_ordered (A := A) (T := T) hcard
-    (σ.toEmbedding.trans v) (fun _ ↦ Finset.mem_univ _) _ hm
+  apply dlogProd_notMem_weightFiltration_of_ordered (A := A) (T := T) s I hI
+    (σ.toEmbedding.trans v) (fun j ↦ hv (σ j)) _ hm
   · rw [dlogProd_comp_perm, Units.smul_def]
     exact zsmul_mem h _
-  · exact funext fun i ↦ e.apply_symm_apply (w i)
+  · intro j
+    exact congrArg Subtype.val (e.apply_symm_apply ((I.val.orderIsoOfFin I.prop) j))
 
 private theorem dlogForm_X_eq_dlogProd {A T : Type*} [CommRing A] [CommRing T] [Algebra A T]
     [Algebra (MvPolynomial Unit A) T]
@@ -247,7 +227,7 @@ theorem dlogForm_X_notMem_weightFiltration_zero {A T : Type*} [CommRing A] [Nont
     dlogForm A T (branchUnit T (MvPolynomial.X (R := A)) Finset.univ (Finset.mem_univ ())) ∉
       weightFiltration A (MvPolynomial Unit A) T MvPolynomial.X Finset.univ 0 1 :=
   dlogForm_X_eq_dlogProd (A := A) (T := T) ▸
-    dlogProd_notMem_weightFiltration_of_lt (by simp) _ _ (by omega)
+    mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
 
 /-- On `𝔸²`, `dX₀ / X₀ ∧ dX₁ / X₁` belongs to `W_2 Ω²(log (X₀ X₁))`. -/
 theorem dlogProd_affinePlane_mem_weightFiltration_two {A T : Type*} [CommRing A] [CommRing T]
@@ -267,6 +247,6 @@ theorem dlogProd_affinePlane_notMem_weightFiltration_one {A T : Type*} [CommRing
     dlogProd A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ
         (Function.Embedding.refl (Fin 2)) (fun _ ↦ Finset.mem_univ _) ∉
       weightFiltration A (MvPolynomial (Fin 2) A) T MvPolynomial.X Finset.univ 1 2 :=
-  dlogProd_notMem_weightFiltration_of_lt (by simp) _ _ (by omega)
+  mvPolynomial_dlogProd_notMem_weightFiltration_of_lt Finset.univ _ _ (by omega)
 
 end TauCeti.DeRham

@@ -319,6 +319,16 @@ variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A R] [A
 
 variable {ι : Type*}
 
+/-- The unit of `T = R[1 / ∏ j ∈ s, x j]` corresponding to the branch equation `x i`, `i ∈ s`. -/
+noncomputable def branchUnit (T : Type*) [CommRing T] [Algebra R T] (x : ι → R) (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, x i) T] {i : ι} (hi : i ∈ s) : Tˣ :=
+  (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j) (Finset.dvd_prod_of_mem x hi)).unit
+/-- The underlying element of `branchUnit` in `T` is `algebraMap R T (x i)`. -/
+@[simp] theorem coe_branchUnit (T : Type*) [CommRing T] [Algebra R T] (x : ι → R) (s : Finset ι)
+    [IsLocalization.Away (∏ i ∈ s, x i) T] {i : ι} (hi : i ∈ s) :
+    (branchUnit T x s hi : T) = algebraMap R T (x i) :=
+  (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
+    (Finset.dvd_prod_of_mem x hi)).unit_spec
 section Basis
 
 variable (b : Module.Basis ι R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
@@ -648,12 +658,11 @@ private theorem coe_logFormsBasisOne_eq (hs : ∀ i, D A R (x i) = b i)
 theorem coe_logFormsBasisOne_of_mem (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) {i : ι} (hi : i ∈ s) :
-    (logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) = dlogForm A T
-      (IsLocalization.Away.isUnit_of_dvd (∏ j ∈ s, x j) (Finset.dvd_prod_of_mem x hi)).unit := by
+    (logFormsBasisOne T b x s hs hreg hx i : Forms A T 1) = dlogForm A T (branchUnit T x s hi) := by
   apply Subtype.ext
   rw [coe_logFormsBasisOne_eq, logBasisFactor_of_mem x s hi, coe_dlogForm,
     localizedKaehlerBasis_apply b x s hs]
-  simp only [IsUnit.unit_spec]
+  simp only [branchUnit, IsUnit.unit_spec]
 
 /-- For `i ∉ s`, the `i`-th basis vector of `logFormsBasisOne` is the pullback of `dx_i`. -/
 theorem coe_logFormsBasisOne_of_notMem (hs : ∀ i, D A R (x i) = b i)
@@ -683,7 +692,7 @@ section OrderedComparison
 
 variable [LinearOrder ι]
 
-private theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
+theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y)
     {n : ℕ} (I : Set.powersetCard ι n) :

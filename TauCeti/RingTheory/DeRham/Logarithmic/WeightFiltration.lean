@@ -61,16 +61,6 @@ section Generators
 variable {A R T ι : Type*} [CommRing A] [CommRing R] [CommRing T]
   [Algebra A R] [Algebra A T] [Algebra R T] [IsScalarTower A R T]
 
-/-- The unit of `T = R[1 / ∏ j ∈ s, x j]` corresponding to the branch equation `x i`, `i ∈ s`. -/
-noncomputable def branchUnit (T : Type*) [CommRing T] [Algebra R T] (x : ι → R) (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, x i) T] {i : ι} (hi : i ∈ s) : Tˣ :=
-  (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j) (Finset.dvd_prod_of_mem x hi)).unit
-/-- The underlying element of `branchUnit` in `T` is `algebraMap R T (x i)`. -/
-@[simp] theorem coe_branchUnit (T : Type*) [CommRing T] [Algebra R T] (x : ι → R) (s : Finset ι)
-    [IsLocalization.Away (∏ i ∈ s, x i) T] {i : ι} (hi : i ∈ s) :
-    (branchUnit T x s hi : T) = algebraMap R T (x i) :=
-  (IsLocalization.Away.isUnit_of_dvd (S := T) (∏ j ∈ s, x j)
-    (Finset.dvd_prod_of_mem x hi)).unit_spec
 private theorem branchUnit_eq_of_eq (T : Type*) [CommRing T] [Algebra R T] (x : ι → R)
     (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T] {i j : ι}
     (hi : i ∈ s) (hj : j ∈ s) (hij : i = j) : branchUnit T x s hi = branchUnit T x s hj :=
@@ -223,7 +213,8 @@ theorem logWedgeDlog_mem_logForms {k l : ℕ} (α : Forms A R k) (v : Fin l ↪ 
 @[simp] theorem logWedgeDlog_zero_left {k l : ℕ} (v : Fin l ↪ ι) (hv : ∀ j, v j ∈ s) :
     logWedgeDlog A R T x s (0 : Forms A R k) v hv = 0 := by simp [logWedgeDlog]
 /-- With zero logarithmic factors, `logWedgeDlog` is the pullback of `α`. -/
-@[simp] theorem logWedgeDlog_zero {k : ℕ} (α : Forms A R k) (v : Fin 0 ↪ ι) (hv : ∀ j, v j ∈ s) :
+@[simp] theorem logWedgeDlog_fin_zero {k : ℕ} (α : Forms A R k) (v : Fin 0 ↪ ι)
+    (hv : ∀ j, v j ∈ s) :
     logWedgeDlog A R T x s α v hv = pullback (IsScalarTower.toAlgHom A R T) k α :=
   Subtype.ext (by rw [coe_logWedgeDlog, coe_dlogProd]; simp)
 /-- Permuting the logarithmic factors multiplies `logWedgeDlog` by the permutation sign. -/
@@ -479,10 +470,8 @@ private theorem wedge_gen_mem_weightFiltration {m₁ m₂ p q k₁ l₁ k₂ l�
   · let w := Fin.Embedding.append (x := v₁) (y := v₂) (Set.disjoint_range_iff.mpr hdisj)
     -- The appended embedding evaluates by Fin.append on the two summands.
     have hw : ∀ j, w j ∈ s := Fin.addCases
-      (fun i ↦ by change Fin.append (⇑v₁) (⇑v₂) (Fin.castAdd l₂ i) ∈ s
-                  rw [Fin.append_left]; exact hv₁ i)
-      (fun j ↦ by change Fin.append (⇑v₁) (⇑v₂) (Fin.natAdd l₁ j) ∈ s
-                  rw [Fin.append_right]; exact hv₂ j)
+      (fun i ↦ by rw [Fin.Embedding.coe_append, Fin.append_left]; exact hv₁ i)
+      (fun j ↦ by rw [Fin.Embedding.coe_append, Fin.append_right]; exact hv₂ j)
     let α : Forms A R (k₁ + k₂) :=
       ((-1 : ℤ) ^ (k₂ * l₁)) • exteriorPower.wedge R Ω[R⁄A] k₁ k₂ α₁ α₂
     refine Submodule.subset_span ⟨k₁ + k₂, l₁ + l₂, by omega, by omega, α, w, hw, ?_⟩
@@ -612,9 +601,15 @@ section NormalCrossings
 variable {A R T ι : Type*} [CommRing A] [CommRing R] [CommRing T]
   [Algebra A R] [Algebra A T] [Algebra R T] [IsScalarTower A R T]
 
+private theorem injective_algebraMap_of_regular (T : Type*) [CommRing T] [Algebra R T]
+    (x : ι → R) (s : Finset ι) [IsLocalization.Away (∏ i ∈ s, x i) T]
+    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R) : Function.Injective (algebraMap R T) :=
+  IsLocalization.injective T
+    (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))
+
 section ZeroWeight
 
-variable {κ : Type*} (b : Module.Basis κ R Ω[R⁄A]) (x : ι → R) (s : Finset ι)
+variable [Module.Free R Ω[R⁄A]] (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T]
 
 /-- In normal crossings coordinates, `W_0 Ωⁿ(log D)` is canonically isomorphic to `Ωⁿ_(R/A)`. -/
@@ -622,34 +617,33 @@ noncomputable def weightFiltrationZeroEquiv (hreg : ∀ i ∈ s, x i ∈ nonZero
     weightFiltration A R T x s 0 n ≃ₗ[R] Forms A R n :=
   let _ : Algebra.FormallyEtale R T := .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
   ((LinearEquiv.ofInjective (pullbackTowerLinear A R T n)
-      (pullbackTowerLinear_injective b (IsLocalization.injective T
-        (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))) n)).trans
+      (pullbackTowerLinear_injective (A := A) (injective_algebraMap_of_regular T x s hreg) n)).trans
     (LinearEquiv.ofEq _ _ (weightFiltration_zero n).symm)).symm
 /-- The inverse of `weightFiltrationZeroEquiv` sends a regular form to its pullback in `T`. -/
 @[simp] theorem coe_weightFiltrationZeroEquiv_symm (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (n : ℕ) (ω : Forms A R n) :
-    ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm ω : Forms A T n) =
+    ((weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n).symm ω : Forms A T n) =
       pullback (IsScalarTower.toAlgHom A R T) n ω := pullbackTowerLinear_apply ω
 /-- `weightFiltrationZeroEquiv` is the left inverse of `pullbackTowerLinear`. -/
 @[simp] theorem weightFiltrationZeroEquiv_pullback (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (n : ℕ) (ω : Forms A R n) : weightFiltrationZeroEquiv (T := T) b x s hreg n
+    (n : ℕ) (ω : Forms A R n) : weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n
       ⟨pullback (IsScalarTower.toAlgHom A R T) n ω, by
         rw [weightFiltration_zero]; exact ⟨ω, pullbackTowerLinear_apply ω⟩⟩ = ω := by
-  apply (weightFiltrationZeroEquiv (T := T) b x s hreg n).symm.injective
+  apply (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n).symm.injective
   rw [LinearEquiv.symm_apply_apply]
-  exact Subtype.ext (coe_weightFiltrationZeroEquiv_symm b x s hreg n ω).symm
+  exact Subtype.ext (coe_weightFiltrationZeroEquiv_symm x s hreg n ω).symm
 /-- `weightFiltrationZeroEquiv` intertwines `weightD` with the ordinary de Rham differential. -/
 @[simp] theorem weightFiltrationZeroEquiv_weightD (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (n : ℕ) (η : weightFiltration A R T x s 0 n) :
-    weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1) (weightD A R T x s 0 n η) =
-      d A R n (weightFiltrationZeroEquiv (T := T) b x s hreg n η) := by
-  apply (weightFiltrationZeroEquiv (T := T) b x s hreg (n + 1)).symm.injective
+    weightFiltrationZeroEquiv (A := A) (T := T) x s hreg (n + 1) (weightD A R T x s 0 n η) =
+      d A R n (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n η) := by
+  apply (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg (n + 1)).symm.injective
   rw [LinearEquiv.symm_apply_apply]
   have hη : η.val = pullback (IsScalarTower.toAlgHom A R T) n
-      (weightFiltrationZeroEquiv (T := T) b x s hreg n η) :=
+      (weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n η) :=
     (congrArg Subtype.val
-      ((weightFiltrationZeroEquiv (T := T) b x s hreg n).symm_apply_apply η).symm).trans
-      (coe_weightFiltrationZeroEquiv_symm b x s hreg n _)
+      ((weightFiltrationZeroEquiv (A := A) (T := T) x s hreg n).symm_apply_apply η).symm).trans
+      (coe_weightFiltrationZeroEquiv_symm x s hreg n _)
   exact Subtype.ext (by rw [coe_weightD, coe_weightFiltrationZeroEquiv_symm, hη, pullback_d])
 
 end ZeroWeight
@@ -778,8 +772,7 @@ private theorem repr_mem_ideal_of_logWedgeDlog [LinearOrder ι]
       Ideal.span (x '' ((I.val ∩ s : Finset ι) : Set ι)) := by
   classical
   let _ : Algebra.FormallyEtale R T := .of_isLocalization (Submonoid.powers (∏ i ∈ s, x i))
-  have hinj := IsLocalization.injective T
-    (Submonoid.powers_le.mpr (Submonoid.prod_mem (nonZeroDivisors R) hreg))
+  have hinj := injective_algebraMap_of_regular T x s hreg
   have himg_card : (Finset.univ.image v).card < (I.val ∩ s).card := by
     rw [Finset.card_image_of_injective _ v.injective, Finset.card_fin]; omega
   obtain ⟨i₀, hi₀I, hi₀v⟩ := Finset.exists_mem_notMem_of_card_lt_card himg_card
