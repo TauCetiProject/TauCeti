@@ -49,6 +49,8 @@ the inputs of the tubular-neighbourhood and surgery constructions.
 * `Manifold.IsSmoothEmbedding.existsUnique_contMDiff_comp_eq` and
   `Manifold.IsSmoothEmbedding.existsUnique_mdifferentiable_comp_eq`: smooth and differentiable
   maps with image in an embedding factor uniquely through its source.
+* `Manifold.IsSmoothEmbedding.contMDiffAt_invFun_comp`: a smooth map into the image of a smooth
+  embedding lifts smoothly through it.
 * `TauCeti.isSmoothEmbedding_prodMkLeft_of_extChartAt_eq_zero`: the slice `x ↦ (x, c)` of a product
   `M × M'` is a smooth embedding when the preferred chart of `M'` at `c` sends `c` to `0`.
 * `Manifold.IsImmersion.isSmoothEmbedding_of_isProperMap`: an injective proper immersion is a
@@ -122,6 +124,14 @@ theorem contMDiff_iff_comp {f : M → N} {φ : N → N'}
     ContMDiff I J n f ↔ ContMDiff I J' n (φ ∘ f) := by
   rw [ContMDiff.iff_comp_isImmersion hφ.isImmersion]
   exact ⟨And.right, fun h ↦ ⟨hφ.isEmbedding.continuous_iff.2 h.continuous, h⟩⟩
+
+/-- A map `f` into the image of a smooth embedding `φ` near `x`, `C^n` at `x`, lifts through `φ`:
+the lift `invFun φ ∘ f` is `C^n` at `x`. -/
+theorem contMDiffAt_invFun_comp [Nonempty N] {f : M → N'} {φ : N → N'} {x : M}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hf : ContMDiffAt I J' n f x)
+    (hfφ : ∀ᶠ y in 𝓝 x, f y ∈ Set.range φ) :
+    ContMDiffAt I J n (Function.invFun φ ∘ f) x :=
+  hφ.contMDiffAt_iff_comp.2 (hf.congr_of_eventuallyEq (hfφ.mono fun _ hy ↦ Function.invFun_eq hy))
 
 /-- Differentiability at a point can be tested after composing with a smooth embedding of
 positive order. -/

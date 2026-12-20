@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
@@ -20,6 +21,8 @@ is a point of codimension one of `X` (`IsEffectiveCartier.coheight_subschemeι_o
 is the only point of codimension one of `X` that lies on `D`.
 
 This is how an irreducible effective Cartier divisor determines a prime divisor of `X`.
+An integral effective Cartier divisor has stalk order one at this point, without any
+Noetherian hypothesis.
 
 ## References
 
@@ -56,5 +59,31 @@ theorem IsEffectiveCartier.mem_support_iff_eq_subschemeι_genericPoint
   have hle := coheight_add_one_le (show x < η from ⟨h, fun hs ↦ hne (hs.antisymm h).eq⟩)
   rw [hx, hI.coheight_subschemeι_genericPoint] at hle
   norm_num at hle
+
+end AlgebraicGeometry.Scheme.IdealSheafData
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+variable {X : Scheme} {I : X.IdealSheafData}
+
+/-- An integral effective Cartier divisor has order one at its generic point. -/
+@[simp]
+theorem IsEffectiveCartier.stalkOrder_subschemeι_genericPoint (hI : I.IsEffectiveCartier)
+    [IsIntegral I.subscheme] :
+    I.stalkOrder (I.subschemeι (genericPoint I.subscheme)) = 1 := by
+  let η := I.subschemeι (genericPoint I.subscheme)
+  obtain ⟨a, ha, heq⟩ := hI.exists_stalkIdeal_eq_span_singleton η
+  have hmax : IsLocalRing.maximalIdeal (X.presheaf.stalk η) = Ideal.span {a} :=
+    I.stalkIdeal_subschemeι_genericPoint.symm.trans heq
+  rw [stalkOrder_def, heq, Ideal.localOrder_span_singleton_eq_one_iff]
+  refine ⟨hmax.symm ▸ Ideal.mem_span_singleton_self a, ?_⟩
+  intro hsq
+  rw [hmax, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hsq
+  obtain ⟨r, hr⟩ := hsq
+  have hunit : a * r = 1 := ha.isLeftRegular (by
+    dsimp only
+    rw [← mul_assoc, ← pow_two, ← hr, mul_one])
+  exact ((IsLocalRing.mem_maximalIdeal a).mp (hmax.symm ▸ Ideal.mem_span_singleton_self a))
+    (isUnit_iff_dvd_one.mpr ⟨r, hunit.symm⟩)
 
 end AlgebraicGeometry.Scheme.IdealSheafData

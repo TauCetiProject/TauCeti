@@ -168,6 +168,22 @@ theorem matrixCoefficient_smul_functional (r : R) (φ : M →ₗ[R] R) (m : M) :
       r • matrixCoefficient (R := R) (C := C) φ m := by
   simp [matrixCoefficient_def, TensorProduct.map_smul_left]
 
+/-- The matrix coefficient of the negative of a functional. -/
+@[simp]
+theorem matrixCoefficient_neg_functional {R C M : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M] (φ : M →ₗ[R] R) (m : M) :
+    matrixCoefficient (R := R) (C := C) (-φ) m = -matrixCoefficient (R := R) (C := C) φ m := by
+  rw [← neg_one_smul R φ, matrixCoefficient_smul_functional, neg_one_smul]
+
+/-- The matrix coefficient of a difference of two functionals. -/
+@[simp]
+theorem matrixCoefficient_sub_functional {R C M : Type*} [CommRing R] [AddCommGroup C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M] (φ ψ : M →ₗ[R] R) (m : M) :
+    matrixCoefficient (R := R) (C := C) (φ - ψ) m =
+      matrixCoefficient (R := R) (C := C) φ m - matrixCoefficient (R := R) (C := C) ψ m := by
+  rw [sub_eq_add_neg, matrixCoefficient_add_functional, matrixCoefficient_neg_functional,
+    sub_eq_add_neg]
+
 /-- Applying the coalgebra counit to a matrix coefficient recovers evaluation of the
 functional on the vector. -/
 @[simp]

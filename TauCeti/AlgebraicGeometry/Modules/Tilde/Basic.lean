@@ -616,6 +616,16 @@ end Extensionality
 
 section GlobalSections
 
+/-- The section of the unit of an affine ring is the unit over every open. -/
+-- Match the section before simp normalizes the arguments of `tilde.toOpen`.
+@[simp↓]
+theorem tilde_toOpen_one (A : CommRingCat.{u}) (U : (Spec A).Opens) :
+    tilde.toOpen (ModuleCat.of A A) U (1 : A) = (1 : Γ(Spec A, U)) :=
+  -- At a point, tilde.toOpen evaluates via StructureSheaf.toOpenₗ and the inverse of
+  -- modulesSpecToSheafIso. For the ring as its own module the resulting LocalizedModule.mk
+  -- of 1 over 1 is definitionally Localization.mk 1 1.
+  Subtype.ext (funext fun _ ↦ Localization.mk_one)
+
 variable {R : CommRingCat.{u}}
 
 /-- The global sections of `M~` as an `R`-linear map `M → Γ(M~, ⊤)`: Mathlib's `tilde.toOpen M ⊤`,

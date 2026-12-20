@@ -14,6 +14,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Star.Pi
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
@@ -924,6 +925,16 @@ theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : 
   simp only [toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum, RingHom.id_apply,
     smul_eq_mul, Function.comp_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- **The hermitian form of a matrix in coordinates**: the sesquilinear form of `A` for the star
+involution is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. It is stated for `toLinearMap₂'Aux`, which is
+`toLinearMapₛₗ₂'` without the `DecidableEq` assumption. -/
+@[simp]
+theorem toLinearMap₂'Aux_star_apply {S m : Type*} [CommSemiring S] [StarRing S] [Fintype m]
+    (A : Matrix m m S) (x y : m → S) :
+    toLinearMap₂'Aux (S₁ := S) (starRingEnd S) (RingHom.id S) A x y = star x ⬝ᵥ A *ᵥ y := by
+  classical
+  rw [toLinearMapₛₗ₂'_aux_eq (R := S), toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
 
 /-- **The bilinear form of a `2 × 2` matrix in coordinates**:
 `toLinearMap₂' R !![a, b; c, d] x y = x₀ (a y₀ + b y₁) + x₁ (c y₀ + d y₁)`. -/
