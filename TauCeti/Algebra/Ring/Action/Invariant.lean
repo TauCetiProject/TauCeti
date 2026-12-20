@@ -21,8 +21,8 @@ constructions such as ramification groups be applied directly to a subgroup of t
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
 fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
-noncommutative construction `Subgroup.fixedPointsSubringQuotientAction`. We also record the canonical
-equivalences between fixed-point subobjects
+noncommutative construction `Subgroup.fixedPointsSubringQuotientAction`. We also record the
+canonical equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
