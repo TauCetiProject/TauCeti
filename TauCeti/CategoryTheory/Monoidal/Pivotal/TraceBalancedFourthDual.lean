@@ -5,7 +5,6 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Pivotal.DoubleDualTensorTrace
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.NormalizedDualComparison
 
 /-!
@@ -210,8 +209,9 @@ theorem eq_traceBalancedFourthDualNatIso
   apply Iso.ext
   apply TauCeti.natTrans_ext_of_simpleClasses
   intro S
-  change (a.app S.repr).hom = ((traceBalancedFourthDualNatIso k).app S.repr).hom
+  rw [← Iso.app_hom, ← Iso.app_hom]
   apply (Iso.inv_eq_inv (a.app S.repr) ((traceBalancedFourthDualNatIso k).app S.repr)).mp
+  rw [Iso.app_inv, Iso.app_inv]
   exact eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace k S.repr
     (a.inv.app S.repr) (ha S)
 
@@ -310,7 +310,7 @@ theorem doubleDualTrace_whiskerRight_comp_traceBalancedFourthDualNatIso_hom_app 
     ← comp_rightAdjointMate, hei, rightAdjointMate_id, Category.id_comp,
     doubleDualTrace_smul, hi, he]
 
-/-- The canonical natural fourth-dual comparison satisfies unit compatibility. -/
+/-- The trace-balanced fourth-dual comparison satisfies unit compatibility. -/
 theorem traceBalancedFourthDualNatIso_hom_app_unit :
     (traceBalancedFourthDualNatIso k (C := C)).hom.app (𝟙_ C) =
       ε (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
@@ -336,9 +336,7 @@ theorem traceBalancedFourthDualNatIso_app_rightDual (X : C) :
   apply Iso.ext
   -- The mate isomorphism exposes its component through the dual-functor aliases.
   erw [Iso.rightAdjointMate_hom, Iso.symm_hom]
-  -- Identify the typed iterated-dual maps with their functor-object components.
-  change (traceBalancedFourthDualNatIso k (C := C)).hom.app (Xᘁ : C) =
-    ((traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ
+  rw [Iso.app_hom, Iso.app_inv]
   exact fourthDualNatIsoOfDoubleDual_hom_app_rightDual (normalizedDoubleDualNatIso k) X
 
 /-- The forward fourth-dual comparison balances the inverse trace on every object,
@@ -411,7 +409,7 @@ theorem traceBalancedFourthDualNatIso_inv_app_tensorObj_iff_trace (X Y : C) :
     erw [hf] at he
     exact he
 
-/-- The canonical fourth-dual comparison is monoidal exactly when its tensor candidate
+/-- The trace-balanced fourth-dual comparison is monoidal exactly when its tensor candidate
 satisfies the universal trace equation. Its unit compatibility is already established. -/
 theorem traceBalancedFourthDualNatIso_isMonoidal_iff_trace :
     NatTrans.IsMonoidal (traceBalancedFourthDualNatIso k (C := C)).hom ↔

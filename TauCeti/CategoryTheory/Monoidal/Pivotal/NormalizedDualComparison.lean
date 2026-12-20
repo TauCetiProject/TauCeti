@@ -132,21 +132,24 @@ theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
 
 /-- The comparison at every simple object is its existing normalized double-dual isomorphism. -/
 theorem normalizedDoubleDualNatIso_app_simple (X : C) [Simple X] :
-    (normalizedDoubleDualNatIso k (C := C)).app X = normalizedDoubleDualIso k X :=
-  eq_normalizedDoubleDualIso k (X := X) _
-    (doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app k X)
+    (normalizedDoubleDualNatIso k (C := C)).app X = normalizedDoubleDualIso k X := by
+  apply eq_normalizedDoubleDualIso k (X := X)
+  rw [Iso.app_inv]
+  exact doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app k X
 
 /-- The forward component at every simple object is the normalized comparison. -/
 @[simp] theorem normalizedDoubleDualNatIso_hom_app_simple (X : C) [Simple X] :
     (normalizedDoubleDualNatIso k (C := C)).hom.app X =
-      (normalizedDoubleDualIso k X).hom :=
-  congrArg Iso.hom (normalizedDoubleDualNatIso_app_simple k X)
+      (normalizedDoubleDualIso k X).hom := by
+  rw [← Iso.app_hom]
+  exact congrArg Iso.hom (normalizedDoubleDualNatIso_app_simple k X)
 
 /-- The inverse component at every simple object is the normalized inverse. -/
 @[simp] theorem normalizedDoubleDualNatIso_inv_app_simple (X : C) [Simple X] :
     (normalizedDoubleDualNatIso k (C := C)).inv.app X =
-      (normalizedDoubleDualIso k X).inv :=
-  congrArg Iso.inv (normalizedDoubleDualNatIso_app_simple k X)
+      (normalizedDoubleDualIso k X).inv := by
+  rw [← Iso.app_inv]
+  exact congrArg Iso.inv (normalizedDoubleDualNatIso_app_simple k X)
 
 /-- The normalized traces on simple classes determine the whole natural comparison. -/
 theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
@@ -155,9 +158,9 @@ theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
   apply Iso.ext
   apply TauCeti.natTrans_ext_of_simpleClasses
   intro S
-  rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr]
+  rw [normalizedDoubleDualNatIso_hom_app_simple k S.repr, ← Iso.app_hom]
   exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)
-    (a.app S.repr) (ha S))
+    (a.app S.repr) (by rw [Iso.app_inv]; exact ha S))
 
 
 end TauCeti
