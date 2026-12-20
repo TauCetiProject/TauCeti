@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.Equiv
 
-import Mathlib.CategoryTheory.HomCongr
 
 /-!
 # Finite isocrystals and Mathlib's `WittVector.Isocrystal`
@@ -91,6 +90,18 @@ noncomputable abbrev ofWitt : FiniteIsocrystal.{u} σ :=
 @[simp]
 theorem ofWitt_frobenius (x : V) :
     (ofWitt σ hσ V).frobenius x = Φ(p, k) x := (rfl)
+
+variable (V) in
+/-- Restoring finiteness and forgetting it preserves the entire Witt isocrystal structure. -/
+@[simp]
+theorem toWitt_ofWitt :
+    toWitt σ hσ (ofWitt σ hσ V) = (inferInstance : WittVector.Isocrystal p k V) := by
+  change WittVector.Isocrystal.mk (toWitt σ hσ (ofWitt σ hσ V)).frob =
+     WittVector.Isocrystal.mk
+    (WittVector.Isocrystal.frobenius p k (V := V))
+  congr 1
+  ext
+  rfl
 
 /-- A morphism of finite isocrystals induces a morphism of their underlying Witt isocrystals. -/
 def toWittHomOfFinite {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
@@ -237,5 +248,61 @@ noncomputable def isoEquivWittEquiv (D D' : FiniteIsocrystal.{u} σ) :
   letI : Module.Finite K(p, k) D' := D'.finite
   exact (Iso.isoCongr (ofWittToWittIso σ hσ D) (ofWittToWittIso σ hσ D')).symm.trans
     ⟨toWittEquiv σ hσ, ofWittIso σ hσ, ofWittIso_toWittEquiv σ hσ, toWittEquiv_ofWittIso σ hσ⟩
+
+
+@[simp]
+theorem isoEquivWittEquiv_apply_hom {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.toLinearMap = i.hom.hom := by
+  ext x
+  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+    Equiv.trans_apply, Equiv.coe_fn_mk, LinearEquiv.coe_toLinearMap,
+    toLinearEquiv_toWittEquiv_apply, Iso.trans_hom, Iso.symm_hom, hom_comp, LinearMap.coe_comp,
+    Function.comp_apply]
+  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rfl
+
+@[simp]
+theorem isoEquivWittEquiv_symm_apply_hom {D D' : FiniteIsocrystal.{u} σ} :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    ∀ e : D ≃ᶠⁱ[p, k] D', ((isoEquivWittEquiv σ hσ D D').symm e).hom.hom =
+      e.toLinearEquiv.toLinearMap := by
+  intro e
+  ext x
+  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+    Equiv.symm_trans, Equiv.trans_apply, Equiv.coe_fn_mk, Iso.trans_hom, Iso.symm_hom, hom_comp,
+    hom_hom_ofWittIso, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rfl
+
+@[simp]
+theorem isoEquivWittEquiv_apply_inv {D D' : FiniteIsocrystal.{u} σ} (i : D ≅ D') :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    (isoEquivWittEquiv σ hσ D D' i).toLinearEquiv.symm.toLinearMap = i.inv.hom := by
+  ext x
+  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+    Equiv.trans_apply, Equiv.coe_fn_mk, LinearEquiv.coe_toLinearMap,
+    toLinearEquiv_symm_toWittEquiv_apply, Iso.trans_inv, Iso.symm_inv, Category.assoc, hom_comp,
+    LinearMap.coe_comp, Function.comp_apply]
+  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rfl
+
+@[simp]
+theorem isoEquivWittEquiv_symm_apply_inv {D D' : FiniteIsocrystal.{u} σ} :
+    letI := toWitt σ hσ D
+    letI := toWitt σ hσ D'
+    ∀ e : D ≃ᶠⁱ[p, k] D', ((isoEquivWittEquiv σ hσ D D').symm e).inv.hom =
+      e.toLinearEquiv.symm.toLinearMap := by
+  intro e
+  ext x
+  simp only [isoEquivWittEquiv, Iso.isoCongr, ofWittToWittIso, ModuleCat.of_coe, Equiv.symm_mk,
+    Equiv.symm_trans, Equiv.trans_apply, Equiv.coe_fn_mk, Iso.trans_inv, Iso.symm_inv,
+    Category.assoc, hom_comp, hom_inv_ofWittIso, LinearMap.coe_comp,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply]
+  erw [isoMk_hom_hom, isoMk_inv_hom]
+  rfl
 
 end TauCeti.FiniteIsocrystal
