@@ -975,6 +975,19 @@ theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
   rw [Flow.map_neg_apply_map] at hm
   exact ⟨-t, hm⟩
 
+/-- **Points of one orbit have the same upper level point on a level above both.** For a point
+`x` of `W^u(p)` and a level `c < f p` at or above both `x` and a point `flow s x` of its orbit,
+the upper level points of `x` and of `flow s x` at `c` agree: both are the point of the orbit on
+the level `c`. -/
+theorem upperLevelPoint_flow {p x : M} (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p)
+    (hxc : f x ≤ c) {s : ℝ} (hsc : f (hX.flow s x) ≤ c) :
+    hX.upperLevelPoint c (hX.flow s x) = hX.upperLevelPoint c x := by
+  obtain ⟨r, hr⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  refine hX.upperLevelPoint_eq_of_apply_eq_max ((Flow.apply_mem_unstableSet_iff _ s).2 hx) hcp
+    (t := r - s) ?_ ?_
+  · rw [← Flow.map_add, sub_add_cancel, hr]
+  · rw [hX.apply_upperLevelPoint_eq_max hx hcp, max_eq_right hxc, max_eq_right hsc]
+
 /-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
 theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
     (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :

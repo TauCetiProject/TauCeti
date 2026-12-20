@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Covering families of the fppf precoverage
@@ -45,11 +46,9 @@ variable {S : Scheme.{u}}
 /-- A single flat, surjective, locally finitely presented map is a cover in the big fppf site. -/
 theorem generate_singleton_mem_fppfTopology_over {U V : Over S} (d : U ⟶ V)
     [Flat d.left] [Surjective d.left] [LocallyOfFinitePresentation d.left] :
-    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V := by
-  rw [GrothendieckTopology.mem_over_iff, Sieve.overEquiv_generate,
-    ← Sieve.arrows_generate_map_eq_functorPushforward, Sieve.generate_sieve,
-    Presieve.map_singleton]
-  exact Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage
+    Sieve.generate (Presieve.singleton d) ∈ (fppfTopology.over S) V :=
+  (fppfTopology.generate_singleton_mem_over_iff d).2
+    (Precoverage.generate_mem_toGrothendieck d.left.singleton_mem_fppfPrecoverage)
 
 /-- A finite morphism between spectra of fields gives a single fppf cover over the base. -/
 theorem generate_singleton_mem_fppfTopology_over_of_isFinite {L K : Type u} [Field L] [Field K]

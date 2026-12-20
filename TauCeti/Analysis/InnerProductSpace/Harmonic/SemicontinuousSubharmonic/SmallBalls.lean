@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Subharmonicity from the sub-mean-value inequality on small balls
@@ -43,6 +44,12 @@ harmonic extensions of the continuous majorants of `u` on the sphere
 over the sphere is the infimum of the integrals of those majorants
 (`UpperSemicontinuous.erealIntegral_eq_iInf_integral`).
 
+The criterion also converts superharmonic functions into subharmonic ones: if `s` is
+superharmonic on an open set in the sense of `TauCeti.IsSuperharmonicOn`, its real part is locally
+integrable and finite almost everywhere, so the extended-real mean of `-s` over a ball is the
+Lebesgue average of `-(s y).toReal`, and the super-mean-value inequality for `s` is the
+sub-mean-value inequality for `-s` (`TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg`).
+
 ## Main declarations
 
 * `TauCeti.mul_le_erealIntegral_toSphere_of_forall_le_of_harmonicOnNhd`: an upper semicontinuous
@@ -54,6 +61,9 @@ over the sphere is the infimum of the integrals of those majorants
 * `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball`: the
   sub-mean-value inequality on the balls of arbitrarily small radius about each interior point
   suffices for subharmonicity.
+* `TauCeti.IsSuperharmonicOn.eSubharmonicOn_neg` and `TauCeti.isSuperharmonicOn_neg_iff`: on an
+  open set, `-u` is superharmonic exactly when `u` is subharmonic and finite somewhere on each
+  connected component.
 
 ## References
 
@@ -245,5 +255,48 @@ theorem _root_.UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIn
       (fun y hy ↦ htop y (hxr (ball_subset_closedBall hy)))
       (fun y hy ↦ hmean y (interior_maximal (ball_subset_closedBall.trans hxr) isOpen_ball hy))
       hh hhc hle x (mem_closedBall_self hr.le)
+
+/-- **Superharmonic and subharmonic functions.** If `s` is superharmonic on the open set `U`, in
+the sense of `TauCeti.IsSuperharmonicOn`, then `-s` is subharmonic on `U`. This is the converse of
+`TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`. -/
+theorem IsSuperharmonicOn.eSubharmonicOn_neg {s : E → EReal} (hs : IsSuperharmonicOn s U)
+    (hU : IsOpen U) : ESubharmonicOn (-s) U := by
+  refine (LowerSemicontinuousOn.ereal_neg hs.lowerSemicontinuousOn
+    ).eSubharmonicOn_of_frequently_mul_le_erealIntegral_ball
+    (fun x hx ↦ by simpa [EReal.neg_eq_top_iff] using hs.ne_bot x hx) fun x hx ↦ ?_
+  rw [hU.interior_eq] at hx
+  refine Eventually.frequently ?_
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (eventually_closedBall_subset (hU.mem_nhds hx))] with r hr hsub
+  have hpos : 0 < (volume : Measure E).real (ball x r) := measureReal_ball_pos _ x hr
+  -- On the ball, `-s` is almost everywhere the integrable real function `-(s y).toReal`.
+  have hint : IntegrableOn (fun y ↦ (s y).toReal) (ball x r) :=
+    ((hs.locallyIntegrableOn hU).integrableOn_compact_subset hsub
+      (isCompact_closedBall x r)).mono_set ball_subset_closedBall
+  have hae : (-s) =ᵐ[(volume : Measure E).restrict (ball x r)]
+      fun y ↦ ((-(s y).toReal : ℝ) : EReal) := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hsub)
+      (hs.ae_ne_top hU), ae_restrict_mem measurableSet_ball] with y hy hyB
+    rw [Pi.neg_apply, EReal.coe_neg,
+      EReal.coe_toReal hy (hs.ne_bot y (hsub (ball_subset_closedBall hyB)))]
+  rw [erealIntegral_congr_ae hae, erealIntegral_coe (f := fun y ↦ -(s y).toReal) hint.neg,
+    integral_neg, Pi.neg_apply]
+  rcases eq_or_ne (s x) ⊤ with htop | htop
+  · simp [htop, EReal.coe_mul_bot_of_pos hpos]
+  have h := hs.setAverage_toReal_le hU hr hsub
+  rw [← EReal.coe_toReal htop (hs.ne_bot x hx), EReal.coe_le_coe_iff, setAverage_eq, smul_eq_mul,
+    inv_mul_le_iff₀ hpos] at h
+  rw [← EReal.coe_toReal htop (hs.ne_bot x hx), ← EReal.coe_neg, ← EReal.coe_mul,
+    EReal.coe_le_coe_iff]
+  linarith
+
+/-- On an open set `U`, the function `-u` is superharmonic exactly when `u` is subharmonic and
+finite somewhere on each connected component of `U`. -/
+theorem isSuperharmonicOn_neg_iff (hU : IsOpen U) :
+    IsSuperharmonicOn (-u) U ↔
+      ESubharmonicOn u U ∧ ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥ :=
+  ⟨fun h ↦ ⟨by simpa using h.eSubharmonicOn_neg hU, fun x hx ↦ (h.exists_ne_top x hx).imp
+    fun _ ⟨hy, hne⟩ ↦ ⟨hy, by simpa [EReal.neg_eq_top_iff] using hne⟩⟩,
+    fun ⟨hu, hfin⟩ ↦ hu.isSuperharmonicOn_neg hfin⟩
 
 end TauCeti

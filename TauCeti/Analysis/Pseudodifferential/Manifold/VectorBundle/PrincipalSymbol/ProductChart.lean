@@ -21,7 +21,7 @@ classical approximation `Q_ε` is the chart quantization in `c`, in the frames `
 and with the product cutoffs `φ ⊠ θ`, `ψ ⊠ θ'`, of the lift of `a ⊗ 1` along the first coordinate
 `P₁` of `ℝⁿ⁺ⁿ'`, cut off near the axis `P₁ ζ = 0` (`TauCeti.ClassicalSymbol.conicLift`). By
 `TauCeti.exists_eLpNorm_fourier_sectionCutoffPushforwardSchwartz_sub_conicLift_rTensor_le`, `Q_ε`
-is `O(ε ^ m)` close to the chart term on pure tensors.
+is `O(ε ^ m)` close to the chart term on finite sums of pure tensors.
 
 This file computes the principal symbol of `Q_ε`. At a covector `ζ` of `M × N` at `p = (x, y)`,
 with components `ξ` on `M` and `η` on `N` (`TauCeti.prodCotangentFst`,

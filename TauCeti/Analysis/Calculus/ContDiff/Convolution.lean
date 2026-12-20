@@ -105,6 +105,9 @@ kernel allows, hence Lipschitz.
   `M * ∫ ‖Dⁿρ‖`.
 * `HasCompactSupport.lipschitzWith_convolution_left`: so it is Lipschitz with constant
   `M * ∫ ‖Dρ‖`.
+* `ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn`: mollifying a function that is
+  only locally integrable on an open set `U` by a `C^n` kernel supported in `closedBall 0 r` gives
+  a function that is `C^n` at every `x` with `closedBall x r ⊆ U`.
 -/
 
 public section
@@ -611,6 +614,31 @@ theorem _root_.HasCompactSupport.lipschitzWith_convolution_left [IsFiniteMeasure
     ((hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ hu).differentiable one_ne_zero) fun x ↦ ?_
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hρc.norm_fderiv_convolution_left_le hρ hu huM x).trans (Real.le_coe_toNNReal _)
+
+omit [SFinite μ] in
+/-- **Mollifying a function locally integrable on an open set.** Let `ρ` be `C^n` with support in
+`closedBall 0 r`, and `u` locally integrable on an open set `U`. At every `x` with
+`closedBall x r ⊆ U`, the convolution `ρ ⋆ u` is `C^n`: near `x` it only reads `u` on a compact
+subset of `U`. -/
+theorem _root_.ContDiff.contDiffAt_convolution_left_of_locallyIntegrableOn [ProperSpace G]
+    {n : ℕ∞} (hρ : ContDiff ℝ n ρ) {r : ℝ} (hρr : Function.support ρ ⊆ closedBall 0 r)
+    {U : Set G} (hU : IsOpen U) {u : G → E'} (hu : LocallyIntegrableOn u U μ) {x : G}
+    (hx : closedBall x r ⊆ U) : ContDiffAt ℝ n (ρ ⋆[lsmul ℝ ℝ, μ] u) x := by
+  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x r).exists_cthickening_subset_open hU hx
+  have hK : IsCompact (cthickening δ (closedBall x r)) := (isCompact_closedBall x r).cthickening
+  -- Cutting `u` off outside a compact neighbourhood of `closedBall x r` changes `ρ ⋆ u` nowhere
+  -- near `x`.
+  have huK : LocallyIntegrable ((cthickening δ (closedBall x r)).indicator u) μ :=
+    ((integrable_indicator_iff hK.measurableSet).2
+      (hu.integrableOn_compact_subset hδU hK)).locallyIntegrable
+  have hρc : HasCompactSupport ρ :=
+    .intro (isCompact_closedBall 0 r) fun y hy ↦ by_contra fun h ↦ hy (hρr h)
+  refine (hρc.contDiff_convolution_left (lsmul ℝ ℝ) hρ huK).contDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [ball_mem_nhds x hδ] with y hy
+  refine (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦ ?_).symm
+  exact mem_cthickening_of_dist_le (y - t) (x - t) δ _
+    (by simpa [mem_closedBall_iff_norm] using hρr ht)
+    (by rw [dist_sub_right]; exact (mem_ball.1 hy).le)
 
 end Mollifier
 
