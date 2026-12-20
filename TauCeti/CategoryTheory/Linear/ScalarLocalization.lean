@@ -29,6 +29,18 @@ variable (r : R)
 def scalarPowers : MorphismProperty C :=
   MorphismProperty.ofHoms (X := Prod.fst) (Y := Prod.fst) (fun p : C × ℕ ↦ r ^ p.2 • 𝟙 p.1)
 
+/-- Recognize a denominator by its arrow, even when the endpoints are distinct variables. -/
+theorem scalarPowers_iff {X Y : C} (f : X ⟶ Y) :
+    scalarPowers C r f ↔ ∃ n : ℕ, Arrow.mk f = Arrow.mk (r ^ n • 𝟙 X) := by
+  rw [scalarPowers, MorphismProperty.ofHoms_iff]
+  constructor
+  · rintro ⟨⟨Z, n⟩, h⟩
+    have e : X = Z := congrArg (fun a : Arrow C ↦ a.left) h
+    subst Z
+    exact ⟨n, h⟩
+  · rintro ⟨n, h⟩
+    exact ⟨(X, n), h⟩
+
 /-- Each scalar power is a denominator. -/
 @[simp]
 theorem scalarPowers_smul_id (X : C) (n : ℕ) : scalarPowers C r (r ^ n • 𝟙 X) :=
