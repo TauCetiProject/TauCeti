@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
-public import TauCeti.Probability.Martingale.HaarGrid
+public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Martingale
 import TauCeti.Analysis.Normed.Module.UMD.Predictable.TwoSided
 
 /-!
@@ -66,10 +66,10 @@ theorem CubeBound.eLpNorm_sum_smul_gridPiece_le (hC : CubeBound 𝕜 E p C)
       a (j - 1, dyadicGridIndex b (j - 1) x) else 0
   have hv (j : ℤ) : StronglyMeasurable[F (j - 1)] (v j) := by
     rw [dyadicGridFiltration_apply]
-    let : MeasurableSpace ℤ := ⊤
     exact (StronglyMeasurable.of_discrete (f := fun i : ℤ ↦
-      if (j - 1, i) ∈ s then a (j - 1, i) else 0)).comp_measurable
-      (measurable_iff_comap_le.mpr le_rfl)
+      if (j - 1, i) ∈ s then a (j - 1, i) else 0) :
+        StronglyMeasurable[⊤] _).comp_measurable
+      (comap_measurable (m := ⊤) (dyadicGridIndex b (j - 1)))
   have hB (j : ℤ) : eLpNorm (v j) ∞ volume ≤ 1 := by
     rw [eLpNorm_exponent_top ((hv j).mono (F.le (j - 1))).aestronglyMeasurable]
     apply (eLpNormEssSup_le_of_ae_bound (μ := volume) (.of_forall fun x ↦ ?_)).trans_eq
