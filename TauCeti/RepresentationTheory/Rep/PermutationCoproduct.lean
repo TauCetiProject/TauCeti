@@ -92,7 +92,7 @@ variable {k G X ι : Type u} [CommRing k] [Group G] [MulAction G X] {x : ι → 
 
 /-- The tensor of a permutation representation with a representation is the coproduct of the
 tensors over the orbits. -/
-def isColimitOrbitTensorCofan (M : Rep.{u} k G)
+def _root_.Rep.isColimitOrbitTensorCofan (M : Rep.{u} k G)
     (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X)) :
     IsColimit (Cofan.mk (Rep.ofMulAction k G X ⊗ M) fun i ↦
       (((MulAction.orbitInclusion G (x i)).toRepRes (φ := MonoidHom.id G) :

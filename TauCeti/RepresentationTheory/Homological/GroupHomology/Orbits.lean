@@ -143,7 +143,7 @@ def _root_.Rep.groupHomologyOfMulActionTensorEquiv :
     (⨁ i, groupHomology (res (stabilizer G (x i)).subtype M) n) ≃ₗ[k]
       groupHomology (Rep.ofMulAction k G X ⊗ M) n :=
   (DirectSum.congrLinearEquiv fun i ↦ (stabilizerIsoOrbit (x i) M n).toLinearEquiv).trans
-    ((TauCeti.isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv n)
+    ((M.isColimitOrbitTensorCofan hx).groupHomologyDirectSumEquiv n)
 
 /-- On the summand `i`, `Rep.groupHomologyOfMulActionTensorEquiv` is the map that the inclusion
 of the stabilizer of `x i` and `m ↦ [x i] ⊗ m` induce. -/
@@ -153,7 +153,7 @@ theorem _root_.Rep.groupHomologyOfMulActionTensorEquiv_lof (i : ι)
     groupHomologyOfMulActionTensorEquiv M hx n
         (DirectSum.lof k ι (fun i ↦ groupHomology (res (stabilizer G (x i)).subtype M) n) i z) =
       map (stabilizer G (x i)).subtype (stabilizerSingleTensorHom (x i) M) n z := by
-  have h := (TauCeti.isColimitOrbitTensorCofan M hx).groupHomologyDirectSumEquiv_lof n i
+  have h := (M.isColimitOrbitTensorCofan hx).groupHomologyDirectSumEquiv_lof n i
     ((stabilizerIsoOrbit (x i) M n).hom z)
   rw [groupHomologyOfMulActionTensorEquiv, LinearEquiv.trans_apply]
   refine (congrArg _ ?_).trans (h.trans ?_)
