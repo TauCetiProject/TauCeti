@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.CategoryTheory.Preadditive.Compact
-public import TauCeti.CategoryTheory.Preadditive.Telescope
 
 import Mathlib.CategoryTheory.Adjunction.Additive
 
@@ -57,8 +56,9 @@ theorem exists_eq_comp_telescope (hK : IsCompactForCoproducts K)
     ∃ (n : ℕ) (h : K ⟶ D.obj n), g = h ≫ Sigma.ι D.obj n ≫ p := by
   have hδ : g ≫ δ = 0 := by
     have h₀ : (g ≫ δ) ≫ D.telescopeMap⟦(1 : ℤ)⟧' = 0 := by
-      rw [Category.assoc, show δ ≫ D.telescopeMap⟦(1 : ℤ)⟧' = 0 from
-        comp_distTriang_mor_zero₃₁ _ hT, comp_zero]
+      have h := comp_distTriang_mor_zero₃₁ _ hT
+      dsimp only [Triangle.mk_mor₁, Triangle.mk_mor₃] at h
+      rw [Category.assoc, h, comp_zero]
     let adj : shiftFunctor C (-1 : ℤ) ⊣ shiftFunctor C (1 : ℤ) :=
       (shiftEquiv' C (-1 : ℤ) 1 (by simp)).toAdjunction
     -- The adjunction moves the shift from the telescope map to the compact object.
@@ -82,7 +82,7 @@ theorem exists_comp_map_eq_zero (hK : IsCompactForCoproducts K)
     (h₀ : h ≫ Sigma.ι D.obj n ≫ p = 0) :
     ∃ (m : ℕ) (hnm : n ≤ m), h ≫ D.map (homOfLE hnm) = 0 := by
   obtain ⟨v, hv⟩ := Triangle.coyoneda_exact₂ _ hT (h ≫ Sigma.ι D.obj n) (by simpa using h₀)
-  replace hv : h ≫ Sigma.ι D.obj n = v ≫ D.telescopeMap := hv
+  dsimp only [Triangle.mk_mor₁] at hv
   have hlt (k : ℕ) (hk : k < n) : v ≫ Sigma.π D.obj k = 0 :=
     Functor.comp_π_eq_zero_of_comp_telescopeMap fun i hi ↦ by
       rw [← Category.assoc, ← hv, Category.assoc, Sigma.ι_π_of_ne D.obj (by omega), comp_zero]
