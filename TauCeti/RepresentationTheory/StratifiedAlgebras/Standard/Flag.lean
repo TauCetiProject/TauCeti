@@ -30,45 +30,42 @@ universe u v w
 variable {R : Type u} [Ring R] {I : Type w} [LE I] (P : I → ModuleCat.{v} R)
 
 /-- Standard quotients with labels in `s`, up to isomorphism. -/
-def standardObjects (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
-  fun M ↦ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j)
+abbrev standardObjects (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
+  (ObjectProperty.ofObj fun j : s ↦ standardQuotient P j).isoClosure
 
 /-- Membership means that some allowed label presents the module as a standard. -/
 theorem standardObjects_iff {s : Set I} {M : ModuleCat.{v} R} :
-    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) := Iff.rfl
+    standardObjects P s M ↔ ∃ j ∈ s, Nonempty (M ≅ standardQuotient P j) := by
+  simp only [standardObjects, ObjectProperty.prop_isoClosure_iff, ObjectProperty.ofObj_iff]
+  exact ⟨fun ⟨_, ⟨j, rfl⟩, e⟩ ↦ ⟨j, j.property, e⟩,
+    fun ⟨j, hj, e⟩ ↦ ⟨_, ⟨⟨j, hj⟩, rfl⟩, e⟩⟩
 
 /-- Each allowed standard belongs to the family. -/
 theorem standardObjects_standardQuotient {s : Set I} {j : I} (hj : j ∈ s) :
     standardObjects P s (standardQuotient P j) :=
-  ⟨j, hj, ⟨Iso.refl _⟩⟩
+  (standardObjects_iff P).mpr ⟨j, hj, ⟨Iso.refl _⟩⟩
 
 /-- Standards over a union are exactly those in either family. -/
 theorem standardObjects_union (s t : Set I) :
     standardObjects P (s ∪ t) = standardObjects P s ⊔ standardObjects P t := by
+  unfold standardObjects
+  rw [← ObjectProperty.isoClosure_sup]
+  apply congrArg ObjectProperty.isoClosure
   funext M
-  apply propext
-  constructor
-  · rintro ⟨i, hi | hi, e⟩
-    · exact Or.inl ⟨i, hi, e⟩
-    · exact Or.inr ⟨i, hi, e⟩
-  · rintro (⟨i, hi, e⟩ | ⟨i, hi, e⟩)
-    · exact ⟨i, Or.inl hi, e⟩
-    · exact ⟨i, Or.inr hi, e⟩
+  simp only [ObjectProperty.prop_sup_iff, ObjectProperty.ofObj_iff, Subtype.exists,
+    exists_prop, Set.mem_union, or_and_right, exists_or]
 
 /-- Split the standard family into the labels in a set and those outside it. -/
 theorem standardObjects_univ_eq_sup_compl (s : Set I) :
     standardObjects P Set.univ = standardObjects P s ⊔ standardObjects P sᶜ := by
   rw [← standardObjects_union, Set.union_compl_self]
 
-instance (s : Set I) : (standardObjects P s).IsClosedUnderIsomorphisms where
-  of_iso e := by
-    rintro ⟨j, hj, ⟨f⟩⟩
-    exact ⟨j, hj, ⟨e.symm ≪≫ f⟩⟩
-
 /-- Enlarging the allowed label set preserves membership in the standard family. -/
 theorem standardObjects_monotone : Monotone (standardObjects P) := by
-  rintro s t h M ⟨j, hj, e⟩
-  exact ⟨j, h hj, e⟩
+  intro s t h
+  apply ObjectProperty.monotone_isoClosure
+  rw [ObjectProperty.ofObj_le_iff]
+  exact fun j ↦ ObjectProperty.ofObj_apply (fun i : t ↦ standardQuotient P i) ⟨j, h j.property⟩
 
 /-- A flag by standards from `s` has no maps to a standard whose label lies
 above none of the labels in `s`. -/
@@ -77,7 +74,8 @@ theorem hom_eq_zero_of_hasFiniteFlag_standardObjects {s : Set I} {M : ModuleCat.
     (hp : ∀ i ∈ s, Projective (P i)) {j : I} (hj : ∀ i ∈ s, ¬ i ≤ j)
     (f : M ⟶ standardQuotient P j) : f = 0 := by
   refine hM.hom_eq_zero ?_ f
-  rintro Z ⟨i, hi, ⟨e⟩⟩ g
+  intro Z hZ g
+  obtain ⟨i, hi, ⟨e⟩⟩ := (standardObjects_iff P).mp hZ
   have := hp i hi
   apply (comp_eq_zero_iff_of_epi e.inv).mp
   by_contra h
