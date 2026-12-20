@@ -89,7 +89,7 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
 
 /-- A zero-sum integer sequence with vanishing first moment modulo `n` admits a zero-sum
 cyclic antiderivative. -/
-theorem exists_zero_sum_diff_eq {n : ℕ} [NeZero n] (v : ZMod n → ℤ)
+theorem exists_sum_eq_zero_and_sub_sub_one_eq {n : ℕ} [NeZero n] (v : ZMod n → ℤ)
     (hsum : ∑ j : ZMod n, v j = 0)
     (hw : ∑ j : ZMod n, j * (v j : ZMod n) = 0) :
     ∃ b : ZMod n → ℤ, (∑ j : ZMod n, b j = 0) ∧ ∀ j : ZMod n, b j - b (j - 1) = v j := by

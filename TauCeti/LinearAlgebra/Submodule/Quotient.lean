@@ -337,10 +337,9 @@ theorem linearMapQuotientSMulTopEquiv_symm_apply_mk {I : Ideal R} (M : Type*) [A
 
 end TauCeti
 
-/-- Two quotient maps have the same kernel when the first map kills the larger submodule
-and every vector killed by the second decomposes into the smaller submodule and the
-restriction locus of the first map. -/
-public theorem LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+/-- If `ker b = Msat`, `M ≤ Msat`, `c` kills `R` and `ker c ≤ M ⊔ R`, then the kernel of
+`b` modulo `b(R)` equals the kernel of the range restriction of `c` modulo `c(Msat)`. -/
+public theorem Submodule.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
     {K : Type*} [Ring K] {E' G H : Type*} [AddCommGroup E'] [AddCommGroup G]
     [AddCommGroup H]
     [Module K E'] [Module K G] [Module K H] (R M Msat : Submodule K E') (c : E' →ₗ[K] G)
@@ -357,12 +356,13 @@ public theorem LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
   constructor
   · rintro ⟨η, hη⟩
     rw [LinearMap.comp_apply, Submodule.coe_subtype] at hη
-    refine ⟨w - η.val, ?_, by rw [map_sub, hR_le η.property, sub_zero]; rfl⟩
+    refine ⟨w - η.val, ?_, by rw [map_sub, hR_le η.property, sub_zero,
+      LinearMap.rangeRestrict, LinearMap.codRestrict_apply]⟩
     rw [← hker_b, SetLike.mem_coe, LinearMap.mem_ker, map_sub,
       hη, sub_self]
   · rintro ⟨s, hs, hsw⟩
     -- The range restriction has the same value after coercion to G.
-    change c s = c w at hsw
+    rw [LinearMap.rangeRestrict, LinearMap.codRestrict_apply] at hsw
     obtain ⟨u, huM, hR⟩ := hdecomp (w - s) (by rw [map_sub, hsw, sub_self])
     refine ⟨⟨w - s - u, hR⟩, ?_⟩
     have hsu : s + u ∈ LinearMap.ker b := hker_b ▸ Msat.add_mem hs (hM_le huM)
