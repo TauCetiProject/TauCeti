@@ -844,6 +844,13 @@ theorem natIsoOfEmbedding_hom_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G
     (natIsoOfEmbedding α).hom.app ((embedding C).obj X) = α.hom.app X :=
   natTransOfEmbedding_app_embedding α.hom X
 
+/-- The inverse extension agrees with its prescribed component on one-term families. -/
+@[simp]
+theorem natIsoOfEmbedding_inv_app_embedding {F G : Mat_ C ⥤ E} [F.Additive] [G.Additive]
+    (α : embedding C ⋙ F ≅ embedding C ⋙ G) (X : C) :
+    (natIsoOfEmbedding α).inv.app ((embedding C).obj X) = α.inv.app X :=
+  natTransOfEmbedding_app_embedding α.inv X
+
 section Bifunctor
 
 variable {D : Type*} [Category* D] [Preadditive D]
@@ -884,6 +891,19 @@ theorem natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding
       ((embedding D).obj Y) = (α.hom.app X).app Y := by
   simp only [natIsoOfEmbeddingBifunctor, natIsoOfEmbedding_hom_app_embedding,
     NatIso.ofComponents_hom_app, Iso.app_hom]
+
+/-- The inverse bifunctor extension agrees with its prescribed one-term components. -/
+@[simp]
+theorem natIsoOfEmbeddingBifunctor_inv_app_embedding_embedding
+    {F G : Mat_ C ⥤ Mat_ D ⥤ E}
+    [F.Additive] [G.Additive] [∀ M, (F.obj M).Additive] [∀ M, (G.obj M).Additive]
+    (α : embedding C ⋙ F ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D) ≅
+      embedding C ⋙ G ⋙ (Functor.whiskeringLeft D (Mat_ D) E).obj (embedding D))
+    (X : C) (Y : D) :
+    ((natIsoOfEmbeddingBifunctor α).inv.app ((embedding C).obj X)).app
+      ((embedding D).obj Y) = (α.inv.app X).app Y := by
+  simp only [natIsoOfEmbeddingBifunctor, natIsoOfEmbedding_inv_app_embedding,
+    NatIso.ofComponents_inv_app, Iso.app_inv]
 
 end Bifunctor
 

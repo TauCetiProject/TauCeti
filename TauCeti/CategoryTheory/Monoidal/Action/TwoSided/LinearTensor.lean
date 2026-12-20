@@ -6,7 +6,9 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Coherence
+import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import TauCeti.CategoryTheory.Linear.FunctorCategory
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
@@ -29,15 +31,14 @@ open scoped MonoidalLeftAction
 
 namespace TauCeti.DeligneProduct
 
-universe u
+universe w v u
 
-variable (k : Type u) [CommSemiring k] (C : Type u) [Category.{u} C]
+variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{v} C]
   [Preadditive C] [CategoryTheory.Linear k C] [MonoidalCategory C]
   [MonoidalPreadditive C] [MonoidalLinear k C]
 
 /-- Scalar-linear extension of the two-sided bifunctor to tensor morphisms of pairs. -/
--- The explicit carriers keep compositions type-correct at implicit transparency.
--- Morphisms and their functor laws are supplied by the linear tensor universal property.
+-- Object comparisons transport the lifted morphisms to explicit endofunctor carriers.
 @[expose, implicit_reducible] def twoSidedLinearTensorFunctor :
     LinearTensor k C Cᴹᵒᵖ ⥤ C ⥤ C where
   obj P :=
@@ -45,34 +46,64 @@ variable (k : Type u) [CommSemiring k] (C : Type u) [Category.{u} C]
       map h := P.fst ◁ (h ▷ unmop P.snd)
       map_id Z := by simp
       map_comp f g := by simp }
-  map f := (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f
-  map_id P := (LinearTensor.lift k (twoSidedTensorBifunctor C)).map_id P
-  map_comp f g := (LinearTensor.lift k (twoSidedTensorBifunctor C)).map_comp f g
+  map {P Q} f :=
+    eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd).symm ≫
+      (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f ≫
+        eqToHom (twoSidedTensorBifunctor_obj_obj C Q.fst Q.snd)
+  map_id P := by simp
+  map_comp f g := by
+    erw [Functor.map_comp]
+    ext Z
+    -- Evaluate transports through the semireducible endofunctor carriers.
+    repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    simp only [Category.assoc]
+    -- Cancel inverse transports through their semireducible object carriers.
+    erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    repeat' first | erw [eqToHom_refl] | erw [Category.id_comp] | erw [Category.comp_id]
 
 @[simp]
 theorem twoSidedLinearTensorFunctor_map_tmul_app
     {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y') (Z : C) :
     ((twoSidedLinearTensorFunctor k C).map (LinearTensor.tmul f g)).app Z =
-      f ⊗ₘ (𝟙 Z ⊗ₘ g.unmop) := by
-  change ((LinearTensor.lift k (twoSidedTensorBifunctor C)).map
-    (LinearTensor.tmul f g)).app Z = _
-  rw [LinearTensor.lift_map_tmul, NatTrans.comp_app]
-  change f ▷ (Z ⊗ unmop Y) ≫ X' ◁ (Z ◁ g.unmop) = _
-  simp [tensorHom_def]
+      f ⊗ₘ (Z ◁ g.unmop) := by
+  dsimp only [twoSidedLinearTensorFunctor]
+  -- Evaluate the transported lifted map before using the pure tensor formula.
+  repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
+  simp [twoSidedTensorBifunctor, tensorHom_def]
+  -- These transports come from the defining object comparison.
+  repeat' first | erw [eqToHom_refl] | erw [Category.id_comp] | erw [Category.comp_id]
+  -- Associate the explicit whiskering composite through its semireducible carriers.
+  repeat' erw [Category.assoc]
+  exact (Eq.refl _).symm
 
 @[simp]
 theorem twoSidedLinearTensorFunctor_obj_map (P : LinearTensor k C Cᴹᵒᵖ)
     {Z Z' : C} (h : Z ⟶ Z') :
     ((twoSidedLinearTensorFunctor k C).obj P).map h =
-      𝟙 P.fst ⊗ₘ (h ⊗ₘ 𝟙 (unmop P.snd)) := by
-  change P.fst ◁ (h ▷ unmop P.snd) = _
-  simp [tensorHom_def]
+      P.fst ◁ (h ▷ unmop P.snd) := by
+  exact (Eq.refl _).symm
 
 instance : (twoSidedLinearTensorFunctor k C).Additive where
-  map_add := (LinearTensor.lift k (twoSidedTensorBifunctor C)).map_add
+  map_add := by
+    intros
+    ext Z
+    dsimp only [twoSidedLinearTensorFunctor]
+    -- Evaluation makes additivity of the transported natural transformation pointwise.
+    repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    erw [Functor.map_add]
+    repeat' first | erw [NatTrans.app_add] | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    simp only [Preadditive.add_comp, Preadditive.comp_add]
 
 instance : (twoSidedLinearTensorFunctor k C).Linear k where
-  map_smul f a := (LinearTensor.lift k (twoSidedTensorBifunctor C)).map_smul a f
+  map_smul := by
+    intros
+    ext Z
+    dsimp only [twoSidedLinearTensorFunctor]
+    -- Evaluation makes scalar multiplication of the transported transformation pointwise.
+    repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    erw [Functor.map_smul]
+    repeat' first | erw [NatTrans.app_smul] | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    simp only [Linear.comp_smul, Linear.smul_comp]
 
 instance (P : LinearTensor k C Cᴹᵒᵖ) :
     ((twoSidedLinearTensorFunctor k C).obj P).Additive where
@@ -98,7 +129,7 @@ theorem twoSidedLinearTensorFunctor_actionHom_tmul
         ((twoSidedLinearTensorFunctor k C).obj Q).map h =
       f ⊗ₘ (h ⊗ₘ g.unmop) := by
   rw [twoSidedLinearTensorFunctor_map_tmul_app, twoSidedLinearTensorFunctor_obj_map]
-  simp only [tensorHom_def, whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
+  simp only [tensorHom_def]
   rw [Category.assoc, ← whiskerLeft_comp, whisker_exchange]
 
 section CoherenceProofs
@@ -113,15 +144,19 @@ section CoherenceProofs
     (twoSidedTensorPairAssocIso C P.fst Q.fst (unmop P.snd) (unmop Q.snd)).app Z
   actionUnitIso Z := (twoSidedTensorPairUnitIso C).app Z
 
+-- Normalize the projections of the local action data in one place for its coherence proofs.
+local macro "two_sided_action" : tactic =>
+  `(tactic| dsimp only [MonoidalLeftAction.actionObj,
+    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
+    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
+    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *)
+
 /-- Composition for the two-sided action data. -/
 private theorem twoSided_actionHom_comp
     {P Q R : LinearTensor k C Cᴹᵒᵖ} {Z Z' Z'' : C}
     (f₁ : P ⟶ Q) (f₂ : Q ⟶ R) (g₁ : Z ⟶ Z') (g₂ : Z' ⟶ Z'') :
     (f₁ ≫ f₂) ⊙ₗₘ (g₁ ≫ g₂) = (f₁ ⊙ₗₘ g₁) ≫ (f₂ ⊙ₗₘ g₂) := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   simp only [Functor.map_comp, NatTrans.comp_app, Category.assoc]
   rw [NatTrans.naturality_assoc]
 
@@ -131,10 +166,7 @@ private theorem twoSided_actionAssocIso_hom_naturality
     (f : P ⟶ P') (g : Q ⟶ Q') (h : Z ⟶ Z') :
     ((f ⊗ₘ g) ⊙ₗₘ h) ≫ (αₗ P' Q' Z').hom =
       (αₗ P Q Z).hom ≫ (f ⊙ₗₘ g ⊙ₗₘ h) := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   induction f using LinearTensor.hom_induction_on with
   | add f f' hf hf' => simp_all only [add_tensor, Functor.map_add, NatTrans.app_add,
       Preadditive.add_comp, Preadditive.comp_add]
@@ -165,10 +197,7 @@ private theorem twoSided_whiskerLeft_actionHomLeft
     (P : LinearTensor k C Cᴹᵒᵖ) {Q Q' : LinearTensor k C Cᴹᵒᵖ}
     (f : Q ⟶ Q') (Z : C) :
     (P ◁ f) ⊵ₗ Z = (αₗ P Q Z).hom ≫ P ⊴ₗ (f ⊵ₗ Z) ≫ (αₗ P Q' Z).inv := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   dsimp only [Iso.app]
   induction f using LinearTensor.hom_induction_on with
   | add f g hf hg => simp_all only [MonoidalPreadditive.whiskerLeft_add,
@@ -186,10 +215,7 @@ private theorem twoSided_whiskerRight_actionHomLeft
     {P P' : LinearTensor k C Cᴹᵒᵖ} (Q : LinearTensor k C Cᴹᵒᵖ)
     (f : P ⟶ P') (Z : C) :
     (f ▷ Q) ⊵ₗ Z = (αₗ P Q Z).hom ≫ f ⊵ₗ (Q ⊙ₗ Z : C) ≫ (αₗ P' Q Z).inv := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   dsimp only [Iso.app]
   induction f using LinearTensor.hom_induction_on with
   | add f g hf hg => simp_all only [MonoidalPreadditive.add_whiskerRight,
@@ -207,10 +233,7 @@ private theorem twoSided_associator_actionHom
     (P Q R : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
     (α_ P Q R).hom ⊵ₗ Z ≫ (αₗ P (Q ⊗ R) Z).hom ≫ P ⊴ₗ (αₗ Q R Z).hom =
       (αₗ (P ⊗ Q) R Z).hom ≫ (αₗ P Q (R ⊙ₗ Z)).hom := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   dsimp only [Iso.app]
   simp only [LinearTensor.associator_def, LinearTensor.isoMk,
     twoSidedLinearTensorFunctor_map_tmul_app, twoSidedTensorPairAssocIso_hom_app]
@@ -223,10 +246,7 @@ private theorem twoSided_associator_actionHom
 private theorem twoSided_leftUnitor_actionHom
     (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
     (λ_ P).hom ⊵ₗ Z = (αₗ (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P Z).hom ≫ (λₗ _).hom := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   dsimp only [Iso.app]
   simp only [LinearTensor.leftUnitor_def, LinearTensor.isoMk,
     twoSidedLinearTensorFunctor_map_tmul_app,
@@ -238,10 +258,7 @@ private theorem twoSided_leftUnitor_actionHom
 private theorem twoSided_rightUnitor_actionHom
     (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
     (ρ_ P).hom ⊵ₗ Z = (αₗ P (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) Z).hom ≫ P ⊴ₗ (λₗ Z).hom := by
-  dsimp only [MonoidalLeftAction.actionObj,
-    MonoidalLeftAction.actionHom, MonoidalLeftAction.actionHomLeft,
-    MonoidalLeftAction.actionHomRight, MonoidalLeftAction.actionAssocIso,
-    MonoidalLeftAction.actionUnitIso, twoSidedLinearTensorActionStruct] at *
+  two_sided_action
   dsimp only [Iso.app]
   simp only [LinearTensor.rightUnitor_def, LinearTensor.isoMk,
     twoSidedLinearTensorFunctor_map_tmul_app,
@@ -285,41 +302,57 @@ theorem twoSidedLinearTensorAction_actionObj (P : LinearTensor k C Cᴹᵒᵖ) (
 @[simp]
 theorem twoSidedLinearTensorAction_actionHomRight (P : LinearTensor k C Cᴹᵒᵖ)
     {Z Z' : C} (h : Z ⟶ Z') :
-    P ⊴ₗ h = P.fst ◁ (h ▷ unmop P.snd) := (rfl)
+    P ⊴ₗ h = P.fst ◁ (h ▷ unmop P.snd) := by
+  exact (Eq.refl _).symm
 
 /-- A pure morphism acts by tensoring on its two sides. -/
 @[simp]
 theorem twoSidedLinearTensorAction_actionHomLeft_tmul
     {X X' : C} {Y Y' : Cᴹᵒᵖ} (f : X ⟶ X') (g : Y ⟶ Y') (Z : C) :
-    (LinearTensor.tmul (k := k) f g) ⊵ₗ Z = f ⊗ₘ (𝟙 Z ⊗ₘ g.unmop) :=
+    (LinearTensor.tmul (k := k) f g) ⊵ₗ Z = f ⊗ₘ (Z ◁ g.unmop) :=
   twoSidedLinearTensorFunctor_map_tmul_app k C f g Z
 
-instance (P : LinearTensor k C Cᴹᵒᵖ) : (MonoidalLeftAction.actionLeft C P).Additive where
-  map_add := by
-    intro Z Z' f g
-    change P.fst ◁ ((f + g) ▷ unmop P.snd) =
-      P.fst ◁ (f ▷ unmop P.snd) + P.fst ◁ (g ▷ unmop P.snd)
-    simp
+/-- The associativity component of the coherent two-sided action. -/
+@[simp]
+theorem twoSidedLinearTensorAction_actionAssocIso_hom
+    (P Q : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    (αₗ P Q Z).hom =
+      (twoSidedTensorPairAssocIso C P.fst Q.fst (unmop P.snd) (unmop Q.snd)).hom.app Z := (rfl)
 
-instance (P : LinearTensor k C Cᴹᵒᵖ) : (MonoidalLeftAction.actionLeft C P).Linear k where
-  map_smul := by
-    intro Z Z' f a
-    change P.fst ◁ ((a • f) ▷ unmop P.snd) = a • (P.fst ◁ (f ▷ unmop P.snd))
-    simp
+/-- The inverse associativity component of the coherent two-sided action. -/
+@[simp]
+theorem twoSidedLinearTensorAction_actionAssocIso_inv
+    (P Q : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    (αₗ P Q Z).inv =
+      (twoSidedTensorPairAssocIso C P.fst Q.fst (unmop P.snd) (unmop Q.snd)).inv.app Z := (rfl)
 
-instance (Z : C) : (MonoidalLeftAction.actionRight (LinearTensor k C Cᴹᵒᵖ) Z).Additive where
-  map_add := by
-    intro P Q f g
-    change ((twoSidedLinearTensorFunctor k C).map (f + g)).app Z = _
-    rw [Functor.map_add, NatTrans.app_add]
-    rfl
+/-- The unit component of the coherent two-sided action. -/
+@[simp]
+theorem twoSidedLinearTensorAction_actionUnitIso_hom (Z : C) :
+    (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom = (twoSidedTensorPairUnitIso C).hom.app Z := (rfl)
 
-instance (Z : C) : (MonoidalLeftAction.actionRight (LinearTensor k C Cᴹᵒᵖ) Z).Linear k where
-  map_smul := by
-    intro P Q f a
-    change ((twoSidedLinearTensorFunctor k C).map (a • f)).app Z = _
-    rw [Functor.map_smul, NatTrans.app_smul]
-    rfl
+/-- The inverse unit component of the coherent two-sided action. -/
+@[simp]
+theorem twoSidedLinearTensorAction_actionUnitIso_inv (Z : C) :
+    (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).inv = (twoSidedTensorPairUnitIso C).inv.app Z := (rfl)
+
+instance (P : LinearTensor k C Cᴹᵒᵖ) : (MonoidalLeftAction.actionLeft C P).Additive :=
+  inferInstanceAs ((twoSidedLinearTensorFunctor k C).obj P).Additive
+
+instance (P : LinearTensor k C Cᴹᵒᵖ) : (MonoidalLeftAction.actionLeft C P).Linear k :=
+  inferInstanceAs (((twoSidedLinearTensorFunctor k C).obj P).Linear k)
+
+instance (Z : C) : (MonoidalLeftAction.actionRight (LinearTensor k C Cᴹᵒᵖ) Z).Additive :=
+  by
+    -- The right-action functor is evaluation of the additive two-sided functor at Z.
+    change (twoSidedLinearTensorFunctor k C ⋙ (evaluation C C).obj Z).Additive
+    infer_instance
+
+instance (Z : C) : (MonoidalLeftAction.actionRight (LinearTensor k C Cᴹᵒᵖ) Z).Linear k :=
+  by
+    -- The right-action functor is evaluation of the scalar-linear two-sided functor at Z.
+    change (twoSidedLinearTensorFunctor k C ⋙ (evaluation C C).obj Z).Linear k
+    infer_instance
 
 end ActionAPI
 

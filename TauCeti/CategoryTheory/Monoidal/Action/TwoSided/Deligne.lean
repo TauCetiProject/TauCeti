@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Finite
 import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 -- Compute the restriction comparisons and pure action data in the coherence proofs.
-import all TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
+import TauCeti.CategoryTheory.Monoidal.Envelope.Mat.Basic
 import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Basic
 import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.Coherence
 import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.LinearTensor
@@ -19,8 +19,8 @@ import all TauCeti.CategoryTheory.Monoidal.Action.TwoSided.LinearTensor
 # Tensor comparison for arbitrary Deligne-product objects
 
 Extend the two-sided tensor comparison to finite matrix families, naturally in
-both matrix families and the acted-on object. The complete monoidal action
-additionally requires the pentagon identity; both unit identities are proved here.
+both matrix families and the acted-on object. The finite-family endofunctor is
+the biproduct of its pure summands. The comparison satisfies both unit identities.
 
 ## References
 
@@ -34,38 +34,46 @@ open CategoryTheory MonoidalCategory MonoidalOpposite Limits
 
 namespace TauCeti.DeligneProduct
 
-universe u
+universe w u
 
-variable (k : Type u) [CommSemiring k] (C : Type u) [Category.{u} C]
+variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{u} C]
   [Preadditive C] [CategoryTheory.Linear k C] [MonoidalCategory C]
   [MonoidalPreadditive C] [MonoidalLinear k C] [HasFiniteBiproducts C]
 
 local instance : HasFiniteBiproducts (C ⥤ C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
-/-- Evaluation of the Deligne extension is the biproduct of its pure summands. -/
-noncomputable def twoSidedTensorPointwiseIso (M : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
-    ((twoSidedTensorFunctor k C).obj M).obj Z ≅
-      ⨁ fun i ↦ ((twoSidedLinearTensorFunctor k C).obj (M.X i)).obj Z := by
-  dsimp only [twoSidedTensorFunctor]
-  rw [lift_obj]
-  exact ((evaluation C C).obj Z).mapBiproduct _
-
 /-- Every finite-family two-sided endofunctor is additive in the acted-on object. -/
 instance (M : DeligneProduct k C Cᴹᵒᵖ) :
-    ((twoSidedTensorFunctor k C).obj M).Additive := by
-  dsimp only [twoSidedTensorFunctor]
-  rw [lift_obj]
-  change (⨁ fun i ↦ tensorRight (unmop (M.X i).snd) ⋙ tensorLeft (M.X i).fst).Additive
-  infer_instance
+    ((twoSidedTensorFunctor k C).obj M).Additive :=
+  inferInstanceAs (⨁ fun i ↦ tensorRight (unmop (M.X i).snd) ⋙ tensorLeft (M.X i).fst).Additive
+
+/-- The Deligne extension has the carrier of the biproduct of its linear tensor summands. -/
+theorem twoSidedTensorSummands_obj (M : DeligneProduct k C Cᴹᵒᵖ) :
+    (twoSidedTensorFunctor k C).obj M =
+      ⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i) := by
+  rw [twoSidedTensorFunctor_obj]
+  congr 1
 
 /-- The Deligne extension is the biproduct of its linear tensor summand functors. -/
 noncomputable def twoSidedTensorSummandsIso (M : DeligneProduct k C Cᴹᵒᵖ) :
     (twoSidedTensorFunctor k C).obj M ≅
-      ⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i) := by
-  dsimp only [twoSidedTensorFunctor]
-  rw [lift_obj]
-  exact Iso.refl _
+      ⨁ fun i ↦ (twoSidedLinearTensorFunctor k C).obj (M.X i) :=
+  eqToIso (twoSidedTensorSummands_obj k C M)
+
+/-- The summand comparison is transport along the defining object comparison. -/
+@[simp]
+theorem twoSidedTensorSummandsIso_hom_app (M : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
+    (twoSidedTensorSummandsIso k C M).hom.app Z =
+      eqToHom (congrArg (fun H : C ⥤ C ↦ H.obj Z) (twoSidedTensorSummands_obj k C M)) := by
+  simp only [twoSidedTensorSummandsIso, eqToIso.hom, eqToHom_app]
+
+/-- The inverse summand comparison reverses the defining object comparison. -/
+@[simp]
+theorem twoSidedTensorSummandsIso_inv_app (M : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
+    (twoSidedTensorSummandsIso k C M).inv.app Z =
+      eqToHom (congrArg (fun H : C ⥤ C ↦ H.obj Z) (twoSidedTensorSummands_obj k C M).symm) := by
+  simp only [twoSidedTensorSummandsIso, eqToIso.inv, eqToHom_app]
 
 /-- Every finite-family two-sided endofunctor is scalar-linear in the acted-on object. -/
 instance (M : DeligneProduct k C Cᴹᵒᵖ) :
@@ -92,6 +100,7 @@ private instance : (tensorComparisonSource k C).Additive := by
   infer_instance
 private instance (M : DeligneProduct k C Cᴹᵒᵖ) :
     ((tensorComparisonSource k C).obj M).Additive := by
+  -- Evaluation of the curried tensor source is tensoring by M followed by F.
   change (tensorLeft M ⋙ twoSidedTensorFunctor k C).Additive
   infer_instance
 private instance : (tensorComparisonTarget k C).Additive := by
@@ -99,43 +108,93 @@ private instance : (tensorComparisonTarget k C).Additive := by
   infer_instance
 private instance (M : DeligneProduct k C Cᴹᵒᵖ) :
     ((tensorComparisonTarget k C).obj M).Additive := by
+  -- Evaluation of the target is composition with the endofunctor F(M).
   change (twoSidedTensorFunctor k C ⋙
     (Functor.whiskeringRight C C C).obj ((twoSidedTensorFunctor k C).obj M)).Additive
   infer_instance
 /-- Restrict the Deligne extension to one-term linear tensor families. -/
-private noncomputable def tensorEmbeddingIso :
+noncomputable def tensorEmbeddingIso :
     Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C ≅
       twoSidedLinearTensorFunctor k C := by
+  -- The Deligne functor is the matrix lift of the linear tensor lift.
   change Mat_.embedding _ ⋙ Mat_.lift (LinearTensor.lift k (twoSidedTensorBifunctor C)) ≅ _
   refine Mat_.embeddingLiftIso _ ≪≫ NatIso.ofComponents (fun P ↦ ?_) ?_
-  · exact Iso.refl _
+  · exact eqToIso (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)
   · intro P Q f
-    change (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f ≫ 𝟙 _ =
-      𝟙 _ ≫ (LinearTensor.lift k (twoSidedTensorBifunctor C)).map f
-    simp only [Category.comp_id, Category.id_comp]
+    ext Z
+    dsimp only [eqToIso.hom, twoSidedLinearTensorFunctor]
+    -- Evaluate the naturality equation through the semireducible endofunctor carriers.
+    repeat' first | erw [NatTrans.comp_app] | erw [eqToHom_app]
+    erw [eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+    repeat' erw [Category.comp_id]
+
+/-- The restriction comparison projects the one-term biproduct with its object transport. -/
+@[simp]
+theorem tensorEmbeddingIso_hom_app (P : LinearTensor k C Cᴹᵒᵖ) :
+    (tensorEmbeddingIso k C).hom.app P =
+      eqToHom (twoSidedTensorFunctor_obj k C ((Mat_.embedding _).obj P)) ≫
+        biproduct.desc (fun _ : PUnit ↦
+          eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd)) := by
+  -- The defining object comparison is identity at the lifted biproduct carrier.
+  change (Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C))).hom.app P ≫
+    eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd) = 𝟙 _ ≫ biproduct.desc _
+  erw [Mat_.embeddingLiftIso_hom_app, Category.id_comp]
+  apply biproduct.hom_ext'
+  intro i
+  -- Check the projection formula after precomposing with each summand inclusion.
+  erw [biproduct.ι_desc_assoc, biproduct.ι_desc, Category.id_comp]
+  exact (Eq.refl _).symm
+
+/-- The inverse restriction comparison includes the summand with its inverse object transport. -/
+@[simp]
+theorem tensorEmbeddingIso_inv_app (P : LinearTensor k C Cᴹᵒᵖ) :
+    (tensorEmbeddingIso k C).inv.app P =
+      biproduct.lift (fun _ : PUnit ↦
+        eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd).symm) ≫
+          eqToHom (twoSidedTensorFunctor_obj k C ((Mat_.embedding _).obj P)).symm := by
+  -- The defining object comparison is identity at the lifted biproduct carrier.
+  change eqToHom (twoSidedTensorBifunctor_obj_obj C P.fst P.snd).symm ≫
+    (Mat_.embeddingLiftIso (LinearTensor.lift k (twoSidedTensorBifunctor C))).inv.app P =
+      biproduct.lift _ ≫ 𝟙 _
+  erw [Mat_.embeddingLiftIso_inv_app, Category.comp_id]
+  apply biproduct.hom_ext
+  intro i
+  -- Check the inverse formula after postcomposing with each summand projection.
+  erw [Category.assoc, biproduct.lift_π, Category.comp_id]
+  repeat' erw [eqToHom_refl]
+  exact (Eq.refl _).symm
+
+/-- Naturality of the restriction comparison, evaluated on an acted-on object. -/
+theorem tensorEmbeddingIso_hom_naturality_app {P Q : LinearTensor k C Cᴹᵒᵖ}
+    (f : P ⟶ Q) (Z : C) :
+    ((twoSidedTensorFunctor k C).map ((Mat_.embedding _).map f)).app Z ≫
+        ((tensorEmbeddingIso k C).app Q).hom.app Z =
+      ((tensorEmbeddingIso k C).app P).hom.app Z ≫
+        ((twoSidedLinearTensorFunctor k C).map f).app Z := by
+  exact congrArg (fun h ↦ h.app Z) ((tensorEmbeddingIso k C).hom.naturality f)
+
+/-- Naturality in the acted-on object of the forward restriction comparison. -/
+theorem tensorEmbeddingIso_hom_app_naturality (P : LinearTensor k C Cᴹᵒᵖ)
+    {Z Z' : C} (h : Z ⟶ Z') :
+    ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map h ≫
+        ((tensorEmbeddingIso k C).app P).hom.app Z' =
+      ((tensorEmbeddingIso k C).app P).hom.app Z ≫
+        ((twoSidedLinearTensorFunctor k C).obj P).map h :=
+  ((tensorEmbeddingIso k C).hom.app P).naturality h
+
+/-- Naturality in the acted-on object of the inverse restriction comparison. -/
+theorem tensorEmbeddingIso_inv_app_naturality (P : LinearTensor k C Cᴹᵒᵖ)
+    {Z Z' : C} (h : Z ⟶ Z') :
+    ((twoSidedLinearTensorFunctor k C).obj P).map h ≫
+        ((tensorEmbeddingIso k C).app P).inv.app Z' =
+      ((tensorEmbeddingIso k C).app P).inv.app Z ≫
+        ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map h :=
+  ((tensorEmbeddingIso k C).inv.app P).naturality h
 
 open scoped MonoidalLeftAction
 /-- Use the complete pure action while transporting its associativity comparison. -/
 noncomputable local instance : MonoidalLeftAction (LinearTensor k C Cᴹᵒᵖ) C :=
   twoSidedLinearTensorAction k C
-
-
-/-- Curried tensorator of the strong monoidal matrix embedding. -/
-private noncomputable def embeddingTensorNatIso :
-    Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
-      (Functor.whiskeringLeft _ _ _).obj (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) ≅
-        curriedTensor (LinearTensor k C Cᴹᵒᵖ) ⋙
-          (Functor.whiskeringRight _ _ _).obj (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) :=
-  NatIso.ofComponents
-    (fun P ↦ Functor.Monoidal.commTensorLeft (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) P)
-    (fun f ↦ by
-    apply NatTrans.ext
-    funext Q
-    change (Mat_.embedding _).map f ▷ (Mat_.embedding _).obj Q ≫
-      Functor.LaxMonoidal.μ (Mat_.embedding _) _ Q =
-        Functor.LaxMonoidal.μ (Mat_.embedding _) _ Q ≫ (Mat_.embedding _).map (f ▷ Q)
-    simpa only [Functor.Monoidal.μIso_hom] using
-      Functor.LaxMonoidal.μ_natural_left (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) f Q)
 
 
 /-- Transport the pure comparison along the monoidal embedding and its restriction. -/
@@ -147,7 +206,7 @@ private noncomputable def tensorComparisonPureNatIso :
         Functor.whiskeringRight C C C ⋙
           (Functor.whiskeringLeft _ _ _).obj
             (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ) ⋙ twoSidedTensorFunctor k C) :=
-  Functor.isoWhiskerRight (embeddingTensorNatIso k C)
+  Functor.isoWhiskerRight (Mat_.embeddingTensorNatIso (C := LinearTensor k C Cᴹᵒᵖ))
     ((Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C)) ≪≫
     Functor.associator (curriedTensor (LinearTensor k C Cᴹᵒᵖ))
       ((Functor.whiskeringRight _ _ _).obj (Mat_.embedding _))
@@ -164,20 +223,42 @@ private noncomputable def tensorComparisonPureNatIso :
       (tensorEmbeddingIso k C).symm)
 
 
+/-- Components of the transported pure comparison. -/
+private theorem tensorComparisonPureNatIso_hom_app_app (P Q : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    (((tensorComparisonPureNatIso k C).hom.app P).app Q).app Z =
+      ((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _) P Q)).app Z ≫
+        ((tensorEmbeddingIso k C).app (P ⊗ Q)).hom.app Z ≫ (αₗ P Q Z).hom ≫
+          ((tensorEmbeddingIso k C).app P).inv.app (Q ⊙ₗ Z : C) ≫
+            ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map
+              (((tensorEmbeddingIso k C).app Q).inv.app Z) := by
+  -- Keep restriction comparisons intact while expanding the transported comparison.
+  simp [-tensorEmbeddingIso_hom_app, -tensorEmbeddingIso_inv_app, tensorComparisonPureNatIso]
+  -- Evaluate the remaining composition-bifunctor comparisons through their curried carriers.
+  repeat' first | erw [Iso.trans_hom] | erw [NatTrans.comp_app]
+  simp [-tensorEmbeddingIso_hom_app, -tensorEmbeddingIso_inv_app, bifunctorComp₂₃FunctorObj]
+  -- Normalize the remaining restriction map under F and reassociate its components.
+  erw [tensorEmbeddingIso]
+  repeat' first | erw [Iso.trans_inv] | erw [NatTrans.comp_app] |
+    erw [Functor.map_comp] | erw [Category.assoc]
+  simp only [NatIso.ofComponents_inv_app]
+  exact (Eq.refl _).symm
+
 /-- The Deligne two-sided tensor comparison, natural in both matrix families and the
-acted-on object. Both unit identities hold; the pentagon remains to be proved. -/
+acted-on object. See `twoSidedTensorFunctor_map_leftUnitor` and
+`twoSidedTensorFunctor_map_rightUnitor` for its unit compatibilities. -/
 noncomputable def twoSidedTensorAssocNatIso :
     curriedTensor (DeligneProduct k C Cᴹᵒᵖ) ⋙
       (Functor.whiskeringRight _ _ _).obj (twoSidedTensorFunctor k C) ≅
         twoSidedTensorFunctor k C ⋙ Functor.whiskeringRight C C C ⋙
           (Functor.whiskeringLeft _ _ _).obj (twoSidedTensorFunctor k C) := by
+  -- The source and target aliases are the two additive curried comparison functors.
   change tensorComparisonSource k C ≅ tensorComparisonTarget k C
   apply Mat_.natIsoOfEmbeddingBifunctor
   exact tensorComparisonPureNatIso k C
 
 /-- The Deligne unit comparison is the restricted pure action unit comparison. -/
-private theorem tensorEmbeddingIso_unit :
-    twoSidedTensorUnitIso C k =
+theorem tensorEmbeddingIso_unit :
+    twoSidedTensorUnitIso k C =
       (tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ≪≫
         MonoidalLeftAction.actionUnitNatIso (LinearTensor k C Cᴹᵒᵖ) C := by
   apply Iso.ext
@@ -187,7 +268,8 @@ private theorem tensorEmbeddingIso_unit :
 
 
 /-- On one-term families, the comparison is the transported pure comparison. -/
-private theorem tensorComparison_hom_app_embedding (P Q : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+@[simp]
+theorem twoSidedTensorAssocNatIso_hom_app_embedding (P Q : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
     (((twoSidedTensorAssocNatIso k C).hom.app ((Mat_.embedding _).obj P)).app
       ((Mat_.embedding _).obj Q)).app Z =
       ((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _) P Q)).app Z ≫
@@ -200,93 +282,115 @@ private theorem tensorComparison_hom_app_embedding (P Q : LinearTensor k C Cᴹ�
     ((Mat_.embedding _).obj P)).app ((Mat_.embedding _).obj Q)).app Z = _
   -- The curried restriction endpoints are semireducible functor aliases.
   erw [Mat_.natIsoOfEmbeddingBifunctor_hom_app_embedding_embedding]
-  -- Retype the functor associators as identity morphisms before simplification.
-  change (((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _) P Q)).app Z ≫
-    (𝟙 _ ≫ (𝟙 _ ≫ (((tensorEmbeddingIso k C).app (P ⊗ Q)).hom.app Z ≫ ((αₗ P Q Z).hom ≫
-    (((tensorEmbeddingIso k C).app P).inv.app (Q ⊙ₗ Z : C) ≫ ((twoSidedTensorFunctor k C).obj
-    ((Mat_.embedding _).obj P)).map (((tensorEmbeddingIso k C).app Q).inv.app Z))))))) = _
-  simp only [Category.id_comp]
-
+  exact tensorComparisonPureNatIso_hom_app_app k C P Q Z
 
 omit [HasFiniteBiproducts C] in
-/-- Unit compatibility of the strong monoidal matrix embedding. -/
-private theorem embedding_leftUnitality
-    (P : LinearTensor k C Cᴹᵒᵖ) : (λ_ ((Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).obj P)).hom =
-      Functor.LaxMonoidal.μ (Mat_.embedding _) (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P ≫
-        (Mat_.embedding _).map (λ_ P).hom := by
-  have h := Functor.LaxMonoidal.left_unitality
-    (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) P
-  have hε : Functor.LaxMonoidal.ε (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) ▷
-      (Mat_.embedding _).obj P =
-        𝟙 ((Mat_.embedding _).obj (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ⊗
-          (Mat_.embedding _).obj P) := by
-    change 𝟙 ((Mat_.embedding _).obj (𝟙_ (LinearTensor k C Cᴹᵒᵖ))) ▷
-      (Mat_.embedding _).obj P = _
-    exact id_whiskerRight _ _
-  erw [hε, Category.id_comp] at h
-  exact h
+/-- Naturality of the pure action unit in the linear tensor functor form. -/
+private theorem tensorPureUnit_hom_naturality {Z Z' : C} (h : Z ⟶ Z') :
+    ((twoSidedLinearTensorFunctor k C).obj (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).map h ≫
+        (λₗ[LinearTensor k C Cᴹᵒᵖ] Z').hom =
+      (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom ≫ h :=
+  (MonoidalLeftAction.actionUnitNatIso (LinearTensor k C Cᴹᵒᵖ) C).hom.naturality h
 
-omit [HasFiniteBiproducts C] in
-/-- Unit compatibility of the strong monoidal matrix embedding. -/
-private theorem embedding_rightUnitality
-    (P : LinearTensor k C Cᴹᵒᵖ) : (ρ_ ((Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)).obj P)).hom =
-      Functor.LaxMonoidal.μ (Mat_.embedding _) P (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ≫
-        (Mat_.embedding _).map (ρ_ P).hom := by
-  have h := Functor.LaxMonoidal.right_unitality
-    (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) P
-  have hε : (Mat_.embedding _).obj P ◁
-      Functor.LaxMonoidal.ε (Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)) =
-        𝟙 ((Mat_.embedding _).obj P ⊗
-          (Mat_.embedding _).obj (𝟙_ (LinearTensor k C Cᴹᵒᵖ))) := by
-    change (Mat_.embedding _).obj P ◁
-      𝟙 ((Mat_.embedding _).obj (𝟙_ (LinearTensor k C Cᴹᵒᵖ))) = _
-    exact whiskerLeft_id _ _
-  erw [hε, Category.id_comp] at h
-  exact h
+/-- The Deligne unit is the restriction unit followed by the pure action unit. -/
+private theorem tensorUnitIso_hom_app_via_embedding (Z : C) :
+    (twoSidedTensorUnitIso k C).hom.app Z =
+      ((tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).hom.app Z ≫
+        (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom := by
+  rw [tensorEmbeddingIso_unit]
+  rfl
+
+/-- The unit component of the transported tensor comparison simplifies by restriction naturality. -/
+private theorem tensorComparisonLeftUnit_embedding (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    (((twoSidedTensorAssocNatIso k C).hom.app (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app
+        ((Mat_.embedding _).obj P)).app Z ≫
+          (twoSidedTensorUnitIso k C).hom.app
+            (((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).obj Z) =
+      ((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _)
+          (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P)).app Z ≫
+        ((tensorEmbeddingIso k C).app ((𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ⊗ P)).hom.app Z ≫
+          (αₗ (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P Z).hom ≫
+            (λₗ[LinearTensor k C Cᴹᵒᵖ] (P ⊙ₗ Z : C)).hom ≫
+              ((tensorEmbeddingIso k C).app P).inv.app Z := by
+  have hn := tensorEmbeddingIso_hom_app_naturality k C
+    (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) (((tensorEmbeddingIso k C).app P).inv.app Z)
+  have hu := tensorPureUnit_hom_naturality k C (((tensorEmbeddingIso k C).app P).inv.app Z)
+  -- The Deligne tensor unit is the embedded pure tensor unit.
+  erw [twoSidedTensorAssocNatIso_hom_app_embedding k C (𝟙_ _) P Z,
+    tensorUnitIso_hom_app_via_embedding]
+  -- Pin the C-valued carriers of the curried comparison before normalizing composition.
+  change (((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _)
+    (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P)).app Z ≫
+    ((tensorEmbeddingIso k C).app ((𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ⊗ P)).hom.app Z ≫
+    (αₗ (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P Z).hom ≫
+    ((tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).inv.app (P ⊙ₗ Z : C) ≫
+    ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj
+      (𝟙_ (LinearTensor k C Cᴹᵒᵖ)))).map (((tensorEmbeddingIso k C).app P).inv.app Z)) ≫
+    (((tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).hom.app
+      (((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).obj Z) ≫
+      (λₗ[LinearTensor k C Cᴹᵒᵖ]
+        (((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).obj Z)).hom) = _
+  simp only [Category.assoc]
+  rw [reassoc_of% hn]
+  -- Cancel the inverse restriction through the pure action object alias.
+  erw [Iso.inv_hom_id_app_assoc]
+  -- Unit naturality uses the same semireducible F-object carrier.
+  erw [hu]
+  exact (Eq.refl _).symm
+
+/-- The other unit component simplifies by inverse restriction naturality. -/
+private theorem tensorComparisonRightUnit_embedding (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
+    (((twoSidedTensorAssocNatIso k C).hom.app ((Mat_.embedding _).obj P)).app
+        (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app Z ≫
+          ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map
+            ((twoSidedTensorUnitIso k C).hom.app Z) =
+      ((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _) P
+          (𝟙_ (LinearTensor k C Cᴹᵒᵖ)))).app Z ≫
+        ((tensorEmbeddingIso k C).app (P ⊗ 𝟙_ (LinearTensor k C Cᴹᵒᵖ))).hom.app Z ≫
+          (αₗ P (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) Z).hom ≫
+            ((twoSidedLinearTensorFunctor k C).obj P).map
+              (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom ≫ ((tensorEmbeddingIso k C).app P).inv.app Z := by
+  have hn := tensorEmbeddingIso_inv_app_naturality k C P
+    (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom
+  -- The Deligne tensor unit is the embedded pure tensor unit.
+  erw [twoSidedTensorAssocNatIso_hom_app_embedding k C P (𝟙_ _) Z,
+    tensorUnitIso_hom_app_via_embedding]
+  -- Pin the C-valued carriers before evaluating the mapped unit comparison.
+  change (((twoSidedTensorFunctor k C).map (Functor.LaxMonoidal.μ (Mat_.embedding _) P
+    (𝟙_ (LinearTensor k C Cᴹᵒᵖ)))).app Z ≫
+    ((tensorEmbeddingIso k C).app (P ⊗ 𝟙_ (LinearTensor k C Cᴹᵒᵖ))).hom.app Z ≫
+    (αₗ P (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) Z).hom ≫
+    ((tensorEmbeddingIso k C).app P).inv.app
+      ((𝟙_ (LinearTensor k C Cᴹᵒᵖ)) ⊙ₗ Z : C) ≫
+    ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map
+      (((tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).inv.app Z)) ≫
+    ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map
+      (((tensorEmbeddingIso k C).app (𝟙_ (LinearTensor k C Cᴹᵒᵖ))).hom.app Z ≫
+        (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom) = _
+  simp only [Functor.map_comp, Category.assoc]
+  rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app]
+  -- The remaining identity map has a semireducible endofunctor carrier.
+  erw [CategoryTheory.Functor.map_id, Category.id_comp]
+  rw [← hn]
 
 /-- Left unit compatibility on one-term families. -/
 private theorem tensorLeftUnit_embedding (P : LinearTensor k C Cᴹᵒᵖ) (Z : C) :
     ((twoSidedTensorFunctor k C).map (λ_ ((Mat_.embedding _).obj P)).hom).app Z =
       (((twoSidedTensorAssocNatIso k C).hom.app (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app
         ((Mat_.embedding _).obj P)).app Z ≫
-          (twoSidedTensorUnitIso C k).hom.app
+          (twoSidedTensorUnitIso k C).hom.app
             (((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).obj Z) := by
-  let I := 𝟙_ (LinearTensor k C Cᴹᵒᵖ)
-  let E := Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)
-  let F := twoSidedTensorFunctor k C
-  let L := twoSidedLinearTensorFunctor k C
-  let ε := tensorEmbeddingIso k C
-  have hE := embedding_leftUnitality k C P
-  have hn := ((ε).hom.app
-    I).naturality
-      (((ε).app P).inv.app Z)
-  have hu := (MonoidalLeftAction.actionUnitNatIso (LinearTensor k C Cᴹᵒᵖ) C).hom.naturality
-    (((ε).app P).inv.app Z)
-  have hp : ((L).map (λ_ P).hom).app Z =
-      (αₗ I P Z).hom ≫ (λₗ[LinearTensor k C Cᴹᵒᵖ] (P ⊙ₗ Z : C)).hom :=
+  have he := tensorEmbeddingIso_hom_naturality_app k C (λ_ P).hom Z
+  have hp : ((twoSidedLinearTensorFunctor k C).map (λ_ P).hom).app Z =
+      (αₗ (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) P Z).hom ≫
+        (λₗ[LinearTensor k C Cᴹᵒᵖ] (P ⊙ₗ Z : C)).hom :=
     MonoidalLeftAction.leftUnitor_actionHom P Z
-  have he := congrArg (fun t ↦ t.app Z)
-    ((ε).hom.naturality (λ_ P).hom)
-  -- The matrix unit and embedded unit are semireducible aliases.
-  erw [hE, Functor.map_comp, NatTrans.comp_app]
-  change _ = (((twoSidedTensorAssocNatIso k C).hom.app (E.obj I)).app (E.obj P)).app Z ≫ _
-  erw [tensorComparison_hom_app_embedding, tensorEmbeddingIso_unit]
-  change ((F).map (Functor.LaxMonoidal.μ E I P)).app Z ≫ ((F).map (E.map (λ_ P).hom)).app Z =
-    (((F).map (Functor.LaxMonoidal.μ E I P)).app Z ≫ ((ε).app (I ⊗ P)).hom.app Z ≫ (αₗ I P Z).hom
-    ≫ ((ε).app I).inv.app (P ⊙ₗ Z : C) ≫ ((F).obj (E.obj I)).map (((ε).app P).inv.app Z)) ≫
-    ((ε).app I).hom.app (((F).obj (E.obj P)).obj Z) ≫ (λₗ[LinearTensor k C Cᴹᵒᵖ] (((F).obj (E.obj
-    P)).obj Z)).hom
-  simp only [Category.assoc]
-  change ((F).obj (E.obj I)).map (((ε).app P).inv.app Z) ≫ ((ε).app I).hom.app (((F).obj (E.obj
-    P)).obj Z) = ((ε).app I).hom.app (P ⊙ₗ Z : C) ≫ ((L).obj I).map (((ε).app P).inv.app Z) at hn
-  change ((L).obj I).map (((ε).app P).inv.app Z) ≫ (λₗ[LinearTensor k C Cᴹᵒᵖ] (((F).obj (E.obj
-    P)).obj Z)).hom = (λₗ[LinearTensor k C Cᴹᵒᵖ] (P ⊙ₗ Z : C)).hom ≫ ((ε).app P).inv.app Z at hu
-  change ((F).map (E.map (λ_ P).hom)).app Z ≫ ((ε).app P).hom.app Z = ((ε).app ((𝟙_ (LinearTensor
-    k C Cᴹᵒᵖ)) ⊗ P)).hom.app Z ≫ ((L).map (λ_ P).hom).app Z at he
-  rw [reassoc_of% hn]
-  simp only [Iso.inv_hom_id_app_assoc]
-  rw [hu, ← reassoc_of% hp, ← reassoc_of% he]
+  -- Evaluate the monoidal embedding's unit law before applying the component API.
+  erw [Mat_.embedding_leftUnitality P, Functor.map_comp, NatTrans.comp_app,
+    tensorComparisonLeftUnit_embedding]
+  rw [← reassoc_of% hp, ← reassoc_of% he]
   erw [Iso.hom_inv_id_app, Category.comp_id]
+  exact (Eq.refl _).symm
 
 /-- Left unit comparison obtained from the tensor and action-unit comparisons. -/
 private noncomputable def tensorLeftUnitNatIso :
@@ -294,7 +398,7 @@ private noncomputable def tensorLeftUnitNatIso :
       twoSidedTensorFunctor k C :=
   (twoSidedTensorAssocNatIso k C).app (𝟙_ (DeligneProduct k C Cᴹᵒᵖ)) ≪≫
     Functor.isoWhiskerLeft (twoSidedTensorFunctor k C)
-      ((Functor.whiskeringRight C C C).mapIso (twoSidedTensorUnitIso C k)) ≪≫
+      ((Functor.whiskeringRight C C C).mapIso (twoSidedTensorUnitIso k C)) ≪≫
     Functor.isoWhiskerLeft (twoSidedTensorFunctor k C)
       Functor.whiskeringRightObjIdIso ≪≫
     Functor.rightUnitor (twoSidedTensorFunctor k C)
@@ -303,10 +407,11 @@ private noncomputable def tensorLeftUnitNatIso :
 private theorem tensorLeftUnitNatIso_hom_app (M : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
     ((tensorLeftUnitNatIso k C).hom.app M).app Z =
       (((twoSidedTensorAssocNatIso k C).hom.app (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app M).app Z ≫
-        (twoSidedTensorUnitIso C k).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) := by
+        (twoSidedTensorUnitIso k C).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) := by
+  -- Whiskering by the identity functor and the functor unitor have identity components.
   change (((twoSidedTensorAssocNatIso k C).hom.app
     (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app M).app Z ≫
-      ((twoSidedTensorUnitIso C k).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) ≫
+      ((twoSidedTensorUnitIso k C).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) ≫
         𝟙 _ ≫ 𝟙 _) = _
   simp only [Category.comp_id]
 
@@ -321,6 +426,7 @@ private theorem tensorLeftUnitNatIso_eq :
   apply NatTrans.ext
   funext Z
   rw [tensorLeftUnitNatIso_hom_app]
+  -- The whiskered unitor and functor unitor evaluate to the mapped unitor and identity.
   change _ = ((twoSidedTensorFunctor k C).map (λ_ ((Mat_.embedding _).obj P)).hom).app Z ≫ 𝟙 _
   rw [Category.comp_id]
   exact (tensorLeftUnit_embedding k C P Z).symm
@@ -329,9 +435,10 @@ private theorem tensorLeftUnitNatIso_eq :
 theorem twoSidedTensorFunctor_map_leftUnitor (M : DeligneProduct k C Cᴹᵒᵖ) (Z : C) :
     ((twoSidedTensorFunctor k C).map (λ_ M).hom).app Z =
       (((twoSidedTensorAssocNatIso k C).hom.app (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app M).app Z ≫
-        (twoSidedTensorUnitIso C k).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) := by
+        (twoSidedTensorUnitIso k C).hom.app (((twoSidedTensorFunctor k C).obj M).obj Z) := by
   have h := congrArg (fun a ↦ (a.hom.app M).app Z) (tensorLeftUnitNatIso_eq k C)
   rw [tensorLeftUnitNatIso_hom_app] at h
+  -- The whiskered unitor and functor unitor evaluate to the mapped unitor and identity.
   change _ = ((twoSidedTensorFunctor k C).map (λ_ M).hom).app Z ≫ 𝟙 _ at h
   rw [Category.comp_id] at h
   exact h.symm
@@ -342,42 +449,19 @@ private theorem tensorRightUnit_embedding (P : LinearTensor k C Cᴹᵒᵖ) (Z :
       (((twoSidedTensorAssocNatIso k C).hom.app ((Mat_.embedding _).obj P)).app
         (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app Z ≫
           ((twoSidedTensorFunctor k C).obj ((Mat_.embedding _).obj P)).map
-            ((twoSidedTensorUnitIso C k).hom.app Z) := by
-  let I := 𝟙_ (LinearTensor k C Cᴹᵒᵖ)
-  let E := Mat_.embedding (LinearTensor k C Cᴹᵒᵖ)
-  let F := twoSidedTensorFunctor k C
-  let L := twoSidedLinearTensorFunctor k C
-  let ε := tensorEmbeddingIso k C
-  have hE := embedding_rightUnitality k C P
-  have hn := ((ε).inv.app P).naturality
-    ((MonoidalLeftAction.actionUnitNatIso (LinearTensor k C Cᴹᵒᵖ) C).hom.app Z)
-  have hp : ((L).map (ρ_ P).hom).app Z =
-      (αₗ P I Z).hom ≫
-        P ⊴ₗ (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom :=
+            ((twoSidedTensorUnitIso k C).hom.app Z) := by
+  have he := tensorEmbeddingIso_hom_naturality_app k C (ρ_ P).hom Z
+  have hp : ((twoSidedLinearTensorFunctor k C).map (ρ_ P).hom).app Z =
+      (αₗ P (𝟙_ (LinearTensor k C Cᴹᵒᵖ)) Z).hom ≫
+        ((twoSidedLinearTensorFunctor k C).obj P).map
+          (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom :=
     MonoidalLeftAction.rightUnitor_actionHom P Z
-  have he := congrArg (fun t ↦ t.app Z)
-    ((ε).hom.naturality (ρ_ P).hom)
-  -- The matrix unit and embedded unit are semireducible aliases.
-  erw [hE, Functor.map_comp, NatTrans.comp_app]
-  change _ = (((twoSidedTensorAssocNatIso k C).hom.app (E.obj P)).app (E.obj I)).app Z ≫ _
-  erw [tensorComparison_hom_app_embedding, tensorEmbeddingIso_unit]
-  change ((F).map (Functor.LaxMonoidal.μ E P I)).app Z ≫ ((F).map (E.map (ρ_ P).hom)).app Z =
-    (((F).map (Functor.LaxMonoidal.μ E P I)).app Z ≫ ((ε).app (P ⊗ 𝟙_ (LinearTensor k C
-    Cᴹᵒᵖ))).hom.app Z ≫ (αₗ P I Z).hom ≫ ((ε).app P).inv.app (I ⊙ₗ Z : C) ≫ ((F).obj (E.obj
-    P)).map (((ε).app I).inv.app Z)) ≫ ((F).obj (E.obj P)).map (((ε).app I).hom.app Z ≫
-    (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom)
-  simp only [Functor.map_comp, Category.assoc]
-  rw [← CategoryTheory.Functor.map_comp_assoc, Iso.inv_hom_id_app]
-  -- The pure action functor and linear tensor functor are semireducible aliases.
-  erw [CategoryTheory.Functor.map_id, Category.id_comp]
-  change ((L).obj P).map (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom ≫ ((ε).app P).inv.app Z = ((ε).app
-    P).inv.app (I ⊙ₗ Z : C) ≫ ((F).obj (E.obj P)).map (λₗ[LinearTensor k C Cᴹᵒᵖ] Z).hom at hn
-  change ((L).map (ρ_ P).hom).app Z = (αₗ P I Z).hom ≫ ((L).obj P).map (λₗ[LinearTensor k C Cᴹᵒᵖ]
-    Z).hom at hp
-  change ((F).map (E.map (ρ_ P).hom)).app Z ≫ ((ε).app P).hom.app Z = ((ε).app (P ⊗ 𝟙_
-    (LinearTensor k C Cᴹᵒᵖ))).hom.app Z ≫ ((L).map (ρ_ P).hom).app Z at he
-  rw [← hn, ← reassoc_of% hp, ← reassoc_of% he]
+  -- Evaluate the monoidal embedding's unit law before applying the component API.
+  erw [Mat_.embedding_rightUnitality P, Functor.map_comp, NatTrans.comp_app,
+    tensorComparisonRightUnit_embedding]
+  rw [← reassoc_of% hp, ← reassoc_of% he]
   erw [Iso.hom_inv_id_app, Category.comp_id]
+  exact (Eq.refl _).symm
 
 /-- Right unit comparison obtained from the tensor and action-unit comparisons. -/
 private noncomputable def tensorRightUnitNatIso :
@@ -387,7 +471,7 @@ private noncomputable def tensorRightUnitNatIso :
     ((evaluation (DeligneProduct k C Cᴹᵒᵖ) (C ⥤ C)).obj
       (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))) ≪≫
     Functor.isoWhiskerLeft (twoSidedTensorFunctor k C)
-      ((Functor.whiskeringLeft C C C).mapIso (twoSidedTensorUnitIso C k)) ≪≫
+      ((Functor.whiskeringLeft C C C).mapIso (twoSidedTensorUnitIso k C)) ≪≫
     Functor.isoWhiskerLeft (twoSidedTensorFunctor k C)
       Functor.whiskeringLeftObjIdIso ≪≫
     Functor.rightUnitor (twoSidedTensorFunctor k C)
@@ -397,10 +481,11 @@ private theorem tensorRightUnitNatIso_hom_app (M : DeligneProduct k C Cᴹᵒᵖ
     ((tensorRightUnitNatIso k C).hom.app M).app Z =
       (((twoSidedTensorAssocNatIso k C).hom.app M).app
         (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app Z ≫
-      ((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso C k).hom.app Z) := by
+      ((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso k C).hom.app Z) := by
+  -- Whiskering by the identity functor and the functor unitor have identity components.
   change (((twoSidedTensorAssocNatIso k C).hom.app M).app
     (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app Z ≫
-      (((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso C k).hom.app Z) ≫
+      (((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso k C).hom.app Z) ≫
         𝟙 _ ≫ 𝟙 _) = _
   simp only [Category.comp_id]
 
@@ -415,6 +500,7 @@ private theorem tensorRightUnitNatIso_eq :
   apply NatTrans.ext
   funext Z
   rw [tensorRightUnitNatIso_hom_app]
+  -- The whiskered unitor and functor unitor evaluate to the mapped unitor and identity.
   change _ = ((twoSidedTensorFunctor k C).map (ρ_ ((Mat_.embedding _).obj P)).hom).app Z ≫ 𝟙 _
   rw [Category.comp_id]
   exact (tensorRightUnit_embedding k C P Z).symm
@@ -424,9 +510,10 @@ theorem twoSidedTensorFunctor_map_rightUnitor (M : DeligneProduct k C Cᴹᵒᵖ
     ((twoSidedTensorFunctor k C).map (ρ_ M).hom).app Z =
       (((twoSidedTensorAssocNatIso k C).hom.app M).app
         (𝟙_ (DeligneProduct k C Cᴹᵒᵖ))).app Z ≫
-      ((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso C k).hom.app Z) := by
+      ((twoSidedTensorFunctor k C).obj M).map ((twoSidedTensorUnitIso k C).hom.app Z) := by
   have h := congrArg (fun a ↦ (a.hom.app M).app Z) (tensorRightUnitNatIso_eq k C)
   rw [tensorRightUnitNatIso_hom_app] at h
+  -- The whiskered unitor and functor unitor evaluate to the mapped unitor and identity.
   change _ = ((twoSidedTensorFunctor k C).map (ρ_ M).hom).app Z ≫ 𝟙 _ at h
   rw [Category.comp_id] at h
   exact h.symm

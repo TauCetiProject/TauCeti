@@ -314,6 +314,8 @@ theorem uncurry_bifunctor_ε :
   change Functor.LaxMonoidal.ε
     (Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _) = _
   simp
+  -- The two presentations of the one-term unit family are semireducible aliases.
+  erw [Category.id_comp]
 
 /-- The tensor comparison sends the tensor product of one-term families to the one-term
 family on their componentwise tensor product. -/
@@ -335,6 +337,8 @@ theorem uncurry_bifunctor_η :
   change Functor.OplaxMonoidal.η
     (Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _) = _
   simp
+  -- The two presentations of the one-term unit family are semireducible aliases.
+  erw [Category.id_comp]
 
 /-- The inverse tensor comparison is the inverse of the matrix embedding's tensor comparison. -/
 @[simp]

@@ -29,9 +29,11 @@ open CategoryTheory MonoidalCategory MonoidalOpposite Limits
 
 namespace TauCeti.DeligneProduct
 
-universe u
+universe w v u
 
-variable (C : Type u) [Category.{u} C] [MonoidalCategory C]
+section Pure
+
+variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 
 /-- Tensoring a pair of two-sided functors composes them in the left-action order. -/
 def twoSidedTensorPairAssocIso (X₁ X₂ Y₁ Y₂ : C) :
@@ -83,7 +85,16 @@ theorem twoSidedTensorPairUnitIso_hom_app (Z : C) :
     (twoSidedTensorPairUnitIso C).hom.app Z = (λ_ (Z ⊗ 𝟙_ C)).hom ≫ (ρ_ Z).hom := by
   simp [twoSidedTensorPairUnitIso]
 
-variable (k : Type u) [CommSemiring k] [Preadditive C] [CategoryTheory.Linear k C]
+/-- The inverse component of the pure tensor unit comparison. -/
+@[simp]
+theorem twoSidedTensorPairUnitIso_inv_app (Z : C) :
+    (twoSidedTensorPairUnitIso C).inv.app Z = (ρ_ Z).inv ≫ (λ_ (Z ⊗ 𝟙_ C)).inv := by
+  simp [twoSidedTensorPairUnitIso]
+
+end Pure
+
+variable (k : Type w) [CommSemiring k] (C : Type u) [Category.{u} C]
+  [MonoidalCategory C] [Preadditive C] [CategoryTheory.Linear k C]
   [MonoidalPreadditive C] [MonoidalLinear k C] [HasFiniteBiproducts C]
 
 /-- The Deligne tensor unit acts by the identity endofunctor. -/
@@ -91,5 +102,27 @@ noncomputable def twoSidedTensorUnitIso :
     (twoSidedTensorFunctor k C).obj (𝟙_ (DeligneProduct k C Cᴹᵒᵖ)) ≅ 𝟭 C :=
   twoSidedTensorPairIso k C (𝟙_ C) (mop (𝟙_ C)) ≪≫
     twoSidedTensorPairUnitIso C
+
+/-- The component formula of the Deligne unit comparison. -/
+@[simp]
+theorem twoSidedTensorUnitIso_hom_app (Z : C) :
+    (twoSidedTensorUnitIso k C).hom.app Z =
+      (twoSidedTensorPairIso k C (𝟙_ C) (mop (𝟙_ C))).hom.app Z ≫
+        (λ_ (Z ⊗ 𝟙_ C)).hom ≫ (ρ_ Z).hom := by
+  -- Evaluate the two natural transformations defining the composite comparison.
+  change (twoSidedTensorPairIso k C (𝟙_ C) (mop (𝟙_ C))).hom.app Z ≫
+    (twoSidedTensorPairUnitIso C).hom.app Z = _
+  rw [twoSidedTensorPairUnitIso_hom_app]
+
+/-- The inverse component formula of the Deligne unit comparison. -/
+@[simp]
+theorem twoSidedTensorUnitIso_inv_app (Z : C) :
+    (twoSidedTensorUnitIso k C).inv.app Z =
+      (ρ_ Z).inv ≫ (λ_ (Z ⊗ 𝟙_ C)).inv ≫
+        (twoSidedTensorPairIso k C (𝟙_ C) (mop (𝟙_ C))).inv.app Z := by
+  -- The inverse composite evaluates in the reverse order.
+  change (twoSidedTensorPairUnitIso C).inv.app Z ≫
+    (twoSidedTensorPairIso k C (𝟙_ C) (mop (𝟙_ C))).inv.app Z = _
+  rw [twoSidedTensorPairUnitIso_inv_app, Category.assoc]
 
 end TauCeti.DeligneProduct
