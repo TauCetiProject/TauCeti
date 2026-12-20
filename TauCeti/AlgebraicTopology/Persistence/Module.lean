@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.SetTheory.Cardinal.ENat
+import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.Algebra.Category.ModuleCat.Products
 import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
@@ -275,6 +276,14 @@ variable {R : Type*} [Ring R] {V W : PersistenceModule R} {A B : Finset ℝ}
 theorem IsCriticalSet.mono (h : V.IsCriticalSet A) (hAB : A ⊆ B) :
     V.IsCriticalSet B :=
   fun s t hst hgap ↦ h s t hst fun a ha ↦ hgap a (hAB ha)
+
+/-- A critical set for a persistence module is also a critical set for each retract. -/
+theorem IsCriticalSet.of_retract (h : V.IsCriticalSet A) (r : Retract W V) :
+    W.IsCriticalSet A := by
+  intro s t hst hgap
+  exact (MorphismProperty.isomorphisms _).of_retract
+    (((evaluation ℝ (ModuleCat.{0} R)).map (homOfLE hst)).retractArrowApp r)
+    (h s t hst hgap)
 
 /-- A critical set for a persistence module works for any isomorphic module. -/
 theorem IsCriticalSet.of_iso (h : V.IsCriticalSet A) (e : V ≅ W) :

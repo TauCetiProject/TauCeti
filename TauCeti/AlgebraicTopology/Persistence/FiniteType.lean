@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Persistence.Interval
 import Mathlib.CategoryTheory.Idempotents.FunctorCategories
 import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
-import Mathlib.CategoryTheory.MorphismProperty.Retract
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
@@ -323,32 +322,26 @@ private theorem complement {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (h
   let c := pointwiseBinaryBicone B U
   let e' : W ≅ c.pt :=
     e ≪≫ (biprod.uniqueUpToIso _ _ (pointwiseBinaryBicone.isBilimit B U)).symm
+  let r := c.retract_right.trans e'.symm.retract
   have hU : IsPFD U := by
     apply isPFD_iff.mpr
     intro x
     have := isPFD_iff.mp hW x
-    exact ((c.retract_right.trans e'.symm.retract).app x).moduleFinite
-  refine ⟨hU, ?_, ?_⟩
-  · apply isCriticalSet_iff.mpr
-    intro x y hxy hgap
-    have : IsIso (biprod.map (B.map (homOfLE hxy)) (U.map (homOfLE hxy))) := by
-      have hmap := isCriticalSet_iff.mp (h.of_iso e') x y hxy hgap
-      rw [pointwiseBinaryBicone_pt_map] at hmap
-      exact hmap
-    exact isIso_right_of_isIso_biprod_map (B.map (homOfLE hxy)) _
-  · have dim (x : ℝ) : Module.finrank 𝕜 (W.obj x) =
-        Module.finrank 𝕜 (B.obj x) + Module.finrank 𝕜 (U.obj x) := by
-      have := isPFD_iff.mp hU x
-      have : Module.Finite 𝕜 (B.obj x) :=
-        isPFD_iff.mp (isPFD_intervalModule (R := 𝕜) (hI := G.connected s t)) x
-      exact (e'.app x).toLinearEquiv.finrank_eq.trans (ModuleCat.finrank_biprod _ _)
-    refine Finset.sum_lt_sum (fun x _ ↦ (Nat.le_add_left _ _).trans_eq (dim x).symm)
-      ⟨s, hs, ?_⟩
-    have hmem := G.left_mem_bar hs hst
-    have hone : Module.finrank 𝕜 (B.obj s) = 1 :=
-      (G.coord hmem).toLinearEquiv.finrank_eq.trans (Module.finrank_self 𝕜)
-    rw [dim, hone]
-    exact Nat.lt_add_of_pos_left Nat.one_pos
+    exact (r.app x).moduleFinite
+  refine ⟨hU, h.of_retract r, ?_⟩
+  have dim (x : ℝ) : Module.finrank 𝕜 (W.obj x) =
+      Module.finrank 𝕜 (B.obj x) + Module.finrank 𝕜 (U.obj x) := by
+    have := isPFD_iff.mp hU x
+    have : Module.Finite 𝕜 (B.obj x) :=
+      isPFD_iff.mp (isPFD_intervalModule (R := 𝕜) (hI := G.connected s t)) x
+    exact (e'.app x).toLinearEquiv.finrank_eq.trans (ModuleCat.finrank_biprod _ _)
+  refine Finset.sum_lt_sum (fun x _ ↦ (Nat.le_add_left _ _).trans_eq (dim x).symm)
+    ⟨s, hs, ?_⟩
+  have hmem := G.left_mem_bar hs hst
+  have hone : Module.finrank 𝕜 (B.obj s) = 1 :=
+    (G.coord hmem).toLinearEquiv.finrank_eq.trans (Module.finrank_self 𝕜)
+  rw [dim, hone]
+  exact Nat.lt_add_of_pos_left Nat.one_pos
 
 /-- Adjoin the split summand to a finite barcode for the complement. -/
 private theorem prepend {U : PersistenceModule 𝕜} (hs : s ∈ G.points) (hst : s ≤ t)
@@ -436,12 +429,7 @@ public theorem IntervalDecomposition.finite_of_isFiniteType {R : Type} [Ring R] 
   refine Finite.of_finite_univ ((G.points.finite_toSet.biUnion fun x _ ↦ fin x).subset ?_)
   intro i _
   let r : Retract (F i) (∐ F) := ⟨Sigma.ι F i, Sigma.π F i, by simp⟩
-  have hc : (F i).IsCriticalSet G.A := by
-    apply PersistenceModule.isCriticalSet_iff.mpr
-    intro s t hst hgap
-    exact (MorphismProperty.isomorphisms _).of_retract
-      (((evaluation ℝ (ModuleCat.{0} R)).map (homOfLE hst)).retractArrowApp r)
-      (PersistenceModule.isCriticalSet_iff.mp (hA.of_iso D.iso) s t hst hgap)
+  have hc := (hA.of_iso D.iso).of_retract r
   have hn : ¬ IsZero (F i) := by
     obtain ⟨x, hx⟩ := D.nonempty i
     exact fun hz ↦ intervalModule_map_ne_zero (R := R) (hI := D.ordConnected i) (𝟙 x) hx hx
