@@ -59,6 +59,10 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
   `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
   isomorphisms of stalks and is quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
+  preserves the coheight of points.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
+  with nonempty iso locus is dominant.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_of_isDominant_of_comp_eq_ι`: a separated morphism with
   reduced source is an isomorphism over an open over which it has a section with dense range.
 
@@ -278,6 +282,23 @@ theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
   ((MorphismProperty.isomorphisms CommRingCat).arrow_mk_iso_iff
     (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
     (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
+
+/-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
+an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/
+theorem coheight_apply_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
+    Order.coheight (f x) = Order.coheight x := by
+  have := f.isIso_stalkMap_of_mem_isoLocus hx
+  refine WithBot.coe_injective ?_
+  rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
+  exact ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- A morphism to an irreducible scheme with nonempty iso locus is dominant: the iso locus is a
+nonempty, hence dense, open subset of the target, and it lies in the range. -/
+theorem isDominant_of_mem_isoLocus [PreirreducibleSpace Y] (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : IsDominant f :=
+  have := f.le_isoLocus_iff.mp le_rfl
+  ⟨(f.isoLocus.isOpen.dense ⟨_, hy⟩).mono fun _ hx ↦
+    (f.existsUnique_apply_eq_of_isIso_morphismRestrict _ hx).exists⟩
 
 /-- A morphism is quasi-finite at the points lying over its iso locus. -/
 theorem quasiFiniteAt_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :

@@ -32,6 +32,8 @@ field. The common definition and facts in this file are independent of either th
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint`: the codimension-one points of a scheme.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.eq_of_specializes`: a codimension-one
   generization of a codimension-one point is equal to it.
+* `TauCeti.AlgebraicGeometry.CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one`: a
+  codimension-one point differs from every point whose local ring does not have dimension one.
 * `TauCeti.AlgebraicGeometry.CodimensionOnePoint.notMem_iff_mem_range_of_compl_eq_iUnion_closure`:
   if the complement of an open is a union of prime divisors, its codimension-one points are their
   generic points.
@@ -78,6 +80,14 @@ lemma eq_of_specializes {X : Scheme.{u}} {x y : CodimensionOnePoint X}
   have := coheight_add_one_le <|
     lt_of_le_not_ge (Scheme.le_iff_specializes.mpr h) (mt Scheme.le_iff_specializes.mp hxy)
   norm_num [x.property, y.property] at this
+
+/-- A codimension-one point differs from every point whose local ring does not have Krull
+dimension one, such as a closed point of a surface: the local ring at a codimension-one point has
+dimension one. -/
+theorem coe_ne_of_ringKrullDim_stalk_ne_one {X : Scheme.{u}} (x : CodimensionOnePoint X) {p : X}
+    (hp : ringKrullDim (X.presheaf.stalk p) ≠ 1) : (x : X) ≠ p := by
+  rintro rfl
+  exact hp (by rw [ringKrullDim_stalk_eq_coheight, x.property, WithBot.coe_one])
 
 /-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
 of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. -/
