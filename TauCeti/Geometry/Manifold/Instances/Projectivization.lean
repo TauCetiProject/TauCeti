@@ -43,6 +43,8 @@ over `ℝ` the standard smooth structure on real projective space `ℝℙⁿ`.
 * `Projectivization.contMDiffOn_of_contDiffOn_mk`, `Projectivization.contMDiff_of_contDiffOn_mk`:
   a function on projective space given, on an open set or everywhere, by a `C^r` function of the
   nonzero homogeneous coordinates is `C^r` there.
+* `Projectivization.contMDiffOn_map_rep_div_map_rep`: a ratio `[v] ↦ φ v / γ v` of linear forms is
+  `C^r` where `γ` does not vanish.
 * `Projectivization.contMDiffAt_of_eventually_eq_mk`: a map to projective space given near a point
   by `C^r` nonzero homogeneous coordinates is `C^r` at that point.
 * `Projectivization.exists_contMDiffAt_eventually_eq_mk`: conversely, a map to projective space that
@@ -175,7 +177,8 @@ theorem contMDiffOn_insertNth_affineChart (i : Fin (n + 1)) (r : ℕ∞ω) :
 homogeneous coordinates by a function `F` which is `C^r` on the nonzero vectors spanning points of
 `s`, is `C^r` on `s`; for `r = ω` it is analytic there. On the affine open at `i` it is
 `z ↦ F (Fin.insertNth i 1 z)` read in the chart at `i`. A ratio `[v] ↦ φ v / γ v` of two linear
-forms, on the open set where `γ` does not vanish, is an example. -/
+forms, on the open set where `γ` does not vanish, is an example
+(`Projectivization.contMDiffOn_map_rep_div_map_rep`). -/
 theorem contMDiffOn_of_contDiffOn_mk {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {f : ℙ 𝕜 (Fin (n + 1) → 𝕜) → E} {F : (Fin (n + 1) → 𝕜) → E}
     {s : Set (ℙ 𝕜 (Fin (n + 1) → 𝕜))} {r : ℕ∞ω} (hs : IsOpen s)
@@ -211,6 +214,22 @@ theorem contMDiff_of_contDiffOn_mk {E : Type*} [NormedAddCommGroup E] [NormedSpa
     ContMDiff 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, E) r f := by
   rw [← contMDiffOn_univ]
   exact contMDiffOn_of_contDiffOn_mk isOpen_univ (hF.mono fun v ⟨hv, _⟩ ↦ hv) fun v hv _ ↦ hf v hv
+
+/-- **A ratio of linear forms is `C^r` where its denominator does not vanish.** For linear forms
+`φ` and `γ` on `𝕜ⁿ⁺¹`, the function `[v] ↦ φ v / γ v` on projective space, computed on
+representatives (`Projectivization.map_rep_div_map_rep_mk`), is `C^r` on the open set
+`Projectivization.linearProjectionDomain γ` where `γ` does not vanish; for `r = ω` it is analytic
+there. -/
+theorem contMDiffOn_map_rep_div_map_rep (φ γ : (Fin (n + 1) → 𝕜) →ₗ[𝕜] 𝕜) (r : ℕ∞ω) :
+    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜) r (fun x : ℙ 𝕜 (Fin (n + 1) → 𝕜) ↦ φ x.rep / γ x.rep)
+      (linearProjectionDomain γ) := by
+  -- Linear forms on `𝕜ⁿ⁺¹` are continuous.
+  let φ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := ⟨φ, φ.continuous_on_pi⟩
+  let γ' : (Fin (n + 1) → 𝕜) →L[𝕜] 𝕜 := ⟨γ, γ.continuous_on_pi⟩
+  refine contMDiffOn_of_contDiffOn_mk (isOpen_linearProjectionDomain γ'.continuous)
+    (φ'.contDiff.contDiffOn.div γ'.contDiff.contDiffOn fun v ⟨hv0, hmem⟩ ↦ ?_)
+    fun v hv _ ↦ map_rep_div_map_rep_mk φ γ hv
+  exact (mk_mem_linearProjectionDomain_iff γ hv0).1 hmem
 
 /-- A map to projective space which near `x` sends `y` to the line `[F y]` spanned by `C^r`
 nonzero homogeneous coordinates `F y` is `C^r` at `x`; for `r = ω` it is analytic there. In the

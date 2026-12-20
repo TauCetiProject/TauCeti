@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Embedding
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.LineBundle.ChernNumber
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
+import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.Geometry.Manifold.Projectivization.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -76,56 +77,38 @@ identification of `CP²` with `ℙ ℂ (Fin 3 → ℂ)`; it is `0` where `γ` va
 private def formRatio (φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ) (y : ComplexProjectiveSpace 2) : ℂ :=
   φ (homeomorphProjectivization 2 y).rep / γ (homeomorphProjectivization 2 y).rep
 
-/-- The ratio of two linear forms at a point `[v]` of `ℙ ℂ (Fin 3 → ℂ)`, computed on the chosen
-representative, is `φ v / γ v`: it does not depend on the representative. -/
-private theorem rep_div_rep_mk (φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ) {v : Fin 3 → ℂ} (hv : v ≠ 0) :
-    φ (Projectivization.mk ℂ v hv).rep / γ (Projectivization.mk ℂ v hv).rep = φ v / γ v := by
-  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ v hv
-  rw [← ha, Units.smul_def, map_smul, map_smul, smul_eq_mul, smul_eq_mul,
-    mul_div_mul_left _ _ a.ne_zero]
-
 /-- The ratio of two linear forms at the point of `CP²` corresponding to `[v]`. -/
 private theorem formRatio_of_eq_mk (φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ) {y : ComplexProjectiveSpace 2}
     {v : Fin 3 → ℂ} (hv : v ≠ 0)
     (hy : homeomorphProjectivization 2 y = Projectivization.mk ℂ v hv) :
     formRatio φ γ y = φ v / γ v := by
-  rw [formRatio, hy, rep_div_rep_mk]
-
-/-- At a vector `u` with `φ u = 0` and `γ u ≠ 0`, the function `v ↦ φ v / γ v` is differentiable
-with derivative `w ↦ φ w / γ u`. -/
-private theorem differentiableAt_div_and_fderiv_div_apply {φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ}
-    {u : Fin 3 → ℂ} (hφu : φ u = 0) (hγu : γ u ≠ 0) (w : Fin 3 → ℂ) :
-    DifferentiableAt ℂ (fun v ↦ φ v / γ v) u ∧ fderiv ℂ (fun v ↦ φ v / γ v) u w = φ w / γ u := by
-  have hφ : DifferentiableAt ℂ (fun v ↦ φ v) u := by
-    simpa using φ.toContinuousLinearMap.differentiableAt (x := u)
-  have hγ : DifferentiableAt ℂ (fun v ↦ (γ v)⁻¹) u :=
-    DifferentiableAt.inv (by simpa using γ.toContinuousLinearMap.differentiableAt (x := u)) hγu
-  have e : (fun v ↦ φ v / γ v) = fun v ↦ φ v * (γ v)⁻¹ := funext fun v ↦ div_eq_mul_inv _ _
-  rw [e]
-  refine ⟨hφ.mul hγ, ?_⟩
-  rw [fderiv_fun_mul hφ hγ]
-  have : fderiv ℂ (fun v ↦ φ v) u = φ.toContinuousLinearMap := by
-    simpa using φ.toContinuousLinearMap.fderiv (x := u)
-  simp [hφu, this, div_eq_mul_inv, mul_comm]
-
-/-- The ratio `[v] ↦ φ v / γ v` on `ℙ ℂ (Fin 3 → ℂ)` is holomorphic where `γ` does not vanish. -/
-private theorem contMDiffOn_rep_div_rep (φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ) (r : ℕ∞ω) :
-    ContMDiffOn 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) r (fun x : ℙ ℂ (Fin 3 → ℂ) ↦ φ x.rep / γ x.rep)
-      (Projectivization.linearProjectionDomain γ) := by
-  have hγ : Continuous γ := LinearMap.continuous_of_finiteDimensional γ
-  refine Projectivization.contMDiffOn_of_contDiffOn_mk
-    (Projectivization.isOpen_linearProjectionDomain hγ)
-    (φ.toContinuousLinearMap.contDiff.contDiffOn.div
-      γ.toContinuousLinearMap.contDiff.contDiffOn fun v hv ↦ ?_) fun v hv _ ↦ rep_div_rep_mk φ γ hv
-  obtain ⟨hv0, hmem⟩ := hv
-  simpa using (Projectivization.mk_mem_linearProjectionDomain_iff γ hv0).1 hmem
+  rw [formRatio, hy, Projectivization.map_rep_div_map_rep_mk]
 
 /-- The ratio of two linear forms is holomorphic where the denominator does not vanish. -/
 private theorem contMDiffOn_formRatio (φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ) (r : ℕ∞ω) :
     ContMDiffOn 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) r (formRatio φ γ)
       (homeomorphProjectivization 2 ⁻¹' Projectivization.linearProjectionDomain γ) :=
-  (contMDiffOn_rep_div_rep φ γ r).comp (contMDiff_homeomorphProjectivization r).contMDiffOn
-    fun _ hy ↦ hy
+  (Projectivization.contMDiffOn_map_rep_div_map_rep φ γ r).comp
+    (contMDiff_homeomorphProjectivization r).contMDiffOn fun _ hy ↦ hy
+
+/-- A point `y = [u]` of `CP²` with `γ u ≠ 0` lies in the open set where `γ` does not vanish. -/
+private theorem mem_linearProjectionDomain_of_eq_mk {γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ}
+    {y : ComplexProjectiveSpace 2} {u : Fin 3 → ℂ} (hu : u ≠ 0)
+    (hy : homeomorphProjectivization 2 y = Projectivization.mk ℂ u hu) (hγu : γ u ≠ 0) :
+    homeomorphProjectivization 2 y ∈ Projectivization.linearProjectionDomain γ := by
+  rw [hy]
+  exact (Projectivization.mk_mem_linearProjectionDomain_iff γ hu).2 hγu
+
+/-- The ratio `φ / γ` is holomorphic near every point `[u]` with `γ u ≠ 0`. -/
+private theorem contMDiffAt_formRatio {φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ} {y : ComplexProjectiveSpace 2}
+    {u : Fin 3 → ℂ} (hu : u ≠ 0) (hy : homeomorphProjectivization 2 y = Projectivization.mk ℂ u hu)
+    (hγu : γ u ≠ 0) (r : ℕ∞ω) :
+    ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) r (formRatio φ γ) y :=
+  (contMDiffOn_formRatio φ γ r).contMDiffAt
+    (((Projectivization.isOpen_linearProjectionDomain
+      (LinearMap.continuous_of_finiteDimensional γ)).preimage
+        (homeomorphProjectivization 2).continuous).mem_nhds
+      (mem_linearProjectionDomain_of_eq_mk hu hy hγu))
 
 /-- **The derivative of a ratio of linear forms along the line.** At a point `y = [u]` of `CP²`
 where `φ u = 0` and `γ u ≠ 0`, the derivative of `[v] ↦ φ v / γ v` sends a tangent vector whose
@@ -136,25 +119,30 @@ private theorem mfderiv_formRatio_apply {φ γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ
     (hw : mfderiv 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 2 → ℂ) (homeomorphProjectivization 2) y v =
       Projectivization.mfderivMk u w) :
     mfderiv 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) (formRatio φ γ) y v = φ w / γ u := by
-  have hγ : Continuous γ := LinearMap.continuous_of_finiteDimensional γ
-  have hdom : homeomorphProjectivization 2 y ∈ Projectivization.linearProjectionDomain γ := by
-    rw [hy]
-    exact (Projectivization.mk_mem_linearProjectionDomain_iff γ hu).2 hγu
   have hgd : MDifferentiableAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ)
       (fun x : ℙ ℂ (Fin 3 → ℂ) ↦ φ x.rep / γ x.rep) (homeomorphProjectivization 2 y) :=
-    ((contMDiffOn_rep_div_rep φ γ 1).contMDiffAt
-      ((Projectivization.isOpen_linearProjectionDomain hγ).mem_nhds hdom)).mdifferentiableAt
-        one_ne_zero
+    ((Projectivization.contMDiffOn_map_rep_div_map_rep φ γ 1).contMDiffAt
+      ((Projectivization.isOpen_linearProjectionDomain
+        (LinearMap.continuous_of_finiteDimensional γ)).mem_nhds
+          (mem_linearProjectionDomain_of_eq_mk hu hy hγu))).mdifferentiableAt one_ne_zero
   have hPd : MDifferentiableAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 2 → ℂ) (homeomorphProjectivization 2) y :=
     ((contMDiff_homeomorphProjectivization 1).mdifferentiableAt one_ne_zero)
-  obtain ⟨hFd, hF⟩ := differentiableAt_div_and_fderiv_div_apply hφu hγu w
-  have h := Projectivization.mfderiv_mfderivMk_of_eventually_eq hu (hy ▸ hgd) hFd
-    (Eventually.of_forall fun v hv ↦ rep_div_rep_mk φ γ hv) w
+  -- The quotient rule for `v ↦ φ v / γ v` at `u`, where `φ u = 0`.
+  have hF := φ.toContinuousLinearMap.hasFDerivAt.fun_div γ.toContinuousLinearMap.hasFDerivAt
+    (x := u) (by simpa using hγu)
+  simp only [LinearMap.coe_toContinuousLinearMap'] at hF
+  have h := Projectivization.mfderiv_mfderivMk_of_eventually_eq hu (hy ▸ hgd) hF.differentiableAt
+    (Eventually.of_forall fun v hv ↦ Projectivization.map_rep_div_map_rep_mk φ γ hv) w
   rw [← hy] at h
   -- `formRatio φ γ` is the ratio on `ℙ ℂ (Fin 3 → ℂ)` after the identification of the models.
   change mfderiv 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) ((fun x : ℙ ℂ (Fin 3 → ℂ) ↦ φ x.rep / γ x.rep) ∘
     homeomorphProjectivization 2) y v = _
-  rw [mfderiv_comp y hgd hPd, ContinuousLinearMap.comp_apply, hw, h, hF]
+  have hd : ((γ u)⁻¹ • (φ.toContinuousLinearMap - (φ u / γ u) • γ.toContinuousLinearMap)) w =
+      φ w / γ u := by
+    simp [hφu, div_eq_inv_mul]
+  rw [mfderiv_comp y hgd hPd, ContinuousLinearMap.comp_apply, hw, h, hF.fderiv]
+  -- The values of the derivative of `φ / γ` lie in the tangent space of `ℂ`, which is `ℂ`.
+  exact hd
 
 /-! ### The line -/
 
@@ -199,17 +187,8 @@ variable {φ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ}
 private theorem mdifferentiableAt_formRatio {γ : (Fin 3 → ℂ) →ₗ[ℂ] ℂ} {y : ComplexProjectiveSpace 2}
     {u : Fin 3 → ℂ} (hu : u ≠ 0) (hy : homeomorphProjectivization 2 y = Projectivization.mk ℂ u hu)
     (hγu : γ u ≠ 0) :
-    MDifferentiableAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) (formRatio φ γ) y := by
-  have hγ : Continuous γ := LinearMap.continuous_of_finiteDimensional γ
-  have hopen :
-      IsOpen (homeomorphProjectivization 2 ⁻¹' Projectivization.linearProjectionDomain γ) :=
-    (Projectivization.isOpen_linearProjectionDomain hγ).preimage
-      (homeomorphProjectivization 2).continuous
-  have hy' : y ∈ homeomorphProjectivization 2 ⁻¹' Projectivization.linearProjectionDomain γ := by
-    rw [mem_preimage, hy]
-    exact (Projectivization.mk_mem_linearProjectionDomain_iff γ hu).2 hγu
-  exact ((contMDiffOn_formRatio φ γ 1).contMDiffAt (hopen.mem_nhds hy')).mdifferentiableAt
-    one_ne_zero
+    MDifferentiableAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ) (formRatio φ γ) y :=
+  (contMDiffAt_formRatio hu hy hγu 1).mdifferentiableAt one_ne_zero
 
 /-- **The real derivative of a ratio of linear forms along the line.** At the point `[A u]` of the
 line of `A`, `u` the homogeneous coordinates of `z`, if `φ` vanishes on the range of `A` and
@@ -263,6 +242,12 @@ private theorem frameForm_apply_sphereVec (hα : ∀ x, α (A x) = x 0) (hβ : �
   | infty => simp [frameForm, sphereVec, hα]
   | coe t => simp [frameForm, sphereVec, hβ]
 
+/-- The frame form at `z` does not vanish at the point of the line over `z`. -/
+private theorem frameForm_apply_sphereVec_ne_zero (hα : ∀ x, α (A x) = x 0)
+    (hβ : ∀ x, β (A x) = x 1) (z : OnePoint ℂ) : frameForm α β z (A (sphereVec z)) ≠ 0 := by
+  rw [frameForm_apply_sphereVec hα hβ z]
+  exact one_ne_zero
+
 variable (φ α β) in
 /-- **The normal map of the line.** At the point `z` of the Riemann sphere, the real derivative of
 `φ / γ` at the point of the line, for the frame form `γ` at `z`, as a map from the tangent space of
@@ -270,6 +255,26 @@ variable (φ α β) in
 private def normalMap (hA : Injective A) (z : OnePoint ℂ) :
     TangentSpace 𝓘(ℝ, Fin 2 → ℂ) (lineEmb hA z) →L[ℝ] (OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z :=
   mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) (formRatio φ (frameForm α β z)) (lineEmb hA z)
+
+/-- At a finite point of the Riemann sphere, where the frame form is `β`, the normal map is the
+real derivative of `φ / β`, read in `ℂ`, the fibre of `𝒪(1)`. -/
+private theorem normalMap_apply_of_eq_coe (hA : Injective A) {z : OnePoint ℂ} {t : ℂ}
+    (hz : z = t) (v : TangentSpace 𝓘(ℝ, Fin 2 → ℂ) (lineEmb hA z)) :
+    id (α := ℂ) (normalMap φ α β hA z v) =
+      mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) (formRatio φ β) (lineEmb hA z) v := by
+  subst hz
+  -- `frameForm α β t` reduces to `β`, and the fibre of `𝒪(1)` is `ℂ`, by definition.
+  rfl
+
+/-- At `∞`, where the frame form is `α`, the normal map is the real derivative of `φ / α`, read in
+`ℂ`, the fibre of `𝒪(1)`. -/
+private theorem normalMap_apply_of_eq_infty (hA : Injective A) {z : OnePoint ℂ}
+    (hz : z = OnePoint.infty) (v : TangentSpace 𝓘(ℝ, Fin 2 → ℂ) (lineEmb hA z)) :
+    id (α := ℂ) (normalMap φ α β hA z v) =
+      mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) (formRatio φ α) (lineEmb hA z) v := by
+  subst hz
+  -- `frameForm α β ∞` reduces to `α`, and the fibre of `𝒪(1)` is `ℂ`, by definition.
+  rfl
 
 /-- The normal map sends a tangent vector whose image in `ℙ ℂ (Fin 3 → ℂ)` is the derivative of the
 projection along `w` to `φ w`. -/
@@ -279,8 +284,8 @@ private theorem normalMap_apply (hA : Injective A) (hφA : ∀ x, φ (A x) = 0)
     (hw : mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) (homeomorphProjectivization 2) (lineEmb hA z) v =
       Projectivization.mfderivMk (A (sphereVec z)) w) :
     normalMap φ α β hA z v = φ w := by
-  have h1 := frameForm_apply_sphereVec hα hβ z
-  exact (mfderiv_formRatio_line_apply hA hφA (h1 ▸ one_ne_zero) v w hw).trans (by rw [h1, div_one])
+  exact (mfderiv_formRatio_line_apply hA hφA (frameForm_apply_sphereVec_ne_zero hα hβ z) v w
+    hw).trans (by rw [frameForm_apply_sphereVec hα hβ z, div_one])
 
 /-- Every tangent vector of `CP²` at a point of the line is, in `ℙ ℂ (Fin 3 → ℂ)`, the derivative of
 the projection along some vector. -/
@@ -296,7 +301,7 @@ private theorem normalMap_smul (hA : Injective A) (hα : ∀ x, α (A x) = x 0)
     (hβ : ∀ x, β (A x) = x 1) (z : OnePoint ℂ) (c : ℂ) (v : Fin 2 → ℂ) :
     normalMap φ α β hA z (c • v) = c • (normalMap φ α β hA z v : ℂ) :=
   (mdifferentiableAt_formRatio _ (homeomorphProjectivization_line_eq_mk hA z)
-    ((frameForm_apply_sphereVec hα hβ z).symm ▸ one_ne_zero)).mfderiv_modelWithCornersSelf_smul
+    (frameForm_apply_sphereVec_ne_zero hα hβ z)).mfderiv_modelWithCornersSelf_smul
       ℝ c v
 
 /-- The normal map is onto when `φ` is not zero. -/
@@ -333,7 +338,7 @@ private theorem normalMap_eq_zero_iff (hA : Injective A) (hφA : ∀ x, φ (A x)
     rintro _ ⟨a, rfl⟩
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     exact mfderiv_formRatio_mfderiv_line hA hφA
-      ((frameForm_apply_sphereVec hα hβ z).symm ▸ one_ne_zero) a
+      (frameForm_apply_sphereVec_ne_zero hα hβ z) a
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   -- Both have real dimension two: the tangent plane of a real surface, and the kernel of a map
   -- from the real four-dimensional tangent space of `CP²` onto `ℂ`.
@@ -361,18 +366,10 @@ private theorem continuousAt_mfderiv_formRatio (hA : Injective A) {γ : (Fin 3 �
     ContinuousAt (fun p : TotalSpace (Fin 2 → ℂ)
         ((lineEmb hA : OnePoint ℂ → ComplexProjectiveSpace 2) *ᵖ (TangentSpace 𝓘(ℝ, Fin 2 → ℂ))) ↦
       (mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) (formRatio φ γ) (lineEmb hA p.proj) p.snd : ℂ)) p₀ := by
-  have hγ' : Continuous γ := LinearMap.continuous_of_finiteDimensional γ
-  have hopen :
-      IsOpen (homeomorphProjectivization 2 ⁻¹' Projectivization.linearProjectionDomain γ) :=
-    (Projectivization.isOpen_linearProjectionDomain hγ').preimage
-      (homeomorphProjectivization 2).continuous
-  have hmem : lineEmb hA p₀.proj ∈
-      homeomorphProjectivization 2 ⁻¹' Projectivization.linearProjectionDomain γ := by
-    rw [mem_preimage, homeomorphProjectivization_line_eq_mk hA]
-    exact (Projectivization.mk_mem_linearProjectionDomain_iff γ _).2 hγ
   have hG : ContMDiffAt 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) 1 (formRatio φ γ) (lineEmb hA p₀.proj) := by
     simpa only [modelWithCornersSelf_restrictScalars] using
-      (((contMDiffOn_formRatio φ γ 1).contMDiffAt (hopen.mem_nhds hmem)).restrictScalars ℝ)
+      ((contMDiffAt_formRatio _ (homeomorphProjectivization_line_eq_mk hA p₀.proj) hγ
+        1).restrictScalars ℝ)
   -- The derivative is the second component of the tangent map of `φ / γ`, after the projection of
   -- the pulled-back tangent bundle to the tangent bundle of `CP²`.
   have ht := (hG.continuousAt_tangentMap (x₀ := Pullback.lift _ p₀) le_rfl).comp
@@ -380,6 +377,22 @@ private theorem continuousAt_mfderiv_formRatio (hA : Injective A) {γ : (Fin 3 �
       (lineEmb hA : OnePoint ℂ → ComplexProjectiveSpace 2)).continuousAt
   exact (continuous_snd.comp (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ℂ)).continuous).continuousAt
     |>.comp ht
+
+/-- **The frame change of the normal map at a finite point `t ≠ 0`.** Read in the inverted frame
+of `𝒪(1)`, which changes by `t⁻¹`, the normal map is the real derivative of `φ / α`: along the line
+`φ / α = (β / α) (φ / β)` with `β / α = t⁻¹`. -/
+private theorem twistTransition_mul_normalMap_of_eq_coe (hA : Injective A) (hφA : ∀ x, φ (A x) = 0)
+    (hα : ∀ x, α (A x) = x 0) (hβ : ∀ x, β (A x) = x 1) {z : OnePoint ℂ} {t : ℂ} (hz : z = t)
+    (ht : t ≠ 0) (v : TangentSpace 𝓘(ℝ, Fin 2 → ℂ) (lineEmb hA z)) :
+    OnePoint.twistTransition (1 : ℤ) z OnePoint.infty z * id (α := ℂ) (normalMap φ α β hA z v) =
+      mfderiv 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, ℂ) (formRatio φ α) (lineEmb hA z) v := by
+  subst hz
+  obtain ⟨w, hw⟩ := exists_mfderiv_homeomorphProjectivization_eq hA t v
+  have h1 := normalMap_apply hA hφA hα hβ v w hw
+  have h2 := mfderiv_formRatio_line_apply hA hφA (γ := α) (z := t)
+    (by simp [sphereVec, hα, ht]) v w hw
+  simp only [OnePoint.twistTransition_coe_infty, OnePoint.affineChart_coe, h1, h2]
+  simp [sphereVec, hα, div_eq_inv_mul]
 
 /-- **The normal map is continuous on the pulled-back tangent bundle.** In the frame of `𝒪(1)` at a
 finite point, where the frame form is `β`, it is the derivative of `φ / β`. In the inverted frame at
@@ -412,26 +425,27 @@ private theorem continuous_normalMap (hA : Injective A) (hφA : ∀ x, φ (A x) 
     filter_upwards [hproj.continuousAt.preimage_mem_nhds
       ((isOpen_compl_singleton (x := (OnePoint.infty : OnePoint ℂ))).mem_nhds (by simp [h]))]
       with p hp
-    induction hq : p.proj using OnePoint.rec with
-    | infty => exact absurd hq hp
-    | coe t => rw [OnePoint.twistTransition_coe_coe, one_mul]; rfl
+    obtain ⟨t, hq⟩ := OnePoint.ne_infty_iff_exists.1 hp
+    have htr : OnePoint.twistTransition (1 : ℤ) p.proj t₀ p.proj = 1 := by
+      rw [← hq]
+      exact OnePoint.twistTransition_coe_coe ..
+    rw [htr, one_mul]
+    exact normalMap_apply_of_eq_coe hA hq.symm p.snd
   | infty =>
     -- Near `∞` the frame is the inverted one, where the coordinate is the derivative of `φ / α`.
     have hα₀ : α (A (sphereVec p₀.proj)) ≠ 0 := by simp [h, sphereVec, hα]
     refine (continuousAt_mfderiv_formRatio (φ := φ) hA p₀ hα₀).congr_of_eventuallyEq ?_
     filter_upwards [hproj.continuousAt.preimage_mem_nhds
       ((isOpen_compl_singleton (x := ((0 : ℂ) : OnePoint ℂ))).mem_nhds (by simp [h]))] with p hp
-    induction hq : p.proj using OnePoint.rec with
-    | infty => rw [OnePoint.twistTransition_self, one_mul]; rfl
-    | coe t =>
-      have ht : t ≠ 0 := by simpa [hq] using hp
-      obtain ⟨w, hw⟩ := exists_mfderiv_homeomorphProjectivization_eq hA p.proj p.snd
-      have h1 := normalMap_apply hA hφA hα hβ p.snd w hw
-      have h2 := mfderiv_formRatio_line_apply hA hφA (γ := α) (z := p.proj)
-        (by simp [hq, sphereVec, hα, ht]) p.snd w hw
-      rw [hq] at h1 h2
-      simp only [OnePoint.twistTransition_coe_infty, OnePoint.affineChart_coe, h1, h2]
-      simp [sphereVec, hα, div_eq_inv_mul]
+    rcases eq_or_ne p.proj OnePoint.infty with hq | hq
+    · have htr : OnePoint.twistTransition (1 : ℤ) p.proj OnePoint.infty p.proj = 1 := by
+        rw [hq]
+        exact OnePoint.twistTransition_self ..
+      rw [htr, one_mul]
+      exact normalMap_apply_of_eq_infty hA hq p.snd
+    · obtain ⟨t, ht'⟩ := OnePoint.ne_infty_iff_exists.1 hq
+      exact twistTransition_mul_normalMap_of_eq_coe hA hφA hα hβ ht'.symm
+        (by rintro rfl; exact hp ht'.symm) p.snd
 
 /-! ### The normal bundle of the line is `𝒪(1)` -/
 
@@ -444,14 +458,6 @@ private theorem finrank_normalSpace_lineEmb (hA : Injective A) (z : OnePoint ℂ
   change finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ = finrank ℝ ℂ
   rw [Module.finrank_pi_fintype]
   simp
-
-/-- The fibres of `𝒪(1)` are copies of `ℂ`, of real dimension two. -/
-private instance (z : OnePoint ℂ) :
-    FiniteDimensional ℝ ((OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z) :=
-  inferInstanceAs (FiniteDimensional ℝ ℂ)
-
-private instance (z : OnePoint ℂ) : T2Space ((OnePoint.twistCore (𝕜 := ℂ) 1).Fiber z) :=
-  inferInstanceAs (T2Space ℂ)
 
 /-- The identification of the normal spaces of the line with the fibres of `𝒪(1)` by the normal
 map. -/
@@ -515,6 +521,27 @@ private def normalComplexEquiv (hA : Injective A) (hφA : ∀ x, φ (A x) = 0) (
     continuous_toFun := e.continuous.comp (JN.fiberEquiv z).continuous
     continuous_invFun := (JN.fiberEquiv z).symm.continuous.comp e.symm.continuous }
 
+omit [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
+/-- The complex identification of a normal fibre with `𝒪(1)` reads the vector as a normal vector
+(`Bundle.ContinuousComplexStructure.fiberEquiv`) and applies the normal map. -/
+private theorem normalComplexEquiv_apply (hA : Injective A) (hφA : ∀ x, φ (A x) = 0) (hφ : φ ≠ 0)
+    (hα : ∀ x, α (A x) = x 0) (hβ : ∀ x, β (A x) = x 1)
+    (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) (z : OnePoint ℂ)
+    (v : letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
+      letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
+      ((lineEmb hA).normalComplexStructure infty_ne_zero
+        (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
+        (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)).Fiber z) :
+    letI := (lineEmb hA).normalSpaceFiberBundle infty_ne_zero hdim
+    letI := (lineEmb hA).normalSpaceVectorBundle infty_ne_zero hdim
+    normalComplexEquiv hA hφA hφ hα hβ hdim z v =
+      (lineEmb hA).isImmersion.normalSpaceEquivOfKer z infty_ne_zero (normalMap φ α β hA z)
+        (normalMap_eq_zero_iff hA hφA hφ hα hβ z) (finrank_normalSpace_lineEmb hA z)
+        (((lineEmb hA).normalComplexStructure infty_ne_zero
+          (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) hdim
+          (mapsTo_tangentRange_lineEmbedding hA ∞ infty_ne_zero)).fiberEquiv z v) :=
+  rfl
+
 omit [FiniteDimensional ℝ P] [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
 /-- The linear forms used to read the normal bundle of the line: a nonzero form `φ` vanishing on the
 plane `range A`, and forms `α`, `β` reading the two coordinates of `ℂ²` on it. -/
@@ -562,7 +589,7 @@ theorem evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbeddin
   rw [TauCeti.firstChernClass_eq_of_fiberwise (φ := normalComplexEquiv hA hφA hφ hα hβ hdim)
     ((hc.continuous.comp (JN.totalSpaceHomeomorph ℂ).continuous).congr fun v ↦ ?_)]
   · exact_mod_cast OnePoint.evalFundamentalClass_firstChernClass_twistCore 1
-  · rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply]
-    rfl
+  · rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
+      normalComplexEquiv_apply]
 
 end TauCeti.ComplexProjectiveSpace

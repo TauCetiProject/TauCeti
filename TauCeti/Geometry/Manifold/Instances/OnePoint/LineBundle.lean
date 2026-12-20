@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Core.Scalar
 public import TauCeti.Topology.VectorBundle.Trivialization
@@ -239,6 +241,14 @@ theorem twistCore_localTriv_scalarCoordChange (k : ℤ) (i j p : OnePoint 𝕜)
 instance isContMDiff_twistCore (k : ℤ) : (twistCore (𝕜 := 𝕜) k).IsContMDiff 𝓘(𝕜) ω :=
   (VectorBundleCore.isContMDiff_iff_contMDiffOn_coordChange_one _).2 fun x y ↦
     (contMDiffOn_twistTransition k x y).congr fun p _ ↦ by simp
+
+/-- The fibres of `𝒪(k)` are copies of `𝕜`, so they are Hausdorff. -/
+instance (k : ℤ) (x : OnePoint 𝕜) : T2Space ((twistCore (𝕜 := 𝕜) k).Fiber x) :=
+  inferInstanceAs (T2Space 𝕜)
+
+/-- The fibres of `𝒪(k)` on the Riemann sphere are copies of `ℂ`, of real dimension two. -/
+instance (k : ℤ) (x : OnePoint ℂ) : FiniteDimensional ℝ ((twistCore (𝕜 := ℂ) k).Fiber x) :=
+  inferInstanceAs (FiniteDimensional ℝ ℂ)
 
 /-! ### Sections -/
 

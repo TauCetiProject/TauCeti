@@ -66,6 +66,8 @@ open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
 namespace TauCeti.ComplexProjectiveSpace
 
+section ProjectiveSpace
+
 variable {n : ℕ} {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
   {P G : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
@@ -93,30 +95,34 @@ theorem normalIncidenceSign_lineEmbedding_eq_one_of_ne_zero (hA : Injective A)
   SmoothEmbedding.normalIncidenceSign_eq_one_of_ne_zero _ _ _ _ _ _
     (fun _ ↦ by simp [nijenhuis_ofComplexManifold]) h
 
+end ProjectiveSpace
+
+section ProjectivePlane
+
+variable {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ}
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
+
 /-- **The line of `CP²` through two points is counted with sign `1`.** For every smooth metric on
-`CPⁿ⁺¹` and two distinct points `x` of the Riemann sphere, the incidence sign of the line of an
-injective linear map `A : ℂ² → ℂⁿ⁺²` through the points, with its complex normal bundle read as a
-line bundle, is `1`. The normal bundle is a line bundle only in the projective plane, so the
-hypotheses force `n = 1`. There the normal bundle has first Chern number `1`
+`CP²` and two distinct points `x` of the Riemann sphere, the incidence sign of the line of an
+injective linear map `A : ℂ² → ℂ³` through the points, with its complex normal bundle read as a
+line bundle, is `1`. The metric `g` is an explicit argument since `CP²` carries no preferred
+metric instance. The normal bundle has first Chern number `1`
 (`TauCeti.ComplexProjectiveSpace.`
 `evalFundamentalClass_firstChernClass_normalComplexStructure_lineEmbedding`), so by the
 Riemann–Roch formula the normal operator has index `4`, and a solution vanishing at two distinct
 points vanishes: the normal operator augmented by the evaluation at the points is bijective. It is
 complex linear since `CP²` is a complex manifold. -/
 theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
-    [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
-    (hdim : finrank ℝ P = finrank ℝ (Fin (n + 1) → ℂ) - finrank ℝ ℂ) {ι : Type*} [Finite ι]
+    (g : RiemannianBundle (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hg : IsContMDiffRiemannianBundle 𝓘(ℝ, Fin 2 → ℂ) ∞ (Fin 2 → ℂ)
+      (fun y : ComplexProjectiveSpace 2 ↦ TangentSpace 𝓘(ℝ, Fin 2 → ℂ) y))
+    (hdim : finrank ℝ P = finrank ℝ (Fin 2 → ℂ) - finrank ℝ ℂ) {ι : Type*} [Finite ι]
     {x : ι → OnePoint ℂ} (hx : Injective x) (hcard : Nat.card ι = 2) :
     (lineEmbedding A hA ∞ (by simp)).normalIncidenceSign P ℂ
-      (ofComplexManifold (Fin (n + 1) → ℂ) (ComplexProjectiveSpace (n + 1))) (by simp) hdim
+      (ofComplexManifold (Fin 2 → ℂ) (ComplexProjectiveSpace 2)) (by simp) hdim
       (mapsTo_tangentRange_lineEmbedding hA ∞ (by simp))
       (isPseudoholomorphic_lineEmbedding hA ∞ (by simp)) x = 1 := by
-  -- The normal bundle is a line bundle, of real rank `2 = 2 (n + 1) - 2`, so `n = 1`.
-  obtain rfl : n = 1 := by
-    have h := (Fact.out : finrank ℝ P = 2 * finrank ℂ ℂ)
-    rw [hdim, Module.finrank_pi_fintype] at h
-    simp at h
-    omega
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   set f : SmoothEmbedding 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞ (OnePoint ℂ) (ComplexProjectiveSpace 2) :=
     lineEmbedding A hA ∞ hn
@@ -149,5 +155,7 @@ theorem normalIncidenceSign_lineEmbedding_eq_one (hA : Injective A)
     hdeg (SmoothEmbedding.isComplexLinearOperator_normalCauchyRiemannOperator (hn := hn) P ℂ
       (by simp) hdim hJ hf fun _ ↦ by simp [nijenhuis_ofComplexManifold]) (by norm_num)
     (by norm_num) hc4 hx (by rw [hcard]; norm_num) hind.ge
+
+end ProjectivePlane
 
 end TauCeti.ComplexProjectiveSpace
