@@ -99,12 +99,12 @@ theorem eventually_localLagrangian_comp_extChartAt_symm
   let e := extChartAt I x
   have hr : ∀ᶠ y in 𝓝 (e x), Set.range I ∈ 𝓝 y :=
     eventually_mem_nhds_iff.mpr (mem_interior_iff_mem_nhds.mp hx)
-  have he : e.target ∈ 𝓝 (e x) :=
+  have he : ∀ᶠ z in 𝓝 (e x), z ∈ e.target :=
     mem_interior_iff_mem_nhds.mp (I.isInteriorPoint_iff.mp hx)
   have hc : ContinuousAt e.symm (e x) :=
     continuousAt_extChartAt_symm (I := I) x
   have hev : ∀ᶠ z in 𝓝 (e x), z ∈ e.target ∧ e.symm z ∈ φ.source :=
-    (show ∀ᶠ z in 𝓝 (e x), z ∈ e.target from he).and (by
+    he.and (by
       apply hc.preimage_mem_nhds
       rw [e.left_inv (mem_extChartAt_source (I := I) x)]
       exact φ.open_source.mem_nhds hφ)
