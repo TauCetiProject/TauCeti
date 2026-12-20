@@ -310,8 +310,14 @@ theorem finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
       (formalCharacter q V).coeff (ε * q ^ m) - (formalCharacter q V).coeff (ε * q ^ (m + 2)) := by
   classical
   obtain ⟨n, m', ε', ⟨e''⟩⟩ := exists_linearEquiv_pi_ladderModule hq (V := V)
-  have := LadderModule.isSimpleModule hq (q := q) (m := m) (ε := ε)
-  have (i : Fin n) := LadderModule.isSimpleModule hq (q := q) (m := m' i) (ε := ε' i)
+  have :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m) (ε := ε)
+  have (i : Fin n) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m' i) (ε := ε' i)
   rw [finrank_linearMap_eq_natCard_of_linearEquiv_pi (k := ℂ) e'', formalCharacter_congr e'',
     formalCharacter_pi, MonoidAlgebra.coeff_sum, sum_apply, sum_apply,
     ← Finset.sum_sub_distrib]
@@ -330,7 +336,10 @@ theorem nonempty_linearEquiv_iff_formalCharacter_eq (hq : IsGenericQuantumParame
     have hV := finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq (V := V) p.1 p.2
     rw [h, ← finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq] at hV
     exact_mod_cast hV
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule hq (q := q) (m := p.1) (ε := p.2)
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := p.1) (ε := p.2)
   -- Mathlib supplies finite-dimensionality of the multiplicity spaces directly.
   exact ⟨(ladderModuleTensorHomEquiv hq).symm.trans ((DFinsupp.mapRange.linearEquiv fun p ↦
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _)
