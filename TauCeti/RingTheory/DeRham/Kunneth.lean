@@ -157,6 +157,21 @@ private def bidegreeEquiv (p q : ℕ) :
     ⋀[D]^p Ω[D⁄C] ⊗[D] ⋀[D]^q Ω[D⁄B] ≃ₗ[A] Forms A B p ⊗[A] Forms A C q :=
   IsBaseChange.tensorEquivOfIsPushout A (isBaseChange_left p) (isBaseChange_right q)
 
+/-- Let `g : Ω[D⁄B] → Ω[D⁄A]` send the image of `ω` in `Ω[D⁄B] ≃ D ⊗[C] Ω[C⁄A]` to the image of
+`ω` under `C → D`. Then the base change of `Ω^q_(C/A)` into `⋀^q_D Ω[D⁄B]`, followed by the map
+induced by `g`, is the pullback of forms along `C → D`. -/
+private theorem map_isBaseChange (g : Ω[D⁄B] →ₗ[D] Ω[D⁄A])
+    (hg : ∀ ω : Ω[C⁄A], g (map A B C D ω) = mapSemilinear (IsScalarTower.toAlgHom A C D) ω)
+    (q : ℕ) (β : Forms A C q) :
+    exteriorPower.map q g ((isBaseChange_map A B C D).exteriorPowerEquiv q (1 ⊗ₜ β)) =
+      pullback (IsScalarTower.toAlgHom A C D) q β := by
+  suffices h : (exteriorPower.map q g).restrictScalars C ∘ₗ
+      ((isBaseChange_map A B C D).exteriorPowerEquiv q).toLinearMap.restrictScalars C ∘ₗ
+        TensorProduct.mk C D (Forms A C q) 1 = pullbackTowerLinear A C D q by
+    simpa using LinearMap.congr_fun h β
+  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun m => ?_)
+  simp [Function.comp_def, hg]
+
 /-- The base change of `Ωᵖ_(B/A)` into `⋀ᵖ_D Ω[D⁄C]`, followed by the map induced by
 `Ω[D⁄C] → Ω[D⁄A]` inverse to the splitting, is the pullback of forms along `B → D`. -/
 private theorem map_inl_isBaseChange_left (p : ℕ) (α : Forms A B p) :
@@ -164,18 +179,10 @@ private theorem map_inl_isBaseChange_left (p : ℕ) (α : Forms A B p) :
     exteriorPower.map p ((prodEquivOfIsPushout A B C D).symm.toLinearMap ∘ₗ
         LinearMap.inl D Ω[D⁄C] Ω[D⁄B])
       ((isBaseChange_map A C B D).exteriorPowerEquiv p (1 ⊗ₜ α)) =
-      pullback (IsScalarTower.toAlgHom A B D) p α := by
-  have : Algebra.IsPushout A C B D := .symm inferInstance
-  suffices h : (exteriorPower.map p ((prodEquivOfIsPushout A B C D).symm.toLinearMap ∘ₗ
-        LinearMap.inl D Ω[D⁄C] Ω[D⁄B])).restrictScalars B ∘ₗ
-      ((isBaseChange_map A C B D).exteriorPowerEquiv p).toLinearMap.restrictScalars B ∘ₗ
-        TensorProduct.mk B D (Forms A B p) 1 = pullbackTowerLinear A B D p by
-    simpa using LinearMap.congr_fun h α
-  have hω (ω : Ω[B⁄A]) : (prodEquivOfIsPushout A B C D).symm (map A C B D ω, 0) =
-      mapSemilinear (IsScalarTower.toAlgHom A B D) ω := by
-    rw [prodEquivOfIsPushout_symm_inl_map, mapSemilinear_toAlgHom_apply]
-  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun m => ?_)
-  simp [Function.comp_def, hω]
+      pullback (IsScalarTower.toAlgHom A B D) p α :=
+  haveI : Algebra.IsPushout A C B D := .symm inferInstance
+  map_isBaseChange (B := C) (C := B) _ (fun ω =>
+    (prodEquivOfIsPushout_symm_inl_map ..).trans (mapSemilinear_toAlgHom_apply ω).symm) p α
 
 /-- The base change of `Ω^q_(C/A)` into `⋀^q_D Ω[D⁄B]`, followed by the map induced by
 `Ω[D⁄B] → Ω[D⁄A]` inverse to the splitting, is the pullback of forms along `C → D`. -/
@@ -183,17 +190,9 @@ private theorem map_inr_isBaseChange_right (q : ℕ) (β : Forms A C q) :
     exteriorPower.map q ((prodEquivOfIsPushout A B C D).symm.toLinearMap ∘ₗ
         LinearMap.inr D Ω[D⁄C] Ω[D⁄B])
       ((isBaseChange_map A B C D).exteriorPowerEquiv q (1 ⊗ₜ β)) =
-      pullback (IsScalarTower.toAlgHom A C D) q β := by
-  suffices h : (exteriorPower.map q ((prodEquivOfIsPushout A B C D).symm.toLinearMap ∘ₗ
-        LinearMap.inr D Ω[D⁄C] Ω[D⁄B])).restrictScalars C ∘ₗ
-      ((isBaseChange_map A B C D).exteriorPowerEquiv q).toLinearMap.restrictScalars C ∘ₗ
-        TensorProduct.mk C D (Forms A C q) 1 = pullbackTowerLinear A C D q by
-    simpa using LinearMap.congr_fun h β
-  have hω (ω : Ω[C⁄A]) : (prodEquivOfIsPushout A B C D).symm (0, map A B C D ω) =
-      mapSemilinear (IsScalarTower.toAlgHom A C D) ω := by
-    rw [prodEquivOfIsPushout_symm_inr_map, mapSemilinear_toAlgHom_apply]
-  refine exteriorPower.linearMap_ext (AlternatingMap.ext fun m => ?_)
-  simp [Function.comp_def, hω]
+      pullback (IsScalarTower.toAlgHom A C D) q β :=
+  map_isBaseChange _ (fun ω =>
+    (prodEquivOfIsPushout_symm_inr_map ..).trans (mapSemilinear_toAlgHom_apply ω).symm) q β
 
 /-- The Künneth map is the composite of the bidegree comparison, the wedge product into the
 exterior powers of `Ω[D⁄C] × Ω[D⁄B]`, and the splitting of `Ω[D⁄A]`. -/
