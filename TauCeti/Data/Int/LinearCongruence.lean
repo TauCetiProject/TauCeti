@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
-import TauCeti.Data.ZMod.Units
 
 /-!
 # Reduced integer solutions to linear congruences
@@ -35,14 +35,14 @@ namespace Int
 /-- **A reduced integer solution to a linear congruence.** With `a` coprime to `m` there is an
 `r` in `[0, m)` solving `a * r ≡ b (mod m)`.
 
-This is `ZMod.exists_dvd_sub_val_mul` repackaged from a residue class into its canonical integer
-representative. -/
+This is `ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd` repackaged from a residue class into its canonical
+integer representative. -/
 lemma exists_nonneg_lt_and_dvd_mul_sub (a b : ℤ) (m : ℕ) (hm_pos : 0 < m)
     (ham : Int.gcd a m = 1) :
     ∃ r : ℤ, 0 ≤ r ∧ r < m ∧ (m : ℤ) ∣ a * r - b := by
   have : NeZero m := ⟨hm_pos.ne'⟩
-  have hunit : IsUnit ((a : ℤ) : ZMod m) := Int.isUnit_intCast_iff_gcd_eq_one.mpr ham
-  obtain ⟨r, hr⟩ := ZMod.exists_dvd_sub_val_mul m b a hunit
+  obtain ⟨r, hr⟩ :=
+    (ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd m b a).mpr (by rw [ham]; exact one_dvd b)
   refine ⟨(r.val : ℤ), Int.natCast_nonneg _, by exact_mod_cast r.val_lt, ?_⟩
   rw [← neg_sub, mul_comm]
   exact dvd_neg.mpr hr
