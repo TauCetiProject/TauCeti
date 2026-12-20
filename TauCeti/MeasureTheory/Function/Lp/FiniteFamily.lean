@@ -103,7 +103,8 @@ theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {β : Type*} {s : Finset β} {f
     (hb : ∀ i ∈ s, (eLpNorm (g i) p μ).toReal ≤ b i) :
     MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ ∑ i ∈ s, b i := by
   refine ⟨(memLp_finsetSum' s hg).ae_eq hfg.symm, ?_⟩
-  rw [eLpNorm_congr_ae hfg]
+  simp only [toReal_eLpNorm] at hb
+  rw [eLpNorm_congr_ae hfg, toReal_eLpNorm]
   exact (lpNorm_sum_le hg Fact.out).trans (Finset.sum_le_sum hb)
 
 end TauCeti
