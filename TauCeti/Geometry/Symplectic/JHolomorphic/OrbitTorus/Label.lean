@@ -158,17 +158,14 @@ theorem exists_contMDiff_apply_im_eq_two_mul {n : ℕ∞ω}
   -- The coefficients on `ℂ` are smooth.
   have hSim (v : ℂ) : ContDiff ℝ n fun z : ℂ ↦ S z.im v :=
     (hS.comp Complex.imCLM.contDiff).clm_apply contDiff_const
-  refine ⟨ν, μ, ?_, ?_, fun z w ↦ ?_⟩
-  · refine (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top ν).2 ?_
-    rw [Function.comp_def, hνc]
-    simp only [ν₀, LinearMap.complexCoeff_def, ContinuousLinearMap.coe_coe]
-    exact contMDiff_iff_contDiff.2
-      ((((hSim 1).sub (contDiff_const.mul (hSim I))).div_const 2).div_const 2)
-  · refine (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top μ).2 ?_
-    rw [Function.comp_def, hμc]
-    simp only [μ₀, LinearMap.conjCoeff_def, ContinuousLinearMap.coe_coe]
-    exact contMDiff_iff_contDiff.2
-      ((((hSim 1).add (contDiff_const.mul (hSim I))).div_const 2).div_const 2)
+  have hq {f : ℂ ⧸ Λ → ℂ} (hf : ContDiff ℝ n fun z : ℂ ↦ f z) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n f :=
+    (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ω) le_top f).2
+      (contMDiff_iff_contDiff.2 (by rwa [Function.comp_def]))
+  refine ⟨ν, μ, hq ?_, hq ?_, fun z w ↦ ?_⟩
+  · simp only [hνc, ν₀, LinearMap.complexCoeff_def, ContinuousLinearMap.coe_coe]
+    exact (((hSim 1).sub (contDiff_const.mul (hSim I))).div_const 2).div_const 2
+  · simp only [hμc, μ₀, LinearMap.conjCoeff_def, ContinuousLinearMap.coe_coe]
+    exact (((hSim 1).add (contDiff_const.mul (hSim I))).div_const 2).div_const 2
   · rw [congrFun hνc z, congrFun hμc z]
     have h := DFunLike.congr_fun (LinearMap.eq_wirtingerPartsCLM (S z.im : ℂ →ₗ[ℝ] ℂ)) w
     rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
@@ -209,6 +206,20 @@ private theorem contDiff_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ}
     ring
   rw [hS]
   exact ((hc hν).smul contDiff_const).add ((hc hμ).smul contDiff_const)
+
+omit [DiscreteTopology Λ] in
+/-- A loop with coefficients `S (Im z) w = 2 (ν z w + μ z conj w)` on `ℂ ⧸ Λ` is `d`-periodic when
+`d i` is a period. -/
+private theorem periodic_of_apply_im_eq_two_mul {ν μ : ℂ ⧸ Λ → ℂ} (hdΛ : (d * I : ℂ) ∈ Λ)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) : Periodic S d := fun t ↦ by
+  have hz : (((t + d : ℝ) * I : ℂ) : ℂ ⧸ Λ) = ((t * I : ℂ) : ℂ ⧸ Λ) := by
+    rw [ofReal_add, add_mul]
+    exact QuotientAddGroup.mk_add_of_mem _ hdΛ
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  have h₁ := hνμ ((t + d : ℝ) * I) w
+  have h₂ := hνμ (t * I) w
+  rw [mul_I_im, ofReal_re] at h₁ h₂
+  rw [h₁, h₂, hz]
 
 end Coefficients
 
@@ -538,8 +549,9 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
   obtain ⟨ν₁, μ₁, hν₁, hμ₁, hνμ₁⟩ := exists_contMDiff_apply_im_eq_two_mul hΛ (hSfs 0) (hSfp 0)
   have h₁ := torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 hSm (hSfs 0) hSmper
     (hSfp 0) hSmsym (hSfsym' 0) (by simp only [prop, hSfret 0]; rw [hGm, Set.Icc.coe_one, one_mul])
-    (fun τ hτ t ht ↦ hδmU t ht _ ((norm_add_smul_sub_sub_self_le hτ).trans_lt
-      (by simpa [hGm, projIcc_div_mul hd ht] using (hclose 0 t ht).trans_le (min_le_left _ _))))
+    (fun τ hτ t ht ↦ hδmU t ht _ ((norm_add_smul_sub_sub_self_le hτ).trans_lt (by
+      have h := (hclose 0 t ht).trans_le (min_le_left _ _)
+      rwa [hGm, projIcc_div_mul hd ht] at h)))
     (orbitTorusTwistSign_comp_zero_ne_zero hSmne) hνm hμm hνμm hν₁ hμ₁ hνμ₁
     (torusTwistSign_orbitTorusRotatingLoop A hp hp_top hℓ hd he₁ he₂ hνm hμm hνμm 0)
   -- Step 2: along the loops realizing the homotopy, whose return maps stay nondegenerate.
@@ -551,8 +563,8 @@ private theorem torusTwistSign_zero_eq_of_det_ne_zero (hp : 1 < p) (hp_top : p �
   exact torusTwistSign_eq_of_forall_isUnit A hp hp_top hℓ hd he₁ he₂ 0 (hSfs 1) hS (hSfp 1) hper
     (hSfsym' 1) hsym (by simp only [prop, hSfret 1]; rw [hGS, Set.Icc.coe_one, one_mul])
     (fun τ hτ t ht ↦ hδSU t ht _ ((norm_add_smul_sub_sub_le hτ).trans_lt (by
-      rw [norm_sub_rev]
-      simpa [hGS, projIcc_div_mul hd ht] using (hclose 1 t ht).trans_le (min_le_right _ _))))
+      have h := (hclose 1 t ht).trans_le (min_le_right _ _)
+      rwa [hGS, projIcc_div_mul hd ht, norm_sub_rev] at h)))
     (orbitTorusTwistSign_comp_zero_ne_zero (by simp only [prop, hSfret 1]; exact hGne 1)) hν₂ hμ₂
     hνμ₂ hν hμ hνμ h₂
 
@@ -622,9 +634,9 @@ private theorem torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit (hp
 
 /-- **The twisted signs of an orbit torus are the signs of its return map.** Let `ℂ ⧸ Λ` be the
 orbit torus with periods `e (1, 0) = ℓ` and `e (0, 1) = d i`, and let its normal operator
-`∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a `d`-periodic
-loop `S` of symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`, so that `S`
-is smooth. Let `P` be
+`∂bar + ν + μ conj`, with smooth coefficients, be the orbit-torus operator of a loop `S` of
+symmetric real-linear maps of `ℂ`: `S (Im z) w = 2 (ν z w + μ z conj w)`, so that `S` is smooth
+and `d`-periodic. Let `P` be
 the matrix in the basis `(1, i)` of the return map `Ψ(d)` of the loop equation `w' = i S(t) w`.
 For every sign character `χ` whose sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed by
 the return map is nonzero, the determinant sign of the operator twisted by `χ` is that sign:
@@ -635,8 +647,7 @@ So when `P` has neither `1` nor `-1` as an eigenvalue, the label of the orbit to
 return map prescribes, for every such loop. -/
 theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
     (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    {S : ℝ → ℂ →L[ℝ] ℂ} (hper : Periodic S d)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
+    {S : ℝ → ℂ →L[ℝ] ℂ} (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w)) {χ : Λ →+ ZMod 2}
     (hχ : orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
@@ -647,6 +658,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
         ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
           ℂ →ₗ[ℝ] ℂ)) (χ.comp e.toAddMonoidHom) := by
   have hS := contDiff_of_apply_im_eq_two_mul hν hμ hνμ
+  have hper := periodic_of_apply_im_eq_two_mul (he₂ ▸ (e (0, 1)).property) hνμ
   have he₁' : (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ := by rw [he₁, Nat.cast_one, one_mul]
   have he₂' : (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
     rw [he₂]
@@ -678,8 +690,7 @@ the twist label of the four signs, satisfies
 theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
     (hrank : Module.finrank ℤ Λ = 2) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
     (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
-    {S : ℝ → ℂ →L[ℝ] ℂ} (hper : Periodic S d)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
+    {S : ℝ → ℂ →L[ℝ] ℂ} (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
     (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
     (hP : ∀ k ≠ 0, (1 - LinearMap.toMatrix basisOneI basisOneI
@@ -704,8 +715,8 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
   -- All four twisted signs are the signs of the return map, read through the basis `e`.
   have hs : torusTwistSign A hν hμ hp hp_top =
       orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hper
-      hsym hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _)]
+    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
+      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _)]
     congr 1
   have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
       twistLabel (by simp) (orbitTorusTwistSign P) :=

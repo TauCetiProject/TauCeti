@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.Normalization
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
@@ -35,6 +36,12 @@ the hyperbolic matrices (`TauCeti.GLSymplectic.reindex_coe_hyperbolic`) and the 
 `2 - 2 cosh x` and `2 - 2 cos (b t)` respectively
 (`TauCeti.GLSymplectic.det_one_sub_coe_hyperbolic`,
 `TauCeti.GLSymplectic.det_one_sub_coe_map_ofUnitary_diagonalExpPath_apply`).
+
+**Real-linear maps of `ℂ`.** Read in the basis `(1, i)` of `ℂ` (`Complex.basisOneI`) and reindexed
+by `finSumFinEquiv`, a real-linear map `f` of `ℂ` is a matrix `TauCeti.toSumMatrix f` indexed by
+`Fin 1 ⊕ Fin 1`, and a matrix `M` so indexed is a real-linear map `TauCeti.ofSumMatrix M` of `ℂ`.
+Both readings are continuous and preserve determinants (`TauCeti.det_toSumMatrix`,
+`TauCeti.det_ofSumMatrix`), so a determinant-one map of `ℂ` is a symplectic `2 × 2` matrix.
 
 ## References
 
@@ -235,5 +242,75 @@ theorem conleyZehnderIndex_rotationLoop {k : ℤ} (hk : Even k) :
   ring
 
 end GLSymplectic
+
+/-! ### Real-linear maps of `ℂ` as matrices indexed by `Fin 1 ⊕ Fin 1` -/
+
+/-- A real-linear map of `ℂ` as a matrix indexed by `Fin 1 ⊕ Fin 1`: its matrix in the basis
+`(1, i)`, reindexed from `Fin 2`. -/
+def toSumMatrix (f : ℂ →L[ℝ] ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
+  reindex finSumFinEquiv.symm finSumFinEquiv.symm
+    (LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ))
+
+/-- Reindexed to `Fin 2`, `toSumMatrix f` is the matrix of `f` in the basis `(1, i)`. -/
+theorem reindex_toSumMatrix (f : ℂ →L[ℝ] ℂ) :
+    reindex finSumFinEquiv finSumFinEquiv (toSumMatrix f) =
+      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) := by
+  simp [toSumMatrix]
+
+/-- `toSumMatrix` preserves determinants. -/
+@[simp]
+theorem det_toSumMatrix (f : ℂ →L[ℝ] ℂ) : (toSumMatrix f).det = f.det := by
+  rw [toSumMatrix, det_reindex_self, LinearMap.det_toMatrix]
+
+/-- `toSumMatrix` is continuous. -/
+theorem continuous_toSumMatrix : Continuous toSumMatrix := by
+  let L : (ℂ →L[ℝ] ℂ) →ₗ[ℝ] Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
+    (reindexLinearEquiv ℝ ℝ finSumFinEquiv.symm finSumFinEquiv.symm).toLinearMap ∘ₗ
+      (LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ ContinuousLinearMap.coeLM ℝ
+  exact L.continuous_of_finiteDimensional.congr fun f ↦ by simp [L, toSumMatrix]
+
+/-- A matrix indexed by `Fin 1 ⊕ Fin 1` as a real-linear map of `ℂ`, read in the basis `(1, i)`
+after reindexing to `Fin 2`. -/
+def ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) : ℂ →L[ℝ] ℂ :=
+  LinearMap.toContinuousLinearMap
+    (Matrix.toLin basisOneI basisOneI (reindex finSumFinEquiv finSumFinEquiv M))
+
+/-- The matrix in the basis `(1, i)` of `ofSumMatrix M` is `M`, reindexed to `Fin 2`. -/
+@[simp]
+theorem toMatrix_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
+    LinearMap.toMatrix basisOneI basisOneI ((ofSumMatrix M : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
+      reindex finSumFinEquiv finSumFinEquiv M := by
+  simp [ofSumMatrix]
+
+/-- A real-linear map of `ℂ` whose matrix in the basis `(1, i)` is `M`, reindexed to `Fin 2`, is
+`ofSumMatrix M`. -/
+theorem ofSumMatrix_eq_of_reindex_eq {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ}
+    {f : ℂ →L[ℝ] ℂ}
+    (h : reindex finSumFinEquiv finSumFinEquiv M =
+      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ)) : ofSumMatrix M = f := by
+  refine ContinuousLinearMap.coe_injective ?_
+  rw [ofSumMatrix, LinearMap.coe_toContinuousLinearMap, h, Matrix.toLin_toMatrix]
+
+/-- `ofSumMatrix` preserves determinants. -/
+@[simp]
+theorem det_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
+    (ofSumMatrix M).det = M.det := by
+  rw [ContinuousLinearMap.det, ofSumMatrix, LinearMap.coe_toContinuousLinearMap,
+    LinearMap.det_toLin, det_reindex_self]
+
+/-- `ofSumMatrix 1` is the identity. -/
+@[simp]
+theorem ofSumMatrix_one : ofSumMatrix 1 = 1 :=
+  ofSumMatrix_eq_of_reindex_eq (by
+    rw [reindex_apply, submatrix_one_equiv, ContinuousLinearMap.one_def,
+      ContinuousLinearMap.coe_id, LinearMap.toMatrix_id])
+
+/-- `ofSumMatrix` is continuous. -/
+theorem continuous_ofSumMatrix : Continuous ofSumMatrix := by
+  let L : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ →ₗ[ℝ] ℂ →L[ℝ] ℂ :=
+    (LinearMap.toContinuousLinearMap : (ℂ →ₗ[ℝ] ℂ) ≃ₗ[ℝ] ℂ →L[ℝ] ℂ).toLinearMap ∘ₗ
+      (Matrix.toLin basisOneI basisOneI).toLinearMap ∘ₗ
+        (reindexLinearEquiv ℝ ℝ finSumFinEquiv finSumFinEquiv).toLinearMap
+  exact L.continuous_of_finiteDimensional.congr fun M ↦ by simp [L, ofSumMatrix]
 
 end TauCeti

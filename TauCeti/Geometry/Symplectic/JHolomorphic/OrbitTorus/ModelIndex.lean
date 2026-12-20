@@ -87,9 +87,8 @@ frame of winding `k = -m`.
   frame of even winding `k` lowers the index by `k`.
 * `TauCeti.exists_path_followsPropagator`: every continuous loop of symmetric maps has a path from
   the identity following its propagator.
-* `TauCeti.ofSumMatrix`, `TauCeti.FollowsPropagator.ofSumMatrix_eq`: a matrix indexed by
-  `Fin 1 ⊕ Fin 1` as a real-linear map of `ℂ`; a path following a propagator is the propagator,
-  read as such maps.
+* `TauCeti.FollowsPropagator.ofSumMatrix_eq`: a path following a propagator is the propagator,
+  read as real-linear maps of `ℂ` by `TauCeti.ofSumMatrix`.
 * `TauCeti.conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul`: the index of the
   complex-linear constant loop `2 a`.
 * `TauCeti.conleyZehnderIndex_eq_zero_of_forall_apply_eq_mul_conj`: the index of the hyperbolic
@@ -206,125 +205,37 @@ theorem FollowsPropagator.conleyZehnderIndex_eq_sub_of_rotate {S' : ℝ → ℂ 
 
 /-! ### The propagator path of a symmetric loop -/
 
-/-- A real-linear map of `ℂ` as a matrix indexed by `Fin 1 ⊕ Fin 1`: its matrix in the basis
-`(1, i)`, reindexed from `Fin 2`. -/
-private def toSumMatrix (f : ℂ →L[ℝ] ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
-  reindex finSumFinEquiv.symm finSumFinEquiv.symm
-    (LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ))
-
-private theorem reindex_toSumMatrix (f : ℂ →L[ℝ] ℂ) :
-    reindex finSumFinEquiv finSumFinEquiv (toSumMatrix f) =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) := by
-  simp [toSumMatrix]
-
-private theorem det_toSumMatrix (f : ℂ →L[ℝ] ℂ) : (toSumMatrix f).det = f.det := by
-  rw [toSumMatrix, det_reindex_self, LinearMap.det_toMatrix]
-
-private theorem continuous_toSumMatrix : Continuous toSumMatrix := by
-  let L : (ℂ →L[ℝ] ℂ) →ₗ[ℝ] Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ :=
-    (reindexLinearEquiv ℝ ℝ finSumFinEquiv.symm finSumFinEquiv.symm).toLinearMap ∘ₗ
-      (LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ ContinuousLinearMap.coeLM ℝ
-  exact L.continuous_of_finiteDimensional.congr fun f ↦ by simp [L, toSumMatrix]
-
-/-- A determinant-one real-linear map of `ℂ` as a symplectic `2 × 2` matrix, with inverse its
-adjugate. -/
-private def toGLSymplectic (f : ℂ →L[ℝ] ℂ) (hf : f.det = 1) : GLSymplectic (Fin 1) ℝ :=
-  ⟨⟨toSumMatrix f, adjugate (toSumMatrix f),
-    by rw [mul_adjugate, det_toSumMatrix, hf, one_smul],
-    by rw [adjugate_mul, det_toSumMatrix, hf, one_smul]⟩,
-    by
-      rw [GLSymplectic.mem_iff_mem_symplecticGroup, mem_symplecticGroup_iff_det_eq_one]
-      exact (det_toSumMatrix f).trans hf⟩
-
-private theorem coe_toGLSymplectic (f : ℂ →L[ℝ] ℂ) (hf : f.det = 1) :
-    ((toGLSymplectic f hf : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      toSumMatrix f :=
-  rfl
-
-/-- For a continuous loop `S` of symmetric maps, `t ↦ Ψ(t d)`, read in the basis `(1, i)`, as a
-path of symplectic `2 × 2` matrices from the identity. -/
-private def propagatorPath (hS : Continuous S) (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫)
-    (d : ℝ) :
-    Path (1 : GLSymplectic (Fin 1) ℝ)
-      (toGLSymplectic (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) d)
-        (det_dysonSeriesLeft_eq_one hS hsym d)) where
-  toFun t := toGLSymplectic
-    (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d))
-    (det_dysonSeriesLeft_eq_one hS hsym _)
-  continuous_toFun := by
-    have hP : Continuous fun t : unitInterval ↦ toSumMatrix
-        (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d)) :=
-      continuous_toSumMatrix.comp ((continuous_dysonSeriesLeft (continuous_const.clm_comp hS)).comp
-        (continuous_subtypeVal.mul continuous_const))
-    refine Continuous.subtype_mk (Units.continuous_iff.2 ⟨hP, ?_⟩) _
-    exact hP.matrix_adjugate
-  source' := by
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Set.Icc.coe_zero, zero_mul, dysonSeriesLeft_zero, coe_toGLSymplectic,
-      OneMemClass.coe_one, Units.val_one]
-    rw [toSumMatrix, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id,
-      LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]
-  target' := by
-    refine Subtype.ext (Units.ext ?_)
-    simp only [Set.Icc.coe_one, one_mul, coe_toGLSymplectic]
-
-private theorem coe_propagatorPath_apply (hS : Continuous S)
-    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) (t : unitInterval) :
-    ((propagatorPath hS hsym d t : GL (Fin 1 ⊕ Fin 1) ℝ) :
-      Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
-      toSumMatrix (dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s) (t * d)) :=
-  coe_toGLSymplectic _ (det_dysonSeriesLeft_eq_one hS hsym _)
-
 /-- **Every symmetric loop has a path following its propagator.** For a continuous loop `S` of
 symmetric maps, `t ↦ Ψ(t d)`, read in the basis `(1, i)`, is a path of symplectic `2 × 2` matrices
 from the identity, which follows the propagator of `S`. -/
 theorem exists_path_followsPropagator (hS : Continuous S)
     (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (d : ℝ) :
-    ∃ (B : GLSymplectic (Fin 1) ℝ) (γ : Path 1 B), FollowsPropagator S d γ :=
-  ⟨_, propagatorPath hS hsym d, followsPropagator_iff.2 fun t ↦ by
-    rw [coe_propagatorPath_apply, reindex_toSumMatrix]⟩
-
-/-- A matrix indexed by `Fin 1 ⊕ Fin 1` as a real-linear map of `ℂ`, read in the basis `(1, i)`
-after reindexing to `Fin 2`. -/
-def ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) : ℂ →L[ℝ] ℂ :=
-  LinearMap.toContinuousLinearMap
-    (Matrix.toLin basisOneI basisOneI (reindex finSumFinEquiv finSumFinEquiv M))
-
-/-- The matrix in the basis `(1, i)` of `ofSumMatrix M` is `M`, reindexed to `Fin 2`. -/
-theorem toMatrix_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    LinearMap.toMatrix basisOneI basisOneI ((ofSumMatrix M : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
-      reindex finSumFinEquiv finSumFinEquiv M := by
-  simp [ofSumMatrix]
-
-/-- A real-linear map of `ℂ` whose matrix in the basis `(1, i)` is `M`, reindexed to `Fin 2`, is
-`ofSumMatrix M`. -/
-theorem ofSumMatrix_eq_of_reindex_eq {M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ}
-    {f : ℂ →L[ℝ] ℂ}
-    (h : reindex finSumFinEquiv finSumFinEquiv M =
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ)) : ofSumMatrix M = f := by
-  refine ContinuousLinearMap.coe_injective ?_
-  rw [ofSumMatrix, LinearMap.coe_toContinuousLinearMap, h, Matrix.toLin_toMatrix]
-
-/-- `ofSumMatrix` preserves determinants. -/
-theorem det_ofSumMatrix (M : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
-    (ofSumMatrix M).det = M.det := by
-  rw [ContinuousLinearMap.det, ofSumMatrix, LinearMap.coe_toContinuousLinearMap,
-    LinearMap.det_toLin, det_reindex_self]
-
-/-- `ofSumMatrix 1` is the identity. -/
-@[simp]
-theorem ofSumMatrix_one : ofSumMatrix 1 = 1 :=
-  ofSumMatrix_eq_of_reindex_eq (by
-    rw [reindex_apply, submatrix_one_equiv, ContinuousLinearMap.one_def,
-      ContinuousLinearMap.coe_id, LinearMap.toMatrix_id])
-
-/-- `ofSumMatrix` is continuous. -/
-theorem continuous_ofSumMatrix : Continuous ofSumMatrix := by
-  let L : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ →ₗ[ℝ] ℂ →L[ℝ] ℂ :=
-    (LinearMap.toContinuousLinearMap : (ℂ →ₗ[ℝ] ℂ) ≃ₗ[ℝ] ℂ →L[ℝ] ℂ).toLinearMap ∘ₗ
-      (Matrix.toLin basisOneI basisOneI).toLinearMap ∘ₗ
-        (reindexLinearEquiv ℝ ℝ finSumFinEquiv finSumFinEquiv).toLinearMap
-  exact L.continuous_of_finiteDimensional.congr fun M ↦ by simp [L, ofSumMatrix]
+    ∃ (B : GLSymplectic (Fin 1) ℝ) (γ : Path 1 B), FollowsPropagator S d γ := by
+  set Ψ := dysonSeriesLeft (fun s ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S s)
+  -- `Ψ(t)` has determinant one, so it is a symplectic matrix.
+  have hmem (t : ℝ) : toSumMatrix (Ψ t) ∈ symplecticGroup (Fin 1) ℝ :=
+    mem_symplecticGroup_iff_det_eq_one.2
+      ((det_toSumMatrix _).trans (det_dysonSeriesLeft_eq_one hS hsym t))
+  set G : ℝ → GLSymplectic (Fin 1) ℝ := fun t ↦
+    GLSymplectic.symplecticGroupContinuousMulEquiv (Fin 1) ℝ ⟨toSumMatrix (Ψ t), hmem t⟩
+  have hG (t : ℝ) : ((G t : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) =
+      toSumMatrix (Ψ t) := by
+    simp only [G, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
+      GLSymplectic.coe_ofSymplecticGroup]
+  refine ⟨G d,
+    { toFun := fun t ↦ G (t * d)
+      continuous_toFun := (GLSymplectic.symplecticGroupContinuousMulEquiv _ _).continuous.comp
+        (Continuous.subtype_mk (continuous_toSumMatrix.comp ((continuous_dysonSeriesLeft
+          (continuous_const.clm_comp hS)).comp (continuous_subtypeVal.mul continuous_const))) _)
+      source' := Subtype.ext (Units.ext (by
+        rw [hG, Set.Icc.coe_zero, zero_mul]
+        simp only [Ψ, dysonSeriesLeft_zero, OneMemClass.coe_one, Units.val_one]
+        refine (reindex finSumFinEquiv finSumFinEquiv).injective ?_
+        rw [reindex_toSumMatrix, ContinuousLinearMap.one_def, ContinuousLinearMap.coe_id,
+          LinearMap.toMatrix_id, reindex_apply, submatrix_one_equiv]))
+      target' := by rw [Set.Icc.coe_one, one_mul] },
+    followsPropagator_iff.2 fun t ↦ ?_⟩
+  rw [Path.coe_mk_mk, hG, reindex_toSumMatrix]
 
 /-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
 theorem FollowsPropagator.ofSumMatrix_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}
