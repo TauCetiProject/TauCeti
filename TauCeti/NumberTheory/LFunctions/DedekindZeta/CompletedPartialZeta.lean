@@ -15,8 +15,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.Unfolding
 import TauCeti.NumberTheory.LFunctions.Theta.GammaIntegral
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
@@ -268,39 +268,6 @@ private theorem summable_setIntegral_norm_archNorm_cpow_mul_archGaussian {D : Se
       rw [norm_mul, norm_cpow_eq_rpow_re_of_pos (archNorm_pos (mem_unitCone.mp hy).1), div_ofNat_re,
         mul_comm]
 
-/-- **Integrability of the norm-weighted reduced theta series on `unitCone D`** for `Re s > 1`. -/
-theorem integrableOn_archNorm_cpow_mul_latticeTheta_sub_one {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {s : ℂ}
-    (hs : 1 < s.re) :
-    IntegrableOn (fun y ↦ (archNorm y : ℂ) ^ (s / 2) *
-        (latticeTheta (idealLattice K I) y - 1)) (unitCone D) (archHaar K) := by
-  classical
-  let μ := (archHaar K).restrict (unitCone D)
-  let F : {x : idealLattice K I // x ≠ 0} → realSpace K → ℂ :=
-    fun x y ↦ (archNorm y : ℂ) ^ (s / 2) * archGaussian y (x : mixedSpace K)
-  have hF_int (x : {x : idealLattice K I // x ≠ 0}) : Integrable (F x) μ :=
-    integrableOn_unitCone_archNorm_cpow_mul_archGaussian D
-      (norm_ne_zero_of_mem_idealLattice x.val.property (Submodule.coe_eq_zero.not.mpr x.property))
-      (zero_lt_one.trans hs)
-  have hsum : Summable fun x ↦ ∫ y, ‖F x y‖ ∂μ :=
-    summable_setIntegral_norm_archNorm_cpow_mul_archGaussian hD I hs
-  have hcont : ContinuousOn (fun y ↦ (archNorm y : ℂ) ^ (s / 2) *
-      (latticeTheta (idealLattice K I) y - 1)) (unitCone D) := by
-    refine ContinuousOn.mul ?_ (ContinuousOn.sub (fun y hy ↦
-      (continuousAt_latticeTheta _ (mem_unitCone.mp hy).1).continuousWithinAt) continuousOn_const)
-    refine ContinuousOn.cpow (ofRealCLM.continuous.comp continuous_archNorm).continuousOn
-      continuousOn_const fun y hy ↦ Or.inl ?_
-    simpa using archNorm_pos (mem_unitCone.mp hy).1
-  refine ⟨hcont.aestronglyMeasurable (measurableSet_unitCone hD.measurableSet), ?_⟩
-  have hle : ∫⁻ y, ‖(archNorm y : ℂ) ^ (s / 2) * (latticeTheta (idealLattice K I) y - 1)‖ₑ ∂μ ≤
-      ∑' x, ∫⁻ y, ‖F x y‖ₑ ∂μ := by
-    rw [← lintegral_tsum fun x ↦ (hF_int x).1.eNorm]
-    refine setLIntegral_mono' (measurableSet_unitCone hD.measurableSet) fun y hy ↦ ?_
-    rw [latticeTheta_eq_one_add _ y (mem_unitCone.mp hy).1, add_sub_cancel_left, ← tsum_mul_left]
-    exact eNorm_tsum_le_tsum_eNorm
-  simp_rw [← ofReal_integral_norm_eq_lintegral_eNorm (hF_int _)] at hle
-  exact hle.trans_lt hsum.tsum_ofReal_lt_top
-
 open scoped Classical in
 /-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
 `|d_K|`. -/
@@ -424,7 +391,7 @@ private theorem hasMellin_mellinKernel_idealLattice_sub_mellinConstant_tsum
         ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = (ClassGroup.mk K I)⁻¹},
           (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s)) := by
   have hm := hasMellin_mellinKernel_sub hD.measurableSet hD.isBounded (idealLattice K I) s
-    (integrableOn_archNorm_cpow_mul_latticeTheta_sub_one hD I hs)
+    (integrableOn_unitCone_archNorm_cpow_mul_latticeTheta_sub_one I hD hs)
   have hconst : (mellinConstant K : ℂ) = (2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) *
       ((surfaceHaar K).real (Subtype.val ⁻¹' D) : ℂ) := by
     rw [mellinConstant_eq_mul_surfaceHaar_real hD]
