@@ -107,10 +107,8 @@ private theorem exists_isHalvable_of_not_isFiniteProjection {r : M.Projection}
   have hq' : IsStarProjection (q : H →L[ℂ] H) := hq.map M.toStarSubalgebra.subtype
   have hfq (n : ℕ) : star (f n : H →L[ℂ] H) * f n = q := congrArg Subtype.val (hf n)
   -- The final projections `e n` of the `f n` are projections of `M` equivalent to `q`.
-  have hqe (n : ℕ) : ProjectionEquivalent M q ((f n : H →L[ℂ] H) * star (f n : H →L[ℂ] H)) := by
-    have h := ProjectionEquivalent.of_isStarProjection_star_mul_self (f n).property
-      (by rw [hfq n]; exact hq')
-    rwa [hfq n] at h
+  have hqe (n : ℕ) : ProjectionEquivalent M q ((f n : H →L[ℂ] H) * star (f n : H →L[ℂ] H)) :=
+    .of_star_mul_self_eq (f n).property hq' (hfq n)
   let e (n : ℕ) : M.Projection := ⟨_, (hqe n).isStarProjection_right, (hqe n).mem_right⟩
   have hee (m n : ℕ) : ProjectionEquivalent M (e m) (e n) := (hqe m).symm.trans (hqe n)
   have he (m n : ℕ) (hmn : m ≠ n) : (e m : H →L[ℂ] H) * e n = 0 :=
@@ -283,10 +281,11 @@ theorem isCentrallyProperlyInfiniteProjection_coe_iff (p : M.toStarSubalgebra) :
       exact le_add_of_nonneg_left hpe.isStarProjection_right.nonneg
     obtain ⟨v, hvM, -, hvp, hve⟩ := projectionEquivalent_iff.1 hpe
     obtain ⟨w, hwM, -, hwp, hwf⟩ := projectionEquivalent_iff.1 hpf
-    refine ⟨⟨Subtype.ext hp.isStarProjection.isIdempotentElem.eq,
+    rw [← hve] at hep hef
+    rw [← hwf] at hfp hef
+    exact ⟨⟨Subtype.ext hp.isStarProjection.isIdempotentElem.eq,
       Subtype.ext hp.isStarProjection.isSelfAdjoint.star_eq⟩, ⟨v, hvM⟩, ⟨w, hwM⟩, Subtype.ext hvp,
-      Subtype.ext hwp, Subtype.coe_le_coe.1 (by simpa [hve] using hep),
-      Subtype.coe_le_coe.1 (by simpa [hwf] using hfp), Subtype.ext (by simpa [hve, hwf] using hef)⟩
+      Subtype.ext hwp, Subtype.coe_le_coe.1 hep, Subtype.coe_le_coe.1 hfp, Subtype.ext hef⟩
   · obtain ⟨hpp, v, w, hv, hw, hvp, hwp, hvw⟩ := TauCeti.isProperlyInfiniteProjection_iff.1 h
     have hp : IsStarProjection (p : H →L[ℂ] H) := hpp.map M.toStarSubalgebra.subtype
     refine isCentrallyProperlyInfiniteProjection_iff.2 ⟨hp, p.property, fun z hz hzp ↦ ?_⟩
@@ -294,10 +293,7 @@ theorem isCentrallyProperlyInfiniteProjection_coe_iff (p : M.toStarSubalgebra) :
     -- `z p` equivalent to it, hence equal to it.
     have key (u : M.toStarSubalgebra) (hu : star u * u = p) (hup : u * star u ≤ p) :
         z * ((u : H →L[ℂ] H) * star (u : H →L[ℂ] H)) = z * p := by
-      have hu' : star (u : H →L[ℂ] H) * u = p := congrArg Subtype.val hu
-      have h := ProjectionEquivalent.of_isStarProjection_star_mul_self u.property
-        (by rw [hu']; exact hp)
-      rw [hu'] at h
+      have h := ProjectionEquivalent.of_star_mul_self_eq u.property hp (congrArg Subtype.val hu)
       refine hzp.eq_of_projectionEquivalent (h.mul_left hz) ?_
       rw [← sub_nonneg, ← mul_sub]
       exact Commute.mul_nonneg hz.isStarProjection.nonneg
@@ -328,10 +324,8 @@ theorem IsCentrallyProperlyInfiniteProjection.exists_seq
   obtain ⟨f, hf, hfp, horth⟩ :=
     ((isCentrallyProperlyInfiniteProjection_coe_iff ⟨p, hp.mem⟩).1 hp).exists_seq
   have hfp' (n : ℕ) : star (f n : H →L[ℂ] H) * f n = p := congrArg Subtype.val (hf n)
-  refine ⟨fun n ↦ (f n : H →L[ℂ] H) * star (f n : H →L[ℂ] H), fun n ↦ Subtype.coe_le_coe.2 (hfp n),
-    fun n ↦ ?_, fun m n hmn ↦ congrArg Subtype.val (horth hmn)⟩
-  have h := ProjectionEquivalent.of_isStarProjection_star_mul_self (f n).property
-    (by rw [hfp' n]; exact hp.isStarProjection)
-  rwa [hfp' n] at h
+  exact ⟨fun n ↦ (f n : H →L[ℂ] H) * star (f n : H →L[ℂ] H), fun n ↦ Subtype.coe_le_coe.2 (hfp n),
+    fun n ↦ .of_star_mul_self_eq (f n).property hp.isStarProjection (hfp' n),
+    fun m n hmn ↦ congrArg Subtype.val (horth hmn)⟩
 
 end VonNeumannAlgebra
