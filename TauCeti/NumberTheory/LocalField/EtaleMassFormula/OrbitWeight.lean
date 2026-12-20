@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.LocalField.MassFormula.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.NumberTheory.LocalField.EtaleMassFormula.SubfieldCount
 import Mathlib.Algebra.BigOperators.Finprod
 
 /-!
@@ -19,9 +21,12 @@ stabilizers have isomorphic fixed fields, so the summands do not depend on the r
 This is the discriminant weight used to count finite étale algebras by their Galois sets.
 
 The weight is invariant under equivariant bijections and additive on disjoint unions with
-finitely many orbits. For a transitive nonempty action it is the discriminant exponent of any
-point's fixed field;
-for a trivial action it is zero. No continuity is required here: the subextension discriminant
+finitely many orbits. On a finite set it is a sum over points, each weighted by the inverse size of
+its orbit (`TauCeti.orbitDiscriminantExponent_eq_sum_div`). Along an equivariant map whose fibres
+have at least `m` points it grows by a factor of at least `m`
+(`TauCeti.mul_orbitDiscriminantExponent_le`), by the tower law for discriminants. For a transitive
+nonempty action it is the discriminant exponent of any point's fixed field; for a trivial action it
+is zero. No continuity is required here: the subextension discriminant
 exponent is already totalized to zero on infinite extensions. The finite-support sum is likewise
 zero if infinitely many orbits have nonzero weight.
 
@@ -206,6 +211,75 @@ theorem orbitDiscriminantExponent_sigma {ι : Type*} [Fintype ι] {Y : ι → Ty
   rw [discriminantExponent_fixedField_stabilizer_out K
     (x := Sigma.mk i ω.out) (by simp [E, ← MulAction.orbitRelQuotientSigmaEquiv_symm_mk]),
     MulAction.stabilizer_sigma_mk]
+
+/-- On a finite set, the discriminant weight is a sum over points: each point contributes the
+discriminant exponent of its fixed field divided by the size of its orbit. -/
+theorem orbitDiscriminantExponent_eq_sum_div [Fintype X] :
+    (orbitDiscriminantExponent K X : ℚ) =
+      ∑ x : X, ((IntermediateField.fixedField
+        (stabilizer Gal(SeparableClosure K/K) x)).discriminantExponent : ℚ) /
+          Nat.card (orbit Gal(SeparableClosure K/K) x) := by
+  classical
+  let := Fintype.ofFinite (orbitRel.Quotient Gal(SeparableClosure K/K) X)
+  symm
+  refine (MulAction.sum_eq_sum_natCard_orbit_nsmul (G := Gal(SeparableClosure K/K)) _
+    fun σ x ↦ ?_).trans ?_
+  · rw [discriminantExponent_fixedField_stabilizer_smul, MulAction.orbit_smul]
+  rw [orbitDiscriminantExponent_def, finsum_eq_sum_of_fintype, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun ω _ ↦ ?_
+  have : Nonempty (orbit Gal(SeparableClosure K/K) ω.out) := ⟨⟨_, mem_orbit_self _⟩⟩
+  rw [nsmul_eq_mul, mul_div_cancel₀]
+  exact Nat.cast_ne_zero.2 Nat.card_pos.ne'
+
+/-- **The discriminant weight grows along an equivariant map with large fibres**: if
+`π : X → Y` is an equivariant map of finite sets with open point stabilizers on `X`, and every
+fibre of `π` has at least `m` points, then `m · d(Y) ≤ d(X)`. For the Galois sets of a tower
+`M / L / K` of étale algebras with `[M : L] = m`, this is `m · d(L / K) ≤ d(M / K)`. Pointwise,
+the field `M` fixed by the stabilizer of `x` contains the field `L` fixed by that of `π x`, and
+`[M : K] · d(L / K) ≤ [L : K] · d(M / K)`
+(`IntermediateField.finrank_mul_discriminantExponent_le_of_le`). -/
+theorem mul_orbitDiscriminantExponent_le [Finite X] [Finite Y] (π : X → Y)
+    (hπ : ∀ (σ : Gal(SeparableClosure K/K)) (x : X), π (σ • x) = σ • π x)
+    (hX : ∀ x : X, IsOpen (stabilizer Gal(SeparableClosure K/K) x : Set Gal(SeparableClosure K/K)))
+    {m : ℕ} (hm : ∀ y, m ≤ Nat.card {x // π x = y}) :
+    m * orbitDiscriminantExponent K Y ≤ orbitDiscriminantExponent K X := by
+  classical
+  let := Fintype.ofFinite X
+  let := Fintype.ofFinite Y
+  -- The weight of a point: the discriminant exponent of its fixed field over its orbit size.
+  let a (x : X) : ℚ := ((IntermediateField.fixedField
+      (stabilizer Gal(SeparableClosure K/K) x)).discriminantExponent : ℚ) /
+    Nat.card (orbit Gal(SeparableClosure K/K) x)
+  let b (y : Y) : ℚ := ((IntermediateField.fixedField
+      (stabilizer Gal(SeparableClosure K/K) y)).discriminantExponent : ℚ) /
+    Nat.card (orbit Gal(SeparableClosure K/K) y)
+  have hstab (x : X) : stabilizer Gal(SeparableClosure K/K) x ≤
+      stabilizer Gal(SeparableClosure K/K) (π x) := fun σ hσ ↦ by
+    rw [mem_stabilizer_iff] at hσ ⊢
+    rw [← hπ, hσ]
+  -- Pointwise, the weight of `x` is at least the weight of `π x`.
+  have hle (x : X) : b (π x) ≤ a x := by
+    have hY := Subgroup.isOpen_mono (hstab x) (hX x)
+    have : Nonempty (orbit Gal(SeparableClosure K/K) x) := ⟨⟨_, mem_orbit_self _⟩⟩
+    have : Nonempty (orbit Gal(SeparableClosure K/K) (π x)) := ⟨⟨_, mem_orbit_self _⟩⟩
+    have h := IntermediateField.finrank_mul_discriminantExponent_le_of_le
+      (IntermediateField.fixedField_le (hstab x))
+    rw [IntermediateField.finrank_fixedField_stabilizer_of_isOpen (hX x),
+      IntermediateField.finrank_fixedField_stabilizer_of_isOpen hY, mul_comm,
+      mul_comm (Nat.card _)] at h
+    rw [div_le_div_iff₀ (Nat.cast_pos.2 Nat.card_pos) (Nat.cast_pos.2 Nat.card_pos)]
+    exact_mod_cast h
+  have key : (m : ℚ) * orbitDiscriminantExponent K Y ≤ orbitDiscriminantExponent K X := by
+    rw [orbitDiscriminantExponent_eq_sum_div, orbitDiscriminantExponent_eq_sum_div, Finset.mul_sum]
+    calc ∑ y, (m : ℚ) * b y ≤ ∑ y, ∑ x ∈ Finset.univ with π x = y, b y := by
+          refine Finset.sum_le_sum fun y _ ↦ ?_
+          have hy := hm y
+          rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hy
+          rw [Finset.sum_const, nsmul_eq_mul]
+          gcongr
+      _ = ∑ x, b (π x) := Finset.sum_fiberwise' _ _ _
+      _ ≤ ∑ x, a x := Finset.sum_le_sum fun x _ ↦ hle x
+  exact_mod_cast key
 
 /-- The **subgroup orbit discriminant exponent**: for an action of a subgroup `H` of
 `Gal(SeparableClosure K / K)`, the sum over the `H`-orbits of the discriminant exponents over `K`

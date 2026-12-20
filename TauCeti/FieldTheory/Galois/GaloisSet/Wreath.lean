@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.GaloisSet.Basic
+public import TauCeti.FieldTheory.Galois.GaloisSet.Sum
 
 /-!
 # Wreath Galois sets
@@ -25,6 +25,15 @@ For `m ≥ 1` the action on fibres is the **base** Galois set `TauCeti.WreathGal
 the base is the whole wreath Galois set (`TauCeti.WreathGaloisSet.baseEquiv`, since
 `S_1 ≀ S_n = S_n`), and for `n = 1` so is the action on the only fibre
 (`TauCeti.WreathGaloisSet.fiberEquiv`, since `S_m ≀ S_1 = S_m`).
+
+Wreath Galois sets decompose like Galois sets. Two of them, over `Fin k` and `Fin l`, assemble
+along a bijection `Fin k ⊕ Fin l ≃ Fin n` into their disjoint union
+(`TauCeti.WreathGaloisSet.sum`), whose base is the disjoint union of the bases; conversely the
+fibres over an invariant set of base labels carry a restricted wreath Galois set
+(`TauCeti.WreathGaloisSet.restrict`). Together they split the wreath Galois sets in which a label
+`i₀` has base orbit `s` into one with transitive base on the fibres over `s` and one on the other
+fibres (`TauCeti.WreathGaloisSet.orbitSumEquiv`), the decomposition behind the orbit recursion for
+wreath masses.
 
 Only a field structure on `K` is needed here; valuations enter when assigning the counting
 function of these actions.
@@ -222,6 +231,241 @@ theorem fiberEquiv_symm_val_apply (τ : GaloisSet K m) (σ : Gal(SeparableClosur
     (x : Fin 1 × Fin m) : (fiberEquiv.symm τ).val σ x = (x.1, τ.val σ x.2) := by
   refine Prod.ext (Subsingleton.elim _ _) ?_
   simp [fiberEquiv, Equiv.permCongr_apply]
+
+section Decomposition
+
+variable {k l : ℕ}
+
+/-! ### Disjoint unions and restrictions of wreath Galois sets -/
+
+/-- The disjoint union of two wreath Galois sets along a bijection `Fin k ⊕ Fin l ≃ Fin n` of
+their bases: the fibre over `e (Sum.inl i)` is acted on through `ρ₁` and the fibre over
+`e (Sum.inr j)` through `ρ₂`. -/
+def sum (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l) (e : Fin k ⊕ Fin l ≃ Fin n) :
+    WreathGaloisSet K m n :=
+  ⟨((Equiv.sumProdDistrib (Fin k) (Fin l) (Fin m)).symm.trans
+        (e.prodCongr (Equiv.refl (Fin m)))).permCongrHom.toMonoidHom.comp
+      ((Equiv.Perm.sumCongrHom _ _).comp (ρ₁.val.prod ρ₂.val)), by
+    rw [MonoidHom.ker_comp_of_injective _ _ (Equiv.permCongrHom _).injective,
+      MonoidHom.ker_comp_of_injective _ _ Equiv.Perm.sumCongrHom_injective,
+      MonoidHom.ker_prod]
+    exact ρ₁.isOpen_ker.inter ρ₂.isOpen_ker, by
+    rintro σ ⟨i, a⟩ ⟨i', b⟩ (rfl : i = i')
+    obtain ⟨i | i, rfl⟩ := e.surjective i
+    · simp [Equiv.permCongr_apply, ρ₁.fst_val_apply_eq σ (x := (i, a)) (y := (i, b)) rfl]
+    · simp [Equiv.permCongr_apply, ρ₂.fst_val_apply_eq σ (x := (i, a)) (y := (i, b)) rfl]⟩
+
+/-- On the fibre over a label of the left summand, `sum` acts through `ρ₁`. -/
+@[simp]
+theorem sum_val_apply_inl (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l)
+    (e : Fin k ⊕ Fin l ≃ Fin n) (σ : Gal(SeparableClosure K/K)) (i : Fin k) (a : Fin m) :
+    (sum ρ₁ ρ₂ e).val σ (e (.inl i), a) = (e (.inl (ρ₁.val σ (i, a)).1), (ρ₁.val σ (i, a)).2) := by
+  simp [sum, Equiv.permCongr_apply]
+
+/-- On the fibre over a label of the right summand, `sum` acts through `ρ₂`. -/
+@[simp]
+theorem sum_val_apply_inr (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l)
+    (e : Fin k ⊕ Fin l ≃ Fin n) (σ : Gal(SeparableClosure K/K)) (j : Fin l) (a : Fin m) :
+    (sum ρ₁ ρ₂ e).val σ (e (.inr j), a) = (e (.inr (ρ₂.val σ (j, a)).1), (ρ₂.val σ (j, a)).2) := by
+  simp [sum, Equiv.permCongr_apply]
+
+/-- Restrict a wreath Galois set to the fibres over an invariant predicate `p` on its base,
+transported to `Fin k × Fin m` along a bijection `e` of `Fin k` with the support of `p`. -/
+def restrict (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
+    (hp : ∀ σ x, p (ρ.val σ x).1 ↔ p x.1) (e : Fin k ≃ {i : Fin n // p i}) :
+    WreathGaloisSet K m k :=
+  ⟨((e.prodCongr (Equiv.refl (Fin m))).trans
+        Equiv.prodSubtypeFstEquivSubtypeProd.symm).symm.permCongrHom.toMonoidHom.comp
+      { toFun σ := (ρ.val σ).subtypePerm fun x ↦ hp σ x
+        map_one' := Equiv.ext fun x ↦ Subtype.ext (by simp)
+        map_mul' σ τ := Equiv.ext fun x ↦ Subtype.ext (by simp [Equiv.Perm.mul_def]) }, by
+    refine Subgroup.isOpen_mono (H₁ := ρ.val.ker) (fun σ hσ ↦ ?_) ρ.isOpen_ker
+    rw [MonoidHom.mem_ker] at hσ ⊢
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk, hσ]
+    exact (congrArg _ (Equiv.ext fun _ ↦ rfl)).trans (map_one _), by
+    rintro σ ⟨i, a⟩ ⟨i', b⟩ (rfl : i = i')
+    simp [Equiv.permCongr_apply, Equiv.prodSubtypeFstEquivSubtypeProd,
+      ρ.fst_val_apply_eq σ (x := ((e i : Fin n), a)) (y := ((e i : Fin n), b)) rfl]⟩
+
+/-- Embedding a restricted wreath Galois set back into `Fin n × Fin m` along `e` intertwines the
+actions. -/
+@[simp]
+theorem restrict_val_apply (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
+    (hp : ∀ σ x, p (ρ.val σ x).1 ↔ p x.1) (e : Fin k ≃ {i : Fin n // p i})
+    (σ : Gal(SeparableClosure K/K)) (x : Fin k × Fin m) :
+    (((e ((ρ.restrict hp e).val σ x).1 : Fin n)), ((ρ.restrict hp e).val σ x).2) =
+      ρ.val σ ((e x.1 : Fin n), x.2) := by
+  simp [restrict, Equiv.permCongr_apply, Equiv.prodSubtypeFstEquivSubtypeProd]
+
+/-- A disjoint union along `Equiv.sumCompl p` preserves the fibres over `p`. -/
+private theorem sum_sumCompl_mem_iff {p : Fin n → Prop} [DecidablePred p]
+    (e₁ : Fin k ≃ {i : Fin n // p i}) (e₂ : Fin l ≃ {i : Fin n // ¬ p i})
+    (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l) (σ : Gal(SeparableClosure K/K))
+    (x : Fin n × Fin m) :
+    p ((sum ρ₁ ρ₂ ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl p))).val σ x).1 ↔ p x.1 := by
+  set e := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl p)
+  obtain ⟨i, a⟩ := x
+  obtain ⟨i | i, rfl⟩ := e.surjective i
+  · rw [sum_val_apply_inl]
+    simpa [e] using iff_of_true (e₁ _).property (e₁ i).property
+  · rw [sum_val_apply_inr]
+    simpa [e] using iff_of_false (e₂ _).property (e₂ i).property
+
+/-- Decompose the wreath Galois sets whose base preserves a decidable predicate `p` into a wreath
+Galois set over `Fin k` (labelling `{i // p i}` via `e₁`) and one over `Fin l` (labelling
+`{i // ¬ p i}` via `e₂`). -/
+def sumComplEquiv {p : Fin n → Prop} [DecidablePred p]
+    (e₁ : Fin k ≃ {i : Fin n // p i}) (e₂ : Fin l ≃ {i : Fin n // ¬ p i}) :
+    WreathGaloisSet K m k × WreathGaloisSet K m l ≃
+      {ρ : WreathGaloisSet K m n // ∀ σ x, p (ρ.val σ x).1 ↔ p x.1} where
+  toFun q := ⟨sum q.1 q.2 _, sum_sumCompl_mem_iff e₁ e₂ q.1 q.2⟩
+  invFun ρ :=
+    (ρ.val.restrict ρ.property e₁, ρ.val.restrict (fun σ x ↦ not_congr (ρ.property σ x)) e₂)
+  left_inv := by
+    rintro ⟨ρ₁, ρ₂⟩
+    set e := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl p)
+    have hp := sum_sumCompl_mem_iff e₁ e₂ ρ₁ ρ₂
+    refine Prod.ext (ext fun σ x ↦ ?_) (ext fun σ x ↦ ?_)
+    · have h := restrict_val_apply (sum ρ₁ ρ₂ e) hp e₁ σ x
+      rw [show ((e₁ x.1 : {i // p i}) : Fin n) = e (.inl x.1) by simp [e],
+        sum_val_apply_inl, Prod.ext_iff] at h
+      exact Prod.ext (e₁.injective (Subtype.ext (h.1.trans (by simp [e])))) h.2
+    · have h := restrict_val_apply (sum ρ₁ ρ₂ e) (fun σ x ↦ not_congr (hp σ x)) e₂ σ x
+      rw [show ((e₂ x.1 : {i // ¬ p i}) : Fin n) = e (.inr x.1) by simp [e],
+        sum_val_apply_inr, Prod.ext_iff] at h
+      exact Prod.ext (e₂.injective (Subtype.ext (h.1.trans (by simp [e])))) h.2
+  right_inv := by
+    rintro ⟨ρ, hp⟩
+    set e := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl p)
+    refine Subtype.ext (ext fun σ ⟨i, a⟩ ↦ ?_)
+    obtain ⟨i | i, rfl⟩ := e.surjective i
+    · rw [sum_val_apply_inl]
+      simp [e]
+    · rw [sum_val_apply_inr]
+      simp [e]
+
+/-- The forward direction of `sumComplEquiv` is `WreathGaloisSet.sum` along `Equiv.sumCompl p`. -/
+@[simp]
+theorem coe_sumComplEquiv_apply {p : Fin n → Prop} [DecidablePred p]
+    (e₁ : Fin k ≃ {i : Fin n // p i}) (e₂ : Fin l ≃ {i : Fin n // ¬ p i})
+    (q : WreathGaloisSet K m k × WreathGaloisSet K m l) :
+    (sumComplEquiv e₁ e₂ q : WreathGaloisSet K m n) =
+      sum q.1 q.2 ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl p)) :=
+  (rfl)
+
+/-- The first component of `sumComplEquiv.symm` restricts along `e₁`. -/
+@[simp]
+theorem fst_sumComplEquiv_symm_apply {p : Fin n → Prop} [DecidablePred p]
+    (e₁ : Fin k ≃ {i : Fin n // p i}) (e₂ : Fin l ≃ {i : Fin n // ¬ p i})
+    (ρ : {ρ : WreathGaloisSet K m n // ∀ σ x, p (ρ.val σ x).1 ↔ p x.1}) :
+    ((sumComplEquiv e₁ e₂).symm ρ).1 = ρ.val.restrict ρ.property e₁ :=
+  (rfl)
+
+/-- The second component of `sumComplEquiv.symm` restricts along `e₂`. -/
+@[simp]
+theorem snd_sumComplEquiv_symm_apply {p : Fin n → Prop} [DecidablePred p]
+    (e₁ : Fin k ≃ {i : Fin n // p i}) (e₂ : Fin l ≃ {i : Fin n // ¬ p i})
+    (ρ : {ρ : WreathGaloisSet K m n // ∀ σ x, p (ρ.val σ x).1 ↔ p x.1}) :
+    ((sumComplEquiv e₁ e₂).symm ρ).2 =
+      ρ.val.restrict (fun σ x ↦ not_congr (ρ.property σ x)) e₂ :=
+  (rfl)
+
+section DecompositionBase
+
+variable [NeZero m]
+
+/-- The base of a disjoint union of wreath Galois sets is the disjoint union of their bases. -/
+@[simp]
+theorem base_sum (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l)
+    (e : Fin k ⊕ Fin l ≃ Fin n) : (sum ρ₁ ρ₂ e).base = GaloisSet.sum ρ₁.base ρ₂.base e :=
+  GaloisSet.ext fun σ i ↦ by
+    obtain ⟨i | i, rfl⟩ := e.surjective i <;>
+      simp only [base_val_apply, sum_val_apply_inl, sum_val_apply_inr,
+        GaloisSet.sum_val_apply_inl, GaloisSet.sum_val_apply_inr]
+
+/-- The base of a restricted wreath Galois set is the restriction of the base. -/
+@[simp]
+theorem base_restrict (ρ : WreathGaloisSet K m n) {p : Fin n → Prop}
+    (hp : ∀ σ x, p (ρ.val σ x).1 ↔ p x.1) (e : Fin k ≃ {i : Fin n // p i}) :
+    (ρ.restrict hp e).base = ρ.base.restrict (fun σ i ↦ by simpa using hp σ (i, 0)) e :=
+  GaloisSet.ext fun σ i ↦ by
+    rw [GaloisSet.restrict_val_apply, Equiv.eq_symm_apply, base_val_apply]
+    exact Subtype.ext congr($(restrict_val_apply ρ hp e σ (i, 0)).1)
+
+/-- Any set equal to a base orbit is invariant under a wreath Galois set, fibre by fibre. -/
+theorem fst_val_apply_mem_iff_of_orbit_eq {ρ : WreathGaloisSet K m n} {i₀ : Fin n}
+    {s : Set (Fin n)}
+    (hs : letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀ = s)
+    (σ : Gal(SeparableClosure K/K)) (x : Fin n × Fin m) :
+    (ρ.val σ x).1 ∈ s ↔ x.1 ∈ s := by
+  rw [fst_val_apply]
+  exact GaloisSet.val_apply_mem_iff_of_orbit_eq hs σ x.1
+
+/-- Decompose the wreath Galois sets in which a base label `i₀` has base orbit `s` into a wreath
+Galois set with transitive base over `Fin k` (labelling `s` via `e₁`) and a wreath Galois set over
+`Fin l` (labelling the complement via `e₂`). -/
+def orbitSumEquiv {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
+    (hi₀ : i₀ ∈ s) (e₁ : Fin k ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s}) :
+    {ρ₁ : WreathGaloisSet K m k // ρ₁.base.IsTransitive} × WreathGaloisSet K m l ≃
+      {ρ : WreathGaloisSet K m n //
+        letI := ρ.base.mulAction
+        MulAction.orbit Gal(SeparableClosure K/K) i₀ = s} :=
+  let a₀ : Fin k := e₁.symm ⟨i₀, hi₀⟩
+  let e : Fin k ⊕ Fin l ≃ Fin n := (Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s))
+  have ha₀ : e (Sum.inl a₀) = i₀ := by simp [e, a₀]
+  have hrange : Set.range (fun a ↦ e (Sum.inl a)) = s := by
+    ext j
+    simp only [Set.mem_range, e, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl,
+      Equiv.sumCompl_apply_inl]
+    exact ⟨by rintro ⟨a, rfl⟩; exact (e₁ a).property, fun hj ↦ ⟨e₁.symm ⟨j, hj⟩, by simp⟩⟩
+  have htrans : ∀ q : WreathGaloisSet K m k × WreathGaloisSet K m l,
+      q.1.base.IsTransitive ↔
+        (letI := (sumComplEquiv e₁ e₂ q : WreathGaloisSet K m n).base.mulAction
+        MulAction.orbit Gal(SeparableClosure K/K) i₀ = s) := by
+    intro q
+    let := q.1.base.mulAction
+    rw [coe_sumComplEquiv_apply, base_sum, ← ha₀, GaloisSet.orbit_sum_inl,
+      q.1.base.isTransitive_def, MulAction.isPretransitive_iff_orbit_eq_univ a₀, ← hrange,
+      ← Set.image_univ,
+      ← Set.image_eq_image (f := fun j ↦ e (Sum.inl j)) (e.injective.comp Sum.inl_injective)]
+  (Equiv.prodSubtypeFstEquivSubtypeProd.symm.trans
+    ((sumComplEquiv e₁ e₂).subtypeEquiv htrans)).trans
+    (Equiv.subtypeSubtypeEquivSubtype fun {_} horb ↦ fst_val_apply_mem_iff_of_orbit_eq horb)
+
+/-- The forward direction of `orbitSumEquiv` is `WreathGaloisSet.sum` along the induced bijection
+`Fin k ⊕ Fin l ≃ Fin n`. -/
+@[simp]
+theorem coe_orbitSumEquiv_apply {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
+    (hi₀ : i₀ ∈ s) (e₁ : Fin k ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s})
+    (q : {ρ₁ : WreathGaloisSet K m k // ρ₁.base.IsTransitive} × WreathGaloisSet K m l) :
+    (orbitSumEquiv hi₀ e₁ e₂ q : WreathGaloisSet K m n) =
+      sum q.1.val q.2 ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ s))) := by
+  simp [orbitSumEquiv, Equiv.prodSubtypeFstEquivSubtypeProd]
+
+/-- The first component of `orbitSumEquiv.symm` restricts to the fibres over `s` along `e₁`. -/
+@[simp]
+theorem coe_fst_orbitSumEquiv_symm_apply {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
+    (hi₀ : i₀ ∈ s) (e₁ : Fin k ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s})
+    (ρ : {ρ : WreathGaloisSet K m n //
+      letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀ = s}) :
+    (((orbitSumEquiv hi₀ e₁ e₂).symm ρ).1 : WreathGaloisSet K m k) =
+      ρ.val.restrict (fst_val_apply_mem_iff_of_orbit_eq ρ.property) e₁ := by
+  simp [orbitSumEquiv, Equiv.prodSubtypeFstEquivSubtypeProd]
+
+/-- The second component of `orbitSumEquiv.symm` restricts to the other fibres along `e₂`. -/
+@[simp]
+theorem snd_orbitSumEquiv_symm_apply {i₀ : Fin n} {s : Set (Fin n)} [DecidablePred (· ∈ s)]
+    (hi₀ : i₀ ∈ s) (e₁ : Fin k ≃ s) (e₂ : Fin l ≃ {j : Fin n // j ∉ s})
+    (ρ : {ρ : WreathGaloisSet K m n //
+      letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀ = s}) :
+    ((orbitSumEquiv hi₀ e₁ e₂).symm ρ).2 =
+      ρ.val.restrict
+        (fun σ x ↦ not_congr (fst_val_apply_mem_iff_of_orbit_eq ρ.property σ x)) e₂ := by
+  simp [orbitSumEquiv, Equiv.prodSubtypeFstEquivSubtypeProd]
+
+end DecompositionBase
+
+end Decomposition
 
 end WreathGaloisSet
 
