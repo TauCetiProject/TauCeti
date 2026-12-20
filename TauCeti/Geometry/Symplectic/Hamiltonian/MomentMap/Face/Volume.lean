@@ -272,12 +272,10 @@ lattice `Λ_G` of `G`, and let `ν` be the moment map of the effective quotient 
 at a point `x₀` of `Z_s`, so `ν x ∘ dπ = μ x - μ x₀`. Then the symplectic volume of `Z_s` is
 `(2π)ⁿ` times the volume, normalized by the period lattice of `G ⧸ K`, of the polytope with normals
 `dπ (u m)` and support constants `c m - ⟨μ x₀, u m⟩`, for the facets `m ∉ s` meeting `F_s`, where
-`dπ` maps `Λ_G` to the period lattice of `G ⧸ K` (`ContinuousMonoidHom.periodLatticeHom`). This
-polytope presents the face `F_s` in that lattice: the proof shows, through the generic image lemma
-`TauCeti.Toric.range_eq_facetPolyhedron_of_add_comp_eq`, that it is the moment image of `ν`, which
-`y ↦ μ x₀ + y ∘ dπ` carries onto `F_s`. When `dπ` maps `Λ_G` onto the period lattice of `G ⧸ K`
-with kernel spanned by the normals `u j`, `j ∈ s`, this is the Delzant presentation of the face in
-the quotient lattice (`TauCeti.Toric.IsDelzant.isDelzant_face`). -/
+`dπ` maps `Λ_G` to the period lattice of `G ⧸ K` (`ContinuousMonoidHom.periodLatticeHom`). When
+`dπ` maps `Λ_G` onto the period lattice of `G ⧸ K` with kernel spanned by the normals `u j`,
+`j ∈ s`, this polytope is Delzant in the quotient lattice
+(`TauCeti.Toric.IsDelzant.isDelzant_face`). -/
 theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure_facetPolyhedron
     [ConnectedSpace G] [Finite ι] {u : ι → periodLattice I G}
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
