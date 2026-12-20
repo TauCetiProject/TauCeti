@@ -200,6 +200,16 @@ theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpo
   simp [(G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues₀, adjSpectrum_def,
     adjEigenvalues_def]
 
+/-- Adding `t` times the identity to the adjacency matrix shifts its spectrum by `t`. -/
+theorem roots_charpoly_adjMatrix_add_smul_one (t : ℝ) :
+    (G.adjMatrix ℝ + t • 1).charpoly.roots = G.adjSpectrum.map (· + t) := by
+  have hA := G.isHermitian_adjMatrix ℝ
+  have hAt : (G.adjMatrix ℝ + t • 1).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [hAt.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one t hAt, adjSpectrum_def,
+    adjEigenvalues_def, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
+
 /-- Membership in the adjacency spectrum is membership in the real spectrum of `A`. -/
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   rw [adjSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
