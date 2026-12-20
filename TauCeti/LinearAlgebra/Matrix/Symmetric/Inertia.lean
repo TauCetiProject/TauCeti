@@ -190,9 +190,9 @@ theorem charpolySignVariationsDiff_def (M : Matrix n n K) :
 /-- The zero matrix has characteristic polynomial `X ^ n`, with no sign variations. -/
 @[simp]
 theorem charpolySignVariationsDiff_zero : (0 : Matrix n n K).charpolySignVariationsDiff = 0 := by
-  rw [charpolySignVariationsDiff_def, charpoly_zero, X_pow_comp, neg_pow, ← C_1, ← C_neg,
-    ← C_pow, C_mul_X_pow_eq_monomial, X_pow_eq_monomial, signVariations_monomial,
-    signVariations_monomial, sub_self]
+  have h (m : ℕ) : (-X : K[X]) ^ m = monomial m ((-1) ^ m) := by
+    rw [neg_pow, ← C_mul_X_pow_eq_monomial, C_pow, C_neg, C_1]
+  simp [charpolySignVariationsDiff_def, h, X_pow_eq_monomial, signVariations_monomial]
 
 end Matrix
 
