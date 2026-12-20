@@ -15,7 +15,7 @@ import TauCeti.InformationTheory.ShannonEntropyContinuity
 # The Fannes–Audenaert inequality
 
 For density matrices `ρ` and `σ` on `d` levels (positive semidefinite, of trace `1`), write
-`δ = ‖ρ - σ‖₁ / 2` for half their trace distance, with `‖X‖₁ = Tr |X|` written
+`δ = ‖ρ - σ‖₁ / 2` for their trace distance, where the trace norm `‖X‖₁ = Tr |X|` is written
 `RCLike.re (cfc (fun x : ℝ ↦ |x|) X).trace`. The **Fannes–Audenaert inequality** bounds the
 difference of the von Neumann entropies in nats:
 
@@ -61,7 +61,7 @@ namespace Matrix
 variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {ρ σ : Matrix ι ι 𝕜}
 
 /-- **The Fannes–Audenaert inequality**, in nats: for density matrices `ρ` and `σ` on `d` levels
-and `δ = ‖ρ - σ‖₁ / 2` half their trace distance, `|S(ρ) - S(σ)| ≤ δ log (d - 1) + h(δ)`, with
+and their trace distance `δ = ‖ρ - σ‖₁ / 2`, `|S(ρ) - S(σ)| ≤ δ log (d - 1) + h(δ)`, with
 `h` the binary entropy. For `d = 1` both sides are `0`. -/
 theorem PosSemidef.abs_sub_vonNeumannEntropy_le (hρ : ρ.PosSemidef) (hσ : σ.PosSemidef)
     (hρ1 : ρ.trace = 1) (hσ1 : σ.trace = 1) :

@@ -67,7 +67,8 @@ list of a real diagonal matrix is its diagonal sorted decreasingly
 ordered as the sorted eigenvalues
 (`Matrix.IsHermitian.exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul`).
 These sorted eigenvalues are by definition those of the Euclidean operator of the matrix
-(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`).
+(`Matrix.IsHermitian.eigenvalues₀_eq_eigenvalues`), and those of a difference `A - B` are those of
+the difference of the operators (`Matrix.IsHermitian.eigenvalues₀_sub_eq_eigenvalues`).
 On the real vector space `selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)` of Hermitian matrices, the
 sorted eigenvalues of a real combination `a • A + b • B` are those of the same combination of the
 Euclidean operators (`Matrix.eigenvalues₀_smul_add_smul`), so operator statements on
@@ -141,6 +142,15 @@ theorem IsHermitian.eigenvalues₀_eq_eigenvalues (hA : A.IsHermitian) :
     hA.eigenvalues₀ =
       (isSymmetric_toEuclideanLin_iff.mpr hA).eigenvalues finrank_euclideanSpace :=
   rfl
+
+/-- The sorted eigenvalues of a difference `A - B` of Hermitian matrices are those of the
+difference of their Euclidean operators. This transfers the operator statements on the eigenvalues
+of `S - T` to matrices. -/
+theorem IsHermitian.eigenvalues₀_sub_eq_eigenvalues (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    (hA.sub hB).eigenvalues₀ = ((isSymmetric_toEuclideanLin_iff.mpr hA).sub
+      (isSymmetric_toEuclideanLin_iff.mpr hB)).eigenvalues finrank_euclideanSpace := by
+  rw [IsHermitian.eigenvalues₀_eq_eigenvalues]
+  exact LinearMap.IsSymmetric.eigenvalues_congr (map_sub _ _ _) _ _ _
 
 /-- All sorted eigenvalues of a Hermitian matrix vanish exactly when the matrix is zero. -/
 @[simp]
