@@ -75,13 +75,14 @@ namespace TauCeti
 open scoped Topology in
 /-- The sequence of scalar multiples tends to zero if the ratio has absolute value
 less than one or the initial value is zero. -/
-theorem tendsto_pow_mul_nhds_zero_iff (a x : ℝ) :
+theorem tendsto_pow_mul_nhds_zero_iff {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Archimedean 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] (a x : 𝕜) :
     Tendsto (fun n : ℕ ↦ a ^ n * x) atTop (𝓝 0) ↔ (1 ≤ |a| → x = 0) := by
   by_cases hx : x = 0
   · simp [hx]
   simpa only [smul_eq_mul, zero_mul, mul_comm x, tendsto_pow_atTop_nhds_zero_iff,
     hx, imp_false, not_le] using
-    (tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ a ^ n) (l := atTop) (a := (0 : ℝ)) hx)
+    (tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ a ^ n) (l := atTop) (a := (0 : 𝕜)) hx)
 
 
 /-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/

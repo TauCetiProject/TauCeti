@@ -51,6 +51,8 @@ intended throughout.
   `NontriviallyNormedField`, without completeness or separation assumptions.
 * `ContinuousLinearMap.IsFredholm.isInvertible_of_injective_of_index_eq_zero`: an injective
   Fredholm operator of index zero is invertible.
+* `ContinuousLinearMap.IsFredholm.finrank_ker_eq_one_of_forall_eq_smul`: a Fredholm operator of
+  index zero that is not surjective, with kernel contained in a line, has a kernel of dimension one.
 * `ContinuousLinearMap.index_comp`: the index of a composition of Fredholm operators is the sum
   of their indices.
 * `ContinuousLinearMap.isFredholm_iff_of_comp_eq`: operators conjugate under continuous linear
@@ -226,6 +228,30 @@ lemma IsFredholm.isInvertible_of_injective_of_index_eq_zero {T : E →L[𝕜] F}
   have := hT.finite_coker
   exact isInvertible_iff_isFredholm_and_bijective.2
     ⟨hT, T.bijective_of_injective_of_index_eq_zero hinj h0⟩
+
+/-- **A one-dimensional kernel.** Let `T` be Fredholm of index `0` and not surjective, with kernel
+contained in the line spanned by `w₀`. Then the kernel of `T` has dimension one. -/
+theorem IsFredholm.finrank_ker_eq_one_of_forall_eq_smul {T : E →L[𝕜] F} (hT : T.IsFredholm)
+    (hind : T.index = 0) {w₀ : E}
+    (hker : ∀ v ∈ LinearMap.ker (T : E →ₗ[𝕜] F), ∃ y : 𝕜, v = y • w₀)
+    (hs : ¬ Function.Surjective T) :
+    Module.finrank 𝕜 (LinearMap.ker (T : E →ₗ[𝕜] F)) = 1 := by
+  have := hT.finite_ker
+  have := hT.finite_coker
+  have hdim := T.index_eq_finrank_sub
+  rw [hind] at hdim
+  -- The cokernel is nonzero, and the kernel lies in the span of `w₀`.
+  obtain ⟨y, hy⟩ := not_forall.1 hs
+  have hcoker : 0 < Module.finrank 𝕜 (F ⧸ LinearMap.range (T : E →ₗ[𝕜] F)) :=
+    Module.finrank_pos_iff_exists_ne_zero.2 ⟨Submodule.Quotient.mk y, fun h ↦
+      hy ((LinearMap.mem_range.1 ((Submodule.Quotient.mk_eq_zero _).1 h)))⟩
+  have hle : LinearMap.ker (T : E →ₗ[𝕜] F) ≤ Submodule.span 𝕜 {w₀} := fun v hv ↦ by
+    obtain ⟨c, rfl⟩ := hker v hv
+    exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self w₀)
+  have hspan : Module.finrank 𝕜 (Submodule.span 𝕜 ({w₀} : Set E)) ≤ 1 :=
+    (finrank_span_le_card ({w₀} : Set E)).trans (by simp)
+  have := Submodule.finrank_mono hle
+  omega
 
 /-- The index of a composition of Fredholm operators is the sum of their indices. This is
 Mathlib's `ContinuousLinearMap.IsFredholm.index_comp`, stated for `ContinuousLinearMap.index`

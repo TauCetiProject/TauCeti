@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Unipotent
-public import TauCeti.Geometry.Lie.Subgroup.TangentFrame.Existence
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
@@ -54,15 +53,30 @@ noncomputable def tangentExp (hρ : Topology.IsClosedEmbedding ρ) (hc : IsClose
 
 variable (hρ : Topology.IsClosedEmbedding ρ) (hc : IsClosed (H : Set G))
 
+theorem coe_tangentExp (v : linearTangent ρ H) :
+    (tangentExp hρ hc v : G) = linearExp ρ v := (rfl)
+
 @[simp] theorem map_tangentExp (v : linearTangent ρ H) :
     ρ (tangentExp hρ hc v) = TauCeti.expUnit (v : E) :=
   (map_linearExp hρ hc v.property)
+
+@[simp] theorem tangentExp_zero : tangentExp hρ hc 0 = 1 := by
+  apply Subtype.ext
+  rw [coe_tangentExp, Submodule.coe_zero, linearExp_zero hρ.injective, Subgroup.coe_one]
+
+@[simp] theorem tangentExp_neg (v : linearTangent ρ H) :
+    tangentExp hρ hc (-v) = (tangentExp hρ hc v)⁻¹ := by
+  apply Subtype.ext
+  apply hρ.injective
+  rw [map_tangentExp, Submodule.coe_neg, Subgroup.coe_inv, map_inv, map_tangentExp,
+    TauCeti.expUnit_neg]
 
 theorem continuous_tangentExp : Continuous (tangentExp hρ hc) := by
   rw [Topology.IsEmbedding.subtypeVal.continuous_iff, hρ.isEmbedding.continuous_iff]
   simp only [Function.comp_def, map_tangentExp]
   exact TauCeti.continuous_expUnit.comp continuous_subtypeVal
 
+/-- The subgroup exponential covers a neighborhood of the identity in `H`. -/
 theorem range_tangentExp_mem_nhds_one : range (tangentExp hρ hc) ∈ 𝓝 (1 : H) := by
   obtain ⟨B, P, hB⟩ := exists_tangentFrame (ρ := ρ) hc rfl
   apply Filter.mem_of_superset (hB.image_mem_nhds_one hρ zero_lt_one)
@@ -70,7 +84,7 @@ theorem range_tangentExp_mem_nhds_one : range (tangentExp hρ hc) ∈ 𝓝 (1 : 
   exact ⟨⟨B z, hB.mem z⟩, rfl⟩
 
 /-- The linear conjugation map and the subgroup automorphism agree in the chart. -/
-theorem tangentExp_semiconj [IsTopologicalGroup G] (hn : s ∈ Subgroup.normalizer (H : Set G)) :
+theorem tangentExp_semiconj [SeparatelyContinuousMul G] (hn : s ∈ Subgroup.normalizer (H : Set G)) :
     Function.Semiconj (tangentExp hρ hc) ((Units.conjLinear ℝ (ρ s)).restrict
       (conjLinear_mem_of_normalizer ρ hn)) (H.normalizerConj ⟨s, hn⟩) := by
   intro x
