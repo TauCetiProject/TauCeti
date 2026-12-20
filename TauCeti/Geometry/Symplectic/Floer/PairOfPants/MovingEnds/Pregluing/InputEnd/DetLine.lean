@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Calculus.ContDiff.Prod
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.DetLine
 public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart.Gluing
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing.DetLine
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
@@ -45,11 +45,11 @@ the pair of pants (`TauCeti.Floer.endModelRotation`) through which
 this reading, for regular pieces, and proves that for long necks the orientation it transports is
 well defined, in the namespace `TauCeti.SymplecticForm`.
 
-* **The cylinder piece read in the chart.** For a continuous field `e` of unit vectors, the
-  operator of `D_v` followed by the rotation of `J_t(v)` by `e` has the kernel of `D_v`
-  (`ker_jetOperator_rotation_comp_floerJetCoeff`), and is onto, stabilized by the zero map on
-  `Unit`, when `D_v` is (`surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`): the
-  rotation is invertible, with inverse the rotation of `-J_t(v)` by `e`.
+* **The cylinder piece read in the chart.** The operator of `D_v` followed by the rotation of
+  `J_i(t, v)` by the unit tangent has the kernel of `D_v`, and is onto, stabilized by the zero map
+  on `Unit`, when `D_v` is: these hold for a rotation by any continuous field of unit vectors
+  (`TauCeti.SymplecticForm.ker_jetOperator_rotation_comp_floerJetCoeff`,
+  `TauCeti.SymplecticForm.surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`).
 * **The isomorphism** (`movingEndsInputGluingDetLineEquiv`). Stabilize `D_u`, the cylinder piece
   and `D_w` by the zero maps on `Unit`; for a right inverse `Q` of `D_w`, `Q × 0` is one of the
   stabilized `D_w` (`TauCeti.SymplecticForm.rightInverse_prod_zero_coprod_endGluedStabilizer_zero`).
@@ -59,7 +59,9 @@ well defined, in the namespace `TauCeti.SymplecticForm`.
   (`eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueAffineEnd_of_movingEnds`),
   the gluing isomorphism at the end of the band chart of the input end
   (`TauCeti.ConformalBandChart.endGluingDetLineEquiv` for `TauCeti.Floer.movingEndBandChart` at
-  `some i`) applies, after the identification of `det D_v` with the determinant line of the
+  `some i`) applies
+  (`TauCeti.SymplecticForm.bijective_endGluingKerMap_rotation_comp_floerJetCoeff`), after the
+  identification of `det D_v` with the determinant line of the
   rotated cylinder piece (`TauCeti.detLineJetOperatorCompEquiv`).
 * **Independence of the right inverse**
   (`eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul`). For regular
@@ -86,9 +88,6 @@ symplectic vector space.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `ker_jetOperator_rotation_comp_floerJetCoeff`,
-  `surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero`: the cylinder piece read through
-  a rotation by unit vectors has the kernel of `D_v`, and is onto when `D_v` is.
 * `eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_smul`: for long necks
   the glued orientation at an input end does not depend on the right inverse.
 
@@ -116,169 +115,7 @@ open Floer ContinuousLinearMap StripSobolev
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι]
 
-/-! ### The cylinder piece read through a rotation -/
-
-/-- **The cylinder piece read through a rotation has the kernel of `D_v`.** Let `e` be a continuous
-field of unit vectors on the cylinder, such as the unit tangent of an input end of a sphere with
-moving input ends. The operator of the coefficient field of `D_v` followed by the rotation of
-`J_t(v)` by `e` (`TauCeti.AlmostComplexStructure.rotation`) has the kernel of `D_v`, since the
-rotation is injective. Here `D_v` is the linearized operator of the Floer data
-`(J_t, 0, H_{(s, t)})` along `v`, for a jointly `C²` Hamiltonian `H_{(s, t)}`. -/
-theorem ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {e : ℝ × ℝ → ℝ × ℝ} (hec : Continuous e)
-    (he : ∀ ζ, (e ζ).1 ^ 2 + (e ζ).2 ^ 2 = 1)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
-    ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
-      (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) Hv v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hec he hvB
-  rw [floerSobolevOperator_def]
-  exact ker_jetOperator_comp_comp hRot hFv
-    (.of_forall fun ζ ↦ Function.LeftInverse.injective
-      (DFunLike.congr_fun ((Jq ζ.2 (v ζ)).rotation_neg_comp_rotation (he ζ)))) _
-
-/-- **The cylinder piece read through a rotation is onto when `D_v` is.** For a continuous field
-`e` of unit vectors on the cylinder, if `D_v` is onto, so is the operator of its coefficient field
-followed by the rotation of `J_t(v)` by `e`, stabilized by the zero map on `Unit`: it is `D_v`
-followed by an invertible multiplication, whose inverse is the rotation of `-J_t(v)` by `e`. -/
-theorem surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero (ω : SymplecticForm V)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {e : ℝ × ℝ → ℝ × ℝ} (hec : Continuous e)
-    (he : ∀ ζ, (e ζ).1 ^ 2 + (e ζ).2 ^ 2 = 1)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    (hDv : Function.Surjective (ω.floerSobolevOperator 2
-      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v)) :
-    Function.Surjective (((jetOperator 2 stripMeasure fun ζ ↦
-      ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod
-        (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hec he hvB
-  -- Multiplication by the inverse rotation followed by the rotation is the identity.
-  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
-    hRot' hRot (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_comp_rotation_neg (he ζ))
-  obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
-  refine ⟨(ξ, ()), ?_⟩
-  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
-    DFunLike.congr_fun hinv y
-
-/-- **The cylinder piece read through a rotation has a finite-dimensional kernel when `D_v` has.**
-For a continuous field `e` of unit vectors on the cylinder, the operator of the coefficient field
-of `D_v` followed by the rotation of `J_t(v)` by `e` has the kernel of `D_v`
-(`TauCeti.SymplecticForm.ker_jetOperator_rotation_comp_floerJetCoeff`). -/
-theorem finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {e : ℝ × ℝ → ℝ × ℝ} (hec : Continuous e)
-    (he : ∀ ζ, (e ζ).1 ^ 2 + (e ζ).2 ^ 2 = 1)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker] :
-    FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJq hv hec he hvB]
-  infer_instance
-
-/-- Right inverses `Q_u` of `D_u` and `Q_v` of `D_v` give right inverses of the operators of their
-coefficient fields stabilized by the zero maps on `Unit`, the one of `D_v` read through the
-rotation of `J_t(v)` by a continuous field `e` of unit vectors. -/
-private theorem exists_comp_eq_id_coprod_zero_of_rotation (ω : SymplecticForm V)
-    {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {u v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {e : ℝ × ℝ → ℝ × ℝ} (hec : Continuous e)
-    (he : ∀ ζ, (e ζ).1 ^ 2 + (e ζ).2 ^ 2 = 1)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    {Qu : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ}
-    (hQu : (ω.floerConformalSobolevOperator U ρ
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
-        ContinuousLinearMap.id ℝ _)
-    {Qv : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
-    (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _) :
-    (∃ Q₁ : Lp V 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × Unit,
-      (((jetOperator 2 (volume.restrict U) (ω.floerConformalJetCoeff ρ
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
-        (ConformalSobolev.H1 V U ρ).subtypeL).coprod
-          (0 : Unit →L[ℝ] Lp V 2 (volume.restrict U))).comp Q₁ =
-        ContinuousLinearMap.id ℝ _) ∧
-    ∃ Q₂ : Lp V 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × Unit,
-      (((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
-          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-            (fun _ _ ↦ 0) Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod
-          (0 : Unit →L[ℝ] Lp V 2 stripMeasure)).comp Q₂ =
-        ContinuousLinearMap.id ℝ _ := by
-  obtain ⟨hRot, hRot', hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hec he hvB
-  rw [floerConformalSobolevOperator_def] at hQu
-  rw [floerSobolevOperator_def] at hQv
-  exact ⟨⟨_, (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu⟩, _,
-    (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-      (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-        (.of_forall fun ζ ↦ (Jq ζ.2 (v ζ)).rotation_comp_rotation_neg (he ζ)) hQv)⟩
-
 /-! ### The gluing isomorphism at an input end -/
-
-/-- If the pregluing of the kernels of `D_u` and `D_v` at the input end `i` followed by the
-projection `p ↦ p - Q (D_w p)` is a bijection onto `ker D_w`, then so is the gluing map of the
-stabilized kernels of the operators of the coefficient fields, the one of `D_v` rotated by the unit
-tangent of the input end, along the right inverse `Q × 0`. -/
-private theorem bijective_endGluingKerMap_of_movingEnds (ω : SymplecticForm V) {c a : ι → ℂ}
-    (ha : ∀ j, a j ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ j, ‖c j‖ + ‖a j‖ / 2 ≤ 2 * Real.exp (2 * Real.pi)) (i : ι)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
-    {Ji : ℝ → V → AlmostComplexStructure V}
-    (hJi : ContDiff ℝ 1 fun p : ℝ × V ↦ (Ji p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ}
-    {u v w : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
-    (R : ℝ) {Q : Lp V 2 (volume.restrict (movingEndsDomain c)) →L[ℝ]
-      ConformalSobolev.H1 V (movingEndsDomain c) (movingEndsWeight c)}
-    (hQ : Function.RightInverse Q (ω.floerConformalSobolevOperator (movingEndsDomain c)
-      (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w))
-    (h : Function.Bijective fun k : (ω.floerConformalSobolevOperator (movingEndsDomain c)
-        (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker ×
-        (ω.floerSobolevOperator 2 (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) Hv v).ker ↦
-      (ω.floerConformalSobolevOperator (movingEndsDomain c) (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' w).projKerOfRightInverse Q hQ
-        (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
-          (movingEndFarTransfer ha hsep hout (some i)) R
-          (((k.1 : _), ()), ((k.2 : _), ()))).1) :
-    Function.Bijective ((movingEndBandChart c a (some i) fun j _ ↦ ha j).endGluingKerMap
-      (movingEndFarTransfer ha hsep hout (some i))
-      (ω.floerConformalJetCoeff (movingEndsWeight c)
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)
-      (fun ζ ↦ ((Ji ζ.2 (v ζ)).rotation (movingEndsInputUnitTangent (a i) ζ)).comp
-        (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ))
-      (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-        (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ)) := by
-  have hker := ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) (fst_movingEndsInputUnitTangent_sq_add_snd_sq
-      (ha i)) hvB
-  generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω
-    (movingEndBandChart c a (some i) fun j _ ↦ ha j) R hQ = hQ'
-  revert hQ' hQ h
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact fun hQ h hQ' ↦
-    (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
-      _ R hQ hQ').2 h
 
 /-- **The determinant-line isomorphism of gluing a Floer cylinder into an input end of a sphere
 with moving input ends.** Let the scales `a j` be nonzero and the discs `|w - c j| < |a j| / 2`
@@ -374,7 +211,8 @@ noncomputable def movingEndsInputGluingDetLineEquiv (ω : SymplecticForm V) {c a
       (surjective_jetOperator_floerConformalJetCoeff_coprod_zero ω hDu)
       (surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero ω hHv hJi hv
         (continuous_movingEndsInputUnitTangent (a i)) hτ hvB hDv)
-      (bijective_endGluingKerMap_of_movingEnds ω ha hsep hout i hHv hJi hv hvB R hQ h)).trans
+      (bijective_endGluingKerMap_rotation_comp_floerJetCoeff ω _ _ hHv hJi hv
+        (continuous_movingEndsInputUnitTangent (a i)) hτ hvB R hQ h)).trans
       (LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
         (floerConformalSobolevOperator_def (U := movingEndsDomain c) (ρ := movingEndsWeight c) ω _
           Ks' Kt' w)).symm))
@@ -604,8 +442,10 @@ theorem eventually_forall_exists_pos_movingEndsInputGluingDetLineEquiv_apply_eq_
     (continuous_movingEndsInputUnitTangent (a i)) hτ hvB
   -- The right inverses of the pieces stabilized by the zero maps on `Unit`, the one of the
   -- cylinder piece after the inverse rotation.
-  obtain ⟨⟨_, hQ₁⟩, _, hQ₂⟩ := exists_comp_eq_id_coprod_zero_of_rotation ω hHv hJi hv
-    (continuous_movingEndsInputUnitTangent (a i)) hτ hvB hQu hQv
+  have hQ₁ := hQu
+  rw [floerConformalSobolevOperator_def, ← coprod_zero_comp_prod_zero (M₂ := Unit)] at hQ₁
+  obtain ⟨_, hQ₂⟩ := exists_jetOperator_rotation_comp_floerJetCoeff_coprod_zero_comp_eq_id ω hHv
+    hJi hv (continuous_movingEndsInputUnitTangent (a i)) hτ hvB hQv
   -- The independence of the right inverse at the input end `i`, for the coefficient fields of
   -- `D_u`, of the rotated cylinder piece and of `D_{w_R}`.
   obtain ⟨δ, hδ, R₀, hR₀⟩ :=

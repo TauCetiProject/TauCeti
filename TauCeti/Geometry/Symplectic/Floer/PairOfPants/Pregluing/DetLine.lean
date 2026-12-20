@@ -15,6 +15,7 @@ import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Rotation
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
@@ -181,16 +182,9 @@ private theorem surjective_jetOperator_endModelRotation_comp_floerJetCoeff_copro
           Hv v ζ)).comp
             (CylinderSobolev.H1 V).subtypeL).coprod
         (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
-    hv hvB
-  -- Multiplication by the inverse rotation followed by the rotation is the identity.
-  have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
-    hRot' hRot (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-  obtain ⟨ξ, hξ⟩ := hDv (Lp.operatorMultiplication 2 (hRot'.toLp _) y)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hξ
-  refine ⟨(ξ, ()), ?_⟩
-  simpa [jetOperator_comp_eq_operatorMultiplication_comp hRot hFv, hξ] using
-    DFunLike.congr_fun hinv y
+  simpa only [endModelRotation_eq, Prod.mk.eta] using
+    surjective_jetOperator_rotation_comp_floerJetCoeff_coprod_zero ω hHv hJq hv
+      (continuous_endUnitTangent q) (fst_endUnitTangent_sq_add_snd_sq q) hvB hDv y
 
 /-- If `D_v` is onto, so is the operator of its coefficient field. -/
 private theorem surjective_jetOperator_floerJetCoeff (ω : SymplecticForm V)
@@ -237,14 +231,16 @@ private theorem bijective_endGluingKerMap_preglueEnd (ω : SymplecticForm V)
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ))
       (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ)) := by
-  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
-  generalize
-    rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ = hQ'
-  revert hQ' hQ h
-  rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]
-  exact fun hQ h hQ' ↦
-    (ConformalBandChart.bijective_endGluingKerMap_iff_bijective_projKerOfRightInverse_endPreglue
-      B R hQ hQ').2 h
+  -- The rotation of the end model is the rotation by the unit tangent of the end chart.
+  have hN : (fun ζ ↦ (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v ζ)) = fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (endUnitTangent q ζ)).comp
+      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        Hv v ζ) := by
+    simp only [endModelRotation_eq, Prod.mk.eta]
+  rw [hN]
+  exact bijective_endGluingKerMap_rotation_comp_floerJetCoeff ω B Tr hHv hJq hv
+    (continuous_endUnitTangent q) (fst_endUnitTangent_sq_add_snd_sq q) hvB R hQ h
 
 /-- The gluing map of the stabilized kernels along the right inverse `Q × 0` reads, on the first
 component, the pregluing followed by the projection `p ↦ p - Q (D_{w_R} p)`. -/
@@ -496,14 +492,11 @@ theorem exists_comp_eq_id_coprod_zero_of_comp_eq_id (ω : SymplecticForm V)
             (fun _ _ ↦ 0) Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).coprod
           (0 : Unit →L[ℝ] Lp V 2 StripSobolev.stripMeasure)).comp Q₂ =
         ContinuousLinearMap.id ℝ _ := by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq
-    hv hvB
   rw [floerConformalSobolevOperator_def] at hQu
-  rw [floerSobolevOperator_def] at hQv
-  exact ⟨⟨_, (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu⟩, _,
-    (coprod_zero_comp_prod_zero (M₂ := Unit) _ _).trans
-      (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-        (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ) hQv)⟩
+  refine ⟨⟨_, (coprod_zero_comp_prod_zero (M₂ := Unit) _ Qu).trans hQu⟩, ?_⟩
+  simpa only [endModelRotation_eq, Prod.mk.eta] using
+    exists_jetOperator_rotation_comp_floerJetCoeff_coprod_zero_comp_eq_id ω hHv hJq hv
+      (continuous_endUnitTangent q) (fst_endUnitTangent_sq_add_snd_sq q) hvB hQv
 
 /-- **Independence of the right inverse, from the stabilized gluing isomorphisms.** Under the
 hypotheses of `TauCeti.SymplecticForm.preglueEndDetLineEquiv` for two right inverses `Q` and `Q'`
