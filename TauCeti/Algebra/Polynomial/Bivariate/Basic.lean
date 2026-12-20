@@ -33,6 +33,7 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   `Polynomial.Bivariate.natDegree_ofFn_le` and `Polynomial.Bivariate.natDegree_coeff_ofFn_le`.
 * `Polynomial.evalEval_X_pow_sub_C_eq_zero`: `Y ^ n - C f` vanishes at `(a, b)` if `b ^ n = f(a)`.
 * `Polynomial.aevalAeval_eq_eval₂`: `φ(x, y) = eval₂ (aeval x) y φ`.
+* `Polynomial.aeval_eval_X`: the diagonal specialization `φ(X, X)` evaluated at `x` is `φ(x, x)`.
 * `Polynomial.Bivariate.eval_equivMvPolynomial`: evaluating `equivMvPolynomial R F` at `v`
   evaluates `F` at `(v 0, v 1)` via `Polynomial.evalEval`.
 * `Polynomial.Bivariate.totalDegree_equivMvPolynomial_le`: total-degree bound for
@@ -179,6 +180,13 @@ theorem aevalAeval_eq_eval₂ {R A : Type*} [CommSemiring R] [CommSemiring A] [A
   induction p using Polynomial.induction_on' with
   | add p q hp hq => simp only [map_add, hp, hq, eval₂_add]
   | monomial n a => simp [← C_mul_X_pow_eq_monomial]
+
+/-- Evaluating the diagonal specialization `p(X, X)` of a bivariate polynomial at `x` is
+evaluating `p` at `(x, x)`. -/
+theorem aeval_eval_X {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (x : A)
+    (p : R[X][Y]) : aeval x (p.eval X) = aevalAeval x x p := by
+  rw [aevalAeval_eq_eval₂, ← eval₂_id, ← AlgHom.coe_toRingHom, hom_eval₂, RingHom.comp_id,
+    AlgHom.coe_toRingHom, aeval_X, AlgHom.toRingHom_eq_coe]
 
 /-- In an algebra tower, evaluating the coefficient polynomials in the intermediate algebra
 and the resulting univariate polynomial in the top algebra gives bivariate evaluation. -/
