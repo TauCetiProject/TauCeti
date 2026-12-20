@@ -42,16 +42,25 @@ end ihomOver
 
 end SSet
 
-namespace SSet.ihomOver
+namespace CategoryTheory.Over
 
 open SSet SSet.ihomOver
 
 variable {S : SSet.{u}}
 
+/-- Slice maps correspond to global elements of the relative function complex. -/
+noncomputable def globalElementEquiv (X Y : Over S) :
+    (X ⟶ Y) ≃ (𝟙_ SSet.{u} ⟶ (ihomOver Y.hom X.hom : SSet)) :=
+  let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
+    { toFun f := ⟨f.left, f.w⟩
+      invFun f := Over.homMk f.val f.property
+      left_inv _ := Over.homMk_eta _ _
+      right_inv _ := Subtype.ext rfl }
+  arrows.trans (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
+
 private lemma globalElement_ι {X Y : Over S} (f : X ⟶ Y) :
-    (unitHomEquiv _).symm
-      ((obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩) ≫
-        (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
+    globalElementEquiv X Y f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
+  dsimp only [globalElementEquiv, Equiv.trans_apply]
   apply (unitHomEquiv _).injective
   rw [unitHomEquiv_comp, Equiv.apply_symm_apply]
   exact (obj₀Equiv_symm_apply_coe (p := Y.hom) (f := X.hom) ⟨f.left, f.w⟩).trans
@@ -60,8 +69,9 @@ private lemma globalElement_ι {X Y : Over S} (f : X ⟶ Y) :
 /-- The slice identity restricts the identity on the underlying simplicial set. -/
 @[reassoc (attr := simp)]
 lemma eId_ι (X : Over S) :
-    eId SSet X ≫ (ihomOver X.hom X.hom).ι = eId SSet X.left :=
-  id_ι X.hom
+    eId SSet X ≫ (ihomOver X.hom X.hom).ι = eId SSet X.left := by
+  rw [eId_eq_id]
+  exact id_ι X.hom
 
 /-- Composition in the slice is the restriction of composition of simplicial maps. -/
 @[reassoc (attr := simp)]
@@ -73,57 +83,42 @@ lemma eComp_ι (X Y Z : Over S) :
   exact comp_ι _ _ _
 
 noncomputable instance simplicialCategoryOver (S : SSet.{u}) : SimplicialCategory (Over S) where
-  homEquiv {X Y} :=
-    let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
-      { toFun f := ⟨f.left, f.w⟩
-        invFun f := Over.homMk f.val f.property
-        left_inv _ := Over.homMk_eta _ _
-        right_inv _ := Subtype.ext rfl }
-    arrows.trans (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
+  homEquiv {X Y} := globalElementEquiv X Y
   homEquiv_id X := by
     rw [← cancel_mono (ihomOver X.hom X.hom).ι]
     refine (globalElement_ι (𝟙 X)).trans ?_
-    exact (eHomEquiv_id SSet X.left).trans (id_ι X.hom).symm
+    rw [Over.id_left, eHomEquiv_id, eId_ι]
   homEquiv_comp {X Y Z} f g := by
     rw [← cancel_mono (ihomOver Z.hom X.hom).ι, Category.assoc, Category.assoc, eComp_ι]
     refine (globalElement_ι (f ≫ g)).trans ?_
     rw [Over.comp_left, eHomEquiv_comp]
-    -- The instance chooses the relative function complex for each enriched hom.
-    -- After composing both global elements with the inclusions, the remaining equality
-    -- identifies the underlying arrow of the slice composite with f.left ≫ g.left.
+    -- The enriched hom in the slice reduces to the relative function complex
+    -- when matching the two tensor factors with their inclusions.
     erw [tensorHom_comp_tensorHom_assoc, globalElement_ι f, globalElement_ι g]
     rfl
 
 /-- By construction, the enriched arrow is the global element of the relative
 function complex determined by the underlying map and its commuting triangle. -/
-lemma eHomEquiv_eq_unitHomEquiv_symm {X Y : Over S} (f : X ⟶ Y) :
+lemma Hom.eHomEquiv_eq_unitHomEquiv_symm {X Y : Over S} (f : X ⟶ Y) :
     eHomEquiv SSet f = (unitHomEquiv _).symm
       ((obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩) := (rfl)
 
 /-- The mapping spaces of the slice are relative function complexes. -/
 lemma sHom_eq (X Y : Over S) : sHom X Y = (ihomOver Y.hom X.hom : SSet) := rfl
 
-end SSet.ihomOver
-
-namespace SSet.ihomOver
-
-open CategoryTheory.Over
-
-variable {S : SSet.{u}}
-
 /-- On the relative function complex the vertex of a slice arrow is obtained
 by applying the inverse vertex equivalence to its underlying commuting triangle. -/
-lemma homEquiv'_eq_obj₀Equiv_symm {X Y : Over S} (f : X ⟶ Y) :
+lemma Hom.homEquiv'_eq_obj₀Equiv_symm {X Y : Over S} (f : X ⟶ Y) :
     homEquiv' X Y f = (obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩ := by
-  rw [homEquiv'_apply, eHomEquiv_eq_unitHomEquiv_symm]
+  rw [homEquiv'_apply, Hom.eHomEquiv_eq_unitHomEquiv_symm]
   exact (unitHomEquiv _).apply_symm_apply _
 
 /-- The vertex in the mapping space associated to a morphism in the slice is its underlying
 map of simplicial sets, equipped with the commuting triangle. -/
 @[simp]
-lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
+lemma Hom.obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
     dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
-  rw [homEquiv'_eq_obj₀Equiv_symm, Equiv.apply_symm_apply]
+  rw [Hom.homEquiv'_eq_obj₀Equiv_symm, Equiv.apply_symm_apply]
 
 /-- The slice arrow represented by a vertex has the corresponding underlying map. -/
 @[simp]
@@ -132,31 +127,34 @@ lemma homEquiv'_symm_left {X Y : Over S} (v : (ihomOver Y.hom X.hom : SSet) _⦋
   obtain ⟨f, rfl⟩ := (homEquiv' X Y).surjective v
   simp
 
-end SSet.ihomOver
-
-namespace SSet.Over
-
-open SSet.ihomOver
-
-variable {S : SSet.{u}}
-
 /-- Forgetting the map to `S` includes the relative function complexes into the absolute ones. -/
-@[expose, simps]
 noncomputable def enrichedForget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := X.left
   map X Y := (ihomOver Y.hom X.hom).ι
-  map_id X := id_ι X.hom
+  map_id X := eId_ι X
   map_comp X Y Z := eComp_ι X Y Z
+
+/-- Forgetting the structure map on objects. -/
+@[simp]
+lemma enrichedForget_obj (S : SSet.{u}) (X : Over S) :
+    (enrichedForget S).obj X = X.left := (rfl)
+
+/-- Forgetting the structure map on mapping spaces, after identifying the target objects. -/
+@[simp]
+lemma enrichedForget_map (S : SSet.{u}) (X Y : Over S) :
+    (enrichedForget S).map X Y ≫
+      eqToHom (by rw [enrichedForget_obj, enrichedForget_obj]; rfl) =
+        (ihomOver Y.hom X.hom).ι := by
+  -- Inside this module the object projection reduces, so transport is the identity.
+  exact Category.comp_id _
 
 /-- The simplicial forgetful functor acts on arrows by the ordinary forgetful functor. -/
 @[reassoc (attr := simp)]
-lemma eHomEquiv_enrichedForget_map {X Y : Over S} (f : X ⟶ Y) :
+lemma Hom.eHomEquiv_enrichedForget_map {X Y : Over S} (f : X ⟶ Y) :
     eHomEquiv SSet f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
-  rw [eHomEquiv_eq_unitHomEquiv_symm]
   exact globalElement_ι f
 
 /-- Taking fibres at a vertex of the base is a simplicial functor. -/
-@[expose, simps]
 noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) SSet.{u} where
   obj X := fiber X.hom s
   map X Y := evalFiber X.hom Y.hom s
@@ -165,16 +163,29 @@ noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) 
     rw [eComp_eq_comp]
     exact comp_evalFiber X.hom Y.hom Z.hom s
 
+/-- Fibre evaluation on objects. -/
+@[simp]
+lemma fiberFunctor_obj (s : S _⦋0⦌) (X : Over S) :
+    (fiberFunctor s).obj X = (fiber X.hom s : SSet) := (rfl)
+
+/-- Fibre evaluation on mapping spaces, after identifying the target objects. -/
+@[simp]
+lemma fiberFunctor_map (s : S _⦋0⦌) (X Y : Over S) :
+    (fiberFunctor s).map X Y ≫
+      eqToHom (by rw [fiberFunctor_obj, fiberFunctor_obj]; rfl) = evalFiber X.hom Y.hom s := by
+  -- Inside this module the object projection reduces, so transport is the identity.
+  exact Category.comp_id _
+
 /-- On arrows the simplicial fibre functor gives the usual restriction to fibres. -/
 @[reassoc (attr := simp)]
-lemma eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
+lemma Hom.eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
     eHomEquiv SSet f ≫ evalFiber X.hom Y.hom s =
       eHomEquiv SSet (fiber.map f.left f.w s) := by
   apply (unitHomEquiv _).injective
   rw [unitHomEquiv_comp]
   apply (ihomObj₀Equiv _ _).injective
   rw [eHomEquiv_eq_curry', ← homEquiv'_apply]
-  rw [ihomObj₀Equiv_evalFiber_app, obj₀Equiv_homEquiv', ihomObj₀Equiv_unitHomEquiv,
+  rw [ihomObj₀Equiv_evalFiber_app, Hom.obj₀Equiv_homEquiv', ihomObj₀Equiv_unitHomEquiv,
     uncurry'_curry']
 
-end SSet.Over
+end CategoryTheory.Over
