@@ -143,7 +143,6 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
   let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
   have : Module.Finite R E := Hom.range_finite (matrixCoefficientHom (C := C) χ)
-  have : Module.Finite R (Shrink.{w} E) := Module.Finite.equiv e
   let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
   have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
     ((Subcomodule.subtype_injective E).comp (transportInvHom_injective (R := R) (C := C) e))

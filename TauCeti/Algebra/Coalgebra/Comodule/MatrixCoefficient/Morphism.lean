@@ -90,6 +90,14 @@ theorem matrixCoefficientHom_apply (φ : Module.Dual R M) (m : M) :
       matrixCoefficient (R := R) (C := C) φ m :=
   (rfl)
 
+/-- The counit recovers the functional from its matrix coefficient morphism. -/
+theorem counit_comp_matrixCoefficientHom {V : Type*} [AddCommMonoid V] [Module R V]
+    [Comodule R C V] (φ : Module.Dual R V) :
+    Coalgebra.counit (R := R) (A := C) ∘ₗ (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
+  ext m
+  change Coalgebra.counit (R := R) (A := C) (matrixCoefficientHom (C := C) φ m) = φ m
+  rw [matrixCoefficientHom_apply, counit_matrixCoefficient]
+
 /-- The counit on the range of a matrix coefficient morphism pulls back to its functional. -/
 theorem _root_.LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientHom {V : Type*}
     [AddCommMonoid V] [Module R V] [Comodule R C V] [Module.Flat R C] (φ : Module.Dual R V) :
@@ -97,11 +105,8 @@ theorem _root_.LinearMap.counit_comp_subtype_comp_codRestrict_matrixCoefficientH
         (Hom.range (matrixCoefficientHom (C := C) φ)).subtype.toLinearMap ∘ₗ
           ((matrixCoefficientHom (C := C) φ).codRestrict _ (Hom.mem_range_self _)).toLinearMap =
       φ := by
-  refine LinearMap.ext fun v ↦ ?_
-  refine Eq.trans (congrArg (Coalgebra.counit (R := R) (A := C)) ?_)
-    (counit_matrixCoefficient (C := C) φ v)
-  exact (Subcomodule.subtype_apply _ _).trans
-    ((Hom.codRestrict_apply _ _ _ v).trans (matrixCoefficientHom_apply _ v))
+  rw [← Hom.comp_toLinearMap, Hom.subtype_comp_codRestrict]
+  exact counit_comp_matrixCoefficientHom φ
 
 /-- The zero functional gives the zero matrix-coefficient morphism. -/
 @[simp]
@@ -173,17 +178,13 @@ theorem counit_baseChange_matrixCoefficientHom (φ : Module.Dual R M)
         ((Coalgebra.counit (R := R) (A := C)).baseChange A
           ((matrixCoefficientHom (C := C) φ).toLinearMap.baseChange A z)) =
       φ.baseChange A z := by
-  have hcomp : Coalgebra.counit (R := R) (A := C) ∘ₗ
-      (matrixCoefficientHom (C := C) φ).toLinearMap = φ := by
-    ext m
-    exact counit_matrixCoefficient (R := R) (C := C) φ m
   calc
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
         (((Coalgebra.counit (R := R) (A := C) ∘ₗ
           (matrixCoefficientHom (C := C) φ).toLinearMap).baseChange A) z) := by
       simp only [LinearMap.baseChange_comp, LinearMap.coe_comp, Function.comp_apply]
     _ = (TensorProduct.AlgebraTensorModule.rid R A A)
-        (LinearMap.baseChange A φ z) := by rw [hcomp]
+        (LinearMap.baseChange A φ z) := by rw [counit_comp_matrixCoefficientHom]
     _ = φ.baseChange A z := by
       simp only [Module.Dual.baseChange, LinearMap.compRight_apply,
         LinearMap.baseChangeHom_apply, LinearMap.coe_comp, Function.comp_apply,
