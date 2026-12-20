@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.Torsor
+import Mathlib.GroupTheory.Index
 
 /-!
 # The weighted pairing and discriminant quotient of a square-zero cycle
@@ -301,20 +302,17 @@ theorem negPairingOnOrthogonal_surjective (hE : (E).IsUnimodular) :
   has cardinality `s`. -/
 theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenerate] :
     Nat.card (C.isotropicQuotientSaturation.map C.weightedPairing) = C.saturationIndex := by
-  let f : C.isotropicQuotientSaturation →ₗ[ℤ] ZMod n :=
-    C.weightedPairing.comp C.isotropicQuotientSaturation.subtype
+  let f := C.weightedPairing.submoduleMap C.isotropicQuotientSaturation
   have hker : LinearMap.ker f =
       C.isotropicQuotientCycle.submoduleOf C.isotropicQuotientSaturation := by
-    ext ⟨w, hw⟩
-    simp only [LinearMap.mem_ker, f, LinearMap.comp_apply, Submodule.coe_subtype,
-      Submodule.mem_submoduleOf]
-    rw [← C.isotropicQuotientSaturation_inf_ker_weightedPairing, Submodule.mem_inf,
-      LinearMap.mem_ker, and_iff_right hw]
-  have hrange : LinearMap.range f = C.isotropicQuotientSaturation.map C.weightedPairing := by
-    simp only [f, LinearMap.range_comp, Submodule.range_subtype]
-  rw [← hrange, ← C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation,
-    ← hker]
-  exact (Nat.card_congr f.quotKerEquivRange.toEquiv).symm
+    dsimp only [f]
+    rw [LinearMap.ker_submoduleMap, Submodule.submoduleOf, Submodule.submoduleOf,
+      ← C.isotropicQuotientSaturation_inf_ker_weightedPairing, Submodule.comap_inf,
+      Submodule.comap_subtype_self, top_inf_eq]
+  rw [← C.natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSaturation, ← hker]
+  exact (Nat.card_congr
+    (f.quotKerEquivOfSurjective
+      (C.weightedPairing.submoduleMap_surjective C.isotropicQuotientSaturation)).toEquiv).symm
 
 /-- When `L` is nondegenerate, the image of `Mbar^sat` under `weightedPairing`
   is `(n / s)ℤ / nℤ`. -/
@@ -424,21 +422,17 @@ theorem natCard_dual_quotient_range_negToDual [L.IsNondegenerate]
       n / C.saturationIndex ^ 2 := by
   rw [Nat.card_congr (C.dualQuotRangeNegToDualEquivWeightedPairingQuot
     (C.negPairingOnOrthogonal_surjective hE)).toEquiv]
+  let S := (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
+    (LinearMap.range C.weightedPairing)
   have hle : C.isotropicQuotientSaturation.map C.weightedPairing ≤
-      LinearMap.range C.weightedPairing := fun _ ⟨w, _, hw⟩ ↦ ⟨w, hw⟩
-  have hcard_mul := Submodule.card_eq_card_quotient_mul_card
-    ((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
-      (LinearMap.range C.weightedPairing))
-  have hsub_card : Nat.card ((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
-      (LinearMap.range C.weightedPairing)) = C.saturationIndex := by
+      LinearMap.range C.weightedPairing := LinearMap.map_le_range
+  have hsub_card : Nat.card S = C.saturationIndex := by
     rw [Nat.card_congr (Submodule.submoduleOfEquivOfLe hle).toEquiv,
       C.natCard_map_isotropicQuotientSaturation_weightedPairing]
-  have hmul : Nat.card (LinearMap.range C.weightedPairing ⧸
-        (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
-          (LinearMap.range C.weightedPairing)) * C.saturationIndex = n / C.saturationIndex := by
-    have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE
-    rw [C.natCard_range_weightedPairing hs, hsub_card, mul_comm] at hcard_mul
-    exact hcard_mul.symm
-  rw [sq, ← Nat.div_div_eq_div_mul, ← hmul, Nat.mul_div_cancel _ C.saturationIndex_pos]
+  change S.toAddSubgroup.index = _
+  rw [← AddSubgroup.index_toSubgroup, Subgroup.index_eq_card_div]
+  change Nat.card (LinearMap.range C.weightedPairing) / Nat.card S = _
+  have hs := C.integralForm_compl₂_isotropicQuotientSaturation_surjective hE
+  rw [C.natCard_range_weightedPairing hs, hsub_card, Nat.div_div_eq_div_mul, sq]
 
 end TauCeti.IntegralLattice.SquareZeroCycle

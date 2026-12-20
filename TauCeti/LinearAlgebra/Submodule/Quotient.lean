@@ -314,26 +314,11 @@ theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
     (hdecomp : LinearMap.ker c ≤ Msat ⊔ R) :
     LinearMap.ker ((LinearMap.range (b.comp R.subtype)).mkQ.comp b) =
       LinearMap.ker (((Msat.map c).submoduleOf (LinearMap.range c)).mkQ.comp c.rangeRestrict) := by
-  ext w
-  simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
-    Submodule.Quotient.mk_eq_zero, Submodule.mem_submoduleOf]
-  constructor
-  · rintro ⟨η, hη⟩
-    rw [LinearMap.comp_apply, Submodule.coe_subtype] at hη
-    refine ⟨w - η.val, ?_, by rw [map_sub, hR_le η.property, sub_zero,
-      LinearMap.rangeRestrict, LinearMap.codRestrict_apply]⟩
-    rw [← hker_b, SetLike.mem_coe, LinearMap.mem_ker, map_sub,
-      hη, sub_self]
-  · rintro ⟨s, hs, hsw⟩
-    -- The range restriction has the same value after coercion to G.
-    rw [LinearMap.rangeRestrict, LinearMap.codRestrict_apply] at hsw
-    obtain ⟨u, hu, r, hr, he⟩ := Submodule.mem_sup.mp
-      (hdecomp (show w - s ∈ LinearMap.ker c by rw [LinearMap.mem_ker, map_sub, hsw, sub_self]))
-    refine ⟨⟨r, hr⟩, ?_⟩
-    have hsu : s + u ∈ LinearMap.ker b := hker_b ▸ Msat.add_mem hs hu
-    have hw : w = s + u + r := by rw [add_assoc, he]; abel
-    rw [LinearMap.comp_apply, Submodule.coe_subtype, hw, map_add, LinearMap.mem_ker.mp hsu,
-      zero_add]
+  rw [LinearMap.ker_comp, LinearMap.ker_comp, Submodule.ker_mkQ, Submodule.ker_mkQ,
+    LinearMap.range_comp, Submodule.range_subtype, Submodule.submoduleOf,
+    ← Submodule.comap_comp, LinearMap.subtype_comp_rangeRestrict, Submodule.comap_map_eq,
+    Submodule.comap_map_eq, hker_b, sup_comm R Msat]
+  exact le_antisymm (sup_le le_sup_left (hR_le.trans le_sup_right)) (sup_le le_sup_left hdecomp)
 
 end LinearMap
 

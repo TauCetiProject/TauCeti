@@ -94,10 +94,7 @@ theorem natCard_range_restrict_quotient_comap
     Nat.card (HasQuotient.Quotient ↥(B.restrict S).range (self := Submodule.hasQuotient (R := R))
       (((B.restrict M).range.comap (Submodule.inclusion hMS).dualMap).submoduleOf
         (B.restrict S).range)) = Nat.card (S ⧸ M.submoduleOf S) := by
-  let g := (B.restrict S).rangeRestrict
-  have hginj : Function.Injective g := fun _ _ hxy ↦
-    hB (congrArg Subtype.val hxy)
-  let eg := LinearEquiv.ofBijective g ⟨hginj, LinearMap.surjective_rangeRestrict _⟩
+  let eg := LinearEquiv.ofInjective (B.restrict S) hB
   have hmap : (M.submoduleOf S).map eg.toLinearMap =
       ((LinearMap.range (B.restrict M)).comap
         (Submodule.inclusion hMS).dualMap).submoduleOf
