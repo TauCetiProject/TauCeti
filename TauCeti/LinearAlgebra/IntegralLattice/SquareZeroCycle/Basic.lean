@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
-import Mathlib.GroupTheory.IndexNSmul
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.Algebra.Module.Primitive.Rational
 import TauCeti.Data.ZMod.FinEquiv
@@ -571,7 +570,7 @@ theorem discriminant_cycleQuotientLattice : C.cycleQuotientLattice.discriminant 
   have hn : 1 ≤ n := NeZero.one_le
   omega
 
-private theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
+theorem span_nullClass_submoduleOf_le_ker {W : Type*} [AddCommGroup W] [Module ℤ W]
     {S : Submodule ℤ L} (hδ : C.nullClass ∈ S) (f : S →ₗ[ℤ] W)
     (hf : f ⟨C.nullClass, hδ⟩ = 0) : (ℤ ∙ C.nullClass).submoduleOf S ≤ LinearMap.ker f := by
   rw [LinearMap.submoduleOf_span_singleton_of_mem _ hδ, Submodule.span_singleton_le_iff_mem,

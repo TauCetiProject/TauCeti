@@ -342,9 +342,6 @@ theorem exists_eq_add_enriquesNumericalLattice (h d : enriquesNumericalLattice)
 
 @[simp]
 theorem finrank_enriquesNumericalLattice : Module.finrank ℤ enriquesNumericalLattice = 10 := by
-  have hsig := signature_enriquesNumericalLattice
-  have hsum := enriquesNumericalLattice.signature_sum_eq_finrank
-  rw [← enriquesNumericalLattice.finrank_carrier] at hsum
-  simp only [signature, Prod.mk.injEq] at hsig; omega
+  simp [finrank_carrier]
 
 end TauCeti.IntegralLattice

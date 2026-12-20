@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.UnitNorm
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
-public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 import TauCeti.LinearAlgebra.BilinearForm.Even.Basic
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular
@@ -116,11 +115,12 @@ section IsotropicPair
 variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
 include hv hvw
 
-/-- The Gram matrix of `v, w` is `!![0, 1; 1, w²]`, of determinant `-1`. -/
+omit hvw in
 private theorem integralForm_pair (i j : Fin 2) :
-    L.integralForm (![v, w] i) (![v, w] j) = 1 * !![0, 1; 1, L.integralForm w w] i j := by
-  have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
-  fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
+    L.integralForm (![v, w] i) (![v, w] j) =
+      !![0, L.integralForm v w; L.integralForm v w, L.integralForm w w] i j := by
+  have hwv := L.isSymm_integralForm.eq w v
+  fin_cases i <;> fin_cases j <;> simp [hv, hwv]
 
 omit hv hvw in
 private theorem isUnit_det_pair : IsUnit !![(0 : ℤ), 1; 1, L.integralForm w w].det := by
@@ -131,7 +131,8 @@ bijective onto the dual, since its Gram matrix is invertible over `ℤ`. -/
 theorem bijective_restrict_span_pair :
     Function.Bijective (L.integralForm.restrict (span ℤ (Set.range ![v, w]))) :=
   (LinearMap.BilinForm.isModular_one_iff.mp (LinearMap.BilinForm.isModular_restrict_span_range
-    (one_mem _) (L.integralForm_pair hv hvw) L.isUnit_det_pair)).bijective_left
+    (one_mem _) (fun i j ↦ by simpa [hvw] using L.integralForm_pair (w := w) hv i j)
+    L.isUnit_det_pair)).bijective_left
 
 end IsotropicPair
 
@@ -167,12 +168,10 @@ theorem gramMatrix_spanPairBasis :
         (spanPairBasis L hv hvw) = !![0, L.integralForm v w;
           L.integralForm v w, L.integralForm w w] := by
   ext i j
-  apply Int.cast_injective (α := ℚ)
-  have hwv := L.isSymm_integralForm.eq w v
-  fin_cases i <;> fin_cases j <;>
-    simp [gramMatrix_apply, integralForm_cast, coe_spanPairBasis,
-      LinearMap.BilinForm.restrict_apply,
-      hv, hwv]
+  rw [gramMatrix_apply, spanPairBasis, Basis.map_apply, Basis.map_apply,
+    ofIntegralForm.integralForm_carrierEquiv, LinearMap.BilinForm.restrict_apply,
+    Basis.span_apply, Basis.span_apply]
+  exact L.integralForm_pair hv i j
 
 end NonorthogonalPair
 

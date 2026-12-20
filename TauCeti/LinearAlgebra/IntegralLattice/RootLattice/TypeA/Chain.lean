@@ -29,7 +29,7 @@ def IsTypeAChain (M : IntegralLattice W) {m : ℕ} (β : Fin m → M) : Prop :=
   ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j
 
 /-- A family is a type-A chain exactly when its pairings are the type-A Cartan entries. -/
-theorem isTypeAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
+@[grind =] theorem isTypeAChain_iff {M : IntegralLattice W} {m : ℕ} {β : Fin m → M} :
     IsTypeAChain M β ↔ ∀ i j : Fin m, M.integralForm (β i) (β j) = CartanMatrix.A m i j :=
   Iff.rfl
 

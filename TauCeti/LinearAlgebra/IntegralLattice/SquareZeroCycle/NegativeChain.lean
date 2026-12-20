@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Examples
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
-public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Chain
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
@@ -107,11 +106,11 @@ private theorem sum_negChainComp (M : IntegralLattice W) (n : ℕ) [NeZero n]
     (β : Fin (n - 1) → M) :
     ∑ i : ZMod n, negChainComp M n β i =
       orthogonalSumInl hyperbolicPlane (-M) (hyperbolicPlaneBasis 0) := by
-  let f := negChainCompNat M n β
-  change ∑ i : ZMod n, f i.val = _
-  rw [ZMod.sum_val_eq_sum_range f, show Finset.range n = Finset.range (n - 1 + 1) by
+  unfold negChainComp
+  rw [ZMod.sum_val_eq_sum_range (negChainCompNat M n β),
+    show Finset.range n = Finset.range (n - 1 + 1) by
     rw [Nat.sub_add_cancel (NeZero.pos n)], Finset.sum_range_succ, Finset.sum_range]
-  simp only [f, negChainCompNat, Fin.isLt, ↓reduceDIte, Fin.eta, ← map_sum, lt_self_iff_false,
+  simp only [negChainCompNat, Fin.isLt, ↓reduceDIte, Fin.eta, ← map_sum, lt_self_iff_false,
     map_neg]
   abel
 
@@ -215,7 +214,7 @@ private theorem mem_spanSubmodule_ofNegativeChain_mpr {M : IntegralLattice W} {n
 
 /-- The cycle span consists of vectors with vanishing second hyperbolic coordinate and
 lattice projection in the span of the given chain. -/
-theorem mem_spanSubmodule_ofNegativeChain_iff {M : IntegralLattice W} {n : ℕ} [NeZero n]
+@[simp] theorem mem_spanSubmodule_ofNegativeChain_iff {M : IntegralLattice W} {n : ℕ} [NeZero n]
     {β : Fin (n - 1) → M} (hβ : IsTypeAChain M β) (x : hyperbolicPlane.orthogonalSum (-M)) :
     x ∈ (ofNegativeChain hβ).spanSubmodule ↔
       (hyperbolicPlaneBasis.coord 1) (orthogonalSumFst hyperbolicPlane (-M) x) = 0 ∧
@@ -224,12 +223,24 @@ theorem mem_spanSubmodule_ofNegativeChain_iff {M : IntegralLattice W} {n : ℕ} 
   ⟨mem_spanSubmodule_ofNegativeChain_mp hβ,
     fun h ↦ mem_spanSubmodule_ofNegativeChain_mpr hβ h.1 h.2⟩
 
-/-- Completing a chain with saturated span gives a cycle of saturation index one. -/
-theorem saturationIndex_ofNegativeChain_eq_one {M : IntegralLattice W} {n : ℕ} [NeZero n]
-    {β : Fin (n - 1) → M} (hβ : IsTypeAChain M β)
-    (hsat : (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed
-      (Submodule.span ℤ (Set.range β))) : (ofNegativeChain hβ).saturationIndex = 1 := by
+/-- The completed cycle has index one exactly when the chain span is saturated. -/
+theorem saturationIndex_ofNegativeChain_eq_one_iff {M : IntegralLattice W} {n : ℕ} [NeZero n]
+    {β : Fin (n - 1) → M} (hβ : IsTypeAChain M β) :
+    (ofNegativeChain hβ).saturationIndex = 1 ↔
+      (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed (Submodule.span ℤ (Set.range β)) := by
   let C := ofNegativeChain hβ
+  constructor
+  · intro h1
+    apply Submodule.isClosed_saturation_iff.mpr
+    intro k hk y hky
+    let x := orthogonalSumInr hyperbolicPlane (-M) y
+    have hxsat : x ∈ C.saturationSubmodule := (C.mem_saturationSubmodule_iff x).mpr
+      ⟨k, mem_nonZeroDivisors_iff_ne_zero.mp hk,
+        mem_spanSubmodule_ofNegativeChain_mpr hβ (by simp [x]) ⟨k • y, hky, by simp [x]⟩⟩
+    obtain ⟨_, z, hz, hzy⟩ := mem_spanSubmodule_ofNegativeChain_mp hβ
+      (AddSubgroup.relIndex_eq_one.mp (C.saturationIndex_eq_relIndex.symm.trans h1) hxsat)
+    exact (Subtype.ext (by simpa [x] using hzy : (z : W) = (y : W))) ▸ hz
+  intro hsat
   have heq : C.saturationSubmodule = C.spanSubmodule := le_antisymm (fun x hx ↦ by
     obtain ⟨k, hk, hkx⟩ := (C.mem_saturationSubmodule_iff x).mp hx
     obtain ⟨h1, z, hz, hzy⟩ := mem_spanSubmodule_ofNegativeChain_mp hβ hkx
@@ -244,20 +255,14 @@ theorem saturationIndex_ofNegativeChain_eq_one {M : IntegralLattice W} {n : ℕ}
     C.spanSubmodule_le_saturationSubmodule
   rw [C.saturationIndex_eq_relIndex, heq, AddSubgroup.relIndex_self]
 
-/-- For `n < 9`, a vector outside the chain span whose double belongs to it gives index two. -/
+/-- For `n < 9`, a nonsaturated chain span gives index two. -/
 theorem saturationIndex_ofNegativeChain_eq_two {M : IntegralLattice W} {n : ℕ} [NeZero n]
-    {β : Fin (n - 1) → M} (hβ : IsTypeAChain M β) (hn : n < 9) {y : M}
-    (hy : y ∉ Submodule.span ℤ (Set.range β)) (h2y : (2 : ℤ) • y ∈ Submodule.span ℤ (Set.range β)) :
+    {β : Fin (n - 1) → M} (hβ : IsTypeAChain M β) (hn : n < 9)
+    (hnsat : ¬ (Submodule.saturation (nonZeroDivisors ℤ)).IsClosed
+      (Submodule.span ℤ (Set.range β))) :
     (ofNegativeChain hβ).saturationIndex = 2 := by
   let C := ofNegativeChain hβ
-  have hne1 : C.saturationIndex ≠ 1 := fun h1 ↦ by
-    let x := orthogonalSumInr hyperbolicPlane (-M) y
-    have hxsat : x ∈ C.saturationSubmodule := (C.mem_saturationSubmodule_iff x).mpr
-      ⟨2, by decide, mem_spanSubmodule_ofNegativeChain_mpr hβ (by simp [x])
-        ⟨(2 : ℤ) • y, h2y, by simp [x]⟩⟩
-    obtain ⟨_, z, hz, hzy⟩ := mem_spanSubmodule_ofNegativeChain_mp hβ
-      (AddSubgroup.relIndex_eq_one.mp (C.saturationIndex_eq_relIndex.symm.trans h1) hxsat)
-    exact hy ((Subtype.ext (by simpa [x] using hzy : (z : W) = (y : W))) ▸ hz)
+  have hne1 : C.saturationIndex ≠ 1 := mt (saturationIndex_ofNegativeChain_eq_one_iff hβ).mp hnsat
   have hle := C.saturationIndex_le_two_of_lt_nine hn
   have hpos := C.saturationIndex_pos
   change C.saturationIndex = 2

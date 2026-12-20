@@ -60,8 +60,7 @@ private theorem sig_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNonde
     exact L.form_restrictMap S x x
   unfold isotropicQuotient
   rw [sigPos_radicalQuotient, sigNeg_radicalQuotient]
-  change _root_.sigPos ((L.restrict S).form.toQuadraticMap) + 1 = _ ∧
-    _root_.sigNeg ((L.restrict S).form.toQuadraticMap) + 1 = _
+  dsimp only [sigPos, sigNeg]
   rw [← hQ, QuadraticForm.sigPos_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict,
     QuadraticForm.sigNeg_comp_of_surjective _ (L.restrictMap S).surjective_rangeRestrict]
   exact ⟨hs.1.symm ▸ Nat.sub_add_cancel hp', hs.2.symm ▸ Nat.sub_add_cancel hn'⟩
@@ -80,8 +79,8 @@ theorem sigNeg_isotropicQuotient_add_one (L : IntegralLattice V) [L.IsNondegener
     (L.isotropicQuotient δ).sigNeg + 1 = L.sigNeg :=
   (L.sig_isotropicQuotient_add_one hδ h0).2
 
-/-- In a nondegenerate lattice of positive index `1`, the quotient by any nonzero isotropic
-vector is negative definite. -/
+/-- In a nondegenerate lattice of positive index `1`, the radical quotient of the orthogonal
+complement of any nonzero isotropic vector is negative definite. -/
 theorem isNegDef_isotropicQuotient_of_sigPos_eq_one (L : IntegralLattice V) [L.IsNondegenerate]
     (hsig : L.sigPos = 1) {δ : L} (hδ : δ ≠ 0) (h0 : L.integralForm δ δ = 0) :
     (L.isotropicQuotient δ).IsNegDef := by

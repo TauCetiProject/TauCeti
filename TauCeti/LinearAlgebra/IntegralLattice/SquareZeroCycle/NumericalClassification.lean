@@ -11,13 +11,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Rank
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.NegativeChain
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 import TauCeti.NumberTheory.IntegralLattice.Dyadic.Unimodular
-import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
-import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Basic
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Basic
@@ -50,14 +44,16 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
 include C in
-/-- A square-zero cycle in a nondegenerate lattice of rank `10` has length at most `9`. -/
-theorem le_nine_of_finrank_eq_ten [L.IsNondegenerate] (hrank : Module.finrank ℤ L = 10) :
+/-- A square-zero cycle in a nondegenerate lattice of rank at most `10` has length at most `9`. -/
+theorem le_nine_of_finrank_le_ten [L.IsNondegenerate] (hrank : Module.finrank ℤ L ≤ 10) :
     n ≤ 9 := by
   have := C.add_one_le_finrank; omega
 
-/-- A square-zero cycle of length `9` in a unimodular rank-ten lattice has `s = 3`. -/
+/-- A square-zero cycle of length `9` in a unimodular lattice of rank at most ten has `s = 3`. -/
 theorem saturationIndex_eq_three_of_nine {C : SquareZeroCycle L 9} (hL : L.IsUnimodular)
-    (hrank : Module.finrank ℤ L = 10) : C.saturationIndex = 3 := by
+    (hrank : Module.finrank ℤ L ≤ 10) : C.saturationIndex = 3 := by
+  have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
+  have := C.add_one_le_finrank
   have hsq : C.saturationIndex ^ 2 = 9 := C.saturationIndex_sq_eq_of_finrank_eq hL (by omega)
   nlinarith
 
@@ -119,11 +115,11 @@ theorem multiplicativeNumericalPairs_def : multiplicativeNumericalPairs =
 /-- Every cycle in a unimodular rank-ten lattice with even saturated quotient has
 `(n, s) ∈ multiplicativeNumericalPairs`. -/
 theorem mem_multiplicativeNumericalPairs_of_isEven (hL : L.IsUnimodular)
-    (hrank : Module.finrank ℤ L = 10)
+    (hrank : Module.finrank ℤ L ≤ 10)
     (heven : C.saturatedCycleQuotientLattice.IsEven) :
     (n, C.saturationIndex) ∈ multiplicativeNumericalPairs := by
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  have hn1 := NeZero.pos n; have hn9 := C.le_nine_of_finrank_eq_ten hrank
+  have hn1 := NeZero.pos n; have hn9 := C.le_nine_of_finrank_le_ten hrank
   have hspos := C.saturationIndex_pos; have hdvd := C.saturationIndex_sq_dvd
   have hle : C.saturationIndex ^ 2 ≤ n := Nat.le_of_dvd hn1 hdvd
   have hs12 : n ≤ 8 → C.saturationIndex = 1 ∨ C.saturationIndex = 2 := fun _ ↦ by
@@ -132,17 +128,16 @@ theorem mem_multiplicativeNumericalPairs_of_isEven (hL : L.IsUnimodular)
   by_cases h3 : n ≤ 3
   · rw [show C.saturationIndex = 1 by nlinarith]; interval_cases n <;> decide
   · by_cases h4 : n = 4
-    · subst h4; simp [multiplicativeNumericalPairs,
-        C.saturationIndex_eq_one_of_four_of_isEven heven]
+    · subst h4; simp [C.saturationIndex_eq_one_of_four_of_isEven heven]
     · by_cases h9 : n = 9
-      · subst h9; simp [multiplicativeNumericalPairs, C.saturationIndex_eq_three_of_nine hL hrank]
+      · subst h9; simp [C.saturationIndex_eq_three_of_nine hL hrank]
       · rcases hs12 (by omega) with hs | hs
         · rw [hs]; interval_cases n <;> first | contradiction | decide
         · rw [hs] at hdvd ⊢; interval_cases n <;>
             first | contradiction | (norm_num at hdvd; done) | decide
 
 /-- Evenness of the isotropic quotient suffices for the classification. -/
-theorem mem_multiplicativeNumericalPairs (hL : L.IsUnimodular) (hrank : Module.finrank ℤ L = 10)
+theorem mem_multiplicativeNumericalPairs (hL : L.IsUnimodular) (hrank : Module.finrank ℤ L ≤ 10)
     (heven : (L.isotropicQuotient C.nullClass).IsEven) :
     (n, C.saturationIndex) ∈ multiplicativeNumericalPairs :=
   C.mem_multiplicativeNumericalPairs_of_isEven hL hrank
@@ -150,7 +145,7 @@ theorem mem_multiplicativeNumericalPairs (hL : L.IsUnimodular) (hrank : Module.f
 
 /-- Variant of `mem_multiplicativeNumericalPairs` when `δ` is characteristic in `L`. -/
 theorem mem_multiplicativeNumericalPairs_of_isCharacteristicVector (hL : L.IsUnimodular)
-    (hrank : Module.finrank ℤ L = 10) (hchar : L.IsCharacteristicVector C.nullClass) :
+    (hrank : Module.finrank ℤ L ≤ 10) (hchar : L.IsCharacteristicVector C.nullClass) :
     (n, C.saturationIndex) ∈ multiplicativeNumericalPairs :=
   C.mem_multiplicativeNumericalPairs hL hrank
     (L.isEven_isotropicQuotient_of_isCharacteristicVector hchar)
@@ -170,7 +165,7 @@ private theorem exists_enriques_cycle_one (n : ℕ) [NeZero n] (hn : n ≤ 8) :
     simp only [β, integralForm_typeE₈SimpleRootBasis, e8ChainIdx,
       CartanMatrix.E_eChainEquiv_castSucc_apply,
       ← TauCeti.chainEntry_eq_cartanMatrix_A]
-  refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_one hβ
+  refine ⟨ofNegativeChain hβ, (saturationIndex_ofNegativeChain_eq_one_iff hβ).mpr
     (Submodule.isClosed_saturation_iff.mpr fun k hk y hky ↦ ?_)⟩
   have hk := mem_nonZeroDivisors_iff_ne_zero.mp hk
   let g : Fin (n - 1) → Fin 8 := fun i ↦ e8ChainIdx ⟨i.val, by omega⟩
@@ -205,13 +200,16 @@ private theorem exists_enriques_cycle_eight_two :
     revert i j
     decide
   let y : typeE₈RootLattice := typeE₈CoordinateEquiv (Pi.single 1 1)
-  refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_two hβ (by decide) (y := y)
-    (fun hy ↦ ?_) ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![-1, -2, -3, -4, -3, -2, -1],
+  refine ⟨ofNegativeChain hβ, saturationIndex_ofNegativeChain_eq_two hβ (by decide) ?_⟩
+  intro hsat
+  have hy := Submodule.isClosed_saturation_iff.mp hsat 2
+    (mem_nonZeroDivisors_iff_ne_zero.mpr (by decide)) y
+    ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![-1, -2, -3, -4, -3, -2, -1],
       by apply typeE₈CoordinateEquiv.symm.injective; ext j
          simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y,
            a7PrimeE8Coords, DynkinType.e7Coroot_apply_62, e8ChainIdx_eq]
          revert j
-         decide⟩)⟩
+         decide⟩)
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hy
   have h := congrArg (fun z ↦ typeE₈CoordinateEquiv.symm z 1) hc
   simp only [map_sum, map_zsmul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
@@ -239,15 +237,14 @@ private theorem exists_enriques_cycle_nine_three :
         a8E8Coords, DynkinType.e8Coroot_apply_last_positive, e8ChainIdx_eq]
       revert i j
       decide
-  exact ⟨ofNegativeChain hβ, saturationIndex_eq_three_of_nine hU hrank⟩
+  exact ⟨ofNegativeChain hβ, saturationIndex_eq_three_of_nine hU hrank.le⟩
 
 /-- Every pair `(n, s) ∈ multiplicativeNumericalPairs` is realized by a square-zero cycle in the
 Enriques lattice `U ⊕ E₈(-1)`. -/
 theorem exists_enriquesNumericalLattice_cycle_of_mem {n s : ℕ} [NeZero n]
     (h : (n, s) ∈ multiplicativeNumericalPairs) :
     ∃ C : SquareZeroCycle enriquesNumericalLattice n, C.saturationIndex = s := by
-  simp only [multiplicativeNumericalPairs, Finset.mem_insert, Finset.mem_singleton,
-    Prod.mk.injEq] at h
+  rw [mem_multiplicativeNumericalPairs_iff] at h
   rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
     first | exact exists_enriques_cycle_one _ (by decide)
@@ -265,7 +262,7 @@ theorem mem_multiplicativeNumericalPairs_iff_exists_cycle {n s : ℕ} [NeZero n]
         finrank_enriquesNumericalLattice, C,
         isEven_isotropicQuotient_of_isEven isEven_enriquesNumericalLattice C.nullClass, hC⟩,
     fun ⟨_, _, _, _, hL, hrank, C, heven, hs⟩ ↦
-      hs ▸ C.mem_multiplicativeNumericalPairs hL hrank heven⟩
+      hs ▸ C.mem_multiplicativeNumericalPairs hL hrank.le heven⟩
 
 private def oddFourTwoCoords : Fin 3 → Fin 8 → ℤ :=
   ![![1, 1, 0, 0, 0, 0, 0, 0], ![-1, 0, -1, 0, 0, 0, 0, 0], ![1, -1, 0, 0, 0, 0, 0, 0]]
@@ -286,8 +283,7 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
     have hIn := signature_neg (unitLattice (Fin 8)); simp only [signature, Prod.mk.injEq] at *
     simp [L, hU', hI', hIn]
   have hrank : Module.finrank ℤ L = 10 := by
-    have hsum := L.signature_sum_eq_finrank; rw [← L.finrank_carrier] at hsum
-    simp only [signature, Prod.mk.injEq] at hsig; omega
+    simp [L, finrank_carrier]
   let β : Fin 3 → unitLattice (Fin 8) :=
     fun k ↦ unitLatticeCarrierEquiv (Fin 8) (oddFourTwoCoords k)
   have hβ : IsTypeAChain (unitLattice (Fin 8)) β := isTypeAChain_iff.mpr fun i j ↦ by
@@ -295,15 +291,18 @@ theorem exists_four_saturationIndex_two_unimodular_rank_ten :
     revert i j; decide
   let y : unitLattice (Fin 8) := unitLatticeCarrierEquiv (Fin 8) (Pi.single 0 1)
   refine ⟨hU, hrank, hsig, ofNegativeChain hβ,
-    saturationIndex_ofNegativeChain_eq_two hβ (by decide) (y := y) (fun hy ↦ ?_)
-      ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![1, 0, 1], by
+    saturationIndex_ofNegativeChain_eq_two hβ (by decide) ?_⟩
+  intro hsat
+  have hy := Submodule.isClosed_saturation_iff.mp hsat 2
+    (mem_nonZeroDivisors_iff_ne_zero.mpr (by decide)) y
+    ((Submodule.mem_span_range_iff_exists_fun ℤ).mpr ⟨![1, 0, 1], by
         apply (unitLatticeCarrierEquiv (Fin 8)).symm.injective; ext j
-        simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y]; revert j; decide⟩)⟩
+        simp only [map_sum, map_zsmul, β, LinearEquiv.symm_apply_apply, y]; revert j; decide⟩)
   have hle : Submodule.span ℤ (Set.range β) ≤ (unitLattice (Fin 8)).evenSubmodule := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨k, rfl⟩
-    change β k ∈ (unitLattice (Fin 8)).evenSubmodule
-    rw [mem_evenSubmodule_iff, integralNorm_apply, isTypeAChain_iff.mp hβ]
+    rw [Submodule.span_le, Set.range_subset_iff]
+    intro k
+    apply ((unitLattice (Fin 8)).mem_evenSubmodule_iff (β k)).mpr
+    rw [integralNorm_apply, isTypeAChain_iff.mp hβ]
     simp [CartanMatrix.A]
   have hev := ((unitLattice (Fin 8)).mem_evenSubmodule_iff y).mp (hle hy)
   rw [integralNorm_apply, integralForm_unitLatticeCarrierEquiv] at hev

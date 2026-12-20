@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Signatu
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
-import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
 /-!
 # Ranks and saturation of square-zero cycles
@@ -57,20 +56,14 @@ theorem finrank_isotropicQuotientCycle :
   have hr : LinearMap.range f = C.isotropicQuotientCycle := by
     rw [C.isotropicQuotientCycle_eq_map, LinearMap.range_comp, Submodule.range_inclusion]
   have hk : LinearMap.ker f = LinearMap.ker C.toCycleQuotient := by
-    ext x
-    rw [LinearMap.mem_ker, LinearMap.mem_ker]
-    constructor
-    · intro hx
+    refine le_antisymm ?_ ?_
+    · intro x hx
       exact (L.restrictRadicalQuotientMap_eq_zero_iff_forall _ x).mpr fun y ↦
         (L.restrictRadicalQuotientMap_eq_zero_iff_forall P (Submodule.inclusion hle x)).mp hx
           (Submodule.inclusion hle y)
-    · intro hx
-      obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((C.toCycleQuotient_eq_zero_iff x).mp hx)
-      have he : Submodule.inclusion hle x = k • (⟨C.nullClass,
-          L.integralForm.self_mem_orthogonal_span_singleton C.integralForm_nullClass_self⟩ : P) :=
-        Subtype.ext hk.symm
-      rw [LinearMap.comp_apply, he, map_smul,
-        L.isotropicQuotientMap_self C.integralForm_nullClass_self, smul_zero]
+    · rw [C.ker_toCycleQuotient]
+      exact C.span_nullClass_submoduleOf_le_ker C.nullClass_mem_spanSubmodule f
+        (L.isotropicQuotientMap_self C.integralForm_nullClass_self)
   rw [← hr, ← f.quotKerEquivRange.finrank_eq, hk,
     (C.toCycleQuotient.quotKerEquivOfSurjective
       (L.restrictRadicalQuotientMap_surjective C.spanSubmodule)).finrank_eq]
