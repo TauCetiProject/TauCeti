@@ -7,14 +7,14 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.FieldTheory.Finite.Extension
-import TauCeti.RingTheory.Norm.Form
+import TauCeti.RingTheory.Norm.Generic
 
 /-!
 # Norm forms and the sharpness of Warning's first theorem
 
-Over a finite field `𝔽_q`, the norm form `MvPolynomial.normForm` of the extension of degree `n` is
-a form of degree `n` in `n` variables whose only zero is `0`. Its number of zeros is `1`, which the
-characteristic does not divide: Warning's first theorem (Mathlib's
+Over a finite field `𝔽_q`, the norm form `Module.Basis.normForm` of the extension of degree `n`
+is a form of degree `n` in `n` variables whose only zero is `0`. Its number of zeros is `1`,
+which the characteristic does not divide: Warning's first theorem (Mathlib's
 `char_dvd_card_solutions_of_sum_lt`) fails for forms of degree `d = n`, and Warning's second theorem
 gives only `N ≥ 1` there.
 
@@ -49,6 +49,6 @@ theorem exists_isHomogeneous_eval_eq_zero_iff {K : Type*} [Field K] [Finite K] (
   have : NeZero n := ⟨hn.ne'⟩
   let b : Module.Basis (Fin n) K (FiniteField.Extension K (ringChar K) n) :=
     Module.finBasisOfFinrankEq K _ (FiniteField.finrank_extension K (ringChar K) n)
-  exact ⟨normForm b, isHomogeneous_normForm b, eval_normForm_eq_zero_iff b⟩
+  exact ⟨b.normForm, by simpa using b.isHomogeneous_normForm, b.eval_normForm_eq_zero_iff⟩
 
 end MvPolynomial
