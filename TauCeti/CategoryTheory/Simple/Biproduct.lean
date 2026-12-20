@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Simple
+public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -62,11 +63,11 @@ theorem epi_biprod_lift_of_epi_of_simple {N S Y : C} [Simple S] (g₁ : N ⟶ S)
 /-- In an abelian category, a morphism into a finite biproduct of pairwise Hom-orthogonal simple
 objects is an epimorphism whenever its composite with every coordinate projection is nonzero. -/
 theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Finite ι] (L : ι → C)
-    [∀ i, Simple (L i)] (hL : ∀ i j, i ≠ j → Subsingleton (L i ⟶ L j)) {N : C} (g : N ⟶ ⨁ L)
+    [∀ i, Simple (L i)] (hL : HomOrthogonal L) {N : C} (g : N ⟶ ⨁ L)
     (hg : ∀ i, g ≫ biproduct.π L i ≠ 0) : Epi g := by
   refine @Finite.induction_empty_option (fun ι ↦
     ∀ [Finite ι] (L : ι → C) [∀ i, Simple (L i)],
-      (∀ i j, i ≠ j → Subsingleton (L i ⟶ L j)) →
+      (HomOrthogonal L) →
       ∀ {N : C} (g : N ⟶ ⨁ L), (∀ i, g ≫ biproduct.π L i ≠ 0) → Epi g)
     ?_ ?_ ?_ ι inferInstance inferInstance L inferInstance hL N g hg
   · intro α β e ih _ L _ hL N g hg
@@ -74,7 +75,7 @@ theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Fini
     let L' := L ∘ e
     have : ∀ j, Simple (L' j) := fun j ↦ inferInstanceAs (Simple (L (e j)))
     let i := biproduct.whiskerEquiv (f := L') (g := L) e fun _ ↦ Iso.refl _
-    have : Epi (g ≫ i.inv) := ih L' (fun j k hjk ↦ hL _ _ (e.injective.ne hjk)) _
+    have : Epi (g ≫ i.inv) := ih L' (fun ⦃j k⦄ hjk ↦ hL (e.injective.ne hjk)) _
       fun j ↦ by
         dsimp only [i]
         rw [Category.assoc, biproduct.whiskerEquiv_inv_eq_lift, biproduct.lift_π, Iso.refl_hom,
@@ -91,10 +92,10 @@ theorem epi_of_forall_comp_π_ne_zero [HasFiniteBiproducts C] {ι : Type*} [Fini
     have : ∀ j, Simple (L' j) := fun j ↦ inferInstanceAs (Simple (L (some j)))
     let g₁ := g ≫ biproduct.π L none
     let g₂ := g ≫ (biproductOptionIso L).hom ≫ biprod.snd
-    have : Epi g₂ := ih L' (fun j k hjk ↦ hL _ _ (mt Option.some.inj hjk)) _
+    have : Epi g₂ := ih L' (fun ⦃j k⦄ hjk ↦ hL (mt Option.some.inj hjk)) _
       fun j ↦ by simpa [g₂, L', Function.comp_def] using hg (some j)
     have hsub : Subsingleton (⨁ L' ⟶ L none) :=
-      ⟨fun u v ↦ biproduct.hom_ext' _ _ fun j ↦ (hL (some j) none (by simp)).elim _ _⟩
+      ⟨fun u v ↦ biproduct.hom_ext' _ _ fun j ↦ (hL (i := some j) (j := none) (by simp)).elim _ _⟩
     have : Epi (g ≫ (biproductOptionIso L).hom) := by
       have he : g ≫ (biproductOptionIso L).hom = biprod.lift g₁ g₂ := by
         apply biprod.hom_ext <;> simp [g₁, g₂]
