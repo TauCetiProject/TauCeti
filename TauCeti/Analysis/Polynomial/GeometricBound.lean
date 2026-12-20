@@ -15,14 +15,14 @@ import Mathlib.Algebra.Polynomial.Coeff
 
 If the coefficients of two polynomials have bounds `M ^ i` and `N ^ i`,
 the coefficients of their product have bound `(M + N) ^ i`.
-The normed ring of coefficients need not be commutative.
+The seminormed ring of coefficients need not be commutative.
 -/
 
 public section
 
 namespace Polynomial
 
-variable {R : Type*} [NormedRing R]
+variable {R : Type*} [SeminormedRing R]
 
 /-- A bound on the coefficient of each order. -/
 def GeometricCoeffBound (p : R[X]) (M : ℝ) : Prop := ∀ i : ℕ, ‖p.coeff i‖ ≤ M ^ i

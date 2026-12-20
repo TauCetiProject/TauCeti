@@ -30,8 +30,10 @@ namespace TauCeti
 
 variable {G J : Type*} [Group G] {U : Subgroup G} {B : Set U} {q : G → J → ℝ}
 
-/-- A compact identity neighborhood in a connected group with exponential coordinates
-admits interpolation with bounds independent of the word length and right translate. -/
+/-- Suppose `q` takes right translates of products of `k` equal powers to polynomial
+paths with a degree bound that depends only on `k`. In a connected group with
+exponential coordinates, each compact identity neighborhood then admits word
+interpolation for `q` with bounds independent of the word length and right translate. -/
 theorem PolynomialWordPaths.exists_wordInterpolation
     [TopologicalSpace G] [IsTopologicalGroup G] [ConnectedSpace U]
     {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R] [FiniteDimensional ℝ R]
