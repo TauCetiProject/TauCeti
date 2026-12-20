@@ -164,6 +164,13 @@ structure IsotropicSplitting (A : Matrix n n R) (A₀ : Matrix n₀ n₀ R) (p :
   /-- The rank of the ambient space is the rank of the core plus twice the size of the frames. -/
   card_eq : Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p
 
+/-- A **complete splitting** of the hermitian matrix `A` into `p` hyperbolic planes: an isotropic
+splitting of `A` along `p` with empty core, that is dual isotropic frames `k, l : Matrix n p R`
+with `R^n = l R^p ⊕ k R^p` and `Fintype.card n = 2 * Fintype.card p`. -/
+abbrev _root_.Matrix.CompleteSplitting (A : Matrix n n R) (p : Type*) [Fintype p] [DecidableEq p] :
+    Type _ :=
+  IsotropicSplitting A (1 : Matrix Empty Empty R) p
+
 namespace IsotropicSplitting
 
 variable {A : Matrix n n R} {A₀ : Matrix n₀ n₀ R} (D : IsotropicSplitting A A₀ p)
@@ -391,8 +398,8 @@ def swap : IsotropicSplitting A A₀ p where
 
 /-- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, are a left inverse of the frames
 `(k, ι, l)`, stacked as columns. -/
-private theorem fromRows_coord_mul_fromCols_frame :
-    fromRows (fromRows D.kCoord D.ιCoord) D.lCoord * fromCols (fromCols D.k D.ι) D.l = 1 := by
+theorem fromRows_coord_mul_fromCols_frame :
+    fromRows D.kCoord (fromRows D.ιCoord D.lCoord) * fromCols D.k (fromCols D.ι D.l) = 1 := by
   rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
   simp
 
@@ -402,11 +409,12 @@ theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord [DecidableEq n] :
     D.k * D.kCoord + D.ι * D.ιCoord + D.l * D.lCoord = 1 := by
   -- The coordinates, stacked as rows, are a left inverse of the frames, stacked as columns; both
   -- are square by `card_eq`, so they are also a right inverse.
-  have h_card : Fintype.card ((p ⊕ n₀) ⊕ p) = Fintype.card n := by
+  have h_card : Fintype.card (p ⊕ n₀ ⊕ p) = Fintype.card n := by
     simp only [Fintype.card_sum, D.card_eq]
     ring
   have h := D.fromRows_coord_mul_fromCols_frame
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows] at h
+  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows,
+    ← add_assoc] at h
 
 /-- Every matrix `M` with `n` rows is `k (kCoord M) + ι (ιCoord M) + l (lCoord M)`. -/
 theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
@@ -866,16 +874,16 @@ theorem det_eq_of_mul_k :
   -- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, invert the frames `(k, ι, l)`,
   -- stacked as columns.
   have hQP := D.fromRows_coord_mul_fromCols_frame
-  have hPQ : fromCols (fromCols D.k D.ι) D.l * fromRows (fromRows D.kCoord D.ιCoord) D.lCoord =
+  have hPQ : fromCols D.k (fromCols D.ι D.l) * fromRows D.kCoord (fromRows D.ιCoord D.lCoord) =
       1 := by
-    simp [fromCols_mul_fromRows, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+    simp [fromCols_mul_fromRows, ← add_assoc, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
   have hl : D.lCoord * G = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := D.lCoord_mul_of_mul_k g t hk
-  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul (fromRows D.kCoord D.ιCoord) D.lCoord G,
-    fromRows_mul D.kCoord D.ιCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
+  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul D.kCoord (fromRows D.ιCoord D.lCoord) G,
+    fromRows_mul D.ιCoord D.lCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
     mul_fromCols]
   -- In the frames `(k, ι, l)` the matrix of `g` is block upper triangular with diagonal blocks
   -- `t`, `ιCoord g ι` and `(t⁻¹)ᴴ`.
-  simp [Matrix.mul_assoc, hk, hl]
+  simp [Matrix.mul_assoc, hk, hl, mul_assoc]
 
 end ParabolicAction
 

@@ -46,7 +46,9 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **The pre-glued map.** It is `Cⁿ` where `x`, `u` and `v` are
   (`TauCeti.Floer.contDiffAt_preglue`), differentiable where they are
   (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
-  (`TauCeti.Floer.periodic_preglue`). Its distance from `x` and the distance of its derivative from
+  (`TauCeti.Floer.periodic_preglue`). It takes values in a subspace wherever `x`, `u` and `v` do
+  at the points it reads (`TauCeti.Floer.preglue_mem`), so it keeps the linear boundary
+  conditions of strips. Its distance from `x` and the distance of its derivative from
   that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
   the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`); for the
@@ -247,6 +249,14 @@ theorem preglue_eq_of_eq (hu : u (z + (R, 0)) = x z.2) (hv : v (z - (R, 0)) = x 
     preglue x u v R z = x z.2 := by
   rw [← sub_eq_zero, preglue_sub, hu, hv]
   simp
+
+/-- **The pre-glued map preserves a linear boundary condition.** If `x(t)`, `u(s + R, t)` and
+`v(s - R, t)` lie in a subspace `F`, so does `w_R(s, t)`, a linear combination of them. So strips
+broken at a chord with boundary values in two subspaces pre-glue to a strip with the same boundary
+values. -/
+theorem preglue_mem {F : Submodule ℝ V} (hx : x z.2 ∈ F) (hu : u (z + (R, 0)) ∈ F)
+    (hv : v (z - (R, 0)) ∈ F) : preglue x u v R z ∈ F :=
+  F.add_mem (F.add_mem hx (F.smul_mem _ (F.sub_mem hu hx))) (F.smul_mem _ (F.sub_mem hv hx))
 
 /-- The pre-glued map at `z` reads `u` only at the translate `z + (R, 0)`. -/
 theorem preglue_apply_eq_of_apply_eq {u' : ℝ × ℝ → V} (h : u (z + (R, 0)) = u' (z + (R, 0))) :

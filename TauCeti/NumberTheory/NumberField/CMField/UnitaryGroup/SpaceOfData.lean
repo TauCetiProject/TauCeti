@@ -348,7 +348,7 @@ theorem innerSL_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f f' :
       ReproducingModel.innerSL f f' := by
   simp only [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul, dataHeisenbergRep_eq,
     ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, RingHom.id_apply,
-    Circle.coe_mul_conj_self, one_mul]
+    Circle.coe_mul_conj, one_mul]
 
 /-- **The finite Heisenberg operators represent `Ôⁿ`**: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for integral
 vectors `x` and `y`. -/

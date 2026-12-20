@@ -264,6 +264,34 @@ lemma relativePicardDegreeZeroToFppfSheafOfMul_app_apply {T : (Over S)ᵒᵖ}
   rw [relativePicardDegreeZeroToFppfSheafOfMul]
   rfl
 
+/-- Sheafification followed by the multiplicative presentation agrees with the map on
+underlying sets, after any natural transformation to the degree-zero presheaf. -/
+theorem whiskerRight_relativePicardDegreeZeroToFppfSheaf_eq
+    {F : (Over S)ᵒᵖ ⥤ CommGrpCat.{u + 1}} (φ : F ⟶ relativePicardDegreeZeroFunctor f) :
+    Functor.whiskerRight
+        (Functor.whiskerRight φ CommGrpCat.toAddCommGrp ≫
+          eqToHom (relativePicardDegreeZeroAddPresheaf_eq f).symm ≫
+          relativePicardDegreeZeroToFppfSheaf f)
+        (AddCommGrpCat.toCommGrp ⋙ forget CommGrpCat) =
+      Functor.whiskerRight φ (forget CommGrpCat) ≫ relativePicardDegreeZeroToFppfSheafOfMul f := by
+  ext T a
+  -- Normalize the carrier of the additive and multiplicative presentations before rewriting.
+  change ↑(F.obj T) at a
+  -- The two presentations have definitionally equal carriers, but the concrete-category
+  -- composition rewrite cannot match across the unreduced Additive and Multiplicative tags.
+  change Multiplicative.ofAdd
+      ((relativePicardDegreeZeroToFppfSheaf f).app T
+        ((eqToHom (relativePicardDegreeZeroAddPresheaf_eq f).symm).app T
+          (Additive.ofMul (φ.app T a)))) =
+    Multiplicative.ofAdd ((relativePicardDegreeZeroToFppfSheafOfMul f).app T (φ.app T a))
+  have happ := ConcreteCategory.congr_hom
+    (eqToHom_app (relativePicardDegreeZeroAddPresheaf_eq f).symm T) (Additive.ofMul (φ.app T a))
+  have htransport := happ.trans
+    (relativePicardDegreeZeroAddPresheaf_eqToHom_symm_app f T (Additive.ofMul (φ.app T a)))
+  have h := congrArg (fun c ↦ (relativePicardDegreeZeroToFppfSheaf f).app T c) htransport
+  exact congrArg Multiplicative.ofAdd
+    (h.trans (relativePicardDegreeZeroToFppfSheafOfMul_app_apply f (φ.app T a)).symm)
+
 /-- Every section of the degree-zero relative Picard fppf sheaf is fppf-locally represented by a
 section of the degree-zero relative Picard presheaf. -/
 instance isLocallySurjective_relativePicardDegreeZeroToFppfSheaf :

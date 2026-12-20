@@ -116,7 +116,9 @@ subset of `ℝ^(ind p - ind q)`.
   continuous path with bounded range, the trajectory section of `-∇f` is `C^{n+1}`.
 * `IsIntegralCurve.exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient`: if the
   linearized operator is surjective, the negative gradient trajectories `γ + ξ` with
-  `ξ ∈ W^{1,2}(ℝ, E)` near `0` are parametrized by an open subset of `ℝ^(ind p - ind q)`.
+  `ξ ∈ W^{1,2}(ℝ, E)` near `0` are parametrized by an open subset of `ℝ^(ind p - ind q)`, by a
+  `C^(n+1)` parametrization whose derivative at `0` is an isomorphism onto the kernel of the
+  linearized operator.
 
 ## References
 
@@ -532,18 +534,20 @@ theorem surjective_trajectoryOperator_hessianOperator_iff_sup_eq_top
     AL hAL
 
 /-- **Near a transverse trajectory, the trajectories are parametrized by `ℝ^(ind p - ind q)`.**
-Let `f` be a `C²` function on a finite-dimensional real inner product space, and let `γ` be a
-negative gradient trajectory from a nondegenerate critical point `p` at `-∞` to a nondegenerate
-critical point `q` at `+∞`, along which the linearized operator `ξ ↦ ξ' + Hess f(γ) ξ` from
-`W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective. Then a neighbourhood of `0` in the set of paths
-`ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a negative gradient trajectory is homeomorphic to
-an open subset of `ℝ^(ind p - ind q)`, by a chart sending `0` to `0`. The gradient need not be
+Let `f` be a `C^(n+2)` function, `n ≤ ∞`, on a finite-dimensional real inner product space, and let
+`γ` be a negative gradient trajectory from a nondegenerate critical point `p` at `-∞` to a
+nondegenerate critical point `q` at `+∞`, along which the linearized operator
+`D_γ ξ = ξ' + Hess f(γ) ξ` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` is surjective. Then a neighbourhood
+of `0` in the set of paths `ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a negative gradient
+trajectory is homeomorphic to an open subset of `ℝ^(ind p - ind q)`, by a chart sending `0` to `0`.
+Its inverse, followed by the inclusion into `W^{1,2}(ℝ, E)`, is `C^(n+1)` at `0`, with derivative
+there an isomorphism of `ℝ^(ind p - ind q)` onto the kernel of `D_γ`. The gradient need not be
 globally Lipschitz. These paths are the zeros of the trajectory section
 `TauCeti.WeakDerivStep.boundedTrajectorySection` of `-∇f` around `γ`
 (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`), to which the implicit function
 theorem applies. -/
-theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f)
+theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient {n : ℕ∞}
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ (n + 2) f)
     (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
     (hbot : Tendsto γ atBot (𝓝 p)) (htop : Tendsto γ atTop (𝓝 q))
     {AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
@@ -554,8 +558,16 @@ theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient
             (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
           IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ)) fun _ x ↦ -∇ f x}
         (Fin (morseIndex f p - morseIndex f q) → ℝ),
-      ⟨0, by simpa using hγ⟩ ∈ e.source ∧ e ⟨0, by simpa using hγ⟩ = 0 := by
-  obtain ⟨e, he, he0⟩ := exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
+      ⟨0, by simpa using hγ⟩ ∈ e.source ∧ e ⟨0, by simpa using hγ⟩ = 0 ∧
+      ContDiffAt ℝ (n + 1) (fun v ↦ (e.symm v).val) 0 ∧
+      ∃ L : (Fin (morseIndex f p - morseIndex f q) → ℝ) ≃L[ℝ]
+          (trajectoryOperator (p := 2) AL).ker,
+        HasStrictFDerivAt (fun v ↦ (e.symm v).val)
+          ((trajectoryOperator (p := 2) AL).ker.subtypeL ∘L
+            (L : (Fin (morseIndex f p - morseIndex f q) → ℝ) →L[ℝ]
+              (trajectoryOperator (p := 2) AL).ker)) 0 := by
+  obtain ⟨e, he, he0, hsmooth, L, hL⟩ :=
+    exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_metricGradient
     hγ.neg_metricGradient_id hf contDiff_const
     (fun _ ↦ ContinuousLinearMap.isInvertible_id) hp hq one_pos
     one_mul_sq_le_inner_id one_mul_sq_le_inner_id hbot htop (by rwa [fderiv_metricGradient_id])
@@ -570,7 +582,8 @@ theorem exists_openPartialHomeomorph_setOf_isIntegralCurve_neg_gradient
   have h0 : Homeomorph.setCongr hset ⟨0, by simpa using hγ⟩ =
       ⟨0, by simpa using hγ.neg_metricGradient_id⟩ :=
     Subtype.ext rfl
-  refine ⟨(Homeomorph.setCongr hset).toOpenPartialHomeomorph.trans e, ?_, ?_⟩
+  -- The paths of the two charts are the same, so the inverse charts agree after the inclusion.
+  refine ⟨(Homeomorph.setCongr hset).toOpenPartialHomeomorph.trans e, ?_, ?_, hsmooth, L, hL⟩
   · simpa [h0] using he
   · simpa [h0] using he0
 
