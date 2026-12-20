@@ -90,6 +90,15 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 theorem differentExponent_def :
     differentExponent K L = multiplicity 𝓂[L] (differentIdeal 𝒪[K] 𝒪[L]) := (rfl)
 
+omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
+/-- The different exponent expressed using the valuation subrings of the local fields. -/
+theorem differentExponent_eq_multiplicity_valuationSubring :
+    differentExponent K L = multiplicity (maximalIdeal (valuation L).valuationSubring)
+      (differentIdeal (valuation K).valuationSubring (valuation L).valuationSubring) :=
+  -- The valuation subrings extend `Valuation.integer`, so the ideal and algebra structures
+  -- agree on the same underlying subtypes as the local integer rings.
+  rfl
+
 variable [Algebra.IsSeparable K L]
 
 /-- **The characteristic property of the different exponent**: the `n`-th power of the maximal
