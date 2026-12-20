@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Dynamics.SymbolicDynamics.Subshift
 import TauCeti.Data.Finset.Pi
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 
