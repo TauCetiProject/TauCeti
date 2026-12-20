@@ -26,6 +26,8 @@ distributed, integrable random variables on an abstract probability space. We ap
 i.i.d. sequence with common law `P` (`TauCeti.IsIndependentIdenticallyDistributed`). For a
 `P`-integrable statistic `s` with values in a real Banach space, the sample means converge almost
 surely to `∫ s dP`. For real-valued `s`, we also prove convergence in measure to the same limit.
+For `0 < r < ∞`, the `L^r` norms of the sample means of a pairwise independent, identically
+distributed `L^{max r 1}` sequence converge to the norm of the mean.
 The strong law on the canonical model is the special case where the sequence consists of the
 coordinate maps of `Measure.infinitePi fun _ : ℕ => P`.
 
@@ -53,6 +55,9 @@ law then controls the averages over these corners.
   the strong and weak laws for statistics of an i.i.d. sequence.
 * `TauCeti.tendsto_finiteMean_ae` — the sample means of a pairwise independent, identically
   distributed, integrable sequence converge almost surely to the common mean.
+* `TauCeti.tendsto_eLpNorm_inv_smul_sum_range` — for `0 < r < ∞`, the `L^r` norms of the sample
+  means of a pairwise independent, identically distributed `L^{max r 1}` sequence converge to the
+  norm of the mean.
 * `TauCeti.Probability.strong_law_ae_infinitePi` — for `f` integrable against `Q`, the averages
   `n⁻¹ • ∑_{i < n} f (xᵢ)` converge `Q^{⊗ℕ}`-almost everywhere to `∫ f dQ`.
 * `TauCeti.Probability.ae_tendsto_card_filter_mem_div` — the fraction of the first `n`

@@ -73,20 +73,6 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜}
   [IsProbabilityMeasure ν] {p s : ℝ≥0∞}
 
-/-- For a centred law with second absolute moment one, the random norm at moment two of a family
-in an inner product space is its Euclidean norm. -/
-private theorem lawNorm_two_eq_ofReal_sqrt (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
-    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {ι : Type*} [Fintype ι]
-    (c : ι → H) :
-    ν.lawNorm 2 c = ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2) := by
-  -- The orthogonality identity is stated for the Borel σ-algebra `RCLike.measurableSpace`.
-  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace :=
-    BorelSpace.measurable_eq.trans (@BorelSpace.measurable_eq 𝕜 _ RCLike.measurableSpace _).symm
-  have hmem : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
-    (by simpa using Integrable.of_integral_ne_zero (h2 ▸ one_ne_zero))
-  rw [Measure.lawNorm_two_eq hmem h0, hmem.eLpNorm_two_eq_ofReal_sqrt_integral]
-  simp only [PiLp.norm_eq_of_L2, id_eq, h2, Real.sqrt_one, ENNReal.ofReal_one, one_mul]
-
 section Bounds
 
 variable {A : Type*} [MeasurableSpace A] {μ : Measure A} [Fact (1 ≤ s)] {ι : Type*} [Fintype ι]
@@ -103,7 +89,7 @@ theorem squareFunctionNorm_le_mul_lawNorm (hs : s ≠ ∞) (h0 : ∫ z, z ∂ν 
   rw [Measure.lawNorm_def]
   refine squareFunctionNorm_le_mul_eLpNorm_sum_smul (ξ := fun i (z : ι → 𝕜) ↦ z i) (E := H) hs
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) (fun c ↦ ?_) x
-  rw [← lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_def]
+  rw [← Measure.lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_def]
   exact ha.eLpNorm_sum_smul_le c
 
 /-- **Upper square function estimate.** Let `ν` be centred with second absolute moment one, and
@@ -117,7 +103,7 @@ theorem lawNorm_le_mul_squareFunctionNorm (hs : s ≠ ∞) (h0 : ∫ z, z ∂ν 
   rw [Measure.lawNorm_def]
   refine eLpNorm_sum_smul_le_mul_squareFunctionNorm (ξ := fun i (z : ι → 𝕜) ↦ z i) (E := H) hs
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) (fun c ↦ ?_) x
-  rw [← lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_def]
+  rw [← Measure.lawNorm_two_eq_ofReal_sqrt h0 h2, Measure.lawNorm_def]
   exact hb.eLpNorm_sum_smul_le c
 
 end Bounds
@@ -319,7 +305,7 @@ theorem forall_squareFunctionNorm_le_mul_lawNorm_iff [Fact (1 ≤ s)] (hpf : p �
     fun ha _ _ _ _ x ↦ squareFunctionNorm_le_mul_lawNorm hs h0 h2 ha x⟩
   have hs1 : 1 ≤ s := Fact.out
   have hs0 : s ≠ 0 := (zero_lt_one.trans_le hs1).ne'
-  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, lawNorm_two_eq_ofReal_sqrt h0 h2]
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_two_eq_ofReal_sqrt h0 h2]
   -- The estimate on `m` atoms bounds the Euclidean norm of `c` by the moment of `atomNorm`.
   have key (m : ℕ) (hm : m ≠ 0) : ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2) ≤
       a * eLpNorm (atomNorm c s m) p (blockLaw ν (Fin n)) := by
@@ -351,7 +337,7 @@ theorem forall_lawNorm_le_mul_squareFunctionNorm_iff [Fact (1 ≤ s)] (hp : p �
     fun hb _ _ _ _ x ↦ lawNorm_le_mul_squareFunctionNorm hs h0 h2 hb x⟩
   have hs1 : 1 ≤ s := Fact.out
   have hs0 : s ≠ 0 := (zero_lt_one.trans_le hs1).ne'
-  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, lawNorm_two_eq_ofReal_sqrt h0 h2]
+  rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_two_eq_ofReal_sqrt h0 h2]
   -- The estimate on `m` atoms bounds the moment of `atomNorm` by the Euclidean norm of `c`.
   have key (m : ℕ) (hm : m ≠ 0) : eLpNorm (atomNorm c s m) p (blockLaw ν (Fin n)) ≤
       b * ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2) := by
