@@ -33,6 +33,8 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
+A combination `a cos t + b sin t` is bounded by `|a| + |b|`
+(`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
@@ -127,6 +129,13 @@ theorem abs_neg_sin_mul_add_cos_mul_le (t x y : ℝ) :
       · exact abs_sin_le_one t
       · exact abs_cos_le_one t
     _ = |x| + |y| := by ring
+
+/-- A combination `a cos t + b sin t` is bounded by `|a| + |b|`. This is the rotated form of
+`TauCeti.abs_neg_sin_mul_add_cos_mul_le`. -/
+theorem _root_.Real.abs_mul_cos_add_mul_sin_le (a b t : ℝ) : |a * cos t + b * sin t| ≤ |a| + |b| :=
+  calc |a * cos t + b * sin t| = |-sin t * -b + cos t * a| := by congr 1; ring
+    _ ≤ |-b| + |a| := abs_neg_sin_mul_add_cos_mul_le t (-b) a
+    _ = |a| + |b| := by rw [abs_neg, add_comm]
 
 /-- The Taylor polynomial of degree `6` approximates the cosine within `|x| ^ 8 / 35840` for
 `|x| ≤ 1`. -/
