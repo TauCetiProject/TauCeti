@@ -30,8 +30,9 @@ conditions descends separately.
   (`TauCeti.AlgebraicGeometry.Chow.NumericallyEquivalent.of_pullback`).
 * By flat base change, `χ(𝒪_{X_K}) = χ(𝒪_X)`.
 
-Taking `K = k`, a cartesian square over the identity of `Spec k` is an isomorphism over `k`, so
-being an Enriques surface is invariant under isomorphisms of schemes over `k`.
+Taking `K = k`, an isomorphism over `k` forms a cartesian square over the identity of `Spec k`
+(`AlgebraicGeometry.Scheme.Hom.isPullback_specMap_algebraMap_self`), so being an Enriques surface
+is invariant under isomorphisms of schemes over `k`.
 
 The converse, that the base change of an Enriques surface is an Enriques surface, needs that the
 pullback of a numerically trivial class is numerically trivial on `X_K`. This is a test against
@@ -101,7 +102,6 @@ theorem isEnriques_iff_of_isIso [X'.Over (Spec (.of k))] (e : X' ⟶ X) [IsIso e
     [e.IsOver (Spec (.of k))] : IsEnriques k X' ↔ IsEnriques k X := by
   -- A commutative square over the identity of `Spec k` whose top side is an isomorphism is
   -- cartesian, so `isEnriques_of_isPullback` applies with `K = k`, in both directions.
-  have : (inv e).IsOver (Spec (.of k)) := inferInstanceAs ((asIso e).inv.IsOver _)
   exact ⟨isEnriques_of_isPullback (e.isPullback_specMap_algebraMap_self k),
     isEnriques_of_isPullback ((inv e).isPullback_specMap_algebraMap_self k)⟩
 
