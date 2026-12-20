@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.SumError
-import TauCeti.NumericalAnalysis.FloatingPoint.TwoSum
 
 /-!
 # Fast2Sum in binary and ternary arithmetic
@@ -16,7 +15,7 @@ the first summand has the larger exponent (or the exponents agree). This allows
 compensated summation to retain the low part of a sum.
 
 The only possible obstruction is an inexact subtraction of the first summand from
-the rounded sum. The exponent constraints for 2Sum reduce this to equal input
+the rounded sum. The exponent constraints on the sum reduce this to equal input
 exponents with room for a carry. In units of the common quantum, every integer
 lies within one unit of a multiple of the radix. Thus rounding changes the sum by at
 most one unit, and the reconstructed summand still fits, possibly as a radix power.
