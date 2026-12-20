@@ -83,6 +83,18 @@ theorem isExposed_setOf_eq_of_le (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ 
 
 end ContinuousAffineMap
 
+/-- A function preserving and reflecting comparisons with a linear functional cuts out
+its exposed set at any attained upper bound. -/
+theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [TopologicalSpace 𝕜]
+    [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+    [PartialOrder α] (l : E →L[𝕜] 𝕜) {A : Set E} {g : E → α} {c : α} {w : E}
+    (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
+    (hcmp : ∀ x y, l x ≤ l y ↔ g x ≤ g y) :
+    l.toExposed A = {x ∈ A | g x = c} := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
+  · exact he ▸ (hcmp w x).mp (hx.2 w hw)
+  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y x).mpr ((hb y hy).trans_eq hx.2.symm)⟩
+
 namespace IsExposed
 
 
@@ -116,8 +128,7 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
   obtain ⟨l, rfl⟩ := hAB hB
   obtain ⟨w, hwA, hw⟩ := hB
   refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
-    Set.Subset.antisymm (fun x hx ↦ ⟨hx.1, le_antisymm (hw x hx.1) (hx.2 w hwA)⟩)
-      fun x hx ↦ ⟨hx.1, fun y hy ↦ (hw y hy).trans_eq hx.2.symm⟩⟩
+    l.toExposed_eq_levelSet hwA rfl hw (fun _ _ => Iff.rfl)⟩
   simpa [← h] using hw
 
 end PositiveLevel

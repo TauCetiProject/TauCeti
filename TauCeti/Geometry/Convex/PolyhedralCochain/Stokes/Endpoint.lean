@@ -98,16 +98,9 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
   let l := (g j).contLinear
   have hdiff (a b : V) : l (a - b) = g j a - g j b := (g j).contLinear_apply_vsub a b
   have hl : F = l.toExposed σ.carrier := by
-    ext z
-    constructor
-    · rintro ⟨hz, hgz⟩
-      refine ⟨hz, fun w hw => ?_⟩
-      rw [← sub_nonpos, ← map_sub, hdiff, hgz, sub_zero]
-      exact (hmem w).mp hw j
-    · rintro ⟨hz, hmax⟩
-      have hle := hmax (φ t) ht.1.2
-      rw [← sub_nonpos, ← map_sub, hdiff, hjt, zero_sub, neg_nonpos] at hle
-      exact ⟨hz, ((hmem z).mp hz j).antisymm hle⟩
+    refine (l.toExposed_eq_levelSet ht.1.2 hjt (fun w hw => (hmem w).mp hw j) ?_).symm
+    intro w z
+    rw [← sub_nonpos, ← map_sub, hdiff, sub_nonpos]
   have hlx : l (φ t) < l x := by
     rw [← sub_neg, ← map_sub, hdiff, hjt, zero_sub]
     exact neg_neg_of_pos hjx
@@ -269,9 +262,8 @@ theorem intersectionPairing_coboundaryPresentation_eq_sub
   classical
   calc
     _ = ∑ σ ∈ f.support, (∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex ![x, y]) • f σ := by
-      conv_lhs => rw [← Finsupp.sum_single f]
-      simp only [coboundaryPresentation_single, map_sum,
-        OrientedCell.intersectionPairing_single, Finset.sum_smul, Finsupp.sum]
+      rw [coboundaryPresentation_apply]
+      simp only [map_sum, OrientedCell.intersectionPairing_single, Finset.sum_smul]
     _ = ∑ σ ∈ f.support, (σ.intersectionIndex ![y] - σ.intersectionIndex ![x]) • f σ :=
       Finset.sum_congr rfl fun σ hσ => congrArg (fun z : ℤ => z • f σ)
         (σ.sum_intersectionIndex_boundaryFacets_eq_sub (htrans σ hσ))
@@ -294,14 +286,7 @@ theorem intersectionPairing_eq_sub_of_coboundaryPresentation
   rw [intersectionPairing_eq_of_ofFinsupp_eq heq hg]
   · exact intersectionPairing_coboundaryPresentation_eq_sub f hf
   · intro τ hτ
-    have hsum : coboundaryPresentation (R := R) f =
-        ∑ σ ∈ f.support, ∑ υ ∈ σ.boundaryFacets, Finsupp.single υ (f σ) := by
-      conv_lhs => rw [← Finsupp.sum_single f]
-      simp only [map_sum, coboundaryPresentation_single, Finsupp.sum]
-    rw [hsum] at hτ
-    obtain ⟨σ, hσ, hτ⟩ := Finsupp.mem_support_finsetSum τ hτ
-    obtain ⟨υ, hυ, hτ⟩ := Finsupp.mem_support_finsetSum τ hτ
-    obtain ⟨rfl, _⟩ := (Finsupp.mem_support_single _ _ _).mp hτ
+    obtain ⟨σ, hσ, hυ⟩ := exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation f hτ
     exact (hf σ hσ τ hυ).toIsWeaklyTransverse
 
 end TauCeti.PolyhedralCochain
