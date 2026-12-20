@@ -31,6 +31,11 @@ orthonormal jets.
 * `TauCeti.Floer.cappedCutoff`: the smooth function `β(8 ‖w‖² - 1)`, which vanishes on the disc
   `‖w‖ < 1/4` and is `1` off the disc `‖w‖ < 1/2`.
 * `TauCeti.Floer.cappedDisc`: the closed disc `‖w‖ ≤ 1/2`, a compact subset of the capped surface.
+* `TauCeti.Floer.norm_cappedCutoff_smul_comp_sub`: read in a chart off the disc `‖w‖ < 1/2`, a
+  cut-off map is as close in `C¹` to a stationary cylinder as the map.
+* `TauCeti.Floer.norm_cappedCutoff_smul_comp_positiveEndChart_sub_le`: a map converging
+  exponentially along the input end at `1` or the output end, cut off at the capped point,
+  converges exponentially along that end and to the constant loop `0` along the end at `0`.
 * `TauCeti.Floer.tendstoLocallyUniformlyOn_cappedCutoff_smul`: cutting off preserves locally
   uniform convergence in `C¹` on the pair of pants.
 * `TauCeti.Floer.eLpNorm_indicator_compl_cappedDisc_orthonormalJet_le`: off the disc, the
@@ -64,12 +69,12 @@ theorem contDiff_cappedCutoff {n : ℕ∞} : ContDiff ℝ n cappedCutoff :=
     ((contDiff_norm_sq ℝ).comp Complex.equivRealProdCLM.symm.contDiff)).sub contDiff_const)
 
 /-- The cutoff at the capped point is `1` off the open disc `‖w‖ < 1/2`. -/
-theorem cappedCutoff_of_half_le {z : ℝ × ℝ}
+theorem cappedCutoff_eq_one_of_half_le_norm {z : ℝ × ℝ}
     (hz : 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm z‖) : cappedCutoff z = 1 :=
   Real.smoothTransition.one_of_one_le (by nlinarith)
 
 /-- The cutoff at the capped point vanishes on the open disc `‖w‖ < 1/4`. -/
-theorem cappedCutoff_of_lt_quarter {z : ℝ × ℝ}
+theorem cappedCutoff_eq_zero_of_norm_lt_quarter {z : ℝ × ℝ}
     (hz : ‖Complex.equivRealProdCLM.symm z‖ < 1 / 4) : cappedCutoff z = 0 :=
   Real.smoothTransition.zero_of_nonpos
     (by nlinarith [norm_nonneg (Complex.equivRealProdCLM.symm z)])
@@ -81,15 +86,18 @@ theorem cappedCutoff_smul_eventuallyEq (f : ℝ × ℝ → V) {z : ℝ × ℝ}
     (fun z ↦ cappedCutoff z • f z) =ᶠ[𝓝 z] f := by
   filter_upwards [(isOpen_lt continuous_const (continuous_norm.comp
     Complex.equivRealProdCLM.symm.continuous)).mem_nhds hz] with z' hz'
-  rw [cappedCutoff_of_half_le (le_of_lt hz'), one_smul]
+  rw [cappedCutoff_eq_one_of_half_le_norm (le_of_lt hz'), one_smul]
 
-/-- Read in the positive end chart of the input end at `1` or of the output end, a map cut off at
-the capped point agrees with the map near every point beyond the height `0`. -/
-theorem cappedCutoff_smul_comp_positiveEndChart_eventuallyEq {q : Puncture} (hq : q ≠ zero)
-    (f : ℝ × ℝ → V) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    (fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart q =ᶠ[𝓝 ζ] f ∘ positiveEndChart q := by
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
-  simp only [comp_apply, cappedCutoff_of_half_le (half_le_norm_positiveEndChart hq hζ'), one_smul]
+/-- Read in a chart `g` mapping a neighbourhood of `ζ` off the open disc `‖w‖ < 1/2`, a map cut off
+at the capped point agrees with the map near `ζ`. Typical charts are the positive end chart of the
+input end at `1` or of the output end, and that of the output end recentred at `c`, `|c| ≤ 1`,
+beyond the height `0` (`TauCeti.Floer.half_le_norm_positiveEndChart`,
+`TauCeti.Floer.half_le_norm_positiveEndChart_inf_add`). -/
+theorem cappedCutoff_smul_comp_eventuallyEq (f : ℝ × ℝ → V) {g : ℝ × ℝ → ℝ × ℝ} {ζ : ℝ × ℝ}
+    (hg : ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (g ζ')‖) :
+    (fun z ↦ cappedCutoff z • f z) ∘ g =ᶠ[𝓝 ζ] f ∘ g := by
+  filter_upwards [hg] with ζ' hζ'
+  simp only [comp_apply, cappedCutoff_eq_one_of_half_le_norm hζ', one_smul]
 
 /-- Read in the positive end chart of the end at `0`, a map cut off at the capped point vanishes
 near every point beyond the height `1`. -/
@@ -101,18 +109,19 @@ theorem cappedCutoff_smul_comp_positiveEndChart_zero_eventuallyEq (f : ℝ × �
     norm_lt_of_one_lt_fst_positiveEndCoord_zero (by
       rw [fst_positiveEndCoord_positiveEndChart]
       exact hζ')
-  simp only [comp_apply, cappedCutoff_of_lt_quarter h, zero_smul]
+  simp only [comp_apply, cappedCutoff_eq_zero_of_norm_lt_quarter h, zero_smul]
 
-/-- Beyond the height `0` of the input end at `1` or of the output end, the distance in `C¹` of the
-reading of a map cut off at the capped point to a stationary cylinder is that of the map. -/
-theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub {q : Puncture} (hq : q ≠ zero)
-    (f : ℝ × ℝ → V) (y : ℝ → V) {s : ℝ} (hs : 0 < s) (t : ℝ) :
-    ‖((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart q) (s, t) - y t‖ +
-        ‖fderiv ℝ ((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart q) (s, t) -
+/-- Read in a chart `g` mapping a neighbourhood of `(s, t)` off the open disc `‖w‖ < 1/2`, the
+distance in `C¹` at `(s, t)` of a map cut off at the capped point to a stationary cylinder is that
+of the map. -/
+theorem norm_cappedCutoff_smul_comp_sub (f : ℝ × ℝ → V) (y : ℝ → V) {g : ℝ × ℝ → ℝ × ℝ}
+    {s t : ℝ} (hg : ∀ᶠ ζ' in 𝓝 (s, t), 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (g ζ')‖) :
+    ‖((fun z ↦ cappedCutoff z • f z) ∘ g) (s, t) - y t‖ +
+        ‖fderiv ℝ ((fun z ↦ cappedCutoff z • f z) ∘ g) (s, t) -
           (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ =
-      ‖(f ∘ positiveEndChart q) (s, t) - y t‖ +
-        ‖fderiv ℝ (f ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ := by
-  have h := cappedCutoff_smul_comp_positiveEndChart_eventuallyEq hq f (ζ := (s, t)) hs
+      ‖(f ∘ g) (s, t) - y t‖ +
+        ‖fderiv ℝ (f ∘ g) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ := by
+  have h := cappedCutoff_smul_comp_eventuallyEq f hg
   rw [h.eq_of_nhds, h.fderiv_eq]
 
 /-- Beyond the height `1` of the end at `0`, the reading of a map cut off at the capped point is
@@ -125,6 +134,41 @@ theorem norm_cappedCutoff_smul_comp_positiveEndChart_zero (f : ℝ × ℝ → V)
   have h := cappedCutoff_smul_comp_positiveEndChart_zero_eventuallyEq f (ζ := (s, t)) hs
   rw [h.eq_of_nhds, h.fderiv_eq]
   simp
+
+/-- The loops at the ends of the pair of pants of a configuration cut off at the capped point: the
+constant loop `0` at the end at `0`, `x` at the input end at `1` and `y` at the output end. -/
+@[expose] def cappedEndLoop (x y : ℝ → V) : Puncture → ℝ → V
+  | Puncture.zero => fun _ ↦ 0
+  | Puncture.one => x
+  | Puncture.inf => y
+
+/-- **The ends of a cut-off map.** Let `L` be loops at the ends of the pair of pants, the constant
+loop `0` at the end at `0` (for instance `TauCeti.Floer.cappedEndLoop x y`), and let `q` be the
+input end at `1` or the output end. If, read in `φ'_q`, a map `f` is within `C e^{-κ s}` of the
+stationary cylinder over `L q` for `s ≥ T`, then on the end at `0` and on the end `q` the cut-off
+map is within `max C 0 e^{-κ s}` of the stationary cylinder over the loop `L r` for
+`s ≥ max T 2`. -/
+theorem norm_cappedCutoff_smul_comp_positiveEndChart_sub_le {L : Puncture → ℝ → V}
+    (hL : L zero = fun _ ↦ 0) {q : Puncture} (hq : q ≠ zero) {f : ℝ × ℝ → V} {C κ T : ℝ}
+    (hf : ∀ s, T ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖(f ∘ positiveEndChart q) (s, t) - L q t‖ +
+      ‖fderiv ℝ (f ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv (L q) t)‖ ≤
+        C * exp (-(κ * s)))
+    (r : Puncture) (hr : r = zero ∨ r = q) : ∀ s, max T 2 ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart r) (s, t) - L r t‖ +
+        ‖fderiv ℝ ((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart r) (s, t) -
+          (snd ℝ ℝ ℝ).smulRight (deriv (L r) t)‖ ≤ max C 0 * exp (-(κ * s)) := by
+  intro s hs t ht
+  have hT := le_max_left T 2
+  have h2 := le_max_right T 2
+  rcases hr with rfl | rfl
+  · rw [hL, norm_cappedCutoff_smul_comp_positiveEndChart_zero f (by linarith) t]
+    exact mul_nonneg (le_max_right _ _) (exp_pos _).le
+  · rw [norm_cappedCutoff_smul_comp_sub f (L r) ?_]
+    · exact (hf s (hT.trans hs) t ht).trans
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+      (show (0 : ℝ) < (s, t).1 by simp only; linarith)] with ζ' hζ'
+    exact half_le_norm_positiveEndChart hq hζ'
 
 /-- Cutting off at the capped point preserves locally uniform convergence in `C¹` on the pair of
 pants. -/

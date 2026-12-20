@@ -86,39 +86,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The cut-off configuration -/
 
-/-- The loops of the cut-off configuration at the ends of the pair of pants: the constant loop `0`
-at the end at `0`, `x` at the input end at `1` and `y` at the output end. -/
-private def capEndLoop (x y : ℝ → V) : Puncture → ℝ → V
-  | Puncture.zero => fun _ ↦ 0
-  | Puncture.one => x
-  | Puncture.inf => y
-
-/-- **The ends of the cut-off map other than the input end.** If, read in `φ'_∞`, a map `f` is
-within `C e^{-κ s}` of the stationary cylinder over `y` for `s ≥ T`, then on every end `r` other
-than the input end at `1`, the cut-off map is within `max C 0 e^{-κ s}` of the stationary cylinder
-over the loop `capEndLoop x y r` for `s ≥ max T 2`. -/
-private theorem cappedCutoff_smul_bound_of_ne_one {f : ℝ × ℝ → V} {x y : ℝ → V} {C κ T : ℝ}
-    (hf : ∀ s, T ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖(f ∘ positiveEndChart inf) (s, t) - y t‖ +
-      ‖fderiv ℝ (f ∘ positiveEndChart inf) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv y t)‖ ≤
-        C * exp (-(κ * s)))
-    (r : Puncture) (hr : r ≠ one) : ∀ s, max T 2 ≤ s → ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart r) (s, t) - capEndLoop x y r t‖ +
-        ‖fderiv ℝ ((fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart r) (s, t) -
-          (snd ℝ ℝ ℝ).smulRight (deriv (capEndLoop x y r) t)‖ ≤ max C 0 * exp (-(κ * s)) := by
-  intro s hs t ht
-  have hT := le_max_left T 2
-  have h2 := le_max_right T 2
-  cases r with
-  | zero =>
-    rw [capEndLoop, norm_cappedCutoff_smul_comp_positiveEndChart_zero f (by linarith) t]
-    exact mul_nonneg (le_max_right _ _) (exp_pos _).le
-  | one => exact absurd rfl hr
-  | inf =>
-    rw [capEndLoop,
-      norm_cappedCutoff_smul_comp_positiveEndChart_sub (q := inf) (by decide) f y (by linarith) t]
-    exact (hf s (hT.trans hs) t ht).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
-
 /-- **The cut-off configuration satisfies the hypotheses of the theorem for pairs of pants.** Under
 the hypotheses of
 `TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_cappedDomain`,
@@ -170,14 +137,19 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueEnd
   obtain ⟨hwu', hdwu'⟩ := tendstoLocallyUniformlyOn_cappedCutoff_smul (hu.mono hS)
     (fun k ↦ (hw k).mono hS) (hwu.mono hS) (hdwu.mono hS)
   obtain ⟨T, hT⟩ := eventually_atTop.1 huy
+  have hr (r : Puncture) (hr : r ≠ one) : r = zero ∨ r = inf := by cases r <;> simp_all
+  -- Beyond the height `0` the input end lies off the disc `‖w‖ < 1/2`.
+  have hφ {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+      ∀ᶠ ζ' in 𝓝 ζ, 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart one ζ')‖ := by
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with ζ' hζ'
+    exact half_le_norm_positiveEndChart (by decide) hζ'
   -- Far out on the input end the cut-off maps are the maps themselves.
   have hend {f : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ} (hz : -c < z.1) :
       (fun z ↦ cappedCutoff z • f z) ∘ positiveEndChart one =ᶠ[𝓝 (z + (c, 0))]
         f ∘ positiveEndChart one :=
-    cappedCutoff_smul_comp_positiveEndChart_eventuallyEq (by decide) f
-      (by simp only [Prod.fst_add]; linarith)
+    cappedCutoff_smul_comp_eventuallyEq f (hφ (by simp only [Prod.fst_add]; linarith))
   refine (eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd (q := one)
-    (y := capEndLoop x y) (C := max C 0) (T₁ := max T₁ 2) (u := fun z ↦ cappedCutoff z • u z)
+    (y := cappedEndLoop x y) (C := max C 0) (T₁ := max T₁ 2) (u := fun z ↦ cappedCutoff z • u z)
     (w := fun k z ↦ cappedCutoff z • w k z) hp hκ hR hx hxp
     (contDiff_cappedCutoff.contDiffOn.smul (hu.mono hS)) hv hvp
     (fun k ↦ contDiff_cappedCutoff.contDiffOn.smul ((hw k).mono hS)) hwu' hdwu'
@@ -185,20 +157,21 @@ private theorem tendsto_eLpNorm_orthonormalJet_cappedCutoff_smul_sub_preglueEnd
       fun k z hz ↦ (hend hz).eq_of_nhds.symm)
     (hdwv.congr_of_tendsto_atTop continuous_fst (hR.const_mul_atTop two_pos)
       fun k z hz ↦ (hend hz).fderiv_eq.symm) ?_
-    (fun r hr ↦ eventually_atTop.2 ⟨_, fun s hs ↦ cappedCutoff_smul_bound_of_ne_one hT r hr s hs⟩)
+    (fun r hr' ↦ eventually_atTop.2 ⟨_, fun s hs ↦
+      norm_cappedCutoff_smul_comp_positiveEndChart_sub_le rfl (q := inf) (by decide) hT r
+        (hr r hr') s hs⟩)
     (hvx.mono fun s hs t ht ↦ (hs t ht).trans (hC _))
     (hvxp.mono fun s hs t ht ↦ (hs t ht).trans (hC _)) ?_ ?_
-    fun r hr ↦ hwy.mono fun k hk ↦ cappedCutoff_smul_bound_of_ne_one hk r hr).2
+    fun r hr' ↦ hwy.mono fun k hk ↦ norm_cappedCutoff_smul_comp_positiveEndChart_sub_le rfl
+      (q := inf) (by decide) hk r (hr r hr')).2
   · filter_upwards [hux, eventually_gt_atTop 0] with s hs hs₀ t ht
-    rw [norm_cappedCutoff_smul_comp_positiveEndChart_sub (q := one) (by decide) u x hs₀ t]
+    rw [norm_cappedCutoff_smul_comp_sub u x (hφ hs₀)]
     exact (hs t ht).trans (hC _)
   · filter_upwards [hwx] with k hk s hs t ht
-    rw [norm_cappedCutoff_smul_comp_positiveEndChart_sub (q := one) (by decide) (w k) x
-      (by linarith [(abs_le.1 hs).1]) t]
+    rw [norm_cappedCutoff_smul_comp_sub (w k) x (hφ (by simp only; linarith [(abs_le.1 hs).1]))]
     exact (hk s (hs.trans (by linarith)) t ht).trans (hC _)
   · filter_upwards [hwxp, hR.eventually (eventually_ge_atTop 0)] with k hk hRk s hs t ht
-    rw [norm_cappedCutoff_smul_comp_positiveEndChart_sub (q := one) (by decide) (w k) xp
-      (by linarith) t]
+    rw [norm_cappedCutoff_smul_comp_sub (w k) xp (hφ (by simp only; linarith))]
     exact (hk s (by linarith) t ht).trans (hC _)
 
 /-! ### The disc around the capped point -/

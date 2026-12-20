@@ -44,8 +44,10 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   datum away from it (`TauCeti.Floer.cappedExchangePerturbation_of_le_norm_sub`);
 * on the end at `0` the first positive end coordinate is the longitudinal coordinate `s`
   (`TauCeti.Floer.fst_positiveEndCoord_zero`), so the parts `s > 0` of the input end at `1` and of
-  the output end lie off the disc `‖w‖ < 1/2` (`TauCeti.Floer.half_le_norm_positiveEndChart`),
-  while the part `s > 1` of the end at `0` lies in the disc `‖w‖ < 1/4`
+  the output end lie off the disc `‖w‖ < 1/2` (`TauCeti.Floer.half_le_norm_positiveEndChart`), as
+  does the part `s ≥ 0` of the output end recentred at `c`, `|c| ≤ 1`
+  (`TauCeti.Floer.half_le_norm_positiveEndChart_inf_add`), while the part `s > 1` of the end at
+  `0` lies in the disc `‖w‖ < 1/4`
   (`TauCeti.Floer.norm_lt_of_one_lt_fst_positiveEndCoord_zero`). So for `T ≥ 1`, `ℂ ∖ {1}` is
   covered by the truncation `S_T`, the disc `‖w‖ ≤ 1/4` and the bands `s > T` of the input end
   at `1` and of the output end
@@ -319,6 +321,16 @@ theorem half_le_norm_positiveEndChart {q : Puncture} (hq : q ≠ zero) {ζ : ℝ
   have h := (re_endCoord_le_iff (q := zero) (by decide) (r := 0)
     (by rw [endCenter_zero]; exact hS.1)).1 h0
   simpa [endCenter_zero] using h
+
+/-- Beyond the height `0` of the output end recentred at `c`, `|c| ≤ 1`, points lie off the open
+disc `‖w‖ < 1/2`. -/
+theorem half_le_norm_positiveEndChart_inf_add (hc : |c| ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    1 / 2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))‖ := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  have h₁ := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have h₂ := norm_sub_norm_le (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) (-(c : ℂ))
+  rw [sub_neg_eq_add, norm_neg, Complex.norm_real, Real.norm_eq_abs] at h₂
+  linarith
 
 /-- Beyond the height `0` of the input end at `1`, points lie in the disc `|w - 1| < 1/2`. -/
 theorem norm_sub_one_lt_of_pos_fst_positiveEndCoord_one {z : ℝ × ℝ}
