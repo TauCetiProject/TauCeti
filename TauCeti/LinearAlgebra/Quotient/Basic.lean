@@ -41,6 +41,8 @@ form a basis of the quotient by any submodule.
   it is saturated.
 * `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
   along a linear map preserves torsion-freeness of the quotient.
+* `Submodule.isTorsionFree_quotient_comap_restrictScalars`: the preimage of a subspace
+  under a linear map over a subring has torsion-free quotient.
 * `LinearMap.isTorsionFree_quotient_ker`: the quotient by the kernel of a linear map into a
   torsion-free module is torsion-free.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
@@ -130,6 +132,19 @@ theorem isTorsionFree_quotient_comap {N : Type*} [AddCommGroup N] [Module R N]
     Module.IsTorsionFree R (M ⧸ D.comap f) :=
   isTorsionFree_quotient_iff.mpr fun c z hc h ↦
     isTorsionFree_quotient_iff.mp ‹_› c (f z) hc (by simpa using h)
+
+/-- Over a subring of a field, the preimage of a subspace under a linear map is saturated.
+In particular, a submodule modulo its intersection with a subspace is torsion-free. -/
+instance isTorsionFree_quotient_comap_restrictScalars {O E V N : Type*}
+    [CommRing O] [Field E] [Algebra O E] [FaithfulSMul O E]
+    [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V]
+    [AddCommGroup N] [Module O N] (W : Submodule E V) (f : N →ₗ[O] V) :
+    Module.IsTorsionFree O (N ⧸ (W.restrictScalars O).comap f) := by
+  have := IsDomain.of_faithfulSMul O E
+  have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
+  have : Module.IsTorsionFree O (V ⧸ W.restrictScalars O) :=
+    (Submodule.Quotient.restrictScalarsEquiv O W).injective.moduleIsTorsionFree _ (map_smul _)
+  exact Submodule.isTorsionFree_quotient_comap _ _
 
 /-- A linear map `d` restricted to `W`, followed by the quotient by `S`, is onto when the image of
 `W` under `d` and `S` span the target. -/

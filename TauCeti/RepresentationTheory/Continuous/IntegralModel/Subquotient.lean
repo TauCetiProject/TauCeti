@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Quotient.Basic
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Flat.TorsionFree
 
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Integral models of subrepresentations and quotients
@@ -205,17 +205,6 @@ theorem range_submodelInclusion_eq_ker_quotientProjection
     LinearMap.range (Λ.submodelInclusion W hW) =
       LinearMap.ker (Λ.quotientProjection W hW) := by
   rw [range_submodelInclusion, ker_quotientProjection]
-
-omit [ContinuousAdd V] in
-/-- The intersection of an integral model with any subspace is saturated in the
-original lattice. This holds independently of continuity of addition on the ambient space. -/
-instance isTorsionFree_quotient_comap [IsFractionRing O E] :
-    Module.IsTorsionFree O (Λ.lattice ⧸ (W.restrictScalars O).comap Λ.lattice.subtype) := by
-  have := IsDomain.of_faithfulSMul O E
-  have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
-  have : Module.IsTorsionFree O (V ⧸ W.restrictScalars O) :=
-    (Submodule.Quotient.restrictScalarsEquiv O W).injective.moduleIsTorsionFree _ (map_smul _)
-  exact Submodule.isTorsionFree_quotient_comap _ _
 
 /-- Over a Dedekind domain the submodel and quotient model give a product decomposition
 of the original lattice, identifying the inclusion and projection with the standard maps.
