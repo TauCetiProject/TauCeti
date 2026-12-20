@@ -180,46 +180,37 @@ variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
 private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
 
+private instance : d.dualSublattice.subtype.toAddMonoidHom.range.FiniteIndex := by
+  have he : d.dualSublattice.subtype.toAddMonoidHom.range = d.dualSublattice.toAddSubgroup := by
+    ext x
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  rw [he]
+  infer_instance
+
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
-  let idx := d.dualSublattice.toAddSubgroup.index
-  let scale := (DistribSMul.toLinearMap ℤ N idx).codRestrict d.dualSublattice
-    d.dualSublattice.toAddSubgroup.nsmul_index_mem
-  (idx : ℚ)⁻¹ • ((Module.Dual.eval ℤ d.dualSublattice).comp scale).compr₂
-    (Int.castAddHom ℚ).toIntLinearMap
-
-private theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
-    d.pair n φ =
-      (φ ⟨d.dualSublattice.toAddSubgroup.index • n,
-        d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) /
-        (d.dualSublattice.toAddSubgroup.index : ℚ) := by
-  simp only [pair, LinearMap.smul_apply, LinearMap.compr₂_apply, LinearMap.comp_apply,
-    Module.Dual.eval_apply, AddMonoidHom.coe_toIntLinearMap, Int.coe_castAddHom, smul_eq_mul,
-    div_eq_mul_inv, mul_comm]
-  apply congrArg (fun y : d.dualSublattice ↦
-    (d.dualSublattice.toAddSubgroup.index : ℚ)⁻¹ * (φ y : ℚ))
-  apply Subtype.ext
-  exact LinearMap.codRestrict_apply d.dualSublattice
-    (DistribSMul.toLinearMap ℤ N d.dualSublattice.toAddSubgroup.index) n
+  LinearMap.mk₂ ℤ (fun n φ ↦
+    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv Subtype.val_injective
+      ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n)
+    -- The subtype map here is the underlying additive homomorphism of the inclusion.
+    (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_zsmul _ _ _)
+    (fun n φ ψ ↦ by
+      erw [AddMonoidHom.rationalDualEquiv_apply, AddMonoidHom.rationalDualEquiv_apply,
+        AddMonoidHom.rationalDualEquiv_apply]
+      simp [mul_add])
+    (fun c n φ ↦ by
+      erw [AddMonoidHom.rationalDualEquiv_apply, AddMonoidHom.rationalDualEquiv_apply]
+      simp [zsmul_eq_mul, mul_left_comm])
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
-  set idx := d.dualSublattice.toAddSubgroup.index
-  have hk' : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hk
-  have hsub : k • (⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : d.dualSublattice) =
-      idx • (⟨k • n, hkn⟩ : d.dualSublattice) :=
-    Subtype.ext (smul_comm k idx n)
-  have hφ : (k : ℤ) * φ ⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ =
-      (idx : ℤ) * φ ⟨k • n, hkn⟩ := by
-    have := congrArg φ hsub
-    simpa only [map_nsmul, nsmul_eq_mul] using this
-  have hq : (k : ℚ) * (φ ⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) =
-      (idx : ℚ) * (φ ⟨k • n, hkn⟩ : ℚ) := by
-    exact_mod_cast hφ
-  rw [pair_apply, div_eq_div_iff d.index_cast_ne_zero hk']
-  linarith
+  simpa only [pair, LinearMap.mk₂_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
+    LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_mul_inv, mul_comm] using
+    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv_apply_of_map_eq_nsmul
+      Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
+      (x := ⟨k • n, hkn⟩) (y := n) hk rfl
 
 /-- On `N° × M°`, `pair` agrees with the canonical integer evaluation. -/
 @[simp]
@@ -239,7 +230,9 @@ theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n
 @[simp]
 theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
-  rw [pair_apply, Submodule.dualRestrict_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul,
+  rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
+    (d.dualSublattice.toAddSubgroup.nsmul_index_mem n), Submodule.dualRestrict_apply,
+    map_nsmul, nsmul_eq_mul, Int.cast_mul,
     Int.cast_natCast, mul_div_cancel_left₀ _ d.index_cast_ne_zero]
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`

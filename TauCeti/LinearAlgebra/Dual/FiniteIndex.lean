@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Hom
 public import Mathlib.Algebra.Module.Rat
-public import Mathlib.GroupTheory.OrderOfElement
+public import TauCeti.GroupTheory.Index.Inverse
 public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
@@ -57,38 +57,6 @@ noncomputable section
 
 namespace AddMonoidHom
 
-section IndexInverse
-
-variable {M N : Type*} [AddCommGroup M] [AddCommGroup N]
-
-/-- For an injective additive map `f` whose image has index `c`, the additive map
-`y ↦ f⁻¹(c • y)`. It inverts `f` up to the factor `c` on both sides; for an image of infinite
-index, `c = 0` and the map is zero. -/
-def indexInverse (f : M →+ N) (hf : Function.Injective f) : N →+ M :=
-  (ofInjective hf).symm.toAddMonoidHom.comp
-    ((nsmulAddMonoidHom f.range.index).codRestrict f.range (fun y ↦ f.range.nsmul_index_mem y))
-
-/-- `f` sends `f⁻¹(c • y)` back to `c • y`. -/
-@[simp]
-theorem map_indexInverse (f : M →+ N) (hf : Function.Injective f) (y : N) :
-    f (f.indexInverse hf y) = f.range.index • y :=
-  apply_ofInjective_symm hf _
-
-/-- On the image of `f`, the index inverse is multiplication by the index. -/
-@[simp]
-theorem indexInverse_map (f : M →+ N) (hf : Function.Injective f) (x : M) :
-    f.indexInverse hf (f x) = f.range.index • x :=
-  hf (by rw [map_indexInverse, map_nsmul])
-
-/-- Composing a character with the index inverse multiplies its values on the image by the index.
-For integral characters this is the integral index multiple of the inverse dual. -/
-theorem comp_indexInverse_apply_map {A : Type*} [AddCommMonoid A] (f : M →+ N)
-    (hf : Function.Injective f) (m : M →+ A) (x : M) :
-    m.comp (f.indexInverse hf) (f x) = f.range.index • m x := by
-  rw [comp_apply, indexInverse_map, map_nsmul]
-
-end IndexInverse
-
 section RationalDual
 
 variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [Semiring R] [Module ℚ R]
@@ -97,29 +65,25 @@ variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [Semiring R] [Module 
 image. Its inverse is precomposition with the embedding. -/
 def rationalDualEquiv (f : M →+ N) (hf : Function.Injective f) [f.range.FiniteIndex] :
     (M →+ R) ≃ₗ[R] (N →+ R) := by
-  let restriction : (N →+ R) →ₗ[R] (M →+ R) :=
+  have hc : (f.range.index : ℚ) ≠ 0 := by exact_mod_cast f.range.index_ne_zero
+  exact LinearEquiv.symm
     { toFun := fun a ↦ a.comp f
+      invFun := fun m ↦ (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf)
       map_add' := fun _ _ ↦ by ext; rfl
-      map_smul' := fun _ _ ↦ by ext; rfl }
-  have restriction_apply (a : N →+ R) (x : M) : restriction a x = a (f x) := rfl
-  let c := f.range.index
-  have hc : (c : ℚ) ≠ 0 := by exact_mod_cast f.range.index_ne_zero
-  let g : N →+ M := f.indexInverse hf
-  have hfg (y : N) : f (g y) = c • y := f.map_indexInverse hf y
-  have hgf (x : M) : g (f x) = c • x := f.indexInverse_map hf x
-  refine (LinearEquiv.ofBijective restriction ⟨?_, ?_⟩).symm
-  · intro a b hab
-    ext y
-    have h : c • a y = c • b y := by
-      simpa only [restriction_apply, hfg, map_nsmul] using congrArg (fun m : M →+ R ↦ m (g y)) hab
-    have h' : (c : ℚ) • a y = (c : ℚ) • b y := by
-      simpa only [Nat.cast_smul_eq_nsmul ℚ] using h
-    simpa only [inv_smul_smul₀ hc] using congrArg (fun r : R ↦ (c : ℚ)⁻¹ • r) h'
-  · intro m
-    refine ⟨(c : ℚ)⁻¹ • m.comp g, ?_⟩
-    ext x
-    rw [restriction_apply, smul_apply, comp_apply, hgf, map_nsmul,
-      ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc]
+      map_smul' := fun _ _ ↦ by ext; rfl
+      left_inv := fun a ↦ by
+        ext y
+        rw [smul_apply, comp_apply, comp_apply, map_indexInverse, map_nsmul,
+          ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc]
+      right_inv := fun m ↦ by
+        ext x
+        rw [comp_apply, smul_apply, comp_indexInverse_apply_map,
+          ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc] }
+
+/-- The extension is evaluation on the index inverse divided by the index. -/
+theorem rationalDualEquiv_apply (f : M →+ N) (hf : Function.Injective f)
+    [f.range.FiniteIndex] (m : M →+ R) :
+    f.rationalDualEquiv hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
 
 /-- The inverse of rational character extension is restriction. -/
 @[simp]
@@ -141,12 +105,7 @@ theorem rationalDualEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (a : N →+ R) :
     f.rationalDualEquiv hf m = a ↔ a.comp f = m := by
   rw [← rationalDualEquiv_symm_apply (R := R) f hf]
-  constructor
-  · rintro rfl
-    exact (f.rationalDualEquiv hf).symm_apply_apply m
-  · intro h
-    rw [← h]
-    exact (f.rationalDualEquiv hf).apply_symm_apply a
+  exact (LinearEquiv.eq_symm_apply _).symm.trans eq_comm
 
 /-- Evaluate an extended character by dividing any nonzero integral multiple that lies in the
 image of the embedding. -/
@@ -174,11 +133,9 @@ theorem rationalDualEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f
   rw [rationalDualEquiv_eq_iff]
   ext x
   simp only [comp_apply, smul_apply, Int.coe_castAddHom]
-  have hx : ((m' (f x) : ℤ) : R) = (m' (f x) : ℚ) • (1 : R) := by
+  have hcast (z : ℤ) : (z : R) = (z : ℚ) • (1 : R) := by
     rw [Int.cast_smul_eq_zsmul ℚ, zsmul_one]
-  have hy : ((m x : ℤ) : R) = (m x : ℚ) • (1 : R) := by
-    rw [Int.cast_smul_eq_zsmul ℚ, zsmul_one]
-  rw [hx, hy, h x, ← smul_assoc, smul_eq_mul, inv_mul_cancel_left₀ hq]
+  rw [hcast, hcast (m x), h x, ← smul_assoc, smul_eq_mul, inv_mul_cancel_left₀ hq]
 
 end IntCast
 
