@@ -214,7 +214,8 @@ private theorem exists_area :
       (∀ S : Set (ComplexProjectiveSpace 2), IsEmbeddedPseudoholomorphicImage J₂ S →
         0 < area (embeddedCurveClass J₂ S)) ∧ 0 < area (lineHomologyClass 1) := by
   obtain ⟨area, -, h⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass
-    (σ := fubiniStudyClosedForm 2) compatible_fubiniStudyForm.tames
+    (σ := fubiniStudyClosedForm 2)
+    (by rw [coe_fubiniStudyClosedForm]; exact compatible_fubiniStudyForm.tames)
   obtain ⟨A, hA, -⟩ := exists_eq_map_coordinateLine (n := 1)
   refine ⟨area, h, ?_⟩
   simpa using h _ (isEmbeddedPseudoholomorphicImage_range_line hA)

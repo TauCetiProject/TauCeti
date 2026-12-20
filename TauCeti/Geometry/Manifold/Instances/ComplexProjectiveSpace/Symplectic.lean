@@ -333,9 +333,8 @@ theorem mextDeriv_fubiniStudyForm : mextDeriv (fubiniStudyForm n).val = 0 :=
 
 variable (n) in
 /-- The Fubini–Study form of `CPⁿ`, as a closed two-form: the form that the areas of homology
-classes and of curves in `CPⁿ` are computed with. Its body is exposed so that its underlying form
-is seen to be `TauCeti.ComplexProjectiveSpace.fubiniStudyForm n`. -/
-@[expose] def fubiniStudyClosedForm : closedForms 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) 2 :=
+classes and of curves in `CPⁿ` are computed with. -/
+def fubiniStudyClosedForm : closedForms 𝓘(ℝ, Fin n → ℂ) (ComplexProjectiveSpace n) 2 :=
   ⟨fubiniStudyForm n, (mem_closedForms _ _).2 (mextDeriv_fubiniStudyForm n)⟩
 
 variable (n) in
