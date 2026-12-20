@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Associated
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
-public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.Tactic
 import TauCeti.RingTheory.DedekindDomain.ConjugateFactorization
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
