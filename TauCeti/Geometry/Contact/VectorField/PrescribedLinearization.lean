@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Contact.VectorField.PrescribedHessian
 public import TauCeti.Geometry.Contact.VectorField.TimeDependent
-import TauCeti.Geometry.Contact.Hamiltonian.PrescribedLinearization
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.LinearEquation
 
 /-!
 # Contact flows of a contact structure with a prescribed linearization along a submanifold
@@ -59,8 +59,8 @@ determined by the Hessian of `γ(V_u)`
 (`hasDerivAt_mfderiv_timeDependentFlowOf_contactVectorField_iff_of_opens`, both in the namespace
 `TauCeti.IsContactDistribution`).
 For these Hessians the velocity is `L u q`, and uniqueness of solutions of linear equations
-(`TauCeti.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`) identifies the
-differentials with `A`.
+(`TauCeti.Manifold.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates`) identifies
+the differentials with `A`.
 
 This is the correcting flow of the isotropic neighbourhood theorem for contact structures with a
 possibly nontrivial contact line: there `L` is the generator of the path of conformal symplectic
@@ -225,8 +225,8 @@ theorem IsContactDistribution.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_e
             _).1 (hLD' u q _)), fun v hv ↦ hH q u _ v hv⟩
   -- Both solve the same linear equation with value `1` at time `s`.
   rw [hφ]
-  exact eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates (fun p ↦ (hL p).continuousAt)
-    q hd hA (by
+  exact Manifold.eq_of_hasDerivAt_comp_of_continuousAt_inTangentCoordinates
+    (fun p ↦ (hL p).continuousAt) q hd hA (by
       rw [hAs]
       simp only [Af, mfderiv_timeDependentFlowOf_self]
       exact ContinuousLinearMap.one_def.symm) t
