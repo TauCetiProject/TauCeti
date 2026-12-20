@@ -196,9 +196,22 @@ theorem of_whiskerRight {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
     simp only [comp_μ, Functor.whiskerRight_app, Category.assoc, μ_natural_assoc, cancel_epi] at h
     simpa using h
 
+/-- Recover the unit comparison from a monoidally isomorphic functor. -/
+theorem ε_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
+    [NatTrans.IsMonoidal e.hom] : ε F = ε G ≫ e.inv.app (𝟙_ C) := by
+  rw [← NatTrans.IsMonoidal.unit (τ := e.hom), Category.assoc, Iso.hom_inv_id_app,
+    Category.comp_id]
+
+/-- Recover the tensor comparison from a monoidally isomorphic functor. -/
+theorem μ_eq_of_iso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
+    [NatTrans.IsMonoidal e.hom] (X Y : C) :
+    μ F X Y = (e.hom.app X ⊗ₘ e.hom.app Y) ≫ μ G X Y ≫ e.inv.app (X ⊗ Y) := by
+  rw [← Category.assoc, ← NatTrans.IsMonoidal.tensor (τ := e.hom), Category.assoc,
+    Iso.hom_inv_id_app, Category.comp_id]
+
 /-- The comparison of two right adjoints is monoidal if both adjunctions are
 compatible with the same oplax monoidal structure on their left adjoint. -/
-theorem ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
+theorem of_isMonoidal_ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
     [F.OplaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (adj : F ⊣ G) (e : G ≅ H)
     [adj.IsMonoidal] [(adj.ofNatIsoRight e).IsMonoidal] : NatTrans.IsMonoidal e.hom where
   unit := by
@@ -210,10 +223,13 @@ theorem ofNatIsoRight {F : C ⥤ D} {G H : D ⥤ C}
     rw [Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj),
       Adjunction.IsMonoidal.leftAdjoint_μ (adj := adj.ofNatIsoRight e)]
     simp only [Adjunction.ofNatIsoRight_unit, Adjunction.ofNatIsoRight_counit,
-      NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app, Category.assoc]
+      NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+    simp only [Category.assoc]
     -- The transported adjunction has the same left functor. Its composites with H
     -- must reduce on objects before the naturality equations match.
-    erw [← Adjunction.unit_naturality_assoc, e.hom.naturality, e.hom.naturality_assoc,
+    rw [← Adjunction.unit_naturality_assoc]
+    erw [e.hom.naturality]
+    rw [e.hom.naturality_assoc,
       ← H.map_comp, ← Functor.OplaxMonoidal.δ_natural_assoc, tensorHom_comp_tensorHom]
     simp only [← Category.assoc, ← F.map_comp, Iso.hom_inv_id_app, F.map_id, Category.id_comp]
 

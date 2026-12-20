@@ -315,9 +315,7 @@ private lemma tildeFunctorCompPullbackIso_δ_lhs (φ : R ⟶ S) (M N : ModuleCat
   simp only [Adjunction.comp_unit_app, Functor.comp_map, Functor.OplaxMonoidal.comp_δ,
     Functor.map_comp, ModuleCat.comp_apply]
   have h1 := tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ (M ⊗ N) (m ⊗ₜ n)
-  refine (congrArg (fun x ↦ (δ (tilde.functor S) _ _).app ⊤
-    (((tilde.functor S).map (δ (ModuleCat.extendScalars φ.hom) M N)).app ⊤ x)) h1).trans ?_
-  refine (congrArg ((δ (tilde.functor S) _ _).app ⊤) h2).trans ?_
+  erw [h1, h2]
   exact tilde_δ_app_top_toOpen
     ((ModuleCat.extendScalars φ.hom).obj M) ((ModuleCat.extendScalars φ.hom).obj N)
     ((1 : S) ⊗ₜ[R,φ.hom] m) ((1 : S) ⊗ₜ[R,φ.hom] n)
@@ -366,7 +364,8 @@ private lemma tildeFunctorCompPullbackIso_δ_rhs (φ : R ⟶ S) (M N : ModuleCat
   rw [Adjunction.homEquiv_unit]
   simp only [Adjunction.comp_unit_app, Functor.comp_map, Functor.OplaxMonoidal.comp_δ,
     Functor.map_comp, ModuleCat.comp_apply]
-  refine hnu.trans ((congrArg ((gM ⊗ₘ gN).val.app (.op ⊤)) h2p).trans (hnat.trans ?_))
+  refine hnu.trans ?_
+  erw [h2p, hnat]
   exact congrArg ((μ F _ _).app' (.op ⊤))
     (congrArg₂ (· ⊗ₜ ·) (tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ M m)
       (tildeFunctorCompPullbackIso_hom_app_unit_toOpen φ N n))

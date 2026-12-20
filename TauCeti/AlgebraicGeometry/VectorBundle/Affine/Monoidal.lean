@@ -49,9 +49,10 @@ variable (R : CommRingCat.{u})
 
 /-- The restriction of the associated-sheaf functor to finite projective modules is braided,
 with the braiding induced by the full-subcategory lift. -/
-instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided := by
-  unfold finiteProjectiveEquiv
-  exact ObjectProperty.braidedLift _ ((finiteProjectiveModules R).ι ⋙ tilde.functor R) _
+instance finiteProjectiveEquivFunctorBraided : (finiteProjectiveEquiv R).functor.Braided :=
+  ObjectProperty.braidedLift (Scheme.Modules.isFiniteLocallyFree (Spec R))
+    ((finiteProjectiveModules R).ι ⋙ tilde.functor R) fun M ↦
+      (isFiniteLocallyFree_tilde_iff M.obj).mpr (finiteProjectiveModules_iff.mp M.property)
 
 /-- The underlying unit comparison is that of the associated-sheaf functor. -/
 @[simp]

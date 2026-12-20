@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Finite locally free sheaves on a scheme
@@ -317,11 +318,13 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
       (eqToHom (pullback_obj_obj f E) ⊗ₘ eqToHom (pullback_obj_obj f F)) ≫
         μ (Scheme.Modules.pullback f) E.obj F.obj ≫
         eqToHom (pullback_obj_obj f (E ⊗ F)).symm := by
-  have h := NatTrans.IsMonoidal.tensor (τ := (pullbackCompιIso f).hom) E F
-  rw [← cancel_mono ((pullbackCompιIso f).hom.app (E ⊗ F))]
+  have h := NatTrans.IsMonoidal.μ_eq_of_iso (pullbackCompιIso f) E F
   simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
     ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
-    pullbackCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl] at h ⊢
+    pullbackCompιIso_inv_app,
+    pullbackCompιIso_hom_app] at h
+  -- The inclusion preserves tensor products definitionally on underlying objects.
+  erw [Category.id_comp] at h
   exact h
 
 /-- The unit comparison of pullback of finite locally free sheaves inverts
@@ -330,13 +333,10 @@ theorem pullback_μ_hom (E F : FiniteLocallyFreeSheaf Y) :
 theorem pullback_ε_hom :
     (ε (pullback f)).hom =
       (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
-  have h := NatTrans.IsMonoidal.unit (τ := (pullbackCompιIso f).hom)
-  rw [← cancel_mono ((pullbackCompιIso f).hom.app (𝟙_ _))]
-  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
-    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
-    pullbackCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Scheme.Modules.pullback_ε] at h ⊢
-  exact h
+  simpa only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
+    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
+    pullbackCompιIso_inv_app, Category.id_comp, Scheme.Modules.pullback_ε] using
+    NatTrans.IsMonoidal.ε_eq_of_iso (pullbackCompιIso f)
 
 /-- The inverse tensor comparison of pullback of finite locally free sheaves is the module
 comparison, transported along `pullback_obj_obj`. -/

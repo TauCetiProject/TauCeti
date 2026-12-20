@@ -179,6 +179,7 @@ private lemma genericFiberCompιIso_hom_app (Z : Scheme.{u}) [IsIntegral Z]
     NatTrans.comp_app, Functor.associator_hom_app, Functor.associator_inv_app,
     Functor.whiskerRight_app, pullbackCompιIso_hom_app, eqToHom_map, Category.comp_id,
     pullback_obj_obj, eqToHom_naturality, Category.id_comp]
+  -- Keep the simplification list explicit so that it leaves the whiskering intact.
   -- Whiskering evaluates the inverse on the restricted pullback, whose underlying
   -- object reduces to the ambient pullback after unfolding the full-subcategory lift.
   erw [Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
@@ -194,6 +195,7 @@ private lemma genericFiberCompιIso_inv_app (Z : Scheme.{u}) [IsIntegral Z]
     Category.assoc, NatTrans.comp_app, Functor.associator_inv_app, Functor.whiskerRight_app,
     pullbackCompιIso_inv_app, eqToHom_map, Functor.associator_hom_app, Category.comp_id,
     Category.id_comp, pullback_obj_obj, eqToHom_naturality_assoc]
+  -- Keep the simplification list explicit so that it leaves the whiskering intact.
   -- Whiskering evaluates the inverse on the restricted pullback, whose underlying
   -- object reduces to the ambient pullback after unfolding the full-subcategory lift.
   erw [Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
@@ -305,13 +307,10 @@ the image of the pullback unit. -/
         moduleSpecΓFunctor.map
           (Scheme.Modules.pullbackObjUnitIso (Z.fromSpecStalk (genericPoint Z))).inv ≫
         eqToHom (genericFiber_obj_obj (𝟙_ (FiniteLocallyFreeSheaf Z))).symm := by
-  have h := NatTrans.IsMonoidal.unit (τ := (genericFiberCompιIso Z).hom)
-  rw [← cancel_mono ((genericFiberCompιIso Z).hom.app (𝟙_ _))]
-  simp only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
-    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id,
-    genericFiberCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl,
-    Scheme.Modules.pullback_ε] at h ⊢
-  exact h
+  simpa only [Functor.LaxMonoidal.comp_ε, ObjectProperty.ι_ε, ObjectProperty.ι_map,
+    ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
+    genericFiberCompιIso_inv_app, Category.id_comp, Category.assoc, Scheme.Modules.pullback_ε] using
+    NatTrans.IsMonoidal.ε_eq_of_iso (genericFiberCompιIso Z)
 
 /-- On underlying modules, the tensor comparison of the generic fiber combines the
 global-sections and pullback tensor maps. -/
@@ -324,11 +323,13 @@ global-sections and pullback tensor maps. -/
         moduleSpecΓFunctor.map
           (μ (Scheme.Modules.pullback (Z.fromSpecStalk (genericPoint Z))) E.obj F.obj) ≫
         eqToHom (genericFiber_obj_obj (E ⊗ F)).symm := by
-  have h := NatTrans.IsMonoidal.tensor (τ := (genericFiberCompιIso Z).hom) E F
-  rw [← cancel_mono ((genericFiberCompιIso Z).hom.app (E ⊗ F))]
+  have h := NatTrans.IsMonoidal.μ_eq_of_iso (genericFiberCompιIso Z) E F
   simp only [Functor.LaxMonoidal.comp_μ, ObjectProperty.ι_μ, ObjectProperty.ι_map,
     ObjectProperty.ι_obj, CategoryTheory.Functor.map_id, Category.comp_id,
-    genericFiberCompιIso_hom_app, Category.assoc, eqToHom_trans, eqToHom_refl] at h ⊢
+    genericFiberCompιIso_inv_app,
+    genericFiberCompιIso_hom_app, Category.assoc] at h
+  -- The inclusion preserves tensor products definitionally on underlying objects.
+  erw [Category.id_comp] at h
   exact h
 
 end Comparisons

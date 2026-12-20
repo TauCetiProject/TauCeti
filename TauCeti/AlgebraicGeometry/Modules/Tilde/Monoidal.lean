@@ -240,7 +240,7 @@ private instance : NatTrans.IsMonoidal (moduleSpecΓFunctorIso (R := R)).hom :=
   by
     have : (tilde.adjunction.ofNatIsoRight (moduleSpecΓFunctorIso (R := R))).IsMonoidal :=
       inferInstanceAs (tildeAdjunction (R := R)).IsMonoidal
-    exact NatTrans.IsMonoidal.ofNatIsoRight tilde.adjunction moduleSpecΓFunctorIso
+    exact NatTrans.IsMonoidal.of_isMonoidal_ofNatIsoRight tilde.adjunction moduleSpecΓFunctorIso
 
 private lemma moduleSpecΓFunctorIso_apply (A : (Spec R).Modules) (a : moduleSpecΓFunctor.obj A) :
     moduleSpecΓFunctorIso.hom.app A a = A.moduleSpecΓAddEquiv a := rfl
@@ -318,13 +318,12 @@ theorem tilde_δ_app_top_toOpen (M N : ModuleCat.{u} R)
     (δ (tilde.functor R) M N).app ⊤ (tilde.toOpen (M ⊗ N) ⊤ (m ⊗ₜ n)) =
       (μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
         (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n) := by
-  have h := tilde_μ_app_top_toOpen M N m n
-  have hcomp := congrArg (fun k ↦ k.app ⊤
-    ((μ (_root_.SheafOfModules.forget (Spec R).ringCatSheaf) (tilde M) (tilde N)).app' (.op ⊤)
-      (tilde.toOpen M ⊤ m ⊗ₜ tilde.toOpen N ⊤ n)))
-    (Functor.Monoidal.μ_δ (tilde.functor R) M N)
-  dsimp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at hcomp
-  exact (congrArg ((δ (tilde.functor R) M N).app ⊤) h.symm).trans hcomp
+  rw [← tilde_μ_app_top_toOpen M N m n]
+  have cancel (u : ((tilde M ⊗ tilde N).presheaf.obj (.op ⊤))) :
+      (δ (tilde.functor R) M N).app ⊤ ((μ (tilde.functor R) M N).app ⊤ u) = u := by
+    erw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Functor.Monoidal.μ_δ]
+    rfl
+  exact cancel _
 
 end
 
