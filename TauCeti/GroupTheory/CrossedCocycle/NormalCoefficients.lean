@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-public import Mathlib.Topology.Algebra.Group.Subgroup
-public import TauCeti.Topology.Algebra.Group.Conjugacy
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 import Mathlib.Tactic.Group
@@ -201,6 +200,22 @@ def continuousLiftEquiv (hφ : Continuous φ) (hπ : α.comp φ = π) :
 
 variable (hφ : Continuous φ) (hπ : α.comp φ = π)
 
+/-- The change of predicate on lifts keeps the underlying homomorphism. -/
+theorem val_continuousLiftEquiv
+    (c : CrossedCocycle.continuousSubMulAction
+      ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)
+      (Subgroup.continuous_conjNormal_comp α.ker φ hφ))
+    : (continuousLiftEquiv φ α π hφ hπ c).val =
+      (Subgroup.continuousLiftEquiv α.ker φ hφ c).val := (rfl)
+
+/-- Inverting the change of predicate keeps the lift used to calculate the cocycle. -/
+theorem val_continuousLiftEquiv_symm
+    (ψ : {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ}) :
+    ((continuousLiftEquiv φ α π hφ hπ).symm ψ).val =
+      ((Subgroup.continuousLiftEquiv α.ker φ hφ).symm
+        ⟨ψ.val, (MonoidHom.mk'_ker_comp_eq_iff α).2 (ψ.property.1.trans hπ.symm),
+          ψ.property.2⟩).val := (rfl)
+
 /-- Evaluate the continuous lift associated to a cocycle. -/
 @[simp]
 theorem coe_continuousLiftEquiv_apply
@@ -209,22 +224,21 @@ theorem coe_continuousLiftEquiv_apply
       (Subgroup.continuous_conjNormal_comp α.ker φ hφ))
     (γ : Γ) :
     (continuousLiftEquiv φ α π hφ hπ c).val γ = (c.val γ : E) * φ γ := by
-  exact coe_liftEquiv_apply α.ker φ c.val γ
+  rw [val_continuousLiftEquiv, Subgroup.coe_continuousLiftEquiv_apply]
 
 /-- Evaluate the ratio of a continuous lift and the chosen lift. -/
 @[simp]
 theorem coe_continuousLiftEquiv_symm_apply
     (ψ : {ψ : Γ →* E // α.comp ψ = π ∧ Continuous ψ}) (γ : Γ) :
     (((continuousLiftEquiv φ α π hφ hπ).symm ψ).val γ : E) = ψ.val γ * (φ γ)⁻¹ := by
-  exact coe_liftEquiv_symm_apply α.ker φ ⟨ψ.val,
-    (MonoidHom.mk'_ker_comp_eq_iff α).2 (ψ.property.1.trans hπ.symm)⟩ γ
+  rw [val_continuousLiftEquiv_symm, Subgroup.coe_continuousLiftEquiv_symm_apply]
 
 /-- The unit cocycle gives the chosen continuous lift. -/
 @[simp]
 theorem coe_continuousLiftEquiv_one :
     (continuousLiftEquiv φ α π hφ hπ
-      ⟨1, (CrossedCocycle.mem_continuousSubMulAction _).mpr continuous_const⟩).val = φ :=
-  Subgroup.coe_continuousLiftEquiv_one α.ker φ hφ
+      ⟨1, (CrossedCocycle.mem_continuousSubMulAction _).mpr continuous_const⟩).val = φ := by
+  rw [val_continuousLiftEquiv, Subgroup.coe_continuousLiftEquiv_one]
 
 /-- Gauge by a kernel element conjugates a continuous lift of the prescribed map. -/
 theorem coe_continuousLiftEquiv_smul (k : α.ker)
@@ -232,7 +246,7 @@ theorem coe_continuousLiftEquiv_smul (k : α.ker)
       ((MulAut.conjNormal : E →* MulAut α.ker).comp φ)
       (Subgroup.continuous_conjNormal_comp α.ker φ hφ)) :
     (continuousLiftEquiv φ α π hφ hπ (k • c)).val =
-      (MulAut.conj (k : E)).toMonoidHom.comp (continuousLiftEquiv φ α π hφ hπ c).val :=
-  Subgroup.coe_continuousLiftEquiv_smul α.ker φ hφ k c
+      (MulAut.conj (k : E)).toMonoidHom.comp (continuousLiftEquiv φ α π hφ hπ c).val := by
+  rw [val_continuousLiftEquiv, val_continuousLiftEquiv, Subgroup.coe_continuousLiftEquiv_smul]
 
 end MonoidHom

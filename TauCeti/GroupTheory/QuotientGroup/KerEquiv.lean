@@ -9,7 +9,11 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
-# Evaluating the first isomorphism theorem on a class
+# Comparing homomorphisms modulo subgroups and evaluating the first isomorphism theorem
+
+Two homomorphisms agree modulo a normal subgroup exactly when their pointwise ratios
+belong to it. For the kernel of a homomorphism, this is equivalent to equality after
+composition with that homomorphism.
 
 Mathlib packages the first isomorphism theorem for a surjective homomorphism `φ : G →* M` as
 `QuotientGroup.quotientKerEquivOfSurjective φ hφ : G ⧸ φ.ker ≃* M`. It is defined through
