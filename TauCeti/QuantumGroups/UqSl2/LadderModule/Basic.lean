@@ -371,6 +371,18 @@ private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m �
     (hc : c ≠ 0) {j : ℤ} (h : c • vec q m ε j ∈ N) : vec q m ε j ∈ N :=
   (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp h
 
+omit [Fact (q ≠ 0)] in
+/-- Every positive integer index bounded by a nonvanishing quantum factorial has a nonzero
+quantum integer. The integer-to-natural conversion is confined to this factor argument. -/
+private theorem quantumInteger_ne_zero_of_quantumFactorial_ne_zero
+    (hq : quantumFactorial q m ≠ 0) {k : ℤ} (h1 : 1 ≤ k) (hk : k ≤ m) :
+    quantumInteger q k ≠ 0 := by
+  intro hzero
+  apply hq
+  refine quantumFactorial_eq_zero_iff.mpr ⟨k.toNat - 1, by omega, ?_⟩
+  have hkcast : ((k.toNat - 1 : ℕ) : ℤ) + 1 = k := by omega
+  rwa [hkcast]
+
 /-- If `quantumFactorial q m ≠ 0`, every nonzero vector of `L_m^ε` generates it. -/
 private theorem span_singleton_eq_top
     (hq : quantumFactorial q m ≠ 0)
@@ -393,10 +405,8 @@ private theorem span_singleton_eq_top
       · apply Finset.prod_ne_zero_iff.mpr
         intro i hi
         have hi := Finset.mem_range.mp hi
-        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (by
-          simpa only [Nat.cast_add, Nat.cast_sub hj₀] using
-            quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero
-              (quantumFactorial_ne_zero_of_le (m := m - (j₀ : ℕ) + i + 1) (by omega) hq))
+        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
+          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
     · intro i _ hi
       by_cases his : i ∈ ((basis q m ε).repr x).support
       · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
@@ -584,10 +594,8 @@ theorem e_smul_eq_zero_iff
       rw [he, map_zero] at h
       simp only [FunLike.coe_zero, Pi.zero_apply] at h
       exact (mul_eq_zero.mp h.symm).resolve_right
-        (mul_ne_zero (by exact_mod_cast ε.ne_zero) (by
-          simpa only [Nat.cast_sub him] using
-            quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero
-              (quantumFactorial_ne_zero_of_le (m := m - (i : ℕ) + 1) (by omega) hq)))
+        (mul_ne_zero (by exact_mod_cast ε.ne_zero)
+          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega)))
     apply (basis q m ε).repr.injective
     ext i
     by_cases hi : i = 0
