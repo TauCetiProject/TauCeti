@@ -158,6 +158,13 @@ theorem extendScalars_frobenius_tmul (M : FrobeniusModuleCat σ) (s : S') (m : M
     ((extendScalars f h).obj M).frobenius (s ⊗ₜ[S,f] m) = σ' s ⊗ₜ[S,f] M.frobenius m :=
   extendScalarsObj_frobenius_tmul f h M s m
 
+/-- The map into the scalar extension intertwines Frobenius. -/
+theorem extendScalars_frobenius_one_tmul (M : FrobeniusModuleCat σ)
+    (m : M.carrier) :
+    ((extendScalars f h).obj M).frobenius ((1 : S') ⊗ₜ[S,f] m) =
+      (1 : S') ⊗ₜ[S,f] M.frobenius m := by
+  rw [extendScalars_frobenius_tmul, map_one]
+
 /-- A module map out of a base change commutes with the Frobenii as soon as it does on the
 elements `1 ⊗ m`, which span the base change. -/
 theorem map_extendScalars_frobenius {M : FrobeniusModuleCat σ} {N : FrobeniusModuleCat σ'}

@@ -31,17 +31,12 @@ section BaseChange
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
   (f : R →+* S) (h : f.comp σ = τ.comp f) (M : FrobeniusModuleCat σ)
 
-/-- The map into the scalar extension intertwines Frobenius. -/
-theorem extendScalars_frobenius_one_tmul (m : M.carrier) :
-    ((extendScalars f h).obj M).frobenius ((1 : S) ⊗ₜ[R,f] m) =
-      (1 : S) ⊗ₜ[R,f] M.frobenius m := by
-  rw [extendScalars_frobenius_tmul, map_one]
-
 /-- The map into the scalar extension intertwines the difference operator. -/
 theorem extendScalars_frobeniusSubOne_one_tmul (m : M.carrier) :
     ((extendScalars f h).obj M).frobeniusSubOne ((1 : S) ⊗ₜ[R,f] m) =
       (1 : S) ⊗ₜ[R,f] M.frobeniusSubOne m := by
   let _ := f.toAlgebra
+  -- Match the tensor product with the algebra structure induced by f.
   erw [frobeniusSubOne_apply, frobeniusSubOne_apply, extendScalars_frobenius_one_tmul]
   exact (TensorProduct.tmul_sub (R := R) (1 : S) (M.frobenius m) m).symm
 

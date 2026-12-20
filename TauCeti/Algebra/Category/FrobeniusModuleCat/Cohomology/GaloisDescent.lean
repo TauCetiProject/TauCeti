@@ -160,7 +160,7 @@ def kerDescendEquiv :
 
 /-- Evaluating `kerDescendEquiv` preserves the underlying vector in `M.carrier`. -/
 @[simp]
-theorem kerDescendEquiv_apply_val (v : LinearMap.ker (D.descend h).frobeniusSubOne) :
+theorem kerDescendEquiv_apply_val_val (v : LinearMap.ker (D.descend h).frobeniusSubOne) :
     (D.kerDescendEquiv h v).val.val = v.val.val := (rfl)
 
 /-- The inverse kernel equivalence preserves the underlying vector. -/
@@ -268,10 +268,14 @@ end Average
 
 end CommRing
 
+end GaloisDescentData
+
+open GaloisDescentData
+
 section Field
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
-  (G : Type*) [Group G] [MulSemiringAction G L] [SMulCommClass G K L]
+  (G : Type*) [Group G] [MulSemiringAction G L]
   [IsGaloisGroup G K L]
   {σ : K ≃+* K} {τ : L ≃+* L}
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
@@ -288,9 +292,9 @@ def kerExtendScalarsEquiv :
 
 /-- Evaluating `kerExtendScalarsEquiv` maps `v` to `1 ⊗ₜ v`. -/
 @[simp]
-theorem kerExtendScalarsEquiv_apply_val (v : LinearMap.ker M.frobeniusSubOne) :
+theorem kerExtendScalarsEquiv_apply_val_val (v : LinearMap.ker M.frobeniusSubOne) :
     (kerExtendScalarsEquiv G h M hτ v).val.val = (1 : L) ⊗ₜ[K,algebraMap K L] v.val := by
-  rw [kerExtendScalarsEquiv, LinearEquiv.trans_apply, kerDescendEquiv_apply_val,
+  rw [kerExtendScalarsEquiv, LinearEquiv.trans_apply, kerDescendEquiv_apply_val_val,
     kerEquivOfIso_apply_val, descendOfExtendScalarsIso_hom_val]
 
 /-- On invariant vectors of the form `1 ⊗ₜ m`, the inverse recovers the original vector. -/
@@ -299,7 +303,7 @@ theorem kerExtendScalarsEquiv_apply_val (v : LinearMap.ker M.frobeniusSubOne) :
     (kerExtendScalarsEquiv G h M hτ).symm
       ⟨⟨(1 : L) ⊗ₜ[K,algebraMap K L] m.val, hk⟩, hi⟩ = m :=
   (LinearEquiv.symm_apply_eq _).mpr
-    (Subtype.ext (Subtype.ext (kerExtendScalarsEquiv_apply_val G h M hτ m).symm))
+    (Subtype.ext (Subtype.ext (kerExtendScalarsEquiv_apply_val_val G h M hτ m).symm))
 
 /-- Over a finite Galois field extension `L / K` with `#G` invertible in `K^{σ = 1}`, the cokernel
 of `M.frobeniusSubOne` identifies with the `G`-invariants of the cokernel on the scalar extension
@@ -355,7 +359,5 @@ theorem frobeniusSubOne_bijective_of_extendScalars [Fintype G]
     frobeniusSubOne_surjective_of_extendScalars G h M hτ hb.2⟩
 
 end Field
-
-end GaloisDescentData
 
 end TauCeti.FrobeniusModuleCat
