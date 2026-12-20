@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Finiteness.Ideal
-import Mathlib.GroupTheory.Index
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Finite torsion layers
@@ -19,9 +19,11 @@ module at the first layer and then use finite duality at every layer.
 
 public section
 
-namespace Submodule
+open Submodule
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {I : Ideal R}
+namespace Ideal.FG
+
+variable {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M] {I : Ideal R}
 
 /-- For a finitely generated ideal, finite ideal torsion implies finite torsion
 by each power. The module need not itself be ideal-power torsion. -/
@@ -35,20 +37,23 @@ theorem finite_torsionBySet_pow (hI : I.FG) [Finite (torsionBySet R M I)] (n : �
     obtain ⟨k, a, ha⟩ := fg_iff_exists_fin_generating_family.mp hI
     have haI (i : Fin k) : a i ∈ I := ha ▸ subset_span (Set.mem_range_self i)
     -- Multiplication by the generators sends the next layer into copies of this one.
-    let f : torsionBySet R M ↑(I ^ (n + 1)) →+ (Fin k → torsionBySet R M ↑(I ^ n)) :=
-      AddMonoidHom.mk' (fun x i ↦ ⟨a i • x.val, (mem_torsionBySet_iff _ _).mpr fun b ↦ by
+    let f : torsionBySet R M ↑(I ^ (n + 1)) → Fin k → torsionBySet R M ↑(I ^ n) :=
+      fun x i ↦ ⟨a i • x.val, (mem_torsionBySet_iff _ _).mpr fun b ↦ by
         rw [smul_smul]
         exact (mem_torsionBySet_iff _ _).mp x.property
-          ⟨_, pow_succ I n ▸ Ideal.mul_mem_mul b.property (haI i)⟩⟩)
-        fun x y ↦ funext fun i ↦ Subtype.ext (smul_add (a i) x.val y.val)
-    refine f.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
-    have hk (x : f.ker) : x.val.val ∈ torsionBySet R M I := by
+          ⟨_, pow_succ I n ▸ Ideal.mul_mem_mul b.property (haI i)⟩⟩
+    -- Two elements in a fiber differ by an element of the first layer.
+    refine Finite.of_finite_univ (Set.Finite.of_finite_fibers f (Set.toFinite _) ?_)
+    rintro _ ⟨y, -, rfl⟩
+    have hk (x : ↥(Set.univ ∩ f ⁻¹' {f y})) : x.val.val - y.val ∈ torsionBySet R M I := by
       have he : torsionBySet R M I = torsionBySet R M (Set.range a) := by
         rw [← ha, ← torsionBySet_eq_torsionBySet_span]
       rw [he, mem_torsionBySet_iff]
       rintro ⟨_, i, rfl⟩
-      exact congrArg Subtype.val (congrFun (AddMonoidHom.mem_ker.mp x.property) i)
-    exact Finite.of_injective (fun x : f.ker ↦ (⟨_, hk x⟩ : torsionBySet R M I))
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
+      rw [smul_sub, sub_eq_zero]
+      have he : f x.val = f y := x.property.2
+      exact congrArg Subtype.val (congrFun he i)
+    exact Finite.of_injective (fun x ↦ (⟨_, hk x⟩ : torsionBySet R M I))
+      fun _ _ h ↦ Subtype.ext (Subtype.ext (sub_left_inj.mp (Subtype.mk.inj h)))
 
-end Submodule
+end Ideal.FG

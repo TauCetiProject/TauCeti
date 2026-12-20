@@ -133,6 +133,14 @@ theorem natCard_characterModule (M : Type*) [AddCommGroup M] :
         (CharacterModule.eval_injective M)).false
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
+/-- Every character of the character module of a finite abelian group is evaluation
+at a unique point. -/
+theorem CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
+    Function.Bijective (AddMonoidHom.eval : M →+ CharacterModule (CharacterModule M)) :=
+  (CharacterModule.eval_injective M).bijective_of_nat_card_le
+    ((natCard_characterModule (CharacterModule M)).trans
+      (natCard_characterModule M)).le
+
 end TauCeti
 
 /-- An isotropic subgroup `H` of a finite abelian group has squared order at most the order of

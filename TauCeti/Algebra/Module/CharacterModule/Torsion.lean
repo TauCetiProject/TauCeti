@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.LinearAlgebra.SModEq.Basic
 public import TauCeti.Algebra.Module.CharacterModule
-import all TauCeti.Algebra.Module.CharacterModule.MulOpposite
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 
 /-!
 # Reduction and torsion of additive character modules
@@ -23,14 +24,12 @@ contravariant functor from `CharacterModule.exact_opDual` on the underlying addi
 
 public section
 
-open Submodule
-
-namespace CharacterModule
+open Submodule CharacterModule TauCeti.CharacterModule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- A character is killed by an ideal exactly when it vanishes on the ideal multiple. -/
-theorem mem_torsionBySet_iff_forall (χ : CharacterModule M) (I : Ideal R) :
+theorem CharacterModule.mem_torsionBySet_iff_forall (χ : CharacterModule M) (I : Ideal R) :
     χ ∈ torsionBySet R (CharacterModule M) I ↔
       ∀ x ∈ (I • ⊤ : Submodule R M), χ x = 0 := by
   rw [mem_torsionBySet_iff]
@@ -42,13 +41,26 @@ theorem mem_torsionBySet_iff_forall (χ : CharacterModule M) (I : Ideal R) :
   · intro h a
     exact DFunLike.ext _ _ fun x ↦ h (a.val • x) (smul_mem_smul a.property mem_top)
 
+private theorem coe_dual_eq_opDual {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    ⇑(dual f) = ⇑(opDual f) := by
+  funext χ
+  ext x
+  rw [opDual_apply]
+  exact DFunLike.congr_fun (dual_apply f χ) x
+
+private theorem exact_dual {K N : Type*} [AddCommGroup K] [Module R K]
+    [AddCommGroup N] [Module R N] {i : K →ₗ[R] M} {f : M →ₗ[R] N}
+    (h : Function.Exact i f) : Function.Exact (dual f) (dual i) := by
+  rw [coe_dual_eq_opDual, coe_dual_eq_opDual]
+  exact exact_opDual h
+
 /-- Pullback from the quotient has image exactly the characters killed by the ideal. -/
-theorem range_dual_mkQ_smul_top (I : Ideal R) :
+theorem Ideal.range_dual_mkQ_smul_top (I : Ideal R) :
     LinearMap.range (dual (I • ⊤ : Submodule R M).mkQ) =
       torsionBySet R (CharacterModule M) I := by
   ext χ
   rw [mem_torsionBySet_iff_forall]
-  have h := exact_opDual (LinearMap.exact_subtype_mkQ (I • ⊤ : Submodule R M))
+  have h := exact_dual (LinearMap.exact_subtype_mkQ (I • ⊤ : Submodule R M))
   constructor
   · intro hχ x hx
     exact DFunLike.congr_fun ((h χ).mpr hχ) ⟨x, hx⟩
@@ -57,29 +69,45 @@ theorem range_dual_mkQ_smul_top (I : Ideal R) :
 
 variable (M) in
 /-- Characters of the reduction, identified by pullback with the torsion in the dual. -/
-noncomputable def quotientSMulTopEquiv (I : Ideal R) :
+noncomputable def TauCeti.CharacterModule.quotientSMulTopEquiv (I : Ideal R) :
     CharacterModule (M ⧸ (I • ⊤ : Submodule R M)) ≃ₗ[R]
       torsionBySet R (CharacterModule M) I :=
   (LinearEquiv.ofInjective _ (dual_injective_of_surjective _ (mkQ_surjective _))).trans
-    (LinearEquiv.ofEq _ _ (range_dual_mkQ_smul_top I))
+    (LinearEquiv.ofEq _ _ I.range_dual_mkQ_smul_top)
 
 /-- The character corresponding to a character on the reduction evaluates by reduction. -/
 @[simp]
-theorem quotientSMulTopEquiv_apply (I : Ideal R)
+theorem Ideal.quotientSMulTopEquiv_apply (I : Ideal R)
     (χ : CharacterModule (M ⧸ (I • ⊤ : Submodule R M))) (x : M) :
     (quotientSMulTopEquiv M I χ).val x = χ (Submodule.Quotient.mk x) :=
   (rfl)
 
 /-- Evaluate the descended character on a representative. -/
 @[simp]
-theorem quotientSMulTopEquiv_symm_apply_mk (I : Ideal R)
+theorem Ideal.quotientSMulTopEquiv_symm_apply_mk (I : Ideal R)
     (χ : torsionBySet R (CharacterModule M) I) (x : M) :
     (quotientSMulTopEquiv M I).symm χ (Submodule.Quotient.mk x) = χ.val x := by
-  rw [← quotientSMulTopEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [← I.quotientSMulTopEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- Congruence modulo `IM` can be tested against the characters killed by `I`. -/
+theorem Ideal.smodEq_iff_forall_torsionBySet (I : Ideal R) {x y : M} :
+    x ≡ y [SMOD (I • ⊤ : Submodule R M)] ↔
+      ∀ χ ∈ torsionBySet R (CharacterModule M) I, χ x = χ y := by
+  constructor
+  · intro h χ hχ
+    rw [← sub_eq_zero, ← map_sub]
+    exact (mem_torsionBySet_iff_forall χ I).mp hχ _ (SModEq.sub_mem.mp h)
+  · intro h
+    rw [SModEq.def]
+    apply TauCeti.CharacterModule.eval_injective
+    ext χ
+    have he := h _ (quotientSMulTopEquiv M I χ).property
+    exact (I.quotientSMulTopEquiv_apply χ x).symm.trans
+      (he.trans (I.quotientSMulTopEquiv_apply χ y))
 
 /-- The kernel of restriction to `M[I]` consists of sums of ideal multiples of characters.
 Finite generation lets us realize `M[I]` as the kernel of a map to a *finite* product. -/
-theorem ker_dual_torsionBySet_subtype {I : Ideal R} (hI : I.FG) :
+theorem Ideal.FG.ker_dual_torsionBySet_subtype {I : Ideal R} (hI : I.FG) :
     LinearMap.ker (dual (torsionBySet R M I).subtype) =
       I • (⊤ : Submodule R (CharacterModule M)) := by
   refine le_antisymm ?_ (smul_le.mpr ?_)
@@ -90,15 +118,15 @@ theorem ker_dual_torsionBySet_subtype {I : Ideal R} (hI : I.FG) :
       ext x
       simp [f, funext_iff, mem_torsionBySet_iff]
     intro χ hχ
-    -- opDual and dual have the same underlying function over a commutative ring.
-    obtain ⟨ψ, rfl⟩ := (exact_opDual hf χ).mp hχ
+    obtain ⟨ψ, rfl⟩ := (exact_dual hf χ).mp hχ
     let η (i : Fin n) := dual (LinearMap.single R (fun _ : Fin n ↦ M) i) ψ
-    have he : opDual f ψ = ∑ i, a i • η i := by
+    have he : dual f ψ = ∑ i, a i • η i := by
       ext x
-      rw [opDual_apply, ← Finset.univ_sum_single (f x), map_sum, sum_apply]
+      rw [coe_dual_eq_opDual, opDual_apply, ← Finset.univ_sum_single (f x), map_sum, sum_apply]
       exact Finset.sum_congr rfl fun _ _ ↦ rfl
     rw [he]
-    exact sum_mem fun i _ ↦ smul_mem_smul (ha ▸ subset_span (Set.mem_range_self i)) mem_top
+    exact _root_.sum_mem fun i _ ↦
+      smul_mem_smul (ha ▸ Submodule.subset_span (Set.mem_range_self i)) mem_top
   · intro a ha χ _
     ext x
     have hx := (mem_torsionBySet_iff _ _).mp x.property ⟨a, ha⟩
@@ -107,17 +135,15 @@ theorem ker_dual_torsionBySet_subtype {I : Ideal R} (hI : I.FG) :
 variable (M) in
 /-- Restricting characters to ideal torsion induces an isomorphism from the reduction
 of the character module when the ideal is finitely generated. -/
-noncomputable def torsionBySetDualEquiv {I : Ideal R} (hI : I.FG) :
+noncomputable def TauCeti.CharacterModule.torsionBySetDualEquiv {I : Ideal R} (hI : I.FG) :
     (CharacterModule M ⧸ (I • ⊤ : Submodule R (CharacterModule M))) ≃ₗ[R]
       CharacterModule (torsionBySet R M I) :=
-  (Submodule.quotEquivOfEq _ _ (ker_dual_torsionBySet_subtype hI).symm).trans
+  (Submodule.quotEquivOfEq _ _ hI.ker_dual_torsionBySet_subtype.symm).trans
     (LinearMap.quotKerEquivOfSurjective _ (dual_surjective_of_injective _ (injective_subtype _)))
 
 /-- Restriction of a character representative to an ideal-torsion element. -/
 @[simp]
-theorem torsionBySetDualEquiv_apply_mk {I : Ideal R} (hI : I.FG)
+theorem Ideal.FG.torsionBySetDualEquiv_apply_mk {I : Ideal R} (hI : I.FG)
     (χ : CharacterModule M) (x : torsionBySet R M I) :
     torsionBySetDualEquiv M hI (Submodule.Quotient.mk χ) x = χ x :=
   (rfl)
-
-end CharacterModule

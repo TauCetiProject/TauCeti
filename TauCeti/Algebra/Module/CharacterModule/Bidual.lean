@@ -12,7 +12,7 @@ import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Module.Torsion.Powers
 
 /-!
-# Finite, adic and discrete character biduality
+# Adic and discrete character biduality
 
 For an ideal `I`, the dual of an adic module `M` is the `I`-power torsion
 `I.primaryComponent (CharacterModule M)` of its additive character module. In the opposite
@@ -20,49 +20,24 @@ direction we take all additive characters of a discrete module. These are the un
 modules in the compact/discrete coefficient duality of Mazur and Rubin, *Kolyvagin systems*,
 §0.5 and Chapter 1. There is no group action or Tate twist here.
 
-* `CharacterModule.adicEvalEquiv` recovers an adically complete module from its dual when
+* `TauCeti.CharacterModule.adicEvalEquiv` recovers an adically complete module from its dual when
   the reductions are finite. Evaluation at each finite level uses
-  `TauCeti.CharacterModule.eval_injective` and `TauCeti.natCard_characterModule`.
-* `CharacterModule.finite_of_primaryComponent_eq_top` proves finite generation of the
-  dual of an ideal-power torsion module with finite ideal torsion over a precomplete ring.
-* `CharacterModule.discreteEvalEquiv` recovers the discrete module by evaluation when
+  `TauCeti.CharacterModule.eval_bijective`.
+* For a finitely generated ideal `I` over an `I`-adically precomplete ring,
+  `Ideal.FG.finite_of_primaryComponent_eq_top` proves finite generation of the dual of
+  an `I`-power torsion module with finite `I`-torsion.
+* `Ideal.FG.discreteEvalEquiv` recovers the discrete module by evaluation when
   the ideal is finitely generated and the first torsion layer is finite.
 -/
 
 public section
 
-open Submodule
-
-/-- Every character of the character module of a finite abelian group is evaluation
-at a unique point. -/
-theorem TauCeti.CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
-    Function.Bijective (AddMonoidHom.eval : M →+ CharacterModule (CharacterModule M)) :=
-  (TauCeti.CharacterModule.eval_injective M).bijective_of_nat_card_le
-    ((TauCeti.natCard_characterModule (CharacterModule M)).trans
-      (TauCeti.natCard_characterModule M)).le
-
-namespace CharacterModule
+open Submodule CharacterModule TauCeti.CharacterModule
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- Congruence modulo `IM` can be tested against the characters killed by `I`. -/
-theorem smodEq_iff_forall_torsionBySet (I : Ideal R) {x y : M} :
-    x ≡ y [SMOD (I • ⊤ : Submodule R M)] ↔
-      ∀ χ ∈ torsionBySet R (CharacterModule M) I, χ x = χ y := by
-  constructor
-  · intro h χ hχ
-    rw [← sub_eq_zero, ← map_sub]
-    exact (mem_torsionBySet_iff_forall χ I).mp hχ _ (SModEq.sub_mem.mp h)
-  · intro h
-    rw [SModEq.def]
-    apply TauCeti.CharacterModule.eval_injective
-    ext χ
-    have he := h _ (quotientSMulTopEquiv M I χ).property
-    exact (quotientSMulTopEquiv_apply I χ x).symm.trans
-      (he.trans (quotientSMulTopEquiv_apply I χ y))
-
 /-- The ideal torsion in the adic dual is finite whenever the reduction is finite. -/
-theorem finite_torsionBySet_primaryComponent (I J : Ideal R)
+theorem Ideal.finite_torsionBySet_primaryComponent (I J : Ideal R)
     [Finite (M ⧸ (J • ⊤ : Submodule R M))] :
     Finite (torsionBySet R (I.primaryComponent (CharacterModule M)) J) := by
   have := Finite.of_equiv _ (quotientSMulTopEquiv M J).toEquiv
@@ -73,30 +48,31 @@ theorem finite_torsionBySet_primaryComponent (I J : Ideal R)
 
 variable (M) in
 /-- Evaluation of the characters killed by powers of `I`. -/
-def adicEval (I : Ideal R) : M →ₗ[R] CharacterModule (I.primaryComponent (CharacterModule M)) where
+def TauCeti.CharacterModule.adicEval
+    (I : Ideal R) : M →ₗ[R] CharacterModule (I.primaryComponent (CharacterModule M)) where
   toFun x := (I.primaryComponent (CharacterModule M)).subtype.toAddMonoidHom.flip x
   map_add' x y := DFunLike.ext _ _ fun χ ↦ map_add χ.val x y
   map_smul' _ _ := rfl
 
 /-- Evaluate the adic bidual map on a character. -/
 @[simp]
-theorem adicEval_apply (I : Ideal R) (x : M) (χ : I.primaryComponent (CharacterModule M)) :
+theorem Ideal.adicEval_apply (I : Ideal R) (x : M) (χ : I.primaryComponent (CharacterModule M)) :
     adicEval M I x χ = χ.val x :=
   (rfl)
 
 /-- The adic characters separate points precisely when the module is separated. -/
-theorem adicEval_injective_iff (I : Ideal R) :
+theorem Ideal.adicEval_injective_iff (I : Ideal R) :
     Function.Injective (adicEval M I) ↔ IsHausdorff I M := by
   constructor
   · intro h
     refine ⟨fun x hx ↦ h ?_⟩
     ext χ
     obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp χ.property
-    exact (smodEq_iff_forall_torsionBySet _).mp (hx n) _ hn
+    exact (Ideal.smodEq_iff_forall_torsionBySet _).mp (hx n) _ hn
   · intro h x y hxy
     apply (IsHausdorff.eq_iff_smodEq (I := I)).mpr
     intro n
-    exact (smodEq_iff_forall_torsionBySet _).mpr fun χ hχ ↦
+    exact (Ideal.smodEq_iff_forall_torsionBySet _).mpr fun χ hχ ↦
       DFunLike.congr_fun hxy ⟨χ, (I.primaryComponent_mem _ _).mpr ⟨n, hχ⟩⟩
 
 private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
@@ -115,19 +91,19 @@ private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
   refine ⟨x, fun χ hχ ↦ ?_⟩
   have he : e.symm ⟨χ.val, hχ⟩ (Submodule.Quotient.mk x) = ψ (i (e (e.symm ⟨χ.val, hχ⟩))) :=
     DFunLike.congr_fun hq (e.symm ⟨χ.val, hχ⟩)
-  rw [LinearEquiv.apply_symm_apply, quotientSMulTopEquiv_symm_apply_mk] at he
+  rw [LinearEquiv.apply_symm_apply, Ideal.quotientSMulTopEquiv_symm_apply_mk] at he
   exact he
 
 /-- If all reductions are finite, adic precompleteness suffices for every character
 of the adic dual to be evaluation at a point. -/
-theorem adicEval_surjective (I : Ideal R) [IsPrecomplete I M]
+theorem Ideal.adicEval_surjective (I : Ideal R) [IsPrecomplete I M]
     [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))] :
     Function.Surjective (adicEval M I) := by
   intro ψ
   choose x hx using fun n ↦ exists_eval_mod I n ψ
   have hc : ∀ {m n}, m ≤ n → x m ≡ x n [SMOD (I ^ m • ⊤ : Submodule R M)] := by
     intro m n h
-    apply (smodEq_iff_forall_torsionBySet _).mpr
+    apply (Ideal.smodEq_iff_forall_torsionBySet _).mpr
     intro χ hχ
     let η : I.primaryComponent (CharacterModule M) :=
       ⟨χ, (I.primaryComponent_mem _ _).mpr ⟨m, hχ⟩⟩
@@ -136,7 +112,7 @@ theorem adicEval_surjective (I : Ideal R) [IsPrecomplete I M]
   refine ⟨y, ?_⟩
   ext χ
   obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp χ.property
-  exact ((smodEq_iff_forall_torsionBySet _).mp (hy n) _ hn).symm.trans (hx n χ hn)
+  exact ((Ideal.smodEq_iff_forall_torsionBySet _).mp (hy n) _ hn).symm.trans (hx n χ hn)
 
 section Complete
 
@@ -145,40 +121,54 @@ variable (M) (I : Ideal R) [IsAdicComplete I M]
 
 /-- **Adic character biduality.** A complete module with finite reductions is the
 full additive dual of its ideal-power torsion characters. -/
-noncomputable def adicEvalEquiv :
+noncomputable def TauCeti.CharacterModule.adicEvalEquiv :
     M ≃ₗ[R] CharacterModule (I.primaryComponent (CharacterModule M)) :=
   LinearEquiv.ofBijective (adicEval M I)
-    ⟨(adicEval_injective_iff I).mpr inferInstance, adicEval_surjective I⟩
+    ⟨I.adicEval_injective_iff.mpr inferInstance, I.adicEval_surjective⟩
 
 /-- The biduality isomorphism pairs a point with a character by evaluation. -/
 @[simp]
-theorem adicEvalEquiv_apply (x : M) :
+theorem TauCeti.CharacterModule.adicEvalEquiv_apply (x : M) :
     adicEvalEquiv M I x = adicEval M I x :=
   (rfl)
 
-end Complete
+/-- The linear map underlying adic biduality is evaluation. -/
+@[simp]
+theorem TauCeti.CharacterModule.adicEvalEquiv_toLinearMap :
+    (adicEvalEquiv M I).toLinearMap = adicEval M I :=
+  (rfl)
 
-section Discrete
+variable {M I} in
+/-- Evaluating a character at the point recovered by adic biduality. -/
+@[simp]
+theorem CharacterModule.apply_adicEvalEquiv_symm
+    (ψ : CharacterModule (I.primaryComponent (CharacterModule M)))
+    (χ : I.primaryComponent (CharacterModule M)) :
+    χ.val ((adicEvalEquiv M I).symm ψ) = ψ χ :=
+  DFunLike.congr_fun ((adicEvalEquiv M I).apply_symm_apply ψ) χ
+
+end Complete
 
 variable {I : Ideal R}
 
 /-- Evaluation on a discrete ideal-power torsion module takes values in the adic dual
 of the full character module. -/
-def discreteEval (hM : I.primaryComponent M = ⊤) :
-    M →ₗ[R] I.primaryComponent (CharacterModule (CharacterModule M)) where
-  toFun x := ⟨AddMonoidHom.eval x, by
-    obtain ⟨n, hn⟩ := (I.primaryComponent_mem M x).mp (hM ▸ mem_top)
-    refine (I.primaryComponent_mem _ _).mpr ⟨n, (mem_torsionBySet_iff _ _).mpr fun a ↦ ?_⟩
-    ext χ
-    exact (congrArg χ ((mem_torsionBySet_iff _ _).mp hn a)).trans (map_zero χ)⟩
-  map_add' x y := Subtype.ext (map_add (AddMonoidHom.eval) x y)
-  map_smul' _ _ := rfl
+def TauCeti.CharacterModule.discreteEval (hM : I.primaryComponent M = ⊤) :
+    M →ₗ[R] I.primaryComponent (CharacterModule (CharacterModule M)) :=
+  let e : M →ₗ[R] CharacterModule (CharacterModule M) :=
+    { toFun := AddMonoidHom.eval
+      map_add' := map_add AddMonoidHom.eval
+      map_smul' := fun _ _ ↦ rfl }
+  e.codRestrict _ fun x ↦ I.primaryComponent_map_mem e ⟨x, hM ▸ mem_top⟩
 
 /-- Evaluation on the full character module. -/
 @[simp]
-theorem discreteEval_apply (hM : I.primaryComponent M = ⊤) (x : M) (χ : CharacterModule M) :
+theorem CharacterModule.discreteEval_apply (χ : CharacterModule M)
+    (hM : I.primaryComponent M = ⊤) (x : M) :
     (discreteEval hM x).val χ = χ x :=
   (rfl)
+
+namespace TauCeti.CharacterModule
 
 /-- Pulling back along discrete evaluation undoes adic evaluation on the full dual. -/
 @[simp]
@@ -189,18 +179,23 @@ theorem dual_discreteEval_comp_adicEval (hM : I.primaryComponent M = ⊤) :
 /-- Discrete evaluation is injective since all characters are available. -/
 theorem discreteEval_injective (hM : I.primaryComponent M = ⊤) :
     Function.Injective (discreteEval hM) :=
-  fun _ _ h ↦ TauCeti.CharacterModule.eval_injective M (congrArg Subtype.val h)
+  (LinearMap.injective_codRestrict_iff _).mpr (eval_injective M)
 
 /-- The full character module of an ideal-power torsion module is adically separated. -/
 theorem isHausdorff_of_primaryComponent_eq_top (hM : I.primaryComponent M = ⊤) :
-    IsHausdorff I (CharacterModule M) := by
-  refine ⟨fun χ hχ ↦ ?_⟩
-  ext x
-  obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp (discreteEval hM x).property
-  exact (smodEq_iff_forall_torsionBySet _).mp (hχ n) _ hn
+    IsHausdorff I (CharacterModule M) :=
+  I.adicEval_injective_iff.mp
+    (LinearMap.injective_of_comp_eq_id _ _ (dual_discreteEval_comp_adicEval hM))
+
+end TauCeti.CharacterModule
+
+namespace Ideal.FG
+
+variable {I : Ideal R}
 
 /-- **Finite generation of the dual of a discrete module of cofinite type.**
-Only the torsion killed by the first power of the ideal needs to be finite. -/
+For a finitely generated ideal `I` over an `I`-adically precomplete ring, only the
+torsion killed by the first power of `I` needs to be finite. -/
 theorem finite_of_primaryComponent_eq_top (hI : I.FG) [IsPrecomplete I R]
     (hM : I.primaryComponent M = ⊤) [Finite (torsionBySet R M I)] :
     Module.Finite R (CharacterModule M) := by
@@ -220,7 +215,7 @@ noncomputable def discreteEvalEquiv (hI : I.FG) (hM : I.primaryComponent M = ⊤
   -- Descend ψ to the reduction of the dual and transport it to a character of M[Iⁿ]⁺.
   let e := torsionBySetDualEquiv M (I := I ^ n) hI.pow
   let φ := (quotientSMulTopEquiv (CharacterModule M) (I ^ n)).symm ⟨ψ.val, hn⟩
-  have := finite_torsionBySet_pow (M := M) hI n
+  have := hI.finite_torsionBySet_pow (M := M) n
   obtain ⟨x, hx⟩ := (TauCeti.CharacterModule.eval_bijective
     (torsionBySet R M ↑(I ^ n))).surjective (dual e.symm.toLinearMap φ)
   refine ⟨x.val, ?_⟩
@@ -228,7 +223,7 @@ noncomputable def discreteEvalEquiv (hI : I.FG) (hM : I.primaryComponent M = ⊤
   have he : e (Submodule.Quotient.mk χ) x = φ (e.symm (e (Submodule.Quotient.mk χ))) :=
     DFunLike.congr_fun hx (e (Submodule.Quotient.mk χ))
   rw [LinearEquiv.symm_apply_apply, torsionBySetDualEquiv_apply_mk] at he
-  exact he.trans (quotientSMulTopEquiv_symm_apply_mk _ ⟨ψ.val, hn⟩ χ)
+  exact he.trans (Ideal.quotientSMulTopEquiv_symm_apply_mk _ ⟨ψ.val, hn⟩ χ)
 
 /-- The discrete biduality isomorphism is evaluation, without any choice of trace. -/
 @[simp]
@@ -237,6 +232,17 @@ theorem discreteEvalEquiv_apply (hI : I.FG) (hM : I.primaryComponent M = ⊤)
     discreteEvalEquiv hI hM x = discreteEval hM x :=
   (rfl)
 
-end Discrete
+/-- The linear map underlying discrete biduality is evaluation. -/
+@[simp]
+theorem discreteEvalEquiv_toLinearMap (hI : I.FG) (hM : I.primaryComponent M = ⊤) :
+    (hI.discreteEvalEquiv hM).toLinearMap = discreteEval hM :=
+  (rfl)
 
-end CharacterModule
+/-- Evaluating a character at the point recovered by discrete biduality. -/
+@[simp]
+theorem apply_discreteEvalEquiv_symm (hI : I.FG) (hM : I.primaryComponent M = ⊤)
+    (ψ : I.primaryComponent (CharacterModule (CharacterModule M))) (χ : CharacterModule M) :
+    χ ((hI.discreteEvalEquiv hM).symm ψ) = ψ.val χ :=
+  DFunLike.congr_fun (congrArg Subtype.val ((hI.discreteEvalEquiv hM).apply_symm_apply ψ)) χ
+
+end Ideal.FG
