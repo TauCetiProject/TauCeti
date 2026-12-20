@@ -12,6 +12,7 @@ import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.LaplaceTransform.Bromwich
+import TauCeti.Analysis.LaplaceTransform.Fourier
 
 /-!
 # Haar's method
@@ -30,9 +31,11 @@ derivatives are used.
 
 ## Main results
 
-* `TauCeti.sub_eq_integral_of_tendsto_inverseLaplace`: the difference `q(t) - f(t)` is the
-  absolutely convergent integral `(2π)⁻¹ ∫ e^{t(c+iy)} (Q - F)(c + iy) dy` (DLMF 2.4.6–2.4.7).
-* `TauCeti.isLittleO_exp_of_tendsto_inverseLaplace`: `q(t) - f(t) = o(e^{ct})` (DLMF 2.4.8).
+* `MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_inverseLaplace`: if `F` is locally
+  integrable along the line, the difference `q(t) - f(t)` is the absolutely
+  convergent integral `(2π)⁻¹ ∫ e^{t(c+iy)} (Q - F)(c + iy) dy` (DLMF 2.4.6–2.4.7).
+* `MeasureTheory.Integrable.isLittleO_exp_of_tendsto_inverseLaplace`:
+  `q(t) - f(t) = o(e^{ct})` (DLMF 2.4.8).
 * `TauCeti.isLittleO_exp_div_pow_of_tendsto_inverseLaplace`,
   `TauCeti.isLittleO_exp_div_pow_of_tendsto_inverseLaplace_of_analyticAt`:
   `q(t) - f(t) = o(t^{-m} e^{ct})` (DLMF 2.4.9), under hypotheses on the derivatives along the
@@ -58,23 +61,12 @@ namespace TauCeti
 
 variable {Q F : ℂ → ℂ} {q f : ℝ → ℂ} {c : ℝ}
 
-/-- Multiplying by `e^{t(c+iy)}` does not change integrability along the line `Re z = c`. -/
-private theorem intervalIntegrable_cexp_mul_iff {G : ℝ → ℂ} (t a b : ℝ) :
-    IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * G y * I) volume a b ↔
-      IntervalIntegrable G volume a b := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (h.continuousOn_mul (by fun_prop)).mul_const I⟩
-  refine (h.continuousOn_mul (g := fun y : ℝ ↦ cexp (-(t * (c + y * I))) * -I)
-    (by fun_prop)).congr fun y _ ↦ ?_
-  have hI := I_mul_I
-  have he : cexp (-(t * (c + y * I))) * cexp (t * (c + y * I)) = 1 := by
-    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  linear_combination (-G y * (I * I)) * he - G y * hI
-
 /-- **The difference of two inverse Laplace transforms** (DLMF 2.4.6–2.4.7). Let the symmetric
 truncations of the Bromwich integrals of `Q` and of `F` on the line `Re z = c` tend to `v` and to
 `w` at `t`. If `F` is locally integrable and `Q - F` is integrable along the line, then
 `v - w = (2π)⁻¹ ∫ e^{t(c+iy)} (Q - F)(c + iy) dy`. -/
-theorem sub_eq_integral_of_tendsto_inverseLaplace {t : ℝ} {v w : ℂ}
+theorem _root_.MeasureTheory.LocallyIntegrable.sub_eq_integral_of_tendsto_inverseLaplace
+    {t : ℝ} {v w : ℂ}
     (hF : LocallyIntegrable fun y : ℝ ↦ F (c + y * I))
     (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))
     (hq : Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
@@ -86,13 +78,13 @@ theorem sub_eq_integral_of_tendsto_inverseLaplace {t : ℝ} {v w : ℂ}
     refine hQF.bdd_mul (c := Real.exp (t * c)) (by fun_prop) (.of_forall fun y ↦ ?_)
     simp [norm_exp]
   refine tendsto_nhds_unique (hq.sub hf)
-    ((tendsto_inverseLaplace_of_integrable he).congr fun η ↦ ?_)
+    (he.tendsto_inverseLaplace.congr fun η ↦ ?_)
   have hFi : IntervalIntegrable (fun y : ℝ ↦ F (c + y * I)) volume (-η) η :=
     (hF.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
   have hQi : IntervalIntegrable (fun y : ℝ ↦ Q (c + y * I)) volume (-η) η := by
     simpa only [sub_add_cancel] using hQF.intervalIntegrable.add hFi
-  rw [← mul_sub, ← intervalIntegral.integral_sub ((intervalIntegrable_cexp_mul_iff t _ _).mpr hQi)
-    ((intervalIntegrable_cexp_mul_iff t _ _).mpr hFi)]
+  rw [← mul_sub, ← intervalIntegral.integral_sub ((intervalIntegrable_bromwich_iff t _ _).mpr hQi)
+    ((intervalIntegrable_bromwich_iff t _ _).mpr hFi)]
   simp only [Pi.sub_apply, mul_sub, sub_mul]
 
 /-- If `F` is not locally integrable along the line while `Q - F` is integrable, then the truncated
@@ -124,23 +116,11 @@ private theorem eq_of_not_locallyIntegrable {t : ℝ} {v w : ℂ}
         ∫ y in -η..η, cexp (t * (c + y * I)) * G (c + y * I) * I) atTop (𝓝 u)) : u = 0 := by
     refine tendsto_nhds_unique (hu.congr' ?_) tendsto_const_nhds
     filter_upwards [hG] with η hη
-    rw [intervalIntegral.integral_undef (mt (intervalIntegrable_cexp_mul_iff t _ _).mp hη),
+    rw [intervalIntegral.integral_undef (mt (intervalIntegrable_bromwich_iff t _ _).mp hη),
       mul_zero]
   rw [hzero hev hf]
   refine hzero (hev.mono fun η hη h ↦ hη ?_) hq
   simpa only [sub_sub_cancel] using h.sub hQF.intervalIntegrable
-
-/-- The integral of `sub_eq_integral_of_tendsto_inverseLaplace` as a Fourier transform. -/
-private theorem integral_cexp_mul_eq_fourier (D : ℝ → ℂ) (t : ℝ) :
-    ∫ y : ℝ, cexp (t * (c + y * I)) * D y = cexp (c * t) * 𝓕 D (-((2 * π)⁻¹ * t)) := by
-  have h := integral_exp_smul_eq_fourier D (-t)
-  rw [smul_eq_mul, mul_neg] at h
-  rw [← h, ← integral_const_mul]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [smul_eq_mul, ← mul_assoc, ← Complex.exp_add, RCLike.inner_apply, conj_trivial]
-  congr 2
-  push_cast
-  ring
 
 /-- If the Fourier transform of the difference along the line is `o(g)` as the frequency tends to
 infinity, then `q(t) - f(t) = o(e^{ct} g(t))`. -/
@@ -159,7 +139,7 @@ private theorem isLittleO_of_fourier {g : ℝ → ℝ}
       simp [norm_exp]
     refine (h1.mul_isLittleO hg).congr' ?_ .rfl
     filter_upwards [hq, hf] with t hqt hft
-    rw [sub_eq_integral_of_tendsto_inverseLaplace hF hQF hqt hft, integral_cexp_mul_eq_fourier,
+    rw [hF.sub_eq_integral_of_tendsto_inverseLaplace hQF hqt hft, integral_bromwich_eq_fourier,
       mul_assoc]
   · refine (isLittleO_zero _ _).congr' ?_ .rfl
     filter_upwards [hq, hf] with t hqt hft
@@ -174,7 +154,7 @@ private theorem tendsto_neg_inv_two_pi_mul_atTop :
 /-- **Haar's method** (DLMF 2.4.8). Let the symmetric truncations of the Bromwich integrals of `Q`
 and of `F` on the line `Re z = c` tend to `q t` and to `f t` for all large `t`. If `Q - F` is
 integrable along the line, then `q(t) = f(t) + o(e^{ct})` as `t → +∞`. -/
-theorem isLittleO_exp_of_tendsto_inverseLaplace
+theorem _root_.MeasureTheory.Integrable.isLittleO_exp_of_tendsto_inverseLaplace
     (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I))
     (hq : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * Q (c + y * I) * I) atTop (𝓝 (q t)))
@@ -199,7 +179,8 @@ theorem isLittleO_exp_div_pow_of_tendsto_inverseLaplace {m : ℕ}
     (hf : ∀ᶠ t : ℝ in atTop, Tendsto (fun η : ℝ ↦ (2 * π * I)⁻¹ *
       ∫ y in -η..η, cexp (t * (c + y * I)) * F (c + y * I) * I) atTop (𝓝 (f t))) :
     (fun t ↦ q t - f t) =o[atTop] fun t ↦ Real.exp (c * t) / t ^ m := by
-  refine isLittleO_of_fourier (by simpa using hQF 0 m.zero_le) ?_ hq hf
+  simp only [div_eq_mul_inv]
+  refine isLittleO_of_fourier (g := fun t ↦ (t ^ m)⁻¹) (by simpa using hQF 0 m.zero_le) ?_ hq hf
   refine ((isLittleO_fourier_of_integrable_iteratedDeriv hD hQF).comp_tendsto
     tendsto_neg_inv_two_pi_mul_atTop).trans_isBigO ?_
   refine .of_bound ((2 * π) ^ m) (.of_forall fun t ↦ le_of_eq ?_)

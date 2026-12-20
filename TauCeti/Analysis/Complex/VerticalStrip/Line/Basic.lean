@@ -9,10 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Linear
-import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 
 /-!
 # Vertical lines and closed vertical strips
@@ -59,19 +56,15 @@ theorem iteratedDeriv_comp_ofReal_add_mul_I {E : Type*} [NormedAddCommGroup E] [
     [CompleteSpace E] {G : ℂ → E} {σ : ℝ} (hG : ∀ y : ℝ, AnalyticAt ℂ G (σ + y * I)) (j : ℕ) :
     iteratedDeriv j (fun y : ℝ => G (σ + y * I)) =
       fun y : ℝ => I ^ j • iteratedDeriv j G (σ + y * I) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    funext y
-    have hGj : AnalyticAt ℂ (iteratedDeriv j G) (σ + y * I) := by
-      rw [iteratedDeriv_eq_iterate]
-      exact (hG y).iterated_deriv j
-    have hl : HasDerivAt (fun y : ℝ => (σ : ℂ) + y * I) I y := by
-      simpa using ((ofRealCLM.hasDerivAt (x := y)).mul_const I).const_add (σ : ℂ)
-    have hd := (HasDerivAt.scomp (h := fun y : ℝ => (σ : ℂ) + y * I) y
-      hGj.differentiableAt.hasDerivAt hl).const_smul (I ^ j)
-    rw [iteratedDeriv_succ, ih, iteratedDeriv_succ, pow_succ, mul_smul]
-    exact hd.deriv
+  have hs : UniqueDiffOn ℂ {z | AnalyticAt ℂ G z} := (isOpen_analyticAt ℂ G).uniqueDiffOn
+  have hd : ContDiffOn ℂ j G {z | AnalyticAt ℂ G z} :=
+    fun z hz => (AnalyticAt.contDiffAt hz).contDiffWithinAt
+  have hmem (y : ℝ) : (σ : ℂ) + y • I ∈ {z | AnalyticAt ℂ G z} := by
+    simpa only [real_smul, Set.mem_ofPred_eq] using hG y
+  funext y
+  have h := hd.iteratedDeriv_comp_add_smul hs hmem (k := j) le_rfl y
+  rw [iteratedDerivWithin_eq_iteratedDeriv hs (AnalyticAt.contDiffAt (hmem y)) (hmem y)] at h
+  simpa only [real_smul] using h
 
 /-- The points `x + iT` with `x` between `d` and `e` tend to infinity in the closed strip between
 `Re z = d` and `Re z = e` as `|T| → ∞`, uniformly in `x`. -/
