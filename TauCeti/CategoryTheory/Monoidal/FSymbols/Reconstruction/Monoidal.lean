@@ -655,6 +655,13 @@ theorem unitComparisonIso_inv :
       proj P S (Model.simple P N.unit) N.unit default ≫ φ.unitIso.inv := by
   simp only [unitComparisonIso, Iso.trans_inv, Iso.symm_inv, simpleIso_hom]
 
+/-- The canonical unit inclusion followed by the inverse comparison is the chosen unit inverse. -/
+@[simp, reassoc (attr := simp)]
+theorem incl_comp_unitComparisonIso_inv :
+    incl P S (Model.simple P N.unit) N.unit default ≫ (unitComparisonIso P S φ).inv =
+      φ.unitIso.inv := by
+  simp [unitComparisonIso]
+
 variable [MonoidalPreadditive C]
 
 omit [MonoidalPreadditive C] in
