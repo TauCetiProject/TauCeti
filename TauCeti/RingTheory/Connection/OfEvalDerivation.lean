@@ -30,8 +30,8 @@ Consequently, any `A`-linear family of directional operators
 
 * `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_apply_connection`:
   `tensorKaehlerEquivDerivationHom R A M (c m) D = c.evalDerivation D m`.
-* `TauCeti.ModuleConnection.tensorKaehlerEquivDerivationHom_ofEvalDerivation`:
-  `tensorKaehlerEquivDerivationHom R A M (ofEvalDerivation cov hleib m) D = cov D m`.
+* `TauCeti.ModuleConnection.tensorComponent_ofEvalDerivation`:
+  `LinearMap.tensorComponent D.liftKaehlerDifferential (ofEvalDerivation cov hleib m) = cov D m`.
 * `TauCeti.ModuleConnection.evalDerivation_ofEvalDerivation`:
   `(ofEvalDerivation cov hleib).evalDerivation = cov`.
 * `TauCeti.ModuleConnection.ofEvalDerivation_evalDerivation`:
@@ -82,14 +82,17 @@ noncomputable def ofEvalDerivation
     ext D
     simp [hleib]
 
-/-- Characteristic value of `ofEvalDerivation cov hleib`: under `tensorKaehlerEquivDerivationHom`,
-its value at `m` evaluates at `D` to `cov D m`. -/
-theorem tensorKaehlerEquivDerivationHom_ofEvalDerivation
+/-- Characteristic value of `ofEvalDerivation cov hleib`: contracting its value at `m` against
+`D.liftKaehlerDifferential` yields `cov D m`. -/
+@[simp]
+theorem tensorComponent_ofEvalDerivation
     [Module.Finite A Ω[A⁄R]] [Module.Projective A Ω[A⁄R]]
     (cov : Derivation R A A →ₗ[A] Module.End R M)
     (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m)
     (m : M) (D : Derivation R A A) :
-    tensorKaehlerEquivDerivationHom R A M (ofEvalDerivation cov hleib m) D = cov D m := by
+    LinearMap.tensorComponent D.liftKaehlerDifferential (ofEvalDerivation cov hleib m) =
+      cov D m := by
+  rw [← tensorKaehlerEquivDerivationHom_apply]
   simp [ofEvalDerivation]
 
 /-- Evaluating `ofEvalDerivation cov hleib` on a derivation `D` recovers `cov D`. -/
@@ -100,8 +103,7 @@ theorem evalDerivation_ofEvalDerivation
     (hleib : ∀ (D : Derivation R A A) (a : A) (m : M), cov D (a • m) = a • cov D m + D a • m) :
     (ofEvalDerivation cov hleib).evalDerivation = cov := by
   ext D m
-  rw [← tensorKaehlerEquivDerivationHom_apply_connection,
-    tensorKaehlerEquivDerivationHom_ofEvalDerivation]
+  rw [evalDerivation_eq_contract, contract_apply, tensorComponent_ofEvalDerivation]
 
 /-- Recovering a connection from its own `evalDerivation` yields the original connection. -/
 @[simp]
@@ -112,7 +114,7 @@ theorem ofEvalDerivation_evalDerivation
   ext m
   apply (tensorKaehlerEquivDerivationHom R A M).injective
   ext D
-  rw [tensorKaehlerEquivDerivationHom_ofEvalDerivation,
+  rw [tensorKaehlerEquivDerivationHom_apply, tensorComponent_ofEvalDerivation,
     tensorKaehlerEquivDerivationHom_apply_connection]
 
 end TauCeti.ModuleConnection
