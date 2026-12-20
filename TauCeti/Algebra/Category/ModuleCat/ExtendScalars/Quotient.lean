@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
@@ -94,10 +93,7 @@ variable {J} in
 @[simp]
 theorem extendScalars_mk_map_smul_eq_zero {r : R} (hr : r ∈ J) {N P : ModuleCat.{v} R}
     (g : N ⟶ P) : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map (r • g) = 0 := by
-  refine (extendScalars_mk_map_eq_zero_iff _).mpr ?_
-  rintro _ ⟨m, rfl⟩
-  rw [ModuleCat.hom_smul, LinearMap.smul_apply]
-  exact Submodule.smul_mem_smul hr trivial
+  rw [ModuleCat.extendScalars_map_smul, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
 
 variable {J} in
 /-- The extension of scalars of the regular module along `R → R ⧸ J` is nonzero when `J ≠ ⊤`. -/
@@ -118,7 +114,7 @@ theorem extendScalars_mk_map_ofHom_mulLeft_eq_zero {r : R} (hr : r ∈ J) :
       (ModuleCat.ofHom (LinearMap.mulLeft R r)) = 0 := by
   have h : ModuleCat.ofHom (LinearMap.mulLeft R r) = r • 𝟙 (ModuleCat.of R R) := by
     ext; simp
-  rw [h, ModuleCat.extendScalars_map_smul_id, Ideal.Quotient.eq_zero_iff_mem.2 hr, zero_smul]
+  rw [h, extendScalars_mk_map_smul_eq_zero hr]
 
 section OneTmul
 
@@ -169,28 +165,9 @@ theorem exists_extendScalars_mk_map_eq {N P : ModuleCat.{v} R} [Module.Projectiv
     (g : (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj N ⟶
       (ModuleCat.extendScalars (Ideal.Quotient.mk J)).obj P) :
     ∃ g' : N ⟶ P, (ModuleCat.extendScalars (Ideal.Quotient.mk J)).map g' = g := by
-  let eN := ModuleCat.extendScalarsAlgebraMapIso (S := R ⧸ J) N
-  let eP := ModuleCat.extendScalarsAlgebraMapIso (S := R ⧸ J) P
-  let bN := TauCeti.BalancedExtension.tensorProductEquiv R (R ⧸ J) N
-  let bP := TauCeti.BalancedExtension.tensorProductEquiv R (R ⧸ J) P
-  let u := eN.inv ≫ g ≫ eP.hom
-  obtain ⟨f, hf⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
-    (f := algebraMap R (R ⧸ J)) Ideal.Quotient.mk_surjective
-    (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
-  have he : f.baseChange (R ⧸ J) = u.hom := by
-    refine LinearMap.ext fun x ↦ ?_
-    obtain ⟨z, rfl⟩ := bN.surjective x
-    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hf]
-    exact bP.apply_symm_apply _
-  refine ⟨ModuleCat.ofHom f, (cancel_mono eP.hom).mp ?_⟩
-  refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
-    (S := R ⧸ J) (ModuleCat.ofHom f)).trans ?_
-  -- The underlying linear map of ModuleCat.ofHom f is definitionally f.
-  change eN.hom ≫ ModuleCat.ofHom (f.baseChange (R ⧸ J)) = _
-  rw [he]
-  -- Unfold u and identify ModuleCat.ofHom u.hom with u by definition.
-  change eN.hom ≫ eN.inv ≫ g ≫ eP.hom = _
-  rw [Iso.hom_inv_id_assoc]
+  -- The quotient algebra structure has Ideal.Quotient.mk J as its structure map.
+  exact ModuleCat.exists_extendScalars_algebraMap_map_eq (S := R ⧸ J)
+    Ideal.Quotient.mk_surjective g
 
 /-- A morphism from a projective module that reduces to zero modulo `r` is a multiple of `r`. -/
 theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.{v} R}

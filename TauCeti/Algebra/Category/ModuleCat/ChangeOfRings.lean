@@ -18,6 +18,7 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
@@ -261,6 +262,17 @@ theorem extendScalarsLocalizationIso_inv_mk (m : M) (t : T) :
 
 end Localization
 
+/-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
+theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
+    (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
+    (extendScalars f).map (r • g) = f r • (extendScalars f).map g := by
+  let _ : Algebra S T := f.toAlgebra
+  apply hom_ext
+  -- Forget the categorical wrappers to apply the linear base-change formula.
+  change (r • g.hom).baseChange T = f r • g.hom.baseChange T
+  rw [LinearMap.baseChange_smul]
+  rfl
+
 section AlgebraMap
 
 open scoped TensorProduct
@@ -319,6 +331,32 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
       (extendScalarsAlgebraMapIso M).hom ≫ ofHom (φ.hom.baseChange S) := by
   rw [← Iso.inv_comp_eq, ← extendScalarsAlgebraMapIso_inv_naturality_assoc, Iso.inv_hom_id,
     Category.comp_id]
+
+/-- Morphisms between extensions of scalars along a surjective algebra map lift if the
+source is projective. -/
+theorem exists_extendScalars_algebraMap_map_eq (hs : Function.Surjective (algebraMap R S))
+    {N P : ModuleCat.{w} R} [Module.Projective R N]
+    (g : (extendScalars (algebraMap R S)).obj N ⟶ (extendScalars (algebraMap R S)).obj P) :
+    ∃ g' : N ⟶ P, (extendScalars (algebraMap R S)).map g' = g := by
+  let eN := ModuleCat.extendScalarsAlgebraMapIso (S := S) N
+  let eP := ModuleCat.extendScalarsAlgebraMapIso (S := S) P
+  let bN := TauCeti.BalancedExtension.tensorProductEquiv R S N
+  let bP := TauCeti.BalancedExtension.tensorProductEquiv R S P
+  let u := eN.inv ≫ g ≫ eP.hom
+  obtain ⟨f, hf⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
+    (f := algebraMap R S) hs
+    (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
+  have he : f.baseChange S = u.hom := by
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨z, rfl⟩ := bN.surjective x
+    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hf]
+    exact bP.apply_symm_apply _
+  refine ⟨ModuleCat.ofHom f, (cancel_mono eP.hom).mp ?_⟩
+  refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
+    (S := S) (ModuleCat.ofHom f)).trans ?_
+  rw [ModuleCat.hom_ofHom, he, ModuleCat.ofHom_hom]
+  simp only [u]
+  exact Iso.hom_inv_id_assoc eN (g ≫ eP.hom)
 
 end AlgebraMap
 

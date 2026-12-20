@@ -231,7 +231,6 @@ variable [Limits.HasZeroMorphisms D] (F : C ⥤ D) (K : CochainComplex D ℤ) (X
   (hker : ∀ i (g : X i ⟶ X (i + 2)), F.map g = 0 → ∃ h, g = f • h)
 
 /-- Choose a lift of the transported differential in degree `i`. -/
-@[expose]
 noncomputable def liftedDifferential (i : ℤ) : X i ⟶ X (i + 1) :=
   (hsurj i ((e i).inv ≫ K.d i (i + 1) ≫ (e (i + 1)).hom)).choose
 
