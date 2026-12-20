@@ -235,10 +235,7 @@ theorem isUniversallyCatenary_iff_of_span_eq_top {R : Type u} [CommRing R] {s : 
   refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ ?_⟩
   have := isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing
   refine isUniversallyCatenary_iff_forall_isPrime.mpr fun p hp ↦ ?_
-  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
-  have he' := congrArg PrimeSpectrum.asIdeal he
-  simp only [PrimeSpectrum.comap_asIdeal] at he'
-  subst p
+  obtain ⟨f, hf, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hs
   let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
     (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
   have := h f hf

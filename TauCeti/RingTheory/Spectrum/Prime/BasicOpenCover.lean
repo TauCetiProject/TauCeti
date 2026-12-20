@@ -21,6 +21,7 @@ Conversely, for any generating family, each prime lifts to a prime in one of the
 * `PrimeSpectrum.span_setOf_basicOpen_subset_eq_top`: the elements whose basic open lies in a
   member of an open cover generate the unit ideal.
 * `PrimeSpectrum.exists_comap_away_of_span_eq_top` lifts a prime to a chart of a principal cover.
+* `Ideal.exists_comap_away_of_span_eq_top` gives the corresponding equality of prime ideals.
 -/
 
 public section
@@ -52,3 +53,11 @@ theorem exists_comap_away_of_span_eq_top {R : Type*} [CommSemiring R] (p : Prime
   exact fun hf ↦ Set.disjoint_left.mp hd hf (Submonoid.mem_powers f)
 
 end PrimeSpectrum
+
+/-- A prime ideal is the contraction of a prime on some chart of a principal open cover. -/
+theorem Ideal.exists_comap_away_of_span_eq_top {R : Type*} [CommSemiring R] (p : Ideal R)
+    [hp : p.IsPrime] {s : Set R} (hs : Ideal.span s = ⊤) :
+    ∃ f ∈ s, ∃ q : PrimeSpectrum (Localization.Away f),
+      Ideal.comap (algebraMap R (Localization.Away f)) q.asIdeal = p := by
+  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
+  exact ⟨f, hf, q, congrArg PrimeSpectrum.asIdeal he⟩

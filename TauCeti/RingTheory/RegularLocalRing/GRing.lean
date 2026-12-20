@@ -139,10 +139,7 @@ theorem isGRing_iff_of_span_eq_top {R : Type u} [CommRing R] {s : Set R}
   refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦
     ⟨isNoetherianRing_of_span_eq_top hs fun f hf ↦ (h f hf).isNoetherianRing, ?_⟩⟩
   intro p hp
-  obtain ⟨f, hf, q, he⟩ := (⟨p, hp⟩ : PrimeSpectrum R).exists_comap_away_of_span_eq_top hs
-  have he' := congrArg PrimeSpectrum.asIdeal he
-  simp only [PrimeSpectrum.comap_asIdeal] at he'
-  subst p
+  obtain ⟨f, hf, q, rfl⟩ := p.exists_comap_away_of_span_eq_top hs
   let e := (IsLocalization.localizationLocalizationAtPrimeIsoLocalization
     (Submonoid.powers f) q.asIdeal).symm.toRingEquiv
   have := h f hf
