@@ -22,7 +22,6 @@ import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
-import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
 /-!
@@ -272,37 +271,6 @@ section Rescaled
 
 variable {c : EuclideanSpace ℝ (Fin n)} {R : ℝ} {v : EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-- **The Green potential of `ball c R` in the coordinates of the unit ball.** For `0 ≤ R`, the
-substitution `y = c + R • z` turns the Green potential of `g` on `ball c R` into `R²` times the
-Green potential on the unit ball `B` of `z ↦ g (c + R • z)`:
-
-`∫_{B(c,R)} G_{c,R}(x, y) g(y) dy = R² ∫_B G(R⁻¹ • (x - c), z) g(c + R • z) dz`,
-
-where `G_{c,R} = TauCeti.rescaledBallGreenKernel n c R` and `G = TauCeti.ballGreenKernel n`. No
-integrability of `g` is needed. -/
-theorem setIntegral_rescaledBallGreenKernel_mul_eq (hR : 0 ≤ R)
-    (g : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
-    ∫ y in ball c R, rescaledBallGreenKernel n c R x y * g y =
-      R ^ 2 * ∫ z in ball 0 1, ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z) := by
-  rcases hR.eq_or_lt with rfl | hR
-  · simp
-  set F : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ rescaledBallGreenKernel n c R x y * g y
-  have hsub : ∫ z in ball 0 1, F (c + R • z) = (R ^ n)⁻¹ • ∫ y in ball c R, F y := by
-    rw [Measure.setIntegral_comp_smul_of_pos volume (fun w ↦ F (c + w)) _ hR,
-      smul_unitBall_of_pos hR, finrank_euclideanSpace_fin]
-    have htr := setIntegral_ball_comp_add_right (μ := volume) F 0 c R
-    simp only [add_comm _ c] at htr
-    rw [htr, add_zero]
-  have hF (z : EuclideanSpace ℝ (Fin n)) : F (c + R • z) =
-      R ^ (2 - (n : ℝ)) * (ballGreenKernel n (R⁻¹ • (x - c)) z * g (c + R • z)) := by
-    simp only [F, rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, add_sub_cancel_left,
-      inv_smul_smul₀ hR.ne', mul_assoc]
-  simp only [hF, integral_const_mul, smul_eq_mul] at hsub
-  have hRn : (R ^ n : ℝ) ≠ 0 := pow_ne_zero n hR.ne'
-  rw [eq_inv_mul_iff_mul_eq₀ hRn] at hsub
-  rw [← hsub, ← mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add hR, add_sub_cancel,
-    Real.rpow_two]
-
 /-- The Green potential of the Laplacian of `v` on `ball c R`, read on the unit ball through
 `z ↦ c + R • z`. -/
 private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_const_add_smul (hR : 0 < R)
@@ -316,13 +284,17 @@ private theorem setIntegral_ballGreenKernel_mul_laplacian_comp_const_add_smul (h
   simp only [hΔ, setIntegral_rescaledBallGreenKernel_mul_eq hR.le, smul_eq_mul,
     mul_left_comm _ (R ^ 2), integral_const_mul]
 
+/-- `z ↦ c + R • z` maps the closed unit ball into `closedBall c R`. -/
+private theorem mapsTo_const_add_smul_closedBall (hR : 0 ≤ R) :
+    MapsTo (fun z ↦ c + R • z) (closedBall (0 : EuclideanSpace ℝ (Fin n)) 1) (closedBall c R) :=
+  fun _ hz ↦ by simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR hz
+
 /-- `z ↦ v (c + R • z)` is `C²` near the closed unit ball when `v` is `C²` near `closedBall c R`. -/
 private theorem contDiffAt_comp_const_add_smul (hR : 0 < R)
     (hv : ∀ x ∈ closedBall c R, ContDiffAt ℝ 2 v x) :
     ∀ z ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1,
       ContDiffAt ℝ 2 (fun z ↦ v (c + R • z)) z := fun z hz ↦
-  (hv _ (by simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hz)).comp z
-    (by fun_prop)
+  (hv _ (mapsTo_const_add_smul_closedBall hR.le hz)).comp z (by fun_prop)
 
 /-- **Green's representation formula on a ball of any centre and radius.** Let `n = 1` or `n ≥ 3`,
 let `v` be `C²` on a neighbourhood of `closedBall c R` in `ℝⁿ`, and let `h` be harmonic in
@@ -348,8 +320,7 @@ theorem eq_sub_setIntegral_rescaledBallGreenKernel_mul_laplacian (hn : n ≠ 2) 
   have hhR : HarmonicOnNhd (fun z ↦ h (c + R • z)) (ball 0 1) :=
     (harmonicOnNhd_comp_const_add_smul_ball_iff c hR).2 hh
   have hhcR : ContinuousOn (fun z ↦ h (c + R • z)) (closedBall 0 1) :=
-    hhc.comp (by fun_prop) fun z hz ↦ by
-      simpa only [mul_one] using add_smul_mem_closedBall (c := c) hR.le hz
+    hhc.comp (by fun_prop) (mapsTo_const_add_smul_closedBall hR.le)
   have hhvR : EqOn (fun z ↦ h (c + R • z)) (fun z ↦ v (c + R • z)) (sphere 0 1) := fun z hz ↦
     hhv (add_smul_mem_sphere_one hR.le hz)
   have hz : R⁻¹ • (x - c) ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 :=

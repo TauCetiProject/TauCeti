@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Group.Integral
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -72,6 +73,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `μ (B(0, R))` times the average over `B(x, r R)`, for `r > 0`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
+* `MeasureTheory.Measure.setIntegral_ball_comp_add_smul`: for `R > 0`, the Bochner integral of
+  `z ↦ g (c + R • z)` over `B(0, r)` is `R⁻ⁿ` times the integral of `g` over `B(c, R r)`.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
@@ -220,6 +223,18 @@ theorem setLIntegral_ball_comp_sub_smul (g : E → ℝ≥0∞) (x : E) (R : ℝ)
   rw [setLIntegral_comp_sub_smul μ g x hr.ne',
     measure_eq_ofReal_mul_measure_preimage_sub_smul μ x hr.ne', hpre, mul_assoc,
     measure_mul_setLAverage _ measure_ball_lt_top.ne]
+
+open Metric in
+/-- **Affine scaling of a Bochner integral over a ball.** For `R > 0`, the substitution
+`y = c + R • z`, of Jacobian `Rⁿ` where `n` is the dimension of the ambient space, maps `B(0, r)`
+onto `B(c, R r)`: `∫_{B(0, r)} g (c + R • z) dz = R⁻ⁿ • ∫_{B(c, R r)} g(y) dy`. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable. -/
+theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (c : E) {R : ℝ} (hR : 0 < R) (r : ℝ) :
+    ∫ z in ball 0 r, g (c + R • z) ∂μ = (R ^ finrank ℝ E)⁻¹ • ∫ y in ball c (R * r), g y ∂μ := by
+  rw [setIntegral_comp_smul_of_pos μ (fun w ↦ g (c + w)) _ hR, smul_ball hR.ne', smul_zero,
+    Real.norm_of_nonneg hR.le, TauCeti.setIntegral_ball_eq_setIntegral_ball_zero_add (μ := μ) g c]
+  simp only [add_comm _ c]
 
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
