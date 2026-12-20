@@ -34,8 +34,9 @@ The index of `z` is `0` or `1`, and there are three kinds of point, each with it
 * If `z` has index `1` and `b` is unbroken, then `w` lies in the interior of the face at `z`
   (`IsMorseSmale.isLocallyCollaredAt_morseLatourCellComp`).
 * If `z` has index `1` and `b` is broken, then `b` breaks at a critical point `r` of index `0`
-  and stops there, and `w` is a corner
-  (`exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two` in
+  and stops there, and `w` is a corner: the once-broken trajectory from `x` through `z` to `r`
+  followed by the stay at `r`
+  (`isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior` in
   `IsMorseSmale`).
 
 The boundaries of the Latour cells of index `1` are collared already
@@ -113,10 +114,19 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
       (hdense x z) ha b
   by_cases hbB : b ∈ hX.morseLatourCellBoundary c z
   · -- `w` is a corner: `b` breaks at a critical point `r` of index `0` and stops there.
-    obtain ⟨r, b', u, -, rfl⟩ :=
+    obtain ⟨r, b', u, hb', rfl⟩ :=
       hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hbB
-    exact h.exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorseIndex_eq_two
-      hf hc hdense hx a b' u
+    have hrz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b'.property
+    -- It is the once-broken trajectory `a ⋆ b'` followed by the stay at `r`.
+    have hcol :=
+      h.isLocallyCollaredAt_morseLatourCellComp_of_mem_morseBrokenTrajectorySpaceFaceInterior hf hc
+        hdense (by omega)
+        (a := ⟨_, hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
+          x z r (a, b')⟩)
+        ((hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).2 ⟨z, a, b', ha, hb', rfl⟩) u
+    refine isLocallyCollaredAt_iff.1 ?_
+    convert hcol using 2
+    exact (hX.morseLatourCellComp_assoc hc x z r a b' u).symm
   · -- `w` lies in the interior of the face at `z`.
     exact isLocallyCollaredAt_iff.1
       (h.isLocallyCollaredAt_morseLatourCellComp hf hc hdense ha hbB)
