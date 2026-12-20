@@ -326,6 +326,11 @@ def alternating : CompletedDiagram s d ℒ where
 @[simp] theorem alternating_complex (k : ℕ) :
     (alternating s d ℒ hb hb0 ha ha0 x hx).complex k = alternatingComplex s a b k := (rfl)
 
+/-- At cutoff `k` the parity of `k` selects the finite diagram. -/
+private theorem alternating_level (k : ℕ) :
+    (alternating s d ℒ hb hb0 ha ha0 x hx).level k =
+      stageKS s d ℒ hb hb0 ha ha0 (projection k x) (hx k) (decide (Even k)) := (rfl)
+
 @[simp] theorem alternating_level_label_of_subset (k : ℕ)
     {P : ((alternating s d ℒ hb hb0 ha ha0 x hx).complex k).walls}
     (hP : (P : Set V) ⊆ {θ | s.evaluation θ b = 0}) :
@@ -391,7 +396,9 @@ theorem isConsistent_alternating : (alternating s d ℒ hb hb0 ha ha0 x hx).IsCo
   rw [Set.mulIndicator_of_mem (show -s.degreePoint d ∈ {w | s.normal b w < 0} from hneg),
     Set.mulIndicator_of_notMem (show s.degreePoint d ∉ {w | s.normal b w < 0} from hpos.le.not_gt)]
     at hprod
-  simpa only [inv_one, mul_one] using! hprod
+  rw [alternating_level]
+  simp only [inv_one, mul_one] at hprod
+  exact hprod
 
 end Alternating
 

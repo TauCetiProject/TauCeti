@@ -137,6 +137,6 @@ theorem ContinuousAt.eventually_mulIndicator_neg_eq {V G R : Type*}
       {v | f v < 0}.mulIndicator (fun _ => c) θ := by
   rcases hθ.lt_or_gt with hlt | hgt
   · filter_upwards [hf.eventually (eventually_lt_nhds hlt)] with φ hφ
-    simp [Set.mulIndicator, hφ, hlt]
+    rw [Set.mulIndicator_of_mem hφ, Set.mulIndicator_of_mem hlt]
   · filter_upwards [hf.eventually (eventually_gt_nhds hgt)] with φ hφ
-    simp [Set.mulIndicator, hφ.le.not_gt, hgt.le.not_gt]
+    rw [Set.mulIndicator_of_notMem hφ.le.not_gt, Set.mulIndicator_of_notMem hgt.le.not_gt]
