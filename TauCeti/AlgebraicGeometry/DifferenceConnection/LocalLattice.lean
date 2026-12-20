@@ -97,11 +97,11 @@ theorem mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius
     Set.MapsTo E.toFrobeniusModule.obj.frobenius (E.bundle.localLattice (σ.hom x) : Set _)
       (E.bundle.localLattice x : Set _) :=
   ⟨fun h {v} hv ↦ by
-    rw [toFrobeniusModule_frobenius_eq]
-    exact h ((mem_localLattice_pullback_iff σ E.bundle x _).mpr ⟨v, hv, rfl⟩),
+    rw [toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear]
+    exact h ((mem_localLattice_pullback_iff_of_iso σ E.bundle x _).mpr ⟨v, hv, rfl⟩),
    fun h {w} hw ↦ by
-    obtain ⟨v, hv, rfl⟩ := (mem_localLattice_pullback_iff σ E.bundle x w).mp hw
-    exact toFrobeniusModule_frobenius_eq E v ▸ h hv⟩
+    obtain ⟨v, hv, rfl⟩ := (mem_localLattice_pullback_iff_of_iso σ E.bundle x w).mp hw
+    exact toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear E v ▸ h hv⟩
 
 /-- `A` maps `localLattice x` into `localLattice (σ^* E) x` iff every vector in `localLattice x`
 is in the `Φ`-image of `localLattice (σ x)`. -/
@@ -113,9 +113,9 @@ theorem mapsTo_connectionIso_localLattice_iff_surjOn_frobenius
       (E.bundle.localLattice x : Set _) := by
   simp only [Set.MapsTo, Set.SurjOn, Set.subset_def, Set.mem_image, SetLike.mem_coe]
   refine forall₂_congr fun v _ ↦ ?_
-  rw [mem_localLattice_pullback_iff]
+  rw [mem_localLattice_pullback_iff_of_iso]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
-  rw [toFrobeniusModule_frobenius_eq]
+  rw [toFrobeniusModule_frobenius_apply_eq_pullbackGenericSemilinear]
   exact ⟨fun hu ↦ hu ▸ Iso.hom_inv_id_apply E.connectionIso v,
     fun hu ↦ hu ▸ (Iso.inv_hom_id_apply E.connectionIso _).symm⟩
 

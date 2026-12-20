@@ -16,9 +16,11 @@ For an integral scheme `X` and a point `x : X`, the canonical algebra map
 
 Viewing local rings as subrings of `k(X)` provides diamond-free `Module (X.stalkSubring x) V`
 and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X)`-vector space
-`V`, avoiding a conflicting `𝒪_{X,η}`-module instance at the generic point `η`. It also records
-the fraction-field and discrete-valuation-ring properties, the fact that regular functions
-on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and transport along isomorphisms.
+`V`, avoiding a conflicting `𝒪_{X,η}`-module instance at the generic point `η`. The abbreviation
+`stalkSubring` inherits the fraction-field and discrete-valuation-ring instances for
+`stalkSubringOver` from `TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField`. This file also
+shows that regular functions on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and
+describes transport along isomorphisms.
 -/
 
 public section

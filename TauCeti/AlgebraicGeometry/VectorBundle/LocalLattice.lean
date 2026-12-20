@@ -203,16 +203,6 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
   · rintro _ ⟨i, rfl⟩
     exact sectionsToGenericFiber_mem_localLattice E hx (e i)
 
-/-- On a nonempty affine open `U ∋ x`, a `Γ(X, U)`-basis of `Γ(E, U)` maps to a spanning set of
-`localLattice E x` over `X.stalkSubring x`. -/
-theorem localLattice_eq_span_of_basis (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
-    [Nonempty U] (hU : IsAffineOpen U) {x : X} (hx : x ∈ U) {I : Type*}
-    (e : Module.Basis I Γ(X, U) Γ(E.obj, U)) :
-    localLattice E x =
-      Submodule.span (X.stalkSubring x)
-        (Set.range fun i ↦ sectionsToGenericFiber E U (e i)) :=
-  localLattice_eq_span_of_span_eq_top E hU hx e e.span_eq
-
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
     (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
@@ -413,7 +403,7 @@ theorem localLattice_pullback_eq_span {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶
     exact pullbackGenericSemilinear_mem_localLattice g E y hv
 
 /-- `pullbackGenericSemilinear e.hom E` restricted to `Scheme.stalkSubringEquivOfIso e y`. -/
-def pullbackGenericSemilinearStalk {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
+def pullbackGenericSemilinearStalkOfIso {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
     (E : FiniteLocallyFreeSheaf X) (y : Y) :
     ((genericFiber X).obj E).obj →ₛₗ[(Scheme.stalkSubringEquivOfIso e y :
       X.stalkSubring (e.hom y) →+* Y.stalkSubring y)]
@@ -425,28 +415,29 @@ def pullbackGenericSemilinearStalk {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
       (congrArg (· • _) (Scheme.coe_stalkSubringEquivOfIso_apply e y a).symm)
 
 /-- Restricting scalars on the pullback map leaves its value unchanged. -/
-@[simp] theorem pullbackGenericSemilinearStalk_apply {Y : Scheme.{u}} [IsIntegral Y]
+@[simp] theorem pullbackGenericSemilinearStalkOfIso_apply {Y : Scheme.{u}} [IsIntegral Y]
     (e : Y ≅ X) (E : FiniteLocallyFreeSheaf X) (y : Y) (v : ((genericFiber X).obj E).obj) :
-    pullbackGenericSemilinearStalk e E y v = pullbackGenericSemilinear e.hom E v :=
+    pullbackGenericSemilinearStalkOfIso e E y v = pullbackGenericSemilinear e.hom E v :=
   (rfl)
 
 /-- For `e : Y ≅ X`, `localLattice (e^* E) y` is the image of `localLattice E (e.hom y)`. -/
-theorem localLattice_pullback {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
+theorem localLattice_pullback_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
     (E : FiniteLocallyFreeSheaf X) (y : Y) :
     localLattice ((pullback e.hom).obj E) y =
-      (localLattice E (e.hom y)).map (pullbackGenericSemilinearStalk e E y) := by
+      (localLattice E (e.hom y)).map (pullbackGenericSemilinearStalkOfIso e E y) := by
   rw [localLattice_pullback_eq_span]
-  have he : ⇑(pullbackGenericSemilinear e.hom E) = ⇑(pullbackGenericSemilinearStalk e E y) :=
-    funext fun v ↦ (pullbackGenericSemilinearStalk_apply e E y v).symm
+  have he : ⇑(pullbackGenericSemilinear e.hom E) = ⇑(pullbackGenericSemilinearStalkOfIso e E y) :=
+    funext fun v ↦ (pullbackGenericSemilinearStalkOfIso_apply e E y v).symm
   rw [he, ← Submodule.map_span, Submodule.span_eq]
 
 /-- Membership in `localLattice (e^* E) y` for an isomorphism `e : Y ≅ X`. -/
-theorem mem_localLattice_pullback_iff {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
+theorem mem_localLattice_pullback_iff_of_iso {Y : Scheme.{u}} [IsIntegral Y] (e : Y ≅ X)
     (E : FiniteLocallyFreeSheaf X) (y : Y)
     (w : ((genericFiber Y).obj ((pullback e.hom).obj E)).obj) :
     w ∈ localLattice ((pullback e.hom).obj E) y ↔
       ∃ v ∈ localLattice E (e.hom y), pullbackGenericSemilinear e.hom E v = w := by
-  simp only [localLattice_pullback, Submodule.mem_map, pullbackGenericSemilinearStalk_apply]
+  simp only [localLattice_pullback_of_iso, Submodule.mem_map,
+    pullbackGenericSemilinearStalkOfIso_apply]
 
 end
 

@@ -117,8 +117,10 @@ theorem exists_germ_unit_smul_eq [M.IsQuasicoherent]
   let y : U := ⟨x, hx⟩
   let := X.presheaf.algebra_section_stalk y; let := M.moduleSectionStalk y
   obtain ⟨⟨s, r⟩, hsr⟩ := (M.isLocalizedModule_germₗ y hU).surj m
-  exact ⟨s, r.val, @IsLocalization.map_units Γ(X, U) _ (hU.primeIdealOf y).asIdeal.primeCompl
-    (X.presheaf.stalk x) _ (X.presheaf.algebra_section_stalk y) (hU.isLocalization_stalk y) r,
+  have := hU.isLocalization_stalk y
+  -- The section-to-stalk algebra map at y is the germ at x.
+  exact ⟨s, r.val, IsLocalization.map_units (M := (hU.primeIdealOf y).asIdeal.primeCompl)
+      (X.presheaf.stalk x) r,
     by rw [← M.section_smul_stalk_def y r m, ← Submonoid.smul_def, hsr,
       Scheme.Modules.germₗ_apply]⟩
 

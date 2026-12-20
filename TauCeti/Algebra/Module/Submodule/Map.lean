@@ -139,6 +139,7 @@ theorem map_equiv_eq_iff_mapsTo (e : M ≃ₛₗ[τ₁₂] M₂) (p : Submodule 
     p.map (e : M →ₛₗ[τ₁₂] M₂) = q ↔
       (∀ v ∈ p, e v ∈ q) ∧ (∀ w ∈ q, e.symm w ∈ p) := by
   rw [le_antisymm_iff, map_le_iff_le_comap, map_equiv_eq_comap_symm]
+  -- The two inclusions unfold to the membership implications by definition of comap.
   rfl
 
 /-- A semilinear equivalence `e` restricted to submodules `p` and `q = e(p)` carries the trace
