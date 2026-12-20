@@ -476,40 +476,6 @@ theorem resampledLevelSum_ae_eq (hsupp : ∀ i ∈ s, Function.support (ψ i) �
     rw [indicator_of_notMem hx,
       Function.notMem_support.1 fun h ↦ hnot (hsupp i (Finset.mem_filter.1 hi).1 h)]
 
-include hy hlaw in
-omit [NormedSpace ℝ E] in
-/-- A function supported in the cell `i`, evaluated at the sample of that cell on the event that
-the point lies in the cell, is almost surely the function evaluated at the resampled point of
-the level of `i`. -/
-theorem indicator_resample_ae_eq {φ : Ω → E} {i : ι} (hsupp : Function.support φ ⊆ A.cell i) :
-    (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) =ᵐ[μ.prod ν]
-      fun w ↦ φ (y (A.cellIndex (A.level i) w.1) w.2) := by
-  have h := resampledLevelSum_ae_eq A hy hlaw (s := {i}) (ψ := fun _ ↦ φ)
-    (by simpa using hsupp) (A.level i)
-  simpa only [funext (resampledLevelSum_def A y _ _ _), levelSum_def, Finset.filter_singleton,
-    ↓reduceIte, Finset.sum_singleton] using h
-
-include hy hlaw in
-omit [NormedSpace ℝ E] in
-/-- Evaluating a function supported in the cell `i` at the sample of that cell, on the event that
-the point lies in the cell, preserves its `Lᵖ` seminorm. -/
-theorem eLpNorm_indicator_resample {φ : Ω → E} {i : ι} (hφ : AEStronglyMeasurable φ μ)
-    (hsupp : Function.support φ ⊆ A.cell i) (p : ℝ≥0∞) :
-    eLpNorm (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) p (μ.prod ν) =
-      eLpNorm φ p μ := by
-  rw [eLpNorm_congr_ae (A.indicator_resample_ae_eq hy hlaw hsupp)]
-  exact eLpNorm_comp_measurePreserving hφ (A.measurePreserving_resample hy hlaw _)
-
-include hy hlaw in
-omit [NormedSpace ℝ E] in
-/-- A function in `Lᵖ(μ)` supported in the cell `i`, evaluated at the sample of that cell on the
-event that the point lies in the cell, belongs to `Lᵖ(μ ⊗ ν)`. -/
-theorem memLp_indicator_resample {φ : Ω → E} {i : ι} {p : ℝ≥0∞} (hφ : MemLp φ p μ)
-    (hsupp : Function.support φ ⊆ A.cell i) :
-    MemLp (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) p (μ.prod ν) :=
-  (hφ.comp_measurePreserving (A.measurePreserving_resample hy hlaw (A.level i))).ae_eq
-    (A.indicator_resample_ae_eq hy hlaw hsupp).symm
-
 variable (s) (k₀ : ℤ)
 
 omit [NormedSpace ℝ E] in
@@ -671,5 +637,50 @@ theorem martingaleOnCover_resampledLevelSum {p : ℝ≥0∞} (hp : 1 ≤ p)
     (isRelativeCondExp_resampledLevelSum A s hy hind hlaw k₀ hsupp hconst hmean)
 
 end Martingale
+
+/-! ### A single resampled term -/
+
+section Single
+
+variable [Countable ι] {E : Type*} [Zero E] [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
+  (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+
+include hy hlaw in
+/-- A function supported in the cell `i`, evaluated at the sample of that cell on the event that
+the point lies in the cell, is almost surely the function evaluated at the resampled point of
+the level of `i`. -/
+theorem indicator_resample_ae_eq {φ : Ω → E} {i : ι} (hsupp : Function.support φ ⊆ A.cell i) :
+    (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) =ᵐ[μ.prod ν]
+      fun w ↦ φ (y (A.cellIndex (A.level i) w.1) w.2) := by
+  filter_upwards [ae_resample_mem A hy hlaw (A.level i)] with w hw
+  by_cases hx : w.1 ∈ A.cell i
+  · rw [indicator_of_mem hx, A.cellIndex_eq_of_mem rfl hx]
+  · have hne : A.cellIndex (A.level i) w.1 ≠ i := fun h ↦ hx (h ▸ A.mem_cell_cellIndex _ w.1)
+    have hnot : y (A.cellIndex (A.level i) w.1) w.2 ∉ A.cell i :=
+      (A.disjoint_cell (A.level_cellIndex _ w.1) hne).notMem_of_mem_left hw
+    rw [indicator_of_notMem hx, Function.notMem_support.1 fun h ↦ hnot (hsupp h)]
+
+variable [TopologicalSpace E] [ContinuousENorm E]
+
+include hy hlaw in
+/-- Evaluating a function supported in the cell `i` at the sample of that cell, on the event that
+the point lies in the cell, preserves its `Lᵖ` seminorm. -/
+theorem eLpNorm_indicator_resample {φ : Ω → E} {i : ι} (hφ : AEStronglyMeasurable φ μ)
+    (hsupp : Function.support φ ⊆ A.cell i) (p : ℝ≥0∞) :
+    eLpNorm (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) p (μ.prod ν) =
+      eLpNorm φ p μ := by
+  rw [eLpNorm_congr_ae (A.indicator_resample_ae_eq hy hlaw hsupp)]
+  exact eLpNorm_comp_measurePreserving hφ (A.measurePreserving_resample hy hlaw _)
+
+include hy hlaw in
+/-- A function in `Lᵖ(μ)` supported in the cell `i`, evaluated at the sample of that cell on the
+event that the point lies in the cell, belongs to `Lᵖ(μ ⊗ ν)`. -/
+theorem memLp_indicator_resample {φ : Ω → E} {i : ι} {p : ℝ≥0∞} (hφ : MemLp φ p μ)
+    (hsupp : Function.support φ ⊆ A.cell i) :
+    MemLp (fun w : Ω × T ↦ (A.cell i).indicator (fun _ ↦ φ (y i w.2)) w.1) p (μ.prod ν) :=
+  (hφ.comp_measurePreserving (A.measurePreserving_resample hy hlaw (A.level i))).ae_eq
+    (A.indicator_resample_ae_eq hy hlaw hsupp).symm
+
+end Single
 
 end TauCeti.AtomTree

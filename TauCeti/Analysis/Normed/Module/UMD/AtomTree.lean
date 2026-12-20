@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.Tangent
 public import TauCeti.Probability.Martingale.AtomTree
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Decoupling on a tree of atoms
@@ -218,6 +219,36 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
 
 variable [Fact (1 ≤ p)]
 
+/-- An `eLpNorm` bound between representatives of two `Lᵖ` classes is the norm bound between the
+classes. -/
+private theorem norm_le_mul_norm_of_eLpNorm_le {α β F G : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup F] [NormedAddCommGroup G] {μ' : Measure α}
+    {ν' : Measure β} {q : ℝ≥0∞} {U : Lp F q μ'} {V : Lp G q ν'} {u : α → F} {v : β → G}
+    (hU : U =ᵐ[μ'] u) (hV : v =ᵐ[ν'] V) {B : ℝ≥0} (h : eLpNorm u q μ' ≤ B * eLpNorm v q ν') :
+    ‖U‖ ≤ B * ‖V‖ := by
+  have hu : MemLp u q μ' := (Lp.memLp U).ae_eq hU
+  rw [← Lp.ext (hu.coeFn_toLp.trans hU.symm)]
+  exact hu.norm_toLp_le_of_eLpNorm_le hV h
+
+omit [Countable ι] [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)] in
+/-- The `Lᵖ` class of a finite sum of the terms is represented by their pointwise sum. -/
+private theorem coeFn_sum_toLp (hφ : ∀ i, MemLp (φ i) p μ) (s : Finset ι) :
+    ⇑(∑ i ∈ s, (hφ i).toLp (φ i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, φ i x := by
+  rw [← MemLp.toLp_finsetSum (memLp_finsetSum s fun i _ ↦ hφ i) hφ]
+  exact MemLp.coeFn_toLp _
+
+omit [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)] in
+/-- The `Lᵖ` class of a finite combination of the resampled terms is represented by the pointwise
+combination. -/
+private theorem coeFn_sum_smul_toLp_indicator_resample (hy : ∀ i, Measurable (y i))
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i) (c : ι → 𝕜)
+    (s : Finset ι) :
+    ⇑(∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _) =ᵐ[μ.prod ν]
+      fun w ↦ ∑ i ∈ s, (A.cell i).indicator (fun _ ↦ c i • φ i (y i w.2)) w.1 :=
+  (Lp.coeFn_finsetSum_smul_toLp _ c).trans
+    (.of_forall fun w ↦ by simp only [← Set.indicator_const_smul_apply])
+
 /-- The finite resampled-side bound, for the `Lᵖ` classes of the terms. -/
 private theorem norm_sum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E p C)
     (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
@@ -226,18 +257,12 @@ private theorem norm_sum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E 
     (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
     {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) (s : Finset ι) :
     ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ ≤
-      C * ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ := by
-  have h := hC.eLpNorm_sum_indicator_resample_le A Fact.out hptop hy hind hlaw s
-    (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
-    (fun i _ ↦ hc i)
-  rw [Lp.norm_def, Lp.norm_def,
-    eLpNorm_congr_ae (Lp.coeFn_finsetSum_smul_toLp _ c),
-    eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-      (eventuallyEq_sum fun i _ ↦ (hφ i).coeFn_toLp)), Finset.sum_fn]
-  simp only [← Set.indicator_const_smul_apply] at h ⊢
-  rw [← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (memLp_finsetSum _ fun i _ ↦ hφ i).eLpNorm_ne_top) h
+      C * ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ :=
+  norm_le_mul_norm_of_eLpNorm_le (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
+    (coeFn_sum_toLp hφ s).symm
+    (hC.eLpNorm_sum_indicator_resample_le A Fact.out hptop hy hind hlaw s
+      (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
+      (fun i _ ↦ hc i))
 
 /-- The finite original-side bound, for the `Lᵖ` classes of the terms. -/
 private theorem norm_sum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
@@ -247,22 +272,12 @@ private theorem norm_sum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
     (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
     {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (s : Finset ι) :
     ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ ≤
-      C * ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ := by
-  have h := hC.eLpNorm_sum_le_indicator_resample A Fact.out hptop hy hind hlaw s
-    (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
-    (fun i _ ↦ hc i)
-  have hG : ∀ i, MemLp (fun w : Ω × T ↦ c i • (A.cell i).indicator (fun _ ↦ φ i (y i w.2)) w.1)
-      p (μ.prod ν) := fun i ↦
-    (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).const_smul (c i)
-  rw [Lp.norm_def, Lp.norm_def,
-    eLpNorm_congr_ae (Lp.coeFn_finsetSum_smul_toLp _ c),
-    eLpNorm_congr_ae ((Lp.coeFn_finsetSum _ _).trans
-      (eventuallyEq_sum fun i _ ↦ (hφ i).coeFn_toLp)), Finset.sum_fn]
-  simp only [← Set.indicator_const_smul_apply] at h ⊢
-  rw [← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
-  refine ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top ?_) h
-  simpa only [← Set.indicator_const_smul_apply] using
-    (memLp_finsetSum s fun i _ ↦ hG i).eLpNorm_ne_top
+      C * ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ :=
+  norm_le_mul_norm_of_eLpNorm_le (coeFn_sum_toLp hφ s)
+    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s).symm
+    (hC.eLpNorm_sum_le_indicator_resample A Fact.out hptop hy hind hlaw s
+      (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
+      (fun i _ ↦ hc i))
 
 /-- **Decoupling of a series on a tree of atoms, resampled side.** In the setting of
 `TauCeti.UMD.CubeBound.eLpNorm_sum_indicator_resample_le`, if the terms `φ i` form an
