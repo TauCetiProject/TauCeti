@@ -24,17 +24,17 @@ scales and conjugates the hermitian pairing: `(c yᴴ)* (c xᴴ) = c* c conj (y*
 ## Main definitions
 
 * `Matrix.transposeHomeomorph`: `Matrix.transpose` as a homeomorphism.
-* `TauCeti.mulStarSwapEquiv`: the continuous additive equivalence
+* `Units.mulStarSwapEquiv`: the continuous additive equivalence
   `(m × n → R) ≃ₜ+ (n × m → R)`, `z ↦ ((i, j) ↦ c * star (z (j, i)))`, for a unit `c`.
 
 ## Main results
 
-* `TauCeti.star_mulStarSwapEquiv_dotProduct`: the scaled conjugate transpose multiplies the
+* `Units.star_mulStarSwapEquiv_dotProduct`: the scaled conjugate transpose multiplies the
   conjugate of the hermitian pairing by `star c * c`.
 
 ## Attribution
 
-`TauCeti.mulStarSwapEquiv` and `TauCeti.star_mulStarSwapEquiv_dotProduct` generalise the finite
+`Units.mulStarSwapEquiv` and `Units.star_mulStarSwapEquiv_dotProduct` generalise the finite
 part `finEquiv` of `New.flipCoords` and its pairing identity `dot_finEquiv`, in
 `src/Lib/Weil/DualPair/Flip.lean` of https://github.com/leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean), from a unit `c` of
@@ -73,7 +73,7 @@ theorem transposeHomeomorph_apply (A : Matrix m n R) : transposeHomeomorph m n R
 
 end Matrix
 
-namespace TauCeti
+namespace Units
 
 open Matrix
 
@@ -116,4 +116,4 @@ theorem star_mulStarSwapEquiv_dotProduct [Fintype m] [Fintype n] (c : Rˣ) (x y 
   rw [h, h, star_smul_dotProduct_smul, hs, comp_equiv_dotProduct_comp_equiv, mul_comm (c : R),
     star_dotProduct, star_star, dotProduct_comm]
 
-end TauCeti
+end Units

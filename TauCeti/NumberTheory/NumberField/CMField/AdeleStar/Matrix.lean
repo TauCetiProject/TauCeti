@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
+public import TauCeti.Topology.Instances.Matrix.Transpose
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -36,6 +38,10 @@ block triangular Gram–Schmidt
 (`Matrix.exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective`) at each infinite
 place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
 
+For an integral unit `c` of `𝔸_f` with `star c * c = -1`, the scaled conjugate transpose
+`z ↦ c zᴴ` (`Units.mulStarSwapEquiv`) keeps the integral vectors
+(`TauCeti.mulStarSwapEquiv_mem_piIntegralAdeles_iff`).
+
 ## Main results
 
 * `Matrix.conjTranspose_eq_transpose_map_finiteAdeleConj`: `Mᴴ = (M.map (finiteAdeleConj E))ᵀ`
@@ -49,6 +55,8 @@ place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
   `one`, `mul`, `fromBlocks`, `submatrix`.
 * `TauCeti.exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one`: block
   triangular orthonormalization of a left invertible frame over `E_∞`.
+* `TauCeti.mulStarSwapEquiv_mem_piIntegralAdeles_iff`: the scaled conjugate transpose `z ↦ c zᴴ`
+  keeps the integral vectors.
 
 ## Attribution
 
@@ -56,6 +64,11 @@ place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
 lemmas in its namespace in `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where the
 infinite places are evaluated one at a time; the formalization here is independent of that code.
+
+`TauCeti.mulStarSwapEquiv_mem_piIntegralAdeles_iff` is the field `finEquiv_mem` of
+`New.flipCoords` in `src/Lib/Weil/DualPair/Flip.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
+from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -120,6 +133,23 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
 end Matrix
 
 namespace TauCeti
+
+/-- The scaled conjugate transpose `z ↦ c zᴴ` keeps the integral vectors, for an integral unit `c`
+of the finite adeles of a CM field with `star c * c = -1`. It is not a `simp` lemma, since `simp`
+first unfolds the membership in `piIntegralAdeles` coordinatewise. -/
+theorem mulStarSwapEquiv_mem_piIntegralAdeles_iff {E : Type*} [Field E] [NumberField E]
+    [IsCMField E] {m n : Type*} {c : (𝔸ᶠ[E])ˣ} (hc : star (c : 𝔸ᶠ[E]) * c = -1)
+    (hcO : (c : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (x : m × n → 𝔸ᶠ[E]) :
+    c.mulStarSwapEquiv x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E (n × m) ↔
+      x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E (m × n) := by
+  have hinv : star (↑c⁻¹ : 𝔸ᶠ[E]) = -c := by
+    rw [Units.inv_eq_of_mul_eq_one_left (by rw [neg_mul, hc, neg_neg] : -star (c : 𝔸ᶠ[E]) * c = 1),
+      star_neg, star_star]
+  simp only [FiniteAdeleRing.mem_piIntegralAdeles, Units.mulStarSwapEquiv_apply]
+  refine ⟨fun h q ↦ ?_, fun h p ↦ mul_mem hcO (star_mem_integralAdeles_iff.2 (h _))⟩
+  rw [← congrFun (c.mulStarSwapEquiv.symm_apply_apply x) q, Units.mulStarSwapEquiv_symm_apply,
+    hinv, Units.mulStarSwapEquiv_apply]
+  exact mul_mem (neg_mem hcO) (star_mem_integralAdeles_iff.2 (h q.swap))
 
 section Orthonormalization
 

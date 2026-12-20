@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Flip
 public import TauCeti.Topology.Instances.Matrix.Transpose
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 
 /-!
 # The flip of a dual pair
@@ -20,7 +21,7 @@ matrices by `x ↦ g' x h⁻¹`, and the dual pair `G(t) × G(s)` acts on `n × 
 vectors it is `x ↦ ε_s xᴴ ε_t` at the infinite places and `x ↦ u xᴴ` at the finite places, where
 `u = α c / star α` (`TauCeti.WeilData.flipScalar`) for a unit `c` of the finite adeles that is
 integral with `star c * c = -1`. In the finite model coordinates, which differ from the adelic
-ones by the scaling by `α`, its finite part is `z ↦ c zᴴ` (`TauCeti.mulStarSwapEquiv`).
+ones by the scaling by `α`, its finite part is `z ↦ c zᴴ` (`Units.mulStarSwapEquiv`).
 
 The flip exchanges the roles of the two members of the dual pair. On adelic vectors it intertwines
 the action of `(h, g')` on `m × n` matrices with that of `(g, h)` on `n × m` matrices, whenever
@@ -46,8 +47,6 @@ functionals of `Hom(V, S)`, up to a phase.
   `TauCeti.WeilData.map_flipCoordChange_equiv_rationalVectors_range`: if `V'` has the infinite
   frame of `V` and the finite frame `star u • x_V`, the flip carries the rational vectors of
   `Hom(S, V')` onto those of `Hom(V, S)`.
-* `TauCeti.mulStarSwapEquiv_mem_piIntegralAdeles_iff`: the finite part `z ↦ c zᴴ` of the flip
-  keeps the integral vectors.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_flipCoordChange_map`: the
   transport of data along the flip carries theta functionals to theta functionals, up to a phase.
 
@@ -57,9 +56,7 @@ Ported from `src/Lib/Weil/DualPair/Flip.lean` (`New.flipIdele`, `New.flipCoords`
 `New.flipCoords_apply`, `New.exists_theta_flipCoords_map_eq_mul`) of
 leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache-2.0), which descends from
 lsernau/grh-lean. `TauCeti.WeilData.flipCoordChange_equiv_onHom_smul` is the `h_mulVec` step of
-`New.flipCoords_map_omega` in the same file, and
-`TauCeti.mulStarSwapEquiv_mem_piIntegralAdeles_iff` is the field `finEquiv_mem` of
-`New.flipCoords`.
+`New.flipCoords_map_omega` in the same file.
 -/
 
 public section
@@ -69,24 +66,6 @@ open IsDedekindDomain NumberField Matrix
 open scoped NumberField.AdeleRing ComplexConjugate Kronecker
 
 namespace TauCeti
-
-/-- The scaled conjugate transpose `z ↦ c zᴴ` keeps the integral vectors, for an integral unit `c`
-of the finite adeles of a CM field with `star c * c = -1`. It is not a `simp` lemma, since `simp`
-first unfolds the membership in `piIntegralAdeles` coordinatewise. -/
-theorem mulStarSwapEquiv_mem_piIntegralAdeles_iff {E : Type*} [Field E] [NumberField E]
-    [IsCMField E] {m n : Type*} {c : (𝔸ᶠ[E])ˣ} (hc : star (c : 𝔸ᶠ[E]) * c = -1)
-    (hcO : (c : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) (x : m × n → 𝔸ᶠ[E]) :
-    mulStarSwapEquiv c x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E (n × m) ↔
-      x ∈ FiniteAdeleRing.piIntegralAdeles (𝓞 E) E (m × n) := by
-  have hinv : star (↑c⁻¹ : 𝔸ᶠ[E]) = -c := by
-    rw [Units.inv_eq_of_mul_eq_one_left (by rw [neg_mul, hc, neg_neg] : -star (c : 𝔸ᶠ[E]) * c = 1),
-      star_neg, star_star]
-  simp only [FiniteAdeleRing.mem_piIntegralAdeles, mulStarSwapEquiv_apply]
-  refine ⟨fun h q ↦ ?_, fun h p ↦
-    mul_mem hcO (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h _))⟩
-  rw [← congrFun ((mulStarSwapEquiv c).symm_apply_apply x) q, mulStarSwapEquiv_symm_apply, hinv,
-    mulStarSwapEquiv_apply]
-  exact mul_mem (neg_mem hcO) (NumberField.IsCMField.star_mem_integralAdeles_iff.2 (h q.swap))
 
 namespace WeilData
 
@@ -106,16 +85,17 @@ theorem flipScalar_def (c : 𝔸ᶠ[E]) :
   (rfl)
 
 omit [DecidableEq (InfinitePlace E)] in
-/-- The finite scalar `u = α c / star α` of the flip satisfies `star u * u = -1`, as `c` does. -/
+/-- The finite scalar `u = α c / star α` of the flip has the norm of `c`:
+`star u * u = star c * c`. -/
 @[simp]
-theorem star_flipScalar_mul_self_eq_neg_one {c : 𝔸ᶠ[E]} (hc : star c * c = -1) :
-    star (W.flipScalar c) * W.flipScalar c = -1 := by
+theorem star_flipScalar_mul_self (c : 𝔸ᶠ[E]) :
+    star (W.flipScalar c) * W.flipScalar c = star c * c := by
   have h₁ : star (W.α : 𝔸ᶠ[E]) * star (↑W.α⁻¹ : 𝔸ᶠ[E]) = 1 := by
     rw [← star_mul, Units.inv_mul, star_one]
   have h₂ : (↑W.α⁻¹ : 𝔸ᶠ[E]) * W.α = 1 := Units.inv_mul _
   simp only [flipScalar_def, star_mul, star_star]
   linear_combination (star c * c) * (star (W.α : 𝔸ᶠ[E]) * star (↑W.α⁻¹ : 𝔸ᶠ[E])) * h₂ +
-    (star c * c) * h₁ + hc
+    (star c * c) * h₁
 
 variable {c : (𝔸ᶠ[E])ˣ} (hc : star (c : 𝔸ᶠ[E]) * c = -1)
   (hcO : (c : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
@@ -123,7 +103,7 @@ variable {c : (𝔸ᶠ[E])ˣ} (hc : star (c : 𝔸ᶠ[E]) * c = -1)
 /-- **The flip** of a dual pair, as a change of coordinates. -/
 def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.id ℂ) where
   realEquiv := Fock.pairFlipCoords s t (InfinitePlace E)
-  finEquiv := mulStarSwapEquiv c
+  finEquiv := c.mulStarSwapEquiv
   map_heisenbergDatum_realEquiv x y := Fock.heisenbergDatum_pairFlipCoords s t x y
   gaussian_realEquiv x := Fock.gaussian_pairFlipCoords s t x
   map_finiteDatum_finEquiv x y := by
@@ -132,12 +112,12 @@ def flipCoordChange : W.CoordChange (pairSigns (-t) s) (pairSigns s t) (RingHom.
     -- `ψ₀` takes the same value at a finite adele and at the negative of its conjugate.
     have h := W.selfDualAddChar_star (algebraMap E 𝔸ᶠ[E] 2⁻¹ * star (star y ⬝ᵥ x))
     simp only [star_mul, star_star, h2'] at h
-    simp only [RingHom.id_apply, finiteDatum_apply, star_mulStarSwapEquiv_dotProduct, hc,
+    simp only [RingHom.id_apply, finiteDatum_apply, Units.star_mulStarSwapEquiv_dotProduct, hc,
       neg_one_mul, mul_neg, ← h, mul_comm (star y ⬝ᵥ x)]
   finiteVacuum_finEquiv z := by
     refine W.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg _ (fun x ↦ ?_)
       (mulStarSwapEquiv_mem_piIntegralAdeles_iff hc hcO) z
-    rw [star_mulStarSwapEquiv_dotProduct, hc, neg_one_mul, neg_inj]
+    rw [Units.star_mulStarSwapEquiv_dotProduct, hc, neg_one_mul, neg_inj]
     exact (Matrix.star_dotProduct x x).symm
 
 /-- The real part of the flip is the flip of coordinates of the real dual pair. -/
@@ -151,13 +131,13 @@ coordinates; on adelic vectors, its finite part is `x ↦ u xᴴ`, `u = α c / s
 (`TauCeti.WeilData.flipCoordChange_equiv_apply`). -/
 @[simp]
 theorem flipCoordChange_finEquiv :
-    (W.flipCoordChange t s hc hcO).finEquiv = mulStarSwapEquiv c :=
+    (W.flipCoordChange t s hc hcO).finEquiv = c.mulStarSwapEquiv :=
   (rfl)
 
 /-- The transport of Fock vectors along the real part of the flip is the Fock flip of the real
 dual pair. -/
 @[simp]
-theorem flipCoordChange_realMap
+theorem flipCoordChange_realMap_apply
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s t))) :
     (W.flipCoordChange t s hc hcO).realMap v = Fock.pairFlip s t (InfinitePlace E) v := by
   ext y
@@ -165,6 +145,7 @@ theorem flipCoordChange_realMap
 
 /-- The flip on adelic vectors: `x ↦ ε_s xᴴ ε_t` at the infinite places and `x ↦ u xᴴ` at the
 finite places, `u = α c / star α`, in the coordinates of pairs of indices. -/
+@[simp]
 theorem flipCoordChange_equiv_apply (x : (m × n → InfiniteAdeleRing E) × (m × n → 𝔸ᶠ[E])) :
     (W.flipCoordChange t s hc hcO).equiv x =
       (fun p ↦ (((s p.1 * t p.2 : ℤˣ) : ℤ) : InfiniteAdeleRing E) * star (x.1 p.swap),
@@ -180,19 +161,20 @@ theorem flipCoordChange_equiv_apply (x : (m × n → InfiniteAdeleRing E) × (m 
     simp only [← Φ.infiniteAdeleToComplex_apply, map_mul, map_intCast,
       Φ.infiniteAdeleToComplex_star, Complex.star_def, map_inv₀, Complex.conj_ofReal]
     field_simp
-  · simp only [finCoord_apply, finCoord_symm_apply, mulStarSwapEquiv_apply, Pi.smul_apply,
+  · simp only [finCoord_apply, finCoord_symm_apply, Units.mulStarSwapEquiv_apply, Pi.smul_apply,
       Units.smul_def, smul_eq_mul, star_mul, flipScalar_def]
     ring
 
 /-- The inverse of the flip on adelic vectors: `y ↦ ε_t yᴴ ε_s` at the infinite places and
 `y ↦ -u yᴴ` at the finite places, `u = α c / star α`, in the coordinates of pairs of indices. -/
+@[simp]
 theorem flipCoordChange_equiv_symm_apply
     (y : (n × m → InfiniteAdeleRing E) × (n × m → 𝔸ᶠ[E])) :
     (W.flipCoordChange t s hc hcO).equiv.symm y =
       (fun q ↦ (((t q.1 * s q.2 : ℤˣ) : ℤ) : InfiniteAdeleRing E) * star (y.1 q.swap),
         fun q ↦ -W.flipScalar c * star (y.2 q.swap)) := by
   rw [ContinuousAddEquiv.symm_apply_eq, flipCoordChange_equiv_apply]
-  have hu := W.star_flipScalar_mul_self_eq_neg_one hc
+  have hu := (W.star_flipScalar_mul_self c).trans hc
   refine Prod.ext (funext fun p ↦ ?_) (funext fun p ↦ ?_)
   · have hst : (((s p.1 * t p.2 : ℤˣ) : ℤ) : InfiniteAdeleRing E) *
         (((t p.2 * s p.1 : ℤˣ) : ℤ) : InfiniteAdeleRing E) = 1 := by
@@ -346,7 +328,7 @@ theorem flipCoordChange_equiv_rationalVectors {V' : FramedHermitianSpace E (-t)}
   rw [flipCoordChange_equiv_apply, FramedHermitianSpace.rationalVectors_apply,
     FramedHermitianSpace.rationalVectors_apply]
   exact Prod.ext (mul_star_inv_frame_fst_hom_mulVec_swap V S h_inf γ)
-    (mul_star_inv_frame_snd_hom_mulVec_swap V S (W.star_flipScalar_mul_self_eq_neg_one hc) h_fin γ)
+    (mul_star_inv_frame_snd_hom_mulVec_swap V S ((W.star_flipScalar_mul_self c).trans hc) h_fin γ)
 
 /-- **The flip carries the rational vectors onto the rational vectors**: if `V'` has the infinite
 frame of `V` and the finite frame `star u • x_V`, `u = α c / star α`, the flip maps the rational
