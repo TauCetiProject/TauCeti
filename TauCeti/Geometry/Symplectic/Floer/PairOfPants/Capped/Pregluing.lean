@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
 
 /-!
 # Pre-gluing PSS planes into the ends of a pair of pants
@@ -688,21 +689,6 @@ private theorem exists_eventually_ae_eq_sum_and_norm_scaledEndError_le (ω : Sym
     exact floerOperator_preglueEnds_eq_sum ω hH hHs (hJp R) (hJv R) hJpe hx₁ hxp hu hv hvp huF hvF
       hRT hz
 
-/-- If `f` is almost everywhere a finite sum `∑ i, g i` of functions in `Lᵖ`, `1 ≤ p`, with
-`‖g i‖_p ≤ b i * e`, then `f` is in `Lᵖ` with `‖f‖_p ≤ (∑ i, b i) * e`. This closes both the `L²`
-and the `Lᵖ` estimates of the capped pre-gluing error below. -/
-private theorem memLp_and_toReal_eLpNorm_le_of_ae_eq_sum {α E ι : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] [Fintype ι] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p) {f : α → E}
-    {g : ι → α → E} (hfg : f =ᵐ[μ] ∑ i, g i) {b : ι → ℝ} {e : ℝ}
-    (hg : ∀ i, MemLp (g i) p μ ∧ (eLpNorm (g i) p μ).toReal ≤ b i * e) :
-    MemLp f p μ ∧ (eLpNorm f p μ).toReal ≤ (∑ i, b i) * e := by
-  refine ⟨(memLp_finsetSum' _ fun i _ ↦ (hg i).1).ae_eq hfg.symm, ?_⟩
-  rw [eLpNorm_congr_ae hfg]
-  refine (ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ ↦ (hg i).1.eLpNorm_ne_top)
-    (eLpNorm_sum_le hp)).trans ?_
-  rw [ENNReal.toReal_sum fun i _ ↦ (hg i).1.eLpNorm_ne_top, Finset.sum_mul]
-  exact Finset.sum_le_sum fun i _ ↦ (hg i).2
-
 /-- **The capped pre-gluing error in `L²`.** Let `u` be `C¹` on `S = ℂ ∖ {0, 1}` and solve there
 the Floer equation of the pair-of-pants perturbation of `C²` Hamiltonians `H_q` of period one, for
 structures `J_p`, and for each end `q` let `v_q` be `C¹`, of period one in `t`, and solve on the
@@ -770,7 +756,7 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le (ω : S
   -- Each term `λ⁻¹ 1_N Φ_q` has `L²` norm at most `2 c_q e^{-κ R}`.
   have hG (q : Puncture) := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (hΦ q).1 (hΦ q).2
     EventuallyEq.rfl
-  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum one_le_two hae fun q ↦
+  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hae fun q ↦
     ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
 
 /-- **The capped pre-gluing error in `Lᵖ` of the cylindrical metric.** Under the hypotheses of
@@ -856,7 +842,7 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
           (endBandCoord q z) := by
     filter_upwards [hae'] with z hz
     rw [hz, Finset.sum_apply, Finset.sum_apply, Finset.smul_sum]
-  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum Fact.out hsum fun q ↦
+  exact memLp_and_toReal_eLpNorm_le_of_ae_eq_sum hsum fun q ↦
     ⟨(hG q).1, (hG q).2.trans_eq (by ring)⟩
 
 end SymplecticForm
