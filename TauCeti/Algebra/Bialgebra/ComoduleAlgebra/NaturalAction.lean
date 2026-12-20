@@ -96,7 +96,7 @@ theorem _root_.AlgHom.comp_pointAct (φ : S →ₐ[R] T) (p : A →ₐ[R] S) (g 
   rw [AlgHom.pointAct_def, AlgHom.pointAct_def, ← AlgHom.comp_assoc, AlgHom.mapValue_apply,
     ofConv_toConv]
   congr 1
-  exact Algebra.TensorProduct.ext' fun a x ↦ by simp
+  exact Algebra.TensorProduct.comp_productMap p g.ofConv φ
 
 /-- The convolution unit fixes every point. -/
 @[simp]
@@ -232,7 +232,11 @@ private theorem coassoc_coactAlgHom :
     (α.coactAlgHom a)
   have hid : Algebra.TensorProduct.lift p (Algebra.TensorProduct.lift g g' fun _ _ ↦ .all _ _)
       (fun _ _ ↦ .all _ _) = AlgHom.id R _ := by
-    ext <;> simp [p, g, g']
+    have hinner : Algebra.TensorProduct.lift g g' (fun _ _ ↦ .all _ _) =
+        (includeRight : H ⊗[R] H →ₐ[R] A ⊗[R] (H ⊗[R] H)) :=
+      AlgHom.productMap_comp_includeLeft_includeRight _
+    rw [hinner]
+    exact Algebra.TensorProduct.lift_includeLeft_includeRight
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, hid,
     AlgHom.id_apply] at h1 h2 ⊢
   simp only [AlgHom.comp_apply] at h
