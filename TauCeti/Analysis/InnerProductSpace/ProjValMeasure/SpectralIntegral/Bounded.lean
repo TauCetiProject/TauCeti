@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Module.LinearPMap.ClosedGraph
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 
 /-!

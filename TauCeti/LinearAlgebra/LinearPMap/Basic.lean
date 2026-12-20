@@ -233,10 +233,13 @@ section FullDomain
 variable {K X Y : Type*} [Ring K] [AddCommGroup X] [Module K X]
   [AddCommGroup Y] [Module K Y]
 
-/-- Converting a full-domain partial linear map to a linear map and back retains its domain
-and action. -/
+/-- Converting a full-domain partial semilinear map to a semilinear map and back retains its
+domain and action. Mathlib's `LinearPMap.toLinearMap` and `LinearMap.toPMap` are semilinear,
+so this round trip is stated at that level. -/
 @[simp]
-theorem toLinearMap_toPMap_top (T : X →ₗ.[K] Y) (h : T.domain = ⊤) :
+theorem toLinearMap_toPMap_top {R S X' Y' : Type*} [Ring R] [Ring S] {σ : R →+* S}
+    [AddCommGroup X'] [Module R X'] [AddCommGroup Y'] [Module S Y']
+    (T : X' →ₛₗ.[σ] Y') (h : T.domain = ⊤) :
     (T.toLinearMap h).toPMap ⊤ = T := by
   symm
   apply LinearPMap.ext h

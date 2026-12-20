@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Generator.Closed
 import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
-import TauCeti.Topology.Algebra.Module.LinearPMap.ClosedGraph
+import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 
 /-!
 # Uniformly continuous semigroups
