@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.WithDensity
+-- Access the outer-measure construction of `Measure.pi`: the covers by boxes come from it.
+import all Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
+
+/-!
+# Sets of finite measure in a product of arbitrary measures
+
+Mathlib's product measure `MeasureTheory.Measure.pi μ` is defined for arbitrary factors, but most of
+its theory needs σ-finite factors. This file reduces statements about a finite measure with a
+density against `Measure.pi μ` to the σ-finite case: such a measure is carried by a box on whose
+sides the factors are σ-finite.
+
+## Main statements
+
+* `MeasureTheory.Measure.exists_sigmaFinite_restrict_subset_pi_union`: countably many sets of finite
+  product measure are covered by a box with σ-finite sides and the preimages of null sets of the
+  factors.
+* `MeasureTheory.Measure.exists_sigmaFinite_withDensity_pi_eq`: a density of finite integral against
+  `Measure.pi μ` gives the same measure against the product of the restrictions of the factors to
+  suitable measurable sets with σ-finite restriction, and vanishes almost everywhere off these sets
+  along almost every line parallel to an axis.
+-/
+
+public section
+
+open Function Set
+open scoped ENNReal
+
+namespace MeasureTheory.Measure
+
+variable {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+  {μ : ∀ i, Measure (α i)}
+
+/-- Countably many sets of finite measure for a product of arbitrary measures `μ i` are covered by
+the box of measurable sets `T i` on which `μ i` is σ-finite, together with the preimages of null
+sets `N i` of the factors. -/
+theorem exists_sigmaFinite_restrict_subset_pi_union {D : ℕ → Set (∀ i, α i)}
+    (hD : ∀ n, Measure.pi μ (D n) ≠ ∞) :
+    ∃ T N : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧
+      (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧ (∀ i, μ i (N i) = 0) ∧
+      ⋃ n, D n ⊆ univ.pi T ∪ ⋃ i, eval i ⁻¹' N i := by
+  have hcover (n) : ∃ t : ℕ → Set (∀ i, α i), D n ⊆ ⋃ k, t k ∧
+      ∀ k, (t k).Nonempty → ∏ i, μ i (eval i '' t k) ≠ ∞ := by
+    have hlt := (hD n).lt_top
+    rw [Measure.pi] at hlt
+    replace hlt := (le_toMeasure_apply _ _ _).trans_lt hlt
+    rw [OuterMeasure.pi, OuterMeasure.boundedBy_apply] at hlt
+    obtain ⟨t, ht⟩ := iInf_lt_iff.1 hlt
+    obtain ⟨hsub, hsum⟩ := iInf_lt_iff.1 ht
+    refine ⟨t, hsub, fun k hk ↦ ?_⟩
+    simpa [hk, piPremeasure] using ne_top_of_tsum_ne_top hsum.ne k
+  choose t hsub hfin using hcover
+  -- `T i` is the union of the hulls of the sides of finite measure, `N i` of the null sides.
+  let A (i : ι) (p : ℕ × ℕ) : Set (α i) := eval i '' t p.1 p.2
+  let H (i : ι) (p : ℕ × ℕ) : Set (α i) := ⋃ _ : μ i (A i p) ≠ ∞, toMeasurable (μ i) (A i p)
+  have hH (i p) : MeasurableSet (H i p) := .iUnion fun _ ↦ measurableSet_toMeasurable _ _
+  have hμH (i p) : μ i (H i p) < ∞ := by
+    by_cases h : μ i (A i p) = ∞
+    · simp [H, h]
+    · simpa [H, h] using lt_top_iff_ne_top.2 h
+  refine ⟨fun i ↦ ⋃ p, H i p, fun i ↦ ⋃ (p : ℕ × ℕ) (_ : μ i (A i p) = 0), A i p,
+    fun i ↦ .iUnion (hH i), fun i ↦ ?_, fun i ↦ ?_, iUnion_subset fun n x hx ↦ ?_⟩
+  · have hfinH (p) : IsFiniteMeasure ((μ i).restrict (H i p)) := ⟨by simpa using hμH i p⟩
+    exact sigmaFinite_restrict_iUnion_of_sigmaFinite
+  · exact measure_iUnion_null fun p ↦ measure_iUnion_null id
+  · obtain ⟨k, hk⟩ := mem_iUnion.1 (hsub n hx)
+    have hxA (i) : x i ∈ A i (n, k) := mem_image_of_mem _ hk
+    by_cases h0 : ∃ i, μ i (A i (n, k)) = 0
+    · obtain ⟨i, hi⟩ := h0
+      exact .inr (mem_iUnion.2 ⟨i, mem_iUnion₂.2 ⟨(n, k), hi, hxA i⟩⟩)
+    · refine .inl fun i _ ↦ mem_iUnion.2 ⟨(n, k), mem_iUnion.2 ⟨fun htop ↦ ?_,
+        subset_toMeasurable _ _ (hxA i)⟩⟩
+      exact hfin n k ⟨x, hk⟩ <| WithTop.prod_eq_top_iff.2
+        ⟨⟨i, Finset.mem_univ i, htop⟩, fun j _ ↦ not_exists.1 h0 j⟩
+
+/-- **Reduction to σ-finite factors.** Let `f` have finite integral for a product of arbitrary
+measures `μ i`. There are measurable sets `T i` on which `μ i` is σ-finite such that the measure
+with density `f` does not change when every `μ i` is restricted to `T i`. Moreover, along almost
+every line in direction `i`, the function `f` vanishes almost everywhere off `T i`. -/
+theorem exists_sigmaFinite_withDensity_pi_eq [DecidableEq ι] {f : (∀ i, α i) → ℝ≥0∞}
+    (hf : AEMeasurable f (Measure.pi μ)) (hfi : ∫⁻ x, f x ∂Measure.pi μ ≠ ∞) :
+    ∃ T : ∀ i, Set (α i), (∀ i, MeasurableSet (T i)) ∧ (∀ i, SigmaFinite ((μ i).restrict (T i))) ∧
+      (Measure.pi μ).withDensity f = (Measure.pi fun i ↦ (μ i).restrict (T i)).withDensity f ∧
+      ∀ i, ∀ᵐ x ∂Measure.pi μ, (f ∘ update x i) =ᵐ[(μ i).restrict (T i)ᶜ] 0 := by
+  obtain ⟨T, N, hT, hσ, hN, hsub⟩ := exists_sigmaFinite_restrict_subset_pi_union (μ := μ)
+    (D := fun n ↦ {x | (n + 1 : ℝ≥0∞)⁻¹ ≤ f x}) fun n ↦
+      ((meas_ge_le_lintegral_div hf (by simp) (by simp)).trans_lt
+        (ENNReal.div_lt_top hfi (by simp))).ne
+  have hzero {x} (hxT : x ∉ univ.pi T) (hxN : ∀ i, x i ∉ N i) : f x = 0 := by
+    by_contra h
+    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt h
+    rcases hsub (mem_iUnion.2 ⟨n, (ENNReal.inv_le_inv.2 le_self_add).trans hn.le⟩) with hx | hx
+    · exact hxT hx
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+      exact hxN i hi
+  have hNae : ∀ᵐ x ∂Measure.pi μ, ∀ i, x i ∉ N i :=
+    ae_pi_of_ae fun i ↦ measure_eq_zero_iff_ae_notMem.1 (hN i)
+  refine ⟨T, hT, hσ, ?_, fun i ↦ ?_⟩
+  · rw [← restrict_pi_pi_of_measurableSet μ hT, ← withDensity_indicator (.univ_pi hT)]
+    refine withDensity_congr_ae ?_
+    filter_upwards [hNae] with x hx
+    by_cases hxT : x ∈ univ.pi T
+    · rw [indicator_of_mem hxT]
+    · rw [indicator_of_notMem hxT, hzero hxT hx]
+  · filter_upwards [hNae] with x hx
+    filter_upwards [ae_restrict_mem (hT i).compl,
+      ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 (hN i))] with a haT haN
+    refine hzero (fun h ↦ haT (by simpa using h i (mem_univ i))) fun j ↦ ?_
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using haN
+    · simpa [hj] using hx j
+
+end MeasureTheory.Measure
