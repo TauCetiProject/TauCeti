@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.ODE.RungeKutta.SimplifyingAssumptions
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Polynomial.Integral
 
 /-!
@@ -42,6 +43,12 @@ satisfies `B(s)` is the collocation tableau of its nodes exactly when it satisfi
 * `TauCeti.ButcherTableau.eq_collocationTableau_iff`: a tableau with distinct nodes satisfying
   `B(s)` is the collocation tableau of its nodes iff it satisfies `C(s)`.
 
+* `TauCeti.ButcherTableau.SimplifyingB.sum_b_mul_eval`: under `B(m)` the quadrature rule of a
+  tableau integrates the polynomials of degree `< m` exactly over `[0, 1]`;
+  `TauCeti.ButcherTableau.SimplifyingB.injective_c`: under `B(2s - 1)` the nodes are distinct.
+* `TauCeti.sum_collocationTableau_b_mul_eval_of_orthogonal`: orthogonality of the node
+  polynomial extends exactness to higher degrees.
+
 ## References
 
 * E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
@@ -52,7 +59,7 @@ satisfies `B(s)` is the collocation tableau of its nodes exactly when it satisfi
 
 public section
 
-open Function Polynomial
+open Finset Function Polynomial
 
 namespace TauCeti
 
@@ -96,6 +103,93 @@ theorem sum_collocationTableau_b_mul_eval (hc : Injective c) {p : ℝ[X]} (hp : 
   rw [Lagrange.integral_eval_eq_sum_mul_integral_basis (s := Finset.univ) (fun _ _ _ _ h ↦ hc h)
     (by simpa using hp)]
   simp_rw [collocationTableau_b, mul_comm]
+
+/-- If the degree-`s` node polynomial is orthogonal on `[0, 1]` to polynomials of degree
+`< k`, collocation quadrature is exact on polynomials of degree `< s + k`. -/
+theorem sum_collocationTableau_b_mul_eval_of_orthogonal (hc : Injective c) {P : ℝ[X]}
+    (hP : P.degree = s) {k : ℕ}
+    (horth : ∀ q : ℝ[X], q.degree < k → ∫ t in (0 : ℝ)..1, q.eval t * P.eval t = 0)
+    (hroot : ∀ i, P.IsRoot (c i)) {p : ℝ[X]} (hp : p.degree < (s + k : ℕ)) :
+    ∑ j, (collocationTableau c).b j * p.eval (c j) = ∫ t in (0 : ℝ)..1, p.eval t := by
+  -- The quotient contributes zero by orthogonality and the remainder is integrated exactly.
+  have hne : P ≠ 0 := degree_ne_bot.mp (by rw [hP]; exact WithBot.natCast_ne_bot s)
+  set q := p / P
+  set r := p % P
+  have hpqr : p = P * q + r := (EuclideanDomain.div_add_mod p P).symm
+  have hr : r.degree < s := by simpa only [hP] using degree_mod_lt p hne
+  have hq : q.degree < k := by
+    rcases eq_or_ne q 0 with h | h
+    · simp [h]
+    have hPq : (P * q).degree < (s + k : ℕ) := by
+      rw [show P * q = p - r by rw [hpqr]; ring]
+      refine (degree_sub_le _ _).trans_lt (max_lt hp (hr.trans_le ?_))
+      exact_mod_cast (by omega : s ≤ s + k)
+    rw [degree_mul, hP, degree_eq_natDegree h] at hPq
+    rw [degree_eq_natDegree h]
+    norm_cast at hPq ⊢
+    omega
+  have hint (f g : ℝ[X]) : IntervalIntegrable (fun t ↦ f.eval t * g.eval t) MeasureTheory.volume
+      0 1 := ((Polynomial.continuous f).mul (Polynomial.continuous g)).intervalIntegrable _ _
+  calc ∑ j, (collocationTableau c).b j * p.eval (c j)
+      = ∑ j, (collocationTableau c).b j * r.eval (c j) := by
+        refine sum_congr rfl fun j _ ↦ ?_
+        rw [hpqr, eval_add, eval_mul, (hroot j).eq_zero, zero_mul, zero_add]
+    _ = ∫ t in (0 : ℝ)..1, r.eval t := sum_collocationTableau_b_mul_eval hc hr
+    _ = ∫ t in (0 : ℝ)..1, p.eval t := by
+        have h0 := horth q hq
+        have hsplit : ∫ t in (0 : ℝ)..1, p.eval t =
+            (∫ t in (0 : ℝ)..1, q.eval t * P.eval t) + ∫ t in (0 : ℝ)..1, r.eval t := by
+          rw [← intervalIntegral.integral_add (hint q P)
+            ((Polynomial.continuous r).intervalIntegrable _ _)]
+          refine intervalIntegral.integral_congr fun t _ ↦ ?_
+          rw [hpqr, eval_add, eval_mul, mul_comm]
+        rw [hsplit, h0, zero_add]
+
+namespace ButcherTableau
+
+variable {T : ButcherTableau s}
+
+/-- Under the simplifying assumption `B(m)`, the quadrature rule of the weights `b` and the nodes
+`c` integrates the polynomials of degree `< m` exactly over `[0, 1]`. -/
+theorem SimplifyingB.sum_b_mul_eval {m : ℕ} (hB : T.SimplifyingB m) {p : ℝ[X]}
+    (hp : p.degree < m) : ∑ i, T.b i * p.eval (T.c i) = ∫ t in (0 : ℝ)..1, p.eval t := by
+  rcases eq_or_ne p 0 with rfl | h0
+  · simp
+  have hn : p.natDegree < m := (natDegree_lt_iff_degree_lt h0).2 hp
+  simp only [eval_eq_sum_range' hn, mul_sum]
+  rw [intervalIntegral.integral_finsetSum fun k _ ↦
+    ((continuous_pow k).const_mul (p.coeff k)).intervalIntegrable (μ := MeasureTheory.volume) 0 1,
+    sum_comm]
+  refine sum_congr rfl fun k hk ↦ ?_
+  have hk' := ButcherTableau.simplifyingB_iff.1 hB k (mem_range.1 hk)
+  simp_rw [intervalIntegral.integral_const_mul, integral_pow, mul_left_comm (T.b _), ← mul_sum,
+    hk']
+  simp
+
+/-- The nodes of a tableau satisfying `B(2s - 1)` are distinct. -/
+theorem SimplifyingB.injective_c (hB : T.SimplifyingB (2 * s - 1)) : Injective T.c := by
+  by_contra hinj
+  set D := univ.image T.c
+  have hD : D.card < s := by
+    refine (card_image_le.trans_eq (card_fin s)).lt_of_ne fun h ↦ hinj ?_
+    have h' : D.card = (univ : Finset (Fin s)).card := by rw [card_univ, Fintype.card_fin, h]
+    exact fun i j hij ↦ card_image_iff.1 h' (mem_coe.2 (mem_univ i)) (mem_coe.2 (mem_univ j)) hij
+  set p : ℝ[X] := ∏ d ∈ D, (X - C d) ^ 2
+  have hmon : p.Monic := monic_prod_of_monic _ _ fun d _ ↦ (monic_X_sub_C d).pow 2
+  have hdeg : p.degree < (2 * s - 1 : ℕ) := by
+    rw [degree_eq_natDegree hmon.ne_zero, natDegree_prod_of_monic _ _
+      fun d _ ↦ (monic_X_sub_C d).pow 2]
+    simp only [natDegree_pow, natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one]
+    exact_mod_cast (by omega : D.card * 2 < 2 * s - 1)
+  have hzero : ∑ i, T.b i * p.eval (T.c i) = 0 := sum_eq_zero fun i _ ↦ by
+    rw [eval_prod, prod_eq_zero (mem_image_of_mem T.c (mem_univ i)) (by simp), mul_zero]
+  have hpos := Polynomial.integral_eval_pos hmon.ne_zero zero_lt_one fun x _ ↦ by
+    rw [eval_prod]
+    exact prod_nonneg fun d _ ↦ by rw [eval_pow]; positivity
+  rw [← hB.sum_b_mul_eval hdeg, hzero] at hpos
+  exact lt_irrefl 0 hpos
+
+end ButcherTableau
 
 /-- For distinct nodes, the collocation tableau satisfies the simplifying assumption `B(s)`. -/
 theorem simplifyingB_collocationTableau (hc : Injective c) :

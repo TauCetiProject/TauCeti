@@ -774,6 +774,20 @@ theorem det_vandermonde_append {R : Type*} [CommRing R] {n m : ℕ}
 
 variable {R K α : Type*} [CommRing R] [Field K] {n : ℕ}
 
+/-- A matrix over a domain vanishes if all its mixed power moments vanish for distinct
+row nodes and distinct column nodes, up to the respective Vandermonde degrees. -/
+theorem eq_zero_of_forall_sum_mul_pow_mul_pow_eq_zero [IsDomain R] {m : ℕ}
+    (M : Matrix (Fin m) (Fin n) R) {x : Fin m → R} {y : Fin n → R}
+    (hx : Function.Injective x) (hy : Function.Injective y)
+    (hmom : ∀ (k : Fin m) (l : Fin n),
+      ∑ i, (∑ j, M i j * y j ^ (l : ℕ)) * x i ^ (k : ℕ) = 0) :
+    M = 0 := by
+  ext i j
+  have hrow (l : Fin n) : (fun i ↦ ∑ j, M i j * y j ^ (l : ℕ)) = 0 :=
+    eq_zero_of_forall_pow_sum_mul_pow_eq_zero hx (hmom · l)
+  have := eq_zero_of_forall_pow_sum_mul_pow_eq_zero hy (v := M i) fun l ↦ congr_fun (hrow l) i
+  exact congr_fun this j
+
 /-- The product of the rectangular Vandermonde matrix with a vector `ξ` is the vector of values of
 the polynomial `∑ j, ξ j X ^ j` at the points. -/
 @[simp]
