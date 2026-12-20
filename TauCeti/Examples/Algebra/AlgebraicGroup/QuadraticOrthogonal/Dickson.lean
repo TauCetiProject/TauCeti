@@ -5,34 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Kernel
+public import TauCeti.Examples.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
 
 /-!
-# Examples of the Dickson invariant of the split orthogonal group scheme
+# Examples of the Dickson invariant and the special orthogonal group of the split form
 
 Checks on the Dickson invariant `D_q : O(q_{2n}) → ℤ/2ℤ`
-(`TauCeti.QuadraticOrthogonal.splitDicksonMap`).
+(`TauCeti.QuadraticOrthogonal.splitDicksonMap`) and on `SO(q_{2n}) = ker D_q`
+(`TauCeti.QuadraticOrthogonal.splitDicksonKernelGroupScheme`).
 
-* The split form `q₂` is `q = xy`.
+* The split form `q₂` is `q = xy` (`TauCeti.QuadraticForm.splitForm_two`).
 * Over `𝔽₂`, the swap `s` of the two coordinates is a point of `O(xy)`, with `det s = -1 = 1`
   while `D_q(s) = 1`. So in characteristic two the determinant does not detect the second
   component of `O(q)`, and the Dickson invariant does.
+* The identity and the swap are the only points of `O(xy)` over `𝔽₂`
+  (`TauCeti.QuadraticOrthogonal.mem_pointsSubgroup_proj_zero_one_zmod_two_iff`), so `SO(xy)(𝔽₂)` is
+  trivial, although `det` is `1` on both points.
 -/
 
 public section
 
 open Matrix
-open TauCeti.QuadraticForm (splitForm splitForm_apply)
+open TauCeti.QuadraticForm (splitForm splitForm_apply splitForm_two)
 
 namespace TauCeti.QuadraticOrthogonal
 
-/-- The split form `q₂` is `q = xy`, over every commutative ring. -/
-example {A : Type*} [CommRing A] : splitForm A (2 * 1) = QuadraticMap.proj 0 1 := by
-  ext x
-  rw [splitForm_apply, Fin.sum_univ_two]
-  simp only [QuadraticMap.proj_apply]
-  have h0 : (Fin.rev 0 : Fin (2 * 1)) = 1 := by decide
-  simp [h0]
+/-- The split form `q₂` is `q = xy` over every commutative ring, also in the form `2 * 1` of rank
+used by `O(q_{2n})`. -/
+example {A : Type*} [CommRing A] : splitForm A (2 * 1) = QuadraticMap.proj 0 1 :=
+  splitForm_two A
 
 /-- The swap of the two coordinates is a point of `O(xy)` over `𝔽₂`. -/
 example : nonsingInvUnit !![0, 1; 1, 0] (by simp [det_fin_two_of]) ∈
@@ -55,31 +57,34 @@ example (s : HopfAlgebra.points (R := ZMod 2)
       s.ofConv ((splitDicksonMap (ZMod 2) 1).hom
         (ConstantGroup.delta (ZMod 2) (Multiplicative (ZMod 2)) (Multiplicative.ofAdd 1))) = 1 := by
   refine ⟨by rw [hs, det_fin_two_of]; decide, ?_⟩
-  -- The coordinate isometry sends the two standard basis vectors to `(δ₁*, 0)` and `(0, δ₁)`.
-  have hc0 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)) = 0 := by decide
-  have hc1 : (Fin.castLE (by omega) (0 : Fin 1) : Fin (2 * 1)).rev = 1 := by decide
-  have e0 : splitFormIsometryEquiv (ZMod 2) 1 (Pi.single 0 1) = (LinearMap.proj 0, 0) := by
-    rw [← hc0, splitFormIsometryEquiv_single_castLE]
-  have e1 : splitFormIsometryEquiv (ZMod 2) 1 (Pi.single 1 1) = (0, Pi.single 0 1) := by
-    rw [← hc1, splitFormIsometryEquiv_single_rev_castLE]
-  -- In these coordinates `s` acts by its matrix, which swaps the two standard basis vectors.
-  have hs' (x : Fin (2 * 1) → ZMod 2) :
-      (splitPointsMulEquiv (ZMod 2) 1 (ZMod 2) s :
-          SplitEvenSpace (ZMod 2) 1 ≃ₗ[ZMod 2] SplitEvenSpace (ZMod 2) 1)
-        (splitFormIsometryEquiv (ZMod 2) 1 x) =
-        splitFormIsometryEquiv (ZMod 2) 1 (!![0, 1; 1, 0] *ᵥ x) := by
-    rw [splitPointsMulEquiv_apply, QuadraticMap.IsometryEquiv.symm_apply_apply, hs]
-  have m0 : !![(0 : ZMod 2), 1; 1, 0] *ᵥ Pi.single 0 1 = Pi.single 1 1 := by decide
-  have m1 : !![(0 : ZMod 2), 1; 1, 0] *ᵥ Pi.single 1 1 = Pi.single 0 1 := by decide
-  -- So `s` is the swap of `(δ₁*, 0)` and `(0, δ₁)`, which has Dickson invariant `1`.
-  have hsw : splitPointsMulEquiv (ZMod 2) 1 (ZMod 2) s = splitEvenSwap (ZMod 2) 0 := by
-    refine Subtype.ext (LinearEquiv.toLinearMap_injective (((Pi.basisFun (ZMod 2) (Fin (2 * 1))).map
-      (splitFormIsometryEquiv (ZMod 2) 1).toLinearEquiv).ext fun k ↦ ?_))
-    simp only [Module.Basis.map_apply, Pi.basisFun_apply, LinearEquiv.coe_toLinearMap,
-      QuadraticMap.IsometryEquiv.coe_toLinearEquiv, hs']
-    fin_cases k
-    · rw [Fin.zero_eta, m0, e0, e1, splitEvenSwap_apply_proj]
-    · rw [Fin.mk_one, m1, e0, e1, splitEvenSwap_apply_single]
-  rw [splitDicksonMap_delta, hsw, splitEvenDickson_splitEvenSwap]
+  rw [splitDicksonMap_delta, splitPointsMulEquiv_eq_splitEvenSwap s hs,
+    splitEvenDickson_splitEvenSwap]
+
+/-- **`SO(xy)(𝔽₂)` is trivial.** A point of `O(xy)` over `𝔽₂` has matrix the identity or the swap,
+and the swap has Dickson invariant `1`. So the identity is the only point of `SO(xy) = ker D_q`
+over `𝔽₂`, although `det` is `1` on both points. -/
+example (p : HopfAlgebra.points (R := ZMod 2)
+      (H := splitDicksonKernelCoordinateHopfAlgebra (ZMod 2) 1)
+      (CommAlgCat.of (ZMod 2) (ZMod 2))) : p = 1 := by
+  set H := coordinateHopfAlgebra (ZMod 2) (2 * 1) (splitForm (ZMod 2) (2 * 1))
+  set s := CommHopfAlgCat.quotientPointsHom H (splitDicksonKernelHopfIdeal (ZMod 2) 1)
+    (CommAlgCat.of (ZMod 2) (ZMod 2)) p
+  have hs : splitEvenDickson (splitPointsMulEquiv (ZMod 2) 1 (ZMod 2) s) = 0 :=
+    (mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff s).mp
+      (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ p)
+  -- The matrix of `s` preserves `q₂ = xy`, so it is the identity or the swap.
+  set g := pointsMulEquiv (ZMod 2) (2 * 1) (splitForm (ZMod 2) (2 * 1)) (ZMod 2) s
+  have hg : (g : GL (Fin (2 * 1)) (ZMod 2)) ∈
+      pointsSubgroup (ZMod 2) (2 * 1) (QuadraticMap.proj 0 1) (ZMod 2) := by
+    rw [← (splitForm_two (ZMod 2) : splitForm (ZMod 2) (2 * 1) = QuadraticMap.proj 0 1)]
+    exact g.property
+  rcases (mem_pointsSubgroup_proj_zero_one_zmod_two_iff _).mp hg with h | h
+  · apply CommHopfAlgCat.quotientPointsHom_injective H (splitDicksonKernelHopfIdeal (ZMod 2) 1)
+    rw [map_one]
+    apply (pointsMulEquiv (ZMod 2) (2 * 1) (splitForm (ZMod 2) (2 * 1)) (ZMod 2)).injective
+    rw [map_one]
+    exact Subtype.ext (Units.ext h)
+  · rw [splitPointsMulEquiv_eq_splitEvenSwap s h, splitEvenDickson_splitEvenSwap] at hs
+    exact absurd hs one_ne_zero
 
 end TauCeti.QuadraticOrthogonal
