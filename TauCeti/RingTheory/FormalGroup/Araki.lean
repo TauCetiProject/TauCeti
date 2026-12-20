@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FormalGroup.Typical.Expansion
-import TauCeti.RingTheory.FormalGroup.Typical.LogTransport
 
 /-!
 # Araki coefficients of the p-series
@@ -113,11 +112,9 @@ of the logarithm and `a_i` for the Araki coefficients, this is
 theorem natCast_mul_coeff_log_eq_sum_arakiCoeff [Algebra ℚ R] (hF : F.IsPTypical p) (n : ℕ) :
     (p : R) * coeff (p ^ n) F.log =
       ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log * F.arakiCoeff hp j ^ (p ^ (n - j)) := by
-  have hγ := hF.tautologicalCurve.mapCurve (F.nsmulHom p)
-  rw [TauCeti.FormalGroupHom.nsmulHom_mapCurve] at hγ
-  simp only [arakiCoeff_eq_pTypicalCoeff, ← hγ.coeff_subst_log_eq_sum_pTypicalCoeff hF hp.ne_zero n]
-  rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst,
-    subst_nsmulSeries_log, map_nsmul, nsmul_eq_mul]
+  simpa only [arakiCoeff_eq_pTypicalCoeff, TauCeti.FormalGroupHom.nsmulHom_mapCurve,
+    nsmulHom_toPowerSeries, coeff_one_nsmulSeries] using
+    (F.nsmulHom p).coeff_one_mul_coeff_log_eq_sum_pTypicalCoeff hp.ne_zero hF hF n
 
 /-- **The Araki coefficients are triangular in the logarithm.** Let `F` and `G` be `p`-typical laws
 over a `ℚ`-algebra whose logarithms agree in the degrees `p ^ k` for `k < n`. Then
