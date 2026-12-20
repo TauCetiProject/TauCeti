@@ -14,10 +14,11 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 /-!
 # Maxima of independent identically distributed samples
 
-The supremum of independent, identically distributed nonnegative samples equals their
-essential supremum almost surely. Consequently, the extended `Lᵖ` norms of their running
-maxima tend to that essential supremum for every nonzero exponent, including infinity.
-Neither boundedness nor a finite moment is required: an unbounded law gives limit infinity.
+The supremum of independent, identically distributed samples in a first-countable complete
+linear order equals their essential supremum almost surely. For nonnegative extended-real
+samples, the extended `Lᵖ` norms of their running maxima tend to that essential supremum for
+every nonzero exponent, including infinity. Neither boundedness nor a finite moment is
+required: an unbounded law gives limit infinity.
 
 The norm-valued form applies to independent copies of a random sum. Taking their maximum
 amplifies its moment norm up to its essential supremum, as used in sharp comparisons of
@@ -38,9 +39,11 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- The supremum of independent identically distributed nonnegative samples equals their
-essential supremum almost surely, allowing infinite values and a.e. measurable samples. -/
-theorem ae_iSup_eq_essSup_of_identDistrib {X : ℕ → Ω → ℝ≥0∞}
+/-- The supremum of independent identically distributed samples in a first-countable complete
+linear order equals their essential supremum almost surely, allowing a.e. measurable samples. -/
+theorem ae_iSup_eq_essSup_of_identDistrib {β : Type*} [CompleteLinearOrder β]
+    [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β]
+    [MeasurableSpace β] [OpensMeasurableSpace β] {X : ℕ → Ω → β}
     (hi : iIndepFun X μ) (hd : ∀ n, IdentDistrib (X n) (X 0) μ μ) :
     (fun ω ↦ ⨆ n, X n ω) =ᵐ[μ] fun _ ↦ essSup (X 0) μ := by
   have := hi.isProbabilityMeasure
@@ -67,7 +70,7 @@ theorem ae_iSup_eq_essSup_of_identDistrib {X : ℕ → Ω → ℝ≥0∞}
     exact hn.trans_le (le_iSup (fun n ↦ Y n ω) n)
   have hupper (n : ℕ) : ∀ᵐ ω ∂μ, Y n ω ≤ essSup (Y 0) μ := by
     rw [← (hdY n).essSup_eq]
-    exact ENNReal.ae_le_essSup _
+    exact ae_le_essSup
   filter_upwards [hlower, ae_all_iff.2 hupper, ae_all_iff.2 heq] with ω hl hu hxy
   rw [essSup_congr_ae (heq 0)]
   simp_rw [hxy]
@@ -99,7 +102,7 @@ theorem tendsto_eLpNorm_partialSups_of_identDistrib {X : ℕ → Ω → ℝ≥0�
 sample norms tend to the essential supremum of one sample norm. This holds for every
 nonzero exponent, with no moment or boundedness assumption. -/
 theorem tendsto_eLpNorm_partialSups_eNorm_of_identDistrib {E : Type*}
-    [TopologicalSpace E] [ContinuousENorm E] [MeasurableSpace E] [BorelSpace E]
+    [TopologicalSpace E] [ContinuousENorm E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {X : ℕ → Ω → E} (hi : iIndepFun X μ)
     (hd : ∀ n, IdentDistrib (X n) (X 0) μ μ) {p : ℝ≥0∞} (hp : p ≠ 0) :
     Tendsto (fun n ↦ eLpNorm (partialSups (fun i ω ↦ ‖X i ω‖ₑ) n) p μ)
