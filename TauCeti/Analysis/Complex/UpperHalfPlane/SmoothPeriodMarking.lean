@@ -82,7 +82,8 @@ theorem periodMarking_mk (τ σ : ℍ) (z : ℂ) :
 theorem periodMarking_self (τ : ℍ) : τ.periodMarking τ = Diffeomorph.refl _ _ _ := by
   ext x
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
-  rw [periodMarking_mk, periodChange_self_apply, Diffeomorph.coe_refl, id_eq]
+  rw [periodMarking_mk, PeriodPair.periodChange_self, ContinuousLinearEquiv.refl_apply,
+    Diffeomorph.coe_refl, id_eq]
 
 /-- Consecutive changes of periods compose to the direct change of periods. -/
 @[simp]

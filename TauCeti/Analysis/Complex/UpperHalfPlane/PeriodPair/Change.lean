@@ -68,9 +68,4 @@ theorem det_periodChange (τ σ : ℍ) :
     periodChange_apply τ σ Complex.I, Complex.add_im, Complex.smul_im, smul_eq_mul, zero_add,
     Complex.I_im, coe_im, one_div_mul_eq_div]
 
-/-- The period change from a parameter to itself fixes each point. -/
-theorem periodChange_self_apply (τ : ℍ) (z : ℂ) :
-    τ.periodPair.periodChange τ.periodPair z = z := by
-  simp
-
 end UpperHalfPlane
