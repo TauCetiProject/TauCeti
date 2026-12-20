@@ -103,7 +103,7 @@ theorem complexLinearPart_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I
 variable {cov J}
 
 /-- An endomorphism squaring to `-1` sends `T (T w)` to `-w`. -/
-private theorem apply_apply_eq_neg_of_comp_eq_neg_id {W : Type*} [AddCommGroup W] [Module ℝ W]
+theorem apply_apply_eq_neg_of_comp_eq_neg_id {W : Type*} [AddCommGroup W] [Module ℝ W]
     [TopologicalSpace W] [IsTopologicalAddGroup W] {T : W →L[ℝ] W}
     (h : T.comp T = -ContinuousLinearMap.id ℝ W) (w : W) : T (T w) = -w := by
   simpa using DFunLike.congr_fun h w

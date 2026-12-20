@@ -129,8 +129,7 @@ theorem IsMetricCompatible.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero
     (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪J y a, b⟫) (hdφ : TauCeti.mextDeriv φ x = 0)
     (a b : TangentSpace I x) :
     covT.hom covT J x (J x a) (J x b) = -covT.hom covT J x a b := by
-  have hJJ (v : TangentSpace I x) : J x (J x v) = -v := by
-    simpa using congrArg (fun L ↦ L v) (hJ₂ x)
+  have hJJ := apply_apply_eq_neg_of_comp_eq_neg_id (hJ₂ x)
   have hJskew (v w : TangentSpace I x) : ⟪J x v, w⟫ = -⟪v, J x w⟫ := by
     rw [← hJo, hJJ, inner_neg_left]
   -- `(∇_u φ)(v, w) = ⟪(∇_u J) v, w⟫`.
@@ -162,7 +161,7 @@ theorem IsMetricCompatible.hom_apply_self_eq_neg_of_mextDeriv_eq_zero
     (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪J y a, b⟫) (hdφ : TauCeti.mextDeriv φ x = 0)
     (v : TangentSpace I x) :
     covT.hom covT J x (J x v) v = -J x (covT.hom covT J x v v) := by
-  have hJJ : J x (J x v) = -v := by simpa using congrArg (fun L ↦ L v) (hJ₂ x)
+  have hJJ := apply_apply_eq_neg_of_comp_eq_neg_id (hJ₂ x) v
   have h := hcovT.hom_apply_apply_eq_neg_of_mextDeriv_eq_zero htor hJ hJ₂ hJo hφ hφJ hdφ v (J x v)
   rw [hJJ, map_neg, neg_inj] at h
   rw [h, hom_apply_apply_anticomm hJ hJ₂]
