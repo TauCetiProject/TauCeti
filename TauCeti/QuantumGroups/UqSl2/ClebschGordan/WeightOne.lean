@@ -88,17 +88,8 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
       (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
       (basis q 2 (ε * δ) 2) =
         (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
-  have h := clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 2
-  have hfirst := clebschGordanInclusion_vec (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 1
-  simp only [Fin.val_zero] at h hfirst
-  rw [quantumFactorial_one, quantumInteger_one hq.sub_inv_ne_zero, pow_one, inv_one,
-    one_smul] at hfirst
-  have hfirstImage : f q • clebschGordanVector q 1 ε 1 δ 0 =
-      tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
-        ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
-    rw [← hfirst]
-    simpa only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one] using
-      clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
+  have h := congrArg (fun x => f q • x)
+    (clebschGordanInclusion_one_one_basis_zero_one q ε δ hq)
   have haction : f q •
       (tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
         ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0)) =
@@ -107,12 +98,12 @@ variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
     simp [smul_add, smul_comm (f q), quantumInteger_one hq.sub_inv_ne_zero,
       ← vec_coe, smul_tmul', tmul_smul, quantumInteger_two hq.sub_inv_ne_zero,
       add_smul, zpow_neg, smul_smul, mul_comm]
-  rw [pow_two, mul_smul, hfirstImage,
-    haction, quantumFactorial_succ, quantumFactorial_one,
-    quantumInteger_one hq.sub_inv_ne_zero, one_mul] at h
+  rw [haction, ← LinearMap.map_smul] at h
+  simp only [← vec_coe, Fin.val_one, Nat.cast_one, f_smul_vec, one_add_one_eq_two,
+    LinearMap.map_smul_of_tower] at h
   have hne : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by norm_num)
-  norm_num only [← vec_coe, smul_smul, ← mul_assoc, inv_mul_cancel₀ hne, one_mul] at h ⊢
-  exact h
+  norm_num only [← vec_coe] at h ⊢
+  exact (smul_right_injective _ hne) h
 
 end GenericLowering
 

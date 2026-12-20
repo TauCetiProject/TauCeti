@@ -476,6 +476,11 @@ private theorem rightVecZero_coords [Fact (q ≠ 0)]
   simp only [tmul_add, tmul_smul, map_add, map_smul, tripleRightCoord_tmul, smul_eq_mul]
   norm_num
 
+private theorem vec_eq_basis_of_cast (m : ℕ) (ε : ℤˣ)
+    (j : ℤ) (i : Fin (m + 1)) (hi : (i : ℤ) = j) :
+    vec q m ε j = basis q m ε i := by
+  rw [← hi, vec_coe]
+
 private theorem rightVecTwo_coords [Fact (q ≠ 0)]
     (hq : IsGenericQuantumParameter q) (ε δ ζ : ℤˣ) :
     tripleRightCoord ε δ ζ 0 0 1 (rightVecTwo hq ε δ ζ) = 1 ∧
@@ -489,14 +494,15 @@ private theorem rightVecTwo_coords [Fact (q ≠ 0)]
       clebschGordanVector_one (q := q) 1 ε 2 (δ * ζ)
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := δ) (δ := ζ) hq 0 (vec q 2 (δ * ζ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 δ 0) (vec q 1 ζ 0) := by
-    simpa only [← vec_coe, Fin.val_zero, Nat.cast_zero] using
+    simpa only [← vec_eq_basis_of_cast 2 _ 0 0 rfl,
+      ← vec_eq_basis_of_cast 1 _ 0 0 rfl] using
       clebschGordanInclusion_one_one_basis_zero_zero q δ ζ hq
   rw [rightVecTwo, clebschGordanRightInclusion_vec_zero]
   simp only [Fin.val_zero, hin, map_add, LinearMap.map_smul_of_tower, tensorMap_tmul,
     LinearMap.id_apply]
   have h01 := clebschGordanInclusion_one_one_basis_zero_one q δ ζ hq
-  simp only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
-    add_comm] at h01
+  simp only [← vec_eq_basis_of_cast 2 _ 1 1 rfl,
+    ← vec_eq_basis_of_cast 1 _ 0 0 rfl, ← vec_eq_basis_of_cast 1 _ 1 1 rfl, add_comm] at h01
   rw [h01, h00]
   simp only [tmul_add, tmul_smul, map_add, map_smul, tripleRightCoord_tmul, smul_eq_mul]
   constructor <;> norm_num
@@ -534,14 +540,15 @@ private theorem spinHalf_two_eq [Fact (q ≠ 0)]
       clebschGordanVector_one (q := q) 2 (ε * δ) 1 ζ
   have h00 : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0 (vec q 2 (ε * δ) 0) =
       tmul ℂ (UqSl2 q) (vec q 1 ε 0) (vec q 1 δ 0) := by
-    simpa only [← vec_coe, Fin.val_zero, Nat.cast_zero] using
+    simpa only [← vec_eq_basis_of_cast 2 _ 0 0 rfl,
+      ← vec_eq_basis_of_cast 1 _ 0 0 rfl] using
       clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq
   rw [clebschGordanLeftInclusion_vec_zero] at hexp
   simp only [Fin.val_zero, mul_zero, tsub_zero, hin, map_add,
     LinearMap.map_smul_of_tower, tensorMap_tmul, LinearMap.id_apply] at hexp
   have h01 := clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
-  simp only [← vec_coe, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one,
-    add_comm] at h01
+  simp only [← vec_eq_basis_of_cast 2 _ 1 1 rfl,
+    ← vec_eq_basis_of_cast 1 _ 0 0 rfl, ← vec_eq_basis_of_cast 1 _ 1 1 rfl, add_comm] at h01
   rw [h00, h01] at hexp
   simpa only [add_tmul, ← smul_tmul', map_add, LinearMapClass.map_smul_of_tower (S := UqSl2 q),
     assoc_tmul] using hexp
