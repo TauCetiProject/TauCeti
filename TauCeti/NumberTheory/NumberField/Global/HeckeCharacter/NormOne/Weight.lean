@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.CharacterExtension
@@ -42,6 +43,8 @@ predicate.
 * `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one`: a character
   with a weight and a tame part on `Q` is trivial at every norm-one idele with infinite part `1`
   whose finite part is an everywhere-integral finite idele reducing to `1` at the places of `Q`.
+* `TauCeti.CMType.exists_hasWeightTamePart_torsionOrder_mul`: characters with trivial tame part
+  exist in every weight that is a multiple of the number of roots of unity of `E`.
 
 ## References
 
@@ -233,6 +236,28 @@ theorem exists_hasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
   -- On `H` the extension is `χ₀`; `χ.domRestrict H` and `g` evaluate definitionally to `χ x`
   -- and to the finite idele of `x`.
   exact (DFunLike.congr_fun hχH ⟨x, hx⟩).trans (hχ₀ ⟨x, hx⟩)
+
+/-- **Characters of weight a multiple of the number of roots of unity.** For every
+`d : InfinitePlace E → ℤ`, some character of the norm-one ideles, trivial on the principal ones,
+has trivial tame part and weight `t • d` (read in `Φ`), where `t` is the number of roots of unity
+of `E`: such weights are trivial on the integers `u` of `E` with `u ū = 1`, which are roots of
+unity. -/
+theorem exists_hasWeightTamePart_torsionOrder_mul (Φ : CMType E)
+    (d : InfinitePlace E → ℤ) :
+    ∃ μ : U →ₜ* Circle,
+      (∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1) ∧
+        Φ.HasWeightTamePart (Q := ∅) (fun v ↦ (Units.torsionOrder E : ℤ) * d v) 1 μ := by
+  refine CMType.exists_hasWeightTamePart Φ _ 1 fun u hU hu ↦ ?_
+  -- `u` is the image of a unit of `𝓞 E`, a root of unity since its idele has norm one.
+  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
+    ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
+  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
+  have hpow : ((u' : 𝓞 E) : E) ^ Units.torsionOrder E = 1 := by
+    simpa using congrArg (fun x : (𝓞 E)ˣ ↦ ((x : 𝓞 E) : E)) (Units.pow_torsionOrder_eq_one E htor)
+  simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]
+  refine Finset.prod_eq_one fun v _ ↦ ?_
+  rw [zpow_mul, zpow_natCast]
+  simp [← map_pow, hpow]
 
 end TauCeti.CMType
 

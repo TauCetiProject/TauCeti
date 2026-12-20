@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Wei
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Two characters of `U(1)` with separated algebraic values
@@ -76,28 +75,6 @@ noncomputable def normOneTwist (υ : HeckeCharacter E) (μ : U →ₜ* Circle)
   ofNormOne (Circle.toUnitsHom.comp μ) (fun x hx ↦ by simp [hμ x hx]) * υ ^ (-k) *
     normPow E ((j : ℂ) - (k : ℂ) / 2)
 
-/-- **Characters of weight a multiple of the number of roots of unity.** For every
-`d : InfinitePlace E → ℤ`, some character of the norm-one ideles, trivial on the principal ones,
-has trivial tame part and weight `t • d` (read in `Φ`), where `t` is the number of roots of unity
-of `E`: such weights are trivial on the integers `u` of `E` with `u ū = 1`, which are roots of
-unity. -/
-theorem _root_.TauCeti.CMType.exists_hasWeightTamePart_torsionOrder_mul (Φ : CMType E)
-    (d : InfinitePlace E → ℤ) :
-    ∃ μ : U →ₜ* Circle,
-      (∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1) ∧
-        Φ.HasWeightTamePart (Q := ∅) (fun v ↦ (Units.torsionOrder E : ℤ) * d v) 1 μ := by
-  refine CMType.exists_hasWeightTamePart Φ _ 1 fun u hU hu ↦ ?_
-  -- `u` is the image of a unit of `𝓞 E`, a root of unity since its idele has norm one.
-  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
-    ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
-  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
-  have hpow : ((u' : 𝓞 E) : E) ^ Units.torsionOrder E = 1 := by
-    simpa using congrArg (fun x : (𝓞 E)ˣ ↦ ((x : 𝓞 E) : E)) (Units.pow_torsionOrder_eq_one E htor)
-  simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]
-  refine Finset.prod_eq_one fun v _ ↦ ?_
-  rw [zpow_mul, zpow_natCast]
-  simp [← map_pow, hpow]
-
 /-- The value of `θ_{k,j}(μ)` at (the idele of) a finite idele `y`:
 `μ(y / conj y) · υ(y)^{-k} · [y]^{k/2 - j}`, where `[y]` is the generalized index of `y`
 (`NumberField.FiniteAdeleRing.genIndex`). -/
@@ -144,57 +121,6 @@ private theorem apply_ideleDivConj_eq_of_normOneTwist_eq {μ₀ μ₁ : U →ₜ
   have h := mul_right_cancel₀ hυ (mul_right_cancel₀ (Complex.ofReal_ne_zero.mpr (hr j').ne') heq)
   simp only [finitePart_apply, ofNormOne_apply_mk] at h
   exact Circle.ext (by simpa using h)
-
-/-- **The base change of a character of weight supported at one place is nontrivial at split
-non-units.** Let `ν` be a character of the norm-one ideles, trivial on the principal ones, of
-weight `d` (read in `Φ`) and some tame part, with `d` supported at one infinite place `v₀` and
-nonzero there. At a finite place `w` with `conj w ≠ w` and a non-unit `ϖ` of `E_w`, the base change
-`y ↦ ν(y / conj y)` is not `1` at the finite idele `ϖ` concentrated at `w`. A power of `ϖ` is, up
-to an integral unit, an element `γ ∈ E` with `(conj γ / γ) ^ d(v₀) = 1`; but `γ` has nonzero
-valuation at `w` and valuation zero at `conj w`. -/
-theorem _root_.TauCeti.CMType.HasWeightTamePart.finitePart_ofNormOne_unitsOfAdicCompletion_ne_one
-    {Φ : CMType E}
-    {Q : Finset (HeightOneSpectrum (𝓞 E))} {d : InfinitePlace E → ℤ}
-    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    {ν : U →ₜ* Circle} (hν : Φ.HasWeightTamePart d ψ ν)
-    (hνp : ∀ x : U, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E →
-      Circle.toUnitsHom.comp ν x = 1)
-    {v₀ : InfinitePlace E} (hsupp : ∀ v, v ≠ v₀ → Φ.weightToDefault d v = 0)
-    (hd : Φ.weightToDefault d v₀ ≠ 0) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) ≠ 1) :
-    (ofNormOne (Circle.toUnitsHom.comp ν) hνp).finitePart (unitsOfAdicCompletion E w ϖ) ≠ 1 := by
-  intro hνy
-  obtain ⟨N, hN, hpow⟩ := exists_pow_finitePart_ofNormOne_eq_prod hνp fun x hx ↦ by
-    rw [ContinuousMonoidHom.comp_toFun, Circle.coe_toUnitsHom_apply]
-    exact hν.coe_apply_of_toFiniteIdele_eq_one x hx
-  obtain ⟨γ, hγ, hγpow⟩ := hpow (unitsOfAdicCompletion E w ϖ)
-  rw [hνy, Units.val_one, one_pow, prod_zpow_neg_normOneInfinityType_of_support hsupp,
-    ← map_zpow₀] at hγpow
-  have hγ' : (complexConj E (γ : E) / γ) ^ Φ.weightToDefault d v₀ = 1 :=
-    v₀.embedding.injective (by rw [hγpow.symm, map_one])
-  -- The valuations of `γ` at `w` and at `conj w`.
-  have hcomp (v : HeightOneSpectrum (𝓞 E)) :
-      Valued.v ((unitsProj E v (unitsOfAdicCompletion E w ϖ) : v.adicCompletion E)) ^ N =
-        v.valuation E (γ : E) := by
-    have h := (mem_integralUnits_iff.mp hγ) v
-    rw [← coe_unitsProj_apply, map_div, map_pow, unitsProj_unitEmbedding, Units.val_div_eq_div_val,
-      Units.val_pow_eq_pow_val, map_div₀, map_pow] at h
-    rw [← HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
-    exact (div_eq_one_iff_eq (by simp)).mp h
-  have h1 := hcomp w
-  rw [unitsProj_unitsOfAdicCompletion] at h1
-  have h2 := hcomp w.conjPlace
-  rw [unitsProj_unitsOfAdicCompletion_of_ne hw, Units.val_one, map_one, one_pow] at h2
-  have hconj : w.valuation E (complexConj E (γ : E)) = 1 := by
-    rw [h2, ← HeightOneSpectrum.valuation_complexConj]
-    -- `(complexConj E).toRingEquiv γ` is `complexConj E γ` by definition.
-    rfl
-  have h3 := congrArg (w.valuation E) hγ'
-  rw [map_zpow₀, map_div₀, hconj, map_one, ← h1, one_div, inv_zpow, inv_eq_one, ← zpow_natCast,
-    ← zpow_mul] at h3
-  -- `Valued.v ϖ ≠ 1` has no nonzero power equal to `1`.
-  rw [zpow_eq_one_iff_right₀ zero_le hϖ] at h3
-  exact mul_ne_zero (by exact_mod_cast hN.ne') hd h3
 
 /-- **Two characters with separated algebraic values.** Let `E` be a CM field with CM type `Φ`
 and `υ` a Hecke character of `E`. For every `e : InfinitePlace E → ℤ` there are characters `μ₀`,
