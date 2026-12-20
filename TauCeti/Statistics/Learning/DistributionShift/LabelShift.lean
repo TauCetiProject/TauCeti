@@ -29,16 +29,20 @@ reweighted by `w y`, which gives three identities:
   feature law with respect to the source one, and where it vanishes the division by zero
   happens on a target-null set;
 * the **risk identity**: the target risk of every loss is the source risk weighted by `w y`;
-* the **confusion-matrix identity** (Lipton, Wang and Smola): for every classifier `h : X → ι`,
-  the target law of its predictions is `C w`, with the source confusion matrix
-  `C i j = PS(Y = j, h(X) = i)`; so `w = C⁻¹ (PT(h(X) = i))_i` when `C` is invertible.
+* the **confusion-matrix identity** (Lipton, Wang and Smola): for every map `h : X → ι`, the vector
+  `(PT(h(X) = i))_i` of target masses is `C w`, with the source confusion matrix
+  `C i j = PS(Y = j, h(X) = i)`; so `w = C⁻¹ (PT(h(X) = i))_i` when `C` is invertible. For a
+  measurable classifier `h` this vector is the target law of its predictions; for a nonmeasurable
+  `h` the masses are outer measures, and they need not form a law.
 
 ## Main results
 
-* `MeasureTheory.Measure.measureReal_compProd_singleton_prod_eq_setIntegral`: the posterior
-  correction.
-* `MeasureTheory.Measure.integral_compProd_eq_integral_measureReal_div_mul`: the risk identity.
-* `MeasureTheory.Measure.measureReal_compProd_eq_mulVec`: the confusion-matrix identity.
+* `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral`:
+  the posterior correction.
+* `MeasureTheory.Measure.AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul`:
+  the risk identity.
+* `MeasureTheory.Measure.AbsolutelyContinuous.measureReal_compProd_eq_mulVec`: the
+  confusion-matrix identity.
 * `MeasureTheory.Measure.labelShift_spec`: the three together, with
   `w = C⁻¹ (PT(h(X) = i))_i` for an invertible confusion matrix `C`.
 
@@ -64,8 +68,8 @@ variable {ι X : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι]
 omit [IsFiniteMeasure pT] in
 /-- On the fibre over a class `j`, the target law is the source law multiplied by the class
 weight `pT {j} / pS {j}`. -/
-private theorem measureReal_compProd_inter_eq_mul [SFinite pT] (hac : pT ≪ pS) (j : ι)
-    (T : Set (ι × X)) :
+private theorem AbsolutelyContinuous.measureReal_compProd_inter_eq_mul [SFinite pT]
+    (hac : pT ≪ pS) (j : ι) (T : Set (ι × X)) :
     (pT ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) =
       pT.real {j} / pS.real {j} * (pS ⊗ₘ κ).real (Prod.fst ⁻¹' {j} ∩ T) := by
   by_cases hκ : IsSFiniteKernel κ
@@ -80,8 +84,8 @@ private theorem measureReal_compProd_inter_eq_mul [SFinite pT] (hac : pT ≪ pS)
 continuous with respect to the source class law `pS`, both finite, then for every loss `L` the
 target risk `∫ L d(pT ⊗ₘ κ)` is the source risk weighted by `pT {y} / pS {y}`. No integrability
 is needed: for a loss that is not target-integrable both sides vanish. -/
-theorem integral_compProd_eq_integral_measureReal_div_mul [Countable ι] (hac : pT ≪ pS)
-    (L : ι × X → ℝ) :
+theorem AbsolutelyContinuous.integral_compProd_eq_integral_measureReal_div_mul [Countable ι]
+    (hac : pT ≪ pS) (L : ι × X → ℝ) :
     ∫ z, L z ∂(pT ⊗ₘ κ) = ∫ z, (pT.real {z.1} / pS.real {z.1}) * L z ∂(pS ⊗ₘ κ) := by
   rw [integral_compProd_eq_integral_rnDeriv_mul pS pT κ hac L]
   refine integral_congr_ae (ae_compProd_of_ae_fst κ
@@ -92,11 +96,13 @@ theorem integral_compProd_eq_integral_measureReal_div_mul [Countable ι] (hac : 
     measureReal_def, measureReal_def]
 
 /-- **The confusion-matrix identity** (Lipton, Wang and Smola). Under label shift with
-`pT ≪ pS`, for a finite kernel `κ` and any classifier `h : X → ι`, the target law of the
-predictions `h(x)` is the source confusion matrix `C i j = PS(Y = j, h(X) = i)` applied to the
-class weights `pT {j} / pS {j}`. No measurability of `h` is needed. -/
-theorem measureReal_compProd_eq_mulVec [Fintype ι] (hac : pT ≪ pS) [IsFiniteKernel κ]
-    (h : X → ι) :
+`pT ≪ pS`, for a finite kernel `κ` and any map `h : X → ι`, the vector of target masses
+`PT(h(X) = i)` is the source confusion matrix `C i j = PS(Y = j, h(X) = i)` applied to the class
+weights `pT {j} / pS {j}`. No measurability of `h` is needed: in general this is an identity of
+outer masses, and for a measurable classifier `h` the left side is the target law of the
+predictions `h(x)`. -/
+theorem AbsolutelyContinuous.measureReal_compProd_eq_mulVec [Fintype ι] (hac : pT ≪ pS)
+    [IsFiniteKernel κ] (h : X → ι) :
     (fun i ↦ (pT ⊗ₘ κ).real {z | h z.2 = i}) =
       (Matrix.of fun i j ↦ (pS ⊗ₘ κ).real {z | z.1 = j ∧ h z.2 = i}) *ᵥ
         (fun j ↦ pT.real {j} / pS.real {j}) := by
@@ -106,7 +112,7 @@ theorem measureReal_compProd_eq_mulVec [Fintype ι] (hac : pT ≪ pS) [IsFiniteK
   rw [← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _), Matrix.mulVec,
     dotProduct]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [measureReal_compProd_inter_eq_mul hac, Matrix.of_apply, mul_comm, ofPred_and]
+  rw [hac.measureReal_compProd_inter_eq_mul, Matrix.of_apply, mul_comm, ofPred_and]
   -- `Prod.fst ⁻¹' {j}` and `{a | a.1 = j}` agree by definition of the preimage
   rfl
 
@@ -141,8 +147,8 @@ source feature law. Then the target posterior is `w j q x j / ∑_l w l q x l` w
 `w l = pT {l} / pS {l}`, relative to the target feature law `PT_X`. The denominator is the density
 of `PT_X` with respect to `PS_X`; it vanishes only on a `PT_X`-null set, where the quotient takes
 the junk value `0`. -/
-theorem measureReal_compProd_singleton_prod_eq_setIntegral [Fintype ι] (hac : pT ≪ pS)
-    [IsMarkovKernel κ] (q : X → ι → ℝ) (hqS : ∀ j (B : Set X), MeasurableSet B →
+theorem AbsolutelyContinuous.measureReal_compProd_singleton_prod_eq_setIntegral [Fintype ι]
+    (hac : pT ≪ pS) [IsMarkovKernel κ] (q : X → ι → ℝ) (hqS : ∀ j (B : Set X), MeasurableSet B →
       (pS ⊗ₘ κ).real ({j} ×ˢ B) = ∫ x in B, q x j ∂((pS ⊗ₘ κ).map Prod.snd))
     (j : ι) {B : Set X} (hB : MeasurableSet B) :
     (pT ⊗ₘ κ).real ({j} ×ˢ B) = ∫ x in B, (pT.real {j} / pS.real {j}) * q x j /
@@ -165,8 +171,8 @@ theorem measureReal_compProd_singleton_prod_eq_setIntegral [Fintype ι] (hac : p
       ← sum_measureReal_preimage_singleton_inter hfst _ (measure_ne_top _ _),
       integral_finsetSum _ fun l _ ↦ (hterm l).1.integrableOn]
     refine congrArg ENNReal.ofReal (Finset.sum_congr rfl fun l _ ↦ ?_)
-    rw [measureReal_compProd_inter_eq_mul hac, ← Set.prod_eq, hqS l B hB, integral_const_mul]
-  rw [Set.prod_eq, measureReal_compProd_inter_eq_mul hac, ← Set.prod_eq, hqS j B hB,
+    rw [hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS l B hB, integral_const_mul]
+  rw [Set.prod_eq, hac.measureReal_compProd_inter_eq_mul, ← Set.prod_eq, hqS j B hB,
     ← integral_const_mul, hX, setIntegral_withDensity_eq_setIntegral_toReal_smul₀
       (f := fun x ↦ ENNReal.ofReal (D x))
       (ENNReal.measurable_ofReal.comp_aemeasurable hDint.aemeasurable).restrict
@@ -186,9 +192,10 @@ variable (pS pT κ) in
 finite laws of the classes, `κ` a common Markov kernel of class-conditional feature laws, and `q`
 a source posterior. With the class weights `w j = pT {j} / pS {j}`:
 the target posterior is `w j q x j / ∑_l w l q x l`; the target risk of every loss is the source
-risk weighted by `w`; and for every classifier `h`, the target law of the predictions is `C w`
-for the source confusion matrix `C i j = PS(Y = j, h(X) = i)`, so that `w = C⁻¹ (PT(h = i))_i`
-when `C` is invertible. -/
+risk weighted by `w`; and for every map `h : X → ι`, the vector `(PT(h = i))_i` of target masses
+is `C w` for the source confusion matrix `C i j = PS(Y = j, h(X) = i)`, so that
+`w = C⁻¹ (PT(h = i))_i` when `C` is invertible. For a measurable classifier `h` the vector
+`(PT(h = i))_i` is the target law of the predictions; otherwise its entries are outer masses. -/
 theorem labelShift_spec [Fintype ι] [DecidableEq ι] (hac : pT ≪ pS) [IsMarkovKernel κ]
     (q : X → ι → ℝ)
     (hqS : ∀ j (B : Set X), MeasurableSet B →
@@ -206,10 +213,10 @@ theorem labelShift_spec [Fintype ι] [DecidableEq ι] (hac : pT ≪ pS) [IsMarko
             (fun j ↦ pT.real {j} / pS.real {j}) =
               (Matrix.of fun i j ↦ (pS ⊗ₘ κ).real {z | z.1 = j ∧ h z.2 = i})⁻¹ *ᵥ
                 (fun i ↦ (pT ⊗ₘ κ).real {z | h z.2 = i})) := by
-  refine ⟨fun j B hB ↦ measureReal_compProd_singleton_prod_eq_setIntegral hac q hqS j hB,
-    integral_compProd_eq_integral_measureReal_div_mul hac, fun h ↦
-      ⟨measureReal_compProd_eq_mulVec hac h, fun hdet ↦ ?_⟩⟩
+  refine ⟨fun j B hB ↦ hac.measureReal_compProd_singleton_prod_eq_setIntegral q hqS j hB,
+    hac.integral_compProd_eq_integral_measureReal_div_mul, fun h ↦
+      ⟨hac.measureReal_compProd_eq_mulVec h, fun hdet ↦ ?_⟩⟩
   have := Matrix.invertibleOfIsUnitDet _ hdet
-  exact (Matrix.inv_mulVec_eq_vec (measureReal_compProd_eq_mulVec hac h)).symm
+  exact (Matrix.inv_mulVec_eq_vec (hac.measureReal_compProd_eq_mulVec h)).symm
 
 end MeasureTheory.Measure
