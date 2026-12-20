@@ -283,7 +283,7 @@ private theorem map_liouvilleMeasure_restrict_preimage_eq_of_tsum [T2Space M]
   set L : (Fin n → ℝ) → StrongDual ℝ E := fun a ↦ ∑ j, a j • B j
   have hLB : L = B.equivFunL.symm := funext fun a ↦ (B.equivFun_symm_apply a).symm
   have hL : MeasurableEmbedding L := hLB ▸ B.equivFunL.symm.toHomeomorph.measurableEmbedding
-  have hLvol : volume.map L = B.addHaar := hLB ▸ B.measurePreserving_equivFunL_symm.map_eq
+  have hLvol : MeasurePreserving L volume B.addHaar := hLB ▸ B.measurePreserving_equivFunL_symm
   ext A hA
   rw [Measure.map_apply hm hA, Measure.restrict_apply (hm hA), smul_apply,
     withDensity_apply _ hA, Measure.restrict_restrict hA, smul_eq_mul, inter_comm, ← hunion,
@@ -308,7 +308,8 @@ private theorem map_liouvilleMeasure_restrict_preimage_eq_of_tsum [T2Space M]
                 (hY i)))).restrict]
         exact congrArg _ (lintegral_congr fun a ↦ hv (L a))
     _ = ENNReal.ofReal (2 * Real.pi) ^ n * ∫⁻ c in A ∩ C, v c ∂B.addHaar := by
-        rw [inter_comm, ← setLIntegral_indicator hC, ← hLvol, hL.restrict_map, hL.lintegral_map]
+        rw [inter_comm, ← setLIntegral_indicator hC]
+        exact congrArg _ (hLvol.setLIntegral_comp_preimage_emb hL _ _)
 
 /-- **The Duistermaat–Heckman density over free values is `(2π)ⁿ` times the reduced volume.** Let
 a connected commutative Lie group `G` with `n = dim G` act properly on a second-countable
