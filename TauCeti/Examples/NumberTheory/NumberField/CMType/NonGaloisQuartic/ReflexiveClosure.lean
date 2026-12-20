@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.NonGaloisQuartic.DoubleReflex
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Closure
-import TauCeti.Algebra.Ring.Subring.PowerSum
+import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic

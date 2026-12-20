@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import Mathlib.Tactic.NormNum.IsSquare
-import TauCeti.Algebra.Ring.Subring.PowerSum
+import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
