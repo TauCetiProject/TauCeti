@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Neck
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -43,11 +42,14 @@ points `φ'_q(s, 0)` of the receiving pair of pants for `s → ∞` and at the p
 of the inserted one for `s → -∞`.
 
 The chains of levels along the four free ends, the ends `r ≠ q` of `S` and the inputs `p ≠ ∞` of
-`S'` read through `ψ_{Lₖ}`, are those of
-`exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`, which persist along every
-further subsequence of the one that theorem extracts, so applying the theorem here to the solutions
-along that subsequence puts all of them on one subsequence. The bubble trees at the bubbling points
-and the energy carried by the necks between the pieces and the levels are not treated here.
+`S'` read through `ψ_{Lₖ}`, are not part of this statement. They are those of
+`exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`, which needs more
+hypotheses: the solutions converge along every free end to given orbits, and `Jₖ` is the end
+structure at every height beyond some `T₀`. When the solutions also satisfy these, those chains
+persist along every further subsequence of the one that theorem extracts, so applying the theorem
+here to the solutions along that subsequence puts all of them on one subsequence. The bubble trees
+at the bubbling points and the energy carried by the necks between the pieces and the levels are
+not treated here.
 
 ## References
 
@@ -146,10 +148,12 @@ on the neck `φ'_q(s, t)`, `2 ≤ s ≤ Lₖ - 2`. Then along a subsequence `φ`
   `y q` to `y' ∞`: its orbits `γ 0, …, γ m` satisfy `γ 0 = y q` and `γ m = y' ∞` when `m > 0`,
   and `y q = y' ∞` when there is no level.
 
-The chains of levels along the free ends of
-`exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation` hold along every further
-subsequence of the one that theorem extracts, so they also hold along the subsequence this theorem
-extracts from the solutions along it, and their matching clause identifies their first orbits with
+The chains of levels along the free ends are not part of this statement. When the solutions also
+satisfy the hypotheses of `exists_pos_forall_exists_strictMono_forall_levels_plumbedPerturbation`
+(convergence along each free end to given orbits `x r`, `x' p`, and `Jₖ` equal to the end
+structures at every height beyond some `T₀`), its chains hold along every further subsequence of
+the one it extracts, so applying this theorem to the solutions along that subsequence puts them on
+the subsequence this theorem extracts, and their matching clause identifies their first orbits with
 the end orbits `y r` and `y' p` read in the positive end charts. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_plumbedPerturbation_longNeck
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hHa : ∀ r, Periodic (Ha r) 1)
