@@ -12,8 +12,9 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 # Detecting scalar linearity through a comparison square
 
 A faithful scalar-linear functor detects scalar linearity of a functor composed with it.
-Together with Mathlib's detection through a full essentially surjective functor on the source,
-this proves invariance under a naturally commuting square of scalar-linear comparisons.
+An essentially surjective linear functor detects linearity by precomposition, even without
+fullness (`CategoryTheory.Functor.linear_of_essSurj_comp`). Together these detection results
+give invariance under a naturally commuting square of scalar-linear comparisons.
 In particular, scalar-linear equivalences of source and target preserve linearity. The opposite of
 a linear functor is linear (`CategoryTheory.Functor.op_linear`).
 
@@ -75,6 +76,21 @@ theorem map_smul_id_comp_map {R : Type*} [Semiring R] {C D : Type*} [Category* C
     H.map (r • 𝟙 X) ≫ H.map f = H.map f ≫ H.map (r • 𝟙 Y) := by
   rw [← H.map_comp, ← H.map_comp, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
     Category.comp_id]
+
+/-- A linear essentially surjective functor detects linearity by precomposition.
+Fullness is unnecessary since linearity can be checked on scalar multiples of identity
+morphisms. -/
+lemma linear_of_essSurj_comp (F : C ⥤ D) [F.Linear R] [F.EssSurj]
+    (G : D ⥤ E) [(F ⋙ G).Linear R] : G.Linear R := by
+  rw [Functor.linear_iff]
+  intro X r
+  let e := F.objObjPreimageIso X
+  have h : G.map (r • 𝟙 (F.obj (F.objPreimage X))) =
+      r • 𝟙 (G.obj (F.obj (F.objPreimage X))) := by
+    rw [← F.map_id, ← F.map_smul, ← Functor.comp_map, Functor.map_smul, Functor.map_id]
+    rfl
+  rw [← cancel_epi (G.map e.hom), ← map_smul_id_comp_map, h]
+  simp
 
 /-- **Natural additive maps are linear.** Let `Q : C ⥤ D` be an `R`-linear functor, `X` an object
 of `D`, and `G : C ⥤ ModuleCat R` a functor on which a scalar `r` acts through `G.map (r • 𝟙 N)`,
