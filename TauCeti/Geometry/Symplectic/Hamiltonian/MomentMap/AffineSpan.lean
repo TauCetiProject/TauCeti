@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
-import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
 # The affine span of the image of a moment map
@@ -61,9 +60,6 @@ Neither closedness of `σ` nor equivariance of `μ` is used, and `M` need not be
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_dualCoannihilator_vectorSpan_range_iff`: for a group
   action, `ξ` annihilates the direction of the affine span of `μ(M)` exactly when every
   `exp (t ξ)` acts trivially.
-* `TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_fundamental_eq_zero`: a
-  left-invariant derivation lies in the Lie algebra of the kernel of a group action exactly when
-  the fundamental vector field of its value at the identity vanishes; no moment map is involved.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_lieSubalgebraOfSubgroup_ker_iff_forall_apply_eq`: a
   left-invariant derivation lies in the Lie algebra of the kernel of the action exactly when the
   component of `μ` along its value at the identity is constant.
@@ -228,22 +224,6 @@ theorem mem_dualCoannihilator_vectorSpan_range_iff
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rw [h.dualCoannihilator_vectorSpan_range hσ,
     InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff]
-
-omit [PreconnectedSpace M] in
-/-- **The Lie algebra of the kernel of an action.** For a smooth action of a Lie group `G`, a
-left-invariant derivation `D`, with value `ξ` at the identity, lies in the Lie algebra of the kernel
-`⋂ₓ G_x` of the action exactly when the fundamental vector field `ξ_M` vanishes. -/
-theorem _root_.TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_fundamental_eq_zero
-    {D : LeftInvariantDerivation I G} :
-    D ∈ Lie.lieSubalgebraOfSubgroup (I := I) (MulAction.toPermHom G M).ker ↔
-      InfinitesimalAction.fundamental I G I' M (leftInvariantDerivationEquivGroupLieAlgebra
-        (I := I) (G := G) BoundarylessManifold.isInteriorPoint D) = 0 := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have hK : IsClosed ((MulAction.toPermHom G M).ker : Set G) := isClosed_ker_toPermHom G M fun x ↦
-    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous
-  rw [← InfinitesimalAction.mem_ker_toLinearMap_iff,
-    InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff, Lie.mem_lieSubalgebraOfSubgroup hK]
-  simp [Equiv.Perm.ext_iff, lieExp_eq_mulInvariantExp]
 
 /-- **The Lie algebra of the kernel of a Hamiltonian action.** For a moment map of a smooth action
 of a Lie group `G` on a preconnected manifold with a nondegenerate form, a left-invariant
