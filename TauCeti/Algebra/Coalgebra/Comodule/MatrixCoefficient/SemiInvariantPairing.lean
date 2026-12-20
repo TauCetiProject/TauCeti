@@ -167,7 +167,11 @@ theorem pairing_eq_of_matrixCoefficient_eq [Module.Flat R C]
   have hχ : χ ∈ f.semiInvariantFunctionals h P := by
     have hadd := add_mem (Hom.comp_mem_semiInvariantFunctionals (prodFst : Hom R C P V) φ.property)
       (Hom.comp_mem_semiInvariantFunctionals (prodSnd : Hom R C P W) ψ.property)
-    exact (LinearMap.ext fun _ ↦ rfl : _ = χ) ▸ hadd
+    have hsum : φ.val ∘ₗ (prodFst : Hom R C P V).toLinearMap +
+        ψ.val ∘ₗ (prodSnd : Hom R C P W).toLinearMap = χ := by
+      rw [prodFst_toLinearMap, prodSnd_toLinearMap]
+      exact LinearMap.ext fun x ↦ (LinearMap.coprod_apply φ.val ψ.val x).symm
+    exact hsum ▸ hadd
   have hi := Φ.naturality i m ⟨χ, hχ⟩
   have hj := Φ.naturality j n ⟨χ, hχ⟩
   simp only [hχi, hχj, Subtype.coe_eta] at hi hj
