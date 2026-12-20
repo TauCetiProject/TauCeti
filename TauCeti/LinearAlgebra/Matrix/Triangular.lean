@@ -541,8 +541,9 @@ theorem blockDiagonalPart_map [Zero S] [DecidableEq α] {T : Type*} [Zero T] (M 
 
 /-- Diagonal block projection commutes with multiplication on both sides by matrices
 supported on the diagonal blocks. -/
-theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι] [Semiring S]
-    [DecidableEq α] {μ : ι → α} {D E : Matrix ι ι S} (A : Matrix ι ι S)
+theorem blockDiagonalPart_mul_mul_of_blockDiagonal {ι S α : Type*} [Fintype ι]
+    [NonUnitalNonAssocSemiring S] [DecidableEq α] {μ : ι → α} {D E : Matrix ι ι S}
+    (A : Matrix ι ι S)
     (hD : ∀ i j, μ i ≠ μ j → D i j = 0) (hE : ∀ i j, μ i ≠ μ j → E i j = 0) :
     (D * A * E).blockDiagonalPart μ = D * A.blockDiagonalPart μ * E := by
   ext i j

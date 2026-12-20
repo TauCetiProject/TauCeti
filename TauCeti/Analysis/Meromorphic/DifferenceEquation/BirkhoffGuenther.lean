@@ -275,7 +275,7 @@ private theorem bgNormalizeTarget_blockDiffOp (q : 𝕜ˣ) {m n : ℤ} (hmn : m 
       Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv, Matrix.map_kronecker,
       Matrix.transpose_map, Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
   rw [bgNormalizeTarget_apply, zpow_smul_blockDiffOp]
-  rw [Matrix.mul_map_sub_mul_map_cancel _ B.mul_inv]
+  rw [RingHom.mul_map_sub_mul_map_cancel _ B.mul_inv]
   simp only [Matrix.smul_mul, Matrix.vec_sub,
     Matrix.vec_smul,
     ← hvec, hshift, Matrix.vec_map]
@@ -977,24 +977,24 @@ namespace TauCeti
 
 section PointwiseModels
 
-variable {K m : Type*} [Field K]
+variable {K m n : Type*} [Field K]
 
 /-- The pointwise row-scaled graded model matrix with `(i, j)` entry `C i j * z^(-μ i)`. -/
-def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m m K :=
+def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m n K) (z : K) : Matrix m n K :=
   RingHom.scaleRowsByWeight (RingHom.id K) (fun d ↦ z ^ (-d)) μ C
 
 /-- Entrywise formula for `scaleRowsBySlopeEval`. -/
-@[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m m K) (z : K) (i j : m) :
+@[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m n K) (z : K)
+    (i : m) (j : n) :
     scaleRowsBySlopeEval μ C z i j = C i j * z ^ (-μ i) := by
   simp [scaleRowsBySlopeEval, mul_comm]
 
 /-- Slope scaling is left multiplication by the diagonal of negative slope powers. -/
 theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
-    (μ : m → ℤ) (C : Matrix m m K) (z : K) :
+    (μ : m → ℤ) (C : Matrix m n K) (z : K) :
     scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
   rw [scaleRowsBySlopeEval, RingHom.scaleRowsByWeight_eq_diagonal_mul]
-  rw [← RingHom.mapMatrix_apply, RingHom.mapMatrix_id, RingHom.id_apply]
-  simp only [Function.comp_def]
+  simp only [RingHom.coe_id, Matrix.map_id, Function.comp_def]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
 theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
@@ -1058,14 +1058,14 @@ theorem meromorphicAt_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedFie
 
 /-- The entries of the graded model are meromorphic at zero. -/
 theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    (μ : m → ℤ) (C : Matrix m n 𝕜) (i : m) (j : n) :
     MeromorphicAt (fun z ↦ scaleRowsBySlopeEval μ C z i j) 0 := by
   simp only [scaleRowsBySlopeEval_apply]
   exact (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
 
 /-- The pointwise graded model represents the slope-scaled germ. -/
 @[simp↓] theorem meromorphicGerms_mk_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    (μ : m → ℤ) (C : Matrix m n 𝕜) (i : m) (j : n) :
     meromorphicGerms.mk (fun z ↦ scaleRowsBySlopeEval μ C z i j)
         (meromorphicAt_scaleRowsBySlopeEval μ C i j) =
       meromorphicGerms.scaleRowsBySlope μ C i j := by
@@ -1076,7 +1076,7 @@ theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedFie
 
 /-- Graded model entries are differentiable off zero. -/
 theorem differentiableOn_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
+    (μ : m → ℤ) (C : Matrix m n 𝕜) (i : m) (j : n) :
     DifferentiableOn 𝕜 (fun z ↦ scaleRowsBySlopeEval μ C z i j) {0}ᶜ := by
   simp_rw [scaleRowsBySlopeEval_apply]
   exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul (C i j)

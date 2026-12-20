@@ -625,9 +625,10 @@ theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k
 
 /-- If `B * B' = 1`, then entrywise mapping by `f` gives
 `(X * B.map f - Y) * B'.map f = X - Y * B'.map f`. -/
-theorem mul_map_sub_mul_map_cancel {K L α β : Type*} [CommSemiring K] [Ring L]
-    [Fintype β] [DecidableEq β] (f : K →+* L) {B B' : Matrix β β K} (hB : B * B' = 1)
-    (X Y : Matrix α β L) :
+theorem _root_.RingHom.mul_map_sub_mul_map_cancel {K L α β γ : Type*}
+    [NonAssocSemiring K] [Ring L] [Fintype β] [Fintype γ] [DecidableEq β]
+    (f : K →+* L) {B : Matrix β γ K} {B' : Matrix γ β K} (hB : B * B' = 1)
+    (X : Matrix α β L) (Y : Matrix α γ L) :
     (X * B.map f - Y) * B'.map f = X - Y * B'.map f := by
   rw [Matrix.sub_mul, Matrix.mul_assoc, Matrix.map_mul_map_eq_one _ f hB, Matrix.mul_one]
 

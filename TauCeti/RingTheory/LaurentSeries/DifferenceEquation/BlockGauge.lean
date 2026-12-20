@@ -108,7 +108,7 @@ theorem isUnit_scaleRowsBySlope [Semiring R] [Fintype ι] [DecidableEq ι] (μ :
 
 /-- Conjugating `scaleRowsBySlope μ C` by a constant Levi element `D ∈ leviSubgroup μ R`
 conjugates `C` by `D`. -/
-theorem conj_scaleRowsBySlope_of_mem_leviSubgroup
+theorem _root_.Matrix.conj_scaleRowsBySlope_of_mem_leviSubgroup
     [CommRing R] [Fintype ι] [DecidableEq ι]
     {μ : ι → ℤ} (C : Matrix ι ι R) {D : GL ι R} (hD : D ∈ leviSubgroup μ R) :
     D.val.map (algebraMap R R⸨X⸩) * scaleRowsBySlope μ C *
@@ -239,8 +239,8 @@ theorem blockDiffOp_bijective [Fintype α] (q : Kˣ) {m n : ℤ} (hmn : m < n)
       rw [← HahnSeries.C_eq_algebraMap]
     dsimp only [L, Function.comp_apply]
     rw [Matrix.smulMulRightInvLinearEquiv_apply, hB'_eq, single_smul_blockDiffOp]
-    simpa only [A', B'] using Matrix.mul_map_sub_mul_map_cancel
-      (HahnSeries.C (Γ := ℤ) (R := K)) B.mul_inv (X.map (rescale q)) (A' * X)
+    simpa only [A', B'] using (HahnSeries.C (Γ := ℤ) (R := K)).mul_map_sub_mul_map_cancel
+      B.mul_inv (X.map (rescale q)) (A' * X)
   exact (L.bijective.of_comp_iff' _).mp
     (hcomp ▸ Matrix.rescale_map_sub_mul_mul_bijective A' B' q hA' hB')
 
@@ -534,6 +534,15 @@ theorem formalGauge_eq_mul_of_gauge (q : Kˣ) {μ : ι → ℤ} {C : GL ι K}
   exact Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq (rescale q)
     (formalGauge_map_rescale_mul q hC hA₁_tri hA₁_diag) heq
 
+attribute [local instance 1100] HahnSeries.instAlgebra in
+omit [DecidableEq ι] in
+private theorem map_rescale_map_C_mul_mul_map_C (q : Kˣ) (P : Matrix ι ι K)
+    (F : Matrix ι ι K⸨X⸩) (Q : Matrix ι ι K) :
+    (P.map HahnSeries.C * F * Q.map HahnSeries.C).map (rescale q) =
+      P.map HahnSeries.C * F.map (rescale q) * Q.map HahnSeries.C := by
+  simp only [HahnSeries.C_eq_algebraMap]
+  exact Matrix.map_map_algebraMap_mul_mul_map_algebraMap (rescale q).toLinearMap P F Q
+
 /-- Conjugating a system by a constant Levi element `D ∈ leviSubgroup μ K` conjugates its
 `formalGauge` by `D`. -/
 theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
@@ -560,17 +569,13 @@ theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : 
       scaleRowsBySlope μ ((D * C * D⁻¹).val.blockDiagonalPart μ) =
       (D' * A * Di') * (D' * F * Di') := by
     have hmap : (D' * F * Di').map (rescale q) = D' * F.map (rescale q) * Di' := by
-      have hconstant (M : Matrix ι ι K) :
-          (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) := by
-        rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
-        ext i j
-        simp only [Matrix.map_apply, HahnSeries.C_apply, rescale_single, zpow_zero,
-          Units.val_one, one_mul]
-      simp only [D', Di', Matrix.map_mul, hconstant]
+      dsimp only [D', Di']
+      rw [algebraMap_eq_C_comp, Algebra.algebraMap_self, RingHom.comp_id]
+      exact map_rescale_map_C_mul_mul_map_C q D.val F D⁻¹.val
     rw [Units.val_mul, Units.val_mul,
       Matrix.blockDiagonalPart_mul_mul_of_blockDiagonal C.val ((mem_leviSubgroup μ).mp hD)
         ((mem_leviSubgroup μ).mp (inv_mem hD)),
-      ← conj_scaleRowsBySlope_of_mem_leviSubgroup (C.val.blockDiagonalPart μ) hD,
+      ← (C.val.blockDiagonalPart μ).conj_scaleRowsBySlope_of_mem_leviSubgroup hD,
       hmap]
     have h := congrArg (Matrix.GeneralLinearGroup.innerAut
       (Matrix.GeneralLinearGroup.map (algebraMap K K⸨X⸩) D))

@@ -248,11 +248,8 @@ theorem exists_map_laurentSeries_eq_formalGauge_iff_of_isBirkhoffGuenther
   have hF₀ : formalGauge q hC_tri
           hA₀.blockTriangular
           (fun _ _ h ↦ hA₀.apply_of_eq h) = 1 := by
-    apply Eq.symm
-    apply eq_formalGauge q hC_tri _ _ blockUnitriangular_one
-    rw [Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup μ).mp hC),
-      map_laurentSeries_scaleRowsBySlope, Matrix.map_one _ (map_zero _) (map_one _),
-      Matrix.one_mul, Matrix.mul_one]
+    convert formalGauge_scaleRowsBySlope q hC_tri using 2
+    rw [Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup μ).mp hC)]
   have hiff := exists_map_laurentSeries_eq_formalGauge_mul_inv_iff_of_isBirkhoffGuenther
     q hq hC hA₀ hA
   rwa [hF₀, inv_one, Matrix.mul_one, eq_comm (a := scaleRowsBySlope μ C.val)] at hiff
