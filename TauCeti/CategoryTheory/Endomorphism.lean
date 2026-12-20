@@ -168,8 +168,11 @@ theorem comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal {C : Type*} [Category* 
     (hi : ∀ b c, i ≫ (σ (b, b, c)).asHom = (ρ c).asHom ≫ i)
     (hp : ∀ a b, (σ (a, b, b)).asHom ≫ p = p ≫ (ρ a).asHom) (h : i ≫ p = 𝟙 X) (a b c : G) :
     i ≫ (σ (a, b, c)).asHom ≫ p = (ρ (a * b⁻¹ * c)).asHom := by
-  have hs : ((a, b, c) : G × G × G) = (a * b⁻¹, 1, 1) * (b, b, c) := by simp
-  rw [hs, map_mul, End.mul_asHom, Category.assoc, hp, ← Category.assoc, hi, Category.assoc,
-    ← Category.assoc i, h, Category.id_comp, map_mul ρ _ c, End.mul_asHom]
+  have hσ : (σ (a, b, c)).asHom = (σ (b, b, c)).asHom ≫ (σ (a * b⁻¹, 1, 1)).asHom := by
+    rw [← End.mul_asHom, ← map_mul]
+    simp
+  have hρ : (ρ (a * b⁻¹ * c)).asHom = (ρ c).asHom ≫ (ρ (a * b⁻¹)).asHom := by
+    rw [map_mul, End.mul_asHom]
+  simp only [hσ, hρ, Category.assoc, hp, reassoc_of% (hi b c), reassoc_of% h]
 
 end TauCeti

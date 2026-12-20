@@ -24,9 +24,9 @@ and so gives the relation between excursion operators for products and inverses 
 
 ## Main declarations
 
-* `TauCeti.tripleContraction`: the contraction of three morphisms.
-* `TauCeti.tripleContraction_eq`: the value of the contraction.
-* `TauCeti.tripleContraction_asHom_eq_asHom_mul_inv_mul`: the case of a group action.
+* `Quiver.Hom.tripleContraction`: the contraction of three morphisms.
+* `Quiver.Hom.tripleContraction_eq`: the value of the contraction.
+* `MonoidHom.tripleContraction_asHom_eq_asHom_mul_inv_mul`: the case of a group action.
 
 The same identity for an action of `G × G × G` on one object, which needs no monoidal category, is
 `TauCeti.comp_asHom_comp_eq_asHom_mul_inv_mul_of_diagonal` in `CategoryTheory/Endomorphism.lean`.
@@ -51,30 +51,30 @@ variable [MonoidalCategory C] {X Y Z W : C} [HasRightDual X] [HasRightDual Y]
 
 /-- Insert the coevaluation of `X` in front of `Z`, apply `f`, the mate of `g`, and `h` to the
 factors of `X ⊗ Xᘁ ⊗ Z`, and contract the last two factors with the evaluation of `Y`. -/
-def tripleContraction (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) : Z ⟶ W :=
+def _root_.Quiver.Hom.tripleContraction (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) : Z ⟶ W :=
   (λ_ Z).inv ≫ η_ X Xᘁ ▷ Z ≫ (α_ X Xᘁ Z).hom ≫ (f ⊗ₘ gᘁ ⊗ₘ h) ≫ W ◁ ε_ Y Yᘁ ≫ (ρ_ W).hom
 
-theorem tripleContraction_def (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) :
-    tripleContraction f g h = (λ_ Z).inv ≫ η_ X Xᘁ ▷ Z ≫ (α_ X Xᘁ Z).hom ≫
+theorem _root_.Quiver.Hom.tripleContraction_def (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) :
+    f.tripleContraction g h = (λ_ Z).inv ≫ η_ X Xᘁ ▷ Z ≫ (α_ X Xᘁ Z).hom ≫
       (f ⊗ₘ gᘁ ⊗ₘ h) ≫ W ◁ ε_ Y Yᘁ ≫ (ρ_ W).hom := (rfl)
 
 /-- **The contraction of three morphisms is their composite.** -/
 @[simp]
-theorem tripleContraction_eq (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) :
-    tripleContraction f g h = h ≫ g ≫ f := by
+theorem _root_.Quiver.Hom.tripleContraction_eq (f : X ⟶ W) (g : Y ⟶ X) (h : Z ⟶ Y) :
+    f.tripleContraction g h = h ≫ g ≫ f := by
   have key : (gᘁ ⊗ₘ h) ≫ ε_ Y Yᘁ = (𝟙 Xᘁ ⊗ₘ (h ≫ g)) ≫ ε_ X Xᘁ := by
     rw [tensorHom_def', Category.assoc, rightAdjointMate_comp_evaluation, id_tensorHom,
       whiskerLeft_comp_assoc]
-  have hz := TauCeti.evaluation_coevaluation_tensorHom (Y := Xᘁ) f (h ≫ g)
+  have hz := f.evaluation_coevaluation_tensorHom (Y := Xᘁ) (h ≫ g)
   rw [tensorHom_comp_whiskerLeft, ← key, ← tensorHom_comp_whiskerLeft] at hz
-  rw [tripleContraction_def, reassoc_of% hz]
+  rw [Quiver.Hom.tripleContraction_def, reassoc_of% hz]
   simp
 
 /-- **The contraction of a group action**: let `G` act on `X` by `ρ` and on the dual by the mates of
 the inverses. Then the action of `(a, b, c)` on `X ⊗ Xᘁ ⊗ X` contracts to the action of
 `a * b⁻¹ * c`. -/
-theorem tripleContraction_asHom_eq_asHom_mul_inv_mul (ρ : G →* End X) (a b c : G) :
-    tripleContraction (ρ a).asHom (ρ b⁻¹).asHom (ρ c).asHom = (ρ (a * b⁻¹ * c)).asHom := by
-  rw [tripleContraction_eq, map_mul, map_mul, End.mul_asHom, End.mul_asHom]
+theorem _root_.MonoidHom.tripleContraction_asHom_eq_asHom_mul_inv_mul (ρ : G →* End X) (a b c : G) :
+    (ρ a).asHom.tripleContraction (ρ b⁻¹).asHom (ρ c).asHom = (ρ (a * b⁻¹ * c)).asHom := by
+  rw [Quiver.Hom.tripleContraction_eq, map_mul, map_mul, End.mul_asHom, End.mul_asHom]
 
 end TauCeti

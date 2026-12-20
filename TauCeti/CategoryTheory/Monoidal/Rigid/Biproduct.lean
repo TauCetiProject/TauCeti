@@ -129,7 +129,7 @@ noncomputable instance ExactPairing.biproduct : ExactPairing (⨁ X) (⨁ Y) :=
       -- only the diagonal terms survive, and they are the zigzags of the summands.
       simp only [whiskerLeft_sum, sum_whiskerRight, Preadditive.sum_comp, Preadditive.comp_sum,
         MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc,
-        whiskerLeft_tensorHom_associator_inv_tensorHom_whiskerRight_assoc]
+        Quiver.Hom.whiskerLeft_tensorHom_associator_inv_tensorHom_whiskerRight_assoc]
       rw [← Category.id_comp (λ_ (⨁ Y)).inv, ← IsBilimit.total (biproduct.isBilimit Y),
         Preadditive.sum_comp, Preadditive.comp_sum]
       simp only [biproduct.bicone_π, biproduct.bicone_ι]
@@ -138,13 +138,13 @@ noncomputable instance ExactPairing.biproduct : ExactPairing (⨁ X) (⨁ Y) :=
           rw [biproduct.ι_π_ne _ hk, MonoidalPreadditive.tensor_zero,
             MonoidalPreadditive.zero_tensor, Limits.zero_comp, Limits.comp_zero,
             Limits.comp_zero]) (by simp),
-        biproduct.ι_π_self, coevaluation_evaluation_tensorHom, Category.assoc]
+        biproduct.ι_π_self, Quiver.Hom.coevaluation_evaluation_tensorHom, Category.assoc]
     evaluation_coevaluation' := by
       classical
       -- As above, only the diagonal terms of the double sum survive.
       simp only [whiskerLeft_sum, sum_whiskerRight, Preadditive.sum_comp, Preadditive.comp_sum,
         MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc,
-        tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom_assoc]
+        Quiver.Hom.tensorHom_whiskerRight_associator_hom_whiskerLeft_tensorHom_assoc]
       rw [← Category.id_comp (ρ_ (⨁ X)).inv, ← IsBilimit.total (biproduct.isBilimit X),
         Preadditive.sum_comp, Preadditive.comp_sum]
       simp only [biproduct.bicone_π, biproduct.bicone_ι]
@@ -153,7 +153,7 @@ noncomputable instance ExactPairing.biproduct : ExactPairing (⨁ X) (⨁ Y) :=
           rw [biproduct.ι_π_ne _ hk, MonoidalPreadditive.zero_tensor,
             MonoidalPreadditive.tensor_zero, Limits.zero_comp, Limits.comp_zero,
             Limits.comp_zero]) (by simp),
-        biproduct.ι_π_self, evaluation_coevaluation_tensorHom, Category.assoc] }
+        biproduct.ι_π_self, Quiver.Hom.evaluation_coevaluation_tensorHom, Category.assoc] }
 
 end Pairing
 
