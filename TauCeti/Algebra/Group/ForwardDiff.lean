@@ -420,6 +420,14 @@ theorem fwdDiff_iter_eval_natCast {R : Type*} [Ring R] (p : R[X]) (k n : ℕ) :
     Δ_[1]^[k] (fun m : ℕ ↦ p.eval (m : R)) n = Δ_[1]^[k] p.eval (n : R) := by
   simpa using TauCeti.fwdDiff_iter_comp_addMonoidHom p.eval (Nat.castAddMonoidHom R) k 1 n
 
+/-- Forward differences of the sequence of polynomial values at natural numbers vanish
+above the natural degree. -/
+theorem fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt {R : Type*} [CommRing R]
+    {p : R[X]} {k : ℕ} (hp : p.natDegree < k) :
+    Δ_[1]^[k] (fun n : ℕ ↦ p.eval (n : R)) = 0 := by
+  funext n
+  simp only [fwdDiff_iter_eval_natCast, fwdDiff_iter_eq_zero_of_degree_lt hp, Pi.zero_apply]
+
 open Finset in
 /-- If the forward difference of order `d + 1` of `f` vanishes, then `f` is its Newton series, a
 polynomial of degree at most `d`. -/

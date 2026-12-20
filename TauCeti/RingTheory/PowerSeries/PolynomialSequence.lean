@@ -18,7 +18,7 @@ import TauCeti.Algebra.Group.ForwardDiff
 A sequence `f : ℕ → R` is given by a polynomial of degree at most `d` if and only if
 `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d`, and if and only if its
 forward difference of order `d + 1` vanishes. The last two conditions are equivalent over every
-commutative ring, because the coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is
+ring, because the coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is
 `Δ^N f(n)`. The equivalence with the first needs division by `d!`, for the Newton series
 `f(n) = ∑_{j ≤ d} (n choose j) Δ^j f(0)`; it is proved over commutative `ℚ`-algebras.
 
@@ -51,9 +51,9 @@ open Finset fwdDiff Polynomial
 
 namespace PowerSeries
 
-section CommRing
+section Ring
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Ring R]
 
 /-- The coefficient of `X ^ (n + N)` in `(1 - X) ^ N * ∑ f(n) Xⁿ` is the `N`-th forward difference
 of `f` at `n`. -/
@@ -62,8 +62,9 @@ theorem coeff_add_one_sub_X_pow_mul_mk (f : ℕ → R) (N n : ℕ) :
   induction N generalizing n with
   | zero => simp
   | succ N ih =>
-    rw [pow_succ', mul_assoc, sub_mul, one_mul, map_sub, ← add_assoc, coeff_succ_X_mul, ih,
-      add_right_comm, ih, Function.iterate_succ_apply', fwdDiff]
+    rw [pow_succ', mul_assoc, sub_mul]
+    simp only [one_mul, map_sub, ← add_assoc, coeff_succ_X_mul, ih]
+    simp [add_right_comm n N 1, ih, Function.iterate_succ_apply', fwdDiff]
 
 /-- `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial of degree at most `d` if and only if the forward
 difference of order `d + 1` of `f` vanishes. -/
@@ -80,6 +81,12 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
     split_ifs with hm
     · rfl
     · simpa [Nat.sub_add_cancel (not_lt.1 hm)] using h (m - (d + 1))
+
+end Ring
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the
 `d`-th forward difference of `f` at `0`. -/
@@ -99,10 +106,8 @@ theorem eval_one_eq_factorial_mul_coeff {p P : R[X]} {d : ℕ} (hp : p.natDegree
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk (fun n ↦ p.eval (n : R)) = P) :
     P.eval 1 = d.factorial * p.coeff d := by
   have hP : P.natDegree ≤ d := by
-    obtain ⟨Q, hQ, hQP⟩ := (exists_one_sub_X_pow_mul_mk_eq_iff (fun n ↦ p.eval (n : R)) d).2
-      fun n ↦ by
-        rw [fwdDiff_iter_eval_natCast, fwdDiff_iter_eq_zero_of_degree_lt (Nat.lt_succ_iff.2 hp),
-          Pi.zero_apply]
+    obtain ⟨Q, hQ, hQP⟩ := (exists_one_sub_X_pow_mul_mk_eq_iff (fun n ↦ p.eval (n : R)) d).2 <|
+      congrFun (fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp))
     rwa [← Polynomial.coe_injective R (hQP.symm.trans h)]
   rw [eval_one_eq_fwdDiff_iter hP h, fwdDiff_iter_eval_natCast]
   obtain rfl | hlt := hp.eq_or_lt
@@ -117,11 +122,12 @@ theorem eval_one_eq_factorial_mul_leadingCoeff (p P : R[X])
   eval_one_eq_factorial_mul_coeff le_rfl h
 
 /-- **Exact degree**. Over a ring without additive torsion, a polynomial `p` for which
-`(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` is a polynomial `P` has degree `d` if and only if `P(1) ≠ 0`.
-Its degree is at most `d` in every case. -/
+`(1 - X) ^ (d + 1) * ∑ p(n) Xⁿ` is a polynomial `P` has degree `d` if and only if `P(1) ≠ 0`. -/
 theorem degree_eq_iff_eval_one_ne_zero [HasUniqueDiv R] {p P : R[X]} {d : ℕ}
     (h : (1 - X : R⟦X⟧) ^ (d + 1) * mk (fun n ↦ p.eval (n : R)) = P) :
     p.degree = d ↔ P.eval 1 ≠ 0 := by
+  have factorial_mul_eq_zero (n : ℕ) (a : R) : (n.factorial : R) * a = 0 ↔ a = 0 := by
+    rw [← nsmul_eq_mul, nsmul_eq_zero_iff_right n.factorial_ne_zero]
   have hp : p.natDegree ≤ d := by
     -- If `p` has degree `d + k + 1`, its numerator `(1 - X) ^ (k + 1) * P` vanishes at `1`.
     by_contra! hlt
@@ -134,11 +140,9 @@ theorem degree_eq_iff_eval_one_ne_zero [HasUniqueDiv R] {p P : R[X]} {d : ℕ}
     have hp0 : p ≠ 0 := by
       rintro rfl
       simp at hlt
-    rw [← nsmul_eq_mul] at h0
     exact hp0 (leadingCoeff_eq_zero.mp
-      ((nsmul_eq_zero_iff_right p.natDegree.factorial_ne_zero).mp (by simpa using h0.symm)))
-  rw [eval_one_eq_factorial_mul_coeff hp h, ← nsmul_eq_mul, Ne,
-    nsmul_eq_zero_iff_right d.factorial_ne_zero]
+      ((factorial_mul_eq_zero p.natDegree _).mp (by simpa using h0.symm)))
+  rw [eval_one_eq_factorial_mul_coeff hp h, Ne, factorial_mul_eq_zero]
   exact ⟨coeff_ne_zero_of_eq_degree,
     fun hc ↦ degree_eq_of_le_of_coeff_ne_zero (natDegree_le_iff_degree_le.1 hp) hc⟩
 
@@ -156,7 +160,7 @@ theorem exists_eq_eval_iff {R : Type*} [CommRing R] [Algebra ℚ R] (f : ℕ →
   rw [exists_one_sub_X_pow_mul_mk_eq_iff, and_self]
   refine ⟨?_, fun h ↦ exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero (funext h)⟩
   rintro ⟨p, hp, hf⟩ n
-  rw [funext hf, fwdDiff_iter_eval_natCast,
-    fwdDiff_iter_eq_zero_of_degree_lt (Nat.lt_succ_iff.2 hp), Pi.zero_apply]
+  rw [funext hf, fwdDiff_iter_eval_natCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp),
+    Pi.zero_apply]
 
 end PowerSeries
