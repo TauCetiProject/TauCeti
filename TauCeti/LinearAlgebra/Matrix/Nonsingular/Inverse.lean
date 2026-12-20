@@ -308,6 +308,25 @@ theorem smul_inv_mul_mulVec_eq_smul_of_inv_mul_mulVec_eq_smul {P Q N : Matrix n 
   rw [← mulVec_mulVec, hNv, mulVec_smul, smul_comm, ← mulVec_smul, ← hQv,
     nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det Q).1 hQ)]
 
+section
+
+open scoped Ring
+
+variable {ι 𝕜 : Type*} [Field 𝕜] [Fintype ι] [DecidableEq ι]
+
+/-- Scaling an invertible matrix by a nonzero inverse preserves invertibility
+and scales the inverse by the original scalar. -/
+theorem isUnit_inv_smul {p : 𝕜} {P : Matrix ι ι 𝕜} (hp : p ≠ 0)
+    (hP : P.det ≠ 0) : IsUnit (p⁻¹ • P) ∧ (p⁻¹ • P)⁻¹ʳ = p • P⁻¹ := by
+  constructor
+  · rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
+    exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp)) hP
+  · let := invertibleOfNonzero (inv_ne_zero hp)
+    rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.inv_smul, invOf_eq_inv, inv_inv]
+    exact isUnit_iff_ne_zero.mpr hP
+
+end
+
 end Matrix
 
 namespace LinearMap

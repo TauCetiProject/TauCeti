@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.CodiscreteCategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.TimeTransport
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Data.Matrix.Basic
 
 /-!
@@ -23,6 +22,10 @@ This file establishes the algebraic laws for `pairTransport` and the compatibili
 `IsPairTrivialized` and its functor with changing the base point, pulling back along a map of
 parameter types, time-dependent gauge transformations, and spatial reversal
 `A(s) ↦ σ⁻¹(A s)⁻¹`.
+
+The functor, gauge and reversal constructions adapt `IsTimeTransport.toFunctor`,
+`IsTimeTransport.gauge`, `IsTimeTransport.gaugeNatIso` and `IsTimeTransport.toFunctor_reverse`
+from `Matrix.TimeTransport` to the pair groupoid, where every pair has a unique arrow.
 -/
 
 public section
@@ -39,50 +42,50 @@ variable {R : Type u} [Semiring R]
 
 section PairTransport
 
-variable {S S' : Type*} {n : ℕ}
+variable {S S' : Type*} {H : Type*} [Group H]
 
-/-- The pair-groupoid transport matrix `B s' * (B s)⁻¹` associated with a matrix family `B`. -/
-def pairTransport (B : S → GL (Fin n) R) (s' s : S) : GL (Fin n) R :=
+/-- The pair-groupoid transport `B s' * (B s)⁻¹` associated with a group-valued family `B`. -/
+def pairTransport (B : S → H) (s' s : S) : H :=
   B s' * (B s)⁻¹
 
 /-- Definition of `pairTransport`. -/
-theorem pairTransport_def (B : S → GL (Fin n) R) (s' s : S) :
+theorem pairTransport_def (B : S → H) (s' s : S) :
     pairTransport B s' s = B s' * (B s)⁻¹ :=
   (rfl)
 
-/-- Transport from a point to itself is the identity matrix. -/
+/-- Transport from a point to itself is the identity. -/
 @[simp]
-theorem pairTransport_self (B : S → GL (Fin n) R) (s : S) :
+theorem pairTransport_self (B : S → H) (s : S) :
     pairTransport B s s = 1 := by
   simp [pairTransport]
 
-/-- Transport matrices satisfy the cocycle law along composable pairs. -/
+/-- Transports satisfy the cocycle law along composable pairs. -/
 @[simp]
-theorem pairTransport_mul (B : S → GL (Fin n) R) (s'' s' s : S) :
+theorem pairTransport_mul (B : S → H) (s'' s' s : S) :
     pairTransport B s'' s' * pairTransport B s' s = pairTransport B s'' s := by
   simp [pairTransport, mul_assoc]
 
-/-- Reversing the endpoints inverts the transport matrix. -/
+/-- Reversing the endpoints inverts the transport. -/
 @[simp]
-theorem pairTransport_inv (B : S → GL (Fin n) R) (s' s : S) :
+theorem pairTransport_inv (B : S → H) (s' s : S) :
     (pairTransport B s' s)⁻¹ = pairTransport B s s' := by
   simp [pairTransport, _root_.mul_inv_rev]
 
-/-- Right-multiplying the trivialization by a constant invertible matrix leaves `pairTransport`
+/-- Right-multiplying the trivialization by a constant group element leaves `pairTransport`
 unchanged. -/
 @[simp]
-theorem pairTransport_mul_const (B : S → GL (Fin n) R) (C : GL (Fin n) R) (s' s : S) :
+theorem pairTransport_mul_const (B : S → H) (C : H) (s' s : S) :
     pairTransport (fun t ↦ B t * C) s' s = pairTransport B s' s := by
   simp [pairTransport, mul_assoc]
 
 /-- Pulling back a trivialization commutes with forming `pairTransport`. -/
-theorem pairTransport_comp (B : S → GL (Fin n) R) (φ : S' → S) (u' u : S') :
+@[simp] theorem pairTransport_comp (B : S → H) (φ : S' → S) (u' u : S') :
     pairTransport (B ∘ φ) u' u = pairTransport B (φ u') (φ u) :=
   (rfl)
 
-/-- Left-multiplying the trivialization by a time-dependent matrix family conjugates
+/-- Left-multiplying the trivialization by a time-dependent group-valued family conjugates
 `pairTransport`. -/
-theorem pairTransport_left_mul (G B : S → GL (Fin n) R) (s' s : S) :
+theorem pairTransport_left_mul (G B : S → H) (s' s : S) :
     pairTransport (fun t ↦ G t * B t) s' s = G s' * pairTransport B s' s * (G s)⁻¹ := by
   simp [pairTransport, _root_.mul_inv_rev, mul_assoc]
 
@@ -92,8 +95,9 @@ section Trivialized
 
 variable {S S' : Type*} {n : ℕ}
 
-/-- A matrix family `B` analytically trivializes a difference system family `A` at base point
-`s₀` when `B s₀ = 1` and `A(s) * B(s) = σ(B(s)) * A(s₀)` for all `s`. -/
+/-- A matrix family `B` algebraically trivializes a difference system family `A` at base point
+`s₀` when `B s₀ = 1` and `A(s) * B(s) = σ(B(s)) * A(s₀)` for all `s`.
+Regularity of the families is imposed separately. -/
 structure IsPairTrivialized (σ : R →+* R) (A B : S → GL (Fin n) R) (s₀ : S) : Prop where
   /-- Normalization at the base point. -/
   init : B s₀ = 1
@@ -174,23 +178,17 @@ theorem IsPairTrivialized.gauge {σ : R →+* R} {A B : S → GL (Fin n) R} {s�
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     IsPairTrivialized σ (gaugeFamily σ G A) (fun s ↦ G s * B s * (G s₀)⁻¹) s₀ where
   init := by simp [h.init]
-  horizontal s := by
-    let X : MatrixDifferenceSystem σ := ⟨n, A s₀⟩
-    let Y : MatrixDifferenceSystem σ := ⟨n, A s⟩
-    let f : X ⟶ Y := homMk (B s).val (h.horizontal s).symm
-    have hc := ((X.gaugeIso (G s₀)).inv ≫ f ≫ (Y.gaugeIso (G s)).hom).property
-    simpa only [X, Y, f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val, gauge_matrix,
-      gaugeFamily_apply, Units.val_mul] using! hc.symm
+  horizontal s := (gaugeFamily_horizontal σ G A (h.horizontal s).symm).symm
 
 /-- Natural isomorphism `h.toFunctor ≅ (h.gauge G).toFunctor` induced by a time-dependent gauge. -/
 def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) :
     h.toFunctor ≅ (h.gauge G).toFunctor :=
   NatIso.ofComponents
-    (fun a ↦ (⟨n, A a.as⟩ : MatrixDifferenceSystem σ).gaugeIso (G a.as))
+    (fun a ↦ gaugeFamilyIso σ G A a.as)
     fun {a b} _ ↦ hom_ext <| by
       rw [comp_val, comp_val, toFunctor_map_val, toFunctor_map_val,
-        gaugeIso_hom_val, gaugeIso_hom_val]
+        gaugeFamilyIso_hom_val, gaugeFamilyIso_hom_val]
       have hunit : G b.as * pairTransport B b.as a.as =
           pairTransport (fun s ↦ G s * B s * (G s₀)⁻¹) b.as a.as * G a.as := by
         rw [pairTransport_mul_const, pairTransport_left_mul, mul_assoc, inv_mul_cancel, mul_one]
@@ -201,14 +199,14 @@ def IsPairTrivialized.gaugeNatIso {σ : R →+* R} {A B : S → GL (Fin n) R} {s
 theorem IsPairTrivialized.gaugeNatIso_hom_app_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).hom.app a).val = (G a.as).val :=
-  gaugeIso_hom_val _ _
+  gaugeFamilyIso_hom_val _ _ _ _
 
 /-- The inverse component of `IsPairTrivialized.gaugeNatIso` at `a` is `(G a.as)⁻¹`. -/
 @[simp]
 theorem IsPairTrivialized.gaugeNatIso_inv_app_val {σ : R →+* R} {A B : S → GL (Fin n) R} {s₀ : S}
     (h : IsPairTrivialized σ A B s₀) (G : S → GL (Fin n) R) (a : Codiscrete S) :
     ((h.gaugeNatIso G).inv.app a).val = ((G a.as)⁻¹).val :=
-  gaugeIso_inv_val _ _
+  gaugeFamilyIso_inv_val _ _ _ _
 
 /-- Spatial reversal preserves `IsPairTrivialized` with the exact same trivialization `B`. -/
 theorem isPairTrivialized_reverseFamily_iff (σ : R ≃+* R) (A B : S → GL (Fin n) R) (s₀ : S) :
@@ -221,12 +219,6 @@ theorem isPairTrivialized_reverseFamily_iff (σ : R ≃+* R) (A B : S → GL (Fi
       simpa only [reverseFamily_apply] using
         (map_symm_mul_reverseMatrix_eq_mul_iff σ (A s₀) (A s) (B s).val).mpr
           (h.horizontal s).symm⟩⟩
-
-private theorem hom_heq_of_val_heq {σ : R →+* R} {X₁ X₂ Y₁ Y₂ : MatrixDifferenceSystem σ}
-    (hX : X₁ = X₂) (hY : Y₁ = Y₂) {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂} (hv : f.val ≍ g.val) : f ≍ g := by
-  subst hX
-  subst hY
-  exact heq_of_eq (hom_ext (eq_of_heq hv))
 
 /-- Post-composing `IsPairTrivialized.toFunctor` with spatial reversal recovers the functor of
 the reversed family. -/

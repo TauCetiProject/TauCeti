@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.OfFn
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.FDeriv.Pow
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -32,8 +30,8 @@ where `Ω z s = rightMaurerCartan 𝕜 (B z) s` is the right Maurer–Cartan for
 This file proves:
 * the forward `q`-Lax equation (`fderiv_eq_rightMaurerCartan_mul_sub_mul`) and its compatibility
   with parameter pullback, base-point change, time-dependent gauges, and spatial reversal;
-* the converse integration theorem (`mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq` and
-  `mul_pairTransport_eq_of_isOpen_isPreconnected_fderiv_eq`) on a connected open parameter set;
+* the converse integration theorem (`IsOpen.mul_eq_mul_of_fderiv_eq` and
+  `IsOpen.mul_pairTransport_eq_of_fderiv_eq`) on a connected open parameter set;
 * rationality in the spectral variable `z` of the right Maurer–Cartan form for a ratio
   `p(z, s)⁻¹ • P(z, s)` of polynomial families in `z` with differentiable coefficients in `s`
   (`map_eval_rationalRightMaurerCartan` and `rationalRightMaurerCartan_eq_mul_inv_sub`);
@@ -48,6 +46,54 @@ open ContinuousLinearMap Filter Matrix
 open scoped Matrix.Norms.Operator Ring Topology
 
 namespace TauCeti
+
+section Algebraic
+variable {E Z 𝔸 : Type*} [MonoidWithZero 𝔸]
+
+/-- Re-normalizing `B` at a new base point `s₁` gives a trivialization normalized at `s₁` that
+intertwines `A z t` with `A z s₁`. -/
+theorem changeBasePoint_trivialization {σ : Z → Z} {A B : Z → E → 𝔸} {z : Z} {t s₀ s₁ : E}
+    (ht : A z t * B z t = B (σ z) t * A z s₀) (hs₁ : A z s₁ * B z s₁ = B (σ z) s₁ * A z s₀)
+    (hBu : IsUnit (B z s₁)) (hBσu : IsUnit (B (σ z) s₁)) :
+    B z s₁ * (B z s₁)⁻¹ʳ = 1 ∧
+      A z t * (B z t * (B z s₁)⁻¹ʳ) = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ := by
+  refine ⟨Ring.mul_inverse_cancel _ hBu, ?_⟩
+  have h0 : A z s₀ = (B (σ z) s₁)⁻¹ʳ * (A z s₁ * B z s₁) := by
+    rw [hs₁, ← mul_assoc, Ring.inverse_mul_cancel _ hBσu, one_mul]
+  calc A z t * (B z t * (B z s₁)⁻¹ʳ) = (A z t * B z t) * (B z s₁)⁻¹ʳ := (mul_assoc _ _ _).symm
+    _ = B (σ z) t * ((B (σ z) s₁)⁻¹ʳ * (A z s₁ * B z s₁)) * (B z s₁)⁻¹ʳ := by rw [ht, h0]
+    _ = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ * (B z s₁ * (B z s₁)⁻¹ʳ) := by simp only [mul_assoc]
+    _ = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ := by rw [Ring.mul_inverse_cancel _ hBu, mul_one]
+
+/-- A time-dependent gauge transformation `G` preserves normalization at `s₀` and the horizontal
+intertwining equation. -/
+theorem gauge_trivialization {σ : Z → Z} {A B G : Z → E → 𝔸} {z : Z} {t s₀ : E}
+    (hinit : B z s₀ = 1) (ht : A z t * B z t = B (σ z) t * A z s₀)
+    (hGt : IsUnit (G z t)) (hG₀ : IsUnit (G z s₀)) (hGσ₀ : IsUnit (G (σ z) s₀)) :
+    let A' w u := G (σ w) u * A w u * (G w u)⁻¹ʳ
+    let B' w u := G w u * B w u * (G w s₀)⁻¹ʳ
+    B' z s₀ = 1 ∧ A' z t * B' z t = B' (σ z) t * A' z s₀ := by
+  intro A' B'
+  refine ⟨by simp [B', hinit, Ring.mul_inverse_cancel _ hG₀], ?_⟩
+  calc A' z t * B' z t
+      = G (σ z) t * A z t * ((G z t)⁻¹ʳ * G z t) * B z t * (G z s₀)⁻¹ʳ := by
+        simp only [A', B', mul_assoc]
+    _ = G (σ z) t * (A z t * B z t) * (G z s₀)⁻¹ʳ := by
+        rw [Ring.inverse_mul_cancel _ hGt, mul_one]; simp only [mul_assoc]
+    _ = G (σ z) t * B (σ z) t * A z s₀ * (G z s₀)⁻¹ʳ := by rw [ht]; simp only [mul_assoc]
+    _ = G (σ z) t * B (σ z) t * ((G (σ z) s₀)⁻¹ʳ * G (σ z) s₀) * A z s₀ * (G z s₀)⁻¹ʳ := by
+        rw [Ring.inverse_mul_cancel _ hGσ₀, mul_one]
+    _ = B' (σ z) t * A' z s₀ := by simp only [A', B', mul_assoc]
+
+/-- Spatial reversal preserves the horizontal intertwining equation with the exact same `B`. -/
+theorem mul_eq_mul_reverse_iff {σ : Z ≃ Z} {A B : Z → E → 𝔸} {z : Z} {t s₀ : E}
+    (hAt : IsUnit (A (σ.symm z) t)) (hA₀ : IsUnit (A (σ.symm z) s₀)) :
+    (A (σ.symm z) t)⁻¹ʳ * B z t = B (σ.symm z) t * (A (σ.symm z) s₀)⁻¹ʳ ↔
+      A (σ.symm z) t * B (σ.symm z) t = B z t * A (σ.symm z) s₀ := by
+  rw [Ring.inverse_mul_eq_iff_eq_mul _ _ _ hAt, ← mul_assoc,
+    Ring.eq_mul_inverse_iff_mul_eq _ _ _ hA₀, eq_comm]
+
+end Algebraic
 
 section General
 
@@ -95,63 +141,6 @@ theorem fderiv_comp_eq_rightMaurerCartan_mul_sub_mul {E' : Type*} [NormedAddComm
   exact fderiv_eq_rightMaurerCartan_mul_sub_mul (A := fun w ↦ A w ∘ φ) (B := fun w ↦ B w ∘ φ)
     (hA.comp u hφ) (hB.comp u hφ) (hBσ.comp u hφ) hBu hBσu hhor v
 
-omit [NormedAddCommGroup E] in
-/-- Re-normalizing `B` at a new base point `s₁` gives a trivialization normalized at `s₁` that
-intertwines `A z t` with `A z s₁`. -/
-theorem changeBasePoint_trivialization {σ : Z → Z} {A B : Z → E → 𝔸} {z : Z} {t s₀ s₁ : E}
-    (ht : A z t * B z t = B (σ z) t * A z s₀) (hs₁ : A z s₁ * B z s₁ = B (σ z) s₁ * A z s₀)
-    (hBu : IsUnit (B z s₁)) (hBσu : IsUnit (B (σ z) s₁)) :
-    B z s₁ * (B z s₁)⁻¹ʳ = 1 ∧
-      A z t * (B z t * (B z s₁)⁻¹ʳ) = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ := by
-  refine ⟨Ring.mul_inverse_cancel _ hBu, ?_⟩
-  have h0 : A z s₀ = (B (σ z) s₁)⁻¹ʳ * (A z s₁ * B z s₁) := by
-    rw [hs₁, ← mul_assoc, Ring.inverse_mul_cancel _ hBσu, one_mul]
-  calc A z t * (B z t * (B z s₁)⁻¹ʳ) = (A z t * B z t) * (B z s₁)⁻¹ʳ := (mul_assoc _ _ _).symm
-    _ = B (σ z) t * ((B (σ z) s₁)⁻¹ʳ * (A z s₁ * B z s₁)) * (B z s₁)⁻¹ʳ := by rw [ht, h0]
-    _ = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ * (B z s₁ * (B z s₁)⁻¹ʳ) := by simp only [mul_assoc]
-    _ = (B (σ z) t * (B (σ z) s₁)⁻¹ʳ) * A z s₁ := by rw [Ring.mul_inverse_cancel _ hBu, mul_one]
-
-omit [NormedAddCommGroup E] in
-/-- A time-dependent gauge transformation `G` preserves normalization at `s₀` and the horizontal
-intertwining equation. -/
-theorem gauge_trivialization {σ : Z → Z} {A B G : Z → E → 𝔸} {z : Z} {t s₀ : E}
-    (hinit : B z s₀ = 1) (ht : A z t * B z t = B (σ z) t * A z s₀)
-    (hGt : IsUnit (G z t)) (hG₀ : IsUnit (G z s₀)) (hGσ₀ : IsUnit (G (σ z) s₀)) :
-    let A' w u := G (σ w) u * A w u * (G w u)⁻¹ʳ
-    let B' w u := G w u * B w u * (G w s₀)⁻¹ʳ
-    B' z s₀ = 1 ∧ A' z t * B' z t = B' (σ z) t * A' z s₀ := by
-  intro A' B'
-  refine ⟨by simp [B', hinit, Ring.mul_inverse_cancel _ hG₀], ?_⟩
-  calc A' z t * B' z t
-      = G (σ z) t * A z t * ((G z t)⁻¹ʳ * G z t) * B z t * (G z s₀)⁻¹ʳ := by
-        simp only [A', B', mul_assoc]
-    _ = G (σ z) t * (A z t * B z t) * (G z s₀)⁻¹ʳ := by
-        rw [Ring.inverse_mul_cancel _ hGt, mul_one]; simp only [mul_assoc]
-    _ = G (σ z) t * B (σ z) t * A z s₀ * (G z s₀)⁻¹ʳ := by rw [ht]; simp only [mul_assoc]
-    _ = G (σ z) t * B (σ z) t * ((G (σ z) s₀)⁻¹ʳ * G (σ z) s₀) * A z s₀ * (G z s₀)⁻¹ʳ := by
-        rw [Ring.inverse_mul_cancel _ hGσ₀, mul_one]
-    _ = B' (σ z) t * A' z s₀ := by simp only [A', B', mul_assoc]
-
-/-- The right Maurer–Cartan form of a gauge-transformed trivialization transforms by
-`(GBG₀⁻¹);s = G;s + Ad(G)(B;s)`. -/
-theorem rightMaurerCartan_gauge {B G : Z → E → 𝔸} {z : Z} {s s₀ : E}
-    (hB : DifferentiableAt 𝕜 (B z) s) (hG : DifferentiableAt 𝕜 (G z) s)
-    (hBs : IsUnit (B z s)) (hG₀ : IsUnit (G z s₀)) :
-    rightMaurerCartan 𝕜 (fun t ↦ G z t * B z t * (G z s₀)⁻¹ʳ) s =
-      rightMaurerCartan 𝕜 (G z) s +
-        mulLeftRight 𝕜 𝔸 (G z s) (G z s)⁻¹ʳ ∘L rightMaurerCartan 𝕜 (B z) s := by
-  rw [rightMaurerCartan_mul_const (O := fun t ↦ G z t * B z t) (hG.mul hB) hG₀.ringInverse,
-    rightMaurerCartan_mul hG hB hBs]
-
-omit [NormedAddCommGroup E] in
-/-- Spatial reversal preserves the horizontal intertwining equation with the exact same `B`. -/
-theorem mul_eq_mul_reverse_iff {σ : Z ≃ Z} {A B : Z → E → 𝔸} {z : Z} {t s₀ : E}
-    (hAt : IsUnit (A (σ.symm z) t)) (hA₀ : IsUnit (A (σ.symm z) s₀)) :
-    (A (σ.symm z) t)⁻¹ʳ * B z t = B (σ.symm z) t * (A (σ.symm z) s₀)⁻¹ʳ ↔
-      A (σ.symm z) t * B (σ.symm z) t = B z t * A (σ.symm z) s₀ := by
-  rw [Ring.inverse_mul_eq_iff_eq_mul _ _ _ hAt, ← mul_assoc,
-    Ring.eq_mul_inverse_iff_mul_eq _ _ _ hA₀, eq_comm]
-
 private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → 𝔸) {s : E} {z : 𝕜}
     (hp_diff : ∀ k, DifferentiableAt 𝕜 (p_c k) s)
@@ -181,26 +170,13 @@ private theorem rightMaurerCartan_inv_smul_sum {d m : ℕ} (p_c : Fin d → E �
     toSpanSingleton_apply, smul_eq_mul, neg_mul, neg_smul, mul_neg]
   rw [mul_comm (∑ x : Fin d, z ^ (x : ℕ) * fderiv 𝕜 (p_c x) s v)]
 
-private theorem rightMaurerCartan_one_add_smul_const {φ : E → 𝕜} {p : E} {N : 𝔸}
-    (hφ : DifferentiableAt 𝕜 φ p) (hN : N * N = 0) (v : E) :
-    IsUnit (1 + φ p • N) ∧ (1 + φ p • N)⁻¹ʳ = 1 - φ p • N ∧
-      rightMaurerCartan 𝕜 (fun q ↦ 1 + φ q • N) p v = fderiv 𝕜 φ p v • N := by
-  have hmul : (1 + φ p • N) * (1 - φ p • N) = 1 := by simp [mul_sub, add_mul, hN]
-  have hmul' : (1 - φ p • N) * (1 + φ p • N) = 1 := by simp [mul_add, sub_mul, hN]
-  let u : 𝔸ˣ := ⟨1 + φ p • N, 1 - φ p • N, hmul, hmul'⟩
-  have hinv : (1 + φ p • N)⁻¹ʳ = 1 - φ p • N := Ring.inverse_unit u
-  have hf : HasFDerivAt (fun q ↦ 1 + φ q • N) (fderiv 𝕜 φ p |>.smulRight N) p := by
-    simpa using (hasFDerivAt_const (1 : 𝔸) p).fun_add (hφ.hasFDerivAt.smul_const N)
-  refine ⟨u.isUnit, hinv, ?_⟩
-  rw [rightMaurerCartan_apply, hf.fderiv, hinv, smulRight_apply]; simp [mul_sub, hN]
-
 section HasSummableGeomSeries
 
 variable [HasSummableGeomSeries 𝔸]
 
 /-- Spatial reversal `A^rev z t = A(σ⁻¹ z, t)⁻¹` satisfies the reversed continuous-time `q`-Lax
 equation with the exact same one-form `Ω`. -/
-theorem fderiv_reverse_eq_rightMaurerCartan_mul_sub_mul {σ : Z ≃ Z} {A : Z → E → 𝔸}
+theorem fderiv_reverse_eq_mul_sub_mul {σ : Z ≃ Z} {A : Z → E → 𝔸}
     {Ω : Z → E →L[𝕜] 𝔸} {z : Z} {s : E} (hA : DifferentiableAt 𝕜 (A (σ.symm z)) s)
     (hAu : IsUnit (A (σ.symm z) s))
     (hlax : ∀ v, fderiv 𝕜 (A (σ.symm z)) s v =
@@ -235,11 +211,35 @@ theorem fderiv_ringInverse_mul_mul_eq_zero {σ : Z → Z} {A B : Z → E → �
   rw [← mul_assoc (B (σ z) s), Ring.mul_inverse_cancel _ hBσu, one_mul]
   abel
 
+/-- The conjugated family is constant on a preconnected open parameter domain. -/
+theorem _root_.IsOpen.conjugate_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
+    {σ : Z → Z} {A B : Z → E → 𝔸} {Ω : Z → E → E →L[𝕜] 𝔸} {U : Set E}
+    (hU : IsOpen U) (hUc : IsPreconnected U) {z : Z}
+    (hA : DifferentiableOn 𝕜 (A z) U) (hB : DifferentiableOn 𝕜 (B z) U)
+    (hBσ : DifferentiableOn 𝕜 (B (σ z)) U)
+    (hBσu : ∀ t ∈ U, IsUnit (B (σ z) t))
+    (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 (B z) t v = Ω z t v * B z t)
+    (hdBσ : ∀ t ∈ U, ∀ v, fderiv 𝕜 (B (σ z)) t v = Ω (σ z) t v * B (σ z) t)
+    (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 (A z) t v = Ω (σ z) t v * A z t - A z t * Ω z t v)
+    {s t : E} (hs : s ∈ U) (ht : t ∈ U) :
+    (B (σ z) s)⁻¹ʳ * A z s * B z s = (B (σ z) t)⁻¹ʳ * A z t * B z t := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have hdiff : DifferentiableOn 𝕜 (fun t ↦ (B (σ z) t)⁻¹ʳ * A z t * B z t) U := fun t ht ↦
+    (((hBσ.differentiableAt (hU.mem_nhds ht)).inverse (hBσu t ht)).mul
+      (hA.differentiableAt (hU.mem_nhds ht))).mul
+      (hB.differentiableAt (hU.mem_nhds ht)) |>.differentiableWithinAt
+  exact hU.is_const_of_fderiv_eq_zero hUc hdiff
+    (fun t ht ↦ fderiv_ringInverse_mul_mul_eq_zero (Ω := fun w ↦ Ω w t)
+      (hA.differentiableAt (hU.mem_nhds ht)) (hB.differentiableAt (hU.mem_nhds ht))
+      (hBσ.differentiableAt (hU.mem_nhds ht)) (hBσu t ht) (hdB t ht) (hdBσ t ht) (hlax t ht))
+    hs ht
+
 /-- **Converse horizontal transport on a connected open set**: if `B` integrates the
 Maurer–Cartan equation `∂ᵥB = Ω v * B` with `B(z, s₀) = B(σ z, s₀) = 1` and `A` solves the
 continuous-time `q`-Lax equation on a connected open set `U`, then
 `A(z, s) * B(z, s) = B(σ z, s) * A(z, s₀)` for all `s ∈ U`. -/
-theorem mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq [IsRCLikeNormedField 𝕜]
+theorem _root_.IsOpen.mul_eq_mul_of_fderiv_eq [IsRCLikeNormedField 𝕜]
     {σ : Z → Z} {A B : Z → E → 𝔸} {Ω : Z → E → E →L[𝕜] 𝔸} {U : Set E}
     (hU : IsOpen U) (hUc : IsPreconnected U) {z : Z} {s₀ : E} (hs₀ : s₀ ∈ U)
     (hA : DifferentiableOn 𝕜 (A z) U) (hB : DifferentiableOn 𝕜 (B z) U)
@@ -251,43 +251,28 @@ theorem mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq [IsRCLikeNormedField 𝕜]
     (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 (A z) t v = Ω (σ z) t v * A z t - A z t * Ω z t v)
     {s : E} (hs : s ∈ U) :
     A z s * B z s = B (σ z) s * A z s₀ := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
-  have hdiff : DifferentiableOn 𝕜 (fun t ↦ (B (σ z) t)⁻¹ʳ * A z t * B z t) U := fun t ht ↦
-    (((hBσ.differentiableAt (hU.mem_nhds ht)).inverse (hBσu t ht)).mul
-      (hA.differentiableAt (hU.mem_nhds ht))).mul
-      (hB.differentiableAt (hU.mem_nhds ht)) |>.differentiableWithinAt
-  have hconst := hU.is_const_of_fderiv_eq_zero hUc hdiff
-    (fun t ht ↦ fderiv_ringInverse_mul_mul_eq_zero (Ω := fun w ↦ Ω w t)
-      (hA.differentiableAt (hU.mem_nhds ht)) (hB.differentiableAt (hU.mem_nhds ht))
-      (hBσ.differentiableAt (hU.mem_nhds ht)) (hBσu t ht) (hdB t ht) (hdBσ t ht) (hlax t ht))
-    hs hs₀
+  have hconst := hU.conjugate_eq_of_fderiv_eq hUc hA hB hBσ hBσu hdB hdBσ hlax hs hs₀
   rw [hinitσ, hinit, Ring.inverse_one, one_mul, mul_one] at hconst
   calc A z s * B z s = B (σ z) s * ((B (σ z) s)⁻¹ʳ * A z s * B z s) := by
         rw [mul_assoc, ← mul_assoc (B (σ z) s), Ring.mul_inverse_cancel _ (hBσu s hs), one_mul]
     _ = B (σ z) s * A z s₀ := by rw [hconst]
 
-/-- **Converse pair-groupoid transport**: under the hypotheses of
-`mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq`, the ratio `B(z, s') * B(z, s)⁻¹` transports `A z s`
-horizontally to `A z s'` for all `s, s' ∈ U`. -/
-theorem mul_pairTransport_eq_of_isOpen_isPreconnected_fderiv_eq [IsRCLikeNormedField 𝕜]
+/-- Transport between two parameters needs an inverse at the source, with no normalization. -/
+theorem _root_.IsOpen.mul_pairTransport_eq_of_fderiv_eq [IsRCLikeNormedField 𝕜]
     {σ : Z → Z} {A B : Z → E → 𝔸} {Ω : Z → E → E →L[𝕜] 𝔸} {U : Set E}
-    (hU : IsOpen U) (hUc : IsPreconnected U) {z : Z} {s₀ : E} (hs₀ : s₀ ∈ U)
+    (hU : IsOpen U) (hUc : IsPreconnected U) {z : Z}
     (hA : DifferentiableOn 𝕜 (A z) U) (hB : DifferentiableOn 𝕜 (B z) U)
     (hBσ : DifferentiableOn 𝕜 (B (σ z)) U)
-    (hBu : ∀ t ∈ U, IsUnit (B z t)) (hBσu : ∀ t ∈ U, IsUnit (B (σ z) t))
-    (hinit : B z s₀ = 1) (hinitσ : B (σ z) s₀ = 1)
+    (hBσu : ∀ t ∈ U, IsUnit (B (σ z) t))
     (hdB : ∀ t ∈ U, ∀ v, fderiv 𝕜 (B z) t v = Ω z t v * B z t)
     (hdBσ : ∀ t ∈ U, ∀ v, fderiv 𝕜 (B (σ z)) t v = Ω (σ z) t v * B (σ z) t)
     (hlax : ∀ t ∈ U, ∀ v, fderiv 𝕜 (A z) t v = Ω (σ z) t v * A z t - A z t * Ω z t v)
-    {s s' : E} (hs : s ∈ U) (hs' : s' ∈ U) :
-    A z s' * (B z s' * (B z s)⁻¹ʳ) = (B (σ z) s' * (B (σ z) s)⁻¹ʳ) * A z s :=
-  (changeBasePoint_trivialization
-    (mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq hU hUc hs₀ hA hB hBσ hBσu hinit hinitσ
-      hdB hdBσ hlax hs')
-    (mul_eq_mul_of_isOpen_isPreconnected_fderiv_eq hU hUc hs₀ hA hB hBσ hBσu hinit hinitσ
-      hdB hdBσ hlax hs)
-    (hBu s hs) (hBσu s hs)).2
+    {s s' : E} (hs : s ∈ U) (hs' : s' ∈ U) (hBu : IsUnit (B z s)) :
+    A z s' * (B z s' * (B z s)⁻¹ʳ) = (B (σ z) s' * (B (σ z) s)⁻¹ʳ) * A z s := by
+  have hc := hU.conjugate_eq_of_fderiv_eq hUc hA hB hBσ hBσu hdB hdBσ hlax hs' hs
+  rw [← mul_assoc, eq_comm, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hBu]
+  simp only [mul_assoc] at hc ⊢
+  rw [← hc, ← mul_assoc, Ring.mul_inverse_cancel _ (hBσu s' hs'), one_mul]
 
 end HasSummableGeomSeries
 
@@ -300,19 +285,6 @@ variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup 
 
 attribute [local instance] Classical.decEq
 
-/-- The matrix polynomial `∑ k : Fin m, C k * X^k` over `𝕜`. -/
-def matrixPolyOfCoeff {m : ℕ} (C : Fin m → Matrix ι ι 𝕜) : Matrix ι ι (Polynomial 𝕜) :=
-  Matrix.of fun i j ↦ Polynomial.ofFn m (fun k ↦ C k i j)
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- Evaluating `matrixPolyOfCoeff C` entrywise at `z`. -/
-@[simp]
-theorem map_eval_matrixPolyOfCoeff {m : ℕ} (C : Fin m → Matrix ι ι 𝕜) (z : 𝕜) :
-    (matrixPolyOfCoeff C).map (Polynomial.eval z) = ∑ k : Fin m, z ^ (k : ℕ) • C k := by
-  ext i j
-  rw [Matrix.map_apply, matrixPolyOfCoeff, Matrix.of_apply, Polynomial.eval_ofFn, Matrix.sum_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
-
 /-- Polynomial numerator of the right Maurer–Cartan form of `p(z, s)⁻¹ • P(z, s)`:
 `p * (∂ᵥP * adj P) - (∂ᵥp * det P) * 1`. -/
 def rationalRightMaurerCartanNum {d m : ℕ} (p_c : Fin d → E → 𝕜)
@@ -323,11 +295,31 @@ def rationalRightMaurerCartanNum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v) *
       (matrixPolyOfCoeff (fun k ↦ P_c k s)).det) • 1
 
+theorem rationalRightMaurerCartanNum_def {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) :
+    rationalRightMaurerCartanNum p_c P_c s v =
+      Polynomial.ofFn d (fun k ↦ p_c k s) •
+        (matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦ fderiv 𝕜 (fun t ↦ P_c k t i j) s v) *
+          (matrixPolyOfCoeff (fun k ↦ P_c k s)).adjugate) -
+        (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v) *
+          (matrixPolyOfCoeff (fun k ↦ P_c k s)).det) • 1 := by rfl
+
+section Denominator
+
+variable {R T : Type*} [CommRing R]
+
 /-- Polynomial denominator of the right Maurer–Cartan form of `p(z, s)⁻¹ • P(z, s)`:
 `p * det P`. -/
-def rationalRightMaurerCartanDenom {d m : ℕ} (p_c : Fin d → E → 𝕜)
-    (P_c : Fin m → E → Matrix ι ι 𝕜) (s : E) : Polynomial 𝕜 :=
+def rationalRightMaurerCartanDenom {d m : ℕ} (p_c : Fin d → T → R)
+    (P_c : Fin m → T → Matrix ι ι R) (s : T) : Polynomial R :=
   Polynomial.ofFn d (fun k ↦ p_c k s) * (matrixPolyOfCoeff (fun k ↦ P_c k s)).det
+
+theorem rationalRightMaurerCartanDenom_def {d m : ℕ} (p_c : Fin d → T → R)
+    (P_c : Fin m → T → Matrix ι ι R) (s : T) :
+    rationalRightMaurerCartanDenom p_c P_c s =
+      Polynomial.ofFn d (fun k ↦ p_c k s) * (matrixPolyOfCoeff (fun k ↦ P_c k s)).det := by rfl
+
+end Denominator
 
 /-- Rational matrix `Ω_v(z, s) ∈ Matrix ι ι (RatFunc 𝕜)` giving the right Maurer–Cartan form of
 `B(z, s) = p(z, s)⁻¹ • P(z, s)` in the spectral variable `z`. -/
@@ -336,6 +328,27 @@ def rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → 𝕜)
   Matrix.of fun i j ↦
     algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (rationalRightMaurerCartanNum p_c P_c s v i j) /
       algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (rationalRightMaurerCartanDenom p_c P_c s)
+
+@[simp] theorem rationalRightMaurerCartan_apply {d m : ℕ} (p_c : Fin d → E → 𝕜)
+    (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) (i j : ι) :
+    rationalRightMaurerCartan p_c P_c s v i j =
+    algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (rationalRightMaurerCartanNum p_c P_c s v i j) /
+      algebraMap (Polynomial 𝕜) (RatFunc 𝕜) (rationalRightMaurerCartanDenom p_c P_c s) := by rfl
+
+/-- Mapping the polynomial numerator commutes with the adjugate and determinant formula. -/
+theorem map_rationalRightMaurerCartanNum {R : Type*} [CommRing R] (φ : Polynomial 𝕜 →+* R)
+    {d m : ℕ} (p_c : Fin d → E → 𝕜) (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) :
+    let P := (matrixPolyOfCoeff fun k ↦ P_c k s).map φ
+    let dP := (matrixPolyOfCoeff (fun k ↦ Matrix.of fun i j ↦
+      fderiv 𝕜 (fun t ↦ P_c k t i j) s v)).map φ
+    (rationalRightMaurerCartanNum p_c P_c s v).map φ =
+      φ (Polynomial.ofFn d (fun k ↦ p_c k s)) • (dP * P.adjugate) -
+        (φ (Polynomial.ofFn d (fun k ↦ fderiv 𝕜 (p_c k) s v)) * P.det) • 1 := by
+  intro P dP
+  rw [rationalRightMaurerCartanNum_def, Matrix.map_sub_smul_one,
+    Matrix.map_smul' φ _ _ (map_mul φ), Matrix.map_mul, map_mul, RingHom.map_det,
+    ← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, RingHom.map_adjugate]
+  rfl
 
 /-- Entrywise identity in `Matrix ι ι (RatFunc 𝕜)`: whenever `p` and `det P` are nonzero
 polynomials, `rationalRightMaurerCartan` equals `(∂ᵥP) * P⁻¹ - (∂ᵥp / p) • 1`. -/
@@ -357,18 +370,15 @@ theorem rationalRightMaurerCartan_eq_mul_inv_sub {d m : ℕ} (p_c : Fin d → E 
   have hdet : ((matrixPolyOfCoeff fun k ↦ P_c k s).map ιR).det =
       ιR (matrixPolyOfCoeff fun k ↦ P_c k s).det := by
     rw [← RingHom.mapMatrix_apply, RingHom.map_det]
-  have hadj : ((matrixPolyOfCoeff fun k ↦ P_c k s).map ιR).adjugate =
-      (matrixPolyOfCoeff fun k ↦ P_c k s).adjugate.map ιR := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_adjugate, RingHom.mapMatrix_apply]
-  rw [Matrix.inv_def, hdet, hadj]; ext i j
-  simp only [rationalRightMaurerCartan, rationalRightMaurerCartanNum,
-    rationalRightMaurerCartanDenom, Matrix.of_apply, Matrix.sub_apply, Matrix.smul_apply,
-    Matrix.mul_smul, map_sub, map_mul, smul_eq_mul, div_eq_mul_inv, Matrix.one_apply,
-    Matrix.mul_apply, map_sum, mul_inv, Ring.inverse_eq_inv', Matrix.map_apply]
-  rw [apply_ite (algebraMap (Polynomial 𝕜) (RatFunc 𝕜)), map_one, map_zero]
-  by_cases hij : i = j <;>
-    (simp only [hij, ↓reduceIte, mul_one, mul_zero, sub_zero];
-      dsimp only [ιR, dP] at hpR hPR ⊢; field_simp [hpR, hPR])
+  rw [Matrix.inv_def, hdet]
+  ext i j
+  have hm := congrFun (congrFun (map_rationalRightMaurerCartanNum ιR p_c P_c s v) i) j
+  rw [Matrix.map_apply] at hm
+  rw [rationalRightMaurerCartan_apply, hm, rationalRightMaurerCartanDenom_def, map_mul]
+  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.mul_smul, smul_eq_mul, div_eq_mul_inv,
+    mul_inv, Ring.inverse_eq_inv', hdet]
+  dsimp only [ιR, dP] at hpR hPR ⊢
+  field_simp [hpR, hPR]
 
 private theorem eval_rationalRightMaurerCartanNum {d m : ℕ} (p_c : Fin d → E → 𝕜)
     (P_c : Fin m → E → Matrix ι ι 𝕜) (s v : E) (z : 𝕜) (i j : ι) :
@@ -380,38 +390,11 @@ private theorem eval_rationalRightMaurerCartanNum {d m : ℕ} (p_c : Fin d → E
       p_s * (dP_s * P_s.adjugate) i j -
         (Polynomial.ofFn d fun k ↦ fderiv 𝕜 (p_c k) s v).eval z * P_s.det *
           (1 : Matrix ι ι 𝕜) i j := by
-  intro p_s P_s dP_s
-  rw [rationalRightMaurerCartanNum, Matrix.sub_apply, Matrix.smul_apply, Matrix.smul_apply,
-    Polynomial.eval_sub, smul_eq_mul, smul_eq_mul, Polynomial.eval_mul, Polynomial.eval_mul,
-    Polynomial.eval_mul]
-  have hmul : ((matrixPolyOfCoeff (fun k ↦ Matrix.of fun a b ↦
-      fderiv 𝕜 (fun t ↦ P_c k t a b) s v) *
-      (matrixPolyOfCoeff fun k ↦ P_c k s).adjugate) i j).eval z =
-      (dP_s * P_s.adjugate) i j := by
-    let φ := Polynomial.evalRingHom z
-    have h := congrFun (congrFun (Matrix.map_mul (f := φ)
-      (L := matrixPolyOfCoeff (fun k ↦ Matrix.of fun a b ↦ fderiv 𝕜 (fun t ↦ P_c k t a b) s v))
-      (M := (matrixPolyOfCoeff fun k ↦ P_c k s).adjugate)) i) j
-    have hadj : ((matrixPolyOfCoeff fun k ↦ P_c k s).adjugate).map (Polynomial.eval z) =
-        P_s.adjugate := by
-      change ((matrixPolyOfCoeff fun k ↦ P_c k s).adjugate).map φ = P_s.adjugate
-      rw [← RingHom.mapMatrix_apply, RingHom.map_adjugate, RingHom.mapMatrix_apply]
-      rfl
-    simpa only [Matrix.map_apply, φ, Polynomial.coe_evalRingHom, hadj] using h
-  have hdet : ((matrixPolyOfCoeff fun k ↦ P_c k s).det).eval z = P_s.det := by
-    rw [← Polynomial.coe_evalRingHom, RingHom.map_det]; rfl
-  have hone : ((1 : Matrix ι ι (Polynomial 𝕜)) i j).eval z = (1 : Matrix ι ι 𝕜) i j := by
-    by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
-  rw [hmul, hdet, hone]
-
-private theorem isUnit_inv_smul_matrix {p : 𝕜} {P : Matrix ι ι 𝕜} (hp : p ≠ 0)
-    (hP : P.det ≠ 0) : IsUnit (p⁻¹ • P) ∧ (p⁻¹ • P)⁻¹ʳ = p • P⁻¹ := by
-  constructor
-  · rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, isUnit_iff_ne_zero]
-    exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero hp)) hP
-  · let := invertibleOfNonzero (inv_ne_zero hp)
-    rw [← Matrix.nonsing_inv_eq_ringInverse, Matrix.inv_smul, invOf_eq_inv, inv_inv]
-    exact isUnit_iff_ne_zero.mpr hP
+  intro _ _ _
+  have hm := congrFun (congrFun
+    (map_rationalRightMaurerCartanNum (Polynomial.evalRingHom z) p_c P_c s v) i) j
+  simpa only [Matrix.map_apply, Polynomial.coe_evalRingHom, Matrix.sub_apply,
+    Matrix.smul_apply, smul_eq_mul] using hm
 
 /-- **Rationality of the right Maurer–Cartan form**: for `B(z, t) = p(z, t)⁻¹ • P(z, t)` with
 polynomial `p, P` in `z` whose coefficients are differentiable at `s`, at every `z` where
@@ -435,7 +418,7 @@ theorem map_eval_rationalRightMaurerCartan {d m : ℕ} (p_c : Fin d → E → �
   have hB_eq : B z = fun t ↦ (p t)⁻¹ • P t := funext fun t ↦ by simp [B, p, P, Polynomial.eval_ofFn]
   have hp_ne' : p s ≠ 0 := by simpa [p, Polynomial.eval_ofFn] using hp_ne
   have hP_det' : (P s).det ≠ 0 := by simpa [P] using hP_det
-  obtain ⟨huB, hinvB⟩ := isUnit_inv_smul_matrix hp_ne' hP_det'
+  obtain ⟨huB, hinvB⟩ := Matrix.isUnit_inv_smul hp_ne' hP_det'
   obtain ⟨hdiff, hmc⟩ := rightMaurerCartan_inv_smul_sum p_c P_c hp_diff hP_diff hp_ne' v
   refine ⟨by rwa [hB_eq], by rwa [hB_eq], ?_⟩
   rw [hB_eq, hmc, hinvB]
@@ -474,7 +457,7 @@ section Examples
 
 /-- Concrete rank-one `q = 1/2` example: `B(z, s) = z² / (z² - s)`,
 `A(z, s) = (z² - s) / (z² - 4s)`, and `Ω(z, s) = 1 / (z² - s)` satisfy the horizontal equation,
-the Maurer–Cartan identity, and the continuous-time `q`-Lax equation. -/
+the formula for the right Maurer–Cartan form, and the continuous-time `q`-Lax equation. -/
 theorem example_rankOne_half {z s : ℂ} (hz0 : z ≠ 0) (hz : z ^ 2 - s ≠ 0)
     (hz4 : z ^ 2 - 4 * s ≠ 0) :
     let B (w t : ℂ) : ℂ := w ^ 2 / (w ^ 2 - t)

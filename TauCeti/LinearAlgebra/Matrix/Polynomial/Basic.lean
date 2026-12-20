@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.OfFn
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -247,5 +248,32 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
   congr 1
   ext i j
   simp [hP, reflect_C_mul, add_comm]
+
+end Matrix
+
+namespace Matrix
+
+variable {ι κ : Type*}
+
+attribute [local instance] Classical.decEq
+
+/-- A rectangular matrix of polynomials assembled from its coefficient matrices. -/
+noncomputable def matrixPolyOfCoeff {R : Type*} [Semiring R] {m : ℕ}
+    (C : Fin m → Matrix ι κ R) : Matrix ι κ (Polynomial R) :=
+  Matrix.of fun i j ↦ Polynomial.ofFn m (fun k ↦ C k i j)
+
+@[simp] theorem matrixPolyOfCoeff_apply {R : Type*} [Semiring R] {m : ℕ}
+    (C : Fin m → Matrix ι κ R) (i : ι) (j : κ) :
+    matrixPolyOfCoeff C i j = Polynomial.ofFn m (fun k ↦ C k i j) := by rfl
+
+variable {𝕜 : Type*} [CommSemiring 𝕜]
+
+/-- Evaluating `matrixPolyOfCoeff C` entrywise at `z`. -/
+@[simp]
+theorem map_eval_matrixPolyOfCoeff {m : ℕ} (C : Fin m → Matrix ι κ 𝕜) (z : 𝕜) :
+    (matrixPolyOfCoeff C).map (Polynomial.eval z) = ∑ k : Fin m, z ^ (k : ℕ) • C k := by
+  ext i j
+  rw [Matrix.map_apply, matrixPolyOfCoeff, Matrix.of_apply, Polynomial.eval_ofFn, Matrix.sum_apply]
+  exact Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
 
 end Matrix

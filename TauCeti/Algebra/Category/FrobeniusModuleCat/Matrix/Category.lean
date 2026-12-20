@@ -77,6 +77,12 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[ext] theorem hom_ext {A B : MatrixDifferenceSystem σ} {f g : A ⟶ B}
     (h : f.val = g.val) : f = g := Subtype.ext h
 
+theorem hom_heq_of_val_heq {X₁ X₂ Y₁ Y₂ : MatrixDifferenceSystem σ}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂} (hv : f.val ≍ g.val) : f ≍ g := by
+  subst hX
+  subst hY
+  exact heq_of_eq (hom_ext (eq_of_heq hv))
+
 @[simp] theorem id_val (A : MatrixDifferenceSystem σ) : (𝟙 A : A ⟶ A).val = 1 := (rfl)
 
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
