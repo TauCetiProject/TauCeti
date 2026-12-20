@@ -54,8 +54,8 @@ of a section.
 The local degrees are read in frame coordinates. The coordinates
 `c_a(v) = ⟪a, v⟫ + i ⟪J a, v⟫` of a vector `v` in the frame `(a, J a)` of a fibre
 (`TauCeti.frameCoord`) are the Kähler form of the orientation whose quarter turn is `J`
-(`CovariantDerivative.IsHermitianLine.exists_orientation_frameCoord_eq_kahler`), so a change of
-frame multiplies them by `conj (c_a(b)) / ‖a‖²`
+(`TauCeti.exists_orientation_frameCoord_eq_kahler (hL.inner_apply_left x) (hL.apply_apply x)`),
+so a change of frame multiplies them by `conj (c_a(b)) / ‖a‖²`
 (`CovariantDerivative.IsHermitianLine.conj_frameCoord_mul_frameCoord`). Consequently the degree of
 the loop of directions of a section in a frame is the same in any two frames along a nullhomotopic
 loop (`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_nullhomotopic`), and it is
@@ -98,13 +98,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
-
-/-- **Frame coordinates are a Kähler form.** A fibre of a Hermitian line has an orientation whose
-quarter turn is `J`, and the frame coordinates `⟪a, v⟫ + i ⟪J a, v⟫` are its Kähler form. -/
-theorem exists_orientation_frameCoord_eq_kahler (hL : cov.IsHermitianLine J) (x : M)
-    [Fact (Module.finrank ℝ (V x) = 2)] :
-    ∃ o : Orientation ℝ (V x) (Fin 2), ∀ a v, frameCoord (J x) a v = o.kahler a v :=
-  TauCeti.exists_orientation_frameCoord_eq_kahler (hL.inner_apply_left x) (hL.apply_apply x)
 
 /-- **Change of frame.** In a fibre of a Hermitian line, the coordinates `c_a` and `c_b` in the
 frames `(a, J a)` and `(b, J b)` satisfy `conj (c_a(b)) c_a(v) = ‖a‖² c_b(v)`. -/
