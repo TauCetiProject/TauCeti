@@ -166,7 +166,7 @@ theorem AnalyticAt.intervalIntegral_smul_comp {f : E → F} {c : E} (hf : Analyt
     have hkne : k ≠ 0 := norm_pos_iff.mp hk₀
     let L' : ℝ → E →L[𝕜] E := fun t ↦ k⁻¹ • L t
     have hL' : AEStronglyMeasurable L' (volume.restrict (Ι a b)) :=
-      show AEStronglyMeasurable (k⁻¹ • L) _ from hL.const_smul _
+      hL.fun_const_smul k⁻¹
     have hL'1 : ∀ᵐ t, t ∈ Ι a b → ‖L' t‖ ≤ 1 := by
       filter_upwards [hL1] with t ht hmem
       simp only [L', norm_smul, norm_inv]
