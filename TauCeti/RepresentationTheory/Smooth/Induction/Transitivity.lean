@@ -69,14 +69,8 @@ omit [SeparatelyContinuousMul G] in
 /-- The inverse of `resCompResIso` is the identity on the underlying module. -/
 private theorem resCompResIso_inv_app_hom_hom_apply (h : K ≤ H) (V : SmoothRep.{max v w} A G)
     (v : V.obj.V) : ((resCompResIso A h).inv.app V).hom.hom v = v :=
-  -- The inverse is the second `resFunctorCompIso`, followed by the inverse of the first.
-  (resFunctorCompIso_inv_app_hom_hom_apply A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)
-    (⟨(K.subgroupOf H).subtype, continuous_subtypeVal⟩ : K.subgroupOf H →ₜ* H) V
-      (((resFunctorCompIso A (⟨K.subtype, continuous_subtypeVal⟩ : K →ₜ* G)
-        (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.symm.toContinuousMonoidHom).hom.app
-          V).hom.hom v)).trans
-    (resFunctorCompIso_hom_app_hom_hom_apply A (⟨K.subtype, continuous_subtypeVal⟩ : K →ₜ* G)
-      (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.symm.toContinuousMonoidHom V v)
+  -- Both `resFunctorCompIso` are given by `LinearEquiv.refl` on the underlying module.
+  rfl
 
 /-- Induction from `K` to `G` is right adjoint to restriction from `G` to `K.subgroupOf H`. -/
 private noncomputable def resIndAdjunctionOfLe (h : K ≤ H) :
@@ -102,34 +96,47 @@ private theorem resIndAdjunctionOfLe_counit_apply (h : K ≤ H)
     (f : ((indFunctor.{u, v, w} A K).obj ((resFunctor.{max v w} A
       (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj) :
     ((resIndAdjunctionOfLe A h).counit.app W).hom.hom f = f.val.val 1 := by
-  -- The counit of the composite adjunction is the counit of `resIndAdjunction`, followed by the
-  -- inverse of the unit of `resEquiv`. Restriction keeps the underlying linear map.
+  -- The types of the two sides of each step agree only after the restriction functors are unfolded,
+  -- so `rw` and `calc` do not apply. The steps are joined with `Eq.trans`.
   have hc : (resIndAdjunctionOfLe A h).counit.app W = _ :=
     Adjunction.comp_counit_app (resIndAdjunction A K) _ W
-  exact (congrArg (fun φ ↦ φ.hom.hom f) hc).trans
-    ((resEquiv_unitIso_inv_app_hom_hom_apply
-      (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm W
-        (((resIndAdjunction A K).counit.app _).hom.hom f)).trans
-      ((congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom _)).trans
-        (indEvalOne_hom_apply _ f)))
+  -- The second factor of the counit, the inverse of the unit of `resEquiv`, is the identity on the
+  -- underlying module.
+  have h₁ : ((resIndAdjunctionOfLe A h).counit.app W).hom.hom f =
+      ((resIndAdjunction A K).counit.app _).hom.hom f :=
+    (congrArg (fun φ ↦ φ.hom.hom f) hc).trans (resEquiv_unitIso_inv_app_hom_hom_apply _ W _)
+  -- The first factor, the counit of `resIndAdjunction`, is evaluation at `1`.
+  have h₂ : ((resIndAdjunction A K).counit.app _).hom.hom f = f.val.val 1 :=
+    (congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom _)).trans
+      (indEvalOne_hom_apply _ f)
+  exact h₁.trans h₂
 
 /-- The counit of `resIndCompAdjunction` is evaluation at `1` twice. -/
 private theorem resIndCompAdjunction_counit_apply (h : K ≤ H)
     (W : SmoothRep.{max v w} A (K.subgroupOf H))
     (f : ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).obj) :
     ((resIndCompAdjunction A h).counit.app W).hom.hom f = (f.val.val 1).val.val 1 := by
-  -- `Adjunction.ofNatIsoLeft` precomposes the counit with the inverse of `resCompResIso`. The
-  -- inner counit evaluates `f` at `1`, and the outer counit evaluates the result at `1`.
-  have h₀ := resCompResIso_inv_app_hom_hom_apply A h
-    ((indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)) f
-  have h₁ := (congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom
-    ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W))).trans (indEvalOne_hom_apply _ f)
-  have h₂ := (congrArg (fun φ ↦ φ.hom (f.val.val 1)) (resIndAdjunction_counit_app_hom W)).trans
-    (indEvalOne_hom_apply W (f.val.val 1))
-  exact (congrArg (fun x ↦ ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
-    (((resIndAdjunction A H).counit.app
-      ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W)).hom.hom x)) h₀).trans
-      ((congrArg ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom h₁).trans h₂)
+  -- `Adjunction.ofNatIsoLeft` precomposes the counit with the inverse of `resCompResIso`. As in
+  -- `resIndAdjunctionOfLe_counit_apply`, the rewriting steps are given as terms.
+  let X := (indFunctor.{u, v, w} A (K.subgroupOf H)).obj W
+  calc ((resIndCompAdjunction A h).counit.app W).hom.hom f
+      = ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
+          (((resIndAdjunction A H).counit.app X).hom.hom
+            (((resCompResIso A h).inv.app ((indFunctor.{u, v, w} A H).obj X)).hom.hom f)) := rfl
+    _ = ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
+          (((resIndAdjunction A H).counit.app X).hom.hom f) :=
+      congrArg (fun x ↦ ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
+        (((resIndAdjunction A H).counit.app X).hom.hom x))
+          (resCompResIso_inv_app_hom_hom_apply A h _ f)
+    -- the inner counit evaluates `f` at `1`
+    _ = ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom (f.val.val 1) :=
+      congrArg ((resIndAdjunction A (K.subgroupOf H)).counit.app W).hom.hom
+        ((congrArg (fun φ ↦ φ.hom f) (resIndAdjunction_counit_app_hom X)).trans
+          (indEvalOne_hom_apply X f))
+    -- the outer counit evaluates the result at `1`
+    _ = (f.val.val 1).val.val 1 :=
+      (congrArg (fun φ ↦ φ.hom (f.val.val 1)) (resIndAdjunction_counit_app_hom W)).trans
+        (indEvalOne_hom_apply W (f.val.val 1))
 
 /-- **Transitivity of smooth induction.** For subgroups `K ≤ H` of a group `G`
 with separately continuous multiplication, smooth
@@ -187,7 +194,7 @@ theorem indCompIndIso_hom_app_hom_hom_apply_val_val (h : K ≤ H)
     (g : G) :
     (((indCompIndIso.{u, v, w} A h).hom.app W).hom.hom F).val.val g = (F.val.val g).val.val 1 := by
   -- Both values are the values at `1` for the translate of `F` by `g`.
-  have h₁ := indFunctor_hom_hom_apply_val_val_eq_ρ_apply_val_val_one
+  have h₁ := hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one
     (X := (indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W))
     (Y := (resFunctor.{max v w} A
       (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)
@@ -205,15 +212,16 @@ theorem indCompIndIso_inv_app_hom_hom_apply_val_val_val_val (h : K ≤ H)
     (g : G) (k : H) :
     ((((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f).val.val g).val.val k =
       f.val.val (k * g) := by
-  -- Apply the formula for the isomorphism to the image of `f` under its inverse.
-  have hf := congrArg (fun φ ↦ φ.hom.hom f) ((indCompIndIso.{u, v, w} A h).inv_hom_id_app W)
-  have h₁ := indCompIndIso_hom_app_hom_hom_apply_val_val A h W
-    (((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f) (k * g)
-  have h₂ := indIndFunctor_apply_coe_mul A W
-    (((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f) g k
-  have h₃ := congrArg (fun x : ((indFunctor.{u, v, w} A K).obj ((resFunctor.{max v w} A
-    (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)).obj ↦
-      x.val.val ((k : G) * g)) hf
-  exact h₂.symm.trans (h₁.symm.trans h₃)
+  -- Apply the formula for the isomorphism to the image `F` of `f` under its inverse.
+  let F := ((indCompIndIso.{u, v, w} A h).inv.app W).hom.hom f
+  have h₁ : (F.val.val g).val.val k = (F.val.val (k * g)).val.val 1 :=
+    (indIndFunctor_apply_coe_mul A W F g k).symm
+  have h₂ : (F.val.val (k * g)).val.val 1 =
+      (((indCompIndIso.{u, v, w} A h).hom.app W).hom.hom F).val.val (k * g) :=
+    (indCompIndIso_hom_app_hom_hom_apply_val_val A h W F (k * g)).symm
+  have h₃ : ((indCompIndIso.{u, v, w} A h).hom.app W).hom.hom F = f :=
+    congrArg (fun φ ↦ φ.hom.hom f) ((indCompIndIso.{u, v, w} A h).inv_hom_id_app W)
+  -- The steps are joined with `Eq.trans`, as in `resIndAdjunctionOfLe_counit_apply`.
+  exact (h₁.trans h₂).trans (congrArg (fun x ↦ x.val.val ((k : G) * g)) h₃)
 
 end TauCeti.SmoothRep
