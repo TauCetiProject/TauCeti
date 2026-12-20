@@ -95,7 +95,7 @@ noncomputable def cyclicEquiv :
     (congrArg SemidirectProduct.left (monoidHomOfForallMemZpowers_apply_gen hg _)).trans (by simp)
 
 @[simp]
-theorem coe_cyclicEquiv (c : CrossedCocycle α) : (cyclicEquiv α hg c : H) = c g :=
+theorem coe_cyclicEquiv_apply (c : CrossedCocycle α) : (cyclicEquiv α hg c : H) = c g :=
   (rfl)
 
 /-- The values of the crossed cocycle attached to an element of twisted norm `1`. -/
@@ -103,14 +103,14 @@ theorem coe_cyclicEquiv (c : CrossedCocycle α) : (cyclicEquiv α hg c : H) = c 
 theorem cyclicEquiv_symm_apply_pow
     (h : {h : H // (α g : H →* H).twistedNorm (orderOf g) h = 1}) (k : ℕ) :
     (cyclicEquiv α hg).symm h (g ^ k) = (α g : H →* H).twistedNorm k h := by
-  rw [apply_pow_eq_twistedNorm, ← coe_cyclicEquiv hg, Equiv.apply_symm_apply]
+  rw [apply_pow_eq_twistedNorm, ← coe_cyclicEquiv_apply hg, Equiv.apply_symm_apply]
 
 /-- The value at the generator of the crossed cocycle attached to an element of twisted norm `1`. -/
 @[simp]
 theorem cyclicEquiv_symm_apply_gen
     (h : {h : H // (α g : H →* H).twistedNorm (orderOf g) h = 1}) :
     (cyclicEquiv α hg).symm h g = h := by
-  rw [← coe_cyclicEquiv hg, Equiv.apply_symm_apply]
+  rw [← coe_cyclicEquiv_apply hg, Equiv.apply_symm_apply]
 
 include hg in
 /-- If each element of `Γ` is a power of `g`, then two crossed cocycles `c` and `c'` are gauge
