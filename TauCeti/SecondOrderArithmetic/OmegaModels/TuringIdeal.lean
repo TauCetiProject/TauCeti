@@ -128,12 +128,14 @@ theorem inter_mem (hX : X ∈ S) (hY : Y ∈ S) : X ∩ Y ∈ S := by
   exact hS.compl_mem (hS.union_mem (hS.compl_mem hX) (hS.compl_mem hY))
 
 /-- Every Turing ideal is closed under set differences. -/
-theorem sdiff_mem (hX : X ∈ S) (hY : Y ∈ S) : X \ Y ∈ S :=
-  hS.inter_mem hX (hS.compl_mem hY)
+theorem sdiff_mem (hX : X ∈ S) (hY : Y ∈ S) : X \ Y ∈ S := by
+  rw [Set.sdiff_eq]
+  exact hS.inter_mem hX (hS.compl_mem hY)
 
 /-- Every Turing ideal is closed under symmetric differences. -/
-theorem symmDiff_mem (hX : X ∈ S) (hY : Y ∈ S) : symmDiff X Y ∈ S :=
-  hS.union_mem (hS.sdiff_mem hX hY) (hS.sdiff_mem hY hX)
+theorem symmDiff_mem (hX : X ∈ S) (hY : Y ∈ S) : symmDiff X Y ∈ S := by
+  rw [Set.symmDiff_def]
+  exact hS.union_mem (hS.sdiff_mem hX hY) (hS.sdiff_mem hY hX)
 
 /-- Membership in a Turing ideal is preserved by finite modifications. -/
 theorem mem_iff_of_finite_symmDiff (hfin : (symmDiff X Y).Finite) : X ∈ S ↔ Y ∈ S :=
@@ -239,9 +241,8 @@ theorem isTuringIdeal_iUnion_principalTuringIdeal_of_step {A : ℕ → Set ℕ}
     IsTuringIdeal (⋃ i, (A i).principalTuringIdeal) := by
   have hmono : Monotone fun i => toAntisymmetrization TuringReducible (A i).oracle :=
     monotone_nat_of_le_succ fun i => TauCeti.turingDegree_le_iff.2 (hstep i)
-  refine isTuringIdeal_iUnion_principalTuringIdeal fun i j =>
-    ⟨max i j, TauCeti.turingDegree_le_iff.1 (hmono (le_max_left i j)),
-      TauCeti.turingDegree_le_iff.1 (hmono (le_max_right i j))⟩
+  exact isTuringIdeal_iUnion_principalTuringIdeal
+    (directed_of_isDirected_le fun _ _ hij => TauCeti.turingDegree_le_iff.1 (hmono hij))
 
 /-- The intersection of any family of Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_sInter {ℱ : Set (Set (Set ℕ))} (hℱ : ∀ S ∈ ℱ, IsTuringIdeal S) :

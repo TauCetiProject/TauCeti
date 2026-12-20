@@ -28,6 +28,7 @@ of the body of a tree on `Bool × ℕ`.
 
 * `Descriptive.Tree.initialSegment x n`: the list of the first `n` values of `x : ℕ → A`.
 * `Descriptive.Tree.IsBranch T x` and `Descriptive.Tree.body T`: infinite branches and the body.
+* `Descriptive.Tree.IsFinitelyBranching T`: finite branching of a descriptive tree.
 * `Descriptive.Tree.initialSegmentTree C`: the tree of initial segments of the points of `C`.
 
 ## Main results
@@ -37,6 +38,9 @@ of the body of a tree on `Bool × ℕ`.
   strict extension is well-founded on its nodes.
 * `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
   closed, and the body of the tree of initial segments of a set is its closure.
+* `Descriptive.Tree.exists_infinite_subAt_concat` and
+  `Descriptive.Tree.IsFinitelyBranching.exists_infinite_subAt_concat`: an infinite residual
+  subtree at a finitely branching node extends to an infinite child subtree.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -122,6 +126,44 @@ theorem infinite_subAt_initialSegment_of_isBranch {x : ℕ → A} (hx : IsBranch
   · simpa [tail] using congrArg List.length hjk
   · rw [SetLike.mem_coe, mem_subAt, happ k]
     exact isBranch_iff.1 hx (n + k)
+
+/-- A descriptive tree `T` is **finitely branching** when every node of `T` has finitely many
+immediate extensions in `T`. -/
+def IsFinitelyBranching (T : tree A) : Prop :=
+  ∀ σ ∈ T, {a : A | σ ++ [a] ∈ T}.Finite
+
+/-- Unfolding lemma for `Descriptive.Tree.IsFinitelyBranching`. -/
+theorem isFinitelyBranching_iff :
+    IsFinitelyBranching T ↔ ∀ σ ∈ T, {a : A | σ ++ [a] ∈ T}.Finite :=
+  Iff.rfl
+
+/-- Every descriptive tree over a finite alphabet is finitely branching. -/
+theorem isFinitelyBranching_of_finite [Finite A] (T : tree A) : IsFinitelyBranching T :=
+  fun _ _ => Set.toFinite _
+
+/-- If `subAt T σ` is infinite and `σ` has only finitely many immediate extensions in `T`, then
+some immediate extension `σ ++ [a]` has an infinite residual subtree. -/
+theorem exists_infinite_subAt_concat {σ : List A} (hfin : {a : A | σ ++ [a] ∈ T}.Finite)
+    (hσ : (subAt T σ : Set (List A)).Infinite) :
+    ∃ a : A, (subAt T (σ ++ [a]) : Set (List A)).Infinite := by
+  by_contra! hchild
+  have hsub : (subAt T σ : Set (List A)) ⊆
+      {[]} ∪ ⋃ a ∈ {a : A | σ ++ [a] ∈ T}, (a :: ·) '' (subAt T (σ ++ [a]) : Set (List A)) := by
+    rintro (_ | ⟨a, τ⟩) hτ
+    · exact Or.inl rfl
+    · have hmem : (σ ++ [a]) ++ τ ∈ T := by
+        simpa [List.append_assoc] using (mem_subAt T σ _).1 hτ
+      exact Or.inr (Set.mem_iUnion₂.2 ⟨a, mem_of_append hmem, τ, (mem_subAt T _ _).2 hmem, rfl⟩)
+  exact hσ (((Set.finite_singleton []).union
+    (hfin.biUnion fun a _ => (hchild a).image _)).subset hsub)
+
+/-- If `T` is finitely branching and `subAt T σ` is infinite, then some immediate extension
+`σ ++ [a]` has an infinite residual subtree. -/
+theorem IsFinitelyBranching.exists_infinite_subAt_concat (hT : IsFinitelyBranching T)
+    {σ : List A} (hσ : (subAt T σ : Set (List A)).Infinite) :
+    ∃ a : A, (subAt T (σ ++ [a]) : Set (List A)).Infinite := by
+  obtain ⟨τ, hτ⟩ := hσ.nonempty
+  exact Tree.exists_infinite_subAt_concat (hT σ (mem_of_append ((mem_subAt T σ τ).1 hτ))) hσ
 
 /-- Inclusion of trees induces inclusion of their bodies. -/
 @[gcongr] lemma body_mono (h : S ≤ T) : body S ⊆ body T := by

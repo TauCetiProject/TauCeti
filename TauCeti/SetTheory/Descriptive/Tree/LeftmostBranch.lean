@@ -101,21 +101,10 @@ theorem infinite_subAt_concat_of_infinite {T : tree Bool} {σ : List Bool}
     (hσ : (subAt T σ : Set (List Bool)).Infinite) :
     (subAt T (σ ++ [false]) : Set (List Bool)).Infinite ∨
       (subAt T (σ ++ [true]) : Set (List Bool)).Infinite := by
-  by_contra! hfin
-  have hsub : (subAt T σ : Set (List Bool)) ⊆
-      {[]} ∪ (false :: ·) '' (subAt T (σ ++ [false]) : Set (List Bool)) ∪
-        (true :: ·) '' (subAt T (σ ++ [true]) : Set (List Bool)) := by
-    rintro (_ | ⟨b, τ⟩) hτ
-    · exact Or.inl (Or.inl rfl)
-    · cases b
-      · refine Or.inl (Or.inr ⟨τ, ?_, rfl⟩)
-        rw [SetLike.mem_coe, mem_subAt] at hτ ⊢
-        simpa [List.append_assoc] using hτ
-      · refine Or.inr ⟨τ, ?_, rfl⟩
-        rw [SetLike.mem_coe, mem_subAt] at hτ ⊢
-        simpa [List.append_assoc] using hτ
-  exact hσ
-    ((((Set.finite_singleton []).union (hfin.1.image _)).union (hfin.2.image _)).subset hsub)
+  obtain ⟨b, hb⟩ := (isFinitelyBranching_of_finite T).exists_infinite_subAt_concat hσ
+  cases b
+  · exact Or.inl hb
+  · exact Or.inr hb
 
 /-- For an infinite binary tree `T`, every prefix `leftmostPrefix T n` has an infinite residual
 subtree. -/
@@ -148,6 +137,17 @@ theorem leftmostBranch_eq_false_of_isBranch {T : tree Bool} {g : ℕ → Bool} (
     initialSegment_eq_initialSegment_iff.2 hpref, ← hgn, ← initialSegment_succ]
   exact infinite_subAt_initialSegment_of_isBranch hg (n + 1)
 
+/-- Given a Boolean decider `dec` for infiniteness of residual subtrees of `T`, `leftmostBranch T n`
+equals `!dec (leftmostPrefix T n ++ [false])`. -/
+theorem leftmostBranch_eq_not_dec {T : tree Bool} {dec : List Bool → Bool}
+    (hdec : ∀ σ, dec σ = true ↔ (subAt T σ : Set (List Bool)).Infinite) (n : ℕ) :
+    leftmostBranch T n = !dec (leftmostPrefix T n ++ [false]) := by
+  by_cases h : (subAt T (leftmostPrefix T n ++ [false]) : Set (List Bool)).Infinite
+  · simp [(leftmostBranch_eq_false_iff T n).2 h, (hdec _).2 h]
+  · have hfalse : dec (leftmostPrefix T n ++ [false]) = false :=
+      Bool.eq_false_iff.2 fun ht => h ((hdec _).1 ht)
+    simp [(leftmostBranch_eq_true_iff T n).2 (Set.not_infinite.1 h), hfalse]
+
 /-- Given a Boolean decider `dec` for infiniteness of residual subtrees of `T`, `leftmostPrefix T`
 is computed by primitive recursion from `dec`. -/
 theorem leftmostPrefix_eq_natRec {T : tree Bool} {dec : List Bool → Bool}
@@ -159,22 +159,7 @@ theorem leftmostPrefix_eq_natRec {T : tree Bool} {dec : List Bool → Bool}
   | succ n ih =>
     rw [leftmostPrefix_succ]
     dsimp only
-    rw [← ih]
-    by_cases h : (subAt T (leftmostPrefix T n ++ [false]) : Set (List Bool)).Infinite
-    · simp [(leftmostBranch_eq_false_iff T n).2 h, (hdec _).2 h]
-    · have hfalse : dec (leftmostPrefix T n ++ [false]) = false :=
-        Bool.eq_false_iff.2 fun ht => h ((hdec _).1 ht)
-      simp [(leftmostBranch_eq_true_iff T n).2 (Set.not_infinite.1 h), hfalse]
-
-/-- Given a Boolean decider `dec` for infiniteness of residual subtrees of `T`, `leftmostBranch T n`
-equals `!dec (leftmostPrefix T n ++ [false])`. -/
-theorem leftmostBranch_eq_not_dec {T : tree Bool} {dec : List Bool → Bool}
-    (hdec : ∀ σ, dec σ = true ↔ (subAt T σ : Set (List Bool)).Infinite) (n : ℕ) :
-    leftmostBranch T n = !dec (leftmostPrefix T n ++ [false]) := by
-  by_cases h : (subAt T (leftmostPrefix T n ++ [false]) : Set (List Bool)).Infinite
-  · simp [(leftmostBranch_eq_false_iff T n).2 h, (hdec _).2 h]
-  · have hfalse : dec (leftmostPrefix T n ++ [false]) = false :=
-      Bool.eq_false_iff.2 fun ht => h ((hdec _).1 ht)
-    simp [(leftmostBranch_eq_true_iff T n).2 (Set.not_infinite.1 h), hfalse]
+    rw [← ih, leftmostBranch_eq_not_dec hdec]
+    cases dec (leftmostPrefix T n ++ [false]) <;> rfl
 
 end Descriptive.Tree
