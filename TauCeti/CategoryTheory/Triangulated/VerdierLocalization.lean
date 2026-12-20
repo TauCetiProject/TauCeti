@@ -63,6 +63,8 @@ consequences for Verdier quotients:
 * `CategoryTheory.ObjectProperty.TrWLocalization.map_eq_zero_iff_factorsThrough`: a morphism
   vanishes in the Verdier localization at a triangulated subcategory `P` if and only if it factors
   through an object of `P`.
+* `CategoryTheory.ObjectProperty.factorsThrough_iff_of_trW`: a morphism with cone in a thick
+  subcategory `P` factors through an object of `P` if and only if its source is in `P`.
 * `CategoryTheory.ObjectProperty.TrWLocalization.exists_map_comp_eq_map` and
   `CategoryTheory.ObjectProperty.TrWLocalization.exists_comp_eq_zero_of_map_eq_zero`: morphisms
   out of an object approximated by morphisms `δᵢ` as above, and their kernel.
@@ -196,6 +198,18 @@ theorem exists_comp_eq_zero_of_map_eq_zero {Y : C} (f : X₀ ⟶ Y) (hf : L.map 
 end Approximation
 
 end TrWLocalization
+
+/-- Let `f : X ⟶ Y` be a morphism with cone in a thick subcategory `P`. Then `f` factors through an
+object of `P` if and only if `X` is in `P`. -/
+theorem factorsThrough_iff_of_trW [IsTriangulated C] [P.IsTriangulated] [P.IsStableUnderRetracts]
+    {X Y : C} {f : X ⟶ Y} (hf : P.trW f) : P.FactorsThrough f ↔ P X := by
+  refine ⟨fun h ↦ ?_,
+    fun h ↦ (P.factorsThrough_iff f).mpr ⟨X, h, 𝟙 X, f, (Category.id_comp f).symm⟩⟩
+  -- In the Verdier quotient, `f` is an isomorphism and it is zero, so its source is zero.
+  have hiso : IsIso (P.trW.Q.map f) := Localization.inverts P.trW.Q P.trW f hf
+  have hzero : P.trW.Q.map f = 0 :=
+    (TrWLocalization.map_eq_zero_iff_factorsThrough P P.trW.Q f).mpr h
+  exact (TrWLocalization.isZero_obj_iff P P.trW.Q X).mp (IsZero.of_mono_eq_zero _ hzero)
 
 variable {P} {Q : ObjectProperty C}
 
