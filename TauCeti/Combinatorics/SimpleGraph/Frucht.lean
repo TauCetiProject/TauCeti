@@ -677,6 +677,31 @@ lemma same_tri_of_common_neighbor {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : 
         rw [hback] at hteq; cases hteq; exact hrp rfl
     · exact (fruchtGraph s).loopless.irrefl _ (heq ▸ h2)
 
+/-- A vertex outside the triangles has at most one neighbour in each triangle block. -/
+lemma eq_of_adj_tri_of_not_isTri {x : Vert Γ m} {i : Fin (6 + 3 * m)} {p r : TriPos} {g : Γ}
+    (hx : ¬ x.isTri) (hp : (fruchtGraph s).Adj x (.tri i p g))
+    (hr : (fruchtGraph s).Adj x (.tri i r g)) : p = r := by
+  cases x with
+  | tri => exact absurd trivial hx
+  | z1 g' =>
+    rw [adj_z1_iff] at hp hr
+    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      first
+      | (simp_all [Fin.ext_iff]; done)
+      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+  | z2 g' =>
+    rw [adj_z2_iff] at hp hr
+    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      first
+      | (simp_all [Fin.ext_iff]; done)
+      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+  | w k g' =>
+    rw [adj_w_iff] at hp hr
+    rcases hp with hp | hp | hp <;> rcases hr with hr | hr | hr <;>
+      first
+      | (simp_all [Fin.ext_iff]; done)
+      | (simp only [Vert.tri.injEq, Fin.ext_iff] at hp hr; omega)
+
 lemma no_common_neighbor_extNbr (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
     ¬ ∃ t, (fruchtGraph s).Adj (.tri i p g) t ∧ (fruchtGraph s).Adj (extNbr s i p g) t := by
   rintro ⟨t, h1, h2⟩
@@ -693,28 +718,16 @@ lemma no_common_neighbor_extNbr (i : Fin (6 + 3 * m)) (p : TriPos) (g : Γ) :
       exact extNbr_ne_same_tri s heq hij
     | z1 g' =>
       rw [heq] at h2
-      have h1' : (fruchtGraph s).Adj (.z1 g') (.tri i p g) :=
-        Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)
-      rw [adj_z1_iff] at h1' h2
-      rcases h1' with h1' | h1' | h1' <;> rcases h2 with h2 | h2 | h2 <;>
-        simp only [Vert.tri.injEq, Fin.ext_iff] at h1' h2 <;>
-        first | exact hrp (h2.2.1.trans h1'.2.1.symm) | omega
+      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
+        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
     | z2 g' =>
       rw [heq] at h2
-      have h1' : (fruchtGraph s).Adj (.z2 g') (.tri i p g) :=
-        Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)
-      rw [adj_z2_iff] at h1' h2
-      rcases h1' with h1' | h1' | h1' <;> rcases h2 with h2 | h2 | h2 <;>
-        simp only [Vert.tri.injEq, Fin.ext_iff] at h1' h2 <;>
-        exact hrp (h2.2.1.trans h1'.2.1.symm)
+      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
+        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
     | w k g' =>
       rw [heq] at h2
-      have h1' : (fruchtGraph s).Adj (.w k g') (.tri i p g) :=
-        Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)
-      rw [adj_w_iff] at h1' h2
-      rcases h1' with h1' | h1' | h1' <;> rcases h2 with h2 | h2 | h2 <;>
-        simp only [Vert.tri.injEq, Fin.ext_iff] at h1' h2 <;>
-        exact hrp (h2.2.1.trans h1'.2.1.symm)
+      exact hrp (eq_of_adj_tri_of_not_isTri s (by simp [Vert.isTri]) h2
+        (Or.inr (Or.inr ⟨i, p, g, rfl, heq.symm⟩)))
   · exact (fruchtGraph s).loopless.irrefl _ h2
 
 lemma all_extNbr_isTri_iff (i : Fin (6 + 3 * m)) (g : Γ) :
@@ -978,7 +991,8 @@ lemma grpMap_mul_s (k : Fin m) (g : Γ) : grpMap φ (g * s k) = grpMap φ g * s 
   rcases hadj' with h | h | h
   · simp only [Vert.tri.injEq, Fin.ext_iff] at h; omega
   · simp only [Vert.tri.injEq, Fin.ext_iff] at h; omega
-  · simp only [Vert.tri.injEq] at h; exact h.2.2
+  · obtain ⟨-, -, h⟩ := Vert.tri.inj h
+    exact h
 
 lemma map_tri_last_bc (g : Γ) :
     φ (.tri ⟨5 + 3 * m, by omega⟩ .b g) = .tri ⟨5 + 3 * m, by omega⟩ .b (grpMap φ g) ∧
