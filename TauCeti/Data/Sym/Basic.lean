@@ -56,10 +56,10 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   infinite type.
 * `Sym.exists_eq_cons_of_coe_le`: an unordered `(n + 1)`-tuple containing an `n`-tuple `s` is
   `w ::ₛ s` for some point `w`.
-* `Sym.eq_replicate_of_forall_mem_iff`, `Sym.nodup_of_forall_mem_iff` and
-  `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose points are those of a set `t` is `n`
-  copies of `b` when `t ⊆ {b}`, and lists each point once, so is determined by `t`, when `t` has
-  `n` points.
+* `Sym.eq_replicate_of_forall_mem_of_subset_singleton`: an unordered `n`-tuple whose points lie
+  in a set `t ⊆ {b}` is `n` copies of `b`.
+* `Sym.nodup_of_forall_mem_iff` and `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose
+  points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
   entries are `0`, so there are `d + 1` of them.
 -/
@@ -306,10 +306,10 @@ theorem exists_eq_cons_of_coe_le {s : Sym α n} {t : Sym α (n + 1)}
 
 /-! ### Unordered tuples listing a set of points -/
 
-/-- An unordered `n`-tuple whose points are those of a subset of `{b}` is `n` copies of `b`. -/
-theorem eq_replicate_of_forall_mem_iff {s : Sym α n} {t : Set α} {b : α}
-    (hs : ∀ a, a ∈ s ↔ a ∈ t) (ht : t ⊆ {b}) : s = replicate n b :=
-  eq_replicate_iff.2 fun _ ha => ht ((hs _).1 ha)
+/-- An unordered `n`-tuple whose points lie in a subset of `{b}` is `n` copies of `b`. -/
+theorem eq_replicate_of_forall_mem_of_subset_singleton {s : Sym α n} {t : Set α} {b : α}
+    (hs : ∀ a ∈ s, a ∈ t) (ht : t ⊆ {b}) : s = replicate n b :=
+  eq_replicate_iff.2 fun a ha => ht (hs a ha)
 
 /-- An unordered `n`-tuple whose points are those of a set of `n` points lists each of them once. -/
 theorem nodup_of_forall_mem_iff {s : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s ↔ a ∈ t)
