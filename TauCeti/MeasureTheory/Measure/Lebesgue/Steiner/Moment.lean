@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Basic
 import TauCeti.MeasureTheory.Function.Monotone
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.SecondMoment
 
@@ -24,9 +25,9 @@ successive steps.
 
 For nonnegative monotone real radial weights `φ : ℝ → ℝ`, integrability on a set passes to its
 symmetral (`TauCeti.integrableOn_steinerSymmetrization`), the Bochner integral decreases
-(`TauCeti.integral_steinerSymmetrization_le`), and equality for a strictly monotone weight
-characterizes almost-everywhere fixed points whenever the weight is integrable on the symmetral
-(`TauCeti.integral_steinerSymmetrization_eq_iff`).
+(`TauCeti.integral_steinerSymmetrization_le`), and for a Lebesgue-measurable set, equality for a
+strictly monotone weight characterizes almost-everywhere fixed points whenever the weight is
+integrable on the symmetral (`TauCeti.integral_steinerSymmetrization_eq_iff`).
 
 Orthogonal coordinates express `‖y + t • e‖ = √(‖y‖ ^ 2 + |t| ^ 2)` as a monotone (respectively
 strictly monotone) function of `|t|`. The centered-interval comparison on each line
@@ -53,18 +54,11 @@ private theorem lintegral_line_steinerSymmetrization (e : E) (he : ‖e‖ = 1)
           (∫⁻ t : ℝ, s.indicator (fun x ↦ φ ‖x‖) ((y : E) + t • e)) ↔
             {t : ℝ | (y : E) + t • e ∈ s} =ᵐ[volume]
               {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s})) := by
-  have hline (u : Set E) (hu : NullMeasurableSet {t : ℝ | (y : E) + t • e ∈ u} volume) :
-      (∫⁻ t : ℝ, u.indicator (fun x ↦ φ ‖x‖) ((y : E) + t • e)) =
-        ∫⁻ t in {t : ℝ | (y : E) + t • e ∈ u}, φ √(‖y‖ ^ 2 + |t| ^ 2) := by
-    rw [← lintegral_indicator₀ hu]
-    refine lintegral_congr fun t ↦ ?_
-    classical
-    simp only [indicator_apply, mem_ofPred_eq, sq_abs, ← norm_add_smul_sq e he y t,
-      Real.sqrt_sq (norm_nonneg _)]
   have hyS : NullMeasurableSet {t : ℝ | (y : E) + t • e ∈ steinerSymmetrization e he s} volume := by
     rw [lineSection_steinerSymmetrization]
     exact Metric.isOpen_eball.measurableSet.nullMeasurableSet
-  rw [hline _ hyS, hline _ hy, lineSection_steinerSymmetrization]
+  rw [lintegral_line_indicator_comp_norm_eq e he φ y hyS,
+    lintegral_line_indicator_comp_norm_eq e he φ y hy, lineSection_steinerSymmetrization]
   refine ⟨lintegral_eball_le (φ := fun r : ℝ ↦ φ √(‖y‖ ^ 2 + r ^ 2))
     (fun _ (hr₁ : 0 ≤ _) _ _ h ↦
       hφ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt (by gcongr))) _,
@@ -177,9 +171,9 @@ theorem integral_steinerSymmetrization_le (e : E) (he : ‖e‖ = 1)
     ← ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg)] at hle
   exact (ENNReal.ofReal_le_ofReal_iff (integral_nonneg hnonneg)).mp hle
 
-/-- Equality of Bochner integrals of a nonnegative strictly monotone radial weight characterizes
-almost-everywhere fixed points of a Steiner symmetrization, provided the weight is integrable on
-the symmetral. -/
+/-- Equality of Bochner integrals of a nonnegative strictly monotone radial weight for a
+Lebesgue-measurable set characterizes almost-everywhere fixed points of a Steiner symmetrization,
+provided the weight is integrable on the symmetral. -/
 theorem integral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
     {φ : ℝ → ℝ} (hφ : StrictMonoOn φ (Ici 0)) (hφ0 : 0 ≤ φ 0)
     {s : Set E} (hs : NullMeasurableSet s volume)
@@ -202,24 +196,16 @@ theorem integral_steinerSymmetrization_eq_iff (e : E) (he : ‖e‖ = 1)
   · refine iff_of_false (fun heq ↦ hint ?_) (fun hae ↦ hint (h.congr_set_ae hae))
     rw [integral_undef hint] at heq
     have : Nontrivial E := ⟨e, 0, fun h0 ↦ by simp [h0] at he⟩
-    have hzero : (∫⁻ x in steinerSymmetrization e he s, ENNReal.ofReal (φ ‖x‖)) = 0 := by
-      rw [← ofReal_integral_eq_lintegral_ofReal h (.of_forall hnonneg), heq, ENNReal.ofReal_zero]
-    have hae0 : (fun x : E ↦ ENNReal.ofReal (φ ‖x‖)) =ᵐ[volume.restrict
-        (steinerSymmetrization e he s)] 0 :=
-      (lintegral_eq_zero_iff
-        (hstrict.monotoneOn.measurable_comp continuous_norm.measurable norm_nonneg)).mp hzero
-    have hpos : ∀ᵐ x ∂volume.restrict (steinerSymmetrization e he s),
-        0 < ENNReal.ofReal (φ ‖x‖) := by
+    have hpos : ∀ᵐ x ∂volume.restrict (steinerSymmetrization e he s), 0 < φ ‖x‖ := by
       refine ae_restrict_of_ae ?_
-      filter_upwards [ae_iff.2 (by simp : volume {x : E | ¬ x ≠ 0} = 0)] with x hx
-      exact ENNReal.ofReal_pos.2
-        (hφ0.trans_lt (hφ self_mem_Ici (norm_nonneg x) (norm_pos_iff.2 hx)))
-    have hvolS : volume (steinerSymmetrization e he s) = 0 := by
-      have hbot : ∀ᵐ _ ∂volume.restrict (steinerSymmetrization e he s), False :=
-        (hae0.and hpos).mono fun _ ⟨h0, hp⟩ ↦ by
-          simp only [Pi.zero_apply] at h0
-          exact (h0 ▸ hp).false
-      simpa [Measure.restrict_apply_univ] using ae_iff.1 hbot
+      have hne : ∀ᵐ x : E ∂volume, x ≠ 0 := by
+        rw [ae_iff]
+        simpa only [not_not, ofPred_eq_eq_singleton] using measure_singleton (0 : E)
+      filter_upwards [hne] with x hx
+      exact hφ0.trans_lt (hφ self_mem_Ici (norm_nonneg x) (norm_pos_iff.2 hx))
+    have hvolS : volume (steinerSymmetrization e he s) = 0 :=
+      Measure.restrict_eq_zero.mp
+        (TauCeti.MeasureTheory.measure_eq_zero_of_integral_eq_zero_of_ae_pos hpos h heq)
     rw [volume_steinerSymmetrization e he hs] at hvolS
     rw [IntegrableOn, Measure.restrict_eq_zero.2 hvolS]
     exact integrable_zero_measure
