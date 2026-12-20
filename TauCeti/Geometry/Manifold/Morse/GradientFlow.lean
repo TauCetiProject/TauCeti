@@ -535,7 +535,7 @@ metric, the maximal integral curve of `-grad f` through a critical point `p` of 
 theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2 f) {p : M}
     (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
-  rw [maximalIntegralCurve_eq_const_of_eq_zero (contMDiff_neg_mgradient_one hf).contMDiffAt
+  rw [(contMDiff_neg_mgradient_one hf).contMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero
     (neg_mgradient_eq_zero_of_mem_criticalPoints hp)]
 
 /-! ### The stable set of a set for the negative gradient flow -/

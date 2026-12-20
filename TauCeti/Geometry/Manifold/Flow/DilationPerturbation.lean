@@ -275,7 +275,7 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
             Real.exp a • returnDerivative (I := 𝓘(ℝ, E)) v g T₀ 0 := by
   obtain ⟨r, hr, hrv⟩ := Metric.eventually_nhds_iff_ball.1 (hvu.and hN)
   have hv0 : v 0 = u := hvu.self_of_nhds
-  have hu : u ≠ 0 := hv0 ▸ apply_ne_zero_of_forall_flowOf_ne (I := 𝓘(ℝ, E)) hv.contMDiffAt hT₀ hmin
+  have hu : u ≠ 0 := hv0 ▸ hv.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin
   obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_eq_one (R := ℝ) hu
   -- Dilate across the middle third of a short axis segment in the flow box.
   obtain ⟨σ, hball, hσ, hσT⟩ :=
@@ -444,7 +444,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   -- In the chart `φ` the orbit runs along the axis `[0, σ] • u` with constant velocity `u`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
     exists_partialDiffeomorph_axis hv
-      (apply_ne_zero_of_forall_flowOf_ne hv1.contMDiffAt hT₀ hmin) hT₀ hN
+      (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)

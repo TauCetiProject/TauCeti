@@ -251,7 +251,7 @@ theorem exists_finset_forall_flowOf_eq_of_isCompact {K : Set M} (hK : IsCompact 
   -- A zero of `v` returns to itself at every time, with no transverse section.
   have hK0 : ∀ x ∈ K, v x ≠ 0 := fun x hx h0 ↦ by
     obtain ⟨g, -, hgv, -⟩ := hnd x hx A ⟨hA, le_rfl⟩
-      (flowOf_eq_self_of_eq_zero hv.contMDiffAt h0 A)
+      (hv.contMDiffAt.flowOf_eq_self_of_eq_zero h0 A)
     exact hgv (by rw [h0, map_zero])
   -- The return times through `K` are at least some `ε > 0`, so the closed orbits through `K` of
   -- period at most `A` are those of the compact window `[ε, A] × K`, where they are finitely many.
@@ -310,7 +310,7 @@ theorem eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq :
   -- A zero of `v` returns to itself at every time, with no transverse section, so `v p ≠ 0`.
   have hvp : v p ≠ 0 := fun h0 ↦ by
     obtain ⟨g, -, hgv, -⟩ := hnd B ⟨hB, le_rfl⟩
-      (flowOf_eq_self_of_eq_zero hv.contMDiffAt h0 B)
+      (hv.contMDiffAt.flowOf_eq_self_of_eq_zero h0 B)
     exact hgv (by rw [h0, map_zero])
   -- By compactness of `[0, B]`, it suffices to prove the statement for `(t, z)` near `(t₀, p)`,
   -- for each `t₀ ∈ [0, B]`.
@@ -375,7 +375,7 @@ theorem exists_not_hasEigenvalue_returnDerivative_flowOf [CompleteSpace E] {t r 
   have hvx : v (flowOf v r y) ≠ 0 := by
     intro h0
     have hback := flowOf_neg_flowOf hv hr
-    rw [flowOf_eq_self_of_eq_zero hv.contMDiffAt h0] at hback
+    rw [hv.contMDiffAt.flowOf_eq_self_of_eq_zero h0] at hback
     exact hgv (by rw [← hback, h0, map_zero])
   obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
   exact ⟨g', hg', hg'v, fun h ↦ hndg

@@ -57,7 +57,7 @@ arbitrary initial time is recovered by translating the parameter with
   maximal interval, with `maximalIntegralCurve_zero` giving its value at `0`; it is a global
   integral curve when that interval is all of `ℝ`
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
-* `TauCeti.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
+* `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
 * `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
   curve through its initial point.
@@ -316,11 +316,9 @@ theorem _root_.IsMIntegralCurve.maximalIntegralCurveInterval_eq_univ (hγ : IsMI
     exact (hγ.isMIntegralCurveOn (Ioo (-(|t| + 1)) (|t| + 1))).subset_maximalIntegralCurveInterval
       ⟨by linarith, by linarith⟩ hx ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
 
-namespace TauCeti
-
 /-- The maximal integral curve through a zero of the field is constant if the field is C¹
 at that point. -/
-theorem maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
+theorem ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
     (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) x) (hx : v x = 0) :
     maximalIntegralCurve v x = fun _ ↦ x := by
   funext t
@@ -331,8 +329,6 @@ theorem maximalIntegralCurve_eq_const_of_eq_zero [IsManifold I 1 M]
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
   subst x
   exact heq.trans (hγ.apply_eq_of_eq_zero isPreconnected_Ioo h₀ hv hx ht')
-
-end TauCeti
 
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 

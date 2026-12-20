@@ -89,9 +89,9 @@ theorem flowOf_eq_self_of_finrank_eq_zero (hE : finrank ℝ E = 0) (t : ℝ) (p 
   have : Subsingleton E := finrank_zero_iff.1 hE
   have : IsManifold I 1 M :=
     isManifold_of_contDiffOn _ _ _ fun _ _ _ _ ↦ contDiffOn_of_subsingleton
-  exact flowOf_eq_self_of_eq_zero
-    (Bundle.contMDiffAt_section_of_subsingleton (TangentSpace I) (s := v))
-    (Subsingleton.elim (α := TangentSpace I p) _ _) t
+  have hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p :=
+    Bundle.contMDiffAt_section_of_subsingleton (TangentSpace I)
+  exact hv.flowOf_eq_self_of_eq_zero (Subsingleton.elim (α := TangentSpace I p) _ _) t
 
 /-! ### Dimension one -/
 
