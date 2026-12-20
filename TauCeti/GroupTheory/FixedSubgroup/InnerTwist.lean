@@ -39,6 +39,11 @@ holds for an endomorphism one of whose positive powers is such a Frobenius.
 
 ## Main results
 
+* `MonoidHom.fixedSubgroupConjEquiv` transports the fixed subgroup by conjugation with `g`
+  when `b` changes to `g * b * (F g)⁻¹`.
+* `MonoidHom.map_fixedSubgroupConjEquiv` shows that this transport commutes with intertwining
+  homomorphisms.
+
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
@@ -124,8 +129,8 @@ theorem comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* G} {F' : G
   have hx : ψ (F x) = F' (ψ x) := DFunLike.congr_fun hψ x
   simp only [comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_inv, hx]
 
-/-- Changing the representative by twisted conjugation intertwines the two descent maps
-by ordinary conjugation. -/
+/-- Conjugation by `g` intertwines the inner twist of `F` by `b` with the inner twist of `F`
+by `g * b * (F g)⁻¹`. -/
 theorem conj_comp_conj_comp (F : G →* G) (b g : G) :
     (MulAut.conj g : G →* G).comp ((MulAut.conj b : G →* G).comp F) =
       ((MulAut.conj (g * b * (F g)⁻¹) : G →* G).comp F).comp
@@ -155,8 +160,8 @@ theorem coe_fixedSubgroupConjEquiv_symm_apply (F : G →* G) (b g : G)
     ((F.fixedSubgroupConjEquiv b g).symm x : G) = g⁻¹ * (x : G) * g := by
   rw [fixedSubgroupConjEquiv, coe_fixedSubgroupCongr_symm_apply, MulAut.conj_symm_apply]
 
-/-- **Naturality of representative change.** A coefficient map intertwining the two
-endomorphisms commutes with transport on fixed subgroups, in the ambient target group. -/
+/-- **Naturality of representative change.** A homomorphism `ψ` intertwining `F` and `F'`
+commutes with transport on fixed subgroups, in the ambient target group. -/
 theorem map_fixedSubgroupConjEquiv {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
     (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) (b g : G)
     (x : fixedSubgroup ((MulAut.conj b : G →* G).comp F)) :
