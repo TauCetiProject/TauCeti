@@ -9,13 +9,13 @@ module
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 
 /-!
-# Finite-rank polynomial coordinates on Heisenberg Fock space
+# Chosen-basis polynomial coordinates on Heisenberg Fock space
 
 Any chosen basis identifies Fock space with polynomials in variables
-indexed by the product of `ℕ` with its basis index type. The standard finite basis
-is a specialization. The variable `(j, a)` represents the creation state of mode
+indexed by the product of `ℕ` with its basis index type. The variable `(j, a)` represents
+the creation state of mode
 `-(j + 1)` and the vacuum is the constant polynomial `1`. The construction works over
-any commutative ring, including rank zero.
+any commutative ring, including the empty basis.
 -/
 
 public section
@@ -76,52 +76,5 @@ theorem basisPolynomialEquiv_comp_ι :
   simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Finsupp.coe_basis,
     basisPolynomialEquiv_ι_single_basis]
 
-
-variable (R : Type*) [CommRing R] (r : ℕ)
-
-/-- Standard finite-rank coordinates specialize the arbitrary chosen-basis chart. -/
-noncomputable def finiteRankPolynomialEquiv :
-    HeisenbergFockSpace R (Fin r → R) ≃ₐ[R] MvPolynomial (ℕ × Fin r) R :=
-  basisPolynomialEquiv (Pi.basisFun R (Fin r))
-
-/-- The standard chart is the symmetric-algebra chart followed by product renaming. -/
-theorem finiteRankPolynomialEquiv_apply (p : HeisenbergFockSpace R (Fin r → R)) :
-    finiteRankPolynomialEquiv R r p =
-      MvPolynomial.rename (Equiv.sigmaEquivProd ℕ (Fin r))
-        (SymmetricAlgebra.equivMvPolynomial
-          (Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)) p) :=
-  basisPolynomialEquiv_apply (Pi.basisFun R (Fin r)) p
-
-/-- Each standard creation state is its corresponding polynomial variable. -/
-@[simp] theorem finiteRankPolynomialEquiv_ι_single_basis (j : ℕ) (a : Fin r) :
-    finiteRankPolynomialEquiv R r
-      (SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R))
-        (Finsupp.single j (Pi.single a 1))) = MvPolynomial.X (j, a) := by
-  simpa only [finiteRankPolynomialEquiv, Pi.basisFun_apply] using
-    basisPolynomialEquiv_ι_single_basis (Pi.basisFun R (Fin r)) j a
-
-/-- Polynomial variables recover the standard creation states under the inverse chart. -/
-@[simp] theorem finiteRankPolynomialEquiv_symm_X (j : ℕ) (a : Fin r) :
-    (finiteRankPolynomialEquiv R r).symm (MvPolynomial.X (j, a)) =
-      SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R))
-        (Finsupp.single j (Pi.single a 1)) := by
-  simpa only [finiteRankPolynomialEquiv, Pi.basisFun_apply] using
-    basisPolynomialEquiv_symm_X (Pi.basisFun R (Fin r)) j a
-
-/-- An arbitrary standard creation vector expands in its coordinate variables. -/
-theorem finiteRankPolynomialEquiv_ι_single (j : ℕ) (h : Fin r → R) :
-    finiteRankPolynomialEquiv R r
-      (SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R)) (Finsupp.single j h)) =
-        ∑ a : Fin r, h a • MvPolynomial.X (j, a) := by
-  simpa only [finiteRankPolynomialEquiv, Pi.basisFun_repr] using
-    basisPolynomialEquiv_ι_single (Pi.basisFun R (Fin r)) j h
-
-/-- The entire standard creation-generator map is given by product-indexed variables. -/
-theorem finiteRankPolynomialEquiv_comp_ι :
-    (finiteRankPolynomialEquiv R r).toLinearMap ∘ₗ
-      SymmetricAlgebra.ι R (ℕ →₀ (Fin r → R)) =
-        (Finsupp.basis fun _ : ℕ => Pi.basisFun R (Fin r)).constr R
-          (fun z : Σ _ : ℕ, Fin r => MvPolynomial.X (z.1, z.2)) :=
-  basisPolynomialEquiv_comp_ι (Pi.basisFun R (Fin r))
 
 end TauCeti.HeisenbergFockSpace
