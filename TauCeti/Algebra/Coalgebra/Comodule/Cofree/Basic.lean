@@ -571,7 +571,10 @@ theorem corestrictCofreeHom_bijective
     Function.Bijective (corestrictCofreeHom V f g) := by
   have e : ⇑(corestrictCofreeHom V f g) =
       ((LinearEquiv.ofBijective _ h).lTensor V ≪≫ₗ (TensorProduct.assoc R V W D).symm) :=
-    funext fun t ↦ corestrictCofreeHom_apply V f g t
+    by
+      funext t
+      rw [corestrictCofreeHom_apply, LinearEquiv.trans_apply]
+      rfl
   rw [e]
   exact LinearEquiv.bijective _
 

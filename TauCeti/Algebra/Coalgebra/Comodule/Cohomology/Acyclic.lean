@@ -43,6 +43,16 @@ theorem isZero_cohomology_succ_cofree (N : Type (max v w)) [AddCommGroup N] [Mod
   convert isZero_homology_hochschildComplex_cofree R H N n using 3
   exact AddCommGroup.ext rfl
 
+private theorem isZero_cohomology_succ_retract_cofree
+    (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
+    (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
+    IsZero (cohomology R H X (n + 1)) := by
+  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
+  have hz : IsZero (F.obj (ComoduleCat.cofree R H N)) := isZero_cohomology_succ_cofree R H N n
+  have : Epi (r.map F).r := epi_of_epi_fac (r.map F).retract
+  change IsZero (F.obj X)
+  exact IsZero.of_epi (r.map F).r hz
+
 /-- An injective comodule over a bialgebra has no positive-degree Hochschild cohomology:
 its coaction embeds it as a direct summand of the cofree comodule on its underlying module. -/
 theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H) [Injective X]
@@ -51,42 +61,22 @@ theorem isZero_cohomology_succ_of_injective (X : ComoduleCat.{u, v, max v w} R H
     ComoduleCat.ofHom (R := R) (C := H) (Hom.cofreeUnit (R := R) (C := H) X)
   have : Mono η := (forget₂ _ (ModuleCat.{max v w} R)).mono_of_mono_map
     ((ModuleCat.mono_iff_injective _).2 (by exact coact_injective (R := R) (C := H) (M := X)))
-  -- `η` is split by injectivity of `X`, so `Hⁿ⁺¹(X)` is a retract of `Hⁿ⁺¹(X ⊗ H) = 0`.
-  have hsplit : η ≫ Injective.factorThru (𝟙 X) η = 𝟙 X := Injective.comp_factorThru _ _
-  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
-  have h₀ : IsZero (F.obj (ComoduleCat.cofree R H X)) := isZero_cohomology_succ_cofree R H X n
-  have h : 𝟙 (F.obj X) = 0 := by
-    rw [← F.map_id, ← hsplit, F.map_comp, h₀.eq_of_tgt (F.map η) 0, zero_comp]
-  exact (IsZero.iff_id_eq_zero _).2 h
-
-end TauCeti.Comodule.Cohomology
-
-namespace TauCeti.Comodule.Cohomology
+  exact isZero_cohomology_succ_retract_cofree R H X X
+    ⟨η, Injective.factorThru (𝟙 X) η, Injective.comp_factorThru _ _⟩ n
 
 universe y
 open scoped TensorProduct
-
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
-
-private theorem isZero_cohomology_succ_retract_cofree
-    (X : ComoduleCat.{u, v, max v w} R H) (N : Type (max v w)) [AddCommGroup N] [Module R N]
-    (r : Retract X (ComoduleCat.cofree R H N)) (n : ℕ) :
-    IsZero (cohomology R H X (n + 1)) := by
-  let F := cohomologyFunctor.{u, v, w} R H (n + 1)
-  have hz : IsZero (F.obj (ComoduleCat.cofree R H N)) := isZero_cohomology_succ_cofree R H N n
-  have he : 𝟙 (F.obj X) = 0 := by
-    rw [← F.map_id, ← r.retract, F.map_comp, hz.eq_of_tgt (F.map r.i) 0, zero_comp]
-  exact (IsZero.iff_id_eq_zero _).mpr he
 
 /-- Let `(g ⊗ f) ∘ Δ : C → W ⊗ D` be bijective. An injective `C`-comodule has no Hochschild
 cohomology over `D` in positive degree. Thus the invariants of `D` can be derived with injective
 resolutions over `C`. -/
 theorem isZero_cohomology_succ_corestrict_of_bijective {k : Type u} [CommRing k] {C : Type v}
-    [AddCommGroup C] [Module k C] [Coalgebra k C] {D : Type w} [Semiring D] [Bialgebra k D]
-    {W : Type v} [AddCommGroup W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
+    [AddCommMonoid C] [Module k C] [Coalgebra k C] {D : Type w} [Semiring D] [Bialgebra k D]
+    {W : Type v} [AddCommMonoid W] [Module k W] {f : C →ₗc[k] D} {g : C →ₗ[k] W}
     (h : Function.Bijective (TensorProduct.map g (f : C →ₗ[k] D) ∘ₗ Coalgebra.comul))
     (V : ComoduleCat.{u, v, max v w y} k C) [Injective V] (n : ℕ) :
     IsZero (cohomology.{u, w, max v w y} k D ((ComoduleCat.corestrict f).obj V) (n + 1)) := by
+  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
   exact isZero_cohomology_succ_retract_cofree.{u, w, max v y} k D
     ((ComoduleCat.corestrict f).obj V) (V ⊗[k] W)
     (ComoduleCat.corestrictRetractCofree.{u, v, w, y} h V) n
