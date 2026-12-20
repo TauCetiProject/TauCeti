@@ -11,14 +11,11 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
-import Mathlib.Algebra.GroupWithZero.Action.Units
-import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.ULift
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Corestriction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
-import Mathlib.Algebra.Module.Rat
-import Mathlib.Data.Finset.Card
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import Mathlib.GroupTheory.Perm.Finite
+import TauCeti.Algebra.Module.Rat
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.AffineAction
 
 /-!
@@ -43,10 +40,9 @@ public section
 
 namespace groupCohomology
 
-variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
-
 /-- A finite family permuted by the affine action gives a fixed point by averaging. -/
-theorem isCoboundary₁_of_permuted {X : Type*} [Finite X] (f : X → M)
+theorem isCoboundary₁_of_permuted {G M : Type*} [AddCommGroup M] [DistribSMul G M] {c : G → M}
+    {X : Type*} [Finite X] (f : X → M)
     (hperm : ∀ g : G, ∃ e : X ≃ X, ∀ i, f (e i) = g • f i + c g)
     (hn : Function.Bijective (fun m : M => Nat.card X • m)) : IsCoboundary₁ c := by
   let := Fintype.ofFinite X
@@ -62,6 +58,8 @@ theorem isCoboundary₁_of_permuted {X : Type*} [Finite X] (f : X → M)
   rw [smul_neg, neg_sub_neg, smul_sub, smul_comm, ha, sub_eq_iff_eq_add, add_comm]
   exact hs.symm
 
+variable {G M : Type*} [Group G] [AddCommGroup M] [DistribMulAction G M] {c : G → M}
+
 /-- Average the distinct values of the cocycle when their number acts bijectively. -/
 theorem IsCocycle₁.isCoboundary₁_of_finite_range_of_bijective (hc : IsCocycle₁ c)
     (hfin : (Set.range c).Finite)
@@ -71,27 +69,18 @@ theorem IsCocycle₁.isCoboundary₁_of_finite_range_of_bijective (hc : IsCocycl
   intro g
   have hsc : Function.Semiconj c (g * ·) (hc.affineAction g) := fun i => by
     rw [hc g i, hc.affineAction_apply]
-  have hi : ∀ m, m ∈ Set.range c ↔ hc.affineAction g m ∈ Set.range c := by
-    intro m
-    refine ⟨fun h => hsc.mapsTo_range h, fun h => ?_⟩
-    obtain ⟨y, hy, he⟩ := hsc.surjOn_range (mul_left_surjective g) h
-    exact (hc.affineAction g).injective he ▸ hy
-  exact ⟨(hc.affineAction g).subtypeEquiv hi, fun i => hc.affineAction_apply g i⟩
+  exact ⟨(hc.affineAction g).subtypePermOfFintype (p := fun m => m ∈ Set.range c)
+    (fun _ h => hsc.mapsTo_range h), fun i => hc.affineAction_apply g i⟩
 
 variable [Module ℚ M]
-
-/-- Nonzero natural numbers act invertibly on rational vector spaces. -/
-private theorem nsmul_bijective_rat (n : ℕ) (hn : n ≠ 0) :
-    Function.Bijective (fun m : M => n • m) := by
-  simp_rw [← Nat.cast_smul_eq_nsmul ℚ]
-  exact (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hn : (n : ℚ) ≠ 0)).smul_bijective
 
 /-- A rational cocycle of finite range is a coboundary. -/
 theorem IsCocycle₁.isCoboundary₁_of_finite_range (hc : IsCocycle₁ c)
     (hfin : (Set.range c).Finite) : IsCoboundary₁ c := by
   let := hfin.to_subtype
   exact hc.isCoboundary₁_of_finite_range_of_bijective hfin
-    (nsmul_bijective_rat _ Nat.card_pos.ne')
+    (by simpa only [natCast_zsmul] using TauCeti.bijective_zsmul_of_ne_zero ℚ (M := M)
+          (Int.natCast_ne_zero.mpr (Nat.card_pos (α := Set.range c)).ne'))
 
 universe u
 
@@ -118,6 +107,8 @@ variable [Module ℚ M]
 theorem IsCocycle₁.isCoboundary₁_of_restrict_of_finiteIndex (hc : IsCocycle₁ c)
     (H : Subgroup G) [H.FiniteIndex] (h : IsCoboundary₁ (fun g : H => c g)) :
     IsCoboundary₁ c :=
-  hc.isCoboundary₁_of_restrict_of_bijective H h (nsmul_bijective_rat _ H.index_ne_zero)
+  hc.isCoboundary₁_of_restrict_of_bijective H h (by
+    simpa only [natCast_zsmul] using TauCeti.bijective_zsmul_of_ne_zero ℚ (M := M)
+      (Int.natCast_ne_zero.mpr H.index_ne_zero))
 
 end groupCohomology
