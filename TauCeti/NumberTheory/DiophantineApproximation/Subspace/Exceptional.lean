@@ -472,7 +472,7 @@ private theorem exists_one_le_forall_one_le_mul_mulHeight_plucker_pow {p : ℕ}
   calc (1 : ℝ)
       ≤ mulHeight w := one_le_mulHeight w
     _ ≤ (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v ∈ S₀, ⨆ s, v (w s) :=
-        mulHeight_plucker_le_prod_of_mem_approxDomain hx_li hxr
+        hx_li.mulHeight_plucker_le_prod_of_mem_approxDomain hxr
     _ = (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v : S₀, ⨆ s, v.val (w s) := by
         rw [← S₀.prod_coe_sort]
     _ ≤ (∏ v : InfinitePlace K, Ainf v * mulHeight w *

@@ -36,7 +36,7 @@ The argument: `V(Q)` has a basis `y` drawn from the domain. At an infinite place
 there are independent; so every Plücker coordinate of `y`, a minor of order `dim V(Q)`, is bounded
 by a constant times `Q ^ (dim V(Q) · cMax v)`. At the other finite places the `y b` are integral,
 hence so are their Plücker coordinates, and the height of the Plücker point is at most the product
-of its local sup norms over the infinite places and `S₀`.
+of its local sup norms over the infinite places `v` (counted with multiplicity `v.mult`) and `S₀`.
 
 In the proof of the Subspace Theorem this bound holds at every level, without any hypothesis on
 the weight of `c`. It is the upper half of the two-sided estimate for the height of a hyperplane
@@ -47,10 +47,10 @@ over families of exponents moving with the level.
 
 ## Main results
 
-* `TauCeti.NumberField.mulHeight_plucker_le_prod_of_mem_approxDomain`: integrality outside `S₀`
+* `LinearIndependent.mulHeight_plucker_le_prod_of_mem_approxDomain`: integrality outside `S₀`
   bounds the multiplicative height of the Plücker coordinates of a linearly independent family in
   `approxDomain S₀ L c Q` by the product of its local Plücker sup norms over the infinite places
-  and `S₀`.
+  `v` (counted with multiplicity `v.mult`) and `S₀`.
 * `TauCeti.NumberField.exists_forall_relativeSubspaceLogHeight_approxSpan_le`: the logarithmic
   upper bound `h(V(Q)) ≤ dim V(Q) · W · log Q + C₆`.
 * `TauCeti.NumberField.exists_forall_relativeSubspaceHeight_approxSpan_le`: the multiplicative
@@ -71,13 +71,15 @@ public section
 
 open Module NumberField Height Submodule
 
-namespace TauCeti.NumberField
-
 variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [LinearOrder ι]
+
+namespace LinearIndependent
+
+open TauCeti TauCeti.NumberField
 
 /-- For linearly independent points in `approxDomain S₀ L c Q`, integrality outside `S₀` bounds the
 multiplicative height of `plucker x` by the product of local Plücker sup norms over the infinite
-places and `S₀`. -/
+places `v` (counted with multiplicity `v.mult`) and `S₀`. -/
 theorem mulHeight_plucker_le_prod_of_mem_approxDomain [Finite ι]
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     {c : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ} {p : ℕ} {x : Fin p → ι → K}
@@ -89,6 +91,10 @@ theorem mulHeight_plucker_le_prod_of_mem_approxDomain [Finite ι]
     (v.val.plucker_le_prod_iSup v.add_le x s).trans <|
       Finset.prod_le_one₀ (fun _ _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) fun r _ ↦
         Real.iSup_le (fun j ↦ (mem_approxDomain.mp (hxr r)).2.2 v hv j) zero_le_one
+
+end LinearIndependent
+
+namespace TauCeti.NumberField
 
 /-- Uniform multiplicative height upper bound on the Plücker coordinates of any linearly
 independent family drawn from `approxDomain S₀ L c Q` (`Q ≥ 1`). -/
@@ -122,7 +128,7 @@ private theorem exists_one_le_forall_mulHeight_plucker_le [Finite ι]
   calc mulHeight (plucker x)
       ≤ (∏ v : InfinitePlace K, (⨆ s, v (plucker x s)) ^ v.mult) *
           ∏ v ∈ S₀, ⨆ s, v (plucker x s) :=
-        mulHeight_plucker_le_prod_of_mem_approxDomain hx hxr
+        hx.mulHeight_plucker_le_prod_of_mem_approxDomain hxr
     _ ≤ (∏ v : InfinitePlace K, (A v * (Q ^ (⨆ i, c v.val i)) ^ p) ^ v.mult) *
           ∏ v : S₀, B v * (Q ^ (⨆ i, c v.val.val i)) ^ p := by
         rw [← S₀.prod_coe_sort]
