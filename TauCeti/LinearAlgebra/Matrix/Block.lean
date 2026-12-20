@@ -713,7 +713,7 @@ public theorem Matrix.toSquareBlock_diagonal_comp {ι α R : Type*} [DecidableEq
     (μ : ι → α) (f : α → R) (b : α) :
     (Matrix.diagonal (fun i ↦ f (μ i))).toSquareBlock μ b =
       f b • (1 : Matrix {i // μ i = b} {i // μ i = b} R) := by
-  ext i j
-  by_cases h : i = j
-  · subst h; simp [i.property]
-  · simp [h, Subtype.coe_ne_coe.mpr h]
+  rw [Matrix.toSquareBlock_def, Matrix.toBlock_diagonal_self, Matrix.smul_one_eq_diagonal]
+  congr 1
+  funext i
+  exact congrArg f i.property

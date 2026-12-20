@@ -52,145 +52,6 @@ open Complex Filter Matrix Set Topology TauCeti.BlockTriangularGroup
 
 namespace TauCeti
 
-/-! ### Pointwise graded models and Birkhoff–Guenther evaluation -/
-
-section PointwiseModels
-
-variable {K m : Type*} [Field K]
-
-/-- The pointwise row-scaled graded model matrix with `(i, j)` entry `C i j * z^(-μ i)`. -/
-def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m m K :=
-  Matrix.of fun i j ↦ C i j * z ^ (-μ i)
-
-/-- Entrywise formula for `scaleRowsBySlopeEval`. -/
-@[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m m K) (z : K) (i j : m) :
-    scaleRowsBySlopeEval μ C z i j = C i j * z ^ (-μ i) := (rfl)
-
-/-- Slope scaling is left multiplication by the diagonal of negative slope powers. -/
-theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
-    (μ : m → ℤ) (C : Matrix m m K) (z : K) :
-    scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
-  ext i j
-  simp [mul_comm]
-
-/-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
-theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
-    (hC : C.BlockTriangular μ) (z : K) : (scaleRowsBySlopeEval μ C z).BlockTriangular μ :=
-  fun i j hij ↦ by simp [hC hij]
-
-/-- Pointwise evaluation of a Birkhoff–Guenther matrix with graded part `(μ, C)` and coordinates
-`u : meromorphicGerms.BirkhoffGuentherParam μ K`. -/
-def birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) : Matrix m m K :=
-  Matrix.of fun i j ↦
-    if μ i < μ j then ∑ r : Fin (μ j - μ i).toNat, u i j r * z ^ ((r : ℤ) - μ j)
-    else if μ i = μ j then C i j * z ^ (-μ i) else 0
-
-/-- Entry of `birkhoffGuentherEval` strictly above the slope diagonal. -/
-@[simp] theorem birkhoffGuentherEval_apply_of_lt (μ : m → ℤ) (C : Matrix m m K)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ i < μ j) :
-    birkhoffGuentherEval μ C u z i j =
-      ∑ r : Fin (μ j - μ i).toNat, u i j r * z ^ ((r : ℤ) - μ j) := by
-  simp [birkhoffGuentherEval, h]
-
-/-- Entry of `birkhoffGuentherEval` on the slope diagonal. -/
-@[simp] theorem birkhoffGuentherEval_apply_of_eq (μ : m → ℤ) (C : Matrix m m K)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ i = μ j) :
-    birkhoffGuentherEval μ C u z i j = C i j * z ^ (-μ i) := by
-  simp [birkhoffGuentherEval, h]
-
-/-- Entry of `birkhoffGuentherEval` strictly below the slope diagonal. -/
-@[simp] theorem birkhoffGuentherEval_apply_of_gt (μ : m → ℤ) (C : Matrix m m K)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ j < μ i) :
-    birkhoffGuentherEval μ C u z i j = 0 := by
-  simp [birkhoffGuentherEval, h.not_gt, h.ne.symm]
-
-/-- Zero Birkhoff–Guenther coordinates evaluate to the row-scaled block-diagonal model. -/
-@[simp] theorem birkhoffGuentherEval_zero (μ : m → ℤ) (C : Matrix m m K) (z : K) :
-    birkhoffGuentherEval μ C 0 z = scaleRowsBySlopeEval μ (C.blockDiagonalPart μ) z := by
-  ext i j
-  rcases lt_trichotomy (μ i) (μ j) with h | h | h
-  · simp [h, Matrix.blockDiagonalPart_apply, h.ne]
-  · simp [h]
-  · simp [h, Matrix.blockDiagonalPart_apply, h.ne.symm]
-
-/-- Every Birkhoff–Guenther evaluation is block upper triangular for `μ`. -/
-theorem blockTriangular_birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) :
-    (birkhoffGuentherEval μ C u z).BlockTriangular μ :=
-  fun _ _ h ↦ birkhoffGuentherEval_apply_of_gt μ C u z h
-
-/-- Every entry of `birkhoffGuentherEval` is meromorphic at `0`. -/
-theorem meromorphicAt_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
-    MeromorphicAt (fun z ↦ birkhoffGuentherEval μ C u z i j) 0 := by
-  rcases lt_trichotomy (μ i) (μ j) with h | h | h
-  · simp_rw [birkhoffGuentherEval_apply_of_lt _ _ _ _ h]
-    exact MeromorphicAt.fun_sum fun r _ ↦
-      (MeromorphicAt.const (u i j r) 0).mul ((MeromorphicAt.id 0).zpow ((r : ℤ) - μ j))
-  · simp_rw [birkhoffGuentherEval_apply_of_eq _ _ _ _ h]
-    exact (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
-  · simp_rw [birkhoffGuentherEval_apply_of_gt _ _ _ _ h]
-    exact MeromorphicAt.const 0 0
-
-/-- The entries of the graded model are meromorphic at zero. -/
-theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
-    MeromorphicAt (fun z ↦ scaleRowsBySlopeEval μ C z i j) 0 :=
-  (MeromorphicAt.const (C i j) 0).mul ((MeromorphicAt.id 0).zpow (-μ i))
-
-/-- The pointwise graded model represents the slope-scaled germ. -/
-@[simp↓] theorem meromorphicGerms_mk_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (i j : m) :
-    meromorphicGerms.mk (fun z ↦ scaleRowsBySlopeEval μ C z i j)
-        (meromorphicAt_scaleRowsBySlopeEval μ C i j) =
-      meromorphicGerms.scaleRowsBySlope μ C i j := by
-  apply Subtype.ext
-  rw [meromorphicGerms.coe_mk, meromorphicGerms.scaleRowsBySlope_apply]
-  exact (meromorphicGerms.coe_smul_coordinate_zpow (C i j) (-μ i)).symm
-
-/-- Graded model entries are holomorphic off zero. -/
-theorem differentiableOn_scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m ℂ) (i j : m) :
-    DifferentiableOn ℂ (fun z ↦ scaleRowsBySlopeEval μ C z i j) {0}ᶜ := by
-  simp_rw [scaleRowsBySlopeEval_apply]
-  exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul (C i j)
-
-/-- The germ at `0` of `birkhoffGuentherEval` equals `meromorphicGerms.birkhoffGuentherMatrix`. -/
-@[simp] theorem meromorphicGerms_mk_birkhoffGuentherEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    (μ : m → ℤ) (C : Matrix m m 𝕜) (u : meromorphicGerms.BirkhoffGuentherParam μ 𝕜) (i j : m) :
-    meromorphicGerms.mk (fun z ↦ birkhoffGuentherEval μ C u z i j)
-        (meromorphicAt_birkhoffGuentherEval μ C u i j) =
-      meromorphicGerms.birkhoffGuentherMatrix μ C u i j := by
-  rcases lt_trichotomy (μ i) (μ j) with h | h | h
-  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_lt _ _ _ h]
-    apply Subtype.ext; rw [meromorphicGerms.coe_mk]
-    rw [meromorphicGerms.coe_sum_smul_coordinate_zpow (u i j) (fun r ↦ (r : ℤ) - μ j) Finset.univ]
-    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
-      birkhoffGuentherEval_apply_of_lt μ C u z h)
-  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_eq _ _ _ h,
-      meromorphicGerms.scaleRowsBySlope_apply]
-    apply Subtype.ext; rw [meromorphicGerms.coe_mk, meromorphicGerms.coe_smul_coordinate_zpow]
-    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
-      birkhoffGuentherEval_apply_of_eq μ C u z h)
-  · rw [meromorphicGerms.birkhoffGuentherMatrix_apply_of_gt _ _ _ h]
-    apply Subtype.ext; rw [meromorphicGerms.coe_mk, ZeroMemClass.coe_zero, ← Filter.Germ.coe_zero]
-    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦
-      birkhoffGuentherEval_apply_of_gt μ C u z h)
-
-/-- Over `ℂ`, every entry of `birkhoffGuentherEval` is holomorphic on `ℂˣ`. -/
-theorem differentiableOn_birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m ℂ)
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) (i j : m) :
-    DifferentiableOn ℂ (fun z ↦ birkhoffGuentherEval μ C u z i j) {0}ᶜ := by
-  rcases lt_trichotomy (μ i) (μ j) with h | h | h
-  · simp_rw [birkhoffGuentherEval_apply_of_lt _ _ _ _ h]
-    exact DifferentiableOn.fun_sum fun _ _ ↦
-      (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
-  · simp_rw [birkhoffGuentherEval_apply_of_eq _ _ _ _ h]
-    exact (differentiableOn_zpow _ {0}ᶜ (.inl (by simp))).const_mul _
-  · simp_rw [birkhoffGuentherEval_apply_of_gt _ _ _ _ h]; exact differentiableOn_const 0
-
-end PointwiseModels
-
 /-! ### Finiteness of forbidden directions for a Levi matrix -/
 
 section LeviAdmissible
@@ -536,8 +397,8 @@ private theorem step_holomorphic_thetaConj_upto {q : ℂˣ} (hq : ‖(q : ℂ)�
         (fun _ _ ↦ differentiableOn_const _) i j)
   have hunit (a : ℤ) : IsUnit ((c : ℂ) ^ (a + (N + 1 : ℤ) - a) •
       (leviDiagBlock hC a).val) := by
-    simpa only [Units.val_zpow_eq_zpow_val] using
-      isUnit_zpow_smul_leviDiagBlock c hC (a + (N + 1 : ℤ) - a) a
+    simpa only [Units.smul_def, Units.val_zpow_eq_zpow_val] using
+      IsUnit.smul (c ^ (a + (N + 1 : ℤ) - a)) (leviDiagBlock hC a).isUnit
   choose X hX_diff hX_eq using fun a : ℤ ↦
     exists_differentiableOn_rescale_mul_sub_mul_eq hq
       (hunit a)
@@ -812,7 +673,8 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
     ℂ → Matrix m m ℂ :=
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_of_eq μ C.val u z h)
+    (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
+      (scaleRowsBySlopeEval_apply μ C.val z i j).symm)
 
 /-- The normal form gauge is the general summation gauge of its evaluated matrix. -/
 theorem birkhoffGuentherSummationGauge_eq_summationGauge

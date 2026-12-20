@@ -284,14 +284,6 @@ theorem val_mem_admissibleDomain_iff_mk_ne_mk_neg {q c z : 𝕜ˣ} (hq : ‖(q :
 
 end CompleteSpace
 
-/-- Rescaling the theta argument separates the character and coordinate powers. -/
-theorem multTheta_mul_left_div_zpow_neg {q : 𝕜ˣ} {c : 𝕜ˣ} {z : 𝕜} (hz0 : z ≠ 0) (k : ℤ) :
-    multTheta (q : 𝕜) ((q : 𝕜) * z / c) ^ (-k) =
-      (c : 𝕜) ^ (-k) * z ^ k * multTheta (q : 𝕜) (z / c) ^ (-k) := by
-  rw [mul_div_assoc, multTheta_mul_left (Units.ne_zero q) (div_ne_zero hz0 (Units.ne_zero c)),
-    inv_div]
-  simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
-
 end NormedField
 
 section Complex
