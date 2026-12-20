@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Finrank
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # The dimension of the first cohomology of the tame group
@@ -64,7 +65,7 @@ open groupCohomology GraphOfGroups Module
 
 section Complex
 
-variable {k M : Type*} [CommRing k] [AddCommGroup M] [Module k M]
+variable {k M : Type*} [Ring k] [AddCommGroup M] [Module k M]
 
 /-- The first differential `m ↦ (τ m - m, F m - m)` of the tame complex. -/
 def d₀ (F τ : End k M) : M →ₗ[k] M × M :=
@@ -95,7 +96,7 @@ theorem d₁_comp_d₀ {q : ℕ} {F τ : End k M} (h : F * τ = τ ^ q * F) : d�
 
 /-- **The Euler characteristic of the tame complex is zero**, for two endomorphisms of a
 finite-dimensional space. The tame relation is not necessary for this formula. -/
-theorem finrank_ker_d₁ {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+theorem finrank_ker_d₁ {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] (q : ℕ) (F τ : End K V) :
     finrank K (LinearMap.ker (d₁ q F τ)) =
       finrank K (LinearMap.range (d₀ F τ)) + finrank K (LinearMap.ker (d₀ F τ)) +
@@ -121,27 +122,28 @@ theorem of_true_mul_of_false :
   rw [zpow_one, zpow_natCast, mul_inv_eq_iff_eq_mul] at h
   simpa using congrArg e h
 
+/-- The elements `τ` and `F` generate a group with the tame presentation. -/
+theorem closure_range_comp_of : Subgroup.closure (Set.range (e ∘ PresentedGroup.of)) = ⊤ := by
+  rw [Set.range_comp, ← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure,
+    PresentedGroup.closure_range_of]
+  exact Subgroup.map_top_of_surjective _ e.surjective
+
 /-- A one-cocycle of a group with the tame presentation is determined by its values at the two
 generators. -/
 theorem cocycles₁_ext_of_tame {A : Rep.{w} k Γ} {c c' : cocycles₁ A}
     (hτ : c (e (.of false)) = c' (e (.of false))) (hF : c (e (.of true)) = c' (e (.of true))) :
     c = c' := by
-  refine cocycles₁_ext_of_closure_eq_top (s := e '' Set.range PresentedGroup.of) ?_ ?_
-  · rw [← MulEquiv.coe_toMonoidHom, ← MonoidHom.map_closure, PresentedGroup.closure_range_of]
-    exact Subgroup.map_top_of_surjective _ e.surjective
-  · rintro _ ⟨_, ⟨_ | _, rfl⟩, rfl⟩
-    exacts [hτ, hF]
+  refine cocycles₁_ext_of_closure_eq_top (closure_range_comp_of e) ?_
+  rintro _ ⟨_ | _, rfl⟩
+  exacts [hτ, hF]
 
-/-- The value of a one-cocycle of the free group at the relator of the tame group is the second
-differential of its values at the generators, if the relator acts trivially. The type of generators
-is `ULift Bool`, so that the free group is in the universe of `k`. -/
-private theorem apply_relator {V : Type w} [AddCommGroup V] [Module k V]
-    {ρ : Representation k (FreeGroup (ULift.{u} Bool)) V} (c : cocycles₁ (Rep.of ρ))
-    {r : FreeGroup (ULift.{u} Bool)} (hr : r * (.of ⟨false⟩ ^ q * .of ⟨true⟩) =
-      .of ⟨true⟩ * .of ⟨false⟩) (hρ : ρ r = 1) :
-    c r = d₁ q (ρ (.of ⟨true⟩)) (ρ (.of ⟨false⟩)) (c (.of ⟨false⟩), c (.of ⟨true⟩)) := by
-  have h := congrArg c hr
-  simp only [cocycles₁_map_mul, cocycles₁_map_pow, hρ, map_pow, one_apply_eq_self] at h
+/-- Let `f` satisfy the cocycle identity, and let `r` act trivially with `r * (τ ^ q * F) = F * τ`.
+Then `f r` is the second differential of the values of `f` at `τ` and `F`. -/
+private theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} {f : G → V} (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) {r F τ : G}
+    (hr : r * (τ ^ q * F) = F * τ) (hρ : ρ r = 1) : f r = d₁ q (ρ F) (ρ τ) (f τ, f F) := by
+  have h := congrArg f hr
+  simp only [hf, apply_pow_of_apply_mul ρ hf, hρ, map_pow, one_apply_eq_self] at h
   simp only [eq_sub_iff_add_eq'.mpr h, d₁_apply]
   abel
 
@@ -152,46 +154,27 @@ differential. -/
 theorem mk_apply_mem_ker_d₁ (c : cocycles₁ A) :
     (c (e (.of false)), c (e (.of true))) ∈
       LinearMap.ker (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))) := by
-  have h := congrArg c (of_true_mul_of_false e)
-  rw [cocycles₁_map_mul, cocycles₁_map_mul, cocycles₁_map_pow, map_pow] at h
-  rw [LinearMap.mem_ker, d₁_apply, sub_add_sub_comm, h, sub_eq_zero, add_comm]
+  have h : 1 * (e (.of false) ^ q * e (.of true)) = e (.of true) * e (.of false) := by
+    rw [one_mul, of_true_mul_of_false]
+  rw [LinearMap.mem_ker, ← apply_eq_d₁ (cocycles₁_map_mul c) h (map_one _), cocycles₁_map_one]
 
 /-- Each pair in the kernel of the second differential is the pair `(c τ, c F)` of the values of a
 one-cocycle `c`. -/
 theorem exists_cocycles₁_of_mem_ker_d₁ {a b : A}
     (hab : (a, b) ∈ LinearMap.ker (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :
     ∃ c : cocycles₁ A, c (e (.of false)) = a ∧ c (e (.of true)) = b := by
-  -- `k` and `Γ` are in the universe `u`, so the generators are moved there too.
-  let rels : Set (FreeGroup (ULift.{u} Bool)) :=
-    FreeGroup.freeGroupCongr Equiv.ulift.symm '' {baumslagSolitarRelator (q : ℤ) 1}
-  let e' : PresentedGroup rels ≃* Γ :=
-    (PresentedGroup.equivPresentedGroup _ Equiv.ulift.symm).symm.trans e
-  have he (x : Bool) : e' (.of ⟨x⟩) = e (.of x) :=
-    congrArg e (PresentedGroup.equivPresentedGroup_symm_apply_of ⟨x⟩ _ Equiv.ulift.symm)
-  let ρ : Representation k (PresentedGroup rels) A := A.ρ.comp e'.toMonoidHom
-  let σ : Representation k (FreeGroup (ULift.{u} Bool)) A := ρ.comp (PresentedGroup.mk rels)
-  have hσ (x : Bool) : σ (.of ⟨x⟩) = A.ρ (e (.of x)) := congrArg A.ρ (he x)
-  let v : ULift.{u} Bool → A := fun x ↦ cond x.down b a
-  have hv : v ∈ ⨅ r ∈ rels, LinearMap.ker (Representation.foxMap σ r) := by
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker]
-    intro r hr
-    have h1 : σ r = 1 := by
-      rw [MonoidHom.comp_apply, PresentedGroup.one_of_mem hr, map_one]
-    obtain ⟨_, rfl, rfl⟩ := hr
-    have hrel : FreeGroup.freeGroupCongr Equiv.ulift.symm (baumslagSolitarRelator (q : ℤ) 1) *
-        (.of ⟨false⟩ ^ q * .of ⟨true⟩) = .of ⟨true⟩ * .of ⟨false⟩ := by
-      rw [FreeGroup.freeGroupCongr_apply, FreeGroup.map_eq_lift, lift_baumslagSolitarRelator]
-      simp [mul_assoc]
-    rw [Representation.foxMap_apply, ← Representation.coe_freeCocycleEquiv_symm_apply,
-      apply_relator _ hrel h1]
-    simpa [hσ, v] using hab
-  let c := (Representation.presentedCocyclesEquiv ρ).symm ⟨v, hv⟩
-  have hc (x : Bool) : c (e'.symm (e (.of x))) = v ⟨x⟩ := by
-    rw [← he, e'.symm_apply_apply]
-    exact Representation.presentedCocyclesEquiv_symm_apply_of ρ ⟨v, hv⟩ ⟨x⟩
-  refine ⟨⟨fun g ↦ c (e'.symm g), (mem_cocycles₁_iff _).mpr fun g h ↦ ?_⟩, hc false, hc true⟩
-  have h2 : ρ (e'.symm g) = A.ρ g := congrArg A.ρ (e'.apply_symm_apply g)
-  rw [map_mul, cocycles₁_map_mul, Rep.of_ρ, h2]
+  have hrel : baumslagSolitarRelator (q : ℤ) 1 * (.of false ^ q * .of true) =
+      .of true * .of false := by
+    rw [← FreeGroup.lift_of_apply (baumslagSolitarRelator (q : ℤ) 1), lift_baumslagSolitarRelator]
+    simp [mul_assoc]
+  obtain ⟨c, hc⟩ := Representation.exists_cocycles₁_apply_of_eq e A (fun x ↦ cond x b a)
+    fun r hr ↦ by
+      rw [Set.mem_singleton_iff.mp hr,
+        apply_eq_d₁ (Representation.freeCocycle_mul _ _) hrel (by simp [PresentedGroup.one_of_mem])]
+      rw [Representation.freeCocycle_of, Representation.freeCocycle_of]
+      -- `PresentedGroup.of x` is the class of the free generator `x` by definition
+      exact LinearMap.mem_ker.mp hab
+  exact ⟨c, hc false, hc true⟩
 
 /-- **One-cocycles of the tame group.** They are the kernel of the second differential of the tame
 complex: a one-cocycle `c` corresponds to the pair `(c τ, c F)`. -/
@@ -200,8 +183,8 @@ noncomputable def cocyclesEquiv :
   .ofBijective
     (LinearMap.codRestrict _
       { toFun c := (c (e (.of false)), c (e (.of true)))
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl } (mk_apply_mem_ker_d₁ e A))
+        map_add' _ _ := by ext <;> simp [cocycles₁.coe_add]
+        map_smul' _ _ := by ext <;> simp [cocycles₁.coe_smul] } (mk_apply_mem_ker_d₁ e A))
     ⟨fun _ _ h ↦ cocycles₁_ext_of_tame e (congrArg (fun x ↦ x.val.1) h)
         (congrArg (fun x ↦ x.val.2) h),
       fun ⟨_, hx⟩ ↦ (exists_cocycles₁_of_mem_ker_d₁ e A hx).imp fun _ h ↦
@@ -229,15 +212,11 @@ theorem cocyclesEquiv_symm_apply_of_true
     coe_cocyclesEquiv_apply]
 
 /-- The kernel of the first differential consists of the invariants. -/
-theorem ker_d₀ (A : Rep.{u} k Γ) :
+theorem ker_d₀ :
     LinearMap.ker (d₀ (A.ρ (e (.of true))) (A.ρ (e (.of false)))) = A.ρ.invariants := by
   ext m
-  rw [LinearMap.mem_ker, d₀_apply, Prod.mk_eq_zero, sub_eq_zero, sub_eq_zero,
-    Representation.mem_invariants]
-  refine ⟨fun h g ↦ ?_, fun h ↦ ⟨h _, h _⟩⟩
-  have hc : d₀₁ToCocycles₁ A m = 0 := cocycles₁_ext_of_tame e
-    (by simpa [sub_eq_zero] using h.1) (by simpa [sub_eq_zero] using h.2)
-  simpa [sub_eq_zero] using congrArg (fun c : cocycles₁ A ↦ c g) hc
+  rw [Representation.mem_invariants_iff_of_closure_eq_top A.ρ (closure_range_comp_of e)]
+  simp [sub_eq_zero]
 
 end Cocycles
 
