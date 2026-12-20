@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.RingTheory.OrzechProperty
 
 -- Non-public: the Vandermonde cancellation and the iterated semiconjugation are used in proofs.
 import Mathlib.LinearAlgebra.Vandermonde
@@ -22,9 +23,10 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Data.Nat.GCD
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Endomorphisms conjugate to a power of themselves
@@ -57,6 +59,13 @@ eigenvalue whose `q`-power orbit has the maximal length `dim V`, the image of `�
 endomorphisms, so `ρ` is absolutely irreducible. The group-theoretic statements are
 in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
 
+The same relation, written `F * T = T ^ q * F` for a surjective `F` (the inverse of the map above),
+controls the coinvariants of `T`. On a finite module over a commutative or a Noetherian ring the
+images of `1 - T ^ q` and `1 - T` agree, so `F` maps `(1 - T) M` onto itself and induces a
+surjective endomorphism of the coinvariants `M ⧸ (1 - T) M`. It is bijective by the Orzech property.
+For `T` a tame inertia generator and `F` a Frobenius element, this is the Frobenius action on the
+tame coinvariants, whose own coinvariants are the second Weil cohomology.
+
 ## Main results
 
 * `Module.End.HasEigenvector.hasEigenvector_pow_apply_of_mul_eq_mul_pow`: `F ^ j v` is an
@@ -75,6 +84,14 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
   `a, b < d`, are linearly independent.
 * `Module.End.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: for `d = dim V` they span
   `End K V`.
+* `Module.End.map_range_one_sub_eq_range_one_sub_pow_of_mul_eq_pow_mul`:
+  if `F * T = T ^ q * F` with `F` surjective, then `F` maps the image of `1 - T` onto the image of
+  `1 - T ^ q`.
+* `Module.End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul`: if `F * T = T ^ q * F` with
+  `F` surjective, on a finite module over a ring with `OrzechProperty`, then `1 - T ^ q` and `1 - T`
+  have the same image.
+* `Module.End.map_range_one_sub_eq_self_of_mul_eq_pow_mul`: under the same hypotheses on `F`, `T`,
+  the module and the ring, `F` maps the image of `1 - T` onto itself.
 * `Matrix.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`,
   `Matrix.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: the same for square matrices, with
   the eigenvalue given as a root of the characteristic polynomial.
@@ -93,6 +110,52 @@ public section
 open Function Module Submodule
 
 namespace Module.End
+
+section Coinvariants
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {T F : End R M} {q : ℕ}
+
+/-- If `F * T = T ^ q * F` with `F` surjective, then `F` maps the image of `1 - T` onto the image
+of `1 - T ^ q`. -/
+theorem map_range_one_sub_eq_range_one_sub_pow_of_mul_eq_pow_mul (hFT : F * T = T ^ q * F)
+    (hF : Surjective F) : (LinearMap.range (1 - T)).map F = LinearMap.range (1 - T ^ q) := by
+  have h : (1 - T ^ q) * F = F * (1 - T) := by rw [sub_mul, mul_sub, hFT, one_mul, mul_one]
+  exact LinearMap.map_range_eq_range_of_comp_eq _ hF
+    ((mul_eq_comp _ _).symm.trans (h.trans (mul_eq_comp _ _)))
+
+/-- **The images of `1 - T ^ q` and `1 - T` agree.** Let `M` be a finite module over a ring with
+the Orzech property, for example a commutative or a Noetherian ring, and let `F * T = T ^ q * F`
+with `F` surjective. Then the image of `1 - T ^ q` is the image of `1 - T`. -/
+theorem range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R M]
+    (hFT : F * T = T ^ q * F) (hF : Surjective F) :
+    LinearMap.range (1 - T ^ q) = LinearMap.range (1 - T) := by
+  have hmap := map_range_one_sub_eq_range_one_sub_pow_of_mul_eq_pow_mul hFT hF
+  have hle : LinearMap.range (1 - T ^ q) ≤ LinearMap.range (1 - T) := by
+    rw [← mul_neg_geom_sum T q, mul_eq_comp]
+    exact LinearMap.range_comp_le_range _ _
+  -- `F` induces a surjective endomorphism of `M ⧸ N` for the image `N` of `1 - T`. It is injective
+  -- by the Orzech property, hence each `F m` in `N` has `m` in `N`.
+  refine le_antisymm hle fun x hx ↦ ?_
+  obtain ⟨m, rfl⟩ := hF x
+  let g := (LinearMap.range (1 - T)).mapQ _ F (Submodule.map_le_iff_le_comap.mp (hmap.trans_le hle))
+  have hg : Surjective g := fun y ↦ by
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    obtain ⟨z, rfl⟩ := hF y
+    exact ⟨Submodule.Quotient.mk z, rfl⟩
+  have hm : Submodule.Quotient.mk m = (0 : M ⧸ LinearMap.range (1 - T)) :=
+    OrzechProperty.injective_of_surjective_endomorphism g hg
+      (((Submodule.Quotient.mk_eq_zero _).mpr hx).trans (map_zero g).symm)
+  exact hmap ▸ Submodule.mem_map_of_mem ((Submodule.Quotient.mk_eq_zero _).mp hm)
+
+/-- If `F * T = T ^ q * F` with `F` surjective, on a finite module over a ring with
+`OrzechProperty`, then `F` maps the image of `1 - T` onto itself. -/
+theorem map_range_one_sub_eq_self_of_mul_eq_pow_mul [OrzechProperty R] [Module.Finite R M]
+    (hFT : F * T = T ^ q * F) (hF : Surjective F) :
+    (LinearMap.range (1 - T)).map F = LinearMap.range (1 - T) :=
+  (map_range_one_sub_eq_range_one_sub_pow_of_mul_eq_pow_mul hFT hF).trans
+    (range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul hFT hF)
+
+end Coinvariants
 
 section CommRing
 
