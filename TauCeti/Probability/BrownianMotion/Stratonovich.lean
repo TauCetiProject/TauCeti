@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
+import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
 # Brownian Stratonovich sums
@@ -53,6 +54,30 @@ namespace ProbabilityTheory.IsBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
+/-- On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
+grid points. -/
+private theorem dist_succ_le_of_monotoneOn {t : ℕ → ℝ≥0} {n : ℕ} {δ : ℝ}
+    (ht : MonotoneOn t (Iic n)) (hmesh : ∀ i < n, (t (i + 1) : ℝ) - t i ≤ δ) {i : ℕ}
+    (hi : i < n) : dist (t (i + 1)) (t i) ≤ δ :=
+  (dist_comm _ _).trans_le ((NNReal.dist_eq_sub_of_le
+    (ht (mem_Iic.2 hi.le) (mem_Iic.2 hi) (Nat.le_succ i))).trans_le (hmesh i hi))
+
+/-- Along nondecreasing grids from `a` to `b` whose mesh tends to zero, the Brownian quadratic
+sums `Σ (B_{tᵢ₊₁} - B_{tᵢ})²` converge in probability to the elapsed time `b - a`. -/
+private theorem tendstoInMeasure_sum_range_sq (hB : IsBrownianReal B P)
+    {N : ℕ → ℕ} {grid : ℕ → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ℕ → ℝ}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Iic (N k)))
+    (ha : ∀ k, grid k 0 = a) (hb : ∀ k, grid k (N k) = b)
+    (hmesh : ∀ k, ∀ i < N k, (grid k (i + 1) : ℝ) - grid k i ≤ δ k)
+    (hδ : Tendsto δ atTop (𝓝 0)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ Finset.range (N k),
+      (B (grid k (i + 1)) ω - B (grid k i) ω) ^ 2) atTop (fun _ ↦ (b : ℝ) - a) := by
+  simpa only [TauCeti.Probability.quadraticSum_def, Fin.val_succ, Fin.val_castSucc,
+    Finset.sum_range] using hB.toIsPreBrownianReal.tendstoInMeasure_quadraticSum
+      (grid := fun k (i : Fin (N k + 1)) ↦ grid k i) (a := a) (b := b)
+      (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
+      (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
+
 /-- **Brownian Stratonovich symmetric sums.** For a `C¹` function `h` with primitive `H`, along
 nondecreasing grids from `a` to `b` whose mesh tends to zero, the symmetric-endpoint sums
 `Σ (h(B_{tᵢ}) + h(B_{tᵢ₊₁})) / 2 * (B_{tᵢ₊₁} - B_{tᵢ})` converge in probability to
@@ -72,19 +97,11 @@ theorem tendstoInMeasure_stratonovich_symmetric_sum (hB : IsBrownianReal B P)
   have hmem (k i : ℕ) (hi : i ≤ N k) : grid k i ∈ Icc a b :=
     ⟨ha k ▸ hgrid k (Nat.zero_le (N k)) hi (Nat.zero_le i),
       hb k ▸ hgrid k hi (mem_Iic.2 le_rfl) hi⟩
-  have hQ := hB.toIsPreBrownianReal.tendstoInMeasure_quadraticSum
-    (grid := fun k (i : Fin (N k + 1)) ↦ grid k i) (a := a) (b := b)
-    (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
-    (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
-  refine TauCeti.Probability.tendstoInMeasure_stratonovich_symmetric_sum
+  exact TauCeti.Probability.tendstoInMeasure_stratonovich_symmetric_sum
     (hB.cont.mono fun _ hω ↦ hω.continuousOn) hh hH
-    (fun _ _ _ ↦ (hB.aemeasurable _).aestronglyMeasurable) hmem ha hb (fun k i hi ↦ ?_) hδ
-    (A := fun _ ↦ (b : ℝ) - a) ?_
-  · rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2
-      (hgrid k hi.le hi (Nat.le_succ i))))]
-    exact hmesh k i hi
-  · simpa only [TauCeti.Probability.quadraticSum_def, Fin.val_succ, Fin.val_castSucc,
-      Finset.sum_range] using hQ
+    (fun _ _ _ ↦ (hB.aemeasurable _).aestronglyMeasurable) hmem ha hb
+    (fun k _ hi ↦ dist_succ_le_of_monotoneOn (hgrid k) (hmesh k) hi) hδ
+    (tendstoInMeasure_sum_range_sq hB hgrid ha hb hmesh hδ)
 
 /-- The refinement of a grid by the midpoints of its cells: it lists the grid points and the
 midpoints alternately. -/
@@ -177,11 +194,8 @@ private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianRe
       ((hBm _).prodMk (hBm _))) _).aestronglyMeasurable).2 fun φ hφ ↦ ?_
   -- On a further subsequence the quadratic sums converge almost surely, hence are eventually
   -- bounded pathwise, and the residuals are uniformly `o` of the squared increments.
-  have hQ := hB.toIsPreBrownianReal.tendstoInMeasure_quadraticSum
-    (grid := fun k (j : Fin (n k + 1)) ↦ s k j) (a := a) (b := b)
-    (fun k j j' hjj' ↦ hs k (by simpa using j.isLt) (by simpa using j'.isLt) hjj')
-    (by simp [ha]) (by simp [hb]) (fun k j ↦ by simpa using hmesh k j j.isLt) hδ
-  obtain ⟨ψ, hψ, hQae⟩ := (hQ.comp hφ.tendsto_atTop).exists_seq_tendsto_ae
+  obtain ⟨ψ, hψ, hQae⟩ := ((tendstoInMeasure_sum_range_sq hB hs ha hb hmesh hδ).comp
+    hφ.tendsto_atTop).exists_seq_tendsto_ae
   refine ⟨ψ, hψ, ?_⟩
   filter_upwards [hB.cont, hQae] with ω hc hQω
   have hk : Tendsto (fun j ↦ φ (ψ j)) atTop atTop := hφ.tendsto_atTop.comp hψ.tendsto_atTop
@@ -194,13 +208,8 @@ private theorem tendstoInMeasure_sum_neg_one_pow_mul_residual (hB : IsBrownianRe
     (K := (b : ℝ) - a + 1) (Eventually.of_forall fun m j hj ↦ ⟨ha (φ (ψ m)) ▸
       hs _ (mem_Iic.2 (Nat.zero_le _)) (mem_Iic.2 hj) (Nat.zero_le j),
         hb (φ (ψ m)) ▸ hs _ (mem_Iic.2 hj) (mem_Iic.2 le_rfl) hj⟩)
-    (Eventually.of_forall fun m j hj ↦ by
-      rw [NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2
-        (hs _ (mem_Iic.2 hj.le) (mem_Iic.2 hj) (Nat.le_succ j))))]
-      exact hmesh _ j hj) (hδ.comp hk)
-    (((tendsto_order.1 hQω).2 _ (lt_add_one _)).mono fun _ hm ↦ by
-      simpa only [Function.comp_apply, TauCeti.Probability.quadraticSum_def, Fin.val_succ,
-        Fin.val_castSucc, Finset.sum_range] using hm.le)
+    (Eventually.of_forall fun m _ hj ↦ dist_succ_le_of_monotoneOn (hs _) (hmesh _) hj)
+    (hδ.comp hk) (((tendsto_order.1 hQω).2 _ (lt_add_one _)).mono fun _ hm ↦ hm.le)
   rw [← zero_div (2 : ℝ)]
   exact (squeeze_zero_norm (fun m ↦ (norm_sum_le _ _).trans_eq
     (Finset.sum_congr rfl fun j _ ↦ by simp)) hsum).div_const 2

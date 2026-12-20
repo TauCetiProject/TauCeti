@@ -143,11 +143,12 @@ theorem tendsto_measure_compl_setOf_continuous_and_abs_le [IsFiniteMeasure P]
 
 omit [SFinite P] in
 /-- **Localizing state functions to bounded ones.** Let `X` be a real process with measurable
-values and almost surely continuous paths, and let `F g` and `G g` be random variables built from
-a state function `g : ℝ → ℝ` that depend on `g` only through its values along the path of `X`
-up to time `T`. If `F g` converges in measure to `G g` for every bounded continuous `g`, then it
-does for every continuous `g`: on the events where the path is bounded by `R` up to `T`, `g`
-agrees along the path with its composition with the truncation to `[-R, R]`. -/
+values and almost surely continuous paths, and let `f g` (a family indexed by `ι`) and `f' g` be
+random variables built from a state function `g : ℝ → ℝ` that depend on `g` only through its
+values along the path of `X` up to time `T`. If `f g` converges in measure to `f' g` for every
+bounded continuous `g`, then it does for every continuous `g`: on the events where the path is
+bounded by `R` up to `T`, `g` agrees along the path with its composition with the truncation to
+`[-R, R]`. -/
 theorem tendstoInMeasure_of_forall_bounded_continuous [IsFiniteMeasure P]
     {X : ℝ≥0 → Ω → ℝ} (hX : ∀ t, Measurable (X t)) (hcont : ∀ᵐ ω ∂P, Continuous (X · ω))
     (T : ℝ≥0) {ι F : Type*} [EDist F] {l : Filter ι} {f : (ℝ → ℝ) → ι → Ω → F}
