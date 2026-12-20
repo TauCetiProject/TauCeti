@@ -64,19 +64,8 @@ sections of the pulled-back module sheaf. -/
 def moduleSpecΓPullback :
     moduleSpecΓFunctor (R := R) ⋙ ModuleCat.extendScalars φ.hom ⟶
       pullback (Spec.map φ) ⋙ moduleSpecΓFunctor (R := S) :=
-  whiskerLeft (moduleSpecΓFunctor (R := R))
-    ((Functor.rightUnitor (ModuleCat.extendScalars φ.hom)).inv ≫
-      whiskerLeft (ModuleCat.extendScalars φ.hom) (tilde.toTildeΓNatIso (R := S)).hom ≫
-      (Functor.associator _ _ _).inv) ≫
-    (Functor.associator _ _ _).inv ≫
-    whiskerRight
-      (whiskerLeft (moduleSpecΓFunctor (R := R)) (tildeFunctorCompPullbackIso φ).inv)
-      (moduleSpecΓFunctor (R := S)) ≫
-    whiskerRight
-      ((Functor.associator _ _ _).inv ≫
-        whiskerRight (tilde.adjunction (R := R)).counit (pullback (Spec.map φ)) ≫
-        (Functor.leftUnitor (pullback (Spec.map φ))).hom)
-      (moduleSpecΓFunctor (R := S))
+  mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
+    (tildeFunctorCompPullbackIso φ).inv
 
 /-- The affine comparison is obtained by sheafifying the extended section module and then
 pulling back the tilde/global-sections counit. -/
@@ -87,16 +76,13 @@ lemma moduleSpecΓPullback_app (M : (Spec R).Modules) :
           ((tildeFunctorCompPullbackIso φ).inv.app (moduleSpecΓFunctor.obj M)) ≫
         (moduleSpecΓFunctor (R := S)).map
           ((pullback (Spec.map φ)).map ((tilde.adjunction (R := R)).counit.app M)) := by
-  simp [moduleSpecΓPullback]
+  simp [moduleSpecΓPullback, mateEquiv, tilde.adjunction_unit_app]
 
 /-- The comparison is the mate of the tilde pullback isomorphism. -/
 lemma moduleSpecΓPullback_eq_mate :
     φ.moduleSpecΓPullback =
       mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
-        (tildeFunctorCompPullbackIso φ).inv := by
-  apply NatTrans.ext
-  funext M
-  simp [moduleSpecΓPullback_app, mateEquiv, tilde.adjunction_unit_app]
+        (tildeFunctorCompPullbackIso φ).inv := (rfl)
 
 private lemma moduleSpecΓPullback_app_aux (M : (Spec R).Modules) :
     (tilde.adjunction (R := R)).unit.app (moduleSpecΓFunctor.obj M) ≫

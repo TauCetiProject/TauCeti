@@ -208,6 +208,8 @@ def pullbackTopComp {X₁ X₂ X₃ : Scheme.{u}} {σ₁ : X₁ ⟶ X₁} {σ₂
       simp only [Functor.comp_map, eqToHom_map] at he1
       dsimp only [Functor.comp_obj]
       simp only [pullbackTop_obj_globalIso]
+      -- The sheaves index both ends of the equality transports in the composite.
+      -- Normalize them together since rewriting just one endpoint changes the map type.
       dsimp only [pullbackTop, Functor.comp_obj, enlarge, pullback]
       simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
         ObjectProperty.FullSubcategory.comp_hom, Functor.map_comp,
