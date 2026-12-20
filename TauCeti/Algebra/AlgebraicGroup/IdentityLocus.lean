@@ -43,20 +43,20 @@ piece of the parameters that are trivial on `P`.
 
 ## Main declarations
 
-* `TauCeti.Bialgebra.identityIdeal`: the ideal of the locus `g = 1`.
-* `TauCeti.Bialgebra.identityIdeal_def`, `TauCeti.Bialgebra.identityIdeal_le_iff`: its generators.
-* `TauCeti.Bialgebra.identityIdeal_le_ker_iff`: its universal property.
-* `TauCeti.Bialgebra.identityIdeal_eq_bot_iff`: the ideal is zero exactly when `g = 1`.
-* `TauCeti.Bialgebra.map_identityIdeal`: the ideal is compatible with base change.
-* `TauCeti.Bialgebra.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
+* `WithConv.identityIdeal`: the ideal of the locus `g = 1`.
+* `WithConv.identityIdeal_def`, `WithConv.identityIdeal_le_iff`: its generators.
+* `WithConv.identityIdeal_le_ker_iff`: its universal property.
+* `WithConv.identityIdeal_eq_bot_iff`: the ideal is zero exactly when `g = 1`.
+* `AlgHom.map_identityIdeal`: the ideal is compatible with base change.
+* `WithConv.isIdempotentElem_identityIdeal`: the ideal of a torsion point whose order is
   invertible is idempotent.
-* `TauCeti.Bialgebra.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the common
+* `WithConv.exists_isIdempotentElem_iSup_identityIdeal_eq_span`: the common
   identity locus of finitely many torsion points of invertible orders, on a monoid of finite type,
   is cut out by one idempotent.
-* `TauCeti.Bialgebra.isClopen_zeroLocus_iSup_identityIdeal`: this locus is open and closed.
-* `TauCeti.Bialgebra.isClopen_zeroLocus_iSup_identityIdeal_monoidHom`: the trivial locus of a
+* `WithConv.isClopen_zeroLocus_iSup_identityIdeal`: this locus is open and closed.
+* `MonoidHom.isClopen_zeroLocus_iSup_identityIdeal`: the trivial locus of a
   homomorphism from a group of invertible order is open and closed.
-* `TauCeti.Bialgebra.eq_one_of_pow_eq_one_of_mapValue_eq_one`: over a connected base, a torsion
+* `WithConv.eq_one_of_pow_eq_one_of_mapValue_eq_one`: over a connected base, a torsion
   point of invertible order, on a monoid of finite type, that is the identity at one place is the
   identity.
 
@@ -70,7 +70,7 @@ public section
 
 open Coalgebra WithConv
 
-namespace TauCeti.Bialgebra
+namespace WithConv
 
 variable {k H A : Type*} [CommSemiring k] [CommRing A] [Algebra k A] [Semiring H] [Bialgebra k H]
 
@@ -112,7 +112,7 @@ theorem identityIdeal_one : identityIdeal (1 : WithConv (H →ₐ[k] A)) = ⊥ :
 variable {B : Type*} [CommRing B] [Algebra k B]
 
 /-- The identity ideal is compatible with base change. -/
-theorem map_identityIdeal (φ : A →ₐ[k] B) (g : WithConv (H →ₐ[k] A)) :
+theorem _root_.AlgHom.map_identityIdeal (φ : A →ₐ[k] B) (g : WithConv (H →ₐ[k] A)) :
     (identityIdeal g).map (φ : A →+* B) = identityIdeal (AlgHom.mapValue φ g) := by
   rw [identityIdeal, identityIdeal, Ideal.map_span, ← Set.range_comp]
   refine congrArg (fun s : H → B ↦ Ideal.span (Set.range s)) (funext fun x ↦ ?_)
@@ -121,7 +121,7 @@ theorem map_identityIdeal (φ : A →ₐ[k] B) (g : WithConv (H →ₐ[k] A)) :
 /-- The identity ideal cuts out the locus where the point becomes the identity. -/
 theorem identityIdeal_le_ker_iff {g : WithConv (H →ₐ[k] A)} {φ : A →ₐ[k] B} :
     identityIdeal g ≤ RingHom.ker (φ : A →+* B) ↔ AlgHom.mapValue φ g = 1 := by
-  rw [← identityIdeal_eq_bot_iff, ← map_identityIdeal, Ideal.map_eq_bot_iff_le_ker]
+  rw [← identityIdeal_eq_bot_iff, ← AlgHom.map_identityIdeal, Ideal.map_eq_bot_iff_le_ker]
 
 /-- **The identity ideal of a torsion point is idempotent.** If `g ^ n = 1` and `n` is invertible in
 `A`, then the ideal of the locus `g = 1` is equal to its square. -/
@@ -199,14 +199,14 @@ theorem isClopen_zeroLocus_iSup_identityIdeal {ι : Sort*} [Finite ι]
 
 /-- **The trivial locus of a homomorphism from a group `P` to the points is open and closed**, if
 the order of `P` is invertible in `A` and the affine monoid is of finite type. -/
-theorem isClopen_zeroLocus_iSup_identityIdeal_monoidHom {P : Type*} [Group P]
+theorem _root_.MonoidHom.isClopen_zeroLocus_iSup_identityIdeal {P : Type*} [Group P]
     (hP : IsUnit (Nat.card P : A)) (f : P →* WithConv (H →ₐ[k] A)) :
     IsClopen (PrimeSpectrum.zeroLocus ((⨆ γ, identityIdeal (f γ) : Ideal A) : Set A)) := by
   rcases subsingleton_or_nontrivial A with _ | _
   · rw [Set.eq_empty_of_isEmpty (PrimeSpectrum.zeroLocus _)]
     exact isClopen_empty
   have : Finite P := Nat.finite_of_card_ne_zero fun h ↦ hP.ne_zero (by simp [h])
-  exact isClopen_zeroLocus_iSup_identityIdeal fun γ ↦
+  exact WithConv.isClopen_zeroLocus_iSup_identityIdeal fun γ ↦
     ⟨Nat.card P, hP, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
 /-- **Rigidity of torsion points.** Let the affine monoid `Spec H` be of finite type over `k`, and
@@ -221,4 +221,4 @@ theorem eq_one_of_pow_eq_one_of_mapValue_eq_one [PreconnectedSpace (PrimeSpectru
   exact identityIdeal_eq_bot_iff.mp (Ideal.eq_bot_of_isIdempotentElem_of_ne_top
     (fg_identityIdeal g) (isIdempotentElem_identityIdeal hn hg) hne)
 
-end TauCeti.Bialgebra
+end WithConv
