@@ -474,18 +474,6 @@ theorem pullbackGenericSemilinear_apply {Y : Scheme.{u}} [IsIntegral Y] (g : Y �
       ((1 : Y.functionField) ⊗ₜ[X.functionField, g.functionFieldMap.hom] v) :=
   ModuleCat.extendScalarsHomEquivSemilinearMap_apply _ _ _
 
-private theorem sectionsToGenericFiber_eq_symm (E : FiniteLocallyFreeSheaf X)
-    (U : X.Opens) [Nonempty U] (s : Γ(E.obj, U)) :
-    (eqToHom (genericFiber_obj_obj E)).hom (sectionsToGenericFiber E U s) =
-      ((Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj
-        E.obj).moduleSpecΓAddEquiv.symm
-        ((X.fromSpecStalk (genericPoint X)).pullbackSectionsLE E.obj U ⊤
-          (Scheme.fromSpecStalk_preimage_eq_top (Scheme.genericPoint_mem U)).ge s) :=
-  by
-    let N := (Scheme.Modules.pullback (X.fromSpecStalk (genericPoint X))).obj E.obj
-    exact N.moduleSpecΓAddEquiv.injective
-      ((sectionsToGenericFiber_apply E U s).trans (AddEquiv.apply_symm_apply _ _).symm)
-
 /-- Compute the generic pullback of a section by first pulling it to the generic point.
 This isolates the two transports of sheaves in the comparison isomorphism. -/
 private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsIntegral Y]
@@ -522,7 +510,7 @@ private theorem genericFiberPullbackIso_one_tmul_section {Y : Scheme.{u}} [IsInt
         eqToHom hcomp_eq := by simp only [Category.assoc, eqToHom_trans]
   have hstep1 := (ModuleCat.ExtendScalars.map_tmul g.functionFieldMap.hom
     (eqToHom (genericFiber_obj_obj E)) (1 : Y.functionField) _).trans
-      (congrArg _ (sectionsToGenericFiber_eq_symm E U s))
+      (congrArg _ (N.moduleSpecΓAddEquiv.eq_symm_apply.mpr (sectionsToGenericFiber_apply E U s)))
   -- Combine the target transports, then move them through evaluation on global sections.
   refine (congrArg M.moduleSpecΓAddEquiv (ConcreteCategory.congr_hom hassoc _)).trans ?_
   refine (Scheme.Modules.moduleSpecΓAddEquiv_eqToHom
