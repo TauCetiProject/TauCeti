@@ -412,10 +412,8 @@ theorem isLocalContactFormFamily_mpullback_subtype_val
       (fun t ↦ (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).kerDistribution) U
       (mpullback (Prod.map id (Subtype.val : U → M)) (contMDiff_id.prodMap contMDiff_subtypeVal)
         α) t₀ :=
-  .of_forall fun t ↦ by
-    rw [mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
-    exact ⟨(hc t).mpullback _ _ bijective_mfderiv_subtype_val,
-      kerDistribution_mpullback _ contMDiff_subtypeVal _⟩
+  isLocalContactFormFamily_mpullback_prodMap_subtypeVal
+    (fun t y _ ↦ ⟨isContactForm_iff_forall_isContactFormAt.1 (hc t) y, rfl⟩) t₀
 
 /-- **The kernels of a smooth family of contact forms are a smooth family of contact
 structures.** -/
