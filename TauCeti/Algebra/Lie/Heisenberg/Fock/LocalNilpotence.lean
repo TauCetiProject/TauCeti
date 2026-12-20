@@ -16,6 +16,12 @@ sufficiently many powers of its combined action. The coefficient ring, current
 module and bilinear form are arbitrary; no basis, finite dimension, symmetry or
 nondegeneracy is required. Each fixed nonnegative mode is a special case.
 
+Over a ℚ-algebra, this local nilpotence makes the exponential of a finite
+positive-current action a finite sum on each state: all sufficiently high
+powers vanish, so the factorial-weighted series truncates. This is the
+statewise finiteness input for the positive-current exponential in charged
+field constructions; the full charged field and its locality remain separate.
+
 Positive currents send creation generators to scalars and kill scalars. The
 existing local-nilpotence criterion for derivations extends this computation to
 all states of the actual Fock symmetric algebra. A single positive mode follows
