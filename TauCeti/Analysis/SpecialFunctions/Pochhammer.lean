@@ -15,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -228,6 +229,62 @@ theorem pow_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R] [NormOneCl
     rw [ascPochhammer_succ_eval, norm_mul, pow_succ]
     exact mul_le_mul (ih fun k hk => hx k (Nat.lt_succ_of_lt hk)) (hx n n.lt_succ_self) hd
       (norm_nonneg _)
+
+/-- If every factor `c + k`, `k < m`, of the rising factorial `(c)ₘ = c (c + 1) ⋯ (c + m - 1)`
+has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every natural `L ≥ δ`: at most
+`2L` of the factors have norm below `L`. -/
+theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
+    {m : ℕ} (hc : ∀ k < m, δ ≤ ‖c + k‖) {L : ℕ} (hL : δ ≤ L) :
+    (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ ‖(ascPochhammer ℂ m).eval c‖ := by
+  classical
+  obtain rfl | hδ := hδ.eq_or_lt
+  · rcases L.eq_zero_or_pos with rfl | hL'
+    · rcases m.eq_zero_or_pos with rfl | hm
+      · simp
+      · simp [zero_pow hm.ne']
+    · simp [zero_pow (by omega : 2 * L ≠ 0)]
+  have hL0 : (0 : ℝ) < L := hδ.trans_le hL
+  set B := (Finset.range m).filter fun k : ℕ => ‖c + k‖ < L
+  -- Factors of norm below `L` have `|re c + k| < L`, so `k` lies in an interval of `2L` integers.
+  have hB : B.card ≤ 2 * L := by
+    have hmaps : Set.MapsTo (fun k : ℕ => (k : ℤ)) B
+        (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)) := by
+      intro k hk
+      have h0 : |c.re + k| ≤ ‖c + k‖ := by simpa using Complex.abs_re_le_norm (c + k)
+      have hk' : |c.re + k| < L := h0.trans_lt (Finset.mem_filter.1 hk).2
+      rw [abs_lt] at hk'
+      have h1 := Int.floor_le (-c.re)
+      have h2 := Int.lt_floor_add_one (-c.re)
+      have h3 : ((⌊-c.re⌋ - L : ℤ) : ℝ) < k := by push_cast; linarith
+      have h4 : (k : ℝ) < ((⌊-c.re⌋ + L + 1 : ℤ) : ℝ) := by push_cast; linarith
+      have h3' : ⌊-c.re⌋ - L < (k : ℤ) := by exact_mod_cast h3
+      have h4' : (k : ℤ) < ⌊-c.re⌋ + L + 1 := by exact_mod_cast h4
+      simp only [Finset.coe_Icc, Set.mem_Icc]
+      omega
+    calc B.card ≤ (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)).card :=
+          Finset.card_le_card_of_injOn _ hmaps fun _ _ _ _ h => by exact_mod_cast h
+      _ = 2 * L := by rw [Int.card_Icc]; omega
+  have hprod : δ ^ B.card * (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card ≤
+      ‖(ascPochhammer ℂ m).eval c‖ := by
+    rw [TauCeti.ascPochhammer_eval_eq_prod_range, norm_prod, ← Finset.prod_const,
+      ← Finset.prod_const, ← Finset.prod_ite]
+    refine Finset.prod_le_prod₀ (fun k _ => by split_ifs <;> positivity) fun k hk => ?_
+    split_ifs with h
+    · exact hc k (Finset.mem_range.1 hk)
+    · exact not_lt.1 h
+  refine le_trans ?_ hprod
+  have hcard := Finset.card_filter_add_card_filter_not (s := Finset.range m)
+    (fun k : ℕ => ‖c + k‖ < L)
+  rw [Finset.card_range] at hcard
+  have hpow : (L : ℝ) ^ m = (L : ℝ) ^ B.card *
+      (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card := by
+    rw [← pow_add, hcard]
+  calc (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ (δ / L) ^ B.card * (L : ℝ) ^ m :=
+        mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity)
+          ((div_le_one hL0).2 hL) hB) (by positivity)
+    _ = _ := by
+      rw [hpow, div_pow]
+      field_simp
 
 /-- For real `a ≥ 1`, the evaluated ascending Pochhammer polynomial
 `(a)ₙ₊₁ = a (a + 1) ⋯ (a + n)` satisfies `a (n + 1)! ≤ (a)ₙ₊₁`. -/

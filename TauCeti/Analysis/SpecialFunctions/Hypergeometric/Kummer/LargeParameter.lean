@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
-import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Kummer and Whittaker functions for a large parameter
+# Kummer functions for a large parameter
 
 For fixed `a`, `z` and `δ > 0`, as `b → ∞` in `{b | ∀ k : ℕ, δ ≤ ‖b + k‖}`, the truncations of the
 Kummer series approximate `M(a, b, z) = Γ(b) 𝐌(a, b, z)` (DLMF 13.8.1):
@@ -20,19 +18,11 @@ The proof bounds the tail of the series. On the region, `(b)ₛ = (b)ₙ (b + n)
 `‖(b)ₙ‖ ≥ (‖b‖ / 2)ⁿ` once `‖b‖ ≥ 2n`, and the factors of `(b + n)ₛ₋ₙ` have norm at least `δ`,
 all but at most `2L` of them even at least `L`, for every natural `L ≥ δ`.
 
-For fixed `κ` and `R`, the Whittaker function satisfies `M_{κ,μ}(z) = z^{1/2 + μ} (1 + O(μ⁻¹))` as
-`μ → ∞` with `0 ≤ re μ`, uniformly for `‖z‖ ≤ R` (DLMF 13.20.1, there in the smaller sector
-`|ph μ| ≤ π/2 - δ`). With `a = 1/2 + μ - κ` and `b = 1 + 2μ`, each ratio `(a + k)/(b + k)` differs
-from `1/2` by `(k - 2κ)/(2(b + k))`, so `(a)ₛ/(b)ₛ - 2⁻ˢ = O(Cˢ/μ)` and
-`M(a, b, z) - e^{z/2} = O(μ⁻¹)`.
-
 ## Main results
 
-* `Complex.div_pow_mul_pow_le_norm_ascPochhammer_eval`: if every factor `c + k` has norm at
-  least `δ > 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every natural `L ≥ δ`.
 * `Complex.isBigO_regularizedHGFun_sub_sum_cobounded`: DLMF 13.8.1.
-* `Complex.exists_norm_mul_norm_whittakerM_sub_cpow_le`: DLMF 13.20.1, with an explicit uniform
-  bound `‖μ‖ ‖M_{κ,μ}(z) - z^{1/2 + μ}‖ ≤ C ‖z^{1/2 + μ}‖`.
+* `Complex.norm_Gamma_mul_regularizedHGFun_sub_exp_le`: a uniform estimate for the difference
+  from `exp (z / 2)` when `2a - b` stays bounded and the factors of `(b)ₛ` grow sufficiently fast.
 
 ## References
 
@@ -55,77 +45,21 @@ open scoped Nat Topology
 
 namespace Complex
 
-/-- If every factor `c + k`, `k : ℕ`, of the rising factorial `(c)ₘ = c (c + 1) ⋯ (c + m - 1)`
-has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every natural `L ≥ δ`: at most
-`2L` of the factors have norm below `L`. -/
-theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
-    (hc : ∀ k : ℕ, δ ≤ ‖c + k‖) {L : ℕ} (hL : δ ≤ L) (m : ℕ) :
-    (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ ‖(ascPochhammer ℂ m).eval c‖ := by
-  classical
-  obtain rfl | hδ := hδ.eq_or_lt
-  · rcases L.eq_zero_or_pos with rfl | hL'
-    · rcases m.eq_zero_or_pos with rfl | hm
-      · simp
-      · simp [zero_pow hm.ne']
-    · simp [zero_pow (by omega : 2 * L ≠ 0)]
-  have hL0 : (0 : ℝ) < L := hδ.trans_le hL
-  set B := (Finset.range m).filter fun k : ℕ => ‖c + k‖ < L
-  -- Factors of norm below `L` have `|re c + k| < L`, so `k` lies in an interval of `2L` integers.
-  have hB : B.card ≤ 2 * L := by
-    have hmaps : Set.MapsTo (fun k : ℕ => (k : ℤ)) B
-        (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)) := by
-      intro k hk
-      have h0 : |c.re + k| ≤ ‖c + k‖ := by simpa using abs_re_le_norm (c + k)
-      have hk' : |c.re + k| < L := h0.trans_lt (Finset.mem_filter.1 hk).2
-      rw [abs_lt] at hk'
-      have h1 := Int.floor_le (-c.re)
-      have h2 := Int.lt_floor_add_one (-c.re)
-      have h3 : ((⌊-c.re⌋ - L : ℤ) : ℝ) < k := by push_cast; linarith
-      have h4 : (k : ℝ) < ((⌊-c.re⌋ + L + 1 : ℤ) : ℝ) := by push_cast; linarith
-      have h3' : ⌊-c.re⌋ - L < (k : ℤ) := by exact_mod_cast h3
-      have h4' : (k : ℤ) < ⌊-c.re⌋ + L + 1 := by exact_mod_cast h4
-      simp only [Finset.coe_Icc, Set.mem_Icc]
-      omega
-    calc B.card ≤ (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)).card :=
-          Finset.card_le_card_of_injOn _ hmaps fun _ _ _ _ h => by exact_mod_cast h
-      _ = 2 * L := by rw [Int.card_Icc]; omega
-  have hprod : δ ^ B.card * (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card ≤
-      ‖(ascPochhammer ℂ m).eval c‖ := by
-    rw [TauCeti.ascPochhammer_eval_eq_prod_range, norm_prod, ← Finset.prod_const,
-      ← Finset.prod_const, ← Finset.prod_ite]
-    refine Finset.prod_le_prod₀ (fun k _ => by split_ifs <;> positivity) fun k _ => ?_
-    split_ifs with h
-    · exact hc k
-    · exact not_lt.1 h
-  refine le_trans ?_ hprod
-  have hcard := Finset.card_filter_add_card_filter_not (s := Finset.range m)
-    (fun k : ℕ => ‖c + k‖ < L)
-  rw [Finset.card_range] at hcard
-  have hpow : (L : ℝ) ^ m = (L : ℝ) ^ B.card *
-      (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card := by
-    rw [← pow_add, hcard]
-  calc (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ (δ / L) ^ B.card * (L : ℝ) ^ m :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity)
-          ((div_le_one hL0).2 hL) hB) (by positivity)
-    _ = _ := by
-      rw [hpow, div_pow]
-      field_simp
-
-/-- On the region `∀ k, δ ≤ ‖b + k‖`, the `s`-th term of `Γ(b) 𝐌(a, b, z)` is the `s`-th term
-`(a)ₛ zˢ / ((b)ₛ s!)` of Kummer's series `M(a, b, z)`. -/
-private theorem Gamma_mul_regularizedHGFunCoeff_mul_pow {a b : ℂ} {δ : ℝ} (hδ : 0 < δ)
-    (hb : ∀ k : ℕ, δ ≤ ‖b + k‖) (z : ℂ) (s : ℕ) :
-    Gamma b * (regularizedHGFunCoeff {a} {b} s * z ^ s) =
-      (ascPochhammer ℂ s).eval a / ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s := by
-  have hΓ : Gamma b ≠ 0 := Gamma_ne_zero fun m hm => by
-    have := hb m
-    rw [hm, neg_add_cancel, norm_zero] at this
-    exact this.not_gt hδ
-  have hp : (ascPochhammer ℂ s).eval b ≠ 0 := norm_pos_iff.1 <| (pow_pos hδ s).trans_le <|
-    TauCeti.pow_le_norm_ascPochhammer_eval hδ.le fun k _ => hb k
+/-- Kummer's series for `Γ(b) 𝐌(a, b, z)` when `b` is not a nonpositive integer. -/
+theorem hasSum_Gamma_mul_regularizedHGFun_singleton (a z : ℂ) {b : ℂ}
+    (hb : ∀ k : ℕ, b ≠ -k) :
+    HasSum (fun s : ℕ =>
+      (ascPochhammer ℂ s).eval a / ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s)
+      (Gamma b * regularizedHGFun {a} {b} z) := by
+  refine ((hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left
+    (Gamma b)).congr_fun fun s => ?_
+  have hΓ := Gamma_ne_zero hb
   have h := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast b s
+  have hp := left_ne_zero_of_mul (h ▸ inv_ne_zero hΓ :
+    (ascPochhammer ℂ s).eval b * (Gamma (b + s))⁻¹ ≠ 0)
   have h' : (Gamma (b + s))⁻¹ = (Gamma b)⁻¹ / (ascPochhammer ℂ s).eval b := by
     rw [h, mul_div_cancel_left₀ _ hp]
+  symm
   rw [regularizedHGFunCoeff_singleton, div_eq_mul_inv _ (_ * _), mul_inv, h']
   field_simp
 
@@ -150,8 +84,8 @@ private theorem norm_kummer_term_add_le {a b z : ℂ} {δ : ℝ} (hδ : 0 < δ)
       have : ‖b‖ ≤ ‖b + k‖ + k := by
         simpa using norm_sub_le (b + k) (k : ℂ)
       linarith
-  have hbm := div_pow_mul_pow_le_norm_ascPochhammer_eval hδ.le
-    (c := b + n) (fun k => by simpa [add_assoc] using hbS (n + k)) hδL m
+  have hbm := TauCeti.div_pow_mul_pow_le_norm_ascPochhammer_eval hδ.le
+    (c := b + n) (m := m) (fun k _ => by simpa [add_assoc] using hbS (n + k)) hδL
   have hsplit : (ascPochhammer ℂ (m + n)).eval b =
       (ascPochhammer ℂ n).eval b * (ascPochhammer ℂ m).eval (b + n) := by
     rw [add_comm m n, ← ascPochhammer_mul, eval_mul, eval_comp]
@@ -167,10 +101,8 @@ private theorem norm_kummer_term_add_le {a b z : ℂ} {δ : ℝ} (hδ : 0 < δ)
         gcongr
     _ = 2 ^ (⌈‖a‖⌉₊ + 2 * n) * ‖z‖ ^ n * (L / δ) ^ (2 * L) / ‖b‖ ^ n *
         (2 * ‖z‖ / L) ^ m := by
-        simp only [div_pow, mul_pow, pow_add, pow_mul]
-        field_simp [hδ.ne', hL0.ne']
-        rw [← pow_mul, ← pow_mul, mul_comm n 2]
-        ring
+        simp only [two_mul n, div_pow, mul_pow, pow_add]
+        field_simp
     _ ≤ _ := by
         gcongr
 
@@ -190,11 +122,8 @@ theorem isBigO_regularizedHGFun_sub_sum_cobounded (a z : ℂ) {δ : ℝ} (hδ : 
     tendsto_norm_cobounded_atTop.eventually_ge_atTop _
   filter_upwards [mem_inf_of_left h1, mem_inf_of_right (mem_principal_self _)] with b hb hbS
   have hbS : ∀ k : ℕ, δ ≤ ‖b + k‖ := hbS
-  have hsum : HasSum (fun s : ℕ =>
-      (ascPochhammer ℂ s).eval a / ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s)
-      (Gamma b * regularizedHGFun {a} {b} z) := by
-    simpa only [Gamma_mul_regularizedHGFunCoeff_mul_pow hδ hbS] using
-      (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left (Gamma b)
+  have hsum := hasSum_Gamma_mul_regularizedHGFun_singleton a z (b := b) fun k =>
+    fun he => (norm_pos_iff.1 (hδ.trans_le (hbS k))) (add_eq_zero_iff_eq_neg.mpr he)
   have htail := (hasSum_nat_add_iff' n).2 hsum
   refine (htail.norm_le_of_bounded (hasSum_geometric_two.mul_left (C / ‖b‖ ^ n))
     fun m => norm_kummer_term_add_le hδ hbS hδL hzL hb m).trans_eq ?_
@@ -203,7 +132,7 @@ theorem isBigO_regularizedHGFun_sub_sum_cobounded (a z : ℂ) {δ : ℝ} (hδ : 
 
 /-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, the ratio
 `(a)ₛ / (b)ₛ` differs from `2⁻ˢ` by at most `s (s + K) (1 + K)ˢ / ‖b‖`, where `K = ‖2a - b‖`. -/
-private theorem norm_ascPochhammer_div_sub_half_pow_mul_le {a b : ℂ}
+theorem norm_ascPochhammer_div_sub_half_pow_mul_le {a b : ℂ}
     (hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) (s : ℕ) :
     ‖(ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b - (1 / 2) ^ s‖ * ‖b‖ ≤
       s * (s + ‖2 * a - b‖) * (1 + ‖2 * a - b‖) ^ s := by
@@ -260,7 +189,7 @@ private theorem norm_ascPochhammer_div_sub_half_pow_mul_le {a b : ℂ}
 /-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, then for `‖z‖ ≤ R`,
 `M(a, b, z) = Γ(b) 𝐌(a, b, z)` differs from `e^{z/2}` by at most
 `(K + 1) e^{4 (1 + K) R} / ‖b‖`, where `K = ‖2a - b‖`. -/
-private theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : ℝ}
+theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : ℝ}
     (hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) (hz : ‖z‖ ≤ R) :
     ‖Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)‖ ≤
       (‖2 * a - b‖ + 1) / ‖b‖ * Real.exp (4 * (1 + ‖2 * a - b‖) * R) := by
@@ -270,11 +199,8 @@ private theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : �
     have h0 := (hb 0).2
     rw [Nat.cast_zero, Nat.cast_zero, add_zero, zero_add] at h0
     linarith
-  have hM : HasSum (fun s : ℕ => (ascPochhammer ℂ s).eval a /
-      ((ascPochhammer ℂ s).eval b * (s ! : ℂ)) * z ^ s) (Gamma b * regularizedHGFun {a} {b} z) := by
-    simpa only [Gamma_mul_regularizedHGFunCoeff_mul_pow one_pos fun k => (hb k).2.trans' (by
-      linarith [k.cast_nonneg (α := ℝ)])] using
-      (hasSum_regularizedHGFun (a := {a}) (b := {b}) (by simp) z).mul_left (Gamma b)
+  have hM := hasSum_Gamma_mul_regularizedHGFun_singleton a z (b := b) fun k =>
+    fun he => (norm_pos_iff.1 (hb0.trans_le (hb k).1)) (add_eq_zero_iff_eq_neg.mpr he)
   have hE : HasSum (fun s : ℕ => (z / 2) ^ s / (s ! : ℂ)) (exp (z / 2)) := by
     rw [Complex.exp_eq_exp_ℂ]
     exact NormedSpace.expSeries_div_hasSum_exp (z / 2)
@@ -305,63 +231,5 @@ private theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : �
         gcongr
     _ ≤ ((K + 1) * 4 ^ s * (1 + K) ^ s / ‖b‖) * (R ^ s / (s ! : ℝ)) := by gcongr
     _ = _ := by rw [mul_pow, mul_pow]; ring
-
-/-- DLMF 13.20.1 with an explicit uniform constant: for fixed `κ` and `R`, there is `C` with
-`‖μ‖ ‖M_{κ,μ}(z) - z^{1/2 + μ}‖ ≤ C ‖z^{1/2 + μ}‖` for all `μ` with `0 ≤ re μ` and all `‖z‖ ≤ R`.
-Thus `M_{κ,μ}(z) = z^{1/2 + μ} (1 + O(μ⁻¹))` as `μ → ∞` in the closed right half-plane, uniformly
-for `‖z‖ ≤ R`. -/
-theorem exists_norm_mul_norm_whittakerM_sub_cpow_le (κ : ℂ) (R : ℝ) :
-    ∃ C : ℝ, ∀ μ z : ℂ, 0 ≤ μ.re → ‖z‖ ≤ R →
-      ‖μ‖ * ‖whittakerM κ μ z - z ^ (1 / 2 + μ)‖ ≤ C * ‖z ^ (1 / 2 + μ)‖ := by
-  set K := 2 * ‖κ‖
-  refine ⟨Real.exp (R / 2) * ((K + 1) * Real.exp (4 * (1 + K) * R)), fun μ z hμ hz => ?_⟩
-  set a := 1 / 2 + μ - κ
-  set b := 1 + 2 * μ
-  have hK : ‖2 * a - b‖ = K := by
-    simp only [a, b, K]
-    rw [show 2 * (1 / 2 + μ - κ) - (1 + 2 * μ) = -(2 * κ) by ring, norm_neg, norm_mul,
-      Complex.norm_two]
-  -- Norms on the right half-plane only grow under a nonnegative real shift.
-  have hshift : ∀ w : ℂ, 0 ≤ w.re → ∀ y : ℝ, 0 ≤ y → ‖w‖ ≤ ‖w + y‖ := fun w hw y hy => by
-    rw [Complex.norm_def, Complex.norm_def]
-    refine Real.sqrt_le_sqrt ?_
-    simp only [normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    nlinarith
-  have hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖ := fun k => by
-    have hre : (k : ℝ) + 1 ≤ (b + k).re := by
-      simp only [b, add_re, one_re, mul_re]; norm_num; linarith
-    exact ⟨by simpa using hshift b (by simp only [b]; norm_num; linarith) k k.cast_nonneg,
-      hre.trans (re_le_norm _)⟩
-  have hμb : ‖μ‖ ≤ ‖b‖ := by
-    have h := hshift (2 * μ) (by norm_num; linarith) 1 zero_le_one
-    rw [norm_mul, Complex.norm_two] at h
-    simp only [b, add_comm (1 : ℂ)]
-    push_cast at h
-    linarith [norm_nonneg μ]
-  have hb0 : ‖b‖ ≠ 0 := (zero_lt_one.trans_le (by simpa using (hb 0).2)).ne'
-  have hD := norm_Gamma_mul_regularizedHGFun_sub_exp_le (a := a) hb hz
-  rw [hK] at hD
-  have hfac : whittakerM κ μ z - z ^ (1 / 2 + μ) =
-      z ^ (1 / 2 + μ) * exp (-(z / 2)) * (Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)) := by
-    have h1 : exp (-(z / 2)) * exp (z / 2) = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-    rw [whittakerM_def]
-    linear_combination z ^ (1 / 2 + μ) * h1
-  have hexp : ‖exp (-(z / 2))‖ ≤ Real.exp (R / 2) := by
-    rw [norm_exp]
-    refine Real.exp_le_exp.2 ?_
-    have := abs_le.1 (abs_re_le_norm z)
-    simp only [neg_re, div_ofNat_re]
-    linarith
-  have hμD : ‖μ‖ * ‖Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)‖ ≤
-      (K + 1) * Real.exp (4 * (1 + K) * R) := by
-    calc _ ≤ ‖b‖ * ((K + 1) / ‖b‖ * Real.exp (4 * (1 + K) * R)) := by gcongr
-      _ = _ := by field_simp
-  calc ‖μ‖ * ‖whittakerM κ μ z - z ^ (1 / 2 + μ)‖ = ‖z ^ (1 / 2 + μ)‖ * ‖exp (-(z / 2))‖ *
-        (‖μ‖ * ‖Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)‖) := by
-        rw [hfac, norm_mul, norm_mul]
-        ring
-    _ ≤ ‖z ^ (1 / 2 + μ)‖ * Real.exp (R / 2) * ((K + 1) * Real.exp (4 * (1 + K) * R)) := by
-        gcongr
-    _ = _ := by ring
 
 end Complex
