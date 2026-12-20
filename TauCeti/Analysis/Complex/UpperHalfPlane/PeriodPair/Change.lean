@@ -43,6 +43,12 @@ namespace UpperHalfPlane
 def periodChange (τ σ : ℍ) : ℂ ≃L[ℝ] ℂ :=
   τ.periodPair.periodChange σ.periodPair
 
+/-- The period change from `τ` to `σ` is the change between the normalized period pairs
+`(τ, 1)` and `(σ, 1)`. -/
+theorem periodChange_def (τ σ : ℍ) :
+    τ.periodChange σ = τ.periodPair.periodChange σ.periodPair := by
+  rfl
+
 /-- The period change fixes the period `1`. -/
 @[simp]
 theorem periodChange_one (τ σ : ℍ) : τ.periodChange σ 1 = 1 := by
