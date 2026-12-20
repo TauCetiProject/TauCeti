@@ -74,7 +74,7 @@ theorem periodMarking_mk (τ σ : ℍ) (z : ℂ) :
 
 /-- Changing periods from a torus to itself gives the identity. -/
 @[simp]
-theorem periodMarking_refl (τ : ℍ) : τ.periodMarking τ = Diffeomorph.refl _ _ _ := by
+theorem periodMarking_self (τ : ℍ) : τ.periodMarking τ = Diffeomorph.refl _ _ _ := by
   ext x
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective x
   rw [periodMarking_mk, periodChange_self_apply, Diffeomorph.coe_refl, id_eq]
