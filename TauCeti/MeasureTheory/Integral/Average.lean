@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Norms and basic inequalities for averages
@@ -68,6 +69,11 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
+  integrable function adds `c` to its average.
+* `ContinuousOn.setAverage_pos_of_mem_closure_interior`: a real function continuous, almost
+  everywhere nonnegative and integrable on a set of finite measure, and positive at one of its
+  points adherent to the interior of the set, has positive average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -223,7 +229,32 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
+/-- A real function continuous, almost everywhere nonnegative and integrable on a set `s` of
+finite measure has positive average over `s` once it is positive at a point of `s` adherent to
+the interior of `s`, as is every point of an open set. -/
+theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
+    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
+    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
+    (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
+  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
+    (measure_mono interior_subset)
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ.ne' hfin)) hint
+
 end Mono
+
+section ConstAdd
+
+/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
+the average. -/
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+end ConstAdd
 
 section Holder
 

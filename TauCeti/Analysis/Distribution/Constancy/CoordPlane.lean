@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Mass.Support
 import TauCeti.Analysis.Distribution.Pushforward
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.TopDegree
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # The constancy theorem for normal currents in a coordinate plane
@@ -55,9 +56,14 @@ The proof has two steps.
   (`Distribution.existsUnique_eq_ofFun_const_of_forall_lineDerivOp_eq_zero`), and tangency gives
   `T = c • TauCeti.coordPlaneCurrent I x U`.
 
+The same tangency argument shows that such a current vanishes when the plane has dimension less
+than its degree: once all normal coordinates are killed, no nonzero form of that degree remains
+(`Distribution.HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane`).
+
 In the deformation theorem of Federer and Fleming, this identifies a normal current supported in
 the `k`-skeleton of a cubical grid, with boundary in the `(k - 1)`-skeleton, near the interior of
-each `k`-face, as a real multiple of that face.
+each `k`-face, as a real multiple of that face
+(`TauCeti.Analysis.Distribution.Constancy.CubicalGrid`).
 
 ## Main declarations
 
@@ -69,6 +75,8 @@ each `k`-face, as a real multiple of that face.
   `TauCeti.coordPlaneCurrent_ne_zero`.
 * `Distribution.HasLocallyFiniteMass.map_eq_map_of_forall_apply_single_eq`: normal currents in a
   coordinate plane are tangent to it.
+* `Distribution.HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane`: normal currents
+  in a coordinate plane of dimension less than their degree vanish.
 * `TauCeti.existsUnique_eq_smul_coordPlaneCurrent_of_comp_extDerivCLM_eq_zero`: the constancy
   theorem.
 
@@ -213,12 +221,11 @@ variable {I : Fin (k + 1) ↪ Fin n} {x : EuclideanSpace ℝ (Fin n)}
   {U : Opens (EuclideanSpace ℝ (Fin n))}
   {T : 𝓓(U, EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
 
-/-- A normal current supported in the coordinate plane is unchanged when its test forms are
-pulled back by the map zeroing some coordinates normal to the plane. -/
+/-- A normal current supported in the affine plane `{y | ∀ m ∈ S, y m = x m}` is unchanged when
+its test forms are pulled back by the map zeroing the coordinates in `S`. -/
 private theorem map_postcompCLM_zeroCoords (hT : HasLocallyFiniteMass T)
-    (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM))
-    (hTI : (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆ range (coordPlaneMap I x))
-    (S : Finset (Fin n)) (hS : ∀ m ∈ S, m ∉ range I)
+    (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM)) {S : Finset (Fin n)}
+    (hTS : (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆ {y | ∀ m ∈ S, y m = x m})
     (ω : 𝓓(U, EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ)) :
     T (postcompCLM (ContinuousAlternatingMap.compContinuousLinearMapCLM (zeroCoords S)) ω) =
       T ω := by
@@ -228,13 +235,10 @@ private theorem map_postcompCLM_zeroCoords (hT : HasLocallyFiniteMass T)
     ext y v
     simp [zeroCoords]
   | insert m S hm ih =>
-    have hmI : m ∉ range I := hS m (Finset.mem_insert_self m S)
     -- The support of `T` lies in the hyperplane `{y | y m = x m}`.
     have hTm : (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆
-        {y | EuclideanSpace.proj m y = x m} := by
-      intro y hy
-      obtain ⟨s, rfl⟩ := hTI hy
-      simp [coordPlaneMap_apply, Function.extend_apply' _ _ _ hmI]
+        {y | EuclideanSpace.proj m y = x m} := fun y hy ↦
+      hTS hy m (Finset.mem_insert_self m S)
     have hcomp : postcompCLM (ContinuousAlternatingMap.compContinuousLinearMapCLM
         (zeroCoords (insert m S))) ω =
         postcompCLM (ContinuousAlternatingMap.compContinuousLinearMapCLM
@@ -246,7 +250,7 @@ private theorem map_postcompCLM_zeroCoords (hT : HasLocallyFiniteMass T)
         ContinuousAlternatingMap.compContinuousLinearMap_apply, zeroCoords_insert hm,
         ContinuousLinearMap.coe_comp, Function.comp_assoc]
     rw [hcomp, hT.map_postcompCLM_compContinuousLinearMapCLM_id_sub_smulRight hdT hTm,
-      ih (fun m' hm' ↦ hS m' (Finset.mem_insert_of_mem hm'))]
+      ih fun y hy m' hm' ↦ hTS hy m' (Finset.mem_insert_of_mem hm')]
 
 /-- **Normal currents in a coordinate plane are tangent to it.** Let `T` be a `(k + 1)`-current on
 `U ⊆ ℝⁿ` such that `T` and `∂T` have locally finite mass, supported in `U` in the coordinate plane
@@ -260,14 +264,48 @@ theorem _root_.Distribution.HasLocallyFiniteMass.map_eq_map_of_forall_apply_sing
     (h : ∀ y ∈ (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T,
       ω y (fun j ↦ EuclideanSpace.single (I j) 1) = ω' y (fun j ↦ EuclideanSpace.single (I j) 1)) :
     T ω = T ω' := by
-  have hS : ∀ m ∈ Finset.univ.filter (· ∉ range I), m ∉ range I := fun m hm ↦
-    (Finset.mem_filter.1 hm).2
-  rw [← map_postcompCLM_zeroCoords hT hdT hTI _ hS ω,
-    ← map_postcompCLM_zeroCoords hT hdT hTI _ hS ω']
+  have hTS : (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆
+      {y | ∀ m ∈ Finset.univ.filter (· ∉ range I), y m = x m} := by
+    intro y hy m hm
+    obtain ⟨s, rfl⟩ := hTI hy
+    exact coordPlaneMap_apply_of_notMem_range (Finset.mem_filter.1 hm).2 x s
+  rw [← map_postcompCLM_zeroCoords hT hdT hTS ω, ← map_postcompCLM_zeroCoords hT hdT hTS ω']
   refine hT.map_eq_map_of_eqOn_dsupport fun y hy ↦ ?_
   simp only [postcompCLM_apply, Function.comp_apply,
     ContinuousAlternatingMap.compContinuousLinearMapCLM_apply, compContinuousLinearMap_zeroCoords,
     h y hy]
+
+/-- Zeroing the coordinates in `S` kills every `(k + 1)`-form when fewer than `k + 1` coordinates
+remain: the range of the map has dimension at most `n - #S`. -/
+private theorem compContinuousLinearMap_zeroCoords_eq_zero {S : Finset (Fin n)}
+    (hS : n < k + 1 + S.card) (α : EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    α.compContinuousLinearMap (zeroCoords S) = 0 := by
+  refine α.compContinuousLinearMap_eq_zero_of_finrank_range_lt (zeroCoords S) ?_
+  have h := LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+    (zeroCoords S : EuclideanSpace ℝ (Fin n) →ₗ[ℝ] EuclideanSpace ℝ (Fin n)) S fun i hi ↦ by
+      ext m
+      by_cases hm : m = i
+      · subst hm
+        simp [zeroCoords_apply, hi]
+      · simp [zeroCoords_apply, hm]
+  rw [Fintype.card_fin] at h ⊢
+  omega
+
+/-- **Normal currents in a coordinate plane of too small dimension vanish.** Let `T` be a
+`(k + 1)`-current on `U ⊆ ℝⁿ` such that `T` and `∂T` have locally finite mass, supported in `U` in
+the affine plane `{y | ∀ m ∈ S, y m = x m}`, of dimension `n - #S`. If `n - #S < k + 1`, then
+`T = 0`. -/
+theorem _root_.Distribution.HasLocallyFiniteMass.eq_zero_of_inter_dsupport_subset_coordPlane
+    (hT : HasLocallyFiniteMass T) (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM))
+    {S : Finset (Fin n)}
+    (hTS : (U : Set (EuclideanSpace ℝ (Fin n))) ∩ dsupport T ⊆ {y | ∀ m ∈ S, y m = x m})
+    (hS : n < k + 1 + S.card) : T = 0 := by
+  ext ω
+  rw [← map_postcompCLM_zeroCoords hT hdT hTS ω, zero_apply]
+  convert map_zero T
+  ext y : 1
+  simp [compContinuousLinearMap_zeroCoords_eq_zero hS]
 
 end Tangency
 

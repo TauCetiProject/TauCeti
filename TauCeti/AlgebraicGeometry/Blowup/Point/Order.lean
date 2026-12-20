@@ -142,7 +142,7 @@ local notation "Iₚ" => Scheme.Hom.ker (Scheme.fromSpecResidueField X p)
 
 /-- At a closed point `p`, an ideal sheaf of order at least `n` at `p` lies in the `n`th power of
 the ideal sheaf of `p`. -/
-private theorem le_ker_fromSpecResidueField_pow_of_natCast_le_stalkOrder
+theorem le_ker_fromSpecResidueField_pow_of_natCast_le_stalkOrder
     (hp : IsClosed ({p} : Set X)) {J : X.IdealSheafData} {n : ℕ}
     (h : (n : ℕ∞) ≤ J.stalkOrder p) : J ≤ (Iₚ) ^ n := by
   rwa [ker_fromSpecResidueField_eq_vanishingIdeal, le_vanishingIdeal_closure_singleton_pow_iff hp,

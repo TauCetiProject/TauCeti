@@ -51,6 +51,13 @@ theorem IsRegularSingular.biprod (hM : M.IsRegularSingular) (hN : N.IsRegularSin
   HasInvariantLattice.biprod (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
     (toMeromorphicGerms_rescale q) hM hN
 
+/-- The tensor unit of local q-difference modules is regular singular. -/
+theorem IsRegularSingular.tensorUnit :
+    IsRegularSingular
+      (𝟙_ (FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom)) :=
+  HasInvariantLattice.tensorUnit (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
+    (toMeromorphicGerms_rescale q)
+
 /-- The tensor product of two regular singular q-difference modules is regular singular. -/
 theorem IsRegularSingular.tensor (hM : M.IsRegularSingular) (hN : N.IsRegularSingular) :
     (M ⊗ N).IsRegularSingular :=
