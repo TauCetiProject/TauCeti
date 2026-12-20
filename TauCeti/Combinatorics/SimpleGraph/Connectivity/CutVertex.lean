@@ -264,29 +264,21 @@ theorem Walk.IsPath.not_isCutVertex_of_forall_adj_mem_support {G : SimpleGraph V
   rw [isCutVertex_iff_exists_forall_walk_mem_support]
   rintro ⟨x, y, hxu, hyu, ⟨r₀⟩, hall⟩
   have hru : u ∈ r₀.support := hall r₀
-  have hrx : G.Reachable x u := ⟨r₀.takeUntil u hru⟩
-  have hry : G.Reachable y u := ⟨(r₀.dropUntil u hru).reverse⟩
+  have hrx : G.Reachable x u := r₀.reachable_of_mem_support r₀.start_mem_support hru
+  have hry : G.Reachable y u := r₀.reachable_of_mem_support r₀.end_mem_support hru
   -- Any vertex other than `u` that reaches `u` reaches `v` without passing through `u`.
   have hreach : ∀ z, z ≠ u → G.Reachable z u → ∃ q : G.Walk z v, u ∉ q.support := by
     intro z hzu hrz
-    obtain ⟨r, hr⟩ := hrz.exists_isPath
-    have hrnil : ¬r.Nil := Walk.not_nil_of_ne hzu
-    have hend : G.Adj r.penultimate u := r.adj_penultimate hrnil
-    have hmem : r.penultimate ∈ p.support := hnbr _ hend
-    have hpen : r.penultimate ≠ u := hend.ne
-    have hu_not : u ∉ r.dropLast.support := by
-      intro hu
-      have hnd := hr.support_nodup
-      rw [← Walk.dropLast_support_concat r, List.nodup_append'] at hnd
-      rw [Walk.support_dropLast hrnil] at hu
-      exact hnd.2.2 hu (by simp)
-    have hu_drop : u ∉ (p.dropUntil r.penultimate hmem).support :=
-      hp.start_notMem_support_dropUntil hmem hpen
-    refine ⟨r.dropLast.append (p.dropUntil r.penultimate hmem), ?_⟩
-    rw [Walk.mem_support_append_iff]
-    rintro (h | h)
-    · exact hu_not h
-    · exact hu_drop h
+    obtain ⟨r, hr⟩ := hrz.symm.exists_isPath
+    cases r with
+    | nil => exact (hzu rfl).elim
+    | @cons _ w _ hadj r' =>
+      have hmem : w ∈ p.support := hnbr w hadj.symm
+      refine ⟨r'.reverse.append (p.dropUntil w hmem), ?_⟩
+      rw [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse]
+      rintro (h | h)
+      · exact hr.start_notMem_tail_support h
+      · exact hp.start_notMem_support_dropUntil hmem hadj.ne' h
   obtain ⟨qx, hqx⟩ := hreach x hxu hrx
   obtain ⟨qy, hqy⟩ := hreach y hyu hry
   have := hall (qx.append qy.reverse)

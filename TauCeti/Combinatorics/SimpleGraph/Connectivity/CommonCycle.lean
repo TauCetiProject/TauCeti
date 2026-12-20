@@ -179,10 +179,10 @@ theorem IsVertexConnected.exists_isCycle_mem_edges_mem_edges [Finite V]
   obtain ⟨x, y, P, hx, hy, hP, -, hdisj⟩ :=
     hG.exists_disjoint_paths (hcard e he).ge (hcard f hf).ge
   have hdisj01 := hdisj (by decide : (0 : Fin 2) ≠ 1)
-  have hx01 : x 0 ≠ x 1 := fun h ↦
-    hdisj01 (P 0).start_mem_support (by rw [h]; exact (P 1).start_mem_support)
-  have hy01 : y 0 ≠ y 1 := fun h ↦
-    hdisj01 (P 0).end_mem_support (by rw [h]; exact (P 1).end_mem_support)
+  have hx01 : x 0 ≠ x 1 :=
+    List.disjoint_iff_ne.mp hdisj01 _ (P 0).start_mem_support _ (P 1).start_mem_support
+  have hy01 : y 0 ≠ y 1 :=
+    List.disjoint_iff_ne.mp hdisj01 _ (P 0).end_mem_support _ (P 1).end_mem_support
   have hxe : e = s(x 0, x 1) :=
     (Sym2.mem_and_mem_iff hx01).1 ⟨by simpa using hx 0, by simpa using hx 1⟩
   have hyf : f = s(y 1, y 0) :=

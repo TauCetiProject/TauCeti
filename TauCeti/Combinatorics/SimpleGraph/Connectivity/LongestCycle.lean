@@ -68,16 +68,10 @@ theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVe
   have hint : ∀ i, ∀ x ∈ (P i).support, x ≠ a i → x ≠ b i → x ∉ c.support ∧ x ∉ d.support := by
     intro i x hx hxa hxb
     simpa only [List.mem_toFinset] using hint' i x hx hxa hxb
-  have ha01 : a 0 ≠ a 1 := by
-    intro h
-    have h0 : a 0 ∈ (P 0).support := (P 0).start_mem_support
-    have h1 : a 0 ∈ (P 1).support := by rw [h]; exact (P 1).start_mem_support
-    exact hdisjP (by decide) h0 h1
-  have hb01 : b 0 ≠ b 1 := by
-    intro h
-    have h0 : b 0 ∈ (P 0).support := (P 0).end_mem_support
-    have h1 : b 0 ∈ (P 1).support := by rw [h]; exact (P 1).end_mem_support
-    exact hdisjP (by decide) h0 h1
+  have ha01 : a 0 ≠ a 1 :=
+    List.disjoint_iff_ne.mp (hdisjP (by decide)) _ (P 0).start_mem_support _ (P 1).start_mem_support
+  have hb01 : b 0 ≠ b 1 :=
+    List.disjoint_iff_ne.mp (hdisjP (by decide)) _ (P 0).end_mem_support _ (P 1).end_mem_support
   obtain ⟨C₁, C₂, hC₁, hC₂, hCsum, hC₁c, hC₂c, -, -⟩ :=
     hc.exists_two_paths (ha 0) (ha 1) ha01
   obtain ⟨D₁, D₂, hD₁, hD₂, hDsum, hD₁d, hD₂d, -, -⟩ :=
@@ -133,9 +127,11 @@ theorem IsVertexConnected.not_disjoint_of_longest_cycles [Finite V] (hG : G.IsVe
       · exact (hcd _ (h ▸ ha 0) hzd).elim
       · exact h
   have hP0 : 0 < (P 0).length :=
-    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hcd (a 0) (ha 0) (h ▸ hb 0))
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne
+      (List.disjoint_iff_ne.mp hdisj _ (ha 0) _ (hb 0)))
   have hP1 : 0 < (P 1).length :=
-    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne fun h ↦ hcd (a 1) (ha 1) (h ▸ hb 1))
+    Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne
+      (List.disjoint_iff_ne.mp hdisj _ (ha 1) _ (hb 1)))
   have hC1pos : 0 < C₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne ha01)
   have hD1pos : 0 < D₁.length := Walk.not_nil_iff_lt_length.1 (Walk.not_nil_of_ne hb01)
   have hcycle : ((C₁.append (P 1)).append ((P 0).append D₁).reverse).IsCycle :=

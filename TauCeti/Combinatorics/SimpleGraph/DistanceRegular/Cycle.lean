@@ -147,8 +147,7 @@ theorem Connected.isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : Simple
     obtain ⟨v⟩ := hG.nonempty
     have hdeg := h2 v
     have hlt : G.degree v < Fintype.card V := by
-      rw [← card_neighborFinset_eq_degree]
-      exact Finset.card_lt_univ_of_notMem (G.notMem_neighborFinset_self v)
+      convert G.degree_lt_card_verts v
     omega
   subst hn
   exact (isHamiltonian_iff_cycleGraph_isContained h3).2 e.isContained'

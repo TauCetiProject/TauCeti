@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Transitive actions
@@ -318,21 +319,13 @@ theorem mul_card_le_card_mul_card_of_forall_le_card_inter {k : ℕ} (B C : Finse
   let H : Subgroup (Equiv.Perm X) := (MulAction.toPermHom G X).range
   have : Fintype H := Fintype.ofFinite H
   have : IsPretransitive H X :=
-    .of_smul_eq (M := G) (fun g ↦ ⟨MulAction.toPermHom G X g, g, rfl⟩) (by simp)
+    (MulAction.isPretransitive_range_toPermHom_iff G X).2 inferInstance
   have hH : ∀ σ : H, k ≤ #{y ∈ C | σ • y ∈ B} := by
     rintro ⟨_, g, rfl⟩
-    let σ : H := ⟨MulAction.toPermHom G X g, g, rfl⟩
-    have hsmul : σ • C = g • C := by
-      ext x
-      simp only [σ, mem_smul_finset, Subgroup.smul_def, Equiv.Perm.smul_def,
-        MulAction.toPermHom_apply, MulAction.toPerm_apply]
-    have hcard : #(B ∩ σ • C) = #{y ∈ C | σ • y ∈ B} := by
-      rw [← card_smul_finset σ⁻¹, smul_finset_inter, inv_smul_smul, inter_comm,
-        ← filter_mem_eq_inter]
-      congr 1
-      ext y
-      simp [mem_inv_smul_finset_iff]
-    exact (h g).trans (hsmul ▸ hcard.le)
+    have hg := h g
+    rw [inter_comm, ← filter_mem_eq_inter, smul_finset_def, filter_image,
+      card_image_of_injective _ (MulAction.injective g)] at hg
+    exact hg
   have hsum := TauCeti.sum_card_filter_smul_mem_mul_natCard (G := H) id C B
   rw [Nat.card_eq_fintype_card] at hsum
   have hlow : Fintype.card H * k ≤ ∑ σ : H, #{y ∈ C | σ • y ∈ B} := by

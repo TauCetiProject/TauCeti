@@ -225,8 +225,8 @@ private lemma disjoint_of_isAtom [Fintype V] [DecidableEq V] [G.LocallyFinite]
   have hA_d2 : Disjoint A A' := Disjoint.mono_left subset_union_left disjoint_compl_right
   have hA_d3 : Disjoint T_A A' := Disjoint.mono_left subset_union_right disjoint_compl_right
   have hB_d2 : Disjoint B B' := Disjoint.mono_left subset_union_left disjoint_compl_right
-  have hAcov : A ∪ T_A ∪ A' = univ := by ext w; simp [A']; tauto
-  have hBcov : B ∪ T_B ∪ B' = univ := by ext w; simp [B']; tauto
+  have hAcov : A ∪ T_A ∪ A' = univ := Finset.union_compl (A ∪ T_A)
+  have hBcov : B ∪ T_B ∪ B' = univ := Finset.union_compl (B ∪ T_B)
   have hAB_lt : #(A ∩ B) < #A := by
     refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.2 ⟨inter_subset_left, fun h ↦ ?_⟩)
     have hsub : A ⊆ B := h ▸ inter_subset_right
@@ -280,8 +280,10 @@ private lemma compl_inter_atom_eq_empty [Fintype V] [DecidableEq V] [G.LocallyFi
   set B' := (B ∪ T_B)ᶜ
   have hA_d2 : Disjoint A A' := Disjoint.mono_left subset_union_left disjoint_compl_right
   have hB_d2 : Disjoint B B' := Disjoint.mono_left subset_union_left disjoint_compl_right
-  have hBcov : B ∪ T_B ∪ B' = univ := by ext w; simp [B']; tauto
-  have hA'cov : A' ∪ T_A ∪ A = univ := by ext w; simp [A']; tauto
+  have hBcov : B ∪ T_B ∪ B' = univ := Finset.union_compl (B ∪ T_B)
+  have hA'cov : A' ∪ T_A ∪ A = univ := by
+    rw [union_assoc, union_comm T_A A, union_comm A' (A ∪ T_A)]
+    exact Finset.union_compl (A ∪ T_A)
   by_contra hne
   have hA'Bne : (A' ∩ B).Nonempty := Finset.ne_empty_iff_nonempty.1 hne
   have hA'B_lt : #(A' ∩ B) < #A := by
