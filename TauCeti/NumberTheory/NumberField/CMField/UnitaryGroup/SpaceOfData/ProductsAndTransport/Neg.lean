@@ -16,13 +16,13 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 /-!
 # Negation of the source of a pair
 
-Let `E` be a CM field with Weil data `(j, α, υ)`, `s`, `s′` signs on `n`, `n′`, and `u` a unit of
-the integral finite adeles `Ô` with `conj u · u = -1` (one exists when `E` contains a primitive
-fourth and a primitive seventh root of unity, `TauCeti.exists_star_mul_self_eq_neg_one`). The
-change of coordinates `x ↦ (x_∞, u⁻¹ x_f)` from `n′ × n` matrices of the signs
-`(i, j) ↦ -s′_i s_j` to those of the signs `(i, j) ↦ s′_i s_j` conjugates the Fock datum and the
-finite datum and keeps the vacuum (`TauCeti.WeilData.negSource`), so it transports data
-antilinearly, `D f = conj ∘ f ∘ φ`.
+Let `E` be a CM field with Weil data `(j, α, υ)`, `s` signs on `ι`, and `u` a unit of the integral
+finite adeles `Ô` with `conj u · u = -1` (one exists when `E` contains a primitive fourth and a
+primitive seventh root of unity, `NumberField.IsCMField.exists_star_mul_self_eq_neg_one`). The
+change of coordinates `x ↦ (x_∞, u⁻¹ x_f)` from the signs `-s` to the signs `s` conjugates the Fock
+datum and the finite datum and keeps the vacuum (`TauCeti.WeilData.negSource`), so it transports
+data antilinearly, `D f = conj ∘ f ∘ φ`. For a pair, `s` is the sign vector `(i, j) ↦ s′_i s_j` of
+`n′ × n` matrices, and `-s` is that of `(i, j) ↦ -s′_i s_j` (`TauCeti.pairSigns_neg_right`).
 
 The transport intertwines the Weil representations of the pairs `G(s) × G(s′)` and
 `G(-s) × G(s′)`: with `g⁻ ∈ G(-s)` the element with the matrices of `g`
@@ -40,7 +40,8 @@ with `x ↦ h x g⁻¹`, the multipliers of `k = onHom (g, h)` and `k⁻ = onHom
 
 ## Main results
 
-* `TauCeti.WeilData.negSource_equiv`: `φ(x) = (x_∞, u⁻¹ x_f)`.
+* `TauCeti.WeilData.negSource_realEquiv`, `TauCeti.WeilData.negSource_finEquiv`,
+  `TauCeti.WeilData.negSource_equiv`: `φ(x) = (x_∞, u⁻¹ x_f)`.
 * `TauCeti.WeilData.pairWeilRep_negSource`:
   `ω_{a⁻¹ υ₁^{|n|}, b⁻¹ υ₁^{|n′|}}(g⁻, h) D(f) = D(ω_{a,b}(g, h) f)`.
 
@@ -63,84 +64,81 @@ namespace TauCeti
 
 namespace WeilData
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {u : (integralAdeles (𝓞 E) E)ˣ}
-  {ι : Type*}
+section NegSource
 
-section InvMul
-
-variable (hu : star u * u = -1)
-
-variable (u) in
-/-- The multiplication `z ↦ u⁻¹ z` of finite adelic vectors by the inverse of the unit `u` of
-`Ô`. -/
-private def invMul : (ι → 𝔸ᶠ[E]) ≃ₜ+ (ι → 𝔸ᶠ[E]) :=
-  ContinuousAddEquiv.mulLeft
-    (MulEquiv.piUnits.symm fun _ ↦ Units.map (integralAdeles (𝓞 E) E).subtype.toMonoidHom u⁻¹)
-
-omit [IsCMField E] in
-/-- `invMul u` is the action of `u⁻¹`. -/
-private theorem invMul_apply (z : ι → 𝔸ᶠ[E]) : invMul u z = u⁻¹ • z := by
-  funext i
-  simp only [invMul, ContinuousAddEquiv.mulLeft_apply, Pi.mul_apply, Pi.smul_apply,
-    MulEquiv.val_piUnits_symm_apply, Units.coe_map, Units.smul_def, Subalgebra.smul_def,
-    smul_eq_mul]
-  exact congrArg (· * z i) (Subalgebra.val_apply _ _)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {u : (integralAdeles (𝓞 E) E)ˣ}
+  {ι : Type*} (hu : star u * u = -1)
 
 include hu in
 /-- `u⁻¹ z = -conj u · z`, as `conj u · u = -1`. -/
-private theorem invMul_apply_eq_neg_star_smul (z : ι → 𝔸ᶠ[E]) :
-    invMul u z = -star ((u : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) • z := by
+private theorem inv_smul_eq_neg_star_smul (z : ι → 𝔸ᶠ[E]) :
+    u⁻¹ • z = -star ((u : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) • z := by
   have h : u⁻¹ = -star u := inv_eq_of_mul_eq_one_left (by rw [neg_mul, hu, neg_neg])
   funext i
-  simp only [invMul_apply, Pi.smul_apply, Units.smul_def, Subalgebra.smul_def, smul_eq_mul, h,
+  simp only [Pi.smul_apply, Units.smul_def, Subalgebra.smul_def, smul_eq_mul, h,
     Units.val_neg, Units.coe_star, NegMemClass.coe_neg, coe_star_integralAdeles]
 
 include hu in
 /-- `(u⁻¹ y)* (u⁻¹ x) = -y* x`. -/
-private theorem star_invMul_dotProduct_invMul [Fintype ι] (x y : ι → 𝔸ᶠ[E]) :
-    star (invMul u y) ⬝ᵥ invMul u x = -(star y ⬝ᵥ x) := by
-  rw [invMul_apply_eq_neg_star_smul hu, invMul_apply_eq_neg_star_smul hu,
+private theorem star_inv_smul_dotProduct_inv_smul [Fintype ι] (x y : ι → 𝔸ᶠ[E]) :
+    star (u⁻¹ • y) ⬝ᵥ u⁻¹ • x = -(star y ⬝ᵥ x) := by
+  rw [inv_smul_eq_neg_star_smul hu, inv_smul_eq_neg_star_smul hu,
     Matrix.star_smul_dotProduct_smul, star_neg, star_star, neg_mul_neg,
     coe_star_mul_self_eq_neg_one hu, neg_one_mul]
 
-end InvMul
-
-variable {Φ : CMType E} (W : WeilData Φ) {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n']
-  [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)]
-  (hu : star u * u = -1)
-
-variable (s s')
+variable {Φ : CMType E} (W : WeilData Φ) [Fintype ι] [DecidableEq ι] {s t : ι → ℤˣ}
+  [DecidableEq (InfinitePlace E)]
 
 include hu in
-/-- **Negation of the source**: for a unit `u` of `Ô` with `conj u · u = -1`, the change of
-coordinates `x ↦ (x_∞, u⁻¹ x_f)` from `n′ × n` matrices of the signs `(i, j) ↦ -s′_i s_j` to those
-of the signs `(i, j) ↦ s′_i s_j`, with twist complex conjugation. It conjugates the Fock datum,
-since negating the signs conjugates it, and the finite datum, since `(u⁻¹ y)* (u⁻¹ x) = -y* x`, and
-it keeps the vacuum. -/
-def negSource : W.CoordChange (pairSigns s' (-s)) (pairSigns s' s) (starRingEnd ℂ) where
+/-- **Negation of the source**: for a unit `u` of `Ô` with `conj u · u = -1` and signs `t = -s`,
+the change of coordinates `x ↦ (x_∞, u⁻¹ x_f)` from the signs `t` to the signs `s`, with twist
+complex conjugation. It conjugates the Fock datum, since negating the signs conjugates it, and the
+finite datum, since `(u⁻¹ y)* (u⁻¹ x) = -y* x`, and it keeps the vacuum. -/
+def negSource (ht : t = -s) : W.CoordChange t s (starRingEnd ℂ) where
   realEquiv := ContinuousAddEquiv.refl _
-  finEquiv := invMul u
+  finEquiv := (ContinuousLinearEquiv.smulLeft (R₁ := ℤ) u⁻¹).toContinuousAddEquiv
   map_heisenbergDatum_realEquiv x y := by
+    subst ht
     rw [ContinuousAddEquiv.refl_apply, ContinuousAddEquiv.refl_apply, Fock.conj_heisenbergDatum,
-      pairSigns_neg_right, Fock.blockSign_neg]
+      Fock.blockSign_neg]
   gaussian_realEquiv x := by rw [ContinuousAddEquiv.refl_apply]
   map_finiteDatum_finEquiv x y := by
-    rw [finiteDatum_apply, finiteDatum_apply, star_invMul_dotProduct_invMul hu, mul_neg,
-      AddChar.map_neg_eq_inv, Circle.coe_inv_eq_conj, Complex.conj_conj]
+    rw [ContinuousLinearEquiv.toContinuousAddEquiv_coe, ContinuousLinearEquiv.smulLeft_apply_apply,
+      ContinuousLinearEquiv.smulLeft_apply_apply, finiteDatum_apply, finiteDatum_apply,
+      star_inv_smul_dotProduct_inv_smul hu, mul_neg, AddChar.map_neg_eq_inv,
+      Circle.coe_inv_eq_conj, Complex.conj_conj]
   finiteVacuum_finEquiv :=
     W.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg _
-      (fun x ↦ star_invMul_dotProduct_invMul hu x x)
-      (fun x ↦ by rw [invMul_apply]; exact units_smul_mem_piIntegralAdeles_iff u⁻¹ x)
+      (fun x ↦ star_inv_smul_dotProduct_inv_smul hu x x)
+      (fun x ↦ (u⁻¹).smul_mem_piIntegralAdeles_iff x)
 
-variable {s s'}
+variable (ht : t = -s)
+
+/-- The negation of the source is the identity on the real coordinates. -/
+@[simp]
+theorem negSource_realEquiv (y : InfinitePlace E × ι → ℂ) :
+    (W.negSource hu ht).realEquiv y = y :=
+  ContinuousAddEquiv.refl_apply _ y
+
+/-- The negation of the source multiplies the finite coordinates by `u⁻¹`. -/
+@[simp]
+theorem negSource_finEquiv (z : ι → 𝔸ᶠ[E]) : (W.negSource hu ht).finEquiv z = u⁻¹ • z :=
+  ContinuousLinearEquiv.smulLeft_apply_apply (R₁ := ℤ) u⁻¹ z
 
 /-- The isomorphism of the negation of the source is `φ(x) = (x_∞, u⁻¹ x_f)`. -/
-theorem negSource_equiv (x : (n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) :
-    (W.negSource s s' hu).equiv x = (x.1, u⁻¹ • x.2) := by
+theorem negSource_equiv (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    (W.negSource hu ht).equiv x = (x.1, u⁻¹ • x.2) := by
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   rw [CoordChange.equiv_coordEquiv]
-  simp only [negSource, invMul_apply, ContinuousAddEquiv.refl_apply, coordEquiv_apply,
-    finCoord_apply, smul_comm u⁻¹ W.α]
+  simp only [negSource_realEquiv, negSource_finEquiv, coordEquiv_apply, finCoord_apply,
+    smul_comm u⁻¹ W.α]
+
+end NegSource
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {u : (integralAdeles (𝓞 E) E)ˣ}
+  {Φ : CMType E} (W : WeilData Φ) {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n']
+  [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)]
+  (hu : star u * u = -1)
 
 variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
@@ -154,8 +152,10 @@ theorem pairWeilRep_negSource (g : adelicUnitaryGroup E s) (h : adelicUnitaryGro
     (f : W.spaceOfData (pairSigns s' s)) :
     W.pairWeilRep (-s) s' (a⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n)
         (b⁻¹ * normOneAutomorphicRestriction W.υ ^ Fintype.card n') h₄ h₇
-        (adelicUnitaryGroup.negEquiv E s g, h) ((W.negSource s s' hu).map f) =
-      (W.negSource s s' hu).map (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+        (adelicUnitaryGroup.negEquiv E s g, h)
+          ((W.negSource hu (pairSigns_neg_right s' s)).map f) =
+      (W.negSource hu (pairSigns_neg_right s' s)).map
+        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   -- `x ↦ h x g⁻¹` has the same matrices for `g` and `g⁻`.
   have hg : (adelicUnitaryGroup.onHom E s s' (g, h) :
       GL (n' × n) (InfiniteAdeleRing E) × GL (n' × n) 𝔸ᶠ[E]) =
@@ -163,7 +163,7 @@ theorem pairWeilRep_negSource (g : adelicUnitaryGroup E s) (h : adelicUnitaryGro
     rw [adelicUnitaryGroup.coe_onHom, adelicUnitaryGroup.coe_onHom,
       adelicUnitaryGroup.coe_negEquiv]
   -- The scalar map `φ` commutes with `x ↦ h x g⁻¹`, and the multipliers differ by `υ(det)`.
-  have hω := CoordChange.map_dataWeilRep W h₄ h₇ (W.negSource s s' hu)
+  have hω := CoordChange.map_dataWeilRep W h₄ h₇ (W.negSource hu (pairSigns_neg_right s' s))
     (fun x ↦ by
       rw [negSource_equiv, negSource_equiv, adelicUnitaryGroup.smul_eq_mulVec,
         adelicUnitaryGroup.smul_eq_mulVec]

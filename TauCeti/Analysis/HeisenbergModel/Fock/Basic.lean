@@ -421,13 +421,9 @@ theorem heisenbergDatum_apply (x y : ι → ℂ) :
 /-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
 theorem conj_heisenbergDatum (x y : ι → ℂ) :
     conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
-  -- Conjugation exchanges the two terms of the exponent, and negating `ε` exchanges them back.
-  have h : conj ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) =
-      (star y ⬝ᵥ signMatrix (-ε) *ᵥ x - star x ⬝ᵥ signMatrix (-ε) *ᵥ y) / 2 := by
-    rw [map_div₀, map_sub, conj_star_dotProduct_signMatrix_mulVec,
-      conj_star_dotProduct_signMatrix_mulVec, map_ofNat, signMatrix_neg, neg_mulVec, neg_mulVec,
-      dotProduct_neg, dotProduct_neg, neg_sub_neg]
-  rw [heisenbergDatum_apply, heisenbergDatum_apply, ← Complex.exp_conj, h]
+  -- Conjugation swaps the arguments, and negating `ε` swaps the two terms of the exponent back.
+  rw [HeisenbergDatum.conj_apply, heisenbergDatum_apply, heisenbergDatum_apply, signMatrix_neg]
+  simp only [neg_mulVec, dotProduct_neg, neg_sub_neg]
 
 end HeisenbergDatum
 
