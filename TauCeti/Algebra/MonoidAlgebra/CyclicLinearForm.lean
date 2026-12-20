@@ -23,6 +23,9 @@ extension along the standard basis then identifies such maps with the functions 
   can be checked on the monoid elements.
 * `MonoidAlgebra.cyclicLinearMapEquiv`: the bijection between cyclic linear maps on `R[M]` and
   cyclic functions on `M`, given by restriction and linear extension.
+* `MonoidAlgebra.basis_constr_comp_lift`: for a monoid homomorphism `ρ : M → A` to an algebra and a
+  linear map `t` on `A`, the linear extension of `t ∘ ρ` is `t` after the induced algebra map.
+* `MonoidAlgebra.basis_constr_comp_mul_comm`: this extension is cyclic if `t` is cyclic.
 * `MonoidAlgebra.basis_constr_trace`: the linear extension of the traces of a matrix
   representation of `M` is the trace of the induced algebra map.
 * `MonoidAlgebra.basis_constr_trace_mul_comm`: this extension is cyclic.
@@ -83,6 +86,29 @@ theorem cyclicLinearMapEquiv_symm_apply_val (τ : {τ : M → N // ∀ x y, τ (
     ((cyclicLinearMapEquiv R M N).symm τ).val = (basis M R).constr R τ.val :=
   (rfl)
 
+section Lift
+
+variable {M : Type*} [Monoid M] {A : Type*} [Semiring A] [Algebra R A]
+
+/-- **Linear extension and the induced algebra map.** Let `ρ` be a monoid homomorphism from `M` to
+an `R`-algebra `A`, and `t` a linear map on `A`. The linear extension of `g ↦ t (ρ g)` to `R[M]` is
+`t` after the algebra map `R[M] →ₐ[R] A` induced by `ρ`. -/
+theorem basis_constr_comp_lift (ρ : M →* A) (t : A →ₗ[R] N) :
+    (basis M R).constr R (fun g => t (ρ g)) = t ∘ₗ (lift R A M ρ).toLinearMap := by
+  refine (basis M R).ext fun g => ?_
+  rw [Module.Basis.constr_basis, basis_apply]
+  simp
+
+/-- If `t (x * y) = t (y * x)` on `A`, the linear extension of `g ↦ t (ρ g)` to `R[M]` is cyclic
+for each monoid homomorphism `ρ : M →* A`. -/
+theorem basis_constr_comp_mul_comm (ρ : M →* A) {t : A →ₗ[R] N}
+    (ht : ∀ x y, t (x * y) = t (y * x)) (a b : MonoidAlgebra R M) :
+    (basis M R).constr R (fun g => t (ρ g)) (a * b) =
+      (basis M R).constr R (fun g => t (ρ g)) (b * a) := by
+  simp only [basis_constr_comp_lift, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, ht]
+
+end Lift
+
 section Trace
 
 variable {M : Type*} [Monoid M]
@@ -93,17 +119,15 @@ of the induced algebra map `R[M] →ₐ[R] Matrix n n R`. -/
 theorem basis_constr_trace (ρ : M →* Matrix n n R) :
     (basis M R).constr R (fun g => (ρ g).trace) =
       Matrix.traceLinearMap n R R ∘ₗ (lift R (Matrix n n R) M ρ).toLinearMap := by
-  refine (basis M R).ext fun g => ?_
-  rw [Module.Basis.constr_basis, basis_apply]
-  simp
+  simpa only [Matrix.traceLinearMap_apply] using
+    basis_constr_comp_lift ρ (Matrix.traceLinearMap n R R)
 
 /-- The linear extension of the traces of a matrix representation of `M` is cyclic. -/
 theorem basis_constr_trace_mul_comm (ρ : M →* Matrix n n R) (a b : MonoidAlgebra R M) :
     (basis M R).constr R (fun g => (ρ g).trace) (a * b) =
       (basis M R).constr R (fun g => (ρ g).trace) (b * a) := by
-  simp only [basis_constr_trace, LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul,
-    Matrix.traceLinearMap_apply]
-  exact Matrix.trace_mul_comm _ _
+  simpa only [Matrix.traceLinearMap_apply] using
+    basis_constr_comp_mul_comm ρ (t := Matrix.traceLinearMap n R R) Matrix.trace_mul_comm a b
 
 end Trace
 

@@ -29,8 +29,7 @@ It is all that is needed for the generic basis API -- `Module.Basis.coe_sumCoord
   over a nontrivial semiring span distinct lines.
 * `LinearMap.map_monoidAlgebra_single`: `T (single g r) = r • T (single g 1)` for a linear map `T`.
 * `MonoidAlgebra.basis_constr_single`: the linear extension of `τ` along the standard basis takes
-  `single g r` to `r • τ g`, with the special cases `MonoidAlgebra.basis_constr_single_one` and
-  `MonoidAlgebra.basis_constr_one`.
+  `single g r` to `r • τ g`, with the special case `MonoidAlgebra.basis_constr_one`.
 -/
 
 public section
@@ -80,15 +79,10 @@ theorem basis_constr_single (τ : M → N) (g : M) (r : R) :
     (basis M R).constr S τ (single g r) = r • τ g := by
   rw [LinearMap.map_monoidAlgebra_single, ← basis_apply R g, Module.Basis.constr_basis]
 
-/-- The linear extension of a function `τ : M → N` to `R[M]` takes `single g 1` to `τ g`. -/
-theorem basis_constr_single_one (τ : M → N) (g : M) :
-    (basis M R).constr S τ (single g 1) = τ g := by
-  rw [basis_constr_single, one_smul]
-
 /-- The linear extension of a function `τ : M → N` takes the identity of `R[M]` to `τ 1`. -/
 @[simp]
 theorem basis_constr_one [One M] (τ : M → N) : (basis M R).constr S τ 1 = τ 1 := by
-  rw [one_def, basis_constr_single_one]
+  rw [one_def, basis_constr_single, one_smul]
 
 end MonoidAlgebra
 
