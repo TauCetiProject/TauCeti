@@ -338,18 +338,9 @@ theorem HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt {s : Set E}
   rw [Real.rpow_add' (norm_nonneg w) (by positivity), Real.rpow_one, mul_comm (‖w‖)]
   simpa only [add_sub_cancel_left, mul_assoc] using hmvt
 
-/-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
-`L ‖b‖²`. -/
-theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
-    (hg : Differentiable ℝ g) (a b : E) :
-    ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
-  have h := (hL.holderWith.holderOnWith univ).norm_image_sub_sub_le_of_hasFDerivWithinAt
-    (fun y _ ↦ (hg y).hasFDerivAt.hasFDerivWithinAt) (subset_univ (segment ℝ a (a + b)))
-  rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc] at h
-  exact h
-
 /-- The first-order Taylor remainder between two points of a convex set `s`, of a map
-differentiable on `s` whose derivative is `L`-Lipschitz on `s`, is at most `L ‖y - x‖²`. -/
+differentiable at every point of `s` whose derivative is `L`-Lipschitz on `s`, is at most
+`L ‖y - x‖²`. -/
 theorem LipschitzOnWith.norm_sub_sub_fderiv_le {s : Set E} (hL : LipschitzOnWith L (fderiv ℝ g) s)
     (hg : ∀ y ∈ s, DifferentiableAt ℝ g y) (hs : Convex ℝ s) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
     ‖g y - g x - fderiv ℝ g x (y - x)‖ ≤ L * ‖y - x‖ ^ 2 := by
@@ -357,6 +348,14 @@ theorem LipschitzOnWith.norm_sub_sub_fderiv_le {s : Set E} (hL : LipschitzOnWith
     (fun z hz ↦ (hg z hz).hasFDerivAt.hasFDerivWithinAt) (x := x) (w := y - x)
     (by rw [add_sub_cancel]; exact hs.segment_subset hx hy)
   rwa [add_sub_cancel, NNReal.coe_one, one_add_one_eq_two, Real.rpow_two] at h
+
+/-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
+`L ‖b‖²`. -/
+theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
+    (hg : Differentiable ℝ g) (a b : E) :
+    ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
+  simpa [sq, mul_assoc] using (hL.lipschitzOnWith (s := univ)).norm_sub_sub_fderiv_le
+    (fun y _ ↦ hg y) convex_univ (mem_univ a) (mem_univ (a + b))
 
 /-- **The remainder of an affine approximation under a modulus.** Let `f` be differentiable at
 every point of the closed ball of radius `‖v‖` about `ω`, let `L` be a continuous linear map with

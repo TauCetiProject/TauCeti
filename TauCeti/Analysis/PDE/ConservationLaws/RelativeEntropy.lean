@@ -40,8 +40,6 @@ bounds on compact convex sets of states that make it useful: the relative fluxes
 
 * `HasFDerivAt.relativeEntropyFlux`: the derivative of `x ↦ q(u(x) | ū(x))` along two
   differentiable maps.
-* `TauCeti.IsEntropyPair.hessian_apply_fderiv_apply`: the flux Jacobian `Dfⱼ(b)` is self-adjoint
-  for the Hessian, `D²η(b)(v, Dfⱼ(b) w) = D²η(b)(Dfⱼ(b) v, w)`.
 * `TauCeti.IsEntropyPair.fderiv_bregmanDiv_add_sum_fderiv_relativeEntropyFlux`: **the relative
   entropy identity**, `∂_τ η(u | ū) + Σⱼ ∂_{ξⱼ} qⱼ(u | ū) = -Σⱼ D²η(ū)(∂_{ξⱼ}ū, fⱼ(u | ū))` at a
   point where two maps `u`, `ū` solve the system.
@@ -128,21 +126,6 @@ namespace IsEntropyPair
 
 variable {ι : Type*} {f : ι → E → E} {U K : Set E} {η : E → ℝ} {q : ι → E → ℝ}
 
-/-- **The flux Jacobian is self-adjoint for the Hessian of the entropy.** If `(η, q)` is an
-entropy pair of `f` on a neighbourhood of `b` and `Dfⱼ` is continuous at `b`, then
-`D²η(b)(v, Dfⱼ(b) w) = D²η(b)(Dfⱼ(b) v, w)`. This is the Friedrichs–Lax symmetry
-`TauCeti.IsEntropyPair.isSymm_hessian_comp_fderiv` combined with the symmetry of `D²η(b)`. -/
-theorem hessian_apply_fderiv_apply (h : IsEntropyPair f U η q) {b : E} (hU : U ∈ 𝓝 b) {j : ι}
-    (hf : ContinuousAt (fderiv ℝ (f j)) b) (v w : E) :
-    fderiv ℝ (fderiv ℝ η) b v (fderiv ℝ (f j) b w) =
-      fderiv ℝ (fderiv ℝ η) b (fderiv ℝ (f j) b v) w := by
-  by_cases hη : DifferentiableAt ℝ (fderiv ℝ η) b
-  swap
-  · simp [fderiv_zero_of_not_differentiableAt hη]
-  have hsymm := second_derivative_symmetric_of_eventually
-    (Filter.mem_of_superset hU fun y hy ↦ (h.differentiableAt hy).hasFDerivAt) hη.hasFDerivAt
-  rw [hsymm, h.isSymm_hessian_comp_fderiv hU hf]
-
 /-- **The relative entropy identity.** Let `(η, q)` be an entropy pair of `f`, and let
 `u, ū : F → E` be differentiable at `p`, with `u(p) ∈ U`, `U` a neighbourhood of `ū(p)`, `Dη`
 differentiable and every `Dfⱼ` continuous at `ū(p)`. If both maps solve
@@ -183,10 +166,10 @@ theorem fderiv_bregmanDiv_add_sum_fderiv_relativeEntropyFlux [Fintype ι]
   simp only [ContinuousLinearMap.id_apply, map_sub, Finset.sum_sub_distrib] at h₃ ⊢
   linear_combination h₁ - h₂ - h₃
 
-/-- **The relative entropy flux is quadratic.** Let `(η, q)` be an entropy pair of `f` on `U`, and
-let `K ⊆ U` be convex, with `Dη` `L`-Lipschitz on `K` and `‖Dfⱼ‖ ≤ M` on `K`. Then
+/-- **The relative entropy flux is quadratic.** Let `(η, q)` be an entropy pair of `f` on a convex
+set `K`, with `Dη` `L`-Lipschitz on `K` and `‖Dfⱼ‖ ≤ M` on `K`. Then
 `|qⱼ(a | b)| ≤ L M ‖a - b‖²` for `a, b ∈ K`. -/
-theorem abs_relativeEntropyFlux_le (h : IsEntropyPair f U η q) (hKU : K ⊆ U) (hK : Convex ℝ K)
+theorem abs_relativeEntropyFlux_le (h : IsEntropyPair f K η q) (hK : Convex ℝ K)
     {L : ℝ≥0} (hL : LipschitzOnWith L (fderiv ℝ η) K) {j : ι} {M : ℝ}
     (hM : ∀ x ∈ K, ‖fderiv ℝ (f j) x‖ ≤ M) {a b : E} (ha : a ∈ K) (hb : b ∈ K) :
     |relativeEntropyFlux (f j) η (q j) a b| ≤ L * M * ‖a - b‖ ^ 2 := by
@@ -196,7 +179,7 @@ theorem abs_relativeEntropyFlux_le (h : IsEntropyPair f U η q) (hKU : K ⊆ U) 
   have hderiv (x : E) (hx : x ∈ segment ℝ b a) :
       HasFDerivWithinAt (fun y ↦ q j y - fderiv ℝ η b (f j y))
         ((fderiv ℝ η x - fderiv ℝ η b).comp (fderiv ℝ (f j) x)) (segment ℝ b a) x := by
-    have hx' := hKU (hseg hx)
+    have hx' := hseg hx
     refine (((h.hasFDerivAt hx' j).sub ((fderiv ℝ η b).hasFDerivAt.comp x
       (h.differentiableAt_flux hx' j).hasFDerivAt)).congr_fderiv ?_).hasFDerivWithinAt
     rw [ContinuousLinearMap.sub_comp]
@@ -231,7 +214,7 @@ theorem exists_abs_relativeEntropyFlux_le (h : IsEntropyPair f U η q) (hU : IsO
     one_ne_zero hKc hK
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
     ((hf.continuousOn_fderiv_of_isOpen hU le_rfl).mono hKU)
-  exact ⟨L * M, fun a ha b hb ↦ h.abs_relativeEntropyFlux_le hKU hKc hL hM ha hb⟩
+  exact ⟨L * M, fun a ha b hb ↦ (h.mono hKU).abs_relativeEntropyFlux_le hKc hL hM ha hb⟩
 
 /-- **The relative entropy controls the relative entropy flux.** Let `(η, q)` be an entropy pair
 of `f` on an open set `U`, with `η` of class `C²` and `fⱼ` of class `C¹` on `U`, and let `η` be
@@ -244,31 +227,30 @@ theorem exists_abs_relativeEntropyFlux_le_mul_bregmanDiv (h : IsEntropyPair f U 
     ∃ s, ∀ a ∈ K, ∀ b ∈ K, |relativeEntropyFlux (f j) η (q j) a b| ≤ s * bregmanDiv η a b := by
   obtain ⟨C, hC⟩ := h.exists_abs_relativeEntropyFlux_le hU hK hKc hKU hη hf
   refine ⟨2 * max C 0 / α, fun a ha b hb ↦ ?_⟩
-  have hB := hconv.mul_norm_sub_sq_le_bregmanDiv ha hb (h.differentiableAt (hKU hb))
   calc |relativeEntropyFlux (f j) η (q j) a b| ≤ max C 0 * ‖a - b‖ ^ 2 :=
         (hC a ha b hb).trans (by gcongr; exact le_max_left _ _)
-    _ = 2 * max C 0 / α * (α / 2 * ‖a - b‖ ^ 2) := by field_simp
-    _ ≤ 2 * max C 0 / α * bregmanDiv η a b := by gcongr
+    _ ≤ 2 * max C 0 / α * bregmanDiv η a b :=
+      hconv.mul_norm_sub_sq_le_mul_bregmanDiv hα (le_max_right _ _) ha hb
+        (h.differentiableAt (hKU hb))
 
 end IsEntropyPair
 
-/-- **The relative entropy controls the relative flux.** Let `f` be of class `C²` and `η`
-differentiable on an open set `U`, and let `η` be `α`-strongly convex, `α > 0`, on a compact
-convex `K ⊆ U`. Then there is `c` with `‖f(a) - f(b) - Df(b)(a - b)‖ ≤ c η(a | b)` for all
-`a, b ∈ K`. -/
-theorem exists_norm_sub_sub_fderiv_le_mul_bregmanDiv {f : E → E} {η : E → ℝ} {U K : Set E}
+/-- **The relative entropy controls the relative flux.** Let `f` be of class `C²` on an open set
+`U`, and let `K ⊆ U` be compact and convex, with `η` differentiable at every point of `K` and
+`α`-strongly convex on `K`, `α > 0`. Then there is `c` with
+`‖f(a) - f(b) - Df(b)(a - b)‖ ≤ c η(a | b)` for all `a, b ∈ K`. -/
+theorem exists_norm_sub_sub_fderiv_le_mul_bregmanDiv {f : E → F} {η : E → ℝ} {U K : Set E}
     (hU : IsOpen U) (hK : IsCompact K) (hKc : Convex ℝ K) (hKU : K ⊆ U) (hf : ContDiffOn ℝ 2 f U)
     (hη : ∀ b ∈ K, DifferentiableAt ℝ η b) {α : ℝ} (hα : 0 < α) (hconv : StrongConvexOn K α η) :
     ∃ c, ∀ a ∈ K, ∀ b ∈ K, ‖f a - f b - fderiv ℝ f b (a - b)‖ ≤ c * bregmanDiv η a b := by
   obtain ⟨L, hL⟩ := ((hf.fderiv_of_isOpen hU (by norm_num)).mono hKU).exists_lipschitzOnWith
     one_ne_zero hKc hK
   refine ⟨2 * L / α, fun a ha b hb ↦ ?_⟩
-  have hB := hconv.mul_norm_sub_sq_le_bregmanDiv ha hb (hη b hb)
   calc ‖f a - f b - fderiv ℝ f b (a - b)‖ ≤ L * ‖a - b‖ ^ 2 :=
         hL.norm_sub_sub_fderiv_le (fun x hx ↦ (hf.differentiableOn (by norm_num) x
           (hKU hx)).differentiableAt (hU.mem_nhds (hKU hx))) hKc hb ha
-    _ = 2 * L / α * (α / 2 * ‖a - b‖ ^ 2) := by field_simp
-    _ ≤ 2 * L / α * bregmanDiv η a b := by gcongr
+    _ ≤ 2 * L / α * bregmanDiv η a b :=
+      hconv.mul_norm_sub_sq_le_mul_bregmanDiv hα L.coe_nonneg ha hb (hη b hb)
 
 /-- For Burgers' equation `∂ₜu + ∂ₓ(u²/2) = 0` with the entropy pair `(u²/2, u³/3)`, the relative
 entropy flux is `q(a | b) = (a - b)² (2a + b) / 6`. -/
