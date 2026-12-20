@@ -128,8 +128,7 @@ private lemma exists_bilinear_of_isSifted [IsSiftedOrEmpty J] {cF : Cocone F} (h
   have eq := Functor.Final.extendCocone_obj_ι_app' s (𝟙 ((Functor.diag J).obj i))
   simp only [Functor.map_id, Category.id_comp] at eq
   rw [← ConcreteCategory.comp_apply, hF.fac]
-  -- The leg of v is the flip of the map obtained by descent along G.
-  change (hG.desc (u i)).hom ((cG.ι.app i).hom y) x = _
+  simp only [v, ModuleCat.hom_ofHom, LinearMap.flip_apply]
   rw [← ConcreteCategory.comp_apply, hG.fac]
   exact congr($(eq) (TensorProduct.tmul R x y))
 
