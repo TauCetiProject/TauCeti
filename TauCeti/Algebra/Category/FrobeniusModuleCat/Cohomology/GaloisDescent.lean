@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.ExtendScalars
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
-public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Algebra.Ring.EqLocus
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -238,7 +236,12 @@ def cokerDescendEquiv :
 /-- On quotient classes, `cokerDescendEquiv` takes the class of the underlying vector. -/
 @[simp]
 theorem cokerDescendEquiv_mk_val (v : (D.descend h).carrier) :
-    (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := (rfl)
+    (D.cokerDescendEquiv h (Submodule.Quotient.mk v)).val = Submodule.Quotient.mk v.val := by
+  rw [cokerDescendEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  -- Only the first projection of the invariant vector remains.
+  unfold cokerDescendMap
+  rfl
 
 /-- The inverse cokernel equivalence recovers the class of an invariant representative. -/
 @[simp] theorem cokerDescendEquiv_symm_mk (v : (D.descend h).carrier)

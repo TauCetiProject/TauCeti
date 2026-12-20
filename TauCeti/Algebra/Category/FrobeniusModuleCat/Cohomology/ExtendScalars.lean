@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
-public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.SemilinearEquiv
 
 /-!
 # Scalar extension of difference cohomology

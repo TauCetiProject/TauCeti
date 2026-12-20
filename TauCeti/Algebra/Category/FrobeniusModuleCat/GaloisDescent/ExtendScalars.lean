@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Basic
-public import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Canonical Galois descent data on scalar extensions
@@ -69,6 +67,7 @@ private theorem extendScalarsRepEnd_commute_frobenius
         rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul,
           ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
         exact extendScalars_frobenius_tmul (algebraMap K L) h M c m
+      -- Expose the induction motive at the image of the pure tensor.
       change extendScalarsRepEnd (L := L) G M.carrier g
           (((extendScalars (algebraMap K L) h).obj M).frobenius
             ((ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier).inv
@@ -89,6 +88,11 @@ def ofExtendScalars (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
       map_mul' := ModuleCat.extendScalarsRepEnd_mul G M.carrier }
   map_smul := extendScalarsRepEnd_map_smul G M.carrier
   representation_frobenius := extendScalarsRepEnd_commute_frobenius G h M hτ
+
+/-- The descent action agrees on every vector with the coefficient action. -/
+theorem ofExtendScalars_representation (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a))
+    (g : G) : (ofExtendScalars G h M hτ).representation g =
+      ModuleCat.extendScalarsRepEnd (L := L) G M.carrier g := (rfl)
 
 /-- On pure tensors, `ofExtendScalars` acts on the scalar factor. -/
 @[simp]
@@ -122,12 +126,14 @@ private def toDescendOfExtendScalarsLinear :
       fun g ↦ (extendScalarsRepEnd_inv_tmul G M.carrier g (1 : L) m).trans (by rw [smul_one])⟩
   map_add' m₁ m₂ := Subtype.ext (by
     let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
+    -- Addition in the invariant subtype is inherited from the scalar extension.
     change e.inv ((1 : L) ⊗ₜ[K] (m₁ + m₂)) =
       e.inv ((1 : L) ⊗ₜ[K] m₁) + e.inv ((1 : L) ⊗ₜ[K] m₂)
     rw [TensorProduct.tmul_add, map_add])
   map_smul' c m := Subtype.ext (by
     let e := ModuleCat.extendScalarsAlgebraMapIso (R := K) (S := L) M.carrier
     rw [RingHom.id_apply]
+    -- Scalars on invariant vectors act through the structure map of the extension.
     change e.inv ((1 : L) ⊗ₜ[K] (c • m)) = algebraMap K L c • e.inv ((1 : L) ⊗ₜ[K] m)
     rw [TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul L c, e.inv.hom.map_smul])
 
@@ -164,32 +170,11 @@ private theorem toDescendOfExtendScalarsLinear_surjective :
     exact h1.symm
   have hmem (i : _) : (b.baseChange L).repr y i ∈ (⊥ : IntermediateField K L) := by
     rw [← IsGaloisGroup.fixedPoints_eq_bot G K L]; exact hinv i
-  choose a ha using fun i ↦ IntermediateField.mem_bot.mp (hmem i)
-  let m : M.carrier := ∑ i ∈ ((b.baseChange L).repr y).support, a i • b i
+  obtain ⟨m, hm⟩ := b.exists_one_tmul_eq_of_baseChange_repr_mem_range y
+    (fun i ↦ IntermediateField.mem_bot.mp (hmem i))
   refine ⟨m, Subtype.ext ?_⟩
-  have hinj : Function.Injective e.hom :=
-    ((ConcreteCategory.isIso_iff_bijective e.hom).mp inferInstance).1
-  apply hinj; apply (b.baseChange L).repr.injective
-  change (b.baseChange L).repr (e.hom (e.inv ((1 : L) ⊗ₜ[K] m))) = (b.baseChange L).repr y
-  rw [ModuleCat.hom_inv_apply,
-    show m = ∑ i ∈ ((b.baseChange L).repr y).support, a i • b i from rfl,
-    TensorProduct.tmul_sum, map_sum]
-  ext j
-  rw [sum_apply]
-  have hterm (i : _) : (b.baseChange L).repr ((1 : L) ⊗ₜ[K] (a i • b i)) j =
-      a i • (Finsupp.single i (1 : L) j) := by
-    rw [Module.Basis.baseChange_repr_tmul, b.repr.map_smul, smul_apply, Module.Basis.repr_self]
-    by_cases hij : j = i <;> simp [Algebra.smul_def, hij]
-  simp_rw [hterm]
-  by_cases hj : j ∈ ((b.baseChange L).repr y).support
-  · rw [Finset.sum_eq_single j]
-    · simp [Algebra.smul_def, ha]
-    · intro i _ hij; simp [Finsupp.single_eq_of_ne hij.symm]
-    · intro hc; exact (hc hj).elim
-  · rw [Finsupp.notMem_support_iff.mp hj]
-    refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have hij : i ≠ j := fun e' ↦ hj (e' ▸ hi)
-    rw [Finsupp.single_eq_of_ne hij.symm, smul_zero]
+  rw [toDescendOfExtendScalarsLinear_apply_val, hm]
+  exact ModuleCat.inv_hom_apply e x
 
 private theorem toDescendOfExtendScalarsLinear_bijective :
     Function.Bijective (toDescendOfExtendScalarsLinear G h M hτ) :=

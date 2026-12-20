@@ -316,6 +316,19 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
       (b.repr m).mapRange (algebraMap R S) (map_zero _) := by
   rw [b.baseChange_repr_tmul_eq_smul_mapRange, one_smul]
 
+/-- A tensor is defined over the base ring if all its coordinates are. -/
+theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : S ⊗[R] M)
+    (hy : ∀ i, (b.baseChange S).repr y i ∈ Set.range (algebraMap R S)) :
+    ∃ m : M, (1 : S) ⊗ₜ[R] m = y := by
+  classical
+  choose a ha using hy
+  refine ⟨∑ i ∈ ((b.baseChange S).repr y).support, a i • b i, ?_⟩
+  rw [TensorProduct.tmul_sum]
+  refine Eq.trans ?_ ((b.baseChange S).linearCombination_repr y)
+  rw [Finsupp.linearCombination_apply, Finsupp.sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← ha, baseChange_apply, TensorProduct.tmul_smul, IsScalarTower.algebraMap_smul]
+
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/
 @[simp]
