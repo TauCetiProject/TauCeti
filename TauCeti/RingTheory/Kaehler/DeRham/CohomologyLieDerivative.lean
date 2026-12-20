@@ -133,7 +133,8 @@ theorem deRhamCohomologyLieDeriv_zero
     (h₀ : ∀ r : R, KaehlerDifferential.D R S ((0 : Derivation k S S) (algebraMap R S r)) = 0) :
     (0 : Derivation k S S).deRhamCohomologyLieDeriv h₀ = 0 :=
   ((isDGAlgebra R S).cohomologyEnd_congr _ _
-    (by rw [deRhamLieDeriv_zero h₀]; rfl)).trans (isDGAlgebra R S).cohomologyEnd_zero
+    (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_zero h₀])).trans
+    (isDGAlgebra R S).cohomologyEnd_zero
 
 /-- `deRhamCohomologyLieDeriv` is additive in the derivation. -/
 theorem deRhamCohomologyLieDeriv_add {δ₁ δ₂ : Derivation k S S}
@@ -142,7 +143,7 @@ theorem deRhamCohomologyLieDeriv_add {δ₁ δ₂ : Derivation k S S}
     (δ₁ + δ₂).deRhamCohomologyLieDeriv (D_add_algebraMap_eq_zero h₁ h₂) =
       δ₁.deRhamCohomologyLieDeriv h₁ + δ₂.deRhamCohomologyLieDeriv h₂ :=
   ((isDGAlgebra R S).cohomologyEnd_congr _ _
-    (by rw [deRhamLieDeriv_add h₁ h₂]; rfl)).trans
+    (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_add h₁ h₂])).trans
     ((isDGAlgebra R S).cohomologyEnd_add _ _ _ _)
 
 /-- `deRhamCohomologyLieDeriv` respects negation of the derivation. -/
@@ -151,7 +152,7 @@ theorem deRhamCohomologyLieDeriv_neg {δ : Derivation k S S}
     (-δ).deRhamCohomologyLieDeriv (D_neg_algebraMap_eq_zero hδ) =
       -δ.deRhamCohomologyLieDeriv hδ :=
   ((isDGAlgebra R S).cohomologyEnd_congr _ _
-    (by rw [deRhamLieDeriv_neg hδ]; rfl)).trans
+    (AddMonoidHom.ext fun _ ↦ by simp [deRhamLieDeriv_neg hδ])).trans
     ((isDGAlgebra R S).cohomologyEnd_neg _ _)
 
 /-- `deRhamCohomologyLieDeriv` respects subtraction of derivations. -/
@@ -220,11 +221,7 @@ theorem smul_deRhamCohomologyLieDeriv (c : k) {δ : Derivation k S S}
     (c • δ).deRhamCohomologyLieDeriv (D_smul_algebraMap_eq_zero c hδ) x =
       (algebraMap k R c) • δ.deRhamCohomologyLieDeriv hδ x := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  have hmk : ∀ a : R, ∀ z : (isDGAlgebra R S).cycles,
-      a • Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z =
-        Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal (a • z) := fun a z ↦ by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul]
-  rw [deRhamCohomologyLieDeriv_mk, deRhamCohomologyLieDeriv_mk, hmk]
+  rw [deRhamCohomologyLieDeriv_mk, deRhamCohomologyLieDeriv_mk, (isDGAlgebra R S).smul_quotientMk]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   simpa [algebraMap_smul R] using LinearMap.congr_fun (smul_deRhamLieDeriv c hδ) ω.val
 
@@ -237,11 +234,7 @@ theorem Compatible.deRhamCohomologyLieDeriv_smul (P : Derivation.couple k R S) (
       P.val.2 r • x +
         r • P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  have hmk : ∀ a : R, ∀ z : (isDGAlgebra R S).cycles,
-      a • Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal z =
-        Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal (a • z) := fun a z ↦ by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul]
-  simp only [hmk, deRhamCohomologyLieDeriv_mk, ← map_add]
+  simp only [TauCeti.IsDGAlgebra.smul_quotientMk, deRhamCohomologyLieDeriv_mk, ← map_add]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
   simpa [hP, algebraMap_smul S] using

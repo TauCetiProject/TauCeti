@@ -330,10 +330,19 @@ theorem cohomologyEnd_mk (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d 
   -- `Ideal.Quotient.mk I z` is definitionally `QuotientAddGroup.mk z`.
   QuotientAddGroup.lift_mk (N := h.boundaries.asIdeal.toAddSubgroup) _ z
 
+/-- Scalar multiplication by `r : R` commutes with `Ideal.Quotient.mk h.boundaries.asIdeal`
+on DG-algebra cohomology. -/
+@[simp]
+theorem smul_quotientMk (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
+    r • Ideal.Quotient.mk h.boundaries.asIdeal z =
+      Ideal.Quotient.mk h.boundaries.asIdeal (r • z) := by
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, ← _root_.map_smul]
+
 /-- Extensionality for additive maps out of `h.Cohomology`: two additive maps agreeing on every
 cycle class `Ideal.Quotient.mk h.boundaries.asIdeal z` are equal. -/
+@[ext]
 theorem cohomology_addMonoidHom_ext (h : IsDGAlgebra 𝒜 d) {M : Type*} [AddMonoid M]
-    {φ ψ : h.Cohomology →+ M}
+    {φ ψ : (h.cycles ⧸ h.boundaries.asIdeal) →+ M}
     (heq : ∀ z : h.cycles,
       φ (Ideal.Quotient.mk h.boundaries.asIdeal z) =
         ψ (Ideal.Quotient.mk h.boundaries.asIdeal z)) :
