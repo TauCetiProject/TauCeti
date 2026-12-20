@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.ValuationPair
+import TauCeti.Topology.Algebra.Support.LeftInverse
 
 /-!
 # Same-section pairs
@@ -58,17 +59,6 @@ open Matrix
 namespace TauCeti
 
 section SameSection
-
-/-- Precomposing with a continuous map `f` that has a continuous left inverse `f'` preserves
-compact support: the closed support of `x ↦ Φ (f x)` lies in the compact image under `f'` of
-the closed support of `Φ`. -/
-private theorem hasCompactSupport_comp_of_leftInverse {X Y β : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [Zero β] {Φ : Y → β} (hΦ : HasCompactSupport Φ) {f : X → Y} {f' : Y → X}
-    (hf : Continuous f) (hf' : Continuous f') (h : Function.LeftInverse f' f) :
-    HasCompactSupport fun x ↦ Φ (f x) :=
-  (hΦ.isCompact.image hf').of_isClosed_subset isClosed_closure <|
-    (closure_minimal (Set.preimage_mono (subset_tsupport Φ))
-      ((isClosed_tsupport Φ).preimage hf)).trans (Set.preimage_subset_image_of_inverse h _)
 
 /-- Scaling a locally constant, compactly supported function vanishing off `P` gives another. -/
 private theorem const_smul_conditions {X : Type*} [TopologicalSpace X] {P : X → Prop}
@@ -147,11 +137,11 @@ theorem sameSectionPairs.translate_mem [IsTopologicalRing A] {χ : MulChar A ℂ
   obtain ⟨hΦl, hΦc, hΦs, hΨl, hΨc, hΨs, hmatch⟩ := mem_sameSectionPairs_iff.mp h
   -- Right multiplication by `g` and left multiplication by `g⁻¹` have continuous inverses.
   have hΦg : HasCompactSupport fun x ↦ Φ (x * g.val) :=
-    hasCompactSupport_comp_of_leftInverse hΦc (continuous_id.matrix_mul continuous_const)
+    hΦc.comp_of_leftInverse (continuous_id.matrix_mul continuous_const)
       (continuous_id.matrix_mul continuous_const) (f' := (· * g⁻¹.val))
       fun x ↦ by simp [Matrix.mul_assoc]
   have hΨg : HasCompactSupport fun y ↦ Ψ (g⁻¹.val * y) :=
-    hasCompactSupport_comp_of_leftInverse hΨc (continuous_const.matrix_mul continuous_id)
+    hΨc.comp_of_leftInverse (continuous_const.matrix_mul continuous_id)
       (continuous_const.matrix_mul continuous_id) (f' := (g.val * ·))
       fun y ↦ by simp [← Matrix.mul_assoc]
   -- A left inverse `L` of `(x g)ᵀ` gives the left inverse `L gᵀ` of `xᵀ`.
