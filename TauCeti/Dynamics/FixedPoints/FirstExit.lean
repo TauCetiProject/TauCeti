@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.FixedPoints.Topology
 public import Mathlib.Topology.Sequences
 
 /-!
 # Limits of first exits near a fixed point
 
-Suppose a sequence tends to a fixed point and infinitely many of its forward orbits
-leave a sequentially compact neighborhood. Take a smaller open neighborhood whose
-image lies in the original one. The first exit times from the smaller neighborhood
-tend to infinity. A subsequence of the exit points converges away from the fixed point.
+Suppose a map is continuous at a fixed point. A sequence tends to that point,
+and infinitely many of its forward orbits leave a sequentially compact neighborhood.
+Choose a smaller open neighborhood whose image lies in the original one. The first exit
+times tend to infinity. A subsequence of exit points converges away from the fixed point.
 -/
 
 public section
@@ -24,9 +23,9 @@ open scoped Topology
 
 namespace Function.IsFixedPt
 
-/-- Suppose `T` is continuous at a fixed point `a`. If infinitely many of the orbits
-from `g n` leave a sequentially compact neighborhood `K` of `a`, then some subsequence
-of late iterates converges to a point of `K` other than `a`. -/
+/-- Suppose `T` is continuous at a fixed point `a` and `g n` tends to `a`.
+If infinitely many orbits from `g n` leave a sequentially compact neighborhood
+`K` of `a`, some subsequence of late iterates converges to a point of `K` other than `a`. -/
 theorem exists_subseq_tendsto_iterate_of_frequently_notMem
     {Y : Type*} [TopologicalSpace Y] {T : Y → Y} {a : Y} {g : ℕ → Y} {K : Set Y}
     (ha : IsFixedPt T a) (ht : ContinuousAt T a) (hg : Tendsto g atTop (𝓝 a))

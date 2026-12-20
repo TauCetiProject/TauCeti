@@ -25,8 +25,9 @@ log-dualizing sheaf `ω(Σsᵢ)` is relatively ample; and a relatively ample lin
 immersion of `X` into the relative `Proj` over `S` of its section algebra.
 
 Ampleness of the restrictions forces the preimages of affine opens to be quasi-compact and
-quasi-separated, so a morphism with a relatively ample line bundle is quasi-compact
-(`LineBundleClass.IsRelativelyAmple.quasiCompact`) and quasi-separated
+separated, so a morphism with a relatively ample line bundle is quasi-compact
+(`LineBundleClass.IsRelativelyAmple.quasiCompact`) and separated
+(`LineBundleClass.IsRelativelyAmple.isSeparated`), in particular quasi-separated
 (`LineBundleClass.IsRelativelyAmple.quasiSeparated`). For this reason the quasi-compactness of
 `f`, which is part of the usual statement of the definition, is not imposed separately.
 
@@ -78,6 +79,8 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.quasiCompact` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.quasiSeparated`: a morphism with a
   relatively ample line bundle is quasi-compact and quasi-separated.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.isSeparated`: a morphism with a
+  relatively ample line bundle is separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_pow`: if a positive power `aⁿ`
   is relatively ample, then so is `a`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.pow`: positive powers of a
@@ -158,12 +161,22 @@ theorem IsRelativelyAmple.quasiCompact {f : X ⟶ S} {a : LineBundleClass X}
   quasiCompact_iff_forall_isAffineOpen.mpr fun V hV ↦
     isCompact_iff_compactSpace.mpr (h.isAmple_pullback V hV).compactSpace
 
-/-- A morphism with a relatively ample line-bundle class is quasi-separated: the preimage of every
-affine open carries an ample line bundle, so it is quasi-separated. -/
+/-- **A morphism with a relatively ample line-bundle class is separated**: the preimage of every
+affine open of the base carries an ample line bundle, so it is a separated scheme
+(`LineBundleClass.IsAmple.isSeparated`), and separatedness is local on the base. -/
+theorem IsRelativelyAmple.isSeparated {f : X ⟶ S} {a : LineBundleClass X}
+    (h : a.IsRelativelyAmple f) : IsSeparated f :=
+  IsZariskiLocalAtTarget.of_iSup_eq_top (fun V : S.affineOpens ↦ (V : S.Opens))
+    (iSup_affineOpens_eq_top S) fun V ↦
+      have := (h.isAmple_pullback V V.property).isSeparated
+      inferInstance
+
+/-- A morphism with a relatively ample line-bundle class is quasi-separated, since it is even
+separated (`LineBundleClass.IsRelativelyAmple.isSeparated`). -/
 theorem IsRelativelyAmple.quasiSeparated {f : X ⟶ S} {a : LineBundleClass X}
     (h : a.IsRelativelyAmple f) : QuasiSeparated f :=
-  HasAffineProperty.of_iSup_eq_top (fun V : S.affineOpens ↦ V) (iSup_affineOpens_eq_top S)
-    fun V ↦ (h.isAmple_pullback V V.property).quasiSeparatedSpace
+  have := h.isSeparated
+  inferInstance
 
 /-- If a positive power `aⁿ` of a line-bundle class is relatively ample, then so is `a`. -/
 theorem IsRelativelyAmple.of_pow {f : X ⟶ S} {a : LineBundleClass X} {n : ℕ} (hn : 0 < n)

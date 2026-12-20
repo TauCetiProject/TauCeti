@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOsc
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Data.ENNReal.Holder
@@ -35,6 +36,13 @@ for all such coefficients whose VMO modulus at the single radius `r₀` is at mo
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
 Nothing is assumed about the mean oscillation of `A` above the radius `r₀`, and `A` need not have
 vanishing mean oscillation: smallness at the one radius `r₀` suffices.
+
+Dividing `A`, `b`, `c` and `f` by `λ` does not change the solutions, so the estimate also holds in
+the form `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}` for all `λ > 0` at once, with `δ` and `C`
+depending on the coefficients only through a bound `K ≥ Λ / λ`, the normalized bounds
+`‖b‖ / λ ≤ β` and `|c| / λ ≤ κ`, and the normalized VMO modulus `η_A(r₀) / λ ≤ δ` (in the
+`TauCeti.PDE` namespace,
+`exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
 
 This complements the two estimates of
 `TauCeti/Analysis/PDE/Regularity/Hessian/Dirichlet/VanishingMeanOscillation.lean`, both in the
@@ -313,6 +321,61 @@ theorem
   refine (le_two_mul_of_le_add_mul (norm_nonneg u) ?_ habs).trans_eq (by ring)
   calc max C₁ 0 * (|S| * max Cs 0 * ((n + 1 : ℕ) * e δ)) = D * e δ := by ring
     _ ≤ 1 / 2 := hDe
+
+/-- **The a priori estimate for the Dirichlet problem with a drift, with small mean oscillation at
+one radius, for every `p`, with constants depending on the coefficients only through the
+ellipticity ratio.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, let `W`
+be an open set containing the closure of `Ω`, let `1 < p < ∞`, fix a bound `K` on the ellipticity
+ratio and bounds `β`, `κ` on the normalized lower-order coefficients, and let `r₀ > 0`. There are a
+threshold `δ > 0` and a constant `C` with the following property. Let `λ > 0`, let `A` be a
+measurable field of endomorphisms of `ℝ^{n+1}`, bounded by `K λ` on `ℝ^{n+1}` and elliptic with
+constant `λ` on `W`, whose VMO modulus satisfies `η_A(r₀) ≤ λ δ`, and let `b`, `c` be measurable
+with `‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` almost everywhere on `Ω`. Then every
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost
+everywhere on `Ω` satisfies
+
+`λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+The threshold and the constant depend only on `Ω`, `W`, `p`, `K`, `β`, `κ` and `r₀`, not on `λ`.
+This is the normalized form of
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`: the
+equation is invariant under dividing `A`, `b`, `c` and `f` by `λ`, which turns the coefficients
+into ones with ellipticity constant `1`, bound `K`, VMO modulus `η_A / λ`, `‖b‖ / λ ≤ β` and
+`|c| / λ ≤ κ`. The factor `λ` in the conclusion cannot be dropped: for `A = λ I` and `b = 0`,
+`c = 0` the solution of `λ Δu = f` is `λ⁻¹` times that of `Δu = f`. -/
+theorem
+    exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le
+    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
+    {W : Set E} (hW : IsOpen W) (hΩW : closure (Omega : Set E) ⊆ W) (K : ℝ≥0) (β κ : ℝ)
+    {r₀ : ℝ} (hr₀ : 0 < r₀) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam →
+      ∀ {A : E → E →L[ℝ] E}, AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ K * lam) →
+      (∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) →
+      vmoModulus A volume r₀ ≤ ENNReal.ofReal (lam * δ) →
+      ∀ {b : E → E} {c₀ : E → ℝ}, AEStronglyMeasurable b (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) →
+        AEStronglyMeasurable c₀ (volume.restrict (Omega : Set E)) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) →
+      ∀ (u : Wkp volume Omega p 2) (f : Lp ℝ p (volume.restrict (Omega : Set E))),
+        firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+        (∀ᵐ x ∂volume.restrict (Omega : Set E),
+          traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) →
+        lam * ‖u‖ ≤ C * ‖f‖ := by
+  -- The estimate for ellipticity constant `1`, applied to the coefficients and data divided by `λ`.
+  obtain ⟨δ, hδ, C, hC⟩ :=
+    exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le hp
+      hp_top hΩ hbdry hW hΩW K one_pos β κ hr₀
+  refine ⟨δ, hδ, C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
+      (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 end PDE
 

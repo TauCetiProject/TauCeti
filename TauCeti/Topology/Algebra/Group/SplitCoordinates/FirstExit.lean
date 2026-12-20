@@ -13,8 +13,9 @@ import TauCeti.Dynamics.FixedPoints.FirstExit
 
 If the initial points tend to the identity, every limit of forward iterates has
 zero coordinates at all scales of absolute value at most one. The inverse
-automorphism therefore contracts that limit. First exits give a nonidentity
-limit in any prescribed identity neighborhood if orbits escape compact sets.
+automorphism therefore contracts that limit. In a locally compact group, if infinitely
+many orbits leave each compact set, first exits give a nonidentity limit in any
+prescribed neighborhood of one.
 
 ## References
 
@@ -33,27 +34,10 @@ namespace TauCeti.SplitCoordinates
 variable {G E ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι] {D : G ≃ₜ* G} (C : SplitCoordinates D E ι)
 
-include C
-
-/-- When the initial points tend to one, the inverse automorphism contracts
-every limit of forward iterates. The iteration counts can vary arbitrarily. -/
-theorem mem_contractingSubgroup_symm_of_tendsto_iterate
-    {α : Type*} {l : Filter α} [l.NeBot] {g : α → G} {j : α → ℕ} {w : G}
-    (hg : Tendsto g l (𝓝 1)) (hw : Tendsto (fun n ↦ D^[j n] (g n)) l (𝓝 w)) :
-    w ∈ contractingSubgroup D.symm := by
-  rw [C.symm.mem_contractingSubgroup_iff, symm_coord]
-  intro i hi
-  rw [symm_scale, abs_inv, one_le_inv₀ (abs_pos.mpr (C.scale_ne_zero i))] at hi
-  have ht : Tendsto (fun n ↦ ‖C.coord (g n)‖) l (𝓝 0) := by
-    simpa using (C.continuous_coord.continuousAt.tendsto.comp hg).norm
-  have he := (((continuous_apply i).comp C.continuous_coord).continuousAt.tendsto.comp hw).norm
-  apply norm_le_zero_iff.mp
-  refine le_of_tendsto_of_tendsto' he ht fun n ↦ ?_
-  simpa only [Function.comp_apply, one_pow, one_mul] using
-    C.norm_coord_iterate_le_of_abs_scale_le hi (j n) (g n)
-
-/-- If infinitely many orbits leave each compact set, then each neighborhood of
-one contains a nonidentity limit of late iterates that the inverse contracts. -/
+include C in
+/-- Suppose the group is locally compact and `g n` tends to one.
+If infinitely many orbits leave each compact set, every neighborhood of one
+contains a nonidentity limit of late iterates that the inverse contracts. -/
 theorem exists_tendsto_iterate_mem_contractingSubgroup_symm [LocallyCompactSpace G]
     {g : ℕ → G} (hg : Tendsto g atTop (𝓝 1)) {U : Set G} (hu : U ∈ 𝓝 1)
     (h : ∀ K : Set G, IsCompact K → ∃ᶠ i in atTop, ∃ n : ℕ, D^[n] (g i) ∉ K) :
