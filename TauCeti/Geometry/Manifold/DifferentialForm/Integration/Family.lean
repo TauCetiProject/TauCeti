@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Integrals of continuous families of top forms
@@ -29,9 +30,9 @@ Cover `K` by finitely many charts whose coordinate images lie in compact subsets
 targets (`TauCeti.exists_finite_precompact_chart_cover`). The integral is a finite sum of integrals
 of signed coefficients over Borel pieces of the coordinate images
 (`TauCeti.integralTopForm_eq_sum_disjointed_chart_integrals`). By compactness of `B_i`, joint
-continuity makes the coefficients of `θ_p` uniformly close to those of `θ_(p₀)` on `B_i` for `p`
-near `p₀`, and `B_i` has finite Haar measure, so each piece of the integral depends continuously on
-`p`.
+continuity makes the coefficients of `θ_p` converge uniformly on `B_i` to those of `θ_(p₀)` as
+`p → p₀`, and `B_i` has finite Haar measure, so each piece of the integral depends continuously on
+`p` (`TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub`).
 
 The main instance is the integral `∫_M β ∧ θ_p` of a fixed smooth `k`-form `β` against one-forms
 `θ_p` whose sections `(p, x) ↦ θ_p x` of the cotangent bundle are jointly continuous
@@ -88,33 +89,28 @@ private theorem continuous_setIntegral_signedInChartAt [MeasurableSpace E] {ν :
   set c : P → E → ℝ := fun p y ↦ (θ p).inChartAt α y b
   have hc : ContinuousOn (fun q : P × E ↦ c q.1 q.2) (univ ×ˢ T) :=
     (continuous_eval_const (b : Fin k → E)).comp_continuousOn hθ
-  refine continuous_iff_continuousAt.2 fun p₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hνB : ν B < ⊤ := hB.measure_lt_top
-  set δ := ε / (ν.real B + 1)
-  have hδ : 0 < δ := div_pos hε (by positivity)
-  -- By compactness of `B`, the coefficients of `θ p` are uniformly `δ`-close to those of `θ p₀`
-  -- on `B` for `p` near `p₀`.
-  obtain ⟨v, hv, hnear⟩ := hB.mem_uniformity_of_prod (f := c) (s := univ)
-    (hc.mono (prod_mono subset_rfl hBt)) (mem_univ p₀) (Metric.dist_mem_uniformity hδ)
-  rw [nhdsWithin_univ] at hv
-  filter_upwards [hv] with p hp
-  have hνA : ν A < ⊤ := (measure_mono hAB).trans_lt hνB
-  rw [dist_eq_norm, ← integral_sub (hint p) (hint p₀)]
-  refine (norm_setIntegral_le_of_norm_le_const (C := δ) hνA fun y hy ↦ ?_).trans_lt ?_
-  · -- On the chart target the signed coefficients are `±1` times the coefficients.
+  refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
+  -- By compactness of `B`, the coefficients of `θ p` converge to those of `θ p₀` uniformly on
+  -- `A ⊆ B` as `p → p₀`, and the signs have absolute value one.
+  have hU : TendstoUniformlyOn (fun p ↦ (θ p).signedInChartAt b α σ)
+      ((θ p₀).signedInChartAt b α σ) (𝓝 p₀) A := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun δ hδ ↦ ?_
+    obtain ⟨v, hv, hnear⟩ := hB.mem_uniformity_of_prod (f := c) (s := univ)
+      (hc.mono (prod_mono subset_rfl hBt)) (mem_univ p₀) (Metric.dist_mem_uniformity hδ)
+    rw [nhdsWithin_univ] at hv
+    filter_upwards [hv] with p hp y hy
     have hyT := hBt (hAB hy)
-    rw [RoughForm.signedInChartAt_apply, RoughForm.signedInChartAt_apply, dite_eq_left hyT,
-      dite_eq_left hyT, ← mul_sub, norm_mul]
+    rw [dist_comm, dist_eq_norm, RoughForm.signedInChartAt_apply, RoughForm.signedInChartAt_apply,
+      dite_eq_left hyT, dite_eq_left hyT, ← mul_sub, norm_mul]
     have hs : ‖((σ ⟨(extChartAt I α).symm y, (extChartAt I α).map_target hyT⟩ : ℤ) : ℝ)‖ = 1 := by
       rcases Int.units_eq_one_or (σ ⟨(extChartAt I α).symm y, (extChartAt I α).map_target hyT⟩)
         with h | h <;> rw [h] <;> simp
     rw [hs, one_mul, ← dist_eq_norm]
-    exact (hnear p hp y (hAB hy)).le
-  · calc δ * ν.real A ≤ δ * ν.real B := by
-          exact mul_le_mul_of_nonneg_left (measureReal_mono hAB hνB.ne) hδ.le
-      _ < ε := by
-          rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-          nlinarith [measureReal_nonneg (μ := ν) (s := B)]
+    exact hnear p hp y (hAB hy)
+  -- Uniform convergence on a set of finite measure gives convergence of the set integrals.
+  exact tendsto_integral_of_L1 (μ := ν.restrict A) _ (hint p₀).aestronglyMeasurable
+    (.of_forall hint)
+    (hU.tendsto_setLIntegral_enorm_sub ((measure_mono hAB).trans_lt hB.measure_lt_top).ne)
 
 variable [IsManifold I 1 M]
 
