@@ -19,6 +19,9 @@ On the Euclidean product `WithLp 2 (E × D)` of finite-dimensional real inner pr
 Fourier transform of a tensor product `(x, y) ↦ f x • g y` is the tensor product of the Fourier
 transforms of `f` and `g` (`Real.fourier_prod_smul`, and `Real.fourier_prod_mul` for scalar
 `g`), by Fubini's theorem: the character `𝐞 (-⟪(x, y), (ξ, η)⟫)` is `𝐞 (-⟪x, ξ⟫) 𝐞 (-⟪y, η⟫)`.
+The same holds for a tensor product read through a linear isometry `e : Z ≃ WithLp 2 (E × D)`,
+such as `ℝⁿ⁺ᵐ ≃ WithLp 2 (ℝⁿ × ℝᵐ)` (`Real.fourier_comp_linearIsometryEquiv_prod_smul` and
+`Real.fourier_comp_linearIsometryEquiv_prod_mul`).
 
 The partial Fourier transforms take the Fourier transform in one variable only:
 `Real.partialFourierSnd f (x, η) = 𝓕 (f (x, ·)) η` and
@@ -92,6 +95,29 @@ the product of the Fourier transforms of `f` and `g`. -/
 theorem fourier_prod_mul (f : E → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
     𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst * g p.snd) ζ = 𝓕 f ζ.fst * 𝓕 g ζ.snd :=
   fourier_prod_smul f g ζ
+
+section LinearIsometryEquiv
+
+variable {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+  [MeasurableSpace Z] [BorelSpace Z]
+
+/-- The Fourier transform of a tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)`: the transform of `z ↦ f (e z).1 • g (e z).2` is
+`ζ ↦ 𝓕 f (e ζ).1 • 𝓕 g (e ζ).2`. -/
+theorem fourier_comp_linearIsometryEquiv_prod_smul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) (f : E → ℂ)
+    (g : D → F) (ζ : Z) :
+    𝓕 (fun z ↦ f (e z).fst • g (e z).snd) ζ = 𝓕 f (e ζ).fst • 𝓕 g (e ζ).snd :=
+  (fourier_comp_linearIsometry e (fun p ↦ f p.fst • g p.snd) ζ).trans (fourier_prod_smul f g _)
+
+/-- The Fourier transform of a scalar tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)`: the transform of `z ↦ f (e z).1 * g (e z).2` is
+`ζ ↦ 𝓕 f (e ζ).1 * 𝓕 g (e ζ).2`. -/
+theorem fourier_comp_linearIsometryEquiv_prod_mul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) (f : E → ℂ)
+    (g : D → ℂ) (ζ : Z) :
+    𝓕 (fun z ↦ f (e z).fst * g (e z).snd) ζ = 𝓕 f (e ζ).fst * 𝓕 g (e ζ).snd :=
+  fourier_comp_linearIsometryEquiv_prod_smul e f g ζ
+
+end LinearIsometryEquiv
 
 /-- The Fourier transform of a tensor with its scalar factor in the second variable is
 the tensor of the Fourier transforms. -/
