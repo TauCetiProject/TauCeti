@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Coalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.Cointegral.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
@@ -276,6 +277,24 @@ theorem IsLeftInvariantIntegral.isRightInvariantIntegral (hl : h.IsLeftInvariant
   LinearMap.ext (f := h ∘ₗ HopfAlgebra.antipode R) (hl.map_antipode h1) ▸ hl.comp_antipode
 
 end Hopf
+
+section CommHopf
+
+variable [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
+
+open HopfAlgebra in
+/-- For a left invariant integral on a commutative Hopf algebra, contraction of the coproduct
+against `φ (· * S h)` is given by the antipode on the first factor of the coproduct of `h`. -/
+theorem IsLeftInvariantIntegral.tensorComponent_comul_mulRight_antipode
+    (hφ : φ.IsLeftInvariantIntegral) (x : H) {h : H} {ι : Type*}
+    (r : Coalgebra.Repr R h ι) :
+    LinearMap.tensorComponent (φ ∘ₗ LinearMap.mulRight R (antipode R h)) (comul x) =
+      ∑ i ∈ r.index, φ (x * antipode R (r.left i)) • r.right i := by
+  have hs := hφ.strong_invariance (ℛ R x) r.antipode
+  rw [← (ℛ R x).eq]
+  simpa [mul_comm] using hs
+
+end CommHopf
 
 section Field
 

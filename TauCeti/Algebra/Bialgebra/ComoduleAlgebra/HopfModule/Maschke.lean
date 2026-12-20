@@ -19,8 +19,8 @@ Let `H` be a commutative Hopf algebra over `R` and let `A` be an `H`-comodule al
 
   `n ↦ ∑ φ (f(n₀)₁ * S n₁) • f(n₀)₀`.
 
-So an equivariant map with an `A`-linear section has an equivariant `A`-linear section. The
-averaging operator is the composite of the coaction of `N`, the map `f ⊗ H` and the retraction
+An equivariant map with an `A`-linear right inverse has an equivariant `A`-linear right inverse.
+The averaging operator is the composite of the coaction of `N`, the map `f ⊗ H` and the retraction
 `TauCeti.Comodule.integralRetraction` of the coaction of `P`.
 
 Suppose that `R` is a commutative ring and that `A` is commutative. Then the affine group scheme
@@ -39,11 +39,13 @@ bundles by representations in characteristic zero.
 * `TauCeti.IsRelativeHopfModule.integralRetraction_tensorSMul`: the retraction of the coaction is
   linear over `A`.
 * `TauCeti.IsRelativeHopfModule.coact_hopfAverage`: the average is equivariant.
-* `TauCeti.IsRelativeHopfModule.exists_equivariant_section`: **Maschke's theorem**; an equivariant
-  map with an `A`-linear section has an equivariant `A`-linear section.
-* `TauCeti.Coalgebra.IsLinearlyReductive.exists_equivariant_section_of_projective`: over a linearly
-  reductive group, every equivariant surjection onto an equivariant module which is projective over
-  `A` has an equivariant `A`-linear section.
+* `TauCeti.IsRelativeHopfModule.exists_equivariant_rightInverse`: **Maschke's theorem**; an
+  equivariant map with an `A`-linear right inverse has an equivariant `A`-linear right inverse.
+* `TauCeti.IsRelativeHopfModule.exists_equivariant_rightInverse_of_surjective`: with a normalized
+  left invariant integral, an equivariant surjection onto an `A`-projective module splits.
+* `TauCeti.Coalgebra.IsLinearlyReductive.exists_equivariant_rightInverse_of_surjective`: over a
+  linearly reductive group, every equivariant surjection onto an equivariant module that is
+  projective over `A` has an equivariant `A`-linear right inverse.
 
 ## References
 
@@ -159,9 +161,10 @@ theorem hopfAverage_comp {g : P →ₗ[A] Q}
       LinearMap.restrictScalars_apply]
 
 /-- **Maschke's theorem for relative Hopf modules.** Let `H` have a left invariant integral `φ` with
-`φ 1 = 1`. An equivariant `A`-linear map which has an `A`-linear section has an equivariant
-`A`-linear section. -/
-theorem exists_equivariant_section (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1) {g : P →ₗ[A] N}
+`φ 1 = 1`. An equivariant `A`-linear map which has an `A`-linear right inverse has an equivariant
+`A`-linear right inverse. -/
+theorem exists_equivariant_rightInverse (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1)
+    {g : P →ₗ[A] N}
     (hg : ∀ p, coact (R := R) (C := H) (g p) = (g.restrictScalars R).rTensor H (coact p))
     {s : N →ₗ[A] P} (hs : g ∘ₗ s = .id) :
     ∃ t : N →ₗ[A] P, g ∘ₗ t = .id ∧
@@ -170,13 +173,24 @@ theorem exists_equivariant_section (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1
   rw [← hopfAverage_comp hg, hs]
   exact hopfAverage_eq_self h1 fun n ↦ by simp
 
+/-- If `H` has a left invariant integral `φ` with `φ 1 = 1`, every equivariant surjection onto a
+relative Hopf module which is projective over `A` has an equivariant `A`-linear right inverse. -/
+theorem exists_equivariant_rightInverse_of_surjective (hφ : φ.IsLeftInvariantIntegral)
+    (h1 : φ 1 = 1) [Module.Projective A N] {g : P →ₗ[A] N}
+    (hg : ∀ p, coact (R := R) (C := H) (g p) = (g.restrictScalars R).rTensor H (coact p))
+    (hsurj : Function.Surjective g) :
+    ∃ t : N →ₗ[A] P, g ∘ₗ t = .id ∧
+      ∀ n, coact (R := R) (C := H) (t n) = (t.restrictScalars R).rTensor H (coact n) := by
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property g .id hsurj
+  exact exists_equivariant_rightInverse hφ h1 hg hs
+
 end Average
 
 end IsRelativeHopfModule
 
 /-- Over a linearly reductive group, every equivariant surjection onto an equivariant module which
-is projective over `A` has an equivariant `A`-linear section. -/
-theorem Coalgebra.IsLinearlyReductive.exists_equivariant_section_of_projective
+is projective over `A` has an equivariant `A`-linear right inverse. -/
+theorem Coalgebra.IsLinearlyReductive.exists_equivariant_rightInverse_of_surjective
     {k : Type u} {H : Type v} {A N P : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
     (hH : IsLinearlyReductive.{u, v, u} k H) [Semiring A] [Algebra k A] [ComoduleAlgebra k H A]
     [AddCommMonoid N] [Module k N] [Module A N] [IsScalarTower k A N] [Comodule k H N]
@@ -187,9 +201,8 @@ theorem Coalgebra.IsLinearlyReductive.exists_equivariant_section_of_projective
       (g.restrictScalars k).rTensor H (Comodule.coact p)) (hsurj : Function.Surjective g) :
     ∃ t : N →ₗ[A] P, g ∘ₗ t = .id ∧ ∀ n, Comodule.coact (R := k) (C := H) (t n) =
       (t.restrictScalars k).rTensor H (Comodule.coact n) :=
-  have ⟨_, hs⟩ := Module.projective_lifting_property g .id hsurj
-  have h := hH.sSup_simpleCoefficientSubmodules_eq_top
-  IsRelativeHopfModule.exists_equivariant_section (isLeftInvariantIntegral_sweedlerIntegral h)
-    (sweedlerIntegral_one h) hg hs
+  let h := hH.sSup_simpleCoefficientSubmodules_eq_top
+  IsRelativeHopfModule.exists_equivariant_rightInverse_of_surjective
+    (isLeftInvariantIntegral_sweedlerIntegral h) (sweedlerIntegral_one h) hg hsurj
 
 end TauCeti

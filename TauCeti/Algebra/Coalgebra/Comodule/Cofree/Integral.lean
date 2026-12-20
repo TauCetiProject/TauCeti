@@ -104,15 +104,6 @@ end Semiring
 
 variable [CommSemiring H] [HopfAlgebra R H] [Comodule R H P] {φ : H →ₗ[R] R}
 
-/-- Strong invariance of the integral, with the antipode on the other factor. -/
-private theorem tensorComponent_comul (hφ : φ.IsLeftInvariantIntegral) (x : H) {h : H} {ι : Type*}
-    (r : Coalgebra.Repr R h ι) :
-    LinearMap.tensorComponent (φ ∘ₗ LinearMap.mulRight R (antipode R h)) (comul x) =
-      ∑ i ∈ r.index, φ (x * antipode R (r.left i)) • r.right i := by
-  have hs := hφ.strong_invariance (ℛ R x) r.antipode
-  rw [← (ℛ R x).eq]
-  simpa [mul_comm] using hs
-
 /-- For a left invariant integral, `TauCeti.Comodule.integralRetraction` is a morphism from the
 cofree comodule on `P`. -/
 theorem coact_integralRetraction (hφ : φ.IsLeftInvariantIntegral) (x : P ⊗[R] H) :
@@ -128,8 +119,8 @@ theorem coact_integralRetraction (hφ : φ.IsLeftInvariantIntegral) (x : P ⊗[R
     induction coact (R := R) (C := H) p with
     | add x y hx hy => simp only [map_add, TensorProduct.add_tmul, Finset.sum_add_distrib, hx, hy]
     | tmul p x =>
-      rw [LinearMap.lTensor_tmul, LinearMap.comp_apply, tensorComponent_comul hφ x r,
-        TensorProduct.tmul_sum]
+      rw [LinearMap.lTensor_tmul, LinearMap.comp_apply,
+        hφ.tensorComponent_comul_mulRight_antipode x r, TensorProduct.tmul_sum]
       simp [TensorProduct.smul_tmul]
 
 end TauCeti.Comodule
