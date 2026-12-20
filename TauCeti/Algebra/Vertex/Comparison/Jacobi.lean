@@ -76,11 +76,9 @@ theorem hasExponentVacuum_iff_toNativeFields_vacuum (A : FormalVertexAxioms R V)
   · intro hF
     apply (hasExponentVacuum_iff A Y).mpr
     intro j
-    have h := congrArg (fun F : VertexOperator R M => F[[-j - 1]]) hF
-    rw [ncoeff_toNativeFields, VertexOperator.ncoeff_idField] at h
-    have hi : -(-j - 1) - 1 = j := by omega
-    rw [hi] at h
-    simpa only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero] using h
+    rw [← coeff_toNativeFields Y hR, hF, VertexOperator.coeff_eq_ncoeff,
+      VertexOperator.ncoeff_idField]
+    simp only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero]
 
 /-- The full exponent-indexed Jacobi identity, with every integer upper index. -/
 def HasExponentJacobi (A : FormalVertexAxioms R V) (Y : StateCoefficients R V M) : Prop :=
@@ -183,11 +181,9 @@ theorem toNativeWeakModule_field (A : FormalVertexAxioms R V)
 theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficients_vacuum
     {A : FormalVertexAxioms R V} (B : A.WeakModule M) :
     HasExponentVacuum A (LinearMap.toVertexExponentCoefficients B.field) := by
-  apply (hasExponentVacuum_iff A _).mpr
-  intro j
-  rw [LinearMap.toVertexExponentCoefficients_apply]
-  rw [VertexOperator.coeff_eq_ncoeff, B.ncoeff_field_vacuum]
-  simp only [sub_eq_iff_eq_add, neg_add_cancel, neg_eq_zero]
+  apply (hasExponentVacuum_iff_toNativeFields_vacuum A _
+    B.field.toVertexExponentCoefficients_isRegular).mpr
+  rw [LinearMap.toNativeFields_toVertexExponentCoefficients, B.field_vacuum]
 
 /-- Native weak modules recover the full integer-indexed exponent Jacobi identity. -/
 theorem _root_.TauCeti.FormalVertexAxioms.WeakModule.toVertexExponentCoefficients_jacobi
