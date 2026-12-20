@@ -38,7 +38,7 @@ homomorphisms on invariant functions.
 * `TauCeti.InvariantWordAlgebra.ι_freeGroupLift_comp_eq`: compatibility with word substitution.
 * `TauCeti.InvariantWordAlgebra.ι_comp_eq`: compatibility with reindexing.
 * `TauCeti.InvariantWordAlgebra.reindex` and `TauCeti.InvariantWordAlgebra.ι_reindex`: the pullback
-  of an invariant function along a reindexing, and its class.
+  of invariant functions along a reindexing as a homomorphism of algebras, and its class.
 * `TauCeti.InvariantWordAlgebra.lift`: the homomorphism induced by a compatible family.
 * `TauCeti.InvariantWordAlgebra.lift_ι` and `TauCeti.InvariantWordAlgebra.lift_comp_ι`: its value on
   generator classes.
@@ -203,10 +203,16 @@ theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
   simpa [Function.comp_def] using ι_freeGroupLift_comp_eq (q := q) γ (FreeGroup.of ∘ g) f h
     (by intro R x hx; simpa [Function.comp_def] using pull R x hx)
 
-/-- The pullback of an invariant function along a reindexing of the coordinates. -/
-def reindex (g : Fin m → Fin n) (f : invariants N φ hφ m) : invariants N φ hφ n :=
-  ⟨fun R x ↦ f.val R (x ∘ g), fun a x ↦ f.property.1 a (x ∘ g),
+/-- The pullback of invariant functions along a reindexing of the coordinates, as a homomorphism of
+algebras. -/
+def reindex (g : Fin m → Fin n) : invariants N φ hφ m →ₐ[k] invariants N φ hφ n where
+  toFun f := ⟨fun R x ↦ f.val R (x ∘ g), fun a x ↦ f.property.1 a (x ∘ g),
     fun R y x ↦ f.property.2 R y (x ∘ g)⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
 
 @[simp]
 theorem reindex_apply (g : Fin m → Fin n) (f : invariants N φ hφ m) (R : CommAlgCat.{a} k)
