@@ -80,14 +80,14 @@ theorem positiveBorel_le_iff {S : Subalgebra K U} :
     positiveBorel D q ≤ S ↔ (∀ i, e D q i ∈ S) ∧ ∀ y, k D q y ∈ S := by
   rw [positiveBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
     Set.range_subset_iff, Set.range_subset_iff]
-  rfl
+  simp only [SetLike.mem_coe]
 
 /-- A subalgebra contains `B₋` if and only if it contains all `Fᵢ` and `K_y`. -/
 theorem negativeBorel_le_iff {S : Subalgebra K U} :
     negativeBorel D q ≤ S ↔ (∀ i, f D q i ∈ S) ∧ ∀ y, k D q y ∈ S := by
   rw [negativeBorel_def, Algebra.adjoin_le_iff, Set.union_subset_iff,
     Set.range_subset_iff, Set.range_subset_iff]
-  rfl
+  simp only [SetLike.mem_coe]
 
 @[simp]
 theorem e_mem_positiveBorel (i : ι) : e D q i ∈ positiveBorel D q :=
@@ -104,6 +104,22 @@ theorem f_mem_negativeBorel (i : ι) : f D q i ∈ negativeBorel D q :=
 @[simp]
 theorem k_mem_negativeBorel (y : Y) : k D q y ∈ negativeBorel D q :=
   Algebra.subset_adjoin (Or.inr ⟨y, rfl⟩)
+
+@[simp]
+theorem simpleK_mem_positiveBorel (i : ι) : simpleK D q i ∈ positiveBorel D q := by
+  simp [simpleK_def]
+
+@[simp]
+theorem simpleKInv_mem_positiveBorel (i : ι) : simpleKInv D q i ∈ positiveBorel D q := by
+  simp [simpleKInv_def]
+
+@[simp]
+theorem simpleK_mem_negativeBorel (i : ι) : simpleK D q i ∈ negativeBorel D q := by
+  simp [simpleK_def]
+
+@[simp]
+theorem simpleKInv_mem_negativeBorel (i : ι) : simpleKInv D q i ∈ negativeBorel D q := by
+  simp [simpleKInv_def]
 
 /-- The positive half lies in the positive Borel subalgebra. -/
 @[simp]
@@ -131,12 +147,12 @@ theorem isHopfSubalgebra_positiveBorel : (positiveBorel D q).IsHopfSubalgebra :=
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_e]
       exact add_mem (Subalgebra.tmul_mem_range_map_val (he i) (one_mem _))
-        (Subalgebra.tmul_mem_range_map_val (simpleK_def D q i ▸ hk _) (he i))
+        (Subalgebra.tmul_mem_range_map_val (simpleK_mem_positiveBorel D q i) (he i))
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_k]
       exact Subalgebra.tmul_mem_range_map_val (hk y) (hk y)
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_e]
-      exact neg_mem (mul_mem (simpleKInv_def D q i ▸ hk _) (he i))
+      exact neg_mem (mul_mem (simpleKInv_mem_positiveBorel D q i) (he i))
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_k]
       exact hk _
 
@@ -147,13 +163,13 @@ theorem isHopfSubalgebra_negativeBorel : (negativeBorel D q).IsHopfSubalgebra :=
   refine Subalgebra.IsHopfSubalgebra.adjoin ?_ ?_
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_f]
-      exact add_mem (Subalgebra.tmul_mem_range_map_val (hf i) (simpleKInv_def D q i ▸ hk _))
+      exact add_mem (Subalgebra.tmul_mem_range_map_val (hf i) (simpleKInv_mem_negativeBorel D q i))
         (Subalgebra.tmul_mem_range_map_val (one_mem _) (hf i))
     · rw [bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_k]
       exact Subalgebra.tmul_mem_range_map_val (hk y) (hk y)
   · rintro _ (⟨i, rfl⟩ | ⟨y, rfl⟩)
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_f]
-      exact neg_mem (mul_mem (hf i) (simpleK_def D q i ▸ hk _))
+      exact neg_mem (mul_mem (hf i) (simpleK_mem_negativeBorel D q i))
     · rw [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap, antipodeLinearEquiv_k]
       exact hk _
 
