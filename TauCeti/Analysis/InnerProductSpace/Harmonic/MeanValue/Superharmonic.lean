@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.Average.Sphere
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Mollification
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Sphere means of superharmonic functions
@@ -28,7 +28,9 @@ The comparison uses the Dirichlet problem on the ball. A continuous minorant `φ
 principle for superharmonic functions puts `h` below `s` in the ball, and the mean-value property of
 `h` on the smaller spheres turns this into a comparison of means: the average of `φ` over
 `sphere x R` is `h x`, which is also the average of `h` over every `sphere x r` with `r < R`. The
-limit at the centre comes from lower semicontinuity of `s`.
+limit at the centre comes from lower semicontinuity of `s`. The ball means are nonincreasing as
+well, because the real part of `s` is locally integrable with the super-mean-value property
+(`TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`).
 
 ## Main declarations
 
@@ -140,46 +142,22 @@ theorem IsSuperharmonicOn.tendsto_sphereMean [Nontrivial E] (hs : IsSuperharmoni
 
 /-- **Monotonicity of the ball means.** If a superharmonic function `s` on an open set `Ω` has
 `closedBall x R` in its domain, its means over the balls `ball x r` are nonincreasing in
-`r ∈ (0, R]`. -/
+`r ∈ (0, R]`. The real part of `s` is locally integrable with the super-mean-value property, so
+this is `TauCeti.setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le`. -/
 theorem IsSuperharmonicOn.antitoneOn_ballMean (hs : IsSuperharmonicOn s Ω) (hΩ : IsOpen Ω)
     (hsub : closedBall x R ⊆ Ω) : AntitoneOn (fun r ↦ ballMean s x r) (Ioc 0 R) := by
   intro r hr R' hR' hrR'
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In the trivial space every ball of positive radius is the whole space.
-    have hb {ρ : ℝ} (hρ : 0 < ρ) : ballMean s x ρ = ballMean s x 1 := by
-      have h₁ : ball x ρ = ball x 1 := by ext y; simp [Subsingleton.elim y x, hρ]
-      have h₂ : closedBall x ρ = closedBall x 1 := by ext y; simp [Subsingleton.elim y x, hρ.le]
-      simp only [ballMean_def, h₁, h₂]
-    exact (hb hR'.1).trans_le (hb hr.1).ge
-  have hsubr := (closedBall_subset_closedBall hr.2).trans hsub
+  have hsup : ∀ᵐ y, y ∈ Ω → ∀ ρ, 0 < ρ → closedBall y ρ ⊆ Ω →
+      ⨍ z in ball y ρ, (s z).toReal ≤ (s y).toReal := by
+    filter_upwards [(ae_restrict_iff' hΩ.measurableSet).1 (hs.ae_ne_top hΩ)]
+      with y hy hyΩ ρ hρ hyρ
+    simpa using EReal.toReal_le_toReal (hs.setAverage_toReal_le hΩ hρ hyρ) (EReal.coe_ne_bot _)
+      (hy hyΩ)
   have hsubR' := (closedBall_subset_closedBall hR'.2).trans hsub
   dsimp only
-  rw [hs.ballMean_eq_setAverage_toReal hΩ hsubr]
-  refine TauCeti.ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 ?_
-  -- Compare the sphere integrals of `φ` at radius `(R' / r) t` with those of `s` at radius `t`.
-  have hfin : ∀ᵐ e : E, x + e ∈ Ω → s (x + e) ≠ ⊤ :=
-    (quasiMeasurePreserving_add_left volume x).ae
-      ((ae_restrict_iff' hΩ.measurableSet).1 (hs.ae_ne_top hΩ))
-  refine setAverage_ball_le_setAverage_ball_of_ae_integral_toSphere_le hr.1 hR'.1
-    (((hs.locallyIntegrableOn hΩ).integrableOn_compact_subset hsubr
-      (isCompact_closedBall x r)).mono_set ball_subset_closedBall)
-    φ.continuous.continuousOn.integrableOn_ball ?_
-  filter_upwards [volume.ae_Ioi_ae_toSphere_of_ae hfin] with t ht htI hint
-  have hct : t ≤ R' / r * t := le_mul_of_one_le_left htI.1.le ((one_le_div hr.1).2 hrR')
-  have hctR : R' / r * t ≤ R' := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hr.1]
-    exact mul_le_mul_of_nonneg_left htI.2.le hR'.1.le
-  have hsph {ρ : ℝ} (hρ : 0 ≤ ρ) (θ : sphere (0 : E) 1) : x + ρ • (θ : E) ∈ closedBall x ρ := by
-    simp [norm_smul, abs_of_nonneg hρ]
-  -- The chain `⨍ φ ≤ sphereMean s (R' / r * t) ≤ sphereMean s t ≤ ⨍ s` on the two spheres.
-  have h₁ := φ.average_toSphere_le_sphereMean (μ := volume) fun y hy ↦
-    hφ y (closedBall_subset_closedBall hctR (sphere_subset_closedBall hy))
-  have h₂ := hs.antitoneOn_sphereMean (μ := volume) hsubR' ⟨htI.1, hct.trans hctR⟩
-    ⟨htI.1.trans_le hct, hctR⟩ hct
-  have h₃ := sphereMean_le_average_toReal (s := s) (μ := volume) htI.1.le hint <|
-    (ht htI.1).mono fun θ hθ ↦ hθ (hsubr (closedBall_subset_closedBall htI.2.le (hsph htI.1.le θ)))
-  have h := EReal.coe_le_coe_iff.1 (h₁.trans (h₂.trans h₃))
-  rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul] at h
-  exact le_of_mul_le_mul_left h (inv_pos.2 (volume : Measure E).toSphere_real_univ_pos)
+  rw [hs.ballMean_eq_setAverage_toReal hΩ ((closedBall_subset_closedBall hr.2).trans hsub),
+    hs.ballMean_eq_setAverage_toReal hΩ hsubR']
+  exact EReal.coe_le_coe_iff.2 (setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le hΩ
+    (hs.locallyIntegrableOn hΩ) hsup hr.1 hrR' hsubR')
 
 end TauCeti

@@ -32,8 +32,6 @@ sphere the sphere mean is its usual average (`ContinuousOn.sphereMean_coe_eq_ave
   lower bounds.
 * `TauCeti.le_sphereMean_of_forall_le`: a constant lower bound on the sphere bounds the mean.
 * `ContinuousOn.sphereMean_coe_eq_average`: agreement with the average for continuous data.
-* `TauCeti.sphereMean_le_average_toReal`: the mean is at most the average of the real part
-  when that is integrable and the function is finite almost everywhere on the sphere.
 -/
 
 public section
@@ -108,21 +106,6 @@ theorem _root_.ContinuousOn.sphereMean_coe_eq_average [BorelSpace E] [FiniteDime
       congrArg (fun g ↦ ⨍ θ, g θ ∂μ.toSphere) (funext fun θ ↦ hφ (hmem θ))
     rw [← havg]
     exact φ.average_toSphere_le_sphereMean fun y hy ↦ (congrArg Real.toEReal (hφ hy)).le
-
-/-- The mean of a function over the sphere `sphere x r`, `0 ≤ r`, is at most the average of its
-real part, as soon as that real part is integrable on the sphere and the function is finite
-almost everywhere there. -/
-theorem sphereMean_le_average_toReal [BorelSpace E] [FiniteDimensional ℝ E]
-    [IsFiniteMeasure μ.toSphere] (hr : 0 ≤ r)
-    (hint : Integrable (fun θ : sphere (0 : E) 1 ↦ (s (x + r • (θ : E))).toReal) μ.toSphere)
-    (hae : ∀ᵐ θ : sphere (0 : E) 1 ∂μ.toSphere, s (x + r • (θ : E)) ≠ ⊤) :
-    sphereMean s x r μ ≤ ((⨍ θ, (s (x + r • (θ : E))).toReal ∂μ.toSphere : ℝ) : EReal) := by
-  refine sphereMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 <| average_mono_ae ?_ hint ?_
-  · exact (φ.continuous.comp (by fun_prop)).integrable_of_hasCompactSupport (.of_compactSpace _)
-  filter_upwards [hae] with θ hθ
-  have hle := hφ (x + r • (θ : E)) (by simp [norm_smul, abs_of_nonneg hr])
-  exact EReal.coe_le_coe_iff.1 (hle.trans_eq
-    (EReal.coe_toReal hθ (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) hle)).symm)
 
 end Normed
 
