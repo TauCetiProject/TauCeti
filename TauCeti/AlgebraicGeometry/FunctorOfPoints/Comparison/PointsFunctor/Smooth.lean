@@ -6,29 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Separated
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 
 /-!
-# Étale charts of the points of a smooth scheme
+# Étale charts and atlases of the points of a smooth scheme
 
 Let `Y` be a scheme over `Spec R`, smooth of relative dimension `d`. Every point of `Y` lies in an
 open `U` whose points form the locus of an étale chart (`TauCeti.FunctorOfPoints.EtaleChart`) of
-the points functor of `Y`.
+the points functor of `Y`. If moreover `Y` is separated and quasi-compact over `Spec R`, finitely
+many such charts cover all points with values in fields, so the points functor of `Y` has an atlas
+(`TauCeti.FunctorOfPoints.HasAtlas`).
 
 ## Main results
 
 * `TauCeti.CommAlgCat.exists_etaleChart_locus_eq_openPoints`: every point of a scheme smooth of
   relative dimension `d` over `Spec R` has an open neighbourhood whose points are the locus of an
   étale chart of dimension `d`.
+* `TauCeti.CommAlgCat.hasAtlas_pointsFunctor_obj`: the points functor of a scheme smooth of
+  relative dimension `d`, separated and quasi-compact over `Spec R`, has an atlas of dimension `d`.
 
 ## References
 
 * `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
-  `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declaration
-  `New.Variety.exists_etaleChart_of_smooth`, whose `isOpenSubfunctor_of_landsIn` step is
-  replaced here by `TauCeti.CommAlgCat.range_pointsFunctor_map`); Apache 2.0, Copyright 2026
-  Anthropic, PBC.
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declarations
+  `New.Variety.exists_etaleChart_of_smooth` and `New.Variety.hasAtlas_algPointsOf`); Apache 2.0,
+  Copyright 2026 Anthropic, PBC. There the scheme is assumed proper; separated and quasi-compact
+  suffice. The step `isOpenSubfunctor_of_landsIn` is replaced here by
+  `TauCeti.CommAlgCat.range_pointsFunctor_map`.
 -/
 
 public section
@@ -65,5 +71,25 @@ theorem exists_etaleChart_locus_eq_openPoints (d : ℕ) [SmoothOfRelativeDimensi
     exact hy
   · rw [EtaleChart.locus_map, EtaleChart.locus_map_eq_top _ _ _ (EtaleChart.locus_ofEtale B x hx),
       Subfunctor.image_top, range_pointsFunctor_map]
+
+/-- **Smooth schemes have an atlas.** If `Y` is smooth of relative dimension `d`, separated and
+quasi-compact over `Spec R`, its points functor has an atlas of dimension `d`: it is separated, and
+finitely many étale charts contain all its points with values in fields. -/
+theorem hasAtlas_pointsFunctor_obj (d : ℕ) [SmoothOfRelativeDimension d Y.hom] [IsSeparated Y.hom]
+    [QuasiCompact Y.hom] : HasAtlas ((pointsFunctor R).obj Y) d where
+  isSeparated := isSeparated_opOp_comp_pointsFunctor_obj Y
+  exists_finite_charts := by
+    have : CompactSpace Y.left := QuasiCompact.compactSpace_of_compactSpace Y.hom
+    choose U c hU hc using exists_etaleChart_locus_eq_openPoints (Y := Y) d
+    obtain ⟨T, hT⟩ := finite_cover_nhds fun y ↦ (U y).isOpen.mem_nhds (hU y)
+    refine ⟨c '' T, T.finite_toSet.image _, fun K hK x ↦ ?_⟩
+    -- A point with values in a field lies in an open as soon as its closed point does.
+    let := hK.toField
+    obtain ⟨y, hyT, hy⟩ :=
+      Set.mem_iUnion₂.1 (hT ▸ Set.mem_univ (pointHom x (IsLocalRing.closedPoint K)))
+    refine ⟨c y, ⟨y, hyT, rfl⟩, ?_⟩
+    rw [hc, mem_openPoints_iff_forall]
+    intro p
+    rwa [Subsingleton.elim p (IsLocalRing.closedPoint K)]
 
 end TauCeti.CommAlgCat
