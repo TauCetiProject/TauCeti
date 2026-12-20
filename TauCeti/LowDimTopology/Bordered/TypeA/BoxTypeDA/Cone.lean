@@ -31,10 +31,9 @@ homomorphism (`TauCeti.TypeDAHom.map_blockMatrix_cone_add`). This gives the addi
   the blocks of the block matrix of a mapping cone.
 * `TauCeti.TypeDAHom.map_blockMatrix_cone_add`: along a path from `Z` to `Z'`, multilinear maps of
   the entries of the block matrix of a mapping cone are additive in the homomorphism.
-* `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_eq_zero_or`: the corner of the block matrix of the
-  mapping cone of the identity has entries `0` or an idempotent.
-* `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_zero_last`: on the whole tuple of inputs, that
-  corner is the diagonal of idempotents when there are no inputs, and `0` otherwise.
+* `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr`: the corner of the block matrix of the mapping
+  cone of the identity is the diagonal of idempotents on empty blocks of inputs, and `0` otherwise;
+  `TauCeti.TypeDAHom.blockMatrix_cone_id_inl_inr_zero_last` is its value on the whole tuple.
 * `TauCeti.TypeDAHom.map_blockMatrix_cone_id_eq_zero`: along a path from the source to the target
   of length other than one, multilinear maps vanishing on idempotent inputs vanish on the entries
   of the block matrix of the mapping cone of the identity.
@@ -171,35 +170,26 @@ section IdentityBlock
 variable [Fintype Z] [DecidableEq Z] [CharP R 2] (Q : TypeDAStructure dC dA ιA Z)
   (hι : ∀ s, IsIdempotentElem (ιA s)) (hdι : ∀ s, dA (ιA s) = 0)
 
-/-- The block matrix of the mapping cone of the identity, from the generators of the source to
-those of the target, has entries `0` or an idempotent `ιA s`: the identity has only the diagonal
-coefficient of length zero. -/
-theorem blockMatrix_cone_id_inl_inr_eq_zero_or {n : ℕ} (c : Fin n → C)
-    (x x' : Fin (n + 1)) (z z' : Z) :
-    (id Q hι hdι).cone.blockMatrix c x x' (.inl z) (.inr z') = 0 ∨
-      ∃ s, (id Q hι hdι).cone.blockMatrix c x x' (.inl z) (.inr z') = ιA s := by
+/-- The block matrix of the mapping cone of the identity, from a generator `z` of the source to a
+generator `z'` of the target, is `ιA (idem z)` on an empty block of inputs (`x = x'`) when
+`z = z'`, and `0` otherwise: the identity has only the diagonal coefficient of length zero. -/
+theorem blockMatrix_cone_id_inl_inr {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) (z z' : Z) :
+    (id Q hι hdι).cone.blockMatrix c x x' (.inl z) (.inr z') =
+      if x = x' ∧ z = z' then ιA (Q.idem z) else 0 := by
   rw [blockMatrix_cone_inl_inr]
-  split_ifs
-  · rw [id_coeff_apply]
-    split_ifs
-    · rw [Matrix.diagonal_apply]
-      split_ifs
-      exacts [Or.inr ⟨_, rfl⟩, Or.inl rfl]
-    · exact Or.inl rfl
-  · exact Or.inl rfl
+  by_cases hxx : x = x'
+  · subst hxx
+    simp [id_coeff_apply, Matrix.diagonal_apply]
+  · have : ¬((x : ℕ) ≤ x' ∧ (x' : ℕ) - x = 0) := fun h => hxx (Fin.ext (by omega))
+    split_ifs <;> simp_all [id_coeff_apply]
 
 /-- The block matrix of the mapping cone of the identity on the whole tuple of inputs, from a
 generator `z` of the source to a generator `z'` of the target, is `ιA (idem z)` when there are no
-inputs and `z = z'`, and `0` otherwise: the identity has only the diagonal coefficient of length
-zero. -/
+inputs and `z = z'`, and `0` otherwise. -/
 theorem blockMatrix_cone_id_inl_inr_zero_last {n : ℕ} (c : Fin n → C) (z z' : Z) :
     (id Q hι hdι).cone.blockMatrix c 0 (Fin.last n) (.inl z) (.inr z') =
       if n = 0 ∧ z = z' then ιA (Q.idem z) else 0 := by
-  rw [blockMatrix_cone_inl_inr, dite_eq_left (by simp), id_coeff_apply]
-  by_cases hn : n = 0
-  · subst hn
-    simp [Matrix.diagonal_apply]
-  · simp [hn]
+  simp [blockMatrix_cone_id_inl_inr, eq_comm (a := (0 : Fin (n + 1)))]
 
 /-- **Along a path from the source to the target of length `k ≠ 1`, a multilinear map of the
 entries of the block matrix of the mapping cone of the identity vanishes**, if it vanishes on
@@ -218,10 +208,11 @@ theorem map_blockMatrix_cone_id_eq_zero {N : Type*} [AddCommGroup N] [Module R N
   have hk2 : 2 ≤ k := by
     have := t.isLt
     omega
-  rcases blockMatrix_cone_id_inl_inr_eq_zero_or Q hι hdι c (x t.castSucc) (x t.succ) a b
-    with h | ⟨s, h⟩
-  · exact Φ.map_coord_zero t (by simp only [ha, hb, h])
-  · exact hΦ hk2 _ t s (by simp only [ha, hb, h])
+  -- At the crossing step the entry is `0` or an idempotent.
+  have hstep := blockMatrix_cone_id_inl_inr Q hι hdι c (x t.castSucc) (x t.succ) a b
+  split_ifs at hstep
+  · exact hΦ hk2 _ t (Q.idem a) (by simp only [ha, hb, hstep])
+  · exact Φ.map_coord_zero t (by simp only [ha, hb, hstep])
 
 end IdentityBlock
 
