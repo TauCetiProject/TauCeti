@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Relations
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
@@ -348,6 +348,16 @@ theorem polynomialRepresentation_orderedProdEval_y_apply (p : MvPolynomial (Fin 
   rw [hy]
   rw [← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, aeval_X_left_apply,
     Algebra.lsmul_apply]
+
+/-- An ambient polynomial family acts by pointwise multiplication. -/
+@[simp]
+theorem polynomialRepresentation_polynomialFamilyMap_apply
+    (p f : (Fin n → I) → MvPolynomial (Fin n) k) :
+    polynomialRepresentation P n F hF (polynomialFamilyMap P n p) f = p * f := by
+  funext i
+  simp [polynomialFamilyMap_apply, map_sum, LinearMap.sum_apply, map_mul,
+    mul_apply_eq_comp, polynomialRepresentation_orderedProdEval_y_apply,
+    polynomialRepresentation_e_apply, Pi.single_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The polynomial ring on each source sequence embeds in the presented algebra. -/
 theorem orderedProdEval_y_mul_e_injective (i : Fin n → I) :
