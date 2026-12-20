@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Rep.PermutationCoproduct
+public import TauCeti.RepresentationTheory.Rep.Permutation.Coproduct
 public import TauCeti.RepresentationTheory.Rep.Ihom
 public import TauCeti.CategoryTheory.Monoidal.Closed.Products
 
