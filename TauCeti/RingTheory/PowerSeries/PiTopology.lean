@@ -208,6 +208,8 @@ theorem hasSum_pow_succ_invOfUnit_one_sub {R : Type*} [Ring R]
     [TopologicalSpace R] {f : R⟦X⟧}
     (h : constantCoeff f = 0) :
     HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
+  -- First prove convergence for discrete coefficients, where the geometric tsum is available.
+  -- The local topology in hb deliberately replaces the ambient coefficient topology.
   have hb : let : TopologicalSpace R := ⊥;
       HasSum (fun j : ℕ => f ^ (j + 1)) ((1 - f).invOfUnit 1 - 1) := by
     let : TopologicalSpace R := ⊥
@@ -230,11 +232,14 @@ theorem hasSum_pow_succ_invOfUnit_one_sub {R : Type*} [Ring R]
     exact hs.hasSum
   have hc : ∀ d, Filter.Tendsto (fun s : Finset ℕ => coeff d (∑ j ∈ s, f ^ (j + 1)))
       (SummationFilter.unconditional ℕ).filter (pure (coeff d ((1 - f).invOfUnit 1 - 1))) := by
+    -- Extract the same discrete topology so the coefficient criterion reads hb with that
+    -- instance. Discrete convergence gives eventual equality, recorded as a pure-filter limit.
     extract_lets _ at hb
     have : DiscreteTopology R := discreteTopology_bot R
     have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp hb
     simpa only [nhds_discrete] using hcoeff
   rw [HasSum, tendsto_iff_coeff_tendsto]
+  -- Eventual equality implies convergence for the original, arbitrary coefficient topology.
   exact fun d => (hc d).mono_right (pure_le_nhds _)
 
 end PowerSeries.WithPiTopology

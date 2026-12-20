@@ -216,13 +216,6 @@ theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
   exact Nat.card_congr (Equiv.finsuppWeightEquiv
     (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) Nat.succ w)
 
-/-- The singleton-basis Fock weight-0 piece has rank 1. -/
-theorem finrank_weightPiece_singleton_zero [Nontrivial R] :
-    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 0) = 1 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 0),
-    Nat.card_eq_fintype_card]
-  decide
-
 /-- The singleton-basis Fock weight-1 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_one [Nontrivial R] :
     Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 1) = 1 := by

@@ -24,13 +24,13 @@ noncomputable section
 namespace TauCeti.Partition
 variable {I : Type*} [Fintype I]
 
-/-- Sort the existing Sigma creation coordinates by color, preserving multiplicities. -/
+/-- Sort exponent coordinates by color while preserving multiplicities. -/
 def colorExponentEquiv : ((Σ _ : ℕ, I) →₀ ℕ) ≃+ (I → ℕ →₀ ℕ) :=
   (Finsupp.domCongr ((Equiv.sigmaEquivProd ℕ I).trans
     ((Equiv.prodComm ℕ I).trans (Equiv.sigmaEquivProd I ℕ).symm))).trans
     Finsupp.sigmaFinsuppAddEquivPiFinsupp
 
-/-- The color slice records the actual original oscillator multiplicity. -/
+/-- The color slice records the multiplicity at each index. -/
 @[simp]
 theorem colorExponentEquiv_apply (d : (Σ _ : ℕ, I) →₀ ℕ) (i : I) (j : ℕ) :
     colorExponentEquiv d i j = d ⟨j, i⟩ := by
@@ -40,7 +40,7 @@ theorem colorExponentEquiv_apply (d : (Σ _ : ℕ, I) →₀ ℕ) (i : I) (j : �
     Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap_prod_mk, Equiv.sigmaEquivProd_apply]
 
 open Classical in
-/-- A single oscillator has its original multiplicity in exactly its own color. -/
+/-- A single exponent contributes only to its specified color. -/
 @[simp]
 theorem colorExponentEquiv_single (j : ℕ) (i : I) (v : ℕ) :
     colorExponentEquiv (Finsupp.single ⟨j, i⟩ v) = Pi.single i (Finsupp.single j v) := by
@@ -48,7 +48,7 @@ theorem colorExponentEquiv_single (j : ℕ) (i : I) (v : ℕ) :
   simp only [colorExponentEquiv_apply, Finsupp.single_apply, Pi.single_apply]
   split_ifs <;> simp_all
 
-/-- Total creation weight is the sum of the actual color-slice weights. -/
+/-- The weight of an exponent vector is the sum of its color-slice weights. -/
 theorem weight_eq_sum_weight_colorExponentEquiv (d : (Σ _ : ℕ, I) →₀ ℕ) :
     Finsupp.weight (fun p : Σ _ : ℕ, I => p.1 + 1) d =
       ∑ i : I, Finsupp.weight (fun j : ℕ => j + 1) (colorExponentEquiv d i) := by
@@ -84,7 +84,7 @@ theorem coloredPartitionEquiv_symm_apply (p : I → Σ n : ℕ, Nat.Partition n)
   simpa only [coloredPartitionEquiv_apply, Equiv.apply_symm_apply,
     colorExponentEquiv_apply] using congrArg (fun d : ℕ →₀ ℕ => d j) h
 
-/-- The profile's total size is the original monomial's positive creation weight. -/
+/-- The sum of the partition sizes is the weight of the exponent vector. -/
 theorem sum_fst_coloredPartitionEquiv (d : (Σ _ : ℕ, I) →₀ ℕ) :
     (∑ i : I, (coloredPartitionEquiv d i).1) =
       Finsupp.weight (fun p : Σ _ : ℕ, I => p.1 + 1) d :=
@@ -114,8 +114,8 @@ theorem coe_coloredFiberEquiv_symm_apply (n : ℕ)
     ((coloredFiberEquiv n).symm p).val = coloredPartitionEquiv.symm p.val := by
   simp only [coloredFiberEquiv, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply]
 
-/-- All-degree colored profiles have a finite index set in every creation weight. -/
-theorem finite_colored_profiles (n : ℕ) :
+/-- Colored partition profiles of a fixed total size form a finite type. -/
+instance instFiniteColoredProfiles (n : ℕ) :
     Finite {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} := by
   classical
   have hs : {p : Σ _ : ℕ, I | p.1 + 1 ≤ n}.Finite :=
@@ -192,7 +192,7 @@ theorem coloredProfilesSizeEquiv_symm_apply (n : ℕ)
     ((coloredProfilesSizeEquiv n).symm p).val i = ⟨p.1.val i, p.2 i⟩ := by
   simp only [coloredProfilesSizeEquiv, Equiv.symm_mk, Equiv.coe_fn_mk]
 
-/-- Every coefficient is the finite convolution of the native partition counts by color size. -/
+/-- The number of colored profiles is the convolution of partition counts over color sizes. -/
 theorem natCard_coloredProfiles_eq_sum_prod (n : ℕ) :
     Nat.card {p : I → Σ m : ℕ, Nat.Partition m // (∑ i, (p i).1) = n} =
       ∑ s : {s : I → ℕ // s ∈ Finset.piAntidiag Finset.univ n},

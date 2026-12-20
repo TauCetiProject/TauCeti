@@ -61,8 +61,7 @@ theorem parts_sigmaPartitionEquivFinsupp_symm (s : ℕ →₀ ℕ) :
 theorem fst_sigmaPartitionEquivFinsupp_symm (d : ℕ →₀ ℕ) :
     (sigmaPartitionEquivFinsupp.symm d).1 = Finsupp.weight (· + 1) d := by
   rw [← (sigmaPartitionEquivFinsupp.symm d).2.parts_sum,
-    parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset]
-  rfl
+    parts_sigmaPartitionEquivFinsupp_symm, Finsupp.sum_map_toMultiset, Finsupp.weight_apply]
 
 /-- The multiplicity vector of a partition `μ` takes at `r` the number of parts of `μ` equal to
 `r + 1`. -/
