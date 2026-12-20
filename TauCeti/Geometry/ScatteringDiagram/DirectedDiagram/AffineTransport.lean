@@ -5,6 +5,8 @@ Authors: Codex, Claude Code
 -/
 module
 
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.TransportComparison
+
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.AffineTransport
 public import TauCeti.Geometry.ScatteringDiagram.Path.Affine.Product
@@ -117,9 +119,8 @@ theorem active_image_eq_of_degree_comp
     (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     (D.image e E hE).active k = D.active k := by
   exact D.active_image_eq_of_modulus_le e E hE
-    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
-      (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-        PositiveDegreeMap.symm_degree_comp hdeg) k)
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k)
+    (E.symm_degreeMap_modulus_le_of_degree_comp hdeg k)
 
 /-- Transport an order-`a` admissible path to target order `k`, for `a ≥ E.degreeMap.modulus k`. -/
 def imageLevelPath (k : ℕ) {a : ℕ} (ha : E.degreeMap.modulus k ≤ a) :
@@ -302,9 +303,8 @@ theorem isLevelConsistent_image_iff_of_modulus_le {a k : ℕ}
 theorem isLevelConsistent_image_iff (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree)
     (k : ℕ) : (D.image e E hE).IsLevelConsistent k ↔ D.IsLevelConsistent k :=
   isLevelConsistent_image_iff_of_modulus_le e E hE
-    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
-      (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-        PositiveDegreeMap.symm_degree_comp hdeg) k)
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k)
+    (E.symm_degreeMap_modulus_le_of_degree_comp hdeg k)
 
 private theorem exists_levelShift (F : DirectedDiagram (d := d) h H κ) (k : ℕ) {a : ℕ}
     (ha : E.degreeMap.modulus k ≤ a) (x : WallComplement ((D.image e E hE).levelSupport k))
@@ -343,23 +343,15 @@ theorem LevelTransportEquiv.image {F : DirectedDiagram (d := d) h H κ} {k a : �
     (D.image e E hE).LevelTransportEquiv (F.image e E hE) k := by
   have hDk := ((D.levelTransportEquiv_self_iff a).mp (hDF.trans hDF.symm)).image e E hE ha
   have hFk := ((F.levelTransportEquiv_self_iff a).mp (hDF.symm.trans hDF)).image e E hE ha
-  refine ((D.image e E hE).levelTransportEquiv_iff (F.image e E hE) k).mpr
-    fun x y x' y' p q hx hy => ?_
-  obtain ⟨ux, vx, px, qx, huvx, hpx, hqx⟩ := D.exists_levelShift e E hE F k ha x x' hx
-  obtain ⟨uy, vy, py, qy, huvy, hpy, hqy⟩ := D.exists_levelShift e E hE F k ha y y' hy
-  obtain ⟨rD⟩ := D.exists_levelPath a ux uy; obtain ⟨rF⟩ := F.exists_levelPath a vx vy
-  have h1 := hDk.levelPathProduct_eq p
-    ((px.comp ((D.imageLevelPath e E hE k ha).mapPath rD)).comp py.reverse)
-  have h2 := hFk.levelPathProduct_eq q
-    ((qx.comp ((F.imageLevelPath e E hE k ha).mapPath rF)).comp qy.reverse)
-  simp only [levelPathProduct_comp, levelPathProduct_reverse, hpx, hpy, hqx, hqy, inv_one,
-    one_mul, mul_one] at h1 h2
-  rw [levelPathProduct_image] at h1 h2
-  exact h1.trans ((congrArg _ ((D.levelTransportEquiv_iff F a).mp hDF rD rF huvx huvy)).trans
-    h2.symm)
+  refine levelTransportEquiv_of_mapPath (D.imageLevelPath e E hE k ha)
+    (F.imageLevelPath e E hE k ha) hDk hFk (D.exists_levelShift e E hE F k ha) ?_
+  intro _ _ _ _ p q hx hy
+  rw [levelPathProduct_image, levelPathProduct_image,
+    (D.levelTransportEquiv_iff F a).mp hDF p q hx hy]
 
-/-- Transport equivalence survives a change of coordinates at all orders. At a fixed
-cutoff one instead needs matching degrees or compatible bounds in both directions. -/
+/-- Transport equivalence survives a change of coordinates at all orders. At a fixed cutoff,
+a forward modulus bound suffices for preservation. Mutual bounds suffice for preservation and
+reflection. -/
 theorem TransportEquiv.image {F : DirectedDiagram (d := d) h H κ} (hDF : D.TransportEquiv F) :
     (D.image e E hE).TransportEquiv (F.image e E hE) :=
   ((D.image e E hE).transportEquiv_iff _).mpr fun k =>
@@ -385,9 +377,8 @@ theorem levelTransportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ}
     (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
     (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F k :=
   levelTransportEquiv_image_iff_of_modulus_le e E hE
-    (E.degreeMap_modulus_le_of_degree_comp hdeg k) (E.symm.degreeMap_modulus_le_of_degree_comp
-      (by simpa only [DirectedWallSpaces.CoordinateChange.symm_degreeEquiv] using
-        PositiveDegreeMap.symm_degree_comp hdeg) k)
+    (E.degreeMap_modulus_le_of_degree_comp hdeg k)
+    (E.symm_degreeMap_modulus_le_of_degree_comp hdeg k)
 
 /-- Transport preserves the original walls, outgoing added walls and consistency. -/
 theorem IsOutgoingCompletion.image {F : DirectedDiagram (d := d) h H (ι ⊕ κ)}

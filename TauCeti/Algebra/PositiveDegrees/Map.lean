@@ -344,11 +344,5 @@ theorem ofAddEquiv_modulus_le_iff (T : N ≃+ M) (hT) (k l : ℕ) :
       ∀ n ∈ d.monoid, e.degree (T n) ≤ k → d.degree n ≤ l :=
   ofInjectiveOn_modulus_le_iff _ _ _ _ _
 
-theorem symm_degree_comp {Γ Γ' : Type*} [AddCommMonoid Γ] [AddCommMonoid Γ']
-    {d : PositiveDegrees Γ} {d' : PositiveDegrees Γ'} {T : Γ ≃+ Γ'}
-    (hdeg : d'.degree.comp (T : Γ →+ Γ') = d.degree) :
-    d.degree.comp (T.symm : Γ' →+ Γ) = d'.degree :=
-  AddMonoidHom.ext fun n => by simpa using (DFunLike.congr_fun hdeg (T.symm n)).symm
-
 end PositiveDegreeMap
 end TauCeti

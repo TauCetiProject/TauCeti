@@ -39,9 +39,13 @@ abbrev Point := CommonWallComplement D.levelSupport
 /-- Transport off-wall points and admissible segments along an equality of directed diagrams. -/
 def castPoint {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂) :
     D₁.Point ⥤q D₂.Point := hD ▸ Prefunctor.id D₁.Point
-theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
+
+@[simp] theorem castPoint_refl : castPoint (D₁ := D) rfl = Prefunctor.id D.Point := (rfl)
+
+@[simp] theorem castPoint_obj_val {D₁ D₂ : DirectedDiagram (d := d) h H ι} (hD : D₁ = D₂)
     (x : D₁.Point) : ((castPoint hD).obj x).val = x.val := by subst hD; rfl
-private theorem project_path_restrict {x y : D.Point} (p : Quiver.Path x y) {k l : ℕ}
+
+@[simp] theorem project_path_restrict {x y : D.Point} (p : Quiver.Path x y) {k l : ℕ}
     (hkl : k ≤ l) :
     (restrictPrefunctor (D.levelSupport l) (Set.inclusion (D.active_mono hkl))).mapPath
         ((CommonWallComplement.projectPrefunctor l).mapPath p) =
@@ -57,23 +61,27 @@ def pathProduct {x y : D.Point} (p : Quiver.Path x y) :
       have hp := D.truncationMap_levelPathProduct hkl
         ((CommonWallComplement.projectPrefunctor l).mapPath p)
       rwa [D.project_path_restrict p hkl] at hp⟩
+/-- Projection to order `k` computes the product of the projected path. -/
 @[simp] theorem projection_pathProduct (k : ℕ) {x y : D.Point} (p : Quiver.Path x y) :
     projection k (D.pathProduct p) =
       D.levelPathProduct k ((CommonWallComplement.projectPrefunctor k).mapPath p) := by
   rw [projection_apply]; rfl
 
+/-- The constant path has identity product. -/
 @[simp] theorem pathProduct_nil (x : D.Point) :
     D.pathProduct (Quiver.Path.nil : Quiver.Path x x) = 1 := by
   apply CompletedGroup.ext
   intro k
   simp
 
+/-- Concatenation multiplies path products with the later path on the left. -/
 @[simp] theorem pathProduct_comp {x y z : D.Point} (p : Quiver.Path x y) (q : Quiver.Path y z) :
     D.pathProduct (p.comp q) = D.pathProduct q * D.pathProduct p := by
   apply CompletedGroup.ext
   intro k
   simp
 
+/-- Reversing a path inverts its product. -/
 @[simp] theorem pathProduct_reverse {x y : D.Point} (p : Quiver.Path x y) :
     D.pathProduct p.reverse = (D.pathProduct p)⁻¹ := by
   apply CompletedGroup.ext

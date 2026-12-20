@@ -265,6 +265,14 @@ theorem degreeMap_modulus_le_of_degree_comp (E : CoordinateChange d e H H')
     E.degreeMap.modulus k ≤ k := by
   simpa using E.degreeMap_modulus_le_of_degree_le 1 k fun n _ => by simp [← h]
 
+/-- The inverse coordinate change also preserves cutoffs when the degrees match. -/
+theorem symm_degreeMap_modulus_le_of_degree_comp (E : CoordinateChange d e H H')
+    (hdeg : e.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
+    E.symm.degreeMap.modulus k ≤ k := by
+  apply E.symm.degreeMap_modulus_le_of_degree_comp _ k
+  rw [symm_degreeEquiv]
+  exact (E.degreeEquiv.addMonoidHomCongrLeftEquiv (N := ℤ)).eq_symm_apply.mp hdeg.symm
+
 end CoordinateChange
 
 namespace CoordinateChange

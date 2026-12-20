@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.TransportComparison
+
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Assembly
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Map
 -- A polygonal path is indexed by the supports. The wall fields compute here so that
@@ -223,21 +225,11 @@ theorem LevelTransportEquiv.map {E : DirectedDiagram (d := d) h H κ} {k : ℕ}
     (D.map f hf).LevelTransportEquiv (E.map f hf) k := by
   have hD := ((D.levelTransportEquiv_self_iff k).mp (hDE.trans hDE.symm)).map f hf
   have hE := ((E.levelTransportEquiv_self_iff k).mp (hDE.symm.trans hDE)).map f hf
-  refine ((D.map f hf).levelTransportEquiv_iff (E.map f hf) k).mpr fun x y x' y' p q hx hy => ?_
-  obtain ⟨aD, aE, pa, qa, ha, hpa, hqa⟩ := D.exists_mapTransportShift f hf k x x' hx
-  obtain ⟨bD, bE, pb, qb, hb, hpb, hqb⟩ := D.exists_mapTransportShift f hf k y y' hy
-  obtain ⟨rD⟩ := D.exists_levelPath k aD bD
-  obtain ⟨rE⟩ := E.exists_levelPath k aE bE
-  have hmap : (D.map f hf).levelPathProduct k ((D.mapLevelPath f hf k).mapPath rD) =
-      (E.map f hf).levelPathProduct k ((E.mapLevelPath f hf k).mapPath rE) := by
-    rw [← D.map_levelPathProduct f hf k rD, ← E.map_levelPathProduct f hf k rE,
-      (D.levelTransportEquiv_iff E k).mp hDE rD rE ha hb]
-  have hleft := hD.levelPathProduct_eq ((pa.reverse.comp p).comp pb)
-    ((D.mapLevelPath f hf k).mapPath rD)
-  have hright := hE.levelPathProduct_eq ((qa.reverse.comp q).comp qb)
-    ((E.mapLevelPath f hf k).mapPath rE)
-  simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpa, hpb, hqa, hqb,
-    inv_one, mul_one, one_mul] using hleft.trans (hmap.trans hright.symm)
+  refine levelTransportEquiv_of_mapPath (D.mapLevelPath f hf k) (E.mapLevelPath f hf k)
+    hD hE (D.exists_mapTransportShift f hf k) ?_
+  intro _ _ _ _ p q hx hy
+  rw [← D.map_levelPathProduct f hf k p, ← E.map_levelPathProduct f hf k q,
+    (D.levelTransportEquiv_iff E k).mp hDE p q hx hy]
 
 variable {D} in
 /-- Changing coefficients preserves transport equivalence at every cutoff. -/
