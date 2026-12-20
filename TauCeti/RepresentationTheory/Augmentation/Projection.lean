@@ -43,9 +43,12 @@ def augmentationProjection (x₀ : X) : MonoidAlgebra R X →ₗ[R]
 theorem coe_augmentationProjection (x₀ : X) (v : MonoidAlgebra R X) :
     (augmentationProjection R G X x₀ v : MonoidAlgebra R X) =
       v - (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1 := by
-  unfold augmentationProjection
-  generalize_proofs h
-  revert h
+  -- Quantify over the complement proof so the submodule can be rewritten to the kernel.
+  suffices ∀ h : IsCompl (augmentationSubrepresentation R G X).toSubmodule
+      (Submodule.span R {MonoidAlgebra.single x₀ 1}),
+      (Submodule.projectionOnto _ _ h v : MonoidAlgebra R X) =
+        v - (MonoidAlgebra.basis X R).sumCoords v • MonoidAlgebra.single x₀ 1 from
+    this (isCompl_augmentation_single R G X x₀)
   rw [toSubmodule_augmentationSubrepresentation]
   intro h
   rw [Submodule.coe_projectionOnto_apply]
