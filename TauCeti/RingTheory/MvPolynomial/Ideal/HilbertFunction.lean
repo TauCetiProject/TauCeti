@@ -74,8 +74,9 @@ nonzerodivisor modulo `I`, and let `f` and `g` be the Hilbert–Samuel polynomia
 `g(n + c) + f(n) ≤ f(n + c)` for all large `n`, so `g` is eventually at most a forward difference of
 `f`. Hence, if `f` has degree at most `r + 1`, then `g` has degree at most `r`, and
 `r! g_r ≤ c (r + 1)! f_{r+1}`. In particular `g = 0` or `deg g < deg f`: cutting by a
-nonzerodivisor lowers the degree of the Hilbert–Samuel polynomial, and for `c = 1` the normalized
-leading coefficient does not increase. The polynomial comparisons are
+nonzerodivisor lowers the degree of the Hilbert–Samuel polynomial, and when `c = 1` and
+`deg g = deg f - 1` the normalized leading coefficient does not increase. The polynomial
+comparisons are
 `Polynomial.coeff_le_of_eventually_eval_add_le` and
 `Polynomial.eq_zero_or_natDegree_lt_of_eventually_eval_add_le`.
 
