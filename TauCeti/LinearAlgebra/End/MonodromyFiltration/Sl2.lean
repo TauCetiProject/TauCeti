@@ -31,10 +31,11 @@ the Picard–Lefschetz formula and the weight-monodromy conjecture.
 The raising operator is defined on the primitive decomposition
 `Module.End.IsMonodromyFiltration.isInternal_map_comap_primitivePart`: on the `N`-string
 `u, N u, …, N ^ r u` through a class `u ∈ gr_{c + r}` killed by `N ^ (r + 1)`, it sends `u` to
-zero and `N ^ (k + 1) u` to `(k + 1) (r - k) N ^ k u`. These are the values that the `𝔰𝔩₂`
-relations force on a string of length `r + 1`, as for the irreducible `𝔰𝔩₂`-modules (Humphreys,
-§7.2). The coefficients are integers, so the construction and the relations hold over every
-commutative ring.
+zero and `N ^ (k + 1) u` to `(k + 1) (r - k) N ^ k u`. These are the values of the raising
+operator on an irreducible `𝔰𝔩₂`-module of dimension `r + 1` (Humphreys, §7.2); in characteristic
+zero the `𝔰𝔩₂` relations force them (`Module.End.IsMonodromyFiltration.eq_associatedGradedRaise`),
+but in positive characteristic they need not (see below). The coefficients are integers, so the
+construction and the relations hold over every commutative ring.
 
 The lowering operator `Y`, `Module.End.associatedGradedMap`, with the relation
 `H Y - Y H = -2 Y`, is in `TauCeti.LinearAlgebra.End.MonodromyFiltration.AssociatedGraded`, and
@@ -140,8 +141,8 @@ noncomputable def gradedPieceRaise {a b : ℤ} (hab : a + 2 = b) :
       (hF.isInternal_map_comap_primitivePart a)).symm.toLinearMap
 
 /-- The raising operator sends the vector `N ^ (k + 1) u` of the `N`-string through a class
-`u ∈ gr_{c + r}` killed by `N ^ (r + 1)` to `(k + 1) (r - k) N ^ k u`. These are the values that
-the `𝔰𝔩₂` relations force on a string of length `r + 1`. -/
+`u ∈ gr_{c + r}` killed by `N ^ (r + 1)` to `(k + 1) (r - k) N ^ k u`, as on an irreducible
+`𝔰𝔩₂`-module of dimension `r + 1`. -/
 theorem gradedPieceRaise_gradedPiecePowMap_succ {r k : ℕ} {u : GradedPiece F (c + r)}
     (hu : N.gradedPiecePowMap hF.map_le (r + 1) (b := c - r - 2) (by push_cast; ring) u = 0)
     {a b : ℤ} (ha : c + r - 2 * (k + 1 : ℕ) = a) (hab : a + 2 = b) (hb : c + r - 2 * k = b) :
@@ -281,7 +282,7 @@ theorem isSl2TripleOrZero :
       (N.associatedGradedMap hF.map_le) where
   lie_e_f := hF.associatedGradedRaise_mul_associatedGradedMap_sub_mul
   lie_h_e_nsmul := hF.associatedGradedWeight_mul_associatedGradedRaise_sub_mul
-  lie_h_f_nsmul := hF.associatedGradedWeight_mul_associatedGradedMap_sub_mul
+  lie_h_f_nsmul := associatedGradedWeight_mul_associatedGradedMap_sub_mul hF.map_le c
 
 end Lie
 

@@ -29,8 +29,8 @@ operator `TauCeti.associatedGradedWeight F c`, by two, and it vanishes only when
 * `Module.End.associatedGradedMap_lof`, `Module.End.associatedGradedMap_apply` and
   `Module.End.associatedGradedMap_pow_lof`: `Y` and its powers on the summands, and the
   components of `Y`.
-* `Module.End.IsMonodromyFiltration.associatedGradedWeight_mul_associatedGradedMap_sub_mul`: the
-  `𝔰𝔩₂` relation `H Y - Y H = -2 Y` for the weight operator `H`.
+* `Module.End.associatedGradedWeight_mul_associatedGradedMap_sub_mul`: the `𝔰𝔩₂` relation
+  `H Y - Y H = -2 Y` for the weight operator `H`.
 * `Module.End.IsMonodromyFiltration.associatedGradedMap_eq_zero_iff`: the induced `Y` vanishes
   only when `N` does.
 
@@ -94,20 +94,20 @@ theorem associatedGradedMap_pow_lof (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) 
       ← gradedPiecePowMap_one hF,
       gradedPiecePowMap_apply_gradedPiecePowMap hF (add_comm 1 k) _ _ hab]
 
-namespace IsMonodromyFiltration
-
-variable {c : ℤ} (hF : N.IsMonodromyFiltration c F)
-
 /-- **The `𝔰𝔩₂` relation `[H, Y] = -2 Y` on the associated graded**: the endomorphism induced by
-`N` lowers the weight by two. -/
-theorem associatedGradedWeight_mul_associatedGradedMap_sub_mul :
-    associatedGradedWeight F c * N.associatedGradedMap hF.map_le -
-      N.associatedGradedMap hF.map_le * associatedGradedWeight F c =
-        -(2 • N.associatedGradedMap hF.map_le) := by
+`N` lowers the weight by two, for the weight operator centred at any `c`. -/
+theorem associatedGradedWeight_mul_associatedGradedMap_sub_mul (c : ℤ) :
+    associatedGradedWeight F c * N.associatedGradedMap hF -
+      N.associatedGradedMap hF * associatedGradedWeight F c =
+        -(2 • N.associatedGradedMap hF) := by
   refine DirectSum.linearMap_ext R fun a => LinearMap.ext fun z => ?_
   simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.neg_apply, LinearMap.smul_apply,
     _root_.mul_apply_eq_comp, associatedGradedMap_lof, associatedGradedWeight_lof, map_zsmul]
   module
+
+namespace IsMonodromyFiltration
+
+variable {c : ℤ} (hF : N.IsMonodromyFiltration c F)
 
 /-- The endomorphism of the associated graded induced by `N` vanishes only when `N` does. -/
 theorem associatedGradedMap_eq_zero_iff : N.associatedGradedMap hF.map_le = 0 ↔ N = 0 := by
