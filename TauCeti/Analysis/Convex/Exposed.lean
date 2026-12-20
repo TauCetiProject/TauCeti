@@ -51,6 +51,18 @@ Original author: Codex. Original copyright: Mei contributors.
 
 public section
 
+/-- A function preserving and reflecting comparisons with a linear functional cuts out
+its exposed set at any attained upper bound. -/
+theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [TopologicalSpace 𝕜]
+    [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
+    [PartialOrder α] (l : E →L[𝕜] 𝕜) {A : Set E} {g : E → α} {c : α} {w : E}
+    (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
+    (hcmp : ∀ x y, l x ≤ l y ↔ g x ≤ g y) :
+    l.toExposed A = {x ∈ A | g x = c} := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
+  · exact he ▸ (hcmp w x).mp (hx.2 w hw)
+  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y x).mpr ((hb y hy).trans_eq hx.2.symm)⟩
+
 namespace ContinuousAffineMap
 
 variable {𝕜 V : Type*} [TopologicalSpace 𝕜] [Ring 𝕜] [PartialOrder 𝕜]
@@ -74,26 +86,9 @@ theorem isExposed_setOf_eq_of_le (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ 
     rw [congrFun hl, congrFun hlin, add_assoc, neg_add_cancel, add_zero]
   have hcmp (a b : V) : l a ≤ l b ↔ g a ≤ g b := by
     rw [hval a, hval b, add_le_add_iff_right]
-  refine ⟨l, Set.ext fun x => ?_⟩
-  constructor
-  · rintro ⟨hx, hxc⟩
-    exact ⟨hx, fun y hy => (hcmp y x).mpr ((hg y hy).trans_eq hxc.symm)⟩
-  · rintro ⟨hx, hmax⟩
-    exact ⟨hx, le_antisymm (hg x hx) (by simpa only [hpc] using (hcmp p x).mp (hmax p hp))⟩
+  exact ⟨l, (l.toExposed_eq_levelSet hp hpc hg hcmp).symm⟩
 
 end ContinuousAffineMap
-
-/-- A function preserving and reflecting comparisons with a linear functional cuts out
-its exposed set at any attained upper bound. -/
-theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [TopologicalSpace 𝕜]
-    [Ring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [TopologicalSpace E] [Module 𝕜 E]
-    [PartialOrder α] (l : E →L[𝕜] 𝕜) {A : Set E} {g : E → α} {c : α} {w : E}
-    (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
-    (hcmp : ∀ x y, l x ≤ l y ↔ g x ≤ g y) :
-    l.toExposed A = {x ∈ A | g x = c} := by
-  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
-  · exact he ▸ (hcmp w x).mp (hx.2 w hw)
-  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y x).mpr ((hb y hy).trans_eq hx.2.symm)⟩
 
 namespace IsExposed
 
