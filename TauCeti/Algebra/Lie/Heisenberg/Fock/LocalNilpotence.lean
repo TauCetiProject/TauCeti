@@ -9,27 +9,49 @@ module
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
-/-! # Local nilpotence of nonnegative Fock modes
+/-! # Local nilpotence of nonnegative Fock modes and finite positive currents
 
-For each state, every fixed nonnegative Heisenberg mode kills that state after
-sufficiently many iterations. The coefficient ring, current module and bilinear
-form are arbitrary; no basis, finiteness, symmetry or nondegeneracy is required.
+Every finitely supported positive current kills each actual Fock state after
+sufficiently many powers of its combined action. The coefficient ring, current
+module and bilinear form are arbitrary; no basis, finite dimension, symmetry or
+nondegeneracy is required. Each fixed nonnegative mode is a special case.
 
-Positive modes send creation generators to scalars and kill scalars. The existing
-local-nilpotence theorem for derivations extends this generator computation to all
-states of the actual Fock symmetric algebra.
+Positive currents send creation generators to scalars and kill scalars. The
+existing local-nilpotence criterion for derivations extends this computation to
+all states of the actual Fock symmetric algebra. A single positive mode follows
+by taking a singleton current, and the zero mode vanishes.
 
-The complex rank-one convention and the statement that repeated annihilation kills
-any Fock vector are described in E. Frenkel, *Vertex algebras and algebraic curves*,
-arXiv:math/0007054v4, Bourbaki exposé 875, §2.3, printed page 875-06. The general-ring
-statement below is a project proof using the existing algebraic Fock action.
+E. Frenkel, *Vertex algebras and algebraic curves*, arXiv:math/0007054v4,
+Bourbaki exposé 875, §2.3, printed page 875-06, describes the complex rank-one
+annihilation convention. The arbitrary-ring and combined-current assertions
+below are project proofs using the existing algebraic Fock action.
 -/
 
 public section
 
+noncomputable section
+
 namespace TauCeti.HeisenbergFockSpace
 
 variable {R H : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+/-- Every finitely supported positive current kills each Fock state after some power. -/
+theorem exists_pow_sum_positive_modeOperator_apply_eq_zero (p : HeisenbergFockSpace R H)
+    (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) :
+    ∃ k : ℕ, (c.sum (fun j h => modeOperator B (j + 1) h) ^ k) p = 0 := by
+  let D : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
+    c.sum fun j h => annihilation B j h
+  have hD : (D : Module.End R (HeisenbergFockSpace R H)) =
+      c.sum (fun j h => modeOperator B (j + 1) h) := by
+    simp only [D, Finsupp.sum, Derivation.coe_sum_linearMap, modeOperator_natCast_add_one]
+  rw [← hD]
+  apply D.exists_pow_toLinearMap_apply_eq_zero_iff.2
+  refine D.exists_iterate_eq_zero_of_adjoin_eq_top
+    (SymmetricAlgebra.adjoin_range_ι R (ℕ →₀ H)) ?_ p
+  rintro _ ⟨v, rfl⟩
+  refine ⟨2, ?_⟩
+  simp [Function.iterate_succ_apply, D, Finsupp.sum, annihilation_ι]
+
 
 /-- Every nonnegative mode kills each actual Fock state after some number of iterations. -/
 theorem exists_pow_modeOperator_apply_eq_zero (p : HeisenbergFockSpace R H)
@@ -38,11 +60,6 @@ theorem exists_pow_modeOperator_apply_eq_zero (p : HeisenbergFockSpace R H)
   obtain ⟨j, rfl | rfl⟩ : ∃ j : ℕ, n = 0 ∨ n = j + 1 :=
     ⟨(n - 1).toNat, by omega⟩
   · exact ⟨1, by simp⟩
-  · rw [modeOperator_natCast_add_one]
-    apply (annihilation B j h).exists_pow_toLinearMap_apply_eq_zero_iff.2
-    refine (annihilation B j h).exists_iterate_eq_zero_of_adjoin_eq_top
-      (SymmetricAlgebra.adjoin_range_ι R (ℕ →₀ H)) ?_ p
-    rintro _ ⟨v, rfl⟩
-    exact ⟨2, by simp [Function.iterate_succ_apply, annihilation_ι]⟩
+  · simpa using exists_pow_sum_positive_modeOperator_apply_eq_zero p B (Finsupp.single j h)
 
 end TauCeti.HeisenbergFockSpace
