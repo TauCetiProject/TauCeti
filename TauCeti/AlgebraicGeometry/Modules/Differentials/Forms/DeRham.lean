@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Restriction
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Restriction
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
@@ -30,8 +31,8 @@ presheaves of `R`-modules `differentialFormsD R X p : Ωᵖ_{X/R} ⟶ Ωᵖ⁺¹
 (`differentialFormsD_comp_differentialFormsD`). These assemble into the algebraic de Rham complex
 `deRhamComplex R X` of `X` over `R` as a cochain complex of presheaves of `R`-modules.
 
-For any open immersion `j : U ⟶ X` over `Spec R`, the restriction isomorphism
-`differentialFormsRestrictIso` induces the restriction map
+For any morphism `j : U ⟶ X` over `Spec R`, the adjoint of the pullback of forms
+`differentialFormsPullbackHom` gives the restriction map
 `differentialFormsToPushforward : Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}`, which matches algebraic pullback on
 affine charts (`differentialFormsToPushforward_app_sectionsEquiv`) and commutes with the de Rham
 differential (`differentialFormsDApp_toPushforward`).
@@ -118,20 +119,6 @@ theorem differentialFormsSectionsEquiv_elementary (X : Scheme.{u}) [X.Over (Spec
   rw [TauCeti.DeRham.elementary_def, map_smul, differentialFormsSectionsEquiv_ιMulti]
   simp only [relativeDifferentialsSectionsEquiv_D]
 
-/-- `differentialFormsSectionsEquiv` is `R`-linear with respect to `sectionsBaseModule`. -/
-lemma differentialFormsSectionsEquiv_smul_base (X : Scheme.{u}) [X.Over (Spec (.of R))]
-    (U : X.affineOpens) (p : ℕ) (r : R)
-    (ω : letI : Algebra R Γ(X, U) :=
-        ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-      TauCeti.DeRham.Forms R Γ(X, U) p) :
-    letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-    letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) p) U.val
-    differentialFormsSectionsEquiv R X U p (r • ω) =
-      r • differentialFormsSectionsEquiv R X U p ω := by
-  let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
-  rw [← algebraMap_smul Γ(X, U) r ω, map_smul, Scheme.Modules.sectionsBaseModule_smul_def]
-  rfl
-
 private lemma restrict_wedge_d (X : Scheme.{u}) [X.Over (Spec (.of R))]
     {V W : X.Opens} (h : V ≤ W) (p : ℕ) (v : Fin p → Γ(X, W)) (w : Fin p → Γ(X, V))
     (hw : ∀ k, X.presheaf.map (homOfLE h).op (v k) = w k) :
@@ -194,15 +181,12 @@ private def affineD (p : ℕ) (U : X.affineOpens) :
   letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (X ↘ Spec (.of R)) (p+1)) U.val
   let e := differentialFormsSectionsEquiv R X U p
   let e' := differentialFormsSectionsEquiv R X U (p + 1)
-  ModuleCat.ofHom
-    { toFun := fun ω ↦ e' (TauCeti.DeRham.d R Γ(X, U) p (e.symm ω))
-      map_add' := fun x y ↦ by simp only [map_add]
-      map_smul' := fun r ω ↦ by
-        have h : e.symm (r • ω) = r • e.symm ω := by
-          apply e.injective
-          rw [LinearEquiv.apply_symm_apply, differentialFormsSectionsEquiv_smul_base,
-            LinearEquiv.apply_symm_apply]
-        rw [h, map_smul, differentialFormsSectionsEquiv_smul_base, RingHom.id_apply] }
+  haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) p, U.val) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  haveI : IsScalarTower R Γ(X, U) Γ(differentialForms R (X ↘ Spec (.of R)) (p + 1), U.val) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  ModuleCat.ofHom (((e'.restrictScalars R).toLinearMap.comp (TauCeti.DeRham.d R Γ(X, U) p)).comp
+    (e.restrictScalars R).symm.toLinearMap)
 
 private def affineDifferential (p : ℕ) :
     (inducedFunctor (fun U : X.affineOpens ↦ U.val)).op ⋙ formsPresheaf R X p ⟶
@@ -230,10 +214,6 @@ private def affineDifferential (p : ℕ) :
     exact congrArg ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE h).op)
       ((differentialFormsSectionsEquiv R X U.unop p).apply_symm_apply ω)
 
-private lemma affineBasis : Opens.IsBasis (Set.range (fun U : X.affineOpens ↦ U.val)) := by
-  rw [Subtype.range_val]
-  exact X.isBasis_affineOpens
-
 /-- The algebraic de Rham differential extends the differential on the affine basis. -/
 def differentialFormsD (p : ℕ) :
     (Scheme.Modules.sectionsBasePresheafFunctor R).obj
@@ -242,7 +222,7 @@ def differentialFormsD (p : ℕ) :
       (differentialForms R (X ↘ Spec (.of R)) (p + 1)) :=
   TopCat.Sheaf.restrictHomEquivHom (formsPresheaf R X p)
     ⟨_, Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _⟩
-    (affineBasis X) (affineDifferential R X p)
+    (X.isBasis_range_affineOpens) (affineDifferential R X p)
 
 /-- Componentwise action of `differentialFormsD` on sections over an open `W`. -/
 abbrev differentialFormsDApp (p : ℕ) (W : X.Opens)
@@ -272,7 +252,7 @@ theorem differentialFormsDApp_sectionsEquiv (U : X.affineOpens) (p : ℕ)
   let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   have he := TopCat.Sheaf.extend_hom_app (formsPresheaf R X p)
     ⟨_, Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _⟩
-    (affineBasis X) (affineDifferential R X p) U
+    (X.isBasis_range_affineOpens) (affineDifferential R X p) U
   unfold differentialFormsDApp differentialFormsD
   rw [he]
   -- The extension lemma gives the affine component on the induced basis functor.
@@ -302,7 +282,7 @@ theorem differentialFormsDApp_comp (p : ℕ) (W : X.Opens)
       (by rw [TauCeti.DeRham.d_d, map_zero]))
 
 /-- The algebraic de Rham differential squares to zero as a morphism of presheaves. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
     differentialFormsD R X p ≫ differentialFormsD R X (p + 1) = 0 := by
   ext W ω
@@ -326,11 +306,11 @@ theorem deRhamComplex_X (p : ℕ) :
   simp only [deRhamComplex, CochainComplex.of_X]
 
 /-- The differential of `deRhamComplex R X` in degree `p` is `differentialFormsD R X p`. -/
-@[simp]
 theorem deRhamComplex_d (p : ℕ) :
     (deRhamComplex R X).d p (p + 1) = eqToHom (deRhamComplex_X R X p) ≫
       differentialFormsD R X p ≫ eqToHom (deRhamComplex_X R X (p + 1)).symm := by
-  simp only [deRhamComplex, CochainComplex.of_d]
+  unfold deRhamComplex
+  simp only [CochainComplex.of_d, eqToHom_refl, Category.comp_id]
   exact (Category.id_comp _).symm
 
 end GluedDifferential
@@ -338,146 +318,7 @@ end GluedDifferential
 section OpenImmersion
 
 variable {U X : Scheme.{u}} [X.Over (Spec (.of R))] [U.Over (Spec (.of R))]
-  (j : U ⟶ X) [IsOpenImmersion j] [j.IsOver (Spec (.of R))]
-
-/-- Relative differential `p`-forms commute with restriction along an open immersion over
-`Spec R`. -/
-def differentialFormsRestrictIso (p : ℕ) :
-    (differentialForms R (X ↘ Spec (.of R)) p).restrict j ≅
-      differentialForms R (U ↘ Spec (.of R)) p :=
-  (Scheme.Modules.restrictFunctor j).mapIso (eqToIso (differentialForms_def R X p)) ≪≫
-    (restrictExteriorPowerIso j p).symm.app (X.relativeDifferentials R) ≪≫
-    (SheafOfModules.exteriorPower U.sheaf p).mapIso (relativeDifferentialsRestrictIso R j) ≪≫
-    eqToIso (differentialForms_def R U p).symm
-
-/-- The canonical restriction morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` along an open immersion
-`j : U ⟶ X` over `Spec R`. -/
-def differentialFormsToPushforward (p : ℕ) :
-    differentialForms R (X ↘ Spec (.of R)) p ⟶
-      (Scheme.Modules.pushforward j).obj (differentialForms R (U ↘ Spec (.of R)) p) :=
-  (Scheme.Modules.restrictAdjunction j).unit.app _ ≫
-    (Scheme.Modules.pushforward j).map (differentialFormsRestrictIso R j p).hom
-
-private lemma differentialFormsToPushforward_comp (p : ℕ) :
-    eqToHom (differentialForms_def R X p).symm ≫ differentialFormsToPushforward R j p =
-      (SheafOfModules.exteriorPower X.sheaf p).map
-        ((Scheme.Modules.restrictAdjunction j).unit.app (X.relativeDifferentials R)) ≫
-      (SheafOfModules.pushforwardExteriorPowerComparison j.toRingCatSheafHom p).app
-        ((X.relativeDifferentials R).restrict j) ≫
-      (Scheme.Modules.pushforward j).map
-        ((SheafOfModules.exteriorPower U.sheaf p).map (relativeDifferentialsRestrictIso R j).hom) ≫
-      (Scheme.Modules.pushforward j).map (eqToHom (differentialForms_def R U p).symm) := by
-  have h := restrictAdjunction_unit_app_exteriorPower j p (X.relativeDifferentials R)
-  have hmid : eqToHom (differentialForms_def R X p) ≫
-      (Scheme.Modules.restrictAdjunction j).unit.app _ =
-      (Scheme.Modules.restrictAdjunction j).unit.app _ ≫ (Scheme.Modules.pushforward j).map
-        ((Scheme.Modules.restrictFunctor j).map (eqToHom (differentialForms_def R X p))) :=
-    (Scheme.Modules.restrictAdjunction j).unit.naturality _
-  unfold differentialFormsToPushforward differentialFormsRestrictIso
-  simp only [Iso.trans_hom, Functor.map_comp]
-  refine (congrArg (eqToHom _ ≫ ·) (Category.assoc _ _ _).symm).trans ?_
-  refine (Category.assoc _ _ _).symm.trans ?_
-  have he := differentialForms_def R X p
-  have heq : eqToHom he.symm ≫ (Scheme.Modules.restrictAdjunction j).unit.app _ ≫
-      (Scheme.Modules.pushforward j).map ((Scheme.Modules.restrictFunctor j).map (eqToHom he)) =
-      (Scheme.Modules.restrictAdjunction j).unit.app _ := by
-    rw [← hmid]
-    exact (eqToHom_trans_assoc he.symm he _).trans (Category.id_comp _)
-  refine (congrArg (· ≫ _) heq).trans ?_
-  rw [h]
-  let f₁ : (SheafOfModules.exteriorPower X.sheaf p).obj (X.relativeDifferentials R) ⟶ _ :=
-    (SheafOfModules.exteriorPower X.sheaf p).map
-      ((Scheme.Modules.restrictAdjunction j).unit.app (X.relativeDifferentials R))
-  let f₂ := (SheafOfModules.pushforwardExteriorPowerComparison j.toRingCatSheafHom p).app
-    ((X.relativeDifferentials R).restrict j)
-  let f₃ := (Scheme.Modules.pushforward j).map
-    ((restrictExteriorPowerIso j p).hom.app (X.relativeDifferentials R))
-  let g₁ := (Scheme.Modules.pushforward j).map
-    ((restrictExteriorPowerIso j p).symm.app (X.relativeDifferentials R)).hom
-  let g₂ := (Scheme.Modules.pushforward j).map
-    ((SheafOfModules.exteriorPower U.sheaf p).map (relativeDifferentialsRestrictIso R j).hom)
-  let g₃ := (Scheme.Modules.pushforward j).map (eqToHom (differentialForms_def R U p).symm)
-  have hcancel : f₃ ≫ g₁ = 𝟙 _ :=
-    ((restrictExteriorPowerIso j p).app (X.relativeDifferentials R)).hom_inv_id_map
-      (Scheme.Modules.pushforward j)
-  refine (Category.assoc f₁ (f₂ ≫ f₃) (g₁ ≫ g₂ ≫ g₃)).trans ?_
-  refine congrArg (f₁ ≫ ·) ((Category.assoc f₂ f₃ _).trans ?_)
-  exact congrArg (f₂ ≫ ·) ((reassoc_of% hcancel) (g₂ ≫ g₃))
-
-/-- Restriction along an open immersion preserves the universal derivation. -/
-lemma differentialFormsToPushforward_app_d (W : X.Opens) (f : Γ(X, W)) :
-    (relativeDifferentialsRestrictIso R j).hom.app (j ⁻¹ᵁ W)
-        (((Scheme.Modules.restrictAdjunction j).unit.app (X.relativeDifferentials R)).app W
-          ((X.universalDerivation R).d (X := op W) f)) =
-      (U.universalDerivation R).d (X := op (j ⁻¹ᵁ W)) (j.app W f) := by
-  have hη :
-      ((Scheme.Modules.restrictAdjunction j).unit.app (X.relativeDifferentials R)).app W
-        ((X.universalDerivation R).d (X := op W) f) =
-      (X.relativeDifferentials R).val.map (homOfLE (j.image_preimage_le W)).op
-        ((X.universalDerivation R).d (X := op W) f) := by
-    rw [Scheme.Modules.restrictAdjunction_unit_app_app]
-    -- Restriction along an open immersion evaluates the pushforward on the preimage.
-    rfl
-  rw [hη, ← (X.universalDerivation R).d_map (homOfLE (j.image_preimage_le W)).op f,
-    relativeDifferentialsRestrictIso_hom_app_d]
-  exact congrArg (U.universalDerivation R).d
-    (((congrArg (fun φ : Γ(X, W) ⟶ Γ(U, j ⁻¹ᵁ W) ↦ φ f)
-      ((Iso.comp_inv_eq _).mp (j.app_appIso_inv W))).trans (CommRingCat.comp_apply _ _ f)).symm)
-
-/-- Restriction along an open immersion preserves wedges of exact one-forms. -/
-lemma differentialFormsToPushforward_app_wedge (W : X.Opens) (p : ℕ)
-    (v : Fin p → Γ(X, W)) :
-    (differentialFormsToPushforward R j p).app W
-      ((eqToHom (differentialForms_def R X p).symm).app W
-        ((X.relativeDifferentials R).exteriorPowerSections W p
-          (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))) =
-      (eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)
-        ((U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
-          (ModuleCat.exteriorPower.mk (fun k ↦ (U.universalDerivation R).d (X := op (j ⁻¹ᵁ W))
-            (j.app W (v k))))) := by
-  have hev := ConcreteCategory.congr_hom
-    (congrArg (fun φ ↦ φ.app W) (differentialFormsToPushforward_comp R j p))
-    ((X.relativeDifferentials R).exteriorPowerSections W p
-      (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))
-  refine hev.trans ?_
-  let η : X.relativeDifferentials R ⟶
-      (Scheme.Modules.pushforward j).obj ((X.relativeDifferentials R).restrict j) :=
-    (Scheme.Modules.restrictAdjunction j).unit.app (X.relativeDifferentials R)
-  have h1 := (X.relativeDifferentials R).exteriorPower_map_app_exteriorPowerSections_mk η W
-    (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))
-  have h2 := SheafOfModules.pushforwardExteriorPowerComparison_app_val_app_mk
-    j.toRingCatSheafHom p ((X.relativeDifferentials R).restrict j) (op W)
-    (fun k ↦ η.app W ((X.universalDerivation R).d (X := op W) (v k)))
-  have h3 := ((X.relativeDifferentials R).restrict j).exteriorPower_map_app_exteriorPowerSections_mk
-    (relativeDifferentialsRestrictIso R j).hom (j ⁻¹ᵁ W)
-    (fun k ↦ η.app W ((X.universalDerivation R).d (X := op W) (v k)))
-  let cmp : (SheafOfModules.exteriorPower X.sheaf p).obj
-      ((Scheme.Modules.pushforward j).obj ((X.relativeDifferentials R).restrict j)) ⟶
-      (Scheme.Modules.pushforward j).obj
-        ((SheafOfModules.exteriorPower U.sheaf p).obj ((X.relativeDifferentials R).restrict j)) :=
-    (SheafOfModules.pushforwardExteriorPowerComparison j.toRingCatSheafHom p).app
-      ((X.relativeDifferentials R).restrict j)
-  let extMap : (SheafOfModules.exteriorPower U.sheaf p).obj
-        ((X.relativeDifferentials R).restrict j) ⟶
-      (SheafOfModules.exteriorPower U.sheaf p).obj (U.relativeDifferentials R) :=
-    (SheafOfModules.exteriorPower U.sheaf p).map (relativeDifferentialsRestrictIso R j).hom
-  have h12 : Scheme.Modules.Hom.app cmp W
-      (Scheme.Modules.Hom.app ((SheafOfModules.exteriorPower X.sheaf p).map η) W
-      ((X.relativeDifferentials R).exteriorPowerSections W p
-        (ModuleCat.exteriorPower.mk (fun k ↦ (X.universalDerivation R).d (X := op W) (v k))))) =
-      ((X.relativeDifferentials R).restrict j).exteriorPowerSections (j ⁻¹ᵁ W) p
-        (ModuleCat.exteriorPower.mk (fun k ↦
-          η.app W ((X.universalDerivation R).d (X := op W) (v k)))) := by
-    refine (congrArg (Scheme.Modules.Hom.app cmp W) h1).trans ?_
-    refine (congrArg (Scheme.Modules.Hom.app cmp W)
-      (Scheme.Modules.exteriorPowerSections_mk _ W _)).trans ?_
-    exact h2.trans (Scheme.Modules.exteriorPowerSections_mk _ (j ⁻¹ᵁ W) _).symm
-  refine (congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W))
-    ((congrArg (Scheme.Modules.Hom.app extMap (j ⁻¹ᵁ W)) h12).trans h3)).trans ?_
-  refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W))
-    (congrArg ((U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p)
-      (congrArg ModuleCat.exteriorPower.mk (funext fun k ↦
-        differentialFormsToPushforward_app_d R j W (v k))))
+  (j : U ⟶ X) [j.IsOver (Spec (.of R))]
 
 /-- On affine opens `V ≤ j⁻¹ W`, `differentialFormsToPushforward` agrees under
 `differentialFormsSectionsEquiv` with algebraic pullback along `j.appLE`. -/
@@ -516,50 +357,28 @@ theorem differentialFormsToPushforward_app_sectionsEquiv
     refine restrict_wedge_d R U hVW p (fun k ↦ j.app W.val (v k)) _ (fun k ↦ ?_)
     simpa only [Function.comp_apply, Scheme.sectionsAlgHomOfOver_apply] using! (hr (v k)).symm
 
-private lemma differentialFormsDApp_toPushforward_restrict_affine (p : ℕ) (W : X.Opens)
-    (W₀ : X.affineOpens) (V : U.affineOpens) (hW₀W : W₀.val ≤ W) (hVW₀ : V.val ≤ j ⁻¹ᵁ W₀.val)
+private lemma differentialFormsDApp_toPushforward_affine (p : ℕ) (W : X.affineOpens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
-    (differentialForms R (U ↘ Spec (.of R)) (p + 1)).presheaf.map
-        (homOfLE (hVW₀.trans (j.preimage_mono hW₀W))).op
-        (differentialFormsDApp R U p (j ⁻¹ᵁ W) ((differentialFormsToPushforward R j p).app W ω)) =
-      (differentialForms R (U ↘ Spec (.of R)) (p + 1)).presheaf.map
-        (homOfLE (hVW₀.trans (j.preimage_mono hW₀W))).op
-        ((differentialFormsToPushforward R j (p + 1)).app W
-          (differentialFormsDApp R X p W ω)) := by
-  let : Algebra R Γ(X, W₀) := ((X.baseRingToStructurePresheaf R).app (op W₀.val)).hom.toAlgebra
+    differentialFormsDApp R U p (j ⁻¹ᵁ W) ((differentialFormsToPushforward R j p).app W ω) =
+      (differentialFormsToPushforward R j (p + 1)).app W (differentialFormsDApp R X p W ω) := by
+  apply Scheme.Modules.sections_ext_of_isAffineOpen
+    (M := differentialForms R (U ↘ Spec (.of R)) (p + 1)) (V := j ⁻¹ᵁ W.val)
+  intro V₁ hV₁ hVW
+  let V : U.affineOpens := ⟨V₁, hV₁⟩
+  let : Algebra R Γ(X, W) := ((X.baseRingToStructurePresheaf R).app (op W.val)).hom.toAlgebra
   let : Algebra R Γ(U, V) := ((U.baseRingToStructurePresheaf R).app (op V.val)).hom.toAlgebra
-  have hV_le : V.val ≤ j ⁻¹ᵁ W := hVW₀.trans (j.preimage_mono hW₀W)
-  let α := (differentialFormsSectionsEquiv R X W₀ p).symm
-    ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hW₀W).op ω)
-  have hα : (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hW₀W).op ω =
-      differentialFormsSectionsEquiv R X W₀ p α :=
-    ((differentialFormsSectionsEquiv R X W₀ p).apply_symm_apply _).symm
-  have hnatJ (q : ℕ) (η : Γ(differentialForms R (X ↘ Spec (.of R)) q, W)) :
-      (differentialForms R (U ↘ Spec (.of R)) q).presheaf.map (homOfLE (j.preimage_mono hW₀W)).op
-          ((differentialFormsToPushforward R j q).app W η) =
-        (differentialFormsToPushforward R j q).app W₀.val
-          ((differentialForms R (X ↘ Spec (.of R)) q).presheaf.map (homOfLE hW₀W).op η) :=
-    ((differentialFormsToPushforward R j q).mapPresheaf.naturality_apply (homOfLE hW₀W).op η).symm
-  have hfac (q : ℕ) (η : Γ(differentialForms R (U ↘ Spec (.of R)) q, j ⁻¹ᵁ W)) :
-      (differentialForms R (U ↘ Spec (.of R)) q).presheaf.map (homOfLE hV_le).op η =
-        (differentialForms R (U ↘ Spec (.of R)) q).presheaf.map (homOfLE hVW₀).op
-          ((differentialForms R (U ↘ Spec (.of R)) q).presheaf.map
-            (homOfLE (j.preimage_mono hW₀W)).op η) := by
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]; rfl
-  let s : Γ(differentialForms R (U ↘ Spec (.of R)) p, j ⁻¹ᵁ W) :=
-    (differentialFormsToPushforward R j p).app W ω
-  let t : Γ(differentialForms R (U ↘ Spec (.of R)) (p + 1), j ⁻¹ᵁ W) :=
-    (differentialFormsToPushforward R j (p + 1)).app W (differentialFormsDApp R X p W ω)
-  -- Name the pushforward section expressions as sections over `j ⁻¹ᵁ W` for rewriting.
-  change (differentialForms R (U ↘ Spec (.of R)) (p + 1)).presheaf.map (homOfLE hV_le).op
-      (differentialFormsDApp R U p (j ⁻¹ᵁ W) s) =
-    (differentialForms R (U ↘ Spec (.of R)) (p + 1)).presheaf.map (homOfLE hV_le).op t
-  rw [map_differentialFormsDApp R U p hV_le, hfac p s, hnatJ p, hα,
-    differentialFormsToPushforward_app_sectionsEquiv R j W₀ V hVW₀ p,
-    differentialFormsDApp_sectionsEquiv, ← TauCeti.DeRham.pullback_d,
-    ← differentialFormsToPushforward_app_sectionsEquiv R j W₀ V hVW₀ (p + 1),
-    ← differentialFormsDApp_sectionsEquiv, ← hα, ← map_differentialFormsDApp R X p hW₀W,
-    ← hnatJ (p + 1), ← hfac (p + 1) t]
+  let α := (differentialFormsSectionsEquiv R X W p).symm ω
+  have hα : ω =
+      differentialFormsSectionsEquiv R X W p α :=
+    ((differentialFormsSectionsEquiv R X W p).apply_symm_apply _).symm
+  refine (map_differentialFormsDApp R U p hVW
+    ((differentialFormsToPushforward R j p).app W.val ω)).trans ?_
+  rw [hα,
+    differentialFormsToPushforward_app_sectionsEquiv R j W V hVW p,
+    differentialFormsDApp_sectionsEquiv R X W,
+    differentialFormsToPushforward_app_sectionsEquiv R j W V hVW (p + 1),
+    TauCeti.DeRham.pullback_d]
+  exact differentialFormsDApp_sectionsEquiv R U V p _
 
 /-- The restriction morphism `Ωᵖ_{X/R} ⟶ j_* Ωᵖ_{U/R}` commutes with the algebraic de Rham
 differential. -/
@@ -567,19 +386,23 @@ theorem differentialFormsDApp_toPushforward (p : ℕ) (W : X.Opens)
     (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
     differentialFormsDApp R U p (j ⁻¹ᵁ W) ((differentialFormsToPushforward R j p).app W ω) =
       (differentialFormsToPushforward R j (p + 1)).app W (differentialFormsDApp R X p W ω) := by
-  let ι := {q : X.affineOpens × U.affineOpens // q.fst.val ≤ W ∧ q.snd.val ≤ j ⁻¹ᵁ q.fst.val}
-  let F : TopCat.Sheaf AddCommGrpCat.{u} U :=
-    ⟨(differentialForms R (U ↘ Spec (.of R)) (p + 1)).presheaf,
-      (differentialForms R (U ↘ Spec (.of R)) (p + 1)).isSheaf⟩
-  refine F.eq_of_locally_eq' (fun i : ι ↦ i.val.snd.val) (j ⁻¹ᵁ W)
-    (fun i ↦ homOfLE (i.property.2.trans (j.preimage_mono i.property.1))) (fun x hx ↦ ?_) _ _
-    fun ⟨⟨W₀, V⟩, hW₀W, hVW₀⟩ ↦
-      differentialFormsDApp_toPushforward_restrict_affine R j p W W₀ V hW₀W hVW₀ ω
-  obtain ⟨_, ⟨W₀, hW₀, rfl⟩, hxW₀, hW₀W⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hx W.isOpen
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW₀⟩ :=
-    U.isBasis_affineOpens.exists_subset_of_mem_open hxW₀ (j ⁻¹ᵁ W₀).isOpen
-  exact Opens.mem_iSup.mpr ⟨⟨(⟨W₀, hW₀⟩, ⟨V, hV⟩), hW₀W, hVW₀⟩, hxV⟩
+  apply Scheme.Modules.sections_ext_of_isAffineOpen
+    (M := (Scheme.Modules.pushforward j).obj (differentialForms R (U ↘ Spec (.of R)) (p + 1)))
+    (V := W)
+  intro W₁ hW₁ hW₀W
+  let W₀ : X.affineOpens := ⟨W₁, hW₁⟩
+  have hnatJ (q : ℕ) (η : Γ(differentialForms R (X ↘ Spec (.of R)) q, W)) :
+      (differentialForms R (U ↘ Spec (.of R)) q).presheaf.map (homOfLE (j.preimage_mono hW₀W)).op
+          ((differentialFormsToPushforward R j q).app W η) =
+        (differentialFormsToPushforward R j q).app W₀.val
+          ((differentialForms R (X ↘ Spec (.of R)) q).presheaf.map (homOfLE hW₀W).op η) :=
+    ((differentialFormsToPushforward R j q).mapPresheaf.naturality_apply (homOfLE hW₀W).op η).symm
+  -- Unfold the pushforward map to restrict along the preimage.
+  erw [Scheme.Modules.pushforward_obj_presheaf_map,
+    map_differentialFormsDApp R U p (j.preimage_mono hW₀W), hnatJ p, hnatJ (p + 1),
+    map_differentialFormsDApp R X p hW₀W]
+  exact differentialFormsDApp_toPushforward_affine R j p W₀ _
+
 
 end OpenImmersion
 
