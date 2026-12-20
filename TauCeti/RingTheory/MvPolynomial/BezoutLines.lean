@@ -42,9 +42,9 @@ The proof compares two bounds for the rank of evaluation at a finite set `X ⊆ 
 space `V_m` of polynomials of total degree at most `m`.
 
 * Upper bound. Evaluation at `X` kills `P V_{m - D} + Q V_{m - E}`, where `D = deg P` and
-  `E = deg Q`, and these two subspaces meet in `P Q V_{m - D - E}` because `P` and `Q` are
-  relatively prime. In three variables and for `m ≥ D + E` the rank is therefore at most
-  `D E m + 2 D E` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le` in
+  `E = deg Q`, and the intersection of these two subspaces lies in `P Q V_{m - D - E}` because
+  `P` and `Q` are relatively prime. In three variables and for `m ≥ D + E` the rank is
+  therefore at most `D E m + 2 D E` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le` in
   `TauCeti.RingTheory.MvPolynomial.Finrank`, stated in any finite number of variables).
 * Lower bound. Given `L` lines and `N` values of a linear form that is nonconstant on each line,
   avoiding the values at the points where two of the lines meet, the `L N` points of the lines at

@@ -28,12 +28,18 @@ Summing over the degrees, there are `(m + d choose d)` exponent vectors of degre
 `d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
 the number of rows of an interpolation matrix built from them.
 
-For relatively prime `P` and `Q` of total degrees `D` and `E`, the multiples `P V_{n + E}` and
-`Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at most `m` meet in `P Q V_n`
-(`MvPolynomial.map_mulLeft_inf_map_mulLeft_le`). So a linear map killing the ideal `(P, Q)` has
-rank at most `dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}` on `V_{n + D + E}`
-(`MvPolynomial.finrank_map_restrictTotalDegree_add_le`), the bound behind the Bézout bound for
-lines.
+For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the multiples
+`P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at most `m` is
+contained in `P Q V_n` (`MvPolynomial.map_mulLeft_inf_map_mulLeft_le`). So a linear map killing
+the ideal `(P, Q)` has rank at most `dim V_{n + D + E} + dim V_n - dim V_{n + E} - dim V_{n + D}`
+on `V_{n + D + E}` (`MvPolynomial.finrank_map_restrictTotalDegree_add_le`), the bound behind the
+Bézout bound for lines. These two lemmas follow the dimension count of Guth's lecture on the
+Bézout theorem.
+
+## References
+
+* L. Guth, *The polynomial method*, lecture notes for MIT 18.S997 (Fall 2012), lecture
+  *Bezout theorem*, Lemmas 1.5 and 4.2.
 -/
 
 public section
@@ -213,9 +219,9 @@ section HilbertFunction
 
 variable {σ k : Type*} [Field k]
 
-/-- For relatively prime `P` and `Q` of total degrees `D` and `E`, the multiples
-`P V_{n + E}` and `Q V_{n + D}` of polynomials of bounded total degree meet in `P Q V_n`: if
-`P a = Q b`, then `Q ∣ a`. -/
+/-- For relatively prime `P` and `Q` of total degrees `D` and `E`, the intersection of the
+multiples `P V_{n + E}` and `Q V_{n + D}` of the spaces `V_m` of polynomials of total degree at
+most `m` is contained in `P Q V_n`. -/
 theorem map_mulLeft_inf_map_mulLeft_le {P Q : MvPolynomial σ k} (hPQ : IsRelPrime P Q)
     (n : ℕ) :
     (restrictTotalDegree σ k (n + Q.totalDegree)).map (LinearMap.mulLeft k P) ⊓
