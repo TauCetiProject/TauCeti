@@ -12,10 +12,9 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Data.Nat.GCD
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
+import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ArtinMap
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
-import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # The local Artin map at a place of an algebraic closure
@@ -60,9 +59,12 @@ Conversely, a Frobenius element raises every root of unity of order prime to `p`
 corresponding power (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so an element of
 `G_{K_v}` whose image in `D_A` acts on the residue field of `A` as `y ↦ y ^ (q_v ^ n)` acts on the
 maximal unramified extension of `K_v` as the `n`-th power of its Frobenius.
-Since the Artin symbols of the units of `K_v` are exactly the image of inertia
-(`TauCeti.ClassFieldTheory.map_artinMap_unitFiltration_zero`), every `g ∈ D_A` whose inverse acts
-as `y ↦ y ^ (q_v ^ n)` has class `Art_A(x)` for some `x` of normalized valuation `n`. In
+Since the Artin symbols are exactly the classes with integral unramified coordinate
+(`TauCeti.ClassFieldTheory.range_artinMap`), such an element is, up to inverse, the geometric Artin
+symbol of an element of normalized additive valuation `n`
+(`TauCeti.ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq`, for any
+nonarchimedean local field). Transported to `A`: every `g ∈ D_A` whose inverse acts
+as `y ↦ y ^ (q_v ^ n)` has class `Art_A(x)` for some `x` of normalized additive valuation `n`. In
 particular every element of `I_A` is the symbol of a unit, and every inverse of a Frobenius element
 at `A` is the symbol of a uniformizer.
 
@@ -96,10 +98,15 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
 * `TauCeti.PadicAlgCl.restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow`: an
   element of `G_{K_v}` acting at `A` as `y ↦ y ^ (q_v ^ n)` is an `n`-th Frobenius power on the
   maximal unramified extension.
+* `TauCeti.ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq`: for a
+  nonarchimedean local field `F`, if `σ⁻¹ ∈ G_F` acts on the maximal unramified extension as the
+  `n`-th power of Frobenius, the class of `σ` is the geometric Artin symbol of an element of
+  normalized additive valuation `n`.
 * `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq`,
   `TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`: if `g⁻¹` acts at `A` as
-  `y ↦ y ^ (q_v ^ n)`, the class of `g` is `Art_A(x)` with `v(x) = n`; elements of `I_A` are
+  `y ↦ y ^ (q_v ^ n)`, the class of `g` is `Art_A(x)` with `x` of normalized
+  additive valuation `n`; elements of `I_A` are
   symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
@@ -126,6 +133,29 @@ public section
 noncomputable section
 
 open IsDedekindDomain IntermediateField NumberField PadicAlgCl
+
+namespace TauCeti.ClassFieldTheory
+
+variable (F : Type) [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+
+/-- **Geometric Frobenius powers are geometric Artin symbols.** If `σ⁻¹ ∈ G_F` acts on the maximal
+unramified extension of `F` as the `n`-th power of its arithmetic Frobenius, the class of `σ` is
+the geometric Artin symbol of some `x ∈ Fˣ` of normalized additive valuation `n`. -/
+theorem exists_normalizedValuation_eq_and_geometricArtinMap_eq {σ : Field.absoluteGaloisGroup F}
+    {n : ℤ} (hσ : restrictMaximalUnramifiedHom F σ⁻¹ =
+      maximalUnramifiedFrobenius F (AlgebraicClosure F) ^ n) :
+    ∃ x : Fˣ, normalizedValuation F x = Multiplicative.ofAdd n ∧
+      geometricArtinMap F x = (σ : Field.absoluteGaloisGroupAbelianization F) := by
+  have hc := (unramifiedCoordinate_mk_eq_gen_zpow_iff σ⁻¹ n).mpr hσ
+  obtain ⟨x, hx⟩ : ((σ⁻¹ : Field.absoluteGaloisGroup F) :
+      Field.absoluteGaloisGroupAbelianization F) ∈ (artinMap F).range := by
+    rw [range_artinMap, mem_integralUnramifiedSubgroup_iff, hc, ← zHat.ofInt_ofAdd]
+    exact ⟨_, rfl⟩
+  refine ⟨x, zHat.ofInt_injective ?_, ?_⟩
+  · rw [← unramifiedCoordinate_artinMap, hx, hc, zHat.ofInt_ofAdd]
+  · rw [geometricArtinMap_apply, hx, QuotientGroup.mk_inv, inv_inv]
+
+end TauCeti.ClassFieldTheory
 
 namespace TauCeti.PadicAlgCl
 
@@ -260,30 +290,31 @@ private theorem isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup K
   rw [hτ _ m hm hx, map_pow, AlgEquiv.apply_symm_apply]
 
 /-- If `τ ∈ G_{K_v}` is conjugated by `ι` to an `n`-Frobenius element for the integers of
-`ℚ_pᵃˡᵍ`, `n ≠ 0`, then `τ` sends every root of every `X ^ (q_v ^ f) - X`, `f ≠ 0`, to its `n`-th
-power. -/
+`ℚ_pᵃˡᵍ`, then `τ` sends every root of every `X ^ (q_v ^ f) - X`, `f ≠ 0`, to its `n`-th power. -/
 private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup Kᵥ}
-    {n : ℕ} (hn : n ≠ 0)
-    (hτ : (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) n
+    {n : ℕ} (hτ : (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) n
       ((algebraicClosureEquiv K e).restrictScalarsAutCongr Kᵥ τ :
         PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
     (x : AlgebraicClosure Kᵥ) (f : ℕ) (hf : f ≠ 0) (hx : x ^ Nat.card 𝓀[Kᵥ] ^ f = x) :
     DFunLike.coe (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ x = x ^ n := by
   rcases eq_or_ne x 0 with rfl | hx0
-  · rw [zero_pow hn]
+  · -- a `0`-Frobenius element would send `0` to `1` modulo the maximal ideal
+    have hn : n ≠ 0 := by
+      rintro rfl
+      simpa using TauCeti.PadicAlgCl.isFrob_iff.mp hτ 0 (by simp)
+    rw [zero_pow hn]
     exact map_zero (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ
   set ι := algebraicClosureEquiv K e
-  have hm : ¬ p ∣ Nat.card 𝓀[Kᵥ] ^ f - 1 := by
-    rw [natCard_residueField_eq_pow_inertiaDegree p Kᵥ, ← pow_mul]
-    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp (Nat.coprime_pow_sub_one
-      (Fact.out : p.Prime).ne_zero (mul_ne_zero (inertiaDegree_pos (K := ℚ_[p]) (L := Kᵥ)).ne' hf))
-  have hnorm : ‖((Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) : PadicAlgCl p)‖ = 1 :=
-    TauCeti.norm_natCast_eq_one_of_not_dvd hm
-  have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 :=
-    le_antisymm ((ValuationSubring.valuation_le_one_iff _ _).mpr
-      (mem_integerValuationSubring.mpr hnorm.le)) <| not_lt.mp fun h ↦
-        (mem_nonunits_integerValuationSubring.mp
-          ((integerValuationSubring p).mem_nonunits_iff.mpr h)).ne hnorm
+  have : CharP (IsLocalRing.ResidueField (integerValuationSubring p)) p :=
+    (IsLocalRing.charP_residueField_iff Fact.out).mpr <|
+      (ValuationSubring.valuation_lt_one_iff _ _).mpr <|
+        (integerValuationSubring p).mem_nonunits_iff.mp
+          (by simpa using mem_nonunits_integerValuationSubring.mpr (PadicAlgCl.norm_p_lt_one p))
+  have := charP_residueField Kᵥ p
+  have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 := by
+    rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
+    simpa [ringChar.eq 𝓀[Kᵥ] p] using
+      IsLocalRing.isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one Kᵥ hf)
   have hy : ι x ^ (Nat.card 𝓀[Kᵥ] ^ f - 1) = 1 := by
     rw [← map_pow, TauCeti.pow_sub_one_eq_one_of_pow_eq_self hx0 hx, map_one]
   refine ι.injective (((AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ _).trans
@@ -328,7 +359,7 @@ theorem restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow
     restrictMaximalUnramifiedHom Kᵥ τ =
       maximalUnramifiedFrobenius Kᵥ (AlgebraicClosure Kᵥ) ^ n := by
   refine restrictMaximalUnramifiedHom_eq_frobenius_pow_iff.mpr
-    (apply_eq_pow_of_isFrob_restrictScalarsAutCongr K e (pow_ne_zero _ Nat.card_pos.ne') ?_)
+    (apply_eq_pow_of_isFrob_restrictScalarsAutCongr K e ?_)
   rw [← coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
   exact (isFrob_decompositionSubgroupEquiv_iff K e _ _).mpr hτ
 
@@ -412,7 +443,7 @@ theorem exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq {u : (Kᵥ)ˣ}
 open _root_.ValuativeRel in
 /-- **Inverse Frobenius elements are Artin symbols.** If `g ∈ D_A` is such that `g⁻¹` acts on the
 residue field of `A` as `y ↦ y ^ (q_v ^ n)`, then the class of `g` is `Art_A(x)` for some `x ∈ K_vˣ`
-of normalized valuation `n`. -/
+of normalized additive valuation `n`. -/
 theorem exists_normalizedValuation_eq_and_geometricArtinMapAt_eq
     {g : ((integerValuationSubring p).comap e).decompositionSubgroup K} {n : ℕ}
     (hg : ∀ y : (integerValuationSubring p).comap e,
@@ -422,20 +453,9 @@ theorem exists_normalizedValuation_eq_and_geometricArtinMapAt_eq
   set τ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).symm g
   have hτ := restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow K e (τ := τ⁻¹)
     (by simpa [τ] using hg)
-  rw [← zpow_natCast, ← unramifiedCoordinate_mk_eq_gen_zpow_iff, QuotientGroup.mk_inv,
-    map_inv] at hτ
-  obtain ⟨x, hx⟩ := normalizedValuation_surjective (K := Kᵥ) (.ofAdd (n : ℤ))
-  have hker : (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) *
-      (ClassFieldTheory.geometricArtinMap Kᵥ x)⁻¹ ∈ (unramifiedCoordinate Kᵥ).toMonoidHom.ker := by
-    rw [MonoidHom.mem_ker, map_mul, map_inv]
-    simp [hx, zHat.ofInt_ofAdd, inv_eq_iff_eq_inv.mp hτ]
-  rw [ker_unramifiedCoordinate, ← ClassFieldTheory.map_artinMap_unitFiltration_zero] at hker
-  obtain ⟨u, hu, hu'⟩ := hker
-  refine ⟨x * u⁻¹, by rw [map_mul, map_inv, hx,
-    normalizedValuation_coe_unitFiltration_zero Kᵥ ⟨u, hu⟩, inv_one, mul_one], ?_⟩
-  refine (geometricArtinMapAt_eq_mk K e (τ := τ) ?_).trans (by simp [τ])
-  rw [map_mul, map_inv, ClassFieldTheory.geometricArtinMap_apply (x := u),
-    inv_inv, hu', mul_inv_cancel_comm_assoc]
+  obtain ⟨x, hx, hx'⟩ := ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq
+    Kᵥ (σ := τ) (n := n) (by rwa [zpow_natCast])
+  exact ⟨x, hx, (geometricArtinMapAt_eq_mk K e hx'.symm).trans (by simp [τ])⟩
 
 /-- **Inertia is the image of the units.** Every element of the inertia group `I_A` has class
 `Art_A(u)` for some unit `u` of the valuation ring of `K_v` (that is, `v(u) = 1`). -/
