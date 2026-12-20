@@ -714,4 +714,16 @@ theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAu
 
 end AutHom
 
+/-- The distribution of scalar extension over the tensor product sends the scalar extension of
+`a ↦ a ⊗ 1` to `z ↦ z ⊗ 1`. -/
+theorem baseChangeTensorAlgEquiv_map_includeLeft (R S A B : Type*) [CommSemiring R]
+    [CommSemiring S] [Algebra R S] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+    (z : S ⊗[R] A) :
+    baseChangeTensorAlgEquiv R S A B
+      (Algebra.TensorProduct.map (AlgHom.id S S)
+        (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B) z) = z ⊗ₜ[S] 1 := by
+  induction z with
+  | tmul s a => simp [Algebra.TensorProduct.one_def]
+  | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
+
 end TauCeti.Algebra.TensorProduct

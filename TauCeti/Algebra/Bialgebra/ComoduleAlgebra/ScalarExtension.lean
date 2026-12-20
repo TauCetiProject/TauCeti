@@ -39,7 +39,8 @@ open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
 
-open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv baseChangeTensorAlgEquiv_toLinearEquiv)
+open TauCeti.Algebra.TensorProduct (baseChangeTensorAlgEquiv
+  baseChangeTensorAlgEquiv_map_includeLeft baseChangeTensorAlgEquiv_toLinearEquiv)
 
 universe u v w x
 
@@ -101,14 +102,7 @@ private theorem scalarExtension_coinvariants_eq_equalizer :
   let := scalarExtension (R := R) (H := H) (A := A) S
   ext z
   rw [mem_coinvariants, AlgHom.mem_equalizer, coact_scalarExtension]
-  have h (z : S ⊗[R] A) :
-      baseChangeTensorAlgEquiv R S A H
-        (Algebra.TensorProduct.map (AlgHom.id S S)
-          (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) z) = z ⊗ₜ[S] 1 := by
-    induction z with
-    | tmul s a => simp [Algebra.TensorProduct.one_def]
-    | add z z' hz hz' => simp only [map_add, hz, hz', TensorProduct.add_tmul]
-  rw [← h]
+  rw [← baseChangeTensorAlgEquiv_map_includeLeft]
   exact (baseChangeTensorAlgEquiv R S A H).injective.eq_iff
 
 variable (R H A) in

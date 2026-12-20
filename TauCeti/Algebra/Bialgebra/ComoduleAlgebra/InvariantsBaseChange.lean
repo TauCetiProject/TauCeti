@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.TorsionFree
 
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
@@ -32,8 +29,6 @@ from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
 
 ## Main results
 
-* `TauCeti.Comodule.Cohomology.flat_quotient_range_hochschildDifferential_zero`: over a Dedekind
-  domain, the cokernel of the first differential is flat if `H¹` is torsion-free.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_scalarExtension_iff`: the invariants of a scalar
   extension as a kernel.
 * `TauCeti.ComoduleAlgebra.range_map_val_coinvariants_eq`: the canonical map is surjective onto the
@@ -59,57 +54,6 @@ universe u v w x
 
 namespace TauCeti
 
-namespace Comodule.Cohomology
-
-variable (R : Type u) [CommRing R] (H : Type v) [Semiring H] [Bialgebra R H]
-  (M : Type (max v w)) [AddCommGroup M] [Module R M] [Comodule R H M]
-
-omit [Comodule R H M] in
-/-- The Hochschild cochains of a flat comodule over a flat bialgebra are flat. -/
-private theorem flat_hochschildCochains [Module.Flat R H] [Module.Flat R M] :
-    ∀ n, Module.Flat R (hochschildCochains.{u, v, max v w} R H M n)
-  | 0 => inferInstanceAs (Module.Flat R M)
-  | n + 1 =>
-    have := flat_hochschildCochains n
-    inferInstanceAs (Module.Flat R (hochschildCochains.{u, v, max v w} R H M n ⊗[R] H))
-
-/-- Over a Dedekind domain, if the first Hochschild cohomology of a flat comodule is torsion-free,
-then the cokernel of the first Hochschild differential `m ↦ coact m - m ⊗ 1` is flat. -/
-theorem flat_quotient_range_hochschildDifferential_zero [IsDedekindDomain R] [Module.Flat R H]
-    [Module.Flat R M] [Module.IsTorsionFree R (cohomology.{u, v, w} R H M 1)] :
-    Module.Flat R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
-      LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) := by
-  suffices Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
-      LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) from inferInstance
-  have := flat_hochschildCochains R H M 2
-  let K := hochschildComplex.{u, v, max v w} R H M
-  have hn : (ComplexShape.up ℕ).next 1 = 2 := by simp
-  have hp : (ComplexShape.up ℕ).prev 1 = 0 := by simp
-  have hd (n : ℕ) (y : hochschildCochains.{u, v, max v w} R H M n) :
-      (K.d n (n + 1)).hom y = hochschildDifferential.{u, v, max v w} R H M n y := by
-    rw [hochschildComplex_d]; rfl
-  refine Module.isTorsionFree_iff_smul_eq_zero.mpr fun r q hq ↦ or_iff_not_imp_left.mpr fun hr ↦ ?_
-  obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ q
-  rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hq
-  obtain ⟨x, hx⟩ := hq
-  -- The differential of `y` is killed by `r`, so `y` is a cocycle.
-  have hy : hochschildDifferential.{u, v, max v w} R H M 1 y = 0 := by
-    have h := congrArg (hochschildDifferential.{u, v, max v w} R H M 1) hx
-    rw [map_smul, ← LinearMap.comp_apply, hochschildDifferential_comp_hochschildDifferential,
-      LinearMap.zero_apply] at h
-    exact (smul_eq_zero.mp h.symm).resolve_left hr
-  let z : LinearMap.ker (K.d 1 2).hom := ⟨y, LinearMap.mem_ker.mpr ((hd 1 y).trans hy)⟩
-  -- The class of `y` is killed by `r`, so it is zero and `y` is a coboundary.
-  let c := K.moduleCatHomologyClass hn (LinearMap.ker (K.d 1 2).hom).subtype fun z ↦ z.property
-  have hz : r • c z = 0 := by
-    rw [← map_smul]
-    exact (K.moduleCatHomologyClass_eq_zero_iff hn _ _ hp (r • z)).mpr ⟨x, (hd 0 x).trans hx⟩
-  obtain ⟨x', hx'⟩ := (K.moduleCatHomologyClass_eq_zero_iff hn _ _ hp z).mp
-    ((smul_eq_zero.mp hz).resolve_left hr)
-  exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨x', (hd 0 x').symm.trans hx'⟩
-
-end Comodule.Cohomology
-
 namespace ComoduleAlgebra
 
 open Comodule
@@ -130,6 +74,27 @@ private theorem ker_coactSubInclude :
   ext a
   simp [coactSubInclude, mem_coinvariants, sub_eq_zero]
 
+/-- The extension of scalars of an algebra homomorphism is the one of its linear map. -/
+private theorem map_id_apply_eq_baseChange {R A B : Type*} (S : Type*) [CommSemiring R]
+    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [CommSemiring S] [Algebra R S]
+    (f : B →ₐ[R] A) (z : S ⊗[R] B) :
+    Algebra.TensorProduct.map (AlgHom.id S S) f z = f.toLinearMap.baseChange S z := by
+  induction z with
+  | tmul s b => simp
+  | add z w hz hw => rw [map_add, map_add, hz, hw]
+
+/-- The image of `S ⊗ A^{co H}` in `S ⊗ A`, as a submodule. -/
+private theorem toSubmodule_range_map_val_coinvariants (S : Type x) [CommRing S] [Algebra R S] :
+    Subalgebra.toSubmodule
+      (Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val).range =
+      (Subalgebra.toSubmodule (coinvariants R H A)).baseChange S := by
+  refine le_antisymm ?_ (Submodule.baseChange_le_iff_le_comap.mpr fun a ha ↦
+    ⟨1 ⊗ₜ ⟨a, ha⟩, by simp⟩)
+  rintro _ ⟨z, rfl⟩
+  induction z with
+  | tmul s a => simpa using Submodule.tmul_mem_baseChange_of_mem s a.property
+  | add z w hz hw => simpa only [map_add] using add_mem hz hw
+
 /-- **Injectivity of the change of coefficients.** If `H` and `A` are flat over a Dedekind domain,
 then for every coefficient algebra `S` the canonical map `S ⊗ A^{co H} → S ⊗ A` is injective. -/
 theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
@@ -138,12 +103,15 @@ theorem map_val_coinvariants_injective (S : Type x) [CommRing S] [Algebra R S]
   let d := coactSubInclude R H A
   -- The image of `d` is flat, because it is a submodule of a flat module over a Dedekind domain.
   have h := LinearMap.lTensor_injective_of_exact_of_flat d.rangeRestrict
-    d.surjective_rangeRestrict (Subalgebra.toSubmodule (coinvariants R H A)).subtype
-    (Submodule.injective_subtype _) (LinearMap.exact_iff.mpr (by
-      rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]
-      exact ker_coactSubInclude R H A)) S
-  -- The two maps are the same function `id ⊗ val`.
-  exact h
+    d.surjective_rangeRestrict (coinvariants R H A).val.toLinearMap Subtype.val_injective
+    (LinearMap.exact_iff.mpr (by
+      rw [LinearMap.ker_rangeRestrict, ker_coactSubInclude]
+      ext a
+      simp)) S
+  intro x y hxy
+  refine h ?_
+  rwa [map_id_apply_eq_baseChange, map_id_apply_eq_baseChange, LinearMap.baseChange_eq_lTensor]
+    at hxy
 
 end Difference
 
@@ -163,15 +131,11 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
       (hochschildDifferential.{u, v, max v w} R H A 0).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  have h (z : S ⊗[R] A) : Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H
-      ((Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap.baseChange S z) =
-        z ⊗ₜ[S] 1 := by
-    induction z with
-    | tmul s a => simp [Algebra.TensorProduct.one_def]
-    | add z w hz hw => simp only [map_add, hz, hw, TensorProduct.add_tmul]
-  rw [mem_coinvariants, coact_scalarExtension, ← h, hochschildDifferential_zero_eq,
-    coactSubInclude, LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
-  exact (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff
+  rw [mem_coinvariants, coact_scalarExtension,
+    ← Algebra.TensorProduct.baseChangeTensorAlgEquiv_map_includeLeft,
+    (Algebra.TensorProduct.baseChangeTensorAlgEquiv R S A H).injective.eq_iff,
+    hochschildDifferential_zero_eq, coactSubInclude, LinearMap.baseChange_sub,
+    LinearMap.sub_apply, sub_eq_zero, map_id_apply_eq_baseChange, map_id_apply_eq_baseChange]
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are
@@ -186,9 +150,7 @@ theorem range_map_val_coinvariants_eq
   ext z
   rw [mem_coinvariants_scalarExtension_iff, ← LinearMap.mem_ker,
     LinearMap.ker_baseChange_of_flat_quotient_range, hochschildDifferential_zero_eq,
-    ker_coactSubInclude]
-  -- Both ranges are the image of the same function `id ⊗ val`.
-  rfl
+    ker_coactSubInclude, ← toSubmodule_range_map_val_coinvariants, Subalgebra.mem_toSubmodule]
 
 section Dedekind
 
