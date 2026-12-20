@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
-public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Acyclic
 public import TauCeti.Algebra.Coalgebra.Comodule.EnoughInjectives
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
@@ -31,11 +30,8 @@ Over a field every injective comodule is a direct summand of a cofree comodule. 
 
 ## Main results
 
-* `TauCeti.Comodule.tensorCofreeHom_bijective`: the morphism is bijective.
 * `TauCeti.ComoduleCat.injective_tensor`: the tensor product with an injective comodule is
   injective.
-* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_tensor_of_injective`: it has no cohomology in
-  positive degree.
 
 ## References
 
@@ -121,13 +117,15 @@ theorem tensorCofreeEquiv_apply (x : M ⊗[R] (W ⊗[R] C)) :
       | add s t hs ht => simp only [map_add, TensorProduct.add_tmul, hs, ht]
       | tmul m c' => simp [mul_comm c c']
 
-/-- The comparison `tensorCofreeHom` is bijective. -/
-theorem tensorCofreeHom_bijective :
-    Function.Bijective (tensorCofreeHom (R := R) C M W) := by
-  have h : ⇑(tensorCofreeHom (R := R) C M W) = tensorCofreeEquiv C M W :=
-    funext fun x ↦ (tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x).symm
-  rw [h]
-  exact (tensorCofreeEquiv (R := R) C M W).bijective
+/-- The inverse on a pure tensor uses the antipode on the coaction of `m`. -/
+@[simp]
+theorem tensorCofreeEquiv_symm_tmul (m : M) (w : W) (c : C) :
+    (tensorCofreeEquiv C M W).symm ((m ⊗ₜ[R] w) ⊗ₜ[R] c) =
+      (TensorProduct.comm R C W).lTensor M
+        ((TensorProduct.assoc R M C W)
+          (((TensorProduct.comm R C M).toLinearMap
+            (antipodeShear R C M (coact (R := R) (C := C) m ⊗ₜ[R] c))) ⊗ₜ[R] w)) := by
+  simp [tensorCofreeEquiv, mulCoactEquiv_symm_tmul]
 
 end Hopf
 
@@ -146,31 +144,39 @@ def tensorCofreeIso (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v 
     (letI := Comodule.tensor R C M (W ⊗[R] C)
      of R C (M ⊗[R] (W ⊗[R] C))) ≅ cofree R C (ModuleCat.of R (M ⊗[R] W)) := by
   letI := Comodule.tensor R C M (W ⊗[R] C)
-  letI φ : of R C (M ⊗[R] (W ⊗[R] C)) ⟶ cofree R C (ModuleCat.of R (M ⊗[R] W)) :=
-    ofHom (R := R) (C := C) (Comodule.tensorCofreeHom C M W)
-  haveI : IsIso ((forget₂ _ (ModuleCat.{max v w} R)).map φ) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr (Comodule.tensorCofreeHom_bijective C M W)
-  haveI : IsIso φ := isIso_of_reflects_iso φ (forget₂ _ (ModuleCat.{max v w} R))
-  exact asIso φ
+  have he : (Comodule.tensorCofreeEquiv C M W).toLinearMap =
+      (Comodule.tensorCofreeHom C M W).toLinearMap :=
+    LinearMap.ext fun x ↦
+    Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
+  refine isoOfLinearEquiv (R := R) (C := C)
+    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (ModuleCat.of R (M ⊗[R] W)))
+    (Comodule.tensorCofreeEquiv C M W) ?_
+  rw [he]
+  exact (Comodule.tensorCofreeHom C M W).map_coact
 
 /-- The morphism underlying the cofree tensor isomorphism. -/
+@[simp]
 theorem tensorCofreeIso_hom (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R) :
     letI := Comodule.tensor R C M (W ⊗[R] C)
     (tensorCofreeIso M W).hom = ofHom (R := R) (C := C) (Comodule.tensorCofreeHom C M W) :=
-  (rfl)
+  ComoduleCat.hom_ext (R := R) (C := C) fun x ↦
+    Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
 
 /-- The cofree tensor isomorphism acts by the comparison morphism. -/
 theorem tensorCofreeIso_hom_apply (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R)
     (x : M ⊗[R] (W ⊗[R] C)) : (tensorCofreeIso M W).hom x = Comodule.tensorCofreeHom C M W x :=
-  (rfl)
+  Comodule.tensorCofreeEquiv_apply (R := R) (C := C) (M := M) (W := W) x
 
 /-- The inverse cofree tensor isomorphism acts by the inverse linear equivalence. -/
 theorem tensorCofreeIso_inv_apply (M : ComoduleCat.{u, v, max v w} R C) (W : ModuleCat.{max v w} R)
     (x : (M ⊗[R] W) ⊗[R] C) :
     (tensorCofreeIso M W).inv x = (Comodule.tensorCofreeEquiv C M W).symm x := by
-  apply (Comodule.tensorCofreeHom_bijective (R := R) (C := C) (M := M) (W := W)).1
-  rw [← tensorCofreeIso_hom_apply, ← ComoduleCat.comp_apply, Iso.inv_hom_id,
-    ComoduleCat.id_apply, ← Comodule.tensorCofreeEquiv_apply, LinearEquiv.apply_symm_apply]
+  let := Comodule.tensor R C M (W ⊗[R] C)
+  unfold tensorCofreeIso
+  exact isoOfLinearEquiv_inv_apply (R := R) (C := C)
+    (M := of R C (M ⊗[R] (W ⊗[R] C))) (N := cofree R C (ModuleCat.of R (M ⊗[R] W)))
+    (Comodule.tensorCofreeEquiv C M W) _ x
+
 
 end
 
@@ -207,18 +213,5 @@ theorem injective_tensor {k : Type u} [Field k] {C : Type v} [CommRing C] [HopfA
 
 end ComoduleCat
 
-namespace Comodule.Cohomology
-
-/-- The tensor product of a comodule with an injective comodule has no Hochschild cohomology in
-positive degree. -/
-theorem isZero_cohomology_succ_tensor_of_injective {k : Type u} [Field k] {C : Type v} [CommRing C]
-    [HopfAlgebra k C] (M V : ComoduleCat.{u, v, max v w} k C) [Injective V] (n : ℕ) :
-    letI := Comodule.tensor k C M V
-    IsZero (cohomology.{u, v, max v w} k C (ComoduleCat.of k C (M ⊗[k] V)) (n + 1)) :=
-  letI := Comodule.tensor k C M V
-  haveI := ComoduleCat.injective_tensor.{u, v, w} M V
-  isZero_cohomology_succ_of_injective.{u, v, w} k C _ n
-
-end Comodule.Cohomology
 
 end TauCeti

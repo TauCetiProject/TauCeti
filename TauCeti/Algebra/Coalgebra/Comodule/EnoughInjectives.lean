@@ -51,6 +51,14 @@ noncomputable def retractCofreeOfInjective {S : Type u₁} [CommRing S] {D : Typ
   have : Mono η := (cofreeAdjunction S D).unit_mono_of_L_faithful X
   exact { i := η, r := Injective.factorThru (𝟙 X) η, retract := Injective.comp_factorThru _ _ }
 
+/-- The inclusion into the cofree comodule is the adjunction unit. -/
+@[simp]
+theorem retractCofreeOfInjective_i {S : Type u₁} [CommRing S] {D : Type v₁}
+    [AddCommMonoid D] [Module S D] [Coalgebra S D]
+    (X : ComoduleCat.{u₁, v₁, max v₁ w₁} S D) [Injective X] :
+    (retractCofreeOfInjective X).i = (cofreeAdjunction S D).unit.app X :=
+  (rfl)
+
 end CofreeRetract
 
 /-- Comodules over a flat coalgebra have enough injectives, with no restriction on their
