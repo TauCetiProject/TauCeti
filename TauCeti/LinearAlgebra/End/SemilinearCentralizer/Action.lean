@@ -96,7 +96,10 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
   simp_rw [← LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (hσ := hσ) (φ := φ),
     MonoidHom.mem_range', Set.exists_range_iff]
   simp only [funext_iff, Pi.smul_apply, DistribMulAction.toModuleAut_apply,
-    DistribMulAction.toLinearEquiv_toLinearMap, Submodule.pointwise_smul_def]
+    DistribMulAction.toLinearEquiv_toLinearMap]
+  constructor <;> rintro ⟨u, hu⟩ <;> refine ⟨u, fun i ↦ ?_⟩
+  · exact Submodule.pointwise_smul_def.symm.trans (hu i)
+  · exact Submodule.pointwise_smul_def.trans (hu i)
 
 /-- Two submodules lie in one orbit of the unit group precisely when a linear
 automorphism commuting with `φ` maps one onto the other. -/
@@ -197,8 +200,11 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
   simp only [Pi.smul_apply]
   have he := Submodule.equivSMul_apply_coe u W x
   refine (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans ?_
-  simpa only [← Submodule.coe_pointwise_smul, SetLike.mem_coe] using
-    (Set.smul_mem_smul_set_iff (a := u) (x := (x : V)) (s := (P i : Set V)))
+  change u • (x : V) ∈ (↑(u • P i) : Set V) ↔ (x : V) ∈ (P i : Set V)
+  have hcoe : (↑(u • P i) : Set V) = u • (P i : Set V) :=
+    Submodule.coe_pointwise_smul u (P i)
+  rw [hcoe]
+  exact Set.smul_mem_smul_set_iff
 
 variable (F σ hσ φ)
 
