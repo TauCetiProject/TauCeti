@@ -658,11 +658,25 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
   [HasFiniteBiproducts C] [MonoidalCategory C]
   (S : ι → C) (φ : FusionBasis R S N)
 /-- The unit comparison realizes the chosen simple-family unit isomorphism. -/
-@[simp↓, reassoc (attr := simp↓)]
+@[reassoc]
 theorem unitComparisonIso_hom_comp_simpleIso_hom :
     (unitComparisonIso P S φ).hom ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
   simp only [unitComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
+/-- The unit comparison followed by the canonical unit projection is the chosen unit map. -/
+@[simp, reassoc (attr := simp)]
+theorem unitComparisonIso_hom_comp_proj :
+    (unitComparisonIso P S φ).hom ≫ proj P S (Model.simple P N.unit) N.unit default =
+      φ.unitIso.hom := by
+  simpa only [simpleIso_hom] using unitComparisonIso_hom_comp_simpleIso_hom P S φ
+
+/-- The inverse unit comparison is the canonical unit projection followed by the unit inverse. -/
+@[simp]
+theorem unitComparisonIso_inv :
+    (unitComparisonIso P S φ).inv =
+      proj P S (Model.simple P N.unit) N.unit default ≫ φ.unitIso.inv := by
+  simp only [unitComparisonIso, Iso.trans_inv, Iso.symm_inv, simpleIso_hom]
+
 variable [MonoidalPreadditive C]
 
 omit [MonoidalPreadditive C] in
