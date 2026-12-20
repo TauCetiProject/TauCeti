@@ -184,7 +184,7 @@ lemma moduleSpecΓPullbackIso_hom (M : (Spec R).Modules) [M.IsQuasicoherent] :
 
 /-- `tilde.toTildeΓNatIso` intertwines `extendScalars φ` with `tildeFunctorCompPullbackIso φ` and
 `moduleSpecΓPullback φ`. -/
-lemma extendScalars_toTildeΓ_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
+lemma extendScalars_toTildeΓNatIso_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
     (ModuleCat.extendScalars φ.hom).map ((tilde.toTildeΓNatIso (R := R)).hom.app M) ≫
         φ.moduleSpecΓPullback.app ((tilde.functor R).obj M) =
       (tilde.toTildeΓNatIso (R := S)).hom.app ((ModuleCat.extendScalars φ.hom).obj M) ≫

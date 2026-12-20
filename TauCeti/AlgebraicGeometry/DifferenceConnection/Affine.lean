@@ -101,7 +101,7 @@ lemma affineToFrobeniusModule_obj_linearization
 
 /-- Action of the Frobenius operator on `(affineToFrobeniusModule σ).obj E`: it pulls a global
 section back along `Spec σ` and applies the inverse of the global connection isomorphism. -/
-theorem affineToFrobeniusModule_obj_frobenius
+theorem affineToFrobeniusModule_obj_frobenius_apply
     (E : RelativeDifferenceConnection (Spec.map σ) (⊤ : (Spec R).IdealSheafData))
     (m : moduleSpecΓFunctor.obj E.sheaf.obj) :
     ((affineToFrobeniusModule σ).obj E).obj.frobenius m =
@@ -241,7 +241,8 @@ private lemma affineEquivalence_counitIso_comm
   simp only [Iso.app_hom, Iso.trans_hom, CommRingCat.Hom.moduleSpecΓPullbackIso_hom,
     Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
   rw [globalIso_ofGlobalIso,
-    reassoc_of% (CommRingCat.Hom.extendScalars_toTildeΓ_comp_moduleSpecΓPullback σ M.obj.carrier)]
+    reassoc_of% (CommRingCat.Hom.extendScalars_toTildeΓNatIso_comp_moduleSpecΓPullback
+      σ M.obj.carrier)]
   simp only [ObjectProperty.homMk_hom, ObjectProperty.isoMk_inv, Iso.trans_inv,
     Iso.symm_inv, Functor.mapIso_inv, Iso.app_inv, eqToIso.inv, eqToIso.hom, Category.assoc]
   rw [← moduleSpecΓFunctor.map_comp]
@@ -338,11 +339,7 @@ def affineEquivalence :
       affineToFrobeniusModule_map_hom_hom_f, affineUnitIso_hom_app_hom_hom_hom,
       affineCounitIso_hom_app_hom_hom_f]
     have htriangle := congrArg (fun k ↦ k.hom)
-      ((finiteProjectiveEquiv R).symm.functor_unitIso_comp E.sheaf)
-    -- Write the symmetric triangle with the inverse unit and counit of the original equivalence.
-    change (((finiteProjectiveEquiv R).inverse.map ((finiteProjectiveEquiv R).counitIso.inv.app
-      E.sheaf)) ≫ (finiteProjectiveEquiv R).unitIso.inv.app
-        ((finiteProjectiveEquiv R).inverse.obj E.sheaf)).hom = _ at htriangle
+      ((finiteProjectiveEquiv R).inverse_counitInv_comp E.sheaf)
     simp only [ObjectProperty.FullSubcategory.comp_hom, finiteProjectiveEquiv_inverse_map_hom,
       finiteProjectiveEquiv_unitIso_inv_app_hom] at htriangle
     exact htriangle
@@ -480,11 +477,11 @@ private lemma affineToFrobeniusModulePullbackIso_frobenius
       (congrArg e (CommRingCat.Hom.moduleSpecΓPullbackIso_hom_one_tmul f E.sheaf.obj z))
   refine (htmul y).trans <|
     (congrArg (fun x ↦ e ((Spec.map f).pullbackSections E.sheaf.obj ⊤ x))
-      (affineToFrobeniusModule_obj_frobenius σ E m)).trans <|
+      (affineToFrobeniusModule_obj_frobenius_apply σ E m)).trans <|
     (pullbackSections_commSq_step f σ τ h E.sheaf m' u).trans <|
     (congrArg (fun k ↦ k.app ⊤ s₀) (pullbackTop_globalIso_inv_comm f σ τ h E)).trans <|
     hstep3.trans <|
-    (affineToFrobeniusModule_obj_frobenius τ E'
+    (affineToFrobeniusModule_obj_frobenius_apply τ E'
       (e ((Spec.map f).pullbackSections E.sheaf.obj ⊤ m'))).symm.trans
       (congrArg ((affineToFrobeniusModule τ).obj E').obj.frobenius (htmul m).symm)
 
