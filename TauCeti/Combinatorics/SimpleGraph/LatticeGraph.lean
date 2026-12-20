@@ -39,7 +39,10 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 
 * `TauCeti.latticeGraph_adj_iff_exists` — `y` is a neighbour of `x` iff `y = x ± eᵢ` for some `i`;
 * `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
+* `TauCeti.latticeGraph_neighborSet` — the neighbours of `x` are the `2d` points `x ± eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
+* `TauCeti.degree_eq_card_filter_of_le_latticeGraph` — in a subgraph `H` of `ℤ^d`, the degree of
+  `x` counts the points `x ± eᵢ` adjacent to `x` in `H`;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
 * `TauCeti.latticeGraph_comap_extend` — extending by zero along an injection of coordinates embeds
@@ -89,6 +92,41 @@ theorem latticeGraph_adj_iff_exists {x y : Fin d → ℤ} :
   have h i : |x i - y i| = |(y - x) i| := by simp [abs_sub_comm]
   simp only [latticeGraph_adj, h, sum_abs_eq_one_iff, sub_eq_iff_eq_add', ← sub_eq_add_neg]
 
+end TauCeti
+
+namespace SimpleGraph.Adj
+
+open TauCeti
+
+variable {d : ℕ}
+
+/-- Adjacent points of `ℤ^d` differ by at most `1` in each coordinate. -/
+theorem latticeGraph_abs_sub_le_one {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+    (i : Fin d) : |x i - y i| ≤ 1 :=
+  latticeGraph_adj.1 h ▸ single_le_sum (fun j _ => abs_nonneg (x j - y j)) (mem_univ i)
+
+/-- Adjacent points of `ℤ^d` differ in exactly one coordinate: two coordinates in which they
+differ are equal. -/
+theorem latticeGraph_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+    {i j : Fin d} (hi : x i ≠ y i) (hj : x j ≠ y j) : i = j := by
+  obtain ⟨k, rfl | rfl⟩ := latticeGraph_adj_iff_exists.1 h <;>
+  · by_contra hij
+    rcases eq_or_ne i k with rfl | hik
+    · exact hj (by simp [Ne.symm hij])
+    · exact hi (by simp [hik])
+
+/-- Adjacent points of `ℤ^d` that differ in the coordinate `i` agree in every other coordinate. -/
+theorem latticeGraph_apply_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+    {i j : Fin d} (hi : x i ≠ y i) (hji : j ≠ i) : x j = y j := by
+  by_contra hj
+  exact hji (h.latticeGraph_eq_of_ne_of_ne hj hi)
+
+end SimpleGraph.Adj
+
+namespace TauCeti
+
+variable {d : ℕ}
+
 /-- Every edge of `ℤ^d` joins a point `x` to `x + eᵢ` for some `i`. -/
 theorem mem_edgeSet_latticeGraph_iff {e : Sym2 (Fin d → ℤ)} :
     e ∈ (latticeGraph d).edgeSet ↔ ∃ x i, e = s(x, x + Pi.single i 1) := by
@@ -124,7 +162,8 @@ theorem latticeGraph_comap_extend {d' : ℕ} {σ : Fin d → Fin d'} (hσ : Func
   simp only [comap_adj, latticeGraph_adj, h,
     sum_extend_zero_of_injective _ hσ fun _ => mem_univ _]
 
-private theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
+/-- The `2d` points `x + eᵢ` and `x - eᵢ`, indexed by `Fin d ⊕ Fin d`, are pairwise distinct. -/
+theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
     Function.Injective (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
   -- Compare coordinate `i`. Two points `x ± eᵢ`, `x ± eⱼ` with the same sign agree there only if
   -- `i = j`, and points of opposite signs never agree there: `x i + 1 ≠ x i - [j = i]`.
@@ -133,11 +172,16 @@ private theorem injective_sumElim_add_sub_single (x : Fin d → ℤ) :
       simp only [Sum.elim_inl, Sum.elim_inr, Pi.add_apply, Pi.sub_apply, Pi.single_apply] at this
       split_ifs at this <;> first | omega | simp_all
 
+/-- The neighbours of `x` in `ℤ^d` are the `2d` points `x + eᵢ` and `x - eᵢ`. -/
+theorem latticeGraph_neighborSet (x : Fin d → ℤ) : (latticeGraph d).neighborSet x =
+    Set.range (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+  ext y
+  rw [mem_neighborSet, latticeGraph_adj_iff_exists]
+  simp [exists_or, eq_comm]
+
 instance (x : Fin d → ℤ) : Fintype ((latticeGraph d).neighborSet x) :=
   Fintype.ofFinset (univ.image (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1))
-    fun y => by
-      rw [mem_neighborSet, latticeGraph_adj_iff_exists]
-      simp [exists_or, eq_comm]
+    fun y => by simp [latticeGraph_neighborSet]
 
 /-- Every point of `ℤ^d` has exactly `2d` neighbours. -/
 @[simp]
@@ -146,6 +190,30 @@ theorem latticeGraph_degree (x : Fin d → ℤ) : (latticeGraph d).degree x = 2 
   simp only [Fintype.card_ofFinset]
   rw [card_image_of_injective _ (injective_sumElim_add_sub_single x), card_univ,
     Fintype.card_sum, Fintype.card_fin, two_mul]
+
+/-- In a subgraph `H` of `ℤ^d`, the neighbours of `x` are those of the `2d` points `x ± eᵢ` that
+are adjacent to `x` in `H`. -/
+theorem neighborFinset_eq_image_filter_of_le_latticeGraph {H : SimpleGraph (Fin d → ℤ)}
+    (hle : H ≤ latticeGraph d) (x : Fin d → ℤ) [Fintype (H.neighborSet x)] [DecidableRel H.Adj] :
+    H.neighborFinset x = (univ.filter fun j => H.Adj x (Sum.elim (fun i => x + Pi.single i 1)
+      (fun i => x - Pi.single i 1) j)).image
+      (Sum.elim (fun i => x + Pi.single i 1) fun i => x - Pi.single i 1) := by
+  ext y
+  simp only [mem_neighborFinset, mem_image, mem_filter, mem_univ, true_and]
+  refine ⟨fun h => ?_, fun ⟨_, hj, hy⟩ => hy ▸ hj⟩
+  have hy : y ∈ (latticeGraph d).neighborSet x := hle h
+  rw [latticeGraph_neighborSet] at hy
+  obtain ⟨j, rfl⟩ := hy
+  exact ⟨j, h, rfl⟩
+
+/-- In a subgraph `H` of `ℤ^d`, the degree of `x` is the number of the `2d` points `x ± eᵢ` that
+are adjacent to `x` in `H`. -/
+theorem degree_eq_card_filter_of_le_latticeGraph {H : SimpleGraph (Fin d → ℤ)}
+    (hle : H ≤ latticeGraph d) (x : Fin d → ℤ) [Fintype (H.neighborSet x)] [DecidableRel H.Adj] :
+    H.degree x =
+      #{j | H.Adj x (Sum.elim (fun i => x + Pi.single i 1) (fun i => x - Pi.single i 1) j)} := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_image_filter_of_le_latticeGraph hle,
+    card_image_of_injective _ (injective_sumElim_add_sub_single x)]
 
 private theorem latticeGraph_reachable_add_single (x : Fin d → ℤ) (i : Fin d) (k : ℤ) :
     (latticeGraph d).Reachable x (x + Pi.single i k) := by

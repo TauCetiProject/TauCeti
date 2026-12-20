@@ -21,11 +21,23 @@ one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
 coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
 singletons. `Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
+
+**Doeblin's bound** `Kernel.tvToStationary_le_of_minorization`: on a finite state space, if every
+row of `κ ^ N` dominates `ε π` for an invariant probability measure `π`, then the distance to
+stationarity after `n` steps is at most `(1 - ε) ^ (n / N)`. By the bound on the coefficient of
+`κ ^ N` above, the distance between starts after `N` steps is at most `1 - ε`, and it is
+submultiplicative. `Kernel.tendsto_tvToStationary_of_minorization` deduces convergence to
+stationarity, uniformly in the initial state, when `0 < ε`.
+
+## References
+
+* G. Winkler, *Image Analysis, Random Fields and Markov Chain Monte Carlo Methods*, 2nd ed.,
+  Springer, 2003, Lemma 4.3.1, p. 84, and Theorem 4.3.1, p. 85.
 -/
 
 public section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 
 namespace ProbabilityTheory.Kernel
 
@@ -83,5 +95,63 @@ theorem dobrushinCoeff_list_prod_le [Finite α] [MeasurableSingletonClass α]
     rw [mul_def, mul_comm η.dobrushinCoeff]
     exact (ks.prod.dobrushinCoeff_comp_le η).trans
       (mul_le_mul_of_nonneg_right (ih htail) tvBetweenStarts_nonneg)
+
+section Doeblin
+
+variable [Finite α] [MeasurableSingletonClass α] {κ : Kernel α α} [IsMarkovKernel κ]
+  {π : Measure α} [IsProbabilityMeasure π] {N : ℕ} {ε : ℝ}
+
+/-- Under the minorization `ε π ≤ (κ ^ N) x` of every row, the distance between starts after
+`N` steps is at most `1 - ε`: all rows share the common part `ε π`. -/
+theorem tvBetweenStarts_le_one_sub_of_minorization
+    (hmin : ∀ x y, ε * π.real {y} ≤ ((κ ^ N) x).real {y}) : κ.tvBetweenStarts N ≤ 1 - ε := by
+  have := Fintype.ofFinite α
+  have : Nonempty α := nonempty_of_isProbabilityMeasure π
+  have hsum : ε ≤ ∑ z : α, ⨅ x : α, ((κ ^ N) x).real {z} := by
+    calc ε = ∑ z : α, ε * π.real {z} := by
+          rw [← Finset.mul_sum, sum_measureReal_singleton, Finset.coe_univ, probReal_univ,
+            mul_one]
+      _ ≤ _ := Finset.sum_le_sum fun z _ ↦ le_ciInf fun x ↦ hmin x z
+  rw [tvBetweenStarts_eq_dobrushinCoeff_pow]
+  linarith [(κ ^ N).dobrushinCoeff_le_one_sub_sum_iInf fun x ↦ prob_le_one]
+
+/-- **Doeblin's bound** (Winkler, Lemma 4.3.1 and Theorem 4.3.1). Let `π` be an invariant
+probability measure of a Markov kernel `κ` on a finite state space. If every row of `κ ^ N`
+dominates `ε π`, then the distance to stationarity after `n` steps is at most
+`(1 - ε) ^ (n / N)`. For `N = 0` (where `n / 0 = 0`) and for `ε ≤ 0` the bound is at least `1`,
+and the minorization forces `ε ≤ 1`. -/
+theorem tvToStationary_le_of_minorization (hπ : κ.Invariant π)
+    (hmin : ∀ x y, ε * π.real {y} ≤ ((κ ^ N) x).real {y}) (n : ℕ) :
+    κ.tvToStationary π n ≤ (1 - ε) ^ (n / N) :=
+  calc κ.tvToStationary π n ≤ κ.tvBetweenStarts n := tvToStationary_le_tvBetweenStarts κ hπ
+    _ ≤ κ.tvBetweenStarts (n / N * N) := tvBetweenStarts_antitone (Nat.div_mul_le_self n N)
+    _ ≤ κ.tvBetweenStarts N ^ (n / N) := tvBetweenStarts_mul_le _
+    _ ≤ (1 - ε) ^ (n / N) := pow_le_pow_left₀ tvBetweenStarts_nonneg
+          (tvBetweenStarts_le_one_sub_of_minorization hmin) _
+
+/-- **Convergence under a minorization.** Let `π` be an invariant probability measure of a Markov
+kernel `κ` on a finite state space. If for some `N` and `0 < ε` every row of `κ ^ N` dominates
+`ε π`, then the distance to stationarity tends to zero: the laws of the chain converge to `π` in
+total variation, uniformly in the initial state. -/
+theorem tendsto_tvToStationary_of_minorization (hπ : κ.Invariant π) (hε : 0 < ε)
+    (hmin : ∀ x y, ε * π.real {y} ≤ ((κ ^ N) x).real {y}) :
+    Tendsto (κ.tvToStationary π) atTop (𝓝 0) := by
+  have hD := tvBetweenStarts_le_one_sub_of_minorization hmin
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- For `N = 0` the distance between distinct starts is `1 > 1 - ε`, so there is one state.
+    have : Subsingleton α := not_nontrivial_iff_subsingleton.1 fun _ ↦ by
+      rw [tvBetweenStarts_zero] at hD
+      linarith
+    have h0 : κ.tvToStationary π = fun _ ↦ 0 := funext (tvToStationary_of_subsingleton κ π)
+    exact h0 ▸ tendsto_const_nhds
+  -- The common part `ε π` of the rows has mass at most one.
+  have hε₁ : ε ≤ 1 := by linarith [tvBetweenStarts_nonneg (κ := κ) (t := N)]
+  have hpow : Tendsto (fun n : ℕ ↦ (1 - ε) ^ (n / N)) atTop (𝓝 0) :=
+    (tendsto_pow_atTop_nhds_zero_of_lt_one (by linarith) (by linarith)).comp
+      (Nat.tendsto_div_const_atTop hN)
+  exact squeeze_zero (fun _ ↦ tvToStationary_nonneg)
+    (tvToStationary_le_of_minorization hπ hmin) hpow
+
+end Doeblin
 
 end ProbabilityTheory.Kernel

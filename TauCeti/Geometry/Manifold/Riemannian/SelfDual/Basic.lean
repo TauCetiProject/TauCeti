@@ -45,7 +45,9 @@ for even `k` project onto the smooth self-dual and anti-self-dual forms
 `TauCeti.SmoothForm.selfDualForms` and `TauCeti.SmoothForm.antiSelfDualForms`. Reversing the
 orientation negates `⋆` and so exchanges the two parts
 (`TauCeti.RoughForm.selfDualPart_neg_orientation`,
-`TauCeti.RoughForm.antiSelfDualPart_neg_orientation`).
+`TauCeti.RoughForm.antiSelfDualPart_neg_orientation`) and the smooth self-dual and anti-self-dual
+forms (`TauCeti.SmoothForm.selfDualForms_neg_orientation`,
+`TauCeti.SmoothForm.antiSelfDualForms_neg_orientation`).
 
 The integrated energy identities and their applications to closed and exact forms are in
 `TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy`.
@@ -99,6 +101,10 @@ The integrated energy identities and their applications to closed and exact form
 * `TauCeti.SmoothForm.isProj_selfDualPart`, `TauCeti.SmoothForm.isProj_antiSelfDualPart`: for even
   `k`, on smooth forms they are the projections onto the smooth `Ω⁺` and `Ω⁻`, which are the smooth
   forms lying in the rough `Ω⁺` and `Ω⁻` (`TauCeti.SmoothForm.coe_mem_selfDualForms_iff`).
+* `TauCeti.SmoothForm.selfDualPart_eq_self_of_mem_selfDualForms`,
+  `TauCeti.SmoothForm.antiSelfDualPart_eq_zero_of_mem_selfDualForms` and their anti-self-dual
+  counterparts: in every middle degree, a smooth self-dual form is its own self-dual part and has
+  no anti-self-dual part.
 * `TauCeti.SmoothForm.selfDualPart_wedge_zero_right`,
   `TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`,
   `TauCeti.SmoothForm.hodgeStar_alternatingFormEquiv_symm_of_mem_selfDualForms`: right
@@ -1082,6 +1088,17 @@ theorem coe_mem_antiSelfDualForms_iff {α : SmoothForm I M ℝ k} :
   rw [RoughForm.mem_antiSelfDualForms, mem_antiSelfDualForms, ← coe_hodgeStar,
     ← Submodule.coe_neg, SetLike.coe_eq_coe]
 
+/-- Reversing the orientation exchanges the smooth self-dual and anti-self-dual forms. -/
+@[simp]
+theorem selfDualForms_neg_orientation : selfDualForms (-o) = antiSelfDualForms o := by
+  ext α
+  rw [mem_selfDualForms, mem_antiSelfDualForms, hodgeStar_neg_orientation, neg_eq_iff_eq_neg]
+
+/-- Reversing the orientation exchanges the smooth anti-self-dual and self-dual forms. -/
+@[simp]
+theorem antiSelfDualForms_neg_orientation : antiSelfDualForms (-o) = selfDualForms o := by
+  rw [← selfDualForms_neg_orientation, neg_neg]
+
 /-- The self-dual part of a smooth form is self-dual. -/
 theorem selfDualPart_mem_selfDualForms (hk : Even k) (α : SmoothForm I M ℝ k) :
     selfDualPart o α ∈ selfDualForms o :=
@@ -1121,6 +1138,28 @@ theorem ker_antiSelfDualPart :
   ext α
   rw [LinearMap.mem_ker, ← coe_mem_selfDualForms_iff, ← RoughForm.ker_antiSelfDualPart,
     LinearMap.mem_ker, ← coe_antiSelfDualPart, ZeroMemClass.coe_eq_zero]
+
+/-- The anti-self-dual part of a smooth self-dual form vanishes. -/
+theorem antiSelfDualPart_eq_zero_of_mem_selfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ selfDualForms o) : antiSelfDualPart o α = 0 := by
+  rwa [← LinearMap.mem_ker, ker_antiSelfDualPart]
+
+/-- The self-dual part of a smooth anti-self-dual form vanishes. -/
+theorem selfDualPart_eq_zero_of_mem_antiSelfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ antiSelfDualForms o) : selfDualPart o α = 0 := by
+  rwa [← LinearMap.mem_ker, ker_selfDualPart]
+
+/-- A smooth self-dual form is its own self-dual part. -/
+theorem selfDualPart_eq_self_of_mem_selfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ selfDualForms o) : selfDualPart o α = α := by
+  simpa [antiSelfDualPart_eq_zero_of_mem_selfDualForms o hα] using
+    selfDualPart_add_antiSelfDualPart o α
+
+/-- A smooth anti-self-dual form is its own anti-self-dual part. -/
+theorem antiSelfDualPart_eq_self_of_mem_antiSelfDualForms {α : SmoothForm I M ℝ k}
+    (hα : α ∈ antiSelfDualForms o) : antiSelfDualPart o α = α := by
+  simpa [selfDualPart_eq_zero_of_mem_antiSelfDualForms o hα] using
+    selfDualPart_add_antiSelfDualPart o α
 
 /-- `SmoothForm.selfDualPart` commutes with right multiplication by a smooth zero-form. -/
 theorem selfDualPart_wedge_zero_right (φ : SmoothForm I M ℝ k) (f : SmoothForm I M ℝ 0) :

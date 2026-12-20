@@ -21,6 +21,7 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
   entries of an ordered pair belonging to a transitive set belong to it.
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
   represents an element of `x`.
+* `ZFSet.finite_coe_prod`: the set of ordered pairs of elements of two finite sets is finite.
 -/
 
 public section
@@ -53,5 +54,13 @@ theorem IsTransitive.mem_of_pair_mem_right {M : ZFSet.{u}} (hM : M.IsTransitive)
 theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by
   have h := mk_mem_iff.2 (PSet.func_mem x.out i)
   rwa [mk_out] at h
+
+/-- The set of ordered pairs of elements of two finite sets is finite. -/
+theorem finite_coe_prod {x y : ZFSet.{u}} (hx : (x : Set ZFSet.{u}).Finite)
+    (hy : (y : Set ZFSet.{u}).Finite) :
+    (prod x y : Set ZFSet.{u}).Finite :=
+  ((hx.prod hy).image fun p ↦ pair p.1 p.2).subset fun z hz ↦ by
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_prod.1 hz
+    exact ⟨(a, b), ⟨ha, hb⟩, rfl⟩
 
 end ZFSet

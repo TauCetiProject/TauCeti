@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Coxeter.ExchangeCondition
 public import TauCeti.LinearAlgebra.RootSystem.BraidRelation
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
@@ -51,6 +51,7 @@ in it deletes a letter.
 * `TauCeti.weylCoxeterHom_injective`: **Tits' theorem**, the canonical homomorphism is injective.
 * `TauCeti.weylCoxeterSystem_simple` and `TauCeti.weylCoxeterSystem_wordProd`: the simple
   reflections of the Coxeter system are the simple root reflections.
+* `TauCeti.length_weylCoxeterSystem_ofIdx`: a simple root reflection has length one.
 * `TauCeti.length_weylCoxeterSystem_eq`: the Coxeter length of a Weyl-group element is its number of
   inversions.
 * `TauCeti.isReduced_weylCoxeterSystem_iff`: a word is reduced exactly when the element it spells
@@ -63,6 +64,10 @@ in it deletes a letter.
   system are precisely the root reflections.
 * `RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions`: for a positive root `β`, `s_β w → w` is an
   edge of the Bruhat graph exactly when `β` is an inversion of `w⁻¹`.
+* `RootPairing.bruhatStep_iff_exists_isPos` and
+  `RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one`: the edges of the Bruhat graph are
+  the left multiplications by positive root reflections that increase the length, and they are the
+  Bruhat relations between elements of consecutive lengths.
 
 ## References
 
@@ -183,6 +188,11 @@ theorem weylCoxeterSystem_simple (i : b.support) :
   rw [weylCoxeterSystem, CoxeterSystem.ofExchange_simple, CoxeterMatrix.toCoxeterSystem_simple,
     weylCoxeterHom_apply_simple]
 
+/-- The reflection in a simple root has length one in the Coxeter system of the Weyl group. -/
+theorem length_weylCoxeterSystem_ofIdx {i : ι} (hi : i ∈ b.support) :
+    (weylCoxeterSystem P b).length (RootPairing.weylGroup.ofIdx P i) = 1 := by
+  rw [← weylCoxeterSystem_simple P b ⟨i, hi⟩, CoxeterSystem.length_simple]
+
 /-- A word in the simple reflections of the Coxeter system of the Weyl group spells the same
 element as the word in the simple root reflections. -/
 @[simp]
@@ -245,5 +255,30 @@ theorem _root_.RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions (w : P.weylGr
     (P.weylCoxeterSystem_isReflection_ofIdx b β) (u := RootPairing.weylGroup.ofIdx P β * w)
     (by rwa [← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul])
   rwa [← mul_assoc, RootPairing.weylGroup.ofIdx_mul_self, one_mul] at hstep
+
+/-- **The edges of the Bruhat graph of a Weyl group**: `u → w` is an edge exactly when `w = s_β u`
+for a positive root `β` and `w` is longer than `u`. -/
+theorem _root_.RootPairing.bruhatStep_iff_exists_isPos {u w : P.weylGroup} :
+    (weylCoxeterSystem P b).BruhatStep u w ↔ ∃ β, b.IsPos β ∧
+      w = RootPairing.weylGroup.ofIdx P β * u ∧
+        (weylCoxeterSystem P b).length u < (weylCoxeterSystem P b).length w := by
+  let := P.indexNeg
+  refine ⟨fun h ↦ ?_, fun ⟨β, _, hw, hlt⟩ ↦
+    (CoxeterSystem.bruhatStep_iff _).mpr ⟨_, P.weylCoxeterSystem_isReflection_ofIdx b β, hw, hlt⟩⟩
+  obtain ⟨t, ht, hw, hlt⟩ := (CoxeterSystem.bruhatStep_iff _).mp h
+  obtain ⟨γ, rfl⟩ := (P.weylCoxeterSystem_isReflection_iff_exists_ofIdx b).mp ht
+  rcases RootPairing.Base.IsPos.or_neg b γ with hγ | hγ
+  · exact ⟨γ, hγ, hw, hlt⟩
+  · exact ⟨-γ, hγ, by rw [RootPairing.weylGroup.ofIdx_neg, hw], hlt⟩
+
+/-- If `w` is one longer than `u`, then `u ≤ w` in the Bruhat order exactly when `w = s_β u` for a
+positive root `β`. -/
+theorem _root_.RootPairing.bruhatLE_iff_exists_isPos_of_length_eq_add_one {u w : P.weylGroup}
+    (h : (weylCoxeterSystem P b).length w = (weylCoxeterSystem P b).length u + 1) :
+    (weylCoxeterSystem P b).BruhatLE u w ↔
+      ∃ β, b.IsPos β ∧ w = RootPairing.weylGroup.ofIdx P β * u := by
+  rw [CoxeterSystem.bruhatLE_iff_bruhatStep_of_length_eq_add_one _ h,
+    P.bruhatStep_iff_exists_isPos b]
+  exact exists_congr fun β ↦ and_congr_right fun _ ↦ and_iff_left (by omega)
 
 end TauCeti

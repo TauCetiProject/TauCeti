@@ -38,6 +38,8 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   the ground ring.
 * `Int.negOnePow_smul_negOnePow_smul`, `TauCeti.neg_one_pow_smul_neg_one_pow_smul`: the
   unit-valued sign and the power `(-1) ^ n` act as involutions.
+* `TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul`: left multiplication by `(-1) ^ n` in a ring is
+  the action of the scalar sign `(-1) ^ n`.
 * `TauCeti.neg_one_pow_smul_mem`: the power `(-1) ^ j` from the scalars preserves every additive
   subgroup.
 * `TauCeti.neg_one_pow_mul_succ_div_two_succ`: the signs of successive triangular numbers, as
@@ -192,6 +194,14 @@ theorem neg_one_pow_smul_neg_one_pow_smul {R : Type uR} [Monoid R] [HasDistribNe
     {B : Type uA} [MulAction R B] (n : ℕ) (b : B) :
     (-1 : R) ^ n • (-1 : R) ^ n • b = b := by
   rw [smul_smul, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_smul]
+
+/-- Left multiplication by the sign `(-1) ^ n` in a ring `B` is the action of the sign
+`(-1) ^ n` of the scalars `R`. -/
+theorem neg_one_pow_mul_eq_neg_one_pow_smul (R : Type uR) {B : Type uA} [Ring R] [Ring B]
+    [Module R B] [IsScalarTower R B B] (n : ℕ) (x : B) :
+    (-1 : B) ^ n * x = (-1 : R) ^ n • x := by
+  rw [← smul_one_mul]
+  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
 
 /-- A sign `(-1) ^ j` from the scalars preserves membership in any set closed under negation, such
 as an additive subgroup, even one that is not closed under the scalar action. -/

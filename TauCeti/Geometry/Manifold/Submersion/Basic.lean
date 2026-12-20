@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -58,6 +59,8 @@ constant on the fibres factors through a unique `C^m` map
 * `Manifold.IsSubmersionAtOfComplement.surjective_mfderiv`,
   `Manifold.IsSubmersionAt.surjective_mfderiv` and `Manifold.IsSubmersion.surjective_mfderiv`: the
   derivative of a submersion is surjective. Mathlib lists this as a TODO.
+* `Manifold.IsSubmersion.boundarylessManifold_of_surjective`: a surjective submersion of
+  nonzero regularity from a boundaryless manifold has boundaryless target.
 * `Manifold.IsSubmersionAtOfComplement.hasRightInverse_mfderiv`,
   `Manifold.IsSubmersionAt.hasRightInverse_mfderiv` and
   `Manifold.IsSubmersion.hasRightInverse_mfderiv`: the derivative of a submersion has a continuous
@@ -438,6 +441,17 @@ theorem IsSubmersionAt.surjective_mfderiv (h : IsSubmersionAt I J n f x) (hn : n
 theorem IsSubmersion.surjective_mfderiv (h : IsSubmersion I J n f) (hn : n ≠ 0) (x : M) :
     Surjective (mfderiv I J f x) :=
   (h.isSubmersionAt x).surjective_mfderiv hn
+
+/-- The target of a surjective `C^n` submersion with `n ≠ 0` from a boundaryless manifold is
+boundaryless. Every target point is the image of an interior point under a map with surjective
+differential. -/
+theorem IsSubmersion.boundarylessManifold_of_surjective [BoundarylessManifold I M]
+    (h : IsSubmersion I J n f) (hn : n ≠ 0) (hsurj : Surjective f) : BoundarylessManifold J N := by
+  constructor
+  intro y
+  obtain ⟨x, rfl⟩ := hsurj y
+  exact (h.contMDiff.mdifferentiableAt hn).isInteriorPoint_of_surjective_mfderiv
+    (h.surjective_mfderiv hn x) BoundarylessManifold.isInteriorPoint
 
 /-- **The derivative of a submersion has a continuous right inverse.** -/
 theorem IsSubmersionAt.hasRightInverse_mfderiv (h : IsSubmersionAt I J n f x) (hn : n ≠ 0) :

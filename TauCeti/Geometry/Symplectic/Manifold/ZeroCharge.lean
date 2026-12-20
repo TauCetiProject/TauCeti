@@ -589,6 +589,24 @@ theorem isCompact_preimage_preimage_zero_of_eq_multisetProd {f : C(Y, ℂ)} {σ 
   simp only [mem_preimage, Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_map]
   exact ⟨a, ha, by field_simp; linear_combination -hz⟩
 
+/-- Along a section `σ` of `f`, `f (σ z) = z`, the zeros of `f ∘ σ ∘ θ` are the zeros of the
+reparametrization `θ : 𝔻 → 𝔻`. -/
+theorem preimage_comp_preimage_zero_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
+    (hσ : ∀ z : 𝔻, f (σ z) = z) (θ : C(𝔻, 𝔻)) :
+    (σ.comp θ) ⁻¹' (f ⁻¹' {0}) = θ ⁻¹' {0} := by
+  ext z
+  simp [hσ, Complex.UnitDisc.coe_eq_zero]
+
+/-- A section `σ` of `f`, `f (σ z) = z`, meets the zero set `Z` of `f` only at the centre of the
+disc, so its preimage of `Z` is compact. -/
+theorem isCompact_preimage_of_apply_eq_coe {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {Z : Set Y}
+    (hZ : ∀ y, y ∈ Z ↔ f y = 0) (hσ : ∀ z : 𝔻, f (σ z) = z) : IsCompact (σ ⁻¹' Z) := by
+  have : σ ⁻¹' Z = {0} := by
+    ext z
+    simp [hZ, hσ, Complex.UnitDisc.coe_eq_zero]
+  rw [this]
+  exact isCompact_singleton
+
 /-- **The zero charge of an affine disc.** If `f ∘ σ` is `z ↦ c + r z - a` with `r > 0`, the zero
 charge of `σ` is `1` when `a` lies in the open disc of centre `c` and radius `r`, and `0`
 otherwise. -/
@@ -663,31 +681,6 @@ namespace ContinuousMap
 
 variable {f : C(Y, ℂ)} {σ : C(𝔻, Y)} {b : ℂ → ℂ} {M : ℂ → ℝ}
 
-/-- At a zero `z` of `f ∘ σ`, if `f ∘ σ` extends near `z` to `b = v * s` with `v` continuous and
-nonzero at `z` and `s` analytic at `z`, and the zeros of `b` do not accumulate at `z`, the local
-index of `f ∘ σ` at `z` is positive. -/
-private theorem localIndex_pos_of_eventually_eq_mul (hb : ∀ z : 𝔻, b z = f (σ z)) {z : 𝔻}
-    (hz : f (σ z) = 0) (hiso : ∀ᶠ w in 𝓝[≠] (z : ℂ), b w ≠ 0) {v s : ℂ → ℂ}
-    (hv : ContinuousAt v z) (hv₀ : v z ≠ 0) (hs : AnalyticAt ℂ s z)
-    (hbvs : ∀ᶠ w in 𝓝 (z : ℂ), b w = v w * s w) :
-    0 < ((complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe).localIndex
-      (complexHomologicalOrientation ℂ) (f.comp σ) z := by
-  have hs₀ : s z = 0 := by
-    have h := hbvs.self_of_nhds
-    rw [hb z, hz] at h
-    exact (mul_eq_zero.1 h.symm).resolve_left hv₀
-  have key := HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul
-    (complexHomologicalOrientation ℂ) Complex.UnitDisc.isOpenEmbedding_coe IsOpenEmbedding.id
-    (f := f.comp σ) (φ := b) (x := z) (Eventually.of_forall fun w ↦ hb w) hv hv₀ hs hs₀ hbvs
-  rw [HomologicalOrientation.comap_id] at key
-  rw [key, Nat.cast_pos]
-  -- The order of `s` at `z` is positive since `s z = 0`, and finite since otherwise `s`, hence
-  -- `b`, would vanish near `z`, whose zeros do not accumulate there.
-  refine ENat.toNat_pos (hs.analyticOrderAt_ne_zero.2 hs₀) fun htop ↦ ?_
-  obtain ⟨w, hw, hbw⟩ := ((eventually_nhdsWithin_of_eventually_nhds
-    ((analyticOrderAt_eq_top.1 htop).and hbvs)).and hiso).exists
-  exact hbw (by rw [hw.2, hw.1, mul_zero])
-
 /-- **Positivity of the zero charge for nearly holomorphic discs.** Suppose `f ∘ σ` extends to a
 function `b` of class `C¹` on the unit disc satisfying the Cauchy–Riemann inequality
 `‖∂ₛb + i ∂ₜb‖ ≤ M ‖b‖`, for a function `M` bounded above near every point of the disc. If
@@ -713,12 +706,17 @@ theorem zeroCharge_pos_of_norm_le (h : IsCompact (σ ⁻¹' (f ⁻¹' {0})))
   obtain ⟨z₀, hz₀⟩ := hZ
   refine Finset.sum_pos (fun z hz ↦ ?_) ⟨z₀, by simpa using hz₀⟩
   have hz' : f (σ z) = 0 := by simpa using hz
-  -- Near `z`, `b` is a nonvanishing continuous function times a holomorphic one.
-  obtain ⟨v, s', hv, hv₀, hs', hbvs⟩ := exists_eventually_eq_mul_of_norm_le isOpen_ball hbC hM hle
-    (mem_ball_zero_iff.2 z.norm_lt_one)
-  exact localIndex_pos_of_eventually_eq_mul hb hz'
-    (TauCeti.eventually_ne_zero_of_norm_le h hb hbC hM hle (mem_ball_zero_iff.2 z.norm_lt_one))
-    hv hv₀ hs' hbvs
+  -- Near `z`, `b` is a nonvanishing continuous function times a holomorphic one, and its zeros
+  -- do not accumulate at `z`.
+  have hz₁ : (z : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 z.norm_lt_one
+  obtain ⟨v, s', hv, hv₀, hs', hbvs⟩ :=
+    exists_eventually_eq_mul_of_norm_le isOpen_ball hbC hM hle hz₁
+  have key := (complexHomologicalOrientation ℂ).localIndex_comap_pos_of_eventually_eq_mul
+    Complex.UnitDisc.isOpenEmbedding_coe IsOpenEmbedding.id (f := f.comp σ) (φ := b) (x := z)
+    (Eventually.of_forall fun w ↦ hb w) hv hv₀ hs' (by rw [hb z, hz'])
+    ((TauCeti.eventually_ne_zero_of_norm_le h hb hbC hM hle hz₁).frequently.filter_mono
+      nhdsWithin_le_nhds) hbvs
+  rwa [HomologicalOrientation.comap_id] at key
 
 /-- **Positivity.** If `f ∘ σ` extends to a function `φ` holomorphic on the unit disc, with
 `σ⁻¹(f⁻¹(0))` compact and nonempty, the zero charge of `σ` is positive: by the identity theorem, `φ`

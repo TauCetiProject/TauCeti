@@ -1,0 +1,262 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Realization
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.MeasuredIsometric
+
+/-!
+# The Gromov–Hausdorff–Prokhorov distance
+
+The **Gromov–Hausdorff–Prokhorov distance** between a measure `μ` on `X` and a measure `ν` on `Y`
+is the infimum, over the metric couplings `f` of `X` and `Y` (`TauCeti.IsMetricCoupling`), of the
+cost `TauCeti.ghpCost hf μ ν`: the Hausdorff edistance between the two whole carriers plus the
+Lévy–Prokhorov edistance between the two measures, in the disjoint union `X ⊕ Y` glued by `f`
+(Abraham–Delmas–Hoscheit, (6), p. 4). The infimum is taken in `[0, ∞]`; the real distance is its
+`toReal`. Points outside the supports of the measures count, through the Hausdorff term.
+
+* Common isometric embeddings bound the distance: embeddings into any common space whose open
+  sets are measurable bound it (`TauCeti.ghpEDist_le_of_isometry`). For compact spaces whose open
+  sets are measurable it is moreover approached by embeddings into compact Borel metric common
+  spaces in the universe of the two carriers (`TauCeti.exists_isometry_of_ghpEDist_lt`), so it is
+  the infimum over such compact common spaces (Abraham–Delmas–Hoscheit, Lemma 4.1).
+* It is symmetric (`TauCeti.ghpEDist_comm`) and satisfies the triangle inequality when the open
+  sets of the middle space are measurable (`TauCeti.ghpEDist_triangle`), by gluing two metric
+  couplings along the middle space (Abraham–Delmas–Hoscheit, Lemma 4.2).
+* On a single space it is at most the Lévy–Prokhorov edistance
+  (`TauCeti.ghpEDist_le_levyProkhorovEDist`). Between nonempty spaces carrying measures of equal
+  mass it is at most the larger of the two diameters (`TauCeti.ghpEDist_le_max_ediam`,
+  `TauCeti.ghpEDist_le_max_diam`), so it is finite when both spaces are moreover bounded
+  (`TauCeti.ghpEDist_ne_top`).
+* For metric spaces whose open sets are measurable, it only depends on the measured-isometry
+  classes of the two spaces (`TauCeti.ghpEDist_congr`): measured-isometric spaces are at distance
+  `0` (`TauCeti.AreMeasuredIsometric.ghpEDist_eq_zero`), and the triangle inequality transports
+  the distance along such identifications.
+
+## Main definitions
+
+* `TauCeti.ghpEDist μ ν`: the Gromov–Hausdorff–Prokhorov distance in `[0, ∞]`.
+* `TauCeti.ghpDist μ ν`: its real version, `(ghpEDist μ ν).toReal`.
+
+## References
+
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1: (6), p. 4, for the distance, Lemma 4.1, pp. 6–7, for the
+  reduction to metrics on the disjoint union, and Lemma 4.2, pp. 7–8, for the triangle
+  inequality.
+* G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
+  (2009), 725–781, §6.2, where the cost takes the maximum of the two terms instead of their sum.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Metric
+open scoped ENNReal
+
+universe u v w
+
+namespace TauCeti
+
+variable {X : Type u} {Y : Type v} {Z : Type w}
+
+section PseudoEMetric
+
+variable [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y] [MeasurableSpace Y]
+  [PseudoEMetricSpace Z] [MeasurableSpace Z]
+
+/-- The **Gromov–Hausdorff–Prokhorov distance** of `μ` and `ν`, in `[0, ∞]`: the infimum of the
+costs `TauCeti.ghpCost` of all metric couplings of `X` and `Y`, that is, of the Hausdorff
+edistance between the two whole carriers plus the Lévy–Prokhorov edistance between the two
+measures in the disjoint union glued by the coupling. -/
+def ghpEDist (μ : Measure X) (ν : Measure Y) : ℝ≥0∞ :=
+  ⨅ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f), ghpCost hf μ ν
+
+/-- The real **Gromov–Hausdorff–Prokhorov distance**, the `toReal` of `TauCeti.ghpEDist`. It is
+`0` when the extended distance is infinite. -/
+def ghpDist (μ : Measure X) (ν : Measure Y) : ℝ :=
+  (ghpEDist μ ν).toReal
+
+/-- The defining formula for `ghpDist`. -/
+theorem ghpDist_def (μ : Measure X) (ν : Measure Y) : ghpDist μ ν = (ghpEDist μ ν).toReal :=
+  (rfl)
+
+/-- The real distance recovers the extended distance when the latter is finite. -/
+theorem ofReal_ghpDist {μ : Measure X} {ν : Measure Y} (h : ghpEDist μ ν ≠ ∞) :
+    ENNReal.ofReal (ghpDist μ ν) = ghpEDist μ ν :=
+  ENNReal.ofReal_toReal h
+
+/-- Every metric coupling bounds the distance by its cost. -/
+theorem ghpEDist_le_ghpCost {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) (μ : Measure X)
+    (ν : Measure Y) : ghpEDist μ ν ≤ ghpCost hf μ ν :=
+  iInf₂_le f hf
+
+/-- Lower bounds on the distance are lower bounds on the costs of all metric couplings. -/
+theorem le_ghpEDist_iff {μ : Measure X} {ν : Measure Y} {r : ℝ≥0∞} :
+    r ≤ ghpEDist μ ν ↔ ∀ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f), r ≤ ghpCost hf μ ν :=
+  le_iInf₂_iff
+
+/-- The distance is less than `r` exactly when some metric coupling has cost less than `r`. -/
+theorem ghpEDist_lt_iff {μ : Measure X} {ν : Measure Y} {r : ℝ≥0∞} :
+    ghpEDist μ ν < r ↔ ∃ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f), ghpCost hf μ ν < r := by
+  simp only [ghpEDist, iInf_lt_iff]
+
+/-- **Symmetry.** Exchanging the two measures does not change the distance. -/
+theorem ghpEDist_comm (μ : Measure X) (ν : Measure Y) : ghpEDist μ ν = ghpEDist ν μ :=
+  le_antisymm (le_ghpEDist_iff.2 fun _ hg ↦ (ghpEDist_le_ghpCost hg.swap μ ν).trans_eq
+      (ghpCost_swap hg ν μ))
+    (le_ghpEDist_iff.2 fun _ hf ↦ (ghpEDist_le_ghpCost hf.swap ν μ).trans_eq
+      (ghpCost_swap hf μ ν))
+
+/-- **Symmetry** of the real distance. -/
+theorem ghpDist_comm (μ : Measure X) (ν : Measure Y) : ghpDist μ ν = ghpDist ν μ := by
+  rw [ghpDist_def, ghpDist_def, ghpEDist_comm]
+
+/-- **Common isometric embeddings.** Isometric embeddings `T` and `S` into any common space whose
+open sets are measurable bound the distance by the Hausdorff edistance of their images plus the
+Lévy–Prokhorov edistance of the pushed measures, for a.e.-measurable `T` and `S`. -/
+theorem ghpEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S : Y → Z}
+    (hT : Isometry T) (hS : Isometry S) {μ : Measure X} {ν : Measure Y}
+    (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
+    ghpEDist μ ν ≤ hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) :=
+  (ghpEDist_le_ghpCost _ μ ν).trans (ghpCost_of_isometry_le hT hS hTm hSm)
+
+/-- On a single space, the distance is at most the Lévy–Prokhorov edistance. -/
+theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
+    ghpEDist μ ν ≤ levyProkhorovEDist μ ν :=
+  (ghpEDist_le_ghpCost isMetricCoupling_edist μ ν).trans_eq (ghpCost_isMetricCoupling_edist μ ν)
+
+/-- The distance from a measure to itself vanishes. -/
+@[simp]
+theorem ghpEDist_self (μ : Measure X) : ghpEDist μ μ = 0 :=
+  nonpos_iff_eq_zero.1 <| (ghpEDist_le_levyProkhorovEDist μ μ).trans_eq (levyProkhorovEDist_self μ)
+
+/-- The real distance from a measure to itself vanishes. -/
+@[simp]
+theorem ghpDist_self (μ : Measure X) : ghpDist μ μ = 0 := by
+  rw [ghpDist_def, ghpEDist_self, ENNReal.toReal_zero]
+
+/-- **The diameter bound.** Two nonempty spaces carrying measures of equal total mass are at
+distance at most the larger of their extended diameters: place them at the constant distance
+half that diameter. -/
+theorem ghpEDist_le_max_ediam [Nonempty X] [Nonempty Y] {μ : Measure X} {ν : Measure Y}
+    (h : μ univ = ν univ) :
+    ghpEDist μ ν ≤ max (ediam (univ : Set X)) (ediam (univ : Set Y)) := by
+  have hc : 2 * (max (ediam (univ : Set X)) (ediam (univ : Set Y)) / 2) =
+      max (ediam (univ : Set X)) (ediam (univ : Set Y)) :=
+    ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top
+  have hX := (le_max_left (ediam (univ : Set X)) (ediam (univ : Set Y))).trans_eq hc.symm
+  have hY := (le_max_right (ediam (univ : Set X)) (ediam (univ : Set Y))).trans_eq hc.symm
+  exact (ghpEDist_le_ghpCost (isMetricCoupling_const hX hY) μ ν).trans
+    ((ghpCost_isMetricCoupling_const_le hX hY h).trans_eq hc)
+
+/-- **The triangle inequality.** It holds whenever the open sets of the middle space are
+measurable: two metric couplings glue along the middle space, and their costs add. -/
+theorem ghpEDist_triangle [OpensMeasurableSpace Y] (μ : Measure X) (ν : Measure Y)
+    (ρ : Measure Z) : ghpEDist μ ρ ≤ ghpEDist μ ν + ghpEDist ν ρ :=
+  ENNReal.le_iInf₂_add_iInf₂ fun _ hf _ hg ↦
+    (ghpEDist_le_ghpCost (hf.comp hg) μ ρ).trans (ghpCost_comp_le hf hg μ ν ρ)
+
+/-- **The triangle inequality** for the real distance, when the two distances on the right are
+finite. -/
+theorem ghpDist_triangle [OpensMeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    {ρ : Measure Z} (hμν : ghpEDist μ ν ≠ ∞) (hνρ : ghpEDist ν ρ ≠ ∞) :
+    ghpDist μ ρ ≤ ghpDist μ ν + ghpDist ν ρ :=
+  ENNReal.toReal_le_add (ghpEDist_triangle μ ν ρ) hμν hνρ
+
+end PseudoEMetric
+
+section PseudoMetric
+
+variable [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y] [MeasurableSpace Y]
+
+/-- **The diameter bound** for bounded nonempty spaces carrying measures of equal total mass, such
+as compact metric probability spaces: their distance is at most the larger of the two
+diameters. -/
+theorem ghpEDist_le_max_diam [BoundedSpace X] [BoundedSpace Y] [Nonempty X] [Nonempty Y]
+    {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ) :
+    ghpEDist μ ν ≤ ENNReal.ofReal (max (diam (univ : Set X)) (diam (univ : Set Y))) := by
+  rw [ENNReal.ofReal_max, diam, diam,
+    ENNReal.ofReal_toReal (BoundedSpace.bounded_univ (α := X)).ediam_ne_top,
+    ENNReal.ofReal_toReal (BoundedSpace.bounded_univ (α := Y)).ediam_ne_top]
+  exact ghpEDist_le_max_ediam h
+
+/-- Bounded nonempty spaces carrying measures of equal total mass are at finite distance. -/
+theorem ghpEDist_ne_top [BoundedSpace X] [BoundedSpace Y] [Nonempty X] [Nonempty Y]
+    {μ : Measure X} {ν : Measure Y} (h : μ univ = ν univ) : ghpEDist μ ν ≠ ∞ :=
+  ne_top_of_le_ne_top (max_ne_top BoundedSpace.bounded_univ.ediam_ne_top
+    BoundedSpace.bounded_univ.ediam_ne_top)
+    (ghpEDist_le_max_ediam h)
+
+/-- **Compact common spaces approach the distance.** For compact spaces whose open sets are
+measurable, every bound `r` above the distance is beaten by isometric embeddings into some compact
+metric space with its Borel σ-algebra, in the universe of the two carriers. -/
+theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X] [CompactSpace Y]
+    [OpensMeasurableSpace Y] {μ : Measure X} {ν : Measure Y} {r : ℝ≥0∞} (h : ghpEDist μ ν < r) :
+    ∃ (W : Type (max u v)) (_ : MetricSpace W) (_ : CompactSpace W) (_ : MeasurableSpace W)
+      (_ : BorelSpace W) (T : X → W) (S : Y → W), Isometry T ∧ Isometry S ∧
+      hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) < r := by
+  obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
+  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hle⟩ :=
+    exists_compact_realization hf (hf.ne_top_of_ghpCost_ne_top hlt.ne_top) μ ν
+  exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, T, S, hT, hS,
+    hle.trans_lt hlt⟩
+
+end PseudoMetric
+
+section Invariance
+
+variable {X' : Type*} {Y' : Type*} [MetricSpace X] [MeasurableSpace X] [MetricSpace X']
+  [MeasurableSpace X'] [MetricSpace Y] [MeasurableSpace Y] [MetricSpace Y'] [MeasurableSpace Y']
+
+/-- **Measured-isometric spaces are at distance zero**, when the open sets of the second space are
+measurable: the measured isometry and the identity embed both spaces onto the second one. -/
+theorem AreMeasuredIsometric.ghpEDist_eq_zero [OpensMeasurableSpace Y] {μ : Measure X}
+    {ν : Measure Y} (h : AreMeasuredIsometric μ ν) : ghpEDist μ ν = 0 := by
+  obtain ⟨e, he⟩ := areMeasuredIsometric_iff.1 h
+  refine nonpos_iff_eq_zero.1 <| (ghpEDist_le_of_isometry e.isometry isometry_id
+    he.measurable.aemeasurable aemeasurable_id).trans_eq ?_
+  rw [e.surjective.range_eq, range_id, hausdorffEDist_self, he.map_eq, Measure.map_id,
+    levyProkhorovEDist_self, add_zero]
+
+/-- **Invariance in the first space.** Replacing `μ` by a measured-isometric measure does not
+change its distance to any measure, when the open sets of both spaces are measurable. -/
+theorem ghpEDist_congr_left [OpensMeasurableSpace X] [OpensMeasurableSpace X'] {μ : Measure X}
+    {μ' : Measure X'} (h : AreMeasuredIsometric μ μ') [PseudoEMetricSpace Z]
+    [MeasurableSpace Z] (ρ : Measure Z) : ghpEDist μ ρ = ghpEDist μ' ρ := by
+  refine le_antisymm ?_ ?_
+  · calc ghpEDist μ ρ ≤ ghpEDist μ μ' + ghpEDist μ' ρ := ghpEDist_triangle μ μ' ρ
+      _ = ghpEDist μ' ρ := by rw [h.ghpEDist_eq_zero, zero_add]
+  · calc ghpEDist μ' ρ ≤ ghpEDist μ' μ + ghpEDist μ ρ := ghpEDist_triangle μ' μ ρ
+      _ = ghpEDist μ ρ := by rw [ghpEDist_comm, h.ghpEDist_eq_zero, zero_add]
+
+/-- **Invariance in the second space.** Replacing `ν` by a measured-isometric measure does not
+change its distance to any measure, when the open sets of both spaces are measurable. -/
+theorem ghpEDist_congr_right [OpensMeasurableSpace Y] [OpensMeasurableSpace Y'] {ν : Measure Y}
+    {ν' : Measure Y'} (h : AreMeasuredIsometric ν ν') [PseudoEMetricSpace Z]
+    [MeasurableSpace Z] (ρ : Measure Z) : ghpEDist ρ ν = ghpEDist ρ ν' := by
+  rw [ghpEDist_comm, ghpEDist_congr_left h, ghpEDist_comm]
+
+/-- **Invariance.** The distance only depends on the measured-isometry classes of the two spaces,
+which may lie in other universes, when the open sets of all four spaces are measurable. -/
+theorem ghpEDist_congr [OpensMeasurableSpace X] [OpensMeasurableSpace X'] [OpensMeasurableSpace Y]
+    [OpensMeasurableSpace Y'] {μ : Measure X} {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
+    (hμ : AreMeasuredIsometric μ μ') (hν : AreMeasuredIsometric ν ν') :
+    ghpEDist μ ν = ghpEDist μ' ν' :=
+  (ghpEDist_congr_left hμ ν).trans (ghpEDist_congr_right hν μ')
+
+/-- **Invariance** of the real distance. -/
+theorem ghpDist_congr [OpensMeasurableSpace X] [OpensMeasurableSpace X'] [OpensMeasurableSpace Y]
+    [OpensMeasurableSpace Y'] {μ : Measure X} {μ' : Measure X'} {ν : Measure Y} {ν' : Measure Y'}
+    (hμ : AreMeasuredIsometric μ μ') (hν : AreMeasuredIsometric ν ν') :
+    ghpDist μ ν = ghpDist μ' ν' := by
+  rw [ghpDist_def, ghpDist_def, ghpEDist_congr hμ hν]
+
+end Invariance
+
+end TauCeti

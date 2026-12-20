@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # CoCartesian edges and coCartesian fibrations
@@ -191,23 +192,8 @@ lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X �
       (Edge.mk (b.app _ e'.edge) (by rw [← δ_naturality_apply, e'.src_eq, hx])
         (by rw [← δ_naturality_apply, e'.tgt_eq]))
     simp only [Edge.map_edge, Edge.mk_edge] at hfe
-    -- The lift in `X'` of the edge `f` of `X` and the edge `e'` of `S'`.
-    let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm f.edge) (yonedaEquiv.symm e'.edge)
-      (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, hfe])
-    have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
-      apply yonedaEquiv.symm.injective
-      rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
-      refine sq.hom_ext ?_ ?_
-      · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, f.src_eq,
-          yonedaEquiv_symm_comp]
-      · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e'.src_eq,
-          yonedaEquiv_symm_comp]
-    refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, Edge.IsCoCartesian.of_isPullback sq
-      (hf.of_edge_eq ?_), ?_⟩
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
+    obtain ⟨y', f', hf't, hf'p'⟩ := Edge.exists_map_edge_eq_of_isPullback sq f e' hfe
+    exact ⟨y', f', Edge.IsCoCartesian.of_isPullback sq (hf.of_edge_eq hf't.symm), hf'p'⟩
 
 /-- A composite of coCartesian fibrations is a coCartesian fibration: lift an edge first along
 `r` and then along `p`. -/

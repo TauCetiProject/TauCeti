@@ -32,6 +32,8 @@ For `c` prime to `r` it gives the distribution relation `∑_{b mod r} m_c(x + v
   translates `x + v b / r` in `ℚ/ℤ`.
 * `AddCircle.sum_floorDiff_add_toRatAddCircle`: the distribution relation
   `∑_{b mod r} m_c(x + v b / r) = m_c(r x)` for `c` prime to `r`.
+* `AddCircle.sum_range_floorDiff_add_nsmul`: the same relation along the multiples `b y`,
+  `b < r`, of any `y` of order `r`.
 
 ## References
 
@@ -118,5 +120,26 @@ theorem sum_floorDiff_add_toRatAddCircle {r : ℕ} [NeZero r] {c : ℤ} (hc : Is
     sum_equivIco_add_toRatAddCircle _ (hc.mul hv),
     sum_equivIco_add_toRatAddCircle _ (hc.mul hv).neg, smul_neg, smul_comm r c x]
   ring
+
+/-- **Distribution relation along a cyclic subgroup.** If `y ∈ ℚ/ℤ` has additive order `r` and the
+integer `c` is prime to `r`, then `∑_{b < r} m_c(x + b y) = m_c(r x)` for every `x ∈ ℚ/ℤ`: the
+points `x + b y`, `b < r`, are the translates of `x` by the `r`-torsion of `ℚ/ℤ`. -/
+theorem sum_range_floorDiff_add_nsmul {r : ℕ} {c : ℤ} (hc : IsUnit (c : ZMod r))
+    (x : AddCircle (1 : ℚ)) {y : AddCircle (1 : ℚ)} (hy : addOrderOf y = r) :
+    ∑ b ∈ range r, floorDiff c (x + b • y) = floorDiff c (r • x) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp [floorDiff_def]
+  have : NeZero r := ⟨hr⟩
+  -- `y` is the image `v / r` of a residue `v` modulo `r`, which has order `r`, so is a unit.
+  obtain ⟨v, rfl⟩ :=
+    ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero r (hy ▸ addOrderOf_nsmul_eq_zero _)
+  have hv : IsUnit v := by
+    rw [addOrderOf_injective _ (ZMod.toRatAddCircle_injective r), ← ZMod.natCast_zmod_val v,
+      ZMod.addOrderOf_coe _ hr] at hy
+    rw [← ZMod.natCast_zmod_val v, ZMod.isUnit_iff_coprime, Nat.coprime_comm]
+    exact (Nat.div_eq_self.mp hy).resolve_left hr
+  rw [← sum_floorDiff_add_toRatAddCircle hc x hv, ← ZMod.sum_val_eq_sum_range]
+  refine sum_congr rfl fun b _ ↦ ?_
+  rw [← map_nsmul, nsmul_eq_mul, mul_comm, ZMod.natCast_zmod_val]
 
 end AddCircle

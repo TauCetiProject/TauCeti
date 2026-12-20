@@ -15,7 +15,9 @@ Placing a quiver Hecke algebra on a consecutive block of strands preserves colou
 The image of a coloured generator is a sum over extensions of its colour sequence; each
 summand has the original degree. Thus block placement is a graded algebra map for homogeneous
 parameters. In particular, multiplying the images of two homogeneous elements on disjoint
-blocks adds their degrees, as required by graded induction.
+blocks adds their degrees, as required by graded induction. The shuffle generators
+`ψ_ω e(i)` have the degree given by the pairs of strands from different source blocks
+that the shuffle reverses.
 
 ## References
 
@@ -102,5 +104,22 @@ theorem concat_tmul_mem_gradedPiece {l : ℕ} {d d' : ℤ}
   rw [concat_tmul]
   exact SetLike.mul_mem_graded (blockMap_mem_gradedPiece (by omega) hx)
     (blockMap_mem_gradedPiece le_rfl hz)
+
+/-- A reduced shuffle crossing followed by a source idempotent is homogeneous. Its degree
+is the negative sum of the symmetrized Cartan entries over the cross-block pairs reversed
+by the shuffle, as required for the graded induction generators. No homogeneity hypothesis
+on the parameters is needed for membership in the coloured-word pieces. -/
+theorem psi_prod_mul_e_mem_gradedPiece_of_isMinimalCosetRep_blockParabolicSet
+    {l : ℕ} {w : Equiv.Perm (Fin (n + l))}
+    (hw : (permCoxeterSystem (n + l)).IsMinimalCosetRep (blockParabolicSet n l) w)
+    {ω : List (Fin (n + l - 1))} (hω : (permCoxeterSystem (n + l)).IsReduced ω)
+    (hprod : (permCoxeterSystem (n + l)).wordProd ω = w) (i : Fin (n + l) → I) :
+    (ω.map psi).prod * e (P := P) i ∈ gradedPiece P (n + l)
+      (∑ a : Fin n, ∑ b : Fin l,
+        if w (Fin.natAdd n b) < w (Fin.castAdd l a) then
+          A.crossingDegree (i (Fin.castAdd l a)) (i (Fin.natAdd n b)) else 0) := by
+  rw [← A.permutationDegree_of_isMinimalCosetRep_blockParabolicSet hw i, ← hprod,
+    ← A.wordDegree_eq_permutationDegree ω hω]
+  exact psi_prod_mul_e_mem_gradedPiece P ω i
 
 end TauCeti.KLR.QuiverHeckeAlgebra

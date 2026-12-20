@@ -110,7 +110,7 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 public section
 
 open Bundle Filter Set
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 noncomputable section
 

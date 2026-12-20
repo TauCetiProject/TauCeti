@@ -255,3 +255,28 @@ theorem exists_primes_schur (t : ℕ) :
   exact hpq (by exact_mod_cast (show (p : ℝ) = q by linarith))
 
 end Polynomial
+
+namespace TauCeti
+
+/-- If a set of at least three primes has every sum of two distinct members greater than
+its largest member, then every member is odd. -/
+theorem odd_of_mem_primes_schur {s : Finset ℕ} {M : ℕ} (hs : ∀ p ∈ s, p.Prime)
+    (hcard : 3 ≤ s.card) (hM : IsGreatest (s : Set ℕ) M)
+    (hsum : ∀ p ∈ s, ∀ q ∈ s, p ≠ q → M < p + q) {p : ℕ} (hp : p ∈ s) : Odd p := by
+  refine (hs p hp).eq_two_or_odd'.resolve_left ?_
+  rintro rfl
+  -- A third prime q would have to be consecutive to M, although both are odd.
+  obtain ⟨q, hq⟩ : ((s.erase 2).erase M).Nonempty := by
+    apply Finset.card_pos.mp
+    apply lt_of_lt_of_le _ Finset.pred_card_le_card_erase
+    rw [Finset.card_erase_of_mem hp]
+    omega
+  obtain ⟨hqM, hq2, hq⟩ : q ≠ M ∧ q ≠ 2 ∧ q ∈ s := by simpa only [Finset.mem_erase] using hq
+  have := hsum 2 hp q hq (Ne.symm hq2)
+  have hle := hM.2 hq
+  obtain ⟨a, ha⟩ := (hs q hq).eq_two_or_odd'.resolve_left hq2
+  obtain ⟨b, hb⟩ :=
+    (hs M hM.1).eq_two_or_odd'.resolve_left (by have := (hs q hq).two_le; omega)
+  omega
+
+end TauCeti

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Algebra.MvPolynomial.Division
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
@@ -182,17 +183,53 @@ instance (m : ℕ) : Module.Finite K (algebraicFunctionsDegreeLE K G m) := by
   unfold algebraicFunctionsDegreeLE
   infer_instance
 
+/-- The matrix entries of a subgroup element in the coefficient ring. -/
+noncomputable def entryCoord (g : G) : n × n → K :=
+  fun ij ↦ entryFunction K G ij.1 ij.2 g
+
+omit [IsTopologicalRing K] in
+@[simp] theorem entryCoord_apply (g : G) (ij : n × n) :
+    entryCoord K G g ij = entryFunction K G ij.1 ij.2 g := by simp [entryCoord]
+
+omit [IsTopologicalRing K] in
+/-- The coordinates agree with the entries after scalar extension of the matrix. -/
+theorem entryCoord_eq_mapMatrix (g : G) :
+    entryCoord K G g = fun ij ↦ ((algebraMap ℚ_[p] K).comp
+      PadicInt.Coe.ringHom).mapMatrix (g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 := by
+  funext ij
+  simp [RingHom.mapMatrix_apply]
+
+/-- Restriction of a polynomial evaluates it at the matrix coordinates. -/
+theorem polynomialRestriction_apply_eq_eval_entryCoord (P : MvPolynomial (n × n) K) (g : G) :
+    polynomialRestriction K G P g = eval (entryCoord K G g) P := by
+  rw [polynomialRestriction_apply_eq_eval_mapMatrix, entryCoord_eq_mapMatrix]
+
+/-- The algebraic functions of degree at most `m` form the preimage of
+`polynomialsDegLEVia (entryCoord K G) m` under the inclusion of continuous functions
+into all functions. -/
+theorem algebraicFunctionsDegreeLE_eq_comap (m : ℕ) :
+    algebraicFunctionsDegreeLE K G m =
+      (polynomialsDegLEVia (entryCoord K G) m).comap (FunLike.coeLinearMap K C(G, K)) := by
+  ext f
+  rw [Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
+  simp only [algebraicFunctionsDegreeLE, Submodule.mem_map, mem_restrictTotalDegree,
+    AlgHom.toLinearMap_apply, ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_entryCoord,
+    FunLike.coeLinearMap_apply]
+
 /-- A continuous function lies in `C^alg_{≤m}` exactly when it is the restriction of a
 polynomial of total degree at most `m`. -/
 theorem mem_algebraicFunctionsDegreeLE_iff {m : ℕ} {f : C(G, K)} :
     f ∈ algebraicFunctionsDegreeLE K G m ↔
       ∃ P : MvPolynomial (n × n) K, P.totalDegree ≤ m ∧ polynomialRestriction K G P = f := by
-  simp [algebraicFunctionsDegreeLE, mem_restrictTotalDegree]
+  rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap, mem_polynomialsDegLEVia_iff]
+  simp only [ContinuousMap.ext_iff, polynomialRestriction_apply_eq_eval_entryCoord,
+    FunLike.coeLinearMap_apply]
 
 /-- The degree filtration is increasing. -/
 theorem algebraicFunctionsDegreeLE_mono : Monotone (algebraicFunctionsDegreeLE K G) :=
-  fun _ _ hmm' ↦ Submodule.map_mono fun _ hP ↦
-    (mem_restrictTotalDegree _ _ _).mpr (((mem_restrictTotalDegree _ _ _).mp hP).trans hmm')
+  fun _ _ h ↦ by
+    rw [algebraicFunctionsDegreeLE_eq_comap, algebraicFunctionsDegreeLE_eq_comap]
+    exact Submodule.comap_mono (polynomialsDegLEVia_mono _ h)
 
 /-- The degree filtration is exhaustive: its union is `C^alg(G, K)`. -/
 theorem iSup_algebraicFunctionsDegreeLE :
@@ -208,10 +245,8 @@ theorem iSup_algebraicFunctionsDegreeLE :
 theorem mul_mem_algebraicFunctionsDegreeLE {a b : ℕ} {f₁ f₂ : C(G, K)}
     (h₁ : f₁ ∈ algebraicFunctionsDegreeLE K G a) (h₂ : f₂ ∈ algebraicFunctionsDegreeLE K G b) :
     f₁ * f₂ ∈ algebraicFunctionsDegreeLE K G (a + b) := by
-  obtain ⟨P₁, hP₁, rfl⟩ := (mem_algebraicFunctionsDegreeLE_iff K G).mp h₁
-  obtain ⟨P₂, hP₂, rfl⟩ := (mem_algebraicFunctionsDegreeLE_iff K G).mp h₂
-  exact (mem_algebraicFunctionsDegreeLE_iff K G).mpr
-    ⟨P₁ * P₂, (totalDegree_mul _ _).trans (add_le_add hP₁ hP₂), map_mul _ _ _⟩
+  rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap] at h₁ h₂ ⊢
+  exact mul_mem_polynomialsDegLEVia h₁ h₂
 
 /-- Each step `C^alg_{≤m}` of the degree filtration is stable under the two-sided translation
 action `f ↦ (g ↦ f (g₁ * g * g₂))` of `G × G`. -/
@@ -219,27 +254,20 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
     (hf : f ∈ algebraicFunctionsDegreeLE K G m) :
     f.comp ⟨fun g ↦ g₁ * g * g₂, (continuous_const.mul continuous_id).mul continuous_const⟩ ∈
       algebraicFunctionsDegreeLE K G m := by
-  obtain ⟨P, hP, rfl⟩ := (mem_algebraicFunctionsDegreeLE_iff K G).mp hf
-  -- `f (g₁ * g * g₂)` is the restriction of the substitution `P (g₁ * X * g₂)`, whose variables
-  -- are replaced by linear forms.
-  set ι : ℤ_[p] →+* K := (algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom with hι
-  refine (mem_algebraicFunctionsDegreeLE_iff K G).mpr ⟨mvPolynomialSubst
-    (ι.mapMatrix (g₁ : SpecialLinearGroup n ℤ_[p])) (ι.mapMatrix (g₂ : SpecialLinearGroup n ℤ_[p]))
-      P, ?_, ?_⟩
-  · rw [mvPolynomialSubst_apply]
-    exact (totalDegree_aeval_le (D := 1) P fun _ _ ↦
-      (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le).trans
-        (by simpa using hP)
-  · ext g
-    have hm : (ι.mapMatrix (g₁ : SpecialLinearGroup n ℤ_[p])).map (algebraMap K K) *
-        ι.mapMatrix (g : SpecialLinearGroup n ℤ_[p]) *
-          (ι.mapMatrix (g₂ : SpecialLinearGroup n ℤ_[p])).map (algebraMap K K) =
-        ι.mapMatrix (((g₁ * g * g₂ : G) : SpecialLinearGroup n ℤ_[p]) :
-          Matrix n n ℤ_[p]) := by
-      simp [Matrix.map_id]
-    simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk,
-      polynomialRestriction_apply_eq_eval_mapMatrix, ← hι, ← aeval_eq_eval, aeval_mvPolynomialSubst,
-      hm]
+  rw [algebraicFunctionsDegreeLE_eq_comap, Submodule.mem_comap] at hf ⊢
+  let ι : ℤ_[p] →+* K := (algebraMap ℚ_[p] K).comp PadicInt.Coe.ringHom
+  let A (g : G) : Matrix n n K := ι.mapMatrix (g : SpecialLinearGroup n ℤ_[p])
+  have hlin (ij : n × n) :
+      (fun g ↦ entryCoord K G (g₁ * g * g₂) ij) ∈ polynomialsDegLEVia (entryCoord K G) 1 := by
+    refine mem_polynomialsDegLEVia_iff.mpr
+      ⟨mvPolynomialSubst (A g₁) (A g₂) (X ij), ?_, fun g ↦ ?_⟩
+    · rw [mvPolynomialSubst_X]
+      exact (isHomogeneous_map_mul_mvPolynomialX_mul_map_apply _ _ _ _).totalDegree_le
+    · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
+          A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
+      simp only [entryCoord_eq_mapMatrix, ← aeval_eq_eval, aeval_mvPolynomialSubst, aeval_X]
+      exact congrArg (fun M : Matrix n n K ↦ M ij.1 ij.2) hm
+  simpa using comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
 
 /-- `C^alg(G, K)` is stable under the two-sided translation action of `G × G`. -/
 theorem comp_mul_mul_mem_algebraicFunctions (g₁ g₂ : G) {f : C(G, K)}
