@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
 public import TauCeti.Topology.VectorBundle.IsometricAction.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.ProductAction
-import TauCeti.Geometry.Manifold.VectorBundle.Section.IsometricAction
 
 /-!
 # Equivariant quantization of the cut-off external product
