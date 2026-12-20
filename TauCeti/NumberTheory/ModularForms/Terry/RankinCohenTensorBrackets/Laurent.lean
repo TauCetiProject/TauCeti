@@ -41,18 +41,9 @@ theorem map₂_of_summable
     (hf : HasSum f x) (hg : HasSum g y)
     (hfg : Summable (fun z : ι × κ ↦ B (f z.1) (g z.2))) :
     HasSum (fun z : ι × κ ↦ B (f z.1) (g z.2)) (B x y) := by
-  have houter : HasSum (fun i ↦ B (f i) y) (B x y) :=
-    (ContinuousLinearMap.apply 𝕜 T y).hasSum (B.hasSum hf)
-  have hinner : ∀ i, HasSum (fun j ↦ B (f i) (g j)) (B (f i) y) :=
-    fun i ↦ (B (f i)).hasSum hg
-  have hall := hfg.hasSum
-  have hfiber : HasSum (fun i ↦ B (f i) y)
-      (∑' z : ι × κ, B (f z.1) (g z.2)) := by
-    apply HasSum.prod_fiberwise hall
-    exact hinner
-  have hsum : B x y = ∑' z : ι × κ, B (f z.1) (g z.2) := houter.unique hfiber
-  rw [← hsum] at hall
-  exact hall
+  have hfiber := HasSum.prod_fiberwise hfg.hasSum (fun i ↦ (B (f i)).hasSum hg)
+  have houter := (ContinuousLinearMap.apply 𝕜 T y).hasSum (B.hasSum hf)
+  exact (houter.unique hfiber).symm ▸ hfg.hasSum
 
 /-- Two genuine sums with summable norms can be paired continuously without completeness
 of the target space. Finite rectangular sums converge to the paired input limits. -/
@@ -168,11 +159,13 @@ private def normalZeroShift : RationalShift 1 := ⟨0, by decide⟩
 
 /-- The positive-width coordinate is a genuine point of the upper half-plane. -/
 private noncomputable def scaleDown (w : ℕ) (hw : 0 < w) (τ : ℍ) : ℍ :=
-  ⟨(τ : ℂ) / w, by simp; exact div_pos τ.im_pos (by exact_mod_cast hw)⟩
+  ⟨(τ : ℂ) / w, by
+    simpa using div_pos τ.im_pos (show (0 : ℝ) < w from by exact_mod_cast hw)⟩
 
 /-- Multiplication by the same positive width reverses the coordinate change. -/
 private noncomputable def scaleUp (w : ℕ) (hw : 0 < w) (τ : ℍ) : ℍ :=
-  ⟨(w : ℂ) * τ, by simp; exact mul_pos (by exact_mod_cast hw) τ.im_pos⟩
+  ⟨(w : ℂ) * τ, by
+    simpa using mul_pos (show (0 : ℝ) < w from by exact_mod_cast hw) τ.im_pos⟩
 
 private theorem scaleDown_up (w : ℕ) (hw : 0 < w) (τ : ℍ) :
     scaleDown w hw (scaleUp w hw τ) = τ := by
@@ -604,16 +597,9 @@ theorem shiftedLaurentSummand_eq_zero_of_not_mem
     {nF nG p m : ℤ} (hA : ∀ i < nF, A i = 0) (hB : ∀ i < nG, B i = 0)
     (hm : m ∉ Finset.Icc nF (p - shiftCarry a b - nG)) :
     shiftedLaurentSummand w a b k l n A B p m = 0 := by
-  rw [shiftedLaurentSummand]
-  apply Finset.sum_eq_zero
-  intro r _hr
-  by_cases hmF : nF ≤ m
-  · have hm' : ¬(nF ≤ m ∧ m ≤ p - shiftCarry a b - nG) := by
-      simpa only [Finset.mem_Icc] using hm
-    rw [hB (p - shiftCarry a b - m) (by omega)]
-    simp
-  · rw [hA m (by omega)]
-    simp
+  simpa [shiftedLaurentPairedSummand, shiftedLaurentSummand] using
+    shiftedLaurentPairedSummand_eq_zero_of_not_mem a b k l n A B
+      (TensorProduct.mk ℂ V W) hA hB hm
 
 /-! ## The actual bracket expansion -/
 

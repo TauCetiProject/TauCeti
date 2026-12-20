@@ -288,8 +288,7 @@ def bracket [NormedAddCommGroup V] [NormedSpace ℂ V]
     coefficient k l n r • (jet r F τ ⊗ₜ[ℂ] jet (n - r) G τ)
 
 @[simp]
-theorem coefficient_zero (k l : ℕ) : coefficient k l 0 0 = 1 := by
-  simp [coefficient]
+theorem coefficient_zero (k l : ℕ) : coefficient k l 0 0 = 1 := by simp [coefficient]
 
 /-- The zeroth bracket is the pointwise pure tensor. -/
 @[simp]
@@ -318,20 +317,14 @@ theorem bracket_swap [NormedAddCommGroup V] [NormedSpace ℂ V]
       simpa only [Nat.add_sub_cancel] using (Finset.sum_range_reflect
         (fun r ↦ coefficient l k n r • (jet r G τ ⊗ₜ[ℂ] jet (n - r) F τ))
         (n + 1)).symm
-    _ =
-        ∑ r ∈ Finset.range (n + 1),
-          coefficient l k n (n - r) • (jet (n - r) G τ ⊗ₜ[ℂ] jet r F τ) := by
-      apply Finset.sum_congr rfl
-      intro r hr
-      rw [Nat.sub_sub_self (Nat.lt_succ_iff.mp (Finset.mem_range.mp hr))]
     _ = ∑ r ∈ Finset.range (n + 1),
         ((-1 : ℂ) ^ n * coefficient k l n r) •
           (jet (n - r) G τ ⊗ₜ[ℂ] jet r F τ) := by
       apply Finset.sum_congr rfl
       intro r hr
       have hrn : r ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-      rw [coefficient_swap k l n (n - r) (Nat.sub_le n r)]
-      simp only [Nat.sub_sub_self hrn]
+      rw [Nat.sub_sub_self hrn, coefficient_swap k l n (n - r) (Nat.sub_le n r),
+        Nat.sub_sub_self hrn]
     _ = (-1 : ℂ) ^ n • TensorProduct.comm ℂ V W
         (∑ r ∈ Finset.range (n + 1),
           coefficient k l n r • (jet r F τ ⊗ₜ[ℂ] jet (n - r) G τ)) := by
@@ -403,12 +396,7 @@ theorem scalarBracket_exists_isBigO_exp (k l n : ℕ) {F G : ℍ → ℂ}
   choose A hA using fun r ↦ jet_exists_isBigO_exp hF hCF r
   choose B hB using fun r ↦ jet_exists_isBigO_exp hG hCG r
   let C := ∑ r ∈ Finset.range (n + 1), max (A r + B (n - r)) 0
-  have heq : scalarBracket k l n F G = ∑ r ∈ Finset.range (n + 1),
-      coefficient k l n r • (jet r F * jet (n - r) G) := by
-    funext τ
-    rw [scalarBracket_apply]
-    simp only [Finset.sum_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul, mul_assoc]
-  refine ⟨C, heq ▸ IsBigO.sum fun r hr ↦ ?_⟩
+  refine ⟨C, scalarBracket_eq_sum k l n F G ▸ IsBigO.sum fun r hr ↦ ?_⟩
   have hrC : A r + B (n - r) ≤ C := by
     apply (le_max_left (A r + B (n - r)) 0).trans
     exact Finset.single_le_sum (fun q _ ↦ le_max_right (A q + B (n - q)) 0) hr
@@ -512,14 +500,11 @@ theorem tensorProductBasis_coord_bracket_isZeroAtImInfty
   let L : V →L[ℂ] ℂ := LinearMap.toContinuousLinearMap (b.coord i)
   let M : W →L[ℂ] ℂ := LinearMap.toContinuousLinearMap (c.coord j)
   have hzero' : IsZeroAtImInfty (fun τ ↦ L (F τ)) ∨
-      IsZeroAtImInfty (fun τ ↦ M (G τ)) := by
-    rcases hzero with hZF | hZG
-    · exact Or.inl (by
-        simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Function.comp_def] using
-          L.continuous.continuousAt.tendsto.comp hZF)
-    · exact Or.inr (by
-        simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Function.comp_def] using
-          M.continuous.continuousAt.tendsto.comp hZG)
+      IsZeroAtImInfty (fun τ ↦ M (G τ)) := hzero.imp
+    (fun hZF ↦ by simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Function.comp_def] using
+      L.continuous.continuousAt.tendsto.comp hZF)
+    (fun hZG ↦ by simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Function.comp_def] using
+      M.continuous.continuousAt.tendsto.comp hZG)
   refine (scalarBracket_isZeroAtImInfty k l n
     (L.comp_differentiableOn hF) (M.comp_differentiableOn hG)
     ((L.isBigO_comp F atImInfty).trans hBF)
@@ -598,8 +583,8 @@ theorem sum_totalAnomalyCoefficient_eq_scalarBracket_apply (k l n : ℕ)
 
 /-- Scalar Rankin–Cohen covariance, proved from the all-order ordinary-derivative expansion and
 the cancellation of every positive anomaly degree. -/
-theorem slash_scalarBracket_eq_self (k l n : ℕ) 
-    (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
+theorem slash_scalarBracket_eq_self (k l n : ℕ) (γ : SL(2, ℤ))
+    {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G)
     (hslashF : slash (k : ℤ) γ F = F) (hslashG : slash (l : ℤ) γ G = G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       scalarBracket k l n F G := by
@@ -616,8 +601,8 @@ theorem slash_scalarBracket_eq_self (k l n : ℕ)
 
 /-- Scalar all-order covariance is natural: the bracket of the two original slashes is exactly
 the slash of the bracket. -/
-theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) 
-    (γ : SL(2, ℤ)) {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G) :
+theorem slash_scalarBracket_eq_bracket_slashes (k l n : ℕ) (γ : SL(2, ℤ))
+    {F G : ℍ → ℂ} (hF : MDiff F) (hG : MDiff G) :
     slash ((k + l + 2 * n : ℕ) : ℤ) γ (scalarBracket k l n F G) =
       scalarBracket k l n (slash (k : ℤ) γ F) (slash (l : ℤ) γ G) := by
   rw [slash_scalarBracket_eq_expansions_slash k l n γ hF hG]
@@ -718,8 +703,8 @@ theorem jet_add [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     {F G : ℍ → V}
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) (r : ℕ) :
-    jet r (F + G) = jet r F + jet r G := by
-  exact jet_add_of_finite_jet_diff r (fun j _ ↦ jet_differentiableOn hF j)
+    jet r (F + G) = jet r F + jet r G :=
+  jet_add_of_finite_jet_diff r (fun j _ ↦ jet_differentiableOn hF j)
     (fun j _ ↦ jet_differentiableOn hG j)
 
 /-- Every ordinary jet commutes with constant complex scalar multiplication. -/
@@ -776,11 +761,8 @@ theorem bracket_smul_left [NormedAddCommGroup V] [NormedSpace ℂ V]
     (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W) :
     bracket k l n (c • F) G = c • bracket k l n F G := by
   funext τ
-  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro r _hr
-  rw [congrFun (jet_const_smul c F r) τ]
-  simp [TensorProduct.smul_tmul', smul_smul, mul_comm]
+  simp [bracket, jet_const_smul, TensorProduct.smul_tmul', smul_smul, mul_comm,
+    Finset.smul_sum]
 
 /-- Actual right scalar compatibility for every input, with no supplied jet identity. -/
 theorem bracket_smul_right [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -788,11 +770,8 @@ theorem bracket_smul_right [NormedAddCommGroup V] [NormedSpace ℂ V]
     (k l n : ℕ) (c : ℂ) (F : ℍ → V) (G : ℍ → W) :
     bracket k l n F (c • G) = c • bracket k l n F G := by
   funext τ
-  simp only [bracket, Pi.smul_apply, Finset.smul_sum]
-  apply Finset.sum_congr rfl
-  intro r _hr
-  rw [congrFun (jet_const_smul c G (n - r)) τ]
-  simp [TensorProduct.tmul_smul, smul_smul, mul_comm]
+  simp [bracket, jet_const_smul, TensorProduct.tmul_smul, smul_smul, mul_comm,
+    Finset.smul_sum]
 
 /-- Apply arbitrary rectangular linear maps to every jet of the two inputs.  This formulation is
 the algebraic core of compatibility with rectangular intertwiners; holomorphy later supplies the
@@ -822,8 +801,8 @@ theorem map_bracket [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
     (hF : DifferentiableOn ℂ (F ∘ ofComplex) upperHalfPlaneSet)
     (hG : DifferentiableOn ℂ (G ∘ ofComplex) upperHalfPlaneSet) :
     bracket k l n (fun τ ↦ A (F τ)) (fun τ ↦ B (G τ)) =
-      fun τ ↦ TensorProduct.map A.toLinearMap B.toLinearMap (bracket k l n F G τ) := by
-  exact map_bracket_of_map_jet A.toLinearMap B.toLinearMap k l n F G
+      fun τ ↦ TensorProduct.map A.toLinearMap B.toLinearMap (bracket k l n F G τ) :=
+  map_bracket_of_map_jet A.toLinearMap B.toLinearMap k l n F G
     (jet_comp_continuousLinearMap A hF) (jet_comp_continuousLinearMap B hG)
 
 /-- For two actual vector-valued forms, the native bracket transforms under the tensor-product

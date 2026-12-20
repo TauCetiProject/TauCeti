@@ -172,9 +172,7 @@ theorem jet_differentiableOn [NormedAddCommGroup V] [NormedSpace ℂ V] [Complet
     DifferentiableOn ℂ (jet r F ∘ ofComplex) upperHalfPlaneSet := by
   induction r with
   | zero => simpa using hF
-  | succ r ihr =>
-      rw [jet_succ]
-      exact normalizedDeriv_differentiableOn ihr
+  | succ r ihr => simpa only [jet_succ] using normalizedDeriv_differentiableOn ihr
 
 /-- A fixed-order additive formula needs only the jets below that order to be differentiable. -/
 theorem jet_add_of_finite_jet_diff {V : Type*}
@@ -402,8 +400,8 @@ private theorem jet_exists_isBigO_exp_of_complete
   | zero => exact ⟨C, by simpa only [jet_zero] using hC⟩
   | succ r ih =>
       obtain ⟨C', hC'⟩ := ih
-      rw [jet_succ]
-      exact normalizedDeriv_isBigO_exp (jet_differentiableOn hF r) hC'
+      simpa only [jet_succ] using
+        normalizedDeriv_isBigO_exp (jet_differentiableOn hF r) hC'
 
 /-- Exponential jet growth does not require completeness of the original target. -/
 theorem jet_exists_isBigO_exp [NormedAddCommGroup V] [NormedSpace ℂ V] {F : ℍ → V}
@@ -531,8 +529,8 @@ theorem jet_complex_mdifferentiable {F : ℍ → ℂ} (hF : MDiff F) (r : ℕ) :
   induction r with
   | zero => simpa using hF
   | succ r ihr =>
-      rw [jet_succ, normalizedDeriv_complex]
-      exact Derivative.normalizedDerivOfComplex_mdifferentiable ihr
+      simpa only [jet_succ, normalizedDeriv_complex] using
+        Derivative.normalizedDerivOfComplex_mdifferentiable ihr
 
 /-- Weight-`k` slash of a vector-valued function, before applying a representation. -/
 def slash [AddCommMonoid V] [Module ℂ V]
