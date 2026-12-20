@@ -211,9 +211,13 @@ theorem homologyToLimReduction_surjective
   obtain ⟨y, hy⟩ := hi.prec' z hz'
   exact ⟨y, F.lim_ext fun n ↦ ((he n _ _).mpr (hy n)).symm.trans (hz n)⟩
 
-/-- The completion of integral homology is the inverse limit of the homology of the
-reductions. Both hypotheses follow from termwise derived completeness by
-`ShortComplex.isDerivedComplete_homology`. -/
+/-- Suppose `r` acts injectively on each term of `K` and `c.Rel i j`. If `H_i(K)` is
+`(r)`-adically precomplete and `telescope (K.homology j) r` is injective, the comparison
+identifies the `(r)`-adic completion of `H_i(K)` with the inverse limit of `H_i(K / rⁿ K)`.
+
+Termwise derived `(r)`-completeness implies precompleteness and telescope injectivity via
+`ShortComplex.isDerivedComplete_homology`, `IsDerivedComplete.isPrecomplete` and
+`IsDerivedComplete.bijective`. -/
 def adicCompletionHomologyEquiv (hi : IsPrecomplete (Ideal.span {r}) (K.homology i))
     (hj : Function.Injective (telescope (K.homology j) r)) :
     AdicCompletion (Ideal.span {r}) (K.homology i) ≃ₗ[R] (K.homologyReductionTower r i).lim :=
@@ -230,9 +234,10 @@ theorem adicCompletionHomologyEquiv_of (hi : IsPrecomplete (Ideal.span {r}) (K.h
   LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x
 
 include h hij in
-/-- **Integral control** (Pan, Lemma 4.4.4). If the inverse limit of the homology of the
-reductions has bounded `r`-power torsion, integral homology is classically complete and
-maps bijectively to that limit. The torsion bound is only needed in the degree at hand. -/
+/-- **Integral control** (Pan, Lemma 4.4.4). Suppose `c.Rel i j` and each term of `K` is
+derived `(r)`-complete with `r` acting injectively. If the inverse limit of `H_i(K / rⁿ K)`
+has bounded `r`-power torsion, then `H_i(K)` is classically `(r)`-adically complete and
+maps bijectively to that limit. The torsion bound is only needed in degree `i`. -/
 theorem isAdicComplete_homology_of_bounded_torsion
     (hc : ∀ a, IsDerivedComplete (Ideal.span {r}) (K.X a)) {k : ℕ}
     (ht : ∀ x : (K.homologyReductionTower r i).lim, r ^ (k + 1) • x = 0 → r ^ k • x = 0) :
