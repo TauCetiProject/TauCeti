@@ -67,6 +67,14 @@ end Monoid
 variable {Γ H : Type*} [Group Γ] [Group H] {α : Γ →* MulAut H} {g : Γ}
   (hg : ∀ x, x ∈ Subgroup.zpowers g)
 
+include hg in
+/-- If each element of `Γ` is a power of `g`, then two crossed cocycles with the same value at `g`
+are equal. -/
+theorem ext_of_forall_mem_zpowers {c c' : CrossedCocycle α} (h : c g = c' g) : c = c' := by
+  refine ext_of_closure_eq_top (S := {g}) ?_ (by rintro _ rfl; exact h)
+  rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
+  exact hg
+
 variable (α) in
 /-- The crossed cocycles of a cyclic group `Γ` with generator `g` are the elements of twisted norm
 `1`. A crossed cocycle corresponds to its value at `g`. -/
@@ -80,12 +88,9 @@ noncomputable def cyclicEquiv :
     ((MonoidHom.eq_iff_eq_on_generator hg _ _).2 (by
       simp [monoidHomOfForallMemZpowers_apply_gen]))
   left_inv c := by
-    refine ext_of_closure_eq_top (S := {g}) ?_ ?_
-    · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
-      exact hg
-    · rintro _ rfl
-      rw [ofSemidirectHom_apply, monoidHomOfForallMemZpowers_apply_gen]
-      simp
+    refine ext_of_forall_mem_zpowers hg ?_
+    rw [ofSemidirectHom_apply, monoidHomOfForallMemZpowers_apply_gen]
+    simp
   right_inv h := Subtype.ext <| (ofSemidirectHom_apply _ _ g).trans <|
     (congrArg SemidirectProduct.left (monoidHomOfForallMemZpowers_apply_gen hg _)).trans (by simp)
 
@@ -113,8 +118,8 @@ equivalent if and only if their values at `g` are twisted conjugate: `c' g = y *
 some `y : H`. -/
 theorem mem_orbit_iff_of_forall_mem_zpowers (c c' : CrossedCocycle α) :
     c' ∈ MulAction.orbit H c ↔ ∃ y : H, c' g = y * c g * (α g y)⁻¹ := by
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy]⟩, fun ⟨y, hy⟩ ↦ ⟨y, (cyclicEquiv α hg).injective ?_⟩⟩
-  exact Subtype.ext (by simp [hy])
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y, by simp [← hy]⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
+  exact ext_of_forall_mem_zpowers hg (by simp [hy])
 
 include hg in
 /-- If each element of `Γ` is a power of `g`, then a crossed cocycle `c` is gauge equivalent to the
