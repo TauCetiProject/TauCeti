@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.TakeDrop
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial.WeylQuotient
 
 /-!
@@ -111,32 +112,6 @@ private theorem nrm_act_eq {β : ι → ℤ} {L : List (Letter ι)} {g z : WeylS
     nrm (β ᵥ* (toGL z : Matrix ι ι ℤ)) = nrm (act β L) := by
   rw [hz, map_mul, Units.val_mul, ← vecMul_vecMul]
   exact sum_abs_vecMul_toGL hg _
-
-private theorem monotone_take_append_singleton_iff {β : ι → ℤ} {L : List (Letter ι)}
-    {q : Letter ι} : (Monotone fun n ↦ nrm (act β ((L ++ [q]).take n))) ↔
-      (Monotone fun n ↦ nrm (act β (L.take n))) ∧ nrm (act β L) ≤ nrm (act β (L ++ [q])) := by
-  have hlow (n : ℕ) (hn : n ≤ L.length) : (L ++ [q]).take n = L.take n :=
-    List.take_append_of_le_length hn
-  have hhigh (n : ℕ) (hn : L.length < n) : (L ++ [q]).take n = L ++ [q] :=
-    List.take_of_length_le (by simp; omega)
-  constructor
-  · intro hf
-    refine ⟨?_, ?_⟩
-    · have hg : (fun n ↦ nrm (act β (L.take n))) =
-          fun n ↦ nrm (act β ((L ++ [q]).take (min n L.length))) := by
-        ext n
-        rw [hlow _ (min_le_right _ _), ← List.take_take, List.take_length]
-      rw [hg]
-      exact hf.comp (monotone_id.min monotone_const)
-    · simpa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _)] using
-        hf (Nat.le_succ L.length)
-  · rintro ⟨hf, hL⟩
-    refine monotone_nat_of_le_succ fun n ↦ ?_
-    rcases lt_trichotomy n L.length with hn | rfl | hn
-    · rw [hlow _ hn.le, hlow _ hn]
-      exact hf (Nat.le_succ n)
-    · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), List.take_length]
-    · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
 
 /-- An element is *good* for `β` if it is a word in signed unit roots with nondecreasing heights
 from `β`, followed by an element of `W_ι(ℤ)`. -/
@@ -336,15 +311,22 @@ private theorem isReplacement_row_j {v : ι → ℤ} {i j m : ι} (hij : i ≠ j
   open IndexedSteinbergGroup in
   have e₃ : letter (mkL hij s) * letter (mkL hjm t) = letter (mkL hij.symm s) *
       letter (mkL him (s * t)) * letter (mkL hij (-s)) * (w hij s : WeylSteinbergGroup ι ℤ) := by
-    have key : x hij.symm (s : ℤ) * x him ((s * t : ℤˣ) : ℤ) * (x hij.symm (s : ℤ))⁻¹ =
+    -- Reduce to `e₂`: conjugating `x_{im}(st)` by `x_{ji}(s)` gives `x_{jm}(t) x_{im}(st)`, and
+    -- `x_{ij}(-s) w_{ij}(s) = x_{ji}(-s) x_{ij}(s)`.
+    rw [e₂]
+    simp only [letter, mul_one, Units.val_neg, ← QuotientGroup.mk_mul]
+    congr 1
+    have hw : w hij s = x hij (s : ℤ) * (x hij.symm (s : ℤ))⁻¹ * x hij (s : ℤ) := by
+      rw [w_def, Int.units_inv_eq_self, x_inv]
+    have hconj : x hij.symm (s : ℤ) * x him ((s * t : ℤˣ) : ℤ) * (x hij.symm (s : ℤ))⁻¹ =
         x hjm (t : ℤ) * x him ((s * t : ℤˣ) : ℤ) := by
       rw [x_mul_x_mul_inv hij.symm him hjm, Units.val_mul, ← mul_assoc,
         Int.units_coe_mul_self, one_mul]
-    simp only [letter, ← QuotientGroup.mk_mul]
-    rw [w_def, Int.units_inv_eq_self, Units.val_neg, ← x_inv, ← x_inv,
-      show ∀ a b c : IndexedSteinbergGroup ι ℤ, a * b * c⁻¹ * (c * a⁻¹ * c) = a * b * a⁻¹ * c by
-        intro a b c; group, key, ← (commute_x him hjm hjm.symm him.symm _ _).eq, Units.val_mul,
-      ← x_mul_x_mul_inv hij hjm him, inv_mul_cancel_right]
+    calc x hjm (t : ℤ) * x him ((s * t : ℤˣ) : ℤ) * x hij (s : ℤ)
+        = x hij.symm (s : ℤ) * x him ((s * t : ℤˣ) : ℤ) * (x hij.symm (s : ℤ))⁻¹ *
+            x hij (s : ℤ) := by rw [hconj]
+      _ = x hij.symm (s : ℤ) * x him ((s * t : ℤˣ) : ℤ) * x hij (-(s : ℤ)) * w hij s := by
+        rw [hw, ← x_inv]; group
   by_cases h₁ : nrm (act v [mkL him (s * t)]) < nrm (act v [mkL hij s]) ∧
       nrm (act v [mkL him (s * t), mkL hjm t]) < nrm (act v [mkL hij s])
   · rw [e₁]
@@ -383,13 +365,19 @@ private theorem isReplacement_col_i {v : ι → ℤ} {i j m : ι} (hij : i ≠ j
   open IndexedSteinbergGroup in
   have e₂ : letter (mkL hij s) * letter (mkL hmi t) = letter (mkL hmi t) *
       letter (mkL hmi.symm (-t)) * letter (mkL hmj (-(t * s))) * letter (mkL hmi.symm t) := by
-    have h₂ := x_mul_x_mul_inv hmi.symm hmj hij (-(t : ℤ)) (-((t : ℤ) * s))
-    rw [← x_inv, inv_inv, neg_mul_neg, ← mul_assoc, Int.units_coe_mul_self, one_mul] at h₂
-    simp only [letter, ← QuotientGroup.mk_mul]
-    rw [Units.val_neg, Units.val_neg, Units.val_mul, ← x_inv hmi.symm (t : ℤ),
-      show ∀ a b c : IndexedSteinbergGroup ι ℤ, a * b⁻¹ * c * b = a * (b⁻¹ * c * b) by
-        intro a b c; group, h₂, ← (commute_x hmj hij hij.symm hmj.symm _ _).eq, ← h]
-    group
+    -- Reduce to `e₁`: conjugating `x_{mj}(-ts)` by `x_{im}(-t)` gives `x_{ij}(s) x_{mj}(-ts)`.
+    rw [e₁]
+    simp only [letter, mul_one, Units.val_neg, ← QuotientGroup.mk_mul]
+    congr 1
+    have hconj : x hmi.symm (-(t : ℤ)) * x hmj (-((t * s : ℤˣ) : ℤ)) *
+        (x hmi.symm (-(t : ℤ)))⁻¹ = x hij (s : ℤ) * x hmj (-((t * s : ℤˣ) : ℤ)) := by
+      rw [x_mul_x_mul_inv hmi.symm hmj hij, Units.val_mul, neg_mul_neg, ← mul_assoc,
+        Int.units_coe_mul_self, one_mul]
+    calc x hmi (t : ℤ) * x hij (s : ℤ) * x hmj (-((t * s : ℤˣ) : ℤ))
+        = x hmi (t : ℤ) * (x hmi.symm (-(t : ℤ)) * x hmj (-((t * s : ℤˣ) : ℤ)) *
+            (x hmi.symm (-(t : ℤ)))⁻¹) := by rw [hconj, mul_assoc]
+      _ = x hmi (t : ℤ) * x hmi.symm (-(t : ℤ)) * x hmj (-((t * s : ℤˣ) : ℤ)) *
+            x hmi.symm (t : ℤ) := by rw [x_inv, neg_neg]; group
   by_cases h₁ : nrm (act v [mkL hmi t]) < nrm (act v [mkL hij s]) ∧
       nrm (act v [mkL hmi t, mkL hij s]) < nrm (act v [mkL hij s])
   · rw [e₁]
@@ -448,12 +436,13 @@ private theorem good_mul_letter_of_monotone {β : ι → ℤ}
   intro L hr q hL hc
   by_cases hd : nrm (act β L) ≤ nrm (act β (L ++ [q]))
   · exact ⟨L ++ [q], 1, one_mem _, by simp,
-      monotone_take_append_singleton_iff.2 ⟨hL, hd⟩⟩
+      (List.monotone_take_append_singleton_iff (f := fun L ↦ nrm (act β L))).2 ⟨hL, hd⟩⟩
   obtain rfl | ⟨L', p, hLp⟩ := List.eq_nil_or_concat L
   · exact absurd (hβ q) (by simpa [act_nil] using hd)
   rw [List.concat_eq_append] at hLp
   subst hLp
-  obtain ⟨hL', hp⟩ := monotone_take_append_singleton_iff.1 hL
+  obtain ⟨hL', hp⟩ :=
+    (List.monotone_take_append_singleton_iff (f := fun L ↦ nrm (act β L))).1 hL
   rw [act_append] at hp hc
   replace hd : nrm (act (act β L') [p, q]) < nrm (act (act β L') [p]) := by
     rw [← act_append, ← act_append]
