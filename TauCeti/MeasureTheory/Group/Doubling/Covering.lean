@@ -74,7 +74,8 @@ theorem locallyCompactSpace : LocallyCompactSpace H :=
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 
 /-- A finite Vitali bound. Each center has a translate inside the test set A
-on which the integral of f is at least r times the volume of the window. -/
+on which the integral of f is at least r times the volume of the window.
+Then r times the measure of S is at most D times the integral of f over A. -/
 theorem maximal_ineq_translate_of_le {A S : Set H} {N : ℕ} {r : ℝ≥0∞} (f : H → ℝ≥0∞)
     (hs : ∀ x ∈ S, ∃ n, n ≤ N ∧ (· * x) '' F n ⊆ A ∧
       r * m (F n) ≤ ∫⁻ u in (· * x) '' F n, f u ∂m) :

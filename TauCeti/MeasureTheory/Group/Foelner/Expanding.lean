@@ -13,8 +13,12 @@ import TauCeti.Topology.Algebra.Group.Contraction
 # Compact windows under expanding automorphisms
 
 Suppose the inverse automorphisms send every point to the identity in the limit.
-The Baire theorem gives uniform contraction on compact sets. This controls the
-relative volume of a compact thickening of each expanding window.
+For a compact window `B` of positive measure, `tendsto_measure_mul_symmDiff_image`
+gives convergence to zero of the relative measure of the symmetric difference
+with a compact thickening. If a compact set `L` bounds the earlier inverse windows
+in the current coordinates, `isTemperedFoelner_image_of_subset` gives the
+tempering constant `m (L * B) / m B`. For iterates of an expanding automorphism,
+`isTemperedFoelner_image_of_expanding` gives a tempered Følner sequence.
 
 ## References
 

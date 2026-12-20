@@ -93,6 +93,20 @@ theorem maximal_ineq_lintegral (μ : Measure X) [SFinite μ] [SMulInvariantMeasu
     obtain ⟨n, hle, hh⟩ := Set.mem_accumulate.mp hx
     exact ⟨n, hle, hh.le⟩
 
+/-- For a doubling family, a compact test window of positive volume whose
+thickening at most doubles its volume gives maximal constant `2 * D`.
+The test window may depend on the compact thickening set. -/
+theorem maximal_ineq_of_foelner
+    (hF : ∀ K : Set H, IsCompact K → 1 ∈ K →
+      ∃ L : Set H, IsCompact L ∧ 0 < m L ∧ m (K * L) ≤ 2 * m L)
+    (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ]
+    {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
+    r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
+      2 * D * ∫⁻ x, f x ∂μ := by
+  rw [mul_comm 2 D]
+  exact h.maximal_ineq_lintegral μ hf r fun j ↦
+    hF _ (h.compact j) (mem_of_mem_nhds (h.nhds j))
+
 end MeasureTheory.DoublingFamily
 
 namespace TauCeti.MeasureTheory.IsTemperedFoelner
@@ -113,11 +127,9 @@ theorem maximal_ineq_of_doubling (h : IsTemperedFoelner m F C) {D : ℝ≥0∞}
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (F j) < ∫⁻ u in F j, f (u • x) ∂m} ≤
       2 * D * ∫⁻ x, f x ∂μ := by
-  have ht (N) :
-      ∃ K : Set H, IsCompact K ∧ 0 < m K ∧ m (F N * K) ≤ 2 * m K := by
-    obtain ⟨j, hj⟩ := h.exists_measure_mul_le_two (h.isCompact N) (mem_of_mem_nhds (hd.nhds N))
-    exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
-  rw [mul_comm 2 D]
-  exact hd.maximal_ineq_lintegral μ hf r ht
+  refine hd.maximal_ineq_of_foelner ?_ μ hf r
+  intro K hk h1
+  obtain ⟨j, hj⟩ := h.exists_measure_mul_le_two hk h1
+  exact ⟨_, h.isCompact j, h.measure_pos j, hj⟩
 
 end TauCeti.MeasureTheory.IsTemperedFoelner

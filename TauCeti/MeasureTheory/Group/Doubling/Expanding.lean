@@ -59,7 +59,7 @@ theorem doublingFamily_image (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     (hb.image (e n).continuous).measure_lt_top.ne, Set.image_mul]
 
 /-- Maximal inequality for expanding windows, including conjugates by powers
-of an expanding element. The constant is twice the tempering bound for these
+of an expanding element. The constant is twice the doubling ratio for these
 nested symmetric windows. All indices, including zero, enter the supremum. -/
 theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     [m.IsMulRightInvariant] (he : ∀ x, Tendsto (fun n ↦ (e n).symm x) atTop (𝓝 1))
@@ -69,13 +69,15 @@ theorem maximal_ineq_of_expanding (m : Measure H) [m.IsHaarMeasure] [m.Regular]
     {f : X → ℝ≥0∞} (hf : Measurable f) (r : ℝ≥0∞) :
     r * μ {x | ∃ j, r * m (e j '' B) < ∫⁻ u in e j '' B, f (u • x) ∂m} ≤
       2 * (m (B * B) / m B) * ∫⁻ x, f x ∂μ := by
-  have ht := isTemperedFoelner_image_of_subset m he hb (m.measure_pos_of_mem_nhds h1) hb
-    (fun k j hkj ↦ by
-      intro x hx
-      obtain ⟨b, hy, heq⟩ := mem_inv.mp hx
-      exact hmono hkj.le ⟨_, hs b hy, by rw [map_inv, heq, inv_inv]⟩)
   have hd := doublingFamily_image m hb h1 hs hmono
-  exact ht.maximal_ineq_of_doubling hd μ hf r
+  refine hd.maximal_ineq_of_foelner ?_ μ hf r
+  intro K hk hk1
+  have hp (n : ℕ) : 0 < m (e n '' B) := m.measure_pos_of_mem_nhds (hd.nhds n)
+  obtain ⟨j, hj⟩ := TauCeti.MeasureTheory.exists_measure_mul_le_two_of_tendsto
+    (F := fun n ↦ e n '' B) hk1 (fun n ↦ (hd.compact n).measurableSet) hp
+    (fun n ↦ (hd.compact n).measure_lt_top)
+    (tendsto_measure_mul_symmDiff_image m he hb (m.measure_pos_of_mem_nhds h1) hk hk1)
+  exact ⟨_, hd.compact j, hp j, hj⟩
 
 /-- The weak maximal inequality for the norm of window averages. For an L¹ observable
 the constant is twice the doubling ratio. In general, only the norm must be

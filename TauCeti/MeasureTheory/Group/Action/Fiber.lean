@@ -14,8 +14,13 @@ public import Mathlib.MeasureTheory.Group.Action
 Integrate the measure of the parameters that send each point into a fixed set.
 A uniform bound on those fibers gives a bound for the product of two measures.
 The fixed set `S`, the parameter set `D` and the set of pairs that enter `S` must
-be measurable. The bounds also require measurability of `B`. The action itself
-need not be jointly measurable.
+be measurable. The bounds also require measurability of `B`. These general
+fiber bounds do not require joint measurability of the action.
+
+For a jointly measurable action with an invariant measure, the integral of the
+visit measure equals the product of the window and target measures. The lemma
+`ae_ae_smul_of_ae` transfers an almost everywhere property to almost every
+point and almost every group parameter under the same hypotheses.
 -/
 
 public section
@@ -45,7 +50,8 @@ end
 
 /-- The measure of the parameters in D that send a point into S is a measurable
 function of the point. -/
-theorem measurable_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
+theorem measurable_measure_inter_preimage_smul_comp {Z G X : Type*}
+    [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {f : Z → G} {S : Set X}
     (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S)) {D : Set Z} (hd : MeasurableSet D) :
     Measurable fun x : X ↦ ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) :=
@@ -53,7 +59,8 @@ theorem measurable_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [Measura
 
 /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
 equals `μ S * ν D` if each parameter preserves `μ`. -/
-theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
+theorem lintegral_measure_inter_preimage_smul_comp {Z G X : Type*}
+    [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} (hg : MeasurableSet ((fun u : Z × X ↦ f u.1 • u.2) ⁻¹' S))
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
@@ -73,7 +80,7 @@ theorem measurable_measure_inter_preimage_smul {G X : Type*} [MeasurableSpace G]
     [MeasurableSpace X] [SMul G X] [MeasurableSMul₂ G X] (m : Measure G) [SFinite m]
     {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
     Measurable fun x : X ↦ m (D ∩ (· • x) ⁻¹' S) :=
-  measurable_measure_smul_mem m (f := id)
+  measurable_measure_inter_preimage_smul_comp m (f := id)
     (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs) hd
 
 /-- The integral of the visit measure for an invariant measure is the product of the
@@ -83,7 +90,7 @@ theorem lintegral_measure_inter_preimage_smul {G X : Type*} [Group G] [Measurabl
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ]
     {S : Set X} {D : Set G} (hs : MeasurableSet S) (hd : MeasurableSet D) :
     (∫⁻ x, m (D ∩ (· • x) ⁻¹' S) ∂μ) = m D * μ S :=
-  (lintegral_measure_smul_mem m (f := id)
+  (lintegral_measure_inter_preimage_smul_comp m (f := id)
     (by simpa only [id_eq, Function.uncurry_def] using measurable_smul hs)
     (fun u ↦ measurePreserving_smul u μ) hs hd).trans (mul_comm _ _)
 
@@ -113,9 +120,9 @@ theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [Measurable
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     {δ : ℝ≥0∞} (hlt : μ S * ν D < δ * μ univ) :
     ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) ≤ δ := by
-  have hm := measurable_measure_smul_mem ν hg hd
+  have hm := measurable_measure_inter_preimage_smul_comp ν hg hd
   refine ⟨_, measurableSet_le hm measurable_const, fun h ↦ hlt.not_ge ?_, fun _ hx ↦ hx⟩
-  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const]
+  rw [← lintegral_measure_inter_preimage_smul_comp ν hg hμ hs hd, ← lintegral_const]
   exact lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono
     fun _ hx ↦ (lt_of_not_ge hx).le)
 
@@ -131,7 +138,8 @@ theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
     (hbound : ∀ x ∈ B, ν (D ∩ (fun z ↦ f z • x) ⁻¹' S) ≤ c)
     (hsupp : ∀ x, ∀ z ∈ D, f z • x ∈ S → x ∈ B) :
     μ S * ν D ≤ c * μ B := by
-  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← setLIntegral_const, ← lintegral_indicator hb]
+  rw [← lintegral_measure_inter_preimage_smul_comp ν hg hμ hs hd,
+    ← setLIntegral_const, ← lintegral_indicator hb]
   apply lintegral_mono
   intro x
   by_cases hx : x ∈ B
@@ -154,7 +162,7 @@ theorem mul_measure_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     (hb : MeasurableSet B) {a c : ℝ≥0∞} (hc : c ≠ ∞)
     (hbound : ∀ x ∈ B, a ≤ c * ν (D ∩ (fun z ↦ f z • x) ⁻¹' S)) :
     a * μ B ≤ c * (μ S * ν D) := by
-  rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const_mul' _ _ hc,
+  rw [← lintegral_measure_inter_preimage_smul_comp ν hg hμ hs hd, ← lintegral_const_mul' _ _ hc,
     ← setLIntegral_const, ← lintegral_indicator hb]
   apply lintegral_mono
   intro x
