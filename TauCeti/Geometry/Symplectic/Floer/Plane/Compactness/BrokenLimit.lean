@@ -437,9 +437,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
     htop, hb, hheavy, hlight, γ, Zₗ, w, hγm, hγ, hw, hvγ, hvγ'⟩ := hbr hu hfl ha hA hx₁ hux₁
   -- A further subsequence `χ` of `u ∘ φ` carries a bubble tree at every bubbling point of `v`.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
-    hω p hH (hHs.of_le (by norm_num)) hB (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJ₀ he he_inj
-    (u := u ∘ φ) (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ ha (φ k)) (fun k ↦ hA (φ k))
-    hint_v hμ fun z hz ↦ hδ.trans_le (hδμ z hz)
+    hω p hH (hHs.of_le (by norm_num)) hB (fun α ↦ (hJ α).of_le (by norm_num)) hJt
+    (fun z _ ↦ hJ₀ z) he he_inj (u := u ∘ φ) (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k))
+    (fun k ↦ ha (φ k)) (fun k ↦ hA (φ k)) hint_v hμ fun z hz ↦ hδ.trans_le (hδμ z hz)
   -- The limit plane, its masses and the levels pass to `φ ∘ χ`, with heights `σ i (χ n)`.
   have hχt := hχ.tendsto_atTop
   refine ⟨φ ∘ χ, hφ.comp hχ, Z, v, μ, fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv,

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
-import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Closed
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -41,10 +40,10 @@ The trees at the finitely many bubbling points are built one point at a time, on
 about the point that meets `Z` only there, and found along a single subsequence
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`, in
 `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`). Its hypotheses over compact windows of the
-plane, uniform tameness and bounded Hamiltonian vector fields, hold on the closed manifold `M` (in
-the same namespace,
-`exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation`, in
-`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Closed`), and the energy densities of the
+plane, uniform tameness and bounded Hamiltonian vector fields, hold on the closed manifold `M`
+because the two components of the perturbation are `C³` (in the same namespace,
+`exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the same module, and
+`TauCeti.Floer.PSSPlane.contMDiff_uncurry_perturbation`), and the energy densities of the
 solutions are integrable over the whole plane by the energy bound `A + B` of a PSS plane with
 bounded end action (in the same namespace,
 `integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le`, in
@@ -88,12 +87,12 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 a nondegenerate two-form on a closed manifold `M`, let `K` be the perturbation of a PSS plane `p`
 with end sign `ε` given by a period-one `C³` Hamiltonian `H` with `|H| ≤ B`, and let `J(z, x)` be
 structures on the tangent spaces of `M`, tamed by `ω` and `C²` read in the chart at every point of
-`M`, with every frozen structure `J(z, ·)` a smooth almost complex structure. Let `e : M → F` be an
-injective `C¹` map into a normed space, such as the Whitney embedding.
+`M`. Let `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney embedding.
 
 Let `uₖ` be smooth solutions of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops,
 each capped by the disc of the plane that it bounds, have capped actions converging to `aₖ` with
-`ε aₖ ≤ A`, and let a finite set `Z` of the plane carry masses `m z > 0`: for small `r > 0`, the
+`ε aₖ ≤ A`, and let a finite set `Z` of the plane, at whose points every frozen structure `J(z, ·)`
+is a smooth almost complex structure, carry masses `m z > 0`: for small `r > 0`, the
 energies of `uₖ` over `B_r(z)` converge to `m z + ∫_{B_r(z) \ {z}} f` for a function `f`
 integrable off `Z`, as at the bubbling points of Gromov–Floer compactness, where `f` is the energy
 density of the limit. Then along one subsequence `φ` every `z ∈ Z` carries a bubble tree of mass
@@ -105,8 +104,8 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {B : ℝ}
     (hB : ∀ t x, |H t x| ≤ B)
     (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
-    (hJ₀ : ∀ z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) {Z : Finset (ℝ × ℝ)}
+    (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M} {a : ℕ → ℝ}
     {A : ℝ} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k))
     (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u k z))
@@ -116,7 +115,7 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     (ha : ∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
         (𝓝 (a k)))
-    (hA : ∀ k, p.endSign * a k ≤ A) {Z : Finset (ℝ × ℝ)} {m f : ℝ × ℝ → ℝ}
+    (hA : ∀ k, p.endSign * a k ≤ A) {m f : ℝ × ℝ → ℝ}
     (hf : IntegrableOn f (↑Z)ᶜ)
     (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -128,25 +127,16 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
         IsBubbleTree ω (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) J₀ e η (u ∘ φ)
           (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
-  have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
   -- By the energy bound `A + B` of a PSS plane, the energy density of each solution is integrable
   -- over the plane.
   have hint (k : ℕ) := (hω.integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le p hH
-    hHs₁ hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k) (hA k)).1.integrableOn (s := univ)
-  -- Over every compact window of the plane, the structures are uniformly tame and the Hamiltonian
-  -- vector fields bounded, since `M` is compact.
-  have hcst (D : Set (ℝ × ℝ)) (hD : IsCompact D) :=
-    exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation hω p hH hHs₁ hD
-      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ D) subset_rfl))
-      (fun z _ ↦ hJt z) he
-  exact exists_strictMono_forall_mem_exists_isBubbleTree hω
-    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj isOpen_univ hJ
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs 1)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pssPlanePerturbation p hH hHs Complex.I)
-    (fun z _ ↦ hJt z)
-    (fun D hD _ ↦ (hcst D hD).imp fun _ h ↦ ⟨h.1, h.2.elim fun _ hL ↦ hL.1⟩)
-    (fun D hD _ ↦ (hcst D hD).elim fun _ h ↦ h.2.elim fun L hL ↦ ⟨L, hL.2⟩)
-    (fun n ↦ (hu n).contMDiffOn) (fun n y _ ↦ hfl n y) hint (subset_univ _) (fun z _ ↦ hJ₀ z)
+    (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (by norm_cast)) (hfl k) (ha k)
+    (hA k)).1.integrableOn (s := univ)
+  -- The two components of the perturbation are data on the plane `ℝ × ℝ`.
+  exact hω.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff
+    (contMDiff_uncurry_perturbation (p := p) hH hHs 1)
+    (contMDiff_uncurry_perturbation (p := p) hH hHs Complex.I) hJ hJt he he_inj isOpen_univ
+    (fun n ↦ (hu n).contMDiffOn) (fun n y _ ↦ hfl n y) hint (subset_univ _) hJ₀
     (by rwa [← compl_eq_univ_sdiff]) hm hm₀
 
 /-- **Gromov–Floer compactness of PSS planes in a closed manifold, with a bubble tree at every
@@ -237,8 +227,9 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
     hacc hu hfl ha hA
   -- One further subsequence carries a bubble tree at every bubbling point.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
-    hω p hH hHs hB hJ hJt hJ₀ he he_inj (u := u ∘ φ) (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k))
-    (fun k ↦ ha (φ k)) (fun k ↦ hA (φ k)) hint_v hm fun z hz ↦ hδ.trans_le (hδm z hz)
+    hω p hH hHs hB hJ hJt (fun z _ ↦ hJ₀ z) he he_inj (u := u ∘ φ) (fun k ↦ hu (φ k))
+    (fun k ↦ hfl (φ k)) (fun k ↦ ha (φ k)) (fun k ↦ hA (φ k)) hint_v hm
+    fun z hz ↦ hδ.trans_le (hδm z hz)
   exact ⟨φ ∘ χ, Z, v, m, hφ.comp hχ,
     fun z hz ε hε ↦ hχ.tendsto_atTop.eventually (hconc z hz ε hε), hv,
     hconv.comp_tendsto hχ.tendsto_atTop, fun y hy ↦ (hpt y hy).comp hχ.tendsto_atTop,
