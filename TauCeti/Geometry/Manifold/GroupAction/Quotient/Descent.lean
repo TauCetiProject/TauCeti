@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Manifold.Submersion.SMul
 import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
@@ -134,10 +135,8 @@ theorem contMDiffConstSMul_orbitRelQuotient (hm : m ≤ ∞) {L : Type*} [SMul L
     ContMDiffConstSMul 𝓘(ℝ, QuotientModelSpace E E') m L
       (_root_.MulAction.orbitRel.Quotient G M) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
-  have hπ := isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)
-  refine ⟨fun l ↦ (hπ.contMDiff_comp_iff Quotient.mk_surjective hm).1 ?_⟩
-  rw [_root_.MulAction.orbitRel.Quotient.smul_comp_mk]
-  exact (hπ.contMDiff.of_le hm).comp (contMDiff_const_smul l)
+  exact (isSubmersion_quotientMk (I := I) (G := G) (I' := I') (M := M)).contMDiffConstSMul
+    Quotient.mk_surjective hm fun l x ↦ _root_.MulAction.orbitRel.Quotient.smul_mk l x
 
 section Equivariant
 

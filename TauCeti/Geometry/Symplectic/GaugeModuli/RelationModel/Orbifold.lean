@@ -42,9 +42,10 @@ proper étale groupoid that keeps the stabilizers.
   (`TauCeti.GaugeModuli.relationModuliSO3HomeomorphIsomorphismClasses`).
 * **Its isotropy.** For `ζ = -1` the isotropy group at the class of a tuple is the stabilizer of
   its image in `SO(3)^{2g}` under conjugation
-  (`TauCeti.GaugeModuli.stabilizerMulEquivAut`), and in every positive genus some isotropy
-  group is the Klein four-group (`TauCeti.GaugeModuli.exists_nonempty_aut_mulEquiv`), so the
-  orbifold has points with nontrivial structure group.
+  (`TauCeti.GaugeModuli.stabilizerCenterTwistMulEquivAut`), and in every positive genus some
+  isotropy group is the Klein four-group
+  (`TauCeti.GaugeModuli.exists_relationModuli_neg_one_nonempty_aut_mulEquiv`), so the orbifold has
+  points with nontrivial structure group.
 
 As for the atlases of `relationModuli r ζ g`, which depend on the primitivity hypothesis, no global
 instance is installed.
@@ -57,8 +58,9 @@ instance is installed.
   action groupoid is a proper étale groupoid.
 * `TauCeti.GaugeModuli.relationModuliSO3HomeomorphIsomorphismClasses`: the `SO(3)` holonomy model
   is its coarse space.
-* `TauCeti.GaugeModuli.stabilizerMulEquivAut`, `TauCeti.GaugeModuli.exists_nonempty_aut_mulEquiv`:
-  its isotropy groups are the `SO(3)`-stabilizers, and some are Klein four-groups.
+* `TauCeti.GaugeModuli.stabilizerCenterTwistMulEquivAut`,
+  `TauCeti.GaugeModuli.exists_relationModuli_neg_one_nonempty_aut_mulEquiv`: its isotropy groups
+  are the `SO(3)`-stabilizers, and some are Klein four-groups.
 
 ## References
 
@@ -113,15 +115,13 @@ theorem contMDiffConstSMul_centerTwist_relationSet (hζ : IsPrimitiveRoot ζ r) 
     contMDiff_pi_iff.2 fun j ↦ ?_⟩
   -- The `j`-th pair of the twisted tuple is the pair of products with the `j`-th twist.
   have hj := (contMDiff_apply (i := j)).comp hval
-  exact (contMDiff_const.mul (contMDiff_fst.comp hj)).prodMk
-    (contMDiff_const.mul (contMDiff_snd.comp hj))
+  exact ((contMDiff_const.mul (contMDiff_fst.comp hj)).prodMk
+    (contMDiff_const.mul (contMDiff_snd.comp hj))).congr
+      fun x ↦ (coe_centerTwist_smul_relationSet ε x j).symm
 
 variable (g) in
 /-- **The central twists act smoothly on the coprime relation moduli**, for the atlas
-`TauCeti.GaugeModuli.relationModuliChartedSpace`. The quotient map from the relation set is a
-surjective submersion intertwining the two twist actions, so smoothness descends from
-`TauCeti.GaugeModuli.contMDiffConstSMul_centerTwist_relationSet`
-(`Manifold.IsSubmersion.contMDiffConstSMul`). -/
+`TauCeti.GaugeModuli.relationModuliChartedSpace`. -/
 theorem contMDiffConstSMul_centerTwist_relationModuli (hζ : IsPrimitiveRoot ζ r) :
     letI := relationModuliChartedSpace g hζ
     ContMDiffConstSMul 𝓘(ℝ, 𝓜) ∞ (CenterTwist r g) (relationModuli r ζ g) := by
@@ -175,6 +175,13 @@ theorem relationModuliSO3HomeomorphIsomorphismClasses_relationModuliToSO3
     ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses_mk]
 
 @[simp]
+theorem relationModuliSO3HomeomorphIsomorphismClasses_mk_relationSetToSO3
+    (x : relationSet 2 ζ g) :
+    relationModuliSO3HomeomorphIsomorphismClasses ζ g (Quotient.mk _ (relationSetToSO3 ζ g x)) =
+      Quotient.mk _ (ActionCategory.objEquiv _ _ (Quotient.mk _ x : relationModuli 2 ζ g)) := by
+  rw [← relationModuliToSO3_mk, relationModuliSO3HomeomorphIsomorphismClasses_relationModuliToSO3]
+
+@[simp]
 theorem relationModuliSO3HomeomorphIsomorphismClasses_symm_mk (p : relationModuli 2 ζ g) :
     (relationModuliSO3HomeomorphIsomorphismClasses ζ g).symm
         (Quotient.mk _ (ActionCategory.objEquiv _ _ p)) =
@@ -189,7 +196,7 @@ local notation "SO3" => Matrix.specialOrthogonalGroup (Fin 3) ℝ
 `x ∈ relationSet 2 (-1) g`, the stabilizer of the image of `x` in `SO(3)^{2g}` under conjugation
 is isomorphic to the isotropy group, the automorphism group of the object, at the class of `x` in
 the action groupoid of the central twists on `relationModuli 2 (-1) g`. -/
-def stabilizerMulEquivAut (x : relationSet 2 (-1) g) :
+def stabilizerCenterTwistMulEquivAut (x : relationSet 2 (-1) g) :
     stabilizer (ConjAct SO3) (toSO3Tuple g x.val) ≃*
       Aut (ActionCategory.objEquiv (CenterTwist 2 g) (relationModuli 2 (-1) g)
         (Quotient.mk _ x)) :=
@@ -198,17 +205,17 @@ def stabilizerMulEquivAut (x : relationSet 2 (-1) g) :
 /-- The automorphism of a stabilizing rotation `R` is labelled by the central twist
 `TauCeti.stabilizerCenterTwist x.val R`. -/
 @[simp]
-theorem stabilizerMulEquivAut_apply_hom_hom (x : relationSet 2 (-1) g)
+theorem stabilizerCenterTwistMulEquivAut_apply_hom_hom (x : relationSet 2 (-1) g)
     (R : stabilizer (ConjAct SO3) (toSO3Tuple g x.val)) :
-    (stabilizerMulEquivAut x R).asIso.hom.hom = stabilizerCenterTwist x.val R := by
-  rw [stabilizerMulEquivAut, MulEquiv.trans_apply,
+    (stabilizerCenterTwistMulEquivAut x R).asIso.hom.hom = stabilizerCenterTwist x.val R := by
+  rw [stabilizerCenterTwistMulEquivAut, MulEquiv.trans_apply,
     ActionCategory.stabilizerMulEquivAut_apply_hom_hom, coe_stabilizerCenterTwistEquiv_apply]
 
 variable (g) in
 /-- **The twist orbifold has Klein four isotropy.** In every positive genus, some point of the
 action groupoid of the central twists on `relationModuli 2 (-1) g` has isotropy group isomorphic
 to `Z(SU(2)) × Z(SU(2)) ≅ ℤ/2 × ℤ/2`, so the twist quotient is not a free quotient. -/
-theorem exists_nonempty_aut_mulEquiv :
+theorem exists_relationModuli_neg_one_nonempty_aut_mulEquiv :
     ∃ p : relationModuli 2 (-1) (g + 1),
       Nonempty (Aut (ActionCategory.objEquiv (CenterTwist 2 (g + 1))
         (relationModuli 2 (-1) (g + 1)) p) ≃* Subgroup.center SU2 × Subgroup.center SU2) := by
@@ -216,6 +223,6 @@ theorem exists_nonempty_aut_mulEquiv :
   obtain ⟨x, hx⟩ := relationSetToSO3_surjective (-1) (g + 1) ⟨y, hy⟩
   obtain rfl : toSO3Tuple (g + 1) x.val = y := by
     rw [← coe_relationSetToSO3, hx]
-  exact ⟨Quotient.mk _ x, ⟨(stabilizerMulEquivAut x).symm.trans e⟩⟩
+  exact ⟨Quotient.mk _ x, ⟨(stabilizerCenterTwistMulEquivAut x).symm.trans e⟩⟩
 
 end TauCeti.GaugeModuli

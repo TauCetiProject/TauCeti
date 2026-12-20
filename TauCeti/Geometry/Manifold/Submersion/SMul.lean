@@ -21,8 +21,8 @@ whose orbit space is a quotient manifold, for which the quotient map is such a s
 
 ## References
 
-* J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 4.29 (passing smoothly
-  to a quotient).
+* J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Theorem 4.29
+  (characteristic property of surjective smooth submersions).
 -/
 
 public section
