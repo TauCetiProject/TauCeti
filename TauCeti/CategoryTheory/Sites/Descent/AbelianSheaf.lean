@@ -253,6 +253,8 @@ def restrictAddEquiv (i : ι) (Z : Over (X i)) :
       (sheafObj (forgetDescentData D) i).obj.obj (op Z) :=
   { toEquiv := restrictEquiv (forgetDescentData D) i Z
     map_add' s t := by
+      -- Unfold the forward map of the additive equivalence to expose `restrictEquiv`
+      -- so that `simp` can use `restrictEquiv_apply` and pointwise addition.
       change restrictEquiv (forgetDescentData D) i Z (s + t) =
         restrictEquiv (forgetDescentData D) i Z s + restrictEquiv (forgetDescentData D) i Z t
       simp }
