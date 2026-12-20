@@ -115,6 +115,14 @@ theorem coe_conjSubgroupEquiv_symm_apply (s : G) (H : Subgroup G) (x : H) :
     ((conjSubgroupEquiv s H).symm x : G) = s * (x : G) * s⁻¹ := by
   simp [conjSubgroupEquiv]
 
+/-- For a subgroup `P` of a group `G`, a surjective homomorphism `π : P →* L` and `s : G`, the
+conjugate projection `sPs⁻¹ →* L`, `x ↦ π (s⁻¹xs)`, is surjective. -/
+theorem surjective_comp_conjSubgroupEquiv {P : Subgroup G} {L : Type*} [Group L] {π : P →* L}
+    (hπ : Function.Surjective π) (s : G) :
+    Function.Surjective (π.comp (conjSubgroupEquiv s P).toMonoidHom) := by
+  rw [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
+  exact hπ.comp (conjSubgroupEquiv s P).surjective
+
 /-- Conjugating representations by `s` is restriction along the isomorphism
 `sHs⁻¹ ≃* H`.
 

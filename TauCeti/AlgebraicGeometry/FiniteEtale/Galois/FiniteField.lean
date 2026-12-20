@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
-public import TauCeti.FieldTheory.Finite.GaloisZHat
+public import TauCeti.FieldTheory.Finite.Galois.ZHat
 public import TauCeti.RepresentationTheory.OfMulAction.Trace
 
 /-!

@@ -35,6 +35,8 @@ and products of residues act by composition (`map_one`, `map_mul`).
 * `TauCeti.cyclotomicClassGroupAction_mk0`: `σ_a` sends the class of a nonzero ideal `𝔞` to the
   class of its image `σ_a 𝔞`.
 * `TauCeti.cyclotomicClassAction_tmul`: on a pure tensor, `r ⊗ c ↦ r ⊗ σ_a c`.
+* `MonoidAlgebra.lift_cyclotomicClassAction_tmul`: through `MonoidAlgebra.lift`, an element
+  `x = ∑_a n_a [a]` of `ℤ[(ZMod m)ˣ]` sends `r ⊗ c` to `r ⊗ ∏_a (σ_a c) ^ n_a`.
 
 ## References
 
@@ -108,3 +110,25 @@ theorem cyclotomicClassAction_tmul (a : (ZMod m)ˣ) (r : R) (c : ClassGroup (�
   simp [cyclotomicClassAction_apply]
 
 end TauCeti
+
+namespace MonoidAlgebra
+
+open TauCeti
+
+variable {R : Type*} [Ring R] {m : ℕ} [NeZero m] {K : Type*} [Field K] [NumberField K]
+  [IsCyclotomicExtension {m} ℚ K]
+
+/-- **The group-ring action on pure tensors.** The element `x = ∑_a n_a [a]` of `ℤ[(ZMod m)ˣ]`
+acts on `R ⊗[ℤ] Additive (ClassGroup (𝓞 K))` through the cyclotomic class action by sending
+`r ⊗ c` to `r ⊗ ∏_a (σ_a c) ^ n_a`. -/
+@[simp]
+theorem lift_cyclotomicClassAction_tmul (x : MonoidAlgebra ℤ (ZMod m)ˣ) (r : R)
+    (c : ClassGroup (𝓞 K)) :
+    lift ℤ _ (ZMod m)ˣ (cyclotomicClassAction R m K) x (r ⊗ₜ Additive.ofMul c) =
+      r ⊗ₜ Additive.ofMul (∏ a : (ZMod m)ˣ, cyclotomicClassGroupAction m K a c ^ x.coeff a) := by
+  rw [lift_apply, Finsupp.sum_fintype _ _ (by simp), LinearMap.sum_apply,
+    ofMul_prod, TensorProduct.tmul_sum]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [LinearMap.smul_apply, cyclotomicClassAction_tmul, ofMul_zpow, TensorProduct.tmul_smul]
+
+end MonoidAlgebra

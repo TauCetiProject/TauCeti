@@ -32,8 +32,11 @@ translated end `vₖ` solves the cylindrical Floer equation for these data, with
 of `uₖ` over every band of angular width one
 (`contMDiff_and_isComplexLinearMap_and_integral_le_comp_realChart_positive_add`). So `vₖ` solves
 it on the half-cylinder `s ≥ σₖ` with `σₖ = max T₀ 2 - Rₖ + 1 → -∞`, with energy at most `E` over
-the half-strip `[σₖ, ∞) × [0, 1)`. Compactness, `C¹` convergence and energy accounting for Floer
-solutions on half-cylinders exhausting the cylinder
+the half-strip `[σₖ, ∞) × [0, 1)`
+(`isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add`; at the height `0`, for
+the reading `uₖ ∘ ℓ` itself, `isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive`).
+Compactness, `C¹` convergence and energy accounting for Floer solutions on half-cylinders
+exhausting the cylinder
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`)
 then give the limit and bound its energy, and the limit orbit theorems for Floer cylinders
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates` and its
@@ -78,7 +81,7 @@ open Floer Floer.PSSPlane
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
@@ -89,7 +92,7 @@ most `E`, for structures `J` with `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T�
 translated end `v(z) = u(ℓ(z + (R, 0)))` solves the Floer equation for `H(t) dt` and `J_∞` on the
 half-cylinder `s ≥ max T₀ 2 - R + 1`, and its energy density is integrable over the half-strip
 `[max T₀ 2 - R + 1, ∞) × [0, 1)`, with integral at most `E`. -/
-private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add
+theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {T₀ : ℝ}
     {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -134,6 +137,51 @@ private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_
       ⟨mem_Ioi.2 (by linarith), mem_Ioo.2 ⟨by linarith, by linarith⟩⟩,
     (hend 0).2.2.1.mono_set_ae hsub,
     (setIntegral_mono_set (hend 0).2.2.1 hnn hsub).trans (hend 0).2.2.2⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The end of the positive plane on a half-cylinder.** Let `u` be a `C³` solution on the plane
+of the Floer equation for the perturbation of the positive plane given by `H`, with energy at most
+`E`, for structures `J` with `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T₀`, tamed by `ω`. Then the
+reading `u ∘ ℓ` solves the Floer equation for `H(t) dt` and `J_∞` on the half-cylinder
+`s ≥ max T₀ 2 + 1`, and its energy density is integrable over the half-strip
+`[max T₀ 2 + 1, ∞) × [0, 1)`, with integral at most `E`. This is
+`isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add` at the height `R = 0`. -/
+theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive
+    (hω : ω.IsNondegenerate) (hH : Periodic H 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {T₀ : ℝ}
+    {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ s t x, T₀ ≤ s → J (realChart positive.cylindricalEndLift (s, t)) x = Jend t x)
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jend t x)) {u : ℝ × ℝ → M} {E : ℝ}
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 u)
+    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x Complex.I) u
+        z).toLinearMap)
+    (hE0 : 0 ≤ E)
+    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal E) :
+    (∀ z, max T₀ 2 + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jend z.2 (u (realChart positive.cylindricalEndLift z)))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
+          (fun z ↦ u (realChart positive.cylindricalEndLift z)) z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2)
+        (fun z ↦ u (realChart positive.cylindricalEndLift z)))
+        (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
+      ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) (fun z ↦ u (realChart positive.cylindricalEndLift z)) z ≤ E := by
+  obtain ⟨hfl', hint, hle⟩ :=
+    isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add hω hH hHs hJ hJt (R := 0)
+      hu hfl hE0 hE
+  simp only [sub_zero, Prod.mk_zero_zero, add_zero] at hfl' hint hle
+  -- In the equation `simp` cannot remove the translate, since the structures at a point depend on
+  -- the value of the map there, so it is rewritten by hand, as a whole map and at the point.
+  have hshift : (fun z ↦ u (realChart positive.cylindricalEndLift (z + 0))) =
+      fun z ↦ u (realChart positive.cylindricalEndLift z) := by simp
+  refine ⟨fun z hz ↦ ?_, hint, hle⟩
+  have h := hfl' z hz
+  rwa [hshift, add_zero] at h
 
 /-- **The translated ends of PSS planes in a closed manifold converge in `C¹` to a Floer cylinder
 of finite energy.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `p` be a PSS

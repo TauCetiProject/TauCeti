@@ -165,7 +165,7 @@ end FlatLineLattice
 /-- The total space of the flat unitary line of holonomy `ψ` over the complex torus `ℂ / L`: the
 orbit space of `ℂ × ℂ` under `ω +ᵥ (z, v) = (z + ω, ψ ω v)`. For a full lattice `L` it is a
 complex manifold of dimension two, and the orbit projection is a local biholomorphism
-(`TauCeti.instIsManifoldAddQuotient`, `TauCeti.isLocalDiffeomorph_addQuotientMk`). -/
+(`AddAction.instIsManifoldQuotient`, `TauCeti.isLocalDiffeomorph_addQuotientMk`). -/
 abbrev FlatLine := AddAction.orbitRel.Quotient (FlatLineLattice ψ) (ℂ × ℂ)
 
 namespace FlatLine

@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Bounded operators on a finite-dimensional space
@@ -33,18 +35,25 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   operator-norm topology, and `ContinuousLinearMap.tendsto_comp_of_tendsto_apply`: pointwise
   convergence becomes operator-norm convergence after composing with an operator of
   finite-dimensional range.
+* `ContinuousLinearMap.IsInvertible.det_ne_zero`,
+  `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
+  finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
   every nonzero vector of a finite-dimensional domain over a locally compact field.
 * `IsCompact.isCompact_setOfPred_mapsTo`: out of a finite-dimensional space over a complete field,
   the operators sending a neighbourhood of `0` into a compact set form a compact set.
+* `IsCompact.exists_pos_forall_mul_norm_le`: a continuous compact family of injective operators
+  on a finite-dimensional real space has a uniform positive lower norm bound.
 * `LinearMap.norm_toContinuousLinearMap_pos`: a nonzero linear map out of a finite-dimensional
   space has positive operator norm.
 * `LinearMap.norm_toContinuousLinearMap_linearIsometry_comp`,
   `LinearMap.norm_toContinuousLinearMap_comp_linearIsometryEquiv`: the operator norm of a linear
   map out of a finite-dimensional space is unchanged by a linear isometry on the left and an
   isometric isomorphism on the right.
+* `LinearMap.rank_le_of_tendsto`: a finite rank bound passes to pointwise limits of linear maps, on
+  a domain of any dimension.
 * `TauCeti.exists_tendsto_and_eventually_apply_eq_zero`: every vector of the kernel of the limit
   of convergent maps onto a finite-dimensional space is a limit of vectors of their kernels.
 -/
@@ -187,6 +196,14 @@ theorem IsInvertible.det_ne_zero {A : V →L[𝕜] V} (hA : A.IsInvertible) :
     A.toLinearMap.det ≠ 0 := fun hz ↦
   (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hz) (LinearMap.ker_eq_bot.mpr hA.injective)
 
+/-- In finite dimension over a complete field, a continuous linear endomorphism is invertible
+exactly when its determinant is nonzero. -/
+theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A.det ≠ 0 := by
+  refine ⟨IsInvertible.det_ne_zero, fun h ↦ ?_⟩
+  have := FiniteDimensional.completeSpace 𝕜 V
+  exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
+    (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
+
 /-- On continuous linear maps out of a finite-dimensional space, postcomposition with a
 continuous linear map of dense range has dense range: each `T : V →L[𝕜] E` is approximated in
 operator norm by maps `g.comp U` with `U : V →L[𝕜] F`. -/
@@ -247,6 +264,35 @@ theorem opNorm_lt_iff (A : E →SL[σ₁₂] F) {c : ℝ} (hc : 0 < c) :
 end StrictNorm
 
 end ContinuousLinearMap
+
+open Set Metric in
+/-- A continuous family of injective linear maps out of a finite-dimensional real normed
+space has a uniform positive lower norm bound on every compact parameter set. -/
+theorem IsCompact.exists_pos_forall_mul_norm_le {X V E : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set X} (hK : IsCompact K)
+    {A : X → V →L[ℝ] E} (hA : ContinuousOn A K)
+    (hi : ∀ x ∈ K, Function.Injective (A x)) :
+    ∃ c > (0 : ℝ), ∀ x ∈ K, ∀ v, c * ‖v‖ ≤ ‖A x v‖ := by
+  have hcont : ContinuousOn (fun p : X × V ↦ ‖A p.1 p.2‖)
+      (K ×ˢ sphere (0 : V) 1) :=
+    ((hA.comp continuous_fst.continuousOn
+      (fun p (hp : p ∈ K ×ˢ sphere (0 : V) 1) ↦ hp.1)).clm_apply
+      continuous_snd.continuousOn).norm
+  obtain ⟨c, hc, hbound⟩ := (hK.prod (isCompact_sphere (0 : V) 1)).exists_forall_le'
+    hcont (a := 0) fun p hp ↦ by
+      have hp₂ : ‖p.2‖ = 1 := by simpa [mem_sphere] using hp.2
+      apply norm_pos_iff.mpr
+      intro hzero
+      simp [(hi p.1 hp.1) (hzero.trans (map_zero _).symm)] at hp₂
+  refine ⟨c, hc, fun x hx v ↦ ?_⟩
+  by_cases hv : v = 0
+  · simp [hv]
+  have hp := norm_pos_iff.mpr hv
+  have hu : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by simp [norm_smul, hv]
+  have hb : c ≤ ‖A x v‖ / ‖v‖ := by
+    simpa [norm_smul, div_eq_inv_mul] using hbound (x, ‖v‖⁻¹ • v) ⟨hx, hu⟩
+  exact (le_div_iff₀ hp).mp hb
 
 section MapsTo
 
@@ -315,6 +361,26 @@ theorem norm_toContinuousLinearMap_comp_linearIsometryEquiv [FiniteDimensional �
       (toContinuousLinearMap A).comp (U : G →L[𝕜] E) := by
     ext; simp
   rw [h, (toContinuousLinearMap A).opNorm_comp_linearIsometryEquiv]
+
+open Filter Topology in
+/-- An eventual finite rank bound passes to the pointwise limit of linear maps, since
+any independent family of `n + 1` images would stay independent along the filter. -/
+theorem rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {l : Filter ι} [l.NeBot] {A : ι → E →ₗ[𝕜] F} (R : E →ₗ[𝕜] F) {n : ℕ}
+    (h : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (R x))) (hr : ∀ᶠ i in l, (A i).rank ≤ n) :
+    R.rank ≤ n := by
+  by_contra! hlt
+  have hh : ((n + 1 : ℕ) : Cardinal) ≤ R.rank := by
+    rw [Nat.cast_succ, ← Cardinal.succ_natCast]
+    exact Order.succ_le_of_lt hlt
+  obtain ⟨s, hs, hi⟩ := LinearMap.le_rank_iff_exists_linearIndependent_finset.mp hh
+  have ht : Tendsto (fun i (x : (s : Set E)) ↦ A i x) l (𝓝 fun x ↦ R x) :=
+    tendsto_pi_nhds.mpr fun x ↦ h x
+  obtain ⟨i, hli, hi⟩ := ((ht.eventually hi.eventually).and hr).exists
+  have hle : ((n + 1 : ℕ) : Cardinal) ≤ n :=
+    (LinearMap.le_rank_iff_exists_linearIndependent_finset.mpr ⟨s, hs, hli⟩).trans hi
+  exact absurd (Nat.cast_le.mp hle) (by omega)
 
 end LinearMap
 

@@ -45,6 +45,9 @@ parallel notion of Hölder continuity.
 * `TauCeti.HolderSpace.constL`, `TauCeti.HolderSpace.evalCLM`, and
   `TauCeti.HolderSpace.toBoundedContinuousFunctionCLM`: continuous linear maps for constants,
   evaluation, and inclusion, with operator-norm bounds.
+* `TauCeti.HolderSpace.holderWith_evalCLM`: evaluation is `α`-Hölder in the point, with constant
+  one, in the operator norm, hence continuous in the point for `α > 0`
+  (`TauCeti.HolderSpace.continuous_evalCLM`).
 * `TauCeti.HolderSpace.castLIE`: transport along an equality of Hölder exponents as a linear
   isometric equivalence.
 * `TauCeti.HolderSpace.compHolderL`: precomposition with a continuous `β`-Hölder map of constant
@@ -472,6 +475,20 @@ theorem nnHolderNorm_le (f : HolderSpace α X Y) :
 /-- A bounded Hölder function is Hölder with constant its Hölder-space norm. -/
 theorem holderWith_nnnorm (f : HolderSpace α X Y) : HolderWith ‖f‖₊ α f :=
   f.holderWith.mono f.nnHolderNorm_le
+
+/-- Evaluation depends `α`-Hölder continuously on the point, with constant one, in the operator
+norm: `‖evalCLM x - evalCLM y‖ ≤ dist x y ^ α`, since every element of the space is `α`-Hölder
+with constant its norm. -/
+theorem holderWith_evalCLM : HolderWith 1 α (evalCLM (α := α) (X := X) (Y := Y)) :=
+  holderOnWith_univ.mp <| HolderOnWith.of_dist_le fun x _ y _ ↦ by
+    rw [dist_eq_norm, NNReal.coe_one, one_mul]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦ ?_
+    simpa [← dist_eq_norm, mul_comm] using f.holderWith_nnnorm.dist_le x y
+
+/-- For a positive exponent, evaluation is continuous in the point, in the operator norm. -/
+theorem continuous_evalCLM (hα : 0 < α) :
+    Continuous (evalCLM (α := α) (X := X) (Y := Y)) :=
+  holderWith_evalCLM.continuous hα
 
 /-- A function equal on `s` to an element `f` of the Hölder space of `s` is `α`-Hölder on `s` with
 constant the Hölder-space norm of `f`. This reads Hölder bounds on a subset off Hölder-space

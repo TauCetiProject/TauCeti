@@ -45,7 +45,9 @@ isomorphism induces a homogeneous isomorphism on homology
 graded componentwise (`TauCeti.InternalGrading.isHomogeneous_homologyProdEquiv`), so that its
 degree-`p` piece is the product of the degree-`p` pieces of the homologies of `d` and `e`
 (`TauCeti.InternalGrading.homologyProdPieceEquiv`), and shifting the grading of a complex shifts
-that of its homology (`TauCeti.InternalGrading.homology_shift`).
+that of its homology (`TauCeti.InternalGrading.homology_shift`). When `d = 0`, the identification
+`LinearMap.homologyEquivOfEqZero` of the homology with `M` preserves degrees
+(`TauCeti.InternalGrading.homologyEquivOfEqZero_mem_piece_iff`).
 
 ## Main definitions
 
@@ -141,6 +143,20 @@ theorem mem_homology_piece_iff {p : ι} {y : d.homology hd} :
 theorem homologyπ_mem_homology_piece {p : ι} {z : _root_.LinearMap.ker d}
     (hz : (z : M) ∈ G.piece p) : d.homologyπ hd z ∈ (G.homology hhom hd).piece p :=
   (G.mem_homology_piece_iff hhom hd).mpr ⟨z, hz, rfl⟩
+
+/-- **The homology of the zero endomorphism, with its grading.** When `d = 0`, the
+identification `LinearMap.homologyEquivOfEqZero` of the homology with `M` preserves degrees. -/
+theorem homologyEquivOfEqZero_mem_piece_iff (h : d = 0) {p : ι} {y : d.homology hd} :
+    d.homologyEquivOfEqZero hd h y ∈ G.piece p ↔ y ∈ (G.homology hhom hd).piece p := by
+  obtain ⟨z, rfl⟩ := d.homologyπ_surjective hd y
+  have hzz : d.homologyEquivOfEqZero hd h (d.homologyπ hd z) = z := by
+    rw [LinearMap.homologyπ_apply, LinearMap.homologyEquivOfEqZero_mk]
+  rw [hzz]
+  refine ⟨fun hz => G.homologyπ_mem_homology_piece hhom hd hz, fun hy => ?_⟩
+  obtain ⟨z', hz', hzz'⟩ := (G.mem_homology_piece_iff hhom hd).mp hy
+  have hz := congrArg (d.homologyEquivOfEqZero hd h) hzz'
+  simp only [LinearMap.homologyπ_apply, LinearMap.homologyEquivOfEqZero_mk] at hz
+  rwa [← hz]
 
 /-- The quotient map from the cycles onto the homology has degree zero. -/
 theorem isHomogeneous_homologyπ :

@@ -16,9 +16,8 @@ import TauCeti.Geometry.Euclidean.Volume.Measure
 
 Degree-bounded polynomials provide Lᵖ representatives on closed simplices for moment
 reproduction and inverse estimates. For `1 ≤ p ≤ ∞`, their intrinsic Lᵖ norm also controls
-pointwise evaluation, including on the boundary. The reference bound uses
-`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv` at derivative order zero.
-The transfer uses `AntilipschitzWith.eLpNorm_comp_restrict_euclideanHausdorffMeasure_le`.
+pointwise evaluation, including on the boundary. Under an injective affine change of
+variables the bound scales with the inverse Lipschitz constant.
 -/
 
 public section

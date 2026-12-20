@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
@@ -20,6 +21,9 @@ Eisenstein at `𝓟` when moreover `a ∈ 𝓟` and `2 ≤ n`.
 * `TauCeti.isEisensteinAt_X_pow_sub_C` constructs Eisenstein binomials from ideal membership.
 * `TauCeti.isEisensteinAt_X_pow_add_C_mul_X_add_C` constructs Eisenstein trinomials from ideal
   membership.
+* `TauCeti.irreducible_X_pow_sub_C_of_squarefree`: over a unique factorization domain,
+  `X ^ n - C m` is irreducible for a squarefree non-unit `m` and positive `n`, being Eisenstein at
+  every prime factor of `m`.
 -/
 
 public section
@@ -73,5 +77,19 @@ theorem isEisensteinAt_X_pow_add_C_mul_X_add_C {R : Type*} [CommSemiring R] {�
       exact 𝓟.zero_mem
   · rw [ite_eq_right (by omega), zero_add]
     simpa using hnotmem
+
+/-- Over a unique factorization domain, `X ^ n - C m` is irreducible when `m` is squarefree and
+not a unit and `n` is positive: it is Eisenstein at every prime factor of `m`. -/
+theorem irreducible_X_pow_sub_C_of_squarefree {R : Type*} [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] {m : R} (hm : Squarefree m) (hu : ¬ IsUnit m) {n : ℕ}
+    (hn : n ≠ 0) : Irreducible (X ^ n - C m) := by
+  obtain ⟨q, hq, hqm⟩ := WfDvdMonoid.exists_irreducible_factor hu hm.ne_zero
+  have hqp : Prime q := UniqueFactorizationMonoid.irreducible_iff_prime.mp hq
+  have hnotmem : m ∉ Ideal.span {q} ^ 2 := by
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, sq]
+    exact fun h ↦ hq.not_isUnit (hm q h)
+  exact (isEisensteinAt_X_pow_sub_C (Ideal.mem_span_singleton.mpr hqm) hnotmem
+    (Nat.pos_of_ne_zero hn)).irreducible ((Ideal.span_singleton_prime hqp.ne_zero).mpr hqp)
+    (monic_X_pow_sub_C m hn).isPrimitive (by rw [natDegree_X_pow_sub_C]; omega)
 
 end TauCeti

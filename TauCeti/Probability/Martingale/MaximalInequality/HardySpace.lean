@@ -95,9 +95,7 @@ theorem SigmaIntegrable.ae_eNorm_le_iSup_eNorm_of_isRelativeCondExp [SigmaFinite
   have ht_mono : Monotone t := fun a b hab ↦ hs_mono (by omega)
   have ht : Tendsto t atTop atTop := hs.comp (tendsto_add_atTop_nat N)
   set 𝒢 := ℱ.comp ht_mono
-  have hgen : ⨆ n, 𝒢 n = ⨆ i, ℱ i := by
-    simp only [𝒢, Filtration.comp_apply]
-    exact ℱ.mono'.iSup_comp_tendsto_atTop ht
+  have hgen : ⨆ n, 𝒢 n = ⨆ i, ℱ i := ℱ.iSup_comp_of_tendsto_atTop ht_mono ht
   have hu' : SigmaIntegrable (𝒢 0) u μ := by
     simpa only [𝒢, t, Filtration.comp_apply, zero_add] using hu.mono_measurableSpace (ℱ.mono hN)
   -- The levels of `𝒢` are those of `ℱ` at the sampling times, on which the inclusion proofs in

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
@@ -58,6 +59,8 @@ constant on the fibres factors through a unique `C^m` map
 * `Manifold.IsSubmersionAtOfComplement.surjective_mfderiv`,
   `Manifold.IsSubmersionAt.surjective_mfderiv` and `Manifold.IsSubmersion.surjective_mfderiv`: the
   derivative of a submersion is surjective. Mathlib lists this as a TODO.
+* `Manifold.IsSubmersion.boundarylessManifold_of_surjective`: a surjective submersion of
+  nonzero regularity from a boundaryless manifold has boundaryless target.
 * `Manifold.IsSubmersionAtOfComplement.hasRightInverse_mfderiv`,
   `Manifold.IsSubmersionAt.hasRightInverse_mfderiv` and
   `Manifold.IsSubmersion.hasRightInverse_mfderiv`: the derivative of a submersion has a continuous
@@ -72,6 +75,8 @@ constant on the fibres factors through a unique `C^m` map
   `Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`: local sections through every
   nearby point of the source, depending smoothly on that point.
 * `Manifold.IsSubmersion.isOpenMap`: a submersion from a boundaryless manifold is an open map.
+* `Manifold.IsSubmersionAt.exists_isOpen_forall_isOpen_image`: a submersion at a point, from a
+  boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
 * `Manifold.IsSubmersionAt.contMDiffAt_comp_iff`, `Manifold.IsSubmersion.contMDiff_comp_iff`,
@@ -437,6 +442,17 @@ theorem IsSubmersion.surjective_mfderiv (h : IsSubmersion I J n f) (hn : n ≠ 0
     Surjective (mfderiv I J f x) :=
   (h.isSubmersionAt x).surjective_mfderiv hn
 
+/-- The target of a surjective `C^n` submersion with `n ≠ 0` from a boundaryless manifold is
+boundaryless. Every target point is the image of an interior point under a map with surjective
+differential. -/
+theorem IsSubmersion.boundarylessManifold_of_surjective [BoundarylessManifold I M]
+    (h : IsSubmersion I J n f) (hn : n ≠ 0) (hsurj : Surjective f) : BoundarylessManifold J N := by
+  constructor
+  intro y
+  obtain ⟨x, rfl⟩ := hsurj y
+  exact (h.contMDiff.mdifferentiableAt hn).isInteriorPoint_of_surjective_mfderiv
+    (h.surjective_mfderiv hn x) BoundarylessManifold.isInteriorPoint
+
 /-- **The derivative of a submersion has a continuous right inverse.** -/
 theorem IsSubmersionAt.hasRightInverse_mfderiv (h : IsSubmersionAt I J n f x) (hn : n ≠ 0) :
     (mfderiv I J f x).HasRightInverse :=
@@ -583,6 +599,26 @@ theorem IsSubmersion.isOpenMap [I.Boundaryless] (h : IsSubmersion I J n f) : IsO
   obtain ⟨U, hU, hyU, s, hsy, hs, hfs⟩ := h.exists_contMDiffOn_section y
   exact ⟨s, hs.continuousOn.continuousAt (hU.mem_nhds hyU), hsy,
     eventually_of_mem (hU.mem_nhds hyU) hfs⟩
+
+omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
+/-- **A submersion at a point is open near that point.** If `f` is a `C^n` submersion at `x` and
+the model of `M` has no boundary, then `f` maps every open set contained in some open
+neighbourhood of `x` to an open set. The neighbourhood is the open set of points at which `f` is a
+submersion; each of them carries a continuous local section by `exists_contMDiffOn_section`. -/
+theorem IsSubmersionAt.exists_isOpen_forall_isOpen_image [I.Boundaryless]
+    (h : IsSubmersionAt I J n f x) :
+    ∃ V : Set M, IsOpen V ∧ x ∈ V ∧ ∀ s ⊆ V, IsOpen s → IsOpen (f '' s) := by
+  refine ⟨{y | IsSubmersionAt I J n f y}, isOpen_isSubmersionAt, h, fun s hsV hs ↦ ?_⟩
+  rw [isOpen_iff_mem_nhds]
+  rintro _ ⟨y, hy, rfl⟩
+  -- A continuous local section through `y` carries a neighbourhood of `f y` into `s`.
+  obtain ⟨W, hW, hyW, σ, hσy, hσ, hfσ⟩ := (hsV hy).exists_contMDiffOn_section
+  have hσs : σ ⁻¹' s ∈ 𝓝 (f y) :=
+    (hσ.continuousOn.continuousAt (hW.mem_nhds hyW)).preimage_mem_nhds (by
+      rw [hσy]
+      exact hs.mem_nhds hy)
+  filter_upwards [hW.mem_nhds hyW, hσs] with z hzW hzs
+  exact ⟨σ z, hzs, hfσ z hzW⟩
 
 section Descent
 

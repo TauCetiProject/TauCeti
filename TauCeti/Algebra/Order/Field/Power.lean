@@ -13,6 +13,18 @@ import Mathlib.Tactic.Positivity
 # Power bounds in ordered fields
 
 Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
+
+It also bounds how many natural powers of a base `0 ≤ a < 1` exceed a level `c > 0`: if
+`c < a ^ d`, then `d ≤ (1 - a)⁻¹ c⁻¹`, because `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. With
+`c = ε²` this bounds the dimensions `d` in which a product of `d` factors at most `a` can exceed
+`ε²`.
+
+## Main results
+
+* `TauCeti.one_sub_le_pow_of_le`: if `-1 ≤ c` and `1 - p / (N + 1) ≤ c` with `0 ≤ p`, then
+  `1 - p ≤ c ^ d` for every `d ≤ N + 1`.
+* `TauCeti.natCast_le_inv_one_sub_mul_inv_of_lt_pow`: for `0 ≤ a < 1` and `c > 0`, `c < a ^ d`
+  gives `d ≤ (1 - a)⁻¹ c⁻¹`.
 -/
 
 public section
@@ -31,5 +43,23 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
     exact mul_le_mul_of_nonneg_right hd hp
   have hmul := mul_le_mul_of_nonneg_left (sub_le_sub_right hbase 1) (Nat.cast_nonneg d)
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
+
+/-- For `0 ≤ a < 1` and `c > 0`, a natural power `a ^ d` exceeds `c` only when
+`d ≤ (1 - a)⁻¹ c⁻¹`. -/
+theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {a c : 𝕜} (ha₀ : 0 ≤ a) (ha₁ : a < 1) (hc : 0 < c) {d : ℕ}
+    (h : c < a ^ d) : (d : 𝕜) ≤ (1 - a)⁻¹ * c⁻¹ := by
+  have hb : 0 < 1 - a := sub_pos.2 ha₁
+  -- By Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`.
+  have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
+  have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
+    rw [← mul_pow]
+    exact pow_le_one₀ (by nlinarith) (by nlinarith)
+  have hkey : c * (1 + d * (1 - a)) ≤ 1 :=
+    calc c * (1 + d * (1 - a)) ≤ a ^ d * (1 + (1 - a)) ^ d := by
+          gcongr
+      _ ≤ 1 := hprod
+  rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hc)]
+  nlinarith
 
 end TauCeti

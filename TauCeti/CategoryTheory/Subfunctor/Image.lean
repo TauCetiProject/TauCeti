@@ -19,7 +19,15 @@ connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are mon
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
 (`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
 everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
-is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`).
+is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
+depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
+`A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
+
+Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
+which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
+and are determined by these restrictions (`CategoryTheory.Subfunctor.hom_ext_iSup_range`). A map
+lands in the range of an idempotent iff the idempotent fixes it
+(`CategoryTheory.Subfunctor.range_le_range_iff_of_idempotent`).
 -/
 
 public section
@@ -112,6 +120,72 @@ theorem preimage_ι_self (A : Subfunctor F) : A.preimage A.ι = ⊤ :=
 theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
   rw [preimage_inf, preimage_ι_self, top_inf_eq]
 
+/-- The preimage of `U` in `A` depends only on `U ⊓ A`. -/
+theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A) :
+    U'.preimage A.ι = U.preimage A.ι := by
+  rw [← preimage_ι_inf A U', ← preimage_ι_inf A U, inf_comm A, inf_comm A, h]
+
+/-- For `A ≤ B`, the inclusion `A ⟶ B` carries the preimage of `U` in `A` into that in `B`. -/
+theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
+    U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
+  fun _ _ hx ↦ hx
+
 end Range
+
+section Gluing
+
+variable {C : Type u} [Category.{v} C] {X Y : C ⥤ Type w}
+
+/-- Factoring a map through a subfunctor and then a larger subfunctor agrees with the direct
+factorization. -/
+@[reassoc (attr := simp)]
+lemma lift_homOfLe (f : Y ⟶ X) {U V : Subfunctor X} (hf : range f ≤ U) (hUV : U ≤ V) :
+    lift f hf ≫ homOfLe hUV = lift f (hf.trans hUV) := by
+  rw [← cancel_mono V.ι]
+  simp
+
+/-- **Gluing maps along a jointly surjective family.** Maps `g i : Z i ⟶ Y` glue to the union of
+the ranges of maps `f i : Z i ⟶ X` as soon as `g i` and `g j` agree on all elements of `Z i` and
+`Z j` with the same image in `X`. The maps `f i` need not be monomorphisms. -/
+lemma exists_desc_iSup_range {ι : Type*} {Z : ι → C ⥤ Type w} (f : ∀ i, Z i ⟶ X) (g : ∀ i, Z i ⟶ Y)
+    (h : ∀ i j n (z : (Z i).obj n) (w : (Z j).obj n), (f i).app n z = (f j).app n w →
+      (g i).app n z = (g j).app n w) :
+    ∃ φ : (⨆ i, range (f i) : Subfunctor X).toFunctor ⟶ Y,
+      ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ = g i := by
+  have hx {n : C} (x : (⨆ i, range (f i) : Subfunctor X).toFunctor.obj n) :
+      ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x.val := by
+    simpa using x.property
+  choose i z hz using @hx
+  refine ⟨{ app n := ↾fun x ↦ (g (i x)).app n (z x), naturality n m a := ?_ }, fun j ↦ ?_⟩
+  · ext x
+    simp only [ConcreteCategory.comp_apply, TypeCat.ofHom_apply, TypeCat.Fun.toFun_apply,
+      ← NatTrans.naturality_apply]
+    exact h _ _ _ _ _ (by
+      rw [hz, NatTrans.naturality_apply, hz, toFunctor_map, TypeCat.ofHom_apply])
+  · ext n x
+    exact h _ _ _ _ _ (hz _)
+
+/-- Maps out of the union of the ranges of maps `f i : Z i ⟶ X` are equal when their restrictions
+to every `Z i` are. -/
+lemma hom_ext_iSup_range {ι : Type*} {Z : ι → C ⥤ Type w} {f : ∀ i, Z i ⟶ X}
+    {φ ψ : (⨆ i, range (f i) : Subfunctor X).toFunctor ⟶ Y}
+    (h : ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ =
+      lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ ψ) : φ = ψ := by
+  ext n ⟨x, hx⟩
+  obtain ⟨i, z, rfl⟩ : ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x := by simpa using hx
+  exact congr($(h i).app n z)
+
+/-- A map lands in the image of an idempotent iff it is fixed by it. -/
+lemma range_le_range_iff_of_idempotent {Z : C ⥤ Type w} {s : X ⟶ X} (hs : s ≫ s = s) (z : Z ⟶ X) :
+    range z ≤ range s ↔ z ≫ s = z := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hι : (range s).ι ≫ s = (range s).ι := by
+      rw [← cancel_epi (toRange s), toRange_ι_assoc, hs,
+        toRange_ι]
+    rw [← lift_ι z h, Category.assoc, hι]
+  · rw [← h]
+    exact Subfunctor.range_comp_le _ _
+
+end Gluing
 
 end CategoryTheory.Subfunctor

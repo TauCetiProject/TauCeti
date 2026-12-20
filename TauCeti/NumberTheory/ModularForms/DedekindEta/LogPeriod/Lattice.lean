@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.LogPeriod.Basic
-import Mathlib.NumberTheory.ModularForms.Discriminant
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Discriminant
 
 /-!
 # The logarithmic period through the area and the discriminant
@@ -33,24 +32,21 @@ theorem logPeriod_eq_of_lattice_eq {L : PeriodPair} {c : ℂˣ} {τ : ℍ}
     (h : L.lattice = (c • τ.periodPair).lattice) :
     logPeriod τ = Real.log (ZLattice.covolume L.lattice / π) +
       Real.log ‖L.weierstrassCurve.Δ‖ / 6 := by
-  have hc : 0 < ‖(c : ℂ)‖ := norm_pos_iff.2 c.ne_zero
-  have hη : 0 < ‖ModularForm.eta (τ : ℂ)‖ := norm_pos_iff.2 (ModularForm.eta_ne_zero τ.im_pos)
-  have hA : ZLattice.covolume L.lattice = ‖(c : ℂ)‖ ^ 2 * τ.im := by
-    rw [← covolume_lattice_periodPair, ← PeriodPair.covolume_lattice_smul]
-    -- The two covolumes are those of the submodules identified by `h`.
-    congr 1
-  have hΔ : ‖L.weierstrassCurve.Δ‖ = (‖(c : ℂ)‖⁻¹ ^ 2 * (4 * π ^ 2) *
-      ‖ModularForm.eta (τ : ℂ)‖ ^ 4) ^ 6 := by
-    rw [PeriodPair.weierstrassCurve_eq_of_lattice_eq h, PeriodPair.weierstrassCurve_smul,
-      WeierstrassCurve.variableChange_Δ, weierstrassCurve_Δ_periodPair,
-      ModularForm.discriminant]
-    simp only [norm_mul, norm_pow, Units.val_inv_eq_inv_val, norm_inv, Complex.norm_ofNat,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
-    ring
-  rw [logPeriod_def, hA, hΔ, Real.log_pow, Nat.cast_ofNat,
-    mul_div_cancel_left₀ _ (by norm_num : (6 : ℝ) ≠ 0),
-    ← Real.log_mul (by positivity) (by positivity)]
-  congr 1
-  field_simp
+  have hA := ZLattice.covolume_pos L.lattice
+  have hφ := discriminantPeterssonMetric_pos τ
+  -- `‖Δ‖ A⁶` is the homothety invariant `(2 π)¹² φ(τ)` of `ℤ τ + ℤ`.
+  have hΔA : ‖L.weierstrassCurve.Δ‖ * ZLattice.covolume L.lattice ^ 6 =
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
+    rw [PeriodPair.weierstrassCurve_eq_of_lattice_eq h, h,
+      PeriodPair.norm_weierstrassCurve_Δ_smul_mul_covolume_pow,
+      norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow]
+  have hΔ : 0 < ‖L.weierstrassCurve.Δ‖ := norm_pos_iff.mpr L.weierstrassCurve_Δ_ne_zero
+  have hlog := congrArg Real.log hΔA
+  rw [Real.log_mul hΔ.ne' (by positivity), Real.log_mul (by positivity) hφ.ne', Real.log_pow,
+    Real.log_pow, Real.log_mul two_ne_zero Real.pi_pos.ne'] at hlog
+  rw [logPeriod_eq_log_discriminantPeterssonMetric, Real.log_div hA.ne' Real.pi_pos.ne',
+    Real.log_mul four_ne_zero Real.pi_pos.ne', show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+  push_cast at hlog ⊢
+  linarith
 
 end UpperHalfPlane

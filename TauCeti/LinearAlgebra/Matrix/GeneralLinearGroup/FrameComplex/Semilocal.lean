@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.Module.Submodule.Union
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -42,8 +43,15 @@ Kallen's theorem gives the same range for every semilocal ring. The range is sha
 with `n = 1`, the difference of two nonzero scalars is a cycle in degree `1`, and there are no
 frames with two columns to bound it.
 
+Over any semilocal ring, `GL n R` acts transitively on the frames with `p` columns
+(`TauCeti.isPretransitive_frameSystem`), every frame completing to a basis. So each term of the
+frame complex is a transitive permutation representation, whose group homology Shapiro's lemma
+computes from the stabiliser of one frame.
+
 ## Main results
 
+* `TauCeti.isPretransitive_frameSystem`: over a semilocal ring, `GL n R` acts transitively on the
+  frames of `Rⁿ` with `p` columns.
 * `TauCeti.exists_forall_of_vecCons_mem_unimodularFrames`: over a semilocal ring with infinite
   residue fields, finitely many frames of `Rⁿ` with fewer than `n` columns admit a common vector
   prepending to each of them as a frame.
@@ -70,6 +78,18 @@ open Matrix
 namespace TauCeti
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n]
+
+/-- Over a semilocal ring, `GL n R` acts transitively on the unimodular frames of `Rⁿ` with `p`
+columns: every frame completes to a basis. -/
+instance isPretransitive_frameSystem [Finite (MaximalSpectrum R)] [DecidableEq n] (p : ℕ) :
+    MulAction.IsPretransitive (GL n R) ((frameSystem R n).carrier p) where
+  exists_smul_eq A A' := by
+    obtain ⟨B, hB⟩ : (A : Matrix n (Fin p) R) ∈ unimodularFrames R n (Fin p) := by
+      simpa using A.property
+    obtain ⟨B', hB'⟩ : (A' : Matrix n (Fin p) R) ∈ unimodularFrames R n (Fin p) := by
+      simpa using A'.property
+    obtain ⟨g, hg⟩ := exists_smul_eq_of_mul_eq_one hB hB'
+    exact ⟨g, Subtype.ext (by simpa using hg)⟩
 
 /-- **Vectors in general position.** Over a semilocal ring whose residue fields are all infinite,
 finitely many unimodular frames `Aᵢ` of `Rⁿ` with fewer than `n` columns admit a common vector `v`

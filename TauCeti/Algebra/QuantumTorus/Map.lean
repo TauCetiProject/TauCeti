@@ -204,7 +204,7 @@ theorem basis_repr_mapRingHom (Λ : LinearMap.BilinForm ℤ L) (φ : R →+* S) 
   obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective x
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add _ _ h1 h2 => simp only [map_add, Finsupp.add_apply, h1, h2]
+  | add _ _ h1 h2 => simp only [map_add, add_apply, h1, h2]
   | single b r =>
     classical
     simp [mapRingHom_smul, Finsupp.single_apply, apply_ite φ]

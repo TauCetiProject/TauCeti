@@ -55,19 +55,7 @@ theorem riemannianVolume_cone
       Subtype.val contMDiff_subtypeVal
         (fun r ↦ (coe_radiusDomain_pos r).ne') g := g.cone_eq_warpedProdTangentSpace
   rw [← h_cone, g₀.riemannianVolume_restrictOpenTangentSpace radiusDomain] at h
-  have h_real :
-      letI : RiemannianBundle (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r) := ⟨g₀.toRiemannianMetric⟩
-      letI : IsContinuousRiemannianBundle ℝ (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r) :=
-        instIsContinuousRiemannianBundle g₀.toContinuousRiemannianMetric
-      riemannianVolume 𝓘(ℝ) ℝ = (volume : Measure ℝ) := by
-    have h_bundle : (⟨g₀.toRiemannianMetric⟩ :
-        RiemannianBundle (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r)) =
-        inferInstanceAs (RiemannianBundle (fun r : ℝ ↦ TangentSpace 𝓘(ℝ) r)) := by
-      apply congrArg RiemannianBundle.mk
-      simp only [g₀, toRiemannianMetric_ofLE]
-    convert riemannianVolume_eq_volume (E := ℝ) using 1
-    congr 1
-    exact proof_irrel_heq _ _
+  have h_real := riemannianVolume_riemannianMetricVectorSpace_ofLE (E := ℝ) (k := n) le_top
   simpa only [h_real, abs_of_pos (coe_radiusDomain_pos _)] using h
 
 end Bundle.ContMDiffRiemannianMetric

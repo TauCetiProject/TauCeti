@@ -187,6 +187,26 @@ theorem multTheta_mul_left {q z : 𝕜} (hq₀ : q ≠ 0) (hz : z ≠ 0) :
     multTheta q (q * z) = z⁻¹ * multTheta q z := by
   simpa using multTheta_zpow_mul hq₀ hz 1
 
+/-- Rescaling the theta argument separates the character and coordinate powers. -/
+theorem multTheta_mul_left_div_zpow_neg {q c z : 𝕜} (hq : q ≠ 0) (hc : c ≠ 0)
+    (hz0 : z ≠ 0) (k : ℤ) :
+    multTheta q (q * z / c) ^ (-k) =
+      c ^ (-k) * z ^ k * multTheta q (z / c) ^ (-k) := by
+  rw [mul_div_assoc, multTheta_mul_left hq (div_ne_zero hz0 hc),
+    inv_div]
+  simp only [div_eq_mul_inv, mul_zpow, _root_.inv_zpow, _root_.zpow_neg, mul_inv, inv_inv]
+
+/-- Transformation law of `z ↦ Θ_q(z / c)` under shifting the parameter `c ↦ q^k c`:
+`Θ_q(z / (q^k c)) = q^{-k(k + 1)/2} (z / c)^k Θ_q(z / c)`. -/
+theorem multTheta_div_zpow_mul {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (hz : z ≠ 0) (k : ℤ) :
+    multTheta q (z / (q ^ k * c)) =
+      q ^ (-(k * (k + 1) / 2)) * (z / c) ^ k * multTheta q (z / c) := by
+  have hdiv : z / (q ^ k * c) = q ^ (-k) * (z / c) := by
+    rw [zpow_neg]
+    field_simp [hc, zpow_ne_zero k hq₀]
+  have hexp : (-k) * (-k - 1) = k * (k + 1) := by ring
+  rw [hdiv, multTheta_zpow_mul hq₀ (div_ne_zero hz hc) (-k), neg_neg, hexp]
+
 /-- Inversion law: `Θ_q(z⁻¹) = z⁻¹ Θ_q(z)` for `z ≠ 0`. -/
 theorem multTheta_inv {q z : 𝕜} (hz : z ≠ 0) :
     multTheta q z⁻¹ = z⁻¹ * multTheta q z := by
@@ -233,6 +253,16 @@ theorem multTheta_ne_zero [CompleteSpace 𝕜] {q z : 𝕜} (hq : ‖q‖ < 1)
   rcases eq_or_ne z 0 with rfl | hz
   · simp
   exact fun h0 ↦ absurd ((multTheta_eq_zero_iff hq hz).mp h0) (not_exists.mpr h)
+
+/-- For `‖q‖ < 1` in a complete normed field of characteristic not `2`, `Θ_q(1) ≠ 0`. -/
+theorem multTheta_one_ne_zero [CompleteSpace 𝕜] [NeZero (2 : 𝕜)] {q : 𝕜} (hq : ‖q‖ < 1) :
+    multTheta q 1 ≠ 0 := by
+  refine multTheta_ne_zero hq fun k hk ↦ ?_
+  have hnorm : ‖q‖ ^ k = 1 := by
+    rw [← norm_zpow, ← norm_neg, ← hk, norm_one]
+  obtain rfl := (zpow_eq_one_iff_right₀ (norm_nonneg q) hq.ne).mp hnorm
+  rw [zpow_zero] at hk
+  exact NeZero.ne (2 : 𝕜) (by rw [← one_add_one_eq_two, eq_neg_iff_add_eq_zero.mp hk])
 
 /-- The multiplicative theta series converges uniformly on any set on which norms lie between
 two positive real radii. -/
@@ -298,6 +328,17 @@ theorem analyticOnNhd_multTheta {q : ℂ} (hq : ‖q‖ < 1) :
     AnalyticOnNhd ℂ (multTheta q) {0}ᶜ :=
   (differentiableOn_multTheta hq).analyticOnNhd isOpen_compl_singleton
 
+/-- For `‖q‖ < 1` and nonzero `c` and `z`, `w ↦ Θ_q(c * w)` is complex analytic at `z`. -/
+theorem analyticAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) : AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (c * w)) z :=
+  (analyticOnNhd_multTheta hq (c * z) (mul_ne_zero hc hz)).comp
+    (analyticAt_const.mul analyticAt_id)
+
+/-- For `‖q‖ < 1` and nonzero `c` and `z`, `w ↦ Θ_q(w / c)` is complex analytic at `z`. -/
+theorem analyticAt_multTheta_div {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hz : z ≠ 0) :
+    AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (w / c)) z := by
+  simpa only [div_eq_inv_mul] using analyticAt_multTheta_const_mul hq (inv_ne_zero hc) hz
+
 /-- The derivative of `Θ_q` at `z = -1` is `(∏_{n ≥ 1} (1 - qⁿ))³`. -/
 theorem hasDerivAt_multTheta_neg_one {q : ℂ} (hq : ‖q‖ < 1) :
     HasDerivAt (multTheta q) ((∏' n : ℕ, (1 - q ^ (n + 1))) ^ 3) (-1) := by
@@ -355,6 +396,40 @@ theorem meromorphicOrderAt_multTheta {q z : ℂ} (hq : ‖q‖ < 1) (hz : z ≠ 
   rw [ha.meromorphicOrderAt_eq,
     ha.analyticOrderAt_eq_zero.mpr (multTheta_ne_zero hq (not_exists.mp h))]
   simp
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0`, the meromorphic order of `w ↦ Θ_q(c * w)` at `z` is `1` when
+`c * z ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
+      if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0 := by
+  have hcomp : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
+      meromorphicOrderAt (multTheta q) (c * z) :=
+    meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
+      (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
+  rw [hcomp, meromorphicOrderAt_multTheta hq (mul_ne_zero hc hz)]
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0`, the meromorphic order of `w ↦ Θ_q(w / c)` at `z` is `1` when
+`z / c ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_div {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hz : z ≠ 0) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c)) z =
+      if ∃ k : ℤ, z / c = -(q ^ k) then (1 : ℤ) else 0 := by
+  simpa only [div_eq_inv_mul] using meromorphicOrderAt_multTheta_const_mul hq (inv_ne_zero hc) hz
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0` and `n : ℕ`, the meromorphic order of `w ↦ Θ_q(w / c) ^ n` at `z` is
+`n` when `z / c ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_div_pow {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) (n : ℕ) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c) ^ n) z =
+      if ∃ k : ℤ, z / c = -(q ^ k) then (n : ℤ) else 0 := by
+  have hpow : (fun w : ℂ ↦ multTheta q (w / c) ^ n) = (fun w : ℂ ↦ multTheta q (w / c)) ^ n :=
+    funext fun _ ↦ (Pi.pow_apply ..).symm
+  rw [hpow, meromorphicOrderAt_pow (analyticAt_multTheta_div hq hc hz).meromorphicAt,
+    meromorphicOrderAt_multTheta_div hq hc hz]
+  split_ifs <;> simp
 
 end ComplexTheta
 
@@ -439,11 +514,6 @@ end NormedField
 
 section ComplexChar
 
-private theorem analyticAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
-    (hz : z ≠ 0) : AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (c * w)) z :=
-  (analyticOnNhd_multTheta hq (c * z) (mul_ne_zero hc hz)).comp
-    (analyticAt_const.mul analyticAt_id)
-
 /-- For `‖q‖ < 1` and `c ≠ 0`, `z ↦ e_c(z)` is meromorphic on `ℂˣ`. -/
 theorem meromorphicOn_qChar {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) :
     MeromorphicOn (qChar q c) {0}ᶜ := by
@@ -466,15 +536,11 @@ private theorem meromorphicOrderAt_qChar_of_ne_zero {q c z : ℂ} (hq : ‖q‖ 
     meromorphicOrderAt (qChar q c) z =
       (((if ∃ k : ℤ, z = -(q ^ k) then (1 : ℤ) else 0) -
         (if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0) : ℤ) : WithTop ℤ) := by
-  have hord2 : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
-      meromorphicOrderAt (multTheta q) (c * z) :=
-    meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
-      (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
   rw [show qChar q c = multTheta q / fun w : ℂ ↦ multTheta q (c * w) from
       funext fun w ↦ by rw [qChar_def, Pi.div_apply],
     meromorphicOrderAt_div (analyticOnNhd_multTheta hq z hz).meromorphicAt
-      (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt, hord2,
-    meromorphicOrderAt_multTheta hq hz, meromorphicOrderAt_multTheta hq (mul_ne_zero hc hz)]
+      (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt,
+    meromorphicOrderAt_multTheta hq hz, meromorphicOrderAt_multTheta_const_mul hq hc hz]
   split_ifs <;> simp
 
 /-- For `0 < ‖q‖ < 1`, `e_c` is not meromorphic at `0`. It vanishes at the points `-q^n → 0`. But

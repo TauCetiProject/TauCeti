@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 
 /-!
 # The Liouville measure and the integral of the symplectic volume form
@@ -24,7 +25,9 @@ This file proves that they agree: for every continuous compactly supported funct
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_fun_smul_volumeForm`), and on a compact
 manifold the symplectic volume `∫_M σⁿ / n!` is the total Liouville mass
 (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm`), while `∫_M σⁿ` is `n!` times
-it (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_wedgePow`).
+it (`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_wedgePow`). On a nonempty compact
+manifold the symplectic volume is positive
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`).
 
 Integrals of forms are governed by de Rham theory: on a closed manifold, `∫_M σⁿ` depends only on
 the class of `σ`, and its variation is computed by expanding powers of cohomology classes. Through
@@ -46,6 +49,8 @@ orientation is the orientation determined by the volume form.
   `∫_M σⁿ / n!` is the total Liouville mass.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_wedgePow`: on a compact manifold
   `∫_M σⁿ` is `n!` times the total Liouville mass.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.integralTopForm_volumeForm_pos`: on a nonempty compact
+  manifold of positive dimension the symplectic volume `∫_M σⁿ / n!` is positive.
 
 ## References
 
@@ -65,6 +70,23 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace SmoothTwoForm
+
+section Positivity
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] {n : ℕ} [NeZero n] {σ : SmoothTwoForm I M}
+
+/-- **The symplectic volume is positive.** On a nonempty compact manifold of dimension `2 * n`
+with `n ≠ 0`, the integral of the volume form `σⁿ / n!` of a nondegenerate two-form `σ` against
+its symplectic orientation is positive. -/
+theorem IsNondegenerate.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempty M]
+    (h : σ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) :
+    0 < integralTopForm (h.volumeOrientation hn) (σ.volumeForm n).val := by
+  rw [h.volumeOrientation_eq_ofTopForm]
+  exact integralTopForm_ofTopForm_pos hn _ _
+
+end Positivity
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]

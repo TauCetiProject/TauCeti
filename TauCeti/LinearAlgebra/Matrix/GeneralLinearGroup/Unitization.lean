@@ -63,6 +63,8 @@ of the relative `K₁` of `A`, it compares relative `K₁` over different scalar
   and the retraction preserve unitary matrices.
 * `TauCeti.units_map_unitizationGLFstOneEquiv_symm`: the inverse isomorphisms for two scalar rings
   `R → S` are compatible with `Unitization R A → Unitization S A`.
+* `TauCeti.map_map_starMap_eq_map_map_fst`: for an extension `0 → J → A → Q → 0`, a matrix over
+  `J⁺` is its scalar part modulo `J`.
 * `TauCeti.mem_range_starMap_of_map_starMap_eq_map_algebraMap`: for an extension
   `0 → J → A → Q → 0`, the entries of a matrix over `A⁺` congruent to a scalar matrix modulo `J`
   lie in the image of `J⁺`.
@@ -338,6 +340,21 @@ variable {R J A Q : Type*} [CommSemiring R] [StarRing R]
   [StarModule R A]
   [NonUnitalSemiring Q] [StarRing Q] [Module R Q] [IsScalarTower R Q Q] [SMulCommClass R Q Q]
   [StarModule R Q] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- If `π ∘ ι = 0`, as for an extension `0 → J → A → Q → 0`, then `π⁺ ∘ ι⁺` sends an element of
+`J⁺` to its scalar part. -/
+theorem starMap_starMap_eq_algebraMap_fst {ι : J →⋆ₙₐ[R] A} {π : A →⋆ₙₐ[R] Q}
+    (h : ∀ a, π (ι a) = 0) (x : Unitization R J) :
+    starMap π (starMap ι x) = algebraMap R (Unitization R Q) x.fst := by
+  ext <;> simp [h]
+
+/-- **Matrices over the ideal are scalar modulo the ideal.** If `π ∘ ι = 0`, as for an extension
+`0 → J → A → Q → 0`, then `π⁺ ∘ ι⁺` sends a matrix over `J⁺` to its scalar part. -/
+theorem map_map_starMap_eq_map_map_fst {ι : J →⋆ₙₐ[R] A} {π : A →⋆ₙₐ[R] Q}
+    (h : ∀ a, π (ι a) = 0) {l m : Type*} (M : Matrix l m (Unitization R J)) :
+    (M.map (starMap ι)).map (starMap π) =
+      (M.map (fstHom R J)).map (algebraMap R (Unitization R Q)) :=
+  Matrix.ext fun i j ↦ starMap_starMap_eq_algebraMap_fst h (M i j)
 
 /-- **Matrices congruent to a scalar matrix modulo an ideal.** Let `π : A → Q` vanish only on the
 image of `ι : J → A`, as for an extension `0 → J → A → Q → 0`. The entries of a matrix over `A⁺`

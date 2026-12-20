@@ -453,6 +453,30 @@ theorem IsSmoothBasedCap.exists_unitary_frame_eq_on_edges {K : Type*} [NormedAdd
     _ = σ.eval₂ (u (1, 0)) (φ (1, 0) v) (φ (1, 0) w) := by rw [hy]
     _ = (inner ℂ v w).im := hφσ _ _ _
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] in
+/-- A frame over the unit square constant on its three edges `s = 1`, `t = 0`, `t = 1`, such as
+the frames over a cap of `TauCeti.Floer.IsSmoothBasedCap.exists_unitary_frame_eq_on_edges`, takes
+the same value at any two points of these edges. -/
+theorem apply_eq_apply_of_eq_on_edges {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+    {χ : ∀ z, K ≃L[ℝ] TangentSpace I (u z)}
+    (hχ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v)
+    {s t s' t' : ℝ} (hs : s ∈ Icc 0 1) (ht : t ∈ Icc 0 1) (hst : s = 1 ∨ t = 0 ∨ t = 1)
+    (hs' : s' ∈ Icc 0 1) (ht' : t' ∈ Icc 0 1) (hst' : s' = 1 ∨ t' = 0 ∨ t' = 1) (v : K) :
+    χ (s, t) v = χ (s', t') v :=
+  (hχ s t hs ht hst v).trans (hχ s' t' hs' ht' hst' v).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M] in
+/-- A frame over the unit square constant on its three edges `s = 1`, `t = 0`, `t = 1` takes the
+same value at the two ends `(0, 0)` and `(0, 1)` of the edge `s = 0`: along the loop of a cap,
+frames over the cap restrict to periodic frames. -/
+theorem apply_zero_eq_apply_one_of_eq_on_edges {K : Type*} [NormedAddCommGroup K]
+    [NormedSpace ℝ K] {χ : ∀ z, K ≃L[ℝ] TangentSpace I (u z)}
+    (hχ : ∀ s t : ℝ, s ∈ Icc 0 1 → t ∈ Icc 0 1 → (s = 1 ∨ t = 0 ∨ t = 1) → ∀ v,
+      χ (s, t) v = χ (1, 0) v) (v : K) : χ (0, 0) v = χ (0, 1) v :=
+  apply_eq_apply_of_eq_on_edges hχ unitInterval.zero_mem unitInterval.zero_mem
+    (Or.inr (Or.inl rfl)) unitInterval.zero_mem unitInterval.one_mem (Or.inr (Or.inr rfl)) v
+
 end Symplectic
 
 end TauCeti.Floer

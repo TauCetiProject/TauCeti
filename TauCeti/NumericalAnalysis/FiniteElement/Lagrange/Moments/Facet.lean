@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Simplex
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Basic
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Bounds
-import TauCeti.NumericalAnalysis.FiniteElement.TraceEstimate
 
 /-!
 # Sobolev facet moments for averaged Lagrange interpolation
@@ -18,9 +16,7 @@ evaluation of bounded-degree polynomials at that point. Pairing this weight with
 trace of a function on the cell gives a continuous linear degree of freedom
 defined for all first-order Sobolev functions of finite exponent. It reproduces
 polynomial nodal values and vanishes on functions with zero Sobolev boundary
-values on any containing domain whose frontier includes the facet. On shape-regular
-cells its size is bounded by a scaled sum of the volume value and gradient norms, using
-the scaled facet trace estimate `TauCeti.exists_norm_facetTrace_le`.
+values on any containing domain whose frontier includes the facet.
 
 ## References
 
@@ -78,48 +74,3 @@ theorem exists_polynomial_facet_moment_functional
       K.facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule hF hp i hK hface hu, map_zero]
 
 end Affine.Simplex
-
-namespace TauCeti
-
-open Affine
-
-variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- For `1 ≤ p < ∞`, the trace moment on a facet of a shape-regular cell is
-bounded by `C h^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` when its polynomial
-weight, of degree at most `k`, represents evaluation at a point of the facet.
-Here `h` is the diameter of the `(n + 1)`-dimensional cell, and `C` depends only
-on dimension, degree, exponent and the shape bound. -/
-theorem exists_norm_integral_facet_moment_le (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1)),
-      K.cellDiam ≤ σ * K.cellInball → ∀ (i : Fin (n + 2)),
-      let S := (K.faceOpposite i).closedInterior
-      ∀ a ∈ S, ∀ g ∈ polynomialsDegLE (Fin (n + 1)) k,
-        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k, (∫ x in S, g x * f x ∂μHE[n]) = f a) →
-        ∀ u : W1p volume K.cellOpen p,
-          ‖∫ x in S, g x * K.facetTrace finrank_euclideanSpace_fin hp i u x ∂μHE[n]‖ ≤
-            C * K.cellDiam ^ (-(n + 1 : ℝ) * p⁻¹.toReal) *
-              (‖W1p.value u‖ + K.cellDiam * ‖W1p.gradient u‖) := by
-  classical
-  choose C _ hmoment using fun i : Fin (n + 2) ↦
-    ((refSimplex (n + 1)).faceOpposite i).exists_norm_integral_moment_map_cellMap_le (m := n) k σ p
-  obtain ⟨B, hB, hCB⟩ := (Finite.bddAbove_range C).exists_ge (0 : ℝ)
-  obtain ⟨D, hD, htrace⟩ := exists_norm_facetTrace_le (n := n) hp σ
-  refine ⟨B * D, mul_nonneg hB hD, fun K hσ i a ha g hg hrep u ↦ ?_⟩
-  let w := K.facetTrace finrank_euclideanSpace_fin hp i u
-  have h := hmoment i K hσ
-  simp only [← Simplex.faceOpposite_map, K.refSimplex_map_cellMap] at h
-  calc
-    _ ≤ C i * K.cellDiam ^ (-(n : ℝ) * p⁻¹.toReal) * ‖w‖ := by
-      simpa only [Lp.norm_def] using h a ha g hg hrep w (Lp.memLp w)
-    _ ≤ (B * K.cellDiam ^ (-(n : ℝ) * p⁻¹.toReal)) *
-        (D * K.cellDiam ^ (-p⁻¹.toReal) * (‖W1p.value u‖ + K.cellDiam * ‖W1p.gradient u‖)) := by
-      have hh := Real.rpow_nonneg K.cellDiam_nonneg (-(n : ℝ) * p⁻¹.toReal)
-      exact mul_le_mul (mul_le_mul_of_nonneg_right (hCB _ (Set.mem_range_self i)) hh)
-        (by simpa only [w, one_div] using htrace K hσ i u) (norm_nonneg _) (mul_nonneg hB hh)
-    _ = _ := by
-      have he : -(n + 1 : ℝ) * p⁻¹.toReal = -(n : ℝ) * p⁻¹.toReal + -p⁻¹.toReal := by ring
-      rw [he, Real.rpow_add K.cellDiam_pos]
-      ring
-
-end TauCeti

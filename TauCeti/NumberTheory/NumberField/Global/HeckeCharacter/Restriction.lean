@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IdealCharacter
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
 /-!
@@ -15,7 +18,9 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 A continuous idele-class character is determined by its values on the finite ideles, by weak
 approximation at infinity. In particular a character with a nonzero complex angular frequency
 has infinite order even after restriction to the finite ideles. This detects nontriviality of
-powers of the character in finite Euler products.
+powers of the character in finite Euler products. At the finite idele concentrated at a finite
+place `v`, the finite restriction of `χ` is its component `χ_v` at `v`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_unitsOfAdicCompletion`).
 
 On finite ideles the norm character is read through the generalised index `[x] = |x|⁻¹`
 (`NumberField.FiniteAdeleRing.genIndex`): at the idele with finite part `x` and infinite part
@@ -54,6 +59,23 @@ def finitePart : HeckeCharacter K →* ((FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* �
 @[simp] theorem finitePart_apply (χ : HeckeCharacter K) (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     χ.finitePart a = χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K a)) := by
   simp [finitePart]
+
+/-- At the finite idele concentrated at a finite place `v`, the finite restriction of `χ` is the
+component `χ_v` of `χ` at `v`. -/
+theorem finitePart_unitsOfAdicCompletion (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K))
+    (u : (v.adicCompletion K)ˣ) :
+    χ.finitePart (FiniteAdeleRing.unitsOfAdicCompletion K v u) = χ.finiteComponent v u := by
+  rw [finitePart_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele, finiteComponent_apply,
+    IdeleClassGroup.ofAdicCompletion_apply]
+
+/-- The Euler coefficients of the finite restriction of a Hecke character `χ` are the values of its
+finite components at the chosen uniformizers. -/
+theorem heckeCoeff_finitePart (χ : HeckeCharacter K)
+    (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (v : HeightOneSpectrum (𝓞 K)) :
+    (χ.finitePart : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ).heckeCoeff ϖ v =
+      (χ.finiteComponent v (ϖ v) : ℂ) := by
+  rw [MonoidHom.heckeCoeff_def]
+  exact congrArg Units.val (finitePart_unitsOfAdicCompletion χ v (ϖ v))
 
 /-- A Hecke character is determined by its finite restriction. -/
 theorem finitePart_injective : Function.Injective (finitePart (K := K)) := by

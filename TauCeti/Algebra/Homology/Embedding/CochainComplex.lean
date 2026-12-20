@@ -26,7 +26,8 @@ of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strict
 `n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
 inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
 degrees at most `n` and keeps the strict bounds of `K`. The canonical maps between lower
-truncations at different bounds are `CochainComplex.truncGETransition`.
+truncations at different bounds are `CochainComplex.truncGETransition`. In the lowest degree `n`
+of a complex strictly bounded below by `n`, the cohomology is the kernel of the differential.
 
 ## Main results
 
@@ -40,6 +41,10 @@ truncations at different bounds are `CochainComplex.truncGETransition`.
 * `CochainComplex.isZero_truncLE_X_of_ne`, `CochainComplex.truncLEXIsoHomology`: if `K` is
   strictly bounded below by `n`, then `K.truncLE n` is concentrated in degree `n`, where it is
   the cohomology `K.homology n`, naturally in `K`.
+* `CochainComplex.truncGETruncLEXIsoHomologyNatIso`: for any complex `K`, the degree `n` term of
+  `τ^{≤ n} τ^{≥ n} K` is the cohomology `K.homology n`, naturally in `K`;
+  `CochainComplex.truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE` describes its
+  components.
 * `CochainComplex.isGE_shortComplexTruncLE_X₃`,
   `CochainComplex.isStrictlyGE_shortComplexTruncLE_X₃`: the cokernel of `K.truncLE n ⟶ K` is
   exact in degrees at most `n` and keeps the strict lower bounds of `K`.
@@ -48,6 +53,8 @@ truncations at different bounds are `CochainComplex.truncGETransition`.
   quasi-isomorphism when `K` is exact in degrees `> n`, and its cokernel keeps the strict upper
   bounds of `K`.
 * `CochainComplex.truncGETransition`: canonical maps between lower truncations at different bounds.
+* `CochainComplex.homologyIsoKernel`: the cohomology of a complex strictly bounded below by `n`
+  in degree `n` is the kernel of its differential out of degree `n`.
 -/
 
 public section
@@ -92,6 +99,34 @@ instance isStrictlyLE_truncGE [HasZeroObject A] (K : CochainComplex A ℤ) [∀ 
   · exact ((K.isZero_of_isStrictlyLE b a).of_epi (K.pOpcycles a)).of_iso
       (K.truncGEXIsoOpcycles a)
   · exact (K.truncGE a).isZero_of_isStrictlyGE a i
+
+section HomologyIsoKernel
+
+variable (K : CochainComplex A ℤ) (n : ℤ) [K.IsStrictlyGE n] [K.HasHomology n]
+  [HasKernel (K.d n (n + 1))]
+
+/-- The cohomology in degree `n` of a cochain complex strictly bounded below by `n` is the kernel
+of its differential `K.d n (n + 1)`, as no differential enters degree `n`. -/
+noncomputable def homologyIsoKernel : K.homology n ≅ kernel (K.d n (n + 1)) :=
+  (K.isoHomologyπ (n - 1) n (by simp)
+      ((K.isZero_of_isStrictlyGE n (n - 1) (by omega)).eq_of_src _ _)).symm ≪≫
+    (K.cyclesIsKernel n (n + 1) (by simp)).conePointUniqueUpToIso
+      (t := KernelFork.ofι _ (kernel.condition _)) (kernelIsKernel _)
+
+/-- Under `CochainComplex.homologyIsoKernel`, the projection of the cycles onto the cohomology in
+degree `n` is the identification of the cycles with the kernel of `K.d n (n + 1)`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_comp_homologyIsoKernel_hom :
+    K.homologyπ n ≫ (K.homologyIsoKernel n).hom =
+      kernel.lift (K.d n (n + 1)) (K.iCycles n) (by simp) := by
+  refine (cancel_mono (kernel.ι (K.d n (n + 1)))).1 ?_
+  simp only [homologyIsoKernel, Iso.trans_hom, Iso.symm_hom, Category.assoc, kernel.lift_ι]
+  have h := IsLimit.conePointUniqueUpToIso_hom_comp (K.cyclesIsKernel n (n + 1) (by simp))
+    (kernelIsKernel (K.d n (n + 1))) WalkingParallelPair.zero
+  simp only [Fork.ofι_π_app] at h
+  simp [h]
+
+end HomologyIsoKernel
 
 section Truncation
 
@@ -139,6 +174,47 @@ lemma truncLEXIsoHomology_hom_naturality {L : CochainComplex A ℤ} [∀ i, L.Ha
   simp [← HomologicalComplex.cyclesMap_i_assoc, ← HomologicalComplex.cyclesMap_comp_assoc]
 
 end Truncation
+
+section TruncGETruncLE
+
+variable (A) [HasZeroObject A] [CategoryWithHomology A]
+
+/-- The degree `n` term of the canonical truncation `τ^{≤ n} τ^{≥ n} K` is the cohomology
+`K.homology n`, naturally in `K`: `K.truncGE n` is strictly bounded below by `n`, so this is
+`CochainComplex.truncLEXIsoHomology` for `K.truncGE n`, followed by the inverse of the map
+induced on cohomology in degree `n` by the projection `K ⟶ K.truncGE n`. -/
+noncomputable def truncGETruncLEXIsoHomologyNatIso (n : ℤ) :
+    (ComplexShape.embeddingUpIntGE n).truncGEFunctor A ⋙
+        (ComplexShape.embeddingUpIntLE n).truncLEFunctor A ⋙
+          HomologicalComplex.eval A (ComplexShape.up ℤ) n ≅
+      HomologicalComplex.homologyFunctor A (ComplexShape.up ℤ) n :=
+  have (K : CochainComplex A ℤ) : IsIso (HomologicalComplex.homologyMap (K.πTruncGE n) n) :=
+    (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_πTruncGE n n le_rfl)
+  NatIso.ofComponents
+    (fun (K : CochainComplex A ℤ) ↦ (K.truncGE n).truncLEXIsoHomology n ≪≫
+      (asIso (HomologicalComplex.homologyMap (K.πTruncGE n) n)).symm)
+    fun {K L : CochainComplex A ℤ} f ↦ by
+      dsimp
+      rw [reassoc_of% truncLEXIsoHomology_hom_naturality (K.truncGE n) (L := L.truncGE n)
+        (truncGEMap f n) n, Category.assoc]
+      refine (cancel_epi ((K.truncGE n).truncLEXIsoHomology n).hom).2 ?_
+      rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp,
+        ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+      congr 1
+      exact πTruncGE_naturality f n
+
+/-- Followed by the map induced on cohomology by the projection `K ⟶ K.truncGE n`, the component
+of `CochainComplex.truncGETruncLEXIsoHomologyNatIso` at `K` is
+`CochainComplex.truncLEXIsoHomology` for `K.truncGE n`. -/
+@[reassoc (attr := simp)]
+lemma truncGETruncLEXIsoHomologyNatIso_hom_app_homologyMap_πTruncGE (n : ℤ)
+    (K : CochainComplex A ℤ) :
+    (truncGETruncLEXIsoHomologyNatIso A n).hom.app K ≫
+        HomologicalComplex.homologyMap (K.πTruncGE n) n =
+      ((K.truncGE n).truncLEXIsoHomology n).hom := by
+  simp [truncGETruncLEXIsoHomologyNatIso]
+
+end TruncGETruncLE
 
 section Abelian
 

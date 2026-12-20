@@ -63,7 +63,8 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ModelWithCorners.instIsManifoldInterior`: the interior of a `C^n` manifold with corners is a
   `C^n` manifold modelled on `E`.
 * `ModelWithCorners.contMDiff_subtypeVal_interior`: its inclusion into `M` is `C^n`.
-* `ModelWithCorners.range_subtypeVal_interior`: the interior is the complement of the boundary.
+* `ModelWithCorners.range_subtypeVal_interior`, `ModelWithCorners.compl_range_subtypeVal_interior`:
+  the interior is the complement of the boundary.
 * `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: the interior of a preconnected
   `M` is preconnected, with no smoothness assumption, by the topological invariance of the
   boundary.
@@ -272,6 +273,12 @@ omit [FiniteDimensional 𝕜 E] in
 theorem range_subtypeVal_interior :
     range (Subtype.val : I.interior M → M) = (range (Subtype.val : I.boundary M → M))ᶜ := by
   rw [Subtype.range_coe, Subtype.range_coe, compl_boundary]
+
+omit [FiniteDimensional 𝕜 E] in
+/-- The boundary of `M` is the complement of the range of the inclusion of its interior. -/
+theorem compl_range_subtypeVal_interior :
+    (range (Subtype.val : I.interior M → M))ᶜ = I.boundary M := by
+  rw [Subtype.range_coe, compl_interior]
 
 /-- **The interior of a preconnected topological manifold with corners is preconnected.** On a
 charted space modelled with corners on a finite-dimensional space, no smoothness is needed: every

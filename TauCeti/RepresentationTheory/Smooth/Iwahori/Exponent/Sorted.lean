@@ -89,7 +89,7 @@ private theorem exists_strictMono_iwahoriUOperatorHom_bijective_of_valued_eq
     ∃ (s : Fin N → Kˣ) (hs : StrictMono fun i ↦
         (Valued.v (R := K)).valuationSubring.valuation (s i : K)),
       Function.Bijective (ρ.iwahoriUOperatorHom hI
-        ⟨TauCeti.diagGL s,
+        ⟨GeneralLinearGroup.diagonal s,
           (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hs.monotone⟩) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have hequiv := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
@@ -107,7 +107,8 @@ private theorem exists_normalizedTorusChar_uOperator_eigenvector
     (δ : Kˣ →* ℂˣ) (hδ_one : ∀ u : Kˣ, Valued.v (u : K) = 1 → δ u = 1) {s : Fin N → Kˣ}
     (hs : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (s i : K))
     (hs_bij : Function.Bijective (ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL s, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hs.monotone⟩))
+      ⟨GeneralLinearGroup.diagonal s, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
+          hs.monotone⟩))
     {x : V} (hx : x ∈ invariants (ρ.comp
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
@@ -116,7 +117,8 @@ private theorem exists_normalizedTorusChar_uOperator_eigenvector
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)))]
     (τ : (Fin N → Kˣ) → ℂ)
-    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) → ρ (TauCeti.diagGL t) x = τ t • x) :
+    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) →
+        ρ (GeneralLinearGroup.diagonal t) x = τ t • x) :
     ∃ θ : Fin N → Kˣ →* ℂˣ,
       (∀ (i : Fin N) (ε : Kˣ), Valued.v (ε : K) = 1 → (θ i ε : ℂ) = τ (Pi.mulSingle i ε)) ∧
       ∃ y ∈ ρ.cyclicSubrepresentation x, y ≠ 0 ∧
@@ -138,7 +140,7 @@ private theorem exists_normalizedTorusChar_uOperator_eigenvector
         hequiv.eq_one_iff_eq_one.mp (valued_mulSingle_eq_one p.1 p.2.property j)]
   obtain ⟨ξ, y, hyW, -, hy_ne, hy_eig, hy_τ⟩ :=
     ρ.exists_unitHom_jointEigenvector_uOperator_of_apply_eq_smul _ hI
-      (TauCeti.diagGL.comp (TauCeti.dominantTorus (Fin N) 𝒪.valuation).subtype)
+      (GeneralLinearGroup.diagonal.comp (TauCeti.dominantTorus (Fin N) 𝒪.valuation).subtype)
       (fun t t' c hc ↦ by
         obtain ⟨a, b, hcab, ha, hb⟩ := 𝒪.exists_map_iwahoriOne_split hc
         exact ⟨a, b, hcab, ha t ((TauCeti.mem_dominantTorus_iff _ _).mp t.prop),
@@ -157,7 +159,8 @@ private theorem exists_normalizedTorusChar_uOperator_eigenvector
     simp [θ, hδ_one ε hε]
   · obtain ⟨t', ht', ht⟩ := (Valuation.mem_dominantDiagSubmonoid_iff _).mp t.prop
     obtain rfl : t =
-        ⟨TauCeti.diagGL t', (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht'⟩ :=
+        ⟨GeneralLinearGroup.diagonal t', (Valuation.diagGL_mem_dominantDiagSubmonoid_iff
+            _).mpr ht'⟩ :=
       Subtype.ext ht.symm
     rw [Valuation.dominantDiagChar_diagGL, MonoidHom.comp_apply, hξθ]
     simpa using hy_eig ⟨t', (TauCeti.mem_dominantTorus_iff _ _).mpr ht'⟩
@@ -171,7 +174,8 @@ private theorem map_ne_zero_of_isExponent_normalizedTorusChar
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype))
     (τ : (Fin N → Kˣ) → ℂ)
-    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) → ρ (TauCeti.diagGL t) x = τ t • x)
+    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) →
+        ρ (GeneralLinearGroup.diagonal t) x = τ t • x)
     (hP : ∀ σ : Equiv.Perm (Fin N),
       (∀ (a : Fin N) (ε : Kˣ), Valued.v (ε : K) = 1 →
         τ (Pi.mulSingle a ε) = τ (Pi.mulSingle (σ a) ε)) →
@@ -245,7 +249,8 @@ theorem exists_antitone_normalizedTorusChar_uOperator_eigenvector
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)))]
     (τ : (Fin N → Kˣ) → ℂ)
-    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) → ρ (TauCeti.diagGL t) x = τ t • x)
+    (hτ : ∀ t : Fin N → Kˣ, (∀ i, Valued.v (t i : K) = 1) →
+        ρ (GeneralLinearGroup.diagonal t) x = τ t • x)
     (hP : ∀ σ : Equiv.Perm (Fin N),
       (∀ (a : Fin N) (ε : Kˣ), Valued.v (ε : K) = 1 →
         τ (Pi.mulSingle a ε) = τ (Pi.mulSingle (σ a) ε)) →

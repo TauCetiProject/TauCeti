@@ -29,7 +29,9 @@ complex structures.
 The integral homology of `S² × S²` is free, by the Künneth theorem
 (`TauCeti.free_singularHomology_onePoint_prod`). So nothing is lost in passing to real
 coefficients: two homeomorphisms of `S² × S²` act in the same way on integral homology exactly
-when they do on real homology (`Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`),
+when they do on real homology (`Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`);
+in particular two diffeomorphisms with the same action on integral homology induce the same map of
+real homology (`Diffeomorph.singularHomologyMap_onePoint_prod_eq_of_singularHomologyAction_eq`),
 and for every smooth form `σ` on `S² × S²`, a diffeomorphism preserving `σ` acts
 trivially on `Hₘ(S² × S²; ℤ)` exactly when it acts trivially on `Hₘ(S² × S²; ℝ)`, or on
 `Hₘ(S² × S²; S)` for any flat `ℤ`-algebra `S` into which `ℤ` embeds
@@ -55,6 +57,9 @@ for the equal-area form this places the identity component of the symplectomorph
   spheres, with coefficients in any commutative ring, is free.
 * `Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat`: two homeomorphisms of
   `S² × S²` act in the same way on integral homology exactly when they do on real homology.
+* `Diffeomorph.singularHomologyMap_onePoint_prod_eq_of_singularHomologyAction_eq`: two
+  diffeomorphisms of `S² × S²` acting in the same way on integral homology induce the same map of
+  real homology.
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat`: on `S² × S²`, the
   homologically trivial stabilizer for integral homology is the one for real homology.
 * `TauCeti.SmoothForm.prodComm_sphere_notMem_homologicallyTrivialStabilizer`: the factor swap of
@@ -118,6 +123,25 @@ end Homeomorph
 namespace Diffeomorph
 
 open scoped TauCeti.DiffeomorphWeakWhitney Topology
+
+/-- **On `S² × S²`, the action on integral homology determines the homology maps.** Two
+diffeomorphisms of the product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres acting in the same
+way on `Hₘ(S² × S²; ℤ)` induce the same map of `Hₘ(S² × S²; S)`, for every flat `ℤ`-algebra `S`
+into which `ℤ` embeds, such as `ℝ`. -/
+theorem singularHomologyMap_onePoint_prod_eq_of_singularHomologyAction_eq (S : Type) [CommRing S]
+    [Module.Flat ℤ S] [FaithfulSMul ℤ S] (m : ℕ) {n : ℕ∞ω}
+    {φ ψ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ^n⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
+      (OnePoint ℂ × OnePoint ℂ)}
+    (h : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) m (toHomeomorphHom φ) =
+      Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) m (toHomeomorphHom ψ)) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} S) m).obj (ModuleCat.of S S)).map
+        (TopCat.ofHom ⟨φ, φ.continuous⟩) =
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} S) m).obj (ModuleCat.of S S)).map
+        (TopCat.ofHom ⟨ψ, ψ.continuous⟩) := by
+  rw [Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat S] at h
+  ext c
+  rw [← singularHomologyAction_toHomeomorphHom_apply, h,
+    singularHomologyAction_toHomeomorphHom_apply]
 
 /-- **Nearby diffeomorphisms of `S² × S²` act in the same way on homology.** For the weak Whitney
 topology on the `C^n` diffeomorphisms of the product `OnePoint ℂ × OnePoint ℂ` of two Riemann

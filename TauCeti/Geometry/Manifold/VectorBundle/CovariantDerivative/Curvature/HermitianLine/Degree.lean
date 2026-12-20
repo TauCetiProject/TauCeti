@@ -47,7 +47,8 @@ of a section.
   `integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree`).
   No error term appears: the frames, cutoffs and discs at the zeros are arbitrary.
 
-The local degree `deg d_p` is the degree of the boundary loop of `σ` in a unit frame. Its
+The local degree `deg d_p` is the degree of the boundary loop of `σ` in a unit frame
+(`CovariantDerivative.IsHermitianLine.exists_continuousMap_frameCoordinate`). Its
 identification with the local index of `σ` at `p`, which would identify `∑_p deg d_p` with the
 Euler number `⟨e(V), [M]⟩ = c₁(V)[M]`, is not made here.
 
@@ -78,6 +79,43 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
+
+omit [FiniteDimensional ℝ E] in
+/-- **The frame coordinates of a section along a continuous map.** Let `σ` be a smooth section of a
+Hermitian line, `u : N → M` a smooth map and `e` a smooth section of `V` along `u`. Along a
+continuous map `γ : Y → N` on which `σ ∘ u` does not vanish and `e` has length one, the coordinates
+`⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` form a continuous map `d`
+to the unit circle. For `Y` the circle, `d` is a loop; for `Y = P × S¹` it is a family of loops. -/
+theorem exists_continuousMap_frameCoordinate (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
+    (hσ : CMDiff ∞ (T% σ)) {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {u : N → M} (hu : ContMDiff I' I ∞ u) {e : Π z : N, V (u z)}
+    (he : ContMDiff I' (I.prod 𝓘(ℝ, F)) ∞ (fun z ↦ TotalSpace.mk' F (E := V) (u z) (e z)))
+    {Y : Type*} [TopologicalSpace Y] {γ : Y → N} (hγ : Continuous γ)
+    (hγσ : ∀ ζ, σ (u (γ ζ)) ≠ 0) (he₁ : ∀ ζ, ‖e (γ ζ)‖ = 1) :
+    ∃ d : C(Y, Circle), ∀ ζ, (d ζ : ℂ) =
+      inner ℝ (e (γ ζ)) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) +
+        inner ℝ (J (u (γ ζ)) (e (γ ζ))) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) * Complex.I := by
+  set c : N → ℂ := fun z ↦ inner ℝ (e z) (‖σ (u z)‖⁻¹ • σ (u z)) +
+    inner ℝ (J (u z) (e z)) (‖σ (u z)‖⁻¹ • σ (u z)) * Complex.I
+  -- Away from the zeros of `σ ∘ u`, both coordinates are continuous.
+  have hc (z : N) (hz : σ (u z) ≠ 0) : ContinuousAt c z := by
+    have hunit : ContMDiffAt I' (I.prod 𝓘(ℝ, F)) ∞
+        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (‖σ (u z)‖⁻¹ • σ (u z))) z :=
+      (TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ hz).comp z (hu z)
+    have hJe : ContMDiff I' (I.prod 𝓘(ℝ, F)) ∞
+        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (J (u z) (e z))) :=
+      (hL.contMDiff.comp hu).clm_bundle_apply he
+    exact (Complex.continuous_ofReal.continuousAt.comp ((he z).inner_bundle hunit).continuousAt).add
+      ((Complex.continuous_ofReal.continuousAt.comp
+        ((hJe z).inner_bundle hunit).continuousAt).mul continuousAt_const)
+  have hnorm (ζ : Y) : ‖c (γ ζ)‖ = 1 := by
+    have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ ζ) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ)))
+    have h₁ : ‖‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (hγσ ζ)
+    rw [h₁, one_pow] at h
+    rw [Complex.norm_add_mul_I, h, Real.sqrt_one]
+  refine ⟨⟨fun ζ ↦ ⟨c (γ ζ), mem_sphere_zero_iff_norm.2 (hnorm ζ)⟩, ?_⟩, fun ζ ↦ rfl⟩
+  exact (continuous_iff_continuousAt.2 fun ζ ↦ (hc _ (hγσ ζ)).comp hγ.continuousAt).subtype_mk _
 
 variable [T2Space M] [SigmaCompactSpace M] [BoundarylessManifold I M]
   [ContMDiffCovariantDerivative cov ∞]

@@ -32,7 +32,8 @@ stated for a finite monoid.
   finite-type Hopf algebra.
 * `TauCeti.ConstantGroup.functionAlgEquiv`: its canonical equivalence with `G → R`.
 * `TauCeti.ConstantGroup.eval`: evaluation at a group element as an algebra homomorphism.
-* `TauCeti.ConstantGroup.delta`: the indicator function of a group element.
+* `TauCeti.ConstantGroup.delta`: the indicator function of a group element, an idempotent
+  (`TauCeti.ConstantGroup.isIdempotentElem_delta`).
 * `TauCeti.ConstantGroup.comul_delta`, `TauCeti.ConstantGroup.ofConv_delta_one`: the coalgebra
   structure on indicator functions, with the counit in its simp-normal form.
 * `TauCeti.ConstantGroup.toPoints`: the monoid homomorphism from `G` to its algebra points.
@@ -74,7 +75,7 @@ theorem functionLinearEquiv_apply (f : coordinateRing R G) (g : G) :
 private theorem functionLinearEquiv_map_one :
     functionLinearEquiv R G (1 : coordinateRing R G) = 1 := by
   ext g
-  simp [functionLinearEquiv_apply, LinearMap.convOne_apply]
+  simp [functionLinearEquiv_apply]
 
 private theorem functionLinearEquiv_map_mul (f h : coordinateRing R G) :
     functionLinearEquiv R G (f * h) = functionLinearEquiv R G f * functionLinearEquiv R G h := by
@@ -91,6 +92,15 @@ noncomputable def functionAlgEquiv : coordinateRing R G ≃ₐ[R] (G → R) :=
 theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
+
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
+@[simp]
+theorem finrank_coordinateRing [Nontrivial R] :
+    Module.finrank R (coordinateRing R G) = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
 
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
@@ -116,7 +126,13 @@ indicator function of `g`. -/
 theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
+
+/-- The indicator function of `g` is idempotent. -/
+theorem isIdempotentElem_delta (g : G) : IsIdempotentElem (delta R G g) := by
+  classical
+  refine isIdempotentElem_iff.mpr ((functionAlgEquiv R G).injective ?_)
+  rw [map_mul, functionAlgEquiv_delta, ← Pi.single_mul, mul_one]
 
 omit [Finite G] in
 /-- The indicator function of `g` takes the value `1` at `g` and `0` elsewhere. This is the
@@ -124,7 +140,7 @@ simp-normal form of its values. -/
 @[simp]
 theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
 
 section Monoid
 
