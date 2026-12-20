@@ -727,7 +727,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer Topology
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Puncture → ℝ → M → ℝ} {L : ℝ}
 
 /-- **The integrated curvature of the capped input-exchange family is bounded uniformly**, for a

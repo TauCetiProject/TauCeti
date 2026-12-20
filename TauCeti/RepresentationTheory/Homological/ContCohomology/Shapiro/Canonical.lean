@@ -111,14 +111,14 @@ have orders `4` and `2`. -/
 noncomputable def shapiroCochainMap :
     TopRep.homogeneousCochains (ofDiscreteModule ℤ G (DiscreteCoind G U A)) ⟶
       TopRep.homogeneousCochains (ofDiscreteModule ℤ U A) :=
-  _root_.ContinuousCohomology.cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+  _root_.ContinuousCohomology.cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
     (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
       (DiscreteCoind.eval G U A).toIntLinearMap fun u f => eval_subgroupSubtype_smul G U A u f)
 
 /-- The Shapiro cochain map is Mathlib's cochain map of the compatible pair of the inclusion and
 the counit. -/
 theorem shapiroCochainMap_def :
-    shapiroCochainMap U A = _root_.ContinuousCohomology.cochainsMap
+    shapiroCochainMap U A = _root_.ContinuousCohomology.cochainsResMap
       (ContinuousMonoidHom.subgroupSubtype U)
       (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
         (DiscreteCoind.eval G U A).toIntLinearMap fun u f => eval_subgroupSubtype_smul G U A u f) :=
@@ -143,7 +143,7 @@ theorem homologyMap_shapiroCochainMap (n : ℕ) :
 
 /-- The canonical Shapiro map is the compatible-pair map of the inclusion and the counit. -/
 theorem shapiroMap_def (n : ℕ) :
-    shapiroMap U A n = _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
+    shapiroMap U A n = _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
       (ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
         (DiscreteCoind.eval G U A).toIntLinearMap fun u f => eval_subgroupSubtype_smul G U A u f)
           n := (rfl)
@@ -162,7 +162,7 @@ theorem shapiroMap_eq_res_comp_coeffMap (n : ℕ) :
   -- act on a coinduced function by evaluation at `1`.
   refine (map_congr rfl (heq_of_eq (ofDiscreteModulePair_eq_of_hom_apply _ _ _ _
     fun f => ?_)) n).trans
-    (_root_.ContinuousCohomology.map_comp (X := ofDiscreteModule ℤ G (DiscreteCoind G U A))
+    (_root_.ContinuousCohomology.resMap_comp (X := ofDiscreteModule ℤ G (DiscreteCoind G U A))
       (ContinuousMonoidHom.subgroupSubtype U) (ContinuousMonoidHom.id U) (𝟙 _)
       (ofDiscreteModuleMap (DiscreteCoind.eval G U A).toIntLinearMap
         fun u f => DiscreteCoind.eval_smul u f) n)

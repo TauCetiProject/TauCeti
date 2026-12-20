@@ -18,10 +18,13 @@ form an isomorphism of towers. They identify the degree filtrations and commute 
 induced by graded Lie homomorphisms, including maps whose source and target cutoffs differ.
 
 The construction uses `TauCeti.PositiveDegrees.truncatedRestrictScalarsEquiv` on the finite
-Lie quotients and `TauCeti.CompletedGroup.congr` on the compatible families. Adapted from
-`Mei/Algebra/Lie/BCH/RestrictScalars.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
-commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Lie quotients and `TauCeti.CompletedGroup.congr` on the compatible families. It preserves
+finite support at every cutoff, commutes with ordered products, and composes along scalar
+towers. The original comparison follows `Mei/Algebra/Lie/BCH/RestrictScalars.lean` at
+`b8e87a259d4a511370e5f8365cc9bc604614d979`. The finite-support and tower results follow
+`Mei/Algebra/Lie/Graded/CompletedBCHGroup/RestrictScalars.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei) at
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 -/
 
 public section
@@ -92,13 +95,18 @@ theorem truncatedBCHRestrictScalarsEquiv_truncationMap {k l : ℕ} (h : k ≤ l)
     LieHom.congr_fun (d.truncatedRestrictScalarsEquiv_comp_truncationMap (R := R) ℒ h)
       (BCHGroup.log x)
 
+/-- Restriction of scalars commutes with the transition maps of the BCH tower. -/
+theorem isCompatible_truncatedBCHRestrictScalarsEquiv :
+    CompletedGroup.IsCompatible (d.bchTower ℒᵣ) (d.bchTower ℒ) OrderHom.id
+      (fun k => (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).toMonoidHom) :=
+  isCompatible_bchTower_iff.2 fun _ _ h x =>
+    (d.truncatedBCHRestrictScalarsEquiv_truncationMap ℒ h x).symm
+
 /-- Scalar restriction preserves the completed BCH group. -/
 noncomputable def completedBCHRestrictScalarsEquiv :
     d.completedBCHGroup ℒᵣ ≃* d.completedBCHGroup ℒ :=
   CompletedGroup.congr (d.truncatedBCHRestrictScalarsEquiv ℒ)
-    -- `MulEquiv.toMonoidHom` coerces to the same function as the equivalence (`rfl`).
-    (isCompatible_bchTower_iff.2 fun _ _ h x =>
-      (d.truncatedBCHRestrictScalarsEquiv_truncationMap ℒ h x).symm)
+    (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ)
 
 /-- The completed comparison acts on each projection by the finite BCH equivalence. -/
 @[simp]
@@ -137,6 +145,100 @@ theorem completedBCHRestrictScalarsEquiv_mem_degreeFiltration_iff (a : ℕ)
     rw [CompletedGroup.degreeFiltration_succ, CompletedGroup.degreeFiltration_succ,
       MonoidHom.mem_ker, MonoidHom.mem_ker, projection_completedBCHRestrictScalarsEquiv]
     exact (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).injective.eq_iff' (map_one _)
+
+/-- Scalar restriction preserves families with finite support at every cutoff. -/
+theorem hasFiniteSupport_completedBCHRestrictScalarsEquiv {ι : Type*}
+    (x : ι → d.completedBCHGroup ℒᵣ) (hx : CompletedGroup.HasFiniteSupport x) :
+    CompletedGroup.HasFiniteSupport
+      (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i)) :=
+  hx.congr _ (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ)
+
+/-- Scalar restriction commutes with ordered products that converge at every cutoff. -/
+@[simp]
+theorem completedBCHRestrictScalarsEquiv_orderedProd {ι : Type*} [LinearOrder ι]
+    (x : ι → d.completedBCHGroup ℒᵣ) (hx : CompletedGroup.HasFiniteSupport x) :
+    d.completedBCHRestrictScalarsEquiv (R := R) ℒ (CompletedGroup.orderedProd x hx) =
+      CompletedGroup.orderedProd
+        (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i))
+        (d.hasFiniteSupport_completedBCHRestrictScalarsEquiv ℒ x hx) :=
+  CompletedGroup.congr_orderedProd _ (d.isCompatible_truncatedBCHRestrictScalarsEquiv ℒ) x hx
+
+section Trans
+
+variable {T : Type*} [CommRing T] [SMul R T] [SMul T S] [SMul ℚ T]
+  [LieAlgebra T L] [IsScalarTower R T L] [IsScalarTower T S L] [IsScalarTower ℚ T L]
+
+local notation "ℒₜ" => (fun n => Submodule.restrictScalars T (ℒ n))
+local notation "ℒₜᵣ" => (fun n => Submodule.restrictScalars R (Submodule.restrictScalars T (ℒ n)))
+
+/-- Scalar restriction along a tower identifies the finite BCH groups of the iterated and direct
+restricted gradings. -/
+noncomputable def truncatedBCHRestrictScalarsTransEquiv (k : ℕ) :
+    BCHGroup (d.truncatedLie ℒₜᵣ k) ≃* BCHGroup (d.truncatedLie ℒᵣ k) :=
+  (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ k).trans
+    ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).trans
+      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm)
+
+/-- The truncated tower comparison composes iterated and direct scalar restrictions. -/
+theorem truncatedBCHRestrictScalarsTransEquiv_apply (k : ℕ)
+    (x : BCHGroup (d.truncatedLie ℒₜᵣ k)) :
+    d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k x =
+      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm
+        (d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k
+          (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ k x)) := (rfl)
+
+/-- The inverse truncated tower comparison passes from direct to iterated scalar restriction. -/
+theorem truncatedBCHRestrictScalarsTransEquiv_symm_apply (k : ℕ)
+    (x : BCHGroup (d.truncatedLie ℒᵣ k)) :
+    (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm x =
+      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ k).symm
+        ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).symm
+          (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k x)) := (rfl)
+
+/-- Scalar restriction along a tower identifies the completed BCH groups of the iterated and
+direct restricted gradings. -/
+noncomputable def completedBCHRestrictScalarsTransEquiv :
+    d.completedBCHGroup ℒₜᵣ ≃* d.completedBCHGroup ℒᵣ :=
+  (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ).trans
+    ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).trans
+      (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm)
+
+/-- The completed tower comparison composes iterated and direct scalar restrictions. -/
+theorem completedBCHRestrictScalarsTransEquiv_apply (x : d.completedBCHGroup ℒₜᵣ) :
+    d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x =
+      (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm
+        (d.completedBCHRestrictScalarsEquiv (R := T) ℒ
+          (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ x)) := (rfl)
+
+/-- The inverse completed tower comparison passes from direct to iterated scalar restriction. -/
+theorem completedBCHRestrictScalarsTransEquiv_symm_apply (x : d.completedBCHGroup ℒᵣ) :
+    (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x =
+      (d.completedBCHRestrictScalarsEquiv (R := R) ℒₜ).symm
+        ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).symm
+          (d.completedBCHRestrictScalarsEquiv (R := R) ℒ x)) := (rfl)
+
+/-- Projecting the completed tower comparison to order `k` gives the truncated tower comparison. -/
+@[simp↓]
+theorem projection_completedBCHRestrictScalarsTransEquiv (k : ℕ)
+    (x : d.completedBCHGroup ℒₜᵣ) :
+    projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) =
+      d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k (projection k x) := by
+  rw [completedBCHRestrictScalarsTransEquiv_apply, projection_completedBCHRestrictScalarsEquiv_symm,
+    projection_completedBCHRestrictScalarsEquiv, projection_completedBCHRestrictScalarsEquiv,
+    d.truncatedBCHRestrictScalarsTransEquiv_apply (R := R) (T := T) ℒ k (projection k x)]
+
+/-- Projecting the inverse completed tower comparison gives the inverse truncated comparison. -/
+@[simp↓]
+theorem projection_completedBCHRestrictScalarsTransEquiv_symm (k : ℕ)
+    (x : d.completedBCHGroup ℒᵣ) :
+    projection k ((d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x) =
+      (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm (projection k x) := by
+  rw [completedBCHRestrictScalarsTransEquiv_symm_apply,
+    projection_completedBCHRestrictScalarsEquiv_symm,
+    projection_completedBCHRestrictScalarsEquiv_symm, projection_completedBCHRestrictScalarsEquiv,
+    d.truncatedBCHRestrictScalarsTransEquiv_symm_apply (R := R) (T := T) ℒ k (projection k x)]
+
+end Trans
 
 end TauCeti.PositiveDegrees
 
