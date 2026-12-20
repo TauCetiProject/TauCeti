@@ -117,10 +117,11 @@ noncomputable def heartEquivalence :
           exact isoSingleFunctorHomology_hom_naturality f.hom)
   functor_unitIso_comp A := by
     ext
-    -- Mathlib has no simp lemmas for the components of `preimageIso` along
-    -- `Functor.FullyFaithful.whiskeringRight`; unfolding both exposes the counit component
-    -- `(isoSingleFunctorHomology _ 0).inv`.
-    dsimp [Functor.FullyFaithful.preimageIso, Functor.FullyFaithful.whiskeringRight]
+    simp only [Iso.symm_hom, Functor.FullyFaithful.preimageIso_inv,
+      Functor.FullyFaithful.whiskeringRight_preimage_app, NatIso.ofComponents_inv_app,
+      ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
+      ObjectProperty.lift_obj_obj, ObjectProperty.lift_map, ObjectProperty.homMk_hom]
+    dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj]
     rw [Iso.comp_inv_eq, Category.id_comp]
     apply hom_ext_of_isLE
     rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C 0).hom.app _),
@@ -149,7 +150,8 @@ canonical t-structure, naturally in `X`. Its underlying components are given by
 `homologyFunctorZeroCompHeartEquivalenceFunctorIso_inv_app_hom`. -/
 noncomputable def homologyFunctorZeroCompHeartEquivalenceFunctorIso :
     homologyFunctor C 0 ⋙ (heartEquivalence (C := C)).functor ≅ t.homologyZero :=
-  let e : homologyFunctor C 0 ⋙ singleFunctor C 0 ≅ t.homologyZero ⋙ t.heart.ι :=
+  let e :
+      homologyFunctor C 0 ⋙ heartEquivalence.functor ⋙ t.heart.ι ≅ t.homologyZero ⋙ t.heart.ι :=
     (truncGETruncLTIsoHomologyFunctorCompSingleFunctor 0).symm ≪≫
       (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).symm ≪≫ t.homologyZeroCompHeartιIso.symm
   (t.heart.fullyFaithfulι.whiskeringRight _).preimageIso e
@@ -160,11 +162,14 @@ lemma homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom (X : Derived
       (truncGETruncLTIsoSingleFunctor X 0).inv ≫
         (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).inv.app X ≫
           t.homologyZeroCompHeartιIso.inv.app X := by
-  -- The source of each component is `((homologyFunctor C 0 ⋙ heartEquivalence.functor).obj X).obj`,
-  -- which is `(singleFunctor C 0).obj ((homologyFunctor C 0).obj X)` only after unfolding
-  -- `heartEquivalence`. The simp lemmas for `Functor.FullyFaithful.preimageIso` and `Iso.trans`
-  -- cannot match across this definitional unfolding. So we rewrite the first factor as a component
-  -- of the (unexposed) bundled isomorphism, after which the two sides agree by `rfl`.
+  simp only [homologyFunctorZeroCompHeartEquivalenceFunctorIso,
+    Functor.FullyFaithful.preimageIso_hom,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, ObjectProperty.homMk_hom]
+  -- The goal is now the component of the composite `e` at `X`. Its first factor has source
+  -- `homologyFunctor C 0 ⋙ singleFunctor C 0`, which is `homologyFunctor C 0 ⋙
+  -- heartEquivalence.functor ⋙ t.heart.ι` only after unfolding `heartEquivalence`, so
+  -- `Iso.trans_hom` cannot match. We rewrite the first factor as a component of the (unexposed)
+  -- bundled isomorphism, after which both sides are the same composite by `rfl`.
   rw [← truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app]
   rfl
 
@@ -174,6 +179,9 @@ lemma homologyFunctorZeroCompHeartEquivalenceFunctorIso_inv_app_hom (X : Derived
       t.homologyZeroCompHeartιIso.hom.app X ≫
         (t.truncGELEIsoTruncGELT 0 0 (0 + 1) rfl).hom.app X ≫
           (truncGETruncLTIsoSingleFunctor X 0).hom := by
+  simp only [homologyFunctorZeroCompHeartEquivalenceFunctorIso,
+    Functor.FullyFaithful.preimageIso_inv,
+    Functor.FullyFaithful.whiskeringRight_preimage_app, ObjectProperty.homMk_hom]
   -- As for `homologyFunctorZeroCompHeartEquivalenceFunctorIso_hom_app_hom`; the inverse of the
   -- composite isomorphism composes its factors with the opposite bracketing.
   rw [← truncGETruncLTIsoHomologyFunctorCompSingleFunctor_hom_app, ← Category.assoc]
