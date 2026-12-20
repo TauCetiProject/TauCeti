@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Clutching
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Embedding
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
