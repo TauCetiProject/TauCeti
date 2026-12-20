@@ -171,8 +171,9 @@ theorem aestronglyMeasurableSection_hermitianSum_iff {s : ∀ x, HermitianSum �
   -- The components are the transports of `s` along the projections, and `s` is the sum of the
   -- transports of its components along the inclusions.
   have hid := (MeasurePreserving.id μ).quasiMeasurePreserving
-  refine ⟨fun hs ↦ ⟨hs.comp_bundleMap isContinuousBundleMap_fstL hid,
-    hs.comp_bundleMap isContinuousBundleMap_sndL hid⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  refine ⟨fun hs ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · simpa only [id_eq, fstL_apply] using hs.comp_bundleMap isContinuousBundleMap_fstL hid
+  · simpa only [id_eq, sndL_apply] using hs.comp_bundleMap isContinuousBundleMap_sndL hid
   refine ((h₁.comp_bundleMap (isContinuousBundleMap_inl E₂ V₂) hid).add
     (h₂.comp_bundleMap (isContinuousBundleMap_inr E₁ V₁) hid)).congr (.of_forall fun x ↦ ?_)
   simp only [id, LinearIsometry.coe_toContinuousLinearMap, inl_add_inr, Prod.mk.eta,
@@ -185,18 +186,18 @@ omit [ContinuousFiberNorm V₂ E₂] in
 fibre norm has `p`-integrable fibre norm. -/
 theorem memLp_norm_hermitianSum_toProd_fst {p : ENNReal} {s : ∀ x, HermitianSum 𝕜 E₁ E₂ x}
     (hs : AEStronglyMeasurableSection 𝕜 (V₁ × V₂) μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
-    MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).1‖) p μ :=
-  memLp_norm_comp_bundleMap isContinuousBundleMap_fstL (.id μ)
-    exists_ae_norm_fstL_le.choose_spec hs hsp
+    MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).1‖) p μ := by
+  simpa only [id_eq, fstL_apply] using memLp_norm_comp_bundleMap isContinuousBundleMap_fstL
+    (.id μ) exists_ae_norm_fstL_le.choose_spec hs hsp
 
 omit [ContinuousFiberNorm V₁ E₁] in
 /-- The second component of a measurable section of `HermitianSum 𝕜 E₁ E₂` with `p`-integrable
 fibre norm has `p`-integrable fibre norm. -/
 theorem memLp_norm_hermitianSum_toProd_snd {p : ENNReal} {s : ∀ x, HermitianSum 𝕜 E₁ E₂ x}
     (hs : AEStronglyMeasurableSection 𝕜 (V₁ × V₂) μ s) (hsp : MemLp (fun x ↦ ‖s x‖) p μ) :
-    MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).2‖) p μ :=
-  memLp_norm_comp_bundleMap isContinuousBundleMap_sndL (.id μ)
-    exists_ae_norm_sndL_le.choose_spec hs hsp
+    MemLp (fun x ↦ ‖(HermitianSum.toProd x (s x)).2‖) p μ := by
+  simpa only [id_eq, sndL_apply] using memLp_norm_comp_bundleMap isContinuousBundleMap_sndL
+    (.id μ) exists_ae_norm_sndL_le.choose_spec hs hsp
 
 /-- The section of `HermitianSum 𝕜 E₁ E₂` formed by a pair of measurable sections of `E₁` and `E₂`
 with `p`-integrable fibre norms has `p`-integrable fibre norm. -/
@@ -240,12 +241,14 @@ private def pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V
     compBundleMapₗᵢ 2 (.id μ) _ (isContinuousBundleMap_inr E₁ V₁) g₂
 
 private theorem coeFn_toFst (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
-    ∀ᵐ x ∂μ, toFst μ f x = (HermitianSum.toProd x (f x)).1 :=
-  coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f
+    ∀ᵐ x ∂μ, toFst μ f x = (HermitianSum.toProd x (f x)).1 := by
+  simpa only [toFst, id_eq, fstL_apply] using
+    coeFn_compBundleMap (.id μ) isContinuousBundleMap_fstL exists_ae_norm_fstL_le f
 
 private theorem coeFn_toSnd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
-    ∀ᵐ x ∂μ, toSnd μ f x = (HermitianSum.toProd x (f x)).2 :=
-  coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f
+    ∀ᵐ x ∂μ, toSnd μ f x = (HermitianSum.toProd x (f x)).2 := by
+  simpa only [toSnd, id_eq, sndL_apply] using
+    coeFn_compBundleMap (.id μ) isContinuousBundleMap_sndL exists_ae_norm_sndL_le f
 
 private theorem coeFn_pair (g₁ : LpSection 𝕜 V₁ E₁ 2 μ) (g₂ : LpSection 𝕜 V₂ E₂ 2 μ) :
     ∀ᵐ x ∂μ, pair g₁ g₂ x = (HermitianSum.toProd x).symm (g₁ x, g₂ x) := by
@@ -311,24 +314,36 @@ def hermitianSumEquiv :
       simp only [WithLp.ofLp_fst, WithLp.ofLp_snd, toFst_pair, toSnd_pair]
   norm_map' := norm_toLp_toFst_toSnd
 
+private theorem hermitianSumEquiv_apply (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
+    hermitianSumEquiv f = WithLp.toLp 2 (toFst μ f, toSnd μ f) :=
+  (rfl)
+
+private theorem hermitianSumEquiv_symm_apply
+    (g : WithLp 2 (LpSection 𝕜 V₁ E₁ 2 μ × LpSection 𝕜 V₂ E₂ 2 μ)) :
+    hermitianSumEquiv.symm g = pair g.fst g.snd :=
+  (rfl)
+
 /-- The first component of the image under `TauCeti.LpSection.hermitianSumEquiv` of an `L²`
 section of the sum is its first component, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_fst (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
-    ∀ᵐ x ∂μ, (hermitianSumEquiv f).fst x = (HermitianSum.toProd x (f x)).1 :=
-  coeFn_toFst f
+    ∀ᵐ x ∂μ, (hermitianSumEquiv f).fst x = (HermitianSum.toProd x (f x)).1 := by
+  rw [hermitianSumEquiv_apply, WithLp.toLp_fst]
+  exact coeFn_toFst f
 
 /-- The second component of the image under `TauCeti.LpSection.hermitianSumEquiv` of an `L²`
 section of the sum is its second component, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_snd (f : LpSection 𝕜 (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) 2 μ) :
-    ∀ᵐ x ∂μ, (hermitianSumEquiv f).snd x = (HermitianSum.toProd x (f x)).2 :=
-  coeFn_toSnd f
+    ∀ᵐ x ∂μ, (hermitianSumEquiv f).snd x = (HermitianSum.toProd x (f x)).2 := by
+  rw [hermitianSumEquiv_apply, WithLp.toLp_snd]
+  exact coeFn_toSnd f
 
 /-- The inverse of `TauCeti.LpSection.hermitianSumEquiv` sends a pair of `L²` sections to the
 section of the sum they form, almost everywhere. -/
 theorem coeFn_hermitianSumEquiv_symm
     (g : WithLp 2 (LpSection 𝕜 V₁ E₁ 2 μ × LpSection 𝕜 V₂ E₂ 2 μ)) :
-    ∀ᵐ x ∂μ, hermitianSumEquiv.symm g x = (HermitianSum.toProd x).symm (g.fst x, g.snd x) :=
-  coeFn_pair g.fst g.snd
+    ∀ᵐ x ∂μ, hermitianSumEquiv.symm g x = (HermitianSum.toProd x).symm (g.fst x, g.snd x) := by
+  rw [hermitianSumEquiv_symm_apply]
+  exact coeFn_pair g.fst g.snd
 
 /-- The inverse of `TauCeti.LpSection.hermitianSumEquiv` sends a pair of classes of sections of
 `E₁` and `E₂` to the class of the section of the sum they form. -/
