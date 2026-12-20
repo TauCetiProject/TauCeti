@@ -268,9 +268,9 @@ theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
     groupCohomology.map (AlgEquiv.restrictNormalHom L) (unitsInflationHom K L M) 2
         (cyclicClass hg (Additive.ofMul a)) =
       cyclicClass hg' (Additive.ofMul (a ^ Module.finrank L M)) := by
-  have hd : Module.finrank K M / Module.finrank K L = Module.finrank L M := by
-    rw [← Module.finrank_mul_finrank K L M,
-      Nat.mul_div_cancel_left _ (Module.finrank_pos (R := K) (M := L))]
+  have hs (σ : Gal(M/K)) : σ.restrictScalars K = σ := by
+    ext x
+    exact AlgEquiv.restrictScalars_apply K σ x
   have hu : (unitsInflationHom K L M).hom.toLinearMap =
       (unitsBaseChangeHom K L K M).hom.toLinearMap := by
     ext x
@@ -278,10 +278,11 @@ theorem map_cyclicClass (hgg' : AlgEquiv.restrictNormalHom L g' = g) (a : Kˣ) :
     exact (unitsInflationHom_apply K L M y.toMul).trans
       (unitsBaseChangeHom_apply K L K M y.toMul).symm
   rw [groupCohomology.map_congr (φ := unitsInflationHom K L M)
-    (ψ := unitsBaseChangeHom K L K M) (MonoidHom.ext fun _ ↦ rfl) hu 2]
-  have h := map_cyclicClass_baseChange hg hg' 1 (by rw [pow_one]; exact hgg') a
-  have ha : Units.map (algebraMap K K : K →* K) a = a := Units.ext (by simp)
-  rwa [ha, one_mul, hd] at h
+    (ψ := unitsBaseChangeHom K L K M) (MonoidHom.ext fun σ ↦ by
+      rw [MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply, hs]) hu 2]
+  have h := map_cyclicClass_baseChange hg hg' 1 (by rw [hs, pow_one]; exact hgg') a
+  have ha : Units.map (algebraMap K K : K →* K) a = a := DFunLike.congr_fun (Units.map_id K) a
+  rwa [ha, one_mul, Module.finrank_div_finrank_cancel_left_of_nontrivial K L M] at h
 
 end Inflation
 
