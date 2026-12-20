@@ -76,28 +76,6 @@ noncomputable def normOneTwist (υ : HeckeCharacter E) (μ : U →ₜ* Circle)
   ofNormOne (Circle.toUnitsHom.comp μ) (fun x hx ↦ by simp [hμ x hx]) * υ ^ (-k) *
     normPow E ((j : ℂ) - (k : ℂ) / 2)
 
-/-- A character of the norm-one ideles of weight `e` (read in `Φ`) and some tame part is, at a
-norm-one idele with trivial finite part, the product of the powers `e` of the default coordinates
-read in `Φ`; this is the form of the weight used by `exists_pow_finitePart_ofNormOne_eq_prod`. -/
-theorem _root_.TauCeti.CMType.HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one
-    {Φ : CMType E} {e : InfinitePlace E → ℤ}
-    {Q : Finset (HeightOneSpectrum (𝓞 E))}
-    {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    {μ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ μ) (x : U)
-    (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
-    ((Circle.toUnitsHom.comp μ x : ℂˣ) : ℂ) =
-      ∏ w, Completion.extensionEmbedding w (w.ideleInfiniteCoord x.val : w.Completion) ^
-        Φ.weightToDefault e w := by
-  rw [ContinuousMonoidHom.comp_toFun, Circle.coe_toUnitsHom_apply,
-    h.apply_of_toFiniteIdele_eq_one x hx, CMType.normOneWeightCharacter_def,
-    normOneWeightCharacter_apply]
-  -- The coercion `Circle → ℂ` is not syntactically `Circle.coeHom`, so `map_prod` only applies
-  -- after restating the product through it.
-  rw [show ((∏ w, normOneCircleCoord w x ^ Φ.weightToDefault e w : Circle) : ℂ) =
-      ∏ w, ((normOneCircleCoord w x : ℂ) ^ Φ.weightToDefault e w) from
-    map_prod Circle.coeHom _ _]
-  exact Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ _) (coe_normOneCircleCoord w x)
-
 /-- **Characters of weight a multiple of the number of roots of unity.** For every
 `d : InfinitePlace E → ℤ`, some character of the norm-one ideles, trivial on the principal ones,
 has trivial tame part and weight `t • d` (read in `Φ`), where `t` is the number of roots of unity
@@ -186,8 +164,9 @@ theorem _root_.TauCeti.CMType.HasWeightTamePart.finitePart_ofNormOne_unitsOfAdic
     {ϖ : (w.adicCompletion E)ˣ} (hϖ : Valued.v (ϖ : w.adicCompletion E) ≠ 1) :
     (ofNormOne (Circle.toUnitsHom.comp ν) hνp).finitePart (unitsOfAdicCompletion E w ϖ) ≠ 1 := by
   intro hνy
-  obtain ⟨N, hN, hpow⟩ :=
-    exists_pow_finitePart_ofNormOne_eq_prod hνp hν.coe_apply_of_toFiniteIdele_eq_one
+  obtain ⟨N, hN, hpow⟩ := exists_pow_finitePart_ofNormOne_eq_prod hνp fun x hx ↦ by
+    rw [ContinuousMonoidHom.comp_toFun, Circle.coe_toUnitsHom_apply]
+    exact hν.coe_apply_of_toFiniteIdele_eq_one x hx
   obtain ⟨γ, hγ, hγpow⟩ := hpow (unitsOfAdicCompletion E w ϖ)
   rw [hνy, Units.val_one, one_pow, prod_zpow_neg_normOneInfinityType_of_support hsupp,
     ← map_zpow₀] at hγpow

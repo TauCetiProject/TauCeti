@@ -22,6 +22,10 @@ along `y ↦ y / conj y`. The modulus exponent is zero, so the embedding exponen
 The weight and pullback conventions are those of `New.AutChar.HasWeight` and
 `New.AutChar.HasWeight.baseChange_mul_upsilon_zpow_inv_apply` in lsernau/grh-lean,
 `grh/src/Lib/ClassField/Avatar/HeckeBaseChange.lean` at `72fead1`.
+`TauCeti.GlobalNumberFields.HeckeCharacter.prod_zpow_neg_normOneInfinityType_of_support` is
+adapted from a step of the proof of `New.AutChar.exists_pair_heckeCoeff_ne` in
+`grh/src/Lib/GaloisRep/Main/AllRanks.lean` of lsernau/grh-lean at
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

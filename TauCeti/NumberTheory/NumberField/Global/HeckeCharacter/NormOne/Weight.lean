@@ -57,6 +57,10 @@ predicate.
   `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
   [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
   at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
+* `TauCeti.CMType.HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one` is adapted from a step of
+  the proof of `New.AutChar.exists_pair_heckeCoeff_ne` in `grh/src/Lib/GaloisRep/Main/AllRanks.lean`
+  of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
+  `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -121,6 +125,21 @@ theorem HasWeightTamePart.apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
     hx ▸ (integralUnits (𝓞 E) E).one_mem
   refine h.apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ ?_
   simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
+
+/-- At a norm-one idele `x` with trivial finite part, the value of `χ` in `ℂ` is the product of
+the powers `e` (read in `Φ`) of the default archimedean coordinates of `x`. -/
+theorem HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    ((χ x : Circle) : ℂ) = ∏ w, InfinitePlace.Completion.extensionEmbedding w
+      (w.ideleInfiniteCoord x.val : w.Completion) ^ Φ.weightToDefault e w := by
+  rw [h.apply_of_toFiniteIdele_eq_one x hx, CMType.normOneWeightCharacter_def,
+    normOneWeightCharacter_apply]
+  -- The coercion `Circle → ℂ` is not syntactically `Circle.coeHom`, so `map_prod` only applies
+  -- after restating the product through it.
+  rw [show ((∏ w, w.normOneCircleCoord x ^ Φ.weightToDefault e w : Circle) : ℂ) =
+      ∏ w, ((w.normOneCircleCoord x : ℂ) ^ Φ.weightToDefault e w) from
+    map_prod Circle.coeHom _ _]
+  exact Finset.prod_congr rfl fun w _ ↦ congrArg (· ^ _) (w.coe_normOneCircleCoord x)
 
 /-- The trivial character has weight `0` and trivial tame part. -/
 theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
