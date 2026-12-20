@@ -13,7 +13,6 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.SquareClass
-import TauCeti.NumberTheory.LocalField.Squares
 
 /-!
 # Square classes of a local field with odd residue characteristic
@@ -58,13 +57,6 @@ theorem exists_integerUnit_not_isSquare_residue (h2 : IsUnit (2 : 𝒪[K])) :
   apply ha
   have hs' : IsSquare aunit := by simpa only [hu] using hs
   exact (Units.isSquare_coe_iff).mpr hs'
-
-/-- Multiplying an integer unit by a uniformizer gives another nonsquare class. -/
-theorem not_isSquare_integerUnit_mul_uniformizer (u : 𝒪[K]ˣ) {π : Kˣ}
-    (hπ : IsUniformizer (K := K) π) :
-    ¬IsSquare (Units.map ((Subring.subtype 𝒪[K] : 𝒪[K] →+* K).toMonoidHom) u * π) := by
-  rw [mul_comm]
-  exact not_isSquare_mul_of_isUniformizer_of_even_toAdd_normalizedValuation hπ (by simp)
 
 /-- **The four square classes at odd residue characteristic.** If `u` has nonsquare
 residue and `π` is any uniformizer, the classes of `1`, `u`, `π`, and `uπ` exhaust the
