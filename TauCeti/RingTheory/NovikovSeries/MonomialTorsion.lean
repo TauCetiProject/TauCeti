@@ -106,20 +106,22 @@ theorem exists_monomial_homotopy_iff [Nontrivial R] {g : H} (hg : 0 ≤ N g)
         (x : NovikovSeries R H N))) ↔ N g ≤ C := by
   constructor
   · rintro ⟨h, -, hbound, hd, -⟩
-    have he : h 1 = h 1 * single g (u : R) * single (-g) (↑u⁻¹ : R) := by simp [mul_assoc]
-    rw [hd, Subring.coe_one, one_mul] at he
+    have he : h 1 = single (-g) (↑u⁻¹ : R) := by
+      rw [← val_inv_unitsSingle]
+      apply Units.eq_inv_of_mul_eq_one_right
+      rw [val_unitsSingle, hd, Subring.coe_one]
     have h1 := hbound 0 1 (mem_periodIdeal.mpr
       (mem_periodFiltration.mpr (mem_nonnegSubring.mp (1 : nonnegSubring R N).property)))
     rw [he, single_mem_periodFiltration_iff, map_neg, zero_sub] at h1
     exact neg_le_neg_iff.mp (h1.resolve_left u⁻¹.ne_zero)
   · intro hC
+    let f := ContinuousLinearMap.toSpanSingleton (nonnegSubring R N)
+      (single (-g) (↑u⁻¹ : R) : NovikovSeries R H N)
     have happ (x : nonnegSubring R N) :
-        LinearMap.toSpanSingleton (nonnegSubring R N) (NovikovSeries R H N)
-            (single (-g) (↑u⁻¹ : R)) x =
-          (x : NovikovSeries R H N) * single (-g) (↑u⁻¹ : R) := by
-      rw [LinearMap.toSpanSingleton_apply, Subring.smul_def, smul_eq_mul]
-    refine ⟨LinearMap.toSpanSingleton _ _ (single (-g) (↑u⁻¹ : R)), ?_, ?_, ?_, ?_⟩
-    · exact (continuous_subtypeVal.mul continuous_const).congr fun x => (happ x).symm
+        f.toLinearMap x = (x : NovikovSeries R H N) * single (-g) (↑u⁻¹ : R) := by
+      rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.toSpanSingleton_apply,
+        Subring.smul_def, smul_eq_mul]
+    refine ⟨f.toLinearMap, f.continuous, ?_, ?_, ?_⟩
     · intro D x hx
       rw [happ]
       apply antitone_periodFiltration (sub_le_sub_left hC D)
@@ -128,9 +130,11 @@ theorem exists_monomial_homotopy_iff [Nontrivial R] {g : H} (hg : 0 ≤ N g)
           (single_mem_periodFiltration (-g) (↑u⁻¹ : R))
     · intro x
       rw [happ]
-      simp [mul_assoc]
+      simpa only [val_inv_unitsSingle, val_unitsSingle] using
+        Units.inv_mul_cancel_right (x : NovikovSeries R H N) (unitsSingle g u)
     · intro x
       rw [happ, Subring.coe_mul]
-      simp [mul_assoc]
+      simpa only [val_inv_unitsSingle, val_unitsSingle] using
+        Units.mul_inv_cancel_right (x : NovikovSeries R H N) (unitsSingle g u)
 
 end TauCeti.NovikovSeries

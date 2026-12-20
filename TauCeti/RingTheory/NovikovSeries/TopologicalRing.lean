@@ -802,7 +802,8 @@ theorem periodIdeal_eq_span_single {g : H} (hg : 0 ≤ N g) (u : Rˣ) :
     rw [map_neg, add_neg_cancel] at h
     refine Ideal.mem_span_singleton'.mpr
       ⟨⟨_, mem_nonnegSubring.mpr (mem_periodFiltration.mp h)⟩, Subtype.ext ?_⟩
-    simp [mul_assoc]
+    simpa only [Subring.coe_mul, val_inv_unitsSingle, val_unitsSingle] using
+      Units.inv_mul_cancel_right (x : NovikovSeries R H N) (unitsSingle g u)
   · exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr
       (mem_periodIdeal.mpr (single_mem_periodFiltration g (u : R))))
 
