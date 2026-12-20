@@ -113,7 +113,7 @@ private def centralSq : Subgroup (PresentedGroup slRelators) :=
   Subgroup.zpowers (.of 0 ^ 2)
 
 private instance : centralSq.Normal :=
-  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 of_zero_sq_mem_center)
+  Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 slRelators_of_zero_sq_mem_center)
 
 /-- The map of the amalgam modulo `s²` onto `PSL(2, ℤ)`. -/
 private def quotientToPSL : PresentedGroup slRelators ⧸ centralSq →* PSL(2, ℤ) :=
@@ -129,7 +129,7 @@ private def triangleToQuotient : TriangleGroup 3 2 0 →* PresentedGroup slRelat
   TriangleGroup.lift (.of 1 : PresentedGroup slRelators) (.of 0 : PresentedGroup slRelators)
     ((.of 1 : PresentedGroup slRelators)⁻¹ * (.of 0 : PresentedGroup slRelators)⁻¹ :
       PresentedGroup slRelators)
-    (by rw [← QuotientGroup.mk_pow, ← of_zero_sq, QuotientGroup.eq_one_iff]
+    (by rw [← QuotientGroup.mk_pow, ← slRelators_of_zero_sq, QuotientGroup.eq_one_iff]
         exact Subgroup.mem_zpowers _)
     (by rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
         exact Subgroup.mem_zpowers _)
@@ -162,7 +162,7 @@ private theorem presentationHom_injective : Function.Injective presentationHom :
   have hp' : p ∈ centralSq := (QuotientGroup.eq_one_iff p).1 hq
   obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 hp'
   have h4 : ((.of 0 : PresentedGroup slRelators) ^ 2) ^ (2 : ℤ) = 1 := by
-    rw [zpow_ofNat, ← pow_mul, of_zero_pow_four]
+    rw [zpow_ofNat, ← pow_mul, slRelators_of_zero_pow_four]
   obtain ⟨m, rfl | rfl⟩ := Int.even_or_odd' k
   · rw [_root_.zpow_mul, h4, one_zpow]
   · rw [_root_.zpow_add_one, _root_.zpow_mul, h4, one_zpow, one_mul, map_pow,
