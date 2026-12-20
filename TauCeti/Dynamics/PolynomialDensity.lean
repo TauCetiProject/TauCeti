@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.MatrixPath
+public import TauCeti.Analysis.Polynomial.Matrix.Basic
 public import TauCeti.Dynamics.ClosedOrbitReturns
-public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.Topology.Algebra.Group.MatrixCoordinates
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Polynomial.Recurrence
 
@@ -92,18 +92,18 @@ theorem eval_matrix_eq_zero_of_stabilizer_of_orbit_subset_omegaLimit
     (hρ : Continuous ρ)
     (hp : ∀ i j, ∃ p : ℝ[X], ∀ t : ℝ, p.eval t = (ρ (⟨u t, hu t⟩ : H)⁻¹).val i j)
     {P : MvPolynomial (ι × ι) ℝ}
-    (hz : ∀ a ∈ stabilizer H x, MvPolynomial.eval (Function.uncurry (ρ a).val) P = 0)
-    (a : H) : MvPolynomial.eval (Function.uncurry (ρ a).val) P = 0 := by
+    (hz : ∀ a ∈ stabilizer H x, MvPolynomial.eval (matrixCoordinates ρ a) P = 0)
+    (a : H) : MvPolynomial.eval (matrixCoordinates ρ a) P = 0 := by
   choose p he using hp
   let D (ij : ι × ι) := (p ij.1 ij.2).natDegree
   have hm : IsPolynomialPath (Finset.univ.sup D)
       (fun t ↦ Function.uncurry (ρ (⟨u t, hu t⟩ : H)⁻¹).val) :=
     ⟨fun ⟨i, j⟩ ↦ ⟨p i j, Finset.le_sup (f := D) (Finset.mem_univ (i, j)), he i j⟩⟩
   refine eval_eq_zero_of_stabilizer_of_orbit_subset_omegaLimit hd hH ho hu
-    (c := fun b ↦ Function.uncurry (ρ b).val) ?_ (d := Finset.univ.sup D) ?_ hz a
-  · exact continuous_pi fun ij ↦ (Units.continuous_val.comp hρ).matrix_elem ij.1 ij.2
+    (c := matrixCoordinates ρ) ?_ (d := Finset.univ.sup D) ?_ hz a
+  · exact continuous_matrixCoordinates hρ
   · intro b
-    simp only [map_mul, Matrix.GeneralLinearGroup.coe_mul]
+    simp only [matrixCoordinates_def, map_mul, Units.val_mul]
     exact hm.matrix_mul (N := fun _ ↦ (ρ b).val) (IsPolynomialPath.const _)
 
 end TauCeti

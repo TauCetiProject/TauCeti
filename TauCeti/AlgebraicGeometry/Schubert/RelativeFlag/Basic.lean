@@ -70,6 +70,8 @@ Grassmannian.
   affine opens.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleToBase_iff`: a property local on the target holds for
   `flagBundle E q ⟶ X` exactly when it holds over every affine open.
+* `AlgebraicGeometry.Scheme.Modules.isPullback_flagBundleToBase_iff`: a square with the structure
+  morphism as its left side is Cartesian exactly when it is Cartesian over every affine open.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleι_flagBundleπ`,
   `AlgebraicGeometry.Scheme.Modules.isPullback_flagBundleπ` and
   `AlgebraicGeometry.Scheme.Modules.flagBundleπ_toBase`: over an affine open `U`, the projection is
@@ -88,7 +90,10 @@ Grassmannian.
 ## Source
 
 The construction is adapted from `Grassmannians.Refinement.relativeFlag` in Richard Eager's
-unpublished Lean formalization of Grassmannians.
+unpublished Lean formalization of Grassmannians. The affine pullback criterion adapts the
+descent step of his `Grassmannians.Refinement.GapAtlas.isPullback_toFlag` and follows
+`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackTildeGrassmannianHom` for the comparison of
+the charts over affine opens with the pullbacks.
 -/
 
 public section
@@ -384,6 +389,32 @@ theorem flagBundleToBase_iff (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAt
   -- `Spec Γ(X, U) ≅ U`
   exact (flagBundleGluingData E q).toBase_mem P fun U ↦
     (P.cancel_right_of_respectsIso _ U.property.isoSpec.inv).mpr (h U)
+
+variable {E q} in
+/-- A square with the structure morphism of the flag bundle on the left is Cartesian if and only
+if the corresponding square for the flag scheme of sections over every affine open is Cartesian.
+In particular, this tests whether a flag bundle represents the pullback of a morphism `p` along
+a family `f`. -/
+theorem isPullback_flagBundleToBase_iff {Y Z : Scheme.{u}} {g : flagBundle E q ⟶ Y}
+    {p : Y ⟶ Z} {f : X ⟶ Z} :
+    IsPullback g (flagBundleToBase E q) p f ↔
+      ∀ U : X.affineOpens, IsPullback (flagBundleι E q U ≫ g)
+        (flagScheme Γ(X, U.val) Γ(E, U.val) q).hom p (U.property.fromSpec ≫ f) := by
+  constructor
+  · exact fun H U ↦ (isPullback_flagBundleι_fromSpec E q U).flip.paste_horiz H
+  intro H
+  let 𝒰 := AffineOpenCover.ofIsOpenCover _ (iSup_affineOpens_eq_top X) fun U ↦ U.property
+  refine IsPullback.flip (Scheme.isPullback_of_openCover _ _ _ _ 𝒰.openCover fun U ↦ ?_)
+  have hc := (isPullback_flagBundleι_fromSpec E q U).flip
+  -- The cover uses the chosen pullback of the structure map along `Spec Γ(X, U) ⟶ X`.
+  -- Identify it with the flag scheme of the sections using both projections.
+  dsimp only [Scheme.Cover.pullbackHom, Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover,
+    PreZeroHypercover.pullback₁_f, 𝒰, AffineOpenCover.openCover_f,
+    AffineOpenCover.ofIsOpenCover_f]
+  exact (H U).flip.of_iso hc.isoPullback (.refl _) (.refl _) (.refl _)
+    ((Category.comp_id _).trans hc.isoPullback_hom_snd.symm)
+    ((Category.comp_id _).trans (hc.isoPullback_hom_fst_assoc _).symm)
+    (Category.id_comp _).symm (by simp)
 
 /-- **The flag bundle of the empty list is the base.** For the empty list of ranks,
 `flagBundle E q ⟶ X` is an isomorphism. -/

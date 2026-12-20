@@ -39,6 +39,7 @@ coefficients.
 
 ## Main results
 
+* `TauCeti.latticePoint_injective`: distinct integer vectors have distinct lattice points.
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
   the cells of side `R⁻¹` containing `x` tend to `x`.
@@ -93,6 +94,15 @@ theorem latticePoint_zero {ι : Type*} : latticePoint (0 : ι → ℤ) = 0 := by
 theorem latticePoint_neg {ι : Type*} (j : ι → ℤ) : latticePoint (-j) = -latticePoint j := by
   ext i
   simp
+
+/-- Distinct integer vectors have distinct lattice points. -/
+theorem latticePoint_injective {ι : Type*} : Function.Injective (latticePoint (ι := ι)) :=
+  fun _ _ h ↦ funext fun i ↦ by simpa using congrArg (· i) h
+
+/-- A lattice point is the origin only for the zero integer vector. -/
+@[simp]
+theorem latticePoint_eq_zero_iff {ι : Type*} {j : ι → ℤ} : latticePoint j = 0 ↔ j = 0 :=
+  latticePoint_injective.eq_iff' latticePoint_zero
 
 /-- The lattice point of the integer vector `m eᵢ` is the vector `m eᵢ` of `EuclideanSpace ℝ ι`. -/
 @[simp]
