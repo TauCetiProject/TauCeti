@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Equivalence
@@ -81,3 +82,18 @@ noncomputable instance [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u}
 noncomputable example (e : S ≃+* S) : Abelian (FrobeniusModuleCat e.toRingHom) := inferInstance
 
 end TauCeti.FrobeniusModuleCat
+
+open CategoryTheory CategoryTheory.Limits TauCeti
+
+variable {R : Type u} [CommRing R] {σ : R →+* R}
+
+/-- Forgetting the Frobenius splits a short exact sequence with projective quotient carrier. -/
+noncomputable def CategoryTheory.ShortComplex.ShortExact.splittingForgetOfProjective
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
+    [hp : Module.Projective R S₀.X₃.carrier] :
+    (S₀.map (FrobeniusModuleCat.forget σ)).Splitting := by
+  have : Module.Projective R ((S₀.map (FrobeniusModuleCat.forget σ)).X₃) := hp
+  have : Mono S₀.f := hS.mono_f
+  have : Epi S₀.g := hS.epi_g
+  exact (hS.map (FrobeniusModuleCat.forget σ)).splittingOfProjective

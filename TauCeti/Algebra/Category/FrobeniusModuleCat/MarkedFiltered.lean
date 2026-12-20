@@ -443,28 +443,27 @@ theorem extendScalarsSplitStepIso_proj_assoc (f : R →+* S) (hf : f.comp σ = �
 
 end SplitBaseChange
 
-section AbelianBase
+section BalancedBase
 
-variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+variable [Balanced (FrobeniusModuleCat σ)]
 
-/-- Under graded Hom-vanishing `Hom(Pⱼ, Pᵢ) = 0` for `i < j`, there is no nonzero map from `Pⱼ`
-into any filtration step `Mₖ` with `k ≤ j`. -/
-theorem subsingleton_hom_step_of_lt
-    (hHom : ∀ i j : Fin n, i < j → Subsingleton (P j ⟶ P i))
-    (M : MarkedFilteredModule P) (j : Fin n) :
-    ∀ k : Fin (n + 1), k.val ≤ j.val → Subsingleton (P j ⟶ M.step k) :=
-  Fin.induction
-    (fun _ ↦ ⟨fun a b ↦ M.isZero_zero.eq_of_tgt a b⟩)
-    (fun i ih hk ↦ by
-      have := ih (Nat.le_of_succ_le hk)
-      have : Subsingleton (P j ⟶ P i) := hHom i j (Fin.lt_def.mpr (Nat.lt_of_succ_le hk))
+/-- Maps into a filtration step vanish if maps to each of its graded pieces vanish. -/
+theorem subsingleton_hom_step_of_subsingleton_gradedHom
+    (M : MarkedFilteredModule P) (X : FrobeniusModuleCat σ) (k : Fin (n + 1))
+    (hHom : ∀ i : Fin n, i.val < k.val → Subsingleton (X ⟶ P i)) :
+    Subsingleton (X ⟶ M.step k) := by
+  induction k using Fin.induction with
+  | zero => exact ⟨fun a b ↦ M.isZero_zero.eq_of_tgt a b⟩
+  | succ i ih =>
+      have := ih fun j hj ↦ hHom j (Nat.lt_succ_of_lt hj)
+      have := hHom i (Nat.lt_succ_self _)
       refine ⟨fun a b ↦ ?_⟩
       obtain ⟨c, hc⟩ := (M.shortExact i).exact.lift' (a - b) (Subsingleton.elim _ _)
-      exact sub_eq_zero.mp (by rw [← hc, Subsingleton.elim c 0, Limits.zero_comp]))
+      exact sub_eq_zero.mp (by rw [← hc, Subsingleton.elim c 0, Limits.zero_comp])
 
 /-- Under graded Hom-vanishing `Hom(Pⱼ, Pᵢ) = 0` for `i < j`, a marked morphism between two
 marked filtered modules is unique when it exists. -/
-theorem subsingleton_hom_of_lt
+theorem subsingleton_hom_of_subsingleton_gradedHom
     (hHom : ∀ i j : Fin n, i < j → Subsingleton (P j ⟶ P i))
     (M N : MarkedFilteredModule P) : Subsingleton (M ⟶ N) := by
   refine ⟨fun f g ↦ hom_ext fun k ↦ ?_⟩
@@ -479,9 +478,41 @@ theorem subsingleton_hom_of_lt
       rw [← cancel_epi (M.proj i), comp_zero, ← Category.assoc, hh]
       simp only [d, Preadditive.sub_comp, f.comm_proj, g.comm_proj, sub_self]
     obtain ⟨h', hh'⟩ := (N.shortExact i).exact.lift' h hh_proj
-    have := subsingleton_hom_step_of_lt hHom N i i.castSucc le_rfl
+    have := N.subsingleton_hom_step_of_subsingleton_gradedHom (P i) i.castSucc
+      fun j hj ↦ hHom j i (Fin.lt_def.mpr hj)
     exact sub_eq_zero.mp (hh.symm.trans (by rw [← hh', Subsingleton.elim h' 0,
       Limits.zero_comp, Limits.comp_zero]))
+
+/-- Every step map of a marked morphism is an isomorphism (by the short five lemma). -/
+instance isIso_stepMap {M N : MarkedFilteredModule P} (f : M ⟶ N) :
+    ∀ k : Fin (n + 1), IsIso (f.stepMap k) :=
+  Fin.induction
+    (IsZero.isIso M.isZero_zero N.isZero_zero (f.stepMap 0))
+    (fun i ih ↦ by
+      have := ih
+      let φ : M.stepComplex i ⟶ N.stepComplex i :=
+        { τ₁ := f.stepMap i.castSucc, τ₂ := f.stepMap i.succ, τ₃ := 𝟙 (P i),
+          comm₁₂ := (f.comm_incl i).symm, comm₂₃ := by simp [f.comm_proj i] }
+      exact ShortComplex.isIso₂_of_shortExact_of_isIso₁₃ φ (M.shortExact i) (N.shortExact i))
+
+/-- Marked filtered modules form a groupoid: every marked morphism is an isomorphism. -/
+instance : Groupoid (MarkedFilteredModule P) :=
+  Groupoid.ofIsIso fun {M N : MarkedFilteredModule P} (f : M ⟶ N) ↦ by
+    let e := isoMk (M := M) (N := N) (fun k ↦ asIso (f.stepMap k)) f.comm_incl f.comm_proj
+    have he : e.hom = f := hom_ext fun k ↦ isoMk_hom_stepMap _ _ _ k
+    exact he ▸ e.isIso_hom
+
+@[simp]
+theorem inv_stepMap {M N : MarkedFilteredModule P} (f : M ⟶ N) (k : Fin (n + 1)) :
+    (inv f).stepMap k = inv (f.stepMap k) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← comp_stepMap, IsIso.hom_inv_id, id_stepMap]
+
+end BalancedBase
+
+section AbelianBase
+
+variable [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
 
 /-- Finite generation of all graded pieces propagates to every filtration step. -/
 instance finite_step (M : MarkedFilteredModule P) [∀ i, Module.Finite R (P i).carrier] :
@@ -498,8 +529,8 @@ instance finite_step (M : MarkedFilteredModule P) [∀ i, Module.Finite R (P i).
 private def stepCarrierIsoProd (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] :
     (M.step i.succ).carrier ≅ ModuleCat.of R ((M.step i.castSucc).carrier × (P i).carrier) :=
-  (splittingForgetOfProjective (S₀ := M.stepComplex i) (M.shortExact i)
-    (hp := inferInstance)).isoBinaryBiproduct ≪≫ ModuleCat.biprodIsoProd _ _
+  ((M.shortExact i).splittingForgetOfProjective (hp := inferInstance)).isoBinaryBiproduct ≪≫
+    ModuleCat.biprodIsoProd _ _
 
 /-- Projectivity of all graded pieces propagates to every filtration step. -/
 instance projective_step (M : MarkedFilteredModule P) [∀ i, Module.Projective R (P i).carrier] :
@@ -518,34 +549,6 @@ theorem isFiniteProjective_top (M : MarkedFilteredModule P)
     [∀ i, Module.Finite R (P i).carrier] [∀ i, Module.Projective R (P i).carrier] :
     isFiniteProjective σ M.top :=
   isFiniteProjective_iff.mpr ⟨inferInstance, inferInstance⟩
-
-/-- Every step map of a marked morphism is an isomorphism (by the short five lemma). -/
-instance isIso_stepMap {M N : MarkedFilteredModule P} (f : M ⟶ N) :
-    ∀ k : Fin (n + 1), IsIso (f.stepMap k) :=
-  Fin.induction
-    (IsZero.isIso M.isZero_zero N.isZero_zero (f.stepMap 0))
-    (fun i ih ↦ by
-      have := ih
-      let φ : M.stepComplex i ⟶ N.stepComplex i :=
-        { τ₁ := f.stepMap i.castSucc, τ₂ := f.stepMap i.succ, τ₃ := 𝟙 (P i),
-          comm₁₂ := (f.comm_incl i).symm, comm₂₃ := by simp [f.comm_proj i] }
-      exact ShortComplex.isIso₂_of_shortExact_of_isIso₁₃ φ (M.shortExact i) (N.shortExact i))
-
-/-- Marked filtered modules form a groupoid: every marked morphism is an isomorphism. -/
-instance : Groupoid (MarkedFilteredModule P) where
-  inv f :=
-    { stepMap := fun k ↦ inv (f.stepMap k)
-      comm_incl := fun i ↦ by
-        rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, f.comm_incl]
-      comm_proj := fun i ↦ by rw [IsIso.inv_comp_eq, f.comm_proj] }
-  inv_comp f := hom_ext fun k ↦ IsIso.inv_hom_id (f.stepMap k)
-  comp_inv f := hom_ext fun k ↦ IsIso.hom_inv_id (f.stepMap k)
-
-@[simp]
-theorem inv_stepMap {M N : MarkedFilteredModule P} (f : M ⟶ N) (k : Fin (n + 1)) :
-    (inv f).stepMap k = inv (f.stepMap k) := by
-  apply IsIso.eq_inv_of_hom_inv_id
-  rw [← comp_stepMap, IsIso.hom_inv_id, id_stepMap]
 
 /-! ### Base change along commuting ring homomorphisms -/
 
@@ -841,7 +844,7 @@ theorem mk_eq_mk_iff {M N : MarkedFilteredModule P} :
 marked morphism between them. -/
 theorem mk_eq_mk_iff_nonempty_hom {M N : MarkedFilteredModule P} :
     mk M = mk N ↔ Nonempty (M ⟶ N) :=
-  mk_eq_mk_iff.trans ⟨fun ⟨e⟩ ↦ ⟨e.hom⟩, fun ⟨f⟩ ↦ ⟨asIso f⟩⟩
+  mk_eq_mk_iff.trans Groupoid.isIsomorphic_iff_nonempty_hom
 
 /-- Induction principle for `MarkedFormalTypeClasses`. -/
 @[elab_as_elim]
@@ -900,24 +903,21 @@ theorem mapGrading_trans (e₁ : ∀ i, P i ≅ Q i) (e₂ : ∀ i, Q i ≅ W i)
   induction x using ind with | h M => simp [MarkedFilteredModule.mapGrading_trans_obj]
 
 /-- Change of marking acts on isomorphism classes of marked filtered modules. -/
-instance : MulAction ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) where
+instance : SMul ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) where
   smul h := mapGrading fun i ↦ (h i).asIso
-  one_smul x := by induction x using ind with | h M => exact mapGrading_refl (mk M)
-  mul_smul h₁ h₂ x := by
-    induction x using ind with
-    | h M =>
-      have hmul : (fun i ↦ (h₁ i * h₂ i).asIso) = fun i ↦ (h₂ i).asIso ≪≫ (h₁ i).asIso :=
-        by simp only [Aut.mul_asIso]
-      -- Unfold `•` to `mapGrading` before rewriting with `hmul`.
-      change mapGrading (fun i ↦ (h₁ i * h₂ i).asIso) (mk M) =
-        mapGrading (fun i ↦ (h₁ i).asIso) (mapGrading (fun i ↦ (h₂ i).asIso) (mk M))
-      rw [hmul, mapGrading_trans]
 
 theorem smul_def (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses P) :
     h • x = mapGrading (fun i ↦ (h i).asIso) x := (rfl)
 
 @[simp] theorem smul_mk (h : (i : Fin n) → Aut (P i)) (M : MarkedFilteredModule P) :
     h • mk M = mk (h • M) := mapGrading_mk _ M
+
+theorem mk_surjective : Function.Surjective (mk (P := P)) := by
+  intro x
+  induction x using ind with | h M => exact ⟨M, rfl⟩
+
+instance : MulAction ((i : Fin n) → Aut (P i)) (MarkedFormalTypeClasses P) :=
+  mk_surjective.mulAction mk fun h M ↦ (smul_mk h M).symm
 
 /-- Every change of marking fixes the split basepoint. -/
 @[simp] theorem smul_basepoint (h : (i : Fin n) → Aut (P i)) :
@@ -1000,6 +1000,13 @@ end MarkedFormalTypeClasses
 end MarkedFilteredModule
 
 /-! ### Two-step cocycle witness -/
+
+instance projective_pair {R : Type u} [CommRing R] {σ : R →+* R}
+    (P₀ P₁ : FrobeniusModuleCat σ)
+    [Module.Projective R P₀.carrier] [Module.Projective R P₁.carrier] :
+    ∀ i, Module.Projective R (![P₀, P₁] i).carrier :=
+  Fin.forall_fin_two.mpr ⟨inferInstanceAs (Module.Projective R P₀.carrier),
+    inferInstanceAs (Module.Projective R P₁.carrier)⟩
 
 section TwoStep
 
@@ -1099,12 +1106,6 @@ def splitIsoOfSection (c : P₁.carrier →ₗ[R] P₀.carrier)
       biprod.desc (biprod.snd ≫ cocycleExtensionInl P₀ P₁ c) s := by
   rfl
 
-/-- The final summand maps by the chosen section. -/
-theorem inr_splitIsoOfSection_hom_stepMap_two (c : P₁.carrier →ₗ[R] P₀.carrier)
-    (s : P₁ ⟶ cocycleExtension P₀ P₁ c) (hs : s ≫ cocycleExtensionSnd P₀ P₁ c = 𝟙 P₁) :
-    biprod.inr ≫ (splitIsoOfSection P₀ P₁ c s hs).hom.stepMap 2 = s :=
-  biprod.inr_desc _ _
-
 /-- The zero cocycle represents the split marked filtration. -/
 theorem nonempty_ofCocycle_zero_iso_split :
     Nonempty (ofCocycle P₀ P₁ 0 ≅ split ![P₀, P₁]) := by
@@ -1140,9 +1141,7 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
       (fun k ↦ match k with
         | ⟨0, _⟩ => Iso.refl 0
         | ⟨1, _⟩ => Iso.refl P₀
-        | ⟨2, _⟩ => ⟨e.hom.τ₂, e.inv.τ₂,
-            congrArg ShortComplex.Hom.τ₂ e.hom_inv_id,
-            congrArg ShortComplex.Hom.τ₂ e.inv_hom_id⟩) ?_ ?_⟩
+        | ⟨2, _⟩ => ShortComplex.π₂.mapIso e) ?_ ?_⟩
     · intro i; fin_cases i
       · exact (Limits.isZero_zero _).eq_of_src _ _
       · have hi := e.hom.comm₁₂.symm
@@ -1153,11 +1152,6 @@ theorem MarkedFilteredModule.nonempty_iso_ofCocycle_iff (c₁ c₂ : P₁.carrie
       · have hp := e.hom.comm₂₃
         rw [h₃, Category.comp_id] at hp
         exact hp
-
-instance projective_pair [Module.Projective R P₀.carrier] [Module.Projective R P₁.carrier] :
-    ∀ i, Module.Projective R (![P₀, P₁] i).carrier :=
-  Fin.forall_fin_two.mpr ⟨inferInstanceAs (Module.Projective R P₀.carrier),
-    inferInstanceAs (Module.Projective R P₁.carrier)⟩
 
 /-- Two cocycle-extension marked classes coincide iff their cocycles differ by a coboundary
 `homFrobeniusSubOne P₁ P₀`. In particular, non-coboundary cocycles yield nontrivial marked

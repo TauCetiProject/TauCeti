@@ -103,16 +103,6 @@ theorem shortExact_map_extendScalars_iff
   have : (extendScalars f h).Faithful := faithful_extendScalars_of_faithfullyFlat f h hf
   exact CategoryTheory.ShortExact.shortExact_map_iff (extendScalars f h)
 
-/-- Forgetting the Frobenius splits a short exact sequence with projective quotient carrier. -/
-noncomputable def splittingForgetOfProjective
-    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
-    {S₀ : ShortComplex (FrobeniusModuleCat σ)} (hS : S₀.ShortExact)
-    [hp : Module.Projective R S₀.X₃.carrier] : (S₀.map (forget σ)).Splitting := by
-  have : Module.Projective R ((S₀.map (forget σ)).X₃) := hp
-  have : Mono S₀.f := hS.mono_f
-  have : Epi S₀.g := hS.epi_g
-  exact (hS.map (forget σ)).splittingOfProjective
-
 /-- Scalar extension preserves a short exact sequence of linearized Frobenius modules whose
 quotient term is projective over the base ring, because the underlying module sequence splits. -/
 theorem shortExact_map_extendScalars_of_projective
@@ -124,7 +114,7 @@ theorem shortExact_map_extendScalars_of_projective
   have : (extendScalars f h).Additive := additive_extendScalars f h
   have : Mono S₀.f := hS.mono_f
   have : Epi S₀.g := hS.epi_g
-  let hsplit := splittingForgetOfProjective hS
+  let hsplit := hS.splittingForgetOfProjective
   let e : (S₀.map (extendScalars f h)).map (forget τ) ≅
       (S₀.map (forget σ)).map (ModuleCat.extendScalars f) :=
     ShortComplex.mapNatIso S₀
