@@ -52,7 +52,7 @@ of `U(2)` is worked out in `TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Is
   of the kernel in the period lattice of the target.
 * `ContinuousMonoidHom.index_range_periodLatticeHom`: the same index, for the range of the induced
   map of period lattices.
-* `ContinuousMonoidHom.surjective_of_surjective_lieMap`: a homomorphism onto a connected
+* `ContinuousMonoidHom.surjective_of_surjective_lieMap`: a homomorphism to a connected
   commutative Lie group with surjective Lie map is surjective.
 
 ## References
@@ -114,7 +114,7 @@ private theorem lieExpAddMonoidHom_mem_map_ker_iff (f : G →ₜ* G')
     · rw [map_sub, mem_periodLattice_iff_lieExpAddMonoidHom.1 hX, sub_zero]
 
 omit [IsMulCommutative G] in
-/-- **Surjectivity from the Lie map.** A continuous homomorphism onto a connected commutative Lie
+/-- **Surjectivity from the Lie map.** A continuous homomorphism to a connected commutative Lie
 group whose Lie map is surjective is surjective. -/
 theorem surjective_of_surjective_lieMap [PreconnectedSpace G'] (f : G →ₜ* G')
     (hf : Function.Surjective (lieMap (I := I) (I' := I') f)) :

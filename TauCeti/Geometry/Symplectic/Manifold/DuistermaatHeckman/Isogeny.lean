@@ -25,8 +25,9 @@ of `μ` from that of `ν`.
 
 On the duals, measure volumes by the Lebesgue measures `vol_{𝔤*}` and `vol_{𝔮*}` for which the
 weight lattices have covolume one. The transpose `T : y ↦ y ∘ dφ` is a linear isomorphism
-`𝔮* → 𝔤*` with `T_* vol_{𝔮*} = |ker φ|⁻¹ vol_{𝔤*}`
-(`ContinuousMonoidHom.map_comp_dualMeasure_periodLatticeMap`), and the Duistermaat–Heckman
+`𝔮* → 𝔤*` (`ContinuousMonoidHom.dualGroupLieAlgebraEquiv`) with
+`T_* vol_{𝔮*} = |ker φ|⁻¹ vol_{𝔤*}`
+(`ContinuousMonoidHom.map_comp_dualMeasure_eq_inv_card_ker_smul`), and the Duistermaat–Heckman
 measure of `μ` is the pushforward along `T` of that of `ν`. So a density `f` of the
 Duistermaat–Heckman measure of `ν` over a set of values `C` becomes the density `f ∘ T⁻¹`, divided
 by `|ker φ|`, over `T(C)`
@@ -100,8 +101,9 @@ continuous homomorphism of compact commutative Lie groups, `G` connected, with b
 differential `dφ` at the identity, and let `μ = ν ∘ dφ` for maps `ν : M → 𝔮*` and `μ : M → 𝔤*`, as
 for the moment map of an action of `G` through `φ`. If over a set `C` of values the
 Duistermaat–Heckman measure of `ν` is `c` times the lattice-normalized measure with density `f`,
-then over the image `T(C)` under the transpose `T : y ↦ y ∘ dφ` the Duistermaat–Heckman measure of
-`μ` is `c / |ker φ|` times the lattice-normalized measure with density `f ∘ T⁻¹`. -/
+then over the image `T(C)` under the transpose `T : y ↦ y ∘ dφ`
+(`ContinuousMonoidHom.dualGroupLieAlgebraEquiv`) the Duistermaat–Heckman measure of `μ` is
+`c / |ker φ|` times the lattice-normalized measure with density `f ∘ T⁻¹`. -/
 theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp
     (σ : SmoothTwoForm 𝓘(ℝ, E') M) (φ : G →ₜ* Q)
     (hφ : Bijective ((φ : G →* Q).groupLieAlgebraMap I J)) {N : ℕ} [Fact (finrank ℝ E' = 2 * N)]
@@ -110,20 +112,14 @@ theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp
     {C : Set (StrongDual ℝ F)} (c : ENNReal) (f : StrongDual ℝ F → ENNReal)
     (hDH : (σ.duistermaatHeckmanMeasure N ν).restrict C =
       c • (isIntegralLattice_periodLatticeMap J Q).dualMeasure.withDensity f) :
-    let T : StrongDual ℝ F ≃L[ℝ] StrongDual ℝ E :=
-      (LinearEquiv.ofBijective ((φ : G →* Q).groupLieAlgebraMap I J).toLinearMap
-        hφ).toContinuousLinearEquiv.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-    (σ.duistermaatHeckmanMeasure N μ).restrict (T '' C) =
+    (σ.duistermaatHeckmanMeasure N μ).restrict (φ.dualGroupLieAlgebraEquiv hφ '' C) =
       (c * (Nat.card φ.ker : ENNReal)⁻¹) •
-        (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity fun y ↦ f (T.symm y) := by
-  intro T
+        (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
+          fun y ↦ f ((φ.dualGroupLieAlgebraEquiv hφ).symm y) := by
+  set T := φ.dualGroupLieAlgebraEquiv hφ
   have hT : ⇑T = fun y : StrongDual ℝ F ↦
-      (y.comp ((φ : G →* Q).groupLieAlgebraMap I J) : StrongDual ℝ E) := by
-    -- `T` is built on `GroupLieAlgebra`, a type synonym of the model spaces, so the `simp` lemmas
-    -- for `arrowCongr` and `ofBijective` do not match it syntactically; `arrowCongr_apply` applies
-    -- after unfolding the synonym.
-    ext y ξ
-    exact ContinuousLinearEquiv.arrowCongr_apply _ _ y ξ
+      (y.comp ((φ : G →* Q).groupLieAlgebraMap I J) : StrongDual ℝ E) :=
+    funext (φ.dualGroupLieAlgebraEquiv_apply hφ)
   let e : StrongDual ℝ F ≃ᵐ StrongDual ℝ E := T.toHomeomorph.toMeasurableEquiv
   have he : ⇑e = ⇑T := by simp [e]
   have he_symm : ⇑e.symm = ⇑T.symm := by simp [e]
@@ -137,7 +133,7 @@ theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_comp
     rw [hmap, e.restrict_map, he, Set.preimage_image_eq C T.injective]
   -- Transport the density along `e` and compare the two lattice-normalized measures.
   rw [hres, hDH, Measure.map_smul, e.map_withDensity, he_symm, he, hT,
-    ContinuousMonoidHom.map_comp_dualMeasure_periodLatticeMap φ hφ, withDensity_smul_measure,
+    ContinuousMonoidHom.map_comp_dualMeasure_eq_inv_card_ker_smul φ hφ, withDensity_smul_measure,
     smul_smul]
   exact e.measurable.aemeasurable
 
@@ -169,7 +165,8 @@ so that `μ = ν ∘ dφ` is the moment map of `G`. Let `C ⊆ 𝔮*` be an open
 the stabilizer in `G` of every point is exactly `ker φ`, and present each reduced space
 `X_c = ν⁻¹(c) / G` with its reduced form `τ_c`, as in
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.duistermaatHeckmanMeasure_restrict_eq_withDensity`.
-Then over the image `T(C)` of `C` under the transpose `T : y ↦ y ∘ dφ`, the Duistermaat–Heckman
+Then over the image `T(C)` of `C` under the transpose `T : y ↦ y ∘ dφ`
+(`ContinuousMonoidHom.dualGroupLieAlgebraEquiv`), the Duistermaat–Heckman
 measure of `μ` is the Lebesgue measure for which the weight lattice of `G` has covolume one, with
 density `(2π)ⁿ vol(X_c, τ_c) / |ker φ|` at `T c`. -/
 theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny
@@ -193,15 +190,13 @@ theorem duistermaatHeckmanMeasure_restrict_image_eq_smul_withDensity_of_isogeny
     (hfib : ∀ c ∈ C, ∀ p p', π c p = π c p' ↔ ∃ g : G, g • i c p = i c p')
     (hτ : ∀ c ∈ C, TauCeti.mpullback IP J'' (π c) (τ c).val =
       TauCeti.mpullback IP 𝓘(ℝ, E') (i c) σ.val) :
-    let T : StrongDual ℝ F ≃L[ℝ] StrongDual ℝ E :=
-      (LinearEquiv.ofBijective ((φ : G →* Q).groupLieAlgebraMap I J).toLinearMap
-        hφ).toContinuousLinearEquiv.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
     (σ.duistermaatHeckmanMeasure N fun x ↦ (LinearMap.toContinuousLinearMap
         ((ν x).comp ((φ : G →* Q).groupLieAlgebraMap I J).toLinearMap) : StrongDual ℝ E)).restrict
-        (T '' C) =
+        (φ.dualGroupLieAlgebraEquiv hφ '' C) =
       (ENNReal.ofReal (2 * Real.pi) ^ n * (Nat.card φ.ker : ENNReal)⁻¹) •
         (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
-          fun y ↦ C.indicator (fun c ↦ (τ c).liouvilleMeasure r univ) (T.symm y) := by
+          fun y ↦ C.indicator (fun c ↦ (τ c).liouvilleMeasure r univ)
+            ((φ.dualGroupLieAlgebraEquiv hφ).symm y) := by
   have hφs : Surjective φ := φ.surjective_of_surjective_lieMap
     ((φ.bijective_lieMap_iff_bijective_groupLieAlgebraMap.2 hφ).2)
   -- Over `C` the effective group `Q` acts freely, with the same orbits as `G`.

@@ -21,7 +21,8 @@ the order of the kernel:
 
 `(y ↦ y ∘ df)_* vol_{𝔤'*} = |ker f|⁻¹ vol_{𝔤*}`
 
-(`ContinuousMonoidHom.map_comp_dualMeasure_periodLatticeMap`).
+(`ContinuousMonoidHom.map_comp_dualMeasure_eq_inv_card_ker_smul`). The transpose is packaged as
+a continuous linear equivalence `𝔤'* ≃ 𝔤*` (`ContinuousMonoidHom.dualGroupLieAlgebraEquiv`).
 
 Indeed `df` maps `Λ_ℤ(G)` injectively onto a sublattice of `Λ_ℤ(G')` of index `|ker f|`
 (`ContinuousMonoidHom.index_range_periodLatticeHom`), so this is the general comparison of
@@ -37,7 +38,9 @@ density.
 
 ## Main results
 
-* `ContinuousMonoidHom.map_comp_dualMeasure_periodLatticeMap`: the transpose of the differential
+* `ContinuousMonoidHom.dualGroupLieAlgebraEquiv`: the transpose `y ↦ y ∘ df` of a bijective
+  differential, as a continuous linear equivalence of the duals.
+* `ContinuousMonoidHom.map_comp_dualMeasure_eq_inv_card_ker_smul`: the transpose of the differential
   carries the lattice-normalized measure of `𝔤'*` to `|ker f|⁻¹` times that of `𝔤*`.
 -/
 
@@ -54,12 +57,41 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [FiniteDimensional ℝ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
-  [FiniteDimensional ℝ E'] [LieGroup I' ∞ G']
+
+/-- The transpose `y ↦ y ∘ df` of the differential `df : 𝔤 → 𝔤'` at the identity of a continuous
+homomorphism `f : G → G'`, as a continuous linear equivalence `𝔤'* ≃ 𝔤*` when `df` is
+bijective. -/
+def dualGroupLieAlgebraEquiv (f : G →ₜ* G')
+    (hf : Function.Bijective ((f : G →* G').groupLieAlgebraMap I I')) :
+    StrongDual ℝ E' ≃L[ℝ] StrongDual ℝ E :=
+  (LinearEquiv.ofBijective ((f : G →* G').groupLieAlgebraMap I I').toLinearMap
+    hf).toContinuousLinearEquiv.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)
+
+/-- The transpose of a bijective differential sends `y` to `y ∘ df`. -/
+@[simp]
+theorem dualGroupLieAlgebraEquiv_apply (f : G →ₜ* G')
+    (hf : Function.Bijective ((f : G →* G').groupLieAlgebraMap I I')) (y : StrongDual ℝ E') :
+    dualGroupLieAlgebraEquiv f hf y =
+      (y.comp ((f : G →* G').groupLieAlgebraMap I I') : StrongDual ℝ E) := by
+  -- `GroupLieAlgebra` is a type synonym of the model spaces, so the `simp` lemmas for `arrowCongr`
+  -- and `ofBijective` do not match syntactically; `arrowCongr_apply` applies after unfolding it.
+  ext ξ
+  exact ContinuousLinearEquiv.arrowCongr_apply _ _ y ξ
+
+/-- The inverse of the transpose of a bijective differential is characterized by
+`(T⁻¹ y) ∘ df = y`. -/
+@[simp]
+theorem dualGroupLieAlgebraEquiv_symm_apply_comp_groupLieAlgebraMap (f : G →ₜ* G')
+    (hf : Function.Bijective ((f : G →* G').groupLieAlgebraMap I I')) (y : StrongDual ℝ E) :
+    (((dualGroupLieAlgebraEquiv f hf).symm y).comp ((f : G →* G').groupLieAlgebraMap I I') :
+      StrongDual ℝ E) = y := by
+  rw [← dualGroupLieAlgebraEquiv_apply f hf, ContinuousLinearEquiv.apply_symm_apply]
+
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E'] [LieGroup I' ∞ G']
   [T2Space G] [BoundarylessManifold I G] [T2Space G'] [BoundarylessManifold I' G']
 
 variable [IsMulCommutative G] [IsMulCommutative G'] [PreconnectedSpace G]
@@ -72,7 +104,7 @@ of compact commutative Lie groups, with `G` connected, whose differential `df` a
 bijective. Then the transpose `y ↦ y ∘ df` carries the Lebesgue measure on `𝔤'*` normalized by the
 weight lattice of `G'` to `|ker f|⁻¹` times the Lebesgue measure on `𝔤*` normalized by the weight
 lattice of `G`. -/
-theorem map_comp_dualMeasure_periodLatticeMap (f : G →ₜ* G')
+theorem map_comp_dualMeasure_eq_inv_card_ker_smul (f : G →ₜ* G')
     (hf : Function.Bijective ((f : G →* G').groupLieAlgebraMap I I')) :
     (isIntegralLattice_periodLatticeMap I' G').dualMeasure.map
         (fun y : StrongDual ℝ E' ↦

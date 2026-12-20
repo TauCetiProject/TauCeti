@@ -66,8 +66,8 @@ a character `χ` acts by `exp(ξ) · z = e^{i α_χ(ξ)} z`.
   the period lattice is a full lattice, and `𝔤` is its real scalar extension.
 * `TauCeti.mulInvariantExp_two_pi_smul_eq_one_iff`, `TauCeti.isIntegralLattice_periodLatticeMap`:
   the same description and integrality of the period lattice in `T₁G`.
-* `TauCeti.exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one`: periods have
-  integer coordinates in the dual basis of a basis of the period lattice.
+* `TauCeti.exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one`: each
+  functional of the basis dual to a basis of the period lattice takes integer values at periods.
 * `ContinuousMonoidHom.lieMap_mem_periodLattice`: continuous homomorphisms preserve period lattices.
 * `ContinuousMonoidHom.periodLatticeHom`, `ContinuousMonoidHom.periodLatticeMap_periodLatticeHom`:
   the induced map of period lattices, which in the model vector spaces is the differential at the
@@ -230,8 +230,9 @@ theorem isIntegralLattice_periodLatticeMap : Toric.IsIntegralLattice (periodLatt
     (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint) fun _ ↦ rfl).1 isIntegralLattice_periodLattice
 
-/-- **Periods have integer coordinates in the dual basis.** If `exp (2π v) = 1`, the coordinates of
-`v` in the basis of `𝔤*` dual to a basis `b` of the period lattice are integers. -/
+/-- **Periods have integer coordinates.** If `exp (2π v) = 1`, each functional of the basis of `𝔤*`
+dual to a basis `b` of the period lattice takes an integer value at `v`; that is, `v` has integer
+coordinates in `b`. -/
 theorem exists_dualBasis_apply_eq_intCast_of_mulInvariantExp_two_pi_smul_eq_one {ι : Type*}
     [Finite ι] (b : Module.Basis ι ℤ (periodLattice I G)) {v : E}
     (hv : mulInvariantExp (I := I) (G := G) ((2 * π) • v) = 1) (j : ι) :
