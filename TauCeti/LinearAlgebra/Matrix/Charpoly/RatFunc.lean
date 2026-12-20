@@ -49,7 +49,7 @@ theorem det_map_mul_charmatrix_ne_zero [Fintype n] (B : Matrix n n K) {M : Matri
     (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero)
 
 /-- The rational characteristic matrix `X I - B` is invertible over `K(X)`. -/
-theorem isUnit_charmatrix_map_ratFunc [Fintype n] (B : Matrix n n K) :
+theorem isUnit_map_charmatrix_ratFunc [Fintype n] (B : Matrix n n K) :
     IsUnit ((charmatrix B).map (algebraMap K[X] (RatFunc K))) := by
   rw [isUnit_iff_isUnit_det, det_map_charmatrix_ratFunc]
   exact (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero).isUnit

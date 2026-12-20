@@ -239,7 +239,7 @@ theorem cartanExponents_adicOfIrreducible_X_rightFactorGaugeGL {B : Matrix (Fin 
     P₀.isUniformizer_iff_ord_eq_one.mpr Place.ord_adicOfIrreducible_X_self
   obtain ⟨ϖ, hϖ, hπ⟩ := P₀.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer hX_unif
   let π := Units.mk0 _ hX_unif.ne_zero
-  let C : GL (Fin n) (RatFunc K) := (isUnit_charmatrix_map_ratFunc B).unit
+  let C : GL (Fin n) (RatFunc K) := (isUnit_map_charmatrix_ratFunc B).unit
   have hC_zero : C.cartanExponents P₀.integers = 0 := by
     refine P₀.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero C (fun i j ↦ ?_) ?_
     · rw [IsUnit.unit_spec, Matrix.map_apply]
