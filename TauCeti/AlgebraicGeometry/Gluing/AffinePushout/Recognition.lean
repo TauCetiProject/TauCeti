@@ -63,10 +63,6 @@ theorem isPushout_base_SpecMap_of_surjective
     -- The functorial isomorphism has the same underlying map as the spectral map.
     convert congrArg (fun k : Spec D ⟶ _ ↦ k.base) he using 1 <;> rfl
 
-end CategoryTheory.IsPullback
-
-namespace TauCeti.AlgebraicGeometry
-
 variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y}
   {f : X ⟶ Z} {g : Y ⟶ Z}
 
@@ -83,7 +79,7 @@ theorem isPushout_base_of_isAffine
   all_goals
     exact Scheme.Hom.base_comp_base_eq_base_comp_base (Scheme.isoSpec_hom_naturality _)
 
-end TauCeti.AlgebraicGeometry
+end CategoryTheory.IsPullback
 
 namespace CategoryTheory.CommSq
 
@@ -121,7 +117,7 @@ theorem isGeometricPushout_of_isPullback_affineOpens (h : CommSq i j f g)
         (h.preimage_preimage_eq U).le).app_eq_appLE
     exact {
       toCommSq := h.restrict U.val
-      isPushout_base := TauCeti.AlgebraicGeometry.isPushout_base_of_isAffine hsTop
+      isPushout_base := hsTop.isPushout_base_of_isAffine
         (IsClosedImmersion.isAffine_surjective_of_isAffine (i ∣_ f ⁻¹ᵁ U.val)).2
       isPullback_app := fun V ↦ (h.isPullback_app_restrict_iff U.val rfl).mpr (hsec' _) }
   exact TauCeti.AlgebraicGeometry.IsGeometricPushout.of_iSup_eq_top h
