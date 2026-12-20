@@ -8,11 +8,14 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 
 /-!
-# Integral linearity of nonunital ring homomorphisms
+# Nonunital homomorphisms
 
 `NonUnitalRingHom.toIntNonUnitalAlgHom` regards a homomorphism of nonunital,
 nonassociative rings as a homomorphism of nonunital `ℤ`-algebras, using their canonical
 integer scalar actions.
+
+The linear map underlying an identity or composite nonunital algebra homomorphism is exposed by
+`NonUnitalAlgHom.toLinearMap_id` and `NonUnitalAlgHom.toLinearMap_comp`.
 -/
 
 public section
@@ -31,3 +34,24 @@ theorem toIntNonUnitalAlgHom_apply (f : R →ₙ+* A) (x : R) :
   rfl
 
 end NonUnitalRingHom
+
+namespace NonUnitalAlgHom
+
+variable {R A B C : Type*} [CommSemiring R]
+  [NonUnitalNonAssocSemiring A] [Module R A]
+  [NonUnitalNonAssocSemiring B] [Module R B]
+  [NonUnitalNonAssocSemiring C] [Module R C]
+
+/-- The linear map underlying the identity nonunital algebra homomorphism is the identity. -/
+@[simp]
+theorem toLinearMap_id : (NonUnitalAlgHom.id R A).toLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ (rfl)
+
+/-- The linear map underlying a composite of nonunital algebra homomorphisms is the composite of
+their underlying linear maps. -/
+@[simp]
+theorem toLinearMap_comp (g : B →ₙₐ[R] C) (f : A →ₙₐ[R] B) :
+    (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap :=
+  LinearMap.ext fun _ ↦ (rfl)
+
+end NonUnitalAlgHom
