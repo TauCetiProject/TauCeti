@@ -53,7 +53,11 @@ instance flat_quotient_fixedSubcomodule :
 
 /-- **Fixed vectors and change of coefficients.** Over a Dedekind domain, the fixed vectors of a
 flat comodule over a flat coalgebra stay a submodule after the tensor product with an arbitrary
-module. -/
+module.
+
+Flatness of the comodule cannot be dropped. Let the group `ℤ/2` act on `ℤ ⊕ ℤ/2` by the map
+`(a, b) ↦ (a, b + a)`. The fixed vectors are `2ℤ ⊕ ℤ/2`. The vector `(2, 0)` gives a nonzero element
+of their tensor product with `ℤ/2`, and its image in `(ℤ ⊕ ℤ/2) ⊗ ℤ/2` is zero. -/
 theorem lTensor_subtype_fixedSubcomodule_injective (N : Type*) [AddCommGroup N] [Module R N] :
     Function.Injective ((fixedSubcomodule R C M).toSubmodule.subtype.lTensor N) :=
   LinearMap.lTensor_injective_of_exact_of_flat (Submodule.mkQ _) (Submodule.mkQ_surjective _)
