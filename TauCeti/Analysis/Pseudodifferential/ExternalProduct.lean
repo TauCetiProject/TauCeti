@@ -317,20 +317,20 @@ theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
   · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
   · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
 
-/-- **Two small-cone cutoffs add up to at least `1`.** For `a, b ≥ 0` with `a + b ≠ 0` and
-`0 < |ε| ≤ 1`, `χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
+/-- **Two small-cone cutoffs add up to at least `1`.** For `a + b ≠ 0` and `0 < |ε| ≤ 1`,
+`χ(a / (ε² (a + b))) + χ(b / (ε² (a + b))) ≥ 1`. This is the small-cone form of
 `apply_div_add_eq_one_or`. -/
-theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b ≠ 0)
-    (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) :
+theorem one_le_apply_div_add_apply_div {a b ε : ℝ} (hab : a + b ≠ 0) (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) :
     1 ≤ χ (a / (ε ^ 2 * (a + b))) + χ (b / (ε ^ 2 * (a + b))) := by
-  have hab' : 0 < a + b := (add_nonneg ha hb).lt_of_ne' hab
-  have hd : 0 < ε ^ 2 * (a + b) := by positivity
-  have hd' : ε ^ 2 * (a + b) ≤ a + b :=
-    mul_le_of_le_one_left hab'.le (by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg ε) hε1)
-  rcases le_total b a with h | h
-  · rw [χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hd]; linarith)]
+  have h : a / (ε ^ 2 * (a + b)) + b / (ε ^ 2 * (a + b)) = 1 / ε ^ 2 := by
+    rw [← add_div, div_mul_cancel_right₀ hab, one_div]
+  have h1 : 1 ≤ 1 / ε ^ 2 :=
+    one_le_one_div (by positivity) (by rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg ε) hε1)
+  rcases le_total (1 / 2) (a / (ε ^ 2 * (a + b))) with h' | h'
+  · rw [χ.apply_eq_one_of_one_div_two_le h']
     linarith [χ.nonneg (b / (ε ^ 2 * (a + b)))]
-  · rw [χ.apply_eq_one_of_one_div_two_le (t := b / _) (by rw [le_div_iff₀ hd]; linarith)]
+  · rw [χ.apply_eq_one_of_one_div_two_le (t := b / _) (by linarith)]
     linarith [χ.nonneg (a / (ε ^ 2 * (a + b)))]
 
 /-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs is `1`, so the weighted sum

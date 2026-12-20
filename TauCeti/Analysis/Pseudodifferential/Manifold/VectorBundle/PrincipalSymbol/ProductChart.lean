@@ -832,7 +832,7 @@ theorem sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff
         (pow_pos (norm_pos_iff.2 (toDual_symm_comp_inverse_mvfderiv_ne_zero (he i) hx hξ)) 2)
         (sq_nonneg _)
   exact le_mul_of_one_le_right h.le
-    (χ.one_le_apply_div_add_apply_div (sq_nonneg _) (sq_nonneg _) hpos.ne' hε hε1)
+    (χ.one_le_apply_div_add_apply_div hpos.ne' hε hε1)
 
 /-- **One of the two cut-off scalars is positive, on a nonzero component.** In the setting of
 `TauCeti.sum_sum_le_sum_sum_mul_conicCutoff_add_sum_sum_mul_conicCutoff`, if the weights `wᵢⱼ`
