@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.MonoidAlgebra.Basis
+import Mathlib.Algebra.Algebra.Bilinear
+import Mathlib.LinearAlgebra.Basis.Bilinear
 
 /-!
 # Cyclic linear forms on a monoid algebra
@@ -48,17 +50,12 @@ theorem LinearMap.forall_map_mul_comm_monoidAlgebra_iff (T : MonoidAlgebra R M �
   refine ⟨fun h x y => ?_, fun h a b => ?_⟩
   · have := h (MonoidAlgebra.single x 1) (MonoidAlgebra.single y 1)
     rwa [MonoidAlgebra.single_mul_single, MonoidAlgebra.single_mul_single, mul_one] at this
-  · induction a using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add a a' ha ha' => simp only [add_mul, mul_add, map_add, ha, ha']
-    | single g r =>
-      induction b using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add b b' hb hb' => simp only [mul_add, add_mul, map_add, hb, hb']
-      | single k s =>
-        rw [MonoidAlgebra.single_mul_single, MonoidAlgebra.single_mul_single,
-          T.map_monoidAlgebra_single (g * k), T.map_monoidAlgebra_single (k * g), h g k,
-          mul_comm r s]
+  · -- The bilinear map `(a, b) ↦ T (a * b)` is symmetric, because it is symmetric on the basis.
+    let B := (LinearMap.mul R (MonoidAlgebra R M)).compr₂ T
+    have hB : B = B.flip :=
+      LinearMap.ext_basis (MonoidAlgebra.basis M R) (MonoidAlgebra.basis M R) fun x y ↦ by
+        simpa [B, MonoidAlgebra.single_mul_single] using h x y
+    simpa [B] using LinearMap.congr_fun₂ hB a b
 
 namespace MonoidAlgebra
 

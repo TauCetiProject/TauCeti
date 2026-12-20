@@ -59,10 +59,6 @@ namespace groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep.{u} k G}
 
-private theorem basis_constr_apply (f : G → A) (x : MonoidAlgebra k G) :
-    (MonoidAlgebra.basis G k).constr k f x = x.coeff.sum fun g a ↦ a • f g := by
-  rw [Module.Basis.constr_apply, MonoidAlgebra.basis_repr]
-
 /-- For a cocycle `f`, `∑_g θ_g • f (h * g) = ρ h (∑_g θ_g • f g) + (∑_g θ_g) • f h`. -/
 private theorem basis_constr_single_mul (f : cocycles₁ A) (h : G) (x : MonoidAlgebra k G) :
     (MonoidAlgebra.basis G k).constr k (f : G → A) (MonoidAlgebra.single h 1 * x) =
@@ -120,15 +116,16 @@ noncomputable def cocycles₁LinearEquivAugmentationIdealHom :
     ext y
     rw [add_hom, Representation.IntertwiningMap.add_toLinearMap, LinearMap.add_apply]
     simp only [Representation.IntertwiningMap.toLinearMap_apply,
-      toAugmentationIdealHom_hom_apply, basis_constr_apply, ← Finsupp.sum_add, ← smul_add]
+      toAugmentationIdealHom_hom_apply, Module.Basis.constr_apply, MonoidAlgebra.basis_repr,
+      ← Finsupp.sum_add, ← smul_add]
     -- `(f + f') g = f g + f' g` by the definition of the coercion of `cocycles₁ A` to functions.
     rfl
   map_smul' r f := by
     ext y
     rw [smul_hom, Representation.IntertwiningMap.toLinearMap_smul, LinearMap.smul_apply]
     simp only [Representation.IntertwiningMap.toLinearMap_apply,
-      toAugmentationIdealHom_hom_apply, basis_constr_apply, Finsupp.smul_sum, smul_comm r,
-      RingHom.id_apply]
+      toAugmentationIdealHom_hom_apply, Module.Basis.constr_apply, MonoidAlgebra.basis_repr,
+      Finsupp.smul_sum, smul_comm r, RingHom.id_apply]
     -- `(r • f) g = r • f g` by the definition of the coercion of `cocycles₁ A` to functions.
     rfl
   invFun φ := ⟨fun g ↦ φ.hom (singleSub k G 1 g), (mem_cocycles₁_iff _).2 fun g h ↦ by
@@ -139,7 +136,7 @@ noncomputable def cocycles₁LinearEquivAugmentationIdealHom :
   right_inv φ := by
     ext y
     rw [Representation.IntertwiningMap.toLinearMap_apply, toAugmentationIdealHom_hom_apply,
-      basis_constr_apply]
+      Module.Basis.constr_apply, MonoidAlgebra.basis_repr]
     conv_rhs => rw [← sum_smul_singleSub k G y]
     simp [map_finsuppSum]
 
@@ -148,7 +145,7 @@ theorem cocycles₁LinearEquivAugmentationIdealHom_hom_apply (f : cocycles₁ A)
     (y : augmentationIdeal k G) :
     (cocycles₁LinearEquivAugmentationIdealHom A f).hom y =
       ((augmentationι k G).hom y).coeff.sum fun g a ↦ a • f g :=
-  basis_constr_apply f _
+  (MonoidAlgebra.basis G k).constr_apply k f _
 
 /-- The homomorphism `φ_c` of a one-cocycle `c` sends `a [g] - a [1]` to `a • c g`. -/
 @[simp]
