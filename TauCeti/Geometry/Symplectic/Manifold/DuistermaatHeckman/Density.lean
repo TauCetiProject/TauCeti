@@ -128,27 +128,27 @@ theorem fiberVolumeDensity_eq_volumeForm_mfderiv {X : Type*} [TopologicalSpace X
 variable [FiniteDimensional ℝ E''] [Fact (finrank ℝ E'' = 2 * r)]
 
 /-- **The fibre volume density integrates to the reduced volume.** Let `V` be an open set of
-parameters `b` of the level `c`, and let `q : ℝ^{2r} → X`, differentiable and injective on `V`,
-pull a two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to. Then
-for every measurable `S ⊆ V` the integral over `S` of the absolute value of the fibre volume
-density of `s` is the Liouville volume `|τ^r / r!|` of the slice image `q(S)`. -/
+parameters `b` of the level `c`, let `q : ℝ^{2r} → X` be differentiable and injective on `V`, and
+let `S ⊆ V` be measurable. If at every point of `S` the map `s` is differentiable and `q` pulls a
+two-form `τ` on `X` back to the form that the slice `b ↦ s (c, b)` pulls `σ` back to, then the
+integral over `S` of the absolute value of the fibre volume density of `s` is the Liouville volume
+`|τ^r / r!|` of the slice image `q(S)`. -/
 theorem lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image {X : Type*} [TopologicalSpace X]
     [ChartedSpace H'' X] [IsManifold J ∞ X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
     [LindelofSpace X] {σ : SmoothTwoForm 𝓘(ℝ, E') M} {τ : SmoothTwoForm J X}
     {s : F × (Fin (2 * r) → ℝ) → M} {q : (Fin (2 * r) → ℝ) → X} {c : F}
     {V : Set (Fin (2 * r) → ℝ)} (hV : IsOpen V)
-    (hs : ∀ b ∈ V, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
     (hq : MDifferentiableOn 𝓘(ℝ, Fin (2 * r) → ℝ) J q V) (hinj : InjOn q V)
-    (hτ : ∀ b ∈ V, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
-      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b)
-    {S : Set (Fin (2 * r) → ℝ)} (hS : MeasurableSet S) (hSV : S ⊆ V) :
+    {S : Set (Fin (2 * r) → ℝ)} (hS : MeasurableSet S) (hSV : S ⊆ V)
+    (hs : ∀ b ∈ S, MDifferentiableAt 𝓘(ℝ, F × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s (c, b))
+    (hτ : ∀ b ∈ S, TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) 𝓘(ℝ, E') (fun b ↦ s (c, b)) σ.val b =
+      TauCeti.mpullback 𝓘(ℝ, Fin (2 * r) → ℝ) J q τ.val b) :
     ∫⁻ b in S, ENNReal.ofReal |σ.fiberVolumeDensity r s (c, b)| =
       τ.liouvilleMeasure r (q '' S) := by
   rw [liouvilleMeasure_def, ← RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image _
     (Pi.basisFun ℝ (Fin (2 * r))) hV hq hinj hS hSV, Basis.addHaar_basisFun]
   exact setLIntegral_congr_fun hS fun b hb ↦ by
-    simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b (hSV hb))
-      (hτ b (hSV hb))]
+    simp_rw [Pi.basisFun_apply, fiberVolumeDensity_eq_volumeForm_mfderiv (hs b hb) (hτ b hb)]
 
 end SmoothTwoForm
 
@@ -277,8 +277,8 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq_with
   congr 3
   funext a
   exact SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
-    (hU.preimage (by fun_prop))
-    (fun b hb ↦ (hs.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)) (hq _) (hqinj _)
-    (fun b hb ↦ hτ (_, b) hb) (hU.preimage (by fun_prop)).measurableSet subset_rfl
+    (hU.preimage (by fun_prop)) (hq _) (hqinj _) (hU.preimage (by fun_prop)).measurableSet
+    subset_rfl (fun b hb ↦ (hs.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp))
+    (fun b hb ↦ hτ (_, b) hb)
 
 end TauCeti

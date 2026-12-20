@@ -47,7 +47,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `IsSigmaCompact.measurableSet`
 * `ContinuousOn.measurableSet_preimage_inter`
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
-* `TauCeti.measurableSet_setOf_smul`
+* `IsOpen.measurableSet_setOf_smul`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
@@ -97,7 +97,7 @@ theorem ContinuousOn.measurableSet_setOf_mem_and_comp_mem {X Y Z : Type*} [Measu
 map `s` continuous on an open subset `U` of a locally compact second-countable space, and a
 continuous action of a σ-compact space `G` on a Hausdorff space, the saturation
 `{g • s p | g ∈ G, p ∈ U}` is σ-compact, hence measurable. -/
-theorem TauCeti.measurableSet_setOf_smul {G M P : Type*} [TopologicalSpace G] [SigmaCompactSpace G]
+theorem IsOpen.measurableSet_setOf_smul {G M P : Type*} [TopologicalSpace G] [SigmaCompactSpace G]
     [TopologicalSpace M] [T2Space M] [MeasurableSpace M] [OpensMeasurableSpace M] [SMul G M]
     [ContinuousSMul G M] [TopologicalSpace P] [LocallyCompactSpace P] [SecondCountableTopology P]
     {U : Set P} {s : P → M} (hU : IsOpen U) (hs : ContinuousOn s U) :

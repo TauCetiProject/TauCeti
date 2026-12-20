@@ -43,7 +43,7 @@ Duistermaat–Heckman measure is `(2π)ⁿ` times the reduced volume, is the cas
 `X_c` are the reduced spaces `μ⁻¹(c) / G` and `q_{i,c} = π ∘ s_i (c, ·)`; that identification of
 the readings is not made here.
 
-The saturations may overlap. They are measurable (`TauCeti.measurableSet_setOf_smul`: `G` is
+The saturations may overlap. They are measurable (`IsOpen.measurableSet_setOf_smul`: `G` is
 σ-compact, as the image of its Lie algebra under the exponential) and `G`-invariant, so their
 disjointed sequence `D_i = Sat_i ∖ ⋃_{j < i} Sat_j` consists of disjoint invariant measurable sets
 with the same union. The part of `Sat_i` in `D_i` has density `(2π)ⁿ` times the volume of the
@@ -124,8 +124,9 @@ private theorem tsum_lintegral_fiberVolumeDensity_eq [MeasurableSpace M] [BorelS
     (hs i).continuousOn.measurableSet_setOf_mem_and_comp_mem (hU i).measurableSet (hD i)
       measurable_prodMk_left
   rw [tsum_congr fun i ↦ SmoothTwoForm.lintegral_fiberVolumeDensity_eq_liouvilleMeasure_image
-    (τ := τ) (hVc i) (fun b hb ↦ ((hs i).contMDiffAt ((hU i).mem_nhds hb)).mdifferentiableAt
-      (by simp)) (hq i) (hqinj i) (hτ i) (hE i) fun _ hb ↦ hb.1]
+    (τ := τ) (hVc i) (hq i) (hqinj i) (hE i) (fun _ hb ↦ hb.1)
+    (fun b hb ↦ ((hs i).contMDiffAt ((hU i).mem_nhds hb.1)).mdifferentiableAt (by simp))
+    fun b hb ↦ hτ i b hb.1]
   have hsub (i : ℕ) : {b | (c, b) ∈ U i ∧ s i (c, b) ∈ D i} ⊆ {b | (c, b) ∈ U i} := fun _ hb ↦ hb.1
   -- Two slice points with the same image lie on one orbit, hence in the same piece.
   have hdisj : Pairwise (Disjoint on fun i ↦ q i '' {b | (c, b) ∈ U i ∧ s i (c, b) ∈ D i}) := by
@@ -168,7 +169,7 @@ private theorem measurableSet_disjointed_setOf_smul [ContinuousSMul G M] [T2Spac
       x ∈ {x | ∃ g : G, ∃ p ∈ U i, g • s i p = x} :=
     ⟨fun ⟨g', p, hp, hx⟩ ↦ ⟨g⁻¹ * g', p, hp, by rw [mul_smul, hx, inv_smul_smul]⟩,
       fun ⟨g', p, hp, hx⟩ ↦ ⟨g * g', p, hp, by rw [mul_smul, hx]⟩⟩
-  refine ⟨MeasurableSet.disjointed (fun i ↦ measurableSet_setOf_smul (hU i) (hs i)) i,
+  refine ⟨MeasurableSet.disjointed (fun i ↦ (hU i).measurableSet_setOf_smul (hs i)) i,
     fun g x ↦ ?_⟩
   simp only [disjointed_eq_inter_compl, mem_inter_iff, mem_iInter, mem_compl_iff, hSatG]
 

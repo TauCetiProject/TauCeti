@@ -114,15 +114,10 @@ theorem lintegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N 
   -- The image of `S` is measurable, by the Lusin–Souslin theorem.
   have hqS : MeasurableSet (q '' S) :=
     hS.image_of_continuousOn_injOn (hq.continuousOn.mono hSV) (hinj.mono hSV)
-  -- Within `V`, the points sent into `q(S)` are those of `S`.
-  have hpre : q ⁻¹' (q '' S) ∩ V = S := by
-    refine Subset.antisymm (fun x ⟨⟨y, hy, hyx⟩, hx⟩ ↦ ?_)
-      fun x hx ↦ ⟨mem_image_of_mem q hx, hSV hx⟩
-    rwa [← hinj (hSV hy) hx hyx]
   have h := DFunLike.congr_fun (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj) (q '' S)
   rwa [Measure.map_apply_of_aemeasurable hΦ hqS, withDensity_apply' _ _,
-    Measure.restrict_restrict' hV.measurableSet, hpre, Measure.restrict_apply hqS,
-    inter_eq_left.2 (image_mono hSV)] at h
+    Measure.restrict_restrict' hV.measurableSet, hinj.preimage_image_inter hSV,
+    Measure.restrict_apply hqS, inter_eq_left.2 (image_mono hSV)] at h
 
 end RoughForm
 
