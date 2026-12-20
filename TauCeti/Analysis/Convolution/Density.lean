@@ -28,6 +28,7 @@ continuity and strict positivity, to be combined with measure-level convolution 
   the Bochner convolution exists only at the chosen point.
 * `MeasureTheory.conv_withDensity_ofReal_eq_withDensity_convolution` computes the convolution of
   two measures presented by nonnegative real densities.
+* `Measurable.lintegral_sub_left` gives measurability of the one-sided convolution density.
 * `MeasureTheory.conv_withDensity_eq_withDensity_lintegral`: convolving any s-finite measure `ν`
   with `μ.withDensity k` gives the density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`.
 -/
@@ -78,15 +79,21 @@ theorem conv_withDensity_ofReal_eq_withDensity_convolution (hf : Measurable f)
   filter_upwards [hfg] with x hx
   exact lconvolution_ofReal_apply_eq_ofReal_convolution hf0 hg0 x hx
 
+/-- Integrating a measurable kernel `k (x - y)` against an s-finite measure in `y` gives a
+measurable function of `x`. -/
+theorem _root_.Measurable.lintegral_sub_left {E : Type*} [MeasurableSpace E] [Sub E]
+    [MeasurableSub₂ E] {ν : Measure E} [SFinite ν] {k : E → ℝ≥0∞} (hk : Measurable k) :
+    Measurable fun x ↦ ∫⁻ y, k (x - y) ∂ν :=
+  (hk.comp measurable_sub).lintegral_prod_right'
+
 /-- Convolving an s-finite measure `ν` with `μ.withDensity k`, for a left invariant `μ`, gives the
 measure with density `x ↦ ∫⁻ y, k (x - y) ∂ν` with respect to `μ`; `ν` need not have a density. -/
 theorem conv_withDensity_eq_withDensity_lintegral (ν : Measure G) [SFinite ν] {k : G → ℝ≥0∞}
     (hk : Measurable k) :
     ν ∗ μ.withDensity k = μ.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂ν := by
-  have hp : Measurable fun x ↦ ∫⁻ y, k (x - y) ∂ν :=
-    (show Measurable fun q : G × G ↦ k (q.1 - q.2) by fun_prop).lintegral_prod_right'
   refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
-  rw [Measure.lintegral_conv hφ, lintegral_withDensity_eq_lintegral_mul _ hp hφ]
+  rw [Measure.lintegral_conv hφ,
+    lintegral_withDensity_eq_lintegral_mul _ (hk.lintegral_sub_left (ν := ν)) hφ]
   calc ∫⁻ y, ∫⁻ z, φ (y + z) ∂μ.withDensity k ∂ν
       = ∫⁻ y, ∫⁻ x, k (x - y) * φ x ∂μ ∂ν := lintegral_congr fun y ↦ by
         rw [lintegral_withDensity_eq_lintegral_mul _ hk (by fun_prop),

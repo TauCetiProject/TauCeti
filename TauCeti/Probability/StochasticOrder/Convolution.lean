@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import TauCeti.Analysis.Convex.LogConcave
 public import TauCeti.Probability.StochasticOrder.HazardRate
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Algebra.Order.Rearrangement
 import TauCeti.Analysis.Convolution.Density
 import TauCeti.Probability.StochasticOrder.LikelihoodRatio
 
@@ -52,16 +53,6 @@ namespace TauCeti
 
 variable {μ ν : Measure ℝ}
 
-/-- The binary rearrangement inequality in `ℝ≥0∞`: if `a ≤ b` and `c ≤ d`, then
-`a d + b c ≤ a c + b d`. -/
-private theorem mul_add_mul_le_mul_add_mul_ennreal {a b c d : ℝ≥0∞} (hab : a ≤ b)
-    (hcd : c ≤ d) : a * d + b * c ≤ a * c + b * d := by
-  obtain ⟨e, rfl⟩ := exists_add_of_le hab
-  obtain ⟨f, rfl⟩ := exists_add_of_le hcd
-  calc a * (c + f) + (a + e) * c = a * c + (a + e) * c + a * f := by ring
-    _ ≤ a * c + (a + e) * c + a * f + e * f := le_self_add
-    _ = a * c + (a + e) * (c + f) := by ring
-
 /-- **Composition with a totally positive pair.** If `μ ≤lr ν` for finite measures, and
 `K, L : ℝ → ℝ≥0∞` satisfy `K y₁ L y₂ ≤ L y₁ K y₂` whenever `y₁ ≤ y₂`, then
 `(∫⁻ K dμ) (∫⁻ L dν) ≤ (∫⁻ L dμ) (∫⁻ K dν)`. -/
@@ -102,11 +93,11 @@ theorem LikelihoodRatioLE.lintegral_mul_lintegral_le [IsFiniteMeasure μ] [IsFin
     rcases le_total z.1 z.2 with hz | hz
     · calc _ = K z.1 * L z.2 * (f z.1 * g z.2) + L z.1 * K z.2 * (f z.2 * g z.1) := by ring
         _ ≤ K z.1 * L z.2 * (f z.2 * g z.1) + L z.1 * K z.2 * (f z.1 * g z.2) :=
-          mul_add_mul_le_mul_add_mul_ennreal (hKL hz) (h₁ hz)
+          mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd (hKL hz) (h₁ hz)
         _ = _ := by ring
     · calc _ = L z.1 * K z.2 * (f z.2 * g z.1) + K z.1 * L z.2 * (f z.1 * g z.2) := by ring
         _ ≤ L z.1 * K z.2 * (f z.1 * g z.2) + K z.1 * L z.2 * (f z.2 * g z.1) :=
-          mul_add_mul_le_mul_add_mul_ennreal
+          mul_add_mul_le_mul_add_mul_of_canonicallyOrderedAdd
             ((mul_comm _ _).trans_le ((hKL hz).trans_eq (mul_comm _ _))) (h₂ hz)
         _ = _ := by ring
   have htwo (F : ℝ × ℝ → ℝ≥0∞) (hF : Measurable F) :
@@ -127,10 +118,10 @@ theorem LikelihoodRatioLE.conv_withDensity [IsFiniteMeasure μ] [IsFiniteMeasure
   subst hρ
   have : IsFiniteMeasure (volume.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂μ) := hμρ ▸ inferInstance
   have : IsFiniteMeasure (volume.withDensity fun x ↦ ∫⁻ y, k (x - y) ∂ν) := hνρ ▸ inferInstance
-  have hmeas : Measurable fun q : ℝ × ℝ ↦ k (q.1 - q.2) := by fun_prop
   rw [hμρ, hνρ]
-  refine likelihoodRatioLE_withDensity_of_forall hmeas.lintegral_prod_right'.aemeasurable
-    hmeas.lintegral_prod_right'.aemeasurable rfl rfl fun x x' hxx' ↦
+  refine likelihoodRatioLE_withDensity_of_forall
+    (hk.lintegral_sub_left (ν := μ)).aemeasurable
+    (hk.lintegral_sub_left (ν := ν)).aemeasurable rfl rfl fun x x' hxx' ↦
     h.lintegral_mul_lintegral_le (by fun_prop) (by fun_prop) fun y₁ y₂ hy ↦ ?_
   -- Total positivity of `(x, y) ↦ k (x - y)`, with `x - y₂ ≤ x - y₁ ≤ x' - y₁`.
   have := hlc.mul_le_mul_add_sub (s := x - y₂) (u := x - y₁) (t := x' - y₁) (by linarith)
