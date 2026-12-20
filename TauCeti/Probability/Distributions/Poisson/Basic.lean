@@ -19,12 +19,14 @@ public import TauCeti.Probability.Moments.IntegrableExpMul
 This file develops the probability-generating function of the native Poisson law and the elementary
 analytic API of the real-valued Poisson law. For a rate
 `r : ℝ≥0`, the cast law `Po(ℝ, r)` has all exponential moments, moment-generating function
-`exp (r * (exp t - 1))`, cumulant-generating function `r * (exp t - 1)`, and both mean and
-variance equal to `r`.
+`exp (r * (exp t - 1))`, which extends to the complex moment-generating function
+`z ↦ exp (r * (exp z - 1))` at every complex `z`, cumulant-generating function `r * (exp t - 1)`,
+and both mean and variance equal to `r`.
 
 The zero-rate law is recorded explicitly as the point mass at zero.
 
-The series calculation for the probability-generating function follows the calculation of
+The series calculations for the probability-generating function and the complex
+moment-generating function follow the calculation of
 `ProbabilityTheory.charFun_map_cast_poissonMeasure` in Mathlib; the moment-generating function is
 its value at `exp t`. The same series, together with the factorial-moment series
 `∑ k, exp (-r) r ^ k / k! * k.descFactorial n = r ^ n`, is also stated as a `HasSum`, the form in
@@ -166,6 +168,28 @@ theorem mgf_id_map_cast_poissonMeasure (r : ℝ≥0) :
     mgf (fun x : ℝ ↦ x) Po(ℝ, r) = fun t ↦ exp ((r : ℝ) * (exp t - 1)) := by
   ext t
   exact (mgf_id_map_natCast _ t).trans (pgf_poissonMeasure r _)
+
+/-- The complex moment-generating function of a real-valued Poisson law of rate `r` is
+`z ↦ exp (r * (exp z - 1))`. -/
+@[simp]
+theorem complexMGF_id_map_cast_poissonMeasure (r : ℝ≥0) :
+    complexMGF (fun x : ℝ ↦ x) Po(ℝ, r) =
+      fun z ↦ Complex.exp ((r : ℝ) * (Complex.exp z - 1)) := by
+  ext z
+  rw [complexMGF, integral_map .of_discrete (by fun_prop), integral_poissonMeasure r]
+  calc ∑' n : ℕ, (exp (-r) * r ^ n / n ! : ℝ) • Complex.exp (z * (n : ℝ))
+  _ = ∑' n : ℕ, (exp (-r) : ℂ) * (((r : ℝ) * Complex.exp z) ^ n / n !) := by
+      congr with n
+      rw [Complex.real_smul, mul_pow, ← Complex.exp_natCast_mul]
+      push_cast
+      ring_nf
+  _ = (exp (-r) : ℂ) * Complex.exp ((r : ℝ) * Complex.exp z) := by
+      rw [tsum_mul_left, (NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) * Complex.exp z)).tsum_eq,
+        Complex.exp_eq_exp_ℂ]
+  _ = Complex.exp ((r : ℝ) * (Complex.exp z - 1)) := by
+      rw [Complex.ofReal_exp, ← Complex.exp_add]
+      push_cast
+      ring_nf
 
 /-- Every exponential moment of a real-valued Poisson law is integrable. -/
 theorem integrable_exp_mul_id_map_cast_poissonMeasure (r : ℝ≥0) (t : ℝ) :
@@ -366,6 +390,15 @@ theorem mgf_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) :
   exact congrFun (TauCeti.Probability.mgf_id_map_cast_poissonMeasure r) t
 
 grind_pattern mgf_map_cast_poissonMeasure => HasLaw X Po(ℝ, r) P, mgf X P
+
+/-- The complex moment-generating function of a Poisson random variable of rate `r` is
+`z ↦ exp (r * (exp z - 1))`. -/
+theorem complexMGF_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) :
+    complexMGF X P = fun z ↦ Complex.exp ((r : ℝ) * (Complex.exp z - 1)) := by
+  rw [← complexMGF_id_map hX.aemeasurable, hX.map_eq]
+  exact TauCeti.Probability.complexMGF_id_map_cast_poissonMeasure r
+
+grind_pattern complexMGF_map_cast_poissonMeasure => HasLaw X Po(ℝ, r) P, complexMGF X P
 
 /-- The cumulant-generating function of a Poisson random variable. -/
 theorem cgf_map_cast_poissonMeasure (hX : HasLaw X Po(ℝ, r) P) :

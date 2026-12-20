@@ -53,14 +53,16 @@ of discs in a vector space.
   `∫ ψ(z) Θₖ(F (p, z))(∂ₛF, ∂ₜF) dz` take one value `cₖ` for all `p` in the support of a weight `ρ`
   of integral one, and `cₖ` is an integer multiple of a fixed `a`, then `cₖ` is eventually one fixed
   multiple of `a`
-  (`TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`).
+  (`TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`). For a `C¹`
+  family `F` on all of `X × ℂ` and a continuous compactly supported `ψ`, these smoothed pairings
+  depend continuously on `p` (`TauCeti.continuous_integral_mul_apply_mfderiv`).
 * **Discs moved by flows.** Every smooth disc `σ` in a finite-dimensional boundaryless Hausdorff
   manifold is part of such a family: for a cutoff `ψ`, the flows of finitely many compactly
   supported vector fields spanning the tangent spaces along `σ (supp ψ)` move `σ` through a
   family `(t, z) ↦ φ^V_t (σ z)` that is a submersion near `{0} × supp ψ`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`). So there are such fields
-  and a neighbourhood `S` of the times `0` for which, whenever the smoothed pairings of the moved
-  discs `φ^V_t ∘ σ`, `t ∈ S`, eventually take one quantized value `cₖ`, these values stabilize
+  for which, for every neighbourhood `S` of the times `0`, whenever the smoothed pairings of the
+  moved discs `φ^V_t ∘ σ`, `t ∈ S`, eventually take one quantized value `cₖ`, these values stabilize
   (`TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`).
 
 This is the fibre-integration step in the stabilization of the integer charges
@@ -75,6 +77,10 @@ discs, and that value is a pairing of `Θₖ` with fixed test functions.
   identity for a submersive family of discs in a manifold.
 * `TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`: stabilization of
   quantized pairings common to the discs of a submersive family in a manifold.
+* `TauCeti.continuous_integral_mul_apply_mfderiv`: the smoothed pairings of a `C¹` family of discs
+  depend continuously on the parameter.
+* `TauCeti.contMDiff_orderedFlowOf_comp`: a disc moved by the flows of compactly supported fields
+  is a smooth family of discs.
 * `TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`: stabilization of quantized
   pairings common to the discs obtained by flowing a smooth disc.
 
@@ -112,6 +118,23 @@ private theorem apply_mfderiv_eq_inChartAt [IsManifold I 1 Y] (Θ : RoughForm I 
   have h := RoughForm.inChartAt_apply_fderiv_extChartAt_comp Θ y hF hx
     ![((0 : X), (1 : ℂ)), (0, Complex.I)]
   convert h.symm using 2 <;> funext i <;> fin_cases i <;> rfl
+
+/-- The smoothed pairings `∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz` of a continuous two-form `Θ` with the
+discs of a `C¹` family `F` depend continuously on the parameter `p`. -/
+theorem continuous_integral_mul_apply_mfderiv [IsManifold I 1 Y]
+    [FiniteDimensional ℝ X] {Θ : RoughForm I Y ℝ 2} (hΘ : IsSmoothForm I 0 Θ)
+    (hF : ContMDiff 𝓘(ℝ, X × ℂ) I 1 F) {ψ : ℂ → ℝ} (hψ : Continuous ψ)
+    (hψc : HasCompactSupport ψ) :
+    Continuous fun p ↦ ∫ z : ℂ, ψ z * Θ (F (p, z))
+      ![mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, Complex.I)] := by
+  have hg : Continuous (uncurry fun (p : X) (z : ℂ) ↦ ψ z * Θ (F (p, z))
+      ![mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, Complex.I)]) :=
+    (hψ.comp continuous_snd).mul (continuousOn_univ.1
+      (hΘ.continuousOn_apply_mfderiv isOpen_univ hF.contMDiffOn (0, 1) (0, Complex.I)))
+  refine (continuous_parametric_integral_of_continuous (μ := volume) hg
+    hψc.isCompact).congr fun p ↦ ?_
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+    simp [image_eq_zero_of_notMem_tsupport hz]
 
 variable [IsManifold I ∞ Y]
 
@@ -226,12 +249,31 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
       (hlim y.val (ξ y s) (hξ y s).1 (hξ y s).2.1 (hξ y s).2.2 _)).congr' hck
   exact hconv.exists_eventually_eq_mul_intCast hint
 
+omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] [MeasurableSpace E]
+  [BorelSpace E] in
+/-- **Discs moved by flows form a smooth family.** Flowing a smooth disc `σ` in a
+finite-dimensional boundaryless Hausdorff manifold `Y` along finitely many smooth vector fields `V`,
+all vanishing outside one compact set, gives a smooth family of discs
+`(t, z) ↦ φ^V_t (σ z)` (`TauCeti.orderedFlowOf`). -/
+theorem contMDiff_orderedFlowOf_comp [T2Space Y] {σ : ℂ → Y} (hσ : ContMDiff 𝓘(ℝ, ℂ) I ∞ σ)
+    {d : ℕ} {V : Fin d → (y : Y) → TangentSpace I y} {C : Set Y} (hC : IsCompact C)
+    (hV : ∀ i, ContMDiff I I.tangent ∞ fun y ↦ (⟨y, V i y⟩ : TangentBundle I Y))
+    (hVC : ∀ i, ∀ y ∉ C, V i y = 0) :
+    ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ fun p : (Fin d → ℝ) × ℂ ↦ orderedFlowOf V p.1 (σ p.2) := by
+  have hc : ∀ i, IsCompleteVectorField (V i) := fun i ↦
+    isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i)
+  have h : ContMDiff (𝓘(ℝ, Fin d → ℝ).prod 𝓘(ℝ, ℂ)) I ∞
+      fun p : (Fin d → ℝ) × ℂ ↦ orderedFlowOf V p.1 (σ p.2) :=
+    (contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
+      (contMDiff_fst.prodMk (hσ.comp contMDiff_snd))
+  rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+
 omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
 /-- **Stabilization of quantized pairings of a disc moved by flows.** Let `σ` be a smooth disc in a
 finite-dimensional boundaryless Hausdorff manifold `Y` and `ψ` a smooth compactly supported cutoff
 on `ℂ`. There are finitely many smooth vector fields `V`, all vanishing outside one compact set,
-and a neighbourhood `S` of `0` in their times, such that the discs `σ_t = φ^V_t ∘ σ` obtained by
-flowing `σ` along them (`TauCeti.orderedFlowOf`), `t ∈ S`, have the following property. Let `Θₖ`
+such that for every neighbourhood `S` of `0` in their times, the discs `σ_t = φ^V_t ∘ σ` obtained
+by flowing `σ` along them (`TauCeti.orderedFlowOf`), `t ∈ S`, have the following property. Let `Θₖ`
 be continuous two-forms on `Y` whose readings in every preferred chart converge as distributions on
 the chart target. If, eventually along `l`, the smoothed pairings
 `∫ ψ(z) Θₖ(σ_t z)(∂ₛσ_t, ∂ₜσ_t) dz` take one value `cₖ` for all `t ∈ S`, and `cₖ` is an integer
@@ -241,10 +283,11 @@ multiple of a fixed `a`, then `cₖ` is eventually one fixed multiple of `a`. He
 theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] {σ : ℂ → Y}
     (hσ : ContMDiff 𝓘(ℝ, ℂ) I ∞ σ) {ψ : ℂ → ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψc : HasCompactSupport ψ) :
-    ∃ (d : ℕ) (V : Fin d → (y : Y) → TangentSpace I y) (C : Set Y) (S : Set (Fin d → ℝ)),
+    ∃ (d : ℕ) (V : Fin d → (y : Y) → TangentSpace I y) (C : Set Y),
       IsCompact C ∧ (∀ i, ContMDiff I I.tangent ∞ fun y ↦ (⟨y, V i y⟩ : TangentBundle I Y)) ∧
-      (∀ i, ∀ y ∉ C, V i y = 0) ∧ S ∈ 𝓝 0 ∧
-      ∀ {ι : Type*} {l : Filter ι} {ν : Measure E} [ν.IsAddHaarMeasure]
+      (∀ i, ∀ y ∉ C, V i y = 0) ∧
+      ∀ {S : Set (Fin d → ℝ)}, S ∈ 𝓝 0 →
+        ∀ {ι : Type*} {l : Filter ι} {ν : Measure E} [ν.IsAddHaarMeasure]
         {Θ : ι → RoughForm I Y ℝ 2}, (∀ k, IsSmoothForm I 0 (Θ k)) →
         (∀ (y : Y) (φ : E → ℝ), ContDiff ℝ ∞ φ → HasCompactSupport φ →
           tsupport φ ⊆ (extChartAt I y).target → ∀ m : Fin 2 → E,
@@ -258,14 +301,8 @@ theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] 
   obtain ⟨d, V, C, hC, -, hV, hVC, hsub⟩ :=
     exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp (I := I)
       (hψc.isCompact.image hσ.continuous) isOpen_univ (subset_univ _) hσ
-  have hc : ∀ i, IsCompleteVectorField (V i) := fun i ↦
-    isCompleteVectorField_of_isCompact_of_eq_zero_off ((hV i).of_le (by simp)) hC (hVC i)
   set F : (Fin d → ℝ) × ℂ → Y := fun p ↦ orderedFlowOf V p.1 (σ p.2)
-  have hF : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ F := by
-    have h : ContMDiff (𝓘(ℝ, Fin d → ℝ).prod 𝓘(ℝ, ℂ)) I ∞ F :=
-      (contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
-        (contMDiff_fst.prodMk (hσ.comp contMDiff_snd))
-    rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
+  have hF : ContMDiff 𝓘(ℝ, (Fin d → ℝ) × ℂ) I ∞ F := contMDiff_orderedFlowOf_comp hσ hC hV hVC
   -- The open set where the family is a submersion contains `{0} × supp ψ`.
   let Ω : Opens ((Fin d → ℝ) × ℂ) :=
     ⟨interior {p | Manifold.IsSubmersionAt (𝓘(ℝ, Fin d → ℝ).prod 𝓘(ℝ, ℂ)) I ∞ F p}, isOpen_interior⟩
@@ -280,17 +317,19 @@ theorem exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf [T2Space Y] 
     rwa [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
   obtain ⟨U, O, hU, hO, h0U, hψO, hUO⟩ :=
     generalized_tube_lemma isCompact_singleton hψc.isCompact Ω.isOpen hΩ
-  -- A weight of integral one supported in `U`.
+  let ψ' : 𝓓(⟨O, hO⟩, ℝ) := ⟨ψ, hψ, hψc, hψO⟩
+  refine ⟨d, V, C, hC, hV, hVC, ?_⟩
+  intro S hS ι l ν _ Θ hΘ hlim c a hcS hint
+  -- A weight of integral one supported in `U ∩ S`.
   obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (hU.mem_nhds (h0U (mem_singleton 0)))
+    (inter_mem (hU.mem_nhds (h0U (mem_singleton 0))) hS)
   let β : ContDiffBump (0 : Fin d → ℝ) := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
   let ρ : 𝓓(⟨U, hU⟩, ℝ) := ⟨β.normed volume, β.contDiff_normed, β.hasCompactSupport_normed,
-    by rw [β.tsupport_normed_eq]; exact hrU⟩
-  let ψ' : 𝓓(⟨O, hO⟩, ℝ) := ⟨ψ, hψ, hψc, hψO⟩
-  refine ⟨d, V, C, U, hC, hV, hVC, hU.mem_nhds (h0U (mem_singleton 0)), ?_⟩
-  intro ι l ν _ Θ hΘ hlim c a hcS hint
+    by rw [β.tsupport_normed_eq]; exact hrU.trans inter_subset_left⟩
+  have hρS : ∀ p ∈ tsupport ρ, p ∈ S := fun p hp ↦
+    (hrU ((β.tsupport_normed_eq (μ := volume)).subset hp)).2
   exact exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv (μX := volume) (ν := ν)
     (hF.contMDiffOn (s := Ω)) hsurj hΘ hlim hUO ρ ψ' β.integral_normed
-    (hcS.mono fun k hk p hp ↦ hk p (ρ.tsupport_subset hp)) hint
+    (hcS.mono fun k hk p hp ↦ hk p (hρS p hp)) hint
 
 end TauCeti

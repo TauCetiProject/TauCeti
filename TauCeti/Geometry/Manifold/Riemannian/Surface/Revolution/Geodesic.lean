@@ -16,8 +16,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 
 For the genuine induced Riemannian metric on an open regular parameter domain, the native
 geodesic equation is the angular/meridional second-order system. Clairaut's angular momentum
-is constant on each connected time domain with unique derivatives. Coordinate velocities and
-accelerations use derivatives within that domain; the angle form includes the speed factor.
+is constant on each connected time domain with unique derivatives. Eliminating the angular
+velocity through the angular momentum turns the meridional equation into an equation for the
+meridional coordinate alone
+(`TauCeti.SurfaceOfRevolution.derivWithin_derivWithin_snd_eq_of_isGeodesicCurveOn`). Coordinate
+velocities and accelerations use derivatives within that domain; the angle form includes the speed
+factor.
 
 Ported from Yangyang Li's formalization in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/b442a9f3077a4be3823b712ec92b2335dd34e771/ForTauCeti/Geometry/Manifold/Riemannian/Surface/Revolution).
@@ -121,23 +125,7 @@ theorem isGeodesicCurveOn_iff {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn 
         (deriv f (c t).2 * deriv (deriv f) (c t).2 +
             deriv g (c t).2 * deriv (deriv g) (c t).2) / profileSpeedSq f g (c t).2 *
           (derivWithin c s t).2 ^ 2 = 0 := by
-  have hregular (p : U) : f p.val.2 ≠ 0 ∧ 0 < profileSpeedSq f g p.val.2 := by
-    let e := (tangentSpaceOpenEquiv (I := IP) p).trans
-      (NormedSpace.fromTangentSpace p.val)
-    have hp (w : P) (hw : w ≠ 0) : 0 < metric f g p.val w w := by
-      have hne : e.symm w ≠ 0 := by simpa using hw
-      have h := real_inner_self_pos.mpr hne
-      rw [hmetric] at h
-      have he : NormedSpace.fromTangentSpace p.val
-          (tangentSpaceOpenEquiv (I := IP) p (e.symm w)) = w := e.apply_symm_apply w
-      rwa [he] at h
-    have h₁ := hp (1, 0) (by norm_num)
-    have h₂ := hp (0, 1) (by norm_num)
-    simp only [metric_apply] at h₁ h₂
-    constructor
-    · intro hz
-      simp [hz] at h₁
-    · simpa using h₂
+  have hregular := radius_ne_zero_and_profileSpeedSq_pos hmetric
   rw [isGeodesicCurveOn_iff_christoffelSecondKind hmetric hs]
   apply and_congr_right
   intro _
@@ -150,6 +138,31 @@ theorem isGeodesicCurveOn_iff {γ : ℝ → U} {s : Set ℝ} (hs : UniqueDiffOn 
   rw [Prod.ext_iff]
   simp only [Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero, neg_div]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith [h₁, h₂]
+
+/-- **The meridional geodesic equation with the angular velocity eliminated.** Along a geodesic
+whose Clairaut angular momentum is `a` at the parameter `t`, the meridional coordinate `v` satisfies
+`v'' = f'(v) a² / (f(v)³ (f'(v)² + g'(v)²)) − (f' f'' + g' g'')(v) / (f'(v)² + g'(v)²) · (v')²`
+there. -/
+theorem derivWithin_derivWithin_snd_eq_of_isGeodesicCurveOn {γ : ℝ → U} {s : Set ℝ}
+    (hγ : IsGeodesicCurveOn IP γ s) {t a : ℝ} (ht : t ∈ s)
+    (hL : angularMomentum f (γ t).val.2 (derivWithin (fun r ↦ (γ r).val) s t).1 = a) :
+    (derivWithin (derivWithin (fun r ↦ (γ r).val) s) s t).2 =
+      deriv f (γ t).val.2 * a ^ 2 / (f (γ t).val.2 ^ 3 * profileSpeedSq f g (γ t).val.2) -
+        (deriv f (γ t).val.2 * deriv (deriv f) (γ t).val.2 +
+            deriv g (γ t).val.2 * deriv (deriv g) (γ t).val.2) /
+          profileSpeedSq f g (γ t).val.2 * (derivWithin (fun r ↦ (γ r).val) s t).2 ^ 2 := by
+  obtain ⟨hr, hP⟩ := radius_ne_zero_and_profileSpeedSq_pos hmetric (γ t)
+  have h := (((isGeodesicCurveOn_iff hmetric hf hg hγ.uniqueDiffOn).1 hγ).2 t ht).2
+  rw [angularMomentum_def] at hL
+  subst hL
+  have hu : deriv f (γ t).val.2 *
+        (f (γ t).val.2 ^ 2 * (derivWithin (fun r ↦ (γ r).val) s t).1) ^ 2 /
+        (f (γ t).val.2 ^ 3 * profileSpeedSq f g (γ t).val.2) =
+      f (γ t).val.2 * deriv f (γ t).val.2 / profileSpeedSq f g (γ t).val.2 *
+        (derivWithin (fun r ↦ (γ r).val) s t).1 ^ 2 := by
+    field_simp
+  rw [hu]
+  linear_combination h
 
 /-- Clairaut's angular momentum is constant along a native geodesic on a connected
 time domain with unique derivatives. No unit-speed assumption is needed. -/

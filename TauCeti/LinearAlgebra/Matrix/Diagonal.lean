@@ -37,6 +37,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
+* `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
+  `0` and `1` produces `diag(1, …, f a, …, 1)`.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -86,6 +88,16 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
     (a b : α) : v ᵥ* diagonal ![a, b] = ![v 0 * a, v 1 * b] := by
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
+
+/-- Mapping a matrix `diag(1, …, a, …, 1)` entrywise by a function preserving `0` and `1` produces
+`diag(1, …, f a, …, 1)`. -/
+theorem map_diagonal_mulSingle {ι α β : Type*} [DecidableEq ι] [Zero α] [One α] [Zero β] [One β]
+    {f : α → β} (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) (i : ι) (a : α) :
+    (diagonal (Pi.mulSingle i a)).map f = diagonal (Pi.mulSingle i (f a)) := by
+  rw [diagonal_map hf₀]
+  congr 1
+  ext j
+  exact Pi.apply_mulSingle (fun _ ↦ f) (fun _ ↦ hf₁) i a j
 
 end Matrix
 

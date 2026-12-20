@@ -54,7 +54,8 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
-  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`.
+  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
+  `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -484,6 +485,34 @@ noncomputable def negativeHalf :
     negativeHalf D q (halfGenerator _ (cartanBraiding_symm D q) i) = f D q i := by
   rw [← halfMk_ι, negativeHalf_halfMk, FreeAlgebra.lift_ι_apply]
 
+/-- Conjugation `u ↦ K_y u K_(-y)` as an algebra endomorphism. -/
+private noncomputable def conjK (y : Y) :
+    QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q where
+  toFun u := k D q y * u * k D q (-y)
+  map_one' := by simp
+  map_mul' u v := by
+    simp only [mul_assoc]; rw [← mul_assoc (k D q (-y)), k_neg_mul_k, one_mul]
+  map_zero' := by simp
+  map_add' u v := by simp [mul_add, add_mul]
+  commutes' c := by
+    simp [Algebra.algebraMap_eq_smul_one]
+
+private theorem conjK_apply (y : Y) (u : QuantizedEnvelopingAlgebra D q) :
+    conjK D q y u = k D q y * u * k D q (-y) := (rfl)
+
+/-- Conjugating the positive half by `K_y` rescales each generator `θᵢ` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf_mul_k_neg (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v * k D q (-y) =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) := by
+  have h : (conjK D q y).comp (positiveHalf D q) =
+      (positiveHalf D q).comp (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y)) :=
+    half_algHom_ext_generators _ _ fun i => by
+      simp [conjK_apply, k_mul_e_mul_k_neg]
+  exact DFunLike.congr_fun h v
+
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
@@ -867,6 +896,41 @@ def reverseOpEquiv : U ≃ₐ[K] Uᵐᵒᵖ :=
 @[simp] theorem reverseOpEquiv_unop_reverseOpEquiv (x : U) :
     reverseOpEquiv D q (unop (reverseOpEquiv D q x)) = op x := by
   simpa only [reverseOpEquiv_symm_apply, unop_op] using (reverseOpEquiv D q).apply_symm_apply (op x)
+
+/-- The anti-involution `σ` of `U` fixing every `Eᵢ` and `Fᵢ` and sending `K_y` to `K_(-y)`, as a
+linear automorphism of `U`; it reverses products (`reverse_mul`). -/
+def reverse : U ≃ₗ[K] U :=
+  (reverseOpEquiv D q).toLinearEquiv.trans (opLinearEquiv K).symm
+
+theorem reverse_apply (x : U) : reverse D q x = unop (reverseOpEquiv D q x) := (rfl)
+
+@[simp] theorem reverse_mul (x y : U) : reverse D q (x * y) = reverse D q y * reverse D q x := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_one : reverse D q 1 = 1 := by simp [reverse_apply]
+
+@[simp] theorem reverse_algebraMap (c : K) : reverse D q (algebraMap K U c) = algebraMap K U c := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_e (i : ι) : reverse D q (e D q i) = e D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_f (i : ι) : reverse D q (f D q i) = f D q i := by simp [reverse_apply]
+
+@[simp] theorem reverse_k (y : Y) : reverse D q (k D q y) = k D q (-y) := by simp [reverse_apply]
+
+@[simp] theorem reverse_simpleK (i : ι) : reverse D q (simpleK D q i) = simpleKInv D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_simpleKInv (i : ι) : reverse D q (simpleKInv D q i) = simpleK D q i := by
+  simp [reverse_apply]
+
+@[simp] theorem reverse_reverse (x : U) : reverse D q (reverse D q x) = x := by
+  simp [reverse_apply]
+
+theorem reverse_involutive : Function.Involutive (reverse D q) := reverse_reverse D q
+
+@[simp] theorem reverse_symm : (reverse D q).symm = reverse D q :=
+  LinearEquiv.ext fun x => (reverse D q).symm_apply_eq.2 (reverse_reverse D q x).symm
 
 end Reversal
 

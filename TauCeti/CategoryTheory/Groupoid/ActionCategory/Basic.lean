@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Groupoid.VertexGroup
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.GroupTheory.GroupAction.Basic
+public import TauCeti.CategoryTheory.Category.QuiverTotal
 import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.GroupTheory.SemidirectProduct
 
@@ -45,7 +46,8 @@ orbits of the action.
 ## Main declarations
 
 * `CategoryTheory.ActionCategory.totalEquiv`: the arrows of `G ⋉ X` are `G × X`; this holds for
-  any monoid action.
+  any monoid action. In a pullback of `G ⋉ X`, an arrow is determined by its source, its target
+  and its label (`CategoryTheory.ActionCategory.inducedCategory_total_ext`).
 * `CategoryTheory.ActionCategory.stabilizerMulEquivAut`: the stabilizer of `x` is the
   automorphism group of `x`, compatibly with Mathlib's `ActionCategory.stabilizerIsoEnd`
   (`CategoryTheory.ActionCategory.toEnd_stabilizerMulEquivAut`), with transport along arrows
@@ -133,6 +135,26 @@ theorem totalEquiv_symm_apply_hom_hom (p : M × X) :
 theorem eqToHom_hom {a b : ActionCategory M X} (h : a = b) : (eqToHom h).hom = (1 : M) := by
   subst h
   rfl
+
+/-- The label of a composite of total arrows is the product of the labels, the second arrow's
+label on the left. -/
+@[simp]
+theorem comp_hom_hom (a b : Quiver.Total (ActionCategory M X)) (h : a.right = b.left) :
+    (a.comp b h).hom.hom = b.hom.hom * a.hom.hom := by
+  rw [Quiver.Total.comp_def]
+  simp
+
+/-- An arrow of a pullback of `M ⋉ X`, the induced category along a map `F` to the objects, is
+determined by its source, its target and its label. -/
+theorem inducedCategory_total_ext {Y : Type*} {F : Y → ActionCategory M X}
+    {a b : Quiver.Total (InducedCategory (ActionCategory M X) F)} (hl : a.left = b.left)
+    (hr : a.right = b.right) (hh : a.hom.hom.hom = b.hom.hom.hom) : a = b := by
+  obtain ⟨x, y, f⟩ := a
+  obtain ⟨x', y', f'⟩ := b
+  obtain rfl : x = x' := hl
+  obtain rfl : y = y' := hr
+  congr 1
+  exact InducedCategory.hom_ext (Functor.Elements.hom_ext hh)
 
 end Arrows
 
