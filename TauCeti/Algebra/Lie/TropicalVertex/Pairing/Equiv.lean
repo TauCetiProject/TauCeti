@@ -124,7 +124,7 @@ def symmGradedLieHomOfEquiv [DecidableEq Γ'] :
   gradedLieHomOfEquiv T.symm S.symm (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP).le
     (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU
 
-theorem symmGradedLieHomOfEquiv_eq [DecidableEq Γ'] :
+theorem symmGradedLieHomOfEquiv_def [DecidableEq Γ'] :
     symmGradedLieHomOfEquiv T S hP hρ hVU =
       gradedLieHomOfEquiv T.symm S.symm (AddSubmonoid.map_symm_eq_iff_map_eq.mpr hP).le
         (T.apply_symm_eq_symm_apply_of_le_map S.toEquiv hP.ge hρ) hVU := (rfl)
@@ -136,7 +136,7 @@ theorem toLieHom_symmGradedLieHomOfEquiv_comp_toLieHom_gradedLieHomOfEquiv
     [DecidableEq Γ] [DecidableEq Γ'] :
     (symmGradedLieHomOfEquiv T S hP hρ hVU).toLieHom.comp
       (gradedLieHomOfEquiv T S hP.le hρ hUV).toLieHom = LieHom.id := by
-  rw [symmGradedLieHomOfEquiv_eq]
+  rw [symmGradedLieHomOfEquiv_def]
   unfold gradedLieHomOfEquiv
   rw [← toLieHom_codRestrictGradedLieHom_comp, ← toLieHom_codRestrictGradedLieHom_id]
   apply LieHom.ext

@@ -81,11 +81,11 @@ def rationalDualEquiv (f : M →+ N) (hf : Function.Injective f) [f.range.Finite
       map_smul' := fun _ _ ↦ by ext; rfl
       left_inv := fun a ↦ by
         ext y
-        rw [smul_apply, comp_apply, comp_apply, map_indexInverse, map_nsmul,
+        rw [smul_apply, comp_apply, comp_apply, apply_indexInverse, map_nsmul,
           ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc]
       right_inv := fun m ↦ by
         ext x
-        rw [comp_apply, smul_apply, comp_apply, indexInverse_map, map_nsmul,
+        rw [comp_apply, smul_apply, comp_apply, indexInverse_apply_apply, map_nsmul,
           ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hc] }
 
 /-- The extension is evaluation on the index inverse divided by the index. -/
@@ -107,7 +107,7 @@ theorem rationalDualEquiv_symm_apply (f : M →+ N) (hf : Function.Injective f)
 
 /-- Restricting the extended character recovers the original character. -/
 @[simp]
-theorem rationalDualEquiv_apply_map (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualEquiv_apply_apply_self (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (x : M) :
     f.rationalDualEquiv (S := S) hf m (f x) = m x := by
   have h := (f.rationalDualEquiv (S := S) hf).symm_apply_apply m
@@ -129,7 +129,7 @@ theorem rationalDualEquiv_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.In
     f.rationalDualEquiv (S := S) hf m y = (k : ℚ)⁻¹ • m x := by
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk
   have he : (k : ℚ) • f.rationalDualEquiv (S := S) hf m y = m x := by
-    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualEquiv_apply_map]
+    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualEquiv_apply_apply_self]
   simpa only [inv_smul_smul₀ hk'] using congrArg (fun r : R ↦ (k : ℚ)⁻¹ • r) he
 
 end RationalDual

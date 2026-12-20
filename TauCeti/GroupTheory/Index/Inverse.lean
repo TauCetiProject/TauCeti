@@ -35,14 +35,14 @@ def indexInverse (f : M →+ N) (hf : Function.Injective f) : N →+ M :=
 
 /-- `f` sends `f⁻¹(c • y)` back to `c • y`. -/
 @[simp]
-theorem map_indexInverse (f : M →+ N) (hf : Function.Injective f) (y : N) :
+theorem apply_indexInverse (f : M →+ N) (hf : Function.Injective f) (y : N) :
     f (f.indexInverse hf y) = f.range.index • y :=
   apply_ofInjective_symm hf _
 
 /-- On the image of `f`, the index inverse is multiplication by the index. -/
 @[simp]
-theorem indexInverse_map (f : M →+ N) (hf : Function.Injective f) (x : M) :
+theorem indexInverse_apply_apply (f : M →+ N) (hf : Function.Injective f) (x : M) :
     f.indexInverse hf (f x) = f.range.index • x :=
-  hf (by rw [map_indexInverse, map_nsmul])
+  hf (by rw [apply_indexInverse, map_nsmul])
 
 end AddMonoidHom
