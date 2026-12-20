@@ -194,8 +194,8 @@ namespace AbsoluteValue
 
 section IsIntegral
 
-variable {R F S : Type*} [CommRing R] [Ring F] [Algebra R F] [Semifield S] [LinearOrder S]
-  [IsStrictOrderedRing S] {v : AbsoluteValue F S}
+variable {F S : Type*} [Ring F] [Semiring S] [LinearOrder S] [IsStrictOrderedRing S]
+  {v : AbsoluteValue F S}
 
 /-- A nonarchimedean absolute value is bounded by `1` on every element integral over `ℤ`: the
 hypothesis of Mathlib's `IsNonarchimedean.apply_le_one_of_isIntegral` on the base `ℤ` holds
@@ -204,12 +204,8 @@ theorem apply_le_one_of_isIntegral_int (hv : IsNonarchimedean v) {x : F} (hx : I
     v x ≤ 1 := by
   rcases subsingleton_or_nontrivial F with hF | hF
   · simp [Subsingleton.elim x 0]
-  -- `S` need not be a ring, so `v (-1) = 1` comes from `v (-1) ^ 2 = v 1` and `0 ≤ v (-1)`.
-  have hneg : v (-1) = 1 := (pow_eq_one_iff_of_nonneg (v.nonneg _) two_ne_zero).mp <| by
-    rw [sq, ← map_mul, neg_one_mul, neg_neg, v.map_one]
   refine hv.apply_le_one_of_isIntegral (fun r ↦ ?_) hx
-  simpa using hv.apply_intCast_le_one (by simp) v.map_one
-    (fun a ↦ by rw [neg_eq_neg_one_mul, map_mul, hneg, one_mul]) (n := r)
+  simpa using hv.apply_intCast_le_one (by simp) (map_one v) (map_neg_eq_map v) (n := r)
 
 end IsIntegral
 
@@ -269,8 +265,8 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
   refine ⟨fun hw ↦ ?_, fun ⟨k, hk, hk1⟩ ↦
     ⟨algebraMap K L k, by simpa using hk, by rwa [LiesOver.apply_algebraMap u]⟩⟩
   -- If `w` is trivial on `K`, it is bounded by `1` on the natural numbers, hence nonarchimedean,
-  -- and so bounded by `1` on every element of `L`, which is integral over `K`; applied to `x` and
-  -- `x⁻¹` this gives `w x = 1`.
+  -- and so bounded by `1` on every element of `L`, which is integral over `K`; but a nontrivial `w`
+  -- exceeds `1` somewhere.
   by_contra hu
   have hle (k : K) : w (algebraMap K L k) ≤ 1 := by
     rw [LiesOver.apply_algebraMap u]
@@ -279,11 +275,8 @@ theorem isNontrivial_iff_of_liesOver {K L : Type*} [Field K] [Field L] [Algebra 
     · exact (u.not_isNontrivial_iff.mp hu k hk).le
   have hna : IsNonarchimedean w :=
     isNonarchimedean_iff_forall_natCast_le_one.mpr fun n ↦ by simpa using hle n
-  obtain ⟨x, hx, hx1⟩ := hw
-  have h1 := hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x)
-  have h2 := hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x⁻¹)
-  rw [map_inv₀, inv_le_one₀ (w.pos hx)] at h2
-  exact hx1 (le_antisymm h1 h2)
+  obtain ⟨x, hx⟩ := hw.exists_abv_gt_one
+  exact hx.not_ge (hna.apply_le_one_of_isIntegral hle (Algebra.IsIntegral.isIntegral x))
 
 end AbsoluteValue
 
