@@ -298,16 +298,6 @@ theorem ker_conjNormal :
     (MonoidHom.ext toMulAut_conjNormal : toMulAut.comp conjNormal = MulAut.conjNormal),
     MulAut.ker_conjNormal]
 
-/-- A continuous family of conjugations acts continuously on each element of a normal subgroup. -/
-theorem _root_.Subgroup.continuous_conjNormal_comp {E X : Type*} [Group E] [TopologicalSpace E]
-    [IsTopologicalGroup E] [TopologicalSpace X] (K : Subgroup E) [K.Normal]
-    (f : X → E) (hf : Continuous f) (k : K) :
-    Continuous fun x ↦ (MulAut.conjNormal : E →* MulAut K) (f x) k := by
-  apply continuous_induced_rng.2
-  refine ((hf.mul (continuous_const (y := (k : E)))).mul hf.inv).congr ?_
-  intro x
-  simp only [Function.comp_apply, MulAut.conjNormal_apply, Pi.mul_apply, Pi.inv_apply]
-
 end Normal
 
 end Group
