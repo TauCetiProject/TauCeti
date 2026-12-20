@@ -344,15 +344,19 @@ theorem Fan.IsRegular.smoothOfRelativeDimension_boundaryStratum (hΦ : Φ.IsRegu
       SmoothOfRelativeDimension (Module.finrank ℤ N - J.card)
         (((Φ.affineChartOpenCover R).toPreZeroHypercover.pullback₂ D.subschemeι).f σ ≫
           D.subschemeι ≫ Φ.finiteFanSchemeToSpec R) := by
+    -- The pullback source depends on the chart map, so transport the entire property.
+    let P (f : affineChart R Φ.lattice σ.val ⟶ Φ.finiteFanScheme R) :=
+      SmoothOfRelativeDimension (Module.finrank ℤ N - J.card)
+        (pullback.snd f D.subschemeι ≫ D.subschemeι ≫ Φ.finiteFanSchemeToSpec R)
+    have hP : P (Φ.affineChartι R σ) := by
+      dsimp only [P]
+      rw [← Category.assoc, ← pullback.condition, ← D.comapIso_inv_subschemeι_assoc,
+        Category.assoc, Category.assoc, Φ.affineChartι_finiteFanSchemeToSpec R σ]
+      exact (MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension _)
+        (D.comapIso (Φ.affineChartι R σ)).inv _).mpr
+          (smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ)
     rw [PreZeroHypercover.pullback₂_f]
-    -- The chart cover map is definitionally the affine chart inclusion.
-    change SmoothOfRelativeDimension _
-      (pullback.snd (Φ.affineChartι R σ) D.subschemeι ≫ D.subschemeι ≫ Φ.finiteFanSchemeToSpec R)
-    rw [← Category.assoc, ← pullback.condition, ← D.comapIso_inv_subschemeι_assoc,
-      Category.assoc, Category.assoc, Φ.affineChartι_finiteFanSchemeToSpec R σ]
-    exact (MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension _)
-      (D.comapIso (Φ.affineChartι R σ)).inv _).mpr
-        (smoothOfRelativeDimension_comap_boundaryStratum R hΦ J σ)
+    exact (congrArg P (Φ.affineChartOpenCover_f R σ)).mpr hP
   exact (IsZariskiLocalAtSource.iff_of_openCover (P := @SmoothOfRelativeDimension _) 𝒰).mpr h
 
 /-- On a regular fan over any commutative ring `R`, `D_J` has smooth relative codimension `J.card`
@@ -443,6 +447,13 @@ theorem Fan.stratum_rayBranchEquiv (Φ : Fan i) (R : Type u) [CommRing R]
   simp only [Function.Embedding.trans_apply, Equiv.toEmbedding_apply,
     Fan.rayBranchEquiv_apply, Equiv.apply_symm_apply]
 
+private theorem Fan.IsSimplicial.exists_cone_forall_le_univ_map_iff (hΦ : Φ.IsSimplicial)
+    {J : Type} [Fintype J] (c : J ↪ Φ.Ray) :
+    (∃ σ : Φ.cones, ∀ ρ ∈ Finset.univ.map c, ρ.toCone ≤ σ) ↔
+      (⨆ j, (c j).toCone.val) ∈ Φ.cones := by
+  rw [hΦ.exists_cone_forall_le_iff_iSup_mem_cones, ← Finset.sup_eq_iSup, Finset.sup_map,
+    Finset.sup_univ_eq_iSup, Function.comp_def]
+
 /-- On a simplicial fan, `(Φ.boundarySNCData R).branchTuple J` decomposes as
 the coproduct of the boundary strata indexed by injections `c : J ↪ Φ.Ray` whose images
 span a cone of `Φ`. -/
@@ -457,11 +468,8 @@ noncomputable def Fan.IsSimplicial.sigmaIsoBranchTuple (hΦ : Φ.IsSimplicial)
       (fun c hc ↦ (isInitial_iff_isEmpty.mpr (by
         rw [← not_nonempty_iff, nonempty_subscheme_iff_ne_top]
         intro h
-        apply hc
-        have hspan := (hΦ.exists_cone_forall_le_iff_iSup_mem_cones _).mp
-          (Φ.exists_cone_of_boundaryStratum_ne_top R h)
-        rw [← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup] at hspan
-        exact hspan)).some) ≪≫
+        exact hc ((hΦ.exists_cone_forall_le_univ_map_iff c).mp
+          (Φ.exists_cone_of_boundaryStratum_ne_top R h)))).some) ≪≫
     Sigma.whiskerEquiv (Φ.rayBranchEquiv R J) (fun c ↦
       eqToIso (congrArg Scheme.IdealSheafData.subscheme (Φ.stratum_rayBranchEquiv R c))) ≪≫
     (Φ.boundarySNCData R).branchTupleIso J
@@ -538,19 +546,18 @@ theorem Fan.IsSimplicial.sigmaι_sigmaIsoBranchTuple_hom_map (hΦ : Φ.IsSimplic
         exact (Φ.boundarySNCData R).stratum_univ_map_trans_le e (Φ.rayBranchEquiv R J c.val)) ≫
         Sigma.ι (fun a : {a : J' ↪ Φ.Ray // (⨆ j : J', (a j).toCone.val) ∈ Φ.cones} ↦
           (Φ.boundaryStratum R (Finset.univ.map a.val)).subscheme) ⟨e.trans c.val, by
-          have h := (hΦ.exists_cone_forall_le_iff_iSup_mem_cones
-            (Finset.univ.map (e.trans c.val))).mp (by
-              refine ⟨⟨_, c.property⟩, ?_⟩
-              simp only [Finset.mem_map, Finset.mem_univ, true_and]
-              rintro _ ⟨j, rfl⟩
-              exact Subtype.mk_le_mk.mpr (le_iSup (fun k : J ↦ (c.val k).toCone.val) (e j)))
-          rwa [← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup] at h⟩ ≫
+          apply (hΦ.exists_cone_forall_le_univ_map_iff (e.trans c.val)).mp
+          refine ⟨⟨_, c.property⟩, ?_⟩
+          simp only [Finset.mem_map, Finset.mem_univ, true_and]
+          rintro _ ⟨j, rfl⟩
+          exact Subtype.mk_le_mk.mpr (le_iSup (fun k : J ↦ (c.val k).toCone.val) (e j))⟩ ≫
         (hΦ.sigmaIsoBranchTuple R J').hom := by
   ext1
   · simp
   · simp only [Category.assoc, TauCeti.AlgebraicGeometry.distinctFiberProduct.map_π,
       hΦ.sigmaι_sigmaIsoBranchTuple_hom_π]
     rw [← Category.assoc, IdealSheafData.inclusion_comp]
+    -- Both summand indices are the SNC index of the ray `c.val (e j)`.
     rfl
 
 
@@ -564,10 +571,9 @@ theorem Fan.IsSimplicial.nonempty_branchTuple_iff (hΦ : Φ.IsSimplicial)
   rw [← (Scheme.homeoOfIso (hΦ.sigmaIsoBranchTuple R J)).nonempty_congr]
   refine ⟨fun ⟨x⟩ ↦ let ⟨c, _, _⟩ := TauCeti.AlgebraicGeometry.sigmaι_jointly_surjective _ x
     ⟨c.val, c.property⟩, fun ⟨c, hc⟩ ↦ ?_⟩
-  have hne : Nonempty (Φ.boundaryStratum R (Finset.univ.map c)).subscheme := by
-    rw [hΦ.nonempty_boundaryStratum_subscheme_iff_iSup_mem_cones R,
-      ← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup]
-    exact hc
+  have hne : Nonempty (Φ.boundaryStratum R (Finset.univ.map c)).subscheme :=
+    (Φ.nonempty_boundaryStratum_subscheme_iff R _).mpr
+      ((hΦ.exists_cone_forall_le_univ_map_iff c).mpr hc)
   exact ⟨(Sigma.ι (fun c : {c : J ↪ Φ.Ray // (⨆ j : J, (c j).toCone.val) ∈ Φ.cones} ↦
     (Φ.boundaryStratum R (Finset.univ.map c.val)).subscheme) ⟨c, hc⟩).base hne.some⟩
 
@@ -606,10 +612,7 @@ private noncomputable def Fan.IsSimplicial.connectedComponentsBranchTupleEquivAu
       exact ⟨c, Sigma.ι X c x, ⟨x, rfl⟩, by rw [hx, he.apply_symm_apply]⟩) fun c ↦ ?_
   have : IrreducibleSpace (X c) := ((isIntegral_iff_irreducibleSpace_and_isReduced (X c)).mp
     (Φ.isIntegral_boundaryStratum_subscheme R
-      ((hΦ.exists_cone_forall_le_iff_iSup_mem_cones _).mpr
-        (by
-          rw [← Finset.sup_eq_iSup, Finset.sup_map, Finset.sup_univ_eq_iSup]
-          exact c.property)))).1
+      ((hΦ.exists_cone_forall_le_univ_map_iff c.val).mpr c.property))).1
   rw [show U c = Set.range (he ∘ Sigma.ι X c) from (Set.range_comp _ _).symm]
   exact isConnected_range (he.continuous.comp (Sigma.ι X c).continuous)
 
