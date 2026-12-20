@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Relative
 public import TauCeti.AlgebraicGeometry.SmoothPair.AlgebraicChart.StrictNormalCrossings
 public import TauCeti.AlgebraicGeometry.AffineSpace.RelativeNormalCrossings
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 /-!

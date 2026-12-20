@@ -31,12 +31,6 @@ variable (K : Type u) [CommRing K]
 
 open _root_.MvPolynomial
 
-/-- Pullback of a coordinate hyperplane is cut out by the pulled-back coordinate. -/
-theorem comap_coordHyperplane_eq_ofIdealTop {S Y : Scheme.{u}} {σ : Type u} (i : σ)
-    (f : Y ⟶ 𝔸(σ; S)) :
-    (coordHyperplane S i).comap f = ofIdealTop (Ideal.span {f.appTop (coord S i)}) := by
-  rw [coordHyperplane_def, comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
-
 /-- The first `r` coordinate hyperplanes in the polynomial spectrum. -/
 noncomputable abbrev modelSNCData (n r : ℕ) (hr : r ≤ n) :
     (Spec (.of (MvPolynomial (Fin n) K))).SNCData where
