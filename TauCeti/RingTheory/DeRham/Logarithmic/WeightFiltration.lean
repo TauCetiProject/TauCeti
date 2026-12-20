@@ -900,8 +900,7 @@ theorem dlogProd_notMem_weightFiltration_of_lt
     ((Finset.card_image_of_injective Finset.univ v.injective).trans (Finset.card_fin l))
   have hI : I.val ⊆ s := Finset.image_subset_iff.mpr fun j _ ↦ hv j
   have hRange : (I.val : Set ι) = Set.range v := by
-    change (↑(Finset.univ.image v) : Set ι) = Set.range v
-    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]
+    simp [I, Set.powersetCard.val_ofCard]
   let σ : Equiv.Perm (Fin l) := Tuple.sort v
   let w : Fin l ↪ ι := σ.toEmbedding.trans v
   have hw (j : Fin l) : w j ∈ s := hv (σ j)
