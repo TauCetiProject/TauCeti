@@ -33,16 +33,10 @@ instance Irrational.instZeroDimensionalSpace : ZeroDimensionalSpace {x : ℝ // 
     (isTopologicalBasis_subtype Real.isTopologicalBasis_Ioo_rat Irrational)
   rintro _ ⟨U, hU, rfl⟩
   simp only [mem_iUnion, mem_singleton_iff, exists_prop] at hU
-  obtain ⟨a, b, _, rfl⟩ := hU
-  refine ⟨?_, isOpen_Ioo.preimage continuous_subtypeVal⟩
-  -- Neither endpoint belongs to the subspace, so the closed interval has the same trace.
-  have he : (Subtype.val (p := Irrational)) ⁻¹' Ioo (a : ℝ) b =
-      Subtype.val ⁻¹' Icc (a : ℝ) b := by
-    ext x
-    exact ⟨fun h ↦ Ioo_subset_Icc_self h, fun h ↦
-      ⟨lt_of_le_of_ne h.1 (x.property.ne_rat a).symm, lt_of_le_of_ne h.2 (x.property.ne_rat b)⟩⟩
-  rw [he]
-  exact isClosed_Icc.preimage continuous_subtypeVal
+  obtain ⟨a, b, hab, rfl⟩ := hU
+  refine isClopen_preimage_val (v := {x : ℝ | Irrational x}) isOpen_Ioo ?_
+  rw [frontier_Ioo (Rat.cast_lt.2 hab), disjoint_insert_left, disjoint_singleton_left]
+  exact ⟨a.not_irrational, b.not_irrational⟩
 
 /-- The irrational numbers are homeomorphic to Baire space. -/
 theorem TauCeti.nonempty_homeomorph_irrational_baire :
