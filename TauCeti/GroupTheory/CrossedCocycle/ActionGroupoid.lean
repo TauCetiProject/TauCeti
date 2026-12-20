@@ -109,11 +109,11 @@ theorem semidirectHomActionEquivalence_inverse :
 
 /-- The lift construction commutes with equivariant change of coefficient groups. In particular,
 this applies to a homomorphism of groups of points induced by a change of value algebra. -/
-theorem toSemidirectHom_map {H' : Type*} [Group H'] {β' : Q →* MulAut H'}
-    (f : H →* H') (hf : ∀ q h, f (β q h) = β' q (f h))
+theorem toSemidirectHom_map {H' Q' : Type*} [Group H'] [Group Q'] {β' : Q' →* MulAut H'}
+    (f : H →* H') (g : Q →* Q') (hf : ∀ q h, f (β q h) = β' (g q) (f h))
     (c : CrossedCocycle (β.comp η)) :
-    (c.map f (fun γ h ↦ hf (η γ) h)).toSemidirectHom =
-      (SemidirectProduct.map f (MonoidHom.id Q)
+    (c.map (α' := β'.comp (g.comp η)) f (fun γ h ↦ hf (η γ) h)).toSemidirectHom =
+      (SemidirectProduct.map f g
         (fun q ↦ MonoidHom.ext (hf q))).comp c.toSemidirectHom := by
   ext γ <;> simp
 end TauCeti.CrossedCocycle
