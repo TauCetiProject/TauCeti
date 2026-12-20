@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Complex.FiniteCWType
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
 
 /-!
-# The genus of an embedded pseudoholomorphic curve and the adjunction formula
+# The genus of an embedded pseudoholomorphic curve and the adjunction formula up to sign
 
 Let `X` be a closed almost complex four-manifold and `u : Σ → X` an embedded `J`-holomorphic curve
 of genus `g`, in the class `A = u_*[Σ]`. The adjunction identity
