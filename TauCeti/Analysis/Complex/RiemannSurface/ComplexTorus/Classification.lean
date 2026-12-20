@@ -28,6 +28,11 @@ this is equivalent to `τ` and `σ` lying in the same modular orbit.
 ## References
 
 * Y. Imayoshi and M. Taniguchi, *An Introduction to Teichmüller Spaces*, §2.3.
+* The period-lattice analogue of `Submodule.nonempty_orbitRelQuotientDiffeomorph_iff_exists_smul_eq`
+  appears in
+  [TorusAffineDescent.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/TorusAffineDescent.lean#L86)
+  in shuxuezhuyi/lean-low-dimensional-topology, under the
+  [Apache 2.0 license](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
 * [NormalizedTorusClassification.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/NormalizedTorusClassification.lean#L23)
   in shuxuezhuyi/lean-low-dimensional-topology, under the
   [Apache 2.0 license](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE).
