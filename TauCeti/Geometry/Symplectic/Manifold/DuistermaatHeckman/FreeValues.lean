@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section.Family
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Density
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
-import TauCeti.Order.Disjointed
+import TauCeti.Logic.Encodable.Lattice
 
 /-!
 # The Duistermaat–Heckman density over free values

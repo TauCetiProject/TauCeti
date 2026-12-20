@@ -272,6 +272,8 @@ theorem map_liouvilleMeasure_restrict_inter_eq_withDensity
   have hF := Measure.fst_withDensity_prod (μ := (volume : Measure (Fin n → ℝ)))
     (ν := (volume : Measure (Fin (2 * r) → ℝ))) (by rw [← Measure.volume_eq_prod]; exact hf)
   rw [Measure.fst, ← Measure.volume_eq_prod, withDensity_indicator hW] at hF
+  -- The image along `(a, b) ↦ ∑ j, a j • B j` factors through the first projection; the two
+  -- maps agree by unfolding `Function.comp`.
   rw [show (fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j) =
       (fun a ↦ ∑ j, a j • B j) ∘ Prod.fst from rfl,
     ← Measure.map_map hL.measurable measurable_fst, hF]
