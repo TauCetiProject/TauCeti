@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -192,28 +193,23 @@ theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ 
     ∃ u : Oˣ, (u : R) = (fromCols A.L ((fromCols A.K A.I).submatrix id e)).det := by
   obtain ⟨P, hP⟩ : ∃ P : Matrix (p ⊕ a) (p ⊕ a) O,
       P.map Subtype.val = fromCols A.L ((fromCols A.K A.I).submatrix id e) := by
-    refine ⟨fromCols (of fun i j ↦ ⟨_, A.mem_L i j⟩)
-      ((fromCols (of fun i j ↦ ⟨_, A.mem_K i j⟩) (of fun i j ↦ ⟨_, A.mem_I i j⟩)).submatrix id e),
-      ?_⟩
-    ext i (j | j)
+    refine exists_map_subtype_val_eq (s := (O : Set R)) fun i j ↦ ?_
+    rcases j with j | j
     · simp
     · rcases h : e j with k | k <;> simp [h]
   obtain ⟨Q, hQ⟩ : ∃ Q : Matrix (p ⊕ a) (p ⊕ a) O,
       Q.map Subtype.val = fromRows A.dualL ((fromRows A.dualK A.dualI).submatrix e id) := by
-    refine ⟨fromRows (of fun i j ↦ ⟨_, A.mem_dualL i j⟩)
-      ((fromRows (of fun i j ↦ ⟨_, A.mem_dualK i j⟩)
-        (of fun i j ↦ ⟨_, A.mem_dualI i j⟩)).submatrix e id), ?_⟩
-    ext (i | i) j
+    refine exists_map_subtype_val_eq (s := (O : Set R)) fun i j ↦ ?_
+    rcases i with i | i
     · simp
     · rcases h : e i with k | k <;> simp [h]
   have hPQ : P * Q = 1 := by
-    refine Matrix.map_injective Subtype.val_injective ?_
-    beta_reduce
-    rw [Matrix.map_val_mul, hP, hQ, fromCols_mul_fromRows, submatrix_mul_equiv, submatrix_id_id,
-      fromCols_mul_fromRows, add_comm, add_assoc, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL]
-    simp
-  refine ⟨.mkOfMulEqOne P.det Q.det (by rw [← det_mul, hPQ, det_one]), ?_⟩
-  rw [← hP]
+    have h : (P * Q).map Subtype.val = 1 := by
+      simp only [map_val_mul, hP, hQ, fromCols_mul_fromRows, submatrix_mul_equiv, submatrix_id_id]
+      rw [add_comm, add_assoc, A.K_mul_dualK_add_I_mul_dualI_add_L_mul_dualL]
+    exact Matrix.map_injective Subtype.val_injective (h.trans (by simp))
+  refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
+  rw [IsUnit.unit_spec, ← hP]
   exact RingHom.map_det O.subtype P
 
 end Det
