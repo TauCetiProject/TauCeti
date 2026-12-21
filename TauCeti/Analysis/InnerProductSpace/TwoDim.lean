@@ -374,6 +374,29 @@ theorem frameCoord_self (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (
   push_cast
   ring
 
+/-- If `j` is multiplication by `i` for a complex structure on `W` and is skew-adjoint, the
+coordinate of a complex multiple `u • a` in the frame `(a, j a)` is `u ‖a‖²`: frame coordinates
+are complex coordinates. -/
+theorem frameCoord_smul_self [Module ℂ W] [IsScalarTower ℝ ℂ W]
+    (hj : ∀ a b, inner ℝ (j a) b = -inner ℝ a (j b)) (hjI : ∀ v, j v = Complex.I • v)
+    (u : ℂ) (a : W) : frameCoord j a (u • a) = u * (‖a‖ : ℂ) ^ 2 := by
+  -- Split `u • a = re u • a + im u • j a` and use `c_a(a) = ‖a‖²`, `c_a(j a) = i ‖a‖²`.
+  have hu : u • a = u.re • a + u.im • j a := by
+    rw [hjI, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
+      smul_smul, ← add_smul]
+    congr 1
+    simp
+  have hja : frameCoord j a (j a) = (‖a‖ : ℂ) ^ 2 * Complex.I := by
+    have hjj : j (j a) = -a := by rw [hjI, hjI, smul_smul, Complex.I_mul_I, neg_one_smul]
+    rw [frameCoord_def, real_inner_comm, inner_apply_self_eq_zero_of_skew hj, hj, hjj,
+      inner_neg_right, neg_neg, real_inner_self_eq_norm_sq]
+    push_cast
+    ring
+  rw [hu, frameCoord_add_right, frameCoord_smul_right, frameCoord_smul_right, frameCoord_self hj,
+    hja]
+  conv_rhs => rw [← Complex.re_add_im u]
+  ring
+
 /-- **Frame coordinates are a Kähler form.** A Euclidean plane with a skew-adjoint `j` squaring
 to `-1` has an orientation whose quarter turn is `j`, and the frame coordinates
 `⟪a, v⟫ + i ⟪j a, v⟫` are its Kähler form. -/
