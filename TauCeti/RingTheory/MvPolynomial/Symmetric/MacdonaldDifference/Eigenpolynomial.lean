@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
-import TauCeti.LinearAlgebra.Eigenspace.LeadingTerm
-import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.LinearAlgebra.Eigenspace.LeadingTerm
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 
 /-!
 # The eigenpolynomials of Macdonald's first difference operator
@@ -44,6 +45,8 @@ eigenvalue is the elementary symmetric function
 
 * `TauCeti.Macdonald.eigenvalue_one_injOn`: for algebraically independent `q` and `t`, the
   eigenvalues of `D_N^1` separate the partitions with at most `N` parts.
+* `TauCeti.Macdonald.differenceEnd_symmetricMsymm_sub_mem_span`: every `D_N^r` is triangular in the
+  family of the `m_ν` in dominance order, with these diagonal entries.
 * `TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`: the eigenvalue of an eigenvector of `D_N^r`
   with leading term `m_μ`.
 * `TauCeti.Macdonald.existsUnique_difference_one_eq_of_eigenvalue_ne`: existence and uniqueness of
@@ -131,55 +134,20 @@ theorem eigenvalue_one_injOn {A R : Type*} [CommRing A] [Nontrivial A] [CommRing
 
 /-! ### The monomial symmetric polynomials as a triangular family -/
 
-section SymMsymm
-
-variable {R : Type*} [CommRing R]
-
-/-- The monomial symmetric polynomial `m_ν` as an element of the algebra of symmetric
-polynomials. -/
-private noncomputable def symMsymm (N : ℕ) (R : Type*) [CommRing R] (ν : n.Partition) :
-    symmetricSubalgebra (Fin N) R :=
-  ⟨msymm (Fin N) R ν, (mem_symmetricSubalgebra _).2 (msymm_isSymmetric _ _ _)⟩
-
-private theorem coe_sum_smul_symMsymm (c : n.Partition → R) :
-    ((∑ ν, c ν • symMsymm N R ν : symmetricSubalgebra (Fin N) R) : MvPolynomial (Fin N) R) =
-      ∑ ν, c ν • msymm (Fin N) R ν := by
-  simp [symMsymm]
-
-/-- `m_μ` is not a combination of the `m_ν` with `ν` strictly dominated by `μ`. -/
-private theorem symMsymm_notMem_span [Nontrivial R] {μ : n.Partition} (hμ : μ.parts.card ≤ N) :
-    symMsymm N R μ ∉ span R (symMsymm N R '' Set.Iio μ) := by
-  have hcard : μ.parts.card ≤ Fintype.card (Fin N) := by simpa using hμ
-  intro h
-  have hle : span R (symMsymm N R '' Set.Iio μ) ≤ LinearMap.ker
-      ((lcoeff R (partWeight (Fin N) μ)).comp (symmetricSubalgebra (Fin N) R).val.toLinearMap) := by
-    refine span_le.2 ?_
-    rintro _ ⟨ν, hν, rfl⟩
-    simp [symMsymm, coeff_msymm_partWeight R ν μ hcard, (Set.mem_Iio.1 hν).ne']
-  have h0 := hle h
-  simp [symMsymm, coeff_msymm_partWeight R μ μ hcard] at h0
-
-variable [IsDomain R]
-
-/-- The operators `D_N^r` are triangular in the family of the `m_ν`, with diagonal the
-eigenvalues. -/
-private theorem differenceEnd_symMsymm_sub_mem_span (q t : R) (r : ℕ) (ν : n.Partition) :
-    differenceEnd q t r (symMsymm N R ν) - eigenvalue q t N r ν • symMsymm N R ν ∈
-      span R (symMsymm N R '' Set.Iio ν) := by
+/-- **The operators `D_N^r` are triangular in the family of the `m_ν`**, with diagonal the
+eigenvalues: `D_N^r m_ν - e_r(q^{ν₀} t^{N-1}, …, q^{ν_{N-1}}) m_ν` is a combination of the `m_κ`
+with `κ` strictly dominated by `ν`. -/
+theorem differenceEnd_symmetricMsymm_sub_mem_span {R : Type*} [CommRing R] [IsDomain R] (q t : R)
+    (r : ℕ) (ν : n.Partition) :
+    differenceEnd q t r (symmetricMsymm (Fin N) R ν) -
+        eigenvalue q t N r ν • symmetricMsymm (Fin N) R ν ∈
+      span R (symmetricMsymm (Fin N) R '' Set.Iio ν) := by
   obtain ⟨c, hc, hcν, h⟩ := exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := N) q t r ν
-  have hD : differenceEnd q t r (symMsymm N R ν) = ∑ κ, c κ • symMsymm N R κ :=
-    differenceEnd_apply_eq_iff.2 (by rw [coe_sum_smul_symMsymm]; exact h.symm)
+  have hD : differenceEnd q t r (symmetricMsymm (Fin N) R ν) =
+      ∑ κ, c κ • symmetricMsymm (Fin N) R κ :=
+    differenceEnd_apply_eq_iff.2 (by rw [coe_sum_smul_symmetricMsymm, coe_symmetricMsymm, h])
   rw [hD, eigenvalue_def, ← hcν]
   exact sum_smul_sub_smul_mem_span_image_Iio _ hc
-
-private theorem differenceEnd_eq_smul_iff {q t : R} {r : ℕ} {p : symmetricSubalgebra (Fin N) R}
-    {e : R} : differenceEnd q t r p = e • p ↔ difference q t r (p : MvPolynomial (Fin N) R) =
-      algebraMap R _ e * algebraMap (MvPolynomial (Fin N) R)
-        (FractionRing (MvPolynomial (Fin N) R)) p := by
-  rw [differenceEnd_apply_eq_iff, Subalgebra.coe_smul, smul_eq_C_mul, map_mul, ← algebraMap_eq,
-    ← IsScalarTower.algebraMap_apply]
-
-end SymMsymm
 
 /-! ### Existence and uniqueness -/
 
@@ -195,9 +163,10 @@ theorem eq_eigenvalue_of_difference_eq {q t : K} {r : ℕ} {μ : n.Partition}
       algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K))
         (∑ ν, c ν • msymm (Fin N) K ν)) :
     e = eigenvalue q t N r μ := by
-  rw [← coe_sum_smul_symMsymm, ← differenceEnd_eq_smul_iff] at h
+  rw [← coe_sum_smul_symmetricMsymm, ← differenceEnd_eq_smul_iff] at h
   exact Module.End.eq_of_apply_eq_smul_of_sub_mem_span_image_Iio
-    (fun ν _ ↦ differenceEnd_symMsymm_sub_mem_span q t r ν) (symMsymm_notMem_span hμ)
+    (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span q t r ν)
+    (symmetricMsymm_notMem_span (by simpa using hμ) Set.self_notMem_Iio)
     (sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩) h
 
 /-- **Existence and uniqueness of the eigenvector of `D_N^1` with leading term `m_μ`**, when its
@@ -212,20 +181,19 @@ theorem existsUnique_difference_one_eq_of_eigenvalue_ne {q t : K} {μ : n.Partit
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
       ∃ e : K, difference q t 1 P = algebraMap K _ e *
         algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K)) P := by
-  have hd (ν : n.Partition) (hν : ν < μ) (h0 : symMsymm N K ν ≠ 0) :
-      eigenvalue q t N 1 ν ≠ eigenvalue q t N 1 μ := by
-    refine hne ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩)
-      (not_lt.1 fun h ↦ h0 (Subtype.ext ?_))
-    exact msymm_eq_zero_of_card_lt K ν (by simpa using h)
+  have hd (ν : n.Partition) (hν : ν < μ) (h0 : symmetricMsymm (Fin N) K ν ≠ 0) :
+      eigenvalue q t N 1 ν ≠ eigenvalue q t N 1 μ :=
+    hne ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩)
+      (not_lt.1 fun h ↦ h0 (symmetricMsymm_eq_zero_of_card_lt (by simpa using h)))
   obtain ⟨p, ⟨hp, hDp⟩, huniq⟩ :=
     Module.End.existsUnique_sub_mem_span_image_Iio_and_apply_eq_smul (Set.toFinite _)
-      (fun ν _ ↦ differenceEnd_symMsymm_sub_mem_span (N := N) q t 1 ν) hd
+      (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span (N := N) q t 1 ν) hd
   refine ⟨p, ⟨?_, eigenvalue q t N 1 μ, differenceEnd_eq_smul_iff.1 hDp⟩, ?_⟩
   · obtain ⟨c, hcμ, hc, rfl⟩ := sub_mem_span_image_Iio_iff.1 hp
-    exact ⟨c, hcμ, hc, coe_sum_smul_symMsymm c⟩
+    exact ⟨c, hcμ, hc, coe_sum_smul_symmetricMsymm c⟩
   · rintro _ ⟨⟨c, hcμ, hc, rfl⟩, e, he⟩
     obtain rfl := eq_eigenvalue_of_difference_eq hμ hcμ hc he
-    rw [← coe_sum_smul_symMsymm] at he ⊢
+    rw [← coe_sum_smul_symmetricMsymm] at he ⊢
     exact congrArg _ (huniq _ ⟨sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩,
       differenceEnd_eq_smul_iff.2 he⟩)
 

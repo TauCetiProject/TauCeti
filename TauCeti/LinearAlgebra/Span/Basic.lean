@@ -33,7 +33,9 @@ and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_sm
 over a subring that is a direct sum `⊕ i, J i • y i` with nonzero ideal coefficients spans the same
 subspace over the division ring as the family `y`. A unitriangular change of a family indexed by a
 well-founded order, where each `z j` is `x j` plus a combination of the earlier `x l`, preserves
-the span over any lower set, including initial segments and the whole index set. A ring
+the span over any lower set, including initial segments and the whole index set. Over a finite
+partial order, the vectors that are `b i` plus a combination of the `b j` with `j < i` are the
+combinations `∑_{j ≤ i} c_j b_j` with `c_i = 1` (`Submodule.sub_mem_span_image_Iio_iff`). A ring
 homomorphism carries a span over `A` into a span over `B` as soon as it carries the generators
 into the target span and the scalars in `A` to scalars in `B`. The span of the image of a set
 under any map lies in a submodule exactly when the map sends the set into that submodule
@@ -245,14 +247,44 @@ end IdealCoefficients
 
 section Unitriangular
 
-variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [Preorder ι] [WellFoundedLT ι]
+variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- The segments below `j` of `x` and `z` span the same submodule when each `z l` below `j`
 is `x l` plus a combination of the vectors preceding `x l`. -/
-theorem span_image_Iio_eq_span_image_Iio {x z : ι → M} (j : ι)
+theorem span_image_Iio_eq_span_image_Iio [Preorder ι] [WellFoundedLT ι] {x z : ι → M} (j : ι)
     (h : ∀ l < j, z l - x l ∈ span R (x '' Set.Iio l)) :
     span R (z '' Set.Iio j) = span R (x '' Set.Iio j) :=
   TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet h (IsLowerSet.Iio j)
+
+/-- Subtracting its leading term from a combination `∑_{j ≤ i} c_j b_j` leaves a combination of the
+`b j` with `j < i`. -/
+theorem sum_smul_sub_smul_mem_span_image_Iio [Fintype ι] [PartialOrder ι] (b : ι → M) {i : ι}
+    {c : ι → R} (hc : ∀ j, c j ≠ 0 → j ≤ i) :
+    ∑ j, c j • b j - c i • b i ∈ span R (b '' Set.Iio i) := by
+  classical
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_left]
+  refine sum_mem fun j hj ↦ ?_
+  by_cases hj0 : c j = 0
+  · simp [hj0]
+  · exact smul_mem _ _ (subset_span ⟨j, lt_of_le_of_ne (hc j hj0) (Finset.ne_of_mem_erase hj), rfl⟩)
+
+/-- **Vectors with a given leading term.** Over a finite partial order, `v - b i` lies in the span
+of the `b j` with `j < i` exactly when `v = ∑_j c_j b_j` for coefficients with `c_i = 1` that are
+supported on the `j ≤ i`. -/
+theorem sub_mem_span_image_Iio_iff [Fintype ι] [PartialOrder ι] {b : ι → M} {i : ι} {v : M} :
+    v - b i ∈ span R (b '' Set.Iio i) ↔
+      ∃ c : ι → R, c i = 1 ∧ (∀ j, c j ≠ 0 → j ≤ i) ∧ v = ∑ j, c j • b j := by
+  classical
+  constructor
+  · intro h
+    obtain ⟨c, hc⟩ := (mem_span_image_finset_iff_exists_fun' (R := R) (v := b)
+      (s := Finset.univ.filter (· < i))).1 (by simpa [Set.Iio] using h)
+    refine ⟨Pi.single i 1 + fun j ↦ if j < i then c j else 0, by simp, fun j hj ↦ ?_, ?_⟩
+    · by_contra hji
+      exact hj (by simp [ne_of_not_le hji, mt le_of_lt hji])
+    · simp [add_smul, Finset.sum_add_distrib, Pi.single_apply, ite_smul, ← Finset.sum_filter, hc]
+  · rintro ⟨c, hci, hc, rfl⟩
+    simpa [hci] using sum_smul_sub_smul_mem_span_image_Iio b hc
 
 end Unitriangular
 

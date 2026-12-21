@@ -25,6 +25,8 @@ diagonalized.
 * `TauCeti.Macdonald.algebraMap_differenceEnd`: the image of `differenceEnd q t r f` in the
   fraction field is `difference q t r f`.
 * `TauCeti.Macdonald.differenceEnd_apply_eq_iff`: this property characterizes the operator.
+* `TauCeti.Macdonald.differenceEnd_eq_smul_iff`: the eigenvectors of `differenceEnd q t r` are those
+  of `difference q t r`.
 * `TauCeti.Macdonald.differenceEnd_zero`, `TauCeti.Macdonald.differenceEnd_eq_zero_of_lt`: `D_N^0`
   is the identity and `D_N^r = 0` for `r > N`.
 
@@ -49,6 +51,14 @@ private theorem exists_algebraMap_eq_difference (q t : R) (r : ℕ)
   obtain ⟨g, hg, h⟩ := difference_preserves q t r f.val ((mem_symmetricSubalgebra _).1 f.property)
   exact ⟨⟨g, (mem_symmetricSubalgebra g).2 hg⟩, h⟩
 
+omit [IsDomain R] in
+/-- The image in the fraction field of a scalar multiple of a symmetric polynomial. -/
+private theorem algebraMap_coe_smul (a : R) (p : symmetricSubalgebra (Fin N) R) :
+    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+      (a • p : symmetricSubalgebra (Fin N) R) =
+        algebraMap R _ a * algebraMap (MvPolynomial (Fin N) R) _ p := by
+  rw [Subalgebra.coe_smul, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]
+
 /-- **Macdonald's difference operator `D_N^r` on symmetric polynomials**, as a linear endomorphism.
 Its values are characterized by `TauCeti.Macdonald.algebraMap_differenceEnd`. -/
 noncomputable def differenceEnd (q t : R) (r : ℕ) :
@@ -62,9 +72,8 @@ noncomputable def differenceEnd (q t : R) (r : ℕ) :
   map_smul' a f := Subtype.ext <| IsFractionRing.injective (MvPolynomial (Fin N) R)
     (FractionRing (MvPolynomial (Fin N) R)) <| by
       rw [(exists_algebraMap_eq_difference q t r (a • f)).choose_spec, RingHom.id_apply,
-        Subalgebra.coe_smul, Subalgebra.coe_smul, smul_eq_C_mul, smul_eq_C_mul, map_mul,
-        (exists_algebraMap_eq_difference q t r f).choose_spec, difference_C_mul, ← algebraMap_eq,
-        ← IsScalarTower.algebraMap_apply]
+        algebraMap_coe_smul, (exists_algebraMap_eq_difference q t r f).choose_spec,
+        Subalgebra.coe_smul, smul_eq_C_mul, difference_C_mul]
 
 /-- In the fraction field, the operator `differenceEnd q t r` is `difference q t r`. -/
 @[simp]
@@ -79,6 +88,14 @@ theorem differenceEnd_apply_eq_iff {q t : R} {r : ℕ} {f g : symmetricSubalgebr
     differenceEnd q t r f = g ↔ difference q t r (f : MvPolynomial (Fin N) R) =
       algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)) g := by
   rw [← algebraMap_differenceEnd, (IsFractionRing.injective _ _).eq_iff, Subtype.ext_iff]
+
+/-- **Eigenvectors of `D_N^r`**: `p` satisfies `differenceEnd q t r p = e • p` exactly when
+`D_N^r p = e p` in the fraction field. -/
+theorem differenceEnd_eq_smul_iff {q t : R} {r : ℕ} {p : symmetricSubalgebra (Fin N) R} {e : R} :
+    differenceEnd q t r p = e • p ↔ difference q t r (p : MvPolynomial (Fin N) R) =
+      algebraMap R _ e * algebraMap (MvPolynomial (Fin N) R)
+        (FractionRing (MvPolynomial (Fin N) R)) p := by
+  rw [differenceEnd_apply_eq_iff, algebraMap_coe_smul]
 
 /-- The zeroth difference operator is the identity. -/
 @[simp]

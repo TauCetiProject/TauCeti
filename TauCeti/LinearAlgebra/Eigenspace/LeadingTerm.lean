@@ -33,8 +33,6 @@ operator, such as the Macdonald polynomials, are constructed in this way.
   `T` and triangular on this vector scales it.
 * `Module.End.eq_of_apply_eq_smul_of_sub_mem_span_image_Iio`: an eigenvector with leading term `b i`
   has eigenvalue `d i`, if `b i` is not a combination of the `b j` with `j < i`.
-* `Submodule.sub_mem_span_image_Iio_iff`: the vectors with leading term `b i` are the combinations
-  `∑_{j ≤ i} c_j b_j` with `c_i = 1`.
 -/
 
 public section
@@ -42,45 +40,6 @@ public section
 open Submodule Set
 
 variable {K V ι : Type*}
-
-namespace Submodule
-
-/-- Subtracting its leading term from a combination `∑_{j ≤ i} c_j b_j` leaves a combination of the
-`b j` with `j < i`. -/
-theorem sum_smul_sub_smul_mem_span_image_Iio [Ring K] [AddCommGroup V] [Module K V] [Fintype ι]
-    [PartialOrder ι] (b : ι → V) {i : ι} {c : ι → K} (hc : ∀ j, c j ≠ 0 → j ≤ i) :
-    ∑ j, c j • b j - c i • b i ∈ span K (b '' Iio i) := by
-  classical
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_left]
-  refine sum_mem fun j hj ↦ ?_
-  by_cases hj0 : c j = 0
-  · simp [hj0]
-  · exact smul_mem _ _ (subset_span ⟨j, lt_of_le_of_ne (hc j hj0) (Finset.ne_of_mem_erase hj), rfl⟩)
-
-/-- **Vectors with a given leading term.** Over a finite partial order, `v - b i` lies in the span
-of the `b j` with `j < i` exactly when `v = ∑_j c_j b_j` for coefficients with `c_i = 1` that are
-supported on the `j ≤ i`. -/
-theorem sub_mem_span_image_Iio_iff [Ring K] [AddCommGroup V] [Module K V] [Fintype ι]
-    [PartialOrder ι] {b : ι → V} {i : ι} {v : V} :
-    v - b i ∈ span K (b '' Iio i) ↔
-      ∃ c : ι → K, c i = 1 ∧ (∀ j, c j ≠ 0 → j ≤ i) ∧ v = ∑ j, c j • b j := by
-  classical
-  constructor
-  · intro h
-    obtain ⟨c, hc⟩ := (mem_span_image_finset_iff_exists_fun' (R := K) (v := b)
-      (s := Finset.univ.filter (· < i))).1 (by simpa [Iio] using h)
-    refine ⟨fun j ↦ if j = i then 1 else if j < i then c j else 0, by simp, fun j hj ↦ ?_, ?_⟩
-    · grind
-    · rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), ← sub_eq_iff_eq_add']
-      beta_reduce
-      rw [ite_eq_left rfl, one_smul, ← hc, Finset.sum_filter,
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ i), ite_eq_right (lt_irrefl i), zero_add]
-      refine Finset.sum_congr rfl fun j hj ↦ ?_
-      rw [ite_eq_right (Finset.ne_of_mem_erase hj), ite_smul, zero_smul]
-  · rintro ⟨c, hci, hc, rfl⟩
-    simpa [hci] using sum_smul_sub_smul_mem_span_image_Iio b hc
-
-end Submodule
 
 namespace Module.End
 
@@ -181,9 +140,9 @@ theorem existsUnique_sub_mem_span_image_Iio_and_apply_eq_smul {i : ι} (hfin : (
       abel
     rw [← sub_add_cancel v (b i), h, neg_add_eq_sub]
 
-/-- **The eigenvalue is read off the leading term**: if `T (b i)` is `d i • b i` plus a combination
-of the `b j` with `j < i`, which does not contain `b i` itself, then an eigenvector of `T` with
-leading term `b i` has eigenvalue `d i`. -/
+/-- **The eigenvalue is read off the leading term**: if `T` is triangular with diagonal `d` in the
+family `b` up to the index `i`, and `b i` is not a combination of the `b j` with `j < i`, then an
+eigenvector of `T` with leading term `b i` has eigenvalue `d i`. -/
 theorem eq_of_apply_eq_smul_of_sub_mem_span_image_Iio {i : ι}
     (hT : ∀ j ≤ i, T (b j) - d j • b j ∈ span K (b '' Iio j)) (hb : b i ∉ span K (b '' Iio i))
     {v : V} (hv : v - b i ∈ span K (b '' Iio i)) {a : K} (hTv : T v = a • v) : a = d i := by
