@@ -85,6 +85,10 @@ section endApp
 variable {U : X.Opens}
 
 @[simp]
+theorem endApp_smul (c : k) (D : X.StructureEnd k U) (W : Over U) :
+    endApp (c • D) W = c • endApp D W := (rfl)
+
+@[simp]
 theorem endApp_mul (D E : X.StructureEnd k U) (V : Over U) :
     endApp (D * E) V = endApp D V ∘ₗ endApp E V :=
   (rfl)
@@ -232,6 +236,28 @@ theorem mul_mem_differentialOperators {p q : ℕ} {U : X.Opens} {D E : X.Structu
   fun V ↦ by
     rw [endApp_mul]
     exact TauCeti.comp_mem_differentialOperators (hD V) (hE V)
+
+variable (X k) in
+/-- The sections of the order filtration, bundled as a submodule of the endomorphisms. -/
+noncomputable def differentialOperatorsSubmodule (U : X.Opens) (m : ℕ) :
+    Submodule k (X.StructureEnd k U) where
+  carrier := (X.differentialOperators k m).obj (op U)
+  zero_mem' := zero_mem_differentialOperators m U
+  add_mem' := add_mem_differentialOperators
+  smul_mem' c _ hD := mem_differentialOperators_iff.mpr fun W ↦ by
+    rw [endApp_smul]
+    exact Submodule.smul_mem _ c (mem_differentialOperators_iff.mp hD W)
+
+@[simp]
+theorem mem_differentialOperatorsSubmodule {U : X.Opens} {m : ℕ} {D : X.StructureEnd k U} :
+    D ∈ X.differentialOperatorsSubmodule k U m ↔
+      D ∈ (X.differentialOperators k m).obj (op U) := Iff.rfl
+
+/-- The order filtration on the sections of the structure sheaf is increasing. -/
+theorem differentialOperatorsSubmodule_mono {U : X.Opens} :
+    Monotone (X.differentialOperatorsSubmodule k U) :=
+  fun _ _ h _ hD ↦ mem_differentialOperatorsSubmodule.mpr
+    (differentialOperators_mono h _ (mem_differentialOperatorsSubmodule.mp hD))
 
 /-- Restriction to an open subset preserves the order. -/
 theorem restrictEnd_mem_differentialOperators {m : ℕ} {U U' : X.Opens} (i : U' ⟶ U)

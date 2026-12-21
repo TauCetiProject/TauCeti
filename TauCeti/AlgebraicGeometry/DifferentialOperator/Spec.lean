@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-public import TauCeti.AlgebraicGeometry.DifferentialOperator.Basic
+public import TauCeti.AlgebraicGeometry.DifferentialOperator.Affine
 public import TauCeti.RingTheory.Derivation.Localization
 
 /-!
@@ -207,5 +207,26 @@ theorem derivativeEnd_mul_self_notMem_differentialOperators_one (k : Type u) [Co
       rw [Scheme.endApp_mul, LinearMap.comp_apply, Derivation.endApp_toStructureEnd_algebraMap,
         Derivation.endApp_toStructureEnd_algebraMap]
       rfl)
+
+end TauCeti
+
+namespace TauCeti
+
+/-- The affine comparison sends the differential operator on the affine line to the polynomial
+derivative, under the canonical map from polynomials to global sections. -/
+theorem differentialOperatorsEquiv_derivativeEnd (k : Type u) [CommRing k] (s : k[X]) :
+    (IsAffineOpen.differentialOperatorsEquiv (isAffineOpen_top (Spec (CommRingCat.of k[X]))) 1
+      ⟨derivativeEnd k, Scheme.mem_differentialOperatorsSubmodule.mpr
+        (derivativeEnd_mem_differentialOperators_one k)⟩).val
+      ((Scheme.ΓSpecIso (CommRingCat.of k[X])).inv s) =
+    (Scheme.ΓSpecIso (CommRingCat.of k[X])).inv (Polynomial.derivative s) := by
+  rw [IsAffineOpen.coe_differentialOperatorsEquiv_apply]
+  have hd := Derivation.endApp_toStructureEnd_algebraMap (R := CommRingCat.of k[X])
+    (derivative' : Derivation k k[X] k[X]) s
+  simp only [IsAffineOpen.algebraMap_Spec_obj (R := CommRingCat.of k[X]) (U := ⊤),
+    homOfLE_refl, op_id] at hd
+  rw [(Spec (CommRingCat.of k[X])).presheaf.map_id (op (⊤ : (Spec (CommRingCat.of k[X])).Opens)),
+    Category.comp_id] at hd
+  exact hd
 
 end TauCeti
