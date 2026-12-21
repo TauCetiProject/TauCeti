@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.NormalCone
+public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
@@ -18,8 +19,9 @@ monotone, and its penalized functions `u ↦ g u + ‖u - x‖² / (2η)` with `
 minimizers. `TauCeti.ClosedProperConvex` bundles the four conditions.
 
 The two basic examples are the indicator `ι_C` of a set, which is closed proper convex exactly
-when `C` is nonempty, closed and convex (`TauCeti.closedProperConvex_constraintIndicator_iff`),
-and the lower semicontinuous convex real functions (`ConvexOn.closedProperConvex_coe`).
+when `C` is nonempty, closed and convex (`TauCeti.closedProperConvex_constraintIndicator_iff`, in
+`TauCeti.Analysis.Convex.NormalCone`), and the lower semicontinuous convex real functions
+(`ConvexOn.closedProperConvex_coe`).
 
 ## References
 
@@ -47,20 +49,7 @@ structure ClosedProperConvex {E : Type*} [TopologicalSpace E] [AddCommMonoid E] 
   /-- The function is finite somewhere. -/
   exists_ne_top : ∃ x, g x ≠ ⊤
 
-variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E]
-
-/-- The indicator `ι_C` is closed proper convex exactly when `C` is nonempty, closed and
-convex. -/
-theorem closedProperConvex_constraintIndicator_iff {C : Set E} :
-    ClosedProperConvex (constraintIndicator C) ↔ C.Nonempty ∧ IsClosed C ∧ Convex ℝ C := by
-  refine ⟨fun h ↦ ⟨?_, ?_, ?_⟩, fun ⟨hne, hcl, hcv⟩ ↦ ⟨convex_epigraph_constraintIndicator hcv,
-    lowerSemicontinuous_constraintIndicator hcl, constraintIndicator_ne_bot C, ?_⟩⟩
-  · simpa [Set.Nonempty] using h.exists_ne_top
-  · -- `C` is the sublevel set of `ι_C` at height `0`.
-    simpa [preimage, Iic] using h.lowerSemicontinuous.isClosed_preimage 0
-  · -- `C` is the slice of the epigraph of `ι_C` at height `0`.
-    simpa [preimage] using h.convex_epigraph.linear_preimage (LinearMap.inl ℝ E ℝ)
-  · simpa [Set.Nonempty] using hne
+variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E] [SMul ℝ E]
 
 /-- A lower semicontinuous convex real function is closed proper convex. -/
 theorem _root_.ConvexOn.closedProperConvex_coe {f : E → ℝ} (hf : ConvexOn ℝ univ f)

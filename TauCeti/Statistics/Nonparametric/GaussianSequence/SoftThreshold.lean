@@ -32,7 +32,7 @@ Wavelet Models*, §8.2).
 ## Main results
 
 * `TauCeti.eq_softThreshold_iff`: for `λ ≥ 0`, `b = η_λ(z)` iff `z - b` is a subgradient of
-  `λ |·|` at `b`; `TauCeti.mul_abs_softThreshold_add_le` is the subgradient inequality.
+  `λ |·|` at `b`.
 * `TauCeti.softThresholdRisk_zero_le`: `r(λ, 0) ≤ e^{-λ²/2}` for `λ ≥ 0` (Johnstone, (8.7)).
 * `TauCeti.softThresholdRisk_le_one_add_sq`: `r(λ, θ) ≤ 1 + λ²` for `λ ≥ 0`.
 * `TauCeti.hasDerivAt_softThresholdRisk_sub_sq`: for `λ ≥ 0`,
@@ -211,24 +211,6 @@ theorem eq_softThreshold_iff {lam z b : ℝ} (hlam : 0 ≤ lam) :
       rw [Real.sign_of_pos hb] at hz
       rw [softThreshold_of_le hlam (by linarith)]
       linarith
-
-/-- For `λ ≥ 0`, the residual `z - η_λ(z)` of soft thresholding is a subgradient of `λ |·|` at
-`η_λ(z)`: `λ |η_λ(z)| + (u - η_λ(z)) (z - η_λ(z)) ≤ λ |u|` for every `u`. -/
-theorem mul_abs_softThreshold_add_le {lam : ℝ} (hlam : 0 ≤ lam) (z u : ℝ) :
-    lam * |softThreshold lam z| + (u - softThreshold lam z) * (z - softThreshold lam z) ≤
-      lam * |u| := by
-  have hle := abs_sub_softThreshold_le lam z
-  rw [abs_of_nonneg hlam] at hle
-  obtain ⟨hne, -⟩ := (eq_softThreshold_iff (z := z) hlam).1 rfl
-  set b := softThreshold lam z
-  -- The residual has size at most `λ`, and it equals `λ sign b` when `b ≠ 0`.
-  have hb : b * (z - b) = lam * |b| := by
-    rcases eq_or_ne b 0 with h | h
-    · simp [h]
-    · rw [hne h, mul_left_comm, Real.self_mul_sign]
-  have hu : u * (z - b) ≤ |u| * lam :=
-    (le_abs_self _).trans (abs_mul u _ ▸ mul_le_mul_of_nonneg_left hle (abs_nonneg u))
-  linarith
 
 /-! ### The risk -/
 

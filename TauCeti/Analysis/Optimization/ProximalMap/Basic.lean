@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.ClosedProperConvex
+public import TauCeti.Analysis.Convex.NormalCone
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 public import TauCeti.Analysis.InnerProductSpace.Resolvent
+import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.MaximalMonotone
 
 /-!
@@ -77,15 +79,23 @@ noncomputable def prox (g : E → EReal) (η : ℝ) (x : E) : E :=
   if h : ∃! p, ∀ u, g p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
     g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) then h.choose else x
 
+/-- Where the penalized function has exactly one minimizer, the proximal map minimizes it. -/
+theorem apply_prox_add_le_of_existsUnique
+    (h : ∃! p, ∀ u, g p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
+      g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) (u : E) :
+    g (prox g η x) + ((‖prox g η x - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
+      g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal) := by
+  rw [prox, dite_eq_left h]
+  exact h.choose_spec.1 u
+
 /-- Where the penalized function has exactly one minimizer, the proximal map is that
 minimizer. -/
 theorem prox_eq_of_existsUnique
     (h : ∃! p, ∀ u, g p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal))
     (hp : ∀ u, g p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
-      g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) : prox g η x = p := by
-  rw [prox, dite_eq_left h]
-  exact h.unique h.choose_spec.1 hp
+      g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) : prox g η x = p :=
+  h.unique (apply_prox_add_le_of_existsUnique h) hp
 
 /-- Where the penalized function does not have exactly one minimizer, the proximal map returns
 its argument. -/
@@ -93,6 +103,17 @@ theorem prox_eq_self_of_not_existsUnique
     (h : ¬∃! p, ∀ u, g p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
       g u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)) : prox g η x = x := by
   rw [prox, dite_eq_right h]
+
+/-- For `η ≥ 0`, the proximal map of the zero function is the identity. -/
+@[simp]
+theorem prox_zero (hη : 0 ≤ η) (x : E) : prox (0 : E → EReal) η x = x := by
+  by_cases h : ∃! p, ∀ u, (0 : E → EReal) p + ((‖p - x‖ ^ 2 / (2 * η) : ℝ) : EReal) ≤
+      (0 : E → EReal) u + ((‖u - x‖ ^ 2 / (2 * η) : ℝ) : EReal)
+  · refine prox_eq_of_existsUnique h fun u ↦ ?_
+    simp only [Pi.zero_apply, sub_self, norm_zero, zero_add, zero_pow two_ne_zero, zero_div,
+      EReal.coe_zero, EReal.coe_nonneg]
+    positivity
+  · exact prox_eq_self_of_not_existsUnique h
 
 /-- For `η > 0`, the points of the resolvent `J_η x` of `g` are the minimizers of
 `u ↦ g u + ‖u - x‖² / (2η)`. -/
@@ -113,9 +134,9 @@ theorem prox_eq_of_moreauYosidaResolvent_eq_singleton (hη : 0 < η)
 
 end Defs
 
-section InnerProductSpace
+section SeminormedInnerProductSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E → EReal} {η : ℝ}
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E → EReal} {η : ℝ}
   {x p : E}
 
 /-- **Quadratic growth of the penalized function.** If `η⁻¹ • (x - p)` is a subgradient of `g` at
@@ -132,6 +153,13 @@ theorem add_le_of_inv_smul_sub_mem_subdifferential (hη : η ≠ 0)
   rw [h, EReal.coe_add, ← add_assoc]
   gcongr
   exact add_le_of_mem_subdifferential (innerₗ E) hp u
+
+end SeminormedInnerProductSpace
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E → EReal} {η : ℝ}
+  {x p : E}
 
 /-- For `η > 0`, a point `p` with `η⁻¹ • (x - p) ∈ ∂g(p)` is the only minimizer of
 `u ↦ g u + ‖u - x‖² / (2η)`. -/
@@ -253,11 +281,6 @@ section Examples
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {η : ℝ}
 
-/-- The proximal map of the zero function is the identity. -/
-@[simp]
-theorem prox_zero (hη : 0 < η) (x : E) : prox (0 : E → EReal) η x = x :=
-  prox_eq_of_mem_subdifferential hη (by simp)
-
 /-- **Projections are proximal maps**: for a nonempty complete convex set `C`, in particular a
 nonempty closed convex set of a Hilbert space, the proximal map of the indicator `ι_C` is the
 metric projection onto `C`, for every step `η > 0`. -/
@@ -266,15 +289,13 @@ theorem prox_constraintIndicator {C : Set E} (hne : C.Nonempty) (hc : IsComplete
     prox (constraintIndicator C) η = metricProj C := by
   funext x
   refine prox_eq_of_mem_subdifferential hη ?_
-  have hp := metricProj_mem hne hc hC x
-  refine (mem_subdifferential_iff _).2 ⟨constraintIndicator_ne_bot _ _, by simp [hp], fun u ↦ ?_⟩
-  by_cases hu : u ∈ C
-  · have hvar := inner_sub_metricProj_sub_metricProj_nonpos hc hC x hu
-    rw [real_inner_comm] at hvar
-    rw [constraintIndicator_of_mem hp, constraintIndicator_of_mem hu, zero_add,
-      innerₗ_apply_apply, real_inner_smul_right]
-    exact EReal.coe_nonpos.2 (mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 hη.le) hvar)
-  · simp [hu]
+  rw [mem_subdifferential_innerₗ_iff,
+    subdifferential_constraintIndicator (metricProj_mem hne hc hC x), SetLike.mem_coe,
+    mem_normalCone_iff]
+  intro u hu
+  rw [innerSL_apply_apply, real_inner_smul_left]
+  exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 hη.le)
+    (inner_sub_metricProj_sub_metricProj_nonpos hc hC x hu)
 
 /-- The proximal map of `‖·‖² / 2` with step `η > 0` is the scaling `x ↦ (1 + η)⁻¹ • x`. -/
 @[simp]
