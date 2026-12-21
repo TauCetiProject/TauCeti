@@ -23,7 +23,7 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 The Hermite kernel `Kₙ = TauCeti.Probability.hermiteKernel n`, the correlation kernel of the GUE
 eigenvalues at the scale where the spectrum fills `[-2, 2]`, converges at the upper edge to the
-Airy kernel: for all real `σ, σ'`,
+Airy kernel, locally uniformly in `(σ, σ') ∈ ℝ²`:
 
 `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ, σ')`,
 
@@ -36,12 +36,17 @@ The proof writes the kernel as an integral along the diagonal
 `½ ∫₀^∞ (χₙ(σ + ζ) φₙ(σ' + ζ) + φₙ(σ + ζ) χₙ(σ' + ζ)) dζ` for the rescaled Hermite functions
 `φₙ`, `χₙ` of indices `n` and `n - 1` at the centre `√(2n)`. Both converge to `Ai` with uniform
 exponential bounds (`TauCeti.tendsto_hermiteFunction_edge`,
-`TauCeti.exists_abs_hermiteFunction_edge_le`), and dominated convergence gives
-`∫₀^∞ Ai(σ + ζ) Ai(σ' + ζ) dζ = K_Ai(σ, σ')`.
+`TauCeti.exists_abs_hermiteFunction_edge_le`). Both limits hold jointly in `n` and the point, so
+dominated convergence, with one majorant for all `(σ, σ')` near `(σ₀, σ₀')`, gives the joint limit
+`∫₀^∞ Ai(σ₀ + ζ) Ai(σ₀' + ζ) dζ = K_Ai(σ₀, σ₀')`; since `K_Ai` is continuous, this joint limit is
+the locally uniform convergence.
 
 ## Main results
 
-* `TauCeti.Probability.tendsto_hermiteKernel_edge`: pointwise convergence to the Airy kernel;
+* `TauCeti.Probability.tendsto_hermiteKernel_edge`: convergence to the Airy kernel, jointly in
+  `n` and the points;
+* `TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_edge`: locally uniform convergence
+  to the Airy kernel;
 * `TauCeti.Probability.exists_abs_hermiteKernel_edge_le`: the uniform exponential bound.
 
 ## References
@@ -219,16 +224,14 @@ private theorem tendsto_edgeShift (σ₀ : ℝ) :
   rw [zero_add, mul_one] at this
   exact this
 
-/-- `edgeFn n n t → Ai t`. -/
-private theorem tendsto_edgeFn_self (t : ℝ) :
-    Tendsto (fun n : ℕ => edgeFn n n t) atTop (𝓝 (Real.airyAi t)) :=
-  tendstoLocallyUniformly_hermiteFunction_edge.tendsto_at t
+/-- `edgeFn n n t → Ai t₀`, jointly in `(n, t)`. -/
+private theorem tendsto_edgeFn_self (t₀ : ℝ) :
+    Tendsto (fun p : ℕ × ℝ => edgeFn p.1 p.1 p.2) (atTop ×ˢ 𝓝 t₀) (𝓝 (Real.airyAi t₀)) :=
+  tendsto_hermiteFunction_edge t₀
 
-/-- `edgeFn (n - 1) n t → Ai t`: the index `n - 1` at the centre `√(2n)`. -/
-private theorem tendsto_edgeFn_pred (t : ℝ) :
-    Tendsto (fun n : ℕ => edgeFn (n - 1) n t) atTop (𝓝 (Real.airyAi t)) := by
-  refine (tendsto_add_atTop_iff_nat 1).mp ?_
-  simp only [Nat.add_sub_cancel]
+/-- `edgeFn (n - 1) n t → Ai t₀`, jointly in `(n, t)`: the index `n - 1` at the centre `√(2n)`. -/
+private theorem tendsto_edgeFn_pred (t₀ : ℝ) :
+    Tendsto (fun p : ℕ × ℝ => edgeFn (p.1 - 1) p.1 p.2) (atTop ×ˢ 𝓝 t₀) (𝓝 (Real.airyAi t₀)) := by
   have hratio : Tendsto (fun m : ℕ => (((m + 1 : ℝ) / m) ^ ((1 : ℝ) / 12))) atTop (𝓝 1) := by
     have h1 : Tendsto (fun m : ℕ => ((m + 1 : ℝ) / m)) atTop (𝓝 1) := by
       have := (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
@@ -236,14 +239,18 @@ private theorem tendsto_edgeFn_pred (t : ℝ) :
       exact this.congr fun m => by rw [inv_div]
     have h := (Real.continuousAt_rpow_const 1 ((1 : ℝ) / 12) (Or.inl one_ne_zero)).tendsto.comp h1
     rwa [Real.one_rpow] at h
-  have hlim := hratio.mul ((tendsto_hermiteFunction_edge t).comp
-    ((tendsto_id (x := (atTop : Filter ℕ))).prodMk
-      ((tendsto_edgeShift t).comp (tendsto_id.prodMk tendsto_const_nhds))))
+  have hlim := (hratio.comp tendsto_fst).mul
+    ((tendsto_hermiteFunction_edge t₀).comp (tendsto_fst.prodMk (tendsto_edgeShift t₀)))
   rw [one_mul] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with m hm
-  rw [edgeFn_succ_eq hm]
-  rfl
+  have hsucc : Tendsto (fun p : ℕ × ℝ => edgeFn p.1 (p.1 + 1) p.2) (atTop ×ˢ 𝓝 t₀)
+      (𝓝 (Real.airyAi t₀)) := by
+    refine hlim.congr' ?_
+    filter_upwards [(eventually_ne_atTop 0).prod_inl (𝓝 t₀)] with p hp
+    rw [edgeFn_succ_eq hp]
+    rfl
+  refine (hsucc.comp ((tendsto_sub_atTop_nat 1).prodMap tendsto_id)).congr' ?_
+  filter_upwards [(eventually_ge_atTop 1).prod_inl (𝓝 t₀)] with p hp
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id, Nat.sub_add_cancel hp]
 
 /-- An exponential comparison used for both bounds of `exists_abs_edgeFn_le`. -/
 private theorem mul_exp_neg_le {C₀ s t u : ℝ} (hu : -u ≤ |s| - t / 2) :
@@ -355,42 +362,85 @@ private theorem integrableOn_edgeMajorant (C σ σ' : ℝ) :
     simpa using exp_neg_integrableOn_Ioi 0 one_pos
   exact h.const_mul _
 
+/-- The integrand of `edge_kernel_eq` converges jointly in the size and the points. -/
+private theorem tendsto_edgeIntegrand (σ₀ σ₀' ζ : ℝ) :
+    Tendsto (fun p : ℕ × (ℝ × ℝ) =>
+      edgeFn (p.1 - 1) p.1 (p.2.1 + ζ) * edgeFn p.1 p.1 (p.2.2 + ζ) +
+        edgeFn p.1 p.1 (p.2.1 + ζ) * edgeFn (p.1 - 1) p.1 (p.2.2 + ζ)) (atTop ×ˢ 𝓝 (σ₀, σ₀'))
+      (𝓝 (Real.airyAi (σ₀ + ζ) * Real.airyAi (σ₀' + ζ) +
+        Real.airyAi (σ₀ + ζ) * Real.airyAi (σ₀' + ζ))) := by
+  have h₁ : Tendsto (fun p : ℕ × (ℝ × ℝ) => (p.1, p.2.1 + ζ)) (atTop ×ˢ 𝓝 (σ₀, σ₀'))
+      (atTop ×ˢ 𝓝 (σ₀ + ζ)) :=
+    tendsto_fst.prodMk (((continuous_fst.tendsto _).comp tendsto_snd).add_const ζ)
+  have h₂ : Tendsto (fun p : ℕ × (ℝ × ℝ) => (p.1, p.2.2 + ζ)) (atTop ×ˢ 𝓝 (σ₀, σ₀'))
+      (atTop ×ˢ 𝓝 (σ₀' + ζ)) :=
+    tendsto_fst.prodMk (((continuous_snd.tendsto _).comp tendsto_snd).add_const ζ)
+  have e₁ := (tendsto_edgeFn_pred (σ₀ + ζ)).comp h₁
+  have e₂ := (tendsto_edgeFn_self (σ₀' + ζ)).comp h₂
+  have e₃ := (tendsto_edgeFn_self (σ₀ + ζ)).comp h₁
+  have e₄ := (tendsto_edgeFn_pred (σ₀' + ζ)).comp h₂
+  simp only [Function.comp_def] at e₁ e₂ e₃ e₄
+  exact (e₁.mul e₂).add (e₃.mul e₄)
+
 /-! ### The edge limit of the Hermite kernel -/
 
-/-- **The soft-edge limit of the Hermite kernel**: for all real `σ, σ'`,
-`n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ, σ')`. -/
-theorem tendsto_hermiteKernel_edge (σ σ' : ℝ) :
-    Tendsto (fun n : ℕ => (n : ℝ) ^ (-(2 / 3 : ℝ)) *
-      hermiteKernel n (2 + σ * (n : ℝ) ^ (-(2 / 3 : ℝ))) (2 + σ' * (n : ℝ) ^ (-(2 / 3 : ℝ))))
-      atTop (𝓝 (airyKernel σ σ')) := by
-  obtain ⟨C, N, hC⟩ := exists_abs_edgeFn_le (min σ σ')
-  have hH := tendsto_integral_filter_of_dominated_convergence (μ := volume.restrict (Ioi 0))
-    (l := atTop)
-    (F := fun (n : ℕ) (ζ : ℝ) => edgeFn (n - 1) n (σ + ζ) * edgeFn n n (σ' + ζ) +
-      edgeFn n n (σ + ζ) * edgeFn (n - 1) n (σ' + ζ))
-    (f := fun ζ => Real.airyAi (σ + ζ) * Real.airyAi (σ' + ζ) +
-      Real.airyAi (σ + ζ) * Real.airyAi (σ' + ζ))
-    (fun ζ => 2 * C ^ 2 * Real.exp (-(σ / 2)) * Real.exp (-(σ' / 2)) * Real.exp (-ζ))
-    (Eventually.of_forall fun n => Continuous.aestronglyMeasurable
+/-- **The soft-edge limit of the Hermite kernel**, jointly in the size and the points:
+`n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ₀, σ₀')` as `n → ∞` and
+`(σ, σ') → (σ₀, σ₀')`. -/
+theorem tendsto_hermiteKernel_edge (σ₀ σ₀' : ℝ) :
+    Tendsto (fun p : ℕ × (ℝ × ℝ) => (p.1 : ℝ) ^ (-(2 / 3 : ℝ)) *
+      hermiteKernel p.1 (2 + p.2.1 * (p.1 : ℝ) ^ (-(2 / 3 : ℝ)))
+        (2 + p.2.2 * (p.1 : ℝ) ^ (-(2 / 3 : ℝ))))
+      (atTop ×ˢ 𝓝 (σ₀, σ₀')) (𝓝 (airyKernel σ₀ σ₀')) := by
+  set s := min σ₀ σ₀' - 1
+  obtain ⟨C, N, hC⟩ := exists_abs_edgeFn_le s
+  have hs : s < σ₀ ∧ s < σ₀' :=
+    ⟨by linarith [min_le_left σ₀ σ₀'], by linarith [min_le_right σ₀ σ₀']⟩
+  have hnear : ∀ᶠ q : ℝ × ℝ in 𝓝 (σ₀, σ₀'), s ≤ q.1 ∧ s ≤ q.2 :=
+    ((continuous_fst.tendsto _).eventually (le_mem_nhds hs.1)).and
+      ((continuous_snd.tendsto _).eventually (le_mem_nhds hs.2))
+  set F : ℕ × (ℝ × ℝ) → ℝ → ℝ := fun p ζ =>
+    edgeFn (p.1 - 1) p.1 (p.2.1 + ζ) * edgeFn p.1 p.1 (p.2.2 + ζ) +
+      edgeFn p.1 p.1 (p.2.1 + ζ) * edgeFn (p.1 - 1) p.1 (p.2.2 + ζ) with hF
+  have hmeas (p : ℕ × (ℝ × ℝ)) : AEStronglyMeasurable (F p) (volume.restrict (Ioi 0)) :=
+    Continuous.aestronglyMeasurable
       ((((continuous_edgeFn _ _).comp (continuous_const.add continuous_id)).mul
         ((continuous_edgeFn _ _).comp (continuous_const.add continuous_id))).add
       (((continuous_edgeFn _ _).comp (continuous_const.add continuous_id)).mul
-        ((continuous_edgeFn _ _).comp (continuous_const.add continuous_id)))))
-    ((eventually_ge_atTop N).mono fun n hn => (ae_restrict_iff' measurableSet_Ioi).2
-      (ae_of_all _ fun ζ hζ => norm_edgeIntegrand_le (hC n hn) (min_le_left _ _)
-        (min_le_right _ _) (le_of_lt hζ)))
-    (integrableOn_edgeMajorant C σ σ')
-    (ae_of_all _ fun ζ => ((tendsto_edgeFn_pred _).mul (tendsto_edgeFn_self _)).add
-      ((tendsto_edgeFn_self _).mul (tendsto_edgeFn_pred _)))
-  have hval : 2⁻¹ * ∫ ζ in Ioi (0 : ℝ), (Real.airyAi (σ + ζ) * Real.airyAi (σ' + ζ) +
-      Real.airyAi (σ + ζ) * Real.airyAi (σ' + ζ)) = airyKernel σ σ' := by
+        ((continuous_edgeFn _ _).comp (continuous_const.add continuous_id))))
+  have hbound : ∀ᶠ p in atTop ×ˢ 𝓝 (σ₀, σ₀'), ∀ᵐ ζ ∂volume.restrict (Ioi 0),
+      ‖F p ζ‖ ≤ 2 * C ^ 2 * Real.exp (-(s / 2)) * Real.exp (-(s / 2)) * Real.exp (-ζ) := by
+    filter_upwards [(eventually_ge_atTop N).prod_mk hnear] with p hp
+    refine (ae_restrict_iff' measurableSet_Ioi).2 (ae_of_all _ fun ζ hζ => ?_)
+    refine (norm_edgeIntegrand_le (hC p.1 hp.1) hp.2.1 hp.2.2 (le_of_lt hζ)).trans ?_
+    gcongr
+    exacts [hp.2.1, hp.2.2]
+  have hH := tendsto_integral_filter_of_dominated_convergence _
+    (Eventually.of_forall hmeas) hbound (integrableOn_edgeMajorant C s s)
+    (ae_of_all _ (tendsto_edgeIntegrand σ₀ σ₀'))
+  have hval : 2⁻¹ * ∫ ζ in Ioi (0 : ℝ), (Real.airyAi (σ₀ + ζ) * Real.airyAi (σ₀' + ζ) +
+      Real.airyAi (σ₀ + ζ) * Real.airyAi (σ₀' + ζ)) = airyKernel σ₀ σ₀' := by
     simp_rw [← two_mul]
     rw [integral_const_mul, airyKernel_def]
     ring
   rw [← hval]
   refine (hH.const_mul 2⁻¹).congr' ?_
-  filter_upwards [eventually_ne_atTop 0] with n hn
-  exact (edge_kernel_eq hn σ σ').symm
+  filter_upwards [(eventually_ne_atTop 0).prod_inl (𝓝 (σ₀, σ₀'))] with p hp
+  rw [hF]
+  exact (edge_kernel_eq hp p.2.1 p.2.2).symm
+
+/-- **Locally uniform soft-edge limit of the Hermite kernel**:
+`n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3}) → K_Ai(σ, σ')` uniformly on compact subsets of
+`ℝ²`. -/
+theorem tendstoLocallyUniformly_hermiteKernel_edge :
+    TendstoLocallyUniformly (fun n : ℕ => Function.uncurry fun σ σ' : ℝ =>
+      (n : ℝ) ^ (-(2 / 3 : ℝ)) *
+        hermiteKernel n (2 + σ * (n : ℝ) ^ (-(2 / 3 : ℝ))) (2 + σ' * (n : ℝ) ^ (-(2 / 3 : ℝ))))
+      (Function.uncurry airyKernel) atTop := by
+  rw [← tendstoLocallyUniformlyOn_univ,
+    isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      continuous_airyKernel.continuousOn]
+  exact fun x _ => tendsto_hermiteKernel_edge x.1 x.2
 
 /-- **Uniform exponential bound for the edge-rescaled Hermite kernel**: for every `s` there are
 `C` and `N` with `|n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3})| ≤ C e^{-σ/2} e^{-σ'/2}` for all
