@@ -359,6 +359,15 @@ theorem dualNumberTangentEquiv_symm_apply
       (mapValue (fstHom R B B) d, mapValueLinear ((sndHom B B).restrictScalars R) d) := by
   simp [dualNumberTangentEquiv]
 
+/-- A tangent vector over `B[ε]` is the sum `A + ε C` of its classical part `A` and its
+first-order part `C`. -/
+@[simp]
+theorem dualNumberTangentEquiv_mapValue_fstHom_mapValueLinear_sndHom
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])) :
+    dualNumberTangentEquiv
+        (mapValue (fstHom R B B) d, mapValueLinear ((sndHom B B).restrictScalars R) d) = d := by
+  rw [← dualNumberTangentEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+
 /-- The value of `A + ε C` at `a` is `A a + ε C a`.
 
 This is not a `simp` lemma: `CounitAlgebra.algEquivSelf_apply` already rewrites its left-hand

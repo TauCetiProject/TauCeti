@@ -113,7 +113,7 @@ theorem dualNumberTangentEquiv_mapValueLinear_sndHom_of_mem_dualNumberLifts
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     {d : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])} (hd : d ∈ dualNumberLifts H A) :
     dualNumberTangentEquiv (A, mapValueLinear ((sndHom B B).restrictScalars R) d) = d := by
-  rw [← hd, ← dualNumberTangentEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+  rw [← hd, dualNumberTangentEquiv_mapValue_fstHom_mapValueLinear_sndHom]
 
 end Lifts
 
@@ -149,25 +149,25 @@ theorem exists_mem_ker_pointGauge_eq_iff {A : Derivation R H (Bialgebra.CounitAl
     rw [pointGauge_dualNumberPoint_dualNumberTangentEquiv, hx, sub_sub_cancel]
 
 /-- **Gauge equivalence of first-order deformations** of `D + A`: two lifts of `A` to `B[ε]` are
-equivalent when a point of `G(B[ε])` over the identity carries one to the other. Its classes are
-the first-order deformations of the connection `D + A`. -/
-def deformationSetoid (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    Setoid (dualNumberLifts H A) where
-  r d d' := ∃ g ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker,
-    D.mapCoeffsToDualNumber.pointGauge g d = d'
-  iseqv :=
-    { refl := fun d => ⟨1, one_mem _, pointGauge_one _ _⟩
-      symm := fun ⟨g, hg, h⟩ => ⟨g⁻¹, inv_mem hg, by rw [← h, pointGauge_inv_pointGauge]⟩
-      trans := fun ⟨g, hg, h⟩ ⟨g', hg', h'⟩ =>
-        ⟨g' * g, mul_mem hg' hg, by rw [pointGauge_mul, h, h']⟩ }
+equivalent when a point of `G(B[ε])` over the identity carries one to the other. It is the orbit
+relation of the gauge action (`Derivation.pointGaugeMulAction`) of the points over the identity,
+restricted to the lifts. Its classes are the first-order deformations of the connection
+`D + A`. -/
+noncomputable def deformationSetoid (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    Setoid (dualNumberLifts H A) :=
+  letI := D.mapCoeffsToDualNumber.pointGaugeMulAction (H := H)
+  Setoid.comap Subtype.val (MulAction.orbitRel (AlgHom.mapValue (H := H) (fstHom R B B)).ker _)
 
 /-- Two lifts are equivalent exactly when a point of `G(B[ε])` over the identity carries the
 first to the second. -/
 theorem deformationSetoid_apply {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     {d d' : dualNumberLifts H A} :
     D.deformationSetoid A d d' ↔ ∃ g ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker,
-      D.mapCoeffsToDualNumber.pointGauge g d = d' :=
-  Iff.rfl
+      D.mapCoeffsToDualNumber.pointGauge g d = d' := by
+  let := D.mapCoeffsToDualNumber.pointGaugeMulAction (H := H)
+  rw [deformationSetoid, Setoid.comap_rel, Setoid.comm', MulAction.orbitRel_apply,
+    MulAction.mem_orbit_iff]
+  simp only [Subtype.exists, exists_prop, Subgroup.mk_smul, pointGauge_smul_def]
 
 /-- **First-order deformations are the cokernel of the adjoint connection.** Taking the
 first-order part `C` of a lift `A + ε C` identifies the first-order deformations of the
@@ -176,17 +176,16 @@ identity, with the cokernel of `∇_ad`, the first cohomology of the deformation
 noncomputable def deformationEquiv (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     Quotient (D.deformationSetoid A) ≃
       Derivation R H (Bialgebra.CounitAlgebra R H B) ⧸ LinearMap.range (D.adConnection A) :=
-  Equiv.ofBijective
-    (Quotient.lift
-      (fun d => Submodule.Quotient.mk (mapValueLinear ((sndHom B B).restrictScalars R) d.val))
-      fun d d' h => (Submodule.Quotient.eq _).mpr
-        ((D.exists_mem_ker_pointGauge_eq_iff d.property d'.property).mp h))
-    ⟨Quotient.ind₂ fun d d' h => Quotient.sound <|
-        (D.exists_mem_ker_pointGauge_eq_iff d.property d'.property).mpr
-          ((Submodule.Quotient.eq _).mp h),
-      Submodule.Quotient.mk_surjective _ |>.forall.mpr fun C =>
-        ⟨⟦⟨dualNumberTangentEquiv (A, C), dualNumberTangentEquiv_mem_dualNumberLifts A C⟩⟧, by
-          simp⟩⟩
+  -- The gauge equivalence is the kernel of the first-order part, followed into the cokernel.
+  (Quotient.congrRight fun d d' => D.deformationSetoid_apply.trans <|
+      (D.exists_mem_ker_pointGauge_eq_iff d.property d'.property).trans
+        (Submodule.Quotient.eq _).symm).trans
+    (Setoid.quotientKerEquivOfSurjective
+      (fun d : dualNumberLifts H A =>
+        Submodule.Quotient.mk (p := LinearMap.range (D.adConnection A))
+          (mapValueLinear ((sndHom B B).restrictScalars R) d.val))
+      (Submodule.Quotient.mk_surjective _ |>.forall.mpr fun C =>
+        ⟨⟨_, dualNumberTangentEquiv_mem_dualNumberLifts A C⟩, by simp⟩))
 
 /-- The class of a lift is the class of its first-order part. -/
 @[simp]
@@ -247,9 +246,10 @@ theorem pointGauge_mapValue_inlAlgHom_dualNumberTangentEquiv (g : WithConv (H �
     ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) C
   rw [Bialgebra.CounitAlgebra.mapValue_pointsMulEquiv_symm_apply] at hC
   simp only [pointGauge_def] at hA ⊢
-  rw [dualNumberTangentEquiv_apply, dualNumberTangentEquiv_apply, ← adRepresentation_apply,
-    map_add, LinearMap.map_smul, adRepresentation_apply, adRepresentation_apply, ← hC,
-    add_sub_right_comm, ← hA]
+  rw [dualNumberTangentEquiv_apply, dualNumberTangentEquiv_apply, hA, hC]
+  -- `Ad` of a point is linear, so it acts on `A + ε C` termwise.
+  simp only [← adRepresentation_apply, map_add, LinearMap.map_smul]
+  abel
 
 /-- A point `g ∈ G(B)` carries the lifts of `A` to the lifts of its gauge transform `g · A`. -/
 theorem pointGauge_mapValue_inlAlgHom_mem_dualNumberLifts (g : WithConv (H →ₐ[R] B))

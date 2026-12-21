@@ -273,9 +273,8 @@ theorem pointGauge_dualNumberPoint (A x : Derivation R H (Bialgebra.CounitAlgebr
     D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (mapValue (inlAlgHom R B B) A) =
       mapValue (inlAlgHom R B B) A -
         (ε : B[ε]) • mapValue (inlAlgHom R B B) (D.adConnection A x) := by
-  have h := D.pointGauge_dualNumberPoint_dualNumberTangentEquiv A 0 x
-  rwa [dualNumberTangentEquiv_apply, dualNumberTangentEquiv_apply, map_zero, smul_zero, add_zero,
-    zero_sub, map_neg, smul_neg, ← sub_eq_add_neg] at h
+  simpa [dualNumberTangentEquiv_apply, ← sub_eq_add_neg] using
+    D.pointGauge_dualNumberPoint_dualNumberTangentEquiv A 0 x
 
 /-- **Infinitesimal automorphisms of a connection.** The point `1 + ε x` fixes the connection
 `D + A` over `B[ε]` exactly when `x` is horizontal for the adjoint connection: `∇_ad x = 0`. -/
