@@ -64,8 +64,6 @@ of the presentation of the `ℤ`-linear structure (`TopCat.singularCap_eqToHom`)
   convention `TopCat.integralCohomologyEquiv`, capping with `[M]_ℤ` is capping with `[M]`.
 * `TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_intFundamentalClass`: capping with
   the integral fundamental class `[M]_ℤ` is bijective.
-* `TauCeti.HomologicalOrientation.poincareDualEquiv_neg`: reversing the orientation negates
-  Poincaré duality.
 * `TauCeti.HomologicalOrientation.exists_forall_singularCupPairing_eq_singularKronecker`: every
   integral homology class has a Poincaré dual for the cup pairing on `[M]_ℤ`.
 * `TauCeti.HomologicalOrientation.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum`:
@@ -147,25 +145,6 @@ theorem poincareDualEquiv_apply {p q : ℕ} (h : p + q = n)
     o.poincareDualEquiv hn h α =
       (TopCat.of M).singularCapLinearMap ℤ h (o.intFundamentalClass hn) α :=
   (rfl)
-
-/-- **Reversing the orientation negates Poincaré duality**: `PD_{-o}(α) = -PD_o(α)`, since the
-integral fundamental class of the reversed orientation is `-[M]_ℤ`. -/
-@[simp]
-theorem poincareDualEquiv_neg {p q : ℕ} (h : p + q = n)
-    (α : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p) :
-    (-o).poincareDualEquiv hn h α = -o.poincareDualEquiv hn h α := by
-  rw [poincareDualEquiv_apply, poincareDualEquiv_apply, intFundamentalClass_neg,
-    TopCat.singularCapLinearMap_apply, TopCat.singularCapLinearMap_apply, map_neg]
-
-/-- **Reversing the orientation negates Poincaré duals of homology classes**: the class of
-`Hᵖ(M; ℤ)` Poincaré dual to `x` for the reversed orientation is minus the one for `o`. -/
-@[simp]
-theorem poincareDualEquiv_neg_symm_apply {p q : ℕ} (h : p + q = n)
-    (x : ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
-      (TopCat.of M)) :
-    ((-o).poincareDualEquiv hn h).symm x = -(o.poincareDualEquiv hn h).symm x := by
-  rw [LinearEquiv.symm_apply_eq, map_neg, poincareDualEquiv_neg, neg_neg,
-    LinearEquiv.apply_symm_apply]
 
 /-- **Poincaré duals of integral homology classes.** On a closed manifold `M` of dimension `n` with
 a homological orientation, every class `x ∈ H_q(M; ℤ)` has a Poincaré dual `α ∈ Hᵖ(M; ℤ)`,

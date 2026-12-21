@@ -62,10 +62,7 @@ configuration space of `CP²`, for the actual embedded curves.
   (`TauCeti.ComplexProjectiveSpace.`
   `isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one`). Hence `CP²` has no
   exceptional spheres exactly when `L · L = 1`
-  (`TauCeti.ComplexProjectiveSpace.exceptionalImages_eq_empty_iff`); since reversing the
-  orientation negates the intersection form
-  (`TauCeti.HomologicalOrientation.intersectionForm_neg`), this holds for exactly one of the two
-  orientations.
+  (`TauCeti.ComplexProjectiveSpace.exceptionalImages_eq_empty_iff`).
 
 This file does not define Taubes's count itself. Taubes weights an ordinary curve by its incidence
 sign through the points, and for a line of `CP²` through two distinct points that sign is `1`
@@ -398,9 +395,7 @@ theorem isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one
 
 /-- **`CP²` has no exceptional spheres exactly when a line has square `1`.** For each of the two
 homological orientations of `CP²` the line class has square `±1`; with square `1` there are no
-exceptional spheres, with square `-1` every line is one. Since reversing the orientation negates
-the intersection form (`TauCeti.HomologicalOrientation.intersectionForm_neg`), exactly one of
-`o` and `-o` has no exceptional spheres. -/
+exceptional spheres, with square `-1` every line is one. -/
 theorem exceptionalImages_eq_empty_iff :
     exceptionalImages J₂ (o.intersectionForm hE rfl) = ∅ ↔
       o.intersectionForm hE rfl (lineHomologyClass 1) (lineHomologyClass 1) = 1 := by
