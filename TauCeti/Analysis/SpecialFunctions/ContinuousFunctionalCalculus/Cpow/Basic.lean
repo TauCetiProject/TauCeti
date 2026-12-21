@@ -20,8 +20,8 @@ powers.
 
 The complex powers extend the real powers (`CFC.cfc_cpow_ofReal_eq_rpow`) and the natural powers
 (`cfc_pow_id` after `cpow_natCast`), and satisfy `b ^ (z + w) = b ^ z b ^ w` for `Re z, Re w > 0`
-(`CFC.cfc_cpow_add`). The adjoint of `b ^ z` is the power at the conjugate exponent
-(`CFC.star_cfc_cpow`).
+(`CFC.cfc_cpow_add`, which holds for every self-adjoint `b`). The adjoint of `b ^ z` is the power at
+the conjugate exponent (`CFC.star_cfc_cpow`).
 -/
 
 public section
@@ -41,6 +41,19 @@ theorem continuousOn_cpow_spectrum (hb : IsSelfAdjoint b) (hz : 0 < z.re) :
   ((continuous_ofReal_cpow_const hz).comp continuous_re).continuousOn.congr fun x hx ↦ by
     obtain ⟨y, -, rfl⟩ := hb.spectrumRestricts.algebraMap_image ▸ hx
     simp
+
+/-- **The semigroup law of the complex powers.** For a self-adjoint element `b` and exponents with
+positive real parts, `cfc (· ^ (z + w)) b = cfc (· ^ z) b * cfc (· ^ w) b`. Taking `w` a positive
+integer, this composes the powers in the strip `0 < Re z < 1` with the integer powers of `b`
+(`cfc_pow_id` after `cpow_natCast`). -/
+theorem cfc_cpow_add (hb : IsSelfAdjoint b) {w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
+    cfc (fun x : ℂ ↦ x ^ (z + w)) b = cfc (fun x : ℂ ↦ x ^ z) b * cfc (fun x : ℂ ↦ x ^ w) b := by
+  rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum hb hz) (continuousOn_cpow_spectrum hb hw)]
+  refine cfc_congr fun x _ ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hne (u : ℂ) (hu : 0 < u.re) : u ≠ 0 := ne_of_apply_ne re hu.ne'
+    rw [zero_cpow (hne _ (by simpa using add_pos hz hw)), zero_cpow (hne z hz), zero_mul]
+  · exact cpow_add z w hx
 
 variable [PartialOrder B] [StarOrderedRing B]
 
@@ -63,19 +76,5 @@ theorem star_cfc_cpow (hb : 0 ≤ b) (z : ℂ) :
       rw [arg_ofReal_of_nonneg (spectrum_nonneg_of_nonneg hb hy)]
       exact Real.pi_ne_zero.symm),
     conj_ofReal, RCLike.star_def]
-
-/-- **The semigroup law of the complex powers.** For a nonnegative element `b` and exponents with
-positive real parts, `cfc (· ^ (z + w)) b = cfc (· ^ z) b * cfc (· ^ w) b`. Taking `w` a positive
-integer, this composes the powers in the strip `0 < Re z < 1` with the integer powers of `b`
-(`cfc_pow_id` after `cpow_natCast`). -/
-theorem cfc_cpow_add (hb : 0 ≤ b) {w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
-    cfc (fun x : ℂ ↦ x ^ (z + w)) b = cfc (fun x : ℂ ↦ x ^ z) b * cfc (fun x : ℂ ↦ x ^ w) b := by
-  rw [← cfc_mul _ _ b (continuousOn_cpow_spectrum (IsSelfAdjoint.of_nonneg hb) hz)
-    (continuousOn_cpow_spectrum (IsSelfAdjoint.of_nonneg hb) hw)]
-  refine cfc_congr fun x _ ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · have hne (u : ℂ) (hu : 0 < u.re) : u ≠ 0 := ne_of_apply_ne re hu.ne'
-    rw [zero_cpow (hne _ (by simpa using add_pos hz hw)), zero_cpow (hne z hz), zero_mul]
-  · exact cpow_add z w hx
 
 end CFC

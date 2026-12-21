@@ -95,6 +95,34 @@ theorem negCpow_natCast (n : ℕ) : A.negCpow hA h n = A.greenOperator hA h ^ n 
 theorem negCpow_one : A.negCpow hA h 1 = A.greenOperator hA h := by
   simpa using negCpow_natCast (hA := hA) (h := h) 1
 
+/-- **The semigroup law** `A^{-(s + t)} = A^{-s} A^{-t}`, for `0 < re s` and `0 < re t`. -/
+theorem negCpow_add {s t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re) :
+    A.negCpow hA h (s + t) = A.negCpow hA h s * A.negCpow hA h t :=
+  CFC.cfc_cpow_add (isSelfAdjoint_greenOperator hA h) hs ht
+
+/-- **Integer composition.** `A^{-(s + n)} = A^{-s} G ^ n` for `0 < re s`: every complex negative
+power is a power in the strip `0 < re s ≤ 1` composed with an integer power of the Green
+operator. -/
+theorem negCpow_add_natCast {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
+    A.negCpow hA h (s + n) = A.negCpow hA h s * A.greenOperator hA h ^ n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [Nat.cast_zero, add_zero, pow_zero, mul_one]
+  rw [negCpow_add hs (by simpa using hn), negCpow_natCast]
+
+/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the complex negative power `A^{-s}`, for
+`0 < re s`, acts as multiplication by `λ ^ (-s)`. -/
+theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
+    (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
+    A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
+  have hG := isSelfAdjoint_greenOperator hA h
+  have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
+  rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
+    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
+    (CFC.continuousOn_cpow_spectrum hG hs) hG.isStarNormal,
+    Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
+  rw [Complex.arg_ofReal_of_nonneg hlam.le]
+  exact Real.pi_ne_zero.symm
+
 /-! ### Intertwining and commuting operators -/
 
 section Intertwines
@@ -110,6 +138,7 @@ For `re s ≤ 0` and `s ≠ 0` the identity can fail: the functional calculus gi
 of the other. -/
 theorem Intertwines.comp_negCpow (hX : A.Intertwines B X) {s : ℂ} (hs : 0 < s.re) :
     X ∘L A.negCpow hA h s = B.negCpow hB h' s ∘L X := by
+  rw [negCpow_def, negCpow_def]
   have hGA := isSelfAdjoint_greenOperator hA h
   have hGB := isSelfAdjoint_greenOperator hB h'
   have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := hX.comp_greenOperator
@@ -122,8 +151,9 @@ self-adjoint operator `A` with compact resolvent and commuting with `A` there co
 complex negative power `A^{-s}`, for every `s ∈ ℂ`. -/
 theorem commute_negCpow {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
     (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) (s : ℂ) :
-    Commute (A.negCpow hA h s) U :=
-  IsSelfAdjoint.commute_cfc (isSelfAdjoint_greenOperator hA h)
+    Commute (A.negCpow hA h s) U := by
+  rw [negCpow_def]
+  exact IsSelfAdjoint.commute_cfc (isSelfAdjoint_greenOperator hA h)
     (commute_greenOperator hA h hUdom hUA) _
 
 end Intertwines
@@ -139,33 +169,5 @@ theorem negCpow_ofReal (σ : ℝ≥0) : A.negCpow hA h ((σ : ℝ) : ℂ) = A.ne
 /-- The adjoint of `A^{-s}` is `A^{-conj s}`. -/
 theorem star_negCpow (s : ℂ) : star (A.negCpow hA h s) = A.negCpow hA h (conj s) :=
   CFC.star_cfc_cpow (greenOperator_nonneg hA h hpos) s
-
-/-- **The semigroup law** `A^{-(s + t)} = A^{-s} A^{-t}`, for `0 < re s` and `0 < re t`. -/
-theorem negCpow_add {s t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re) :
-    A.negCpow hA h (s + t) = A.negCpow hA h s * A.negCpow hA h t :=
-  CFC.cfc_cpow_add (greenOperator_nonneg hA h hpos) hs ht
-
-/-- **Integer composition.** `A^{-(s + n)} = A^{-s} G ^ n` for `0 < re s`: every complex negative
-power is a power in the strip `0 < re s ≤ 1` composed with an integer power of the Green
-operator. -/
-theorem negCpow_add_natCast {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
-    A.negCpow hA h (s + n) = A.negCpow hA h s * A.greenOperator hA h ^ n := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · rw [Nat.cast_zero, add_zero, pow_zero, mul_one]
-  rw [negCpow_add hpos hs (by simpa using hn), negCpow_natCast]
-
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the complex negative power `A^{-s}`, for
-`0 < re s`, acts as multiplication by `λ ^ (-s)`. -/
-theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
-    (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
-    A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
-  have hG := greenOperator_nonneg hA h hpos
-  have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
-  rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
-    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
-    (CFC.continuousOn_cpow_spectrum hG.isSelfAdjoint hs) hG.isSelfAdjoint.isStarNormal,
-    Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
-  rw [Complex.arg_ofReal_of_nonneg hlam.le]
-  exact Real.pi_ne_zero.symm
 
 end LinearPMap
