@@ -118,6 +118,18 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
 
+/-- A product of generators has vanishing semilinear contraction when the scalar
+component of every factor is zero. -/
+theorem semilinearContraction_prod_map_ι_eq_zero (φ : M →ₛₗ[a] R' × M') (l : List M)
+    (h : ∀ m ∈ l, (φ m).fst = 0) :
+    semilinearContraction φ (l.map (ExteriorAlgebra.ι R)).prod = 0 := by
+  induction l with
+  | nil => simp
+  | cons m l ih =>
+    rw [List.map_cons, List.prod_cons, semilinearContraction_ι_mul,
+      h m (List.mem_cons_self ..), ih (fun n hn ↦ h n (List.mem_cons_of_mem _ hn)),
+      zero_smul, mul_zero, sub_zero]
+
 /-- Semilinear contraction vanishes whenever the scalar component `(φ m).fst` vanishes
 for all `m`. -/
 theorem semilinearContraction_eq_zero_of_fst_eq_zero (φ : M →ₛₗ[a] R' × M')

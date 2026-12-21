@@ -328,6 +328,14 @@ theorem ιMulti_family_smul [CommRing R] [AddCommGroup M] [Module R M]
   simp only [ιMulti_family, Function.comp_def, AlternatingMap.map_smul_univ,
     Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
 
+/-- The exterior product over a selected set vanishes if one of its entries is zero. -/
+theorem ιMulti_family_eq_zero_of_mem [CommRing R] [AddCommGroup M] [Module R M]
+    {ι : Type*} [LinearOrder ι] {n : ℕ} (v : ι → M) (J : Set.powersetCard ι n)
+    {i : ι} (hi : i ∈ J.val) (hv : v i = 0) : ιMulti_family R n v J = 0 := by
+  obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem J i).mpr hi
+  rw [ιMulti_family]
+  exact (ιMulti R n).map_coord_zero j (by simpa only [Function.comp_apply, hj] using hv)
+
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
 section Family

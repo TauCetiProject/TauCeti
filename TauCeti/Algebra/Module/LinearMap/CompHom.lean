@@ -138,21 +138,23 @@ end LinearMap
 
 namespace LinearMap
 
-variable {R S T M N : Type*} [Semiring R] [CommSemiring S] [Semiring T] [Algebra S T]
+variable {R S T M N : Type*} [Semiring R] [Semiring S] [Semiring T]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Module T N]
-  [IsScalarTower S T N]
 
-/-- View a map semilinear along `(algebraMap S T).comp σ` as a map semilinear along `σ`,
-using the restricted `S`-action on the target. -/
-def restrictTargetScalars (σ : R →+* S) (f : M →ₛₗ[(algebraMap S T).comp σ] N) :
+/-- View a map semilinear along `ρ.comp σ` as a map semilinear along `σ`, when the
+`S`-action on the target agrees with the action through `ρ`. -/
+def restrictTargetScalars (σ : R →+* S) (ρ : S →+* T)
+    (hρ : ∀ (s : S) (n : N), ρ s • n = s • n) (f : M →ₛₗ[ρ.comp σ] N) :
     M →ₛₗ[σ] N where
   toFun := f
   map_add' := map_add f
-  map_smul' r x := by rw [map_smulₛₗ, RingHom.comp_apply, algebraMap_smul]
+  map_smul' r x := by rw [map_smulₛₗ, RingHom.comp_apply, hρ]
 
+/-- Restricting target scalars preserves the value of the map at each input. -/
 @[simp]
-theorem restrictTargetScalars_apply (σ : R →+* S) (f : M →ₛₗ[(algebraMap S T).comp σ] N)
-    (x : M) : restrictTargetScalars σ f x = f x :=
+theorem restrictTargetScalars_apply (σ : R →+* S) (ρ : S →+* T)
+    (hρ : ∀ (s : S) (n : N), ρ s • n = s • n) (f : M →ₛₗ[ρ.comp σ] N)
+    (x : M) : restrictTargetScalars σ ρ hρ f x = f x :=
   (rfl)
 
 end LinearMap
