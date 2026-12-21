@@ -236,7 +236,6 @@ end SSet.Edge
 
 namespace SSet.HomotopyCategory
 
-
 variable {Q Q' T : SSet.{u}}
 
 /-- For a map `q : Q ⟶ T` and an edge `η` of `Q`, the class of `q η` in the homotopy category of
@@ -275,7 +274,22 @@ lemma edgeClass_comp (q : Q ⟶ T) {a b c : Q _⦋0⦌} {η : Q.Edge a b} {η' :
   subst h h' h''
   exact homMk_comp_homMk (s.map q)
 
-variable {X : SSet.{u}} [Quasicategory X] {x y : X _⦋0⦌}
+variable {X : SSet.{u}}
+
+/-- A square in the homotopy category whose vertical sides are degenerate edges identifies its
+horizontal sides, here given by any two edges with the same simplices as them. -/
+lemma homMk_eq_homMk_of_comp_eq_comp {v v' w w' v₀ w₀ : X _⦋0⦌}
+    {e : Edge v w} {e' : Edge v' w'} {c : Edge v v'} {d : Edge w w'}
+    (h : homMk e ≫ homMk d = homMk c ≫ homMk e') (hc : c.edge = (Edge.id v').edge)
+    (hd : d.edge = (Edge.id w').edge) {e₀ e₀' : Edge v₀ w₀} (he : e₀.edge = e.edge)
+    (he' : e₀'.edge = e'.edge) : homMk e₀ = homMk e₀' := by
+  cases Edge.sigma_ext hc
+  cases Edge.sigma_ext hd
+  cases Edge.sigma_ext he
+  cases Edge.sigma_ext he'
+  simpa using h
+
+variable [Quasicategory X] {x y : X _⦋0⦌}
 
 /-- The comparison functor sends the class of an edge to the class of the same edge. -/
 private lemma toHomotopyCategory_map_homMk_toTruncated (e : X.Edge x y) :

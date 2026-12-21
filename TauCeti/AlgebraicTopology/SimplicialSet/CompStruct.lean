@@ -23,6 +23,8 @@ formed componentwise.
 
 * `SSet.Edge.map_id_hom`, `SSet.Edge.map_comp`: the image of an edge under an identity and under a
   composite.
+* `SSet.Edge.sigma_ext`: two edges with the same `1`-simplex are equal, together with their
+  endpoints.
 * `SSet.Edge.map_map_edge_of_comp_eq`: when `f ≫ g = h`, the image of an edge under `f` and then
   `g` has the same `1`-simplex as its image under `h`.
 * `SSet.Edge.exists_map_edge_eq_of_isPullback`: in a pullback square, an edge of one side and an
@@ -59,6 +61,12 @@ lemma map_id_hom (e : Edge x y) : e.map (𝟙 X) = e :=
 lemma map_comp (e : Edge x y) (f : X ⟶ Y) (g : Y ⟶ Z) : e.map (f ≫ g) = (e.map f).map g :=
   Edge.ext (by simp only [map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply])
 
+/-- Edges with the same underlying simplex are equal, together with their endpoints. -/
+lemma sigma_ext {x' y' : X _⦋0⦌} {e : Edge x y} {e' : Edge x' y'} (h : e.edge = e'.edge) :
+    (⟨(x, y), e⟩ : Σ v : X _⦋0⦌ × X _⦋0⦌, Edge v.1 v.2) = ⟨(x', y'), e'⟩ := by
+  obtain rfl : x = x' := by rw [← e.src_eq, h, e'.src_eq]
+  obtain rfl : y = y' := by rw [← e.tgt_eq, h, e'.tgt_eq]
+  rw [Edge.ext h]
 /-- When `f ≫ g = h`, the image of an edge under `f` and then `g` has the same `1`-simplex as its
 image under `h`. -/
 lemma map_map_edge_of_comp_eq (e : Edge x y) {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}

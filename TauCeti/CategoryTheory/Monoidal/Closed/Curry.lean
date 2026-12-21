@@ -21,7 +21,10 @@ naturality of uncurrying in the target (`MonoidalClosed.uncurry'_natural_right`)
 closed monoidal category, precomposition is moreover internal: the morphism
 `(X ⟶[C] Y) ⟶ ((Y ⟶[C] Z) ⟶[C] (X ⟶[C] Z))` adjoint to the braided composition sends the global
 section of `f : X ⟶ Y` to the global section of `pre f`
-(`MonoidalClosed.curry'_comp_curry_braiding_comp`).
+(`MonoidalClosed.curry'_comp_curry_braiding_comp`). Likewise postcomposition is internal: the
+curried composition `(Y ⟶[C] Z) ⟶ ((X ⟶[C] Y) ⟶[C] (X ⟶[C] Z))` sends the global section of
+`f : Y ⟶ Z` to the global section of `(ihom X).map f`
+(`MonoidalClosed.curry'_comp_curry_comp`).
 -/
 
 public section
@@ -56,5 +59,13 @@ theorem curry'_comp_curry_braiding_comp [BraidedCategory C] {X Y Z : C} [Closed 
   rw [uncurry_natural_left, uncurry_curry, BraidedCategory.braiding_naturality_right_assoc,
     curry'_whiskerRight_comp, curry', uncurry_curry]
   simp
+
+/-- Internal postcomposition `curry (comp X Y Z) : (Y ⟶[C] Z) ⟶ ((X ⟶[C] Y) ⟶[C] (X ⟶[C] Z))` sends
+the global section of `f : Y ⟶ Z` to the global section of postcomposition `(ihom X).map f` with
+`f`. -/
+theorem curry'_comp_curry_comp {X Y Z : C} [Closed X] [Closed Y] [Closed ((ihom X).obj Y)]
+    (f : Y ⟶ Z) : curry' f ≫ curry (comp X Y Z) = curry' ((ihom X).map f) := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_curry, whiskerLeft_curry'_comp, curry', uncurry_curry]
 
 end CategoryTheory.MonoidalClosed

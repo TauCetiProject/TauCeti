@@ -111,13 +111,10 @@ lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
     (α : Δ[1] ⟶ (ihom K).obj C) :
     Subcomplex.range (ihomSwapEquiv K Δ[1] C α) ≤ isom C ↔
       (Edge.mk' (yonedaEquiv α)).IsEquivalence := by
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
   rw [range_le_isom_iff, Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
   refine forall_congr' fun x ↦ Edge.isEquivalence_iff_of_edge_eq ?_
-  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, h, ← yonedaEquiv_comp, Category.id_comp,
-    yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
+  rw [Edge.mk'_edge, ihomObj₀Equiv_ihomSwapEquiv_app, stdSimplex.edge_one_zero_one,
+    ← yonedaEquiv_comp, Category.id_comp, yonedaEquiv_comp, Edge.map_edge, Edge.mk'_edge]
 
 /-- The endpoints of a natural equivalence factor through a common map to
 the quasicategory of equivalences in `Y`, followed by the two evaluations.
