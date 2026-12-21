@@ -88,9 +88,11 @@ theorem piPairWeil_posBlockHom_polyVector_rename (u : T → unitaryGroup (1 : a 
         inv_eq_right_inv (by simp [fromBlocks_multiply])
       simp only [AlgHom.comp_apply, rename_X, linearSubst_X, Prod.map, id, Function.comp]
       rw [Fintype.sum_prod_type, Finset.sum_eq_single τ (fun τ' _ h ↦ by simp [h.symm]) (by simp)]
-      simp [h_inv, Fintype.sum_prod_type, ← j.sum_comp, Matrix.mul_apply, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+      trans ∑ r, ∑ c', C (((u τ : GL a ℂ) : Matrix a a ℂ) r i) *
+          C (((k τ : GL m ℂ) : Matrix m m ℂ)⁻¹ c c') * X (τ, r, j (.inl c'))
+      · simp [h_inv, Fintype.sum_prod_type, ← j.sum_comp]
+      · rw [Finset.sum_comm]
+        simp [Matrix.mul_apply, Finset.sum_mul, mul_right_comm]
   · intro τ i i' h
     exact absurd rfl h
   · intro τ
