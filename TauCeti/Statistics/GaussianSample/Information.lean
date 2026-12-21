@@ -88,15 +88,16 @@ variable (ι)
   · simp
   field_simp
 
-/-- **Efficiency of the Gaussian sample mean.** For a nonempty sample and positive known
-variance, the squared derivative of its expectation equals its variance times the Fisher
-information of the sample. -/
+/-- **Efficiency of the Gaussian sample mean.** For positive known variance, the squared
+derivative of its expectation equals its variance times the Fisher information of the sample. -/
 theorem sq_deriv_integral_finiteMean_eq_variance_mul_fisherInformation_gaussianSample
-    [Nonempty ι] (m : ℝ) (hv : v ≠ 0) :
+    (m : ℝ) (hv : v ≠ 0) :
     (deriv (fun t ↦ ∫ x, finiteMean ℝ x ∂Measure.pi fun _ : ι ↦ gaussianReal t v) m) ^ 2 =
       variance (finiteMean ℝ) (Measure.pi fun _ : ι ↦ gaussianReal m v) *
         fisherInformation (fun t ↦ Measure.pi fun _ : ι ↦ gaussianReal t v)
           (fun t x ↦ ∏ i, gaussianPDFReal t v (x i)) m := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
   simp_rw [integral_finiteMean_gaussianSample, deriv_id'', variance_finiteMean_gaussianSample,
     fisherInformation_gaussianSample]
   field_simp
