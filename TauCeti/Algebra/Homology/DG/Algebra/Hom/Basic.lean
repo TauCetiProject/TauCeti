@@ -193,6 +193,52 @@ theorem comp_assoc {D : Type*} [Ring D] [Algebra R D]
   ext a
   simp only [comp_apply]
 
+/-- The inverse of a bijective morphism of differential graded algebras, as a morphism of
+differential graded algebras. -/
+noncomputable def invOfBijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    DGAlgHom hB hA where
+  toAlgHom := (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm
+  map_mem {_ b} hb := by
+    have h := AlgEquiv.ofBijective_apply_symm_apply (f.toGradedAlgHom : A →ₐ[R] B) hf b
+    simp only [GradedAlgHom.coe_toAlgHom, coe_toGradedAlgHom] at h
+    rw [← Graded.map_mem_iff_of_injective f hf.1]
+    simpa only [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom, RingHom.coe_coe, h] using hb
+  map_d' b := hf.1 <| by
+    have h := AlgEquiv.ofBijective_apply_symm_apply (f.toGradedAlgHom : A →ₐ[R] B) hf
+    simp only [GradedAlgHom.coe_toAlgHom, coe_toGradedAlgHom] at h
+    simp only [GradedAlgHom.coe_mk, AlgEquiv.coe_toAlgHom, ← f.map_d, h]
+
+/-- A bijective morphism undoes its inverse. -/
+@[simp]
+theorem apply_invOfBijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) (b : B) :
+    f (f.invOfBijective hf b) = b :=
+  (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).apply_symm_apply b
+
+/-- The inverse of a bijective morphism undoes it. -/
+@[simp]
+theorem invOfBijective_apply (f : DGAlgHom hA hB) (hf : Function.Bijective f) (a : A) :
+    f.invOfBijective hf (f a) = a :=
+  (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm_apply_apply a
+
+/-- A bijective morphism composed with its inverse is the identity of the target. -/
+@[simp]
+theorem comp_invOfBijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    f.comp (f.invOfBijective hf) = DGAlgHom.id hB := by
+  ext b
+  rw [comp_apply, apply_invOfBijective, id_apply]
+
+/-- The inverse of a bijective morphism composed with it is the identity of the source. -/
+@[simp]
+theorem invOfBijective_comp (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    (f.invOfBijective hf).comp f = DGAlgHom.id hA := by
+  ext a
+  rw [comp_apply, invOfBijective_apply, id_apply]
+
+/-- The inverse of a bijective morphism is bijective. -/
+theorem bijective_invOfBijective (f : DGAlgHom hA hB) (hf : Function.Bijective f) :
+    Function.Bijective (f.invOfBijective hf) :=
+  (AlgEquiv.ofBijective (f.toGradedAlgHom : A →ₐ[R] B) hf).symm.bijective
+
 end DGAlgHom
 
 /-! ### Forgetting units -/
