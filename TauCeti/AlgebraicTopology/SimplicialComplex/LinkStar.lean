@@ -76,6 +76,10 @@ the link of a simplex need not contain every vertex even when `K` does.
   For closed stars, it suffices to separate starred vertices from vertices used by `K`;
   distinct vertices outside the starred set may have the same image.
 * monotonicity of all three constructions in `K`.
+* `PreAbstractSimplicialComplex.IsFullAt`, `closedStar_eq_inf_of_isFullAt` and
+  `link_eq_inf_of_isFullAt`: in a subcomplex `P ≤ K` full at its vertex `v`, the closed star and
+  link of `v` are those of `K` intersected with `P`. Without fullness this fails, already for the
+  two endpoints of an edge.
 -/
 
 public section
@@ -526,6 +530,53 @@ theorem isCone_deletion (h : IsCone K v) (hσ : σ.Nonempty) (hv : v ∉ σ) :
       hω.2 ((Finset.subset_insert_iff_of_notMem hv).mp hsub)⟩
 
 end IsCone
+
+section IsFullAt
+
+variable {v : ι}
+
+/-- A precomplex `P` is **full in `K` at the vertex `v`** if every face of `K` containing `v`
+whose vertices are all vertices of `P` is a face of `P`. This is the vertex-local form of
+fullness: `P` is a full subcomplex of `K` when it is full at each of its vertices. -/
+def IsFullAt (P K : PreAbstractSimplicialComplex ι) (v : ι) : Prop :=
+  ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P
+
+/-- At a vertex `v` of `P` at which `P` is full in `K`, adjoining `v` to a face of `P` stays in
+`P` as soon as it stays in `K`. -/
+theorem IsFullAt.union_singleton_mem {P : PreAbstractSimplicialComplex ι}
+    (hfull : IsFullAt P K v) (hv : ({v} : Finset ι) ∈ P) {ρ : Finset ι} (hρ : ρ ∈ P)
+    (hρv : ρ ∪ {v} ∈ K) : ρ ∪ {v} ∈ P := by
+  refine hfull hρv (mem_union_right _ (mem_singleton_self v)) fun w hw => ?_
+  rcases mem_union.mp hw with hw | hw
+  · exact (P.isRelLowerSet_faces hρ).2 (singleton_subset_iff.mpr hw) (singleton_nonempty w)
+  · rwa [mem_singleton.mp hw]
+
+/-- **The closed star of a vertex in a subcomplex.** If `P ≤ K` is full at its vertex `v`, the
+closed star of `v` in `P` is the part of the closed star of `v` in `K` lying in `P`.
+
+Fullness cannot be dropped. Let `K` be the edge `{a, b}` with its two vertices, and `P` the two
+vertices `{a}` and `{b}` alone. Then `{b}` lies in `P` and in the closed star of `a` in `K`, but
+not in the closed star of `a` in `P`, which is just `{a}`. -/
+theorem closedStar_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hv : ({v} : Finset ι) ∈ P) :
+    closedStar P {v} = closedStar K {v} ⊓ P := by
+  refine le_antisymm (le_inf (closedStar_mono hPK) closedStar_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  exact mem_closedStar.mpr ⟨hρP, hfull.union_singleton_mem hv hρP (mem_closedStar.mp hρK).2⟩
+
+/-- **The link of a vertex in a subcomplex.** If `P ≤ K` is full at its vertex `v`, the link of
+`v` in `P` is the part of the link of `v` in `K` lying in `P`. The edge `{a, b}` and its two
+vertices show again that fullness is needed: `{b}` lies in the link of `a` in `K` and in `P`, but
+the link of `a` in `P` is void. -/
+theorem link_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hv : ({v} : Finset ι) ∈ P) :
+    link P {v} = link K {v} ⊓ P := by
+  refine le_antisymm (le_inf (link_mono hPK) link_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  obtain ⟨-, hdis, hρv⟩ := mem_link.mp hρK
+  exact mem_link.mpr ⟨hρP, hdis, hfull.union_singleton_mem hv hρP hρv⟩
+
+end IsFullAt
 
 end PreAbstractSimplicialComplex
 
