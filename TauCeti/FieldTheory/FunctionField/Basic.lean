@@ -95,6 +95,17 @@ theorem finiteDimensional_adjoin (hF : IsFunctionField k F) {y : F}
   have : IsScalarTower k⟮y⟯ Fyx F := isScalarTower_mid' k⟮y⟯⟮x⟯
   exact FiniteDimensional.trans k⟮y⟯ Fyx F
 
+/-- **A function field is finite over every intermediate field containing a transcendental
+element**: if `x ∈ E` is transcendental over `k`, then `F` is finite over `k(x) ⊆ E`, hence over
+`E`. -/
+theorem finiteDimensional_of_transcendental_mem (hF : IsFunctionField k F)
+    {E : IntermediateField k F} {x : F} (hx : Transcendental k x) (hxE : x ∈ E) :
+    FiniteDimensional E F := by
+  have := hF.finiteDimensional_adjoin hx
+  let _ : Algebra k⟮x⟯ E := (inclusion (adjoin_simple_le_iff.mpr hxE)).toRingHom.toAlgebra
+  have : IsScalarTower k⟮x⟯ E F := .of_algebraMap_eq fun _ ↦ rfl
+  exact FiniteDimensional.right k⟮x⟯ E F
+
 /-- An algebraic function field is finitely generated as a field extension. -/
 theorem essFiniteType (hF : IsFunctionField k F) : Algebra.EssFiniteType k F := by
   obtain ⟨x, -, hfinite⟩ := hF
