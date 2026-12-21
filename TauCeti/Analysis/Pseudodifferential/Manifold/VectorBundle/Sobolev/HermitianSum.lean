@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HermitianSum
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-public import TauCeti.MeasureTheory.Function.LpSection.HermitianSum
+public import TauCeti.MeasureTheory.Function.LpSection.HermitianSum.ContMDiff
 
 /-!
 # Sobolev spaces of an orthogonal direct sum of Hermitian bundles
@@ -186,20 +186,14 @@ private theorem sectionChartSobolevExtension_inrLinearMap_toSectionChartSobolevS
     HermitianSum.inrLinearMap_mem_sectionClassicalPseudodifferentialOperators hψ₂ hρψ₂
     (sub_zero s).ge u
 
-/-- The pair of the extensions of the projections, `H^s(M; E₁ ⊕ E₂) → H^s(M; E₁) × H^s(M; E₂)`. -/
-local notation "𝒫" s => ContinuousLinearMap.prod
-  (sectionChartSobolevExtension he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ pr₁ s s)
-  (sectionChartSobolevExtension he ψ t ρ hρ b he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ pr₂ s s)
-
-/-- The sum of the extensions of the inclusions, `H^s(M; E₁) × H^s(M; E₂) → H^s(M; E₁ ⊕ E₂)`. -/
-local notation "𝒮" s => ContinuousLinearMap.coprod
-  (sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he ψ t ρ hρ b in₁ s s)
-  (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he ψ t ρ hρ b in₂ s s)
-
 include hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ in
 /-- The components of the sum of the extensions of the inclusions are the identity: on smooth
 sections, the components of `in₁ u₁` are `(u₁, 0)` and those of `in₂ u₂` are `(0, u₂)`. -/
-private theorem prod_comp_coprod (s : ℝ) : (𝒫 s).comp (𝒮 s) = .id ℂ _ := by
+private theorem prod_comp_coprod (s : ℝ) :
+    ((sectionChartSobolevExtension he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ pr₁ s s).prod
+      (sectionChartSobolevExtension he ψ t ρ hρ b he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ pr₂ s s)).comp
+      ((sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he ψ t ρ hρ b in₁ s s).coprod
+        (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he ψ t ρ hρ b in₂ s s)) = .id ℂ _ := by
   refine ContinuousLinearMap.prod_ext (LinearMap.rangeClosure_ext _ fun u ↦ ?_)
     (LinearMap.rangeClosure_ext _ fun u ↦ ?_) <;>
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply,
@@ -218,7 +212,11 @@ private theorem prod_comp_coprod (s : ℝ) : (𝒫 s).comp (𝒮 s) = .id ℂ _ 
 include hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ in
 /-- The sum of the extensions of the inclusions inverts the pair of the extensions of the
 projections: on smooth sections, `in₁ (pr₁ u) + in₂ (pr₂ u) = u`. -/
-private theorem coprod_comp_prod (s : ℝ) : (𝒮 s).comp (𝒫 s) = .id ℂ _ :=
+private theorem coprod_comp_prod (s : ℝ) :
+    ((sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he ψ t ρ hρ b in₁ s s).coprod
+      (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he ψ t ρ hρ b in₂ s s)).comp
+      ((sectionChartSobolevExtension he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ pr₁ s s).prod
+        (sectionChartSobolevExtension he ψ t ρ hρ b he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ pr₂ s s)) = .id ℂ _ :=
   LinearMap.rangeClosure_ext _ fun u ↦ by
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply,
@@ -244,7 +242,11 @@ def sectionChartSobolevSpaceHermitianSumEquiv (s : ℝ) :
     sectionChartSobolevSpace he ψ t ρ hρ b s ≃L[ℂ]
       sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s ×
         sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s :=
-  .ofContinuousLinearMap (𝒫 s) (𝒮 s)
+  .ofContinuousLinearMap
+    ((sectionChartSobolevExtension he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ pr₁ s s).prod
+      (sectionChartSobolevExtension he ψ t ρ hρ b he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ pr₂ s s))
+    ((sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he ψ t ρ hρ b in₁ s s).coprod
+      (sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he ψ t ρ hρ b in₂ s s))
     (prod_comp_coprod he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂
       hρψ₂ s)
     (coprod_comp_prod he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂
@@ -326,24 +328,6 @@ variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [Borel
   (μ : Measure M) [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   [ContinuousFiberNorm V₁ E₁] [ContinuousFiberNorm V₂ E₂]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ V₂]
-  [ContMDiffVectorBundle ∞ V₁ E₁ 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n)] in
-/-- The unitary `L²(E₁ ⊕ E₂, μ) ≃ L²(E₁, μ) ⊕₂ L²(E₂, μ)` sends the class of a smooth section to
-the pair of classes of its components. -/
-private theorem hermitianSumEquiv_toLp
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) :
-    LpSection.hermitianSumEquiv (ContMDiffSection.toLp 2 μ u) =
-      WithLp.toLp 2 (ContMDiffSection.toLp 2 μ (pr₁ u), ContMDiffSection.toLp 2 μ (pr₂ u)) := by
-  rw [← LinearIsometryEquiv.eq_symm_apply]
-  refine LpSection.ext _ _ ?_
-  filter_upwards [LpSection.coeFn_hermitianSumEquiv_symm (WithLp.toLp 2
-      (ContMDiffSection.toLp 2 μ (pr₁ u), ContMDiffSection.toLp 2 μ (pr₂ u))),
-    ContMDiffSection.coeFn_toLp 2 μ u, ContMDiffSection.coeFn_toLp 2 μ (pr₁ u),
-    ContMDiffSection.coeFn_toLp 2 μ (pr₂ u)] with x h hu hu₁ hu₂
-  rw [h, hu, WithLp.toLp_fst, WithLp.toLp_snd, hu₁, hu₂, HermitianSum.fstLinearMap_apply,
-    HermitianSum.sndLinearMap_apply, Prod.mk.eta, LinearEquiv.symm_apply_apply]
-
 /-- **Compatibility with `L²`.** For a finite measure `μ` with a smooth positive density and
 `s ≥ 0`, the isomorphism `H^s(M; E₁ ⊕ E₂) ≃ H^s(M; E₁) × H^s(M; E₂)` is compatible with the unitary
 `L²(E₁ ⊕ E₂, μ) ≃ L²(E₁, μ) ⊕₂ L²(E₂, μ)` (`TauCeti.LpSection.hermitianSumEquiv`) through the maps
@@ -361,7 +345,8 @@ theorem hermitianSumEquiv_sectionChartSobolevToLpSection {s : ℝ} (hs : 0 ≤ s
   refine (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s).induction_on w
     (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
   simp only [sectionChartSobolevToLpSection_toSectionChartSobolevSpace,
-    sectionChartSobolevSpaceHermitianSumEquiv_toSectionChartSobolevSpace, hermitianSumEquiv_toLp]
+    sectionChartSobolevSpaceHermitianSumEquiv_toSectionChartSobolevSpace,
+    LpSection.hermitianSumEquiv_toLp]
 
 end L2
 
