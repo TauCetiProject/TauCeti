@@ -718,21 +718,6 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
   exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit A hp hp_top hℓ hd he₁ he₂ hS
     hper hsym hν hμ hνμ h₁₀ h₀₁ hχ
 
-omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- Signs `s` on the sign characters of `Λ` that are those prescribed by a matrix `M`, read through
-the basis `e`, have the untwisted sign and the twist label of `M`. -/
-private theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign [Module.Free ℤ Λ]
-    [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2) {s : (Λ →+ ZMod 2) → SignType}
-    {M : Matrix (Fin 2) (Fin 2) ℝ}
-    (hs : ∀ χ, s χ = orbitTorusTwistSign M (χ.comp e.toAddMonoidHom)) :
-    s 0 = orbitTorusTwistSign M 0 ∧
-      twistLabel hrank s = twistLabel (by simp) (orbitTorusTwistSign M) := by
-  have hs' : s = orbitTorusTwistSign M ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, hs, AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm,
-      AddEquiv.toAddMonoidHom_eq_coe]
-  refine ⟨by rw [hs', Function.comp_apply, map_zero], Fin.ext ?_⟩
-  rw [val_twistLabel, val_twistLabel, hs', twistIndex_comp_addMonoidHomCongrLeft]
-
 open PowerSeries in
 /-- **The local series of an orbit torus is the local zeta factor of its orbit.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, suppose that no iterate of the return
