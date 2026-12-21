@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.Algebra.Algebra.Hom
 
 /-!
@@ -25,6 +26,8 @@ morphism is Mathlib's `CategoryTheory.ObjectProperty.zero_hom`.
 * `CategoryTheory.ObjectProperty.smul_hom`: the underlying morphism of a scalar multiple.
 * `CategoryTheory.ObjectProperty.nsmul_hom`, `CategoryTheory.ObjectProperty.zsmul_hom`:
   the underlying morphism of a natural or integer multiple in a preadditive category.
+* `CategoryTheory.ObjectProperty.ιCompPreadditiveCoyonedaObjIso`: additive Hom in the full
+  subcategory agrees with the restriction of additive Hom in the ambient category.
 * `CategoryTheory.ObjectProperty.restrictEndAlgHom`: for `P ≤ Q` and a functor `F` to an
   `R`-linear category, restricting natural endomorphisms of `Q.ι ⋙ F` to the smaller full
   subcategory is an `R`-algebra homomorphism; restriction along `le_rfl` is the identity and
@@ -62,6 +65,31 @@ multiple of the underlying morphism. -/
 /-- The underlying morphism of an integer multiple in a full subcategory is the integer
 multiple of the underlying morphism. -/
 @[simp] theorem zsmul_hom (n : ℤ) (f : X ⟶ Y) : (n • f).hom = n • f.hom := rfl
+
+open Opposite in
+/-- Additive Hom from an object of a full subcategory is additive Hom from its underlying object,
+restricted along the inclusion. -/
+def ιCompPreadditiveCoyonedaObjIso (P : ObjectProperty C) (X : P.FullSubcategory) :
+    P.ι ⋙ preadditiveCoyoneda.obj (op X.obj) ≅ preadditiveCoyoneda.obj (op X) :=
+  NatIso.ofComponents (fun Y ↦ AddEquiv.toAddCommGrpIso
+    (InducedCategory.homAddEquiv (F := ObjectProperty.FullSubcategory.obj) (X := X) (Y := Y)).symm)
+    (fun _ ↦ rfl)
+
+/-- The comparison sends an ambient morphism to the corresponding full-subcategory morphism. -/
+@[simp]
+theorem ιCompPreadditiveCoyonedaObjIso_hom_app_apply (f : X.obj ⟶ Y.obj) :
+    (@AddCommGrpCat.Hom.hom
+      ((preadditiveCoyoneda.obj (Opposite.op X.obj)).obj Y.obj)
+      ((preadditiveCoyoneda.obj (Opposite.op X)).obj Y)
+      ((P.ιCompPreadditiveCoyonedaObjIso X).hom.app Y)) f = homMk f := (rfl)
+
+/-- The inverse comparison takes the underlying ambient morphism. -/
+@[simp]
+theorem ιCompPreadditiveCoyonedaObjIso_inv_app_apply (f : X ⟶ Y) :
+    (@AddCommGrpCat.Hom.hom
+      ((preadditiveCoyoneda.obj (Opposite.op X)).obj Y)
+      ((preadditiveCoyoneda.obj (Opposite.op X.obj)).obj Y.obj)
+      ((P.ιCompPreadditiveCoyonedaObjIso X).inv.app Y)) f = f.hom := (rfl)
 
 end Preadditive
 

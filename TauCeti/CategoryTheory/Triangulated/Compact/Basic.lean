@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import TauCeti.CategoryTheory.Triangulated.HomExact
@@ -26,7 +27,9 @@ summand by summand.
 For the identity functor these are the objects compact for coproducts
 (`TauCeti.compactAlong_id_iff`), so compact objects satisfy two out of three in distinguished
 triangles. For the inclusion `ι` of a full subcategory that has coproducts, the condition
-concerns the coproducts of the subcategory, whether or not the inclusion preserves them.
+concerns the coproducts of the subcategory, whether or not the inclusion preserves them; for a
+full subcategory stable under shifts, an object of the subcategory lies in `compactAlong ι` if and
+only if it is compact for coproducts there (`TauCeti.compactAlong_ι_iff`).
 
 ## Main definitions
 
@@ -38,6 +41,8 @@ concerns the coproducts of the subcategory, whether or not the inclusion preserv
 * `TauCeti.compactAlong_id_iff`: for the identity functor these are the compact objects.
 * `TauCeti.IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape`: if `ι` preserves
   coproducts, then compact objects lie in `TauCeti.compactAlong ι`.
+* `TauCeti.compactAlong_ι_iff`: for the inclusion of a full subcategory stable under shifts, these
+  are the objects compact for coproducts in the subcategory.
 * `TauCeti.compactAlong.instIsTriangulated` and
   `TauCeti.compactAlong.instIsStableUnderRetracts`: they form a triangulated subcategory closed
   under direct summands; `TauCeti.compactAlong.of_distTriang₁`,
@@ -175,6 +180,22 @@ lemma IsCompactForCoproducts.compactAlong_of_preservesColimitsOfShape
     {L : T} (hL : IsCompactForCoproducts L) : compactAlong ι L := fun n J ↦
   have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (hL.shift n) J
   inferInstance
+
+/-- For the inclusion of a full subcategory stable under shifts, an object of the subcategory lies
+in `TauCeti.compactAlong` exactly when it is compact for the coproducts of the subcategory. -/
+lemma compactAlong_ι_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (P : ObjectProperty T)
+    [P.IsStableUnderShift ℤ] (X : P.FullSubcategory) :
+    compactAlong P.ι X.obj ↔ IsCompactForCoproducts X := by
+  refine ⟨fun h ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).2 fun J ↦ ?_,
+    fun h n J ↦ ?_⟩
+  · have := h.preservesColimitsOfShape J
+    exact preservesColimitsOfShape_of_natIso (P.ιCompPreadditiveCoyonedaObjIso X)
+  · have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (h.shift n) J
+    -- The shift of `X` in the subcategory has underlying object `X.obj⟦n⟧`, up to isomorphism.
+    let e : X.obj⟦n⟧ ≅ (X⟦n⟧).obj := ((P.ι.commShiftIso n).app X).symm
+    exact preservesColimitsOfShape_of_natIso
+      ((P.ιCompPreadditiveCoyonedaObjIso (X⟦n⟧)).symm ≪≫
+        Functor.isoWhiskerLeft P.ι (preadditiveCoyoneda.mapIso e.op))
 
 end Preadditive
 
