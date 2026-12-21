@@ -54,9 +54,6 @@ inversion, which is analytic on the open set of units of a complete normed algeb
 * `ContMDiffMap.compOpens`, `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`: composition
   with a `C^n` map on an open subset, extended by a fixed map, and its continuity at the maps with
   values in the open subset.
-* `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney_of_eventually`: the same continuity at
-  a family of maps eventually taking values in the open subset, without compactness of the
-  source.
 * `ContMDiffMap.continuousOn_compOpens_manifoldWeakWhitney`: for a source that need not be compact,
   but whose model is locally compact, the same composite is continuous on the maps with values in
   the open subset.
@@ -208,22 +205,6 @@ theorem continuousAt_compOpens_manifoldWeakWhitney [CompactSpace M] {O : Opens N
     ContinuousAt (compOpens g d) f :=
   (continuousOn_compOpens_manifoldWeakWhitney g d f hf).continuousAt
     ((isOpen_setOf_forall_mem O).mem_nhds hf)
-
-/-- **Composition with a map on an open subset is continuous at families eventually taking values
-in it.** Unlike `ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney`, this needs no
-compactness of the source: the family of maps is assumed to eventually have values in the open
-subset defining the outer map. -/
-theorem continuousAt_compOpens_manifoldWeakWhitney_of_eventually {X : Type*} [TopologicalSpace X]
-    {O : Opens N} (g : C^n⟮J, O; I', P⟯) (d : C^n⟮I, M; I', P⟯)
-    {f : X → C^n⟮I, M; J, N⟯} {x₀ : X} (hf : ContinuousAt f x₀)
-    (hev : ∀ᶠ x in 𝓝 x₀, ∀ y, f x y ∈ O) :
-    ContinuousAt (fun x ↦ ContMDiffMap.compOpens g d (f x)) x₀ := by
-  have hf₀ : ∀ y, f x₀ y ∈ O := hev.self_of_nhds
-  have hcont : ContinuousWithinAt (compOpens g d) {f : C^n⟮I, M; J, N⟯ | ∀ y, f y ∈ O} (f x₀) :=
-    (continuousOn_compOpens_manifoldWeakWhitney g d).continuousWithinAt hf₀
-  change Tendsto (fun x ↦ g.compOpens d (f x)) (𝓝 x₀) (𝓝 (g.compOpens d (f x₀)))
-  simpa only [Function.comp_def] using
-    hcont.tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hf, hev⟩)
 
 /-! ### Superposition operators between normed spaces -/
 
