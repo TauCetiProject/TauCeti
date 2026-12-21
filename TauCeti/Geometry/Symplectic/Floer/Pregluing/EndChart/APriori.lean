@@ -395,8 +395,8 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
     (fun k ζ hζ ↦ hwK k ζ ((le_max_left _ _).trans hζ.le))
     (fun k ζ hζ ↦ hwF k ζ ((le_max_left _ _).trans hζ.le)) hneck hendp
 
-/-- **Uniform bounds on a set of ends that do not break, read in charts.** Let `E` be a set of
-indices of a finite type of ends, and for every `r ∈ E` let `H_r`, `J_r`, `K` be as in
+/-- **Uniform bounds on a set of ends that do not break, read in charts.** Let `E` be a finite set
+of ends, and for every `r ∈ E` let `H_r`, `J_r`, `K` be as in
 `exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end`, `y_r` an orbit of
 `H_r` with `y_r(1) = y_r(0)` whose linearized return map has no fixed vector, and `ψ_r` a `C³` chart
 that maps the half-plane `s > a₀` into a set `U` of the plane and is of period one in `t`. Let `w_k`
@@ -408,7 +408,7 @@ thin near `y_r`. Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for ever
 cylinder over `y_r`. Nothing is assumed on the ends outside `E`: on the capped surface `ℂ ∖ {1}`
 the end at `0` of the pair of pants is filled in. -/
 theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends
-    {ι : Type*} {l : Filter ι} {ε : Type*} [Finite ε] {E : Set ε} {H : ε → ℝ → V → ℝ}
+    {ι : Type*} {l : Filter ι} {ε : Type*} {E : Set ε} (hE : E.Finite) {H : ε → ℝ → V → ℝ}
     {J : ε → ℝ → V → AlmostComplexStructure V}
     (hH : ∀ r ∈ E, ContDiff ℝ 3 (uncurry (H r))) (hHper : ∀ r ∈ E, Periodic (H r) 1)
     (hW : IsOpen W)
@@ -438,7 +438,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         ‖fderiv ℝ (w k ∘ ψ r) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
             (ω.hamiltonianVectorField (H r t) (y r t))‖ ≤ C * exp (-(κ * s)) :=
-  exists_pos_forall_mem_eventually_le_mul_exp E.toFinite fun r hr ↦ by
+  exists_pos_forall_mem_eventually_le_mul_exp hE fun r hr ↦ by
     simpa only [zero_add, sub_zero] using
       exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end (hH r hr)
         (hHper r hr) hW (hJ r hr) (hJper r hr) hK hKW (hJt r hr) (hy r hr) (hy1 r hr) (hndy r hr)
@@ -446,13 +446,13 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
         (hwK r hr) (hwF r hr) (by simpa only [zero_add] using hend r hr)
 
 /-- **Uniform bounds on the neck and the ends near a broken configuration, read in end charts.**
-Let `U` be a set of the plane, such as the pair of pants or a sphere with moving input ends, and
-`φ_e`, for the ends `e` of a finite type, `C³` charts that map the half-plane `s > a₀` into `U` and
-are of period one in `t`, such as the positive end charts of the pair of pants
+Let `U` be a set of the plane, such as the pair of pants or a sphere with moving input ends, `E` a
+finite set of ends and `φ_e`, for the ends `e ∈ E`, `C³` charts that map the half-plane `s > a₀`
+into `U` and are of period one in `t`, such as the positive end charts of the pair of pants
 (`TauCeti.Floer.positiveEndChart`) or the end charts of a sphere with moving input ends
 (`TauCeti.Floer.movingEndChart`). Let `e₀` be the end where the configuration breaks, read in a
 `C³` chart `ψ` with the same properties, such as `φ_{e₀}` itself or the chart of the output end of
-the pair of pants recentred at `c`, and let `E` be a set of ends. For `e = e₀` and every `e ∈ E` let
+the pair of pants recentred at `c`. For `e = e₀` and every `e ∈ E` let
 `H_e` be a `C³` Hamiltonian of period one in time and `J_e` a family of almost complex structures of
 period one, `C²` on an open set `W ⊇ ℝ × K` and tamed by `ω` on a compact set `K`. Let `x`, `x₊` be
 orbits of `H_{e₀}` and, for every `e ∈ E`, `y_e` an orbit of `H_e`, all with `y(1) = y(0)` and
@@ -475,12 +475,12 @@ Then one choice of `C`, `κ > 0` and `ρ ≥ 0` gives, for all large `k` and `t 
 over `x₊` for `s ≥ 2 R_k + ρ`, and `C e^{-κ s}` on that to the stationary cylinder over `y_e`
 along every end `e ∈ E` for `s ≥ ρ`. Nothing is assumed on the ends outside `insert e₀ E`. -/
 theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
-    {α : Type*} [Finite α] {U : Set (ℝ × ℝ)} {a₀ : ℝ} {ψ : ℝ × ℝ → ℝ × ℝ}
+    {α : Type*} {E : Set α} (hE : E.Finite) {U : Set (ℝ × ℝ)} {a₀ : ℝ} {ψ : ℝ × ℝ → ℝ × ℝ}
     (hψ : ContDiff ℝ 3 ψ) (hψU : ∀ z : ℝ × ℝ, a₀ < z.1 → ψ z ∈ U)
     (hψper : ∀ s t, ψ (s, t + 1) = ψ (s, t)) {φ : α → ℝ × ℝ → ℝ × ℝ}
-    (hφ : ∀ e, ContDiff ℝ 3 (φ e)) (hφU : ∀ e, ∀ z : ℝ × ℝ, a₀ < z.1 → φ e z ∈ U)
-    (hφper : ∀ e s t, φ e (s, t + 1) = φ e (s, t)) {ι : Type*} {l : Filter ι}
-    {H : α → ℝ → V → ℝ} {J : α → ℝ → V → AlmostComplexStructure V} {e₀ : α} {E : Set α}
+    (hφ : ∀ e ∈ E, ContDiff ℝ 3 (φ e)) (hφU : ∀ e ∈ E, ∀ z : ℝ × ℝ, a₀ < z.1 → φ e z ∈ U)
+    (hφper : ∀ e ∈ E, ∀ s t, φ e (s, t + 1) = φ e (s, t)) {ι : Type*} {l : Filter ι}
+    {H : α → ℝ → V → ℝ} {J : α → ℝ → V → AlmostComplexStructure V} {e₀ : α}
     (hH : ∀ e ∈ insert e₀ E, ContDiff ℝ 3 (uncurry (H e)))
     (hHper : ∀ e ∈ insert e₀ E, Periodic (H e) 1) (hW : IsOpen W)
     (hJ : ∀ e ∈ insert e₀ E, ContDiffOn ℝ 2
@@ -542,7 +542,7 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
           ‖fderiv ℝ (w k ∘ φ e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * exp (-(κ * s))) := by
-  have hE {e : α} (he : e ∈ E) : e ∈ insert e₀ E := mem_insert_of_mem e₀ he
+  have hE₀ {e : α} (he : e ∈ E) : e ∈ insert e₀ E := mem_insert_of_mem e₀ he
   -- The bounds on the neck and beyond it along `e₀`, read in `ψ`, merged with those on the ends
   -- of `E`, read in the charts `φ_e`.
   exact exists_pos_eventually_le_mul_exp_of_neck_of_ends
@@ -550,9 +550,9 @@ theorem exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_
       (hH e₀ (mem_insert e₀ E)) (hHper e₀ (mem_insert e₀ E)) hW (hJ e₀ (mem_insert e₀ E))
       (hJper e₀ (mem_insert e₀ E)) hK hKW (hJt e₀ (mem_insert e₀ E)) hx hx1 hnd hxp hxp1 hndp hψ
       hψU hψper hR hw hwK hwF hneck hendp)
-    (exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends
-      (fun e he ↦ hH e (hE he)) (fun e he ↦ hHper e (hE he)) hW (fun e he ↦ hJ e (hE he))
-      (fun e he ↦ hJper e (hE he)) hK hKW (fun e he ↦ hJt e (hE he)) hy hy1 hndy
-      (fun e _ ↦ hφ e) (fun e _ ↦ hφU e) (fun e _ ↦ hφper e) hw hwKE hwFE hend)
+    (exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_ends hE
+      (fun e he ↦ hH e (hE₀ he)) (fun e he ↦ hHper e (hE₀ he)) hW (fun e he ↦ hJ e (hE₀ he))
+      (fun e he ↦ hJper e (hE₀ he)) hK hKW (fun e he ↦ hJt e (hE₀ he)) hy hy1 hndy hφ hφU hφper hw
+      hwKE hwFE hend)
 
 end TauCeti.SymplecticForm

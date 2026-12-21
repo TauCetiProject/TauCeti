@@ -54,6 +54,8 @@ so the identity theorem extends it there.
 * `Complex.integral_cpow_neg_mul_inv_add`: the Stieltjes transform of `t ^ (-α)` on the slit plane.
 * `Complex.integral_cpow_neg_mul_div_one_add_mul`: the Mellin transform
   `∫₀^∞ t ^ (-z) x / (1 + t x) dt = π / sin (π z) * x ^ z` for `0 < Re z < 1` and `x ≥ 0`.
+* `Complex.integrableOn_cpow_neg_mul_div_one_add_mul`: the integrability of its integrand
+  `t ↦ t ^ (-z) x / (1 + t x)` on `(0, ∞)`.
 * `Complex.integral_pow_mul_one_sub_pow`: Euler's beta integral at natural exponents,
   `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`.
 
@@ -306,6 +308,34 @@ theorem integral_cpow_neg_mul_div_one_add_mul {z : ℂ} (hz : 0 < z.re) (hz1 : z
   field_simp
 
 end Stieltjes
+
+/-! ### Integrability of the Mellin integrand of `x / (1 + t x)` at a complex exponent -/
+
+section FractionalLinear
+
+variable {s : ℂ}
+
+/-- For `x > 0` and `t ≥ 0`, the shifted beta kernel with parameters `1 - s` and `s` at the shift
+`x⁻¹` is `t ^ (-s) x / (1 + t x)`. -/
+private theorem cpow_sub_one_mul_inv_add_cpow_eq {x t : ℝ} (hx : 0 < x) (ht : 0 ≤ t) :
+    (t : ℂ) ^ (1 - s - 1) * ((x⁻¹ + t : ℝ) : ℂ) ^ (-(1 - s + s)) =
+      (t : ℂ) ^ (-s) * (x / (1 + t * x)) := by
+  have : (1 + t * x : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < 1 + t * x).ne'
+  rw [sub_sub_cancel_left, sub_add_cancel, cpow_neg_one]
+  push_cast
+  field_simp
+
+/-- For `0 < re s < 1` and `x ≥ 0`, `t ↦ t ^ (-s) x / (1 + t x)` is integrable on the positive
+half-line. -/
+theorem integrableOn_cpow_neg_mul_div_one_add_mul (hs : 0 < s.re) (hs1 : s.re < 1) {x : ℝ}
+    (hx : 0 ≤ x) : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (-s) * (x / (1 + t * x))) (Ioi 0) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact (integrableOn_cpow_mul_add_cpow (a := 1 - s) (b := s) (by simpa using hs1) hs
+    (inv_pos.2 hx)).congr_fun (fun t (ht : 0 < t) ↦ cpow_sub_one_mul_inv_add_cpow_eq hx ht.le)
+    measurableSet_Ioi
+
+end FractionalLinear
 
 /-- Euler's beta integral at natural exponents:
 `∫₀¹ tᵖ (1 - t)^q dt = p! q! / (p + q + 1)!`. -/
