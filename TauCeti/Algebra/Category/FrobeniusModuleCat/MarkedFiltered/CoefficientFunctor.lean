@@ -18,7 +18,7 @@ along `K → R ⊗[k] K` equips every commutative `k`-algebra `R` with the type
 `MarkedFormalTypeClasses (gradedExtend P R)` of isomorphism classes of marked filtered modules over
 `(R ⊗[k] K, id_R ⊗ σ)`. Functoriality in `R` defines the coefficient functor
 `markedFormalTypeFunctor P : CommAlgCat.{u} k ⥤ Type u`, together with its natural
-change-of-marking action of `(i : Fin n) → Aut (P i)`.
+change-of-marking action `markingAction P R` of `(i : Fin n) → Aut (P i)`.
 
 ## References
 
@@ -242,17 +242,31 @@ theorem gradedExtendMapAut_apply (P : Fin n → FrobeniusModuleCat σ.toRingEqui
         (P i) (h i) :=
   (rfl)
 
+/-- Graded automorphisms act on marked formal types by changing the marking after base change. -/
+instance markingAction (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
+    [∀ i, Module.Projective K (P i).carrier] (R : CommAlgCat.{u} k) :
+    MulAction ((i : Fin n) → Aut (P i)) ((markedFormalTypeFunctor P).obj R) :=
+  MulAction.compHom (MarkedFormalTypeClasses (gradedExtend P R)) (gradedExtendMapAut P R)
+
+/-- Changing the marking uses the extensions of the graded automorphisms. -/
+@[simp] theorem markingAction_smul_def (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
+    [∀ i, Module.Projective K (P i).carrier] (R : CommAlgCat.{u} k)
+    (h : (i : Fin n) → Aut (P i)) (x : (markedFormalTypeFunctor P).obj R) :
+    h • x =
+      HSMul.hSMul (β := MarkedFormalTypeClasses (gradedExtend P R)) (gradedExtendMapAut P R h) x :=
+  (rfl)
+
 /-- The coefficient functor is equivariant for the change-of-marking action. -/
 theorem markedFormalTypeFunctor_map_smul (P : Fin n → FrobeniusModuleCat σ.toRingEquiv.toRingHom)
     [∀ i, Module.Projective K (P i).carrier] {R S : CommAlgCat.{u} k} (f : R ⟶ S)
-    (h : (i : Fin n) → Aut (P i)) (x : MarkedFormalTypeClasses (gradedExtend P R)) :
-    (markedFormalTypeFunctor P).map f (gradedExtendMapAut P R h • x) =
-      gradedExtendMapAut P S h •
-        -- The functor object at `S` reduces to marked formal type classes over `gradedExtend P S`.
-        (show MarkedFormalTypeClasses (gradedExtend P S) from
-          (markedFormalTypeFunctor P).map f x) := by
-  rw [markedFormalTypeFunctor_map_apply, markedFormalTypeFunctor_map_apply,
-    MarkedFormalTypeClasses.extendScalars_smul, MarkedFormalTypeClasses.smul_def]
+    (h : (i : Fin n) → Aut (P i)) (x : (markedFormalTypeFunctor P).obj R) :
+    (markedFormalTypeFunctor P).map f (h • x) = h • (markedFormalTypeFunctor P).map f x := by
+  rw [markingAction_smul_def P S, markingAction_smul_def P R h x]
+  rw [markedFormalTypeFunctor_map_apply P f, markedFormalTypeFunctor_map_apply P f x]
+  -- Use the underlying class types to rewrite the scalar extension of `x`.
+  change MarkedFormalTypeClasses (gradedExtend P R) at x
+  change (_ : MarkedFormalTypeClasses (gradedExtend P S)) = _
+  rw [MarkedFormalTypeClasses.extendScalars_smul, MarkedFormalTypeClasses.smul_def]
   refine Eq.trans ?_ (MarkedFormalTypeClasses.smul_def (P := gradedExtend P S)
     (gradedExtendMapAut P S h) _).symm
   rw [← MarkedFormalTypeClasses.mapGrading_trans, ← MarkedFormalTypeClasses.mapGrading_trans]

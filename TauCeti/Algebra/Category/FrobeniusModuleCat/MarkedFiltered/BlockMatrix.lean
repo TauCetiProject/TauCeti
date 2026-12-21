@@ -595,10 +595,7 @@ private lemma compatibleLeadingBasis_proj_repr (M : MarkedFilteredModule P)
         simp
       rw [hold] at hi
       rw [← hi]
-      have hzero := congrArg (fun f ↦ f.hom.f) (M.incl_proj i)
-      rw [comp_hom_f, zero_hom_f] at hzero
-      simpa only [ModuleCat.hom_comp, ModuleCat.hom_zero, LinearMap.comp_apply,
-        LinearMap.zero_apply] using congrArg (fun f ↦ f.hom (e i.castSucc ⟨p.val, hp⟩)) hzero
+      exact M.proj_apply_incl i (e i.castSucc ⟨p.val, hp⟩)
     have hne : LeadingIdx.last i a ≠ p := fun heq ↦
       ne_of_lt hp (congrArg (fun x ↦ x.val.fst.val) heq.symm)
     simp [hz, hne]
