@@ -37,16 +37,26 @@ instance (priority := 100) preservesBinaryBiproducts_comp (F : C ⥤ D) (G : D �
     ⟨isBinaryBilimitOfPreserves G (isBinaryBilimitOfPreserves F hb)⟩ }
 
 /-- The binary biproduct comparison for a composite is the composite of the two comparisons. -/
-theorem _root_.CategoryTheory.Functor.mapBiprod_comp_iso (F : C ⥤ D) (G : D ⥤ E)
+@[simp] theorem _root_.CategoryTheory.Functor.mapBiprod_comp_iso (F : C ⥤ D) (G : D ⥤ E)
     [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
     [PreservesBinaryBiproducts F] [PreservesBinaryBiproducts G]
     (x y : C) [HasBinaryBiproduct x y] [HasBinaryBiproduct (F.obj x) (F.obj y)] :
-    G.mapIso (F.mapBiprod x y) ≪≫ G.mapBiprod (F.obj x) (F.obj y) =
-      (F ⋙ G).mapBiprod x y := by
+    (F ⋙ G).mapBiprod x y = G.mapIso (F.mapBiprod x y) ≪≫ G.mapBiprod (F.obj x) (F.obj y) := by
+  symm
   apply Iso.ext
   rw [Iso.trans_hom, Functor.mapIso_hom, F.mapBiprod_hom, biprod.map_lift_mapBiprod,
     Functor.mapBiprod_hom]
   -- Both lifts use the maps of the projections under the composite functor.
   rfl
+
+/-- The identity functor's binary biproduct comparison is the identity isomorphism. -/
+@[simp] theorem _root_.CategoryTheory.Functor.mapBiprod_id (x y : C) [HasBinaryBiproduct x y] :
+    (𝟭 C).mapBiprod x y = Iso.refl (x ⊞ y) := by
+  apply Iso.ext
+  apply biprod.hom_ext
+  · rw [Functor.mapBiprod_hom, Functor.id_map, biprod.lift_fst, Iso.refl_hom]
+    exact (Category.id_comp _).symm
+  · rw [Functor.mapBiprod_hom, Functor.id_map, biprod.lift_snd, Iso.refl_hom]
+    exact (Category.id_comp _).symm
 
 end CategoryTheory.Limits

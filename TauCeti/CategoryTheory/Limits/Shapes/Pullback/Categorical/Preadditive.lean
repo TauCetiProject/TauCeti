@@ -112,6 +112,13 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 
 end BinaryBicone
 
+/-- An object of the categorical pullback is zero exactly when its two components are zero. -/
+theorem isZero_iff {x : F ⊡ G} : IsZero x ↔ IsZero x.fst ∧ IsZero x.snd := by
+  refine ⟨fun h ↦ ⟨(π₁ F G).map_isZero h, (π₂ F G).map_isZero h⟩, ?_⟩
+  rintro ⟨h₁, h₂⟩
+  exact (IsZero.iff_id_eq_zero x).mpr
+    (hom_ext ((IsZero.iff_id_eq_zero _).mp h₁) ((IsZero.iff_id_eq_zero _).mp h₂))
+
 variable [HasZeroObject A] [HasZeroObject C]
 
 /-- The categorical pullback of zero-preserving functors between categories with zero objects
@@ -119,7 +126,7 @@ has a zero object, formed from the component zero objects. -/
 instance instHasZeroObject : HasZeroObject (F ⊡ G) := by
   let z : F ⊡ G :=
     ⟨0, 0, (F.map_isZero (isZero_zero A)).iso (G.map_isZero (isZero_zero C))⟩
-  exact ((IsZero.iff_id_eq_zero z).mpr (hom_ext id_zero id_zero)).hasZeroObject
+  exact (isZero_iff.mpr ⟨isZero_zero A, isZero_zero C⟩ : IsZero z).hasZeroObject
 
 end Zero
 
@@ -188,8 +195,8 @@ theorem biprod_iso [HasBinaryBiproducts A] [HasBinaryBiproducts C] (x y : F ⊡ 
   refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
   swap
   · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
-      ((π₁ F G).mapBiprod_comp_iso F x y).symm
-      ((π₂ F G).mapBiprod_comp_iso G x y).symm
+      ((π₁ F G).mapBiprod_comp_iso F x y)
+      ((π₂ F G).mapBiprod_comp_iso G x y)
   apply Iso.ext
   apply (cancel_mono eG.hom).mp
   -- Express the composite isomorphism as the three underlying comparison maps.

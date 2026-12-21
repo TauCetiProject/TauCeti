@@ -421,6 +421,17 @@ theorem baseChange_obj_comparison (hsq : f'.comp i = j.comp f) (x : ScalarExtens
   -- Under the categorical pullback lift, the comparison at x is the lifted object’s iso.
   exact congrArg Iso.hom (baseChange_obj_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x)
 
+/-- Inverting the base-change comparison reverses the order of its two inverse maps. -/
+@[simp] theorem baseChangeComparison_inv_app (hsq : f'.comp i = j.comp f)
+    (x : ScalarExtensionModel f hf) :
+    (baseChangeComparison (hf' := hf') (hi := hi) (hj := hj) hsq).inv.app x =
+      (extendScalarsFiniteProjective j hj).map x.comparison.inv ≫
+        (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf')
+          (hi := hi) (hj := hj) hsq).inv.app x.fst := by
+  rw [← Iso.app_inv]
+  -- The lifted object's comparison is the natural isomorphism evaluated at `x`.
+  exact congrArg Iso.inv (baseChange_obj_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x)
+
 theorem baseChange_comp_π₁ (hsq : f'.comp i = j.comp f) :
     baseChange (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq ⋙ π₁ _ _ =
       π₁ _ _ ⋙ extendScalarsFiniteProjective i hi := (rfl)

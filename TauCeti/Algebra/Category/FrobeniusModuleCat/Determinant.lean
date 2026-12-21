@@ -355,21 +355,25 @@ theorem detIso_inv_hom_f (e : M ≅ N) : (detIso e).inv.hom.f =
       (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e.symm).toLinearEquiv)) := homMk_hom_f _ _
 
 /-- `detIso` sends the identity isomorphism to the identity on the determinant. -/
-@[simp] theorem detIso_refl_hom (M : FrobeniusModuleCat σ)
+@[simp] theorem detIso_refl (M : FrobeniusModuleCat σ)
     [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
-    (detIso (Iso.refl M)).hom = 𝟙 M.det :=
-  detMap_id M
+    detIso (Iso.refl M) = Iso.refl M.det :=
+  Iso.ext (detMap_id M)
 
 /-- `detIso` preserves composition of isomorphisms. -/
-@[simp] theorem detIso_trans_hom {M N P : FrobeniusModuleCat σ}
+@[simp] theorem detIso_trans {M N P : FrobeniusModuleCat σ}
     [Module.Finite R M.carrier] [Module.Projective R M.carrier]
     [Module.Finite R N.carrier] [Module.Projective R N.carrier]
     [Module.Finite R P.carrier] [Module.Projective R P.carrier]
     (e₁ : M ≅ N) (e₂ : N ≅ P) :
-    (detIso (e₁ ≪≫ e₂)).hom = (detIso e₁).hom ≫ (detIso e₂).hom :=
-  detMap_comp e₁.hom e₂.hom
+    detIso (e₁ ≪≫ e₂) = detIso e₁ ≪≫ detIso e₂ :=
+  Iso.ext <| detMap_comp e₁.hom e₂.hom
     (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₁).toLinearEquiv)
     (Module.rankAtStalk_eq_of_equiv ((forget σ).mapIso e₂).toLinearEquiv)
+
+/-- `detIso` sends the inverse isomorphism to the inverse on determinant lines. -/
+@[simp] theorem detIso_symm (e : M ≅ N) : detIso e.symm = (detIso e).symm :=
+  Iso.ext rfl
 
 end Functoriality
 
@@ -522,5 +526,178 @@ theorem detDualIso_inv_hom_f (M : FrobeniusModuleCat σ)
   isoMkOfFrobenius_inv_hom_f _ _
 
 end Comparisons
+
+section DeterminantSquare
+
+variable {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
+  {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
+  (f : R →+* S) (hf : f.comp σ = τ.comp f)
+  (g : S →+* T) (hg : g.comp τ = υ.comp g)
+
+private theorem exteriorPowerBaseChange_comp_aux (M : ModuleCat.{u} R) (n : ℕ)
+    (x : M.exteriorPower n) :
+    exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M x) =
+      ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+        (exteriorPowerBaseChange (g.comp f) n M x) := by
+  let P (y : M.exteriorPower n) := exteriorPowerBaseChange g n _ (exteriorPowerBaseChange f n M y) =
+    ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n
+      (exteriorPowerBaseChange (g.comp f) n M y)
+  change P x
+  have span : ∀ y : M.exteriorPower n,
+      y ∈ Submodule.span R
+        (Set.range (fun m : Fin n → M ↦ ModuleCat.exteriorPower.mk (M := M) m)) :=
+    fun y ↦ _root_.exteriorPower.mem_span_ιMulti (R := R) (M := M) (n := n) y
+  refine Submodule.span_induction (p := fun y _ ↦ P y) ?_ ?_ ?_ ?_ (span x)
+  · rintro _ ⟨m, rfl⟩
+    simp only [P, exteriorPowerBaseChange_mk]
+    refine (exteriorPowerBaseChange_mk g n ((ModuleCat.extendScalars f).obj M)
+      (fun i ↦ (1 : S) ⊗ₜ[R,f] m i)).trans ?_
+    symm
+    refine (ModuleCat.exteriorPower.map_mk ((ModuleCat.extendScalarsComp f g).hom.app M)
+      (fun i ↦ (1 : T) ⊗ₜ[R,g.comp f] m i)).trans ?_
+    exact congrArg (ModuleCat.exteriorPower.mk (M := (ModuleCat.extendScalars g).obj
+      ((ModuleCat.extendScalars f).obj M))) (funext fun i ↦
+        ModuleCat.extendScalarsComp_hom_app_one_tmul f g M (m i))
+  · simp [P]
+  · intro a b _ _ ha hb
+    simp only [P] at *
+    simp only [map_add, ha, hb]
+  · intro a b _ hb
+    simp only [P] at *
+    simp only [map_smulₛₗ, RingHom.id_apply, RingHom.comp_apply, hb]
+
+private noncomputable def detUnit (M : ModuleCat.{u} R) [Module.Finite R M] [Module.Projective R M]
+    (x : projectiveDeterminant R M) : projectiveDeterminant S ((ModuleCat.extendScalars f).obj M) :=
+  (extendScalarsProjectiveDeterminantIso f M).hom ((1 : S) ⊗ₜ[R,f] x)
+
+private theorem component_one (M : ModuleCat.{u} R) [Module.Finite R M] [Module.Projective R M]
+    (n : ℕ) (x : projectiveDeterminant R M) :
+    projectiveDeterminantComponent n (detUnit f M x) =
+    exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x) :=
+  by
+    have h := projectiveDeterminantComponent_extendScalarsProjectiveDeterminantIso_hom f n M 1 x
+    have e := exteriorPowerBaseChange_apply f n M (projectiveDeterminantComponent n x)
+    exact h.trans e.symm
+
+private theorem comp_on_generators
+    {M : ModuleCat.{u} R} {N : ModuleCat.{u} S} {P Q : ModuleCat.{u} T}
+    (a : (ModuleCat.extendScalars f).obj M ⟶ N)
+    (b : (ModuleCat.extendScalars g).obj N ⟶ P)
+    (c : (ModuleCat.extendScalars (g.comp f)).obj M ⟶ Q) (d : Q ⟶ P)
+    (h : ∀ x : M, b ((1 : T) ⊗ₜ[S,g] a ((1 : S) ⊗ₜ[R,f] x)) =
+      d (c ((1 : T) ⊗ₜ[R,g.comp f] x))) :
+    (ModuleCat.extendScalarsComp f g).hom.app M ≫ (ModuleCat.extendScalars g).map a ≫ b =
+      c ≫ d := by
+  refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
+  have h1 := congrArg (fun z ↦ b ((ModuleCat.extendScalars g).map a z))
+    (ModuleCat.extendScalarsComp_hom_app_one_tmul f g M x)
+  have h2 := congrArg b (ModuleCat.ExtendScalars.map_tmul g a 1 ((1 : S) ⊗ₜ[R,f] x))
+  exact h1.trans (h2.trans (h x))
+
+private theorem component_map {A B : ModuleCat.{u} T}
+    [Module.Finite T A] [Module.Projective T A] [Module.Finite T B] [Module.Projective T B]
+    (e : A ⟶ B) (h : Module.rankAtStalk (R := T) A = Module.rankAtStalk B)
+    (n : ℕ) (y : projectiveDeterminant T A) :
+    ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) =
+      projectiveDeterminantComponent n (e.hom.projectiveDeterminantMap h y) :=
+  (LinearMap.projectiveDeterminantComponent_projectiveDeterminantMap e.hom h n y).symm
+
+private theorem det_comp_aux (M : ModuleCat.{u} R) [Module.Finite R M] [Module.Projective R M]
+    (h : Module.rankAtStalk (R := T) ((ModuleCat.extendScalars (g.comp f)).obj M) =
+      Module.rankAtStalk ((ModuleCat.extendScalars g).obj ((ModuleCat.extendScalars f).obj M))) :
+    (ModuleCat.extendScalarsComp f g).hom.app (ModuleCat.of R (projectiveDeterminant R M)) ≫
+      (ModuleCat.extendScalars g).map (extendScalarsProjectiveDeterminantIso f M).hom ≫
+      (extendScalarsProjectiveDeterminantIso g ((ModuleCat.extendScalars f).obj M)).hom =
+    (extendScalarsProjectiveDeterminantIso (g.comp f) M).hom ≫
+      ModuleCat.ofHom (LinearMap.projectiveDeterminantMap (Q := (ModuleCat.extendScalars g).obj
+        ((ModuleCat.extendScalars f).obj M))
+          ((ModuleCat.extendScalarsComp f g).hom.app M).hom h) := by
+  refine comp_on_generators f g _ _ _ _ fun x ↦ ?_
+  let N := (ModuleCat.extendScalars f).obj M
+  refine projectiveDeterminant.ext_component fun n ↦ ?_
+  have h3 := component_one g N n (detUnit f M x)
+  let e : (ModuleCat.extendScalars (g.comp f)).obj M ⟶
+      (ModuleCat.extendScalars g).obj N := (ModuleCat.extendScalarsComp f g).hom.app M
+  let y := detUnit (g.comp f) M x
+  have h4 := component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
+    (B := (ModuleCat.extendScalars g).obj ((ModuleCat.extendScalars f).obj M))
+    e h n y
+  have h5 := (congrArg (exteriorPowerBaseChange g n N)
+    (component_one f M n x))
+  have h6 := (exteriorPowerBaseChange_comp_aux f g M n (projectiveDeterminantComponent n x))
+  have h7 := congrArg (ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n)
+    (component_one (g.comp f) M n x).symm
+  exact h3.trans (h5.trans (h6.trans (h7.trans h4)))
+
+private theorem extendScalarsDetIso_comp_aux (hgf : (g.comp f).comp σ = υ.comp (g.comp f))
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    (extendScalarsComp f hf g hg hgf).hom.app M.det ≫
+      (extendScalars g hg).map (extendScalarsDetIso f hf M).hom ≫
+      (extendScalarsDetIso g hg ((extendScalars f hf).obj M)).hom =
+    (extendScalarsDetIso (g.comp f) hgf M).hom ≫
+      (detIso (N := (extendScalars g hg).obj ((extendScalars f hf).obj M))
+        ((extendScalarsComp f hf g hg hgf).app M)).hom := by
+  apply hom_ext
+  simp only [comp_hom_f, extendScalarsComp_hom_app_hom_f, extendScalars_map_hom_f,
+    extendScalarsDetIso_hom_hom_f, detIso_hom_hom_f, Iso.app_hom]
+  exact det_comp_aux f g M.carrier _
+
+private theorem det_congr {f' : R →+* S} (hf' : f'.comp σ = τ.comp f') (e : f = f')
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    let E := eqToIso (extendScalars_congr (hf := hf) (hg := hf') e)
+    E.hom.app M.det ≫ (extendScalarsDetIso f' hf' M).hom =
+      (extendScalarsDetIso f hf M).hom ≫ (detIso (E.app M)).hom := by
+  subst f'
+  change 𝟙 _ ≫ _ = _ ≫ (detIso (Iso.refl ((extendScalars f hf).obj M))).hom
+  rw [detIso_refl, Iso.refl_hom, Category.id_comp, Category.comp_id]
+
+variable {R' S' : Type u} [CommRing R'] [CommRing S']
+  {σ' : R' →+* R'} {τ' : S' →+* S'}
+  {f' : R' →+* S'} {hf' : f'.comp σ' = τ'.comp f'}
+  {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
+  {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
+
+/-- The two iterated determinant comparisons agree around a commuting square. -/
+theorem extendScalarsDetIso_square (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) [Module.Finite R M.carrier] [Module.Projective R M.carrier] :
+    let E := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
+    E.hom.app M.det ≫ (extendScalars j hj).map (extendScalarsDetIso f hf M).hom ≫
+      (extendScalarsDetIso j hj ((extendScalars f hf).obj M)).hom =
+    (extendScalars f' hf').map (extendScalarsDetIso i hi M).hom ≫
+      (extendScalarsDetIso f' hf' ((extendScalars i hi).obj M)).hom ≫
+        (detIso (M := (extendScalars f' hf').obj ((extendScalars i hi).obj M))
+          (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) (E.app M)).hom := by
+  let A := extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')
+  let B := extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
+  let C := eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
+    (hg := RingHom.comp_intertwines hf hj) hsq)
+  intro E
+  have he (X : FrobeniusModuleCat σ) :
+      A.app X ≪≫ E.app X = C.app X ≪≫ B.app X := by
+    apply Iso.ext
+    simp only [E, extendScalarsSquareIso_hom_app, Iso.trans_hom, Iso.app_hom,
+      A, B, C, eqToIso.hom, eqToHom_app, Iso.hom_inv_id_app_assoc]
+  apply (cancel_epi (A.app M.det).hom).mp
+  have heh := congrArg Iso.hom (he M.det)
+  simp only [Iso.trans_hom, Iso.app_hom] at heh
+  rw [Iso.app_hom, ← Category.assoc, heh, Category.assoc]
+  dsimp only [B, C, A]
+  rw [extendScalarsDetIso_comp_aux, ← Category.assoc, det_congr _ _ _ hsq]
+  rw [← Category.assoc _ (extendScalarsDetIso f' hf' _).hom, ← Category.assoc,
+    extendScalarsDetIso_comp_aux, Category.assoc, Category.assoc]
+  have hd := congrArg (fun e ↦ (detIso
+    (M := (extendScalars (f'.comp i) (RingHom.comp_intertwines hi hf')).obj M)
+    (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) e).hom) (he M)
+  let : Module.Finite S' (((extendScalars i hi ⋙ extendScalars f' hf').obj M).carrier) :=
+    inferInstanceAs (Module.Finite S' ((extendScalars f' hf').obj
+      ((extendScalars i hi).obj M)).carrier)
+  let : Module.Projective S' (((extendScalars i hi ⋙ extendScalars f' hf').obj M).carrier) :=
+    inferInstanceAs (Module.Projective S' ((extendScalars f' hf').obj
+      ((extendScalars i hi).obj M)).carrier)
+  simp only [detIso_trans, Iso.trans_hom] at hd
+  exact congrArg ((extendScalarsDetIso (f'.comp i) (RingHom.comp_intertwines hi hf') M).hom ≫ ·)
+    hd.symm
+
+end DeterminantSquare
 
 end TauCeti.FrobeniusModuleCat

@@ -65,6 +65,7 @@ noncomputable def isoOfFst {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y
     (isoOfFst (x := x) (y := y) e).hom.snd = x.iso.inv ≫ F.map e.hom ≫ y.iso.hom := (rfl)
 
 @[simp] theorem isoOfFst_inv_snd {F : A ⥤ B} {x y : F ⊡ (𝟭 B)} (e : x.fst ≅ y.fst) :
-    (isoOfFst (x := x) (y := y) e).inv.snd = (y.iso.inv ≫ F.map e.inv) ≫ x.iso.hom := (rfl)
+    (isoOfFst (x := x) (y := y) e).inv.snd = y.iso.inv ≫ F.map e.inv ≫ x.iso.hom :=
+  Category.assoc _ _ _
 
 end CategoryTheory.Limits.CategoricalPullback
