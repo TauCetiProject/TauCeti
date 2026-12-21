@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.GluedSolution
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.ThinNeck
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
-import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Convergence
+public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Limit
 
 /-!
 # PSS planes with a continuation neck converging to a broken configuration are glued solutions
@@ -36,7 +33,9 @@ to the broken configuration, so that such solutions are glued solutions
   Floer equation of `G(t) dt` below the height `2R` and that of `H(t) dt` beyond `2R + 1`, since
   there `K_R` is the perturbation of the plane given by `G`, respectively `H`
   (`TauCeti.Floer.PSSPlane.continuationPerturbation_of_le`,
-  `TauCeti.Floer.PSSPlane.continuationPerturbation_of_add_one_le`).
+  `TauCeti.Floer.PSSPlane.continuationPerturbation_of_add_one_le`,
+  `TauCeti.Floer.PSSPlane.`
+  `isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero`).
 * **Thin necks.** So the neck between `u` and `v` and the end beyond `v` are uniformly
   exponentially thin, once the `w_k` converge to `u` and their translates to `v` in `C¹`, locally
   uniformly, and the actions of their loops tend to that of `x₊`
@@ -45,6 +44,10 @@ to the broken configuration, so that such solutions are glued solutions
 * **Convergence of the jets.** The thin necks give the convergence of the orthonormal jets of
   `w_k - w_(R_k)` to zero in `Lᵖ(ℂ, ρ ds dt)`, which does not involve the Floer data
   (`TauCeti.Floer.PSSPlane.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
+
+The last two steps are the a priori estimate for planes whose readings solve the cylinder equations
+of two Hamiltonians on either side of the neck (`TauCeti.Floer.PSSPlane.`
+`eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`), here `G` and `H`.
 
 The convergence of `u` and `v` to their asymptotic orbits is taken in the combined form
 `‖u - x‖ + ‖du - dt ⊗ X_G(x)‖ ≤ C e^{-κ s}` of the thin-neck theorem, and the uniformly bounded
@@ -90,39 +93,6 @@ open SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {G H : ℝ → V → ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {r : ℝ}
-
-/-- Where the datum with the continuation neck at `L` is the perturbation of the plane given by a
-`C¹` Hamiltonian `K`, beyond the height `max r 2` of the end, beyond which the structures are those
-`J_e(t)` of the end, a solution of its Floer equation reads in the end lift `φ` of the positive
-plane as a Floer cylinder of `K(t) dt`. -/
-private theorem isComplexLinearMap_comp_realChart_of_floerOperator_continuationPerturbation
-    (ω : SymplecticForm V) {K : ℝ → V → ℝ} (hK : Periodic K 1) (hKs : ContDiff ℝ 1 (uncurry K))
-    {L : ℝ} {ζ : ℝ × ℝ} (hζ : max r 2 < ζ.1)
-    (hKeq : positive.continuationPerturbation G H L
-        (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) =
-      positive.perturbation K
-        (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)))
-    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    {w : ℝ × ℝ → V} (hw : Differentiable ℝ w)
-    (hF : ∀ z, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ positive.continuationPerturbation G H L (Complex.equivRealProdCLM.symm z) y
-        Complex.I) w z = 0) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Je ζ.2 ((w ∘ realChart positive.cylindricalEndLift) ζ))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ K z.2) (w ∘ realChart positive.cylindricalEndLift)
-        ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-  have h := (ω.floerOperator_eq_zero_iff J
-    (fun z y ↦ positive.perturbation K (Complex.equivRealProdCLM.symm z) y 1)
-    (fun z y ↦ positive.perturbation K (Complex.equivRealProdCLM.symm z) y Complex.I) w
-    (realChart positive.cylindricalEndLift ζ)).1
-    ((ω.floerOperator_congr_data w rfl (funext fun y ↦ by rw [hKeq])
-      (funext fun y ↦ by rw [hKeq])).symm.trans (hF _))
-  rw [hJeq ζ ((le_max_left r 2).trans_lt hζ)] at h
-  exact isComplexLinearMap_perturbedFDeriv_comp_realChart_cylindricalEndLift (T₀ := 2)
-    (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hK
-    (by rw [endSign_positive, one_mul]; exact ((le_max_right r 2).trans_lt hζ).le) (hw _)
-    ((hKs.differentiable one_ne_zero).comp ((differentiable_const _).prodMk differentiable_id) _) h
 
 /-- **Near a broken configuration, the orthonormal jets of PSS planes with a continuation neck
 tend to zero.** Let `G`, `H`, `J_e`, `W`, `K`, `J`, `r`, `x` and `x₊` be as in the surjectivity of
@@ -196,63 +166,32 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_conti
       Tendsto (fun k ↦ eLpNorm
         (orthonormalJet cylindricalWeight (w k - preglueEnd x u v (R k))) p
         (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
-  have hφ : ContDiff ℝ 1 (realChart positive.cylindricalEndLift) :=
-    contDiff_realChart positive.contDiff_cylindricalEndLift
   -- Beyond the height `max R₁ (max r 2)`, the readings of the `w_k` lie in `K` and are Floer
   -- cylinders of `G` below the neck at `2 R_k` and of `H` beyond `2 R_k + 1`.
   have hlt {ζ : ℝ × ℝ} (hζ : max R₁ (max r 2) < ζ.1) := (le_max_right R₁ (max r 2)).trans_lt hζ
+  have h2 {ζ : ℝ × ℝ} (hζ : max R₁ (max r 2) < ζ.1) : 2 ≤ ζ.1 :=
+    ((le_max_right r 2).trans_lt (hlt hζ)).le
+  have hJ {ζ : ℝ × ℝ} (hζ : max R₁ (max r 2) < ζ.1) :=
+    hJeq ζ ((le_max_left r 2).trans_lt (hlt hζ))
   have hre (ζ : ℝ × ℝ) : positive.endSign *
       (positive.endCoord (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift
         ζ))).re = ζ.1 := by
     rw [re_endCoord_realChart_cylindricalEndLift, endSign_positive, one_mul]
-  -- The convergence of `u` and `v` to their orbits gives that of their loops and actions.
-  obtain ⟨hux₀, hAux⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    hGs.continuous (hu.comp hφ) hx (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hux
-  obtain ⟨-, hAvx⟩ := ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le
-    hGs.continuous hv hx (Real.tendsto_const_mul_exp_mul_atBot C hκ) hvx
-  obtain ⟨hvxp₀, hAvxp⟩ :=
-    ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le hHs.continuous
-      hv hxp (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hvxp
-  -- The neck and the end of the `w_k` are uniformly exponentially thin.
-  obtain ⟨C', κ', hκ', ρ, hρ, hwx, hwxp⟩ :=
-    exists_pos_eventually_norm_comp_realChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
-      hGs hG hW hJe hJeper hKW hJet hΛG hndG hHs hH hW hJe hJeper hKW hJet hΛH hndH hK hx hxper
-      hxK hxp hxpper hxpK hu hv hux₀ hAux hAvx hvxp₀ hAvxp
-      hR hw (R₁ := max R₁ (max r 2)) (S₀ := 1)
-      (fun k ζ hζ _ ↦ hwK k ζ ((le_max_left R₁ (max r 2)).trans_lt hζ))
-      (fun k ζ hζ _ ↦ hwK k ζ ((le_max_left R₁ (max r 2)).trans_lt hζ))
-      (fun k ζ hζ hζ' ↦ isComplexLinearMap_comp_realChart_of_floerOperator_continuationPerturbation
-        ω hG (hGs.of_le (by norm_num)) (hlt hζ) (funext fun y ↦
-          continuationPerturbation_of_le (by rw [hre]; linarith) y) hJeq
-        ((hw k).differentiable (by norm_num)) (hwF k))
-      (fun k ζ hζ hζ' ↦ isComplexLinearMap_comp_realChart_of_floerOperator_continuationPerturbation
-        ω hH (hHs.of_le (by norm_num)) (hlt hζ) (funext fun y ↦
-          continuationPerturbation_of_add_one_le (by rw [hre]; linarith) y) hJeq
-        ((hw k).differentiable (by norm_num)) (hwF k))
-      hAwxp hwu hdwu hwv hdwv
-  -- With the smaller rate and the larger constant, the orthonormal jets of `w_k - w_(R_k)` tend
-  -- to zero in `Lᵖ`; the jet convergence asks for `deriv y t`, which is `X_{H_t}(y t)` along an
-  -- orbit `y`.
-  have hC : C ≤ max (max C C') 0 := le_max_of_le_left (le_max_left _ _)
-  have hC' : C' ≤ max (max C C') 0 := le_max_of_le_left (le_max_right _ _)
-  have hC₁ : 0 ≤ max (max C C') 0 := le_max_right _ 0
-  exact eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd
-    (C := max (max C C') 0) (κ := min κ κ') (T₁ := ρ) hpt (lt_min hκ hκ') hR
-    ((ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) (hGs.of_le (by norm_num))
-      hx).of_le (by norm_num)) hxper hu hv hvp
-    (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
-    ((hux.and (eventually_ge_atTop 0)).mono fun s hs t ht ↦ (hx t).deriv ▸
-      (hs.1 t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC₁ (min_le_left _ _) hs.2))
-    ((hvx.and (eventually_le_atBot 0)).mono fun s hs t ht ↦ (hx t).deriv ▸
-      (hs.1 t ht).trans (mul_exp_mul_le_mul_exp_mul hC hC₁ (min_le_left _ _) hs.2))
-    ((hvxp.and (eventually_ge_atTop 0)).mono fun s hs t ht ↦ (hxp t).deriv ▸
-      (hs.1 t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC₁ (min_le_left _ _) hs.2))
-    (hwx.mono fun k hk s hs t ht ↦ (hx t).deriv ▸
-      (hk s hs t ht).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul hC' hC₁ (min_le_right _ _) (by linarith)))
-    (hwxp.mono fun k hk s hs t ht ↦ (hxp t).deriv ▸
-      (hk s hs t ht).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul hC' hC₁ (min_le_right _ _) (by linarith)))
+  exact eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto ω hG hH hGs
+    hHs hΛG hΛH hK hndG hndH hW hJe hJeper hKW hJet hx hxper hxK hxp hxpper hxpK hu hv hvp hκ hux
+    hvx hvxp hpt hR hw (R₁ := max R₁ (max r 2)) (S₀ := 1)
+    (fun k ζ hζ ↦ hwK k ζ ((le_max_left R₁ (max r 2)).trans_lt hζ))
+    (fun k ζ hζ hζ' ↦ isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero
+      hG (hGs.of_le (by norm_num)) (h2 hζ) (hJ hζ)
+      (funext fun y ↦ by rw [continuationPerturbation_of_le (by rw [hre]; linarith) y])
+      (funext fun y ↦ by rw [continuationPerturbation_of_le (by rw [hre]; linarith) y])
+      ((hw k).differentiable (by norm_num) _) (hwF k _))
+    (fun k ζ hζ hζ' ↦ isComplexLinearMap_perturbedFDeriv_comp_realChart_of_floerOperator_eq_zero
+      hH (hHs.of_le (by norm_num)) (h2 hζ) (hJ hζ)
+      (funext fun y ↦ by rw [continuationPerturbation_of_add_one_le (by rw [hre]; linarith) y])
+      (funext fun y ↦ by rw [continuationPerturbation_of_add_one_le (by rw [hre]; linarith) y])
+      ((hw k).differentiable (by norm_num) _) (hwF k _))
+    hAwxp hwu hdwu hwv hdwv
 
 namespace Continuation
 
