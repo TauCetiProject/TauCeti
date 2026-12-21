@@ -17,14 +17,15 @@ Let `ρ` be a representation of a group `G` on a module `V` over a ring `K`, for
 fraction field of a local domain `O`, and let `L` and `L'` be two `G`-stable free full
 `O`-lattices in `V`. If the order of `G` is nonzero in a field `k` which is an `O`-algebra, such as
 the residue field of `O` when `|G|` is a unit in `O`, then the reductions `k ⊗_O L` and `k ⊗_O L'`
-are equivalent representations of `G` (`Subrepresentation.nonempty_equiv_baseChange`): the
-reduction of a stable lattice depends only on `ρ`. For an Artin representation realised over a
-number field, this is the independence of its reduction at a place whose residue characteristic
-does not divide the order of the image from the choice of stable lattice.
+are equivalent representations of `G`
+(`Subrepresentation.nonempty_equiv_baseChange_of_isFullLattice`): the reduction of a stable
+lattice depends only on `ρ`. For an Artin representation realised over a number field, this is the
+independence of its reduction at a place whose residue characteristic does not divide the order of
+the image from the choice of stable lattice.
 
 The proof compares characteristic polynomials. Both lattices recover `ρ` after scalar extension
 to `K` (`Subrepresentation.rationalizationEquiv`), so they carry the same characteristic
-polynomials (`Subrepresentation.charpoly_toRepresentation_apply_eq`, through
+polynomials (`Subrepresentation.charpoly_toRepresentation_apply_eq_of_isFullLattice`, through
 `Representation.charpoly_apply_eq_of_baseChange_equiv`), and hence so do their reductions. By
 Maschke's theorem the reductions are semisimple, and semisimple representations with the same
 characteristic polynomials are equivalent by the Brauer–Nesbitt theorem
@@ -42,10 +43,10 @@ one.
 
 ## Main results
 
-* `Subrepresentation.charpoly_toRepresentation_apply_eq`: two stable free full lattices in one
-  representation have the same characteristic polynomials.
-* `Subrepresentation.nonempty_equiv_baseChange`: in the non-modular case the reduction of a
-  stable free full lattice does not depend on the lattice.
+* `Subrepresentation.charpoly_toRepresentation_apply_eq_of_isFullLattice`: two stable free full
+  lattices in one representation have the same characteristic polynomials.
+* `Subrepresentation.nonempty_equiv_baseChange_of_isFullLattice`: in the non-modular case the
+  reduction of a stable free full lattice does not depend on the lattice.
 
 ## References
 
@@ -69,8 +70,8 @@ variable {O K G V : Type*} [CommRing O] [CommRing K] [Algebra O K]
 /-- **Stable lattices have the same characteristic polynomials.** Two `G`-stable free full
 `O`-lattices in a representation over `K` carry representations of `G` with the same
 characteristic polynomial at every element. -/
-theorem charpoly_toRepresentation_apply_eq [Monoid G] {ρ : Representation K G V}
-    (L L' : Subrepresentation (ρ.restrictScalars O))
+theorem charpoly_toRepresentation_apply_eq_of_isFullLattice [Monoid G]
+    {ρ : Representation K G V} (L L' : Subrepresentation (ρ.restrictScalars O))
     [Module.Free O L.toSubmodule] [Module.Finite O L.toSubmodule] [L.toSubmodule.IsFullLattice K]
     [Module.Free O L'.toSubmodule] [Module.Finite O L'.toSubmodule]
     [L'.toSubmodule.IsFullLattice K] (g : G) :
@@ -97,7 +98,7 @@ theorem charpoly_toRepresentation_apply_eq [Monoid G] {ρ : Representation K G V
 free full `O`-lattices `L` and `L'` in a representation of a group `G` over `K`, the scalar
 extensions `k ⊗_O L` and `k ⊗_O L'` to any field `k` in which the order of `G` is nonzero, such as
 the residue field of `O` when `O` is local and `|G|` is a unit in `O`, are equivalent. -/
-theorem nonempty_equiv_baseChange [Group G] {ρ : Representation K G V}
+theorem nonempty_equiv_baseChange_of_isFullLattice [Group G] {ρ : Representation K G V}
     (L L' : Subrepresentation (ρ.restrictScalars O))
     [Module.Free O L.toSubmodule] [L.toSubmodule.IsFullLattice K]
     [Module.Free O L'.toSubmodule] [L'.toSubmodule.IsFullLattice K]
@@ -105,6 +106,7 @@ theorem nonempty_equiv_baseChange [Group G] {ρ : Representation K G V}
     Nonempty ((baseChange k L.toRepresentation).Equiv (baseChange k L'.toRepresentation)) :=
   have := Submodule.IsLattice.finite K L.toSubmodule
   have := Submodule.IsLattice.finite K L'.toSubmodule
-  nonempty_equiv_baseChange_of_charpoly_eq k (charpoly_toRepresentation_apply_eq L L')
+  nonempty_equiv_baseChange_of_charpoly_eq k
+    (charpoly_toRepresentation_apply_eq_of_isFullLattice L L')
 
 end Subrepresentation
