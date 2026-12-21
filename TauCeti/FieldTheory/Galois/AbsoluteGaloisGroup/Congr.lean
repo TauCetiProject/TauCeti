@@ -198,6 +198,13 @@ theorem separableClosureCongrEquiv_algebraMap (r : K) :
   apply Subtype.val_injective
   simp
 
+/-- The inverse restricted identification extends the inverse base-field isomorphism. -/
+@[simp]
+theorem separableClosureCongrEquiv_symm_algebraMap (y : L) :
+    (E.separableClosureCongrEquiv e).symm (algebraMap L (E.separableClosureCongr e) y) =
+      algebraMap K E (e.symm y) := by
+  rw [RingEquiv.symm_apply_eq, separableClosureCongrEquiv_algebraMap, e.apply_symm_apply]
+
 private theorem separableClosureCongr_algebraMap_comp :
     (algebraMap L (E.separableClosureCongr e)).comp e.toRingHom =
       (E.separableClosureCongrEquiv e).toRingHom.comp (algebraMap K E) := by
