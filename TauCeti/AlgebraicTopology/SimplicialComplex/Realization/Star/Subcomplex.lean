@@ -30,8 +30,8 @@ from `a` carries the midpoint of the edge, which is not in `P`, to the vertex `b
 ## Main results
 
 * `AbstractSimplicialComplex.setOf_support_mem_closedStar_eq` and
-  `AbstractSimplicialComplex.setOf_support_mem_link_eq`: the closed star and the link of a vertex
-  in a full subcomplex are cut out of those in the ambient complex.
+  `AbstractSimplicialComplex.setOf_support_mem_link_eq`: the closed star of a face and the link of
+  a vertex in a full subcomplex are cut out of those in the ambient complex.
 * `AbstractSimplicialComplex.support_starLinkProjection_mem_iff`: radial projection onto the
   link preserves the polyhedron of a full subcomplex in both directions.
 * `AbstractSimplicialComplex.support_closedStarMap_mem_iff`: the radial extension of a map of
@@ -55,15 +55,15 @@ variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ]
   {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex κ}
   {P : PreAbstractSimplicialComplex ι} {Q : PreAbstractSimplicialComplex κ} {v : ι} {w : κ}
 
-/-- In a subcomplex full at its vertex `v`, the realized closed star of `v` is the part of the
-realized closed star in the ambient complex lying in the subcomplex. -/
-theorem setOf_support_mem_closedStar_eq (hPK : P ≤ K.toPreAbstractSimplicialComplex)
-    (hfull : P.IsFullAt K.toPreAbstractSimplicialComplex v) (hv : ({v} : Finset ι) ∈ P) :
-    {x : Realization K | x.val.support ∈ closedStar P {v}} =
-      closedStarRealization K {v} ∩ {x | x.val.support ∈ P} := by
+/-- In a subcomplex full at a vertex `v` of its face `σ`, the realized closed star of `σ` is the
+part of the realized closed star in the ambient complex lying in the subcomplex. -/
+theorem setOf_support_mem_closedStar_eq {σ : Finset ι} (hPK : P ≤ K.toPreAbstractSimplicialComplex)
+    (hfull : P.IsFullAt K.toPreAbstractSimplicialComplex v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    {x : Realization K | x.val.support ∈ closedStar P σ} =
+      closedStarRealization K σ ∩ {x | x.val.support ∈ P} := by
   ext x
   simp only [mem_ofPred_eq, mem_inter_iff, mem_closedStarRealization,
-    closedStar_eq_inf_of_isFullAt hPK hfull hv, mem_inf]
+    closedStar_eq_inf_of_isFullAt hPK hfull hσ hvσ, mem_inf]
 
 /-- In a subcomplex full at its vertex `v`, the realized link of `v` is the part of the geometric
 link in the ambient complex lying in the subcomplex. -/
@@ -73,7 +73,7 @@ theorem setOf_support_mem_link_eq (hPK : P ≤ K.toPreAbstractSimplicialComplex)
       geometricLink K v ∩ {x | x.val.support ∈ P} := by
   ext x
   simp only [mem_ofPred_eq, mem_inter_iff, mem_geometricLink_iff,
-    link_eq_inf_of_isFullAt hPK hfull hv, mem_inf]
+    link_eq_inf_of_isFullAt hPK hfull hv (Finset.mem_singleton_self v), mem_inf]
 
 /-- Radial projection onto the link of a vertex `v` of a subcomplex full at `v` preserves the
 polyhedron of the subcomplex in both directions. -/
@@ -90,7 +90,7 @@ theorem support_starLinkProjection_mem_iff
     (mem_closedStarRealization_iff K).mp ((mem_puncturedClosedStar K v _).mp x.property).1
   have hK : x.val.val.support.erase v ∪ {v} ∈ K := by
     rwa [Finset.erase_union_of_mem (Finset.mem_singleton_self v)]
-  refine P.isRelLowerSet_faces.mem_of_le (hfull.union_singleton_mem hv h hK) ?_
+  refine P.isRelLowerSet_faces.mem_of_le (hfull.union_mem hv (Finset.mem_singleton_self v) h hK) ?_
     (K.isRelLowerSet_faces.prop_of_mem (support_mem K x.val))
   simpa only [Finset.union_singleton] using Finset.insert_erase_subset v x.val.val.support
 

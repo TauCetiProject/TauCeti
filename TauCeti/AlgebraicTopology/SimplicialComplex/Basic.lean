@@ -290,15 +290,15 @@ theorem isFullAt_iff {P : PreAbstractSimplicialComplex ι} :
       ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P :=
   Iff.rfl
 
-/-- At a vertex `v` of `P` at which `P` is full in `K`, adjoining `v` to a face of `P` stays in
-`P` as soon as it stays in `K`. -/
-theorem IsFullAt.union_singleton_mem [DecidableEq ι] {P : PreAbstractSimplicialComplex ι}
-    (hfull : IsFullAt P K v) (hv : ({v} : Finset ι) ∈ P) {ρ : Finset ι} (hρ : ρ ∈ P)
-    (hρv : ρ ∪ {v} ∈ K) : ρ ∪ {v} ∈ P := by
-  refine hfull hρv (Finset.mem_union_right _ (Finset.mem_singleton_self v)) fun w hw => ?_
+/-- If `P` is full in `K` at `v`, the union of a face of `P` with a face of `P` through `v`
+stays in `P` as soon as it stays in `K`. -/
+theorem IsFullAt.union_mem [DecidableEq ι] {P : PreAbstractSimplicialComplex ι}
+    (hfull : IsFullAt P K v) {ρ : Finset ι} (hσ : σ ∈ P) (hvσ : v ∈ σ) (hρ : ρ ∈ P)
+    (h : ρ ∪ σ ∈ K) : ρ ∪ σ ∈ P := by
+  refine hfull h (Finset.mem_union_right _ hvσ) fun w hw => ?_
   rcases Finset.mem_union.mp hw with hw | hw
   · exact singleton_mem_of_mem hρ hw
-  · rwa [Finset.mem_singleton.mp hw]
+  · exact singleton_mem_of_mem hσ hw
 
 end PreAbstractSimplicialComplex
 
