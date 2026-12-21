@@ -108,7 +108,11 @@ theorem exists_map_eq_iff_exists_map_eq_mul_mul {m n m' n' : Type*} [Fintype m] 
       rw [← map_val_mul, hG'G, Matrix.map_one _ rfl rfl]
     have h₂ : P.map Subtype.val * P'.map Subtype.val = 1 := by
       rw [← map_val_mul, hPP', Matrix.map_one _ rfl rfl]
-    rw [map_val_mul, map_val_mul, hz₀, ← Matrix.mul_assoc, ← Matrix.mul_assoc, h₁,
-      Matrix.one_mul, Matrix.mul_assoc, h₂, Matrix.mul_one]
+    calc (G' * z₀ * P').map Subtype.val
+        = G'.map Subtype.val * (G.map Subtype.val * x * P.map Subtype.val) *
+            P'.map Subtype.val := by rw [map_val_mul, map_val_mul, hz₀]
+      _ = (G'.map Subtype.val * G.map Subtype.val) * x *
+            (P.map Subtype.val * P'.map Subtype.val) := by simp only [Matrix.mul_assoc]
+      _ = x := by rw [h₁, h₂, Matrix.one_mul, Matrix.mul_one]
 
 end Subring

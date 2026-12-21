@@ -69,16 +69,33 @@ def invExtend : A → C :=
 theorem invExtend_def : O.invExtend χ = Function.extend Subtype.val (fun x : O ↦ (χ x)⁻¹) 0 :=
   (rfl)
 
-/-- `invExtend` is `χ⁻¹` on `O`. -/
-@[simp]
+/-- `invExtend` is `χ⁻¹` on `O`. For `simp`, this is `invExtend_of_mem`. -/
 theorem invExtend_coe (x : O) : O.invExtend χ x = (χ x)⁻¹ :=
   Subtype.val_injective.extend_apply _ _ x
 
+/-- `invExtend` is `χ⁻¹` at an element of `A` lying in `O`. -/
+@[simp]
+theorem invExtend_of_mem {x : A} (hx : x ∈ O) : O.invExtend χ x = (χ ⟨x, hx⟩)⁻¹ :=
+  invExtend_coe O χ ⟨x, hx⟩
+
 /-- `invExtend` vanishes off `O`. -/
+@[simp]
 theorem invExtend_of_notMem {x : A} (hx : x ∉ O) : O.invExtend χ x = 0 := by
   refine Function.extend_apply' _ _ _ ?_
   rintro ⟨y, rfl⟩
   exact hx y.property
+
+/-- `invExtend` is nonzero exactly at the units of `O`. -/
+theorem invExtend_ne_zero_iff {x : A} : O.invExtend χ x ≠ 0 ↔ ∃ u : O, ↑u = x ∧ IsUnit u := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hx : x ∈ O
+    · refine ⟨⟨x, hx⟩, rfl, ?_⟩
+      by_contra hu
+      exact h (by rw [invExtend_of_mem O χ hx, χ.map_nonunit hu, _root_.inv_zero])
+    · exact absurd (invExtend_of_notMem O χ hx) h
+  · rintro ⟨u, rfl, hu⟩
+    rw [invExtend_coe]
+    exact inv_ne_zero (hu.map χ).ne_zero
 
 /-! ### Change of frames -/
 
@@ -116,8 +133,7 @@ theorem standardRowDatum_mul_mul {P : Matrix (b ⊕ a) (b ⊕ a') O}
       rw [map_val_mul, map_val_mul]
     -- `(s P; G x P) = (1 ⊕ G) (s; x) P`, and `1 ⊕ G` has the inverse `1 ⊕ G'`.
     have h_rows : fromRows (s * P) (G * x₀ * P) = fromBlocks 1 0 0 G * fromRows s x₀ * P := by
-      rw [fromBlocks_mul_fromRows, Matrix.one_mul, Matrix.zero_mul, Matrix.zero_mul, zero_add,
-        add_zero, fromRows_mul]
+      simp [fromBlocks_mul_fromRows, fromRows_mul]
     have h_inv :
         fromBlocks (1 : Matrix b b O) 0 0 G * fromBlocks (1 : Matrix b b O) 0 0 G' = 1 := by
       rw [fromBlocks_multiply]
@@ -126,8 +142,13 @@ theorem standardRowDatum_mul_mul {P : Matrix (b ⊕ a) (b ⊕ a') O}
         fromBlocks (1 : Matrix b b O) 0 0 G' * fromBlocks (1 : Matrix b b O) 0 0 G = 1 := by
       rw [fromBlocks_multiply]
       simp [hG'G]
-    rw [h_map, standardRowDatum_map, standardRowDatum_map, h_rows, Matrix.mul_assoc,
-      det_comm' h_inv h_inv', Matrix.mul_assoc, det_mul, map_mul, mul_inv, mul_comm]
+    -- Rotating `1 ⊕ G` past its inverse: `det ((1 ⊕ G) (s; x) P) = det (s; x) det (P (1 ⊕ G))`.
+    have h_det : (fromBlocks 1 0 0 G * fromRows s x₀ * P).det =
+        (fromRows s x₀).det * (P * fromBlocks 1 0 0 G).det := by
+      rw [Matrix.mul_assoc, det_comm' h_inv h_inv', Matrix.mul_assoc, det_mul]
+    rw [h_map, standardRowDatum_map, standardRowDatum_map, h_rows, h_det]
+    -- Split the character of the product.
+    rw [map_mul, mul_inv, mul_comm]
   · rw [O.standardRowDatum_eq_zero_of_not_integral χ s hx, mul_zero]
     refine O.standardRowDatum_eq_zero_of_not_integral χ _ fun h ↦ hx ?_
     exact (O.exists_map_eq_iff_exists_map_eq_mul_mul hG'G hPP' x).2 h
@@ -186,10 +207,9 @@ theorem standardRowDatum_triangular (y : Matrix b (b ⊕ m) O) (c₁ c₂ c₃ :
   · -- All entries are integral: compare the determinants over `O` after mapping them to `A`.
     obtain ⟨hc, hc₁, hc₃, hY⟩ :=
       (forall_mem_triangular_iff O c₁ c₂ c₃ r_b r_m Y_b Y_m v).1 h
-    rw [dite_eq_left h, ite_eq_left hc, dite_eq_left hY,
-      show O.invExtend χ c₁ = (χ ⟨c₁, hc₁⟩)⁻¹ from invExtend_coe O χ ⟨c₁, hc₁⟩,
-      show O.invExtend χ c₃ = (χ ⟨c₃, hc₃⟩)⁻¹ from invExtend_coe O χ ⟨c₃, hc₃⟩, one_mul,
-      ← mul_inv, ← mul_inv, ← map_mul, ← map_mul]
+    rw [dite_eq_left h, ite_eq_left hc, dite_eq_left hY, invExtend_of_mem O χ hc₁,
+      invExtend_of_mem O χ hc₃, one_mul]
+    simp only [← mul_inv, ← map_mul]
     congr 2
     -- `Subtype.val` is the coercion of the ring hom `O.subtype`, which commutes with `det`.
     have hval {ι : Type _} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι O) :
