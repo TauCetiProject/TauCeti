@@ -31,7 +31,7 @@ its positive end chart `φ'_∞`. This file proves that the realization
 `D_u : W^{1,2}_0(U, F) → L²(U, F)` (`TauCeti.SymplecticForm.floerConformalSobolevOperator`, for the
 weight `TauCeti.Floer.movingEndsWeight c`) of the linearized Floer operator along a map `u` whose
 ends are the orbits, with the complex structure `i` and a perturbation that is
-`puncturedSpherePerturbation c a H Hout` beyond `s = 2` on every end, is Fredholm of index
+`puncturedSpherePerturbation c a H Hout` beyond some height `R` on every end, is Fredholm of index
 
 `ind D_u = ∑ i, CZ(H i, y i) + CZ(-Hout(-·), y_∞) - (|ι| - 1) n`
 
@@ -63,8 +63,9 @@ a map `w` whose ends are exactly the orbits beyond a height, along which the ind
 `w` off a truncation `Σ_T` of the sphere (`TauCeti.Floer.puncturedSphereTruncation`), which is
 compact, so the two operators differ by a compact operator and have the same index
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn_map`).
-A perturbation agreeing with `puncturedSpherePerturbation c a H Hout` beyond `s = 2` on every end
-differs from it only on `Σ_2`, which again changes the operator by a compact operator
+A perturbation agreeing with `puncturedSpherePerturbation c a H Hout` beyond a height `R` on every
+end differs from it only on the compact truncation `Σ_{max R 0}`, which again changes the operator
+by a compact operator
 (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_and_isFredholm_and_index_eq_of_eqOn`).
 
 ## Main results
@@ -294,9 +295,8 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
     obtain ⟨w, hw, T, hT, hwx, hwy, hM, hF, hind⟩ :=
       exists_isFredholm_and_index_model_update_output ha hsep hout hHout hHouts hXout hyout hyoutp
         hndout
-    refine ⟨w, hw, T, hT, fun i ζ hζ ↦ ?_, hwy, ?_, ?_, ?_⟩
-    · rw [hwx i ζ hζ, Finset.piecewise_empty]
-    all_goals simpa only [Finset.piecewise_empty, Finset.sum_empty, zero_add] using ‹_›
+    simp only [Finset.piecewise_empty, Finset.sum_empty, zero_add]
+    exact ⟨w, hw, T, hT, hwx, hwy, hM, hF, hind⟩
   | insert i s hi ih =>
     obtain ⟨w, hw, T, hT, hwx, hwy, hM, hF, hind⟩ := ih
     -- At the end `i` the current Hamiltonian is the model, with the orbit `0`.

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ModelKernel
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
@@ -355,52 +356,6 @@ theorem contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (ha :
       (z, x) :=
   contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
     (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz x v
-
-/-- **The coefficient field of the quadratic model operator is essentially bounded.** Let the
-input ends have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside
-the disc `‖w‖ ≤ 2 exp (2π)`. Along the constant map `0`, the coefficient field on conformal jets of
-the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
-Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, with the complex structure `i`, is essentially
-bounded on `U = ℂ ∖ {c i}`, for any slopes. -/
-theorem memLp_floerConformalJetCoeff_movingEnds_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ) :
-    MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff (movingEndsWeight c)
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
-      (fun _ ↦ 0)) ∞ (volume.restrict {z | ∀ i, equivRealProdCLM.symm z ≠ c i}) := by
-  -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
-  have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
-    (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
-  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
-    (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
-    (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
-    (contDiff_uncurry_model bout) ha hsep hout (x := fun _ _ ↦ 0)
-    (fun _ ↦ continuousOn_const) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (fun _ ↦ contDiff_const) (xout := fun _ ↦ 0) continuousOn_const
-    (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
-    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
-        bout 1 hz 0)
-    (fun z hz ↦ contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq ha b
-        bout I hz 0)
-    (fun _ _ ↦ contDiffAt_const) (fun _ ζ _ ↦
-      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
-        bout EventuallyEq.rfl)
-    (fun ζ _ ↦
-      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
-        bout EventuallyEq.rfl)
-    (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
-    (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
-  · intro i
-    simp only [Function.comp_def, hdef, Pi.zero_apply]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
-  · simp only [← neg_mul, Function.comp_def, hdef, Pi.zero_apply]
-    exact tendsto_const_nhds.tendstoUniformlyOn_const _
 
 /-! ### The cokernel of the model operator -/
 
