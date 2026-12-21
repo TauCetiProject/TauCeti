@@ -137,16 +137,17 @@ lemma eRank_sum : (M.sum N).eRank = M.eRank + N.eRank := by
   rw [← eRk_univ_eq, eRk_sum]
   simp
 
-/-- The closure in a binary sum consists of the closures in the two summands, combined
-by the inverse of `Set.sumEquiv`. -/
+/-- The closure of `X` in a binary sum is the union of the images of the closures of its
+two preimages. -/
 lemma sum_closure_eq :
     (M.sum N).closure X =
-      Set.sumEquiv.symm (M.closure (Sum.inl ⁻¹' X), N.closure (Sum.inr ⁻¹' X)) := by
+      Sum.inl '' M.closure (Sum.inl ⁻¹' X) ∪ Sum.inr '' N.closure (Sum.inr ⁻¹' X) := by
   obtain ⟨I, hI⟩ := (M.sum N).exists_isBasis' X
   obtain ⟨hL, hR⟩ := sum_isBasis'_iff.mp hI
   rw [← hI.closure_eq_closure, ← hL.closure_eq_closure, ← hR.closure_eq_closure]
   refine eq_of_forall_le_iff fun Y ↦ ?_
-  rw [Set.sumEquiv.le_symm_apply, Set.sumEquiv_apply, Prod.mk_le_mk]
+  rw [← Set.sumEquiv_symm_apply (s := (_, _)), Set.sumEquiv.le_symm_apply,
+    Set.sumEquiv_apply, Prod.mk_le_mk]
   -- The three inclusions say precisely that adjoining the test set preserves each basis.
   simpa only [preimage_union, isBasis_union_iff_indep_closure, hI.indep, hL.indep, hR.indep,
     true_and] using (sum_isBasis_iff (M := M) (N := N) (I := I) (X := I ∪ Y))
@@ -157,7 +158,8 @@ end
 @[simp]
 lemma sum_isFlat_iff : (M.sum N).IsFlat X ↔
     M.IsFlat (Sum.inl ⁻¹' X) ∧ N.IsFlat (Sum.inr ⁻¹' X) := by
-  simp only [isFlat_iff_closure_eq, sum_closure_eq, Set.sumEquiv.symm_apply_eq,
+  simp only [isFlat_iff_closure_eq, sum_closure_eq]
+  rw [← Set.sumEquiv_symm_apply (s := (_, _)), Set.sumEquiv.symm_apply_eq,
     Set.sumEquiv_apply, Prod.mk.injEq]
 
 end Matroid

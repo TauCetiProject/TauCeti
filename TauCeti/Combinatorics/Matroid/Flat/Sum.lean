@@ -11,21 +11,20 @@ public import TauCeti.Combinatorics.Matroid.Sum
 /-!
 # Flats of a direct sum of matroids
 
-`Matroid.sumOrderIso` restricts `Set.sumEquiv` to an order isomorphism between the
+`Matroid.Flat.sumOrderIso` restricts `Set.sumEquiv` to an order isomorphism between the
 flats of `M.sum N` and pairs of flats of `M` and `N`. The coercion and membership lemmas
-describe both projections and the inverse. Extended ranks add in either direction
-(`Matroid.eRk_sumOrderIso` and `Matroid.eRk_sumOrderIso_symm`). For finite matroids this
-lets us reindex a sum over flats of the direct sum by pairs of flats and compute the rank
-in each term.
+describe both projections and the inverse. The component ranks add to the rank of the flat
+(`Matroid.Flat.eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd`), and
+`Matroid.Flat.eRk_sumOrderIso_symm` computes the rank of the flat corresponding to a pair.
+For finite matroids this lets us reindex a sum over flats of the direct sum by pairs of flats
+and compute the rank in each term.
 -/
 
 public section
 
 open Set
 
-namespace Matroid
-
-open Flat
+namespace Matroid.Flat
 
 variable {α β : Type*} (M : Matroid α) (N : Matroid β)
 
@@ -87,14 +86,14 @@ variable (F : (M.sum N).Flat) (P : M.Flat × N.Flat)
     Sum.inr y ∈ (sumOrderIso M N).symm P ↔ y ∈ P.2 := by
   simp [← SetLike.mem_coe]
 
-/-- The rank of a flat of a binary direct sum is the sum of the ranks of its components. -/
-lemma eRk_sumOrderIso :
-    (M.sum N).eRk F = M.eRk (sumOrderIso M N F).1 + N.eRk (sumOrderIso M N F).2 := by
+/-- The ranks of the two components of a flat of a binary direct sum add to its rank. -/
+lemma eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd :
+    M.eRk (sumOrderIso M N F).1 + N.eRk (sumOrderIso M N F).2 = (M.sum N).eRk F := by
   rw [coe_sumOrderIso_fst, coe_sumOrderIso_snd, eRk_sum]
 
 /-- The flat corresponding to a pair has rank equal to the sum of their ranks. -/
 @[simp↓] lemma eRk_sumOrderIso_symm :
     (M.sum N).eRk ((sumOrderIso M N).symm P) = M.eRk P.1 + N.eRk P.2 := by
-  rw [eRk_sumOrderIso, OrderIso.apply_symm_apply]
+  rw [← eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd, OrderIso.apply_symm_apply]
 
-end Matroid
+end Matroid.Flat
