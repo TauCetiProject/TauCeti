@@ -13,30 +13,36 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Concavity of primitives of antitone functions
 
-`Antitone.mul_sub_le_intervalIntegral_sub` gives a supporting line for the primitive at each
-point, including jumps of the integrand. Comparing adjacent secant slopes with the slope of
-this line gives `Antitone.concaveOn_primitive`.
+`AntitoneOn.mul_sub_le_intervalIntegral_sub` gives a supporting line for the primitive at each
+point of an interval, including jumps of the integrand. Comparing adjacent secant slopes with
+the slope of this line gives `AntitoneOn.concaveOn_primitive`.
 -/
 
 public section
 
 open Set
 
-/-- The primitive of a nonincreasing function `f` lies below the line of slope `f x`
-through its value at `x`, for any base point `a`. -/
-theorem Antitone.mul_sub_le_intervalIntegral_sub {f : ℝ → ℝ} (hf : Antitone f) (a x y : ℝ) :
+variable {D : Set ℝ} {f : ℝ → ℝ} {a x y : ℝ}
+
+/-- If `f` is nonincreasing on an interval `D`, its primitive based at `a ∈ D` lies below
+the line of slope `f x` through its value at `x ∈ D` throughout `D`. -/
+theorem AntitoneOn.mul_sub_le_intervalIntegral_sub (hf : AntitoneOn f D) (hD : Convex ℝ D)
+    (ha : a ∈ D) (hx : x ∈ D) (hy : y ∈ D) :
     f x * (x - y) ≤ (∫ t in a..x, f t) - ∫ t in a..y, f t := by
   have h : (-f x) * (y - x) ≤ ∫ t in x..y, -f t :=
-    (hf.neg.monotoneOn (uIcc x y)).mul_sub_le_intervalIntegral
+    (hf.neg.mono (hD.ordConnected.uIcc_subset hx hy)).mul_sub_le_intervalIntegral
   rw [intervalIntegral.integral_neg, ← intervalIntegral.integral_symm] at h
-  rw [intervalIntegral.integral_interval_sub_left hf.intervalIntegrable hf.intervalIntegrable]
+  rw [intervalIntegral.integral_interval_sub_left
+    (hf.mono (hD.ordConnected.uIcc_subset ha hx)).intervalIntegrable
+    (hf.mono (hD.ordConnected.uIcc_subset ha hy)).intervalIntegrable]
   linarith only [h]
 
-/-- The primitive of a nonincreasing real function is concave, without any continuity
-assumption on the integrand. -/
-theorem Antitone.concaveOn_primitive {f : ℝ → ℝ} (hf : Antitone f) (a : ℝ) :
-    ConcaveOn ℝ univ (fun x ↦ ∫ t in a..x, f t) := by
-  refine concaveOn_of_slope_anti_adjacent convex_univ fun {x y z} _ _ hxy hyz ↦ ?_
+/-- If `f` is nonincreasing on an interval `D`, its primitive based at `a ∈ D` is concave
+on `D`, without any continuity assumption on the integrand. -/
+theorem AntitoneOn.concaveOn_primitive (hf : AntitoneOn f D) (hD : Convex ℝ D) (ha : a ∈ D) :
+    ConcaveOn ℝ D (fun x ↦ ∫ t in a..x, f t) := by
+  refine concaveOn_of_slope_anti_adjacent hD fun {x y z} hx hz hxy hyz ↦ ?_
+  have hy : y ∈ D := hD.ordConnected.out hx hz ⟨hxy.le, hyz.le⟩
   refine le_trans (b := f y) ((div_le_iff₀ (sub_pos.mpr hyz)).mpr ?_)
-    ((le_div_iff₀ (sub_pos.mpr hxy)).mpr (hf.mul_sub_le_intervalIntegral_sub a y x))
-  linarith only [hf.mul_sub_le_intervalIntegral_sub a y z]
+    ((le_div_iff₀ (sub_pos.mpr hxy)).mpr (hf.mul_sub_le_intervalIntegral_sub hD ha hy hx))
+  linarith only [hf.mul_sub_le_intervalIntegral_sub hD ha hy hz]

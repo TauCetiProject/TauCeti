@@ -63,14 +63,16 @@ theorem IsStoppingTime.weightedDrift_upper [SigmaFiniteFiltration μ ℱ] {τ : 
   let G (x : ℝ) := ∫ z in 0..x, w z
   have hcont : Continuous G := intervalIntegral.continuous_primitive
     (fun _ _ ↦ hw.intervalIntegrable) 0
-  have hconc : ConcaveOn ℝ univ G := hw.concaveOn_primitive 0
+  have hw' := hw.antitoneOn univ
+  have hconc : ConcaveOn ℝ univ G := hw'.concaveOn_primitive convex_univ (mem_univ 0)
   refine (hτ.additiveDrift_upper hG one_pos ?_ ?_ hA).trans_eq (by simp)
   · exact fun t ↦ (hnonneg t).mono fun ω h hle ↦
       intervalIntegral.integral_nonneg_of_forall (h hle) hw₀
   · intro t
     filter_upwards [hconc.condExp_map_le_univ (ℱ.le t) hcont.upperSemicontinuous
       (hint (t + 1)) (hG (t + 1)), hdrift t] with ω hj hd hlt
-    exact hj.trans (le_sub_comm.mp ((hd hlt).trans (hw.mul_sub_le_intervalIntegral_sub 0 _ _)))
+    exact hj.trans (le_sub_comm.mp ((hd hlt).trans
+      (hw'.mul_sub_le_intervalIntegral_sub convex_univ (mem_univ 0) (mem_univ _) (mem_univ _))))
 
 variable {xmin : ℝ} {D : Set ℝ} {h : ℝ → ℝ}
 
