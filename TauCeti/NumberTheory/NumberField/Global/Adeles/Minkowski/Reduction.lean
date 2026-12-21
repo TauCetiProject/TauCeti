@@ -47,10 +47,10 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   then `a 2_∞ ^ N b` is a nonzero element of `K` for some `b` in the closed unit box.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm`: the ideles in a compact set
   of adeles with idele norm at least `c > 0` form a compact set.
-* `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
-  ideles lying in a compact set of adeles.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
   adelic matrices and the idele norm of the determinant.
+* `TauCeti.GlobalNumberFields.exists_ideleNorm_le_of_isCompact`: the idele norm is bounded above on
+  ideles lying in a compact set of adeles.
 * `Matrix.GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow`:
   `|det D(x)|_𝔸 = (2 ^ d) ^ ∑ i, x i`.
 * `Matrix.GeneralLinearGroup.coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply`: the `(i, j)`
