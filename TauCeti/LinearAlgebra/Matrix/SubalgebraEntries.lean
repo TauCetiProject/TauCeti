@@ -10,19 +10,19 @@ public import Mathlib.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
-# Matrix and vector entries lying in a subsemiring, a subring or a subalgebra
+# Matrix and vector entries lying in a subsemiring or a subalgebra
 
 A set `s` closed under addition and multiplication, such as a subsemiring of `R`, contains every
 entry of a product `M * N` or `M *ᵥ v` of matrices and vectors with entries in `s`, the products
 being rectangular: each entry is a dot product (`TauCeti.dotProduct_mem`). For a subalgebra `S`
 of a commutative `R`-algebra `A`, a matrix with entries in `S` is the image of a matrix over `S`;
 the vector form is `Subalgebra.mem_range_compLeft_algebraLinearMap_iff` in
-`TauCeti.LinearAlgebra.Pi.Map`. For a subring `O`, mapping matrices over `O` to the ambient ring
-by `Subtype.val` is multiplicative, so a matrix `x` comes from a matrix over `O` exactly when
-`G x P` does, for `G` and `P` over `O` with a left and a right inverse over `O`. These are the
-integrality computations for matrices over a ring of integral elements, such as the integral
-finite adeles inside the finite adeles. For entries in an ideal see
-`TauCeti.LinearAlgebra.Matrix.IdealEntries`.
+`TauCeti.LinearAlgebra.Pi.Map`. For a subsemiring `O`, such as a subring, mapping matrices over
+`O` to the ambient semiring by `Subtype.val` is multiplicative, so a matrix `x` comes from a
+matrix over `O` exactly when `G x P` does, for `G` and `P` over `O` with a left and a right
+inverse over `O`. These are the integrality computations for matrices over a ring of integral
+elements, such as the integral finite adeles inside the finite adeles. For entries in an ideal
+see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
 
 ## Main results
 
@@ -30,8 +30,8 @@ finite adeles inside the finite adeles. For entries in an ideal see
   entries in a subsemiring have entries in it.
 * `Matrix.exists_map_subtype_val_eq`, `Subalgebra.exists_map_algebraMap_eq`: a matrix with entries
   in a set or a subalgebra `S` comes from a matrix over `S`.
-* `Subring.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a subring
-  `O` exactly when its product with invertible matrices over `O` on both sides does.
+* `Matrix.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a
+  subsemiring `O` exactly when its product with invertible matrices over `O` on both sides does.
 -/
 
 public section
@@ -81,25 +81,28 @@ theorem exists_map_algebraMap_eq {p q : Type*} {M : Matrix p q A} (hM : ∀ i j,
 
 end Subalgebra
 
-namespace Subring
+namespace Matrix
 
-variable {A : Type*} [Ring A] (O : Subring A)
+variable {A S : Type*} [SetLike S A] {O : S}
 
-/-- Mapping matrices over `O` to `A` entrywise is multiplicative. This is `Matrix.map_mul` for the
-ring hom `O.subtype`, stated with `Subtype.val`, which is how matrices over `O` are mapped to `A`,
-so that `rw` and `simp` can use it. -/
+/-- Mapping matrices over a subsemiring `O` of `A`, or any `SubsemiringClass` member such as a
+subring, to `A` entrywise is multiplicative. This is `Matrix.map_mul` for the ring hom
+`SubsemiringClass.subtype O`, stated with `Subtype.val`, which is how matrices over `O` are mapped
+to `A`, so that `rw` and `simp` can use it. -/
 @[simp]
-theorem map_val_mul {m n p : Type*} [Fintype n] (M : Matrix m n O) (N : Matrix n p O) :
+theorem map_val_mul [NonAssocSemiring A] [SubsemiringClass S A] {m n p : Type*} [Fintype n]
+    (M : Matrix m n O) (N : Matrix n p O) :
     (M * N).map Subtype.val = M.map Subtype.val * N.map Subtype.val :=
-  -- `Subtype.val` is the coercion of the ring hom `O.subtype`.
-  Matrix.map_mul (f := O.subtype)
+  -- `Subtype.val` is the coercion of the ring hom `SubsemiringClass.subtype O`.
+  Matrix.map_mul (f := SubsemiringClass.subtype O)
 
-/-- A matrix `x` over `A` comes from a matrix over `O` exactly when `G x P` does, for `G` over `O`
-with a left inverse `G'` over `O` and `P` over `O` with a right inverse `P'` over `O`. -/
-theorem exists_map_eq_iff_exists_map_eq_mul_mul {m n m' n' : Type*} [Fintype m] [Fintype n]
-    [Fintype m'] [Fintype n'] [DecidableEq m] [DecidableEq n] {G : Matrix m' m O}
-    {G' : Matrix m m' O} (hG'G : G' * G = 1) {P : Matrix n n' O} {P' : Matrix n' n O}
-    (hPP' : P * P' = 1) (x : Matrix m n A) :
+/-- A matrix `x` over `A` comes from a matrix over a subsemiring `O`, or any `SubsemiringClass`
+member such as a subring, exactly when `G x P` does, for `G` over `O` with a left inverse `G'` over
+`O` and `P` over `O` with a right inverse `P'` over `O`. -/
+theorem exists_map_eq_iff_exists_map_eq_mul_mul [Semiring A] [SubsemiringClass S A]
+    {m n m' n' : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n'] [DecidableEq m]
+    [DecidableEq n] {G : Matrix m' m O} {G' : Matrix m m' O} (hG'G : G' * G = 1)
+    {P : Matrix n n' O} {P' : Matrix n' n O} (hPP' : P * P' = 1) (x : Matrix m n A) :
     (∃ x₀ : Matrix m n O, x₀.map Subtype.val = x) ↔
       ∃ z₀ : Matrix m' n' O, z₀.map Subtype.val = G.map Subtype.val * x * P.map Subtype.val := by
   refine ⟨fun ⟨x₀, hx₀⟩ ↦ ⟨G * x₀ * P, ?_⟩, fun ⟨z₀, hz₀⟩ ↦ ⟨G' * z₀ * P', ?_⟩⟩
@@ -115,4 +118,4 @@ theorem exists_map_eq_iff_exists_map_eq_mul_mul {m n m' n' : Type*} [Fintype m] 
             (P.map Subtype.val * P'.map Subtype.val) := by simp only [Matrix.mul_assoc]
       _ = x := by rw [h₁, h₂, Matrix.one_mul, Matrix.mul_one]
 
-end Subring
+end Matrix

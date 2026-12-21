@@ -151,7 +151,7 @@ theorem standardRowDatum_mul_mul {P : Matrix (b ⊕ a) (b ⊕ a') O}
     rw [map_mul, mul_inv, mul_comm]
   · rw [O.standardRowDatum_eq_zero_of_not_integral χ s hx, mul_zero]
     refine O.standardRowDatum_eq_zero_of_not_integral χ _ fun h ↦ hx ?_
-    exact (O.exists_map_eq_iff_exists_map_eq_mul_mul hG'G hPP' x).2 h
+    exact (exists_map_eq_iff_exists_map_eq_mul_mul hG'G hPP' x).2 h
 
 /-! ### Block triangular matrices -/
 
