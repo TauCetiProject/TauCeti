@@ -55,9 +55,10 @@ the `Spinᶜ` connections, which makes multiplication by `i` parallel
 (`TauCeti.AssociatedBundle.hom_smulIEquiv_eq_zero`); the canonical line written with
 vectors, `c(J v) u₀ = i c(v) u₀`
 (`TauCeti.OrthonormalFrameBundle.cliffordMul_apply_apply_canonicalSpinor`); and, in the frame
-`[p, 1]`, with half-spinors read as model vectors (`TauCeti.SpinCStructure.frameSpinor`), Clifford
-multiplication by the vector frame (`TauCeti.SpinCStructure.frameSpinor_cliffordMul`), which
-carries `J` to the model complex structure
+`[p, 1]`, with half-spinors read as model vectors (`TauCeti.SpinCStructure.halfSpinorFrame`),
+Clifford multiplication by the vector frame
+(`TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`), which carries `J` to the model complex
+structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
 model spinor `u` of `u₀` (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`).
 
@@ -221,16 +222,16 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
       simpa [SpinCStructure.cliffordMulL_apply_apply] using
         cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v)
     (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
-    (κ := SpinCStructure.frameSpinor o hQ b ρ hρ 1 _ p')
-    (κ' := SpinCStructure.frameSpinor o hQ b ρ hρ (-1) _ p')
+    (κ := SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 _ p')
+    (κ' := SpinCStructure.halfSpinorFrame o hQ b ρ hρ (-1) _ p')
     (hκc := fun v ψ ↦ by
       rw [SpinCStructure.cliffordMulL_apply_apply]
-      exact SpinCStructure.frameSpinor_cliffordMul _ rfl p' v ψ)
+      exact SpinCStructure.halfSpinorFrame_cliffordMul _ rfl p' v ψ)
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
     (hu₀ := by
       rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
-        SpinCStructure.frameSpinor_mk, positiveHalfSpinors_eq_eigenspace]
+        SpinCStructure.halfSpinorFrame_mk, positiveHalfSpinors_eq_eigenspace]
       exact (toEigenspace u).property)
 
 include hJV hu in

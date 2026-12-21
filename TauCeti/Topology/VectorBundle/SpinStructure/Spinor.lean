@@ -135,9 +135,9 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.cliffordMul_cliffordMul`: the Clifford relation `c(v) c(v) = -‖v‖²`.
 * `TauCeti.SpinCStructure.inner_cliffordMul_left`: `c(v)` is skew-adjoint.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
-* `TauCeti.SpinCStructure.frameSpinor_cliffordMul`: read in a frame `p` as vectors of the model
-  Clifford module (`TauCeti.SpinCStructure.frameSpinor`), `c(v)` is model Clifford multiplication
-  by `κ_p v`.
+* `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
+  model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
+  multiplication by `κ_p v`.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
   on decomposable elements.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordMul_associatedContinuousLinearEquiv`: equivalences
@@ -777,7 +777,7 @@ theorem norm_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε
 
 /-- A half-spinor at `x` read in the frame `p` of the principal bundle, as a vector of the model
 Clifford module `W`: the real isometry `[p, ψ] ↦ ψ` into the `ε`-eigenspace of the chirality. -/
-def frameSpinor (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+def halfSpinorFrame (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
     (b : OrthonormalBasis (Fin 4) ℝ V) (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (ε : ℂ) (s : SpinCStructure F E 4)
     {x : X} (p : s.P x) : s.halfSpinorBundle o hQ b ρ hρ ε x →ₗᵢ[ℝ] W where
@@ -793,29 +793,29 @@ def frameSpinor (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
 
 /-- In its own frame, `[p, ψ]` is read as the model half-spinor `ψ`. -/
 @[simp]
-theorem frameSpinor_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+theorem halfSpinorFrame_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
     (ψ : o.HalfSpinModel hQ b ρ hρ ε) :
-    frameSpinor o hQ b ρ hρ ε s p (AssociatedBundle.mk SpinC p ψ) =
+    halfSpinorFrame o hQ b ρ hρ ε s p (AssociatedBundle.mk SpinC p ψ) =
       (Orientation.HalfSpinModel.toEigenspace ψ : W) := by
   rw [← AssociatedBundle.mkLinearIsometryEquiv_apply (𝕜 := ℂ)]
-  simp [frameSpinor]
+  simp [halfSpinorFrame]
 
 /-- Reading a half-spinor in a frame is complex linear. -/
 @[simp]
-theorem frameSpinor_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (z : ℂ)
+theorem halfSpinorFrame_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (z : ℂ)
     (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    frameSpinor o hQ b ρ hρ ε s p (z • ψ) = z • frameSpinor o hQ b ρ hρ ε s p ψ := by
-  simp [frameSpinor]
+    halfSpinorFrame o hQ b ρ hρ ε s p (z • ψ) = z • halfSpinorFrame o hQ b ρ hρ ε s p ψ := by
+  simp [halfSpinorFrame]
 
 /-- In the frame `p`, Clifford multiplication by `v` is model Clifford multiplication by the vector
 frame `κ_p v`. -/
-theorem frameSpinor_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+theorem halfSpinorFrame_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
     (p : s.P x) (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    frameSpinor o hQ b ρ hρ ε' s p (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
-      ρ (ι Q (s.vectorFrame b p v)) (frameSpinor o hQ b ρ hρ ε s p ψ) := by
+    halfSpinorFrame o hQ b ρ hρ ε' s p (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
+      ρ (ι Q (s.vectorFrame b p v)) (halfSpinorFrame o hQ b ρ hρ ε s p ψ) := by
   obtain ⟨φ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
-  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordMul_mk, frameSpinor_mk, frameSpinor_mk,
-    Orientation.HalfSpinModel.coe_toEigenspace_cliffordMul]
+  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordMul_mk, halfSpinorFrame_mk,
+    halfSpinorFrame_mk, Orientation.HalfSpinModel.coe_toEigenspace_cliffordMul]
 
 /-! ### The determinant of the half-spinors -/
 
