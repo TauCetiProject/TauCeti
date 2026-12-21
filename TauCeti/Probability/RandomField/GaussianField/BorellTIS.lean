@@ -10,13 +10,16 @@ public import Mathlib.Probability.Moments.SubGaussian
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.Data.Set.FiniteExhaustion
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Distributions.Gaussian.BorellTIS
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Moments.SubGaussian.Basic
+import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
 # The Borell–TIS inequality for Gaussian fields on countable index sets
@@ -76,13 +79,6 @@ namespace ProbabilityTheory.IsGaussianProcess
 
 variable {Ω T : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : T → Ω → ℝ}
 
-/-- The maximum over a finite nonempty set as the maximum over its elements as a type. -/
-private theorem sup'_eq_univ_sup' {F : Finset T} (hF : F.Nonempty) (g : T → ℝ) :
-    F.sup' hF g = univ.sup' (univ_nonempty_iff.2 hF.to_subtype) fun i : F ↦ g i := by
-  refine le_antisymm (Finset.sup'_le _ _ fun t ht ↦ ?_) (Finset.sup'_le _ _ fun i _ ↦ ?_)
-  · exact Finset.le_sup' (fun i : F ↦ g i) (mem_univ ⟨t, ht⟩)
-  · exact Finset.le_sup' g i.prop
-
 /-- **The Borell–TIS inequality on a finite set**, in sub-Gaussian form. For a Gaussian field
 and a finite nonempty `F ⊆ T`, the maximum `max_F f` minus its mean has a sub-Gaussian moment
 generating function with variance proxy the largest variance `max_F Var f(t)`. -/
@@ -104,11 +100,11 @@ theorem hasSubgaussianMGF_sup'_sub_integral (hf : IsGaussianProcess f P) {F : Fi
   have hG := hB.of_map hY
   -- Identify the transported maximum, its mean and the variance proxy.
   have hsup (ω : Ω) : univ.sup' univ_nonempty (fun i : F ↦ Y ω i) =
-      F.sup' hF fun t ↦ f t ω := (sup'_eq_univ_sup' hF fun t ↦ f t ω).symm
+      F.sup' hF fun t ↦ f t ω := sup'_coe_sort hF fun t ↦ f t ω
   rw [integral_map hY (by fun_prop)] at hG
   simp only [Function.comp_def, hsup] at hG
   convert hG using 2
-  rw [sup'_eq_univ_sup' hF, Finset.sup'_univ_eq_ciSup]
+  rw [← sup'_coe_sort hF, Finset.sup'_univ_eq_ciSup]
   simp [covariance_self (hf.hasGaussianLaw_eval _).aemeasurable]
 
 /-- Almost sure boundedness above gives a level `n` below which the whole path lies with
@@ -125,13 +121,7 @@ private theorem exists_three_div_four_lt_measure [IsProbabilityMeasure P]
     rintro ⟨b, hb⟩
     obtain ⟨n, hn⟩ := exists_nat_ge b
     exact hω n fun t ↦ (hb ⟨t, rfl⟩).trans hn
-  have hone : P (⋃ n, A n) = 1 := by
-    refine le_antisymm prob_le_one ?_
-    calc (1 : ℝ≥0∞) = P Set.univ := measure_univ.symm
-      _ ≤ P (⋃ n, A n) + P (⋃ n, A n)ᶜ := by
-        rw [← Set.union_compl_self (⋃ n, A n)]
-        exact measure_union_le _ _
-      _ = P (⋃ n, A n) := by rw [hnull, add_zero]
+  have hone : P (⋃ n, A n) = 1 := by rw [measure_congr (ae_eq_univ.2 hnull), measure_univ]
   have hlim := tendsto_measure_iUnion_atTop (μ := P) hmono
   rw [hone] at hlim
   have hlim' : Tendsto (fun n ↦ P.real (A n)) atTop (𝓝 1) :=
@@ -172,41 +162,6 @@ theorem bddAbove_range_variance (hf : IsGaussianProcess f P) (hc : ∀ t, P[f t]
   rw [le_div_iff₀ (by positivity)]
   linarith
 
-/-- A random variable `Y` that exceeds its mean by a sub-Gaussian amount with variance proxy `c`
-and lies below `a` with probability more than `exp (-1)` has mean at most `a + √(2 (c + 1))`. -/
-private theorem integral_le_add_of_hasSubgaussianMGF [IsProbabilityMeasure P] {Y : Ω → ℝ}
-    {c : ℝ≥0} (hY : HasSubgaussianMGF (fun ω ↦ Y ω - ∫ ω', Y ω' ∂P) c P) {a : ℝ}
-    (ha : exp (-1) < P.real {ω | Y ω ≤ a}) :
-    ∫ ω, Y ω ∂P ≤ a + √(2 * ((c : ℝ) + 1)) := by
-  by_contra! hlt
-  set ε := √(2 * ((c : ℝ) + 1))
-  -- The lower tail at `ε` has probability at most `exp (-1)`, but it contains `{Y ≤ a}`.
-  have htail := (hY.neg.mono (le_add_of_nonneg_right zero_le_one : c ≤ c + 1)).measure_ge_le
-    (Real.sqrt_nonneg (2 * ((c : ℝ) + 1)))
-  have hε : -ε ^ 2 / (2 * ((c + 1 : ℝ≥0) : ℝ)) = -1 := by
-    rw [Real.sq_sqrt (by positivity), NNReal.coe_add, NNReal.coe_one, neg_div,
-      div_self (by positivity)]
-  rw [hε] at htail
-  refine (ha.trans_le ((measureReal_mono fun ω hω ↦ ?_).trans htail)).false
-  simp only [Set.mem_ofPred_eq, Pi.neg_apply] at hω ⊢
-  linarith
-
-/-- Along an exhaustion of `T` by finite sets, the finite maxima of a path that is bounded above
-increase to its supremum. -/
-private theorem tendsto_sup'_iSup {F : ℕ → Finset T} (hFm : Monotone F)
-    (hFne : ∀ k, (F k).Nonempty) (hFcov : ∀ t, ∃ k, t ∈ F k) {g : T → ℝ}
-    (hg : BddAbove (Set.range g)) :
-    Tendsto (fun k ↦ (F k).sup' (hFne k) g) atTop (𝓝 (⨆ t, g t)) := by
-  have hmono : Monotone fun k ↦ (F k).sup' (hFne k) g :=
-    fun j k hjk ↦ Finset.sup'_mono g (hFm hjk) (hFne j)
-  refine tendsto_atTop_isLUB hmono ⟨?_, fun b hb ↦ ?_⟩
-  · rintro _ ⟨k, rfl⟩
-    exact Finset.sup'_le _ _ fun t _ ↦ le_ciSup hg t
-  · have : Nonempty T := ⟨(hFne 0).choose⟩
-    refine ciSup_le fun t ↦ ?_
-    obtain ⟨k, hk⟩ := hFcov t
-    exact (Finset.le_sup' g hk).trans (hb ⟨k, rfl⟩)
-
 variable [Countable T]
 
 /-- The data behind the Borell–TIS inequality on a countable nonempty set: finite maxima along an
@@ -238,17 +193,16 @@ private theorem exists_sup'_tendsto [Nonempty T] (hf : IsGaussianProcess f P)
     Real.toNNReal_le_toNNReal <| Finset.sup'_le _ _ fun t _ ↦ le_ciSup hV t
   set M : ℕ → Ω → ℝ := fun k ω ↦ (F k).sup' (hFne k) fun t ↦ f t ω
   have hint (k : ℕ) : Integrable (M k) P :=
-    ((hsub k).integrable.add (integrable_const (∫ ω, M k ω ∂P))).congr
-      (.of_forall fun ω ↦ sub_add_cancel _ _)
+    integrable_finset_sup' (hFne k) fun t _ ↦ (hf.hasGaussianLaw_eval t).integrable
   have hmono (ω : Ω) : Monotone fun k ↦ M k ω :=
     fun j k hjk ↦ Finset.sup'_mono _ (hFm hjk) (hFne j)
   have hlim : ∀ᵐ ω ∂P, Tendsto (fun k ↦ M k ω) atTop (𝓝 (⨆ t, f t ω)) :=
-    hbdd.mono fun ω hω ↦ tendsto_sup'_iSup hFm hFne hFcov hω
+    hbdd.mono fun ω hω ↦ TauCeti.tendsto_finset_sup'_ciSup hFm hFne hFcov hω
   -- The means of the finite maxima are bounded uniformly.
   obtain ⟨n, hn⟩ := exists_three_div_four_lt_measure hbdd
   have hmean (k : ℕ) :
       ∫ ω, M k ω ∂P ≤ n + √(2 * (((⨆ t, Var[f t; P]).toNNReal : ℝ) + 1)) := by
-    refine integral_le_add_of_hasSubgaussianMGF (hsub k) ?_
+    refine (hsub k).integral_le_add ?_
     refine exp_neg_one_lt_half.trans (lt_trans (by norm_num) (hn.trans_le ?_))
     exact measureReal_mono fun ω hω ↦ Finset.sup'_le _ _ fun t _ ↦ hω t
   -- Fatou's lemma, applied to `M k - f t₀ ≥ 0`, makes the supremum integrable.

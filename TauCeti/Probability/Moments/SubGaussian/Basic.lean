@@ -21,7 +21,10 @@ almost everywhere.
 
 Under a zero or probability measure, the quadratic MGF bound forces a sub-Gaussian random
 variable to have mean zero and bounds its second moment by the variance proxy. The bound is
-monotone in the proxy and, under any measure, bounds the first absolute moment by `√(2c)`. By
+monotone in the proxy and, under any measure, bounds the first absolute moment by `√(2c)`. If
+`Y` minus its mean is sub-Gaussian with proxy `c` and `Y ≤ a` with probability more than
+`exp (-1)`, then the mean of `Y` is at most `a + √(2 (c + 1))`
+(`ProbabilityTheory.HasSubgaussianMGF.integral_le_add`). By
 Fatou's lemma, an almost everywhere limit of sub-Gaussian random variables with a common variance
 proxy is sub-Gaussian with the same proxy; in particular a fixed proxy survives uniform
 approximation (`ProbabilityTheory.HasSubgaussianMGF.of_forall_exists_abs_sub_le`), so a Lipschitz
@@ -157,6 +160,26 @@ theorem integral_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X :
           (exp_pos (-1)).le
       _ = 2 := by rw [neg_sq, ht2, ← two_mul, mul_assoc, ← exp_add]; norm_num
   exact (mul_le_mul_iff_right₀ ht).1 (hbound.trans_eq hts.symm)
+
+/-- A random variable `Y` that exceeds its mean by a sub-Gaussian amount with variance proxy `c`
+and lies below `a` with probability more than `exp (-1)` has mean at most `a + √(2 (c + 1))`. -/
+theorem integral_le_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Y : Ω → ℝ}
+    {c : ℝ≥0} (hY : HasSubgaussianMGF (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) c μ) {a : ℝ}
+    (ha : exp (-1) < μ.real {ω | Y ω ≤ a}) :
+    ∫ ω, Y ω ∂μ ≤ a + √(2 * ((c : ℝ) + 1)) := by
+  have := hY.isFiniteMeasure
+  by_contra! hlt
+  set ε := √(2 * ((c : ℝ) + 1))
+  -- The lower tail at `ε` has probability at most `exp (-1)`, but it contains `{Y ≤ a}`.
+  have htail := (hY.neg.mono (le_add_of_nonneg_right zero_le_one : c ≤ c + 1)).measure_ge_le
+    (Real.sqrt_nonneg (2 * ((c : ℝ) + 1)))
+  have hε : -ε ^ 2 / (2 * ((c + 1 : ℝ≥0) : ℝ)) = -1 := by
+    rw [Real.sq_sqrt (by positivity), NNReal.coe_add, NNReal.coe_one, neg_div,
+      div_self (by positivity)]
+  rw [hε] at htail
+  refine (ha.trans_le ((measureReal_mono fun ω hω ↦ ?_).trans htail)).false
+  simp only [Set.mem_ofPred_eq, Pi.neg_apply] at hω ⊢
+  linarith
 
 /-- An almost everywhere limit, along a countably generated filter, of random variables that are
 frequently sub-Gaussian with variance proxy `c` is sub-Gaussian with variance proxy `c`. -/
