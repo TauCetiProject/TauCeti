@@ -106,6 +106,23 @@ def projectionChartIso (hU : IsAffineOpen U) :
     rw [gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU,
       gradedSymmetricAlgebraSectionsGradedHom_apply F hU, AlgEquiv.symm_apply_apply]
 
+/-- On an affine chart the inverse is induced by the graded sections isomorphism,
+followed by the corresponding open immersion into the relative Proj. -/
+theorem projectionChartIso_inv_ι (F : QuasicoherentSheaf S) (hU : IsAffineOpen U) :
+    ∃ hφ : HomogeneousIdeal.irrelevant
+        (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(S, U)
+          ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
+        (HomogeneousIdeal.irrelevant
+          (((gradedSymmetricAlgebra S).obj F).obj.gradedSectionsGrading U)).map
+            (gradedSymmetricAlgebraSectionsGradedHomInv F hU),
+      (projectionChartIso (E := F.obj) hU).inv ≫ (projection S F.obj ⁻¹ᵁ U).ι =
+        Proj.map (gradedSymmetricAlgebraSectionsGradedHomInv F hU) hφ ≫
+          ((gradedSymmetricAlgebra S).obj F).obj.relativeProjCover.f ⟨U, hU⟩ := by
+  simp only [projectionChartIso, Iso.trans_inv, Proj.mapIso_inv, Category.assoc]
+  generalize_proofs
+  refine ⟨by assumption, congrArg (_ ≫ ·) ?_⟩
+  exact (isPullback_morphismRestrict (projection S F.obj) U).isoIsPullback_inv_snd _ _ _
+
 /-- The affine chart identifies the restricted projective-bundle projection with the
 coefficient projection of `Proj (Sym Γ(E, U))`, over `Spec Γ(S, U)`. -/
 -- Apply the chart equation before simplifying the sections functor in the coefficient projection.

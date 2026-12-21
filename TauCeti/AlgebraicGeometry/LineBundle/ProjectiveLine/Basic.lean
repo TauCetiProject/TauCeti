@@ -79,6 +79,11 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
     (fun i : ULift.{u} (Fin 2) ↦ coord R i.down) (fun i ↦ coord_mem R i.down)
     (by simpa only [iSup_ulift] using iSup_basicOpen_coord_eq_top R) m
 
+/-- The projective-line twisting classes are integer powers of the degree-one class. -/
+theorem twistingSheafClass_eq_zpow (m : ℤ) :
+    twistingSheafClass R m = twistingSheafClass R 1 ^ m := by
+  simpa only [twistingSheafClass_eq_mk] using lineBundleClass_twistingSheaf_eq_zpow R m
+
 end TwistingClass
 
 variable (k : Type u) [Field k]

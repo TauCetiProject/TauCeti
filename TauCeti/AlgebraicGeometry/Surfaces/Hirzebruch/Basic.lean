@@ -25,14 +25,15 @@ the projective bundle
 in the quotient convention of `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`.
 This file constructs `hirzebruchSurface R n` and establishes its basic structural properties:
 
-* `hirzebruchProjection R n : F_n ⟶ ℙ¹_R` is proper and smooth of relative dimension one;
-* `F_n` is projective and smooth of relative dimension two over `Spec R`;
-* `hirzebruchTwistingSheaf R n m` is the relative twisting sheaf `𝒪(m)` on `F_n`, with `𝒪(1)`
-  relatively ample over `ℙ¹_R`;
-* `hirzebruchFibreClass R n` is the pullback `f = π^* [𝒪_{ℙ¹}(1)]` of the fibre class, and
-  `hirzebruchNegativeSectionClass R n` is `s = [𝒪(1)] - n f`;
-* `hirzebruchSectionZero R n` and `hirzebruchSectionInf R n` are the two canonical sections
-  `ℙ¹_R ⟶ F_n` given by the two coordinate projections `𝒪 ⊕ 𝒪(n) ↠ 𝒪` and `𝒪 ⊕ 𝒪(n) ↠ 𝒪(n)`.
+* `hirzebruchSurface.projection R n : F_n ⟶ ℙ¹_R` is proper and smooth of relative dimension one.
+* `F_n` is projective and smooth of relative dimension two over `Spec R`.
+* `hirzebruchSurface.twistingSheaf R n m` is the relative twisting sheaf `𝒪(m)` on `F_n`.
+  Its degree-one member is relatively ample over `ℙ¹_R`.
+* `hirzebruchSurface.fiberClass R n` is the pullback `f = π^* [𝒪_{ℙ¹}(1)]` of the fibre class,
+  and `hirzebruchSurface.negativeSectionClass R n` is `s = [𝒪(1)] - n f`.
+* `hirzebruchSurface.sectionZero R n` and `hirzebruchSurface.sectionInf R n` are the two canonical
+  sections of the projection. Both are closed immersions given by the coordinate projections
+  `𝒪 ⊕ 𝒪(n) ↠ 𝒪` and `𝒪 ⊕ 𝒪(n) ↠ 𝒪(n)`.
 
 ## References
 
@@ -49,7 +50,7 @@ open TauCeti.AlgebraicGeometry.ProjectiveBundles
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
@@ -60,241 +61,261 @@ local notation "ℒ" => fun m : ℤ ↦
 
 /-- The rank-two vector bundle `𝒪(0) ⊕ 𝒪(n)` on `ℙ¹_R` whose projective bundle is the
 Hirzebruch surface `F_n`. -/
-def hirzebruchBundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
+def bundle : FiniteLocallyFreeSheaf.FixedRank (projectiveLine R) 2 :=
   ((InvertibleSheaf.toFixedRankOne _).obj (ℒ 0)).biprod
     ((InvertibleSheaf.toFixedRankOne _).obj (ℒ (n : ℤ)))
 
-/-- The isomorphism identifying the underlying sheaf of `hirzebruchBundle R n` with the direct sum
+/-- The isomorphism identifying the underlying sheaf of `bundle R n` with the direct sum
 `𝒪(0) ⊞ 𝒪(n)` on `ℙ¹_R`. -/
-def hirzebruchBundleObjIso :
-    (hirzebruchBundle R n).obj.obj ≅ Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) :=
+def bundleObjIso :
+    (bundle R n).obj.obj ≅ Proj.twistingSheaf 𝒜 0 ⊞ Proj.twistingSheaf 𝒜 (n : ℤ) :=
   FiniteLocallyFreeSheaf.FixedRank.biprodObjIso _ _ ≪≫
     biprod.mapIso (eqToIso (by simp)) (eqToIso (by simp))
 
-private abbrev hirzebruchQC : QuasicoherentSheaf (projectiveLine R) :=
-  ⟨(hirzebruchBundle R n).obj.obj, inferInstance⟩
+private abbrev bundleQC : QuasicoherentSheaf (projectiveLine R) :=
+  ⟨(bundle R n).obj.obj, inferInstance⟩
+
+end TauCeti.AlgebraicGeometry.hirzebruchSurface
+
+namespace TauCeti.AlgebraicGeometry
+
+variable (R : Type u) [CommRing R] (n : ℕ)
 
 /-- The **Hirzebruch surface** `F_n = ℙ(𝒪 ⊕ 𝒪(n))` over a commutative ring `R`, defined as the
-projective bundle of `hirzebruchBundle R n` over `ℙ¹_R` in the quotient convention. -/
+projective bundle of `hirzebruchSurface.bundle R n` over `ℙ¹_R` in the quotient convention. -/
 abbrev hirzebruchSurface : Scheme.{u} :=
-  projectiveBundle (projectiveLine R) (hirzebruchBundle R n).obj.obj
+  projectiveBundle (projectiveLine R) (hirzebruchSurface.bundle R n).obj.obj
+
+end TauCeti.AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.hirzebruchSurface
+
+variable (R : Type u) [CommRing R] (n : ℕ)
+
+local notation "𝒜" => SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)
+local notation "ℒ" => fun m : ℤ ↦
+  (ObjectProperty.FullSubcategory.mk (Proj.twistingSheaf 𝒜 m) inferInstance :
+    InvertibleSheaf (projectiveLine R))
 
 /-- Unfolding lemma for `hirzebruchSurface`. -/
-theorem hirzebruchSurface_def :
-    hirzebruchSurface R n = projectiveBundle (projectiveLine R) (hirzebruchBundle R n).obj.obj :=
+theorem eq_projectiveBundle :
+    hirzebruchSurface R n = projectiveBundle (projectiveLine R) (bundle R n).obj.obj :=
   (rfl)
 
 /-- The ruling projection `π : F_n ⟶ ℙ¹_R` of the Hirzebruch surface. -/
-@[expose]
-def hirzebruchProjection : hirzebruchSurface R n ⟶ projectiveLine R :=
-  projectiveBundle.projection (projectiveLine R) (hirzebruchBundle R n).obj.obj
+def projection : hirzebruchSurface R n ⟶ projectiveLine R :=
+  projectiveBundle.projection (projectiveLine R) (bundle R n).obj.obj
 
-/-- Unfolding lemma for `hirzebruchProjection`. -/
-theorem hirzebruchProjection_def :
-    hirzebruchProjection R n =
-      projectiveBundle.projection (projectiveLine R) (hirzebruchBundle R n).obj.obj :=
+/-- Unfolding lemma for `projection`. -/
+theorem projection_def :
+    projection R n =
+      projectiveBundle.projection (projectiveLine R) (bundle R n).obj.obj :=
   (rfl)
 
 /-- The structure morphism of `F_n` over `Spec R`, given by the ruling projection followed by
 `ℙ¹_R ⟶ Spec R`. -/
-instance hirzebruchSurfaceOver : (hirzebruchSurface R n).Over (Spec (.of R)) :=
-  ⟨hirzebruchProjection R n ≫ (projectiveLine R ↘ Spec (.of R))⟩
+instance instOver : (hirzebruchSurface R n).Over (Spec (.of R)) :=
+  ⟨projection R n ≫ (projectiveLine R ↘ Spec (.of R))⟩
 
-/-- The structure morphism of `F_n` over `Spec R` factors through `hirzebruchProjection`. -/
-theorem hirzebruchSurface_over :
+/-- The structure morphism of `F_n` over `Spec R` factors through `projection`. -/
+theorem over_eq :
     hirzebruchSurface R n ↘ Spec (.of R) =
-      hirzebruchProjection R n ≫ (projectiveLine R ↘ Spec (.of R)) :=
+      projection R n ≫ (projectiveLine R ↘ Spec (.of R)) :=
   (rfl)
 
 /-- The ruling projection `F_n ⟶ ℙ¹_R` is a morphism over `Spec R`. -/
-instance isOver_hirzebruchProjection : (hirzebruchProjection R n).IsOver (Spec (.of R)) :=
+instance isOver_projection : (projection R n).IsOver (Spec (.of R)) :=
   ⟨(rfl)⟩
 
 /-- The ruling projection `F_n ⟶ ℙ¹_R` is proper. -/
-instance isProper_hirzebruchProjection : IsProper (hirzebruchProjection R n) := by
-  rw [hirzebruchProjection_def]
-  exact projectiveBundle.isProper_projection (hirzebruchBundle R n).obj.obj
+instance isProper_projection : IsProper (projection R n) := by
+  rw [projection_def]
+  exact projectiveBundle.isProper_projection (bundle R n).obj.obj
 
 /-- The ruling projection `F_n ⟶ ℙ¹_R` is smooth of relative dimension one. -/
-instance smoothOfRelativeDimension_hirzebruchProjection :
-    SmoothOfRelativeDimension 1 (hirzebruchProjection R n) := by
-  rw [hirzebruchProjection_def]
-  exact projectiveBundle.smoothOfRelativeDimension_projection (d := 1) (hirzebruchBundle R n)
+instance smoothOfRelativeDimension_projection :
+    SmoothOfRelativeDimension 1 (projection R n) := by
+  rw [projection_def]
+  exact projectiveBundle.smoothOfRelativeDimension_projection (d := 1) (bundle R n)
 
 /-- The Hirzebruch surface `F_n` is smooth of relative dimension two over `Spec R`. -/
-instance smoothOfRelativeDimension_hirzebruchSurface :
+instance smoothOfRelativeDimension :
     SmoothOfRelativeDimension 2 (hirzebruchSurface R n ↘ Spec (.of R)) := by
-  rw [hirzebruchSurface_over]
+  rw [over_eq]
   exact inferInstanceAs
     (SmoothOfRelativeDimension (1 + 1)
-      (hirzebruchProjection R n ≫ (projectiveLine R ↘ Spec (.of R))))
-
-/-- The Hirzebruch surface `F_n` is projective over `Spec R`. -/
-instance isProjectiveOver_hirzebruchSurface : (hirzebruchSurface R n).IsProjectiveOver R := by
-  have hrel : (LineBundleClass.mk
-      (projectiveBundle.twistingSheaf (projectiveLine R) (hirzebruchBundle R n).obj.obj 1))
-      |>.IsRelativelyAmple (hirzebruchProjection R n) := by
-    rw [hirzebruchProjection_def]
-    exact projectiveBundle.isRelativelyAmple_twistingSheaf _ _ zero_lt_one
-  exact Scheme.IsProjectiveOver.of_isRelativelyAmple R (hirzebruchProjection R n) hrel
+      (projection R n ≫ (projectiveLine R ↘ Spec (.of R))))
 
 /-- The relative twisting sheaf `𝒪(m)` on the Hirzebruch surface `F_n`. -/
-def hirzebruchTwistingSheaf (m : ℤ) : InvertibleSheaf (hirzebruchSurface R n) :=
-  projectiveBundle.twistingSheaf (projectiveLine R) (hirzebruchBundle R n).obj.obj m
+def twistingSheaf (m : ℤ) : InvertibleSheaf (hirzebruchSurface R n) :=
+  projectiveBundle.twistingSheaf (projectiveLine R) (bundle R n).obj.obj m
 
-/-- Unfolding lemma for `hirzebruchTwistingSheaf`. -/
-theorem hirzebruchTwistingSheaf_def (m : ℤ) :
-    hirzebruchTwistingSheaf R n m =
-      projectiveBundle.twistingSheaf (projectiveLine R) (hirzebruchBundle R n).obj.obj m :=
+/-- Unfolding lemma for `twistingSheaf`. -/
+theorem twistingSheaf_def (m : ℤ) :
+    twistingSheaf R n m =
+      projectiveBundle.twistingSheaf (projectiveLine R) (bundle R n).obj.obj m :=
   (rfl)
 
+/-- The degree-one twisting sheaf of the Hirzebruch surface is ample relative to the ruling. -/
+theorem isRelativelyAmple_twistingSheaf_one :
+    (LineBundleClass.mk (twistingSheaf R n 1)).IsRelativelyAmple (projection R n) := by
+  rw [twistingSheaf_def, projection_def]
+  exact projectiveBundle.isRelativelyAmple_twistingSheaf _ _ zero_lt_one
+
+/-- The Hirzebruch surface `F_n` is projective over `Spec R`. -/
+instance isProjectiveOver : (hirzebruchSurface R n).IsProjectiveOver R :=
+  Scheme.IsProjectiveOver.of_isRelativelyAmple R (projection R n)
+    (isRelativelyAmple_twistingSheaf_one R n)
+
 /-- In `Pic(F_n)`, the class of `𝒪(m)` is the `m`-th power of the class of `𝒪(1)`. -/
-theorem mk_hirzebruchTwistingSheaf (m : ℤ) :
-    LineBundleClass.mk (hirzebruchTwistingSheaf R n m) =
-      LineBundleClass.mk (hirzebruchTwistingSheaf R n 1) ^ m := by
-  rw [hirzebruchTwistingSheaf_def, hirzebruchTwistingSheaf_def]
+theorem mk_twistingSheaf (m : ℤ) :
+    LineBundleClass.mk (twistingSheaf R n m) =
+      LineBundleClass.mk (twistingSheaf R n 1) ^ m := by
+  rw [twistingSheaf_def, twistingSheaf_def]
   exact projectiveBundle.lineBundleClass_twistingSheaf_eq_zpow _ _ m
 
 /-- The fibre class `f = π^* [𝒪_{ℙ¹}(1)]` in `Pic(F_n)`. -/
-def hirzebruchFibreClass : LineBundleClass (hirzebruchSurface R n) :=
-  LineBundleClass.pullback (hirzebruchProjection R n) (projectiveLine.twistingSheafClass R 1)
+def fiberClass : LineBundleClass (hirzebruchSurface R n) :=
+  LineBundleClass.pullback (projection R n) (projectiveLine.twistingSheafClass R 1)
 
-/-- Unfolding lemma for `hirzebruchFibreClass`. -/
-theorem hirzebruchFibreClass_def :
-    hirzebruchFibreClass R n =
-      LineBundleClass.pullback (hirzebruchProjection R n)
+/-- Unfolding lemma for `fiberClass`. -/
+theorem fiberClass_def :
+    fiberClass R n =
+      LineBundleClass.pullback (projection R n)
         (projectiveLine.twistingSheafClass R 1) :=
   (rfl)
 
 /-- The negative section class `s = [𝒪(1)] · f⁻¹ ^ n` in `Pic(F_n)` (written additively,
 `s = [𝒪(1)] - n f`), whose pullback along the zero section is `𝒪(-n)`. -/
-def hirzebruchNegativeSectionClass : LineBundleClass (hirzebruchSurface R n) :=
-  LineBundleClass.mk (hirzebruchTwistingSheaf R n 1) * (hirzebruchFibreClass R n)⁻¹ ^ n
+def negativeSectionClass : LineBundleClass (hirzebruchSurface R n) :=
+  LineBundleClass.mk (twistingSheaf R n 1) * (fiberClass R n)⁻¹ ^ n
 
-/-- Unfolding lemma for `hirzebruchNegativeSectionClass`. -/
-theorem hirzebruchNegativeSectionClass_def :
-    hirzebruchNegativeSectionClass R n =
-      LineBundleClass.mk (hirzebruchTwistingSheaf R n 1) * (hirzebruchFibreClass R n)⁻¹ ^ n :=
+/-- Unfolding lemma for `negativeSectionClass`. -/
+theorem negativeSectionClass_def :
+    negativeSectionClass R n =
+      LineBundleClass.mk (twistingSheaf R n 1) * (fiberClass R n)⁻¹ ^ n :=
   (rfl)
 
 /-- The first projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)` on `ℙ¹_R`, defining the negative section `σ₀`. -/
-def hirzebruchQuotientZero :
-    (hirzebruchBundle R n).obj.obj ⟶ (ℒ 0).obj :=
-  (hirzebruchBundleObjIso R n).hom ≫ biprod.fst
+def quotientZero :
+    (bundle R n).obj.obj ⟶ (ℒ 0).obj :=
+  (bundleObjIso R n).hom ≫ biprod.fst
 
 /-- The second projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)` on `ℙ¹_R`, defining the positive section `σ_∞`. -/
-def hirzebruchQuotientInf :
-    (hirzebruchBundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
-  (hirzebruchBundleObjIso R n).hom ≫ biprod.snd
+def quotientInf :
+    (bundle R n).obj.obj ⟶ (ℒ (n : ℤ)).obj :=
+  (bundleObjIso R n).hom ≫ biprod.snd
 
-instance epi_hirzebruchQuotientZero : Epi (hirzebruchQuotientZero R n) := by
-  unfold hirzebruchQuotientZero
+instance epi_quotientZero : Epi (quotientZero R n) := by
+  unfold quotientZero
   exact epi_comp _ _
 
-instance epi_hirzebruchQuotientInf : Epi (hirzebruchQuotientInf R n) := by
-  unfold hirzebruchQuotientInf
+instance epi_quotientInf : Epi (quotientInf R n) := by
+  unfold quotientInf
   exact epi_comp _ _
 
 /-- The canonical section `σ₀ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(0)`. -/
-def hirzebruchSectionZero : projectiveLine R ⟶ hirzebruchSurface R n :=
-  @projectiveBundle.sectionOfQuotient (projectiveLine R) (hirzebruchQC R n)
-    (ℒ 0) (hirzebruchQuotientZero R n) (epi_hirzebruchQuotientZero R n)
+def sectionZero : projectiveLine R ⟶ hirzebruchSurface R n :=
+  @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
+    (ℒ 0) (quotientZero R n) (epi_quotientZero R n)
 
 /-- The canonical section `σ_∞ : ℙ¹_R ⟶ F_n` induced by the projection `𝒪(0) ⊕ 𝒪(n) ↠ 𝒪(n)`. -/
-def hirzebruchSectionInf : projectiveLine R ⟶ hirzebruchSurface R n :=
-  @projectiveBundle.sectionOfQuotient (projectiveLine R) (hirzebruchQC R n)
-    (ℒ (n : ℤ)) (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)
+def sectionInf : projectiveLine R ⟶ hirzebruchSurface R n :=
+  @projectiveBundle.sectionOfQuotient (projectiveLine R) (bundleQC R n)
+    (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
 
+/-- The zero section `σ₀` is a section of the ruling projection. -/
 @[reassoc (attr := simp)]
-theorem hirzebruchSectionZero_projection :
-    hirzebruchSectionZero R n ≫ hirzebruchProjection R n = 𝟙 (projectiveLine R) := by
-  rw [hirzebruchSectionZero, hirzebruchProjection_def]
-  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (hirzebruchQC R n)
-    (ℒ 0) (hirzebruchQuotientZero R n) (epi_hirzebruchQuotientZero R n)
+theorem sectionZero_projection :
+    sectionZero R n ≫ projection R n = 𝟙 (projectiveLine R) := by
+  rw [sectionZero, projection_def]
+  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
+    (ℒ 0) (quotientZero R n) (epi_quotientZero R n)
 
+/-- The infinity section `σ_∞` is a section of the ruling projection. -/
 @[reassoc (attr := simp)]
-theorem hirzebruchSectionInf_projection :
-    hirzebruchSectionInf R n ≫ hirzebruchProjection R n = 𝟙 (projectiveLine R) := by
-  rw [hirzebruchSectionInf, hirzebruchProjection_def]
-  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (hirzebruchQC R n)
-    (ℒ (n : ℤ)) (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)
+theorem sectionInf_projection :
+    sectionInf R n ≫ projection R n = 𝟙 (projectiveLine R) := by
+  rw [sectionInf, projection_def]
+  exact @projectiveBundle.sectionOfQuotient_projection (projectiveLine R) (bundleQC R n)
+    (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)
 
-instance isClosedImmersion_hirzebruchSectionZero :
-    IsClosedImmersion (hirzebruchSectionZero R n) :=
-  (hirzebruchSectionZero R n).isClosedImmersion_of_comp_eq_id
-    (hirzebruchSectionZero_projection R n)
+/-- The zero section `σ₀` is a closed immersion. -/
+instance isClosedImmersion_sectionZero :
+    IsClosedImmersion (sectionZero R n) :=
+  (sectionZero R n).isClosedImmersion_of_comp_eq_id
+    (sectionZero_projection R n)
 
-instance isClosedImmersion_hirzebruchSectionInf :
-    IsClosedImmersion (hirzebruchSectionInf R n) :=
-  (hirzebruchSectionInf R n).isClosedImmersion_of_comp_eq_id
-    (hirzebruchSectionInf_projection R n)
+/-- The infinity section `σ_∞` is a closed immersion. -/
+instance isClosedImmersion_sectionInf :
+    IsClosedImmersion (sectionInf R n) :=
+  (sectionInf R n).isClosedImmersion_of_comp_eq_id
+    (sectionInf_projection R n)
 
 /-- Pulling back `𝒪(1)` along `σ₀` gives `𝒪_{ℙ¹}(0)`. -/
-theorem pullback_hirzebruchSectionZero_twistingSheaf_one :
-    LineBundleClass.pullback (hirzebruchSectionZero R n)
-        (LineBundleClass.mk (hirzebruchTwistingSheaf R n 1)) =
+@[simp]
+theorem pullback_sectionZero_twistingSheaf_one :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionZero R n)).obj
+        (twistingSheaf R n 1)) =
       projectiveLine.twistingSheafClass R 0 := by
-  rw [hirzebruchSectionZero, hirzebruchTwistingSheaf_def, LineBundleClass.pullback_mk,
+  rw [sectionZero, twistingSheaf_def,
     projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (hirzebruchQC R n)
-      (ℒ 0) (hirzebruchQuotientZero R n) (epi_hirzebruchQuotientZero R n)⟩
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+      (ℒ 0) (quotientZero R n) (epi_quotientZero R n)⟩
 
 /-- Pulling back `𝒪(1)` along `σ_∞` gives `𝒪_{ℙ¹}(n)`. -/
-theorem pullback_hirzebruchSectionInf_twistingSheaf_one :
-    LineBundleClass.pullback (hirzebruchSectionInf R n)
-        (LineBundleClass.mk (hirzebruchTwistingSheaf R n 1)) =
+@[simp]
+theorem pullback_sectionInf_twistingSheaf_one :
+    LineBundleClass.mk ((InvertibleSheaf.pullback (sectionInf R n)).obj
+        (twistingSheaf R n 1)) =
       projectiveLine.twistingSheafClass R (n : ℤ) := by
-  rw [hirzebruchSectionInf, hirzebruchTwistingSheaf_def, LineBundleClass.pullback_mk,
+  rw [sectionInf, twistingSheaf_def,
     projectiveLine.twistingSheafClass_eq_mk, LineBundleClass.mk_eq_mk_iff]
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
-    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (hirzebruchQC R n)
-      (ℒ (n : ℤ)) (hirzebruchQuotientInf R n) (epi_hirzebruchQuotientInf R n)⟩
+    @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
+      (ℒ (n : ℤ)) (quotientInf R n) (epi_quotientInf R n)⟩
 
 /-- Pulling back `f` along `σ₀` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
-theorem pullback_hirzebruchSectionZero_fibreClass :
-    LineBundleClass.pullback (hirzebruchSectionZero R n) (hirzebruchFibreClass R n) =
+theorem pullback_sectionZero_fiberClass :
+    LineBundleClass.pullback (sectionZero R n) (fiberClass R n) =
       projectiveLine.twistingSheafClass R 1 := by
-  rw [hirzebruchFibreClass_def]
-  exact LineBundleClass.pullback_pullback_of_comp_eq_id (hirzebruchSectionZero_projection R n) _
+  rw [fiberClass_def]
+  exact LineBundleClass.pullback_pullback_of_comp_eq_id (sectionZero_projection R n) _
 
 /-- Pulling back `f` along `σ_∞` gives `𝒪_{ℙ¹}(1)`. -/
 @[simp]
-theorem pullback_hirzebruchSectionInf_fibreClass :
-    LineBundleClass.pullback (hirzebruchSectionInf R n) (hirzebruchFibreClass R n) =
+theorem pullback_sectionInf_fiberClass :
+    LineBundleClass.pullback (sectionInf R n) (fiberClass R n) =
       projectiveLine.twistingSheafClass R 1 := by
-  rw [hirzebruchFibreClass_def]
-  exact LineBundleClass.pullback_pullback_of_comp_eq_id (hirzebruchSectionInf_projection R n) _
+  rw [fiberClass_def]
+  exact LineBundleClass.pullback_pullback_of_comp_eq_id (sectionInf_projection R n) _
 
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ₀` gives `𝒪_{ℙ¹}(-n)`. -/
 @[simp]
-theorem pullback_hirzebruchSectionZero_negativeSectionClass :
-    LineBundleClass.pullback (hirzebruchSectionZero R n) (hirzebruchNegativeSectionClass R n) =
+theorem pullback_sectionZero_negativeSectionClass :
+    LineBundleClass.pullback (sectionZero R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
-  rw [hirzebruchNegativeSectionClass_def, LineBundleClass.pullback_mul,
+  simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
     LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    pullback_hirzebruchSectionZero_twistingSheaf_one, pullback_hirzebruchSectionZero_fibreClass,
-    projectiveLine.twistingSheafClass_eq_mk, projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)),
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 1, zpow_zero, one_mul, zpow_one,
-    inv_pow, ← zpow_natCast, ← zpow_neg]
+    LineBundleClass.pullback_mk, pullback_sectionZero_twistingSheaf_one,
+    pullback_sectionZero_fiberClass,
+    projectiveLine.twistingSheafClass_eq_zpow R 0,
+    projectiveLine.twistingSheafClass_eq_zpow R (-(n : ℤ)), zpow_zero, one_mul, inv_pow]
+  rw [← zpow_natCast, zpow_neg]
 
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
 @[simp]
-theorem pullback_hirzebruchSectionInf_negativeSectionClass :
-    LineBundleClass.pullback (hirzebruchSectionInf R n) (hirzebruchNegativeSectionClass R n) =
+theorem pullback_sectionInf_negativeSectionClass :
+    LineBundleClass.pullback (sectionInf R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R 0 := by
-  rw [hirzebruchNegativeSectionClass_def, LineBundleClass.pullback_mul,
+  simp only [negativeSectionClass_def, LineBundleClass.pullback_mul,
     LineBundleClass.pullback_pow, LineBundleClass.pullback_inv,
-    pullback_hirzebruchSectionInf_twistingSheaf_one, pullback_hirzebruchSectionInf_fibreClass,
-    projectiveLine.twistingSheafClass_eq_mk, projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.twistingSheafClass_eq_mk,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 0,
-    projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R 1, zpow_zero, zpow_one,
-    inv_pow, ← zpow_natCast, mul_inv_cancel]
+    LineBundleClass.pullback_mk, pullback_sectionInf_twistingSheaf_one,
+    pullback_sectionInf_fiberClass,
+    projectiveLine.twistingSheafClass_eq_zpow R (n : ℤ),
+    projectiveLine.twistingSheafClass_eq_zpow R 0, zpow_zero, inv_pow]
+  rw [← zpow_natCast, mul_inv_cancel]
 
-end TauCeti.AlgebraicGeometry
+end TauCeti.AlgebraicGeometry.hirzebruchSurface
