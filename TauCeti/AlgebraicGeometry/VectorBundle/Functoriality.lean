@@ -185,9 +185,9 @@ theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
 
 /-- On underlying modules, transport of pullback along equal scheme maps is the module pullback
 comparison. -/
-lemma eqToIso_pullback_hom_app_hom {σ τ : X ⟶ Y} (h : σ = τ)
+lemma eqToHom_pullback_obj_hom {σ τ : X ⟶ Y} (h : σ = τ)
     (E : FiniteLocallyFreeSheaf Y) :
-    ((eqToIso (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) h)).hom.app E).hom =
+    (eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E) h)).hom =
       eqToHom (pullback_obj_obj σ E) ≫
         (Scheme.Modules.pullbackCongr h).hom.app E.obj ≫
         eqToHom (pullback_obj_obj τ E).symm := by
@@ -201,18 +201,10 @@ lemma pullbackComp_id_hom (σ : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
       (pullbackComp σ (𝟙 Y)).hom.app E ≫
       eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E)
         (Category.comp_id σ)) = 𝟙 _ := by
-  rw [← eqToHom_app (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k)
-    (Category.comp_id σ)) E, ← eqToIso.hom]
   apply ObjectProperty.hom_ext
-  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
-    FiniteLocallyFreeSheaf.pullback_map_hom, FiniteLocallyFreeSheaf.pullbackId_inv_app_hom,
-    pullbackComp_app_hom_hom,
-    eqToIso_pullback_hom_app_hom (Category.comp_id σ) E,
-    Functor.id_obj, Category.assoc, Functor.map_comp, eqToHom_map,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  rw [Scheme.Modules.pullbackComp_id_hom_assoc, ← Functor.map_comp_assoc, Iso.inv_hom_id_app]
-  simp only [Functor.id_obj, CategoryTheory.Functor.map_id, Category.id_comp, eqToHom_trans,
-    eqToHom_refl]
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    eqToHom_pullback_obj_hom (Category.comp_id σ) E]
+  simp [eqToHom_map, Scheme.Modules.pullbackComp_id_hom_assoc]
 
 end FiniteLocallyFreeSheaf
 

@@ -336,14 +336,27 @@ abbrev Pair.Hom.sheafHom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
         (Pair.Hom.sheafHom f) ≫ Q.fst.iso.hom :=
   RelativeDifferenceConnection.comm f.hom.hom
 
+/-- The inserter's commutativity condition is horizontality for the second connection. -/
+lemma Pair.comm_snd_iff {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst) :
+    ((RelativeDifferenceConnection.forget σ₁ I₁ ⋙
+        FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f ≫ Q.obj.hom =
+      P.obj.hom ≫ (RelativeDifferenceConnection.forget σ₁ I₁ ⋙
+        FiniteLocallyFreeSheaf.pullback σ₂ ⋙
+          FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f) ↔
+    P.sndIso.hom ≫ (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
+        ((FiniteLocallyFreeSheaf.pullback σ₂).map f.hom.hom) =
+      (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f.hom.hom ≫
+        Q.sndIso.hom := by
+  simp only [Functor.comp_map, RelativeDifferenceConnection.forget_map, Pair.sndIso_hom]
+  exact eq_comm
+
 /-- A morphism of pairs intertwines the second connection isomorphisms. -/
 @[reassoc] lemma Pair.Hom.comm_snd {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P ⟶ Q) :
     P.sndIso.hom ≫ (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
         ((FiniteLocallyFreeSheaf.pullback σ₂).map (Pair.Hom.sheafHom f)) =
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
-        (Pair.Hom.sheafHom f) ≫ Q.sndIso.hom := by
-  simp only [Pair.sndIso_hom]
-  exact f.hom.comm.symm
+        (Pair.Hom.sheafHom f) ≫ Q.sndIso.hom :=
+  (Pair.comm_snd_iff f.hom.hom).mp f.hom.comm
 
 /-- A morphism of pairs is determined by its map of underlying sheaves. -/
 @[ext] lemma Pair.hom_ext {P Q : Pair σ₁ σ₂ I₁ I₂} {f g : P ⟶ Q}
@@ -357,14 +370,7 @@ abbrev Pair.homMk {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst)
       (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f.hom.hom ≫
         Q.sndIso.hom) :
     P ⟶ Q :=
-  ObjectProperty.homMk ⟨f, by
-    simp only [Pair.sndIso_hom] at h
-    -- Expand the two composite functors of the inserter to expose their underlying sheaf maps.
-    change (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map f.hom.hom ≫
-      Q.obj.hom = P.obj.hom ≫
-        (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I₂.support.compl)).map
-          ((FiniteLocallyFreeSheaf.pullback σ₂).map f.hom.hom)
-    exact h.symm⟩
+  ObjectProperty.homMk ⟨f, (Pair.comm_snd_iff f).mpr h⟩
 
 /-- The underlying sheaf map of a pair morphism constructed from a horizontal map. -/
 @[simp] lemma Pair.homMk_sheafHom {P Q : Pair σ₁ σ₂ I₁ I₂} (f : P.fst ⟶ Q.fst) (h) :
