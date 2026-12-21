@@ -72,6 +72,8 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
   rotation part and negates the determinant part, `dπ ∘ dχ = dπ` and `d det ∘ dχ = -d det`. These
   are the identities that relate the `Spinᶜ` connection of a `Spinᶜ` structure to that of its
   charge conjugate.
+  Their pointwise forms are the `_apply` lemmas, `dχ (dχ ξ) = ξ`, `dπ (dχ ξ) = dπ ξ` and
+  `d det (dχ ξ) = -d det ξ`.
 
 ## References
 
@@ -299,6 +301,14 @@ theorem groupLieAlgebraMap_chargeConj_comp_self :
   exact congrArg (MonoidHom.groupLieAlgebraMap · IC IC)
     (MonoidHom.ext fun g ↦ chargeConj_chargeConj (realCliffordForm n 0) hQ g)
 
+/-- **The differential of charge conjugation is an involution**, pointwise: `dχ (dχ ξ) = ξ`. -/
+@[simp]
+theorem groupLieAlgebraMap_chargeConj_comp_self_apply (ξ : GroupLieAlgebra IC G) :
+    (MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      ξ :=
+  DFunLike.congr_fun (groupLieAlgebraMap_chargeConj_comp_self n hQ) ξ
+
 /-- **Charge conjugation preserves the differential of the rotation part**: `dπ ∘ dχ = dπ` for the
 rotation part `π : Spinᶜ(n) → O(n)`, since `π ∘ χ = π`. -/
 theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj :
@@ -319,6 +329,20 @@ theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_c
     Subtype.ext (by rw [coe_realToSpecialOrthogonalRange_apply,
       coe_realToSpecialOrthogonalRange_apply, toSpecialOrthogonal_chargeConj])
   exact congrArg (realCliffordSpecialOrthogonalToOrthogonal n) hrange
+
+/-- **Charge conjugation preserves the differential of the rotation part**, pointwise:
+`dπ (dχ ξ) = dπ ξ`. -/
+theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj_apply
+    (ξ : GroupLieAlgebra IC G) :
+    ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+        (realToSpecialOrthogonalRange n hQ)).toMonoidHom.groupLieAlgebraMap IC
+        (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))) ξ :=
+  DFunLike.congr_fun
+    (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj n hQ) ξ
 
 /-- **Charge conjugation negates the differential of the determinant**: `d det ∘ dχ = -d det` for
 the determinant character `det : Spinᶜ(n) → U(1)`, since `det (χ g) = (det g)⁻¹` and inversion
@@ -342,5 +366,14 @@ theorem groupLieAlgebraMap_det_comp_chargeConj :
   rw [ContinuousLinearMap.comp_apply, MonoidHom.groupLieAlgebraMap_apply, coe_invMonoidHom,
     GroupLieAlgebra.mfderiv_inv_one_apply]
   simp
+
+/-- **Charge conjugation negates the differential of the determinant**, pointwise:
+`d det (dχ ξ) = -d det ξ`. -/
+@[simp]
+theorem groupLieAlgebraMap_det_comp_chargeConj_apply (ξ : GroupLieAlgebra IC G) :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1)
+        ((MonoidHom.ofClass (chargeConj (realCliffordForm n 0) hQ)).groupLieAlgebraMap IC IC ξ) =
+      -(det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) ξ :=
+  DFunLike.congr_fun (groupLieAlgebraMap_det_comp_chargeConj n hQ) ξ
 
 end CliffordAlgebra.spinCGroup

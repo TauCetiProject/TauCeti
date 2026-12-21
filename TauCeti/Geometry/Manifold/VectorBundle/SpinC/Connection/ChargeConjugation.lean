@@ -17,12 +17,12 @@ Let `s` be a smooth `Spinᶜ` structure on a Riemannian vector bundle `E → B`,
 `P ×_χ Spinᶜ(n)` for charge conjugation `χ : [s, z] ↦ [s, z⁻¹]` of `Spinᶜ(n)`
 (`TauCeti.SpinCStructure.chargeConj`). The canonical map `ι_χ : p ↦ [p, 1]` from `P` to the
 principal bundle of `s'` is smooth (`TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjInl`)
-and equivariant along `χ`, it covers the identity on frames, and it carries the determinant circle
-bundle of `s` to that of `s'` inverting the circle, since `det (χ g) = (det g)⁻¹`. So the
-determinant line of `s'` is the conjugate of that of `s`
-(`TauCeti.SpinCStructure.determinantLineChargeConjEquiv`), and a unitary connection `A'` on the
-determinant line of `s` has a conjugate `A''` on that of `s'`: the connection form whose pullback
-to `P`, along `p ↦ [[p, 1], 1]`, is minus the pullback of `A'` along `p ↦ [p, 1]`.
+and equivariant along `χ` (`TauCeti.SpinCStructure.chargeConjInl_smul`), it covers the identity
+on frames, and it carries the determinant circle bundle of `s` to that of `s'` inverting the
+circle, since `det (χ g) = (det g)⁻¹`. So the determinant line of `s'` is the conjugate of that
+of `s` (`TauCeti.SpinCStructure.determinantLineChargeConjEquiv`), and a unitary connection `A'` on
+the determinant line of `s` has a conjugate `A''` on that of `s'`: the connection form whose
+pullback to `P`, along `p ↦ [[p, 1], 1]`, is minus the pullback of `A'` along `p ↦ [p, 1]`.
 
 This file shows that the `Spinᶜ` connection form `ω'` of `s'`, built from a connection form `A` on
 the orthonormal frame bundle and such a conjugate connection `A''`, is related by `ι_χ` to the
@@ -132,8 +132,11 @@ its charge conjugate is smooth. -/
 theorem contMDiff_fiberwiseMap_chargeConjInl :
     ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
       (fiberwiseMap (F := SpinC) (F' := SpinC) (E' := s.chargeConj.P)
-        s.chargeConjInl) :=
-  (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
+        s.chargeConjInl) := by
+  -- `ι_χ` is `p ↦ [p, 1]`, whose map of total spaces is smooth.
+  rw [show s.chargeConjInl = fun x p ↦ Extend.inl χ hχ p from
+    funext fun x ↦ funext (s.chargeConjInl_def x)]
+  exact (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
     (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))
 
 -- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
@@ -200,45 +203,40 @@ theorem mpullback_fiberwiseMap_chargeConjInl_connectionForm
     (k := ∞) n hQ
   -- The rotation and determinant parts of `ω'`.
   obtain ⟨h₁, h₂⟩ := (s.chargeConj.eq_connectionForm_iff hs' A A'').1 rfl
-  -- The identities `dχ ∘ dχ = id`, `dπ ∘ dχ = dπ` and `d det ∘ dχ = -d det`, pointwise.
-  have hχχ : ∀ ξ, dχ(n) (dχ(n) ξ) = ξ := fun ξ ↦
-    DFunLike.congr_fun (groupLieAlgebraMap_chargeConj_comp_self n hQ) ξ
-  have hrot : ∀ ξ, dπ(n) (dχ(n) ξ) = dπ(n) ξ := fun ξ ↦
-    DFunLike.congr_fun
-      (groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj n hQ) ξ
-  have hdet : ∀ ξ, ddet(n) (dχ(n) ξ) = ((-1 : ℝ) • ddet(n)) ξ := fun ξ ↦
-    (DFunLike.congr_fun (groupLieAlgebraMap_det_comp_chargeConj n hQ) ξ).trans
-      (DFunLike.congr_fun (neg_one_smul ℝ _).symm ξ)
   -- `dχ ∘ ι_χ^* ω'` has the rotation and determinant parts of `ω`, so it is `ω`. The coefficient
   -- maps are read on the model space of `spinᶜ(n)`, which is its Lie algebra by definition.
   have hω : SmoothForm.mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n)) dχ(n)
       (SmoothForm.mpullback _ hinl (s.chargeConj.connectionForm hs' A A'')) =
         s.connectionForm hs A A' := by
     refine (s.eq_connectionForm_iff hs A A').2 ⟨?_, ?_⟩
-    · -- The rotation part: the frame map of `s` factors through `ι_χ`.
-      exact (SmoothForm.mpullback_congr hs (hs'.comp hinl)
-        s.fiberwiseMap_frameFiber_chargeConj_comp_chargeConjInl.symm A).trans
-        ((SmoothForm.mpullback_mpullback _ _ hinl hs' A).symm.trans
-          ((congrArg (SmoothForm.mpullback _ hinl) h₁).trans
-            ((SmoothForm.mpullback_mapCoeff (F := SpinCLie(n)) (G := OrthogonalLieAlgebra(n))
-              dπ(n) _ hinl _).trans
-              (SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n))
-                (G' := OrthogonalLieAlgebra(n)) hrot _).symm)))
-    · -- The determinant part: `A''` is conjugate to `A'`.
-      refine (neg_neg _).symm.trans ((congrArg Neg.neg hA'A'').symm.trans ?_)
-      refine (congrArg Neg.neg ((SmoothForm.mpullback_mpullback _ _ hinl hι' A'').symm.trans
-        ((congrArg (SmoothForm.mpullback _ hinl) h₂).trans
-          (SmoothForm.mpullback_mapCoeff (F := SpinCLie(n)) (G := EuclideanSpace ℝ (Fin 1))
-            ddet(n) _ hinl _)))).trans ?_
-      refine Eq.trans ?_ (SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n))
-        (G := SpinCLie(n)) (G' := EuclideanSpace ℝ (Fin 1)) hdet _).symm
-      exact (neg_one_smul ℝ _).symm.trans (LinearMap.congr_fun
-        (SmoothForm.mapCoeff_smul_left (F := SpinCLie(n)) (G := EuclideanSpace ℝ (Fin 1)) (-1)
-          ddet(n)) _).symm
-  -- `dχ` is an involution.
-  exact ((LinearMap.congr_fun (SmoothForm.mapCoeff_id (F := SpinCLie(n))) _).symm.trans
-    (SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n))
-      (G' := SpinCLie(n)) (L'' := ContinuousLinearMap.id ℝ SpinCLie(n)) hχχ _).symm).trans
-    (congrArg (SmoothForm.mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n)) dχ(n)) hω)
+    · -- The rotation part `π^* A = ι_χ^* (π'^* A) = ι_χ^* (dπ ∘ ω') = dπ ∘ dχ ∘ ι_χ^* ω'`.
+      rw [-- The frame map of `s` factors through `ι_χ`, and `ω'` has rotation part `π'^* A`.
+        SmoothForm.mpullback_congr hs (hs'.comp hinl)
+          s.fiberwiseMap_frameFiber_chargeConj_comp_chargeConjInl.symm A,
+        ← SmoothForm.mpullback_mpullback _ _ hinl hs' A, h₁,
+        -- Pullback commutes with `dπ`, and `dπ ∘ dχ = dπ`.
+        SmoothForm.mpullback_mapCoeff (F := SpinCLie(n)) (G := OrthogonalLieAlgebra(n)) dπ(n),
+        SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n))
+          (G' := OrthogonalLieAlgebra(n)) fun ξ ↦
+            groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp_comp_chargeConj_apply
+              n hQ ξ]
+    · -- The determinant part
+      -- `ι^* A' = -(ι_χ^* (ι'^* A'')) = -(ι_χ^* (d det ∘ ω')) = d det ∘ dχ ∘ ι_χ^* ω'`.
+      rw [-- `A''` is conjugate to `A'`, and `ω'` has determinant part `ι'^* A''`.
+        ← neg_neg (SmoothForm.mpullback _ _ A'), ← hA'A'',
+        ← SmoothForm.mpullback_mpullback _ _ hinl hι' A'', h₂,
+        -- Pullback commutes with `d det`, and `d det ∘ dχ = -d det`.
+        SmoothForm.mpullback_mapCoeff (F := SpinCLie(n)) (G := EuclideanSpace ℝ (Fin 1)) ddet(n),
+        SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n))
+          (G' := EuclideanSpace ℝ (Fin 1)) (L'' := -ddet(n))
+          fun ξ ↦ groupLieAlgebraMap_det_comp_chargeConj_apply n hQ ξ]
+      exact (LinearMap.congr_fun
+        (SmoothForm.mapCoeff_neg_left (F := SpinCLie(n)) (G := EuclideanSpace ℝ (Fin 1)) ddet(n))
+        _).symm
+  -- `dχ` is an involution, so `ι_χ^* ω' = dχ ∘ dχ ∘ ι_χ^* ω' = dχ ∘ ω`.
+  rw [← hω, SmoothForm.mapCoeff_mapCoeff_eq_mapCoeff (F := SpinCLie(n)) (G := SpinCLie(n))
+    (G' := SpinCLie(n)) (L'' := ContinuousLinearMap.id ℝ SpinCLie(n))
+    fun ξ ↦ groupLieAlgebraMap_chargeConj_comp_self_apply n hQ ξ]
+  exact (LinearMap.congr_fun (SmoothForm.mapCoeff_id (F := SpinCLie(n))) _).symm
 
 end TauCeti.SpinCStructure

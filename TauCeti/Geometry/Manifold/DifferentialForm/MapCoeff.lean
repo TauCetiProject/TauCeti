@@ -241,6 +241,12 @@ theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
   LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
 
+/-- The coefficient map of smooth forms commutes with negating the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_neg_left (L : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (-L) = -mapCoeff L :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
 /-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
 sum of their coefficient maps. -/
 @[simp]

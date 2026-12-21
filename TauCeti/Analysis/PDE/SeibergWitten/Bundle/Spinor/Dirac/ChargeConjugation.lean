@@ -28,28 +28,30 @@ and `A''` the conjugate connection on the determinant line of `s'`: its pullback
 of `s'` built from `∇` and `A''` is then related by `ι_χ` to the one of `s` built from `∇` and `A'`
 (`TauCeti.SpinCStructure.mpullback_fiberwiseMap_chargeConjInl_connectionForm`), so the induced
 covariant derivatives on the half-spinor bundles are intertwined by `Θ`
-(`TauCeti.AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk`):
+(`TauCeti.AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk`). Writing `∇^{A'}` and
+`∇^{A''}` for the covariant derivatives of the `Spinᶜ` connections built from `∇` and `A'`, and from
+`∇` and `A''`,
 
-`∇^{Ā}_v (Θ ψ) = Θ (∇^A_v ψ)`
+`∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`
 
 (`TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`). Since `Θ` also
 commutes with Clifford multiplication
 (`TauCeti.SpinCStructure.cliffordMul_halfSpinorBundleChargeConjEquiv`), it intertwines the chiral
-Dirac operators, the Dirac intertwining law of charge conjugation `(A, ψ) ↦ (Ā, j ψ)`:
+Dirac operators, the Dirac intertwining law of charge conjugation `(A', ψ) ↦ (A'', j ψ)`:
 
-`D_Ā (Θ ψ) = Θ (D_A ψ)`
+`D_{A''} (Θ ψ) = Θ (D_{A'} ψ)`
 
 (`TauCeti.SpinCStructure.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv`).
 With the pointwise identity `q(j ψ) = -q(ψ)`
 (`TauCeti.SpinCStructure.quadraticTwoForm_halfSpinorBundleChargeConjEquiv`), this is what makes
-`(A, ψ, η) ↦ (Ā, j ψ, -η)` carry the Seiberg–Witten equations of `s` to those of `s'`.
+`(A', ψ, η) ↦ (A'', j ψ, -η)` carry the Seiberg–Witten equations of `s` to those of `s'`.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`:
-  `∇^{Ā}_v (Θ ψ) = Θ (∇^A_v ψ)`.
+  `∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv`:
-  `D_Ā (Θ ψ) = Θ (D_A ψ)`.
+  `D_{A''} (Θ ψ) = Θ (D_{A'} ψ)`.
 
 ## References
 
@@ -124,7 +126,7 @@ pullback along `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p
 conjugation of spinors `Θ` carries the `Spinᶜ` connection of `A'` on `W^ε(s)` to that of `A''` on
 `W'^ε'(s')`, for the same metric connection on `TB`: for a section `ψ` differentiable at `x`,
 
-`∇^{Ā}_v (Θ ψ) = Θ (∇^A_v ψ)`. -/
+`∇^{A''}_v (Θ ψ) = Θ (∇^{A'}_v ψ)`. -/
 theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd ℂ ε = ε')
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
     (hA' : IsConnectionForm A') (hA'' : IsConnectionForm A'')
@@ -167,11 +169,12 @@ theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd �
 /-- **The Dirac intertwining law of charge conjugation.** Let `A''` be the connection on the
 determinant line of the charge conjugate `s'` conjugate to the connection `A'` on that of `s`: its
 pullback along `p ↦ [[p, 1], 1]` is minus the pullback of `A'` along `p ↦ [p, 1]`. Then charge
-conjugation of spinors `Θ`, `ψ ↦ j ψ`, intertwines the chiral Dirac operator `D_A` of `s` and `A'`
-with the chiral Dirac operator `D_Ā` of `s'` and `A''`, for the same metric connection on `TB`:
+conjugation of spinors `Θ`, `ψ ↦ j ψ`, intertwines the chiral Dirac operator `D_{A'}` of `s` and
+`A'` with the chiral Dirac operator `D_{A''}` of `s'` and `A''`, for the same metric connection on
+`TB`:
 for a section `ψ` of `W^ε(s)` differentiable at `x`,
 
-`D_Ā (Θ ψ) = Θ (D_A ψ)`. -/
+`D_{A''} (Θ ψ) = Θ (D_{A'} ψ)`. -/
 theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ δ' : ℂ}
     (hε : starRingEnd ℂ ε = ε') (hδ : δ = -ε) (hδ' : δ' = -ε')
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
