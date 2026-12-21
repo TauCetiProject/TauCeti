@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Length
 public import TauCeti.Algebra.Module.Injective.Envelope.Multiplicity
-import TauCeti.Algebra.Module.LinearMap.FiniteLength
 import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
@@ -49,18 +48,7 @@ theorem IsProjectiveCover.jordanHolderMultiplicity_mul_length_end_eq
 
 section Recovery
 
-variable {R} [IsArtinianRing R] [Module.Finite R A]
-
-/-- The endomorphism length of a nonzero finite module over an Artin algebra is a positive integer.
-In particular, taking the natural part here cannot hide an infinite length. -/
-theorem length_end_toNat_pos (R A S : Type*) [CommRing R] [IsArtinianRing R]
-    [Ring A] [Algebra R A] [Module.Finite R A] [AddCommGroup S] [Module R S] [Module A S]
-    [IsScalarTower R A S] [Module.Finite A S] [Nontrivial S] :
-    0 < (Module.length R (Module.End A S)).toNat := by
-  exact ENat.toNat_pos Module.length_pos.ne' (Module.length_ne_top_iff.mpr
-    (isFiniteLength_linearMap S S (isFiniteLength_of_finite_trans R A S)))
-
-variable (R)
+variable [IsArtinianRing R] [Module.Finite R A]
 
 /-- Recover the multiplicity from the Hom length out of a projective cover. -/
 theorem IsProjectiveCover.jordanHolderMultiplicity_eq_length_linearMap_div

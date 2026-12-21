@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Injective.Envelope.Basic
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 public import Mathlib.RingTheory.Length
-import TauCeti.Algebra.Module.LinearMap.Factor
 import TauCeti.Algebra.Module.LinearMap.HomLength
 import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.SimpleModule.Essential
@@ -35,46 +34,6 @@ universe v w
 
 variable {A S : Type*} [Ring A] [AddCommGroup S] [Module A S]
   {I : Type v} [AddCommGroup I] [Module A I] {e : S →ₗ[A] I}
-
-section Semisimple
-
-variable {T : Type*} [AddCommGroup T] [Module A T] [IsSemisimpleModule A T]
-
-/-- Every map from a semisimple module factors through any essential embedding. -/
-theorem IsEssential.exists_comp_eq_of_isSemisimpleModule
-    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (f : T →ₗ[A] I) :
-    ∃ g : T →ₗ[A] S, e ∘ₗ g = f := by
-  have hr : LinearMap.range f ≤ LinearMap.range e := by
-    refine le_trans (le_socle_iff_isSemisimpleModule.mpr
-      (.of_surjective f.rangeRestrict f.surjective_rangeRestrict)) ?_
-    exact socle_le fun _ hm ↦ h.atom_le (isSimpleModule_iff_isAtom.mp hm)
-  exact exists_comp_eq_of_injective_of_range_le he hr
-
-variable (R : Type*) [Semiring R] [Module R S] [Module R I]
-  [SMulCommClass A R S] [SMulCommClass A R I] [LinearMap.CompatibleSMul S I R A]
-
-/-- Postcomposition with an essential embedding induces a linear equivalence
-on maps from any semisimple source. -/
-noncomputable def IsEssential.homEquivOfIsSemisimpleModule
-    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) :
-    (T →ₗ[A] S) ≃ₗ[R] (T →ₗ[A] I) :=
-  LinearEquiv.ofBijective (LinearMap.compRight R e)
-    ⟨he.injective_linearMapComp_left, h.exists_comp_eq_of_isSemisimpleModule he⟩
-
-variable {R}
-
-@[simp]
-theorem IsEssential.homEquivOfIsSemisimpleModule_apply
-    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] S) :
-    h.homEquivOfIsSemisimpleModule R he g = e ∘ₗ g := (rfl)
-
-@[simp]
-theorem IsEssential.comp_homEquivOfIsSemisimpleModule_symm
-    (h : IsEssential (LinearMap.range e)) (he : Function.Injective e) (g : T →ₗ[A] I) :
-    e ∘ₗ (h.homEquivOfIsSemisimpleModule R he).symm g = g :=
-  (h.homEquivOfIsSemisimpleModule R he).apply_symm_apply g
-
-end Semisimple
 
 variable {R : Type*} [Ring R] [Module R S] [Module R I] [SMulCommClass A R S]
   [SMulCommClass A R I] [LinearMap.CompatibleSMul S I R A] [IsSimpleModule A S]

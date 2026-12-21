@@ -16,10 +16,9 @@ import TauCeti.RingTheory.Semisimple.Schur
 /-!
 # Counting composition factors by Hom length out of a projective cover
 
-The proof follows the projective-cover formula
-`IsProjectiveCover.finrank_linearMap_eq_jordanHolderMultiplicity_mul_finrank_end`
-in `ProjectiveCover/Multiplicity.lean`. Working with length in `ℕ∞` allows arbitrary
-commutative base rings. Only the module being counted needs finite length over the algebra.
+The length formula over a commutative base ring specializes to the dimension
+formula over a field in `ProjectiveCover/Multiplicity.lean`. Length in `ℕ∞` records
+infinite weights. Only the module being counted needs finite length over the algebra.
 In particular, the projective need not carry a separate scalar action.
 
 For the field case see P. Webb, *A Course in Finite Group Representation Theory*,

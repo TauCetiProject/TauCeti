@@ -7,13 +7,12 @@ module
 
 public import Mathlib.RingTheory.Length
 public import Mathlib.LinearAlgebra.BilinearMap
-import TauCeti.Algebra.Module.LinearMap.Factor
 import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Additivity of Hom lengths
 
-For a short exact sequence of modules over a possibly noncommutative algebra, it suffices
+For a short exact sequence of modules over a possibly noncommutative ring, it suffices
 that the last map after applying Hom is surjective. This formulation also applies to a
 relative projective or injective on a filtered subcategory.
 
@@ -32,9 +31,10 @@ variable {A L M N : Type*} [Ring A] [AddCommGroup L] [Module A L]
 
 section Covariant
 
-variable (R P : Type*) [CommRing R] [Algebra R A] [AddCommGroup P] [Module A P]
-  [Module R L] [IsScalarTower R A L] [Module R M] [IsScalarTower R A M]
-  [Module R N] [IsScalarTower R A N]
+variable (R P : Type*) [Ring R] [AddCommGroup P] [Module A P]
+  [Module R L] [SMulCommClass A R L] [Module R M] [SMulCommClass A R M]
+  [Module R N] [SMulCommClass A R N]
+  [LinearMap.CompatibleSMul L M R A] [LinearMap.CompatibleSMul M N R A]
 
 /-- Hom lengths out of `P` add when every map from `P` to the last term lifts. -/
 theorem length_linearMap_eq_add_of_lift {f : L →ₗ[A] M} {g : M →ₗ[A] N}
@@ -50,7 +50,8 @@ theorem length_linearMap_eq_add_of_lift {f : L →ₗ[A] M} {g : M →ₗ[A] N}
   · intro hu
     have hr := LinearMap.range_le_ker_iff.mpr hu
     rw [LinearMap.exact_iff.mp h] at hr
-    exact exists_comp_eq_of_injective_of_range_le hf hr
+    have hu' (x : P) : u x ∈ LinearMap.range f := hr (LinearMap.mem_range_self u x)
+    exact ⟨u.codLift f hf hu', u.comp_codLift f hf hu'⟩
   · rintro ⟨v, rfl⟩
     rw [← LinearMap.comp_assoc, h.linearMap_comp_eq_zero, LinearMap.zero_comp]
 
