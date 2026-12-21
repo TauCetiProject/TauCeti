@@ -319,6 +319,23 @@ theorem eq_of_forall_mem_iff {s s' : Sym α n} {t : Set α} (hs : ∀ a, a ∈ s
   Sym.coe_injective <| (Multiset.Nodup.ext (nodup_of_forall_mem_iff hs ht)
     (nodup_of_forall_mem_iff hs' ht)).2 fun a => by rw [Sym.mem_coe, Sym.mem_coe, hs, hs']
 
+/-- Two unordered pairs with the same points are equal: an unordered pair is determined by the set
+of its points, which has one point exactly when the pair is a double point. -/
+theorem eq_of_forall_mem_iff_two {s s' : Sym α 2} (h : ∀ a, a ∈ s ↔ a ∈ s') : s = s' := by
+  obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.1 (Sym.card_coe (s := s))
+  obtain ⟨x', y', hxy'⟩ := Multiset.card_eq_two.1 (Sym.card_coe (s := s'))
+  have hmem (a : α) : a = x ∨ a = y ↔ a = x' ∨ a = y' := by
+    have := h a
+    rw [← Sym.mem_coe, ← Sym.mem_coe, hxy, hxy'] at this
+    simpa using this
+  refine Sym.coe_injective ?_
+  rw [hxy, hxy']
+  rcases (hmem x).1 (.inl rfl) with rfl | rfl <;> rcases (hmem y).1 (.inr rfl) with rfl | rfl
+  · rcases (hmem y').2 (.inr rfl) with h | h <;> simp [h]
+  · rfl
+  · exact Multiset.pair_comm _ _
+  · rcases (hmem x').2 (.inl rfl) with h | h <;> simp [h]
+
 section LinearOrder
 
 variable [LinearOrder α]

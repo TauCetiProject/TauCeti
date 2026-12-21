@@ -45,6 +45,15 @@ imaginary parts differ by a bounded amount and agree on the frontier away from `
 constant. This determines, up to a real translation, a holomorphic map into a strip from the
 boundary line to which it sends each frontier point, although such a map jumps at the corners.
 
+These statements hold for functions that need not extend continuously to the frontier, with the
+frontier values replaced by limits along `U`. If near each frontier point of a bounded open set the
+values of `‖f‖` are eventually at most `C`, then `‖f‖ ≤ C` on the set: otherwise the points where
+`‖f‖` reaches its supremum would form a nonempty clopen bounded subset of `ℂ`. So the real-part
+maximum principle and the comparison of imaginary parts hold with upper limits at the frontier
+(`Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le`,
+`Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub`); the latter applies to a map
+into a strip known only through the behaviour of its imaginary part at the frontier.
+
 ## Main results
 
 * `Complex.norm_le_re_of_forall_mem_frontier_norm_le_re`
@@ -55,6 +64,9 @@ boundary line to which it sends each frontier point, although such a map jumps a
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
 * `Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq`
+* `Complex.norm_le_of_forall_mem_frontier_eventually_norm_le`
+* `Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le`
+* `Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub`
 -/
 
 public section
@@ -253,6 +265,160 @@ theorem Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos {f : ℂ → �
   have hexp := Real.add_one_le_exp (n * (f z).re)
   nlinarith [hbound n, mul_le_mul_of_nonneg_left hexp hPpos.le]
 
+/-! ### Bounds approached at the frontier -/
+
+/-- **Maximum modulus principle with bounds approached at the frontier.** Let `f` be complex
+differentiable on a bounded open set `U` of a nontrivial proper complex normed space, such as `ℂ`.
+If near each frontier point of `U` the values of `‖f‖` on `U` are eventually at most `C`, then
+`‖f‖ ≤ C` on `U`. Unlike `Complex.norm_le_of_forall_mem_frontier_norm_le`, `f` need not extend
+continuously to the frontier. -/
+theorem Complex.norm_le_of_forall_mem_frontier_eventually_norm_le {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [ProperSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] {f : E → F} {U : Set E} (hUo : IsOpen U)
+    (hUb : Bornology.IsBounded U) (hd : DifferentiableOn ℂ f U) {C : ℝ}
+    (hfr : ∀ q ∈ frontier U, ∀ᶠ w in 𝓝[U] q, ‖f w‖ ≤ C) {z : E} (hz : z ∈ U) : ‖f z‖ ≤ C := by
+  by_contra! hCz
+  -- for `C < c`, the points of `U` where `‖f‖ ≥ c` form a closed subset of `E`
+  have hclosed (c : ℝ) (hc : C < c) : IsClosed (U ∩ {w | c ≤ ‖f w‖}) := by
+    refine isClosed_iff_clusterPt.2 fun x hx => ?_
+    have hne : (𝓝[U ∩ {w | c ≤ ‖f w‖}] x).NeBot := hx
+    have hxU : x ∈ U := by
+      by_contra hxU
+      have hxfr : x ∈ frontier U :=
+        ⟨closure_mono Set.inter_subset_left (mem_closure_iff_clusterPt.2 hx),
+          fun h => hxU (interior_subset h)⟩
+      obtain ⟨w, hwC, hw⟩ := (((hfr x hxfr).filter_mono
+        (nhdsWithin_mono x (Set.inter_subset_left (t := {w | c ≤ ‖f w‖})))).and
+        (self_mem_nhdsWithin (s := U ∩ {w | c ≤ ‖f w‖}))).exists
+      linarith [hw.2.out]
+    exact ⟨hxU, ge_of_tendsto ((hd.continuousOn.continuousAt (hUo.mem_nhds hxU)).norm.mono_left
+      nhdsWithin_le_nhds)
+      (eventually_nhdsWithin_of_forall fun w (hw : w ∈ U ∩ {w | c ≤ ‖f w‖}) => hw.2)⟩
+  -- `‖f‖` attains its supremum over `U` at a point `w₀` of `U`
+  have hK : IsCompact (U ∩ {w | ‖f z‖ ≤ ‖f w‖}) :=
+    hUb.isCompact_closure.of_isClosed_subset (hclosed _ hCz) fun w hw => subset_closure hw.1
+  obtain ⟨w₀, hw₀, hmax⟩ := hK.exists_isMaxOn ⟨z, hz, le_refl ‖f z‖⟩
+    (hd.continuousOn.norm.mono Set.inter_subset_left)
+  have hmaxU : ∀ w ∈ U, ‖f w‖ ≤ ‖f w₀‖ := fun w hw => by
+    by_cases hwK : ‖f z‖ ≤ ‖f w‖
+    · exact hmax ⟨hw, hwK⟩
+    · exact (not_le.1 hwK).le.trans hw₀.2
+  -- the points of `U` where `‖f‖` attains it form a nonempty clopen, hence unbounded, subset
+  have hL : IsClopen (U ∩ {w | ‖f w₀‖ ≤ ‖f w‖}) := by
+    refine ⟨hclosed _ (hCz.trans_le hw₀.2), isOpen_iff_mem_nhds.2 fun w hw => ?_⟩
+    have hwmax : IsMaxOn (norm ∘ f) U w := fun y hy => (hmaxU y hy).trans hw.2
+    filter_upwards [hUo.mem_nhds hw.1, Complex.norm_eventually_eq_of_isLocalMax
+      (eventually_of_mem (hUo.mem_nhds hw.1) fun y hy =>
+        hd.differentiableAt (hUo.mem_nhds hy)) (hwmax.isLocalMax (hUo.mem_nhds hw.1))]
+      with y hyU hy
+    exact ⟨hyU, le_of_le_of_eq hw.2 hy.symm⟩
+  have hLU : (Set.univ : Set E) ⊆ U := fun w _ => by
+    have h := hL.eq_univ ⟨w₀, hw₀.1, le_refl ‖f w₀‖⟩ ▸ Set.mem_univ w
+    exact h.1
+  exact NormedSpace.unbounded_univ ℝ E (hUb.subset hLU)
+
+/-- **Maximum principle for the real part with limits at the frontier.** Let `f` be complex
+differentiable on a bounded open set `U ⊆ ℂ`, with `re ∘ f` bounded above on `U`, and let `F` be a
+finite set. If at each point of `frontier U \ F` the upper limit of `re ∘ f` along `U` is at most
+`0`, then `re ∘ f ≤ 0` on `U`. Here `f` need not extend continuously to the frontier. -/
+theorem Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le {f : ℂ → ℂ}
+    {U F : Set ℂ} (hUo : IsOpen U) (hUb : Bornology.IsBounded U) (hF : F.Finite)
+    (hd : DifferentiableOn ℂ f U) (hb : BddAbove ((fun z => (f z).re) '' U))
+    (hfr : ∀ q ∈ frontier U \ F, ∀ ε > 0, ∀ᶠ w in 𝓝[U] q, (f w).re ≤ ε) {z : ℂ} (hz : z ∈ U) :
+    (f z).re ≤ 0 := by
+  by_contra! hpos
+  obtain ⟨M, hM⟩ := hb
+  -- `P` vanishes at the exceptional frontier points and not on `U`
+  set P : ℂ → ℂ := fun w => ∏ c ∈ (hF.sdiff (t := U)).toFinset, (w - c)
+  have hPd : Differentiable ℂ P := by fun_prop
+  have hP0 (w : ℂ) (hw : w ∈ F) (hwU : w ∉ U) : P w = 0 :=
+    Finset.prod_eq_zero ((hF.sdiff (t := U)).mem_toFinset.2 ⟨hw, hwU⟩) (sub_self w)
+  have hPz : P z ≠ 0 := Finset.prod_ne_zero_iff.2 fun c hc =>
+    sub_ne_zero.2 fun h => ((hF.sdiff (t := U)).mem_toFinset.1 hc).2 (h ▸ hz)
+  obtain ⟨B, hB⟩ := hUb.isCompact_closure.exists_bound_of_continuousOn
+    hPd.continuous.continuousOn
+  -- with `ε = re (f z) / 2`, the maximum modulus principle bounds `P exp (n (f - ε))` by `B + 1`
+  set ε := (f z).re / 2
+  have hbound (n : ℕ) : ‖P z‖ * Real.exp (n * ((f z).re - ε)) ≤ B + 1 := by
+    have h := Complex.norm_le_of_forall_mem_frontier_eventually_norm_le
+      (f := fun w => P w * cexp (n * (f w - ε))) hUo hUb
+      (hPd.differentiableOn.mul ((hd.sub_const _).const_mul _).cexp) (C := B + 1)
+      (fun q hq => ?_) hz
+    · simpa only [norm_mul, norm_exp, natCast_mul_re, sub_re, ofReal_re] using h
+    have hnorm (w : ℂ) : ‖P w * cexp (n * (f w - ε))‖ = ‖P w‖ * Real.exp (n * ((f w).re - ε)) := by
+      simp only [norm_mul, norm_exp, natCast_mul_re, sub_re, ofReal_re]
+    have hqU : q ∉ U := fun h => hq.2 (by rwa [hUo.interior_eq])
+    by_cases hqF : q ∈ F
+    · -- near an exceptional point `P` tends to `0` while the exponential stays bounded
+      have hlim : Tendsto (fun w => ‖P w‖ * Real.exp (n * (M - ε))) (𝓝[U] q) (𝓝 0) := by
+        simpa [hP0 q hqF hqU] using
+          ((hPd.continuous.norm.tendsto q).mul_const _).mono_left nhdsWithin_le_nhds
+      have hB1 : (0 : ℝ) < B + 1 := by
+        linarith [(norm_nonneg (P q)).trans (hB q (frontier_subset_closure hq))]
+      filter_upwards [hlim.eventually (gt_mem_nhds hB1), self_mem_nhdsWithin] with w hw hwU
+      rw [hnorm]
+      refine le_trans ?_ hw.le
+      gcongr
+      exact hM ⟨w, hwU, rfl⟩
+    · filter_upwards [hfr q ⟨hq, hqF⟩ ε (by positivity), self_mem_nhdsWithin] with w hw hwU
+      rw [hnorm]
+      calc ‖P w‖ * Real.exp (n * ((f w).re - ε)) ≤ ‖P w‖ * 1 := by
+            gcongr
+            exact Real.exp_le_one_iff.2
+              (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg (by linarith))
+        _ ≤ B + 1 := by linarith [hB w (subset_closure hwU)]
+  have hδ : 0 < (f z).re - ε := by simp only [ε]; linarith
+  have hPpos : 0 < ‖P z‖ := norm_pos_iff.2 hPz
+  obtain ⟨n, hn⟩ := exists_nat_gt ((B + 1) / (‖P z‖ * ((f z).re - ε)))
+  rw [div_lt_iff₀ (mul_pos hPpos hδ)] at hn
+  have hexp := Real.add_one_le_exp (n * ((f z).re - ε))
+  nlinarith [hbound n, mul_le_mul_of_nonneg_left hexp hPpos.le]
+
+/-- **Holomorphic functions whose imaginary parts have the same limits at the frontier differ by a
+real constant.** Let `u` and `v` be complex differentiable on a bounded, preconnected open set
+`U ⊆ ℂ`, with the difference of their imaginary parts bounded on `U`, and let `F` be a finite set.
+If this difference tends to `0` along `U` at each point of `frontier U \ F`, then `u` and `v`
+differ by a real constant on `U`. -/
+theorem Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub {u v : ℂ → ℂ}
+    {U F : Set ℂ} (hUo : IsOpen U) (hUc : IsPreconnected U) (hUb : Bornology.IsBounded U)
+    (hF : F.Finite) (hu : DifferentiableOn ℂ u U) (hv : DifferentiableOn ℂ v U)
+    (hb : Bornology.IsBounded ((fun z => (u z).im - (v z).im) '' U))
+    (him : ∀ q ∈ frontier U \ F, Tendsto (fun w => (u w).im - (v w).im) (𝓝[U] q) (𝓝 0)) :
+    ∃ c : ℝ, EqOn u (fun z => v z + c) U := by
+  rcases U.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, by simp⟩
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hb
+  -- `re (± I (u - v)) = ∓ (im u - im v)` satisfies the maximum principle on both sides
+  have hside (s : ℝ) (hs : s = 1 ∨ s = -1) (z : ℂ) (hz : z ∈ U) :
+      s * -((u z).im - (v z).im) ≤ 0 := by
+    have hre (w : ℂ) : ((s * I) * (u w - v w)).re = s * -((u w).im - (v w).im) := by
+      simp [mul_re, sub_re, sub_im]
+      ring
+    rw [← hre]
+    refine Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le hUo hUb hF
+      ((hu.sub hv).const_mul _) ⟨C, ?_⟩ (fun q hq ε hε => ?_) hz
+    · rintro _ ⟨w, hw, rfl⟩
+      simp only [Pi.sub_apply]
+      rw [hre]
+      have := hC _ ⟨w, hw, rfl⟩
+      rw [Real.norm_eq_abs] at this
+      rcases hs with rfl | rfl <;> linarith [neg_abs_le ((u w).im - (v w).im), le_abs_self
+        ((u w).im - (v w).im)]
+    · have hlim : Tendsto (fun w => s * -((u w).im - (v w).im)) (𝓝[U] q) (𝓝 0) := by
+        simpa using ((him q hq).neg.const_mul s)
+      filter_upwards [hlim.eventually (gt_mem_nhds hε)] with w hw
+      exact (hre w).trans_le hw.le
+  have hdiff (z : ℂ) (hz : z ∈ U) : (u z).im = (v z).im := by
+    have h1 := hside 1 (.inl rfl) z hz
+    have h2 := hside (-1) (.inr rfl) z hz
+    linarith
+  obtain ⟨c, hc⟩ := ((hu.sub hv).analyticOnNhd hUo).eq_const_add_im_mul_I_of_re_eq_const
+    (c₀ := 0) (fun z hz => by simp [hdiff z hz]) hUo ⟨hne, hUc⟩
+  refine ⟨c, fun z hz => ?_⟩
+  have := hc z hz
+  simp only [Pi.sub_apply, ofReal_zero, zero_mul, add_zero] at this
+  simp [← this]
+
 /-- **Holomorphic functions whose imaginary parts agree on the frontier differ by a real
 constant.** Let `u` and `v` be complex differentiable on a bounded, preconnected open set `U` and
 continuous on its closure away from a finite set `F`. If the difference of their imaginary parts is
@@ -265,48 +431,20 @@ theorem Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq {u v : ℂ �
     (hb : Bornology.IsBounded ((fun z => (u z).im - (v z).im) '' U))
     (him : ∀ z ∈ frontier U \ F, (u z).im = (v z).im) :
     ∃ c : ℝ, EqOn u (fun z => v z + c) (closure U \ F) := by
-  rcases U.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, by simp⟩
-  -- `re (± I (u - v)) = ∓ (im u - im v)` satisfies the maximum principle on both sides
-  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hb
-  have hside (ε : ℂ) (hε : ε = I ∨ ε = -I) (z : ℂ) (hz : z ∈ closure U \ F) :
-      (ε * (u z - v z)).re ≤ 0 := by
-    have hre (w : ℂ) : (ε * (u w - v w)).re = ε.im * -((u w).im - (v w).im) := by
-      rcases hε with rfl | rfl <;> simp
-    have hε1 : |ε.im| = 1 := by rcases hε with rfl | rfl <;> simp
-    refine Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos hUb hF
-      ((hu.sub hv).const_mul ε) ((huc.sub hvc).const_mul ε) ⟨C, ?_⟩ (fun w hw => ?_) hz
-    · rintro _ ⟨w, hw, rfl⟩
-      simp only [Pi.sub_apply]
-      rw [hre]
-      have := hC _ ⟨w, hw, rfl⟩
-      rw [Real.norm_eq_abs] at this
-      calc ε.im * -((u w).im - (v w).im) ≤ |ε.im * -((u w).im - (v w).im)| := le_abs_self _
-        _ = |(u w).im - (v w).im| := by rw [abs_mul, hε1, abs_neg, one_mul]
-        _ ≤ C := this
-    · simp only [Pi.sub_apply]
-      rw [hre, him w hw, sub_self, neg_zero, mul_zero]
-  have hdiff (z : ℂ) (hz : z ∈ closure U \ F) : (u z).im = (v z).im := by
-    have h1 := hside I (.inl rfl) z hz
-    have h2 := hside (-I) (.inr rfl) z hz
-    simp only [mul_re, I_re, I_im, neg_re, neg_im, sub_re, sub_im] at h1 h2
-    linarith
-  -- the imaginary parts agree on `U`, since `U \ F` is dense in `U`
-  have hcont : ContinuousOn (fun z => (u z).im - (v z).im) U :=
-    (continuous_im.comp_continuousOn hu.continuousOn).sub
-      (continuous_im.comp_continuousOn hv.continuousOn)
-  have hdense : U ⊆ closure (U ∩ Fᶜ) :=
-    (hF.countable.dense_compl ℂ).open_subset_closure_inter hUo
-  have hU0 : EqOn (fun z => (u z).im - (v z).im) 0 U :=
-    EqOn.of_subset_closure (s := U ∩ Fᶜ)
-      (fun z hz => sub_eq_zero.mpr (hdiff z ⟨subset_closure hz.1, hz.2⟩)) hcont continuousOn_const
-      inter_subset_left hdense
-  obtain ⟨c, hc⟩ := ((hu.sub hv).analyticOnNhd hUo).eq_const_add_im_mul_I_of_re_eq_const
-    (c₀ := 0) (fun z hz => by simpa using hU0 hz) hUo ⟨hne, hUc⟩
-  refine ⟨c, EqOn.of_subset_closure (s := U ∩ Fᶜ) (fun z hz => ?_) huc
+  -- continuity turns the frontier values into limits along `U`
+  obtain ⟨c, hc⟩ := Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub hUo hUc
+    hUb hF hu hv hb fun q hq => by
+      have hq' : q ∈ closure U \ F := ⟨frontier_subset_closure hq.1, hq.2⟩
+      have hlim : Tendsto (fun w => (u w).im - (v w).im) (𝓝[closure U \ F] q) (𝓝 0) := by
+        have h : ContinuousWithinAt (fun w => (u w).im - (v w).im) (closure U \ F) q :=
+          ((continuous_im.comp_continuousOn huc).sub (continuous_im.comp_continuousOn hvc)) q hq'
+        rwa [ContinuousWithinAt, him q hq, sub_self] at h
+      refine hlim.mono_left (nhdsWithin_le_of_mem ?_)
+      filter_upwards [mem_nhdsWithin_of_mem_nhds (hF.isClosed.isOpen_compl.mem_nhds hq.2),
+        self_mem_nhdsWithin] with w hwF hwU
+      exact ⟨subset_closure hwU, hwF⟩
+  -- the identity extends from `U` to `closure U \ F`, in which `U \ F` is dense
+  refine ⟨c, EqOn.of_subset_closure (s := U ∩ Fᶜ) (fun z hz => hc hz.1) huc
     (hvc.add continuousOn_const) (fun z hz => ⟨subset_closure hz.1, hz.2⟩) fun z hz => ?_⟩
-  · have := hc z hz.1
-    simp only [Pi.sub_apply, ofReal_zero, zero_mul, add_zero] at this
-    simp [← this]
-  · rw [inter_comm]
-    exact hF.isClosed.isOpen_compl.inter_closure ⟨hz.2, hz.1⟩
+  rw [inter_comm]
+  exact hF.isClosed.isOpen_compl.inter_closure ⟨hz.2, hz.1⟩

@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Rectangle
 public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Fiber
+import TauCeti.Analysis.Complex.AbsMax
 import TauCeti.Analysis.Complex.StripEnd
 import TauCeti.Data.Sym.Pair
+import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Strip
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.Maps.Proper.Frontier
 
@@ -53,6 +55,18 @@ size (`TauCeti.basepointIntersectionNumber_eq_indicator_of_forall_mem_iff`): the
 which `v` meets `V_p` is `u p`, transversally, also when `p` is the branch point `b` and `v (u p)`
 is the double point `{b, b}`. The multiplicity of `u` at `p` does not enter.
 
+Conversely, the ends and the domain determine the disc up to translation, among all holomorphic
+discs in `Sym² ℂ` with boundary on the tori, without assuming that they come from a double cover
+(`TauCeti.exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two`). By the fibre-map
+theorem `TauCeti.exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator`, each
+such disc `v` is the curve of unordered fibres of a holomorphic map `u : Ω → strip` whose imaginary
+part tends to `0` along the sides of `Ω` on the curves of the lower line and to `1` along those on
+the curves of the upper line. Two such maps have imaginary parts with the same limits at the
+frontier away from the corners, so by the maximum principle they differ by a real translation
+(`Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub`). An unordered pair is
+determined by the set of its points (`Sym.eq_of_forall_mem_iff_two`), so the discs, which list the
+fibres of the two maps, differ by the same translation.
+
 ## Main results
 
 * `TauCeti.exists_contMDiffOn_sym_two_of_mapsTo_strip`: for a holomorphic double cover `u` of the
@@ -72,13 +86,15 @@ is the double point `{b, b}`. The multiplicity of `u` at `p` does not enter.
   the rectangle lie alternately on closed sets `A` and `B`, those on `A` covered by disjoint closed
   sets `Tα 0 ∋ x₁` and `Tα 1 ∋ x₂` and those on `B` by `Tβ 0 ∋ x₁` and `Tβ 1 ∋ x₂`, such a map `v`
   sending one boundary line of the strip into `Sym.pi Tα` and the other into `Sym.pi Tβ`.
+* `TauCeti.exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two`: two holomorphic
+  discs in `Sym² ℂ` with the same ends, boundary lines on the same tori and the same domain differ
+  by a real translation.
 
 Which two sides of the rectangle carry the two boundary lines of the strip is settled for the
 double cover `u` in `TauCeti.exists_mapsTo_frontier_diff_setOf_im_eq_of_isJordanCurve_frontier`.
 The double cover `u` is unique up to translation among strip maps of `Ω` with the same side
 labelling and the same negative corner (`TauCeti.exists_eqOn_add_of_mapsTo_frontier_diff`). The
-uniqueness of `v` up to translation among all holomorphic discs with the same ends and domain, and
-the surjectivity of the linearized operator at `v`, are not addressed here.
+surjectivity of the linearized operator at `v` is not addressed here.
 
 ## References
 
@@ -490,5 +506,82 @@ theorem exists_contMDiffOn_sym_two_mapsTo_symPi_of_isJordanCurve_frontier {Ω A 
       (fun w hw h => one_ne_zero ((hB₁ hw : (u w).im = 1).symm.trans h)) hTβ hTβ₀₁ hβ hx₁.2 hx₂.2,
       hline (.inr rfl) hA hB hAB hcorners
       (fun w hw h => zero_ne_one ((hA₀ hw : (u w).im = 0).symm.trans h)) hTα hTα₀₁ hα hx₁.1 hx₂.1⟩
+
+/-! ### Uniqueness up to translation -/
+
+/-- **A holomorphic disc in `Sym² ℂ` is determined up to translation by its ends and its domain.**
+Let `Ω` be a bounded, preconnected open set equal to the interior of its closure, such as a
+rectangle of a Heegaard diagram, and let `Tα` and `Tβ` be pairs of sets, such as two `α`-curves and
+two `β`-curves, whose union has empty interior and whose unions meet on the frontier of `Ω` only at
+points of the unordered pairs `a` and `b`, which have no common point. Let `v₁` and `v₂` be strips
+in `Sym² ℂ`, continuous on the closed strip `0 ≤ Im z ≤ 1` and holomorphic on the open strip, with
+lower line on `Sym.pi Tα`, upper line on `Sym.pi Tβ`, and limits `a` and `b` at their ends. If both
+meet each basepoint divisor `V_p` with multiplicity `1` if `p ∈ Ω` and `0` otherwise, then they
+differ by a real translation on the closed strip. -/
+theorem exists_eqOn_add_of_basepointIntersectionNumber_eq_indicator_sym_two {Ω : Set ℂ}
+    (hΩo : IsOpen Ω) (hΩc : IsPreconnected Ω) (hΩb : Bornology.IsBounded Ω)
+    (hΩi : interior (closure Ω) = Ω) {Tα Tβ : Fin 2 → Set ℂ}
+    (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅) {a b : Sym ℂ 2} (hab : ∀ p, p ∉ a ∨ p ∉ b)
+    (hαβ : frontier Ω ∩ ((⋃ i, Tα i) ∩ ⋃ i, Tβ i) ⊆ {p | p ∈ a ∨ p ∈ b})
+    {v₁ v₂ : ℂ → Sym ℂ 2}
+    (hv₁c : ContinuousOn v₁ {z | z.im ∈ Icc 0 1})
+    (hv₁d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) v₁ {z | z.im ∈ Ioo 0 1})
+    (hv₁α : MapsTo v₁ {z | z.im = 0} (Sym.pi Tα)) (hv₁β : MapsTo v₁ {z | z.im = 1} (Sym.pi Tβ))
+    (hv₁a : Tendsto v₁ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
+    (hv₁b : Tendsto v₁ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
+    (hv₁ : ∀ p, basepointIntersectionNumber p v₁ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p)
+    (hv₂c : ContinuousOn v₂ {z | z.im ∈ Icc 0 1})
+    (hv₂d : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 2)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 2 → ℂ) v₂ {z | z.im ∈ Ioo 0 1})
+    (hv₂α : MapsTo v₂ {z | z.im = 0} (Sym.pi Tα)) (hv₂β : MapsTo v₂ {z | z.im = 1} (Sym.pi Tβ))
+    (hv₂a : Tendsto v₂ (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 a))
+    (hv₂b : Tendsto v₂ (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 b))
+    (hv₂ : ∀ p, basepointIntersectionNumber p v₂ {z | z.im ∈ Ioo 0 1} = Ω.indicator 1 p) :
+    ∃ c : ℝ, EqOn v₁ (fun z => v₂ (z + c)) {z | z.im ∈ Icc 0 1} := by
+  obtain ⟨u₁, hu₁d, hu₁S, hu₁, hu₁0, hu₁1⟩ :=
+    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩo hΩi hT hab
+      hv₁c hv₁d hv₁α hv₁β hv₁a hv₁b hv₁
+  obtain ⟨u₂, hu₂d, hu₂S, hu₂, hu₂0, hu₂1⟩ :=
+    exists_differentiableOn_mem_iff_of_basepointIntersectionNumber_eq_indicator hΩo hΩi hT hab
+      hv₂c hv₂d hv₂α hv₂β hv₂a hv₂b hv₂
+  -- the two maps `Ω → strip` have the same boundary lines, so they differ by a translation
+  have hF : {p | p ∈ a ∨ p ∈ b}.Finite :=
+    ((Multiset.finite_toSet (a : Multiset ℂ)).union (Multiset.finite_toSet (b : Multiset ℂ)))
+  have hb : Bornology.IsBounded ((fun p => (u₁ p).im - (u₂ p).im) '' Ω) := by
+    refine (Metric.isBounded_Icc (-1 : ℝ) 1).subset ?_
+    rintro _ ⟨p, hp, rfl⟩
+    have h₁ := hu₁S hp
+    have h₂ := hu₂S hp
+    simp only [mem_ofPred_eq, mem_Ioo] at h₁ h₂
+    exact ⟨by linarith, by linarith⟩
+  have him (q : ℂ) (hq : q ∈ frontier Ω \ {p | p ∈ a ∨ p ∈ b}) :
+      Tendsto (fun p => (u₁ p).im - (u₂ p).im) (𝓝[Ω] q) (𝓝 0) := by
+    have hqa : q ∉ a := fun h => hq.2 (.inl h)
+    have hqb : q ∉ b := fun h => hq.2 (.inr h)
+    by_cases hqβ : ∀ i, q ∉ Tβ i
+    · simpa using (hu₁0 q hq.1 hqa hqb hqβ).sub (hu₂0 q hq.1 hqa hqb hqβ)
+    · push Not at hqβ
+      obtain ⟨j, hj⟩ := hqβ
+      have hqα : ∀ i, q ∉ Tα i := fun i hi =>
+        hq.2 (hαβ ⟨hq.1, mem_iUnion.2 ⟨i, hi⟩, mem_iUnion.2 ⟨j, hj⟩⟩)
+      simpa using (hu₁1 q hq.1 hqa hqb hqα).sub (hu₂1 q hq.1 hqa hqb hqα)
+  obtain ⟨c, hc⟩ := Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_tendsto_im_sub hΩo hΩc hΩb
+    hF hu₁d hu₂d hb him
+  -- so the tuples agree on the open strip, and by continuity on the closed strip
+  refine ⟨-c, EqOn.of_subset_closure (s := {z | z.im ∈ Ioo 0 1}) (fun z hz => ?_) hv₁c
+    (hv₂c.comp (continuous_id.add continuous_const).continuousOn fun z hz => by simpa using hz)
+    (fun z hz => Ioo_subset_Icc_self hz) ?_⟩
+  · have hz' : (z + ((-c : ℝ) : ℂ)).im ∈ Ioo 0 1 := by simpa using hz
+    refine Sym.eq_of_forall_mem_iff_two fun p => ?_
+    rw [hu₁ z hz, hu₂ _ hz']
+    refine and_congr_right fun hp => ?_
+    have h := hc hp
+    simp only at h
+    rw [h]
+    push_cast
+    constructor <;> intro h' <;> linear_combination h'
+  · simp only [← mem_preimage, ofPred_mem_eq]
+    rw [closure_preimage_im, closure_Ioo zero_ne_one]
 
 end TauCeti

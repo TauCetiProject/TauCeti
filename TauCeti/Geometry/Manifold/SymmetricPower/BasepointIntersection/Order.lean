@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Polynomial.SymmetricPower
+import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 
 /-!
 # The intersection order of a curve with the basepoint divisor
@@ -37,6 +39,12 @@ of `u` with `V_z` (`TauCeti.finite_basepointDivisor_intersections_of_isPreconnec
 which is positive. That sum is `TauCeti.basepointIntersectionNumber`; identifying it with the
 topological intersection number of the homotopy class of `u` with `V_z` is not formalized.
 
+For a curve in `Sym^n ℂ` there is a global equation of `V_p`: a tuple contains `p` exactly when its
+monic polynomial vanishes at `p`. So the intersection order at `w` is the order of vanishing of
+`t ↦ ∏_{a ∈ f t} (p - a)` at `w`
+(`TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`), since the elementary
+symmetric coordinates of `Sym ℂ n` are analytic in every chosen chart, with analytic inverse.
+
 ## Main declarations
 
 * `TauCeti.basepointIntersectionOrder`: the intersection order of a curve with `V_z` at `w`.
@@ -53,12 +61,14 @@ topological intersection number of the homotopy class of `u` with `V_z` is not f
   exactly when the curve lies in `V_z` near `w`.
 * `TauCeti.basepointIntersectionOrder_comp`: the order is unchanged by a holomorphic
   reparametrization with nonzero derivative.
+* `TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`: in `Sym^n ℂ`, the order is
+  that of `t ↦ ∏_{a ∈ f t} (p - a)`.
 -/
 
 public section
 
 open Filter
-open scoped Manifold Topology
+open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
@@ -318,6 +328,150 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds (mem_symChartAt_source _))]
     with t ht
   rw [sub_neg_eq_add, hval _ ht]
+
+/-! ### Curves in a symmetric power of the plane -/
+
+/-- The elementary symmetric coordinates of `Sym ℂ n` are analytic in the chosen chart at `s`, near
+the image of a tuple of its source. -/
+private theorem analyticAt_coeffEquiv_comp_symChartAt_symm {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) :
+    AnalyticAt ℂ (fun c => Sym.coeffEquiv ℂ n ((symChartAt (K := ℂ) s).symm c))
+      (symChartAt (K := ℂ) s x) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  set C := symChartAt (K := ℂ) s
+  have hC : C ∈ IsManifold.maximalAtlas 𝓘(ℂ, Fin n → ℂ) ω (Sym ℂ n) := by
+    simpa [C] using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) s
+  have h := ((contMDiffOn_of_mem_maximalAtlas (Sym.coeffHomeomorph_mem_maximalAtlas n)).comp
+    (contMDiffOn_symm_of_mem_maximalAtlas hC) (fun _ _ => trivial)).contDiffOn
+  refine ((h.contDiffAt (C.open_target.mem_nhds (C.map_source hx))).analyticAt).congr ?_
+  exact .of_forall fun c => by simp [Sym.coeffHomeomorph_apply]
+
+/-- The chosen chart at `s` is analytic in the elementary symmetric coordinates of `Sym ℂ n`, near
+the coordinates of a tuple of its source. -/
+private theorem analyticAt_symChartAt_comp_coeffEquiv_symm {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) :
+    AnalyticAt ℂ (fun d => symChartAt (K := ℂ) s ((Sym.coeffEquiv ℂ n).symm d))
+      (Sym.coeffEquiv ℂ n x) := by
+  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n)
+  have := isManifold_symChartedSpace (α := ℂ) (n := n)
+  set C := symChartAt (K := ℂ) s
+  have hC : C ∈ IsManifold.maximalAtlas 𝓘(ℂ, Fin n → ℂ) ω (Sym ℂ n) := by
+    simpa [C] using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ, Fin n → ℂ)) (n := ω) s
+  have hcont : Continuous fun d => (Sym.coeffEquiv ℂ n).symm d :=
+    (Sym.coeffHomeomorph ℂ n).symm.continuous.congr (Sym.coeffHomeomorph_symm_apply ℂ n)
+  set U := {d | (Sym.coeffEquiv ℂ n).symm d ∈ C.source}
+  have h := ((contMDiffOn_of_mem_maximalAtlas hC).comp
+    ((contMDiffOn_symm_of_mem_maximalAtlas (Sym.coeffHomeomorph_mem_maximalAtlas n)).mono
+      (Set.subset_univ U)) (fun d (hd : d ∈ U) => by
+        simpa [Sym.coeffHomeomorph_symm_apply, U] using hd)
+    ).contDiffOn
+  have hU : U ∈ 𝓝 (Sym.coeffEquiv ℂ n x) :=
+    hcont.continuousAt.preimage_mem_nhds (C.open_source.mem_nhds (by simpa using hx))
+  exact ((h.contDiffAt hU).analyticAt).congr
+    (.of_forall fun d => by simp [Sym.coeffHomeomorph_symm_apply])
+
+/-- A function `G` of the elementary symmetric coordinates with nonzero differential at the
+coordinates of `x` still has nonzero differential when read in the chosen chart at `s`, since the
+change of coordinates has an analytic inverse near `x`. -/
+private theorem fderiv_comp_coeffEquiv_comp_symChartAt_symm_ne_zero {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) {G : (Fin n → ℂ) → ℂ}
+    (hG : DifferentiableAt ℂ G (Sym.coeffEquiv ℂ n x))
+    (hG' : fderiv ℂ G (Sym.coeffEquiv ℂ n x) ≠ 0) :
+    fderiv ℂ (fun c => G (Sym.coeffEquiv ℂ n ((symChartAt (K := ℂ) s).symm c)))
+      (symChartAt (K := ℂ) s x) ≠ 0 := by
+  set C := symChartAt (K := ℂ) s
+  set T : (Fin n → ℂ) → Fin n → ℂ := fun c => Sym.coeffEquiv ℂ n (C.symm c)
+  set S : (Fin n → ℂ) → Fin n → ℂ := fun d => C ((Sym.coeffEquiv ℂ n).symm d)
+  have hTx : T (C x) = Sym.coeffEquiv ℂ n x := by simp only [T, C.left_inv hx]
+  have hTa := analyticAt_coeffEquiv_comp_symChartAt_symm hx
+  have hSa := analyticAt_symChartAt_comp_coeffEquiv_symm hx
+  have hST : S (Sym.coeffEquiv ℂ n x) = C x := by simp [S]
+  -- `T ∘ S` is the identity near the coordinates of `x`, so `T` has surjective differential
+  have hcont : Continuous fun d => (Sym.coeffEquiv ℂ n).symm d :=
+    (Sym.coeffHomeomorph ℂ n).symm.continuous.congr (Sym.coeffHomeomorph_symm_apply ℂ n)
+  have hTS : (fun d => T (S d)) =ᶠ[𝓝 (Sym.coeffEquiv ℂ n x)] id := by
+    filter_upwards [hcont.continuousAt.preimage_mem_nhds (C.open_source.mem_nhds
+      (by simpa using hx))] with d hd
+    simp [T, S, C.left_inv hd]
+  have hid : (fderiv ℂ T (C x)).comp (fderiv ℂ S (Sym.coeffEquiv ℂ n x)) =
+      ContinuousLinearMap.id ℂ _ := by
+    have hTa' : DifferentiableAt ℂ T (S (Sym.coeffEquiv ℂ n x)) := by
+      rw [hST]
+      exact hTa.differentiableAt
+    have h := fderiv_comp (Sym.coeffEquiv ℂ n x) hTa' hSa.differentiableAt
+    rw [hST] at h
+    rw [← h]
+    exact hTS.fderiv_eq.trans fderiv_id
+  intro h0
+  have hG₀ : DifferentiableAt ℂ G (T (C x)) := by
+    rw [hTx]
+    exact hG
+  rw [show (fun c => G (Sym.coeffEquiv ℂ n (C.symm c))) = G ∘ T from rfl,
+    fderiv_comp (C x) hG₀ hTa.differentiableAt] at h0
+  rw [show T (C x) = Sym.coeffEquiv ℂ n x from hTx] at h0
+  apply hG'
+  rw [← ContinuousLinearMap.comp_id (fderiv ℂ G _), ← hid, ← ContinuousLinearMap.comp_assoc, h0,
+    ContinuousLinearMap.zero_comp]
+
+/-- For `n ≠ 0`, the value `p ^ n + ∑ i, d i * p ^ i` at `p` of the monic polynomial with lower
+coefficients `d` has nonzero differential in `d`: its derivative along the constant coefficient
+is `1`. -/
+private theorem fderiv_eval_monicOfCoeff_ne_zero (hn : n ≠ 0) (p : ℂ) (d : Fin n → ℂ) :
+    fderiv ℂ (fun d : Fin n → ℂ => (Polynomial.monicOfCoeff d).eval p) d ≠ 0 := by
+  have h : (fun d : Fin n → ℂ => (Polynomial.monicOfCoeff d).eval p) =
+      fun d => p ^ n + ∑ i : Fin n, d i * p ^ (i : ℕ) := funext fun d =>
+    Polynomial.eval_monicOfCoeff d p
+  have hsum : HasFDerivAt (fun d : Fin n → ℂ => ∑ i : Fin n, d i * p ^ (i : ℕ))
+      (∑ i : Fin n, p ^ (i : ℕ) •
+        ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n => ℂ) i) d :=
+    HasFDerivAt.fun_sum fun i _ => (hasFDerivAt_apply i d).mul_const _
+  rw [h, (hsum.const_add _).fderiv]
+  intro h0
+  have h1 := congrArg (fun L => L (Pi.single ⟨0, Nat.pos_of_ne_zero hn⟩ 1)) h0
+  simp [Pi.single_apply] at h1
+
+/-- **The intersection order in the plane is the order of `∏ (p - a)`.** Let `f` be a curve in
+`Sym^n ℂ`, continuous at `w` and holomorphic there in the chosen elementary-symmetric chart. Its
+intersection order with the basepoint divisor `V_p` at `w` is the order of vanishing at `w` of
+`t ↦ ∏_{a ∈ f t} (p - a)`, the monic polynomial of the tuple `f t` evaluated at `p`. -/
+theorem basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic {f : ℂ → Sym ℂ n} {w : ℂ}
+    (hf : ContinuousAt f w) (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (p : ℂ) :
+    basepointIntersectionOrder p f w =
+      analyticOrderAt (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w := by
+  by_cases hz : f w ∈ Sym.basepointDivisor p
+  swap
+  · rw [basepointIntersectionOrder_eq_zero_of_notMem hz, eq_comm, analyticOrderAt_eq_zero]
+    exact Or.inr fun h0 =>
+      hz (Sym.mem_basepointDivisor.2 (Sym.mem_coe.1 (Sym.mem_iff_isRoot.2 h0)))
+  set C := symChartAt (K := ℂ) (f w)
+  have h₀ : f w ∈ C.source := mem_symChartAt_source _
+  have hn : n ≠ 0 := by
+    rintro rfl
+    have h := Sym.mem_basepointDivisor.1 hz
+    rw [Sym.eq_nil_of_card_zero (f w)] at h
+    exact Sym.notMem_nil p h
+  -- In `C`, the divisor `V_p` is cut out by `G ∘ T`, with `T` the change of coordinates to the
+  -- elementary symmetric ones and `G d = p ^ n + ∑ i, d i * p ^ i`.
+  set G : (Fin n → ℂ) → ℂ := fun d => (Polynomial.monicOfCoeff d).eval p
+  have hGa (d : Fin n → ℂ) : AnalyticAt ℂ G d :=
+    TauCeti.Polynomial.analyticAt_linearMap_monicOfCoeff (Polynomial.leval p) d
+  have hH (c : Fin n → ℂ) :
+      (Sym.toMonic (C.symm c) : Polynomial ℂ).eval p = G (Sym.coeffEquiv ℂ n (C.symm c)) := by
+    simp only [G, Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
+  have hHz : ∀ᶠ x in 𝓝 (f w), x ∈ Sym.basepointDivisor p →
+      G (Sym.coeffEquiv ℂ n (C.symm (C x))) = 0 := by
+    filter_upwards [C.open_source.mem_nhds h₀] with x hx hxz
+    rw [← hH, C.left_inv hx, ← Polynomial.IsRoot.def, ← Sym.mem_iff_isRoot, Sym.mem_coe]
+    exact Sym.mem_basepointDivisor.1 hxz
+  rw [basepointIntersectionOrder_eq_analyticOrderAt hf h₀ ha hz
+    ((hGa _).comp (analyticAt_coeffEquiv_comp_symChartAt_symm h₀))
+    (fderiv_comp_coeffEquiv_comp_symChartAt_symm_ne_zero h₀ (hGa _).differentiableAt
+      (fderiv_eval_monicOfCoeff_ne_zero hn p _)) hHz]
+  refine analyticOrderAt_congr ?_
+  filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds h₀)] with t ht
+  rw [Function.comp_apply, ← hH, C.left_inv ht]
 
 end TauCeti
 
