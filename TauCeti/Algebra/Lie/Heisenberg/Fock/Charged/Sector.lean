@@ -112,28 +112,18 @@ theorem chargeCarrier_ext {x y : ChargeCarrier R H L}
     (h : ∀ mu, chargeComponent mu x = chargeComponent mu y) : x = y :=
   injective_pi_chargeComponent (funext h)
 
-/-- Every state is the finite sum of its included charge components. -/
-theorem sum_chargeSector_finsuppScalarRight [DecidableEq L] (x : ChargeCarrier R H L) :
-    (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
-      (fun mu p => chargeSector mu p) = x := by
-  classical
-  let e := TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L
-  have hs := congrArg e.symm ((e x).sum_single)
-  simpa only [map_finsuppSum, e, LinearEquiv.symm_apply_apply,
-    TensorProduct.finsuppScalarRight_symm_apply_single,
-    ← chargeSector_apply] using hs
-
 /-- Linear maps out of the charged carrier agree if they agree on every sector inclusion. -/
 theorem chargeCarrier_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
     {f g : ChargeCarrier R H L →ₗ[R] M}
     (h : ∀ mu p, f (chargeSector mu p) = g (chargeSector mu p)) : f = g := by
   classical
-  apply LinearMap.ext
-  intro x
-  rw [← sum_chargeSector_finsuppScalarRight x, map_finsuppSum, map_finsuppSum]
-  apply Finsupp.sum_congr
-  intro mu _
-  exact h mu _
+  let e := TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L
+  have he : f.comp e.symm.toLinearMap = g.comp e.symm.toLinearMap := by
+    apply Finsupp.lhom_ext
+    intro mu p
+    simpa only [chargeSector, LinearMap.comp_apply, Finsupp.lsingle_apply] using h mu p
+  simpa only [LinearMap.comp_assoc, LinearEquiv.symm_comp, LinearMap.comp_id] using
+    (e.comp_toLinearMap_symm_eq (g.comp e.symm.toLinearMap) f).mp he
 
 /-- Project onto the copy of oscillator Fock space at a given charge. -/
 def chargeProjector (mu : L) : Module.End R (ChargeCarrier R H L) :=
@@ -177,7 +167,8 @@ variable [AddGroup L]
 theorem carrierShift_chargeSector (lam mu : L) (p : HeisenbergFockSpace R H) :
     carrierShift lam (chargeSector mu p) = chargeSector (mu + lam) p := by
   classical
-  simp only [chargeSector_apply, carrierShift_tmul, Finsupp.translateDomain_single]
+  simp only [chargeSector_apply, carrierShift_tmul, Finsupp.domLCongr_single,
+    Equiv.coe_addRight]
 
 /-- Extracting the translated component after a shift recovers the original component. -/
 theorem chargeComponent_add_carrierShift (lam mu : L) (x : ChargeCarrier R H L) :
@@ -219,9 +210,13 @@ theorem chargeComponent_rTensor (mu : L) (A : Module.End R (HeisenbergFockSpace 
     (x : ChargeCarrier R H L) :
     chargeComponent mu (A.rTensor (L →₀ R) x) = A (chargeComponent mu x) := by
   classical
-  induction x using TensorProduct.inductionOn with
-  | tmul p c => simp only [LinearMap.rTensor_tmul, chargeComponent_tmul, map_smul]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  have hm : (chargeComponent (R := R) (H := H) mu).comp (A.rTensor (L →₀ R)) =
+      A.comp (chargeComponent mu) := by
+    apply chargeCarrier_linearMap_ext
+    intro nu p
+    simp only [LinearMap.comp_apply, chargeSector_apply, LinearMap.rTensor_tmul,
+      chargeComponent_tmul, map_smul]
+  exact LinearMap.congr_fun hm x
 
 
 /-- Component extraction intertwines the zero mode with its scalar charge weight. -/
@@ -230,18 +225,16 @@ theorem chargeComponent_chargeZeroMode (q : L →+ R) (mu : L)
     (x : ChargeCarrier R H L) :
     chargeComponent mu (chargeZeroMode q x) = q mu • chargeComponent mu x := by
   classical
-  induction x using TensorProduct.inductionOn with
-  | tmul p c =>
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c d hc hd => simp only [TensorProduct.tmul_add, map_add, smul_add, hc, hd]
-    | single nu r =>
-      rw [chargeZeroMode_tmul_single, map_smul, chargeComponent_tmul]
-      by_cases hmu : mu = nu
-      · subst nu
-        rw [Finsupp.single_eq_same]
-      · simp only [Finsupp.single_eq_of_ne hmu, zero_smul, smul_zero]
-  | add x y hx hy => simp only [map_add, smul_add, hx, hy]
+  have hm : (chargeComponent (R := R) (H := H) mu).comp (chargeZeroMode q) =
+      q mu • chargeComponent mu := by
+    apply chargeCarrier_linearMap_ext
+    intro nu p
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply, chargeZeroMode_chargeSector, map_smul]
+    by_cases hmu : mu = nu
+    · subst nu
+      simp only [chargeComponent_chargeSector_self]
+    · simp only [chargeComponent_chargeSector_of_ne hmu, smul_zero]
+  exact LinearMap.congr_fun hm x
 
 /-- Component extraction intertwines the zero charged mode with its prescribed eigenvalue. -/
 theorem chargeComponent_chargedMode_zero (B : LinearMap.BilinForm R H)

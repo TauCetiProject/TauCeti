@@ -74,11 +74,13 @@ to the charge coefficients. -/
 theorem chargeZeroMode_tmul (q : L →+ R) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
     chargeZeroMode q (p ⊗ₜ[R] c) =
       p ⊗ₜ[R] (AddMonoidAlgebra.weightDerivation q (AddMonoidAlgebra.ofCoeff c)).coeff := by
-  simp only [chargeZeroMode, Module.End.lTensorAlgHom_apply_apply,
-    TensorProduct.liftAux_tmul, LinearMap.compl₂_apply, TensorProduct.mk_apply,
-    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.coeffLinearEquiv_symm_apply,
-    Derivation.coeFn_coe]
+  -- Expose only the AlgHom.ofLinearMap coercion to the public lTensor bridge.
+  change (((AddMonoidAlgebra.coeffLinearEquiv R).conjAlgEquiv R
+    (AddMonoidAlgebra.weightDerivation q : Module.End R (AddMonoidAlgebra R L))).lTensor
+      (HeisenbergFockSpace R H)) (p ⊗ₜ[R] c) = _
+  simp only [LinearMap.lTensor_tmul, LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+    AddMonoidAlgebra.coeffLinearEquiv_symm_apply, Derivation.coeFn_coe]
 
 
 /-- Every oscillator state of charge `mu` has zero-mode eigenvalue `q mu`. -/
@@ -115,19 +117,21 @@ variable [AddCommGroup L]
 theorem chargeZeroMode_carrierShift (q : L →+ R) (lam : L) (x : ChargeCarrier R H L) :
     chargeZeroMode q (carrierShift lam x) =
       carrierShift lam (chargeZeroMode q x) + q lam • carrierShift lam x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul p c =>
-    induction c using Finsupp.induction_linear with
-    | zero => simp
-    | add c d hc hd =>
-      simp only [TensorProduct.tmul_add, map_add, hc, hd, smul_add]
-      abel
-    | single mu r =>
-      simp only [carrierShift_tmul, Finsupp.translateDomain_single, chargeZeroMode_tmul_single,
-        map_add, map_smul, add_smul]
-  | add x y hx hy =>
-    simp only [map_add, hx, hy, smul_add]
-    abel
+  have h :
+      (chargeZeroMode (H := H) q).comp (carrierShift (R := R) (H := H) lam).toLinearMap =
+        (carrierShift (R := R) (H := H) lam).toLinearMap.comp (chargeZeroMode (H := H) q) +
+          q lam • (carrierShift (R := R) (H := H) lam).toLinearMap := by
+    apply TensorProduct.ext
+    apply LinearMap.ext
+    intro p
+    apply Finsupp.lhom_ext
+    intro mu r
+    simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+      LinearMap.add_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, carrierShift_tmul,
+      Finsupp.domLCongr_single,
+      Equiv.coe_addRight, chargeZeroMode_tmul_single, map_add, map_smul, add_smul]
+  simpa only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun h x
 
 /-- The all-state commutator has the positive sign dictated by `mu ↦ mu + lam`. -/
 theorem chargeZeroMode_carrierShift_commutator (q : L →+ R) (lam : L)

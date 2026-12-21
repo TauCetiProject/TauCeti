@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Algebra.Lie.Heisenberg.Fock.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
-public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
+public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Linear charge shifts on the canonical Fock tensor carrier
 
 The charged carrier is the Heisenberg Fock space tensored with finitely supported charge
-coefficients. Translation of the charge index uses `Finsupp.mapDomain.linearEquiv`;
+coefficients. Translation of the charge index uses `Finsupp.domLCongr`;
 its tensor lift uses `LinearEquiv.lTensor` and acts as the identity on the oscillator factor.
 
 The shift sends charge `mu` to `mu + lam`, sends each charge vacuum to the corresponding
@@ -44,54 +44,54 @@ abbrev ChargeCarrier (R H L : Type*) [CommRing R] [AddCommGroup H] [Module R H] 
 
 variable {R H L : Type*} [CommRing R] [AddCommGroup H] [Module R H] [AddGroup L]
 
-/-- The charge shift by `lam` on the charged carrier, acting as `Finsupp.translateDomain lam`
-on the charge factor and as the identity on the oscillator factor. -/
+/-- The charge shift by `lam` acts as `Finsupp.domLCongr (Equiv.addRight lam)` on the
+charge factor and as the identity on the oscillator factor. -/
 def carrierShift (lam : L) : ChargeCarrier R H L ≃ₗ[R] ChargeCarrier R H L :=
-  (Finsupp.translateDomain (R := R) lam).lTensor (HeisenbergFockSpace R H)
+  (Finsupp.domLCongr (Equiv.addRight lam) : (L →₀ R) ≃ₗ[R] (L →₀ R)).lTensor
+    (HeisenbergFockSpace R H)
 
 /-- A carrier shift acts only on the charge factor of a pure tensor. -/
 @[simp]
 theorem carrierShift_tmul (lam : L) (p : HeisenbergFockSpace R H) (c : L →₀ R) :
-    carrierShift lam (p ⊗ₜ[R] c) = p ⊗ₜ[R] Finsupp.translateDomain (R := R) lam c := by
+    carrierShift lam (p ⊗ₜ[R] c) =
+      p ⊗ₜ[R] (Finsupp.domLCongr (Equiv.addRight lam) : (L →₀ R) ≃ₗ[R] (L →₀ R)) c := by
   unfold carrierShift
   exact LinearEquiv.lTensor_tmul (HeisenbergFockSpace R H)
-    (Finsupp.translateDomain (R := R) lam) p c
+    (Finsupp.domLCongr (Equiv.addRight lam) : (L →₀ R) ≃ₗ[R] (L →₀ R)) p c
 
 /-- The shift by `lam` sends the vacuum at charge `mu` to the vacuum at `mu + lam`. -/
 theorem carrierShift_vacuum (lam mu : L) :
     carrierShift (R := R) (H := H) lam (1 ⊗ₜ[R] Finsupp.single mu 1) =
       1 ⊗ₜ[R] Finsupp.single (mu + lam) 1 := by
-  rw [carrierShift_tmul, Finsupp.translateDomain_single]
-
-/-- The tensor shift composition law holds on the entire carrier. -/
-@[simp]
-theorem carrierShift_carrierShift (lam kap : L) (x : ChargeCarrier R H L) :
-    carrierShift lam (carrierShift kap x) = carrierShift (kap + lam) x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul p c => simp only [carrierShift_tmul, Finsupp.translateDomain_translateDomain]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  rw [carrierShift_tmul, Finsupp.domLCongr_single, Equiv.coe_addRight]
 
 /-- The zero tensor shift is the identity linear equivalence of the charged carrier. -/
 @[simp]
 theorem carrierShift_zero_eq_refl :
     carrierShift (R := R) (H := H) (0 : L) = LinearEquiv.refl R (ChargeCarrier R H L) := by
-  unfold carrierShift
-  rw [Finsupp.translateDomain_zero_eq_refl, LinearEquiv.lTensor_refl]
+  rw [carrierShift, Equiv.addRight_zero, Equiv.Perm.one_def, Finsupp.domLCongr_refl,
+    LinearEquiv.lTensor_refl]
 
 /-- Bundled tensor shifts compose in the same order as their action on charged states. -/
 @[simp]
 theorem carrierShift_trans (lam kap : L) :
     (carrierShift (R := R) (H := H) kap).trans (carrierShift lam) =
       carrierShift (kap + lam) := by
-  unfold carrierShift
-  rw [← LinearEquiv.lTensor_trans, Finsupp.translateDomain_trans]
+  rw [carrierShift, carrierShift, carrierShift, ← LinearEquiv.lTensor_trans,
+    Finsupp.domLCongr_trans, ← Equiv.Perm.mul_def, ← Equiv.addRight_add]
+
+/-- The tensor shift composition law holds on the entire carrier. -/
+@[simp]
+theorem carrierShift_carrierShift (lam kap : L) (x : ChargeCarrier R H L) :
+    carrierShift lam (carrierShift kap x) = carrierShift (kap + lam) x :=
+  DFunLike.congr_fun (carrierShift_trans lam kap) x
 
 /-- The inverse tensor shift translates the charge factor by the negative charge. -/
 @[simp]
 theorem carrierShift_symm (lam : L) :
     (carrierShift (R := R) (H := H) lam).symm = carrierShift (-lam) := by
   unfold carrierShift
-  rw [LinearEquiv.symm_lTensor, Finsupp.translateDomain_symm]
+  rw [LinearEquiv.symm_lTensor, Finsupp.domLCongr_symm, Equiv.addRight_symm]
 
 /-- Every oscillator endomorphism commutes with charge shifts. -/
 theorem carrierShift_rTensor (lam : L) (A : Module.End R (HeisenbergFockSpace R H))
