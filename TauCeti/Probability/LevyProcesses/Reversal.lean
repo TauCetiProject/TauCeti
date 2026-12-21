@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Reversal
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
@@ -42,17 +43,6 @@ open scoped NNReal
 namespace TauCeti.IsLevyProcessInLaw
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : Ω → Cadlag ℝ}
-
-/-- In truncated subtraction, the lengths of `[t - s₂, t - s₁]` and of
-`[min s₁ t, min s₂ t]` agree for `s₁ ≤ s₂`. -/
-private theorem tsub_tsub_tsub_eq_min_tsub_min {t s₁ s₂ : ℝ≥0} (h : s₁ ≤ s₂) :
-    (t - s₁) - (t - s₂) = min s₂ t - min s₁ t := by
-  rcases le_total s₂ t with h₂ | h₂
-  · rw [min_eq_left h₂, min_eq_left (h.trans h₂), tsub_tsub_tsub_cancel_left h₂]
-  · rw [tsub_eq_zero_of_le h₂, tsub_zero, min_eq_right h₂]
-    rcases le_total s₁ t with h₁ | h₁
-    · rw [min_eq_left h₁]
-    · rw [tsub_eq_zero_of_le h₁, min_eq_right h₁, tsub_self]
 
 /-- **Duality of a Lévy process with its reversal**, in finite-dimensional laws: reversed at a
 time `t`, a random càdlàg path which is a Lévy process in law has, at finitely many times, the

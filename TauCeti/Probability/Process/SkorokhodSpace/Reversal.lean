@@ -11,8 +11,8 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # Time reversal of càdlàg paths
 
-For a càdlàg path `x` with values in a normed additive group and a time `t`, the path reversed at
-`t` is
+For a càdlàg path `x` with values in a Hausdorff topological additive group and a time `t`, the
+path reversed at `t` is
 `reverseAt t x s = x t - x ((t - s)-)` for `s < t`, frozen at `x t` from `t` on, where `x (u-)` is
 the left limit of `x` at `u` (Mathlib's `Function.leftLim`, with `x (0-) = x 0`). It reads the
 increments of `x` on `[0, t]` backwards from `t`. Taking left limits, rather than values, is what
@@ -24,7 +24,7 @@ The reversed path has left limit `x t - x (t - s)` at each `0 < s ≤ t`
 (`TauCeti.Cadlag.leftLim_reverseAt_of_le`), so reversing twice at `t` gives back `x` stopped at `t`
 (`TauCeti.Cadlag.reverseAt_reverseAt_apply`), and it depends only on the values of `x` on `[0, t]`
 (`TauCeti.Cadlag.reverseAt_congr`). The reversal is Borel measurable jointly in the time and the
-path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a second-countable state space.
+path (`TauCeti.Cadlag.measurable_reverseAt₂`), for a second-countable normed state space.
 
 Time reversal is the source of the duality between the supremum and the infimum of a Lévy process:
 reversed at `t`, a Lévy path has the law of the path stopped at `t`.
@@ -52,7 +52,11 @@ open scoped NNReal Topology
 
 namespace TauCeti.Cadlag
 
-variable {E : Type*} [NormedAddCommGroup E] {t s : ℝ≥0}
+variable {E : Type*} {t s : ℝ≥0}
+
+section Path
+
+variable [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E] [T2Space E]
 
 /-- Before `t`, the time `t - ·` decreases strictly, so as `s' ↓ s < t` the left limit of a
 càdlàg path at `t - s'` tends to its left limit at `t - s`. -/
@@ -66,6 +70,7 @@ private theorem tendsto_leftLim_tsub_nhdsGT (x : Cadlag E) (t s : ℝ≥0) :
   filter_upwards [self_mem_nhdsWithin] with s' hs'
   exact mem_Iic.2 (tsub_le_tsub_left (le_of_lt (mem_Ioi.1 hs')) t)
 
+omit [T2Space E] in
 /-- As `s' ↑ s ≤ t`, the time `t - s'` decreases strictly to `t - s`, so the left limit of a càdlàg
 path at `t - s'` tends to its value at `t - s`. -/
 private theorem tendsto_leftLim_tsub_nhdsLT (x : Cadlag E) (hst : s ≤ t) :
@@ -142,6 +147,7 @@ theorem leftLim_reverseAt_of_lt (x : Cadlag E) (h : t < s) : leftLim (reverseAt 
   exact (reverseAt_apply_of_le x hs'.1.le).symm
 
 /-- **Reversing twice** at `t` gives back the path stopped at `t`. -/
+@[simp]
 theorem reverseAt_reverseAt_apply (x : Cadlag E) (t s : ℝ≥0) :
     reverseAt t (reverseAt t x) s = x (min s t) := by
   rcases lt_or_ge s t with hst | hts
@@ -166,9 +172,11 @@ theorem reverseAt_congr {x y : Cadlag E} (h : ∀ u ≤ t, x u = y u) :
     rw [reverseAt_apply_of_lt _ hst, reverseAt_apply_of_lt _ hst, h t le_rfl, hl]
   · rw [reverseAt_apply_of_le _ hts, reverseAt_apply_of_le _ hts, h t le_rfl]
 
+end Path
+
 section Measurable
 
-variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
+variable [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- **Time reversal is Borel**, jointly in the reversal time and the path. -/
 theorem measurable_reverseAt₂ : Measurable fun p : ℝ≥0 × Cadlag E ↦ reverseAt p.1 p.2 := by

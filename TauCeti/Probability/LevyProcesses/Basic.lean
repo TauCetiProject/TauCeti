@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LeftLim
 import TauCeti.MeasureTheory.Measure.Update
 import TauCeti.Probability.Independence.Basic
 
@@ -33,7 +34,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
 * `TauCeti.IsLevyProcessInLaw.identDistrib_eval_sub_eval_sub`: increments over intervals of the
   same length have the same law.
-* `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times.
+* `TauCeti.IsLevyProcessInLaw.ae_leftLim_eq`: a Lévy process in law has no fixed jump times, as
+  does every process continuous in probability (`MeasureTheory.TendstoInMeasure.ae_leftLim_eq`).
 * `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
   surely at every time with a Lévy process in law is one.
 * `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
@@ -121,17 +123,8 @@ lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 
 left limit `X u` at `u`: continuity in probability rules out a jump at a deterministic time. (A path
 without a left limit at `u` satisfies this through the fallback value of `Function.leftLim`.) -/
 theorem ae_leftLim_eq (hX : IsLevyProcessInLaw X P) (u : ℝ≥0) :
-    ∀ᵐ ω ∂P, Function.leftLim (fun t ↦ X t ω) u = X u ω := by
-  rcases eq_or_ne u 0 with rfl | hu
-  · exact ae_of_all _ fun ω ↦ leftLim_eq_of_isBot isBot_zero
-  have : (𝓝[<] u).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_iff_ne_zero.2 hu⟩
-  -- Along some sequence of times increasing to `u`, the values converge almost surely to `X u`.
-  have h := TendstoInMeasure.mono (nhdsWithin_le_nhds (s := Set.Iio u)) (hX.tendstoInMeasure u)
-  obtain ⟨ns, hns, hae⟩ := h.exists_seq_tendsto_ae'
-  filter_upwards [hae] with ω hω
-  by_cases hl : ∃ l, Tendsto (fun t ↦ X t ω) (𝓝[<] u) (𝓝 l)
-  · exact tendsto_nhds_unique ((tendsto_leftLim_of_tendsto hl).comp hns) hω
-  · exact leftLim_eq_of_not_tendsto _ hl
+    ∀ᵐ ω ∂P, Function.leftLim (fun t ↦ X t ω) u = X u ω :=
+  (hX.tendstoInMeasure u).ae_leftLim_eq
 
 /-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
 time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/
