@@ -238,7 +238,7 @@ kernel of the pairing of `c` exactly when `a` is in the kernel of the pairing of
 lemma zpow_mem_pairingKernel_iff_of_cubeClass_eq_one (hc : cubeClass c = 1) (a : T ⟶ G) (n : ℤ) :
     a ^ n ∈ pairingKernel c T ↔ a ∈ pairingKernel (c ^ n) T := by
   have hl : pairing c (fst T G ≫ a ^ n) (snd T G) = pairing c (fst T G ≫ a) (snd T G) ^ n := by
-    rw [GrpObj.comp_zpow, ← pairingHom_apply hc, map_zpow, MonoidHom.zpow_apply,
+    rw [GrpObj.comp_zpow, ← pairingHom_apply hc, map_zpow, pow_apply,
       pairingHom_apply]
   rw [mem_pairingKernel_iff, mem_pairingKernel_iff, hl, pairing_zpow]
 

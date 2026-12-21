@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
 
 /-!
 # Deformations of the Hall inner product by power-sum weights
@@ -56,11 +58,22 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   sums are orthogonal, with `⟨p_μ, p_μ⟩_c = z_μ ∏ᵢ c(μᵢ)`.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne`: symmetric functions of different
   degrees are orthogonal.
+* `TauCeti.SymmetricFunction.weightedHallInner_of_of`: in degree `n` the form is the weighted
+  bilinear form of the basis `TauCeti.stablePsumPartBasis`.
 * `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsum_of_stablePsum`:
   `⟨p_m, p_n⟩_c = δ_(mn) n c(n)`.
+* `TauCeti.SymmetricFunction.weightedHallInner_pow_mul_of_of`: multiplying the weights by `aʳ`
+  multiplies the form on symmetric functions of degree `n` by `aⁿ`.
 * `TauCeti.SymmetricFunction.weightedHallInner_congr`: the form depends only on the weights of
   positive part sizes.
 * `TauCeti.SymmetricFunction.weightedHallInner_one`: the weight `1` gives the Hall inner product.
+* `TauCeti.SymmetricFunction.weightedHallInner_psumScale_left`,
+  `TauCeti.SymmetricFunction.weightedHallInner_psumScale_right`,
+  `TauCeti.SymmetricFunction.hallInner_psumScale_left`,
+  `TauCeti.SymmetricFunction.hallInner_psumScale_right`: scaling the power sums by a weight `c'`
+  (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
+  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular
+  `⟨x, y⟩_c = ⟨psumScale c x, y⟩ = ⟨x, psumScale c y⟩`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -75,6 +88,8 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_macdonaldHallInner`: the `(q, t)`-scalar product
   is symmetric, nondegenerate when neither `q` nor `t` is a root of unity, and positive definite
   for `|q| < 1` and `|t| < 1`.
+* `TauCeti.SymmetricFunction.macdonaldHallInner_inv_inv_of_of`: for nonzero `q` and `t`,
+  `⟨f, g⟩_(q⁻¹,t⁻¹) = (t / q)ⁿ ⟨f, g⟩_(q,t)` for symmetric functions `f` and `g` of degree `n`.
 * `TauCeti.SymmetricFunction.jackHallInner_of_stablePsumPart_of_stablePsumPart`,
   `TauCeti.SymmetricFunction.jackHallInner_of_of_of_ne`,
   `TauCeti.SymmetricFunction.jackHallInner_one`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, different
@@ -95,7 +110,8 @@ single power sums follows `TauCeti.SymmetricFunction.hallInner_of_stablePsum_of_
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter VI,
   Section 1: the scalar product `⟨p_λ, p_μ⟩_(q,t) = δ_(λμ) z_λ ∏ᵢ (1 - q^λᵢ) / (1 - t^λᵢ)` and its
-  specialization `q = t` to the Hall inner product; Section 10: the scalar product
+  specialization `q = t` to the Hall inner product; Section 4, (4.14)(iv) and its proof: the
+  scaling `⟨f, g⟩_(q⁻¹,t⁻¹) = (t / q)ⁿ ⟨f, g⟩_(q,t)` in degree `n`; Section 10: the scalar product
   `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)` of the Jack functions.
 -/
 
@@ -190,6 +206,19 @@ theorem weightedHallInner_of_of_of_ne (c : ℕ → R) {m : ℕ} (h : n ≠ m)
   rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
   simp [key]
 
+/-- **The weighted form in degree `n`** is the weighted bilinear form of the power-sum basis of the
+symmetric functions of degree `n`, for the weights `μ ↦ z_μ ∏ᵢ c(μᵢ)`. -/
+theorem weightedHallInner_of_of (c : ℕ → R) (f g : stableSymmetricSubmodule R n) :
+    weightedHallInner R c (of _ n f) (of _ n g) =
+      (stablePsumPartBasis R n).weightedToDual
+        (fun μ => (zPart μ : R) * (μ.parts.map c).prod) f g := by
+  have h : (weightedHallInner R c).compl₁₂ (lof R ℕ _ n) (lof R ℕ _ n) =
+      (stablePsumPartBasis R n).weightedToDual fun μ => (zPart μ : R) * (μ.parts.map c).prod :=
+    LinearMap.BilinForm.ext_basis (stablePsumPartBasis R n) fun μ ν => by
+      rw [LinearMap.compl₁₂_apply, Module.Basis.weightedToDual_apply]
+      simp [lof_eq_of]
+  simpa only [LinearMap.compl₁₂_apply, lof_eq_of] using LinearMap.congr_fun₂ h f g
+
 /-- **The single power sums are orthogonal for the weighted form**: `⟨p_m, p_n⟩_c = δ_(mn) n c(n)`
 for positive `m` and `n`, since `z_((n)) = n`. -/
 theorem weightedHallInner_of_stablePsum_of_stablePsum (c : ℕ → R) {m : ℕ} (hm : m ≠ 0)
@@ -202,6 +231,25 @@ theorem weightedHallInner_of_stablePsum_of_stablePsum (c : ℕ → R) {m : ℕ} 
       ite_eq_left rfl, zPart_indiscrete hm, Nat.Partition.indiscrete_parts hm,
       Multiset.map_singleton, Multiset.prod_singleton]
   · exact weightedHallInner_of_of_of_ne c h _ _
+
+/-- **Multiplying the weights by `aʳ` multiplies the form by `aⁿ` in degree `n`**:
+`⟨f, g⟩_c' = aⁿ ⟨f, g⟩_c` for symmetric functions `f` and `g` of degree `n`, where
+`c'(r) = aʳ c(r)`. -/
+theorem weightedHallInner_pow_mul_of_of (a : R) (c : ℕ → R) (f g : stableSymmetricSubmodule R n) :
+    weightedHallInner R (fun r => a ^ r * c r) (of _ n f) (of _ n g) =
+      a ^ n * weightedHallInner R c (of _ n f) (of _ n g) := by
+  -- on the power sums of degree `n`, `∏ᵢ (a^μᵢ c(μᵢ)) = a^(∑ᵢ μᵢ) ∏ᵢ c(μᵢ) = aⁿ ∏ᵢ c(μᵢ)`
+  have key (μ ν : n.Partition) :
+      weightedHallInner R (fun r => a ^ r * c r) (lof R ℕ _ n (stablePsumPart R μ))
+        (lof R ℕ _ n (stablePsumPart R ν)) =
+      a ^ n * weightedHallInner R c (lof R ℕ _ n (stablePsumPart R μ))
+        (lof R ℕ _ n (stablePsumPart R ν)) := by
+    simp only [lof_eq_of, weightedHallInner_of_stablePsumPart_of_stablePsumPart,
+      Multiset.prod_map_mul, Multiset.prod_map_pow_eq_pow_sum μ.parts fun r => r, Multiset.map_id',
+      μ.parts_sum, mul_ite, mul_zero]
+    split_ifs <;> ring
+  rw [eq_sum_smul_stablePsumPart f, eq_sum_smul_stablePsumPart g, ← lof_eq_of R, ← lof_eq_of R]
+  simp [key, Finset.mul_sum, mul_left_comm (a ^ n)]
 
 /-- **The weighted form is nondegenerate when the weights are non-zero-divisors**: if `c(r)` is a
 non-zero-divisor for every `r ≥ 1`, then so is every `z_μ ∏ᵢ c(μᵢ)`, since `z_μ` is a unit in the
@@ -226,6 +274,38 @@ theorem posDef_toQuadraticMap_weightedHallInner [LinearOrder R] [IsStrictOrdered
     mul_pos (Nat.cast_pos.mpr (zPart_pos ν.2)) <| Multiset.prod_pos fun a ha => by
       obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp ha
       exact hc r (ν.2.parts_pos hr)
+
+/-- **Scaling the power sums on the left multiplies the weights**:
+`⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`. -/
+theorem weightedHallInner_psumScale_left (c c' : ℕ → R) (x y : SymmetricFunction R) :
+    weightedHallInner R c (psumScale c' x) y = weightedHallInner R (c * c') x y := by
+  have h : (weightedHallInner R c).compLeft (psumScale c').toLinearMap =
+      weightedHallInner R (c * c') :=
+    LinearMap.BilinForm.ext_basis (psumPartBasis R) fun μ ν => by
+      simp only [LinearMap.BilinForm.compLeft_apply, AlgHom.toLinearMap_apply,
+        psumScale_psumPartBasis, map_smul, LinearMap.smul_apply, weightedHallInner_psumPartBasis,
+        Pi.mul_def, Multiset.prod_map_mul, smul_eq_mul]
+      split_ifs <;> ring
+  exact LinearMap.congr_fun₂ h x y
+
+/-- **Scaling the power sums on the right multiplies the weights**:
+`⟨x, psumScale c' y⟩_c = ⟨x, y⟩_(c c')`. -/
+theorem weightedHallInner_psumScale_right (c c' : ℕ → R) (x y : SymmetricFunction R) :
+    weightedHallInner R c x (psumScale c' y) = weightedHallInner R (c * c') x y := by
+  rw [weightedHallInner_comm, weightedHallInner_psumScale_left, weightedHallInner_comm]
+
+/-- **The weighted Hall inner product is the Hall inner product after scaling the power sums on the
+right**: `⟨x, y⟩_c = ⟨x, psumScale c y⟩`. -/
+theorem hallInner_psumScale_right (c : ℕ → R) (x y : SymmetricFunction R) :
+    hallInner R x (psumScale c y) = weightedHallInner R c x y := by
+  rw [← weightedHallInner_one, weightedHallInner_psumScale_right,
+    weightedHallInner_congr (c' := c) fun r _ => by simp]
+
+/-- **The weighted Hall inner product is the Hall inner product after scaling the power sums**:
+`⟨x, y⟩_c = ⟨psumScale c x, y⟩`. -/
+theorem hallInner_psumScale_left (c : ℕ → R) (x y : SymmetricFunction R) :
+    hallInner R (psumScale c x) y = weightedHallInner R c x y := by
+  rw [hallInner_comm, hallInner_psumScale_right, weightedHallInner_comm]
 
 end Weighted
 
@@ -353,6 +433,22 @@ theorem posDef_toQuadraticMap_macdonaldHallInner [LinearOrder F] [IsStrictOrdere
     sub_pos.mpr <| (le_abs_self _).trans_lt <| (abs_pow s r).symm ▸
       pow_lt_one₀ (abs_nonneg s) hs hr.ne'
   exact posDef_toQuadraticMap_weightedHallInner fun r hr => div_pos (h hq hr) (h ht hr)
+
+/-- **Inverting both parameters scales the `(q, t)`-scalar product by `(t / q)ⁿ` in degree `n`**:
+`⟨f, g⟩_(q⁻¹,t⁻¹) = (t / q)ⁿ ⟨f, g⟩_(q,t)` for nonzero `q` and `t` and symmetric functions `f` and
+`g` of degree `n`, since `(1 - q⁻ʳ) / (1 - t⁻ʳ) = (t / q)ʳ (1 - qʳ) / (1 - tʳ)`. -/
+theorem macdonaldHallInner_inv_inv_of_of {q t : F} (hq : q ≠ 0) (ht : t ≠ 0)
+    (f g : stableSymmetricSubmodule F n) :
+    macdonaldHallInner F q⁻¹ t⁻¹ (of _ n f) (of _ n g) =
+      (t / q) ^ n * macdonaldHallInner F q t (of _ n f) (of _ n g) := by
+  have h {s : F} (hs : s ≠ 0) (r : ℕ) : 1 - s⁻¹ ^ r = -(s ^ r)⁻¹ * (1 - s ^ r) := by
+    rw [inv_pow]
+    field_simp [pow_ne_zero r hs]
+    ring
+  have hw : (fun r : ℕ => (1 - q⁻¹ ^ r) / (1 - t⁻¹ ^ r)) =
+      fun r => (t / q) ^ r * ((1 - q ^ r) / (1 - t ^ r)) := funext fun r => by
+    rw [h hq, h ht, mul_div_mul_comm, neg_div_neg_eq, inv_div_inv, div_pow]
+  rw [macdonaldHallInner_def, hw, weightedHallInner_pow_mul_of_of, macdonaldHallInner_def]
 
 end Macdonald
 

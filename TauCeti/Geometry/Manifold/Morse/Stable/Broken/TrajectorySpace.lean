@@ -228,6 +228,25 @@ theorem value_lt_of_mem_morseBrokenTrajectorySpace {x y : M} {w : c ⁻¹' Ioo (
     (hw : w ∈ hX.morseBrokenTrajectorySpace c x y) : f y < f x :=
   hX.value_lt_of_mem_morseBrokenTrajectoryRecords hw.1 hw.2
 
+/-- **An unbroken trajectory is determined by one of its records.** Two unbroken trajectories from
+`x` to `y` with the same point on one level are equal: reading a record on one level is injective
+(`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_morseTrajectoryRecords`). -/
+theorem eq_of_apply_eq_of_notMem_morseBrokenTrajectorySpaceBoundary {x y : M}
+    {w w' : hX.morseBrokenTrajectorySpace c x y}
+    (hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y)
+    (hw' : w' ∉ hX.morseBrokenTrajectorySpaceBoundary c x y) {j : c ⁻¹' Ioo (f y) (f x)}
+    (hj : (w : c ⁻¹' Ioo (f y) (f x) → M) j = (w' : c ⁻¹' Ioo (f y) (f x) → M) j) : w = w' := by
+  -- Reading a record of a trajectory on one level is a homeomorphism onto the level set.
+  obtain ⟨Φ, hΦ⟩ := hX.exists_homeomorph_morseTrajectoryRecords w.property.1
+    (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun i ↦ i.property) j
+  have h : (⟨_, notMem_morseBrokenTrajectorySpaceBoundary.1 hw⟩ :
+      hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) =
+      ⟨_, notMem_morseBrokenTrajectorySpaceBoundary.1 hw'⟩ :=
+    Φ.injective (Subtype.ext ((hΦ _).trans (hj.trans
+      (hΦ ⟨_, notMem_morseBrokenTrajectorySpaceBoundary.1 hw'⟩).symm)))
+  have h' := congrArg Subtype.val h
+  exact Subtype.ext h'
+
 /-- The trajectory space from `x` to `y` is empty when `f x ≤ f y`, since `f` decreases strictly
 along it. -/
 theorem morseBrokenTrajectorySpace_eq_empty_of_value_le {x y : M} (hxy : f x ≤ f y) :

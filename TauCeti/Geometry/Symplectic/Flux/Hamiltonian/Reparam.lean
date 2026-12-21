@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian.Normalized
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!

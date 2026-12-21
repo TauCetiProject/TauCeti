@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Units.Conjugation
+public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Algebra.Lie.Normalizer
@@ -28,7 +29,16 @@ on the identity component. If the Lie algebra commutes with an element modulo an
 invariant submodule, conjugation by the identity component fixes that element
 modulo the submodule.
 
+Suppose that every commutator of an element of `H` with `s` belongs to `N`.
+For a real eigenvector of conjugation by `s` with eigenvalue other than one,
+`Subgroup.mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul` transfers its
+exponential line from `H` to `N`. For closed `H` this gives the corresponding inclusion
+of Lie algebra vectors.
+
 ## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Proposition 8.2(c).
 
 * Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
   [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Proposition 4.9.12, Definition 4.9.18 and
@@ -45,10 +55,56 @@ namespace Subgroup
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
+/-- If all commutators of elements of `H` with `s` lie in `N`, the whole exponential line of
+each eigenvector of conjugation by `s` with eigenvalue other than one lies in `N` whenever
+it lies in `H`. Neither subgroup needs to be closed. -/
+theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    {H N : Subgroup Aˣ} {s : Aˣ} {x : A} {r : ℝ}
+    (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N) (hx : x ∈ H.linearLieAlgebra)
+    (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) : x ∈ N.linearLieAlgebra := by
+  rw [mem_linearLieAlgebra_iff]
+  intro t
+  let a := t / (1 - r)
+  have ha : a + -a * r = t := by
+    have hne := sub_ne_zero.mpr hr.symm
+    dsimp [a]
+    field_simp
+    ring
+  have hconj : Units.conjLinear ℝ s (-(a • x)) = (-a * r) • x := by
+    rw [← neg_smul, map_smul, hw, smul_smul]
+  have he : s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹ = TauCeti.expUnit ((-a * r) • x) := by
+    rw [← TauCeti.expUnit_neg, ← TauCeti.expUnit_units_conj]
+    exact congrArg TauCeti.expUnit (by simpa only [Units.conjLinear_apply,
+      Units.inv_eq_val_inv] using hconj)
+  have hm := hc _ (mem_linearLieAlgebra_iff.mp hx a)
+  have heq : TauCeti.expUnit (a • x) * s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹ =
+      TauCeti.expUnit (t • x) := by
+    calc
+      _ = TauCeti.expUnit (a • x) * (s * (TauCeti.expUnit (a • x))⁻¹ * s⁻¹) := by
+        simp only [mul_assoc]
+      _ = _ := by rw [he, ← TauCeti.expUnit_add_smul, ha]
+  exact heq ▸ hm
+
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 
 local instance : CompleteSpace A := FiniteDimensional.completeSpace ℝ A
+
+/-- If the commutators of a closed subgroup `H` with `s` lie in `N`, every eigenvector
+in the Lie algebra of `H` for conjugation by `s` with eigenvalue other than one belongs
+to the Lie algebra of `N`. -/
+theorem mem_linearLieSubalgebra_of_commutator_mem_of_conjLinear_eq_smul
+    {s : Aˣ} {r : ℝ} (hH : IsClosed (H : Set Aˣ)) (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
+    (hx : x ∈ H.linearLieSubalgebra) (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) :
+    x ∈ N.linearLieSubalgebra := by
+  have h := mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul hc
+    ((mem_linearLieSubalgebra_iff hH).mp hx) hr hw
+  rw [mem_linearLieAlgebra_iff] at h
+  rw [mem_linearLieSubalgebra]
+  apply TauCeti.Lie.mem_lieSubalgebraOfSubgroup_of_forall
+  simpa only [map_smul] using
+    (TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff N x).mpr h
 
 /-- Each member of the normalizer induces an automorphism of the linear Lie algebra. -/
 noncomputable def linearLieSubalgebraAd (hg : g ∈ Subgroup.normalizer (H : Set Aˣ)) :

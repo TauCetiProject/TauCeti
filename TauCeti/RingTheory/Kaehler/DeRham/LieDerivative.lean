@@ -73,6 +73,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
 * `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
   `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
+* `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
+  its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
+
 * `Derivation.deRhamLieDeriv_contractLeft_commutator`: `[L_δ, ι_ε] = ι_[δ,ε]` for
   `R`-derivations `δ` and `ε`.
 
@@ -491,5 +494,29 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
     simp only [map_add]
     rw [← ihx, ← ihy]
     abel
+
+/-- Scaling a derivation by `algebraMap R S r` (for `r : R`) scales its de Rham Lie derivative on
+`ExteriorAlgebra S Ω[S⁄R]` by `r`. Unlike `smul_deRhamLieDeriv`, this scales by the base ring `R`
+rather than `k`. -/
+theorem algebraMap_smul_deRhamLieDeriv (r : R) {δ : Derivation k S S}
+    (hδ : ∀ x : R, KaehlerDifferential.D R S (δ (algebraMap R S x)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (algebraMap R S r • δ).deRhamLieDeriv (D_algebraMap_smul_algebraMap_eq_zero r hδ) x =
+      r • δ.deRhamLieDeriv hδ x := by
+  let L : Module.End k (ExteriorAlgebra S Ω[S⁄R]) :=
+    algebraMap R S r • δ.deRhamLieDeriv hδ
+  have hL : L ∈ TauCeti.derivationLieAlgebra k (ExteriorAlgebra S Ω[S⁄R]) :=
+    TauCeti.mem_derivationLieAlgebra.mpr fun y z ↦ by
+      simp only [L, LinearMap.smul_apply, deRhamLieDeriv_mul, smul_add,
+        smul_mul_assoc, mul_smul_comm]
+  have huniq := deRhamLieDeriv_unique (algebraMap R S r • δ)
+    (D_algebraMap_smul_algebraMap_eq_zero r hδ) hL
+    (fun s ↦ by
+      simp only [L, LinearMap.smul_apply, deRhamLieDeriv_algebraMap, _root_.smul_apply,
+        smul_eq_mul, map_mul, Algebra.smul_def])
+    (fun s ↦ by
+      simp only [L, LinearMap.smul_apply, algebraMap_smul S r, LinearMap.map_smul,
+        extDeriv_deRhamLieDeriv])
+  simpa only [L, LinearMap.smul_apply, algebraMap_smul S r] using LinearMap.congr_fun huniq.symm x
 
 end Derivation

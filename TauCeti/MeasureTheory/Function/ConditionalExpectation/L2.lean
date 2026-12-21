@@ -39,6 +39,9 @@ minimizers are exactly the functions equal to `k` almost everywhere for the law 
   is orthogonal to every `m`-measurable function.
 * `TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp`: the Pythagorean identity for the
   conditional expectation.
+* `TauCeti.MeasureTheory.forall_integral_norm_sub_sq_le_iff_ae_eq_condExp`: a square integrable
+  `m`-measurable `f` is a best approximation of `g` if and only if `f = μ[g | m]` almost
+  everywhere.
 * `TauCeti.MeasureTheory.lintegral_eNorm_sub_sq_eq_add_condExp`: the same identity in `[0, ∞]`,
   for an integrable `g`.
 * `TauCeti.MeasureTheory.isMinOn_iff_ae_eq_of_eq_integral_add`: a functional equal to the mean
@@ -102,6 +105,30 @@ theorem integral_norm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ
   simp_rw [hsplit]
   rw [integral_add h₁₂ (hb.integrable_norm_pow two_ne_zero), integral_add h₁ h₂,
     integral_const_mul, hcross, mul_zero, add_zero]
+
+/-- **The conditional expectation is the unique best `L²` approximation.** For a finite measure and
+a square integrable `g` with values in a real inner product space, a square integrable a.e.
+`m`-measurable `f` has the least mean squared distance to `g` among all square integrable
+`m`-measurable functions if and only if `f = μ[g | m]` almost everywhere. -/
+theorem forall_integral_norm_sub_sq_le_iff_ae_eq_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ)
+    {f g : Ω → E} (hf : AEStronglyMeasurable[m] f μ) (hf₂ : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    (∀ h : Ω → E, StronglyMeasurable[m] h → MemLp h 2 μ →
+      ∫ ω, ‖f ω - g ω‖ ^ 2 ∂μ ≤ ∫ ω, ‖h ω - g ω‖ ^ 2 ∂μ) ↔ f =ᵐ[μ] μ[g | m] := by
+  have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
+  constructor
+  · intro h
+    have hle := h _ stronglyMeasurable_condExp hc
+    rw [integral_norm_sub_sq_eq_add_condExp hm hf hf₂ hg, add_le_iff_nonpos_left] at hle
+    have h0 := (integral_eq_zero_iff_of_nonneg (fun ω ↦ by positivity)
+      ((hf₂.sub hc).integrable_norm_pow two_ne_zero)).1
+      (hle.antisymm (integral_nonneg fun ω ↦ by positivity))
+    filter_upwards [h0] with ω hω
+    simpa [sub_eq_zero] using hω
+  · intro h k hk hk₂
+    have hfc : ∫ ω, ‖f ω - g ω‖ ^ 2 ∂μ = ∫ ω, ‖μ[g | m] ω - g ω‖ ^ 2 ∂μ :=
+      integral_congr_ae (h.mono fun ω hω ↦ by simp only [hω])
+    rw [hfc, integral_norm_sub_sq_eq_add_condExp hm hk.aestronglyMeasurable hk₂ hg]
+    exact le_add_of_nonneg_left (integral_nonneg fun ω ↦ by positivity)
 
 /-- **Pythagoras for the conditional expectation, in `[0, ∞]`.** For a finite measure, an
 integrable `g` and an a.e. `m`-measurable `f`, with values in a complete real inner product space,

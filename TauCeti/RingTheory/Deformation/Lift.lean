@@ -14,6 +14,8 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
+import TauCeti.RingTheory.Pullback
 
 /-!
 # Lifts of a residual representation and their strict classes
@@ -152,6 +154,38 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
     strictKernelMap n (f ≫ g) a = strictKernelMap n g (strictKernelMap n f a) :=
   Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
 
+section Pullback
+
+variable {A A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
+  (hg : Function.Surjective g.hom.left.hom)
+
+/-- Compatible strict changes of basis glue over a fibre product whose second leg is surjective. -/
+theorem exists_strictKernelMap_pullback_eq {a : A₁.strictKernel n} {b : A₂.strictKernel n}
+    (hab : strictKernelMap n f a = strictKernelMap n g b) :
+    ∃ c : (pullback f g hg).strictKernel n, strictKernelMap n (pullbackFst f g hg) c = a ∧
+      strictKernelMap n (pullbackSnd f g hg) c = b := by
+  have h := congrArg Subtype.val hab
+  rw [coe_strictKernelMap_apply, coe_strictKernelMap_apply] at h
+  -- The carrier of `pullback f g hg` is the algebra pullback by definition.
+  obtain ⟨(c : GL n (pullback f g hg).obj.left), hc₁, hc₂⟩ :=
+    AlgHom.exists_generalLinearGroup_map_pullback_eq f.hom.left.hom g.hom.left.hom h
+  have h₁ : (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
+    AlgHom.ext fun x ↦ (pullbackFst_hom_left_hom_apply f g hg x).trans
+      (AlgHom.pullbackFst_apply _ _ x).symm
+  have h₂ : (pullbackSnd f g hg).hom.left.hom = f.hom.left.hom.pullbackSnd g.hom.left.hom :=
+    AlgHom.ext fun x ↦ (pullbackSnd_hom_left_hom_apply f g hg x).trans
+      (AlgHom.pullbackSnd_apply _ _ x).symm
+  rw [← h₁] at hc₁
+  rw [← h₂] at hc₂
+  have hc : c ∈ (pullback f g hg).strictKernel n := by
+    rw [mem_strictKernel_iff, ← map_augmentation_map (pullbackFst f g hg)]
+    exact (congrArg (GeneralLinearGroup.map A₁.augmentation.toRingHom) hc₁).trans
+      (mem_strictKernel_iff.mp a.property)
+  exact ⟨⟨c, hc⟩, Subtype.ext ((coe_strictKernelMap_apply _ _).trans hc₁),
+    Subtype.ext ((coe_strictKernelMap_apply _ _).trans hc₂)⟩
+
+end Pullback
+
 /-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
 @[simp]
 theorem strictKernel_residue : (residue Λ k).strictKernel n = ⊥ :=
@@ -251,6 +285,16 @@ theorem map_id (ρ : Lift ρbar A) : map (𝟙 A) ρ = ρ :=
 theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (ρ : Lift ρbar A) :
     map (f ≫ f') ρ = map f' (map f ρ) :=
   ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by simp
+
+/-- Lifts over a fibre product with surjective second leg are determined by their projections. -/
+theorem pullback_ext {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
+    (hg : Function.Surjective g.hom.left.hom) {ρ ρ' : Lift ρbar (pullback f g hg)}
+    (h₁ : ρ.map (pullbackFst f g hg) = ρ'.map (pullbackFst f g hg))
+    (h₂ : ρ.map (pullbackSnd f g hg) = ρ'.map (pullbackSnd f g hg)) : ρ = ρ' := by
+  refine Lift.ext fun σ ↦ GeneralLinearGroup.ext fun i j ↦
+    ArtinLocalAlg.pullback_ext f g hg ?_ ?_
+  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₁ σ) i j
+  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₂ σ) i j
 
 end Map
 

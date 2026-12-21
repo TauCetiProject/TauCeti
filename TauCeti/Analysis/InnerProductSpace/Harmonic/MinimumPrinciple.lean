@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -36,10 +37,11 @@ The same comparison shows that superharmonicity is a local property
 (`TauCeti.isSuperharmonicOn_of_frequently_ballMean_le`): the super-mean-value inequality along
 arbitrarily small radii at every interior point implies it on every closed ball in the domain.
 On each sphere about the centre, `s` lies above the harmonic extension of a continuous minorant,
-by the minimum principle on the ball. So `s` dominates the sphere means of the minorant
-(`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar coordinates
-gives the ball means. For a continuous real `w` on an open set, superharmonicity of `w` is
-therefore the same as `TauCeti.SubharmonicOn` for `-w`
+by the minimum principle on the ball; for superharmonic `s` this comparison on a ball is
+`TauCeti.IsSuperharmonicOn.coe_le_of_harmonicOnNhd`. So `s` dominates the sphere means of the
+minorant (`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar
+coordinates gives the ball means. For a continuous real `w` on an open set, superharmonicity of
+`w` is therefore the same as `TauCeti.SubharmonicOn` for `-w`
 (`TauCeti.isSuperharmonicOn_coe_iff_subharmonicOn_neg`), and a continuous subharmonic function
 satisfies the sub-mean-value inequality on every ball whose closure lies in its domain
 (`TauCeti.SubharmonicOn.le_setAverage_ball`).
@@ -192,6 +194,18 @@ private theorem coe_le_of_frequently_ballMean_le [Nontrivial E]
     exact liminf_le_liminf_of_le (nhdsWithin_mono _ ball_subset_closedBall)
   exact coe_le_of_frequently_ballMean_sub_le isOpen_ball (hs.mono ball_subset_closedBall)
     (hhc.mono ball_subset_closedBall) hbot hmean' hbd (fun hb ↦ absurd isBounded_ball hb)
+
+/-- **Comparison on a ball.** Let `s` be superharmonic on a set containing `closedBall x r`. A
+function harmonic on `ball x r` and continuous on `closedBall x r` that lies below `s` on the
+sphere `sphere x r` lies below `s` in the ball. -/
+theorem IsSuperharmonicOn.coe_le_of_harmonicOnNhd [Nontrivial E] (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : closedBall x r ⊆ Ω) {h : E → ℝ} (hh : HarmonicOnNhd h (ball x r))
+    (hhc : ContinuousOn h (closedBall x r)) (hle : ∀ y ∈ sphere x r, (h y : EReal) ≤ s y) :
+    ∀ y ∈ ball x r, (h y : EReal) ≤ s y :=
+  coe_le_of_frequently_ballMean_le (hs.lowerSemicontinuousOn.mono hΩ)
+    (fun y hy ↦ hs.ne_bot y (hΩ (ball_subset_closedBall hy)))
+    (fun _ hy ↦ (hs.eventually_ballMean_le (mem_of_superset (isOpen_ball.mem_nhds hy)
+      (ball_subset_closedBall.trans hΩ))).frequently) hh hhc hle
 
 /-- The sphere form of the super-mean-value inequality for a continuous minorant on the sphere,
 from the super-mean-value inequality along arbitrarily small radii inside the ball. The
@@ -366,17 +380,9 @@ theorem _root_.IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_c
   -- attains its minimum without being constant. On two disjoint balls it is `0` on one and `1`
   -- on the other.
   obtain ⟨u, v, hu, hv, ⟨a, hau⟩, ⟨b, hbv⟩, huv, rfl⟩ := hΩ.not_isPreconnected_iff.1 hnot
-  let f : E → ℝ := v.indicator 1
-  have hf : HarmonicOnNhd f (u ∪ v) := by
-    intro x hx
-    by_cases hxv : x ∈ v
-    · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (1 : ℝ)) ?_).2 (harmonicAt_const _)
-      filter_upwards [hv.mem_nhds hxv] with y hy
-      simp [f, hy]
-    · refine (harmonicAt_congr_nhds (f₂ := fun _ ↦ (0 : ℝ)) ?_).2 (harmonicAt_const _)
-      filter_upwards [hu.mem_nhds (hx.resolve_right hxv)] with y hy
-      simp [f, disjoint_left.1 huv hy]
-  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ := hf.isSuperharmonicOn
+  let f : E → ℝ := v.indicator fun _ ↦ 1
+  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ :=
+    (harmonicOnNhd_indicator_const hu hv huv 1).isSuperharmonicOn
   have hfa : f a = 0 := by simp [f, disjoint_left.1 huv hau]
   have hmin : IsMinOn (fun x ↦ (f x : EReal)) (u ∪ v) a := fun x _ ↦
     EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonneg (fun _ _ ↦ zero_le_one) x)

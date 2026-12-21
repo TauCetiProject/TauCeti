@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Relation.Chains
-public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.LinearAlgebra.Submodule.Section.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -82,6 +83,16 @@ theorem relFlat_le_relSharp : C.relFlat ≤ C.relSharp := by
   rw [relFlat_def, relSharp_def]
   exact sup_le (inf_le_inf le_rfl C.relInv.relFiniteChain_le_relInfiniteChain)
     (inf_le_inf C.relFiniteChain_le_relInfiniteChain le_rfl)
+
+/-- The section of the regular quotient, with endpoints C♭ and C♯. -/
+abbrev relRegularSection : Section R M :=
+  ⟨⟨C.relFlat, C.relSharp⟩, C.relFlat_le_relSharp⟩
+
+@[simp]
+theorem relRegularSection_fst : C.relRegularSection.fst = C.relFlat := (rfl)
+
+@[simp]
+theorem relRegularSection_snd : C.relRegularSection.snd = C.relSharp := (rfl)
 
 /-- Every element of C♯ has a successor in C♯. -/
 theorem exists_relSharp_succ {x : M} (hx : x ∈ C.relSharp) :
@@ -200,38 +211,24 @@ theorem mem_relFlat_iff_of_step {x y : M} (hx : x ∈ C.relInfiniteChain)
     C.mem_relFlat_iff_of_shift LinearMap.id.graph
       (by rwa [relComp_graph_id]) (by rwa [graph_id_relComp]) h
 
-/-- The regular quotient C♯/C♭ of a linear relation. -/
+-- Keep the endpoints explicit to match the simplification lemmas for quotient operations.
+-- The section API applies because `C.relFlat.submoduleOf C.relSharp` is definitionally
+-- `C.relFlat.comap C.relSharp.subtype`.
+/-- The regular quotient C♯/C♭, the factor of `relRegularSection`. -/
 abbrev RelRegular := C.relSharp ⧸ C.relFlat.submoduleOf C.relSharp
-
-/-- Equal chain spaces and equal denominators identify the regular quotients.
-This applies both to equal relations and to a relation and its inverse. -/
-private def relRegularEquivOfEq {C D : Submodule R (M × M)} (hs : C.relSharp = D.relSharp)
-    (hf : C.relFlat = D.relFlat) : C.RelRegular ≃ₗ[R] D.RelRegular :=
-  Quotient.equiv _ _ (LinearEquiv.ofEq _ _ hs) (by
-    rw [map_equiv_eq_comap_symm]
-    ext x
-    simp only [mem_comap, mem_submoduleOf, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, hf])
-
-private theorem relRegularEquivOfEq_apply_mk {C D : Submodule R (M × M)}
-    (hs : C.relSharp = D.relSharp) (hf : C.relFlat = D.relFlat) (x : C.relSharp) :
-    relRegularEquivOfEq hs hf (Quotient.mk x) =
-      Quotient.mk (⟨x.val, hs.le x.property⟩ : D.relSharp) := by
-  simp only [relRegularEquivOfEq, Quotient.equiv_apply, mapQ_apply, LinearEquiv.coe_toLinearMap]
-  exact congrArg Quotient.mk (Subtype.ext (LinearEquiv.coe_ofEq_apply hs x))
 
 /-- Transport regular quotients along equality of relations, for example when
 reassociating a composite. Representatives keep the same ambient value. -/
-def relRegularCongr {C D : Submodule R (M × M)} (h : C = D) :
+noncomputable def relRegularCongr {C D : Submodule R (M × M)} (h : C = D) :
     C.RelRegular ≃ₗ[R] D.RelRegular :=
-  relRegularEquivOfEq (congrArg relSharp h) (congrArg relFlat h)
+  subquotientEquivOfEq _ _ _ _ (congrArg relFlat h) (congrArg relSharp h)
 
 /-- Transport does not change the ambient representative. -/
 @[simp]
 theorem relRegularCongr_apply_mk {C D : Submodule R (M × M)} (h : C = D) (x : C.relSharp) :
     relRegularCongr h (Quotient.mk x) =
       Quotient.mk (⟨x.val, (congrArg relSharp h).le x.property⟩ : D.relSharp) := by
-  rw [relRegularCongr, relRegularEquivOfEq_apply_mk]
+  exact subquotientEquivOfEq_mk _ _ _ _ (congrArg relFlat h) (congrArg relSharp h) x
 
 /-- Transport along reflexivity is the identity. -/
 @[simp]
@@ -277,14 +274,12 @@ def relRegularSnd : A.relSharpRestrict B →ₗ[R] (B.relComp A).RelRegular :=
 /-- The input projection returns the class of the first component. -/
 @[simp]
 theorem relRegularFst_apply (p : A.relSharpRestrict B) :
-    A.relRegularFst B p = Quotient.mk p.val.1 := by
-  simp only [relRegularFst, LinearMap.comp_apply, subtype_apply, LinearMap.fst_apply, mkQ_apply]
+    A.relRegularFst B p = Quotient.mk p.val.1 := (rfl)
 
 /-- The output projection returns the class of the second component. -/
 @[simp]
 theorem relRegularSnd_apply (p : A.relSharpRestrict B) :
-    A.relRegularSnd B p = Quotient.mk p.val.2 := by
-  simp only [relRegularSnd, LinearMap.comp_apply, subtype_apply, LinearMap.snd_apply, mkQ_apply]
+    A.relRegularSnd B p = Quotient.mk p.val.2 := (rfl)
 
 /-- Every class occurs as an input by taking a successor across the cut. -/
 theorem relRegularFst_surjective : Function.Surjective (A.relRegularFst B) := by
@@ -383,7 +378,7 @@ theorem relRegularEquiv_unique (e : C.RelRegular ≃ₗ[R] C.RelRegular)
 /-- The quotient for the inverse relation identifies with the original quotient
 by keeping the same representatives. -/
 noncomputable def relInvRegularEquiv : C.relInv.RelRegular ≃ₗ[R] C.RelRegular :=
-  relRegularEquivOfEq C.relSharp_relInv C.relFlat_relInv
+  subquotientEquivOfEq _ _ _ _ C.relFlat_relInv C.relSharp_relInv
 
 /-- The canonical identification from the inverse relation's regular quotient
 to the original quotient preserves the ambient vector of each representative. -/
@@ -391,15 +386,14 @@ to the original quotient preserves the ambient vector of each representative. -/
 theorem relInvRegularEquiv_apply_mk (x : C.relInv.relSharp) :
     C.relInvRegularEquiv (Quotient.mk x) =
       Quotient.mk (⟨x.val, C.relSharp_relInv.le x.property⟩ : C.relSharp) := by
-  rw [relInvRegularEquiv, relRegularEquivOfEq_apply_mk]
+  exact subquotientEquivOfEq_mk _ _ _ _ C.relFlat_relInv C.relSharp_relInv x
 
 /-- The reverse identification also preserves the ambient vector of each representative. -/
 @[simp]
 theorem relInvRegularEquiv_symm_apply_mk (x : C.relSharp) :
     C.relInvRegularEquiv.symm (Quotient.mk x) =
       Quotient.mk (⟨x.val, C.relSharp_relInv.ge x.property⟩ : C.relInv.relSharp) := by
-  apply C.relInvRegularEquiv.injective
-  rw [LinearEquiv.apply_symm_apply, relInvRegularEquiv_apply_mk]
+  exact subquotientEquivOfEq_symm_mk _ _ _ _ C.relFlat_relInv C.relSharp_relInv x
 
 /-- Identifying the two regular quotients conjugates the action of the inverse
 relation to the inverse of the original automorphism. -/

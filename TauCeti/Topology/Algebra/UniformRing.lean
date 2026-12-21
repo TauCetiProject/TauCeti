@@ -444,13 +444,13 @@ variable (S : Type*) [Ring S] [UniformSpace S] [IsTopologicalRing S] [IsUniformA
 `UniformSpace.Completion.extension id`. -/
 private theorem coe_extensionHom_id :
     ⇑(extensionHom (RingHom.id S) continuous_id) =
-      ⇑(UniformCompletion.completeEquivSelf (α := S)) := (rfl)
+      ⇑(UniformCompletion.completeEquivSelf (X := S)) := (rfl)
 
 /-- For a complete Hausdorff topological ring, the extension of the identity is a ring
 isomorphism from the completion. -/
 noncomputable def completeRingEquivSelf : UniformSpace.Completion S ≃+* S :=
   RingEquiv.ofBijective (extensionHom (RingHom.id S) continuous_id)
-    (coe_extensionHom_id S ▸ (UniformCompletion.completeEquivSelf (α := S)).bijective)
+    (coe_extensionHom_id S ▸ (UniformCompletion.completeEquivSelf (X := S)).bijective)
 
 /-- The isomorphism undoes the canonical inclusion: on an element of `S` regarded as an
 element of the completion, it returns that element. -/
@@ -469,7 +469,7 @@ theorem completeRingEquivSelf_symm_apply (a : S) :
 /-- The isomorphism **is** the uniform bijection `UniformCompletion.completeEquivSelf`, as a
 function: both are `UniformSpace.Completion.extension id`. -/
 theorem coe_completeRingEquivSelf :
-    ⇑(completeRingEquivSelf S) = ⇑(UniformCompletion.completeEquivSelf (α := S)) :=
+    ⇑(completeRingEquivSelf S) = ⇑(UniformCompletion.completeEquivSelf (X := S)) :=
   coe_extensionHom_id S
 
 /-- The inverse isomorphism **is** the canonical map into the completion, as a function. -/
@@ -481,7 +481,7 @@ theorem coe_completeRingEquivSelf_symm :
 `UniformCompletion.completeEquivSelf`. -/
 theorem uniformContinuous_completeRingEquivSelf :
     UniformContinuous ⇑(completeRingEquivSelf S) :=
-  coe_completeRingEquivSelf S ▸ (UniformCompletion.completeEquivSelf (α := S)).uniformContinuous
+  coe_completeRingEquivSelf S ▸ (UniformCompletion.completeEquivSelf (X := S)).uniformContinuous
 
 /-- The inverse isomorphism is uniformly continuous: it is the canonical map into the
 completion. -/
