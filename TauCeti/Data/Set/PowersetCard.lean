@@ -26,8 +26,10 @@ does not change how many `n`-element subsets have a given property, and
 `Set.powersetCard.card_filter_val` counts the `n`-element subsets whose underlying finite sets have
 a property inside `Finset.univ.powersetCard n`.
 `Set.powersetCard.card_filter_subset_val` counts the ambient `k`-sets containing a fixed `t`-set,
-and `Set.powersetCard.mul_choose_eq_of_card_filter_subset_eq` determines the common containment
-count in a sample by double counting.
+and `Set.powersetCard.choose_mul_eq_card_mul_choose_of_card_filter_subset_eq` counts incident
+pairs when the sample has uniform containment counts.
+`Set.powersetCard.mul_choose_eq_of_card_filter_subset_eq` expresses the common count in terms
+of the sample density with denominators cleared.
 
 `Set.powersetCard.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B`
 disjoint from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element
@@ -467,6 +469,22 @@ theorem card_filter_subset_val (htk : t ≤ k) (T : powersetCard α t) :
     card_filter_powersetCard_subset T.val Finset.univ k (Finset.subset_univ _)
       (by rwa [card_eq T]), card_univ, card_eq T]
 
+/-- Counting incident pairs of a `t`-set and a sampled block gives
+`C(n,t) c = |Y| C(k,t)` when each `t`-set is in `c` sampled blocks. -/
+theorem choose_mul_eq_card_mul_choose_of_card_filter_subset_eq
+    {Y : Finset (powersetCard α k)} {c : ℕ}
+    (h : ∀ T : powersetCard α t, #{B ∈ Y | T.val ⊆ B.val} = c) :
+    (Fintype.card α).choose t * c = #Y * k.choose t := by
+  rw [← fintypeCard t, ← card_univ]
+  refine card_mul_eq_card_mul (fun (T : powersetCard α t) (B : powersetCard α k) =>
+    T.val ⊆ B.val) (fun T _ => h T) ?_
+  intro B _
+  have heq : ((Finset.univ : Finset α).powersetCard t).filter (· ⊆ B.val) =
+      B.val.powersetCard t := by
+    ext S
+    simp only [mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and, and_comm]
+  rw [bipartiteBelow, card_filter_val t (· ⊆ B.val), heq, card_powersetCard, card_eq B]
+
 /-- If every `t`-set lies in `c` sampled blocks, then `c` is the ambient count times the
 sample density, with denominators cleared. -/
 theorem mul_choose_eq_of_card_filter_subset_eq (htk : t ≤ k)
@@ -477,18 +495,9 @@ theorem mul_choose_eq_of_card_filter_subset_eq (htk : t ≤ k)
   case neg =>
     have hY : Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun B _ => hk (le_card B)
     simp [hY, Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
-  have hpairs : (Fintype.card α).choose t * c = #Y * k.choose t := by
-    rw [← fintypeCard t, ← card_univ]
-    refine card_mul_eq_card_mul (fun (T : powersetCard α t) (B : powersetCard α k) =>
-      T.val ⊆ B.val) (fun T _ => h T) ?_
-    intro B _
-    have heq : ((Finset.univ : Finset α).powersetCard t).filter (· ⊆ B.val) =
-        B.val.powersetCard t := by
-      ext S
-      simp only [mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and, and_comm]
-    rw [bipartiteBelow, card_filter_val t (· ⊆ B.val), heq, card_powersetCard, card_eq B]
   apply mul_left_cancel₀ (Nat.choose_ne_zero_iff.mpr (htk.trans hk))
-  rw [← mul_assoc, hpairs, mul_assoc, mul_comm (k.choose t), Nat.choose_mul htk,
+  rw [← mul_assoc, choose_mul_eq_card_mul_choose_of_card_filter_subset_eq h,
+    mul_assoc, mul_comm (k.choose t), Nat.choose_mul htk,
     mul_left_comm #Y]
 
 end
