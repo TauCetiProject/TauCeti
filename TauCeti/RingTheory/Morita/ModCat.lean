@@ -41,7 +41,7 @@ open scoped TauCeti.ModCat ModuleCat.Algebra
 
 namespace TauCeti
 
-universe u
+universe u₁ u₂
 
 variable {R : Type*} [CommRing R]
 
@@ -49,21 +49,21 @@ variable {R : Type*} [CommRing R]
 modules, and let `Φ : SingleObj Bᵐᵒᵖ ⥤ X` be fully faithful and `R`-linear, with every object of
 `X` a retract of a finite sum of objects `Φ.obj (Z i)`. Then `A` and `B` are Morita equivalent
 over `R`. -/
-theorem isMoritaEquivalent_of_retract_sum {A B : Type u} [Ring A] [Algebra R A] [Ring B]
-    [Algebra R B] {X : Type*} [Category* X] [Preadditive X] [Linear R X]
+theorem isMoritaEquivalent_of_retract_sum {A : Type u₁} {B : Type u₂} [Ring A] [Algebra R A]
+    [Ring B] [Algebra R B] {X : Type*} [Category* X] [Preadditive X] [Linear R X]
     (J : SingleObj Aᵐᵒᵖ ⥤ X) [J.Additive] [J.Linear R]
-    [(J.op.additiveWhiskeringLeft AddCommGrpCat.{u}).IsEquivalence]
+    [(J.op.additiveWhiskeringLeft AddCommGrpCat.{max u₁ u₂}).IsEquivalence]
     (Φ : SingleObj Bᵐᵒᵖ ⥤ X) [Φ.Additive] [Φ.Linear R] (hΦ : Φ.FullyFaithful)
     (h : ∀ Y : X, ∃ (ι : Type) (_ : Fintype ι) (Z : ι → SingleObj Bᵐᵒᵖ)
       (p : ∀ i, Y ⟶ Φ.obj (Z i)) (q : ∀ i, Φ.obj (Z i) ⟶ Y), ∑ i, p i ≫ q i = 𝟙 Y) :
     IsMoritaEquivalent R A B := by
-  have := hΦ.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum h AddCommGrpCat.{u}
-  let e₂ := (J.op.additiveWhiskeringLeft AddCommGrpCat.{u}).asEquivalence
-  let e₃ := (Φ.op.additiveWhiskeringLeft AddCommGrpCat.{u}).asEquivalence
+  have := hΦ.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum h AddCommGrpCat.{max u₁ u₂}
+  let e₂ := (J.op.additiveWhiskeringLeft AddCommGrpCat.{max u₁ u₂}).asEquivalence
+  let e₃ := (Φ.op.additiveWhiskeringLeft AddCommGrpCat.{max u₁ u₂}).asEquivalence
   have : e₂.functor.Linear R := inferInstanceAs ((J.op.additiveWhiskeringLeft _).Linear R)
   have : e₃.functor.Linear R := inferInstanceAs ((Φ.op.additiveWhiskeringLeft _).Linear R)
-  exact ⟨⟨{ eqv := (moduleCatEquivModCat.{u} A).trans
-                (e₂.symm.trans (e₃.trans (moduleCatEquivModCat.{u} B).symm))
+  exact ⟨⟨{ eqv := (moduleCatEquivModCat.{max u₁ u₂} A).trans
+                (e₂.symm.trans (e₃.trans (moduleCatEquivModCat.{max u₁ u₂} B).symm))
             linear := inferInstanceAs ((_ ⋙ _ ⋙ _ ⋙ _).Linear R) }⟩⟩
 
 end TauCeti
