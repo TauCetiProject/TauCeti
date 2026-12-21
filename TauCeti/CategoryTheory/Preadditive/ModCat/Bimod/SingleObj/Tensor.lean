@@ -32,7 +32,8 @@ right slice of `singleObjOf A B Q` with the left slice of `singleObjOf B C P`
   slice of `singleObjOf A B M` with the left module given by `N` is `M ⊗_B N`.
 * `TauCeti.ModCat.Bimod.tensorSingleObjOfIso`: the bimodule isomorphism
   `singleObjOf A B Q ⊗ singleObjOf B C P ≅ singleObjOf A C (Q ⊗_B P)`, sending `q ⊗ p` to `q ⊗ p`
-  (`TauCeti.ModCat.Bimod.tensorSingleObjOfIso_hom_hom_app_tmul`).
+  (`TauCeti.ModCat.Bimod.tensorSingleObjOfIso_hom_hom_app_tmul` and
+  `TauCeti.ModCat.Bimod.tensorSingleObjOfIso_inv_hom_app_tmul`).
 
 ## References
 
@@ -75,6 +76,16 @@ theorem tensorObjSliceRightSingleObjOfIso_hom_tmul (d : SingleObj Aᵐᵒᵖ) (N
       (congrArg (fun x : M ↦ BalancedTensorProduct.tmul ℤ B (N := N) x n)
         (singleObjOfSliceRightIso_hom_hom_app_apply A B M d _ m)))
 
+/-- The inverse of `tensorObjSliceRightSingleObjOfIso` sends `m ⊗ n` to `m ⊗ n` in the coend. -/
+@[simp]
+theorem tensorObjSliceRightSingleObjOfIso_inv_tmul (d : SingleObj Aᵐᵒᵖ) (N : ModuleCat.{v} B)
+    (m : M) (n : N) :
+    (tensorObjSliceRightSingleObjOfIso A B M d N).inv (BalancedTensorProduct.tmul ℤ B m n) =
+      ModCat.tmul (SingleObj.star _) m n :=
+  (congrArg (tensorObjSliceRightSingleObjOfIso A B M d N).inv
+    (tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d N _ m n)).symm.trans
+    (Iso.hom_inv_id_apply _ _)
+
 end Slice
 
 variable (A : Type u₁) [Ring A] (B : Type u₂) [Ring B] (C : Type u₃) [Ring C] [Small.{v} B]
@@ -102,18 +113,16 @@ private theorem tensorEvalAddEquiv_tmul (q : Q) (p : P) :
         BalancedTensorProduct.tmul ℤ B q p := by
   -- The three factors send `q ⊗ p` to the coend pure tensor, apply the identity of `P` to the
   -- second entry, and send the coend pure tensor to `q ⊗ p`.
-  change (tensorObjSliceRightSingleObjOfIso A B Q _ (ModuleCat.of B P)).hom
-    ((ModCat.tensor.obj _).map (singleObjOfSliceLeftIso B C P (SingleObj.star _)).hom
-      (eqToHom (tensor_eval _ _ _ _) (Bimod.tmul (singleObjOf A B Q) (singleObjOf B C P)
-        (SingleObj.star _) (SingleObj.star _) (SingleObj.star _) q p))) = _
-  exact (congrArg (fun x ↦ (tensorObjSliceRightSingleObjOfIso A B Q _ (ModuleCat.of B P)).hom
-      ((ModCat.tensor.obj _).map (singleObjOfSliceLeftIso B C P (SingleObj.star _)).hom x))
-    (tensor_eval_tmul (singleObjOf A B Q) (singleObjOf B C P) (SingleObj.star _)
-      (SingleObj.star _) (SingleObj.star _) q p)).trans <|
-    (congrArg (tensorObjSliceRightSingleObjOfIso A B Q _ (ModuleCat.of B P)).hom
-      (ModCat.tensor_obj_map_tmul _ (singleObjOfSliceLeftIso B C P (SingleObj.star _)).hom
-        (SingleObj.star _) q p)).trans <|
-    (congrArg (fun y ↦ (tensorObjSliceRightSingleObjOfIso A B Q _ (ModuleCat.of B P)).hom
+  rw [tensorEvalAddEquiv, Iso.addCommGroupIsoToAddEquiv_apply, Iso.trans_hom, Iso.trans_hom,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, eqToIso.hom, Functor.mapIso_hom,
+    tensor_eval_tmul (singleObjOf A B Q) (singleObjOf B C P) (SingleObj.star _) (SingleObj.star _)
+      (SingleObj.star _) q p,
+    ModCat.tensor_obj_map_tmul ((singleObjOf A B Q).sliceRight (SingleObj.star _))
+      (singleObjOfSliceLeftIso B C P (SingleObj.star _)).hom (SingleObj.star _) q p]
+  -- `singleObjOfSliceLeftIso_hom_hom_app_apply` cannot rewrite the second entry, since `q` is
+  -- typed as an element of `Q` rather than of the value of the right slice, so the motive is not
+  -- type-correct; the remaining step is that lemma under `ModCat.tmul`.
+  exact (congrArg (fun y ↦ (tensorObjSliceRightSingleObjOfIso A B Q _ (ModuleCat.of B P)).hom
       (ModCat.tmul (SingleObj.star _) q y))
       (singleObjOfSliceLeftIso_hom_hom_app_apply B C P (SingleObj.star _) _ p)).trans
     (tensorObjSliceRightSingleObjOfIso_hom_tmul A B Q _ (ModuleCat.of B P) _ q p)
@@ -171,5 +180,17 @@ theorem tensorSingleObjOfIso_hom_hom_app_tmul (q : Q) (p : P) :
         (SingleObj.star _) q p) = BalancedTensorProduct.tmul ℤ B q p :=
   haveI := BalancedTensorProduct.outerSMulCommClass (k := ℤ) (A := B) (M := Q) (N := P) A Cᵐᵒᵖ
   (isoSingleObjOf_hom_hom_app_apply _ _ _ _).trans (tensorEvalAddEquiv_tmul A B C Q P q p)
+
+/-- The inverse of `tensorSingleObjOfIso` sends `q ⊗ p` to the class of `q ⊗ p`. -/
+@[simp]
+theorem tensorSingleObjOfIso_inv_hom_app_tmul (q : Q) (p : P) :
+    haveI := BalancedTensorProduct.outerSMulCommClass (k := ℤ) (A := B) (M := Q) (N := P) A Cᵐᵒᵖ
+    (tensorSingleObjOfIso A B C Q P).inv.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩)
+      (BalancedTensorProduct.tmul ℤ B q p) =
+        Bimod.tmul (singleObjOf A B Q) (singleObjOf B C P) (SingleObj.star _) (SingleObj.star _)
+          (SingleObj.star _) q p :=
+  haveI := BalancedTensorProduct.outerSMulCommClass (k := ℤ) (A := B) (M := Q) (N := P) A Cᵐᵒᵖ
+  (isoSingleObjOf_inv_hom_app_apply _ _ _ _).trans
+    ((tensorEvalAddEquiv A B C Q P).symm_apply_eq.2 (tensorEvalAddEquiv_tmul A B C Q P q p).symm)
 
 end TauCeti.ModCat.Bimod

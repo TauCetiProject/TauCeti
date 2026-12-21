@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj.Central
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj.Tensor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
-public import TauCeti.RingTheory.Morita.FiniteProjective.Basic
+public import TauCeti.RingTheory.Morita.SingleObj
 
 /-!
 # Morita equivalence of algebras through invertible bimodules

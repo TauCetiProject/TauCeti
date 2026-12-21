@@ -330,7 +330,10 @@ noncomputable def isoSingleObjOf (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleOb
     obtain ⟨⟨d, ⟨c⟩⟩⟩ := Y
     obtain ⟨⟨d', ⟨c'⟩⟩⟩ := Y'
     obtain ⟨g⟩ := f
-    -- Both sides apply the action of `g` and `ι` in the two orders.
+    -- Both sides apply the action of `g` and `ι` in the two orders. This cannot be reached by
+    -- rewriting with `ConcreteCategory.comp_apply` and `AddEquiv.toAddCommGrpIso_hom`: the
+    -- component `ι.toAddCommGrpIso` is used at the objects `(d, c)` and `(d', c')`, which are the
+    -- unique pair of objects only definitionally, so the rewritten goal is not type-correct.
     change ι (X.obj.map g.op x) = (singleObjOf A B M).obj.map g.op (ι x)
     -- Morphisms of the tensor product are sums of pure tensors, on which both actions agree by
     -- `h` and `singleObjOf_obj_map_tmul_apply`.
@@ -354,6 +357,19 @@ theorem isoSingleObjOf_hom_hom_app_apply (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (
         a • b • ι x)
     (x : X.eval (SingleObj.star _) (SingleObj.star _)) :
     (isoSingleObjOf X ι h).hom.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) x = ι x :=
+  (rfl)
+
+/-- At the unique pair of objects, the inverse of `isoSingleObjOf X ι h` is `ι.symm`. -/
+@[simp]
+theorem isoSingleObjOf_inv_hom_app_apply (X : Bimod.{v} (SingleObj Aᵐᵒᵖ) (SingleObj Bᵐᵒᵖ))
+    (ι : X.eval (SingleObj.star _) (SingleObj.star _) ≃+ M)
+    (h : ∀ (a : A) (b : Bᵐᵒᵖ) x, ι ((X.obj.map (LinearTensor.tmul (k := ℤ)
+      (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ) (MulOpposite.op a)
+      (Quiver.Hom.op (X := SingleObj.star Bᵐᵒᵖ) (Y := SingleObj.star Bᵐᵒᵖ) b)).op) x) =
+        a • b • ι x)
+    (m : M) :
+    (isoSingleObjOf X ι h).inv.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) m =
+      ι.symm m :=
   (rfl)
 
 /-- **Isomorphic bimodules over one-object categories.** For `(A, B)`-bimodules `M` and `N`, the
@@ -441,6 +457,15 @@ theorem regularBimodIsoSingleObjOf_hom_hom_app_apply
     (regularBimodIsoSingleObjOf A).hom.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) x =
       MulOpposite.unop (x : Aᵐᵒᵖ) :=
   isoSingleObjOf_hom_hom_app_apply _ _ _ x
+
+variable (A) in
+/-- At the unique pair of objects, the inverse of `regularBimodIsoSingleObjOf A` is
+`MulOpposite.op`. -/
+@[simp]
+theorem regularBimodIsoSingleObjOf_inv_hom_app_apply (a : A) :
+    (regularBimodIsoSingleObjOf A).inv.hom.app (op ⟨SingleObj.star _, op (SingleObj.star _)⟩) a =
+      MulOpposite.op a :=
+  isoSingleObjOf_inv_hom_app_apply _ _ _ a
 
 end Comparison
 
