@@ -140,7 +140,7 @@ theorem chartToTorusIsScalarTower (σ : PointedCone ℝ V) :
   RingHom.algebraMap_toAlgebra _
 
 /-- The chart-to-torus inclusion is the induced algebra homomorphism in the scalar tower. -/
-theorem toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
+theorem isScalarTower_toAlgHom_eq_chartToTorus (σ : PointedCone ℝ V) :
     letI := chartToTorusAlgebra R hi σ
     haveI := chartToTorusIsScalarTower R hi σ
     IsScalarTower.toAlgHom R (affineChartRing R hi σ) (AddMonoidAlgebra R (N →+ ℤ)) =
@@ -161,6 +161,8 @@ theorem mem_range_chartToTorus_iff (σ : PointedCone ℝ V) {c : AddMonoidAlgebr
 variable {R hi}
 @[simp] theorem chartToTorus_single (σ : PointedCone ℝ V) (m : dualSemigroup hi σ) (r : R) :
     chartToTorus R hi σ (single m r) = single (m : N →+ ℤ) r := by simp [chartToTorus]
+
+/-- The inclusion of an affine chart ring into the torus ring is injective. -/
 theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (chartToTorus R hi σ) :=
   AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
 @[simp] theorem chartToTorus_comp_faceAffineChartRingMap {σ τ : PointedCone ℝ V}
@@ -169,6 +171,8 @@ theorem chartToTorus_injective (σ : PointedCone ℝ V) : Function.Injective (ch
   AlgHom.ext (mapDomain_faceAffineChartRingMap R hi hτσ)
 
 variable (R hi)
+
+/-- The zero-cone inclusion is the algebra equivalence induced by the dual lattice. -/
 theorem chartToTorus_bot_eq :
     chartToTorus R hi ⊥ = (AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)).toAlgHom := by
   rw [chartToTorus, AddMonoidAlgebra.domCongr_toAlgHom]

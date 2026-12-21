@@ -37,6 +37,9 @@ over `R`. The proof exhibits `X_{Φ,S}` as glued relative to the chart cover of 
 (Mathlib's `AlgebraicGeometry.Scheme.Cover.RelativeGluingData`), and checks the cartesian
 square chart by chart, where it is the base change of an affine semigroup scheme.
 
+If the fan is complete, a Laurent polynomial that lies in every cone chart ring has zero
+coefficients at all nonzero exponents (`coeff_eq_zero_of_forall_cone_mem_range`).
+
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.

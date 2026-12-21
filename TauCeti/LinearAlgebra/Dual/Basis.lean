@@ -42,6 +42,7 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 
 * `Module.Basis.oppositeDualEquiv`: a basis indexed by `ι` identifies the dual, as a module over
   the opposite semiring, with `ι → Rᵐᵒᵖ`.
+* `Module.Basis.dualBasisInt`: a finite integral basis of `N` induces a dual basis of `N →+ ℤ`.
 
 ## Main results
 

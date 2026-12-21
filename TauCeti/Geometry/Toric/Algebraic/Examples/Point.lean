@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Toric.Algebraic.Fan.Point
 
 /-!
 # Top forms on the point fan
+
+For the rank-zero point fan, the chart-intersection model of logarithmic forms in degree zero
+is linearly equivalent to the coefficient ring `R`.
 -/
 
 public section

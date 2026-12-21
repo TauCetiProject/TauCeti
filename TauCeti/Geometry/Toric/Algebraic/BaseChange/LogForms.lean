@@ -23,7 +23,7 @@ import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 import TauCeti.RingTheory.DeRham.FormallyEtale
 
 /-!
-# Toric logarithmic differential forms and global sections
+# Logarithmic differential forms on toric charts and fans
 
 For a commutative ring `R` and a lattice `N` with character group `M = N →+ ℤ`, every character
 `m : M` gives a monomial unit `z^m` in the torus coordinate ring `R[M]` and a closed logarithmic
@@ -36,8 +36,8 @@ regular cone `σ`, this coincides with `DeRham.logForms` along the product of th
 coordinates and is canonically isomorphic to `R[P_σ] ⊗[ℤ] ⋀[ℤ]^p M`. Specializing to the zero cone
 identifies `R[M] ⊗[ℤ] ⋀[ℤ]^p M ≃ₗ[R[M]] Ω^p(R[M]/R)` for any finite free lattice `N`.
 
-For a nonempty fan `Φ`, intersecting over all cones defines
-global logarithmic forms `fanLogForms R Φ p`.
+For a nonempty fan `Φ`, intersecting the chart submodules inside forms on the torus defines
+`fanLogForms R Φ p`, the chart-intersection model for global logarithmic forms.
 When `Φ` is regular and complete, they are canonically `R ⊗[ℤ] ⋀[ℤ]^p M` and all closed; in top
 degree a basis of `N` produces the volume form `toricVolumeForm`. The examples for `ℙ¹` and the
 rank-zero fan are in `Examples.ProjectiveLine.LogForms` and `Examples.Point`.
@@ -191,6 +191,8 @@ theorem mem_toricLogForms_iff_mem_chartLogForms {σ : PointedCone ℝ V}
 
 variable {R hi}
 
+/-- A torus form lies in the chart logarithmic submodule iff multiplying it and its differential
+by each element of the chart boundary ideal puts both in the ranges of chart pullback. -/
 theorem mem_toricLogForms_iff {σ : PointedCone ℝ V} (hσ : IsToricCone i σ) (p : ℕ)
     (η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p) :
     η ∈ toricLogForms R hi hσ p ↔
@@ -207,7 +209,8 @@ theorem mem_toricLogForms_iff {σ : PointedCone ℝ V} (hσ : IsToricCone i σ) 
       algebraMap_eq_chartToTorus]
     exact congrArg (· • ζ) (congrFun (AlgHom.coe_toRingHom (chartToTorus R hi σ)) a)
   have hmap : IsScalarTower.toAlgHom R (affineChartRing R hi σ)
-      (AddMonoidAlgebra R (N →+ ℤ)) = chartToTorus R hi σ := toAlgHom_eq_chartToTorus R hi σ
+      (AddMonoidAlgebra R (N →+ ℤ)) = chartToTorus R hi σ :=
+    isScalarTower_toAlgHom_eq_chartToTorus R hi σ
   simp only [toricLogForms, chartLogForms, Submodule.restrictScalars_mem, Submodule.mem_iInf,
     DeRham.mem_logForms_iff, hsmul]
   rw [hmap]
@@ -501,6 +504,7 @@ theorem coe_toricChartLogEquiv_apply (hσ : IsRegularCone i σ) (p : ℕ)
   rw [coe_toricChartLogEquiv_apply, AlgebraTensorModule.rTensor_tmul,
     AlgHom.toLinearMap_apply, torusLogMap_tmul]
 
+/-- Every torus form belongs to the logarithmic submodule for the zero cone. -/
 @[simp] theorem toricLogForms_bot_eq_top (p : ℕ) :
     toricLogForms R hi (isRegularCone_bot hi).toIsToricCone p = ⊤ := by
   let eBot := AddMonoidAlgebra.domCongr R R (denseTorusDualEquiv hi)
@@ -514,7 +518,7 @@ theorem coe_toricChartLogEquiv_apply (hσ : IsRegularCone i σ) (p : ℕ)
       η := by rw [← DeRham.pullback_comp_apply, hcomp, DeRham.pullback_id_apply]
   simp only [mem_toricLogForms_iff_mem_chartLogForms, chartLogForms, Submodule.mem_iInf]
   intro f _
-  rw [← hη, ← toAlgHom_eq_chartToTorus]
+  rw [← hη, ← isScalarTower_toAlgHom_eq_chartToTorus]
   exact DeRham.pullback_mem_logForms f p _
 
 /-- The logarithmic map identifies exterior powers of the character lattice with torus forms. -/
@@ -669,8 +673,8 @@ private theorem fanLogFormsMap_surjective {Φ : Fan i} (hreg : Φ.IsRegular)
 
 variable (R)
 
-/-- **Global logarithmic forms on a complete regular toric variety** (Hacking–Keel, §3.1):
-`R ⊗[ℤ] ⋀[ℤ]^p M ≃ₗ[R] fanLogForms R Φ p`. -/
+/-- For a complete regular fan `Φ`, the intersection `fanLogForms R Φ p` of chart logarithmic
+submodules is linearly equivalent to `R ⊗[ℤ] ⋀[ℤ]^p M` (Hacking–Keel, §3.1). -/
 noncomputable def fanLogFormsEquiv {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
     (p : ℕ) : letI := hcomp.nonempty_cones
@@ -695,7 +699,7 @@ theorem coe_fanLogFormsEquiv_apply {Φ : Fan i} (hreg : Φ.IsRegular)
       r • torusDlog R N p ω := by simp [fanLogFormsEquiv, fanLogFormsMap]
 variable {R}
 
-/-- Every global logarithmic `p`-form on a complete regular toric variety is closed. -/
+/-- Every form in `fanLogForms R Φ p` for a complete regular fan is closed. -/
 theorem d_eq_zero_of_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete)
     {p : ℕ} {η : DeRham.Forms R (AddMonoidAlgebra R (N →+ ℤ)) p}
@@ -710,8 +714,8 @@ theorem d_eq_zero_of_mem_fanLogForms {Φ : Fan i} (hreg : Φ.IsRegular)
   exact LinearMap.mem_ker.mp (hker ⟨z, (coe_fanLogFormsEquiv_apply R hreg hcomp p z).symm.trans
     (congrArg Subtype.val hz)⟩)
 
-/-- Interpreting fan logarithmic forms as global sections gives the rank formula
-`finrank R H⁰(X_Φ, Ω^p(log D)) = (finrank ℤ N).choose p`. -/
+/-- For a complete regular fan `Φ`, the chart intersection `fanLogForms R Φ p` has rank
+`(finrank ℤ N).choose p` over `R`. -/
 theorem finrank_fanLogForms [StrongRankCondition R] {Φ : Fan i}
     (hreg : Φ.IsRegular)
     (hcomp : Φ.IsComplete) (p : ℕ) :
