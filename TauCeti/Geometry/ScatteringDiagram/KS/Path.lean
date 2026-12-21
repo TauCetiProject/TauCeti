@@ -88,12 +88,8 @@ time order. -/
 theorem pathProduct_toPath (e : x ⟶ y) :
     D.toFiniteWallDiagram.pathProduct e.toPath = ((C.orderedCrossings e).reverse.map fun a =>
       FreeGroup.lift D.label (C.crossingLetter (fun P => s.normal (D.degree P)) x y a.1)).prod := by
-  choose r hr hn using fun P => D.toFiniteWallDiagram.exists_pos_normal_eq_smul P
-    (FinitePolyhedralComplex.ne_zero_of_ker_eq_wall_direction (D.ker_normal P))
-    (D.toFiniteWallDiagram_coorientation P)
-  rw [FiniteWallDiagram.pathProduct_toPath,
-    funext D.toFiniteWallDiagram_label, funext hn]
-  simp only [C.crossingLetter_smul _ r hr]
+  rw [D.toFiniteWallDiagram.pathProduct_toPath_of_coorientation (fun P => s.normal (D.degree P))
+    (fun P => ⟨_, D.toFiniteWallDiagram_coorientation P⟩) e, funext D.toFiniteWallDiagram_label]
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
   {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
