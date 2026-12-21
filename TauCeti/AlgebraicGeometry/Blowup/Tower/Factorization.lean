@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Principalization
-public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
-import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Factorization
@@ -19,11 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
-import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Factoring surface modifications through a centre point blowup
@@ -100,7 +93,7 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   have : IsRegular Pp.blowup := isRegular_blowup_vanishingIdeal_closure_singleton hp hdimp
   have : IsIso (g.stalkMap ηp) :=
     g.isIso_stalkMap_of_mem_isoLocus (hgη ▸ g.mem_isoLocus_of_coheight_eq_one hηy_co)
-  obtain ⟨a, g_el, t, hgen, -, hspan_a, hrel, htrans⟩ :=
+  obtain ⟨a, g_el, t, -, -, hspan_a, hrel, htrans⟩ :=
     exists_regular_pair_transcendental_residue_ratio_stalk_exceptional hycl hdimy hηy_p
       hηy_co
   let eg := (asIso ((Py.blowup.presheaf.stalkCongr (.of_eq hgη.symm)).hom ≫
@@ -124,7 +117,7 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
     rw [ringKrullDim_stalk_eq_coheight, hηy_co, WithBot.coe_one]
   have hfin := h.finite_residueFieldMap_of_isClosed hp
   have hmax := TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
-    hdimp hdimηy (h.stalkMap p).hom ψ b₀ eg hψφ hfin hgen hspan_a hrel htrans
+    hdimp hdimηy (h.stalkMap p).hom ψ b₀ eg hψφ hfin hspan_a hrel htrans
   have hqf := h.quasiFiniteAt_of_map_maximalIdeal_eq hmax hfin
   exact (h.mem_isoLocus_iff_notMem_centre.mp (h.mem_isoLocus_of_quasiFiniteAt hqf)) hy
 

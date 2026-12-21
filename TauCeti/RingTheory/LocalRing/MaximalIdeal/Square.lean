@@ -288,7 +288,7 @@ theorem notMem_sq_of_mem_of_span_eq_maximalIdeal {s : Finset R}
 
 /-- A local homomorphism sends an element of the square of the maximal ideal to a multiple
 of the square of a generator of the target maximal ideal. -/
-lemma exists_eq_mul_sq_of_mem_maximalIdeal_sq
+lemma _root_.RingHom.exists_eq_sq_mul_of_mem_maximalIdeal_sq
     {B V : Type*} [CommSemiring B] [CommSemiring V] [IsLocalRing B] [IsLocalRing V]
     (ψ : B →+* V) [IsLocalHom ψ] {π : V} (hspan : Ideal.span {π} = maximalIdeal V)
     {x : B} (hx : x ∈ maximalIdeal B ^ 2) : ∃ r, ψ x = π ^ 2 * r := by

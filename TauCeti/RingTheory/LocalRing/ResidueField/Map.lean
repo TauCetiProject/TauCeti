@@ -39,7 +39,7 @@ namespace IsLocalRing
 
 /-- A commutative square with vertical ring isomorphisms transports finiteness of the
 induced maps on residue fields. -/
-theorem _root_.TauCeti.IsLocalRing.ResidueField.finite_map_of_comm
+theorem _root_.RingHom.finite_residueFieldMap_of_comm
     {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
     [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
     (f : A' →+* B') [IsLocalHom f] (φ : A →+* B) [IsLocalHom φ]

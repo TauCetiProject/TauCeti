@@ -25,7 +25,7 @@ algebra structure between the same localizations.
   `Localization.AtPrime P` over `Localization.AtPrime p` compatible with that of `A` is
   `Localization.AtPrime.algebraOfLiesOver p P`.
 
-* `TauCeti.Localization.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
+* `Ideal.map_algebraMap_atPrime_eq_map_maximalIdeal`: extension of
   a prime ideal to a localization over it factors through the maximal ideal at the prime.
 
 ## Powers of a principal prime
@@ -68,7 +68,7 @@ theorem under_maximalIdeal_pow_eq_span_pow {A : Type*} [CommRing A] [IsCancelMul
 
 end Localization.AtPrime
 
-namespace TauCeti.Localization
+namespace Ideal
 
 /-- Extending `p` to the localization at a prime lying over it is the same as extending the
 maximal ideal at `p` along the induced local ring homomorphism. -/
@@ -87,4 +87,4 @@ theorem map_algebraMap_atPrime_eq_map_maximalIdeal
   rw [← IsLocalization.AtPrime.map_eq_maximalIdeal p (Localization.AtPrime p),
     Ideal.map_map, hloc]
 
-end TauCeti.Localization
+end Ideal

@@ -210,7 +210,7 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     (b₀ : R →+* V₀) [IsLocalHom b₀] (eg : V₀ ≃+* V)
     (hψφ : ψ.comp φ = eg.toRingHom.comp b₀) (hfin : (ResidueField.map φ).Finite)
-    {a g : R} {t : V₀} (hgen : Ideal.span {a, g} = maximalIdeal R)
+    {a g : R} {t : V₀}
     (hspan_a : Ideal.span {b₀ a} = maximalIdeal V₀) (hrel : b₀ g = t * b₀ a)
     (htrans : letI := (ResidueField.map b₀).toAlgebra
       Transcendental (ResidueField R) (IsLocalRing.residue V₀ t)) :
@@ -249,13 +249,11 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio_of_ringEquiv
     letI := (ResidueField.map φ).toAlgebra
     have : Module.Finite _ _ := hfin
     Algebra.IsAlgebraic.of_finite _ _
-  have ha : a ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert _ _)
-  have hg : g ∈ maximalIdeal R := hgen ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
   have hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
     have h := (_root_.IsRegularLocalRing.iff_finrank_cotangentSpace B).mp ‹IsRegularLocalRing B›
     rw [hdimB] at h
     exact_mod_cast h
   exact TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
-    hB hV φ ψ halg ha hg hspan hrel' htrans'
+    hB hV φ ψ halg hspan hrel' htrans'
 
 end TauCeti.IsLocalRing

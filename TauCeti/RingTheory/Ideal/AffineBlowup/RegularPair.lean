@@ -140,7 +140,6 @@ theorem coe_adjoinRootEquivAffineBlowup_mk (hag : IsWeaklyRegular R [a, g]) (f :
   exact MvPolynomial.eval₂_uniqueAlgEquiv_symm
 
 /-- The isomorphism `R[X] ⧸ (aX - g) ≃ₐ[R] R[g/a]` sends the class of `X` to `g/a`. -/
-@[simp]
 theorem coe_adjoinRootEquivAffineBlowup_root (hag : IsWeaklyRegular R [a, g]) :
     (adjoinRootEquivAffineBlowup S hag (AdjoinRoot.root _) : S) = divBy g a := by
   rw [← AdjoinRoot.mk_X, coe_adjoinRootEquivAffineBlowup_mk, aeval_X]
@@ -154,6 +153,11 @@ theorem adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio (hag : IsWeaklyR
   (AlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <|
     (TauCeti.coe_affineBlowupChartRatio S a g).trans
       (coe_adjoinRootEquivAffineBlowup_root S hag).symm
+
+/-- The chart presentation sends the adjoined root to the chart ratio. -/
+@[simp] theorem adjoinRootEquivAffineBlowup_root (hag : IsWeaklyRegular R [a, g]) :
+    adjoinRootEquivAffineBlowup S hag (AdjoinRoot.root _) = affineBlowupChartRatio S a g := by
+  rw [← adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio S hag, AlgEquiv.apply_symm_apply]
 
 /-- **The exceptional fibre of the chart of a regular pair.** For a weakly regular sequence `a, g`
 on `R` and a localization `S` of `R` away from `a`, the quotient of the affine blowup algebra
@@ -177,6 +181,13 @@ theorem affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio (hag : IsWeakl
   rw [affineBlowupQuotEquivPolynomial, AlgEquiv.trans_apply, quotientEquivAlg_mk,
     adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio, ← AdjoinRoot.mk_X,
     AdjoinRoot.quotSpanEquivPolynomial_mk, map_X]
+
+/-- The inverse exceptional-fibre presentation sends `X` to the class of the chart ratio. -/
+@[simp] theorem affineBlowupQuotEquivPolynomial_symm_X (hag : IsWeaklyRegular R [a, g]) :
+    (affineBlowupQuotEquivPolynomial S hag).symm X =
+      Ideal.Quotient.mk _ (affineBlowupChartRatio S a g) :=
+  (AlgEquiv.symm_apply_eq _).mpr
+    (affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio S hag).symm
 
 /-- The exceptional ideal of a weakly regular pair generating a prime ideal is prime. -/
 theorem isPrime_span_algebraMap_affineBlowup (hag : IsWeaklyRegular R [a, g])
@@ -271,16 +282,24 @@ lemma transcendental_residue_affineBlowupChartRatio
     refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
     · obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
       have heq : e.symm.toRingHom (Polynomial.C (eqF.symm.toRingHom (IsLocalRing.residue A' x))) =
-          Ideal.Quotient.mk 𝔭 (algebraMap A' B x) :=
-        (AlgEquiv.symm_apply_eq e).mpr (e.commutes x).symm
+          Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
+        change e.symm (Polynomial.C (eqF.symm (IsLocalRing.residue A' x))) =
+          Ideal.Quotient.mk 𝔭 (algebraMap A' B x)
+        apply (AlgEquiv.symm_apply_eq e).mpr
+        rw [IsLocalRing.residue_def]
+        change Polynomial.C ((Ideal.quotEquivOfEq hgen).symm
+          (Ideal.Quotient.mk (maximalIdeal A') x)) = _
+        rw [Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+        have hc := (e.commutes x).symm
+        rw [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq (Ideal.span {a', g'}),
+          IsScalarTower.algebraMap_apply A' B (B ⧸ 𝔭), Ideal.Quotient.algebraMap_eq 𝔭] at hc
+        exact hc
       rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C, heq]
       simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
         IsLocalRing.ResidueField.map_residue, hf, Ideal.Quotient.lift_mk, RingHom.comp_apply, B]
     · have heq : e.symm.toRingHom Polynomial.X =
           Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio S a' g') :=
-        (AlgEquiv.symm_apply_eq e).mpr
-          (Ideal.affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio
-            S hag).symm
+        Ideal.affineBlowupQuotEquivPolynomial_symm_X S hag
       rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X, heq]
       simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
         Ideal.Quotient.lift_mk, RingHom.comp_apply]
@@ -334,7 +353,7 @@ theorem span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
     obtain ⟨π, hπ⟩ := hprincipal.principal
     refine IsLocalRing.span_singleton_eq_maximalIdeal_of_notMem_sq hπ
       (map_nonunit bη a ((mem_maximalIdeal a).mp (hgen ▸ ha_mem))) fun h2 ↦ ?_
-    obtain ⟨r, hr⟩ := IsLocalRing.exists_eq_mul_sq_of_mem_maximalIdeal_sq α hmaxL.symm h2
+    obtain ⟨r, hr⟩ := α.exists_eq_sq_mul_of_mem_maximalIdeal_sq hmaxL.symm h2
     rw [hα_comp] at hr
     let π := algebraMap B L (algebraMap R B a)
     have h1 : π * r = 1 := ha_regL.left <| calc

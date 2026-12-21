@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Integral
 import TauCeti.RingTheory.Polynomial.Nilpotent
 
@@ -90,12 +89,6 @@ theorem centre_blowupToBase_subset : I.blowupToBase.centre ⊆ I.support := by
   intro x hx
   by_contra hxI
   exact (I.blowupToBase.mem_centre_iff.1 hx) I.support.compl hxI inferInstance
-
-/-- Blowup fibres are subsingletons outside the support of the centre. -/
-theorem subsingleton_preimage_blowupToBase_of_notMem_support (I : X.IdealSheafData)
-    {z : X} (hz : z ∉ I.support) : (I.blowupToBase ⁻¹' {z}).Subsingleton :=
-  I.blowupToBase.subsingleton_preimage_singleton_of_mem_isoLocus
-    ((I.blowupToBase.le_isoLocus_iff (U := I.support.compl)).mpr inferInstance hz)
 
 /-- On an irreducible locally Noetherian scheme, the blowup along an ideal sheaf whose support is
 not everything is a modification. -/

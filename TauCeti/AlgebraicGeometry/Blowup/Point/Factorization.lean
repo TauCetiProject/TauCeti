@@ -7,15 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.RingTheory.Ideal.AffineBlowup.RegularPair
-import TauCeti.AlgebraicGeometry.Blowup.AffineCharts
 import TauCeti.AlgebraicGeometry.Blowup.Cohomology
 import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Blowup.Regular
+import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.Descent.Contraction
-import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.RegularLocalRing.DimensionTwo
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
@@ -149,9 +146,6 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
   have h𝔭 := Ideal.isPrime_span_algebraMap_affineBlowup (Localization.Away a) hreg
   let := h𝔭
   have h𝔭_nmax := Ideal.not_isMaximal_span_algebraMap_affineBlowup (Localization.Away a) hreg
-  have hunder := ((Ideal.comap_span_algebraMap_affineBlowup_eq_of_isMaximal
-    (Localization.Away a) (Ideal.span {a, g}) (Ideal.subset_span (Set.mem_insert _ _))
-    h𝔭.ne_top).trans hgen).symm
   obtain ⟨c, hc_base, hc_η⟩ :=
     exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup hη_uniq
       (Localization.Away a) hgen h𝔭_nmax
@@ -177,7 +171,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     TauCeti.IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
       (Localization.Away a) hreg hgen (by infer_instance) bη α
       (fun x ↦ Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap
-        P.blowupToBase c hc_base hc_η hη_p hunder x)
+        P.blowupToBase c hc_base hc_η hη_p x)
   exact ⟨a, g, t, hgen, hreg, hspan_a, ht, htr⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

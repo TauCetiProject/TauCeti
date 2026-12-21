@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Regular.RegularSequence
@@ -435,6 +436,61 @@ theorem _root_.TauCeti.algebraMap_mul_affineBlowupChartRatio
   rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]
 
 end ChartRatio
+
+section ChartRatioPolynomial
+
+open Polynomial TauCeti
+
+variable {A : Type*} [CommRing A] {x y : A} (T : Type*) [CommRing T] [Algebra A T]
+  [IsLocalization.Away x T]
+
+/-- Clearing the denominator of a polynomial of degree at most `k` in `y/x` gives the
+coefficient sum `∑ qᵢ x^(k - i) yⁱ`. -/
+theorem _root_.TauCeti.algebraMap_pow_mul_aeval_affineBlowupChartRatio
+    {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
+    algebraMap A ((Ideal.span {x, y}).affineBlowup x T) x ^ k *
+      aeval (affineBlowupChartRatio T x y) q =
+      algebraMap A ((Ideal.span {x, y}).affineBlowup x T)
+        (∑ i ∈ Finset.range (k + 1), q.coeff i * x ^ (k - i) * y ^ i) := by
+  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  rw [map_mul, map_mul, map_pow, map_pow, ← algebraMap_mul_affineBlowupChartRatio T x y,
+    mul_pow, Algebra.smul_def,
+    ← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
+  ring
+
+/-- In the blowup chart, every element of `(x, y)^k` is `xᵏ` times a polynomial of degree
+at most `k` in `y/x`. -/
+theorem _root_.TauCeti.exists_natDegree_le_algebraMap_pow_mul_aeval_eq
+    {k : ℕ} {a : A}
+    (ha : a ∈ Ideal.span {x, y} ^ k) :
+    ∃ q : A[X], q.natDegree ≤ k ∧
+      algebraMap A ((Ideal.span {x, y}).affineBlowup x T) x ^ k *
+          aeval (affineBlowupChartRatio T x y) q =
+        algebraMap A ((Ideal.span {x, y}).affineBlowup x T) a := by
+  induction k generalizing a with
+  | zero => exact ⟨C a, by simp, by simp⟩
+  | succ k ih =>
+    rw [pow_succ] at ha
+    induction ha using Submodule.mul_induction_on' with
+    | mem_mul_mem b hb z hz =>
+      obtain ⟨q, hqk, hq⟩ := ih hb
+      obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hz
+      refine ⟨q * (C u + C v * X), ?_, ?_⟩
+      · refine (natDegree_mul_le).trans (add_le_add hqk ?_)
+        exact (natDegree_add_le _ _).trans
+          (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le))
+      · simp only [map_mul, map_add, aeval_C, aeval_X, pow_succ, ← hq,
+          ← algebraMap_mul_affineBlowupChartRatio T x y]
+        ring
+    | add b _ c _ hb hc =>
+      obtain ⟨q, hqk, hq⟩ := hb
+      obtain ⟨q', hqk', hq'⟩ := hc
+      exact ⟨q + q', (natDegree_add_le _ _).trans (max_le hqk hqk'), by
+        rw [map_add, mul_add, hq, hq', map_add]⟩
+
+end ChartRatioPolynomial
 
 section Cover
 

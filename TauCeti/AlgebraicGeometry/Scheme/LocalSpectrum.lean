@@ -194,7 +194,6 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
     (hc : c ≫ b = Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) B)) ≫
       Y.fromSpecStalk y)
     {𝔭 : Ideal B} [𝔭.IsPrime] {η : Z} (hcη : c ⟨𝔭, inferInstance⟩ = η) (hby : b η = y)
-    (hunder : maximalIdeal (Y.presheaf.stalk y) = 𝔭.comap (algebraMap (Y.presheaf.stalk y) B))
     (x : Y.presheaf.stalk y) :
     letI := c.stalkAlgebraOfApplyEq hcη
     letI := b.stalkAlgebraOfApplyEq hby
@@ -204,10 +203,14 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
         (algebraMap (Y.presheaf.stalk y) B x) := by
   let R := Y.presheaf.stalk y; let fB : R ⟶ CommRingCat.of B := CommRingCat.ofHom (algebraMap R B)
   have hpt : Spec.map fB ⟨𝔭, inferInstance⟩ = closedPoint R := by
-    refine (Spec.map_apply fB (⟨𝔭, inferInstance⟩ : Spec (.of B))).trans ?_
-    apply PrimeSpectrum.ext
-    rw [PrimeSpectrum.comap_asIdeal]
-    exact hunder.symm
+    apply (Y.fromSpecStalk y).isEmbedding.injective
+    calc
+      _ = (Spec.map fB ≫ Y.fromSpecStalk y) ⟨𝔭, inferInstance⟩ :=
+        (Scheme.Hom.comp_apply _ _ _).symm
+      _ = (c ≫ b) ⟨𝔭, inferInstance⟩ :=
+        congrArg (fun f : Spec (.of B) ⟶ Y ↦ f ⟨𝔭, inferInstance⟩) hc.symm
+      _ = b (c ⟨𝔭, inferInstance⟩) := Scheme.Hom.comp_apply _ _ _
+      _ = _ := by rw [hcη, hby, Y.fromSpecStalk_closedPoint]
   have hres : (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint.symm)).hom ≫
       (Y.fromSpecStalk y).stalkMap (closedPoint R) = (stalkClosedPointIso R).inv :=
     (cancel_mono (stalkClosedPointIso R).hom).mp <| by

@@ -254,7 +254,7 @@ open _root_.IsLocalRing
 /-- If `ψ x` is a nonzero generator of `𝔪_V`, `ψ y = t * ψ x`, and the residue of `t`
 lies outside the image of `κ(B)`, then the cotangent classes of `x` and `y` in
 `𝔪_B/𝔪_B²` are linearly independent. -/
-lemma linearIndependent_toCotangent_of_residue_notMem_range
+lemma _root_.RingHom.linearIndependent_toCotangent_of_residue_notMem_range
     {B V : Type*} [CommRing B] [CommRing V]
     [IsLocalRing B] [IsLocalRing V]
     (ψ : B →+* V) [IsLocalHom ψ] (x y : B) {t : V}
@@ -276,7 +276,7 @@ lemma linearIndependent_toCotangent_of_residue_notMem_range
   rw [Fin.sum_univ_two] at hmem2
   simp only [xy, Matrix.cons_val_zero, Matrix.cons_val_one] at hmem2
   let c := IsLocalRing.residue B ∘ b
-  obtain ⟨r, hr⟩ := exists_eq_mul_sq_of_mem_maximalIdeal_sq ψ hspanV hmem2
+  obtain ⟨r, hr⟩ := ψ.exists_eq_sq_mul_of_mem_maximalIdeal_sq hspanV hmem2
   have hmul : (ψ (b 0) + ψ (b 1) * t) * ψ x = (r * ψ x) * ψ x := by
     rw [add_mul, mul_assoc, ← hrel, ← map_mul, ← map_mul, ← map_add, hr]; ring
   have hxV : ψ x ∈ maximalIdeal V := hspanV ▸ Ideal.subset_span rfl
@@ -302,7 +302,7 @@ lemma linearIndependent_toCotangent_of_residue_notMem_range
   · exact hc0
   · exact hc1
 
-/-- If `a, g ∈ 𝔪_A`, `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
+/-- If `ψ (φ a)` is a nonzero generator of `𝔪_V`, and `ψ (φ g) = t * ψ (φ a)`
 with `residue V t ∉ Set.range (ResidueField.map ψ)`, then the image of `𝔪_A` under `φ`
 generates `𝔪_B` when `B` is Noetherian with two-dimensional cotangent space. -/
 theorem map_maximalIdeal_eq_of_residue_notMem_range
@@ -310,18 +310,26 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
     [IsLocalRing A] [IsLocalRing B] [IsNoetherianRing B] [IsLocalRing V]
     (hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2)
     (φ : A →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
-    {a g : A} (ha : a ∈ maximalIdeal A) (hg : g ∈ maximalIdeal A) {t : V}
+    {a g : A} {t : V}
     (ha0 : ψ (φ a) ≠ 0)
     (hspanV : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
     (ht : IsLocalRing.residue V t ∉ Set.range (ResidueField.map ψ)) :
     (maximalIdeal A).map φ = maximalIdeal B := by
+  have haV : ψ (φ a) ∈ maximalIdeal V := hspanV ▸ Ideal.mem_span_singleton_self _
+  have hgV : ψ (φ g) ∈ maximalIdeal V := by
+    rw [hrel]
+    exact (maximalIdeal V).mul_mem_left t haV
+  have hmem {x : A} (hx : ψ (φ x) ∈ maximalIdeal V) : x ∈ maximalIdeal A := by
+    rwa [← maximalIdeal_comap (ψ.comp φ), Ideal.mem_comap, RingHom.comp_apply]
+  have ha := hmem haV
+  have hg := hmem hgV
   have haB : φ a ∈ maximalIdeal B := map_nonunit φ a ((mem_maximalIdeal a).mp ha)
   have hgB : φ g ∈ maximalIdeal B := map_nonunit φ g ((mem_maximalIdeal g).mp hg)
   let v : Fin 2 → CotangentSpace B :=
     ![Ideal.toCotangent (maximalIdeal B) ⟨φ a, haB⟩,
       Ideal.toCotangent (maximalIdeal B) ⟨φ g, hgB⟩]
   have hli : LinearIndependent (ResidueField B) v :=
-    linearIndependent_toCotangent_of_residue_notMem_range ψ (φ a) (φ g)
+    ψ.linearIndependent_toCotangent_of_residue_notMem_range (φ a) (φ g)
       haB hgB ha0 hspanV hrel ht
   have hspan := hli.span_eq_top_of_card_eq_finrank (by simp [hB])
   let x : Fin 2 → B := ![φ a, φ g]
@@ -342,7 +350,7 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
   exact ⟨Ideal.mem_map_of_mem φ ha, Ideal.mem_map_of_mem φ hg⟩
 
 /-- Suppose `B` is a Noetherian local ring with two-dimensional cotangent space, `κ(B)` is
-algebraic over `κ(R)`, and `V` is a local ring that is not a field. If `a, g ∈ 𝔪_R`, the image
+algebraic over `κ(R)`, and `V` is a local ring that is not a field. If the image
 of `a` generates `𝔪_V`, and the images satisfy `ψ (φ g) = t * ψ (φ a)` with residue of `t`
 transcendental over `κ(R)`, then the images of `𝔪_R` under `φ` generate `𝔪_B`. -/
 theorem map_maximalIdeal_eq_of_transcendental_ratio
@@ -352,7 +360,7 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
     (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
     (halg : letI := (ResidueField.map φ).toAlgebra
       Algebra.IsAlgebraic (ResidueField R) (ResidueField B))
-    {a g : R} {t : V} (ha : a ∈ maximalIdeal R) (hg : g ∈ maximalIdeal R)
+    {a g : R} {t : V}
     (hspan : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
     (htr : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
       Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
@@ -364,6 +372,6 @@ theorem map_maximalIdeal_eq_of_transcendental_ratio
   have ha0 : ψ (φ a) ≠ 0 := fun h0 ↦ hV <|
     IsLocalRing.isField_iff_maximalIdeal_eq.mpr (by rw [← hspan, h0]; simp)
   exact map_maximalIdeal_eq_of_residue_notMem_range
-    hB φ ψ ha hg ha0 hspan hrel ht
+    hB φ ψ ha0 hspan hrel ht
 
 end TauCeti.IsLocalRing

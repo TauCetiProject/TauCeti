@@ -43,7 +43,7 @@ open _root_.IsLocalRing
 
 /-- A commutative square with vertical ring isomorphisms transports the statement that the
 image of the source maximal ideal generates the target maximal ideal. -/
-theorem map_maximalIdeal_eq_of_comm
+theorem _root_.RingHom.map_maximalIdeal_eq_of_comm
     {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
     [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
     (f : A' →+* B') (φ : A →+* B) (eL : A' ≃+* A) (eR : B' ≃+* B)

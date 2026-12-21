@@ -97,22 +97,6 @@ private theorem algebraMap_pow_mul_divPow {J : Ideal A} (hx : x ∈ J) (r : ℕ)
       Subalgebra.coe_algebraMap]
     rw [← mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, one_mul])
 
-/-- A polynomial of degree at most `k` in `t = y/x`, multiplied by `xᵏ`, is the image of the
-element `∑ qᵢ x^(k - i) yⁱ` of `𝔪ᵏ`. -/
-private theorem algebraMap_pow_mul_aeval_affineBlowupChartRatio
-    {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
-    algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k *
-      aeval (affineBlowupChartRatio S x y) q =
-      algebraMap A ((Ideal.span {x, y}).affineBlowup x S)
-        (∑ i ∈ Finset.range (k + 1), q.coeff i * x ^ (k - i) * y ^ i) := by
-  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le hq), Finset.mul_sum, map_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [map_mul, map_mul, map_pow, map_pow, ← algebraMap_mul_affineBlowupChartRatio S x y,
-    mul_pow, Algebra.smul_def,
-    ← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
-  ring
-
 /-- If every coefficient of `q` lies in `J`, then `∑ qᵢ x^(k - i) yⁱ` lies in `J 𝔪ᵏ`: in `𝔪ᵏ`
 for `J = A`, and in `𝔪ᵏ⁺¹` for `J = 𝔪`. -/
 private theorem sum_mem_span_pair_pow {J : Ideal A} (k : ℕ) (q : A[X])
@@ -126,34 +110,6 @@ private theorem sum_mem_span_pair_pow {J : Ideal A} (k : ℕ) (q : A[X])
   rw [← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
   exact Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) _)
     (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) _)
-
-/-- Every element of `𝔪ᵏ` is `xᵏ` times a polynomial of degree at most `k` in `t = y/x`. -/
-private theorem exists_natDegree_le_algebraMap_pow_mul_aeval_eq {k : ℕ} {a : A}
-    (ha : a ∈ Ideal.span {x, y} ^ k) :
-    ∃ q : A[X], q.natDegree ≤ k ∧
-      algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k *
-          aeval (affineBlowupChartRatio S x y) q =
-        algebraMap A ((Ideal.span {x, y}).affineBlowup x S) a := by
-  induction k generalizing a with
-  | zero => exact ⟨C a, by simp, by simp⟩
-  | succ k ih =>
-    rw [pow_succ] at ha
-    induction ha using Submodule.mul_induction_on' with
-    | mem_mul_mem b hb z hz =>
-      obtain ⟨q, hqk, hq⟩ := ih hb
-      obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hz
-      refine ⟨q * (C u + C v * X), ?_, ?_⟩
-      · refine (natDegree_mul_le).trans (add_le_add hqk ?_)
-        exact (natDegree_add_le _ _).trans
-          (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le))
-      · simp only [map_mul, map_add, aeval_C, aeval_X, pow_succ, ← hq,
-          ← algebraMap_mul_affineBlowupChartRatio S x y]
-        ring
-    | add b _ c _ hb hc =>
-      obtain ⟨q, hqk, hq⟩ := hb
-      obtain ⟨q', hqk', hq'⟩ := hc
-      exact ⟨q + q', (natDegree_add_le _ _).trans (max_le hqk hqk'), by
-        rw [map_add, mul_add, hq, hq', map_add]⟩
 
 /-- A polynomial `q` of degree at most `r` in `t = y/x` is `a/xʳ` for some `a ∈ 𝔪ʳ`. -/
 private theorem exists_divPow_eq_aeval_affineBlowupChartRatio
