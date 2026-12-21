@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+public import TauCeti.Algebra.Category.FGModuleCat.SumOfUnits
 public import TauCeti.CategoryTheory.Tannaka.Connected
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
 
@@ -46,9 +47,8 @@ hull condition holds vacuously and the group is geometrically connected.
   criterion in characteristic zero.
 * `CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_forall_not_tensorLE`:
   the sufficient condition for geometric connectedness over every field.
-* `FGModuleCat.isSumOfUnits` and
-  `TauCeti.FGModuleCat.geometricallyConnected_forget₂_reconstructionCoalgebra`: the checks for
-  the identity fibre.
+* `TauCeti.FGModuleCat.geometricallyConnected_forget₂_reconstructionCoalgebra`: the check for
+  the identity fibre, using `FGModuleCat.isSumOfUnits`.
 
 ## References
 
@@ -121,18 +121,6 @@ end CategoryTheory.Functor
 namespace TauCeti.FGModuleCat
 
 variable (K : Type u) [Field K]
-
-variable {K} in
-/-- **Finite-dimensional vector spaces are sums of units.** Every object of `FGModuleCat K` is a
-finite direct sum of copies of the unit `K`, since under the reconstruction equivalence of the
-identity fibre all its matrix coefficients are scalars. -/
-theorem _root_.FGModuleCat.isSumOfUnits (X : FGModuleCat.{u} K) : IsSumOfUnits X := by
-  set ω := forget₂ (FGModuleCat.{u} K) (ModuleCat.{u} K)
-  refine (ω.reconstructionEquivalence.isSumOfUnits_obj_iff X).1 ?_
-  rw [FGComoduleCat.isSumOfUnits_iff_matrixCoefficientSubmodule_le]
-  intro b _
-  obtain ⟨c, rfl⟩ := algebraMap_forget₂_reconstructionCoalgebra_surjective K b
-  exact Submodule.mem_span_singleton.2 ⟨c, (Algebra.algebraMap_eq_smul_one c).symm⟩
 
 /-- The group of the identity fibre of `FGModuleCat K` is geometrically connected: the hull
 condition holds vacuously, because every object is a sum of units. -/
