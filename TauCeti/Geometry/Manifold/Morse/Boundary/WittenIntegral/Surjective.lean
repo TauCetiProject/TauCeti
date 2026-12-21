@@ -38,7 +38,8 @@ two trajectories leaving `p`, where it crosses the middle level.
   `1` at `x`, and the `1`-form `ψ = φ df`. Its orbit integral along each trajectory other than that
   of `x` vanishes. Along the trajectory of `x` it is `∫ φ(Φ_s x) df(X(Φ_s x)) ds`, whose integrand
   is continuous, nowhere positive, as `f` decreases along `X`, and negative at `s = 0`, where
-  `df_x(X x) < 0`. So this integral is negative.
+  `df_x(X x) < 0`. So this integral is negative
+  (`TauCeti.IsAdaptedPseudoGradient.orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero`).
 * **The Witten integral.** The form `α = e^{-t f} ψ` has `e^{t f} α = ψ`, so its Witten integral at
   `p` is, up to the sign `±1` of the trajectory of `x`, the negative orbit integral above, while at
   the other critical points of index `1` it vanishes.
@@ -120,36 +121,6 @@ private theorem exists_isOpen_forall_flow_notMem (h : hX.IsMorseSmale)
       exact hy.2 (hX.eq_of_flow_eq_flow hne hy.1 hx heq).2.2
   · exact mem_iUnion₂_of_mem (i := p) (j := q) <| mem_biUnion (x := y) ⟨hy, hyx⟩ <|
       subset_closure (hX.flow.mem_orbit y s)
-
-/-- **The orbit integral of `φ df` is negative.** For a smooth function `φ ≥ 0` which is positive
-at a regular point `y` of `f`, the orbit integral of the `1`-form `φ df` through `y` is negative:
-its integrand `φ df(X)` is nowhere positive, as `f` decreases along `X`, and negative at `y`. -/
-private theorem orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero (hf : IsMorse 𝓘(ℝ, E) f)
-    {φ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} (hφ : ∀ z, 0 ≤ φ z) {y : M} (hφy : 0 < φ y)
-    (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
-    hX.orbitIntegral (SmoothForm.funSMulₗ φ (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction f))) y <
-      0 := by
-  set ψ : SmoothForm 𝓘(ℝ, E) M ℝ 1 :=
-    SmoothForm.funSMulₗ φ (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction f))
-  -- The integrand is `φ df(X)` along the orbit.
-  have hψ (s : ℝ) : hX.orbitIntegrand ψ y s =
-      φ (hX.flow s y) * mvfderiv 𝓘(ℝ, E) f (hX.flow s y) (X (hX.flow s y)) := by
-    have hv : (fun _ : Fin 1 ↦ X (hX.flow s y)) = ![X (hX.flow s y)] :=
-      funext fun i ↦ by fin_cases i; rfl
-    simp only [orbitIntegrand_apply, ψ, SmoothForm.coe_funSMulₗ, _root_.smul_apply, hv,
-      mextDerivₗ_zero_apply, smul_eq_mul]
-    simp [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
-  have hnn : 0 ≤ fun s ↦ -hX.orbitIntegrand ψ y s := fun s ↦ by
-    simp only [Pi.zero_apply]
-    rw [hψ, neg_nonneg]
-    exact mul_nonpos_of_nonneg_of_nonpos (hφ _) (hX.mvfderiv_apply_nonpos _)
-  have h0 : (0 : ℝ) ∈ support fun s ↦ -hX.orbitIntegrand ψ y s := by
-    rw [mem_support, hψ, Flow.map_zero_apply, neg_ne_zero]
-    exact (mul_neg_of_pos_of_neg hφy (hX.mvfderiv_apply_lt_zero y hy)).ne
-  have hpos := (integral_pos_iff_support_of_nonneg hnn (integrable_orbitIntegrand hf ψ y).neg).2
-    ((continuous_orbitIntegrand ψ y).neg.isOpen_support.measure_pos volume ⟨0, h0⟩)
-  rw [integral_neg, neg_pos] at hpos
-  rwa [orbitIntegral_def]
 
 /-- **A form seen by a single trajectory.** Under the Morse–Smale condition, let `x` be the point
 where a trajectory from a critical point `p` of index `1` to one `q₀` of index `0` crosses the

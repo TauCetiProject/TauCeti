@@ -25,7 +25,8 @@ the critical point `p`. In degrees zero and one it is defined on every compact m
 Morse function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseudo-gradient and
 all orientation data: for every `t`, `I_t` is injective on the kernel of `d_t` on functions and
 maps it onto the Morse cocycles of degree zero. The degree-one comparison is not restated here; it
-is the general one-dimensional theorem.
+is given by general theorems: the one-dimensional exactness criterion and surjectivity in every
+dimension.
 
 * **Degree one (pointer).** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
   `TauCeti.circleCosTwo δ r`, a `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a
