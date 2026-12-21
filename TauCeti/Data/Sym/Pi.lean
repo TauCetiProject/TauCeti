@@ -48,6 +48,8 @@ statements about `Sym.pi A` as a subspace of the topological symmetric power are
   of the family do not meet `Sym.pi A`.
 * `Sym.ofFn_subtypeVal_injective` and `Sym.piEquiv`: for a pairwise disjoint
   family, the unordered tuples in `Sym.pi A` are parametrized by `∀ i, ↥(A i)`.
+* `Sym.append_mem_pi_iff`: for a pairwise disjoint concatenated family `Fin.append A B` and
+  `s ∈ Sym.pi A`, `s.append r ∈ Sym.pi (Fin.append A B)` exactly when `r ∈ Sym.pi B`.
 * `Sym.matchingTuple` and `Sym.piInterEquiv`: the unordered tuple of a matching,
   and the resulting bijection between matchings and points of `pi A ∩ pi B`.
 * `Sym.matching_ext` and `Sym.matchingTuple_injective`: pointwise equality of
@@ -204,6 +206,38 @@ theorem mem_pi_iff_card_filter (h : Pairwise (Function.onFun Disjoint A)) {s : S
   simpa only [Subtype.range_coe] using
     mem_range_ofFn_map (fun i => (Subtype.val : ↥(A i) → α))
       (pairwise_disjoint_range_val h) (w := s)
+
+/-- **Splitting off a tuple with one point in each member of the first family.** For a pairwise
+disjoint concatenated family `Fin.append A B` and an unordered tuple `s` with one point in each
+`A i`, adjoining an unordered tuple `r` to `s` gives one point in each member of the concatenation
+exactly when `r` has one point in each `B j`. The points of `s` lie in the members `A i`, which
+are disjoint from every `B j`, so the points of the concatenation in `B j` are those of `r`.
+
+For the attaching curves of a Heegaard diagram: a point of `T_α` whose coordinates include one
+point on each of the curves `α₁, …, α_n` has its remaining coordinates on the remaining curves,
+one on each. -/
+theorem append_mem_pi_iff {m : ℕ} {B : Fin m → Set α}
+    (h : Pairwise (Function.onFun Disjoint (Fin.append A B))) {s : Sym α n} {r : Sym α m}
+    (hs : s ∈ pi A) : s.append r ∈ pi (Fin.append A B) ↔ r ∈ pi B := by
+  refine ⟨fun hsr => ?_, append_mem_pi hs⟩
+  have hB : Pairwise (Function.onFun Disjoint B) := fun j j' hjj' => by
+    simpa only [Function.onFun, Fin.append_right] using h ((Fin.natAdd_injective m n).ne hjj')
+  rw [mem_pi_iff_card_filter h] at hsr
+  refine (mem_pi_iff_card_filter hB).2 fun j => ?_
+  -- No point of `s` lies in `B j`, which is disjoint from every `A i`.
+  obtain ⟨x, hx, rfl⟩ := mem_pi_iff.1 hs
+  have hs₀ : Multiset.filter (· ∈ B j) (ofFn x : Multiset α) = 0 := by
+    refine Multiset.filter_eq_nil.2 fun a ha haB => ?_
+    obtain ⟨i, rfl⟩ := mem_ofFn.1 (mem_coe.1 ha)
+    have hij : Fin.castAdd m i ≠ Fin.natAdd n j := fun hij => by
+      have := congrArg Fin.val hij
+      simp only [Fin.val_castAdd, Fin.val_natAdd] at this
+      omega
+    have hdisj := h hij
+    simp only [Function.onFun, Fin.append_left, Fin.append_right] at hdisj
+    exact Set.disjoint_left.1 hdisj (hx i) haB
+  simpa only [coe_append, Multiset.filter_add, hs₀, zero_add, Fin.append_right] using
+    hsr (Fin.natAdd n j)
 
 end Counting
 
