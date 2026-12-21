@@ -188,12 +188,6 @@ theorem normOnePartialLSharp_def (z : ℝ) :
       ‖normOnePartialLValue ν ϖ S z‖ * (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ (z - 1 / 2) :=
   (rfl)
 
-omit [IsCMField E] in
-/-- The product of the absolute norms of the places of `S` is positive. -/
-private theorem finprod_mem_absNorm_pos : 0 < ∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ) :=
-  finprod_mem_induction (0 < ·) one_pos (fun _ _ ↦ mul_pos)
-    fun v _ ↦ by exact_mod_cast (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).pos
-
 /-- `L♯(S, ν, z) ≥ 0`. -/
 theorem normOnePartialLSharp_nonneg (z : ℝ) : 0 ≤ normOnePartialLSharp ν ϖ S z :=
   mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (finprod_mem_absNorm_pos S).le _)
