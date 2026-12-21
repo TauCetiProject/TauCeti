@@ -25,10 +25,10 @@ equivalence `graphSpaceGradedTensorSumEquivSectionChartSobolevSpace` (in the nam
 `TauCeti.IsSectionClassicalElliptic`) sends the graph vector of a pure tensor `(f₀, f₁) ⊗ (g₀, g₁)`
 of smooth sections to its four blocks `(f₀ ⊠ g₀, f₁ ⊠ g₁, f₁ ⊠ g₀, f₀ ⊠ g₁)`
 (`graphSpaceGradedTensorSumEquivSectionChartSobolevSpace_toGraphSpace`, and
-`graphSpaceGradedTensorSumEquivSectionChartSobolevSpace_symm_apply` for its inverse). Since these
-pure tensors span a core of `D`, this determines the equivalence. Composed with its inverse, an
-operator bounded from `H¹(M × N)` to `L²`, such as a classical operator of order `1` on `M × N`,
-becomes bounded on the graph space of `D`.
+`graphSpaceGradedTensorSumEquivSectionChartSobolevSpace_symm_toSectionChartSobolevSpace` for its
+inverse). Since these pure tensors span a core of `D`, this determines the equivalence. Composed
+with its inverse, an operator bounded from `H¹(M × N)` to `L²`, such as a classical operator of
+order `1` on `M × N`, becomes bounded on the graph space of `D`.
 
 ## The argument
 
@@ -462,15 +462,11 @@ private theorem denseRange_quadGraph
     (hT : T.HasCore (core (μ := μ) (ν := ν) (n := n) (V := V) (E := E) (W := W) (F := F)
       (n₂ := n₂) (V₂ := V₂) (E₂ := E₂) (W₂ := W₂) (F₂ := F₂))) :
     DenseRange (quadGraph T hT.le_domain) := by
-  intro z
-  obtain ⟨x, rfl⟩ := T.toGraphSpace.surjective z
-  obtain ⟨u, hu, h₁, h₂⟩ := hT.exists_seq_tendsto x
-  refine mem_closure_of_tendsto (LinearPMap.tendsto_toGraphSpace_iff.2 ⟨h₁, h₂⟩)
-    (Filter.Eventually.of_forall fun k ↦ ?_)
-  have hk := hu k
-  rw [← range_quadCombination] at hk
-  obtain ⟨c, hc⟩ := hk
-  exact ⟨c, by rw [quadGraph_apply]; exact congrArg T.toGraphSpace (Subtype.ext hc)⟩
+  refine hT.denseRange_toGraphSpace.mono ?_
+  rintro _ ⟨⟨x, hx⟩, rfl⟩
+  rw [← range_quadCombination] at hx
+  obtain ⟨c, rfl⟩ := hx
+  exact ⟨c, quadGraph_apply T hT.le_domain c⟩
 
 -- Smooth Hermitian metrics on `E` and `E₂`, and elliptic classical operators `P` and `Q` of order
 -- `1` with elliptic classical formal adjoints `P'` and `Q'`.
@@ -608,8 +604,9 @@ private theorem norm_quadSobolev (c : Quad n V E W F n₂ V₂ E₂ W₂ F₂ �
           (max ‖pairSobolev he' φ t' χ hχ b' he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
               (c.mapDomain fun q ↦ (q.1.2, q.2.1))‖
             ‖pairSobolev he ψ t ρ hρ b he₂' φ₂ t₂' χ₂ hχ₂ b₂'
-              (c.mapDomain fun q ↦ (q.1.1, q.2.2))‖)) :=
-  (rfl)
+              (c.mapDomain fun q ↦ (q.1.1, q.2.2))‖)) := by
+  rw [quadSobolev_apply]
+  simp only [Prod.norm_mk]
 
 omit [T2Space M] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [VectorBundle ℝ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
@@ -648,41 +645,17 @@ private theorem denseRange_quadSobolev :
       χ₂ hχ₂ b₂').prod ((dense_span_toSectionChartSobolevSpace_extTensor he' φ t' χ hχ b' he₂ ψ₂
         t₂ ρ₂ hρ₂ b₂).prod (dense_span_toSectionChartSobolevSpace_extTensor he ψ t ρ hρ b he₂' φ₂
           t₂' χ₂ hχ₂ b₂'))))
-  rintro ⟨x₀₀, x₁₁, x₁₀, x₀₁⟩ ⟨h₀₀, h₁₁, h₁₀, h₀₁⟩
-  -- Each of the four blocks alone lies in the range.
-  have hsum : (x₀₀, x₁₁, x₁₀, x₀₁) =
-      (x₀₀, 0, 0, 0) + ((0, x₁₁, 0, 0) + ((0, 0, x₁₀, 0) + (0, 0, 0, x₀₁))) := by
-    simp
-  rw [hsum, SetLike.mem_coe]
-  refine add_mem ?_ (add_mem ?_ (add_mem ?_ ?_))
-  · refine (Submodule.span_le (p := (LinearMap.range (quadSobolev he ψ t ρ hρ b he' φ t' χ hχ b' he₂
-      ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂')).comap
-      (LinearMap.inl ℂ (type_of% x₀₀) (type_of% (x₁₁, x₁₀, x₀₁)))).2 ?_ h₀₀ :)
-    rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩
-    exact ⟨Finsupp.single ((u, 0), (v, 0)) 1,
+  -- Each block alone, with zeros in the other three, lies in the range.
+  simp only [← Submodule.prod_coe, SetLike.coe_subset_coe, Submodule.prod_le_iff,
+    Submodule.map_le_iff_le_comap, Submodule.span_le]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩
+  · exact ⟨Finsupp.single ((u, 0), (v, 0)) 1,
       by simp [quadSobolev_single, extTensor_zero_left, extTensor_zero_right, ← eq_extTensor hσ]⟩
-  · refine (Submodule.span_le (p := (LinearMap.range (quadSobolev he ψ t ρ hρ b he' φ t' χ hχ b' he₂
-      ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂')).comap
-      (LinearMap.inr ℂ (type_of% x₀₀) (type_of% (x₁₁, x₁₀, x₀₁)) ∘ₗ
-        LinearMap.inl ℂ (type_of% x₁₁) (type_of% (x₁₀, x₀₁)))).2 ?_ h₁₁ :)
-    rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩
-    exact ⟨Finsupp.single ((0, u), (0, v)) 1,
+  · exact ⟨Finsupp.single ((0, u), (0, v)) 1,
       by simp [quadSobolev_single, extTensor_zero_left, extTensor_zero_right, ← eq_extTensor hσ]⟩
-  · refine (Submodule.span_le (p := (LinearMap.range (quadSobolev he ψ t ρ hρ b he' φ t' χ hχ b' he₂
-      ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂')).comap
-      (LinearMap.inr ℂ (type_of% x₀₀) (type_of% (x₁₁, x₁₀, x₀₁)) ∘ₗ
-        LinearMap.inr ℂ (type_of% x₁₁) (type_of% (x₁₀, x₀₁)) ∘ₗ
-          LinearMap.inl ℂ (type_of% x₁₀) (type_of% x₀₁))).2 ?_ h₁₀ :)
-    rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩
-    exact ⟨Finsupp.single ((0, u), (v, 0)) 1,
+  · exact ⟨Finsupp.single ((0, u), (v, 0)) 1,
       by simp [quadSobolev_single, extTensor_zero_left, extTensor_zero_right, ← eq_extTensor hσ]⟩
-  · refine (Submodule.span_le (p := (LinearMap.range (quadSobolev he ψ t ρ hρ b he' φ t' χ hχ b' he₂
-      ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂')).comap
-      (LinearMap.inr ℂ (type_of% x₀₀) (type_of% (x₁₁, x₁₀, x₀₁)) ∘ₗ
-        LinearMap.inr ℂ (type_of% x₁₁) (type_of% (x₁₀, x₀₁)) ∘ₗ
-          LinearMap.inr ℂ (type_of% x₁₀) (type_of% x₀₁))).2 ?_ h₀₁ :)
-    rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩
-    exact ⟨Finsupp.single ((u, 0), (0, v)) 1,
+  · exact ⟨Finsupp.single ((u, 0), (0, v)) 1,
       by simp [quadSobolev_single, extTensor_zero_left, extTensor_zero_right, ← eq_extTensor hσ]⟩
 
 /-! ### The isomorphism -/
@@ -895,7 +868,7 @@ include hv hw hE hP hPe hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e hQQ' in
 `graphSpaceGradedTensorSumEquivSectionChartSobolevSpace` sends the four blocks
 `(f₀ ⊠ g₀, f₁ ⊠ g₁, f₁ ⊠ g₀, f₀ ⊠ g₁)` in `H¹(M × N)`, for smooth sections `f₀` of `E`, `f₁` of
 `F`, `g₀` of `E₂` and `g₁` of `F₂`, to the graph vector of `(f₀, f₁) ⊗ (g₀, g₁)`. -/
-theorem graphSpaceGradedTensorSumEquivSectionChartSobolevSpace_symm_apply
+theorem graphSpaceGradedTensorSumEquivSectionChartSobolevSpace_symm_toSectionChartSobolevSpace
     {f₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {f₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     {g₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯} {g₁ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯}
     {σ₀₀ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)); ProjectiveTensor ℂ V V₂, ExternalTensor ℂ E E₂⟯}
