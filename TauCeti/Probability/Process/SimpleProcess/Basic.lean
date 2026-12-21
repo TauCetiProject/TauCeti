@@ -8,10 +8,12 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Simple processes and the elementary integral
@@ -83,6 +85,13 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 integral is written with `min` rather than with a process stopped at a constant time, and the
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics.
+
+The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
+integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
+its left limits and its jump formula (compare `exists_tendsto_nhdsLT_integral` and
+`tendsto_nhdsLT_integral`), and `BrownianMotion/StochasticIntegral/ElementaryIntegral.lean` proves
+that the integral of a martingale is a martingale, including its integrability (compare
+`memLp_integral_apply`). The proofs here were written independently of those files.
 -/
 
 public section
@@ -536,7 +545,7 @@ left of `t`, then the path of `V ●[B] X` at `ω` tends to `(V ●[B] X) t ω -
 from the left of `t`: the jump of the integral at `t` is the height of `V` at `t` paired with the
 jump of `X`. These are topological left limits, so on a discrete index such as `ℕ` the statement
 is vacuous. -/
-theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [OrderClosedTopology ι]
+theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω} {l : F}
     (hX : Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 ((V ●[B] X) t ω - B (V t ω) (X t ω - l))) := by
@@ -552,6 +561,7 @@ theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [OrderClosedTopology ι]
   suffices hlim : (V ●[B] X) t ω - B (V t ω) (X t ω - l) = ∑ p ∈ V.value.support,
       B (V.value p ω) ((if t ≤ p.2 then l else X p.2 ω) - if t ≤ p.1 then l else X p.1 ω) by
     rw [hlim]
+    simp only [integral_apply]
     exact tendsto_finsetSum _ fun p _ ↦ hterm p
   rw [integral_apply, V.apply_of_ne_bot ht, map_sum, sum_apply,
     ← Finset.sum_sub_distrib]
@@ -567,7 +577,7 @@ theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [OrderClosedTopology ι]
   · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
-theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [OrderClosedTopology ι]
+theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t : ι} {ω : Ω}
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     ∃ l, Tendsto ((V ●[B] X) · ω) (𝓝[<] t) (𝓝 l) :=
@@ -582,11 +592,11 @@ theorem isCadlag_integral [TopologicalSpace ι] [OrderClosedTopology ι]
   tendsto_nhdsLT t := V.exists_tendsto_nhdsLT_integral (hX.tendsto_nhdsLT t)
 
 /-- If the paths of `X` are continuous, so are the paths of `V ●[B] X`. -/
-theorem continuous_integral [TopologicalSpace ι] [OrderClosedTopology ι]
+theorem continuous_integral [TopologicalSpace ι] [ContinuousInf ι]
     (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {ω : Ω} (hX : Continuous (X · ω)) :
     Continuous ((V ●[B] X) · ω) := by
   have hmin (s : ι) : Continuous fun t ↦ X (min s t) ω :=
-    hX.comp (continuous_const.min continuous_id)
+    hX.comp (continuous_const.inf continuous_id)
   simp only [integral_apply]
   exact continuous_finsetSum _ fun p _ ↦
     (B (V.value p ω)).continuous.comp ((hmin p.2).sub (hmin p.1))
@@ -599,12 +609,7 @@ theorem memLp_integral_apply (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {t
   refine memLp_finsetSum' _ fun q _ ↦ ?_
   have hY := (hX _ (min_le_right q.2 t)).sub (hX _ (min_le_right q.1 t))
   have hv := ((V.stronglyMeasurable_value q).mono (𝓕.le _)).aestronglyMeasurable (μ := P)
-  refine hY.of_le_mul (B.continuous₂.comp_aestronglyMeasurable (hv.prodMk hY.aestronglyMeasurable))
-    (c := ‖B‖ * C) (Eventually.of_forall fun ω ↦ ?_)
-  refine (B.le_opNorm₂ _ _).trans ?_
-  simp only [Pi.sub_apply]
-  gcongr
-  exact hC q ω
+  exact B.memLp_of_bilin p (memLp_top_of_bound hv C (Eventually.of_forall (hC q))) hY
 
 /-! #### Predictability -/
 
