@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
@@ -35,6 +36,8 @@ For `β` in the maximal real subfield `E⁺`, the character `z ↦ ψ(zβ/2)` of
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint` and
   `TauCeti.GlobalNumberFields.infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint`: triviality on
   skew-adjoint adeles.
+* `TauCeti.GlobalNumberFields.adeleAddChar_matrixProdTracePairing_conjTranspose`: `ψ(tr(T M*))` is
+  `ψ(tr(T* M))` for a matrix `T` over `E` and an adelic matrix `M`.
 * `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles.
 * `TauCeti.selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding`: it is trivial on `E⁺`.
 -/
@@ -43,7 +46,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField
+open IsDedekindDomain Matrix NumberField
 open scoped NumberField.AdeleRing
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
@@ -87,6 +90,19 @@ theorem infiniteAdeleAddChar_eq_one_of_mem_skewAdjoint {a : InfiniteAdeleRing E}
     (ha : a ∈ skewAdjoint (InfiniteAdeleRing E)) : infiniteAdeleAddChar E a = 1 :=
   letI : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
   AddChar.map_eq_one_of_mem_skewAdjoint E _ infiniteAdeleAddChar_star ha
+
+/-- For a matrix `T` over a CM field and an adelic matrix `M`, given by its archimedean and finite
+components, `ψ(tr(T M*)) = ψ(tr(T* M))` for the standard character `ψ` of the adeles. -/
+theorem adeleAddChar_matrixProdTracePairing_conjTranspose {m n : Type*} [Fintype m] [Fintype n]
+    (T : Matrix n m E) (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E]) :
+    adeleAddChar E (matrixProdTracePairing T (M.1ᴴ, M.2ᴴ)) =
+      adeleAddChar E (matrixProdTracePairing Tᴴ M) := by
+  simp only [matrixProdTracePairing_apply, adeleAddChar_apply]
+  rw [← infiniteAdeleAddChar_star, ← finiteAdeleAddChar_star, ← trace_conjTranspose,
+    ← trace_conjTranspose, conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose,
+    conjTranspose_conjTranspose, trace_mul_comm M.1, trace_mul_comm M.2,
+    conjTranspose_map _ fun x ↦ algebraMap_star_comm x,
+    conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
 end TauCeti.GlobalNumberFields
 
