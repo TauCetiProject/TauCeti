@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.Data.Matrix.Block
 import TauCeti.Algebra.BigOperators.Group.List
 
@@ -46,6 +47,12 @@ theorem charmatrixProd_def {d : ℕ} (X : Fin d → Matrix n n R) :
 
 @[simp] theorem charmatrixProd_zero (X : Fin 0 → Matrix n n R) : charmatrixProd X = 1 := by
   simp [charmatrixProd]
+/-- A product of zero linear factors equals the identity matrix. -/
+theorem charmatrixProd_eq_one_of_eq_zero {d : ℕ} (h : d = 0) (X : Fin d → Matrix n n R) :
+    charmatrixProd X = 1 := by
+  subst h
+  exact charmatrixProd_zero X
+
 @[simp] theorem charmatrixProd_one (X : Fin 1 → Matrix n n R) :
     charmatrixProd X = (X 0).charmatrix := by simp [charmatrixProd]
 theorem charmatrixProd_two (X : Fin 2 → Matrix n n R) :
@@ -95,37 +102,25 @@ theorem charmatrixProd_units_conj {d : ℕ} (G : (Matrix n n R)ˣ) (X : Fin d �
 
 /-- Rescaling the indeterminate by `q⁻¹` gives the product of the scaled linear factors
 after restoring the monic leading coefficient. -/
-theorem charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ) (X : Fin d → Matrix n n R) :
+theorem _root_.Units.charmatrixProd_map_comp_C_mul_X {d : ℕ} (q : Rˣ)
+    (X : Fin d → Matrix n n R) :
     ((q : R) ^ d) • (charmatrixProd X).map
       (Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * Polynomial.X)) =
       charmatrixProd (fun i ↦ (q : R) • X i) := by
   let φ := Polynomial.compRingHom (C ((q⁻¹ : Rˣ) : R) * (Polynomial.X : R[X]))
   have hsingle (M : Matrix n n R) : (q : R) • M.charmatrix.map φ = ((q : R) • M).charmatrix := by
-    refine Matrix.ext fun i j ↦ ?_
-    by_cases hij : i = j
-    · subst hij
-      simp only [φ, Matrix.smul_apply, Matrix.map_apply, charmatrix_apply_eq, map_sub,
-        Polynomial.coe_compRingHom_apply, Polynomial.X_comp, Polynomial.C_comp, smul_sub,
-        Polynomial.smul_eq_C_mul, ← mul_assoc, ← Polynomial.C_mul, Units.mul_inv,
-        Polynomial.C_1, one_mul, smul_eq_mul]
-    · simp only [φ, Matrix.smul_apply, Matrix.map_apply, charmatrix_apply_ne _ _ _ hij, map_neg,
-        Polynomial.coe_compRingHom_apply, Polynomial.C_comp, smul_neg,
-        Polynomial.smul_eq_C_mul, ← Polynomial.C_mul, smul_eq_mul]
-  have hscale : ∀ {k : ℕ} (Y : Fin k → Matrix n n R),
-      ((q : R) ^ k) • (charmatrixProd Y).map φ = charmatrixProd (fun i ↦ (q : R) • Y i) := by
-    intro k Y
-    induction k with
-    | zero =>
-      simp only [pow_zero, one_smul, charmatrixProd_zero]
-      exact Matrix.map_one φ (map_zero φ) (map_one φ)
-    | succ k ih =>
-      have hmul : (charmatrixProd Y).map φ =
-          (Y 0).charmatrix.map φ * (charmatrixProd (Y ∘ Fin.succ)).map φ := by
-        rw [charmatrixProd_succ]
-        change φ.mapMatrix ((Y 0).charmatrix * charmatrixProd (Y ∘ Fin.succ)) = _
-        rw [map_mul]; rfl
-      rw [pow_succ', hmul, charmatrixProd_succ, ← smul_mul_smul_comm, hsingle, ih]; rfl
-  exact hscale X
+    have h := Matrix.charmatrix_smul_map_comp_C_mul_X ((q : R) • M) ((q⁻¹ : Rˣ) : R)
+    have he := congrArg (fun A : Matrix n n R[X] ↦ (q : R) • A) h
+    simpa only [RingHom.mapMatrix_apply, smul_smul, Units.inv_mul, ← smul_assoc, one_smul,
+      Polynomial.smul_eq_C_mul, ← Polynomial.C_mul, Units.mul_inv, Polynomial.C_1] using he
+  simp only [charmatrixProd_def, List.ofFn_eq_map]
+  change ((q : R) ^ d) • φ.mapMatrix ((List.finRange d).map (fun i ↦ (X i).charmatrix)).prod = _
+  rw [map_list_prod, List.map_map]
+  simp only [RingHom.mapMatrix_apply, Function.comp_def]
+  simp_rw [← hsingle, Algebra.smul_def]
+  rw [List.prod_map_mul_of_pairwise_commute (List.pairwise_of_forall fun _ _ ↦
+    Algebra.commute_algebraMap_right _ _)]
+  simp [List.map_const', List.prod_replicate]
 
 /-- The ordered product of block-diagonal linear factors is block diagonal. -/
 theorem charmatrixProd_fromBlocks {d : ℕ} {m : Type*} [Fintype m] [DecidableEq m]

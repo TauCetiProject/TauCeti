@@ -483,6 +483,9 @@ private theorem val_prod_map_transposition_take_finRange {k : ℕ} (hk : k ≤ n
     simp only [Fin.val_cast]
     split_ifs <;> omega
 
+/-- The natural word of adjacent transpositions for the cycle on `Fin d`. -/
+@[expose] def _root_.Nat.shiftWord (d : ℕ) : List (Fin (d - 1)) := List.finRange (d - 1)
+
 /-- **The Coxeter cycle of `S_n`.** The Coxeter element `s 0 * s 1 * ⋯ * s (n - 2)`, the product
 of the adjacent transpositions in their natural order, is the cycle `(0 1 ⋯ n-1)`, that is
 `finRotate n : i ↦ i + 1` modulo `n`. -/
