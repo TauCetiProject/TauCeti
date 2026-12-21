@@ -58,6 +58,7 @@ reversal.
   the two morphisms are mutually inverse.
 * `TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`: in the group ring, reversal is the
   antipode.
+* `TauCeti.loopChainAugmentation_unop_loopChainReversal`: reversal preserves the augmentation.
 
 ## References
 
@@ -198,6 +199,21 @@ theorem loopChainToGroupAlgebra_unop_loopChainReversal (a : loopChainAlgebra B b
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul r x _ hx => simp [hx]
+
+/-- **The reversal of loops preserves the augmentation** of `C_*(Ω_b B; R)`: in the group ring it is
+the antipode (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`), which sends the class of a
+loop to its inverse and so preserves the coefficient sum. -/
+@[simp]
+theorem loopChainAugmentation_unop_loopChainReversal (a : loopChainAlgebra B b R) :
+    loopChainAugmentation B b R (GradedOpposite.unop
+        (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a)) =
+      loopChainAugmentation B b R a := by
+  rw [← augmentation_loopChainToGroupAlgebra, loopChainToGroupAlgebra_unop_loopChainReversal,
+    ← augmentation_loopChainToGroupAlgebra]
+  induction loopChainToGroupAlgebra B b R a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g r => simp
 
 end DegreeZero
 
