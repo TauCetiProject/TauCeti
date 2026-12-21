@@ -330,7 +330,8 @@ private theorem contraction_compat_01 :
   have hbase :=
     specHomRingHom_algebraMap_eq_of_comp_chartH_eq_comp_chartX R hi hv m hmv c e he p₀ p₁ hcond
   rw [contractionPiece_zero, contractionPiece_one]
-  refine comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg R hi hv e he p₀ p₁ _ _ (fun r ↦ by
+  refine comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_neg
+    R hi hv e he p₀ p₁ _ _ (fun r ↦ by
       rw [AlgHom.commutes, AlgHom.commutes,
         IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
           (chartHRing ..), IsScalarTower.algebraMap_apply R (affineChartRing R hi (rayCone i v))
@@ -359,7 +360,8 @@ private theorem contraction_compat_02 :
   have hhu := overlap.eval_mul_of_eq R hi hv (binomial_mul_chartU R hi hv m hmv c e he)
   rw [overlap.binomial_apply, faceAffineChartRingMap_rayMonomial] at hhu
   rw [contractionPiece_zero, contractionPiece_two]
-  refine comp_chartAlgHom_pos_eq_comp_chartAlgHom_neg R hi hv e he p₀ p₂ _ _
+  refine comp_SpecMap_comp_affineChartι_pos_eq_comp_SpecMap_comp_affineChartι_neg
+    R hi hv e he p₀ p₂ _ _
     (fun r ↦ by rw [AlgHom.commutes, AlgHom.commutes, overlap.algebraMap_apply r])
     (fun a₀ ha₀ ↦ by
       have hpos := rayProjection_rayCone_of_eq_zero hi he
@@ -399,9 +401,7 @@ private theorem contraction_compat_12 :
   rw [contractionPiece_one, contractionPiece_two]
   rw [← Category.assoc, ← Category.assoc]
   refine congrArg (· ≫ (oppositeRays hi hv).affineChartι R
-    ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) (ext_to_Spec (CommRingCat.hom_ext ?_))
-  erw [Scheme.Γ_map_op, Scheme.Γ_map_op, ← Scheme.Hom.specHomRingHom_def,
-    ← Scheme.Hom.specHomRingHom_def]
+    ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) (Scheme.Hom.ext_of_specHomRingHom_eq ?_)
   refine AddMonoidAlgebra.ringHom_ext (fun r ↦ by
     simp only [Scheme.Hom.specHomRingHom_comp_SpecMap, RingHom.comp_apply,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]

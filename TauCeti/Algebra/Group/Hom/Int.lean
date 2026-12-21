@@ -20,6 +20,9 @@ import TauCeti.GroupTheory.Coset.Fiber
 /-!
 # Integer characters with comparable kernels
 
+`AddMonoidHom.characterProjection v e` sends `a` to `a - a v • e`. When `e v = 1`, it projects
+onto the characters vanishing at `v`.
+
 If the kernel of an integer-valued character is contained in the kernel of another,
 some nonzero integer multiple of the latter is a multiple of the former. Equal kernels
 therefore give equal nonzero integer multiples. These facts compare integral normals without

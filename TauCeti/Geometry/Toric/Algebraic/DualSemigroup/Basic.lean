@@ -30,7 +30,6 @@ A splitting character projects the dual semigroups of opposite rays onto common 
 
 ## Main declarations
 
-* `TauCeti.Toric.characterProjection`: projection along a splitting character.
 * `TauCeti.Toric.rayProjection` projects characters from any cone to the ray semigroup.
 
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.

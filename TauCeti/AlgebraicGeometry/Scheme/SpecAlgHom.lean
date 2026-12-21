@@ -151,10 +151,14 @@ theorem specHomRingHom_def {A : Type u} [CommRing A] {P : Scheme.{u}}
     (f : P ⟶ Spec (.of A)) :
     specHomRingHom f = ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom := (rfl)
 
-/-- The canonical map to the spectrum of global sections pulls back by the identity. -/
-@[simp] theorem _root_.AlgebraicGeometry.Scheme.specHomRingHom_toSpecΓ (P : Scheme.{u}) :
-    P.toSpecΓ.specHomRingHom = RingHom.id _ := by
-  rw [specHomRingHom_def, Scheme.toSpecΓ_appTop, Iso.inv_hom_id, CommRingCat.hom_id]
+/-- Maps to an affine spectrum are determined by their coordinate ring homomorphisms. -/
+theorem ext_of_specHomRingHom_eq {A : Type u} [CommRing A] {P : Scheme.{u}}
+    {f g : P ⟶ Spec (.of A)} (h : f.specHomRingHom = g.specHomRingHom) : f = g := by
+  apply ext_to_Spec
+  apply CommRingCat.hom_ext
+  -- The global sections of an opposite map reduce to the corresponding appTop map.
+  erw [Scheme.Γ_map_op, Scheme.Γ_map_op, ← specHomRingHom_def, ← specHomRingHom_def]
+  exact h
 
 /-- Pullback along a composite acts on global sections in reverse order. -/
 @[simp] theorem specHomRingHom_comp {A : Type u} [CommRing A] {P Q : Scheme.{u}}
