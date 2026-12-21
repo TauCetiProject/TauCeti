@@ -35,7 +35,7 @@ eigenvalue multiplicities shows that such a graph is complete
 * `SimpleGraph.friendship_iff_windmill`: on a nonempty vertex set, `G` is a friendship graph if
   and only if it is a windmill.
 * `SimpleGraph.card_eq_two_mul_card_cliqueFinset_add_one_of_card_commonNeighbors_eq_one`:
-  each triangle contributes two vertices besides the centre.
+  a nonempty friendship graph with `t` triangles has exactly `2 * t + 1` vertices.
 * `SimpleGraph.odd_card_of_card_commonNeighbors_eq_one`: a friendship graph on a nonempty vertex
   set has an odd number of vertices.
 
@@ -206,7 +206,8 @@ theorem IsUniversal.existsUnique_is3Clique_of_card_commonNeighbors_eq_one {c : V
   exact or_iff_not_imp_left.mpr fun hxw ↦ or_iff_not_imp_left.mpr fun hxc ↦
     hu x ⟨hxc, hs.isClique hws hx (Ne.symm hxw)⟩
 
-/-- A nonempty friendship graph has exactly two vertices per triangle besides the centre. -/
+/-- In a friendship graph on a nonempty vertex set, the number of vertices is one more than
+twice the number of triangles. -/
 theorem card_eq_two_mul_card_cliqueFinset_add_one_of_card_commonNeighbors_eq_one
     [Nonempty V] [DecidableEq V]
     (hG : ∀ v w : V, v ≠ w → Fintype.card (G.commonNeighbors v w) = 1) :
