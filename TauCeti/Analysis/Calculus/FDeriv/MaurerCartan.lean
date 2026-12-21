@@ -89,14 +89,12 @@ theorem rightMaurerCartan_mul (hO : DifferentiableAt 𝕜 O x) (hO' : Differenti
 `(Oc);x = O;x`. -/
 @[simp] theorem _root_.IsUnit.rightMaurerCartan_mul_const {c : 𝔸} (hc : IsUnit c) :
     rightMaurerCartan 𝕜 (fun y ↦ O y * c) x = rightMaurerCartan 𝕜 O x := by
-  have hi : Function.LeftInverse ((mul 𝕜 𝔸).flip c⁻¹ʳ) ((mul 𝕜 𝔸).flip c) :=
-    fun a ↦ Ring.mul_inverse_cancel_right _ _ hc
+  let := hc.op.invertible
+  have hd : fderiv 𝕜 (fun y ↦ O y * c) x = MulOpposite.op c • fderiv 𝕜 O x :=
+    fderiv_const_smul_of_invertible (f := O) (MulOpposite.op c)
   ext v
-  have hd := ((mul 𝕜 𝔸).flip c).fderiv_comp_left_of_leftInverse _ hi O x
-  rw [rightMaurerCartan_apply, rightMaurerCartan_apply, Ring.inverse_mul (.inr hc)]
-  rw [show (fun y ↦ O y * c) = (mul 𝕜 𝔸).flip c ∘ O by funext y; simp]
-  rw [hd, ContinuousLinearMap.comp_apply, ← mul_assoc]
-  exact congrArg (· * (O x)⁻¹ʳ) (hi _)
+  rw [rightMaurerCartan_apply, rightMaurerCartan_apply, hd, FunLike.coe_smul, Pi.smul_apply,
+    op_smul_eq_mul, Ring.inverse_mul (.inr hc), ← mul_assoc, Ring.mul_inverse_cancel_right _ _ hc]
 
 /-- The transformation law for a change of frame followed by constant normalization. -/
 theorem _root_.DifferentiableAt.rightMaurerCartan_mul_mul_const {c : 𝔸}

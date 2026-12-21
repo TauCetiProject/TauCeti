@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.FDeriv.MaurerCartan
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
