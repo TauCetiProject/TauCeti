@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
-public import TauCeti.RepresentationTheory.KLR.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Graded.Finite
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
 import TauCeti.Algebra.Module.GradedModule.Basis
 
@@ -20,15 +20,18 @@ sequence `i`. When the word spans form a direct-sum decomposition, in particular
 parameters, a homogeneous basis restricts to a basis of each piece, so:
 
 * every homogeneous piece is free over the coefficient ring
-  (`QuiverHeckeAlgebra.instFreeGradedPiece`), of rank the number of normal forms of that degree
-  (`QuiverHeckeAlgebra.finrank_gradedPiece`);
+  (`QuiverHeckeAlgebra.instFreeGradedPiece`), of rank over a nonzero coefficient ring the number
+  of normal forms of that degree (`QuiverHeckeAlgebra.finrank_gradedPiece`);
 * over a nonzero ring the Laurent-series graded dimension is
   `∑_(w, i) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`
   (`QuiverHeckeAlgebra.gradedDimensionSeries_gradedPiece_eq_sum`).
 
-Together with the finiteness and lower bound of `TauCeti.RepresentationTheory.KLR.GradedFinite`,
+Together with the finiteness and lower bound of `TauCeti.RepresentationTheory.KLR.Graded.Finite`,
 the pieces form a family with Laurent-series support
-(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_gradedPiece`).
+(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_gradedPiece`). The Laurent-series computation is
+shared with the fixed-content algebras through
+`QuiverHeckeAlgebra.gradedDimensionSeries_eq_sum_of_normalFormBasis`, for any homogeneous basis
+indexed by normal forms over a finite family of sequences.
 
 ## References
 
@@ -58,6 +61,30 @@ theorem basisOfReducedWords_mem_gradedPiece (ω : Equiv.Perm (Fin n) → List (F
   have hx := psi_prod_mul_monomial_mul_e_mem_gradedPiece P (ω x.1) x.2.1 x.2.2
   rwa [A.wordDegree_eq_permutationDegree _ (hω x.1), hprod, ← basisOfReducedWords_apply P n ω hω
     hprod] at hx
+
+omit [Fintype I] [DecidableEq I] in
+/-- **Graded dimension of a normal-form basis.** Let `M` be a graded module over a nonzero
+coefficient ring with a basis indexed by triples `(w, a, j)` of a permutation, a dot exponent and a
+label `j` in a finite type, where `j` carries the sequence `ι j`, whose vector at `(w, a, j)` has
+the degree `deg(w, ι j) + ∑ r, 2 a_r d_(ι j r)` of the normal form `ψ_w y^a e(ι j)`. Then its
+Laurent-series graded dimension is `∑_(w, j) q ^ deg(w, ι j) * ∏ r, (1 - q ^ (2 d_(ι j r)))⁻¹`. -/
+theorem gradedDimensionSeries_eq_sum_of_normalFormBasis {M J : Type*} [AddCommGroup M]
+    [Module k M] [Fintype J] [Nontrivial k] (ℳ : ℤ → Submodule k M) [DirectSum.Decomposition ℳ]
+    (ι : J → Fin n → I) (b : Module.Basis (Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J) k M)
+    (hb : ∀ x, b x ∈ ℳ (A.permutationDegree x.1 (ι x.2.2) +
+      Finsupp.weight (fun r => 2 * A.symmetrizer (ι x.2.2 r)) x.2.1))
+    (h : HasLaurentSeriesSupport k (fun d => ℳ d)) :
+    gradedDimensionSeries k _ h = ∑ w : Equiv.Perm (Fin n), ∑ j : J,
+      HahnSeries.single (A.permutationDegree w (ι j)) 1 *
+        ∏ r, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (ι j r) : ℤ) (1 : ℤ)) := by
+  -- Regroup the basis index `(w, a, j)` as `((w, j), a)`.
+  let e : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × J ≃ (Equiv.Perm (Fin n) × J) × (Fin n →₀ ℕ) :=
+    ((Equiv.refl _).prodCongr (Equiv.prodComm _ _)).trans (Equiv.prodAssoc _ _ _).symm
+  rw [gradedDimensionSeries_eq_sum_of_basis ℳ (b.reindex e)
+    (fun x => A.permutationDegree x.1 (ι x.2)) (fun x r => 2 * A.symmetrizer (ι x.2 r))
+    (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
+    (fun x => by rw [Module.Basis.reindex_apply]; exact hb (e.symm x)) h, Fintype.sum_prod_type]
+  simp only [Nat.cast_mul, Nat.cast_ofNat]
 
 variable [DirectSum.Decomposition (gradedPiece P n)]
 
@@ -107,18 +134,8 @@ theorem gradedDimensionSeries_gradedPiece_eq_sum [Nontrivial k]
       HahnSeries.single (A.permutationDegree w i) 1 *
         ∏ r, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (i r) : ℤ) (1 : ℤ)) := by
   let cs := permCoxeterSystem n
-  -- Regroup the basis index `(w, a, i)` as `((w, i), a)`.
-  let e : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × (Fin n → I) ≃
-      (Equiv.Perm (Fin n) × (Fin n → I)) × (Fin n →₀ ℕ) :=
-    ⟨fun x => ((x.1, x.2.2), x.2.1), fun x => (x.1.1, x.2, x.1.2), fun _ => rfl, fun _ => rfl⟩
-  rw [gradedDimensionSeries_eq_sum_of_basis _
-    ((basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord
-      cs.wordProd_reducedWord).reindex e) (fun x => A.permutationDegree x.1 x.2)
-    (fun x r => 2 * A.symmetrizer (x.2 r)) (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
-    (fun x => by
-      rw [Module.Basis.reindex_apply]
-      exact basisOfReducedWords_mem_gradedPiece P n _ _ _ (e.symm x)) h,
-    Fintype.sum_prod_type]
-  simp only [Nat.cast_mul, Nat.cast_ofNat]
+  exact gradedDimensionSeries_eq_sum_of_normalFormBasis _ _ id
+    (basisOfReducedWords P n cs.reducedWord cs.isReduced_reducedWord cs.wordProd_reducedWord)
+    (basisOfReducedWords_mem_gradedPiece P n _ _ _) h
 
 end TauCeti.KLR.QuiverHeckeAlgebra

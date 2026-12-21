@@ -27,11 +27,12 @@ The counting calculation reuses
 polynomial algebras on homogeneous generators. The results here connect that identity to
 `TauCeti.gradedDimensionSeries`, allowing degree shifts and negative degrees in applications.
 
-More generally, a graded module with a basis indexed by a finite set of labels `j` and exponent
-vectors `a`, whose vector at `(j, a)` has degree `s j + ∑ r, a r * w j r`, has Laurent-series
-dimension `∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹`
-(`TauCeti.gradedDimensionSeries_eq_sum_of_basis`). This applies to bases of normal forms, such as
-that of a quiver Hecke algebra, made of finitely many shifted copies of a polynomial basis.
+More generally, over any ring with the strong rank condition, a graded module with a basis
+indexed by a finite set of labels `j` and exponent vectors `a`, whose vector at `(j, a)` has degree
+`s j + ∑ r, a r * w j r`, has Laurent-series dimension
+`∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹` (`TauCeti.gradedDimensionSeries_eq_sum_of_basis`).
+This applies to bases of normal forms, such as that of a quiver Hecke algebra, made of finitely
+many shifted copies of a polynomial basis.
 
 ## References
 
@@ -47,6 +48,8 @@ noncomputable section
 namespace TauCeti
 
 open MvPolynomial
+
+section CommRing
 
 variable {σ R : Type*} [CommRing R]
 
@@ -107,14 +110,18 @@ theorem gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_in
   rw [hid, ← Finset.prod_mul_distrib]
   simp only [Ring.inverse_mul_cancel _ (hu _), Finset.prod_const_one]
 
-variable {M β : Type*} [AddCommGroup M] [Module R M] [Fintype σ] [Fintype β]
+end CommRing
+
+variable {σ R M β : Type*} [Ring R] [StrongRankCondition R] [AddCommGroup M] [Module R M]
+  [Fintype σ] [Fintype β]
 
 /-- **Graded dimension of a polynomial-type homogeneous basis.** Suppose a graded module has a
 basis indexed by pairs `(j, a)` of a label `j` in a finite set and an exponent vector `a`, whose
 vector at `(j, a)` lies in degree `s j + ∑ r, a r * w j r` for positive weights `w j r`. Then its
 Laurent-series graded dimension is `∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹`: the module is,
-degree by degree, a sum of shifted weighted polynomial modules. -/
-theorem gradedDimensionSeries_eq_sum_of_basis [Nontrivial R] (ℳ : ℤ → Submodule R M)
+degree by degree, a sum of shifted weighted polynomial modules. The coefficient ring need not be
+commutative: the polynomial count is carried out over `ℤ`. -/
+theorem gradedDimensionSeries_eq_sum_of_basis (ℳ : ℤ → Submodule R M)
     [DirectSum.Decomposition ℳ] (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ)
     (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
     (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2))
@@ -126,18 +133,19 @@ theorem gradedDimensionSeries_eq_sum_of_basis [Nontrivial R] (ℳ : ℤ → Subm
     (fun x ↦ s x.1 + Finsupp.weight (w x.1) x.2)
     (fun x ↦ by rw [InternalGrading.ofDecomposition_piece]; exact hb x) d
   rw [InternalGrading.ofDecomposition_piece] at hpiece
-  -- Each summand is the dimension of a shifted weighted polynomial module.
+  -- Each summand is the dimension of a shifted weighted polynomial module over `ℤ`.
   have hterm (j : β) : (HahnSeries.single (s j) 1 *
       ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ))).coeff d =
         (Nat.card {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} : ℤ) := by
-    rw [← gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_inverse (R := R)
+    rw [← gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_inverse (R := ℤ)
       (w j) (hw j) (s j) ((hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast
         (w j) (hw j)).reindex_sub (s j)), coeff_gradedDimensionSeries,
       weightedHomogeneousSubmodule_eq_finsupp_supported]
     congr 1
-    refine (finrank_restrictSupport R _).trans (Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ ?_))
-    rw [Set.mem_ofPred_eq, show Finsupp.weight (fun i ↦ (w j i : ℤ)) a = Finsupp.weight (w j) a
-      from Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (w j) a]
+    refine (finrank_restrictSupport ℤ _).trans (Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ ?_))
+    have hweight := Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (w j) a
+    simp only [Nat.coe_castAddMonoidHom, Function.comp_def] at hweight
+    rw [Set.mem_ofPred_eq, hweight]
   -- Split the degree-`d` basis vectors according to their label.
   have hfin (j : β) : Finite {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} :=
     Set.Finite.to_subtype (s := {a | (Finsupp.weight (w j) a : ℤ) = d - s j})

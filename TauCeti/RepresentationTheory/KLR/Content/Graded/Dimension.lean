@@ -6,22 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Basis
-public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
-public import TauCeti.RepresentationTheory.KLR.GradedDimension
+public import TauCeti.RepresentationTheory.KLR.Content.Graded.Finite
+public import TauCeti.RepresentationTheory.KLR.Graded.Dimension
 import TauCeti.Algebra.Module.GradedModule.Basis
 
 /-!
 # Graded dimensions of fixed-content quiver Hecke algebras
 
-For homogeneous parameters, the fixed-content algebra `R(ν)` has the homogeneous basis
-`ψ_(ω w) y^a e(i)` over permutations `w`, dot exponents `a` and sequences `i` of content `ν`. Hence:
+The fixed-content algebra `R(ν)` has the homogeneous basis `ψ_(ω w) y^a e(i)` over permutations
+`w`, dot exponents `a` and sequences `i` of content `ν`. When its homogeneous spans form a
+direct-sum decomposition, in particular for homogeneous parameters:
 
 * every homogeneous piece of `R(ν)` is free over the coefficient ring
-  (`QuiverHeckeAlgebra.instFreeContentGradedPiece`), of rank the number of normal forms of
-  content `ν` in that degree (`QuiverHeckeAlgebra.finrank_contentGradedPiece`);
+  (`QuiverHeckeAlgebra.instFreeContentGradedPiece`), of rank over a nonzero coefficient ring the
+  number of normal forms of content `ν` in that degree
+  (`QuiverHeckeAlgebra.finrank_contentGradedPiece`);
 * over a nonzero ring the Laurent-series graded dimension of `R(ν)` is
   `∑_(w, i ∈ Seq(ν)) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`
   (`QuiverHeckeAlgebra.gradedDimensionSeries_contentGradedPiece_eq_sum`).
+
+For homogeneous parameters the pieces also have Laurent-series support
+(`QuiverHeckeAlgebra.hasLaurentSeriesSupport_contentGradedPiece`).
 
 ## References
 
@@ -53,10 +58,12 @@ theorem contentBasisOfReducedWords_mem_contentGradedPiece
   rw [basisOfReducedWords_apply] at hx
   rwa [mem_contentGradedPiece_iff, contentBasisOfReducedWords_apply, val_contentNormalForm]
 
-variable [Fact P.IsHomogeneous]
+section Decomposition
 
-/-- For homogeneous parameters, every homogeneous piece of a fixed-content algebra `R(ν)` is free
-over the coefficient ring. -/
+variable [DirectSum.Decomposition (contentGradedPiece P (n := n) ν)]
+
+/-- When its homogeneous spans form a decomposition, every homogeneous piece of a fixed-content
+algebra `R(ν)` is free over the coefficient ring. -/
 instance instFreeContentGradedPiece (d : ℤ) :
     Module.Free k (contentGradedPiece P (n := n) ν d) := by
   let cs := permCoxeterSystem n
@@ -68,9 +75,9 @@ instance instFreeContentGradedPiece (d : ℤ) :
           exact contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _ x) d)
   rwa [InternalGrading.ofDecomposition_piece] at h
 
-/-- For homogeneous parameters, the rank of the piece of degree `d` of a fixed-content algebra
-`R(ν)` over a nonzero coefficient ring is the number of triples `(w, a, i)`, with `i` of
-content `ν`, whose normal form `ψ_w y^a e(i)` has degree `d`. -/
+/-- When its homogeneous spans form a decomposition, the rank of the piece of degree `d` of a
+fixed-content algebra `R(ν)` over a nonzero coefficient ring is the number of triples `(w, a, i)`,
+with `i` of content `ν`, whose normal form `ψ_w y^a e(i)` has degree `d`. -/
 theorem finrank_contentGradedPiece [Nontrivial k] (d : ℤ) :
     Module.finrank k (contentGradedPiece P (n := n) ν d) =
       Nat.card {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν} //
@@ -85,17 +92,8 @@ theorem finrank_contentGradedPiece [Nontrivial k] (d : ℤ) :
         exact contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _ x) d
   rwa [InternalGrading.ofDecomposition_piece] at h
 
-/-- For homogeneous parameters, the homogeneous pieces of a fixed-content algebra `R(ν)` are
-finite free and vanish in sufficiently negative degree. -/
-theorem hasLaurentSeriesSupport_contentGradedPiece :
-    HasLaurentSeriesSupport k (fun d => contentGradedPiece P (n := n) ν d) := by
-  obtain ⟨N, hN⟩ := exists_forall_lt_contentGradedPiece_eq_bot P (n := n) ν
-  refine ⟨fun d => inferInstance, fun d => inferInstance, N, fun d hd => ?_⟩
-  rw [hN d hd]
-  infer_instance
-
-/-- **Graded dimension of a fixed-content quiver Hecke algebra.** For homogeneous parameters, the
-Laurent-series graded dimension of `R(ν)` over a nonzero coefficient ring is
+/-- **Graded dimension of a fixed-content quiver Hecke algebra.** When the homogeneous spans of
+`R(ν)` form a decomposition, its Laurent-series graded dimension over a nonzero coefficient ring is
 `∑_(w, i) q ^ deg(w, i) * ∏ r, (1 - q ^ (2 d_(i_r)))⁻¹`, the sum over permutations `w` and
 sequences `i` of content `ν`, where `deg(w, i)` is the degree of the crossing permutation `w` on
 the source sequence `i`. -/
@@ -105,19 +103,22 @@ theorem gradedDimensionSeries_contentGradedPiece_eq_sum [Nontrivial k]
       HahnSeries.single (A.permutationDegree w i) 1 *
         ∏ r, Ring.inverse (1 - HahnSeries.single (2 * A.symmetrizer (i.val r) : ℤ) (1 : ℤ)) := by
   let cs := permCoxeterSystem n
-  -- Regroup the basis index `(w, a, i)` as `((w, i), a)`.
-  let e : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν} ≃
-      (Equiv.Perm (Fin n) × {i : Fin n → I // content i = ν}) × (Fin n →₀ ℕ) :=
-    ⟨fun x => ((x.1, x.2.2), x.2.1), fun x => (x.1.1, x.2, x.1.2), fun _ => rfl, fun _ => rfl⟩
-  rw [gradedDimensionSeries_eq_sum_of_basis _
-    ((contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
-      cs.wordProd_reducedWord).reindex e) (fun x => A.permutationDegree x.1 x.2)
-    (fun x r => 2 * A.symmetrizer (x.2.val r))
-    (fun _ _ => Nat.mul_pos two_pos (A.symmetrizer_pos _))
-    (fun x => by
-      rw [Module.Basis.reindex_apply]
-      exact contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _ (e.symm x)) h,
-    Fintype.sum_prod_type]
-  simp only [Nat.cast_mul, Nat.cast_ofNat]
+  exact gradedDimensionSeries_eq_sum_of_normalFormBasis _ _ Subtype.val
+    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord)
+    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) h
+
+end Decomposition
+
+variable [Fact P.IsHomogeneous]
+
+/-- For homogeneous parameters, the homogeneous pieces of a fixed-content algebra `R(ν)` are
+finite free and vanish in sufficiently negative degree. -/
+theorem hasLaurentSeriesSupport_contentGradedPiece :
+    HasLaurentSeriesSupport k (fun d => contentGradedPiece P (n := n) ν d) := by
+  obtain ⟨N, hN⟩ := exists_forall_lt_contentGradedPiece_eq_bot P (n := n) ν
+  refine ⟨fun d => inferInstance, fun d => inferInstance, N, fun d hd => ?_⟩
+  rw [hN d hd]
+  infer_instance
 
 end TauCeti.KLR.QuiverHeckeAlgebra
