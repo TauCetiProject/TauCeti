@@ -88,7 +88,8 @@ theorem subsingletonEquiv_map [Subsingleton ι] (i₀ : ι) {N : ι → Type*}
 /-- **Induction over the integers.** Over `ℤ` the pure tensors generate an indexed tensor product
 as an additive group, so a property closed under sums and negatives that holds on pure tensors
 holds everywhere. Unlike `PiTensorProduct.induction_on`, there is no case for scalar multiples,
-whose action may come from a `ℤ`-module structure other than the canonical one. -/
+so it applies even when the `Module ℤ` instances on the factors are not definitionally the
+canonical `AddCommGroup.toIntModule` (they are always propositionally equal). -/
 @[elab_as_elim]
 theorem induction_on_int {ι : Type uι} {M : ι → Type uM} [∀ i, AddCommGroup (M i)]
     [∀ i, Module ℤ (M i)] {motive : (⨂[ℤ] i, M i) → Prop} (z : ⨂[ℤ] i, M i)
