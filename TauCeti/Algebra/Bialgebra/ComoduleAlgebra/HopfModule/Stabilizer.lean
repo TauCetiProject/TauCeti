@@ -129,7 +129,7 @@ noncomputable def fiberRepresentationSelfEquiv :
 
 /-- The equivalence for the unit is `t ⊗ a ↦ a • t`. -/
 @[simp]
-theorem _root_.TensorProduct.fiberRepresentationSelfEquiv_apply (z : T ⊗[A] A) :
+theorem fiberRepresentationSelfEquiv_apply (z : T ⊗[A] A) :
     fiberRepresentationSelfEquiv R H A T z = TensorProduct.AlgebraTensorModule.rid A T T z :=
   (rfl)
 

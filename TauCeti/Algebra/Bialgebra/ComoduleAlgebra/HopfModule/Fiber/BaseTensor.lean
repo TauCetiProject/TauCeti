@@ -96,14 +96,14 @@ noncomputable def fiberRepresentationBaseTensorEquiv :
 
 /-- The equivalence for a tensor product is `t ⊗ (m ⊗ n) ↦ (t ⊗ m) ⊗ (1 ⊗ n)`. -/
 @[simp]
-theorem _root_.TensorProduct.fiberRepresentationBaseTensorEquiv_apply (z : T ⊗[A] (M ⊗[A] N)) :
+theorem fiberRepresentationBaseTensorEquiv_apply (z : T ⊗[A] (M ⊗[A] N)) :
     fiberRepresentationBaseTensorEquiv R H A T M N z = distribBaseChange A T M N z :=
   (rfl)
 
 /-- The inverse of the equivalence for a tensor product is
 `(t ⊗ m) ⊗ (t' ⊗ n) ↦ (t * t') ⊗ (m ⊗ n)`. -/
 @[simp]
-theorem _root_.TensorProduct.fiberRepresentationBaseTensorEquiv_symm_apply
+theorem fiberRepresentationBaseTensorEquiv_symm_apply
     (z : (T ⊗[A] M) ⊗[T] (T ⊗[A] N)) :
     (fiberRepresentationBaseTensorEquiv R H A T M N).symm z = (distribBaseChange A T M N).symm z :=
   (rfl)
