@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Algebra.Order.Field
-import TauCeti.Topology.Order.DecreasingRearrangement
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Order lemmas for infinite sums and products

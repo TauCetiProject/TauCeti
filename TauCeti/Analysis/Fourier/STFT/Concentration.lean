@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Localization.Trace
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
 /-!
@@ -183,22 +184,21 @@ theorem hasSum_concentration_eigenvalues (hg : ‖g‖ = 1) (hΩ : MeasurableSet
     ContinuousLinearMap.hasSum_eigenvalues_re_trace b
       (concentration_mem_traceClass g hΩ hfin) he
 
+private theorem concentration_eigenvalue_mem_spectrum (hΩ : MeasurableSet Ω)
+    {f : H} (hf : f ≠ 0) {a : ℝ} (he : concentration g hΩ f = (a : ℂ) • f) :
+    a ∈ spectrum ℝ (concentration g hΩ) := by
+  apply (spectrum.algebraMap_mem_iff ℂ).mp
+  rw [ContinuousLinearMap.spectrum_eq]
+  exact Module.End.HasEigenvalue.mem_spectrum
+    (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr he, hf⟩)
+
 /-- For a window of norm at most one, every real eigenvalue lies in `[0, 1]`. -/
 theorem concentration_eigenvalue_mem_Icc (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSet Ω)
     {f : H} (hf : f ≠ 0) {a : ℝ} (he : concentration g hΩ f = (a : ℂ) • f) :
-    a ∈ Set.Icc (0 : ℝ) 1 := by
-  have hp := ContinuousLinearMap.nonneg_iff_isPositive.mp (concentration_nonneg g hΩ)
-  have hc := ContinuousLinearMap.le_def.mp (concentration_le_one hg hΩ)
-  constructor
-  · exact eigenvalue_nonneg_of_nonneg
-      (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr he, hf⟩)
-      hp.re_inner_nonneg_right
-  · apply sub_nonneg.mp
-    have hc' : (1 - concentration g hΩ) f = ((1 - a : ℝ) : ℂ) • f := by
-      simp [he, sub_smul]
-    exact eigenvalue_nonneg_of_nonneg
-      (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr hc', hf⟩)
-      hc.re_inner_nonneg_right
+    a ∈ Set.Icc (0 : ℝ) 1 :=
+  spectrum_subset_Icc_of_nonneg_of_le_algebraMap (concentration_nonneg g hΩ)
+    (by simpa only [map_one] using concentration_le_one hg hΩ)
+    (concentration_eigenvalue_mem_spectrum hΩ hf he)
 
 /-- The operator norm also admits a bound by the volume times the squared window norm. -/
 theorem norm_concentration_le_volume_mul (g : H) (hΩ : MeasurableSet Ω)
@@ -214,11 +214,10 @@ theorem concentration_eigenvalue_le_min (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSe
     (hfin : volume Ω ≠ ∞) {f : H} (hf : f ≠ 0) {a : ℝ}
     (he : concentration g hΩ f = (a : ℂ) • f) :
     a ≤ min 1 (volume.real Ω) := by
-  obtain ⟨ha, ha'⟩ := concentration_eigenvalue_mem_Icc hg hΩ hf he
-  refine le_min ha' (le_trans ?_ ((norm_concentration_le_volume_mul g hΩ hfin).trans ?_))
-  · apply (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hf)).mp
-    simpa [he, -Complex.coe_smul, norm_smul, abs_of_nonneg ha] using
-      (concentration g hΩ).le_opNorm f
+  refine le_min (concentration_eigenvalue_mem_Icc hg hΩ hf he).2
+    (le_trans ?_ ((norm_concentration_le_volume_mul g hΩ hfin).trans ?_))
+  · exact (Real.le_norm_self a).trans
+      (spectrum.norm_le_norm_of_mem (concentration_eigenvalue_mem_spectrum hΩ hf he))
   · exact mul_le_of_le_one_right measureReal_nonneg ((sq_le_one_iff₀ (norm_nonneg _)).mpr hg)
 
 end TauCeti.TimeFrequencyAnalysis
