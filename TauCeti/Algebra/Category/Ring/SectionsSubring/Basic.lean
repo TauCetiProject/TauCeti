@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Ring.Limits
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.CategoryTheory.CofilteredSystem
-public import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.Limits.Final.Type
 
 /-!
 # Algebraic API for `RingCat.sectionsSubring`
@@ -17,6 +17,8 @@ For a diagram of rings `F : J ⥤ RingCat.{v}`, Mathlib's `RingCat.sectionsSubri
 of `∀ j, F.obj j` consisting of compatible families `(F.map g).hom (x i) = x j` for all morphisms
 `g : i ⟶ j`. This file provides its algebraic API:
 
+* `TauCeti.SectionsSubring.commSectionsSubring`: `RingCat.sectionsSubring` for a diagram of
+  commutative rings `F : J ⥤ CommRingCat.{v}`, typed as a `Subring (∀ j, F.obj j)`.
 * `TauCeti.SectionsSubring.eval` and `TauCeti.SectionsSubring.lift`: coordinate projections,
   extensionality (`TauCeti.SectionsSubring.ext_iff`), and the universal property for ring
   homomorphisms.
@@ -28,8 +30,9 @@ of `∀ j, F.obj j` consisting of compatible families `(F.map g).hom (x i) = x j
   initial subdiagram `G : K ⥤ J` is a ring isomorphism preserving all retained coordinate
   evaluations.
 
-The topological and uniform counterparts live in
-`TauCeti.Topology.Algebra.Ring.SectionsSubring.Basic`.
+The algebraic semilocal decomposition lives in
+`TauCeti.Algebra.Category.Ring.SectionsSubring.Semilocal`, and the topological and uniform
+counterparts live in `TauCeti.Topology.Algebra.Ring.SectionsSubring.Basic`.
 
 ## References
 
@@ -47,6 +50,28 @@ namespace TauCeti.SectionsSubring
 section Algebraic
 
 universe u v w
+
+/-- The subring of compatible sections of a diagram `F : J ⥤ CommRingCat.{v}`, typed as a
+`Subring (∀ j, F.obj j)` so that commutative-ring and product-topology instances resolve
+directly. -/
+abbrev commSectionsSubring {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) :
+    Subring (∀ j, F.obj j) :=
+  RingCat.sectionsSubring (F ⋙ forget₂ CommRingCat RingCat)
+
+/-- Coordinate types of `F ⋙ forget RingCat` are nonempty because they contain `0`. -/
+scoped instance instNonemptyCompForget {J : Type u} [Category.{w} J] {F : J ⥤ RingCat.{v}}
+    (j : J) : Nonempty ((F ⋙ forget RingCat).obj j) :=
+  ⟨(0 : F.obj j)⟩
+
+/-- Finiteness of coordinate rings transfers across `forget RingCat`. -/
+scoped instance instFiniteCompForget {J : Type u} [Category.{w} J] {F : J ⥤ RingCat.{v}}
+    [h : ∀ j, Finite (F.obj j)] (j : J) : Finite ((F ⋙ forget RingCat).obj j) :=
+  h j
+
+/-- Finiteness of coordinate rings transfers across `forget₂ CommRingCat RingCat`. -/
+scoped instance instFiniteCompForget₂ {J : Type u} [Category.{w} J] {F : J ⥤ CommRingCat.{v}}
+    [h : ∀ j, Finite (F.obj j)] (j : J) : Finite ((F ⋙ forget₂ CommRingCat RingCat).obj j) :=
+  h j
 
 variable {J : Type u} [Category.{w} J] (F : J ⥤ RingCat.{v})
 
@@ -130,15 +155,13 @@ section Cofiltered
 
 universe u v w
 
-variable {J : Type u} [Category.{w} J] (F : J ⥤ RingCat.{v}) [IsCofiltered J]
+variable {J : Type u} [Category.{w} J] (F : J ⥤ RingCat.{v}) [IsCofilteredOrEmpty J]
 
 /-- For a cofiltered system of finite rings with surjective transitions, every coordinate projection
 from `RingCat.sectionsSubring F` is surjective. -/
 theorem eval_surjective [∀ j, Finite (F.obj j)]
     (hs : ∀ {i j} (g : i ⟶ j), Function.Surjective (F.map g).hom) (j : J) :
     Function.Surjective (eval F j) := by
-  have : ∀ k : J, Nonempty ((F ⋙ forget RingCat).obj k) := fun k ↦ ⟨(0 : F.obj k)⟩
-  have : ∀ k : J, Finite ((F ⋙ forget RingCat).obj k) := fun k ↦ inferInstanceAs (Finite (F.obj k))
   have h := (F ⋙ forget RingCat).eval_section_surjective_of_surjective (fun _ _ g ↦ hs g) j
   intro y
   obtain ⟨⟨s, hs_compat⟩, hval⟩ := h y
@@ -169,80 +192,29 @@ theorem eval_restrict (k : K) (x : RingCat.sectionsSubring F) :
 
 variable [G.Initial]
 
-private noncomputable def extendVal (y : RingCat.sectionsSubring (G ⋙ F)) (j : J) : F.obj j :=
-  let c : CostructuredArrow G j := Classical.arbitrary (CostructuredArrow G j)
-  (F.map c.hom).hom (eval (G ⋙ F) c.left y)
-
-private theorem extendVal_eq (y : RingCat.sectionsSubring (G ⋙ F)) {j : J}
-    (c : CostructuredArrow G j) :
-    extendVal F G y j = (F.map c.hom).hom (eval (G ⋙ F) c.left y) := by
-  refine CategoryTheory.constant_of_preserves_morphisms
-    (fun d : CostructuredArrow G j ↦ (F.map d.hom).hom (eval (G ⋙ F) d.left y))
-    (fun {d₁ d₂} u ↦ ?_) (Classical.arbitrary _) c
-  have hw : G.map u.left ≫ d₂.hom = d₁.hom := CostructuredArrow.w u
-  rw [← hw, Functor.map_comp, RingCat.hom_comp, RingHom.comp_apply]
-  exact congrArg (F.map d₂.hom).hom (map_eval (G ⋙ F) u.left y)
-
-private theorem extendVal_mem (y : RingCat.sectionsSubring (G ⋙ F)) :
-    (fun j ↦ extendVal F G y j) ∈ RingCat.sectionsSubring F := by
-  intro i j g
-  let c : CostructuredArrow G i := Classical.arbitrary (CostructuredArrow G i)
-  let c' : CostructuredArrow G j := CostructuredArrow.mk (c.hom ≫ g)
-  dsimp only
-  rw [extendVal_eq F G y c, extendVal_eq F G y c']
-  simp [c', Functor.map_comp]
-
-private noncomputable def extend :
-    RingCat.sectionsSubring (G ⋙ F) →+* RingCat.sectionsSubring F where
-  toFun y := ⟨fun j ↦ extendVal F G y j, extendVal_mem F G y⟩
-  map_one' := Subtype.ext <| funext fun j ↦ by
-    dsimp only
-    rw [extendVal_eq F G 1 (Classical.arbitrary (CostructuredArrow G j))]
-    simp
-  map_mul' y₁ y₂ := Subtype.ext <| funext fun j ↦ by
-    let c := Classical.arbitrary (CostructuredArrow G j)
-    simp only [Subring.coe_mul, Pi.mul_apply, extendVal_eq F G (y₁ * y₂) c, extendVal_eq F G y₁ c,
-      extendVal_eq F G y₂ c, map_mul]
-  map_zero' := Subtype.ext <| funext fun j ↦ by
-    dsimp only
-    rw [extendVal_eq F G 0 (Classical.arbitrary (CostructuredArrow G j))]
-    simp
-  map_add' y₁ y₂ := Subtype.ext <| funext fun j ↦ by
-    let c := Classical.arbitrary (CostructuredArrow G j)
-    simp only [Subring.coe_add, Pi.add_apply, extendVal_eq F G (y₁ + y₂) c,
-      extendVal_eq F G y₁ c, extendVal_eq F G y₂ c, map_add]
-
-private theorem val_extend (y : RingCat.sectionsSubring (G ⋙ F)) (j : J) :
-    (extend F G y).val j = extendVal F G y j :=
-  rfl
-
-private theorem eval_extend (y : RingCat.sectionsSubring (G ⋙ F)) (j : J) :
-    eval F j (extend F G y) = extendVal F G y j := by
-  rw [eval_apply, val_extend]
-
 /-- Restriction to an initial subdiagram `G : K ⥤ J` is a ring isomorphism. -/
 noncomputable def restrictEquiv :
     RingCat.sectionsSubring F ≃+* RingCat.sectionsSubring (G ⋙ F) :=
-  RingEquiv.ofRingHom (restrict F G) (extend F G)
-    (hom_ext (G ⋙ F) fun k ↦ RingHom.ext fun y ↦ by
-      simp only [RingHom.comp_apply, RingHom.id_apply, eval_restrict, eval_extend]
-      rw [extendVal_eq F G y (CostructuredArrow.mk (𝟙 (G.obj k)))]
-      simp)
-    (hom_ext F fun j ↦ RingHom.ext fun x ↦ by
-      let c := Classical.arbitrary (CostructuredArrow G j)
-      simp only [RingHom.comp_apply, RingHom.id_apply, eval_extend]
-      rw [extendVal_eq F G (restrict F G x) c, eval_restrict]
-      exact map_eval F c.hom x)
+  RingEquiv.ofBijective (restrict F G) <| by
+    have heq : (restrict F G : RingCat.sectionsSubring F → RingCat.sectionsSubring (G ⋙ F)) =
+        G.sectionsPrecomp (P := F ⋙ forget RingCat) :=
+      funext fun x ↦ Subtype.ext (funext fun k ↦ val_restrict F G k x)
+    exact heq ▸ Functor.bijective_sectionsPrecomp G (F ⋙ forget RingCat)
 
 @[simp]
 theorem restrictEquiv_apply (x : RingCat.sectionsSubring F) :
     restrictEquiv F G x = restrict F G x := by
-  rw [restrictEquiv, RingEquiv.ofRingHom_apply]
+  rw [restrictEquiv, RingEquiv.ofBijective_apply]
+
+@[simp]
+theorem val_restrictEquiv_symm (y : RingCat.sectionsSubring (G ⋙ F)) (k : K) :
+    ((restrictEquiv F G).symm y).val (G.obj k) = y.val k := by
+  have h := congrArg (fun z ↦ z.val k) ((restrictEquiv F G).apply_symm_apply y)
+  simpa only [restrictEquiv_apply, val_restrict] using h
 
 theorem eval_restrictEquiv_symm (y : RingCat.sectionsSubring (G ⋙ F)) (k : K) :
     eval F (G.obj k) ((restrictEquiv F G).symm y) = eval (G ⋙ F) k y := by
-  have h := congrArg (eval (G ⋙ F) k) ((restrictEquiv F G).apply_symm_apply y)
-  simpa only [restrictEquiv_apply, eval_restrict] using h
+  rw [eval_apply, val_restrictEquiv_symm, eval_apply]
 
 /-- Evaluating `(restrictEquiv F G).symm y` at any index `j` receiving a morphism from `G.obj k`
 agrees with applying `F.map g` to the `k`-th coordinate of `y`. -/

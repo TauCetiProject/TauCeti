@@ -8,19 +8,20 @@ module
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.UniformSpace.Pi
 public import Mathlib.Topology.UniformSpace.UniformEmbedding
-public import TauCeti.Algebra.Category.Ring.SectionsSubring
+public import TauCeti.Algebra.Category.Ring.SectionsSubring.Basic
 
 /-!
 # Topological and uniform API for `RingCat.sectionsSubring`
 
-Building on the algebraic API in `TauCeti.Algebra.Category.Ring.SectionsSubring`, this file equips
-`RingCat.sectionsSubring F` with its subspace topology inherited from `∀ j, F.obj j`:
+Building on the algebraic API in `TauCeti.Algebra.Category.Ring.SectionsSubring.Basic`, this file
+equips `RingCat.sectionsSubring F` with its subspace topology inherited from `∀ j, F.obj j`:
 
 * `TauCeti.SectionsSubring.continuous_eval` and `TauCeti.SectionsSubring.continuous_lift`:
   continuity of coordinate projections and compatible lifts.
 * `TauCeti.SectionsSubring.isClosed`, `TauCeti.SectionsSubring.compactSpace`,
-  `TauCeti.SectionsSubring.completeSpace`: closedness, compactness, and completeness when
-  transition maps are continuous and coordinate rings are Hausdorff.
+  `TauCeti.SectionsSubring.completeSpace`: when transition maps are continuous and coordinate rings
+  are Hausdorff, `RingCat.sectionsSubring F` is closed; it is compact when the coordinate rings are
+  also compact, and complete when they are complete uniform spaces.
 * `TauCeti.SectionsSubring.denseRange_of_forall_surjective_eval`: over a cofiltered diagram, any
   map into `RingCat.sectionsSubring F` that surjects onto every coordinate has dense range.
 * `TauCeti.SectionsSubring.restrictHomeomorph`: restriction to an initial subdiagram `G : K ⥤ J`
@@ -134,6 +135,24 @@ scoped instance instTopologicalSpaceCompObj {J : Type u} [Category.{w} J] {F : J
     [t : ∀ j, TopologicalSpace (F.obj j)] (k : K) :
     TopologicalSpace ((G ⋙ F).obj k) :=
   t (G.obj k)
+
+/-- Coordinate topologies transfer across `forget₂ CommRingCat RingCat`. -/
+scoped instance instTopologicalSpaceCompForget₂ {J : Type u} [Category.{w} J]
+    {F : J ⥤ CommRingCat.{v}} [t : ∀ j, TopologicalSpace (F.obj j)] (j : J) :
+    TopologicalSpace ((F ⋙ forget₂ CommRingCat RingCat).obj j) :=
+  t j
+
+/-- Compactness of coordinate rings transfers across `forget₂ CommRingCat RingCat`. -/
+scoped instance instCompactSpaceCompForget₂ {J : Type u} [Category.{w} J]
+    {F : J ⥤ CommRingCat.{v}} [∀ j, TopologicalSpace (F.obj j)] [h : ∀ j, CompactSpace (F.obj j)]
+    (j : J) : CompactSpace ((F ⋙ forget₂ CommRingCat RingCat).obj j) :=
+  h j
+
+/-- Hausdorffness of coordinate rings transfers across `forget₂ CommRingCat RingCat`. -/
+scoped instance instT2SpaceCompForget₂ {J : Type u} [Category.{w} J]
+    {F : J ⥤ CommRingCat.{v}} [∀ j, TopologicalSpace (F.obj j)] [h : ∀ j, T2Space (F.obj j)]
+    (j : J) : T2Space ((F ⋙ forget₂ CommRingCat RingCat).obj j) :=
+  h j
 
 variable {J : Type u} [Category.{w} J] (F : J ⥤ RingCat.{v})
   {K : Type u'} [Category.{w'} K] (G : K ⥤ J)

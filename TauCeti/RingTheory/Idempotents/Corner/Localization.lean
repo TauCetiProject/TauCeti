@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Idempotents.Corner.Basic
 
 When a commutative ring `R` carries an orthogonal family of idempotents `e : MaximalSpectrum R → R`
 such that `e m ∉ m.asIdeal` for every maximal ideal `m`, each idempotent `e m` vanishes in every
-maximal ideal `n ≠ m` (`OrthogonalIdempotents.mem_maximalIdeal_of_ne`), and the corner ring `e_m R`
+maximal ideal `n ≠ m` (`OrthogonalIdempotents.mem_of_ne`), and the corner ring `e_m R`
 (`(he.idem m).Corner`) is canonically a localization of `R` at `m.asIdeal`
 (`OrthogonalIdempotents.isLocalization_corner`,
 `OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime`). When `MaximalSpectrum R` is finite and
@@ -40,7 +40,7 @@ include he hmem
 
 /-- An idempotent in an orthogonal family indexed by `MaximalSpectrum R` with `e m ∉ m.asIdeal`
 lies in every other maximal ideal `n ≠ m`. -/
-theorem mem_maximalIdeal_of_ne {m n : MaximalSpectrum R} (hmn : m ≠ n) : e m ∈ n.asIdeal := by
+theorem mem_of_ne {m n : MaximalSpectrum R} (hmn : m ≠ n) : e m ∈ n.asIdeal := by
   have h0 : e m * e n ∈ n.asIdeal := by simp [he.ortho hmn]
   exact (n.isMaximal.isPrime.mem_or_mem h0).resolve_right (hmem n)
 
@@ -59,7 +59,7 @@ theorem isLocalization_corner (m : MaximalSpectrum R) :
         hP.ne_top ((Ideal.eq_top_iff_one _).mpr (by simpa using add_mem h1e h))
       have hPm : (⟨P, hP⟩ : MaximalSpectrum R) = m := by
         by_contra hne'
-        exact heP (he.mem_maximalIdeal_of_ne hmem (Ne.symm hne'))
+        exact heP (he.mem_of_ne hmem (Ne.symm hne'))
       exact s.property (hPm ▸ hsP)
     rw [Ideal.eq_top_iff_one, Ideal.mem_span_pair] at htop
     obtain ⟨a, b, hab⟩ := htop
@@ -116,13 +116,15 @@ namespace CompleteOrthogonalIdempotents
 variable {R : Type*} [CommRing R] [Fintype (MaximalSpectrum R)]
   {e : MaximalSpectrum R → R} (he : CompleteOrthogonalIdempotents e) (hmem : ∀ m, e m ∉ m.asIdeal)
 
+private theorem isMulCentral_of_comm {R : Type*} [CommRing R] (x : R) : IsMulCentral x :=
+  Set.mem_center_iff.mp (Set.center_eq_univ R ▸ Set.mem_univ x)
+
 /-- When a complete orthogonal family of idempotents `e : MaximalSpectrum R → R` satisfies
 `e m ∉ m.asIdeal`, `R` is canonically isomorphic as an `R`-algebra to
 `MaximalSpectrum.PiLocalization R`, by composing Mathlib's corner-product decomposition with the
 per-corner localization equivalences. -/
 noncomputable def toPiLocalizationEquiv : R ≃ₐ[R] MaximalSpectrum.PiLocalization R :=
-  (he.algEquivOfIsMulCentral (R := R) fun _ ↦
-      ⟨fun _ ↦ mul_comm .., fun _ _ ↦ by ring, fun _ _ ↦ by ring⟩).trans
+  (he.algEquivOfIsMulCentral (R := R) fun _ ↦ isMulCentral_of_comm _).trans
     (AlgEquiv.piCongrRight fun m ↦
       he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m)
 
@@ -130,8 +132,7 @@ noncomputable def toPiLocalizationEquiv : R ≃ₐ[R] MaximalSpectrum.PiLocaliza
 theorem toPiLocalizationEquiv_apply (x : R) (m : MaximalSpectrum R) :
     he.toPiLocalizationEquiv hmem x m = algebraMap R (Localization.AtPrime m.asIdeal) x := by
   have hcomp :
-      he.algEquivOfIsMulCentral (R := R)
-          (fun _ ↦ ⟨fun _ ↦ mul_comm .., fun _ _ ↦ by ring, fun _ _ ↦ by ring⟩) x m =
+      he.algEquivOfIsMulCentral (R := R) (fun _ ↦ isMulCentral_of_comm _) x m =
         algebraMap R (he.idem m).Corner x := by
     apply Subtype.ext
     rw [CompleteOrthogonalIdempotents.val_algEquivOfIsMulCentral_apply,
@@ -147,7 +148,8 @@ theorem toPiLocalizationEquiv_symm_apply (y : MaximalSpectrum.PiLocalization R) 
       ∑ m : MaximalSpectrum R,
         ((he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m).symm (y m)).val := by
   rw [toPiLocalizationEquiv, AlgEquiv.symm_trans_apply,
-    CompleteOrthogonalIdempotents.algEquivOfIsMulCentral_symm_apply]
-  rfl
+    CompleteOrthogonalIdempotents.algEquivOfIsMulCentral_symm_apply,
+    AlgEquiv.piCongrRight_symm]
+  simp only [AlgEquiv.piCongrRight_apply]
 
 end CompleteOrthogonalIdempotents

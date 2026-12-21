@@ -119,8 +119,8 @@ theorem toTopologicalSpace_induced {A B F : Type*} [Ring A] [NonUnitalNonAssocRi
     (RingTopology.induced f).toTopologicalSpace = TopologicalSpace.induced f inferInstance := by
   rw [RingTopology.induced]
 
-/-- Universal property of `RingTopology.coinduced`: it is coarser than or equal to a ring topology
-`b` (i.e., `≤ b` in the lattice order, meaning finer) if and only if `f` is continuous into `b`. -/
+/-- Universal property of `RingTopology.coinduced`: `RingTopology.coinduced f ≤ b` (i.e. the
+coinduced ring topology is finer than `b`) if and only if `f` is continuous into `b`. -/
 theorem coinduced_le_iff {R S : Type*} [t : TopologicalSpace R] [Ring S] {f : R → S}
     {b : RingTopology S} :
     RingTopology.coinduced f ≤ b ↔ @Continuous R S t b.toTopologicalSpace f := by

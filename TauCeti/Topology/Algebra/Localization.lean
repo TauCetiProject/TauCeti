@@ -65,19 +65,16 @@ theorem continuous_of_continuous_comp_algebraMap {R B : Type*} [CommRing R] [Top
     [NonAssocRing B] [TopologicalSpace B] [IsTopologicalRing B] {M : Submonoid R}
     (f : Localization M →+* B) (h : Continuous (f ∘ algebraMap R (Localization M))) :
     Continuous f := by
-  let b : RingTopology (Localization M) := RingTopology.induced f
   have hcont :
-      @Continuous R (Localization M) inferInstance b.toTopologicalSpace
+      @Continuous R (Localization M) inferInstance (RingTopology.induced f).toTopologicalSpace
         (algebraMap R (Localization M)) := by
-    change @Continuous R (Localization M) inferInstance
-      (RingTopology.induced f).toTopologicalSpace _
     rw [RingTopology.toTopologicalSpace_induced]
     exact continuous_induced_rng.mpr h
-  have hle : Localization.ringTopology.toTopologicalSpace ≤ b.toTopologicalSpace :=
+  have hle : Localization.ringTopology.toTopologicalSpace ≤
+      (RingTopology.induced f).toTopologicalSpace :=
     Localization.ringTopology_le_iff.mpr hcont
-  have hbi : b.toTopologicalSpace = TopologicalSpace.induced f inferInstance :=
-    RingTopology.toTopologicalSpace_induced f
-  exact continuous_iff_le_induced.mpr (hbi ▸ hle)
+  rw [RingTopology.toTopologicalSpace_induced] at hle
+  exact continuous_iff_le_induced.mpr hle
 
 end Localization
 

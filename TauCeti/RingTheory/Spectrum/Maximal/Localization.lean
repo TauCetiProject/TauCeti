@@ -5,23 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
+public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Local idempotents for rings with discrete prime spectrum
 
 Whenever a commutative ring `R` has discrete `PrimeSpectrum R` (for example when `R` is finite or
-Artinian), pulling back `Pi.single m 1` along Mathlib's `MaximalSpectrum.toPiLocalizationEquiv R`
-produces the canonical family of local idempotents `MaximalSpectrum.localIdempotent m` separating
-the maximal ideals (`MaximalSpectrum.completeOrthogonalIdempotents_localIdempotent`,
+Artinian; `PrimeSpectrum.instDiscreteTopologyOfFinite` supplies the instance for finite rings),
+pulling back `Pi.single m 1` along Mathlib's `MaximalSpectrum.toPiLocalizationEquiv R` produces the
+canonical family of local idempotents `MaximalSpectrum.localIdempotent m` separating the maximal
+ideals (`MaximalSpectrum.completeOrthogonalIdempotents_localIdempotent`,
 `MaximalSpectrum.localIdempotent_notMem`, `MaximalSpectrum.localIdempotent_mem_of_ne`), and every
 surjective ring homomorphism preserves these idempotents under pullback of maximal ideals
 (`RingHom.map_localIdempotent_comap`).
 -/
 
 public section
+
+namespace PrimeSpectrum
+
+/-- Every finite commutative ring has discrete prime spectrum (since it is Artinian). -/
+instance (priority := low) instDiscreteTopologyOfFinite (R : Type*) [CommRing R] [Finite R] :
+    DiscreteTopology (PrimeSpectrum R) :=
+  haveI : IsArtinianRing R := isArtinian_of_finite
+  inferInstance
+
+end PrimeSpectrum
 
 namespace MaximalSpectrum
 
@@ -51,46 +64,37 @@ theorem algebraMap_localIdempotent_of_ne {m n : MaximalSpectrum R} (h : n ≠ m)
       (Pi.single m (1 : Localization.AtPrime m.asIdeal))) n
   simpa [localIdempotent, h] using h'
 
+/-- In a ring with discrete `PrimeSpectrum R` and finite `MaximalSpectrum R`, the local
+idempotents form a complete orthogonal family of idempotents. -/
+theorem completeOrthogonalIdempotents_localIdempotent [Fintype (MaximalSpectrum R)] :
+    CompleteOrthogonalIdempotents (localIdempotent (R := R)) := by
+  let := Classical.decEq (MaximalSpectrum R)
+  exact (CompleteOrthogonalIdempotents.single
+    fun m : MaximalSpectrum R ↦ Localization.AtPrime m.asIdeal).map
+    (MaximalSpectrum.toPiLocalizationEquiv R).symm.toRingHom
+
 /-- Each `MaximalSpectrum.localIdempotent m` is idempotent. -/
 theorem isIdempotentElem_localIdempotent (m : MaximalSpectrum R) :
     IsIdempotentElem (localIdempotent m) := by
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext n
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_mul]
-  by_cases h : n = m
-  · subst h; simp
-  · simp [h]
+  have : Finite (MaximalSpectrum R) :=
+    finite_of_toPiLocalization_surjective
+      (PrimeSpectrum.maximalSpectrumToPiLocalization_surjective_of_discreteTopology R)
+  let : Fintype (MaximalSpectrum R) := Fintype.ofFinite _
+  exact (completeOrthogonalIdempotents_localIdempotent (R := R)).idem m
 
 /-- Distinct local idempotents are orthogonal. -/
 theorem localIdempotent_mul_of_ne {m n : MaximalSpectrum R} (h : m ≠ n) :
     localIdempotent m * localIdempotent n = 0 := by
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext k
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_mul, map_zero]
-  by_cases hkm : k = m
-  · subst hkm; simp [h]
-  · simp [hkm]
+  have : Finite (MaximalSpectrum R) :=
+    finite_of_toPiLocalization_surjective
+      (PrimeSpectrum.maximalSpectrumToPiLocalization_surjective_of_discreteTopology R)
+  let : Fintype (MaximalSpectrum R) := Fintype.ofFinite _
+  exact (completeOrthogonalIdempotents_localIdempotent (R := R)).ortho h
 
 /-- The local idempotents sum to `1` when `MaximalSpectrum R` is finite. -/
 theorem sum_localIdempotent [Fintype (MaximalSpectrum R)] :
-    ∑ m : MaximalSpectrum R, localIdempotent m = 1 := by
-  classical
-  apply (MaximalSpectrum.toPiLocalizationEquiv R).injective
-  ext n
-  simp only [MaximalSpectrum.toPiLocalizationEquiv_apply_apply, map_sum, map_one]
-  rw [Finset.sum_eq_single n]
-  · exact algebraMap_localIdempotent_self n
-  · intro m _ hmn
-    exact algebraMap_localIdempotent_of_ne hmn.symm
-  · simp
-
-/-- In a ring with discrete `PrimeSpectrum R` and finite `MaximalSpectrum R`, the local
-idempotents form a complete orthogonal family of idempotents. -/
-theorem completeOrthogonalIdempotents_localIdempotent [Fintype (MaximalSpectrum R)] :
-    CompleteOrthogonalIdempotents (localIdempotent (R := R)) where
-  idem := isIdempotentElem_localIdempotent
-  ortho _ _ h := localIdempotent_mul_of_ne h
-  complete := sum_localIdempotent
+    ∑ m : MaximalSpectrum R, localIdempotent m = 1 :=
+  (completeOrthogonalIdempotents_localIdempotent (R := R)).complete
 
 /-- The local idempotent `localIdempotent m` does not lie in `m.asIdeal`. -/
 theorem localIdempotent_notMem (m : MaximalSpectrum R) : localIdempotent m ∉ m.asIdeal := by
