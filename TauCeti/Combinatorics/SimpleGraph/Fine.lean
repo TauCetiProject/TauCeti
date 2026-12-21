@@ -102,8 +102,9 @@ theorem not_isFine_top [Infinite V] : ¬ (⊤ : SimpleGraph V).IsFine := by
   have hvw : v ≠ (w : V) := (top_adj v w).mp hw.1
   have huw : u ≠ (w : V) := (top_adj u w).mp hw.2
   refine ⟨(e.symm w).property, ?_⟩
-  simp only [e, walkLengthTwoEquivCommonNeighbors_symm_apply_coe]
-  change (Walk.cons huv (Walk.cons hw.1 (Walk.cons hw.2.symm .nil))).IsCycle
+  have he : (e.symm w).val = hw.1.toWalk.concat hw.2.symm := by
+    simp only [e, walkLengthTwoEquivCommonNeighbors_symm_apply_coe]
+  rw [he, Walk.concat_eq_append, Adj.toWalk, Walk.cons_nil_append]
   simp [Walk.isCycle_iff_isPath_tail_and_le_length, Walk.isPath_def, hv, hvw, huw.symm]
 
 end SimpleGraph
