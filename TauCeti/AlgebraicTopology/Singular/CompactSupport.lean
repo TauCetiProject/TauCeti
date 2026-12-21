@@ -106,7 +106,7 @@ def isColimitMapCoconeToSSetSubset (hU : Monotone U)
   have : Nonempty J := ⟨(hK ∅ isCompact_empty).choose⟩
   isColimitMapCoconeToSSet (subsetCocone hU)
     (fun _ ↦ IsEmbedding.subtypeVal)
-    fun K hKc ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
+    fun K hKc _ ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
 
 /-- **Singular homology of a family absorbing compact sets.** If `U` is a monotone family of
 subsets of `X` indexed by a directed preorder such that every compact subset of `X` lies in some
@@ -120,7 +120,7 @@ def isColimitMapCoconeSingularHomologySubset {C : Type u} [Category.{v} C] [HasC
   have : Nonempty J := ⟨(hK ∅ isCompact_empty).choose⟩
   isColimitMapCoconeSingularHomology R k (subsetCocone hU)
     (fun _ ↦ IsEmbedding.subtypeVal)
-    fun K hKc ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
+    fun K hKc _ ↦ (hK K hKc).imp fun _ hj x hx ↦ ⟨⟨x, hj hx⟩, rfl⟩
 
 end SubsetDiagram
 

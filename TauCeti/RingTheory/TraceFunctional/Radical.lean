@@ -33,15 +33,18 @@ public section
 
 namespace LinearMap
 
+/-- Precomposing a linear map `τ` with `τ (x * y) = τ (y * x)` with an algebra map preserves this
+identity. The values of `τ` lie in an arbitrary module; a tracial linear functional is the case of
+values in the scalars. -/
+theorem comp_algHom_mul_comm {R A B N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] [AddCommMonoid N] [Module R N] (τ : A →ₗ[R] N)
+    (hτ : ∀ x y, τ (x * y) = τ (y * x)) (f : B →ₐ[R] A) (x y : B) :
+    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
+
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A]
   [Ring B] [Algebra R B]
 variable (τ : A →ₗ[R] R) (hτ : ∀ x y, τ (x * y) = τ (y * x))
-
-/-- Precomposing a tracial linear functional with an algebra map preserves traciality. -/
-theorem comp_algHom_mul_comm (hτ : ∀ x y, τ (x * y) = τ (y * x))
-    (f : B →ₐ[R] A) (x y : B) :
-    (τ ∘ₗ f.toLinearMap) (x * y) = (τ ∘ₗ f.toLinearMap) (y * x) := by
-  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, hτ]
 
 /-- The two-sided radical of the multiplication pairing of a tracial linear functional. -/
 def traceRadical : Ideal A where

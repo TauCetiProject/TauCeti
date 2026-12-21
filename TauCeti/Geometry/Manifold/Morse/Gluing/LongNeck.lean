@@ -12,7 +12,11 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Breaking
 public import TauCeti.Geometry.Manifold.Morse.Stable.LongNeck
 public import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.ChainMap
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Hom
 import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.Geometry.Manifold.Morse.Boundary.SignedTriangleHomotopy
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 import Mathlib.Geometry.Manifold.Metrizable
 
 /-!
@@ -40,9 +44,22 @@ continuation map along `φ_T` with coefficients in `ZMod 2`
 followed by that of `(X₁, X₂)`
 (`IsMorseSmalePair.eventually_signedContinuationMap_flowDiffeomorph_eq_comp`). This is the
 composition of continuation maps across a long neck, which flows for a long time `T` by the
-intermediate pseudo-gradient (M. Hutchings, §4.2; Audin–Damian, Chapter 6). The continuation along
-`Ψ ∘ φ_T ∘ Φ` for diffeomorphisms `Φ` and `Ψ` of `M` is the case of the pullbacks `Φ^* X₁` and
-`(Ψ ∘ Φ)^* X₂`, which is not spelled out here.
+intermediate pseudo-gradient (M. Hutchings, §4.2; Audin–Damian, Chapter 6).
+
+The same holds for continuations along diffeomorphisms `Φ` and `Ψ` of `M` such that the
+continuations from `X₀` to `X₁` along `Φ` and from `X₁` to `X₂` along `Ψ` are transverse, that is,
+`(X₀, Φ^* X₁)` and `(X₁, Ψ^* X₂)` are Morse–Smale pairs. For every large `T`, the points of
+`W^u_{X₀}(p)` which `Ψ ∘ φ_T ∘ Φ` carries into `W^s_{X₂}(r)` are counted by the composite of the
+two continuation counts
+(`IsMorseSmalePair.eventually_ncard_unstableSet_inter_preimage_comp_flow_comp_stableSet`), and for
+every large `T` at which the continuation along `Ψ ∘ φ_T ∘ Φ` is transverse, its continuation map
+modulo two is the continuation map along `Φ` followed by that along `Ψ`
+(`IsMorseSmalePair.eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp`), and so
+is its continuation morphism of Morse chain complexes
+(`IsMorseSmalePair.eventually_signedContinuationHom_trans_flowDiffeomorph_trans_eq_comp`). The
+count is the count above for the pullbacks `Φ^* X₁` and `(Ψ ∘ Φ)^* X₂`, which `Φ` carries to `X₁`
+and to `Ψ^* X₂`, so that the time-`T` map of `Φ^* X₁` is `Φ⁻¹ ∘ φ_T ∘ Φ`. For `Φ = Ψ = id` the
+continuation maps along `Φ` and `Ψ` are the pair maps, which gives the map statement above.
 
 The proof matches the solutions for large `T` with the configurations broken at the intermediate
 function: the pairs `(x, b)` with `x ∈ W^u_{X₀}(p) ∩ W^s_{X₁}(q)` and
@@ -83,6 +100,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 * `eventually_signedContinuationMap_flowDiffeomorph_eq_comp`: for every large `T` at which the
   continuation along `φ_T` is transverse, its continuation map modulo two is the composite of the
   two pair maps.
+* `eventually_ncard_unstableSet_inter_preimage_comp_flow_comp_stableSet`,
+  `eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp`,
+  `eventually_signedContinuationHom_trans_flowDiffeomorph_trans_eq_comp`: the same for the
+  continuation along `Ψ ∘ φ_T ∘ Φ`, counted by the composite of the continuation counts along `Φ`
+  and `Ψ`.
 
 ## References
 
@@ -206,7 +228,7 @@ private theorem exists_tendsto_and_eventually_eq
   -- The indices of `p`, `q` and `r` agree, which gives the dimension conditions.
   have hqp := h₀₁.manifoldMorseIndex_le hf₀ ⟨x, hx⟩
   have hrq := h₁₂.manifoldMorseIndex_le hf₁ ⟨b, hb⟩
-  obtain ⟨w, hwx, hwb, hw⟩ := hX₁.exists_tendsto_eventually_flow_mem_of_isSliceChart hf₁ hx.2
+  obtain ⟨w, hwx, hwb, hw, -⟩ := hX₁.exists_tendsto_eventually_flow_mem_of_isSliceChart hf₁ hx.2
     hb.1 hφA hA hxφA hx.1 htrA hφZ hZ hbφZ hb.2 htrZ
   obtain ⟨Na, hNa, Nb, hNb, huniq⟩ := hX₁.eventually_eq_of_flow_mem_of_isSliceChart hf₁ hx.2
     hb.1 hφA hA hxφA hx.1 htrA hφZ hZ hbφZ hb.2 htrZ (by omega) (by omega)
@@ -324,8 +346,168 @@ theorem eventually_ncard_unstableSet_inter_preimage_flow_stableSet
   · obtain ⟨β, hβ, hwβ⟩ := hTcover w hw
     exact ⟨β, hβ, hTuniq β hβ (g β hβ) (hgS β hβ) w hw (hgV β hβ) hwβ⟩
 
+end IsMorseSmalePair
+
+/-! ### Continuations along diffeomorphisms -/
+
+namespace IsMorseSmalePair
+
+variable {Φ Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+  (h₀₁ : IsMorseSmalePair hX₀ (hX₁.mpullback Φ)) (h₁₂ : IsMorseSmalePair hX₁ (hX₂.mpullback Ψ))
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+
+include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
+/-- **Counting the continuation trajectories along `Ψ ∘ φ_T ∘ Φ`.** Let `Φ` and `Ψ` be
+diffeomorphisms of a compact boundaryless manifold such that `(X₀, Φ^* X₁)` and `(X₁, Ψ^* X₂)` are
+Morse–Smale pairs of Morse–Smale pseudo-gradients adapted to Morse functions, let `φ_T` be the flow
+of `X₁`, and let `r` be a critical point of `f₂` with `ind p ≤ ind r`. For every large `T`, the
+number of points of `W^u_{X₀}(p)` which `Ψ ∘ φ_T ∘ Φ` carries into `W^s_{X₂}(r)` is the sum, over
+the critical points `q` of `f₁`, of the products of the numbers of points of
+`W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))` and of `W^u_{X₁}(q) ∩ Ψ⁻¹ (W^s_{X₂}(r))`.
+
+This is `IsMorseSmalePair.eventually_ncard_unstableSet_inter_preimage_flow_stableSet` for the
+pullbacks `Φ^* X₁` and `(Ψ ∘ Φ)^* X₂`, whose flow and stable manifolds `Φ` carries to those of
+`X₁` and of `Ψ^* X₂`. -/
+theorem eventually_ncard_unstableSet_inter_preimage_comp_flow_comp_stableSet
+    (hr : r ∈ criticalPoints 𝓘(ℝ, E) f₂)
+    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p ≤ manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
+    ∀ᶠ T in atTop,
+      (hX₀.flow.unstableSet p ∩ (Ψ ∘ hX₁.flow T ∘ Φ) ⁻¹' hX₂.flow.stableSet r).ncard =
+        ∑ᶠ q : criticalPoints 𝓘(ℝ, E) f₁,
+          (hX₀.flow.unstableSet p ∩ Φ ⁻¹' hX₁.flow.stableSet q).ncard *
+            (hX₁.flow.unstableSet q ∩ Ψ ⁻¹' hX₂.flow.stableSet r).ncard := by
+  -- `Φ` intertwines `Φ^* X₁` with `X₁`, and `(Ψ ∘ Φ)^* X₂` with `Ψ^* X₂`.
+  have hΦ₁ := Φ.mfderiv_apply_mpullback (by simp) X₁
+  have hΦ₂ (y : M) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) Φ y
+      (VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ.trans Ψ) X₂ y) =
+        VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) Ψ X₂ (Φ y) := by
+    rw [Diffeomorph.mpullback_trans Φ Ψ (by simp)]
+    exact Φ.mfderiv_apply_mpullback (by simp) _ y
+  have hind : manifoldMorseIndex 𝓘(ℝ, E) (f₂ ∘ Φ.trans Ψ) ((Φ.trans Ψ).symm r) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₂ r :=
+    manifoldMorseIndex_symm_apply_eq_of_comp rfl ((hX₂.contMDiffAt_of_mfderiv_eq_zero
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 hr)).of_le (by simp)) hr
+  -- The long-neck count for the pulled-back pseudo-gradients.
+  have h₁₂' : IsMorseSmalePair (hX₁.mpullback Φ) (hX₂.mpullback (Φ.trans Ψ)) :=
+    h₁₂.pullback hΦ₁ hΦ₂
+  have h₁' : (hX₁.mpullback Φ).IsMorseSmale := h₁.pullback hΦ₁
+  have h₂' : (hX₂.mpullback (Φ.trans Ψ)).IsMorseSmale :=
+    h₂.pullback ((Φ.trans Ψ).mfderiv_apply_mpullback (by simp) X₂)
+  filter_upwards [eventually_ncard_unstableSet_inter_preimage_flow_stableSet h₀₁ h₁₂' h₀ h₁' h₂'
+    hf₀ (hf₁.comp_isLocalDiffeomorph Φ.isLocalDiffeomorph)
+    (hf₂.comp_isLocalDiffeomorph (Φ.trans Ψ).isLocalDiffeomorph) (hind ▸ hpr)] with T hT
+  have hflow (y : M) : Φ ((hX₁.mpullback Φ).flow T y) = hX₁.flow T (Φ y) :=
+    (flow_apply_diffeomorph (hX₁.mpullback Φ) hX₁ hΦ₁ T y).symm
+  have hL : (Ψ ∘ hX₁.flow T ∘ Φ) ⁻¹' hX₂.flow.stableSet r =
+      (hX₁.mpullback Φ).flow T ⁻¹' (hX₂.mpullback (Φ.trans Ψ)).flow.stableSet
+        ((Φ.trans Ψ).symm r) := by
+    ext y
+    rw [mem_preimage, mem_preimage, stableSet_mpullback hX₂, mem_preimage,
+      Diffeomorph.apply_symm_apply, Diffeomorph.coe_trans]
+    simp only [Function.comp_apply, hflow]
+  rw [hL, hT, ← finsum_comp_equiv (criticalPointsEquivOfComp (σ := Φ) (f' := f₁) rfl)]
+  refine finsum_congr fun q ↦ ?_
+  rw [stableSet_mpullback hX₁, unstableSet_mpullback hX₁, stableSet_mpullback hX₂,
+    Diffeomorph.apply_symm_apply, Diffeomorph.coe_trans, preimage_comp, ← preimage_inter,
+    ncard_preimage_of_injective_subset_range (f := Φ) Φ.injective (by simp),
+    coe_criticalPointsEquivOfComp_apply]
+
 variable (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
   (𝔬₂ : MorseOrientation f₂ X₂)
+
+include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
+/-- **Across a long neck, continuation along `Ψ ∘ φ_T ∘ Φ` is the composite modulo two.** Let `Φ`
+and `Ψ` be diffeomorphisms of a compact boundaryless manifold such that the continuations from `X₀`
+to `X₁` along `Φ` and from `X₁` to `X₂` along `Ψ` are transverse, that is `(X₀, Φ^* X₁)` and
+`(X₁, Ψ^* X₂)` are Morse–Smale pairs, for Morse–Smale pseudo-gradients adapted to Morse functions,
+and let `φ_T` be the time-`T` map of the flow of `X₁`. For every large `T` such that the
+continuation from `X₀` to `X₂` along `Ψ ∘ φ_T ∘ Φ` is transverse, its integral continuation map
+with coefficients in `ZMod 2` is the continuation map along `Φ` followed by that along `Ψ`. -/
+theorem eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp :
+    ∀ᶠ T in atTop,
+      IsMorseSmalePair hX₀ (hX₂.mpullback (Φ.trans ((hX₁.flowDiffeomorph T).trans Ψ))) →
+        hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ (Φ.trans ((hX₁.flowDiffeomorph T).trans Ψ)) hf₂
+            (ZMod 2) =
+          hX₁.signedContinuationMap hX₂ 𝔬₁ 𝔬₂ Ψ hf₂ (ZMod 2) ∘ₗ
+            hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ (ZMod 2) := by
+  have := hf₀.finite_criticalPoints.to_subtype
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := hf₂.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
+  have hΦ := (isMorseSmaleMap_diffeomorph_iff hX₁ Φ).2 h₀₁
+  have hΨ := (isMorseSmaleMap_diffeomorph_iff hX₂ Ψ).2 h₁₂
+  -- The counts across the neck, for all pairs of critical points of equal index at once.
+  have hev : ∀ᶠ T in atTop, ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+      (hX₀.flow.unstableSet p ∩ (Ψ ∘ hX₁.flow T ∘ Φ) ⁻¹' hX₂.flow.stableSet r).ncard =
+        ∑ᶠ q : criticalPoints 𝓘(ℝ, E) f₁,
+          (hX₀.flow.unstableSet p ∩ Φ ⁻¹' hX₁.flow.stableSet q).ncard *
+            (hX₁.flow.unstableSet q ∩ Ψ ⁻¹' hX₂.flow.stableSet r).ncard := by
+    refine eventually_all.2 fun p ↦ eventually_all.2 fun r ↦ ?_
+    by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
+    · exact (eventually_ncard_unstableSet_inter_preimage_comp_flow_comp_stableSet h₀₁ h₁₂ h₀ h₁
+        h₂ hf₀ hf₁ hf₂ r.property hpr.le).mono fun T hT _ ↦ hT
+    · exact .of_forall fun T h ↦ (hpr h).elim
+  filter_upwards [hev] with T hT hMS
+  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
+  rw [LinearMap.comp_apply, signedContinuationMap_single_apply,
+    signedContinuationMap_signedContinuationMap_single_apply 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂]
+  congr 1
+  by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
+  · have hcoe : ⇑(Φ.trans ((hX₁.flowDiffeomorph T).trans Ψ)) = Ψ ∘ hX₁.flow T ∘ Φ := by
+      ext y
+      simp [hX₁.flowDiffeomorph_apply]
+    rw [hMS.intCast_signedContinuationCoeff 𝔬₀ 𝔬₂ h₀ h₂ hf₀ hf₂ hpr, hcoe, hT p r hpr,
+      finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Nat.cast_sum, Int.cast_sum]
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
+    rw [Nat.cast_mul, Int.cast_mul]
+    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
+    · rw [h₀₁.intCast_signedContinuationCoeff 𝔬₀ 𝔬₁ h₀ h₁ hf₀ hf₁ hpq,
+        h₁₂.intCast_signedContinuationCoeff 𝔬₁ 𝔬₂ h₁ h₂ hf₁ hf₂ (hpq ▸ hpr)]
+    -- Off the index of `p`, one of the two intersections is empty.
+    rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ hpq, Int.cast_zero, zero_mul]
+    rcases lt_or_gt_of_ne hpq with hlt | hlt
+    · rw [hΦ.unstableSet_inter_preimage_stableSet_eq_empty hf₀ hlt, ncard_empty, Nat.cast_zero,
+        zero_mul]
+    · rw [hΨ.unstableSet_inter_preimage_stableSet_eq_empty hf₁ (hpr ▸ hlt), ncard_empty,
+        Nat.cast_zero, mul_zero]
+  · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr,
+      finsum_signedContinuationCoeff_mul_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ 𝔬₂ hpr]
+
+open CategoryTheory in
+include h₀₁ h₁₂ in
+/-- **Across a long neck, the continuation morphism along `Ψ ∘ φ_T ∘ Φ` is the composite modulo
+two.** Under the hypotheses of
+`IsMorseSmalePair.eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp`, for every
+large `T` such that the continuation from `X₀` to `X₂` along `Ψ ∘ φ_T ∘ Φ` is transverse, the
+morphism of mod-two Morse chain complexes it induces is the continuation morphism along `Φ`
+followed by that along `Ψ`. So on Morse homology modulo two its map is the composite of the two
+continuation maps (`HomologicalComplex.homologyMap_comp`). -/
+theorem eventually_signedContinuationHom_trans_flowDiffeomorph_trans_eq_comp :
+    ∀ᶠ T in atTop,
+      ∀ hMS : IsMorseSmalePair hX₀ (hX₂.mpullback (Φ.trans ((hX₁.flowDiffeomorph T).trans Ψ))),
+        signedContinuationHom h₀ h₂
+            (hMS.signedMorseBoundary_comp_signedContinuationMap h₀ h₂ hf₀ hf₂ 𝔬₀ 𝔬₂
+              (R := ZMod 2)) =
+          signedContinuationHom h₀ h₁
+              (h₀₁.signedMorseBoundary_comp_signedContinuationMap h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁) ≫
+            signedContinuationHom h₁ h₂
+              (h₁₂.signedMorseBoundary_comp_signedContinuationMap h₁ h₂ hf₁ hf₂ 𝔬₁ 𝔬₂) := by
+  filter_upwards [eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp h₀₁ h₁₂ h₀
+    h₁ h₂ hf₀ hf₁ hf₂ 𝔬₀ 𝔬₁ 𝔬₂] with T hT hMS
+  exact signedContinuationHom_eq_comp h₀ h₁ h₂ _ _ _ (hT hMS)
+
+end IsMorseSmalePair
+
+/-! ### The pair maps -/
+
+namespace IsMorseSmalePair
+
+variable (h₀₁ : IsMorseSmalePair hX₀ hX₁) (h₁₂ : IsMorseSmalePair hX₁ hX₂)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+  (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁) (𝔬₂ : MorseOrientation f₂ X₂)
 
 include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
 /-- **Across a long neck, the continuation map is the composite of the pair maps modulo two.** Let
@@ -339,49 +521,13 @@ theorem eventually_signedContinuationMap_flowDiffeomorph_eq_comp :
       hX₀.signedContinuationMap hX₂ 𝔬₀ 𝔬₂ (hX₁.flowDiffeomorph T) hf₂ (ZMod 2) =
         hX₁.signedPairMap hX₂ 𝔬₁ 𝔬₂ hf₂ (ZMod 2) ∘ₗ
           hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ (ZMod 2) := by
-  have := hf₀.finite_criticalPoints.to_subtype
-  have := hf₁.finite_criticalPoints.to_subtype
-  have := hf₂.finite_criticalPoints.to_subtype
-  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
-  -- The counts across the neck, for all pairs of critical points of equal index at once.
-  have hev : ∀ᶠ T in atTop, ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
-      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
-      (hX₀.flow.unstableSet p ∩ hX₁.flow T ⁻¹' hX₂.flow.stableSet r).ncard =
-        ∑ᶠ q : criticalPoints 𝓘(ℝ, E) f₁,
-          (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).ncard *
-            (hX₁.flow.unstableSet q ∩ hX₂.flow.stableSet r).ncard := by
-    refine eventually_all.2 fun p ↦ eventually_all.2 fun r ↦ ?_
-    by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
-    · exact (eventually_ncard_unstableSet_inter_preimage_flow_stableSet h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁
-        hf₂ hpr.le).mono fun T hT _ ↦ hT
-    · exact .of_forall fun T h ↦ (hpr h).elim
-  filter_upwards [hev] with T hT hMS
-  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, signedContinuationMap_single_apply, signedPairMap_apply,
-    Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
-  simp only [signedPairMap_single_apply, mul_assoc, ← Finset.mul_sum]
-  congr 1
-  by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r
-  · have hcoe : ⇑(hX₁.flowDiffeomorph T) = hX₁.flow T := funext (hX₁.flowDiffeomorph_apply T)
-    rw [hMS.intCast_signedContinuationCoeff 𝔬₀ 𝔬₂ h₀ h₂ hf₀ hf₂ hpr, hcoe, hT p r hpr,
-      finsum_eq_sum_of_fintype, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [Nat.cast_mul]
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
-    · rw [h₀₁.intCast_signedPairCoeff h₀ h₁ hf₀ hf₁ hpq,
-        h₁₂.intCast_signedPairCoeff h₁ h₂ hf₁ hf₂ (hpq ▸ hpr)]
-    rw [signedPairCoeff_eq_zero_of_morseIndex_ne hpq, Int.cast_zero, zero_mul]
-    rcases lt_or_gt_of_ne hpq with hlt | hlt
-    · rw [h₀₁.unstableSet_inter_stableSet_eq_empty hf₀ hlt, ncard_empty, Nat.cast_zero,
-        zero_mul]
-    · rw [h₁₂.unstableSet_inter_stableSet_eq_empty hf₁ (hpr ▸ hlt), ncard_empty, Nat.cast_zero,
-        mul_zero]
-  · rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₂ hpr, Int.cast_zero]
-    refine (Finset.sum_eq_zero fun q _ ↦ ?_).symm
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q
-    · rw [signedPairCoeff_eq_zero_of_morseIndex_ne (p := q) (q := r) fun h ↦ hpr (hpq.trans h),
-        Int.cast_zero, mul_zero]
-    · rw [signedPairCoeff_eq_zero_of_morseIndex_ne hpq, Int.cast_zero, zero_mul]
+  -- The case `Φ = Ψ = id` of the continuations along `Ψ ∘ φ_T ∘ Φ`: pulling back along the
+  -- identity changes no pseudo-gradient, and the continuation maps along it are the pair maps.
+  simpa only [Diffeomorph.refl_trans, Diffeomorph.trans_refl, signedContinuationMap_refl] using
+    eventually_signedContinuationMap_trans_flowDiffeomorph_trans_eq_comp
+      (hX₁ := hX₁) (hX₂ := hX₂) (Φ := Diffeomorph.refl 𝓘(ℝ, E) M ∞)
+      (Ψ := Diffeomorph.refl 𝓘(ℝ, E) M ∞) (by simpa using h₀₁) (by simpa using h₁₂) h₀ h₁ h₂ hf₀
+      hf₁ hf₂ 𝔬₀ 𝔬₁ 𝔬₂
 
 end IsMorseSmalePair
 

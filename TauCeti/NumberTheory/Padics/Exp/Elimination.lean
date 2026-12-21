@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Analysis.Normed.Field.RootsOfUnity
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Eliminating a logarithm in Yu's auxiliary function
@@ -22,6 +25,11 @@ The finite-sum estimate allows arbitrary coefficients bounded by `C`, including 
 containing the binomial-polynomial factors and roots of unity in Yu's auxiliary functions.
 There is no cardinality factor in this estimate. It supplies the exponential comparison in
 Yu's Lemma 2.2; bounds on the polynomial factors are separate inputs.
+
+In Yu's setting `α j = β j ^ N ζ ^ r j` for a root of unity `ζ` that moves `β j ^ N` into the
+exponential disc. Then `‖∏ j, α j ^ b j - 1‖ ≤ ‖Θ‖` for `Θ = ∏ j, β j ^ b j - 1`
+(`Finset.norm_prod_pow_mul_pow_zpow_sub_one_le`): if `Θ` is in that disc, then so is the root of
+unity `ζ ^ (∑ j, r j b j)`, which is therefore `1`.
 
 ## References
 
@@ -38,7 +46,63 @@ namespace TauCeti
 universe u
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
-  [CompleteSpace K] {ι : Type u} [Fintype ι]
+
+/-- **Removing Yu's roots of unity.** Let `ζ` be a root of unity such that the numbers
+`β j ^ N ζ ^ r j` lie in the exponential disc about `1`. Then
+`‖∏ j, (β j ^ N ζ ^ r j) ^ b j - 1‖ ≤ ‖∏ j, β j ^ b j - 1‖`. When the right side is smaller than
+the exponential radius, the root of unity `ζ ^ (∑ j, r j b j)` lies in the exponential disc, so it
+is `1`; otherwise the left side is already smaller than that radius. -/
+theorem _root_.Finset.norm_prod_pow_mul_pow_zpow_sub_one_le {ι : Type*} (s : Finset ι)
+    {β : ι → K} {ζ : K} (hζ : IsOfFinOrder ζ) (N : ℕ) (r : ι → ℕ) (b : ι → ℤ)
+    (hα : ∀ j ∈ s, ‖β j ^ N * ζ ^ r j - 1‖ < amiceRadius p 0) :
+    ‖∏ j ∈ s, (β j ^ N * ζ ^ r j) ^ b j - 1‖ ≤ ‖∏ j ∈ s, β j ^ b j - 1‖ := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
+  have hr := amiceRadius_lt_one (p := p) 0
+  have hone {a : K} (ha : ‖a - 1‖ < amiceRadius p 0) : ‖a‖ = 1 :=
+    norm_eq_one_of_norm_one_sub_lt_one (by rw [norm_sub_rev]; exact ha.trans hr)
+  set u := ∏ j ∈ s, β j ^ b j
+  set ω := ∏ j ∈ s, (ζ ^ r j) ^ b j
+  have hsplit : ∏ j ∈ s, (β j ^ N * ζ ^ r j) ^ b j = u ^ N * ω := by
+    simp only [u, ω, mul_zpow, prod_mul_distrib, ← prod_pow]
+    congr 1
+    refine prod_congr rfl fun j _ ↦ ?_
+    rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+  have hprod : ‖u ^ N * ω - 1‖ < amiceRadius p 0 := by
+    rw [← hsplit]
+    exact norm_prod_sub_one_lt s _ (amiceRadius_pos 0) hr.le fun j hj ↦
+      (norm_zpow_sub_one_le_norm_sub_one (hone (hα j hj)) _).trans_lt (hα j hj)
+  rw [hsplit]
+  rcases le_or_gt (amiceRadius p 0) ‖u - 1‖ with hΘ | hΘ
+  · exact hprod.le.trans hΘ
+  have hu := hone hΘ
+  have huN : ‖u ^ N - 1‖ < amiceRadius p 0 :=
+    (norm_pow_sub_one_le_norm_sub_one hu.le N).trans_lt hΘ
+  have hω : ‖ω - 1‖ < amiceRadius p 0 := by
+    have hfac : u ^ N * ω - 1 - (u ^ N - 1) = u ^ N * (ω - 1) := by ring
+    have hnorm : ‖ω - 1‖ = ‖(u ^ N * ω - 1) - (u ^ N - 1)‖ := by
+      rw [hfac, norm_mul, norm_pow, hu, one_pow, one_mul]
+    rw [hnorm]
+    exact (IsUltrametricDist.norm_sub_le_max _ _).trans_lt (max_lt hprod huN)
+  have hp : p.Prime := Fact.out
+  have hωfin : IsOfFinOrder ω := by
+    obtain ⟨G, hG, hζG⟩ := hζ.exists_pow_eq_one
+    refine isOfFinOrder_iff_pow_eq_one.2 ⟨G, hG, ?_⟩
+    rw [← prod_pow]
+    refine prod_eq_one fun j _ ↦ ?_
+    calc
+      ((ζ ^ r j) ^ b j) ^ G = ((ζ ^ r j) ^ G) ^ b j := by
+        simpa only [zpow_natCast] using zpow_comm (ζ ^ r j) (b j) (G : ℤ)
+      _ = 1 := by rw [pow_right_comm, hζG, one_pow, one_zpow]
+  have hω1 : ω = 1 := by
+    refine hωfin.eq_one_of_norm_sub_one_pow_lt hp
+      (norm_natCast_p (p := p) (K := K) ▸
+        inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)) ?_
+    rw [norm_natCast_p (p := p), ← amiceRadius_zero_pow_sub_one]
+    exact pow_lt_pow_left₀ hω (norm_nonneg _) (by have := hp.two_le; omega)
+  rw [hω1, mul_one]
+  exact norm_pow_sub_one_le_norm_sub_one hu.le N
+
+variable [CompleteSpace K] {ι : Type u} [Fintype ι]
 
 /-- **Exact error from eliminating the distinguished frequency.** Suppose `x j` are in the
 open p-adic exponential disc, `‖b (some j)‖ ≤ ‖b none‖ ≠ 0`, the exponents `l j` are integers,

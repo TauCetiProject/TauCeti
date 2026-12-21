@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Poisson.Integral
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
@@ -34,6 +35,11 @@ the closed disc,
 
 `v(a) = h(a) - ∫_D G(w, a) Δv(w) dw`
 (`TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`).
+As `h` is the Poisson integral of its values on the circle, which are those of `v`, at every `a`
+in the open disc
+
+`v(a) = P_{c,ρ}[v](a) - ∫_D G(w, a) Δv(w) dw`
+(`TauCeti.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`).
 
 At the centre the kernel is `G(w, c) = (2π)⁻¹ log (ρ / ‖w - c‖)` and `h(c)` is the circle average
 of `v` by the mean-value property, which gives **Jensen's formula** for `C²` functions,
@@ -127,6 +133,14 @@ theorem integrableOn_planarGreenKernelDisk_mul
   exact mul_le_mul (abs_planarGreenKernelDisk_le (mem_ball_iff_norm.1 hw).le
     (mem_closedBall_iff_norm.1 ha) fun h ↦ hwa h.symm) (hgB w hw) (norm_nonneg _)
     (add_nonneg (abs_nonneg _) (abs_nonneg _))
+
+/-- **The disk kernel is integrable in its second argument.** For a pole `y` in the closed disc,
+`G(y, ·)` is integrable on the disc. -/
+theorem integrableOn_planarGreenKernelDisk {y : ℂ} (hy : y ∈ closedBall c ρ) :
+    IntegrableOn (planarGreenKernelDisk c ρ y) (ball c ρ) := by
+  have h := integrableOn_planarGreenKernelDisk_mul (g := fun _ ↦ (1 : ℝ)) (B := 1)
+    aestronglyMeasurable_const (fun _ _ ↦ by simp) hy
+  simpa only [mul_one, planarGreenKernelDisk_comm c ρ _ y] using h
 
 /-- **The Green potential vanishes on the circle.** For `a` on the boundary circle,
 `∫_D G(w, a) g(w) dw = 0`, since the kernel vanishes there. -/
@@ -272,6 +286,29 @@ theorem eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian
     continuousOn_const (fun x hx ↦ by simp [hu0 x hx]) a ha
   simp only [u, Pi.neg_apply] at h₁ h₂
   linarith
+
+/-- **Green's representation formula on a disc through the Poisson integral.** Let `v` be `C²` on
+a neighbourhood of the closed disc `closedBall c ρ`. Then at every point `a` of the open disc
+
+`v(a) = P_{c,ρ}[v](a) - ∫_D G(w, a) Δv(w) dw`,
+
+where `P_{c,ρ}[v] = TauCeti.planarPoissonIntegral v c ρ` is the Poisson integral of the values of
+`v` on the circle and `G = TauCeti.planarGreenKernelDisk c ρ` the Green kernel of the disc, with
+pole `w`: `v` is the harmonic extension of its boundary values minus the Green potential of its
+Laplacian. -/
+theorem eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk_mul_laplacian
+    (hv : ∀ x ∈ closedBall c ρ, ContDiffAt ℝ 2 v x) {a : ℂ} (ha : a ∈ ball c ρ) :
+    v a = planarPoissonIntegral v c ρ a -
+      ∫ w in ball c ρ, planarGreenKernelDisk c ρ w a * Δ v w := by
+  have hρ : 0 < ρ := pos_of_mem_ball ha
+  obtain ⟨h, hh, hhc, hhv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
+    (c := c) (r := ρ) (g := v) fun y hy ↦
+      (hv y (sphere_subset_closedBall hy)).continuousAt.continuousWithinAt
+  -- `h` is the Poisson integral of its values on the circle, which are those of `v`.
+  have hcl : HarmonicContOnCl h (ball c ρ) := ⟨hh, by rwa [closure_ball c hρ.ne']⟩
+  rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
+    (ball_subset_closedBall ha), ← hcl.circleAverage_poissonKernel_smul ha,
+    ← planarPoissonIntegral_def, planarPoissonIntegral_congr_sphere (by rwa [abs_of_pos hρ])]
 
 /-- **Jensen's formula for `C²` functions.** If `v` is `C²` on a neighbourhood of the closed disc
 `closedBall c ρ`, then its value at the centre is its circle average minus the logarithmic

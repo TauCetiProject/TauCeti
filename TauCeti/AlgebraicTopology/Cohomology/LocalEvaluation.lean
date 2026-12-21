@@ -68,6 +68,8 @@ are the terms one takes as the local intersection numbers of `g` with `f`.
   `TauCeti.HomologicalOrientation.localEval_add_class`: the local evaluation is additive in `c`.
 * `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval`: the
   evaluation on `g_*[N]` is the sum of the local evaluations over the finite set `g⁻¹(X ∖ A)`.
+* `TauCeti.HomologicalOrientation.evalFundamentalClass_id_singularCohomologyπ_compl_singleton`: a
+  class of `Hⁿ(N, N ∖ {z}; V)` is evaluated on `[N]` by its local evaluation at `z`.
 
 ## Implementation notes
 
@@ -294,6 +296,21 @@ theorem evalFundamentalClass_singularCohomologyπ_eq_sum_localEval [CompactSpace
   refine Finset.sum_congr rfl fun z _ ↦ ?_
   rw [localEval_eq o V c g (hU z) (hzU z) (hUz z)]
   exact singularKronecker_localOrientationAlong o V c g hgA _ _ _
+
+/-- **A class supported at one point is evaluated there.** For a compact oriented `n`-manifold `N`,
+a point `z` and a class `c ∈ Hⁿ(N, N ∖ {z}; V)`, the image of `c` in `Hⁿ(N; V)`, evaluated on the
+fundamental class `[N]`, is the local evaluation of `c` at `z`. -/
+theorem evalFundamentalClass_id_singularCohomologyπ_compl_singleton [CompactSpace N]
+    (hn : finrank ℝ E = n) (z : N)
+    (c : (TopPair.ofSubset (X := TopCat.of N) ({z}ᶜ : Set N)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n) :
+    o.evalFundamentalClass hn V (ContinuousMap.id N)
+        ((TopPair.ofSubset (X := TopCat.of N) ({z}ᶜ : Set N)).singularCohomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c) =
+      o.localEval V c (ContinuousMap.id N) z := by
+  have hZ : (ContinuousMap.id N ⁻¹' ({z}ᶜ : Set N)ᶜ).Finite := by simp
+  rw [o.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval V c _ hn hZ]
+  simp
 
 end HomologicalOrientation
 

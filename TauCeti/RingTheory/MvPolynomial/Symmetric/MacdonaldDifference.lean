@@ -7,11 +7,11 @@ module
 
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.MvPolynomial.Rescale
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
-# Macdonald's difference operators preserve symmetric polynomials
+# Macdonald's difference operators: symmetry and the alternant form
 
 Let `R` be a commutative domain, `q t : R`, and consider the fraction field of the polynomial
 ring in the variables `x₀, …, x_{N-1}` over `R`. The variables and their `q`-shifts are defined
@@ -21,6 +21,15 @@ operator is
 `D_N^r f = t^{r(r-1)/2} ∑_{|I| = r} (∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ) / (xᵢ - xⱼ)) τ_I f`,
 a priori a rational function. We prove that it sends symmetric polynomials to symmetric
 polynomials, for every `q` and `t`.
+
+We also prove Macdonald's expression of `D_N^r` through the Vandermonde alternant
+`a_δ = ∏_{i < j} (xⱼ - xᵢ)` of the exponents `δ = (0, 1, …, N - 1)`. Rescaling the variables in `I`
+by `t` multiplies `a_δ` by `t^{r(r-1)/2}` times the coefficient of `I`, where `r = |I|`, so
+`a_δ · D_N^r f = ∑_{|I| = r} (τ_{t,I} a_δ) (τ_{q,I} f)`, with `τ_{u,I}` rescaling the variables in
+`I` by `u`. For a symmetric polynomial `f = ∑ᵢ cᵢ x^{dᵢ}` this becomes
+`a_δ · D_N^r f = ∑ᵢ cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`. This is the starting point for
+the triangularity of `D_N^r` on the monomial symmetric polynomials, since each quotient
+`a_{δ + dᵢ} / a_δ` is zero or a Schur polynomial up to sign.
 
 ## Main definitions
 
@@ -41,6 +50,16 @@ polynomials, for every `q` and `t`.
   fraction ring that permutes the variables along `σ` sends `xᵢ` to `x_{σ i}`, and carries the
   coefficient and the shift of `I` to those of `σ I`.
 * `TauCeti.Macdonald.difference_self`: `D_N^N = t^{N(N-1)/2} τ_{all}`.
+* `TauCeti.Macdonald.algebraMap_rescale_alternant`: rescaling the variables in `I` by `t`
+  multiplies `a_δ` by `t^{|I|(|I|-1)/2}` times the coefficient of `I`.
+* `TauCeti.Macdonald.algebraMap_alternant_mul_difference`: the alternant form
+  `a_δ · D_N^r f = ∑_{|I| = r} (τ_{t,I} a_δ) (τ_{q,I} f)`.
+* `TauCeti.Macdonald.sum_rescale_alternant_mul_rescale`: for symmetric `f = ∑ᵢ cᵢ x^{dᵢ}` and any
+  exponent vector `α`,
+  `∑_{|I| = r} (τ_{t,I} a_α) (τ_{q,I} f) = ∑ᵢ cᵢ e_r(t^{α j} q^{dᵢ j}) a_{α + dᵢ}`, the counterpart
+  of `TauCeti.sum_monomial_mul_alternant` for the rescalings.
+* `TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`: for symmetric
+  `f = ∑ᵢ cᵢ x^{dᵢ}`, `a_δ · D_N^r f = ∑ᵢ cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`.
 
 ## Proof
 
@@ -55,10 +74,18 @@ permuted and `f` is symmetric. So `V` divides the sum, and the quotient, whose i
 of the variables. Multiplying by `t^{r(r-1)/2}` gives `D_N^r f`. No hypothesis on the
 characteristic or on `q` and `t` is needed.
 
+For the alternant form, write `a_α` as the antisymmetrization `TauCeti.antisymmetrization` of the
+monomial `x^α`, the signed sum of its renamings along the permutations `w`. Since `f` is symmetric,
+renaming the variables along `w` carries `(τ_{t,J} x^α) (τ_{q,J} f)` to
+`(τ_{t,w J} (w · x^α)) (τ_{q,w J} f)`, the summand of `I = w J` for the renamed monomial, so
+`∑_I (τ_{t,I} a_α) (τ_{q,I} f)` is the antisymmetrization of
+`∑_J (τ_{t,J} x^α) (τ_{q,J} f) = ∑ᵢ cᵢ e_r(t^{α j} q^{dᵢ j}) x^{α + dᵢ}`.
+
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
-  1995, Chapter VI, §3, (3.4)–(3.5), pp. 315–317.
+  1995, Chapter VI, §3, (3.4)–(3.5), pp. 315–317; the alternant form of `D_N^r` and its action on
+  monomials are the computation of the same section proving that `D_N^r` is triangular.
 -/
 
 public section
@@ -281,12 +308,9 @@ theorem algEquivOfAlgEquiv_renameEquiv_shift (σ : Equiv.Perm (Fin N)) (q : R)
     (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
     (IsFractionRing.algEquivOfAlgEquiv (renameEquiv R σ) (shift q I f) :
       FractionRing (MvPolynomial (Fin N) R)) = shift q (I.map σ.toEmbedding) (rename σ f) := by
-  have h : (rename σ).comp (rescale fun i ↦ if i ∈ I then q else 1) =
-      (rescale fun i ↦ if i ∈ I.map σ.toEmbedding then q else 1).comp (rename σ) :=
-    algHom_ext fun i ↦ by simp
   rw [shift_eq_algebraMap, shift_eq_algebraMap, IsFractionRing.algEquivOfAlgEquiv_algebraMap,
-    renameEquiv_apply]
-  exact congrArg _ (DFunLike.congr_fun h f)
+    renameEquiv_apply, rescale_rename]
+  simp only [Function.comp_def, mem_map_equiv, Equiv.symm_apply_apply]
 
 /-- For a symmetric polynomial, the sum defining the difference operator is invariant under every
 permutation of the variables. -/
@@ -418,5 +442,160 @@ theorem difference_preserves (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R)
       (K := FractionRing (MvPolynomial (Fin N) R)), hgS,
       algEquivOfAlgEquiv_renameEquiv_sum σ q t r hf]
   · rw [map_mul, hgS, difference_def, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
+
+/-! ### The alternant form of the difference operators -/
+
+/-- Rescaling the variables indexed by `I` by `t` multiplies the Vandermonde alternant
+`a_δ = ∏_{i < j} (xⱼ - xᵢ)` by `t^{|I|(|I|-1)/2}` times the coefficient of `I`. -/
+theorem algebraMap_rescale_alternant (t : R) (I : Finset (Fin N)) :
+    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+        (rescale (fun k ↦ if k ∈ I then t else 1) (TauCeti.alternant (Fin N) R fun j ↦ j)) =
+      algebraMap R _ (t ^ (#I * (#I - 1) / 2)) *
+        algebraMap _ _ (TauCeti.alternant (Fin N) R fun j ↦ j) * coefficient t I := by
+  have hx (i j : Fin N) (h : i ≠ j) :
+      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 := by
+    simpa [coordinate_def, sub_eq_zero] using h
+  -- The factor `(t xᵢ - xⱼ) / (xᵢ - xⱼ)` of the coefficient, for `i ∈ I` and `j ∉ I`.
+  set g : Fin N → Fin N → FractionRing (MvPolynomial (Fin N) R) := fun i j ↦
+    if i ∈ I ∧ j ∉ I then (algebraMap R _ t * coordinate i - coordinate j) /
+      (coordinate i - coordinate j) else 1
+  -- Each factor of the rescaled Vandermonde product is the factor of `a_δ` times a ratio.
+  have hfactor (i j : Fin N) (hij : i < j) :
+      algebraMap R _ (if j ∈ I then t else 1) * coordinate j -
+          algebraMap R _ (if i ∈ I then t else 1) * coordinate i =
+        (coordinate j - coordinate i) *
+          (g j i * g i j * if i ∈ I ∧ j ∈ I then algebraMap R _ t else 1) := by
+    have h₁ := hx i j hij.ne
+    have h₂ := hx j i hij.ne'
+    by_cases hi : i ∈ I <;> by_cases hj : j ∈ I <;>
+      simp only [g, hi, hj, not_true_eq_false, not_false_eq_true, and_self, and_true, and_false,
+        ↓reduceIte, map_one, one_mul, mul_one]
+    · ring
+    · field_simp
+      ring
+    · field_simp
+  -- The ratios of the pairs with exactly one index in `I` multiply to the coefficient.
+  have hg : ∏ i, ∏ j ∈ Ioi i, g j i * g i j = coefficient t I := by
+    have hdiag (i : Fin N) : ∏ j ∈ {i}ᶜ, g j i = ∏ j, g j i :=
+      prod_subset (subset_univ _) fun j _ hj ↦ by simp_all [g]
+    simp only [prod_prod_Ioi_mul_eq_prod_prod_off_diag, hdiag]
+    rw [prod_comm, coefficient_def, ← prod_subset (f := fun j ↦ ∏ i, g j i) (subset_univ I)
+      fun j _ hj ↦ prod_eq_one fun i _ ↦ by simp [g, hj]]
+    refine prod_congr rfl fun j hj ↦ ?_
+    rw [← prod_subset (f := g j) (subset_univ (univ \ I))
+      fun i _ hi ↦ by simp [g, show i ∈ I by simpa using hi]]
+    exact prod_congr rfl fun i hi ↦ by simp [g, hj, (mem_sdiff.1 hi).2]
+  -- The pairs with both indices in `I` contribute `t ^ (|I| choose 2)`.
+  have hT : ∏ i, ∏ j ∈ Ioi i, (if i ∈ I ∧ j ∈ I then algebraMap R _ t else 1) =
+      (algebraMap R (FractionRing (MvPolynomial (Fin N) R)) t) ^ (#I * (#I - 1) / 2) := by
+    rw [← prod_finset_product' {p : Fin N × Fin N | p.1 < p.2} univ Ioi (by simp), prod_ite]
+    simp only [prod_const, one_pow, mul_one]
+    rw [← Nat.choose_two_right, ← card_product_filter_lt]
+    congr 2
+    ext p
+    simp only [mem_filter, mem_univ, true_and, mem_product]
+    exact and_comm
+  rw [alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rescale_X, map_mul, ← coordinate_def, ← algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
+  rw [prod_congr rfl fun i _ ↦ prod_congr rfl fun j hj ↦ hfactor i j (mem_Ioi.1 hj), map_pow,
+    ← hg, ← hT]
+  simp only [prod_mul_distrib]
+  ring
+
+/-- **The alternant form of the difference operators**: multiplying `D_N^r f` by the Vandermonde
+alternant `a_δ` gives the polynomial `∑_{|I| = r} (τ_{t,I} a_δ) (τ_{q,I} f)`, where `τ_{u,I}`
+rescales the variables indexed by `I` by `u`. -/
+theorem algebraMap_alternant_mul_difference (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) R) :
+    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+        (TauCeti.alternant (Fin N) R fun j ↦ j) * difference q t r f =
+      algebraMap (MvPolynomial (Fin N) R) _ (∑ I ∈ (univ : Finset (Fin N)).powersetCard r,
+        rescale (fun k ↦ if k ∈ I then t else 1) (TauCeti.alternant (Fin N) R fun j ↦ j) *
+          rescale (fun k ↦ if k ∈ I then q else 1) f) := by
+  simp only [difference_def, map_sum, mul_sum]
+  refine sum_congr rfl fun I hI ↦ ?_
+  rw [map_mul, algebraMap_rescale_alternant, (mem_powersetCard.1 hI).2, shift_eq_algebraMap]
+  ring
+
+section AlternantForm
+
+variable {σ : Type*} [Fintype σ] [DecidableEq σ]
+
+omit [IsDomain R] in
+/-- For symmetric `f`, renaming the variables along `w` commutes with the sum
+`∑_{|I| = r} (τ_{t,I} g) (τ_{q,I} f)`: the renaming permutes the sets `I`. -/
+private theorem sum_rescale_rename_mul_rescale {q t : R} {r : ℕ} {f : MvPolynomial σ R}
+    (hf : f.IsSymmetric) (w : Equiv.Perm σ) (g : MvPolynomial σ R) :
+    ∑ I ∈ (univ : Finset σ).powersetCard r,
+        rescale (fun k ↦ if k ∈ I then t else 1) (rename w g) *
+          rescale (fun k ↦ if k ∈ I then q else 1) f =
+      rename w (∑ J ∈ (univ : Finset σ).powersetCard r,
+        rescale (fun k ↦ if k ∈ J then t else 1) g *
+          rescale (fun k ↦ if k ∈ J then q else 1) f) := by
+  conv_lhs => rw [← hf w]
+  conv_rhs => rw [← map_univ_equiv w.symm, powersetCard_map, sum_map]
+  simp [rescale_rename, Function.comp_def, mem_map_equiv]
+
+omit [IsDomain R] in
+/-- For a symmetric polynomial `f = ∑_{i ∈ s} cᵢ x^{dᵢ}` and an exponent vector `α`, the sum
+`∑_{|I| = r} (τ_{t,I} a_α) (τ_{q,I} f)`, where `τ_{u,I}` rescales the variables indexed by `I` by
+`u`, is `∑_{i ∈ s} cᵢ e_r(t^{α j} q^{dᵢ j}) a_{α + dᵢ}`, with `e_r` the `r`-th elementary
+symmetric function of the family indexed by the variables `j`. -/
+theorem sum_rescale_alternant_mul_rescale (q t : R) (r : ℕ) (α : σ → ℕ) {ι : Type*}
+    (s : Finset ι) (d : ι → σ →₀ ℕ) (c : ι → R)
+    (hf : (∑ i ∈ s, monomial (d i) (c i)).IsSymmetric) :
+    ∑ I ∈ (univ : Finset σ).powersetCard r,
+        rescale (fun k ↦ if k ∈ I then t else 1) (TauCeti.alternant σ R α) *
+          rescale (fun k ↦ if k ∈ I then q else 1) (∑ i ∈ s, monomial (d i) (c i)) =
+      ∑ i ∈ s, (c i * ((univ : Finset σ).val.map fun j ↦ t ^ α j * q ^ d i j).esymm r) •
+        TauCeti.alternant σ R fun j ↦ α j + d i j := by
+  have halt (β : σ → ℕ) : TauCeti.alternant σ R β =
+      antisymmetrization σ R (monomial (Finsupp.equivFunOnFinite.symm β) 1) := by
+    rw [antisymmetrization_monomial, C_1, one_mul, Finsupp.coe_equivFunOnFinite_symm]
+  -- The sum whose antisymmetrization is the left side.
+  have hH : ∑ J ∈ (univ : Finset σ).powersetCard r,
+      rescale (fun k ↦ if k ∈ J then t else 1) (monomial (Finsupp.equivFunOnFinite.symm α) 1) *
+        rescale (fun k ↦ if k ∈ J then q else 1) (∑ i ∈ s, monomial (d i) (c i)) =
+      ∑ i ∈ s, monomial (Finsupp.equivFunOnFinite.symm fun j ↦ α j + d i j)
+        (c i * ((univ : Finset σ).val.map fun j ↦ t ^ α j * q ^ d i j).esymm r) := by
+    simp only [map_sum, rescale_monomial, mul_sum, monomial_mul_monomial]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ ↦ ?_
+    have hexp : Finsupp.equivFunOnFinite.symm α + d i =
+        Finsupp.equivFunOnFinite.symm fun j ↦ α j + d i j := by
+      ext
+      simp
+    rw [← map_sum, hexp, esymm_map_val, mul_sum]
+    refine congrArg _ (sum_congr rfl fun J _ ↦ ?_)
+    rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+    simp only [ite_pow, one_pow, prod_ite_mem, univ_inter, prod_mul_distrib,
+      Finsupp.coe_equivFunOnFinite_symm]
+    ring
+  -- Keep `f` folded, so that `map_sum` below does not distribute the rescalings over it.
+  set f := ∑ i ∈ s, monomial (d i) (c i)
+  rw [halt α, antisymmetrization_apply]
+  simp only [map_sum, sum_mul, Units.smul_def, map_zsmul, smul_mul_assoc]
+  rw [sum_comm]
+  simp only [← smul_sum, sum_rescale_rename_mul_rescale hf, ← Units.smul_def]
+  rw [← antisymmetrization_apply, hH]
+  simp only [map_sum, antisymmetrization_monomial, Finsupp.coe_equivFunOnFinite_symm, smul_eq_C_mul]
+
+end AlternantForm
+
+/-- **Macdonald's difference operators on a symmetric polynomial**, in alternant form: for a
+symmetric polynomial `f = ∑_{i ∈ s} cᵢ x^{dᵢ}`,
+`a_δ · D_N^r f = ∑_{i ∈ s} cᵢ e_r(t^j q^{dᵢ j} : j < N) a_{δ + dᵢ}`,
+where `a_δ` is the Vandermonde alternant of the exponents `δ = (0, 1, …, N - 1)` and `e_r` is the
+`r`-th elementary symmetric function. -/
+theorem algebraMap_alternant_mul_difference_sum_monomial (q t : R) (r : ℕ) {ι : Type*}
+    (s : Finset ι) (d : ι → Fin N →₀ ℕ) (c : ι → R)
+    (hf : (∑ i ∈ s, monomial (d i) (c i)).IsSymmetric) :
+    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
+        (TauCeti.alternant (Fin N) R fun j ↦ j) *
+          difference q t r (∑ i ∈ s, monomial (d i) (c i)) =
+      algebraMap (MvPolynomial (Fin N) R) _ (∑ i ∈ s,
+        (c i * ((univ : Finset (Fin N)).val.map fun j : Fin N ↦ t ^ (j : ℕ) * q ^ d i j).esymm r) •
+          TauCeti.alternant (Fin N) R fun j ↦ j + d i j) := by
+  rw [algebraMap_alternant_mul_difference, sum_rescale_alternant_mul_rescale _ _ _ _ s d c hf]
 
 end TauCeti.Macdonald

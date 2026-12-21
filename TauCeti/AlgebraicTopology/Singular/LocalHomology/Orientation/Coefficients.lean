@@ -278,7 +278,7 @@ def localHomologyCoefficientExtension :
       (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))) k).hom.toAddMonoidHom) fun a b ↦
         AddMonoidHom.ext fun c ↦ by
           rw [uliftIntHom_add, TopPair.singularHomologyCoefficientMap_add, ModuleCat.hom_add,
-            AddMonoidHom.add_apply, LinearMap.toAddMonoidHom_coe, LinearMap.toAddMonoidHom_coe,
+            add_apply, LinearMap.toAddMonoidHom_coe, LinearMap.toAddMonoidHom_coe,
             LinearMap.toAddMonoidHom_coe, LinearMap.add_apply]
   TensorProduct.liftAddHom G fun r a c ↦ by
     -- `a ↦ G a c` is additive, so it commutes with the action of `ℤ`, and each `G a` is linear.

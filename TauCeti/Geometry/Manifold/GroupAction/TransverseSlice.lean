@@ -35,6 +35,8 @@ built: properness of the action makes the slice map injective after shrinking th
 
 ## Main results
 
+* `TauCeti.isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul`: composing slices with an
+  equivariant local diffeomorphism gives slices.
 * `TauCeti.mfderiv_smul_slice_apply`: the differential `(ξ, v) ↦ ξ_M(σ s₀) + dσ v` of the slice
   map at `(1, s₀)`.
 * `TauCeti.isLocalDiffeomorphAt_smul_slice_iff`: the slice map is a local diffeomorphism at
@@ -91,6 +93,22 @@ theorem contMDiff_of_contMDiff_smul_slice {n : ℕ∞ω}
     (hΦ : ContMDiff (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
   simpa only [Function.comp_def, id, one_smul] using
     hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
+
+/-- **Equivariant local diffeomorphisms carry slices to slices.** If the slice map
+`(h, s) ↦ h • σ s` is a `C^n` local diffeomorphism `G × S → M` and `e : M → N` is a `C^n` local
+diffeomorphism with `e (g • m) = g • e m`, then the slice map `(h, s) ↦ h • e (σ s)` of `e ∘ σ` is
+a `C^n` local diffeomorphism `G × S → N`: it is the slice map of `σ` followed by `e`. -/
+theorem isLocalDiffeomorph_smul_comp_of_isLocalDiffeomorph_smul {n : ℕ∞ω}
+    {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+    {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H'' N] [MulAction G N] {e : M → N}
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2)
+    (he : IsLocalDiffeomorph I' I'' n e) (heG : ∀ (g : G) (m : M), e (g • m) = g • e m) :
+    IsLocalDiffeomorph (I.prod J) I'' n fun p : G × S ↦ p.1 • e (σ p.2) := by
+  have hcomp : (fun p : G × S ↦ p.1 • e (σ p.2)) = e ∘ fun p : G × S ↦ p.1 • σ p.2 :=
+    funext fun p ↦ (heG p.1 (σ p.2)).symm
+  rw [hcomp]
+  exact fun p ↦ (hΦ p).comp (hg := he _)
 
 /-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
 `(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/

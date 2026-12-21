@@ -66,7 +66,7 @@ private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : 
   ratio_pos _ := Real.toNNReal_pos.2 hc₀
   ratio_lt_one _ := Real.toNNReal_lt_one.2 hc₁
   lipschitz b := LipschitzWith.of_dist_le_mul fun x y ↦ by
-    cases b <;> simp [Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos hc₀, hc₀.le]
+    cases b <;> simp [Real.dist_eq, abs_of_pos hc₀, hc₀.le]
 
 @[simp]
 private theorem cantorIFS_apply_false (hc₀ : 0 < c) (hc₁ : c < 1) :
@@ -85,7 +85,7 @@ private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
 private theorem cantorIFS_isSimilarity (hc₀ : 0 < c) (hc₁ : c < 1) :
     (cantorIFS c hc₀ hc₁).IsSimilarity where
   dist_image b x y := by
-    cases b <;> simp [cantorIFS_ratio, Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos hc₀, hc₀.le]
+    cases b <;> simp [cantorIFS_ratio, Real.dist_eq, abs_of_pos hc₀, hc₀.le]
 
 private theorem iUnion_cantorIFS_image (hc₀ : 0 < c) (hc₁ : c < 1) (A : Set ℝ) :
     ⋃ b, cantorIFS c hc₀ hc₁ b '' A =

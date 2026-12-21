@@ -394,8 +394,9 @@ private theorem m_two_toAInfinityCategory (x : Fin 2 → TotalHom R C) :
     (toAInfinityCategory R C).m 2 x = totalMul (x 0) (x 1) := by
   rw [m_toAInfinityCategory, IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_two_apply, mul_eq_totalMul]
 
-private theorem m_add_three_toAInfinityCategory (n : ℕ) :
-    (toAInfinityCategory R C).m (n + 3) = 0 := by
+/-- The simp-normal form of `toAInfinityCategory_m_of_three_le`. -/
+@[simp]
+theorem toAInfinityCategory_m_add_three (n : ℕ) : (toAInfinityCategory R C).m (n + 3) = 0 := by
   rw [m_toAInfinityCategory, IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_add_three]
 
 end TotalAlgebra
@@ -428,12 +429,7 @@ vanish. -/
 theorem toAInfinityCategory_m_of_three_le {n : ℕ} (hn : 3 ≤ n) :
     (toAInfinityCategory R C).m n = 0 := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  exact m_add_three_toAInfinityCategory k
-
-/-- The simp-normal form of `toAInfinityCategory_m_of_three_le`. -/
-@[simp]
-theorem toAInfinityCategory_m_add_three (n : ℕ) : (toAInfinityCategory R C).m (n + 3) = 0 :=
-  m_add_three_toAInfinityCategory n
+  exact toAInfinityCategory_m_add_three k
 
 /-! ### Strict identities -/
 

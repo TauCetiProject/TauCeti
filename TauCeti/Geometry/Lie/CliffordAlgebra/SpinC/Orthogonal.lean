@@ -58,6 +58,8 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
 * `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp`:
   the differential of the rotation part `Spinᶜ(n) → O(n)` is the first component of the
   isomorphism of tangent Lie algebras.
+* `CliffordAlgebra.spinCGroup.groupLieAlgebraMap_det`: the differential of the
+  determinant `Spinᶜ(n) → U(1)` is its second component.
 * `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_def`: the isomorphism of
   tangent Lie algebras is the one induced by the local diffeomorphism
   (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), on which the generic `Spinᶜ`
@@ -241,6 +243,34 @@ theorem groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp :
     MonoidHom.groupLieAlgebraMap_fst, coe_realToOrthogonalProdDetGroupLieAlgebraEquiv]
   -- The two sides differ only in how the factors of the Lie algebra of `O(n) × U(1)` are written:
   -- as Lie algebras of the factors, or as their model spaces, which they are by definition.
+  rfl
+
+/-- **The determinant is the second component.** The determinant character `[s, z] ↦ z²` of
+`Spinᶜ(n)` is the second component of `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
+theorem snd_comp_realToOrthogonalProdDetSmooth :
+    (MonoidHom.snd EuclideanOrthogonal(n) Circle).comp
+        (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) =
+      det (realCliffordForm n 0) hQ :=
+  MonoidHom.ext fun g ↦ congrArg Prod.snd (realToOrthogonalProdDetSmooth_apply n hQ g)
+
+/-- **The differential of the determinant.** The differential at the identity of the
+determinant character `Spinᶜ(n) → U(1)` is the second component of the isomorphism
+`spinᶜ(n) ≃ o(n) × u(1)`. -/
+theorem groupLieAlgebraMap_det :
+    (det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC (𝓡 1) =
+      (ContinuousLinearMap.snd ℝ _ _).comp
+        (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ :
+          GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) := by
+  have hsnd : MDifferentiableAt IO (𝓡 1) (MonoidHom.snd EuclideanOrthogonal(n) Circle) 1 := by
+    rw [MonoidHom.coe_snd]
+    exact mdifferentiableAt_snd
+  have hφ : MDifferentiableAt IC IO
+      (realToOrthogonalProdDetSmooth n hQ : G →* EuclideanOrthogonal(n) × Circle) 1 :=
+    (realToOrthogonalProdDetSmooth n hQ).contMDiff_toFun.mdifferentiableAt (by simp)
+  rw [← snd_comp_realToOrthogonalProdDetSmooth, MonoidHom.groupLieAlgebraMap_comp _ _ hsnd hφ,
+    MonoidHom.groupLieAlgebraMap_snd, coe_realToOrthogonalProdDetGroupLieAlgebraEquiv]
+  -- As for the rotation part, the two sides differ only in how the factors of the Lie algebra of
+  -- `O(n) × U(1)` are written: as Lie algebras of the factors, or as their model spaces.
   rfl
 
 end CliffordAlgebra.spinCGroup

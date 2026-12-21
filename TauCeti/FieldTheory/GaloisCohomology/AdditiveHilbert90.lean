@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TraceHomotopy
+import TauCeti.RingTheory.Invariant.Free
 
 /-!
 # The additive Hilbert 90
@@ -33,19 +34,18 @@ the additive group, one for each of `r`, `s` and `t`. That vanishing, which lets
 changes of variables descend a Weierstrass equation, is
 `WeierstrassCurve.VariableChange.exists_eq_mul_map_inv`.
 
-The finite case is Noether's argument with the sum over all `K`-automorphisms in place of a norm.
-For a finite extension `L/K` the automorphisms of `L/K` are linearly independent over `L`
-(Dedekind), so their sum is not identically zero: some `z ∈ L` has `c = ∑_τ τ z ≠ 0`, and `c` is
-fixed by every automorphism. For a `1`-cocycle `f`, the cocycle identity
-`f (σ τ) = σ (f τ) + f σ` gives `σ (∑_τ f τ · τ z) = ∑_τ f τ · τ z - f σ · c`, so
-`x = -(∑_τ f τ · τ z) / c` satisfies `σ x - x = f σ`. This `x` is the trace homotopy
-`TauCeti.ContCohomology.traceHomotopy` of `f` for the trace-one weight `c⁻¹ z`. The infinite case
+The finite case holds for every semilinear representation `V` of a finite group `G` that acts
+faithfully on a field `L`. Such an action on `L` is free, so some `α : L` has `∑_τ τ • α = 1`. For a
+`1`-cocycle `f : G → V`, the trace homotopy `x = -∑_τ (τ • α) • f τ`
+(`TauCeti.ContCohomology.traceHomotopy`) satisfies `σ • x - x = f σ`. The infinite case for `V = L`
 passes to finite layers, exactly as for Hilbert 90: every continuous class is inflated from a
 finite quotient `Gal(L/K) ⧸ U`, which is the Galois group of the finite Galois subextension fixed
 by `U`.
 
 ## Main results
 
+* `TauCeti.isCoboundary₁_of_isCocycle₁_of_faithfulSMul`: for a finite group acting faithfully on a
+  field `L`, every `1`-cocycle with values in a semilinear representation is a coboundary.
 * `TauCeti.isCoboundary₁_of_isCocycle₁_of_aut`: for a finite extension `L/K`, every `1`-cocycle
   `Gal(L/K) → L` is a coboundary.
 * `TauCeti.H1ofAutUnique`: for a finite extension `L/K`, `H¹(Gal(L/K), L) = 0` in Mathlib's group
@@ -73,6 +73,19 @@ open CategoryTheory
 
 section FiniteExtension
 
+/-- **The additive Hilbert 90 for semilinear representations.** Let a finite group `G` act
+faithfully on a field `L`, and semilinearly on an `L`-vector space `V` of any dimension. Every
+function `f : G → V` satisfying the `1`-cocycle condition `f (σ τ) = σ • f τ + f σ` is a
+coboundary: there is `x : V` with `σ • x - x = f σ` for every `σ`. -/
+theorem isCoboundary₁_of_isCocycle₁_of_faithfulSMul {G : Type*} (L : Type*) {V : Type*} [Group G]
+    [Finite G] [Field L] [MulSemiringAction G L] [FaithfulSMul G L] [AddCommGroup V] [Module L V]
+    [DistribMulAction G V] [SMulDistribClass G L V] {f : G → V} (hf : IsCocycle₁ f) :
+    IsCoboundary₁ f := by
+  let := Fintype.ofFinite G
+  obtain ⟨α, hα⟩ := MulSemiringAction.exists_sum_smul_eq_one_of_faithfulSMul G L
+  exact ⟨traceHomotopy α f, fun σ ↦
+    (d0_apply _ σ).symm.trans (congrFun (d0_traceHomotopy_of_isCocycle₁ hα hf) σ)⟩
+
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 
 /-- **The additive Hilbert 90 for a finite extension.** For a finite extension `L/K`, every
@@ -80,26 +93,9 @@ function `f : Gal(L/K) → L` satisfying the `1`-cocycle condition `f (σ τ) = 
 coboundary: there is `x : L` with `σ x - x = f σ` for every `σ`. No separability is assumed: the
 group is the group of all automorphisms of `L/K`. -/
 theorem isCoboundary₁_of_isCocycle₁_of_aut (f : Gal(L/K) → L) (hf : IsCocycle₁ f) :
-    IsCoboundary₁ f := by
-  -- By Dedekind's independence of characters, the sum of the automorphisms is not zero; this is
-  -- Mathlib's `Hilbert90.aux_ne_zero` for the constant family `1`.
-  obtain ⟨z, hz⟩ : ∃ z, Hilbert90.aux (K := K) (fun _ => (1 : Lˣ)) z ≠ 0 :=
-    not_forall.1 fun H => Hilbert90.aux_ne_zero (K := K) (fun _ => (1 : Lˣ)) (funext H)
-  have hc : Hilbert90.aux (K := K) (fun _ => (1 : Lˣ)) z = ∑ τ : Gal(L/K), τ z := by
-    simp [Hilbert90.aux, Finsupp.linearCombination, Finsupp.sum_fintype]
-  rw [hc] at hz
-  set c := ∑ τ : Gal(L/K), τ z
-  -- The sum `c` is fixed by every automorphism.
-  have hσc (σ : Gal(L/K)) : σ c = c := by
-    rw [map_sum]
-    exact Fintype.sum_bijective (σ * ·) (Group.mulLeft_bijective σ) _ _ fun τ => rfl
-  -- The weight `c⁻¹ z` has trace one, so the trace homotopy of `f` is the required `x`.
-  have hα : ∑ τ : Gal(L/K), τ • (c⁻¹ * z) = 1 := by
-    simp_rw [smul_mul', smul_inv'', AlgEquiv.smul_def, hσc, ← Finset.mul_sum]
-    exact inv_mul_cancel₀ hz
+    IsCoboundary₁ f :=
   have : SMulDistribClass Gal(L/K) L L := ⟨fun g r m ↦ smul_mul' g r m⟩
-  exact ⟨traceHomotopy (c⁻¹ * z) f, fun σ ↦
-    (d0_apply _ σ).symm.trans (congrFun (d0_traceHomotopy_of_isCocycle₁ hα hf) σ)⟩
+  isCoboundary₁_of_isCocycle₁_of_faithfulSMul L hf
 
 variable (K L : Type) [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
 

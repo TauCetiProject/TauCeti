@@ -172,8 +172,9 @@ smooth discrete representation `X` and a directed family `F` of subrepresentatio
 in every degree `n` the coefficient maps of the inclusions exhibit `Hⁿ(G, X)` as the colimit of
 the `Hⁿ(G, F i)`. -/
 noncomputable def isColimitContinuousCohomologySubrepresentationCocone (n : ℕ) :
-    IsColimit ((smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G n).mapCocone
-      (subrepresentationCocone X F)) :=
+    IsColimit ((smoothDiscreteι R G ⋙
+      ContinuousCohomology.continuousCohomologyFunctor R G n).mapCocone
+        (subrepresentationCocone X F)) :=
   have : Nonempty ι := ⟨(hF 0).choose⟩
   isColimitMapCoconeOfIsColimitForget (isColimitForgetSubrepresentationCocone X F hF) n
 
@@ -232,8 +233,9 @@ degree `n` the coefficient maps of the inclusions exhibit `Hⁿ(G, X)` as the co
 noncomputable def isColimitContinuousCohomologyPowTorsionBy [IsTopologicalGroup G]
     [CompactSpace G] (X : SmoothDiscreteTopRep.{v, u, u} R G) (a : R)
     (hX : ∀ x : X.obj.V, ∃ k : ℕ, a ^ k • x = 0) (n : ℕ) :
-    IsColimit ((smoothDiscreteι R G ⋙ continuousCohomologyFunctor R G n).mapCocone
-      (subrepresentationCocone X (powTorsionBy X a))) :=
+    IsColimit ((smoothDiscreteι R G ⋙
+      ContinuousCohomology.continuousCohomologyFunctor R G n).mapCocone
+        (subrepresentationCocone X (powTorsionBy X a))) :=
   isColimitContinuousCohomologySubrepresentationCocone X (powTorsionBy X a)
     (fun x ↦ (hX x).imp fun _ ↦ mem_powTorsionBy.2) n
 

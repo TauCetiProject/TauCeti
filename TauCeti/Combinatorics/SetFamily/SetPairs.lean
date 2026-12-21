@@ -13,8 +13,11 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -39,6 +42,8 @@ while Bollobás's inequality is proved by counting.
   linearly ordered type.
 * `Fintype.card_le_choose_of_skew`: the same for pairs indexed by a finite linearly ordered type,
   such as `Fin m`.
+* `Fintype.card_le_card_of_card_inter_eq_one`: if moreover `A i` and `B j` meet in exactly one
+  element for `i ≠ j`, there are at most as many pairs as elements, unless there is exactly one.
 
 ## Implementation notes
 
@@ -309,5 +314,40 @@ theorem card_le_choose_of_skew (A B : ι → Finset β) {k l : ℕ} (hA : ∀ i,
     Fintype.card ι ≤ (k + l).choose k :=
   Finset.card_le_choose_of_skew univ A B (fun i _ ↦ hA i) (fun i _ ↦ hB i) (fun i _ ↦ hdisj i)
     fun i _ j _ ↦ hmeet i j
+
+open Matrix in
+omit [LinearOrder ι] in
+/-- Let `A i` and `B i`, for `i` in a finite type `ι`, be finite sets of a finite type `β` such
+that `A i` and `B i` are disjoint for every `i`, while `A i` and `B j` meet in exactly one element
+whenever `i ≠ j`. Unless `ι` has exactly one element, there are at most as many indices as elements
+of `β`. -/
+theorem card_le_card_of_card_inter_eq_one [Fintype β] (A B : ι → Finset β)
+    (hdisj : ∀ i, Disjoint (A i) (B i)) (hone : ∀ i j, i ≠ j → #(A i ∩ B j) = 1)
+    (hι : Fintype.card ι ≠ 1) : Fintype.card ι ≤ Fintype.card β := by
+  classical
+  let M : Matrix ι β ℚ := of fun i ↦ (A i : Set β).indicator 1
+  let N : Matrix β ι ℚ := of fun x j ↦ (B j : Set β).indicator 1 x
+  have hMN : M * N = (-1 : ℚ) • 1 + vecMulVec 1 1 := by
+    ext i j
+    -- each entry of `M * N` is the dot product of two characteristic vectors
+    have he : (M * N) i j = #(A i ∩ B j) := by
+      rw [← indicator_one_dotProduct_indicator_one]
+      simp only [M, N, Matrix.mul_apply, of_apply, dotProduct]
+    rw [he]
+    by_cases hij : i = j
+    · simp [hij, disjoint_iff_inter_eq_empty.1 (hdisj j)]
+    · simp [hone i j hij, one_apply_ne hij]
+  have hdet : (M * N).det ≠ 0 := by
+    rw [hMN, det_smul_one_add_vecMulVec, one_dotProduct_one]
+    -- `det (J - I) = (-1) ^ n + n * (-1) ^ (n - 1)` vanishes only for `n = 1`
+    rcases hn : Fintype.card ι with _ | _ | n
+    · simp
+    · exact absurd hn hι
+    · refine ne_of_eq_of_ne ?_ (mul_ne_zero (pow_ne_zero (n + 1) (neg_ne_zero.2 one_ne_zero))
+        (Nat.cast_add_one_ne_zero (R := ℚ) n))
+      push_cast [Nat.add_sub_cancel]
+      ring
+  exact (rank_of_det_ne_zero hdet).symm.trans_le <|
+    (rank_mul_le_left M N).trans (rank_le_card_width M)
 
 end Fintype

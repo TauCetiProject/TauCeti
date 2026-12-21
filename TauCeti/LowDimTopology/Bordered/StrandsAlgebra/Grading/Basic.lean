@@ -177,7 +177,7 @@ def linking : (α → ℤ) →+ (α → ℤ) →+ ℚ where
 
 theorem linking_apply (δ₁ δ₂ : α → ℤ) :
     linking δ₁ δ₂ = ∑ p, (δ₁ p : ℚ) * pointMultiplicity p δ₂ := by
-  simp [linking, AddMonoidHom.finsetSum_apply, zsmul_eq_mul]
+  simp [linking, sum_apply, zsmul_eq_mul]
 
 /-- The form `L` takes half-integral values. -/
 theorem exists_linking_eq (δ₁ δ₂ : α → ℤ) :
@@ -571,7 +571,7 @@ theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)
       mul_assoc, ← mul_assoc l.prod, ih]
     ext
     · simp only [mul_maslov, mk_maslov, negBoundary_maslov, mul_boundary, mk_boundary,
-        negBoundary_boundary, zero_add, map_zero, map_neg, AddMonoidHom.zero_apply,
+        negBoundary_boundary, zero_add, map_zero, map_neg, zero_apply,
         linking_self, List.map_cons, List.sum_cons]
       ring
     · simp
@@ -606,6 +606,13 @@ theorem boundary_apply (φ : StrandDiagram α) (x : α) :
 theorem boundary_idOn (s : Finset α) : (idOn s).boundary = 0 := by
   ext x
   simp [boundary_apply]
+
+/-- The boundary of a single strand from `i` to `j` is `[j] - [i]`. -/
+@[simp]
+theorem boundary_single {i j : α} (h : i ≤ j) :
+    (single i j h).boundary = Pi.single j 1 - Pi.single i 1 := by
+  ext x
+  simp [boundary_apply, target_single, source_single, Pi.single_apply]
 
 /-- The class of a concatenation is the sum of the classes. -/
 theorem boundary_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
@@ -702,6 +709,24 @@ theorem length_le (φ : StrandDiagram α) : φ.length ≤ Fintype.card α ^ 2 :=
 theorem length_trans_of_target_eq {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
     (φ.trans ψ).length = φ.length + ψ.length := by
   simp only [length_def, boundary_trans_of_target_eq h, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The total length of a sequence of diagrams is the length functional applied to the sum of the
+boundaries of their classes. -/
+theorem sum_map_length (ρ : List (StrandDiagram α)) :
+    (ρ.map length).sum = ∑ x, (#{y | y < x} : ℤ) * (ρ.map boundary).sum x := by
+  induction ρ with
+  | nil => simp
+  | cons φ ρ ih =>
+    simp only [List.map_cons, List.sum_cons, ih, length_def, Pi.add_apply, mul_add,
+      sum_add_distrib]
+
+/-- A nonempty sequence of diagrams none of which is an identity diagram has positive total
+length. -/
+theorem sum_map_length_pos {ρ : List (StrandDiagram α)} (hρ : ∀ φ ∈ ρ, φ ≠ idOn φ.source)
+    (hne : ρ ≠ []) : 0 < (ρ.map length).sum := by
+  refine List.sum_pos _ (fun ℓ hℓ ↦ ?_) (by simpa using hne)
+  obtain ⟨φ, hφ, rfl⟩ := List.mem_map.1 hℓ
+  exact length_pos (hρ φ hφ)
 
 /-- **A concatenation is an identity diagram exactly when both factors are.** -/
 theorem trans_eq_idOn_source_iff {φ ψ : StrandDiagram α} (h : φ.target = ψ.source) :
