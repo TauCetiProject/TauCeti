@@ -23,17 +23,25 @@ Adapted and generalized from Paul-Lez/GromovWitten,
 
 public section
 
-namespace IsLocalization
-
 variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S]
     [Finite ι] (q : ι → Ideal R) [∀ i, (q i).IsPrime]
     [IsLocalization (⨅ i, (q i).primeCompl) S]
 
 omit [Finite ι] in
-private theorem disjoint_iInf_primeCompl (i : ι) :
+/-- Each prime misses the intersection of all the prime complements in the family. -/
+theorem Ideal.disjoint_iInf_primeCompl (i : ι) :
     Disjoint ((⨅ j, (q j).primeCompl : Submonoid R) : Set R) (q i : Set R) :=
   Set.disjoint_left.mpr fun _ hx hy ↦
     (Ideal.mem_primeCompl_iff.mp (Submonoid.mem_iInf.mp hx i)) hy
+
+namespace IsLocalization
+
+omit [Finite ι] in
+/-- Each prime in the family contracts back to itself after extension. -/
+theorem under_map_iInf_primeCompl (i : ι) :
+    ((q i).map (algebraMap R S)).under R = q i :=
+  under_map_of_isPrime_disjoint (⨅ j, (q j).primeCompl) S inferInstance
+    (Ideal.disjoint_iInf_primeCompl q i)
 
 /-- Every maximal ideal of a localization at the complement of a finite union of prime ideals
 is the extension of one of these prime ideals. -/
@@ -53,7 +61,7 @@ theorem exists_eq_map_of_isMaximal_iInf_primeCompl {m : Ideal S} (hm : m.IsMaxim
   obtain ⟨j, -, hj⟩ := (Ideal.subset_union_prime_finite Set.finite_univ i i
     (fun k _ _ _ ↦ inferInstance)).mp hsub'
   have hq := isPrime_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S (q j)
-    inferInstance (disjoint_iInf_primeCompl q j)
+    inferInstance (Ideal.disjoint_iInf_primeCompl q j)
   refine ⟨j, hm.eq_of_le hq.ne_top ?_⟩
   simpa only [map_under (⨅ i, (q i).primeCompl) S m] using
     Ideal.map_mono (f := algebraMap R S) hj
@@ -63,15 +71,13 @@ a maximal ideal after localizing at the complement of their union. -/
 theorem isMaximal_map_iInf_primeCompl (i : ι) (hi : ∀ j, q i ≤ q j → q i = q j) :
     ((q i).map (algebraMap R S)).IsMaximal := by
   have hp := isPrime_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S (q i)
-    inferInstance (disjoint_iInf_primeCompl q i)
+    inferInstance (Ideal.disjoint_iInf_primeCompl q i)
   obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hp.ne_top
   obtain ⟨j, hj⟩ := exists_eq_map_of_isMaximal_iInf_primeCompl q hm
   have hq : q i ≤ q j := by
-    have h := Ideal.comap_mono (f := algebraMap R S) (hj ▸ hle)
-    change ((q i).map (algebraMap R S)).under R ≤ ((q j).map (algebraMap R S)).under R at h
-    rwa [under_map_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S inferInstance
-      (disjoint_iInf_primeCompl q i), under_map_of_isPrime_disjoint (⨅ i, (q i).primeCompl) S
-      inferInstance (disjoint_iInf_primeCompl q j)] at h
+    rw [← under_map_iInf_primeCompl (S := S) q i,
+      ← under_map_iInf_primeCompl (S := S) q j, ← hj]
+    exact Ideal.comap_mono hle
   rw [hi j hq, ← hj]
   exact hm
 
