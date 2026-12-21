@@ -53,15 +53,18 @@ theorem zsmulTop_toAddSubgroup_eq_powerSubgroup {G : Type*} [CommGroup G] (n : �
   · rintro ⟨y, hy⟩
     exact ⟨Additive.ofMul y, by simpa [natCast_zsmul] using congrArg Additive.ofMul hy⟩
 
+private theorem natAbs_smul_top_eq_smul_top {M : Type*} [AddCommGroup M] (a : ℤ) :
+    (a.natAbs : ℤ) • (⊤ : Submodule ℤ M) = a • ⊤ := by
+  obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
+  rw [habs, mul_smul, Submodule.smul_eq_self_of_isUnit hu]
+
 /-- The subgroup of powers by the absolute value of an integer corresponds to the submodule of
 its scalar multiples under the additive type tag. -/
 theorem mem_zsmul_top_additive_iff {G : Type*} [CommGroup G] {a : ℤ} {x : Additive G} :
     x ∈ a • (⊤ : Submodule ℤ (Additive G)) ↔ x.toMul ∈ (powMonoidHom a.natAbs : G →* G).range := by
-  obtain ⟨u, hu, habs⟩ := Int.exists_unit_of_abs a
-  have hsmul : (a.natAbs : ℤ) • (⊤ : Submodule ℤ (Additive G)) = a • ⊤ := by
-    rw [habs, mul_smul, Submodule.smul_eq_self_of_isUnit hu]
-  rw [← hsmul, ← Submodule.mem_toAddSubgroup, zsmulTop_toAddSubgroup_eq_powerSubgroup,
-    Additive.mem_toAddSubgroup, powerSubgroup_eq_range_powMonoidHom]
+  rw [← natAbs_smul_top_eq_smul_top a, ← Submodule.mem_toAddSubgroup,
+    zsmulTop_toAddSubgroup_eq_powerSubgroup, Additive.mem_toAddSubgroup,
+    powerSubgroup_eq_range_powMonoidHom]
 
 /-- The class of `g` in the reduction `QuotSMulTop n (Additive G)` modulo `n` vanishes exactly when
 `g` is an `n`th power in `G`. -/
@@ -100,10 +103,7 @@ form of its power classes for the absolute value of the integer. -/
 noncomputable def quotSMulTopPowerClassEquivInt (a : ℤ) (G : Type*) [CommGroup G] :
     (Additive G ⧸ (a • (⊤ : Submodule ℤ (Additive G)))) ≃+
       Additive (G ⧸ (powMonoidHom a.natAbs : G →* G).range) :=
-  let h : a • (⊤ : Submodule ℤ (Additive G)) = (a.natAbs : ℤ) • ⊤ := by
-    ext x
-    simp only [TauCeti.mem_zsmul_top_additive_iff, Int.natAbs_natCast]
-  (Submodule.quotEquivOfEq _ _ h).toAddEquiv.trans <|
+  (Submodule.quotEquivOfEq _ _ (natAbs_smul_top_eq_smul_top a).symm).toAddEquiv.trans <|
     (TauCeti.quotSMulTopPowerClassEquiv a.natAbs).trans <|
       (QuotientGroup.quotientMulEquivOfEq (TauCeti.powerSubgroup_eq_range_powMonoidHom G
         a.natAbs)).toAdditive

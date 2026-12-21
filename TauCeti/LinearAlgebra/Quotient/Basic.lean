@@ -30,6 +30,8 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `Submodule.quotientAddSubgroupEquiv`: the quotient by the underlying additive subgroup is
+  additively equivalent to the submodule quotient.
 * `Submodule.multiplicativeQuotientEquiv`: the multiplicative tag of a quotient module
   agrees with the quotient group by the tagged submodule.
 * `Submodule.Quotient.mk_span_singleton_self`: the class of a vector modulo its own span is zero.
@@ -73,6 +75,26 @@ public section
 universe u
 
 namespace Submodule
+
+/-- A submodule quotient and the quotient by its underlying additive subgroup use the same
+coset relation. -/
+def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) : (M ⧸ P.toAddSubgroup) ≃+ (M ⧸ P) :=
+  AddEquiv.refl _
+
+/-- The additive subgroup quotient comparison preserves the coset representative. -/
+@[simp] theorem quotientAddSubgroupEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) (x : M) :
+    P.quotientAddSubgroupEquiv (QuotientAddGroup.mk x) = Quotient.mk x :=
+  AddEquiv.refl_apply _
+
+/-- The subgroup inclusion of a multiplicatively tagged submodule is the tagged linear
+inclusion. -/
+theorem toAddSubgroup_toSubgroup_subtype {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) :
+    (P.toAddSubgroup.toSubgroup.subtype : Multiplicative P →* Multiplicative M) =
+      P.subtype.toAddMonoidHom.toMultiplicative :=
+  (rfl)
 
 /-- The additive and multiplicative quotients use the same coset relation. -/
 def multiplicativeQuotientEquiv {M : Type*} [AddCommGroup M]

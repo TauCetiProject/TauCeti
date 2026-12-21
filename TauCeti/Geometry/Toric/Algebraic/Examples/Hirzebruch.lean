@@ -150,7 +150,7 @@ private theorem hirzebruchNegTwo_smith :
       invFun := fun x ↦ ![x 0 - x 1, x 1]
       left_inv := fun x ↦ by ext i; fin_cases i <;> simp
       right_inv := fun x ↦ by ext i; fin_cases i <;> simp
-      map_add' := fun x y ↦ by ext i; fin_cases i <;> simp; ring
+      map_add' := fun x y ↦ by ext i; fin_cases i <;> simp [add_add_add_comm]
       map_smul' := fun a x ↦ by ext i; fin_cases i <;> simp [mul_add] }
   let b := (Pi.basisFun ℤ (Fin 2)).map (e.trans (LinearEquiv.ofInjective V hinj))
   have hb (i : Fin 2) : (b i).val = V (e (Pi.single i 1)) := by
@@ -176,9 +176,9 @@ private theorem hirzebruchNegTwo_noRealOrbit :
   let I := {i : Fin 2 // 1 < (snf.a i).natAbs}
   let idx : I := ⟨1, by rw [ha]; decide⟩
   rintro ⟨τ, hτ⟩
-  let s := u.torusToImagePoints j τ
+  set s := u.torusToImagePoints j τ with hs_def
   have hs : imagePointsMap (u ∘ j) s * ![1, 1] = ![1, -1] := by
-    rwa [show s = u.torusToImagePoints j τ from rfl, imagePointsMap_torusToImagePoints]
+    rwa [hs_def, imagePointsMap_torusToImagePoints]
   have hprod : s (Multiplicative.ofAdd (snf.bN 1)) = -1 := by
     have hsum : snf.bN 1 =
         ⟨(u ∘ j) 0, Fintype.mem_range_linearCombination ℤ (u ∘ j) 0⟩ +

@@ -163,15 +163,12 @@ theorem torusToImagePoints_eq_comp :
         (Fintype.linearCombination ℤ (u ∘ j))).subtype.toAddMonoidHom.toMultiplicative).comp
         (MonoidHom.compHom' (u.detDualEquiv hN).toAddEquiv.toMultiplicative.toMonoidHom) := by
   refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun v ↦ ?_
-  rw [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN, MonoidHom.comp_apply,
-    MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply,
-    AddMonoidHom.coe_toMultiplicative]
-  rw [MulEquiv.coe_toMonoidHom, Function.comp_apply, Function.comp_apply]
-  apply congrArg τ
-  -- Multiplicative evaluation applies the additive equivalence to the underlying lattice vector.
-  change Multiplicative.ofAdd ((u.detDualEquiv hN).toAddEquiv v.toAdd.val) =
-    Multiplicative.ofAdd ((u.detDualEquiv hN).toAddEquiv (Multiplicative.ofAdd v.toAdd.val).toAdd)
-  rw [toAdd_ofAdd]
+  simp only [torusToImagePoints_apply, ← u.detDualEquiv_toLinearMap hN, MonoidHom.comp_apply,
+    MonoidHom.compHom'_apply_apply, AddMonoidHom.coe_toMultiplicative,
+    MulEquiv.coe_toMonoidHom, Function.comp_apply, AddEquiv.toMultiplicative_apply_apply,
+    toAdd_ofAdd, LinearEquiv.coe_toAddEquiv, LinearMap.toAddMonoidHom_coe,
+    Submodule.subtype_apply]
+  congr 1
 
 private theorem torusToImagePoints_eq_domRestrictHom_comp :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
@@ -181,10 +178,21 @@ private theorem torusToImagePoints_eq_domRestrictHom_comp :
   intro S d
   refine (u.torusToImagePoints_eq_comp hN j).trans ?_
   refine MonoidHom.ext fun τ ↦ MonoidHom.ext fun x ↦ ?_
-  -- Subgroup inclusion uses the submodule subtype. The character equivalence precomposes with `d`.
-  rw [MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply, MonoidHom.compHom'_apply_apply]
-  -- The restricted character uses the subgroup subtype in place of the submodule subtype.
-  erw [MonoidHom.comp_apply]
+  let xS : S := x
+  let P := LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))
+  have hsub : S.subtype xS = P.subtype.toAddMonoidHom.toMultiplicative x :=
+    congrArg (fun f : Multiplicative P →* Multiplicative N ↦ f x)
+      (Submodule.toAddSubgroup_toSubgroup_subtype P)
+  trans τ (d (S.subtype xS))
+  · simpa only [MonoidHom.comp_apply, MonoidHom.compHom'_apply_apply, MulEquiv.coe_toMonoidHom]
+      using congrArg (fun y ↦ τ (d y)) hsub.symm
+  · have h (y : S) : ((MonoidHom.domRestrictHom S Aˣ).comp d.symm.monoidHomCongrLeft.toMonoidHom)
+          τ y = τ (d (S.subtype y)) := by
+      simp only [MonoidHom.comp_apply, MonoidHom.domRestrictHom_apply, MonoidHom.domRestrict_apply,
+        MulEquiv.coe_toMonoidHom, MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm,
+        Subgroup.coe_subtype]
+      congr 1
+    exact (h xS).symm
 
 private theorem map_ker_torusActionPoints :
     let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
@@ -211,10 +219,10 @@ private theorem map_ker_torusActionPoints :
 noncomputable def kerTorusActionPointsEquiv :
     (u.torusActionPoints j (A := A)).ker ≃*
       (Multiplicative (N ⧸ LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))) →* Aˣ) :=
-  let S := (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup
-  let d := (u.detDualEquiv hN).toAddEquiv.toMultiplicative
-  (Subgroup.congrOfMapEq d.symm.monoidHomCongrLeft (u.map_ker_torusActionPoints hN j)).trans
-    ((MonoidHom.domRestrictHomKerEquiv Aˣ S).trans
+  (Subgroup.congrOfMapEq (u.detDualEquiv hN).toAddEquiv.toMultiplicative.symm.monoidHomCongrLeft
+      (u.map_ker_torusActionPoints hN j)).trans
+    ((MonoidHom.domRestrictHomKerEquiv Aˣ
+        (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j))).toAddSubgroup.toSubgroup).trans
       (Submodule.multiplicativeQuotientEquiv
         (LinearMap.range (Fintype.linearCombination ℤ (u ∘ j)))).symm.monoidHomCongrLeft)
 
@@ -223,15 +231,12 @@ noncomputable def kerTorusActionPointsEquiv :
     (τ : (u.torusActionPoints j (A := A)).ker) (x : N) :
     u.kerTorusActionPointsEquiv hN j τ (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
       τ.val (Multiplicative.ofAdd (u.detDualEquiv hN x)) := by
-  rw [kerTorusActionPointsEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    MulEquiv.monoidHomCongrLeft_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-    MulEquiv.symm_symm, Submodule.multiplicativeQuotientEquiv_mk,
-    MonoidHom.domRestrictHomKerEquiv_apply_coe]
-  -- The kernel equality is stated using the local names of the subgroup and duality.
-  erw [Subgroup.coe_congrOfMapEq_apply,
-    MulEquiv.monoidHomCongrLeft_apply, MulEquiv.symm_symm, MonoidHom.comp_apply,
-    MonoidHom.coe_ofClass, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
+  simp only [kerTorusActionPointsEquiv, MulEquiv.trans_apply, MulEquiv.monoidHomCongrLeft_apply,
+    MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulEquiv.symm_symm,
+    Submodule.multiplicativeQuotientEquiv_mk, MonoidHom.domRestrictHomKerEquiv_apply_coe,
+    Subgroup.coe_congrOfMapEq_apply, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
     LinearEquiv.coe_toAddEquiv]
+  congr 1
 
 /-- The inverse lift precomposes with inverse determinant duality and the quotient map. -/
 @[simp] theorem kerTorusActionPointsEquiv_symm_apply
