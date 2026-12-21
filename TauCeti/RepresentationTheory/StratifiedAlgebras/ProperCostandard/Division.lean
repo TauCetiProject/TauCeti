@@ -74,13 +74,10 @@ theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_of_single
   have hE (j : I) (hji : j ≤ i) (hij : i ≤ j) : Injective (E j) := by
     obtain rfl := hsingle j hji hij
     infer_instance
-  rw [isIso_properCostandardToCostandard_iff_forall_eq_zero_of_costandardLift_comp_eq_zero
-      h hE,
-    ← forall_eq_zero_of_costandardLift_comp_eq_zero_iff_forall_isIso_of_ne_zero h ei]
-  refine ⟨fun ht ↦ ht i le_rfl le_rfl, ?_⟩
-  intro ht j hji hij
-  obtain rfl := hsingle j hji hij
-  exact ht
+  rw [isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero_and_forall_eq_zero
+    h ei hE (fun j hji hij hj ↦ (hj (hsingle j hji hij)).elim)
+    (fun j hji hij hj ↦ (hj (hsingle j hji hij)).elim) (fun j hji hij _ ↦ hsingle j hji hij)]
+  exact and_iff_left (fun j hji hij hj ↦ (hj (hsingle j hji hij)).elim)
 
 /-- For partial orders only the division condition survives. -/
 theorem isIso_properCostandardToCostandard_iff_forall_isIso_of_ne_zero [PartialOrder I]

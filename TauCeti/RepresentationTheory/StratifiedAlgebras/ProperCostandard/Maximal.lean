@@ -51,21 +51,26 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_submoduleOf
   exact (hι j hj).forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq
     ((LinearMap.range (ι i).hom).submoduleOf p)
 
-variable (hp : p ≠ ⊥) [Simple (L i)] (hi : IsInjectiveEnvelope (ι i).hom)
+variable (hp : p ≠ ⊥) [Simple (L i)]
+
+section
+
+variable (hi : IsEssentialMono (ι i))
 
 include hi hp in
 private theorem jordanHolderMultiplicity_submoduleOf_range_eq (j : I) :
     jordanHolderMultiplicity R ((LinearMap.range (ι i).hom).submoduleOf p) (L j) =
       jordanHolderMultiplicity R (L i) (L j) := by
   have hne : p.subtype ≠ 0 := fun h ↦ hp (by simpa using congrArg LinearMap.range h)
-  have hle := (hi.isEssential_range.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
-  let e := LinearEquiv.ofInjective (ι i).hom hi.injective
+  obtain ⟨hinj, hess⟩ := (ModuleCat.isEssentialMono_iff _).mp hi
+  have hle := (hess.range_le_range_of_ne_zero hne).trans_eq p.range_subtype
+  let e := LinearEquiv.ofInjective (ι i).hom hinj
   exact jordanHolderMultiplicity_eq_of_linearEquiv
     ((Submodule.submoduleOfEquivOfLe hle).trans e.symm) (L j)
 
 include hi hp in
-/-- For a nonzero submodule of an injective envelope, only the marked simple
-contributes at excluded labels. -/
+/-- For a nonzero submodule containing the essential simple socle, membership is tested
+by comparing its multiplicities at excluded labels with those of the socle. -/
 theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq [LT I]
     (hL : ∀ j, ¬j < i → Simple (L j))
     (hι : ∀ j, ¬j < i → IsInjectiveEnvelope (ι j).hom) :
@@ -92,6 +97,10 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_ite
     have h : IsEmpty (L i ≃ₗ[R] L j) := ⟨fun b ↦ hne (hd j hj ⟨b.toModuleIso⟩)⟩
     rw [jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _ h]
 
+end
+
+variable (hi : IsInjectiveEnvelope (ι i).hom)
+
 include hi hp in
 /-- At a singleton stratum, a nonzero submodule of the ordinary costandard lies in
 the proper costandard exactly when the marked simple occurs once. -/
@@ -102,7 +111,7 @@ theorem le_properCostandardSubmodule_iff_jordanHolderMultiplicity_eq_one_of_sing
   have := hi.injective_obj
   let q := (LinearMap.range (ι i).hom).submoduleOf p
   have hdiag := hi.forall_eq_zero_of_submodule_iff_jordanHolderMultiplicity_eq q
-  rw [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi i,
+  rw [jordanHolderMultiplicity_submoduleOf_range_eq i p hp hi.isEssentialMono i,
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _)]
     at hdiag
   rw [← hdiag]
