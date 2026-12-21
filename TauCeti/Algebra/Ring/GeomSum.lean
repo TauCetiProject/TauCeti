@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.ModEq
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Geometric sums and binomial truncations in semirings and rings
@@ -40,11 +41,12 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   in any ring.
 * `TauCeti.one_add_pow_eq_sum_add_pow_mul`: the `k`-th order binomial expansion
   `(1 + x) ^ r = ∑_{i < k} C(r, i) x ^ i + x ^ k ∑_{k ≤ i ≤ r} C(r, i) x ^ (i - k)` in any
-  semiring.
+  semiring, and its second-order case `TauCeti.one_add_pow_eq_one_add_mul_add_sq_mul`.
 * `TauCeti.geom_sum_one_add`: `∑_{j < r} (1 + x) ^ j = ∑_{i < r} C(r, i + 1) x ^ i` in any
   semiring.
 * `TauCeti.geom_sum_one_add_eq_sum_add_pow_mul`: the `k`-th order truncation of
-  `∑_{j < r} (1 + x) ^ j` in any semiring.
+  `∑_{j < r} (1 + x) ^ j` in any semiring, and its second-order case
+  `TauCeti.geom_sum_one_add_eq_add_choose_mul_add_sq_mul`.
 * `TauCeti.pow_eq_one_of_geom_sum_eq_zero`: in any semiring, `∑_{i < n} x ^ i = 0` implies
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity
   (`TauCeti.pow_three_eq_one_of_sq_add_add_one_eq_zero`).
@@ -131,16 +133,19 @@ theorem one_add_pow_eq_sum_add_pow_mul {A : Type*} [Semiring A] (x : A) (r k : �
     rw [add_comm, (Commute.one_right x).add_pow]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [one_pow, mul_one, Nat.cast_comm]
-  have hmax : ∑ i ∈ range (r + 1), (r.choose i : A) * x ^ i =
-      ∑ i ∈ range (max k (r + 1)), (r.choose i : A) * x ^ i :=
-    sum_subset (range_mono (le_max_right _ _)) fun i _ hi ↦ by
-      rw [Nat.choose_eq_zero_of_lt (by simpa [Nat.lt_succ_iff] using hi), Nat.cast_zero, zero_mul]
-  have hIco : Ico k (max k (r + 1)) = Ico k (r + 1) := by ext; simp; omega
-  rw [hpow, hmax, ← sum_range_add_sum_Ico _ (le_max_left _ _), hIco, mul_sum]
-  congr 1
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [← (Nat.cast_commute (r.choose i) (x ^ k)).left_comm, ← pow_add,
-    Nat.add_sub_cancel' (mem_Ico.mp hi).1]
+  rw [hpow]
+  exact sum_range_mul_pow_eq_sum_add_pow_mul (fun i _ ↦ Nat.cast_commute (r.choose i) (x ^ k))
+    fun i hi ↦ by rw [Nat.choose_eq_zero_of_lt (by have := (mem_Ico.mp hi).1; omega), Nat.cast_zero]
+
+/-- The second-order binomial expansion of `(1 + x) ^ r` in any semiring:
+`(1 + x) ^ r = 1 + r * x + x ^ 2 * ∑_{2 ≤ i ≤ r} C(r, i) x ^ (i - 2)`. -/
+theorem one_add_pow_eq_one_add_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (r : ℕ) :
+    (1 + x) ^ r = 1 + (r : A) * x +
+      x ^ 2 * ∑ i ∈ Ico 2 (r + 1), (r.choose i : A) * x ^ (i - 2) := by
+  have h := one_add_pow_eq_sum_add_pow_mul x r 2
+  rw [sum_range_succ, sum_range_one, Nat.choose_zero_right, Nat.choose_one_right,
+    pow_zero, pow_one, Nat.cast_one, mul_one] at h
+  exact h
 
 /-- The binomial expansion of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
 `∑_{j < r} (1 + x) ^ j = ∑_{i < r} C(r, i + 1) x ^ i`. -/
@@ -165,17 +170,18 @@ theorem geom_sum_one_add {A : Type*} [Semiring A] (x : A) (r : ℕ) :
 theorem geom_sum_one_add_eq_sum_add_pow_mul {A : Type*} [Semiring A] (x : A) (r k : ℕ) :
     ∑ j ∈ range r, (1 + x) ^ j = (∑ i ∈ range k, (r.choose (i + 1) : A) * x ^ i) +
       x ^ k * ∑ i ∈ Ico k r, (r.choose (i + 1) : A) * x ^ (i - k) := by
-  have hmax : ∑ i ∈ range r, (r.choose (i + 1) : A) * x ^ i =
-      ∑ i ∈ range (max k r), (r.choose (i + 1) : A) * x ^ i :=
-    sum_subset (range_mono (le_max_right _ _)) fun i _ hi ↦ by
-      rw [Nat.choose_eq_zero_of_lt (by rw [mem_range, not_lt] at hi; omega), Nat.cast_zero,
-        zero_mul]
-  have hIco : Ico k (max k r) = Ico k r := by ext; simp; omega
-  rw [geom_sum_one_add, hmax, ← sum_range_add_sum_Ico _ (le_max_left _ _), hIco, mul_sum]
-  congr 1
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [← (Nat.cast_commute (r.choose (i + 1)) (x ^ k)).left_comm, ← pow_add,
-    Nat.add_sub_cancel' (mem_Ico.mp hi).1]
+  rw [geom_sum_one_add]
+  exact sum_range_mul_pow_eq_sum_add_pow_mul (fun i _ ↦ Nat.cast_commute (r.choose (i + 1)) (x ^ k))
+    fun i hi ↦ by rw [Nat.choose_eq_zero_of_lt (by have := (mem_Ico.mp hi).1; omega), Nat.cast_zero]
+
+/-- The second-order expansion of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
+`∑_{j < r} (1 + x) ^ j = r + C(r, 2) * x + x ^ 2 * ∑_{2 ≤ i < r} C(r, i + 1) x ^ (i - 2)`. -/
+theorem geom_sum_one_add_eq_add_choose_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (r : ℕ) :
+    ∑ j ∈ range r, (1 + x) ^ j = (r : A) + (r.choose 2 : A) * x +
+      x ^ 2 * ∑ i ∈ Ico 2 r, (r.choose (i + 1) : A) * x ^ (i - 2) := by
+  have h := geom_sum_one_add_eq_sum_add_pow_mul x r 2
+  rw [sum_range_succ, sum_range_one, Nat.choose_one_right, pow_zero, pow_one, mul_one] at h
+  exact h
 
 /-! ### Vanishing of geometric sums and cube roots of unity -/
 

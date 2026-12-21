@@ -91,14 +91,10 @@ private theorem exists_congruenceSubgroup_subset {W : Set (firstCongruenceSubgro
 private theorem exists_one_add_smul_pow (k m : ℕ) (A : Matrix n n ℤ_[p]) :
     ∃ B : Matrix n n ℤ_[p], (1 + (p : ℤ_[p]) ^ (k + 1) • A) ^ m =
       1 + (p : ℤ_[p]) ^ (k + 1) • ((m : ℤ_[p]) • A + (p : ℤ_[p]) • B) := by
-  set v := ∑ i ∈ Finset.Ico 2 (m + 1), (m.choose i : Matrix n n ℤ_[p]) *
-    ((p : ℤ_[p]) ^ (k + 1) • A) ^ (i - 2)
-  have hv : (1 + (p : ℤ_[p]) ^ (k + 1) • A) ^ m =
-      1 + m * ((p : ℤ_[p]) ^ (k + 1) • A) + ((p : ℤ_[p]) ^ (k + 1) • A) ^ 2 * v := by
-    simpa [Finset.sum_range_succ, v] using
-      one_add_pow_eq_sum_add_pow_mul ((p : ℤ_[p]) ^ (k + 1) • A) m 2
-  refine ⟨(p : ℤ_[p]) ^ k • (A ^ 2 * v), ?_⟩
-  rw [hv, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℤ_[p], smul_pow, smul_mul_assoc]
+  refine ⟨(p : ℤ_[p]) ^ k • (A ^ 2 * ∑ i ∈ Finset.Ico 2 (m + 1),
+    (m.choose i : Matrix n n ℤ_[p]) * ((p : ℤ_[p]) ^ (k + 1) • A) ^ (i - 2)), ?_⟩
+  rw [one_add_pow_eq_one_add_mul_add_sq_mul, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℤ_[p],
+    smul_pow, smul_mul_assoc]
   module
 
 /-- The `p`-th power of an element of `G_(k+1)` lies in `G_(k+2)`. -/

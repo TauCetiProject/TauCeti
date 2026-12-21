@@ -86,13 +86,13 @@ by `(c p) ^ 2`. -/
 theorem exists_one_add_pow_prime_eq_of_sq_eq_nsmul (hp : p.Prime) (hp3 : 3 < p) {c : ℕ}
     {x y : A} (hxy : x ^ 2 = (c * p) • y) :
     ∃ w, (1 + x) ^ p = 1 + p • x + (c * p ^ 2) • w := by
-  set v := ∑ i ∈ Finset.Ico 4 (p + 1), (p.choose i : A) * x ^ (i - 4)
-  have hv : (1 + x) ^ p =
-      1 + p * x + (p.choose 2 : ℕ) * x ^ 2 + (p.choose 3 : ℕ) * x ^ 3 + x ^ 4 * v := by
-    simpa [Finset.sum_range_succ, v] using one_add_pow_eq_sum_add_pow_mul x p 4
+  have hv := one_add_pow_eq_sum_add_pow_mul x p 4
+  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one,
+    Nat.choose_zero_right, Nat.choose_one_right, pow_zero, pow_one, Nat.cast_one, mul_one] at hv
   obtain ⟨m₂, hm₂⟩ := hp.dvd_choose_self (k := 2) two_ne_zero (by omega)
   obtain ⟨m₃, hm₃⟩ := hp.dvd_choose_self (k := 3) three_ne_zero hp3
-  refine ⟨m₂ • y + m₃ • (x * y) + c • (y * y * v), ?_⟩
+  refine ⟨m₂ • y + m₃ • (x * y) +
+    c • (y * y * ∑ i ∈ Finset.Ico 4 (p + 1), (p.choose i : A) * x ^ (i - 4)), ?_⟩
   have h3 : x ^ 3 = (c * p) • (x * y) := by rw [pow_succ', hxy, mul_smul_comm]
   have h4 : x ^ 4 = ((c * p) * (c * p)) • (y * y) := by
     rw [show 4 = 2 + 2 from rfl, pow_add, hxy, smul_mul_smul_comm]
@@ -138,11 +138,8 @@ theorem exists_one_add_pow_pow_eq {R : Type*} [CommRing R] {p : ℕ} (hp : (p : 
   | zero => exact ⟨1, by simp⟩
   | succ j ih =>
     obtain ⟨y, hy⟩ := ih
-    set v := ∑ i ∈ Finset.Ico 2 (p + 1), (p.choose i : R) * (a ^ 2 ^ j * y) ^ (i - 2)
-    have hv : (1 + a ^ 2 ^ j * y) ^ p = 1 + (p : R) * (a ^ 2 ^ j * y) + (a ^ 2 ^ j * y) ^ 2 * v :=
-      by simpa [Finset.sum_range_succ, v] using one_add_pow_eq_sum_add_pow_mul (a ^ 2 ^ j * y) p 2
-    refine ⟨y ^ 2 * v, ?_⟩
-    rw [pow_succ, pow_mul, hy, hv, hp, zero_mul, add_zero]
+    refine ⟨y ^ 2 * ∑ i ∈ Finset.Ico 2 (p + 1), (p.choose i : R) * (a ^ 2 ^ j * y) ^ (i - 2), ?_⟩
+    rw [pow_succ, pow_mul, hy, one_add_pow_eq_one_add_mul_add_sq_mul, hp, zero_mul, add_zero]
     ring
 
 /-- If `(p : A) = 0` in a ring `A`, where `p` need not be prime (and may be `0`), then
