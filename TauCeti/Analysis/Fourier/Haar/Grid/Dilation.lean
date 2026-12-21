@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 /-!
 # Joint dilation and grid averages of Haar shifts
 
-For measurable generators, Haar-shift generations are jointly strongly measurable in the
-positive dilation, the grid digits and the spatial variable. For a single-depth Haar combination
+Using `TauCeti.stronglyMeasurable_randomHaarShiftGeneration_dilation` from
+`TauCeti.Analysis.Fourier.Haar.Grid.Average`, for a single-depth Haar combination
 with coefficients of modulus at most one and `1 ≤ p < ∞`, finite consecutive sums on a UMD
 space can be averaged in Bochner `Lᵖ` against any probability on dilation-grid pairs. The
 ordinary pointwise integral represents this Bochner integral, and the bound is the product of

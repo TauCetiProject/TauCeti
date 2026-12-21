@@ -104,12 +104,12 @@ theorem stronglyMeasurable_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ 
     (stronglyMeasurable_haarShiftGeneration hk hfr).comp_measurable hm
 
 /-- A Haar-shift generation is jointly strongly measurable in positive dilation, grid and
-space. The input need only be a.e. strongly measurable, since it enters through integrals.
-The proof adapts `TauCeti.stronglyMeasurable_haarShiftGeneration` to variable dilations. -/
+space. The input need only be a.e. strongly measurable, since it enters through integrals. -/
 theorem stronglyMeasurable_randomHaarShiftGeneration_dilation {k : ℝ → ℝ} {f : ℝ → X}
     (hk : Measurable k) (hf : AEStronglyMeasurable f volume) (j : ℤ) :
     StronglyMeasurable (fun z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ ↦
       randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) := by
+  -- Adapt the proof of `TauCeti.stronglyMeasurable_haarShiftGeneration` to variable dilations.
   by_cases hX : CompleteSpace X
   · let := hX
     have hcoeff (n : ℤ) : StronglyMeasurable
