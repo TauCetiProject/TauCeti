@@ -291,6 +291,15 @@ theorem realizationHomeomorph_symm_apply
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization L) :
     (f.realizationHomeomorph g hgf hfg).symm x = g.realizationMap x := (rfl)
 
+/-- The inverse of the realization homeomorphism is the realization homeomorphism of the inverse
+simplicial maps. -/
+theorem realizationHomeomorph_symm
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) :
+    (f.realizationHomeomorph g hgf hfg).symm = g.realizationHomeomorph f hfg hgf := (rfl)
+
 /-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
 with the inverse vertex map. -/
 theorem realizationHomeomorph_coe

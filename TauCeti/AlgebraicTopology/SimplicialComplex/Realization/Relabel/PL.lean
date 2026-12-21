@@ -254,7 +254,9 @@ theorem plHomeomorphic_of_comp_eq_id (f : SimplicialMap S T) (g : SimplicialMap 
     (hgf : g.comp f = id S) (hfg : f.comp g = id T) : PLHomeomorphic S T := by
   let e : α ↪ β := ⟨f, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id
     f g hgf⟩
-  have hmap : S.map e = T := map_eq_of_comp_eq_id f g hfg
+  have hmap : S.map e = T := by
+    rw [Function.Embedding.coeFn_mk]
+    exact map_eq_of_comp_eq_id f g hfg
   exact hmap ▸ PLHomeomorphic.relabeling S e
 
 end SimplicialMap
@@ -282,9 +284,11 @@ theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
       (Pi.compRightL ℝ (fun _ : α ↦ ℝ) g).toContinuousAffineMap _,
     isPiecewiseAffineOn_continuousAffineMap
       (Pi.compRightL ℝ (fun _ : β ↦ ℝ) f).toContinuousAffineMap _,
-    fun x => (realizationHomeomorph_coe f g hgf hfg x).symm,
+    fun x => by
+      rw [ContinuousLinearMap.coe_toContinuousAffineMap]
+      exact (realizationHomeomorph_coe f g hgf hfg x).symm,
     fun y => by
-      rw [realizationHomeomorph_symm_apply, ← realizationHomeomorph_apply g f hfg hgf]
+      rw [ContinuousLinearMap.coe_toContinuousAffineMap, realizationHomeomorph_symm]
       exact (realizationHomeomorph_coe g f hfg hgf y).symm⟩
 
 end SimplicialMap
