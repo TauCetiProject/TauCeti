@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.Order.Lattice.Nat
+public import TauCeti.GroupTheory.Commutator.Basic
 
 import Mathlib.Algebra.Group.Subgroup.Pointwise
 
@@ -32,30 +32,43 @@ variable (G : Type*) [Group G]
 noncomputable def commutatorLength : ℕ :=
   sInf {n | (commutator G : Set G) ⊆ commutatorSet G ^ n}
 
+/-- The defining infimum of `commutatorLength`, for rewriting without unfolding the body. -/
+theorem commutatorLength_def :
+    commutatorLength G = sInf {n | (commutator G : Set G) ⊆ commutatorSet G ^ n} := (rfl)
+
 variable {G}
 
-/-- Every element of the commutator subgroup is a finite product of commutators. -/
-theorem exists_mem_pow_commutatorSet {x : G} (hx : x ∈ commutator G) :
-    ∃ n : ℕ, x ∈ commutatorSet G ^ n := by
-  have hinv : (commutatorSet G)⁻¹ ⊆ commutatorSet G := by
-    intro y hy
-    obtain ⟨a, b, hab⟩ := Set.mem_inv.mp hy
-    refine ⟨b, a, ?_⟩
-    rw [← commutatorElement_inv, hab, inv_inv]
-  have hset : commutatorSet G ∪ (commutatorSet G)⁻¹ = commutatorSet G :=
-    Set.union_eq_left.mpr hinv
-  rw [commutator_eq_closure] at hx
-  change x ∈ (Subgroup.closure (commutatorSet G)).toSubmonoid at hx
-  rw [Subgroup.closure_toSubmonoid, hset] at hx
-  obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
-  refine ⟨l.length, ?_⟩
-  clear hx
-  induction l with
-  | nil => simp
-  | cons a l ih =>
-    rw [List.length_cons, List.prod_cons, pow_succ']
-    exact Set.mul_mem_mul (hl a List.mem_cons_self)
-      (ih fun y hy ↦ hl y (List.mem_cons_of_mem _ hy))
+/-- A product bound on the commutator subgroup bounds the length, with no other hypothesis. -/
+theorem commutatorLength_le_of_subset_pow {n : ℕ}
+    (h : (commutator G : Set G) ⊆ commutatorSet G ^ n) : commutatorLength G ≤ n := by
+  rw [commutatorLength_def]
+  exact Nat.sInf_le h
+
+/-- Without any uniform bound on products of commutators, the length is zero by convention. -/
+theorem commutatorLength_eq_zero_of_not_exists
+    (h : ¬ ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) : commutatorLength G = 0 := by
+  rw [commutatorLength_def, Nat.sInf_eq_zero]
+  exact Or.inr (Set.eq_empty_iff_forall_notMem.mpr fun n hn ↦ h ⟨n, hn⟩)
+
+/-- When a uniform bound exists, the length itself is a bound. -/
+theorem commutator_subset_pow_commutatorLength_of_bound
+    (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
+    (commutator G : Set G) ⊆ commutatorSet G ^ commutatorLength G := by
+  rw [commutatorLength_def]
+  exact Nat.sInf_mem (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n}) hbound
+
+/-- The empty product of commutators covers the commutator subgroup exactly when the group is
+abelian. -/
+theorem commutator_subset_pow_zero_iff :
+    (commutator G : Set G) ⊆ commutatorSet G ^ 0 ↔ IsMulCommutative G := by
+  rw [pow_zero, ← Set.singleton_one, ← Subgroup.coe_bot, SetLike.coe_subset_coe, le_bot_iff,
+    commutator_eq_bot_iff]
+
+/-- An abelian group has commutator length zero. -/
+@[simp]
+theorem commutatorLength_eq_zero [IsMulCommutative G] : commutatorLength G = 0 :=
+  Nat.eq_zero_of_le_zero
+    (commutatorLength_le_of_subset_pow (commutator_subset_pow_zero_iff.mpr inferInstance))
 
 /-- A finite commutator subgroup admits a uniform bound on products of commutators. -/
 theorem exists_commutator_subset_pow [Finite (commutator G)] :
@@ -73,97 +86,53 @@ theorem exists_commutator_subset_pow [Finite (commutator G)] :
 /-- A finite commutator subgroup attains its uniform commutator length. -/
 theorem commutator_subset_pow_commutatorLength [Finite (commutator G)] :
     (commutator G : Set G) ⊆ commutatorSet G ^ commutatorLength G :=
-  Nat.sInf_mem (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n})
-    exists_commutator_subset_pow
+  commutator_subset_pow_commutatorLength_of_bound exists_commutator_subset_pow
 
 /-- When a uniform bound exists, a bound on the length is exactly a product bound. -/
 theorem commutatorLength_le_iff
     (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) {n : ℕ} :
     commutatorLength G ≤ n ↔ (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-  ⟨fun h => (Nat.sInf_mem
-    (s := {k : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ k}) hbound).trans
-    (Set.pow_subset_pow_right (one_mem_commutatorSet G) h),
-    fun h ↦ Nat.sInf_le (s := {k : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ k}) h⟩
+  ⟨fun h ↦ (commutator_subset_pow_commutatorLength_of_bound hbound).trans
+    (Set.pow_subset_pow_right (one_mem_commutatorSet G) h), commutatorLength_le_of_subset_pow⟩
 
 /-- A group with uniformly bounded commutator length has length zero exactly when it is abelian. -/
 theorem commutatorLength_eq_zero_iff
     (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     commutatorLength G = 0 ↔ IsMulCommutative G := by
-  constructor
-  · intro h
-    apply (commutator_eq_bot_iff G).mp
-    apply bot_unique
-    intro x hx
-    change x = 1
-    have hx' : x ∈ commutatorSet G ^ commutatorLength G :=
-      Nat.sInf_mem (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n}) hbound hx
-    simpa only [h, pow_zero, Set.mem_one] using hx'
-  · intro h
-    let := h
-    apply Nat.eq_zero_of_le_zero
-    apply Nat.sInf_le
-    change (commutator G : Set G) ⊆ commutatorSet G ^ 0
-    simpa only [commutator_eq_bot, Subgroup.coe_bot, pow_zero, Set.singleton_one] using
-      (show ({1} : Set G) ⊆ {1} from fun _ hx => hx)
+  rw [← Nat.le_zero, commutatorLength_le_iff hbound, commutator_subset_pow_zero_iff]
 
-/-- Length at most one means every element of the commutator subgroup is a commutator. -/
+/-- When a uniform bound exists, length at most one means every element of the commutator
+subgroup is a commutator. -/
 theorem commutatorLength_le_one_iff
     (hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n) :
     commutatorLength G ≤ 1 ↔ (commutator G : Set G) ⊆ commutatorSet G := by
-  simpa only [pow_one] using (commutatorLength_le_iff hbound (n := 1))
+  rw [commutatorLength_le_iff hbound, pow_one]
 
 /-- Length one means every derived element is a commutator and the group is nonabelian. -/
 theorem commutatorLength_eq_one_iff : commutatorLength G = 1 ↔
       (commutator G : Set G) ⊆ commutatorSet G ∧ ¬ IsMulCommutative G := by
-  have hz : 0 ∈ {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n} ↔
-      IsMulCommutative G := by
-    change (commutator G : Set G) ⊆ commutatorSet G ^ 0 ↔ IsMulCommutative G
-    rw [pow_zero]
-    change commutator G ≤ ⊥ ↔ IsMulCommutative G
-    rw [le_bot_iff, commutator_eq_bot_iff]
   have h := Nat.sInf_upward_closed_eq_succ_iff
     (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n})
     (fun a b hab ha ↦ ha.trans (Set.pow_subset_pow_right (one_mem_commutatorSet G) hab)) 0
-  change commutatorLength G = 1 ↔ (commutator G : Set G) ⊆ commutatorSet G ^ 1 ∧
-    ¬ 0 ∈ {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n} at h
-  simpa only [pow_one, hz] using h
+  rw [← commutatorLength_def] at h
+  simpa only [zero_add, Set.mem_ofPred_eq, pow_one, commutator_subset_pow_zero_iff] using h
 
 variable {H : Type*} [Group H]
-
-private theorem image_commutatorSet_of_surjective (f : G →* H)
-    (hf : Function.Surjective f) : f '' commutatorSet G = commutatorSet H := by
-  ext y
-  constructor
-  · rintro ⟨x, ⟨a, b, rfl⟩, rfl⟩
-    exact ⟨f a, f b, (map_commutatorElement f a b).symm⟩
-  · rintro ⟨a, b, rfl⟩
-    obtain ⟨a, rfl⟩ := hf a
-    obtain ⟨b, rfl⟩ := hf b
-    exact ⟨⁅a, b⁆, ⟨a, b, rfl⟩, map_commutatorElement f a b⟩
 
 /-- Isomorphic groups have the same uniform commutator length, even without a finite bound. -/
 theorem _root_.MulEquiv.commutatorLength_eq (e : G ≃* H) :
     commutatorLength G = commutatorLength H := by
-  apply congrArg sInf
+  rw [commutatorLength_def, commutatorLength_def]
+  congr 1
   ext n
-  change (commutator G : Set G) ⊆ commutatorSet G ^ n ↔
-    (commutator H : Set H) ⊆ commutatorSet H ^ n
+  simp only [Set.mem_ofPred_eq]
   have hcomm : e.toMonoidHom '' (commutator G : Set G) = (commutator H : Set H) := by
     simpa only [Subgroup.coe_map] using
       congrArg (fun K : Subgroup H => (K : Set H))
         (map_commutator_of_surjective (f := e.toMonoidHom) e.surjective)
-  rw [← hcomm, ← image_commutatorSet_of_surjective e.toMonoidHom e.surjective,
+  rw [← hcomm, ← e.toMonoidHom.image_commutatorSet_of_surjective e.surjective,
     ← Set.image_pow e.toMonoidHom]
   exact (Set.image_subset_image_iff (f := e.toMonoidHom) e.injective).symm
-
-private theorem commutatorSet_prod :
-    commutatorSet (G × H) = commutatorSet G ×ˢ commutatorSet H := by
-  ext ⟨x, y⟩
-  constructor
-  · rintro ⟨⟨a, c⟩, ⟨b, d⟩, h⟩
-    exact ⟨⟨a, b, congrArg Prod.fst h⟩, ⟨c, d, congrArg Prod.snd h⟩⟩
-  · rintro ⟨⟨a, b, rfl⟩, ⟨c, d, rfl⟩⟩
-    exact ⟨(a, c), (b, d), rfl⟩
 
 /-- For groups with uniform commutator bounds, the length of a product is the maximum of the
 lengths. Finiteness of the commutator subgroups supplies the two bounds. -/
@@ -171,25 +140,17 @@ theorem commutatorLength_prod
     (hG : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n)
     (hH : ∃ n : ℕ, (commutator H : Set H) ⊆ commutatorSet H ^ n) :
     commutatorLength (G × H) = max (commutatorLength G) (commutatorLength H) := by
-  have hcomm : (commutator (G × H) : Set (G × H)) =
-      (commutator G : Set G) ×ˢ (commutator H : Set H) := by
-    rw [← Subgroup.coe_prod]
-    simp only [commutator_def, ← Subgroup.commutator_prod_prod, Subgroup.top_prod_top]
   have hbound (n : ℕ) :
       (commutator (G × H) : Set (G × H)) ⊆ commutatorSet (G × H) ^ n ↔
         (commutator G : Set G) ⊆ commutatorSet G ^ n ∧
         (commutator H : Set H) ⊆ commutatorSet H ^ n := by
-    rw [hcomm, commutatorSet_prod, Set.prod_pow]
+    rw [commutator_prod, Subgroup.coe_prod, commutatorSet_prod, Set.prod_pow]
     exact Set.prod_subset_prod_iff' ⟨(1, 1), (commutator G).one_mem, (commutator H).one_mem⟩
   have hmax := (hbound (max (commutatorLength G) (commutatorLength H))).mpr
     ⟨(commutatorLength_le_iff hG).mp (Nat.le_max_left _ _),
       (commutatorLength_le_iff hH).mp (Nat.le_max_right _ _)⟩
-  apply le_antisymm (Nat.sInf_le hmax)
-  have hmin : (commutator (G × H) : Set (G × H)) ⊆
-      commutatorSet (G × H) ^ commutatorLength (G × H) :=
-    Nat.sInf_mem (s := {n : ℕ | (commutator (G × H) : Set (G × H)) ⊆
-      commutatorSet (G × H) ^ n}) ⟨_, hmax⟩
-  exact max_le (Nat.sInf_le ((hbound _).mp hmin).1)
-    (Nat.sInf_le ((hbound _).mp hmin).2)
+  have hmin := (hbound _).mp (commutator_subset_pow_commutatorLength_of_bound ⟨_, hmax⟩)
+  exact le_antisymm (commutatorLength_le_of_subset_pow hmax)
+    (max_le (commutatorLength_le_of_subset_pow hmin.1) (commutatorLength_le_of_subset_pow hmin.2))
 
 end TauCeti
