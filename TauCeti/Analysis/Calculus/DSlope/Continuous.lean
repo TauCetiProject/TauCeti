@@ -31,8 +31,6 @@ These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs
   `dslope (dslope f a) b` for `f` continuous and differentiable at the distinct points `a`, `b`.
 * `TauCeti.dslope_dslope_dslope_zero_apply` — closed form of the third divided difference at `0`
   in terms of the limit of the second one, with no continuity hypothesis.
-* `TauCeti.eqOn_of_sub_smul_eq_sub_smul` — functions continuous on an open set that agree after
-  multiplication by `t - c` agree on the whole set.
 * `TauCeti.deriv_dslope_bounded_on_compact` — for holomorphic `f`, a uniform bound on
   `‖deriv (dslope f c) w‖` for `c` in a compact subset of `U` and `w` near a point of `U`.
 
@@ -111,18 +109,6 @@ theorem dslope_dslope_dslope_zero_apply {q : 𝕜 → 𝕜} {M C : 𝕜}
   have hD₂0 : dslope (dslope q 0) 0 0 = C := by rw [dslope_same, hd.deriv]
   rw [dslope_of_ne _ hw, slope_def_field, hD₂0, sub_zero, hD₂w w hw, hD₁w w hw]
   field_simp
-
-/-- **Cancelling a linear factor.** Let `F` be a `𝕜`-module with a Hausdorff topology (no
-continuity of the operations is needed). Two functions `𝕜 → F` continuous on an open set `U` that
-agree on `U` after multiplication by `t - c` agree on all of `U`, also at `c`. This is the
-uniqueness of the continuous factor `dslope f c` in `f t - f c = (t - c) • dslope f c t`. -/
-theorem eqOn_of_sub_smul_eq_sub_smul {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
-    [TopologicalSpace F] [T2Space F] {U : Set 𝕜} (hU : IsOpen U) {g h : 𝕜 → F}
-    (hg : ContinuousOn g U) (hh : ContinuousOn h U) {c : 𝕜}
-    (hgh : ∀ t ∈ U, (t - c) • g t = (t - c) • h t) : EqOn g h U :=
-  EqOn.of_subset_closure (s := U ∩ {c}ᶜ)
-    (fun t ht ↦ smul_right_injective F (sub_ne_zero.2 ht.2) (hgh t ht.1)) hg hh inter_subset_left
-    ((dense_compl_singleton c).open_subset_closure_inter hU)
 
 end NontriviallyNormedField
 
