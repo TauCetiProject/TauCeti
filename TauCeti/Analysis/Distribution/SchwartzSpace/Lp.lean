@@ -433,6 +433,31 @@ theorem toSchwartzBilinear_apply (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (f g : 
   rw [SchwartzMap.toLp_of_ne_zero g two_ne_zero]
   exact lpPairing_mul_toLp_right_eq_integral (T (f.toLp 2 μ)) (g.memLp 2 two_ne_zero μ)
 
+@[simp]
+theorem toSchwartzBilinear_zero :
+    (0 : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ).toSchwartzBilinear = 0 := by
+  simp only [toSchwartzBilinear, zero_comp, comp_zero]
+
+@[simp]
+theorem toSchwartzBilinear_add (T S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
+    (T + S).toSchwartzBilinear = T.toSchwartzBilinear + S.toSchwartzBilinear := by
+  simp only [toSchwartzBilinear, add_comp, comp_add]
+
+@[simp]
+theorem toSchwartzBilinear_smul (c : ℂ) (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
+    (c • T).toSchwartzBilinear = c • T.toSchwartzBilinear := by
+  simp only [toSchwartzBilinear, smul_comp, comp_smul]
+
+@[simp]
+theorem toSchwartzBilinear_neg (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
+    (-T).toSchwartzBilinear = -T.toSchwartzBilinear := by
+  simp only [toSchwartzBilinear, neg_comp, comp_neg]
+
+@[simp]
+theorem toSchwartzBilinear_sub (T S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
+    (T - S).toSchwartzBilinear = T.toSchwartzBilinear - S.toSchwartzBilinear := by
+  simp only [toSchwartzBilinear, sub_comp, comp_sub]
+
 /-- Cauchy–Schwarz bound for `T.toSchwartzBilinear`: the pairing of `f, g ∈ 𝓢(V, ℂ)` through a
 bounded operator `T` on `L²(μ)` is controlled by `‖T‖ * ‖f.toLp 2 μ‖ * ‖g.toLp 2 μ‖`. -/
 theorem norm_toSchwartzBilinear_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (f g : 𝓢(V, ℂ)) :
