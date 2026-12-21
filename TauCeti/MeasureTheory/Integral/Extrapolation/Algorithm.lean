@@ -24,8 +24,9 @@ majorant:
    (`TauCeti.rubioDeFrancia_eq_add`) and `h ≤ rubioDeFrancia M C h` pointwise
    (`TauCeti.le_rubioDeFrancia`);
 2. monotonicity, vanishing at `0`, positive homogeneity, and (a.e.) measurability;
-3. `M (rubioDeFrancia M C h) ≤ (2 * C) * rubioDeFrancia M C h` pointwise when `0 < C < ∞` and `M`
-   is countably subadditive and sub-homogeneous for finite scalars
+3. `M (rubioDeFrancia M C h) ≤ (2 * C) * rubioDeFrancia M C h` pointwise when `0 < C < ∞`, `h` is
+   a.e. measurable, and `M` preserves a.e. measurability and is countably subadditive and
+   sub-homogeneous for finite scalars on a.e.-measurable functions
    (`TauCeti.apply_rubioDeFrancia_le`).
 
 ## References
@@ -118,25 +119,33 @@ theorem aemeasurable_rubioDeFrancia [MeasurableSpace X] {ν : Measure X}
   rw [funext (rubioDeFrancia_apply M C h)]
   exact AEMeasurable.tsum fun k ↦ (hiter k).const_mul _
 
-/-- **The eigenfunction (`A₁`) property of the Rubio de Francia majorant.** If `M` is countably
-subadditive and sub-homogeneous for finite scalars, and `0 < C < ∞`, then
+/-- **The eigenfunction (`A₁`) property of the Rubio de Francia majorant.** If `M` preserves a.e.
+measurability and is countably subadditive and sub-homogeneous for finite scalars on
+a.e.-measurable functions, `h` is a.e. measurable, and `0 < C < ∞`, then
 `M (rubioDeFrancia M C h) x ≤ (2 * C) * rubioDeFrancia M C h x`. -/
-theorem apply_rubioDeFrancia_le {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
-    (hsub : ∀ (u : ℕ → X → ℝ≥0∞) (x : X), M (fun y ↦ ∑' k, u k y) x ≤ ∑' k, M (u k) x)
-    (hhom : ∀ (c : ℝ≥0∞) (u : X → ℝ≥0∞) (x : X), c ≠ ∞ → M (fun y ↦ c * u y) x ≤ c * M u x)
-    {C : ℝ≥0∞} (hC0 : C ≠ 0) (hCtop : C ≠ ∞) (h : X → ℝ≥0∞) (x : X) :
+theorem apply_rubioDeFrancia_le [MeasurableSpace X] {ν : Measure X}
+    {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)}
+    (hM : ∀ u, AEMeasurable u ν → AEMeasurable (M u) ν)
+    (hsub : ∀ u : ℕ → X → ℝ≥0∞, (∀ k, AEMeasurable (u k) ν) →
+      ∀ x, M (fun y ↦ ∑' k, u k y) x ≤ ∑' k, M (u k) x)
+    (hhom : ∀ (c : ℝ≥0∞) (u : X → ℝ≥0∞), c ≠ ∞ → AEMeasurable u ν →
+      ∀ x, M (fun y ↦ c * u y) x ≤ c * M u x)
+    {C : ℝ≥0∞} (hC0 : C ≠ 0) (hCtop : C ≠ ∞) {h : X → ℝ≥0∞} (hh : AEMeasurable h ν) (x : X) :
     M (rubioDeFrancia M C h) x ≤ (2 * C) * rubioDeFrancia M C h x := by
   have h2C0 : 2 * C ≠ 0 := mul_ne_zero (by norm_num) hC0
   have h2Ctop : 2 * C ≠ ∞ := ENNReal.mul_ne_top (by norm_num) hCtop
   have hinv_ne_top : (2 * C)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr h2C0
+  have hiter : ∀ k : ℕ, AEMeasurable (M^[k] h) ν :=
+    fun k ↦ Function.Iterate.rec (fun u ↦ AEMeasurable u ν) hh hM k
   calc M (rubioDeFrancia M C h) x
       = M (fun y ↦ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] h y) x := by
         rw [funext (rubioDeFrancia_apply M C h)]
-    _ ≤ ∑' k : ℕ, M (fun y ↦ (2 * C)⁻¹ ^ k * M^[k] h y) x := hsub _ x
+    _ ≤ ∑' k : ℕ, M (fun y ↦ (2 * C)⁻¹ ^ k * M^[k] h y) x :=
+        hsub _ (fun k ↦ (hiter k).const_mul _) x
     _ ≤ ∑' k : ℕ, (2 * C)⁻¹ ^ k * M^[k] (M h) x := by
         refine tsum_le_tsum fun k ↦ ?_
         rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
-        exact hhom ((2 * C)⁻¹ ^ k) (M^[k] h) x (ENNReal.pow_ne_top hinv_ne_top)
+        exact hhom ((2 * C)⁻¹ ^ k) (M^[k] h) (ENNReal.pow_ne_top hinv_ne_top) (hiter k) x
     _ = rubioDeFrancia M C (M h) x := (rubioDeFrancia_apply M C (M h) x).symm
     _ = (2 * C) * ((2 * C)⁻¹ * rubioDeFrancia M C (M h) x) := by
         rw [← mul_assoc, ENNReal.mul_inv_cancel h2C0 h2Ctop, one_mul]
