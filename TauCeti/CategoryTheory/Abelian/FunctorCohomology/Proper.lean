@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
-import Mathlib.Algebra.Category.Ring.Constructions
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -57,8 +56,9 @@ is imposed.
   `src/Lib/Cohomology/Etale/ProperFunctors.lean` (`New.Variety.IsProperOver.of_isPullback`,
   `New.Variety.IsProperOver.baseChange`), generalized in `of_isPullback` from proper to separated
   target `W` and to arbitrary universes.
-* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition, statements
-  and proofs of this file are taken from its `Proper.lean`.
+* https://github.com/TauCetiProject/TauCeti/pull/46737 (Dharmavati213): the definition,
+  `IsProperOver.of_comp`, and `isProperOver_uliftCoyoneda_of_isIntegral` are taken from its
+  `Proper.lean`.
 -/
 
 public section
@@ -142,22 +142,12 @@ theorem of_isPullback {V Y W : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRing
     V.IsProperOver (q ≫ s) where
   isSeparated := hZ.isSeparated.of_isPullback hY.isSeparated hpb
   exists_universal_valuative_lift := by
-    -- Form `R = (P ⊗_ℤ Q) / I` via the binary coproduct of `P` and `Q` in `CommRingCat`,
-    -- where `I` cuts out equality of the images of `a ∈ Z(P)` and `c ∈ Y(Q)` in `W`.
     obtain ⟨P, a, ha⟩ := hZ.exists_universal_valuative_lift
     obtain ⟨Q, c, hc⟩ := hY.exists_universal_valuative_lift
-    let cocone := CommRingCat.coproductCocone P Q
-    let hcolim := CommRingCat.coproductCoconeIsColimit P Q
-    obtain ⟨I, hI⟩ :=
-      (isSeparated_iff.1 hW) (W.map cocone.inl (u.app P a)) (W.map cocone.inr (p.app Q c))
-    let R : CommRingCat.{u} := CommRingCat.of (cocone.pt ⧸ I)
-    let π : cocone.pt ⟶ R := CommRingCat.ofHom (Ideal.Quotient.mk I)
-    let φP : P ⟶ R := cocone.inl ≫ π
-    let φQ : Q ⟶ R := cocone.inr ≫ π
+    obtain ⟨R, φP, φQ, hagreeW, hfactor⟩ :=
+      hW.exists_map_eq_and_factor (u.app P a) (p.app Q c)
     have hagree : u.app R (Z.map φP a) = p.app R (Y.map φQ c) := by
-      rw [NatTrans.naturality_apply, NatTrans.naturality_apply,
-        Functor.map_comp_apply, Functor.map_comp_apply]
-      exact (hI π).2 (fun r hr ↦ (Ideal.Quotient.eq_zero_iff_mem).2 hr)
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hagreeW]
     obtain ⟨x, hqx, hvx⟩ :=
       Limits.Types.exists_of_isPullback (hpb.app R) (Z.map φP a) (Y.map φQ c) hagree
     refine ⟨R, x, fun K _ _ O z hz ↦ ?_⟩
@@ -181,16 +171,7 @@ theorem of_isPullback {V Y W : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRing
         (congrArg (fun α ↦ NatTrans.app α (CommRingCat.of K)) hpb.w) z
     have hW_O : W.map f (u.app P a) = W.map l (p.app Q c) :=
       hW.map_injective_of_injective (CommRingCat.ofHom O.subtype) Subtype.val_injective hW_K
-    let h : cocone.pt ⟶ CommRingCat.of O := Limits.BinaryCofan.IsColimit.desc hcolim f l
-    have h_inl : cocone.inl ≫ h = f := Limits.BinaryCofan.IsColimit.inl_desc hcolim f l
-    have h_inr : cocone.inr ≫ h = l := Limits.BinaryCofan.IsColimit.inr_desc hcolim f l
-    have hI_ker : I ≤ RingHom.ker h.hom := (hI h).1 (by
-      rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, h_inl, h_inr, hW_O])
-    let k : R ⟶ CommRingCat.of O := CommRingCat.ofHom (Ideal.Quotient.lift I h.hom hI_ker)
-    have hπk : π ≫ k = h := CommRingCat.hom_ext
-      ((CommRingCat.hom_comp π k).trans (Ideal.Quotient.lift_comp_mk I h.hom hI_ker))
-    have hφP_k : φP ≫ k = f := by rw [Category.assoc, hπk, h_inl]
-    have hφQ_k : φQ ≫ k = l := by rw [Category.assoc, hπk, h_inr]
+    obtain ⟨k, hφP_k, hφQ_k⟩ := hfactor f l hW_O
     refine ⟨k, Limits.Types.ext_of_isPullback (hpb.app (CommRingCat.of K)) ?_ ?_⟩
     · rw [NatTrans.naturality_apply, hqx, ← Functor.map_comp_apply, ← Category.assoc, hφP_k, hf]
     · rw [NatTrans.naturality_apply, hvx, ← Functor.map_comp_apply, ← Category.assoc, hφQ_k, hl]
