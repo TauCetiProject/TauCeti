@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 
+import TauCeti.Algebra.Algebra.Operations
+
 /-!
 # Reductions of ideals
 
@@ -137,24 +139,6 @@ end CommSemiring
 
 variable {R : Type*} [CommRing R] {I J : Ideal R}
 
-/-- `(J ⊔ span {r}) ^ (n + 1) ≤ J * (J ⊔ span {r}) ^ n ⊔ span {r ^ (n + 1)}`: expanding the power,
-every term but `r ^ (n + 1)` has a factor in `J`. -/
-private theorem sup_span_singleton_pow_succ_le (J : Ideal R) (r : R) (n : ℕ) :
-    (J ⊔ span {r}) ^ (n + 1) ≤ J * (J ⊔ span {r}) ^ n ⊔ span {r ^ (n + 1)} := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hr : span {r ^ (n + 1)} ≤ (J ⊔ span {r}) ^ (n + 1) :=
-      span_le.mpr <| Set.singleton_subset_iff.mpr <|
-        pow_mem_pow (mem_sup_right (mem_span_singleton_self r)) _
-    rw [pow_succ]
-    refine (mul_mono_left ih).trans ?_
-    rw [sup_mul, mul_assoc, ← pow_succ, mul_sup]
-    refine sup_le le_sup_left (sup_le (le_sup_of_le_left ?_) (le_sup_of_le_right ?_))
-    · rw [mul_comm]
-      exact mul_mono_right hr
-    · rw [span_singleton_mul_span_singleton, ← pow_succ]
-
 /-- If `r` is integral over `J`, then `J` is a reduction of `J ⊔ span {r}`: an equation of degree
 `d` puts `r ^ d` into `J * (J ⊔ span {r}) ^ (d - 1)` (Huneke–Swanson, Proposition 1.1.7). -/
 theorem isReductionOf_sup_span_singleton {r : R} (hr : J.IsIntegralElem r) :
@@ -166,11 +150,16 @@ theorem isReductionOf_sup_span_singleton {r : R} (hr : J.IsIntegralElem r) :
   obtain ⟨n, hn⟩ : ∃ n, p.natDegree = n + 1 := Nat.exists_eq_succ_of_ne_zero fun h ↦ by
     rw [Monic.natDegree_eq_zero hp] at h
     simp [h] at hpr
-  refine ⟨le_sup_left, n, (sup_span_singleton_pow_succ_le J r n).trans (sup_le le_rfl ?_)⟩
-  rw [span_singleton_le_iff_mem]
-  -- `r ^ (n + 1) = -∑_{i ≤ n} pᵢ rⁱ` with `pᵢ ∈ J ^ (n + 1 - i)`
-  rw [eval_eq_sum_range, hn, Finset.sum_range_succ, ← hn, hp.coeff_natDegree, one_mul, hn] at hpr
-  rw [eq_neg_of_add_eq_zero_right hpr]
+  -- Expanding the power, every term but `r ^ (n + 1)` has a factor in `J`.
+  have hL : L ^ (n + 1) ≤ J * L ^ n ⊔ span {r} ^ (n + 1) := by
+    simpa using Submodule.sup_pow_add_add_one_le J (span {r}) 0 n
+  refine ⟨le_sup_left, n, hL.trans (sup_le le_rfl ?_)⟩
+  rw [span_singleton_pow, span_singleton_le_iff_mem]
+  -- Split off the monic leading term: `r ^ (n + 1) = -∑_{i ≤ n} pᵢ rⁱ` with `pᵢ ∈ J ^ (n + 1 - i)`.
+  have hsplit : r ^ (n + 1) + ∑ i ∈ Finset.range (n + 1), p.coeff i * r ^ i = 0 := by
+    rw [hp.as_sum, hn] at hpr
+    simpa [eval_finsetSum] using hpr
+  rw [eq_neg_of_add_eq_zero_left hsplit]
   refine neg_mem (Ideal.sum_mem _ fun i hi ↦ ?_)
   have hi : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
   have hc : p.coeff i ∈ J * L ^ (n - i) := by
@@ -213,9 +202,9 @@ theorem IsReductionOf.le_integralClosure (hI : I.FG) (h : J.IsReductionOf I) :
   have : Module.Finite R ↥(I ^ n) := Module.Finite.iff_fg.mpr hI.pow
   have hrange : LinearMap.range (algebraMap R (Module.End R ↥(I ^ n)) r) ≤ J • ⊤ := by
     rintro _ ⟨m, rfl⟩
-    rw [Module.algebraMap_end_apply, Submodule.mem_smul_top_iff, Submodule.coe_smul, smul_eq_mul,
+    simp only [Module.algebraMap_end_apply, Submodule.mem_smul_top_iff, Submodule.coe_smul,
       smul_eq_mul]
-    exact hn (pow_succ' I n ▸ mul_mem_mul hr m.property)
+    exact hn (by rw [pow_succ']; exact mul_mem_mul hr m.property)
   obtain ⟨p, hp, -, hcoeff, hpr⟩ :=
     LinearMap.exists_monic_and_natDegree_eq_and_coeff_mem_pow_and_aeval_eq_zero R _ J hrange
   -- `p(r)` kills `I ^ n`, so `r` is a root of `X ^ n * p`.
