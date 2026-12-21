@@ -14,6 +14,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.PushoutProduct
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Pairing
+import TauCeti.AlgebraicTopology.SimplicialSet.Product
 
 /-!
 # Left and right anodyne extensions and pushout-products
@@ -219,6 +220,13 @@ lemma leftAnodyneExtensions_unionProd_ι {X Y : SSet.{u}} (A : X.Subcomplex) (B 
     (hB : leftAnodyneExtensions B.ι) :
     leftAnodyneExtensions (A.unionProd B).ι :=
   leftAnodyneExtensions_pushoutObjObjι (Subcomplex.unionProd.pushoutObjObj A B) hB
+
+/-- The product of a simplicial set with a left anodyne subcomplex inclusion is left anodyne. -/
+lemma leftAnodyneExtensions_top_prod_ι (X : SSet.{u}) {Y : SSet.{u}} (B : Y.Subcomplex)
+    (hB : leftAnodyneExtensions B.ι) :
+    leftAnodyneExtensions ((⊤ : X.Subcomplex).prod B).ι := by
+  rw [← Subcomplex.unionProd_bot_left]
+  exact leftAnodyneExtensions_unionProd_ι _ _ hB
 
 lemma rightAnodyneExtensions_unionProd_ι {X Y : SSet.{u}} (A : X.Subcomplex) (B : Y.Subcomplex)
     (hB : rightAnodyneExtensions B.ι) :

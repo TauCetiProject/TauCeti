@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
+public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 For any limiting fan of simplicial sets, its projections detect equality of simplices,
 existence of simplices satisfying componentwise predicates, and extension of boundaries
-with a prescribed vertex.
+with a prescribed vertex. We also identify the union product with the empty left
+subcomplex as the product of the whole left factor with the right subcomplex.
 -/
 
 public section
@@ -23,6 +25,15 @@ universe v u
 open CategoryTheory Limits Simplicial
 
 namespace SSet
+
+/-- The union product with empty left subcomplex is the product of the whole left factor
+with the right subcomplex. -/
+@[simp]
+lemma Subcomplex.unionProd_bot_left {X Y : SSet.{u}} (B : Y.Subcomplex) :
+    unionProd (⊥ : X.Subcomplex) B = (⊤ : X.Subcomplex).prod B := by
+  ext d x
+  rw [mem_unionProd_iff, prod_obj, Set.mem_prod]
+  simp
 
 variable {ι : Type v} {X : ι → SSet.{u}} {F : Fan X}
 
