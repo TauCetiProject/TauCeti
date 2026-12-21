@@ -36,12 +36,12 @@ statements below use the spectral norm.
 * `AlgHom.map_holomorphicGermsOfFun_eq_matrixFunction`: every unital algebra homomorphism from
   holomorphic germs near the spectrum of `A` to matrices that sends the coordinate germ to `A`
   sends the germ of `f` to `f(A)`.
-* `TauCeti.holomorphicCalculus_ofFun_eq_matrixFunction`: the holomorphic germ calculus of `A`,
+* `Matrix.holomorphicCalculus_ofFun_eq_matrixFunction`: the holomorphic germ calculus of `A`,
   for the spectral norm, sends the germ of `f` to `f(A)`.
-* `TauCeti.holomorphicCalculusOn_eq_matrixFunction`,
-  `TauCeti.holomorphicCalculusOn_of_eq_matrixFunction`: the same on an open neighbourhood of the
+* `Matrix.holomorphicCalculusOn_eq_matrixFunction`,
+  `Matrix.holomorphicCalculusOn_of_eq_matrixFunction`: the same on an open neighbourhood of the
   spectrum.
-* `TauCeti.matrixFunction_eq_integral`: the Cauchy integral formula for `f(A)` over any cycle
+* `Matrix.matrixFunction_eq_integral`: the Cauchy integral formula for `f(A)` over any cycle
   that is null-homologous in the domain of `f` and winds once around the spectrum.
 
 ## References
@@ -76,7 +76,7 @@ theorem map_holomorphicGermsOfFun_eq_matrixFunction {A : Matrix n n ℂ}
     exact (jordanIndex_pos_iff A μ).2 hμ
   have hm (z : ℂ) : (minpoly ℂ A).eval z =
       ∏ μ ∈ (minpoly ℂ A).roots.toFinset, (z - μ) ^ jordanIndex A μ := by
-    conv_lhs => rw [minpoly_eq_prod_X_sub_C_pow_jordanIndex A]
+    conv_lhs => rw [A.minpoly_eq_prod_X_sub_C_pow_jordanIndex (IsAlgClosed.splits _)]
     simp only [eval_prod, eval_pow, eval_sub, eval_X, eval_C]
   obtain ⟨r, U, q, hU, hAU, hq, hfr, hr⟩ :=
     hf.exists_polynomial_sub_eq_prod_pow_mul_and_iteratedDeriv_eq (minpoly ℂ A).roots.toFinset
@@ -100,7 +100,9 @@ theorem map_holomorphicGermsOfFun_eq_matrixFunction {A : Matrix n n ℂ}
 
 end AlgHom
 
-namespace TauCeti
+namespace Matrix
+
+open TauCeti
 
 open Complex Contour HolomorphicFunctions
 open scoped Matrix.Norms.L2Operator Real
@@ -128,7 +130,7 @@ square matrix `A`, the holomorphic calculus of `A` on `U` (for the spectral norm
 matrix function `f(A)`. -/
 @[simp] theorem holomorphicCalculusOn_of_eq_matrixFunction (A : Matrix n n ℂ) (U : Opens ℂ)
     (hA : spectrum ℂ A ⊆ U) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U) :
-    holomorphicCalculusOn A U hA (of U f hf) = matrixFunction f A := by
+    holomorphicCalculusOn A U hA (HolomorphicFunctions.of U f hf) = matrixFunction f A := by
   rw [← holomorphicCalculus_toGerm, toGerm_of, holomorphicCalculus_ofFun_eq_matrixFunction]
 
 /-- **The Cauchy integral formula for matrix functions.** Let `f` be holomorphic on an open set
@@ -145,4 +147,4 @@ theorem matrixFunction_eq_integral (A : Matrix n n ℂ) {U : Set ℂ} (hU : IsOp
   rw [← holomorphicCalculus_ofFun_eq_matrixFunction A ((hf.analyticOnNhd hU).mono hA),
     holomorphicCalculus_ofFun_eq_integral A hU hA f hf Γ hΓ hn hw]
 
-end TauCeti
+end Matrix
