@@ -63,9 +63,9 @@ corresponding equivalence for contravariant additive functors.
   additive functor is fully faithful.
 * `CategoryTheory.Functor.liftToBiproductsUnique`: comparison with any additive extension
   equipped with a restriction isomorphism.
-* `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts`: if every object of `C` is a
-  retract of a finite sum of objects `F.obj (Y i)`, then every object of `Mat_ C` is a retract of
-  an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
+* `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts_eq_top`: if every object of
+  `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every object of `Mat_ C` is a
+  retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
@@ -705,7 +705,7 @@ variable {D : Type*} [Category* D] [Preadditive D] {F : D ⥤ C} [F.Additive]
 /-- If every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every
 object of `Mat_ C` is a retract of an object in the essential image of the extension of
 `F ⋙ Mat_.embedding C` to matrix categories. -/
-theorem retractClosure_essImage_liftToBiproducts
+theorem retractClosure_essImage_liftToBiproducts_eq_top
     (h : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (Y : ι → D) (p : ∀ i, X ⟶ F.obj (Y i))
       (q : ∀ i, F.obj (Y i) ⟶ X), ∑ i, p i ≫ q i = 𝟙 X) :
     (F ⋙ Mat_.embedding C).liftToBiproducts.essImage.retractClosure = ⊤ := by

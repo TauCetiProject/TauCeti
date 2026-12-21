@@ -31,10 +31,13 @@ not have biproducts. Applied to the opposite functor
 with `E` the category of abelian groups, this says that restriction of modules along `F` is an
 equivalence `ModCat C ≌ ModCat D` in every value universe.
 
-For instance, the matrix rings over a ring `A`, and the corner ring `eAe` of a full idempotent
-`e`, give one-object categories that are covers of the matrix category and of the Karoubi envelope
-of `A`, as a one-object category, in this sense. So their modules are equivalent to `A`-modules,
-which recovers these two classical Morita equivalences from modules over preadditive categories.
+For instance, let `A` be a ring, viewed as a one-object category. Every object of the matrix
+category of `A`, resp. of its Karoubi envelope, is a retract of a finite sum of objects in the
+image of the one-object category of a matrix ring over `A`, resp. of the corner ring `eAe` of a
+full idempotent `e`. So by
+`CategoryTheory.Functor.FullyFaithful.isEquivalence_additiveWhiskeringLeft_op_of_retract_sum`
+the modules over these rings are equivalent to `A`-modules, which recovers these two classical
+Morita equivalences from modules over preadditive categories.
 
 ## References
 
@@ -51,21 +54,6 @@ namespace CategoryTheory.Functor.FullyFaithful
 variable {C : Type*} [Category* C] [Preadditive C] {D : Type*} [Category* D] [Preadditive D]
   {F : D ⥤ C} [F.Additive]
 
-/-- Restriction along `F` is an equivalence when `G ⋙ K ≅ F ⋙ L` and restriction along `G`, `K`
-and `L` are equivalences. -/
-private theorem isEquivalence_additiveWhiskeringLeft_of_iso {D' : Type*} [Category* D']
-    [Preadditive D'] {C' : Type*} [Category* C'] [Preadditive C'] {G : D ⥤ D'} {K : D' ⥤ C'}
-    {L : C ⥤ C'} [G.Additive] [K.Additive] [L.Additive] (e : G ⋙ K ≅ F ⋙ L) (E : Type*)
-    [Category* E] [Preadditive E] [(G.additiveWhiskeringLeft E).IsEquivalence]
-    [(K.additiveWhiskeringLeft E).IsEquivalence] [(L.additiveWhiskeringLeft E).IsEquivalence] :
-    (F.additiveWhiskeringLeft E).IsEquivalence := by
-  have h₁ : ((G ⋙ K).additiveWhiskeringLeft E).IsEquivalence := by
-    rw [additiveWhiskeringLeft_comp]
-    infer_instance
-  have h₂ := (isEquivalence_iff_of_iso (NatIso.additiveWhiskeringLeft (E := E) e)).1 h₁
-  rw [additiveWhiskeringLeft_comp] at h₂
-  exact isEquivalence_of_comp_left (L.additiveWhiskeringLeft E) _
-
 /-- **Restriction along a cover.** If `F` is fully faithful and additive and every object of its
 target is a retract of an object in its essential image, then restriction along `F` is an
 equivalence of categories of additive functors to an idempotent-complete preadditive category. -/
@@ -74,8 +62,8 @@ theorem isEquivalence_additiveWhiskeringLeft (hF : F.FullyFaithful)
     [IsIdempotentComplete E] : (F.additiveWhiskeringLeft E).IsEquivalence := by
   have : ((Idempotents.functorExtension₂ D C).obj F).IsEquivalence :=
     hF.isEquivalence_functorExtension₂ h
-  exact isEquivalence_additiveWhiskeringLeft_of_iso
-    ((functorExtension₂CompWhiskeringLeftToKaroubiIso D C).app F) E
+  exact Functor.isEquivalence_additiveWhiskeringLeft_of_iso E
+    ((functorExtension₂CompWhiskeringLeftToKaroubiIso D C).app F)
 
 /-- **Restriction along a cover by finite sums.** Let `F` be fully faithful and additive, and
 suppose that every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`: there
@@ -90,8 +78,8 @@ theorem isEquivalence_additiveWhiskeringLeft_of_retract_sum (hF : F.FullyFaithfu
   let G := F ⋙ Mat_.embedding C
   have hG : G.FullyFaithful := hF.comp (ofFullyFaithful _)
   have := hG.liftToBiproducts.isEquivalence_additiveWhiskeringLeft
-    (Functor.retractClosure_essImage_liftToBiproducts h) E
-  exact isEquivalence_additiveWhiskeringLeft_of_iso G.embeddingLiftToBiproductsIso E
+    (Functor.retractClosure_essImage_liftToBiproducts_eq_top h) E
+  exact Functor.isEquivalence_additiveWhiskeringLeft_of_iso E G.embeddingLiftToBiproductsIso
 
 /-- **Restriction of contravariant functors along a cover by finite sums.** Under the hypotheses
 of `CategoryTheory.Functor.FullyFaithful.isEquivalence_additiveWhiskeringLeft_of_retract_sum`,
