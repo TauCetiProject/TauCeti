@@ -55,6 +55,8 @@ with the boundary condition.
   onto the `1`-eigenspaces conjugate an operator `T₀` with the kernel and cokernel dimensions of
   `T` to `T`, the restriction of `T` to the `-1`-eigenspaces is bijective
   (`ContinuousLinearMap.bijective_restrictEigenspace_neg_one_of_comp_eq`).
+* `ContinuousLinearEquiv.restrictEigenspace`: an isomorphism `g : X ≃L Y` with
+  `g ∘ σ_X = σ_Y ∘ g` maps the `μ`-eigenspace of `σ_X` onto the `μ`-eigenspace of `σ_Y`.
 * `ContinuousLinearMap.eigenspaceNegEquiv`: a map `J` with `J² = -1` anticommuting with `σ`
   identifies the `μ`- and `-μ`-eigenspaces of `σ`, and
   `ContinuousLinearMap.restrictEigenspace_comp_eigenspaceNegEquiv` intertwines the restrictions.
@@ -327,11 +329,44 @@ end Involution
 
 end ContinuousLinearMap
 
-/-! ### Isomorphisms anticommuting with the involutions -/
+/-! ### Isomorphisms commuting or anticommuting with the involutions -/
 
 namespace ContinuousLinearEquiv
 
 open Module Module.End
+
+section Commute
+
+variable {𝕜 X Y : Type*} [CommRing 𝕜]
+variable [AddCommGroup X] [Module 𝕜 X] [TopologicalSpace X]
+variable [AddCommGroup Y] [Module 𝕜 Y] [TopologicalSpace Y]
+
+/-- An isomorphism `g : X ≃L Y` intertwining `σX` and `σY` maps the `μ`-eigenspace of `σX`
+isomorphically onto the `μ`-eigenspace of `σY`, with inverse the restriction of `g⁻¹`. -/
+def restrictEigenspace (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : (g : X →L[𝕜] Y).comp σX = σY.comp (g : X →L[𝕜] Y)) (μ : 𝕜) :
+    eigenspace (σX : End 𝕜 X) μ ≃L[𝕜] eigenspace (σY : End 𝕜 Y) μ :=
+  ContinuousLinearEquiv.ofContinuousLinearMap ((g : X →L[𝕜] Y).restrictEigenspace hg μ)
+    ((g.symm : Y →L[𝕜] X).restrictEigenspace (ContinuousLinearMap.ext fun y ↦ g.injective <| by
+      simpa using congr($hg (g.symm y)).symm) μ)
+    (ContinuousLinearMap.ext fun y ↦ Subtype.ext (by simp))
+    (ContinuousLinearMap.ext fun x ↦ Subtype.ext (by simp))
+
+@[simp]
+lemma coe_restrictEigenspace_apply (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : (g : X →L[𝕜] Y).comp σX = σY.comp (g : X →L[𝕜] Y)) (μ : 𝕜)
+    (x : eigenspace (σX : End 𝕜 X) μ) :
+    (g.restrictEigenspace hg μ x : Y) = g x :=
+  (rfl)
+
+@[simp]
+lemma coe_restrictEigenspace_symm_apply (g : X ≃L[𝕜] Y) {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y}
+    (hg : (g : X →L[𝕜] Y).comp σX = σY.comp (g : X →L[𝕜] Y)) (μ : 𝕜)
+    (y : eigenspace (σY : End 𝕜 Y) μ) :
+    ((g.restrictEigenspace hg μ).symm y : X) = g.symm y :=
+  (rfl)
+
+end Commute
 
 section Anticommute
 
