@@ -236,22 +236,26 @@ universe u
 lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
     {A' L : Type u} [CommRing A'] [IsLocalRing A']
     [CommRing L] [IsLocalRing L] {a' g' : A'}
+    (S : Type u) [CommRing S] [Algebra A' S] [IsLocalization.Away a' S]
     (hag : RingTheory.Sequence.IsWeaklyRegular A' [a', g'])
     (hgen : Ideal.span {a', g'} = maximalIdeal A')
-    [(affineBlowupChartExceptionalIdeal a' g').IsPrime]
-    [Algebra (affineBlowupChart a' g') L]
-    [IsLocalization.AtPrime L (affineBlowupChartExceptionalIdeal a' g')]
+    [(Ideal.span {algebraMap A' ((Ideal.span {a', g'}).affineBlowup a' S) a'}).IsPrime]
+    [Algebra ((Ideal.span {a', g'}).affineBlowup a' S) L]
+    [IsLocalization.AtPrime L
+      (Ideal.span {algebraMap A' ((Ideal.span {a', g'}).affineBlowup a' S) a'})]
     (f : A' →+* L) [IsLocalHom f]
-    (hf : ∀ x : A', f x = algebraMap (affineBlowupChart a' g') L (algebraMap A' _ x))
+    (hf : ∀ x : A',
+      f x = algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L (algebraMap A' _ x))
     (q : Polynomial (IsLocalRing.ResidueField A'))
     (hq : q.eval₂ (IsLocalRing.ResidueField.map f)
-      (IsLocalRing.residue L (algebraMap (affineBlowupChart a' g') L
-        (affineBlowupChartRatio (Localization.Away a') a' g'))) = 0) : q = 0 := by
-  let B := affineBlowupChart a' g'; let 𝔭 := affineBlowupChartExceptionalIdeal a' g'
-  let e := Ideal.affineBlowupQuotEquivPolynomial (Localization.Away a') hag
+      (IsLocalRing.residue L (algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L
+        (affineBlowupChartRatio S a' g'))) = 0) : q = 0 := by
+  let B := (Ideal.span {a', g'}).affineBlowup a' S
+  let 𝔭 := Ideal.span {algebraMap A' B a'}
+  let e := Ideal.affineBlowupQuotEquivPolynomial S hag
   let eqF : (A' ⧸ Ideal.span {a', g'}) ≃+* IsLocalRing.ResidueField A' := Ideal.quotEquivOfEq hgen
   let φ := Polynomial.eval₂RingHom (IsLocalRing.ResidueField.map f)
-    (IsLocalRing.residue L (algebraMap B L (affineBlowupChartRatio (Localization.Away a') a' g')))
+    (IsLocalRing.residue L (algebraMap B L (affineBlowupChartRatio S a' g')))
   let ψ : (B ⧸ 𝔭) →+* IsLocalRing.ResidueField L :=
     Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) fun b hb ↦ by
       rw [RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
@@ -272,10 +276,10 @@ lemma eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero
       simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
         IsLocalRing.ResidueField.map_residue, hf, Ideal.Quotient.lift_mk, RingHom.comp_apply, B]
     · have heq : e.symm.toRingHom Polynomial.X =
-          Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio (Localization.Away a') a' g') :=
+          Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio S a' g') :=
         (AlgEquiv.symm_apply_eq e).mpr
           (Ideal.affineBlowupQuotEquivPolynomial_mk_affineBlowupChartRatio
-            (Localization.Away a') hag).symm
+            S hag).symm
       rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X, heq]
       simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
         Ideal.Quotient.lift_mk, RingHom.comp_apply]
@@ -290,21 +294,26 @@ and the ratio `t` with `bη g = t * bη a` has residue transcendental over `κ(R
 theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_residue_ratio
     {R S L : Type u} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsDomain S] [IsDiscreteValuationRing S]
-    [CommRing L] [IsLocalRing L] {a g : R} (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])
-    (hgen : Ideal.span {a, g} = maximalIdeal R) [(affineBlowupChartExceptionalIdeal a g).IsPrime]
-    [Algebra (affineBlowupChart a g) L]
-    [IsLocalization.AtPrime L (affineBlowupChartExceptionalIdeal a g)]
+    [CommRing L] [IsLocalRing L] {a g : R}
+    (T : Type u) [CommRing T] [Algebra R T] [IsLocalization.Away a T]
+    (hreg : RingTheory.Sequence.IsWeaklyRegular R [a, g])
+    (hgen : Ideal.span {a, g} = maximalIdeal R)
+    [(Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a T) a}).IsPrime]
+    [Algebra ((Ideal.span {a, g}).affineBlowup a T) L]
+    [IsLocalization.AtPrime L (Ideal.span {algebraMap R ((Ideal.span {a, g}).affineBlowup a T) a})]
     (bη : R →+* S) [IsLocalHom bη] (α : S →+* L) [IsLocalHom α]
-    (hα_comp : ∀ x : R, α (bη x) = algebraMap (affineBlowupChart a g) L (algebraMap R _ x)) :
+    (hα_comp : ∀ x : R,
+      α (bη x) = algebraMap ((Ideal.span {a, g}).affineBlowup a T) L (algebraMap R _ x)) :
     ∃ t : S, Ideal.span {bη a} = maximalIdeal S ∧ bη g = t * bη a ∧
       ∀ q : Polynomial (IsLocalRing.ResidueField R),
         q.eval₂ (IsLocalRing.ResidueField.map bη) (IsLocalRing.residue S t) = 0 → q = 0 := by
-  let B := affineBlowupChart a g; let 𝔭 := affineBlowupChartExceptionalIdeal a g
+  let B := (Ideal.span {a, g}).affineBlowup a T
+  let 𝔭 := Ideal.span {algebraMap R B a}
   have hmaxL : maximalIdeal L = Ideal.span {algebraMap B L (algebraMap R B a)} := by
     rw [← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔭 L, Ideal.map_span, Set.image_singleton]
   have ha_mem : a ∈ Ideal.span {a, g} := Ideal.subset_span (Set.mem_insert _ _)
   have ha_reg : IsRegular (algebraMap R B a) :=
-    Ideal.isRegular_algebraMap_affineBlowup (I := Ideal.span {a, g}) (S := Localization.Away a)
+    Ideal.isRegular_algebraMap_affineBlowup (I := Ideal.span {a, g}) (S := T)
   have ha_regL : IsRegular (algebraMap B L (algebraMap R B a)) :=
     isRegular_iff_mem_nonZeroDivisors.mpr
       (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl L
@@ -324,8 +333,8 @@ theorem IsLocalRing.span_singleton_eq_maximalIdeal_and_exists_transcendental_res
     (hspan_a.symm ▸ map_nonunit bη g
       ((mem_maximalIdeal g).mp (hgen ▸ Ideal.subset_span (Set.mem_insert_of_mem _ rfl))))
   refine ⟨t, hspan_a, ht.symm, fun q hq ↦
-    eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero hreg hgen (α.comp bη) hα_comp q ?_⟩
-  let ratio := affineBlowupChartRatio (Localization.Away a) a g
+    eq_zero_of_eval₂_residue_affineBlowupChartRatio_eq_zero T hreg hgen (α.comp bη) hα_comp q ?_⟩
+  let ratio := affineBlowupChartRatio T a g
   have hαt : α t = algebraMap B L ratio :=
     ha_regL.right <|
       calc α t * algebraMap B L (algebraMap R B a)

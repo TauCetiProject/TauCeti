@@ -239,7 +239,8 @@ theorem map_maximalIdeal_eq_of_residue_notMem_range
   rw [hv, Set.range_comp, CotangentSpace.span_image_eq_top_iff,
     Submodule.span_range_subtype_eq_top_iff _ hx] at hspan
   rw [← hgen, Ideal.map_span, Set.image_pair]
-  rw [Set.pair_comm]; simpa [x, Matrix.range_cons] using hspan
+  rw [show x = ![φ a, φ g] from rfl, Matrix.range_cons_cons_empty] at hspan
+  exact hspan
 
 /-- Suppose `B` is regular local of dimension two, `κ(R) → κ(B)` is finite and
 `ψ ∘ φ = eg ∘ b₀`. If `a, g` generate `𝔪_R`, `b₀ a` generates `𝔪_{V₀}` and

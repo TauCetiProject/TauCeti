@@ -9,10 +9,10 @@ public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Local rings on the spectrum of a stalk
@@ -183,7 +183,7 @@ theorem isNilpotent_germ_app {y : Y} (hgen : ∀ y', y' ⤳ y → f y' = f y) {U
 
 open IsLocalRing IsLocalRing.PrimeSpectrum in
 /-- Compatibility of stalk maps with `Y.fromSpecStalk y` on an affine chart `Spec B ⟶ Z`. -/
-theorem stalkMap_stalkMap_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
+theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
     {Z : Scheme.{u}} {y : Y} [Algebra (Y.presheaf.stalk y) B]
     (b : Z ⟶ Y) (c : Spec (.of B) ⟶ Z)
     (hc : c ≫ b = Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) B)) ≫
@@ -191,8 +191,10 @@ theorem stalkMap_stalkMap_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
     {𝔭 : Ideal B} [𝔭.IsPrime] {η : Z} (hcη : c ⟨𝔭, inferInstance⟩ = η) (hby : b η = y)
     (hunder : maximalIdeal (Y.presheaf.stalk y) = 𝔭.comap (algebraMap (Y.presheaf.stalk y) B))
     (x : Y.presheaf.stalk y) :
-    (((Z.presheaf.stalkCongr (.of_eq hcη.symm)).hom ≫ c.stalkMap ⟨𝔭, inferInstance⟩).hom)
-      (((Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η).hom x) =
+    letI := c.stalkAlgebraOfApplyEq hcη
+    letI := b.stalkAlgebraOfApplyEq hby
+    algebraMap (Z.presheaf.stalk η) ((Spec (.of B)).presheaf.stalk ⟨𝔭, inferInstance⟩)
+      (algebraMap (Y.presheaf.stalk y) (Z.presheaf.stalk η) x) =
       (StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩).hom
         (algebraMap (Y.presheaf.stalk y) B x) := by
   let R := Y.presheaf.stalk y; let fB : R ⟶ CommRingCat.of B := CommRingCat.ofHom (algebraMap R B)
@@ -210,6 +212,8 @@ theorem stalkMap_stalkMap_apply_eq_toStalk_algebraMap {B : Type u} [CommRing B]
       fB ≫ StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩ := by
     rw [Category.assoc, hst, ← Category.assoc, hres, stalkClosedPointIso_inv]
     exact toStalk_stalkCongr_stalkMap_spec fB ⟨𝔭, inferInstance⟩ hpt.symm
+  simp only [TopCat.Presheaf.stalkCongr_hom] at hlin
+  rw [c.algebraMap_stalkAlgebraOfApplyEq hcη, b.algebraMap_stalkAlgebraOfApplyEq hby]
   exact (CommRingCat.comp_apply _ _ x).symm.trans <|
     (congrArg (fun k : R ⟶ _ ↦ k x) hlin).trans (CommRingCat.comp_apply fB _ x)
 

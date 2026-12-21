@@ -126,6 +126,23 @@ lemma stalkMap_comp_congr {A B C D : Scheme.{u}}
   -- The remaining stalk congruence uses the specialization induced by the same equality.
   rfl
 
+/-- The stalk algebra maps at corresponding points of a commutative square commute. -/
+theorem algebraMap_stalkAlgebraOfApplyEq_comp {A B C D : Scheme.{u}}
+    (f₁ : A ⟶ B) (g₁ : B ⟶ D) (f₂ : A ⟶ C) (g₂ : C ⟶ D) (hcomm : f₁ ≫ g₁ = f₂ ≫ g₂)
+    {a : A} {b : B} {c : C} {d : D}
+    (hb : f₁ a = b) (hc : f₂ a = c) (hd₁ : g₁ b = d) (hd₂ : g₂ c = d) :
+    letI := f₁.stalkAlgebraOfApplyEq hb
+    letI := f₂.stalkAlgebraOfApplyEq hc
+    letI := g₁.stalkAlgebraOfApplyEq hd₁
+    letI := g₂.stalkAlgebraOfApplyEq hd₂
+    (algebraMap (B.presheaf.stalk b) (A.presheaf.stalk a)).comp
+        (algebraMap (D.presheaf.stalk d) (B.presheaf.stalk b)) =
+      (algebraMap (C.presheaf.stalk c) (A.presheaf.stalk a)).comp
+        (algebraMap (D.presheaf.stalk d) (C.presheaf.stalk c)) := by
+  simpa only [algebraMap_stalkAlgebraOfApplyEq, TopCat.Presheaf.stalkCongr_hom,
+    Category.assoc, CommRingCat.hom_comp, RingHom.comp_assoc] using
+      congrArg CommRingCat.Hom.hom (stalkMap_comp_congr f₁ g₁ f₂ g₂ hcomm hb hc hd₁ hd₂)
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry

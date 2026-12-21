@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ZariskisMainTheorem
-import Mathlib.RingTheory.RingHom.QuasiFinite
+public import TauCeti.RingTheory.QuasiFinite.Localization
 
 /-!
 # Consequences of Zariski's main theorem
@@ -30,8 +30,7 @@ finite type `R`-algebra from quasi-finiteness at `q` modulo the extension of `q.
 ## Main results
 
 * `Algebra.QuasiFiniteAt.of_quasiFinite_quotient`: quasi-finiteness from a quasi-finite quotient.
-* `Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal` and
-  `Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal`: local quasi-finiteness from a maximal-ideal
+* `Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal`: local quasi-finiteness from a maximal-ideal
   equality and a finite residue field extension.
 
 * `Ideal.exists_fg_subalgebra_and_span_sup_eq_top`: the global form of Zariski's main theorem
@@ -131,45 +130,6 @@ theorem of_quasiFinite_quotient [Algebra.FiniteType R A] (q : Ideal A) [q.IsPrim
   exact .of_weaklyQuasiFiniteAt q
 
 end Algebra.QuasiFiniteAt
-
-/-- If `p S_q = 𝔪_{S_q}` and the residue field extension is finite, then `S` is weakly
-quasi-finite over `R` at `q`. -/
-theorem Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal
-    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
-    (hqp : p = q.comap (algebraMap R S))
-    (hmap : p.map (algebraMap R (Localization.AtPrime q)) =
-      IsLocalRing.maximalIdeal (Localization.AtPrime q))
-    (hfin : (IsLocalRing.ResidueField.map
-      (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
-    Algebra.WeaklyQuasiFiniteAt R q := by
-  have hunder : q.under R = p := hqp.symm
-  rw [Algebra.weaklyQuasiFiniteAt_iff, hunder]
-  let eqQ : (Localization.AtPrime q ⧸ p.map (algebraMap R (Localization.AtPrime q))) ≃+*
-      IsLocalRing.ResidueField (Localization.AtPrime q) :=
-    Ideal.quotEquivOfEq hmap
-  have hfac : eqQ.toRingHom.comp (algebraMap R _) =
-      (IsLocalRing.ResidueField.map (Localization.localRingHom p q (algebraMap R S) hqp)).comp
-        ((IsLocalRing.residue (Localization.AtPrime p)).comp
-          (algebraMap R (Localization.AtPrime p))) := by
-    refine RingHom.ext fun r ↦ ?_
-    simp only [RingHom.comp_apply, IsLocalRing.ResidueField.map_residue,
-      Localization.localRingHom_to_map]
-    rw [← Ideal.Quotient.mk_algebraMap]
-    exact (Ideal.quotEquivOfEq_mk hmap (algebraMap R (Localization.AtPrime q) r)).trans
-      (congrArg (IsLocalRing.residue (Localization.AtPrime q))
-        (IsScalarTower.algebraMap_apply R S (Localization.AtPrime q) r))
-  rw [← RingHom.quasiFinite_algebraMap]
-  have hcomp : (eqQ.toRingHom.comp (algebraMap R _)).QuasiFinite := by
-    rw [hfac]
-    exact (RingHom.QuasiFinite.of_finite hfin).comp
-      ((RingHom.QuasiFinite.of_finite
-        (RingHom.Finite.of_surjective _ IsLocalRing.residue_surjective)).comp
-        (RingHom.quasiFinite_algebraMap.mpr (.of_isLocalization p.primeCompl)))
-  have hsymm := (RingHom.QuasiFinite.of_finite
-    (RingHom.Finite.of_surjective eqQ.symm.toRingHom eqQ.symm.surjective)).comp hcomp
-  simpa only [← RingHom.comp_assoc, RingEquiv.symm_toRingHom_comp_toRingHom,
-    RingHom.id_comp] using hsymm
 
 /-- A finite type algebra is quasi-finite at a prime if the extended prime generates
 the local maximal ideal and the residue field extension is finite. -/

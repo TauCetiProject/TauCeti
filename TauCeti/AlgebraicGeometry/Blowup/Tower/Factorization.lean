@@ -117,12 +117,15 @@ private theorem notMem_centre_of_coheight_eq_one_of_apply_eq
   let := Py.blowupToBase.stalkAlgebraOfApplyEq hηy_p
   let b₀ := algebraMap (Y.presheaf.stalk (h p)) (Py.blowup.presheaf.stalk ηy)
   have : IsLocalHom b₀ := Py.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hηy_p
+  let := g.stalkAlgebraOfApplyEq hgη
+  have heg : eg.toRingHom =
+      algebraMap (Py.blowup.presheaf.stalk ηy) (Pp.blowup.presheaf.stalk ηp) := by
+    rw [RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom,
+      g.algebraMap_stalkAlgebraOfApplyEq hgη, TopCat.Presheaf.stalkCongr_hom]
   have hψφ : ψ.comp (h.stalkMap p).hom = eg.toRingHom.comp b₀ := by
-    simpa only [ψ, b₀, eg, Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq,
-      RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom,
-      CommRingCat.hom_comp, RingHom.comp_assoc, TopCat.Presheaf.stalkCongr_hom,
-      TopCat.Presheaf.stalkSpecializes_refl, Category.id_comp] using congrArg CommRingCat.Hom.hom
-        (stalkMap_comp_congr Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη rfl hηy_p)
+    rw [heg, ← h.algebraMap_stalkAlgebraOfApplyEq_rfl p]
+    exact algebraMap_stalkAlgebraOfApplyEq_comp
+      Pp.blowupToBase h g Py.blowupToBase hcomm.symm hηp_p hgη rfl hηy_p
   have hdimV : ringKrullDim (Pp.blowup.presheaf.stalk ηp) ≠ 0 := by
     rw [← ringKrullDim_eq_of_ringEquiv eg, ringKrullDim_stalk_eq_coheight, hηy_co]
     norm_num
