@@ -35,6 +35,7 @@ function alone, which is what the random walk and the voltage problem depend on.
   positive conductance; the network is connected when this graph is.
 * `TauCeti.ElectricalNetwork.edgeCond`: the conductance of an unordered pair of vertices.
 * `TauCeti.ElectricalNetwork.reweight`: scale conductances by factors on unordered pairs.
+* `TauCeti.ElectricalNetwork.induce`: the induced electrical network on a subset of vertices.
 * `SimpleGraph.unitNetwork`: the electrical network of a simple graph with unit conductances.
 
 ## Main results
@@ -154,6 +155,25 @@ theorem graph_reweight_le (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) :
   intro x y h
   rw [graph_adj, reweight_cond] at h
   exact N.graph_adj.mpr ⟨h.1, pos_of_mul_pos_right h.2 (w s(x, y)).coe_nonneg⟩
+
+/-- The induced electrical network on a set of vertices `S`: conductances between vertices of `S`
+are inherited from `N`. -/
+def induce (N : ElectricalNetwork V) (S : Set V) : ElectricalNetwork S where
+  cond u v := N.cond u.val v.val
+  symm u v := N.symm u.val v.val
+  nonneg u v := N.nonneg u.val v.val
+
+/-- The conductance of `N.induce S` is the restriction of the conductance of `N`. -/
+@[simp]
+theorem induce_cond (N : ElectricalNetwork V) (S : Set V) (u v : S) :
+    (N.induce S).cond u v = N.cond u.val v.val := (rfl)
+
+/-- The graph of the induced network `N.induce S` is the induced subgraph `N.graph.induce S`. -/
+@[simp]
+theorem graph_induce (N : ElectricalNetwork V) (S : Set V) :
+    (N.induce S).graph = N.graph.induce S := by
+  ext u v
+  simp [SimpleGraph.induce, Subtype.ext_iff]
 
 variable [Fintype V]
 

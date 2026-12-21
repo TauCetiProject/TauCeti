@@ -261,6 +261,7 @@ theorem wiredVoltage_le_wiredResistance (S : Finset V) (a x : V) :
   · rw [N.wiredVoltage_of_notMem_source ha, N.wiredResistance_of_notMem ha]
 
 /-- At the source `a`, the wired voltage equals the wired resistance. -/
+@[simp]
 theorem wiredVoltage_self (S : Finset V) (a : V) :
     N.wiredVoltage S a a = N.wiredResistance S a := by
   classical
@@ -319,6 +320,35 @@ noncomputable def potentialEnergy (f : V → ℝ) : ℝ≥0∞ :=
 theorem potentialEnergy_def (f : V → ℝ) :
     N.potentialEnergy f = (∑' x, ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) / 2 := (rfl)
 
+/-- A constant potential has zero Dirichlet energy. -/
+@[simp]
+theorem potentialEnergy_const (c : ℝ) : N.potentialEnergy (fun _ => c) = 0 := by
+  simp [potentialEnergy_def]
+
+/-- The zero potential has zero Dirichlet energy. -/
+@[simp]
+theorem potentialEnergy_zero : N.potentialEnergy 0 = 0 :=
+  N.potentialEnergy_const 0
+
+/-- Scaling a potential by `c` scales its Dirichlet energy by `ENNReal.ofReal (c ^ 2)`. -/
+@[simp]
+theorem potentialEnergy_smul (c : ℝ) (f : V → ℝ) :
+    N.potentialEnergy (c • f) = ENNReal.ofReal (c ^ 2) * N.potentialEnergy f := by
+  rw [potentialEnergy_def, potentialEnergy_def, div_eq_mul_inv, div_eq_mul_inv, ← mul_assoc,
+    ← ENNReal.tsum_mul_left]
+  congr 1
+  refine tsum_congr fun x => ?_
+  rw [← ENNReal.tsum_mul_left]
+  refine tsum_congr fun y => ?_
+  rw [← ENNReal.ofReal_mul (sq_nonneg c)]
+  exact congrArg ENNReal.ofReal (by simp only [Pi.smul_apply, smul_eq_mul]; ring)
+
+/-- Adding a constant to a potential does not change its Dirichlet energy. -/
+@[simp]
+theorem potentialEnergy_add_const (f : V → ℝ) (c : ℝ) :
+    N.potentialEnergy (fun x => f x + c) = N.potentialEnergy f := by
+  simp [potentialEnergy_def]
+
 /-- For `x ∈ S` and `c : ℝ`, the `tsum` of `N.cond x y * c ^ 2` over `y ∉ S` equals the wired
 boundary term at `(some x, none)`. -/
 private theorem tsum_cond_mul_sq_notMem [DecidableEq V] {N : ElectricalNetwork V}
@@ -352,15 +382,16 @@ private theorem tsum_potentialEnergy_row_mem {N : ElectricalNetwork V}
         (Option.elim' 0 (fun z : S => f z) (some x) -
           Option.elim' 0 (fun z : S => f z) v) ^ 2) := by
   classical
-  have hite : (fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) =
-      (fun y => (if y ∈ S then ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) else 0) +
-        (if y ∉ S then ENNReal.ofReal (N.cond x y * (f x) ^ 2) else 0)) := by
-    ext y; by_cases hy : y ∈ S <;> simp [hy, hf0]
-  rw [hite, tsum_add, tsum_eq_sum (s := S) (fun y hy => by simp [hy]),
-    tsum_cond_mul_sq_notMem hlf S x (f x), Fintype.sum_option, add_comm, ← Finset.sum_coe_sort S]
+  rw [← sum_add_tsum_compl S (fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)),
+    _root_.tsum_subtype (↑S : Set V)ᶜ (fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)),
+    Fintype.sum_option, add_comm, ← Finset.sum_coe_sort S]
   congr 1
-  · simp
-  · refine Finset.sum_congr rfl fun y _ => by simp [y.property]
+  have hcompl : (fun y => ((↑S : Set V)ᶜ).indicator
+        (fun y => ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) y) =
+      (fun y => if y ∉ S then ENNReal.ofReal (N.cond x y * (f x) ^ 2) else 0) := by
+    ext y; by_cases hy : y ∈ S <;> simp [hy, hf0]
+  rw [hcompl, tsum_cond_mul_sq_notMem hlf S x (f x)]
+  simp
 
 /-- For a potential `f` vanishing outside `S`, the sum of Dirichlet energy terms over `x ∉ S`
 equals the `none`-row sum in `N.wired S`. -/
@@ -405,20 +436,17 @@ theorem potentialEnergy_eq_wired_dirichletEnergy {N : ElectricalNetwork V}
   rw [potentialEnergy_def, dirichletEnergy_def,
     ENNReal.ofReal_div_of_pos zero_lt_two, ENNReal.ofReal_ofNat]
   congr 1
-  have hite : (fun x => ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)) =
-      (fun x => (if x ∈ S then ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) else 0) +
-        (if x ∉ S then ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) else 0)) := by
-    ext x; by_cases hx : x ∈ S <;> simp [hx]
-  rw [hite, tsum_add, tsum_eq_sum (s := S) (fun x hx => by simp [hx]),
-    tsum_potentialEnergy_notMem hlf S hf0, add_comm, ← Finset.sum_coe_sort S]
-  have hmem : ∑ x : S, (if (x : V) ∈ S then
-        ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) else 0) =
+  rw [← sum_add_tsum_compl S (fun x => ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)),
+    _root_.tsum_subtype (↑S : Set V)ᶜ
+      (fun x => ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2)),
+    add_comm, ← Finset.sum_coe_sort S]
+  simp only [Set.indicator_apply, Set.mem_compl_iff, Finset.mem_coe]
+  rw [tsum_potentialEnergy_notMem hlf S hf0]
+  have hmem : ∑ x : S, ∑' y, ENNReal.ofReal (N.cond x y * (f x - f y) ^ 2) =
       ∑ x : S, ∑ v : Option S, ENNReal.ofReal ((N.wired S).cond (some x) v *
         (Option.elim' 0 (fun z : S => f z) (some x) -
           Option.elim' 0 (fun z : S => f z) v) ^ 2) :=
-    Finset.sum_congr rfl fun x _ => by
-      simp only [x.property, ↓reduceIte]
-      exact tsum_potentialEnergy_row_mem hlf S hf0 x
+    Finset.sum_congr rfl fun x _ => tsum_potentialEnergy_row_mem hlf S hf0 x
   rw [hmem,
     ENNReal.ofReal_sum_of_nonneg fun u _ => Finset.sum_nonneg fun v _ =>
       mul_nonneg ((N.wired S).nonneg u v) (sq_nonneg _)]
@@ -431,6 +459,7 @@ theorem potentialEnergy_eq_wired_dirichletEnergy {N : ElectricalNetwork V}
       mul_nonneg ((N.wired S).nonneg (some x) v) (sq_nonneg _)]
 
 /-- The Dirichlet energy of `N.wiredVoltage S a` equals `ENNReal.ofReal (N.wiredResistance S a)`. -/
+@[simp]
 theorem potentialEnergy_wiredVoltage {N : ElectricalNetwork V} (hlf : N.IsLocallyFinite)
     (S : Finset V) (a : V) :
     N.potentialEnergy (N.wiredVoltage S a) = ENNReal.ofReal (N.wiredResistance S a) := by
@@ -511,21 +540,10 @@ theorem tendsto_wiredResistance {N : ElectricalNetwork V} [Infinite V] (hlf : N.
     Monotone (fun n => N.wiredResistance (S n) a) ∧
       Tendsto (fun n => ENNReal.ofReal (N.wiredResistance (S n) a)) atTop
         (𝓝 (N.resistanceToInfty a)) := by
-  have hRmono : Monotone (fun n => N.wiredResistance (S n) a) := fun m n hmn =>
-    wiredResistance_mono hlf hconn (hmono hmn) a
-  refine ⟨hRmono, ?_⟩
-  have hsup : ⨆ n, ENNReal.ofReal (N.wiredResistance (S n) a) = N.resistanceToInfty a := by
-    refine le_antisymm (iSup_le fun n => N.wiredResistance_le_resistanceToInfty (S n) a)
-      (iSup_le fun T => ?_)
-    have hsub : ∃ n, T ⊆ S n :=
-      ⟨T.sup fun x => Classical.choose (hcover x), fun x hx =>
-        hmono (Finset.le_sup (f := fun x => Classical.choose (hcover x)) hx)
-          (Classical.choose_spec (hcover x))⟩
-    obtain ⟨n, hn⟩ := hsub
-    exact (ENNReal.ofReal_le_ofReal (wiredResistance_mono hlf hconn hn a)).trans
-      (le_iSup (fun k => ENNReal.ofReal (N.wiredResistance (S k) a)) n)
-  rw [← hsup]
-  exact tendsto_atTop_iSup fun m n hmn => ENNReal.ofReal_le_ofReal (hRmono hmn)
+  refine ⟨fun _ _ hmn => wiredResistance_mono hlf hconn (hmono hmn) a, ?_⟩
+  exact (tendsto_atTop_iSup fun _ _ h =>
+    ENNReal.ofReal_le_ofReal (wiredResistance_mono hlf hconn h a)).comp
+    (hmono.tendsto_atTop_finset hcover)
 
 /-- **Dirichlet's principle at infinity**: on a locally finite connected network on an infinite
 vertex type, `(N.resistanceToInfty a)⁻¹` is the infimum of `N.potentialEnergy f` over all finitely
