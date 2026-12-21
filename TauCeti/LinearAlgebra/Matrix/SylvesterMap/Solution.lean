@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The Sylvester determinant and a normalized solution
@@ -23,6 +22,9 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 The matrix of the Sylvester operator gives its determinant and an adjugate formula for
 the solution with identity right-hand side. The solution is invariant under simultaneous
 change of basis up to conjugation, including at a singular operator.
+`blockTriangular_sylvesterSol` shows that the solution preserves block triangularity. For an
+injective ranking and disjoint diagonals, `sylvesterSol_diag_of_blockTriangular` computes the
+diagonal entries as `(Y i i - X i i)⁻¹`.
 
 ## References
 
@@ -306,35 +308,42 @@ section BlockTriangular
 
 variable {α : Type*} [LinearOrder α] {r : n → α} {X Y : Matrix n n K}
 
-/-- `BlockTriangular r` matrices with disjoint diagonals have `BlockTriangular r` Sylvester
-solution `sylvesterSol Y X`. -/
-theorem blockTriangular_sylvesterSol (hr : Function.Injective r)
+/-- For an injective ranking, two block triangular matrices with disjoint diagonals
+have nonzero Sylvester determinant. -/
+theorem sylvesterDet_ne_zero_of_blockTriangular (hr : Function.Injective r)
     (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) :
-    (sylvesterSol Y X).BlockTriangular r := by
-  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
-    (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
-  let U : Submodule K (Matrix n n K) :=
-    { carrier := {M | M.BlockTriangular r}, add_mem' := fun ha hb ↦ ha.add hb
-      zero_mem' := BlockTriangular.zero, smul_mem' := fun c _ ha ↦ ha.smul c }
-  have hmaps : ∀ M ∈ U, sylvesterMap Y X M ∈ U := fun M hM ↦ by
-    rw [sylvesterMap_apply]; exact (hY.mul hM).sub (hM.mul hX)
-  have hunit := (isUnit_sylvesterDet_iff_isUnit_mulLeft_sub_mulRight Y X).mp
-    (isUnit_iff_ne_zero.mpr hdet)
-  rw [← sylvesterMap_eq_mulLeft_sub_mulRight] at hunit
-  have hinj : Function.Injective ((sylvesterMap Y X).restrict hmaps) := fun a b hab ↦ Subtype.ext <|
-    ((Module.End.isUnit_iff _).mp hunit).1 (congrArg Subtype.val hab)
-  obtain ⟨⟨M, hM⟩, hMf⟩ := LinearMap.injective_iff_surjective.mp hinj ⟨1, blockTriangular_one⟩
-  exact (eq_sylvesterSol_of_mul_sub_mul_eq hdet
-    (by simpa [sylvesterMap_apply] using congrArg Subtype.val hMf)) ▸ hM
+    sylvesterDet Y X ≠ 0 :=
+  (isUnit_sylvesterDet_of_isCoprime (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
 
-/-- For `BlockTriangular r` matrices with disjoint diagonals, the diagonal entries of
-`sylvesterSol Y X` are `(Y i i - X i i)⁻¹`. -/
+/-- The normalized Sylvester solution of two block triangular matrices is block triangular. -/
+theorem blockTriangular_sylvesterSol (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) :
+    (sylvesterSol Y X).BlockTriangular r := by
+  by_cases hdet : sylvesterDet Y X = 0
+  · rw [sylvesterSol_eq_zero_of_sylvesterDet_eq_zero hdet]
+    exact BlockTriangular.zero
+  let B := blockTriangularSubalgebra K K r
+  let U := B.toSubmodule
+  have hX' : X ∈ B := mem_blockTriangularSubalgebra.mpr hX
+  have hY' : Y ∈ B := mem_blockTriangularSubalgebra.mpr hY
+  have hmaps : ∀ M ∈ U, sylvesterMap Y X M ∈ U := fun M hM ↦ by
+    have hM' : M ∈ B := hM
+    change sylvesterMap Y X M ∈ B
+    rw [sylvesterMap_apply]
+    exact sub_mem (mul_mem hY' hM') (mul_mem hM' hX')
+  have hinj : Function.Injective ((sylvesterMap Y X).restrict hmaps) := fun a b hab ↦ Subtype.ext <|
+    ((sylvesterDet_ne_zero_iff_bijective_sylvesterMap Y X).mp hdet).1 (congrArg Subtype.val hab)
+  obtain ⟨⟨M, hM⟩, hMf⟩ := LinearMap.injective_iff_surjective.mp hinj ⟨1, B.one_mem⟩
+  have hsol := eq_sylvesterSol_of_mul_sub_mul_eq hdet
+    (by simpa [sylvesterMap_apply] using congrArg Subtype.val hMf)
+  exact hsol ▸ mem_blockTriangularSubalgebra.mp (show M ∈ B from hM)
+
+/-- For an injective ranking `r`, the diagonal entries of the Sylvester solution of two
+`BlockTriangular r` matrices with disjoint diagonals are `(Y i i - X i i)⁻¹`. -/
 theorem sylvesterSol_diag_of_blockTriangular (hr : Function.Injective r)
     (hX : X.BlockTriangular r) (hY : Y.BlockTriangular r) (hdisj : ∀ i j, X i i ≠ Y j j) (i : n) :
     sylvesterSol Y X i i = (Y i i - X i i)⁻¹ := by
-  have hdet : sylvesterDet Y X ≠ 0 := (isUnit_sylvesterDet_of_isCoprime
-    (hX.isCoprime_charpoly_of_disjoint_diag hr hY hdisj)).ne_zero
-  have hΛ := blockTriangular_sylvesterSol hr hX hY hdisj
+  have hdet := sylvesterDet_ne_zero_of_blockTriangular hr hX hY hdisj
+  have hΛ := blockTriangular_sylvesterSol hX hY
   have heq := congrFun (congrFun (sylvesterSol_spec hdet) i) i
   have h1 : (Y * sylvesterSol Y X) i i = Y i i * sylvesterSol Y X i i :=
     congrFun (BlockTriangular.diag_mul hr hY hΛ) i

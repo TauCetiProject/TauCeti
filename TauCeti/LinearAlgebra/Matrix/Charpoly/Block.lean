@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
-# The characteristic polynomial of a block-diagonal matrix
+# Characteristic polynomials of block diagonal and block triangular matrices
 
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
@@ -41,6 +41,11 @@ If the entries of `M` vanish between different fibres of a map `b` from the indi
 type, then `M` is block diagonal along `b` and its characteristic polynomial is the product of
 those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
 `b` enters.
+
+For an injective ranking, the characteristic polynomial of a block triangular matrix is the
+product of the diagonal factors `X - C (M i i)` (`Matrix.BlockTriangular.charpoly_eq_prod_diag`).
+Over a field, block triangular matrices for such a ranking with disjoint diagonals have coprime
+characteristic polynomials (`Matrix.BlockTriangular.isCoprime_charpoly_of_disjoint_diag`).
 
 ## Provenance
 
