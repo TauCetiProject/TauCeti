@@ -214,9 +214,8 @@ theorem finrank_hatHomology_glueDualSolidTorus (χ : GlueRegion dualSolidTorus s
     Module.finrank (ZMod 2)
       (glueDualSolidTorus.hatHomology χ
         (hatDifferential_glueDualSolidTorus_comp_self_eq_zero χ)) = 1 := by
-  rw [((glueDualSolidTorus.hatDifferential χ).homologyEquivOfEqZero _
-      (hatDifferential_glueDualSolidTorus χ)).finrank_eq, Module.finrank_finsupp_self,
-    Fintype.card_unique]
+  rw [HeegaardRegionSystem.finrank_hatHomology_of_hatDifferential_eq_zero
+      (hatDifferential_glueDualSolidTorus χ), Fintype.card_unique]
 
 /-! ### Gluing the mirror solid torus -/
 
@@ -306,9 +305,8 @@ theorem finrank_hatHomology_glueMirrorSolidTorus (χ : GlueRegion mirrorSolidTor
     Module.finrank (ZMod 2)
       (glueMirrorSolidTorus.hatHomology χ
         (hatDifferential_glueMirrorSolidTorus_comp_self_eq_zero χ)) = 0 := by
-  rw [((glueMirrorSolidTorus.hatDifferential χ).homologyEquivOfEqZero _
-      (hatDifferential_glueMirrorSolidTorus χ)).finrank_eq, Module.finrank_finsupp_self,
-    Fintype.card_eq_zero]
+  rw [HeegaardRegionSystem.finrank_hatHomology_of_hatDifferential_eq_zero
+      (hatDifferential_glueMirrorSolidTorus χ), Fintype.card_eq_zero]
 
 end BorderedHeegaardRegionSystem
 
