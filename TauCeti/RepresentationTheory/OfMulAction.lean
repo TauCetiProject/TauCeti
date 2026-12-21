@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Rep.Basic
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 
 /-!

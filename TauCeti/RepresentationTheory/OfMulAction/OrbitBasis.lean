@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction
+import TauCeti.Algebra.Module.NatInt
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
@@ -124,7 +125,7 @@ theorem ofMulActionOrbitProjection_single (i : I) (r : R) :
 /-- When every orbit size is a unit in `R`, the orbit projection sends a single term to the
 corresponding multiple of its orbit-average basis vector. -/
 theorem ofMulActionOrbitProjection_single_eq_smul_orbitBasis
-    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)} (i : I) (r : R) :
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)) (i : I) (r : R) :
     ofMulActionOrbitProjection R Γ I (single i r) =
       r • ofMulActionOrbitBasis R Γ I hcard (Quotient.mk (orbitRel Γ I) i) := by
   rw [ofMulActionOrbitProjection_single, ← smul_smul,
@@ -140,7 +141,7 @@ theorem ofMulActionOrbitBasis_repr_projection
   induction x using induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy, Finsupp.mapDomain_add]
-  | single i r => simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard)]
+  | single i r => simp [ofMulActionOrbitProjection_single_eq_smul_orbitBasis hcard]
 
 omit [∀ i : I, Finite (orbit Γ i)] in
 /-- Averaging a constant vector over a finite orbit recovers that vector when the orbit size is a
@@ -151,11 +152,13 @@ private theorem ringInverse_natCard_orbit_smul_sum_const {M : Type*} [AddCommMon
     Ring.inverse (Nat.card (orbit Γ i) : R) • ∑ _y ∈ (orbit Γ i).toFinset, c = c := by
   have hi : IsUnit (Nat.card (orbit Γ i) : R) := by
     simpa only [orbitRel.Quotient.orbit_mk] using hcard ⟦i⟧
-  rw [Finset.sum_const, Set.toFinset_card, ← Nat.card_eq_fintype_card,
-    ← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hi, one_smul]
+  rw [Finset.sum_const, Set.toFinset_card, ← Nat.card_eq_fintype_card]
+  exact Ring.inverse_natCast_smul_nsmul hi c
 
 /-- When every orbit size is a unit in `R`, the orbit projection is the identity on the
-invariant subspace. -/
+invariant subspace. Not `@[simp]`: the hypothesis `hcard` is not in simp normal form
+(`Nat.card_coe_set_eq` simplifies `Nat.card O.orbit` to `O.orbit.ncard`), so `simpNF` rejects
+`@[simp]` here. -/
 theorem ofMulActionOrbitProjection_invariant
     (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
     (w : (ofMulAction R Γ I).invariants) :
@@ -205,7 +208,7 @@ theorem map_ofMulActionOrbitProjection {M : Type*} [AddCommMonoid M] [Module R M
   | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
   | single i r =>
     have hs : single i r = r • single i (1 : R) := by simp
-    rw [ofMulActionOrbitProjection_single_eq_smul_orbitBasis (hcard := hcard),
+    rw [ofMulActionOrbitProjection_single_eq_smul_orbitBasis hcard,
       Submodule.coe_smul, map_smul, hs, map_smul, hav i]
 
 /-- For a cyclic action, orbit projection is the average over any period of the permutation
@@ -249,7 +252,7 @@ theorem ofMulActionOrbitProjection_eq_average (g : Γ)
     simp only [y, ρ, coeff_smul, coeff_sum, Finsupp.mapDomain_smul,
       Finsupp.mapDomain_finsetSum, TauCeti.mapDomain_orbitRel_mk_coeff_ofMulAction,
       Finset.sum_const, Finset.card_range]
-    rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hk, one_smul]
+    exact Ring.inverse_natCast_smul_nsmul hk _
   exact congrArg Subtype.val (hproj.symm.trans (ofMulActionOrbitProjection_invariant hcard ⟨y, hy⟩))
 
 end FiniteOrbit

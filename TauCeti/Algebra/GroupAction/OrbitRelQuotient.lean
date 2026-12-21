@@ -38,8 +38,6 @@ equivariant maps and invariant subsets live in
   representative `Quotient.out` of that orbit.
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
   on `G × U`, then distinct points of `U` lie in distinct orbits.
-* `MulAction.instFiniteOrbit` and `AddAction.instFiniteOrbit`: every orbit of a finite acting type
-  is finite.
 * `TauCeti.MulAction.subsingleton_orbitRelQuotient`: a pretransitive action has at most one
   orbit, so its orbit space is finite.
 * `TauCeti.MulAction.card_orbitRelQuotient_eq_one`: a pretransitive action on a nonempty type
@@ -241,14 +239,6 @@ theorem MulAction.injOn_quotientMk_slice {S : Type*} {σ : S → X} {U : Set S}
   have h1 := hinj (x₁ := (g, s')) (x₂ := (1, s)) ⟨Set.mem_univ _, hs'⟩ ⟨Set.mem_univ _, hs⟩
     (by simpa only [one_smul] using hg)
   exact (Prod.ext_iff.1 h1).2.symm
-
-/-- Every orbit of a finite acting type is finite. Low priority so `Subtype.finite` is tried first
-when the ambient type `α` is already finite. -/
-@[to_additive /-- Every additive orbit of a finite acting type is finite. Low priority so
-`Subtype.finite` is tried first when the ambient type `α` is already finite. -/]
-instance (priority := low) _root_.MulAction.instFiniteOrbit {M α : Type*} [SMul M α] [Finite M]
-    (a : α) : Finite (_root_.MulAction.orbit M a) :=
-  (Set.finite_range fun m : M ↦ m • a).to_subtype
 
 /-- **A pretransitive action has at most one orbit**: Mathlib's
 `MulAction.pretransitive_iff_subsingleton_quotient` as an instance. In particular the orbit space
