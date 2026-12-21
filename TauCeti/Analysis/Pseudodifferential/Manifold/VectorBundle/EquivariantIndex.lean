@@ -352,7 +352,7 @@ section Invariance
 `H^m(M; E)` in `L²(E, μ)`, for `A` the extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` of `P`: the
 form in which the results of `TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace`
 apply. -/
-private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
+theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
     (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
