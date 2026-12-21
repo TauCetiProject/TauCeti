@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Moments.CondVar
 
 /-!
@@ -637,18 +638,10 @@ theorem Martingale.integral_bilin_sub_eq_zero {F G : Type*} [NormedAddCommGroup 
   by_cases hG : CompleteSpace G
   swap
   · exact integral_of_not_completeSpace hG
-  by_cases hint : Integrable (fun ω ↦ B (ξ ω) ((X t - X s) ω)) μ
-  swap
-  · exact integral_undef hint
-  have hzero : μ[X t - X s | ℱ s] =ᵐ[μ] 0 := by
-    simpa only [sub_self] using hX.condExp_sub_ae_eq le_rfl hst
-  have hpull := condExp_bilin_of_aestronglyMeasurable_left B hξ hint
-    ((hX.integrable t).sub (hX.integrable s))
-  have heq : μ[fun ω ↦ B (ξ ω) ((X t - X s) ω) | ℱ s] =ᵐ[μ] 0 := by
-    filter_upwards [hpull, hzero] with ω hp hz
-    simpa [hz] using hp
-  simpa only [Pi.sub_apply, Pi.zero_apply, integral_zero] using
-    (integral_condExp (ℱ.le s)).symm.trans (integral_congr_ae heq)
+  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp B (ℱ.le s) hξ (hX.integrable t)]
+  refine integral_congr_ae ?_
+  filter_upwards [hX.condExp_ae_eq hst] with ω h
+  rw [h]
 
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.

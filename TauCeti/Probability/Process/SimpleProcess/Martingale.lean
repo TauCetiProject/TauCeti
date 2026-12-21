@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.SimpleProcess.ElementaryPredictableSet
 import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Probability.Martingale.Basic
 
 /-!
@@ -18,7 +19,8 @@ time. Conversely this property characterizes martingales among adapted integrabl
 expectation of the elementary integral of the indicator of `(s, t] × A` at time `t` is
 `∫_A (X t - X s)`, and these integrals vanish for all `s ≤ t` and all events `A` known at time `s`
 exactly when `X` is a martingale. In terms of gambling, a game is fair exactly when no bounded
-strategy trading at finitely many times has a nonzero expected gain.
+predictable strategy trading at finitely many deterministic dates has a nonzero expected gain at a
+deterministic time.
 
 ## Main statements
 
@@ -104,7 +106,7 @@ against it have expectation zero at every time. -/
 theorem martingale_iff_integral_integral_real_eq_zero {Y : ι → Ω → ℝ} (hY : StronglyAdapted 𝓕 Y)
     (hint : ∀ t, Integrable (Y t) P) :
     Martingale Y 𝓕 P ↔ ∀ (V : SimpleProcess ℝ 𝓕) (t : ι), ∫ ω, (V ● Y) t ω ∂P = 0 := by
-  have h : ContinuousLinearMap.mul ℝ ℝ = ContinuousLinearMap.lsmul ℝ ℝ := by ext; simp
-  rw [hY.martingale_iff_integral_integral_eq_zero hint, h]
+  simpa only [ContinuousLinearMap.lsmul_eq_mul] using
+    hY.martingale_iff_integral_integral_eq_zero hint
 
 end MeasureTheory.StronglyAdapted

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Elementary predictable sets and their indicators
@@ -19,9 +17,10 @@ at time `s`. Like a simple process, it is a *presentation* of a subset of `ι ×
 elementary predictable sets can describe the same set.
 
 The indicator `1_S e` of an elementary predictable set times a vector `e` is a simple process
-`S.indicator e`. Its elementary integral against a process `X` has expectation
-`∑_{(s, t') ∈ I} ∫_{B_{(s, t')}} B e (X (min t' t) - X (min s t))`. In terms of trading, the
-position `e` is taken on an event known at the start of each interval, and held until its end.
+`S.indicator e`. If `X s` is integrable for every `s ≤ t`, its elementary integral against `X` at
+time `t` has expectation `∑_{(s, t') ∈ I} ∫_{B_{(s, t')}} B e (X (min t' t) - X (min s t))`. In
+terms of trading, the position `e` is taken on an event known at the start of each interval, and
+held until its end.
 
 ## Main definitions
 
@@ -163,17 +162,72 @@ theorem coe_singletonBotProd : (singletonBotProd hA : Set (ι × Ω)) = {⊥} ×
 
 end SingletonBotProd
 
+section IocProd
+
+variable {s t : ι} {A : Set Ω}
+
+open scoped Classical in
+/-- The rectangle `(s, t] × A`, for `A` known at time `s`, as an elementary predictable set. It is
+empty unless `s < t`. -/
+def IocProd (s t : ι) (hA : MeasurableSet[𝓕 s] A) : ElementaryPredictableSet 𝓕 where
+  setBot := ∅
+  I := if s ≤ t then {(s, t)} else ∅
+  set p := if s ≤ t ∧ p = (s, t) then A else ∅
+  le_of_mem_I p hp := by
+    split_ifs at hp with h
+    · rwa [Finset.mem_singleton.1 hp]
+    · simp at hp
+  set_eq_empty p hp := by
+    refine ite_eq_right ?_
+    rintro ⟨h, rfl⟩
+    simp [h] at hp
+  measurableSet_setBot := @MeasurableSet.empty _ (𝓕 ⊥)
+  measurableSet_set p := by
+    split_ifs with h
+    · rwa [h.2]
+    · exact @MeasurableSet.empty _ (𝓕 p.1)
+  pairwiseDisjoint := by split_ifs <;> simp
+
+variable (hA : MeasurableSet[𝓕 s] A)
+
+@[simp] theorem setBot_IocProd : (IocProd s t hA).setBot = ∅ := (rfl)
+
+theorem I_IocProd [Decidable (s ≤ t)] :
+    (IocProd s t hA).I = if s ≤ t then {(s, t)} else ∅ := by
+  simp only [IocProd]
+  congr
+
+theorem set_IocProd (p : ι × ι) [Decidable (s ≤ t ∧ p = (s, t))] :
+    (IocProd s t hA).set p = if s ≤ t ∧ p = (s, t) then A else ∅ := by
+  simp only [IocProd]
+  congr
+
+@[simp]
+theorem coe_IocProd : (IocProd s t hA : Set (ι × Ω)) = Ioc s t ×ˢ A := by
+  classical
+  by_cases h : s ≤ t
+  · simp [coe_def, I_IocProd, set_IocProd, h]
+  · simp [coe_def, I_IocProd, h, Ioc_eq_empty fun h' ↦ h h'.le]
+
+end IocProd
+
 /-! ### Indicators as simple processes -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+omit [NormedSpace ℝ E] in
+/-- A rectangle of `S` with a nonzero indicator belongs to the index of `S`. -/
+private theorem mem_I_of_indicator_ne_zero (S : ElementaryPredictableSet 𝓕) (e : E) (p : ι × ι)
+    (hp : ((S.set p).indicator fun _ ↦ e) ≠ 0) : p ∈ S.I := by
+  by_contra h
+  exact hp (by rw [S.set_eq_empty p h, indicator_empty, Pi.zero_def])
 
 /-- The indicator `1_S e` of an elementary predictable set times a vector, as a simple process:
 its value at `⊥` is `1_{S.setBot} e` and its height on `(s, t]` is `1_{S.set (s, t)} e`. -/
 def indicator (S : ElementaryPredictableSet 𝓕) (e : E) : SimpleProcess E 𝓕 where
   valueBot := S.setBot.indicator fun _ ↦ e
-  value := Finsupp.onFinset S.I (fun p ↦ (S.set p).indicator fun _ ↦ e) fun p hp ↦ by
-    by_contra h
-    exact hp (by rw [S.set_eq_empty p h, indicator_empty, Pi.zero_def])
+  value := Finsupp.onFinset S.I (fun p ↦ (S.set p).indicator fun _ ↦ e)
+    (S.mem_I_of_indicator_ne_zero e)
   le_of_mem_support_value p hp := S.le_of_mem_I p (Finsupp.support_onFinset_subset hp)
   stronglyMeasurable_valueBot := stronglyMeasurable_const.indicator S.measurableSet_setBot
   stronglyMeasurable_value' p _ := stronglyMeasurable_const.indicator (S.measurableSet_set p)
@@ -192,10 +246,8 @@ theorem value_indicator (S : ElementaryPredictableSet 𝓕) (e : E) (p : ι × �
 
 /-- The heights of `S.indicator e` are supported on the index of `S`. -/
 theorem support_value_indicator_subset (S : ElementaryPredictableSet 𝓕) (e : E) :
-    (S.indicator e).value.support ⊆ S.I := by
-  intro p hp
-  by_contra h
-  simp [S.set_eq_empty p h, ← Pi.zero_def] at hp
+    (S.indicator e).value.support ⊆ S.I :=
+  Finsupp.support_onFinset_subset (hf := S.mem_I_of_indicator_ne_zero e)
 
 /-- The process of `S.indicator e` is the indicator of the set described by `S`, times `e`. -/
 theorem indicator_apply (S : ElementaryPredictableSet 𝓕) (e : E) (t : ι) (ω : Ω) :
@@ -203,9 +255,9 @@ theorem indicator_apply (S : ElementaryPredictableSet 𝓕) (e : E) (t : ι) (ω
   rcases eq_or_ne t ⊥ with rfl | ht
   · rw [SimpleProcess.apply_bot, valueBot_indicator]
     exact indicator_eq_indicator bot_mem_coe_iff.symm rfl
-  rw [SimpleProcess.apply_of_ne_bot _ ht,
-    Finset.sum_subset (S.support_value_indicator_subset e) fun p _ hp ↦ by
-      simp [Finsupp.notMem_support_iff.1 hp]]
+  rw [SimpleProcess.apply_of_ne_bot _ ht]
+  refine (Finsupp.onFinset_sum (g := fun p v ↦ (Ioc p.1 p.2).indicator (fun _ ↦ v ω) t)
+    (S.mem_I_of_indicator_ne_zero e) (by simp)).trans ?_
   -- away from `⊥`, at most one of the disjoint rectangles contains `(t, ω)`
   have hS : (t, ω) ∈ (S : Set (ι × Ω)) ↔ (t, ω) ∈ ⋃ p ∈ S.I, Ioc p.1 p.2 ×ˢ S.set p := by
     simp only [mem_coe_iff, ht, false_and, false_or, mem_iUnion₂, mem_prod, exists_prop]
@@ -238,48 +290,6 @@ theorem measurableSet_predictable (S : ElementaryPredictableSet 𝓕) :
     (S.I.measurableSet_biUnion fun p _ ↦
       measurableSet_predictable_Ioc_prod p.1 p.2 (S.measurableSet_set p))
 
-section IocProd
-
-variable {s t : ι} {A : Set Ω}
-
-/-- The rectangle `(s, t] × A`, for `A` known at time `s`, as an elementary predictable set. It is
-empty if `t < s`. -/
-def IocProd (s t : ι) (hA : MeasurableSet[𝓕 s] A) : ElementaryPredictableSet 𝓕 where
-  setBot := ∅
-  I := if s ≤ t then {(s, t)} else ∅
-  set p := if s ≤ t ∧ p = (s, t) then A else ∅
-  le_of_mem_I p hp := by
-    split_ifs at hp with h
-    · rwa [Finset.mem_singleton.1 hp]
-    · simp at hp
-  set_eq_empty p hp := by
-    refine ite_eq_right ?_
-    rintro ⟨h, rfl⟩
-    simp [h] at hp
-  measurableSet_setBot := @MeasurableSet.empty _ (𝓕 ⊥)
-  measurableSet_set p := by
-    split_ifs with h
-    · rwa [h.2]
-    · exact @MeasurableSet.empty _ (𝓕 p.1)
-  pairwiseDisjoint := by split_ifs <;> simp
-
-variable (hA : MeasurableSet[𝓕 s] A)
-
-@[simp] theorem setBot_IocProd : (IocProd s t hA).setBot = ∅ := (rfl)
-
-theorem I_IocProd : (IocProd s t hA).I = if s ≤ t then {(s, t)} else ∅ := (rfl)
-
-theorem set_IocProd (p : ι × ι) :
-    (IocProd s t hA).set p = if s ≤ t ∧ p = (s, t) then A else ∅ := (rfl)
-
-@[simp]
-theorem coe_IocProd : (IocProd s t hA : Set (ι × Ω)) = Ioc s t ×ˢ A := by
-  rcases le_or_gt s t with h | h
-  · simp [coe_def, I_IocProd, set_IocProd, h]
-  · simp [coe_def, I_IocProd, h.not_ge, Ioc_eq_empty h.not_gt]
-
-end IocProd
-
 /-! ### The elementary integral of an indicator -/
 
 variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -294,8 +304,9 @@ theorem integral_indicator_apply (S : ElementaryPredictableSet 𝓕) (e : E) (X 
     (ω : Ω) :
     (S.indicator e ●[B] X) t ω = ∑ p ∈ S.I,
       (S.set p).indicator (fun ω ↦ B e (X (min p.2 t) ω - X (min p.1 t) ω)) ω := by
-  rw [SimpleProcess.integral_apply, Finset.sum_subset (S.support_value_indicator_subset e)
-    fun p _ hp ↦ by simp [Finsupp.notMem_support_iff.1 hp]]
+  rw [SimpleProcess.integral_apply]
+  refine (Finsupp.onFinset_sum (g := fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω))
+    (S.mem_I_of_indicator_ne_zero e) (by simp)).trans ?_
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   by_cases hω : ω ∈ S.set p <;> simp [hω]
 
