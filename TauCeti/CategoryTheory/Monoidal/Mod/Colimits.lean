@@ -190,7 +190,9 @@ noncomputable def cocone : Cocone F where
       naturality := fun i j f ↦ hom_ext _ _ (by
         dsimp only [comp_hom', Hom.mk'_hom, Functor.const_obj_obj, Functor.const_obj_map,
           id_hom']
-        exact (c.w f).trans (Category.comp_id _).symm) }
+        -- `(F ⋙ forget A).map f` is `(F.map f).hom` by `Functor.comp_map` and `forget_map`.
+        have hw : (F.map f).hom ≫ c.ι.app j = c.ι.app i := c.w f
+        exact hw.trans (Category.comp_id _).symm) }
 
 /-- The point of the lifted cocone is `c.pt` equipped with the induced action `action F c hc`. -/
 theorem cocone_pt : (cocone F c hc).pt = { X := c.pt, mod := action F c hc } := (rfl)
@@ -208,7 +210,10 @@ theorem cocone_ι_hom (j : J) :
 
 /-- Forgetting the lifted cocone recovers the specified underlying cocone. -/
 noncomputable def forgetCoconeIso : (forget A).mapCocone (cocone F c hc) ≅ c :=
-  Cocone.ext (Iso.refl _) fun j ↦ cocone_ι_hom F c hc j
+  Cocone.ext (Iso.refl _) fun j ↦ by
+    dsimp only [Functor.mapCocone_ι_app, forget_map, Iso.refl_hom]
+    -- `eqToHom (cocone_pt_X F c hc)` reduces to `𝟙 c.pt` by `eqToHom_refl`.
+    exact cocone_ι_hom F c hc j
 
 /-- The forward map of `forgetCoconeIso` is the carrier transport. -/
 @[simp]
