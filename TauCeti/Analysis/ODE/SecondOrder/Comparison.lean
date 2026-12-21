@@ -22,7 +22,7 @@ allows a zeroth-order coefficient bounded above by an exponential change of vari
 * `TauCeti.le_of_bvpOperator_le_bvpOperator`: the weak comparison principle.
 * `TauCeti.nonneg_of_bvpOperator_neg`: strict comparison, for an arbitrary drift.
 * `TauCeti.nonneg_of_bvpOperator_nonpos_of_four_mul_le_sq`,
-  `TauCeti.abs_le_of_abs_bvpOperator_le_neg`: comparison for drift `a ≥ α` and a zeroth-order
+  `TauCeti.abs_le_of_abs_bvpOperator_le_neg`: comparison for drift `a ≥ α ≥ 0` and a zeroth-order
   coefficient `b ≤ B` of either sign, when `4 ε B ≤ α²`.
 * `TauCeti.abs_le_of_convection`, `TauCeti.abs_le_of_dissipative`,
   `TauCeti.abs_le_of_convection_of_small`: stability estimates.
@@ -236,6 +236,14 @@ theorem abs_le_of_dissipative {β R : ℝ} {w : ℝ → ℝ} (hlr : l < r) (hε 
   have h₃ : 0 < β * δ := mul_pos hβ hδ
   nlinarith
 
+/-- Upper bound on the zeroth-order coefficient after the exponential change of unknown. -/
+private theorem shiftedCoeff_le {α B x : ℝ} (hε : 0 < ε) (hα : 0 ≤ α) (ha : α ≤ a x)
+    (hb : b x ≤ B) :
+    ε * (α / (2 * ε)) ^ 2 - a x * (α / (2 * ε)) + b x ≤ B - α ^ 2 / (4 * ε) := by
+  calc
+    _ ≤ ε * (α / (2 * ε)) ^ 2 - α * (α / (2 * ε)) + B := by gcongr
+    _ = _ := by field_simp; ring
+
 /-- **Comparison for a zeroth-order term of either sign.** Let `ε > 0`, `a ≥ α ≥ 0` and `b ≤ B` on
 `(l, r)`, with `4 ε B ≤ α²`. A function `u` continuous on `[l, r]` and `C²` on `(l, r)` with
 `bvpOperator ε a b u ≤ 0` there, `u l ≥ 0` and `u r ≥ 0` is nonnegative on `[l, r]`. No upper bound
@@ -257,12 +265,8 @@ theorem nonneg_of_bvpOperator_nonpos_of_four_mul_le_sq {α B : ℝ} (hε : 0 < �
     dsimp only [C]
     linarith
   have hb' (y : ℝ) (hy : y ∈ Ioo l r) : ε * k ^ 2 - a y * k + b y ≤ 0 := by
-    have hk0 : 0 ≤ k := by positivity
-    have h₁ := mul_le_mul_of_nonneg_right (haα y hy) hk0
-    have h₂ : 4 * ε * (ε * k ^ 2) = α ^ 2 := by rw [← hk]; ring
-    have h₃ : 4 * ε * (α * k) = 2 * α ^ 2 := by rw [← hk]; ring
-    have h₄ : 4 * ε * (ε * k ^ 2 - α * k + B) ≤ 0 := by linarith
-    linarith [nonpos_of_mul_nonpos_right h₄ (by positivity), hbB y hy]
+    refine (shiftedCoeff_le hε hα (haα y hy) (hbB y hy)).trans (sub_nonpos.2 ?_)
+    exact (le_div_iff₀ (by positivity)).2 (by linarith)
   have hwu (y : ℝ) (hy : y ∈ Ioo l r) :
       ContDiffAt ℝ 2 (fun y ↦ Real.exp (k * y + 0) * u y) y :=
     (by fun_prop : ContDiffAt ℝ 2 (fun y : ℝ ↦ Real.exp (k * y + 0)) y).mul (hu' y hy)
@@ -293,7 +297,8 @@ theorem nonneg_of_bvpOperator_nonpos_of_four_mul_le_sq {α B : ℝ} (hε : 0 < �
   simpa [div_mul_cancel₀ _ (hC x hx).ne'] using hpert (η / (C - (x - l) ^ 2)) (div_pos hη (hC x hx))
 
 /-- **Comparison with a barrier, for a zeroth-order term of either sign.** Let `ε > 0`, `a ≥ α ≥ 0`
-and `b ≤ B` on `(l, r)`, with `4 ε B ≤ α²`. If `|bvpOperator ε a b w| ≤ -bvpOperator ε a b ψ` on
+and `b ≤ B` on `(l, r)`, with `4 ε B ≤ α²`. Suppose `w` and `ψ` are continuous on
+`[l, r]` and `C²` on `(l, r)`. If `|bvpOperator ε a b w| ≤ -bvpOperator ε a b ψ` on
 `(l, r)` and `|w| ≤ ψ` at `l` and `r`, then `|w| ≤ ψ` on `[l, r]`. -/
 theorem abs_le_of_abs_bvpOperator_le_neg {α B : ℝ} {w ψ : ℝ → ℝ} (hε : 0 < ε) (hα : 0 ≤ α)
     (haα : ∀ x ∈ Ioo l r, α ≤ a x) (hbB : ∀ x ∈ Ioo l r, b x ≤ B) (hB : 4 * ε * B ≤ α ^ 2)
@@ -315,26 +320,25 @@ theorem abs_le_of_abs_bvpOperator_le_neg {α B : ℝ} {w ψ : ℝ → ℝ} (hε 
   exact abs_le.2 ⟨neg_le_iff_add_nonneg.2 h₂, sub_nonneg.1 h₁⟩
 
 /-- The layer function `e^{-κ y + d}` with `κ = α / (2 ε)` satisfies
-`bvpOperator ε a b (8 ε / α² e^{-κ y + d}) ≤ -e^{-κ y + d}` where `a ≥ α` and `b ≤ B`, provided
-`8 ε B ≤ α²`. -/
+`bvpOperator ε a b (8 ε / α² e^{-κ y + d}) ≤ -e^{-κ y + d}` where `a ≥ α > 0` and `b ≤ B`,
+provided `ε > 0` and `8 ε B ≤ α²`. -/
 private theorem bvpOperator_layer_le {α B x d : ℝ} (hε : 0 < ε) (hα : 0 < α) (ha : α ≤ a x)
     (hb : b x ≤ B) (hB : 8 * ε * B ≤ α ^ 2) :
     8 * ε / α ^ 2 * bvpOperator ε a b (fun y ↦ Real.exp (-(α / (2 * ε)) * y + d)) x ≤
       -Real.exp (-(α / (2 * ε)) * x + d) := by
   have hc : ε * (-(α / (2 * ε))) ^ 2 + a x * -(α / (2 * ε)) + b x ≤ -(α ^ 2 / (8 * ε)) := by
-    have h₁ := mul_le_mul_of_nonneg_right ha (show 0 ≤ α / (2 * ε) by positivity)
-    have h₂ : ε * (α / (2 * ε)) ^ 2 = 2 * (α ^ 2 / (8 * ε)) := by field_simp; norm_num
-    have h₃ : α * (α / (2 * ε)) = 4 * (α ^ 2 / (8 * ε)) := by field_simp; norm_num
-    have h₄ : B ≤ α ^ 2 / (8 * ε) := (le_div_iff₀ (by positivity)).2 (by linarith)
-    rw [neg_sq]
+    rw [neg_sq, mul_neg, ← sub_eq_add_neg]
+    refine (shiftedCoeff_le hε hα.le ha hb).trans ?_
+    have h₁ : B ≤ α ^ 2 / (8 * ε) := (le_div_iff₀ (by positivity)).2 (by linarith)
+    have h₂ : α ^ 2 / (4 * ε) = 2 * (α ^ 2 / (8 * ε)) := by field_simp; norm_num
     linarith
   rw [bvpOperator_exp]
   calc _ ≤ 8 * ε / α ^ 2 * (-(α ^ 2 / (8 * ε)) * Real.exp (-(α / (2 * ε)) * x + d)) := by gcongr
     _ = _ := by field_simp
 
 /-- The decreasing exponential `e^{k (r - y)}` with `k = (B + 1) / α` satisfies
-`bvpOperator ε a b (2 e^{k (r - y)}) ≤ -1` at `x ≤ r` where `a ≥ α` and `b ≤ B`, provided
-`ε ≤ α² / (2 (B + 1)²)`. -/
+`bvpOperator ε a b (2 e^{k (r - y)}) ≤ -1` at `x ≤ r` where `a ≥ α > 0` and `b ≤ B`,
+provided `B ≥ 0` and `ε ≤ α² / (2 (B + 1)²)`. -/
 private theorem two_mul_bvpOperator_exp_le {α B x : ℝ} (hα : 0 < α) (ha : α ≤ a x)
     (hB : 0 ≤ B) (hb : b x ≤ B) (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2)) (hx : x ≤ r) :
     2 * bvpOperator ε a b (fun y ↦ Real.exp (-((B + 1) / α) * y + (B + 1) / α * r)) x ≤ -1 := by
@@ -352,7 +356,8 @@ private theorem two_mul_bvpOperator_exp_le {α B x : ℝ} (hα : 0 < α) (ha : �
   linarith [mul_le_mul_of_nonneg_right hc (zero_le_one.trans he)]
 
 /-- **Stability with a layer term in the residual.** Let `a ≥ α > 0` and `b ≤ B`, with `B ≥ 0`, on
-`(l, r)`, and `0 < ε ≤ α² / (2 (B + 1)²)`. If
+`(l, r)`, and `0 < ε ≤ α² / (2 (B + 1)²)`.
+Suppose `w` is continuous on `[l, r]` and `C²` on `(l, r)`. If
 `|bvpOperator ε a b w x| ≤ P + Q e^{-α (x - l)/(2 ε)}` on `(l, r)` with `P, Q ≥ 0`, then on `[l, r]`
 `|w x| ≤ e^{(B + 1) (r - x)/α} (max (|w l|, |w r|) + 2 P) + (8 ε / α²) Q e^{-α (x - l)/(2 ε)}`.
 The layer term contributes to the bound with an additional factor `ε`. -/
@@ -407,7 +412,7 @@ theorem abs_le_of_convection_of_small_of_layer {α B P Q : ℝ} {w : ℝ → ℝ
   linarith [h₃]
 
 /-- Stability for `a ≥ α > 0` and `b ≤ B`, with `B ≥ 0`, on `(l, r)` when
-`ε ≤ α² / (2 (B + 1)²)`. The exponential weight is normalized at `l`, and the bound
+`ε ≤ α² / (2 (B + 1)²)`. The exponential weight is normalized at `r`, and the bound
 is `exp ((B + 1) / α * (r - l))` times the boundary and residual bound. -/
 theorem abs_le_of_convection_of_small {α B R : ℝ} {w : ℝ → ℝ}
     (hlr : l < r) (hε : 0 < ε) (hα : 0 < α) (haα : ∀ x ∈ Ioo l r, α ≤ a x)
