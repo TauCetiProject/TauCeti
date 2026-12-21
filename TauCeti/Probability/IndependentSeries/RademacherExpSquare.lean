@@ -48,7 +48,7 @@ theorem integrable_exp_mul_norm_sq_of_hasLaw_rademacherMeasure_of_tendsto_eLpNor
   obtain ⟨-, h2⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure ha x hp two_pos h
   refine hi.integrable_exp_mul_norm_sq_of_momentBound_of_tendsto_eLpNorm_partialSum_sub ha
-    Measure.isUnitLaw_rademacherMeasure.memLp_id_top 1 (fun q hq ↦ ?_) x
+    (HasLaw.id.memLp_rademacherMeasure ∞) 1 (fun q hq ↦ ?_) x
     (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
   have hb := TauCeti.momentBound_rademacherMeasure_sqrt (E := E) one_lt_two hq
   rw [ENNReal.ofReal_ofNat, show (2 : ℝ) - 1 = 1 by norm_num, div_one] at hb
