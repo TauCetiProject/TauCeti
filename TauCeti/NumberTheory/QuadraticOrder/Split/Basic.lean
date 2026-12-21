@@ -6,6 +6,8 @@ Authors: Wentao Li
 module
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
 public import TauCeti.NumberTheory.QuadraticOrder.Product
+import Mathlib.Algebra.Algebra.Hom.Rat
+import TauCeti.Algebra.QuadraticAlgebra.Split
 import TauCeti.Data.Int.MulPred
 
 /-!
@@ -71,7 +73,7 @@ private theorem coe_shift (s : ℤ) :
   ring
 
 /-- The first rational coordinate of `equivProductOfSq` evaluates at the root `s`. -/
-theorem coe_equivProductOfSq_fst (s : ℤ) (hs : s ≠ 0)
+@[simp] theorem coe_equivProductOfSq_fst (s : ℤ) (hs : s ≠ 0)
     (z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)) :
     ((equivProductOfSq s hs z : ℤ × ℤ).1 : ℚ) =
       (z : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0).re +
@@ -82,7 +84,7 @@ theorem coe_equivProductOfSq_fst (s : ℤ) (hs : s ≠ 0)
   ring
 
 /-- The second rational coordinate of `equivProductOfSq` evaluates at the root `-s`. -/
-theorem coe_equivProductOfSq_snd (s : ℤ) (hs : s ≠ 0)
+@[simp] theorem coe_equivProductOfSq_snd (s : ℤ) (hs : s ≠ 0)
     (z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)) :
     ((equivProductOfSq s hs z : ℤ × ℤ).2 : ℚ) =
       (z : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0).re -
@@ -105,78 +107,80 @@ theorem equivProductOfSq_commutes {F : Type*} (s : ℤ) (hs : s ≠ 0)
         ((equivProductOfSq s hs z : ℤ × ℤ).2 : ℚ)) := by
   rw [← re_smul_add_im_smul (z : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0),
     map_add, map_rat_smul, map_rat_smul, map_one, hf]
-  ext <;> simp [coe_equivProductOfSq_fst, coe_equivProductOfSq_snd, mul_comm, sub_eq_add_neg]
+  ext <;> simp [mul_comm, sub_eq_add_neg]
 
-private theorem map_toSubalgebra_of_eq (s : ℤ)
-    (e : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 ≃ₐ[ℚ] ℚ × ℚ)
-    (he : e ω = ((s : ℚ), -(s : ℚ))) :
-    (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map
-      (e.toAlgHom.restrictScalars ℤ) =
+private theorem map_swap_productSubalgebra (s : ℤ) :
+    ((productSubalgebra s).map
+      (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ))).map
+        (AlgHom.prod (AlgHom.snd ℤ ℚ ℚ) (AlgHom.fst ℤ ℚ ℚ)) =
       (productSubalgebra s).map
         (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
-  have hs : s ≠ 0 := by
-    rintro rfl
-    have h : (ω : QuadraticAlgebra ℚ ((0 ^ 2 : ℤ) : ℚ) 0) = 0 :=
-      e.injective (by rw [he, map_zero]; simp)
-    exact one_ne_zero (congrArg QuadraticAlgebra.im h)
+  have hswap (v : ℤ × ℤ) : v.swap ∈ productSubalgebra s ↔ v ∈ productSubalgebra s := by
+    simp [dvd_sub_comm]
   ext y
-  rw [Subalgebra.mem_map, Subalgebra.mem_map]
+  simp only [Subalgebra.mem_map]
   constructor
-  · rintro ⟨x, hx, rfl⟩
-    let z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega) := ⟨x, hx⟩
-    exact ⟨(equivProductOfSq s hs z : ℤ × ℤ), (equivProductOfSq s hs z).property,
-      (equivProductOfSq_commutes s hs e he z).symm⟩
+  · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
+    refine ⟨v.swap, (hswap v).mpr hv, ?_⟩
+    ext <;> simp [AlgHom.prodMap]
   · rintro ⟨v, hv, rfl⟩
-    obtain ⟨z, hz⟩ := (equivProductOfSq s hs).surjective ⟨v, hv⟩
-    refine ⟨z, z.property, ?_⟩
-    have hvz : (equivProductOfSq s hs z : ℤ × ℤ) = v := congrArg Subtype.val hz
-    rw [← hvz]
-    exact equivProductOfSq_commutes s hs e he z
+    refine ⟨(AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) v.swap,
+      ⟨v.swap, (hswap v).mpr hv, rfl⟩, ?_⟩
+    ext <;> simp [AlgHom.prodMap]
 
-/-- Any rational splitting identifies the embedded canonical order with the embedded congruence
-product order. -/
+/-- Any injective `ℤ`-algebra map from the rational square-discriminant algebra into `ℚ × ℚ`
+(in particular any rational splitting such as Mathlib's `QuadraticAlgebra.algEquivProdOfDiscrSq`)
+identifies the embedded canonical order with the embedded congruence product order. -/
 theorem map_toSubalgebra_of_sq (s : ℤ)
-    (e : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 ≃ₐ[ℚ] ℚ × ℚ) :
-    (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map
-      (e.toAlgHom.restrictScalars ℤ) =
+    (f : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 →ₐ[ℤ] ℚ × ℚ)
+    (hf : Function.Injective f) :
+    (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map f =
       (productSubalgebra s).map
         (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
-  have hω := congrArg e (omega_mul_omega_eq_add (R := ℚ) (a := ((s ^ 2 : ℤ) : ℚ)) (b := 0))
-  have h1 : (e ω).1 ^ 2 = (s : ℚ) ^ 2 := by simpa [sq] using congrArg Prod.fst hω
-  have h2 : (e ω).2 ^ 2 = (s : ℚ) ^ 2 := by simpa [sq] using congrArg Prod.snd hω
-  have hne : (e ω).1 ≠ (e ω).2 := by
-    intro heq
-    have h10 := congrArg e (re_smul_add_im_smul (e.symm (1, 0)))
-    simp only [AlgEquiv.apply_symm_apply, map_add, map_smul, map_one, Prod.ext_iff,
-      Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Prod.fst_one, Prod.snd_one,
-      smul_eq_mul, mul_one, heq] at h10
-    exact one_ne_zero (h10.1.symm.trans h10.2)
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1 with h1' | h1' <;>
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp h2 with h2' | h2'
-  · exact (hne (h1'.trans h2'.symm)).elim
-  · exact map_toSubalgebra_of_eq s e (Prod.ext h1' h2')
-  · let sw : (ℚ × ℚ) ≃ₐ[ℚ] (ℚ × ℚ) := { RingEquiv.prodComm with map_smul' := fun _ _ ↦ rfl }
-    have hsw : ((productSubalgebra s).map
-        (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ))).map
-          (sw.toAlgHom.restrictScalars ℤ) =
+  have hmap (g : QuadraticAlgebra ℚ ((s ^ 2 : ℤ) : ℚ) 0 →ₐ[ℤ] ℚ × ℚ)
+      (hg : Function.Injective g) (hgω : g ω = ((s : ℚ), -(s : ℚ))) :
+      (toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega)).map g =
         (productSubalgebra s).map
           (AlgHom.prodMap (Algebra.ofId ℤ ℚ) (Algebra.ofId ℤ ℚ)) := by
-      have hswap (v : ℤ × ℤ) : v.swap ∈ productSubalgebra s ↔ v ∈ productSubalgebra s := by
-        simp [dvd_sub_comm]
-      ext y
-      simp only [Subalgebra.mem_map]
-      constructor
-      · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-        exact ⟨v.swap, (hswap v).mpr hv, rfl⟩
-      · rintro ⟨v, hv, rfl⟩
-        exact ⟨(v.2, v.1), ⟨v.swap, (hswap v).mpr hv, rfl⟩, rfl⟩
-    have hcomp : (sw.toAlgHom.restrictScalars ℤ).comp
-        ((e.trans sw).toAlgHom.restrictScalars ℤ) = e.toAlgHom.restrictScalars ℤ := by
-      ext x <;> rfl
-    have h' := congrArg (Subalgebra.map (sw.toAlgHom.restrictScalars ℤ))
-      (map_toSubalgebra_of_eq s (e.trans sw) (Prod.ext h2' h1'))
-    rwa [Subalgebra.map_map, hcomp, hsw] at h'
-  · exact (hne (h1'.trans h2'.symm)).elim
+    have hs : s ≠ 0 := by
+      rintro rfl
+      have h : (ω : QuadraticAlgebra ℚ ((0 ^ 2 : ℤ) : ℚ) 0) = 0 :=
+        hg (by rw [hgω, map_zero]; simp)
+      exact one_ne_zero (congrArg QuadraticAlgebra.im h)
+    ext y
+    rw [Subalgebra.mem_map, Subalgebra.mem_map]
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      let z : toSubalgebra (s ^ 2) (by rw [Int.sq_emod_four]; omega) := ⟨x, hx⟩
+      exact ⟨(equivProductOfSq s hs z : ℤ × ℤ), (equivProductOfSq s hs z).property,
+        (equivProductOfSq_commutes s hs g hgω z).symm⟩
+    · rintro ⟨v, hv, rfl⟩
+      obtain ⟨z, hz⟩ := (equivProductOfSq s hs).surjective ⟨v, hv⟩
+      refine ⟨z, z.property, ?_⟩
+      have hvz : (equivProductOfSq s hs z : ℤ × ℤ) = v := congrArg Subtype.val hz
+      rw [← hvz]
+      exact equivProductOfSq_commutes s hs g hgω z
+  let fℚ := f.toRingHom.toRatAlgHom
+  have hfℚ : Function.Injective fℚ := fun x y h ↦ hf h
+  have htr : (f ω).1 + (f ω).2 = 0 := by
+    simpa [fℚ] using (trace_eq_fst_add_snd_of_algHom_prod fℚ hfℚ ω).symm
+  have h2 : (f ω).2 = -(f ω).1 := eq_neg_of_add_eq_zero_right htr
+  have hnm : (f ω).1 * (f ω).2 = -((s ^ 2 : ℤ) : ℚ) := by
+    simpa [fℚ, norm_def] using (norm_eq_fst_mul_snd_of_algHom_prod fℚ hfℚ ω).symm
+  have h1 : (f ω).1 ^ 2 = (s : ℚ) ^ 2 := by
+    rw [h2] at hnm
+    push_cast at hnm
+    linear_combination -hnm
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h1 with h1' | h1'
+  · exact hmap f hf (Prod.ext h1' (by rw [h2, h1']))
+  · let sw := AlgHom.prod (AlgHom.snd ℤ ℚ ℚ) (AlgHom.fst ℤ ℚ ℚ)
+    have hsw_inj : Function.Injective sw :=
+      Function.LeftInverse.injective (g := sw) fun p ↦ by ext <;> simp [sw]
+    have hcomp : sw.comp (sw.comp f) = f := by
+      ext x <;> simp [sw]
+    have h' := congrArg (Subalgebra.map sw)
+      (hmap (sw.comp f) (hsw_inj.comp hf) (by ext <;> simp [sw, h2, h1']))
+    rwa [Subalgebra.map_map, hcomp, map_swap_productSubalgebra] at h'
 
 /-- The unit group of the square-discriminant order has cardinality four when `s ∣ 2`,
 and two otherwise. -/

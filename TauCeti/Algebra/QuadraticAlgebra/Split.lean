@@ -5,6 +5,7 @@ Authors: Wentao Li
 -/
 module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
+import Mathlib.Algebra.QuadraticAlgebra.AlgHom
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
 
@@ -19,8 +20,8 @@ The construction reuses Mathlib's change of generator and the elementary splitti
 When `2` is invertible and `a` is the square of a unit `u`, the roots of
 `QuadraticAlgebra R a 0` are `u` and `-u`. Its inverse splitting uses the half-sum and
 rescaled half-difference. None of these maps requires a field hypothesis on `R`. Under any
-splitting `QuadraticAlgebra R a b ≃ₐ[R] R × R`, the norm becomes the product of the two
-coordinates, the trace becomes their sum, and the quadratic involution exchanges them.
+injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the norm becomes the product of
+the two coordinates, the trace becomes their sum, and the quadratic involution exchanges them.
 -/
 
 public section
@@ -109,52 +110,44 @@ theorem algEquivProdOfSq_symm_apply [Invertible (2 : R)] {a : R} (u : Rˣ)
   · linear_combination -z.1 * invOf_mul_self (2 : R)
   · linear_combination -z.2 * invOf_mul_self (2 : R)
 
-private theorem algEquiv_prod_apply {a b : R} (e : QuadraticAlgebra R a b ≃ₐ[R] R × R)
-    (z : QuadraticAlgebra R a b) :
-    e z = (z.re + (e ω).1 * z.im, z.re + (e ω).2 * z.im) := by
-  rw [← re_smul_add_im_smul z, map_add, map_smul, map_smul, map_one]
-  ext <;> simp [mul_comm]
+/-- Under any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the norm is the
+product of the two coordinates. -/
+theorem norm_eq_fst_mul_snd_of_algHom_prod {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    norm z = (f z).1 * (f z).2 := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  rw [← norm_algHom g (algEquivProdOfIdempotent.symm.injective.comp hf) z]
+  simp [g, norm_def]
+  ring
 
-private theorem eq_roots_of_algEquiv_prod {a b : R} (e : QuadraticAlgebra R a b ≃ₐ[R] R × R) :
-    a = -((e ω).1 * (e ω).2) ∧ b = (e ω).1 + (e ω).2 := by
-  have hunit : ((e ω).1 - (e ω).2) * (e.symm (1, 0)).im = 1 := by
-    have h10 := algEquiv_prod_apply e (e.symm (1, 0))
-    rw [AlgEquiv.apply_symm_apply] at h10
-    linear_combination congrArg Prod.fst h10.symm - congrArg Prod.snd h10.symm
-  have hsq : e (ω * ω) = e (a • 1 + b • ω) := congrArg e omega_mul_omega_eq_add
-  rw [map_mul, map_add, map_smul, map_smul, map_one] at hsq
-  have hr : (e ω).1 * (e ω).1 = a + b * (e ω).1 := by
-    simpa [mul_comm] using congrArg Prod.fst hsq
-  have hs : (e ω).2 * (e ω).2 = a + b * (e ω).2 := by
-    simpa [mul_comm] using congrArg Prod.snd hsq
-  have hb : b = (e ω).1 + (e ω).2 := by
-    linear_combination ((e ω).1 + (e ω).2 - b) * hunit - (e.symm (1, 0)).im * (hr - hs)
-  exact ⟨by linear_combination -hr - (e ω).1 * hb, hb⟩
+/-- Under any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R`, the trace is the
+sum of the two coordinates. -/
+theorem trace_eq_fst_add_snd_of_algHom_prod {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    trace z = (f z).1 + (f z).2 := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  rw [← trace_algHom g (algEquivProdOfIdempotent.symm.injective.comp hf) z]
+  simp [g, trace_def]
+  ring
 
-/-- Under any splitting `QuadraticAlgebra R a b ≃ₐ[R] R × R`, the norm is the product of the
-two coordinates. -/
-theorem norm_eq_fst_mul_snd_of_algEquiv_prod {a b : R} (e : QuadraticAlgebra R a b ≃ₐ[R] R × R)
-    (z : QuadraticAlgebra R a b) :
-    norm z = (e z).1 * (e z).2 := by
-  obtain ⟨ha, hb⟩ := eq_roots_of_algEquiv_prod e
-  rw [algEquiv_prod_apply e z, norm_def]
-  linear_combination (-z.im * z.im) * ha + (z.re * z.im) * hb
-
-/-- Under any splitting `QuadraticAlgebra R a b ≃ₐ[R] R × R`, the trace is the sum of the
-two coordinates. -/
-theorem trace_eq_fst_add_snd_of_algEquiv_prod {a b : R} (e : QuadraticAlgebra R a b ≃ₐ[R] R × R)
-    (z : QuadraticAlgebra R a b) :
-    trace z = (e z).1 + (e z).2 := by
-  obtain ⟨_, hb⟩ := eq_roots_of_algEquiv_prod e
-  rw [algEquiv_prod_apply e z, trace_def]
-  linear_combination z.im * hb
-
-/-- Any splitting `QuadraticAlgebra R a b ≃ₐ[R] R × R` turns the quadratic involution into
-exchanging the two factors. -/
-theorem algEquiv_prod_star_eq_swap {a b : R} (e : QuadraticAlgebra R a b ≃ₐ[R] R × R)
-    (z : QuadraticAlgebra R a b) :
-    e (star z) = (e z).swap := by
-  rw [star_eq, map_sub, AlgEquiv.commutes, trace_eq_fst_add_snd_of_algEquiv_prod e z]
-  ext <;> simp
+/-- Any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R` turns the quadratic
+involution into exchanging the two factors. -/
+@[simp]
+theorem algHom_prod_star_eq_swap {F : Type*} {a b : R}
+    [FunLike F (QuadraticAlgebra R a b) (R × R)]
+    [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
+    (f : F) (hf : Function.Injective f) (z : QuadraticAlgebra R a b) :
+    f (star z) = (f z).swap := by
+  let g : QuadraticAlgebra R a b →ₐ[R] QuadraticAlgebra R 0 1 :=
+    algEquivProdOfIdempotent.symm.toAlgHom.comp (AlgHom.ofClass f)
+  have h := congrArg algEquivProdOfIdempotent
+    (algHom_star g (algEquivProdOfIdempotent.symm.injective.comp hf) z)
+  simpa [g, Prod.swap] using h
 
 end QuadraticAlgebra
