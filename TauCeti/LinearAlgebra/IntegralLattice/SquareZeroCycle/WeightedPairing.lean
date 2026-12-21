@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
+import TauCeti.LinearAlgebra.LinearMap.Cardinality
 import Mathlib.Algebra.Exact.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.ZMod.Cyclic
@@ -63,7 +64,7 @@ noncomputable def dualWeightedPairing :
 theorem dualWeightedPairing_apply (f : Module.Dual ℤ C.isotropicQuotientCycle) :
     C.dualWeightedPairing f = ∑ i : ZMod n, i * ((f ⟨C.isotropicQuotientComp i,
       C.isotropicQuotientComp_mem_isotropicQuotientCycle i⟩ : ℤ) : ZMod n) := by
-  delta dualWeightedPairing
+  unfold dualWeightedPairing
   rw [LinearMap.sum_apply]
   exact Finset.sum_congr rfl fun i _ ↦
     (LinearMap.smulRight_apply _ i f).trans (zsmul_eq_mul' i _)
@@ -184,7 +185,8 @@ theorem ker_negPairingOnOrthogonal :
       -(C.isotropicQuotientOrthogonal.dualRestrict.comp (LinearMap.flip (E).integralForm)) := by
     ext w κ
     rw [negPairingOnOrthogonal_apply, (E).isSymm_integralForm.eq]
-    rfl
+    simp only [LinearMap.neg_apply, LinearMap.comp_apply, Submodule.dualRestrict_apply,
+      LinearMap.flip_apply]
   rw [he, LinearMap.ker_neg, LinearMap.BilinForm.ker_dualRestrict_comp_flip]
 
 /-- The first moment of the character induced by a cycle element is its weighted pairing. -/
@@ -227,9 +229,8 @@ theorem ker_dualWeightedPairing_eq_range :
 /-- Every residue class occurs as the first moment of an integral character. -/
 theorem dualWeightedPairing_surjective : Function.Surjective C.dualWeightedPairing := by
   have hc : Nat.card (LinearMap.range C.dualWeightedPairing) = Nat.card (ZMod n) := by
-    change Nat.card C.dualWeightedPairing.range.toAddSubgroup = _
-    rw [LinearMap.range_toAddSubgroup, ← AddSubgroup.index_ker, ← LinearMap.ker_toAddSubgroup,
-      C.ker_dualWeightedPairing_eq_range, AddSubgroup.index_eq_card, Nat.card_zmod]
+    rw [LinearMap.natCard_range_eq_index_ker, C.ker_dualWeightedPairing_eq_range,
+      AddSubgroup.index_eq_card, Nat.card_zmod]
     exact (natCard_dual_quotient_range_integralForm_restrict _ _).trans
       C.discriminant_restrict_isotropicQuotientCycle
   exact LinearMap.range_eq_top.mp (Submodule.toAddSubgroup_eq_top.mp

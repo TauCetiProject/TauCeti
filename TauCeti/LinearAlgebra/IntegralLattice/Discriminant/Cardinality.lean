@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 
+import TauCeti.LinearAlgebra.LinearMap.Cardinality
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
@@ -296,26 +297,25 @@ theorem natCard_range_comp_dualMap {G : Type*} [AddCommGroup G]
   -- The image is the quotient by the preimage of the pairing image of M.
   have himage : Nat.card (LinearMap.range (dw.comp (Submodule.inclusion hMS).dualMap)) =
       ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index := by
-    let f := dw.comp (Submodule.inclusion hMS).dualMap
-    change Nat.card f.range.toAddSubgroup = _
-    rw [LinearMap.range_toAddSubgroup, ← AddSubgroup.index_ker, ← LinearMap.ker_toAddSubgroup]
-    unfold f
-    rw [LinearMap.ker_comp, hker,
+    rw [LinearMap.natCard_range_eq_index_ker, LinearMap.ker_comp, hker,
       E'.integralForm.comap_range_restrict_dualMap_inclusion hMS hinj]
-  have hdisc : ((E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range).index =
-      (E'.restrict S).discriminant := by
-    change (E'.integralForm.restrict S).toAddMonoidHom.range.index = _
-    rw [← LinearMap.range_toAddSubgroup, AddSubgroup.index_eq_card]
-    exact natCard_dual_quotient_range_integralForm_restrict E' S
+  have hdisc : (LinearMap.range (E'.integralForm.restrict S)).toAddSubgroup.index =
+      (E'.restrict S).discriminant :=
+    (AddSubgroup.index_eq_card _).trans (natCard_dual_quotient_range_integralForm_restrict E' S)
   -- The index formula separates the discriminant from the contribution of M in S.
   have hindex : ((M.submoduleOf S).map (E'.integralForm.restrict S)).toAddSubgroup.index =
       (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
-    rw [Submodule.map_toAddSubgroup, AddSubgroup.index_map, hdisc, mul_comm]
+    have hrange : (E'.integralForm.restrict S : S →+ Module.Dual ℤ S).range =
+        (LinearMap.range (E'.integralForm.restrict S)).toAddSubgroup := by
+      rw [LinearMap.range_eq_map, Submodule.map_toAddSubgroup, Submodule.top_toAddSubgroup,
+        AddSubgroup.map_top]
+    rw [Submodule.map_toAddSubgroup, AddSubgroup.index_map, hrange, hdisc, mul_comm]
     by_cases hnd : (E'.restrict S).form.Nondegenerate
     · have : (E'.restrict S).IsNondegenerate := ⟨hnd⟩
-      rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq,
-        AddSubgroup.index_eq_card]
-      rfl
+      rw [AddMonoidHom.ker_eq_bot _ (E'.integralForm_restrict_injective S), sup_bot_eq]
+      -- Quotienting by the submodule or its underlying additive subgroup gives the same type.
+      exact congrArg ((E'.restrict S).discriminant * ·)
+        (AddSubgroup.index_eq_card (M.submoduleOf S).toAddSubgroup)
     · rw [((E'.restrict S).discriminant_eq_zero_iff).mpr hnd, zero_mul, zero_mul]
   rw [← hreq, himage, hindex]
 
