@@ -250,6 +250,29 @@ theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
   simp only [pullbackUnitIso, ObjectProperty.isoMk_inv, Iso.trans_inv, eqToIso.inv,
     ObjectProperty.homMk_hom]
 
+/-- On underlying modules, transport of pullback along equal scheme maps is the module pullback
+comparison. -/
+lemma eqToHom_pullback_obj_hom {σ τ : X ⟶ Y} (h : σ = τ)
+    (E : FiniteLocallyFreeSheaf Y) :
+    (eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E) h)).hom =
+      eqToHom (pullback_obj_obj σ E) ≫
+        (Scheme.Modules.pullbackCongr h).hom.app E.obj ≫
+        eqToHom (pullback_obj_obj τ E).symm := by
+  simp [Scheme.Modules.pullbackCongr]
+
+/-- Pulling back the inverse identity comparison along `σ`, then applying the composition
+comparison and transport along `σ ≫ 𝟙 Y = σ`, gives the identity. -/
+@[reassoc (attr := simp)]
+lemma pullbackComp_id_hom (σ : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
+    (FiniteLocallyFreeSheaf.pullback σ).map ((FiniteLocallyFreeSheaf.pullbackId Y).inv.app E) ≫
+      (pullbackComp σ (𝟙 Y)).hom.app E ≫
+      eqToHom (congrArg (fun k ↦ (FiniteLocallyFreeSheaf.pullback k).obj E)
+        (Category.comp_id σ)) = 𝟙 _ := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    eqToHom_pullback_obj_hom (Category.comp_id σ) E]
+  simp [eqToHom_map, Scheme.Modules.pullbackComp_id_hom_assoc]
+
 end FiniteLocallyFreeSheaf
 
 end
