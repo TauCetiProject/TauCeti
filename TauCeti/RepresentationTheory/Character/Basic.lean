@@ -98,17 +98,6 @@ theorem character_eq_zero_of_not_finite {k G V : Type*} [Field k] [Monoid G]
   funext g
   simp [character, TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
--- Extracted from the proof of TauCeti.ClassFunction.invMap_ofCharacter
--- (CharacterTable/ClassFunction/Basic.lean at f7a6205b5c891464e8288d03170f3533b44d687b).
-/-- The dual character evaluates the original character at the inverse, in any dimension. -/
-theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
-  by_cases hV : FiniteDimensional k V
-  · exact char_dual ρ g
-  have hVd : ¬ Module.Finite k (Module.Dual k V) := fun h =>
-    hV ((Module.finite_dual_iff k).mp h)
-  simp [ρ.character_eq_zero_of_not_finite hV, ρ.dual.character_eq_zero_of_not_finite hVd]
-
 /-- A representation whose character is nonzero at some element is finite-dimensional: this is the
 contrapositive of `Representation.character_eq_zero_of_not_finite`. It is typically applied at
 `g = 1`, for instance over a field of characteristic zero to a character whose restriction to a
@@ -154,6 +143,14 @@ theorem character_linHom {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] 
     have h0 : linHom ρ σ g = 0 := Subsingleton.elim _ _
     rw [h0, map_zero]
   · rw [TauCeti.LinearMap.trace_eq_zero_of_not_finite hHom, LinearMap.zero_apply]
+
+-- Statement extracted from the proof of TauCeti.ClassFunction.invMap_ofCharacter
+-- (CharacterTable/ClassFunction/Basic.lean at f7a6205b5c891464e8288d03170f3533b44d687b).
+/-- The dual character evaluates the original character at the inverse, in any dimension. -/
+theorem character_dual {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) (g : G) : ρ.dual.character g = ρ.character g⁻¹ := by
+  change (linHom ρ (trivial k G k)).character g = _
+  rw [character_linHom, char_trivial, Module.finrank_self, Nat.cast_one, mul_one]
 
 /-- **A coset sum of characters is a trace.** Let `χ` and `χ'` be the characters of `ρ` and `ρ'`,
 let `σ = Representation.linHom ρ' ρ` be the action of `G` on `W →ₗ[k] V` by conjugation, and let

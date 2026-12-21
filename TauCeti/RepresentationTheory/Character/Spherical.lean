@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 public import TauCeti.RepresentationTheory.CharacterTable.Values
-import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Spherical functions from finite subgroup averages

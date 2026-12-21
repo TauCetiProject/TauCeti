@@ -32,7 +32,7 @@ theorem character_quotientToInvariants_mk {k G V : Type*} [Field k] [Group G]
   apply LinearMap.ext
   intro v
   have hv : σ.invariants.subtype (f v) = ρ g (σ.invariants.subtype v) :=
-    IntertwiningMap.isIntertwining _ _ (ρ.quotientToInvariants_lift N) g v
+    ρ.coe_quotientToInvariants_mk_apply N g v
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← hv]
   exact (σ.isProj_averageMap.codRestrict_apply_cod (f v)).symm
 
