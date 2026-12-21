@@ -225,15 +225,17 @@ private def affineDifferential (p : ℕ) :
     let h : V.unop.val ≤ U.unop.val := leOfHom i.unop.hom
     let : Algebra R Γ(X, U.unop.val) := X.algebraOfOver R U.unop.val
     let : Algebra R Γ(X, V.unop.val) := X.algebraOfOver R V.unop.val
-    ext (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, U.unop.val))
+    refine ConcreteCategory.hom_ext _ _ fun ω ↦ ?_
     symm
-    dsimp only [Functor.comp_map, Functor.op_map, inducedFunctor_map]
-    dsimp only [ModuleCat.hom_comp, formsPresheaf]
-    -- The induced functor evaluates at the underlying open by definitional equality.
-    conv_lhs => erw [LinearMap.comp_apply,
-      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R, affineD_apply R X]
-    conv_rhs => erw [LinearMap.comp_apply, affineD_apply R X,
-      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R]
+    simp only [Functor.comp_map, Functor.op_map, inducedFunctor_map,
+      ConcreteCategory.comp_apply]
+    -- Restriction preserves the underlying section types of the base-ring presheaves.
+    suffices hω : (differentialForms R (X ↘ Spec (.of R)) (p + 1)).presheaf.map i.unop.hom.op
+        ((affineD R X p U.unop).hom ω) = (affineD R X p V.unop).hom
+          ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map i.unop.hom.op ω) from hω
+    refine (congrArg ((differentialForms R (X ↘ Spec (.of R)) (p + 1)).presheaf.map _)
+      (affineD_apply R X p U.unop ω)).trans ?_
+    refine Eq.trans ?_ (affineD_apply R X p V.unop _).symm
     rw [Subsingleton.elim i.unop.hom (homOfLE h)]
     rw [map_differentialFormsSectionsEquiv R X h (p + 1), TauCeti.DeRham.pullback_d]
     refine congrArg (differentialFormsSectionsEquiv R X V.unop (p + 1)) ?_
@@ -266,13 +268,8 @@ lemma map_differentialFormsDApp (p : ℕ) {V W : X.Opens} (hVW : V ≤ W)
         (differentialFormsDApp R X p W ω) =
       differentialFormsDApp R X p V
         ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op ω) := by
-  have h := (congrArg (fun f ↦ f.hom ω)
-    ((differentialFormsD R X p).naturality (homOfLE hVW).op)).symm
-  -- Sections carry the base-ring action in the functor and the original action in the goal.
-  erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-    Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
-    Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R] at h
-  exact h
+  exact (Scheme.Modules.sectionsBasePresheafFunctor_naturality_apply R
+    (differentialFormsD R X p) (homOfLE hVW).op ω).symm
 
 /-- On an affine open `U`, `differentialFormsD` agrees with `TauCeti.DeRham.d` under
 `differentialFormsSectionsEquiv`. -/
@@ -373,14 +370,15 @@ theorem differentialFormsD_comp_differentialFormsD (p : ℕ) :
   apply TopCat.Sheaf.hom_ext (formsPresheaf R X p)
     ⟨_, Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _⟩ X.isBasis_range_affineOpens
   intro W
-  ext ω
+  refine ConcreteCategory.hom_ext _ _ fun ω ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero]
   let : Algebra R Γ(X, W) := X.algebraOfOver R W.val
   obtain ⟨α, rfl⟩ := (differentialFormsSectionsEquiv R X W p).surjective ω
-  -- Evaluate the composite and the zero morphism on the affine section.
-  change differentialFormsDApp R X (p + 1) W.val
-    (differentialFormsDApp R X p W.val (differentialFormsSectionsEquiv R X W p α)) = 0
-  rw [differentialFormsDApp_differentialFormsSectionsEquiv,
-    differentialFormsDApp_differentialFormsSectionsEquiv, TauCeti.DeRham.d_d, map_zero]
+  have h := (congrArg (differentialFormsDApp R X (p + 1) W.val)
+      (differentialFormsDApp_differentialFormsSectionsEquiv R X W p α)).trans
+    (differentialFormsDApp_differentialFormsSectionsEquiv R X W (p + 1) _)
+  rw [TauCeti.DeRham.d_d, map_zero] at h
+  exact h
 
 /-- The algebraic de Rham differential squares to zero on sections over every open. -/
 @[simp]
@@ -441,49 +439,54 @@ private lemma differentialFormsDApp_differentialFormsToPushforward_app_affine
     TauCeti.DeRham.pullback_d]
   exact differentialFormsDApp_differentialFormsSectionsEquiv R U V p _
 
+private def formsPullbackApp (p : ℕ) (W : X.Opensᵒᵖ) :
+    ((Scheme.Modules.sectionsBasePresheafFunctor R).obj
+      (differentialForms R (X ↘ Spec (.of R)) p)).obj W ⟶
+    ((Opens.map j.base).op ⋙ (Scheme.Modules.sectionsBasePresheafFunctor R).obj
+      (differentialForms R (U ↘ Spec (.of R)) p)).obj W :=
+  letI := Scheme.Modules.sectionsBaseModule R ((Scheme.Modules.pushforward j).obj
+    (differentialForms R (U ↘ Spec (.of R)) p)) W.unop
+  letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (U ↘ Spec (.of R)) p)
+    (j ⁻¹ᵁ W.unop)
+  ((Scheme.Modules.sectionsBasePresheafFunctor R).map
+    (differentialFormsToPushforward R j p)).app W ≫
+    ModuleCat.ofHom (Y := Γ(differentialForms R (U ↘ Spec (.of R)) p, j ⁻¹ᵁ W.unop))
+      (Scheme.Modules.pushforwardSectionsBaseLinearEquiv R j
+        (differentialForms R (U ↘ Spec (.of R)) p) W.unop).toLinearMap
+
+private theorem formsPullbackApp_apply (p : ℕ) (W : X.Opensᵒᵖ)
+    (x : Γ(differentialForms R (X ↘ Spec (.of R)) p, W.unop)) :
+    formsPullbackApp R j p W x = (differentialFormsToPushforward R j p).app W.unop x := by
+  let M := differentialForms R (U ↘ Spec (.of R)) p
+  let := Scheme.Modules.sectionsBaseModule R ((Scheme.Modules.pushforward j).obj M) W.unop
+  let := Scheme.Modules.sectionsBaseModule R M (j ⁻¹ᵁ W.unop)
+  let φ := ((Scheme.Modules.sectionsBasePresheafFunctor R).map
+    (differentialFormsToPushforward R j p)).app W
+  let e := ModuleCat.ofHom (Y := Γ(M, j ⁻¹ᵁ W.unop))
+    (Scheme.Modules.pushforwardSectionsBaseLinearEquiv R j M W.unop).toLinearMap
+  refine (ConcreteCategory.comp_apply φ e x).trans ?_
+  exact Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j M W.unop _
+
 /-- The pullback of forms over the base ring, viewed on inverse images of opens. -/
 def differentialFormsToPushforwardPresheaf (p : ℕ) :
     (Scheme.Modules.sectionsBasePresheafFunctor R).obj
         (differentialForms R (X ↘ Spec (.of R)) p) ⟶
       (Opens.map j.base).op ⋙ (Scheme.Modules.sectionsBasePresheafFunctor R).obj
         (differentialForms R (U ↘ Spec (.of R)) p) where
-  -- Sections on the inverse image have the same elements but carry the base action via U.
-  app W :=
-    letI := Scheme.Modules.sectionsBaseModule R ((Scheme.Modules.pushforward j).obj
-      (differentialForms R (U ↘ Spec (.of R)) p)) W.unop
-    letI := Scheme.Modules.sectionsBaseModule R (differentialForms R (U ↘ Spec (.of R)) p)
-      (j ⁻¹ᵁ W.unop)
-    ((Scheme.Modules.sectionsBasePresheafFunctor R).map
-      (differentialFormsToPushforward R j p)).app W ≫
-      ModuleCat.ofHom (Y := Γ(differentialForms R (U ↘ Spec (.of R)) p, j ⁻¹ᵁ W.unop))
-        (Scheme.Modules.pushforwardSectionsBaseLinearEquiv R j
-          (differentialForms R (U ↘ Spec (.of R)) p) W.unop).toLinearMap
-  naturality W V i := by
-    ext x
-    dsimp only [Functor.comp_map, ModuleCat.hom_comp, LinearMap.comp_apply]
-    -- The base actions differ on the same underlying sections after pushforward.
-    erw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
-      Scheme.Modules.sectionsBasePresheafFunctor_obj_map_hom_apply R,
-      Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R,
-      Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R]
-    refine (Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
-      (differentialForms R (U ↘ Spec (.of R)) p) V.unop _).trans ?_
-    refine ((differentialFormsToPushforward R j p).naturality_apply i.unop x).trans ?_
-    exact congrArg ((differentialForms R (U ↘ Spec (.of R)) p).presheaf.map
-      ((Opens.map j.base).op.map i)) (Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply
-        R j (differentialForms R (U ↘ Spec (.of R)) p) W.unop _).symm
+  app := formsPullbackApp R j p
+  naturality W V i := ConcreteCategory.hom_ext _ _ fun x ↦ by
+    simp only [Functor.comp_map, ConcreteCategory.comp_apply]
+    have h := Scheme.Modules.sectionsBasePresheafFunctor_naturality_apply R
+      ((Scheme.Modules.sectionsBasePresheafFunctor R).map
+        (differentialFormsToPushforward R j p)) i x
+    exact (formsPullbackApp_apply R j p V _).trans
+      (h.trans (congrArg _ (formsPullbackApp_apply R j p W x).symm))
 
 @[simp↓] theorem differentialFormsToPushforwardPresheaf_app_apply (p : ℕ) (W : X.Opensᵒᵖ)
     (x : Γ(differentialForms R (X ↘ Spec (.of R)) p, W.unop)) :
     ((differentialFormsToPushforwardPresheaf R j p).app W).hom x =
-      (differentialFormsToPushforward R j p).app W.unop x := by
-  unfold differentialFormsToPushforwardPresheaf
-  -- The component compares the base actions on the same underlying sections.
-  erw [ModuleCat.hom_comp, LinearMap.comp_apply,
-    Scheme.Modules.sectionsBasePresheafFunctor_map_app_hom_apply R]
-  exact Scheme.Modules.pushforwardSectionsBaseLinearEquiv_apply R j
-    (differentialForms R (U ↘ Spec (.of R)) p) W.unop _
+      (differentialFormsToPushforward R j p).app W.unop x :=
+  formsPullbackApp_apply R j p W x
 
 /-- The presheaf pullback of forms commutes with the de Rham differential. -/
 @[reassoc]
@@ -495,13 +498,9 @@ theorem differentialFormsToPushforwardPresheaf_comp_differentialFormsD (p : ℕ)
     ⟨_, TopCat.Sheaf.pushforward_sheaf_of_sheaf j.base
       (Scheme.Modules.isSheaf_sectionsBasePresheafFunctor_obj R _)⟩ X.isBasis_range_affineOpens
   intro W
-  ext x
-  -- A component over the affine open is a map on sections, with whiskering evaluating
-  -- the differential on the inverse-image open.
-  change differentialFormsDApp R U p (j ⁻¹ᵁ W.val)
-      (((differentialFormsToPushforwardPresheaf R j p).app (op W.val)).hom x) =
-    ((differentialFormsToPushforwardPresheaf R j (p + 1)).app (op W.val)).hom
-      (differentialFormsDApp R X p W.val x)
+  refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
   rw [differentialFormsToPushforwardPresheaf_app_apply R j p (op W.val) x,
     differentialFormsToPushforwardPresheaf_app_apply R j (p + 1) (op W.val)
       (differentialFormsDApp R X p W.val x)]
@@ -552,13 +551,14 @@ theorem differentialFormsToPushforwardPresheaf_comp {V : Scheme.{u}} [V.Over (Sp
       differentialFormsToPushforwardPresheaf R g p ≫
         Functor.whiskerLeft (Opens.map g.base).op
           (differentialFormsToPushforwardPresheaf R f p) := by
-  ext W x
+  apply NatTrans.ext
+  funext W
+  refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
   let W' := (Opens.map g.base).op.obj W
-  -- Evaluate both composites as maps of sections. The two successive inverse images
-  -- give the same open as the inverse image under the composite.
-  change ((differentialFormsToPushforwardPresheaf R (f ≫ g) p).app W).hom x =
-    ((differentialFormsToPushforwardPresheaf R f p).app W').hom
-      (((differentialFormsToPushforwardPresheaf R g p).app W).hom x)
+  rw [NatTrans.comp_app, Functor.whiskerLeft_app]
+  refine Eq.trans ?_ (ConcreteCategory.comp_apply
+    ((differentialFormsToPushforwardPresheaf R g p).app W)
+    ((differentialFormsToPushforwardPresheaf R f p).app W') x).symm
   rw [differentialFormsToPushforwardPresheaf_app_apply R (f ≫ g) p W x,
     differentialFormsToPushforwardPresheaf_app_apply R g p W x,
     differentialFormsToPushforwardPresheaf_app_apply R f p W'

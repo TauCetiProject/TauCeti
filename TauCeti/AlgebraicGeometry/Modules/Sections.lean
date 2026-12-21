@@ -270,6 +270,13 @@ lemma sectionsBasePresheafFunctor_obj_map_hom_apply (M : X.Modules) {W V : X.Ope
     (((sectionsBasePresheafFunctor R).obj M).map i).hom x = M.presheaf.map i x :=
   rfl
 
+/-- Naturality out of the presheaf of base-ring sections, evaluated on a section of `M`. -/
+lemma sectionsBasePresheafFunctor_naturality_apply {M : X.Modules}
+    {G : X.Opensᵒᵖ ⥤ ModuleCat.{u} R} (φ : (sectionsBasePresheafFunctor R).obj M ⟶ G)
+    {W V : X.Opensᵒᵖ} (i : W ⟶ V) (x : Γ(M, W.unop)) :
+    (φ.app V).hom (M.presheaf.map i x) = (G.map i).hom ((φ.app W).hom x) :=
+  φ.naturality_apply i x
+
 /-- A morphism of sheaves of modules acts on the presheaves of `R`-modules of sections by its
 action on sections. -/
 @[simp]
