@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -51,6 +52,10 @@ a vector of integers of norm `1` is seen to be `±` a basis vector.
 `Finset.sq_sum_div_le_sum_sq_div`, with weights allowed to vanish. It shows that the square of an
 affine function divided by a positive concave function is convex, as in the concavity of Hessian
 quotients.
+
+`Finset.exists_pos_sign_eq_of_sum_mul_ne_zero`: in a linearly ordered ring, a nonzero sum
+`∑ j ∈ s, c j * w j` with nonnegative weights has a term with positive weight whose coefficient
+has the sign of the sum. It locates the coefficient that carries the sign of a B-spline expansion.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
@@ -206,6 +211,23 @@ theorem prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod {ι R : Type*} [CommRin
   split_ifs with h
   · rw [abs_of_neg h, neg_one_mul]
   · rw [abs_of_nonneg (not_lt.mp h), one_mul]
+
+/-- A nonzero sum `∑ j ∈ s, c j * w j` with nonnegative weights `w` has a term with positive
+weight whose coefficient has the sign of the sum. -/
+theorem exists_pos_sign_eq_of_sum_mul_ne_zero {ι R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {s : Finset ι} {c w : ι → R}
+    (hw : ∀ j ∈ s, 0 ≤ w j) (h : ∑ j ∈ s, c j * w j ≠ 0) :
+    ∃ j ∈ s, 0 < w j ∧ SignType.sign (c j) = SignType.sign (∑ j ∈ s, c j * w j) := by
+  wlog hpos : 0 < ∑ j ∈ s, c j * w j generalizing c
+  · have hneg : 0 < ∑ j ∈ s, -c j * w j := by
+      simpa [neg_mul, sum_neg_distrib] using h.lt_or_gt.resolve_right hpos
+    obtain ⟨j, hj, hb, hs⟩ := this (by rw [← neg_ne_zero]; simpa using h) hneg
+    refine ⟨j, hj, hb, neg_injective ?_⟩
+    simpa only [neg_mul, sum_neg_distrib, Left.sign_neg] using hs
+  obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (f := 0) (g := fun j ↦ c j * w j) (by simpa using hpos)
+  obtain ⟨hc, hb⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hlt).resolve_right
+    fun h' ↦ h'.2.not_ge (hw j hj)
+  exact ⟨j, hj, hb, by rw [sign_pos hc, sign_pos hpos]⟩
 
 /-- Above every pole, a sum `∑ i ∈ s, w i / (f i - t)` of simple poles with nonnegative weights is
 strictly increasing in `t` once some weight is positive. -/

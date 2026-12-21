@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # Complex powers on finite intervals
@@ -17,6 +19,10 @@ integrability.
 
 A continuous multiplier times a principal power of a continuous nonvanishing base is
 integrable on a compact interval, including when the base crosses the branch cut.
+
+For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight `t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e`
+times a function continuous on `[0, 1]` is integrable on `[0, 1]`, by comparison with the Beta
+integral.
 -/
 
 public section
@@ -62,5 +68,19 @@ theorem intervalIntegrable_mul_cpow_of_ne_zero {h g : ℝ → ℂ} {α β : ℝ}
     (Filter.Eventually.of_forall fun x => by
       simp only [norm_mul]
       exact mul_le_mul_of_nonneg_left (norm_cpow_le_mul_exp _ _) (norm_nonneg _))
+
+/-- For `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`, the weight
+`t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ e` times a function continuous on `[0, 1]` is integrable on
+`[0, 1]`, for every exponent `e`: its singular part is that of the Beta integral. -/
+theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul {a γ δ : ℂ}
+    (hγ : 0 < γ.re) (hδ : 0 < δ.re) (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (e : ℂ) {g : ℝ → ℂ}
+    (hg : ContinuousOn g (Icc 0 1)) :
+    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ e * g t)
+      volume 0 1 := by
+  simpa only [mul_assoc] using (Complex.betaIntegral_convergent hγ hδ).mul_continuousOn
+    (g := fun t : ℝ ↦ (a - t) ^ e * g t) (by
+      rw [uIcc_of_le zero_le_one]
+      exact ContinuousOn.mul (f := fun t : ℝ ↦ (a - t) ^ e) (fun t ht ↦
+        (Complex.continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt) hg)
 
 end TauCeti

@@ -48,6 +48,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 * `TauCeti.WeilData.localDatum_of_isEmpty`: on the zero space the local datum of `v` and `Ψ` is
   `v(0) Ψ(0) · vac`.
+* `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`: the value at `y` of
+  the slice of the function `x ↦ Ψ (π ∘ x)`, when `Ψ` factors at the points with last part `π ∘ y`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
   `x ↦ Ψ (π ∘ x)` is `Π_i ∫_O ψ_F(π(star z_i) w) f_i(w) dμ(w)` times `x ↦ Ψ₀ (π ∘ x)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_localDatum`: the slice of a local datum.
@@ -60,7 +62,10 @@ Ported from `New.Exchange.localDatum` in `src/Lib/Weil/DualPair/ThetaIntegrals.l
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 treats the slices at the point `1` for the fixed volume on a semilocal field; here `T` is any family
 with the mixed law at any adapted point, and `μ` any left invariant measure with
-`μ O = 1`.
+`μ O = 1`. The source factors the function for every last part `y`; the value at one `y`
+(`TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`) only needs the
+factorization at that `y`, as for the standard row data of the terms along a line in
+`New.Exchange.exists_lineTerm_localDatum` (`src/Lib/SiegelWeil/Tower/LineGaussSums.lean`).
 -/
 
 public section
@@ -186,25 +191,25 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {π : 𝔸ᶠ[E] →+* F} (μ : Measure F) [μ.IsAddLeftInvariant]
 
 open scoped Classical in
-/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
-measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
-in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
-with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
-of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
-`ψ_F` the character of `F` induced by `π`. -/
-theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ O = 1)
-    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
-    (h_prod : ∀ (y : n₀ → F) (w : p → F),
-      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) y) =
-        (∏ i, if w i ∈ O then f i (w i) else 0) * Ψ₀ y) :
-    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x =
-      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) •
-        fun y ↦ Ψ₀ (π ∘ y) := by
+/-- **The slice of a function read through `π`, at one point.** Let `π` read `A`, and `μ` be a
+left invariant measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ`
+factors in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the
+points with first part `π ∘ x` and last part `π ∘ y`:
+`Ψ(F_f^π(π ∘ x, w, π ∘ y)) = Π_i 1_O(w_i) f_i(w_i) · c`. Then the slice of `u ↦ Ψ (π ∘ u)` at `x`
+takes the value `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w) · c` at `y`, with `ψ_F` the character of
+`F` induced by `π`. -/
+theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul (h : ReadsAt O A π) (hμ : μ O = 1)
+    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E])
+    (c : ℂ) (h_prod : ∀ w : p → F,
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y)) =
+        (∏ i, if w i ∈ O then f i (w i) else 0) * c) :
+    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y =
+      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) *
+        c := by
   -- `μ` is σ-finite, `O` being open with finite mass.
   have := h.secondCountableTopology
   have := h.isTopologicalAddGroup
   have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  ext y
   set ψ := h.addChar W.selfDualAddChar
   set M := (D.adelicFramesAt g t).2.map π
   -- The integrand of the slice is `G ∘ (π ∘ ·)`, with `G` continuous on `F^p`.
@@ -237,7 +242,7 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
     rfl
   -- `G` factors over the coordinates by `h_prod`.
   have h_factor (w : p → F) : G w = (∏ i, (O : Set F).indicator
-      (fun a ↦ (ψ (π (star (x i)) * a) : ℂ) * f i a) (w i)) * Ψ₀ (π ∘ y) := by
+      (fun a ↦ (ψ (π (star (x i)) * a) : ℂ) * f i a) (w i)) * c := by
     simp only [G, M, h_prod, Set.indicator_apply, SetLike.mem_coe, mul_ite, mul_zero, ← mul_assoc,
       ← Finset.prod_mul_distrib]
   calc D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y
@@ -248,7 +253,26 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
         (h.measurePreserving_comp μ hμ).hasLaw.integral_comp hG.aestronglyMeasurable
     _ = _ := by
         simp only [h_factor, integral_mul_const, integral_fintype_prod_eq_prod,
-          integral_indicator h.isOpen.measurableSet, Pi.smul_apply, smul_eq_mul]
+          integral_indicator h.isOpen.measurableSet]
+
+open scoped Classical in
+/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
+measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
+in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
+with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
+of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
+`ψ_F` the character of `F` induced by `π`. -/
+theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ O = 1)
+    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
+    (h_prod : ∀ (y : n₀ → F) (w : p → F),
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) y) =
+        (∏ i, if w i ∈ O then f i (w i) else 0) * Ψ₀ y) :
+    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x =
+      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) •
+        fun y ↦ Ψ₀ (π ∘ y) := by
+  ext y
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact sliceDatum_comp_apply_eq_prod_setIntegral_mul W μ h hμ hΨ f x y _ (h_prod (π ∘ y))
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
