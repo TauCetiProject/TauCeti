@@ -16,6 +16,7 @@ import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Periodic orbits at the ends of finite-energy Floer half-cylinders
@@ -286,9 +287,8 @@ theorem exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer
     tames_of_mul_norm_sq_le hc (hJc z hz)
   have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH hu hper hJ hfloer
   set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
-  have hb : ∀ s, a < max s (a + 1) := fun s ↦ (lt_add_one a).trans_le (le_max_right _ _)
-  have hAmono : Monotone fun s ↦ A (max s (a + 1)) := fun s₁ s₂ h ↦
-    hmono (hb s₁) (hb s₂) (max_le_max h le_rfl)
+  have hAmono : Monotone fun s ↦ A (max s (a + 1)) :=
+    (hmono.mono (Ici_subset_Ioi.2 (lt_add_one a))).comp_sup_right
   have hAeq : (fun s ↦ A (max s (a + 1))) =ᶠ[atTop] A :=
     (eventually_ge_atTop (a + 1)).mono fun s hs ↦ by simp only [max_eq_left hs]
   refine (tendsto_congr' hAeq).1 ((tendsto_iff_tendsto_subseq_of_monotone hAmono hφ).2 ?_)
