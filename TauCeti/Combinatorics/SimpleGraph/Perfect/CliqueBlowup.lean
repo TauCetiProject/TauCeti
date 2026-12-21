@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Perfect.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Complement
 import TauCeti.Combinatorics.SimpleGraph.Perfect.Replicate
-import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Clique blow-ups and weighted covers of perfect graphs
@@ -33,10 +32,7 @@ variable {V : Type*} {G : SimpleGraph V} {w : V → ℕ} {k : ℕ}
 /-- Clique blow-ups preserve perfection, even for unbounded weights. -/
 theorem IsPerfect.cliqueBlowup (hG : G.IsPerfect) (w : V → ℕ) :
     (G.cliqueBlowup w).IsPerfect := by
-  have heq : G.cliqueBlowup w = (Gᶜ.comap Sigma.fst)ᶜ := by
-    ext a b
-    rw [cliqueBlowup_adj, compl_comap_compl_adj]
-  rw [heq]
+  rw [cliqueBlowup_def]
   exact hG.compl_comap_compl Sigma.fst
 
 /-- Lovász's weighted cover theorem. If every finite clique of a perfect graph has weight

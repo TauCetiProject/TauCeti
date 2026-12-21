@@ -36,6 +36,11 @@ Copies of distinct vertices are adjacent exactly when their originals are adjace
 def cliqueBlowup (G : SimpleGraph V) (w : V → ℕ) : SimpleGraph (Σ v, Fin (w v)) :=
   (Gᶜ.comap Sigma.fst)ᶜ
 
+/-- The clique blow-up is the complement of the pullback of the complement along the
+projection from copies to original vertices. -/
+theorem cliqueBlowup_def (G : SimpleGraph V) (w : V → ℕ) :
+    G.cliqueBlowup w = (Gᶜ.comap Sigma.fst)ᶜ := by rfl
+
 @[simp]
 theorem cliqueBlowup_adj {a b : Σ v, Fin (w v)} :
     (G.cliqueBlowup w).Adj a b ↔ a ≠ b ∧ (a.1 = b.1 ∨ G.Adj a.1 b.1) :=
