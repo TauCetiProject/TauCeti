@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Points of locally constant orbit type
@@ -75,28 +76,13 @@ theorem mem_principalPoints {x : M} :
     x ∈ principalPoints G M ↔ ∀ᶠ y in 𝓝 x, ∃ g : G, stabilizer G (g • y) = stabilizer G x :=
   Iff.rfl
 
-omit [TopologicalSpace M] in
-/-- Conjugacy of stabilizers is transitive: if `G_(g • y) = G_x` and `G_(h • z) = G_y`, then
-`G_((g * h) • z) = G_x`. -/
-private theorem stabilizer_mul_smul_eq {x y z : M} {g h : G}
-    (hg : stabilizer G (g • y) = stabilizer G x) (hh : stabilizer G (h • z) = stabilizer G y) :
-    stabilizer G ((g * h) • z) = stabilizer G x := by
-  rw [mul_smul, stabilizer_smul_eq_stabilizer_map_conj g (h • z), hh,
-    ← stabilizer_smul_eq_stabilizer_map_conj, hg]
-
-omit [TopologicalSpace M] in
-/-- Conjugacy of stabilizers is symmetric: if `G_(g • y) = G_x`, then `G_(g⁻¹ • x) = G_y`. -/
-private theorem stabilizer_inv_smul_eq {x y : M} {g : G}
-    (hg : stabilizer G (g • y) = stabilizer G x) : stabilizer G (g⁻¹ • x) = stabilizer G y := by
-  rw [stabilizer_smul_eq_stabilizer_map_conj, ← hg, ← stabilizer_smul_eq_stabilizer_map_conj,
-    inv_smul_smul]
-
-/-- **The principal points form an open set.** If every point of a neighbourhood `U` of `x` has
-a stabilizer conjugate to `G_x`, then every point of `U` has a stabilizer conjugate to that of any
-other point of `U`. -/
+/-- **The principal points form an open set.** -/
 theorem isOpen_principalPoints : IsOpen (principalPoints G M) := by
+  -- If every point of a neighbourhood `U` of `x` has a stabilizer conjugate to `G_x`, then every
+  -- point of `U` has a stabilizer conjugate to that of any other point of `U`.
   refine isOpen_iff_mem_nhds.mpr fun x hx ↦ ?_
-  filter_upwards [hx.eventually_nhds] with y hy
+  filter_upwards [(mem_principalPoints.mp hx).eventually_nhds] with y hy
+  refine mem_principalPoints.mpr ?_
   filter_upwards [hy] with z ⟨g, hg⟩
   -- `G_(g • z) = G_x` and `G_(h • y) = G_x` for some `h`, so `G_((h⁻¹ * g) • z) = G_y`.
   obtain ⟨h, hh⟩ := hy.self_of_nhds
@@ -114,7 +100,8 @@ theorem smul_mem_principalPoints_iff [ContinuousConstSMul G M] (g : G) {x : M} :
   -- Points near `g • x` are translates `g • y` of points `y` near `x`.
   have hcont : Tendsto (fun y ↦ g⁻¹ • y) (𝓝 (g • x)) (𝓝 x) := by
     simpa only [inv_smul_smul] using (continuous_const_smul g⁻¹).tendsto (g • x)
-  filter_upwards [hcont.eventually hx] with y ⟨h, hh⟩
+  refine mem_principalPoints.mpr ?_
+  filter_upwards [hcont.eventually (mem_principalPoints.mp hx)] with y ⟨h, hh⟩
   refine ⟨g * h * g⁻¹, ?_⟩
   rw [mul_smul, mul_smul, stabilizer_smul_eq_stabilizer_map_conj g, hh,
     ← stabilizer_smul_eq_stabilizer_map_conj]
@@ -128,6 +115,6 @@ theorem exists_stabilizer_smul_eq_of_isPreconnected {s : Set M} (hs : IsPreconne
   refine hs.induction₂ (fun x y ↦ ∃ g : G, stabilizer G (g • y) = stabilizer G x)
     (fun z hz ↦ ?_) (fun _ _ _ _ _ _ ⟨g, hg⟩ ⟨h, hh⟩ ↦ ⟨g * h, stabilizer_mul_smul_eq hg hh⟩)
     (fun _ _ _ _ ⟨g, hg⟩ ↦ ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩) hx hy
-  exact nhdsWithin_le_nhds (hsP hz)
+  exact nhdsWithin_le_nhds (mem_principalPoints.mp (hsP hz))
 
 end TauCeti.MulAction

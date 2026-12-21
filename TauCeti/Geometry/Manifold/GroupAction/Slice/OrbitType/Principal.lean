@@ -34,8 +34,9 @@ theorem: the principal points form a dense open `G`-invariant subset of `M`
   stabilizers of the points of `O`, because the compact subgroups of `G` satisfy the descending
   chain condition (`ModelWithCorners.wellFoundedLT_isCompact`). By the first item such a point is
   principal.
-* **Principal stabilizers are locally minimal up to conjugacy.** Every neighbourhood of every
-  point `x` contains a principal point whose stabilizer is contained in `G_x`
+* **Principal points with stabilizer contained in `G_x` lie arbitrarily close to `x`.** Every
+  neighbourhood of every point `x` contains a principal point whose stabilizer is contained in
+  `G_x`
   (`ProperSMul.exists_mem_principalPoints_stabilizer_le`).
 
 The second half of the principal orbit type theorem, that on a manifold with connected orbit space
@@ -48,8 +49,8 @@ conjugate (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`).
 * `ProperSMul.mem_principalPoints_iff`: a point is principal exactly when no nearby point has a
   strictly smaller stabilizer.
 * `ProperSMul.dense_principalPoints`: the principal points are dense.
-* `ProperSMul.exists_mem_principalPoints_stabilizer_le`: every point has principal points with
-  smaller stabilizers arbitrarily close to it.
+* `ProperSMul.exists_mem_principalPoints_stabilizer_le`: every point `x` has principal points
+  with stabilizers contained in `G_x` arbitrarily close to it.
 
 ## References
 
@@ -119,10 +120,10 @@ theorem _root_.ProperSMul.dense_principalPoints : Dense (principalPoints G M) :=
   exact hmin _ ⟨z, hz, rfl⟩
 
 include I I' in
-/-- **Principal points with smaller stabilizers are everywhere.** For a proper smooth action of a
-finite-dimensional real Lie group, every neighbourhood `N` of a point `x` contains a principal
-point whose stabilizer is contained in `G_x`. So every stabilizer contains, up to conjugacy, the
-stabilizers of the nearby principal points. -/
+/-- **Principal points with stabilizer contained in `G_x` lie arbitrarily close to `x`.** For a
+proper smooth action of a finite-dimensional real Lie group, every neighbourhood `N` of a point `x`
+contains a principal point whose stabilizer is contained in `G_x`. In particular `G_x` contains
+some principal stabilizer. -/
 theorem _root_.ProperSMul.exists_mem_principalPoints_stabilizer_le (x : M) {N : Set M}
     (hN : N ∈ 𝓝 x) : ∃ y ∈ N, y ∈ principalPoints G M ∧ stabilizer G y ≤ stabilizer G x := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
