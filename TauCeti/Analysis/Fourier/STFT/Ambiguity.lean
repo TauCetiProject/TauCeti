@@ -51,7 +51,7 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
 
 @[simp] theorem centeredShift_neg_centeredShift (z : E × E) (f : H) :
     centeredShift (-z) (centeredShift z f) = f := by
-  simp [centeredShift_centeredShift, sigma_apply, real_inner_comm z.2 z.1]
+  simp [centeredShift_centeredShift]
 
 @[simp] theorem centeredShift_centeredShift_neg (z : E × E) (f : H) :
     centeredShift z (centeredShift (-z) f) = f := by

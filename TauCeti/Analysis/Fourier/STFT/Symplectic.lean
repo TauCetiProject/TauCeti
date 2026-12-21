@@ -68,7 +68,8 @@ theorem inner_phaseRotation (z w : E × E) :
     ⟪WithLp.toLp 2 w, phaseRotation (WithLp.toLp 2 z)⟫_ℝ = sigma z w := by
   rw [← stdSymplecticFormL2_apply_productL2, phaseRotation_eq_neg_productL2, map_neg,
     AlmostComplexStructure.apply_apply, neg_neg]
-  simp [sigma_apply, real_inner_comm w.1 z.2, real_inner_comm w.2 z.1]
+  rw [sigma_comm w z, sigma_apply, neg_sub]
+  simp
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 

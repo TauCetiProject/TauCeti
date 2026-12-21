@@ -24,8 +24,23 @@ namespace TauCeti.TimeFrequencyAnalysis
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The time-frequency convention uses the negative of `TauCeti.stdSymplecticForm`. -/
-def sigma (z w : E × E) : ℝ := -stdSymplecticForm z w
+/-- The alternating bilinear form on phase space. The time-frequency convention uses the
+negative of `TauCeti.stdSymplecticForm`. -/
+def sigma : LinearMap.BilinForm ℝ (E × E) := -stdSymplecticForm.toBilinForm
+
+theorem sigma_def :
+    sigma (E := E) = -stdSymplecticForm.toBilinForm := (rfl)
+
+/-- The time-frequency pairing is alternating. -/
+theorem isAlt_sigma : (sigma (E := E)).IsAlt := by
+  rw [sigma_def]
+  exact stdSymplecticForm.isAlt.neg
+
+@[simp] theorem sigma_self (z : E × E) : sigma z z = 0 :=
+  isAlt_sigma.self_eq_zero z
+
+theorem sigma_comm (z w : E × E) : sigma w z = -sigma z w :=
+  (isAlt_sigma.neg_eq z w).symm
 
 theorem sigma_eq_neg_stdSymplecticForm (z w : E × E) :
     sigma z w = -stdSymplecticForm z w := (rfl)
