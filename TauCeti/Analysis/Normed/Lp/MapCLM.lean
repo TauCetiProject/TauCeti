@@ -200,11 +200,27 @@ noncomputable def filterCLM : lp F q →L[𝕜] lp F q :=
       · exact ContinuousLinearMap.norm_id_le
       · simp
 
+/-- The summands of a coordinate filter are identity maps or zero maps. -/
+theorem filterCLM_eq_mapCLM :
+    filterCLM (𝕜 := 𝕜) (F := F) (q := q) s =
+      mapCLM q (fun k ↦ if s k then ContinuousLinearMap.id 𝕜 (F k) else 0)
+        zero_le_one (fun k ↦ by
+          split
+          · exact ContinuousLinearMap.norm_id_le
+          · simp) := by
+  rw [filterCLM]
+
 /-- A filter is the identity on the selected coordinates and zero elsewhere. -/
 @[simp] theorem filterCLM_apply (x : lp F q) (i : α) :
     filterCLM (𝕜 := 𝕜) s x i = if s i then x i else 0 := by
   simp only [filterCLM, lp.coe_mapCLM_apply]
   split <;> simp
+
+/-- A filter keeps a coordinate vector exactly when its coordinate is selected. -/
+@[simp] theorem filterCLM_single [DecidableEq α] (i : α) (x : F i) :
+    filterCLM (𝕜 := 𝕜) s (lp.single q i x) = if s i then lp.single q i x else 0 := by
+  rw [filterCLM_eq_mapCLM, mapCLM_single]
+  by_cases hi : s i <;> simp [hi]
 
 /-- Filtering coordinates has operator norm at most one. -/
 theorem norm_filterCLM_le : ‖(filterCLM s : lp F q →L[𝕜] lp F q)‖ ≤ 1 :=

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
@@ -34,6 +35,7 @@ The frontier of the open annulus lies on the two boundary circles, by the metric
 public section
 
 open Complex Set Metric
+open scoped ENNReal
 
 namespace TauCeti.Complex
 
@@ -116,5 +118,68 @@ theorem sphere_subset_closure_ball_diff_closedBall {z₀ : ℂ} {r r₁ r₂ : �
   rw [closure_ball_diff_closedBall hr₁ h, mem_sdiff, mem_closedBall_iff_norm, mem_ball_iff_norm,
     not_lt, hw]
   exact ⟨h₂, h₁⟩
+
+/-- A point outside the closed inner ball of an annulus with nonnegative inner radius is
+nonzero. -/
+theorem ne_zero_of_mem_annulus {r : ℝ} {R : ℝ≥0∞} (hr : 0 ≤ r) {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) R \ closedBall 0 r) : z ≠ 0 := by
+  rintro rfl
+  exact hz.2 (mem_closedBall_self hr)
+
+/-- On the annulus with reciprocal radii `ρ⁻¹` and `ρ`, the norm of the Laurent weight
+`z ^ k` is bounded by `ρ ^ |k|`. -/
+theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
+    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (k : ℤ) :
+    ‖z‖ ^ k * ρ' ^ (-|k|) ≤ 1 := by
+  have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
+  have hz_lt : ‖z‖ < ρ' := by
+    simpa only [Metric.eball_ofReal, mem_ball_zero_iff] using hz.1
+  have hz_gt : ρ'⁻¹ < ‖z‖ := not_le.1 (by simpa [mem_closedBall, dist_zero_right] using hz.2)
+  cases k with
+  | ofNat n =>
+    simp only [Int.ofNat_eq_natCast, abs_of_nonneg (Int.natCast_nonneg n),
+      _root_.zpow_neg, zpow_natCast, ← div_eq_mul_inv]
+    exact (div_le_one (pow_pos hρ'_pos n)).2 (pow_le_pow_left₀ (norm_nonneg _) hz_lt.le n)
+  | negSucc n =>
+    have habs : |Int.negSucc n| = ((n + 1 : ℕ) : ℤ) := by
+      rw [Int.negSucc_eq, abs_neg, Nat.cast_add, Nat.cast_one, abs_of_nonneg (by positivity)]
+    rw [habs, zpow_negSucc, _root_.zpow_neg, zpow_natCast, ← mul_inv, inv_le_one_iff₀]
+    refine Or.inr ?_
+    rw [← mul_pow]
+    exact one_le_pow₀ (by linarith [(inv_lt_iff_one_lt_mul₀ hρ'_pos).1 hz_gt])
+
+/-- A smaller concentric annulus can be written with reciprocal radii after rescaling, with
+room for a larger reciprocal annulus inside the original one. -/
+theorem exists_symmetric_radii {r r' R' R : ℝ} (hr : 0 < r)
+    (hrr' : r < r') (hr'R' : r' < R') (hR'R : R' < R) :
+    ∃ s q ρ : ℝ, 0 < s ∧ 1 < q ∧ q < ρ ∧ s * q = R' ∧ s / q = r' ∧
+      s * ρ ≤ R ∧ r * ρ ≤ s := by
+  have hr' := hr.trans hrr'
+  have hR' := hr'.trans hr'R'
+  let s := Real.sqrt (r' * R')
+  have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
+  have he : s * s = r' * R' := Real.mul_self_sqrt (by positivity)
+  have hq : s / r' = R' / s := (div_eq_div_iff hr'.ne' hs.ne').mpr (he.trans (mul_comm _ _))
+  refine ⟨s, s / r', min (R / s) (s / r), hs, (one_lt_div hr').mpr ?_, lt_min ?_ ?_,
+    ?_, ?_, ?_, ?_⟩
+  · nlinarith
+  · rw [hq]; exact (div_lt_div_iff_of_pos_right hs).mpr hR'R
+  · exact div_lt_div_of_pos_left hs hr hrr'
+  · rw [hq, mul_div_cancel₀ _ hs.ne']
+  · field_simp
+  · rw [mul_comm]; exact (le_div_iff₀ hs).mp (min_le_left _ _)
+  · rw [mul_comm]; exact (le_div_iff₀ hr).mp (min_le_right _ _)
+
+/-- Positive real scaling sends a reciprocal annulus into an annulus whose radii bound the
+scaled radii. -/
+theorem mapsTo_scaled_annulus {r R s ρ : ℝ} (hs : 0 < s) (hρ : 0 < ρ)
+    (hu : s * ρ ≤ R) (hl : r * ρ ≤ s) :
+    MapsTo (fun z : ℂ ↦ s * z) (ball 0 ρ \ closedBall 0 ρ⁻¹) (ball 0 R \ closedBall 0 r) := by
+  intro z hz
+  simp only [Set.mem_sdiff, mem_ball, mem_closedBall, dist_zero_right, not_le, norm_mul,
+    Complex.norm_real, Real.norm_of_nonneg hs.le] at hz ⊢
+  exact ⟨(mul_lt_mul_of_pos_left hz.1 hs).trans_le hu,
+    ((le_div_iff₀ hρ).mpr hl).trans_lt (by
+      rw [div_eq_mul_inv]; exact mul_lt_mul_of_pos_left hz.2 hs)⟩
 
 end TauCeti.Complex
