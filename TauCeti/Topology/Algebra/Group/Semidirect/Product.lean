@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Topology of semidirect products
@@ -132,17 +133,9 @@ theorem isEmbedding_inr : IsEmbedding (inr : G → N ⋊[φ] G) :=
 normal group is closed. -/
 theorem isClosedEmbedding_inr_iff : IsClosedEmbedding (inr : G → N ⋊[φ] G) ↔
     IsClosed ({1} : Set N) := by
-  rw [isClosedEmbedding_iff, and_iff_right isEmbedding_inr]
-  have hr : Set.range (inr : G → N ⋊[φ] G) = left ⁻¹' {1} := by
-    ext x
-    constructor
-    · rintro ⟨g, rfl⟩
-      rfl
-    · intro hx
-      exact ⟨x.right, SemidirectProduct.ext hx.symm rfl⟩
-  rw [hr]
+  rw [isClosedEmbedding_iff, and_iff_right isEmbedding_inr, range_inr_eq_preimage_left]
   exact (isOpenMap_left.isQuotientMap continuous_left
-    (fun n ↦ ⟨inl n, rfl⟩)).isClosed_preimage
+    (fun n ↦ ⟨inl n, left_inl n⟩)).isClosed_preimage
 
 /-- The natural map of semidirect products is continuous exactly when both of its coordinate
 homomorphisms are continuous. -/
@@ -168,8 +161,8 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
 
-/-- A homomorphism defined by compatible maps out of a semidirect product is continuous
-exactly when both factor homomorphisms are continuous. -/
+/-- When multiplication in the target is continuous, a homomorphism defined by compatible
+maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/
 theorem continuous_lift_iff {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
     (fn : N →* H) (fg : G →* H)
     (h : ∀ g, fn.comp (φ g).toMonoidHom = (MulAut.conj (fg g)).toMonoidHom.comp fn) :
@@ -179,10 +172,11 @@ theorem continuous_lift_iff {H : Type*} [Group H] [TopologicalSpace H] [Continuo
     exact ⟨by simpa only [Function.comp_def, lift_inl] using hc.comp continuous_inl,
       by simpa only [Function.comp_def, lift_inr] using hc.comp continuous_inr⟩
   · rintro ⟨hfn, hfg⟩
-    simpa only [lift, MonoidHom.coe_mk, OneHom.coe_mk, Function.comp_def, Pi.mul_def] using
-      (hfn.comp continuous_left).mul (hfg.comp continuous_right)
+    exact ((hfn.comp continuous_left).mul (hfg.comp continuous_right)).congr
+      (fun x ↦ (lift_apply fn fg h x).symm)
 
-/-- Compatible continuous factor homomorphisms induce a continuous lift. -/
+/-- When multiplication in the target is continuous, compatible continuous factor
+homomorphisms induce a continuous lift. -/
 @[fun_prop]
 theorem continuous_lift {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H]
     {fn : N →* H} {fg : G →* H}
@@ -190,7 +184,8 @@ theorem continuous_lift {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMu
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (lift fn fg h) :=
   (continuous_lift_iff fn fg h).mpr ⟨hfn, hfg⟩
 
-/-- A jointly continuous action gives continuous multiplication on the semidirect product. -/
+/-- With continuous multiplication on both factors, a jointly continuous action gives
+continuous multiplication on the semidirect product. -/
 theorem continuousMul_of_continuous_action [ContinuousMul N] [ContinuousMul G]
     (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousMul (N ⋊[φ] G) where
   continuous_mul := by
@@ -199,7 +194,8 @@ theorem continuousMul_of_continuous_action [ContinuousMul N] [ContinuousMul G]
         (continuous_left.comp continuous_snd)))).semidirectProduct_mk
       ((continuous_right.comp continuous_fst).mul (continuous_right.comp continuous_snd))
 
-/-- A jointly continuous action gives continuous inversion on the semidirect product. -/
+/-- With continuous inversion on both factors, a jointly continuous action gives continuous
+inversion on the semidirect product. -/
 theorem continuousInv_of_continuous_action [ContinuousInv N] [ContinuousInv G]
     (h : Continuous (fun p : G × N ↦ φ p.1 p.2)) : ContinuousInv (N ⋊[φ] G) where
   continuous_inv :=
