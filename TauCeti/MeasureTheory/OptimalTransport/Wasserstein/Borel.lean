@@ -87,10 +87,10 @@ private theorem borelSpace_of_edist_eq {Y : Type*} [PseudoMetricSpace Y] [Separa
   let e : Y → S := rangeFactorization toPM
   have he : Continuous e := hcont.subtype_mk _
   have hm' : ‹MeasurableSpace Y› = .comap e (borel S) := by
-    rw [hm, ← BorelSpace.measurable_eq (α := S)]
+    rw [hm, ← BorelSpace.measurable_eq (X := S)]
     exact (MeasurableSpace.comap_comp (f := Subtype.val) (g := e)).symm
   have hem : Measurable e := by
-    rw [hm', ← BorelSpace.measurable_eq (α := S)]
+    rw [hm', ← BorelSpace.measurable_eq (X := S)]
     exact comap_measurable e
   refine ⟨le_antisymm ?_ ?_⟩
   · -- Giry-measurable sets are Borel, because `e` is continuous.

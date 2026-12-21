@@ -32,6 +32,9 @@ power series. Entrywise division by `s` with remainder is in `TauCeti.Data.Finsu
   scalar action of `b`.
 * `Finsupp.support_pointwise_smul_subset`: the support of `s • μ` lies in that of `μ`.
 * `Finsupp.pointwise_smul_right_injective`: for nonzero `s i`, `μ ↦ s • μ` is injective.
+* `Finsupp.pointwiseScalar_smul_apply`: `(f • g) a = f a • g a` for Mathlib's pointwise action
+  `Finsupp.pointwiseScalar` of functions `α → β` on `α →₀ γ`, which is a definition, not an
+  instance.
 -/
 
 public section
@@ -99,5 +102,19 @@ theorem pointwise_smul_right_injective (hs : ∀ i, s i ≠ 0) :
     (by simpa using DFunLike.congr_fun h i)
 
 end PointwiseSMulExponent
+
+section PointwiseScalar
+
+variable {α β γ : Type*} [Zero γ] [SMulZeroClass β γ]
+
+/-- Evaluation of the pointwise action `Finsupp.pointwiseScalar` of functions `α → β` on
+`α →₀ γ`: `(f • g) a = f a • g a`. Mathlib makes `pointwiseScalar` a definition rather than an
+instance, so proofs install it locally; this lemma spares them from unfolding it. -/
+@[simp]
+theorem pointwiseScalar_smul_apply (f : α → β) (g : α →₀ γ) (a : α) :
+    (letI : SMul (α → β) (α →₀ γ) := pointwiseScalar; f • g) a = f a • g a :=
+  (rfl)
+
+end PointwiseScalar
 
 end Finsupp
