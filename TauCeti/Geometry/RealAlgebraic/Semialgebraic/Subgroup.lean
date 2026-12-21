@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.AlgebraicDependence
-public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Hull
+public import TauCeti.RingTheory.MvPolynomial.AlgebraicSet.Subgroup
+public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -62,9 +63,10 @@ variable [IsDomain R] [Finite ι] [IsNoetherianRing R]
 
 include ha hm
 
-/-- If `H` contains the irreducible pieces through the identity, then
-finitely many left cosets of `H` cover each semialgebraic subset. -/
-theorem exists_finite_cosets_of_semialgebraic
+/-- Suppose `H` contains every semialgebraic subset of `F` that contains `1`
+and has prime vanishing ideal. Then finitely many left cosets of `H` cover each
+semialgebraic subset of `F`. -/
+theorem exists_finite_cosets_of_isSemialgebraic
     (hH : ∀ T : Set G, T ⊆ F → IsSemialgebraic (c '' T) → 1 ∈ T →
       (coordVanishingIdeal c T).IsPrime → T ⊆ H) {S : Set G}
     (hS : S ⊆ F) (hs : IsSemialgebraic (c '' S)) :
@@ -76,6 +78,7 @@ theorem exists_finite_cosets_of_semialgebraic
     ⟨∅, fun y hy ↦ hy.elim⟩ ?_ ?_
   · intro T ht p
     refine ⟨inter_subset_left.trans ht.1, ?_⟩
+    -- The set of points where `p` vanishes in coordinates is the preimage under `c`.
     change IsSemialgebraic (c '' (T ∩ c ⁻¹' {v | eval v p = 0}))
     rw [image_inter_preimage]
     exact ht.2.inter (isSemialgebraic_eval_eq_zero p)
@@ -107,10 +110,10 @@ variable [TopologicalSpace R] [IsTopologicalRing R] [OrderTopology R]
 /-- The identity component of an algebraic subgroup `H` lies in `F`, and finitely
 many left cosets of `H` cover each semialgebraic piece of `F`. One can choose `H`
 inside every algebraic set that contains `F`. -/
-theorem exists_isAlgebraicSet_subgroup_of_semialgebraic
+theorem exists_isAlgebraicSet_subgroup_of_isSemialgebraic
     (hc : Continuous c) (hi : Function.Injective c) (F : Subgroup G) :
     ∃ H : Subgroup G, IsAlgebraicSet c (H : Set G) ∧
-      (∀ x : H, x ∈ connectedComponent 1 → x.val ∈ F) ∧
+      Subgroup.connectedComponentOfOne H ≤ F.subgroupOf H ∧
       (∀ T : Set G, IsAlgebraicSet c T → (F : Set G) ⊆ T → (H : Set G) ⊆ T) ∧
       ∀ S : Set G, S ⊆ F → IsSemialgebraic (c '' S) →
         ∃ s : Finset G, ∀ y ∈ S, ∃ x ∈ s, x⁻¹ * y ∈ H := by
@@ -125,11 +128,10 @@ theorem exists_isAlgebraicSet_subgroup_of_semialgebraic
   obtain ⟨S, H, hs, h1, hh, hA, heq, hH⟩ := exists_isAlgebraicSet_subgroup_of_mul ha he hd
   refine ⟨H, hA, ?_, fun T ht hf ↦ ?_, fun S' hs' hi' ↦ ?_⟩
   · have ho := hs.2.isOpen_subgroupOf_of_coordVanishingIdeal_le hc hi ⟨1, h1⟩ hs.1 hh heq.le
-    have hcl : IsClopen (F.subgroupOf H : Set H) := ⟨(F.subgroupOf H).isClosed_of_isOpen ho, ho⟩
-    exact fun _ hx ↦ hcl.connectedComponent_subset (F.subgroupOf H).one_mem hx
+    exact Subgroup.connectedComponentOfOne_le_of_isOpen ho
   · exact ht.subset_of_coordVanishingIdeal_le
       ((coordVanishingIdeal_antitone c (hs.1.trans hf)).trans heq.le)
-  · exact exists_finite_cosets_of_semialgebraic ha hm
+  · exact exists_finite_cosets_of_isSemialgebraic ha hm
       (fun T hs ht ↦ hH T ⟨hs, ht⟩) hs' hi'
 
 end TauCeti

@@ -18,6 +18,10 @@ It has the same vanishing ideal as one of these members.
 
 ## References
 
+* J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §7.5, Proposition.
+  The proof adapts the maximal dimension argument for generation by irreducible
+  subsets. Here we minimize the height of a prime vanishing ideal.
+
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
   over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10.
   The application is to semialgebraic pieces of a subgroup.
@@ -34,18 +38,6 @@ variable {G ι R : Type*} [Group G] [CommRing R] {c : G → ι → R}
   (ha : HasAlgebraicTranslates c)
 
 include ha
-
-private theorem mul_subset_of_coordVanishingIdeal_le {S M : Set G}
-    (hM : IsAlgebraicSet c M) (he : coordVanishingIdeal c S ≤ coordVanishingIdeal c M)
-    (h : S * S ⊆ M) : ∀ a ∈ M, ∀ b ∈ M, a * b ∈ M := by
-  have extend {T : Set G} (ht : IsAlgebraicSet c T) (hs : S ⊆ T) : M ⊆ T :=
-    ht.subset_of_coordVanishingIdeal_le ((coordVanishingIdeal_antitone c hs).trans he)
-  intro a ha' b hb
-  refine extend (hM.preimage_mul_right ha b) ?_ ha'
-  intro x hx
-  have ht : IsAlgebraicSet c ((x * ·) ⁻¹' M) := by
-    simpa only [mul_one] using hasAlgebraicTranslates_iff.mp ha _ hM x 1
-  exact extend ht (fun _ hy ↦ h (mul_mem_mul hx hy)) hb
 
 /-- In a family closed under products, the zero set of one prime vanishing ideal
 is a subgroup. It contains all members with prime vanishing ideal that contain `1`. -/
@@ -77,7 +69,7 @@ theorem exists_isAlgebraicSet_subgroup_of_mul [IsDomain R] [IsNoetherianRing (Mv
       (le_of_not_gt (hmin _ ⟨_, hst, rfl⟩))
     exact hM.subset_of_coordVanishingIdeal_le (hst'.trans hEq).ge
   have h1 := hSM hs.2.1
-  have hprod := mul_subset_of_coordVanishingIdeal_le ha hM hEq.le (hmul S hs)
+  have hprod := hM.mul_mem_of_coordVanishingIdeal_le ha hEq.le (hmul S hs)
   let H : Subgroup G := {
     carrier := M
     one_mem' := h1
