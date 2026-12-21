@@ -104,14 +104,13 @@ theorem ofTransposeMulEq_apply {R : Type*} [Fintype R] {N : ℕ} (C : Matrix R V
 end RootRepresentation
 
 /-- **Generalized line graphs have root representations in `Dₙ`.** A graph isomorphic to a
-generalized line graph `L(H; a)` of a finite graph `H` has a root representation in `Dₙ`, where
-`n` is the number of vertices of `H` plus the number of petals: the vectors are the columns of
-the signed incidence matrix of the petal multigraph. -/
+generalized line graph `L(H; a)` of a finite graph `H` has a root representation in some `Dₙ`. -/
 theorem Iso.exists_rootRepresentation_rootsD {W : Type*} [Finite W] {H : SimpleGraph W}
     {a : W → ℕ} (e : G ≃g H.generalizedLineGraph a) :
     ∃ n, Nonempty (G.RootRepresentation (rootsD n)) := by
   classical
   have := Fintype.ofFinite W
+  -- The signed incidence columns have one coordinate per vertex of H and one per petal.
   exact ⟨_, ⟨RootRepresentation.equivOfIso e.symm (RootRepresentation.ofTransposeMulEq
     (glgIncidence H a) (Fintype.equivFin _) (glgIncidence_transpose_mul H a))⟩⟩
 
@@ -310,6 +309,25 @@ private theorem glgRep_inr (w : Coord r) (i : Fin (petalCount hN w)) (b : Bool) 
       simp [Fin.val_inj, Subtype.val_inj]
     · simp [hw, Subtype.val_inj]
 
+/-- A vector nonzero at both endpoints of an edge is its incidence column. -/
+private theorem apply_eq_glgRep_inl {x : V} {i j : Coord r} (h : s(i, j) ∈ coordGraph.edgeSet)
+    (hxi : r x i ≠ 0) (hxj : r x j ≠ 0) : r x = glgRep hN (.inl ⟨s(i, j), h⟩) := by
+  refine eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_
+  rw [glgRep_inl, dotProduct_add, dotProduct_single, dotProduct_single,
+    apply_eq_one_of_not_isMixed i.property hxi, apply_eq_one_of_not_isMixed j.property hxj]
+  norm_num
+
+/-- The entry at the outer end of a petal determines which of its two columns equals `r x`. -/
+private theorem apply_eq_glgRep_inr {x : V} (w : Coord r) (i : Fin (petalCount hN w)) (b : Bool)
+    (hx : r x (petalEquiv hN ⟨w, i⟩) = if b then 1 else -1) :
+    r x = glgRep hN (.inr ⟨w, i, b⟩) := by
+  have hx0 : r x (petalEquiv hN ⟨w, i⟩) ≠ 0 := by rw [hx]; cases b <;> norm_num
+  have hxw : r x w = 1 := by
+    simpa only [partner_petalEquiv] using apply_partner_eq_one hN _ hx0
+  refine eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_
+  rw [glgRep_inr, dotProduct_add, dotProduct_single, dotProduct_single, hxw, hx]
+  cases b <;> norm_num
+
 /-- Every vector of `L(H; a)` is a vector of `r`. -/
 private theorem exists_apply_eq_glgRep
     (u : coordGraph.edgeSet ⊕ (Σ w : Coord r, Fin (petalCount hN w) × Bool)) :
@@ -320,10 +338,7 @@ private theorem exists_apply_eq_glgRep
       obtain ⟨-, hx⟩ := (fromRel_adj _ _ _).mp ((mem_edgeSet _).mp he)
       obtain ⟨x, hxi, hxj⟩ : ∃ x, r x i ≠ 0 ∧ r x j ≠ 0 :=
         hx.elim id fun ⟨x, h₁, h₂⟩ ↦ ⟨x, h₂, h₁⟩
-      refine ⟨x, eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_⟩
-      rw [glgRep_inl, dotProduct_add, dotProduct_single, dotProduct_single,
-        apply_eq_one_of_not_isMixed i.property hxi, apply_eq_one_of_not_isMixed j.property hxj]
-      norm_num
+      exact ⟨x, apply_eq_glgRep_inl hN he hxi hxj⟩
   · -- The petal `⟨w, i⟩` has outer end `l`; take the vector with sign `b` at `l`.
     set l := petalEquiv hN ⟨w, i⟩
     obtain ⟨zm, hzm⟩ := l.property
@@ -331,12 +346,7 @@ private theorem exists_apply_eq_glgRep
     obtain ⟨x, hxl⟩ : ∃ x, r x l = if b then 1 else -1 := by
       cases b
       exacts [⟨zm, hzm⟩, ⟨zp, hzp⟩]
-    have hx0 : r x l ≠ 0 := by rw [hxl]; split_ifs <;> norm_num
-    have hxw : r x w = 1 := by
-      simpa only [l, partner_petalEquiv] using apply_partner_eq_one hN l hx0
-    refine ⟨x, eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_⟩
-    rw [glgRep_inr, dotProduct_add, dotProduct_single, dotProduct_single, hxw, hxl]
-    cases b <;> norm_num
+    exact ⟨x, apply_eq_glgRep_inr hN w i b hxl⟩
 
 /-- Every vector of `r` is a vector of `L(H; a)`. -/
 private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
@@ -344,15 +354,13 @@ private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
   · -- `x` is an edge of the petal with outer end `l`.
     obtain ⟨l, hl, hxl⟩ := h
     obtain ⟨⟨w, i⟩, hq⟩ := (petalEquiv hN).surjective ⟨l, hl⟩
-    refine ⟨.inr ⟨w, i, decide (r x l = 1)⟩,
-      (eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_).symm⟩
-    have hpw := partner_petalEquiv hN ⟨w, i⟩
-    rw [hq] at hpw
-    have hxw : r x w = 1 := by
-      simpa only [hpw] using apply_partner_eq_one hN ⟨l, hl⟩ hxl
-    rw [glgRep_inr, hq, dotProduct_add, dotProduct_single, dotProduct_single, hxw]
-    rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) l with h | h | h <;>
-      simp_all <;> norm_num
+    refine ⟨_, (apply_eq_glgRep_inr hN (x := x) w i (decide (r x l = 1)) ?_).symm⟩
+    rw [hq]
+    change r x l = _
+    rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) l with h | h | h
+    · norm_num [h]
+    · exact (hxl h).elim
+    · simp [show r x l = 1 from h]
   · -- `x` is the edge `e_i + e_j` of `H`.
     simp only [not_exists, not_and, not_not] at h
     obtain ⟨i, j, hij, s, t, hs, ht, hx⟩ := mem_rootsD.mp (r.coe_mem x)
@@ -364,11 +372,7 @@ private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
     have hj : ¬IsMixed r j := fun hm ↦ ht0 (h j hm)
     have hadj : s((⟨i, hi⟩ : Coord r), ⟨j, hj⟩) ∈ coordGraph.edgeSet := (mem_edgeSet _).mpr <|
       (fromRel_adj _ _ _).mpr ⟨fun h ↦ hij (congrArg Subtype.val h), .inl ⟨x, hs0, ht0⟩⟩
-    refine ⟨.inl ⟨s(⟨i, hi⟩, ⟨j, hj⟩), hadj⟩,
-      (eq_of_mem_rootsD_of_dotProduct_eq_two (r.coe_mem x) ((glgRep hN).coe_mem _) ?_).symm⟩
-    rw [glgRep_inl, dotProduct_add, dotProduct_single, dotProduct_single,
-      apply_eq_one_of_not_isMixed hi hs0, apply_eq_one_of_not_isMixed hj ht0]
-    norm_num
+    exact ⟨_, (apply_eq_glgRep_inl hN (x := x) hadj hs0 ht0).symm⟩
 
 /-- Under the sign condition `hN`, the vectors of `r` are those of `L(H; a)`. -/
 private theorem range_eq_range_glgRep : Set.range r = Set.range (glgRep hN) := by
