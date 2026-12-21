@@ -10,11 +10,11 @@ import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Representative
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
-import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Global `C^{1,β}` regularity for quasilinear divergence-form equations

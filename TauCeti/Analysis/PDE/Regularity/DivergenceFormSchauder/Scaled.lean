@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Primitive
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
-import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith

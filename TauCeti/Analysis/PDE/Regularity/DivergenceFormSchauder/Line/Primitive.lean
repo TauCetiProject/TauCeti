@@ -171,11 +171,22 @@ private theorem mul_mul_rpow_sub_mul_rpow_le {r K M α β : ℝ} (hr : 0 < r)
         ring
     _ ≤ 4 ^ (α - β) * M := mul_le_mul_of_nonneg_left hM (by positivity)
 
-/-- **The reduction to a bounded datum.** Under the hypotheses of the scaled estimate on the
-line, with `(s₀, s₁) = B(x₀, 2r)`, the restriction of `u` to `(s₀, s₁)` solves an equation
-`-(a u')' = -G₁'` with no zeroth-order datum, where `a` and `G₁` are `β`-Hölder on `B(x₀, 2r)`
-with constants `K₁`, `K₂` satisfying `r^β K₁ ≤ 4^{α-β} M` and
-`r^{1+β} K₂ = 4^{α-β} r^{1+α} K_G + 4^{1-1/q-β} r^{2-1/q} ‖f‖_q`. -/
+/-- **The reduction to an equation with no datum.** Let `0 < β ≤ α`, `1 ≤ q` and
+`β ≤ 1 - 1/q`. Let `Ω` be an open set of the Euclidean line, let `r > 0` with `B(x₀, 2r) ⊆ Ω`, and
+let `u ∈ H¹(Ω)` solve `-(a u')' = f - G'` weakly in `Ω`, that is
+`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩ + ∫_Ω f φ` for every test function `φ` on `Ω`. Suppose that `a` is
+uniformly elliptic with constants `λ`, `Λ` on `B(x₀, 2r)`, that `a` (through its bilinear forms)
+and `G` are `α`-Hölder on `B(x₀, 2r)` with constants `K_a` and `K_G`, where `K_a r^α ≤ M`, and
+that `f ∈ L^q(B(x₀, 2r))`. Then the interval domain `(x₀ 0 - 2r, x₀ 0 + 2r)` equals
+`B(x₀, 2r)`, it lies in `Ω`, and there are a field `G'` and constants `Ka'`, `KG'` with:
+
+* `a` is `β`-Hölder on `B(x₀, 2r)` with constant `Ka'`, and `Ka' r^β ≤ 4^{α-β} M`;
+* `G'` is `β`-Hölder on `B(x₀, 2r)` with constant `KG'`, and
+  `r^{1+β} KG' = 4^{α-β} r^{1+α} K_G + 4^{1-1/q-β} r^{2-1/q} ‖f‖_{L^q(B(x₀, 2r))}`;
+* the restriction of `u` to the interval domain solves `-(a u')' = -(G')'` there, with zero datum:
+  `∫ ⟨a ∇u, ∇φ⟩ = ∫ ⟨G', ∇φ⟩ + ∫ 0 · φ` over it for every test function `φ` on it.
+
+The proof takes `G' = G - Φ`, where `Φ(x) = ∫_{x₀ 0 - 2r}^{x 0} f` along the line. -/
 theorem exists_forall_energyFormH1_restrictL_eq_and_holderOnWith
     {α β : ℝ≥0} (hβ : 0 < β) (hβα : β ≤ α) {q : ℝ≥0∞} (hq : 1 ≤ q)
     (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) {lam Lam M : ℝ}
