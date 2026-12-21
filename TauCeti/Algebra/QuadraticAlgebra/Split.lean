@@ -145,7 +145,6 @@ theorem trace_eq_fst_add_snd_of_algHom_prod {F : Type*} {a b : R}
 
 /-- Any injective `R`-algebra map `QuadraticAlgebra R a b →ₐ[R] R × R` turns the quadratic
 involution into exchanging the two factors. -/
-@[simp]
 theorem algHom_prod_star_eq_swap {F : Type*} {a b : R}
     [FunLike F (QuadraticAlgebra R a b) (R × R)]
     [AlgHomClass F R (QuadraticAlgebra R a b) (R × R)]
