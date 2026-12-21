@@ -166,9 +166,9 @@ theorem tendsto_bestSignConstant_mul_sqrt :
         ≤ √((q - 1) / (p - 1)) * √((p - 1) / (q - 1)) :=
           mul_le_mul_of_nonneg_right (bestSignConstant_le_sqrt hp hpq) (Real.sqrt_nonneg _)
       _ = 1 := by
-          rw [← Real.sqrt_mul (div_nonneg (by linarith) (by linarith))]
           have : p - 1 ≠ 0 := by linarith
           have : q - 1 ≠ 0 := by linarith
-          rw [div_mul_div_comm, mul_comm (q - 1), div_self (by positivity), Real.sqrt_one]
+          rw [← Real.sqrt_mul (div_nonneg (by linarith) (by linarith)), Real.sqrt_eq_one]
+          field_simp
 
 end TauCeti

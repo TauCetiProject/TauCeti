@@ -141,20 +141,18 @@ theorem tendsto_toReal_eLpNorm_id_gaussianReal_div_sqrt_atTop (v : ℝ≥0) :
   convert hlim.congr' (f₂ := fun p : ℝ ↦
       (eLpNorm id (ENNReal.ofReal p) (gaussianReal 0 v)).toReal / √p) ?_ using 2
   · -- `√(2 v) exp (-(1 + log 2) / 2) = √(2 v) / √(2 e) = √(v / e)`.
-    rw [neg_div, Real.exp_neg, Real.exp_half, Real.exp_add, Real.exp_log two_pos,
-      ← div_eq_mul_inv, ← Real.sqrt_div' _ (by positivity)]
+    rw [Real.exp_half, ← Real.sqrt_mul (by positivity)]
     congr 1
+    simp only [Real.exp_neg, Real.exp_add, Real.exp_log two_pos]
     field_simp
   filter_upwards [eventually_gt_atTop 0] with p hp
   have hΓ : 0 < Real.Gamma ((p + 1) / 2) / √π :=
     div_pos (Real.Gamma_pos_of_pos (by positivity)) (by positivity)
   rw [eLpNorm_id_gaussianReal v (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal (by positivity), Real.rpow_def_of_pos hΓ,
-    Real.sqrt_eq_rpow p, Real.rpow_def_of_pos hp, mul_div_assoc, ← Real.exp_sub,
-    Function.comp_apply]
-  congr 2
-  simp only [hB_def]
-  ring
+    ENNReal.toReal_ofReal hp.le, ENNReal.toReal_ofReal (by positivity)]
+  simp only [hB_def, Function.comp_apply, Real.exp_sub, Real.sqrt_eq_rpow p,
+    Real.rpow_def_of_pos hΓ, Real.rpow_def_of_pos hp]
+  ring_nf
 
 /-- The `Lᵖ` norm of a real Gaussian is finite, for `p < ∞`. -/
 theorem eLpNorm_id_gaussianReal_lt_top (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
